@@ -82,7 +82,7 @@ supabase/
    ```sql
    update public.profiles set role = 'teacher', school_id = '<id trường>' where id = '<user id>';
    ```
-6. Tạo `.env.local` từ `.env.example`, điền `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_TURNSTILE_SITE_KEY`.
+6. Tạo `.env.local` từ `.env.example`, điền `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_TURNSTILE_SITE_KEY` (file này **không bao giờ** commit).
 
 > ⚠️ `SUPABASE_SERVICE_ROLE_KEY` **không bao giờ** được đặt trong biến `VITE_*`, trong repo hay ảnh chụp màn hình.
 
@@ -93,8 +93,7 @@ supabase/
 ## Triển khai Vercel
 
 - Import repo, framework Vite, thư mục gốc `website`.
-- Đặt 3 biến môi trường `VITE_*` như trên.
-- Sửa `YOUR_PROJECT` trong `vercel.json` (Content-Security-Policy → `connect-src`) thành ref project Supabase.
+- Đặt các biến môi trường `VITE_*` như trên trong Vercel → Settings → Environment Variables.
 - Cloudflare Pages cũng được: chuyển các header trong `vercel.json` sang file `public/_headers`.
 
 ## Checklist trước khi deploy
