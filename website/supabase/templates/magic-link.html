@@ -1,0 +1,15 @@
+<!-- Dán vào Supabase → Authentication → Emails → Templates → "Magic link".
+     Subject gợi ý: Đường dẫn đăng nhập Thoát Điểm Mù -->
+<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;color:#1F2A44">
+  <div style="height:8px;background:repeating-linear-gradient(-45deg,#FFC20E 0 14px,#1F2A44 14px 28px)"></div>
+  <h2 style="margin:24px 0 8px">Đăng nhập Thoát Điểm Mù</h2>
+  <p>Thầy cô vừa yêu cầu đăng nhập website <strong>Thoát Điểm Mù</strong>. Bấm nút dưới đây để đăng nhập:</p>
+  <p style="margin:24px 0">
+    <a href="{{ .ConfirmationURL }}"
+       style="background:#FFC20E;color:#1F2A44;padding:14px 24px;border-radius:999px;text-decoration:none;font-weight:bold;display:inline-block">
+      Đăng nhập ngay
+    </a>
+  </p>
+  <p style="color:#5B6478;font-size:14px">Đường dẫn chỉ dùng được một lần và sẽ hết hạn sau ít phút.
+     Nếu thầy cô không yêu cầu đăng nhập, hãy bỏ qua email này.</p>
+</div>

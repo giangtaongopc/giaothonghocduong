@@ -269,3 +269,71 @@ export async function getSchoolStats(): Promise<{ classes: ClassStat[]; mistakes
     joinCode: (code.data as string | null) ?? null,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Quản trị (/admin) – server tự kiểm tra role = 'admin' trong từng hàm
+// ---------------------------------------------------------------------------
+
+export interface AdminSchool {
+  id: string;
+  name: string;
+  join_code: string;
+  students: number;
+  teachers: number;
+  created_at: string;
+}
+
+export interface StaffRow {
+  user_id: string;
+  email: string;
+  display_name: string;
+  role: "teacher" | "admin";
+  school_name: string | null;
+}
+
+const ADMIN_ERRORS: Record<string, string> = {
+  "not admin": "Tài khoản không có quyền quản trị.",
+  "user not found": "Chưa có tài khoản với email này. Nhờ thầy cô đăng nhập website một lần (tab Thầy cô) rồi cấp quyền lại.",
+  "school not found": "Không tìm thấy trường.",
+  "invalid name": "Tên trường cần từ 2 đến 120 ký tự.",
+};
+
+function adminError(message: string): ApiError {
+  const key = Object.keys(ADMIN_ERRORS).find((k) => message.includes(k));
+  return new ApiError(key ? ADMIN_ERRORS[key] : "Thao tác chưa thành công, thử lại sau.", key ?? "admin_failed");
+}
+
+export async function adminListSchools(): Promise<AdminSchool[]> {
+  const { data, error } = await client().rpc("admin_list_schools");
+  if (error) throw adminError(error.message);
+  return (data ?? []) as AdminSchool[];
+}
+
+export async function adminCreateSchool(name: string): Promise<string> {
+  const { data, error } = await client().rpc("admin_create_school", { p_name: name });
+  if (error) throw adminError(error.message);
+  return data as string;
+}
+
+export async function adminRotateJoinCode(schoolId: string): Promise<string> {
+  const { data, error } = await client().rpc("admin_rotate_join_code", { p_school: schoolId });
+  if (error) throw adminError(error.message);
+  return data as string;
+}
+
+export async function adminListStaff(): Promise<StaffRow[]> {
+  const { data, error } = await client().rpc("admin_list_staff");
+  if (error) throw adminError(error.message);
+  return (data ?? []) as StaffRow[];
+}
+
+export async function adminSetTeacher(email: string, schoolId: string): Promise<string> {
+  const { data, error } = await client().rpc("admin_set_teacher", { p_email: email, p_school: schoolId });
+  if (error) throw adminError(error.message);
+  return data as string;
+}
+
+export async function adminRevokeTeacher(userId: string): Promise<void> {
+  const { error } = await client().rpc("admin_revoke_teacher", { p_user: userId });
+  if (error) throw adminError(error.message);
+}

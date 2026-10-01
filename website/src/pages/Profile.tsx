@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Navigate, useNavigate } from "react-router";
+import { Link, Navigate, useNavigate } from "react-router";
 import { LogOut, Mail, School, Trash2 } from "lucide-react";
 import { Button, Container, Notice, PageHeader, Spinner } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -22,6 +22,11 @@ export default function Profile() {
       <PageHeader title="Hồ sơ của tôi" intro="Bạn có thể đổi biệt danh, thêm họ tên in trên chứng nhận, tham gia trường hoặc xoá tài khoản bất cứ lúc nào." />
       <Container className="grid max-w-2xl gap-6 py-10">
         {profile ? <ProfileForm key={profile.id} /> : <CompleteProfile onDone={refreshProfile} />}
+        {profile?.role === "admin" && (
+          <Notice tone="info" title="Bạn là quản trị viên">
+            <Link to="/admin" className="font-bold underline underline-offset-4">Mở trang quản trị</Link> để tạo trường, mã tham gia và cấp quyền giáo viên.
+          </Notice>
+        )}
         {profile && <SchoolCard schoolName={schoolName} onJoined={refreshProfile} />}
         {user.is_anonymous && <LinkEmailCard />}
         <section className="card flex flex-wrap items-center justify-between gap-3 p-6">

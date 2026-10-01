@@ -82,7 +82,27 @@ supabase/
    ```sql
    update public.profiles set role = 'teacher', school_id = '<id trường>' where id = '<user id>';
    ```
+5b. Chạy thêm `003_service_role_grants.sql`, `004_admin.sql` (thứ tự 001 → 004).
 6. Tạo `.env.local` từ `.env.example`, điền `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_TURNSTILE_SITE_KEY` (file này **không bao giờ** commit).
+
+### Tạo admin đầu tiên
+1. Mở web, vào **Đăng nhập → tab Thầy cô**, nhập email của bạn, bấm đường dẫn trong email, hoàn tất hồ sơ.
+2. Supabase → SQL Editor, chạy (thay email của bạn – gõ trực tiếp trong SQL Editor, không gửi qua chat):
+   ```sql
+   update public.profiles set role = 'admin'
+   where id = (select id from auth.users where email = 'email-cua-ban@gmail.com');
+   ```
+3. Vào **/admin**: tạo trường (mã tham gia tự sinh), cấp quyền giáo viên theo email.
+
+### Gửi email đăng nhập (SMTP)
+Email mặc định của Supabase chỉ gửi được cho thành viên team Supabase → phải cấu hình SMTP riêng:
+- Gmail: bật xác minh 2 bước → tạo **App Password** (myaccount.google.com/apppasswords).
+- Supabase → Authentication → Emails → **SMTP Settings**: host `smtp.gmail.com`, port `465`,
+  username = địa chỉ Gmail, password = App Password, sender name `Thoát Điểm Mù`.
+  (App Password chỉ nhập trong dashboard Supabase – không đặt vào repo hay `.env`.)
+- Template "Magic link": dán nội dung `supabase/templates/magic-link.html`.
+- Authentication → URL Configuration: Site URL `https://giaothonghocduong.vercel.app`,
+  Redirect URLs `https://giaothonghocduong.vercel.app/**` và `http://localhost:5173/**`.
 
 > ⚠️ `SUPABASE_SERVICE_ROLE_KEY` **không bao giờ** được đặt trong biến `VITE_*`, trong repo hay ảnh chụp màn hình.
 

@@ -17,6 +17,7 @@ const Login = lazy(() => import("@/pages/Login"));
 const Profile = lazy(() => import("@/pages/Profile"));
 const Privacy = lazy(() => import("@/pages/Privacy"));
 const Credits = lazy(() => import("@/pages/Credits"));
+const Admin = lazy(() => import("@/pages/Admin"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 
 export const router = createBrowserRouter([
@@ -34,6 +35,7 @@ export const router = createBrowserRouter([
       { path: "tra-cuu", element: <Verify /> },
       { path: "verify/:code", element: <Verify /> },
       { path: "giao-vien", element: <Teacher /> },
+      { path: "admin", element: <Admin /> },
       { path: "dang-nhap", element: <Login /> },
       { path: "ho-so", element: <Profile /> },
       { path: "quyen-rieng-tu", element: <Privacy /> },

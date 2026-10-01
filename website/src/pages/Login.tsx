@@ -54,7 +54,7 @@ export default function Login() {
                 </button>
               ))}
             </div>
-            {tab === "student" ? <StudentForm onDone={() => navigate(from, { replace: true })} /> : <TeacherForm />}
+            {tab === "student" ? <StudentForm onDone={() => navigate(from, { replace: true })} /> : <TeacherForm from={params.get("from")} />}
           </>
         )}
       </Container>
@@ -166,7 +166,9 @@ function StudentForm({ onDone }: { onDone: () => void }) {
   );
 }
 
-function TeacherForm() {
+function TeacherForm({ from }: { from: string | null }) {
+  // Sau khi bấm link trong email: về trang được yêu cầu (VD /admin), mặc định Góc thầy cô
+  const redirectPath = from && from.startsWith("/") && !from.startsWith("//") ? from : "/giao-vien";
   const [email, setEmail] = useState("");
   const [token, setToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -184,7 +186,7 @@ function TeacherForm() {
     setBusy(true);
     const { error: err } = await supabase.auth.signInWithOtp({
       email: parsed.data,
-      options: { emailRedirectTo: `${window.location.origin}/giao-vien`, captchaToken: token ?? undefined },
+      options: { emailRedirectTo: `${window.location.origin}${redirectPath}`, captchaToken: token ?? undefined },
     });
     setBusy(false);
     if (err) return setError("Chưa gửi được email đăng nhập. Thầy cô thử lại sau ít phút.");
