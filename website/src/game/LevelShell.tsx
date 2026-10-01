@@ -1,0 +1,255 @@
+// Khung chung cho mọi màn: Giới thiệu → Chơi → Kết quả (điểm, sao, lỗi kèm giải thích, câu hỏi củng cố).
+// SECURITY: phiên chơi do SERVER mở (start_session) để thời gian tính ở server; điểm nộp qua Edge Function.
+
+import { Suspense, useCallback, useRef, useState, type ComponentType } from "react";
+import { Link, useNavigate } from "react-router";
+import { ArrowLeft, ArrowRight, BookOpen, Hand, MousePointerClick, Play, RotateCcw, Eye } from "lucide-react";
+import type { LevelConfig } from "./levels/types";
+import { clampScore, starsFor, type Mistake } from "./logic/scoring";
+import { Mascot } from "@/components/Mascot";
+import { Quiz } from "@/components/Quiz";
+import { Button, HazardBar, LinkButton, Notice, Spinner, Stars } from "@/components/ui";
+import { useAuth } from "@/lib/auth";
+import { isDemoMode } from "@/lib/supabase";
+import { ApiError, startSession, submitScore } from "@/lib/api";
+import { useProgress } from "@/lib/progress";
+
+export interface GameProps {
+  /** Số giây kể từ khi bấm "Bắt đầu" (đồng hồ phía client, chỉ để ghi thời điểm lỗi). */
+  elapsed: () => number;
+  onFinish: (r: { score: number; mistakes: Mistake[] }) => void;
+  onExit: () => void;
+}
+
+type SaveState = { kind: "idle" } | { kind: "saving" } | { kind: "saved" } | { kind: "error"; message: string } | { kind: "guest" } | { kind: "demo" };
+
+const STAR_MESSAGES = [
+  "Không sao – ai cũng cần luyện tập. Đọc phần giải thích rồi thử lại nhé!",
+  "Khá rồi! Xem lại những chỗ chưa an toàn bên dưới nhé.",
+  "Rất tốt! Sửa nốt lỗi bên dưới để đạt 3 sao.",
+  "Xuất sắc! Bạn luôn chọn nơi tài xế nhìn thấy mình.",
+];
+
+const HOWTO_ICONS = [Eye, MousePointerClick, Hand];
+
+export function LevelShell({ config, Game }: { config: LevelConfig; Game: ComponentType<GameProps> }) {
+  const navigate = useNavigate();
+  const { user, profile } = useAuth();
+  const recordLevel = useProgress((s) => s.recordLevel);
+  const [phase, setPhase] = useState<"intro" | "playing" | "result">("intro");
+  const [attempt, setAttempt] = useState(0);
+  const [starting, setStarting] = useState(false);
+  const [startNote, setStartNote] = useState<string | null>(null);
+  const [result, setResult] = useState<{ score: number; mistakes: Mistake[]; stars: number } | null>(null);
+  const [save, setSave] = useState<SaveState>({ kind: "idle" });
+  const sessionId = useRef<string | null>(null);
+  const startedAt = useRef(0);
+
+  const canSave = !isDemoMode && !!user && !!profile;
+
+  async function begin() {
+    setStarting(true);
+    setStartNote(null);
+    sessionId.current = null;
+    if (canSave) {
+      try {
+        sessionId.current = await startSession(config.id);
+      } catch (e) {
+        setStartNote(e instanceof ApiError ? e.message : "Không kết nối được máy chủ – lượt này sẽ không được lưu điểm.");
+      }
+    }
+    startedAt.current = performance.now();
+    setStarting(false);
+    setResult(null);
+    setSave({ kind: "idle" });
+    setAttempt((a) => a + 1);
+    setPhase("playing");
+  }
+
+  const elapsed = useCallback(() => (performance.now() - startedAt.current) / 1000, []);
+
+  const finish = useCallback(
+    async (r: { score: number; mistakes: Mistake[] }) => {
+      const score = clampScore(r.score, config.maxScore);
+      const stars = starsFor(score, config.maxScore, r.mistakes.length);
+      setResult({ score, mistakes: r.mistakes, stars });
+      recordLevel(config.id, score, stars);
+      setPhase("result");
+      if (isDemoMode) return setSave({ kind: "demo" });
+      if (!sessionId.current) return setSave({ kind: "guest" });
+      setSave({ kind: "saving" });
+      try {
+        await submitScore(sessionId.current, score, r.mistakes.slice(0, 200));
+        setSave({ kind: "saved" });
+      } catch (e) {
+        setSave({ kind: "error", message: e instanceof ApiError ? e.message : "Chưa lưu được điểm." });
+      } finally {
+        sessionId.current = null;
+      }
+    },
+    [config.id, config.maxScore, recordLevel],
+  );
+
+  const exit = useCallback(() => navigate("/choi"), [navigate]);
+
+  if (phase === "playing") {
+    return (
+      <Suspense fallback={<LoadingTip />}>
+        <Game key={attempt} elapsed={elapsed} onFinish={finish} onExit={exit} />
+      </Suspense>
+    );
+  }
+
+  if (phase === "result" && result) {
+    return <ResultScreen config={config} result={result} save={save} onReplay={() => setPhase("intro")} />;
+  }
+
+  // Giới thiệu
+  return (
+    <div className="fixed inset-0 overflow-y-auto bg-cream">
+      <HazardBar />
+      <div className="mx-auto flex min-h-[calc(100%-8px)] max-w-xl flex-col px-4 py-6">
+        <Link to="/choi" className="inline-flex min-h-11 items-center gap-2 self-start font-bold text-muted hover:text-ink">
+          <ArrowLeft className="size-5" aria-hidden /> Bản đồ
+        </Link>
+        <div className="mt-2 flex flex-1 flex-col justify-center">
+          <div className="card p-6 md:p-8">
+            <div className="flex items-center gap-4">
+              <Mascot mood="smile" wave className="h-28 w-auto shrink-0" />
+              <div>
+                <p className="text-sm font-bold uppercase tracking-wide text-muted">Màn {config.order}</p>
+                <h1 className="text-3xl">{config.title}</h1>
+                <p className="mt-1 text-muted">{config.tagline}</p>
+              </div>
+            </div>
+            <p className="mt-5 rounded-2xl bg-primary-soft p-4 font-bold">🎯 {config.lesson}</p>
+            <h2 className="mt-6 text-lg">Cách chơi</h2>
+            <ol className="mt-3 grid gap-3">
+              {config.howTo.map((h, i) => {
+                const Icon = HOWTO_ICONS[i % HOWTO_ICONS.length];
+                return (
+                  <li key={h} className="flex items-center gap-3">
+                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-cream">
+                      <Icon className="size-5" aria-hidden />
+                    </span>
+                    <span>{h}</span>
+                  </li>
+                );
+              })}
+            </ol>
+            <div className="mt-6 grid gap-3">
+              {isDemoMode ? (
+                <Notice tone="info">Chế độ demo: bạn chơi được đầy đủ, nhưng điểm không lưu lên bảng xếp hạng.</Notice>
+              ) : !user || !profile ? (
+                <Notice tone="warn">
+                  Bạn đang chơi thử – điểm sẽ không được lưu.{" "}
+                  <Link to={`/dang-nhap?from=/choi/${config.id}`} className="font-bold underline underline-offset-4">
+                    Đăng nhập để lưu điểm
+                  </Link>
+                </Notice>
+              ) : null}
+              {startNote && <Notice tone="warn">{startNote}</Notice>}
+              <Button size="lg" onClick={begin} loading={starting}>
+                <Play className="size-5" aria-hidden /> Bắt đầu
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LoadingTip() {
+  return (
+    <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-cream p-6 text-center">
+      <Mascot mood="think" className="h-32 w-auto" />
+      <Spinner label="Đang dựng ngã tư 3D…" />
+      <p className="max-w-sm text-muted">Mẹo: Nếu bạn không nhìn thấy tài xế qua gương, tài xế cũng không nhìn thấy bạn.</p>
+    </div>
+  );
+}
+
+function ResultScreen({
+  config,
+  result,
+  save,
+  onReplay,
+}: {
+  config: LevelConfig;
+  result: { score: number; mistakes: Mistake[]; stars: number };
+  save: SaveState;
+  onReplay: () => void;
+}) {
+  const grouped = new Map<string, number>();
+  for (const m of result.mistakes) grouped.set(m.code, (grouped.get(m.code) ?? 0) + 1);
+
+  return (
+    <div className="fixed inset-0 overflow-y-auto bg-cream">
+      <HazardBar />
+      <div className="mx-auto grid max-w-2xl gap-6 px-4 py-8">
+        <section className="card flex flex-col items-center p-6 text-center md:p-8" aria-live="polite">
+          <Mascot mood={result.stars >= 2 ? "happy" : "think"} wave={result.stars === 3} className="h-32 w-auto" />
+          <p className="mt-2 text-sm font-bold uppercase tracking-wide text-muted">Kết quả · {config.title}</p>
+          <p className="mt-1 text-6xl font-extrabold">
+            {result.score}
+            <span className="text-2xl text-muted">/{config.maxScore}</span>
+          </p>
+          <div className="mt-2">
+            <Stars count={result.stars} size="lg" />
+          </div>
+          <p className="mt-3 max-w-md text-lg">{STAR_MESSAGES[result.stars]}</p>
+          <div className="mt-4 w-full">
+            {save.kind === "saving" && <Notice tone="info">Đang lưu điểm…</Notice>}
+            {save.kind === "saved" && <Notice tone="safe">Đã lưu điểm vào bảng xếp hạng tuần này.</Notice>}
+            {save.kind === "error" && <Notice tone="warn">{save.message}</Notice>}
+            {save.kind === "guest" && (
+              <Notice tone="warn">
+                Điểm chưa được lưu.{" "}
+                <Link to={`/dang-nhap?from=/choi/${config.id}`} className="font-bold underline underline-offset-4">
+                  Đăng nhập
+                </Link>{" "}
+                để lưu điểm và nhận chứng nhận.
+              </Notice>
+            )}
+            {save.kind === "demo" && <Notice tone="info">Chế độ demo – điểm không được lưu lên máy chủ.</Notice>}
+          </div>
+        </section>
+
+        {grouped.size > 0 && (
+          <section className="card p-6">
+            <h2 className="text-xl">Những chỗ cần nhớ</h2>
+            <ul className="mt-4 grid gap-3">
+              {[...grouped.entries()].map(([code, n]) => {
+                const info = config.mistakeInfo[code];
+                return (
+                  <li key={code} className="rounded-2xl border border-danger/30 bg-danger-soft p-4">
+                    <p className="font-bold text-danger-ink">
+                      {info?.title ?? code}
+                      {n > 1 && ` (×${n})`}
+                    </p>
+                    {info && <p className="mt-1">{info.explain}</p>}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
+        {config.quiz.length > 0 && <Quiz questions={config.quiz} title="Câu hỏi củng cố" />}
+
+        <nav className="grid gap-3 sm:grid-cols-3" aria-label="Tiếp theo">
+          <Button variant="secondary" onClick={onReplay}>
+            <RotateCcw className="size-5" aria-hidden /> Chơi lại
+          </Button>
+          <LinkButton to={`/kien-thuc/${config.lessonSlug}`} variant="secondary">
+            <BookOpen className="size-5" aria-hidden /> Bài học
+          </LinkButton>
+          <LinkButton to="/choi">
+            Màn khác <ArrowRight className="size-5" aria-hidden />
+          </LinkButton>
+        </nav>
+      </div>
+    </div>
+  );
+}

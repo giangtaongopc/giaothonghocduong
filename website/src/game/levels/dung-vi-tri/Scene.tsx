@@ -1,0 +1,155 @@
+// Cảnh 3D màn "Đặt đúng vị trí". Chỉ render + chuyển chạm thành hành động; logic nằm ở logic.ts.
+
+import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { Line } from "@react-three/drei";
+import * as THREE from "three";
+import { World } from "../../components/World";
+import { Truck } from "../../components/Truck";
+import { Scooter } from "../../components/Scooter";
+import { ZoneMeshes, useZoneFade, useZoneMaterials } from "../../components/BlindZoneMeshes";
+import { CameraRig, type CameraPose } from "../../components/CameraRig";
+import { SceneLights } from "../../components/SafeCanvas";
+import { headingToRotY } from "../../components/three-utils";
+import { NumberBadge, type BadgeVariant } from "../../components/Sprites";
+import type { TruckState } from "../../logic/truck";
+import { frameFor, playbackAt, tracesFor, type Phase, type PreparedScenario } from "./logic";
+import { viewLayout } from "./layout";
+
+interface Props {
+  prepared: PreparedScenario;
+  phase: Phase;
+  selected: string | null;
+  onSelect: (slotId: string) => void;
+  onPlaybackDone: (hit: boolean) => void;
+  skipRef: RefObject<boolean>;
+  reducedMotion: boolean;
+}
+
+/** Camera nhìn từ phía Nam, hơi lệch Đông, chếch xuống ~62°. */
+const CAM_ELEV = THREE.MathUtils.degToRad(62);
+const CAM_DIR = new THREE.Vector3(0.18, Math.sin(CAM_ELEV), Math.cos(CAM_ELEV)).normalize();
+
+export function DungViTriScene({ prepared, phase, selected, onSelect, onPlaybackDone, skipRef, reducedMotion }: Props) {
+  const truck = useRef<TruckState>(prepared.start);
+  const clock = useRef(0);
+  const fired = useRef(false);
+  const bike = useRef<THREE.Group>(null);
+  const mats = useZoneMaterials();
+  const { size } = useThree();
+  const scenario = prepared.scenario;
+  const evaluation = selected ? prepared.evaluations[selected] : null;
+
+  useEffect(() => {
+    if (phase === "choose" || phase === "animating") {
+      clock.current = 0;
+      fired.current = false;
+    }
+    if (phase === "choose") truck.current = prepared.start;
+  }, [phase, prepared]);
+
+  useZoneFade(mats, () => (phase === "choose" ? 0 : 1), !reducedMotion);
+
+  useFrame((_, dt) => {
+    if (phase === "animating") {
+      clock.current += skipRef.current ? 1000 : Math.min(dt, 0.25);
+      const f = playbackAt(prepared, selected, clock.current);
+      truck.current = f.state;
+      if (f.done && !fired.current) {
+        fired.current = true;
+        onPlaybackDone(f.hit);
+      }
+    } else if (phase === "feedback") {
+      truck.current = playbackAt(prepared, selected, Infinity).state;
+    }
+    if (bike.current) {
+      const fallen = phase !== "choose" && fired.current && (evaluation?.contactIndex ?? -1) >= 0;
+      bike.current.rotation.z = THREE.MathUtils.damp(bike.current.rotation.z, fallen ? 0.5 : 0, 8, dt);
+    }
+  });
+
+  const pose = useMemo<CameraPose>(() => {
+    const fr = frameFor(prepared);
+    const L = viewLayout(size.width, size.height);
+    const tanV = Math.tan(THREE.MathUtils.degToRad(45 / 2));
+    const tanH = tanV * (size.width / size.height);
+    // Bề ngang (Đông–Tây) và bề dọc (Bắc–Nam, bị co theo góc nhìn) phải cùng lọt vùng trống
+    const halfW = (fr.maxX - fr.minX) / 2;
+    const halfD = ((fr.maxY - fr.minY) / 2) * Math.sin(CAM_ELEV);
+    const dist = Math.max(halfW / (tanH * L.visibleX), halfD / (tanV * L.visibleY)) * 1.05;
+    const target = new THREE.Vector3(fr.cx, 0, -fr.cy);
+    const pos = target.clone().addScaledVector(CAM_DIR, dist);
+    return { position: [pos.x, pos.y, pos.z], target: [target.x, target.y, target.z] };
+  }, [prepared, size.width, size.height]);
+
+  const layout = viewLayout(size.width, size.height);
+  const traces = useMemo(() => (phase === "feedback" ? tracesFor(prepared, selected) : null), [phase, prepared, selected]);
+  const light = scenario.trafficLight ? (phase === "choose" ? "red" : "green") : "off";
+  const sel = selected ? prepared.slotWorld[selected] : null;
+  const heading = headingToRotY(scenario.front.theta);
+
+  return (
+    <>
+      <SceneLights target={[pose.target[0], 0, pose.target[2]]} />
+      <CameraRig pose={pose} instant={reducedMotion} lambda={2.4} offset={layout.offset} />
+      <World light={light} />
+      <Truck
+        stateRef={truck}
+        signal={scenario.signal}
+        tractorChildren={<ZoneMeshes body="tractor" mats={mats} />}
+        trailerChildren={<ZoneMeshes body="trailer" mats={mats} />}
+      />
+
+      {traces && (
+        <>
+          <Line points={traces.front.map((p) => [p.x, 0.09, -p.y] as [number, number, number])} color="#FFC20E" lineWidth={5} />
+          <Line points={traces.rear.map((p) => [p.x, 0.1, -p.y] as [number, number, number])} color="#E5383B" lineWidth={5} />
+        </>
+      )}
+
+      {scenario.slots.map((slot, i) => {
+        const w = prepared.slotWorld[slot.id];
+        const isSel = slot.id === selected;
+        const ev = prepared.evaluations[slot.id];
+        let ring = isSel ? "#FFC20E" : "#FFFFFF";
+        let badgeVariant: BadgeVariant = isSel ? "selected" : "default";
+        if (phase === "feedback") {
+          ring = ev.safe ? "#2BA84A" : "#E5383B";
+          badgeVariant = ev.safe ? "safe" : "danger";
+        }
+        return (
+          <group key={slot.id} position={[w.x, 0, -w.y]}>
+            <mesh
+              rotation={[-Math.PI / 2, 0, 0]}
+              position={[0, 0.07, 0]}
+              onClick={phase === "choose" ? (e) => (e.stopPropagation(), onSelect(slot.id)) : undefined}
+            >
+              <ringGeometry args={[0.8, 1.05, 32]} />
+              <meshBasicMaterial color={ring} transparent opacity={phase === "choose" || isSel || phase === "feedback" ? 0.95 : 0.4} />
+            </mesh>
+            {!isSel && (
+              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.065, 0]}>
+                <circleGeometry args={[0.8, 32]} />
+                <meshBasicMaterial color="#1F2A44" transparent opacity={0.35} />
+              </mesh>
+            )}
+            <NumberBadge
+              text={String(i + 1)}
+              variant={badgeVariant}
+              position={[0, isSel ? 2.6 : 0.6, 0]}
+              onClick={phase === "choose" ? () => onSelect(slot.id) : undefined}
+            />
+          </group>
+        );
+      })}
+
+      {sel && (
+        <group position={[sel.x, 0, -sel.y]}>
+          <group ref={bike}>
+            <Scooter rotationY={heading} />
+          </group>
+        </group>
+      )}
+    </>
+  );
+}

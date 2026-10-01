@@ -1,0 +1,147 @@
+import { Link, Navigate, useParams } from "react-router";
+import { ArrowLeft, ArrowRight, CircleCheck, EyeOff } from "lucide-react";
+import { getLesson, LESSONS } from "@/content/lessons";
+import { FlipCard } from "@/components/FlipCard";
+import { Quiz } from "@/components/Quiz";
+import { Sources } from "@/components/Sources";
+import { LESSON_ICONS, LessonVisual } from "@/components/LessonVisual";
+import { TrafficSign } from "@/components/TrafficSign";
+import { Container, HazardBar, LinkButton } from "@/components/ui";
+import { useProgress } from "@/lib/progress";
+
+export default function Lesson() {
+  const { slug } = useParams();
+  const lesson = getLesson(slug);
+  const markLesson = useProgress((s) => s.markLesson);
+  const done = useProgress((s) => (lesson ? s.lessonsDone.includes(lesson.slug) : false));
+
+  if (!lesson) return <Navigate to="/kien-thuc" replace />;
+
+  const Icon = LESSON_ICONS[lesson.icon];
+  const next = LESSONS.find((l) => l.order === lesson.order + 1);
+  const prev = LESSONS.find((l) => l.order === lesson.order - 1);
+  const isBridge = lesson.slug === "diem-mu-xe-lon";
+
+  return (
+    <article>
+      <header className="bg-cream">
+        <HazardBar />
+        <Container className="py-8 md:py-12">
+          <Link to="/kien-thuc" className="inline-flex min-h-11 items-center gap-2 font-bold text-muted hover:text-ink">
+            <ArrowLeft className="size-5" aria-hidden /> Tất cả bài học
+          </Link>
+          <div className="mt-4 flex items-start gap-4">
+            <span className="hidden size-16 shrink-0 items-center justify-center rounded-3xl bg-primary sm:inline-flex">
+              <Icon className="size-8" aria-hidden />
+            </span>
+            <div>
+              <p className="text-sm font-bold uppercase tracking-wide text-muted">
+                Bài {lesson.order}/{LESSONS.length}
+              </p>
+              <h1 className="mt-1 text-3xl md:text-5xl">{lesson.title}</h1>
+              <p className="mt-3 max-w-2xl text-lg text-muted">{lesson.intro}</p>
+              {done && (
+                <p className="mt-3 inline-flex items-center gap-1 rounded-full bg-safe-soft px-3 py-1 font-bold text-safe-ink">
+                  <CircleCheck className="size-5" aria-hidden /> Bạn đã hoàn thành bài này
+                </p>
+              )}
+            </div>
+          </div>
+        </Container>
+      </header>
+
+      <Container className="grid gap-10 py-10">
+        <section aria-labelledby="key-points">
+          <h2 id="key-points" className="mb-4 text-2xl">
+            Ghi nhớ nhanh
+          </h2>
+          <ul className="grid gap-3">
+            {lesson.points.map((p) => (
+              <li key={p} className="flex gap-3 rounded-2xl bg-white p-4 shadow-[var(--shadow-card)]">
+                <CircleCheck className="mt-0.5 size-6 shrink-0 text-safe-ink" aria-hidden />
+                <span className="text-[17px] leading-relaxed">{p}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {lesson.visual && (
+          <section aria-label="Hình minh hoạ">
+            <LessonVisual kind={lesson.visual} />
+          </section>
+        )}
+
+        <section aria-labelledby="cards">
+          <h2 id="cards" className="mb-1 text-2xl">
+            Thẻ lật
+          </h2>
+          <p className="mb-4 text-muted">Đoán trước câu trả lời, rồi chạm vào thẻ để kiểm tra.</p>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {lesson.cards.map((c, i) => (
+              <FlipCard
+                key={c.front}
+                index={c.sign ? undefined : i + 1}
+                tone={c.tone}
+                front={
+                  <span className="flex flex-col gap-3">
+                    {c.sign && <TrafficSign kind={c.sign} className="size-16" />}
+                    {c.front}
+                  </span>
+                }
+                back={c.back}
+              />
+            ))}
+          </div>
+        </section>
+
+        <section aria-label="Câu hỏi nhanh">
+          <Quiz
+            key={lesson.slug}
+            questions={lesson.quiz}
+            title="Câu hỏi nhanh – tự kiểm tra"
+            onComplete={(correct, total) => {
+              if (correct >= Math.ceil(total / 2)) markLesson(lesson.slug);
+            }}
+          />
+        </section>
+
+        {isBridge && (
+          <section className="overflow-hidden rounded-[var(--radius-card)] bg-ink text-white">
+            <HazardBar />
+            <div className="flex flex-col items-start gap-4 p-6 md:flex-row md:items-center md:p-8">
+              <EyeOff className="size-12 shrink-0 text-primary" aria-hidden />
+              <div className="flex-1">
+                <h2 className="text-2xl">Xem tận mắt 4 vùng mù trên xe container 3D</h2>
+                <p className="mt-1 text-white/80">Cuộn trang, camera bay quanh xe và lần lượt bật từng vùng mù. Sau đó vào chơi thử!</p>
+              </div>
+              <LinkButton to="/chuyen-de/diem-mu" size="lg">
+                Vào chuyên đề <ArrowRight className="size-5" aria-hidden />
+              </LinkButton>
+            </div>
+          </section>
+        )}
+
+        <Sources sources={lesson.sources} />
+
+        <nav className="flex flex-wrap justify-between gap-3" aria-label="Chuyển bài">
+          {prev ? (
+            <LinkButton to={`/kien-thuc/${prev.slug}`} variant="secondary">
+              <ArrowLeft className="size-5" aria-hidden /> {prev.title}
+            </LinkButton>
+          ) : (
+            <span />
+          )}
+          {next ? (
+            <LinkButton to={`/kien-thuc/${next.slug}`}>
+              Bài tiếp: {next.title} <ArrowRight className="size-5" aria-hidden />
+            </LinkButton>
+          ) : (
+            <LinkButton to="/chuyen-de/diem-mu">
+              Vào chuyên đề Điểm mù <ArrowRight className="size-5" aria-hidden />
+            </LinkButton>
+          )}
+        </nav>
+      </Container>
+    </article>
+  );
+}

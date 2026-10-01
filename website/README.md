@@ -1,0 +1,115 @@
+# Thoát Điểm Mù – Website game tuyên truyền điểm mù xe lớn
+
+Website vừa học vừa chơi cho học sinh: bài học an toàn giao thông ngắn, chuyên đề 3D về điểm mù xe container,
+màn chơi tình huống, bảng xếp hạng tuần và chứng nhận có mã QR.
+
+Stack: React 19 + Vite + TypeScript · React Three Fiber + drei · Zustand · React Router · Tailwind CSS 4 · Supabase (Postgres, Auth, Edge Functions, pg_cron).
+
+## Chạy thử trên máy
+
+```bash
+npm install
+npm run dev          # mở http://localhost:5173
+```
+
+Chưa cấu hình Supabase thì website chạy **chế độ demo**: học và chơi đầy đủ, chỉ không lưu điểm / đăng nhập.
+
+```bash
+npm test             # unit test logic (hình học vùng mù, mô phỏng xe rẽ, chấm điểm, khớp cấu hình DB)
+npm run build        # kiểm tra kiểu + build production vào dist/
+npm run preview      # xem bản build
+```
+
+## Đã có gì (đợt 1)
+
+| Phần | Trang | Trạng thái |
+|---|---|---|
+| 1. Trang chủ | `/` | Hero + linh vật “Bảo”, vì sao quan trọng, sơ đồ 4 vùng mù, hành trình |
+| 2. Kiến thức | `/kien-thuc`, `/kien-thuc/:slug` | 6 bài: biển báo, xe đạp điện, mũ bảo hiểm, đi đúng làn, giao lộ, điểm mù – thẻ lật + quiz |
+| 3. Chuyên đề | `/chuyen-de/diem-mu` | Cuộn kể chuyện 3D: camera bay quanh xe, bật từng vùng mù, mô phỏng xe rẽ cho thấy thùng xe cắt góc; 10 nguyên tắc vàng |
+| 3. Trò chơi | `/choi`, `/choi/:id` | Bản đồ “từ nhà đến trường”. **Màn 2 “Đặt đúng vị trí” hoàn chỉnh** (3D + bản 2D dự phòng). Màn 1, 3 đang xây dựng |
+| 4. Thành tích | `/xep-hang`, `/chung-nhan`, `/tra-cuu`, `/verify/:code` | Xếp hạng tuần (lọc trường/lớp, tiến bộ nhiều nhất), chứng nhận in/PDF + QR, tra cứu công khai |
+| 4. Hỗ trợ | `/giao-vien` | Thống kê lớp, lỗi hay gặp, mã trường, giáo án 15’/45’, góc phụ huynh |
+| Tài khoản | `/dang-nhap`, `/ho-so` | Học sinh: biệt danh + lớp (ẩn danh, có CAPTCHA). Thầy cô: email. Gắn email, xoá tài khoản |
+
+### Màn “Đặt đúng vị trí” hoạt động thế nào
+
+4 tình huống: xe container **rẽ phải, đi thẳng, rẽ trái, lùi**. Học sinh chọn chỗ dừng xe đạp điện, bấm “Đèn xanh”,
+xe chạy theo **mô phỏng động học đầu kéo + rơ-moóc** (`src/game/logic/truck.ts`) – thùng xe tự cắt vào phía trong cua
+như thật. Vị trí an toàn/nguy hiểm được **tính bằng hình học** (vùng mù + đường quét của xe), không gán tay; unit test
+đảm bảo đáp án thiết kế khớp với mô phỏng.
+
+## Cấu trúc thư mục
+
+```
+src/
+  app/            Router, layout (thanh trên + thanh tab điện thoại)
+  pages/          Các trang (Home, Knowledge/, Topic/, Play/, Leaderboard, Certificates, Verify, Teacher/…)
+  components/     UI dùng chung: Mascot, FlipCard, Quiz, TrafficSign, CertificateView, Turnstile…
+  content/        Bài học + 10 nguyên tắc vàng (có trường sources)
+  game/
+    logic/        Hàm thuần có test: geometry, blindZone, truck (động học), world, scoring
+    components/   3D: Truck, Scooter, World (ngã tư), BlindZoneMeshes, CameraRig, SafeCanvas, Sprites
+    levels/       Mỗi màn 1 thư mục: config.ts (khớp DB), logic.ts, Scene.tsx, Board2D.tsx, Game.tsx
+    LevelShell.tsx  Giới thiệu → chơi → kết quả (sao, lỗi, câu hỏi củng cố, lưu điểm)
+  lib/            supabase.ts (chỉ anon key), api.ts, auth.tsx, schemas.ts (zod), progress.ts
+supabase/
+  migrations/     001_init.sql (bảng + RLS + hàm + cron), 002_teacher_safety.sql
+  functions/      submit-score (con đường DUY NHẤT ghi điểm), delete-account
+```
+
+## Kết nối Supabase (khi triển khai thật)
+
+1. Tạo project trên supabase.com (nên tạo thêm 1 project riêng để thử nghiệm).
+2. Trong thư mục `website/`:
+   ```bash
+   npx supabase init
+   npx supabase link --project-ref <ref>
+   npx supabase db push                       # chạy 001, 002
+   npx supabase functions deploy submit-score
+   npx supabase functions deploy delete-account
+   npx supabase secrets set ALLOWED_ORIGIN=https://ten-mien-cua-ban
+   ```
+3. Dashboard → Authentication:
+   - Bật **Anonymous sign-ins** (học sinh) và **Email** (thầy cô, đăng nhập bằng đường dẫn).
+   - Bật **CAPTCHA** (Cloudflare Turnstile), dán *secret key* vào đây.
+   - `Site URL` / `Redirect URLs`: chỉ tên miền chính thức.
+4. Tạo trường và mã tham gia (SQL editor):
+   ```sql
+   insert into public.schools (name, join_code) values ('THCS Ví Dụ', 'VIDU-7A2B');
+   ```
+5. Cấp quyền giáo viên (sau khi thầy cô đăng nhập và tạo hồ sơ):
+   ```sql
+   update public.profiles set role = 'teacher', school_id = '<id trường>' where id = '<user id>';
+   ```
+6. Tạo `.env.local` từ `.env.example`, điền `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_TURNSTILE_SITE_KEY`.
+
+> ⚠️ `SUPABASE_SERVICE_ROLE_KEY` **không bao giờ** được đặt trong biến `VITE_*`, trong repo hay ảnh chụp màn hình.
+
+### Mở một màn chơi mới
+Đổi `status: "open"` trong `src/game/levels/<id>/config.ts` **và** `is_active = true` trong bảng `levels`
+(test `levels.test.ts` sẽ báo nếu hai bên lệch nhau). Chứng nhận yêu cầu đạt ≥ 80% ở mọi màn đang mở.
+
+## Triển khai Vercel
+
+- Import repo, framework Vite, thư mục gốc `website`.
+- Đặt 3 biến môi trường `VITE_*` như trên.
+- Sửa `YOUR_PROJECT` trong `vercel.json` (Content-Security-Policy → `connect-src`) thành ref project Supabase.
+- Cloudflare Pages cũng được: chuyển các header trong `vercel.json` sang file `public/_headers`.
+
+## Checklist trước khi deploy
+
+- [ ] `python <skill>/scripts/security_scan.py .` không còn mục HIGH
+- [ ] `python <skill>/scripts/check_assets.py public` đạt ngân sách
+- [ ] Thử 2 tài khoản học sinh: không đọc/sửa được dữ liệu của nhau qua REST API
+- [ ] Thử gửi điểm giả qua DevTools → bị từ chối
+- [ ] CAPTCHA bật; CORS Edge Function chỉ cho tên miền chính thức; security headers có hiệu lực
+- [ ] Nội dung bài học đã được thầy cô **đối chiếu văn bản gốc** (đổi `checked: null` → ngày kiểm tra trong `src/content/`)
+- [ ] `CREDITS.md` đầy đủ; `npm audit` sạch mức high/critical; đã bật sao lưu DB
+
+## Việc cần làm tiếp
+
+1. Màn 1 “Ngồi ghế tài xế” (góc nhìn cabin, gương chiếu hậu bằng FBO).
+2. Màn 3 “Đến trường an toàn” (lái xe đạp điện theo làn, xe lớn xuất hiện).
+3. Thay mô hình khối bằng model Kenney/Blender (`.glb` nén Draco), thêm âm thanh CC0.
+4. Thầy cô đối chiếu nội dung pháp lý; thống nhất tên dự án, linh vật.

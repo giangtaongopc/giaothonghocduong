@@ -1,0 +1,125 @@
+import { describe, expect, it } from "vitest";
+import { pointInPolygon, rectCorners, toWorld } from "../../logic/geometry";
+import { TRACTOR_RECT, TRAILER_RECT, tractorFrame, trailerFrame } from "../../logic/truck";
+import { QUADRANTS, quadrantPolygon } from "../../logic/world";
+import { LEVEL, POINTS_PER_ROUND, SCENARIOS } from "./config";
+import { initialState, mistakesOf, playbackAt, preparedScenarios, reducer, scoreOf, tracesFor, type GameState } from "./logic";
+
+describe("màn Đặt đúng vị trí – nội dung khớp hình học", () => {
+  const prepared = preparedScenarios();
+
+  for (const p of prepared) {
+    const s = p.scenario;
+    it(`${s.id}: các vị trí an toàn đúng như thiết kế`, () => {
+      const safe = s.slots.filter((slot) => p.evaluations[slot.id].safe).map((slot) => slot.id);
+      expect(safe.sort()).toEqual([...s.expectSafe].sort());
+    });
+    it(`${s.id}: có ít nhất 1 vị trí an toàn và 2 vị trí nguy hiểm`, () => {
+      const unsafe = s.slots.filter((slot) => !p.evaluations[slot.id].safe);
+      expect(s.expectSafe.length).toBeGreaterThanOrEqual(1);
+      expect(unsafe.length).toBeGreaterThanOrEqual(2);
+    });
+    it(`${s.id}: mã lỗi đều có giải thích`, () => {
+      for (const ev of Object.values(p.evaluations)) if (ev.code) expect(LEVEL.mistakeInfo[ev.code]).toBeDefined();
+    });
+  }
+
+  it("rẽ phải: thùng xe quét trúng xe đứng sát bên phải cabin", () => {
+    const p = prepared.find((x) => x.scenario.id === "re-phai")!;
+    expect(p.evaluations["canh-cabin"].code).toBe("IN_TRUCK_PATH");
+    expect(p.evaluations["cho-noi"].code).toBe("IN_TRUCK_PATH");
+  });
+
+  it("lùi xe: xe phía sau bị chạm, xe bên trái nằm trong vùng mù trái", () => {
+    const p = prepared.find((x) => x.scenario.id === "lui-xe")!;
+    expect(p.evaluations["sat-duoi"].code).toBe("IN_TRUCK_PATH");
+    expect(p.evaluations["ben-trai"].code).toBe("IN_LEFT_BLIND_ZONE");
+  });
+
+  it("điểm tối đa khớp cấu hình màn", () => {
+    expect(POINTS_PER_ROUND * SCENARIOS.length).toBe(LEVEL.maxScore);
+  });
+});
+
+describe("máy trạng thái", () => {
+  function playAll(pick: (round: number) => string): GameState {
+    let s = initialState;
+    for (let i = 0; i < SCENARIOS.length; i++) {
+      s = reducer(s, { type: "select", slotId: pick(i) });
+      s = reducer(s, { type: "confirm", t: 5 * (i + 1) });
+      expect(s.phase).toBe("animating");
+      s = reducer(s, { type: "animationDone" });
+      s = reducer(s, { type: "next" });
+    }
+    return s;
+  }
+
+  it("chọn toàn đáp án an toàn → 100 điểm, không lỗi", () => {
+    const s = playAll((i) => SCENARIOS[i].expectSafe[0]);
+    expect(s.phase).toBe("done");
+    expect(scoreOf(s.results)).toBe(100);
+    expect(mistakesOf(s.results)).toEqual([]);
+  });
+
+  it("chọn toàn đáp án nguy hiểm → 0 điểm, mỗi vòng một lỗi kèm thời điểm", () => {
+    const s = playAll((i) => SCENARIOS[i].slots.find((x) => !SCENARIOS[i].expectSafe.includes(x.id))!.id);
+    expect(scoreOf(s.results)).toBe(0);
+    const m = mistakesOf(s.results);
+    expect(m).toHaveLength(SCENARIOS.length);
+    expect(m[0].t).toBe(5);
+    for (const x of m) expect(x.code).toMatch(/^[A-Z_]{2,40}$/);
+  });
+
+  it("bỏ qua hành động sai pha hoặc vị trí không tồn tại", () => {
+    expect(reducer(initialState, { type: "confirm", t: 1 })).toBe(initialState);
+    expect(reducer(initialState, { type: "next" })).toBe(initialState);
+    expect(reducer(initialState, { type: "select", slotId: "khong-ton-tai" }).selected).toBeNull();
+  });
+});
+
+describe("phát lại chuyển động", () => {
+  const prepared = preparedScenarios();
+  const rePhai = prepared.find((x) => x.scenario.id === "re-phai")!;
+
+  it("vị trí an toàn: xe chạy hết quãng đường", () => {
+    const f = playbackAt(rePhai, "phia-sau", 1e6);
+    expect(f.done).toBe(true);
+    expect(f.hit).toBe(false);
+    expect(f.distance).toBeCloseTo(rePhai.sim.total);
+  });
+
+  it("vị trí bị quét: xe dừng tại điểm chạm", () => {
+    const f = playbackAt(rePhai, "canh-cabin", 1e6);
+    expect(f.hit).toBe(true);
+    expect(f.distance).toBeCloseTo(rePhai.evaluations["canh-cabin"].contactIndex * rePhai.sim.ds);
+  });
+
+  it("chưa hết giờ thì chưa xong", () => {
+    expect(playbackAt(rePhai, "phia-sau", 0.5).done).toBe(false);
+  });
+
+  it("vệt quét chỉ có khi xe rẽ", () => {
+    expect(tracesFor(rePhai, "phia-sau")?.rear.length).toBeGreaterThan(10);
+    const thang = prepared.find((x) => x.scenario.id === "di-thang")!;
+    expect(tracesFor(thang, "phia-sau-phai")).toBeNull();
+  });
+});
+
+describe("xe không leo vỉa hè khi rẽ", () => {
+  it("mọi góc thân xe nằm ngoài vỉa hè trong suốt quá trình rẽ", () => {
+    for (const p of preparedScenarios().filter((x) => x.scenario.signal === "left" || x.scenario.signal === "right")) {
+      const curbs = QUADRANTS.map(([sx, sy]) => quadrantPolygon(sx, sy, 0).map((q) => ({ u: q.x, v: q.y })));
+      for (const st of p.sim.states) {
+        for (const [frame, rect] of [
+          [tractorFrame(st), TRACTOR_RECT],
+          [trailerFrame(st), TRAILER_RECT],
+        ] as const) {
+          for (const c of rectCorners(rect)) {
+            const w = toWorld(c, frame);
+            for (const poly of curbs) expect(pointInPolygon({ u: w.x, v: w.y }, poly), `${p.scenario.id} leo lề`).toBe(false);
+          }
+        }
+      }
+    }
+  });
+});

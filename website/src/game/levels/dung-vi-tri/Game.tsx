@@ -1,0 +1,252 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useStore } from "zustand";
+import { ArrowRight, CircleCheck, FastForward, Lightbulb, Monitor, Box, TriangleAlert, X } from "lucide-react";
+import type { GameProps } from "../../LevelShell";
+import { SafeCanvas } from "../../components/SafeCanvas";
+import { ZONE_INFO } from "../../logic/blindZone";
+import { hasWebGL, prefersReducedMotion } from "@/lib/webgl";
+import { Button } from "@/components/ui";
+import { LEVEL } from "./config";
+import { mistakesOf, preparedScenarios, scoreOf } from "./logic";
+import { createDungViTriStore } from "./store";
+import { DungViTriScene } from "./Scene";
+import { DungViTriBoard } from "./Board2D";
+
+const SIGNAL_TEXT = {
+  right: "Đèn xanh! Xe container bắt đầu rẽ phải…",
+  left: "Đèn xanh! Xe container bắt đầu rẽ trái…",
+  none: "Đèn xanh! Xe container bắt đầu chạy thẳng…",
+  reverse: "Xe container đang lùi…",
+};
+
+export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) {
+  const [store] = useState(createDungViTriStore);
+  const state = useStore(store, (s) => s.state);
+  const dispatch = useStore(store, (s) => s.dispatch);
+  const prepared = useMemo(() => preparedScenarios(), []);
+  const current = prepared[state.round];
+  const scenario = current.scenario;
+
+  const [mode, setMode] = useState<"3d" | "2d">(() => (hasWebGL() ? "3d" : "2d"));
+  const [flash, setFlash] = useState(0);
+  const [lowPerf, setLowPerf] = useState(false);
+  const [reduced] = useState(prefersReducedMotion);
+  const skipRef = useRef(false);
+  const finished = useRef(false);
+
+  useEffect(() => {
+    if (state.phase === "done" && !finished.current) {
+      finished.current = true;
+      onFinish({ score: scoreOf(state.results), mistakes: mistakesOf(state.results) });
+    }
+  }, [state.phase, state.results, onFinish]);
+
+  useEffect(() => {
+    if (state.phase === "choose") skipRef.current = false;
+  }, [state.phase, state.round]);
+
+  const handlePlaybackDone = useCallback(
+    (hit: boolean) => {
+      if (hit) {
+        setFlash((f) => f + 1);
+        if (!reduced) {
+          try {
+            navigator.vibrate?.(180);
+          } catch {
+            /* không hỗ trợ rung */
+          }
+        }
+      }
+      window.setTimeout(() => dispatch({ type: "animationDone" }), hit ? 900 : 450);
+    },
+    [dispatch, reduced],
+  );
+
+  const select = useCallback((id: string) => dispatch({ type: "select", slotId: id }), [dispatch]);
+
+  function exit() {
+    if (window.confirm("Thoát màn chơi? Lượt này sẽ không được tính điểm.")) onExit();
+  }
+
+  const lastResult = state.results[state.round];
+  const selectedSlot = scenario.slots.find((s) => s.id === state.selected);
+  const evaluation = state.selected ? current.evaluations[state.selected] : null;
+  const score = scoreOf(state.results);
+  const isLast = state.round === prepared.length - 1;
+  const turning = scenario.signal === "left" || scenario.signal === "right";
+
+  const board = (
+    <DungViTriBoard
+      prepared={current}
+      phase={state.phase}
+      selected={state.selected}
+      onSelect={select}
+      onPlaybackDone={handlePlaybackDone}
+      skipRef={skipRef}
+    />
+  );
+
+  return (
+    <div className="fixed inset-0 overflow-hidden bg-[#E3F0F8] text-ink">
+      {/* Khu vực cảnh */}
+      {mode === "3d" ? (
+        <SafeCanvas
+          className="absolute inset-0"
+          label={`Cảnh 3D ngã tư: ${scenario.title}`}
+          onLowPerformance={() => setLowPerf(true)}
+          onError={() => setMode("2d")}
+          fallback={<div className="absolute inset-x-0 bottom-[46%] top-16 md:bottom-4 md:right-[432px]">{board}</div>}
+        >
+          <DungViTriScene
+            prepared={current}
+            phase={state.phase}
+            selected={state.selected}
+            onSelect={select}
+            onPlaybackDone={handlePlaybackDone}
+            skipRef={skipRef}
+            reducedMotion={reduced}
+          />
+        </SafeCanvas>
+      ) : (
+        <div className="absolute inset-x-0 bottom-[46%] top-16 md:bottom-4 md:right-[432px]">{board}</div>
+      )}
+
+      {flash > 0 && <div key={flash} className="pointer-events-none absolute inset-0 bg-danger/40 opacity-0 animate-flash" aria-hidden />}
+
+      {/* Thanh trên cùng */}
+      <header className="absolute inset-x-0 top-0 flex h-16 items-center gap-2 bg-gradient-to-b from-white/95 to-white/70 px-2 backdrop-blur md:px-4">
+        <button type="button" onClick={exit} aria-label="Thoát màn chơi" className="inline-flex size-11 items-center justify-center rounded-full hover:bg-ink/10">
+          <X className="size-6" aria-hidden />
+        </button>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-bold text-muted">{LEVEL.title}</p>
+          <ol className="mt-1 flex gap-1.5" aria-label="Tiến độ các tình huống">
+            {prepared.map((p, i) => {
+              const r = state.results[i];
+              const cls = r ? (r.safe ? "bg-safe" : "bg-danger") : i === state.round ? "bg-primary" : "bg-line";
+              return (
+                <li key={p.scenario.id} className={`h-2 w-8 rounded-full ${cls}`}>
+                  <span className="sr-only">
+                    Tình huống {i + 1}: {r ? (r.safe ? "an toàn" : "nguy hiểm") : i === state.round ? "đang chơi" : "chưa chơi"}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+        <span className="rounded-full bg-primary px-3 py-1.5 text-sm font-extrabold" aria-live="polite">
+          {score} điểm
+        </span>
+        <button
+          type="button"
+          onClick={() => setMode(mode === "3d" ? "2d" : "3d")}
+          disabled={mode === "2d" && !hasWebGL()}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 border-ink bg-white px-3 text-sm font-bold disabled:opacity-40"
+          aria-label={mode === "3d" ? "Chuyển sang bản 2D nhẹ hơn" : "Chuyển sang bản 3D"}
+        >
+          {mode === "3d" ? <Monitor className="size-4" aria-hidden /> : <Box className="size-4" aria-hidden />}
+          {mode === "3d" ? "2D" : "3D"}
+        </button>
+      </header>
+
+      {lowPerf && mode === "3d" && (
+        <div className="absolute left-1/2 top-20 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm text-white shadow-lg">
+          Máy hơi chậm?
+          <button type="button" className="font-bold text-primary underline" onClick={() => setMode("2d")}>
+            Chuyển sang 2D
+          </button>
+        </div>
+      )}
+
+      {/* Bảng điều khiển: dưới cùng (điện thoại) / bên phải (máy tính) */}
+      <section
+        className="absolute inset-x-0 bottom-0 max-h-[46%] overflow-y-auto rounded-t-[28px] bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgb(31_42_68/0.18)] md:inset-x-auto md:bottom-4 md:right-4 md:top-20 md:max-h-none md:w-[400px] md:rounded-[28px] md:p-6"
+        aria-live="polite"
+      >
+        <p className="text-sm font-bold text-muted">
+          Tình huống {state.round + 1}/{prepared.length} · {scenario.title}
+        </p>
+
+        {state.phase === "choose" && (
+          <>
+            <p className="mt-1 text-[17px] font-bold leading-snug">{scenario.prompt}</p>
+            <div role="radiogroup" aria-label="Chọn vị trí dừng xe" className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-1">
+              {scenario.slots.map((s, i) => {
+                const on = s.id === state.selected;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    aria-label={`Vị trí ${i + 1}: ${s.label}`}
+                    onClick={() => select(s.id)}
+                    className={`flex min-h-14 items-center gap-2 rounded-2xl border-2 px-2.5 py-2 text-left text-[15px] font-medium leading-tight transition-colors md:gap-3 md:px-3 md:text-base ${
+                      on ? "border-ink bg-primary" : "border-line bg-white hover:border-primary"
+                    }`}
+                  >
+                    <span className={`inline-flex size-8 shrink-0 items-center justify-center rounded-full font-extrabold ${on ? "bg-white" : "bg-cream"}`}>
+                      {i + 1}
+                    </span>
+                    <span className="md:hidden">{s.short}</span>
+                    <span className="hidden md:inline">{s.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="sticky -bottom-4 -mx-4 mt-3 bg-white px-4 pb-1 pt-2 md:static md:mx-0 md:p-0">
+              <Button className="w-full" size="lg" disabled={!state.selected} onClick={() => dispatch({ type: "confirm", t: elapsed() })}>
+                {state.selected ? "Xác nhận – Đèn xanh!" : "Chọn một vị trí trước nhé"}
+              </Button>
+            </div>
+          </>
+        )}
+
+        {state.phase === "animating" && (
+          <div className="mt-2 flex flex-col gap-3">
+            <p className="text-lg font-bold">{SIGNAL_TEXT[scenario.signal]}</p>
+            <p className="text-muted">Vùng đỏ là nơi tài xế không nhìn thấy. Xem xe container có đi qua chỗ bạn không!</p>
+            <Button variant="secondary" onClick={() => (skipRef.current = true)}>
+              <FastForward className="size-5" aria-hidden /> Tua nhanh
+            </Button>
+          </div>
+        )}
+
+        {state.phase === "feedback" && lastResult && selectedSlot && (
+          <div className="mt-2 flex flex-col gap-3">
+            <div
+              className={`flex items-center gap-3 rounded-2xl p-3 ${lastResult.safe ? "bg-safe-soft text-safe-ink" : "bg-danger-soft text-danger-ink"}`}
+            >
+              {lastResult.safe ? <CircleCheck className="size-8 shrink-0" aria-hidden /> : <TriangleAlert className="size-8 shrink-0" aria-hidden />}
+              <div>
+                <p className="text-xl font-extrabold">{lastResult.safe ? "An toàn! +25 điểm" : "Nguy hiểm!"}</p>
+                <p className="text-sm font-bold text-ink">Bạn chọn: {selectedSlot.label}</p>
+              </div>
+            </div>
+            <p className="text-[16px] leading-relaxed">{selectedSlot.note}</p>
+            {evaluation && evaluation.zones.length > 0 && (
+              <p className="text-[15px] text-muted">
+                Bạn nằm trong: <strong className="text-ink">{evaluation.zones.map((z) => ZONE_INFO[z].name.toLowerCase()).join(", ")}</strong>.
+              </p>
+            )}
+            {turning && (
+              <ul className="flex flex-wrap gap-3 text-sm font-bold">
+                <li className="inline-flex items-center gap-2"><span className="h-1.5 w-6 rounded bg-primary" aria-hidden /> Đường đi của mũi xe</li>
+                <li className="inline-flex items-center gap-2"><span className="h-1.5 w-6 rounded bg-danger" aria-hidden /> Đường đi của đuôi thùng</li>
+              </ul>
+            )}
+            <p className="flex gap-2 rounded-2xl bg-primary-soft p-3 font-bold">
+              <Lightbulb className="size-5 shrink-0" aria-hidden /> {scenario.takeaway}
+            </p>
+            <p className="text-sm text-muted">Vòng tròn xanh: vị trí an toàn · vòng tròn đỏ: vị trí nguy hiểm.</p>
+            <div className="sticky -bottom-4 -mx-4 bg-white px-4 pb-1 pt-2 md:static md:mx-0 md:p-0">
+              <Button size="lg" className="w-full" onClick={() => dispatch({ type: "next" })}>
+                {isLast ? "Xem kết quả" : "Tình huống tiếp"} <ArrowRight className="size-5" aria-hidden />
+              </Button>
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

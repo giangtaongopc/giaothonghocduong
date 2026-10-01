@@ -1,0 +1,101 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router";
+import { Lock, Play, School, House } from "lucide-react";
+import { LEVELS } from "@/game/levels";
+import { Container, Notice, PageHeader, Stars, Badge } from "@/components/ui";
+import { useProgress } from "@/lib/progress";
+import { useAuth } from "@/lib/auth";
+import { isDemoMode } from "@/lib/supabase";
+
+export default function PlayMap() {
+  const best = useProgress((s) => s.best);
+  const { user } = useAuth();
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="Phần 3 · Trò chơi"
+        title="Con đường đến trường"
+        intro="Mỗi trạm dừng là một màn chơi. Hoàn thành các màn với từ 80% điểm trở lên trong tuần để nhận chứng nhận."
+      />
+      <Container className="max-w-3xl py-10">
+        {!isDemoMode && !user && (
+          <Notice tone="warn" className="mb-8">
+            Bạn có thể chơi thử ngay. Muốn lưu điểm và nhận chứng nhận?{" "}
+            <Link to="/dang-nhap?from=/choi" className="font-bold underline underline-offset-4">
+              Đăng nhập
+            </Link>
+          </Notice>
+        )}
+
+        <ol className="relative">
+          {/* Con đường */}
+          <div aria-hidden className="absolute bottom-0 left-[26px] top-0 w-12 -translate-x-1/2 rounded-full bg-[#4A5160]">
+            <div className="absolute inset-y-4 left-1/2 w-1 -translate-x-1/2 bg-[repeating-linear-gradient(180deg,#fff_0_18px,transparent_18px_34px)]" />
+          </div>
+
+          <MapNode icon={<House className="size-6" aria-hidden />} title="Nhà em" text="Đội mũ bảo hiểm, cài quai – lên đường thôi!" />
+
+          {LEVELS.map((l) => {
+            const b = best[l.id];
+            const open = l.status === "open";
+            return (
+              <li key={l.id} className="relative mb-6 flex gap-4 pl-0">
+                <span
+                  className={`relative z-10 inline-flex size-[52px] shrink-0 items-center justify-center rounded-full border-4 border-white text-xl font-extrabold shadow-md ${
+                    open ? "bg-primary" : "bg-line text-muted"
+                  }`}
+                >
+                  {l.order}
+                </span>
+                <div className={`card flex-1 p-5 ${open ? "" : "opacity-80"}`}>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-bold text-muted">Trạm {l.order}</p>
+                      <h2 className="text-xl">{l.title}</h2>
+                    </div>
+                    {open ? b ? <Stars count={b.stars} /> : <Badge tone="info">Mới</Badge> : <Badge>Sắp mở</Badge>}
+                  </div>
+                  <p className="mt-1 text-muted">{l.tagline}</p>
+                  <p className="mt-3 text-[15px]">
+                    <strong>Bài học:</strong> {l.lesson}
+                  </p>
+                  <div className="mt-4">
+                    {open ? (
+                      <Link
+                        to={`/choi/${l.id}`}
+                        className="inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-6 font-bold shadow-[0_3px_0_#B88A00] hover:bg-primary-dark"
+                      >
+                        <Play className="size-5" aria-hidden /> {b ? `Chơi lại (cao nhất ${b.score})` : "Chơi"}
+                      </Link>
+                    ) : (
+                      <span className="inline-flex min-h-12 items-center gap-2 rounded-full bg-cream px-6 font-bold text-muted">
+                        <Lock className="size-5" aria-hidden /> Đang xây dựng
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+
+          <MapNode icon={<School className="size-6" aria-hidden />} title="Trường học" text="Đến nơi an toàn. Hẹn gặp lại trên bảng xếp hạng!" last />
+        </ol>
+      </Container>
+    </>
+  );
+}
+
+function MapNode({ icon, title, text, last }: { icon: ReactNode; title: string; text: string; last?: boolean }) {
+  return (
+    <li className={`relative flex items-center gap-4 ${last ? "" : "mb-6"}`}>
+      <span className="relative z-10 inline-flex size-[52px] shrink-0 items-center justify-center rounded-2xl border-4 border-white bg-ink text-white shadow-md">
+        {icon}
+      </span>
+      <div>
+        <p className="font-extrabold">{title}</p>
+        <p className="text-muted">{text}</p>
+      </div>
+    </li>
+  );
+}

@@ -1,0 +1,69 @@
+import { z } from "zod";
+
+// Lọc từ ngữ không phù hợp cho biệt danh. Kiểm tra lại ở database (trigger trong migration 002).
+// Chỉ chặn các dạng viết rõ ràng, tránh chặn nhầm từ thường (ví dụ "lớn" → "lon").
+const BLOCKED_SUBSTRINGS = ["địt", "đụ", "lồn", "cặc", "buồi", "đéo", "vcl", "vkl", "dcm", "đcm", "dmm", "đmm", "clgt", "cmm", "dkm", "đkm", "fuck", "shit", "bitch"];
+const BLOCKED_WORDS = ["đm", "dm", "vl", "cl", "đĩ", "cc"];
+
+export function containsBlockedWord(text: string): boolean {
+  const lower = text.toLowerCase().normalize("NFC");
+  if (BLOCKED_SUBSTRINGS.some((w) => lower.includes(w))) return true;
+  const words = lower.split(/[\s_]+/);
+  return words.some((w) => BLOCKED_WORDS.includes(w));
+}
+
+export const displayNameSchema = z
+  .string()
+  .trim()
+  .min(2, "Biệt danh cần ít nhất 2 ký tự")
+  .max(24, "Biệt danh tối đa 24 ký tự")
+  .regex(/^[\p{L}\p{N} _]+$/u, "Chỉ dùng chữ, số, khoảng trắng hoặc dấu gạch dưới")
+  .refine((v) => !containsBlockedWord(v), "Biệt danh có từ không phù hợp, bạn chọn tên khác nhé");
+
+export const classNameSchema = z
+  .string()
+  .trim()
+  .max(10, "Tên lớp tối đa 10 ký tự")
+  .regex(/^[\p{L}\p{N}/ .-]*$/u, "Tên lớp chỉ gồm chữ, số (ví dụ 7A2)");
+
+export const certificateNameSchema = z
+  .string()
+  .trim()
+  .max(60, "Họ tên tối đa 60 ký tự")
+  .regex(/^[\p{L} .'-]*$/u, "Họ tên chỉ gồm chữ cái và khoảng trắng");
+
+export const joinCodeSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9-]{4,16}$/, "Mã trường gồm 4–16 chữ in hoa hoặc số");
+
+export const emailSchema = z.string().trim().email("Email chưa đúng định dạng");
+
+export const verifyCodeSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[0-9a-f]{18}$/, "Mã chứng nhận gồm 18 ký tự (0–9, a–f)");
+
+export const studentSignupSchema = z.object({
+  displayName: displayNameSchema,
+  className: classNameSchema,
+  joinCode: z.union([z.literal(""), joinCodeSchema]),
+  consent: z.literal(true, { message: "Cần có sự đồng ý của bố mẹ hoặc thầy cô" }),
+});
+
+export const mistakeSchema = z.object({
+  code: z.string().regex(/^[A-Z_]{2,40}$/),
+  t: z.number().min(0).max(3600),
+});
+
+export const submitScoreSchema = z.object({
+  session_id: z.string().uuid(),
+  score: z.number().int().min(0).max(100000),
+  mistakes: z.array(mistakeSchema).max(200),
+});
+
+export function firstError(err: z.ZodError): string {
+  return err.issues[0]?.message ?? "Dữ liệu chưa hợp lệ";
+}

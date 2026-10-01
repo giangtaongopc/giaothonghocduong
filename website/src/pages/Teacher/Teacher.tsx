@@ -1,0 +1,203 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { ClipboardList, GraduationCap, HeartHandshake, KeyRound, Printer, Users } from "lucide-react";
+import { Button, Container, LinkButton, Notice, PageHeader, Spinner } from "@/components/ui";
+import { useAuth } from "@/lib/auth";
+import { isDemoMode } from "@/lib/supabase";
+import { getSchoolStats, type ClassStat, type MistakeStat } from "@/lib/api";
+import { LEVELS } from "@/game/levels";
+
+const MISTAKE_TITLES: Record<string, string> = Object.fromEntries(
+  LEVELS.flatMap((l) => Object.entries(l.mistakeInfo).map(([code, info]) => [code, info.title])),
+);
+
+export default function Teacher() {
+  return (
+    <>
+      <PageHeader
+        eyebrow="Phần 4 · Hỗ trợ"
+        title="Góc thầy cô & phụ huynh"
+        intro="Thống kê theo lớp, gợi ý tiết sinh hoạt và lời khuyên cho phụ huynh khi trò chuyện với con về an toàn giao thông."
+      />
+      <Container className="grid gap-10 py-10">
+        <StatsSection />
+        <LessonPlans />
+        <ParentTips />
+      </Container>
+    </>
+  );
+}
+
+function StatsSection() {
+  const { user, profile, loading } = useAuth();
+  const [data, setData] = useState<{ classes: ClassStat[]; mistakes: MistakeStat[]; joinCode: string | null } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const isTeacher = profile?.role === "teacher" || profile?.role === "admin";
+
+  useEffect(() => {
+    if (!isTeacher) return;
+    getSchoolStats()
+      .then(setData)
+      .catch((e: Error) => setError(e.message));
+  }, [isTeacher]);
+
+  let body;
+  if (isDemoMode) body = <Notice tone="info">Chế độ demo: thống kê lớp sẽ hiện khi website kết nối máy chủ.</Notice>;
+  else if (loading) body = <Spinner />;
+  else if (!user)
+    body = (
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="text-muted">Thầy cô đăng nhập bằng email để xem thống kê lớp.</p>
+        <LinkButton to="/dang-nhap?tab=teacher&from=/giao-vien" variant="secondary">
+          <GraduationCap className="size-5" aria-hidden /> Đăng nhập giáo viên
+        </LinkButton>
+      </div>
+    );
+  else if (!profile)
+    body = (
+      <Notice tone="warn">
+        Thầy cô vui lòng <Link to="/ho-so" className="font-bold underline underline-offset-4">hoàn tất hồ sơ</Link> trước.
+      </Notice>
+    );
+  else if (!isTeacher)
+    body = <Notice tone="info">Tài khoản chưa có quyền giáo viên. Quản trị viên của trường sẽ cấp quyền sau khi xác minh.</Notice>;
+  else if (error) body = <Notice tone="warn">{error}</Notice>;
+  else if (!data) body = <Spinner />;
+  else
+    body = (
+      <div className="grid gap-6">
+        {data.joinCode && (
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-primary-soft p-4">
+            <KeyRound className="size-6" aria-hidden />
+            <p className="flex-1">
+              Mã trường để học sinh tham gia: <strong className="font-mono text-xl">{data.joinCode}</strong>
+            </p>
+            <p className="text-sm text-muted">Chỉ phát trong lớp, không đăng công khai.</p>
+          </div>
+        )}
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[520px] border-separate border-spacing-y-2 text-left">
+            <thead className="text-sm text-muted">
+              <tr>
+                <th className="px-3">Lớp</th>
+                <th className="px-3">Học sinh</th>
+                <th className="px-3">Đã chơi tuần này</th>
+                <th className="px-3">Đủ điều kiện chứng nhận</th>
+                <th className="px-3">Điểm TB</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.classes.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="rounded-2xl bg-white px-3 py-4 text-muted">
+                    Chưa có học sinh nào tham gia trường.
+                  </td>
+                </tr>
+              )}
+              {data.classes.map((c) => (
+                <tr key={c.class_name ?? "-"} className="bg-white shadow-[var(--shadow-card)]">
+                  <td className="rounded-l-2xl px-3 py-3 font-bold">{c.class_name ?? "(chưa ghi lớp)"}</td>
+                  <td className="px-3">{c.students}</td>
+                  <td className="px-3">{c.played}</td>
+                  <td className="px-3">{c.certified_ready}</td>
+                  <td className="rounded-r-2xl px-3">{Math.round(Number(c.avg_total))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <h3 className="text-lg">Lỗi hay gặp 7 ngày qua</h3>
+          {data.mistakes.length === 0 ? (
+            <p className="text-muted">Chưa có dữ liệu.</p>
+          ) : (
+            <ul className="mt-3 grid gap-2">
+              {data.mistakes.map((m) => (
+                <li key={m.code} className="flex items-center justify-between gap-3 rounded-2xl bg-white p-3 shadow-[var(--shadow-card)]">
+                  <span>{MISTAKE_TITLES[m.code] ?? m.code}</span>
+                  <strong>{m.times} lần</strong>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-2 text-sm text-muted">Gợi ý: chọn lỗi phổ biến nhất làm chủ đề thảo luận trong tiết sinh hoạt.</p>
+        </div>
+      </div>
+    );
+
+  return (
+    <section aria-labelledby="stats" className="card p-6">
+      <h2 id="stats" className="mb-4 flex items-center gap-2 text-2xl">
+        <Users className="size-7" aria-hidden /> Thống kê lớp
+      </h2>
+      {body}
+    </section>
+  );
+}
+
+function LessonPlans() {
+  return (
+    <section aria-labelledby="plans">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="plans" className="flex items-center gap-2 text-2xl">
+          <ClipboardList className="size-7" aria-hidden /> Gợi ý tiết sinh hoạt
+        </h2>
+        <Button variant="secondary" onClick={() => window.print()} className="no-print">
+          <Printer className="size-5" aria-hidden /> In trang
+        </Button>
+      </div>
+      <div className="grid gap-5 md:grid-cols-2">
+        <article className="card p-6">
+          <h3 className="text-xl">Tiết ngắn – 15 phút</h3>
+          <ol className="mt-3 grid list-decimal gap-2 pl-5">
+            <li><strong>Khởi động (3 phút):</strong> “Em đã bao giờ dừng đèn đỏ ngay cạnh một xe container chưa?”</li>
+            <li><strong>Xem (5 phút):</strong> chiếu trang <Link to="/chuyen-de/diem-mu" className="underline underline-offset-4">Điểm mù là gì?</Link>, cuộn từng vùng mù.</li>
+            <li><strong>Chơi cùng lớp (5 phút):</strong> mở màn “Đặt đúng vị trí” ở chế độ 2D, cả lớp giơ tay chọn vị trí rồi bấm xem kết quả.</li>
+            <li><strong>Chốt (2 phút):</strong> đọc to câu “Nếu không thấy tài xế qua gương, tài xế cũng không thấy mình”.</li>
+          </ol>
+        </article>
+        <article className="card p-6">
+          <h3 className="text-xl">Tiết đầy đủ – 45 phút</h3>
+          <ol className="mt-3 grid list-decimal gap-2 pl-5">
+            <li><strong>10 phút:</strong> chia nhóm, mỗi nhóm học 1 bài trong <Link to="/kien-thuc" className="underline underline-offset-4">Khám phá kiến thức</Link> và trình bày lại.</li>
+            <li><strong>10 phút:</strong> xem chuyên đề điểm mù 3D, thảo luận vùng mù bên phải.</li>
+            <li><strong>15 phút:</strong> các nhóm thi màn “Đặt đúng vị trí”, giải thích vì sao chọn vị trí đó.</li>
+            <li><strong>10 phút:</strong> lật thẻ “10 nguyên tắc vàng”, mỗi em chọn 1 nguyên tắc cam kết thực hiện trên đường về nhà.</li>
+          </ol>
+        </article>
+      </div>
+    </section>
+  );
+}
+
+function ParentTips() {
+  const tips = [
+    "Cùng con đi thử con đường đến trường, chỉ ra những đoạn hay có xe tải, xe container.",
+    "Hỏi con: “Nếu dừng đèn đỏ cạnh xe container, con đứng ở đâu?” – để con tự giải thích.",
+    "Kiểm tra mũ bảo hiểm của con: có dấu hợp quy CR, vừa đầu, cài quai đúng.",
+    "Làm gương: bố mẹ đội mũ, không dùng điện thoại khi lái, không vượt đèn đỏ.",
+    "Khen khi con làm đúng – khen hành vi tốt hiệu quả hơn nhắc lỗi.",
+  ];
+  return (
+    <section aria-labelledby="parents" className="card-soft p-6">
+      <h2 id="parents" className="flex items-center gap-2 text-2xl">
+        <HeartHandshake className="size-7" aria-hidden /> Dành cho phụ huynh
+      </h2>
+      <ul className="mt-4 grid gap-3">
+        {tips.map((t) => (
+          <li key={t} className="flex gap-3">
+            <span className="mt-2 size-2 shrink-0 rounded-full bg-primary-dark" aria-hidden />
+            <span>{t}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4 text-sm text-muted">
+        Website chỉ thu biệt danh, lớp và trường của học sinh. Xem chi tiết tại{" "}
+        <Link to="/quyen-rieng-tu" className="underline underline-offset-4">
+          Quyền riêng tư
+        </Link>
+        .
+      </p>
+    </section>
+  );
+}

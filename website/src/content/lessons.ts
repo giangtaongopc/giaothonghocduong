@@ -1,0 +1,352 @@
+// Nội dung bài học. QUY TẮC:
+// - Không tự bịa mức phạt, số liệu tai nạn hay số điều luật.
+// - Mọi nội dung liên quan đến luật phải có `sources`; `checked: null` nghĩa là CHƯA đối chiếu
+//   văn bản gốc → giáo viên/nhóm dự án cần kiểm tra trước khi phát hành chính thức.
+
+import type { Lesson, Source } from "./types";
+
+const LUAT_TTATGT: Source = {
+  name: "Luật Trật tự, an toàn giao thông đường bộ 2024 (Luật số 36/2024/QH15)",
+  note: "Hiệu lực từ 01/01/2025. Tra cứu văn bản gốc tại vbpl.vn hoặc Cổng Thông tin điện tử Chính phủ.",
+  url: "https://vbpl.vn",
+  checked: null,
+};
+
+const QCVN_41: Source = {
+  name: "QCVN 41:2024/BGTVT – Quy chuẩn kỹ thuật quốc gia về báo hiệu đường bộ",
+  note: "Đối chiếu hình dạng, màu sắc và tên gọi biển báo với phụ lục của quy chuẩn.",
+  checked: null,
+};
+
+const QCVN_MU: Source = {
+  name: "QCVN 2:2021/BKHCN – Quy chuẩn kỹ thuật quốc gia về mũ bảo hiểm cho người đi mô tô, xe máy",
+  note: "Đối chiếu yêu cầu dấu hợp quy (CR) trên mũ.",
+  checked: null,
+};
+
+const CSGT_DIEM_MU: Source = {
+  name: "Khuyến cáo của Cục Cảnh sát giao thông về điểm mù của xe ô tô tải, xe container",
+  note: "Đối chiếu nội dung với khuyến cáo chính thức đang được Cục CSGT tuyên truyền.",
+  checked: null,
+};
+
+export const LESSONS: Lesson[] = [
+  {
+    slug: "bien-bao-quanh-truong",
+    order: 1,
+    title: "Biển báo quanh trường",
+    summary: "Nhận ra 4 nhóm biển báo chính nhờ hình dạng và màu sắc.",
+    icon: "signpost",
+    intro:
+      "Biển báo là “lời nhắn” của con đường. Chỉ cần nhớ hình dạng và màu sắc, bạn đã đoán được biển đó muốn nói gì – kể cả khi chưa đọc kịp chữ.",
+    visual: "sign-groups",
+    points: [
+      "Biển báo cấm: hình tròn, viền đỏ, nền trắng – cho biết điều KHÔNG được làm.",
+      "Biển báo nguy hiểm và cảnh báo: hình tam giác, viền đỏ, nền vàng – báo trước nguy hiểm để bạn chủ động phòng tránh.",
+      "Biển hiệu lệnh: hình tròn, nền xanh lam – cho biết điều BẮT BUỘC phải làm.",
+      "Biển chỉ dẫn: hình vuông hoặc chữ nhật, nền xanh lam – cung cấp thông tin, chỉ đường.",
+      "Gần trường học thường có biển cảnh báo “Trẻ em” và “Đường người đi bộ cắt ngang”: hãy đi chậm và quan sát.",
+    ],
+    cards: [
+      {
+        sign: "tre-em",
+        front: "Biển tam giác vàng có hình hai bạn nhỏ nghĩa là gì?",
+        back: "Biển cảnh báo “Trẻ em”: phía trước gần trường học, nơi vui chơi. Người lái xe phải giảm tốc độ và chú ý quan sát.",
+      },
+      {
+        sign: "nguoi-di-bo",
+        front: "Biển tam giác vàng có hình người đi bộ báo điều gì?",
+        back: "Sắp tới chỗ có vạch cho người đi bộ qua đường. Người lái xe giảm tốc độ và nhường đường cho người đi bộ.",
+      },
+      {
+        sign: "cam-nguoc-chieu",
+        front: "Biển tròn đỏ có vạch trắng nằm ngang nghĩa là gì?",
+        back: "Biển cấm “Cấm đi ngược chiều”: không được đi vào theo chiều đặt biển – xe đạp, xe đạp điện cũng vậy.",
+        tone: "danger",
+      },
+      {
+        sign: "cho-qua-duong",
+        front: "Biển vuông xanh có hình người trên vạch kẻ là biển gì?",
+        back: "Biển chỉ dẫn vị trí dành cho người đi bộ sang đường. Hãy qua đường đúng chỗ này.",
+        tone: "safe",
+      },
+    ],
+    quiz: [
+      {
+        q: "Biển báo nguy hiểm và cảnh báo có hình dạng, màu sắc thế nào?",
+        options: ["Tròn, nền xanh lam", "Tam giác, viền đỏ, nền vàng", "Vuông, nền xanh lam", "Tròn, viền đỏ, nền trắng"],
+        answer: 1,
+        explain: "Tam giác viền đỏ nền vàng là nhóm biển nguy hiểm và cảnh báo.",
+      },
+      {
+        q: "Gặp biển “Trẻ em” gần cổng trường, người lái xe nên làm gì?",
+        options: ["Tăng tốc để đi qua nhanh", "Giảm tốc độ, chú ý quan sát", "Bấm còi liên tục", "Không cần làm gì"],
+        answer: 1,
+        explain: "Biển cảnh báo trẻ em nhắc người lái xe đi chậm lại và quan sát kỹ.",
+      },
+      {
+        q: "Biển hình tròn, nền xanh lam thuộc nhóm nào?",
+        options: ["Biển cấm", "Biển chỉ dẫn", "Biển hiệu lệnh", "Biển cảnh báo"],
+        answer: 2,
+        explain: "Biển hiệu lệnh (tròn, xanh lam) cho biết điều bắt buộc phải làm.",
+      },
+    ],
+    sources: [QCVN_41],
+  },
+  {
+    slug: "xe-dap-dien-xe-may-dien",
+    order: 2,
+    title: "Đi xe đạp điện, xe máy điện an toàn",
+    summary: "Những quy tắc cần nhớ mỗi ngày trên đường đến trường.",
+    icon: "bike",
+    intro:
+      "Nhiều bạn tự đi xe đạp điện đến trường. Xe chạy êm và nhanh hơn xe đạp nên càng cần quan sát kỹ và đi đúng quy tắc.",
+    visual: "e-bike-rules",
+    points: [
+      "Luôn đội mũ bảo hiểm và cài quai đúng quy cách khi đi xe đạp điện, xe máy điện.",
+      "Đi bên phải theo chiều đi, đúng làn dành cho loại xe của mình.",
+      "Không dàn hàng ngang, không lạng lách, đánh võng, không buông cả hai tay.",
+      "Không dùng điện thoại, không đeo tai nghe khi đang lái xe.",
+      "Không chở quá số người cho phép, không chở vật cồng kềnh.",
+      "Bật đèn khi trời tối hoặc mưa; kiểm tra phanh, đèn, còi trước khi đi.",
+      "Bạn chưa đủ 16 tuổi: chỉ đi xe đạp, xe đạp điện – không được điều khiển xe máy điện, xe gắn máy.",
+    ],
+    cards: [
+      {
+        front: "Đi xe đạp điện có cần đội mũ bảo hiểm không?",
+        back: "Có! Đi xe đạp điện cũng phải đội mũ bảo hiểm và cài quai đúng quy cách.",
+        tone: "safe",
+      },
+      {
+        front: "Vì sao không được đi dàn hàng ngang?",
+        back: "Dàn hàng ngang chiếm đường, cản trở xe khác. Xe phía sau – nhất là xe lớn – có thể không kịp tránh.",
+      },
+      {
+        front: "Trời chưa tối hẳn có cần bật đèn?",
+        back: "Có. Lúc chạng vạng, trời mưa, bật đèn giúp bạn nhìn rõ đường và giúp người khác nhìn thấy bạn.",
+        tone: "safe",
+      },
+      {
+        front: "Đeo tai nghe nghe nhạc khi đi xe có sao không?",
+        back: "Rất nguy hiểm: bạn sẽ không nghe thấy còi xe, tiếng xe lớn đến gần. Hãy cất tai nghe khi lái xe.",
+        tone: "danger",
+      },
+    ],
+    quiz: [
+      {
+        q: "Bạn 14 tuổi. Loại xe nào bạn được tự điều khiển đến trường?",
+        options: ["Xe máy điện", "Xe đạp điện", "Xe mô tô 110 cm³", "Cả ba loại"],
+        answer: 1,
+        explain: "Chưa đủ 16 tuổi thì chỉ đi xe đạp, xe đạp điện – không điều khiển xe máy điện hay xe gắn máy.",
+      },
+      {
+        q: "Đang đi xe đạp điện thì điện thoại reo. Bạn nên làm gì?",
+        options: ["Vừa đi vừa nghe", "Tấp vào lề an toàn, dừng xe rồi mới nghe", "Nhắn tin bằng một tay", "Đeo tai nghe để nghe"],
+        answer: 1,
+        explain: "Dừng xe ở nơi an toàn rồi mới dùng điện thoại.",
+      },
+    ],
+    sources: [LUAT_TTATGT],
+  },
+  {
+    slug: "mu-bao-hiem",
+    order: 3,
+    title: "Đội mũ bảo hiểm đúng cách",
+    summary: "Chọn mũ đạt chuẩn, đội ngay ngắn, cài quai vừa chặt.",
+    icon: "hard-hat",
+    intro:
+      "Mũ bảo hiểm chỉ bảo vệ được bạn khi là mũ đạt chuẩn và được đội đúng cách. Đội lệch hoặc không cài quai, mũ có thể văng ra khi va chạm.",
+    visual: "helmet-steps",
+    points: [
+      "Chọn mũ có dấu hợp quy (CR), vừa với đầu – không quá rộng, không quá chật.",
+      "Đội ngay ngắn: vành mũ trước cách lông mày khoảng 2 ngón tay, không đẩy mũ ra sau gáy.",
+      "Dây quai hai bên tạo hình chữ V ngay dưới dái tai.",
+      "Cài khoá quai dưới cằm, độ chặt chỉ vừa luồn 1–2 ngón tay.",
+      "Mũ đã bị va đập mạnh thì nên thay mũ mới, kể cả khi nhìn bên ngoài vẫn lành.",
+    ],
+    cards: [
+      {
+        front: "Cài quai chặt đến mức nào là vừa?",
+        back: "Chỉ luồn vừa 1–2 ngón tay giữa quai và cằm. Lỏng hơn thì mũ dễ văng khi va chạm.",
+        tone: "safe",
+      },
+      {
+        front: "Mũ đội lệch ra sau gáy có bảo vệ được trán không?",
+        back: "Không. Mũ phải che được trán: vành trước cách lông mày khoảng 2 ngón tay.",
+        tone: "danger",
+      },
+      {
+        front: "Làm sao biết mũ đạt chuẩn?",
+        back: "Tìm dấu hợp quy CR trên mũ, mua ở cửa hàng uy tín. Mũ “thời trang” mỏng nhẹ thường không bảo vệ được đầu.",
+      },
+    ],
+    quiz: [
+      {
+        q: "Quai mũ bảo hiểm cài chặt thế nào là đúng?",
+        options: ["Thả lỏng cho thoải mái", "Vừa luồn 1–2 ngón tay", "Thật chặt đến khó thở", "Không cần cài nếu đi gần"],
+        answer: 1,
+        explain: "Vừa luồn 1–2 ngón tay: đủ chắc để mũ không văng, vẫn thoải mái.",
+      },
+      {
+        q: "Dấu hiệu nào cho biết mũ bảo hiểm đạt chuẩn?",
+        options: ["Màu sắc đẹp", "Có dấu hợp quy CR", "Giá rẻ", "Nhẹ như mũ lưỡi trai"],
+        answer: 1,
+        explain: "Mũ đạt chuẩn có dấu hợp quy CR.",
+      },
+    ],
+    sources: [QCVN_MU, LUAT_TTATGT],
+  },
+  {
+    slug: "di-dung-lan",
+    order: 4,
+    title: "Đi đúng làn, đúng phần đường",
+    summary: "Đi bên phải, đúng làn của mình, chuyển làn phải quan sát.",
+    icon: "route",
+    intro:
+      "Mỗi loại xe có phần đường riêng. Đi đúng làn giúp xe khác đoán được bạn sẽ đi đâu – và giữ bạn tránh xa xe lớn.",
+    visual: "lanes",
+    points: [
+      "Đi bên phải theo chiều đi của mình.",
+      "Đường có vạch chia làn: xe đạp, xe đạp điện, xe máy đi làn bên phải trong cùng hoặc làn dành riêng cho xe máy, xe thô sơ.",
+      "Muốn chuyển làn: quan sát phía sau, ra tín hiệu (xi nhan hoặc giơ tay), chỉ chuyển khi an toàn.",
+      "Không đi vào làn ô tô, không đi trên vỉa hè dành cho người đi bộ.",
+      "Không đi song song sát xe lớn: bên hông xe lớn là vùng tài xế khó nhìn thấy.",
+    ],
+    cards: [
+      {
+        front: "Đường có 2 làn cùng chiều, xe đạp điện đi làn nào?",
+        back: "Làn bên phải trong cùng (hoặc làn có biển/vạch dành cho xe máy, xe thô sơ).",
+        tone: "safe",
+      },
+      {
+        front: "Trước khi chuyển làn cần làm gì?",
+        back: "Quan sát phía sau, ra tín hiệu từ sớm, chỉ chuyển khi không có xe đang tới gần.",
+      },
+      {
+        front: "Vì sao không nên đi song song với xe tải?",
+        back: "Bạn nằm trong vùng mù bên hông. Nếu xe tải chuyển làn hoặc rẽ, tài xế không thấy bạn.",
+        tone: "danger",
+      },
+    ],
+    quiz: [
+      {
+        q: "Trên đường nhiều làn, xe đạp điện nên đi ở đâu?",
+        options: ["Làn trong cùng bên trái", "Làn giữa cho nhanh", "Làn bên phải trong cùng / làn dành cho xe máy", "Trên vỉa hè"],
+        answer: 2,
+        explain: "Xe đạp điện đi làn bên phải trong cùng hoặc làn dành riêng cho xe máy, xe thô sơ.",
+      },
+      {
+        q: "Trước khi chuyển làn bạn cần làm gì?",
+        options: ["Chuyển thật nhanh", "Quan sát, ra tín hiệu, chuyển khi an toàn", "Bấm còi rồi chuyển", "Không cần làm gì"],
+        answer: 1,
+        explain: "Quan sát – ra tín hiệu – chỉ chuyển khi an toàn.",
+      },
+    ],
+    sources: [LUAT_TTATGT],
+  },
+  {
+    slug: "qua-giao-lo",
+    order: 5,
+    title: "Qua giao lộ an toàn",
+    summary: "Hiểu đúng đèn tín hiệu, giảm tốc và quan sát ở ngã tư.",
+    icon: "traffic-cone",
+    intro:
+      "Giao lộ là nơi nhiều hướng xe gặp nhau. Phần lớn tình huống nguy hiểm xảy ra khi ai đó vội vàng hoặc không quan sát.",
+    visual: "traffic-light",
+    points: [
+      "Đèn đỏ: dừng lại trước vạch dừng.",
+      "Đèn vàng: dừng lại trước vạch dừng; nếu đã đi quá vạch dừng thì đi tiếp.",
+      "Đèn vàng nhấp nháy: được đi nhưng phải giảm tốc độ, chú ý quan sát, nhường đường.",
+      "Đèn xanh: được đi – nhưng vẫn quan sát vì có thể có xe vượt đèn hoặc xe rẽ.",
+      "Nhường đường cho người đi bộ trên vạch kẻ đường; ra tín hiệu từ sớm khi muốn rẽ.",
+      "Không dừng sát xe lớn ở ngã tư: khi rẽ, thùng xe quét vào phía trong cua.",
+    ],
+    cards: [
+      {
+        front: "Đèn vàng bật khi bạn chưa tới vạch dừng – làm gì?",
+        back: "Dừng lại trước vạch dừng. Đèn vàng không phải lời mời “tăng tốc cho kịp”.",
+      },
+      {
+        front: "Đèn vàng nhấp nháy nghĩa là gì?",
+        back: "Được đi nhưng phải giảm tốc độ, chú ý quan sát và nhường đường.",
+      },
+      {
+        front: "Đèn xanh rồi, có cần nhìn hai bên không?",
+        back: "Có! Luôn quan sát trước khi đi – có thể còn xe đang vượt đèn hoặc xe đang rẽ.",
+        tone: "safe",
+      },
+    ],
+    quiz: [
+      {
+        q: "Đèn vàng bật khi bạn chưa tới vạch dừng. Bạn nên làm gì?",
+        options: ["Tăng tốc vượt qua", "Dừng lại trước vạch dừng", "Bấm còi rồi đi", "Đi lên vỉa hè"],
+        answer: 1,
+        explain: "Chưa tới vạch dừng thì dừng lại; chỉ đi tiếp khi đã quá vạch dừng.",
+      },
+      {
+        q: "Đèn vàng nhấp nháy có nghĩa là?",
+        options: ["Cấm đi", "Được đi nhưng giảm tốc độ, quan sát, nhường đường", "Đèn hỏng, đi tuỳ ý", "Chỉ ô tô được đi"],
+        answer: 1,
+        explain: "Đèn vàng nhấp nháy: được đi nhưng phải giảm tốc, quan sát và nhường đường.",
+      },
+    ],
+    sources: [LUAT_TTATGT, QCVN_41],
+  },
+  {
+    slug: "diem-mu-xe-lon",
+    order: 6,
+    title: "Điểm mù của xe lớn",
+    summary: "Nơi tài xế không thể nhìn thấy bạn – và cách tránh xa.",
+    icon: "eye-off",
+    intro:
+      "Điểm mù là những vùng quanh xe mà tài xế không nhìn thấy, kể cả khi đã nhìn gương. Xe càng lớn, cabin càng cao thì vùng mù càng rộng.",
+    visual: "blind-zones",
+    points: [
+      "Xe lớn (container, xe tải, xe buýt) có 4 vùng mù: phía trước, hai bên hông, phía sau.",
+      "Ở nước ta xe chạy bên phải, tài xế ngồi bên trái → vùng mù bên PHẢI là lớn nhất.",
+      "Khi xe lớn rẽ, bánh sau và thùng xe đi lệch vào phía trong so với đầu xe (chênh lệch bánh xe). Đứng sát góc cua rất nguy hiểm.",
+      "Câu thần chú: “Nếu bạn không nhìn thấy tài xế qua gương, tài xế cũng không nhìn thấy bạn.”",
+    ],
+    cards: [
+      {
+        front: "Vùng mù phía trước",
+        back: "Cabin rất cao, tài xế không thấy người và xe nhỏ đứng sát ngay trước mũi xe. Đừng chen lên trước xe lớn.",
+        tone: "danger",
+      },
+      {
+        front: "Vùng mù bên phải",
+        back: "Lớn nhất, vì tài xế ngồi bên trái. Không đi song song, không vượt bên phải xe lớn.",
+        tone: "danger",
+      },
+      {
+        front: "Vùng mù bên trái",
+        back: "Một vùng hẹp ngay sau cửa tài xế mà gương trái không thấy hết.",
+        tone: "danger",
+      },
+      {
+        front: "Vùng mù phía sau",
+        back: "Thùng xe che kín phía sau. Giữ khoảng cách, không bám đuôi xe lớn.",
+        tone: "danger",
+      },
+    ],
+    quiz: [
+      {
+        q: "Ở Việt Nam, vùng mù lớn nhất của xe container thường ở đâu?",
+        options: ["Phía trước", "Bên trái", "Bên phải", "Phía trên"],
+        answer: 2,
+        explain: "Tài xế ngồi bên trái nên khó quan sát bên phải nhất.",
+      },
+      {
+        q: "Xe container bật xi nhan phải ở ngã tư, bạn đang ngay bên phải xe. Bạn nên?",
+        options: ["Đi song song để rẽ cùng", "Dừng lại, lùi về phía sau, chờ xe rẽ xong", "Vượt lên trước mũi xe", "Bấm còi rồi đi tiếp"],
+        answer: 1,
+        explain: "Thùng xe sẽ quét vào phía trong khi rẽ phải. Lùi lại phía sau, chờ xe rẽ xong.",
+      },
+    ],
+    sources: [CSGT_DIEM_MU],
+  },
+];
+
+export function getLesson(slug: string | undefined): Lesson | undefined {
+  return LESSONS.find((l) => l.slug === slug);
+}

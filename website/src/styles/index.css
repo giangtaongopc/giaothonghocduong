@@ -1,0 +1,158 @@
+@import "tailwindcss";
+@import "@fontsource/be-vietnam-pro/400.css";
+@import "@fontsource/be-vietnam-pro/500.css";
+@import "@fontsource/be-vietnam-pro/700.css";
+@import "@fontsource/be-vietnam-pro/800.css";
+
+/* Design tokens – tông vàng trắng giao thông, thân thiện học sinh.
+   Quy tắc: chữ xanh than trên nền vàng (KHÔNG chữ trắng trên vàng);
+   đỏ CHỈ cho vùng mù / cảnh báo / lỗi; xanh lá cho an toàn / đúng. */
+@theme {
+  --color-primary: #ffc20e;
+  --color-primary-dark: #e0a800;
+  --color-primary-soft: #fff3c4;
+  --color-cream: #fffbef;
+  --color-ink: #1f2a44;
+  --color-muted: #5b6478;
+  --color-line: #ede6d3;
+  --color-danger: #e5383b;
+  --color-danger-ink: #b42318;
+  --color-danger-soft: #fdecec;
+  --color-safe: #2ba84a;
+  --color-safe-ink: #1b7a35;
+  --color-safe-soft: #e7f6eb;
+  --color-info: #1e6fd9;
+  --color-info-soft: #e8f1fc;
+
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --radius-card: 24px;
+  --shadow-card: 0 6px 20px rgb(31 42 68 / 0.08);
+  --shadow-pop: 0 10px 30px rgb(31 42 68 / 0.16);
+
+  --animate-wave: wave 1.8s ease-in-out infinite;
+  --animate-float: float 4s ease-in-out infinite;
+  --animate-flash: flash 0.9s ease-out 1;
+  --animate-blink: blink 0.8s steps(2, jump-none) infinite;
+
+  @keyframes wave {
+    0%, 60%, 100% { transform: rotate(0deg); }
+    15% { transform: rotate(-14deg); }
+    30% { transform: rotate(10deg); }
+    45% { transform: rotate(-8deg); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  @keyframes flash {
+    0% { opacity: 0; }
+    15% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @keyframes blink {
+    0% { opacity: 1; }
+    100% { opacity: 0.25; }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    @apply bg-white font-sans text-base text-ink antialiased;
+    min-height: 100dvh;
+  }
+  h1, h2, h3 {
+    @apply font-extrabold tracking-tight text-balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-info);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@layer components {
+  /* Họa tiết rào chắn – dùng cho VIỀN khối, không làm nền chữ */
+  .hazard-stripe {
+    background: repeating-linear-gradient(-45deg, var(--color-primary) 0 14px, var(--color-ink) 14px 28px);
+  }
+  /* Dải sọc rào chắn ở mép trên của khối (khối cần overflow-hidden để bo góc) */
+  .hazard-top {
+    position: relative;
+    padding-top: calc(8px + 1.5rem);
+  }
+  .hazard-top::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 8px;
+    background: repeating-linear-gradient(-45deg, var(--color-primary) 0 14px, var(--color-ink) 14px 28px);
+  }
+  .card {
+    @apply rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-card)];
+  }
+  .card-soft {
+    @apply rounded-[var(--radius-card)] bg-cream shadow-[var(--shadow-card)];
+  }
+
+  /* Thẻ lật */
+  .flip {
+    perspective: 1000px;
+  }
+  .flip-inner {
+    display: grid;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .flip[data-flipped="true"] .flip-inner {
+    transform: rotateY(180deg);
+  }
+  .flip-face {
+    grid-area: 1 / 1;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .flip-back {
+    transform: rotateY(180deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  /* Thẻ lật: đổi mặt tức thì thay vì xoay */
+  .flip-inner { transform: none !important; }
+  .flip[data-flipped="true"] .flip-front { visibility: hidden; }
+  .flip[data-flipped="false"] .flip-back { visibility: hidden; }
+  .flip-back { transform: none; }
+}
+
+/* In ấn: trang có chứng nhận thì chỉ in chứng nhận (khổ A4 ngang); trang khác bỏ thanh điều hướng. */
+@media print {
+  @page { margin: 12mm; }
+  @page cert { size: A4 landscape; margin: 0; }
+  .no-print { display: none !important; }
+  body:has(.print-area) * { visibility: hidden; }
+  body:has(.print-area) .print-area,
+  body:has(.print-area) .print-area * { visibility: visible; }
+  .print-area { page: cert; position: fixed; inset: 0; margin: 0; max-width: none; border-radius: 0; box-shadow: none !important; }
+}

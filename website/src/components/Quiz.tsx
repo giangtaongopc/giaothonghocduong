@@ -1,0 +1,110 @@
+import { useState } from "react";
+import { ArrowRight, CircleCheck, CircleX, RotateCcw } from "lucide-react";
+import type { QuizQuestion } from "@/game/levels/types";
+import { Button } from "./ui";
+import { Mascot } from "./Mascot";
+
+interface Props {
+  questions: QuizQuestion[];
+  title?: string;
+  onComplete?: (correct: number, total: number) => void;
+}
+
+export function Quiz({ questions, title = "Câu hỏi nhanh", onComplete }: Props) {
+  const [index, setIndex] = useState(0);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [correct, setCorrect] = useState(0);
+  const [finished, setFinished] = useState(false);
+
+  const q = questions[index];
+
+  function pick(i: number) {
+    if (picked !== null) return;
+    setPicked(i);
+    if (i === q.answer) setCorrect((c) => c + 1);
+  }
+
+  function next() {
+    if (index + 1 >= questions.length) {
+      setFinished(true);
+      onComplete?.(correct, questions.length);
+      return;
+    }
+    setIndex(index + 1);
+    setPicked(null);
+  }
+
+  function restart() {
+    setIndex(0);
+    setPicked(null);
+    setCorrect(0);
+    setFinished(false);
+  }
+
+  if (finished) {
+    const all = correct === questions.length;
+    return (
+      <section className="card flex flex-col items-center gap-4 p-6 text-center" aria-live="polite">
+        <Mascot mood={all ? "happy" : "think"} className="h-32 w-auto" />
+        <p className="text-2xl font-extrabold">
+          Bạn đúng {correct}/{questions.length} câu
+        </p>
+        <p className="text-muted">{all ? "Tuyệt vời! Bạn nắm bài rất chắc." : "Xem lại phần giải thích rồi thử lại nhé!"}</p>
+        <Button variant="secondary" onClick={restart}>
+          <RotateCcw className="size-5" aria-hidden /> Làm lại
+        </Button>
+      </section>
+    );
+  }
+
+  return (
+    <section className="card p-5 md:p-6" aria-label={title}>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h3 className="text-xl">{title}</h3>
+        <span className="rounded-full bg-cream px-3 py-1 text-sm font-bold text-muted">
+          Câu {index + 1}/{questions.length}
+        </span>
+      </div>
+      <p className="mb-4 text-lg font-bold leading-snug">{q.q}</p>
+      <div className="grid gap-3">
+        {q.options.map((opt, i) => {
+          const isAnswer = i === q.answer;
+          const isPicked = i === picked;
+          let cls = "border-line bg-white hover:border-primary hover:bg-cream";
+          if (picked !== null) {
+            if (isAnswer) cls = "border-safe bg-safe-soft";
+            else if (isPicked) cls = "border-danger bg-danger-soft";
+            else cls = "border-line bg-white opacity-70";
+          }
+          return (
+            <button
+              key={i}
+              type="button"
+              onClick={() => pick(i)}
+              disabled={picked !== null}
+              className={`flex min-h-14 items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left text-base font-medium transition-colors disabled:cursor-default ${cls}`}
+            >
+              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-cream font-bold">
+                {String.fromCharCode(65 + i)}
+              </span>
+              <span className="flex-1">{opt}</span>
+              {picked !== null && isAnswer && <CircleCheck className="size-6 shrink-0 text-safe-ink" aria-label="Đáp án đúng" />}
+              {picked !== null && isPicked && !isAnswer && <CircleX className="size-6 shrink-0 text-danger-ink" aria-label="Chưa đúng" />}
+            </button>
+          );
+        })}
+      </div>
+      {picked !== null && (
+        <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-end md:justify-between" aria-live="polite">
+          <p className={`rounded-2xl p-4 ${picked === q.answer ? "bg-safe-soft" : "bg-primary-soft"}`}>
+            <strong>{picked === q.answer ? "Đúng rồi! " : "Chưa đúng. "}</strong>
+            {q.explain}
+          </p>
+          <Button onClick={next} className="shrink-0">
+            {index + 1 >= questions.length ? "Xem kết quả" : "Câu tiếp"} <ArrowRight className="size-5" aria-hidden />
+          </Button>
+        </div>
+      )}
+    </section>
+  );
+}

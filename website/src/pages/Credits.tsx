@@ -1,0 +1,39 @@
+import { Container, PageHeader } from "@/components/ui";
+import { Sources } from "@/components/Sources";
+import { LESSONS } from "@/content/lessons";
+import { RULES_SOURCE } from "@/content/goldenRules";
+
+// Khớp với CREDITS.md trong repo. Thêm model/âm thanh bên thứ ba → thêm dòng ở CẢ HAI nơi.
+const ASSETS = [
+  { name: "Mô hình 3D xe container, xe đạp điện, ngã tư, trường học", by: "Nhóm dự án tự dựng bằng hình khối trong three.js", license: "Thuộc dự án" },
+  { name: "Linh vật “Bảo” và biển báo minh hoạ (SVG)", by: "Nhóm dự án tự vẽ", license: "Thuộc dự án" },
+  { name: "Phông chữ Be Vietnam Pro", by: "Lâm Bảo, Tony Le, Viet Anh Nguyen – qua Fontsource", license: "SIL Open Font License 1.1" },
+  { name: "Biểu tượng Lucide", by: "Lucide Contributors", license: "ISC" },
+  { name: "three.js, React Three Fiber, drei", by: "mrdoob & cộng đồng, Poimandres", license: "MIT" },
+  { name: "Cấu trúc tham khảo: pmndrs/racing-game", by: "Poimandres", license: "MIT (chỉ tham khảo cách tổ chức, không sao chép mã)" },
+];
+
+export default function Credits() {
+  const sources = [...new Map([...LESSONS.flatMap((l) => l.sources), RULES_SOURCE].map((s) => [s.name, s])).values()];
+  return (
+    <>
+      <PageHeader title="Nguồn tài liệu & tài nguyên" intro="Ghi nguồn đầy đủ cho mọi nội dung, hình ảnh, phông chữ và thư viện dùng trong website." />
+      <Container className="grid max-w-3xl gap-6 py-10">
+        <section className="card p-6">
+          <h2 className="text-xl">Tài nguyên</h2>
+          <ul className="mt-4 grid gap-4">
+            {ASSETS.map((a) => (
+              <li key={a.name}>
+                <p className="font-bold">{a.name}</p>
+                <p className="text-muted">
+                  {a.by} · {a.license}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <Sources sources={sources} title="Nguồn nội dung bài học" />
+      </Container>
+    </>
+  );
+}
