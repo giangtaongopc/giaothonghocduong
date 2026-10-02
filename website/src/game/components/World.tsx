@@ -19,10 +19,10 @@ import { makeLabelTexture, seeded } from "./three-utils";
 
 const SIDEWALK_W = SIDEWALK;
 
-type Rect2 = { x: number; y: number; w: number; d: number; rot?: number };
+export type Rect2 = { x: number; y: number; w: number; d: number; rot?: number };
 
 /** Một loạt hình chữ nhật phẳng (theo toạ độ 2D) vẽ bằng một InstancedMesh. */
-function FlatRects({ rects, color, y = 0.012 }: { rects: Rect2[]; color: string; y?: number }) {
+export function FlatRects({ rects, color, y = 0.012 }: { rects: Rect2[]; color: string; y?: number }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   useLayoutEffect(() => {
     const mesh = ref.current;
@@ -164,7 +164,7 @@ function Trees() {
   );
 }
 
-const BUILDING_COLORS = ["#F4E1C1", "#E9D5B7", "#F7EFD8", "#DDE7EE", "#F2D7C9", "#E4E9D6", "#EADFF0"];
+export const BUILDING_COLORS = ["#F4E1C1", "#E9D5B7", "#F7EFD8", "#DDE7EE", "#F2D7C9", "#E4E9D6", "#EADFF0"];
 
 function Buildings() {
   const ref = useRef<THREE.InstancedMesh>(null);

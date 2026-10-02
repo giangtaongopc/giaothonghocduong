@@ -9,6 +9,7 @@ const Lesson = lazy(() => import("@/pages/Knowledge/Lesson"));
 const BlindSpot = lazy(() => import("@/pages/Topic/BlindSpot"));
 const PlayMap = lazy(() => import("@/pages/Play/PlayMap"));
 const PlayLevel = lazy(() => import("@/pages/Play/PlayLevel"));
+const TrafficDemo = lazy(() => import("@/pages/Drive/TrafficDemo"));
 const Leaderboard = lazy(() => import("@/pages/Leaderboard"));
 const Certificates = lazy(() => import("@/pages/Certificates"));
 const Verify = lazy(() => import("@/pages/Verify"));
@@ -30,6 +31,8 @@ export const router = createBrowserRouter([
       { path: "chuyen-de/diem-mu", element: <BlindSpot /> },
       { path: "choi", element: <PlayMap /> },
       { path: "choi/:levelId", element: <PlayLevel /> },
+      // Chế độ lái xe góc nhìn thứ nhất – GĐ1: trang demo giao thông nhìn từ trên cao
+      { path: "choi/lai-xe/demo", element: <TrafficDemo /> },
       { path: "xep-hang", element: <Leaderboard /> },
       { path: "chung-nhan", element: <Certificates /> },
       { path: "tra-cuu", element: <Verify /> },

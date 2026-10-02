@@ -1,0 +1,227 @@
+// Mô hình xe cho giao thông nền, vẽ bằng instancing: mỗi loại xe gộp thành 2 hình học
+// (phần "sơn" đổi màu theo từng xe + phần cố định: kính, lốp, đèn…) → mỗi loại chỉ 2 draw call.
+// Quy ước giống Truck.tsx: gốc toạ độ tại tâm CẢN TRƯỚC trên mặt đất, đầu xe hướng −Z, thân kéo về +Z.
+// Container dựng lại đúng vị trí/kích thước các khối của Truck.tsx (đầu kéo gốc cản trước,
+// rơ-moóc gốc chốt kéo) để khớp kích thước xe ở trang chuyên đề.
+
+import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import type { VehicleType } from "../traffic/types";
+
+type V3 = [number, number, number];
+
+interface Part {
+  kind: "box" | "wheel" | "ball";
+  /** Tâm khối. */
+  p: V3;
+  /** box: kích thước; wheel: [bán kính, bề rộng, số cạnh]; ball: [bán kính, số đoạn, số tầng]. */
+  s: V3;
+  /** Màu đỉnh. Phần "sơn" nên để trắng/xám để màu từng xe hiện đúng. */
+  c: string;
+  paint?: boolean;
+  /** Xoay quanh trục X (rad). */
+  rx?: number;
+}
+
+const DARK = "#2B3140";
+const TYRE = "#1B1D22";
+const GLASS = "#22304A";
+const CHROME = "#C9CED8";
+const HEAD = "#FFFDF2";
+const TAIL = "#9B1C1F";
+
+const box = (p: V3, s: V3, c: string, paint = false, rx = 0): Part => ({ kind: "box", p, s, c, paint, rx });
+const wheel = (p: V3, r: number, w: number): Part => ({ kind: "wheel", p, s: [r, w, 12], c: TYRE });
+const pairX = (x: number, f: (sx: number) => Part): Part[] => [f(-x), f(x)];
+
+function motorbikeParts(): Part[] {
+  return [
+    wheel([0, 0.29, 0.32], 0.29, 0.12),
+    wheel([0, 0.29, 1.6], 0.29, 0.12),
+    box([0, 0.5, 0.98], [0.34, 0.32, 1.05], "#FFFFFF", true),
+    box([0, 0.82, 0.42], [0.18, 0.72, 0.16], "#FFFFFF", true, -0.25),
+    box([0, 1.15, 0.36], [0.66, 0.06, 0.08], DARK),
+    box([0, 0.98, 0.27], [0.18, 0.12, 0.06], HEAD),
+    box([0, 0.75, 1.18], [0.3, 0.1, 0.55], DARK),
+    box([0, 0.66, 1.88], [0.16, 0.08, 0.05], TAIL),
+    // Người lái: quần, áo, tay, mũ bảo hiểm (mũ cùng màu xe)
+    box([0, 0.92, 1.02], [0.32, 0.18, 0.5], "#24407A", false, 0.6),
+    box([0, 1.32, 1.14], [0.36, 0.5, 0.26], "#F5F5F0", false, -0.15),
+    ...pairX(0.2, (x) => box([x, 1.22, 0.78], [0.1, 0.1, 0.45], "#F5F5F0", false, 0.5)),
+    { kind: "ball", p: [0, 1.66, 1.12], s: [0.15, 10, 8], c: "#F2C49B" },
+    { kind: "ball", p: [0, 1.71, 1.12], s: [0.18, 12, 8], c: "#E8E8E8", paint: true },
+  ];
+}
+
+function carParts(): Part[] {
+  return [
+    box([0, 0.6, 2.25], [1.8, 0.64, 4.42], "#FFFFFF", true),
+    box([0, 1.14, 2.45], [1.62, 0.5, 2.3], GLASS),
+    box([0, 1.42, 2.5], [1.56, 0.07, 1.9], "#F0F0F0", true),
+    box([0, 0.36, 0.08], [1.82, 0.2, 0.14], DARK),
+    box([0, 0.36, 4.42], [1.82, 0.2, 0.14], DARK),
+    ...pairX(0.6, (x) => box([x, 0.74, 0.03], [0.38, 0.12, 0.04], HEAD)),
+    ...pairX(0.62, (x) => box([x, 0.8, 4.47], [0.36, 0.12, 0.04], TAIL)),
+    ...pairX(0.8, (x) => wheel([x, 0.33, 0.95], 0.33, 0.24)),
+    ...pairX(0.8, (x) => wheel([x, 0.33, 3.6], 0.33, 0.24)),
+  ];
+}
+
+function busParts(): Part[] {
+  return [
+    box([0, 1.65, 5.25], [2.5, 2.5, 10.45], "#FFFFFF", true),
+    box([0, 2.12, 5.6], [2.53, 0.85, 9.1], GLASS),
+    box([0, 1.95, 0.02], [2.3, 1.3, 0.06], GLASS),
+    box([0, 2.95, 5.25], [2.4, 0.14, 10.2], "#E9EEF5"),
+    box([0, 2.75, 0.0], [1.6, 0.26, 0.05], "#FFC20E"),
+    box([0, 0.55, 0.06], [2.5, 0.3, 0.14], DARK),
+    ...pairX(0.9, (x) => box([x, 0.85, 0.0], [0.36, 0.14, 0.05], HEAD)),
+    ...pairX(0.95, (x) => box([x, 1.0, 10.48], [0.3, 0.2, 0.05], TAIL)),
+    ...pairX(1.05, (x) => wheel([x, 0.5, 2.2], 0.5, 0.32)),
+    ...pairX(1.05, (x) => wheel([x, 0.5, 8.0], 0.5, 0.32)),
+  ];
+}
+
+function truckParts(): Part[] {
+  return [
+    box([0, 1.6, 1.0], [2.3, 2.2, 1.9], "#FFFFFF", true),
+    box([0, 2.1, 0.03], [2.1, 0.8, 0.06], GLASS),
+    ...pairX(1.16, (x) => box([x, 2.1, 0.7], [0.03, 0.7, 0.9], GLASS)),
+    box([0, 2.05, 4.9], [2.3, 2.45, 5.2], "#D9DEE7"),
+    box([0, 0.75, 3.75], [1.2, 0.3, 7.2], DARK),
+    box([0, 0.65, 0.08], [2.3, 0.3, 0.16], DARK),
+    ...pairX(0.85, (x) => box([x, 0.85, 0.0], [0.34, 0.14, 0.05], HEAD)),
+    ...pairX(0.9, (x) => box([x, 0.9, 7.48], [0.3, 0.16, 0.05], TAIL)),
+    ...pairX(1.0, (x) => wheel([x, 0.48, 1.3], 0.48, 0.32)),
+    ...pairX(1.0, (x) => wheel([x, 0.48, 5.4], 0.48, 0.5)),
+    ...pairX(1.0, (x) => wheel([x, 0.48, 6.4], 0.48, 0.5)),
+  ];
+}
+
+/** Đầu kéo container – khối lấy từ Truck.tsx (gốc tại cản trước). */
+function tractorParts(): Part[] {
+  return [
+    box([0, 2.35, 1.25], [2.5, 2.5, 2.3], "#FFFFFF", true),
+    box([0, 3.78, 1.5], [2.3, 0.36, 1.6], "#D8D8D8", true),
+    box([0, 2.75, 0.08], [2.2, 1.0, 0.06], GLASS),
+    ...pairX(1.26, (x) => box([x, 2.75, 0.85], [0.04, 0.9, 1.1], GLASS)),
+    box([0, 1.25, 1.25], [2.52, 0.14, 2.32], DARK),
+    box([0, 1.65, 0.07], [1.6, 0.75, 0.06], DARK),
+    box([0, 0.8, 0.2], [2.5, 0.4, 0.4], DARK),
+    ...pairX(0.95, (x) => box([x, 0.85, -0.01], [0.42, 0.18, 0.04], HEAD)),
+    ...pairX(1.42, (x) => box([x, 2.6, 0.4], [0.32, 0.06, 0.06], DARK)),
+    ...pairX(1.6, (x) => box([x, 2.6, 0.45], [0.08, 0.62, 0.3], DARK)),
+    box([0, 1.0, 4.2], [1.0, 0.3, 3.6], DARK),
+    box([-1.0, 0.85, 3.0], [0.5, 0.55, 1.1], CHROME),
+    box([0, 1.22, 5.0], [1.5, 0.12, 1.2], DARK),
+    box([0, 1.12, 5.0], [2.45, 0.08, 1.3], DARK),
+    ...pairX(1.05, (x) => wheel([x, 0.5, 1.4], 0.5, 0.32)),
+    ...pairX(0.98, (x) => wheel([x, 0.5, 5.0], 0.5, 0.55)),
+  ];
+}
+
+/** Rơ-moóc container – khối lấy từ Truck.tsx (gốc tại chốt kéo; thùng từ z = −1.2 tới z = 11). */
+function trailerParts(): Part[] {
+  const ribs: Part[] = [];
+  // Gân thùng container (thay cho texture gân của Truck.tsx – instancing chỉ dùng màu đỉnh)
+  for (let z = -0.9; z <= 10.7; z += 0.58) {
+    for (const x of [-1.236, 1.236]) ribs.push(box([x, 2.65, z], [0.03, 2.5, 0.16], "#C4C4C4", true));
+  }
+  return [
+    box([0, 2.65, 4.9], [2.45, 2.6, 12.2], "#FFFFFF", true),
+    ...ribs,
+    box([0, 1.2, 4.9], [1.1, 0.3, 12.0], DARK),
+    ...pairX(0.85, (x) => box([x, 0.7, 1.0], [0.12, 0.9, 0.12], DARK)),
+    ...[8.6, 9.4, 10.2].flatMap((z) => pairX(0.98, (x) => wheel([x, 0.5, z], 0.5, 0.55))),
+    box([0, 0.65, 10.92], [2.3, 0.18, 0.12], DARK),
+    ...pairX(0.95, (x) => box([x, 1.15, 11.02], [0.3, 0.16, 0.04], TAIL)),
+    // Dải vàng "CHÚ Ý ĐIỂM MÙ" phía sau (bản instancing không vẽ chữ)
+    box([0, 2.2, 11.02], [1.8, 0.45, 0.03], "#FFC20E"),
+  ];
+}
+
+function partGeometry(part: Part): THREE.BufferGeometry {
+  let g: THREE.BufferGeometry;
+  if (part.kind === "box") g = new THREE.BoxGeometry(part.s[0], part.s[1], part.s[2]);
+  else if (part.kind === "wheel") {
+    g = new THREE.CylinderGeometry(part.s[0], part.s[0], part.s[1], part.s[2]);
+    g.rotateZ(Math.PI / 2); // trục bánh xe nằm ngang
+  } else g = new THREE.SphereGeometry(part.s[0], part.s[1], part.s[2]);
+  if (part.rx) g.rotateX(part.rx);
+  g.translate(part.p[0], part.p[1], part.p[2]);
+  const color = new THREE.Color(part.c);
+  const n = g.getAttribute("position").count;
+  const arr = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    arr[3 * i] = color.r;
+    arr[3 * i + 1] = color.g;
+    arr[3 * i + 2] = color.b;
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(arr, 3));
+  return g;
+}
+
+export interface ModelPair {
+  paint: THREE.BufferGeometry;
+  fixed: THREE.BufferGeometry;
+}
+
+function build(parts: Part[]): ModelPair {
+  const merge = (list: Part[]) => {
+    const geos = list.map(partGeometry);
+    const merged = mergeGeometries(geos);
+    for (const g of geos) g.dispose();
+    return merged;
+  };
+  return { paint: merge(parts.filter((p) => p.paint)), fixed: merge(parts.filter((p) => !p.paint)) };
+}
+
+export type ModelKey = VehicleType | "trailer";
+export type VehicleModels = Record<ModelKey, ModelPair>;
+
+/** Tạo một lần cho cả cảnh; nhớ gọi disposeVehicleModels khi rời màn. */
+export function createVehicleModels(): VehicleModels {
+  return {
+    motorbike: build(motorbikeParts()),
+    car: build(carParts()),
+    bus: build(busParts()),
+    truck: build(truckParts()),
+    container: build(tractorParts()),
+    trailer: build(trailerParts()),
+  };
+}
+
+export function disposeVehicleModels(m: VehicleModels): void {
+  for (const pair of Object.values(m)) {
+    pair.paint.dispose();
+    pair.fixed.dispose();
+  }
+}
+
+/** Màu sơn theo loại xe (chọn theo vehicle.variant). Container: [đầu kéo, thùng]. */
+export const PALETTES: Record<ModelKey, readonly string[]> = {
+  motorbike: ["#E63946", "#1D3557", "#F1FAEE", "#457B9D", "#2A9D8F", "#E9C46A", "#F4A261", "#6D597A", "#B8BCC6", "#30343F"],
+  car: ["#F5F5F5", "#C0C4CC", "#2B2D42", "#B22222", "#1E5AA8", "#7A7F8A", "#D9B44A", "#3C6E47"],
+  bus: ["#2E8B57", "#D62828", "#1E6FD9", "#F4A300"],
+  truck: ["#1E6FD9", "#F5F5F5", "#D62828", "#2E8B57", "#FFC20E"],
+  container: ["#FFC20E", "#D62828", "#1E6FD9", "#F5F5F5", "#2E8B57"],
+  trailer: ["#2D6CDF", "#B23A2E", "#2E7D32", "#E07A1F", "#6B7280", "#0F766E"],
+};
+
+export interface LampSpot {
+  /** Đèn xi nhan trước/sau phía PHẢI (x dương); phía trái lấy đối xứng. */
+  front: V3;
+  rear: V3;
+  /** Đèn sau gắn trên rơ-moóc (container). */
+  rearOnTrailer: boolean;
+  /** Chiều cao nóc xe – để đặt dấu xi nhan phóng to khi nhìn từ trên cao. */
+  roof: number;
+}
+
+export const LAMPS: Record<VehicleType, LampSpot> = {
+  motorbike: { front: [0.22, 1.0, 0.3], rear: [0.18, 0.8, 1.85], rearOnTrailer: false, roof: 1.9 },
+  car: { front: [0.8, 0.74, 0.05], rear: [0.82, 0.8, 4.45], rearOnTrailer: false, roof: 1.46 },
+  bus: { front: [1.18, 1.0, 0.05], rear: [1.18, 1.0, 10.45], rearOnTrailer: false, roof: 3.02 },
+  truck: { front: [1.1, 1.0, 0.05], rear: [1.1, 1.0, 7.45], rearOnTrailer: false, roof: 3.28 },
+  container: { front: [1.12, 1.3, 0.05], rear: [1.17, 1.15, 11.05], rearOnTrailer: true, roof: 3.96 },
+};

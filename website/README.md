@@ -39,6 +39,30 @@ xe chạy theo **mô phỏng động học đầu kéo + rơ-moóc** (`src/game/
 như thật. Vị trí an toàn/nguy hiểm được **tính bằng hình học** (vùng mù + đường quét của xe), không gán tay; unit test
 đảm bảo đáp án thiết kế khớp với mô phỏng.
 
+## Chế độ lái xe góc nhìn thứ nhất (đang làm theo giai đoạn)
+
+“Một con đường – hai vai”: học sinh lái xe máy hoặc ngồi ghế tài xế container trên cùng một đoạn phố.
+Đang ở **GĐ1 – giao thông tự chạy** (nền móng mô phỏng):
+
+- Trang demo: `/choi/lai-xe/demo` – nhìn từ trên cao, thanh trượt mật độ xe, seed, tốc độ mô phỏng,
+  nút “Kiểm tra 10 phút” chạy ngay trên trình duyệt (in ra dấu vân tay trạng thái: cùng seed → cùng chuỗi).
+- `src/game/traffic/` – **TypeScript thuần** (không React/three/DOM, không `Math.random`), test bằng Vitest:
+  - `network.ts` mạng làn: polyline theo độ dài cung, làn trái/phải, làn nối tiếp, làn con xe máy;
+  - `idm.ts` bám xe trước (Intelligent Driver Model), cập nhật “ballistic”, `v ≥ 0`;
+  - `laneChange.ts` chuyển làn MOBIL: xi nhan ≥ 1 s, xe sau ở làn đích không phải phanh gắt hơn `b_safe`;
+  - `occupancy.ts` bảng chiếm chỗ theo làn (khung bao các góc OBB) để tìm xe trước/sau;
+  - `sim.ts` bước cố định 1/60 s + bộ tích luỹ, sinh xe ở đầu làn theo khoảng cách, huỷ xe về pool;
+  - `invariants.ts` kiểm tra độc lập: không chồng xe (OBB), khoảng cách đầu–đuôi > 0, không kẹt quá 60 s;
+  - `maps/straightRoad.ts` dữ liệu đường thẳng 3 làn mỗi chiều (làn sát lề cho xe máy, 2 làn con).
+- `src/game/drive/` – phần vẽ: xe instancing theo loại (container dùng đúng kích thước `logic/truck.ts`),
+  đường dựng từ cấu hình, bản 2D dự phòng khi không có WebGL.
+
+```bash
+npx vitest run src/game/traffic   # ~50 test, gồm bất biến 10 phút × 30 xe × 6 seed và mật độ cao
+```
+
+Thông số tốc độ, khoảng cách trong mô phỏng là **thông số trò chơi**, không phải trích dẫn quy định pháp luật.
+
 ## Cấu trúc thư mục
 
 ```
