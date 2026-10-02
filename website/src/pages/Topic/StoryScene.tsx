@@ -53,8 +53,9 @@ export const STORY_STEPS: StoryStep[] = [
   },
   {
     zones: ["RIGHT"],
-    camera: { position: [24, 15, 34], target: [3, 0.5, 15] },
-    cameraPortrait: { position: [12, 13, 38], target: [4, 0.5, 15] },
+    // Camera phải nằm trên vỉa hè (x < 13), dãy nhà bên phải bắt đầu từ x ≈ 13 sẽ che mất xe
+    camera: { position: [10.5, 17, 40], target: [3.5, 0.5, 17] },
+    cameraPortrait: { position: [9.5, 19, 42], target: [4, 0.5, 16] },
     rider: { u: 3.2, v: -1.5, safe: false, label: "Tài xế không thấy bạn!" },
   },
   {
