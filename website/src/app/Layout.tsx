@@ -51,7 +51,11 @@ function AccountButton() {
 }
 
 export function Layout() {
-  const inGame = useMatch("/choi/:levelId");
+  // Màn chơi toàn màn hình: /choi/<màn> và các vai của chế độ lái (/choi/lai-xe/xe-may…);
+  // trang chọn vai /choi/lai-xe và trang demo /choi/lai-xe/demo vẫn có thanh menu
+  const level = useMatch("/choi/:levelId");
+  const drive = useMatch("/choi/lai-xe/:role");
+  const inGame = (level !== null && level.params.levelId !== "lai-xe") || (drive !== null && drive.params.role !== "demo");
   const { pathname } = useLocation();
 
   useEffect(() => {

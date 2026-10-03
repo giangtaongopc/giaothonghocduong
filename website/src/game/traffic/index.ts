@@ -11,6 +11,7 @@ export * from "./occupancy";
 export * from "./laneChange";
 export * from "./sim";
 export * from "./invariants";
+export * from "./player";
 export { STRAIGHT_ROAD, ROAD_LENGTH, LANE_WIDTH } from "./maps/straightRoad";
 export * from "./signals";
 export * from "./junction";

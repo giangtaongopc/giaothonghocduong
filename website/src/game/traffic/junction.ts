@@ -17,6 +17,10 @@
 //  - Chỉ xe đầu hàng mới được xin ô; xe đã có ô mà bị xe chưa có ô chen lên trước thì trả ô.
 //  - Chống đói: chờ ở vạch quá MAX_WAIT giây khi đèn xanh → được ưu tiên: không xe nào khác được cấp
 //    ô trùng với đường đi của xe ưu tiên (trừ xe cùng làn nối) cho tới khi xe đó được cấp.
+//
+// Xe người chơi (GĐ3) xin ô theo đúng luật trên. Nhưng người chơi có thể không dừng (vượt đèn đỏ, cố đi khi
+// ô đang bận): khi đó lúc qua vạch xe người chơi GIỮ CƯỠNG BỨC các ô trên đường đi (claim) – không xe máy
+// tính nào được cấp ô trùng nữa, xe đã có ô mà chưa qua vạch thì trả ô và dừng lại nếu còn phanh kịp.
 
 import { lanePoint, type JunctionConfig, type Lane, type Network } from "./network";
 import { obbOverlap, setObb, makeObb, type Obb } from "./obb";
@@ -67,6 +71,8 @@ export interface Reservation {
   next: number;
   /** Được cấp lúc đèn xanh (đèn chuyển vàng mà còn dừng kịp thì trả lại). */
   atGreen: boolean;
+  /** Giữ cưỡng bức (xe người chơi qua vạch khi chưa được cấp ô). */
+  forced: boolean;
 }
 
 /** Quãng đường của cản trước tính từ vạch dừng dọc theo đường đi qua nút (âm: chưa tới vạch). */
@@ -332,6 +338,8 @@ export interface JunctionStats {
   cancels: number;
   /** Lần chờ ở vạch lâu nhất khi đèn xanh (s). */
   maxWait: number;
+  /** Lần xe người chơi qua vạch khi chưa được cấp ô (giữ cưỡng bức). */
+  forcedClaims: number;
 }
 
 /** Bối cảnh mô phỏng mà nút giao cần đọc mỗi bước. */
@@ -340,6 +348,8 @@ export interface JunctionContext {
   dt: number;
   vehicles: readonly Vehicle[];
   occ: Occupancy;
+  /** Xe người chơi (xin ô như xe máy tính) – null nếu không có. */
+  player: Vehicle | null;
 }
 
 interface Candidate {
@@ -357,7 +367,10 @@ export class JunctionState {
   readonly holderConn: Int32Array;
   /** Số xe đang giữ ô. */
   readonly holders: Int32Array;
-  readonly stats: JunctionStats = { grants: 0, priorityGrants: 0, cancels: 0, maxWait: 0 };
+  readonly stats: JunctionStats = { grants: 0, priorityGrants: 0, cancels: 0, maxWait: 0, forcedClaims: 0 };
+  /** Số lượt giữ cưỡng bức trên từng ô (xe người chơi đi vào khi chưa được cấp). */
+  readonly forced: Int32Array;
+  private forcedCells = 0;
   private readonly lights = new Map<string, LightState>();
   /** Đánh dấu ô thuộc đường đi của xe ưu tiên trong bước hiện tại (bước nào, làn nối nào). */
   private readonly prioStamp: Int32Array;
@@ -370,6 +383,7 @@ export class JunctionState {
     const n = g.n * g.n;
     this.holderConn = new Int32Array(n).fill(-1);
     this.holders = new Int32Array(n);
+    this.forced = new Int32Array(n);
     this.prioStamp = new Int32Array(n);
     this.prioConn = new Int32Array(n);
     for (const grp of g.plan.groups) this.lights.set(grp, { color: "red", remaining: 0 });
@@ -420,7 +434,7 @@ export class JunctionState {
     const cands = this.cands;
     cands.length = 0;
     for (const v of ctx.vehicles) {
-      if (v.controller !== "ai" || v.res || v.lc) continue;
+      if ((v.controller !== "ai" && v !== ctx.player) || v.res || v.lc) continue;
       const conn = v.nextLane;
       if (!conn || conn.junction !== this.g.id || v.lane !== conn.prev[0]) continue;
       const gap = v.lane.length - v.s;
@@ -474,9 +488,23 @@ export class JunctionState {
     }
   }
 
-  /** Gỡ toàn bộ ô của xe (xe bị gỡ khỏi mô phỏng). */
+  /** Gỡ toàn bộ ô của xe (xe bị gỡ khỏi mô phỏng, hoặc người chơi đổi ý trước vạch). */
   drop(v: Vehicle): void {
     if (v.res && v.res.jn === this) this.release(v, v.res.path.cells.length);
+  }
+
+  /**
+   * Xe người chơi qua vạch vào làn nối `conn` mà chưa được cấp ô của làn nối đó: giữ cưỡng bức mọi ô trên
+   * đường đi. Ô giữ cưỡng bức chặn mọi lần cấp ô khác; trả dần như ô thường khi thân xe đã đi qua.
+   */
+  claim(v: Vehicle, conn: Lane): void {
+    if (v.res) this.drop(v);
+    const path = this.g.path(conn, v.type, this.g.slotNear(conn, v.type, v.u));
+    for (const c of path.cells) {
+      if (this.forced[c]++ === 0) this.forcedCells++;
+    }
+    v.res = { jn: this, path, next: 0, atGreen: false, forced: true };
+    this.stats.forcedClaims++;
   }
 
   // -------------------------------------------------------------------------
@@ -487,7 +515,7 @@ export class JunctionState {
       this.holders[c]++;
       this.holderConn[c] = ci;
     }
-    v.res = { jn: this, path, next: 0, atGreen: this.light(path.approach).color === "green" };
+    v.res = { jn: this, path, next: 0, atGreen: this.light(path.approach).color === "green", forced: false };
     this.stats.grants++;
   }
 
@@ -496,7 +524,9 @@ export class JunctionState {
     const r = v.res as Reservation;
     for (let i = r.next; i < k; i++) {
       const c = r.path.cells[i];
-      if (--this.holders[c] === 0) this.holderConn[c] = -1;
+      if (r.forced) {
+        if (--this.forced[c] === 0) this.forcedCells--;
+      } else if (--this.holders[c] === 0) this.holderConn[c] = -1;
     }
     r.next = k;
     if (k >= r.path.cells.length) v.res = null;
@@ -505,7 +535,15 @@ export class JunctionState {
   private cellsFree(path: SweepPath): boolean {
     const ci = path.conn.index;
     for (const c of path.cells) if (this.holders[c] > 0 && this.holderConn[c] !== ci) return false;
+    if (this.forcedCells > 0) for (const c of path.cells) if (this.forced[c] > 0) return false;
     return true;
+  }
+
+  /** Phần đường đi chưa qua của r có trùng ô đang bị giữ cưỡng bức không. */
+  private hitsForced(r: Reservation): boolean {
+    if (this.forcedCells === 0 || r.forced) return false;
+    for (let k = r.next; k < r.path.cells.length; k++) if (this.forced[r.path.cells[k]] > 0) return true;
+    return false;
   }
 
   private blockedByPriority(path: SweepPath): boolean {
@@ -563,6 +601,8 @@ export class JunctionState {
   private shouldCancel(v: Vehicle, r: Reservation, ctx: JunctionContext): boolean {
     // Bị xe chưa có ô chen lên trước (vd. chuyển làn vào) → trả ô, chờ tới lượt
     if (!this.isFrontOfQueue(v, ctx.occ)) return true;
+    // Xe người chơi đã lao vào nút trên đường đi của mình → dừng lại nếu còn phanh kịp
+    if (this.hitsForced(r) && this.stopDecel(v, v.lane.length - v.s) <= B_STOP) return true;
     // Ô cấp lúc đèn vàng (đã tính kịp qua) thì giữ
     if (!r.atGreen) return false;
     const lt = this.light(v.lane);

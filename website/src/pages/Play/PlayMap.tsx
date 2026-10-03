@@ -6,6 +6,7 @@ import { Container, Notice, PageHeader, Stars, Badge } from "@/components/ui";
 import { useProgress } from "@/lib/progress";
 import { useAuth } from "@/lib/auth";
 import { isDemoMode } from "@/lib/supabase";
+import { DriveModeCards } from "@/pages/Drive/DriveModes";
 
 export default function PlayMap() {
   const best = useProgress((s) => s.best);
@@ -81,6 +82,21 @@ export default function PlayMap() {
 
           <MapNode icon={<School className="size-6" aria-hidden />} title="Trường học" text="Đến nơi an toàn. Hẹn gặp lại trên bảng xếp hạng!" last />
         </ol>
+
+        {/* Khu thử nghiệm: chế độ lái xe góc nhìn thứ nhất (chưa tính điểm, chưa tính vào chứng nhận) */}
+        <section className="mt-14 rounded-[var(--radius-card)] border-2 border-dashed border-ink/20 bg-cream p-5 md:p-6" aria-labelledby="khu-thu-nghiem">
+          <Badge tone="info">Bản thử nghiệm</Badge>
+          <h2 id="khu-thu-nghiem" className="mt-2 text-2xl">
+            Khu thử nghiệm: Lái xe góc nhìn thứ nhất
+          </h2>
+          <p className="mt-1 text-muted">Tự lái trong dòng xe đông ở ngã tư có đèn. Đang thử nghiệm nên chưa tính điểm và chưa tính vào chứng nhận.</p>
+          <div className="mt-5">
+            <DriveModeCards />
+          </div>
+          <Link to="/choi/lai-xe" className="mt-4 inline-flex min-h-11 items-center gap-2 font-bold underline underline-offset-4">
+            Xem hướng dẫn điều khiển và chọn vai
+          </Link>
+        </section>
       </Container>
     </>
   );

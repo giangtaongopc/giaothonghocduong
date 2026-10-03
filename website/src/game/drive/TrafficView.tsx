@@ -18,6 +18,10 @@ interface Props {
   capacity?: number;
   /** Phóng to đèn xi nhan / đèn phanh để nhìn rõ từ trên cao (trang demo). */
   markers?: boolean;
+  /** Không vẽ xe này (xe người chơi khi nhìn từ góc thứ nhất – buồng lái vẽ riêng). */
+  hide?: Vehicle | null;
+  /** Xe đổ bóng (bậc chất lượng cao). */
+  shadows?: boolean;
 }
 
 const KEYS: ModelKey[] = [...VEHICLE_TYPES, "trailer"];
@@ -39,7 +43,7 @@ function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
-export function TrafficView({ sim, capacity = 96, markers = false }: Props) {
+export function TrafficView({ sim, capacity = 96, markers = false, hide = null, shadows = false }: Props) {
   const models = useMemo(() => createVehicleModels(), []);
   const mats = useMemo(
     () => ({
@@ -104,6 +108,7 @@ export function TrafficView({ sim, capacity = 96, markers = false }: Props) {
     };
 
     for (const v of sim.vehicles) {
+      if (v === hide) continue;
       const key: VehicleType = v.type;
       const i = counts[key];
       if (i >= capacity) continue;
@@ -175,6 +180,7 @@ export function TrafficView({ sim, capacity = 96, markers = false }: Props) {
             }}
             args={[models[key].paint, mats.body, capacity]}
             frustumCulled={false}
+            castShadow={shadows}
           />
           <instancedMesh
             ref={(m) => {
@@ -182,6 +188,7 @@ export function TrafficView({ sim, capacity = 96, markers = false }: Props) {
             }}
             args={[models[key].fixed, mats.body, capacity]}
             frustumCulled={false}
+            castShadow={shadows}
           />
         </group>
       ))}

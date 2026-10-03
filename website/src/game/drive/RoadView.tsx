@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { BUILDING_COLORS, FlatRects } from "../components/World";
 import type { Network } from "../traffic/network";
+import { MirrorVisible } from "./layers";
 import { roadLayout, type BuildingSpot, type JunctionShape, type RoadLayout, type TreeSpot } from "./roadLayout";
 
 function Trees({ spots }: { spots: TreeSpot[] }) {
@@ -74,7 +75,7 @@ function JunctionSurface({ shapes }: { shapes: JunctionShape[] }) {
     <>
       {geo.map((g, i) => (
         // Hình vẽ trong mặt phẳng XY; xoay −90° quanh trục X: (x, y) → (x, 0, −y) đúng quy ước 2D → three
-        <mesh key={i} geometry={g} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
+        <mesh key={i} geometry={g} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]} receiveShadow>
           <meshStandardMaterial color="#4A5160" roughness={1} />
         </mesh>
       ))}
@@ -86,12 +87,16 @@ export function useRoadLayout(net: Network): RoadLayout {
   return useMemo(() => roadLayout(net, { buildingColors: BUILDING_COLORS.length }), [net]);
 }
 
-export function RoadView({ net, layout: given }: { net: Network; layout?: RoadLayout }) {
+/**
+ * mirror = true (chế độ lái): mặt đất, mặt đường, vạch kẻ hiện cả trong gương chiếu hậu; cây và nhà thì không
+ * (đặc tả mục 5: camera gương chỉ vẽ xe, mặt đường, vạch kẻ, đèn tín hiệu).
+ */
+export function RoadView({ net, layout: given, mirror = false }: { net: Network; layout?: RoadLayout; mirror?: boolean }) {
   const own = useRoadLayout(net);
   const layout = given ?? own;
-  return (
-    <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.1, 0]}>
+  const surfaces = (
+    <>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.1, 0]} receiveShadow>
         <planeGeometry args={[3000, 3000]} />
         <meshStandardMaterial color="#D8E6C2" roughness={1} />
       </mesh>
@@ -101,6 +106,11 @@ export function RoadView({ net, layout: given }: { net: Network; layout?: RoadLa
       {layout.junctions.length > 0 && <JunctionSurface shapes={layout.junctions} />}
       <FlatRects rects={layout.white} color="#F5F5F0" y={0.07} />
       <FlatRects rects={layout.yellow} color="#FFC20E" y={0.07} />
+    </>
+  );
+  return (
+    <group>
+      {mirror ? <MirrorVisible>{surfaces}</MirrorVisible> : surfaces}
       <Trees spots={layout.trees} />
       <Buildings items={layout.buildings} />
     </group>

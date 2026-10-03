@@ -3,11 +3,10 @@
 //  - GĐ2: ngã tư có đèn tín hiệu + ô giữ chỗ – không chồng xe, không kẹt cứng.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router";
 import { useFrame, useThree } from "@react-three/fiber";
 import { MapControls } from "@react-three/drei";
 import * as THREE from "three";
-import { ArrowLeft, CircleCheck, CircleX, Grid3x3, Pause, Play, RotateCcw, Shuffle, Timer } from "lucide-react";
+import { CircleCheck, CircleX, Grid3x3, Pause, Play, RotateCcw, Shuffle, Timer } from "lucide-react";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { RoadView, useRoadLayout } from "@/game/drive/RoadView";
 import { TrafficView } from "@/game/drive/TrafficView";
@@ -21,6 +20,7 @@ import { TrafficSim } from "@/game/traffic/sim";
 import { runInvariantCheck, type InvariantReport } from "@/game/traffic/invariants";
 import type { LightColor } from "@/game/traffic/signals";
 import { Button, Container, Notice, PageHeader } from "@/components/ui";
+import { DriveModeTabs } from "./DriveModes";
 
 const SPEEDS = [1, 2, 4, 8] as const;
 const DEFAULT_SEED = 2026;
@@ -318,13 +318,11 @@ export default function TrafficDemo() {
   return (
     <>
       <PageHeader
-        eyebrow="Chế độ lái xe · Giai đoạn 2 (bản thử nghiệm)"
+        eyebrow="Lái xe góc nhìn thứ nhất · Bản thử nghiệm · Demo mô phỏng"
         title="Giao thông tự chạy – nhìn từ trên cao"
         intro="Nền móng của chế độ lái xe: mỗi xe tự bám làn, giữ khoảng cách, bật xi nhan rồi mới chuyển làn hoặc rẽ. Ở ngã tư, xe chấp hành đèn và phải giữ đủ các ô trên đường đi của mình mới được qua vạch dừng, nên không bao giờ đâm nhau. Làn sát lề dành cho xe máy."
       >
-        <Link to="/choi" className="mt-4 inline-flex min-h-11 items-center gap-2 font-bold text-muted hover:text-ink">
-          <ArrowLeft className="size-5" aria-hidden /> Về trang trò chơi
-        </Link>
+        <DriveModeTabs current="demo" />
       </PageHeader>
 
       <Container className="py-6 md:py-8">
