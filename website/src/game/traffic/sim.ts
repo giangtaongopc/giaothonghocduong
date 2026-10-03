@@ -6,13 +6,14 @@
 
 import { Rng } from "../logic/random";
 import { idmAccel, integrateMotion, safeEntrySpeed, type Motion } from "./idm";
+import { junctionGeoms, JunctionState } from "./junction";
 import { effectiveV0, evaluateTarget, laneTargets, lateralProfile, lateralRate } from "./laneChange";
 import type { Lane, Network } from "./network";
 import { obbOverlap } from "./obb";
 import { emptyScan, Occupancy } from "./occupancy";
 import { B_MAX, DEFAULT_MIX, VEHICLE_SPECS } from "./specs";
 import { VEHICLE_TYPES, type Controller, type DriveState, type Signal, type VehicleType } from "./types";
-import { copyPose, updateGeometry, Vehicle } from "./vehicle";
+import { copyPose, pruneTrail, updateGeometry, Vehicle } from "./vehicle";
 
 export const DT = 1 / 60;
 /** Mỗi xe cân nhắc chuyển làn mỗi 0,5 s (lệch pha ngẫu nhiên giữa các xe). */
@@ -22,6 +23,11 @@ export const MIN_SIGNAL = 1.0;
 /** Chờ khoảng trống quá lâu thì tắt xi nhan, thôi chuyển làn. */
 const MAX_SIGNAL_WAIT = 6;
 const MIN_CHANGE_SPEED = 2;
+/**
+ * Độ dốc lượn ngang tối đa (tốc độ ngang / tốc độ dọc ≈ tan góc chéo của thân xe). Đi chậm thì lượn lâu hơn –
+ * xe dài bò chậm trong hàng chờ mà lượn nhanh sẽ phải xoay chéo, mũi xe chĩa sang tận làn bên kia.
+ */
+const MAX_LC_SLOPE = 0.2;
 /** Lưới an toàn: không bao giờ tiến sát xe phía trước hơn mức này (m). */
 const CLAMP_GAP = 0.3;
 const LOOKAHEAD = 150;
@@ -30,6 +36,8 @@ const SPAWN_INTERVAL = 0.1;
 const PLACE_MARGIN = 0.25;
 /** Khoảng cách sinh xe = khoảng cách cân bằng × hệ số này (< 1: hơi dày để số xe luôn chạm mức đặt). */
 const SPAWN_SPACING_FACTOR = 0.6;
+/** Bật xi nhan rẽ khi còn cách vạch dừng chừng này (m). */
+const TURN_SIGNAL_DIST = 50;
 
 /** Chiều dài đường đi từ một làn đầu vào tới hết mạng (theo làn nối tiếp đầu tiên). */
 function routeLength(entry: Lane): number {
@@ -68,9 +76,24 @@ export interface SimStats {
   minGap: number;
   /** Thời gian đứng yên liên tục lâu nhất của một xe (s). */
   maxStopped: number;
+  /** Như trên nhưng chỉ tính lúc đèn của làn đang xanh hoặc làn không có đèn (s) – phát hiện kẹt cứng. */
+  maxStoppedGreen: number;
+  /** Số lần xe máy tính qua vạch dừng khi đèn đỏ (phải bằng 0). */
+  redLightRuns: number;
+  /** Số lần xe vào nút giao mà không giữ ô (phải bằng 0). */
+  unreservedEntries: number;
 }
 
-export type SimEventKind = "spawn" | "despawn" | "signal" | "cancel" | "laneChangeStart" | "laneChangeEnd" | "overlap";
+export type SimEventKind =
+  | "spawn"
+  | "despawn"
+  | "signal"
+  | "cancel"
+  | "laneChangeStart"
+  | "laneChangeEnd"
+  | "overlap"
+  /** Cản trước qua vạch dừng, vào làn nối trong nút giao. */
+  | "enterJunction";
 
 export interface SimEvent {
   t: number;
@@ -121,6 +144,9 @@ function newStats(): SimStats {
     overlaps: 0,
     minGap: Infinity,
     maxStopped: 0,
+    maxStoppedGreen: 0,
+    redLightRuns: 0,
+    unreservedEntries: 0,
   };
 }
 
@@ -137,6 +163,8 @@ export class TrafficSim {
   /** Xe đang chạy, luôn theo thứ tự id tăng dần (để mô phỏng tất định). */
   readonly vehicles: Vehicle[] = [];
   readonly stats: SimStats = newStats();
+  /** Các nút giao (đèn tín hiệu + ô giữ chỗ). */
+  readonly junctions: JunctionState[];
   tick = 0;
   /** Tỉ lệ nội suy giữa bước trước và bước hiện tại khi vẽ (0..1). */
   alpha = 1;
@@ -146,6 +174,8 @@ export class TrafficSim {
 
   private readonly rng: Rng;
   private readonly occ: Occupancy;
+  /** Theo chỉ số làn: nút giao mà làn này đi vào (null nếu không phải làn vào nút). */
+  private readonly approachJn: (JunctionState | null)[];
   private readonly pool: Vehicle[] = [];
   private readonly mixItems: [VehicleType, number][];
   private readonly entryWait: number[];
@@ -168,6 +198,10 @@ export class TrafficSim {
     this.targetCount = opts.targetCount;
     this.checkInvariants = opts.checkInvariants ?? false;
     this.occ = new Occupancy(net);
+    this.junctions = junctionGeoms(net).map((g) => new JunctionState(g));
+    this.approachJn = net.lanes.map(() => null);
+    for (const jn of this.junctions) for (const a of jn.g.approaches) this.approachJn[a.index] = jn;
+    for (const jn of this.junctions) jn.updateLights(0);
     this.entryWait = net.lanes.map(() => 0);
     const mix = { ...DEFAULT_MIX, ...opts.mix };
     // Chỉ giữ loại xe có làn đầu vào cho phép
@@ -229,10 +263,13 @@ export class TrafficSim {
     // 1. Đăng ký chiếm chỗ theo hình học hiện tại
     this.occ.reset(vs);
     for (const v of vs) this.occ.register(v);
+    // 1b. Nút giao: màu đèn, trả ô đã đi qua, cấp ô cho xe đang chờ
+    for (const jn of this.junctions) jn.step({ time: this.time, dt: DT, vehicles: vs, occ: this.occ });
     // 2. Gia tốc dọc (IDM) – tính hết rồi mới tích phân (cập nhật đồng bộ)
     for (const v of vs) if (v.controller === "ai") this.computeAccel(v);
     // 3. Chuyển làn – xét tuần tự; xe bắt đầu lượn được đăng ký lại ngay để xe sau thấy
     for (const v of vs) if (v.controller === "ai") this.laneChangeLogic(v);
+    for (const v of vs) if (v.controller === "ai") this.turnSignal(v);
     // 4. Tích phân + chuyển sang làn nối tiếp + hình học mới
     for (const v of vs) {
       copyPose(v.prev, v.pose);
@@ -245,6 +282,7 @@ export class TrafficSim {
     for (let i = vs.length - 1; i >= 0; i--) {
       const v = vs[i];
       if (v.controller === "ai" && v.lane.next.length === 0 && v.s - v.length >= v.lane.length) {
+        this.dropReservation(v);
         vs.splice(i, 1);
         this.pool.push(v);
         this.stats.despawned++;
@@ -293,6 +331,7 @@ export class TrafficSim {
   removeVehicle(v: Vehicle): void {
     const i = this.vehicles.indexOf(v);
     if (i < 0) return;
+    this.dropReservation(v);
     this.vehicles.splice(i, 1);
     this.pool.push(v);
     this.stats.despawned++;
@@ -334,7 +373,17 @@ export class TrafficSim {
   private chooseNext(v: Vehicle, lane: Lane): Lane | null {
     const ok = lane.next.filter((n) => n.allowed.has(v.type));
     if (ok.length === 0) return lane.next[0] ?? null;
-    return ok.length === 1 ? ok[0] : this.rng.pick(ok);
+    return ok.length === 1 ? ok[0] : this.rng.weighted(ok.map((n) => [n, n.weight] as const));
+  }
+
+  private dropReservation(v: Vehicle): void {
+    if (v.res) v.res.jn.drop(v);
+  }
+
+  /** Xe đang ở làn vào nút giao có đèn xanh không (làn không có đèn: coi như xanh). */
+  private greenFor(v: Vehicle): boolean {
+    const jn = this.approachJn[v.lane.index];
+    return !jn || jn.light(v.lane).color === "green";
   }
 
   private computeAccel(v: Vehicle): void {
@@ -355,14 +404,44 @@ export class TrafficSim {
         leadV = r.leadV;
       }
     }
+    if (gapMin < this.stats.minGap) this.stats.minGap = gapMin;
+    // Vạch dừng: chưa được cấp ô qua nút giao → coi vạch như một xe đứng yên
+    const jn = this.approachJn[v.lane.index];
+    if (jn && jn.mustStop(v)) {
+      const gap = v.lane.length - v.s;
+      a = Math.min(a, idmAccel(v.v, v0, Math.max(gap, 0.01), v.v, p));
+      if (gap < gapMin) {
+        gapMin = gap;
+        leadV = 0;
+      }
+    }
+    // Giảm tốc từ trước khi vào làn chậm hơn phía trước (khúc cua trong nút giao)
+    const nxt = v.nextLane;
+    if (nxt && nxt.speedLimit < v.v) {
+      const dist = Math.max(v.lane.length - v.s, 1);
+      a = Math.min(a, (nxt.speedLimit * nxt.speedLimit - v.v * v.v) / (2 * dist));
+    }
     v.a = Math.max(a, -B_MAX);
     v.gapLimit = gapMin;
     v.leaderV = leadV;
-    if (gapMin < this.stats.minGap) this.stats.minGap = gapMin;
+  }
+
+  /** Xi nhan khi sắp rẽ ở nút giao (bật từ trước vạch, tắt khi ra khỏi nút). */
+  private turnSignal(v: Vehicle): void {
+    const conn = v.lane.junction ? v.lane : v.nextLane?.junction ? v.nextLane : null;
+    v.intent = conn ? conn.turn : "straight";
+    if (v.state !== "drive") return;
+    const near = v.lane.junction !== null || v.lane.length - v.s < TURN_SIGNAL_DIST;
+    v.signal = conn && near && conn.turn !== "straight" ? conn.turn : "none";
   }
 
   private laneChangeLogic(v: Vehicle): void {
     if (v.state === "change") return;
+    // Đang giữ ô ở nút giao (sắp qua / đang qua / vừa ra khỏi nút): không đổi làn
+    if (v.res) {
+      if (v.state === "signal") this.cancelSignal(v);
+      return;
+    }
     if (v.cooldown > 0) v.cooldown -= DT;
     this.cur = v;
     if (v.state === "signal") {
@@ -377,7 +456,7 @@ export class TrafficSim {
     }
     if (v.cooldown > 0 || this.time < v.nextDecision) return;
     v.nextDecision = this.time + DECISION_INTERVAL;
-    if (v.v < MIN_CHANGE_SPEED || v.prevLane) return;
+    if (v.v < MIN_CHANGE_SPEED || v.trail.length > 0 || v.lane.junction) return;
     let best = null;
     let bestGain = 0;
     for (const t of laneTargets(v)) {
@@ -401,7 +480,8 @@ export class TrafficSim {
     const t = v.target;
     if (!t) return;
     const u0 = v.u - t.shift;
-    v.lc = { from: v.lane, u0, u1: t.u, p: 0, duration: v.spec.laneChange.duration, dir: t.dir };
+    const slow = (Math.abs(t.u - u0) * Math.PI) / 2 / (Math.max(v.v, MIN_CHANGE_SPEED) * MAX_LC_SLOPE);
+    v.lc = { from: v.lane, u0, u1: t.u, p: 0, duration: Math.max(v.spec.laneChange.duration, slow), dir: t.dir };
     if (t.lane !== v.lane) {
       v.lane = t.lane;
       v.nextLane = this.chooseNext(v, t.lane);
@@ -458,6 +538,10 @@ export class TrafficSim {
     }
     v.stopped = v.v < 0.1 ? v.stopped + DT : 0;
     if (v.stopped > this.stats.maxStopped) this.stats.maxStopped = v.stopped;
+    // Kẹt cứng = đứng yên liên tục mà đèn vẫn xanh (đứng chờ đèn đỏ không tính, nhưng cũng không xoá)
+    if (v.v >= 0.1) v.stoppedGreen = 0;
+    else if (this.greenFor(v)) v.stoppedGreen += DT;
+    if (v.stoppedGreen > this.stats.maxStoppedGreen) this.stats.maxStoppedGreen = v.stoppedGreen;
     return ds;
   }
 
@@ -469,12 +553,18 @@ export class TrafficSim {
         this.endManeuver(v);
       }
       const nxt = v.nextLane ?? v.lane.next[0];
+      if (nxt.junction !== null && v.controller === "ai") {
+        const jn = this.approachJn[v.lane.index];
+        if (jn && jn.light(v.lane).color === "red") this.stats.redLightRuns++;
+        if (!v.res || v.res.path.conn !== nxt) this.stats.unreservedEntries++;
+        this.emit("enterJunction", v.id);
+      }
       v.s -= v.lane.length;
-      v.prevLane = v.lane;
+      v.trail.unshift(v.lane);
       v.lane = nxt;
       v.nextLane = this.chooseNext(v, nxt);
     }
-    if (v.prevLane && v.s - v.length >= 0) v.prevLane = null;
+    pruneTrail(v);
   }
 
   /**
@@ -548,7 +638,7 @@ export class TrafficSim {
     v.spec = VEHICLE_SPECS[type];
     v.controller = "ai";
     v.lane = lane;
-    v.prevLane = null;
+    v.trail.length = 0;
     v.nextLane = this.chooseNext(v, lane);
     v.s = 0;
     v.u = u;
@@ -568,6 +658,10 @@ export class TrafficSim {
     v.cooldown = 2;
     v.nextDecision = this.time;
     v.stopped = 0;
+    v.stoppedGreen = 0;
+    v.res = null;
+    v.waitT = 0;
+    v.resRetry = 0;
     v.gapLimit = Infinity;
     v.leaderV = 0;
     v.entries.length = 0;

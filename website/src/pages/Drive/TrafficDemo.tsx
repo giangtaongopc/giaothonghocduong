@@ -1,25 +1,39 @@
-// GĐ1 – Trang demo: giao thông tự chạy trên đường thẳng 3 làn mỗi chiều, nhìn từ trên cao.
-// Dùng để nghiệm thu nền móng mô phỏng (bất biến 6.8) trước khi làm góc nhìn lái xe.
+// Trang demo chế độ lái xe (bản thử nghiệm): giao thông tự chạy nhìn từ trên cao.
+//  - GĐ1: đường thẳng 3 làn mỗi chiều – nền móng mô phỏng (bất biến 6.8).
+//  - GĐ2: ngã tư có đèn tín hiệu + ô giữ chỗ – không chồng xe, không kẹt cứng.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useFrame, useThree } from "@react-three/fiber";
 import { MapControls } from "@react-three/drei";
 import * as THREE from "three";
-import { ArrowLeft, CircleCheck, CircleX, Pause, Play, RotateCcw, Shuffle, Timer } from "lucide-react";
+import { ArrowLeft, CircleCheck, CircleX, Grid3x3, Pause, Play, RotateCcw, Shuffle, Timer } from "lucide-react";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
-import { RoadView } from "@/game/drive/RoadView";
+import { RoadView, useRoadLayout } from "@/game/drive/RoadView";
 import { TrafficView } from "@/game/drive/TrafficView";
 import { TrafficCanvas2D } from "@/game/drive/TrafficCanvas2D";
-import { buildNetwork, type Network } from "@/game/traffic/network";
+import { SignalsView } from "@/game/drive/SignalsView";
+import { ReservationView } from "@/game/drive/ReservationView";
+import { buildNetwork, type Network, type NetworkConfig } from "@/game/traffic/network";
 import { STRAIGHT_ROAD } from "@/game/traffic/maps/straightRoad";
+import { INTERSECTION } from "@/game/traffic/maps/intersection";
 import { TrafficSim } from "@/game/traffic/sim";
 import { runInvariantCheck, type InvariantReport } from "@/game/traffic/invariants";
+import type { LightColor } from "@/game/traffic/signals";
 import { Button, Container, Notice, PageHeader } from "@/components/ui";
 
 const SPEEDS = [1, 2, 4, 8] as const;
 const DEFAULT_SEED = 2026;
 const TYPE_LABEL = { motorbike: "xe máy", car: "ô tô", bus: "buýt", truck: "tải", container: "container" } as const;
+
+type MapId = "nga-tu" | "duong-thang";
+const MAPS: Record<MapId, { label: string; config: NetworkConfig; describe: string }> = {
+  "nga-tu": { label: "Ngã tư có đèn", config: INTERSECTION, describe: "ngã tư có đèn tín hiệu, mỗi chiều 3 làn" },
+  "duong-thang": { label: "Đường thẳng", config: STRAIGHT_ROAD, describe: "đường thẳng 3 làn mỗi chiều" },
+};
+const GROUP_LABEL: Record<string, string> = { BN: "Bắc – Nam", DT: "Đông – Tây" };
+const LIGHT_LABEL: Record<LightColor, string> = { green: "xanh", yellow: "vàng", red: "đỏ" };
+const LIGHT_DOT: Record<LightColor, string> = { green: "bg-[#2BA84A]", yellow: "bg-[#FFC20E]", red: "bg-[#E5383B]" };
 
 function SimDriver({ sim, speed, paused }: { sim: TrafficSim; speed: number; paused: boolean }) {
   useFrame((_, dt) => {
@@ -28,8 +42,8 @@ function SimDriver({ sim, speed, paused }: { sim: TrafficSim; speed: number; pau
   return null;
 }
 
-/** Camera nhìn chếch từ trên cao; màn hình ngang thì xoay cho đường nằm ngang. Chỉ đặt một lần. */
-function CameraSetup() {
+/** Camera nhìn chếch từ trên cao; đường thẳng trên màn hình ngang thì xoay cho đường nằm ngang. Chỉ đặt một lần. */
+function CameraSetup({ mapId }: { mapId: MapId }) {
   const { camera, size } = useThree();
   const done = useRef(false);
   useLayoutEffect(() => {
@@ -37,28 +51,32 @@ function CameraSetup() {
     done.current = true;
     const cam = camera as THREE.PerspectiveCamera;
     const landscape = size.width >= size.height;
-    const dist = landscape ? 115 : 150;
-    const polar = 0.32;
-    const az = landscape ? Math.PI / 2 : 0;
+    const junction = mapId === "nga-tu";
+    const dist = junction ? (landscape ? 95 : 135) : landscape ? 115 : 150;
+    const polar = junction ? 0.42 : 0.32;
+    const az = junction ? 0.35 : landscape ? Math.PI / 2 : 0;
     cam.near = 1;
     cam.far = 2500;
     cam.position.set(Math.sin(polar) * Math.sin(az) * dist, Math.cos(polar) * dist, Math.sin(polar) * Math.cos(az) * dist);
     cam.lookAt(0, 0, 0);
     cam.updateProjectionMatrix();
-  }, [camera, size.width, size.height]);
+  }, [camera, size.width, size.height, mapId]);
   return null;
 }
 
-function DemoScene({ sim, net, speed, paused }: { sim: TrafficSim; net: Network; speed: number; paused: boolean }) {
+function DemoScene({ sim, net, mapId, speed, paused, showCells }: { sim: TrafficSim; net: Network; mapId: MapId; speed: number; paused: boolean; showCells: boolean }) {
+  const layout = useRoadLayout(net);
   return (
     <>
       <color attach="background" args={["#E3F0F8"]} />
       <hemisphereLight args={["#FFF8E6", "#A9B79A", 1.25]} />
       <directionalLight position={[60, 140, 30]} intensity={1.7} />
-      <CameraSetup />
+      <CameraSetup mapId={mapId} />
       <MapControls makeDefault target={[0, 0, 0]} maxPolarAngle={1.25} minDistance={12} maxDistance={700} enableDamping />
       <SimDriver sim={sim} speed={speed} paused={paused} />
-      <RoadView net={net} />
+      <RoadView net={net} layout={layout} />
+      {layout.signals.length > 0 && <SignalsView sim={sim} spots={layout.signals} markers />}
+      {showCells && <ReservationView sim={sim} />}
       <TrafficView sim={sim} markers />
     </>
   );
@@ -71,7 +89,17 @@ function fmtTime(sec: number): string {
 }
 
 function readStats(sim: TrafficSim) {
-  return { t: sim.time, n: sim.vehicles.length, by: sim.countByType(), ...sim.stats };
+  const jn = sim.junctions[0];
+  return {
+    t: sim.time,
+    n: sim.vehicles.length,
+    by: sim.countByType(),
+    ...sim.stats,
+    lights: jn ? jn.g.plan.groups.map((g) => ({ g, ...jn.lightOfGroup(g) })) : [],
+    grants: jn ? jn.stats.grants : 0,
+    maxWait: jn ? jn.stats.maxWait : 0,
+    held: jn ? jn.holders.reduce((a, x) => a + (x > 0 ? 1 : 0), 0) : 0,
+  };
 }
 
 function LiveStats({ sim }: { sim: TrafficSim }) {
@@ -81,9 +109,20 @@ function LiveStats({ sim }: { sim: TrafficSim }) {
     return () => window.clearInterval(id);
   }, [sim]);
   const ok = st.overlaps === 0;
+  const junction = sim.junctions.length > 0;
   return (
     <section className="card p-5" aria-label="Số liệu trực tiếp">
       <h2 className="text-lg">Số liệu trực tiếp</h2>
+      {junction && (
+        <ul className="mt-3 flex flex-wrap gap-2" aria-label="Đèn tín hiệu">
+          {st.lights.map((l) => (
+            <li key={l.g} className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-sm font-bold tabular-nums">
+              <span className={`inline-block size-3 rounded-full ring-2 ring-ink/20 ${LIGHT_DOT[l.color]}`} aria-hidden />
+              {GROUP_LABEL[l.g] ?? l.g}: {LIGHT_LABEL[l.color]} · {Math.ceil(l.remaining)} s
+            </li>
+          ))}
+        </ul>
+      )}
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[15px]">
         <dt className="text-muted">Thời gian</dt>
         <dd className="font-bold tabular-nums">{fmtTime(st.t)}</dd>
@@ -94,6 +133,19 @@ function LiveStats({ sim }: { sim: TrafficSim }) {
             ({(Object.keys(TYPE_LABEL) as (keyof typeof TYPE_LABEL)[]).map((k) => `${st.by[k]} ${TYPE_LABEL[k]}`).join(" · ")})
           </span>
         </dd>
+        {junction && (
+          <>
+            <dt className="text-muted">Qua ngã tư</dt>
+            <dd className="tabular-nums">
+              <b>{st.grants}</b> lượt · {st.held} ô đang giữ
+            </dd>
+            <dt className="text-muted">Vượt đèn đỏ</dt>
+            <dd className={`inline-flex items-center gap-1 font-bold ${st.redLightRuns === 0 ? "text-safe-ink" : "text-danger-ink"}`}>
+              {st.redLightRuns === 0 ? <CircleCheck className="size-4" aria-hidden /> : <CircleX className="size-4" aria-hidden />}
+              {st.redLightRuns} lần
+            </dd>
+          </>
+        )}
         <dt className="text-muted">Chuyển làn</dt>
         <dd className="font-bold tabular-nums">
           {st.laneChanges}
@@ -106,8 +158,19 @@ function LiveStats({ sim }: { sim: TrafficSim }) {
           {ok ? <CircleCheck className="size-4" aria-hidden /> : <CircleX className="size-4" aria-hidden />}
           {st.overlaps} lần
         </dd>
-        <dt className="text-muted">Đứng yên lâu nhất</dt>
-        <dd className="tabular-nums">{st.maxStopped.toFixed(1)} s</dd>
+        {junction ? (
+          <>
+            <dt className="text-muted">Đứng yên khi đèn xanh</dt>
+            <dd className="tabular-nums">lâu nhất {st.maxStoppedGreen.toFixed(1)} s</dd>
+            <dt className="text-muted">Chờ ở vạch</dt>
+            <dd className="tabular-nums">lâu nhất {st.maxWait.toFixed(1)} s (đèn xanh)</dd>
+          </>
+        ) : (
+          <>
+            <dt className="text-muted">Đứng yên lâu nhất</dt>
+            <dd className="tabular-nums">{st.maxStopped.toFixed(1)} s</dd>
+          </>
+        )}
         <dt className="text-muted">Phanh khẩn cấp</dt>
         <dd className="tabular-nums">{st.emergencyBrakes} lần</dd>
       </dl>
@@ -128,6 +191,7 @@ function TenMinuteCheck({ net, seed, density }: { net: Network; seed: number; de
   const [progress, setProgress] = useState<number | null>(null);
   const [report, setReport] = useState<(InvariantReport & { realSec: number }) | null>(null);
   const alive = useRef(true);
+  const junction = net.junctions.length > 0;
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -157,9 +221,12 @@ function TenMinuteCheck({ net, seed, density }: { net: Network; seed: number; de
     report &&
     report.overlapSteps === 0 &&
     report.minGap > 0 &&
-    report.maxStopped < 60 &&
+    (junction ? report.maxStoppedGreen : report.maxStopped) < 60 &&
     report.shortSignals === 0 &&
-    report.unsafeLaneChanges === 0;
+    report.unsafeLaneChanges === 0 &&
+    report.redLightRuns === 0 &&
+    report.unreservedEntries === 0 &&
+    report.coverageSteps === 0;
 
   return (
     <section className="card p-5" aria-label="Kiểm tra 10 phút">
@@ -187,7 +254,19 @@ function TenMinuteCheck({ net, seed, density }: { net: Network; seed: number; de
           <ul className="mt-3 grid gap-2 text-[15px]">
             <Check ok={report.overlapSteps === 0}>Không có hai xe chồng lên nhau (OBB) – {report.overlapSteps} bước vi phạm</Check>
             <Check ok={report.minGap > 0}>Khoảng cách đầu–đuôi cùng làn nhỏ nhất: {report.minGap.toFixed(2)} m</Check>
-            <Check ok={report.maxStopped < 60}>Đứng yên lâu nhất: {report.maxStopped.toFixed(1)} s (giới hạn 60 s)</Check>
+            {junction ? (
+              <>
+                <Check ok={report.maxStoppedGreen < 60}>
+                  Không kẹt cứng: đứng yên khi đèn xanh lâu nhất {report.maxStoppedGreen.toFixed(1)} s (giới hạn 60 s)
+                </Check>
+                <Check ok={report.redLightRuns === 0}>Xe máy tính không vượt đèn đỏ – {report.redLightRuns} lần</Check>
+                <Check ok={report.unreservedEntries === 0 && report.coverageSteps === 0}>
+                  {report.junctionGrants} lượt qua ngã tư, xe nào cũng giữ đủ ô trên đường đi của mình
+                </Check>
+              </>
+            ) : (
+              <Check ok={report.maxStopped < 60}>Đứng yên lâu nhất: {report.maxStopped.toFixed(1)} s (giới hạn 60 s)</Check>
+            )}
             <Check ok={report.shortSignals === 0}>
               {report.laneChanges} lần chuyển làn, xi nhan luôn ≥ 1 s trước khi lượn
             </Check>
@@ -204,7 +283,8 @@ function TenMinuteCheck({ net, seed, density }: { net: Network; seed: number; de
 }
 
 export default function TrafficDemo() {
-  const net = useMemo(() => buildNetwork(STRAIGHT_ROAD), []);
+  const [mapId, setMapId] = useState<MapId>("nga-tu");
+  const net = useMemo(() => buildNetwork(MAPS[mapId].config), [mapId]);
   const [seed, setSeed] = useState(DEFAULT_SEED);
   const [seedText, setSeedText] = useState(String(DEFAULT_SEED));
   const [density, setDensity] = useState(30);
@@ -212,8 +292,10 @@ export default function TrafficDemo() {
   const [paused, setPaused] = useState(false);
   const [run, setRun] = useState(0);
   const [slow, setSlow] = useState(false);
+  const [showCells, setShowCells] = useState(true);
+  const junction = net.junctions.length > 0;
 
-  // Mô phỏng tạo lại khi đổi seed hoặc bấm "Chạy lại"; đổi mật độ thì áp dụng ngay vào mô phỏng đang chạy.
+  // Mô phỏng tạo lại khi đổi bản đồ, seed hoặc bấm "Chạy lại"; đổi mật độ thì áp dụng ngay vào mô phỏng đang chạy.
   const densityRef = useRef(density);
   const sim = useMemo(() => {
     void run; // "Chạy lại" với cùng seed cũng phải tạo mô phỏng mới
@@ -236,9 +318,9 @@ export default function TrafficDemo() {
   return (
     <>
       <PageHeader
-        eyebrow="Chế độ lái xe · Giai đoạn 1 (bản thử nghiệm)"
+        eyebrow="Chế độ lái xe · Giai đoạn 2 (bản thử nghiệm)"
         title="Giao thông tự chạy – nhìn từ trên cao"
-        intro="Nền móng của chế độ lái xe: mỗi xe tự bám làn, giữ khoảng cách với xe phía trước, bật xi nhan rồi mới chuyển làn khi đủ an toàn. Làn sát lề dành cho xe máy, chia 2 làn con để chạy song song."
+        intro="Nền móng của chế độ lái xe: mỗi xe tự bám làn, giữ khoảng cách, bật xi nhan rồi mới chuyển làn hoặc rẽ. Ở ngã tư, xe chấp hành đèn và phải giữ đủ các ô trên đường đi của mình mới được qua vạch dừng, nên không bao giờ đâm nhau. Làn sát lề dành cho xe máy."
       >
         <Link to="/choi" className="mt-4 inline-flex min-h-11 items-center gap-2 font-bold text-muted hover:text-ink">
           <ArrowLeft className="size-5" aria-hidden /> Về trang trò chơi
@@ -249,12 +331,13 @@ export default function TrafficDemo() {
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="relative h-[58svh] min-h-[340px] overflow-hidden rounded-[var(--radius-card)] border border-line bg-[#E3F0F8] shadow-[var(--shadow-card)] lg:h-[72svh]">
             <SafeCanvas
+              key={mapId}
               className="h-full w-full"
-              label={`Mô phỏng ${density} xe trên đường 3 làn mỗi chiều, nhìn từ trên cao`}
+              label={`Mô phỏng ${density} xe trên ${MAPS[mapId].describe}, nhìn từ trên cao`}
               onLowPerformance={() => setSlow(true)}
-              fallback={<TrafficCanvas2D sim={sim} net={net} speed={speed} paused={paused} />}
+              fallback={<TrafficCanvas2D sim={sim} net={net} speed={speed} paused={paused} showCells={junction && showCells} />}
             >
-              <DemoScene sim={sim} net={net} speed={speed} paused={paused} />
+              <DemoScene sim={sim} net={net} mapId={mapId} speed={speed} paused={paused} showCells={junction && showCells} />
             </SafeCanvas>
             <p className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-white/85 px-3 py-1 text-xs font-bold text-ink shadow">
               Kéo để di chuyển · cuộn / chụm 2 ngón để phóng to
@@ -264,6 +347,22 @@ export default function TrafficDemo() {
           <aside className="grid content-start gap-4">
             <section className="card p-5" aria-label="Điều khiển mô phỏng">
               <h2 className="text-lg">Điều khiển</h2>
+              <div className="mt-3">
+                <span className="font-bold">Bản đồ</span>
+                <div className="mt-1 grid grid-cols-2 gap-2" role="group" aria-label="Chọn bản đồ">
+                  {(Object.keys(MAPS) as MapId[]).map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={mapId === id}
+                      onClick={() => setMapId(id)}
+                      className={`min-h-11 rounded-full border-2 px-3 font-bold ${mapId === id ? "border-ink bg-primary" : "border-line bg-white hover:bg-cream"}`}
+                    >
+                      {MAPS[id].label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <label className="mt-3 block">
                 <span className="flex justify-between font-bold">
                   Mật độ xe <span className="tabular-nums">{density} xe</span>
@@ -319,10 +418,26 @@ export default function TrafficDemo() {
                   ))}
                 </div>
               </div>
+              {junction && (
+                <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 font-bold">
+                  <input
+                    type="checkbox"
+                    checked={showCells}
+                    onChange={(e) => setShowCells(e.target.checked)}
+                    className="size-5 accent-[var(--color-primary-dark)]"
+                  />
+                  <Grid3x3 className="size-5" aria-hidden /> Hiện ô giữ chỗ ở ngã tư
+                </label>
+              )}
               <Button className="mt-3 w-full" onClick={() => setPaused((p) => !p)}>
                 {paused ? <Play className="size-5" aria-hidden /> : <Pause className="size-5" aria-hidden />}
                 {paused ? "Chạy tiếp" : "Tạm dừng"}
               </Button>
+              {junction && showCells && (
+                <p className="mt-3 text-sm text-muted">
+                  Ô màu = phần ngã tư một xe đã "giữ chỗ" trước khi qua vạch dừng. Cùng màu: các xe đi cùng một hướng nối đuôi nhau. Ô được trả dần khi xe đi qua.
+                </p>
+              )}
               {slow && (
                 <Notice tone="warn" className="mt-3">
                   Máy đang chạy chậm – thử giảm mật độ xe hoặc tốc độ mô phỏng.
@@ -330,8 +445,8 @@ export default function TrafficDemo() {
               )}
             </section>
 
-            <LiveStats key={`${seed}-${run}`} sim={sim} />
-            <TenMinuteCheck key={`${seed}-${density}`} net={net} seed={seed} density={density} />
+            <LiveStats key={`${mapId}-${seed}-${run}`} sim={sim} />
+            <TenMinuteCheck key={`${mapId}-${seed}-${density}`} net={net} seed={seed} density={density} />
           </aside>
         </div>
       </Container>

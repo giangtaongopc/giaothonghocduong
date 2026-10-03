@@ -1,11 +1,11 @@
-// Cảnh đường phố dựng từ cấu hình mạng làn: mặt đường, vạch kẻ, vỉa hè, cây, nhà.
+// Cảnh đường phố dựng từ cấu hình mạng làn: mặt đường, vạch kẻ, vỉa hè, cây, nhà, mặt nút giao.
 // Vật lặp lại đều dùng InstancedMesh (tái sử dụng FlatRects của World.tsx) → ít draw call.
 
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { BUILDING_COLORS, FlatRects } from "../components/World";
 import type { Network } from "../traffic/network";
-import { roadLayout, type BuildingSpot, type TreeSpot } from "./roadLayout";
+import { roadLayout, type BuildingSpot, type JunctionShape, type RoadLayout, type TreeSpot } from "./roadLayout";
 
 function Trees({ spots }: { spots: TreeSpot[] }) {
   const trunk = useRef<THREE.InstancedMesh>(null);
@@ -63,8 +63,32 @@ function Buildings({ items }: { items: BuildingSpot[] }) {
   );
 }
 
-export function RoadView({ net }: { net: Network }) {
-  const layout = useMemo(() => roadLayout(net, { buildingColors: BUILDING_COLORS.length }), [net]);
+/** Mặt đường nút giao (hình chữ thập bo góc) – một mesh phẳng. */
+function JunctionSurface({ shapes }: { shapes: JunctionShape[] }) {
+  const geo = useMemo(() => {
+    const geos = shapes.map((j) => new THREE.ShapeGeometry(new THREE.Shape(j.polygon.map((p) => new THREE.Vector2(p.x, p.y)))));
+    return geos;
+  }, [shapes]);
+  useEffect(() => () => geo.forEach((g) => g.dispose()), [geo]);
+  return (
+    <>
+      {geo.map((g, i) => (
+        // Hình vẽ trong mặt phẳng XY; xoay −90° quanh trục X: (x, y) → (x, 0, −y) đúng quy ước 2D → three
+        <mesh key={i} geometry={g} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
+          <meshStandardMaterial color="#4A5160" roughness={1} />
+        </mesh>
+      ))}
+    </>
+  );
+}
+
+export function useRoadLayout(net: Network): RoadLayout {
+  return useMemo(() => roadLayout(net, { buildingColors: BUILDING_COLORS.length }), [net]);
+}
+
+export function RoadView({ net, layout: given }: { net: Network; layout?: RoadLayout }) {
+  const own = useRoadLayout(net);
+  const layout = given ?? own;
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.1, 0]}>
@@ -74,6 +98,7 @@ export function RoadView({ net }: { net: Network }) {
       {/* Lệch độ cao vài cm để không nhấp nháy (z-fighting) khi nhìn từ xa */}
       <FlatRects rects={layout.sidewalk} color="#D6D1C4" y={0} />
       <FlatRects rects={layout.asphalt} color="#4A5160" y={0.03} />
+      {layout.junctions.length > 0 && <JunctionSurface shapes={layout.junctions} />}
       <FlatRects rects={layout.white} color="#F5F5F0" y={0.07} />
       <FlatRects rects={layout.yellow} color="#FFC20E" y={0.07} />
       <Trees spots={layout.trees} />

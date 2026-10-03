@@ -9,6 +9,7 @@
 
 import { angleDiff } from "../logic/geometry";
 import { TRAILER_RECT, TRACTOR_RECT } from "../logic/truck";
+import type { Reservation } from "./junction";
 import { lanePoint, type Lane, type LanePoint } from "./network";
 import { makeObb, obbCorners, setObb, type Obb } from "./obb";
 import type { OccEntry } from "./occupancy";
@@ -69,8 +70,11 @@ export class Vehicle {
   spec: VehicleSpec = VEHICLE_SPECS.car;
   controller: Controller = "ai";
   lane!: Lane;
-  /** Làn vừa rời (thân xe có thể còn nằm một phần ở đó). */
-  prevLane: Lane | null = null;
+  /**
+   * Các làn vừa đi qua mà thân xe còn nằm một phần ở đó, gần nhất trước (vd. container đã vào làn ra
+   * của nút giao nhưng rơ-moóc còn vắt qua làn nối và làn đi vào).
+   */
+  readonly trail: Lane[] = [];
   /** Làn sẽ đi tiếp khi hết làn hiện tại. */
   nextLane: Lane | null = null;
   s = 0;
@@ -97,6 +101,14 @@ export class Vehicle {
   nextDecision = 0;
   /** Thời gian đứng yên liên tục (s). */
   stopped = 0;
+  /** Thời gian đứng yên liên tục, chỉ tính lúc đèn của làn đang xanh hoặc không có đèn (s). */
+  stoppedGreen = 0;
+  /** Ô giữ chỗ đang giữ ở nút giao phía trước / đang đi qua (null nếu không có). */
+  res: Reservation | null = null;
+  /** Đã chờ ở vạch dừng bao lâu khi đèn xanh mà chưa được cấp ô (s) – quá hạn thì được ưu tiên. */
+  waitT = 0;
+  /** Bị từ chối cấp ô thì chưa xin lại trước thời điểm này (s). */
+  resRetry = 0;
   /** Khoảng cách tới xe phía trước gần nhất (m) – giới hạn an toàn khi tích phân. */
   gapLimit = Infinity;
   leaderV = 0;
@@ -114,6 +126,10 @@ export class Vehicle {
   get laneId(): string {
     return this.lane.id;
   }
+  /** Làn vừa rời (thân xe có thể còn nằm một phần ở đó). */
+  get prevLane(): Lane | null {
+    return this.trail.length > 0 ? this.trail[0] : null;
+  }
   get length(): number {
     return this.spec.length;
   }
@@ -126,6 +142,40 @@ export class Vehicle {
 }
 
 const MAX_TILT = 0.3;
+/** Giữ làn cũ trong trail thêm chừng này (m) sau khi đuôi xe (theo chiều dài) đã qua – rơ-moóc cắt cua lệch chút ít. */
+const TRAIL_MARGIN = 1;
+
+/**
+ * Điểm trên tim đường đi của xe tại quãng s (khung làn hiện tại): s < 0 → lùi vào các làn đã đi qua,
+ * s > độ dài làn → làn sẽ đi tiếp. Nhờ vậy hướng thân xe liên tục khi đi từ làn thẳng sang làn rẽ cong.
+ */
+export function pathPoint(v: Vehicle, s: number, out: LanePoint): LanePoint {
+  let lane = v.lane;
+  if (s < 0) {
+    for (const prev of v.trail) {
+      s += prev.length;
+      lane = prev;
+      if (s >= 0) break;
+    }
+  } else if (s > lane.length && v.nextLane) {
+    s -= lane.length;
+    lane = v.nextLane;
+  }
+  return lanePoint(lane, s, out);
+}
+
+/** Bỏ khỏi trail các làn mà thân xe đã rời hẳn. */
+export function pruneTrail(v: Vehicle): void {
+  const rear = v.s - v.length - TRAIL_MARGIN;
+  let end = 0; // cuối làn trail[k] trong khung làn hiện tại
+  for (let k = 0; k < v.trail.length; k++) {
+    if (rear >= end) {
+      v.trail.length = k;
+      return;
+    }
+    end -= v.trail[k].length;
+  }
+}
 const pa: LanePoint = { x: 0, y: 0, tx: 1, ty: 0 };
 const pb: LanePoint = { x: 0, y: 0, tx: 1, ty: 0 };
 const pc: LanePoint = { x: 0, y: 0, tx: 1, ty: 0 };
@@ -142,14 +192,14 @@ const TRAILER_CENTER = (TRAILER_RECT.vMax + TRAILER_RECT.vMin) / 2;
 export function updateGeometry(v: Vehicle, ds: number, resetTrailer = false): void {
   const spec = v.spec;
   // Hướng thân = dây cung giữa trục sau và trục trước trên tim làn (mượt trên đường cong)
-  const fa = lanePoint(v.lane, v.s - spec.frontAxle, pa);
-  const ra = lanePoint(v.lane, v.s - spec.rearAxle, pb);
+  const fa = pathPoint(v, v.s - spec.frontAxle, pa);
+  const ra = pathPoint(v, v.s - spec.rearAxle, pb);
   const hLane = Math.atan2(fa.y - ra.y, fa.x - ra.x);
   // Nghiêng thân theo vận tốc ngang khi đang lượn (u dương = sang phải → hướng quay theo chiều kim đồng hồ)
   const tilt = Math.max(-MAX_TILT, Math.min(MAX_TILT, -Math.atan2(v.uRate, Math.max(v.v, 3))));
   const h = hLane + tilt;
   const half = spec.bodyLength / 2;
-  const c = lanePoint(v.lane, v.s - half, pc);
+  const c = pathPoint(v, v.s - half, pc);
   const cx = c.x + c.ty * v.u;
   const cy = c.y - c.tx * v.u;
   const fx = Math.cos(h);

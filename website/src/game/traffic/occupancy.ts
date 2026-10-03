@@ -1,5 +1,5 @@
 // Bảng "chiếm chỗ" theo làn: mỗi bước, mỗi xe được đăng ký vào MỌI làn mà thân xe chạm tới
-// (làn hiện tại, làn kề khi thân xe lấn sang – nhất là lúc đang chuyển làn – và làn vừa rời khi đuôi xe
+// (làn hiện tại, làn kề khi thân xe lấn sang – nhất là lúc đang chuyển làn – và các làn vừa rời khi đuôi xe
 // còn nằm ở đó). Mỗi mục là khung bao của các góc thân xe chiếu lên làn: [sR, sF] × [uL, uR].
 //
 // Nhờ vậy việc tìm xe phía trước/sau chỉ còn là so khoảng 1 chiều có chồng lấn ngang, và vì khung bao
@@ -11,7 +11,7 @@ import type { Vehicle } from "./vehicle";
 /** Biên ngang (m): hai dải cách nhau ít hơn mức này coi như cùng một hàng xe. */
 export const LAT_MARGIN = 0.2;
 
-/** main: làn hiện tại; side: thân xe lấn sang làn kề; tail: đuôi xe còn ở làn vừa rời. */
+/** main: làn hiện tại; side: thân xe lấn sang làn kề; tail: đuôi xe còn ở các làn vừa rời. */
 export type EntryKind = "main" | "side" | "tail";
 
 export interface Band {
@@ -43,15 +43,21 @@ export function emptyScan(): ScanResult {
 
 const coord: LaneCoord = { s: 0, u: 0 };
 
-/** Khung bao các góc thân xe chiếu lên một làn. */
-export function projectBody(v: Vehicle, lane: Lane, out: Band): Band {
+/**
+ * Khung bao các góc thân xe chiếu lên một làn. sAt (tuỳ chọn): vị trí cản trước của xe trong khung toạ độ
+ * của làn này – chỉ xét các đoạn làn quanh thân xe (làn cong nhiều đoạn).
+ */
+export function projectBody(v: Vehicle, lane: Lane, out: Band, sAt = NaN): Band {
   let sF = -Infinity;
   let sR = Infinity;
   let uL = Infinity;
   let uR = -Infinity;
   const n = v.cornerCount;
+  const hint = lane.points.length > 2 && Number.isFinite(sAt);
+  const sMin = hint ? sAt - v.length - 4 : -Infinity;
+  const sMax = hint ? sAt + 4 : Infinity;
   for (let i = 0; i < n; i++) {
-    projectToLane(lane, v.corners[2 * i], v.corners[2 * i + 1], coord);
+    projectToLane(lane, v.corners[2 * i], v.corners[2 * i + 1], coord, sMin, sMax);
     if (coord.s > sF) sF = coord.s;
     if (coord.s < sR) sR = coord.s;
     if (coord.u < uL) uL = coord.u;
@@ -108,7 +114,7 @@ export class Occupancy {
   /** Đăng ký một xe vào các làn nó chiếm (dùng hình học thân xe hiện tại). */
   register(v: Vehicle): void {
     const lane = v.lane;
-    const b = projectBody(v, lane, this.band);
+    const b = projectBody(v, lane, this.band, v.s);
     if (v.lc) {
       // Đang lượn: chiếm luôn dải đích để xe khác nhìn thấy trước
       const hw = v.width / 2 + 0.05;
@@ -126,10 +132,13 @@ export class Occupancy {
       const d = lane.right.dist;
       this.push(v, lane.right.lane, "side", b.sF, b.sR, b.uL - d, b.uR - d);
     }
-    // Đuôi xe còn nằm ở làn vừa rời
-    if (b.sR < 0 && v.prevLane) {
-      const t = projectBody(v, v.prevLane, this.tail);
-      this.push(v, v.prevLane, "tail", t.sF, t.sR, t.uL, t.uR);
+    // Đuôi xe còn nằm ở các làn vừa rời (xe dài đi qua làn nối ngắn có thể vắt qua 3 làn)
+    let start = 0; // đầu làn trail[k-1] trong khung làn hiện tại
+    for (const prev of v.trail) {
+      if (b.sR >= start) break;
+      const t = projectBody(v, prev, this.tail, v.s - start + prev.length);
+      this.push(v, prev, "tail", t.sF, t.sR, t.uL, t.uR);
+      start -= prev.length;
     }
   }
 

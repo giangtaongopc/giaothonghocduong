@@ -34,6 +34,8 @@ export function laneSlot(v: Vehicle, lane: Lane, uNear: number): number {
 export function laneTargets(v: Vehicle): LaneTarget[] {
   const out: LaneTarget[] = [];
   const lane = v.lane;
+  // Đoạn đầu đường kẻ vạch liền (vừa ra khỏi nút giao): chỉ được đổi làn con, không sang làn khác
+  const solid = v.s < lane.solidStart;
   if (v.type === "motorbike" && lane.subLanes.length > 1) {
     let k = 0;
     for (let i = 1; i < lane.subLanes.length; i++) if (Math.abs(lane.subLanes[i] - v.u) < Math.abs(lane.subLanes[k] - v.u)) k = i;
@@ -42,7 +44,7 @@ export function laneTargets(v: Vehicle): LaneTarget[] {
   }
   for (const dir of ["left", "right"] as const) {
     const nb = lane[dir];
-    if (!nb || !nb.canChange || !nb.lane.allowed.has(v.type)) continue;
+    if (solid || !nb || !nb.canChange || !nb.lane.allowed.has(v.type)) continue;
     const shift = dir === "left" ? -nb.dist : nb.dist;
     out.push({ lane: nb.lane, u: laneSlot(v, nb.lane, v.u - shift), dir, shift });
   }
@@ -68,8 +70,12 @@ const scanOld = emptyScan();
 export function evaluateTarget(occ: Occupancy, v: Vehicle, t: LaneTarget, nextOf: (lane: Lane) => Lane | null): LaneChangeEval {
   const spec = v.spec;
   const lc = spec.laneChange;
-  // Phải lượn xong trong làn (không lượn vắt qua nút giao / chỗ nối làn)
-  if (t.lane.next.length > 0 && t.lane.length - v.s < Math.max(v.v, v.v0) * lc.duration + LANE_END_MARGIN) {
+  // Phải lượn xong trong làn (không lượn vắt qua nút giao / chỗ nối làn) và trước đoạn vạch liền
+  const need = Math.max(v.v, v.v0) * lc.duration;
+  if (t.lane.next.length > 0 && t.lane.length - v.s < need + LANE_END_MARGIN) {
+    return { safe: false, gain: 0, reason: "lane_end" };
+  }
+  if (t.lane !== v.lane && t.lane.solidEnd > 0 && t.lane.length - t.lane.solidEnd - v.s < need) {
     return { safe: false, gain: 0, reason: "lane_end" };
   }
   projectBody(v, t.lane, band);

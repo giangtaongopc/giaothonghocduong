@@ -15,21 +15,26 @@ const TYPE_COLORS: Record<VehicleType, string> = {
   container: "#E0A800",
 };
 
+const LIGHT_COLORS = { red: "#E5383B", yellow: "#FFC20E", green: "#2BA84A" } as const;
+const CELL_COLORS = ["#FF6B6B", "#4DABF7", "#51CF66", "#FCC419", "#CC5DE8", "#FF922B", "#22B8CF", "#F06595"];
+
 interface Props {
   sim: TrafficSim;
   net: Network;
   speed: number;
   paused: boolean;
+  /** Tô các ô giữ chỗ đang bị giữ ở nút giao. */
+  showCells?: boolean;
   className?: string;
 }
 
-export function TrafficCanvas2D({ sim, net, speed, paused, className = "" }: Props) {
+export function TrafficCanvas2D({ sim, net, speed, paused, showCells = false, className = "" }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const layout = useMemo(() => roadLayout(net), [net]);
-  const live = useRef({ speed, paused });
+  const live = useRef({ speed, paused, showCells });
   useEffect(() => {
-    live.current = { speed, paused };
-  }, [speed, paused]);
+    live.current = { speed, paused, showCells };
+  }, [speed, paused, showCells]);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -91,8 +96,26 @@ export function TrafficCanvas2D({ sim, net, speed, paused, className = "" }: Pro
       };
       fillStrips(layout.sidewalk, "#D6D1C4");
       fillStrips(layout.asphalt, "#4A5160");
+      ctx.fillStyle = "#4A5160";
+      for (const j of layout.junctions) quad(j.polygon.flatMap((p) => [p.x, p.y]));
       fillStrips(layout.white, "#F5F5F0");
       fillStrips(layout.yellow, "#FFC20E");
+
+      if (live.current.showCells) {
+        ctx.globalAlpha = 0.5;
+        for (const jn of sim.junctions) {
+          const g = jn.g;
+          const px = Math.max(1, g.cell * s * 0.86);
+          for (let c = 0; c < jn.holders.length; c++) {
+            if (jn.holders[c] === 0) continue;
+            const cx = g.x0 + ((c % g.n) + 0.5) * g.cell;
+            const cy = g.y0 + (Math.floor(c / g.n) + 0.5) * g.cell;
+            ctx.fillStyle = CELL_COLORS[jn.holderConn[c] % CELL_COLORS.length];
+            ctx.fillRect(X(cx, cy) - px / 2, Y(cx, cy) - px / 2, px, px);
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
 
       const blinkOn = Math.floor(sim.time / 0.4) % 2 === 0;
       for (const v of sim.vehicles) {
@@ -106,6 +129,18 @@ export function TrafficCanvas2D({ sim, net, speed, paused, className = "" }: Pro
           ctx.arc(X(v.corners[2 * c], v.corners[2 * c + 1]), Y(v.corners[2 * c], v.corners[2 * c + 1]), Math.max(2, s * 0.6), 0, Math.PI * 2);
           ctx.fill();
         }
+      }
+      // Đèn tín hiệu: chấm màu lớn ở đầu đèn của từng hướng
+      for (const sp of layout.signals) {
+        const jn = sim.junctions.find((j) => j.g.id === sp.junction);
+        if (!jn) continue;
+        ctx.fillStyle = LIGHT_COLORS[jn.lightOfGroup(sp.group).color];
+        ctx.strokeStyle = "#1F2A44";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(X(sp.hx, sp.hy), Y(sp.hx, sp.hy), Math.max(4, s * 1.6), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
       }
       raf = requestAnimationFrame(frame);
     };

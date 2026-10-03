@@ -12,3 +12,6 @@ export * from "./laneChange";
 export * from "./sim";
 export * from "./invariants";
 export { STRAIGHT_ROAD, ROAD_LENGTH, LANE_WIDTH } from "./maps/straightRoad";
+export * from "./signals";
+export * from "./junction";
+export { INTERSECTION, makeIntersection, IX_HALF, ARM_LENGTH } from "./maps/intersection";

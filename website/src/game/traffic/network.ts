@@ -6,10 +6,11 @@
 //
 // Cấu hình có hai cách khai báo (đều là dữ liệu, không viết cứng trong component):
 //  - roads: một tuyến đường nhiều làn song song, sinh làn tự động từ đường tham chiếu (mép trái chiều đi);
-//  - lanes: làn khai báo trực tiếp bằng polyline (vd. làn rẽ trong nút giao ở GĐ2).
+//  - lanes: làn khai báo trực tiếp bằng polyline (vd. làn nối thẳng / rẽ trong nút giao).
+// Nút giao (đèn tín hiệu, lưới ô giữ chỗ) khai báo ở `junctions`, dựng ở junction.ts.
 
 import type { Vec2 } from "../logic/geometry";
-import type { VehicleType } from "./types";
+import type { Intent, VehicleType } from "./types";
 
 export type Marking = "none" | "dashed" | "solid" | "double-yellow";
 
@@ -30,6 +31,11 @@ export interface LaneConfig {
   subLanes?: number[];
   /** Có sinh xe ở đầu làn này không (chỉ áp dụng cho làn không có làn phía trước). Mặc định: có. */
   spawn?: boolean;
+  /** Làn nối trong nút giao: id nút giao và hướng đi qua nút (thẳng / rẽ trái / rẽ phải). */
+  junction?: string;
+  turn?: Intent;
+  /** Trọng số khi xe chọn làn nối tiếp này (mặc định 1) – tỉ lệ đi thẳng / rẽ. */
+  weight?: number;
 }
 
 export type RoadLaneConfig = Omit<LaneConfig, "points">;
@@ -41,12 +47,44 @@ export interface RoadConfig {
   lanes: RoadLaneConfig[];
   /** Vạch kẻ tại các ranh giới, từ mép trái sang mép phải: lanes.length + 1 phần tử. */
   markings: Marking[];
+  /**
+   * Đoạn đầu / cuối đường (m) mà các vạch phân làn đứt được kẻ LIỀN – không được chuyển làn
+   * (vd. trước vạch dừng và ngay sau khi ra khỏi nút giao).
+   */
+  solidStart?: number;
+  solidEnd?: number;
+}
+
+/** Một pha đèn: các nhóm đèn được xanh cùng lúc và thời lượng xanh / vàng / đỏ toàn phần (s). */
+export interface SignalPhaseConfig {
+  groups: string[];
+  green: number;
+  yellow: number;
+  allRed: number;
+}
+
+export interface JunctionConfig {
+  id: string;
+  center: Vec2;
+  /** Nửa cạnh vùng nút giao (m): từ tâm tới vạch dừng – là biên của lưới ô giữ chỗ. */
+  half: number;
+  /** Cạnh một ô của lưới (m). */
+  cell: number;
+  /** Lưới kéo dài thêm vào đầu các làn đi ra (m) – phủ chỗ đuôi rơ-moóc còn cắt vào làn bên cạnh. */
+  exitApron: number;
+  /** Nhóm đèn của từng làn đi vào nút (id làn → nhóm). */
+  approaches: Record<string, string>;
+  /** Chu kỳ đèn: các pha nối tiếp nhau; offset (s) = thời điểm bắt đầu pha đầu tiên. */
+  signal: { phases: SignalPhaseConfig[]; offset?: number };
+  /** Bán kính bo góc bó vỉa (m) – chỉ dùng để vẽ mặt đường. */
+  curbRadius?: number;
 }
 
 export interface NetworkConfig {
   id: string;
   roads?: RoadConfig[];
   lanes?: LaneConfig[];
+  junctions?: JunctionConfig[];
 }
 
 export interface Neighbor {
@@ -77,6 +115,13 @@ export interface Lane {
   right: Neighbor | null;
   markingLeft: Marking;
   markingRight: Marking;
+  /** Không được chuyển làn trong đoạn [0, solidStart) và (length − solidEnd, length]. */
+  solidStart: number;
+  solidEnd: number;
+  /** Làn nối trong nút giao (null nếu là làn thường) và hướng đi qua nút. */
+  junction: string | null;
+  turn: Intent;
+  weight: number;
 }
 
 export interface Network {
@@ -86,6 +131,7 @@ export interface Network {
   /** Làn đầu vào: không có làn phía trước, được sinh xe. */
   entries: Lane[];
   roads: RoadConfig[];
+  junctions: JunctionConfig[];
 }
 
 const MOTORBIKE_HALF_WIDTH = 0.4;
@@ -125,7 +171,7 @@ export function offsetPolyline(points: readonly Vec2[], d: number): Vec2[] {
   return out;
 }
 
-function makeLane(cfg: LaneConfig, index: number, road: string | null, markingLeft: Marking, markingRight: Marking): Lane {
+function makeLane(cfg: LaneConfig, index: number, road: RoadConfig | null, markingLeft: Marking, markingRight: Marking): Lane {
   if (cfg.points.length < 2) throw new Error(`Làn ${cfg.id}: cần ít nhất 2 điểm`);
   const cum = [0];
   for (let i = 1; i < cfg.points.length; i++) {
@@ -136,7 +182,7 @@ function makeLane(cfg: LaneConfig, index: number, road: string | null, markingLe
   return {
     id: cfg.id,
     index,
-    road,
+    road: road ? road.id : null,
     points: cfg.points.map((p) => ({ x: p.x, y: p.y })),
     cum,
     length: cum[cum.length - 1],
@@ -151,6 +197,11 @@ function makeLane(cfg: LaneConfig, index: number, road: string | null, markingLe
     right: null,
     markingLeft,
     markingRight,
+    solidStart: road?.solidStart ?? 0,
+    solidEnd: road?.solidEnd ?? 0,
+    junction: cfg.junction ?? null,
+    turn: cfg.turn ?? "straight",
+    weight: cfg.weight ?? 1,
   };
 }
 
@@ -176,7 +227,7 @@ export function buildNetwork(cfg: NetworkConfig): Network {
     road.lanes.forEach((lc, k) => {
       const center = offset + lc.width / 2;
       offset += lc.width;
-      const lane = makeLane({ ...lc, points: offsetPolyline(road.points, center) }, lanes.length, road.id, road.markings[k], road.markings[k + 1]);
+      const lane = makeLane({ ...lc, points: offsetPolyline(road.points, center) }, lanes.length, road, road.markings[k], road.markings[k + 1]);
       built.push(lane);
       add(lane, lc.next);
     });
@@ -208,6 +259,7 @@ export function buildNetwork(cfg: NetworkConfig): Network {
     if (!(lane.width > 0)) throw new Error(`Làn ${lane.id}: bề rộng không hợp lệ`);
     if (!(lane.speedLimit > 0)) throw new Error(`Làn ${lane.id}: tốc độ giới hạn không hợp lệ`);
     if (lane.allowed.size === 0) throw new Error(`Làn ${lane.id}: chưa khai báo loại xe được phép`);
+    if (!(lane.weight > 0)) throw new Error(`Làn ${lane.id}: trọng số chọn hướng phải dương`);
     for (const off of lane.subLanes) {
       if (Math.abs(off) + MOTORBIKE_HALF_WIDTH > lane.width / 2 + 1e-9) {
         throw new Error(`Làn ${lane.id}: làn con ${off} m nằm ngoài bề rộng làn`);
@@ -221,12 +273,33 @@ export function buildNetwork(cfg: NetworkConfig): Network {
     }
   }
 
+  const junctionIds = new Set<string>();
+  for (const j of cfg.junctions ?? []) {
+    if (junctionIds.has(j.id)) throw new Error(`Trùng id nút giao: ${j.id}`);
+    junctionIds.add(j.id);
+    for (const id of Object.keys(j.approaches)) {
+      const l = byId.get(id);
+      if (!l) throw new Error(`Nút giao ${j.id}: làn đi vào không tồn tại (${id})`);
+      if (l.next.length === 0 || l.next.some((n) => n.junction !== j.id)) {
+        throw new Error(`Nút giao ${j.id}: làn ${id} phải nối vào các làn nối của nút giao`);
+      }
+    }
+  }
+  for (const lane of lanes) {
+    if (lane.junction === null) continue;
+    if (!junctionIds.has(lane.junction)) throw new Error(`Làn ${lane.id}: nút giao không tồn tại (${lane.junction})`);
+    if (lane.prev.length !== 1 || lane.next.length !== 1) throw new Error(`Làn nối ${lane.id}: cần đúng 1 làn vào và 1 làn ra`);
+    const j = cfg.junctions!.find((x) => x.id === lane.junction)!;
+    if (!(lane.prev[0].id in j.approaches)) throw new Error(`Làn nối ${lane.id}: làn vào ${lane.prev[0].id} chưa có nhóm đèn`);
+  }
+
   return {
     id: cfg.id,
     lanes,
     byId,
     entries: lanes.filter((l) => l.prev.length === 0 && l.spawn),
     roads: cfg.roads ?? [],
+    junctions: cfg.junctions ?? [],
   };
 }
 
@@ -280,12 +353,18 @@ export interface LaneCoord {
   u: number;
 }
 
-/** Chiếu điểm (x, y) lên làn → (s, u). Ngoài hai đầu làn được ngoại suy thẳng. */
-export function projectToLane(lane: Lane, x: number, y: number, out: LaneCoord = { s: 0, u: 0 }): LaneCoord {
+/**
+ * Chiếu điểm (x, y) lên làn → (s, u). Ngoài hai đầu làn được ngoại suy thẳng.
+ * [sMin, sMax] (tuỳ chọn): chỉ xét các đoạn polyline nằm trong khoảng s này – nhanh hơn nhiều với làn cong
+ * nhiều đoạn khi đã biết điểm nằm quanh đâu (vd. góc thân xe quanh vị trí xe).
+ */
+export function projectToLane(lane: Lane, x: number, y: number, out: LaneCoord = { s: 0, u: 0 }, sMin = -Infinity, sMax = Infinity): LaneCoord {
   const p = lane.points;
   const last = p.length - 2;
   let best = Infinity;
-  for (let i = 0; i <= last; i++) {
+  const i0 = sMin > 0 ? segmentAt(lane, sMin) : 0;
+  const i1 = sMax < lane.length ? segmentAt(lane, sMax) : last;
+  for (let i = i0; i <= i1; i++) {
     const a = p[i];
     const segLen = lane.cum[i + 1] - lane.cum[i];
     const tx = (p[i + 1].x - a.x) / segLen;

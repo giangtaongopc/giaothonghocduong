@@ -2,6 +2,7 @@
 // (để test không "tự chấm bài của mình"). Dùng cho Vitest và nút "Kiểm tra 10 phút" ở trang demo.
 
 import { idmAccel } from "./idm";
+import type { JunctionState } from "./junction";
 import type { Network } from "./network";
 import { DT, MIN_SIGNAL, TrafficSim, vehiclesOverlap, type SimOptions } from "./sim";
 import type { Vehicle } from "./vehicle";
@@ -76,6 +77,53 @@ export function laneChangeCheck(vs: readonly Vehicle[], c: Vehicle): LaneChangeC
   return { gapBack, gapFront, followerAccel };
 }
 
+const SAMPLE = 0.25;
+let marks = new Int32Array(0);
+let markStamp = 0;
+
+/**
+ * Kiểm tra độc lập ô giữ chỗ: lấy mẫu dày các điểm trên thân mọi xe; điểm nào nằm trong vùng nút giao
+ * thì ô chứa nó phải đang do CHÍNH xe đó giữ. Trả về số điểm vi phạm (phải bằng 0).
+ */
+export function junctionCoverageViolations(sim: TrafficSim): number {
+  let bad = 0;
+  for (const jn of sim.junctions) bad += coverageOf(jn, sim.vehicles);
+  return bad;
+}
+
+function coverageOf(jn: JunctionState, vs: readonly Vehicle[]): number {
+  const g = jn.g;
+  const n = g.n;
+  if (marks.length < n * n) marks = new Int32Array(n * n);
+  const reach = g.cfg.half + g.cfg.exitApron + 20;
+  let bad = 0;
+  for (const v of vs) {
+    if (Math.abs(v.pose.x - g.cfg.center.x) > reach || Math.abs(v.pose.y - g.cfg.center.y) > reach) continue;
+    markStamp++;
+    const r = v.res && v.res.jn === jn ? v.res : null;
+    if (r) for (let k = r.next; k < r.path.cells.length; k++) marks[r.path.cells[k]] = markStamp;
+    for (let i = 0; i < v.obbCount; i++) {
+      const o = v.obbs[i];
+      const nl = Math.ceil((2 * o.hl) / SAMPLE);
+      const nw = Math.ceil((2 * o.hw) / SAMPLE);
+      for (let a = 0; a <= nl; a++) {
+        const l = -o.hl + (2 * o.hl * a) / nl;
+        for (let b = 0; b <= nw; b++) {
+          const w = -o.hw + (2 * o.hw * b) / nw;
+          const x = o.cx + o.fx * l + o.fy * w;
+          const y = o.cy + o.fy * l - o.fx * w;
+          const ci = Math.floor((x - g.x0) / g.cell);
+          const cj = Math.floor((y - g.y0) / g.cell);
+          if (ci < 0 || cj < 0 || ci >= n || cj >= n) continue;
+          const c = cj * n + ci;
+          if (g.active[c] && marks[c] !== markStamp) bad++;
+        }
+      }
+    }
+  }
+  return bad;
+}
+
 export interface InvariantReport {
   seed: number;
   targetCount: number;
@@ -85,8 +133,20 @@ export interface InvariantReport {
   firstOverlap: { t: number; a: number; b: number } | null;
   /** Khoảng cách đầu–đuôi cùng làn nhỏ nhất (m, phải > 0). */
   minGap: number;
-  /** Đứng yên liên tục lâu nhất (s, phải < 60). */
+  /** Đứng yên liên tục lâu nhất (s) – kể cả lúc chờ đèn đỏ. */
   maxStopped: number;
+  /** Đứng yên liên tục lâu nhất khi đèn xanh / không có đèn (s, phải < 60 – không kẹt cứng). */
+  maxStoppedGreen: number;
+  /** Nút giao: số lần xe máy tính vượt đèn đỏ, vào nút mà không giữ ô (đều phải = 0). */
+  redLightRuns: number;
+  unreservedEntries: number;
+  /** Kiểm tra độc lập: số bước có thân xe nằm trên ô nó không giữ (phải = 0). */
+  coverageSteps: number;
+  firstCoverage: { t: number; points: number } | null;
+  /** Số lượt qua nút giao, số lượt được ưu tiên vì chờ lâu, lần chờ ở vạch lâu nhất khi đèn xanh (s). */
+  junctionGrants: number;
+  priorityGrants: number;
+  maxWait: number;
   /** Số xe trung bình / nhỏ nhất sau thời gian khởi động. */
   avgVehicles: number;
   minVehicles: number;
@@ -161,8 +221,18 @@ export function* runInvariantCheck(
   let sum = 0;
   let samples = 0;
   let minVehicles = Infinity;
+  let coverageSteps = 0;
+  let firstCoverage: InvariantReport["firstCoverage"] = null;
+  const hasJunction = sim.junctions.length > 0;
   for (let i = 1; i <= steps; i++) {
     sim.step();
+    if (hasJunction) {
+      const bad = junctionCoverageViolations(sim);
+      if (bad > 0) {
+        coverageSteps++;
+        if (!firstCoverage) firstCoverage = { t: sim.time, points: bad };
+      }
+    }
     const overlaps = findOverlaps(sim.vehicles);
     if (overlaps.length > 0) {
       overlapSteps++;
@@ -185,6 +255,14 @@ export function* runInvariantCheck(
     firstOverlap,
     minGap,
     maxStopped: sim.stats.maxStopped,
+    maxStoppedGreen: sim.stats.maxStoppedGreen,
+    redLightRuns: sim.stats.redLightRuns,
+    unreservedEntries: sim.stats.unreservedEntries,
+    coverageSteps,
+    firstCoverage,
+    junctionGrants: sim.junctions.reduce((a, j) => a + j.stats.grants, 0),
+    priorityGrants: sim.junctions.reduce((a, j) => a + j.stats.priorityGrants, 0),
+    maxWait: sim.junctions.reduce((a, j) => Math.max(a, j.stats.maxWait), 0),
     avgVehicles: samples ? sum / samples : 0,
     minVehicles: samples ? minVehicles : 0,
     laneChanges: sim.stats.laneChanges,
