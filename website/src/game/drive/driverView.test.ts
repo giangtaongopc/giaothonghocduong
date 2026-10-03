@@ -1,0 +1,81 @@
+// GĐ4 – Nghiệm thu: xe máy sát đầu xe khuất khỏi tầm nhìn tài xế (isVisibleToDriver trả false) mà không
+// vẽ tay vùng mù; còn xe ở xa phía trước, hay phía sau trong gương thì thấy.
+// Xe container đứng ở gốc toạ độ, đầu xe hướng Bắc (y tăng), bên phải là hướng Đông (x tăng).
+
+import { describe, expect, it } from "vitest";
+import type { VehiclePose } from "../traffic/vehicle";
+import { isVisibleToDriver, motorbikePoints, motorbikeVisible } from "./driverView";
+import { TRUCK_CABIN } from "./truckCabin";
+
+const NORTH = Math.PI / 2;
+/** Cản trước tại (0, 0), chốt kéo lùi 5 m, rơ-moóc thẳng hàng. */
+const pose: VehiclePose = { x: 0, y: 0, h: NORTH, kx: 0, ky: -5, th: NORTH };
+
+describe("isVisibleToDriver – vùng tài xế container không thấy tự suy ra từ hình học", () => {
+  it("xe máy dừng sát trước đầu xe: khuất hoàn toàn dưới mép táp-lô (nắp đầu xe)", () => {
+    // Đuôi xe máy cách cản trước 0,4 m, đứng giữa và lệch phải
+    for (const x of [0, -0.7, 0.8]) {
+      for (const pt of motorbikePoints(x, 1.35, NORTH)) {
+        expect(isVisibleToDriver(pt, pose).visible, `x=${x} (${pt.x.toFixed(2)}, ${pt.y.toFixed(2)}, ${pt.z})`).toBe(false);
+      }
+    }
+  });
+
+  it("xe máy nép sát góc trước bên phải (phía xa tài xế): cột A phải và táp-lô che, gương không với tới", () => {
+    for (const y of [1.6, 1.0, 0.5]) {
+      expect(motorbikeVisible(1.95, y, NORTH, pose), `y=${y}`).toBe(false);
+    }
+  });
+
+  it("cùng chỗ đó nhưng ở góc trước bên TRÁI (phía tài xế ngồi): thấy qua cửa kính trái", () => {
+    expect(motorbikeVisible(-1.95, 1.0, NORTH, pose)).toBe(true);
+  });
+
+  it("xe máy chạy song song ngang cửa phụ bên phải: chỉ hiện trong gương cầu lồi nhỏ (dễ bỏ sót)", () => {
+    const vis = motorbikePoints(2.65, -1.2, NORTH).map((pt) => isVisibleToDriver(pt, pose));
+    expect(vis.some((v) => v.via === "direct" || v.via === "right" || v.via === "left")).toBe(false);
+    expect(vis.some((v) => v.via === "convex")).toBe(true);
+  });
+
+  it("xe máy cách 15 m phía trước: thấy trực tiếp qua kính chắn gió", () => {
+    const vis = motorbikePoints(0, 15, NORTH).map((pt) => isVisibleToDriver(pt, pose));
+    expect(vis.some((v) => v.visible && v.via === "direct")).toBe(true);
+  });
+
+  it("xe phía sau bên trái: thấy qua gương trái", () => {
+    const vis = motorbikePoints(-3.5, -25, NORTH).map((pt) => isVisibleToDriver(pt, pose));
+    expect(vis.some((v) => v.via === "left")).toBe(true);
+  });
+
+  it("xe máy phía sau bên phải: thấy qua gương phải hoặc gương cầu lồi", () => {
+    const vis = motorbikePoints(2.65, -22, NORTH).map((pt) => isVisibleToDriver(pt, pose));
+    expect(vis.some((v) => v.via === "right" || v.via === "convex")).toBe(true);
+  });
+
+  it("ngay sau đuôi rơ-moóc, thẳng hàng: bị chính thùng xe che, không gương nào thấy", () => {
+    for (const z of [0.4, 1, 1.6]) expect(isVisibleToDriver({ x: 0, y: -19, z }, pose).visible).toBe(false);
+  });
+
+  it("cột A che: điểm nằm đúng sau cột A trái không thấy, lệch ra một chút thì thấy", () => {
+    // Hướng từ mắt tới giữa cột A trái, kéo dài ra 8 m
+    const [ex, ey, ez] = TRUCK_CABIN.eye;
+    const px = -TRUCK_CABIN.cab.halfWidth + TRUCK_CABIN.pillar.width / 2;
+    const pz = TRUCK_CABIN.cab.front;
+    const k = 8 / Math.hypot(px - ex, pz - ez);
+    const hiddenX = ex + (px - ex) * k;
+    const hiddenZ = ez + (pz - ez) * k; // khung xe: −Z phía trước
+    const h = ey; // ngang tầm mắt
+    const at = (x: number, z: number) => ({ x, y: -z, z: h });
+    expect(isVisibleToDriver(at(hiddenX, hiddenZ), pose).visible).toBe(false);
+    expect(isVisibleToDriver(at(hiddenX + 1.2, hiddenZ), pose).visible).toBe(true);
+  });
+
+  it("khi rơ-moóc gập (đang rẽ phải), vùng che phía sau dịch theo thùng xe", () => {
+    // Rơ-moóc lệch 25° sang phải so với đầu kéo
+    const th = NORTH + (25 * Math.PI) / 180;
+    const bent: VehiclePose = { ...pose, th };
+    // Điểm ở đúng sau đuôi rơ-moóc đang gập
+    const tail = { x: -Math.cos(th) * 13, y: -5 - Math.sin(th) * 13, z: 1 };
+    expect(isVisibleToDriver(tail, bent).visible).toBe(false);
+  });
+});

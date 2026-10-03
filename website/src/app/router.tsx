@@ -12,6 +12,7 @@ const PlayLevel = lazy(() => import("@/pages/Play/PlayLevel"));
 const TrafficDemo = lazy(() => import("@/pages/Drive/TrafficDemo"));
 const DriveRoles = lazy(() => import("@/pages/Drive/DriveRoles"));
 const DriveMotorbike = lazy(() => import("@/pages/Drive/DriveMotorbike"));
+const DriveContainer = lazy(() => import("@/pages/Drive/DriveContainer"));
 const Leaderboard = lazy(() => import("@/pages/Leaderboard"));
 const Certificates = lazy(() => import("@/pages/Certificates"));
 const Verify = lazy(() => import("@/pages/Verify"));
@@ -34,9 +35,10 @@ export const router = createBrowserRouter([
       { path: "choi", element: <PlayMap /> },
       { path: "choi/:levelId", element: <PlayLevel /> },
       // Chế độ lái xe góc nhìn thứ nhất (bản thử nghiệm, chưa có trên menu):
-      // chọn vai → vai xe máy (GĐ3); trang demo giao thông nhìn từ trên cao (GĐ1–2)
+      // chọn vai → vai xe máy (GĐ3), vai tài xế container (GĐ4); trang demo giao thông nhìn từ trên cao (GĐ1–2)
       { path: "choi/lai-xe", element: <DriveRoles /> },
       { path: "choi/lai-xe/xe-may", element: <DriveMotorbike /> },
+      { path: "choi/lai-xe/container", element: <DriveContainer /> },
       { path: "choi/lai-xe/demo", element: <TrafficDemo /> },
       { path: "xep-hang", element: <Leaderboard /> },
       { path: "chung-nhan", element: <Certificates /> },

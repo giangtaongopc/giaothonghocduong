@@ -18,11 +18,15 @@ import * as THREE from "three";
 export type V3 = readonly [number, number, number];
 
 export interface MirrorSpec {
-  id: "left" | "right";
+  id: "left" | "right" | "convex";
   /** Tâm mặt gương (khung xe, m). */
   center: V3;
-  /** Bán kính mặt gương tròn (m). */
+  /** Bán kính mặt gương tròn (m) – gương xe máy. */
   radius: number;
+  /** Gương chữ nhật (xe lớn): rộng × cao (m). Có thì bỏ qua radius. */
+  size?: readonly [number, number];
+  /** Mặt phẳng gần của camera gương (m) – mặc định 0,3. */
+  near?: number;
   /** Hướng camera gương nhìn ra (khung xe) – về phía sau, chếch ra ngoài một chút. */
   look: V3;
   /** Góc nhìn dọc của camera gương (độ) – giới hạn như gương thật (gương xe máy hơi lồi). */
@@ -69,9 +73,20 @@ export function reflect(d: THREE.Vector3, n: THREE.Vector3): THREE.Vector3 {
   return d.clone().sub(n.clone().multiplyScalar(2 * d.dot(n)));
 }
 
-/** Camera phụ cho một gương (tạo một lần; ảnh vuông nên aspect = 1). */
+/** Tỉ lệ khung ảnh gương (rộng / cao): gương tròn = 1. */
+export function mirrorAspect(spec: MirrorSpec): number {
+  return spec.size ? spec.size[0] / spec.size[1] : 1;
+}
+
+/** Điểm (toạ độ chuẩn hoá của camera gương) có nằm trên mặt gương không – gương tròn chỉ là hình tròn nội tiếp. */
+export function insideMirror(spec: MirrorSpec, ndcX: number, ndcY: number): boolean {
+  if (Math.abs(ndcX) > 1 || Math.abs(ndcY) > 1) return false;
+  return spec.size ? true : ndcX * ndcX + ndcY * ndcY <= 1;
+}
+
+/** Camera phụ cho một gương (tạo một lần). */
 export function makeMirrorCamera(spec: MirrorSpec, eye: V3): THREE.PerspectiveCamera {
-  const cam = new THREE.PerspectiveCamera(spec.fov, 1, 0.3, spec.far);
+  const cam = new THREE.PerspectiveCamera(spec.fov, mirrorAspect(spec), spec.near ?? 0.3, spec.far);
   const f = mirrorFrame(spec, eye);
   cam.position.set(...spec.center);
   cam.quaternion.copy(f.camera);

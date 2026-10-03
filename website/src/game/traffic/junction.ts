@@ -26,12 +26,21 @@ import { lanePoint, type JunctionConfig, type Lane, type Network } from "./netwo
 import { obbOverlap, setObb, makeObb, type Obb } from "./obb";
 import type { Occupancy } from "./occupancy";
 import { SignalPlan, type LightState } from "./signals";
+import { articulatedAt, CONTAINER_KINEMATICS } from "./articulated";
+import { CONTAINER_PLAYER } from "./player";
 import { VEHICLE_SPECS } from "./specs";
+import { alignTruck, driveTruck, setTruckGeometry, syncTruckLane } from "./truckDrive";
 import { VEHICLE_TYPES, type VehicleType } from "./types";
 import { pruneTrail, updateGeometry, Vehicle } from "./vehicle";
 
 /** Nới rộng thân xe khi tính ô quét (m). */
 export const SWEEP_MARGIN = 0.25;
+/** Xe lái bằng pure pursuit (container người chơi): nới thêm cho sai lệch lúc vừa vào cua / tốc độ khác. */
+const PURSUIT_MARGIN = 0.1;
+/** Các tốc độ (tỉ lệ so với tốc độ cho phép của làn nối) dùng để quét đường đi của xe lái bằng pure pursuit. */
+const PURSUIT_SPEEDS = [1, 0.6, 0.3];
+
+export type Follower = Vehicle["follower"];
 const SWEEP_STEP = 0.1;
 /** Trả ô khi đã đi quá điểm rời ô thêm chừng này (m) – phòng rơ-moóc lệch chút ít so với lúc tính sẵn. */
 const RELEASE_SLACK = 0.5;
@@ -173,13 +182,16 @@ export class JunctionGeom {
     }
   }
 
-  /** Ô quét của một đường đi (tính một lần rồi dùng lại). u: độ lệch ngang (làn con của xe máy). */
-  path(conn: Lane, type: VehicleType, u: number): SweepPath {
+  /**
+   * Ô quét của một đường đi (tính một lần rồi dùng lại). u: độ lệch ngang (làn con của xe máy).
+   * follower: cách xe bám đường – xe lái bằng pure pursuit có vệt quét riêng (xem walkPursuit).
+   */
+  path(conn: Lane, type: VehicleType, u: number, follower: Follower = "lane"): SweepPath {
     const uk = Math.round(u * 100);
-    const key = (conn.index * 8 + VEHICLE_TYPES.indexOf(type)) * 10000 + uk + 5000;
+    const key = ((conn.index * 8 + VEHICLE_TYPES.indexOf(type)) * 10000 + uk + 5000) * 2 + (follower === "pursuit" ? 1 : 0);
     let p = this.sweeps.get(key);
     if (!p) {
-      p = this.computeSweep(conn, type, uk / 100);
+      p = this.computeSweep(conn, type, uk / 100, follower);
       this.sweeps.set(key, p);
     }
     return p;
@@ -208,23 +220,31 @@ export class JunctionGeom {
    * Cho một xe ảo chạy hết đường đi qua nút (walkPath); ghi lại mọi ô thân xe (nới rộng SWEEP_MARGIN)
    * chạm vào và quãng đi được lớn nhất lúc còn chạm ô đó.
    */
-  private computeSweep(conn: Lane, type: VehicleType, u: number): SweepPath {
+  private computeSweep(conn: Lane, type: VehicleType, u: number, follower: Follower = "lane"): SweepPath {
     const release = new Map<number, number>();
-    let leftAt = -1;
-    walkPath(conn, type, u, SWEEP_STEP, (v, progress) => {
-      if (progress < 0) return true;
-      let touched = false;
-      for (let i = 0; i < v.obbCount; i++) {
-        this.forCells(v.obbs[i], SWEEP_MARGIN, (c) => {
-          touched = true;
-          release.set(c, progress);
-        });
-      }
-      if (touched) leftAt = -1;
-      else if (leftAt < 0) leftAt = progress;
-      // Đã ra khỏi lưới được một quãng dài hơn thân xe → xong
-      return !(leftAt >= 0 && progress - leftAt > v.length + 2);
-    });
+    const margin = follower === "pursuit" ? SWEEP_MARGIN + PURSUIT_MARGIN : SWEEP_MARGIN;
+    const visit = () => {
+      let leftAt = -1;
+      return (v: Vehicle, progress: number) => {
+        if (progress < 0) return true;
+        let touched = false;
+        for (let i = 0; i < v.obbCount; i++) {
+          this.forCells(v.obbs[i], margin, (c) => {
+            touched = true;
+            // Chạy nhiều lượt (pure pursuit ở nhiều tốc độ): giữ ô tới lúc trễ nhất
+            release.set(c, Math.max(progress, release.get(c) ?? -Infinity));
+          });
+        }
+        if (touched) leftAt = -1;
+        else if (leftAt < 0) leftAt = progress;
+        // Đã ra khỏi lưới được một quãng dài hơn thân xe → xong
+        return !(leftAt >= 0 && progress - leftAt > v.length + 2);
+      };
+    };
+    if (follower === "pursuit") {
+      const vMax = Math.min(conn.speedLimit, CONTAINER_PLAYER.maxSpeed);
+      for (const k of PURSUIT_SPEEDS) walkPursuit(conn, type, Math.max(vMax * k, 1.5), SWEEP_STEP, visit());
+    } else walkPath(conn, type, u, SWEEP_STEP, visit());
     const cells = [...release.keys()].sort((a, b) => release.get(a)! - release.get(b)! || a - b);
     return {
       conn,
@@ -308,6 +328,43 @@ export function walkPath(conn: Lane, type: VehicleType, u: number, step: number,
     }
     pruneTrail(v);
     updateGeometry(v, step);
+    const progress = v.lane === approach ? v.s - approach.length : v.lane === conn ? v.s : conn.length + v.s;
+    if (cb(v, progress) === false || (v.lane === exit && v.s > exit.length)) return;
+  }
+}
+
+/**
+ * Như walkPath nhưng xe container lái bằng động học thật (pure pursuit giữ làn – truckDrive.ts) ở tốc độ
+ * không đổi `speed`: đường đi của đầu kéo và rơ-moóc giống hệt lúc người chơi lái trong mô phỏng.
+ */
+export function walkPursuit(conn: Lane, type: VehicleType, speed: number, step: number, cb: (v: Vehicle, progress: number) => boolean | void): void {
+  const approach = conn.prev[0];
+  const exit = conn.next[0];
+  const v = new Vehicle();
+  v.type = type;
+  v.spec = VEHICLE_SPECS[type];
+  v.follower = "pursuit";
+  v.lane = approach;
+  v.nextLane = conn;
+  v.v = speed;
+  // Bắt đầu thẳng hàng trên làn vào, cản trước cách vạch một thân xe (để lúc qua vạch xe đã ổn định)
+  v.s = approach.length - v.spec.length;
+  const kp = CONTAINER_KINEMATICS;
+  const k = articulatedAt(0, 0, 0);
+  alignTruck(v, k, kp);
+  setTruckGeometry(v, k, kp);
+  const dt = step / speed;
+  for (;;) {
+    driveTruck(v, k, kp, step, dt);
+    syncTruckLane(v, k, kp);
+    while (v.s >= v.lane.length && v.lane.next.length > 0) {
+      v.s -= v.lane.length;
+      v.trail.unshift(v.lane);
+      v.lane = v.lane === approach ? conn : exit;
+      v.nextLane = v.lane === conn ? exit : null;
+    }
+    pruneTrail(v);
+    setTruckGeometry(v, k, kp);
     const progress = v.lane === approach ? v.s - approach.length : v.lane === conn ? v.s : conn.length + v.s;
     if (cb(v, progress) === false || (v.lane === exit && v.s > exit.length)) return;
   }
@@ -464,7 +521,7 @@ export class JunctionState {
     for (const c of cands) {
       const v = c.v;
       const conn = v.nextLane as Lane;
-      const path = this.g.path(conn, v.type, this.g.slotNear(conn, v.type, v.u));
+      const path = this.g.path(conn, v.type, this.g.slotNear(conn, v.type, v.u), v.follower);
       const priority = c.rank > 0;
       const ok =
         this.exitHasSpace(v, path, ctx.occ) &&
@@ -499,7 +556,7 @@ export class JunctionState {
    */
   claim(v: Vehicle, conn: Lane): void {
     if (v.res) this.drop(v);
-    const path = this.g.path(conn, v.type, this.g.slotNear(conn, v.type, v.u));
+    const path = this.g.path(conn, v.type, this.g.slotNear(conn, v.type, v.u), v.follower);
     for (const c of path.cells) {
       if (this.forced[c]++ === 0) this.forcedCells++;
     }

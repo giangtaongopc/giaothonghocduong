@@ -12,6 +12,7 @@
 //  - Ở nút giao: qua vạch dừng lúc đang bật xi nhan rẽ thì rẽ hướng đó (nếu làn có hướng rẽ ấy), không thì đi thẳng.
 //  - Xi nhan tự tắt khi lượn xong / rẽ xong (như cần xi nhan ô tô tự trả về).
 
+import type { ArticulatedParams, ArticulatedState } from "./articulated";
 import type { Lane } from "./network";
 import { kmh } from "./specs";
 import type { Intent, Signal, VehicleType } from "./types";
@@ -42,6 +43,19 @@ export const MOTORBIKE_PLAYER: PlayerSettings = {
   curveBrake: 3,
 };
 
+/**
+ * Xe container của người chơi: tăng tốc chậm, quãng phanh dài (cảm giác xe nặng – động học, không vật lý).
+ * Chuyển làn mất 4,5 s như xe lớn thật; tốc độ tối đa bằng tốc độ container trong game.
+ */
+export const CONTAINER_PLAYER: PlayerSettings = {
+  maxSpeed: kmh(36),
+  accel: 0.75,
+  brake: 3.2,
+  coast: 0.35,
+  laneChangeDuration: 4.5,
+  curveBrake: 1.8,
+};
+
 export interface PlayerCommand {
   /** Mức ga 0–1 (giữ nút). */
   throttle: number;
@@ -58,7 +72,7 @@ export function emptyCommand(): PlayerCommand {
 }
 
 /** Lý do bỏ qua lệnh chuyển làn. */
-export type LaneBlockReason = "maneuvering" | "no_lane" | "junction" | "too_close";
+export type LaneBlockReason = "maneuvering" | "no_lane" | "junction" | "too_close" | "solid_line";
 
 /** Trạng thái riêng của xe người chơi (xe là một Vehicle bình thường với controller = "player"). */
 export interface PlayerState {
@@ -70,6 +84,9 @@ export interface PlayerState {
   blinkerSince: number;
   /** Các xe đang chạm thân xe người chơi (cập nhật mỗi bước). */
   readonly contacts: Vehicle[];
+  /** Xe container: trạng thái động học đầu kéo + rơ-moóc (null với xe máy – xe máy bám làn trực tiếp). */
+  truck: ArticulatedState | null;
+  kin: ArticulatedParams | null;
 }
 
 const clamp01 = (x: number) => (x > 0 ? (x < 1 ? x : 1) : 0);

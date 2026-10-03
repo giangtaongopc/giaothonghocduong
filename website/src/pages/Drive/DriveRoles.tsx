@@ -2,7 +2,7 @@
 // menu, chưa chấm điểm. Vai container làm ở GĐ4.
 
 import type { ReactNode } from "react";
-import { ArrowBigLeft, ArrowBigRight, Bike, ChevronsLeft, ChevronsRight, Gauge, Lock, Play, RotateCw, Smartphone, Truck } from "lucide-react";
+import { ArrowBigLeft, ArrowBigRight, Bike, Bot, ChevronsLeft, ChevronsRight, Gauge, Play, RotateCw, Smartphone, Truck } from "lucide-react";
 import { Container, LinkButton, PageHeader } from "@/components/ui";
 import { DriveModeTabs } from "./DriveModes";
 
@@ -49,22 +49,32 @@ export default function DriveRoles() {
               <Play className="size-5" aria-hidden /> Lái xe máy
             </LinkButton>
           </article>
-          <article className="card flex flex-col bg-cream/60 p-6">
-            <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-white">
+          <article className="card flex flex-col p-6">
+            <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-primary">
               <Truck className="size-8" aria-hidden />
             </span>
             <h2 className="mt-4 text-2xl">Vai tài xế container</h2>
             <p className="mt-2 text-muted">Ngồi trên cabin cao, có cột kính che góc, ba gương và thùng rơ-moóc cắt vào phía trong khi rẽ. Có chế độ tự lái cho bạn nhỏ.</p>
+            <ul className="mt-4 grid gap-1.5 font-bold">
+              <li>🚛 Xe máy sát đầu xe khuất dưới táp-lô</li>
+              <li>🪞 Bên phải xa tài xế: gần như chỉ thấy qua gương</li>
+              <li>↪️ Rẽ phải: đuôi rơ-moóc cắt vào phía trong cua</li>
+            </ul>
             <div className="mt-6 flex-1" />
-            <span className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full border-2 border-dashed border-ink/30 font-bold text-muted">
-              <Lock className="size-5" aria-hidden /> Sắp có
-            </span>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <LinkButton to="/choi/lai-xe/container?tu-lai=1" size="lg">
+                <Bot className="size-5" aria-hidden /> Tự lái (bạn nhỏ)
+              </LinkButton>
+              <LinkButton to="/choi/lai-xe/container" size="lg" variant="secondary">
+                <Play className="size-5" aria-hidden /> Tự điều khiển
+              </LinkButton>
+            </div>
           </article>
         </section>
 
         <section className="card p-6" aria-labelledby="dieu-khien">
           <h2 id="dieu-khien" className="text-2xl">
-            Điều khiển vai xe máy
+            Điều khiển (vai xe máy và container giống nhau)
           </h2>
           <div className="mt-5 grid gap-8 md:grid-cols-2">
             <div>
@@ -111,8 +121,9 @@ export default function DriveRoles() {
             </div>
           </div>
           <p className="mt-6 rounded-2xl bg-primary-soft p-4">
-            Mỗi lần bấm chuyển làn, xe tự lượn mượt sang làn con kế bên trong khoảng 1 giây. Tới ngã tư, qua vạch dừng lúc đang bật xi nhan
-            phải thì xe rẽ phải, không bật thì đi thẳng.
+            Mỗi lần bấm chuyển làn, xe tự lượn mượt sang làn bên cạnh (xe máy: làn con, khoảng 1 giây; container: làn ô tô, khoảng 4–5 giây).
+            Tới ngã tư, qua vạch dừng lúc đang bật xi nhan phải thì xe rẽ phải, không bật thì đi thẳng. Chế độ tự lái của container chỉ cần
+            bấm nút <b>CÓ XE!</b> (máy tính: phím Space) mỗi khi thấy xe máy sát xe.
           </p>
         </section>
       </Container>

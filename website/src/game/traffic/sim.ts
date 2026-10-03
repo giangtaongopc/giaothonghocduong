@@ -11,7 +11,10 @@ import { effectiveV0, evaluateTarget, laneTargets, lateralProfile, lateralRate }
 import type { Lane, Network } from "./network";
 import { obbOverlap } from "./obb";
 import { emptyScan, Occupancy } from "./occupancy";
+import { articulatedAt, CONTAINER_KINEMATICS } from "./articulated";
+import { alignTruck, driveTruck, setTruckGeometry, syncTruckLane } from "./truckDrive";
 import {
+  CONTAINER_PLAYER,
   emptyCommand,
   MOTORBIKE_PLAYER,
   playerAccel,
@@ -207,6 +210,8 @@ export class TrafficSim {
   onEvent: ((e: SimEvent) => void) | null = null;
   /** Xe người chơi (null nếu mô phỏng chỉ có xe máy tính). */
   player: PlayerState | null = null;
+  /** Gọi đầu mỗi bước cố định – chế độ tự lái ghi lệnh ở đây để lái theo đúng từng bước (như trong test). */
+  onBeforeStep: (() => void) | null = null;
 
   private readonly rng: Rng;
   private readonly occ: Occupancy;
@@ -272,12 +277,12 @@ export class TrafficSim {
   }
 
   /**
-   * Sinh xe dày hơn `factor` lần ở các làn đầu vào này (vd. nhánh đường người chơi đang đi, để luôn có xe
-   * phía sau hiện trong gương), các làn khác về bình thường. factor = 1 hoặc danh sách rỗng: tắt.
+   * Sinh xe dày hơn ở một số làn đầu vào (id làn → hệ số, vd. nhánh đường người chơi đang đi, để luôn có xe
+   * phía sau hiện trong gương); các làn khác về bình thường. Đối tượng rỗng: tắt.
    */
-  setSpawnBoost(laneIds: readonly string[], factor: number): void {
+  setSpawnBoost(boosts: Readonly<Record<string, number>>): void {
     this.entryBoost.fill(1);
-    for (const id of laneIds) {
+    for (const [id, factor] of Object.entries(boosts)) {
       const l = this.net.byId.get(id);
       if (l) this.entryBoost[l.index] = Math.max(factor, 0.1);
     }
@@ -310,6 +315,7 @@ export class TrafficSim {
 
   /** Một bước mô phỏng cố định. */
   step(): void {
+    if (this.onBeforeStep) this.onBeforeStep();
     const vs = this.vehicles;
     // 1. Đăng ký chiếm chỗ theo hình học hiện tại
     this.occ.reset(vs);
@@ -330,7 +336,9 @@ export class TrafficSim {
       copyPose(v.prev, v.pose);
       const ds = v.controller === "ai" ? this.integrate(v) : v === pv ? this.integratePlayer(this.player as PlayerState) : 0;
       this.advanceLane(v);
-      updateGeometry(v, ds);
+      const truck = v === pv ? (this.player as PlayerState).truck : null;
+      if (truck) setTruckGeometry(v, truck, (this.player as PlayerState).kin ?? CONTAINER_KINEMATICS);
+      else updateGeometry(v, ds);
     }
     this.tick++;
     if (this.player) this.detectContacts(this.player);
@@ -405,11 +413,22 @@ export class TrafficSim {
     const type = o.type ?? "motorbike";
     const v = this.addVehicle({ type, laneId: o.laneId, s: o.s, u: o.u ?? 0, v: o.v ?? 0, controller: "player" });
     if (!v) return null;
-    const settings = o.settings ?? MOTORBIKE_PLAYER;
+    const isTruck = type === "container";
+    const settings = o.settings ?? (isTruck ? CONTAINER_PLAYER : MOTORBIKE_PLAYER);
     v.v0 = settings.maxSpeed;
     v.nextLane = playerRoute(v.lane, v.signal, v.type);
-    this.player = { vehicle: v, settings, cmd: emptyCommand(), blinkerSince: 0, contacts: [] };
-    return this.player;
+    const p: PlayerState = { vehicle: v, settings, cmd: emptyCommand(), blinkerSince: 0, contacts: [], truck: null, kin: null };
+    if (isTruck) {
+      // Container: đầu kéo lái bằng động học thật (pure pursuit giữ làn), rơ-moóc theo khớp nối
+      p.kin = CONTAINER_KINEMATICS;
+      p.truck = articulatedAt(0, 0, 0);
+      v.follower = "pursuit";
+      alignTruck(v, p.truck, p.kin);
+      setTruckGeometry(v, p.truck, p.kin);
+      copyPose(v.prev, v.pose);
+    }
+    this.player = p;
+    return p;
   }
 
   /**
@@ -439,7 +458,10 @@ export class TrafficSim {
         v.waitT = 0;
         v.resRetry = 0;
         v.nextLane = playerRoute(lane, "none", v.type);
-        updateGeometry(v, 0, true);
+        if (p.truck && p.kin) {
+          alignTruck(v, p.truck, p.kin);
+          setTruckGeometry(v, p.truck, p.kin);
+        } else updateGeometry(v, 0, true);
         copyPose(v.prev, v.pose);
         const r = this.occ.leader(lane, v, s, s - v.length, u - hw, u + hw, 200, (l) => (l.next.length === 1 ? l.next[0] : null), this.scanRes);
         v.v = r.lead ? Math.min(speed, safeEntrySpeed(r.leadGap, r.leadV, p.settings.maxSpeed, v.spec.idm, 2)) : speed;
@@ -470,7 +492,8 @@ export class TrafficSim {
     }
     v.v = 0;
     v.a = 0;
-    updateGeometry(v, 0);
+    if (p.truck && p.kin) setTruckGeometry(v, p.truck, p.kin);
+    else updateGeometry(v, 0);
     copyPose(v.prev, v.pose);
     for (let i = this.vehicles.length - 1; i >= 0; i--) {
       const o = this.vehicles[i];
@@ -795,6 +818,8 @@ export class TrafficSim {
     const t = laneTargets(v).find((x) => x.dir === dir);
     if (!t) return block("no_lane");
     const dur = p.settings.laneChangeDuration;
+    // Sang làn khác (không phải làn con) thì không được cắt qua đoạn kẻ vạch liền ở đầu / cuối đường
+    if (t.lane !== v.lane && (v.s < v.lane.solidStart || v.s > v.lane.length - v.lane.solidEnd)) return block("solid_line");
     // Phải lượn xong trước vạch dừng – không lượn vắt qua nút giao
     if (v.nextLane?.junction && t.lane.length - v.s < v.v * dur + 2) return block("too_close");
     if (v.res) this.dropReservation(v);
@@ -843,14 +868,25 @@ export class TrafficSim {
     }
     v.a = a;
     const m = integrateMotion(v.v, a, DT, this.motion);
-    v.s += m.ds;
-    v.v = m.v;
     const lc = v.lc;
-    if (lc) {
-      lc.p = Math.min(1, lc.p + DT / lc.duration);
-      v.u = lc.u0 + (lc.u1 - lc.u0) * lateralProfile(lc.p);
-      v.uRate = ((lc.u1 - lc.u0) / lc.duration) * lateralRate(lc.p);
-      if (lc.p >= 1) this.endPlayerManeuver(v);
+    if (p.truck && p.kin) {
+      // Container: lái theo động học (góc lái giới hạn), toạ độ làn suy từ tư thế thật
+      driveTruck(v, p.truck, p.kin, m.ds, DT);
+      v.v = m.v;
+      syncTruckLane(v, p.truck, p.kin);
+      if (lc) {
+        lc.p = Math.min(1, lc.p + DT / lc.duration);
+        if (lc.p >= 1) this.endPlayerManeuver(v);
+      }
+    } else {
+      v.s += m.ds;
+      v.v = m.v;
+      if (lc) {
+        lc.p = Math.min(1, lc.p + DT / lc.duration);
+        v.u = lc.u0 + (lc.u1 - lc.u0) * lateralProfile(lc.p);
+        v.uRate = ((lc.u1 - lc.u0) / lc.duration) * lateralRate(lc.p);
+        if (lc.p >= 1) this.endPlayerManeuver(v);
+      }
     }
     v.stopped = v.v < 0.1 ? v.stopped + DT : 0;
     return m.ds;
@@ -965,6 +1001,7 @@ export class TrafficSim {
     v.res = null;
     v.waitT = 0;
     v.resRetry = 0;
+    v.follower = "lane";
     v.gapLimit = Infinity;
     v.leaderV = 0;
     v.entries.length = 0;

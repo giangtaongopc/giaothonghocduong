@@ -1,0 +1,378 @@
+// Chế độ lái – VAI TÀI XẾ CONTAINER (GĐ4): ngồi ghế lái xe đầu kéo, cabin có cột A, 3 gương, rơ-moóc cắt cua.
+// Hai chế độ (chọn ở màn chọn vai hoặc màn giới thiệu):
+//  - Tự điều khiển: ga / phanh, chuyển làn từng bước, xi nhan; xe tự giữ làn (vô lăng xoay theo góc lái thật).
+//  - TỰ LÁI (cho bạn nhỏ): xe tự chạy đúng luật, hay rẽ phải ở ngã tư; người chơi chỉ quan sát và bấm "CÓ XE!"
+//    mỗi khi thấy xe máy nguy hiểm sát xe.
+// Bản thử nghiệm: chưa chấm điểm (GĐ5). Không gọi API.
+
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
+import { Canvas } from "@react-three/fiber";
+import { ArrowLeft, Bot, Eye, Hand, Play } from "lucide-react";
+import { CanvasBoundary } from "@/game/components/SafeCanvas";
+import { RoadView, useRoadLayout } from "@/game/drive/RoadView";
+import { TrafficView } from "@/game/drive/TrafficView";
+import { SignalsView } from "@/game/drive/SignalsView";
+import { MirrorVisible } from "@/game/drive/layers";
+import { TruckRig } from "@/game/drive/TruckRig";
+import { inputDriver, type HudState } from "@/game/drive/rigShared";
+import { TRUCK_CABIN } from "@/game/drive/truckCabin";
+import { motorbikesNear } from "@/game/drive/driverView";
+import { QUALITY, type QualityTier } from "@/game/drive/quality";
+import { buildNetwork } from "@/game/traffic/network";
+import { makeIntersection } from "@/game/traffic/maps/intersection";
+import { TrafficSim } from "@/game/traffic/sim";
+import { Autopilot } from "@/game/traffic/autopilot";
+import type { LaneBlockReason } from "@/game/traffic/player";
+import { Rng } from "@/game/logic/random";
+import { hasWebGL } from "@/lib/webgl";
+import { Button } from "@/components/ui";
+import {
+  CrashOverlay,
+  DRIVE_ARM,
+  FrameLimiter,
+  Hud,
+  Key,
+  KeyLegend,
+  LoadingScreen,
+  NoWebGL,
+  PauseButton,
+  PauseMenu,
+  TapButton,
+  TouchControls,
+  useDriveSession,
+  type DriveWorld,
+} from "./driveShared";
+
+const SEED = 2027;
+/** Tự lái: tỉ lệ rẽ phải ở mỗi ngã tư – tình huống điểm mù nguy hiểm nhất. */
+const AUTO_TURN_RIGHT = 0.6;
+
+/** Nhánh đang đi: sinh nhiều xe máy ở làn sát lề (chạy song song bên phải container) và thêm xe ở làn ô tô. */
+function boostArm(sim: TrafficSim, dir: string): void {
+  sim.setSpawnBoost({ [`${dir}v1`]: 1.5, [`${dir}v2`]: 1.5, [`${dir}v3`]: 4 });
+}
+
+function blockText(r: LaneBlockReason, dir: "left" | "right"): string | null {
+  switch (r) {
+    case "no_lane":
+      return dir === "right" ? "Làn sát lề dành cho xe máy – container không vào làn này." : "Đã ở làn trong cùng, sát vạch giữa đường.";
+    case "junction":
+      return "Không chuyển làn khi đang qua ngã tư.";
+    case "too_close":
+      return "Sắp tới vạch dừng – xe dài không kịp chuyển làn an toàn.";
+    case "solid_line":
+      return "Đoạn kẻ vạch liền gần ngã tư – xe không chuyển làn ở đây.";
+    default:
+      return null;
+  }
+}
+
+function createWorld(vehicles: number): DriveWorld {
+  const net = buildNetwork(makeIntersection({ armLength: DRIVE_ARM }));
+  const sim = new TrafficSim(net, { seed: SEED, targetCount: vehicles });
+  boostArm(sim, "B");
+  sim.warmup(60);
+  for (const s of [70, 90, 110, 50, 130]) {
+    const player = sim.addPlayer({ type: "container", laneId: "Bv2", s, v: 0 });
+    if (player) return { net, sim, player };
+  }
+  throw new Error("Không đặt được xe người chơi");
+}
+
+export default function DriveContainer() {
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [auto, setAuto] = useState(() => params.get("tu-lai") === "1");
+  const options = useMemo(
+    () => ({
+      create: createWorld,
+      wrapLane: (d: string) => `${d}v2`,
+      onWrap: (w: DriveWorld, d: string) => boostArm(w.sim, d),
+      junctionHint: (touch: boolean) =>
+        auto ? "Sắp tới ngã tư: xe sắp rẽ? Nhìn kỹ gương phải xem có xe máy không!" : touch ? "Sắp tới ngã tư: muốn rẽ phải thì bật xi nhan phải trước vạch dừng." : "Sắp tới ngã tư: muốn rẽ phải thì bấm E (xi nhan phải) trước vạch dừng.",
+      blockText,
+      keyboard: !auto,
+    }),
+    [auto],
+  );
+  const s = useDriveSession(options);
+  const [spotted, setSpotted] = useState(0);
+  const spottedIds = useRef(new Set<number>());
+
+  // Tự lái: lái hộ đúng luật, ghi lệnh ở đầu MỖI bước mô phỏng (không phụ thuộc số khung hình/giây)
+  useEffect(() => {
+    const w = s.world;
+    if (!w) return;
+    if (auto) {
+      const pilot = new Autopilot(w.sim, new Rng(SEED), { laneChanges: false, turnRight: AUTO_TURN_RIGHT });
+      w.sim.onBeforeStep = () => pilot.update();
+    } else w.sim.onBeforeStep = null;
+    return () => {
+      w.sim.onBeforeStep = null;
+    };
+  }, [s.world, auto]);
+
+  const { world, showToast } = s;
+  const spot = useCallback(() => {
+    if (!world) return;
+    const near = motorbikesNear(world.sim.vehicles, world.player.vehicle);
+    if (near.length === 0) {
+      showToast("Chưa có xe máy nào sát xe. Tiếp tục quan sát gương và phía trước nhé!");
+      return;
+    }
+    const fresh = near.filter((n) => !spottedIds.current.has(n.v.id));
+    if (fresh.length === 0) {
+      showToast("Xe máy này bạn đã phát hiện rồi – tiếp tục để ý nhé!");
+      return;
+    }
+    for (const n of fresh) spottedIds.current.add(n.v.id);
+    setSpotted((c) => c + fresh.length);
+    showToast(
+      fresh.some((n) => n.hidden)
+        ? "Đúng rồi! Có xe máy sát xe – và nó đang ở chỗ tài xế KHÔNG nhìn thấy!"
+        : "Đúng rồi! Có xe máy sát xe container – tài xế phải để ý.",
+      3200,
+    );
+  }, [world, showToast]);
+
+  // Phím Space / Enter = "CÓ XE!" ở chế độ tự lái
+  useEffect(() => {
+    if (!auto || !s.running) return;
+    const down = (e: KeyboardEvent) => {
+      if ((e.code === "Space" || e.code === "Enter") && !e.repeat) {
+        e.preventDefault();
+        spot();
+      }
+    };
+    window.addEventListener("keydown", down);
+    return () => window.removeEventListener("keydown", down);
+  }, [auto, s.running, spot]);
+
+  const drive = useMemo(() => (world && !auto ? inputDriver(s.input, world.player) : () => {}), [world, auto, s.input]);
+
+  if (!hasWebGL() || s.failed) return <NoWebGL />;
+  if (!world) return <LoadingScreen tip="Mẹo: Xe container càng dài, đuôi xe càng cắt sâu vào phía trong khi rẽ." />;
+
+  const q = s.q;
+  const dpr = Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, q.dpr);
+  const limited = q.maxFps < 60;
+
+  return (
+    <div className="fixed inset-0 select-none overflow-hidden bg-[#E3F0F8]" style={{ touchAction: "none", WebkitTouchCallout: "none" }}>
+      <CanvasBoundary fallback={<NoWebGL />}>
+        <div className="absolute inset-0" role="img" aria-label="Góc nhìn tài xế xe container: kính chắn gió, hai cột A, vô lăng, táp-lô, hai gương lớn và một gương cầu lồi bên phải">
+          <Canvas
+            key={s.tier}
+            dpr={dpr}
+            shadows={q.shadows}
+            frameloop={limited ? "demand" : "always"}
+            camera={{ fov: TRUCK_CABIN.fov, near: 0.05, far: 320, position: [0, 2.4, 0] }}
+            gl={{ antialias: true, powerPreference: "high-performance" }}
+          >
+            {limited && <FrameLimiter fps={q.maxFps} />}
+            <TruckScene
+              world={world}
+              drive={drive}
+              quality={s.tier}
+              paused={!s.running}
+              reduced={s.reduced}
+              shakeFrom={s.crashAt}
+              onHud={s.onHud}
+              onRouteEnd={s.onRouteEnd}
+              onPerf={s.onPerf}
+              countCalls={s.showFps}
+            />
+          </Canvas>
+        </div>
+      </CanvasBoundary>
+
+      <Hud
+        hud={s.hud}
+        reduced={s.reduced}
+        toast={s.toast?.text ?? null}
+        perf={s.showFps ? s.perf : null}
+        extra={
+          auto ? (
+            <p className="flex items-center gap-2 rounded-full bg-white/90 px-3 py-1 text-sm font-bold text-ink shadow">
+              <Bot className="size-4" aria-hidden /> Tự lái · Đã phát hiện <span className="tabular-nums">{spotted}</span> xe máy
+            </p>
+          ) : null
+        }
+      />
+
+      {s.phase === "play" && <PauseButton onClick={s.togglePause} />}
+      {s.phase === "play" && !auto && s.touch && <TouchControls input={s.input} signal={s.hud.signal} laneLabel="làn" />}
+      {s.phase === "play" && auto && (
+        <div className="pointer-events-none absolute bottom-[max(16px,env(safe-area-inset-bottom))] right-[max(16px,env(safe-area-inset-right))]">
+          <TapButton onTap={spot} label="Có xe máy nguy hiểm sát xe" className="size-28 bg-danger-ink text-white ring-4">
+            <Eye className="size-8" aria-hidden />
+            <span className="text-lg font-extrabold leading-tight">CÓ XE!</span>
+          </TapButton>
+        </div>
+      )}
+      {s.phase === "play" && !s.touch && (
+        <KeyLegend>{auto ? "Space / Enter: CÓ XE! · Esc tạm dừng" : "W/↑ ga · S/↓ phanh · A/← D/→ chuyển làn · Q/E xi nhan · Esc tạm dừng"}</KeyLegend>
+      )}
+
+      {s.crashed && <CrashOverlay reduced={s.reduced} text="Xe lớn cần quãng rất dài để dừng – giảm tốc sớm, giữ khoảng cách và quan sát gương." />}
+      <div aria-hidden className={`pointer-events-none absolute inset-0 bg-ink transition-opacity duration-300 ${s.fade ? "opacity-90" : "opacity-0"}`} />
+
+      {s.phase === "intro" && <Intro touch={s.touch} auto={auto} onAuto={setAuto} onStart={() => s.setPhase("play")} onBack={() => navigate("/choi/lai-xe")} />}
+
+      {s.paused && s.phase === "play" && (
+        <PauseMenu
+          tier={s.tier}
+          onTier={s.changeTier}
+          onResume={() => s.setPaused(false)}
+          onExit={() => navigate("/choi/lai-xe")}
+          showFps={s.showFps}
+          onShowFps={s.setShowFps}
+        />
+      )}
+    </div>
+  );
+}
+
+const TruckScene = memo(function TruckScene({
+  world,
+  drive,
+  quality,
+  paused,
+  reduced,
+  shakeFrom,
+  onHud,
+  onRouteEnd,
+  onPerf,
+  countCalls,
+}: {
+  world: DriveWorld;
+  drive: () => void;
+  quality: QualityTier;
+  paused: boolean;
+  reduced: boolean;
+  shakeFrom: number;
+  onHud: (h: HudState) => void;
+  onRouteEnd: () => void;
+  onPerf: (fps: number, calls: number) => void;
+  countCalls: boolean;
+}) {
+  const layout = useRoadLayout(world.net);
+  const q = QUALITY[quality];
+  return (
+    <>
+      <color attach="background" args={["#E3F0F8"]} />
+      <fog attach="fog" args={["#E3F0F8", 70, 230]} />
+      <RoadView net={world.net} layout={layout} mirror />
+      <MirrorVisible>
+        <SignalsView sim={world.sim} spots={layout.signals} />
+        <TrafficView sim={world.sim} capacity={48} hide={world.player.vehicle} shadows={q.shadows} />
+      </MirrorVisible>
+      <TruckRig
+        sim={world.sim}
+        player={world.player}
+        drive={drive}
+        cabin={TRUCK_CABIN}
+        quality={q}
+        paused={paused}
+        reducedMotion={reduced}
+        shakeFrom={shakeFrom}
+        onHud={onHud}
+        onRouteEnd={onRouteEnd}
+        onPerf={onPerf}
+        countCalls={countCalls}
+      />
+    </>
+  );
+});
+
+function Intro({ touch, auto, onAuto, onStart, onBack }: { touch: boolean; auto: boolean; onAuto: (v: boolean) => void; onStart: () => void; onBack: () => void }) {
+  return (
+    <div className="absolute inset-0 flex items-center justify-center overflow-y-auto bg-ink/45 p-4">
+      <div className="card my-auto w-full max-w-lg p-5 md:p-7">
+        <p className="text-sm font-bold uppercase tracking-wide text-muted">Lái xe góc nhìn thứ nhất · Bản thử nghiệm</p>
+        <h1 className="mt-1 text-3xl">Vai tài xế container</h1>
+        <ul className="mt-4 grid gap-2 rounded-2xl bg-primary-soft p-4 text-[15px] font-bold">
+          <li>🚛 Ngồi cao vẫn không thấy hết: xe máy sát đầu xe khuất dưới táp-lô.</li>
+          <li>🪞 Bên phải xa tài xế – chủ yếu chỉ thấy qua gương, rất dễ sót xe máy.</li>
+          <li>↪️ Khi rẽ, đuôi rơ-moóc cắt vào phía trong cua – xem trong gương phải.</li>
+        </ul>
+        <fieldset className="mt-5">
+          <legend className="text-lg font-bold">Chọn cách chơi</legend>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              aria-pressed={auto}
+              onClick={() => onAuto(true)}
+              className={`flex min-h-14 items-center gap-3 rounded-2xl border-2 px-4 py-2 text-left font-bold ${auto ? "border-ink bg-primary" : "border-line bg-white hover:bg-cream"}`}
+            >
+              <Bot className="size-6 shrink-0" aria-hidden />
+              <span>
+                Tự lái <span className="block text-xs font-bold text-ink/70">Dành cho bạn nhỏ: chỉ quan sát và bấm "CÓ XE!"</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={!auto}
+              onClick={() => onAuto(false)}
+              className={`flex min-h-14 items-center gap-3 rounded-2xl border-2 px-4 py-2 text-left font-bold ${!auto ? "border-ink bg-primary" : "border-line bg-white hover:bg-cream"}`}
+            >
+              <Hand className="size-6 shrink-0" aria-hidden />
+              <span>
+                Tự điều khiển <span className="block text-xs font-bold text-ink/70">Ga, phanh, chuyển làn, xi nhan</span>
+              </span>
+            </button>
+          </div>
+        </fieldset>
+        <h2 className="mt-5 text-lg">Điều khiển</h2>
+        {auto ? (
+          <p className="mt-2 text-[15px]">
+            Xe tự chạy và hay rẽ phải ở ngã tư. Mỗi khi thấy <b>xe máy sát xe</b> (trong gương hay phía trước), bấm nút đỏ <b>CÓ XE!</b>
+            {!touch && (
+              <>
+                {" "}
+                hoặc phím <Key>Space</Key>
+              </>
+            )}
+            .
+          </p>
+        ) : touch ? (
+          <ul className="mt-2 grid gap-1.5 text-[15px]">
+            <li>
+              Giữ <b className="text-safe-ink">GA</b> / <b className="text-danger-ink">PHANH</b>. Xe nặng: tăng tốc chậm, phanh xa.
+            </li>
+            <li>
+              Chạm <b>Sang trái / Sang phải</b>: xe tự chuyển sang làn bên cạnh (mất khoảng 4–5 giây). Container không vào làn xe máy.
+            </li>
+            <li>
+              Bật <b>Xi nhan phải</b> trước vạch dừng thì xe rẽ phải. Xe tự giữ làn, vô lăng tự xoay.
+            </li>
+          </ul>
+        ) : (
+          <ul className="mt-2 grid gap-2 text-[15px]">
+            <li className="flex flex-wrap items-center gap-1.5">
+              <Key>W</Key>/<Key>↑</Key> ga · <Key>S</Key>/<Key>↓</Key> phanh (xe nặng: tăng tốc chậm, phanh xa)
+            </li>
+            <li className="flex flex-wrap items-center gap-1.5">
+              <Key>A</Key>/<Key>←</Key> <Key>D</Key>/<Key>→</Key> chuyển sang làn bên cạnh (khoảng 4–5 giây)
+            </li>
+            <li className="flex flex-wrap items-center gap-1.5">
+              <Key>Q</Key>/<Key>E</Key> xi nhan · <Key>Esc</Key> tạm dừng. Bật xi nhan phải trước vạch dừng thì xe rẽ phải.
+            </li>
+          </ul>
+        )}
+        <p className="mt-4 text-sm text-muted">
+          Bản chạy thử: chưa tính điểm. {touch && "Nên xoay ngang điện thoại để thấy đủ 3 gương."}
+        </p>
+        <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto]">
+          <Button size="lg" onClick={onStart}>
+            <Play className="size-5" aria-hidden /> Bắt đầu
+          </Button>
+          <Button variant="secondary" onClick={onBack}>
+            <ArrowLeft className="size-5" aria-hidden /> Chọn vai khác
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

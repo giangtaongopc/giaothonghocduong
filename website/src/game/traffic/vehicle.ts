@@ -109,6 +109,11 @@ export class Vehicle {
   waitT = 0;
   /** Bị từ chối cấp ô thì chưa xin lại trước thời điểm này (s). */
   resRetry = 0;
+  /**
+   * Cách đầu xe bám đường: "lane" – bám đúng tim làn (xe máy tính, xe máy người chơi); "pursuit" – lái bằng
+   * pure pursuit theo động học xe đầu kéo (container người chơi). Ô giữ chỗ ở nút giao tính theo đúng cách này.
+   */
+  follower: "lane" | "pursuit" = "lane";
   /** Khoảng cách tới xe phía trước gần nhất (m) – giới hạn an toàn khi tích phân. */
   gapLimit = Infinity;
   leaderV = 0;

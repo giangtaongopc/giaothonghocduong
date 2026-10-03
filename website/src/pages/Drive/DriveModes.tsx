@@ -37,7 +37,7 @@ export const DRIVE_MODES: DriveMode[] = [
     desc: "Cabin cao, cột kính che góc, 3 gương, rơ-moóc cắt vào trong khi rẽ. Có chế độ tự lái cho bạn nhỏ.",
     cta: "Lái thử container",
     icon: Truck,
-    ready: false,
+    ready: true,
   },
   {
     id: "demo",

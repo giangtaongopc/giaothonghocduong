@@ -179,6 +179,20 @@ function build(parts: Part[]): ModelPair {
 export type ModelKey = VehicleType | "trailer";
 export type VehicleModels = Record<ModelKey, ModelPair>;
 
+const PARTS: Record<ModelKey, () => Part[]> = {
+  motorbike: motorbikeParts,
+  car: carParts,
+  bus: busParts,
+  truck: truckParts,
+  container: tractorParts,
+  trailer: trailerParts,
+};
+
+/** Một mô hình riêng lẻ (vd. đầu kéo + rơ-moóc của xe người chơi hiện trong gương). */
+export function createModel(key: ModelKey): ModelPair {
+  return build(PARTS[key]());
+}
+
 /** Tạo một lần cho cả cảnh; nhớ gọi disposeVehicleModels khi rời màn. */
 export function createVehicleModels(): VehicleModels {
   return {
