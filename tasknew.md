@@ -1,0 +1,141 @@
+# Chế độ lái xe góc nhìn thứ nhất – Tiến độ 6 giai đoạn
+
+> Cập nhật 04/10/2026. Đề bài đầy đủ: `Doc/gocnhinchoxe.md` (mục 12 – tiêu chí nghiệm thu).
+> Cách làm: xong mỗi giai đoạn thì dừng, báo cáo, chờ duyệt rồi mới làm tiếp.
+> Chế độ này CHƯA gắn vào bản đồ trạm ở trang "Chơi". Trạm 1 "Ngồi ghế tài xế" và Trạm 3 "Đến trường an toàn" là màn khác, vẫn "Sắp mở".
+
+| GĐ | Nội dung | Trạng thái |
+|---|---|---|
+| 1 | Đường thẳng 3 làn + giao thông tự chạy | ✅ Xong – commit `5c57cd5`, đã lên Vercel |
+| 2 | Ngã tư có đèn + ô giữ chỗ | ✅ Xong – commit `2445e9b`, đã lên Vercel |
+| 3 | Vai xe máy: cockpit góc nhìn thứ nhất + 2 gương + chuyển làn | ✅ Xong – commit `abfea9c`, đã lên Vercel |
+| 4 | Vai container: cabin, cột A, 3 gương, rơ-moóc, tự lái | ✅ Xong – commit `74c732f`, đã push |
+| 5 | Kịch bản điểm mù, chấm điểm, căn cứ pháp lý, phát lại | ✅ Đã điền căn cứ Luật 36/2024/QH15, build qua – lên web cùng GĐ6 |
+| 6 | Tối ưu điện thoại, bậc chất lượng, chế độ dự phòng | 🟡 Đã lên web – còn đo FPS trên điện thoại thật |
+
+## GĐ1 – Đường thẳng 3 làn + giao thông tự chạy
+- [x] Xong (02/10/2026, commit `5c57cd5`)
+- Nghiệm thu: test bất biến 6.8 đạt; trang demo nhìn từ trên cao, 30 xe chạy 10 phút không chồng nhau; có thanh trượt mật độ xe và seed.
+- Demo: https://giaothonghocduong.vercel.app/choi/lai-xe/demo (chỉ xem, chưa điều khiển được xe)
+- Code: `website/src/game/traffic/` (logic + test), `website/src/game/drive/` (vẽ), `website/src/pages/Drive/TrafficDemo.tsx`
+
+## GĐ2 – Ngã tư có đèn + ô giữ chỗ
+- [x] Xong (03/10/2026, commit `2445e9b`, đã lên Vercel)
+- Đã chốt: xe máy chỉ đi thẳng / rẽ phải; đèn 2 pha (Bắc–Nam rồi Đông–Tây), xe rẽ trái nhường xe đi thẳng ngược chiều.
+- Nghiệm thu: test không chồng xe tại ngã tư và không kẹt cứng (deadlock) với nhiều seed → ĐẠT
+  (6 seed × 30 xe × 10 phút + 3 ca mật độ cao 60–80 xe; 0 chồng xe, 0 vượt đèn đỏ, đứng yên khi đèn xanh lâu nhất < 40 s).
+- Ngã tư: rộng 47 m giữa hai vạch dừng, bo góc 7 m, có vạch người đi bộ; lưới ô giữ chỗ 0,5 m.
+- Demo: trang `/choi/lai-xe/demo` có nút chọn "Ngã tư có đèn / Đường thẳng", bật/tắt "Hiện ô giữ chỗ".
+- Code mới: `traffic/junction.ts`, `traffic/signals.ts`, `traffic/maps/intersection.ts`, `drive/SignalsView.tsx`, `drive/ReservationView.tsx` + 3 file test.
+- Ghi chú cho GĐ6: đèn xi nhan xe container ở trang `/chuyen-de/diem-mu` vẫn nhấp nháy khi bật "giảm chuyển động" (có từ trước, GĐ2 không đụng tới).
+  
+## GĐ3 – Vai xe máy
+- [x] Xong 03/10/2026 – commit `abfea9c`, đã lên Vercel (kèm khu "Thử nghiệm" ở cuối trang Chơi + nút điều hướng ghi rõ từng loại demo)
+- Đã chốt (03/10/2026): xe máy người chơi chỉ đi trong làn xe máy (2 làn con); ở ngã tư rẽ theo xi nhan (qua vạch lúc bật xi nhan phải thì rẽ phải, không thì đi thẳng); trang `/choi/lai-xe` và `/choi/lai-xe/xe-may` công khai nhưng chưa lên menu; câu tách `Truck.tsx` để GĐ4 quyết.
+- Trang: `/choi/lai-xe` (chọn vai) → `/choi/lai-xe/xe-may` (đi tự do, chưa chấm điểm). Thêm `?fps=1` để hiện FPS (hoặc bật trong menu Tạm dừng).
+- Nghiệm thu:
+  - Gương đúng chiều (lật ngang) → ĐẠT (test `mirrorRig.test.ts` + ảnh chụp).
+  - Xe phía sau tiến lại thì to dần → ĐẠT (test + ảnh chụp); xe sát hông tự biến khỏi gương (điểm mù tự nhiên).
+  - ≥ 30 FPS điện thoại tầm trung bậc "vừa" → CHƯA ĐO trên điện thoại thật. Trên máy tính (GTX 1060, giả lập CPU chậm 4×): ~70 FPS, 68–71 draw call/khung hình (cả 2 gương).
+- Việc của thầy cô: mở `/choi/lai-xe/xe-may?fps=1` trên một điện thoại tầm trung, ghi lại FPS ở bậc "Vừa".
+
+## GĐ4 – Vai tài xế container
+- [x] Xong 03/10/2026 – commit `74c732f`, đã push lên GitHub (Vercel tự deploy)
+- Đã chốt (03/10/2026): lái kiểu "giữ làn tự động" (ga/phanh, trái/phải = chuyển làn từng bước, rẽ theo xi nhan; vô lăng tự xoay theo góc lái thật); có chế độ TỰ LÁI + nút "CÓ XE!"; KHÔNG tách `Truck.tsx` (cabin dựng mới, kích thước lấy từ `logic/truck.ts`); ưu tiên chạy được trên máy yếu.
+- Cabin, cột A, 3 gương, động học rơ-moóc, chế độ tự lái.
+- Nghiệm thu: test off-tracking (thùng cắt cua) đạt; xe máy sát đầu xe khuất khỏi tầm nhìn tài xế (`isVisibleToDriver` trả `false`) mà không cần vẽ tay vùng mù.
+  - Off-tracking → ĐẠT: rẽ phải 90° bán kính 12 m, trục sau rơ-moóc cắt vào trong cua 3,07 m so với đầu xe (test `articulated.test.ts`; trong mô phỏng cũng đo được > 2 m).
+  - Xe máy sát đầu xe khuất → ĐẠT (test `driverView.test.ts`): ngay trước đầu xe, đỉnh mũ bảo hiểm chỉ hiện từ 1,7 m trở ra, thân xe máy khuất tới 5 m, mặt đường khuất tới 9,5 m.
+- Trang: `/choi/lai-xe/container` (tự điều khiển) và `/choi/lai-xe/container?tu-lai=1` (tự lái + nút "CÓ XE!" / phím Space).
+- Máy yếu: bậc Thấp khoá 30 FPS, mỗi khung hình chỉ vẽ lại 1 trong 3 gương; tự hạ bậc khi FPS < 25 suốt 3 giây; điện thoại ít nhân/ít RAM tự chọn bậc Thấp lần đầu.
+- Đo trên máy tính (GTX 1060, màn 844×390, giả lập CPU chậm 4×): Vừa ~70 FPS (81 draw call), Thấp ~32 FPS (~60 draw call), Cao ~50 FPS (~117 draw call). CHƯA đo trên điện thoại thật.
+
+### Việc cần làm sau GĐ4 (ghi 03/10/2026)
+- [ ] Đo FPS trên một điện thoại tầm trung, ở bậc Vừa và bậc Thấp (mở `/choi/lai-xe/container?fps=1` và `/choi/lai-xe/xe-may?fps=1`).
+- [ ] Cho GĐ5: gửi trích đoạn văn bản luật (Điều 13 về làn đường, quy định chấp hành đèn tín hiệu). Claude sẽ không tự viết căn cứ pháp lý.
+
+### Lưu ý còn lại của GĐ4
+- Màn hình dọc quá hẹp để thấy cả 3 gương: camera xoay thêm sang phải để giữ gương phải và gương cầu lồi; gương trái bị khuất. Màn giới thiệu có gợi ý xoay ngang.
+- Vị trí gương phải: gắn ra phía trước góc cabin (kiểu gương xe buýt) để không bị cột A phải che. Xe thật thường gắn sát cửa hơn.
+- Gương cầu lồi chưa có hiệu ứng méo hình (đề bài để tùy chọn, làm sau cùng).
+- Lái tay mà cố rẽ khi chưa được nhường đường: xe máy tính còn kịp phanh thì dừng, không kịp thì có thể va chạm – sẽ chấm điểm ở GĐ5.
+
+## GĐ5 – Kịch bản, chấm điểm, căn cứ pháp lý
+- [x] Xong 04/10/2026 – commit `ac23776`, đã push. Vercel sẽ BÁO LỖI BUILD (đúng thiết kế) cho tới khi điền trích đoạn luật; web đang chạy vẫn là bản GĐ4.
+- Một lượt = 3 chặng qua ngã tư, mỗi chặng 1 tình huống điểm mù (khai báo trong `src/game/scenario/missions.ts`):
+  - Xe máy: container phía trước rẽ phải · container chạy song song bên trái · rẽ phải cùng lúc với container.
+  - Container: xe máy vọt lên sát bên phải lúc sắp rẽ · xe máy chạy dọc hông rồi vượt · xe máy nép góc trước bên phải.
+- Chấm điểm 0–100 (`logic/scoring.ts` → `scoreDriveRun`), màn kết quả có sao, tình huống, lỗi kèm giải thích, nút Chơi lại · Đổi vai · Bài học.
+- Phát lại khoảnh khắc nguy hiểm nhất nhìn từ trên cao, tô đỏ chỗ tài xế container không thấy, cam chỗ chỉ thấy qua gương cầu lồi (tính từ `isVisibleToDriver`).
+- Nghiệm thu:
+  - ≥ 2 tình huống điểm mù mỗi lượt → ĐẠT (test `scenario/run.test.ts`: cả 3 tình huống đều diễn ra ở mọi seed thử, cả 2 vai; không chồng xe, xe tình huống không vượt đèn đỏ).
+  - `check_content_basis` chạy trong build → ĐẠT (plugin trong `vite.config.ts`; hiện build CỐ Ý thất bại vì 3 mục còn "TODO: CẦN CĂN CỨ").
+  - Phát lại đúng khoảnh khắc nguy hiểm nhất → ĐẠT (test so đỉnh của đoạn phát lại với mức nguy hiểm của MỌI khung đã ghi trong lượt).
+- Kiểm tra căn cứ: `cd website` rồi `npm run check:content`.
+
+### Căn cứ pháp lý (cập nhật 04/10/2026)
+- [x] Đã có văn bản: Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15 (tệp `Doc/36_2024_QH15_444251.docx`, hiệu lực từ 01/01/2025). Trích NGUYÊN VĂN (lấy tự động từ tệp, có kiểm tra khớp từng chữ) vào `website/src/content/feedback.json`:
+  - `LANE_CHANGE_NO_SIGNAL`, `LANE_CHANGE_UNSAFE` → Điều 13, khoản 2 (sử dụng làn đường).
+  - `RED_LIGHT` → Điều 11, khoản 4, điểm c ("Tín hiệu đèn màu đỏ là cấm đi.").
+  - `YELLOW_LIGHT` (MỚI) → Điều 11, khoản 4, điểm b (đèn vàng phải dừng trước vạch dừng). Trò chơi chỉ bắt lỗi khi lúc đèn chuyển vàng người chơi còn đủ quãng để phanh êm (cùng ngưỡng xe máy tính dùng để dừng). Trừ 10 điểm/lần, tối đa 20.
+  - `TURN_WITH_BIKE_RIGHT` → Điều 15, khoản 3 (chỉ chuyển hướng khi không gây trở ngại hoặc nguy hiểm). Trước đây là kỹ năng an toàn.
+  - `HARSH_STEERING` → Điều 15, khoản 2 (trước khi chuyển hướng phải quan sát, giảm tốc độ). Trước đây là kỹ năng an toàn.
+  - Giữ là kỹ năng an toàn (luật không nói trực tiếp): `IN_BLIND_ZONE`, `COLLISION`, `MOTORBIKE_SPOTTED`, `MOTORBIKE_MISSED`.
+- [x] Làn xe máy: kẻ thêm vạch đứt giữa 2 làn con → đúng là "đường có nhiều làn… phân biệt bằng vạch kẻ phân làn" nên Điều 13 khoản 2 áp dụng đúng khi xe máy đổi làn. Cách xe chạy không đổi.
+- [x] Màn kết quả có dòng "Căn cứ: …" + nút "Xem nguyên văn"; trang dự phòng (GĐ6) có mục "Luật nói gì?" lấy cùng dữ liệu.
+- [ ] Thầy cô đọc lại và điền `checked_date` (YYYY-MM-DD) + `reviewer` cho từng mục trong `feedback.json` (hiện để trống – build vẫn qua, chỉ hiện lời nhắc).
+- [ ] Quyết định: có đưa 2 vai lái xe vào bảng `levels` / bảng xếp hạng / chứng nhận chưa (cần migration mới + chạy SQL).
+
+## GĐ6 – Tối ưu điện thoại
+- [x] Code xong 04/10/2026 – commit `c3bfddc`, đã push (lên web cùng lúc với GĐ5, khi build qua được).
+- Đã làm:
+  - Chế độ dự phòng: không có WebGL / máy quá chậm (đã ở bậc Thấp mà vẫn dưới 15 FPS suốt 5 giây) / trình duyệt tắt đồ hoạ 3D giữa chừng → sơ đồ tĩnh vùng tài xế không thấy (tính từ cùng hình học tầm nhìn) + bài học chữ + đường dẫn tới các trang 2D. Có nút "Vẫn chơi bản 3D" / "Thử lại".
+  - Bảng "Hiệu năng (cho thầy cô ghi lại)" trong menu Tạm dừng và cuối màn kết quả: FPS trung bình / thấp nhất / % số giây ≥ 30 FPS, draw call, bậc đồ hoạ (kể cả lần tự hạ), GPU, cấu hình máy + nút Sao chép.
+  - Giảm chuyển động: xi nhan sáng liên tục thay vì nhấp nháy (dòng xe, xe container ở trang chuyên đề – lỗi ghi từ GĐ2, bản 2D, phát lại).
+  - Màn phát lại tính sẵn lưới vùng mù lúc máy rảnh; vùng đỏ/cam chỉ tô dải sát thân xe (đúng chỗ trò chơi chấm điểm).
+  - Đã có từ GĐ3–4: 3 bậc chất lượng, tự hạ bậc khi FPS < 25 trong 3 giây, bậc Thấp khoá 30 FPS + gương thay phiên, tải lười, giải phóng bộ nhớ khi rời màn.
+- Nghiệm thu:
+  - `check_assets.py` → ĐẠT (không có model ngoài, 0 MB).
+  - `security_scan.py` → ĐẠT: HIGH = 0 (cảnh báo cũ ở `api.ts` là khai báo kiểu dữ liệu đọc từ server; đã viết lại bằng kiểu có sẵn). Còn 1 LOW: policy `using (true)` cho bảng công khai (tên trường, màn chơi) – đúng ý đồ.
+  - Ghi lại FPS trên ít nhất 1 điện thoại thật → CHƯA (việc của thầy cô, xem dưới).
+- Đo trên máy tính (GTX 1060, màn 844×390 @2x, giả lập CPU chậm 4×, bản build): xe máy Vừa 54–73 FPS (68–71 draw call), Thấp 33 FPS (51–55), Cao 52–63 FPS (83–86); container tự lái Vừa 73–80 FPS (78–84), Thấp 32–33 FPS (57–61), Cao 28–48 FPS (115–119). Phần chấm điểm/kịch bản GĐ5 tốn thêm ~0,01 ms mỗi bước mô phỏng.
+
+### Việc của thầy cô cho GĐ6
+- [ ] Trên một điện thoại tầm trung: mở web, chơi hết một lượt mỗi vai (để bậc đồ hoạ mặc định), cuối màn kết quả mở "Hiệu năng (cho thầy cô ghi lại)" → Sao chép → dán vào đây. Muốn có cả draw call thì bật "Hiện số khung hình/giây" trong menu Tạm dừng trước khi chơi.
+  (Chỉ làm được sau khi bản mới lên web, tức là sau khi điền trích đoạn luật GĐ5. Hoặc chạy `npm run dev -- --host` rồi mở bằng điện thoại cùng mạng Wi-Fi.)
+
+---
+
+# Câu hỏi chờ trả lời – Chế độ lái xe (trước GĐ2)
+
+> Ghi lại ngày 02/10/2026, sau khi GĐ1 đã lên web (commit `5c57cd5`).
+> Demo: https://giaothonghocduong.vercel.app/choi/lai-xe/demo
+> Trả lời xong gửi lại cho Claude để bắt đầu GĐ2 (ngã tư có đèn + ô giữ chỗ).
+
+## 1. "3 làn" có đúng là mỗi chiều 3 làn, làn sát lề dành cho xe máy không?
+- [x] Đã trả lời
+- Đang làm: đường 2 chiều, mỗi chiều 3 làn rộng 3,5 m.
+  - Làn 1 và 2 (sát tim đường): ô tô, xe buýt, xe tải, container.
+  - Làn 3 (sát lề): chỉ xe máy, chia 2 làn con để chạy song song.
+  - Giữa các làn là vạch đứt (được chuyển làn).
+- Muốn khác (vd. cả đường chỉ 3 làn, hoặc xe máy được đi cả làn giữa) thì sửa ở `website/src/game/traffic/maps/straightRoad.ts`.
+- Trả lời: Đồng ý mỗi chiều 3 làn như trên. Ở ngã tư: xe máy chỉ đi thẳng / rẽ phải (03/10/2026).
+
+## 2. Tốc độ trong game để 50 km/h cho ô tô, 40 km/h cho xe máy có được không?
+- [x] Đã trả lời
+- Đây là thông số trò chơi, không phải trích dẫn luật.
+- Các xe khác chạy chậm hơn: xe buýt, xe tải khoảng 34–40 km/h; container khoảng 31–36 km/h.
+- Trả lời: Giữ 50 / 40 km/h (03/10/2026).
+
+## 3. Có đồng ý tách các khối của `Truck.tsx` thành dữ liệu dùng chung không?
+- [ ] Đã trả lời
+- Mục đích: xe container trong giao thông và xe ở trang chuyên đề dùng chung một bản mô tả, sửa một chỗ là cả hai đổi theo.
+- Hình hiển thị giữ nguyên. Sửa xong sẽ chụp trang `/chuyen-de/diem-mu` so từng byte với bản đang chạy, như ở GĐ1.
+- Nếu không đồng ý: giữ như GĐ1 (không đụng `Truck.tsx`, xe trong giao thông tự dựng khối riêng, cùng kích thước).
+- Trả lời: để GĐ4 quyết (03/10/2026 – GĐ3 không đụng Truck.tsx)
+
+## 4. Trang demo `/choi/lai-xe/demo` để công khai hay ẩn đi?
+- [x] Đã trả lời
+- Hiện tại: ai có đường dẫn đều mở được, nhưng không có trên menu.
+- Nếu ẩn, có thể chọn: chỉ mở được khi chạy trên máy (`npm run dev`), hoặc chỉ cho tài khoản admin/giáo viên.
+- Trả lời: Giữ công khai, không đưa lên menu (03/10/2026).
