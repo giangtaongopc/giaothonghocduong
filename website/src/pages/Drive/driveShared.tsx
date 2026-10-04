@@ -566,7 +566,7 @@ export function TapButton({ onTap, label, children, className }: { onTap: () => 
 }
 
 /** Bộ nút cảm ứng: PHANH bên trái, GA bên phải, xi nhan + chuyển làn phía trên. */
-export function TouchControls({ input, signal, laneLabel = "làn con" }: { input: DriveInput; signal: HudState["signal"]; laneLabel?: string }) {
+export function TouchControls({ input, signal, laneLabel = "làn" }: { input: DriveInput; signal: HudState["signal"]; laneLabel?: string }) {
   const side = "pointer-events-none absolute bottom-[max(14px,env(safe-area-inset-bottom))] flex flex-col-reverse items-center gap-2.5";
   const blinkCls = (on: boolean) => (on ? "bg-[#FFC20E] text-ink" : "bg-white/85 text-ink");
   return (

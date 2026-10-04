@@ -207,6 +207,17 @@ export function roadLayout(net: Network, opts: LayoutOptions = {}): RoadLayout {
         boundaryLine(road.markings[k], a, b, off, edge, -ext0, len + ext1, solid0, solid1, L);
         if (k < road.lanes.length) off += road.lanes[k].width;
       }
+      // Làn xe máy chia 2 làn con: kẻ vạch đứt ở giữa → 2 làn được phân biệt bằng vạch kẻ phân làn, nên quy tắc
+      // chuyển làn (Luật TTATGTĐB 36/2024/QH15, Điều 13 khoản 2) áp dụng đúng khi xe máy đổi làn con.
+      // Đứt suốt chiều dài: mô phỏng cho xe máy đổi làn con cả ở đoạn gần vạch dừng.
+      let laneLeft = 0;
+      for (const lane of road.lanes) {
+        if (lane.subLanes && lane.subLanes.length === 2) {
+          const mid = laneLeft + lane.width / 2 + (lane.subLanes[0] + lane.subLanes[1]) / 2;
+          boundaryLine("dashed", a, b, mid, 0, -ext0, len + ext1, -Infinity, Infinity, L);
+        }
+        laneLeft += lane.width;
+      }
       // Cây trên vỉa hè, nhà phía sau vỉa hè
       const tx = (b.x - a.x) / len;
       const ty = (b.y - a.y) / len;

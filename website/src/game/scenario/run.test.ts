@@ -118,7 +118,7 @@ describe("vai xe máy – kịch bản điểm mù trong giao thông tự do", (
   it("lái đúng luật (lái hộ): không có lỗi xi nhan, đèn đỏ, va chạm", () => {
     for (const g of games) {
       const codes = new Set(g.result.events.map((e) => e.code));
-      for (const c of ["LANE_CHANGE_NO_SIGNAL", "RED_LIGHT", "COLLISION"] as const) expect(codes.has(c), `seed ${g.seed}: ${c}`).toBe(false);
+      for (const c of ["LANE_CHANGE_NO_SIGNAL", "RED_LIGHT", "YELLOW_LIGHT", "COLLISION"] as const) expect(codes.has(c), `seed ${g.seed}: ${c}`).toBe(false);
       expect(g.result.signaledChanges).toBe(g.result.laneChanges);
     }
   });
@@ -170,7 +170,7 @@ describe("vai tài xế container – tự điều khiển", () => {
   it("lái cẩn thận (đúng luật, giảm tốc trước khi rẽ): không vào cua quá nhanh, không vượt đèn đỏ, không va chạm", () => {
     for (const g of careful) {
       const codes = new Set(g.result.events.map((e) => e.code));
-      for (const c of ["HARSH_STEERING", "RED_LIGHT", "COLLISION"] as const) expect(codes.has(c), `seed ${g.seed}: ${c}`).toBe(false);
+      for (const c of ["HARSH_STEERING", "RED_LIGHT", "YELLOW_LIGHT", "COLLISION"] as const) expect(codes.has(c), `seed ${g.seed}: ${c}`).toBe(false);
       expect(situationsHappened(g.result)).toBeGreaterThanOrEqual(2);
     }
   });

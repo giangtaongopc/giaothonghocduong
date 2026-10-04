@@ -36,6 +36,7 @@ export function passesCertificate(score: number, maxScore: number): boolean {
 
 // ---- Chế độ lái xe góc nhìn thứ nhất (GĐ5) ----------------------------------------------------------------
 // Mức trừ / cộng điểm là THÔNG SỐ TRÒ CHƠI (chỉnh để khen nhiều hơn phạt), không phải mức phạt theo pháp luật.
+// Căn cứ pháp lý của từng mã: src/content/feedback.json (Luật Trật tự, an toàn giao thông đường bộ 36/2024/QH15).
 
 export type DriveRole = "motorbike" | "container";
 
@@ -45,6 +46,8 @@ export const DRIVE_CODES = [
   "LANE_CHANGE_UNSAFE",
   "COLLISION",
   "RED_LIGHT",
+  /** Đèn vàng mà còn đủ quãng phanh êm vẫn đi qua vạch dừng (Điều 11 khoản 4 điểm b). */
+  "YELLOW_LIGHT",
   "MOTORBIKE_SPOTTED",
   "MOTORBIKE_MISSED",
   "TURN_WITH_BIKE_RIGHT",
@@ -58,8 +61,18 @@ export const DRIVE_POSITIVE: ReadonlySet<DriveCode> = new Set<DriveCode>(["MOTOR
 
 /** Mã lỗi theo vai (đặc tả 9.1). */
 export const DRIVE_ROLE_CODES: Record<DriveRole, readonly DriveCode[]> = {
-  motorbike: ["IN_BLIND_ZONE", "LANE_CHANGE_NO_SIGNAL", "LANE_CHANGE_UNSAFE", "COLLISION", "RED_LIGHT"],
-  container: ["MOTORBIKE_SPOTTED", "MOTORBIKE_MISSED", "TURN_WITH_BIKE_RIGHT", "HARSH_STEERING", "COLLISION", "RED_LIGHT", "LANE_CHANGE_NO_SIGNAL", "LANE_CHANGE_UNSAFE"],
+  motorbike: ["IN_BLIND_ZONE", "LANE_CHANGE_NO_SIGNAL", "LANE_CHANGE_UNSAFE", "COLLISION", "RED_LIGHT", "YELLOW_LIGHT"],
+  container: [
+    "MOTORBIKE_SPOTTED",
+    "MOTORBIKE_MISSED",
+    "TURN_WITH_BIKE_RIGHT",
+    "HARSH_STEERING",
+    "COLLISION",
+    "RED_LIGHT",
+    "YELLOW_LIGHT",
+    "LANE_CHANGE_NO_SIGNAL",
+    "LANE_CHANGE_UNSAFE",
+  ],
 };
 
 export interface DriveEvent extends Mistake {
@@ -76,6 +89,7 @@ export const DRIVE_POINTS: Record<DriveCode, { each: number; cap: number }> = {
   LANE_CHANGE_UNSAFE: { each: 15, cap: 30 },
   COLLISION: { each: 25, cap: 50 },
   RED_LIGHT: { each: 20, cap: 40 },
+  YELLOW_LIGHT: { each: 10, cap: 20 },
   MOTORBIKE_SPOTTED: { each: 5, cap: 15 },
   MOTORBIKE_MISSED: { each: 25, cap: 75 },
   TURN_WITH_BIKE_RIGHT: { each: 25, cap: 50 },

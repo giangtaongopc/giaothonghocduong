@@ -1,5 +1,5 @@
 {
-  "_ghi_chu": "Lời giải thích lỗi của chế độ lái (GĐ5). Mỗi mục BẮT BUỘC có basis. type 'law': cần document + article (+ excerpt do thầy cô cung cấp). type 'official_advice': cần issuer (cơ quan ban hành) + url. type 'safety_skill': kỹ năng an toàn – KHÔNG dùng chữ 'luật', 'quy định', 'phạt'. Chưa có căn cứ: basis = null và text = 'TODO: CẦN CĂN CỨ' (build sẽ thất bại cho tới khi điền). Không ghi mức phạt tiền. Kiểm tra: npm run check:content",
+  "_ghi_chu": "Lời giải thích lỗi của chế độ lái. Mỗi mục BẮT BUỘC có basis. type 'law': cần document + article, excerpt là NGUYÊN VĂN trích từ Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15 (tệp Doc/36_2024_QH15_444251.docx do nhóm dự án cung cấp). type 'official_advice': cần issuer (cơ quan ban hành) + url. type 'safety_skill': kỹ năng an toàn – KHÔNG dùng chữ 'luật', 'quy định', 'phạt'. Không ghi mức phạt tiền. Thầy cô đối chiếu xong thì điền checked_date (YYYY-MM-DD) và reviewer. Kiểm tra: npm run check:content",
   "items": [
     {
       "code": "IN_BLIND_ZONE",
@@ -19,15 +19,37 @@
     },
     {
       "code": "LANE_CHANGE_NO_SIGNAL",
-      "title": "Chuyển làn khi chưa bật xi nhan đủ sớm",
-      "text": "TODO: CẦN CĂN CỨ",
-      "basis": null
+      "title": "Chuyển làn khi chưa bật xi nhan báo trước",
+      "text": "Bạn lượn sang làn bên cạnh khi chưa bật xi nhan, hoặc vừa bật đã lượn ngay. Xe phía sau và bên cạnh không kịp biết bạn sắp sang làn nên rất dễ va chạm. Khi chuyển làn đường phải có tín hiệu báo trước – kể cả khi chuyển giữa 2 làn xe máy. Trong trò chơi: bật xi nhan, nhìn gương, chờ khoảng 1 giây rồi mới lượn.",
+      "basis": {
+        "type": "law",
+        "document": "Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15",
+        "issuer": "Quốc hội",
+        "article": "Điều 13",
+        "clause": "khoản 2",
+        "excerpt": "Trên đường có nhiều làn đường cho xe đi cùng chiều được phân biệt bằng vạch kẻ phân làn đường, người điều khiển phương tiện tham gia giao thông đường bộ phải cho xe đi trong một làn đường và chỉ được chuyển làn đường ở những nơi cho phép; mỗi lần chuyển làn đường chỉ được phép chuyển sang một làn đường liền kề; khi chuyển làn đường phải có tín hiệu báo trước; phải quan sát bảo đảm khoảng cách an toàn với xe phía trước, phía sau và hai bên mới được chuyển làn.",
+        "url": null,
+        "source_file": "Doc/36_2024_QH15_444251.docx – văn bản Luật do nhóm dự án cung cấp (Quốc hội thông qua 27/6/2024, hiệu lực từ 01/01/2025)",
+        "checked_date": null,
+        "reviewer": null
+      }
     },
     {
       "code": "LANE_CHANGE_UNSAFE",
       "title": "Chuyển làn khi làn bên cạnh không đủ khoảng trống",
-      "text": "TODO: CẦN CĂN CỨ",
-      "basis": null
+      "text": "Bạn lượn sang làn bên cạnh trong lúc có xe ở quá gần phía trước, phía sau hoặc bên hông làn đó. Trước khi chuyển làn phải quan sát, bảo đảm khoảng cách an toàn với xe phía trước, phía sau và hai bên. Hãy nhìn gương và chỉ sang làn khi khoảng trống đủ rộng để xe phía sau không phải phanh gấp.",
+      "basis": {
+        "type": "law",
+        "document": "Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15",
+        "issuer": "Quốc hội",
+        "article": "Điều 13",
+        "clause": "khoản 2",
+        "excerpt": "Trên đường có nhiều làn đường cho xe đi cùng chiều được phân biệt bằng vạch kẻ phân làn đường, người điều khiển phương tiện tham gia giao thông đường bộ phải cho xe đi trong một làn đường và chỉ được chuyển làn đường ở những nơi cho phép; mỗi lần chuyển làn đường chỉ được phép chuyển sang một làn đường liền kề; khi chuyển làn đường phải có tín hiệu báo trước; phải quan sát bảo đảm khoảng cách an toàn với xe phía trước, phía sau và hai bên mới được chuyển làn.",
+        "url": null,
+        "source_file": "Doc/36_2024_QH15_444251.docx – văn bản Luật do nhóm dự án cung cấp (Quốc hội thông qua 27/6/2024, hiệu lực từ 01/01/2025)",
+        "checked_date": null,
+        "reviewer": null
+      }
     },
     {
       "code": "COLLISION",
@@ -48,8 +70,36 @@
     {
       "code": "RED_LIGHT",
       "title": "Đi qua vạch dừng khi đèn đỏ",
-      "text": "TODO: CẦN CĂN CỨ",
-      "basis": null
+      "text": "Bạn đã đi qua vạch dừng khi đèn đỏ. Đèn đỏ là cấm đi. Hãy để ý đèn từ xa, giảm tốc sớm và dừng hẳn trước vạch dừng, chờ đèn xanh rồi mới đi.",
+      "basis": {
+        "type": "law",
+        "document": "Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15",
+        "issuer": "Quốc hội",
+        "article": "Điều 11",
+        "clause": "khoản 4, điểm c",
+        "excerpt": "Tín hiệu đèn màu đỏ là cấm đi.",
+        "url": null,
+        "source_file": "Doc/36_2024_QH15_444251.docx – văn bản Luật do nhóm dự án cung cấp (Quốc hội thông qua 27/6/2024, hiệu lực từ 01/01/2025)",
+        "checked_date": null,
+        "reviewer": null
+      }
+    },
+    {
+      "code": "YELLOW_LIGHT",
+      "title": "Không dừng lại trước vạch khi đèn vàng",
+      "text": "Đèn đã chuyển vàng khi bạn còn đủ xa để dừng êm, nhưng bạn vẫn đi qua vạch dừng. Đèn vàng là phải dừng lại trước vạch dừng; chỉ khi đang đi trên vạch dừng hoặc đã qua vạch thì mới được đi tiếp. Thấy đèn vàng, đừng cố tăng ga cho kịp – hãy nhả ga và phanh. (Trong trò chơi, bạn chỉ bị nhắc khi lúc đèn chuyển vàng bạn còn đủ quãng để phanh êm.)",
+      "basis": {
+        "type": "law",
+        "document": "Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15",
+        "issuer": "Quốc hội",
+        "article": "Điều 11",
+        "clause": "khoản 4, điểm b",
+        "excerpt": "Tín hiệu đèn màu vàng phải dừng lại trước vạch dừng; trường hợp đang đi trên vạch dừng hoặc đã đi qua vạch dừng mà tín hiệu đèn màu vàng thì được đi tiếp; trường hợp tín hiệu đèn màu vàng nhấp nháy, người điều khiển phương tiện tham gia giao thông đường bộ được đi nhưng phải quan sát, giảm tốc độ hoặc dừng lại nhường đường cho người đi bộ, xe lăn của người khuyết tật qua đường hoặc các phương tiện khác;",
+        "url": null,
+        "source_file": "Doc/36_2024_QH15_444251.docx – văn bản Luật do nhóm dự án cung cấp (Quốc hội thông qua 27/6/2024, hiệu lực từ 01/01/2025)",
+        "checked_date": null,
+        "reviewer": null
+      }
     },
     {
       "code": "MOTORBIKE_SPOTTED",
@@ -86,15 +136,16 @@
     {
       "code": "TURN_WITH_BIKE_RIGHT",
       "title": "Rẽ phải khi có xe máy sát bên phải",
-      "text": "Bạn rẽ phải trong lúc có xe máy ở sát bên phải xe. Khi rẽ, đuôi rơ-moóc cắt vào phía trong cua nên xe máy đó rất dễ bị cuốn vào. Trước khi rẽ, hãy nhìn gương phải và gương cầu lồi; thấy xe máy thì chờ xe đi qua rồi mới rẽ.",
+      "text": "Bạn rẽ phải trong lúc có xe máy ở sát bên phải xe. Khi rẽ, đuôi rơ-moóc cắt vào phía trong cua nên xe máy đó rất dễ bị cuốn vào. Chỉ được chuyển hướng khi không gây trở ngại hoặc nguy hiểm cho người, phương tiện khác. Trước khi rẽ, hãy nhìn gương phải và gương cầu lồi; thấy xe máy thì chờ xe đi qua rồi mới rẽ.",
       "basis": {
-        "type": "safety_skill",
-        "document": null,
-        "issuer": null,
-        "article": null,
-        "clause": null,
-        "excerpt": null,
+        "type": "law",
+        "document": "Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15",
+        "issuer": "Quốc hội",
+        "article": "Điều 15",
+        "clause": "khoản 3",
+        "excerpt": "Khi chuyển hướng, người lái xe, người điều khiển xe máy chuyên dùng phải nhường đường cho người đi bộ, xe thô sơ, xe đi ngược chiều và chỉ chuyển hướng khi không gây trở ngại hoặc nguy hiểm cho người, phương tiện khác.",
         "url": null,
+        "source_file": "Doc/36_2024_QH15_444251.docx – văn bản Luật do nhóm dự án cung cấp (Quốc hội thông qua 27/6/2024, hiệu lực từ 01/01/2025)",
         "checked_date": null,
         "reviewer": null
       }
@@ -102,15 +153,16 @@
     {
       "code": "HARSH_STEERING",
       "title": "Vào cua quá nhanh",
-      "text": "Bạn vẫn giữ ga khi tới chỗ rẽ nên xe phải tự phanh gấp. Xe container dài và nặng: hãy nhả ga, phanh từ xa để vào cua thật chậm – rơ-moóc đi êm hơn và bạn có thời gian nhìn gương.",
+      "text": "Bạn vẫn giữ ga khi tới chỗ rẽ nên xe phải tự phanh gấp. Trước khi chuyển hướng phải quan sát và giảm tốc độ. Xe container dài và nặng: hãy nhả ga, phanh từ xa để vào cua thật chậm – rơ-moóc đi êm hơn và bạn có thời gian nhìn gương.",
       "basis": {
-        "type": "safety_skill",
-        "document": null,
-        "issuer": null,
-        "article": null,
-        "clause": null,
-        "excerpt": null,
+        "type": "law",
+        "document": "Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15",
+        "issuer": "Quốc hội",
+        "article": "Điều 15",
+        "clause": "khoản 2",
+        "excerpt": "Trước khi chuyển hướng, người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, bảo đảm khoảng cách an toàn với xe phía sau, giảm tốc độ và có tín hiệu báo hướng rẽ hoặc có tín hiệu bằng tay theo hướng rẽ đối với xe thô sơ không có đèn báo hướng rẽ, chuyển dần sang làn gần nhất với hướng rẽ. Tín hiệu báo hướng rẽ hoặc tín hiệu bằng tay phải sử dụng liên tục trong quá trình chuyển hướng. Khi bảo đảm an toàn, không gây trở ngại cho người và phương tiện khác mới được chuyển hướng.",
         "url": null,
+        "source_file": "Doc/36_2024_QH15_444251.docx – văn bản Luật do nhóm dự án cung cấp (Quốc hội thông qua 27/6/2024, hiệu lực từ 01/01/2025)",
         "checked_date": null,
         "reviewer": null
       }

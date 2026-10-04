@@ -47,8 +47,8 @@ export function DriverViewDiagram({ className = "" }: { className?: string }) {
           opacity={0.85}
         />
       ))}
-      {/* Vạch chia 2 làn con của làn xe máy */}
-      <line x1={LANE} x2={LANE} y1={-F1} y2={-F0} stroke="#F5F5F0" strokeWidth={0.08} strokeDasharray="0.6 1" opacity={0.5} />
+      {/* Vạch đứt chia 2 làn xe máy (như trên đường trong trò chơi) */}
+      <line x1={LANE} x2={LANE} y1={-F1} y2={-F0} stroke="#F5F5F0" strokeWidth={0.15} strokeDasharray="1.6 1.2" opacity={0.85} />
       {cells.map((c) => (
         <rect
           key={`${c.fwd}:${c.lat}`}

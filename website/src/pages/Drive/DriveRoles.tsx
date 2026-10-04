@@ -112,7 +112,7 @@ export default function DriveRoles() {
                   <Key>W</Key> / <Key>↑</Key> ga · <Key>S</Key> / <Key>↓</Key> phanh
                 </li>
                 <li className="flex flex-wrap items-center gap-2">
-                  <Key>A</Key> / <Key>←</Key> và <Key>D</Key> / <Key>→</Key> lượn sang làn con bên cạnh
+                  <Key>A</Key> / <Key>←</Key> và <Key>D</Key> / <Key>→</Key> lượn sang làn bên cạnh
                 </li>
                 <li className="flex flex-wrap items-center gap-2">
                   <Key>Q</Key> / <Key>E</Key> bật, tắt xi nhan · <Key>Esc</Key> tạm dừng
@@ -121,7 +121,7 @@ export default function DriveRoles() {
             </div>
           </div>
           <p className="mt-6 rounded-2xl bg-primary-soft p-4">
-            Mỗi lần bấm chuyển làn, xe tự lượn mượt sang làn bên cạnh (xe máy: làn con, khoảng 1 giây; container: làn ô tô, khoảng 4–5 giây).
+            Mỗi lần bấm chuyển làn, xe tự lượn mượt sang làn bên cạnh (xe máy: một trong 2 làn xe máy, khoảng 1 giây; container: làn ô tô, khoảng 4–5 giây). Nhớ bật xi nhan trước khi chuyển làn.
             Tới ngã tư, qua vạch dừng lúc đang bật xi nhan phải thì xe rẽ phải, không bật thì đi thẳng. Chế độ tự lái của container chỉ cần
             bấm nút <b>CÓ XE!</b> (máy tính: phím Space) mỗi khi thấy xe máy sát xe.
           </p>

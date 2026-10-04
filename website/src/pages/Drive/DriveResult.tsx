@@ -33,6 +33,8 @@ function caption(reason: DangerReason, bike: boolean): string {
       return "Chuyển làn khi làn bên cạnh không đủ khoảng trống.";
     case "red_light":
       return "Đi qua vạch dừng khi đèn đỏ.";
+    case "yellow_light":
+      return "Đèn vàng mà vẫn đi qua vạch dừng dù còn kịp dừng.";
     case "hidden":
       return bike ? "Bạn đang ở chỗ tài xế xe container KHÔNG nhìn thấy." : "Có xe máy ở chỗ bạn – tài xế – KHÔNG nhìn thấy.";
     case "convex":
@@ -235,6 +237,12 @@ export function DriveResult({
                     </p>
                     {info && <p className="mt-1">{info.text}</p>}
                     {line && <p className="mt-2 text-sm text-muted">{line}</p>}
+                    {line && info?.basis?.excerpt && (
+                      <details className="mt-1 text-sm">
+                        <summary className="cursor-pointer font-bold text-muted">Xem nguyên văn</summary>
+                        <blockquote className="mt-1 border-l-4 border-line pl-3 italic">{info.basis.excerpt}</blockquote>
+                      </details>
+                    )}
                   </li>
                 );
               })}

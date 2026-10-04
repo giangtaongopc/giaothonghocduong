@@ -113,6 +113,8 @@ export type SimEventKind =
   | "enterJunction"
   /** Xe người chơi qua vạch dừng khi đèn đỏ. */
   | "redLight"
+  /** Xe người chơi qua vạch dừng khi đèn vàng (lớp chấm điểm xét còn kịp dừng êm hay không). */
+  | "yellowLight"
   /** Xe người chơi bắt đầu chạm một xe khác. */
   | "collision"
   /** Lệnh chuyển làn của người chơi bị bỏ qua (reason cho biết vì sao). */
@@ -838,7 +840,9 @@ export class TrafficSim {
       } else if (nxt.junction !== null && isPlayer) {
         const jn = this.approachJn[v.lane.index];
         if (jn) {
-          if (jn.light(v.lane).color === "red") this.emit("redLight", v.id);
+          const color = jn.light(v.lane).color;
+          if (color === "red") this.emit("redLight", v.id);
+          else if (color === "yellow") this.emit("yellowLight", v.id);
           // Chưa được cấp ô mà vẫn đi → giữ cưỡng bức để xe máy tính không lao vào
           if (!v.res || v.res.path.conn !== nxt) jn.claim(v, nxt);
         }

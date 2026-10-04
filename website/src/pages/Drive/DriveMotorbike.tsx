@@ -46,7 +46,7 @@ import { DriveFallback } from "./DriveFallback";
 
 const BLOCK_TEXT: Record<LaneBlockReason, string | null> = {
   maneuvering: null,
-  no_lane: "Bạn đã ở làn con ngoài cùng của làn xe máy.",
+  no_lane: "Bạn đã ở làn ngoài cùng của 2 làn xe máy.",
   junction: "Không chuyển làn khi đang qua ngã tư.",
   too_close: "Sắp tới vạch dừng – không kịp chuyển làn an toàn.",
   solid_line: "Đoạn kẻ vạch liền gần ngã tư – xe không chuyển làn ở đây.",
@@ -260,7 +260,7 @@ function Intro({ touch, onStart, onBack }: { touch: boolean; onStart: () => void
               Giữ nút <b className="text-safe-ink">GA</b> (phải) để chạy, giữ <b className="text-danger-ink">PHANH</b> (trái) để dừng.
             </li>
             <li>
-              Chạm <b>Sang trái / Sang phải</b>: xe tự lượn sang làn con bên cạnh trong khoảng 1 giây.
+              Chạm <b>Sang trái / Sang phải</b>: xe tự lượn sang làn xe máy bên cạnh trong khoảng 1 giây. Nhớ bật xi nhan trước khoảng 1 giây.
             </li>
             <li>
               Chạm <b>Xi nhan</b> để bật, chạm lần nữa để tắt. Qua vạch dừng lúc đang bật xi nhan phải thì xe rẽ phải.
@@ -272,7 +272,7 @@ function Intro({ touch, onStart, onBack }: { touch: boolean; onStart: () => void
               <Key>W</Key>/<Key>↑</Key> ga · <Key>S</Key>/<Key>↓</Key> phanh
             </li>
             <li className="flex flex-wrap items-center gap-1.5">
-              <Key>A</Key>/<Key>←</Key> <Key>D</Key>/<Key>→</Key> lượn sang làn con bên cạnh (khoảng 1 giây)
+              <Key>A</Key>/<Key>←</Key> <Key>D</Key>/<Key>→</Key> lượn sang làn xe máy bên cạnh (khoảng 1 giây) – bật xi nhan trước khoảng 1 giây
             </li>
             <li className="flex flex-wrap items-center gap-1.5">
               <Key>Q</Key>/<Key>E</Key> bật / tắt xi nhan trái, phải · <Key>Esc</Key> tạm dừng
@@ -281,7 +281,7 @@ function Intro({ touch, onStart, onBack }: { touch: boolean; onStart: () => void
           </ul>
         )}
         <p className="mt-4 text-sm text-muted">
-          Khi trên màn hình hiện <b className="text-danger-ink">“Tài xế container KHÔNG thấy bạn!”</b> là bạn đang ở vùng mù – hãy lùi lại phía sau. Xe máy chỉ đi trong làn sát lề (2 làn con). Bản thử nghiệm: điểm chưa lưu lên bảng xếp hạng.
+          Khi trên màn hình hiện <b className="text-danger-ink">“Tài xế container KHÔNG thấy bạn!”</b> là bạn đang ở vùng mù – hãy lùi lại phía sau. Xe máy đi trong 2 làn xe máy sát lề (giữa có vạch đứt). Đèn vàng: dừng trước vạch nếu còn kịp. Bản thử nghiệm: điểm chưa lưu lên bảng xếp hạng.
           {touch && " Xoay ngang điện thoại để nhìn rộng hơn (không bắt buộc)."}
         </p>
         <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto]">

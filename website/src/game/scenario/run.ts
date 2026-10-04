@@ -57,6 +57,7 @@ export const DANGER = {
   turn_bike: 90,
   unsafe_lane: 70,
   red_light: 65,
+  yellow_light: 55,
   hidden: 60,
   harsh: 50,
   convex: 40,
@@ -117,9 +118,9 @@ const VIS_RANK: Record<BikeVisibility, number> = { seen: 0, convex: 1, hidden: 2
 
 /** Mã được ghi ở từng vai / cách chơi. */
 function allowedCodes(role: DriveRole, autopilot: boolean): ReadonlySet<DriveCode> {
-  if (role === "motorbike") return new Set<DriveCode>(["IN_BLIND_ZONE", "LANE_CHANGE_NO_SIGNAL", "LANE_CHANGE_UNSAFE", "COLLISION", "RED_LIGHT"]);
+  if (role === "motorbike") return new Set<DriveCode>(["IN_BLIND_ZONE", "LANE_CHANGE_NO_SIGNAL", "LANE_CHANGE_UNSAFE", "COLLISION", "RED_LIGHT", "YELLOW_LIGHT"]);
   if (autopilot) return new Set<DriveCode>(["MOTORBIKE_SPOTTED", "MOTORBIKE_MISSED"]);
-  return new Set<DriveCode>(["TURN_WITH_BIKE_RIGHT", "HARSH_STEERING", "COLLISION", "RED_LIGHT", "LANE_CHANGE_NO_SIGNAL", "LANE_CHANGE_UNSAFE"]);
+  return new Set<DriveCode>(["TURN_WITH_BIKE_RIGHT", "HARSH_STEERING", "COLLISION", "RED_LIGHT", "YELLOW_LIGHT", "LANE_CHANGE_NO_SIGNAL", "LANE_CHANGE_UNSAFE"]);
 }
 
 function bodyCenter(v: Vehicle): { x: number; y: number } {
@@ -128,6 +129,16 @@ function bodyCenter(v: Vehicle): { x: number; y: number } {
 }
 
 const round1 = (x: number) => Math.round(x * 10) / 10;
+
+/**
+ * Đèn vàng: còn dừng được trước vạch bằng mức phanh êm `bComfort` không (cùng công thức junction.ts dùng cho xe máy
+ * tính: gia tốc cần để dừng cách vạch 0,5 m không vượt mức phanh thoải mái của loại xe).
+ */
+export function yellowStoppable(dist: number, v: number, bComfort: number): boolean {
+  const d = dist - 0.5;
+  if (d <= 0) return false;
+  return (v * v) / (2 * d) <= bComfort;
+}
 const clamp = (x: number, lo: number, hi: number) => (x < lo ? lo : x > hi ? hi : x);
 
 export class DriveRun {
@@ -160,6 +171,8 @@ export class DriveRun {
   private spike = 0;
   private spikeReason: DangerReason = "";
   private pendingTurnCheck = false;
+  /** Lúc người chơi thấy đèn chuyển vàng ở làn vào nút: khoảng cách tới vạch và tốc độ khi đó. */
+  private yellowSeen: { lane: string; dist: number; v: number } | null = null;
   private harshT = 0;
   private harshArmed = true;
   private readonly spottedIds = new Set<number>();
@@ -338,6 +351,16 @@ export class DriveRun {
         this.add("RED_LIGHT");
         this.bump(DANGER.red_light, "red_light");
         break;
+      case "yellowLight": {
+        // Điều 11 khoản 4 điểm b: đèn vàng phải dừng trước vạch dừng. Chỉ tính lỗi khi lúc đèn chuyển vàng người chơi
+        // còn dừng được bằng phanh êm – đúng ngưỡng xe máy tính dùng để quyết định dừng (junction.ts)
+        const y = this.yellowSeen;
+        if (y && y.lane === pv.lane.id && yellowStoppable(y.dist, y.v, pv.spec.idm.b)) {
+          this.add("YELLOW_LIGHT");
+          this.bump(DANGER.yellow_light, "yellow_light");
+        }
+        break;
+      }
       case "collision": {
         this.add("COLLISION");
         this.bump(DANGER.collision, "collision");
@@ -359,6 +382,7 @@ export class DriveRun {
     const v = p.vehicle;
     this.trackLeg(v);
     if (this.finished) return;
+    this.trackYellow(v);
     for (const s of this.situations) if (s.phase !== "done") this.direct(s);
     if (this.role === "container") {
       this.checkHarsh();
@@ -474,6 +498,17 @@ export class DriveRun {
     const max = a.lane.speedLimit;
     const goal = clamp(pv.v + clamp(PACE_GAIN * err, -PACE_MAX_DROP, PACE_MAX_GAIN), MIN_V0, max);
     a.v0 += clamp(goal - a.v0, -PACE_RATE * DT, PACE_RATE * DT);
+  }
+
+  /** Ghi lại khoảng cách / tốc độ lúc người chơi thấy đèn của làn mình chuyển vàng (lần đầu trong pha vàng đó). */
+  private trackYellow(v: Vehicle): void {
+    const conn = v.nextLane;
+    const jn = conn?.junction && v.lane.junction === null ? this.world.sim.junctions.find((j) => j.g.id === conn.junction) : undefined;
+    if (!jn || jn.light(v.lane).color !== "yellow") {
+      this.yellowSeen = null;
+      return;
+    }
+    if (!this.yellowSeen || this.yellowSeen.lane !== v.lane.id) this.yellowSeen = { lane: v.lane.id, dist: v.lane.length - v.s, v: v.v };
   }
 
   private release(s: Situation): void {

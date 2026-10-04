@@ -27,9 +27,28 @@ describe("feedback.json", () => {
     expect(Object.keys(FEEDBACK).sort()).toEqual([...DRIVE_CODES].sort());
   });
 
-  it("tệp thật: lỗi chỉ còn ở các mục đang chờ thầy cô gửi trích đoạn luật", () => {
-    const pending = new Set(["LANE_CHANGE_NO_SIGNAL", "LANE_CHANGE_UNSAFE", "RED_LIGHT"]);
-    for (const e of checkFeedbackFile().filter((i) => i.level === "error")) expect(pending.has(e.code), `${e.code}: ${e.message}`).toBe(true);
+  it("tệp thật: đạt kiểm tra căn cứ (không còn lỗi chặn build)", () => {
+    expect(checkFeedbackFile().filter((i) => i.level === "error")).toEqual([]);
+  });
+
+  it("các lỗi về chuyển làn, đèn tín hiệu, chuyển hướng có căn cứ Luật 36/2024/QH15 kèm trích đoạn", () => {
+    const expected: Record<string, [string, string]> = {
+      LANE_CHANGE_NO_SIGNAL: ["Điều 13", "khoản 2"],
+      LANE_CHANGE_UNSAFE: ["Điều 13", "khoản 2"],
+      RED_LIGHT: ["Điều 11", "khoản 4, điểm c"],
+      YELLOW_LIGHT: ["Điều 11", "khoản 4, điểm b"],
+      TURN_WITH_BIKE_RIGHT: ["Điều 15", "khoản 3"],
+      HARSH_STEERING: ["Điều 15", "khoản 2"],
+    };
+    for (const [code, [article, clause]] of Object.entries(expected)) {
+      const b = FEEDBACK[code as keyof typeof FEEDBACK]?.basis;
+      expect(b?.type, code).toBe("law");
+      expect(b?.document, code).toContain("36/2024/QH15");
+      expect([b?.article, b?.clause], code).toEqual([article, clause]);
+      expect((b?.excerpt ?? "").length, code).toBeGreaterThan(20);
+    }
+    expect(FEEDBACK.RED_LIGHT?.basis?.excerpt).toBe("Tín hiệu đèn màu đỏ là cấm đi.");
+    expect(FEEDBACK.LANE_CHANGE_NO_SIGNAL?.basis?.excerpt).toContain("khi chuyển làn đường phải có tín hiệu báo trước");
   });
 
   it("dòng 'Căn cứ' chỉ hiện với luật / khuyến cáo chính thức", () => {
