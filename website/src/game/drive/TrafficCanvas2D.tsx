@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { Network } from "../traffic/network";
 import type { TrafficSim } from "../traffic/sim";
+import { prefersReducedMotion } from "@/lib/webgl";
 import { drawRoad, fillPoly, LIGHT_COLORS, ROAD_COLORS, TYPE_COLORS, type Project } from "./draw2d";
 import { roadLayout } from "./roadLayout";
 const CELL_COLORS = ["#FF6B6B", "#4DABF7", "#51CF66", "#FCC419", "#CC5DE8", "#FF922B", "#22B8CF", "#F06595"];
@@ -32,6 +33,7 @@ export function TrafficCanvas2D({ sim, net, speed, paused, showCells = false, cl
     if (!canvas || !ctx) return;
     let raf = 0;
     let last = performance.now();
+    const steady = prefersReducedMotion();
 
     const frame = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
@@ -80,7 +82,7 @@ export function TrafficCanvas2D({ sim, net, speed, paused, showCells = false, cl
         ctx.globalAlpha = 1;
       }
 
-      const blinkOn = Math.floor(sim.time / 0.4) % 2 === 0;
+      const blinkOn = steady || Math.floor(sim.time / 0.4) % 2 === 0;
       for (const v of sim.vehicles) {
         ctx.fillStyle = TYPE_COLORS[v.type];
         for (let k = 0; k < v.obbCount; k++) quad(v.corners.slice(k * 8, k * 8 + 8));

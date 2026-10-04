@@ -1,15 +1,16 @@
 // Phần dùng chung của các trang lái góc nhìn thứ nhất (xe máy, container): phiên chơi (dựng mô phỏng, lượt chơi
 // có chặng + tình huống điểm mù + chấm điểm (GĐ5), tạm dừng, va chạm, bậc chất lượng tự hạ khi máy chậm, khoá
-// khung hình ở bậc thấp) và giao diện (HUD, nút cảm ứng, menu tạm dừng, hiệu ứng va chạm, màn chờ, chế độ dự
-// phòng khi không có WebGL).
+// khung hình ở bậc thấp, nhật ký hiệu năng + phát hiện máy quá yếu / mất đồ hoạ 3D (GĐ6)) và giao diện (HUD, nút
+// cảm ứng, menu tạm dừng, hiệu ứng va chạm, màn chờ, bảng hiệu năng cho thầy cô).
 
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
-import { useThree } from "@react-three/fiber";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useSearchParams } from "react-router";
+import { useThree, type RootState } from "@react-three/fiber";
 import { ArrowBigLeft, ArrowBigRight, ArrowLeft, ChevronsLeft, ChevronsRight, EyeOff, Flag, Gauge, Pause, Play, RotateCcw, TriangleAlert } from "lucide-react";
 import { DriveInput, useKeyboardDrive } from "@/game/drive/input";
 import type { HudState } from "@/game/drive/rigShared";
 import { AUTO_MIN_FPS, AUTO_WINDOW, loadQuality, lowerTier, QUALITY, QUALITY_TIERS, saveQuality, type QualityTier } from "@/game/drive/quality";
+import { deviceInfo, newPerfLog, perfReport, WEAK_FPS, WEAK_WINDOW, type PerfLog } from "@/game/drive/perfLog";
 import type { DriveRole } from "@/game/logic/scoring";
 import type { BikeVisibility } from "@/game/drive/driverView";
 import { DriveRun, type DriveRunResult } from "@/game/scenario/run";
@@ -18,6 +19,7 @@ import type { LaneBlockReason } from "@/game/traffic/player";
 import type { SimEvent } from "@/game/traffic/sim";
 import { hasWebGL, prefersReducedMotion } from "@/lib/webgl";
 import { Button, Spinner } from "@/components/ui";
+import type { FallbackReason } from "./DriveFallback";
 
 export type { DriveWorld } from "@/game/scenario/worlds";
 
@@ -79,6 +81,8 @@ export function useDriveSession(o: SessionOptions) {
   const [result, setResult] = useState<DriveRunResult | null>(null);
   const [runHud, setRunHud] = useState<RunHud>({ leg: 0, legs: 1, turn: "straight", blind: null, spotted: 0 });
   const [failed, setFailed] = useState(false);
+  /** Máy quá chậm / trình duyệt tắt đồ hoạ 3D giữa chừng → hiện chế độ dự phòng. */
+  const [fallback, setFallback] = useState<FallbackReason | null>(null);
   const [phase, setPhase] = useState<"intro" | "play" | "result">("intro");
   const [paused, setPaused] = useState(false);
   const [crashAt, setCrashAt] = useState(0);
@@ -94,6 +98,9 @@ export function useDriveSession(o: SessionOptions) {
   const hintShown = useRef(0);
   const lastApproach = useRef<string | null>(null);
   const slowSeconds = useRef(0);
+  const weakSeconds = useRef(0);
+  const weakDismissed = useRef(false);
+  const perfLog = useRef<PerfLog>(newPerfLog(tier));
   const opts = useRef(o);
   opts.current = o;
 
@@ -136,7 +143,7 @@ export function useDriveSession(o: SessionOptions) {
   }, [world, run, params]);
 
   const crashed = crashAt > 0;
-  const running = phase === "play" && !paused && !crashed && !fade;
+  const running = phase === "play" && !paused && !crashed && !fade && !fallback;
 
   // Lượt chơi: hết chặng → mờ màn hình rồi sang nhánh mới; hết lượt → màn kết quả
   useEffect(() => {
@@ -273,6 +280,9 @@ export function useDriveSession(o: SessionOptions) {
     setTier(t);
     saveQuality(t);
     slowSeconds.current = 0;
+    weakSeconds.current = 0;
+    const tiers = perfLog.current.tiers;
+    if (tiers[tiers.length - 1] !== t) tiers.push(t);
   }, []);
 
   // Hiệu năng mỗi giây: hiện số liệu (nếu bật) + tự hạ một bậc khi FPS thấp kéo dài lúc đang chơi
@@ -285,6 +295,17 @@ export function useDriveSession(o: SessionOptions) {
       setPerf((p) => (p && Math.round(p.fps) === Math.round(fps) && p.calls === calls ? p : { fps, calls }));
       if (!runningRef.current) {
         slowSeconds.current = 0;
+        weakSeconds.current = 0;
+        return;
+      }
+      perfLog.current.fps.push(fps);
+      if (calls > 0) perfLog.current.calls.push(calls);
+      // Đã ở bậc thấp nhất mà vẫn rất chậm → mời xem chế độ dự phòng (hỏi một lần)
+      weakSeconds.current = tierRef.current === "low" && fps < WEAK_FPS ? weakSeconds.current + 1 : 0;
+      if (weakSeconds.current >= WEAK_WINDOW && !weakDismissed.current) {
+        weakSeconds.current = 0;
+        input.releaseAll();
+        setFallback("slow");
         return;
       }
       slowSeconds.current = fps < AUTO_MIN_FPS ? slowSeconds.current + 1 : 0;
@@ -297,10 +318,45 @@ export function useDriveSession(o: SessionOptions) {
         }
       }
     },
-    [changeTier, showToast],
+    [changeTier, showToast, input],
+  );
+
+  /** Khi Canvas sẵn sàng: đọc tên GPU (ghi vào nhật ký hiệu năng). */
+  const onCanvasCreated = useCallback((state: RootState) => {
+    try {
+      const gl = state.gl.getContext();
+      const ext = gl.getExtension("WEBGL_debug_renderer_info");
+      perfLog.current.gpu = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    } catch {
+      /* trình duyệt không cho đọc */
+    }
+  }, []);
+
+  /** Trình duyệt tắt đồ hoạ 3D giữa chừng (thiếu bộ nhớ…) → chế độ dự phòng, có nút thử lại. */
+  const onContextLost = useCallback(() => {
+    input.releaseAll();
+    setFallback("lost");
+  }, [input]);
+
+  /** Từ chế độ dự phòng quay lại bản 3D (máy chậm: không hỏi lại; mất đồ hoạ: dựng lại Canvas) – dừng chờ người chơi. */
+  const back3D = useCallback(() => {
+    weakDismissed.current = true;
+    setFallback(null);
+    setPaused(true);
+  }, []);
+
+  /** Bản tóm tắt hiệu năng để thầy cô sao chép. */
+  const perfText = useCallback(
+    () => perfReport(perfLog.current, { role: opts.current.role === "motorbike" ? "Vai xe máy" : "Vai tài xế container", date: new Date(), device: deviceInfo() }),
+    [],
   );
 
   return {
+    fallback,
+    back3D,
+    onCanvasCreated,
+    onContextLost,
+    perfText,
     world,
     run,
     result,
@@ -332,6 +388,24 @@ export function useDriveSession(o: SessionOptions) {
     togglePause,
     onRouteEnd,
   };
+}
+
+/**
+ * Theo dõi trình duyệt tắt đồ hoạ 3D (webglcontextlost) của Canvas đang dùng. Gỡ theo dõi NGAY khi Canvas bị tháo
+ * (useLayoutEffect) – lúc đổi bậc chất lượng, Canvas cũ chủ động huỷ ngữ cảnh WebGL, không phải lỗi.
+ */
+export function ContextLossWatch({ onLost }: { onLost: () => void }) {
+  const gl = useThree((st) => st.gl);
+  useLayoutEffect(() => {
+    const el = gl.domElement;
+    const lost = (e: Event) => {
+      e.preventDefault();
+      onLost();
+    };
+    el.addEventListener("webglcontextlost", lost);
+    return () => el.removeEventListener("webglcontextlost", lost);
+  }, [gl, onLost]);
+  return null;
 }
 
 /** Khoá số khung hình/giây (bậc thấp: 30) – Canvas dùng frameloop="demand", thành phần này gọi vẽ đều đặn. */
@@ -585,7 +659,41 @@ export function Key({ children }: { children: ReactNode }) {
   return <kbd className="inline-flex min-w-8 items-center justify-center rounded-lg border-2 border-ink/20 border-b-4 bg-white px-1.5 py-0.5 font-mono text-sm font-bold">{children}</kbd>;
 }
 
-/** Menu tạm dừng: chơi tiếp, chơi lại, thoát, chất lượng đồ hoạ, các tuỳ chọn riêng của từng vai. */
+/** Kết quả đo hiệu năng để thầy cô ghi lại / gửi đi (nghiệm thu GĐ6: đo FPS trên điện thoại thật). */
+export function PerfReport({ text }: { text: string }) {
+  const [copied, setCopied] = useState<"" | "ok" | "manual">("");
+  return (
+    <details className="rounded-2xl border border-line bg-white px-3 py-1 text-left">
+      <summary className="flex min-h-11 cursor-pointer items-center font-bold">Hiệu năng (cho thầy cô ghi lại)</summary>
+      <textarea
+        readOnly
+        value={text}
+        rows={8}
+        onFocus={(e) => e.currentTarget.select()}
+        aria-label="Kết quả đo hiệu năng"
+        className="mt-1 w-full rounded-xl border border-line bg-cream p-2 font-mono text-xs leading-relaxed"
+      />
+      <div className="mb-2 mt-2 flex flex-wrap items-center gap-3">
+        <Button
+          variant="secondary"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(text);
+              setCopied("ok");
+            } catch {
+              setCopied("manual");
+            }
+          }}
+        >
+          {copied === "ok" ? "Đã sao chép" : "Sao chép kết quả"}
+        </Button>
+        {copied === "manual" && <span className="text-sm text-muted">Máy không cho tự sao chép – chạm vào ô chữ, chọn hết rồi sao chép.</span>}
+      </div>
+    </details>
+  );
+}
+
+/** Menu tạm dừng: chơi tiếp, chơi lại, thoát, chất lượng đồ hoạ, các tuỳ chọn riêng của từng vai, bảng hiệu năng. */
 export function PauseMenu({
   tier,
   onTier,
@@ -594,6 +702,7 @@ export function PauseMenu({
   onExit,
   showFps,
   onShowFps,
+  report,
   children,
 }: {
   tier: QualityTier;
@@ -603,6 +712,7 @@ export function PauseMenu({
   onExit: () => void;
   showFps: boolean;
   onShowFps: (v: boolean) => void;
+  report?: ReactNode;
   children?: ReactNode;
 }) {
   return (
@@ -639,6 +749,7 @@ export function PauseMenu({
         {children}
         <Toggle checked={showFps} onChange={onShowFps} label="Hiện số khung hình/giây (FPS)" />
       </div>
+      {report && <div className="mt-4">{report}</div>}
     </Overlay>
   );
 }
@@ -648,27 +759,6 @@ export function LoadingScreen({ tip }: { tip: string }) {
     <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-cream p-6 text-center">
       <Spinner label="Đang dựng đường phố và dòng xe…" />
       <p className="max-w-sm text-muted">{tip}</p>
-    </div>
-  );
-}
-
-export function NoWebGL() {
-  return (
-    <div className="fixed inset-0 flex items-center justify-center bg-cream p-6">
-      <div className="card max-w-md p-6 text-center">
-        <h1 className="text-2xl">Máy chưa chạy được chế độ lái 3D</h1>
-        <p className="mt-3 text-muted">
-          Trình duyệt này không hỗ trợ WebGL nên không vẽ được góc nhìn người lái. Bạn vẫn có thể tìm hiểu vùng điểm mù của xe lớn qua trang chuyên đề.
-        </p>
-        <div className="mt-5 grid gap-3">
-          <Link to="/chuyen-de/diem-mu" className="inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-5 font-bold text-ink">
-            Xem chuyên đề Điểm mù
-          </Link>
-          <Link to="/choi/lai-xe" className="font-bold text-muted underline underline-offset-4">
-            Quay lại
-          </Link>
-        </div>
-      </div>
     </div>
   );
 }

@@ -22,6 +22,7 @@ import { hasWebGL } from "@/lib/webgl";
 import { Button } from "@/components/ui";
 import {
   BlindWarning,
+  ContextLossWatch,
   CrashOverlay,
   FrameLimiter,
   Hud,
@@ -29,9 +30,9 @@ import {
   KeyLegend,
   LoadingScreen,
   MissionPill,
-  NoWebGL,
   PauseButton,
   PauseMenu,
+  PerfReport,
   readFlag,
   Toggle,
   TouchControls,
@@ -41,6 +42,7 @@ import {
   type SessionOptions,
 } from "./driveShared";
 import { DriveResult } from "./DriveResult";
+import { DriveFallback } from "./DriveFallback";
 
 const BLOCK_TEXT: Record<LaneBlockReason, string | null> = {
   maneuvering: null,
@@ -75,7 +77,7 @@ function MotorbikeGame({ onRestart }: { onRestart: () => void }) {
   const s = useDriveSession(SESSION);
   const [helmet, setHelmet] = useState(() => readFlag("tdm-drive-helmet", true));
 
-  if (!hasWebGL() || s.failed) return <NoWebGL />;
+  if (!hasWebGL() || s.failed) return <DriveFallback reason="no-webgl" role="motorbike" />;
   if (!s.world) return <LoadingScreen tip="Mẹo: Trước khi chuyển làn, nhìn gương và bật xi nhan." />;
   if (s.phase === "result" && s.result) {
     return (
@@ -85,9 +87,11 @@ function MotorbikeGame({ onRestart }: { onRestart: () => void }) {
         reduced={s.reduced}
         onRestart={onRestart}
         other={{ to: "/choi/lai-xe/container?tu-lai=1", label: "ghế tài xế container" }}
+        perfText={s.perfText()}
       />
     );
   }
+  if (s.fallback) return <DriveFallback reason={s.fallback} role="motorbike" onContinue={s.fallback === "slow" ? s.back3D : undefined} onRetry={s.fallback === "lost" ? s.back3D : undefined} />;
 
   const q = s.q;
   const dpr = Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, q.dpr);
@@ -95,7 +99,7 @@ function MotorbikeGame({ onRestart }: { onRestart: () => void }) {
 
   return (
     <div className="fixed inset-0 select-none overflow-hidden bg-[#E3F0F8]" style={{ touchAction: "none", WebkitTouchCallout: "none" }}>
-      <CanvasBoundary fallback={<NoWebGL />}>
+      <CanvasBoundary fallback={<DriveFallback reason="no-webgl" role="motorbike" />}>
         <div className="absolute inset-0" role="img" aria-label="Góc nhìn người lái xe máy: tay lái, đồng hồ tốc độ, hai gương chiếu hậu và dòng xe phía trước">
           <Canvas
             key={s.tier}
@@ -104,7 +108,9 @@ function MotorbikeGame({ onRestart }: { onRestart: () => void }) {
             frameloop={limited ? "demand" : "always"}
             camera={{ fov: MOTORBIKE_COCKPIT.fov, near: 0.05, far: 320, position: [0, 1.5, 0] }}
             gl={{ antialias: true, powerPreference: "high-performance" }}
+            onCreated={s.onCanvasCreated}
           >
+            <ContextLossWatch onLost={s.onContextLost} />
             {limited && <FrameLimiter fps={q.maxFps} />}
             <DriveScene
               world={s.world}
@@ -164,6 +170,7 @@ function MotorbikeGame({ onRestart }: { onRestart: () => void }) {
           onExit={() => navigate("/choi/lai-xe")}
           showFps={s.showFps}
           onShowFps={s.setShowFps}
+          report={<PerfReport text={s.perfText()} />}
         >
           <Toggle
             checked={helmet}

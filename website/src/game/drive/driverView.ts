@@ -263,8 +263,8 @@ export interface BikeNear {
 export function motorbikesNear(
   vehicles: readonly Vehicle[],
   truck: Vehicle,
-  near = 3,
-  ahead = 6,
+  near = NEAR_BODY,
+  ahead = AHEAD,
   cfg: TruckCabinConfig = TRUCK_CABIN,
 ): BikeNear[] {
   const out: BikeNear[] = [];
@@ -302,14 +302,27 @@ export interface BlindCell {
   vis: Exclude<BikeVisibility, "seen">;
 }
 
+/** Vùng "sát xe" mà trò chơi xét (chấm điểm, nút "CÓ XE!"): cách thân xe không quá NEAR_BODY m, hoặc trước đầu xe AHEAD m. */
+export const NEAR_BODY = 3;
+export const AHEAD = 6;
+
+/** Khoảng cách từ điểm (dọc a, ngang l trong khung của một khối) tới hình chữ nhật [a0, a1] × [−hw, hw]. */
+function rectDist(a: number, l: number, a0: number, a1: number, hw: number): number {
+  const da = a < a0 ? a0 - a : a > a1 ? a - a1 : 0;
+  const dl = Math.max(Math.abs(l) - hw, 0);
+  return Math.hypot(da, dl);
+}
+
 /**
  * Lưới vùng tài xế không thấy quanh xe container ở tư thế `pose` (chỉ phụ thuộc góc gập rơ-moóc so với đầu kéo):
  * mỗi ô là chỗ một xe máy (cùng hướng với đầu kéo) đặt tâm ở đó thì tài xế không thấy / chỉ thấy qua gương cầu
  * lồi. Tính hoàn toàn từ isVisibleToDriver – không vẽ tay. Bỏ các ô nằm dưới thân xe.
+ * near (m): chỉ giữ các ô cách thân xe không quá chừng này, hoặc ngay trước đầu xe trong AHEAD m – vùng "sát xe"
+ * mà trò chơi chấm điểm (xa hơn thì xe máy không còn ở cạnh xe container).
  */
 export function blindZoneCells(
   pose: VehiclePose,
-  opts: { cell?: number; fwd?: [number, number]; lat?: [number, number] } = {},
+  opts: { cell?: number; fwd?: [number, number]; lat?: [number, number]; near?: number } = {},
   cfg: TruckCabinConfig = TRUCK_CABIN,
 ): BlindCell[] {
   const cell = opts.cell ?? 1;
@@ -332,6 +345,12 @@ export function blindZoneCells(
       const ta = (x - p.kx) * tf + (y - p.ky) * ts;
       const tl = (x - p.kx) * ts - (y - p.ky) * tf;
       if (Math.abs(tl) < hw && ta <= TRAILER_RECT.vMax + 0.4 && ta >= TRAILER_RECT.vMin - 0.4) continue;
+      if (opts.near !== undefined) {
+        const body = TRUCK.width / 2;
+        const d = Math.min(rectDist(fwd, lat, -TRACTOR_HL * 2, 0, body), rectDist(ta, tl, TRAILER_RECT.vMin, TRAILER_RECT.vMax, body));
+        const ahead = fwd >= 0 && fwd <= AHEAD && Math.abs(lat) <= body + 1;
+        if (d > opts.near && !ahead) continue;
+      }
       const vis = motorbikeVisibility(x, y, p.h, p, cfg);
       if (vis !== "seen") out.push({ fwd, lat, vis });
     }

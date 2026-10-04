@@ -1,13 +1,14 @@
 // Phát lại khoảnh khắc nguy hiểm nhất nhìn từ trên cao (GĐ5, đặc tả 9.3): canvas 2D thường (không cần WebGL),
 // nội suy giữa các khung ghi 10 lần/giây, có lớp hiển thị vùng tài xế xe container không thấy – tính từ
 // isVisibleToDriver (blindZoneCells), KHÔNG vẽ tay.
-//  - Đỏ: tài xế không thấy xe máy ở đó; cam: chỉ thấy qua gương cầu lồi nhỏ.
+//  - Đỏ: tài xế không thấy xe máy ở đó; cam: chỉ thấy qua gương cầu lồi nhỏ. Chỉ tô vùng sát thân xe – chỗ trò chơi
+//    chấm điểm (motorbikesNear).
 //  - Khung nhìn đi theo xe người chơi, quay sao cho hướng đi của người chơi lúc nguy hiểm nhất là "lên trên".
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { angleDiff } from "../logic/geometry";
-import { blindZoneCells, type BlindCell } from "../drive/driverView";
+import { blindZoneCells, NEAR_BODY, type BlindCell } from "../drive/driverView";
 import { bodyCorners, drawRoad, fillPoly, LIGHT_COLORS, ROAD_COLORS, TYPE_COLORS, type Project } from "../drive/draw2d";
 import { roadLayout } from "../drive/roadLayout";
 import type { Network } from "../traffic/network";
@@ -22,6 +23,13 @@ function gridKey(v: ReplayVehicle): number {
   return Math.round(angleDiff(v.th, v.h) / GRID_STEP);
 }
 
+function computeGrid(k: number): BlindCell[] {
+  const h = Math.PI / 2;
+  const cells = blindZoneCells({ x: 0, y: 0, h, kx: 0, ky: -5, th: h + k * GRID_STEP }, { near: NEAR_BODY + 0.5 });
+  gridCache.set(k, cells);
+  return cells;
+}
+
 /** Lưới đã tính gần nhất với khoá k (tính thêm tối đa một lưới mỗi khung hình để không giật). */
 function gridFor(v: ReplayVehicle, budget: { left: number }): BlindCell[] | null {
   const k = gridKey(v);
@@ -29,10 +37,7 @@ function gridFor(v: ReplayVehicle, budget: { left: number }): BlindCell[] | null
   if (hit) return hit;
   if (budget.left > 0) {
     budget.left--;
-    const h = Math.PI / 2;
-    const cells = blindZoneCells({ x: 0, y: 0, h, kx: 0, ky: -5, th: h + k * GRID_STEP });
-    gridCache.set(k, cells);
-    return cells;
+    return computeGrid(k);
   }
   let best: BlindCell[] | null = null;
   let bestD = Infinity;
@@ -43,6 +48,47 @@ function gridFor(v: ReplayVehicle, budget: { left: number }): BlindCell[] | null
     }
   }
   return best;
+}
+
+/** Các xe container cần tô vùng mù trong một khung. */
+function focusTrucks(vehicles: readonly ReplayVehicle[], focus: ReplayCanvasProps["focus"]): ReplayVehicle[] {
+  const me = vehicles.find((v) => v.player);
+  if (!me) return [];
+  if (focus === "player-truck") return me.type === "container" ? [me] : [];
+  return vehicles.filter((v) => v.type === "container" && !v.player && Math.hypot(v.x - me.x, v.y - me.y) < 32);
+}
+
+/**
+ * Tính sẵn lưới cho mọi góc gập rơ-moóc có trong đoạn phát lại, mỗi lần một lưới lúc trình duyệt rảnh – trên
+ * điện thoại mỗi lưới mất vài chục ms, tính dồn lúc đang phát sẽ làm hình khựng.
+ */
+function usePrewarmGrids(clip: ReplayClip, focus: ReplayCanvasProps["focus"]): void {
+  useEffect(() => {
+    const keys: number[] = [];
+    for (const f of clip.frames) for (const tr of focusTrucks(f.vehicles, focus)) {
+      const k = gridKey(tr);
+      if (!gridCache.has(k) && !keys.includes(k)) keys.push(k);
+    }
+    // Khoá gần đỉnh nguy hiểm trước
+    const peak = focusTrucks(clip.frames[clip.peak].vehicles, focus).map(gridKey);
+    keys.sort((a, b) => Math.min(...peak.map((p) => Math.abs(a - p)), 99) - Math.min(...peak.map((p) => Math.abs(b - p)), 99));
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    let handle = 0;
+    let stopped = false;
+    const next = () => {
+      if (stopped) return;
+      const k = keys.shift();
+      if (k === undefined) return;
+      if (!gridCache.has(k)) computeGrid(k);
+      handle = w.requestIdleCallback ? w.requestIdleCallback(next, { timeout: 500 }) : window.setTimeout(next, 30);
+    };
+    next();
+    return () => {
+      stopped = true;
+      if (w.cancelIdleCallback) w.cancelIdleCallback(handle);
+      else window.clearTimeout(handle);
+    };
+  }, [clip, focus]);
 }
 
 export interface ReplayCanvasProps {
@@ -70,6 +116,7 @@ export function ReplayCanvas({ clip, net, sim, focus, reduced, caption }: Replay
   const live = useRef({ t, playing, speed });
   live.current.playing = playing;
   live.current.speed = speed;
+  usePrewarmGrids(clip, focus);
 
   // Hướng nhìn cố định: hướng đi của người chơi lúc nguy hiểm nhất là "lên trên"
   const rot = useMemo(() => {
@@ -154,13 +201,7 @@ export function ReplayCanvas({ clip, net, sim, focus, reduced, caption }: Replay
       }
 
       // Vùng tài xế container không thấy (tính từ hình học tầm nhìn)
-      const trucks =
-        focus === "player-truck"
-          ? me.type === "container"
-            ? [me]
-            : []
-          : vehicles.filter((v) => v.type === "container" && !v.player && Math.hypot(v.x - me.x, v.y - me.y) < 32);
-      for (const tr of trucks) {
+      for (const tr of focusTrucks(vehicles, focus)) {
         const cells = gridFor(tr, budget);
         if (!cells) continue;
         const fx = Math.cos(tr.h);
@@ -184,7 +225,7 @@ export function ReplayCanvas({ clip, net, sim, focus, reduced, caption }: Replay
       }
 
       // Xe
-      const blink = Math.floor(simTime / 0.4) % 2 === 0;
+      const blink = reduced || Math.floor(simTime / 0.4) % 2 === 0;
       for (const v of vehicles) {
         const parts = bodyCorners(v.type, v);
         ctx.fillStyle = v.player ? "#FFC20E" : TYPE_COLORS[v.type];
@@ -227,7 +268,7 @@ export function ReplayCanvas({ clip, net, sim, focus, reduced, caption }: Replay
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [clip, layout, sim, focus, rot, t1]);
+  }, [clip, layout, sim, focus, rot, t1, reduced]);
 
   const nearPeak = Math.abs(t - clip.peakT) < 0.8;
   const pct = (x: number) => ((x - t0) / Math.max(t1 - t0, 0.1)) * 100;

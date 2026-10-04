@@ -10,6 +10,7 @@ import { basisLine, feedbackFor } from "@/content/feedback";
 import { BLIND_GRACE, DRIVE_POSITIVE, starsFor, type DriveCode, type DriveEvent } from "@/game/logic/scoring";
 import type { DangerReason, DriveRunResult, Situation } from "@/game/scenario/run";
 import type { DriveWorld } from "@/game/scenario/worlds";
+import { PerfReport } from "./driveShared";
 
 const ReplayCanvas = lazy(() => import("@/game/replay/ReplayCanvas").then((m) => ({ default: m.ReplayCanvas })));
 
@@ -100,6 +101,7 @@ export function DriveResult({
   reduced,
   onRestart,
   other,
+  perfText,
 }: {
   result: DriveRunResult;
   world: DriveWorld;
@@ -107,6 +109,8 @@ export function DriveResult({
   onRestart: () => void;
   /** Vai còn lại (gợi ý "Đổi vai thử xem!"). */
   other: { to: string; label: string };
+  /** Bản tóm tắt hiệu năng của lượt (thầy cô ghi lại khi đo trên điện thoại thật). */
+  perfText: string;
 }) {
   const r = result;
   const stars = starsFor(r.score.score, 100, r.score.mistakeCount);
@@ -249,6 +253,8 @@ export function DriveResult({
             <BookOpen className="size-5" aria-hidden /> Bài học
           </LinkButton>
         </nav>
+
+        <PerfReport text={perfText} />
       </div>
     </div>
   );

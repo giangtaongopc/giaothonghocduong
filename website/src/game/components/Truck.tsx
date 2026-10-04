@@ -2,9 +2,10 @@
 // Đầu kéo và rơ-moóc là hai nhóm riêng → thùng xe xoay theo động học khi rẽ.
 // Có thể thay bằng model .glb (Kenney/Blender) sau này mà không đổi logic.
 
-import { useMemo, useRef, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { prefersReducedMotion } from "@/lib/webgl";
 import { tractorFrame, trailerFrame, type TruckState } from "../logic/truck";
 import { headingToRotY, makeLabelTexture, makeRibTexture } from "./three-utils";
 
@@ -78,6 +79,8 @@ function useTruckMaterials() {
 
 export function Truck({ stateRef, signal = "none", tractorChildren, trailerChildren }: Props) {
   const m = useTruckMaterials();
+  // Giảm chuyển động: đèn xi nhan sáng liên tục thay vì nhấp nháy
+  const [steady] = useState(prefersReducedMotion);
   const tractor = useRef<THREE.Group>(null);
   const trailer = useRef<THREE.Group>(null);
 
@@ -93,7 +96,7 @@ export function Truck({ stateRef, signal = "none", tractorChildren, trailerChild
       trailer.current.position.set(rf.x, 0, -rf.y);
       trailer.current.rotation.y = headingToRotY(rf.theta);
     }
-    const on = Math.floor(clock.elapsedTime / 0.4) % 2 === 0;
+    const on = steady || Math.floor(clock.elapsedTime / 0.4) % 2 === 0;
     const blinkL = signal === "left" || signal === "reverse";
     const blinkR = signal === "right" || signal === "reverse";
     (m.signalL as THREE.MeshStandardMaterial).emissiveIntensity = blinkL && on ? 2.2 : 0.05;

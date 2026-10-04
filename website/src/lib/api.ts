@@ -283,11 +283,15 @@ export interface AdminSchool {
   created_at: string;
 }
 
+/** Vai trò nhân sự nhà trường – chỉ ĐỌC từ server (admin_list_staff), client không gửi role. */
+export type StaffRole = Exclude<Profile["role"], "student">;
+
 export interface StaffRow {
   user_id: string;
   email: string;
   display_name: string;
-  role: "teacher" | "admin";
+  // SECURITY: chỉ đọc – role do server cấp qua hàm admin_set_teacher (kiểm tra admin phía server)
+  role: StaffRole;
   school_name: string | null;
 }
 

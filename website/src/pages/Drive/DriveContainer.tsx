@@ -26,6 +26,7 @@ import { Rng } from "@/game/logic/random";
 import { hasWebGL } from "@/lib/webgl";
 import { Button } from "@/components/ui";
 import {
+  ContextLossWatch,
   CrashOverlay,
   FrameLimiter,
   Hud,
@@ -33,9 +34,9 @@ import {
   KeyLegend,
   LoadingScreen,
   MissionPill,
-  NoWebGL,
   PauseButton,
   PauseMenu,
+  PerfReport,
   TapButton,
   TouchControls,
   useDriveSession,
@@ -43,6 +44,7 @@ import {
   type SessionOptions,
 } from "./driveShared";
 import { DriveResult } from "./DriveResult";
+import { DriveFallback } from "./DriveFallback";
 
 /** Tự lái: tỉ lệ rẽ phải ở ngã tư khi lượt chơi không giao hướng (dự phòng – lượt chơi luôn giao hướng). */
 const AUTO_TURN_RIGHT = 0.6;
@@ -133,13 +135,21 @@ function ContainerGame({ initialAuto, onRestart }: { initialAuto: boolean; onRes
 
   const drive = useMemo(() => (world && !auto ? inputDriver(s.input, world.player) : () => {}), [world, auto, s.input]);
 
-  if (!hasWebGL() || s.failed) return <NoWebGL />;
+  if (!hasWebGL() || s.failed) return <DriveFallback reason="no-webgl" role="container" />;
   if (!world) return <LoadingScreen tip="Mẹo: Xe container càng dài, đuôi xe càng cắt sâu vào phía trong khi rẽ." />;
   if (s.phase === "result" && s.result) {
     return (
-      <DriveResult result={s.result} world={world} reduced={s.reduced} onRestart={() => onRestart(auto)} other={{ to: "/choi/lai-xe/xe-may", label: "yên xe máy" }} />
+      <DriveResult
+        result={s.result}
+        world={world}
+        reduced={s.reduced}
+        onRestart={() => onRestart(auto)}
+        other={{ to: "/choi/lai-xe/xe-may", label: "yên xe máy" }}
+        perfText={s.perfText()}
+      />
     );
   }
+  if (s.fallback) return <DriveFallback reason={s.fallback} role="container" onContinue={s.fallback === "slow" ? s.back3D : undefined} onRetry={s.fallback === "lost" ? s.back3D : undefined} />;
 
   const q = s.q;
   const dpr = Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, q.dpr);
@@ -147,7 +157,7 @@ function ContainerGame({ initialAuto, onRestart }: { initialAuto: boolean; onRes
 
   return (
     <div className="fixed inset-0 select-none overflow-hidden bg-[#E3F0F8]" style={{ touchAction: "none", WebkitTouchCallout: "none" }}>
-      <CanvasBoundary fallback={<NoWebGL />}>
+      <CanvasBoundary fallback={<DriveFallback reason="no-webgl" role="container" />}>
         <div className="absolute inset-0" role="img" aria-label="Góc nhìn tài xế xe container: kính chắn gió, hai cột A, vô lăng, táp-lô, hai gương lớn và một gương cầu lồi bên phải">
           <Canvas
             key={s.tier}
@@ -156,7 +166,9 @@ function ContainerGame({ initialAuto, onRestart }: { initialAuto: boolean; onRes
             frameloop={limited ? "demand" : "always"}
             camera={{ fov: TRUCK_CABIN.fov, near: 0.05, far: 320, position: [0, 2.4, 0] }}
             gl={{ antialias: true, powerPreference: "high-performance" }}
+            onCreated={s.onCanvasCreated}
           >
+            <ContextLossWatch onLost={s.onContextLost} />
             {limited && <FrameLimiter fps={q.maxFps} />}
             <TruckScene
               world={world}
@@ -221,6 +233,7 @@ function ContainerGame({ initialAuto, onRestart }: { initialAuto: boolean; onRes
           onExit={() => navigate("/choi/lai-xe")}
           showFps={s.showFps}
           onShowFps={s.setShowFps}
+          report={<PerfReport text={s.perfText()} />}
         />
       )}
     </div>

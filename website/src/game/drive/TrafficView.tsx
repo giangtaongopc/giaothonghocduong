@@ -2,9 +2,10 @@
 // Chỉ ĐỌC trạng thái mô phỏng; nội suy giữa bước trước và bước hiện tại để chuyển động mượt
 // trên mọi tần số màn hình (mô phỏng chạy bước cố định 1/60 s).
 
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { prefersReducedMotion } from "@/lib/webgl";
 import { angleDiff } from "../logic/geometry";
 import type { TrafficSim } from "../traffic/sim";
 import { VEHICLE_TYPES, type VehicleType } from "../traffic/types";
@@ -54,6 +55,8 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null, 
     [],
   );
   const lampGeo = useMemo(() => new THREE.BoxGeometry(0.26, 0.16, 0.26), []);
+  // Giảm chuyển động: xi nhan sáng liên tục
+  const [steady] = useState(prefersReducedMotion);
   useEffect(
     () => () => {
       disposeVehicleModels(models);
@@ -95,7 +98,7 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null, 
     const sig = signals.current;
     const brk = brakes.current;
     // Nhịp xi nhan theo thời gian mô phỏng (≈ 1,25 Hz)
-    const blinkOn = Math.floor(sim.time / 0.4) % 2 === 0;
+    const blinkOn = steady || Math.floor(sim.time / 0.4) % 2 === 0;
     const k = markers ? 3 : 1;
 
     const maxLamps = capacity * 4;

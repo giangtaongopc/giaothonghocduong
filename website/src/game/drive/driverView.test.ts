@@ -102,3 +102,22 @@ describe("lưới vùng tài xế không thấy (lớp hiển thị khi phát l�
     expect(moved).toEqual(cells);
   });
 });
+
+describe("lưới vùng mù chỉ trong dải sát xe (như khi chấm điểm)", () => {
+  it("bỏ ô xa thân xe, giữ ô sát xe và ngay trước đầu xe", () => {
+    const all = blindZoneCells(pose, { cell: 0.5 });
+    const near = blindZoneCells(pose, { cell: 0.5, near: 3.5 });
+    expect(near.length).toBeGreaterThan(0);
+    expect(near.length).toBeLessThan(all.length);
+    // Thân xe: ngang ±1,25 m; đầu kéo + rơ-moóc dài 16 m (cản trước ở fwd = 0)
+    for (const c of near) {
+      const dl = Math.max(Math.abs(c.lat) - 1.25, 0);
+      const df = c.fwd > 0 ? c.fwd : c.fwd < -16 ? -16 - c.fwd : 0;
+      const ahead = c.fwd >= 0 && c.fwd <= 6 && Math.abs(c.lat) <= 2.25;
+      expect(Math.hypot(dl, df) <= 3.5 + 1e-9 || ahead, `(${c.fwd}, ${c.lat})`).toBe(true);
+    }
+    // Góc trước bên phải và ngay sau đuôi xe vẫn còn
+    expect(near.some((c) => c.vis === "hidden" && c.fwd > 0 && c.lat > 1.5)).toBe(true);
+    expect(near.some((c) => c.vis === "hidden" && c.fwd < -16)).toBe(true);
+  });
+});
