@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { VehiclePose } from "../traffic/vehicle";
-import { isVisibleToDriver, motorbikePoints, motorbikeVisible } from "./driverView";
+import { blindZoneCells, isVisibleToDriver, motorbikePoints, motorbikeVisible } from "./driverView";
 import { TRUCK_CABIN } from "./truckCabin";
 
 const NORTH = Math.PI / 2;
@@ -77,5 +77,28 @@ describe("isVisibleToDriver – vùng tài xế container không thấy tự suy
     // Điểm ở đúng sau đuôi rơ-moóc đang gập
     const tail = { x: -Math.cos(th) * 13, y: -5 - Math.sin(th) * 13, z: 1 };
     expect(isVisibleToDriver(tail, bent).visible).toBe(false);
+  });
+});
+
+describe("lưới vùng tài xế không thấy (lớp hiển thị khi phát lại)", () => {
+  const cells = blindZoneCells(pose);
+  const at = (fwd: number, lat: number) => cells.find((c) => Math.abs(c.fwd - fwd) < 0.51 && Math.abs(c.lat - lat) < 0.51);
+
+  it("có ô ngay trước mũi xe và góc trước bên phải; không có ô ở xa phía trước hay bên trái cabin", () => {
+    expect(at(1.5, 0.5)?.vis).toBe("hidden");
+    expect(at(1.5, 3.5)?.vis).toBe("hidden");
+    expect(at(7.5, 0.5)).toBeUndefined();
+    expect(at(0.5, -2.5)).toBeUndefined();
+  });
+
+  it("sát cửa phụ bên phải: chỉ thấy qua gương cầu lồi; ngay sau đuôi rơ-moóc: không thấy", () => {
+    expect(at(-1.5, 2.5)?.vis).toBe("convex");
+    expect(at(-18.5, 0.5)?.vis).toBe("hidden");
+  });
+
+  it("không có ô nằm dưới thân xe; kết quả không phụ thuộc vị trí, chỉ phụ thuộc hình dạng xe", () => {
+    expect(cells.some((c) => Math.abs(c.lat) < 1.25 && c.fwd < 0 && c.fwd > -16)).toBe(false);
+    const moved = blindZoneCells({ ...pose, x: 120, y: -40, kx: 120, ky: -45 });
+    expect(moved).toEqual(cells);
   });
 });

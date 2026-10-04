@@ -4,18 +4,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { Network } from "../traffic/network";
 import type { TrafficSim } from "../traffic/sim";
-import type { VehicleType } from "../traffic/types";
-import { roadLayout, type Strip } from "./roadLayout";
-
-const TYPE_COLORS: Record<VehicleType, string> = {
-  motorbike: "#E63946",
-  car: "#1E5AA8",
-  bus: "#2E8B57",
-  truck: "#7A7F8A",
-  container: "#E0A800",
-};
-
-const LIGHT_COLORS = { red: "#E5383B", yellow: "#FFC20E", green: "#2BA84A" } as const;
+import { drawRoad, fillPoly, LIGHT_COLORS, ROAD_COLORS, TYPE_COLORS, type Project } from "./draw2d";
+import { roadLayout } from "./roadLayout";
 const CELL_COLORS = ["#FF6B6B", "#4DABF7", "#51CF66", "#FCC419", "#CC5DE8", "#FF922B", "#22B8CF", "#F06595"];
 
 interface Props {
@@ -67,39 +57,12 @@ export function TrafficCanvas2D({ sim, net, speed, paused, showCells = false, cl
       const Y = (x: number, y: number) => h / 2 + (rotate ? (x - cx) * s : -(y - cy) * s);
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = "#D8E6C2";
+      ctx.fillStyle = ROAD_COLORS.grass;
       ctx.fillRect(0, 0, w, h);
 
-      const quad = (pts: number[]) => {
-        ctx.beginPath();
-        for (let i = 0; i < pts.length; i += 2) {
-          const px = X(pts[i], pts[i + 1]);
-          const py = Y(pts[i], pts[i + 1]);
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.fill();
-      };
-      const stripPts = (r: Strip) => {
-        const tx = Math.cos(r.rot);
-        const ty = Math.sin(r.rot);
-        const ax = (tx * r.w) / 2;
-        const ay = (ty * r.w) / 2;
-        const bx = (ty * r.d) / 2;
-        const by = (-tx * r.d) / 2;
-        return [r.x + ax + bx, r.y + ay + by, r.x + ax - bx, r.y + ay - by, r.x - ax - bx, r.y - ay - by, r.x - ax + bx, r.y - ay + by];
-      };
-      const fillStrips = (list: Strip[], color: string) => {
-        ctx.fillStyle = color;
-        for (const r of list) quad(stripPts(r));
-      };
-      fillStrips(layout.sidewalk, "#D6D1C4");
-      fillStrips(layout.asphalt, "#4A5160");
-      ctx.fillStyle = "#4A5160";
-      for (const j of layout.junctions) quad(j.polygon.flatMap((p) => [p.x, p.y]));
-      fillStrips(layout.white, "#F5F5F0");
-      fillStrips(layout.yellow, "#FFC20E");
+      const P: Project = (x, y) => [X(x, y), Y(x, y)];
+      const quad = (pts: number[]) => fillPoly(ctx, P, pts);
+      drawRoad(ctx, P, layout);
 
       if (live.current.showCells) {
         ctx.globalAlpha = 0.5;

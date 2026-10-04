@@ -114,6 +114,15 @@ export class Vehicle {
    * pure pursuit theo động học xe đầu kéo (container người chơi). Ô giữ chỗ ở nút giao tính theo đúng cách này.
    */
   follower: "lane" | "pursuit" = "lane";
+  /**
+   * Xe kịch bản (GĐ5): không tự đổi làn; lớp kịch bản chỉnh tốc độ mong muốn v0 để giữ vị trí so với người
+   * chơi. Vẫn bám xe trước (IDM), dừng đèn đỏ và xin ô ở nút giao như mọi xe máy tính.
+   */
+  scripted = false;
+  /** Hướng muốn đi ở nút giao (xe kịch bản) – null: chọn ngẫu nhiên theo trọng số của làn. */
+  wantTurn: Intent | null = null;
+  /** Bật xi nhan rẽ khi còn cách vạch dừng chừng này (m). */
+  signalDist = 50;
   /** Khoảng cách tới xe phía trước gần nhất (m) – giới hạn an toàn khi tích phân. */
   gapLimit = Infinity;
   leaderV = 0;

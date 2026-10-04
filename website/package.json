@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",
+    "check:content": "node --experimental-strip-types scripts/check_content_basis.ts",
     "test": "vitest run",
     "test:watch": "vitest"
   },

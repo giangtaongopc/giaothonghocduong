@@ -1,11 +1,32 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath, URL } from "node:url";
+import { checkFeedbackFile, formatIssues } from "./scripts/check_content_basis.ts";
+
+/**
+ * Bước build: kiểm tra căn cứ pháp lý của lời giải thích lỗi (src/content/feedback.json). Còn mục thiếu căn cứ,
+ * còn "TODO", mục kỹ năng an toàn dùng chữ "luật/phạt"… → build THẤT BẠI (xem scripts/check_content_basis.ts).
+ */
+function contentBasis(): Plugin {
+  return {
+    name: "check-content-basis",
+    apply: "build",
+    buildStart() {
+      const issues = checkFeedbackFile();
+      const errors = issues.filter((i) => i.level === "error");
+      const warns = issues.filter((i) => i.level === "warn");
+      if (warns.length > 0) this.warn(`check_content_basis: ${warns.length} nhắc nhở (chưa đối chiếu)
+${formatIssues(warns)}`);
+      if (errors.length > 0) this.error(`check_content_basis: ${errors.length} lỗi căn cứ pháp lý – chưa được build
+${formatIssues(errors)}`);
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [contentBasis(), react(), tailwindcss()],
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },

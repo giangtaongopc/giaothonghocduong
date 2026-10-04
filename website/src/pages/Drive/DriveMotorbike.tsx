@@ -1,6 +1,6 @@
-// Chế độ lái – VAI XE MÁY (GĐ3): góc nhìn thứ nhất, 2 gương chiếu hậu thời gian thực, chuyển làn từng bước.
-// Bản thử nghiệm: đi tự do trong giao thông ở ngã tư có đèn, chưa chấm điểm (chấm điểm, căn cứ pháp lý,
-// phát lại làm ở GĐ5). Không gọi API.
+// Chế độ lái – VAI XE MÁY (GĐ3 + GĐ5): góc nhìn thứ nhất, 2 gương chiếu hậu thời gian thực, chuyển làn từng bước.
+// Một lượt = 3 chặng qua ngã tư có đèn, mỗi chặng một tình huống điểm mù với xe container (scenario/missions.ts);
+// chấm điểm, màn kết quả có phát lại khoảnh khắc nguy hiểm nhất. Bản thử nghiệm: chưa gọi API lưu điểm.
 
 import { memo, useState } from "react";
 import { useNavigate } from "react-router";
@@ -16,20 +16,19 @@ import type { HudState } from "@/game/drive/rigShared";
 import { MOTORBIKE_COCKPIT } from "@/game/drive/cockpit";
 import type { DriveInput } from "@/game/drive/input";
 import { QUALITY, type QualityTier } from "@/game/drive/quality";
-import { buildNetwork } from "@/game/traffic/network";
-import { makeIntersection } from "@/game/traffic/maps/intersection";
-import { TrafficSim } from "@/game/traffic/sim";
+import { createMotorbikeWorld } from "@/game/scenario/worlds";
 import type { LaneBlockReason } from "@/game/traffic/player";
 import { hasWebGL } from "@/lib/webgl";
 import { Button } from "@/components/ui";
 import {
+  BlindWarning,
   CrashOverlay,
-  DRIVE_ARM,
   FrameLimiter,
   Hud,
   Key,
   KeyLegend,
   LoadingScreen,
+  MissionPill,
   NoWebGL,
   PauseButton,
   PauseMenu,
@@ -39,15 +38,9 @@ import {
   useDriveSession,
   writeFlag,
   type DriveWorld,
+  type SessionOptions,
 } from "./driveShared";
-
-/** Nhánh người chơi đang đi được sinh xe dày gấp chừng này lần – luôn có xe phía sau hiện trong gương. */
-const SPAWN_BOOST = 3;
-const SEED = 2026;
-
-function boostArm(sim: TrafficSim, dir: string): void {
-  sim.setSpawnBoost(Object.fromEntries([1, 2, 3].map((i) => [`${dir}v${i}`, SPAWN_BOOST])));
-}
+import { DriveResult } from "./DriveResult";
 
 const BLOCK_TEXT: Record<LaneBlockReason, string | null> = {
   maneuvering: null,
@@ -58,37 +51,43 @@ const BLOCK_TEXT: Record<LaneBlockReason, string | null> = {
 };
 const blockText = (r: LaneBlockReason) => BLOCK_TEXT[r];
 
-function createWorld(vehicles: number): DriveWorld {
-  const net = buildNetwork(makeIntersection({ armLength: DRIVE_ARM }));
-  const sim = new TrafficSim(net, { seed: SEED, targetCount: vehicles });
-  boostArm(sim, "B");
-  sim.warmup(60);
-  for (const s of [60, 75, 90, 45, 105]) {
-    for (const u of [0.85, -0.85]) {
-      const player = sim.addPlayer({ laneId: "Bv3", s, u, v: 0 });
-      if (player) return { net, sim, player };
-    }
-  }
-  throw new Error("Không đặt được xe người chơi");
-}
-
-const SESSION = {
-  create: createWorld,
-  wrapLane: (d: string) => `${d}v3`,
-  onWrap: (w: DriveWorld, d: string) => boostArm(w.sim, d),
-  junctionHint: (touch: boolean) =>
-    touch ? "Sắp tới ngã tư: muốn rẽ phải thì bật xi nhan phải trước vạch dừng." : "Sắp tới ngã tư: muốn rẽ phải thì bấm E (xi nhan phải) trước vạch dừng.",
+const SESSION: SessionOptions = {
+  role: "motorbike",
+  create: (n) => createMotorbikeWorld(n),
+  junctionHint: (touch, turn) =>
+    turn === "right"
+      ? touch
+        ? "Chặng này rẽ phải: bật xi nhan phải trước vạch dừng."
+        : "Chặng này rẽ phải: bấm E (xi nhan phải) trước vạch dừng."
+      : "Chặng này đi thẳng qua ngã tư – để ý xe lớn bật xi nhan rẽ phải.",
   blockText,
   keyboard: true,
 };
 
 export default function DriveMotorbike() {
+  // Đổi key = chơi lại từ đầu (dựng lại mô phỏng và lượt chơi mới, không cần tải lại trang)
+  const [attempt, setAttempt] = useState(0);
+  return <MotorbikeGame key={attempt} onRestart={() => setAttempt((a) => a + 1)} />;
+}
+
+function MotorbikeGame({ onRestart }: { onRestart: () => void }) {
   const navigate = useNavigate();
   const s = useDriveSession(SESSION);
   const [helmet, setHelmet] = useState(() => readFlag("tdm-drive-helmet", true));
 
   if (!hasWebGL() || s.failed) return <NoWebGL />;
   if (!s.world) return <LoadingScreen tip="Mẹo: Trước khi chuyển làn, nhìn gương và bật xi nhan." />;
+  if (s.phase === "result" && s.result) {
+    return (
+      <DriveResult
+        result={s.result}
+        world={s.world}
+        reduced={s.reduced}
+        onRestart={onRestart}
+        other={{ to: "/choi/lai-xe/container?tu-lai=1", label: "ghế tài xế container" }}
+      />
+    );
+  }
 
   const q = s.q;
   const dpr = Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, q.dpr);
@@ -132,7 +131,20 @@ export default function DriveMotorbike() {
         />
       )}
 
-      <Hud hud={s.hud} reduced={s.reduced} toast={s.toast?.text ?? null} perf={s.showFps ? s.perf : null} />
+      <Hud
+        hud={s.hud}
+        reduced={s.reduced}
+        toast={s.toast?.text ?? null}
+        perf={s.showFps ? s.perf : null}
+        extra={
+          s.phase === "play" ? (
+            <>
+              <MissionPill run={s.runHud} />
+              <BlindWarning blind={s.runHud.blind} reduced={s.reduced} />
+            </>
+          ) : null
+        }
+      />
 
       {s.phase === "play" && <PauseButton onClick={s.togglePause} />}
       {s.phase === "play" && s.touch && <TouchControls input={s.input} signal={s.hud.signal} />}
@@ -141,13 +153,14 @@ export default function DriveMotorbike() {
       {s.crashed && <CrashOverlay reduced={s.reduced} text="Giữ khoảng cách với các xe xung quanh và nhìn gương trước khi chuyển làn." />}
       <div aria-hidden className={`pointer-events-none absolute inset-0 bg-ink transition-opacity duration-300 ${s.fade ? "opacity-90" : "opacity-0"}`} />
 
-      {s.phase === "intro" && <Intro touch={s.touch} onStart={() => s.setPhase("play")} onBack={() => navigate("/choi/lai-xe")} />}
+      {s.phase === "intro" && <Intro touch={s.touch} onStart={() => s.start()} onBack={() => navigate("/choi/lai-xe")} />}
 
       {s.paused && s.phase === "play" && (
         <PauseMenu
           tier={s.tier}
           onTier={s.changeTier}
           onResume={() => s.setPaused(false)}
+          onRestart={onRestart}
           onExit={() => navigate("/choi/lai-xe")}
           showFps={s.showFps}
           onShowFps={s.setShowFps}
@@ -225,6 +238,9 @@ function Intro({ touch, onStart, onBack }: { touch: boolean; onStart: () => void
       <div className="card my-auto w-full max-w-lg p-5 md:p-7">
         <p className="text-sm font-bold uppercase tracking-wide text-muted">Lái xe góc nhìn thứ nhất · Bản thử nghiệm</p>
         <h1 className="mt-1 text-3xl">Vai xe máy</h1>
+        <p className="mt-2 text-[15px]">
+          Lượt chơi gồm <b>3 chặng</b> qua ngã tư có đèn, mỗi chặng gặp một xe container. Cuối lượt bạn được chấm điểm và xem lại khoảnh khắc nguy hiểm nhất.
+        </p>
         <ul className="mt-4 grid gap-2 rounded-2xl bg-primary-soft p-4 text-[15px] font-bold">
           <li>🪞 Nhìn gương và bật xi nhan TRƯỚC khi chuyển làn.</li>
           <li>🚛 Đừng chạy song song sát bên hông xe container.</li>
@@ -258,7 +274,7 @@ function Intro({ touch, onStart, onBack }: { touch: boolean; onStart: () => void
           </ul>
         )}
         <p className="mt-4 text-sm text-muted">
-          Đây là bản chạy thử: đi tự do trong dòng xe, chưa tính điểm. Xe máy chỉ đi trong làn sát lề (2 làn con).
+          Khi trên màn hình hiện <b className="text-danger-ink">“Tài xế container KHÔNG thấy bạn!”</b> là bạn đang ở vùng mù – hãy lùi lại phía sau. Xe máy chỉ đi trong làn sát lề (2 làn con). Bản thử nghiệm: điểm chưa lưu lên bảng xếp hạng.
           {touch && " Xoay ngang điện thoại để nhìn rộng hơn (không bắt buộc)."}
         </p>
         <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto]">

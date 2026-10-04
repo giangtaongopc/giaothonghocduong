@@ -83,13 +83,16 @@ export default function PlayMap() {
           <MapNode icon={<School className="size-6" aria-hidden />} title="Trường học" text="Đến nơi an toàn. Hẹn gặp lại trên bảng xếp hạng!" last />
         </ol>
 
-        {/* Khu thử nghiệm: chế độ lái xe góc nhìn thứ nhất (chưa tính điểm, chưa tính vào chứng nhận) */}
+        {/* Khu thử nghiệm: chế độ lái xe góc nhìn thứ nhất (có chấm điểm trong lượt, chưa lưu điểm, chưa tính vào chứng nhận) */}
         <section className="mt-14 rounded-[var(--radius-card)] border-2 border-dashed border-ink/20 bg-cream p-5 md:p-6" aria-labelledby="khu-thu-nghiem">
           <Badge tone="info">Bản thử nghiệm</Badge>
           <h2 id="khu-thu-nghiem" className="mt-2 text-2xl">
             Khu thử nghiệm: Lái xe góc nhìn thứ nhất
           </h2>
-          <p className="mt-1 text-muted">Tự lái trong dòng xe đông ở ngã tư có đèn. Đang thử nghiệm nên chưa tính điểm và chưa tính vào chứng nhận.</p>
+          <p className="mt-1 text-muted">
+            Tự lái trong dòng xe đông ở ngã tư có đèn, gặp các tình huống điểm mù; cuối lượt có điểm và đoạn phát lại khoảnh khắc nguy hiểm nhất.
+            Đang thử nghiệm nên điểm chưa lưu lên bảng xếp hạng và chưa tính vào chứng nhận.
+          </p>
           <div className="mt-5">
             <DriveModeCards />
           </div>

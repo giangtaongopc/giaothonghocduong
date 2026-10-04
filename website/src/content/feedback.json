@@ -1,0 +1,119 @@
+{
+  "_ghi_chu": "Lời giải thích lỗi của chế độ lái (GĐ5). Mỗi mục BẮT BUỘC có basis. type 'law': cần document + article (+ excerpt do thầy cô cung cấp). type 'official_advice': cần issuer (cơ quan ban hành) + url. type 'safety_skill': kỹ năng an toàn – KHÔNG dùng chữ 'luật', 'quy định', 'phạt'. Chưa có căn cứ: basis = null và text = 'TODO: CẦN CĂN CỨ' (build sẽ thất bại cho tới khi điền). Không ghi mức phạt tiền. Kiểm tra: npm run check:content",
+  "items": [
+    {
+      "code": "IN_BLIND_ZONE",
+      "title": "Ở trong vùng tài xế xe container không nhìn thấy",
+      "text": "Có lúc bạn đi ở chỗ tài xế xe container không nhìn thấy bạn – cả qua kính lẫn qua gương. Nếu xe đó chuyển làn hay rẽ, tài xế sẽ không biết bạn ở đó. Hãy lùi lại phía sau hoặc vượt lên xa hẳn, đừng chạy song song sát hông xe lớn. Mẹo: nếu bạn không nhìn thấy tài xế qua gương của xe lớn thì tài xế cũng không nhìn thấy bạn.",
+      "basis": {
+        "type": "safety_skill",
+        "document": null,
+        "issuer": null,
+        "article": null,
+        "clause": null,
+        "excerpt": null,
+        "url": null,
+        "checked_date": null,
+        "reviewer": null
+      }
+    },
+    {
+      "code": "LANE_CHANGE_NO_SIGNAL",
+      "title": "Chuyển làn khi chưa bật xi nhan đủ sớm",
+      "text": "TODO: CẦN CĂN CỨ",
+      "basis": null
+    },
+    {
+      "code": "LANE_CHANGE_UNSAFE",
+      "title": "Chuyển làn khi làn bên cạnh không đủ khoảng trống",
+      "text": "TODO: CẦN CĂN CỨ",
+      "basis": null
+    },
+    {
+      "code": "COLLISION",
+      "title": "Va chạm với xe khác",
+      "text": "Bạn đã chạm vào một xe khác. Hãy giữ khoảng cách với xe phía trước và xe bên cạnh, giảm tốc sớm để còn kịp dừng, và nhìn gương trước khi đổi hướng.",
+      "basis": {
+        "type": "safety_skill",
+        "document": null,
+        "issuer": null,
+        "article": null,
+        "clause": null,
+        "excerpt": null,
+        "url": null,
+        "checked_date": null,
+        "reviewer": null
+      }
+    },
+    {
+      "code": "RED_LIGHT",
+      "title": "Đi qua vạch dừng khi đèn đỏ",
+      "text": "TODO: CẦN CĂN CỨ",
+      "basis": null
+    },
+    {
+      "code": "MOTORBIKE_SPOTTED",
+      "title": "Phát hiện xe máy sát xe",
+      "text": "Bạn đã phát hiện kịp xe máy ở sát xe container. Tài xế thật cũng phải liên tục quan sát như vậy, nhất là trước khi rẽ hay chuyển làn.",
+      "basis": {
+        "type": "safety_skill",
+        "document": null,
+        "issuer": null,
+        "article": null,
+        "clause": null,
+        "excerpt": null,
+        "url": null,
+        "checked_date": null,
+        "reviewer": null
+      }
+    },
+    {
+      "code": "MOTORBIKE_MISSED",
+      "title": "Bỏ sót xe máy sát xe",
+      "text": "Có xe máy chạy sát xe container mà bạn chưa bấm “CÓ XE!”. Xe máy hay ở bên phải – phía xa tài xế – và có lúc chỉ hiện trong gương cầu lồi nhỏ. Hãy liếc lần lượt kính trước, gương trái, gương phải và gương cầu lồi.",
+      "basis": {
+        "type": "safety_skill",
+        "document": null,
+        "issuer": null,
+        "article": null,
+        "clause": null,
+        "excerpt": null,
+        "url": null,
+        "checked_date": null,
+        "reviewer": null
+      }
+    },
+    {
+      "code": "TURN_WITH_BIKE_RIGHT",
+      "title": "Rẽ phải khi có xe máy sát bên phải",
+      "text": "Bạn rẽ phải trong lúc có xe máy ở sát bên phải xe. Khi rẽ, đuôi rơ-moóc cắt vào phía trong cua nên xe máy đó rất dễ bị cuốn vào. Trước khi rẽ, hãy nhìn gương phải và gương cầu lồi; thấy xe máy thì chờ xe đi qua rồi mới rẽ.",
+      "basis": {
+        "type": "safety_skill",
+        "document": null,
+        "issuer": null,
+        "article": null,
+        "clause": null,
+        "excerpt": null,
+        "url": null,
+        "checked_date": null,
+        "reviewer": null
+      }
+    },
+    {
+      "code": "HARSH_STEERING",
+      "title": "Vào cua quá nhanh",
+      "text": "Bạn vẫn giữ ga khi tới chỗ rẽ nên xe phải tự phanh gấp. Xe container dài và nặng: hãy nhả ga, phanh từ xa để vào cua thật chậm – rơ-moóc đi êm hơn và bạn có thời gian nhìn gương.",
+      "basis": {
+        "type": "safety_skill",
+        "document": null,
+        "issuer": null,
+        "article": null,
+        "clause": null,
+        "excerpt": null,
+        "url": null,
+        "checked_date": null,
+        "reviewer": null
+      }
+    }
+  ]
+}

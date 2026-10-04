@@ -1,0 +1,130 @@
+// Kiểm tra căn cứ pháp lý của lời giải thích lỗi (src/content/feedback.json) – đặc tả GĐ5, mục 9.2.
+// Chạy tự động trong bước build (plugin trong vite.config.ts) và chạy riêng được: npm run check:content
+//
+// Build THẤT BẠI khi:
+//  - mục thiếu basis (basis = null / không có);
+//  - type 'law' thiếu văn bản (document) hoặc điều (article);
+//  - type 'official_advice' thiếu cơ quan ban hành (issuer) hoặc đường dẫn (url);
+//  - type 'safety_skill' có chữ "luật", "quy định", "phạt";
+//  - còn chữ "TODO" ở bất kỳ đâu trong mục;
+//  - có mức phạt tiền (game không đưa mức phạt tiền);
+//  - mã trùng, thiếu tiêu đề / lời giải thích, url không phải https, ngày đối chiếu sai dạng YYYY-MM-DD.
+// Chỉ CẢNH BÁO (không chặn build): chưa có ngày đối chiếu / người đối chiếu, mục 'law' chưa có trích đoạn.
+//
+// Chỉ dùng thư viện có sẵn của Node, viết TypeScript thuần (chạy được bằng node --experimental-strip-types).
+
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export type IssueLevel = "error" | "warn";
+
+export interface ContentIssue {
+  level: IssueLevel;
+  code: string;
+  message: string;
+}
+
+const BASIS_TYPES = ["law", "official_advice", "safety_skill"];
+/** Chữ không được dùng trong mục kỹ năng an toàn (không phải căn cứ pháp luật). */
+const SAFETY_BANNED = /luật|quy\s*định|phạt/iu;
+/** Mức phạt tiền: "mức phạt", số tiền kèm đơn vị (đồng, đ, VNĐ, triệu…). */
+const MONEY = /mức\s*phạt|\d[\d.,\s]*\s*(?:đồng|vnđ|vnd|triệu|nghìn đồng|ngàn đồng)|\d[\d.,]*\s*đ(?![\p{L}])/iu;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function str(x: unknown): string | null {
+  return typeof x === "string" && x.trim() !== "" ? x.normalize("NFC") : null;
+}
+
+/** Tất cả chuỗi trong một giá trị JSON (để dò "TODO", mức phạt tiền). */
+function allStrings(x: unknown, out: string[] = []): string[] {
+  if (typeof x === "string") out.push(x.normalize("NFC"));
+  else if (Array.isArray(x)) for (const v of x) allStrings(v, out);
+  else if (x && typeof x === "object") for (const v of Object.values(x)) allStrings(v, out);
+  return out;
+}
+
+export function checkFeedback(data: unknown): ContentIssue[] {
+  const issues: ContentIssue[] = [];
+  const err = (code: string, message: string) => issues.push({ level: "error", code, message });
+  const warn = (code: string, message: string) => issues.push({ level: "warn", code, message });
+  const items = (data as { items?: unknown } | null)?.items;
+  if (!Array.isArray(items)) {
+    err("(tệp)", "Thiếu mảng items.");
+    return issues;
+  }
+  const seen = new Set<string>();
+  items.forEach((raw, i) => {
+    const it = (raw ?? {}) as Record<string, unknown>;
+    const code = str(it.code) ?? `(mục ${i + 1})`;
+    if (!/^[A-Z_]{2,40}$/.test(code)) err(code, "Mã lỗi phải dạng CHỮ_HOA (khớp kiểm tra của máy chủ).");
+    if (seen.has(code)) err(code, "Mã bị trùng.");
+    seen.add(code);
+    if (!str(it.title)) err(code, "Thiếu tiêu đề (title).");
+    if (!str(it.text)) err(code, "Thiếu lời giải thích (text).");
+    const strings = allStrings(it);
+    if (strings.some((s) => /TODO/i.test(s))) err(code, 'Còn chữ "TODO" – cần thầy cô cung cấp căn cứ.');
+    if (strings.some((s) => MONEY.test(s))) err(code, "Có mức phạt tiền – game không đưa mức phạt tiền.");
+
+    const b = it.basis as Record<string, unknown> | null | undefined;
+    if (b === null || b === undefined) {
+      err(code, "Thiếu căn cứ (basis).");
+      return;
+    }
+    const type = str(b.type);
+    if (!type || !BASIS_TYPES.includes(type)) {
+      err(code, `basis.type phải là một trong: ${BASIS_TYPES.join(", ")}.`);
+      return;
+    }
+    const url = str(b.url);
+    if (url && !/^https:\/\/[^\s]+$/.test(url)) err(code, "basis.url phải là đường dẫn https://");
+    if (type === "law") {
+      if (!str(b.document)) err(code, "Mục 'law' thiếu tên văn bản (document).");
+      if (!str(b.article)) err(code, "Mục 'law' thiếu điều (article).");
+      if (!str(b.excerpt)) warn(code, "Mục 'law' chưa có trích đoạn văn bản (excerpt).");
+    } else if (type === "official_advice") {
+      if (!str(b.issuer)) err(code, "Mục 'official_advice' thiếu cơ quan ban hành (issuer).");
+      if (!url) err(code, "Mục 'official_advice' thiếu đường dẫn (url).");
+    } else {
+      for (const field of ["title", "text"] as const) {
+        const s = str(it[field]);
+        if (s && SAFETY_BANNED.test(s)) err(code, `Mục 'safety_skill' không được dùng chữ "luật", "quy định", "phạt" (ở ${field}).`);
+      }
+    }
+    const date = str(b.checked_date);
+    if (date && !DATE.test(date)) err(code, "basis.checked_date phải dạng YYYY-MM-DD.");
+    if (!date) warn(code, "Chưa có ngày đối chiếu (checked_date).");
+    if (!str(b.reviewer)) warn(code, "Chưa có người đối chiếu (reviewer).");
+  });
+  return issues;
+}
+
+export const FEEDBACK_PATH = fileURLToPath(new URL("../src/content/feedback.json", import.meta.url));
+
+export function checkFeedbackFile(path: string = FEEDBACK_PATH): ContentIssue[] {
+  let data: unknown;
+  try {
+    data = JSON.parse(readFileSync(path, "utf8"));
+  } catch (e) {
+    return [{ level: "error", code: "(tệp)", message: `Không đọc được ${path}: ${(e as Error).message}` }];
+  }
+  return checkFeedback(data);
+}
+
+export function formatIssues(issues: readonly ContentIssue[]): string {
+  return issues.map((i) => `  ${i.level === "error" ? "LỖI " : "nhắc"} ${i.code}: ${i.message}`).join("\n");
+}
+
+function main(): void {
+  const issues = checkFeedbackFile();
+  const errors = issues.filter((i) => i.level === "error");
+  const warns = issues.filter((i) => i.level === "warn");
+  if (warns.length) console.log(`check_content_basis: ${warns.length} nhắc nhở\n${formatIssues(warns)}`);
+  if (errors.length) {
+    console.error(`check_content_basis: ${errors.length} LỖI – chưa được build\n${formatIssues(errors)}`);
+    process.exit(1);
+  }
+  console.log("check_content_basis: đạt");
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

@@ -219,15 +219,46 @@ export function motorbikePoints(x: number, y: number, heading: number): WorldPoi
   return out;
 }
 
+/**
+ * Mức tài xế thấy một xe máy (tâm x, y, hướng heading):
+ *  - "seen": thấy ít nhất một điểm qua kính hoặc qua gương lớn trái / phải;
+ *  - "convex": chỉ thấy qua gương cầu lồi nhỏ (vật hiện nhỏ, rất dễ bỏ sót);
+ *  - "hidden": không thấy điểm nào – xe máy nằm trong vùng tài xế không thấy.
+ */
+export type BikeVisibility = "seen" | "convex" | "hidden";
+
+export function motorbikeVisibility(x: number, y: number, heading: number, pose: VehiclePose, cfg: TruckCabinConfig = TRUCK_CABIN): BikeVisibility {
+  let convex = false;
+  for (const pt of motorbikePoints(x, y, heading)) {
+    const via = isVisibleToDriver(pt, pose, cfg).via;
+    if (via === "convex") convex = true;
+    else if (via !== null) return "seen";
+  }
+  return convex ? "convex" : "hidden";
+}
+
 /** Tài xế thấy được ít nhất một điểm của xe máy không. */
 export function motorbikeVisible(x: number, y: number, heading: number, pose: VehiclePose, cfg: TruckCabinConfig = TRUCK_CABIN): boolean {
   return motorbikePoints(x, y, heading).some((pt) => isVisibleToDriver(pt, pose, cfg).visible);
 }
 
+/** Một xe máy ở sát xe container. */
+export interface BikeNear {
+  v: Vehicle;
+  /** Tài xế không thấy điểm nào của xe máy. */
+  hidden: boolean;
+  vis: BikeVisibility;
+  /** Tâm xe máy lệch ngang so với trục xe container (m, dương = bên phải) và dọc so với cản trước (dương = phía trước). */
+  lat: number;
+  fwd: number;
+  /** Khoảng cách từ tâm xe máy tới thân xe container gần nhất (m). */
+  dist: number;
+}
+
 /**
  * Các xe máy đang ở sát xe container (tư thế lấy từ mô phỏng): cách thân đầu kéo / rơ-moóc không quá `near`
- * mét, hoặc ngay trước đầu xe trong khoảng `ahead` mét. Kèm cờ hidden = tài xế không thấy bất kỳ điểm nào
- * của xe máy đó. Dùng cho nút "CÓ XE!" ở chế độ tự lái (GĐ5 sẽ chấm điểm từ đây).
+ * mét, hoặc ngay trước đầu xe trong khoảng `ahead` mét. Kèm mức tài xế thấy xe máy đó. Dùng cho nút "CÓ XE!",
+ * chấm điểm (GĐ5) và lớp hiển thị vùng tài xế không thấy khi phát lại.
  */
 export function motorbikesNear(
   vehicles: readonly Vehicle[],
@@ -235,8 +266,8 @@ export function motorbikesNear(
   near = 3,
   ahead = 6,
   cfg: TruckCabinConfig = TRUCK_CABIN,
-): { v: Vehicle; hidden: boolean }[] {
-  const out: { v: Vehicle; hidden: boolean }[] = [];
+): BikeNear[] {
+  const out: BikeNear[] = [];
   const hf = Math.cos(truck.pose.h);
   const hs = Math.sin(truck.pose.h);
   for (const v of vehicles) {
@@ -244,22 +275,66 @@ export function motorbikesNear(
     const cx = v.pose.x - Math.cos(v.pose.h) * (v.length / 2);
     const cy = v.pose.y - Math.sin(v.pose.h) * (v.length / 2);
     if (Math.abs(cx - truck.pose.x) > 30 || Math.abs(cy - truck.pose.y) > 30) continue;
-    let close = false;
-    for (let i = 0; i < truck.obbCount && !close; i++) {
+    let dist = Infinity;
+    for (let i = 0; i < truck.obbCount; i++) {
       const o = truck.obbs[i];
       const dx = cx - o.cx;
       const dy = cy - o.cy;
       const l = Math.abs(dx * o.fx + dy * o.fy) - o.hl;
       const w = Math.abs(dx * o.fy - dy * o.fx) - o.hw;
-      if (Math.hypot(Math.max(l, 0), Math.max(w, 0)) <= near) close = true;
+      dist = Math.min(dist, Math.hypot(Math.max(l, 0), Math.max(w, 0)));
     }
-    if (!close) {
-      // Ngay trước đầu xe: trong khoảng ahead mét, lệch ngang không quá nửa thân xe + 1 m
-      const fwd = (cx - truck.pose.x) * hf + (cy - truck.pose.y) * hs;
-      const lat = (cx - truck.pose.x) * hs - (cy - truck.pose.y) * hf;
-      close = fwd >= 0 && fwd <= ahead && Math.abs(lat) <= TRUCK.width / 2 + 1;
+    // Ngay trước đầu xe: trong khoảng ahead mét, lệch ngang không quá nửa thân xe + 1 m
+    const fwd = (cx - truck.pose.x) * hf + (cy - truck.pose.y) * hs;
+    const lat = (cx - truck.pose.x) * hs - (cy - truck.pose.y) * hf;
+    const close = dist <= near || (fwd >= 0 && fwd <= ahead && Math.abs(lat) <= TRUCK.width / 2 + 1);
+    if (!close) continue;
+    const vis = motorbikeVisibility(cx, cy, v.pose.h, truck.pose, cfg);
+    out.push({ v, hidden: vis === "hidden", vis, lat, fwd, dist });
+  }
+  return out;
+}
+
+/** Một ô của lưới vùng tài xế không thấy, toạ độ theo khung xe: dọc (m, dương = trước cản trước), ngang (m, dương = phải). */
+export interface BlindCell {
+  fwd: number;
+  lat: number;
+  vis: Exclude<BikeVisibility, "seen">;
+}
+
+/**
+ * Lưới vùng tài xế không thấy quanh xe container ở tư thế `pose` (chỉ phụ thuộc góc gập rơ-moóc so với đầu kéo):
+ * mỗi ô là chỗ một xe máy (cùng hướng với đầu kéo) đặt tâm ở đó thì tài xế không thấy / chỉ thấy qua gương cầu
+ * lồi. Tính hoàn toàn từ isVisibleToDriver – không vẽ tay. Bỏ các ô nằm dưới thân xe.
+ */
+export function blindZoneCells(
+  pose: VehiclePose,
+  opts: { cell?: number; fwd?: [number, number]; lat?: [number, number] } = {},
+  cfg: TruckCabinConfig = TRUCK_CABIN,
+): BlindCell[] {
+  const cell = opts.cell ?? 1;
+  const [f0, f1] = opts.fwd ?? [-24, 8];
+  const [l0, l1] = opts.lat ?? [-6, 7];
+  // Đặt xe ở gốc, hướng như cũ: vùng mù chỉ phụ thuộc hình dạng xe, không phụ thuộc vị trí
+  const p: VehiclePose = { x: 0, y: 0, h: pose.h, kx: pose.kx - pose.x, ky: pose.ky - pose.y, th: pose.th };
+  const hf = Math.cos(p.h);
+  const hs = Math.sin(p.h);
+  const tf = Math.cos(p.th);
+  const ts = Math.sin(p.th);
+  const hw = TRUCK.width / 2 + 0.4;
+  const out: BlindCell[] = [];
+  for (let fwd = f0 + cell / 2; fwd < f1; fwd += cell) {
+    for (let lat = l0 + cell / 2; lat < l1; lat += cell) {
+      const x = hf * fwd + hs * lat;
+      const y = hs * fwd - hf * lat;
+      // Dưới thân đầu kéo / rơ-moóc → bỏ
+      if (Math.abs(lat) < hw && fwd <= 0.4 && fwd >= -TRACTOR_HL * 2 - 0.4) continue;
+      const ta = (x - p.kx) * tf + (y - p.ky) * ts;
+      const tl = (x - p.kx) * ts - (y - p.ky) * tf;
+      if (Math.abs(tl) < hw && ta <= TRAILER_RECT.vMax + 0.4 && ta >= TRAILER_RECT.vMin - 0.4) continue;
+      const vis = motorbikeVisibility(x, y, p.h, p, cfg);
+      if (vis !== "seen") out.push({ fwd, lat, vis });
     }
-    if (close) out.push({ v, hidden: !motorbikeVisible(cx, cy, v.pose.h, truck.pose, cfg) });
   }
   return out;
 }

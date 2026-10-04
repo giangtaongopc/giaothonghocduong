@@ -1,31 +1,41 @@
-// Phần dùng chung của các trang lái góc nhìn thứ nhất (xe máy, container): phiên chơi (dựng mô phỏng, tạm
-// dừng, va chạm, hết đường, bậc chất lượng tự hạ khi máy chậm, khoá khung hình ở bậc thấp) và giao diện
-// (HUD, nút cảm ứng, menu tạm dừng, hiệu ứng va chạm, màn chờ, chế độ dự phòng khi không có WebGL).
+// Phần dùng chung của các trang lái góc nhìn thứ nhất (xe máy, container): phiên chơi (dựng mô phỏng, lượt chơi
+// có chặng + tình huống điểm mù + chấm điểm (GĐ5), tạm dừng, va chạm, bậc chất lượng tự hạ khi máy chậm, khoá
+// khung hình ở bậc thấp) và giao diện (HUD, nút cảm ứng, menu tạm dừng, hiệu ứng va chạm, màn chờ, chế độ dự
+// phòng khi không có WebGL).
 
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useThree } from "@react-three/fiber";
-import { ArrowBigLeft, ArrowBigRight, ArrowLeft, ChevronsLeft, ChevronsRight, Gauge, Pause, Play, RotateCcw, TriangleAlert } from "lucide-react";
+import { ArrowBigLeft, ArrowBigRight, ArrowLeft, ChevronsLeft, ChevronsRight, EyeOff, Flag, Gauge, Pause, Play, RotateCcw, TriangleAlert } from "lucide-react";
 import { DriveInput, useKeyboardDrive } from "@/game/drive/input";
 import type { HudState } from "@/game/drive/rigShared";
 import { AUTO_MIN_FPS, AUTO_WINDOW, loadQuality, lowerTier, QUALITY, QUALITY_TIERS, saveQuality, type QualityTier } from "@/game/drive/quality";
-import type { Network } from "@/game/traffic/network";
-import type { LaneBlockReason, PlayerState } from "@/game/traffic/player";
-import type { SimEvent, TrafficSim } from "@/game/traffic/sim";
+import type { DriveRole } from "@/game/logic/scoring";
+import type { BikeVisibility } from "@/game/drive/driverView";
+import { DriveRun, type DriveRunResult } from "@/game/scenario/run";
+import type { DriveWorld } from "@/game/scenario/worlds";
+import type { LaneBlockReason } from "@/game/traffic/player";
+import type { SimEvent } from "@/game/traffic/sim";
 import { hasWebGL, prefersReducedMotion } from "@/lib/webgl";
 import { Button, Spinner } from "@/components/ui";
 
-export interface DriveWorld {
-  net: Network;
-  sim: TrafficSim;
-  player: PlayerState;
-}
+export type { DriveWorld } from "@/game/scenario/worlds";
 
-/** Thứ tự các nhánh khi hết đường: đi tiếp từ đầu nhánh kế tiếp (B = lên Bắc, D = sang Đông…). */
-export const WRAP = ["B", "D", "N", "T"] as const;
-/** Bản đồ chế độ lái: ngã tư GĐ2 với nhánh dài hơn để có thời gian chạy trong dòng xe trước khi tới ngã tư. */
-export const DRIVE_ARM = 220;
 const CRASH_MS = 1600;
+/** Đổi chặng: mờ màn hình, đặt xe sang nhánh mới khi đã tối, rồi sáng lại. */
+const FADE_IN_MS = 320;
+const FADE_OUT_MS = 120;
+
+/** Trạng thái lượt chơi hiện trên HUD. */
+export interface RunHud {
+  leg: number;
+  legs: number;
+  turn: "straight" | "right";
+  /** Vai xe máy: tài xế xe container gần nhất thấy bạn tới mức nào (null: không ở sát xe container nào). */
+  blind: BikeVisibility | null;
+  /** Vai container tự lái: số xe máy đã phát hiện. */
+  spotted: number;
+}
 
 export const LIGHT_TEXT = { red: "Đèn đỏ", yellow: "Đèn vàng", green: "Đèn xanh" } as const;
 export const LIGHT_BG = { red: "bg-[#E5383B]", yellow: "bg-[#FFC20E]", green: "bg-[#2BA84A]" } as const;
@@ -48,14 +58,11 @@ export function writeFlag(key: string, v: boolean): void {
 }
 
 export interface SessionOptions {
+  role: DriveRole;
   /** Dựng mô phỏng + đặt xe người chơi (chạy một lần sau khi màn chờ đã hiện). */
   create: (vehicles: number) => DriveWorld;
-  /** Làn để đặt lại xe khi hết đường, theo chữ cái nhánh đường (vd. xe máy `${d}v3`, container `${d}v2`). */
-  wrapLane: (dir: string) => string;
-  /** Sau khi đặt lại xe ở nhánh mới (vd. tăng mật độ sinh xe ở nhánh đó). */
-  onWrap?: (world: DriveWorld, dir: string) => void;
-  /** Lời nhắc lần đầu tới gần ngã tư. */
-  junctionHint: (touch: boolean) => string;
+  /** Lời nhắc khi tới gần ngã tư (turn: hướng được giao ở chặng này). */
+  junctionHint: (touch: boolean, turn: "straight" | "right") => string;
   /** Lời giải thích khi lệnh chuyển làn bị bỏ qua (null: không nói gì). */
   blockText: (reason: LaneBlockReason, dir: "left" | "right") => string | null;
   /** Bật / tắt phím lái (chế độ tự lái: tắt). */
@@ -68,8 +75,11 @@ export function useDriveSession(o: SessionOptions) {
   const [tier, setTier] = useState<QualityTier>(loadQuality);
   const q = QUALITY[tier];
   const [world, setWorld] = useState<DriveWorld | null>(null);
+  const [run, setRun] = useState<DriveRun | null>(null);
+  const [result, setResult] = useState<DriveRunResult | null>(null);
+  const [runHud, setRunHud] = useState<RunHud>({ leg: 0, legs: 1, turn: "straight", blind: null, spotted: 0 });
   const [failed, setFailed] = useState(false);
-  const [phase, setPhase] = useState<"intro" | "play">("intro");
+  const [phase, setPhase] = useState<"intro" | "play" | "result">("intro");
   const [paused, setPaused] = useState(false);
   const [crashAt, setCrashAt] = useState(0);
   const [fade, setFade] = useState(false);
@@ -93,18 +103,26 @@ export function useDriveSession(o: SessionOptions) {
     window.setTimeout(() => setToast((t) => (t && t.id === id ? null : t)), ms);
   }, []);
 
-  // Dựng mô phỏng sau khi trang đã hiện vòng chờ (chạy trước một phút giao thông mất một chút thời gian)
+  // Dựng mô phỏng + lượt chơi sau khi trang đã hiện vòng chờ (chạy trước một phút giao thông mất một chút thời gian)
   useEffect(() => {
     if (!hasWebGL()) return;
+    let made: DriveRun | null = null;
     const id = window.setTimeout(() => {
       try {
-        setWorld(opts.current.create(QUALITY[loadQuality()].vehicles));
+        const w = opts.current.create(QUALITY[loadQuality()].vehicles);
+        made = new DriveRun(w, { role: opts.current.role });
+        made.install();
+        setWorld(w);
+        setRun(made);
       } catch (e) {
         console.warn(e);
         setFailed(true);
       }
     }, 30);
-    return () => window.clearTimeout(id);
+    return () => {
+      window.clearTimeout(id);
+      made?.dispose();
+    };
   }, []);
 
   useEffect(() => {
@@ -113,18 +131,45 @@ export function useDriveSession(o: SessionOptions) {
 
   // ?debug=1: đọc trạng thái mô phỏng từ console (chạy thử tự động)
   useEffect(() => {
-    if (!world || params.get("debug") !== "1") return;
-    (window as unknown as { __drive?: DriveWorld }).__drive = world;
-  }, [world, params]);
+    if (!world || !run || params.get("debug") !== "1") return;
+    (window as unknown as { __drive?: DriveWorld & { run: DriveRun } }).__drive = { ...world, run };
+  }, [world, run, params]);
 
   const crashed = crashAt > 0;
   const running = phase === "play" && !paused && !crashed && !fade;
 
+  // Lượt chơi: hết chặng → mờ màn hình rồi sang nhánh mới; hết lượt → màn kết quả
+  useEffect(() => {
+    if (!run) return;
+    const timers: number[] = [];
+    run.onLegDone = () => {
+      setFade(true);
+      timers.push(
+        window.setTimeout(() => {
+          run.nextLeg();
+          lastApproach.current = null;
+          timers.push(window.setTimeout(() => setFade(false), FADE_OUT_MS));
+        }, FADE_IN_MS),
+      );
+    };
+    run.onFinish = () => {
+      input.releaseAll();
+      setResult(run.result());
+      setPhase("result");
+      setFade(false);
+    };
+    return () => {
+      for (const t of timers) window.clearTimeout(t);
+      run.onLegDone = null;
+      run.onFinish = null;
+    };
+  }, [run, input]);
+
   // Sự kiện mô phỏng → phản hồi trên màn hình
   useEffect(() => {
-    if (!world) return;
+    if (!world || !run) return;
     const pid = world.player.vehicle.id;
-    world.sim.onEvent = (e: SimEvent) => {
+    run.listener = (e: SimEvent) => {
       if (e.id !== pid) return;
       if (e.kind === "collision") {
         setCrashAt(performance.now());
@@ -142,9 +187,9 @@ export function useDriveSession(o: SessionOptions) {
       }
     };
     return () => {
-      world.sim.onEvent = null;
+      run.listener = null;
     };
-  }, [world, input, reduced, showToast]);
+  }, [world, run, input, reduced, showToast]);
 
   // Va chạm: dừng ngắn, hiện hiệu ứng trừu tượng, rồi gỡ xe va chạm và chạy tiếp
   useEffect(() => {
@@ -188,36 +233,41 @@ export function useDriveSession(o: SessionOptions) {
   const onHud = useCallback(
     (h: HudState) => {
       setHud(h);
+      if (run) {
+        let spotted = 0;
+        for (const e of run.events) if (e.code === "MOTORBIKE_SPOTTED") spotted++;
+        const next: RunHud = { leg: run.leg, legs: run.mission.legs.length, turn: run.legDef.turn, blind: run.blindNow, spotted };
+        setRunHud((p) => (p.leg === next.leg && p.legs === next.legs && p.turn === next.turn && p.blind === next.blind && p.spotted === next.spotted ? p : next));
+      }
       const lane = world?.player.vehicle.lane.id ?? null;
       if (h.light && lane !== lastApproach.current) {
         lastApproach.current = lane;
-        if (hintShown.current < 2 && h.signal === "none") {
+        const turn = run?.legDef.turn ?? "straight";
+        if (hintShown.current < 3 && !(turn === "right" && h.signal === "right")) {
           hintShown.current++;
-          showToast(opts.current.junctionHint(touch));
+          showToast(opts.current.junctionHint(touch, turn));
         }
       }
       if (!h.light) lastApproach.current = null;
     },
-    [world, showToast, touch],
+    [world, run, showToast, touch],
   );
 
-  // Hết đường: mờ màn hình, đi tiếp từ đầu nhánh kế tiếp
+  // Hết đường (không xảy ra khi chặng kết thúc đúng lúc – phòng hờ): kết thúc lượt
   const onRouteEnd = useCallback(() => {
-    if (!world) return;
-    setFade(true);
-    window.setTimeout(() => {
-      const v = world.player.vehicle;
-      const k = WRAP.indexOf(v.lane.id[0] as (typeof WRAP)[number]);
-      for (let i = 1; i <= WRAP.length; i++) {
-        const dir = WRAP[(k + i) % WRAP.length];
-        if (world.sim.movePlayer(opts.current.wrapLane(dir), [40, 55, 70, 85, 100, 25], v.v)) {
-          opts.current.onWrap?.(world, dir);
-          break;
-        }
-      }
-      window.setTimeout(() => setFade(false), 120);
-    }, 320);
-  }, [world]);
+    run?.finish();
+  }, [run]);
+
+  /** Bắt đầu lượt (autopilot: cách chơi của vai container chọn ở màn giới thiệu). */
+  const start = useCallback(
+    (autopilot?: boolean) => {
+      if (!run) return;
+      if (autopilot !== undefined) run.setAutopilot(autopilot);
+      run.begin();
+      setPhase("play");
+    },
+    [run],
+  );
 
   const changeTier = useCallback((t: QualityTier) => {
     setTier(t);
@@ -252,6 +302,10 @@ export function useDriveSession(o: SessionOptions) {
 
   return {
     world,
+    run,
+    result,
+    runHud,
+    start,
     failed,
     tier,
     q,
@@ -357,6 +411,34 @@ export function Hud({
       )}
     </div>
   );
+}
+
+/** Chặng hiện tại và hướng được giao ở ngã tư. */
+export function MissionPill({ run }: { run: RunHud }) {
+  return (
+    <p className="flex items-center gap-2 rounded-full bg-white/90 px-3 py-1 text-sm font-bold text-ink shadow">
+      <Flag className="size-4" aria-hidden /> Chặng {run.leg + 1}/{run.legs} · {run.turn === "right" ? "Rẽ phải ở ngã tư" : "Đi thẳng qua ngã tư"}
+    </p>
+  );
+}
+
+/** Vai xe máy: cảnh báo khi đang ở chỗ tài xế xe container không thấy / chỉ thấy qua gương cầu lồi. */
+export function BlindWarning({ blind, reduced }: { blind: BikeVisibility | null; reduced: boolean }) {
+  if (blind === "hidden") {
+    return (
+      <p role="status" className={`flex items-center gap-2 rounded-full bg-[#E5383B] px-4 py-1.5 font-extrabold text-white shadow-lg ${reduced ? "" : "animate-pulse"}`}>
+        <EyeOff className="size-5" aria-hidden /> Tài xế container KHÔNG thấy bạn!
+      </p>
+    );
+  }
+  if (blind === "convex") {
+    return (
+      <p role="status" className="flex items-center gap-2 rounded-full bg-[#FFC20E] px-4 py-1.5 text-sm font-extrabold text-ink shadow-lg">
+        <EyeOff className="size-4" aria-hidden /> Sát hông xe container – tài xế rất khó thấy bạn
+      </p>
+    );
+  }
+  return null;
 }
 
 /** Nút giữ (ga / phanh): giữ ngón tay là giữ lệnh; nhiều ngón cùng lúc vẫn đúng. */
@@ -508,6 +590,7 @@ export function PauseMenu({
   tier,
   onTier,
   onResume,
+  onRestart,
   onExit,
   showFps,
   onShowFps,
@@ -516,6 +599,7 @@ export function PauseMenu({
   tier: QualityTier;
   onTier: (t: QualityTier) => void;
   onResume: () => void;
+  onRestart: () => void;
   onExit: () => void;
   showFps: boolean;
   onShowFps: (v: boolean) => void;
@@ -528,7 +612,7 @@ export function PauseMenu({
         <Button size="lg" onClick={onResume}>
           <Play className="size-5" aria-hidden /> Chơi tiếp
         </Button>
-        <Button variant="secondary" onClick={() => window.location.reload()}>
+        <Button variant="secondary" onClick={onRestart}>
           <RotateCcw className="size-5" aria-hidden /> Chơi lại từ đầu
         </Button>
         <Button variant="secondary" onClick={onExit}>

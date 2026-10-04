@@ -87,6 +87,11 @@ export interface PlayerState {
   /** Xe container: trạng thái động học đầu kéo + rơ-moóc (null với xe máy – xe máy bám làn trực tiếp). */
   truck: ArticulatedState | null;
   kin: ArticulatedParams | null;
+  /**
+   * Mức xe phải TỰ phanh hộ ở bước vừa rồi vì người chơi vào cua quá nhanh (m/s², 0 nếu không) – để chấm
+   * điểm "vào cua quá nhanh" (GĐ5). Người chơi tự giảm tốc sớm thì luôn bằng 0.
+   */
+  assist: number;
 }
 
 const clamp01 = (x: number) => (x > 0 ? (x < 1 ? x : 1) : 0);

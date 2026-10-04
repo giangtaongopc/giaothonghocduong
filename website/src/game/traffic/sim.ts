@@ -24,7 +24,7 @@ import {
   type PlayerState,
 } from "./player";
 import { B_MAX, DEFAULT_MIX, VEHICLE_SPECS } from "./specs";
-import { VEHICLE_TYPES, type Controller, type DriveState, type Signal, type VehicleType } from "./types";
+import { VEHICLE_TYPES, type Controller, type DriveState, type Intent, type Signal, type VehicleType } from "./types";
 import { copyPose, pruneTrail, updateGeometry, Vehicle } from "./vehicle";
 
 export const DT = 1 / 60;
@@ -149,6 +149,14 @@ export interface AddVehicleOptions {
   variant?: number;
 }
 
+export interface PlaceOptions extends AddVehicleOptions {
+  /** Cần trống chừng này phía trước cản trước / phía sau đuôi xe (m). */
+  clearFront: number;
+  clearBack: number;
+  /** Gỡ xe máy tính thường đang chiếm đoạn đó (chỉ khi màn hình đang mờ). */
+  evict?: boolean;
+}
+
 export interface AddPlayerOptions {
   type?: VehicleType;
   laneId: string;
@@ -212,6 +220,8 @@ export class TrafficSim {
   player: PlayerState | null = null;
   /** Gọi đầu mỗi bước cố định – chế độ tự lái ghi lệnh ở đây để lái theo đúng từng bước (như trong test). */
   onBeforeStep: (() => void) | null = null;
+  /** Gọi cuối mỗi bước cố định – lớp kịch bản / chấm điểm đọc trạng thái mới ở đây (GĐ5). */
+  onAfterStep: (() => void) | null = null;
 
   private readonly rng: Rng;
   private readonly occ: Occupancy;
@@ -357,6 +367,7 @@ export class TrafficSim {
     this.spawnStep();
     // 7. Bất biến
     if (this.checkInvariants) this.checkOverlaps();
+    if (this.onAfterStep) this.onAfterStep();
   }
 
   /**
@@ -391,6 +402,65 @@ export class TrafficSim {
     return v;
   }
 
+  /**
+   * Đặt xe kịch bản an toàn (GĐ5): như addVehicle nhưng đòi đoạn làn [đuôi − clearBack, cản trước + clearFront]
+   * phải trống, xe phía sau không phải phanh gắt hơn mức thoải mái, và tốc độ vào không lớn hơn mức IDM
+   * dừng kịp sau xe phía trước. evict: gỡ xe máy tính thường (không phải người chơi / xe kịch bản) đang chiếm
+   * đoạn đó – chỉ dùng khi màn hình đang mờ lúc đổi chặng, người chơi không thấy xe biến mất.
+   * Trả về null nếu không đặt được.
+   */
+  placeVehicle(o: PlaceOptions): Vehicle | null {
+    const lane = this.net.byId.get(o.laneId);
+    if (!lane) throw new Error(`Không có làn ${o.laneId}`);
+    const spec = VEHICLE_SPECS[o.type];
+    const u = o.u ?? 0;
+    const hw = spec.width / 2 + 0.3;
+    const sMin = o.s - spec.length - o.clearBack;
+    const sMax = o.s + o.clearFront;
+    const refresh = () => {
+      this.occ.reset(this.vehicles);
+      for (const x of this.vehicles) this.occ.register(x);
+    };
+    refresh();
+    if (o.evict) {
+      const victims = new Set<Vehicle>();
+      for (const e of this.occ.lists[lane.index]) {
+        if (e.veh.controller === "ai" && !e.veh.scripted && e.uL < u + hw && e.uR > u - hw && e.sR < sMax && e.sF > sMin) victims.add(e.veh);
+      }
+      if (victims.size > 0) {
+        for (const x of victims) this.removeVehicle(x);
+        refresh();
+      }
+    }
+    if (!this.occ.isClear(lane, sMin, sMax, u - hw, u + hw)) return null;
+    const v0 = o.v0 ?? Math.min(spec.idm.v0, lane.speedLimit);
+    let speed = Math.min(o.v ?? 0, v0);
+    const single = (l: Lane) => (l.next.length === 1 ? l.next[0] : null);
+    const lead = this.occ.leader(lane, null, o.s, o.s - spec.length, u - hw, u + hw, 200, single, this.scanRes);
+    if (lead.lead) speed = Math.min(speed, safeEntrySpeed(lead.leadGap, lead.leadV, v0, spec.idm, spec.idm.b * 0.5));
+    const back = this.occ.follower(lane, null, o.s, o.s - spec.length, u - hw, u + hw, 80, this.scanRes);
+    const f = back.follow;
+    if (f && f.controller === "ai") {
+      const fa = idmAccel(f.v, effectiveV0(f, f.lane), back.followGap, f.v - speed, f.spec.idm);
+      if (fa < -f.spec.idm.b) return null;
+    }
+    return this.addVehicle({ ...o, v: speed, v0 });
+  }
+
+  /**
+   * Định hướng đi ở nút giao cho một xe máy tính (xe kịch bản). Chỉ đổi khi xe chưa qua vạch dừng; nếu đã xin
+   * ô cho hướng cũ thì trả ô.
+   */
+  routeVehicle(v: Vehicle, turn: Intent): void {
+    v.wantTurn = turn;
+    if (v.lane.junction !== null || !v.nextLane?.junction) return;
+    const nxt = this.chooseNext(v, v.lane);
+    if (nxt && nxt !== v.nextLane) {
+      if (v.res && pathProgress(v, v.res.path) < 0) this.dropReservation(v);
+      v.nextLane = nxt;
+    }
+  }
+
   /** Gỡ một xe khỏi mô phỏng (đưa về pool). */
   removeVehicle(v: Vehicle): void {
     const i = this.vehicles.indexOf(v);
@@ -417,7 +487,7 @@ export class TrafficSim {
     const settings = o.settings ?? (isTruck ? CONTAINER_PLAYER : MOTORBIKE_PLAYER);
     v.v0 = settings.maxSpeed;
     v.nextLane = playerRoute(v.lane, v.signal, v.type);
-    const p: PlayerState = { vehicle: v, settings, cmd: emptyCommand(), blinkerSince: 0, contacts: [], truck: null, kin: null };
+    const p: PlayerState = { vehicle: v, settings, cmd: emptyCommand(), blinkerSince: 0, contacts: [], truck: null, kin: null, assist: 0 };
     if (isTruck) {
       // Container: đầu kéo lái bằng động học thật (pure pursuit giữ làn), rơ-moóc theo khớp nối
       p.kin = CONTAINER_KINEMATICS;
@@ -567,6 +637,10 @@ export class TrafficSim {
   private chooseNext(v: Vehicle, lane: Lane): Lane | null {
     const ok = lane.next.filter((n) => n.allowed.has(v.type));
     if (ok.length === 0) return lane.next[0] ?? null;
+    if (v.wantTurn) {
+      const want = ok.find((n) => n.turn === v.wantTurn);
+      if (want) return want;
+    }
     return ok.length === 1 ? ok[0] : this.rng.weighted(ok.map((n) => [n, n.weight] as const));
   }
 
@@ -625,12 +699,17 @@ export class TrafficSim {
     const conn = v.lane.junction ? v.lane : v.nextLane?.junction ? v.nextLane : null;
     v.intent = conn ? conn.turn : "straight";
     if (v.state !== "drive") return;
-    const near = v.lane.junction !== null || v.lane.length - v.s < TURN_SIGNAL_DIST;
+    const near = v.lane.junction !== null || v.lane.length - v.s < v.signalDist;
     v.signal = conn && near && conn.turn !== "straight" ? conn.turn : "none";
   }
 
   private laneChangeLogic(v: Vehicle): void {
     if (v.state === "change") return;
+    // Xe kịch bản giữ nguyên làn (lớp kịch bản lo vị trí của nó)
+    if (v.scripted) {
+      if (v.state === "signal") this.cancelSignal(v);
+      return;
+    }
     // Đang giữ ô ở nút giao (sắp qua / đang qua / vừa ra khỏi nút): không đổi làn
     if (v.res) {
       if (v.state === "signal") this.cancelSignal(v);
@@ -855,7 +934,8 @@ export class TrafficSim {
   private integratePlayer(p: PlayerState): number {
     const v = p.vehicle;
     const set = p.settings;
-    let a = playerAccel(v.v, p.cmd, set);
+    const own = playerAccel(v.v, p.cmd, set);
+    let a = own;
     // Tự giảm tốc khi nhanh hơn giới hạn của làn (khúc cua trong nút giao), và trước khúc cua – chỉ khi đã
     // cần phanh rõ rệt (không hãm từ xa làm người chơi tưởng ga không ăn)
     const limit = Math.min(set.maxSpeed, v.lane.speedLimit);
@@ -866,6 +946,7 @@ export class TrafficSim {
       const need = (v.v * v.v - nxt.speedLimit * nxt.speedLimit) / (2 * dist);
       if (need > CURVE_ASSIST) a = Math.min(a, -Math.min(need, set.curveBrake));
     }
+    p.assist = own - a;
     v.a = a;
     const m = integrateMotion(v.v, a, DT, this.motion);
     const lc = v.lc;
@@ -1002,6 +1083,9 @@ export class TrafficSim {
     v.waitT = 0;
     v.resRetry = 0;
     v.follower = "lane";
+    v.scripted = false;
+    v.wantTurn = null;
+    v.signalDist = TURN_SIGNAL_DIST;
     v.gapLimit = Infinity;
     v.leaderV = 0;
     v.entries.length = 0;

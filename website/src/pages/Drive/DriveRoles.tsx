@@ -1,5 +1,5 @@
 // Chế độ lái xe góc nhìn thứ nhất – màn chọn vai ("Một con đường – hai vai"). Bản thử nghiệm: chưa có trên
-// menu, chưa chấm điểm. Vai container làm ở GĐ4.
+// menu; mỗi lượt có chấm điểm + phát lại (GĐ5) nhưng chưa lưu điểm lên máy chủ.
 
 import type { ReactNode } from "react";
 import { ArrowBigLeft, ArrowBigRight, Bike, Bot, ChevronsLeft, ChevronsRight, Gauge, Play, RotateCw, Smartphone, Truck } from "lucide-react";

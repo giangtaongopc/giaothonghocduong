@@ -12,6 +12,11 @@ export interface AutopilotOptions {
   laneChanges: boolean;
   /** Xác suất rẽ phải ở mỗi nút giao (0–1). */
   turnRight: number;
+  /**
+   * Hướng đi do lớp khác quyết định (vd. lộ trình của lượt chơi – GĐ5): trả "right" / "straight" cho làn vào
+   * nút đang đi, hoặc null để chọn ngẫu nhiên theo turnRight.
+   */
+  turnFor?: (laneId: string) => "right" | "straight" | null;
 }
 
 /** Quyết định hướng đi khi còn cách vạch dừng chừng này (m) – trước khi bắt đầu xin ô. */
@@ -63,7 +68,8 @@ export class Autopilot {
     if (toLine < DECIDE_DIST && this.decidedOn !== v.lane.id) {
       this.decidedOn = v.lane.id;
       this.wantDir = null;
-      const right = this.rng.next() < this.opts.turnRight;
+      const planned = this.opts.turnFor?.(v.lane.id) ?? null;
+      const right = planned ? planned === "right" : this.rng.next() < this.opts.turnRight;
       const want = right ? "right" : "none";
       if (v.signal !== want) cmd.blinker = right ? "right" : (v.signal as "left" | "right");
       return;
