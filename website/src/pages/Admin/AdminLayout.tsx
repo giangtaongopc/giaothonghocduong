@@ -3,15 +3,17 @@
 
 import { Suspense, type ReactNode } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration } from "react-router";
-import { ArrowLeft, LogOut, School, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ChartColumn, LayoutDashboard, LogOut, School, ShieldCheck } from "lucide-react";
 import { LinkButton, Notice, Spinner } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { isDemoMode } from "@/lib/supabase";
 import { SITE } from "@/lib/site";
 
 const NAV = [
+  { to: "/admin", label: "Tổng quan", icon: LayoutDashboard, end: true },
   { to: "/admin/truong", label: "Trường học", icon: School, end: false },
   { to: "/admin/giao-vien", label: "Giáo viên", icon: ShieldCheck, end: false },
+  { to: "/admin/diem-so", label: "Điểm số", icon: ChartColumn, end: false },
 ];
 
 export default function AdminLayout() {
@@ -62,7 +64,7 @@ export default function AdminLayout() {
       </a>
       <aside className="sticky top-0 z-40 bg-ink text-white md:h-dvh md:overflow-y-auto">
         <div className="flex items-center justify-between gap-3 px-4 py-3 md:block md:px-5 md:py-6">
-          <Link to="/admin/truong" className="block rounded-lg">
+          <Link to="/admin" className="block rounded-lg">
             <span className="block text-xs font-bold tracking-widest text-primary uppercase">Quản trị</span>
             <span className="block text-lg leading-tight font-extrabold">{SITE.name}</span>
           </Link>

@@ -5,12 +5,8 @@ import { Button, Container, LinkButton, Notice, PageHeader, Spinner } from "@/co
 import { useAuth } from "@/lib/auth";
 import { isDemoMode } from "@/lib/supabase";
 import { getSchoolStats, type ClassStat, type MistakeStat } from "@/lib/api";
-import { LEVELS } from "@/game/levels";
+import { MISTAKE_TITLES } from "@/game/levels";
 import { MySchoolSection } from "./MySchool";
-
-const MISTAKE_TITLES: Record<string, string> = Object.fromEntries(
-  LEVELS.flatMap((l) => Object.entries(l.mistakeInfo).map(([code, info]) => [code, info.title])),
-);
 
 export default function Teacher() {
   return (

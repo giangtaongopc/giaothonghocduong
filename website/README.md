@@ -106,7 +106,12 @@ supabase/
    ```sql
    update public.profiles set role = 'teacher', school_id = '<id trường>' where id = '<user id>';
    ```
-5b. Chạy thêm `003_service_role_grants.sql`, `004_admin.sql` (thứ tự 001 → 004).
+5b. Chạy thêm theo thứ tự `003_service_role_grants.sql` → `004_admin.sql` → `005_provinces_wards.sql` → `006_schools_admin.sql` → `007_admin_stats.sql`
+    (dán từng file vào SQL Editor → Run; file nào cũng chạy lại được nhiều lần).
+    - `005`: 34 tỉnh/thành theo 6 vùng + 3.321 xã/phường – **tự sinh** bằng `python scripts/gen_admin_units.py`
+      từ `Doc/vietnam-sap-nhap-phuong-xa-moi.xlsx` (sửa file Excel rồi chạy lại script, không sửa tay file SQL).
+    - `006`: trường có xã/phường, địa chỉ, SĐT (ẩn/hiện), logo; tạo luôn bucket Storage `school-logos` (PNG/JPG/WebP ≤ 300 KB).
+    - `007`: thống kê cho trang quản trị (chỉ admin gọi được).
 6. Tạo `.env.local` từ `.env.example`, điền `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_TURNSTILE_SITE_KEY` (file này **không bao giờ** commit).
 
 ### Tạo admin đầu tiên
@@ -116,7 +121,13 @@ supabase/
    update public.profiles set role = 'admin'
    where id = (select id from auth.users where email = 'email-cua-ban@gmail.com');
    ```
-3. Vào **/admin**: tạo trường (mã tham gia tự sinh), cấp quyền giáo viên theo email.
+3. Vào **/admin** (bố cục riêng, menu trái):
+   - **Tổng quan**: lượt chơi, học sinh đã chơi, điểm TB 7 ngày (so với 7 ngày trước), biểu đồ 14 ngày, trường hoạt động nhiều nhất.
+   - **Trường học**: tạo/sửa trường theo tỉnh + xã/phường (ô chọn có tìm kiếm không dấu), địa chỉ, SĐT, logo; mã tham gia, đổi mã.
+     Không tạo được 2 trường cùng tên trong cùng xã/phường.
+   - **Giáo viên**: cấp/thu quyền theo email, gán trường.
+   - **Điểm số**: lọc theo thời gian/tỉnh/trường/màn; bảng theo trường, lỗi hay gặp, lượt chơi; **tải Excel (.xlsx)**.
+   - Giáo viên sửa logo, địa chỉ, SĐT (chọn ẩn/hiện với học sinh) của trường mình ở **/giao-vien**.
 
 ### Gửi email đăng nhập (SMTP)
 Email mặc định của Supabase chỉ gửi được cho thành viên team Supabase → phải cấu hình SMTP riêng:

@@ -13,6 +13,11 @@ export const LEVEL_GAMES: Record<string, LazyExoticComponent<ComponentType<GameP
   "dung-vi-tri": lazy(() => import("./dung-vi-tri/Game")),
 };
 
+/** Tên lỗi để hiện trong thống kê (góc thầy cô, trang quản trị). */
+export const MISTAKE_TITLES: Record<string, string> = Object.fromEntries(
+  LEVELS.flatMap((l) => Object.entries(l.mistakeInfo).map(([code, info]) => [code, info.title])),
+);
+
 export function getLevel(id: string | undefined): LevelConfig | undefined {
   return LEVELS.find((l) => l.id === id);
 }

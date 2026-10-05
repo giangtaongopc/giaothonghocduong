@@ -1,17 +1,72 @@
+# Dashboard quản trị (/admin) – Tiến độ
+
+> Cập nhật 05/10/2026. Làm theo 2 đợt, đã đẩy lên GitHub (Vercel tự deploy).
+
+| Đợt | Nội dung | Trạng thái |
+|---|---|---|
+| A | Tỉnh/xã phường, quản lý trường (logo, địa chỉ, SĐT ẩn/hiện), giáo viên, bố cục /admin riêng | ✅ Code xong – commit `e15454b` |
+| B | Tổng quan (số liệu 7 ngày, biểu đồ 14 ngày), Điểm số (lọc, bảng, lỗi hay gặp, tải Excel) | ✅ Code xong – commit đợt B |
+
+### Việc của bạn để chạy được trên web thật
+- [ ] Supabase → SQL Editor: dán và chạy lần lượt `website/supabase/migrations/005_provinces_wards.sql` → `006_schools_admin.sql` → `007_admin_stats.sql` (file 005 dài ~100 KB là bình thường). Chạy lại nhiều lần cũng không sao.
+- [ ] Mở https://giaothonghocduong.vercel.app/admin → thử tạo 1 trường (chọn tỉnh, xã/phường), tải logo, cấp quyền 1 giáo viên.
+- [ ] Đưa 2 hàm API (`submit-score`, `delete-account`) lên Supabase – chưa có thì trang Điểm số luôn trống (chạy `npx supabase login` trong thư mục `website`, xong báo Claude).
+- [ ] (Nên làm) Bật CAPTCHA Turnstile cho đăng nhập ẩn danh.
+
+### Đã chốt (05/10/2026)
+- 34 tỉnh/thành, chia 6 vùng theo danh sách bạn gửi; tiêu đề bỏ chữ "Vùng". Xã/phường lấy từ `Doc/vietnam-sap-nhap-phuong-xa-moi.xlsx` (3.321 đơn vị, bỏ cột mã).
+- Chống trùng: tên trường + xã/phường + tỉnh. Tên trường hiện kèm tỉnh ở bảng xếp hạng, chứng nhận, tra cứu.
+- Không làm cấp học. Giáo viên sửa logo, địa chỉ, SĐT của trường mình; SĐT mặc định ẩn với học sinh (admin + giáo viên của trường luôn thấy).
+- Tên trường, tỉnh, xã/phường chỉ admin sửa (để chống trùng).
+
+### Lưu ý dữ liệu
+- 4 dòng trong file Excel có tên và cột "Loại đơn vị" không khớp – web dùng đúng TÊN như file: Xã Phong Điền, Phường Tân Lộc (Cần Thơ); Xã Vĩnh Hòa, Phường Việt Hòa (Hải Phòng). Cần đối chiếu lại nguồn chính thức.
+- Lượt chơi tính theo trường HIỆN TẠI của học sinh (đổi trường thì lượt cũ đi theo).
+
+---
+
 # Chế độ lái xe góc nhìn thứ nhất – Tiến độ 6 giai đoạn
 
-> Cập nhật 04/10/2026. Đề bài đầy đủ: `Doc/gocnhinchoxe.md` (mục 12 – tiêu chí nghiệm thu).
+> Cập nhật 04/10/2026 (sau khi GĐ5–6 lên web). Đề bài đầy đủ: `Doc/gocnhinchoxe.md` (mục 12 – tiêu chí nghiệm thu).
 > Cách làm: xong mỗi giai đoạn thì dừng, báo cáo, chờ duyệt rồi mới làm tiếp.
-> Chế độ này CHƯA gắn vào bản đồ trạm ở trang "Chơi". Trạm 1 "Ngồi ghế tài xế" và Trạm 3 "Đến trường an toàn" là màn khác, vẫn "Sắp mở".
+> Chế độ này CHƯA gắn vào bản đồ trạm ở trang "Chơi" (chỉ có ở khu "Thử nghiệm" cuối trang Chơi). Trạm 1 "Ngồi ghế tài xế" và Trạm 3 "Đến trường an toàn" là màn khác, vẫn "Sắp mở".
 
 | GĐ | Nội dung | Trạng thái |
 |---|---|---|
 | 1 | Đường thẳng 3 làn + giao thông tự chạy | ✅ Xong – commit `5c57cd5`, đã lên Vercel |
 | 2 | Ngã tư có đèn + ô giữ chỗ | ✅ Xong – commit `2445e9b`, đã lên Vercel |
 | 3 | Vai xe máy: cockpit góc nhìn thứ nhất + 2 gương + chuyển làn | ✅ Xong – commit `abfea9c`, đã lên Vercel |
-| 4 | Vai container: cabin, cột A, 3 gương, rơ-moóc, tự lái | ✅ Xong – commit `74c732f`, đã push |
-| 5 | Kịch bản điểm mù, chấm điểm, căn cứ pháp lý, phát lại | ✅ Đã điền căn cứ Luật 36/2024/QH15, build qua – lên web cùng GĐ6 |
-| 6 | Tối ưu điện thoại, bậc chất lượng, chế độ dự phòng | 🟡 Đã lên web – còn đo FPS trên điện thoại thật |
+| 4 | Vai container: cabin, cột A, 3 gương, rơ-moóc, tự lái | ✅ Xong – commit `74c732f`, đã lên Vercel |
+| 5 | Kịch bản điểm mù, chấm điểm, căn cứ pháp lý, phát lại | ✅ Xong – commit `ac23776` + căn cứ luật `35f4702`, đã lên Vercel |
+| 6 | Tối ưu điện thoại, bậc chất lượng, chế độ dự phòng | 🟡 Code xong – commit `c3bfddc`, đã lên Vercel – còn đo FPS trên điện thoại thật |
+
+## Trạng thái hiện tại (04/10/2026)
+- Web: https://giaothonghocduong.vercel.app/choi/lai-xe – đang chạy bản đủ GĐ1–6 + căn cứ Luật 36/2024/QH15 (commit `35f4702`). Tài liệu trong `Doc/` và 2 file ghi chú đã đẩy lên GitHub ở commit `1823826`.
+- Lối vào: khu "Thử nghiệm" cuối trang Chơi → `/choi/lai-xe` (chọn vai) → `/choi/lai-xe/xe-may`, `/choi/lai-xe/container` (thêm `?tu-lai=1` = chế độ tự lái). Chưa lên menu trên cùng, điểm chưa lưu lên bảng xếp hạng.
+- Kiểm tra (trong thư mục `website`): `npm test` → 222/222 test đạt; `npm run build` → qua (có bước kiểm tra căn cứ pháp lý); `npm run check:content` → đạt; `security_scan.py` → HIGH = 0; `check_assets.py` → đạt.
+
+### Còn phải làm (thầy cô / bạn)
+- [ ] Đo FPS trên 1 điện thoại tầm trung – tiêu chí cuối của GĐ6 (cách làm ở mục "Việc của thầy cô cho GĐ6").
+- [ ] Đọc lại `website/src/content/feedback.json`, điền `checked_date` (YYYY-MM-DD) + `reviewer` cho từng mục.
+- [ ] Duyệt các lựa chọn Claude tự quyết ở GĐ5–6 (danh sách ngay dưới).
+- [ ] Quyết định có đưa 2 vai lái xe vào bảng `levels` / bảng xếp hạng / chứng nhận không (mục 11 của đề bài – cần migration mới + chạy SQL). Nếu đưa vào thì chứng nhận sẽ yêu cầu đạt 80% ở cả 2 vai.
+
+### Lựa chọn Claude tự quyết ở GĐ5–6 (chờ duyệt, đổi được)
+- Vùng mù (`IN_BLIND_ZONE`): chỉ tính chỗ tài xế hoàn toàn không thấy theo `isVisibleToDriver`. Chỗ chỉ thấy qua gương cầu lồi → cảnh báo màu cam, không trừ điểm.
+- Vào cua quá nhanh (`HARSH_STEERING`): đo lúc xe phải tự phanh hộ khi vào cua (đo gia tốc ngang không phân biệt được: tài xế cẩn thận 1,68 m/s², tài xế ẩu 1,95 m/s²).
+- Lỗi đèn vàng (`YELLOW_LIGHT`, mã mới): chỉ bắt khi lúc đèn chuyển vàng còn đủ quãng để phanh êm.
+- Kẻ vạch đứt giữa 2 làn xe máy để Điều 13 khoản 2 áp dụng đúng cho xe máy.
+- `TURN_WITH_BIKE_RIGHT`, `HARSH_STEERING` nâng từ "kỹ năng an toàn" lên căn cứ luật (Điều 15).
+- Mức điểm (thông số trò chơi, không phải mức phạt): vùng mù −4/giây sau 1 giây đầu (tối đa −40) · chuyển làn không xi nhan −8 (tối đa −24) · chuyển làn không an toàn −15 (−30) · va chạm −25 (−50) · đèn đỏ −20 (−40) · đèn vàng −10 (−20) · rẽ phải khi có xe máy bên phải −25 (−50) · vào cua nhanh −5 (−15) · bỏ sót xe máy (tự lái) −25 (−75) · phát hiện xe máy (tự lái) +5 (tối đa +15). 3 sao = 100 điểm và không lỗi.
+- Lượt vai container đôi khi dài 3–4 phút do chờ đèn đỏ (khuyến nghị 60–180 giây) – có thể rút xuống 2 chặng nếu thấy dài.
+
+### Việc tiếp theo có thể làm (chờ bạn chọn)
+- [ ] Đối chiếu nội dung pháp lý 6 bài ở trang Kiến thức với Luật 36/2024/QH15 (nguồn trong `website/src/content/lessons.ts` còn `checked: null`).
+- [ ] Đưa 2 hàm API (`submit-score`, `delete-account`) lên Supabase + đặt `ALLOWED_ORIGIN`; bật CAPTCHA (xem `taskcanlam.md`).
+- [ ] Thử trang `/admin` trên database thật (đã chạy `004_admin.sql` ngày 04/10/2026).
+- [ ] Màn 1 "Ngồi ghế tài xế", màn 3 "Đến trường an toàn".
+- [ ] Tính năng thi nhóm theo `Doc/tinhnangnhom.md`.
+- [ ] (Tuỳ chọn) Gương cầu lồi có hiệu ứng méo hình.
 
 ## GĐ1 – Đường thẳng 3 làn + giao thông tự chạy
 - [x] Xong (02/10/2026, commit `5c57cd5`)
@@ -27,17 +82,17 @@
 - Ngã tư: rộng 47 m giữa hai vạch dừng, bo góc 7 m, có vạch người đi bộ; lưới ô giữ chỗ 0,5 m.
 - Demo: trang `/choi/lai-xe/demo` có nút chọn "Ngã tư có đèn / Đường thẳng", bật/tắt "Hiện ô giữ chỗ".
 - Code mới: `traffic/junction.ts`, `traffic/signals.ts`, `traffic/maps/intersection.ts`, `drive/SignalsView.tsx`, `drive/ReservationView.tsx` + 3 file test.
-- Ghi chú cho GĐ6: đèn xi nhan xe container ở trang `/chuyen-de/diem-mu` vẫn nhấp nháy khi bật "giảm chuyển động" (có từ trước, GĐ2 không đụng tới).
+- Ghi chú cho GĐ6: đèn xi nhan xe container ở trang `/chuyen-de/diem-mu` vẫn nhấp nháy khi bật "giảm chuyển động" (có từ trước, GĐ2 không đụng tới). → Đã sửa ở GĐ6 (commit `c3bfddc`): bật "giảm chuyển động" thì xi nhan sáng liên tục.
   
 ## GĐ3 – Vai xe máy
 - [x] Xong 03/10/2026 – commit `abfea9c`, đã lên Vercel (kèm khu "Thử nghiệm" ở cuối trang Chơi + nút điều hướng ghi rõ từng loại demo)
-- Đã chốt (03/10/2026): xe máy người chơi chỉ đi trong làn xe máy (2 làn con); ở ngã tư rẽ theo xi nhan (qua vạch lúc bật xi nhan phải thì rẽ phải, không thì đi thẳng); trang `/choi/lai-xe` và `/choi/lai-xe/xe-may` công khai nhưng chưa lên menu; câu tách `Truck.tsx` để GĐ4 quyết.
-- Trang: `/choi/lai-xe` (chọn vai) → `/choi/lai-xe/xe-may` (đi tự do, chưa chấm điểm). Thêm `?fps=1` để hiện FPS (hoặc bật trong menu Tạm dừng).
+- Đã chốt (03/10/2026): xe máy người chơi chỉ đi trong làn xe máy (2 làn con – từ 04/10 giữa 2 làn con có vạch đứt); ở ngã tư rẽ theo xi nhan (qua vạch lúc bật xi nhan phải thì rẽ phải, không thì đi thẳng); trang `/choi/lai-xe` và `/choi/lai-xe/xe-may` công khai nhưng chưa lên menu; câu tách `Truck.tsx` để GĐ4 quyết.
+- Trang: `/choi/lai-xe` (chọn vai) → `/choi/lai-xe/xe-may` (lúc GĐ3: đi tự do, chưa chấm điểm; từ GĐ5: lượt 3 chặng có chấm điểm). Thêm `?fps=1` để hiện FPS (hoặc bật trong menu Tạm dừng).
 - Nghiệm thu:
   - Gương đúng chiều (lật ngang) → ĐẠT (test `mirrorRig.test.ts` + ảnh chụp).
   - Xe phía sau tiến lại thì to dần → ĐẠT (test + ảnh chụp); xe sát hông tự biến khỏi gương (điểm mù tự nhiên).
   - ≥ 30 FPS điện thoại tầm trung bậc "vừa" → CHƯA ĐO trên điện thoại thật. Trên máy tính (GTX 1060, giả lập CPU chậm 4×): ~70 FPS, 68–71 draw call/khung hình (cả 2 gương).
-- Việc của thầy cô: mở `/choi/lai-xe/xe-may?fps=1` trên một điện thoại tầm trung, ghi lại FPS ở bậc "Vừa".
+- Việc của thầy cô: đo FPS trên điện thoại – đã gộp vào việc đo FPS của GĐ6 (có bảng "Hiệu năng" để sao chép).
 
 ## GĐ4 – Vai tài xế container
 - [x] Xong 03/10/2026 – commit `74c732f`, đã push lên GitHub (Vercel tự deploy)
@@ -51,17 +106,17 @@
 - Đo trên máy tính (GTX 1060, màn 844×390, giả lập CPU chậm 4×): Vừa ~70 FPS (81 draw call), Thấp ~32 FPS (~60 draw call), Cao ~50 FPS (~117 draw call). CHƯA đo trên điện thoại thật.
 
 ### Việc cần làm sau GĐ4 (ghi 03/10/2026)
-- [ ] Đo FPS trên một điện thoại tầm trung, ở bậc Vừa và bậc Thấp (mở `/choi/lai-xe/container?fps=1` và `/choi/lai-xe/xe-may?fps=1`).
-- [ ] Cho GĐ5: gửi trích đoạn văn bản luật (Điều 13 về làn đường, quy định chấp hành đèn tín hiệu). Claude sẽ không tự viết căn cứ pháp lý.
+- [ ] Đo FPS trên một điện thoại tầm trung, ở bậc Vừa và bậc Thấp – gộp vào việc đo FPS của GĐ6.
+- [x] Cho GĐ5: gửi trích đoạn văn bản luật – đã có Luật 36/2024/QH15 (04/10/2026), căn cứ lấy nguyên văn từ văn bản này.
 
 ### Lưu ý còn lại của GĐ4
 - Màn hình dọc quá hẹp để thấy cả 3 gương: camera xoay thêm sang phải để giữ gương phải và gương cầu lồi; gương trái bị khuất. Màn giới thiệu có gợi ý xoay ngang.
 - Vị trí gương phải: gắn ra phía trước góc cabin (kiểu gương xe buýt) để không bị cột A phải che. Xe thật thường gắn sát cửa hơn.
 - Gương cầu lồi chưa có hiệu ứng méo hình (đề bài để tùy chọn, làm sau cùng).
-- Lái tay mà cố rẽ khi chưa được nhường đường: xe máy tính còn kịp phanh thì dừng, không kịp thì có thể va chạm – sẽ chấm điểm ở GĐ5.
+- Lái tay mà cố rẽ khi chưa được nhường đường: xe máy tính còn kịp phanh thì dừng, không kịp thì có thể va chạm – GĐ5 đã chấm điểm (`TURN_WITH_BIKE_RIGHT`, `COLLISION`).
 
 ## GĐ5 – Kịch bản, chấm điểm, căn cứ pháp lý
-- [x] Xong 04/10/2026 – commit `ac23776`, đã push. Vercel sẽ BÁO LỖI BUILD (đúng thiết kế) cho tới khi điền trích đoạn luật; web đang chạy vẫn là bản GĐ4.
+- [x] Xong 04/10/2026 – commit `ac23776` (code) + `35f4702` (căn cứ Luật 36/2024/QH15), đã lên Vercel. Trước khi có căn cứ, build cố ý báo lỗi (đúng đề bài); nay build đã qua.
 - Một lượt = 3 chặng qua ngã tư, mỗi chặng 1 tình huống điểm mù (khai báo trong `src/game/scenario/missions.ts`):
   - Xe máy: container phía trước rẽ phải · container chạy song song bên trái · rẽ phải cùng lúc với container.
   - Container: xe máy vọt lên sát bên phải lúc sắp rẽ · xe máy chạy dọc hông rồi vượt · xe máy nép góc trước bên phải.
@@ -69,7 +124,7 @@
 - Phát lại khoảnh khắc nguy hiểm nhất nhìn từ trên cao, tô đỏ chỗ tài xế container không thấy, cam chỗ chỉ thấy qua gương cầu lồi (tính từ `isVisibleToDriver`).
 - Nghiệm thu:
   - ≥ 2 tình huống điểm mù mỗi lượt → ĐẠT (test `scenario/run.test.ts`: cả 3 tình huống đều diễn ra ở mọi seed thử, cả 2 vai; không chồng xe, xe tình huống không vượt đèn đỏ).
-  - `check_content_basis` chạy trong build → ĐẠT (plugin trong `vite.config.ts`; hiện build CỐ Ý thất bại vì 3 mục còn "TODO: CẦN CĂN CỨ").
+  - `check_content_basis` chạy trong build → ĐẠT (plugin trong `vite.config.ts`; hết "TODO: CẦN CĂN CỨ" từ commit `35f4702`, build qua – chỉ còn lời nhắc chưa có người/ngày đối chiếu).
   - Phát lại đúng khoảnh khắc nguy hiểm nhất → ĐẠT (test so đỉnh của đoạn phát lại với mức nguy hiểm của MỌI khung đã ghi trong lượt).
 - Kiểm tra căn cứ: `cd website` rồi `npm run check:content`.
 
@@ -87,7 +142,7 @@
 - [ ] Quyết định: có đưa 2 vai lái xe vào bảng `levels` / bảng xếp hạng / chứng nhận chưa (cần migration mới + chạy SQL).
 
 ## GĐ6 – Tối ưu điện thoại
-- [x] Code xong 04/10/2026 – commit `c3bfddc`, đã push (lên web cùng lúc với GĐ5, khi build qua được).
+- [x] Code xong 04/10/2026 – commit `c3bfddc`, đã lên Vercel cùng GĐ5 (sau khi điền căn cứ luật, commit `35f4702`).
 - Đã làm:
   - Chế độ dự phòng: không có WebGL / máy quá chậm (đã ở bậc Thấp mà vẫn dưới 15 FPS suốt 5 giây) / trình duyệt tắt đồ hoạ 3D giữa chừng → sơ đồ tĩnh vùng tài xế không thấy (tính từ cùng hình học tầm nhìn) + bài học chữ + đường dẫn tới các trang 2D. Có nút "Vẫn chơi bản 3D" / "Thử lại".
   - Bảng "Hiệu năng (cho thầy cô ghi lại)" trong menu Tạm dừng và cuối màn kết quả: FPS trung bình / thấp nhất / % số giây ≥ 30 FPS, draw call, bậc đồ hoạ (kể cả lần tự hạ), GPU, cấu hình máy + nút Sao chép.
@@ -102,7 +157,9 @@
 
 ### Việc của thầy cô cho GĐ6
 - [ ] Trên một điện thoại tầm trung: mở web, chơi hết một lượt mỗi vai (để bậc đồ hoạ mặc định), cuối màn kết quả mở "Hiệu năng (cho thầy cô ghi lại)" → Sao chép → dán vào đây. Muốn có cả draw call thì bật "Hiện số khung hình/giây" trong menu Tạm dừng trước khi chơi.
-  (Chỉ làm được sau khi bản mới lên web, tức là sau khi điền trích đoạn luật GĐ5. Hoặc chạy `npm run dev -- --host` rồi mở bằng điện thoại cùng mạng Wi-Fi.)
+  Bản mới đã lên web nên làm trực tiếp trên https://giaothonghocduong.vercel.app/choi/lai-xe (hoặc chạy `npm run dev -- --host` trong thư mục `website` rồi mở bằng điện thoại cùng mạng Wi-Fi).
+  Ghi kết quả vào đây:
+  - Điện thoại: … · Vai xe máy: … FPS · Vai container: … FPS
 
 ---
 
@@ -128,11 +185,11 @@
 - Trả lời: Giữ 50 / 40 km/h (03/10/2026).
 
 ## 3. Có đồng ý tách các khối của `Truck.tsx` thành dữ liệu dùng chung không?
-- [ ] Đã trả lời
+- [x] Đã trả lời
 - Mục đích: xe container trong giao thông và xe ở trang chuyên đề dùng chung một bản mô tả, sửa một chỗ là cả hai đổi theo.
 - Hình hiển thị giữ nguyên. Sửa xong sẽ chụp trang `/chuyen-de/diem-mu` so từng byte với bản đang chạy, như ở GĐ1.
 - Nếu không đồng ý: giữ như GĐ1 (không đụng `Truck.tsx`, xe trong giao thông tự dựng khối riêng, cùng kích thước).
-- Trả lời: để GĐ4 quyết (03/10/2026 – GĐ3 không đụng Truck.tsx)
+- Trả lời: để GĐ4 quyết (03/10/2026 – GĐ3 không đụng Truck.tsx). GĐ4 chốt: KHÔNG tách – cabin dựng mới, kích thước lấy từ `logic/truck.ts`. (GĐ6 chỉ sửa `Truck.tsx` để xi nhan sáng liên tục khi bật "giảm chuyển động".)
 
 ## 4. Trang demo `/choi/lai-xe/demo` để công khai hay ẩn đi?
 - [x] Đã trả lời

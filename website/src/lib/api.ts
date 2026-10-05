@@ -505,3 +505,99 @@ export async function removeSchoolLogo(schoolId: string): Promise<void> {
   if (error) throw adminError(error);
   if (typeof old === "string" && old) await c.storage.from(LOGO_BUCKET).remove([old]);
 }
+
+// ---------------------------------------------------------------------------
+// Thống kê quản trị (migration 007) – server chỉ trả biệt danh + lớp, không email/họ tên
+// ---------------------------------------------------------------------------
+
+export interface AdminOverview {
+  schools: number;
+  students: number;
+  students_no_school: number;
+  teachers: number;
+  attempts_7d: number;
+  attempts_prev_7d: number;
+  players_7d: number;
+  players_prev_7d: number;
+  avg_score_7d: number;
+  pass_rate_7d: number;
+  certificates_total: number;
+  certificates_last_week: number;
+}
+
+export interface DailyAttempts {
+  day: string; // YYYY-MM-DD (giờ Việt Nam)
+  attempts: number;
+  players: number;
+  avg_score: number;
+}
+
+export interface SchoolScore {
+  school_id: string;
+  name: string;
+  province: string | null;
+  ward: string | null;
+  students: number;
+  players: number;
+  attempts: number;
+  avg_score: number;
+  pass_rate: number; // %
+  last_played: string | null;
+}
+
+export interface AttemptLog {
+  created_at: string;
+  display_name: string;
+  class_name: string | null;
+  school: string | null;
+  province: string | null;
+  level_id: string;
+  level_title: string;
+  score: number;
+  max_score: number;
+  duration_sec: number;
+  mistakes: number;
+}
+
+export interface StatsFilter {
+  days: number;
+  provinceId: number | null;
+  schoolId: string | null;
+  levelId: string | null;
+}
+
+function filterArgs(f: StatsFilter) {
+  return { p_days: f.days, p_province: f.provinceId, p_school: f.schoolId, p_level: f.levelId };
+}
+
+export async function adminOverview(): Promise<AdminOverview> {
+  const { data, error } = await client().rpc("admin_overview");
+  if (error) throw adminError(error);
+  const row = ((data ?? []) as AdminOverview[])[0];
+  if (!row) throw new ApiError("Không tải được số liệu.", "admin_failed");
+  return row;
+}
+
+export async function adminDailyAttempts(days = 14): Promise<DailyAttempts[]> {
+  const { data, error } = await client().rpc("admin_daily_attempts", { p_days: days });
+  if (error) throw adminError(error);
+  return (data ?? []) as DailyAttempts[];
+}
+
+export async function adminSchoolScores(days: number, provinceId: number | null, levelId: string | null = null): Promise<SchoolScore[]> {
+  const { data, error } = await client().rpc("admin_school_scores", { p_days: days, p_province: provinceId, p_level: levelId });
+  if (error) throw adminError(error);
+  return (data ?? []) as SchoolScore[];
+}
+
+export async function adminAttempts(f: StatsFilter, limit = 500): Promise<AttemptLog[]> {
+  const { data, error } = await client().rpc("admin_attempts", { ...filterArgs(f), p_limit: limit });
+  if (error) throw adminError(error);
+  return (data ?? []) as AttemptLog[];
+}
+
+export async function adminCommonMistakes(f: StatsFilter): Promise<MistakeStat[]> {
+  const { data, error } = await client().rpc("admin_common_mistakes", filterArgs(f));
+  if (error) throw adminError(error);
+  return (data ?? []) as MistakeStat[];
+}

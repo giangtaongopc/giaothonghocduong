@@ -187,7 +187,7 @@ export function Combobox<T extends string | number>({
               <li key={g.title} role="presentation">
                 <div
                   id={`${id}-g-${gi}`}
-                  className="sticky top-0 z-10 rounded-lg bg-cream px-3 py-1.5 text-xs font-bold tracking-wide text-muted uppercase"
+                  className="sticky top-0 z-10 rounded-lg bg-cream px-3 py-1.5 text-sm font-bold text-ink"
                 >
                   {g.title}
                 </div>

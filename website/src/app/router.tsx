@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { createBrowserRouter, Navigate } from "react-router";
+import { createBrowserRouter } from "react-router";
 import { Layout } from "./Layout";
 import Home from "@/pages/Home";
 import { Spinner } from "@/components/ui";
@@ -24,8 +24,10 @@ const Privacy = lazy(() => import("@/pages/Privacy"));
 const Credits = lazy(() => import("@/pages/Credits"));
 // Trang quản trị: bố cục riêng (menu trái), không nằm trong Layout của học sinh
 const AdminLayout = lazy(() => import("@/pages/Admin/AdminLayout"));
+const AdminOverview = lazy(() => import("@/pages/Admin/Overview"));
 const AdminSchools = lazy(() => import("@/pages/Admin/Schools"));
 const AdminTeachers = lazy(() => import("@/pages/Admin/Teachers"));
+const AdminScores = lazy(() => import("@/pages/Admin/Scores"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 
 export const router = createBrowserRouter([
@@ -37,9 +39,10 @@ export const router = createBrowserRouter([
       </Suspense>
     ),
     children: [
-      { index: true, element: <Navigate to="truong" replace /> },
+      { index: true, element: <AdminOverview /> },
       { path: "truong", element: <AdminSchools /> },
       { path: "giao-vien", element: <AdminTeachers /> },
+      { path: "diem-so", element: <AdminScores /> },
     ],
   },
   {
