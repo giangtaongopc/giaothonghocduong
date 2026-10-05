@@ -6,16 +6,23 @@
 |---|---|---|
 | A | Tỉnh/xã phường, quản lý trường (logo, địa chỉ, SĐT ẩn/hiện), giáo viên, bố cục /admin riêng | ✅ Code xong – commit `e15454b` |
 | B | Tổng quan (số liệu 7 ngày, biểu đồ 14 ngày), Điểm số (lọc, bảng, lỗi hay gặp, tải Excel) | ✅ Code xong – commit `ee15eaf` (SQL 005–007 đã chạy) |
-| C | Đăng nhập mật khẩu / đường dẫn email, super admin + phân quyền admin, tài khoản học sinh theo mã | ✅ Code xong – chờ chạy SQL 008 + đưa hàm API lên |
+| C | Đăng nhập mật khẩu / đường dẫn email, super admin + phân quyền admin, tài khoản học sinh theo mã | ✅ Code xong – commit `cfe0008`, SQL 008 + 3 hàm API đã lên (05/10/2026) – đang thử |
 
 ### Việc của bạn để chạy được trên web thật (đợt C)
-- [ ] Supabase → SQL Editor: chạy `website/supabase/migrations/008_roles_student_accounts.sql` (tài khoản admin hiện tại tự thành super admin).
-- [ ] Đưa 3 hàm API lên Supabase: `manage-students` (cấp tài khoản học sinh), `submit-score` (lưu điểm), `delete-account` + đặt secret `ALLOWED_ORIGIN=https://giaothonghocduong.vercel.app`.
-- [ ] Authentication → Sign In / Providers: **tắt** Allow anonymous sign-ins.
-- [ ] Authentication → Emails → Templates → **Reset Password**: dán `website/supabase/templates/reset-password.html`.
+- [x] Supabase → SQL Editor: chạy `website/supabase/migrations/008_roles_student_accounts.sql` (tài khoản admin hiện tại tự thành super admin).
+- [x] Đưa 3 hàm API lên Supabase: `manage-students`, `submit-score`, `delete-account` + secret `ALLOWED_ORIGIN=https://giaothonghocduong.vercel.app` (05/10/2026, đã gọi thử: chặn đúng khi chưa đăng nhập, CORS đúng tên miền).
+- [x] Authentication → Sign In / Providers: **tắt** Allow anonymous sign-ins.
+- [x] Authentication → Emails → Templates → **Reset Password**: dán `website/supabase/templates/reset-password.html`.
 - [ ] Duyệt bảng 34 mã tỉnh (ở dưới) và đặt mã trường cho các trường đã tạo.
-- [ ] Thử: Hồ sơ → đặt mật khẩu cho tài khoản admin; /giao-vien → cấp tài khoản thử 1 lớp; đăng nhập bằng mã học sinh.
 - [ ] (Nên làm) Bật CAPTCHA Turnstile cho đăng nhập.
+
+### Thử theo thứ tự này (đợt C)
+- [ ] 1. F5 web, vào **Hồ sơ** → mục "Đặt / đổi mật khẩu" → đặt mật khẩu cho tài khoản của bạn. Khung xanh phải hiện "Bạn là quản trị cao nhất".
+- [ ] 2. Vào **/admin → Trường học → Thêm trường**: tên, tỉnh, xã/phường, mã trường tự gợi ý.
+- [ ] 3. Vào **Giáo viên** → cấp quyền giáo viên cho một email khác của bạn, gán vào trường vừa tạo.
+- [ ] 4. Đăng nhập bằng email giáo viên đó → **/giao-vien → Tài khoản học sinh** → cấp thử lớp `7A2` từ số 1 đến 3.
+- [ ] 5. Mở cửa sổ ẩn danh → **Đăng nhập → tab Học sinh** → nhập mã `xx-xx-7A2-01` và mật khẩu ban đầu → web phải bắt đổi mật khẩu và đặt biệt danh.
+- Lưu ý: bước 4 là lần đầu hàm tạo tài khoản học sinh chạy thật. Nếu báo "chưa tạo được" thì chụp màn hình gửi Claude – rất có thể do email nội bộ dạng `.invalid` (sửa ở `STUDENT_EMAIL_DOMAIN` trong `website/src/lib/studentCode.ts` và `website/supabase/functions/manage-students/index.ts`, có test kiểm tra 2 chỗ khớp nhau).
 
 ### Đợt C – đã chốt (05/10/2026)
 - Thầy cô / admin: đăng nhập bằng email + mật khẩu HOẶC đường dẫn email (tự chọn); có Quên mật khẩu, Tạo tài khoản. Google / mã 6 số / xác minh 2 bước để sau.
