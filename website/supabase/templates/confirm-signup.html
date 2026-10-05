@@ -1,5 +1,5 @@
 <!-- Dán vào Supabase → Authentication → Emails → Templates → "Confirm sign up" (ô Body, chế độ Source).
-     Subject gợi ý: Xác nhận email – Thoát Điểm Mù
+     Subject gợi ý: Xác nhận email – Giao Thông Học Đường
      Gửi khi một email đăng nhập lần ĐẦU TIÊN. Giữ nguyên {{ .ConfirmationURL }} và {{ .Email }}. -->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFBEA;padding:24px 0">
   <tr>
@@ -11,18 +11,18 @@
         </tr>
         <tr>
           <td style="padding:28px 28px 8px">
-            <p style="margin:0 0 4px;font-size:13px;font-weight:bold;letter-spacing:1px;color:#5B6478;text-transform:uppercase">Thoát Điểm Mù</p>
+            <p style="margin:0 0 4px;font-size:13px;font-weight:bold;letter-spacing:1px;color:#5B6478;text-transform:uppercase">Giao Thông Học Đường</p>
             <h2 style="margin:0 0 16px;font-size:22px">Xác nhận email của thầy cô</h2>
             <p style="margin:0 0 12px;line-height:1.5">Kính chào thầy cô,</p>
             <p style="margin:0 0 12px;line-height:1.5">
               Địa chỉ <strong>{{ .Email }}</strong> vừa được dùng để đăng nhập lần đầu vào website
-              <strong>Thoát Điểm Mù</strong> – website học và chơi về an toàn giao thông, điểm mù xe lớn.
+              <strong>Giao Thông Học Đường</strong> – website học và chơi về an toàn giao thông, điểm mù xe lớn.
               Thầy cô bấm nút dưới đây để xác nhận email và đăng nhập:
             </p>
           </td>
         </tr>
         <tr>
-          <td align="center" style="padding:12px 28px 20px">
+          <td align="center" style="padding:12px 28px 24px">
             <a href="{{ .ConfirmationURL }}"
                style="background:#FFC20E;color:#1F2A44;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:bold;font-size:16px;display:inline-block">
               Xác nhận và đăng nhập
@@ -31,21 +31,15 @@
         </tr>
         <tr>
           <td style="padding:0 28px 24px">
-            <p style="margin:0 0 8px;font-size:14px;color:#5B6478;line-height:1.5">
-              Nếu nút không bấm được, thầy cô sao chép đường dẫn sau và dán vào trình duyệt:
-            </p>
-            <p style="margin:0 0 16px;font-size:13px;word-break:break-all">
-              <a href="{{ .ConfirmationURL }}" style="color:#1F2A44">{{ .ConfirmationURL }}</a>
-            </p>
             <p style="margin:0;font-size:14px;color:#5B6478;line-height:1.5">
-              Đường dẫn chỉ dùng được một lần và sẽ hết hạn sau ít phút.
+              Nút chỉ dùng được một lần và sẽ hết hạn sau ít phút.
               Nếu thầy cô không yêu cầu đăng nhập, hãy bỏ qua email này – tài khoản sẽ không được tạo.
             </p>
           </td>
         </tr>
         <tr>
           <td style="padding:16px 28px;background:#F5F6F8;font-size:12px;color:#5B6478;line-height:1.5">
-            Email tự động từ website Thoát Điểm Mù – vui lòng không trả lời email này.
+            Email tự động từ website Giao Thông Học Đường – vui lòng không trả lời email này.
           </td>
         </tr>
       </table>
