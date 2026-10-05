@@ -7,6 +7,8 @@ export interface Province {
   /** Tên vùng, không có chữ "Vùng" – ví dụ "Đồng bằng sông Cửu Long". */
   region: string;
   region_order: number;
+  /** Mã tỉnh 2 chữ (HN, NA…) dùng trong mã học sinh – có từ migration 008. */
+  code?: string;
 }
 
 export interface Ward {

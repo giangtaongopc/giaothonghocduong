@@ -1,12 +1,22 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
-import { LogOut, Mail, School, Trash2 } from "lucide-react";
+import { IdCard, KeyRound, LogOut, Mail, School, Trash2 } from "lucide-react";
 import { Button, Container, Notice, PageHeader, Spinner } from "@/components/ui";
 import { SchoolLogo } from "@/components/SchoolLogo";
+import { PasswordInput } from "@/components/PasswordInput";
 import { useAuth } from "@/lib/auth";
 import { supabase, isDemoMode } from "@/lib/supabase";
-import { ApiError, createProfile, deleteMyAccount, joinSchool, updateProfile } from "@/lib/api";
-import { certificateNameSchema, classNameSchema, displayNameSchema, emailSchema, firstError, joinCodeSchema } from "@/lib/schemas";
+import { ApiError, createProfile, deleteMyAccount, isAdminRole, joinSchool, updateProfile } from "@/lib/api";
+import {
+  certificateNameSchema,
+  classNameSchema,
+  displayNameSchema,
+  emailSchema,
+  firstError,
+  joinCodeSchema,
+  staffPasswordSchema,
+  studentPasswordSchema,
+} from "@/lib/schemas";
 
 const input = "min-h-12 w-full rounded-2xl border-2 border-line px-4";
 
@@ -21,7 +31,7 @@ export default function Profile() {
 
   return (
     <>
-      <PageHeader title="Hồ sơ của tôi" intro="Bạn có thể đổi biệt danh, thêm họ tên in trên chứng nhận, tham gia trường hoặc xoá tài khoản bất cứ lúc nào." />
+      <PageHeader title="Hồ sơ của tôi" intro="Bạn có thể đổi biệt danh, thêm họ tên in trên chứng nhận, đổi mật khẩu hoặc xoá tài khoản bất cứ lúc nào." />
       <Container className="grid max-w-2xl gap-6 py-10">
         {profile ? (
           <ProfileForm key={profile.id} justCreated={justCreated} />
@@ -33,15 +43,36 @@ export default function Profile() {
             }}
           />
         )}
-        {profile?.role === "admin" && (
-          <Notice tone="info" title="Bạn là quản trị viên">
-            <Link to="/admin" className="font-bold underline underline-offset-4">Mở trang quản trị</Link> để tạo trường, mã tham gia và cấp quyền giáo viên.
+        {isAdminRole(profile?.role) && (
+          <Notice tone="info" title={profile?.role === "super_admin" ? "Bạn là quản trị cao nhất" : "Bạn là quản trị viên"}>
+            <Link to="/admin" className="font-bold underline underline-offset-4">Mở trang quản trị</Link> để quản lý trường, giáo viên và điểm số.
           </Notice>
         )}
-        {profile && <SchoolCard schoolName={schoolName} onJoined={refreshProfile} />}
+        {profile?.login_code && (
+          <section className="card grid gap-2 p-6">
+            <h2 className="flex items-center gap-2 text-xl">
+              <IdCard className="size-6" aria-hidden /> Tài khoản học sinh
+            </h2>
+            <p>
+              Mã học sinh: <strong className="font-mono text-lg">{profile.login_code}</strong>
+            </p>
+            <p className="text-muted">
+              {[profile.class_name && `Lớp ${profile.class_name}`, profile.school_year && `Năm học ${profile.school_year}`].filter(Boolean).join(" · ")}
+            </p>
+            <p className="text-sm text-muted">Lớp và trường do thầy cô quản lý. Chuyển lớp, chuyển trường thì thầy cô sẽ cấp mã mới.</p>
+          </section>
+        )}
+        {profile && <SchoolCard schoolName={schoolName} onJoined={refreshProfile} canJoin={!!user.is_anonymous} />}
         {user.is_anonymous && <LinkEmailCard />}
+        {!user.is_anonymous && profile && <PasswordCard isStudent={!!profile.login_code} />}
         <section className="card flex flex-wrap items-center justify-between gap-3 p-6">
-          <p className="text-muted">{user.is_anonymous ? "Tài khoản ẩn danh trên trình duyệt này." : `Đăng nhập bằng ${user.email}`}</p>
+          <p className="text-muted">
+            {user.is_anonymous
+              ? "Tài khoản ẩn danh trên trình duyệt này."
+              : profile?.login_code
+                ? `Đăng nhập bằng mã ${profile.login_code}`
+                : `Đăng nhập bằng ${user.email}`}
+          </p>
           <Button
             variant="secondary"
             onClick={async () => {
@@ -151,7 +182,14 @@ function ProfileForm({ justCreated }: { justCreated: boolean }) {
       </label>
       <label>
         <span className="mb-1 block font-bold">Lớp</span>
-        <input className={input} value={cls} onChange={(e) => setCls(e.target.value)} maxLength={10} />
+        <input
+          className={`${input} read-only:bg-cream read-only:text-muted`}
+          value={cls}
+          onChange={(e) => setCls(e.target.value)}
+          maxLength={10}
+          readOnly={!!profile?.login_code}
+        />
+        {profile?.login_code && <span className="mt-1 block text-sm text-muted">Lớp do thầy cô cấp theo mã học sinh.</span>}
       </label>
       <label>
         <span className="mb-1 block font-bold">Họ tên in trên chứng nhận (không bắt buộc)</span>
@@ -166,7 +204,7 @@ function ProfileForm({ justCreated }: { justCreated: boolean }) {
   );
 }
 
-function SchoolCard({ schoolName, onJoined }: { schoolName: string | null; onJoined: () => Promise<void> }) {
+function SchoolCard({ schoolName, onJoined, canJoin }: { schoolName: string | null; onJoined: () => Promise<void>; canJoin: boolean }) {
   const { school } = useAuth();
   const [code, setCode] = useState("");
   const [msg, setMsg] = useState<{ tone: "safe" | "warn"; text: string } | null>(null);
@@ -215,7 +253,7 @@ function SchoolCard({ schoolName, onJoined }: { schoolName: string | null; onJoi
       ) : (
         <p className="text-muted">Bạn chưa tham gia trường nào.</p>
       )}
-      <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row">
+      {canJoin && <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row">
         <input
           className={`${input} uppercase`}
           value={code}
@@ -227,8 +265,69 @@ function SchoolCard({ schoolName, onJoined }: { schoolName: string | null; onJoi
         <Button type="submit" variant="secondary" loading={busy}>
           {schoolName ? "Đổi trường" : "Tham gia"}
         </Button>
-      </form>
+      </form>}
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+    </section>
+  );
+}
+
+function PasswordCard({ isStudent }: { isStudent: boolean }) {
+  const [password, setPassword] = useState("");
+  const [password2, setPassword2] = useState("");
+  const [msg, setMsg] = useState<{ tone: "safe" | "warn"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setMsg(null);
+    const p = (isStudent ? studentPasswordSchema : staffPasswordSchema).safeParse(password);
+    if (!p.success) return setMsg({ tone: "warn", text: firstError(p.error) });
+    if (password !== password2) return setMsg({ tone: "warn", text: "Hai lần nhập mật khẩu chưa giống nhau." });
+    if (!supabase) return;
+    setBusy(true);
+    const { error } = await supabase.auth.updateUser({ password });
+    setBusy(false);
+    if (error) {
+      const text =
+        error.code === "same_password"
+          ? "Mật khẩu mới phải khác mật khẩu đang dùng."
+          : error.code === "reauthentication_needed"
+            ? "Vì an toàn, hãy đăng xuất rồi đăng nhập lại trước khi đổi mật khẩu."
+            : error.code === "weak_password"
+              ? "Mật khẩu quá yếu, chọn mật khẩu dài hơn."
+              : "Chưa đổi được mật khẩu, thử lại sau.";
+      return setMsg({ tone: "warn", text });
+    }
+    setPassword("");
+    setPassword2("");
+    setMsg({ tone: "safe", text: isStudent ? "Đã đổi mật khẩu." : "Đã lưu mật khẩu. Từ giờ có thể đăng nhập bằng email + mật khẩu (vẫn dùng được đường dẫn email)." });
+  }
+
+  return (
+    <section className="card grid gap-4 p-6">
+      <h2 className="flex items-center gap-2 text-xl">
+        <KeyRound className="size-6" aria-hidden /> {isStudent ? "Đổi mật khẩu" : "Đặt / đổi mật khẩu"}
+      </h2>
+      {!isStudent && (
+        <p className="text-muted">Tài khoản đang đăng nhập bằng đường dẫn email cũng đặt được mật khẩu ở đây để lần sau đăng nhập nhanh hơn.</p>
+      )}
+      <form onSubmit={submit} className="grid gap-4">
+        <PasswordInput
+          label="Mật khẩu mới"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="new-password"
+          maxLength={72}
+          hint={isStudent ? "Ít nhất 8 ký tự." : "Ít nhất 10 ký tự, có cả chữ và số."}
+        />
+        <PasswordInput label="Nhập lại mật khẩu mới" value={password2} onChange={(e) => setPassword2(e.target.value)} autoComplete="new-password" maxLength={72} />
+        {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+        <div>
+          <Button type="submit" variant="secondary" loading={busy}>
+            Lưu mật khẩu
+          </Button>
+        </div>
+      </form>
     </section>
   );
 }

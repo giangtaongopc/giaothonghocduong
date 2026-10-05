@@ -127,7 +127,7 @@ export default function Teachers() {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold">{s.email}</p>
                 <p className="text-sm text-muted">
-                  {s.role === "admin" ? "Quản trị viên" : "Giáo viên"} · {s.school_name ?? "chưa gán trường"}
+                  {s.role === "super_admin" ? "Quản trị cao nhất" : s.role === "admin" ? "Quản trị viên" : "Giáo viên"} · {s.school_name ?? "chưa gán trường"}
                 </p>
               </div>
               {s.role === "teacher" && (

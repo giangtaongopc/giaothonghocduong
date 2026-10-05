@@ -1,17 +1,31 @@
 # Dashboard quản trị (/admin) – Tiến độ
 
-> Cập nhật 05/10/2026. Làm theo 2 đợt, đã đẩy lên GitHub (Vercel tự deploy).
+> Cập nhật 05/10/2026. Đã đẩy lên GitHub (Vercel tự deploy).
 
 | Đợt | Nội dung | Trạng thái |
 |---|---|---|
 | A | Tỉnh/xã phường, quản lý trường (logo, địa chỉ, SĐT ẩn/hiện), giáo viên, bố cục /admin riêng | ✅ Code xong – commit `e15454b` |
-| B | Tổng quan (số liệu 7 ngày, biểu đồ 14 ngày), Điểm số (lọc, bảng, lỗi hay gặp, tải Excel) | ✅ Code xong – commit đợt B |
+| B | Tổng quan (số liệu 7 ngày, biểu đồ 14 ngày), Điểm số (lọc, bảng, lỗi hay gặp, tải Excel) | ✅ Code xong – commit `ee15eaf` (SQL 005–007 đã chạy) |
+| C | Đăng nhập mật khẩu / đường dẫn email, super admin + phân quyền admin, tài khoản học sinh theo mã | ✅ Code xong – chờ chạy SQL 008 + đưa hàm API lên |
 
-### Việc của bạn để chạy được trên web thật
-- [ ] Supabase → SQL Editor: dán và chạy lần lượt `website/supabase/migrations/005_provinces_wards.sql` → `006_schools_admin.sql` → `007_admin_stats.sql` (file 005 dài ~100 KB là bình thường). Chạy lại nhiều lần cũng không sao.
-- [ ] Mở https://giaothonghocduong.vercel.app/admin → thử tạo 1 trường (chọn tỉnh, xã/phường), tải logo, cấp quyền 1 giáo viên.
-- [ ] Đưa 2 hàm API (`submit-score`, `delete-account`) lên Supabase – chưa có thì trang Điểm số luôn trống (chạy `npx supabase login` trong thư mục `website`, xong báo Claude).
-- [ ] (Nên làm) Bật CAPTCHA Turnstile cho đăng nhập ẩn danh.
+### Việc của bạn để chạy được trên web thật (đợt C)
+- [ ] Supabase → SQL Editor: chạy `website/supabase/migrations/008_roles_student_accounts.sql` (tài khoản admin hiện tại tự thành super admin).
+- [ ] Đưa 3 hàm API lên Supabase: `manage-students` (cấp tài khoản học sinh), `submit-score` (lưu điểm), `delete-account` + đặt secret `ALLOWED_ORIGIN=https://giaothonghocduong.vercel.app`.
+- [ ] Authentication → Sign In / Providers: **tắt** Allow anonymous sign-ins.
+- [ ] Authentication → Emails → Templates → **Reset Password**: dán `website/supabase/templates/reset-password.html`.
+- [ ] Duyệt bảng 34 mã tỉnh (ở dưới) và đặt mã trường cho các trường đã tạo.
+- [ ] Thử: Hồ sơ → đặt mật khẩu cho tài khoản admin; /giao-vien → cấp tài khoản thử 1 lớp; đăng nhập bằng mã học sinh.
+- [ ] (Nên làm) Bật CAPTCHA Turnstile cho đăng nhập.
+
+### Đợt C – đã chốt (05/10/2026)
+- Thầy cô / admin: đăng nhập bằng email + mật khẩu HOẶC đường dẫn email (tự chọn); có Quên mật khẩu, Tạo tài khoản. Google / mã 6 số / xác minh 2 bước để sau.
+- Học sinh: mã `HN-ND-7A2-05` (mã tỉnh – mã trường – lớp – số thứ tự 01–99) + mật khẩu ban đầu chung cả lớp do giáo viên đặt; lần đầu đăng nhập bắt buộc đổi mật khẩu riêng + đặt biệt danh. Không đăng nhập vẫn chơi được, chỉ không lưu điểm.
+- Cấp theo năm học (từ 01/8 là năm học mới). Mã đang có người dùng → tích xác nhận mới khoá tài khoản cũ & cấp lại; có nút "Khoá tài khoản năm học cũ".
+- Chỉ giáo viên của trường cấp tài khoản cho trường mình; admin cấp được nếu super admin bật quyền "Cấp tài khoản học sinh".
+- Vai trò: super admin (toàn quyền, quản lý admin) > admin (7 quyền bật/tắt: tổng quan, xem trường, sửa trường, giáo viên, học sinh, điểm số, Excel) > giáo viên > học sinh.
+- Mã tỉnh (chờ duyệt): LS Lạng Sơn · CB Cao Bằng · TN Thái Nguyên · TQ Tuyên Quang · PT Phú Thọ · LC Lào Cai · **LU Lai Châu** · DB Điện Biên · SL Sơn La · HN Hà Nội · HP Hải Phòng · NB Ninh Bình · HY Hưng Yên · BN Bắc Ninh · QN Quảng Ninh · TH Thanh Hóa · NA Nghệ An · HT Hà Tĩnh · QT Quảng Trị · HU Huế · DN Đà Nẵng · **QG Quảng Ngãi** · GL Gia Lai · DL Đắk Lắk · KH Khánh Hòa · LD Lâm Đồng · **HC TP Hồ Chí Minh** · **DI Đồng Nai** · **TY Tây Ninh** · CT Cần Thơ · VL Vĩnh Long · DT Đồng Tháp · AG An Giang · CM Cà Mau. (In đậm = phải chọn chữ khác vì trùng; đổi được trước khi cấp tài khoản học sinh đầu tiên.)
+- Mã trường: 2–4 chữ cái, tự gợi ý từ tên (THCS Nguyễn Du → ND; trùng trong tỉnh → NDU…), không đổi được khi trường đã có tài khoản học sinh.
+- Bỏ "mã tham gia trường" khỏi giao diện (học sinh không tự tham gia trường nữa). Giáo viên/admin không tự chuyển trường bằng mã được nữa (sửa lỗ hổng cũ).
 
 ### Đã chốt (05/10/2026)
 - 34 tỉnh/thành, chia 6 vùng theo danh sách bạn gửi; tiêu đề bỏ chữ "Vùng". Xã/phường lấy từ `Doc/vietnam-sap-nhap-phuong-xa-moi.xlsx` (3.321 đơn vị, bỏ cột mã).

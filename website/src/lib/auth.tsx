@@ -34,6 +34,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     try {
       const p = await getMyProfile(u.id);
+      // Tài khoản học sinh đã bị khoá (chuyển trường / hết năm học) → đăng xuất
+      if (p?.archived_at) {
+        await supabase.auth.signOut();
+        setProfile(null);
+        setSchool(null);
+        return;
+      }
       const s = p?.school_id ? await getMySchool(p.school_id) : null;
       setProfile(p);
       setSchool(s);

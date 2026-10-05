@@ -1,13 +1,14 @@
-// Quản lý trường: tìm kiếm, lọc theo tỉnh, tạo / sửa (tỉnh, xã/phường, địa chỉ, SĐT, logo), mã tham gia.
+// Quản lý trường: tìm kiếm, lọc theo tỉnh, tạo / sửa (tên, mã trường, tỉnh, xã/phường, địa chỉ, SĐT, logo).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Copy, Eye, EyeOff, KeyRound, MapPin, Pencil, Phone, Plus, RefreshCw, Search } from "lucide-react";
+import { Eye, EyeOff, KeyRound, MapPin, Pencil, Phone, Plus, Search } from "lucide-react";
 import { Button, Notice, Spinner } from "@/components/ui";
 import { ProvincePicker } from "@/components/UnitPickers";
 import { SchoolLogo } from "@/components/SchoolLogo";
-import { ApiError, adminListSchools, adminRotateJoinCode, type AdminSchool } from "@/lib/api";
+import { ApiError, adminListSchools, type AdminSchool } from "@/lib/api";
 import { matchesQuery } from "@/lib/text";
 import { AdminHeader } from "./AdminLayout";
 import { SchoolForm } from "./SchoolForm";
+import { useAdminAccess } from "./adminAccess";
 
 type Msg = { tone: "safe" | "warn"; text: string } | null;
 type Editing = null | "new" | string; // string = id trường đang sửa
@@ -20,6 +21,7 @@ export default function Schools() {
   const [editing, setEditing] = useState<Editing>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const formRef = useRef<HTMLDivElement>(null);
+  const canEdit = useAdminAccess().has("schools_edit");
 
   const reload = useCallback(async () => {
     try {
@@ -43,31 +45,20 @@ export default function Schools() {
       (schools ?? []).filter(
         (s) =>
           (provinceId === null || s.province_id === provinceId) &&
-          matchesQuery(`${s.name} ${s.ward ?? ""} ${s.province ?? ""} ${s.address ?? ""} ${s.join_code}`, query),
+          matchesQuery(`${s.name} ${s.ward ?? ""} ${s.province ?? ""} ${s.address ?? ""} ${s.province_code ?? ""}-${s.code ?? ""}`, query),
       ),
     [schools, provinceId, query],
   );
 
   const editingSchool = editing && editing !== "new" ? (schools?.find((s) => s.id === editing) ?? null) : null;
 
-  async function rotate(s: AdminSchool) {
-    if (!window.confirm(`Đổi mã tham gia của “${s.name}”? Mã cũ sẽ không dùng được nữa (học sinh đã tham gia không bị ảnh hưởng).`)) return;
-    try {
-      const code = await adminRotateJoinCode(s.id);
-      setMsg({ tone: "safe", text: `Mã mới của “${s.name}”: ${code}` });
-      await reload();
-    } catch (err) {
-      setMsg({ tone: "warn", text: err instanceof ApiError ? err.message : "Chưa đổi được mã." });
-    }
-  }
-
   return (
     <>
       <AdminHeader
         title="Trường học"
-        intro="Tạo trường theo tỉnh và xã/phường mới (từ 01/7/2025), phát mã tham gia cho học sinh."
+        intro="Tạo trường theo tỉnh và xã/phường mới (từ 01/7/2025). Mã trường dùng để tạo mã học sinh (VD: HN-ND-7A2-05)."
         actions={
-          <Button
+          canEdit && <Button
             onClick={() => {
               setMsg(null);
               setEditing("new");
@@ -85,10 +76,11 @@ export default function Schools() {
               school={null}
               onCancel={() => setEditing(null)}
               onLogoChanged={reload}
-              onSaved={async ({ id, joinCode }) => {
+              schools={schools ?? []}
+              onSaved={async ({ id }) => {
                 await reload();
                 setEditing(id); // mở luôn form sửa để thêm logo
-                setMsg({ tone: "safe", text: `Đã tạo trường – mã tham gia: ${joinCode}. Có thể thêm logo ngay bên dưới.` });
+                setMsg({ tone: "safe", text: "Đã tạo trường. Có thể thêm logo ngay bên dưới." });
               }}
             />
           </div>
@@ -98,6 +90,7 @@ export default function Schools() {
             <SchoolForm
               key={editingSchool.id}
               school={editingSchool}
+              schools={schools ?? []}
               onCancel={() => setEditing(null)}
               onLogoChanged={reload}
               onSaved={async () => {
@@ -149,24 +142,27 @@ export default function Schools() {
                   <SchoolRow
                     key={s.id}
                     s={s}
-                    onEdit={() => {
-                      setMsg(null);
-                      setEditing(s.id);
-                    }}
-                    onRotate={() => void rotate(s)}
+                    onEdit={
+                      canEdit
+                        ? () => {
+                            setMsg(null);
+                            setEditing(s.id);
+                          }
+                        : undefined
+                    }
                   />
                 ))}
               </ul>
             )}
           </>
         )}
-        <p className="text-sm text-muted">Mã tham gia chỉ phát trong lớp, không đăng công khai. Nếu mã bị lộ, bấm “Đổi mã”.</p>
+        <p className="text-sm text-muted">Mã trường không đổi được khi trường đã có tài khoản học sinh (mã học sinh sẽ sai).</p>
       </section>
     </>
   );
 }
 
-function SchoolRow({ s, onEdit, onRotate }: { s: AdminSchool; onEdit: () => void; onRotate: () => void }) {
+function SchoolRow({ s, onEdit }: { s: AdminSchool; onEdit?: () => void }) {
   return (
     <li className="grid gap-3 rounded-2xl border border-line bg-white p-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
       <div className="flex min-w-0 gap-3">
@@ -195,18 +191,18 @@ function SchoolRow({ s, onEdit, onRotate }: { s: AdminSchool; onEdit: () => void
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-2 rounded-full bg-primary-soft px-3 py-2 font-mono text-lg font-bold">
-          <KeyRound className="size-4" aria-hidden /> {s.join_code}
-        </span>
-        <Button variant="ghost" onClick={() => void navigator.clipboard?.writeText(s.join_code)} aria-label={`Sao chép mã ${s.join_code}`}>
-          <Copy className="size-5" aria-hidden />
-        </Button>
-        <Button variant="secondary" onClick={onRotate}>
-          <RefreshCw className="size-4" aria-hidden /> Đổi mã
-        </Button>
-        <Button variant="secondary" onClick={onEdit}>
-          <Pencil className="size-4" aria-hidden /> Sửa
-        </Button>
+        {s.code ? (
+          <span className="inline-flex items-center gap-2 rounded-full bg-primary-soft px-3 py-2 font-mono text-lg font-bold" title="Mã tỉnh - mã trường">
+            <KeyRound className="size-4" aria-hidden /> {s.province_code}-{s.code}
+          </span>
+        ) : (
+          <span className="rounded-full bg-danger-soft px-3 py-2 text-sm font-bold text-danger-ink">Chưa có mã trường</span>
+        )}
+        {onEdit && (
+          <Button variant="secondary" onClick={onEdit}>
+            <Pencil className="size-4" aria-hidden /> Sửa
+          </Button>
+        )}
       </div>
     </li>
   );

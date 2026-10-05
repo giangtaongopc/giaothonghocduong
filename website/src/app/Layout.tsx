@@ -1,5 +1,5 @@
 import { Suspense, useEffect } from "react";
-import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useMatch } from "react-router";
+import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useMatch } from "react-router";
 import { BookOpen, EyeOff, Gamepad2, House, Trophy, UserRound, LogIn } from "lucide-react";
 import { SITE } from "@/lib/site";
 import { isDemoMode } from "@/lib/supabase";
@@ -58,9 +58,16 @@ export function Layout() {
   const inGame = (level !== null && level.params.levelId !== "lai-xe") || (drive !== null && drive.params.role !== "demo");
   const { pathname } = useLocation();
 
+  const { profile } = useAuth();
+
   useEffect(() => {
     document.body.style.overflow = inGame ? "hidden" : "";
   }, [inGame]);
+
+  // Học sinh mới được cấp tài khoản: phải đổi mật khẩu + đặt biệt danh trước khi dùng web
+  if (profile?.must_change_password && pathname !== "/doi-mat-khau" && pathname !== "/quyen-rieng-tu") {
+    return <Navigate to="/doi-mat-khau" replace />;
+  }
 
   if (inGame) {
     return (

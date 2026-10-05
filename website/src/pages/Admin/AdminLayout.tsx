@@ -1,23 +1,44 @@
 // Khung trang quản trị riêng (không dùng thanh menu của học sinh): menu trái trên máy tính, thanh trên trên điện thoại.
-// SECURITY: giao diện chỉ ẩn/hiện; quyền thật kiểm tra trong từng hàm SQL (role = 'admin').
+// SECURITY: giao diện chỉ ẩn/hiện theo quyền (get_my_permissions); quyền thật kiểm tra trong từng hàm SQL.
 
-import { Suspense, type ReactNode } from "react";
-import { Link, NavLink, Outlet, ScrollRestoration } from "react-router";
-import { ArrowLeft, ChartColumn, LayoutDashboard, LogOut, School, ShieldCheck } from "lucide-react";
+import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation } from "react-router";
+import { ArrowLeft, LogOut } from "lucide-react";
 import { LinkButton, Notice, Spinner } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { isDemoMode } from "@/lib/supabase";
 import { SITE } from "@/lib/site";
-
-const NAV = [
-  { to: "/admin", label: "Tổng quan", icon: LayoutDashboard, end: true },
-  { to: "/admin/truong", label: "Trường học", icon: School, end: false },
-  { to: "/admin/giao-vien", label: "Giáo viên", icon: ShieldCheck, end: false },
-  { to: "/admin/diem-so", label: "Điểm số", icon: ChartColumn, end: false },
-];
+import { ADMIN_PERMS, ApiError, getMyPermissions, isAdminRole, type AdminPerm } from "@/lib/api";
+import { ADMIN_NAV, AdminAccessContext, canOpen, type AdminAccess } from "./adminAccess";
 
 export default function AdminLayout() {
   const { user, profile, loading, signOut } = useAuth();
+  const { pathname } = useLocation();
+  const [perms, setPerms] = useState<{ role: string; list: AdminPerm[] } | null>(null);
+  const [permError, setPermError] = useState<string | null>(null);
+  const isAdmin = isAdminRole(profile?.role);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    let alive = true;
+    getMyPermissions()
+      .then((r) => alive && setPerms({ role: r?.role ?? "student", list: r?.perms ?? [] }))
+      .catch((e) => {
+        if (!alive) return;
+        // Máy chủ chưa chạy migration 008 → admin cũ vẫn dùng như trước (server tự kiểm tra quyền)
+        if (e instanceof ApiError && e.code === "needs_migration") setPerms({ role: "super_admin", list: [...ADMIN_PERMS] });
+        else setPermError(e instanceof ApiError ? e.message : "Không tải được quyền.");
+      });
+    return () => {
+      alive = false;
+    };
+  }, [isAdmin, profile?.id]);
+
+  const access = useMemo<AdminAccess | null>(() => {
+    if (!perms || !profile) return null;
+    const set = new Set(perms.list);
+    return { role: profile.role, isSuper: perms.role === "super_admin", has: (p) => set.has(p) };
+  }, [perms, profile]);
 
   let gate: ReactNode = null;
   if (isDemoMode) gate = <Notice tone="info">Chế độ demo: chưa kết nối máy chủ.</Notice>;
@@ -35,12 +56,14 @@ export default function AdminLayout() {
         Vui lòng <Link to="/ho-so" className="font-bold underline underline-offset-4">hoàn tất hồ sơ</Link> trước.
       </Notice>
     );
-  else if (profile.role !== "admin")
+  else if (!isAdmin)
     gate = (
       <Notice tone="warn" title="Không có quyền quản trị">
-        Tài khoản này chưa được cấp quyền admin. Quyền admin đầu tiên được cấp trong Supabase SQL Editor (xem README).
+        Tài khoản này chưa được cấp quyền quản trị. Nhờ quản trị cao nhất cấp quyền ở mục “Quản trị viên”.
       </Notice>
     );
+  else if (permError) gate = <Notice tone="warn">{permError}</Notice>;
+  else if (!access) gate = <Spinner />;
 
   if (gate)
     return (
@@ -56,7 +79,15 @@ export default function AdminLayout() {
       </div>
     );
 
+  if (!access) return null; // không xảy ra (đã chặn ở trên) – giúp TypeScript hiểu access có giá trị
+  const nav = ADMIN_NAV.filter((n) => canOpen(n, access));
+  const current = ADMIN_NAV.find((n) => pathname === n.to || pathname.startsWith(`${n.to}/`));
+  let content: ReactNode = <Outlet />;
+  if (pathname === "/admin" || pathname === "/admin/") content = nav[0] ? <Navigate to={nav[0].to} replace /> : <NoAccess />;
+  else if (current && !canOpen(current, access)) content = <NoAccess />;
+
   return (
+    <AdminAccessContext.Provider value={access}>
     <div className="min-h-dvh bg-[#f6f4ee] md:grid md:grid-cols-[248px_minmax(0,1fr)]">
       <ScrollRestoration />
       <a href="#admin-main" className="sr-only z-50 rounded-lg bg-ink px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-4 focus:left-4">
@@ -78,11 +109,10 @@ export default function AdminLayout() {
         </div>
         <nav aria-label="Điều hướng quản trị" className="overflow-x-auto px-2 pb-2 md:px-3 md:pb-0">
           <ul className="flex gap-1 md:grid">
-            {NAV.map((n) => (
+            {nav.map((n) => (
               <li key={n.to} className="shrink-0">
                 <NavLink
                   to={n.to}
-                  end={n.end}
                   className={({ isActive }) =>
                     `flex min-h-11 items-center gap-3 rounded-full px-4 font-bold whitespace-nowrap transition-colors md:rounded-2xl ${
                       isActive ? "bg-primary text-ink" : "text-white/85 hover:bg-white/10 hover:text-white"
@@ -113,10 +143,19 @@ export default function AdminLayout() {
       </aside>
       <main id="admin-main" className="min-w-0 px-4 py-6 md:px-8 md:py-8">
         <Suspense fallback={<Spinner />}>
-          <Outlet />
+          {content}
         </Suspense>
       </main>
     </div>
+    </AdminAccessContext.Provider>
+  );
+}
+
+function NoAccess() {
+  return (
+    <Notice tone="warn" title="Chưa được cấp quyền">
+      Tài khoản của bạn chưa được bật mục này. Nhờ quản trị cao nhất (super admin) bật quyền ở mục “Quản trị viên”.
+    </Notice>
   );
 }
 

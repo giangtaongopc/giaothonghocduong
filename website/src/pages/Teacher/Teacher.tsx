@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { ClipboardList, GraduationCap, HeartHandshake, KeyRound, Printer, Users } from "lucide-react";
+import { ClipboardList, GraduationCap, HeartHandshake, IdCard, Printer, Users } from "lucide-react";
 import { Button, Container, LinkButton, Notice, PageHeader, Spinner } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { isDemoMode } from "@/lib/supabase";
-import { getSchoolStats, type ClassStat, type MistakeStat } from "@/lib/api";
+import { getSchoolStats, isStaffRole, type ClassStat, type MistakeStat } from "@/lib/api";
 import { MISTAKE_TITLES } from "@/game/levels";
 import { MySchoolSection } from "./MySchool";
+import { StudentAccounts } from "./StudentAccounts";
 
 export default function Teacher() {
   return (
@@ -18,6 +19,7 @@ export default function Teacher() {
       />
       <Container className="grid gap-10 py-10">
         <StatsSection />
+        <StudentAccountsSection />
         <MySchoolSection />
         <LessonPlans />
         <ParentTips />
@@ -28,9 +30,9 @@ export default function Teacher() {
 
 function StatsSection() {
   const { user, profile, loading } = useAuth();
-  const [data, setData] = useState<{ classes: ClassStat[]; mistakes: MistakeStat[]; joinCode: string | null } | null>(null);
+  const [data, setData] = useState<{ classes: ClassStat[]; mistakes: MistakeStat[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const isTeacher = profile?.role === "teacher" || profile?.role === "admin";
+  const isTeacher = isStaffRole(profile?.role);
 
   useEffect(() => {
     if (!isTeacher) return;
@@ -64,15 +66,6 @@ function StatsSection() {
   else
     body = (
       <div className="grid gap-6">
-        {data.joinCode && (
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-primary-soft p-4">
-            <KeyRound className="size-6" aria-hidden />
-            <p className="flex-1">
-              Mã trường để học sinh tham gia: <strong className="font-mono text-xl">{data.joinCode}</strong>
-            </p>
-            <p className="text-sm text-muted">Chỉ phát trong lớp, không đăng công khai.</p>
-          </div>
-        )}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] border-separate border-spacing-y-2 text-left">
             <thead className="text-sm text-muted">
@@ -129,6 +122,23 @@ function StatsSection() {
         <Users className="size-7" aria-hidden /> Thống kê lớp
       </h2>
       {body}
+    </section>
+  );
+}
+
+// Cấp tài khoản học sinh – chỉ giáo viên của trường (admin cấp ở trang quản trị nếu được bật quyền)
+function StudentAccountsSection() {
+  const { profile } = useAuth();
+  if (profile?.role !== "teacher" || !profile.school_id) return null;
+  return (
+    <section aria-labelledby="student-accounts" className="card p-6">
+      <h2 id="student-accounts" className="mb-2 flex items-center gap-2 text-2xl">
+        <IdCard className="size-7" aria-hidden /> Tài khoản học sinh
+      </h2>
+      <p className="mb-5 text-muted">
+        Cấp mã học sinh theo lớp, mỗi năm học một lần. Học sinh đăng nhập bằng mã + mật khẩu ban đầu, rồi tự đổi mật khẩu riêng. Website không cần họ tên thật – danh sách “số thứ tự = em nào” thầy cô tự giữ.
+      </p>
+      <StudentAccounts schoolId={profile.school_id} />
     </section>
   );
 }

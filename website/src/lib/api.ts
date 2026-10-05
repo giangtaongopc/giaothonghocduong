@@ -27,7 +27,7 @@ function isMissingOnServer(e: { code?: string }): boolean {
   return e.code === "PGRST202" || e.code === "PGRST205" || e.code === "42P01" || e.code === "42883";
 }
 
-const NEEDS_MIGRATION = "Máy chủ chưa được cập nhật: cần chạy các file SQL mới (005, 006…) trong Supabase → SQL Editor.";
+const NEEDS_MIGRATION = "Máy chủ chưa được cập nhật: cần chạy các file SQL mới (005 → 008) trong Supabase → SQL Editor.";
 
 // ---------------------------------------------------------------------------
 // Tuần tính theo giờ Việt Nam (UTC+7, không có giờ mùa hè), bắt đầu thứ Hai 00:00
@@ -143,7 +143,8 @@ let provincesCache: Promise<Province[]> | null = null;
 
 export function listProvinces(): Promise<Province[]> {
   provincesCache ??= (async () => {
-    const { data, error } = await client().from("provinces").select("id, name, region, region_order").order("id");
+    // "*" để chạy được cả khi máy chủ chưa có cột code (migration 008)
+    const { data, error } = await client().from("provinces").select("*").order("id");
     if (error) throw new ApiError(isMissingOnServer(error) ? NEEDS_MIGRATION : "Không tải được danh sách tỉnh/thành.", "provinces_failed");
     return (data ?? []) as Province[];
   })();
@@ -171,23 +172,44 @@ export function listWards(provinceId: number): Promise<Ward[]> {
 // Hồ sơ
 // ---------------------------------------------------------------------------
 
+export type Role = "student" | "teacher" | "admin" | "super_admin";
+
 export interface Profile {
   id: string;
   display_name: string;
   class_name: string | null;
   certificate_name: string | null;
   school_id: string | null;
-  role: "student" | "teacher" | "admin";
+  role: Role;
+  /** Mã học sinh do giáo viên cấp (HN-ND-7A2-05); null với tài khoản khác. */
+  login_code: string | null;
+  school_year: string | null;
+  /** Học sinh phải đổi mật khẩu ban đầu + đặt biệt danh trước khi dùng. */
+  must_change_password: boolean;
+  archived_at: string | null;
 }
 
+export const isAdminRole = (r: Role | null | undefined) => r === "admin" || r === "super_admin";
+export const isStaffRole = (r: Role | null | undefined) => r === "teacher" || isAdminRole(r);
+
 export async function getMyProfile(userId: string): Promise<Profile | null> {
-  const { data, error } = await client()
-    .from("profiles")
-    .select("id, display_name, class_name, certificate_name, school_id, role")
-    .eq("id", userId)
-    .maybeSingle();
+  // "*" để chạy được cả khi máy chủ chưa có cột mới của migration 008 (thiếu cột → giá trị mặc định)
+  const { data, error } = await client().from("profiles").select("*").eq("id", userId).maybeSingle();
   if (error) throw new ApiError("Không tải được hồ sơ.", "profile_failed");
-  return data as Profile | null;
+  if (!data) return null;
+  const d = data as Partial<Profile> & Pick<Profile, "id" | "display_name" | "role">;
+  return {
+    id: d.id,
+    display_name: d.display_name,
+    class_name: d.class_name ?? null,
+    certificate_name: d.certificate_name ?? null,
+    school_id: d.school_id ?? null,
+    role: d.role,
+    login_code: d.login_code ?? null,
+    school_year: d.school_year ?? null,
+    must_change_password: d.must_change_password ?? false,
+    archived_at: d.archived_at ?? null,
+  };
 }
 
 export async function createProfile(p: { id: string; display_name: string; class_name: string; certificate_name?: string }) {
@@ -224,6 +246,8 @@ export interface MySchool {
   name: string;
   /** "THCS Nguyễn Du · Nghệ An" */
   label: string;
+  code: string | null;
+  province_code: string | null;
   province_id: number | null;
   province: string | null;
   ward_id: number | null;
@@ -244,6 +268,8 @@ export async function getMySchool(schoolId: string): Promise<MySchool | null> {
   return {
     ...old.data,
     label: old.data.name,
+    code: null,
+    province_code: null,
     province_id: null,
     province: null,
     ward_id: null,
@@ -332,28 +358,26 @@ export interface MistakeStat {
   times: number;
 }
 
-export async function getSchoolStats(): Promise<{ classes: ClassStat[]; mistakes: MistakeStat[]; joinCode: string | null }> {
+export async function getSchoolStats(): Promise<{ classes: ClassStat[]; mistakes: MistakeStat[] }> {
   const c = client();
-  const [classes, mistakes, code] = await Promise.all([
-    c.rpc("get_school_class_stats"),
-    c.rpc("get_school_common_mistakes", { p_days: 7 }),
-    c.rpc("get_my_school_join_code"),
-  ]);
+  const [classes, mistakes] = await Promise.all([c.rpc("get_school_class_stats"), c.rpc("get_school_common_mistakes", { p_days: 7 })]);
   if (classes.error || mistakes.error) throw new ApiError("Không tải được thống kê. Tài khoản cần quyền giáo viên.", "teacher_only");
   return {
     classes: (classes.data ?? []) as ClassStat[],
     mistakes: (mistakes.data ?? []) as MistakeStat[],
-    joinCode: (code.data as string | null) ?? null,
   };
 }
 
 // ---------------------------------------------------------------------------
-// Quản trị (/admin) – server tự kiểm tra role = 'admin' trong từng hàm
+// Quản trị (/admin) – server tự kiểm tra vai trò + quyền (admin_permissions) trong từng hàm
 // ---------------------------------------------------------------------------
 
 export interface AdminSchool {
   id: string;
   name: string;
+  /** Mã trường 2–4 chữ (ND) – dùng trong mã học sinh; null với trường tạo trước khi có mã. */
+  code: string | null;
+  province_code: string | null;
   join_code: string;
   province_id: number | null;
   province: string | null;
@@ -370,6 +394,7 @@ export interface AdminSchool {
 
 export interface SchoolInput {
   name: string;
+  code: string;
   ward_id: number;
   address: string;
   phone: string;
@@ -389,7 +414,13 @@ export interface StaffRow {
 }
 
 const ADMIN_ERRORS: Record<string, string> = {
-  "not admin": "Tài khoản không có quyền quản trị.",
+  "not super admin": "Chỉ quản trị cao nhất (super admin) làm được việc này.",
+  "cannot change super admin": "Không đổi được quyền của quản trị cao nhất.",
+  "student account": "Đây là tài khoản học sinh (đăng nhập bằng mã) – không cấp quyền được.",
+  "invalid school code": "Mã trường gồm 2–4 chữ cái in hoa, không dấu (ví dụ ND).",
+  "duplicate school code": "Mã trường này đã có trường khác dùng trong cùng tỉnh. Chọn mã khác (ví dụ thêm 1 chữ).",
+  "school code locked": "Trường đã có tài khoản học sinh nên không đổi được mã trường hoặc tỉnh (mã học sinh sẽ sai). Khoá hết tài khoản học sinh trước nếu thật sự cần đổi.",
+  "not admin": "Tài khoản chưa được cấp quyền làm việc này.",
   "not allowed": "Tài khoản không có quyền sửa trường này.",
   "user not found": "Chưa có tài khoản với email này. Nhờ thầy cô đăng nhập website một lần (tab Thầy cô) rồi cấp quyền lại.",
   "school not found": "Không tìm thấy trường.",
@@ -421,6 +452,7 @@ export async function adminCreateSchool(input: SchoolInput): Promise<{ id: strin
     p_address: input.address,
     p_phone: input.phone,
     p_phone_public: input.phone_public,
+    p_code: input.code,
   });
   if (error) throw adminError(error);
   const row = ((data ?? []) as { id: string; join_code: string }[])[0];
@@ -436,14 +468,9 @@ export async function adminUpdateSchool(id: string, input: SchoolInput): Promise
     p_address: input.address,
     p_phone: input.phone,
     p_phone_public: input.phone_public,
+    p_code: input.code,
   });
   if (error) throw adminError(error);
-}
-
-export async function adminRotateJoinCode(schoolId: string): Promise<string> {
-  const { data, error } = await client().rpc("admin_rotate_join_code", { p_school: schoolId });
-  if (error) throw adminError(error);
-  return data as string;
 }
 
 export async function adminListStaff(): Promise<StaffRow[]> {
@@ -600,4 +627,181 @@ export async function adminCommonMistakes(f: StatsFilter): Promise<MistakeStat[]
   const { data, error } = await client().rpc("admin_common_mistakes", filterArgs(f));
   if (error) throw adminError(error);
   return (data ?? []) as MistakeStat[];
+}
+
+// ---------------------------------------------------------------------------
+// Phân quyền quản trị (migration 008): super admin bật/tắt từng mục cho admin
+// SECURITY: giao diện chỉ ẩn/hiện; mọi hàm SQL tự kiểm tra quyền.
+// ---------------------------------------------------------------------------
+
+export const ADMIN_PERMS = ["overview", "schools_view", "schools_edit", "teachers", "students", "scores", "export"] as const;
+export type AdminPerm = (typeof ADMIN_PERMS)[number];
+
+export const ADMIN_PERM_LABELS: Record<AdminPerm, { title: string; hint: string }> = {
+  overview: { title: "Xem tổng quan", hint: "Số liệu 7 ngày, biểu đồ lượt chơi" },
+  schools_view: { title: "Xem trường học", hint: "Danh sách trường, địa chỉ, liên hệ" },
+  schools_edit: { title: "Tạo / sửa trường", hint: "Tên, mã trường, xã/phường, logo" },
+  teachers: { title: "Quản lý giáo viên", hint: "Cấp / thu quyền giáo viên" },
+  students: { title: "Cấp tài khoản học sinh", hint: "Cho mọi trường (giáo viên chỉ cấp trường mình)" },
+  scores: { title: "Xem điểm số", hint: "Điểm theo trường, lượt chơi, lỗi hay gặp" },
+  export: { title: "Tải Excel", hint: "Xuất danh sách điểm, lượt chơi" },
+};
+
+export async function getMyPermissions(): Promise<{ role: Role; perms: AdminPerm[] } | null> {
+  const { data, error } = await client().rpc("get_my_permissions");
+  if (error) throw adminError(error);
+  const row = ((data ?? []) as { role: Role; perms: AdminPerm[] }[])[0];
+  return row ?? null;
+}
+
+/** Vai trò quản trị – chỉ ĐỌC từ server (sa_list_admins); client không gửi role. */
+export type AdminRole = Extract<Role, "admin" | "super_admin">;
+
+export interface AdminRow {
+  user_id: string;
+  email: string;
+  display_name: string;
+  role: AdminRole;
+  perms: AdminPerm[];
+  school_name: string | null;
+}
+
+export async function saListAdmins(): Promise<AdminRow[]> {
+  const { data, error } = await client().rpc("sa_list_admins");
+  if (error) throw adminError(error);
+  return (data ?? []) as AdminRow[];
+}
+
+export async function saSetAdmin(email: string, perms: AdminPerm[]): Promise<void> {
+  const { error } = await client().rpc("sa_set_admin", { p_email: email, p_perms: perms });
+  if (error) throw adminError(error);
+}
+
+export async function saSetAdminPerms(userId: string, perms: AdminPerm[]): Promise<void> {
+  const { error } = await client().rpc("sa_set_admin_perms", { p_user: userId, p_perms: perms });
+  if (error) throw adminError(error);
+}
+
+export async function saRevokeAdmin(userId: string): Promise<void> {
+  const { error } = await client().rpc("sa_revoke_admin", { p_user: userId });
+  if (error) throw adminError(error);
+}
+
+// ---------------------------------------------------------------------------
+// Tài khoản học sinh (migration 008 + Edge Function manage-students)
+// ---------------------------------------------------------------------------
+
+export interface SchoolCodeInfo {
+  school_id: string;
+  name: string;
+  label: string;
+  code: string | null;
+  province_code: string | null;
+}
+
+export interface StudentAccount {
+  user_id: string;
+  login_code: string;
+  display_name: string;
+  class_name: string | null;
+  school_year: string | null;
+  /** Đã đổi mật khẩu ban đầu (đã đăng nhập lần đầu). */
+  activated: boolean;
+  last_sign_in_at: string | null;
+  created_at: string;
+  archived_at: string | null;
+}
+
+export interface StudentConflict {
+  login_code: string;
+  display_name: string;
+  school_year: string | null;
+  activated: boolean;
+}
+
+export async function getSchoolCodeInfo(schoolId: string): Promise<SchoolCodeInfo | null> {
+  const { data, error } = await client().rpc("get_school_code_info", { p_school: schoolId });
+  if (error) throw adminError(error);
+  return ((data ?? []) as SchoolCodeInfo[])[0] ?? null;
+}
+
+export async function listSchoolStudents(schoolId: string, includeArchived = false): Promise<StudentAccount[]> {
+  const { data, error } = await client().rpc("list_school_students", { p_school: schoolId, p_include_archived: includeArchived });
+  if (error) throw adminError(error);
+  return (data ?? []) as StudentAccount[];
+}
+
+const STUDENT_FN_ERRORS: Record<string, string> = {
+  forbidden: "Tài khoản không có quyền cấp tài khoản cho trường này.",
+  unauthorized: "Phiên đăng nhập đã hết, thầy cô đăng nhập lại nhé.",
+  invalid_body: "Thông tin chưa hợp lệ (mật khẩu ít nhất 8 ký tự, lớp tối đa 10 ký tự).",
+  invalid_class: "Tên lớp phải bắt đầu bằng số, ví dụ 7A2, 10A3.",
+  invalid_range: "Mỗi lần cấp tối đa 60 tài khoản, số thứ tự từ 01 đến 99.",
+  invalid_school_year: "Năm học chưa đúng.",
+  school_code_missing: "Trường chưa có mã trường. Nhờ quản trị viên đặt mã (ví dụ ND) ở mục Trường học.",
+  school_not_found: "Không tìm thấy trường.",
+  students_not_found: "Không tìm thấy tài khoản học sinh đã chọn.",
+  archive_failed: "Chưa khoá được tài khoản cũ, thử lại sau.",
+  forbidden_origin: "Máy chủ chưa cho phép tên miền này (kiểm tra ALLOWED_ORIGIN).",
+};
+
+class ConflictError extends ApiError {
+  constructor(public readonly conflicts: StudentConflict[]) {
+    super("Một số mã đang có tài khoản dùng.", "conflicts");
+  }
+}
+export { ConflictError as StudentConflictError };
+
+async function callManageStudents<T>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await client().functions.invoke("manage-students", { body });
+  if (!error) return data as T;
+  if (error instanceof FunctionsHttpError) {
+    let payload: { error?: string; conflicts?: StudentConflict[] } = {};
+    try {
+      payload = await error.context.json();
+    } catch {
+      /* giữ lỗi chung */
+    }
+    if (payload.error === "conflicts" && payload.conflicts) throw new ConflictError(payload.conflicts);
+    if (error.context.status === 404 && !payload.error) {
+      throw new ApiError("Máy chủ chưa có hàm manage-students – cần đưa hàm lên Supabase (Edge Functions).", "fn_missing");
+    }
+    throw new ApiError(STUDENT_FN_ERRORS[payload.error ?? ""] ?? "Chưa thực hiện được, thử lại sau.", payload.error ?? "fn_failed");
+  }
+  throw new ApiError("Không kết nối được hàm manage-students. Kiểm tra hàm đã được đưa lên Supabase và ALLOWED_ORIGIN.", "fn_unreachable");
+}
+
+export interface IssueInput {
+  school_id: string;
+  class_name: string;
+  from: number;
+  to: number;
+  school_year: string;
+  password: string;
+  replace?: boolean;
+}
+
+export function issueStudents(input: IssueInput) {
+  return callManageStudents<{ created: string[]; failed: { code: string; error: string }[]; archived: number }>({
+    action: "create",
+    ...input,
+    replace: input.replace ?? false,
+  });
+}
+
+export function resetStudentPasswords(schoolId: string, userIds: string[], password: string) {
+  return callManageStudents<{ updated: number; failed: number }>({ action: "reset_password", school_id: schoolId, user_ids: userIds, password });
+}
+
+export function archiveStudents(schoolId: string, userIds: string[]) {
+  return callManageStudents<{ archived: number; failed: number }>({ action: "archive", school_id: schoolId, user_ids: userIds });
+}
+
+/** Học sinh hoàn tất lần đăng nhập đầu (sau khi đã đổi mật khẩu bằng Supabase Auth). */
+export async function completeFirstLogin(displayName: string): Promise<void> {
+  const { error } = await client().rpc("complete_first_login", { p_display_name: displayName });
+  if (error) {
+    if (/display_name/.test(error.message)) throw new ApiError("Biệt danh chưa hợp lệ, bạn chọn tên khác nhé.", "bad_name");
+    throw new ApiError("Chưa lưu được, bạn thử lại nhé.", "first_login_failed");
+  }
 }

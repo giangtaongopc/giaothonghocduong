@@ -28,6 +28,10 @@ const AdminOverview = lazy(() => import("@/pages/Admin/Overview"));
 const AdminSchools = lazy(() => import("@/pages/Admin/Schools"));
 const AdminTeachers = lazy(() => import("@/pages/Admin/Teachers"));
 const AdminScores = lazy(() => import("@/pages/Admin/Scores"));
+const AdminStudents = lazy(() => import("@/pages/Admin/Students"));
+const AdminAdmins = lazy(() => import("@/pages/Admin/Admins"));
+const FirstLogin = lazy(() => import("@/pages/Account/FirstLogin"));
+const ResetPassword = lazy(() => import("@/pages/Account/ResetPassword"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 
 export const router = createBrowserRouter([
@@ -39,10 +43,13 @@ export const router = createBrowserRouter([
       </Suspense>
     ),
     children: [
-      { index: true, element: <AdminOverview /> },
+      // "/admin" tự chuyển tới mục đầu tiên được phép (AdminLayout)
+      { path: "tong-quan", element: <AdminOverview /> },
       { path: "truong", element: <AdminSchools /> },
       { path: "giao-vien", element: <AdminTeachers /> },
+      { path: "hoc-sinh", element: <AdminStudents /> },
       { path: "diem-so", element: <AdminScores /> },
+      { path: "quan-tri-vien", element: <AdminAdmins /> },
     ],
   },
   {
@@ -67,6 +74,8 @@ export const router = createBrowserRouter([
       { path: "giao-vien", element: <Teacher /> },
       { path: "dang-nhap", element: <Login /> },
       { path: "ho-so", element: <Profile /> },
+      { path: "doi-mat-khau", element: <FirstLogin /> },
+      { path: "dat-lai-mat-khau", element: <ResetPassword /> },
       { path: "quyen-rieng-tu", element: <Privacy /> },
       { path: "nguon", element: <Credits /> },
       { path: "*", element: <NotFound /> },

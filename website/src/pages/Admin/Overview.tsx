@@ -6,6 +6,7 @@ import { Notice, Spinner } from "@/components/ui";
 import { ApiError, adminDailyAttempts, adminOverview, adminSchoolScores, type AdminOverview, type DailyAttempts, type SchoolScore } from "@/lib/api";
 import { formatNumber } from "@/lib/chart";
 import { AdminHeader } from "./AdminLayout";
+import { useAdminAccess } from "./adminAccess";
 import { DailyAttemptsChart, StatTile } from "./charts";
 
 interface Data {
@@ -43,6 +44,7 @@ export default function Overview() {
 }
 
 function Body({ data: { overview: o, daily, top } }: { data: Data }) {
+  const canScores = useAdminAccess().has("scores");
   const period = "7 ngày trước";
   const noPlays = daily.every((d) => d.attempts === 0);
   return (
@@ -81,9 +83,11 @@ function Body({ data: { overview: o, daily, top } }: { data: Data }) {
           <h2 id="top-schools" className="text-lg">
             Trường hoạt động nhiều nhất (7 ngày)
           </h2>
-          <Link to="/admin/diem-so" className="inline-flex min-h-11 items-center gap-1 font-bold underline-offset-4 hover:underline">
-            Xem điểm số <ArrowRight className="size-4" aria-hidden />
-          </Link>
+          {canScores && (
+            <Link to="/admin/diem-so" className="inline-flex min-h-11 items-center gap-1 font-bold underline-offset-4 hover:underline">
+              Xem điểm số <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          )}
         </div>
         {top.length === 0 ? (
           <p className="py-4 text-muted">Chưa có trường nào có lượt chơi trong 7 ngày qua.</p>

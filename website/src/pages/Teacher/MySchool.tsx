@@ -5,14 +5,14 @@ import { Building2, Save } from "lucide-react";
 import { Button, Notice } from "@/components/ui";
 import { LogoUploader } from "@/components/SchoolLogo";
 import { useAuth } from "@/lib/auth";
-import { ApiError, updateMySchoolContact, type MySchool } from "@/lib/api";
+import { ApiError, isStaffRole, updateMySchoolContact, type MySchool } from "@/lib/api";
 import { firstError, schoolAddressSchema, schoolPhoneSchema } from "@/lib/schemas";
 
 const input = "min-h-12 w-full rounded-2xl border-2 border-line bg-white px-4";
 
 export function MySchoolSection() {
   const { profile, school } = useAuth();
-  const isTeacher = profile?.role === "teacher" || profile?.role === "admin";
+  const isTeacher = isStaffRole(profile?.role);
   if (!isTeacher) return null;
 
   return (

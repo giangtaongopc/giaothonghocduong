@@ -21,6 +21,7 @@ import { formatDateTime, formatNumber } from "@/lib/chart";
 import { downloadXlsx } from "@/lib/xlsx";
 import { LEVELS, MISTAKE_TITLES } from "@/game/levels";
 import { AdminHeader } from "./AdminLayout";
+import { useAdminAccess } from "./adminAccess";
 
 const PERIODS = [
   { days: 7, label: "7 ngày" },
@@ -40,6 +41,7 @@ const duration = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart
 const today = () => new Date().toISOString().slice(0, 10);
 
 export default function Scores() {
+  const canExport = useAdminAccess().has("export");
   const [filter, setFilter] = useState<StatsFilter>({ days: 7, provinceId: null, schoolId: null, levelId: null });
   const [allSchools, setAllSchools] = useState<AdminSchool[]>([]);
   const [data, setData] = useState<Data | null>(null);
@@ -184,9 +186,11 @@ export default function Scores() {
               <h2 id="by-school" className="text-lg">
                 Theo trường ({schoolRows.length})
               </h2>
-              <Button variant="secondary" onClick={exportSchools} disabled={schoolRows.length === 0}>
-                <Download className="size-5" aria-hidden /> Tải Excel
-              </Button>
+              {canExport && (
+                <Button variant="secondary" onClick={exportSchools} disabled={schoolRows.length === 0}>
+                  <Download className="size-5" aria-hidden /> Tải Excel
+                </Button>
+              )}
             </div>
             {schoolRows.length === 0 ? (
               <p className="py-4 text-muted">Không có trường nào khớp bộ lọc.</p>
@@ -251,9 +255,11 @@ export default function Scores() {
               <h2 id="attempts" className="text-lg">
                 Lượt chơi gần đây {data.attempts.length >= 500 ? "(500 lượt mới nhất)" : `(${data.attempts.length})`}
               </h2>
-              <Button variant="secondary" onClick={() => void exportAttempts()} loading={exporting} disabled={data.attempts.length === 0}>
-                <Download className="size-5" aria-hidden /> Tải Excel (tối đa 5.000 lượt)
-              </Button>
+              {canExport && (
+                <Button variant="secondary" onClick={() => void exportAttempts()} loading={exporting} disabled={data.attempts.length === 0}>
+                  <Download className="size-5" aria-hidden /> Tải Excel (tối đa 5.000 lượt)
+                </Button>
+              )}
             </div>
             {data.attempts.length === 0 ? (
               <p className="py-4 text-muted">Chưa có lượt chơi nào khớp bộ lọc.</p>

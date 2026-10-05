@@ -1,0 +1,42 @@
+// Quyền của người đang mở trang quản trị (super admin có tất cả; admin chỉ có các mục super admin bật).
+// SECURITY: chỉ để ẩn/hiện giao diện – mọi hàm SQL tự kiểm tra lại quyền.
+import { createContext, useContext } from "react";
+import { ChartColumn, IdCard, LayoutDashboard, School, ShieldCheck, UserCog, type LucideIcon } from "lucide-react";
+import type { AdminPerm, Role } from "@/lib/api";
+
+export interface AdminAccess {
+  role: Role;
+  isSuper: boolean;
+  has: (perm: AdminPerm) => boolean;
+}
+
+export const AdminAccessContext = createContext<AdminAccess | null>(null);
+
+export function useAdminAccess(): AdminAccess {
+  const ctx = useContext(AdminAccessContext);
+  if (!ctx) throw new Error("useAdminAccess phải nằm trong AdminLayout");
+  return ctx;
+}
+
+export interface AdminNavItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  /** Cần ít nhất một trong các quyền này. */
+  any?: AdminPerm[];
+  superOnly?: boolean;
+}
+
+export const ADMIN_NAV: AdminNavItem[] = [
+  { to: "/admin/tong-quan", label: "Tổng quan", icon: LayoutDashboard, any: ["overview"] },
+  { to: "/admin/truong", label: "Trường học", icon: School, any: ["schools_view", "schools_edit"] },
+  { to: "/admin/giao-vien", label: "Giáo viên", icon: ShieldCheck, any: ["teachers"] },
+  { to: "/admin/hoc-sinh", label: "Tài khoản học sinh", icon: IdCard, any: ["students"] },
+  { to: "/admin/diem-so", label: "Điểm số", icon: ChartColumn, any: ["scores"] },
+  { to: "/admin/quan-tri-vien", label: "Quản trị viên", icon: UserCog, superOnly: true },
+];
+
+export function canOpen(item: AdminNavItem, access: AdminAccess): boolean {
+  if (item.superOnly) return access.isSuper;
+  return !item.any || item.any.some((p) => access.has(p));
+}

@@ -40,6 +40,26 @@ export const joinCodeSchema = z
 
 export const emailSchema = z.string().trim().email("Email chưa đúng định dạng");
 
+// Mật khẩu – Supabase Auth kiểm tra lại độ dài tối thiểu (cài trong Authentication → Providers → Email)
+export const studentPasswordSchema = z
+  .string()
+  .min(8, "Mật khẩu cần ít nhất 8 ký tự")
+  .max(72, "Mật khẩu tối đa 72 ký tự")
+  .refine((v) => v.trim().length >= 8, "Mật khẩu không được chỉ toàn khoảng trắng");
+
+export const staffPasswordSchema = z
+  .string()
+  .min(10, "Mật khẩu cần ít nhất 10 ký tự")
+  .max(72, "Mật khẩu tối đa 72 ký tự")
+  .refine((v) => /\p{L}/u.test(v) && /\d/.test(v), "Mật khẩu cần có cả chữ và số");
+
+/** Mã trường 2–4 chữ cái in hoa không dấu (dùng trong mã học sinh). */
+export const schoolCodeSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z]{2,4}$/, "Mã trường gồm 2–4 chữ cái in hoa, không dấu (ví dụ ND)");
+
 // Thông tin trường – server kiểm tra lại bằng ràng buộc trong migration 006
 export const schoolNameSchema = z
   .string()

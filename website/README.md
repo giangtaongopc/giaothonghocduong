@@ -92,10 +92,13 @@ supabase/
    npx supabase db push                       # chạy 001, 002
    npx supabase functions deploy submit-score
    npx supabase functions deploy delete-account
+   npx supabase functions deploy manage-students   # cấp / khoá tài khoản học sinh
    npx supabase secrets set ALLOWED_ORIGIN=https://ten-mien-cua-ban
    ```
 3. Dashboard → Authentication:
-   - Bật **Anonymous sign-ins** (học sinh) và **Email** (thầy cô, đăng nhập bằng đường dẫn).
+   - Bật **Email** (thầy cô: mật khẩu hoặc đường dẫn email; học sinh: mã + mật khẩu do giáo viên cấp).
+   - **Tắt Anonymous sign-ins** (từ migration 008 học sinh không tự tạo tài khoản nữa).
+   - Providers → Email: “Confirm email” bật; độ dài mật khẩu tối thiểu nên đặt 8.
    - Bật **CAPTCHA** (Cloudflare Turnstile), dán *secret key* vào đây.
    - `Site URL` / `Redirect URLs`: chỉ tên miền chính thức.
 4. Tạo trường và mã tham gia (SQL editor):
@@ -112,6 +115,10 @@ supabase/
       từ `Doc/vietnam-sap-nhap-phuong-xa-moi.xlsx` (sửa file Excel rồi chạy lại script, không sửa tay file SQL).
     - `006`: trường có xã/phường, địa chỉ, SĐT (ẩn/hiện), logo; tạo luôn bucket Storage `school-logos` (PNG/JPG/WebP ≤ 300 KB).
     - `007`: thống kê cho trang quản trị (chỉ admin gọi được).
+    - `008`: vai trò **super_admin** (admin hiện có tự thành super admin) + bảng `admin_permissions` (super admin bật/tắt
+      từng mục cho admin); **mã tỉnh** (34 mã 2 chữ) + **mã trường** (2–4 chữ, không trùng trong tỉnh);
+      **tài khoản học sinh** (`login_code`, `school_year`, `must_change_password`, `archived_at`); sửa lại mọi hàm admin
+      để kiểm tra đúng quyền. Kiểm tra được bằng PGlite (Postgres chạy trong Node) trước khi chạy thật.
 6. Tạo `.env.local` từ `.env.example`, điền `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_TURNSTILE_SITE_KEY` (file này **không bao giờ** commit).
 
 ### Tạo admin đầu tiên
@@ -121,13 +128,29 @@ supabase/
    update public.profiles set role = 'admin'
    where id = (select id from auth.users where email = 'email-cua-ban@gmail.com');
    ```
-3. Vào **/admin** (bố cục riêng, menu trái):
+   (Sau khi chạy migration 008, tài khoản admin này tự thành **super admin**.)
+3. Vào **/admin** (bố cục riêng, menu trái – chỉ hiện mục được phép):
    - **Tổng quan**: lượt chơi, học sinh đã chơi, điểm TB 7 ngày (so với 7 ngày trước), biểu đồ 14 ngày, trường hoạt động nhiều nhất.
-   - **Trường học**: tạo/sửa trường theo tỉnh + xã/phường (ô chọn có tìm kiếm không dấu), địa chỉ, SĐT, logo; mã tham gia, đổi mã.
-     Không tạo được 2 trường cùng tên trong cùng xã/phường.
+   - **Trường học**: tạo/sửa trường theo tỉnh + xã/phường (ô chọn có tìm kiếm không dấu), **mã trường** (tự gợi ý), địa chỉ, SĐT, logo.
+     Không tạo được 2 trường cùng tên trong cùng xã/phường; mã trường không đổi được khi đã có tài khoản học sinh.
    - **Giáo viên**: cấp/thu quyền theo email, gán trường.
+   - **Tài khoản học sinh**: chọn trường rồi cấp như giáo viên (cần quyền “Cấp tài khoản học sinh”).
    - **Điểm số**: lọc theo thời gian/tỉnh/trường/màn; bảng theo trường, lỗi hay gặp, lượt chơi; **tải Excel (.xlsx)**.
+   - **Quản trị viên** (chỉ super admin): cấp quyền admin theo email, bật/tắt 7 mục: xem tổng quan, xem trường,
+     tạo/sửa trường, quản lý giáo viên, cấp tài khoản học sinh, xem điểm số, tải Excel.
    - Giáo viên sửa logo, địa chỉ, SĐT (chọn ẩn/hiện với học sinh) của trường mình ở **/giao-vien**.
+
+### Đăng nhập & tài khoản học sinh
+- **Thầy cô / quản trị**: email + mật khẩu (tự tạo tài khoản, quên mật khẩu → email đặt lại tại `/dat-lai-mat-khau`)
+  hoặc nhận đường dẫn đăng nhập qua email. Tài khoản cũ dùng đường dẫn đặt mật khẩu ở trang Hồ sơ.
+- **Học sinh**: giáo viên cấp ở **/giao-vien → Tài khoản học sinh**: nhập lớp (7A2), năm học, từ số – đến số, mật khẩu
+  ban đầu chung cho cả lớp → in phiếu / tải Excel phát cho học sinh. Mã: `HN-ND-7A2-05` = mã tỉnh – mã trường – lớp – số thứ tự.
+  Lần đầu đăng nhập học sinh bắt buộc đổi mật khẩu + đặt biệt danh (`/doi-mat-khau`).
+- Cấp theo **năm học** (từ 01/8 sang năm học mới). Mã đang có người dùng → phải tích xác nhận mới khoá tài khoản cũ và cấp lại.
+  Đầu năm học có nút “Khoá tài khoản năm học cũ”. Học sinh chuyển trường: trường cũ khoá, trường mới cấp mã mới.
+- Kỹ thuật: tài khoản học sinh là tài khoản Supabase Auth với email **nội bộ** `hnnd7a205@hocsinh.invalid` (tên miền
+  `.invalid` không bao giờ nhận thư); tạo / cấp lại mật khẩu / khoá qua Edge Function `manage-students` (service role).
+  Mật khẩu ban đầu không lưu ở đâu cả.
 
 ### Gửi email đăng nhập (SMTP)
 Email mặc định của Supabase chỉ gửi được cho thành viên team Supabase → phải cấu hình SMTP riêng:
@@ -135,7 +158,8 @@ Email mặc định của Supabase chỉ gửi được cho thành viên team Su
 - Supabase → Authentication → Emails → **SMTP Settings**: host `smtp.gmail.com`, port `465`,
   username = địa chỉ Gmail, password = App Password, sender name `Thoát Điểm Mù`.
   (App Password chỉ nhập trong dashboard Supabase – không đặt vào repo hay `.env`.)
-- Template "Magic link": dán nội dung `supabase/templates/magic-link.html`.
+- Templates (Authentication → Emails → Templates), dán nội dung file tương ứng trong `supabase/templates/`:
+  "Magic link" ← `magic-link.html`, "Confirm sign up" ← `confirm-signup.html`, "Reset Password" ← `reset-password.html`.
 - Authentication → URL Configuration: Site URL `https://giaothonghocduong.vercel.app`,
   Redirect URLs `https://giaothonghocduong.vercel.app/**` và `http://localhost:5173/**`.
 

@@ -1,17 +1,47 @@
+// Đăng nhập.
+// - Học sinh: mã học sinh + mật khẩu do thầy cô phát (lần đầu bắt đổi mật khẩu). Không đăng nhập vẫn chơi được, chỉ không lưu điểm.
+// - Thầy cô / quản trị: email + mật khẩu, hoặc nhận đường dẫn đăng nhập qua email (tự chọn).
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { GraduationCap, Mail, UserRound } from "lucide-react";
+import { GraduationCap, KeyRound, Mail, UserRound } from "lucide-react";
+import type { AuthError } from "@supabase/supabase-js";
 import { Button, Container, Notice, PageHeader } from "@/components/ui";
 import { Mascot } from "@/components/Mascot";
+import { PasswordInput } from "@/components/PasswordInput";
 import { Turnstile, captchaEnabled } from "@/components/Turnstile";
 import { supabase, isDemoMode } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
-import { createProfile, joinSchool, ApiError } from "@/lib/api";
-import { emailSchema, firstError, studentSignupSchema } from "@/lib/schemas";
+import { getMyProfile, isAdminRole, type Profile } from "@/lib/api";
+import { emailSchema, firstError, staffPasswordSchema } from "@/lib/schemas";
+import { parseLoginCode } from "@/lib/studentCode";
+
+const input = "min-h-12 w-full rounded-2xl border-2 border-line bg-white px-4";
 
 /** Chỉ cho phép quay lại đường dẫn nội bộ (chống open redirect). */
-function safeFrom(v: string | null): string {
-  return v && v.startsWith("/") && !v.startsWith("//") ? v : "/choi";
+function safeFrom(v: string | null): string | null {
+  return v && v.startsWith("/") && !v.startsWith("//") ? v : null;
+}
+
+/** Sau khi đăng nhập: học sinh mới → đổi mật khẩu; chưa có hồ sơ → hồ sơ; còn lại theo vai trò. */
+function destinationFor(profile: Profile | null, from: string | null): string {
+  if (!profile) return "/ho-so";
+  if (profile.must_change_password) return "/doi-mat-khau";
+  if (from) return from;
+  if (isAdminRole(profile.role)) return "/admin";
+  if (profile.role === "teacher") return "/giao-vien";
+  return "/choi";
+}
+
+function authMessage(err: AuthError, who: "student" | "staff"): string {
+  const code = err.code ?? "";
+  if (code === "invalid_credentials")
+    return who === "student" ? "Mã học sinh hoặc mật khẩu chưa đúng. Quên mật khẩu thì nhờ thầy cô cấp lại nhé." : "Email hoặc mật khẩu chưa đúng.";
+  if (code === "user_banned") return "Tài khoản này đã bị khoá (chuyển trường hoặc hết năm học). Hỏi thầy cô mã mới nhé.";
+  if (code === "email_not_confirmed") return "Email chưa được xác nhận. Thầy cô mở email xác nhận rồi bấm vào nút trong thư.";
+  if (code.startsWith("captcha")) return "Xác minh “không phải người máy” chưa đạt, thử lại nhé.";
+  if (code === "over_request_rate_limit" || code === "over_email_send_rate_limit") return "Thử quá nhiều lần, đợi vài phút rồi thử lại nhé.";
+  if (code === "weak_password") return "Mật khẩu quá yếu, chọn mật khẩu dài hơn.";
+  return "Chưa đăng nhập được, thử lại sau ít phút.";
 }
 
 export default function Login() {
@@ -21,9 +51,18 @@ export default function Login() {
   const { user, profile, loading } = useAuth();
   const navigate = useNavigate();
 
+  // Đã đăng nhập sẵn → chuyển đi luôn
   useEffect(() => {
-    if (!loading && user && profile) navigate(from, { replace: true });
+    if (!loading && user && profile) navigate(destinationFor(profile, from), { replace: true });
   }, [loading, user, profile, from, navigate]);
+
+  const goAfterLogin = useCallback(
+    async (uid: string) => {
+      const p = await getMyProfile(uid).catch(() => null);
+      navigate(destinationFor(p, from), { replace: true });
+    },
+    [from, navigate],
+  );
 
   return (
     <>
@@ -54,7 +93,7 @@ export default function Login() {
                 </button>
               ))}
             </div>
-            {tab === "student" ? <StudentForm onDone={() => navigate(from, { replace: true })} /> : <TeacherForm from={params.get("from")} />}
+            {tab === "student" ? <StudentForm onLoggedIn={goAfterLogin} /> : <TeacherForm from={from} onLoggedIn={goAfterLogin} />}
           </>
         )}
       </Container>
@@ -62,161 +101,277 @@ export default function Login() {
   );
 }
 
-function StudentForm({ onDone }: { onDone: () => void }) {
-  const { user, refreshProfile } = useAuth();
-  const [displayName, setDisplayName] = useState("");
-  const [className, setClassName] = useState("");
-  const [joinCode, setJoinCode] = useState("");
-  const [consent, setConsent] = useState(false);
+function useCaptcha() {
   const [token, setToken] = useState<string | null>(null);
+  const [key, setKey] = useState(0);
+  const onToken = useCallback((t: string | null) => setToken(t), []);
+  return {
+    token,
+    missing: captchaEnabled && !token,
+    widget: <Turnstile key={key} onToken={onToken} />,
+    /** Token chỉ dùng được 1 lần → sau mỗi lần gửi phải lấy token mới. */
+    reset: () => {
+      setToken(null);
+      setKey((k) => k + 1);
+    },
+  };
+}
+
+function StudentForm({ onLoggedIn }: { onLoggedIn: (uid: string) => Promise<void> }) {
+  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const onToken = useCallback((t: string | null) => setToken(t), []);
+  const captcha = useCaptcha();
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    const parsed = studentSignupSchema.safeParse({ displayName, className, joinCode, consent });
-    if (!parsed.success) return setError(firstError(parsed.error));
-    if (captchaEnabled && !token && !user) return setError("Bạn đợi ô xác minh “không phải người máy” hiện dấu tích nhé.");
+    const parsed = parseLoginCode(code);
+    if (!parsed) return setError("Mã học sinh chưa đúng dạng. Ví dụ: HN-ND-7A2-05.");
+    if (!password) return setError("Nhập mật khẩu thầy cô phát nhé.");
+    if (captcha.missing) return setError("Bạn đợi ô xác minh “không phải người máy” hiện dấu tích nhé.");
     if (!supabase) return;
     setBusy(true);
-    try {
-      let uid = user?.id;
-      if (!uid) {
-        // SECURITY: đăng nhập ẩn danh có CAPTCHA (bật trong Supabase Auth settings)
-        const { data, error: authErr } = await supabase.auth.signInAnonymously({
-          options: { captchaToken: token ?? undefined },
-        });
-        if (authErr || !data.user) throw new ApiError("Không tạo được tài khoản, bạn thử lại sau nhé.", "signup_failed");
-        uid = data.user.id;
-      }
-      await createProfile({ id: uid, display_name: parsed.data.displayName, class_name: parsed.data.className });
-      if (parsed.data.joinCode) {
-        try {
-          await joinSchool(parsed.data.joinCode);
-        } catch (err) {
-          setError(err instanceof ApiError ? `${err.message} Bạn có thể nhập lại mã trong trang Hồ sơ.` : "Mã trường chưa đúng.");
-        }
-      }
-      await refreshProfile();
-      onDone();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Có lỗi xảy ra, bạn thử lại sau nhé.");
-    } finally {
+    const { data, error: err } = await supabase.auth.signInWithPassword({
+      email: parsed.email,
+      password,
+      options: { captchaToken: captcha.token ?? undefined },
+    });
+    captcha.reset();
+    if (err || !data.user) {
       setBusy(false);
+      return setError(err ? authMessage(err, "student") : "Chưa đăng nhập được.");
     }
+    await onLoggedIn(data.user.id);
+    setBusy(false);
   }
 
   return (
     <form onSubmit={submit} className="card grid gap-4 p-6" noValidate>
       <div className="flex items-center gap-3">
         <Mascot mood="smile" className="h-20 w-auto" />
-        <p className="text-muted">Không cần email hay số điện thoại. Chỉ cần một biệt danh vui vẻ!</p>
+        <p className="text-muted">Dùng mã học sinh và mật khẩu thầy cô phát. Lần đầu đăng nhập, em sẽ tự đặt mật khẩu mới.</p>
       </div>
       <label>
-        <span className="mb-1 block font-bold">Biệt danh</span>
+        <span className="mb-1 block font-bold">Mã học sinh</span>
         <input
-          value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
-          maxLength={24}
-          required
-          autoComplete="nickname"
-          className="min-h-12 w-full rounded-2xl border-2 border-line px-4"
-          placeholder="VD: Mèo Vàng"
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          maxLength={20}
+          autoComplete="username"
+          autoCapitalize="characters"
+          spellCheck={false}
+          className={`${input} font-mono text-lg tracking-wide uppercase`}
+          placeholder="HN-ND-7A2-05"
         />
-        <span className="mt-1 block text-sm text-muted">Hiện trên bảng xếp hạng. Đừng dùng họ tên thật.</span>
       </label>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label>
-          <span className="mb-1 block font-bold">Lớp</span>
-          <input value={className} onChange={(e) => setClassName(e.target.value)} maxLength={10} className="min-h-12 w-full rounded-2xl border-2 border-line px-4" placeholder="VD: 7A2" />
-        </label>
-        <label>
-          <span className="mb-1 block font-bold">Mã trường (nếu có)</span>
-          <input
-            value={joinCode}
-            onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-            maxLength={16}
-            autoComplete="off"
-            className="min-h-12 w-full rounded-2xl border-2 border-line px-4 uppercase"
-            placeholder="Thầy cô phát"
-          />
-        </label>
-      </div>
-      <label className="flex items-start gap-3 rounded-2xl bg-cream p-4">
-        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 size-5 shrink-0 accent-[#1F2A44]" />
-        <span>
-          Bố/mẹ hoặc thầy cô đã đồng ý cho em tham gia. Em đã đọc{" "}
-          <Link to="/quyen-rieng-tu" className="font-bold underline underline-offset-4">
-            cách website giữ thông tin của em
-          </Link>
-          .
-        </span>
-      </label>
-      {!user && <Turnstile onToken={onToken} />}
+      <PasswordInput label="Mật khẩu" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" maxLength={72} />
+      {captcha.widget}
       {error && <Notice tone="warn">{error}</Notice>}
       <Button type="submit" size="lg" loading={busy}>
-        Bắt đầu
+        <KeyRound className="size-5" aria-hidden /> Đăng nhập
       </Button>
-      <p className="text-sm text-muted">
-        Lưu ý: tài khoản gắn với trình duyệt này. Nếu xoá dữ liệu trình duyệt bạn sẽ mất tài khoản – hãy gắn email trong trang Hồ sơ nếu muốn giữ lâu dài.
-      </p>
+      <div className="rounded-2xl bg-cream p-4 text-sm">
+        <p>
+          <strong>Chưa có mã?</strong> Thầy cô chủ nhiệm sẽ phát mã học sinh và mật khẩu. Quên mật khẩu thì nhờ thầy cô cấp lại.
+        </p>
+        <p className="mt-2">
+          Không đăng nhập vẫn{" "}
+          <Link to="/choi" className="font-bold underline underline-offset-4">
+            chơi được
+          </Link>{" "}
+          – chỉ là điểm không được lưu.
+        </p>
+      </div>
     </form>
   );
 }
 
-function TeacherForm({ from }: { from: string | null }) {
-  // Sau khi bấm link trong email: về trang được yêu cầu (VD /admin), mặc định Góc thầy cô
-  const redirectPath = from && from.startsWith("/") && !from.startsWith("//") ? from : "/giao-vien";
+type TeacherMode = "password" | "magic" | "signup" | "forgot";
+
+function TeacherForm({ from, onLoggedIn }: { from: string | null; onLoggedIn: (uid: string) => Promise<void> }) {
+  const [mode, setMode] = useState<TeacherMode>("password");
   const [email, setEmail] = useState("");
-  const [token, setToken] = useState<string | null>(null);
+  const [password, setPassword] = useState("");
+  const [password2, setPassword2] = useState("");
   const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<null | { title: string; text: string }>(null);
   const [error, setError] = useState<string | null>(null);
-  const onToken = useCallback((t: string | null) => setToken(t), []);
+  const captcha = useCaptcha();
+
+  function switchMode(m: TeacherMode) {
+    setMode(m);
+    setError(null);
+    setPassword("");
+    setPassword2("");
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    const parsed = emailSchema.safeParse(email);
-    if (!parsed.success) return setError(firstError(parsed.error));
-    if (captchaEnabled && !token) return setError("Thầy cô đợi ô xác minh hiện dấu tích giúp em nhé.");
+    const parsedEmail = emailSchema.safeParse(email);
+    if (!parsedEmail.success) return setError(firstError(parsedEmail.error));
+    if (mode === "password" && !password) return setError("Nhập mật khẩu.");
+    if (mode === "signup") {
+      const p = staffPasswordSchema.safeParse(password);
+      if (!p.success) return setError(firstError(p.error));
+      if (password !== password2) return setError("Hai lần nhập mật khẩu chưa giống nhau.");
+    }
+    if (captcha.missing) return setError("Thầy cô đợi ô xác minh hiện dấu tích nhé.");
     if (!supabase) return;
+
+    const origin = window.location.origin;
+    const captchaToken = captcha.token ?? undefined;
     setBusy(true);
-    const { error: err } = await supabase.auth.signInWithOtp({
-      email: parsed.data,
-      options: { emailRedirectTo: `${window.location.origin}${redirectPath}`, captchaToken: token ?? undefined },
-    });
-    setBusy(false);
-    if (err) return setError("Chưa gửi được email đăng nhập. Thầy cô thử lại sau ít phút.");
-    setSent(true);
+    try {
+      if (mode === "password") {
+        const { data, error: err } = await supabase.auth.signInWithPassword({ email: parsedEmail.data, password, options: { captchaToken } });
+        if (err || !data.user) return setError(err ? authMessage(err, "staff") : "Chưa đăng nhập được.");
+        await onLoggedIn(data.user.id);
+      } else if (mode === "magic") {
+        // Sau khi bấm link trong email: về trang được yêu cầu (VD /admin), mặc định Góc thầy cô
+        const { error: err } = await supabase.auth.signInWithOtp({
+          email: parsedEmail.data,
+          options: { emailRedirectTo: `${origin}${from ?? "/giao-vien"}`, captchaToken },
+        });
+        if (err) return setError(authMessage(err, "staff"));
+        setSent({ title: "Đã gửi đường dẫn đăng nhập", text: `Thầy cô mở email ${parsedEmail.data} và bấm nút “Đăng nhập ngay”.` });
+      } else if (mode === "signup") {
+        const { error: err } = await supabase.auth.signUp({
+          email: parsedEmail.data,
+          password,
+          options: { emailRedirectTo: `${origin}/ho-so`, captchaToken },
+        });
+        if (err) return setError(authMessage(err, "staff"));
+        // SECURITY: thông báo giống nhau dù email đã có tài khoản hay chưa (không lộ email nào đã đăng ký)
+        setSent({
+          title: "Kiểm tra email để xác nhận",
+          text: `Nếu ${parsedEmail.data} chưa có tài khoản, thầy cô sẽ nhận email xác nhận – bấm nút trong thư rồi hoàn tất hồ sơ. Nếu đã có tài khoản, hãy đăng nhập hoặc dùng “Quên mật khẩu”.`,
+        });
+      } else {
+        const { error: err } = await supabase.auth.resetPasswordForEmail(parsedEmail.data, { redirectTo: `${origin}/dat-lai-mat-khau`, captchaToken });
+        if (err) return setError(authMessage(err, "staff"));
+        setSent({
+          title: "Đã gửi hướng dẫn đặt lại mật khẩu",
+          text: `Nếu ${parsedEmail.data} có tài khoản, thầy cô sẽ nhận email có nút “Đặt lại mật khẩu”. Đường dẫn chỉ dùng được một lần.`,
+        });
+      }
+    } finally {
+      captcha.reset();
+      setBusy(false);
+    }
   }
 
   if (sent) {
     return (
       <div className="card flex flex-col items-center gap-3 p-8 text-center">
         <Mail className="size-12" aria-hidden />
-        <p className="text-lg font-bold">Đã gửi đường dẫn đăng nhập</p>
-        <p className="text-muted">Thầy cô mở email {email} và bấm vào đường dẫn để đăng nhập.</p>
+        <p className="text-lg font-bold">{sent.title}</p>
+        <p className="text-muted">{sent.text}</p>
+        <p className="text-sm text-muted">Không thấy thư? Xem thêm trong mục Spam / Quảng cáo.</p>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setSent(null);
+            switchMode("password");
+          }}
+        >
+          Quay lại đăng nhập
+        </Button>
       </div>
     );
   }
 
+  const titles: Record<TeacherMode, string> = {
+    password: "Đăng nhập bằng mật khẩu",
+    magic: "Nhận đường dẫn đăng nhập qua email",
+    signup: "Tạo tài khoản thầy cô",
+    forgot: "Quên mật khẩu",
+  };
+  const submitLabel: Record<TeacherMode, string> = {
+    password: "Đăng nhập",
+    magic: "Gửi đường dẫn đăng nhập",
+    signup: "Tạo tài khoản",
+    forgot: "Gửi email đặt lại mật khẩu",
+  };
+
   return (
     <form onSubmit={submit} className="card grid gap-4 p-6" noValidate>
-      <p className="text-muted">
-        Thầy cô đăng nhập bằng email (không cần mật khẩu). Quyền giáo viên do quản trị viên của trường cấp sau khi xác minh.
-      </p>
+      {(mode === "password" || mode === "magic") && (
+        <div role="radiogroup" aria-label="Cách đăng nhập" className="grid grid-cols-2 gap-1 rounded-2xl bg-cream p-1">
+          {(
+            [
+              ["password", "Mật khẩu", KeyRound],
+              ["magic", "Đường dẫn email", Mail],
+            ] as const
+          ).map(([m, label, Icon]) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={mode === m}
+              onClick={() => switchMode(m)}
+              className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-bold ${mode === m ? "bg-white shadow-[var(--shadow-card)]" : "text-muted hover:text-ink"}`}
+            >
+              <Icon className="size-4" aria-hidden /> {label}
+            </button>
+          ))}
+        </div>
+      )}
+      <h2 className="text-xl">{titles[mode]}</h2>
+      {mode === "magic" && <p className="text-muted">Không cần nhớ mật khẩu: website gửi một nút đăng nhập vào email của thầy cô.</p>}
+      {mode === "signup" && (
+        <p className="text-muted">Sau khi tạo tài khoản, quản trị viên sẽ cấp quyền giáo viên và gán trường cho thầy cô.</p>
+      )}
+      {mode === "forgot" && <p className="text-muted">Nhập email đã dùng để đăng ký, website sẽ gửi đường dẫn đặt mật khẩu mới.</p>}
+
       <label>
         <span className="mb-1 block font-bold">Email</span>
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" className="min-h-12 w-full rounded-2xl border-2 border-line px-4" />
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" className={input} />
       </label>
-      <Turnstile onToken={onToken} />
+      {(mode === "password" || mode === "signup") && (
+        <PasswordInput
+          label="Mật khẩu"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete={mode === "signup" ? "new-password" : "current-password"}
+          maxLength={72}
+          hint={mode === "signup" ? "Ít nhất 10 ký tự, có cả chữ và số." : undefined}
+        />
+      )}
+      {mode === "signup" && (
+        <PasswordInput label="Nhập lại mật khẩu" value={password2} onChange={(e) => setPassword2(e.target.value)} autoComplete="new-password" maxLength={72} />
+      )}
+      {captcha.widget}
       {error && <Notice tone="warn">{error}</Notice>}
       <Button type="submit" size="lg" loading={busy}>
-        <Mail className="size-5" aria-hidden /> Gửi đường dẫn đăng nhập
+        {submitLabel[mode]}
       </Button>
+
+      <div className="flex flex-wrap justify-between gap-x-4 gap-y-2 text-sm">
+        {mode === "password" && (
+          <>
+            <button type="button" className="min-h-11 font-bold underline underline-offset-4" onClick={() => switchMode("forgot")}>
+              Quên mật khẩu?
+            </button>
+            <button type="button" className="min-h-11 font-bold underline underline-offset-4" onClick={() => switchMode("signup")}>
+              Chưa có tài khoản? Tạo tài khoản
+            </button>
+          </>
+        )}
+        {mode === "magic" && (
+          <button type="button" className="min-h-11 font-bold underline underline-offset-4" onClick={() => switchMode("signup")}>
+            Chưa có tài khoản? Tạo tài khoản
+          </button>
+        )}
+        {(mode === "signup" || mode === "forgot") && (
+          <button type="button" className="min-h-11 font-bold underline underline-offset-4" onClick={() => switchMode("password")}>
+            ← Quay lại đăng nhập
+          </button>
+        )}
+      </div>
     </form>
   );
 }
+
