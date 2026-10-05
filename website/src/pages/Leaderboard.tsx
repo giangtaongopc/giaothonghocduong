@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { Award, Search, TrendingUp, Trophy } from "lucide-react";
 import { Container, LinkButton, Notice, PageHeader, Spinner } from "@/components/ui";
 import { getLeaderboard, getMostImproved, listSchools, type ImprovedRow, type LeaderboardRow, type School } from "@/lib/api";
+import { groupSchoolsByProvince } from "@/lib/adminUnits";
 import { isDemoMode } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 
@@ -89,10 +90,14 @@ export default function Leaderboard() {
                 disabled={isDemoMode}
               >
                 <option value="">Tất cả các trường</option>
-                {schools.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
+                {groupSchoolsByProvince(schools).map((g) => (
+                  <optgroup key={g.title} label={g.title}>
+                    {g.options.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
             </label>

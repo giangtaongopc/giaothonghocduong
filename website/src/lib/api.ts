@@ -5,6 +5,8 @@
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import type { Mistake } from "@/game/logic/scoring";
+import type { Province, Ward } from "./adminUnits";
+import { compareVi } from "./text";
 
 export class ApiError extends Error {
   constructor(
@@ -19,6 +21,13 @@ function client() {
   if (!supabase) throw new ApiError("Chưa kết nối máy chủ (chế độ demo).", "demo_mode");
   return supabase;
 }
+
+/** Máy chủ chưa có hàm/bảng mới (chưa chạy migration) – PostgREST trả PGRST202/PGRST205. */
+function isMissingOnServer(e: { code?: string }): boolean {
+  return e.code === "PGRST202" || e.code === "PGRST205" || e.code === "42P01" || e.code === "42883";
+}
+
+const NEEDS_MIGRATION = "Máy chủ chưa được cập nhật: cần chạy các file SQL mới (005, 006…) trong Supabase → SQL Editor.";
 
 // ---------------------------------------------------------------------------
 // Tuần tính theo giờ Việt Nam (UTC+7, không có giờ mùa hè), bắt đầu thứ Hai 00:00
@@ -114,13 +123,48 @@ export async function getMostImproved(schoolId: string | null): Promise<Improved
 export interface School {
   id: string;
   name: string;
+  province: string | null;
 }
 
 export async function listSchools(): Promise<School[]> {
-  // Bảng schools chỉ cấp quyền đọc cột id, name → phải ghi rõ cột.
-  const { data, error } = await client().from("schools").select("id, name").order("name");
-  if (error) throw new ApiError("Không tải được danh sách trường.", "schools_failed");
-  return data ?? [];
+  const { data, error } = await client().rpc("list_schools_public");
+  if (!error) return (data ?? []) as School[];
+  // Máy chủ chưa chạy migration 006 → chỉ có tên trường (bảng schools chỉ cho đọc cột id, name)
+  const old = await client().from("schools").select("id, name").order("name");
+  if (old.error) throw new ApiError("Không tải được danh sách trường.", "schools_failed");
+  return (old.data ?? []).map((r) => ({ ...r, province: null }));
+}
+
+// ---------------------------------------------------------------------------
+// Tỉnh/thành & xã/phường (dữ liệu công khai – migration 005)
+// ---------------------------------------------------------------------------
+
+let provincesCache: Promise<Province[]> | null = null;
+
+export function listProvinces(): Promise<Province[]> {
+  provincesCache ??= (async () => {
+    const { data, error } = await client().from("provinces").select("id, name, region, region_order").order("id");
+    if (error) throw new ApiError(isMissingOnServer(error) ? NEEDS_MIGRATION : "Không tải được danh sách tỉnh/thành.", "provinces_failed");
+    return (data ?? []) as Province[];
+  })();
+  provincesCache.catch(() => (provincesCache = null)); // lỗi thì lần sau tải lại
+  return provincesCache;
+}
+
+const wardsCache = new Map<number, Promise<Ward[]>>();
+
+export function listWards(provinceId: number): Promise<Ward[]> {
+  let p = wardsCache.get(provinceId);
+  if (!p) {
+    p = (async () => {
+      const { data, error } = await client().from("wards").select("id, province_id, name").eq("province_id", provinceId).limit(1000);
+      if (error) throw new ApiError("Không tải được danh sách xã/phường.", "wards_failed");
+      return ((data ?? []) as Ward[]).sort((a, b) => compareVi(a.name, b.name));
+    })();
+    p.catch(() => wardsCache.delete(provinceId));
+    wardsCache.set(provinceId, p);
+  }
+  return p;
 }
 
 // ---------------------------------------------------------------------------
@@ -174,9 +218,42 @@ export async function joinSchool(code: string): Promise<string> {
   return data as string;
 }
 
-export async function getSchoolName(schoolId: string): Promise<string | null> {
-  const { data } = await client().from("schools").select("id, name").eq("id", schoolId).maybeSingle();
-  return data?.name ?? null;
+/** Trường của người đang đăng nhập. SĐT chỉ có khi giáo viên bật "hiện" (hoặc người xem là giáo viên/admin). */
+export interface MySchool {
+  id: string;
+  name: string;
+  /** "THCS Nguyễn Du · Nghệ An" */
+  label: string;
+  province_id: number | null;
+  province: string | null;
+  ward_id: number | null;
+  ward: string | null;
+  address: string | null;
+  logo_path: string | null;
+  phone: string | null;
+  phone_public: boolean;
+  can_edit: boolean;
+}
+
+export async function getMySchool(schoolId: string): Promise<MySchool | null> {
+  const { data, error } = await client().rpc("get_my_school");
+  if (!error) return ((data ?? []) as MySchool[])[0] ?? null;
+  // Máy chủ chưa chạy migration 006 → chỉ có tên trường
+  const old = await client().from("schools").select("id, name").eq("id", schoolId).maybeSingle();
+  if (!old.data) return null;
+  return {
+    ...old.data,
+    label: old.data.name,
+    province_id: null,
+    province: null,
+    ward_id: null,
+    ward: null,
+    address: null,
+    logo_path: null,
+    phone: null,
+    phone_public: false,
+    can_edit: false,
+  };
 }
 
 export async function deleteMyAccount(): Promise<void> {
@@ -278,9 +355,25 @@ export interface AdminSchool {
   id: string;
   name: string;
   join_code: string;
+  province_id: number | null;
+  province: string | null;
+  ward_id: number | null;
+  ward: string | null;
+  address: string | null;
+  phone: string | null;
+  phone_public: boolean;
+  logo_path: string | null;
   students: number;
   teachers: number;
   created_at: string;
+}
+
+export interface SchoolInput {
+  name: string;
+  ward_id: number;
+  address: string;
+  phone: string;
+  phone_public: boolean;
 }
 
 /** Vai trò nhân sự nhà trường – chỉ ĐỌC từ server (admin_list_staff), client không gửi role. */
@@ -297,47 +390,118 @@ export interface StaffRow {
 
 const ADMIN_ERRORS: Record<string, string> = {
   "not admin": "Tài khoản không có quyền quản trị.",
+  "not allowed": "Tài khoản không có quyền sửa trường này.",
   "user not found": "Chưa có tài khoản với email này. Nhờ thầy cô đăng nhập website một lần (tab Thầy cô) rồi cấp quyền lại.",
   "school not found": "Không tìm thấy trường.",
   "invalid name": "Tên trường cần từ 2 đến 120 ký tự.",
+  "invalid ward": "Chọn xã/phường trong danh sách.",
+  "duplicate school": "Đã có trường cùng tên ở xã/phường này. Kiểm tra lại danh sách trước khi tạo mới.",
+  schools_name_ward_key: "Đã có trường cùng tên ở xã/phường này. Kiểm tra lại danh sách trước khi tạo mới.",
+  schools_phone_valid: "Số điện thoại chưa đúng (8–15 chữ số, ví dụ 0238 3844 123).",
+  schools_address_valid: "Địa chỉ cần 2–200 ký tự và không chứa ký tự < >.",
+  schools_name_chars: "Tên trường không được chứa ký tự < >.",
 };
 
-function adminError(message: string): ApiError {
-  const key = Object.keys(ADMIN_ERRORS).find((k) => message.includes(k));
+function adminError(error: { message: string; code?: string }): ApiError {
+  if (isMissingOnServer(error)) return new ApiError(NEEDS_MIGRATION, "needs_migration");
+  const key = Object.keys(ADMIN_ERRORS).find((k) => error.message.includes(k));
   return new ApiError(key ? ADMIN_ERRORS[key] : "Thao tác chưa thành công, thử lại sau.", key ?? "admin_failed");
 }
 
 export async function adminListSchools(): Promise<AdminSchool[]> {
   const { data, error } = await client().rpc("admin_list_schools");
-  if (error) throw adminError(error.message);
+  if (error) throw adminError(error);
   return (data ?? []) as AdminSchool[];
 }
 
-export async function adminCreateSchool(name: string): Promise<string> {
-  const { data, error } = await client().rpc("admin_create_school", { p_name: name });
-  if (error) throw adminError(error.message);
-  return data as string;
+export async function adminCreateSchool(input: SchoolInput): Promise<{ id: string; join_code: string }> {
+  const { data, error } = await client().rpc("admin_create_school", {
+    p_name: input.name,
+    p_ward: input.ward_id,
+    p_address: input.address,
+    p_phone: input.phone,
+    p_phone_public: input.phone_public,
+  });
+  if (error) throw adminError(error);
+  const row = ((data ?? []) as { id: string; join_code: string }[])[0];
+  if (!row) throw new ApiError("Chưa tạo được trường.", "admin_failed");
+  return row;
+}
+
+export async function adminUpdateSchool(id: string, input: SchoolInput): Promise<void> {
+  const { error } = await client().rpc("admin_update_school", {
+    p_school: id,
+    p_name: input.name,
+    p_ward: input.ward_id,
+    p_address: input.address,
+    p_phone: input.phone,
+    p_phone_public: input.phone_public,
+  });
+  if (error) throw adminError(error);
 }
 
 export async function adminRotateJoinCode(schoolId: string): Promise<string> {
   const { data, error } = await client().rpc("admin_rotate_join_code", { p_school: schoolId });
-  if (error) throw adminError(error.message);
+  if (error) throw adminError(error);
   return data as string;
 }
 
 export async function adminListStaff(): Promise<StaffRow[]> {
   const { data, error } = await client().rpc("admin_list_staff");
-  if (error) throw adminError(error.message);
+  if (error) throw adminError(error);
   return (data ?? []) as StaffRow[];
 }
 
 export async function adminSetTeacher(email: string, schoolId: string): Promise<string> {
   const { data, error } = await client().rpc("admin_set_teacher", { p_email: email, p_school: schoolId });
-  if (error) throw adminError(error.message);
+  if (error) throw adminError(error);
   return data as string;
 }
 
 export async function adminRevokeTeacher(userId: string): Promise<void> {
   const { error } = await client().rpc("admin_revoke_teacher", { p_user: userId });
-  if (error) throw adminError(error.message);
+  if (error) throw adminError(error);
+}
+
+// ---------------------------------------------------------------------------
+// Thông tin trường do giáo viên sửa + logo (Storage bucket school-logos – migration 006)
+// SECURITY: quyền kiểm tra ở server (teacher_update_my_school, set_school_logo, policy Storage).
+// ---------------------------------------------------------------------------
+
+export async function updateMySchoolContact(input: { address: string; phone: string; phone_public: boolean }): Promise<void> {
+  const { error } = await client().rpc("teacher_update_my_school", {
+    p_address: input.address,
+    p_phone: input.phone,
+    p_phone_public: input.phone_public,
+  });
+  if (error) throw adminError(error);
+}
+
+const LOGO_BUCKET = "school-logos";
+
+export function schoolLogoUrl(path: string | null | undefined): string | null {
+  if (!path || !supabase) return null;
+  return supabase.storage.from(LOGO_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+/** Tải logo (đã thu nhỏ bằng prepareLogo) lên, gắn vào trường rồi xoá file logo cũ. Trả về đường dẫn mới. */
+export async function uploadSchoolLogo(schoolId: string, file: Blob): Promise<string> {
+  const c = client();
+  const path = `${schoolId}/${Date.now()}.${file.type === "image/png" ? "png" : "webp"}`;
+  const up = await c.storage.from(LOGO_BUCKET).upload(path, file, { contentType: file.type, cacheControl: "31536000", upsert: false });
+  if (up.error) throw new ApiError("Chưa tải được logo lên. Kiểm tra quyền và ảnh (PNG/JPG/WebP, ≤ 300 KB).", "logo_upload_failed");
+  const { data: old, error } = await c.rpc("set_school_logo", { p_school: schoolId, p_path: path });
+  if (error) {
+    await c.storage.from(LOGO_BUCKET).remove([path]);
+    throw adminError(error);
+  }
+  if (typeof old === "string" && old) await c.storage.from(LOGO_BUCKET).remove([old]);
+  return path;
+}
+
+export async function removeSchoolLogo(schoolId: string): Promise<void> {
+  const c = client();
+  const { data: old, error } = await c.rpc("set_school_logo", { p_school: schoolId, p_path: null });
+  if (error) throw adminError(error);
+  if (typeof old === "string" && old) await c.storage.from(LOGO_BUCKET).remove([old]);
 }

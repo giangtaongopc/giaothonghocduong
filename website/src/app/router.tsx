@@ -1,7 +1,8 @@
-import { lazy } from "react";
-import { createBrowserRouter } from "react-router";
+import { lazy, Suspense } from "react";
+import { createBrowserRouter, Navigate } from "react-router";
 import { Layout } from "./Layout";
 import Home from "@/pages/Home";
+import { Spinner } from "@/components/ui";
 
 // Trang chủ tải ngay; các trang khác (đặc biệt trang có 3D) tải khi cần.
 const KnowledgeList = lazy(() => import("@/pages/Knowledge/KnowledgeList"));
@@ -21,10 +22,26 @@ const Login = lazy(() => import("@/pages/Login"));
 const Profile = lazy(() => import("@/pages/Profile"));
 const Privacy = lazy(() => import("@/pages/Privacy"));
 const Credits = lazy(() => import("@/pages/Credits"));
-const Admin = lazy(() => import("@/pages/Admin"));
+// Trang quản trị: bố cục riêng (menu trái), không nằm trong Layout của học sinh
+const AdminLayout = lazy(() => import("@/pages/Admin/AdminLayout"));
+const AdminSchools = lazy(() => import("@/pages/Admin/Schools"));
+const AdminTeachers = lazy(() => import("@/pages/Admin/Teachers"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 
 export const router = createBrowserRouter([
+  {
+    path: "admin",
+    element: (
+      <Suspense fallback={<Spinner label="Đang mở trang quản trị…" />}>
+        <AdminLayout />
+      </Suspense>
+    ),
+    children: [
+      { index: true, element: <Navigate to="truong" replace /> },
+      { path: "truong", element: <AdminSchools /> },
+      { path: "giao-vien", element: <AdminTeachers /> },
+    ],
+  },
   {
     element: <Layout />,
     children: [
@@ -45,7 +62,6 @@ export const router = createBrowserRouter([
       { path: "tra-cuu", element: <Verify /> },
       { path: "verify/:code", element: <Verify /> },
       { path: "giao-vien", element: <Teacher /> },
-      { path: "admin", element: <Admin /> },
       { path: "dang-nhap", element: <Login /> },
       { path: "ho-so", element: <Profile /> },
       { path: "quyen-rieng-tu", element: <Privacy /> },

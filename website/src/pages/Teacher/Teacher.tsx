@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { isDemoMode } from "@/lib/supabase";
 import { getSchoolStats, type ClassStat, type MistakeStat } from "@/lib/api";
 import { LEVELS } from "@/game/levels";
+import { MySchoolSection } from "./MySchool";
 
 const MISTAKE_TITLES: Record<string, string> = Object.fromEntries(
   LEVELS.flatMap((l) => Object.entries(l.mistakeInfo).map(([code, info]) => [code, info.title])),
@@ -21,6 +22,7 @@ export default function Teacher() {
       />
       <Container className="grid gap-10 py-10">
         <StatsSection />
+        <MySchoolSection />
         <LessonPlans />
         <ParentTips />
       </Container>

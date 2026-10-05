@@ -1,12 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
-import { getMyProfile, getSchoolName, type Profile } from "./api";
+import { getMyProfile, getMySchool, type MySchool, type Profile } from "./api";
 
 interface AuthState {
   session: Session | null;
   user: User | null;
   profile: Profile | null;
+  /** Trường của người dùng (tên kèm tỉnh, logo, liên hệ). */
+  school: MySchool | null;
+  /** "THCS Nguyễn Du · Nghệ An" – dùng cho chứng nhận, hồ sơ. */
   schoolName: string | null;
   loading: boolean;
   refreshProfile: () => Promise<void>;
@@ -18,7 +21,7 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [schoolName, setSchoolName] = useState<string | null>(null);
+  const [school, setSchool] = useState<MySchool | null>(null);
   const [loading, setLoading] = useState(supabase !== null);
 
   const user = session?.user ?? null;
@@ -26,13 +29,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loadProfile = useCallback(async (u: User | null) => {
     if (!u || !supabase) {
       setProfile(null);
-      setSchoolName(null);
+      setSchool(null);
       return;
     }
     try {
       const p = await getMyProfile(u.id);
+      const s = p?.school_id ? await getMySchool(p.school_id) : null;
       setProfile(p);
-      setSchoolName(p?.school_id ? await getSchoolName(p.school_id) : null);
+      setSchool(s);
     } catch {
       setProfile(null);
     }
@@ -63,16 +67,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       user,
       profile,
-      schoolName,
+      school,
+      schoolName: school?.label ?? null,
       loading,
       refreshProfile: () => loadProfile(user),
       signOut: async () => {
         await supabase?.auth.signOut();
         setProfile(null);
-        setSchoolName(null);
+        setSchool(null);
       },
     }),
-    [session, user, profile, schoolName, loading, loadProfile],
+    [session, user, profile, school, loading, loadProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import { LogOut, Mail, School, Trash2 } from "lucide-react";
 import { Button, Container, Notice, PageHeader, Spinner } from "@/components/ui";
+import { SchoolLogo } from "@/components/SchoolLogo";
 import { useAuth } from "@/lib/auth";
 import { supabase, isDemoMode } from "@/lib/supabase";
 import { ApiError, createProfile, deleteMyAccount, joinSchool, updateProfile } from "@/lib/api";
@@ -12,6 +13,7 @@ const input = "min-h-12 w-full rounded-2xl border-2 border-line px-4";
 export default function Profile() {
   const { user, profile, schoolName, loading, refreshProfile, signOut } = useAuth();
   const navigate = useNavigate();
+  const [justCreated, setJustCreated] = useState(false);
 
   if (isDemoMode) return <Navigate to="/dang-nhap" replace />;
   if (loading) return <Spinner />;
@@ -21,7 +23,16 @@ export default function Profile() {
     <>
       <PageHeader title="Hồ sơ của tôi" intro="Bạn có thể đổi biệt danh, thêm họ tên in trên chứng nhận, tham gia trường hoặc xoá tài khoản bất cứ lúc nào." />
       <Container className="grid max-w-2xl gap-6 py-10">
-        {profile ? <ProfileForm key={profile.id} /> : <CompleteProfile onDone={refreshProfile} />}
+        {profile ? (
+          <ProfileForm key={profile.id} justCreated={justCreated} />
+        ) : (
+          <CompleteProfile
+            onDone={async () => {
+              setJustCreated(true);
+              await refreshProfile();
+            }}
+          />
+        )}
         {profile?.role === "admin" && (
           <Notice tone="info" title="Bạn là quản trị viên">
             <Link to="/admin" className="font-bold underline underline-offset-4">Mở trang quản trị</Link> để tạo trường, mã tham gia và cấp quyền giáo viên.
@@ -51,6 +62,7 @@ function CompleteProfile({ onDone }: { onDone: () => Promise<void> }) {
   const { user } = useAuth();
   const [name, setName] = useState("");
   const [cls, setCls] = useState("");
+  const [cert, setCert] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -60,10 +72,12 @@ function CompleteProfile({ onDone }: { onDone: () => Promise<void> }) {
     if (!n.success) return setError(firstError(n.error));
     const c = classNameSchema.safeParse(cls);
     if (!c.success) return setError(firstError(c.error));
+    const ce = certificateNameSchema.safeParse(cert);
+    if (!ce.success) return setError(firstError(ce.error));
     if (!user) return;
     setBusy(true);
     try {
-      await createProfile({ id: user.id, display_name: n.data, class_name: c.data });
+      await createProfile({ id: user.id, display_name: n.data, class_name: c.data, certificate_name: ce.data });
       await onDone();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Không tạo được hồ sơ.");
@@ -83,6 +97,11 @@ function CompleteProfile({ onDone }: { onDone: () => Promise<void> }) {
         <span className="mb-1 block font-bold">Lớp (không bắt buộc)</span>
         <input className={input} value={cls} onChange={(e) => setCls(e.target.value)} maxLength={10} />
       </label>
+      <label>
+        <span className="mb-1 block font-bold">Họ tên in trên chứng nhận (không bắt buộc)</span>
+        <input className={input} value={cert} onChange={(e) => setCert(e.target.value)} maxLength={60} autoComplete="name" />
+        <span className="mt-1 block text-sm text-muted">Chỉ bạn thấy họ tên này. Trang tra cứu công khai sẽ che bớt (VD: N. V. An).</span>
+      </label>
       {error && <Notice tone="warn">{error}</Notice>}
       <Button type="submit" loading={busy}>
         Lưu
@@ -91,12 +110,14 @@ function CompleteProfile({ onDone }: { onDone: () => Promise<void> }) {
   );
 }
 
-function ProfileForm() {
+function ProfileForm({ justCreated }: { justCreated: boolean }) {
   const { profile, refreshProfile } = useAuth();
   const [name, setName] = useState(profile?.display_name ?? "");
   const [cls, setCls] = useState(profile?.class_name ?? "");
   const [cert, setCert] = useState(profile?.certificate_name ?? "");
-  const [msg, setMsg] = useState<{ tone: "safe" | "warn"; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ tone: "safe" | "warn"; text: string } | null>(
+    justCreated ? { tone: "safe", text: "Đã tạo hồ sơ! Không cần lưu thêm – chỉ bấm “Lưu thay đổi” khi muốn sửa." } : null,
+  );
   const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent) {
@@ -146,6 +167,7 @@ function ProfileForm() {
 }
 
 function SchoolCard({ schoolName, onJoined }: { schoolName: string | null; onJoined: () => Promise<void> }) {
+  const { school } = useAuth();
   const [code, setCode] = useState("");
   const [msg, setMsg] = useState<{ tone: "safe" | "warn"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -172,7 +194,27 @@ function SchoolCard({ schoolName, onJoined }: { schoolName: string | null; onJoi
       <h2 className="flex items-center gap-2 text-xl">
         <School className="size-6" aria-hidden /> Trường của bạn
       </h2>
-      <p>{schoolName ? <strong>{schoolName}</strong> : <span className="text-muted">Bạn chưa tham gia trường nào.</span>}</p>
+      {school ? (
+        <div className="flex items-center gap-3">
+          <SchoolLogo path={school.logo_path} name={school.name} size={56} />
+          <div className="min-w-0">
+            <p className="font-bold">{school.label}</p>
+            {(school.address || school.ward) && (
+              <p className="text-sm text-muted">{[school.address, school.ward, school.province].filter(Boolean).join(", ")}</p>
+            )}
+            {school.phone && (
+              <p className="text-sm">
+                Liên hệ trường:{" "}
+                <a href={`tel:${school.phone.replace(/[^0-9+]/g, "")}`} className="font-bold underline underline-offset-4">
+                  {school.phone}
+                </a>
+              </p>
+            )}
+          </div>
+        </div>
+      ) : (
+        <p className="text-muted">Bạn chưa tham gia trường nào.</p>
+      )}
       <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row">
         <input
           className={`${input} uppercase`}

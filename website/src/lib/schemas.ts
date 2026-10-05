@@ -40,6 +40,30 @@ export const joinCodeSchema = z
 
 export const emailSchema = z.string().trim().email("Email chưa đúng định dạng");
 
+// Thông tin trường – server kiểm tra lại bằng ràng buộc trong migration 006
+export const schoolNameSchema = z
+  .string()
+  .trim()
+  .min(2, "Tên trường cần ít nhất 2 ký tự")
+  .max(120, "Tên trường tối đa 120 ký tự")
+  .regex(/^[^<>]*$/, "Tên trường không được chứa ký tự < >");
+
+export const schoolAddressSchema = z
+  .string()
+  .trim()
+  .max(200, "Địa chỉ tối đa 200 ký tự")
+  .regex(/^[^<>]*$/, "Địa chỉ không được chứa ký tự < >")
+  .refine((v) => v === "" || v.length >= 2, "Địa chỉ quá ngắn");
+
+export const schoolPhoneSchema = z
+  .string()
+  .trim()
+  .refine((v) => {
+    if (v === "") return true;
+    const digits = v.replace(/\D/g, "").length;
+    return /^\+?\(?[0-9][0-9 .()-]{6,18}[0-9]$/.test(v) && digits >= 8 && digits <= 15;
+  }, "Số điện thoại chưa đúng (8–15 chữ số, ví dụ 0238 3844 123)");
+
 export const verifyCodeSchema = z
   .string()
   .trim()
