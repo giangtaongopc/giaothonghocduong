@@ -1,4 +1,4 @@
-// 10 nguyên tắc vàng tránh điểm mù xe lớn.
+// 12 nguyên tắc vàng tránh điểm mù xe lớn (container, xe tải, xe trộn bê tông, xe bồn, xe buýt, xe khách).
 // SOURCE: tổng hợp từ các khuyến cáo phổ biến về điểm mù. CẦN ĐỐI CHIẾU với khuyến cáo chính thức
 // của Cục Cảnh sát giao thông trước khi phát hành (xem `RULES_SOURCE.checked`).
 
@@ -41,6 +41,14 @@ export const GOLDEN_RULES: GoldenRule[] = [
   {
     title: "Đèn lùi, tiếng “tít tít”: tránh xa phía sau",
     detail: "Xe lớn đang lùi thì không đi vòng ra phía sau. Chờ ở nơi tài xế nhìn thấy bạn.",
+  },
+  {
+    title: "Xuống xe buýt: đừng băng qua đầu xe",
+    detail: "Chờ xe buýt, xe đưa đón đi khỏi rồi quan sát hai phía, qua đường ở nơi có vạch kẻ. Xe đang dừng che khuất bạn với xe phía sau.",
+  },
+  {
+    title: "Gặp xe chở hàng nguy hiểm: tránh xa",
+    detail: "Xe bồn xăng dầu, xe có biểu trưng hàng nguy hiểm, chữ CẤM LỬA: không đi sát, không bám đuôi, không vượt ẩu.",
   },
   {
     title: "Để mình được nhìn thấy",

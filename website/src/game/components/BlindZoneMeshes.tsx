@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { BLIND_ZONE_PARTS, ZONE_IDS, type ZoneId } from "../logic/blindZone";
+import type { Polygon } from "../logic/geometry";
 
 export type ZoneMaterials = Record<ZoneId, { fill: THREE.MeshBasicMaterial; edge: THREE.LineBasicMaterial }>;
 
@@ -37,10 +38,22 @@ export function useZoneFade(mats: ZoneMaterials, target: (z: ZoneId) => number, 
   });
 }
 
-export function ZoneMeshes({ body, mats }: { body: "tractor" | "trailer"; mats: ZoneMaterials }) {
+/**
+ * body: phần của xe container (đầu kéo / rơ-moóc) – dùng đa giác của blindZone.ts.
+ * polygons: đa giác bất kỳ theo khung của nhóm cha (xe thân liền ở trang chuyên đề – bigVehicles.ts).
+ */
+export function ZoneMeshes({
+  body,
+  polygons,
+  mats,
+}: {
+  body?: "tractor" | "trailer";
+  polygons?: readonly { zone: ZoneId; polygon: Polygon }[];
+  mats: ZoneMaterials;
+}) {
   const parts = useMemo(
     () =>
-      BLIND_ZONE_PARTS.filter((p) => p.body === body).map((p) => {
+      (polygons ?? BLIND_ZONE_PARTS.filter((p) => p.body === body)).map((p) => {
         const shape = new THREE.Shape(p.polygon.map((pt) => new THREE.Vector2(pt.u, pt.v)));
         const fill = new THREE.ShapeGeometry(shape);
         fill.rotateX(-Math.PI / 2); // (u, v) → (u, 0, -v)
@@ -48,7 +61,7 @@ export function ZoneMeshes({ body, mats }: { body: "tractor" | "trailer"; mats: 
         const edge = new THREE.BufferGeometry().setFromPoints(pts);
         return { zone: p.zone, fill, edge };
       }),
-    [body],
+    [body, polygons],
   );
   return (
     <group position={[0, 0.05, 0]}>

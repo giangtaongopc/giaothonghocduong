@@ -2,7 +2,7 @@ import { Ban, Bike, CircleCheck, Headphones, HardHat, Lightbulb, MoveHorizontal,
 import type { LessonIcon, LessonVisual as VisualKind } from "@/content/types";
 import { BookOpen, EyeOff, Route, Signpost, TrafficCone } from "lucide-react";
 import { TrafficSign, type SignKind } from "./TrafficSign";
-import { BlindZoneDiagram } from "@/game/components/BlindZoneDiagram";
+import { BlindSpotExplorer } from "./BlindSpotExplorer";
 
 export const LESSON_ICONS: Record<LessonIcon, typeof BookOpen> = {
   signpost: Signpost,
@@ -25,13 +25,14 @@ export function LessonVisual({ kind }: { kind: VisualKind }) {
       return <TrafficLightVisual />;
     case "blind-zones":
       return (
-        <figure className="card-soft flex flex-col items-center gap-4 p-6 md:flex-row md:items-start">
-          <BlindZoneDiagram className="h-80 w-auto" />
-          <figcaption className="text-muted">
-            <p className="text-lg font-bold text-ink">Sơ đồ nhìn từ trên xuống</p>
-            <p className="mt-2">Vùng tô đỏ là nơi tài xế khó hoặc không thể nhìn thấy bạn. Kích thước thật thay đổi theo loại xe, chiều cao cabin và cách chỉnh gương.</p>
-            <p className="mt-2">Chấm trắng trong cabin là vị trí ghế tài xế – ở bên trái.</p>
+        <figure className="card-soft p-5 md:p-6">
+          <figcaption className="mb-5 text-muted">
+            <p className="text-lg font-bold text-ink">Sơ đồ nhìn từ trên xuống – chọn một loại xe</p>
+            <p className="mt-1">
+              Vùng tô đỏ là nơi tài xế khó hoặc không thể nhìn thấy bạn. Chấm trắng trong cabin là ghế tài xế – ở bên trái. Kích thước thật thay đổi theo đời xe, chiều cao cabin và cách chỉnh gương.
+            </p>
           </figcaption>
+          <BlindSpotExplorer theme="light" />
         </figure>
       );
     case "e-bike-rules":

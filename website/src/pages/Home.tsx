@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { ArrowRight, Award, Bike, BookOpen, EyeOff, Gamepad2, Trophy, Truck, Zap } from "lucide-react";
 import { Mascot, SpeechBubble } from "@/components/Mascot";
 import { Container, HazardBar, LinkButton, SectionHeading } from "@/components/ui";
-import { BlindZoneDiagram } from "@/game/components/BlindZoneDiagram";
+import { BlindSpotExplorer } from "@/components/BlindSpotExplorer";
 import { SITE } from "@/lib/site";
 
 const WHY = [
@@ -32,7 +32,7 @@ const STEPS = [
 const JOURNEY = [
   { n: 1, to: "/", title: "Giới thiệu", text: "Vì sao an toàn giao thông quan trọng với bạn." },
   { n: 2, to: "/kien-thuc", title: "Khám phá kiến thức", text: "Biển báo, mũ bảo hiểm, đi đúng làn, qua giao lộ." },
-  { n: 3, to: "/chuyen-de/diem-mu", title: "Điểm mù & trò chơi", text: "Xe container 3D và 3 màn chơi tình huống." },
+  { n: 3, to: "/chuyen-de/diem-mu", title: "Điểm mù & trò chơi", text: "6 loại xe lớn trong 3D và 3 màn chơi tình huống." },
   { n: 4, to: "/xep-hang", title: "Thành tích", text: "Bảng xếp hạng tuần và chứng nhận của bạn." },
 ];
 
@@ -95,28 +95,17 @@ export default function Home() {
         </Container>
       </section>
 
-      {/* Bạn có biết – điểm mù */}
+      {/* Bạn có biết – điểm mù của 6 loại xe lớn */}
       <section className="bg-ink py-14 text-white md:py-20">
-        <Container className="grid items-center gap-10 md:grid-cols-2">
-          <div>
+        <Container>
+          <div className="mb-8 max-w-3xl">
             <p className="mb-3 inline-block rounded-full bg-primary px-3 py-1 text-sm font-bold uppercase tracking-wide text-ink">Bạn có biết?</p>
-            <h2 className="text-3xl md:text-4xl">Xe container có 4 vùng tài xế không nhìn thấy</h2>
+            <h2 className="text-3xl md:text-4xl">Xe lớn nào cũng có điểm mù – mỗi loại một kiểu</h2>
             <p className="mt-4 text-lg text-white/85">
-              Phía trước mũi xe, hai bên hông và phía sau. Ở nước ta, tài xế ngồi bên trái nên <strong className="text-primary">vùng mù bên phải là lớn nhất</strong>.
+              Phía trước mũi xe, hai bên hông và phía sau. Ở nước ta, tài xế ngồi bên trái nên <strong className="text-primary">vùng mù bên phải là lớn nhất</strong>. Chọn một loại xe để xem:
             </p>
-            <p className="mt-4 rounded-2xl border border-white/20 bg-white/5 p-4 text-lg font-bold">
-              “Nếu bạn không nhìn thấy tài xế qua gương, tài xế cũng không nhìn thấy bạn.”
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <LinkButton to="/chuyen-de/diem-mu" size="lg">
-                Xem xe container 3D <ArrowRight className="size-5" aria-hidden />
-              </LinkButton>
-            </div>
           </div>
-          <div className="mx-auto w-full max-w-[260px]">
-            <BlindZoneDiagram className="h-auto w-full drop-shadow-xl" />
-            <p className="mt-3 text-center text-sm text-white/70">Vùng đỏ: vùng mù (minh hoạ)</p>
-          </div>
+          <BlindSpotExplorer theme="dark" />
         </Container>
       </section>
 

@@ -168,9 +168,9 @@ function LessonPlans() {
           <h3 className="text-xl">Tiết đầy đủ – 45 phút</h3>
           <ol className="mt-3 grid list-decimal gap-2 pl-5">
             <li><strong>10 phút:</strong> chia nhóm, mỗi nhóm học 1 bài trong <Link to="/kien-thuc" className="underline underline-offset-4">Khám phá kiến thức</Link> và trình bày lại.</li>
-            <li><strong>10 phút:</strong> xem chuyên đề điểm mù 3D, thảo luận vùng mù bên phải.</li>
+            <li><strong>10 phút:</strong> xem chuyên đề điểm mù 3D – mỗi nhóm một loại xe (container, xe tải, xe trộn bê tông, xe bồn, xe buýt, xe giường nằm), so sánh vùng mù bên phải.</li>
             <li><strong>15 phút:</strong> các nhóm thi màn “Đặt đúng vị trí”, giải thích vì sao chọn vị trí đó.</li>
-            <li><strong>10 phút:</strong> lật thẻ “10 nguyên tắc vàng”, mỗi em chọn 1 nguyên tắc cam kết thực hiện trên đường về nhà.</li>
+            <li><strong>10 phút:</strong> lật thẻ “12 nguyên tắc vàng”, mỗi em chọn 1 nguyên tắc cam kết thực hiện trên đường về nhà.</li>
           </ol>
         </article>
       </div>

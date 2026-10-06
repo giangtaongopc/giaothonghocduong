@@ -58,7 +58,9 @@ export const router = createBrowserRouter([
       { index: true, element: <Home /> },
       { path: "kien-thuc", element: <KnowledgeList /> },
       { path: "kien-thuc/:slug", element: <Lesson /> },
-      { path: "chuyen-de/diem-mu", element: <BlindSpot /> },
+      // Điểm mù từng loại xe lớn: /chuyen-de/diem-mu (xe container), /chuyen-de/diem-mu/xe-tai, …/xe-tron-be-tong,
+      // …/xe-bon-xang-dau, …/xe-buyt, …/xe-giuong-nam. Một route (tham số tuỳ chọn) để đổi xe không dựng lại cảnh 3D.
+      { path: "chuyen-de/diem-mu/:xe?", element: <BlindSpot /> },
       { path: "choi", element: <PlayMap /> },
       { path: "choi/:levelId", element: <PlayLevel /> },
       // Chế độ lái xe góc nhìn thứ nhất (bản thử nghiệm, chưa có trên menu):

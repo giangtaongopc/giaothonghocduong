@@ -123,8 +123,21 @@ export function NumberBadge({ text, variant, position, px = 40, onClick }: Badge
   );
 }
 
-export function TagSprite({ text, tone, position, px = 30 }: { text: string; tone: "safe" | "danger"; position: [number, number, number]; px?: number }) {
-  const { tex, aspect } = useMemo(() => tagTexture(text, tone === "safe" ? "#1B7A35" : "#B42318", "#FFFFFF"), [text, tone]);
+const TAG_BG = { safe: "#1B7A35", danger: "#B42318", info: "#1F2A44" } as const;
+
+/** Nhãn chữ nổi trong cảnh: an toàn (xanh), nguy hiểm (đỏ), thông tin (xanh than). */
+export function TagSprite({
+  text,
+  tone,
+  position,
+  px = 30,
+}: {
+  text: string;
+  tone: keyof typeof TAG_BG;
+  position: [number, number, number];
+  px?: number;
+}) {
+  const { tex, aspect } = useMemo(() => tagTexture(text, TAG_BG[tone], "#FFFFFF"), [text, tone]);
   const s = useScreenScale(px);
   return (
     <sprite position={position} scale={[s * aspect, s, 1]} renderOrder={10}>

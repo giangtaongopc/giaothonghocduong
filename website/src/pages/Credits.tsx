@@ -5,7 +5,7 @@ import { RULES_SOURCE } from "@/content/goldenRules";
 
 // Khớp với CREDITS.md trong repo. Thêm model/âm thanh bên thứ ba → thêm dòng ở CẢ HAI nơi.
 const ASSETS = [
-  { name: "Mô hình 3D xe container, xe đạp điện, ngã tư, trường học", by: "Nhóm dự án tự dựng bằng hình khối trong three.js", license: "Thuộc dự án" },
+  { name: "Mô hình 3D xe container, xe tải, xe trộn bê tông, xe bồn, xe buýt, xe khách giường nằm, xe đạp điện, ngã tư, trường học, trạm xe buýt", by: "Nhóm dự án tự dựng bằng hình khối trong three.js", license: "Thuộc dự án" },
   { name: "Linh vật “Bảo” và biển báo minh hoạ (SVG)", by: "Nhóm dự án tự vẽ", license: "Thuộc dự án" },
   { name: "Phông chữ Be Vietnam Pro", by: "Lâm Bảo, Tony Le, Viet Anh Nguyen – qua Fontsource", license: "SIL Open Font License 1.1" },
   { name: "Biểu tượng Lucide", by: "Lucide Contributors", license: "ISC" },

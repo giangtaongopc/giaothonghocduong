@@ -1,14 +1,21 @@
-import { useEffect, useRef, useState } from "react";
-import { ArrowRight, BookOpen, ChevronDown, Gamepad2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { Link, Navigate, useNavigate, useParams } from "react-router";
+import { ArrowRight, BookOpen, ChevronDown, Gamepad2, Lightbulb, Scale } from "lucide-react";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
-import { BlindZoneDiagram } from "@/game/components/BlindZoneDiagram";
-import { ZONE_INFO, type ZoneId } from "@/game/logic/blindZone";
+import { VehicleDiagram } from "@/game/components/VehicleDiagram";
+import { VehicleIcon } from "@/game/components/VehicleIcon";
+import { BIG_VEHICLE_IDS, isBigVehicleId, type BigVehicleId } from "@/game/logic/bigVehicles";
+import type { ZoneId } from "@/game/logic/blindZone";
 import { GOLDEN_RULES, RULES_SOURCE } from "@/content/goldenRules";
+import { LAW36 } from "@/content/law36";
+import { GENERAL_LAWS, storyPath, TOPIC_SOURCES, VEHICLE_CONTENT, type LawPoint, type VehicleContent } from "@/content/vehicleBlindSpots";
 import { FlipCard } from "@/components/FlipCard";
+import { FrontZoneExplainer } from "@/components/FrontZoneExplainer";
 import { Sources } from "@/components/Sources";
 import { Container, HazardBar, LinkButton, SectionHeading } from "@/components/ui";
 import { prefersReducedMotion } from "@/lib/webgl";
-import { StoryScene, STORY_STEPS } from "./StoryScene";
+import { StoryScene } from "./StoryScene";
+import { storySteps } from "./storySteps";
 
 interface StepText {
   eyebrow: string;
@@ -16,57 +23,50 @@ interface StepText {
   body: string;
   /** Vùng tô đỏ trên sơ đồ 2D (chế độ dự phòng). */
   zone: ZoneId | "all" | null;
+  legend?: VehicleContent["special"]["legend"];
+  /** Khung viền đỏ (bước đang nói về một vùng mù). */
+  danger: boolean;
 }
 
-const TEXTS: StepText[] = [
-  {
-    eyebrow: "Bắt đầu",
-    title: "Đây là một xe container",
-    body: "Dài khoảng 16 mét, cabin cao gần gấp đôi bạn. Tài xế ngồi bên trái, nhìn đường qua kính chắn gió và các gương chiếu hậu. Nhưng vẫn có những chỗ tài xế không thể nhìn thấy…",
-    zone: null,
-  },
-  {
-    eyebrow: "Vùng mù 1/4",
-    title: ZONE_INFO.FRONT.name,
-    body: `${ZONE_INFO.FRONT.explain} Khi dừng đèn đỏ, đừng chen lên đứng sát trước mũi xe lớn.`,
-    zone: "FRONT",
-  },
-  {
-    eyebrow: "Vùng mù 2/4",
-    title: `${ZONE_INFO.RIGHT.name} – lớn nhất`,
-    body: `${ZONE_INFO.RIGHT.explain} Khi chờ đèn, đừng dừng sát bên phải xe lớn; không vượt bên phải.`,
-    zone: "RIGHT",
-  },
-  {
-    eyebrow: "Vùng mù 3/4",
-    title: ZONE_INFO.LEFT.name,
-    body: `${ZONE_INFO.LEFT.explain} Không đi song song sát thân xe.`,
-    zone: "LEFT",
-  },
-  {
-    eyebrow: "Vùng mù 4/4",
-    title: ZONE_INFO.REAR.name,
-    body: `${ZONE_INFO.REAR.explain} Giữ khoảng cách, đừng bám đuôi – nhất là khi xe có thể lùi.`,
-    zone: "REAR",
-  },
-  {
-    eyebrow: "Khi xe rẽ",
-    title: "Thùng xe cắt vào phía trong cua",
-    body: "Vệt vàng là đường đi của mũi xe, vệt đỏ là đường đi của đuôi thùng. Đuôi thùng đi lệch vào phía trong khá nhiều – người đứng sát góc cua bên phải có thể bị thùng xe quét trúng dù đầu xe đã đi qua. Hãy chờ phía sau như bạn trong hình.",
-    zone: "RIGHT",
-  },
-  {
-    eyebrow: "Tổng kết",
-    title: "Nếu bạn không thấy tài xế qua gương, tài xế cũng không thấy bạn",
-    body: "4 vùng mù: phía trước, bên phải (lớn nhất), bên trái, phía sau. Chờ ở nơi tài xế nhìn thấy bạn, giữ khoảng cách và nhường đường cho xe lớn.",
-    zone: "all",
-  },
-];
+const ZONE_ORDER: ZoneId[] = ["FRONT", "RIGHT", "LEFT", "REAR"];
+
+function storyTexts(c: VehicleContent): StepText[] {
+  return [
+    { eyebrow: "Bắt đầu", title: c.introTitle, body: c.intro, zone: null, danger: false },
+    ...ZONE_ORDER.map((z, i) => ({
+      eyebrow: `Vùng mù ${i + 1}/4`,
+      title: c.zones[z].title,
+      body: `${c.zones[z].text} ${c.zones[z].tip}`,
+      zone: z,
+      danger: true,
+    })),
+    { eyebrow: c.special.eyebrow, title: c.special.title, body: c.special.text, zone: c.special.zone, legend: c.special.legend, danger: false },
+    { eyebrow: "Tổng kết", title: "Nếu bạn không thấy tài xế qua gương, tài xế cũng không thấy bạn", body: c.summary, zone: "all", danger: false },
+  ];
+}
 
 export default function BlindSpot() {
+  const { xe } = useParams();
+  if (xe !== undefined && !isBigVehicleId(xe)) return <Navigate to="/chuyen-de/diem-mu" replace />;
+  return <BlindSpotPage id={isBigVehicleId(xe) ? xe : "container"} />;
+}
+
+function BlindSpotPage({ id }: { id: BigVehicleId }) {
+  const content = VEHICLE_CONTENT[id];
+  const texts = useMemo(() => storyTexts(content), [content]);
+  const stepCount = storySteps(id).length;
   const [step, setStep] = useState(0);
+  const [shown, setShown] = useState(id);
   const [reduced] = useState(prefersReducedMotion);
   const refs = useRef<(HTMLDivElement | null)[]>([]);
+  const story = useRef<HTMLElement>(null);
+  const navigate = useNavigate();
+
+  // Đổi xe → bắt đầu lại từ bước đầu
+  if (shown !== id) {
+    setShown(id);
+    setStep(0);
+  }
 
   useEffect(() => {
     const io = new IntersectionObserver(
@@ -79,11 +79,18 @@ export default function BlindSpot() {
     );
     refs.current.forEach((el) => el && io.observe(el));
     return () => io.disconnect();
-  }, []);
+  }, [id]);
+
+  /** Chọn xe: đổi đường dẫn (không cuộn lên đầu trang) rồi cuộn tới đầu câu chuyện 3D. */
+  const choose = (e: MouseEvent, next: BigVehicleId) => {
+    e.preventDefault();
+    if (next !== id) navigate(storyPath(next), { preventScrollReset: true });
+    requestAnimationFrame(() => story.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }));
+  };
 
   const fallback = (
     <div className="flex h-full items-start justify-center bg-[#E3F0F8] pt-6 md:items-center md:justify-end md:pr-[12%] md:pt-0">
-      <BlindZoneDiagram highlight={TEXTS[step].zone} className="h-[45%] w-auto md:h-[80%]" />
+      <VehicleDiagram vehicle={id} highlight={texts[step].zone} className="h-[45%] w-auto md:h-[80%]" />
     </div>
   );
 
@@ -95,31 +102,53 @@ export default function BlindSpot() {
           <p className="mb-2 text-sm font-bold uppercase tracking-wide text-muted">Phần 3 · Chuyên đề</p>
           <h1 className="text-3xl md:text-5xl">Điểm mù là gì?</h1>
           <p className="mt-3 max-w-2xl text-lg text-muted">
-            Điểm mù là vùng quanh xe mà tài xế không nhìn thấy, kể cả khi đã nhìn gương. Cuộn xuống để camera bay quanh xe container và lần lượt bật từng vùng mù.
+            Điểm mù là vùng quanh xe mà tài xế không nhìn thấy, kể cả khi đã nhìn gương. Chọn một loại xe, rồi cuộn xuống để camera bay quanh xe và lần lượt bật từng vùng mù.
           </p>
-          <p className="mt-4 inline-flex items-center gap-2 font-bold">
-            <ChevronDown className="size-5 motion-safe:animate-bounce" aria-hidden /> Cuộn để bắt đầu
+          <nav aria-label="Chọn loại xe" className="mt-6">
+            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+              {BIG_VEHICLE_IDS.map((vid) => {
+                const on = vid === id;
+                return (
+                  <li key={vid}>
+                    <Link
+                      to={storyPath(vid)}
+                      onClick={(e) => choose(e, vid)}
+                      aria-current={on ? "page" : undefined}
+                      className={`flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border-2 px-1.5 py-2 text-center transition-colors ${
+                        on ? "border-ink bg-primary" : "border-line bg-white hover:border-primary"
+                      }`}
+                    >
+                      <VehicleIcon id={vid} className="h-7 w-auto" />
+                      <span className="text-sm font-bold leading-tight">{VEHICLE_CONTENT[vid].short}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+          <p className="mt-5 inline-flex items-center gap-2 font-bold">
+            <ChevronDown className="size-5 motion-safe:animate-bounce" aria-hidden /> Cuộn để xem {content.phrase}
           </p>
         </Container>
       </header>
 
-      <section className="relative" aria-label="Câu chuyện điểm mù">
+      <section ref={story} className="relative scroll-mt-16" aria-label={`Câu chuyện điểm mù – ${content.name}`}>
         <div className="sticky top-16 h-[calc(100svh-8rem)] overflow-hidden md:h-[calc(100svh-4rem)]">
-          <SafeCanvas className="h-full w-full" fallback={fallback} label="Mô hình 3D xe container và các vùng mù">
-            <StoryScene step={step} reducedMotion={reduced} />
+          <SafeCanvas className="h-full w-full" fallback={fallback} label={`Mô hình 3D ${content.phrase} và các vùng mù`}>
+            <StoryScene vehicle={id} step={step} reducedMotion={reduced} />
           </SafeCanvas>
           <ol className="absolute right-3 top-1/2 hidden -translate-y-1/2 flex-col gap-2 md:flex" aria-hidden>
-            {STORY_STEPS.map((_, i) => (
+            {Array.from({ length: stepCount }, (_, i) => (
               <li key={i} className={`size-3 rounded-full border-2 border-ink ${i === step ? "bg-primary" : "bg-white/70"}`} />
             ))}
           </ol>
           <div className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-sm font-bold shadow md:hidden" aria-hidden>
-            {step + 1}/{STORY_STEPS.length}
+            {step + 1}/{stepCount}
           </div>
         </div>
 
-        <div className="relative -mt-[calc(100svh-8rem)] md:-mt-[calc(100svh-4rem)]">
-          {TEXTS.map((t, i) => (
+        <div key={id} className="relative -mt-[calc(100svh-8rem)] md:-mt-[calc(100svh-4rem)]">
+          {texts.map((t, i) => (
             <div
               key={i}
               ref={(el) => {
@@ -130,16 +159,19 @@ export default function BlindSpot() {
             >
               <article
                 className={`w-full max-w-md rounded-[var(--radius-card)] border-2 bg-white/95 p-5 shadow-[var(--shadow-pop)] backdrop-blur md:p-6 ${
-                  t.zone && t.zone !== "all" && i !== 5 ? "border-danger/50" : "border-line"
+                  t.danger ? "border-danger/50" : "border-line"
                 }`}
               >
                 <p className="text-sm font-bold uppercase tracking-wide text-muted">{t.eyebrow}</p>
                 <h2 className="mt-1 text-2xl">{t.title}</h2>
                 <p className="mt-2 text-[17px] leading-relaxed">{t.body}</p>
-                {i === 5 && (
+                {t.legend && (
                   <ul className="mt-3 flex flex-wrap gap-3 text-sm font-bold">
-                    <li className="inline-flex items-center gap-2"><span className="h-1.5 w-6 rounded bg-primary" aria-hidden /> Mũi xe</li>
-                    <li className="inline-flex items-center gap-2"><span className="h-1.5 w-6 rounded bg-danger" aria-hidden /> Đuôi thùng</li>
+                    {t.legend.map((l) => (
+                      <li key={l.label} className="inline-flex items-center gap-2">
+                        <span className={`h-1.5 w-6 rounded ${l.color === "primary" ? "bg-primary" : "bg-danger"}`} aria-hidden /> {l.label}
+                      </li>
+                    ))}
                   </ul>
                 )}
               </article>
@@ -149,23 +181,107 @@ export default function BlindSpot() {
         </div>
       </section>
 
+      <section className="bg-cream py-14 md:py-20" aria-labelledby="so-sanh">
+        <Container>
+          <SectionHeading
+            eyebrow="So sánh"
+            title="6 loại xe lớn – 6 kiểu vùng mù"
+            intro="Cả 6 sơ đồ vẽ cùng một tỉ lệ, mũi xe ở cùng một chỗ: xe càng dài, vùng mù hai bên càng dài; cabin càng cao, vùng mù phía trước càng dài."
+          />
+          <h2 id="so-sanh" className="sr-only">
+            So sánh vùng mù 6 loại xe
+          </h2>
+          <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
+            {BIG_VEHICLE_IDS.map((vid) => {
+              const c = VEHICLE_CONTENT[vid];
+              const on = vid === id;
+              return (
+                <li key={vid}>
+                  <Link
+                    to={storyPath(vid)}
+                    onClick={(e) => choose(e, vid)}
+                    aria-current={on ? "page" : undefined}
+                    className={`flex h-full flex-col rounded-[var(--radius-card)] border-2 bg-white p-3 shadow-[var(--shadow-card)] transition-colors ${
+                      on ? "border-ink" : "border-transparent hover:border-primary"
+                    }`}
+                  >
+                    <VehicleDiagram vehicle={vid} labels={false} scaleBar className="mx-auto h-56 w-auto" />
+                    <span className="mt-3 font-extrabold leading-tight">{c.name}</span>
+                    <span className="mt-1 flex-1 text-sm text-muted">{c.highlight}</span>
+                    <span className="mt-2 inline-flex items-center gap-1 text-sm font-bold">
+                      {on ? "Đang xem" : "Xem câu chuyện 3D"} <ArrowRight className="size-4" aria-hidden />
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </Container>
+      </section>
+
+      <section className="py-14 md:py-20" aria-labelledby="vi-sao">
+        <Container>
+          <SectionHeading
+            eyebrow="Thử tính"
+            title="Vì sao cabin càng cao, vùng mù phía trước càng dài?"
+            intro="Chọn một loại xe và kéo thanh chiều cao: bạn đứng gần hơn khoảng cách màu đỏ là tài xế không nhìn thấy bạn qua kính chắn gió."
+          />
+          <h2 id="vi-sao" className="sr-only">
+            Vì sao cabin càng cao, vùng mù phía trước càng dài
+          </h2>
+          <FrontZoneExplainer />
+        </Container>
+      </section>
+
+      <section className="bg-cream py-14 md:py-20" aria-labelledby="luat">
+        <Container>
+          <SectionHeading
+            eyebrow="Căn cứ pháp lý"
+            title="Luật nói gì?"
+            intro="Luật Trật tự, an toàn giao thông đường bộ 2024 không dùng chữ “điểm mù”. Nhưng nhiều quy định giúp tránh tai nạn vì điểm mù: tài xế phải quan sát trước khi rẽ, khi lùi; gặp xe chở hàng nguy hiểm phải giảm tốc độ; xe đạp điện đi đúng làn… Dưới đây là nguyên văn các quy định liên quan."
+          />
+          <h2 id="luat" className="sr-only">
+            Luật nói gì về điểm mù
+          </h2>
+          {content.facts && content.facts.length > 0 && (
+            <ul className="mb-8 grid gap-3">
+              {content.facts.map((f) => (
+                <li key={f.text} className="flex gap-3 rounded-2xl bg-white p-4 shadow-[var(--shadow-card)]">
+                  <Lightbulb className="mt-0.5 size-6 shrink-0 text-primary-dark" aria-hidden />
+                  <p className="text-[17px] leading-relaxed">
+                    {f.text} <span className="text-sm font-bold text-muted">({f.source})</span>
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+          <h3 className="mb-3 text-xl">Với {content.phrase}</h3>
+          <LawList points={content.laws} />
+          <h3 className="mb-3 mt-8 text-xl">Với mọi xe lớn</h3>
+          <LawList points={GENERAL_LAWS} />
+          <p className="mt-6 text-sm text-muted">
+            Trích nguyên văn từ Luật số 36/2024/QH15 (hiệu lực từ 01/01/2025). Trang này không nêu mức phạt. Nội dung đang chờ thầy cô đối chiếu văn bản gốc.
+          </p>
+        </Container>
+      </section>
+
       <section className="py-14 md:py-20" aria-labelledby="rules">
         <Container>
           <SectionHeading
             eyebrow="Ghi nhớ"
-            title="10 nguyên tắc vàng tránh điểm mù"
+            title={`${GOLDEN_RULES.length} nguyên tắc vàng tránh điểm mù`}
             intro="Đọc tiêu đề, đoán xem vì sao – rồi lật thẻ để kiểm tra."
           />
           <h2 id="rules" className="sr-only">
-            10 nguyên tắc vàng
+            {GOLDEN_RULES.length} nguyên tắc vàng
           </h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {GOLDEN_RULES.map((r, i) => (
               <FlipCard key={r.title} index={i + 1} front={r.title} back={r.detail} tone="safe" />
             ))}
           </div>
           <div className="mt-6">
-            <Sources sources={[RULES_SOURCE]} title="Nguồn" />
+            <Sources sources={[...TOPIC_SOURCES, RULES_SOURCE]} title="Nguồn" />
           </div>
         </Container>
       </section>
@@ -193,5 +309,28 @@ export default function BlindSpot() {
         </Container>
       </section>
     </>
+  );
+}
+
+function LawList({ points }: { points: readonly LawPoint[] }) {
+  return (
+    <ul className="grid gap-4 md:grid-cols-2">
+      {points.map((p) => {
+        const law = LAW36[p.key];
+        return (
+          <li key={p.key} className="rounded-[var(--radius-card)] border-2 border-line bg-white p-5">
+            <p className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-muted">
+              <Scale className="size-4" aria-hidden /> {law.article}, {law.clause}
+            </p>
+            <p className="mt-2 text-lg font-bold leading-snug">{p.gist}</p>
+            <blockquote className="mt-3 grid gap-1 border-l-4 border-primary pl-3 text-[15px] italic text-muted">
+              {law.lines.map((l) => (
+                <p key={l}>{l}</p>
+              ))}
+            </blockquote>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

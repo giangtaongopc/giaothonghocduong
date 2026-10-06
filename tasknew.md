@@ -1,3 +1,47 @@
+# Điểm mù 6 loại xe lớn – Tiến độ
+
+> Cập nhật 07/10/2026. Trước đây trang chủ và trang "Điểm mù là gì?" chỉ có xe container; nay đủ 6 loại xe:
+> **xe container · xe tải thùng · xe trộn bê tông · xe bồn chở xăng dầu · xe buýt / xe đưa đón học sinh · xe khách giường nằm**.
+
+### Đã làm
+- **Trang chủ**, mục "Bạn có biết?": 6 nút chọn xe → sơ đồ vùng mù nhìn từ trên xuống (cả 6 xe vẽ **cùng một tỉ lệ** để so sánh), 3 điều cần nhớ, nút "Xem … 3D".
+- **Trang Điểm mù** (`/chuyen-de/diem-mu`): chọn xe ở đầu trang (đường dẫn riêng: `/chuyen-de/diem-mu/xe-tai`, `…/xe-tron-be-tong`, `…/xe-bon-xang-dau`, `…/xe-buyt`, `…/xe-giuong-nam`; xe container giữ đường dẫn cũ). Mỗi xe có câu chuyện 3D 7 bước: giới thiệu · 4 vùng mù · tình huống đặc trưng · tổng kết. Tình huống đặc trưng:
+  - Xe container: rẽ phải, thùng xe cắt vào phía trong cua (như cũ; nay xe chỉ rẽ khi **đèn xanh**, trước đây đèn đỏ vẫn rẽ).
+  - Xe tải thùng: lùi vào cổng trường – bạn đứng sau xe bị khuất, bạn đứng bên hông được thấy.
+  - Xe trộn bê tông: đèn chuyển xanh, xe lăn bánh khi có bạn dừng sát mũi xe.
+  - Xe bồn xăng dầu: biểu trưng hàng nguy hiểm, chữ CẤM LỬA, giữ khoảng cách.
+  - Xe buýt: ở trạm – bạn băng qua đầu xe, ô tô phía sau bị xe buýt che không thấy bạn.
+  - Xe giường nằm: rẽ phải, phần sau xe cắt vào trong cua; vùng mù bên phải kéo dài gần hết thân xe 12 m.
+- Trang Điểm mù thêm: **bảng so sánh 6 xe**, phần **"Vì sao cabin càng cao, vùng mù phía trước càng dài?"** (kéo chiều cao của mình, tính bằng tam giác đồng dạng – Toán lớp 8), mục **"Luật nói gì?"** (nguyên văn luật cho từng xe), **12 nguyên tắc vàng** (thêm: xuống xe buýt đừng băng qua đầu xe; gặp xe chở hàng nguy hiểm thì tránh xa).
+- **Bài học 6** "Điểm mù của xe lớn": ý chính cho cả 6 xe, sơ đồ chọn xe, 8 thẻ lật (thêm 4), 6 câu hỏi (thêm 4). Trang Giáo viên: giáo án 45 phút chia nhóm theo loại xe.
+- Mô hình 3D 5 xe mới dựng bằng hình khối (không tải file, nhẹ như xe container). Máy không có WebGL: hiện sơ đồ 2D của đúng xe đang xem.
+
+### Căn cứ pháp lý (trích NGUYÊN VĂN, tự động từ `Doc/36_2024_QH15_444251.docx`, có test so khớp từng chữ)
+- Luật 36/2024/QH15 **không dùng chữ "điểm mù"**; web dẫn các quy định liên quan: Điều 12 khoản 3 điểm e, i, k (quan sát, giảm tốc ở khu vực trường học, điểm đón trả khách, khi gặp xe chở hàng nguy hiểm) · Điều 13 khoản 3 (xe thô sơ đi làn phải trong cùng) · Điều 34 khoản 2 điểm b (xe đạp điện là xe thô sơ) · Điều 14 khoản 2 (vượt bên trái) · Điều 15 khoản 2, 3 (chuyển hướng, nhường đường xe thô sơ) · Điều 16 khoản 1, 2 (lùi xe) · Điều 30 khoản 1 điểm b (người đi bộ qua đường) · Điều 46 khoản 1 điểm a (xe đưa đón học sinh) · Điều 51 khoản 3 (xe chở hàng nguy hiểm).
+- Nguồn trích: `website/src/content/law36.ts` (tự sinh, không sửa tay). Test `law36.test.ts` kiểm tra từng đoạn có trong tệp luật gốc, đúng Điều – khoản; kiểm tra luôn các trích đoạn cũ trong `feedback.json` (đều khớp).
+- Không nêu mức phạt.
+
+### Việc của thầy cô / bạn (chờ đối chiếu – trên web đang hiện nhãn "chờ thầy cô đối chiếu")
+- [ ] **Nghị định 151/2024/NĐ-CP**: xe kinh doanh vận tải chuyên chở học sinh sơn **màu vàng đậm** (hiệu lực 01/01/2025) – web chưa ghi điều, khoản; cần tra văn bản gốc để ghi đúng.
+- [ ] **Khuyến cáo của Cục CSGT / CSGT TP.HCM** về điểm mù (nguồn: báo Tuổi Trẻ 04/09/2025, Ngôi Sao 14/06/2026) – nên thay bằng văn bản chính thức nếu có.
+- [ ] Nghiên cứu **Đại học Loughborough (Anh, 2016)**: chiều cao cabin quyết định độ lớn vùng mù; xe công trình có vùng khuất phía trước trung bình gần gấp 3 xe tải giao hàng.
+- [ ] Đọc lại lời giải thích của 6 xe trong `website/src/content/vehicleBlindSpots.ts` (ví dụ: biểu trưng xăng dầu "hình thoi màu đỏ có ngọn lửa", số **114** cứu hoả – cứu nạn).
+- [ ] Kích thước xe, hình vùng mù, chiều cao mắt tài xế và mép kính (ở `website/src/game/logic/bigVehicles.ts`) là **ước lượng minh hoạ** – xem có cần chỉnh.
+
+### Lựa chọn Claude tự quyết (chờ duyệt, đổi được)
+- Tên 6 xe trên nút chọn: Container · Xe tải · Trộn bê tông · Bồn xăng dầu · Xe buýt · Giường nằm. Xe buýt vẽ theo kiểu **xe đưa đón học sinh màu vàng** (hình 6 bạn gửi), có biển "XE ĐƯA ĐÓN HỌC SINH".
+- Vùng mù phía trước: xe trộn bê tông dài nhất (3,2 m) > container (2,4 m) > xe bồn (1,8 m) > xe giường nằm, xe tải nhỏ, xe buýt (dưới 1 m – đầu bằng, kính thấp). Vùng bên phải luôn lớn hơn bên trái.
+- Màu, logo trên xe: chỉ dùng màu giống ảnh, **không vẽ logo hãng** (Isuzu, Hino, Petrolimex, Kim Long…) để tránh vấn đề thương hiệu.
+- Phần "Thử tính" mở sẵn xe trộn bê tông (thấy rõ nhất), chiều cao mặc định 1,5 m.
+- Trang chủ nặng thêm khoảng 6–7 KB (sau nén) vì chứa nội dung 6 xe.
+
+### Kiểm tra (trong thư mục `website`)
+- `npm test` → 273/273 đạt (thêm 17 test: hình học 6 xe, trích dẫn luật khớp nguyên văn, câu chuyện 3D – bạn gắn nhãn "tài xế không thấy" phải nằm trong vùng mù, bạn "an toàn" nằm ngoài).
+- `npm run build` → qua · `npm run check:content` → đạt.
+- Đã chụp màn hình kiểm tra trên máy tính và màn hình điện thoại (390 px, không tràn ngang), cả chế độ không có WebGL.
+
+---
+
 # Dashboard quản trị (/admin) – Tiến độ
 
 > Cập nhật 05/10/2026. Đã đẩy lên GitHub (Vercel tự deploy).

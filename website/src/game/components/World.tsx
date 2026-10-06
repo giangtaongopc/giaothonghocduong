@@ -269,7 +269,7 @@ function School() {
 
 export type LightState = "red" | "green" | "off";
 
-function TrafficLight({ state }: { state: LightState }) {
+function TrafficLight({ state, stateRef }: { state: LightState; stateRef?: { current: LightState } }) {
   const mats = useMemo(
     () => ({
       red: new THREE.MeshStandardMaterial({ color: "#5a1416", emissive: "#E5383B", emissiveIntensity: 0 }),
@@ -279,9 +279,10 @@ function TrafficLight({ state }: { state: LightState }) {
     [],
   );
   useFrame(() => {
-    mats.red.emissiveIntensity = state === "red" ? 2.4 : 0;
-    mats.green.emissiveIntensity = state === "green" ? 2.4 : 0;
-    mats.yellow.emissiveIntensity = state === "off" ? 0.6 : 0;
+    const s = stateRef?.current ?? state;
+    mats.red.emissiveIntensity = s === "red" ? 2.4 : 0;
+    mats.green.emissiveIntensity = s === "green" ? 2.4 : 0;
+    mats.yellow.emissiveIntensity = s === "off" ? 0.6 : 0;
   });
   const px = TRAFFIC_LIGHT_NB.x;
   const pz = -TRAFFIC_LIGHT_NB.y;
@@ -311,7 +312,8 @@ function TrafficLight({ state }: { state: LightState }) {
   );
 }
 
-export function World({ light = "off" }: { light?: LightState }) {
+/** lightRef (nếu có) được đọc mỗi khung hình – đổi màu đèn giữa chừng mà không render lại cả ngã tư. */
+export function World({ light = "off", lightRef }: { light?: LightState; lightRef?: { current: LightState } }) {
   const mk = useMarkings();
   return (
     <group>
@@ -337,7 +339,7 @@ export function World({ light = "off" }: { light?: LightState }) {
       <Trees />
       <Buildings />
       <School />
-      <TrafficLight state={light} />
+      <TrafficLight state={light} stateRef={lightRef} />
     </group>
   );
 }

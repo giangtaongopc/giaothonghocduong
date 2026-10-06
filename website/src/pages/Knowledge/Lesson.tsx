@@ -111,8 +111,8 @@ export default function Lesson() {
             <div className="flex flex-col items-start gap-4 p-6 md:flex-row md:items-center md:p-8">
               <EyeOff className="size-12 shrink-0 text-primary" aria-hidden />
               <div className="flex-1">
-                <h2 className="text-2xl">Xem tận mắt 4 vùng mù trên xe container 3D</h2>
-                <p className="mt-1 text-white/80">Cuộn trang, camera bay quanh xe và lần lượt bật từng vùng mù. Sau đó vào chơi thử!</p>
+                <h2 className="text-2xl">Xem tận mắt vùng mù của 6 loại xe lớn trong 3D</h2>
+                <p className="mt-1 text-white/80">Chọn xe container, xe tải, xe trộn bê tông, xe bồn, xe buýt hay xe giường nằm – cuộn trang, camera bay quanh xe và lần lượt bật từng vùng mù. Sau đó vào chơi thử!</p>
               </div>
               <LinkButton to="/chuyen-de/diem-mu" size="lg">
                 Vào chuyên đề <ArrowRight className="size-5" aria-hidden />

@@ -1,18 +1,23 @@
-// Cảnh 3D cho trang cuộn kể chuyện "Điểm mù là gì?".
+// Cảnh 3D cho trang cuộn kể chuyện "Điểm mù là gì?" – 6 loại xe lớn.
+// Kịch bản từng bước (camera, vùng mù, các bạn minh hoạ, tình huống) ở storySteps.ts; file này chỉ dựng cảnh và
+// cho xe chuyển động. Xe container dùng Truck.tsx (đầu kéo + rơ-moóc), 5 xe còn lại dùng BigVehicles.tsx.
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import type { Group } from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
-import { World } from "@/game/components/World";
+import { World, type LightState } from "@/game/components/World";
 import { Truck } from "@/game/components/Truck";
+import { RigidVehicle, type RigidVehicleId } from "@/game/components/BigVehicles";
 import { Scooter } from "@/game/components/Scooter";
+import { BusStop, Pedestrian, SimpleCar } from "@/game/components/StreetProps";
 import { ZoneMeshes, useZoneFade, useZoneMaterials } from "@/game/components/BlindZoneMeshes";
-import { CameraRig, type CameraPose } from "@/game/components/CameraRig";
+import { CameraRig } from "@/game/components/CameraRig";
 import { SceneLights } from "@/game/components/SafeCanvas";
 import { headingToRotY } from "@/game/components/three-utils";
 import { TagSprite } from "@/game/components/Sprites";
-import { NORTH, toWorld, type Pose } from "@/game/logic/geometry";
-import type { ZoneId } from "@/game/logic/blindZone";
+import { forward, toWorld, type Pose } from "@/game/logic/geometry";
+import { BIG_VEHICLES, rigidFromFront, rigidFront, rigidTrace, type BigVehicleId } from "@/game/logic/bigVehicles";
 import {
   arc,
   cornerTrace,
@@ -23,74 +28,83 @@ import {
   straight,
   truckFromFront,
   turnCorners,
+  type SpeedProfile,
   type TruckState,
 } from "@/game/logic/truck";
-import { NORTHBOUND } from "@/game/logic/world";
+import {
+  BUS_SHELTER,
+  BUS_SIGN,
+  BUS_STOP_CAR,
+  BUS_STOP_FRONT,
+  BUS_STOP_KID,
+  GATE_FRONT,
+  GATE_REVERSE,
+  MOVE_OFF,
+  STORY_FRONT,
+  stepBasePose,
+  storySteps,
+  type StoryRider,
+  type StoryStep,
+} from "./storySteps";
 
-export interface StoryStep {
-  zones: ZoneId[] | "all";
-  /** Camera cho màn hình ngang (máy tính) và màn hình dọc (điện thoại). */
-  camera: CameraPose;
-  cameraPortrait: CameraPose;
-  /** Vị trí xe đạp điện minh hoạ (so với cản trước xe container). */
-  rider?: { u: number; v: number; safe: boolean; label: string };
-  turn?: boolean;
+interface Props {
+  vehicle: BigVehicleId;
+  step: number;
+  reducedMotion: boolean;
 }
 
-const FRONT: Pose = { x: NORTHBOUND.carLaneX, y: -11.5, theta: NORTH };
+export function StoryScene({ vehicle, step, reducedMotion }: Props) {
+  const steps = storySteps(vehicle);
+  const s = steps[step] ?? steps[0];
+  const { size } = useThree();
+  const portrait = size.width / size.height < 0.9;
+  const pose = portrait ? s.cameraPortrait : s.camera;
+  // Đèn mặt trời (bóng đổ) bám theo giữa thân xe ở tư thế của bước; xe container giữ như cũ
+  const base = stepBasePose(s);
+  const half = BIG_VEHICLES[vehicle].length / 2;
+  const sun: [number, number, number] =
+    vehicle === "container" ? [2, 0, 16] : [base.x - Math.cos(base.theta) * half, 0, -(base.y - Math.sin(base.theta) * half)];
 
-export const STORY_STEPS: StoryStep[] = [
-  {
-    zones: [],
-    camera: { position: [-13, 11, 4], target: [1.75, 1.5, 18] },
-    cameraPortrait: { position: [17, 22, 48], target: [2, 0, 19] },
-  },
-  {
-    zones: ["FRONT"],
-    camera: { position: [-5, 6.5, 2], target: [1.75, 0.6, 12] },
-    cameraPortrait: { position: [7, 10, -3], target: [1.75, 0.5, 13] },
-    rider: { u: 0.2, v: 1.2, safe: false, label: "Tài xế không thấy bạn!" },
-  },
-  {
-    zones: ["RIGHT"],
-    // Camera phải nằm trên vỉa hè (x < 13), dãy nhà bên phải bắt đầu từ x ≈ 13 sẽ che mất xe
-    camera: { position: [10.5, 17, 40], target: [3.5, 0.5, 17] },
-    cameraPortrait: { position: [9.5, 19, 42], target: [4, 0.5, 16] },
-    rider: { u: 3.2, v: -1.5, safe: false, label: "Tài xế không thấy bạn!" },
-  },
-  {
-    zones: ["LEFT"],
-    camera: { position: [-13, 8, 13], target: [0, 0.5, 18] },
-    cameraPortrait: { position: [-9, 12, 38], target: [0, 0.5, 17] },
-    rider: { u: -1.9, v: -6.5, safe: false, label: "Gương trái không thấy!" },
-  },
-  {
-    zones: ["REAR"],
-    camera: { position: [5, 8, 45], target: [1.75, 0.5, 30] },
-    cameraPortrait: { position: [5, 11, 50], target: [1.75, 0.5, 31] },
-    rider: { u: 0, v: -18, safe: false, label: "Thùng xe che kín!" },
-  },
-  {
-    zones: [],
-    turn: true,
-    camera: { position: [22, 38, 36], target: [7, 0, 16] },
-    cameraPortrait: { position: [13, 58, 44], target: [6, 0, 22] },
-    rider: { u: 3.5, v: -21, safe: true, label: "Chờ ở đây – an toàn" },
-  },
-  {
-    zones: "all",
-    camera: { position: [2.4, 46, 24.5], target: [2.4, 0, 22.5] },
-    cameraPortrait: { position: [2.4, 66, 25], target: [2.4, 0, 23] },
-    rider: { u: 3.5, v: -21, safe: true, label: "Tài xế thấy bạn trong gương" },
-  },
-];
+  return (
+    <>
+      <SceneLights target={sun} />
+      <CameraRig pose={pose} instant={reducedMotion} lambda={2.2} offset={portrait ? { x: 0, y: 0.22 } : { x: 0.17, y: 0 }} />
+      {vehicle === "container" ? (
+        <ContainerStory s={s} reducedMotion={reducedMotion} />
+      ) : (
+        <RigidStory key={vehicle} id={vehicle} s={s} reducedMotion={reducedMotion} />
+      )}
+      {s.riders?.map((r, i) => <Rider key={`${step}:${i}`} r={r} base={stepBasePose(s)} />)}
+    </>
+  );
+}
 
-function useTurn() {
+function Rider({ r, base }: { r: StoryRider; base: Pose }) {
+  const p = "u" in r.at ? toWorld(r.at, base) : r.at;
+  const rotY = headingToRotY(r.heading ?? base.theta);
+  const kind = r.kind ?? "bike";
+  return (
+    <group position={[p.x, 0, -p.y]}>
+      {kind === "bike" ? <Scooter rotationY={rotY} /> : <Pedestrian rotationY={rotY} pose={kind === "crouch" ? "crouch" : "stand"} />}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
+        <ringGeometry args={[0.9, 1.15, 32]} />
+        <meshBasicMaterial color={r.safe ? "#2BA84A" : "#E5383B"} />
+      </mesh>
+      <TagSprite text={r.label} tone={r.safe ? "safe" : "danger"} position={[0, kind === "crouch" ? 2.1 : 2.8, 0]} />
+    </group>
+  );
+}
+
+const to3 = (pts: { x: number; y: number }[]) => pts.map((p) => [p.x, 0.08, -p.y] as [number, number, number]);
+
+// ---------------------------------------------------------------------------
+// Xe container (đầu kéo + rơ-moóc)
+// ---------------------------------------------------------------------------
+function useContainerTurn() {
   return useMemo(() => {
-    const start = truckFromFront(FRONT);
+    const start = truckFromFront(STORY_FRONT);
     const sim = simulate(start, [arc("right", 14.75, 90), straight(8)]);
     const c = turnCorners("right");
-    const to3 = (pts: { x: number; y: number }[]) => pts.map((p) => [p.x, 0.08, -p.y] as [number, number, number]);
     return {
       start,
       sim,
@@ -101,19 +115,18 @@ function useTurn() {
   }, []);
 }
 
-export function StoryScene({ step, reducedMotion }: { step: number; reducedMotion: boolean }) {
-  const s = STORY_STEPS[step] ?? STORY_STEPS[0];
-  const turn = useTurn();
+function ContainerStory({ s, reducedMotion }: { s: StoryStep; reducedMotion: boolean }) {
+  const turn = useContainerTurn();
   const truckState = useRef<TruckState>(turn.start);
   const turnClock = useRef(0);
   const mats = useZoneMaterials();
-  const { size } = useThree();
-  const portrait = size.width / size.height < 0.9;
+  const turning = s.scene === "turn";
 
   useZoneFade(mats, (z) => (s.zones === "all" || s.zones.includes(z) ? 1 : 0), !reducedMotion);
 
+  // Ưu tiên −1: tính vị trí xe TRƯỚC khi Truck đọc trong cùng khung hình (không trễ một khung khi đổi bước)
   useFrame((_, dt) => {
-    if (!s.turn) {
+    if (!turning) {
       truckState.current = turn.start;
       turnClock.current = 0;
       return;
@@ -127,44 +140,166 @@ export function StoryScene({ step, reducedMotion }: { step: number; reducedMotio
     const cycle = turn.duration + 1.5;
     const t = turnClock.current % cycle;
     truckState.current = stateAt(turn.sim, distanceAtTime(t, turn.sim.total));
-  });
-
-  const pose = portrait ? s.cameraPortrait : s.camera;
-
-  const rider = s.rider ? toWorld({ u: s.rider.u, v: s.rider.v }, FRONT) : null;
+  }, -1);
 
   return (
     <>
-      <SceneLights target={[2, 0, 16]} />
-      <CameraRig
-        pose={pose}
-        instant={reducedMotion}
-        lambda={2.2}
-        offset={portrait ? { x: 0, y: 0.22 } : { x: 0.17, y: 0 }}
-      />
-      <World light="red" />
+      <World light={s.light ?? "red"} />
       <Truck
         stateRef={truckState}
-        signal={s.turn ? "right" : "none"}
+        signal={turning ? "right" : "none"}
         tractorChildren={<ZoneMeshes body="tractor" mats={mats} />}
         trailerChildren={<ZoneMeshes body="trailer" mats={mats} />}
       />
-      {s.turn && (
+      {turning && (
         <>
           <Line points={turn.outer} color="#FFC20E" lineWidth={5} />
           <Line points={turn.inner} color="#E5383B" lineWidth={5} />
         </>
       )}
-      {rider && s.rider && (
-        <group position={[rider.x, 0, -rider.y]}>
-          <Scooter rotationY={headingToRotY(NORTH)} />
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
-            <ringGeometry args={[0.9, 1.15, 32]} />
-            <meshBasicMaterial color={s.rider.safe ? "#2BA84A" : "#E5383B"} />
-          </mesh>
-          <TagSprite text={s.rider.label} tone={s.rider.safe ? "safe" : "danger"} position={[0, 2.8, 0]} />
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Xe thân liền: xe tải, xe trộn bê tông, xe bồn, xe buýt, xe giường nằm
+// ---------------------------------------------------------------------------
+const REVERSE: SpeedProfile = { accel: 0.5, vmax: 0.8 };
+const CREEP: SpeedProfile = { accel: 0.45, vmax: 0.6 };
+
+function useRigidTurn(id: RigidVehicleId) {
+  return useMemo(() => {
+    const v = BIG_VEHICLES[id];
+    const start = rigidFromFront(STORY_FRONT, v.rearAxle);
+    // Trục sau đi thẳng tới khi còn cách làn hướng Đông đúng một bán kính, rồi rẽ phải 90°
+    const R = 13.5;
+    const lead = Math.max(0, -1.75 - R - start.y);
+    const sim = simulate(start, [straight(lead), arc("right", R, 90), straight(8)]);
+    const hw = v.width / 2;
+    return {
+      sim,
+      duration: profileDuration(sim.total),
+      outer: to3(rigidTrace(sim, v.rearAxle, { u: -hw, v: 0 })),
+      inner: to3(rigidTrace(sim, v.rearAxle, { u: hw, v: -v.length })),
+    };
+  }, [id]);
+}
+
+function movedForward(p: Pose, d: number): Pose {
+  const f = forward(p.theta);
+  return { x: p.x + f.x * d, y: p.y + f.y * d, theta: p.theta };
+}
+
+function RigidStory({ id, s, reducedMotion }: { id: RigidVehicleId; s: StoryStep; reducedMotion: boolean }) {
+  const v = BIG_VEHICLES[id];
+  const turn = useRigidTurn(id);
+  const pose = useRef<Pose>(STORY_FRONT);
+  const light = useRef<LightState>("red");
+  const clock = useRef(0);
+  const mats = useZoneMaterials();
+  // Nhãn màu đèn (cột đèn quay mặt về phía xe, camera chỉ thấy mặt sau)
+  const redTag = useRef<Group>(null);
+  const greenTag = useRef<Group>(null);
+
+  useZoneFade(mats, (z) => (s.zones === "all" || s.zones.includes(z) ? 1 : 0), !reducedMotion);
+
+  // Mỗi bước chạy lại tình huống từ đầu
+  useEffect(() => {
+    clock.current = 0;
+  }, [s]);
+
+  // Ưu tiên −1: tính tư thế xe, màu đèn TRƯỚC khi xe và đèn đọc trong cùng khung hình
+  useFrame((_, dt) => {
+    clock.current += Math.min(dt, 0.1);
+    const t = clock.current;
+    switch (s.scene) {
+      case "turn": {
+        light.current = "green";
+        const d = reducedMotion ? turn.sim.total : distanceAtTime(t % (turn.duration + 1.5), turn.sim.total);
+        pose.current = rigidFront(stateAt(turn.sim, d), v.rearAxle);
+        break;
+      }
+      case "reverse-gate": {
+        // Lùi chậm vào cổng, dừng 1,6 giây rồi lặp lại
+        const d = reducedMotion ? GATE_REVERSE : distanceAtTime(t % (profileDuration(GATE_REVERSE, REVERSE) + 1.6), GATE_REVERSE, REVERSE);
+        pose.current = movedForward(GATE_FRONT, -d);
+        break;
+      }
+      case "move-off": {
+        // Đèn đỏ → xanh, xe nhích lên dù có bạn đứng sát mũi xe
+        const cycle = MOVE_OFF.red + profileDuration(MOVE_OFF.distance, CREEP) + MOVE_OFF.hold;
+        const k = reducedMotion ? cycle : t % cycle;
+        light.current = k < MOVE_OFF.red ? "red" : "green";
+        const d = k < MOVE_OFF.red ? 0 : distanceAtTime(k - MOVE_OFF.red, MOVE_OFF.distance, CREEP);
+        pose.current = movedForward(STORY_FRONT, d);
+        break;
+      }
+      case "bus-stop":
+        light.current = "red";
+        pose.current = BUS_STOP_FRONT;
+        break;
+      default:
+        light.current = s.light ?? "red";
+        pose.current = STORY_FRONT;
+    }
+    if (redTag.current) redTag.current.visible = light.current === "red";
+    if (greenTag.current) greenTag.current.visible = light.current === "green";
+  }, -1);
+
+  const signal = s.scene === "turn" ? "right" : s.scene === "reverse-gate" ? "reverse" : "none";
+
+  return (
+    <>
+      <World lightRef={light} />
+      <RigidVehicle id={id} poseRef={pose} signal={signal} spin={!reducedMotion}>
+        {/* Lùi vào cổng: vùng mù phía sau nằm trên vỉa hè (cao 0,15 m) – nâng lên để không bị vỉa hè che */}
+        <group position={[0, s.scene === "reverse-gate" ? 0.14 : 0, 0]}>
+          <ZoneMeshes polygons={v.zones} mats={mats} />
         </group>
+      </RigidVehicle>
+      {s.scene === "turn" && (
+        <>
+          <Line points={turn.outer} color="#FFC20E" lineWidth={5} />
+          <Line points={turn.inner} color="#E5383B" lineWidth={5} />
+        </>
       )}
+      {s.scene === "reverse-gate" && <TagSprite text="Đèn lùi · tít tít" tone="danger" position={[GATE_FRONT.x - 1.6, 3.2, -(GATE_FRONT.y + v.length + 1)]} px={24} />}
+      {s.scene === "bus-stop" && <BusStopScene />}
+      {s.scene === "move-off" && (
+        <>
+          <group ref={redTag}>
+            <TagSprite text="Đèn đỏ: đang chờ" tone="info" position={[STORY_FRONT.x, 4.7, -STORY_FRONT.y + 1.2]} px={24} />
+          </group>
+          <group ref={greenTag} visible={false}>
+            <TagSprite text="Đèn xanh: xe lăn bánh" tone="info" position={[STORY_FRONT.x, 4.7, -STORY_FRONT.y + 1.2]} px={24} />
+          </group>
+        </>
+      )}
+    </>
+  );
+}
+
+/** Trạm xe buýt + ô tô phía sau bị xe buýt che mất tầm nhìn tới bạn đang băng qua đầu xe. */
+function BusStopScene() {
+  // Mắt người lái ô tô (ngồi bên trái, sau cản trước 1,6 m) → bạn đang băng qua đầu xe buýt
+  const eye = toWorld({ u: -0.35, v: -1.6 }, BUS_STOP_CAR);
+  const kid = BUS_STOP_KID;
+  return (
+    <>
+      <BusStop at={BUS_SHELTER} sign={BUS_SIGN} />
+      <SimpleCar position={[BUS_STOP_CAR.x, 0, -BUS_STOP_CAR.y]} rotationY={headingToRotY(BUS_STOP_CAR.theta)} color="#F5F5F5" />
+      <Line
+        points={[
+          [eye.x, 1.15, -eye.y],
+          [kid.x, 1.1, -kid.y],
+        ]}
+        color="#E5383B"
+        lineWidth={3}
+        dashed
+        dashSize={0.5}
+        gapSize={0.35}
+      />
+      <TagSprite text="Xe sau không thấy bạn" tone="danger" position={[BUS_STOP_CAR.x, 2.6, -(BUS_STOP_CAR.y - 2.2)]} px={24} />
     </>
   );
 }

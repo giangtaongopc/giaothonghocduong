@@ -302,9 +302,11 @@ export const LESSONS: Lesson[] = [
       "Điểm mù là những vùng quanh xe mà tài xế không nhìn thấy, kể cả khi đã nhìn gương. Xe càng lớn, cabin càng cao thì vùng mù càng rộng.",
     visual: "blind-zones",
     points: [
-      "Xe lớn (container, xe tải, xe buýt) có 4 vùng mù: phía trước, hai bên hông, phía sau.",
+      "Xe lớn nào cũng có 4 vùng mù: phía trước, hai bên hông, phía sau – xe container, xe tải, xe trộn bê tông, xe bồn chở xăng dầu, xe buýt, xe khách giường nằm.",
       "Ở nước ta xe chạy bên phải, tài xế ngồi bên trái → vùng mù bên PHẢI là lớn nhất.",
+      "Cabin càng cao, vùng mù phía trước càng dài (xe trộn bê tông, xe container). Thân xe càng dài, vùng mù hai bên càng dài (xe container, xe khách giường nằm).",
       "Khi xe lớn rẽ, bánh sau và thùng xe đi lệch vào phía trong so với đầu xe (chênh lệch bánh xe). Đứng sát góc cua rất nguy hiểm.",
+      "Xe tải lùi: tránh xa phía sau. Xuống xe buýt: đừng băng qua đầu xe. Gặp xe chở hàng nguy hiểm: giữ khoảng cách.",
       "Câu thần chú: “Nếu bạn không nhìn thấy tài xế qua gương, tài xế cũng không nhìn thấy bạn.”",
     ],
     cards: [
@@ -328,6 +330,24 @@ export const LESSONS: Lesson[] = [
         back: "Thùng xe che kín phía sau. Giữ khoảng cách, không bám đuôi xe lớn.",
         tone: "danger",
       },
+      {
+        front: "Xe tải bật đèn lùi màu trắng, kêu “tít tít”",
+        back: "Xe đang lùi. Thùng kín che hết phía sau – tránh xa phía sau xe, đứng ở chỗ nhìn thấy mặt tài xế.",
+        tone: "danger",
+      },
+      {
+        front: "Vừa xuống xe buýt, nhà ở bên kia đường",
+        back: "Chờ xe đi khỏi, quan sát hai phía rồi qua đường ở nơi có vạch kẻ. Đừng băng qua đầu hay đuôi xe buýt.",
+        tone: "safe",
+      },
+      {
+        front: "Xe bồn có chữ CẤM LỬA",
+        back: "Xe chở hàng nguy hiểm, dễ cháy nổ. Không đi sát, không bám đuôi, không vượt ẩu.",
+      },
+      {
+        front: "Xe trộn bê tông dừng đèn đỏ",
+        back: "Cabin rất cao nên vùng mù phía trước rất dài. Dừng phía sau xe, đừng chen lên trước mũi xe.",
+      },
     ],
     quiz: [
       {
@@ -342,8 +362,37 @@ export const LESSONS: Lesson[] = [
         answer: 1,
         explain: "Thùng xe sẽ quét vào phía trong khi rẽ phải. Lùi lại phía sau, chờ xe rẽ xong.",
       },
+      {
+        q: "Bạn vừa xuống xe đưa đón học sinh, nhà ở bên kia đường. Bạn nên làm gì?",
+        options: [
+          "Chạy ngay qua đầu xe cho nhanh",
+          "Đi vòng ra sau đuôi xe rồi qua đường",
+          "Chờ xe đi khỏi, quan sát hai phía rồi qua đường ở nơi có vạch kẻ",
+          "Đứng sát bánh xe chờ",
+        ],
+        answer: 2,
+        explain: "Xe đang dừng che khuất bạn – xe phía sau vượt lên không thấy bạn. Chờ xe đi rồi mới qua đường.",
+      },
+      {
+        q: "Xe tải phía trước bật đèn lùi màu trắng, kêu “tít tít”. Bạn nên làm gì?",
+        options: ["Đi vòng ra sau xe cho nhanh", "Tránh xa phía sau xe, đứng ở chỗ nhìn thấy mặt tài xế", "Đứng yên ngay sau xe để tài xế thấy", "Bấm chuông rồi đi qua"],
+        answer: 1,
+        explain: "Thùng kín che hết phía sau – bạn đứng sau xe đang lùi là tài xế không thấy bạn.",
+      },
+      {
+        q: "Vì sao xe trộn bê tông có vùng mù phía trước rất dài?",
+        options: ["Vì thùng trộn luôn quay", "Vì cabin rất cao, đầu xe che mất phía dưới", "Vì xe chạy chậm", "Vì xe có nhiều bánh"],
+        answer: 1,
+        explain: "Mắt tài xế càng cao, phần phía dưới trước mũi xe bị đầu xe che khuất càng dài.",
+      },
+      {
+        q: "Gặp xe bồn có chữ “CẤM LỬA” trên đường, bạn nên làm gì?",
+        options: ["Bám sát phía sau cho đỡ gió", "Vượt lên bên phải thật nhanh", "Giữ khoảng cách, không bám đuôi, không vượt ẩu", "Đi song song để quan sát"],
+        answer: 2,
+        explain: "Xe chở hàng nguy hiểm, dễ cháy nổ, lại có vùng mù lớn. Giữ khoảng cách là an toàn nhất.",
+      },
     ],
-    sources: [CSGT_DIEM_MU],
+    sources: [CSGT_DIEM_MU, LUAT_TTATGT],
   },
 ];
 

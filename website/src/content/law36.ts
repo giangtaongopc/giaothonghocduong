@@ -1,0 +1,112 @@
+// TỰ SINH từ tệp Doc/36_2024_QH15_444251.docx (Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15)
+// bằng script trích nguyên văn – KHÔNG sửa tay. Test law36.test.ts so khớp từng chữ với tệp gốc.
+
+export interface LawExcerpt {
+  /** Điều và khoản (điểm) – ví dụ "Điều 16", "khoản 1". */
+  article: string;
+  clause: string;
+  /** Các đoạn nguyên văn. Đoạn đầu đã bỏ số thứ tự; điểm con phía sau giữ chữ cái "i) …". */
+  lines: readonly string[];
+}
+
+export const LAW36 = {
+  D12_K3_E: {
+    article: "Điều 12",
+    clause: "khoản 3, điểm e",
+    lines: [
+      "Người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ hoặc dừng lại để bảo đảm an toàn trong các trường hợp sau đây:",
+      "e) Khu vực có trường học, bệnh viện, bến xe, công trình công cộng tập trung đông người, khu vực đông dân cư, chợ, khu vực đang thi công trên đường bộ, hiện trường vụ tai nạn giao thông đường bộ;",
+    ],
+  },
+  D12_K3_I: {
+    article: "Điều 12",
+    clause: "khoản 3, điểm i",
+    lines: [
+      "Người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ hoặc dừng lại để bảo đảm an toàn trong các trường hợp sau đây:",
+      "i) Điểm dừng xe, đỗ xe trên đường bộ có khách đang lên, xuống xe;",
+    ],
+  },
+  D12_K3_K: {
+    article: "Điều 12",
+    clause: "khoản 3, điểm k",
+    lines: [
+      "Người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ hoặc dừng lại để bảo đảm an toàn trong các trường hợp sau đây:",
+      "k) Gặp xe vận chuyển hàng siêu trường, siêu trọng, hàng hóa nguy hiểm; đoàn người đi bộ;",
+    ],
+  },
+  D13_K3: {
+    article: "Điều 13",
+    clause: "khoản 3",
+    lines: [
+      "Trên một chiều đường có vạch kẻ phân làn đường, xe thô sơ phải đi trên làn đường bên phải trong cùng, xe cơ giới, xe máy chuyên dùng đi trên làn đường bên trái.",
+    ],
+  },
+  D14_K2: {
+    article: "Điều 14",
+    clause: "khoản 2",
+    lines: [
+      "Khi vượt các xe phải vượt bên trái; trường hợp khi xe phía trước có tín hiệu rẽ trái hoặc đang rẽ trái hoặc khi xe chuyên dùng đang làm việc trên đường mà không thể vượt bên trái thì được vượt về bên phải.",
+    ],
+  },
+  D15_K2: {
+    article: "Điều 15",
+    clause: "khoản 2",
+    lines: [
+      "Trước khi chuyển hướng, người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, bảo đảm khoảng cách an toàn với xe phía sau, giảm tốc độ và có tín hiệu báo hướng rẽ hoặc có tín hiệu bằng tay theo hướng rẽ đối với xe thô sơ không có đèn báo hướng rẽ, chuyển dần sang làn gần nhất với hướng rẽ. Tín hiệu báo hướng rẽ hoặc tín hiệu bằng tay phải sử dụng liên tục trong quá trình chuyển hướng. Khi bảo đảm an toàn, không gây trở ngại cho người và phương tiện khác mới được chuyển hướng.",
+    ],
+  },
+  D15_K3: {
+    article: "Điều 15",
+    clause: "khoản 3",
+    lines: [
+      "Khi chuyển hướng, người lái xe, người điều khiển xe máy chuyên dùng phải nhường đường cho người đi bộ, xe thô sơ, xe đi ngược chiều và chỉ chuyển hướng khi không gây trở ngại hoặc nguy hiểm cho người, phương tiện khác.",
+    ],
+  },
+  D16_K1: {
+    article: "Điều 16",
+    clause: "khoản 1",
+    lines: [
+      "Khi lùi xe, người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát hai bên và phía sau xe, có tín hiệu lùi và chỉ lùi xe khi bảo đảm an toàn.",
+    ],
+  },
+  D16_K2: {
+    article: "Điều 16",
+    clause: "khoản 2",
+    lines: [
+      "Không được lùi xe ở đường một chiều, khu vực cấm dừng, trên phần đường dành cho người đi bộ qua đường, nơi đường bộ giao nhau, đường bộ giao nhau cùng mức với đường sắt, nơi tầm nhìn bị che khuất, trong hầm đường bộ, trên đường cao tốc.",
+    ],
+  },
+  D30_K1_B: {
+    article: "Điều 30",
+    clause: "khoản 1, điểm b",
+    lines: [
+      "Người đi bộ phải tuân thủ các quy định sau đây:",
+      "b) Chỉ được qua đường ở những nơi có đèn tín hiệu, có vạch kẻ đường hoặc có cầu vượt, hầm dành cho người đi bộ và phải tuân thủ tín hiệu chỉ dẫn, báo hiệu đường bộ. Trường hợp không có đèn tín hiệu, vạch kẻ đường, cầu vượt, hầm dành cho người đi bộ thì phải quan sát các xe đang đi tới, chỉ qua đường khi bảo đảm an toàn, khi qua đường phải có tín hiệu bằng tay;",
+    ],
+  },
+  D34_K2_B: {
+    article: "Điều 34",
+    clause: "khoản 2, điểm b",
+    lines: [
+      "Xe thô sơ bao gồm:",
+      "b) Xe đạp máy, gồm cả xe đạp điện, là xe đạp có trợ lực từ động cơ, nguồn động lực từ động cơ bị ngắt khi người lái xe dừng đạp hoặc khi xe đạt tới tốc độ 25 km/h;",
+    ],
+  },
+  D46_K1_A: {
+    article: "Điều 46",
+    clause: "khoản 1, điểm a",
+    lines: [
+      "Xe ô tô kinh doanh vận tải chở trẻ em mầm non, học sinh phải đáp ứng các yêu cầu sau đây:",
+      "a) Bảo đảm các điều kiện quy định tại khoản 1 và khoản 2 Điều 35 của Luật này; có thiết bị ghi nhận hình ảnh trẻ em mầm non, học sinh và thiết bị có chức năng cảnh báo, chống bỏ quên trẻ em trên xe; có niên hạn sử dụng không quá 20 năm; có màu sơn theo quy định của Chính phủ;",
+    ],
+  },
+  D51_K3: {
+    article: "Điều 51",
+    clause: "khoản 3",
+    lines: [
+      "Xe ô tô vận chuyển hàng hoá nguy hiểm phải dán biểu trưng nhận diện hàng hóa nguy hiểm; lắp đèn, tín hiệu cảnh báo.",
+    ],
+  },
+} as const satisfies Record<string, LawExcerpt>;
+
+export type LawKey = keyof typeof LAW36;
