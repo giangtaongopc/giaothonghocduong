@@ -1,6 +1,7 @@
 # Điểm mù 6 loại xe lớn – Tiến độ
 
-> Cập nhật 07/10/2026. Trước đây trang chủ và trang "Điểm mù là gì?" chỉ có xe container; nay đủ 6 loại xe:
+> Cập nhật 07/10/2026 – commit `e0fa770`, đã lên web (https://giaothonghocduong.vercel.app/chuyen-de/diem-mu).
+> Trước đây trang chủ và trang "Điểm mù là gì?" chỉ có xe container; nay đủ 6 loại xe:
 > **xe container · xe tải thùng · xe trộn bê tông · xe bồn chở xăng dầu · xe buýt / xe đưa đón học sinh · xe khách giường nằm**.
 
 ### Đã làm
