@@ -1,3 +1,25 @@
+# VIỆC CẦN LÀM TIẾP (cập nhật 07/10/2026)
+
+### Bạn / thầy cô cần làm
+- [ ] **Admin đợt C**: thử 5 bước – đặt mật khẩu → thêm trường → cấp quyền giáo viên → cấp tài khoản lớp `7A2` → đăng nhập bằng tài khoản học sinh.
+- [ ] Duyệt 34 mã tỉnh (5 mã trùng cần đổi chữ: LU, QG, HC, DI, TY) và đặt mã cho các trường đã tạo.
+- [ ] (Nên) Bật CAPTCHA Turnstile cho trang đăng nhập.
+- [ ] **Chế độ lái xe**: đo FPS trên điện thoại thật tầm trung.
+- [ ] Thầy cô điền `checked_date` / người đối chiếu trong `feedback.json`.
+- [ ] Duyệt các lựa chọn Claude tự quyết ở GĐ5–6; quyết định có đưa 2 vai lái xe vào màn chơi / bảng xếp hạng / chứng nhận không.
+- [ ] **Điểm mù 6 xe**: tra điều, khoản cụ thể của Nghị định 151/2024/NĐ-CP (xe chở học sinh sơn vàng đậm).
+- [ ] Thay nguồn khuyến cáo CSGT (đang lấy qua báo) bằng văn bản chính thức nếu có.
+- [ ] Đọc lại lời 6 xe trong `website/src/content/vehicleBlindSpots.ts`; xem số đo ước lượng trong `website/src/game/logic/bigVehicles.ts`.
+- [ ] Duyệt lựa chọn của Claude: tên xe, kích thước vùng mù, không vẽ logo hãng, mặc định phần "Thử tính" (xe trộn bê tông, cao 1,5 m).
+
+### Claude làm được tiếp (khi bạn bảo)
+- [ ] Đối chiếu pháp lý 6 bài Kiến thức (`lessons.ts` đang `checked: null`).
+- [ ] Màn 1 "Ngồi ghế tài xế" và màn 3 "Đến trường an toàn".
+- [ ] Thi nhóm (xem `Doc/tinhnangnhom.md`).
+- [ ] (Tuỳ chọn) Mô phỏng méo hình gương cầu lồi.
+
+---
+
 # Điểm mù 6 loại xe lớn – Tiến độ
 
 > Cập nhật 07/10/2026 – commit `e0fa770`, đã lên web (https://giaothonghocduong.vercel.app/chuyen-de/diem-mu).
