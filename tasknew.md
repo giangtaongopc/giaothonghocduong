@@ -36,6 +36,8 @@
 - Xe trộn bê tông, tình huống đèn xanh: bạn vẫn dừng ở vạch, xe phía sau nhích lên 0,4 m tới sát đuôi xe bạn (suýt chạm). Xe container rẽ phải: đi thẳng tới vạch rồi mới đánh lái (khúc cua cũ, không leo lề).
 - Màn **"Đặt đúng vị trí"**: container chờ sau vạch; ô "Chen lên trước mũi xe" nằm giữa mũi xe và vạch. Rẽ phải: 2 ô bên phải dời sát thân xe hơn để vẫn nằm trên đường thùng xe quét. Rẽ trái: ô an toàn "Phía trước bên phải" lùi về sau vạch.
 - Test mới: không xe đạp điện nào đè / vượt vạch dừng hay chồng lên thân xe lớn; nhãn bước "phía trước" khớp phép tính. `npm test` → 276/276 · `npm run build` → qua.
+- Đã lên web: commit `e825579`, Vercel Ready + Production; đã kiểm tra trực tiếp trên giaothonghocduong.vercel.app (nhãn mới, 2 ô rẽ phải bị thùng xe quét đúng). Thấy bản cũ thì bấm Ctrl + F5.
+- Còn chờ bạn chốt: giữ hay đổi nhãn "Tài xế vẫn thấy bạn" (xe tải nhỏ, xe buýt, giường nằm).
 
 ### Đã làm
 - **Trang chủ**, mục "Bạn có biết?": 6 nút chọn xe → sơ đồ vùng mù nhìn từ trên xuống (cả 6 xe vẽ **cùng một tỉ lệ** để so sánh), 3 điều cần nhớ, nút "Xem … 3D".
