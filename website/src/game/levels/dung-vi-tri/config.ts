@@ -4,7 +4,7 @@
 
 import { NORTH, type Local, type Pose } from "../../logic/geometry";
 import { arc, straight, type Segment } from "../../logic/truck";
-import { NORTHBOUND } from "../../logic/world";
+import { NB_TURN_FROM_Y, NB_WAIT, NORTHBOUND } from "../../logic/world";
 import type { LevelConfig } from "../types";
 
 export const LEVEL: LevelConfig = {
@@ -99,7 +99,12 @@ export interface Scenario {
   takeaway: string;
 }
 
-const AT_STOP_LINE: Pose = { x: NORTHBOUND.carLaneX, y: -11.5, theta: NORTH };
+/** Xe container dừng chờ đèn sau vạch dừng, chừa chỗ cho một xe đạp điện dừng ở vạch (world.ts NB_WAIT). */
+const WAITING: Pose = { x: NORTHBOUND.carLaneX, y: NB_WAIT.bigFrontY, theta: NORTH };
+/** Xe đạp điện dừng ở vạch, ngay trước mũi xe đang chờ (v tính từ cản trước). */
+const AT_LINE_V = NB_WAIT.bikeY - WAITING.y;
+/** Xe container chờ rẽ trái: dừng cách vạch một đoạn. */
+const LEFT_TURN_WAITING: Pose = { x: NORTHBOUND.carLaneX, y: -16, theta: NORTH };
 
 export const SCENARIOS: Scenario[] = [
   {
@@ -109,21 +114,22 @@ export const SCENARIOS: Scenario[] = [
       "Đèn đỏ. Xe container phía trước bật xi nhan phải, chuẩn bị rẽ phải. Bạn đi xe đạp điện tới sau. Bạn dừng chờ ở đâu?",
     signal: "right",
     trafficLight: true,
-    front: AT_STOP_LINE,
-    path: [arc("right", 14.75, 90), straight(8)],
+    front: WAITING,
+    // Đi thẳng tới sát vạch dừng rồi mới đánh lái (khúc cua đã thử không leo lề)
+    path: [straight(NB_TURN_FROM_Y - WAITING.y), arc("right", 14.75, 90), straight(8)],
     slots: [
       {
         id: "canh-cabin",
         label: "Sát bên phải, ngang cabin",
         short: "Sát phải, ngang cabin",
-        at: { u: 3.2, v: -1.2 },
+        at: { u: 3.0, v: -0.8 },
         note: "Khi xe rẽ phải, thùng xe đi lệch vào phía trong và quét qua đúng chỗ này.",
       },
       {
         id: "truoc-mui",
         label: "Chen lên trước mũi xe",
         short: "Trước mũi xe",
-        at: { u: 0.3, v: 1.3 },
+        at: { u: 0.3, v: AT_LINE_V },
         note: "Mũi xe cao che khuất bạn. Khi đèn xanh, xe chạy tới là chạm ngay.",
       },
       {
@@ -137,7 +143,7 @@ export const SCENARIOS: Scenario[] = [
         id: "cho-noi",
         label: "Bên phải, ngang chỗ nối đầu kéo với thùng",
         short: "Phải, ngang chỗ nối",
-        at: { u: 3.2, v: -3.6 },
+        at: { u: 2.3, v: -3.0 },
         note: "Chỗ này vừa khuất gương, vừa nằm trên đường thùng xe cắt vào khi rẽ.",
       },
     ],
@@ -151,7 +157,7 @@ export const SCENARIOS: Scenario[] = [
       "Đèn đỏ. Xe container phía trước không bật xi nhan – khi đèn xanh xe sẽ đi thẳng. Bạn dừng chờ ở đâu?",
     signal: "none",
     trafficLight: true,
-    front: AT_STOP_LINE,
+    front: WAITING,
     path: [straight(26)],
     slots: [
       {
@@ -179,7 +185,7 @@ export const SCENARIOS: Scenario[] = [
         id: "truoc-mui",
         label: "Chen lên trước mũi xe",
         short: "Trước mũi xe",
-        at: { u: 0.2, v: 1.3 },
+        at: { u: 0.2, v: AT_LINE_V },
         note: "Đèn xanh, xe chạy tới – tài xế không thấy bạn ngay dưới mũi xe.",
       },
     ],
@@ -193,7 +199,7 @@ export const SCENARIOS: Scenario[] = [
       "Xe container dừng cách vạch một đoạn, bật xi nhan trái để rẽ trái. Bạn muốn đi thẳng. Bạn dừng chờ ở đâu?",
     signal: "left",
     trafficLight: true,
-    front: { x: NORTHBOUND.carLaneX, y: -16, theta: NORTH },
+    front: LEFT_TURN_WAITING,
     path: [straight(10.75), arc("left", 12, 90), straight(8)],
     slots: [
       {
@@ -221,7 +227,8 @@ export const SCENARIOS: Scenario[] = [
         id: "truoc-phai",
         label: "Phía trước bên phải, cách xa mũi xe",
         short: "Trước bên phải, xa",
-        at: { u: 3.8, v: 4.8 },
+        // Ở làn xe máy, dừng ở vạch (không vượt vạch)
+        at: { u: 3.8, v: NB_WAIT.bikeY - LEFT_TURN_WAITING.y },
         note: "Tài xế nhìn thấy bạn qua kính chắn gió và xe rẽ trái không đi qua chỗ bạn. Đèn xanh, cứ để xe lớn đi trước.",
       },
     ],

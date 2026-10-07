@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pointInPolygon, rectCorners, toWorld } from "../../logic/geometry";
 import { TRACTOR_RECT, TRAILER_RECT, tractorFrame, trailerFrame } from "../../logic/truck";
-import { QUADRANTS, quadrantPolygon } from "../../logic/world";
+import { BIKE_LENGTH, QUADRANTS, quadrantPolygon, STOP_LINE, STOP_LINE_WIDTH } from "../../logic/world";
 import { LEVEL, POINTS_PER_ROUND, SCENARIOS } from "./config";
 import { initialState, mistakesOf, playbackAt, preparedScenarios, reducer, scoreOf, tracesFor, type GameState } from "./logic";
 
@@ -28,6 +28,16 @@ describe("màn Đặt đúng vị trí – nội dung khớp hình học", () =>
     const p = prepared.find((x) => x.scenario.id === "re-phai")!;
     expect(p.evaluations["canh-cabin"].code).toBe("IN_TRUCK_PATH");
     expect(p.evaluations["cho-noi"].code).toBe("IN_TRUCK_PATH");
+  });
+
+  it("chờ đèn: xe đạp điện dừng trước vạch dừng (không đè, không vượt), xe container dừng phía sau – không sát vạch", () => {
+    // Mép vạch dừng phía xe hướng Bắc đi tới
+    const stopEdge = -STOP_LINE - STOP_LINE_WIDTH / 2;
+    for (const p of prepared.filter((x) => x.scenario.trafficLight)) {
+      expect(p.scenario.front.y, p.scenario.id).toBeLessThanOrEqual(stopEdge - BIKE_LENGTH - 0.3);
+      // Xe đạp điện quay cùng hướng xe container (hướng Bắc): bánh trước chưa chạm vạch
+      for (const slot of p.scenario.slots) expect(p.slotWorld[slot.id].y + BIKE_LENGTH / 2, `${p.scenario.id} ${slot.id}`).toBeLessThan(stopEdge);
+    }
   });
 
   it("lùi xe: xe phía sau bị chạm, xe bên trái nằm trong vùng mù trái", () => {

@@ -18,6 +18,7 @@ import { headingToRotY } from "@/game/components/three-utils";
 import { TagSprite } from "@/game/components/Sprites";
 import { forward, toWorld, type Pose } from "@/game/logic/geometry";
 import { BIG_VEHICLES, rigidFromFront, rigidFront, rigidTrace, type BigVehicleId } from "@/game/logic/bigVehicles";
+import { NB_TURN_FROM_Y } from "@/game/logic/world";
 import {
   arc,
   cornerTrace,
@@ -63,7 +64,7 @@ export function StoryScene({ vehicle, step, reducedMotion }: Props) {
   const base = stepBasePose(s);
   const half = BIG_VEHICLES[vehicle].length / 2;
   const sun: [number, number, number] =
-    vehicle === "container" ? [2, 0, 16] : [base.x - Math.cos(base.theta) * half, 0, -(base.y - Math.sin(base.theta) * half)];
+    vehicle === "container" ? [2, 0, -STORY_FRONT.y + 4.5] : [base.x - Math.cos(base.theta) * half, 0, -(base.y - Math.sin(base.theta) * half)];
 
   return (
     <>
@@ -82,15 +83,14 @@ export function StoryScene({ vehicle, step, reducedMotion }: Props) {
 function Rider({ r, base }: { r: StoryRider; base: Pose }) {
   const p = "u" in r.at ? toWorld(r.at, base) : r.at;
   const rotY = headingToRotY(r.heading ?? base.theta);
-  const kind = r.kind ?? "bike";
   return (
     <group position={[p.x, 0, -p.y]}>
-      {kind === "bike" ? <Scooter rotationY={rotY} /> : <Pedestrian rotationY={rotY} pose={kind === "crouch" ? "crouch" : "stand"} />}
+      {(r.kind ?? "bike") === "bike" ? <Scooter rotationY={rotY} /> : <Pedestrian rotationY={rotY} />}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
         <ringGeometry args={[0.9, 1.15, 32]} />
         <meshBasicMaterial color={r.safe ? "#2BA84A" : "#E5383B"} />
       </mesh>
-      <TagSprite text={r.label} tone={r.safe ? "safe" : "danger"} position={[0, kind === "crouch" ? 2.1 : 2.8, 0]} />
+      <TagSprite text={r.label} tone={r.safe ? "safe" : "danger"} position={[0, 2.8, 0]} />
     </group>
   );
 }
@@ -103,7 +103,8 @@ const to3 = (pts: { x: number; y: number }[]) => pts.map((p) => [p.x, 0.08, -p.y
 function useContainerTurn() {
   return useMemo(() => {
     const start = truckFromFront(STORY_FRONT);
-    const sim = simulate(start, [arc("right", 14.75, 90), straight(8)]);
+    // Xe dừng chờ sau vạch: đi thẳng tới sát vạch dừng rồi mới đánh lái theo khúc cua đã thử không leo lề
+    const sim = simulate(start, [straight(NB_TURN_FROM_Y - STORY_FRONT.y), arc("right", 14.75, 90), straight(8)]);
     const c = turnCorners("right");
     return {
       start,

@@ -6,7 +6,26 @@ export const ROAD_HALF = 2 * LANE; // 7 m tính từ tim đường
 export const SIDEWALK = 4;
 export const ROAD_EXTENT = 90; // chiều dài mỗi nhánh đường tính từ tâm
 export const STOP_LINE = 11; // khoảng cách vạch dừng tới tâm ngã tư
+export const STOP_LINE_WIDTH = 0.45; // bề rộng vạch dừng
 export const CROSSWALK = { near: 10.5, far: 7.6 }; // vạch người đi bộ
+
+/** Xe đạp điện của bạn học sinh (mô hình Scooter) dài 1,8 m. */
+export const BIKE_LENGTH = 1.8;
+
+/**
+ * Chỗ dừng chờ đèn đỏ ở làn hướng Bắc (toạ độ y). Vạch dừng dành cho xe nhỏ dừng trước: xe đạp điện dừng sát vạch,
+ * bánh trước cách mép vạch 0,1 m – không đè, không vượt vạch. Xe lớn dừng PHÍA SAU xe đạp điện, cách đuôi xe 0,5 m –
+ * xe lớn không dừng sát vạch.
+ */
+export const NB_WAIT = {
+  /** Tâm xe đạp điện. */
+  bikeY: -STOP_LINE - STOP_LINE_WIDTH / 2 - 0.1 - BIKE_LENGTH / 2,
+  /** Mũi (cản trước) xe lớn. */
+  bigFrontY: -STOP_LINE - STOP_LINE_WIDTH / 2 - 0.1 - BIKE_LENGTH - 0.5,
+};
+
+/** Đường rẽ phải của xe container (bán kính 14,75 m, đã thử không leo lề) bắt đầu đánh lái khi mũi xe tới đây. */
+export const NB_TURN_FROM_Y = -11.5;
 
 /** Tâm các làn hướng Bắc (nhánh phía Nam, x dương). */
 export const NORTHBOUND = {

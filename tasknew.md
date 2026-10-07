@@ -11,6 +11,7 @@
 - [ ] Thay nguồn khuyến cáo CSGT (đang lấy qua báo) bằng văn bản chính thức nếu có.
 - [ ] Đọc lại lời 6 xe trong `website/src/content/vehicleBlindSpots.ts`; xem số đo ước lượng trong `website/src/game/logic/bigVehicles.ts`.
 - [ ] Duyệt lựa chọn của Claude: tên xe, kích thước vùng mù, không vẽ logo hãng, mặc định phần "Thử tính" (xe trộn bê tông, cao 1,5 m).
+- [ ] Xem bước "Vùng mù phía trước" của xe tải, xe buýt, xe giường nằm: nhãn **"Tài xế vẫn thấy bạn"** (cabin/kính thấp – đúng phép tính phần "Thử tính"). Muốn ghi "không thấy" như container thì phải nới vùng mù phía trước, sẽ lệch phần "Thử tính".
 
 ### Claude làm được tiếp (khi bạn bảo)
 - [ ] Đối chiếu pháp lý 6 bài Kiến thức (`lessons.ts` đang `checked: null`).
@@ -25,6 +26,16 @@
 > Cập nhật 07/10/2026 – commit `e0fa770`, đã lên web (https://giaothonghocduong.vercel.app/chuyen-de/diem-mu).
 > Trước đây trang chủ và trang "Điểm mù là gì?" chỉ có xe container; nay đủ 6 loại xe:
 > **xe container · xe tải thùng · xe trộn bê tông · xe bồn chở xăng dầu · xe buýt / xe đưa đón học sinh · xe khách giường nằm**.
+
+### Sửa 08/10/2026 – xe lớn dừng sau vạch, bước "phía trước" đều là xe đạp điện (theo 3 ảnh góp ý)
+- Vạch dừng dành cho xe nhỏ dừng trước: ở mọi cảnh chờ đèn, **xe đạp điện dừng trước vạch dừng (không đè, không vượt)**, **xe lớn dừng phía sau**, cách đuôi xe đạp điện 0,5 m. Trước đây mũi xe lớn sát vạch nên xe máy phải đứng lên vạch người đi bộ. Vị trí dùng chung: `NB_WAIT` trong `website/src/game/logic/world.ts`.
+- Trang Điểm mù, bước **"Vùng mù phía trước" của cả 6 xe** dùng hình bạn đi xe đạp điện dừng ở vạch (bỏ hình bạn cúi nhặt đồ). Nhãn tính bằng đúng phép tam giác đồng dạng của phần "Thử tính" (đỉnh mũ bảo hiểm 1,72 m):
+  - Container, xe trộn bê tông: "Tài xế không thấy bạn!"
+  - Xe bồn: "Tài xế khó thấy bạn!" (chỉ lộ đỉnh mũ)
+  - Xe tải nhỏ, xe buýt, xe giường nằm (cabin / kính thấp): "Tài xế vẫn thấy bạn" (vòng xanh); lời giải thích nói rõ chỗ khuất chỉ là dải sát cản trước.
+- Xe trộn bê tông, tình huống đèn xanh: bạn vẫn dừng ở vạch, xe phía sau nhích lên 0,4 m tới sát đuôi xe bạn (suýt chạm). Xe container rẽ phải: đi thẳng tới vạch rồi mới đánh lái (khúc cua cũ, không leo lề).
+- Màn **"Đặt đúng vị trí"**: container chờ sau vạch; ô "Chen lên trước mũi xe" nằm giữa mũi xe và vạch. Rẽ phải: 2 ô bên phải dời sát thân xe hơn để vẫn nằm trên đường thùng xe quét. Rẽ trái: ô an toàn "Phía trước bên phải" lùi về sau vạch.
+- Test mới: không xe đạp điện nào đè / vượt vạch dừng hay chồng lên thân xe lớn; nhãn bước "phía trước" khớp phép tính. `npm test` → 276/276 · `npm run build` → qua.
 
 ### Đã làm
 - **Trang chủ**, mục "Bạn có biết?": 6 nút chọn xe → sơ đồ vùng mù nhìn từ trên xuống (cả 6 xe vẽ **cùng một tỉ lệ** để so sánh), 3 điều cần nhớ, nút "Xem … 3D".

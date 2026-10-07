@@ -4,10 +4,10 @@
 //
 // 7 bước cho mọi xe: giới thiệu · phía trước · bên phải · bên trái · phía sau · tình huống đặc trưng · tổng kết.
 
-import { BIG_VEHICLES, zoneBounds, type BigVehicleId } from "@/game/logic/bigVehicles";
+import { BIG_VEHICLES, frontHiddenDistance, zoneBounds, type BigVehicle, type BigVehicleId } from "@/game/logic/bigVehicles";
 import type { ZoneId } from "@/game/logic/blindZone";
 import { NORTH, type Pose } from "@/game/logic/geometry";
-import { NORTHBOUND } from "@/game/logic/world";
+import { NB_WAIT, NORTHBOUND } from "@/game/logic/world";
 import type { CameraPose } from "@/game/components/CameraRig";
 import type { LightState } from "@/game/components/World";
 
@@ -18,8 +18,8 @@ export interface StoryRider {
   at: { u: number; v: number } | { x: number; y: number };
   /** Hướng mặt (rad, Bắc = π/2). Mặc định cùng hướng xe. */
   heading?: number;
-  /** Xe đạp điện (mặc định), đi bộ, hoặc đang cúi nhặt đồ. */
-  kind?: "bike" | "walk" | "crouch";
+  /** Xe đạp điện (mặc định) hoặc đi bộ. */
+  kind?: "bike" | "walk";
   safe: boolean;
   label: string;
   /**
@@ -39,10 +39,48 @@ export interface StoryStep {
   scene?: SceneKind;
 }
 
-/** Tư thế gốc: mũi xe sát vạch dừng, làn ô tô hướng Bắc. */
-export const STORY_FRONT: Pose = { x: NORTHBOUND.carLaneX, y: -11.5, theta: NORTH };
+/**
+ * Tư thế gốc: xe lớn ở làn ô tô hướng Bắc, dừng chờ đèn PHÍA SAU một xe đạp điện đang dừng ở vạch dừng – vạch dừng
+ * dành cho xe nhỏ dừng trước, xe lớn không dừng sát vạch (world.ts NB_WAIT).
+ */
+export const STORY_FRONT: Pose = { x: NORTHBOUND.carLaneX, y: NB_WAIT.bigFrontY, theta: NORTH };
 /** Mũi xe ở đâu trong cảnh three.js (z = −y). */
 const Z0 = -STORY_FRONT.y;
+
+/** Bạn đi xe đạp điện dừng chờ đèn ở vạch dừng, ngay trước mũi xe lớn (khung cản trước ở tư thế gốc). */
+export const FRONT_BIKE = { u: 0.2, v: NB_WAIT.bikeY - STORY_FRONT.y };
+
+/** Đỉnh mũ bảo hiểm của bạn ngồi trên xe đạp điện (m) – như xe máy của chế độ lái (driverView.motorbikePoints). */
+export const BIKE_HELMET_TOP = 1.72;
+/** Ngang mặt bạn ngồi trên xe (m): tia nhìn của tài xế cao hơn mức này thì chỉ thấy được đỉnh mũ bảo hiểm. */
+export const BIKE_FACE = 1.5;
+/** Người lái ngồi lùi sau tâm xe đạp điện khoảng 0,12 m (mô hình Scooter). */
+const RIDER_BACK = 0.12;
+
+export type FrontView = "hidden" | "helmet" | "seen";
+
+/**
+ * Tài xế thấy bạn ngồi trên xe đạp điện dừng trước mũi xe (tâm xe đạp điện cách cản trước `ahead` m) tới đâu – cùng
+ * phép tính tam giác đồng dạng với phần "Thử tính" trên trang (frontHiddenDistance): khuất cả đỉnh mũ → không thấy;
+ * chỉ lộ đỉnh mũ → khó thấy; cabin thấp, kính chắn gió thấp → tài xế vẫn thấy đầu bạn.
+ */
+export function frontBikeView(v: BigVehicle, ahead: number): FrontView {
+  const head = ahead - RIDER_BACK;
+  if (frontHiddenDistance(v, BIKE_HELMET_TOP) >= head) return "hidden";
+  if (frontHiddenDistance(v, BIKE_FACE) >= head) return "helmet";
+  return "seen";
+}
+
+const FRONT_LABEL: Record<FrontView, string> = {
+  hidden: "Tài xế không thấy bạn!",
+  helmet: "Tài xế khó thấy bạn!",
+  seen: "Tài xế vẫn thấy bạn",
+};
+
+function frontBikeRider(id: BigVehicleId): StoryRider {
+  const view = frontBikeView(BIG_VEHICLES[id], FRONT_BIKE.v);
+  return { at: FRONT_BIKE, safe: view === "seen", label: FRONT_LABEL[view] };
+}
 
 /** Xe tải lùi vào cổng trường (góc Đông Bắc ngã tư): đầu xe quay ra đường (hướng Nam), lùi về hướng Bắc. */
 export const GATE_FRONT: Pose = { x: 30, y: 1.6, theta: -Math.PI / 2 };
@@ -58,8 +96,11 @@ export const BUS_STOP_CAR: Pose = { x: NORTHBOUND.carLaneX, y: -39.5, theta: NOR
 /** Bạn vừa xuống xe, băng qua đường ngay trước đầu xe buýt (xe buýt che tầm nhìn của ô tô phía sau). */
 export const BUS_STOP_KID = { x: 5.3, y: -29.35 };
 
-/** Xe trộn bê tông lăn bánh khi đèn xanh: chờ đèn đỏ `red` giây, nhích lên `distance` mét, đứng `hold` giây rồi lặp. */
-export const MOVE_OFF = { red: 1.8, distance: 0.6, hold: 1.8 };
+/**
+ * Xe trộn bê tông lăn bánh khi đèn xanh: chờ đèn đỏ `red` giây, nhích lên `distance` mét, đứng `hold` giây rồi lặp.
+ * Nhích lên tới sát đuôi xe đạp điện đang dừng ở vạch (khoảng hở lúc chờ 0,5 m) – suýt chạm.
+ */
+export const MOVE_OFF = { red: 1.8, distance: 0.4, hold: 1.8 };
 
 /** Tư thế xe (khung cản trước) mà toạ độ (u, v) của các bạn trong một bước bám theo. */
 export function stepBasePose(step: StoryStep): Pose {
@@ -69,43 +110,43 @@ export function stepBasePose(step: StoryStep): Pose {
 }
 
 // ---------------------------------------------------------------------------
-// Xe container – giữ nguyên các bước đã có (đã căn camera tránh dãy nhà)
+// Xe container – camera đã căn tránh dãy nhà, tính theo mũi xe (Z0)
 // ---------------------------------------------------------------------------
 const CONTAINER_STEPS: StoryStep[] = [
   {
     zones: [],
-    camera: { position: [-13, 11, 4], target: [1.75, 1.5, 18] },
-    cameraPortrait: { position: [17, 22, 48], target: [2, 0, 19] },
+    camera: { position: [-13, 11, Z0 - 7.5], target: [1.75, 1.5, Z0 + 6.5] },
+    cameraPortrait: { position: [17, 22, Z0 + 36.5], target: [2, 0, Z0 + 7.5] },
   },
   {
     zones: ["FRONT"],
-    camera: { position: [-5, 6.5, 2], target: [1.75, 0.6, 12] },
-    cameraPortrait: { position: [7, 10, -3], target: [1.75, 0.5, 13] },
-    riders: [{ at: { u: 0.2, v: 1.2 }, safe: false, label: "Tài xế không thấy bạn!" }],
+    camera: { position: [-5, 6.5, Z0 - 9.5], target: [1.75, 0.6, Z0 + 0.5] },
+    cameraPortrait: { position: [7, 10, Z0 - 14.5], target: [1.75, 0.5, Z0 + 1.5] },
+    riders: [frontBikeRider("container")],
   },
   {
     zones: ["RIGHT"],
     // Camera phải nằm trên vỉa hè (x < 13), dãy nhà bên phải bắt đầu từ x ≈ 13 sẽ che mất xe
-    camera: { position: [10.5, 17, 40], target: [3.5, 0.5, 17] },
-    cameraPortrait: { position: [9.5, 19, 42], target: [4, 0.5, 16] },
+    camera: { position: [10.5, 17, Z0 + 28.5], target: [3.5, 0.5, Z0 + 5.5] },
+    cameraPortrait: { position: [9.5, 19, Z0 + 30.5], target: [4, 0.5, Z0 + 4.5] },
     riders: [{ at: { u: 3.2, v: -1.5 }, safe: false, label: "Tài xế không thấy bạn!" }],
   },
   {
     zones: ["LEFT"],
-    camera: { position: [-13, 8, 13], target: [0, 0.5, 18] },
-    cameraPortrait: { position: [-9, 12, 38], target: [0, 0.5, 17] },
+    camera: { position: [-13, 8, Z0 + 1.5], target: [0, 0.5, Z0 + 6.5] },
+    cameraPortrait: { position: [-9, 12, Z0 + 26.5], target: [0, 0.5, Z0 + 5.5] },
     riders: [{ at: { u: -1.9, v: -6.5 }, safe: false, label: "Gương trái không thấy!" }],
   },
   {
     zones: ["REAR"],
-    camera: { position: [5, 8, 45], target: [1.75, 0.5, 30] },
-    cameraPortrait: { position: [5, 11, 50], target: [1.75, 0.5, 31] },
+    camera: { position: [5, 8, Z0 + 33.5], target: [1.75, 0.5, Z0 + 18.5] },
+    cameraPortrait: { position: [5, 11, Z0 + 38.5], target: [1.75, 0.5, Z0 + 19.5] },
     riders: [{ at: { u: 0, v: -18 }, safe: false, label: "Thùng xe che kín!" }],
   },
   {
     zones: [],
     scene: "turn",
-    // Xe chỉ rẽ khi đèn xanh (đèn đỏ là cấm đi – Luật 36/2024/QH15, Điều 11)
+    // Xe chỉ rẽ khi đèn xanh (đèn đỏ là cấm đi – Luật 36/2024/QH15, Điều 11). Khúc cua cố định ở góc ngã tư.
     light: "green",
     camera: { position: [22, 38, 36], target: [7, 0, 16] },
     cameraPortrait: { position: [13, 58, 44], target: [6, 0, 22] },
@@ -113,8 +154,8 @@ const CONTAINER_STEPS: StoryStep[] = [
   },
   {
     zones: "all",
-    camera: { position: [2.4, 46, 24.5], target: [2.4, 0, 22.5] },
-    cameraPortrait: { position: [2.4, 66, 25], target: [2.4, 0, 23] },
+    camera: { position: [2.4, 46, Z0 + 13], target: [2.4, 0, Z0 + 11] },
+    cameraPortrait: { position: [2.4, 66, Z0 + 13.5], target: [2.4, 0, Z0 + 11.5] },
     riders: [{ at: { u: 3.5, v: -21 }, safe: true, label: "Tài xế thấy bạn trong gương" }],
   },
 ];
@@ -151,12 +192,13 @@ function specialStep(id: Exclude<BigVehicleId, "container">): StoryStep {
         ],
       };
     case "xe-tron-be-tong":
+      // Bạn vẫn dừng ở vạch như bước "phía trước"; đèn xanh, xe trộn bê tông phía sau nhích lên sát đuôi xe bạn
       return {
         zones: ["FRONT"],
         scene: "move-off",
         camera: { position: [-7, 5.5, Z0 - 8], target: [1.9, 1.2, Z0 - 0.5] },
         cameraPortrait: { position: [-5, 9, Z0 - 11], target: [2, 0.8, Z0 - 0.5] },
-        riders: [{ at: { u: 0.15, v: 2.2 }, safe: false, label: "Tài xế không thấy bạn!" }],
+        riders: [frontBikeRider(id)],
       };
     case "xe-bon-xang-dau":
       return {
@@ -206,11 +248,6 @@ function rigidSteps(id: Exclude<BigVehicleId, "container">): StoryStep[] {
 
   const rightV = right.vMax - 1.6;
   const leftV = (left.vMax + left.vMin) / 2;
-  const frontRider: StoryRider =
-    front.vMax >= 2
-      ? { at: { u: 0.15, v: Math.min(front.vMax * 0.5, front.vMax - 0.4) }, safe: false, label: "Tài xế không thấy bạn!" }
-      : // Vùng trước ngắn: bạn nhỏ đang cúi nhặt đồ sát đầu xe
-        { at: { u: 0.35, v: front.vMax * 0.55 }, heading: Math.PI, kind: "crouch", safe: false, label: "Tài xế khó thấy bạn!" };
 
   const tIntro: V3 = [1.75, 1.5, Z0 + L / 2 - 1.5];
   const tFront: V3 = [1.75, 0.6, Z0 + 0.5];
@@ -231,7 +268,7 @@ function rigidSteps(id: Exclude<BigVehicleId, "container">): StoryStep[] {
       zones: ["FRONT"],
       camera: { position: add(tFront, [-6.75, 5.9, -10], 0.9), target: tFront },
       cameraPortrait: { position: add([1.75, 0.5, Z0 + 1.5], [5.25, 9.5, -16], 0.9), target: [1.75, 0.5, Z0 + 1.5] },
-      riders: [frontRider],
+      riders: [frontBikeRider(id)],
     },
     {
       zones: ["RIGHT"],

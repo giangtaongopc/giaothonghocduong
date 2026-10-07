@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObjec
 import { rectCorners, toWorld, type Vec2 } from "../../logic/geometry";
 import { BLIND_ZONE_PARTS } from "../../logic/blindZone";
 import { TRACTOR_RECT, TRAILER_RECT, tractorFrame, trailerFrame, type TruckState } from "../../logic/truck";
-import { CROSSWALK, LANE, QUADRANTS, quadrantPolygon, ROAD_EXTENT, ROAD_HALF, SIDEWALK, STOP_LINE, TRAFFIC_LIGHT_NB } from "../../logic/world";
+import { CROSSWALK, LANE, QUADRANTS, quadrantPolygon, ROAD_EXTENT, ROAD_HALF, SIDEWALK, STOP_LINE, STOP_LINE_WIDTH, TRAFFIC_LIGHT_NB } from "../../logic/world";
 import { frameFor, playbackAt, tracesFor, type Phase, type PreparedScenario } from "./logic";
 
 interface Props {
@@ -104,7 +104,7 @@ export function DungViTriBoard({ prepared, phase, selected, onSelect, onPlayback
         ))}
       </g>
       <g fill="#F5F5F0">
-        <rect x={0} y={STOP_LINE - 0.22} width={ROAD_HALF} height={0.45} />
+        <rect x={0} y={STOP_LINE - STOP_LINE_WIDTH / 2} width={ROAD_HALF} height={STOP_LINE_WIDTH} />
         {Array.from({ length: 14 }, (_, k) => (
           <rect key={k} x={-ROAD_HALF + 0.25 + k} y={CROSSWALK.far} width={0.5} height={CROSSWALK.near - CROSSWALK.far} />
         ))}

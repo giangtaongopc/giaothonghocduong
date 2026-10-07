@@ -107,7 +107,7 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
     zones: {
       FRONT: {
         title: "Vùng mù phía trước – nhỏ",
-        text: "Cabin thấp nên vùng mù phía trước nhỏ hơn xe container. Nhưng một bạn nhỏ, hay một bạn đang cúi nhặt đồ sát đầu xe, vẫn có thể bị khuất.",
+        text: "Cabin thấp nên vùng mù phía trước nhỏ hơn xe container: bạn đi xe đạp điện dừng ở vạch, tài xế xe tải phía sau vẫn thấy đầu bạn. Chỗ khuất chỉ là dải sát cản trước (tô đỏ) – một bạn nhỏ, hay một bạn cúi nhặt đồ ở đó, vẫn có thể bị khuất.",
         tip: "Đừng đứng hay cúi xuống ngay trước đầu xe tải.",
       },
       RIGHT: {
@@ -166,7 +166,7 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
     special: {
       eyebrow: "Khi đèn chuyển xanh",
       title: "Xe lăn bánh – tài xế không thấy bạn",
-      text: "Bạn dừng chờ đèn sát trước mũi xe. Đèn chuyển xanh, xe bắt đầu lăn bánh – nhưng tài xế không nhìn thấy bạn! Xe chở đầy bê tông rất nặng nên cũng khó dừng gấp. Hãy dừng phía sau xe lớn, chờ xe đi rồi mới đi.",
+      text: "Bạn dừng chờ đèn ở vạch, xe trộn bê tông dừng ngay sau lưng bạn. Đèn chuyển xanh, xe bắt đầu lăn bánh – nhưng tài xế không nhìn thấy bạn! Xe chở đầy bê tông rất nặng nên cũng khó dừng gấp. Hãy dừng phía sau xe lớn, chờ xe đi rồi mới đi.",
       zone: "FRONT",
     },
     summary:
@@ -232,7 +232,7 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
     zones: {
       FRONT: {
         title: "Vùng mù phía trước – nhỏ",
-        text: "Kính chắn gió thấp nên vùng mù phía trước nhỏ. Nhưng một bạn nhỏ cúi nhặt đồ sát đầu xe, hay đứng ở góc trước bên phải – chỗ cột kính và gương che – vẫn có thể bị khuất.",
+        text: "Kính chắn gió thấp nên vùng mù phía trước nhỏ: bạn đi xe đạp điện dừng trước đầu xe, tài xế vẫn thấy bạn. Nhưng một bạn nhỏ cúi nhặt đồ sát đầu xe, hay đứng ở góc trước bên phải – chỗ cột kính và gương che – vẫn có thể bị khuất.",
         tip: "Đừng đứng hay cúi nhặt đồ sát đầu xe buýt.",
       },
       RIGHT: {
@@ -281,7 +281,7 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
     zones: {
       FRONT: {
         title: "Vùng mù phía trước – nhỏ",
-        text: "Kính chắn gió rộng nên vùng mù phía trước nhỏ hơn xe tải, nhưng sát đầu xe – nhất là góc trước bên phải – vẫn có chỗ khuất.",
+        text: "Kính chắn gió rộng nên vùng mù phía trước nhỏ hơn xe tải: bạn đi xe đạp điện dừng ở vạch, tài xế vẫn thấy bạn. Nhưng sát đầu xe – nhất là góc trước bên phải – vẫn có chỗ khuất.",
         tip: "Đừng đứng sát đầu xe khi xe đang dừng.",
       },
       RIGHT: {

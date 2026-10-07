@@ -2,11 +2,25 @@
 // bạn "an toàn" nằm NGOÀI mọi vùng mù của xe ở tư thế của bước đó.
 
 import { describe, expect, it } from "vitest";
-import { BIG_VEHICLE_IDS, BIG_VEHICLES, vehicleZonesAt } from "@/game/logic/bigVehicles";
-import { forward, toWorld, type Pose } from "@/game/logic/geometry";
+import { BIG_VEHICLE_IDS, BIG_VEHICLES, frontHiddenDistance, vehicleZonesAt } from "@/game/logic/bigVehicles";
+import { forward, toLocal, toWorld, type Pose } from "@/game/logic/geometry";
 import { ZONE_IDS, type ZoneId } from "@/game/logic/blindZone";
+import { BIKE_LENGTH, STOP_LINE, STOP_LINE_WIDTH } from "@/game/logic/world";
 import { VEHICLE_CONTENT } from "@/content/vehicleBlindSpots";
-import { GATE_FRONT, GATE_REVERSE, MOVE_OFF, stepBasePose, storySteps, type StoryRider, type StoryStep } from "./storySteps";
+import {
+  BIKE_FACE,
+  FRONT_BIKE,
+  frontBikeView,
+  GATE_FRONT,
+  GATE_REVERSE,
+  MOVE_OFF,
+  STORY_FRONT,
+  stepBasePose,
+  storySteps,
+  type FrontView,
+  type StoryRider,
+  type StoryStep,
+} from "./storySteps";
 
 const STEP_ZONE: (ZoneId | null)[] = [null, "FRONT", "RIGHT", "LEFT", "REAR", null, null];
 
@@ -58,6 +72,64 @@ describe("kịch bản câu chuyện 3D", () => {
           }
         }
       });
+    }
+  });
+
+  it("xe nhỏ dừng ở vạch, xe lớn dừng phía sau: xe đạp điện không đè vạch dừng, không chồng lên thân xe lớn", () => {
+    // Mép vạch dừng phía xe hướng Bắc đi tới
+    const stopEdge = -STOP_LINE - STOP_LINE_WIDTH / 2;
+    // Xe lớn chờ đèn chừa đủ chỗ cho một xe đạp điện trước mũi xe – không dừng sát vạch
+    expect(STORY_FRONT.y).toBeLessThanOrEqual(stopEdge - BIKE_LENGTH - 0.3);
+    for (const id of BIG_VEHICLE_IDS) {
+      const v = BIG_VEHICLES[id];
+      storySteps(id).forEach((step, i) => {
+        const base = stepBasePose(step);
+        for (const r of step.riders ?? []) {
+          if ((r.kind ?? "bike") !== "bike") continue;
+          const c = worldOf(r, base);
+          const f = forward(r.heading ?? base.theta);
+          const where = `${id} bước ${i + 1} (${r.label})`;
+          // Đi về hướng Bắc ở nhánh phía Nam: bánh trước chưa chạm vạch dừng
+          if (f.y > 0.9 && c.y < 0) expect(c.y + BIKE_LENGTH / 2, where).toBeLessThan(stopEdge);
+          // Bốn góc xe đạp điện (rộng 0,7 m) nằm ngoài thân xe lớn ở mọi tư thế của bước (kể cả lúc xe nhích lên)
+          for (const pose of posesOf(step)) {
+            for (const [a, b] of [
+              [1, 1],
+              [1, -1],
+              [-1, 1],
+              [-1, -1],
+            ]) {
+              const along = (a * BIKE_LENGTH) / 2;
+              const side = b * 0.35;
+              const l = toLocal({ x: c.x + f.x * along + f.y * side, y: c.y + f.y * along - f.x * side }, pose);
+              expect(Math.abs(l.u) < v.width / 2 && l.v < 0 && l.v > -v.length, where).toBe(false);
+            }
+          }
+        }
+      });
+    }
+  });
+
+  it("bạn đi xe đạp điện dừng ở vạch trước mũi xe: lời nhãn khớp phép tính tam giác đồng dạng (phần “Thử tính”)", () => {
+    // Cabin cao: khuất cả đỉnh mũ bảo hiểm. Xe bồn: chỉ lộ đỉnh mũ. Cabin thấp, kính thấp: tài xế vẫn thấy đầu bạn.
+    const want: Record<(typeof BIG_VEHICLE_IDS)[number], FrontView> = {
+      container: "hidden",
+      "xe-tai": "seen",
+      "xe-tron-be-tong": "hidden",
+      "xe-bon-xang-dau": "helmet",
+      "xe-buyt": "seen",
+      "xe-giuong-nam": "seen",
+    };
+    for (const id of BIG_VEHICLE_IDS) {
+      const v = BIG_VEHICLES[id];
+      expect(frontBikeView(v, FRONT_BIKE.v), id).toBe(want[id]);
+      const r = storySteps(id)[1].riders?.[0];
+      expect(r?.at, id).toEqual(FRONT_BIKE);
+      expect(r?.kind ?? "bike", id).toBe("bike");
+      expect(r?.safe, id).toBe(want[id] === "seen");
+      // Phần "Thử tính" nói cùng một điều với bạn cao 1,5 m: cabin thấp thì thấy được đầu bạn ngay sát mũi xe
+      if (want[id] === "seen") expect(frontHiddenDistance(v, BIKE_FACE), id).toBe(0);
+      else expect(frontHiddenDistance(v, BIKE_FACE), id).toBeGreaterThan(FRONT_BIKE.v);
     }
   });
 

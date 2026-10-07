@@ -13,6 +13,7 @@ import {
   SCHOOL,
   SIDEWALK,
   STOP_LINE,
+  STOP_LINE_WIDTH,
   TRAFFIC_LIGHT_NB,
 } from "../logic/world";
 import { makeLabelTexture, seeded } from "./three-utils";
@@ -76,10 +77,10 @@ function useMarkings() {
       }
     }
     // Vạch dừng cho làn đi vào ngã tư
-    stop.push({ x: ROAD_HALF / 2, y: -STOP_LINE, w: ROAD_HALF, d: 0.45 }); // hướng Bắc
-    stop.push({ x: -ROAD_HALF / 2, y: STOP_LINE, w: ROAD_HALF, d: 0.45 }); // hướng Nam
-    stop.push({ x: STOP_LINE, y: ROAD_HALF / 2, w: 0.45, d: ROAD_HALF }); // hướng Tây
-    stop.push({ x: -STOP_LINE, y: -ROAD_HALF / 2, w: 0.45, d: ROAD_HALF }); // hướng Đông
+    stop.push({ x: ROAD_HALF / 2, y: -STOP_LINE, w: ROAD_HALF, d: STOP_LINE_WIDTH }); // hướng Bắc
+    stop.push({ x: -ROAD_HALF / 2, y: STOP_LINE, w: ROAD_HALF, d: STOP_LINE_WIDTH }); // hướng Nam
+    stop.push({ x: STOP_LINE, y: ROAD_HALF / 2, w: STOP_LINE_WIDTH, d: ROAD_HALF }); // hướng Tây
+    stop.push({ x: -STOP_LINE, y: -ROAD_HALF / 2, w: STOP_LINE_WIDTH, d: ROAD_HALF }); // hướng Đông
     return { yellow, white, zebra, stop };
   }, []);
 }
