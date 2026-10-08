@@ -22,7 +22,7 @@ const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 // Phải khớp src/lib/studentCode.ts (có test kiểm tra)
 const STUDENT_EMAIL_DOMAIN = "hocsinh.invalid";
-const CLASS_CODE_RE = /^[0-9][A-Z0-9]{0,4}$/;
+const CLASS_CODE_RE = /^[0-9][A-Z0-9]{0,7}$/;
 const BAN_FOREVER = "876000h"; // ~100 năm
 
 const cors = {

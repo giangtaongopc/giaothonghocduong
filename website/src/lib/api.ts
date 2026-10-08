@@ -735,7 +735,7 @@ const STUDENT_FN_ERRORS: Record<string, string> = {
   forbidden: "Tài khoản không có quyền cấp tài khoản cho trường này.",
   unauthorized: "Phiên đăng nhập đã hết, thầy cô đăng nhập lại nhé.",
   invalid_body: "Thông tin chưa hợp lệ (mật khẩu ít nhất 8 ký tự, lớp tối đa 10 ký tự).",
-  invalid_class: "Tên lớp phải bắt đầu bằng số, ví dụ 7A2, 10A3.",
+  invalid_class: "Tên lớp phải bắt đầu bằng số, tối đa 8 chữ/số, ví dụ 7A2, 10A3, 12TN11.",
   invalid_range: "Mỗi lần cấp tối đa 60 tài khoản, số thứ tự từ 01 đến 99.",
   invalid_school_year: "Năm học chưa đúng.",
   school_code_missing: "Trường chưa có mã trường. Nhờ quản trị viên đặt mã (ví dụ ND) ở mục Trường học.",

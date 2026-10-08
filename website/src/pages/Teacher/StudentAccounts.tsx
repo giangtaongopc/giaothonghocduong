@@ -225,13 +225,21 @@ function IssueForm({ schoolId, info, students, year, onIssued }: { schoolId: str
   const preview = cls && info.code && info.province_code && count > 0
     ? `${buildStudentCode(info.province_code, info.code, cls, from)}${count > 1 ? ` → ${buildStudentCode(info.province_code, info.code, cls, to)}` : ""}`
     : null;
+  // Chưa xem trước được mã → nói rõ lý do (thay vì chỉ làm mờ nút)
+  const hint = !className.trim()
+    ? "Nhập tên lớp (ví dụ 7A2, 10A10, 12TN11) để xem trước mã sẽ cấp."
+    : !cls
+      ? `“${className.trim()}” chưa dùng làm mã lớp được: tên lớp phải bắt đầu bằng số và dài tối đa 8 chữ/số (không tính dấu cách, dấu chấm, gạch).`
+      : count <= 0
+        ? "“Đến số” phải lớn hơn hoặc bằng “Từ số”."
+        : null;
 
   async function submit(e: FormEvent, replace = false) {
     e.preventDefault();
     setMsg(null);
     const c = classNameSchema.safeParse(className);
     if (!c.success || !c.data) return setMsg({ tone: "warn", text: c.success ? "Nhập tên lớp, ví dụ 7A2." : firstError(c.error) });
-    if (!cls) return setMsg({ tone: "warn", text: "Tên lớp phải bắt đầu bằng số, ví dụ 7A2, 10A3." });
+    if (!cls) return setMsg({ tone: "warn", text: "Tên lớp phải bắt đầu bằng số, tối đa 8 chữ/số, ví dụ 7A2, 10A3, 12TN11." });
     if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to > 99 || to < from) return setMsg({ tone: "warn", text: "Số thứ tự từ 01 đến 99, “đến số” không nhỏ hơn “từ số”." });
     if (count > 60) return setMsg({ tone: "warn", text: "Mỗi lần cấp tối đa 60 tài khoản." });
     const p = studentPasswordSchema.safeParse(password);
@@ -340,10 +348,12 @@ function IssueForm({ schoolId, info, students, year, onIssued }: { schoolId: str
         </div>
         <p className="mt-1 text-sm text-muted">Ít nhất 8 ký tự. Học sinh bắt buộc đổi mật khẩu riêng ở lần đăng nhập đầu tiên.</p>
       </div>
-      {preview && (
+      {preview ? (
         <p className="rounded-2xl bg-cream px-4 py-3">
           Sẽ cấp <strong>{count}</strong> tài khoản: <span className="font-mono font-bold">{preview}</span>
         </p>
+      ) : (
+        hint && <p className="rounded-2xl bg-cream px-4 py-3 text-muted">{hint}</p>
       )}
 
       {conflicts && (
@@ -377,7 +387,7 @@ function IssueForm({ schoolId, info, students, year, onIssued }: { schoolId: str
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
       {!conflicts && (
         <div>
-          <Button type="submit" loading={busy} disabled={!preview}>
+          <Button type="submit" loading={busy}>
             <UserPlus className="size-5" aria-hidden /> Cấp {count > 0 ? count : ""} tài khoản
           </Button>
         </div>

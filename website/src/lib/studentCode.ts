@@ -1,4 +1,4 @@
-// Mã học sinh dạng HN-ND-7A2-05 = mã tỉnh (2 chữ) - mã trường (2–4 chữ) - lớp (bắt đầu bằng số) - số thứ tự (01–99).
+// Mã học sinh dạng HN-ND-7A2-05 = mã tỉnh (2 chữ) - mã trường (2–4 chữ) - lớp (bắt đầu bằng số, tối đa 8 chữ/số) - số thứ tự (01–99).
 // Đăng nhập: gõ hoa/thường, có hay không có dấu gạch đều được ("hnnd7a205").
 // Tài khoản Supabase của học sinh dùng email NỘI BỘ dựng từ mã (không phải email thật, không gửi thư).
 // Phải khớp supabase/functions/manage-students/index.ts (test kiểm tra).
@@ -6,8 +6,8 @@
 import { foldVi } from "./text";
 
 export const STUDENT_EMAIL_DOMAIN = "hocsinh.invalid";
-const CLASS_CODE_RE = /^[0-9][A-Z0-9]{0,4}$/;
-const LOGIN_RE = /^([A-Z]{2})([A-Z]{2,4})([0-9][A-Z0-9]{0,4})([0-9]{2})$/;
+const CLASS_CODE_RE = /^[0-9][A-Z0-9]{0,7}$/;
+const LOGIN_RE = /^([A-Z]{2})([A-Z]{2,4})([0-9][A-Z0-9]{0,7})([0-9]{2})$/;
 
 /** "7A2" → "7A2", "7/2" → "72", "10 a3" → "10A3"; null nếu không bắt đầu bằng số hoặc dài quá. */
 export function classCode(className: string): string | null {

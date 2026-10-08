@@ -22,8 +22,10 @@ describe("mã học sinh", () => {
     expect(classCode("7A2")).toBe("7A2");
     expect(classCode(" 10a3 ")).toBe("10A3");
     expect(classCode("7/2")).toBe("72");
+    expect(classCode("12TN11")).toBe("12TN11");
+    expect(classCode("10 C.Toán")).toBe("10CTOAN");
     expect(classCode("A7")).toBeNull();
-    expect(classCode("123456")).toBeNull();
+    expect(classCode("123456789")).toBeNull();
     expect(classCode("")).toBeNull();
   });
 
@@ -35,6 +37,7 @@ describe("mã học sinh", () => {
     expect(parseLoginCode("NA-LQD-10A3-40")?.code).toBe("NA-LQD-10A3-40");
     expect(parseLoginCode("NALQD10A340")?.code).toBe("NA-LQD-10A3-40");
     expect(parseLoginCode("hn-nd-7a2-5")).toEqual(a); // quên số 0 vẫn đúng
+    expect(parseLoginCode("ctlm12tn1105")?.code).toBe("CT-LM-12TN11-05");
   });
 
   it("đăng nhập: sai dạng thì từ chối", () => {
@@ -44,7 +47,7 @@ describe("mã học sinh", () => {
   });
 
   it("mã khác nhau không bao giờ ra cùng email (mã trường chỉ có chữ, lớp bắt đầu bằng số)", () => {
-    const codes = ["HN-ND-7A2-05", "HN-NDA-7A2-05", "HN-ND-17A2-05", "HN-ND-7A20-05", "HN-NDU-7A2-05"];
+    const codes = ["HN-ND-7A2-05", "HN-NDA-7A2-05", "HN-ND-17A2-05", "HN-ND-7A20-05", "HN-NDU-7A2-05", "HN-ND-12TN11-05", "HN-ND-12TN1-05"];
     const emails = codes.map((c) => parseLoginCode(c)!.email);
     expect(new Set(emails).size).toBe(codes.length);
     for (const c of codes) expect(parseLoginCode(parseLoginCode(c)!.email.split("@")[0])!.code).toBe(c);
@@ -58,15 +61,16 @@ describe("mã học sinh", () => {
   it("Edge Function manage-students dùng cùng tên miền + quy tắc lớp", () => {
     const fn = readFileSync(new URL("../../supabase/functions/manage-students/index.ts", import.meta.url), "utf8");
     expect(fn).toContain(`const STUDENT_EMAIL_DOMAIN = "${STUDENT_EMAIL_DOMAIN}";`);
-    expect(fn).toContain("const CLASS_CODE_RE = /^[0-9][A-Z0-9]{0,4}$/;");
+    expect(fn).toContain("const CLASS_CODE_RE = /^[0-9][A-Z0-9]{0,7}$/;");
   });
 
-  it("SQL (008) và mã dựng ở web cùng một dạng", () => {
-    const sql = readFileSync(new URL("../../supabase/migrations/008_roles_student_accounts.sql", import.meta.url), "utf8");
-    const re = /login_code ~ '(\^\[A-Z\]\{2\}-\[A-Z\]\{2,4\}-\[0-9\]\[A-Z0-9\]\{0,4\}-\[0-9\]\{2\}\$)'/.exec(sql);
+  it("SQL (009) và mã dựng ở web cùng một dạng", () => {
+    const sql = readFileSync(new URL("../../supabase/migrations/009_longer_class_code.sql", import.meta.url), "utf8");
+    const re = /login_code ~ '(\^\[A-Z\]\{2\}-\[A-Z\]\{2,4\}-\[0-9\]\[A-Z0-9\]\{0,7\}-\[0-9\]\{2\}\$)'/.exec(sql);
     expect(re).not.toBeNull();
     const pg = new RegExp(re![1]);
     expect(pg.test(buildStudentCode("HN", "ND", classCode("10a3")!, 7))).toBe(true);
+    expect(pg.test(buildStudentCode("CT", "LM", classCode("12TN11")!, 5))).toBe(true);
   });
 });
 
