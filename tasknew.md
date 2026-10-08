@@ -1,7 +1,10 @@
-# VIỆC CẦN LÀM TIẾP (cập nhật 07/10/2026)
+# VIỆC CẦN LÀM TIẾP (cập nhật 09/10/2026)
 
 ### Bạn / thầy cô cần làm
-- [ ] **Admin đợt C**: thử 5 bước – đặt mật khẩu → thêm trường → cấp quyền giáo viên → cấp tài khoản lớp `7A2` → đăng nhập bằng tài khoản học sinh.
+- [x] **Admin đợt C**: đã cấp 40 tài khoản lớp 12TN11 – THPT Long Mỹ (`CT-LM-12TN11-01 → 40`), in phiếu, đăng nhập học sinh được (09/10/2026).
+- [ ] Test tiếp các chức năng khác của đợt C (đổi mật khẩu lần đầu, cấp lại mật khẩu, khoá tài khoản, tải Excel…).
+- [ ] (Nên) Supabase → Authentication → cài đặt Email → *Minimum password length* = **8** (mặc định 6, web yêu cầu 8).
+- [ ] Quyết định: có cho web tự viết hoa tên lớp khi cấp không (lớp 12TN11 đã sửa tay bằng SQL).
 - [ ] Duyệt 34 mã tỉnh (5 mã trùng cần đổi chữ: LU, QG, HC, DI, TY) và đặt mã cho các trường đã tạo.
 - [ ] (Nên) Bật CAPTCHA Turnstile cho trang đăng nhập.
 - [ ] **Chế độ lái xe**: đo FPS trên điện thoại thật tầm trung.
@@ -18,6 +21,15 @@
 - [ ] Màn 1 "Ngồi ghế tài xế" và màn 3 "Đến trường an toàn".
 - [ ] Thi nhóm (xem `Doc/tinhnangnhom.md`).
 - [ ] (Tuỳ chọn) Mô phỏng méo hình gương cầu lồi.
+
+---
+
+# Tài khoản học sinh – sửa 09/10/2026
+- Lỗi: lớp **12TN11** không cấp được – mã lớp cũ chỉ cho tối đa 5 ký tự, nút "Cấp" mờ mà không báo lý do.
+- Sửa (commit `dc0a931`, đã lên web): mã lớp tối đa **8 chữ/số** (12TN11, 10CTOAN…); form hiện dòng giải thích khi tên lớp chưa hợp lệ. Web + Edge Function `manage-students` + SQL `009_longer_class_code.sql` cùng quy tắc, có test. `npm test` → 276/276.
+- Đã chạy SQL 009; đã deploy lại `manage-students` (bản 3).
+- Mật khẩu: gửi qua HTTPS, Supabase lưu bản băm bcrypt (`$2a$10$…`), không bảng nào lưu mật khẩu gốc. Máy phòng tin học dùng chung: dặn học sinh bấm "Không bao giờ" khi Chrome hỏi lưu mật khẩu.
+- Đã chạy SQL viết hoa tên lớp cho 40 tài khoản 12TN11 (trước hiện "12Tn11").
 
 ---
 
