@@ -17,6 +17,13 @@
 - [ ] Xem lại khoảng cách xe lớn chờ đèn (sửa 10/10, mục ngay dưới): màn "Đặt đúng vị trí" và bước "Vùng mù phía trước" của 6 xe. Muốn xe lùi xa hơn / gần hơn thì chỉ đổi `BIG_WAIT_GAP`.
 - [ ] Thử góc nhìn 360° của màn "Đặt đúng vị trí" trên điện thoại thật: vuốt để xoay, chụm 2 ngón để lại gần / ra xa, nút "Toàn cảnh" / "Vị trí".
 
+### Góp ý cải tiến màn "Đặt đúng vị trí" (10/10/2026, chờ bạn chọn – Claude đề xuất làm 1 rồi 2)
+- [ ] **1. Cho cảnh 3D chạy nhẹ hơn** – cả 4 ảnh bạn gửi đều hiện "Máy hơi chậm? Chuyển sang 2D" (máy thật bị giật; máy phòng tin, điện thoại học sinh chắc cũng vậy). Cách làm: chỉ vẽ lại khi có chuyển động (đang xoay camera, xe đang chạy), đứng yên thì không tốn sức máy; giảm bớt bóng đổ. Việc nhỏ – vừa.
+- [ ] **2. Nút "Nhìn từ ghế tài xế"** – chọn vị trí xong xem bằng mắt tài xế qua kính chắn gió và gương: ô 1, 2, 4 tài xế không thấy bạn; ô 3 bạn hiện trong gương phải. Đúng bài học "Nếu bạn không thấy tài xế qua gương, tài xế cũng không thấy bạn". Dùng lại cabin + gương của chế độ lái xe; có thể thành nội dung màn 1 "Ngồi ghế tài xế". Việc vừa, giá trị dạy học cao nhất.
+- [ ] **3. Vẽ tia nhìn của tài xế** khi xem gần ô trước mũi xe: đường từ mắt tài xế qua mép nắp ca-pô xuống mặt đường → thấy vì sao chỗ sát mũi xe bị khuất; khớp phần "Thử tính" (tam giác đồng dạng, Toán 8). Việc nhỏ.
+- [ ] **4. Nút góc nhìn nhanh** "Trước · Hông phải · Sau · Trên cao" bên cạnh kéo xoay tự do (cho bạn chưa quen kéo); thêm phím mũi tên và +/− trên máy tính để thầy cô trình chiếu. Việc nhỏ.
+- [ ] **5. Nút "Xem lại chậm"** sau khi có kết quả: phát lại xe chạy chậm từ góc đang xem, hoặc camera tự quay chậm một vòng quanh bạn. Việc nhỏ – vừa.
+
 ### Claude làm được tiếp (khi bạn bảo)
 - [ ] Đối chiếu pháp lý 6 bài Kiến thức (`lessons.ts` đang `checked: null`).
 - [ ] Màn 1 "Ngồi ghế tài xế" và màn 3 "Đến trường an toàn".
