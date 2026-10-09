@@ -1,8 +1,8 @@
-// Cây và nhà quanh ngã tư – dữ liệu thuần, sinh tất định (seeded). World.tsx vẽ chúng; camera màn "Đặt đúng vị trí"
-// dùng để chọn góc nhìn không bị tán cây hay nhà che.
+// Cây, nhà, cột đèn quanh ngã tư – dữ liệu thuần, cây và nhà sinh tất định (seeded). World.tsx vẽ chúng; camera màn
+// "Đặt đúng vị trí" dùng để chọn góc nhìn không bị che.
 
 import { seeded } from "./random";
-import { ROAD_EXTENT, ROAD_HALF, SCHOOL, SIDEWALK } from "./world";
+import { LANE, ROAD_EXTENT, ROAD_HALF, SCHOOL, SIDEWALK, TRAFFIC_LIGHT_NB } from "./world";
 
 export interface TreeSpot {
   x: number;
@@ -74,15 +74,48 @@ export function buildingBoxes(): BuildingBox[] {
 }
 
 /** Toà nhà trường học (World.tsx): cao 9 m trên nền 0,15 m. */
-export const SCHOOL_BOX: BuildingBox = { x: SCHOOL.x, y: SCHOOL.y, w: SCHOOL.w, d: SCHOOL.d, h: 9, c: "#FFF6DC" };
+export const SCHOOL_HEIGHT = 9;
+
+/**
+ * Cột đèn tín hiệu hướng Bắc (góc Đông Nam ngã tư): cột tròn cao 5,4 m, cần vươn ra giữa đường ở độ cao 5,2 m,
+ * hộp đèn treo ở đầu cần (phía trên làn ô tô sát làn xe máy).
+ */
+export const TRAFFIC_LIGHT = {
+  poleHeight: 5.4,
+  armHeight: 5.2,
+  headX: LANE * 1.2,
+  head: { w: 0.55, h: 1.45, d: 0.45, centerHeight: 4.55 },
+} as const;
+
+/** Vật cản hình hộp thẳng trục: tâm (x, y), bề ngang theo x (w), theo y (d), từ độ cao h0 tới h1. */
+export interface Obstacle {
+  x: number;
+  y: number;
+  w: number;
+  d: number;
+  h0: number;
+  h1: number;
+}
+
+/** Nhà, trường học, cột đèn – những thứ có thể che camera. */
+export function obstacles(): Obstacle[] {
+  const out: Obstacle[] = buildingBoxes().map((b) => ({ x: b.x, y: b.y, w: b.w, d: b.d, h0: 0, h1: 0.15 + b.h }));
+  out.push({ x: SCHOOL.x, y: SCHOOL.y, w: SCHOOL.w, d: SCHOOL.d, h0: 0, h1: 0.15 + SCHOOL_HEIGHT });
+  const { x, y } = TRAFFIC_LIGHT_NB;
+  const { poleHeight, armHeight, headX, head } = TRAFFIC_LIGHT;
+  out.push({ x, y, w: 0.3, d: 0.3, h0: 0, h1: poleHeight });
+  out.push({ x: (x + headX) / 2, y, w: x - headX, d: 0.14, h0: armHeight - 0.07, h1: armHeight + 0.07 });
+  out.push({ x: headX, y, w: head.w, d: head.d, h0: head.centerHeight - head.h / 2, h1: head.centerHeight + head.h / 2 });
+  return out;
+}
 
 type P3 = { x: number; y: number; h: number };
 
 /**
- * Đoạn thẳng a → b (toạ độ bản đồ, h = độ cao) có đi qua tán cây hoặc nhà nào không. `margin` nới rộng vật cản (m).
- * Bỏ qua thân cây, cột đèn (mảnh).
+ * Đoạn thẳng a → b (toạ độ bản đồ, h = độ cao) có đi qua tán cây hoặc vật cản nào không. `margin` nới rộng vật cản
+ * (m). Bỏ qua thân cây (mảnh).
  */
-export function sightBlocked(a: P3, b: P3, trees: readonly TreeSpot[], boxes: readonly BuildingBox[], margin = 0.3): boolean {
+export function sightBlocked(a: P3, b: P3, trees: readonly TreeSpot[], boxes: readonly Obstacle[], margin = 0.3): boolean {
   for (const t of trees) {
     const r = TREE.crownRadius * t.s + margin;
     if (segmentPointDistance(a, b, { x: t.x, y: t.y, h: TREE.base + TREE.crownCenter * t.s }) < r) return true;
@@ -102,9 +135,9 @@ function segmentPointDistance(a: P3, b: P3, p: P3): number {
 }
 
 /** Thuật toán "tấm chắn" (slab) cho hộp thẳng trục. */
-function segmentHitsBox(a: P3, b: P3, box: BuildingBox, margin: number): boolean {
-  const min = { x: box.x - box.w / 2 - margin, y: box.y - box.d / 2 - margin, h: 0 };
-  const max = { x: box.x + box.w / 2 + margin, y: box.y + box.d / 2 + margin, h: 0.15 + box.h + margin };
+function segmentHitsBox(a: P3, b: P3, box: Obstacle, margin: number): boolean {
+  const min = { x: box.x - box.w / 2 - margin, y: box.y - box.d / 2 - margin, h: box.h0 - margin };
+  const max = { x: box.x + box.w / 2 + margin, y: box.y + box.d / 2 + margin, h: box.h1 + margin };
   let t0 = 0;
   let t1 = 1;
   for (const k of ["x", "y", "h"] as const) {

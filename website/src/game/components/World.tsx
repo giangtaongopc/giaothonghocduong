@@ -16,7 +16,7 @@ import {
   STOP_LINE_WIDTH,
   TRAFFIC_LIGHT_NB,
 } from "../logic/world";
-import { BUILDING_COLORS, buildingBoxes, TREE, treeSpots } from "../logic/scenery";
+import { BUILDING_COLORS, buildingBoxes, SCHOOL_HEIGHT, TRAFFIC_LIGHT, TREE, treeSpots } from "../logic/scenery";
 import { makeLabelTexture } from "./three-utils";
 
 const SIDEWALK_W = SIDEWALK;
@@ -189,8 +189,8 @@ function School() {
   const gateX = SCHOOL.x;
   return (
     <group>
-      <mesh position={[SCHOOL.x, 4.65, -SCHOOL.y]} castShadow receiveShadow>
-        <boxGeometry args={[SCHOOL.w, 9, SCHOOL.d]} />
+      <mesh position={[SCHOOL.x, 0.15 + SCHOOL_HEIGHT / 2, -SCHOOL.y]} castShadow receiveShadow>
+        <boxGeometry args={[SCHOOL.w, SCHOOL_HEIGHT, SCHOOL.d]} />
         <meshStandardMaterial color="#FFF6DC" roughness={0.9} />
       </mesh>
       <mesh position={[SCHOOL.x, 3.2, -front + 0.02]}>
@@ -247,20 +247,20 @@ function TrafficLight({ state, stateRef }: { state: LightState; stateRef?: { cur
   });
   const px = TRAFFIC_LIGHT_NB.x;
   const pz = -TRAFFIC_LIGHT_NB.y;
-  const headX = LANE * 1.2;
+  const { poleHeight, armHeight, headX, head } = TRAFFIC_LIGHT;
   return (
     <group>
-      <mesh position={[px, 2.7, pz]} castShadow>
-        <cylinderGeometry args={[0.12, 0.14, 5.4, 8]} />
+      <mesh position={[px, poleHeight / 2, pz]} castShadow>
+        <cylinderGeometry args={[0.12, 0.14, poleHeight, 8]} />
         <meshStandardMaterial color="#3A4150" />
       </mesh>
-      <mesh position={[(px + headX) / 2, 5.2, pz]}>
+      <mesh position={[(px + headX) / 2, armHeight, pz]}>
         <boxGeometry args={[px - headX, 0.14, 0.14]} />
         <meshStandardMaterial color="#3A4150" />
       </mesh>
-      <group position={[headX, 4.55, pz]}>
+      <group position={[headX, head.centerHeight, pz]}>
         <mesh castShadow>
-          <boxGeometry args={[0.55, 1.45, 0.45]} />
+          <boxGeometry args={[head.w, head.h, head.d]} />
           <meshStandardMaterial color="#1F2A44" />
         </mesh>
         {(["red", "yellow", "green"] as const).map((c, i) => (

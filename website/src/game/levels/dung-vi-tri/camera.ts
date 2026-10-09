@@ -3,10 +3,10 @@
 // - Toàn cảnh: nhìn từ phía Nam, hơi lệch Đông, chếch xuống ~62°, vừa khung xe + các ô + vạch dừng.
 // - Gần vị trí đã chọn: camera đứng phía "ngoài" xe đạp điện – xe đạp điện nằm giữa camera và xe container – để
 //   thấy rõ bạn đứng ở đâu so với xe: ô trước mũi xe nhìn từ phía trước, ô bên hông nhìn ngang hông, ô phía sau
-//   nhìn từ phía sau. Từ đó người chơi tự kéo xoay 360° và phóng to / thu nhỏ.
+//   nhìn từ phía sau; tránh góc bị tán cây, nhà, cột đèn che. Từ đó người chơi tự kéo xoay 360° và phóng to / thu nhỏ.
 
 import { forward, right, toWorld, type Vec2 } from "../../logic/geometry";
-import { buildingBoxes, SCHOOL_BOX, sightBlocked, treeSpots } from "../../logic/scenery";
+import { obstacles, sightBlocked, treeSpots } from "../../logic/scenery";
 import { TRUCK } from "../../logic/truck";
 import type { CameraPose } from "../../components/CameraRig";
 import { frameFor, type PreparedScenario } from "./logic";
@@ -45,13 +45,29 @@ const FOCUS_ELEVS = [26, 34, 42].map(deg);
 export const FOCUS_HEIGHT = 1.1;
 
 const TREES = treeSpots();
-const BOXES = [...buildingBoxes(), SCHOOL_BOX];
+const OBSTACLES = obstacles();
 
-/** Tầm nhìn từ camera tới tâm xoay có bị tán cây hay nhà che không (toạ độ three.js). */
-export function poseBlocked(pose: CameraPose): boolean {
+/** Điểm trên bản đồ (x, y) ở độ cao h. */
+export type MapPoint = { x: number; y: number; h: number };
+
+/** Camera (toạ độ three.js) nhìn thấy hết các điểm, không bị tán cây, nhà hay cột đèn che. */
+export function poseSeesAll(pose: CameraPose, points: readonly MapPoint[]): boolean {
   const [px, py, pz] = pose.position;
-  const [tx, ty, tz] = pose.target;
-  return sightBlocked({ x: px, y: -pz, h: py }, { x: tx, y: -tz, h: ty }, TREES, BOXES);
+  const cam = { x: px, y: -pz, h: py };
+  return points.every((pt) => !sightBlocked(cam, pt, TREES, OBSTACLES));
+}
+
+/** Những chỗ phải nhìn thấy khi xem gần một ô: tâm xoay, đầu bạn ngồi trên xe đạp điện, thân xe container gần bạn nhất. */
+export function focusPoints(p: PreparedScenario, slotId: string): MapPoint[] {
+  const slot = p.scenario.slots.find((s) => s.id === slotId);
+  if (!slot) throw new Error(`Không có ô ${slotId}`);
+  const bike = toWorld(slot.at, p.scenario.front);
+  const body = toWorld(slotRelation(slot.at).closest, p.scenario.front);
+  return [
+    { x: bike.x + (body.x - bike.x) * 0.35, y: bike.y + (body.y - bike.y) * 0.35, h: FOCUS_HEIGHT },
+    { x: bike.x, y: bike.y, h: 1.7 },
+    { x: body.x, y: body.y, h: 2.6 },
+  ];
 }
 
 /** Ô nằm ở phía nào của xe container (lúc xe đứng chờ, thẳng hàng). */
@@ -104,9 +120,8 @@ export function focusPose(p: PreparedScenario, slotId: string, width: number, he
     else a += toRight ? FOCUS_TURN : -FOCUS_TURN;
   }
   // Tâm xoay: lệch từ xe đạp điện về phía thân xe một chút để thấy cả hai
-  const bike = toWorld(slot.at, front);
-  const body = toWorld(closest, front);
-  const t = { x: bike.x + (body.x - bike.x) * 0.35, y: bike.y + (body.y - bike.y) * 0.35 };
+  const points = focusPoints(p, slotId);
+  const t = points[0];
   // Thấy được chừng 3,4 m quanh tâm xoay (xa thân xe thì rộng hơn chút)
   const dist = Math.min(24, Math.max(7, (3.4 + 0.15 * gap) / viewFit(width, height)));
   // Đổi hướng sang toạ độ bản đồ: u sang phải, v theo hướng xe
@@ -122,7 +137,7 @@ export function focusPose(p: PreparedScenario, slotId: string, width: number, he
   for (const elev of FOCUS_ELEVS) {
     for (const turn of FOCUS_TURNS) {
       const pose = poseAt(a + turn, elev);
-      if (!poseBlocked(pose)) return pose;
+      if (poseSeesAll(pose, points)) return pose;
     }
   }
   return poseAt(a, FOCUS_ELEVS[0]);

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { toLocal, toWorld } from "../../logic/geometry";
 import { TRUCK } from "../../logic/truck";
-import { buildingBoxes, sightBlocked, treeSpots } from "../../logic/scenery";
-import { focusPose, overviewPose, poseBlocked, slotRelation } from "./camera";
+import { obstacles, sightBlocked, TRAFFIC_LIGHT, treeSpots } from "../../logic/scenery";
+import { TRAFFIC_LIGHT_NB } from "../../logic/world";
+import { focusPoints, focusPose, overviewPose, poseSeesAll, slotRelation } from "./camera";
 import { frameFor, preparedScenarios } from "./logic";
 
 const prepared = preparedScenarios();
@@ -17,7 +18,7 @@ const SCREENS = [
 describe("góc nhìn gần vị trí đã chọn", () => {
   for (const p of prepared) {
     for (const slot of p.scenario.slots) {
-      it.each(SCREENS)(`${p.scenario.id} – ${slot.id} ($name): camera đứng phía ngoài xe đạp điện, không bị cây / nhà che`, ({ w, h }) => {
+      it.each(SCREENS)(`${p.scenario.id} – ${slot.id} ($name): camera đứng phía ngoài xe đạp điện, không bị cây / nhà / cột đèn che`, ({ w, h }) => {
         const pose = focusPose(p, slot.id, w, h);
         const cam = flat(pose.position);
         const tgt = flat(pose.target);
@@ -35,7 +36,8 @@ describe("góc nhìn gần vị trí đã chọn", () => {
         // Camera không nằm trong thân xe, tầm nhìn không bị tán cây / nhà che
         const l = toLocal(cam, p.scenario.front);
         expect(Math.abs(l.u) < TRUCK.halfWidth + 0.5 && l.v < 0.5 && l.v > -TRUCK.length - 0.5).toBe(false);
-        expect(poseBlocked(pose)).toBe(false);
+        // Thấy tâm xoay, đầu bạn ngồi trên xe đạp điện và thân xe container gần bạn nhất
+        expect(poseSeesAll(pose, focusPoints(p, slot.id))).toBe(true);
       });
     }
   }
@@ -84,13 +86,20 @@ describe("góc nhìn toàn cảnh", () => {
 
 describe("kiểm tra vật che tầm nhìn", () => {
   const trees = treeSpots();
-  const boxes = buildingBoxes();
+  const boxes = obstacles();
 
   it("tia đi xuyên tán cây bị che; tia bay cao hơn thì không", () => {
     const t = trees[0];
     const crown = 0.15 + 3.0 * t.s;
     expect(sightBlocked({ x: t.x - 6, y: t.y, h: crown }, { x: t.x + 6, y: t.y, h: crown }, trees, [])).toBe(true);
     expect(sightBlocked({ x: t.x - 6, y: t.y, h: 30 }, { x: t.x + 6, y: t.y, h: 30 }, trees, [])).toBe(false);
+  });
+
+  it("hộp đèn tín hiệu treo trên đường che được camera", () => {
+    const { headX, head } = TRAFFIC_LIGHT;
+    const y = TRAFFIC_LIGHT_NB.y;
+    expect(sightBlocked({ x: headX, y: y + 6, h: head.centerHeight }, { x: headX, y: y - 6, h: head.centerHeight }, [], boxes)).toBe(true);
+    expect(sightBlocked({ x: headX, y: y + 6, h: 1 }, { x: headX, y: y - 6, h: 1 }, [], boxes)).toBe(false);
   });
 
   it("tia đi xuyên nhà bị che; tia dọc tim đường thì không", () => {
