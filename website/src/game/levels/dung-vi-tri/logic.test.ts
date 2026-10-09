@@ -1,9 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { pointInPolygon, rectCorners, toWorld } from "../../logic/geometry";
 import { TRACTOR_RECT, TRAILER_RECT, tractorFrame, trailerFrame } from "../../logic/truck";
-import { BIKE_LENGTH, QUADRANTS, quadrantPolygon, STOP_LINE, STOP_LINE_WIDTH } from "../../logic/world";
+import { zonesAt } from "../../logic/blindZone";
+import { BIKE_LENGTH, NB_WAIT, QUADRANTS, quadrantPolygon, STOP_LINE, STOP_LINE_WIDTH } from "../../logic/world";
 import { LEVEL, POINTS_PER_ROUND, SCENARIOS } from "./config";
-import { initialState, mistakesOf, playbackAt, preparedScenarios, reducer, scoreOf, tracesFor, type GameState } from "./logic";
+import {
+  BIKE_HALF_LENGTH,
+  frameFor,
+  initialState,
+  mistakesOf,
+  playbackAt,
+  preparedScenarios,
+  reducer,
+  scoreOf,
+  tracesFor,
+  type GameState,
+} from "./logic";
 
 describe("màn Đặt đúng vị trí – nội dung khớp hình học", () => {
   const prepared = preparedScenarios();
@@ -37,6 +49,25 @@ describe("màn Đặt đúng vị trí – nội dung khớp hình học", () =>
       expect(p.scenario.front.y, p.scenario.id).toBeLessThanOrEqual(stopEdge - BIKE_LENGTH - 0.3);
       // Xe đạp điện quay cùng hướng xe container (hướng Bắc): bánh trước chưa chạm vạch
       for (const slot of p.scenario.slots) expect(p.slotWorld[slot.id].y + BIKE_LENGTH / 2, `${p.scenario.id} ${slot.id}`).toBeLessThan(stopEdge);
+    }
+  });
+
+  it("chờ đèn: xe container dừng cách đủ xa – xe đạp điện dừng ở vạch ngay trước mũi xe nằm ngoài vùng mù, tài xế thấy", () => {
+    for (const p of prepared.filter((x) => x.scenario.trafficLight)) {
+      expect(p.scenario.front.y, p.scenario.id).toBeCloseTo(NB_WAIT.bigFrontY);
+      const x = p.scenario.front.x;
+      const atLine = [0, BIKE_HALF_LENGTH, -BIKE_HALF_LENGTH].map((d) => ({ x, y: NB_WAIT.bikeY + d }));
+      expect(atLine.flatMap((q) => zonesAt(q, p.start)), p.scenario.id).toEqual([]);
+      // Khung camera / sơ đồ 2D lấy cả vạch dừng: thấy được khoảng cách xe container chừa lại
+      expect(frameFor(p).maxY, p.scenario.id).toBeGreaterThan(-STOP_LINE);
+    }
+  });
+
+  it("“Chen vào sát trước mũi xe”: nằm trong vùng mù phía trước và trên đường xe chạy", () => {
+    for (const id of ["re-phai", "di-thang"]) {
+      const ev = prepared.find((x) => x.scenario.id === id)!.evaluations["truoc-mui"];
+      expect(ev.zones, id).toContain("FRONT");
+      expect(ev.code, id).toBe("IN_TRUCK_PATH");
     }
   });
 

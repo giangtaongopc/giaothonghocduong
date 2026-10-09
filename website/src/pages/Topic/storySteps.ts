@@ -40,15 +40,17 @@ export interface StoryStep {
 }
 
 /**
- * Tư thế gốc: xe lớn ở làn ô tô hướng Bắc, dừng chờ đèn PHÍA SAU một xe đạp điện đang dừng ở vạch dừng – vạch dừng
- * dành cho xe nhỏ dừng trước, xe lớn không dừng sát vạch (world.ts NB_WAIT).
+ * Tư thế gốc: xe lớn ở làn ô tô hướng Bắc, dừng chờ đèn PHÍA SAU chỗ xe đạp điện dừng ở vạch dừng, cách đủ xa để tài
+ * xế nhìn thấy xe đạp điện – vạch dừng dành cho xe nhỏ dừng trước, xe lớn không dừng sát vạch (world.ts NB_WAIT).
  */
 export const STORY_FRONT: Pose = { x: NORTHBOUND.carLaneX, y: NB_WAIT.bigFrontY, theta: NORTH };
 /** Mũi xe ở đâu trong cảnh three.js (z = −y). */
 const Z0 = -STORY_FRONT.y;
 
-/** Bạn đi xe đạp điện dừng chờ đèn ở vạch dừng, ngay trước mũi xe lớn (khung cản trước ở tư thế gốc). */
+/** Bạn đi xe đạp điện dừng chờ đèn ở vạch dừng, phía trước mũi xe lớn (khung cản trước ở tư thế gốc). */
 export const FRONT_BIKE = { u: 0.2, v: NB_WAIT.bikeY - STORY_FRONT.y };
+/** Bạn đi xe đạp điện chen vào khoảng trống ngay sát mũi xe lớn – đuôi xe đạp điện cách cản trước 0,6 m. */
+export const SQUEEZED_BIKE = { u: 0.2, v: 1.5 };
 
 /** Đỉnh mũ bảo hiểm của bạn ngồi trên xe đạp điện (m) – như xe máy của chế độ lái (driverView.motorbikePoints). */
 export const BIKE_HELMET_TOP = 1.72;
@@ -74,12 +76,23 @@ export function frontBikeView(v: BigVehicle, ahead: number): FrontView {
 const FRONT_LABEL: Record<FrontView, string> = {
   hidden: "Tài xế không thấy bạn!",
   helmet: "Tài xế khó thấy bạn!",
-  seen: "Tài xế vẫn thấy bạn",
+  seen: "Tài xế thấy bạn",
 };
 
-function frontBikeRider(id: BigVehicleId): StoryRider {
-  const view = frontBikeView(BIG_VEHICLES[id], FRONT_BIKE.v);
-  return { at: FRONT_BIKE, safe: view === "seen", label: FRONT_LABEL[view] };
+function bikeRider(v: BigVehicle, at: { u: number; v: number }): StoryRider {
+  const view = frontBikeView(v, at.v);
+  return { at, safe: view === "seen", label: FRONT_LABEL[view] };
+}
+
+/**
+ * Bước "Vùng mù phía trước": bạn dừng ở vạch – xe lớn dừng cách xa nên tài xế thấy bạn. Xe cabin cao có thêm một bạn
+ * chen vào sát mũi xe, nằm trong vùng mù; xe cabin thấp thì tài xế vẫn thấy bạn đó nên không vẽ.
+ */
+function frontRiders(id: BigVehicleId): StoryRider[] {
+  const v = BIG_VEHICLES[id];
+  const riders = [bikeRider(v, FRONT_BIKE)];
+  if (frontBikeView(v, SQUEEZED_BIKE.v) !== "seen") riders.push(bikeRider(v, SQUEEZED_BIKE));
+  return riders;
 }
 
 /** Xe tải lùi vào cổng trường (góc Đông Bắc ngã tư): đầu xe quay ra đường (hướng Nam), lùi về hướng Bắc. */
@@ -98,9 +111,9 @@ export const BUS_STOP_KID = { x: 5.3, y: -29.35 };
 
 /**
  * Xe trộn bê tông lăn bánh khi đèn xanh: chờ đèn đỏ `red` giây, nhích lên `distance` mét, đứng `hold` giây rồi lặp.
- * Nhích lên tới sát đuôi xe đạp điện đang dừng ở vạch (khoảng hở lúc chờ 0,5 m) – suýt chạm.
+ * Nhích lên tới sát đuôi xe đạp điện đang chen sát mũi xe (khoảng hở lúc chờ 0,6 m) – suýt chạm.
  */
-export const MOVE_OFF = { red: 1.8, distance: 0.4, hold: 1.8 };
+export const MOVE_OFF = { red: 1.8, distance: 0.5, hold: 1.8 };
 
 /** Tư thế xe (khung cản trước) mà toạ độ (u, v) của các bạn trong một bước bám theo. */
 export function stepBasePose(step: StoryStep): Pose {
@@ -108,6 +121,12 @@ export function stepBasePose(step: StoryStep): Pose {
   if (step.scene === "bus-stop") return BUS_STOP_FRONT;
   return STORY_FRONT;
 }
+
+/** Camera bước xe rẽ phải (container, giường nằm): nhìn xuống góc cua và chỗ bạn chờ phía sau xe – dời theo mũi xe. */
+const TURN_CAMERAS: Pick<StoryStep, "camera" | "cameraPortrait"> = {
+  camera: { position: [22, 38, Z0 + 22.375], target: [7, 0, Z0 + 2.375] },
+  cameraPortrait: { position: [13, 58, Z0 + 30.375], target: [6, 0, Z0 + 8.375] },
+};
 
 // ---------------------------------------------------------------------------
 // Xe container – camera đã căn tránh dãy nhà, tính theo mũi xe (Z0)
@@ -122,7 +141,7 @@ const CONTAINER_STEPS: StoryStep[] = [
     zones: ["FRONT"],
     camera: { position: [-5, 6.5, Z0 - 9.5], target: [1.75, 0.6, Z0 + 0.5] },
     cameraPortrait: { position: [7, 10, Z0 - 14.5], target: [1.75, 0.5, Z0 + 1.5] },
-    riders: [frontBikeRider("container")],
+    riders: frontRiders("container"),
   },
   {
     zones: ["RIGHT"],
@@ -148,8 +167,7 @@ const CONTAINER_STEPS: StoryStep[] = [
     scene: "turn",
     // Xe chỉ rẽ khi đèn xanh (đèn đỏ là cấm đi – Luật 36/2024/QH15, Điều 11). Khúc cua cố định ở góc ngã tư.
     light: "green",
-    camera: { position: [22, 38, 36], target: [7, 0, 16] },
-    cameraPortrait: { position: [13, 58, 44], target: [6, 0, 22] },
+    ...TURN_CAMERAS,
     riders: [{ at: { u: 3.5, v: -21 }, safe: true, label: "Chờ ở đây – an toàn" }],
   },
   {
@@ -192,13 +210,13 @@ function specialStep(id: Exclude<BigVehicleId, "container">): StoryStep {
         ],
       };
     case "xe-tron-be-tong":
-      // Bạn vẫn dừng ở vạch như bước "phía trước"; đèn xanh, xe trộn bê tông phía sau nhích lên sát đuôi xe bạn
+      // Bạn chen vào sát mũi xe như bước "phía trước"; đèn xanh, xe trộn bê tông nhích lên sát đuôi xe bạn
       return {
         zones: ["FRONT"],
         scene: "move-off",
         camera: { position: [-7, 5.5, Z0 - 8], target: [1.9, 1.2, Z0 - 0.5] },
         cameraPortrait: { position: [-5, 9, Z0 - 11], target: [2, 0.8, Z0 - 0.5] },
-        riders: [frontBikeRider(id)],
+        riders: [bikeRider(BIG_VEHICLES[id], SQUEEZED_BIKE)],
       };
     case "xe-bon-xang-dau":
       return {
@@ -228,8 +246,7 @@ function specialStep(id: Exclude<BigVehicleId, "container">): StoryStep {
         zones: ["RIGHT"],
         scene: "turn",
         light: "green",
-        camera: { position: [22, 38, 36], target: [7, 0, 16] },
-        cameraPortrait: { position: [13, 58, 44], target: [6, 0, 22] },
+        ...TURN_CAMERAS,
         riders: [{ at: { u: hw + 2.25, v: -L - 4.5 }, safe: true, label: "Chờ ở đây – an toàn" }],
       };
   }
@@ -268,7 +285,7 @@ function rigidSteps(id: Exclude<BigVehicleId, "container">): StoryStep[] {
       zones: ["FRONT"],
       camera: { position: add(tFront, [-6.75, 5.9, -10], 0.9), target: tFront },
       cameraPortrait: { position: add([1.75, 0.5, Z0 + 1.5], [5.25, 9.5, -16], 0.9), target: [1.75, 0.5, Z0 + 1.5] },
-      riders: [frontBikeRider(id)],
+      riders: frontRiders(id),
     },
     {
       zones: ["RIGHT"],

@@ -20,6 +20,7 @@ import {
   type TruckState,
 } from "../../logic/truck";
 import type { Mistake } from "../../logic/scoring";
+import { STOP_LINE } from "../../logic/world";
 import { POINTS_PER_ROUND, SCENARIOS, type Scenario, type Slot } from "./config";
 
 /** Nửa bề ngang xe đạp điện + người lái (m) – biên an toàn khi xét va chạm. */
@@ -222,6 +223,8 @@ export interface Frame {
 
 export function frameFor(p: PreparedScenario, pad = 3): Frame {
   const pts: Vec2[] = [...Object.values(p.slotWorld)];
+  // Chờ đèn: lấy cả vạch dừng vào khung để thấy xe container dừng cách vạch bao xa
+  if (p.scenario.trafficLight) pts.push({ x: p.scenario.front.x, y: -STOP_LINE });
   for (const c of rectCorners(TRACTOR_RECT)) pts.push(toWorld(c, tractorFrame(p.start)));
   for (const c of rectCorners(TRAILER_RECT)) pts.push(toWorld(c, trailerFrame(p.start)));
   const xs = pts.map((q) => q.x);

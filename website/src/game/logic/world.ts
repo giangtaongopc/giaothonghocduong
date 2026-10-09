@@ -13,19 +13,28 @@ export const CROSSWALK = { near: 10.5, far: 7.6 }; // vạch người đi bộ
 export const BIKE_LENGTH = 1.8;
 
 /**
+ * Khoảng cách từ đuôi xe đạp điện đang dừng ở vạch tới mũi xe lớn dừng phía sau (m). Xe lớn dừng sát sau xe nhỏ thì
+ * cabin cao che khuất, tài xế KHÔNG thấy xe nhỏ – phải chừa khoảng này để xe đạp điện nằm ngoài vùng mù phía trước của
+ * mọi xe lớn trên web (dài nhất: xe trộn bê tông 3,2 m) và tài xế thấy được bạn qua kính chắn gió (có test kiểm tra).
+ */
+export const BIG_WAIT_GAP = 3.5;
+
+/**
  * Chỗ dừng chờ đèn đỏ ở làn hướng Bắc (toạ độ y). Vạch dừng dành cho xe nhỏ dừng trước: xe đạp điện dừng sát vạch,
- * bánh trước cách mép vạch 0,1 m – không đè, không vượt vạch. Xe lớn dừng PHÍA SAU xe đạp điện, cách đuôi xe 0,5 m –
- * xe lớn không dừng sát vạch.
+ * bánh trước cách mép vạch 0,1 m – không đè, không vượt vạch. Xe lớn dừng PHÍA SAU, cách đuôi xe đạp điện
+ * BIG_WAIT_GAP – không dừng sát vạch, không dừng sát xe nhỏ.
  */
 export const NB_WAIT = {
   /** Tâm xe đạp điện. */
   bikeY: -STOP_LINE - STOP_LINE_WIDTH / 2 - 0.1 - BIKE_LENGTH / 2,
   /** Mũi (cản trước) xe lớn. */
-  bigFrontY: -STOP_LINE - STOP_LINE_WIDTH / 2 - 0.1 - BIKE_LENGTH - 0.5,
+  bigFrontY: -STOP_LINE - STOP_LINE_WIDTH / 2 - 0.1 - BIKE_LENGTH - BIG_WAIT_GAP,
 };
 
 /** Đường rẽ phải của xe container (bán kính 14,75 m, đã thử không leo lề) bắt đầu đánh lái khi mũi xe tới đây. */
 export const NB_TURN_FROM_Y = -11.5;
+/** Đường rẽ trái của xe container (bán kính 12 m, đã thử không leo lề) bắt đầu đánh lái khi mũi xe tới đây. */
+export const NB_LEFT_TURN_FROM_Y = -5.25;
 
 /** Tâm các làn hướng Bắc (nhánh phía Nam, x dương). */
 export const NORTHBOUND = {

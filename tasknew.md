@@ -1,4 +1,4 @@
-# VIỆC CẦN LÀM TIẾP (cập nhật 09/10/2026)
+# VIỆC CẦN LÀM TIẾP (cập nhật 10/10/2026)
 
 ### Bạn / thầy cô cần làm
 - [x] **Admin đợt C**: đã cấp 40 tài khoản lớp 12TN11 – THPT Long Mỹ (`CT-LM-12TN11-01 → 40`), in phiếu, đăng nhập học sinh được (09/10/2026).
@@ -14,13 +14,22 @@
 - [ ] Thay nguồn khuyến cáo CSGT (đang lấy qua báo) bằng văn bản chính thức nếu có.
 - [ ] Đọc lại lời 6 xe trong `website/src/content/vehicleBlindSpots.ts`; xem số đo ước lượng trong `website/src/game/logic/bigVehicles.ts`.
 - [ ] Duyệt lựa chọn của Claude: tên xe, kích thước vùng mù, không vẽ logo hãng, mặc định phần "Thử tính" (xe trộn bê tông, cao 1,5 m).
-- [ ] Xem bước "Vùng mù phía trước" của xe tải, xe buýt, xe giường nằm: nhãn **"Tài xế vẫn thấy bạn"** (cabin/kính thấp – đúng phép tính phần "Thử tính"). Muốn ghi "không thấy" như container thì phải nới vùng mù phía trước, sẽ lệch phần "Thử tính".
+- [ ] Xem lại khoảng cách xe lớn chờ đèn (sửa 10/10, mục ngay dưới): màn "Đặt đúng vị trí" và bước "Vùng mù phía trước" của 6 xe. Muốn xe lùi xa hơn / gần hơn thì chỉ đổi `BIG_WAIT_GAP`.
 
 ### Claude làm được tiếp (khi bạn bảo)
 - [ ] Đối chiếu pháp lý 6 bài Kiến thức (`lessons.ts` đang `checked: null`).
 - [ ] Màn 1 "Ngồi ghế tài xế" và màn 3 "Đến trường an toàn".
 - [ ] Thi nhóm (xem `Doc/tinhnangnhom.md`).
 - [ ] (Tuỳ chọn) Mô phỏng méo hình gương cầu lồi.
+
+---
+
+# Xe lớn chờ đèn dừng cách xa để tài xế thấy xe máy – sửa 10/10/2026
+- Góp ý: màn "Đặt đúng vị trí", tình huống 1 (container rẽ phải) – xe container vẫn đứng sát xe đạp điện ở vạch (chỉ hở 0,5 m), "xe gì không có khoảng cách mà thấy được xe máy".
+- Quy tắc mới: xe đạp điện dừng ở vạch, xe lớn dừng phía sau **cách đuôi xe đạp điện 3,5 m** (`BIG_WAIT_GAP` trong `website/src/game/logic/world.ts`) – dài hơn vùng mù phía trước của mọi xe lớn trên web (dài nhất: xe trộn bê tông 3,2 m). Mũi xe lớn cách mép vạch dừng 5,4 m. Test kiểm tra: xe đạp điện ở vạch nằm ngoài vùng mù của cả 6 xe, tài xế thấy được mặt bạn (cùng phép tam giác đồng dạng của phần "Thử tính").
+- Màn **"Đặt đúng vị trí"**: 3 tình huống chờ đèn dùng chung chỗ dừng mới (rẽ phải, đi thẳng, rẽ trái). Ô "Chen lên trước mũi xe" đổi tên **"Chen vào sát trước mũi xe"** – nằm ngay sát cản trước, trong vùng mù phía trước, xe chạy tới là chạm. Rẽ phải: 2 ô bên phải dời sát thân xe hơn (xe chờ xa góc cua nên chỉ chỗ sát thân mới bị thùng xe quét – test kiểm tra). Camera 3D và sơ đồ 2D lấy cả vạch dừng vào khung để thấy khoảng cách.
+- Trang **Điểm mù**, bước "Vùng mù phía trước": bạn dừng ở vạch → vòng xanh **"Tài xế thấy bạn"** (cả 6 xe). Container, xe trộn bê tông, xe bồn có thêm một bạn chen vào sát mũi xe → vòng đỏ "Tài xế không thấy bạn!" / "Tài xế khó thấy bạn!". Xe tải nhỏ, xe buýt, giường nằm (cabin/kính thấp) tài xế thấy cả bạn sát mũi xe nên không vẽ thêm. Xe trộn bê tông lúc đèn xanh: bạn chen sát mũi xe, xe nhích lên 0,5 m suýt chạm. Camera bước "Khi xe rẽ" (container, giường nằm) dời theo xe.
+- `npm test` → 279/279 · `npm run build` → qua. Đã chụp kiểm tra 3D, 2D, màn hình điện thoại.
 
 ---
 

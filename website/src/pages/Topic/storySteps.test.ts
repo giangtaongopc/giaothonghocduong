@@ -14,6 +14,7 @@ import {
   GATE_FRONT,
   GATE_REVERSE,
   MOVE_OFF,
+  SQUEEZED_BIKE,
   STORY_FRONT,
   stepBasePose,
   storySteps,
@@ -110,7 +111,19 @@ describe("kịch bản câu chuyện 3D", () => {
     }
   });
 
-  it("bạn đi xe đạp điện dừng ở vạch trước mũi xe: lời nhãn khớp phép tính tam giác đồng dạng (phần “Thử tính”)", () => {
+  it("xe lớn dừng cách xa xe đạp điện ở vạch: xe đạp điện nằm ngoài vùng mù của cả 6 xe, tài xế thấy bạn", () => {
+    for (const id of BIG_VEHICLE_IDS) {
+      const v = BIG_VEHICLES[id];
+      // Mũi, giữa, đuôi xe đạp điện dừng ở vạch
+      for (const d of [BIKE_LENGTH / 2, 0, -BIKE_LENGTH / 2]) {
+        const p = toWorld({ u: FRONT_BIKE.u, v: FRONT_BIKE.v + d }, STORY_FRONT);
+        expect(vehicleZonesAt(p, STORY_FRONT, v), `${id} (${d})`).toEqual([]);
+      }
+      expect(frontBikeView(v, FRONT_BIKE.v), id).toBe("seen");
+    }
+  });
+
+  it("bước “Vùng mù phía trước”: bạn ở vạch được thấy; bạn chen sát mũi xe – lời nhãn khớp phép tính tam giác đồng dạng (phần “Thử tính”)", () => {
     // Cabin cao: khuất cả đỉnh mũ bảo hiểm. Xe bồn: chỉ lộ đỉnh mũ. Cabin thấp, kính thấp: tài xế vẫn thấy đầu bạn.
     const want: Record<(typeof BIG_VEHICLE_IDS)[number], FrontView> = {
       container: "hidden",
@@ -122,14 +135,16 @@ describe("kịch bản câu chuyện 3D", () => {
     };
     for (const id of BIG_VEHICLE_IDS) {
       const v = BIG_VEHICLES[id];
-      expect(frontBikeView(v, FRONT_BIKE.v), id).toBe(want[id]);
-      const r = storySteps(id)[1].riders?.[0];
-      expect(r?.at, id).toEqual(FRONT_BIKE);
-      expect(r?.kind ?? "bike", id).toBe("bike");
-      expect(r?.safe, id).toBe(want[id] === "seen");
+      const riders = storySteps(id)[1].riders ?? [];
+      expect(riders[0], id).toMatchObject({ at: FRONT_BIKE, safe: true });
+      expect(frontBikeView(v, SQUEEZED_BIKE.v), id).toBe(want[id]);
+      // Cabin thấp: tài xế thấy cả bạn chen sát mũi xe → không vẽ bạn đó
+      if (want[id] === "seen") expect(riders, id).toHaveLength(1);
+      else expect(riders[1], id).toMatchObject({ at: SQUEEZED_BIKE, safe: false });
+      for (const r of riders) expect(r.kind ?? "bike", id).toBe("bike");
       // Phần "Thử tính" nói cùng một điều với bạn cao 1,5 m: cabin thấp thì thấy được đầu bạn ngay sát mũi xe
       if (want[id] === "seen") expect(frontHiddenDistance(v, BIKE_FACE), id).toBe(0);
-      else expect(frontHiddenDistance(v, BIKE_FACE), id).toBeGreaterThan(FRONT_BIKE.v);
+      else expect(frontHiddenDistance(v, BIKE_FACE), id).toBeGreaterThan(SQUEEZED_BIKE.v);
     }
   });
 
