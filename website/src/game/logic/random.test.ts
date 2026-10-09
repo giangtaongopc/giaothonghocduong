@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Rng, seeded } from "./random";
 
 describe("random (mulberry32)", () => {
-  // Khoá cứng dãy số: World.tsx dùng seeded(7) cho cây và seeded(42) cho nhà ở trang chuyên đề.
+  // Khoá cứng dãy số: scenery.ts dùng seeded(7) cho cây và seeded(42) cho nhà ở trang chuyên đề và màn chơi.
   // Đổi thuật toán sẽ làm cảnh /chuyen-de/diem-mu khác đi → test này phải báo.
   it("giữ nguyên dãy số cũ của cảnh 3D", () => {
     const r7 = seeded(7);

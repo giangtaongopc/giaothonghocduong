@@ -17,12 +17,9 @@ interface Props {
   offset?: { x: number; y: number };
 }
 
-/** Camera bay mượt tới tư thế đích. */
-export function CameraRig({ pose, lambda = 2.5, instant = false, offset }: Props) {
+/** Dịch khung hình (tỉ lệ chiều rộng / chiều cao) để chừa chỗ cho bảng chữ đè lên canvas. */
+export function useViewOffset(offset?: { x: number; y: number }) {
   const { camera, size } = useThree();
-  const look = useRef(new THREE.Vector3(...pose.target));
-  const first = useRef(true);
-
   useEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
     if (offset && (offset.x !== 0 || offset.y !== 0)) {
@@ -32,6 +29,14 @@ export function CameraRig({ pose, lambda = 2.5, instant = false, offset }: Props
     }
     cam.updateProjectionMatrix();
   }, [camera, size.width, size.height, offset?.x, offset?.y, offset]);
+}
+
+/** Camera bay mượt tới tư thế đích. */
+export function CameraRig({ pose, lambda = 2.5, instant = false, offset }: Props) {
+  const { camera } = useThree();
+  const look = useRef(new THREE.Vector3(...pose.target));
+  const first = useRef(true);
+  useViewOffset(offset);
 
   useFrame((_, dt) => {
     const [px, py, pz] = pose.position;

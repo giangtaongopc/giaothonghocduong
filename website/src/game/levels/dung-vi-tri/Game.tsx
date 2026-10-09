@@ -1,8 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
-import { ArrowRight, CircleCheck, FastForward, Lightbulb, Monitor, Box, TriangleAlert, X } from "lucide-react";
+import {
+  ArrowRight,
+  Bike,
+  Box,
+  CircleCheck,
+  FastForward,
+  Lightbulb,
+  Map as MapIcon,
+  Monitor,
+  RotateCcw,
+  RotateCw,
+  TriangleAlert,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 import type { GameProps } from "../../LevelShell";
 import { SafeCanvas } from "../../components/SafeCanvas";
+import type { ViewCommand, ViewCommandKind } from "../../components/ViewControls";
 import { ZONE_INFO } from "../../logic/blindZone";
 import { hasWebGL, prefersReducedMotion } from "@/lib/webgl";
 import { Button } from "@/components/ui";
@@ -11,6 +27,13 @@ import { mistakesOf, preparedScenarios, scoreOf } from "./logic";
 import { createDungViTriStore } from "./store";
 import { DungViTriScene } from "./Scene";
 import { DungViTriBoard } from "./Board2D";
+
+const VIEW_BTN =
+  "inline-flex size-11 items-center justify-center rounded-full bg-white text-ink shadow-md ring-1 ring-ink/10 hover:bg-cream";
+
+function viewTab(on: boolean) {
+  return `inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-bold disabled:opacity-40 ${on ? "bg-ink text-white" : "text-ink hover:bg-cream"}`;
+}
 
 const SIGNAL_TEXT = {
   right: "Đèn xanh! Xe container bắt đầu rẽ phải…",
@@ -33,6 +56,12 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
   const [reduced] = useState(prefersReducedMotion);
   const skipRef = useRef(false);
   const finished = useRef(false);
+  // Góc nhìn 3D: toàn cảnh hoặc nhìn gần vị trí đang chọn (kéo xoay 360°, phóng to / thu nhỏ)
+  const [view, setView] = useState<"overview" | "focus">("overview");
+  const [viewReset, setViewReset] = useState(0);
+  const [viewCommand, setViewCommand] = useState<ViewCommand | null>(null);
+  const [triedControls, setTriedControls] = useState(false);
+  const [touch] = useState(() => typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches === true);
 
   useEffect(() => {
     if (state.phase === "done" && !finished.current) {
@@ -62,7 +91,28 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
     [dispatch, reduced],
   );
 
-  const select = useCallback((id: string) => dispatch({ type: "select", slotId: id }), [dispatch]);
+  /** Chọn vị trí → camera bay tới nhìn gần vị trí đó (bấm lại đúng ô đó: về góc nhìn mặc định của ô). */
+  const select = useCallback(
+    (id: string) => {
+      dispatch({ type: "select", slotId: id });
+      setView("focus");
+      setViewReset((k) => k + 1);
+    },
+    [dispatch],
+  );
+  const onUserControl = useCallback(() => setTriedControls(true), []);
+
+  function showView(next: "overview" | "focus") {
+    setView(next);
+    setViewReset((k) => k + 1);
+  }
+  function viewCmd(kind: ViewCommandKind) {
+    setViewCommand((c) => ({ id: (c?.id ?? 0) + 1, kind }));
+  }
+  function nextRound() {
+    dispatch({ type: "next" });
+    setView("overview");
+  }
 
   function exit() {
     if (window.confirm("Thoát màn chơi? Lượt này sẽ không được tính điểm.")) onExit();
@@ -105,6 +155,10 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
             onPlaybackDone={handlePlaybackDone}
             skipRef={skipRef}
             reducedMotion={reduced}
+            view={view}
+            viewReset={viewReset}
+            viewCommand={viewCommand}
+            onUserControl={onUserControl}
           />
         </SafeCanvas>
       ) : (
@@ -112,6 +166,45 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
       )}
 
       {flash > 0 && <div key={flash} className="pointer-events-none absolute inset-0 bg-danger/40 opacity-0 animate-flash" aria-hidden />}
+
+      {/* Điều khiển góc nhìn 3D – nằm trong phần cảnh còn trống (trên bảng dưới / bên trái bảng phải) */}
+      {mode === "3d" && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-[46%] top-16 md:bottom-0 md:right-[432px]">
+          {!triedControls && (
+            <p className="absolute bottom-[4.25rem] left-3 max-w-[calc(100%-5.5rem)] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm">
+              {touch ? "Vuốt để xoay 360° · chụm 2 ngón để lại gần, ra xa" : "Kéo chuột để xoay 360° · lăn chuột để lại gần, ra xa"}
+            </p>
+          )}
+          <div role="group" aria-label="Góc nhìn" className="pointer-events-auto absolute bottom-3 left-3 flex gap-1 rounded-full bg-white p-1 shadow-md ring-1 ring-ink/10">
+            <button type="button" aria-pressed={view === "overview"} onClick={() => showView("overview")} className={viewTab(view === "overview")}>
+              <MapIcon className="size-4" aria-hidden /> Toàn cảnh
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === "focus"}
+              disabled={!selectedSlot}
+              onClick={() => showView("focus")}
+              className={viewTab(view === "focus")}
+            >
+              <Bike className="size-4" aria-hidden /> {selectedSlot ? `Vị trí ${scenario.slots.indexOf(selectedSlot) + 1}` : "Vị trí"}
+            </button>
+          </div>
+          <div className="pointer-events-auto absolute bottom-3 right-3 flex flex-col gap-2">
+            <button type="button" aria-label="Lại gần" onClick={() => viewCmd("in")} className={VIEW_BTN}>
+              <ZoomIn className="size-5" aria-hidden />
+            </button>
+            <button type="button" aria-label="Ra xa" onClick={() => viewCmd("out")} className={VIEW_BTN}>
+              <ZoomOut className="size-5" aria-hidden />
+            </button>
+            <button type="button" aria-label="Xoay sang trái" onClick={() => viewCmd("left")} className={VIEW_BTN}>
+              <RotateCcw className="size-5" aria-hidden />
+            </button>
+            <button type="button" aria-label="Xoay sang phải" onClick={() => viewCmd("right")} className={VIEW_BTN}>
+              <RotateCw className="size-5" aria-hidden />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Thanh trên cùng */}
       <header className="absolute inset-x-0 top-0 flex h-16 items-center gap-2 bg-gradient-to-b from-white/95 to-white/70 px-2 backdrop-blur md:px-4">
@@ -240,7 +333,7 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
             </p>
             <p className="text-sm text-muted">Vòng tròn xanh: vị trí an toàn · vòng tròn đỏ: vị trí nguy hiểm.</p>
             <div className="sticky -bottom-4 -mx-4 bg-white px-4 pb-1 pt-2 md:static md:mx-0 md:p-0">
-              <Button size="lg" className="w-full" onClick={() => dispatch({ type: "next" })}>
+              <Button size="lg" className="w-full" onClick={nextRound}>
                 {isLast ? "Xem kết quả" : "Tình huống tiếp"} <ArrowRight className="size-5" aria-hidden />
               </Button>
             </div>

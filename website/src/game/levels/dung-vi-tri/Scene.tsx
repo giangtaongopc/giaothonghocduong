@@ -8,13 +8,14 @@ import { World } from "../../components/World";
 import { Truck } from "../../components/Truck";
 import { Scooter } from "../../components/Scooter";
 import { ZoneMeshes, useZoneFade, useZoneMaterials } from "../../components/BlindZoneMeshes";
-import { CameraRig, type CameraPose } from "../../components/CameraRig";
+import { ViewControls, type ViewCommand } from "../../components/ViewControls";
 import { SceneLights } from "../../components/SafeCanvas";
 import { headingToRotY } from "../../components/three-utils";
 import { NumberBadge, type BadgeVariant } from "../../components/Sprites";
 import type { TruckState } from "../../logic/truck";
-import { frameFor, playbackAt, tracesFor, type Phase, type PreparedScenario } from "./logic";
+import { playbackAt, tracesFor, type Phase, type PreparedScenario } from "./logic";
 import { viewLayout } from "./layout";
+import { focusPose, overviewPose } from "./camera";
 
 interface Props {
   prepared: PreparedScenario;
@@ -24,13 +25,30 @@ interface Props {
   onPlaybackDone: (hit: boolean) => void;
   skipRef: RefObject<boolean>;
   reducedMotion: boolean;
+  /** Toàn cảnh, hay nhìn gần vị trí đang chọn (xoay 360°, phóng to / thu nhỏ). */
+  view: "overview" | "focus";
+  /** Tăng lên → camera bay lại góc nhìn mặc định của chế độ đang xem. */
+  viewReset: number;
+  viewCommand: ViewCommand | null;
+  onUserControl: () => void;
 }
 
-/** Camera nhìn từ phía Nam, hơi lệch Đông, chếch xuống ~62°. */
-const CAM_ELEV = THREE.MathUtils.degToRad(62);
-const CAM_DIR = new THREE.Vector3(0.18, Math.sin(CAM_ELEV), Math.cos(CAM_ELEV)).normalize();
+/** Kéo quá chừng này (px) thì là xoay camera, không phải bấm chọn ô. */
+const DRAG_PX = 8;
 
-export function DungViTriScene({ prepared, phase, selected, onSelect, onPlaybackDone, skipRef, reducedMotion }: Props) {
+export function DungViTriScene({
+  prepared,
+  phase,
+  selected,
+  onSelect,
+  onPlaybackDone,
+  skipRef,
+  reducedMotion,
+  view,
+  viewReset,
+  viewCommand,
+  onUserControl,
+}: Props) {
   const truck = useRef<TruckState>(prepared.start);
   const clock = useRef(0);
   const fired = useRef(false);
@@ -68,19 +86,15 @@ export function DungViTriScene({ prepared, phase, selected, onSelect, onPlayback
     }
   });
 
-  const pose = useMemo<CameraPose>(() => {
-    const fr = frameFor(prepared);
-    const L = viewLayout(size.width, size.height);
-    const tanV = Math.tan(THREE.MathUtils.degToRad(45 / 2));
-    const tanH = tanV * (size.width / size.height);
-    // Bề ngang (Đông–Tây) và bề dọc (Bắc–Nam, bị co theo góc nhìn) phải cùng lọt vùng trống
-    const halfW = (fr.maxX - fr.minX) / 2;
-    const halfD = ((fr.maxY - fr.minY) / 2) * Math.sin(CAM_ELEV);
-    const dist = Math.max(halfW / (tanH * L.visibleX), halfD / (tanV * L.visibleY)) * 1.05;
-    const target = new THREE.Vector3(fr.cx, 0, -fr.cy);
-    const pos = target.clone().addScaledVector(CAM_DIR, dist);
-    return { position: [pos.x, pos.y, pos.z], target: [target.x, target.y, target.z] };
-  }, [prepared, size.width, size.height]);
+  // Gần vị trí: camera đứng phía ngoài xe đạp điện nhìn vào xe container; toàn cảnh: nhìn từ trên cao xuống ngã tư
+  const focusing = view === "focus" && selected !== null;
+  const pose = useMemo(
+    () => (focusing ? focusPose(prepared, selected, size.width, size.height) : overviewPose(prepared, size.width, size.height)),
+    [focusing, prepared, selected, size.width, size.height],
+  );
+  const poseKey = focusing
+    ? `gan:${scenario.id}:${selected}:${viewReset}`
+    : `toan-canh:${scenario.id}:${size.width}x${size.height}:${viewReset}`;
 
   const layout = viewLayout(size.width, size.height);
   const traces = useMemo(() => (phase === "feedback" ? tracesFor(prepared, selected) : null), [phase, prepared, selected]);
@@ -91,7 +105,14 @@ export function DungViTriScene({ prepared, phase, selected, onSelect, onPlayback
   return (
     <>
       <SceneLights target={[pose.target[0], 0, pose.target[2]]} />
-      <CameraRig pose={pose} instant={reducedMotion} lambda={2.4} offset={layout.offset} />
+      <ViewControls
+        pose={pose}
+        poseKey={poseKey}
+        command={viewCommand}
+        instant={reducedMotion}
+        offset={layout.offset}
+        onUserControl={onUserControl}
+      />
       <World light={light} />
       <Truck
         stateRef={truck}
@@ -122,7 +143,15 @@ export function DungViTriScene({ prepared, phase, selected, onSelect, onPlayback
             <mesh
               rotation={[-Math.PI / 2, 0, 0]}
               position={[0, 0.07, 0]}
-              onClick={phase === "choose" ? (e) => (e.stopPropagation(), onSelect(slot.id)) : undefined}
+              onClick={
+                phase === "choose"
+                  ? (e) => {
+                      if (e.delta > DRAG_PX) return;
+                      e.stopPropagation();
+                      onSelect(slot.id);
+                    }
+                  : undefined
+              }
             >
               <ringGeometry args={[0.8, 1.05, 32]} />
               <meshBasicMaterial color={ring} transparent opacity={phase === "choose" || isSel || phase === "feedback" ? 0.95 : 0.4} />

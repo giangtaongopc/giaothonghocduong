@@ -16,7 +16,8 @@ import {
   STOP_LINE_WIDTH,
   TRAFFIC_LIGHT_NB,
 } from "../logic/world";
-import { makeLabelTexture, seeded } from "./three-utils";
+import { BUILDING_COLORS, buildingBoxes, TREE, treeSpots } from "../logic/scenery";
+import { makeLabelTexture } from "./three-utils";
 
 const SIDEWALK_W = SIDEWALK;
 
@@ -123,28 +124,15 @@ function Quadrants() {
 function Trees() {
   const trunkRef = useRef<THREE.InstancedMesh>(null);
   const crownRef = useRef<THREE.InstancedMesh>(null);
-  const spots = useMemo(() => {
-    const pts: { x: number; y: number; s: number }[] = [];
-    const rnd = seeded(7);
-    const side = ROAD_HALF + SIDEWALK_W / 2 + 0.6;
-    for (let t = 18; t < ROAD_EXTENT - 4; t += 9) {
-      for (const s of [1, -1]) {
-        for (const k of [1, -1]) {
-          pts.push({ x: k * side, y: s * t, s: 0.8 + rnd() * 0.5 });
-          pts.push({ x: s * t, y: k * side, s: 0.8 + rnd() * 0.5 });
-        }
-      }
-    }
-    return pts;
-  }, []);
+  const spots = useMemo(() => treeSpots(), []);
 
   useLayoutEffect(() => {
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     spots.forEach((p, i) => {
-      m.compose(new THREE.Vector3(p.x, 0.15 + 1.1 * p.s, -p.y), q, new THREE.Vector3(p.s, p.s, p.s));
+      m.compose(new THREE.Vector3(p.x, TREE.base + TREE.trunkCenter * p.s, -p.y), q, new THREE.Vector3(p.s, p.s, p.s));
       trunkRef.current?.setMatrixAt(i, m);
-      m.compose(new THREE.Vector3(p.x, 0.15 + 3.0 * p.s, -p.y), q, new THREE.Vector3(p.s, p.s, p.s));
+      m.compose(new THREE.Vector3(p.x, TREE.base + TREE.crownCenter * p.s, -p.y), q, new THREE.Vector3(p.s, p.s, p.s));
       crownRef.current?.setMatrixAt(i, m);
     });
     if (trunkRef.current) trunkRef.current.instanceMatrix.needsUpdate = true;
@@ -158,46 +146,18 @@ function Trees() {
         <meshStandardMaterial color="#8A5A3B" roughness={1} />
       </instancedMesh>
       <instancedMesh ref={crownRef} args={[undefined, undefined, spots.length]} castShadow>
-        <icosahedronGeometry args={[1.5, 0]} />
+        <icosahedronGeometry args={[TREE.crownRadius, 0]} />
         <meshStandardMaterial color="#5FAF4E" roughness={0.9} flatShading />
       </instancedMesh>
     </>
   );
 }
 
-export const BUILDING_COLORS = ["#F4E1C1", "#E9D5B7", "#F7EFD8", "#DDE7EE", "#F2D7C9", "#E4E9D6", "#EADFF0"];
+export { BUILDING_COLORS };
 
 function Buildings() {
   const ref = useRef<THREE.InstancedMesh>(null);
-  const items = useMemo(() => {
-    const rnd = seeded(42);
-    const out: { x: number; y: number; w: number; d: number; h: number; c: string }[] = [];
-    const quads: [number, number][] = [
-      [1, -1],
-      [-1, 1],
-      [-1, -1],
-      [1, 1],
-    ];
-    for (const [sx, sy] of quads) {
-      for (const along of ["x", "y"] as const) {
-        let t = sx === 1 && sy === 1 && along === "y" ? 32 : 26;
-        while (t < ROAD_EXTENT - 8) {
-          const w = 6 + rnd() * 6;
-          const d = 7 + rnd() * 4;
-          const h = 5 + rnd() * 10;
-          const c = BUILDING_COLORS[Math.floor(rnd() * BUILDING_COLORS.length)];
-          const back = ROAD_HALF + SIDEWALK_W + 2 + d / 2;
-          const isSchoolSide = sx === 1 && sy === 1 && along === "x" && t < SCHOOL.x + SCHOOL.w / 2 + 4;
-          if (!isSchoolSide) {
-            if (along === "x") out.push({ x: sx * (t + w / 2), y: sy * back, w, d, h, c });
-            else out.push({ x: sx * back, y: sy * (t + w / 2), w: d, d: w, h, c });
-          }
-          t += w + 1.5 + rnd() * 3;
-        }
-      }
-    }
-    return out;
-  }, []);
+  const items = useMemo(() => buildingBoxes(), []);
 
   useLayoutEffect(() => {
     const mesh = ref.current;

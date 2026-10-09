@@ -110,6 +110,8 @@ export function NumberBadge({ text, variant, position, px = 40, onClick }: Badge
       onClick={
         onClick
           ? (e: ThreeEvent<MouseEvent>) => {
+              // Kéo để xoay camera thì không tính là bấm
+              if (e.delta > 8) return;
               e.stopPropagation();
               onClick();
             }

@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+import { toLocal, toWorld } from "../../logic/geometry";
+import { TRUCK } from "../../logic/truck";
+import { buildingBoxes, sightBlocked, treeSpots } from "../../logic/scenery";
+import { focusPose, overviewPose, poseBlocked, slotRelation } from "./camera";
+import { frameFor, preparedScenarios } from "./logic";
+
+const prepared = preparedScenarios();
+const flat = (p: [number, number, number]) => ({ x: p[0], y: -p[2] });
+
+/** Máy tính và điện thoại dọc. */
+const SCREENS = [
+  { name: "máy tính", w: 1366, h: 768 },
+  { name: "điện thoại", w: 390, h: 844 },
+];
+
+describe("góc nhìn gần vị trí đã chọn", () => {
+  for (const p of prepared) {
+    for (const slot of p.scenario.slots) {
+      it.each(SCREENS)(`${p.scenario.id} – ${slot.id} ($name): camera đứng phía ngoài xe đạp điện, không bị cây / nhà che`, ({ w, h }) => {
+        const pose = focusPose(p, slot.id, w, h);
+        const cam = flat(pose.position);
+        const tgt = flat(pose.target);
+        const bike = toWorld(slot.at, p.scenario.front);
+        const body = toWorld(slotRelation(slot.at).closest, p.scenario.front);
+        // Xa vừa phải, chếch xuống (không nằm sát mặt đường, không nhìn thẳng từ trên xuống)
+        const horiz = Math.hypot(cam.x - tgt.x, cam.y - tgt.y);
+        expect(horiz).toBeGreaterThanOrEqual(5);
+        expect(horiz).toBeLessThanOrEqual(24);
+        const elev = Math.atan2(pose.position[1] - pose.target[1], horiz);
+        expect(elev).toBeGreaterThan(0.4);
+        expect(elev).toBeLessThan(0.8);
+        // Xe đạp điện nằm giữa camera và thân xe container: camera ở phía bên kia xe đạp điện
+        expect((cam.x - bike.x) * (bike.x - body.x) + (cam.y - bike.y) * (bike.y - body.y)).toBeGreaterThan(0);
+        // Camera không nằm trong thân xe, tầm nhìn không bị tán cây / nhà che
+        const l = toLocal(cam, p.scenario.front);
+        expect(Math.abs(l.u) < TRUCK.halfWidth + 0.5 && l.v < 0.5 && l.v > -TRUCK.length - 0.5).toBe(false);
+        expect(poseBlocked(pose)).toBe(false);
+      });
+    }
+  }
+
+  it("điện thoại dọc: camera lùi xa hơn máy tính để vẫn thấy cả xe đạp điện lẫn đầu xe", () => {
+    const p = prepared[0];
+    const d = (w: number, h: number) => {
+      const pose = focusPose(p, "truoc-mui", w, h);
+      return Math.hypot(...([0, 1, 2] as const).map((i) => pose.position[i] - pose.target[i]));
+    };
+    expect(d(390, 844)).toBeGreaterThan(1.6 * d(1366, 768));
+  });
+
+  it("rẽ phải: ô sát trước mũi xe nhìn từ phía trước, ô bên hông nhìn ngang hông, ô phía sau nhìn từ phía sau", () => {
+    const p = prepared.find((x) => x.scenario.id === "re-phai")!;
+    const local = (id: string) => toLocal(flat(focusPose(p, id, 1366, 768).position), p.scenario.front);
+    const at = (id: string) => p.scenario.slots.find((s) => s.id === id)!.at;
+    expect(local("truoc-mui").v).toBeGreaterThan(at("truoc-mui").v + 4);
+    expect(local("canh-cabin").u).toBeGreaterThan(at("canh-cabin").u + 4);
+    expect(local("cho-noi").u).toBeGreaterThan(at("cho-noi").u + 4);
+    expect(local("phia-sau").v).toBeLessThan(at("phia-sau").v - 4);
+  });
+
+  it("phía của ô so với xe", () => {
+    expect(slotRelation({ u: 0.3, v: 1.3 }).side).toBe("front");
+    expect(slotRelation({ u: 2.2, v: -0.8 }).side).toBe("right");
+    expect(slotRelation({ u: -2.0, v: -7 }).side).toBe("left");
+    expect(slotRelation({ u: 3.5, v: -21 }).side).toBe("rear");
+  });
+});
+
+describe("góc nhìn toàn cảnh", () => {
+  it("nhìn từ phía Nam xuống tâm khung (xe + các ô + vạch dừng), chếch khoảng 60°", () => {
+    for (const p of prepared) {
+      const pose = overviewPose(p, 1366, 768);
+      const fr = frameFor(p);
+      expect(pose.target).toEqual([fr.cx, 0, -fr.cy]);
+      const [dx, dy, dz] = [0, 1, 2].map((i) => pose.position[i] - pose.target[i]);
+      expect(dz).toBeGreaterThan(0); // camera ở phía Nam (z = −y)
+      const elev = (Math.atan2(dy, Math.hypot(dx, dz)) * 180) / Math.PI;
+      expect(elev).toBeGreaterThan(55);
+      expect(elev).toBeLessThan(65);
+    }
+  });
+});
+
+describe("kiểm tra vật che tầm nhìn", () => {
+  const trees = treeSpots();
+  const boxes = buildingBoxes();
+
+  it("tia đi xuyên tán cây bị che; tia bay cao hơn thì không", () => {
+    const t = trees[0];
+    const crown = 0.15 + 3.0 * t.s;
+    expect(sightBlocked({ x: t.x - 6, y: t.y, h: crown }, { x: t.x + 6, y: t.y, h: crown }, trees, [])).toBe(true);
+    expect(sightBlocked({ x: t.x - 6, y: t.y, h: 30 }, { x: t.x + 6, y: t.y, h: 30 }, trees, [])).toBe(false);
+  });
+
+  it("tia đi xuyên nhà bị che; tia dọc tim đường thì không", () => {
+    const b = boxes[0];
+    expect(sightBlocked({ x: b.x - b.w, y: b.y, h: 2 }, { x: b.x + b.w, y: b.y, h: 2 }, [], boxes)).toBe(true);
+    expect(sightBlocked({ x: 0, y: -40, h: 5 }, { x: 0, y: 40, h: 5 }, trees, boxes)).toBe(false);
+  });
+});

@@ -15,12 +15,23 @@
 - [ ] Đọc lại lời 6 xe trong `website/src/content/vehicleBlindSpots.ts`; xem số đo ước lượng trong `website/src/game/logic/bigVehicles.ts`.
 - [ ] Duyệt lựa chọn của Claude: tên xe, kích thước vùng mù, không vẽ logo hãng, mặc định phần "Thử tính" (xe trộn bê tông, cao 1,5 m).
 - [ ] Xem lại khoảng cách xe lớn chờ đèn (sửa 10/10, mục ngay dưới): màn "Đặt đúng vị trí" và bước "Vùng mù phía trước" của 6 xe. Muốn xe lùi xa hơn / gần hơn thì chỉ đổi `BIG_WAIT_GAP`.
+- [ ] Thử góc nhìn 360° của màn "Đặt đúng vị trí" trên điện thoại thật: vuốt để xoay, chụm 2 ngón để lại gần / ra xa, nút "Toàn cảnh" / "Vị trí".
 
 ### Claude làm được tiếp (khi bạn bảo)
 - [ ] Đối chiếu pháp lý 6 bài Kiến thức (`lessons.ts` đang `checked: null`).
 - [ ] Màn 1 "Ngồi ghế tài xế" và màn 3 "Đến trường an toàn".
 - [ ] Thi nhóm (xem `Doc/tinhnangnhom.md`).
 - [ ] (Tuỳ chọn) Mô phỏng méo hình gương cầu lồi.
+
+---
+
+# Màn "Đặt đúng vị trí": góc nhìn 360° quanh từng vị trí – 10/10/2026
+- Góp ý: chọn ô số 2 (sát trước mũi xe) mà camera vẫn nhìn từ trên cao phía sau xe → cabin che mất xe đạp điện, khó hình dung. Muốn nhìn từ phía trước / ngang hông, xoay 360° ở từng vị trí, kéo xa ra – sát vô.
+- Chọn một vị trí (bấm nút bên phải hoặc bấm số trên cảnh) → camera bay tới nhìn gần vị trí đó: ô trước mũi xe nhìn từ phía trước, ô bên hông nhìn ngang hông, ô phía sau nhìn từ phía sau (camera đứng phía ngoài xe đạp điện, nhìn vào xe container). Góc mặc định tự tránh tán cây / nhà che; khoảng cách tự tính theo phần màn hình còn trống (điện thoại lùi xa gấp đôi máy tính).
+- Kéo (vuốt) để xoay 360°, chụm 2 ngón hoặc lăn chuột để lại gần / ra xa; thêm nút + / − / xoay trái / xoay phải; nút "Toàn cảnh" ↔ "Vị trí N". Lời nhắc cách xoay tự ẩn sau lần kéo đầu tiên. Kéo bắt đầu từ một số trên cảnh không bị tính là bấm chọn ô.
+- Sang tình huống mới thì về toàn cảnh. Bản 2D giữ nguyên.
+- Code: `website/src/game/levels/dung-vi-tri/camera.ts` (góc nhìn, có test), `website/src/game/components/ViewControls.tsx` (camera-controls có sẵn trong drei – không cài thêm), cây và nhà tách ra `website/src/game/logic/scenery.ts` để kiểm tra vật che. Gói màn chơi tăng ~13 KB (gzip).
+- `npm test` → 317/317 · `npm run build` → qua. Đã chụp kiểm tra máy tính + điện thoại, bấm số trên cảnh, kéo chuột, lăn chuột.
 
 ---
 

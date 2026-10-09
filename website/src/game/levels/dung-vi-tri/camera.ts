@@ -1,0 +1,134 @@
+// Góc nhìn camera của màn "Đặt đúng vị trí" (hàm thuần – test được). Toạ độ trả về theo three.js: x, y (lên trên),
+// z = −y của bản đồ.
+// - Toàn cảnh: nhìn từ phía Nam, hơi lệch Đông, chếch xuống ~62°, vừa khung xe + các ô + vạch dừng.
+// - Gần vị trí đã chọn: camera đứng phía "ngoài" xe đạp điện – xe đạp điện nằm giữa camera và xe container – để
+//   thấy rõ bạn đứng ở đâu so với xe: ô trước mũi xe nhìn từ phía trước, ô bên hông nhìn ngang hông, ô phía sau
+//   nhìn từ phía sau. Từ đó người chơi tự kéo xoay 360° và phóng to / thu nhỏ.
+
+import { forward, right, toWorld, type Vec2 } from "../../logic/geometry";
+import { buildingBoxes, SCHOOL_BOX, sightBlocked, treeSpots } from "../../logic/scenery";
+import { TRUCK } from "../../logic/truck";
+import type { CameraPose } from "../../components/CameraRig";
+import { frameFor, type PreparedScenario } from "./logic";
+import { viewLayout } from "./layout";
+
+/** Góc nhìn dọc của camera (độ) – như SafeCanvas. */
+export const FOV_DEG = 45;
+
+const OVERVIEW_ELEV = (62 * Math.PI) / 180;
+const OVERVIEW_DIR = normalize3([0.18, Math.sin(OVERVIEW_ELEV), Math.cos(OVERVIEW_ELEV)]);
+
+/** Camera toàn cảnh cho màn hình rộng `width` × cao `height` (px), chừa chỗ cho bảng chữ. */
+export function overviewPose(p: PreparedScenario, width: number, height: number): CameraPose {
+  const fr = frameFor(p);
+  const L = viewLayout(width, height);
+  const tanV = Math.tan(((FOV_DEG / 2) * Math.PI) / 180);
+  const tanH = tanV * (width / height);
+  // Bề ngang (Đông–Tây) và bề dọc (Bắc–Nam, bị co theo góc nhìn) phải cùng lọt vùng trống
+  const halfW = (fr.maxX - fr.minX) / 2;
+  const halfD = ((fr.maxY - fr.minY) / 2) * Math.sin(OVERVIEW_ELEV);
+  const dist = Math.max(halfW / (tanH * L.visibleX), halfD / (tanV * L.visibleY)) * 1.05;
+  const target: [number, number, number] = [fr.cx, 0, -fr.cy];
+  return {
+    position: [target[0] + OVERVIEW_DIR[0] * dist, target[1] + OVERVIEW_DIR[1] * dist, target[2] + OVERVIEW_DIR[2] * dist],
+    target,
+  };
+}
+
+const deg = (d: number) => (d * Math.PI) / 180;
+/** Camera nhìn vị trí đã chọn: lệch 25° cho thấy chiều sâu. */
+const FOCUS_TURN = deg(25);
+/** Thử lần lượt: góc ưu tiên, lệch dần sang hai bên; vẫn bị cây / nhà che thì nâng camera cao hơn. */
+const FOCUS_TURNS = [0, 15, -15, 30, -30, 45, -45].map(deg);
+const FOCUS_ELEVS = [26, 34, 42].map(deg);
+/** Tâm xoay: ngang ngực người ngồi trên xe đạp điện (m). */
+export const FOCUS_HEIGHT = 1.1;
+
+const TREES = treeSpots();
+const BOXES = [...buildingBoxes(), SCHOOL_BOX];
+
+/** Tầm nhìn từ camera tới tâm xoay có bị tán cây hay nhà che không (toạ độ three.js). */
+export function poseBlocked(pose: CameraPose): boolean {
+  const [px, py, pz] = pose.position;
+  const [tx, ty, tz] = pose.target;
+  return sightBlocked({ x: px, y: -pz, h: py }, { x: tx, y: -tz, h: ty }, TREES, BOXES);
+}
+
+/** Ô nằm ở phía nào của xe container (lúc xe đứng chờ, thẳng hàng). */
+export type SlotSide = "front" | "rear" | "right" | "left";
+
+/** Điểm gần nhất trên thân xe (khung cản trước, xe thẳng hàng) và phía của ô so với xe. */
+export function slotRelation(at: { u: number; v: number }): { closest: { u: number; v: number }; side: SlotSide } {
+  const hw = TRUCK.halfWidth;
+  const closest = { u: Math.min(hw, Math.max(-hw, at.u)), v: Math.min(0, Math.max(-TRUCK.length, at.v)) };
+  const du = at.u - closest.u;
+  const dv = at.v - closest.v;
+  // Cạnh bên thân xe: ô nằm ngang thân xe; còn lại theo hướng trội
+  const side: SlotSide =
+    at.v < 0 && at.v > -TRUCK.length ? (du >= 0 ? "right" : "left") : Math.abs(dv) >= Math.abs(du) ? (dv > 0 ? "front" : "rear") : du >= 0 ? "right" : "left";
+  return { closest, side };
+}
+
+/**
+ * Độ "rộng" nhìn được quanh tâm xoay, theo phần màn hình còn trống (tan nửa góc nhìn × tỉ lệ còn thấy). Điện thoại dọc
+ * chỉ còn nửa trên màn hình → nhỏ hơn máy tính khoảng một nửa → camera phải lùi xa gấp đôi.
+ */
+function viewFit(width: number, height: number): number {
+  const L = viewLayout(width, height);
+  const tanV = Math.tan(((FOV_DEG / 2) * Math.PI) / 180);
+  const tanH = tanV * (width / height);
+  return Math.min(tanH * L.visibleX, tanV * L.visibleY);
+}
+
+/** Camera "gần vị trí" cho một ô, với màn hình rộng `width` × cao `height` (px). */
+export function focusPose(p: PreparedScenario, slotId: string, width: number, height: number): CameraPose {
+  const slot = p.scenario.slots.find((s) => s.id === slotId);
+  if (!slot) throw new Error(`Không có ô ${slotId}`);
+  const front = p.scenario.front;
+  const { closest, side } = slotRelation(slot.at);
+  let du = slot.at.u - closest.u;
+  let dv = slot.at.v - closest.v;
+  const gap = Math.hypot(du, dv);
+  if (gap < 1e-6) {
+    du = 0;
+    dv = 1;
+  }
+  // Hướng camera (khung xe): từ thân xe ra phía xe đạp điện, rồi xoay thêm cho thấy chiều sâu –
+  // ô bên hông xoay về phía đầu xe (thấy cabin, chỗ tài xế ngồi); ô ngay trước / sau xoay ra phía ô đứng.
+  let a = Math.atan2(dv, du);
+  if (side === "right") a += FOCUS_TURN;
+  else if (side === "left") a -= FOCUS_TURN;
+  else if (Math.abs(du) < 0.5 * Math.abs(dv)) {
+    const toRight = slot.at.u >= 0;
+    if (side === "front") a += toRight ? -FOCUS_TURN : FOCUS_TURN;
+    else a += toRight ? FOCUS_TURN : -FOCUS_TURN;
+  }
+  // Tâm xoay: lệch từ xe đạp điện về phía thân xe một chút để thấy cả hai
+  const bike = toWorld(slot.at, front);
+  const body = toWorld(closest, front);
+  const t = { x: bike.x + (body.x - bike.x) * 0.35, y: bike.y + (body.y - bike.y) * 0.35 };
+  // Thấy được chừng 3,4 m quanh tâm xoay (xa thân xe thì rộng hơn chút)
+  const dist = Math.min(24, Math.max(7, (3.4 + 0.15 * gap) / viewFit(width, height)));
+  // Đổi hướng sang toạ độ bản đồ: u sang phải, v theo hướng xe
+  const f = forward(front.theta);
+  const r = right(front.theta);
+  const poseAt = (angle: number, elev: number): CameraPose => {
+    const dir: Vec2 = { x: Math.cos(angle) * r.x + Math.sin(angle) * f.x, y: Math.cos(angle) * r.y + Math.sin(angle) * f.y };
+    return {
+      position: [t.x + dir.x * dist, FOCUS_HEIGHT + dist * Math.tan(elev), -(t.y + dir.y * dist)],
+      target: [t.x, FOCUS_HEIGHT, -t.y],
+    };
+  };
+  for (const elev of FOCUS_ELEVS) {
+    for (const turn of FOCUS_TURNS) {
+      const pose = poseAt(a + turn, elev);
+      if (!poseBlocked(pose)) return pose;
+    }
+  }
+  return poseAt(a, FOCUS_ELEVS[0]);
+}
+
+function normalize3(v: [number, number, number]): [number, number, number] {
+  const l = Math.hypot(v[0], v[1], v[2]);
+  return [v[0] / l, v[1] / l, v[2] / l];
+}
