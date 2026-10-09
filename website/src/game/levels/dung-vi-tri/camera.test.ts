@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { toLocal, toWorld } from "../../logic/geometry";
 import { TRUCK } from "../../logic/truck";
-import { obstacles, sightBlocked, TRAFFIC_LIGHT, treeSpots } from "../../logic/scenery";
+import { buildingObstacles, firstHit, obstacles, sightBlocked, TRAFFIC_LIGHT, treeSpots } from "../../logic/scenery";
 import { TRAFFIC_LIGHT_NB } from "../../logic/world";
-import { focusPoints, focusPose, overviewPose, poseSeesAll, slotRelation } from "./camera";
+import { focusPoints, focusPose, keepCameraOut, overviewPose, poseSeesAll, slotRelation, TRUCK_TOP } from "./camera";
 import { frameFor, preparedScenarios } from "./logic";
 
 const prepared = preparedScenarios();
@@ -106,5 +106,49 @@ describe("kiểm tra vật che tầm nhìn", () => {
     const b = boxes[0];
     expect(sightBlocked({ x: b.x - b.w, y: b.y, h: 2 }, { x: b.x + b.w, y: b.y, h: 2 }, [], boxes)).toBe(true);
     expect(sightBlocked({ x: 0, y: -40, h: 5 }, { x: 0, y: 40, h: 5 }, trees, boxes)).toBe(false);
+  });
+});
+
+describe("xoay tự do nhưng camera không chui vào vật thể", () => {
+  const p = prepared.find((x) => x.scenario.id === "re-phai")!;
+  const front = p.scenario.front;
+  const at = (u: number, v: number, h: number) => ({ ...toWorld({ u, v }, front), h });
+
+  it("hạ camera sát đất ngay trong thùng xe → nâng lên trên nóc xe (hình 1 người dùng gửi)", () => {
+    const cam = at(0.5, -8, 2);
+    const fixed = keepCameraOut(cam, at(1.9, -0.8, 1.1), p.start);
+    expect(fixed).not.toBeNull();
+    expect(fixed!.h).toBeGreaterThan(TRUCK_TOP);
+    expect(fixed!.x).toBeCloseTo(cam.x);
+    expect(fixed!.y).toBeCloseTo(cam.y);
+  });
+
+  it("kéo ra xa tới sau toà nhà → camera dừng trước toà nhà, không còn bị nhà che (hình 2)", () => {
+    const b = buildingObstacles()[0];
+    // Tâm xoay ngoài đường, camera ở hẳn phía sau toà nhà (theo hướng từ tâm nhìn ra)
+    const target = { x: b.x, y: b.y - Math.sign(b.y) * (b.d / 2 + 6), h: 1.1 };
+    const cam = { x: b.x, y: b.y + Math.sign(b.y) * (b.d / 2 + 4), h: 3 };
+    expect(firstHit(target, cam, [], [b], 0.4)).not.toBeNull();
+    const fixed = keepCameraOut(cam, target, p.start)!;
+    expect(fixed).not.toBeNull();
+    expect(sightBlocked(fixed, target, [], [b], 0)).toBe(false);
+    expect(Math.abs(fixed.y - target.y)).toBeLessThan(Math.abs(cam.y - target.y));
+  });
+
+  it("camera ở chỗ thoáng thì giữ nguyên; góc nhìn mặc định của mọi ô không phải sửa", () => {
+    expect(keepCameraOut(at(8, 6, 6), at(1.9, -0.8, 1.1), p.start)).toBeNull();
+    for (const q of prepared) {
+      for (const slot of q.scenario.slots) {
+        for (const [w, h] of [
+          [1366, 768],
+          [390, 844],
+        ]) {
+          const pose = focusPose(q, slot.id, w, h);
+          const cam = { x: pose.position[0], y: -pose.position[2], h: pose.position[1] };
+          const tgt = { x: pose.target[0], y: -pose.target[2], h: pose.target[1] };
+          expect(keepCameraOut(cam, tgt, q.start), `${q.scenario.id} ${slot.id} ${w}`).toBeNull();
+        }
+      }
+    }
   });
 });

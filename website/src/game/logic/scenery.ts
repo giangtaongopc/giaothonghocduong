@@ -97,10 +97,16 @@ export interface Obstacle {
   h1: number;
 }
 
-/** Nhà, trường học, cột đèn – những thứ có thể che camera. */
-export function obstacles(): Obstacle[] {
+/** Nhà và trường học (khối lớn – camera không được nằm trong hay sau chúng). */
+export function buildingObstacles(): Obstacle[] {
   const out: Obstacle[] = buildingBoxes().map((b) => ({ x: b.x, y: b.y, w: b.w, d: b.d, h0: 0, h1: 0.15 + b.h }));
   out.push({ x: SCHOOL.x, y: SCHOOL.y, w: SCHOOL.w, d: SCHOOL.d, h0: 0, h1: 0.15 + SCHOOL_HEIGHT });
+  return out;
+}
+
+/** Nhà, trường học, cột đèn – những thứ có thể che camera. */
+export function obstacles(): Obstacle[] {
+  const out = buildingObstacles();
   const { x, y } = TRAFFIC_LIGHT_NB;
   const { poleHeight, armHeight, headX, head } = TRAFFIC_LIGHT;
   out.push({ x, y, w: 0.3, d: 0.3, h0: 0, h1: poleHeight });
@@ -126,6 +132,33 @@ export function sightBlocked(a: P3, b: P3, trees: readonly TreeSpot[], boxes: re
   return false;
 }
 
+/**
+ * Đi từ a tới b, chạm tán cây hoặc vật cản đầu tiên ở đâu: trả về tham số t (0 = a, 1 = b) của chỗ chạm, `null` nếu
+ * không chạm gì. `margin` nới rộng vật cản (m).
+ */
+export function firstHit(a: P3, b: P3, trees: readonly TreeSpot[], boxes: readonly Obstacle[], margin = 0.4): number | null {
+  let best: number | null = null;
+  const d = { x: b.x - a.x, y: b.y - a.y, h: b.h - a.h };
+  const dd = d.x * d.x + d.y * d.y + d.h * d.h;
+  if (dd < 1e-12) return null;
+  for (const t of trees) {
+    // |a + t·d − c|² = r²
+    const r = TREE.crownRadius * t.s + margin;
+    const m = { x: a.x - t.x, y: a.y - t.y, h: a.h - (TREE.base + TREE.crownCenter * t.s) };
+    const bq = m.x * d.x + m.y * d.y + m.h * d.h;
+    const c = m.x * m.x + m.y * m.y + m.h * m.h - r * r;
+    const disc = bq * bq - dd * c;
+    if (disc < 0) continue;
+    const t0 = (-bq - Math.sqrt(disc)) / dd;
+    if (t0 >= 0 && t0 <= 1 && (best === null || t0 < best)) best = t0;
+  }
+  for (const box of boxes) {
+    const t0 = segmentBoxEntry(a, b, box, margin);
+    if (t0 !== null && (best === null || t0 < best)) best = t0;
+  }
+  return best;
+}
+
 function segmentPointDistance(a: P3, b: P3, p: P3): number {
   const ab = { x: b.x - a.x, y: b.y - a.y, h: b.h - a.h };
   const ap = { x: p.x - a.x, y: p.y - a.y, h: p.h - a.h };
@@ -134,8 +167,12 @@ function segmentPointDistance(a: P3, b: P3, p: P3): number {
   return Math.hypot(ap.x - ab.x * t, ap.y - ab.y * t, ap.h - ab.h * t);
 }
 
-/** Thuật toán "tấm chắn" (slab) cho hộp thẳng trục. */
 function segmentHitsBox(a: P3, b: P3, box: Obstacle, margin: number): boolean {
+  return segmentBoxEntry(a, b, box, margin) !== null;
+}
+
+/** Thuật toán "tấm chắn" (slab) cho hộp thẳng trục: tham số t chỗ đoạn a → b đi vào hộp (0 nếu a đã ở trong). */
+function segmentBoxEntry(a: P3, b: P3, box: Obstacle, margin: number): number | null {
   const min = { x: box.x - box.w / 2 - margin, y: box.y - box.d / 2 - margin, h: box.h0 - margin };
   const max = { x: box.x + box.w / 2 + margin, y: box.y + box.d / 2 + margin, h: box.h1 + margin };
   let t0 = 0;
@@ -143,7 +180,7 @@ function segmentHitsBox(a: P3, b: P3, box: Obstacle, margin: number): boolean {
   for (const k of ["x", "y", "h"] as const) {
     const d = b[k] - a[k];
     if (Math.abs(d) < 1e-9) {
-      if (a[k] < min[k] || a[k] > max[k]) return false;
+      if (a[k] < min[k] || a[k] > max[k]) return null;
       continue;
     }
     let ta = (min[k] - a[k]) / d;
@@ -151,7 +188,7 @@ function segmentHitsBox(a: P3, b: P3, box: Obstacle, margin: number): boolean {
     if (ta > tb) [ta, tb] = [tb, ta];
     t0 = Math.max(t0, ta);
     t1 = Math.min(t1, tb);
-    if (t0 > t1) return false;
+    if (t0 > t1) return null;
   }
-  return true;
+  return t0;
 }

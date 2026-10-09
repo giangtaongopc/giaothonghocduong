@@ -1,6 +1,6 @@
 // Cảnh 3D màn "Đặt đúng vị trí". Chỉ render + chuyển chạm thành hành động; logic nằm ở logic.ts.
 
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
 import * as THREE from "three";
@@ -15,7 +15,7 @@ import { NumberBadge, type BadgeVariant } from "../../components/Sprites";
 import type { TruckState } from "../../logic/truck";
 import { playbackAt, tracesFor, type Phase, type PreparedScenario } from "./logic";
 import { viewLayout } from "./layout";
-import { focusPose, overviewPose } from "./camera";
+import { focusPose, keepCameraOut, overviewPose } from "./camera";
 
 interface Props {
   prepared: PreparedScenario;
@@ -95,6 +95,13 @@ export function DungViTriScene({
   const poseKey = focusing
     ? `gan:${scenario.id}:${selected}:${viewReset}`
     : `toan-canh:${scenario.id}:${size.width}x${size.height}:${viewReset}`;
+  // Xoay tự do nhưng không chui vào thân xe (theo tư thế xe lúc đó), không nằm sau nhà / trong tán cây
+  const constrain = useCallback((cam: THREE.Vector3, tgt: THREE.Vector3) => {
+    const fixed = keepCameraOut({ x: cam.x, y: -cam.z, h: cam.y }, { x: tgt.x, y: -tgt.z, h: tgt.y }, truck.current);
+    if (!fixed) return false;
+    cam.set(fixed.x, fixed.h, -fixed.y);
+    return true;
+  }, []);
 
   const layout = viewLayout(size.width, size.height);
   const traces = useMemo(() => (phase === "feedback" ? tracesFor(prepared, selected) : null), [phase, prepared, selected]);
@@ -112,6 +119,7 @@ export function DungViTriScene({
         instant={reducedMotion}
         offset={layout.offset}
         onUserControl={onUserControl}
+        constrain={constrain}
       />
       <World light={light} />
       <Truck

@@ -5,9 +5,9 @@
 //   thấy rõ bạn đứng ở đâu so với xe: ô trước mũi xe nhìn từ phía trước, ô bên hông nhìn ngang hông, ô phía sau
 //   nhìn từ phía sau; tránh góc bị tán cây, nhà, cột đèn che. Từ đó người chơi tự kéo xoay 360° và phóng to / thu nhỏ.
 
-import { forward, right, toWorld, type Vec2 } from "../../logic/geometry";
-import { obstacles, sightBlocked, treeSpots } from "../../logic/scenery";
-import { TRUCK } from "../../logic/truck";
+import { forward, right, toLocal, toWorld, type Vec2 } from "../../logic/geometry";
+import { buildingObstacles, firstHit, obstacles, sightBlocked, treeSpots } from "../../logic/scenery";
+import { TRACTOR_RECT, TRAILER_RECT, tractorFrame, trailerFrame, TRUCK, type TruckState } from "../../logic/truck";
 import type { CameraPose } from "../../components/CameraRig";
 import { frameFor, type PreparedScenario } from "./logic";
 import { viewLayout } from "./layout";
@@ -46,6 +46,7 @@ export const FOCUS_HEIGHT = 1.1;
 
 const TREES = treeSpots();
 const OBSTACLES = obstacles();
+const BUILDINGS = buildingObstacles();
 
 /** Điểm trên bản đồ (x, y) ở độ cao h. */
 export type MapPoint = { x: number; y: number; h: number };
@@ -141,6 +142,45 @@ export function focusPose(p: PreparedScenario, slotId: string, width: number, he
     }
   }
   return poseAt(a, FOCUS_ELEVS[0]);
+}
+
+/** Nóc xe container (cabin có tấm chắn gió, thùng container) cao chừng 4 m. */
+export const TRUCK_TOP = 4.0;
+/** Camera cách thân xe, nhà, tán cây ít nhất chừng này (m). */
+const KEEP_OUT = 0.5;
+
+/**
+ * Người chơi xoay / phóng to tự do nhưng camera không được chui vào vật thể: nằm sau nhà hay trong tán cây → kéo lại
+ * gần tâm xoay, ra trước vật che (không còn cảnh "bức tường kín, số vẫn hiện"); chui vào thân xe container → nâng lên
+ * trên nóc xe. Trả về chỗ đặt camera mới, `null` nếu không phải sửa.
+ */
+export function keepCameraOut(cam: MapPoint, target: MapPoint, truck: TruckState): MapPoint | null {
+  let out = cam;
+  let moved = false;
+  const t = firstHit(target, cam, TREES, BUILDINGS, KEEP_OUT);
+  if (t !== null) {
+    const k = Math.max(0, t - 0.02);
+    out = { x: target.x + (cam.x - target.x) * k, y: target.y + (cam.y - target.y) * k, h: target.h + (cam.h - target.h) * k };
+    moved = true;
+  }
+  const top = TRUCK_TOP + KEEP_OUT;
+  if (out.h < top) {
+    const bodies = [
+      [tractorFrame(truck), TRACTOR_RECT],
+      [trailerFrame(truck), TRAILER_RECT],
+    ] as const;
+    for (const [frame, rect] of bodies) {
+      const l = toLocal(out, frame);
+      const inside =
+        l.u > rect.uMin - KEEP_OUT && l.u < rect.uMax + KEEP_OUT && l.v > rect.vMin - KEEP_OUT && l.v < rect.vMax + KEEP_OUT;
+      if (inside) {
+        out = { ...out, h: top };
+        moved = true;
+        break;
+      }
+    }
+  }
+  return moved ? out : null;
 }
 
 function normalize3(v: [number, number, number]): [number, number, number] {

@@ -30,8 +30,9 @@
 - Chọn một vị trí (bấm nút bên phải hoặc bấm số trên cảnh) → camera bay tới nhìn gần vị trí đó: ô trước mũi xe nhìn từ phía trước, ô bên hông nhìn ngang hông, ô phía sau nhìn từ phía sau (camera đứng phía ngoài xe đạp điện, nhìn vào xe container). Góc mặc định tự tránh tán cây, nhà, cột đèn che; khoảng cách tự tính theo phần màn hình còn trống (điện thoại lùi xa gấp đôi máy tính).
 - Kéo (vuốt) để xoay 360°, chụm 2 ngón hoặc lăn chuột để lại gần / ra xa; thêm nút + / − / xoay trái / xoay phải; nút "Toàn cảnh" ↔ "Vị trí N". Lời nhắc cách xoay tự ẩn sau lần kéo đầu tiên. Kéo bắt đầu từ một số trên cảnh không bị tính là bấm chọn ô.
 - Sang tình huống mới thì về toàn cảnh. Bản 2D giữ nguyên.
+- Sửa theo góp ý (ảnh người dùng gửi 10/10): hạ camera sát đất phía sau cabin thì camera chui vào trong thùng xe (thấy khung gầm, thùng biến mất) → nay nâng camera lên trên nóc xe; kéo ra xa thì camera lọt ra sau toà nhà mà các số vẫn hiện xuyên tường → nay camera dừng ở trước toà nhà / tán cây (`keepCameraOut` trong camera.ts, có test).
 - Code: `website/src/game/levels/dung-vi-tri/camera.ts` (góc nhìn, có test), `website/src/game/components/ViewControls.tsx` (camera-controls có sẵn trong drei – không cài thêm), cây và nhà tách ra `website/src/game/logic/scenery.ts` để kiểm tra vật che. Gói màn chơi tăng ~13 KB (gzip).
-- `npm test` → 318/318 · `npm run build` → qua. Đã chụp kiểm tra máy tính + điện thoại, bấm số trên cảnh, kéo chuột, lăn chuột.
+- `npm test` → 321/321 · `npm run build` → qua. Đã chụp kiểm tra máy tính + điện thoại, bấm số trên cảnh, kéo chuột, lăn chuột, hạ camera sát đất sau cabin, kéo ra thật xa.
 
 ---
 

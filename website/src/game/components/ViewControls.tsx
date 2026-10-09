@@ -2,8 +2,10 @@
 // ngón / lăn chuột để lại gần – ra xa. Không cho kéo lệch tâm (tâm xoay luôn là chỗ đang xem).
 // Đổi `poseKey` → camera bay tới `pose`; `command` → xoay / phóng to theo nút bấm trên màn hình.
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import { CameraControls, CameraControlsImpl } from "@react-three/drei";
+import * as THREE from "three";
 import { useViewOffset, type CameraPose } from "./CameraRig";
 
 const { ACTION } = CameraControlsImpl;
@@ -25,16 +27,30 @@ interface Props {
   offset?: { x: number; y: number };
   /** Người chơi vừa tự kéo / chụm / lăn chuột. */
   onUserControl?: () => void;
+  /**
+   * Sửa vị trí camera mỗi khung hình (ví dụ không cho chui vào vật thể): nhận vị trí camera và tâm xoay, sửa thẳng
+   * vào vị trí camera, trả về true nếu có sửa.
+   */
+  constrain?: (camera: THREE.Vector3, target: THREE.Vector3) => boolean;
 }
 
 /** Mỗi lần bấm xoay 45°; mỗi lần bấm phóng to / thu nhỏ đổi khoảng cách 1,5 lần. */
 const ROTATE_STEP = Math.PI / 4;
 const ZOOM_STEP = 1.5;
 
-export function ViewControls({ pose, poseKey, command, instant = false, offset, onUserControl }: Props) {
+export function ViewControls({ pose, poseKey, command, instant = false, offset, onUserControl, constrain }: Props) {
   const ref = useRef<CameraControlsImpl>(null);
   const placed = useRef(false);
+  const target = useMemo(() => new THREE.Vector3(), []);
   useViewOffset(offset);
+
+  // Chạy sau camera-controls (ưu tiên −1): sửa vị trí camera rồi quay lại nhìn tâm xoay
+  useFrame(({ camera }) => {
+    const c = ref.current;
+    if (!c || !constrain) return;
+    c.getTarget(target);
+    if (constrain(camera.position, target)) camera.lookAt(target);
+  });
 
   // Bay tới tư thế mới khi khoá đổi (lần đầu đặt ngay, không bay)
   useEffect(() => {
