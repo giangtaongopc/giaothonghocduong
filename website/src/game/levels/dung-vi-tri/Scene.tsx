@@ -104,6 +104,21 @@ export function DungViTriScene({
   }, []);
 
   const layout = viewLayout(size.width, size.height);
+  // Vẽ theo yêu cầu (Canvas frameloop="demand"): vẽ liên tục khi xe chạy hoặc vừa đổi trạng thái (vùng mù hiện dần,
+  // xe đạp điện ngã); đứng yên thì chỉ vẽ 5 lần/giây cho đèn xi nhan nhấp nháy. Camera tự gọi vẽ khi xoay.
+  const busyUntil = useRef(0);
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    busyUntil.current = performance.now() + 1500;
+    invalidate();
+  }, [phase, selected, prepared, invalidate]);
+  useEffect(() => {
+    const id = window.setInterval(() => invalidate(), 200);
+    return () => window.clearInterval(id);
+  }, [invalidate]);
+  useFrame(() => {
+    if (phase === "animating" || performance.now() < busyUntil.current) invalidate();
+  });
   const traces = useMemo(() => (phase === "feedback" ? tracesFor(prepared, selected) : null), [phase, prepared, selected]);
   const light = scenario.trafficLight ? (phase === "choose" ? "red" : "green") : "off";
   const sel = selected ? prepared.slotWorld[selected] : null;

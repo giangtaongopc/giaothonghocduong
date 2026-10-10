@@ -143,6 +143,7 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
         <SafeCanvas
           className="absolute inset-0"
           label={`Cảnh 3D ngã tư: ${scenario.title}`}
+          frameloop="demand"
           onLowPerformance={() => setLowPerf(true)}
           onError={() => setMode("2d")}
           fallback={<div className="absolute inset-x-0 bottom-[46%] top-16 md:bottom-4 md:right-[432px]">{board}</div>}

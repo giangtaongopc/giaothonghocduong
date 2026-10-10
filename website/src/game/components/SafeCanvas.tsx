@@ -7,7 +7,10 @@ import { AdaptiveDpr, PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import { hasWebGL } from "@/lib/webgl";
 
-export class CanvasBoundary extends Component<{ fallback: ReactNode; children: ReactNode; onError?: () => void }, { failed: boolean }> {
+export class CanvasBoundary extends Component<
+  { fallback: ReactNode; children: ReactNode; onError?: () => void },
+  { failed: boolean }
+> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
@@ -30,9 +33,23 @@ interface Props {
   onError?: () => void;
   fov?: number;
   label: string;
+  /**
+   * "demand": chỉ vẽ khi cảnh gọi invalidate() (đứng yên thì gần như không tốn sức máy). Khi đó không đo FPS để gợi
+   * ý 2D – khung hình thưa lúc đứng yên sẽ bị đo nhầm là máy chậm.
+   */
+  frameloop?: "always" | "demand";
 }
 
-export function SafeCanvas({ children, fallback, className = "", onLowPerformance, onError, fov = 45, label }: Props) {
+export function SafeCanvas({
+  children,
+  fallback,
+  className = "",
+  onLowPerformance,
+  onError,
+  fov = 45,
+  label,
+  frameloop = "always",
+}: Props) {
   const [dpr, setDpr] = useState(1.5);
   const [shadows, setShadows] = useState(true);
 
@@ -47,16 +64,19 @@ export function SafeCanvas({ children, fallback, className = "", onLowPerformanc
           camera={{ fov, near: 0.5, far: 400, position: [0, 30, 30] }}
           gl={{ antialias: true, powerPreference: "high-performance" }}
           performance={{ min: 0.5 }}
+          frameloop={frameloop}
         >
-          <PerformanceMonitor
-            onDecline={() => {
-              setDpr(1);
-              setShadows(false);
-            }}
-            onFallback={() => onLowPerformance?.()}
-            flipflops={3}
-          />
-          <AdaptiveDpr pixelated={false} />
+          {frameloop === "always" && (
+            <PerformanceMonitor
+              onDecline={() => {
+                setDpr(1);
+                setShadows(false);
+              }}
+              onFallback={() => onLowPerformance?.()}
+              flipflops={3}
+            />
+          )}
+          {frameloop === "always" && <AdaptiveDpr pixelated={false} />}
           {children}
         </Canvas>
       </div>
@@ -65,7 +85,11 @@ export function SafeCanvas({ children, fallback, className = "", onLowPerformanc
 }
 
 /** Ánh sáng + bầu trời dùng chung. Đèn mặt trời bám theo vùng đang xem để bóng đổ sắc nét. */
-export function SceneLights({ target = [0, 0, 0] as [number, number, number] }: { target?: [number, number, number] }) {
+export function SceneLights({
+  target = [0, 0, 0] as [number, number, number],
+}: {
+  target?: [number, number, number];
+}) {
   const [tgt] = useState(() => new THREE.Object3D());
   return (
     <>

@@ -18,7 +18,7 @@
 - [ ] Thử góc nhìn 360° của màn "Đặt đúng vị trí" trên điện thoại thật: vuốt để xoay, chụm 2 ngón để lại gần / ra xa, nút "Toàn cảnh" / "Vị trí".
 
 ### Góp ý cải tiến màn "Đặt đúng vị trí" (10/10/2026, chờ bạn chọn – Claude đề xuất làm 1 rồi 2)
-- [ ] **1. Cho cảnh 3D chạy nhẹ hơn** – cả 4 ảnh bạn gửi đều hiện "Máy hơi chậm? Chuyển sang 2D" (máy thật bị giật; máy phòng tin, điện thoại học sinh chắc cũng vậy). Cách làm: chỉ vẽ lại khi có chuyển động (đang xoay camera, xe đang chạy), đứng yên thì không tốn sức máy; giảm bớt bóng đổ. Việc nhỏ – vừa.
+- [x] **1. Cho cảnh 3D chạy nhẹ hơn** (ĐÃ LÀM 10/10: Canvas `frameloop="demand"` – đứng yên chỉ vẽ 5 lần/giây cho đèn xi nhan, vẽ đủ khi xoay camera / xe chạy / 1,5 s sau mỗi lần chọn; bỏ đo FPS ở màn này vì khung thưa lúc đứng yên bị đo nhầm là máy chậm. Trên máy có card đồ hoạ: đứng yên giảm ~12 lần số lần vẽ so với 60 hình/giây. Cần bạn thử lại trên máy mình) – cả 4 ảnh bạn gửi đều hiện "Máy hơi chậm? Chuyển sang 2D" (máy thật bị giật; máy phòng tin, điện thoại học sinh chắc cũng vậy). Cách làm: chỉ vẽ lại khi có chuyển động (đang xoay camera, xe đang chạy), đứng yên thì không tốn sức máy; giảm bớt bóng đổ. Việc nhỏ – vừa.
 - [ ] **2. Nút "Nhìn từ ghế tài xế"** – chọn vị trí xong xem bằng mắt tài xế qua kính chắn gió và gương: ô 1, 2, 4 tài xế không thấy bạn; ô 3 bạn hiện trong gương phải. Đúng bài học "Nếu bạn không thấy tài xế qua gương, tài xế cũng không thấy bạn". Dùng lại cabin + gương của chế độ lái xe; có thể thành nội dung màn 1 "Ngồi ghế tài xế". Việc vừa, giá trị dạy học cao nhất.
 - [ ] **3. Vẽ tia nhìn của tài xế** khi xem gần ô trước mũi xe: đường từ mắt tài xế qua mép nắp ca-pô xuống mặt đường → thấy vì sao chỗ sát mũi xe bị khuất; khớp phần "Thử tính" (tam giác đồng dạng, Toán 8). Việc nhỏ.
 - [ ] **4. Nút góc nhìn nhanh** "Trước · Hông phải · Sau · Trên cao" bên cạnh kéo xoay tự do (cho bạn chưa quen kéo); thêm phím mũi tên và +/− trên máy tính để thầy cô trình chiếu. Việc nhỏ.
@@ -337,3 +337,12 @@
 - Hiện tại: ai có đường dẫn đều mở được, nhưng không có trên menu.
 - Nếu ẩn, có thể chọn: chỉ mở được khi chạy trên máy (`npm run dev`), hoặc chỉ cho tài khoản admin/giáo viên.
 - Trả lời: Giữ công khai, không đưa lên menu (03/10/2026).
+
+
+Góp ý cải tiến, xếp theo mức nên làm:
+
+Cho cảnh 3D chạy nhẹ hơn (nên làm trước). Cả 4 ảnh bạn gửi đều có dòng "Máy hơi chậm? Chuyển sang 2D", tức là máy bạn đang chạy giật. Máy phòng tin học và điện thoại học sinh chắc cũng vậy. Cách sửa: chỉ vẽ lại khi có gì đó chuyển động (đang xoay camera, xe đang chạy), đứng yên thì không tốn sức máy; giảm bớt bóng đổ. Việc nhỏ đến vừa.
+Nút "Nhìn từ ghế tài xế". Chọn vị trí xong, bạn xem bằng mắt tài xế qua kính chắn gió và gương. Ở ô 1, 2, 4 tài xế không thấy bạn; ở ô 3 bạn hiện trong gương phải. Đây đúng là bài học "Nếu bạn không thấy tài xế qua gương, tài xế cũng không thấy bạn". Chế độ lái xe đã có sẵn cabin và gương nên dùng lại được. Cái này cũng có thể thành nội dung cho màn 1 "Ngồi ghế tài xế" đang để "sắp có". Việc vừa, giá trị dạy học cao nhất.
+Vẽ tia nhìn của tài xế khi xem gần ô trước mũi xe: một đường từ mắt tài xế qua mép nắp ca-pô xuống mặt đường. Học sinh sẽ thấy vì sao chỗ sát mũi xe bị khuất, khớp với phần "Thử tính" (tam giác đồng dạng, Toán lớp 8). Việc nhỏ.
+Nút góc nhìn nhanh "Trước · Hông phải · Sau · Trên cao" bên cạnh kéo xoay tự do, cho bạn nhỏ chưa quen kéo. Thêm phím mũi tên và +/− trên máy tính để thầy cô trình chiếu trên lớp. Việc nhỏ.
+Nút "Xem lại chậm" sau khi có kết quả: phát lại cảnh xe chạy chậm từ góc đang xem, hoặc camera tự quay chậm một vòng quanh bạn. Việc nhỏ đến vừa.
