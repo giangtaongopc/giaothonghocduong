@@ -10,7 +10,7 @@ import { buildingObstacles, firstHit, obstacles, sightBlocked, treeSpots } from 
 import { TRACTOR_RECT, TRAILER_RECT, tractorFrame, trailerFrame, TRUCK, type TruckState } from "../../logic/truck";
 import type { CameraPose } from "../../components/CameraRig";
 import { frameFor, type PreparedScenario } from "./logic";
-import { viewLayout } from "./layout";
+import { viewLayout, type ViewLayout } from "../layout";
 
 /** Góc nhìn dọc của camera (độ) – như SafeCanvas. */
 export const FOV_DEG = 45;
@@ -20,15 +20,31 @@ const OVERVIEW_DIR = normalize3([0.18, Math.sin(OVERVIEW_ELEV), Math.cos(OVERVIE
 
 /** Camera toàn cảnh cho màn hình rộng `width` × cao `height` (px), chừa chỗ cho bảng chữ. */
 export function overviewPose(p: PreparedScenario, width: number, height: number): CameraPose {
-  const fr = frameFor(p);
-  const L = viewLayout(width, height);
+  return boxPose(frameFor(p), width, height);
+}
+
+/** Hộp trên bản đồ (m). */
+export interface MapBox {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+}
+
+/**
+ * Camera toàn cảnh nhìn từ phía Nam (hơi lệch Đông), chếch xuống ~62°, vừa khít hộp `fr` trong phần màn hình còn trống
+ * `L` của màn hình rộng `width` × cao `height` (px). Dùng chung cho các màn.
+ */
+export function boxPose(fr: MapBox, width: number, height: number, L: ViewLayout = viewLayout(width, height)): CameraPose {
+  const cx = (fr.minX + fr.maxX) / 2;
+  const cy = (fr.minY + fr.maxY) / 2;
   const tanV = Math.tan(((FOV_DEG / 2) * Math.PI) / 180);
   const tanH = tanV * (width / height);
   // Bề ngang (Đông–Tây) và bề dọc (Bắc–Nam, bị co theo góc nhìn) phải cùng lọt vùng trống
   const halfW = (fr.maxX - fr.minX) / 2;
   const halfD = ((fr.maxY - fr.minY) / 2) * Math.sin(OVERVIEW_ELEV);
   const dist = Math.max(halfW / (tanH * L.visibleX), halfD / (tanV * L.visibleY)) * 1.05;
-  const target: [number, number, number] = [fr.cx, 0, -fr.cy];
+  const target: [number, number, number] = [cx, 0, -cy];
   return {
     position: [target[0] + OVERVIEW_DIR[0] * dist, target[1] + OVERVIEW_DIR[1] * dist, target[2] + OVERVIEW_DIR[2] * dist],
     target,

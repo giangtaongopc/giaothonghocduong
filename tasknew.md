@@ -1,6 +1,8 @@
 # VIỆC CẦN LÀM TIẾP (cập nhật 10/10/2026)
 
 ### Bạn / thầy cô cần làm
+- [ ] **Mở Trạm 1 trên máy chủ (để lưu điểm)**: Supabase → SQL Editor → chạy `website/supabase/migrations/010_open_ghe_tai_xe.sql` (1 dòng `update public.levels set is_active = true where id = 'ghe-tai-xe';`). Chưa chạy thì Trạm 1 vẫn chơi được nhưng học sinh đã đăng nhập sẽ thấy "Không bắt đầu được lượt chơi" và điểm không lưu. Lưu ý: chạy xong thì chứng nhận tuần yêu cầu đạt ≥ 80% ở CẢ Trạm 1 lẫn Trạm 2.
+- [ ] Thử Trạm 1 "Ngồi ghế tài xế" trên điện thoại thật: vuốt nhìn quanh, chụm 2 ngón phóng to, bấm "Gương trái / Gương phải", chạm vào xe máy trong gương.
 - [x] **Admin đợt C**: đã cấp 40 tài khoản lớp 12TN11 – THPT Long Mỹ (`CT-LM-12TN11-01 → 40`), in phiếu, đăng nhập học sinh được (09/10/2026).
 - [ ] Test tiếp các chức năng khác của đợt C (đổi mật khẩu lần đầu, cấp lại mật khẩu, khoá tài khoản, tải Excel…).
 - [ ] (Nên) Supabase → Authentication → cài đặt Email → *Minimum password length* = **8** (mặc định 6, web yêu cầu 8).
@@ -27,11 +29,26 @@
 
 ### Claude làm được tiếp (khi bạn bảo)
 - [ ] Đối chiếu pháp lý 6 bài Kiến thức (`lessons.ts` đang `checked: null`).
-- [ ] Màn 1 "Ngồi ghế tài xế" và màn 3 "Đến trường an toàn".
+- [x] Màn 1 "Ngồi ghế tài xế" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
+- [ ] Màn 3 "Đến trường an toàn".
 - [ ] Thi nhóm (xem `Doc/tinhnangnhom.md`).
 - [ ] (Tuỳ chọn) Mô phỏng méo hình gương cầu lồi.
 
 ---
+
+# Trạm 1 "Ngồi ghế tài xế" – ĐÃ LÀM 10/10/2026 (chờ chạy SQL 010 + thử máy thật)
+- Cách chơi (đúng 3 dòng hướng dẫn có sẵn trong config): bạn ngồi đúng chỗ mắt tài xế xe container (cabin + 3 gương vẽ thật, dùng chung với nút "Ghế tài xế" của Trạm 2 và chế độ lái xe). Nhìn qua kính chắn gió và cả 3 gương, chạm vào mọi xe máy thấy được (+10 điểm mỗi xe). Bấm "Nhìn kỹ rồi – xem từ trên cao" → camera bay lên cao: xe đã thấy (xanh), xe bỏ sót (vàng), xe tài xế KHÔNG THỂ thấy (đỏ, kèm lý do), ô đỏ = chỗ tài xế không thấy, ô cam = chỉ thấy rất nhỏ trong gương cầu lồi. Nút "Ghế tài xế" lúc xem kết quả: xe không thể thấy hiện "nhìn xuyên" màu đỏ ngay sau táp-lô.
+- Điều khiển: kéo / vuốt để nhìn quanh (chỉ trong tầm tài xế nhìn thấy), chụm 2 ngón / lăn chuột / nút + − để phóng to, nút "Gương trái · Nhìn thẳng · Gương phải" (gương đã nhìn có dấu ✓), chạm vào gương để nhìn gần; máy tính có phím ← → ↑ ↓ + −.
+- 3 tình huống, 16 xe máy (10 xe thấy được → tìm đủ = 100 điểm; 6 xe không thể thấy):
+  1. Chờ đèn đỏ (sắp rẽ phải): mỗi cách nhìn đúng 1 xe – kính chắn gió, gương trái, gương phải, gương cầu lồi; không thể thấy: xe chen sát mũi xe, xe ngay sau đuôi.
+  2. Đang rẽ phải: gương phải chỉ còn thấy thành thùng xe – 2 xe bên phải chỉ hiện trong gương cầu lồi; 1 xe qua kính; không thể thấy: xe sát góc trước bên phải, xe ngay sau đuôi thùng.
+  3. Chuẩn bị lùi xe: 2 xe trong gương trái, 1 xe qua kính; không thể thấy: xe ngay sau đuôi, xe ngay sau cửa tài xế (cách thân xe một đoạn).
+- Xe nào thấy / không thấy KHÔNG ghi tay: tính bằng cùng hình học cabin + gương với chế độ lái xe (`visibleChannels` mới trong `drive/driverView.ts`), điểm mẫu khớp đúng hình xe đạp điện (đỉnh mũ 1,87 m). Chạm trúng = chạm vào ảnh thật của xe qua kính hoặc trong gương (ảnh gương lật ngang như gương thật), cộng ~22–30 px cho dễ chạm bằng ngón tay. Test kiểm tra: thiết kế khớp phép tính, xe "không thể thấy" khuất hẳn kể cả nhích 15 cm, màn hình rộng hẹp nào cũng thấy đúng như phép tính, chạm vào ảnh từng xe trúng đúng xe – đúng gương.
+- Lỗi ghi vào bảng điểm: MISSED_WINDSHIELD / MISSED_LEFT_MIRROR / MISSED_RIGHT_MIRROR / MISSED_CONVEX_MIRROR (bỏ sót xe thấy được), GUESSED_HIDDEN (bản 2D: chọn nhầm xe không thể thấy, trừ 10). 3 câu hỏi củng cố, lời nhắn kết quả riêng của Trạm 1.
+- Bản 2D (máy không có WebGL / máy yếu, nút "2D"): nhìn sơ đồ từ trên cao, chọn những xe mình nghĩ tài xế thấy được; xem kết quả cũng có lưới ô đỏ / cam.
+- Code: `website/src/game/levels/ghe-tai-xe/` (config.ts, logic.ts + logic.test.ts, Scene.tsx, Game.tsx, Board2D.tsx, store.ts); dùng chung: `drive/DriverSeat.tsx` (chuyển từ Trạm 2, thêm điều khiển hướng nhìn), `levels/layout.ts`, `components/Road2D.tsx`, `Scooter.tsx` (màu mũ, "nhìn xuyên"). SQL mở màn: `supabase/migrations/010_open_ghe_tai_xe.sql` (test `levels.test.ts` đọc mọi migration).
+- Claude tự chọn (bạn duyệt): số xe, chỗ đặt xe; 10 điểm / xe; không trừ điểm khi chạm trượt ở bản 3D; điện thoại dọc nhìn thẳng không thấy cả 3 gương cùng lúc (bấm nút gương để xem) cho xe máy đủ to.
+- Kiểm tra: `npm test` → 355/355 · `npm run build` → qua; đã chụp chơi hết 3 tình huống trên khung máy tính (1415×913) và điện thoại (390×844), cả bản 2D.
 
 # Màn "Đặt đúng vị trí": góc nhìn 360° quanh từng vị trí – 10/10/2026
 - Góp ý: chọn ô số 2 (sát trước mũi xe) mà camera vẫn nhìn từ trên cao phía sau xe → cabin che mất xe đạp điện, khó hình dung. Muốn nhìn từ phía trước / ngang hông, xoay 360° ở từng vị trí, kéo xa ra – sát vô.

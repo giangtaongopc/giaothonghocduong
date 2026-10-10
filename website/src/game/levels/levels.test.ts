@@ -1,11 +1,33 @@
 // Kiểm tra cấu hình màn chơi ở client KHỚP bảng public.levels trong migration (server dùng để chặn điểm/thời gian).
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { LEVELS } from "./index";
 
-const sql = readFileSync(fileURLToPath(new URL("../../../supabase/migrations/001_init.sql", import.meta.url)), "utf8");
-const migration2 = readFileSync(fileURLToPath(new URL("../../../supabase/migrations/002_teacher_safety.sql", import.meta.url)), "utf8");
+const dir = fileURLToPath(new URL("../../../supabase/migrations/", import.meta.url));
+const sql = readFileSync(`${dir}001_init.sql`, "utf8");
+const migration2 = readFileSync(`${dir}002_teacher_safety.sql`, "utf8");
+
+/** Các màn đang bật sau khi chạy lần lượt mọi migration: 002 bật đúng một màn, các migration sau mở thêm từng màn. */
+function activeAfterMigrations(): string[] {
+  const active = new Set<string>();
+  const files = readdirSync(dir)
+    .filter((f) => /^\d{3}_.*\.sql$/.test(f))
+    .sort();
+  for (const f of files) {
+    const text = readFileSync(`${dir}${f}`, "utf8");
+    const only = text.match(/update public\.levels set is_active = \(id = '([a-z-]+)'\);/);
+    if (only) {
+      active.clear();
+      active.add(only[1]);
+    }
+    for (const m of text.matchAll(/update public\.levels set is_active = (true|false) where id = '([a-z-]+)';/g)) {
+      if (m[1] === "true") active.add(m[2]);
+      else active.delete(m[2]);
+    }
+  }
+  return [...active].sort();
+}
 
 const rows = new Map<string, { max: number; min: number; maxDur: number }>();
 for (const m of sql.matchAll(/\('([a-z-]+)',\s*'[^']*',\s*(\d+),\s*(\d+),\s*(\d+),\s*\d+\)/g)) {
@@ -21,11 +43,12 @@ describe("cấu hình màn khớp database", () => {
     });
   }
 
-  it("chỉ các màn status = open được bật is_active ở migration 002", () => {
-    const open = LEVELS.filter((l) => l.status === "open").map((l) => l.id);
-    const m = migration2.match(/update public\.levels set is_active = \(id = '([a-z-]+)'\);/);
-    expect(m).not.toBeNull();
-    expect(open).toEqual([m![1]]);
+  it("chỉ các màn status = open được bật is_active (002 bật màn đầu tiên, các migration sau mở thêm)", () => {
+    const open = LEVELS.filter((l) => l.status === "open")
+      .map((l) => l.id)
+      .sort();
+    expect(migration2).toMatch(/update public\.levels set is_active = \(id = '([a-z-]+)'\);/);
+    expect(activeAfterMigrations()).toEqual(open);
   });
 
   it("màn đang mở phải có câu hỏi củng cố và giải thích lỗi", () => {

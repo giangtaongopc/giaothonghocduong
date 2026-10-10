@@ -28,4 +28,6 @@ export interface LevelConfig {
   quiz: QuizQuestion[];
   /** Giải thích cho từng mã lỗi. */
   mistakeInfo: Record<string, { title: string; explain: string }>;
+  /** Lời nhắn ở màn kết quả theo số sao (0–3); không có thì dùng lời chung. */
+  starMessages?: readonly [string, string, string, string];
 }

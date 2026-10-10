@@ -205,6 +205,21 @@ export function isVisibleToDriver(p: WorldPoint, pose: VehiclePose, cfg: TruckCa
 }
 
 /**
+ * MỌI cách tài xế thấy điểm p (cùng phép thử với isVisibleToDriver, nhưng không dừng ở cách đầu tiên): một điểm có thể
+ * vừa ở trong gương phải vừa ở trong gương cầu lồi. Dùng khi người chơi chạm vào ảnh xe máy trong một gương cụ thể.
+ */
+export function visibleChannels(p: WorldPoint, pose: VehiclePose, cfg: TruckCabinConfig = TRUCK_CABIN): ViewChannel[] {
+  const rig = rigOf(cfg);
+  toTruckFrame(p, pose, P);
+  const out: ViewChannel[] = [];
+  if (inView(rig.main, P) && throughGlass(cfg, P)) out.push("direct");
+  for (const m of rig.mirrors) {
+    if (inView(m.cam, P, m.spec) && !bodyBlocks(cfg, m.spec, p, pose)) out.push(m.spec.id);
+  }
+  return out;
+}
+
+/**
  * Các điểm mẫu trên một xe máy có người lái (thế giới), (x, y) là tâm xe: thân xe dài 1,9 m từ bánh tới yên,
  * người lái ngồi lệch về sau tâm xe (như mô hình xe máy trong dòng xe), cao tới đỉnh mũ bảo hiểm 1,72 m.
  */

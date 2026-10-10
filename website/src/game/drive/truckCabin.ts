@@ -71,6 +71,15 @@ export const TRUCK_CABIN: TruckCabinConfig = {
   ],
 };
 
+/**
+ * Góc nhìn dọc (độ) của cả canvas khi phần màn hình còn trống cao `visibleY` (tỉ lệ) cần góc nhìn `fovVisible` – phần
+ * bị bảng chữ che vẫn được vẽ (khung hình dịch bằng setViewOffset) nên góc nhìn cả canvas rộng hơn.
+ */
+export function fullCanvasFov(fovVisible: number, visibleY: number): number {
+  const r = Math.PI / 180;
+  return Math.min(160, (2 * Math.atan(Math.tan((fovVisible * r) / 2) / visibleY)) / r);
+}
+
 /** Góc nhìn dọc của camera chính theo tỉ lệ màn hình (màn hẹp thì mở rộng để vẫn thấy cả ba gương). */
 export function cabinFov(cfg: TruckCabinConfig, aspect: number): number {
   const needV = (2 * Math.atan(Math.tan((cfg.minHFov * Math.PI) / 360) / aspect) * 180) / Math.PI;

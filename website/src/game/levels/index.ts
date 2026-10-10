@@ -10,6 +10,7 @@ export const LEVELS: LevelConfig[] = [GHE_TAI_XE, DUNG_VI_TRI, DEN_TRUONG];
 
 /** Mỗi màn tải riêng (lazy) – chỉ tải 3D khi vào màn. */
 export const LEVEL_GAMES: Record<string, LazyExoticComponent<ComponentType<GameProps>>> = {
+  "ghe-tai-xe": lazy(() => import("./ghe-tai-xe/Game")),
   "dung-vi-tri": lazy(() => import("./dung-vi-tri/Game")),
 };
 

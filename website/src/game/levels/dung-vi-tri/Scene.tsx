@@ -15,10 +15,10 @@ import { headingToRotY } from "../../components/three-utils";
 import { NumberBadge, TagSprite, type BadgeVariant } from "../../components/Sprites";
 import { LAYER_MIRROR_ONLY } from "../../drive/layers";
 import type { TruckState } from "../../logic/truck";
-import { DriverSeat } from "./DriverSeat";
+import { DriverSeat } from "../../drive/DriverSeat";
 import { frontSightLine } from "./sightLine";
 import { playbackAt, tracesFor, type Phase, type PreparedScenario } from "./logic";
-import { viewLayout } from "./layout";
+import { viewLayout } from "../layout";
 import { focusPose, keepCameraOut, overviewPose } from "./camera";
 
 interface Props {
@@ -172,7 +172,7 @@ export function DungViTriScene({
     <>
       <SceneLights target={[pose.target[0], 0, pose.target[2]]} />
       {driver ? (
-        <DriverSeat stateRef={truck} />
+        <DriverSeat stateRef={truck} visible={{ x: layout.visibleX, y: layout.visibleY }} />
       ) : (
         <ViewControls
           pose={pose}

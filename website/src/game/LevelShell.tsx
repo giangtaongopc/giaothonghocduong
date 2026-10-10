@@ -198,7 +198,7 @@ function ResultScreen({
           <div className="mt-2">
             <Stars count={result.stars} size="lg" />
           </div>
-          <p className="mt-3 max-w-md text-lg">{STAR_MESSAGES[result.stars]}</p>
+          <p className="mt-3 max-w-md text-lg">{(config.starMessages ?? STAR_MESSAGES)[result.stars]}</p>
           <div className="mt-4 w-full">
             {save.kind === "saving" && <Notice tone="info">Đang lưu điểm…</Notice>}
             {save.kind === "saved" && <Notice tone="safe">Đã lưu điểm vào bảng xếp hạng tuần này.</Notice>}

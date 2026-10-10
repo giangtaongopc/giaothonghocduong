@@ -1,31 +1,55 @@
 // "Nhìn từ ghế tài xế": camera đặt đúng mắt tài xế trong cabin xe container (theo tư thế xe lúc đó – cả khi xe đang
 // chạy, đang rẽ). Lòng cabin che phần dưới kính chắn gió (vì sao bạn sát mũi xe bị khuất), 3 gương vẽ bằng camera phụ
-// như chế độ lái xe. Hình học lấy từ drive/truckCabin.ts – cùng dữ liệu với lời "tài xế có thấy bạn" (seatView.ts).
+// như chế độ lái xe. Hình học lấy từ truckCabin.ts – cùng dữ liệu với phép tính "tài xế có thấy bạn" (driverView.ts).
+// Dùng ở màn "Đặt đúng vị trí" (nút "Ghế tài xế") và màn "Ngồi ghế tài xế" (người chơi tự nhìn quanh, phóng to gương).
 
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useFBO } from "@react-three/drei";
 import * as THREE from "three";
-import { cabinGeometry, CLUSTER_TILT, clusterPos, WHEEL_TILT, wheelCenter, wheelGeometry } from "../../drive/cabinModel";
-import { LAYER_MIRROR_ONLY } from "../../drive/layers";
-import { flipHorizontally, makeMirrorCamera, mirrorAspect, mirrorFrame } from "../../drive/mirrorRig";
-import { renderMirrors, type MirrorView } from "../../drive/rigShared";
-import { cabinFov, TRUCK_CABIN } from "../../drive/truckCabin";
-import { headingToRotY } from "../../components/three-utils";
-import { tractorFrame, type TruckState } from "../../logic/truck";
-import { viewLayout } from "./layout";
+import { cabinGeometry, CLUSTER_TILT, clusterPos, WHEEL_TILT, wheelCenter, wheelGeometry } from "./cabinModel";
+import { LAYER_MIRROR_ONLY } from "./layers";
+import { flipHorizontally, makeMirrorCamera, mirrorAspect, mirrorFrame } from "./mirrorRig";
+import { renderMirrors, type MirrorView } from "./rigShared";
+import { cabinFov, fullCanvasFov, TRUCK_CABIN } from "./truckCabin";
+import { headingToRotY } from "../components/three-utils";
+import { tractorFrame, type TruckState } from "../logic/truck";
 
 /** Lớp chỉ camera chính thấy: lòng cabin, mặt gương (camera gương không được thấy chính chúng). */
 export const LAYER_CAB_INSIDE = 4;
-/** Ảnh gương (px theo cạnh dài) – nhỏ cho nhẹ, gương trên màn hình cũng nhỏ. */
+/** Ảnh gương mặc định (px theo cạnh dài) – nhỏ cho nhẹ, gương trên màn hình cũng nhỏ. */
 const MIRROR_RES = 320;
 /** Góc nhìn dọc tối đa của camera chính (độ). */
 const MAX_FOV = 112;
 
 const CFG = TRUCK_CABIN;
+const RAD = Math.PI / 180;
 const tmpScale = new THREE.Vector3();
 
-export function DriverSeat({ stateRef }: { stateRef: { current: TruckState } }) {
+/**
+ * Hướng nhìn do người chơi điều khiển (độ): yaw dương = quay sang phải, pitch dương = ngẩng lên, fov = góc nhìn dọc
+ * của phần màn hình còn trống.
+ */
+export interface SeatLook {
+  yaw: number;
+  pitch: number;
+  fov: number;
+}
+
+interface Props {
+  stateRef: { current: TruckState };
+  /** Phần màn hình còn trống (tỉ lệ bề ngang, chiều cao) – không bị thanh trên / bảng chữ che. */
+  visible: { x: number; y: number };
+  /**
+   * Hướng nhìn đọc mỗi khung hình. Không có: nhìn thẳng như tài xế đang lái (màn hình dọc thì lùi mắt về sau và quay
+   * sang phải để thấy cả gương phải).
+   */
+  lookRef?: { current: SeatLook };
+  /** Độ phân giải ảnh gương (px theo cạnh dài). */
+  mirrorRes?: number;
+}
+
+export function DriverSeat({ stateRef, visible, lookRef, mirrorRes = MIRROR_RES }: Props) {
   const { gl, scene, camera, size } = useThree();
   const cab = useRef<THREE.Group>(null);
   const eye = useRef<THREE.Object3D>(null);
@@ -36,7 +60,7 @@ export function DriverSeat({ stateRef }: { stateRef: { current: TruckState } }) 
 
   const dims = CFG.mirrors.map((m, i) => {
     const a = mirrorAspect(m);
-    const long = i === 2 ? Math.round(MIRROR_RES * 0.75) : MIRROR_RES;
+    const long = i === 2 ? Math.round(mirrorRes * 0.75) : mirrorRes;
     return a >= 1 ? [long, Math.round(long / a)] : [Math.round(long * a), long];
   });
   const fbo0 = useFBO(dims[0][0], dims[0][1], { samples: 0 });
@@ -76,15 +100,17 @@ export function DriverSeat({ stateRef }: { stateRef: { current: TruckState } }) 
 
   // Camera chính ngồi trong cabin: mặt phẳng gần sát mắt, góc nhìn đủ rộng để phần màn hình còn trống (bên trái
   // bảng chữ / phía trên bảng dưới) thấy cả kính chắn gió lẫn gương. Trả lại như cũ khi rời ghế tài xế.
-  const L = viewLayout(size.width, size.height);
-  const visW = size.width * L.visibleX;
-  const visH = size.height * L.visibleY;
+  const visW = size.width * visible.x;
+  const visH = size.height * visible.y;
   const portrait = visW < visH;
+  const steered = !!lookRef;
   useLayoutEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
     const prev = { fov: cam.fov, near: cam.near };
-    const vis = THREE.MathUtils.degToRad(cabinFov(CFG, visW / visH));
-    cam.fov = Math.min(MAX_FOV, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(vis / 2) / L.visibleY)));
+    if (!steered) {
+      const vis = THREE.MathUtils.degToRad(cabinFov(CFG, visW / visH));
+      cam.fov = Math.min(MAX_FOV, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(vis / 2) / visible.y)));
+    }
     cam.near = 0.05;
     cam.layers.enable(LAYER_CAB_INSIDE);
     cam.updateProjectionMatrix();
@@ -94,7 +120,7 @@ export function DriverSeat({ stateRef }: { stateRef: { current: TruckState } }) 
       cam.layers.disable(LAYER_CAB_INSIDE);
       cam.updateProjectionMatrix();
     };
-  }, [camera, visW, visH, L.visibleY]);
+  }, [camera, visW, visH, visible.y, steered]);
 
   // Chạy sau khi cảnh tính tư thế xe (ưu tiên −1): đặt cabin theo đầu kéo, camera vào mắt tài xế, vẽ lại gương
   useFrame(() => {
@@ -104,8 +130,21 @@ export function DriverSeat({ stateRef }: { stateRef: { current: TruckState } }) 
     const tf = tractorFrame(stateRef.current);
     g.position.set(tf.x, 0, -tf.y);
     g.rotation.set(0, headingToRotY(tf.theta), 0);
-    a.position.set(CFG.eye[0], CFG.eye[1], CFG.eye[2] + (portrait ? CFG.portraitBack : 0));
-    a.rotation.set(THREE.MathUtils.degToRad(CFG.pitch), -THREE.MathUtils.degToRad(portrait ? CFG.portraitYaw : CFG.yaw), 0, "YXZ");
+    const look = lookRef?.current;
+    if (look) {
+      // Người chơi tự nhìn quanh: mắt luôn ở đúng chỗ tài xế ngồi (cùng chỗ với phép tính tầm nhìn)
+      a.position.set(CFG.eye[0], CFG.eye[1], CFG.eye[2]);
+      a.rotation.set(look.pitch * RAD, -look.yaw * RAD, 0, "YXZ");
+      const cam = camera as THREE.PerspectiveCamera;
+      const fov = fullCanvasFov(look.fov, visible.y);
+      if (Math.abs(cam.fov - fov) > 1e-4) {
+        cam.fov = fov;
+        cam.updateProjectionMatrix();
+      }
+    } else {
+      a.position.set(CFG.eye[0], CFG.eye[1], CFG.eye[2] + (portrait ? CFG.portraitBack : 0));
+      a.rotation.set(CFG.pitch * RAD, -(portrait ? CFG.portraitYaw : CFG.yaw) * RAD, 0, "YXZ");
+    }
     g.updateMatrixWorld(true);
     a.matrixWorld.decompose(camera.position, camera.quaternion, tmpScale);
     camera.updateMatrixWorld(true);
