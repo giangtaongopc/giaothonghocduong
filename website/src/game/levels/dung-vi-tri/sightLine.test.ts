@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { BIG_VEHICLES, frontHiddenDistance } from "../../logic/bigVehicles";
+import { preparedScenarios } from "./logic";
+import { seatView } from "./seatView";
+import { frontSightLine, HELMET_TOP, rayHeight } from "./sightLine";
+
+describe("tia nhìn của tài xế sát mép kính chắn gió", () => {
+  const prepared = preparedScenarios();
+
+  it("đi từ mắt tài xế (2,4 m), lướt mép táp-lô (2,1 m), chạm đất đúng chỗ phần “Thử tính” tính ra", () => {
+    const v = BIG_VEHICLES.container;
+    expect(rayHeight(-v.eye.back)).toBeCloseTo(v.eye.h);
+    expect(rayHeight(-v.glass.back)).toBeCloseTo(v.glass.h);
+    expect(rayHeight(frontHiddenDistance(v, 0))).toBeCloseTo(0);
+    // Đỉnh mũ 1,72 m hiện ra từ đúng chỗ phép tính phần "Thử tính" chỉ ra
+    expect(rayHeight(frontHiddenDistance(v, HELMET_TOP))).toBeCloseTo(HELMET_TOP);
+  });
+
+  it("chỉ vẽ cho ô phía trước mũi xe", () => {
+    const p = prepared.find((x) => x.scenario.id === "re-phai")!;
+    expect(frontSightLine(p, "truoc-mui")).not.toBeNull();
+    for (const id of ["canh-cabin", "phia-sau", "cho-noi"]) expect(frontSightLine(p, id), id).toBeNull();
+  });
+
+  it("tia đi trên đầu bạn chen sát mũi xe (khuất); bạn đứng xa phía trước thì cao hơn tia (thấy) – khớp ghế tài xế", () => {
+    for (const p of prepared) {
+      for (const slot of p.scenario.slots) {
+        const line = frontSightLine(p, slot.id);
+        if (!line) continue;
+        const hidden = line.rayAtRider > HELMET_TOP;
+        expect(hidden, `${p.scenario.id} ${slot.id}`).toBe(seatView(p, slot.id) === "hidden");
+      }
+    }
+  });
+});

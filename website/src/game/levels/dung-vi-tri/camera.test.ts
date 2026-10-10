@@ -3,7 +3,7 @@ import { toLocal, toWorld } from "../../logic/geometry";
 import { TRUCK } from "../../logic/truck";
 import { buildingObstacles, firstHit, obstacles, sightBlocked, TRAFFIC_LIGHT, treeSpots } from "../../logic/scenery";
 import { TRAFFIC_LIGHT_NB } from "../../logic/world";
-import { focusPoints, focusPose, keepCameraOut, overviewPose, poseSeesAll, slotRelation, TRUCK_TOP } from "./camera";
+import { focusPoints, focusPose, keepCameraOut, overviewPose, poseSeesAll, quickAzimuth, slotRelation, TRUCK_TOP } from "./camera";
 import { frameFor, preparedScenarios } from "./logic";
 
 const prepared = preparedScenarios();
@@ -150,5 +150,22 @@ describe("xoay tự do nhưng camera không chui vào vật thể", () => {
         }
       }
     }
+  });
+});
+
+describe("góc nhìn nhanh", () => {
+  // Vị trí camera (three.js) khi đứng cách tâm 10 m theo góc phương vị a (công thức của camera-controls)
+  const camAt = (a: number) => ({ x: 10 * Math.sin(a), z: 10 * Math.cos(a) });
+
+  it("xe hướng Bắc: trước = camera phía Bắc (z âm), sau = phía Nam, hông phải = phía Đông", () => {
+    const N = Math.PI / 2;
+    expect(camAt(quickAzimuth(N, "front")).z).toBeCloseTo(-10);
+    expect(camAt(quickAzimuth(N, "rear")).z).toBeCloseTo(10);
+    expect(camAt(quickAzimuth(N, "right")).x).toBeCloseTo(10);
+  });
+
+  it("xe hướng Đông: trước = camera phía Đông, hông phải = phía Nam", () => {
+    expect(camAt(quickAzimuth(0, "front")).x).toBeCloseTo(10);
+    expect(camAt(quickAzimuth(0, "right")).z).toBeCloseTo(10);
   });
 });

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import {
+  Armchair,
   ArrowRight,
   Bike,
   Box,
@@ -9,6 +10,8 @@ import {
   Lightbulb,
   Map as MapIcon,
   Monitor,
+  Orbit,
+  Repeat,
   RotateCcw,
   RotateCw,
   TriangleAlert,
@@ -25,11 +28,45 @@ import { Button } from "@/components/ui";
 import { LEVEL } from "./config";
 import { mistakesOf, preparedScenarios, scoreOf } from "./logic";
 import { createDungViTriStore } from "./store";
-import { DungViTriScene } from "./Scene";
+import { DungViTriScene, type SceneView } from "./Scene";
 import { DungViTriBoard } from "./Board2D";
+import { QUICK_POLAR, quickAzimuth, type QuickView } from "./camera";
+import { seatView, type SeatView } from "./seatView";
+import { frontSightLine } from "./sightLine";
+
+const SMALL_BTN =
+  "inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-4 text-sm font-bold hover:bg-cream disabled:opacity-40";
 
 const VIEW_BTN =
   "inline-flex size-11 items-center justify-center rounded-full bg-white text-ink shadow-md ring-1 ring-ink/10 hover:bg-cream";
+
+const QUICK_VIEWS: { id: QuickView; label: string }[] = [
+  { id: "front", label: "Trước" },
+  { id: "right", label: "Hông phải" },
+  { id: "rear", label: "Sau" },
+  { id: "top", label: "Trên cao" },
+];
+
+/** Ngồi ghế tài xế nhìn ra: tài xế thấy bạn bằng cách nào (seatView.ts – cùng hình học cabin, gương đang vẽ). */
+const SEAT_TEXT: Record<SeatView, { text: string; cls: string }> = {
+  direct: { text: "Tài xế thấy bạn qua kính chắn gió", cls: "bg-safe-ink text-white" },
+  right: { text: "Tài xế thấy bạn trong gương phải – nếu nhìn gương đúng lúc", cls: "bg-info text-white" },
+  left: { text: "Tài xế thấy bạn trong gương trái – nếu nhìn gương đúng lúc", cls: "bg-info text-white" },
+  convex: { text: "Tài xế chỉ thấy bạn rất nhỏ trong gương cầu lồi – rất dễ bỏ sót", cls: "bg-primary text-ink" },
+  hidden: { text: "Tài xế KHÔNG thấy bạn", cls: "bg-danger-ink text-white" },
+};
+
+/** Phím tắt trên máy tính (thầy cô trình chiếu): mũi tên xoay / ngẩng / cúi, + − lại gần / ra xa. */
+const KEYS: Record<string, ViewCommandKind> = {
+  ArrowLeft: "left",
+  ArrowRight: "right",
+  ArrowUp: "up",
+  ArrowDown: "down",
+  "+": "in",
+  "=": "in",
+  "-": "out",
+  _: "out",
+};
 
 function viewTab(on: boolean) {
   return `inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-bold disabled:opacity-40 ${on ? "bg-ink text-white" : "text-ink hover:bg-cream"}`;
@@ -56,8 +93,9 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
   const [reduced] = useState(prefersReducedMotion);
   const skipRef = useRef(false);
   const finished = useRef(false);
-  // Góc nhìn 3D: toàn cảnh hoặc nhìn gần vị trí đang chọn (kéo xoay 360°, phóng to / thu nhỏ)
-  const [view, setView] = useState<"overview" | "focus">("overview");
+  // Góc nhìn 3D: toàn cảnh, nhìn gần vị trí đang chọn (kéo xoay 360°, phóng to / thu nhỏ), hay ngồi ghế tài xế
+  const [view, setView] = useState<SceneView>("overview");
+  const [replayKey, setReplayKey] = useState(0);
   const [viewReset, setViewReset] = useState(0);
   const [viewCommand, setViewCommand] = useState<ViewCommand | null>(null);
   const [triedControls, setTriedControls] = useState(false);
@@ -91,24 +129,46 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
     [dispatch, reduced],
   );
 
-  /** Chọn vị trí → camera bay tới nhìn gần vị trí đó (bấm lại đúng ô đó: về góc nhìn mặc định của ô). */
+  /**
+   * Chọn vị trí → camera bay tới nhìn gần vị trí đó (bấm lại đúng ô đó: về góc nhìn mặc định của ô). Đang ngồi ghế
+   * tài xế thì ngồi yên để so xem tài xế thấy từng vị trí ra sao.
+   */
   const select = useCallback(
     (id: string) => {
       dispatch({ type: "select", slotId: id });
-      setView("focus");
+      setView((v) => (v === "driver" ? v : "focus"));
       setViewReset((k) => k + 1);
     },
     [dispatch],
   );
   const onUserControl = useCallback(() => setTriedControls(true), []);
 
-  function showView(next: "overview" | "focus") {
+  function showView(next: SceneView) {
     setView(next);
     setViewReset((k) => k + 1);
   }
   function viewCmd(kind: ViewCommandKind) {
     setViewCommand((c) => ({ id: (c?.id ?? 0) + 1, kind }));
   }
+  function quickView(where: QuickView) {
+    setViewCommand((c) => ({ id: (c?.id ?? 0) + 1, kind: "preset", azimuth: quickAzimuth(scenario.front.theta, where), polar: QUICK_POLAR[where] }));
+  }
+
+  useEffect(() => {
+    if (mode !== "3d" || view === "driver") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
+      const kind = KEYS[e.key];
+      if (!kind) return;
+      e.preventDefault();
+      setViewCommand((c) => ({ id: (c?.id ?? 0) + 1, kind }));
+      setTriedControls(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mode, view]);
   function nextRound() {
     dispatch({ type: "next" });
     setView("overview");
@@ -124,6 +184,8 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
   const score = scoreOf(state.results);
   const isLast = state.round === prepared.length - 1;
   const turning = scenario.signal === "left" || scenario.signal === "right";
+  const seat = useMemo(() => (state.selected ? seatView(current, state.selected) : null), [current, state.selected]);
+  const sightShown = view === "focus" && state.selected !== null && frontSightLine(current, state.selected) !== null;
 
   const board = (
     <DungViTriBoard
@@ -160,6 +222,7 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
             viewReset={viewReset}
             viewCommand={viewCommand}
             onUserControl={onUserControl}
+            replayKey={replayKey}
           />
         </SafeCanvas>
       ) : (
@@ -171,12 +234,63 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
       {/* Điều khiển góc nhìn 3D – nằm trong phần cảnh còn trống (trên bảng dưới / bên trái bảng phải) */}
       {mode === "3d" && (
         <div className="pointer-events-none absolute inset-x-0 bottom-[46%] top-16 md:bottom-0 md:right-[432px]">
-          {!triedControls && (
-            <p className="absolute bottom-[4.25rem] left-3 max-w-[calc(100%-5.5rem)] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm">
-              {touch ? "Vuốt để xoay 360° · chụm 2 ngón để lại gần, ra xa" : "Kéo chuột để xoay 360° · lăn chuột để lại gần, ra xa"}
+          {view === "driver" ? (
+            <p
+              aria-live="polite"
+              className={`absolute inset-x-3 top-3 mx-auto w-fit max-w-[calc(100%-1.5rem)] rounded-2xl px-4 py-2 text-center text-sm font-bold shadow-md md:text-base ${
+                seat ? SEAT_TEXT[seat].cls : "bg-ink text-white"
+              }`}
+            >
+              {seat
+                ? `Lúc xe chưa chạy: ${SEAT_TEXT[seat].text}`
+                : "Đây là chỗ tài xế ngồi: kính chắn gió và 3 gương. Chọn một vị trí để xem tài xế có thấy bạn không."}
             </p>
+          ) : (
+            <>
+              <div role="group" aria-label="Góc nhìn nhanh" className="pointer-events-auto absolute left-3 top-3 flex flex-wrap gap-1.5">
+                {QUICK_VIEWS.map((q) => (
+                  <button
+                    key={q.id}
+                    type="button"
+                    onClick={() => quickView(q.id)}
+                    className="inline-flex min-h-11 items-center rounded-full bg-white/95 px-3 text-sm font-bold text-ink shadow-md ring-1 ring-ink/10 hover:bg-cream"
+                  >
+                    {q.label}
+                  </button>
+                ))}
+              </div>
+              {sightShown && (
+                <p className="absolute left-3 top-[3.75rem] max-w-[min(26rem,calc(100%-5.5rem))] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm">
+                  <span className="md:hidden">Vàng: tia nhìn tài xế · đỏ: tài xế không thấy</span>
+                  <span className="hidden md:inline">
+                    Đường vàng: tia nhìn của tài xế lướt sát mép kính chắn gió. Vùng đỏ thấp hơn tia – tài xế không thấy.
+                  </span>
+                </p>
+              )}
+              {!triedControls && (
+                <p className="absolute bottom-[4.25rem] left-3 max-w-[calc(100%-5.5rem)] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm">
+                  {touch
+                    ? "Vuốt để xoay 360° · chụm 2 ngón để lại gần, ra xa"
+                    : "Kéo chuột để xoay 360° · lăn chuột để lại gần, ra xa · phím ← → ↑ ↓ + −"}
+                </p>
+              )}
+              <div className="pointer-events-auto absolute bottom-[4.25rem] right-3 flex flex-col gap-2 md:bottom-3">
+                <button type="button" aria-label="Lại gần" onClick={() => viewCmd("in")} className={VIEW_BTN}>
+                  <ZoomIn className="size-5" aria-hidden />
+                </button>
+                <button type="button" aria-label="Ra xa" onClick={() => viewCmd("out")} className={VIEW_BTN}>
+                  <ZoomOut className="size-5" aria-hidden />
+                </button>
+                <button type="button" aria-label="Xoay sang trái" onClick={() => viewCmd("left")} className={VIEW_BTN}>
+                  <RotateCcw className="size-5" aria-hidden />
+                </button>
+                <button type="button" aria-label="Xoay sang phải" onClick={() => viewCmd("right")} className={VIEW_BTN}>
+                  <RotateCw className="size-5" aria-hidden />
+                </button>
+              </div>
+            </>
           )}
-          <div role="group" aria-label="Góc nhìn" className="pointer-events-auto absolute bottom-3 left-3 flex gap-1 rounded-full bg-white p-1 shadow-md ring-1 ring-ink/10">
+          <div role="group" aria-label="Cách xem" className="pointer-events-auto absolute bottom-3 left-3 flex gap-1 rounded-full bg-white p-1 shadow-md ring-1 ring-ink/10">
             <button type="button" aria-pressed={view === "overview"} onClick={() => showView("overview")} className={viewTab(view === "overview")}>
               <MapIcon className="size-4" aria-hidden /> Toàn cảnh
             </button>
@@ -189,19 +303,9 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
             >
               <Bike className="size-4" aria-hidden /> {selectedSlot ? `Vị trí ${scenario.slots.indexOf(selectedSlot) + 1}` : "Vị trí"}
             </button>
-          </div>
-          <div className="pointer-events-auto absolute bottom-3 right-3 flex flex-col gap-2">
-            <button type="button" aria-label="Lại gần" onClick={() => viewCmd("in")} className={VIEW_BTN}>
-              <ZoomIn className="size-5" aria-hidden />
-            </button>
-            <button type="button" aria-label="Ra xa" onClick={() => viewCmd("out")} className={VIEW_BTN}>
-              <ZoomOut className="size-5" aria-hidden />
-            </button>
-            <button type="button" aria-label="Xoay sang trái" onClick={() => viewCmd("left")} className={VIEW_BTN}>
-              <RotateCcw className="size-5" aria-hidden />
-            </button>
-            <button type="button" aria-label="Xoay sang phải" onClick={() => viewCmd("right")} className={VIEW_BTN}>
-              <RotateCw className="size-5" aria-hidden />
+            <button type="button" aria-pressed={view === "driver"} onClick={() => showView("driver")} className={viewTab(view === "driver")}>
+              <Armchair className="size-4" aria-hidden /> <span className="md:hidden">Ghế lái</span>
+              <span className="hidden md:inline">Ghế tài xế</span>
             </button>
           </div>
         </div>
@@ -318,6 +422,16 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
               </div>
             </div>
             <p className="text-[16px] leading-relaxed">{selectedSlot.note}</p>
+            {mode === "3d" && (
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => setReplayKey((k) => k + 1)} className={SMALL_BTN}>
+                  <Repeat className="size-4" aria-hidden /> Xem lại chậm
+                </button>
+                <button type="button" disabled={view === "driver"} onClick={() => viewCmd("orbit")} className={SMALL_BTN}>
+                  <Orbit className="size-4" aria-hidden /> Quay một vòng
+                </button>
+              </div>
+            )}
             {evaluation && evaluation.zones.length > 0 && (
               <p className="text-[15px] text-muted">
                 Bạn nằm trong: <strong className="text-ink">{evaluation.zones.map((z) => ZONE_INFO[z].name.toLowerCase()).join(", ")}</strong>.

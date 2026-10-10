@@ -3,19 +3,20 @@
 // Đổi `poseKey` → camera bay tới `pose`; `command` → xoay / phóng to theo nút bấm trên màn hình.
 
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { CameraControls, CameraControlsImpl } from "@react-three/drei";
 import * as THREE from "three";
 import { useViewOffset, type CameraPose } from "./CameraRig";
 
 const { ACTION } = CameraControlsImpl;
 
-export type ViewCommandKind = "left" | "right" | "in" | "out";
-export interface ViewCommand {
-  /** Tăng mỗi lần bấm – cùng một nút bấm hai lần vẫn chạy hai lần. */
-  id: number;
-  kind: ViewCommandKind;
-}
+/** Xoay trái / phải, ngẩng lên / cúi xuống, lại gần / ra xa, tự quay một vòng quanh tâm. */
+export type ViewCommandKind = "left" | "right" | "up" | "down" | "in" | "out" | "orbit";
+/** `id` tăng mỗi lần bấm – cùng một nút bấm hai lần vẫn chạy hai lần. */
+export type ViewCommand =
+  | { id: number; kind: ViewCommandKind }
+  /** Quay tới góc phương vị / góc nghiêng cho trước (nút góc nhìn nhanh) theo đường ngắn nhất. */
+  | { id: number; kind: "preset"; azimuth: number; polar: number };
 
 interface Props {
   pose: CameraPose;
@@ -34,9 +35,12 @@ interface Props {
   constrain?: (camera: THREE.Vector3, target: THREE.Vector3) => boolean;
 }
 
-/** Mỗi lần bấm xoay 45°; mỗi lần bấm phóng to / thu nhỏ đổi khoảng cách 1,5 lần. */
+/** Mỗi lần bấm xoay 45°, ngẩng / cúi 15°; mỗi lần bấm phóng to / thu nhỏ đổi khoảng cách 1,5 lần. */
 const ROTATE_STEP = Math.PI / 4;
+const TILT_STEP = Math.PI / 12;
 const ZOOM_STEP = 1.5;
+/** Tự quay một vòng quanh tâm hết chừng này giây. */
+const ORBIT_SECONDS = 9;
 
 export function ViewControls({ pose, poseKey, command, instant = false, offset, onUserControl, constrain }: Props) {
   const ref = useRef<CameraControlsImpl>(null);
@@ -44,10 +48,21 @@ export function ViewControls({ pose, poseKey, command, instant = false, offset, 
   const target = useMemo(() => new THREE.Vector3(), []);
   useViewOffset(offset);
 
-  // Chạy sau camera-controls (ưu tiên −1): sửa vị trí camera rồi quay lại nhìn tâm xoay
-  useFrame(({ camera }) => {
+  // Đang tự quay một vòng: phần góc còn phải quay (rad)
+  const orbitLeft = useRef(0);
+  const invalidate = useThree((s) => s.invalidate);
+
+  // Chạy sau camera-controls (ưu tiên −1): quay tiếp vòng tự quay, sửa vị trí camera rồi quay lại nhìn tâm xoay
+  useFrame(({ camera }, dt) => {
     const c = ref.current;
-    if (!c || !constrain) return;
+    if (!c) return;
+    if (orbitLeft.current > 0) {
+      const step = Math.min(orbitLeft.current, (2 * Math.PI * Math.min(dt, 0.1)) / ORBIT_SECONDS);
+      void c.rotate(step, 0, false);
+      orbitLeft.current -= step;
+      invalidate();
+    }
+    if (!constrain) return;
     c.getTarget(target);
     if (constrain(camera.position, target)) camera.lookAt(target);
   });
@@ -70,10 +85,40 @@ export function ViewControls({ pose, poseKey, command, instant = false, offset, 
     if (!c || !command || command.id === done.current) return;
     done.current = command.id;
     const smooth = !instant;
-    if (command.kind === "left") void c.rotate(-ROTATE_STEP, 0, smooth);
-    else if (command.kind === "right") void c.rotate(ROTATE_STEP, 0, smooth);
-    else if (command.kind === "in") void c.dollyTo(c.distance / ZOOM_STEP, smooth);
-    else void c.dollyTo(c.distance * ZOOM_STEP, smooth);
+    orbitLeft.current = 0;
+    switch (command.kind) {
+      case "left":
+        void c.rotate(-ROTATE_STEP, 0, smooth);
+        break;
+      case "right":
+        void c.rotate(ROTATE_STEP, 0, smooth);
+        break;
+      case "up":
+        void c.rotate(0, -TILT_STEP, smooth);
+        break;
+      case "down":
+        void c.rotate(0, TILT_STEP, smooth);
+        break;
+      case "in":
+        void c.dollyTo(c.distance / ZOOM_STEP, smooth);
+        break;
+      case "out":
+        void c.dollyTo(c.distance * ZOOM_STEP, smooth);
+        break;
+      case "orbit":
+        orbitLeft.current = 2 * Math.PI;
+        invalidate();
+        break;
+      case "preset": {
+        // Đường ngắn nhất tới góc phương vị đích
+        c.normalizeRotations();
+        let a = command.azimuth;
+        while (a - c.azimuthAngle > Math.PI) a -= 2 * Math.PI;
+        while (a - c.azimuthAngle < -Math.PI) a += 2 * Math.PI;
+        void c.rotateTo(a, command.polar, smooth);
+        break;
+      }
+    }
   }, [command?.id]);
 
   return (
@@ -88,7 +133,11 @@ export function ViewControls({ pose, poseKey, command, instant = false, offset, 
       draggingSmoothTime={0.08}
       mouseButtons={{ left: ACTION.ROTATE, middle: ACTION.DOLLY, right: ACTION.NONE, wheel: ACTION.DOLLY }}
       touches={{ one: ACTION.TOUCH_ROTATE, two: ACTION.TOUCH_DOLLY, three: ACTION.NONE }}
-      onControlStart={onUserControl}
+      onControlStart={() => {
+        // Người chơi tự kéo → dừng vòng tự quay
+        orbitLeft.current = 0;
+        onUserControl?.();
+      }}
     />
   );
 }

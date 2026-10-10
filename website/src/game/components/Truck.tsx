@@ -2,7 +2,7 @@
 // Đầu kéo và rơ-moóc là hai nhóm riêng → thùng xe xoay theo động học khi rẽ.
 // Có thể thay bằng model .glb (Kenney/Blender) sau này mà không đổi logic.
 
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { prefersReducedMotion } from "@/lib/webgl";
@@ -18,6 +18,11 @@ interface Props {
   tractorChildren?: ReactNode;
   trailerChildren?: ReactNode;
   shadows?: boolean;
+  /**
+   * Đang ngồi trong cabin nhìn ra (nút "Nhìn từ ghế tài xế"): đầu kéo chỉ còn ở lớp `insideLayer` – camera chính
+   * không thấy vỏ cabin, camera gương vẫn thấy thân xe như gương thật.
+   */
+  insideLayer?: number;
 }
 
 type V3 = [number, number, number];
@@ -77,7 +82,7 @@ function useTruckMaterials() {
   }, []);
 }
 
-export function Truck({ stateRef, signal = "none", tractorChildren, trailerChildren }: Props) {
+export function Truck({ stateRef, signal = "none", tractorChildren, trailerChildren, insideLayer }: Props) {
   const m = useTruckMaterials();
   // Giảm chuyển động: đèn xi nhan sáng liên tục thay vì nhấp nháy
   const [steady] = useState(prefersReducedMotion);
@@ -103,6 +108,11 @@ export function Truck({ stateRef, signal = "none", tractorChildren, trailerChild
     (m.signalR as THREE.MeshStandardMaterial).emissiveIntensity = blinkR && on ? 2.2 : 0.05;
     m.reverse.emissiveIntensity = signal === "reverse" ? 1.8 : 0;
   });
+
+  // Lớp của three.js xét theo từng vật (không thừa kế từ nhóm cha) → duyệt cả cây con
+  useLayoutEffect(() => {
+    tractor.current?.traverse((o) => o.layers.set(insideLayer ?? 0));
+  }, [insideLayer]);
 
   return (
     <>

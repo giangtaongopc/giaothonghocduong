@@ -144,6 +144,24 @@ export function focusPose(p: PreparedScenario, slotId: string, width: number, he
   return poseAt(a, FOCUS_ELEVS[0]);
 }
 
+/** Nút góc nhìn nhanh: trước mũi xe, hông phải, sau đuôi xe, từ trên cao xuống. */
+export type QuickView = "front" | "right" | "rear" | "top";
+
+/** Góc nghiêng (polar, rad – 0 là nhìn thẳng từ trên xuống) của góc nhìn nhanh: ngang hông chếch xuống ~26°. */
+export const QUICK_POLAR: Record<QuickView, number> = { front: 1.12, right: 1.12, rear: 1.12, top: 0.12 };
+
+/**
+ * Góc phương vị (azimuth của camera-controls: 0 = camera ở phía +z của tâm xoay, tức phía Nam) để camera đứng phía
+ * trước / bên phải / phía sau xe có hướng `theta` (bản đồ). Trên cao: nhìn từ phía sau để đầu xe hướng lên màn hình.
+ */
+export function quickAzimuth(theta: number, where: QuickView): number {
+  const f = forward(theta);
+  const r = right(theta);
+  const d = where === "front" ? f : where === "right" ? r : { x: -f.x, y: -f.y };
+  // Hướng từ tâm xoay ra camera trên bản đồ (x, y) → three.js (x, z = −y)
+  return Math.atan2(d.x, -d.y);
+}
+
 /** Nóc xe container (cabin có tấm chắn gió, thùng container) cao chừng 4 m. */
 export const TRUCK_TOP = 4.0;
 /** Camera cách thân xe, nhà, tán cây ít nhất chừng này (m). */
