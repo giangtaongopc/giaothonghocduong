@@ -1,5 +1,5 @@
 // Xe đạp điện + bạn học sinh đội mũ bảo hiểm vàng. Gốc ở giữa xe trên mặt đất, quay mặt về -Z.
-// Kích thước khớp các điểm mẫu tầm nhìn ở levels/ghe-tai-xe/logic.ts (RIDER_LOCAL) – sửa hình thì sửa cả hai.
+// Kích thước khớp các điểm mẫu tầm nhìn ở drive/rider.ts (RIDER_LOCAL) – sửa hình thì sửa cả hai.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, type Ref } from "react";
 import * as THREE from "three";

@@ -3,14 +3,15 @@
 // bạn chen sát mũi xe không được thấy, còn bạn đứng xa phía trước thì thấy. Cùng phép tính tam giác đồng dạng với phần
 // "Thử tính" trên trang Điểm mù (bigVehicles.ts).
 
+import { RIDER_TOP } from "../../drive/rider";
 import { TRUCK_CABIN } from "../../drive/truckCabin";
 import { BIG_VEHICLES, frontHiddenDistance } from "../../logic/bigVehicles";
 import { toWorld } from "../../logic/geometry";
 import { slotRelation, type MapPoint } from "./camera";
 import type { PreparedScenario } from "./logic";
 
-/** Đỉnh mũ bảo hiểm của bạn ngồi trên xe đạp điện (m) và người lái ngồi lùi sau tâm xe (m) – như trang Điểm mù. */
-export const HELMET_TOP = 1.72;
+/** Đỉnh mũ bảo hiểm của bạn ngồi trên xe đạp điện (m) và mũ nằm lùi sau tâm xe (m) – đúng hình đang vẽ (drive/rider.ts). */
+export const HELMET_TOP = RIDER_TOP;
 const RIDER_BACK = 0.12;
 
 const V = BIG_VEHICLES.container;

@@ -106,8 +106,12 @@ export interface Scenario {
 const WAITING: Pose = { x: NORTHBOUND.carLaneX, y: NB_WAIT.bigFrontY, theta: NORTH };
 /** Xe đạp điện dừng ở vạch, phía trước mũi xe đang chờ (v tính từ cản trước). */
 const AT_LINE_V = NB_WAIT.bikeY - WAITING.y;
-/** Chen vào khoảng trống ngay sát mũi xe – nằm trong vùng mù phía trước (v tính từ cản trước). */
-const SQUEEZE_V = 1.3;
+/**
+ * Chen vào khoảng trống ngay sát mũi xe – nằm trong vùng mù phía trước (v tính từ cản trước): đuôi xe đạp điện chỉ
+ * cách cản trước vài phân. Xa hơn chừng 1,05 m thì đỉnh mũ bảo hiểm (1,87 m) đã ló lên trên mép táp-lô khi nhìn từ ghế
+ * tài xế – test seatView kiểm tra mũ khuất hẳn.
+ */
+const SQUEEZE_V = 0.95;
 
 export const SCENARIOS: Scenario[] = [
   {
@@ -219,7 +223,7 @@ export const SCENARIOS: Scenario[] = [
         id: "truoc-trai",
         label: "Chen lên trước, lệch trái mũi xe",
         short: "Trước, lệch trái",
-        at: { u: -0.8, v: 1.5 },
+        at: { u: -0.8, v: SQUEEZE_V },
         note: "Bạn ở ngay vùng mù phía trước và trên đường rẽ của xe.",
       },
       {
@@ -255,7 +259,7 @@ export const SCENARIOS: Scenario[] = [
         id: "truoc-mui",
         label: "Sát ngay mũi xe",
         short: "Sát mũi xe",
-        at: { u: 0.2, v: 1.2 },
+        at: { u: 0.2, v: SQUEEZE_V },
         note: "Xe đang lùi nên không chạm bạn lúc này, nhưng bạn ở vùng mù phía trước – nếu xe tiến lên, tài xế không thấy bạn.",
       },
       {

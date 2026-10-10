@@ -18,6 +18,18 @@ describe("nhìn từ ghế tài xế (cùng hình học cabin, gương với ch�
     for (const s of ["di-thang", "re-trai", "lui-xe"]) expect(view(s, "sat-duoi"), s).toBe("hidden");
   });
 
+  it("chen sát mũi xe: đỉnh mũ bảo hiểm (đúng hình đang vẽ) khuất hẳn dưới mép táp-lô, nhích sang hai bên 15 cm vẫn khuất", () => {
+    for (const p of prepared) {
+      for (const slot of p.scenario.slots) {
+        if (slot.at.v <= 0 || seatView(p, slot.id) !== "hidden") continue;
+        for (const du of [-0.15, 0.15]) {
+          const moved = { ...p, scenario: { ...p.scenario, slots: [{ ...slot, at: { u: slot.at.u + du, v: slot.at.v } }] } };
+          expect(seatView(moved, slot.id), `${p.scenario.id} ${slot.id} du=${du}`).toBe("hidden");
+        }
+      }
+    }
+  });
+
   it("sát bên phải ngang cabin: chỉ hiện rất nhỏ trong gương cầu lồi", () => {
     for (const s of ["re-phai", "di-thang", "re-trai"]) expect(view(s, "canh-cabin"), s).toBe("convex");
   });

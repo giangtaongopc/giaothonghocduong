@@ -1,7 +1,9 @@
 // "Nhìn từ ghế tài xế": tài xế xe container (lúc xe đang đứng chờ) thấy bạn ngồi trên xe đạp điện ở một ô bằng cách
-// nào – tính bằng ĐÚNG hình học cabin và gương đang vẽ (drive/driverView.ts, drive/truckCabin.ts), không đoán.
+// nào – tính bằng ĐÚNG hình học cabin và gương đang vẽ (drive/driverView.ts, drive/truckCabin.ts), không đoán. Điểm mẫu
+// đúng hình bạn trên xe đạp điện đang vẽ (drive/rider.ts, đỉnh mũ 1,87 m): nhãn "không thấy" thì mũ không lộ chút nào.
 
-import { isVisibleToDriver, motorbikePoints, type ViewChannel } from "../../drive/driverView";
+import { isVisibleToDriver, type ViewChannel } from "../../drive/driverView";
+import { riderPoints } from "../../drive/rider";
 import { toWorld } from "../../logic/geometry";
 import { tractorFrame, trailerFrame } from "../../logic/truck";
 import type { PreparedScenario } from "./logic";
@@ -20,7 +22,7 @@ export function seatView(p: PreparedScenario, slotId: string): SeatView {
   const rf = trailerFrame(p.start);
   const pose = { x: tf.x, y: tf.y, h: tf.theta, kx: rf.x, ky: rf.y, th: rf.theta };
   let best: SeatView = "hidden";
-  for (const pt of motorbikePoints(c.x, c.y, p.scenario.front.theta)) {
+  for (const pt of riderPoints(c.x, c.y, p.scenario.front.theta)) {
     const via = isVisibleToDriver(pt, pose).via;
     if (via && RANK[via] > RANK[best]) best = via;
     if (best === "direct") break;

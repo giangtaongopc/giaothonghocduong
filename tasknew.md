@@ -50,6 +50,11 @@
 - Claude tự chọn (bạn duyệt): số xe, chỗ đặt xe; 10 điểm / xe; không trừ điểm khi chạm trượt ở bản 3D; điện thoại dọc nhìn thẳng không thấy cả 3 gương cùng lúc (bấm nút gương để xem) cho xe máy đủ to.
 - Kiểm tra: `npm test` → 355/355 · `npm run build` → qua; đã chụp chơi hết 3 tình huống trên khung máy tính (1415×913) và điện thoại (390×844), cả bản 2D.
 
+# Sửa Trạm 2: mũ bảo hiểm ló lên mép táp-lô khi xem từ ghế tài xế – 10/10/2026
+- Lỗi (Claude tự phát hiện khi chụp kiểm tra, bạn đồng ý sửa): ô "Chen vào sát trước mũi xe", nút "Ghế tài xế" ghi "Tài xế KHÔNG thấy bạn" nhưng đỉnh mũ vàng vẫn ló một vệt trên mép táp-lô. Lý do: hình bạn học sinh cao 1,87 m (tính cả mũ), phép tính cũ lấy 1,72 m.
+- Đã sửa: phép tính ghế tài xế + tia nhìn của Trạm 2 dùng chung điểm mẫu đúng hình xe đạp điện với Trạm 1 (`drive/rider.ts`, đỉnh mũ 1,87 m); các ô sát mũi xe (rẽ phải, đi thẳng, rẽ trái, lùi) dời vào 0,95 m trước cản trước (`SQUEEZE_V`, đuôi xe đạp điện cách cản trước ~5 cm) → mũ khuất hẳn; test mới: nhích sang hai bên 15 cm vẫn khuất. Kết quả các ô khác không đổi.
+- Trang Điểm mù (chuyên đề) giữ nguyên (không có góc nhìn ghế tài xế, phần "Thử tính" vẫn tính theo 1,72 m).
+
 # Màn "Đặt đúng vị trí": góc nhìn 360° quanh từng vị trí – 10/10/2026
 - Góp ý: chọn ô số 2 (sát trước mũi xe) mà camera vẫn nhìn từ trên cao phía sau xe → cabin che mất xe đạp điện, khó hình dung. Muốn nhìn từ phía trước / ngang hông, xoay 360° ở từng vị trí, kéo xa ra – sát vô.
 - Chọn một vị trí (bấm nút bên phải hoặc bấm số trên cảnh) → camera bay tới nhìn gần vị trí đó: ô trước mũi xe nhìn từ phía trước, ô bên hông nhìn ngang hông, ô phía sau nhìn từ phía sau (camera đứng phía ngoài xe đạp điện, nhìn vào xe container). Góc mặc định tự tránh tán cây, nhà, cột đèn che; khoảng cách tự tính theo phần màn hình còn trống (điện thoại lùi xa gấp đôi máy tính).

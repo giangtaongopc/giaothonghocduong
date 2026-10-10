@@ -202,6 +202,8 @@ export function tracesFor(p: PreparedScenario, slotId: string | null): Traces | 
   if (sig !== "left" && sig !== "right") return null;
   const ev = slotId ? p.evaluations[slotId] : undefined;
   const end = ev && ev.contactIndex >= 0 ? ev.contactIndex : p.sim.states.length - 1;
+  // Chạm ngay khi vừa chạy (bạn chen sát mũi xe): chưa có vệt để vẽ
+  if (end < 3) return null;
   const sim = { ...p.sim, states: p.sim.states.slice(0, end + 1) };
   const c = turnCorners(sig);
   return { front: cornerTrace(sim, "tractor", c.tractorOuterFront), rear: cornerTrace(sim, "trailer", c.trailerInnerRear) };

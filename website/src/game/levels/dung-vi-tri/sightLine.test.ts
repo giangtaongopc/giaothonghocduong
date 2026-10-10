@@ -12,7 +12,7 @@ describe("tia nhìn của tài xế sát mép kính chắn gió", () => {
     expect(rayHeight(-v.eye.back)).toBeCloseTo(v.eye.h);
     expect(rayHeight(-v.glass.back)).toBeCloseTo(v.glass.h);
     expect(rayHeight(frontHiddenDistance(v, 0))).toBeCloseTo(0);
-    // Đỉnh mũ 1,72 m hiện ra từ đúng chỗ phép tính phần "Thử tính" chỉ ra
+    // Đỉnh mũ bảo hiểm (1,87 m – đúng hình đang vẽ) hiện ra từ đúng chỗ phép tính phần "Thử tính" chỉ ra
     expect(rayHeight(frontHiddenDistance(v, HELMET_TOP))).toBeCloseTo(HELMET_TOP);
   });
 
