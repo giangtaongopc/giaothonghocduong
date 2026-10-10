@@ -12,6 +12,7 @@ export const LEVELS: LevelConfig[] = [GHE_TAI_XE, DUNG_VI_TRI, DEN_TRUONG];
 export const LEVEL_GAMES: Record<string, LazyExoticComponent<ComponentType<GameProps>>> = {
   "ghe-tai-xe": lazy(() => import("./ghe-tai-xe/Game")),
   "dung-vi-tri": lazy(() => import("./dung-vi-tri/Game")),
+  "den-truong": lazy(() => import("./den-truong/Game")),
 };
 
 /** Tên lỗi để hiện trong thống kê (góc thầy cô, trang quản trị). */

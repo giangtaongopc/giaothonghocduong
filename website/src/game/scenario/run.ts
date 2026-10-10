@@ -12,6 +12,7 @@
 //  - Mỗi 0,1 s: tính "mức nguy hiểm" của khoảnh khắc đó và ghi trạng thái vào bộ ghi (replay/recorder.ts).
 
 import { motorbikesNear, type BikeNear, type BikeVisibility } from "../drive/driverView";
+import { TRAILER_RECT } from "../logic/truck";
 import { BLIND_GRACE, scoreDriveRun, type DriveCode, type DriveEvent, type DriveRole, type DriveScore } from "../logic/scoring";
 import { ReplayRecorder, type ReplayClip, type ReplayVehicle } from "../replay/recorder";
 import { DT, MIN_SIGNAL, type SimEvent } from "../traffic/sim";
@@ -92,6 +93,8 @@ export interface Situation {
   missed: boolean;
   turnedWithBike: boolean;
   collided: boolean;
+  /** Người chơi đã ở hẳn phía sau đuôi xe tình huống liên tục bao lâu (s) – xem DriveRunOptions.yieldRelease. */
+  yieldT: number;
 }
 
 export interface DriveRunOptions {
@@ -99,6 +102,17 @@ export interface DriveRunOptions {
   mission?: MissionDef;
   /** Vai container: chế độ tự lái (chấm việc phát hiện xe máy thay vì lỗi lái). */
   autopilot?: boolean;
+  /**
+   * Tốc độ mong muốn thấp nhất của xe tình huống lúc giữ vị trí (m/s). Mặc định gần 0: xe tình huống chờ người chơi.
+   * Đặt lớn hơn (vd. màn "Đến trường an toàn"): người chơi chậm lại / dừng để nhường thì xe lớn vẫn đi tiếp, không
+   * đứng chờ bên cạnh – người chơi nhường đúng thì thoát được tình huống.
+   */
+  minPace?: number;
+  /**
+   * Người chơi chủ động nhường (đầu xe ở sau đuôi xe tình huống ít nhất `gap` m liên tục `time` giây) → thả xe tình
+   * huống chạy như xe thường, không giữ nó chạy chậm cạnh người chơi nữa. Mặc định tắt.
+   */
+  yieldRelease?: { gap: number; time: number };
 }
 
 export interface DriveRunResult {
@@ -164,6 +178,8 @@ export class DriveRun {
 
   private allowed: ReadonlySet<DriveCode>;
   private auto: boolean;
+  private readonly minPace: number;
+  private readonly yieldRule: { gap: number; time: number } | null;
   private steps = 0;
   private legStage: "approach" | "junction" | "exit" = "approach";
   private blindStart: number | null = null;
@@ -184,6 +200,8 @@ export class DriveRun {
     this.mission = opts.mission ?? MISSIONS[opts.role];
     this.auto = opts.autopilot ?? false;
     this.allowed = allowedCodes(this.role, this.auto);
+    this.minPace = Math.max(MIN_V0, opts.minPace ?? MIN_V0);
+    this.yieldRule = opts.yieldRelease ?? null;
   }
 
   get autopilot(): boolean {
@@ -457,6 +475,7 @@ export class DriveRun {
       missed: false,
       turnedWithBike: false,
       collided: false,
+      yieldT: 0,
     };
     if (placed) {
       placed.scripted = true;
@@ -488,6 +507,16 @@ export class DriveRun {
     if (s.phase === "pace" && (toLine < def.pace.releaseToLine || (def.pace.maxTime !== undefined && sim.time - s.since > def.pace.maxTime))) {
       return this.release(s);
     }
+    if (this.yieldRule && s.phase === "pace") {
+      // Người chơi đã nhường: đầu xe người chơi ở sau đuôi xe tình huống ít nhất gap m
+      const fx = Math.cos(a.pose.th);
+      const fy = Math.sin(a.pose.th);
+      const rearX = a.type === "container" ? a.pose.kx + fx * TRAILER_RECT.vMin : a.pose.x - fx * a.spec.length;
+      const rearY = a.type === "container" ? a.pose.ky + fy * TRAILER_RECT.vMin : a.pose.y - fy * a.spec.length;
+      const behind = (rearX - pv.pose.x) * fx + (rearY - pv.pose.y) * fy;
+      s.yieldT = behind >= this.yieldRule.gap ? s.yieldT + DT : 0;
+      if (s.yieldT >= this.yieldRule.time) return this.release(s);
+    }
     const target = s.phase === "hold" && def.hold ? def.hold.offset : def.pace.offset;
     const err = target - (a.s - pv.s);
     if (s.phase === "pace") {
@@ -496,7 +525,7 @@ export class DriveRun {
     }
     // Lúc giữ vị trí được chạy tới tốc độ giới hạn của làn (container trong game thường chậm hơn xe máy)
     const max = a.lane.speedLimit;
-    const goal = clamp(pv.v + clamp(PACE_GAIN * err, -PACE_MAX_DROP, PACE_MAX_GAIN), MIN_V0, max);
+    const goal = clamp(pv.v + clamp(PACE_GAIN * err, -PACE_MAX_DROP, PACE_MAX_GAIN), Math.min(this.minPace, max), max);
     a.v0 += clamp(goal - a.v0, -PACE_RATE * DT, PACE_RATE * DT);
   }
 

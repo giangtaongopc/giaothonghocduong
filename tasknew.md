@@ -3,6 +3,8 @@
 ### Bạn / thầy cô cần làm
 - [ ] **Mở Trạm 1 trên máy chủ (để lưu điểm)**: Supabase → SQL Editor → chạy `website/supabase/migrations/010_open_ghe_tai_xe.sql` (1 dòng `update public.levels set is_active = true where id = 'ghe-tai-xe';`). Chưa chạy thì Trạm 1 vẫn chơi được nhưng học sinh đã đăng nhập sẽ thấy "Không bắt đầu được lượt chơi" và điểm không lưu. Lưu ý: chạy xong thì chứng nhận tuần yêu cầu đạt ≥ 80% ở CẢ Trạm 1 lẫn Trạm 2.
 - [ ] Thử Trạm 1 "Ngồi ghế tài xế" trên điện thoại thật: vuốt nhìn quanh, chụm 2 ngón phóng to, bấm "Gương trái / Gương phải", chạm vào xe máy trong gương.
+- [ ] **Mở Trạm 3 trên máy chủ (để lưu điểm)**: Supabase → SQL Editor → chạy `website/supabase/migrations/011_open_den_truong.sql` (1 dòng `update public.levels set is_active = true where id = 'den-truong';`). Chạy xong thì chứng nhận tuần yêu cầu đạt ≥ 80% ở CẢ 3 trạm.
+- [ ] Thử Trạm 3 "Đến trường an toàn" trên điện thoại thật: nút GA / PHANH / Sang trái / Sang phải / Xi nhan, xem có giật không (máy chậm tự chuyển bản 2D).
 - [x] **Admin đợt C**: đã cấp 40 tài khoản lớp 12TN11 – THPT Long Mỹ (`CT-LM-12TN11-01 → 40`), in phiếu, đăng nhập học sinh được (09/10/2026).
 - [ ] Test tiếp các chức năng khác của đợt C (đổi mật khẩu lần đầu, cấp lại mật khẩu, khoá tài khoản, tải Excel…).
 - [ ] (Nên) Supabase → Authentication → cài đặt Email → *Minimum password length* = **8** (mặc định 6, web yêu cầu 8).
@@ -30,11 +32,22 @@
 ### Claude làm được tiếp (khi bạn bảo)
 - [ ] Đối chiếu pháp lý 6 bài Kiến thức (`lessons.ts` đang `checked: null`).
 - [x] Màn 1 "Ngồi ghế tài xế" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
-- [ ] Màn 3 "Đến trường an toàn".
+- [x] Màn 3 "Đến trường an toàn" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
 - [ ] Thi nhóm (xem `Doc/tinhnangnhom.md`).
 - [ ] (Tuỳ chọn) Mô phỏng méo hình gương cầu lồi.
 
 ---
+
+# Trạm 3 "Đến trường an toàn" – ĐÃ LÀM 10/10/2026 (chờ chạy SQL 011 + thử máy thật)
+- Cách chơi: lái xe đạp điện (tối đa 25 km/h – thông số trò chơi) trong làn xe máy qua 3 chặng phố có đèn tới cổng trường; mỗi chặng gặp một xe container (dùng lại 3 tình huống của vai xe máy trong chế độ lái: xe container phía trước rẽ phải, chạy song song bên trái, rẽ phải cùng lúc). Bản 3D nhìn từ phía sau xe đạp điện (camera bám theo); quanh xe container tô ô ĐỎ = tài xế không thấy bạn, ô CAM = chỉ thấy rất nhỏ trong gương cầu lồi (lưới tính từ đúng hình học cabin + gương, dùng chung với phần phát lại). Chặng cuối rẽ phải → cổng trường + vạch đích. Hết lượt: màn tổng kết có phát lại khoảnh khắc nguy hiểm nhất → kết quả + 3 câu hỏi củng cố.
+- Điều khiển như vai xe máy: GA / PHANH / Sang trái / Sang phải (làn con) / Xi nhan; máy tính W/S/A/D/Q/E, Esc tạm dừng. Menu tạm dừng: chơi tiếp, chơi lại, thoát, đổi 3D ↔ 2D nhẹ, chất lượng đồ hoạ. Máy quá chậm / không có WebGL → bản 2D nhìn từ trên cao (vẫn chơi được, cùng chấm điểm).
+- Chấm điểm (100 − trừ): ở chỗ tài xế không thấy 4 điểm/giây sau 1 giây đầu (tối đa 40); chạy song song sát hông xe container 2 điểm/giây sau 3 giây đầu (tối đa 30); va chạm 25 (50); đèn đỏ 20 (40); đèn vàng 10 (20); lượn làn không xi nhan 8 (24); lượn làn không an toàn 15 (30); hết 7 phút chưa tới trường 10. Đi chậm KHÔNG bị trừ.
+- Công bằng: chỉ tính vùng mù / song song khi BẠN đang chạy hoặc tự chạy vào; xe lớn tự tới dừng cạnh lúc bạn đứng chờ đèn → không trừ, màn hình nhắc "đèn xanh để xe lớn đi trước" (có test).
+- Tình huống không "chờ" người chơi: xe container không chạy chậm hơn 9 km/h để giữ cạnh bạn; bạn ở sau đuôi xe ≥ 2 m trong 1,5 giây là đã nhường → xe đi tiếp (tuỳ chọn mới `minPace`, `yieldRelease` của `scenario/run.ts`, chế độ lái cũ không đổi). Phố của màn: nhánh 170 m, tối đa 24 xe, không sinh dày ở làn xe máy (thử thấy làn xe máy quá đông làm tắc làn bên cạnh tới 3 phút).
+- Kiểm tra bằng 3 "người chơi máy": lái cẩn thận (nhường xe container) → 100 điểm, tới trường ở mọi lượt thử; lái đúng luật nhưng cứ chạy theo dòng xe → 30–66 điểm (bài học có ý nghĩa); lái ẩu → bị trừ nặng. Lượt cẩn thận mất ~4–5,5 phút, lượt bình thường ~2–2,5 phút.
+- Code: `website/src/game/levels/den-truong/` (config.ts, logic.ts + logic.test.ts, Game.tsx, Scene.tsx, Ride2D.tsx); dùng chung: `pages/Drive/driveShared.tsx` (thêm tuỳ chọn mission / run / vehicles / playable2D), `drive/blindGrid.ts` (tách từ ReplayCanvas). SQL: `supabase/migrations/011_open_den_truong.sql`.
+- Claude tự chọn (bạn duyệt): tốc độ xe đạp điện 25 km/h, mức trừ điểm, bỏ phạt "đến muộn" (chỉ trừ khi hết 7 phút chưa tới trường – để không khuyến khích vội vàng), 3 chặng dùng lại tình huống của chế độ lái.
+- Kiểm tra: `npm test` → 369/369 · `npm run build` → qua; đã chụp chơi trên khung máy tính + điện thoại (3D, 2D, màn tổng kết, kết quả).
 
 # Trạm 1 "Ngồi ghế tài xế" – ĐÃ LÀM 10/10/2026 (chờ chạy SQL 010 + thử máy thật)
 - Cách chơi (đúng 3 dòng hướng dẫn có sẵn trong config): bạn ngồi đúng chỗ mắt tài xế xe container (cabin + 3 gương vẽ thật, dùng chung với nút "Ghế tài xế" của Trạm 2 và chế độ lái xe). Nhìn qua kính chắn gió và cả 3 gương, chạm vào mọi xe máy thấy được (+10 điểm mỗi xe). Bấm "Nhìn kỹ rồi – xem từ trên cao" → camera bay lên cao: xe đã thấy (xanh), xe bỏ sót (vàng), xe tài xế KHÔNG THỂ thấy (đỏ, kèm lý do), ô đỏ = chỗ tài xế không thấy, ô cam = chỉ thấy rất nhỏ trong gương cầu lồi. Nút "Ghế tài xế" lúc xem kết quả: xe không thể thấy hiện "nhìn xuyên" màu đỏ ngay sau táp-lô.

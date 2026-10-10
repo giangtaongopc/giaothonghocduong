@@ -7,47 +7,16 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
-import { angleDiff } from "../logic/geometry";
-import { blindZoneCells, NEAR_BODY, type BlindCell } from "../drive/driverView";
+import { gridFor, gridKey, prewarmGrids } from "../drive/blindGrid";
 import { bodyCorners, drawRoad, fillPoly, LIGHT_COLORS, ROAD_COLORS, TYPE_COLORS, type Project } from "../drive/draw2d";
 import { roadLayout } from "../drive/roadLayout";
 import type { Network } from "../traffic/network";
 import type { TrafficSim } from "../traffic/sim";
 import { sampleAt, type ReplayClip, type ReplayVehicle } from "./recorder";
 
-/** Lưới vùng mù theo góc gập rơ-moóc (làm tròn 2°) – dùng chung mọi lần phát lại. */
-const GRID_STEP = (2 * Math.PI) / 180;
-const gridCache = new Map<number, BlindCell[]>();
-
-function gridKey(v: ReplayVehicle): number {
-  return Math.round(angleDiff(v.th, v.h) / GRID_STEP);
-}
-
-function computeGrid(k: number): BlindCell[] {
-  const h = Math.PI / 2;
-  const cells = blindZoneCells({ x: 0, y: 0, h, kx: 0, ky: -5, th: h + k * GRID_STEP }, { near: NEAR_BODY + 0.5 });
-  gridCache.set(k, cells);
-  return cells;
-}
-
-/** Lưới đã tính gần nhất với khoá k (tính thêm tối đa một lưới mỗi khung hình để không giật). */
-function gridFor(v: ReplayVehicle, budget: { left: number }): BlindCell[] | null {
-  const k = gridKey(v);
-  const hit = gridCache.get(k);
-  if (hit) return hit;
-  if (budget.left > 0) {
-    budget.left--;
-    return computeGrid(k);
-  }
-  let best: BlindCell[] | null = null;
-  let bestD = Infinity;
-  for (const [key, cells] of gridCache) {
-    if (Math.abs(key - k) < bestD) {
-      bestD = Math.abs(key - k);
-      best = cells;
-    }
-  }
-  return best;
+/** Khoá lưới vùng mù (theo góc gập rơ-moóc, làm tròn 2° – drive/blindGrid.ts) của một xe container trong khung ghi. */
+function keyOf(v: ReplayVehicle): number {
+  return gridKey(v.h, v.th);
 }
 
 /** Các xe container cần tô vùng mù trong một khung. */
@@ -65,29 +34,11 @@ function focusTrucks(vehicles: readonly ReplayVehicle[], focus: ReplayCanvasProp
 function usePrewarmGrids(clip: ReplayClip, focus: ReplayCanvasProps["focus"]): void {
   useEffect(() => {
     const keys: number[] = [];
-    for (const f of clip.frames) for (const tr of focusTrucks(f.vehicles, focus)) {
-      const k = gridKey(tr);
-      if (!gridCache.has(k) && !keys.includes(k)) keys.push(k);
-    }
+    for (const f of clip.frames) for (const tr of focusTrucks(f.vehicles, focus)) keys.push(keyOf(tr));
     // Khoá gần đỉnh nguy hiểm trước
-    const peak = focusTrucks(clip.frames[clip.peak].vehicles, focus).map(gridKey);
-    keys.sort((a, b) => Math.min(...peak.map((p) => Math.abs(a - p)), 99) - Math.min(...peak.map((p) => Math.abs(b - p)), 99));
-    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
-    let handle = 0;
-    let stopped = false;
-    const next = () => {
-      if (stopped) return;
-      const k = keys.shift();
-      if (k === undefined) return;
-      if (!gridCache.has(k)) computeGrid(k);
-      handle = w.requestIdleCallback ? w.requestIdleCallback(next, { timeout: 500 }) : window.setTimeout(next, 30);
-    };
-    next();
-    return () => {
-      stopped = true;
-      if (w.cancelIdleCallback) w.cancelIdleCallback(handle);
-      else window.clearTimeout(handle);
-    };
+    const peak = focusTrucks(clip.frames[clip.peak].vehicles, focus).map(keyOf);
+    const near = (k: number) => Math.min(...peak.map((p) => Math.abs(k - p)), 99);
+    return prewarmGrids([...new Set(keys)].sort((a, b) => near(a) - near(b)));
   }, [clip, focus]);
 }
 
@@ -202,7 +153,7 @@ export function ReplayCanvas({ clip, net, sim, focus, reduced, caption }: Replay
 
       // Vùng tài xế container không thấy (tính từ hình học tầm nhìn)
       for (const tr of focusTrucks(vehicles, focus)) {
-        const cells = gridFor(tr, budget);
+        const cells = gridFor(keyOf(tr), budget);
         if (!cells) continue;
         const fx = Math.cos(tr.h);
         const fy = Math.sin(tr.h);

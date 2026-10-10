@@ -13,7 +13,8 @@ import { AUTO_MIN_FPS, AUTO_WINDOW, loadQuality, lowerTier, QUALITY, QUALITY_TIE
 import { deviceInfo, newPerfLog, perfReport, WEAK_FPS, WEAK_WINDOW, type PerfLog } from "@/game/drive/perfLog";
 import type { DriveRole } from "@/game/logic/scoring";
 import type { BikeVisibility } from "@/game/drive/driverView";
-import { DriveRun, type DriveRunResult } from "@/game/scenario/run";
+import { DriveRun, type DriveRunOptions, type DriveRunResult } from "@/game/scenario/run";
+import type { MissionDef } from "@/game/scenario/missions";
 import type { DriveWorld } from "@/game/scenario/worlds";
 import type { LaneBlockReason } from "@/game/traffic/player";
 import type { SimEvent } from "@/game/traffic/sim";
@@ -69,6 +70,18 @@ export interface SessionOptions {
   blockText: (reason: LaneBlockReason, dir: "left" | "right") => string | null;
   /** Bật / tắt phím lái (chế độ tự lái: tắt). */
   keyboard: boolean;
+  /** Nhiệm vụ riêng (mặc định: nhiệm vụ của vai trong chế độ lái). */
+  mission?: MissionDef;
+  /** Tuỳ chọn thêm cho lượt chơi (vd. xe tình huống không chờ người chơi – màn "Đến trường an toàn"). */
+  run?: Omit<DriveRunOptions, "role" | "mission">;
+  /** Số xe trên phố theo bậc chất lượng (mặc định: đúng số của bậc). */
+  vehicles?: (tierVehicles: number) => number;
+  /** Gọi ngay sau khi lượt chơi đã gắn vào mô phỏng (vd. gắn thêm bộ theo dõi riêng của một màn). */
+  afterInstall?: (run: DriveRun, world: DriveWorld) => void;
+  /** Tên hiện trong bảng hiệu năng cho thầy cô. */
+  label?: string;
+  /** Có bản 2D chơi được (không cần WebGL): vẫn dựng mô phỏng khi máy không có WebGL. */
+  playable2D?: boolean;
 }
 
 /** Phiên chơi của một trang lái: trạng thái, xử lý sự kiện mô phỏng và các hàm cho giao diện. */
@@ -112,13 +125,15 @@ export function useDriveSession(o: SessionOptions) {
 
   // Dựng mô phỏng + lượt chơi sau khi trang đã hiện vòng chờ (chạy trước một phút giao thông mất một chút thời gian)
   useEffect(() => {
-    if (!hasWebGL()) return;
+    if (!hasWebGL() && !opts.current.playable2D) return;
     let made: DriveRun | null = null;
     const id = window.setTimeout(() => {
       try {
-        const w = opts.current.create(QUALITY[loadQuality()].vehicles);
-        made = new DriveRun(w, { role: opts.current.role });
+        const n = QUALITY[loadQuality()].vehicles;
+        const w = opts.current.create(opts.current.vehicles ? opts.current.vehicles(n) : n);
+        made = new DriveRun(w, { ...opts.current.run, role: opts.current.role, mission: opts.current.mission });
         made.install();
+        opts.current.afterInstall?.(made, w);
         setWorld(w);
         setRun(made);
       } catch (e) {
@@ -133,7 +148,7 @@ export function useDriveSession(o: SessionOptions) {
   }, []);
 
   useEffect(() => {
-    world?.sim.setTargetCount(q.vehicles);
+    world?.sim.setTargetCount(opts.current.vehicles ? opts.current.vehicles(q.vehicles) : q.vehicles);
   }, [world, q.vehicles]);
 
   // ?debug=1: đọc trạng thái mô phỏng từ console (chạy thử tự động)
@@ -347,7 +362,12 @@ export function useDriveSession(o: SessionOptions) {
 
   /** Bản tóm tắt hiệu năng để thầy cô sao chép. */
   const perfText = useCallback(
-    () => perfReport(perfLog.current, { role: opts.current.role === "motorbike" ? "Vai xe máy" : "Vai tài xế container", date: new Date(), device: deviceInfo() }),
+    () =>
+      perfReport(perfLog.current, {
+        role: opts.current.label ?? (opts.current.role === "motorbike" ? "Vai xe máy" : "Vai tài xế container"),
+        date: new Date(),
+        device: deviceInfo(),
+      }),
     [],
   );
 
