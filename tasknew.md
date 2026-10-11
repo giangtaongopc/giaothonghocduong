@@ -1,10 +1,12 @@
-# VIỆC CẦN LÀM TIẾP (cập nhật 11/10/2026)
+# VIỆC CẦN LÀM TIẾP (cập nhật 12/10/2026)
 
 ### Bạn / thầy cô cần làm
-- [ ] **Chế độ thi đấu GĐ1** (nhánh `thi-dau/gd1-nen-du-lieu`, chưa gộp vào main): đọc báo cáo, trả lời các câu hỏi cần quyết (mục "Chế độ thi đấu" ngay dưới), xác nhận để làm GĐ2. Khi đồng ý gộp: chạy `website/supabase/migrations/012_contest_foundation.sql` trong SQL Editor (chạy SAU 008; chạy lại được).
-- [ ] **Mở Trạm 1 trên máy chủ (để lưu điểm)**: Supabase → SQL Editor → chạy `website/supabase/migrations/010_open_ghe_tai_xe.sql` (1 dòng `update public.levels set is_active = true where id = 'ghe-tai-xe';`). Chưa chạy thì Trạm 1 vẫn chơi được nhưng học sinh đã đăng nhập sẽ thấy "Không bắt đầu được lượt chơi" và điểm không lưu. Lưu ý: chạy xong thì chứng nhận tuần yêu cầu đạt ≥ 80% ở CẢ Trạm 1 lẫn Trạm 2.
+- [ ] **Chế độ thi đấu GĐ2 – thêm 4 secret R2** (Supabase → Edge Functions → Secrets): `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (Cloudflare → R2 → Manage API Tokens → token "Object Read & Write" chỉ cho bucket này; bucket để riêng tư, KHÔNG bật r2.dev). Chưa có thì trang "Hình & video" báo "chưa cấu hình R2". Không dán khoá vào chat.
+- [ ] **Chế độ thi đấu GĐ2 – thử trên web**: vào /admin → "Kho đề thi đấu" → quét mã QR bằng Google/Microsoft Authenticator (lần đầu) → thử thêm nhãn, tải hình, thêm biển / câu hỏi, Nhập file (tải mẫu Excel), Duyệt, Xem trước điện thoại, Kiểm tra căn cứ, "Nhật ký hệ thống". Admin khác: bật quyền "Kho đề thi đấu" / "Duyệt nội dung thi đấu" / "Xem nhật ký hệ thống" ở mục "Quản trị viên".
+- [ ] **Gửi trích đoạn** để nhập kho thật: QCVN 41:2024/BGTVT (mã, nhóm, tên, ý nghĩa + hình biển – tối thiểu 20 biển), bộ 600 câu (số câu + nội dung cho Phần 2, 4), khuyến cáo Cục CSGT (đường dẫn văn bản chính thức).
+- [x] (đã chạy – database ngày 12/10 có đủ 3 trạm đang mở) **Mở Trạm 1 trên máy chủ (để lưu điểm)**: Supabase → SQL Editor → chạy `website/supabase/migrations/010_open_ghe_tai_xe.sql` (1 dòng `update public.levels set is_active = true where id = 'ghe-tai-xe';`). Chưa chạy thì Trạm 1 vẫn chơi được nhưng học sinh đã đăng nhập sẽ thấy "Không bắt đầu được lượt chơi" và điểm không lưu. Lưu ý: chạy xong thì chứng nhận tuần yêu cầu đạt ≥ 80% ở CẢ Trạm 1 lẫn Trạm 2.
 - [ ] Thử Trạm 1 "Ngồi ghế tài xế" trên điện thoại thật: vuốt nhìn quanh, chụm 2 ngón phóng to, bấm "Gương trái / Gương phải", chạm vào xe máy trong gương.
-- [ ] **Mở Trạm 3 trên máy chủ (để lưu điểm)**: Supabase → SQL Editor → chạy `website/supabase/migrations/011_open_den_truong.sql` (1 dòng `update public.levels set is_active = true where id = 'den-truong';`). Chạy xong thì chứng nhận tuần yêu cầu đạt ≥ 80% ở CẢ 3 trạm.
+- [x] (đã chạy) **Mở Trạm 3 trên máy chủ (để lưu điểm)**: Supabase → SQL Editor → chạy `website/supabase/migrations/011_open_den_truong.sql` (1 dòng `update public.levels set is_active = true where id = 'den-truong';`). Chạy xong thì chứng nhận tuần yêu cầu đạt ≥ 80% ở CẢ 3 trạm.
 - [ ] Thử Trạm 3 "Đến trường an toàn" trên điện thoại thật: nút GA / PHANH / Sang trái / Sang phải / Xi nhan, xem có giật không (máy chậm tự chuyển bản 2D).
 - [x] **Admin đợt C**: đã cấp 40 tài khoản lớp 12TN11 – THPT Long Mỹ (`CT-LM-12TN11-01 → 40`), in phiếu, đăng nhập học sinh được (09/10/2026).
 - [ ] Test tiếp các chức năng khác của đợt C (đổi mật khẩu lần đầu, cấp lại mật khẩu, khoá tài khoản, tải Excel…).
@@ -34,12 +36,21 @@
 - [ ] Đối chiếu pháp lý 6 bài Kiến thức (`lessons.ts` đang `checked: null`).
 - [x] Màn 1 "Ngồi ghế tài xế" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
 - [x] Màn 3 "Đến trường an toàn" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
-- [ ] Chế độ thi đấu GĐ2 → GĐ8 theo `Doc/promptcauhoi.md` (thay cho bản "thi nhóm" cũ `Doc/tinhnangnhom.md`).
+- [ ] Chế độ thi đấu GĐ3 → GĐ8 theo `Doc/promptcauhoi.md` (GĐ1, GĐ2 đã lên web; chờ bạn duyệt GĐ2).
 - [ ] (Tuỳ chọn) Mô phỏng méo hình gương cầu lồi.
 
 ---
 
-# Chế độ thi đấu – GĐ1 "Nền dữ liệu & bảo mật" ĐÃ LÀM 11/10/2026 (chờ duyệt, chưa gộp main)
+# Chế độ thi đấu – GĐ2 "Kho nội dung & dashboard admin" ĐÃ LÀM 12/10/2026 (đã lên web, chờ bạn duyệt + thêm secret R2)
+- Bạn trả lời 12/10: học sinh vào phòng bằng tài khoản mã học sinh hiện có; đã có Cloudflare R2; Điều 27 cho Claude tự trích nguyên văn từ file luật.
+- SQL `012` và `013`: Claude chạy thử trong giao dịch rồi huỷ, sau đó chạy thật (12/10). Edge Function `contest-media` đã deploy. Nhánh `thi-dau/gd2-kho-noi-dung`, đã gộp main.
+- Trang /admin/kho-de: Câu hỏi (6 dạng, form theo dạng, chèn xe Điều 27, căn cứ, kiểm tra nhanh, xem trước điện thoại / máy tính, lịch sử sửa), Biển báo, Hình & video (tải lên → máy chủ làm sạch EXIF/GPS/SVG/MP4 → R2 riêng tư), Nhãn, Nhập file (Excel/CSV, kiểm tra từng dòng + chạy thử trên máy chủ, ghi nguyên khối), Kiểm tra căn cứ (quét toàn kho). /admin/nhat-ky: nhật ký hệ thống + tải Excel. Kho đề + nhật ký đòi đăng nhập 2 lớp (TOTP).
+- Điều 27: `scripts/gen_dieu27.ts` → `src/content/dieu27.ts` (7 khoản, 5 mức ưu tiên – mức b và d mỗi mức 2 nhóm xe, 3 màu đèn), test so khớp từng chữ với file luật; câu sắp xếp chấm theo MỨC (xe cùng mức đổi chỗ vẫn đúng); khi đưa vào trận các mục bị trộn và không bao giờ hiện sẵn đúng thứ tự.
+- Nghiệm thu: import thử 20 biển + 10 câu tình huống (dữ liệu THỬ trong test) → 20/20 biển duyệt được; 2 câu thiếu căn cứ vào kho kèm cảnh báo nhưng KHÔNG duyệt được (kể cả ghi thẳng vào bảng); 1 dòng lỗi → không dòng nào được ghi.
+- Kiểm tra: `npm test` → 529/529 · `npm run build` → qua · check_content_basis đạt · security_scan: 0 HIGH ngoài file test.
+- Claude tự chọn (bạn duyệt): ảnh JPEG tự xoay + thu nhỏ ≤ 1600 px + bỏ EXIF ngay trên máy trước khi tải; video ≤ 4 MB (cảnh báo > 3 MB); SVG cấm ảnh nhúng / liên kết ngoài và bị xoá title/desc (tránh lộ tên biển); hình biển tải qua dashboard lưu R2 (đặc tả ghi "đóng gói trong website" – vẫn hỗ trợ nếu đặt tệp vào public/contest); import mặc định "chờ duyệt"; không mục nào vào kho ở trạng thái "đã duyệt" ngay; gỡ duyệt cũng cần quyền duyệt.
+
+# Chế độ thi đấu – GĐ1 "Nền dữ liệu & bảo mật" ĐÃ LÀM 11/10/2026 (đã lên web 12/10)
 - Đặc tả: `Doc/promptcauhoi.md` (8 giai đoạn, hết mỗi giai đoạn dừng chờ duyệt). Nhánh `thi-dau/gd1-nen-du-lieu`.
 - SQL: `website/supabase/migrations/012_contest_foundation.sql` – 19 bảng mới (kho nhãn / media / biển báo / câu hỏi + lịch sử sửa; bộ đề; phòng, đội, chỗ ngồi, thành viên đội, câu của phòng, lượt câu hỏi, câu trả lời, tạm dừng; nhật ký điều hành; kết quả chốt; token máy chiếu; nhật ký thử mã), RLS bật hết, KHÔNG cấp quyền bảng nào cho học sinh / giáo viên (mọi truy cập qua hàm server).
 - Căn cứ bắt buộc khi DUYỆT (trigger, mọi đường ghi): 'law' cần văn bản + điều/mã biển + trích đoạn; 'official_advice' cần cơ quan + đường dẫn hoặc số câu 600; 'safety_skill' không được có chữ luật / quy định / phạt; không "TODO", không mức phạt tiền; cần ngày + người đối chiếu. Biển báo chỉ nhận QCVN 41:2024 (chặn 41:2019), đúng mã biển. Video tự quay phải đánh dấu đã làm mờ mặt người + biển số; video chính thức phải có văn bản cho phép. Sửa mục đã duyệt → tự về "chờ duyệt".

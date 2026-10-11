@@ -3,18 +3,19 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath, URL } from "node:url";
-import { checkFeedbackFile, formatIssues } from "./scripts/check_content_basis.ts";
+import { checkAllContent, formatIssues } from "./scripts/check_content_basis.ts";
 
 /**
- * Bước build: kiểm tra căn cứ pháp lý của lời giải thích lỗi (src/content/feedback.json). Còn mục thiếu căn cứ,
- * còn "TODO", mục kỹ năng an toàn dùng chữ "luật/phạt"… → build THẤT BẠI (xem scripts/check_content_basis.ts).
+ * Bước build: kiểm tra căn cứ pháp lý của nội dung trong mã nguồn (lời giải thích lỗi feedback.json, dữ liệu xe ưu tiên
+ * Điều 27). Còn mục thiếu căn cứ, còn "TODO", mục kỹ năng an toàn dùng chữ "luật/phạt"… → build THẤT BẠI
+ * (xem scripts/check_content_basis.ts).
  */
 function contentBasis(): Plugin {
   return {
     name: "check-content-basis",
     apply: "build",
     buildStart() {
-      const issues = checkFeedbackFile();
+      const issues = checkAllContent();
       const errors = issues.filter((i) => i.level === "error");
       const warns = issues.filter((i) => i.level === "warn");
       if (warns.length > 0) this.warn(`check_content_basis: ${warns.length} nhắc nhở (chưa đối chiếu)

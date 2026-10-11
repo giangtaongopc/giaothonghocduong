@@ -1,33 +1,12 @@
 // Trích đoạn luật trên web phải khớp NGUYÊN VĂN tệp Luật 36/2024/QH15 do nhóm dự án cung cấp
 // (Doc/36_2024_QH15_444251.docx, nằm cùng repo). Thiếu tệp (ví dụ khi chỉ có thư mục website) thì bỏ qua.
 
-import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { strFromU8, unzipSync } from "three/examples/jsm/libs/fflate.module.js";
+import { LAW36_DOCX as DOCX, cleanLawText as clean, lawParagraphs } from "../../scripts/law_docx.ts";
 import { FEEDBACK } from "./feedback";
 import { LAW36, type LawKey } from "./law36";
 import { GENERAL_LAWS, VEHICLE_CONTENT } from "./vehicleBlindSpots";
-
-const DOCX = resolve(__dirname, "../../../Doc/36_2024_QH15_444251.docx");
-
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
-const clean = (t: string) => t.normalize("NFC").replace(/\s+/g, " ").trim();
-
-/** Các đoạn văn bản của tệp docx (đọc thẳng word/document.xml). */
-function lawParagraphs(): string[] {
-  const zip = unzipSync(new Uint8Array(readFileSync(DOCX)));
-  const xml = strFromU8(zip["word/document.xml"]);
-  return xml
-    .split(/<w:p[ >]/)
-    .slice(1)
-    .map((p) => {
-      let text = "";
-      for (const m of p.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:(?:tab|br|cr)\b[^>]*\/>/g)) text += m[1] ?? " ";
-      return clean(text.replace(/&(\w+);/g, (_, e: string) => ENTITIES[e] ?? `&${e};`));
-    })
-    .filter(Boolean);
-}
 
 describe.skipIf(!existsSync(DOCX))("trích đoạn Luật 36/2024/QH15", () => {
   const paras = existsSync(DOCX) ? lawParagraphs() : [];

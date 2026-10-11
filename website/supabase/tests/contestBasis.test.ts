@@ -43,7 +43,7 @@ const CASES: [string, unknown, string[]][] = [
   ["kỹ năng có chữ Luật", { type: "safety_skill", checked_date: "2026-10-11", reviewer: "A" }, ["Theo Luật thì…"]],
   ["kỹ năng có chữ QUY ĐỊNH viết hoa", { type: "safety_skill", checked_date: "2026-10-11", reviewer: "A" }, ["QUY  ĐỊNH"]],
   ["kỹ năng có chữ bị phạt", { type: "safety_skill", checked_date: "2026-10-11", reviewer: "A" }, ["kẻo bị phạt"]],
-  ["kỹ năng chữ tổ hợp (NFD)", { type: "safety_skill", checked_date: "2026-10-11", reviewer: "A" }, ["luật"]],
+  ["kỹ năng chữ tổ hợp (NFD)", { type: "safety_skill", checked_date: "2026-10-11", reviewer: "A" }, ["lua\u0302\u0323t"]],
   ["kỹ năng sạch", { type: "safety_skill", checked_date: "2026-10-11", reviewer: "A" }, ["Đi sát lề phải, quan sát kỹ"]],
   ["chữ luật trong trích đoạn không tính cho kỹ năng", { type: "safety_skill", excerpt: "luật", checked_date: "2026-10-11", reviewer: "A" }, ["Đi chậm"]],
   ["TODO trong trích đoạn", { ...OK_LAW, excerpt: "TODO: CẦN CĂN CỨ" }, []],

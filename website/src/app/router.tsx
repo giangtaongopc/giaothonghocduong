@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, Navigate } from "react-router";
 import { Layout } from "./Layout";
 import Home from "@/pages/Home";
 import { Spinner } from "@/components/ui";
@@ -30,6 +30,16 @@ const AdminTeachers = lazy(() => import("@/pages/Admin/Teachers"));
 const AdminScores = lazy(() => import("@/pages/Admin/Scores"));
 const AdminStudents = lazy(() => import("@/pages/Admin/Students"));
 const AdminAdmins = lazy(() => import("@/pages/Admin/Admins"));
+// Chế độ thi đấu – kho đề (quyền kho đề / duyệt nội dung + đăng nhập 2 lớp) và nhật ký hệ thống
+const ContestBank = lazy(() => import("@/pages/Admin/contest/BankLayout"));
+const ContestQuestions = lazy(() => import("@/pages/Admin/contest/Questions"));
+const ContestQuestionEdit = lazy(() => import("@/pages/Admin/contest/QuestionEdit"));
+const ContestSigns = lazy(() => import("@/pages/Admin/contest/Signs"));
+const ContestMedia = lazy(() => import("@/pages/Admin/contest/Media"));
+const ContestTags = lazy(() => import("@/pages/Admin/contest/Tags"));
+const ContestImport = lazy(() => import("@/pages/Admin/contest/Import"));
+const ContestScan = lazy(() => import("@/pages/Admin/contest/Scan"));
+const ContestAuditLog = lazy(() => import("@/pages/Admin/contest/AuditLog"));
 const FirstLogin = lazy(() => import("@/pages/Account/FirstLogin"));
 const ResetPassword = lazy(() => import("@/pages/Account/ResetPassword"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
@@ -50,6 +60,21 @@ export const router = createBrowserRouter([
       { path: "hoc-sinh", element: <AdminStudents /> },
       { path: "diem-so", element: <AdminScores /> },
       { path: "quan-tri-vien", element: <AdminAdmins /> },
+      {
+        path: "kho-de",
+        element: <ContestBank />,
+        children: [
+          { index: true, element: <Navigate to="cau-hoi" replace /> },
+          { path: "cau-hoi", element: <ContestQuestions /> },
+          { path: "cau-hoi/:id", element: <ContestQuestionEdit /> },
+          { path: "bien-bao", element: <ContestSigns /> },
+          { path: "media", element: <ContestMedia /> },
+          { path: "nhan", element: <ContestTags /> },
+          { path: "nhap-file", element: <ContestImport /> },
+          { path: "kiem-tra", element: <ContestScan /> },
+        ],
+      },
+      { path: "nhat-ky", element: <ContestAuditLog /> },
     ],
   },
   {

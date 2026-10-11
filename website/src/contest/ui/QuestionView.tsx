@@ -1,0 +1,411 @@
+// Màn hình MỘT CÂU của học sinh trong chế độ thi đấu (kiểu Kahoot) – vẽ từ RoundView (hàm SQL contest_round_view).
+// Dùng cho trận thật (giai đoạn 5) và cho "Xem trước đúng như học sinh sẽ thấy" ở dashboard.
+// - 4 khối màu lớn, có HÌNH (▲ ◆ ● ■) để bạn mù màu vẫn phân biệt; chữ đạt tương phản WCAG AA.
+// - Đồng hồ lớn, đổi màu 10 giây cuối; trạng thái gửi "Đang gửi… / Đã ghi nhận ✓".
+// - Biệt danh mờ trên khung câu hỏi (hạn chế chụp đề phát tán).
+// - Bố cục theo bề rộng KHUNG (container query) → xem trước khung điện thoại trên máy tính vẫn đúng như điện thoại.
+// SECURITY: chỉ hiển thị những gì RoundView có (máy chủ đã ẩn đáp án trước khi câu đóng); chữ hiển thị dạng text.
+
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, Check, CircleCheck, CircleX, GripVertical, LoaderCircle, Play, X } from "lucide-react";
+import type { ContestResponse, MediaRef, OptionItem, RoundView } from "../types";
+import { PART_LABELS, type ContestPart } from "../types";
+
+export type SendState = "idle" | "sending" | "sent";
+
+interface Props {
+  view: RoundView;
+  /** Giờ máy chủ hiện tại (ms) – đồng hồ trên màn hình chỉ để hiển thị. */
+  nowMs: number;
+  mediaUrl: (m: MediaRef) => string | undefined;
+  watermark?: string;
+  sendState?: SendState;
+  /** Không truyền → chỉ xem (không bấm được). */
+  onAnswer?: (r: ContestResponse) => void;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 4 khối màu + hình
+// ---------------------------------------------------------------------------------------------------------------
+const BLOCKS = [
+  { name: "đỏ, tam giác", bg: "bg-[#c62828]", text: "text-white", ring: "ring-[#c62828]", shape: "M12 3 22 20H2Z" },
+  { name: "xanh dương, hình thoi", bg: "bg-[#1565c0]", text: "text-white", ring: "ring-[#1565c0]", shape: "M12 2 22 12 12 22 2 12Z" },
+  { name: "vàng, hình tròn", bg: "bg-primary", text: "text-ink", ring: "ring-primary-dark", shape: "circle" },
+  { name: "xanh lá, hình vuông", bg: "bg-[#2e7d32]", text: "text-white", ring: "ring-[#2e7d32]", shape: "M4 4h16v16H4Z" },
+] as const;
+
+export function BlockShape({ index, className = "size-7" }: { index: number; className?: string }) {
+  const b = BLOCKS[index % 4];
+  return (
+    <svg viewBox="0 0 24 24" className={`${className} shrink-0`} aria-hidden fill="currentColor">
+      {b.shape === "circle" ? <circle cx="12" cy="12" r="10" /> : <path d={b.shape} />}
+    </svg>
+  );
+}
+
+function ChoiceBlocks({ view, onAnswer, sendState }: { view: RoundView; onAnswer?: (r: ContestResponse) => void; sendState: SendState }) {
+  const options = view.options ?? [];
+  const mine = view.my_answer?.response.choice;
+  const closed = view.phase === "closed";
+  const correct = closed ? view.answer?.choice : undefined;
+  const locked = !onAnswer || !!view.my_answer || sendState !== "idle" || view.phase !== "answering";
+  return (
+    <div className="grid grid-cols-2 gap-2 @md:gap-3" role="group" aria-label="Các đáp án">
+      {options.map((o, i) => {
+        const b = BLOCKS[i % 4];
+        const isMine = mine === o.id;
+        const isRight = correct === o.id;
+        const dim = closed && !isRight && !isMine;
+        return (
+          <button
+            key={o.id}
+            type="button"
+            disabled={locked}
+            onClick={() => onAnswer?.({ choice: o.id })}
+            aria-pressed={isMine}
+            aria-label={`Đáp án ${o.id.toUpperCase()} (${b.name}): ${o.text}${isRight ? " – đáp án đúng" : ""}`}
+            className={`relative flex min-h-20 items-center gap-3 rounded-2xl px-3 py-3 text-left font-bold shadow-[0_4px_0_rgba(0,0,0,.25)] transition-transform @md:min-h-28 @md:px-4 @md:text-lg ${b.bg} ${b.text} ${
+              isMine ? `ring-4 ring-offset-2 ${b.ring}` : ""
+            } ${dim ? "opacity-40" : ""} ${!locked ? "motion-safe:active:translate-y-0.5" : ""} disabled:cursor-default`}
+          >
+            <BlockShape index={i} />
+            <span className="min-w-0 flex-1 break-words">{o.text}</span>
+            {closed && isRight && <CircleCheck className="size-7 shrink-0 rounded-full bg-white text-safe-ink" aria-hidden />}
+            {closed && isMine && !isRight && <CircleX className="size-7 shrink-0 rounded-full bg-white text-danger-ink" aria-hidden />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Sắp xếp thứ tự (kéo thả + nút lên / xuống)
+// ---------------------------------------------------------------------------------------------------------------
+function OrderInput({ view, onAnswer, sendState }: { view: RoundView; onAnswer?: (r: ContestResponse) => void; sendState: SendState }) {
+  const options = view.options ?? [];
+  const submitted = view.my_answer?.response.order;
+  const [order, setOrder] = useState<string[]>(() => submitted ?? options.map((o) => o.id));
+  const [drag, setDrag] = useState<string | null>(null);
+  const listRef = useRef<HTMLOListElement>(null);
+  const locked = !onAnswer || !!view.my_answer || sendState !== "idle" || view.phase !== "answering";
+  const shown = submitted ?? order;
+  const byId = new Map(options.map((o) => [o.id, o]));
+  const levels = view.phase === "closed" ? view.answer?.levels : undefined;
+
+  useEffect(() => {
+    if (submitted) setOrder(submitted);
+  }, [submitted]);
+
+  const move = (from: number, to: number) => {
+    if (to < 0 || to >= order.length || from === to) return;
+    const next = [...order];
+    const [x] = next.splice(from, 1);
+    next.splice(to, 0, x);
+    setOrder(next);
+  };
+
+  const onPointerMove = (e: PointerEvent) => {
+    if (!drag || !listRef.current) return;
+    const items = [...listRef.current.querySelectorAll<HTMLElement>("[data-order-id]")];
+    const from = order.indexOf(drag);
+    const to = items.findIndex((el) => {
+      const r = el.getBoundingClientRect();
+      return e.clientY >= r.top && e.clientY <= r.bottom;
+    });
+    if (to >= 0 && to !== from) move(from, to);
+  };
+
+  return (
+    <div className="grid gap-3">
+      <p className="text-sm font-bold text-muted">Trên cùng = được đi trước nhất. Kéo thả hoặc dùng nút ▲ ▼.</p>
+      <ol ref={listRef} className="grid gap-2" onPointerMove={onPointerMove} onPointerUp={() => setDrag(null)} onPointerCancel={() => setDrag(null)}>
+        {shown.map((id, i) => {
+          const o = byId.get(id);
+          const ok = levels ? i === 0 || (levels[shown[i - 1]] ?? 0) <= (levels[id] ?? 0) : null;
+          return (
+            <li
+              key={id}
+              data-order-id={id}
+              className={`flex min-h-14 items-center gap-2 rounded-2xl border-2 bg-white px-2 ${
+                ok === false ? "border-danger" : ok ? "border-safe" : drag === id ? "border-info shadow-lg" : "border-line"
+              }`}
+            >
+              <span
+                className={`grid size-11 shrink-0 touch-none place-items-center rounded-xl text-muted ${locked ? "" : "cursor-grab"}`}
+                onPointerDown={(e) => {
+                  if (locked) return;
+                  (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+                  setDrag(id);
+                }}
+                aria-hidden
+              >
+                <GripVertical className="size-5" />
+              </span>
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft font-extrabold">{i + 1}</span>
+              <span className="min-w-0 flex-1 py-2 font-bold break-words">{o?.text ?? id}</span>
+              {levels && <span className="shrink-0 rounded-full bg-cream px-2 py-1 text-xs font-bold">Mức {levels[id]}</span>}
+              {!locked && (
+                <span className="flex shrink-0 gap-1">
+                  <button type="button" className="grid size-11 place-items-center rounded-xl border-2 border-line disabled:opacity-30" disabled={i === 0} onClick={() => move(i, i - 1)} aria-label={`Đưa “${o?.text}” lên`}>
+                    <ArrowUp className="size-5" aria-hidden />
+                  </button>
+                  <button type="button" className="grid size-11 place-items-center rounded-xl border-2 border-line disabled:opacity-30" disabled={i === shown.length - 1} onClick={() => move(i, i + 1)} aria-label={`Đưa “${o?.text}” xuống`}>
+                    <ArrowDown className="size-5" aria-hidden />
+                  </button>
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {!locked && (
+        <button type="button" onClick={() => onAnswer?.({ order })} className="min-h-14 rounded-full bg-ink px-6 text-lg font-bold text-white">
+          Chốt thứ tự
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Ghép xe – chức năng (mỗi xe chọn một ô bên phải)
+// ---------------------------------------------------------------------------------------------------------------
+function MatchInput({ view, onAnswer, sendState }: { view: RoundView; onAnswer?: (r: ContestResponse) => void; sendState: SendState }) {
+  const options = view.options ?? [];
+  const left = options.filter((o) => o.side === "left");
+  const right = options.filter((o) => o.side === "right");
+  const submitted = view.my_answer?.response.pairs;
+  const [pairs, setPairs] = useState<Record<string, string>>(submitted ?? {});
+  const locked = !onAnswer || !!view.my_answer || sendState !== "idle" || view.phase !== "answering";
+  const shown = submitted ?? pairs;
+  const truth = view.phase === "closed" ? view.answer?.pairs : undefined;
+  const complete = left.every((l) => shown[l.id]);
+  return (
+    <div className="grid gap-3">
+      <ul className="grid gap-2">
+        {left.map((l, i) => {
+          const ok = truth ? truth[l.id] === shown[l.id] : null;
+          return (
+            <li key={l.id} className={`grid gap-2 rounded-2xl border-2 bg-white p-3 @lg:grid-cols-[1fr_1fr] @lg:items-center ${ok === false ? "border-danger" : ok ? "border-safe" : "border-line"}`}>
+              <span className="flex items-center gap-2 font-bold">
+                <BlockShape index={i} className="size-5 text-muted" />
+                {l.text}
+              </span>
+              <select
+                className="min-h-12 w-full rounded-xl border-2 border-line bg-white px-3"
+                value={shown[l.id] ?? ""}
+                disabled={locked}
+                onChange={(e) => setPairs({ ...pairs, [l.id]: e.target.value })}
+                aria-label={`Ghép với “${l.text}”`}
+              >
+                <option value="">– Chọn –</option>
+                {right.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.text}
+                  </option>
+                ))}
+              </select>
+              {truth && ok === false && <span className="text-sm text-danger-ink @lg:col-span-2">Đúng: {right.find((r) => r.id === truth[l.id])?.text}</span>}
+            </li>
+          );
+        })}
+      </ul>
+      {!locked && (
+        <button type="button" disabled={!complete} onClick={() => onAnswer?.({ pairs })} className="min-h-14 rounded-full bg-ink px-6 text-lg font-bold text-white disabled:opacity-40">
+          Chốt cách ghép
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Hình / video / biển 4 mảnh
+// ---------------------------------------------------------------------------------------------------------------
+function MediaBox({ media, url, phase }: { media: MediaRef; url?: string; phase: RoundView["phase"] }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  if (!url) return <div className="grid aspect-video w-full place-items-center rounded-2xl bg-cream text-muted">Đang tải hình…</div>;
+  if (media.kind === "video") {
+    return (
+      <div className="relative">
+        {/* Đọc đề: video tự phát 1 lần (tắt tiếng để trình duyệt cho tự phát); khi trả lời có nút xem lại – giờ vẫn chạy */}
+        <video ref={videoRef} src={url} className="aspect-video w-full rounded-2xl bg-black object-contain" autoPlay muted playsInline preload="auto" />
+        {phase !== "reading" && (
+          <button
+            type="button"
+            onClick={() => {
+              if (!videoRef.current) return;
+              videoRef.current.currentTime = 0;
+              void videoRef.current.play();
+            }}
+            className="absolute right-2 bottom-2 inline-flex min-h-11 items-center gap-2 rounded-full bg-white/90 px-4 font-bold text-ink shadow"
+          >
+            <Play className="size-4" aria-hidden /> Xem lại
+          </button>
+        )}
+      </div>
+    );
+  }
+  return <img src={url} alt="Hình của câu hỏi" className="mx-auto max-h-[42vh] w-full rounded-2xl bg-white object-contain @3xl:max-h-[50vh]" draggable={false} />;
+}
+
+function PuzzleBox({ view, mediaUrl }: { view: RoundView; mediaUrl: (m: MediaRef) => string | undefined }) {
+  if (view.phase === "closed" && view.full_image) {
+    return <img src={mediaUrl(view.full_image)} alt="Biển báo đầy đủ" className="mx-auto aspect-square w-full max-w-sm rounded-2xl bg-white object-contain" />;
+  }
+  const open = new Map((view.tiles ?? []).map((t) => [t.pos, t.media]));
+  return (
+    <div className="mx-auto grid aspect-square w-full max-w-sm grid-cols-2 gap-1 rounded-2xl bg-ink p-1" aria-label={`Biển 4 mảnh – đã mở ${view.pieces_open ?? 0}/4 mảnh`}>
+      {[1, 2, 3, 4].map((pos) => {
+        const m = open.get(pos);
+        return m ? (
+          <img key={pos} src={mediaUrl(m)} alt={`Mảnh ${pos}`} className="size-full rounded-lg bg-white object-cover" draggable={false} />
+        ) : (
+          <div key={pos} className="hazard-stripe grid size-full place-items-center rounded-lg" aria-hidden>
+            <span className="grid size-12 place-items-center rounded-full bg-white text-2xl font-black text-ink">?</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Đồng hồ, kết quả, căn cứ
+// ---------------------------------------------------------------------------------------------------------------
+function Timer({ view, nowMs }: { view: RoundView; nowMs: number }) {
+  const reading = view.phase === "reading";
+  const end = Date.parse(reading ? view.revealed_at : view.deadline_at);
+  const start = Date.parse(reading ? view.read_at : view.revealed_at);
+  const left = Math.max(0, Math.ceil((end - nowMs) / 1000));
+  const frac = Math.min(1, Math.max(0, (end - nowMs) / Math.max(1, end - start)));
+  const urgent = !reading && view.phase === "answering" && left <= 10;
+  if (view.phase === "closed" || view.phase === "voided") return null;
+  return (
+    <div className="grid gap-1" role="timer" aria-live="off" aria-label={reading ? `Đọc đề, còn ${left} giây` : `Còn ${left} giây để trả lời`}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sm font-bold text-muted">{reading ? "Đọc đề – đáp án hiện sau" : view.paused ? "Đang tạm dừng" : "Thời gian trả lời"}</span>
+        <span className={`grid min-w-16 place-items-center rounded-2xl px-3 py-1 text-3xl font-black tabular-nums @md:text-4xl ${urgent ? "bg-danger text-white" : "bg-primary text-ink"}`}>
+          {left}
+        </span>
+      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-line">
+        <div className={`h-full rounded-full ${urgent ? "bg-danger" : "bg-ink"}`} style={{ width: `${frac * 100}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function BasisLine({ view }: { view: RoundView }) {
+  const b = view.basis;
+  if (!b) return null;
+  const parts = [
+    b.document,
+    b.article,
+    b.clause,
+    b.question_no_600 ? `câu ${b.question_no_600} bộ 600 câu` : null,
+    b.sign_code ? `biển ${b.sign_code}` : null,
+  ].filter(Boolean);
+  if (parts.length === 0 && !b.excerpt) return null;
+  return (
+    <div className="text-sm">
+      <p>
+        <span className="font-bold">Căn cứ:</span> {parts.join(", ") || "kỹ năng an toàn"}
+      </p>
+      {b.excerpt && (
+        <details className="mt-1">
+          <summary className="cursor-pointer font-bold text-info">Xem trích đoạn</summary>
+          <p className="mt-1 whitespace-pre-line rounded-xl bg-cream p-3">{b.excerpt}</p>
+        </details>
+      )}
+    </div>
+  );
+}
+
+function ResultPanel({ view }: { view: RoundView }) {
+  const r = view.result;
+  if (!r) return null;
+  const good = r.answered && r.is_correct;
+  return (
+    <section className={`grid gap-2 rounded-2xl border-2 p-4 ${good ? "border-safe bg-safe-soft" : "border-danger/40 bg-danger-soft"}`} aria-live="polite">
+      <p className="flex items-center gap-2 text-lg font-extrabold">
+        {good ? <CircleCheck className="size-6 text-safe-ink" aria-hidden /> : <CircleX className="size-6 text-danger-ink" aria-hidden />}
+        {!r.answered ? "Hết giờ – bạn chưa trả lời" : good ? "Chính xác!" : "Chưa đúng"}
+        <span className="ml-auto rounded-full bg-white px-3 py-1 text-base tabular-nums">
+          {r.answered && r.points === null ? "Chờ xếp hạng" : `+${r.answered ? (r.points ?? 0) : 0} điểm`}
+        </span>
+      </p>
+      {r.answered && r.rank && <p className="text-sm font-bold">Hạng {r.rank} trong lượt này</p>}
+      {view.explanation && <p className="leading-relaxed">{view.explanation}</p>}
+      <BasisLine view={view} />
+    </section>
+  );
+}
+
+function Watermark({ text }: { text: string }) {
+  const style: CSSProperties = { transform: "rotate(-24deg)" };
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden select-none" aria-hidden>
+      <div className="absolute -inset-1/2 grid grid-cols-3 content-around gap-y-20 text-center text-lg font-black text-ink/[0.07]" style={style}>
+        {Array.from({ length: 24 }, (_, i) => (
+          <span key={i}>{text}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+export function QuestionView({ view, nowMs, mediaUrl, watermark, sendState = "idle", onAnswer }: Props) {
+  let answerArea: ReactNode = null;
+  if (view.phase === "reading") {
+    answerArea = <p className="rounded-2xl bg-cream p-4 text-center font-bold text-muted">Đọc kỹ đề – các đáp án sắp hiện.</p>;
+  } else if (view.phase === "answering" || view.phase === "closed") {
+    answerArea =
+      view.kind === "priority_order" ? (
+        <OrderInput view={view} onAnswer={onAnswer} sendState={sendState} />
+      ) : view.kind === "priority_match" ? (
+        <MatchInput view={view} onAnswer={onAnswer} sendState={sendState} />
+      ) : (
+        <ChoiceBlocks view={view} onAnswer={onAnswer} sendState={sendState} />
+      );
+  }
+  const options: OptionItem[] = view.options ?? [];
+  return (
+    <article className="@container relative isolate grid gap-3 overflow-hidden rounded-3xl bg-white p-3 @md:gap-4 @md:p-5" aria-label="Câu hỏi thi đấu">
+      {watermark && <Watermark text={watermark} />}
+      <header className="flex flex-wrap items-center gap-2 text-sm font-bold">
+        <span className="rounded-full bg-ink px-3 py-1 text-white">{PART_LABELS[view.part as ContestPart] ?? `Phần ${view.part}`}</span>
+        <span className="rounded-full bg-cream px-3 py-1">Câu {view.position}</span>
+        {view.attempt > 1 && <span className="rounded-full bg-primary-soft px-3 py-1">Làm lại lần {view.attempt}</span>}
+      </header>
+      {view.phase === "voided" ? (
+        <p className="rounded-2xl bg-cream p-6 text-center font-bold">Thầy cô đã cho làm lại câu này – chờ câu mới…</p>
+      ) : (
+        <>
+          <Timer view={view} nowMs={nowMs} />
+          <h2 className="text-xl leading-snug font-extrabold @md:text-2xl @3xl:text-3xl">{view.prompt}</h2>
+          {view.kind === "sign_puzzle" ? <PuzzleBox view={view} mediaUrl={mediaUrl} /> : view.media ? <MediaBox media={view.media} url={mediaUrl(view.media)} phase={view.phase} /> : null}
+          {answerArea}
+          {view.my_answer && view.phase !== "closed" && (
+            <p className="flex items-center justify-center gap-2 rounded-full bg-safe-soft px-4 py-3 font-bold text-safe-ink" aria-live="polite">
+              <Check className="size-5" aria-hidden /> Đã ghi nhận ✓ – chờ hết giờ để xem kết quả
+            </p>
+          )}
+          {!view.my_answer && sendState === "sending" && (
+            <p className="flex items-center justify-center gap-2 rounded-full bg-cream px-4 py-3 font-bold" aria-live="polite">
+              <LoaderCircle className="size-5 animate-spin" aria-hidden /> Đang gửi…
+            </p>
+          )}
+          {view.phase === "closed" && <ResultPanel view={view} />}
+          {view.phase === "closed" && options.length === 0 && view.kind !== "priority_order" && view.kind !== "priority_match" && (
+            <p className="flex items-center gap-2 text-muted">
+              <X className="size-4" aria-hidden /> Câu này chưa có lựa chọn.
+            </p>
+          )}
+        </>
+      )}
+    </article>
+  );
+}

@@ -204,6 +204,11 @@ describe("không đọc / ghi trực tiếp bảng nào (mọi truy cập qua h�
       [
         "admin_contest_events", "contest_basis_problems", "contest_can_listen", "contest_get_round", "contest_my_state",
         "contest_nickname_ok", "contest_plain_ok", "contest_prose_ok", "contest_room_events", "text_is_clean",
+        // 013 – kho nội dung: mọi hàm admin_contest_* tự kiểm tra quyền + đăng nhập 2 lớp (contestBank.test.ts)
+        "contest_my_admin", "contest_require", "admin_contest_tags", "admin_contest_save_tag", "admin_contest_delete_tag",
+        "admin_contest_media", "admin_contest_update_media", "admin_contest_delete_media", "admin_contest_signs",
+        "admin_contest_save_sign", "admin_contest_questions", "admin_contest_save_question", "admin_contest_set_status",
+        "admin_contest_revisions", "admin_contest_scan", "admin_contest_counts", "admin_contest_preview", "admin_contest_import",
       ].sort(),
     );
     const r = await db.as("anon", "select public.contest_my_state($1, $2)", [R1, randomUUID()]);
@@ -540,7 +545,7 @@ describe("an toàn chung", () => {
     await expect(db.su("update public.contest_teams set name = 'Đội <script>' where id = $1", [RED])).rejects.toThrow(/check constraint/);
     const bad = await db.as(me("outsider"), "update public.profiles set display_name = 'đcm' where id = $1", [U.outsider]);
     expect(bad.error).toMatch(/display_name not allowed/);
-    const nfd = await db.as(me("outsider"), "update public.profiles set display_name = $2 where id = $1", [U.outsider, "đéo"]);
+    const nfd = await db.as(me("outsider"), "update public.profiles set display_name = $2 where id = $1", [U.outsider, "đe\u0301o"]);
     expect(nfd.error).toMatch(/display_name not allowed/);
     const good = await db.as(me("outsider"), "update public.profiles set display_name = 'Bạn Tốt' where id = $1", [U.outsider]);
     expect(good.error).toBeUndefined();

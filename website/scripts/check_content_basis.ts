@@ -1,5 +1,9 @@
-// Kiểm tra căn cứ pháp lý của lời giải thích lỗi (src/content/feedback.json) – đặc tả GĐ5, mục 9.2.
-// Chạy tự động trong bước build (plugin trong vite.config.ts) và chạy riêng được: npm run check:content
+// Kiểm tra căn cứ pháp lý của nội dung nằm trong mã nguồn – chạy tự động trong bước build (plugin trong
+// vite.config.ts) và chạy riêng được: npm run check:content
+//  1) Lời giải thích lỗi chế độ lái (src/content/feedback.json) – đặc tả GĐ5, mục 9.2.
+//  2) Dữ liệu xe ưu tiên Điều 27 cho chế độ thi đấu (src/content/dieu27.ts – tự sinh từ tệp luật).
+// Kho câu hỏi / biển báo của chế độ thi đấu nằm trong database: database tự chặn duyệt khi thiếu căn cứ
+// (migration 012) và dashboard có trang "Kiểm tra căn cứ" quét toàn bộ kho.
 //
 // Build THẤT BẠI khi:
 //  - mục thiếu basis (basis = null / không có);
@@ -16,6 +20,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { DIEU27_ARTICLE, DIEU27_CLAUSES, DIEU27_DOCUMENT, PRIORITY_LEVELS, PRIORITY_SIGNALS } from "../src/content/dieu27.ts";
 
 export type IssueLevel = "error" | "warn";
 
@@ -111,12 +116,40 @@ export function checkFeedbackFile(path: string = FEEDBACK_PATH): ContentIssue[] 
   return checkFeedback(data);
 }
 
+/** Dữ liệu xe ưu tiên (Điều 27): đủ văn bản / điều, mỗi nhóm xe là đoạn cắt của đúng điểm luật, không TODO / mức phạt tiền. */
+export function checkDieu27(): ContentIssue[] {
+  const issues: ContentIssue[] = [];
+  const err = (code: string, message: string) => issues.push({ level: "error", code, message });
+  if (!/36\/2024\/QH15/.test(DIEU27_DOCUMENT)) err("DIEU27", "Thiếu tên văn bản Luật 36/2024/QH15.");
+  if (DIEU27_ARTICLE !== "Điều 27") err("DIEU27", "Sai số điều.");
+  const k2 = DIEU27_CLAUSES.find((k) => k.no === 2);
+  if (!k2 || k2.points.length !== PRIORITY_LEVELS.length) err("DIEU27", "Khoản 2 (thứ tự ưu tiên) không khớp số mức.");
+  for (const l of PRIORITY_LEVELS) {
+    const text = k2?.points.find((p) => p.letter === l.point)?.text ?? "";
+    if (l.groups.length === 0) err(`DIEU27_${l.point}`, "Mức ưu tiên không có nhóm xe.");
+    for (const g of l.groups) if (!text.includes(g)) err(`DIEU27_${l.point}`, `Nhóm xe không phải nguyên văn điểm ${l.point}: ${g.slice(0, 50)}`);
+  }
+  const k3 = DIEU27_CLAUSES.find((k) => k.no === 3);
+  for (const s of PRIORITY_SIGNALS) {
+    if (!k3?.points.find((p) => p.letter === s.point)?.text.includes(s.color)) err(`DIEU27_DEN_${s.point}`, "Màu đèn không phải nguyên văn khoản 3.");
+  }
+  const strings = allStrings([DIEU27_CLAUSES, PRIORITY_LEVELS, PRIORITY_SIGNALS]);
+  if (strings.some((s) => /TODO/i.test(s))) err("DIEU27", 'Còn chữ "TODO".');
+  if (strings.some((s) => MONEY.test(s))) err("DIEU27", "Có mức phạt tiền.");
+  return issues;
+}
+
+/** Mọi kiểm tra căn cứ nội dung trong mã nguồn. */
+export function checkAllContent(): ContentIssue[] {
+  return [...checkFeedbackFile(), ...checkDieu27()];
+}
+
 export function formatIssues(issues: readonly ContentIssue[]): string {
   return issues.map((i) => `  ${i.level === "error" ? "LỖI " : "nhắc"} ${i.code}: ${i.message}`).join("\n");
 }
 
 function main(): void {
-  const issues = checkFeedbackFile();
+  const issues = checkAllContent();
   const errors = issues.filter((i) => i.level === "error");
   const warns = issues.filter((i) => i.level === "warn");
   if (warns.length) console.log(`check_content_basis: ${warns.length} nhắc nhở\n${formatIssues(warns)}`);

@@ -1,0 +1,233 @@
+// supabase/functions/contest-media/index.ts
+// Kho media của CHẾ ĐỘ THI ĐẤU trên Cloudflare R2 (bucket RIÊNG TƯ): tải lên, cấp đường dẫn xem có hạn, xoá.
+//
+//   POST multipart/form-data  { file, meta }               → tải lên (quyền "kho đề thi đấu")
+//   POST json { action: "sign", ids: [uuid…] }             → đường dẫn xem có hạn 15 phút (quyền kho đề / duyệt)
+//   POST json { action: "delete", id }                     → xoá media nháp chưa dùng (quyền kho đề)
+//
+// SECURITY:
+// - Xác thực bằng JWT gửi kèm; quyền + đăng nhập 2 lớp kiểm tra bằng hàm SQL contest_require chạy với JWT đó.
+// - Loại tệp nhận biết bằng nội dung; ảnh xoá EXIF/GPS; SVG chặn script / liên kết ngoài; MP4 vô hiệu hoá metadata
+//   (../_shared/mediaSanitize.ts). Chỉ tệp đã làm sạch mới được lưu và ghi vào kho (bảng contest_media chỉ service
+//   role ghi được → không có đường nào khác tạo media).
+// - Tên tệp trên R2 là mã ngẫu nhiên (không chứa tên biển / đáp án). Bucket không công khai: chỉ xem được qua
+//   đường dẫn ký có hạn do hàm này cấp.
+// - Khoá R2 và service role chỉ nằm trong secrets của Edge Function.
+
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { AwsClient } from "npm:aws4fetch@1.0.20";
+import { z } from "npm:zod@3";
+import { MAX_UPLOAD_BYTES, sanitizeMedia } from "../_shared/mediaSanitize.ts";
+
+const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "";
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const R2_ACCOUNT_ID = Deno.env.get("R2_ACCOUNT_ID") ?? "";
+const R2_ACCESS_KEY_ID = Deno.env.get("R2_ACCESS_KEY_ID") ?? "";
+const R2_SECRET_ACCESS_KEY = Deno.env.get("R2_SECRET_ACCESS_KEY") ?? "";
+const R2_BUCKET = Deno.env.get("R2_BUCKET") ?? "";
+
+/** Đường dẫn xem trước cho dashboard: 15 phút. */
+const VIEW_TTL_SEC = 900;
+
+const cors = {
+  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+  "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+};
+
+const Meta = z.object({
+  source: z.enum(["engine", "drawn", "qcvn", "self_recorded", "official"]),
+  title: z.string().trim().min(2).max(120).regex(/^[^<>\u0000-\u001f]+$/).optional(),
+  privacy_checked: z.boolean().optional(),
+  permission: z
+    .object({
+      document: z.string().trim().min(2).max(200),
+      issuer: z.string().trim().min(2).max(200),
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      url: z.string().url().startsWith("https://").max(500).optional(),
+    })
+    .strict()
+    .optional(),
+  /** Thời lượng đo ở trình duyệt (WebM do MediaRecorder ghi thường không có sẵn thời lượng). */
+  duration_ms: z.number().int().min(1).max(60000).optional(),
+}).strict();
+
+const JsonBody = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("sign"), ids: z.array(z.string().uuid()).min(1).max(100) }).strict(),
+  z.object({ action: z.literal("delete"), id: z.string().uuid() }).strict(),
+]);
+
+function json(status: number, body: unknown) {
+  return new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+}
+
+const r2 = R2_ACCOUNT_ID && R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY && R2_BUCKET
+  ? new AwsClient({ accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY, service: "s3", region: "auto" })
+  : null;
+
+function objectUrl(key: string): URL {
+  // Khoá chỉ gồm [A-Za-z0-9/_.-] (ràng buộc bảng contest_media) – không cần mã hoá thêm
+  return new URL(`https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${R2_BUCKET}/${key}`);
+}
+
+async function signedGet(key: string): Promise<string> {
+  const url = objectUrl(key);
+  url.searchParams.set("X-Amz-Expires", String(VIEW_TTL_SEC));
+  const signed = await r2!.sign(new Request(url, { method: "GET" }), { aws: { signQuery: true } });
+  return signed.url;
+}
+
+async function sha256Hex(b: Uint8Array): Promise<string> {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", b));
+  return Array.from(d, (x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+const MEDIA_COLUMNS = "id, kind, storage, path, mime, bytes, width, height, duration_ms, source, privacy_checked, permission, title, status, version, created_at";
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
+  const origin = req.headers.get("origin");
+  if (ALLOWED_ORIGIN && origin && origin !== ALLOWED_ORIGIN) return json(403, { error: "forbidden_origin" });
+
+  // 1. Xác thực
+  const authHeader = req.headers.get("Authorization") ?? "";
+  const userClient = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: authHeader } } });
+  const { data: { user }, error: authErr } = await userClient.auth.getUser();
+  if (authErr || !user) return json(401, { error: "unauthorized" });
+
+  /** Quyền + đăng nhập 2 lớp – hàm SQL chạy bằng JWT người gọi (aal lấy từ JWT). */
+  const require = async (perms: string[]): Promise<Response | null> => {
+    const { error } = await userClient.rpc("contest_require", { p_perms: perms });
+    if (!error) return null;
+    if (/mfa_required/.test(error.message)) return json(403, { error: "mfa_required" });
+    if (/not admin/.test(error.message)) return json(403, { error: "forbidden" });
+    console.error("permission check failed", error.message);
+    return json(500, { error: "server_error" });
+  };
+
+  if (!r2) return json(503, { error: "storage_not_configured" });
+  const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+  const contentType = req.headers.get("content-type") ?? "";
+
+  // ------------------------------------------------------------------ tải lên
+  if (contentType.startsWith("multipart/form-data")) {
+    const denied = await require(["contest_bank"]);
+    if (denied) return denied;
+    const declared = Number(req.headers.get("content-length") ?? "0");
+    if (declared > MAX_UPLOAD_BYTES + 64 * 1024) return json(413, { error: "too_large" });
+
+    let file: File | null = null;
+    let meta: z.infer<typeof Meta>;
+    try {
+      const form = await req.formData();
+      const f = form.get("file");
+      file = f instanceof File ? f : null;
+      meta = Meta.parse(JSON.parse(String(form.get("meta") ?? "{}")));
+    } catch {
+      return json(400, { error: "invalid_body" });
+    }
+    if (!file) return json(400, { error: "invalid_body" });
+    if (file.size > MAX_UPLOAD_BYTES) return json(413, { error: "too_large" });
+
+    const clean = sanitizeMedia(new Uint8Array(await file.arrayBuffer()));
+    if (!clean.ok) return json(422, { error: "invalid_file", reason: clean.reason });
+    const sha = await sha256Hex(clean.bytes);
+
+    // Cùng tệp đã có trong kho → dùng lại, không lưu thêm bản nữa
+    const { data: existing } = await admin.from("contest_media").select(MEDIA_COLUMNS).eq("sha256", sha).maybeSingle();
+    if (existing) return json(200, { media: existing, duplicate: true });
+
+    const key = `media/${new Date().getUTCFullYear()}/${crypto.randomUUID()}.${clean.ext}`;
+    const put = await r2.fetch(objectUrl(key), {
+      method: "PUT",
+      body: clean.bytes,
+      headers: { "Content-Type": clean.mime, "Cache-Control": "private, max-age=86400" },
+    });
+    if (!put.ok) {
+      console.error("r2 put failed", put.status);
+      return json(502, { error: "storage_failed" });
+    }
+
+    const { data: row, error: insErr } = await admin
+      .from("contest_media")
+      .insert({
+        kind: clean.kind,
+        storage: "r2",
+        path: key,
+        mime: clean.mime,
+        bytes: clean.bytes.length,
+        width: clean.width ?? null,
+        height: clean.height ?? null,
+        duration_ms: clean.duration_ms ?? meta.duration_ms ?? null,
+        sha256: sha,
+        source: meta.source,
+        privacy_checked: meta.privacy_checked ?? false,
+        permission: meta.permission ?? null,
+        title: meta.title ?? null,
+        status: "draft",
+        created_by: user.id, // SECURITY: người tải lên lấy từ JWT đã xác thực, không lấy từ dữ liệu gửi lên
+      })
+      .select(MEDIA_COLUMNS)
+      .single();
+    if (insErr || !row) {
+      await r2.fetch(objectUrl(key), { method: "DELETE" }); // không để tệp mồ côi
+      // Hai người cùng tải một tệp một lúc → bản kia đã ghi trước
+      const { data: again } = await admin.from("contest_media").select(MEDIA_COLUMNS).eq("sha256", sha).maybeSingle();
+      if (again) return json(200, { media: again, duplicate: true });
+      console.error("insert media failed", insErr?.message);
+      return json(500, { error: "server_error" });
+    }
+    const { data: me } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
+    await admin.from("contest_events").insert({
+      actor_id: user.id,
+      actor_role: me?.role ?? null,
+      action: "bank.media.upload",
+      target: { media: row.id, path: key, bytes: clean.bytes.length, mime: clean.mime },
+    });
+    return json(200, { media: row, duplicate: false });
+  }
+
+  // ------------------------------------------------------------------ xem / xoá
+  let body: z.infer<typeof JsonBody>;
+  try {
+    body = JsonBody.parse(await req.json());
+  } catch {
+    return json(400, { error: "invalid_body" });
+  }
+
+  if (body.action === "sign") {
+    const denied = await require(["contest_bank", "contest_review"]);
+    if (denied) return denied;
+    const { data: rows, error } = await admin.from("contest_media").select("id, storage, path").in("id", body.ids);
+    if (error) {
+      console.error("media lookup failed", error.message);
+      return json(500, { error: "server_error" });
+    }
+    const urls: Record<string, string> = {};
+    for (const r of rows ?? []) {
+      urls[r.id] = r.storage === "r2" ? await signedGet(r.path) : `/${r.path}`;
+    }
+    return json(200, { urls, expires_in: VIEW_TTL_SEC });
+  }
+
+  // delete: xoá dòng trong kho bằng JWT người dùng (lịch sử ghi đúng người, hàm SQL chặn media đã duyệt / đang dùng)
+  const denied = await require(["contest_bank"]);
+  if (denied) return denied;
+  const { data: gone, error: delErr } = await userClient.rpc("admin_contest_delete_media", { p_id: body.id });
+  if (delErr) {
+    if (/foreign key/i.test(delErr.message)) return json(409, { error: "in_use" });
+    if (/contest_media_not_deletable/.test(delErr.message)) return json(409, { error: "not_deletable" });
+    console.error("delete media failed", delErr.message);
+    return json(500, { error: "server_error" });
+  }
+  const g = (gone as { storage: string; path: string }[] | null)?.[0];
+  if (g?.storage === "r2") {
+    const del = await r2.fetch(objectUrl(g.path), { method: "DELETE" });
+    if (!del.ok && del.status !== 404) console.error("r2 delete failed", del.status); // tệp mồ côi riêng tư – không lộ
+  }
+  return json(200, { ok: true });
+});

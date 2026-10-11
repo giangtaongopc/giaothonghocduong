@@ -67,23 +67,38 @@ Thông số tốc độ, khoảng cách trong mô phỏng là **thông số trò
 ## Chế độ thi đấu (đang làm theo giai đoạn – đặc tả `Doc/promptcauhoi.md`)
 
 4 đội × 4 học sinh, 4 phần thi (biển báo · tình huống · xe ưu tiên · quy tắc an toàn), phòng “đủ thiết bị” /
-“ít thiết bị”. Đã xong **GĐ1 – nền dữ liệu & bảo mật** (`supabase/migrations/012_contest_foundation.sql`):
+“ít thiết bị”. Đã xong:
 
-- Kho nội dung (nhãn, media, biển báo, câu hỏi) + **lịch sử sửa** tự động; trạng thái nháp → chờ duyệt → đã duyệt →
-  ngừng dùng. Trigger **chặn duyệt** khi thiếu căn cứ (quy tắc ở `contest_basis_problems`, bản TypeScript
-  `src/lib/contestBasis.ts` – test bắt hai bên ra cùng mã lỗi); sửa mục đã duyệt → tự về “chờ duyệt”.
-- Bộ đề, phòng thi, đội, chỗ ngồi (mã chỗ ngồi chỉ lưu bản băm), câu của phòng (bản chép), lượt câu hỏi (lưu mốc giờ
-  server), câu trả lời (mỗi chỗ ngồi mỗi câu một dòng, idempotency key), tạm dừng, nhật ký điều hành (chỉ thêm),
-  kết quả chốt (không sửa / xoá được), token máy chiếu, nhật ký thử mã; dọn phòng hết hạn bằng pg_cron.
-- **Không cấp quyền bảng nào** cho anon/authenticated: học sinh chỉ xem câu qua `contest_my_state` /
-  `contest_get_round` (đáp án, giải thích, căn cứ chỉ trả về khi câu đã đóng với người đó).
-- Realtime: kênh private `contest:<room_id>`, chỉ giáo viên chủ phòng + chỗ ngồi đã duyệt nghe được, client chỉ gửi
-  presence. Quyền quản trị mới: `contest_bank`, `contest_review`, `audit_log` (hàm quản trị thi đấu đòi đăng nhập 2 lớp).
+**GĐ1 – nền dữ liệu & bảo mật** (`supabase/migrations/012_contest_foundation.sql`):
+- Kho nội dung + **lịch sử sửa** tự động; nháp → chờ duyệt → đã duyệt → ngừng dùng. Trigger **chặn duyệt** khi thiếu
+  căn cứ (`contest_basis_problems`, bản TypeScript `src/lib/contestBasis.ts` – test bắt hai bên ra cùng mã lỗi).
+- Bộ đề, phòng thi, đội, chỗ ngồi (mã chỉ lưu bản băm), lượt câu hỏi (mốc giờ server), câu trả lời (idempotency key),
+  tạm dừng, nhật ký điều hành (chỉ thêm), kết quả chốt (không sửa được), token máy chiếu; dọn phòng hết hạn bằng pg_cron.
+- **Không cấp quyền bảng nào** cho anon/authenticated: học sinh chỉ xem câu qua `contest_my_state` / `contest_get_round`.
+- Realtime: kênh private `contest:<room_id>`, client chỉ gửi presence.
+
+**GĐ2 – kho nội dung & dashboard admin** (`013_contest_bank.sql`, Edge Function `contest-media`, trang `/admin/kho-de`):
+- Câu hỏi (6 dạng), biển báo, hình & video, nhãn; lưu có chống ghi đè (số phiên bản); sửa nhãn / độ khó / thời gian /
+  điểm không phải duyệt lại, sửa nội dung / căn cứ thì phải duyệt lại; câu biển báo **thừa hưởng căn cứ của biển**.
+- **Nhập file Excel / CSV** theo mẫu tải từ dashboard: kiểm tra từng dòng (báo đúng số dòng Excel), chạy thử trên máy
+  chủ, chỉ ghi khi mọi dòng hợp lệ (`admin_contest_import` – không nhập nửa vời); nhập lại cùng mã → cập nhật.
+- **Xem trước như học sinh** (khung điện thoại / máy tính) – `src/contest/roundView.ts` là bản sao của
+  `contest_round_view`, test so khớp từng trường ở mọi pha. Màn hình câu hỏi kiểu Kahoot: `src/contest/ui/QuestionView.tsx`.
+- Media lưu **Cloudflare R2 riêng tư**, xem qua đường dẫn ký 15 phút; máy chủ xoá EXIF/GPS, chặn SVG có mã chạy, vô
+  hiệu hoá metadata MP4 (`supabase/functions/_shared/mediaSanitize.ts`). Trùng tệp (sha256) → dùng lại bản cũ.
+- Điều 27 (xe ưu tiên) **tự trích nguyên văn** từ `Doc/36_2024_QH15_444251.docx`:
+  `node --experimental-strip-types scripts/gen_dieu27.ts` → `src/content/dieu27.ts` (test so khớp từng chữ;
+  `check_content_basis` quét khi build); nút “Chèn các xe theo Điều 27” khi soạn câu Phần 3.
+- Kho đề và `/admin/nhat-ky` (nhật ký hệ thống) đòi **đăng nhập 2 lớp (TOTP)** – lần đầu vào sẽ hiện mã QR.
 
 ```bash
-npx vitest run supabase/tests   # 77 test: không đọc đáp án trước khi câu đóng, không đọc kho đề, không đọc đội khác,
-                                # không tự ghi điểm, realtime, nhật ký, kết quả chốt, dọn dẹp, căn cứ TS ↔ SQL
+npx vitest run supabase/tests   # quyền (RLS), kho đề, import, xem trước khớp SQL, làm sạch media – chạy trên PGlite
 ```
+
+Cấu hình R2 cho Edge Function `contest-media` (Supabase → Edge Functions → Secrets): `R2_ACCOUNT_ID`, `R2_BUCKET`,
+`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (API token của R2 chỉ cấp quyền “Object Read & Write” cho đúng bucket;
+bucket **không** bật truy cập công khai / r2.dev). Deploy:
+`npx supabase functions deploy contest-media --project-ref <ref> --use-api`.
 
 ## Cấu trúc thư mục
 
@@ -142,8 +157,8 @@ supabase/
       **tài khoản học sinh** (`login_code`, `school_year`, `must_change_password`, `archived_at`); sửa lại mọi hàm admin
       để kiểm tra đúng quyền. Kiểm tra được bằng PGlite (Postgres chạy trong Node) trước khi chạy thật.
     - `009`: phần lớp trong mã học sinh dài tối đa 8 chữ/số. `010`, `011`: mở Trạm 1, Trạm 3.
-    - `012`: **chế độ thi đấu – nền dữ liệu & bảo mật** (mục “Chế độ thi đấu” ở trên); chạy sau 008, không phụ thuộc
-      009–011. `npm test` chạy mọi migration trên PGlite và kiểm tra quyền trước khi chạy thật.
+    - `012`: **chế độ thi đấu – nền dữ liệu & bảo mật**; `013`: **kho nội dung cho dashboard** (mục “Chế độ thi đấu”
+      ở trên). Chạy sau 008, không phụ thuộc 009–011. `npm test` chạy mọi migration trên PGlite và kiểm tra quyền trước.
 6. Tạo `.env.local` từ `.env.example`, điền `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_TURNSTILE_SITE_KEY` (file này **không bao giờ** commit).
 
 ### Tạo admin đầu tiên
