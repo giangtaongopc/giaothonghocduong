@@ -1,6 +1,7 @@
-# VIỆC CẦN LÀM TIẾP (cập nhật 10/10/2026)
+# VIỆC CẦN LÀM TIẾP (cập nhật 11/10/2026)
 
 ### Bạn / thầy cô cần làm
+- [ ] **Chế độ thi đấu GĐ1** (nhánh `thi-dau/gd1-nen-du-lieu`, chưa gộp vào main): đọc báo cáo, trả lời các câu hỏi cần quyết (mục "Chế độ thi đấu" ngay dưới), xác nhận để làm GĐ2. Khi đồng ý gộp: chạy `website/supabase/migrations/012_contest_foundation.sql` trong SQL Editor (chạy SAU 008; chạy lại được).
 - [ ] **Mở Trạm 1 trên máy chủ (để lưu điểm)**: Supabase → SQL Editor → chạy `website/supabase/migrations/010_open_ghe_tai_xe.sql` (1 dòng `update public.levels set is_active = true where id = 'ghe-tai-xe';`). Chưa chạy thì Trạm 1 vẫn chơi được nhưng học sinh đã đăng nhập sẽ thấy "Không bắt đầu được lượt chơi" và điểm không lưu. Lưu ý: chạy xong thì chứng nhận tuần yêu cầu đạt ≥ 80% ở CẢ Trạm 1 lẫn Trạm 2.
 - [ ] Thử Trạm 1 "Ngồi ghế tài xế" trên điện thoại thật: vuốt nhìn quanh, chụm 2 ngón phóng to, bấm "Gương trái / Gương phải", chạm vào xe máy trong gương.
 - [ ] **Mở Trạm 3 trên máy chủ (để lưu điểm)**: Supabase → SQL Editor → chạy `website/supabase/migrations/011_open_den_truong.sql` (1 dòng `update public.levels set is_active = true where id = 'den-truong';`). Chạy xong thì chứng nhận tuần yêu cầu đạt ≥ 80% ở CẢ 3 trạm.
@@ -33,10 +34,20 @@
 - [ ] Đối chiếu pháp lý 6 bài Kiến thức (`lessons.ts` đang `checked: null`).
 - [x] Màn 1 "Ngồi ghế tài xế" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
 - [x] Màn 3 "Đến trường an toàn" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
-- [ ] Thi nhóm (xem `Doc/tinhnangnhom.md`).
+- [ ] Chế độ thi đấu GĐ2 → GĐ8 theo `Doc/promptcauhoi.md` (thay cho bản "thi nhóm" cũ `Doc/tinhnangnhom.md`).
 - [ ] (Tuỳ chọn) Mô phỏng méo hình gương cầu lồi.
 
 ---
+
+# Chế độ thi đấu – GĐ1 "Nền dữ liệu & bảo mật" ĐÃ LÀM 11/10/2026 (chờ duyệt, chưa gộp main)
+- Đặc tả: `Doc/promptcauhoi.md` (8 giai đoạn, hết mỗi giai đoạn dừng chờ duyệt). Nhánh `thi-dau/gd1-nen-du-lieu`.
+- SQL: `website/supabase/migrations/012_contest_foundation.sql` – 19 bảng mới (kho nhãn / media / biển báo / câu hỏi + lịch sử sửa; bộ đề; phòng, đội, chỗ ngồi, thành viên đội, câu của phòng, lượt câu hỏi, câu trả lời, tạm dừng; nhật ký điều hành; kết quả chốt; token máy chiếu; nhật ký thử mã), RLS bật hết, KHÔNG cấp quyền bảng nào cho học sinh / giáo viên (mọi truy cập qua hàm server).
+- Căn cứ bắt buộc khi DUYỆT (trigger, mọi đường ghi): 'law' cần văn bản + điều/mã biển + trích đoạn; 'official_advice' cần cơ quan + đường dẫn hoặc số câu 600; 'safety_skill' không được có chữ luật / quy định / phạt; không "TODO", không mức phạt tiền; cần ngày + người đối chiếu. Biển báo chỉ nhận QCVN 41:2024 (chặn 41:2019), đúng mã biển. Video tự quay phải đánh dấu đã làm mờ mặt người + biển số; video chính thức phải có văn bản cho phép. Sửa mục đã duyệt → tự về "chờ duyệt".
+- Học sinh xem câu chỉ qua `contest_my_state` / `contest_get_round`: đọc đề (chưa có 4 khối) → trả lời (có 4 khối, chưa có đáp án) → đóng (đáp án, giải thích, căn cứ). Biển 4 mảnh chỉ gửi mảnh đã mở theo giờ server. Phòng ít thiết bị: đáp án chỉ hiện khi cả phòng đóng câu; tạm dừng làm đồng hồ đứng.
+- Realtime: kênh private `contest:<room_id>` – chỉ giáo viên chủ phòng + chỗ ngồi đã duyệt nghe; client chỉ gửi presence.
+- Quyền admin mới: "Kho đề thi đấu", "Duyệt nội dung thi đấu", "Xem nhật ký hệ thống" (hàm quản trị thi đấu đòi đăng nhập 2 lớp TOTP).
+- Kiểm tra: `npx vitest run supabase/tests` → 77/77 (thử làm hỏng cố ý 5 kiểu → test đều bắt được); `npm test` → 446/446; `npm run build` → qua.
+- Chờ bạn quyết (trước GĐ4): học sinh vào phòng bằng tài khoản mã học sinh hiện có hay bật lại đăng nhập ẩn danh + CAPTCHA như đặc tả; Cloudflare R2 (cần tài khoản, có thể đòi thẻ); dùng file Luật 36/2024 trong `Doc/` để tự trích Điều 27.
 
 # Trạm 3 "Đến trường an toàn" – ĐÃ LÀM 10/10/2026 (chờ chạy SQL 011 + thử máy thật)
 - Cách chơi: lái xe đạp điện (tối đa 25 km/h – thông số trò chơi) trong làn xe máy qua 3 chặng phố có đèn tới cổng trường; mỗi chặng gặp một xe container (dùng lại 3 tình huống của vai xe máy trong chế độ lái: xe container phía trước rẽ phải, chạy song song bên trái, rẽ phải cùng lúc). Bản 3D nhìn từ phía sau xe đạp điện (camera bám theo); quanh xe container tô ô ĐỎ = tài xế không thấy bạn, ô CAM = chỉ thấy rất nhỏ trong gương cầu lồi (lưới tính từ đúng hình học cabin + gương, dùng chung với phần phát lại). Chặng cuối rẽ phải → cổng trường + vạch đích. Hết lượt: màn tổng kết có phát lại khoảnh khắc nguy hiểm nhất → kết quả + 3 câu hỏi củng cố.
@@ -242,7 +253,7 @@
 - [ ] Đưa 2 hàm API (`submit-score`, `delete-account`) lên Supabase + đặt `ALLOWED_ORIGIN`; bật CAPTCHA (xem `taskcanlam.md`).
 - [ ] Thử trang `/admin` trên database thật (đã chạy `004_admin.sql` ngày 04/10/2026).
 - [ ] Màn 1 "Ngồi ghế tài xế", màn 3 "Đến trường an toàn".
-- [ ] Tính năng thi nhóm theo `Doc/tinhnangnhom.md`.
+- [ ] Tính năng thi nhóm theo `Doc/tinhnangnhom.md` → thay bằng Chế độ thi đấu (`Doc/promptcauhoi.md`), đang làm từ 11/10/2026.
 - [ ] (Tuỳ chọn) Gương cầu lồi có hiệu ứng méo hình.
 
 ## GĐ1 – Đường thẳng 3 làn + giao thông tự chạy

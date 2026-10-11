@@ -634,7 +634,19 @@ export async function adminCommonMistakes(f: StatsFilter): Promise<MistakeStat[]
 // SECURITY: giao diện chỉ ẩn/hiện; mọi hàm SQL tự kiểm tra quyền.
 // ---------------------------------------------------------------------------
 
-export const ADMIN_PERMS = ["overview", "schools_view", "schools_edit", "teachers", "students", "scores", "export"] as const;
+export const ADMIN_PERMS = [
+  "overview",
+  "schools_view",
+  "schools_edit",
+  "teachers",
+  "students",
+  "scores",
+  "export",
+  // Chế độ thi đấu (migration 012) – các hàm này còn đòi đăng nhập 2 lớp (TOTP)
+  "contest_bank",
+  "contest_review",
+  "audit_log",
+] as const;
 export type AdminPerm = (typeof ADMIN_PERMS)[number];
 
 export const ADMIN_PERM_LABELS: Record<AdminPerm, { title: string; hint: string }> = {
@@ -645,6 +657,9 @@ export const ADMIN_PERM_LABELS: Record<AdminPerm, { title: string; hint: string 
   students: { title: "Cấp tài khoản học sinh", hint: "Cho mọi trường (giáo viên chỉ cấp trường mình)" },
   scores: { title: "Xem điểm số", hint: "Điểm theo trường, lượt chơi, lỗi hay gặp" },
   export: { title: "Tải Excel", hint: "Xuất danh sách điểm, lượt chơi" },
+  contest_bank: { title: "Kho đề thi đấu", hint: "Thêm / sửa / import biển báo, câu hỏi, hình, video" },
+  contest_review: { title: "Duyệt nội dung thi đấu", hint: "Duyệt / ngừng dùng (chỉ mục đủ căn cứ)" },
+  audit_log: { title: "Xem nhật ký hệ thống", hint: "Nhật ký điều hành mọi phòng thi" },
 };
 
 export async function getMyPermissions(): Promise<{ role: Role; perms: AdminPerm[] } | null> {

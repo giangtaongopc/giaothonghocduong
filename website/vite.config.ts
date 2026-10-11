@@ -35,7 +35,8 @@ export default defineConfig({
     chunkSizeWarningLimit: 1100,
   },
   test: {
-    include: ["src/**/*.test.ts"],
+    // supabase/tests: kiểm tra quyền (RLS) của migration trên PGlite – Postgres chạy ngay trong Node
+    include: ["src/**/*.test.ts", "supabase/tests/**/*.test.ts"],
     environment: "node",
   },
 });

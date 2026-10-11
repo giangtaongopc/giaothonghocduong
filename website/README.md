@@ -16,6 +16,7 @@ Chưa cấu hình Supabase thì website chạy **chế độ demo**: học và c
 
 ```bash
 npm test             # unit test logic (hình học vùng mù, mô phỏng xe rẽ, chấm điểm, khớp cấu hình DB)
+                     # + test quyền database: chạy mọi migration trên PGlite (supabase/tests)
 npm run build        # kiểm tra kiểu + build production vào dist/
 npm run preview      # xem bản build
 ```
@@ -62,6 +63,27 @@ npx vitest run src/game/traffic   # ~50 test, gồm bất biến 10 phút × 30 
 ```
 
 Thông số tốc độ, khoảng cách trong mô phỏng là **thông số trò chơi**, không phải trích dẫn quy định pháp luật.
+
+## Chế độ thi đấu (đang làm theo giai đoạn – đặc tả `Doc/promptcauhoi.md`)
+
+4 đội × 4 học sinh, 4 phần thi (biển báo · tình huống · xe ưu tiên · quy tắc an toàn), phòng “đủ thiết bị” /
+“ít thiết bị”. Đã xong **GĐ1 – nền dữ liệu & bảo mật** (`supabase/migrations/012_contest_foundation.sql`):
+
+- Kho nội dung (nhãn, media, biển báo, câu hỏi) + **lịch sử sửa** tự động; trạng thái nháp → chờ duyệt → đã duyệt →
+  ngừng dùng. Trigger **chặn duyệt** khi thiếu căn cứ (quy tắc ở `contest_basis_problems`, bản TypeScript
+  `src/lib/contestBasis.ts` – test bắt hai bên ra cùng mã lỗi); sửa mục đã duyệt → tự về “chờ duyệt”.
+- Bộ đề, phòng thi, đội, chỗ ngồi (mã chỗ ngồi chỉ lưu bản băm), câu của phòng (bản chép), lượt câu hỏi (lưu mốc giờ
+  server), câu trả lời (mỗi chỗ ngồi mỗi câu một dòng, idempotency key), tạm dừng, nhật ký điều hành (chỉ thêm),
+  kết quả chốt (không sửa / xoá được), token máy chiếu, nhật ký thử mã; dọn phòng hết hạn bằng pg_cron.
+- **Không cấp quyền bảng nào** cho anon/authenticated: học sinh chỉ xem câu qua `contest_my_state` /
+  `contest_get_round` (đáp án, giải thích, căn cứ chỉ trả về khi câu đã đóng với người đó).
+- Realtime: kênh private `contest:<room_id>`, chỉ giáo viên chủ phòng + chỗ ngồi đã duyệt nghe được, client chỉ gửi
+  presence. Quyền quản trị mới: `contest_bank`, `contest_review`, `audit_log` (hàm quản trị thi đấu đòi đăng nhập 2 lớp).
+
+```bash
+npx vitest run supabase/tests   # 77 test: không đọc đáp án trước khi câu đóng, không đọc kho đề, không đọc đội khác,
+                                # không tự ghi điểm, realtime, nhật ký, kết quả chốt, dọn dẹp, căn cứ TS ↔ SQL
+```
 
 ## Cấu trúc thư mục
 
@@ -119,6 +141,9 @@ supabase/
       từng mục cho admin); **mã tỉnh** (34 mã 2 chữ) + **mã trường** (2–4 chữ, không trùng trong tỉnh);
       **tài khoản học sinh** (`login_code`, `school_year`, `must_change_password`, `archived_at`); sửa lại mọi hàm admin
       để kiểm tra đúng quyền. Kiểm tra được bằng PGlite (Postgres chạy trong Node) trước khi chạy thật.
+    - `009`: phần lớp trong mã học sinh dài tối đa 8 chữ/số. `010`, `011`: mở Trạm 1, Trạm 3.
+    - `012`: **chế độ thi đấu – nền dữ liệu & bảo mật** (mục “Chế độ thi đấu” ở trên); chạy sau 008, không phụ thuộc
+      009–011. `npm test` chạy mọi migration trên PGlite và kiểm tra quyền trước khi chạy thật.
 6. Tạo `.env.local` từ `.env.example`, điền `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_TURNSTILE_SITE_KEY` (file này **không bao giờ** commit).
 
 ### Tạo admin đầu tiên
@@ -136,8 +161,9 @@ supabase/
    - **Giáo viên**: cấp/thu quyền theo email, gán trường.
    - **Tài khoản học sinh**: chọn trường rồi cấp như giáo viên (cần quyền “Cấp tài khoản học sinh”).
    - **Điểm số**: lọc theo thời gian/tỉnh/trường/màn; bảng theo trường, lỗi hay gặp, lượt chơi; **tải Excel (.xlsx)**.
-   - **Quản trị viên** (chỉ super admin): cấp quyền admin theo email, bật/tắt 7 mục: xem tổng quan, xem trường,
-     tạo/sửa trường, quản lý giáo viên, cấp tài khoản học sinh, xem điểm số, tải Excel.
+   - **Quản trị viên** (chỉ super admin): cấp quyền admin theo email, bật/tắt 10 mục: xem tổng quan, xem trường,
+     tạo/sửa trường, quản lý giáo viên, cấp tài khoản học sinh, xem điểm số, tải Excel, kho đề thi đấu,
+     duyệt nội dung thi đấu, xem nhật ký hệ thống (3 mục cuối cần migration 012 + đăng nhập 2 lớp).
    - Giáo viên sửa logo, địa chỉ, SĐT (chọn ẩn/hiện với học sinh) của trường mình ở **/giao-vien**.
 
 ### Đăng nhập & tài khoản học sinh
