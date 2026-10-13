@@ -47,9 +47,18 @@ export function contestError(error: { message: string; code?: string }): ApiErro
   return hit ? new ApiError(hit[2], hit[1]) : new ApiError("Thao tác chưa thành công, thử lại sau.", "contest_failed");
 }
 
+/** Sự kiện báo kho đề vừa đổi (thêm / sửa / duyệt / xoá) → ô đếm đầu trang /admin/kho-de tải lại. */
+export const BANK_CHANGED = "contest-bank-changed";
+const MUTATING = new Set(["admin_contest_save_sign", "admin_contest_save_question", "admin_contest_set_status", "admin_contest_update_media", "admin_contest_import"]);
+
+function bankChanged() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(BANK_CHANGED));
+}
+
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   const { data, error } = await client().rpc(fn, args);
   if (error) throw contestError(error);
+  if (MUTATING.has(fn) && args?.p_dry_run !== true) bankChanged();
   return data as T;
 }
 
@@ -191,6 +200,7 @@ export async function uploadMedia(file: Blob, name: string, meta: UploadMeta): P
   form.append("meta", JSON.stringify(meta));
   const { data, error } = await client().functions.invoke("contest-media", { body: form });
   if (error) throw await functionError(error);
+  bankChanged();
   return data as { media: BankMedia; duplicate: boolean };
 }
 
@@ -204,6 +214,7 @@ export async function signMedia(ids: string[]): Promise<Record<string, string>> 
 export async function deleteMedia(id: string): Promise<void> {
   const { error } = await client().functions.invoke("contest-media", { body: { action: "delete", id } });
   if (error) throw await functionError(error);
+  bankChanged();
 }
 
 // ---------------------------------------------------------------------------------------------------------------

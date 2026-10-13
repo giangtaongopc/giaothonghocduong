@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet } from "react-router";
 import { AdminHeader } from "../AdminLayout";
-import { bankCounts, type CountRow } from "@/lib/contestApi";
+import { BANK_CHANGED, bankCounts, type CountRow } from "@/lib/contestApi";
 import { ContestGate } from "./ContestGate";
 
 const TABS = [
@@ -17,9 +17,18 @@ const TABS = [
 function Counts() {
   const [rows, setRows] = useState<CountRow[] | null>(null);
   useEffect(() => {
-    bankCounts()
-      .then(setRows)
-      .catch(() => setRows(null));
+    let alive = true;
+    const load = () =>
+      bankCounts()
+        .then((r) => alive && setRows(r))
+        .catch(() => alive && setRows(null));
+    load();
+    // Tải hình, lưu, duyệt, nhập file… ở các tab con → đếm lại
+    window.addEventListener(BANK_CHANGED, load);
+    return () => {
+      alive = false;
+      window.removeEventListener(BANK_CHANGED, load);
+    };
   }, []);
   if (!rows) return null;
   const sum = (entity: string, status?: string) => rows.filter((r) => r.entity === entity && (!status || r.status === status)).reduce((n, r) => n + Number(r.n), 0);
