@@ -312,13 +312,17 @@ export default function QuestionEdit() {
                 ))}
               </select>
             </Field>
-            <Field label="Dạng câu">
+            <Field label="Dạng câu" hint={row ? "Câu đã lưu không đổi dạng được – cần dạng khác thì tạo câu mới." : undefined}>
               <select
                 className={field}
                 value={draft.kind}
+                // Câu đã lưu: khoá dạng câu (đổi dạng = đổi cả lựa chọn / đáp án – dễ lỡ tay làm hỏng câu đang dùng)
+                disabled={!!row}
                 onChange={(e) => {
                   const k = e.target.value as ContestKind;
-                  setDraft({ ...draft, kind: k, ...(isChoiceKind(k) === isChoiceKind(draft.kind) ? {} : { options: isChoiceKind(k) ? ABCD.map((id) => ({ id, text: "" })) : [], answer: isChoiceKind(k) ? { choice: "a" } : {} }) });
+                  // Câu chọn giữ lựa chọn A–D khi đổi qua lại; xếp thứ tự ↔ ghép có cấu trúc khác nhau → làm lại từ đầu
+                  const keep = isChoiceKind(k) && isChoiceKind(draft.kind);
+                  setDraft({ ...draft, kind: k, ...(keep ? {} : { options: isChoiceKind(k) ? ABCD.map((id) => ({ id, text: "" })) : [], answer: isChoiceKind(k) ? { choice: "a" } : {} }) });
                 }}
               >
                 {PART_KINDS[draft.part].map((k) => (
