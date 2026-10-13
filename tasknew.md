@@ -2,7 +2,7 @@
 
 ### Bạn / thầy cô cần làm
 - [x] **Chế độ thi đấu GĐ2 – nơi lưu hình / video: ĐÃ CHỌN A (R2) 13/10.** R2 đã kích hoạt, bucket riêng tư `thoat-diem-mu-media` (tắt truy cập công khai), token chỉ "Đọc và ghi đối tượng" cho đúng bucket này, 4 secret R2 đã có trên Supabase (Claude kiểm tra tên + tên bucket khớp). Dự án khác (vd. công nghệ nhà nông): tạo bucket + token RIÊNG, không dùng quyền "quản trị".
-- [ ] **Chế độ thi đấu GĐ2 – thử trên web**: vào /admin → "Kho đề thi đấu" → quét mã QR bằng Google/Microsoft Authenticator (lần đầu) → thử thêm nhãn, tải 1 hình thật (R2 đã sẵn sàng 13/10), thêm biển / câu hỏi, Nhập file (tải mẫu Excel), Duyệt, Xem trước điện thoại, Kiểm tra căn cứ, "Nhật ký hệ thống". Admin khác: bật quyền "Kho đề thi đấu" / "Duyệt nội dung thi đấu" / "Xem nhật ký hệ thống" ở mục "Quản trị viên".
+- [ ] **Chế độ thi đấu GĐ2 – thử trên web**: vào /admin → "Kho đề thi đấu" → quét mã QR bằng Google/Microsoft Authenticator (lần đầu) → thử thêm nhãn, tải hình (R2 chạy 13/10), thêm biển / câu hỏi, Nhập file (tải mẫu Excel), Duyệt, Xem trước điện thoại, Kiểm tra căn cứ, "Nhật ký hệ thống". Admin khác: bật quyền "Kho đề thi đấu" / "Duyệt nội dung thi đấu" / "Xem nhật ký hệ thống" ở mục "Quản trị viên".
 - [ ] **Gửi trích đoạn** để nhập kho thật: QCVN 41:2024/BGTVT (mã, nhóm, tên, ý nghĩa + hình biển – tối thiểu 20 biển), bộ 600 câu (số câu + nội dung cho Phần 2, 4), khuyến cáo Cục CSGT (đường dẫn văn bản chính thức).
 - [x] (đã chạy – database ngày 12/10 có đủ 3 trạm đang mở) **Mở Trạm 1 trên máy chủ (để lưu điểm)**: Supabase → SQL Editor → chạy `website/supabase/migrations/010_open_ghe_tai_xe.sql` (1 dòng `update public.levels set is_active = true where id = 'ghe-tai-xe';`). Chưa chạy thì Trạm 1 vẫn chơi được nhưng học sinh đã đăng nhập sẽ thấy "Không bắt đầu được lượt chơi" và điểm không lưu. Lưu ý: chạy xong thì chứng nhận tuần yêu cầu đạt ≥ 80% ở CẢ Trạm 1 lẫn Trạm 2.
 - [ ] Thử Trạm 1 "Ngồi ghế tài xế" trên điện thoại thật: vuốt nhìn quanh, chụm 2 ngón phóng to, bấm "Gương trái / Gương phải", chạm vào xe máy trong gương.
@@ -36,13 +36,13 @@
 - [ ] Đối chiếu pháp lý 6 bài Kiến thức (`lessons.ts` đang `checked: null`).
 - [x] Màn 1 "Ngồi ghế tài xế" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
 - [x] Màn 3 "Đến trường an toàn" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
-- [ ] Chế độ thi đấu: (R2 xong 13/10, chờ bạn thử tải 1 hình) → GĐ3 → GĐ8 theo `Doc/promptcauhoi.md` (GĐ1, GĐ2 đã lên web; chờ bạn duyệt GĐ2).
+- [ ] Chế độ thi đấu: (R2 chạy 13/10, chờ bạn duyệt GĐ2) → GĐ3 → GĐ8 theo `Doc/promptcauhoi.md` (GĐ1, GĐ2 đã lên web; chờ bạn duyệt GĐ2).
 - [ ] (Tuỳ chọn) Mô phỏng méo hình gương cầu lồi.
 
 ---
 
 # Chế độ thi đấu – GĐ2 "Kho nội dung & dashboard admin" ĐÃ LÀM 12/10/2026 (đã lên web, chờ bạn duyệt + chọn nơi lưu hình / video)
-- R2 ĐÃ XONG (13/10): bucket riêng tư `thoat-diem-mu-media` + 4 secret R2 trên Supabase; `contest-media` không cần deploy lại. Chờ bạn thử tải 1 hình thật ở /admin → Kho đề thi đấu → Hình & video.
+- R2 ĐÃ CHẠY (13/10): bucket riêng tư `thoat-diem-mu-media` + 4 secret R2; đã tải thử 1 hình thật thành công (lần đầu lỗi do secret dính dấu cách → hàm tự bỏ dấu cách + báo rõ secret nào sai, commit ff4bd8f). Ô đếm đầu trang tự cập nhật (f0ce125).
 - Claude làm tiếp khi bạn trả lời: A → kiểm tra 4 secret, thử tải hình thật; B → thêm chế độ lưu Supabase Storage (bucket riêng tư, link ký có hạn, tự chuyển sang R2 khi có đủ secret R2), test + deploy lại `contest-media`. Sau đó: GĐ3 "Bộ đề & giáo viên".
 - Bạn trả lời 12/10: học sinh vào phòng bằng tài khoản mã học sinh hiện có; đã có Cloudflare R2; Điều 27 cho Claude tự trích nguyên văn từ file luật.
 - SQL `012` và `013`: Claude chạy thử trong giao dịch rồi huỷ, sau đó chạy thật (12/10). Edge Function `contest-media` đã deploy. Nhánh `thi-dau/gd2-kho-noi-dung`, đã gộp main.
