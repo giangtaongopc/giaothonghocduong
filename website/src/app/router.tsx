@@ -18,6 +18,9 @@ const Leaderboard = lazy(() => import("@/pages/Leaderboard"));
 const Certificates = lazy(() => import("@/pages/Certificates"));
 const Verify = lazy(() => import("@/pages/Verify"));
 const Teacher = lazy(() => import("@/pages/Teacher/Teacher"));
+// Chế độ thi đấu – bộ đề của giáo viên (chỉ câu đã duyệt)
+const ContestSetList = lazy(() => import("@/pages/Teacher/contest/SetList"));
+const ContestSetEditor = lazy(() => import("@/pages/Teacher/contest/SetEditor"));
 const Login = lazy(() => import("@/pages/Login"));
 const Profile = lazy(() => import("@/pages/Profile"));
 const Privacy = lazy(() => import("@/pages/Privacy"));
@@ -99,6 +102,8 @@ export const router = createBrowserRouter([
       { path: "tra-cuu", element: <Verify /> },
       { path: "verify/:code", element: <Verify /> },
       { path: "giao-vien", element: <Teacher /> },
+      { path: "giao-vien/bo-de", element: <ContestSetList /> },
+      { path: "giao-vien/bo-de/:id", element: <ContestSetEditor /> },
       { path: "dang-nhap", element: <Login /> },
       { path: "ho-so", element: <Profile /> },
       { path: "doi-mat-khau", element: <FirstLogin /> },

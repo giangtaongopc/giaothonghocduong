@@ -2,7 +2,8 @@
 // Kho media của CHẾ ĐỘ THI ĐẤU trên Cloudflare R2 (bucket RIÊNG TƯ): tải lên, cấp đường dẫn xem có hạn, xoá.
 //
 //   POST multipart/form-data  { file, meta }               → tải lên (quyền "kho đề thi đấu")
-//   POST json { action: "sign", ids: [uuid…] }             → đường dẫn xem có hạn 15 phút (quyền kho đề / duyệt)
+//   POST json { action: "sign", ids: [uuid…] }             → đường dẫn xem có hạn 15 phút (quyền kho đề / duyệt;
+//                                                             giáo viên: chỉ media đã duyệt)
 //   POST json { action: "delete", id }                     → xoá media nháp chưa dùng (quyền kho đề)
 //
 // SECURITY:
@@ -219,9 +220,17 @@ Deno.serve(async (req) => {
   }
 
   if (body.action === "sign") {
+    // Người soạn / duyệt kho (2 lớp): mọi media. Giáo viên (soạn bộ đề, xem trước): chỉ media ĐÃ DUYỆT hoặc thuộc
+    // biển / câu ĐÃ DUYỆT – hàm SQL contest_staff_media_ids chạy bằng JWT giáo viên tự kiểm tra tài khoản.
+    let ids = body.ids;
     const denied = await require(["contest_bank", "contest_review"]);
-    if (denied) return denied;
-    const { data: rows, error } = await admin.from("contest_media").select("id, storage, path").in("id", body.ids);
+    if (denied) {
+      const { data: allowed, error: staffErr } = await userClient.rpc("contest_staff_media_ids", { p_ids: body.ids });
+      if (staffErr) return denied; // SECURITY: không phải giáo viên → trả đúng lỗi quyền của kho đề
+      ids = (allowed as string[] | null) ?? [];
+      if (ids.length === 0) return json(200, { urls: {}, expires_in: VIEW_TTL_SEC });
+    }
+    const { data: rows, error } = await admin.from("contest_media").select("id, storage, path").in("id", ids);
     if (error) {
       console.error("media lookup failed", error.message);
       return json(500, { error: "server_error" });

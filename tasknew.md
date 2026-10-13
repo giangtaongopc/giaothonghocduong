@@ -1,8 +1,10 @@
-# VIỆC CẦN LÀM TIẾP (cập nhật 12/10/2026)
+# VIỆC CẦN LÀM TIẾP (cập nhật 13/10/2026)
 
 ### Bạn / thầy cô cần làm
 - [x] **Chế độ thi đấu GĐ2 – nơi lưu hình / video: ĐÃ CHỌN A (R2) 13/10.** R2 đã kích hoạt, bucket riêng tư `thoat-diem-mu-media` (tắt truy cập công khai), token chỉ "Đọc và ghi đối tượng" cho đúng bucket này, 4 secret R2 đã có trên Supabase (Claude kiểm tra tên + tên bucket khớp). Dự án khác (vd. công nghệ nhà nông): tạo bucket + token RIÊNG, không dùng quyền "quản trị".
 - [ ] **Chế độ thi đấu GĐ2 – thử trên web**: vào /admin → "Kho đề thi đấu" → quét mã QR bằng Google/Microsoft Authenticator (lần đầu) → thử thêm nhãn, tải hình (R2 chạy 13/10), thêm biển / câu hỏi, Nhập file (tải mẫu Excel), Duyệt, Xem trước điện thoại, Kiểm tra căn cứ, "Nhật ký hệ thống". Admin khác: bật quyền "Kho đề thi đấu" / "Duyệt nội dung thi đấu" / "Xem nhật ký hệ thống" ở mục "Quản trị viên".
+- [ ] **Duyệt 2 câu mẫu Phần 3** (13/10): /admin → Kho đề thi đấu → Câu hỏi → mở `MAU-P3-01`, `MAU-P3-02` → đọc lại phần căn cứ với Điều 27 Luật 36/2024/QH15 → điền "Ngày đối chiếu" + "Người đối chiếu" → Lưu → Duyệt.
+- [ ] **Chế độ thi đấu GĐ3 – thử trên web**: Góc thầy cô (/giao-vien) → "Bộ đề thi đấu" → Tạo bộ đề mới → thêm câu Phần 3 (sau khi đã duyệt 2 câu mẫu), bấm "Xem trước", "Thời gian & điểm", "Gợi ý bộ đề theo khu vực", Lưu → thấy báo "Phần 1, 2, 4 chưa có câu" (đúng, vì kho chưa có câu duyệt cho các phần đó).
 - [ ] **Gửi trích đoạn** để nhập kho thật: QCVN 41:2024/BGTVT (mã, nhóm, tên, ý nghĩa + hình biển – tối thiểu 20 biển), bộ 600 câu (số câu + nội dung cho Phần 2, 4), khuyến cáo Cục CSGT (đường dẫn văn bản chính thức).
 - [x] (đã chạy – database ngày 12/10 có đủ 3 trạm đang mở) **Mở Trạm 1 trên máy chủ (để lưu điểm)**: Supabase → SQL Editor → chạy `website/supabase/migrations/010_open_ghe_tai_xe.sql` (1 dòng `update public.levels set is_active = true where id = 'ghe-tai-xe';`). Chưa chạy thì Trạm 1 vẫn chơi được nhưng học sinh đã đăng nhập sẽ thấy "Không bắt đầu được lượt chơi" và điểm không lưu. Lưu ý: chạy xong thì chứng nhận tuần yêu cầu đạt ≥ 80% ở CẢ Trạm 1 lẫn Trạm 2.
 - [ ] Thử Trạm 1 "Ngồi ghế tài xế" trên điện thoại thật: vuốt nhìn quanh, chụm 2 ngón phóng to, bấm "Gương trái / Gương phải", chạm vào xe máy trong gương.
@@ -36,10 +38,18 @@
 - [ ] Đối chiếu pháp lý 6 bài Kiến thức (`lessons.ts` đang `checked: null`).
 - [x] Màn 1 "Ngồi ghế tài xế" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
 - [x] Màn 3 "Đến trường an toàn" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
-- [ ] Chế độ thi đấu: (R2 chạy 13/10, chờ bạn duyệt GĐ2) → GĐ3 → GĐ8 theo `Doc/promptcauhoi.md` (GĐ1, GĐ2 đã lên web; chờ bạn duyệt GĐ2).
+- [ ] Chế độ thi đấu: GĐ3 đã lên web 13/10 (chờ bạn duyệt) → GĐ4 → GĐ8 theo `Doc/promptcauhoi.md` (GĐ1, GĐ2 đã lên web; chờ bạn duyệt GĐ2).
 - [ ] (Tuỳ chọn) Mô phỏng méo hình gương cầu lồi.
 
 ---
+
+# Chế độ thi đấu – GĐ3 "Bộ đề & giáo viên" ĐÃ LÀM 13/10/2026 (đã lên web, chờ bạn duyệt)
+- Nhánh `thi-dau/gd3-bo-de`, đã gộp main. SQL `014_contest_sets.sql`: Claude chạy thử trong giao dịch rồi huỷ, sau đó chạy thật (13/10). Edge Function `contest-media` deploy lại (giáo viên xem được hình / video ĐÃ DUYỆT khi xem trước).
+- Trang mới `/giao-vien/bo-de` (lối vào: Góc thầy cô → "Thi đấu 4 đội"): danh sách bộ đề (số câu từng phần, hợp lệ hay chưa, sửa / nhân bản / xoá), số câu đã duyệt trong kho theo phần. `/giao-vien/bo-de/moi`: soạn bộ đề – thêm câu tay / bốc ngẫu nhiên theo nhãn + độ khó / "Gợi ý bộ đề theo khu vực", sắp thứ tự (nút lên / xuống), chỉnh thời gian – điểm – cách mở mảnh (để trống = theo kho), xem trước như học sinh, câu hỏi phụ khi bằng điểm, hỏi lại khi rời trang chưa lưu.
+- Bảo mật: giáo viên chỉ thấy câu ĐÃ DUYỆT, danh sách không kèm đáp án; bộ đề người khác → "không tìm thấy"; hai tab sửa cùng bộ đề → tab lưu sau được báo, không ghi đè; mọi lần lưu / xoá / nhân bản ghi nhật ký hệ thống.
+- 2 CÂU MẪU Phần 3 (theo ý bạn "tìm đại 1-2 câu"): `MAU-P3-01` sắp xếp 5 xe ưu tiên (khoản 2 Điều 27) và `MAU-P3-02` ghép xe – màu đèn (khoản 3 Điều 27), căn cứ trích nguyên văn từ file luật. Đang CHỜ DUYỆT, còn thiếu đúng 2 mục: "Ngày đối chiếu" + "Người đối chiếu" (thầy cô tự đọc lại với văn bản gốc rồi điền – Claude không tự điền thay người duyệt). Phần 1, 2, 4 chưa có câu mẫu vì cần QCVN 41:2024 / bộ 600 câu / hình tình huống.
+- Kiểm tra: `npm test` → 544/544 (thêm 15 test bộ đề trên PGlite) · `npm run build` qua · security_scan: 0 HIGH ngoài file test.
+- Chưa làm (GĐ4): tạo phòng thi từ bộ đề, mã phòng / QR chỗ ngồi, phòng chờ duyệt. Bộ đề chỉ dùng tạo phòng được khi "hợp lệ".
 
 # Chế độ thi đấu – GĐ2 "Kho nội dung & dashboard admin" ĐÃ LÀM 12/10/2026 (đã lên web, chờ bạn duyệt + chọn nơi lưu hình / video)
 - R2 ĐÃ CHẠY (13/10): bucket riêng tư `thoat-diem-mu-media` + 4 secret R2; đã tải thử 1 hình thật thành công (lần đầu lỗi do secret dính dấu cách → hàm tự bỏ dấu cách + báo rõ secret nào sai, commit ff4bd8f). Ô đếm đầu trang tự cập nhật (f0ce125).

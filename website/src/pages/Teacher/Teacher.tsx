@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { ClipboardList, GraduationCap, HeartHandshake, IdCard, Printer, Users } from "lucide-react";
+import { ClipboardList, GraduationCap, HeartHandshake, IdCard, Printer, Trophy, Users } from "lucide-react";
 import { Button, Container, LinkButton, Notice, PageHeader, Spinner } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { isDemoMode } from "@/lib/supabase";
@@ -20,6 +20,7 @@ export default function Teacher() {
       <Container className="grid gap-10 py-10">
         <StatsSection />
         <StudentAccountsSection />
+        <ContestSection />
         <MySchoolSection />
         <LessonPlans />
         <ParentTips />
@@ -139,6 +140,26 @@ function StudentAccountsSection() {
         Cấp mã học sinh theo lớp, mỗi năm học một lần. Học sinh đăng nhập bằng mã + mật khẩu ban đầu, rồi tự đổi mật khẩu riêng. Website không cần họ tên thật – danh sách “số thứ tự = em nào” thầy cô tự giữ.
       </p>
       <StudentAccounts schoolId={profile.school_id} />
+    </section>
+  );
+}
+
+/** Chế độ thi đấu: lối vào bộ đề (giáo viên / quản trị). */
+function ContestSection() {
+  const { profile } = useAuth();
+  if (!isStaffRole(profile?.role)) return null;
+  return (
+    <section aria-labelledby="contest" className="card p-6">
+      <h2 id="contest" className="mb-2 flex items-center gap-2 text-2xl">
+        <Trophy className="size-7" aria-hidden /> Thi đấu 4 đội
+      </h2>
+      <p className="mb-5 text-muted">
+        Ghép bộ đề 4 phần (biển báo, tình huống, xe ưu tiên, quy tắc an toàn) từ kho câu hỏi đã duyệt, có gợi ý theo đặc điểm khu vực trường.
+        Tạo phòng thi từ bộ đề sẽ có ở bản cập nhật sau.
+      </p>
+      <LinkButton to="/giao-vien/bo-de" variant="secondary">
+        <Trophy className="size-5" aria-hidden /> Bộ đề thi đấu
+      </LinkButton>
     </section>
   );
 }

@@ -77,6 +77,18 @@ Thông số tốc độ, khoảng cách trong mô phỏng là **thông số trò
 - **Không cấp quyền bảng nào** cho anon/authenticated: học sinh chỉ xem câu qua `contest_my_state` / `contest_get_round`.
 - Realtime: kênh private `contest:<room_id>`, client chỉ gửi presence.
 
+**GĐ3 – bộ đề & giáo viên** (`014_contest_sets.sql`, trang `/giao-vien/bo-de`):
+- Giáo viên / quản trị (không cần quyền kho đề) chỉ đọc câu **ĐÃ DUYỆT**; danh sách câu không kèm đáp án, chỉ xem trước
+  từng câu mới thấy (`contest_teacher_preview`, áp luôn phần chỉnh chưa lưu).
+- Bộ đề của ai người đó sửa (bộ đề người khác → "không tìm thấy"); lưu cả bộ đề một lần, chống ghi đè bằng số phiên bản.
+  Câu thừa hưởng nội dung + căn cứ từ kho – giáo viên chỉ chỉnh thời gian, điểm, cách mở mảnh (để trống = theo kho).
+- Chọn tay, **bốc ngẫu nhiên theo nhãn / độ khó**, **gợi ý theo khu vực** (ưu tiên câu mang nhiều nhãn khu vực đã chọn
+  nhất – câu biển báo tính cả nhãn của biển – rồi "thường gặp", còn thiếu lấy ngẫu nhiên). Câu hỏi phụ (≤ 5) cho trường
+  hợp bằng điểm.
+- Kiểm tra hợp lệ: đủ 4 phần, mỗi phần có câu, không trùng câu, câu còn được duyệt (`contest_set_problems`).
+- Giáo viên xem trước hình / video: Edge Function `contest-media` (action `sign`) chỉ cấp đường dẫn cho media đã duyệt
+  hoặc thuộc biển / câu đã duyệt (`contest_staff_media_ids`).
+
 **GĐ2 – kho nội dung & dashboard admin** (`013_contest_bank.sql`, Edge Function `contest-media`, trang `/admin/kho-de`):
 - Câu hỏi (6 dạng), biển báo, hình & video, nhãn; lưu có chống ghi đè (số phiên bản); sửa nhãn / độ khó / thời gian /
   điểm không phải duyệt lại, sửa nội dung / căn cứ thì phải duyệt lại; câu biển báo **thừa hưởng căn cứ của biển**.

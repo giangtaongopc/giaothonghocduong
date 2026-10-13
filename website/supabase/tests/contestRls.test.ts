@@ -209,6 +209,10 @@ describe("không đọc / ghi trực tiếp bảng nào (mọi truy cập qua h�
         "admin_contest_media", "admin_contest_update_media", "admin_contest_delete_media", "admin_contest_signs",
         "admin_contest_save_sign", "admin_contest_questions", "admin_contest_save_question", "admin_contest_set_status",
         "admin_contest_revisions", "admin_contest_scan", "admin_contest_counts", "admin_contest_preview", "admin_contest_import",
+        // 014 – bộ đề: mọi hàm tự kiểm tra tài khoản giáo viên / quản trị + chủ bộ đề (contestSets.test.ts)
+        "contest_teacher_tags", "contest_teacher_counts", "contest_teacher_bank", "contest_teacher_preview", "contest_set_list",
+        "contest_set_get", "contest_set_save", "contest_set_delete", "contest_set_copy", "contest_set_random",
+        "contest_set_suggest", "contest_staff_media_ids",
       ].sort(),
     );
     const r = await db.as("anon", "select public.contest_my_state($1, $2)", [R1, randomUUID()]);
