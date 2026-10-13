@@ -23,10 +23,11 @@ const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const R2_ACCOUNT_ID = Deno.env.get("R2_ACCOUNT_ID") ?? "";
-const R2_ACCESS_KEY_ID = Deno.env.get("R2_ACCESS_KEY_ID") ?? "";
-const R2_SECRET_ACCESS_KEY = Deno.env.get("R2_SECRET_ACCESS_KEY") ?? "";
-const R2_BUCKET = Deno.env.get("R2_BUCKET") ?? "";
+// trim(): khoá dán từ trang Cloudflare hay dính dấu cách / xuống dòng ở cuối → chữ ký S3 sai
+const R2_ACCOUNT_ID = (Deno.env.get("R2_ACCOUNT_ID") ?? "").trim();
+const R2_ACCESS_KEY_ID = (Deno.env.get("R2_ACCESS_KEY_ID") ?? "").trim();
+const R2_SECRET_ACCESS_KEY = (Deno.env.get("R2_SECRET_ACCESS_KEY") ?? "").trim();
+const R2_BUCKET = (Deno.env.get("R2_BUCKET") ?? "").trim();
 
 /** Đường dẫn xem trước cho dashboard: 15 phút. */
 const VIEW_TTL_SEC = 900;
@@ -78,6 +79,20 @@ async function signedGet(key: string): Promise<string> {
   url.searchParams.set("X-Amz-Expires", String(VIEW_TTL_SEC));
   const signed = await r2!.sign(new Request(url, { method: "GET" }), { aws: { signQuery: true } });
   return signed.url;
+}
+
+/** Mã lỗi S3 của R2 mà dashboard giải thích được (sai khoá, sai bucket, token thiếu quyền). */
+const R2_CODES = new Set(["InvalidAccessKeyId", "SignatureDoesNotMatch", "NoSuchBucket", "AccessDenied", "Unauthorized", "InvalidArgument", "InvalidBucketName"]);
+
+/**
+ * Lý do R2 từ chối, để người quản trị biết secret nào sai.
+ * SECURITY: chỉ trả mã trong danh sách R2_CODES (không trả nguyên văn phản hồi R2: có thể chứa tên bucket / khoá truy cập).
+ */
+async function r2Reason(res: Response): Promise<string> {
+  const text = await res.text().catch(() => "");
+  const code = /<Code>([A-Za-z]{1,64})<\/Code>/.exec(text)?.[1] ?? "";
+  console.error("r2 request failed", res.status, code || "(no code)");
+  return R2_CODES.has(code) ? `r2_${code}` : "storage_failed";
 }
 
 async function sha256Hex(b: Uint8Array): Promise<string> {
@@ -142,15 +157,19 @@ Deno.serve(async (req) => {
     if (existing) return json(200, { media: existing, duplicate: true });
 
     const key = `media/${new Date().getUTCFullYear()}/${crypto.randomUUID()}.${clean.ext}`;
-    const put = await r2.fetch(objectUrl(key), {
-      method: "PUT",
-      body: clean.bytes,
-      headers: { "Content-Type": clean.mime, "Cache-Control": "private, max-age=86400" },
-    });
-    if (!put.ok) {
-      console.error("r2 put failed", put.status);
-      return json(502, { error: "storage_failed" });
+    let put: Response;
+    try {
+      put = await r2.fetch(objectUrl(key), {
+        method: "PUT",
+        body: clean.bytes,
+        headers: { "Content-Type": clean.mime, "Cache-Control": "private, max-age=86400" },
+      });
+    } catch (e) {
+      // Không kết nối được (thường do R2_ACCOUNT_ID sai → tên máy chủ không tồn tại)
+      console.error("r2 put unreachable", e instanceof Error ? e.name : "error");
+      return json(502, { error: "storage_failed", reason: "r2_unreachable" });
     }
+    if (!put.ok) return json(502, { error: "storage_failed", reason: await r2Reason(put) });
 
     const { data: row, error: insErr } = await admin
       .from("contest_media")
