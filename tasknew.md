@@ -1,18 +1,8 @@
 # VIỆC CẦN LÀM TIẾP (cập nhật 12/10/2026)
 
 ### Bạn / thầy cô cần làm
-- [ ] **QUYẾT ĐỊNH (chế độ thi đấu GĐ2): lưu hình / video của kho đề ở đâu?** Cloudflare đòi thẻ (Visa/Mastercard, PayPal, Apple/Google Pay) mới kích hoạt R2 – bạn chưa có thẻ (12/10). Trả lời Claude "A" hoặc "B":
-  - **A – giữ R2 (đúng đặc tả mục 13):** nhờ người có thẻ (thầy cô / nhà trường / bố mẹ) kích hoạt R2 trên tài khoản Cloudflare của bạn, hoặc mở thẻ ghi nợ quốc tế ảo trên app ngân hàng. Trang kích hoạt ghi 0 đô la/tháng, miễn phí 10 GB lưu trữ + 1 triệu lượt ghi + 10 triệu lượt đọc mỗi tháng; dự án dùng chưa tới 1%, vượt thì 0,015 USD/GB.
-  - **B – không cần thẻ, làm được ngay:** lưu trên Supabase Storage (bucket riêng tư, xem qua link có hạn như R2 – bảo mật giữ nguyên). Lệch đặc tả mục 13; dùng chung khoảng 5 GB tải xuống/tháng của gói Free (trang tổng hợp giá 2026, chưa đối chiếu trang chính thức) → ước tính 110–135 MB/trận → khoảng 35–45 trận/tháng. Có thẻ rồi chỉ cần thêm 4 secret R2 là tệp mới tự lưu sang R2.
-  - Trong lúc chờ: mọi phần không có hình / video vẫn dùng được (soạn câu Phần 3, nhãn, duyệt, xem trước, nhật ký).
-- [ ] **(Khi chọn A) Thêm 4 secret R2** – KHÔNG cần domain, không bật r2.dev, không cần CORS:
-  1. Cloudflare → Storage & databases → R2 → Overview (kích hoạt R2 nếu được hỏi).
-  2. Create bucket: tên chữ thường, vd. `thoat-diem-mu-media`; Location Automatic; Standard. Không bật Public access, không Connect domain.
-  3. Khung Account Details → chép **Account ID**.
-  4. Account Details → API Tokens → **Manage** → **Create Account API token** → Permissions **Object Read & Write** → chỉ bucket ở bước 2 → Create. Chép **Access Key ID** + **Secret Access Key** (Secret chỉ hiện MỘT lần; không cần dòng "Token value").
-  5. Mở https://supabase.com/dashboard/project/myqnhydcetnqbtqiralj/functions/secrets → Add new secrets: `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` → Save (không cần deploy lại). Hoặc ghi 4 dòng vào `website/supabase/.env.r2` (git bỏ qua tệp này) rồi nhờ Claude cài. Không dán khoá vào chat.
-  6. Báo Claude "xong" → Claude kiểm tra tên secret; bạn thử tải 1 hình ở /admin → Kho đề thi đấu → Hình & video.
-- [ ] **Chế độ thi đấu GĐ2 – thử trên web**: vào /admin → "Kho đề thi đấu" → quét mã QR bằng Google/Microsoft Authenticator (lần đầu) → thử thêm nhãn, tải hình (chờ quyết định A/B ở trên), thêm biển / câu hỏi, Nhập file (tải mẫu Excel), Duyệt, Xem trước điện thoại, Kiểm tra căn cứ, "Nhật ký hệ thống". Admin khác: bật quyền "Kho đề thi đấu" / "Duyệt nội dung thi đấu" / "Xem nhật ký hệ thống" ở mục "Quản trị viên".
+- [x] **Chế độ thi đấu GĐ2 – nơi lưu hình / video: ĐÃ CHỌN A (R2) 13/10.** R2 đã kích hoạt, bucket riêng tư `thoat-diem-mu-media` (tắt truy cập công khai), token chỉ "Đọc và ghi đối tượng" cho đúng bucket này, 4 secret R2 đã có trên Supabase (Claude kiểm tra tên + tên bucket khớp). Dự án khác (vd. công nghệ nhà nông): tạo bucket + token RIÊNG, không dùng quyền "quản trị".
+- [ ] **Chế độ thi đấu GĐ2 – thử trên web**: vào /admin → "Kho đề thi đấu" → quét mã QR bằng Google/Microsoft Authenticator (lần đầu) → thử thêm nhãn, tải 1 hình thật (R2 đã sẵn sàng 13/10), thêm biển / câu hỏi, Nhập file (tải mẫu Excel), Duyệt, Xem trước điện thoại, Kiểm tra căn cứ, "Nhật ký hệ thống". Admin khác: bật quyền "Kho đề thi đấu" / "Duyệt nội dung thi đấu" / "Xem nhật ký hệ thống" ở mục "Quản trị viên".
 - [ ] **Gửi trích đoạn** để nhập kho thật: QCVN 41:2024/BGTVT (mã, nhóm, tên, ý nghĩa + hình biển – tối thiểu 20 biển), bộ 600 câu (số câu + nội dung cho Phần 2, 4), khuyến cáo Cục CSGT (đường dẫn văn bản chính thức).
 - [x] (đã chạy – database ngày 12/10 có đủ 3 trạm đang mở) **Mở Trạm 1 trên máy chủ (để lưu điểm)**: Supabase → SQL Editor → chạy `website/supabase/migrations/010_open_ghe_tai_xe.sql` (1 dòng `update public.levels set is_active = true where id = 'ghe-tai-xe';`). Chưa chạy thì Trạm 1 vẫn chơi được nhưng học sinh đã đăng nhập sẽ thấy "Không bắt đầu được lượt chơi" và điểm không lưu. Lưu ý: chạy xong thì chứng nhận tuần yêu cầu đạt ≥ 80% ở CẢ Trạm 1 lẫn Trạm 2.
 - [ ] Thử Trạm 1 "Ngồi ghế tài xế" trên điện thoại thật: vuốt nhìn quanh, chụm 2 ngón phóng to, bấm "Gương trái / Gương phải", chạm vào xe máy trong gương.
@@ -46,13 +36,13 @@
 - [ ] Đối chiếu pháp lý 6 bài Kiến thức (`lessons.ts` đang `checked: null`).
 - [x] Màn 1 "Ngồi ghế tài xế" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
 - [x] Màn 3 "Đến trường an toàn" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
-- [ ] Chế độ thi đấu: xong nơi lưu hình / video (A hoặc B) → GĐ3 → GĐ8 theo `Doc/promptcauhoi.md` (GĐ1, GĐ2 đã lên web; chờ bạn duyệt GĐ2).
+- [ ] Chế độ thi đấu: (R2 xong 13/10, chờ bạn thử tải 1 hình) → GĐ3 → GĐ8 theo `Doc/promptcauhoi.md` (GĐ1, GĐ2 đã lên web; chờ bạn duyệt GĐ2).
 - [ ] (Tuỳ chọn) Mô phỏng méo hình gương cầu lồi.
 
 ---
 
 # Chế độ thi đấu – GĐ2 "Kho nội dung & dashboard admin" ĐÃ LÀM 12/10/2026 (đã lên web, chờ bạn duyệt + chọn nơi lưu hình / video)
-- ĐANG VƯỚNG (12/10): kích hoạt Cloudflare R2 đòi thẻ – bạn chưa có thẻ. Chờ bạn chọn A (nhờ người có thẻ kích hoạt R2) hay B (Supabase Storage, không cần thẻ) – chi tiết ở mục "Bạn / thầy cô cần làm" trên cùng. Edge Function `contest-media` đã deploy nhưng chưa có secret R2 → tải hình / video báo "chưa cấu hình R2"; mọi phần khác chạy được.
+- R2 ĐÃ XONG (13/10): bucket riêng tư `thoat-diem-mu-media` + 4 secret R2 trên Supabase; `contest-media` không cần deploy lại. Chờ bạn thử tải 1 hình thật ở /admin → Kho đề thi đấu → Hình & video.
 - Claude làm tiếp khi bạn trả lời: A → kiểm tra 4 secret, thử tải hình thật; B → thêm chế độ lưu Supabase Storage (bucket riêng tư, link ký có hạn, tự chuyển sang R2 khi có đủ secret R2), test + deploy lại `contest-media`. Sau đó: GĐ3 "Bộ đề & giáo viên".
 - Bạn trả lời 12/10: học sinh vào phòng bằng tài khoản mã học sinh hiện có; đã có Cloudflare R2; Điều 27 cho Claude tự trích nguyên văn từ file luật.
 - SQL `012` và `013`: Claude chạy thử trong giao dịch rồi huỷ, sau đó chạy thật (12/10). Edge Function `contest-media` đã deploy. Nhánh `thi-dau/gd2-kho-noi-dung`, đã gộp main.
