@@ -3,7 +3,7 @@
 // điểm – cách mở mảnh, xem trước như học sinh. Kiểm tra hợp lệ: đủ 4 phần, mỗi phần có câu, không trùng câu.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useBlocker, useNavigate, useParams } from "react-router";
+import { Link, useBlocker, useLocation, useNavigate, useParams } from "react-router";
 import { ArrowLeft, CircleCheck, MapPin, Plus, Save, Sparkles, TriangleAlert } from "lucide-react";
 import { Button, Container, Notice, PageHeader, Spinner } from "@/components/ui";
 import {
@@ -55,6 +55,7 @@ export default function SetEditor() {
 
 function Editor({ id }: { id: string }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const isNew = id === "moi";
   const [tags, setTags] = useState<TeacherTag[]>([]);
   const [title, setTitle] = useState("");
@@ -66,7 +67,8 @@ function Editor({ id }: { id: string }) {
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState<string | null>(null);
+  // Vừa lưu bộ đề mới → trang mở lại theo địa chỉ của bộ đề: báo "Đã lưu"
+  const [saved, setSaved] = useState<string | null>((location.state as { saved?: boolean } | null)?.saved ? "Đã lưu bộ đề." : null);
   const [picker, setPicker] = useState<SetPart | null>(null);
   const leaving = useRef(false); // vừa lưu bộ đề mới → chuyển trang không hỏi lại
 
@@ -166,7 +168,7 @@ function Editor({ id }: { id: string }) {
       if (isNew) {
         // Lưu xong bộ đề mới → sang địa chỉ của bộ đề (tải lại từ máy chủ)
         leaving.current = true;
-        navigate(`/giao-vien/bo-de/${r.id}`, { replace: true });
+        navigate(`/giao-vien/bo-de/${r.id}`, { replace: true, state: { saved: true } });
         return;
       }
       setVersion(r.version);
@@ -290,6 +292,7 @@ function Editor({ id }: { id: string }) {
           <span className="text-sm font-bold text-danger-ink">Bộ đề chưa hợp lệ – máy chủ sẽ không nhận "Sẵn sàng". Bỏ chọn để lưu nháp.</span>
         )}
         {dirty && titleOk && <span className="text-sm font-bold text-danger-ink">Có thay đổi chưa lưu</span>}
+        {!dirty && !isNew && !saved && !error && <span className="text-sm text-muted">Đã lưu – chưa có thay đổi mới (sửa gì thì nút Lưu sáng lên).</span>}
         {saved && <span className="text-sm font-bold text-safe-ink">{saved}</span>}
         {error && (
           <span className="text-sm font-bold text-danger-ink" role="alert">

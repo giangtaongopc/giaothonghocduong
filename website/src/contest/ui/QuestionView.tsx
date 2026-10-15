@@ -48,6 +48,8 @@ function ChoiceBlocks({ view, onAnswer, sendState }: { view: RoundView; onAnswer
   const mine = view.my_answer?.response.choice;
   const closed = view.phase === "closed";
   const correct = closed ? view.answer?.choice : undefined;
+  // Đáp án không có (xem trước của giáo viên – máy chủ không gửi đáp án) → không đánh dấu đúng / sai
+  const graded = closed && correct !== undefined;
   const locked = !onAnswer || !!view.my_answer || sendState !== "idle" || view.phase !== "answering";
   return (
     <div className="grid grid-cols-2 gap-2 @md:gap-3" role="group" aria-label="Các đáp án">
@@ -55,7 +57,7 @@ function ChoiceBlocks({ view, onAnswer, sendState }: { view: RoundView; onAnswer
         const b = BLOCKS[i % 4];
         const isMine = mine === o.id;
         const isRight = correct === o.id;
-        const dim = closed && !isRight && !isMine;
+        const dim = graded && !isRight && !isMine;
         return (
           <button
             key={o.id}
@@ -71,7 +73,7 @@ function ChoiceBlocks({ view, onAnswer, sendState }: { view: RoundView; onAnswer
             <BlockShape index={i} />
             <span className="min-w-0 flex-1 break-words">{o.text}</span>
             {closed && isRight && <CircleCheck className="size-7 shrink-0 rounded-full bg-white text-safe-ink" aria-hidden />}
-            {closed && isMine && !isRight && <CircleX className="size-7 shrink-0 rounded-full bg-white text-danger-ink" aria-hidden />}
+            {graded && isMine && !isRight && <CircleX className="size-7 shrink-0 rounded-full bg-white text-danger-ink" aria-hidden />}
           </button>
         );
       })}
