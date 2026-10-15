@@ -166,7 +166,7 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
       </header>
 
       <section ref={story} className="relative scroll-mt-16" aria-label={`Câu chuyện điểm mù – ${content.name}`}>
-        <div className="sticky top-16 h-[calc(100svh-4rem)] overflow-hidden">
+        <div className="sticky top-16 z-20 h-[calc(100svh-4rem)] overflow-hidden">
           <SafeCanvas className="h-full w-full" fallback={fallback} label={`Mô hình 3D ${content.phrase} và các vùng mù`}>
             <StoryScene vehicle={id} step={step} reducedMotion={reduced} />
           </SafeCanvas>
