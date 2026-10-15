@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
-import { ArrowRight, BookOpen, ChevronDown, Gamepad2, Lightbulb, Scale } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, BookOpen, ChevronDown, Gamepad2, Lightbulb, Scale } from "lucide-react";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { VehicleDiagram } from "@/game/components/VehicleDiagram";
 import { VehicleIcon } from "@/game/components/VehicleIcon";
@@ -111,6 +111,16 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
     requestAnimationFrame(() => story.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }));
   };
 
+  const goToStep = (next: number) => {
+    if (next < 0 || next >= stepCount) return;
+    const target = refs.current[next];
+    if (!target) return;
+    const headerHeight = document.querySelector("header.no-print")?.getBoundingClientRect().height ?? 64;
+    const top = window.scrollY + target.getBoundingClientRect().top - headerHeight;
+    setStep(next);
+    window.scrollTo({ top: Math.max(0, top), behavior: reduced ? "auto" : "smooth" });
+  };
+
   const fallback = (
     <div className="flex h-full items-start justify-center bg-[#E3F0F8] pt-6 md:items-center md:justify-end md:pr-[12%] md:pt-0">
       <VehicleDiagram vehicle={id} highlight={texts[step].zone} className="h-[45%] w-auto md:h-[80%]" />
@@ -150,7 +160,7 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
             </ul>
           </nav>
           <p className="mt-5 inline-flex items-center gap-2 font-bold">
-            <ChevronDown className="size-5 motion-safe:animate-bounce" aria-hidden /> Cuộn để xem {content.phrase}
+            <ChevronDown className="size-5 motion-safe:animate-bounce" aria-hidden /> Cuộn hoặc dùng mũi tên để xem {content.phrase}
           </p>
         </Container>
       </header>
@@ -165,11 +175,34 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
               <li key={i} className={`size-3 rounded-full border-2 border-ink ${i === step ? "bg-primary" : "bg-white/70"}`} />
             ))}
           </ol>
-          <div className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-sm font-bold shadow md:hidden" aria-hidden>
+          <div className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-sm font-bold shadow md:hidden" role="status" aria-live="polite">
             {step + 1}/{stepCount}
           </div>
-          <div className="absolute inset-x-3 bottom-3 z-10 md:hidden">
+          <div className="absolute inset-x-3 bottom-3 z-10 flex flex-col items-end gap-2 md:hidden">
             <StepCard text={texts[step]} className="max-h-[55svh] overflow-y-auto overscroll-contain" />
+            <nav aria-label="Điều hướng các bước điểm mù" className="flex w-full items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => goToStep(step - 1)}
+                disabled={step === 0}
+                aria-label="Xem bước trước"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-ink bg-white px-4 font-bold text-ink shadow-[var(--shadow-card)] disabled:opacity-50"
+              >
+                <ArrowUp className="size-5" aria-hidden /> Trước
+              </button>
+              <span className="rounded-full bg-white/95 px-3 py-1 text-sm font-bold text-ink shadow-[var(--shadow-card)]" aria-hidden>
+                {step + 1}/{stepCount}
+              </span>
+              <button
+                type="button"
+                onClick={() => goToStep(step + 1)}
+                disabled={step === stepCount - 1}
+                aria-label="Xem bước tiếp theo"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-4 font-bold text-ink shadow-[var(--shadow-card)] disabled:opacity-50"
+              >
+                Tiếp <ArrowDown className="size-5" aria-hidden />
+              </button>
+            </nav>
           </div>
         </div>
 
@@ -181,7 +214,7 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
                 refs.current[i] = el;
               }}
               data-step={i}
-              className={`min-h-[85svh] px-4 md:flex md:items-center md:px-8 ${i === 0 ? "pt-[30svh]" : ""}`}
+              className={`min-h-[85svh] scroll-mt-16 px-4 md:flex md:items-center md:px-8 ${i === 0 ? "pt-[30svh]" : ""}`}
             >
               <div className="hidden w-full md:flex">
                 <StepCard text={t} />
