@@ -6,7 +6,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { ArrowLeft, Plus, Search, Trash2 } from "lucide-react";
 import { Button, Container, Notice, PageHeader, Spinner } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
-import { listSchoolStudents, type StudentAccount } from "@/lib/api";
+import { adminListSchools, isAdminRole, listSchoolStudents, type AdminSchool, type StudentAccount } from "@/lib/api";
 import { listSets, type SetListRow } from "@/lib/contestSetsApi";
 import { createRoom, type RoomMode, type TeamColor } from "@/lib/contestRoomsApi";
 import { DEFAULT_COLORS, TEAM_STYLES } from "@/contest/teamStyles";
@@ -41,6 +41,11 @@ function CreateForm() {
   const [sets, setSets] = useState<SetListRow[] | null>(null);
   const [students, setStudents] = useState<StudentAccount[]>([]);
   const [setId, setSetId] = useState(params.get("bo-de") ?? "");
+  // Quản trị (không gắn trường): chọn trường của phòng – máy chủ kiểm tra quyền quản lý học sinh trường đó
+  const isAdmin = isAdminRole(profile?.role);
+  const [schools, setSchools] = useState<AdminSchool[]>([]);
+  const [schoolId, setSchoolId] = useState("");
+  const roomSchool = isAdmin ? schoolId || profile?.school_id || "" : profile?.school_id ?? "";
   const [title, setTitle] = useState("");
   const [mode, setMode] = useState<RoomMode>("per_student");
   const [autoApprove, setAutoApprove] = useState(false);
@@ -56,11 +61,18 @@ function CreateForm() {
       .catch((e) => setError(errText(e)));
   }, []);
   useEffect(() => {
-    if (mode !== "per_team" || !profile?.school_id || students.length > 0) return;
-    listSchoolStudents(profile.school_id)
+    if (!isAdmin) return;
+    adminListSchools()
+      .then(setSchools)
+      .catch((e) => setError(errText(e)));
+  }, [isAdmin]);
+  useEffect(() => {
+    setStudents([]);
+    if (mode !== "per_team" || !roomSchool) return;
+    listSchoolStudents(roomSchool)
       .then(setStudents)
       .catch((e) => setError(errText(e)));
-  }, [mode, profile?.school_id, students.length]);
+  }, [mode, roomSchool]);
 
   const chosen = sets?.find((s) => s.id === setId);
   useEffect(() => {
@@ -94,6 +106,7 @@ function CreateForm() {
         set_id: setId,
         title: title.trim(),
         mode,
+        ...(isAdmin && roomSchool ? { school_id: roomSchool } : {}),
         auto_approve: autoApprove,
         rejoin_needs_teacher: rejoinTeacher,
         teams: teams.map((t) => ({ name: t.name.trim(), color: t.color, ...(mode === "per_team" ? { members: t.members } : {}) })),
@@ -124,6 +137,28 @@ function CreateForm() {
             ))}
           </select>
         </label>
+        {isAdmin && (
+          <label className="grid gap-1 font-bold">
+            Trường của phòng (chỉ học sinh trường này vào được)
+            <select
+              className={field}
+              value={roomSchool}
+              onChange={(e) => {
+                setSchoolId(e.target.value);
+                setTeams(teams.map((t) => ({ ...t, members: [] })));
+              }}
+              required
+            >
+              <option value="">– Chọn trường –</option>
+              {schools.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                  {s.province ? ` – ${s.province}` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="grid gap-1 font-bold">
           Tên phòng (hiện trên máy chiếu)
           <input className={field} value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} required minLength={2} />
@@ -234,10 +269,11 @@ function CreateForm() {
 
       {error && <Notice tone="warn">{error}</Notice>}
       <div>
-        <Button type="submit" size="lg" loading={busy} disabled={!setId || !membersOk}>
+        <Button type="submit" size="lg" loading={busy} disabled={!setId || !membersOk || !roomSchool}>
           Tạo phòng và lấy mã chỗ ngồi
         </Button>
         {!membersOk && <p className="mt-2 text-sm font-bold">Phòng ít thiết bị: mỗi đội cần 1–4 thành viên.</p>}
+        {!roomSchool && <p className="mt-2 text-sm font-bold">{isAdmin ? "Chọn trường của phòng." : "Tài khoản chưa gắn trường – nhờ quản trị gắn trường trước."}</p>}
       </div>
     </form>
   );

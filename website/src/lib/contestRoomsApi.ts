@@ -182,6 +182,8 @@ export interface RoomCreateInput {
   set_id: string;
   title: string;
   mode: RoomMode;
+  /** Chỉ tài khoản quản trị (không gắn trường): trường của phòng. Giáo viên: luôn là trường của mình. */
+  school_id?: string;
   auto_approve: boolean;
   rejoin_needs_teacher: boolean;
   teams: { name: string; color?: TeamColor; members?: string[] }[];
