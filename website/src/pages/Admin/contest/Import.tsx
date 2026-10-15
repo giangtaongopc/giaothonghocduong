@@ -6,7 +6,7 @@ import { Button, Notice } from "@/components/ui";
 import { downloadXlsx } from "@/lib/xlsx";
 import { readXlsx } from "@/lib/xlsxRead";
 import { csvCell, parseCsv } from "@/lib/csv";
-import { importRows, uploadMedia, type ImportResult } from "@/lib/contestApi";
+import { importRows, setStatus, uploadMedia, type ImportResult } from "@/lib/contestApi";
 import { prepareImport, templateTable, type ImportEntity, type PreparedImport } from "@/contest/importer";
 import { importErrorText, problemText } from "@/contest/problems";
 import { isVideoFile, prepareImage, videoDurationMs } from "@/contest/mediaPrep";
@@ -39,6 +39,9 @@ export default function Import() {
   const [files, setFiles] = useState<File[]>([]);
   const [source, setSource] = useState<MediaSource>("drawn");
   const [privacy, setPrivacy] = useState(false);
+  // Bộ 600 câu của Cục CSGT: quản trị quyết định (15/10/2026) không duyệt lại – nhập xong duyệt luôn (cần quyền duyệt)
+  const [approveNow, setApproveNow] = useState(true);
+  const [approved, setApproved] = useState<string | null>(null);
   const [prepared, setPrepared] = useState<PreparedImport | null>(null);
   const [server, setServer] = useState<ImportResult | null>(null);
   const [stage, setStage] = useState<Stage>("idle");
@@ -52,6 +55,7 @@ export default function Import() {
     setStage("idle");
     setError(null);
     setProgress(null);
+    setApproved(null);
   };
 
   async function readData(f: File | undefined) {
@@ -126,6 +130,22 @@ export default function Import() {
       const res = await importRows(entity, rows, false);
       setServer(res);
       setStage(res.committed ? "done" : "checked");
+      if (res.committed && source === "bo600" && approveNow && access.can_review) {
+        // Hình trước (câu chỉ duyệt được khi hình đã duyệt), rồi tới câu / biển – máy chủ vẫn kiểm tra căn cứ từng mục
+        setProgress("Đang duyệt các mục vừa nhập…");
+        const mediaIds = [...new Set(ids.values())];
+        const m = mediaIds.length > 0 ? await setStatus("media", mediaIds, "approved", "Bộ 600 câu (Cục CSGT) – không duyệt lại") : [];
+        const okItems: string[] = [];
+        for (let i = 0; i < res.ids.length; i += 500) {
+          const part = await setStatus(entity, res.ids.slice(i, i + 500), "approved", "Bộ 600 câu (Cục CSGT) – không duyệt lại");
+          okItems.push(...part.filter((x) => x.ok).map((x) => x.id));
+        }
+        const failed = res.ids.length - okItems.length;
+        setApproved(
+          `Đã duyệt ${m.filter((x) => x.ok).length}/${mediaIds.length} hình và ${okItems.length}/${res.ids.length} ${entity === "sign" ? "biển" : "câu"}.` +
+            (failed > 0 ? ` ${failed} mục chưa duyệt được – xem lý do ở mục Kiểm tra căn cứ.` : ""),
+        );
+      }
     } catch (e) {
       setError(`${errText(e)} Chưa có dòng nào được ghi vào kho (tệp đã tải lên được giữ ở mục Hình & video để dùng lại).`);
     } finally {
@@ -206,6 +226,12 @@ export default function Import() {
                 ))}
             </select>
           </Field>
+          {source === "bo600" && access.can_review && (
+            <label className="flex items-start gap-2 rounded-2xl bg-primary-soft p-3">
+              <input type="checkbox" className="mt-1 size-5" checked={approveNow} onChange={(e) => setApproveNow(e.target.checked)} />
+              <span>Duyệt luôn sau khi nhập (bộ 600 câu là tài liệu chính thức của Cục CSGT – không qua bước duyệt lại; máy chủ vẫn kiểm tra đủ căn cứ từng câu).</span>
+            </label>
+          )}
           {source === "self_recorded" && (
             <label className="flex items-start gap-2 rounded-2xl bg-primary-soft p-3">
               <input type="checkbox" className="mt-1 size-5" checked={privacy} onChange={(e) => setPrivacy(e.target.checked)} />
@@ -222,6 +248,7 @@ export default function Import() {
           </Button>
         </div>
         {progress && <p aria-live="polite" className="font-bold">{progress}</p>}
+        {approved && <p aria-live="polite" className="font-bold text-safe-ink">{approved}</p>}
       </div>
 
       {error && <Notice tone="danger">{error}</Notice>}

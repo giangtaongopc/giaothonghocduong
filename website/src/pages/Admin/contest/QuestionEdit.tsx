@@ -114,6 +114,11 @@ function fromRow(q: BankQuestion): Draft {
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const fmtSec = (s: number) => (s >= 60 ? `${Math.floor(s / 60)} phút${s % 60 ? ` ${s % 60} giây` : ""}` : `${s} giây`);
 
+/** Căn cứ ghi "Câu số … bộ 600 câu" (Cục CSGT) – câu nhập nguyên văn từ bộ 600 câu. */
+function hasQ600(b: Partial<ContestBasis>): boolean {
+  return b.question_no_600 !== undefined && b.question_no_600 !== null && String(b.question_no_600).trim() !== "";
+}
+
 /** Câu gửi lên máy chủ: bỏ ô đáp án trống ở cuối (câu chọn), căn cứ trống khi dùng căn cứ của biển. */
 function toInput(d: Draft) {
   const options = isChoiceKind(d.kind)
@@ -121,6 +126,7 @@ function toInput(d: Draft) {
     : d.options.map((o) => ({ ...o, text: o.text.trim() }));
   const answer: ContestAnswer = d.kind === "priority_order" ? { levels: d.answer.levels ?? {} } : d.kind === "priority_match" ? { pairs: d.answer.pairs ?? {} } : { choice: d.answer.choice ?? "a" };
   const signKind = d.kind === "sign_full" || d.kind === "sign_puzzle";
+  const bo600Sign = d.kind === "sign_full" && !d.useSignBasis && hasQ600(d.basis);
   return {
     id: d.id,
     version: d.version,
@@ -132,7 +138,7 @@ function toInput(d: Draft) {
     options,
     answer,
     explanation: d.explanation.trim() || null,
-    media_id: signKind ? null : d.media_id,
+    media_id: signKind && !bo600Sign ? null : d.media_id,
     sign_id: signKind ? d.sign_id : null,
     read_sec: d.read_sec,
     answer_sec: d.answer_sec,
@@ -184,16 +190,18 @@ export default function QuestionEdit() {
   const sign = signs.find((s) => s.id === draft?.sign_id) ?? null;
   const signKind = draft?.kind === "sign_full" || draft?.kind === "sign_puzzle";
   const effectiveBasis = signKind && draft?.useSignBasis ? (sign?.basis ?? {}) : (draft?.basis ?? {});
+  // Bộ 600 câu (quyết định 15/10/2026): câu biển báo dùng hình trong bộ (không cần biển QCVN), câu Phần 4 có thể không hình
+  const q600 = !!draft && !(signKind && draft.useSignBasis) && hasQ600(draft.basis);
   const localProblems = useMemo(() => {
     if (!draft) return [];
     const texts = [draft.prompt, draft.explanation, ...draft.options.map((o) => o.text)];
     const p: string[] = contestBasisProblems(effectiveBasis, texts);
     if (!draft.explanation.trim()) p.push("explanation_missing");
-    if (signKind && !draft.sign_id) p.push("sign_missing");
-    if ((draft.kind === "situation" || draft.kind === "safety_image") && !draft.media_id) p.push("media_missing");
+    if (signKind && !draft.sign_id && !(draft.kind === "sign_full" && q600 && draft.media_id)) p.push("sign_missing");
+    if ((draft.kind === "situation" || (draft.kind === "safety_image" && !q600)) && !draft.media_id) p.push("media_missing");
     if ((draft.kind === "priority_order" || draft.kind === "priority_match") && effectiveBasis.type !== "law") p.push("law_required");
     return [...new Set(p)];
-  }, [draft, effectiveBasis, signKind]);
+  }, [draft, effectiveBasis, signKind, q600]);
 
   if (!draft) return msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : <Spinner />;
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft({ ...draft, [k]: v });
@@ -261,7 +269,7 @@ export default function QuestionEdit() {
     setDraft({ ...draft, options: [...left, ...right], answer: { pairs }, basis: { ...dieu27Basis(3, PRIORITY_SIGNALS.map((s) => s.point)), checked_date: draft.basis.checked_date, reviewer: draft.basis.reviewer } });
   };
 
-  const mediaChoices = media.filter((m) => m.status !== "retired" && (draft.kind === "safety_image" ? m.kind === "image" : true));
+  const mediaChoices = media.filter((m) => m.status !== "retired" && (draft.kind === "safety_image" || draft.kind === "sign_full" ? m.kind === "image" : true));
   const selectedMedia = media.find((m) => m.id === draft.media_id) ?? null;
 
   return (
@@ -337,7 +345,7 @@ export default function QuestionEdit() {
             </Field>
 
             {signKind && (
-              <Field label="Biển báo" className="md:col-span-3" hint={sign ? `${sign.group_name} · ${sign.status === "approved" ? "đã duyệt" : "CHƯA duyệt"}` : "Chọn biển trong kho (nhập biển ở mục Biển báo)."}>
+              <Field label="Biển báo" className="md:col-span-3" hint={sign ? `${sign.group_name} · ${sign.status === "approved" ? "đã duyệt" : "CHƯA duyệt"}` : "Chọn biển trong kho (nhập biển ở mục Biển báo). Câu lấy từ bộ 600 câu: bỏ chọn “dùng căn cứ của biển”, ghi Câu số ở phần căn cứ rồi chọn hình bên dưới."}>
                 <div className="flex items-center gap-3">
                   <MediaThumb media={sign?.image ?? null} className="size-16" />
                   <select className={field} value={draft.sign_id ?? ""} onChange={(e) => set("sign_id", e.target.value || null)}>
@@ -351,9 +359,9 @@ export default function QuestionEdit() {
                 </div>
               </Field>
             )}
-            {(draft.kind === "situation" || draft.kind === "safety_image") && (
+            {(draft.kind === "situation" || draft.kind === "safety_image" || (draft.kind === "sign_full" && q600)) && (
               <Field
-                label={draft.kind === "situation" ? "Video / hình tình huống" : "Hình ảnh"}
+                label={draft.kind === "situation" ? "Video / hình tình huống" : draft.kind === "sign_full" ? "Hình biển (bộ 600 câu – thay cho chọn biển)" : q600 ? "Hình ảnh (không bắt buộc với câu bộ 600)" : "Hình ảnh"}
                 className="md:col-span-3"
                 hint={
                   <>

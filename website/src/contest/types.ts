@@ -5,7 +5,7 @@ import type { ContestBasis } from "@/lib/contestBasis";
 export type ContestPart = 1 | 2 | 3 | 4;
 export type ContestKind = "sign_full" | "sign_puzzle" | "situation" | "priority_order" | "priority_match" | "safety_image";
 export type BankStatus = "draft" | "pending" | "approved" | "retired";
-export type MediaSource = "engine" | "drawn" | "qcvn" | "self_recorded" | "official";
+export type MediaSource = "engine" | "drawn" | "qcvn" | "self_recorded" | "official" | "bo600";
 
 export const PART_LABELS: Record<ContestPart, string> = {
   1: "Phần 1 · Biển báo",
@@ -44,6 +44,7 @@ export const SOURCE_LABELS: Record<MediaSource, string> = {
   qcvn: "Hình trong QCVN 41:2024",
   self_recorded: "Tự quay ngoài đường",
   official: "Mô phỏng chính thức (có văn bản cho phép)",
+  bo600: "Hình trong bộ 600 câu hỏi sát hạch (Cục CSGT)",
 };
 
 export const isChoiceKind = (k: ContestKind) => k === "sign_full" || k === "sign_puzzle" || k === "situation" || k === "safety_image";

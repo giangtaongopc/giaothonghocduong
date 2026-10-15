@@ -41,7 +41,7 @@ const cors = {
 };
 
 const Meta = z.object({
-  source: z.enum(["engine", "drawn", "qcvn", "self_recorded", "official"]),
+  source: z.enum(["engine", "drawn", "qcvn", "self_recorded", "official", "bo600"]),
   title: z.string().trim().min(2).max(120).regex(/^[^<>\u0000-\u001f]+$/).optional(),
   privacy_checked: z.boolean().optional(),
   permission: z

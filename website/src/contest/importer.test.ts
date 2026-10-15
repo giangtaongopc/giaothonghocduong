@@ -237,9 +237,32 @@ describe("chuẩn bị dữ liệu nhập", () => {
         "Đáp án phải điền liền từ A (không bỏ trống ô ở giữa).",
         "Đáp án đúng phải là A, B, C hoặc D trong số đáp án đã điền.",
         "Thời gian trả lời chưa đúng (5 giây – 3 phút).",
-        "Câu phần 1 cần “Mã biển”.",
+        "Câu phần 1 cần “Mã biển” (hoặc câu bộ 600: “Câu số” + “Hình / video”).",
       ]),
     );
+  });
+
+  it("bộ 600 câu: câu biển đầy đủ dùng hình + câu số (không cần mã biển); Phần 4 không bắt buộc hình; Phần 2 vẫn bắt buộc", () => {
+    const t = templateTable("question");
+    const col = (k: string) => QUESTION_COLUMNS.findIndex((c) => c.key === k);
+    const make = (part: string, kind: string, extra: Record<string, string>) => {
+      const row = Array<string>(QUESTION_COLUMNS.length).fill("");
+      Object.entries({ part, kind, prompt: "Câu hỏi thử?", opt_a: "Một.", opt_b: "Hai.", correct: "B", explanation: "Đáp án đúng: Hai.",
+        basis_type: "khuyến cáo", document: "Bộ 600 câu hỏi sát hạch (Cục CSGT, 2025)", issuer: "Cục CSGT", checked_date: "15/10/2026", reviewer: "Quản trị", ...extra })
+        .forEach(([k, v]) => (row[col(k)] = v));
+      return row;
+    };
+    const p = prepareImport(
+      "question",
+      [t.header, make("1", "biển đầy đủ", { q600: "301", media: "c301_1.jpeg" }), make("4", "hình an toàn", { q600: "93" }),
+        make("2", "tình huống", { q600: "486" }), make("1", "biển đầy đủ", { media: "c301_1.jpeg" })],
+      { tags: TAGS, files: ["c301_1.jpeg"] },
+    );
+    expect(p.rows[0].errors).toEqual([]);
+    expect(p.rows[0].data.basis).toMatchObject({ type: "official_advice", question_no_600: 301 });
+    expect(p.rows[1].errors).toEqual([]);
+    expect(p.rows[2].errors).toContain("Câu phần 2, 4 cần “Hình / video”.");
+    expect(p.rows[3].errors).toContain("Câu phần 1 cần “Mã biển” (hoặc câu bộ 600: “Câu số” + “Hình / video”).");
   });
 
   it("mẫu cột: mọi cột bắt buộc có trong mẫu, tên cột không trùng sau khi bỏ dấu", () => {

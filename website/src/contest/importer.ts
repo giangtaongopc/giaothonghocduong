@@ -334,8 +334,13 @@ export function prepareImport(entity: ImportEntity, table: readonly (readonly st
     const minPoints = num("min_points", 0, 1000, "Điểm sàn");
     const pieceSec = num("piece_sec", 3, 60, "Giây mỗi mảnh");
 
-    if (part === 1 && !get("sign_code")) errors.push("Câu phần 1 cần “Mã biển”.");
-    if ((part === 2 || part === 4) && !get("media")) errors.push("Câu phần 2, 4 cần “Hình / video”.");
+    // Bộ 600 câu (Cục CSGT – quyết định 15/10/2026): câu biển báo dùng hình trong bộ thay cho mã biển QCVN;
+    // câu Phần 4 chỉ có chữ được nhận. Câu khác giữ quy tắc cũ.
+    const fromBo600 = /^\d{1,3}$/.test(get("q600"));
+    if (part === 1 && !get("sign_code") && !(fromBo600 && kind === "sign_full" && get("media"))) {
+      errors.push("Câu phần 1 cần “Mã biển” (hoặc câu bộ 600: “Câu số” + “Hình / video”).");
+    }
+    if ((part === 2 || (part === 4 && !fromBo600)) && !get("media")) errors.push("Câu phần 2, 4 cần “Hình / video”.");
     mediaRef(get("media"), "media_id", "media_path");
 
     // Căn cứ: bỏ trống hết (câu biển báo) → dùng căn cứ của biển
