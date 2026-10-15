@@ -78,7 +78,6 @@ export function QuestionLine({ q, labels }: { q: QuestionSummary; labels: Map<st
         <MediaIcon kind={q.media_kind} />
         <span>{KIND_LABELS[q.kind]}</span>
         <span>· {DIFFICULTY_LABELS[q.difficulty]}</span>
-        {q.sign_name && <span>· {q.sign_name}</span>}
         {q.status !== "approved" && (
           <span className="inline-flex items-center gap-1 font-bold text-danger-ink">
             <TriangleAlert className="size-4" aria-hidden /> Đã ngừng dùng
@@ -312,9 +311,9 @@ export function QuestionPicker({ part, tags, labels, taken, onAdd, onClose }: {
       </div>
       <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
         <label className="relative">
-          <span className="sr-only">Tìm theo nội dung câu hoặc tên biển</span>
+          <span className="sr-only">Tìm theo nội dung đề</span>
           <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted" aria-hidden />
-          <input className={`${field} pl-10`} placeholder="Tìm theo nội dung / tên biển…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input className={`${field} pl-10`} placeholder="Tìm theo nội dung đề…" value={search} onChange={(e) => setSearch(e.target.value)} />
         </label>
         <select
           className={`${fieldBase} w-auto`}

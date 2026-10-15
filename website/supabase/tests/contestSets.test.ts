@@ -124,10 +124,12 @@ describe("kho ĐÃ DUYỆT cho giáo viên", () => {
     expect(await ids("select public.contest_teacher_bank(null, '{truong-hoc,do-thi}')")).toEqual([Q.p2, Q.p4].sort());
     expect(await ids("select public.contest_teacher_bank(null, null, 1::smallint)")).toEqual([Q.p4, Q.p4b].sort());
     expect(await ids("select public.contest_teacher_bank(null, null, null, 'MŨ BẢO')")).toEqual([Q.p4b]);
+    expect(await ids("select public.contest_teacher_bank(null, null, null, 'đường sắt')")).toEqual([]); // không tìm theo tên biển
     expect(await ids("select public.contest_teacher_bank(null, null, null, '%')")).toEqual([]); // không phải ký tự đại diện
     expect(await ids("select public.contest_teacher_bank(0::smallint)")).toEqual([Q.p1, Q.p2, Q.p4, Q.p4b].sort());
     const p1: Json = ((await one(as("teacher"), "select public.contest_teacher_bank(1::smallint)")) as Json[]).find((q) => q.id === Q.p1);
-    expect(p1).toMatchObject({ tags: ["duong-sat", "thuong-gap"], media_kind: "sign", sign_name: "Biển thử đường sắt", basis_label: "Văn bản thử · Điều 1" });
+    expect(p1).toMatchObject({ tags: ["duong-sat", "thuong-gap"], media_kind: "sign", basis_label: "Văn bản thử · Điều 1" });
+    expect(p1).not.toHaveProperty("sign_name");
   });
 
   it("đếm câu đã duyệt theo phần; nhãn kèm số câu đã duyệt", async () => {
@@ -141,7 +143,8 @@ describe("kho ĐÃ DUYỆT cho giáo viên", () => {
 describe("xem trước một câu", () => {
   it("câu đã duyệt: đủ nội dung như học sinh thấy; câu nháp → không tìm thấy", async () => {
     const p = await one(as("teacher"), "select public.contest_teacher_preview($1)", [Q.p4]);
-    expect(p).toMatchObject({ question_id: Q.p4, answer: { choice: "b" }, answer_sec: 60, max_points: 100 });
+    expect(p).toMatchObject({ question_id: Q.p4, answer: {}, explanation: null, basis: {}, answer_hidden: true, answer_sec: 60, max_points: 100 });
+    expect(p.content.options).toHaveLength(2);
     expect((await rpc(as("teacher"), "select public.contest_teacher_preview($1)", [Q.draft])).error).toMatch(/contest_question_not_found/);
     expect((await rpc(as("student"), "select public.contest_teacher_preview($1)", [Q.p4])).error).toMatch(/not staff/);
   });
@@ -284,5 +287,137 @@ describe("media xem trước cho giáo viên", () => {
     const ids: string[] = await one(as("teacher"), "select public.contest_staff_media_ids($1::uuid[])", [[M.img, M.draftImg, M.signImg, M.clip]]);
     expect(ids.sort()).toEqual([M.img, M.signImg, M.clip].sort());
     expect((await rpc(as("student"), "select public.contest_staff_media_ids($1::uuid[])", [[M.img]])).error).toMatch(/not staff/);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// NGHIỆM THU GĐ3 (A1–A6 theo yêu cầu duyệt 15/10/2026) – mỗi mục một test, gọi thẳng hàm SQL như qua REST / RPC.
+// ---------------------------------------------------------------------------------------------------------------
+describe("nghiệm thu GĐ3", () => {
+  /** Mọi hàm giáo viên gọi được (danh sách trong contestRls.test.ts) – gom toàn bộ phản hồi để dò đáp án. */
+  async function everythingTeacherCanRead(setId: string): Promise<string> {
+    const calls: [string, unknown[]][] = [
+      ["select public.contest_teacher_bank()", []],
+      ["select public.contest_teacher_bank(0::smallint)", []],
+      ["select * from public.contest_teacher_tags()", []],
+      ["select * from public.contest_teacher_counts()", []],
+      ["select public.contest_set_list()", []],
+      ["select public.contest_set_get($1)", [setId]],
+      ["select public.contest_set_random(1::smallint, 30)", []],
+      ["select public.contest_set_random(3::smallint, 30)", []],
+      ["select public.contest_set_suggest('{duong-sat,truong-hoc}', array[30, 30, 30, 30])", []],
+      ...[Q.p1, Q.p1puzzle, Q.p2, Q.p3, Q.p4].map((id): [string, unknown[]] => ["select public.contest_teacher_preview($1)", [id]]),
+    ];
+    let all = "";
+    for (const [sql, params] of calls) all += JSON.stringify(await ok(as("teacher"), sql, params));
+    return all;
+  }
+  const save = (who: string, p: Json) => rpc<Json>(as(who), "select * from public.contest_set_save($1::jsonb)", [JSON.stringify(p)]);
+
+  it("A1 – giáo viên KHÔNG đọc được đáp án đúng qua API", async () => {
+    const r = await save("teacher", { title: "Bộ đề dò đáp án", items: [{ part: 1, question_id: Q.p1 }, { part: 3, question_id: Q.p3 }] });
+    const all = await everythingTeacherCanRead(r.rows[0].id);
+    // Đáp án (choice / levels / pairs), giải thích, tên + ý nghĩa + mã biển (= đáp án câu biển báo), trích đoạn căn cứ
+    expect(all).not.toMatch(/"choice"|"levels"|"pairs"/);
+    for (const secret of ["Giải thích thử", "Biển thử đường sắt", "Ý nghĩa thử", "P.901", "Trích đoạn thử"]) expect(all).not.toContain(secret);
+    expect(all).not.toMatch(/"answer":\{"/); // "answer" chỉ có dạng rỗng {}
+    // Hàm của kho đề (có đáp án) – giáo viên bị chặn kể cả đã đăng nhập 2 lớp; bảng không đọc thẳng được
+    const t2: Who = { id: U.teacher, aal: "aal2" };
+    expect((await rpc(t2, "select public.admin_contest_preview($1)", [Q.p1])).error).toMatch(/not admin/);
+    expect((await rpc(t2, "select * from public.admin_contest_questions($1)", [Q.p1])).error).toMatch(/not admin/);
+    for (const t of ["contest_questions", "contest_signs", "contest_room_items", "contest_revisions"]) {
+      expect((await rpc(as("teacher"), `select * from public.${t}`)).error, t).toMatch(/permission denied/);
+    }
+  });
+
+  it("A2 – giáo viên A không đọc / sửa / xoá / nhân bản bộ đề của giáo viên B", async () => {
+    const { id, version } = (await save("teacher2", { title: "Bộ đề của thầy Hai", items: [{ part: 4, question_id: Q.p4 }] })).rows[0];
+    expect((await rpc(as("teacher"), "select public.contest_set_get($1)", [id])).error).toMatch(/contest_set_not_found/);
+    expect((await save("teacher", { id, version, title: "Sửa trộm", items: [] })).error).toMatch(/contest_set_not_found/);
+    expect((await rpc(as("teacher"), "select public.contest_set_delete($1)", [id])).error).toMatch(/contest_set_not_found/);
+    expect((await rpc(as("teacher"), "select public.contest_set_copy($1)", [id])).error).toMatch(/contest_set_not_found/);
+    expect(((await one(as("teacher"), "select public.contest_set_list()")) as Json[]).map((s) => s.id)).not.toContain(id);
+    expect((await rpc(as("teacher"), "update public.contest_sets set title = 'x' where id = $1", [id])).error).toMatch(/permission denied/);
+    expect((await rpc(as("teacher"), "delete from public.contest_set_items where set_id = $1", [id])).error).toMatch(/permission denied/);
+    expect(await one(as("teacher2"), "select public.contest_set_get($1)", [id])).toMatchObject({ title: "Bộ đề của thầy Hai", version: 1 });
+  });
+
+  it("A3 – câu ngừng dùng / chờ duyệt / nháp không thêm được vào bộ đề (server chặn)", async () => {
+    await db.su("update public.contest_questions set status = 'retired' where id = $1", [Q.p4b]);
+    try {
+      for (const q of [Q.p4b, Q.pending, Q.draft]) {
+        expect((await save("teacher", { title: "Bộ đề thử A3", items: [{ part: 4, question_id: q }] })).error).toMatch(/contest_question_not_approved/);
+      }
+      const pool = JSON.stringify(await one(as("teacher"), "select public.contest_set_random(4::smallint, 30)"));
+      for (const q of [Q.p4b, Q.pending, Q.draft]) expect(pool).not.toContain(q);
+      // Ghi thẳng vào bảng (bỏ qua hàm) cũng không được
+      const direct = await rpc(as("teacher"), "insert into public.contest_set_items (set_id, part, position, question_id) values (gen_random_uuid(), 4, 1, $1)", [Q.p4b]);
+      expect(direct.error).toMatch(/permission denied/);
+    } finally {
+      await db.su("update public.contest_questions set status = 'approved' where id = $1", [Q.p4b]);
+    }
+  });
+
+  it("A4 – màn hình bộ đề không sửa được nội dung câu và căn cứ (server từ chối trường lạ)", async () => {
+    const snapshot = () => db.su<Json>("select prompt, options, answer, explanation, basis, version from public.contest_questions where id = $1", [Q.p4]);
+    const before = await snapshot();
+    const tries: Json[] = [
+      { title: "A4", items: [{ part: 4, question_id: Q.p4, prompt: "Đề bị sửa" }] },
+      { title: "A4", items: [{ part: 4, question_id: Q.p4, answer: { choice: "a" } }] },
+      { title: "A4", items: [{ part: 4, question_id: Q.p4, basis: { type: "safety_skill" } }] },
+      { title: "A4", items: [{ part: 4, question_id: Q.p4, explanation: "Giải thích mới" }] },
+      { title: "A4", items: [], questions: [{ id: Q.p4, prompt: "Đề bị sửa" }] },
+      { title: "A4", owner_id: U.teacher2, items: [] },
+    ];
+    for (const t of tries) expect((await save("teacher", t)).error, JSON.stringify(t)).toMatch(/contest_set_invalid/);
+    // Hàm sửa kho của quản trị: giáo viên bị chặn
+    const t2: Who = { id: U.teacher, aal: "aal2" };
+    expect((await rpc(t2, "select * from public.admin_contest_save_question($1::jsonb)", [JSON.stringify({ id: Q.p4, prompt: "Đề bị sửa" })])).error).toMatch(/not admin/);
+    expect((await rpc(t2, "select public.admin_contest_import('question', '[]'::jsonb, false)")).error).toMatch(/not admin/);
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it("A5 – hai tab cùng sửa một bộ đề: tab lưu sau bị báo xung đột, không ghi đè im lặng", async () => {
+    const { id, version } = (await save("teacher", { title: "Bộ đề hai tab", items: [{ part: 1, question_id: Q.p1 }] })).rows[0];
+    // Cả hai tab mở cùng phiên bản `version`
+    expect((await save("teacher", { id, version, title: "Tab 1 lưu trước", items: [{ part: 3, question_id: Q.p3 }] })).error).toBeUndefined();
+    expect((await save("teacher", { id, version, title: "Tab 2 lưu sau", items: [{ part: 4, question_id: Q.p4 }] })).error).toMatch(/contest_conflict/);
+    const s = await one(as("teacher"), "select public.contest_set_get($1)", [id]);
+    expect(s).toMatchObject({ title: "Tab 1 lưu trước", version: version + 1 });
+    expect(s.items.map((i: Json) => i.question_id)).toEqual([Q.p3]);
+  });
+
+  it("A6 – thiếu phần / câu ngừng dùng → không 'sẵn sàng'; trùng câu → không lưu được ở mọi trạng thái", async () => {
+    const full = [{ part: 1, question_id: Q.p1 }, { part: 2, question_id: Q.p2 }, { part: 3, question_id: Q.p3 }, { part: 4, question_id: Q.p4 }];
+    const countSets = async () => ((await one(as("teacher"), "select public.contest_set_list()")) as Json[]).length;
+    const n0 = await countSets();
+    // Bộ đề mới thiếu Phần 2 + "sẵn sàng" → không tạo gì cả
+    expect((await save("teacher", { title: "Thiếu phần 2", status: "ready", items: full.filter((i) => i.part !== 2) })).error).toMatch(/contest_set_not_ready/);
+    expect(await countSets()).toBe(n0);
+    // Trùng câu → chặn cả nháp lẫn sẵn sàng
+    for (const status of ["draft", "ready"]) {
+      expect((await save("teacher", { title: "Trùng câu", status, items: [...full, { part: 4, question_id: Q.p4 }] })).error).toMatch(/duplicate key/);
+    }
+    expect(await countSets()).toBe(n0);
+    // Đủ 4 phần → sẵn sàng
+    const good = await save("teacher", { title: "Đủ 4 phần", status: "ready", items: full });
+    expect(good.error).toBeUndefined();
+    const { id, version } = good.rows[0];
+    expect(await one(as("teacher"), "select public.contest_set_get($1)", [id])).toMatchObject({ status: "ready", problems: [] });
+    // Bộ đề đang sẵn sàng bị bớt một phần → lần lưu bị từ chối, bản cũ giữ nguyên
+    expect((await save("teacher", { id, version, title: "Đủ 4 phần", status: "ready", items: full.slice(0, 3) })).error).toMatch(/contest_set_not_ready/);
+    expect(await one(as("teacher"), "select public.contest_set_get($1)", [id])).toMatchObject({ status: "ready", version, problems: [] });
+    // Lưu nháp thì được
+    expect((await save("teacher", { id, version, title: "Đủ 4 phần", status: "draft", items: full.slice(0, 3) })).error).toBeUndefined();
+    // Câu bị ngừng dùng sau khi đã sẵn sàng → danh sách báo lỗi (giai đoạn 4 không cho tạo phòng từ bộ đề này)
+    const rid = (await save("teacher", { title: "Sẵn sàng rồi ngừng dùng", status: "ready", items: full })).rows[0].id;
+    await db.su("update public.contest_questions set status = 'retired' where id = $1", [Q.p2]);
+    try {
+      const row = ((await one(as("teacher"), "select public.contest_set_list()")) as Json[]).find((s) => s.id === rid);
+      expect(row).toMatchObject({ status: "ready", problems: [`not_approved:${Q.p2}`] });
+    } finally {
+      await db.su("update public.contest_questions set status = 'approved' where id = $1", [Q.p2]);
+    }
+    expect((await save("teacher", { title: "Trạng thái lạ", status: "published", items: [] })).error).toMatch(/contest_set_invalid/);
   });
 });

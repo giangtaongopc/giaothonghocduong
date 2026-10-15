@@ -116,10 +116,12 @@ function Sets() {
                 {s.parts["0"] > 0 ? ` · câu phụ ${s.parts["0"]}` : ""} · sửa {new Date(s.updated_at).toLocaleString("vi-VN")}
               </p>
               <TagChips tags={s.area_tags} labels={labels} />
-              {s.problems.length === 0 ? (
+              {s.problems.length === 0 && s.status === "ready" ? (
                 <p className="flex items-center gap-1 text-sm font-bold text-safe-ink">
-                  <CircleCheck className="size-4" aria-hidden /> Hợp lệ – dùng tạo phòng thi được
+                  <CircleCheck className="size-4" aria-hidden /> Sẵn sàng – dùng tạo phòng thi được
                 </p>
+              ) : s.problems.length === 0 ? (
+                <p className="text-sm font-bold text-muted">Nháp – đủ 4 phần, mở ra đánh dấu "Sẵn sàng" để dùng tạo phòng</p>
               ) : (
                 <p className="flex items-center gap-1 text-sm font-bold text-danger-ink">
                   <TriangleAlert className="size-4" aria-hidden />

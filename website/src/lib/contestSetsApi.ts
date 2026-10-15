@@ -24,6 +24,7 @@ const MESSAGES: [string, string, string][] = [
   ["contest_set_size", "invalid", "Bộ đề quá lớn (mỗi phần tối đa 30 câu, câu hỏi phụ tối đa 5)."],
   ["contest_points_invalid", "invalid", "Điểm sàn khi đúng đang lớn hơn điểm tối đa."],
   ["contest_override_invalid", "invalid", "Thời gian / điểm chỉnh chưa hợp lệ."],
+  ["contest_set_not_ready", "not_ready", "Chưa đánh dấu \"Sẵn sàng\" được: bộ đề phải đủ 4 phần, mỗi phần có câu, mọi câu còn được duyệt. Bỏ chọn \"Sẵn sàng\" để lưu nháp."],
   ["contest_set_invalid", "invalid", "Dữ liệu bộ đề chưa hợp lệ."],
   ["check constraint", "invalid", "Tên bộ đề 2–120 ký tự, không dùng ký tự < >; thời gian / điểm trong khoảng cho phép."],
   ["out of range", "invalid", "Thời gian / điểm chỉnh quá lớn."],
@@ -63,7 +64,6 @@ export interface QuestionSummary {
   piece_sec: number | null;
   media_kind: "image" | "video" | "sign" | null;
   video_sec: number | null;
-  sign_name: string | null;
   basis_label: string | null;
   /** Chỉ có khi "gợi ý theo khu vực": nhãn khu vực khớp. */
   matched?: string[];
@@ -86,11 +86,14 @@ export interface SetItem extends ItemOverrides {
   question: QuestionSummary;
 }
 
+export type SetStatus = "draft" | "ready";
+
 export interface SetDetail {
   id: string;
   title: string;
   area_tags: string[];
   version: number;
+  status: SetStatus;
   created_at: string;
   updated_at: string;
   items: SetItem[];
@@ -102,6 +105,7 @@ export interface SetListRow {
   title: string;
   area_tags: string[];
   version: number;
+  status: SetStatus;
   created_at: string;
   updated_at: string;
   parts: Record<"0" | "1" | "2" | "3" | "4", number>;
@@ -145,6 +149,7 @@ export interface SetInput {
   version?: number;
   title: string;
   area_tags: string[];
+  status: SetStatus;
   items: (Partial<ItemOverrides> & { part: SetPart; question_id: string })[];
 }
 

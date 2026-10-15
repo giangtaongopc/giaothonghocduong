@@ -17,6 +17,7 @@ import {
   type QuestionSummary,
   type SetItem,
   type SetPart,
+  type SetStatus,
   type TeacherTag,
 } from "@/lib/contestSetsApi";
 import { ApiError } from "@/lib/api";
@@ -60,6 +61,7 @@ function Editor({ id }: { id: string }) {
   const [areaTags, setAreaTags] = useState<string[]>([]);
   const [items, setItems] = useState<SetItem[]>([]);
   const [version, setVersion] = useState<number | null>(null);
+  const [status, setStatus] = useState<SetStatus>("draft");
   const [loaded, setLoaded] = useState(isNew);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -81,6 +83,7 @@ function Editor({ id }: { id: string }) {
         setAreaTags(s.area_tags);
         setItems(s.items);
         setVersion(s.version);
+        setStatus(s.status);
       }
       setDirty(false);
       setLoaded(true);
@@ -156,6 +159,7 @@ function Editor({ id }: { id: string }) {
         version: version ?? undefined,
         title: title.trim(),
         area_tags: areaTags,
+        status,
         items: items.map((i) => ({ part: i.part, question_id: i.question_id, ...overridesOf(i) })),
       });
       setDirty(false);
@@ -265,10 +269,26 @@ function Editor({ id }: { id: string }) {
       })}
 
       <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-line bg-white/95 px-4 py-3 backdrop-blur">
+        <label className="flex min-h-11 items-center gap-2 font-bold">
+          <input
+            type="checkbox"
+            className="size-5 accent-ink"
+            checked={status === "ready"}
+            onChange={(e) => {
+              setStatus(e.target.checked ? "ready" : "draft");
+              setDirty(true);
+              setSaved(null);
+            }}
+          />
+          Sẵn sàng tạo phòng thi
+        </label>
         <Button onClick={() => void save()} loading={busy} disabled={!titleOk || (!dirty && !isNew) || (version === null && !isNew)}>
           <Save className="size-5" aria-hidden /> Lưu bộ đề
         </Button>
         {!titleOk && <span className="text-sm text-muted">Đặt tên bộ đề (ít nhất 2 ký tự) để lưu.</span>}
+        {status === "ready" && problems.length > 0 && (
+          <span className="text-sm font-bold text-danger-ink">Bộ đề chưa hợp lệ – máy chủ sẽ không nhận "Sẵn sàng". Bỏ chọn để lưu nháp.</span>
+        )}
         {dirty && titleOk && <span className="text-sm font-bold text-danger-ink">Có thay đổi chưa lưu</span>}
         {saved && <span className="text-sm font-bold text-safe-ink">{saved}</span>}
         {error && (

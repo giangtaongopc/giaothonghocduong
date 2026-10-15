@@ -61,7 +61,9 @@ export function PreviewPanel({ payload, watermark = "Biệt danh học sinh" }: 
       per_seat: true,
     };
   }, [t0, payload]);
-  const view = buildRoundView(item, round, shownNow, mine);
+  const built = buildRoundView(item, round, shownNow, mine);
+  // Giáo viên xem trước: không có đáp án → không chấm, không hiện kết quả (chỉ báo đã ghi nhận)
+  const view = payload.answer_hidden ? { ...built, result: undefined } : built;
 
   const media = [payload.content.media, payload.content.full_image, ...(payload.content.tiles ?? [])];
   const { url, error } = useMediaUrls(media);
@@ -135,6 +137,12 @@ export function PreviewPanel({ payload, watermark = "Biệt danh học sinh" }: 
           <QuestionView key={t0} view={view} nowMs={shownNow} mediaUrl={url} watermark={watermark} onAnswer={answer} />
         </div>
       </div>
+      {payload.answer_hidden && (
+        <p className="rounded-2xl bg-info-soft p-3 text-center text-sm font-bold">
+          {view.phase === "closed" ? (mine ? "Đã ghi nhận câu trả lời. " : "Hết giờ. ") : ""}
+          Đáp án đúng và lời giải thích không gửi tới tài khoản giáo viên trước trận – học sinh thấy khi câu đóng.
+        </p>
+      )}
       <p className="text-center text-sm text-muted">
         Xem trước dùng đúng dữ liệu học sinh nhận theo từng pha. Biệt danh mờ là ví dụ; trong trận là biệt danh của chính học sinh.
       </p>

@@ -103,6 +103,8 @@ export interface ItemPayload {
   min_points: number;
   piece_sec: number | null;
   problems?: string[];
+  /** Xem trước của giáo viên: máy chủ không gửi đáp án / giải thích / căn cứ (contest_teacher_preview). */
+  answer_hidden?: boolean;
 }
 
 export type RoundPhase = "reading" | "answering" | "closed" | "voided";
