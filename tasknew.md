@@ -38,10 +38,15 @@
 - [ ] Đối chiếu pháp lý 6 bài Kiến thức (`lessons.ts` đang `checked: null`).
 - [x] Màn 1 "Ngồi ghế tài xế" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
 - [x] Màn 3 "Đến trường an toàn" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
-- [ ] Chế độ thi đấu: GĐ3 đã lên web 13/10 (chờ bạn duyệt) → GĐ4 → GĐ8 theo `Doc/promptcauhoi.md` (GĐ1, GĐ2 đã lên web; chờ bạn duyệt GĐ2).
+- [ ] Chế độ thi đấu: GĐ3 + nghiệm thu A đã lên web 15/10 (chờ bạn duyệt + chốt B1/B2 + bộ 600 câu) → GĐ4 → GĐ8 theo `Doc/promptcauhoi.md` (GĐ1, GĐ2 đã lên web; chờ bạn duyệt GĐ2).
 - [ ] (Tuỳ chọn) Mô phỏng méo hình gương cầu lồi.
 
 ---
+
+# Chế độ thi đấu – GĐ3 NGHIỆM THU (15/10/2026) – chờ bạn duyệt + trả lời các điểm cần quyết định
+- Bạn yêu cầu (15/10): chứng minh 7 mục A trước khi làm GĐ4; GĐ4 thêm B1–B10. Kết quả A: A1 + A6 KHÔNG ĐẠT lúc đầu → đã sửa (migration 015, commit 1afa349, đã chạy DB thật): giáo viên không còn nhận đáp án / giải thích / căn cứ / tên – mã biển qua API; bộ đề có trạng thái "Sẵn sàng" (chỉ khi đủ 4 phần, câu còn duyệt; trùng câu bị chặn mọi trạng thái); lưu bộ đề từ chối trường lạ. A2–A5, A7 đạt. Test: `npx vitest run supabase/tests/contestSets.test.ts -t "nghiệm thu"` (6 test A1–A6); toàn bộ 550/550. `scripts/security_scan.py` (bản của dự án) HIGH=0; check_content_basis đạt, 0 TODO.
+- Thư mục `Doc/Bộ đề` (bạn để 15/10): bộ 600 câu (PDF Cục CSGT 2025 + Excel lọc + 318 hình). CHƯA nhập kho – cần bạn quyết: tầng nào đưa vào, hình trích từ PDF chính thức có được dùng không (đặc tả mục 6), câu biển báo chương V có được làm Phần 1 khi chưa có QCVN 41:2024, câu chỉ có chữ (chương I–II) xếp vào đâu, tên người đối chiếu. Thư mục này chưa commit (17 MB, tài liệu của Cục CSGT).
+- GĐ4 cần bạn chốt: B1 (tài khoản học sinh KHÔNG lưu họ tên thật – đề xuất hiện mã học sinh + lớp + biệt danh), B2 (đề xuất gắn tài khoản vào thành viên đội + chọn "Ai thi phần này?" mỗi phần).
 
 # Chế độ thi đấu – GĐ3 "Bộ đề & giáo viên" ĐÃ LÀM 13/10/2026 (đã lên web, chờ bạn duyệt)
 - Nhánh `thi-dau/gd3-bo-de`, đã gộp main. SQL `014_contest_sets.sql`: Claude chạy thử trong giao dịch rồi huỷ, sau đó chạy thật (13/10). Edge Function `contest-media` deploy lại (giáo viên xem được hình / video ĐÃ DUYỆT khi xem trước).
