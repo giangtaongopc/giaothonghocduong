@@ -59,11 +59,14 @@
 @layer base {
   html {
     color-scheme: light;
+    color-scheme: only light;
     -webkit-text-size-adjust: 100%;
     scroll-padding-top: 5rem;
+    min-height: 100%;
   }
   body {
     @apply bg-white font-sans text-base text-ink antialiased;
+    min-height: 100vh;
     min-height: 100dvh;
   }
   h1, h2, h3 {
