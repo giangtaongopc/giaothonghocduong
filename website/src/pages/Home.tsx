@@ -177,7 +177,7 @@ export default function Home() {
 /** Dải đường trang trí ở chân hero. */
 function RoadStrip() {
   return (
-    <div aria-hidden className="relative h-14 bg-[#4A5160]">
+    <div aria-hidden className="relative hidden h-14 bg-[#4A5160] md:block">
       <div className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 bg-[repeating-linear-gradient(90deg,#fff_0_36px,transparent_36px_64px)] opacity-90" />
     </div>
   );

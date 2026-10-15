@@ -45,6 +45,29 @@ function storyTexts(c: VehicleContent): StepText[] {
   ];
 }
 
+function StepCard({ text, className = "" }: { text: StepText; className?: string }) {
+  return (
+    <article
+      className={`w-full max-w-md rounded-[var(--radius-card)] border-2 bg-white/95 p-5 shadow-[var(--shadow-pop)] backdrop-blur md:p-6 ${
+        text.danger ? "border-danger/50" : "border-line"
+      } ${className}`}
+    >
+      <p className="text-sm font-bold uppercase tracking-wide text-muted">{text.eyebrow}</p>
+      <h2 className="mt-1 text-2xl">{text.title}</h2>
+      <p className="mt-2 text-[17px] leading-relaxed">{text.body}</p>
+      {text.legend && (
+        <ul className="mt-3 flex flex-wrap gap-3 text-sm font-bold">
+          {text.legend.map((l) => (
+            <li key={l.label} className="inline-flex items-center gap-2">
+              <span className={`h-1.5 w-6 rounded ${l.color === "primary" ? "bg-primary" : "bg-danger"}`} aria-hidden /> {l.label}
+            </li>
+          ))}
+        </ul>
+      )}
+    </article>
+  );
+}
+
 export default function BlindSpot() {
   const { xe } = useParams();
   if (xe !== undefined && !isBigVehicleId(xe)) return <Navigate to="/chuyen-de/diem-mu" replace />;
@@ -145,6 +168,9 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
           <div className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-sm font-bold shadow md:hidden" aria-hidden>
             {step + 1}/{stepCount}
           </div>
+          <div className="absolute inset-x-3 bottom-3 z-10 md:hidden">
+            <StepCard text={texts[step]} className="max-h-[55svh] overflow-y-auto overscroll-contain" />
+          </div>
         </div>
 
         <div key={id} className="relative -mt-[calc(100svh-4rem)]">
@@ -155,26 +181,11 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
                 refs.current[i] = el;
               }}
               data-step={i}
-              className={`flex min-h-[85svh] items-end px-4 pb-12 md:items-center md:px-8 md:pb-0 ${i === 0 ? "pt-[30svh]" : ""}`}
+              className={`min-h-[85svh] px-4 md:flex md:items-center md:px-8 ${i === 0 ? "pt-[30svh]" : ""}`}
             >
-              <article
-                className={`max-h-[70svh] w-full max-w-md overflow-y-auto overscroll-contain rounded-[var(--radius-card)] border-2 bg-white/95 p-5 shadow-[var(--shadow-pop)] backdrop-blur md:max-h-none md:overflow-visible md:p-6 ${
-                  t.danger ? "border-danger/50" : "border-line"
-                }`}
-              >
-                <p className="text-sm font-bold uppercase tracking-wide text-muted">{t.eyebrow}</p>
-                <h2 className="mt-1 text-2xl">{t.title}</h2>
-                <p className="mt-2 text-[17px] leading-relaxed">{t.body}</p>
-                {t.legend && (
-                  <ul className="mt-3 flex flex-wrap gap-3 text-sm font-bold">
-                    {t.legend.map((l) => (
-                      <li key={l.label} className="inline-flex items-center gap-2">
-                        <span className={`h-1.5 w-6 rounded ${l.color === "primary" ? "bg-primary" : "bg-danger"}`} aria-hidden /> {l.label}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </article>
+              <div className="hidden w-full md:flex">
+                <StepCard text={t} />
+              </div>
             </div>
           ))}
           <div className="h-[20svh]" aria-hidden />
