@@ -1,9 +1,10 @@
 import { Suspense, useEffect } from "react";
 import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useMatch } from "react-router";
-import { BookOpen, EyeOff, Gamepad2, House, Trophy, UserRound, LogIn } from "lucide-react";
+import { BookOpen, EyeOff, Gamepad2, House, Swords, Trophy, UserRound, LogIn } from "lucide-react";
 import { SITE } from "@/lib/site";
 import { isDemoMode } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
+import { isStaffRole } from "@/lib/api";
 import { Container, HazardBar, Spinner } from "@/components/ui";
 
 const NAV = [
@@ -13,6 +14,12 @@ const NAV = [
   { to: "/choi", label: "Chơi", icon: Gamepad2 },
   { to: "/xep-hang", label: "Thành tích", icon: Trophy },
 ];
+
+/** Menu: thêm "Thi đấu" – giáo viên / quản trị tới danh sách phòng thi, học sinh tới trang vào phòng. */
+function useNav() {
+  const { profile } = useAuth();
+  return [...NAV, { to: isStaffRole(profile?.role) ? "/giao-vien/phong" : "/thi", label: "Thi đấu", icon: Swords, end: false }];
+}
 
 function Logo() {
   return (
@@ -59,6 +66,7 @@ export function Layout() {
   const { pathname } = useLocation();
 
   const { profile } = useAuth();
+  const nav = useNav();
 
   useEffect(() => {
     document.body.style.overflow = inGame ? "hidden" : "";
@@ -91,7 +99,7 @@ export function Layout() {
           <Logo />
           <nav aria-label="Điều hướng chính" className="hidden md:block">
             <ul className="flex items-center gap-1">
-              {NAV.map((n) => (
+              {nav.map((n) => (
                 <li key={n.to}>
                   <NavLink
                     to={n.to}
@@ -120,8 +128,8 @@ export function Layout() {
 
       {/* Thanh tab dưới cùng cho điện thoại */}
       <nav aria-label="Điều hướng nhanh" className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
-        <ul className="grid grid-cols-5">
-          {NAV.map((n) => (
+        <ul className="grid grid-cols-6">
+          {nav.map((n) => (
             <li key={n.to}>
               <NavLink
                 to={n.to}
