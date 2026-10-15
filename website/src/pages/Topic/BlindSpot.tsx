@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
-import { ArrowDown, ArrowRight, ArrowUp, BookOpen, ChevronDown, Gamepad2, Lightbulb, Scale } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, BookOpen, ChevronDown, ChevronRight, Gamepad2, Info, Lightbulb, Scale } from "lucide-react";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { VehicleDiagram } from "@/game/components/VehicleDiagram";
 import { VehicleIcon } from "@/game/components/VehicleIcon";
@@ -45,25 +45,31 @@ function storyTexts(c: VehicleContent): StepText[] {
   ];
 }
 
-function StepCard({ text, className = "" }: { text: StepText; className?: string }) {
+function StepCard({ text, className = "", action, collapsed = false, id }: { text: StepText; className?: string; action?: ReactNode; collapsed?: boolean; id?: string }) {
   return (
     <article
-      className={`w-full max-w-md rounded-[var(--radius-card)] border-2 bg-white/95 p-4 shadow-[var(--shadow-pop)] backdrop-blur sm:p-5 md:p-6 ${
+      id={id}
+      className={`relative w-full max-w-md border-2 bg-white/95 shadow-[var(--shadow-pop)] backdrop-blur ${
         text.danger ? "border-danger/50" : "border-line"
-      } ${className}`}
+      } ${collapsed ? "max-h-12 rounded-full p-0" : "rounded-[var(--radius-card)] p-4 sm:p-5 md:p-6"} ${className}`}
     >
-      <p className="text-xs font-bold uppercase tracking-wide text-muted sm:text-sm">{text.eyebrow}</p>
-      <h2 className="mt-1 text-xl sm:text-2xl">{text.title}</h2>
-      <p className="mt-2 text-[15px] leading-relaxed sm:text-[17px]">{text.body}</p>
-      {text.legend && (
-        <ul className="mt-2 flex flex-wrap gap-3 text-sm font-bold sm:mt-3">
-          {text.legend.map((l) => (
-            <li key={l.label} className="inline-flex items-center gap-2">
-              <span className={`h-1.5 w-6 rounded ${l.color === "primary" ? "bg-primary" : "bg-danger"}`} aria-hidden /> {l.label}
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="flex items-center justify-between gap-2">
+        <p aria-hidden={collapsed} className={`text-xs font-bold uppercase tracking-wide text-muted transition-opacity sm:text-sm ${collapsed ? "opacity-0" : ""}`}>{text.eyebrow}</p>
+        {action}
+      </div>
+      <div aria-hidden={collapsed} className={`transition-opacity ${collapsed ? "pointer-events-none opacity-0" : ""}`}>
+        <h2 className="mt-1 text-xl sm:text-2xl">{text.title}</h2>
+        <p className="mt-2 text-[15px] leading-relaxed sm:text-[17px]">{text.body}</p>
+        {text.legend && (
+          <ul className="mt-2 flex flex-wrap gap-3 text-sm font-bold sm:mt-3">
+            {text.legend.map((l) => (
+              <li key={l.label} className="inline-flex items-center gap-2">
+                <span className={`h-1.5 w-6 rounded ${l.color === "primary" ? "bg-primary" : "bg-danger"}`} aria-hidden /> {l.label}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </article>
   );
 }
@@ -79,6 +85,7 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
   const texts = useMemo(() => storyTexts(content), [content]);
   const stepCount = storySteps(id).length;
   const [step, setStep] = useState(0);
+  const [detailsCollapsed, setDetailsCollapsed] = useState(false);
   const [shown, setShown] = useState(id);
   const [reduced] = useState(prefersReducedMotion);
   const refs = useRef<(HTMLDivElement | null)[]>([]);
@@ -179,7 +186,29 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
             {step + 1}/{stepCount}
           </div>
           <div className="absolute inset-x-3 bottom-3 z-10 flex flex-col items-end gap-2 md:hidden">
-            <StepCard text={texts[step]} className="max-h-[62svh] overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]" />
+            <div className={`relative overflow-hidden transition-[width,max-height] duration-300 ease-out motion-reduce:transition-none ${detailsCollapsed ? "h-12 w-12 max-h-12" : "w-full max-w-md max-h-[62svh]"}`}>
+              <StepCard
+                text={texts[step]}
+                collapsed={detailsCollapsed}
+                id="blind-spot-step-description"
+                className={`${detailsCollapsed ? "overflow-hidden" : "max-h-[62svh] overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]"}`}
+                action={
+                  <button
+                    type="button"
+                    onClick={() => setDetailsCollapsed((collapsed) => !collapsed)}
+                    aria-label={detailsCollapsed ? "Mở phần mô tả tình huống" : "Thu gọn phần mô tả tình huống"}
+                    aria-controls="blind-spot-step-description"
+                    aria-expanded={!detailsCollapsed}
+                    title={detailsCollapsed ? "Mở phần mô tả tình huống" : "Thu gọn phần mô tả tình huống"}
+                    className={`z-10 inline-flex shrink-0 items-center justify-center rounded-full bg-cream text-ink hover:bg-primary focus-visible:outline-info ${
+                      detailsCollapsed ? "absolute inset-0 m-auto size-12 border-2 border-ink bg-white shadow-[var(--shadow-card)]" : "size-9"
+                    }`}
+                  >
+                    {detailsCollapsed ? <Info className="size-6" aria-hidden /> : <ChevronRight className="size-5" aria-hidden />}
+                  </button>
+                }
+              />
+            </div>
             <nav aria-label="Điều hướng các bước điểm mù" className="flex w-full items-center justify-between gap-2">
               <button
                 type="button"
