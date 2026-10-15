@@ -48,15 +48,15 @@ function storyTexts(c: VehicleContent): StepText[] {
 function StepCard({ text, className = "" }: { text: StepText; className?: string }) {
   return (
     <article
-      className={`w-full max-w-md rounded-[var(--radius-card)] border-2 bg-white/95 p-5 shadow-[var(--shadow-pop)] backdrop-blur md:p-6 ${
+      className={`w-full max-w-md rounded-[var(--radius-card)] border-2 bg-white/95 p-4 shadow-[var(--shadow-pop)] backdrop-blur sm:p-5 md:p-6 ${
         text.danger ? "border-danger/50" : "border-line"
       } ${className}`}
     >
-      <p className="text-sm font-bold uppercase tracking-wide text-muted">{text.eyebrow}</p>
-      <h2 className="mt-1 text-2xl">{text.title}</h2>
-      <p className="mt-2 text-[17px] leading-relaxed">{text.body}</p>
+      <p className="text-xs font-bold uppercase tracking-wide text-muted sm:text-sm">{text.eyebrow}</p>
+      <h2 className="mt-1 text-xl sm:text-2xl">{text.title}</h2>
+      <p className="mt-2 text-[15px] leading-relaxed sm:text-[17px]">{text.body}</p>
       {text.legend && (
-        <ul className="mt-3 flex flex-wrap gap-3 text-sm font-bold">
+        <ul className="mt-2 flex flex-wrap gap-3 text-sm font-bold sm:mt-3">
           {text.legend.map((l) => (
             <li key={l.label} className="inline-flex items-center gap-2">
               <span className={`h-1.5 w-6 rounded ${l.color === "primary" ? "bg-primary" : "bg-danger"}`} aria-hidden /> {l.label}
@@ -179,7 +179,7 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
             {step + 1}/{stepCount}
           </div>
           <div className="absolute inset-x-3 bottom-3 z-10 flex flex-col items-end gap-2 md:hidden">
-            <StepCard text={texts[step]} className="max-h-[55svh] overflow-y-auto overscroll-contain" />
+            <StepCard text={texts[step]} className="max-h-[62svh] overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]" />
             <nav aria-label="Điều hướng các bước điểm mù" className="flex w-full items-center justify-between gap-2">
               <button
                 type="button"
