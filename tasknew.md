@@ -1,8 +1,10 @@
-# VIỆC CẦN LÀM TIẾP (cập nhật 13/10/2026)
+# VIỆC CẦN LÀM TIẾP (cập nhật 16/10/2026)
 
 ### Bạn / thầy cô cần làm
 - [x] **Chế độ thi đấu GĐ2 – nơi lưu hình / video: ĐÃ CHỌN A (R2) 13/10.** R2 đã kích hoạt, bucket riêng tư `thoat-diem-mu-media` (tắt truy cập công khai), token chỉ "Đọc và ghi đối tượng" cho đúng bucket này, 4 secret R2 đã có trên Supabase (Claude kiểm tra tên + tên bucket khớp). Dự án khác (vd. công nghệ nhà nông): tạo bucket + token RIÊNG, không dùng quyền "quản trị".
 - [ ] **Chế độ thi đấu GĐ2 – thử trên web**: vào /admin → "Kho đề thi đấu" → quét mã QR bằng Google/Microsoft Authenticator (lần đầu) → thử thêm nhãn, tải hình (R2 chạy 13/10), thêm biển / câu hỏi, Nhập file (tải mẫu Excel), Duyệt, Xem trước điện thoại, Kiểm tra căn cứ, "Nhật ký hệ thống". Admin khác: bật quyền "Kho đề thi đấu" / "Duyệt nội dung thi đấu" / "Xem nhật ký hệ thống" ở mục "Quản trị viên".
+- [ ] **Nạp bộ 600 câu** (làm trước khi thử GĐ4): /admin → Kho đề thi đấu → Nhập file → Câu hỏi → tệp `Doc/Bộ đề/nhap-kho-bo-600.xlsx` + chọn TẤT CẢ hình trong `Doc/Bộ đề/img` → Nguồn "Hình trong bộ 600 câu hỏi sát hạch (Cục CSGT)" → giữ tick "Duyệt luôn" → Kiểm tra → Nhập vào kho (tải ~293 hình, vài phút, giữ tab mở).
+- [ ] **Thử GĐ4** (1 tài khoản giáo viên + 2–4 tài khoản 12TN11, 2–4 tab ẩn danh / điện thoại): Tài khoản học sinh → ghi họ tên vài em → Bộ đề thi đấu → tạo bộ đề đủ 4 phần (Gợi ý theo khu vực) → tick "Sẵn sàng" → Lưu → "Tạo phòng thi" → In phiếu mã chỗ + QR → mỗi tab học sinh vào /thi nhập mã → giáo viên "Cho vào" → học sinh "Sẵn sàng" → thử: nhập sai 5 lần (bị chặn → gỡ chặn), mở tài khoản đó ở tab khác (đổi máy → Mã vào lại → Xác nhận máy mới), Mời ra, Tạo đường dẫn máy chiếu → Bỏ qua người vắng → Bắt đầu (đếm ngược).
 - [x] **Duyệt 2 câu mẫu Phần 3** (13/10): `MAU-P3-01` (sắp xếp) + `MAU-P3-02` (ghép màu đèn) ĐÃ DUYỆT. Lưu ý: `MAU-P3-02` ghi ngày đối chiếu **10/12/2026** (ngày tương lai – có lẽ gõ nhầm ngày/tháng của 12/10); nên sửa lại thành ngày thật rồi duyệt lại. Người đối chiếu đang ghi "admin" – nên ghi tên thầy cô thật.
 - [ ] **Chế độ thi đấu GĐ3 – thử trên web**: Góc thầy cô (/giao-vien) → "Bộ đề thi đấu" → Tạo bộ đề mới → thêm câu Phần 3 (sau khi đã duyệt 2 câu mẫu), bấm "Xem trước", "Thời gian & điểm", "Gợi ý bộ đề theo khu vực", Lưu → thấy báo "Phần 1, 2, 4 chưa có câu" (đúng, vì kho chưa có câu duyệt cho các phần đó).
 - [ ] **Gửi trích đoạn** để nhập kho thật: QCVN 41:2024/BGTVT (mã, nhóm, tên, ý nghĩa + hình biển – tối thiểu 20 biển), bộ 600 câu (số câu + nội dung cho Phần 2, 4), khuyến cáo Cục CSGT (đường dẫn văn bản chính thức).
@@ -38,10 +40,18 @@
 - [ ] Đối chiếu pháp lý 6 bài Kiến thức (`lessons.ts` đang `checked: null`).
 - [x] Màn 1 "Ngồi ghế tài xế" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
 - [x] Màn 3 "Đến trường an toàn" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
-- [ ] Chế độ thi đấu: GĐ3 + nghiệm thu A đã lên web 15/10 (chờ bạn duyệt + chốt B1/B2 + bộ 600 câu) → GĐ4 → GĐ8 theo `Doc/promptcauhoi.md` (GĐ1, GĐ2 đã lên web; chờ bạn duyệt GĐ2).
+- [ ] Chế độ thi đấu: GĐ4 đã lên web 16/10 (chờ bạn nạp bộ 600 câu + thử + duyệt) → GĐ5 → GĐ8 theo `Doc/promptcauhoi.md` (GĐ1, GĐ2 đã lên web; chờ bạn duyệt GĐ2).
 - [ ] (Tuỳ chọn) Mô phỏng méo hình gương cầu lồi.
 
 ---
+
+# Chế độ thi đấu – GĐ4 "Phòng thi & bảo mật vào phòng" ĐÃ LÀM 15–16/10/2026 (đã lên web, chờ bạn thử + duyệt)
+- Bạn chốt 15/10: duyệt GĐ3; B1 = mã học sinh + CÓ họ tên thật (giáo viên ghi, chỉ giáo viên trường / quản trị thấy); B2 theo đề xuất; bộ 600 câu: không đưa thư mục lên git, nạp dữ liệu vào database, KHÔNG qua bước duyệt (tài liệu của Bộ).
+- Bộ 600 câu: migration 016 (nguồn hình `bo600`, câu biển báo dùng hình của câu, Phần 4 được chỉ có chữ, 16 nhãn, Nhập file "duyệt luôn"), commit d054c7a. Claude đối chiếu 476/476 đáp án với gạch chân trong PDF (469 tự động + 7 xem tay). Tệp nhập `Doc/Bộ đề/nhap-kho-bo-600.xlsx` = 465 câu (P1 177, P2 114, P4 174; bỏ 124 câu "Bỏ" + 11 câu đáp án > 300 ký tự); câu 362 dùng hình ghép `img/c362_ghep.png`. CHƯA NẠP (16/10: kho chưa có câu B600).
+- GĐ4: migration 017 (chạy thử rồi chạy thật 15/10), commit cdc3f80; Edge Function `contest-media` deploy lại (action `room_media`). Trang: /giao-vien/phong (danh sách), /giao-vien/phong/moi, /giao-vien/phong/:id (điều hành), /thi (học sinh vào phòng), /thi/phong/:id, /may-chieu. "Tài khoản học sinh" có cột Họ tên + "Dán họ tên". Trang Quyền riêng tư + PRIVACY.md đã ghi việc lưu họ tên thật.
+- Test: 577/577 (contestRooms.test.ts 20 test: 4 test chống vào phòng của đặc tả + B9); thử phá 2 quy tắc → 5 test báo đỏ (test có tác dụng); tranh chấp chỗ đồng thời chạy trên DB thật: chỉ 1 người nhận được, người kia chờ khoá 8 giây rồi bị từ chối (supabase/tests/live/seat-race.md). security_scan HIGH=0, check_content_basis đạt.
+- Ngưỡng: sai mã 5 lần/10 phút/tài khoản · 60/10 phút/phòng (chỉ chặn tài khoản đã sai ở phòng đó) · 300/10 phút/IP; mã chỗ hết hạn 12 giờ; mã vào lại 10 phút; mã máy chiếu mặc định 6 giờ (1–24); đếm ngược 5 giây.
+- CHƯA làm (GĐ5): giao câu, trả lời, chấm điểm, tạm dừng, xin đường dẫn hình lúc thi cho học sinh.
 
 # Chế độ thi đấu – GĐ3 NGHIỆM THU (15/10/2026) – chờ bạn duyệt + trả lời các điểm cần quyết định
 - Bạn yêu cầu (15/10): chứng minh 7 mục A trước khi làm GĐ4; GĐ4 thêm B1–B10. Kết quả A: A1 + A6 KHÔNG ĐẠT lúc đầu → đã sửa (migration 015, commit 1afa349, đã chạy DB thật): giáo viên không còn nhận đáp án / giải thích / căn cứ / tên – mã biển qua API; bộ đề có trạng thái "Sẵn sàng" (chỉ khi đủ 4 phần, câu còn duyệt; trùng câu bị chặn mọi trạng thái); lưu bộ đề từ chối trường lạ. A2–A5, A7 đạt. Test: `npx vitest run supabase/tests/contestSets.test.ts -t "nghiệm thu"` (6 test A1–A6); toàn bộ 550/550. `scripts/security_scan.py` (bản của dự án) HIGH=0; check_content_basis đạt, 0 TODO.

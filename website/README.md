@@ -77,6 +77,25 @@ Thông số tốc độ, khoảng cách trong mô phỏng là **thông số trò
 - **Không cấp quyền bảng nào** cho anon/authenticated: học sinh chỉ xem câu qua `contest_my_state` / `contest_get_round`.
 - Realtime: kênh private `contest:<room_id>`, client chỉ gửi presence.
 
+**GĐ4 – phòng thi & bảo mật vào phòng** (`017_contest_rooms.sql`; trang `/giao-vien/phong`, `/thi`, `/may-chieu`):
+- Tạo phòng từ bộ đề "Sẵn sàng" của mình: câu hỏi CHÉP CỐ ĐỊNH vào phòng; 2–4 đội; đủ thiết bị (4 chỗ/đội, phần = chỗ,
+  giáo viên đổi được) hoặc ít thiết bị (1 máy/đội, 1–4 thành viên gắn tài khoản cùng trường).
+- Mã phòng 6 ký tự + mã chỗ 8 ký tự từ bảng 31 ký tự không gây nhầm (bỏ 0 O 1 I L), ngẫu nhiên an toàn
+  (`contest_random_code`), dùng 1 lần, hết hạn 12 giờ; database chỉ lưu `sha256(pepper | loại | mã)` – pepper trong
+  Supabase Vault (`contest_token_pepper`). Phiếu in kèm QR (`/thi#p=…&c=…`, phần # không gửi lên máy chủ web).
+- Vào phòng = tài khoản mã học sinh CÙNG TRƯỜNG + mã chỗ → phòng chờ (giáo viên thấy mã HS, lớp, họ tên thật, biệt danh)
+  hoặc tự duyệt. Nhận chỗ là một câu UPDATE có điều kiện (`contest_seat_take`) + unique (phòng, tài khoản).
+- Giới hạn thử (sai mã): tài khoản 5 lần / 10 phút · phòng 60 lần / 10 phút (chỉ chặn tài khoản đã sai ở phòng đó) ·
+  IP 300 lần / 10 phút; giáo viên gỡ chặn. Hàm vào phòng trả kết quả thay vì raise để lần sai được ghi lại.
+- Vào lại: cùng máy (mã thiết bị trong trình duyệt) → vào ngay; máy khác → mã vào lại 6 ký tự (10 phút, 1 lần) + giáo
+  viên xác nhận, máy cũ thấy "đang dùng trên thiết bị khác". Mời ra (bắt buộc lý do) → chặn khỏi phòng.
+- Cổng sẵn sàng (tải trước hình / video của phần qua `contest-media` action `room_media`), bỏ qua người vắng (bắt buộc
+  lý do; ít thiết bị = cả đội ở phần đó), bắt đầu → KHOÁ phòng, đếm ngược theo giờ server (`src/contest/clock.ts`).
+- Máy chiếu `/may-chieu#t=<mã xem 24 ký tự>` (không cần đăng nhập, 1–24 giờ, huỷ được): tên phòng, đội, biệt danh, điểm.
+- Họ tên thật học sinh (`student_names`): giáo viên của trường ghi ở "Tài khoản học sinh"; chỉ giáo viên trường / quản trị thấy.
+- Test: `supabase/tests/contestRooms.test.ts` (20 test chống vào phòng + B9); tranh chấp chỗ đồng thời chạy trên DB thật
+  (`supabase/tests/live/seat-race.md`).
+
 **GĐ3 – bộ đề & giáo viên** (`014_contest_sets.sql`, trang `/giao-vien/bo-de`):
 - Giáo viên / quản trị (không cần quyền kho đề) chỉ đọc câu **ĐÃ DUYỆT**; danh sách câu không kèm đáp án, chỉ xem trước
   từng câu mới thấy (`contest_teacher_preview`, áp luôn phần chỉnh chưa lưu).
