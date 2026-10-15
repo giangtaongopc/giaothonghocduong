@@ -1,6 +1,6 @@
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useMatch } from "react-router";
-import { BookOpen, EyeOff, Gamepad2, House, Swords, Trophy, UserRound, LogIn } from "lucide-react";
+import { BookOpen, EyeOff, Gamepad2, House, LogIn, Menu, Swords, Trophy, UserRound, X } from "lucide-react";
 import { SITE } from "@/lib/site";
 import { isDemoMode } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
@@ -29,7 +29,7 @@ function Logo() {
         <circle cx="32" cy="38" r="9" fill="#FFC20E" stroke="#1F2A44" strokeWidth="4" />
         <circle cx="32" cy="38" r="3.5" fill="#1F2A44" />
       </svg>
-      <span className="text-lg leading-none">{SITE.name}</span>
+      <span className="max-w-[5rem] text-sm leading-tight sm:max-w-none sm:text-lg sm:leading-none">{SITE.name}</span>
     </Link>
   );
 }
@@ -38,21 +38,26 @@ function AccountButton() {
   const { user, profile, loading } = useAuth();
   if (isDemoMode)
     return (
-      <span className="rounded-full bg-white/70 px-3 py-1.5 text-sm font-bold" title="Chưa kết nối máy chủ: chơi được nhưng không lưu điểm">
-        Chế độ demo
+      <span className="rounded-full bg-white/70 px-2.5 py-1.5 text-sm font-bold sm:px-3" title="Chưa kết nối máy chủ: chơi được nhưng không lưu điểm">
+        <span className="sm:hidden">Demo</span>
+        <span className="hidden sm:inline">Chế độ demo</span>
       </span>
     );
   if (loading) return <span className="h-10 w-24" aria-hidden />;
   if (!user)
     return (
-      <Link to="/dang-nhap" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-4 font-bold text-white hover:bg-[#121a2e]">
-        <LogIn className="size-5" aria-hidden /> Đăng nhập
+      <Link
+        to="/dang-nhap"
+        aria-label="Đăng nhập"
+        className="inline-flex size-11 items-center justify-center gap-2 rounded-full bg-ink px-0 font-bold text-white hover:bg-[#121a2e] sm:size-auto sm:px-4"
+      >
+        <LogIn className="size-5" aria-hidden /> <span className="sr-only sm:not-sr-only">Đăng nhập</span>
       </Link>
     );
   return (
-    <Link to="/ho-so" className="inline-flex min-h-11 max-w-44 items-center gap-2 rounded-full bg-white px-3 font-bold hover:bg-cream">
+    <Link to="/ho-so" className="inline-flex min-h-11 max-w-[5.5rem] items-center gap-1.5 rounded-full bg-white px-1.5 font-bold hover:bg-cream sm:max-w-44 sm:gap-2 sm:px-3">
       <UserRound className="size-5 shrink-0" aria-hidden />
-      <span className="truncate">{profile?.display_name ?? "Hồ sơ"}</span>
+      <span className="max-w-12 truncate text-sm sm:max-w-none sm:text-base">{profile?.display_name ?? "Hồ sơ"}</span>
     </Link>
   );
 }
@@ -67,10 +72,15 @@ export function Layout() {
 
   const { profile } = useAuth();
   const nav = useNav();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     document.body.style.overflow = inGame ? "hidden" : "";
   }, [inGame]);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
 
   // Học sinh mới được cấp tài khoản: phải đổi mật khẩu + đặt biệt danh trước khi dùng web
   if (profile?.must_change_password && pathname !== "/doi-mat-khau" && pathname !== "/quyen-rieng-tu") {
@@ -95,9 +105,9 @@ export function Layout() {
         Bỏ qua đến nội dung chính
       </a>
       <header className="no-print sticky top-0 z-40 bg-primary shadow-[0_2px_0_rgb(31_42_68/0.12)]">
-        <Container className="flex h-16 items-center justify-between gap-4">
+        <Container className="relative flex min-h-16 items-center justify-between gap-2 py-2 sm:gap-4">
           <Logo />
-          <nav aria-label="Điều hướng chính" className="hidden md:block">
+          <nav aria-label="Điều hướng chính" className="hidden lg:block">
             <ul className="flex items-center gap-1">
               {nav.map((n) => (
                 <li key={n.to}>
@@ -105,7 +115,7 @@ export function Layout() {
                     to={n.to}
                     end={n.end}
                     className={({ isActive }) =>
-                      `inline-flex min-h-11 items-center rounded-full px-4 font-bold ${isActive ? "bg-white text-ink" : "hover:bg-white/50"}`
+                      `inline-flex min-h-11 items-center rounded-full px-3 font-bold ${isActive ? "bg-white text-ink" : "hover:bg-white/50"}`
                     }
                   >
                     {n.label}
@@ -114,11 +124,50 @@ export function Layout() {
               ))}
             </ul>
           </nav>
-          <AccountButton />
+          <div className="flex shrink-0 items-center gap-2">
+            <AccountButton />
+            <button
+              type="button"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-ink hover:bg-cream focus-visible:outline-info lg:hidden"
+              aria-label={menuOpen ? "Đóng menu" : "Mở menu"}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-navigation"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              {menuOpen ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
+            </button>
+          </div>
+          {menuOpen && (
+            <nav
+              id="mobile-navigation"
+              aria-label="Điều hướng chính"
+              className="absolute inset-x-4 top-full z-50 mt-2 rounded-2xl border border-line bg-white p-3 shadow-[var(--shadow-pop)] lg:hidden"
+            >
+              <ul className="grid grid-cols-2 gap-2">
+                {nav.map((n) => (
+                  <li key={n.to}>
+                    <NavLink
+                      to={n.to}
+                      end={n.end}
+                      onClick={() => setMenuOpen(false)}
+                      className={({ isActive }) =>
+                        `flex min-h-12 items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold ${
+                          isActive ? "bg-primary text-ink" : "bg-cream/70 text-ink hover:bg-primary-soft"
+                        }`
+                      }
+                    >
+                      <n.icon className="size-5 shrink-0" aria-hidden />
+                      <span>{n.label}</span>
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
         </Container>
       </header>
 
-      <main id="main" className="flex-1 pb-24 md:pb-0">
+      <main id="main" className="flex-1">
         <Suspense key={pathname} fallback={<Spinner />}>
           <Outlet />
         </Suspense>
@@ -126,31 +175,6 @@ export function Layout() {
 
       <Footer />
 
-      {/* Thanh tab dưới cùng cho điện thoại */}
-      <nav aria-label="Điều hướng nhanh" className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
-        <ul className="grid grid-cols-6">
-          {nav.map((n) => (
-            <li key={n.to}>
-              <NavLink
-                to={n.to}
-                end={n.end}
-                className={({ isActive }) =>
-                  `flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-bold ${isActive ? "text-ink" : "text-muted"}`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <span className={`flex h-8 w-12 items-center justify-center rounded-full ${isActive ? "bg-primary" : ""}`}>
-                      <n.icon className="size-5" aria-hidden />
-                    </span>
-                    {n.label}
-                  </>
-                )}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
     </div>
   );
 }

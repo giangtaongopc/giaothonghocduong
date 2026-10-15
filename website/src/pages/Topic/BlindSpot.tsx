@@ -133,7 +133,7 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
       </header>
 
       <section ref={story} className="relative scroll-mt-16" aria-label={`Câu chuyện điểm mù – ${content.name}`}>
-        <div className="sticky top-16 h-[calc(100svh-8rem)] overflow-hidden md:h-[calc(100svh-4rem)]">
+        <div className="sticky top-16 h-[calc(100svh-4rem)] overflow-hidden">
           <SafeCanvas className="h-full w-full" fallback={fallback} label={`Mô hình 3D ${content.phrase} và các vùng mù`}>
             <StoryScene vehicle={id} step={step} reducedMotion={reduced} />
           </SafeCanvas>
@@ -147,7 +147,7 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
           </div>
         </div>
 
-        <div key={id} className="relative -mt-[calc(100svh-8rem)] md:-mt-[calc(100svh-4rem)]">
+        <div key={id} className="relative -mt-[calc(100svh-4rem)]">
           {texts.map((t, i) => (
             <div
               key={i}
@@ -155,10 +155,10 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
                 refs.current[i] = el;
               }}
               data-step={i}
-              className={`flex min-h-[85svh] items-end px-4 pb-6 md:items-center md:px-8 md:pb-0 ${i === 0 ? "pt-[30svh]" : ""}`}
+              className={`flex min-h-[85svh] items-end px-4 pb-12 md:items-center md:px-8 md:pb-0 ${i === 0 ? "pt-[30svh]" : ""}`}
             >
               <article
-                className={`w-full max-w-md rounded-[var(--radius-card)] border-2 bg-white/95 p-5 shadow-[var(--shadow-pop)] backdrop-blur md:p-6 ${
+                className={`max-h-[70svh] w-full max-w-md overflow-y-auto overscroll-contain rounded-[var(--radius-card)] border-2 bg-white/95 p-5 shadow-[var(--shadow-pop)] backdrop-blur md:max-h-none md:overflow-visible md:p-6 ${
                   t.danger ? "border-danger/50" : "border-line"
                 }`}
               >
