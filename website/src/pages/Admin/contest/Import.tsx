@@ -85,7 +85,12 @@ export default function Import() {
       const p = prepareImport(entity, table, { tags, files: files.map((f) => f.name) });
       setPrepared(p);
       setStage("checked");
-      if (p.headerErrors.length > 0 || p.rows.length === 0 || p.rows.some((r) => r.errors.length > 0)) return;
+      if (p.headerErrors.length === 0 && p.rows.length === 0) {
+        // Chỉ có dòng tiêu đề / dòng gợi ý (↳) – thường là chọn nhầm TỆP MẪU vừa tải về
+        setError(`Tệp “${dataName}” không có dòng dữ liệu nào (chỉ có dòng tiêu đề / dòng gợi ý của tệp mẫu). Kiểm tra lại có chọn nhầm tệp mẫu không.`);
+        return;
+      }
+      if (p.headerErrors.length > 0 || p.rows.some((r) => r.errors.length > 0)) return;
       if (p.rows.length > 500) {
         setError("Mỗi lần nhập tối đa 500 dòng – chia tệp ra.");
         return;
