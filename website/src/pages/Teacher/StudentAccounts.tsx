@@ -4,7 +4,7 @@
 // SECURITY: quyền kiểm tra ở server (can_manage_students trong SQL và Edge Function manage-students).
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { ChevronDown, ChevronRight, Download, KeyRound, Lock, Printer, RefreshCw, UserPlus } from "lucide-react";
+import { ChevronDown, ChevronRight, ClipboardPaste, Download, KeyRound, Lock, Printer, RefreshCw, UserPlus } from "lucide-react";
 import { Badge, Button, Notice, Spinner } from "@/components/ui";
 import {
   ApiError,
@@ -24,6 +24,7 @@ import { formatDateTime } from "@/lib/chart";
 import { compareVi } from "@/lib/text";
 import { downloadXlsx } from "@/lib/xlsx";
 import { printStudentSlips } from "@/lib/printSlips";
+import { setStudentNames } from "@/lib/contestRoomsApi";
 
 type Msg = { tone: "safe" | "warn"; text: string } | null;
 const input = "min-h-12 w-full rounded-2xl border-2 border-line bg-white px-4";
@@ -451,7 +452,9 @@ function ArchiveOldYear({ schoolId, students, onDone }: { schoolId: string; stud
 function ClassGroup({ group, schoolId, schoolLabel, current, onChanged }: { group: Group; schoolId: string; schoolLabel: string; current: boolean; onChanged: (text: string) => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [action, setAction] = useState<null | "reset" | "archive" | "print">(null);
+  const [action, setAction] = useState<null | "reset" | "archive" | "print" | "names">(null);
+  const [names, setNames] = useState<Record<string, string>>(() => Object.fromEntries(group.students.map((s) => [s.user_id, s.full_name ?? ""])));
+  const [pasted, setPasted] = useState("");
   const [password, setPassword] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -461,11 +464,39 @@ function ClassGroup({ group, schoolId, schoolLabel, current, onChanged }: { grou
   const chosen = group.students.filter((s) => selected.has(s.user_id));
   const allSelected = selected.size === group.students.length && group.students.length > 0;
 
-  function startAction(a: "reset" | "archive" | "print") {
+  function startAction(a: "reset" | "archive" | "print" | "names") {
     setAction(a);
     setConfirmed(false);
     setError(null);
     setPassword(a === "reset" ? randomInitialPassword() : "");
+  }
+
+  /** Dán danh sách: "01 Họ tên" / "mã HS<tab>Họ tên" → khớp theo mã học sinh hoặc số thứ tự trong lớp. */
+  async function saveNames() {
+    setError(null);
+    const rows: { user_id: string; full_name: string }[] = [];
+    const missing: string[] = [];
+    for (const line of pasted.split(/\r?\n/)) {
+      const m = line.trim().match(/^(\S+)[\s;,]+(.+)$/);
+      if (!m) continue;
+      const key = m[1].toUpperCase();
+      const st = group.students.find((x) => x.login_code === key || x.login_code.endsWith(`-${key.padStart(2, "0")}`));
+      if (st) rows.push({ user_id: st.user_id, full_name: m[2].trim() });
+      else missing.push(m[1]);
+    }
+    if (rows.length === 0) return setError("Không khớp được dòng nào với mã học sinh của lớp.");
+    setBusy(true);
+    try {
+      await setStudentNames(schoolId, rows);
+      setNames((prev) => ({ ...prev, ...Object.fromEntries(rows.map((r) => [r.user_id, r.full_name])) }));
+      setPasted("");
+      setAction(null);
+      await onChanged(`Đã lưu họ tên ${rows.length} học sinh lớp ${group.className}.` + (missing.length ? ` Không khớp: ${missing.join(", ")}.` : ""));
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Chưa lưu được họ tên.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function run() {
@@ -518,13 +549,16 @@ function ClassGroup({ group, schoolId, schoolLabel, current, onChanged }: { grou
             <Button variant="ghost" onClick={() => startAction("print")}>
               <Printer className="size-4" aria-hidden /> In phiếu
             </Button>
+            <Button variant="ghost" onClick={() => startAction("names")}>
+              <ClipboardPaste className="size-4" aria-hidden /> Dán họ tên
+            </Button>
             <Button
               variant="ghost"
               onClick={() =>
                 downloadXlsx(
                   `lop-${group.className}_${group.schoolYear}_${today()}.xlsx`,
                   `Lớp ${group.className}`,
-                  ["Mã học sinh", "Biệt danh", "Lớp", "Năm học", "Trạng thái", "Đăng nhập gần nhất", "Họ tên (thầy cô tự ghi)"],
+                  ["Mã học sinh", "Biệt danh", "Lớp", "Năm học", "Trạng thái", "Đăng nhập gần nhất", "Họ tên"],
                   group.students.map((s) => [
                     s.login_code,
                     s.display_name,
@@ -532,7 +566,7 @@ function ClassGroup({ group, schoolId, schoolLabel, current, onChanged }: { grou
                     s.school_year,
                     s.activated ? "Đã đăng nhập" : "Chưa đăng nhập",
                     s.last_sign_in_at ? formatDateTime(s.last_sign_in_at) : "",
-                    "",
+                    names[s.user_id] ?? "",
                   ]),
                   [18, 18, 8, 12, 16, 18, 30],
                 )
@@ -544,7 +578,25 @@ function ClassGroup({ group, schoolId, schoolLabel, current, onChanged }: { grou
 
           {action && (
             <div className="grid gap-3 rounded-2xl bg-cream p-4">
-              {action === "print" ? (
+              {action === "names" ? (
+                <>
+                  <p className="font-bold">Dán danh sách họ tên của lớp (mỗi dòng: số thứ tự hoặc mã học sinh, rồi họ tên)</p>
+                  <p className="text-sm text-muted">
+                    Ví dụ: <code>01 Nguyễn Văn An</code> hoặc <code>{group.students[0]?.login_code ?? "CT-LM-12A1-01"} Nguyễn Văn An</code> – chép thẳng 2 cột từ Excel được.
+                    Họ tên chỉ thầy cô của trường và quản trị thấy (phòng chờ thi đấu, danh sách lớp); không hiện cho học sinh khác, không lên màn hình chung.
+                  </p>
+                  <textarea className="min-h-40 w-full rounded-2xl border-2 border-line bg-white p-3 font-mono text-sm" value={pasted} onChange={(e) => setPasted(e.target.value)} aria-label="Danh sách họ tên" />
+                  {error && <p className="font-bold text-danger-ink">{error}</p>}
+                  <div className="flex flex-wrap gap-2">
+                    <Button loading={busy} disabled={!pasted.trim()} onClick={() => void saveNames()}>
+                      Lưu họ tên
+                    </Button>
+                    <Button variant="ghost" onClick={() => setAction(null)}>
+                      Huỷ
+                    </Button>
+                  </div>
+                </>
+              ) : action === "print" ? (
                 <>
                   <p className="font-bold">In phiếu cho {chosen.length || group.students.length} học sinh {chosen.length ? "đã chọn" : "của lớp"}</p>
                   <label>
@@ -617,6 +669,7 @@ function ClassGroup({ group, schoolId, schoolLabel, current, onChanged }: { grou
                     />
                   </th>
                   <th className="py-2 pr-3">Mã học sinh</th>
+                  <th className="py-2 pr-3">Họ tên</th>
                   <th className="py-2 pr-3">Biệt danh</th>
                   <th className="py-2 pr-3">Trạng thái</th>
                   <th className="py-2">Đăng nhập gần nhất</th>
@@ -642,6 +695,9 @@ function ClassGroup({ group, schoolId, schoolLabel, current, onChanged }: { grou
                       />
                     </td>
                     <td className="py-2 pr-3 font-mono font-bold">{s.login_code}</td>
+                    <td className="py-2 pr-3">
+                      <NameCell schoolId={schoolId} userId={s.user_id} value={names[s.user_id] ?? ""} onSaved={(v) => setNames((x) => ({ ...x, [s.user_id]: v }))} />
+                    </td>
                     <td className="py-2 pr-3">{s.activated ? s.display_name : <span className="text-muted">—</span>}</td>
                     <td className="py-2 pr-3">{s.activated ? <Badge tone="safe">Đã đăng nhập</Badge> : <Badge tone="warn">Chưa đăng nhập</Badge>}</td>
                     <td className="py-2 text-sm text-muted">{s.last_sign_in_at ? formatDateTime(s.last_sign_in_at) : "—"}</td>
@@ -653,5 +709,43 @@ function ClassGroup({ group, schoolId, schoolLabel, current, onChanged }: { grou
         </div>
       )}
     </div>
+  );
+}
+
+/** Ô họ tên: lưu khi rời ô (chỉ khi đổi). Họ tên chỉ giáo viên của trường / quản trị thấy. */
+function NameCell({ schoolId, userId, value, onSaved }: { schoolId: string; userId: string; value: string; onSaved: (v: string) => void }) {
+  const [v, setV] = useState(value);
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  useEffect(() => setV(value), [value]);
+  async function save() {
+    const next = v.trim();
+    if (next === value) return;
+    setState("saving");
+    try {
+      await setStudentNames(schoolId, [{ user_id: userId, full_name: next }]);
+      onSaved(next);
+      setState("saved");
+    } catch {
+      setState("error");
+    }
+  }
+  return (
+    <span className="flex items-center gap-1">
+      <input
+        className="min-h-10 w-44 rounded-xl border-2 border-line bg-white px-2 text-sm"
+        value={v}
+        maxLength={80}
+        placeholder="Họ tên"
+        aria-label="Họ tên học sinh"
+        onChange={(e) => {
+          setV(e.target.value);
+          setState("idle");
+        }}
+        onBlur={() => void save()}
+      />
+      <span className="w-4 text-xs" aria-live="polite">
+        {state === "saving" ? "…" : state === "saved" ? "✓" : state === "error" ? "!" : ""}
+      </span>
+    </span>
   );
 }

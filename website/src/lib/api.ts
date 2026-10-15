@@ -725,6 +725,8 @@ export interface StudentAccount {
   last_sign_in_at: string | null;
   created_at: string;
   archived_at: string | null;
+  /** Họ tên thật – chỉ giáo viên của trường / quản trị thấy (migration 017). */
+  full_name?: string | null;
 }
 
 export interface StudentConflict {

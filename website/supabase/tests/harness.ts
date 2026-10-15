@@ -56,7 +56,12 @@ export class TestDb {
   }
 
   /** Chạy như một client gọi qua API: anon, service_role, hoặc người dùng đã đăng nhập (JWT có sub, aal). */
-  async as<T = Record<string, unknown>>(who: Who, sql: string, params: unknown[] = [], opts: { topic?: string } = {}): Promise<Result<T>> {
+  async as<T = Record<string, unknown>>(
+    who: Who,
+    sql: string,
+    params: unknown[] = [],
+    opts: { topic?: string; headers?: Record<string, string> } = {},
+  ): Promise<Result<T>> {
     const claims =
       who === "anon"
         ? { role: "anon" }
@@ -65,10 +70,11 @@ export class TestDb {
           : { sub: who.id, role: "authenticated", aal: who.aal ?? "aal1" };
     const role = who === "anon" ? "anon" : who === "service" ? "service_role" : "authenticated";
     await this.pg.exec("reset role");
-    await this.pg.query("select set_config('request.jwt.claims', $1, false), set_config('realtime.topic', $2, false)", [
-      JSON.stringify(claims),
-      opts.topic ?? "",
-    ]);
+    // request.headers: PostgREST đưa header HTTP (vd. cf-connecting-ip – IP người gọi) vào đây
+    await this.pg.query(
+      "select set_config('request.jwt.claims', $1, false), set_config('realtime.topic', $2, false), set_config('request.headers', $3, false)",
+      [JSON.stringify(claims), opts.topic ?? "", JSON.stringify(opts.headers ?? {})],
+    );
     await this.pg.exec(`set role ${role}`);
     try {
       return { rows: (await this.pg.query<T>(sql, params)).rows };
@@ -76,7 +82,7 @@ export class TestDb {
       return { error: (e as Error).message };
     } finally {
       await this.pg.exec("reset role");
-      await this.pg.query("select set_config('request.jwt.claims', '', false), set_config('realtime.topic', '', false)");
+      await this.pg.query("select set_config('request.jwt.claims', '', false), set_config('realtime.topic', '', false), set_config('request.headers', '', false)");
     }
   }
 

@@ -61,3 +61,12 @@ begin
     raise warning 'ErrorSendingBroadcastMessage: %', sqlerrm;
   end;
 end $$;
+
+-- Supabase Vault (0.3.x): bí mật lưu mã hoá; hàm security definer đọc qua vault.decrypted_secrets (giả lập: không mã hoá)
+create schema vault;
+create table vault.secrets (id uuid primary key default gen_random_uuid(), name text unique, description text,
+  secret text not null, created_at timestamptz not null default now());
+create view vault.decrypted_secrets as select id, name, description, secret, secret as decrypted_secret, created_at from vault.secrets;
+create function vault.create_secret(new_secret text, new_name text default null, new_description text default '',
+                                    new_key_id uuid default null) returns uuid language sql as $$
+  insert into vault.secrets (secret, name, description) values (new_secret, new_name, new_description) returning id $$;

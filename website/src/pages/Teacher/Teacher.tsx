@@ -155,11 +155,16 @@ function ContestSection() {
       </h2>
       <p className="mb-5 text-muted">
         Ghép bộ đề 4 phần (biển báo, tình huống, xe ưu tiên, quy tắc an toàn) từ kho câu hỏi đã duyệt, có gợi ý theo đặc điểm khu vực trường.
-        Tạo phòng thi từ bộ đề sẽ có ở bản cập nhật sau.
+        Tạo phòng thi, phát mã chỗ ngồi (QR), duyệt học sinh vào phòng và mở màn hình máy chiếu.
       </p>
-      <LinkButton to="/giao-vien/bo-de" variant="secondary">
-        <Trophy className="size-5" aria-hidden /> Bộ đề thi đấu
-      </LinkButton>
+      <div className="flex flex-wrap gap-2">
+        <LinkButton to="/giao-vien/bo-de" variant="secondary">
+          <Trophy className="size-5" aria-hidden /> Bộ đề thi đấu
+        </LinkButton>
+        <LinkButton to="/giao-vien/phong" variant="secondary">
+          Phòng thi
+        </LinkButton>
+      </div>
     </section>
   );
 }

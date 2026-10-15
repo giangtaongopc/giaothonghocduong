@@ -21,6 +21,13 @@ const Teacher = lazy(() => import("@/pages/Teacher/Teacher"));
 // Chế độ thi đấu – bộ đề của giáo viên (chỉ câu đã duyệt)
 const ContestSetList = lazy(() => import("@/pages/Teacher/contest/SetList"));
 const ContestSetEditor = lazy(() => import("@/pages/Teacher/contest/SetEditor"));
+// Phòng thi: giáo viên điều hành; học sinh vào phòng; máy chiếu (chỉ xem, không cần đăng nhập)
+const ContestRoomList = lazy(() => import("@/pages/Teacher/contest/RoomList"));
+const ContestRoomCreate = lazy(() => import("@/pages/Teacher/contest/RoomCreate"));
+const ContestRoomManage = lazy(() => import("@/pages/Teacher/contest/RoomManage"));
+const ContestJoin = lazy(() => import("@/pages/Contest/Join"));
+const ContestStudentRoom = lazy(() => import("@/pages/Contest/StudentRoom"));
+const ContestProjector = lazy(() => import("@/pages/Contest/Projector"));
 const Login = lazy(() => import("@/pages/Login"));
 const Profile = lazy(() => import("@/pages/Profile"));
 const Privacy = lazy(() => import("@/pages/Privacy"));
@@ -48,6 +55,15 @@ const ResetPassword = lazy(() => import("@/pages/Account/ResetPassword"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 
 export const router = createBrowserRouter([
+  // Máy chiếu: toàn màn hình, không menu
+  {
+    path: "may-chieu",
+    element: (
+      <Suspense fallback={<Spinner label="Đang mở màn hình máy chiếu…" />}>
+        <ContestProjector />
+      </Suspense>
+    ),
+  },
   {
     path: "admin",
     element: (
@@ -104,6 +120,11 @@ export const router = createBrowserRouter([
       { path: "giao-vien", element: <Teacher /> },
       { path: "giao-vien/bo-de", element: <ContestSetList /> },
       { path: "giao-vien/bo-de/:id", element: <ContestSetEditor /> },
+      { path: "giao-vien/phong", element: <ContestRoomList /> },
+      { path: "giao-vien/phong/moi", element: <ContestRoomCreate /> },
+      { path: "giao-vien/phong/:id", element: <ContestRoomManage /> },
+      { path: "thi", element: <ContestJoin /> },
+      { path: "thi/phong/:id", element: <ContestStudentRoom /> },
       { path: "dang-nhap", element: <Login /> },
       { path: "ho-so", element: <Profile /> },
       { path: "doi-mat-khau", element: <FirstLogin /> },

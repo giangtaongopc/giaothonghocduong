@@ -5,6 +5,7 @@
 //   POST json { action: "sign", ids: [uuid…] }             → đường dẫn xem có hạn 15 phút (quyền kho đề / duyệt;
 //                                                             giáo viên: chỉ media đã duyệt)
 //   POST json { action: "delete", id }                     → xoá media nháp chưa dùng (quyền kho đề)
+//   POST json { action: "room_media", room_id, device_id }  → học sinh trong phòng: đường dẫn hình / video phần mình
 //
 // SECURITY:
 // - Xác thực bằng JWT gửi kèm; quyền + đăng nhập 2 lớp kiểm tra bằng hàm SQL contest_require chạy với JWT đó.
@@ -60,6 +61,8 @@ const Meta = z.object({
 const JsonBody = z.discriminatedUnion("action", [
   z.object({ action: z.literal("sign"), ids: z.array(z.string().uuid()).min(1).max(100) }).strict(),
   z.object({ action: z.literal("delete"), id: z.string().uuid() }).strict(),
+  // Học sinh trong phòng tải trước hình / video của phần mình trước khi bấm "Sẵn sàng"
+  z.object({ action: z.literal("room_media"), room_id: z.string().uuid(), device_id: z.string().uuid() }).strict(),
 ]);
 
 function json(status: number, body: unknown) {
@@ -217,6 +220,23 @@ Deno.serve(async (req) => {
     body = JsonBody.parse(await req.json());
   } catch {
     return json(400, { error: "invalid_body" });
+  }
+
+  if (body.action === "room_media") {
+    // SECURITY: hàm SQL chạy bằng JWT học sinh tự kiểm tra chỗ ĐÃ DUYỆT + đúng máy; chỉ trả media của phần mình
+    // (không gồm mảnh / hình nguyên của biển 4 mảnh – mảnh chỉ gửi khi đã mở)
+    const { data: allowed, error: roomErr } = await userClient.rpc("contest_room_media_ids", { p_room: body.room_id, p_device: body.device_id });
+    if (roomErr) return json(403, { error: "forbidden" });
+    const ids = (allowed as string[] | null) ?? [];
+    if (ids.length === 0) return json(200, { urls: {}, expires_in: VIEW_TTL_SEC });
+    const { data: rows, error } = await admin.from("contest_media").select("id, storage, path").in("id", ids);
+    if (error) {
+      console.error("media lookup failed", error.message);
+      return json(500, { error: "server_error" });
+    }
+    const urls: Record<string, string> = {};
+    for (const r of rows ?? []) urls[r.id] = r.storage === "r2" ? await signedGet(r.path) : `/${r.path}`;
+    return json(200, { urls, expires_in: VIEW_TTL_SEC });
   }
 
   if (body.action === "sign") {

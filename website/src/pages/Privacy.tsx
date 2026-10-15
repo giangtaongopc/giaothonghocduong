@@ -9,6 +9,7 @@ const SECTIONS = [
       "Biệt danh do em tự chọn (hiện trên bảng xếp hạng).",
       "Lớp và trường (nếu em nhập mã trường do thầy cô phát).",
       "Họ tên in trên chứng nhận – chỉ khi em tự điền, và chỉ em nhìn thấy.",
+      "Với tài khoản mã học sinh: thầy cô của trường có thể ghi họ tên thật của em để đối chiếu khi cho em vào phòng thi đấu.",
       "Điểm và các lỗi trong từng lượt chơi (ví dụ: “đứng trong vùng mù bên phải”).",
       "Email – chỉ khi em hoặc bố mẹ chủ động gắn để giữ tài khoản, hoặc khi thầy cô đăng nhập.",
     ],
@@ -21,6 +22,7 @@ const SECTIONS = [
     title: "Dùng để làm gì?",
     items: [
       "Tính điểm, xếp hạng tuần và cấp chứng nhận.",
+      "Chế độ thi đấu: thầy cô đối chiếu đúng người trước khi cho vào phòng; điểm từng phần ghi đúng bạn đã thi phần đó.",
       "Giúp thầy cô xem lớp mình đang hay mắc lỗi gì để dạy tốt hơn (chỉ số liệu tổng hợp theo lớp).",
     ],
   },
@@ -30,6 +32,7 @@ const SECTIONS = [
       "Mọi người: chỉ biệt danh, lớp, trường và điểm trên bảng xếp hạng.",
       "Trang tra cứu chứng nhận: họ tên đã che bớt (VD: N. V. An), trường, tuần và điểm.",
       "Thầy cô có quyền giáo viên: số liệu tổng hợp của trường mình.",
+      "Họ tên thật (nếu thầy cô ghi): chỉ thầy cô của trường em và quản trị website thấy – không hiện trên máy chiếu, bảng điểm hay máy của bạn khác (màn hình chung chỉ có biệt danh và tên đội).",
     ],
   },
   {

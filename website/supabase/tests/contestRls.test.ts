@@ -24,6 +24,8 @@ const TABLES = [
   "contest_set_items", "contest_rooms", "contest_teams", "contest_seats", "contest_team_members", "contest_room_items",
   "contest_rounds", "contest_answers", "contest_pauses", "contest_events", "contest_results", "contest_viewer_tokens",
   "contest_attempt_log",
+  // 017 – phòng thi: tài khoản bị mời ra khỏi phòng, bỏ qua người vắng
+  "contest_room_bans", "contest_skips",
 ];
 
 const me = (k: string, aal: "aal1" | "aal2" = "aal1"): Who => ({ id: U[k], aal });
@@ -199,7 +201,8 @@ describe("không đọc / ghi trực tiếp bảng nào (mọi truy cập qua h�
        where n.nspname = 'public' and (p.proname like 'contest%' or p.proname like 'admin_contest%'
                                        or p.proname in ('text_is_clean', 'session_is_aal2'))`,
     );
-    expect(rows.filter((r) => r.anon).map((r) => r.sig)).toEqual([]);
+    // 017: chỉ máy chiếu (mã xem riêng) và đồng hồ server – không đăng nhập
+    expect(rows.filter((r) => r.anon).map((r) => r.sig).sort()).toEqual(["contest_server_time()", "contest_viewer_state(p_token text)"]);
     expect(rows.filter((r) => r.auth).map((r) => r.sig.replace(/\(.*/, "")).sort()).toEqual(
       [
         "admin_contest_events", "contest_basis_problems", "contest_can_listen", "contest_get_round", "contest_my_state",
@@ -213,6 +216,12 @@ describe("không đọc / ghi trực tiếp bảng nào (mọi truy cập qua h�
         "contest_teacher_tags", "contest_teacher_counts", "contest_teacher_bank", "contest_teacher_preview", "contest_set_list",
         "contest_set_get", "contest_set_save", "contest_set_delete", "contest_set_copy", "contest_set_random",
         "contest_set_suggest", "contest_staff_media_ids",
+        // 017 – phòng thi: giáo viên chủ phòng (contest_room_owned) / học sinh trong phòng (contest_my_seat) – contestRooms.test.ts
+        "contest_room_create", "contest_room_list", "contest_room_get", "contest_seat_reissue", "contest_seat_decide",
+        "contest_seat_remove", "contest_seat_rejoin_code", "contest_seat_confirm_device", "contest_seat_set_part",
+        "contest_member_set_part", "contest_unblock", "contest_room_new_code", "contest_viewer_create", "contest_viewer_revoke",
+        "contest_skip_absent", "contest_start", "contest_room_cancel", "contest_join", "contest_rejoin", "contest_heartbeat",
+        "contest_ready", "contest_choose_member", "contest_room_media_ids", "contest_viewer_state", "contest_server_time",
       ].sort(),
     );
     const r = await db.as("anon", "select public.contest_my_state($1, $2)", [R1, randomUUID()]);
@@ -340,7 +349,8 @@ describe("KHÔNG đọc được dữ liệu đội khác", () => {
   });
 
   it("một chỗ – một thiết bị: sai mã thiết bị → không thấy gì", async () => {
-    expect(await state("red1", R1, randomUUID())).toEqual({ server_now: expect.any(String), access: "other_device" });
+    // 017: máy khác của CÙNG tài khoản chỉ thấy tên phòng (để hiện "Chỗ của bạn đang được dùng trên thiết bị khác")
+    expect(await state("red1", R1, randomUUID())).toEqual({ server_now: expect.any(String), access: "other_device", room: { id: R1, title: expect.any(String) } });
     const [r] = await db.su<{ id: string }>("select id from public.contest_rounds where seat_id = $1 limit 1", [SEAT.red1]);
     const res = await db.as(me("red1"), "select public.contest_get_round($1, $2)", [r.id, randomUUID()]);
     expect(res.error).toMatch(/not allowed/);
@@ -349,7 +359,7 @@ describe("KHÔNG đọc được dữ liệu đội khác", () => {
   it("bị mời ra khỏi phòng → không còn thấy gì", async () => {
     await db.su("update public.contest_seats set status = 'removed' where id = $1", [SEAT.red4]);
     expect(await state("red4")).toMatchObject({ access: "removed" });
-    expect(Object.keys(await state("red4")).sort()).toEqual(["access", "server_now"]);
+    expect(Object.keys(await state("red4")).sort()).toEqual(["access", "reason", "server_now"]);
     await db.su("update public.contest_seats set status = 'approved' where id = $1", [SEAT.red4]);
   });
 });
@@ -365,9 +375,10 @@ describe("phòng ít thiết bị: lượt chung cả phòng", () => {
     expect(a.round.result).toBeUndefined();
     expect(a.answered[0]).toMatchObject({ closed: false, is_correct: null, points: null });
     expect(a.score).toEqual({ me: 0, team: 0 });
-    expect(a.roster).toEqual([
-      { part: 1, nickname: "Cam Một" },
-      { part: 2, nickname: "Cam Hai" },
+    // 017: thêm mã thành viên (để máy đội chọn "Ai thi phần này?") – vẫn chỉ biệt danh, không mã HS / họ tên
+    expect(a.roster.map((m: { part: number; nickname: string; is_me: boolean }) => [m.part, m.nickname, m.is_me])).toEqual([
+      [1, "Cam Một", false],
+      [2, "Cam Hai", false],
     ]);
     expect(leaks(a)).toEqual([]);
     const b = await state("teamB", R2);

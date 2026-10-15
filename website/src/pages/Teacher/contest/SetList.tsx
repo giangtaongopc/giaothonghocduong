@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { CircleCheck, Copy, Pencil, Plus, Trash2, TriangleAlert } from "lucide-react";
+import { CircleCheck, Copy, DoorOpen, Pencil, Plus, Trash2, TriangleAlert } from "lucide-react";
 import { Container, LinkButton, Notice, PageHeader, Spinner } from "@/components/ui";
 import {
   copySet,
@@ -132,6 +132,11 @@ function Sets() {
                 <button type="button" className={smallBtn} onClick={() => navigate(`/giao-vien/bo-de/${s.id}`)}>
                   <Pencil className="size-4" aria-hidden /> Sửa
                 </button>
+                {s.status === "ready" && s.problems.length === 0 && (
+                  <button type="button" className={smallBtn} onClick={() => navigate(`/giao-vien/phong/moi?bo-de=${s.id}`)}>
+                    <DoorOpen className="size-4" aria-hidden /> Tạo phòng thi
+                  </button>
+                )}
                 <button type="button" className={smallBtn} disabled={busy === s.id} onClick={() => void act(s.id, () => copySet(s.id))}>
                   <Copy className="size-4" aria-hidden /> Nhân bản
                 </button>
