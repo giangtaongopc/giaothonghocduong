@@ -173,19 +173,19 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
       </header>
 
       <section ref={story} className="relative scroll-mt-16" aria-label={`Câu chuyện điểm mù – ${content.name}`}>
-        <div className="sticky top-16 z-20 h-[calc(100svh-4rem)] overflow-hidden md:z-0">
+        <div className="sticky top-16 z-20 h-[calc(100svh-4rem)] overflow-hidden xl:z-0">
           <SafeCanvas className="h-full w-full" fallback={fallback} label={`Mô hình 3D ${content.phrase} và các vùng mù`}>
             <StoryScene vehicle={id} step={step} reducedMotion={reduced} />
           </SafeCanvas>
-          <ol className="absolute right-3 top-1/2 hidden -translate-y-1/2 flex-col gap-2 md:flex" aria-hidden>
+          <ol className="absolute right-3 top-1/2 hidden -translate-y-1/2 flex-col gap-2 xl:flex" aria-hidden>
             {Array.from({ length: stepCount }, (_, i) => (
               <li key={i} className={`size-3 rounded-full border-2 border-ink ${i === step ? "bg-primary" : "bg-white/70"}`} />
             ))}
           </ol>
-          <div className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-sm font-bold shadow md:hidden" role="status" aria-live="polite">
+          <div className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-sm font-bold shadow xl:hidden" role="status" aria-live="polite">
             {step + 1}/{stepCount}
           </div>
-          <div className="absolute inset-x-3 bottom-3 z-10 flex flex-col items-end gap-2 md:hidden">
+          <div className="absolute inset-x-3 bottom-3 z-10 flex flex-col items-end gap-2 xl:hidden">
             <div className={`relative overflow-hidden transition-[width,max-height] duration-300 ease-out motion-reduce:transition-none ${detailsCollapsed ? "h-12 w-12 max-h-12" : "w-full max-w-md max-h-[62svh]"}`}>
               <StepCard
                 text={texts[step]}
@@ -235,7 +235,7 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
           </div>
         </div>
 
-        <div key={id} className="relative -mt-[calc(100svh-4rem)] md:z-30">
+        <div key={id} className="relative -mt-[calc(100svh-4rem)] xl:z-30">
           {texts.map((t, i) => (
             <div
               key={i}
@@ -243,9 +243,9 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
                 refs.current[i] = el;
               }}
               data-step={i}
-              className={`min-h-[85svh] scroll-mt-16 px-4 md:flex md:items-center md:px-8 ${i === 0 ? "pt-[30svh]" : ""}`}
+              className={`min-h-[85svh] scroll-mt-16 px-4 xl:flex xl:items-center xl:px-8 ${i === 0 ? "pt-[30svh] xl:pt-0" : ""}`}
             >
-              <div className="hidden w-full md:flex">
+              <div className="hidden w-full xl:flex">
                 <StepCard text={t} />
               </div>
             </div>
