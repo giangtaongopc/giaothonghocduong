@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
-import { ArrowDown, ArrowRight, ArrowUp, BookOpen, ChevronDown, ChevronRight, Gamepad2, Lightbulb, Scale } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, BookOpen, ChevronDown, ChevronLeft, ChevronRight, Gamepad2, Lightbulb, Scale } from "lucide-react";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { VehicleDiagram } from "@/game/components/VehicleDiagram";
 import { VehicleIcon } from "@/game/components/VehicleIcon";
@@ -196,7 +196,7 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
                 title="Mở phần mô tả tình huống"
                 className="inline-flex size-12 items-center justify-center rounded-full bg-white text-ink shadow-[var(--shadow-card)] hover:bg-cream focus-visible:outline-info"
               >
-                <span className="text-xl font-bold leading-none" aria-hidden>i</span>
+                <ChevronLeft className="size-6" aria-hidden />
               </button>
             ) : (
               <StepCard
