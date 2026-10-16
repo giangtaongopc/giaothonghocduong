@@ -49,7 +49,6 @@ function StepCard({ text, className = "", action, collapsed = false, id }: { tex
   return (
     <article
       id={id}
-      aria-hidden={collapsed}
       className={`relative w-full max-w-md border-2 bg-white/95 shadow-[var(--shadow-pop)] backdrop-blur ${
         text.danger ? "border-danger/50" : "border-line"
       } ${collapsed ? "max-h-12 rounded-full p-0" : "rounded-[var(--radius-card)] p-4 sm:p-5 md:p-6"} ${className}`}
@@ -187,13 +186,13 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
             {step + 1}/{stepCount}
           </div>
           <div className="absolute inset-x-3 bottom-3 z-10 flex flex-col items-end gap-2 xl:hidden">
-            <div className={`relative overflow-hidden transition-[width,max-height] duration-300 ease-out motion-reduce:transition-none ${detailsCollapsed ? "h-0 w-0 max-h-0" : "w-full max-w-md max-h-[62svh]"}`}>
+            <div className={`relative overflow-hidden transition-[width,max-height] duration-300 ease-out motion-reduce:transition-none ${detailsCollapsed ? "h-12 w-12 max-h-12" : "w-full max-w-md max-h-[62svh]"}`}>
               <StepCard
                 text={texts[step]}
                 collapsed={detailsCollapsed}
                 id="blind-spot-step-description"
                 className={`${detailsCollapsed ? "overflow-hidden" : "max-h-[62svh] overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]"}`}
-                action={!detailsCollapsed && (
+                action={
                   <button
                     type="button"
                     onClick={() => setDetailsCollapsed((collapsed) => !collapsed)}
@@ -201,11 +200,15 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
                     aria-controls="blind-spot-step-description"
                     aria-expanded={!detailsCollapsed}
                     title={detailsCollapsed ? "Mở phần mô tả tình huống" : "Thu gọn phần mô tả tình huống"}
-                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-cream text-ink hover:bg-primary focus-visible:outline-info"
+                    className={`z-10 inline-flex shrink-0 items-center justify-center rounded-full text-ink hover:bg-cream focus-visible:outline-info ${
+                      detailsCollapsed
+                        ? "absolute inset-0 m-auto size-12 border-2 border-ink bg-white shadow-[var(--shadow-card)]"
+                        : "size-9 bg-cream hover:bg-primary"
+                    }`}
                   >
-                    <ChevronRight className="size-5" aria-hidden />
+                    {detailsCollapsed ? <Info className="size-6" aria-hidden /> : <ChevronRight className="size-5" aria-hidden />}
                   </button>
-                )}
+                }
               />
             </div>
             <nav aria-label="Điều hướng các bước điểm mù" className="flex w-full items-center justify-between gap-1 sm:gap-2">
@@ -221,30 +224,15 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
               <span className="rounded-full bg-white/95 px-2.5 py-1 text-sm font-bold text-ink shadow-[var(--shadow-card)] sm:px-3" aria-hidden>
                 {step + 1}/{stepCount}
               </span>
-              <div className="flex items-center gap-1 sm:gap-2">
-                {detailsCollapsed && (
-                  <button
-                    type="button"
-                    onClick={() => setDetailsCollapsed(false)}
-                    aria-label="Mở phần mô tả tình huống"
-                    aria-controls="blind-spot-step-description"
-                    aria-expanded={false}
-                    title="Mở phần mô tả tình huống"
-                    className="inline-flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-white text-ink shadow-[var(--shadow-card)] hover:bg-cream focus-visible:outline-info"
-                  >
-                    <Info className="size-6" aria-hidden />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => goToStep(step + 1)}
-                  disabled={step === stepCount - 1}
-                  aria-label="Xem bước tiếp theo"
-                  className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-primary px-2.5 text-sm font-bold text-ink shadow-[var(--shadow-card)] disabled:opacity-50 sm:gap-2 sm:px-4 sm:text-base"
-                >
-                  Tiếp <ArrowDown className="size-5" aria-hidden />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => goToStep(step + 1)}
+                disabled={step === stepCount - 1}
+                aria-label="Xem bước tiếp theo"
+                className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-primary px-2.5 text-sm font-bold text-ink shadow-[var(--shadow-card)] disabled:opacity-50 sm:gap-2 sm:px-4 sm:text-base"
+              >
+                Tiếp <ArrowDown className="size-5" aria-hidden />
+              </button>
             </nav>
           </div>
         </div>
