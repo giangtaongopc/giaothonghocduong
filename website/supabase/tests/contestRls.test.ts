@@ -222,6 +222,10 @@ describe("không đọc / ghi trực tiếp bảng nào (mọi truy cập qua h�
         "contest_member_set_part", "contest_unblock", "contest_room_new_code", "contest_viewer_create", "contest_viewer_revoke",
         "contest_skip_absent", "contest_start", "contest_room_cancel", "contest_join", "contest_rejoin", "contest_heartbeat",
         "contest_ready", "contest_choose_member", "contest_room_media_ids", "contest_viewer_state", "contest_server_time",
+        // 018 – chạy câu hỏi: học sinh (chỗ đã duyệt + đúng máy) / giáo viên chủ phòng – contestPlay.test.ts
+        "contest_next", "contest_answer", "contest_round_media_ids", "contest_team_next", "contest_part_start",
+        "contest_round_close", "contest_round_extend", "contest_round_retry", "contest_pause", "contest_resume",
+        "contest_room_finish", "contest_room_play",
       ].sort(),
     );
     const r = await db.as("anon", "select public.contest_my_state($1, $2)", [R1, randomUUID()]);

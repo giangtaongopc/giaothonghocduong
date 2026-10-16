@@ -13,6 +13,7 @@ import {
   decideSeat,
   getRoom,
   newRoomCode,
+  partStart,
   prettyCode,
   rejoinCode,
   reissueSeat,
@@ -37,6 +38,7 @@ import { secondsUntil, serverNow, useServerClock } from "@/contest/clock";
 import { TEAM_STYLES } from "@/contest/teamStyles";
 import { errText, smallBtn } from "@/pages/Admin/contest/shared";
 import { StaffGate } from "./setParts";
+import { PlayPanel } from "./PlayPanel";
 
 const STATUS: Record<string, string> = {
   setup: "Đang chuẩn bị",
@@ -138,6 +140,9 @@ function Manage({ id }: { id: string }) {
   if (!r) return <Spinner />;
   const room = r.room;
   const lobby = room.status === "lobby";
+  // Phòng ít thiết bị: cổng sẵn sàng trước mỗi phần (đổi người + Sẵn sàng lại)
+  const inGate = room.mode === "per_team" && room.status === "running" && room.part_state === "gate";
+  const playing = room.status === "running" || room.status === "paused" || room.status === "finished";
   const teamOf = (tid: string) => r.teams.find((t) => t.id === tid)!;
   const print = (list: SeatCode[]) =>
     room.code && printSeatCodes({ title: room.title, roomCode: room.code, mode: room.mode, teams: r.teams, codes: list });
@@ -158,7 +163,7 @@ function Manage({ id }: { id: string }) {
             {Object.entries(r.items).map(([p, n]) => (p === "0" ? `câu phụ ${n}` : `P${p} ${n}`)).join(" · ")} câu
           </p>
           {room.status === "running" && left > 0 && <p className="text-2xl font-black">Bắt đầu sau {left} giây…</p>}
-          {room.status === "running" && left <= 0 && <p className="font-bold">Đang thi (phần chạy câu hỏi: giai đoạn 5).</p>}
+
         </div>
         <div className="grid justify-items-start gap-2 md:justify-items-end">
           <p className="text-sm font-bold text-muted">Mã phòng</p>
@@ -236,8 +241,10 @@ function Manage({ id }: { id: string }) {
         </section>
       )}
 
+      {playing && <PlayPanel id={id} detail={r} onChanged={load} />}
+
       {/* Cổng sẵn sàng */}
-      {lobby && (
+      {(lobby || inGate) && (
         <section className="card grid gap-3 p-5">
           <h2 className="flex items-center gap-2 text-xl">
             <Play className="size-6" aria-hidden /> Cổng sẵn sàng {room.mode === "per_team" && room.current_part ? `– ${PART_LABELS[room.current_part as ContestPart]}` : ""}
@@ -275,9 +282,13 @@ function Manage({ id }: { id: string }) {
             </Button>
             <Button
               disabled={busy || !r.gate.can_start}
-              onClick={() => window.confirm("Bắt đầu thi? Phòng sẽ KHOÁ – không nhận thêm ai.") && void act(() => startRoom(id), "Đã bắt đầu – đếm ngược 5 giây.")}
+              onClick={() =>
+                inGate
+                  ? void act(() => partStart(id), "Đã mở phần – đếm ngược 5 giây, rồi bấm “Giao câu đầu”.")
+                  : window.confirm("Bắt đầu thi? Phòng sẽ KHOÁ – không nhận thêm ai.") && void act(() => startRoom(id), "Đã bắt đầu – đếm ngược 5 giây.")
+              }
             >
-              <Play className="size-5" aria-hidden /> Bắt đầu
+              <Play className="size-5" aria-hidden /> {inGate ? `Mở ${PART_LABELS[(room.current_part ?? 1) as ContestPart]}` : "Bắt đầu"}
             </Button>
           </div>
         </section>

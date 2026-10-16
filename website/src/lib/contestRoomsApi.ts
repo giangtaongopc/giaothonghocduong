@@ -5,6 +5,7 @@
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { ApiError } from "./api";
+import type { ContestResponse, RoundView } from "@/contest/types";
 
 function client() {
   if (!supabase) throw new ApiError("Chưa kết nối máy chủ (chế độ demo).", "demo_mode");
@@ -36,6 +37,14 @@ const MESSAGES: [string, string, string][] = [
   ["student_not_in_school", "invalid", "Có học sinh không thuộc trường này."],
   ["check constraint", "invalid", "Tên đội / tên phòng 2–40 ký tự, không dùng ký tự < > và từ ngữ không phù hợp."],
   ["duplicate key", "invalid", "Tên / màu đội bị trùng."],
+  ["contest_round_open", "invalid", "Câu hiện tại chưa đóng – chờ hết giờ hoặc bấm “Đóng câu”."],
+  ["contest_round_not_found", "not_found", "Lượt câu hỏi không còn mở."],
+  ["contest_not_running", "invalid", "Trận chưa chạy / đã kết thúc."],
+  ["contest_not_started", "invalid", "Chưa tới giờ bắt đầu – chờ đếm ngược."],
+  ["contest_paused", "invalid", "Phòng đang tạm dừng."],
+  ["contest_not_paused", "invalid", "Phòng không ở trạng thái tạm dừng."],
+  ["contest_skipped", "invalid", "Bạn được bỏ qua ở phần này."],
+  ["contest_wrong_mode", "invalid", "Thao tác này không dùng cho loại phòng này."],
 ];
 
 function roomsError(error: { message: string; code?: string }): ApiError {
@@ -154,6 +163,7 @@ export interface RoomDetail {
     expires_at: string;
     created_at: string;
     set_id: string | null;
+    part_state: "play" | "gate";
   };
   items: Record<string, number>;
   teams: RoomTeam[];
@@ -262,8 +272,22 @@ export type Access = "none" | "removed" | "cancelled" | "other_device" | "device
 
 export interface MyState {
   server_now: string;
+  /** Đồng hồ phòng (đứng yên khi tạm dừng) – mốc của lượt so với đồng hồ này. */
+  room_now?: string;
   access: Access;
-  room?: { id: string; title: string; mode?: RoomMode; status?: RoomStatus; current_part?: number | null; locked?: boolean; start_at?: string | null; paused?: boolean };
+  room?: {
+    id: string;
+    title: string;
+    mode?: RoomMode;
+    status?: RoomStatus;
+    current_part?: number | null;
+    part_state?: "play" | "gate";
+    locked?: boolean;
+    start_at?: string | null;
+    paused?: boolean;
+  };
+  progress?: { total: number; done: number };
+  round?: RoundView | null;
   team?: { id?: string; idx?: number; name: string; color: TeamColor };
   me?: { seat_id?: string; slot: number; part: number | null; nickname: string; ready_part?: number | null; ready?: boolean; finished?: boolean; skipped?: boolean };
   roster?: { id?: string; slot?: number; part: number | null; nickname: string; ready?: boolean; is_me: boolean }[];
@@ -276,6 +300,84 @@ export const setReady = (room: string, device: string, ready: boolean) => rpc<vo
 export const chooseMember = (room: string, device: string, member: string) =>
   rpc<void>("contest_choose_member", { p_room: room, p_device: device, p_member: member });
 export const serverTime = () => rpc<string>("contest_server_time");
+
+// ---------------------------------------------------------------------------------------------------------------
+// Chạy câu hỏi (giai đoạn 5)
+// ---------------------------------------------------------------------------------------------------------------
+export type AnswerError = "invalid" | "closed" | "skipped" | "paused" | "not_open" | "too_late";
+export interface AnswerResult {
+  ok: boolean;
+  status?: "saved" | "duplicate";
+  error?: AnswerError;
+  received_at?: string;
+  elapsed_ms?: number;
+}
+export const ANSWER_ERRORS: Record<AnswerError, string> = {
+  invalid: "Câu trả lời chưa hợp lệ – chọn lại.",
+  closed: "Câu đã đóng.",
+  skipped: "Bạn được bỏ qua ở phần này.",
+  paused: "Phòng đang tạm dừng – chờ thầy cô cho tiếp tục rồi gửi lại.",
+  not_open: "Chưa tới lúc trả lời.",
+  too_late: "Hết giờ – câu trả lời tới quá muộn.",
+};
+
+/** Đủ thiết bị: lấy câu tiếp theo của phần mình (câu đang mở thì trả lại chính câu đó). */
+export const nextQuestion = (room: string, device: string) => rpc<MyState>("contest_next", { p_room: room, p_device: device });
+/** idem: khoá idempotency của lượt – gửi lại (mất mạng) dùng đúng khoá cũ → máy chủ chỉ ghi một dòng. */
+export const sendAnswer = (round: string, device: string, idem: string, response: ContestResponse) =>
+  rpc<AnswerResult>("contest_answer", { p_round: round, p_device: device, p_idem: idem, p_response: response });
+
+export async function roundMediaUrls(round: string, device: string): Promise<Record<string, string>> {
+  const { data, error } = await client().functions.invoke("contest-media", { body: { action: "round_media", round_id: round, device_id: device } });
+  if (error) throw new ApiError("Không tải được hình / video của câu.", "media_failed");
+  return (data as { urls: Record<string, string> }).urls;
+}
+
+export interface PlaySeat {
+  seat_id: string;
+  team_id: string;
+  part: number | null;
+  nickname: string | null;
+  total: number;
+  answered: number;
+  current: { round_id: string; position: number; deadline_at: string; closed: boolean } | null;
+  finished: boolean;
+  points: number;
+  last_seen_at: string | null;
+}
+export interface RoomPlay {
+  server_now: string;
+  room_now: string;
+  status: RoomStatus;
+  part_state: "play" | "gate";
+  current_part: number | null;
+  start_at: string | null;
+  paused: boolean;
+  seats: PlaySeat[];
+  round: {
+    round_id: string;
+    attempt: number;
+    read_at: string;
+    revealed_at: string;
+    deadline_at: string;
+    closed: boolean;
+    position: number;
+    total: number;
+    prompt: string | null;
+    answered: number;
+    active: number;
+  } | null;
+}
+export const roomPlay = (room: string) => rpc<RoomPlay>("contest_room_play", { p_room: room });
+export const teamNext = (room: string) => rpc<{ round?: string; gate?: number; done?: boolean }>("contest_team_next", { p_room: room });
+export const partStart = (room: string) => rpc<string>("contest_part_start", { p_room: room });
+export const closeRound = (room: string, round: string) => rpc<void>("contest_round_close", { p_room: room, p_round: round });
+export const extendRound = (room: string, round: string, seconds: number, reason: string) =>
+  rpc<void>("contest_round_extend", { p_room: room, p_round: round, p_seconds: seconds, p_reason: reason });
+export const retryRound = (room: string, round: string, reason: string) => rpc<string>("contest_round_retry", { p_room: room, p_round: round, p_reason: reason });
+export const pauseRoom = (room: string, reason: string) => rpc<void>("contest_pause", { p_room: room, p_reason: reason });
+export const resumeRoom = (room: string) => rpc<string>("contest_resume", { p_room: room });
+export const finishRoom = (room: string) => rpc<void>("contest_room_finish", { p_room: room });
 
 /** Đường dẫn hình / video của phần mình (Edge Function contest-media, đã kiểm tra chỗ + máy). */
 export async function roomMediaUrls(room: string, device: string): Promise<Record<string, string>> {

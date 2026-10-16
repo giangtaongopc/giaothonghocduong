@@ -10,9 +10,10 @@ import { useAuth } from "@/lib/auth";
 import { chooseMember, deviceId, heartbeat, myState, roomMediaUrls, setReady, type MyState } from "@/lib/contestRoomsApi";
 import { PART_LABELS, type ContestPart } from "@/contest/types";
 import { preloadMedia, useRoomLive } from "@/contest/roomLive";
-import { secondsUntil, serverNow, useServerClock } from "@/contest/clock";
+import { useServerClock } from "@/contest/clock";
 import { errText } from "@/pages/Admin/contest/shared";
 import { TEAM_STYLES } from "@/contest/teamStyles";
+import { Play } from "./Play";
 
 export default function StudentRoom() {
   const { id = "" } = useParams();
@@ -121,12 +122,6 @@ function Approved({ st, reload, device }: { st: MyState; reload: () => Promise<v
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [now, setNow] = useState(serverNow);
-  useEffect(() => {
-    const t = window.setInterval(() => setNow(serverNow()), 250);
-    return () => window.clearInterval(t);
-  }, []);
-
   const perTeam = room.mode === "per_team";
   const part = perTeam ? room.current_part : st.me?.part;
   const chosen = perTeam ? st.roster?.find((m) => m.part === room.current_part) : null;
@@ -165,28 +160,10 @@ function Approved({ st, reload, device }: { st: MyState; reload: () => Promise<v
     }
   }
 
-  const left = secondsUntil(room.start_at, now);
-  if (room.status === "running" || room.status === "paused") {
-    return (
-      <section className="card grid place-items-center gap-4 p-8 text-center">
-        <TeamBadge st={st} />
-        {st.me?.skipped ? (
-          <p className="text-xl font-bold">Thầy cô đã bỏ qua {perTeam ? "đội bạn" : "bạn"} ở phần này.</p>
-        ) : left > 0 ? (
-          <>
-            <p className="text-lg font-bold">Trận đấu bắt đầu sau</p>
-            <p className="text-8xl font-black tabular-nums motion-safe:animate-pulse" aria-live="assertive">
-              {left}
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="text-3xl font-black">Bắt đầu!</p>
-            <p className="text-muted">Câu hỏi sẽ hiện ở đây (phần chạy câu hỏi đang được hoàn thiện – giai đoạn 5).</p>
-          </>
-        )}
-      </section>
-    );
+  // Đang thi (và phòng ít thiết bị không ở cổng sẵn sàng giữa các phần) → màn hình câu hỏi
+  const inGate = perTeam && room.part_state === "gate";
+  if ((room.status === "running" || room.status === "paused" || room.status === "finished") && !inGate) {
+    return <Play st={st} reload={reload} device={device} />;
   }
 
   return (

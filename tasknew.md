@@ -4,7 +4,7 @@
 - [x] **Chế độ thi đấu GĐ2 – nơi lưu hình / video: ĐÃ CHỌN A (R2) 13/10.** R2 đã kích hoạt, bucket riêng tư `thoat-diem-mu-media` (tắt truy cập công khai), token chỉ "Đọc và ghi đối tượng" cho đúng bucket này, 4 secret R2 đã có trên Supabase (Claude kiểm tra tên + tên bucket khớp). Dự án khác (vd. công nghệ nhà nông): tạo bucket + token RIÊNG, không dùng quyền "quản trị".
 - [ ] **Chế độ thi đấu GĐ2 – thử trên web**: vào /admin → "Kho đề thi đấu" → quét mã QR bằng Google/Microsoft Authenticator (lần đầu) → thử thêm nhãn, tải hình (R2 chạy 13/10), thêm biển / câu hỏi, Nhập file (tải mẫu Excel), Duyệt, Xem trước điện thoại, Kiểm tra căn cứ, "Nhật ký hệ thống". Admin khác: bật quyền "Kho đề thi đấu" / "Duyệt nội dung thi đấu" / "Xem nhật ký hệ thống" ở mục "Quản trị viên".
 - [x] **Nạp bộ 600 câu** (16/10): 465 câu đã duyệt (P1 177 · P2 114 · P4 174), 293 câu có hình = 257 hình riêng (hình trùng được dùng chung), 0 câu lỗi căn cứ. Lưu ý: `Doc/Bộ đề/600-cau-loc-cho-hoc-sinh.xlsx` (bản gốc 600 câu) đã bị ghi đè bằng tệp mẫu lúc 00:41 16/10 – cần chép lại bản gốc nếu còn; `nhap-kho-bo-600.xlsx` đã khôi phục + đặt chỉ đọc.
-- [ ] **Thử GĐ4 – ĐANG LÀM DỞ (dừng đêm 16/10):** đã xong: nạp bộ 600 câu, tạo + LƯU bộ đề "Sẵn sàng" đủ 4 phần (Thi đấu → Bộ đề của tôi). CÒN LẠI (làm tiếp sáng mai):
+- [x] **GĐ4 đã duyệt** (16/10). - [ ] **Thử GĐ5** (cùng cách thử GĐ4, rồi thi thật): tạo phòng từ bộ đề sẵn sàng → 2 học sinh vào + Sẵn sàng → Bắt đầu → học sinh làm câu (thử tắt mạng / tải lại trang giữa câu, đổi máy); phòng ít thiết bị: Giao câu đầu → Câu tiếp → Tạm dừng / Tiếp tục → hết phần → chọn người + Sẵn sàng → Mở phần sau; cuối cùng Kết thúc trận. Ổn → nhắn "duyệt GĐ5".
   1. Thi đấu → **Tạo phòng thi** → chọn bộ đề vừa lưu (tài khoản Admin: chọn thêm trường **THPT Long Mỹ**; tài khoản giáo viên ntgiang180220 đã có trường) → "Đủ thiết bị", 2 đội → Tạo → In phiếu mã chỗ + QR (mã chỉ hiện 1 lần; mất thì "Cấp lại mã các chỗ còn trống").
   2. (Tuỳ chọn) Góc thầy cô → Tài khoản học sinh → lớp 12TN11 → cột **Họ tên** (hoặc "Dán họ tên") để phòng chờ hiện họ tên thật.
   3. 2 cửa sổ ẩn danh (Ctrl+Shift+N) đăng nhập 2 tài khoản 12TN11 → menu **Thi đấu** (/thi) → nhập mã phòng + mã chỗ → giáo viên **Cho vào** → học sinh **Sẵn sàng**.
@@ -47,10 +47,18 @@
 - [ ] Đối chiếu pháp lý 6 bài Kiến thức (`lessons.ts` đang `checked: null`).
 - [x] Màn 1 "Ngồi ghế tài xế" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
 - [x] Màn 3 "Đến trường an toàn" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
-- [ ] Chế độ thi đấu: GĐ4 đã lên web 16/10 (chờ bạn nạp bộ 600 câu + thử + duyệt) → GĐ5 → GĐ8 theo `Doc/promptcauhoi.md` (GĐ1, GĐ2 đã lên web; chờ bạn duyệt GĐ2).
+- [ ] Chế độ thi đấu: GĐ5 đã lên web 16/10 (chờ bạn thử + duyệt) → GĐ6 → GĐ8 theo `Doc/promptcauhoi.md` (GĐ1, GĐ2 đã lên web; chờ bạn duyệt GĐ2).
 - [ ] (Tuỳ chọn) Mô phỏng méo hình gương cầu lồi.
 
 ---
+
+# Chế độ thi đấu – GĐ5 "Lõi câu hỏi thời gian thực" ĐÃ LÀM 16/10/2026 (đã lên web, chờ bạn thử + duyệt)
+- Bạn duyệt GĐ4 (16/10). Nhánh `thi-dau/gd5-loi-cau-hoi`, đã gộp main. SQL `018_contest_play.sql`: chạy thử trong giao dịch rồi huỷ, sau đó chạy thật; Edge Function `contest-media` deploy lại (action `round_media`).
+- Học sinh: màn hình thi kiểu Kahoot – đọc đề → 4 khối đáp án → đóng câu (đáp án, giải thích, điểm); đồng hồ theo giờ server (đứng yên khi tạm dừng); gửi trả lời tự gửi lại khi rớt mạng (không ghi trùng); đủ thiết bị: "Câu tiếp", hết câu → "Bạn đã hoàn thành phần thi – chờ kết quả"; ít thiết bị: chờ thầy cô giao câu, hết phần → "Ai thi phần này?" + Sẵn sàng.
+- Giáo viên (trang điều hành phòng → "Điều hành trận"): tiến độ từng chỗ (câu mấy / bao nhiêu, điểm, mất kết nối); ít thiết bị: Giao câu đầu / Câu tiếp / Đóng câu / +15 giây / Cho làm lại câu / Tạm dừng – Tiếp tục / Mở phần sau; đủ thiết bị: +15 giây, Làm lại câu cho từng bạn; Kết thúc trận.
+- Nghiệm thu (test SQL): VÀO LẠI (đúng câu, đúng thời gian còn lại, đúng số mảnh biển đã mở; máy khác bị chặn) · IDEMPOTENCY (gửi 5 lần → 1 dòng, điểm không đổi) · TẠM DỪNG (không nhận trả lời, deadline lùi đúng khoảng dừng, còn đúng 50 giây) · ân hạn 1,5 giây (trễ 1 giây nhận = điểm sàn, trễ 2 giây từ chối) · client không gửi được thời gian / điểm · 40–30–20–10 · làm lại câu / cộng giờ (bắt buộc lý do) · chấm SQL khớp TypeScript. Phá thử 2 cơ chế (lùi deadline khi tiếp tục, ân hạn) → test báo đỏ. Tổng 589/589; security_scan HIGH=0; check_content_basis đạt.
+- Lỗi tự tìm ra khi viết test & đã sửa: câu trả lời rỗng {} lọt kiểm tra (NULL trong SQL) → ép mọi kiểm tra trả true/false; gửi vào lượt của bạn khác giờ bị chặn ngay (trước kiểm tra trùng).
+- CHƯA làm (GĐ6–7): công cụ quay clip từ engine 3D, xem lại video, kéo thả mượt cho Phần 3, chốt kết quả không sửa được, máy chiếu bảng điểm động + bục 1–4, xuất Excel, câu hỏi phụ khi bằng điểm.
 
 # Chế độ thi đấu – GĐ4 "Phòng thi & bảo mật vào phòng" ĐÃ LÀM 15–16/10/2026 (đã lên web, chờ bạn thử + duyệt)
 - Bạn chốt 15/10: duyệt GĐ3; B1 = mã học sinh + CÓ họ tên thật (giáo viên ghi, chỉ giáo viên trường / quản trị thấy); B2 theo đề xuất; bộ 600 câu: không đưa thư mục lên git, nạp dữ liệu vào database, KHÔNG qua bước duyệt (tài liệu của Bộ).
@@ -441,3 +449,15 @@ Nút "Nhìn từ ghế tài xế". Chọn vị trí xong, bạn xem bằng mắt
 Vẽ tia nhìn của tài xế khi xem gần ô trước mũi xe: một đường từ mắt tài xế qua mép nắp ca-pô xuống mặt đường. Học sinh sẽ thấy vì sao chỗ sát mũi xe bị khuất, khớp với phần "Thử tính" (tam giác đồng dạng, Toán lớp 8). Việc nhỏ.
 Nút góc nhìn nhanh "Trước · Hông phải · Sau · Trên cao" bên cạnh kéo xoay tự do, cho bạn nhỏ chưa quen kéo. Thêm phím mũi tên và +/− trên máy tính để thầy cô trình chiếu trên lớp. Việc nhỏ.
 Nút "Xem lại chậm" sau khi có kết quả: phát lại cảnh xe chạy chậm từ góc đang xem, hoặc camera tự quay chậm một vòng quanh bạn. Việc nhỏ đến vừa.
+
+## Ghi chú hoàn thành giao diện — GitHub Copilot
+- Hoàn thành lúc: 16/10/2026 04:56 (+07:00).
+- Phạm vi: chỉ chỉnh sửa giao diện/responsive; không thay đổi nội dung nghiệp vụ hay cơ chế game.
+- Thanh điều hướng mobile được thu gọn thành nút menu; nội dung chuyện điểm mù mobile dùng thẻ bước hiện tại, có cuộn nội bộ và nút Trước/Tiếp.
+- Sửa lớp hiển thị để nút điều hướng mobile nhận thao tác chạm; tinh chỉnh thẻ bước 6/7 xe container để tiêu đề, mô tả và chú giải không bị cắt trên màn hình nhỏ.
+- Mobile có nút tròn thu gọn/mở ngang thẻ mô tả để nhìn rõ cảnh 3D; mặc định vẫn mở. Tablet và desktop tiếp tục hiển thị mô tả trên cảnh như trước.
+- Giữ giao diện sáng ổn định hơn trên trình duyệt di động; giữ font Be Vietnam Pro có giấy phép SIL Open Font License 1.1.
+- Kiểm tra các kích thước mobile, tablet và desktop; build thành công, test câu chuyện điểm mù 8/8.
+- Các commit liên quan đã đẩy lên GitHub: `2b12c35`, `e8fd89b`, `236b275`, `7924065`, `8781dbe`, `1eda266`, `8402f83`, `94b1e6f`.
+- Cập nhật tiếp giao diện thẻ mô tả trên mobile/tablet: nút thu gọn thành một nút tròn trắng đơn, bỏ thẻ trắng bị co thành thanh gây chồng hình; thay chữ “i” thành mũi tên trái `<` để mở lại mô tả. Đã build và test 8/8; commit `6189bf3`, `5875cfe`, `1643963`, `b32d281`, `9fb49e9`, `e8098b3` đã đẩy GitHub (16/10/2026).
+- Ghi chú bổ sung bởi GitHub Copilot lúc 16/10/2026 17:09 (+07:00); chỉ lưu lịch sử chỉnh sửa giao diện, không sửa nội dung ghi chú trước.

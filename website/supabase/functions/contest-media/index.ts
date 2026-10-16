@@ -6,6 +6,7 @@
 //                                                             giáo viên: chỉ media đã duyệt)
 //   POST json { action: "delete", id }                     → xoá media nháp chưa dùng (quyền kho đề)
 //   POST json { action: "room_media", room_id, device_id }  → học sinh trong phòng: đường dẫn hình / video phần mình
+//   POST json { action: "round_media", round_id, device_id } → học sinh: hình của lượt đang thi (mảnh biển đã mở…)
 //
 // SECURITY:
 // - Xác thực bằng JWT gửi kèm; quyền + đăng nhập 2 lớp kiểm tra bằng hàm SQL contest_require chạy với JWT đó.
@@ -63,6 +64,8 @@ const JsonBody = z.discriminatedUnion("action", [
   z.object({ action: z.literal("delete"), id: z.string().uuid() }).strict(),
   // Học sinh trong phòng tải trước hình / video của phần mình trước khi bấm "Sẵn sàng"
   z.object({ action: z.literal("room_media"), room_id: z.string().uuid(), device_id: z.string().uuid() }).strict(),
+  // Học sinh: hình / video của lượt đang thi (chỉ những gì màn hình câu hỏi đang được thấy – mảnh biển đã mở…)
+  z.object({ action: z.literal("round_media"), round_id: z.string().uuid(), device_id: z.string().uuid() }).strict(),
 ]);
 
 function json(status: number, body: unknown) {
@@ -222,10 +225,13 @@ Deno.serve(async (req) => {
     return json(400, { error: "invalid_body" });
   }
 
-  if (body.action === "room_media") {
-    // SECURITY: hàm SQL chạy bằng JWT học sinh tự kiểm tra chỗ ĐÃ DUYỆT + đúng máy; chỉ trả media của phần mình
-    // (không gồm mảnh / hình nguyên của biển 4 mảnh – mảnh chỉ gửi khi đã mở)
-    const { data: allowed, error: roomErr } = await userClient.rpc("contest_room_media_ids", { p_room: body.room_id, p_device: body.device_id });
+  if (body.action === "room_media" || body.action === "round_media") {
+    // SECURITY: hàm SQL chạy bằng JWT học sinh tự kiểm tra chỗ ĐÃ DUYỆT + đúng máy; room_media: media của phần mình
+    // (không gồm mảnh / hình nguyên biển 4 mảnh); round_media: đúng những gì contest_round_view đang cho thấy
+    const { data: allowed, error: roomErr } =
+      body.action === "room_media"
+        ? await userClient.rpc("contest_room_media_ids", { p_room: body.room_id, p_device: body.device_id })
+        : await userClient.rpc("contest_round_media_ids", { p_round: body.round_id, p_device: body.device_id });
     if (roomErr) return json(403, { error: "forbidden" });
     const ids = (allowed as string[] | null) ?? [];
     if (ids.length === 0) return json(200, { urls: {}, expires_in: VIEW_TTL_SEC });

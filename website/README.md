@@ -77,6 +77,20 @@ Thông số tốc độ, khoảng cách trong mô phỏng là **thông số trò
 - **Không cấp quyền bảng nào** cho anon/authenticated: học sinh chỉ xem câu qua `contest_my_state` / `contest_get_round`.
 - Realtime: kênh private `contest:<room_id>`, client chỉ gửi presence.
 
+**GĐ5 – lõi câu hỏi thời gian thực** (`018_contest_play.sql`; màn hình thi `src/pages/Contest/Play.tsx`, bảng điều hành
+`src/pages/Teacher/contest/PlayPanel.tsx`):
+- Lượt câu tạo NGAY khi tới lượt (giờ server): đọc đề (chưa có lựa chọn) → trả lời (tính giờ từ `revealed_at`) → đóng
+  (hết giờ + ân hạn 1,5 giây / mọi đội đã trả lời / giáo viên đóng). Đủ thiết bị: học sinh tự "Câu tiếp" (`contest_next`);
+  ít thiết bị: giáo viên giao câu chung (`contest_team_next`), hết phần → cổng sẵn sàng phần sau (`contest_part_start`).
+- `contest_answer(round, device, idem, response)`: chỉ nhận lựa chọn (thời gian / điểm tính ở server, sửa giờ máy vô tác
+  dụng), khoá idempotency + unique (chỗ, câu) → gửi lại bao nhiêu lần cũng một dòng; không trả đúng / sai.
+- Chấm: câu chọn theo giây (`contest_speed_points` = `speedPoints`); Phần 3 xếp hạng 40–30–20–10, chốt khi mọi người
+  cùng câu đã xong (`contest_finalize_ranks`). Bản SQL của `isCorrect` / `speedPoints` có test so khớp.
+- Tạm dừng cả phòng (ít thiết bị, bắt buộc lý do): đồng hồ phòng đứng yên, không nhận trả lời; tiếp tục → mọi mốc chưa
+  tới lùi đúng bằng khoảng dừng. Cho làm lại câu / cộng giờ (bắt buộc lý do), kết thúc trận.
+- Hình của lượt: `contest-media` action `round_media` (chỉ mảnh biển đã mở, hình nguyên biển khi đã đóng).
+- Test: `supabase/tests/contestPlay.test.ts` (vào lại, idempotency, tạm dừng, ân hạn, 40–30–20–10, làm lại, sang phần).
+
 **GĐ4 – phòng thi & bảo mật vào phòng** (`017_contest_rooms.sql`; trang `/giao-vien/phong`, `/thi`, `/may-chieu`):
 - Tạo phòng từ bộ đề "Sẵn sàng" của mình: câu hỏi CHÉP CỐ ĐỊNH vào phòng; 2–4 đội; đủ thiết bị (4 chỗ/đội, phần = chỗ,
   giáo viên đổi được) hoặc ít thiết bị (1 máy/đội, 1–4 thành viên gắn tài khoản cùng trường).
