@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
-import { ArrowDown, ArrowRight, ArrowUp, BookOpen, ChevronDown, ChevronRight, Gamepad2, Info, Lightbulb, Scale } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, BookOpen, ChevronDown, ChevronRight, Gamepad2, Lightbulb, Scale } from "lucide-react";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { VehicleDiagram } from "@/game/components/VehicleDiagram";
 import { VehicleIcon } from "@/game/components/VehicleIcon";
@@ -202,11 +202,11 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
                     title={detailsCollapsed ? "Mở phần mô tả tình huống" : "Thu gọn phần mô tả tình huống"}
                     className={`z-10 inline-flex shrink-0 items-center justify-center rounded-full text-ink hover:bg-cream focus-visible:outline-info ${
                       detailsCollapsed
-                        ? "absolute inset-0 m-auto size-12 border-2 border-ink bg-white shadow-[var(--shadow-card)]"
+                        ? "absolute inset-0 m-auto inline-flex size-12 box-border items-center justify-center rounded-full border-2 border-ink bg-white p-0 text-ink shadow-[var(--shadow-card)]"
                         : "size-9 bg-cream hover:bg-primary"
                     }`}
                   >
-                    {detailsCollapsed ? <Info className="size-6" aria-hidden /> : <ChevronRight className="size-5" aria-hidden />}
+                    {detailsCollapsed ? <span className="text-lg font-extrabold leading-none" aria-hidden>i</span> : <ChevronRight className="size-5" aria-hidden />}
                   </button>
                 }
               />
