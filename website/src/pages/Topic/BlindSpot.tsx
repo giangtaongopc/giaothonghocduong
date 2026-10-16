@@ -185,32 +185,38 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
           <div className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-sm font-bold shadow xl:hidden" role="status" aria-live="polite">
             {step + 1}/{stepCount}
           </div>
-          <div className="absolute inset-x-3 bottom-3 z-10 flex flex-col items-end gap-2 xl:hidden">
-            <div className={`relative overflow-hidden transition-[width,max-height] duration-300 ease-out motion-reduce:transition-none ${detailsCollapsed ? "h-12 w-12 max-h-12" : "w-full max-w-md max-h-[62svh]"}`}>
+          <div id="blind-spot-step-description" className="absolute inset-x-3 bottom-3 z-10 flex flex-col items-end gap-2 xl:hidden">
+            {detailsCollapsed ? (
+              <button
+                type="button"
+                onClick={() => setDetailsCollapsed(false)}
+                aria-label="Mở phần mô tả tình huống"
+                aria-controls="blind-spot-step-description"
+                aria-expanded={false}
+                title="Mở phần mô tả tình huống"
+                className="inline-flex size-12 items-center justify-center rounded-full bg-white text-ink shadow-[var(--shadow-card)] hover:bg-cream focus-visible:outline-info"
+              >
+                <span className="text-xl font-bold leading-none" aria-hidden>i</span>
+              </button>
+            ) : (
               <StepCard
                 text={texts[step]}
-                collapsed={detailsCollapsed}
-                id="blind-spot-step-description"
-                className={`${detailsCollapsed ? "overflow-hidden" : "max-h-[62svh] overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]"}`}
+                className="max-h-[62svh] overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]"
                 action={
                   <button
                     type="button"
-                    onClick={() => setDetailsCollapsed((collapsed) => !collapsed)}
-                    aria-label={detailsCollapsed ? "Mở phần mô tả tình huống" : "Thu gọn phần mô tả tình huống"}
+                    onClick={() => setDetailsCollapsed(true)}
+                    aria-label="Thu gọn phần mô tả tình huống"
                     aria-controls="blind-spot-step-description"
-                    aria-expanded={!detailsCollapsed}
-                    title={detailsCollapsed ? "Mở phần mô tả tình huống" : "Thu gọn phần mô tả tình huống"}
-                    className={`z-10 inline-flex shrink-0 items-center justify-center rounded-full text-ink hover:bg-cream focus-visible:outline-info ${
-                      detailsCollapsed
-                        ? "absolute inset-0 m-auto inline-flex size-12 box-border items-center justify-center rounded-full border-2 border-ink bg-white p-0 text-ink shadow-[var(--shadow-card)]"
-                        : "size-9 bg-cream hover:bg-primary"
-                    }`}
+                    aria-expanded
+                    title="Thu gọn phần mô tả tình huống"
+                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-cream text-ink hover:bg-primary focus-visible:outline-info"
                   >
-                    {detailsCollapsed ? <span className="text-lg font-extrabold leading-none" aria-hidden>i</span> : <ChevronRight className="size-5" aria-hidden />}
+                    <ChevronRight className="size-5" aria-hidden />
                   </button>
                 }
               />
-            </div>
+            )}
             <nav aria-label="Điều hướng các bước điểm mù" className="flex w-full items-center justify-between gap-1 sm:gap-2">
               <button
                 type="button"
