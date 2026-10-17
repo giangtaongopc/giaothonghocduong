@@ -4,6 +4,9 @@
 // SECURITY: biệt danh do người dùng đặt → luôn escape khi đưa vào HTML; đường dẫn chỉ ghép từ SITE_URL cấu hình sẵn.
 
 export const PROJECT_NAME = "Thoát Điểm Mù";
+export const DOMAIN = "giaothonghocduong.com";
+/** Hộp thư nhận (Cloudflare Email Routing → Gmail quản trị) – "trả lời tới" của thư gửi phụ huynh. */
+export const CONTACT = `lienhe@${DOMAIN}`;
 
 export function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -32,7 +35,7 @@ export function consentEmail(p: { nickname: string; link: string; days: number }
     "",
     "Nếu anh/chị không biết tài khoản này, hãy bỏ qua thư – tài khoản sẽ không được lưu điểm.",
     "",
-    `${PROJECT_NAME}`,
+    `${PROJECT_NAME} (${DOMAIN}) – cần hỗ trợ, trả lời thư này hoặc viết cho ${CONTACT}`,
   ];
   const text = lines.join("\n");
   const e = escapeHtml;
@@ -45,7 +48,7 @@ export function consentEmail(p: { nickname: string; link: string; days: number }
 <p style="margin:24px 0"><a href="${e(p.link)}" style="background:#ffc629;color:#1f2a44;padding:14px 22px;border-radius:999px;font-weight:bold;text-decoration:none;display:inline-block">Xem thông tin và trả lời</a></p>
 <p style="font-size:14px">Đường dẫn dùng được trong ${p.days} ngày. Sau khi đồng ý, anh/chị vẫn rút lại được bất cứ lúc nào bằng chính đường dẫn này.</p>
 <p style="font-size:14px">Nếu anh/chị không biết tài khoản này, hãy bỏ qua thư – tài khoản sẽ không được lưu điểm.</p>
-<p style="font-size:12px;color:#5b6475">Nút không bấm được? Chép đường dẫn này vào trình duyệt: ${e(p.link)}</p>
+<p style="font-size:12px;color:#5b6475">Thư tự động từ ${e(PROJECT_NAME)} (${DOMAIN}). Cần hỗ trợ: trả lời thư này hoặc viết cho <a href="mailto:${CONTACT}" style="color:#1f2a44">${CONTACT}</a></p>
 </div></body></html>`;
   return { subject, html, text };
 }

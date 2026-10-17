@@ -1,45 +1,27 @@
-<!-- Dán vào Supabase → Authentication → Emails → Templates → "Confirm sign up" (ô Body, chế độ Source).
-     Subject gợi ý: Xác nhận email – Giao Thông Học Đường
-     Gửi khi một email đăng nhập lần ĐẦU TIÊN. Giữ nguyên {{ .ConfirmationURL }} và {{ .Email }}. -->
+<!-- Thoát Điểm Mù – mẫu thư Supabase Auth. TỰ SINH từ supabase/templates/authEmails.ts (npm run email:templates) – không sửa tay. -->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFBEA;padding:24px 0">
   <tr>
     <td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-             style="max-width:480px;background:#FFFFFF;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#1F2A44">
-        <tr>
-          <td style="height:8px;background:#FFC20E;background:repeating-linear-gradient(-45deg,#FFC20E 0 14px,#1F2A44 14px 28px)"></td>
-        </tr>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#FFFFFF;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#1F2A44">
+        <tr><td style="height:8px;background:#FFC20E"></td></tr>
         <tr>
           <td style="padding:28px 28px 8px">
-            <p style="margin:0 0 4px;font-size:13px;font-weight:bold;letter-spacing:1px;color:#5B6478;text-transform:uppercase">Giao Thông Học Đường</p>
-            <h2 style="margin:0 0 16px;font-size:22px">Xác nhận email của thầy cô</h2>
-            <p style="margin:0 0 12px;line-height:1.5">Kính chào thầy cô,</p>
-            <p style="margin:0 0 12px;line-height:1.5">
-              Địa chỉ <strong>{{ .Email }}</strong> vừa được dùng để đăng nhập lần đầu vào website
-              <strong>Giao Thông Học Đường</strong> – website học và chơi về an toàn giao thông, điểm mù xe lớn.
-              Thầy cô bấm nút dưới đây để xác nhận email và đăng nhập:
-            </p>
+            <p style="margin:0 0 4px;font-size:13px;font-weight:bold;letter-spacing:1px;color:#5B6478;text-transform:uppercase">Thoát Điểm Mù</p>
+            <h2 style="margin:0 0 16px;font-size:22px">Xác minh email của bạn</h2>
+            <p style="margin:0 0 12px;line-height:1.5">Chào bạn,</p>
+            <p style="margin:0 0 12px;line-height:1.5">Bạn nhận thư này vì địa chỉ <strong>{{ .Email }}</strong> vừa được dùng để tạo tài khoản trên website <strong>Thoát Điểm Mù</strong> – học và chơi về an toàn giao thông. Bấm nút dưới đây để xác minh email – xác minh xong, điểm của bạn mới được lưu.</p>
           </td>
         </tr>
-        <tr>
-          <td align="center" style="padding:12px 28px 24px">
-            <a href="{{ .ConfirmationURL }}"
-               style="background:#FFC20E;color:#1F2A44;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:bold;font-size:16px;display:inline-block">
-              Xác nhận và đăng nhập
-            </a>
-          </td>
-        </tr>
+        <tr><td align="center" style="padding:8px 28px 24px"><a href="{{ .ConfirmationURL }}" style="background:#FFC20E;color:#1F2A44;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:bold;font-size:16px;display:inline-block">Xác minh email</a></td></tr>
         <tr>
           <td style="padding:0 28px 24px">
-            <p style="margin:0;font-size:14px;color:#5B6478;line-height:1.5">
-              Nút chỉ dùng được một lần và sẽ hết hạn sau ít phút.
-              Nếu thầy cô không yêu cầu đăng nhập, hãy bỏ qua email này – tài khoản sẽ không được tạo.
-            </p>
+            <p style="margin:0 0 8px;font-size:14px;color:#5B6478;line-height:1.5">Nút chỉ dùng được một lần và hết hạn sau 1 giờ.</p>
+            <p style="margin:0;font-size:14px;color:#5B6478;line-height:1.5">Không phải bạn tạo tài khoản? Hãy bỏ qua thư này – tài khoản sẽ không được kích hoạt.</p>
           </td>
         </tr>
         <tr>
           <td style="padding:16px 28px;background:#F5F6F8;font-size:12px;color:#5B6478;line-height:1.5">
-            Email tự động từ website Giao Thông Học Đường – vui lòng không trả lời email này.
+            Thư tự động từ Thoát Điểm Mù (giaothonghocduong.com) – website học và chơi về an toàn giao thông. Cần hỗ trợ: <a href="mailto:lienhe@giaothonghocduong.com" style="color:#1F2A44">lienhe@giaothonghocduong.com</a>
           </td>
         </tr>
       </table>

@@ -10,7 +10,9 @@
     "typecheck": "tsc -b",
     "check:content": "node --experimental-strip-types scripts/check_content_basis.ts",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "email:templates": "node --experimental-strip-types scripts/build_email_templates.ts",
+    "check:email-dns": "node --experimental-strip-types scripts/check_email_dns.ts"
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^5.3.0",

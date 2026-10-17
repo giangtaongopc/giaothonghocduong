@@ -7,7 +7,8 @@
 // - Mã xác nhận chỉ đi vào thư gửi phụ huynh – KHÔNG trả về cho máy học sinh (nếu không, học sinh tự bấm đồng ý được).
 // - Giới hạn số thư theo tài khoản và theo email người nhận nằm ở SQL (consent_create).
 // - Lỗi trả về chung chung; không log email, mã, biệt danh.
-// - Cần secret: RESEND_API_KEY, MAIL_FROM ("Thoát Điểm Mù <no-reply@ten-mien>"), SITE_URL (https://ten-mien).
+// - Cần secret: RESEND_API_KEY, MAIL_FROM ("Thoát Điểm Mù <no-reply@ten-mien>"), SITE_URL (https://ten-mien);
+//   tuỳ chọn MAIL_REPLY_TO (lienhe@ten-mien – phụ huynh bấm "Trả lời" thì thư về hộp thư nhận).
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3";
@@ -21,6 +22,7 @@ const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
 const MAIL_FROM = Deno.env.get("MAIL_FROM") ?? "";
+const MAIL_REPLY_TO = Deno.env.get("MAIL_REPLY_TO") ?? "";
 const SITE_URL = Deno.env.get("SITE_URL") ?? ALLOWED_ORIGINS[0] ?? "";
 const LINK_DAYS = 7;
 
@@ -76,7 +78,14 @@ Deno.serve(withCors(ALLOWED_ORIGINS, async (req) => {
   const sent = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: MAIL_FROM, to: [r.parent_email], subject: mail.subject, html: mail.html, text: mail.text }),
+    body: JSON.stringify({
+      from: MAIL_FROM,
+      to: [r.parent_email],
+      ...(MAIL_REPLY_TO ? { reply_to: MAIL_REPLY_TO } : {}),
+      subject: mail.subject,
+      html: mail.html,
+      text: mail.text,
+    }),
   }).catch(() => null);
   if (!sent || !sent.ok) {
     console.error("resend failed", sent?.status ?? "network");

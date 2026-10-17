@@ -52,7 +52,12 @@
 
 ---
 
-# Chơi nhanh – GĐ-A "Tài khoản" ĐÃ LÀM 17/10/2026 (trên nhánh, CHƯA lên web – chờ bạn cho chạy SQL 022)
+# Chơi nhanh – GĐ-B "Email + tên miền" ĐANG LÀM 17/10/2026 (code xong, chờ bạn cấu hình Resend / Cloudflare / Supabase)
+- Bạn duyệt GĐ-A (17/10). Chốt: thư đứng tên "Thoát Điểm Mù"; hộp thư nhận lienhe@giaothonghocduong.com (Cloudflare Email Routing → Gmail); vercel.app + www tự chuyển về giaothonghocduong.com.
+- Code: 5 mẫu thư Supabase Auth tiếng Việt (`website/supabase/templates/`, sinh từ authEmails.ts – `npm run email:templates`), thư phụ huynh có reply-to lienhe@, chuyển hướng tên miền (vercel.json), script `npm run check:email-dns`. Đã đặt secret MAIL_FROM, MAIL_REPLY_TO.
+- VIỆC CỦA BẠN: làm theo `Doc/huong-dan-email-ten-mien.md` (8 bước) rồi nhắn Claude chạy kiểm tra + thử thư vào Gmail.
+
+# Chơi nhanh – GĐ-A "Tài khoản" ĐÃ LÊN WEB + ĐÃ DUYỆT 17/10/2026
 - Đặc tả `Doc/propmptnhiemvuchoinhanh.md`. Bạn chốt 4 điểm (17/10): mã HS khu vực theo trường + không cần phụ huynh; luật lưu điểm áp cả màn chơi cũ; Resend; tuổi theo năm, phía an toàn.
 - Nhánh `choi-nhanh/gda-tai-khoan`. SQL `022_accounts.sql` đã CHẠY THỬ trên database thật (huỷ ngay): 42 tài khoản, 0 đủ điều kiện → chạy thật xong bảng xếp hạng tuần trống tới khi các bạn điền hồ sơ.
 - Việc của bạn: Google OAuth, Resend + tên miền (GĐ-B), cài đặt Supabase Auth (xác minh email, mật khẩu ≥ 8, CAPTCHA, Redirect URLs).
