@@ -126,7 +126,8 @@ function toInput(d: Draft) {
     : d.options.map((o) => ({ ...o, text: o.text.trim() }));
   const answer: ContestAnswer = d.kind === "priority_order" ? { levels: d.answer.levels ?? {} } : d.kind === "priority_match" ? { pairs: d.answer.pairs ?? {} } : { choice: d.answer.choice ?? "a" };
   const signKind = d.kind === "sign_full" || d.kind === "sign_puzzle";
-  const bo600Sign = d.kind === "sign_full" && !d.useSignBasis && hasQ600(d.basis);
+  // Câu biển của bộ 600 (biển đầy đủ / 4 mảnh): hình nằm ở câu, không có biển QCVN – giữ media_id (mảnh lưu riêng, không sửa ở đây)
+  const bo600Sign = signKind && !d.useSignBasis && hasQ600(d.basis);
   return {
     id: d.id,
     version: d.version,
@@ -197,7 +198,7 @@ export default function QuestionEdit() {
     const texts = [draft.prompt, draft.explanation, ...draft.options.map((o) => o.text)];
     const p: string[] = contestBasisProblems(effectiveBasis, texts);
     if (!draft.explanation.trim()) p.push("explanation_missing");
-    if (signKind && !draft.sign_id && !(draft.kind === "sign_full" && q600 && draft.media_id)) p.push("sign_missing");
+    if (signKind && !draft.sign_id && !(q600 && draft.media_id)) p.push("sign_missing");
     if ((draft.kind === "situation" || (draft.kind === "safety_image" && !q600)) && !draft.media_id) p.push("media_missing");
     if ((draft.kind === "priority_order" || draft.kind === "priority_match") && effectiveBasis.type !== "law") p.push("law_required");
     return [...new Set(p)];

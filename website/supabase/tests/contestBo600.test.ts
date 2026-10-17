@@ -88,3 +88,43 @@ describe("bộ 600 câu", () => {
     expect(JSON.stringify(list)).not.toMatch(/302|question_no_600/);
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// GĐ6 – biển 4 mảnh từ câu một biển của bộ 600 (migration 019)
+describe("biển 4 mảnh từ bộ 600 câu", () => {
+  it("câu một biển là nguồn; tạo câu 4 mảnh (duyệt luôn khi có quyền duyệt); nội dung vào trận có 4 mảnh + mảnh đặc trưng", async () => {
+    const img = await media("media/2026/c334.jpeg", "bo600");
+    await approve("media", img);
+    const src = await save({ ref: "B600-334", part: 1, kind: "sign_full", prompt: "Biển báo này có ý nghĩa như thế nào?",
+      options: [{ id: "a", text: "Đường cấm súc vật vận tải hàng hóa." }, { id: "b", text: "Đường cấm súc vật vận tải hành khách." }],
+      answer: { choice: "a" }, explanation: "Đáp án đúng.", media_id: img, basis: BASIS_600(334), status: "pending" });
+    await approve("question", src.id);
+    const cands: Json[] = await one(aal2("sa"), "select public.admin_contest_puzzle_candidates()");
+    expect(cands.map((c) => c.ref)).toContain("B600-334");
+    expect(cands.map((c) => c.ref)).not.toContain("B600-302"); // "Biển nào…" (nhiều biển) không làm 4 mảnh
+    const tiles = [];
+    for (let i = 1; i <= 4; i++) tiles.push(await media(`media/2026/c334-m${i}.png`, "bo600"));
+    const r = await one(aal2("sa"), "select public.admin_contest_make_puzzle($1, $2::uuid[], 3::smallint, 8::smallint)", [src.id, tiles]);
+    expect(r).toMatchObject({ ref: "B600-334-4M", status: "approved", problems: [] });
+    const p = await one(aal2("sa"), "select public.admin_contest_preview($1)", [r.id]);
+    expect(p).toMatchObject({ kind: "sign_puzzle", piece_sec: 8, answer: { choice: "a" } });
+    expect(p.content.tiles.map((t: Json) => t.id)).toEqual(tiles);
+    expect(p.content).toMatchObject({ key_tile: 3, full_image: { id: img } });
+    // Làm lại (thay mảnh) – cùng mã câu, không nhân bản
+    const again = await one(aal2("sa"), "select public.admin_contest_make_puzzle($1, $2::uuid[], null, 10::smallint)", [src.id, [...tiles].reverse()]);
+    expect(again.id).toBe(r.id);
+    expect((await one(aal2("sa"), "select public.admin_contest_puzzle_candidates()")).find((c: Json) => c.ref === "B600-334").puzzle).toMatchObject({ id: r.id });
+  });
+
+  it("chặn: nguồn không phải câu biển bộ 600, mảnh trùng / thiếu, người không có quyền kho đề", async () => {
+    const [own] = await db.su<Json>("select id from public.contest_questions where prompt = 'Biển tự soạn là biển gì?'");
+    const img = await media("media/2026/m-x.png", "bo600");
+    const err = async (who: Who, id: string, tiles: string[]) =>
+      (await db.as(who, "select public.admin_contest_make_puzzle($1, $2::uuid[])", [id, tiles])).error;
+    const [src] = await db.su<Json>("select id from public.contest_questions where ref = 'B600-334'");
+    expect(await err(aal2("sa"), own.id, [img, img, img, img])).toMatch(/contest_puzzle_source/);
+    expect(await err(aal2("sa"), src.id, [img, img, img, img])).toMatch(/contest_puzzle_tiles/);
+    expect(await err(aal2("sa"), src.id, [img])).toMatch(/contest_puzzle_tiles/);
+    expect(await err({ id: U.teacher, aal: "aal2" }, src.id, [img, img, img, img])).toMatch(/not admin/);
+  });
+});

@@ -47,10 +47,18 @@
 - [ ] Đối chiếu pháp lý 6 bài Kiến thức (`lessons.ts` đang `checked: null`).
 - [x] Màn 1 "Ngồi ghế tài xế" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
 - [x] Màn 3 "Đến trường an toàn" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
-- [ ] Chế độ thi đấu: GĐ5 đã lên web 16/10 (chờ bạn thử + duyệt) → GĐ6 → GĐ8 theo `Doc/promptcauhoi.md` (GĐ1, GĐ2 đã lên web; chờ bạn duyệt GĐ2).
+- [ ] Chế độ thi đấu: GĐ6 đã lên web 17/10 (chờ bạn thử + duyệt) → GĐ7 → GĐ8 theo `Doc/promptcauhoi.md` (GĐ1, GĐ2 đã lên web; chờ bạn duyệt GĐ2).
 - [ ] (Tuỳ chọn) Mô phỏng méo hình gương cầu lồi.
 
 ---
+
+# Chế độ thi đấu – GĐ6 "Bốn phần thi" ĐÃ LÀM 17/10/2026 (đã lên web, chờ bạn thử + duyệt)
+- Bạn duyệt GĐ5 (17/10). Nhánh `thi-dau/gd6-bon-phan-thi`, đã gộp main. SQL `019_contest_puzzle.sql`: chạy thử rồi chạy thật (467 câu đã duyệt vẫn hợp lệ).
+- P1 BIỂN 4 MẢNH: /admin → Kho đề → tab "Biển 4 mảnh": 48 câu biển báo một biển của bộ 600 làm được câu 4 mảnh. Chọn các hình gốc (Doc/Bộ đề/img, Ctrl+A) → "Xem 4 mảnh" (bấm chọn mảnh chứa ký hiệu đặc trưng) → "Tạo câu 4 mảnh" hoặc "Tạo tất cả câu còn thiếu". Câu mới mã `B600-xxx-4M`, duyệt luôn (bộ 600). Thầy cô chọn "mảnh đặc trưng mở sau cùng" ở phần Thời gian & điểm của bộ đề.
+- P2 QUAY CLIP 3D: tab "Quay clip 3D" – chọn kịch bản (ngã tư có đèn / đường thẳng), góc máy (trên xuống / chếch 45° / tầm mắt người đứng ở góc ngã tư / toàn cảnh), độ dài 5–10 giây, seed, số xe → Quay → xem lại → Lưu vào kho (nháp, nguồn engine) → duyệt ở "Hình & video" → soạn câu tình huống Phần 2 với video đó. Cần Chrome / Edge trên máy tính.
+- P3: ghép xe – chức năng đổi sang nút bấm lớn (điện thoại dễ bấm hơn); sắp xếp đã có kéo thả + ▲▼; chấm 40–30–20–10 từ GĐ5.
+- Test: 593/593 (thêm: câu 4 mảnh – nguồn, chặn mảnh trùng / sai quyền, nội dung vào trận có 4 mảnh + mảnh đặc trưng; cắt 2×2 không mất điểm ảnh). security_scan HIGH=0.
+- Giới hạn: kịch bản clip là giao thông tự chạy (chưa dựng lại từng sa hình của bộ 600 – cần soạn kịch bản xe theo từng câu, việc lớn, đề xuất làm sau); câu 4 mảnh chỉ từ bộ 600 vì chưa có trích đoạn QCVN 41:2024.
 
 # Chế độ thi đấu – GĐ5 "Lõi câu hỏi thời gian thực" ĐÃ LÀM 16/10/2026 (đã lên web, chờ bạn thử + duyệt)
 - Bạn duyệt GĐ4 (16/10). Nhánh `thi-dau/gd5-loi-cau-hoi`, đã gộp main. SQL `018_contest_play.sql`: chạy thử trong giao dịch rồi huỷ, sau đó chạy thật; Edge Function `contest-media` deploy lại (action `round_media`).

@@ -9,6 +9,8 @@ const TABS = [
   { to: "cau-hoi", label: "Câu hỏi" },
   { to: "bien-bao", label: "Biển báo" },
   { to: "media", label: "Hình & video" },
+  { to: "bien-4-manh", label: "Biển 4 mảnh" },
+  { to: "quay-clip", label: "Quay clip 3D" },
   { to: "nhan", label: "Nhãn" },
   { to: "nhap-file", label: "Nhập file" },
   { to: "kiem-tra", label: "Kiểm tra căn cứ" },

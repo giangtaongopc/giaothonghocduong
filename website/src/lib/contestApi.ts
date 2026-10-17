@@ -34,6 +34,8 @@ const MESSAGES: [string, string, string][] = [
   ["contest_sign_not_found", "invalid", "Không tìm thấy biển có mã này trong kho."],
   ["contest_media_not_found", "invalid", "Không tìm thấy hình / video theo đường dẫn."],
   ["contest_import_size", "invalid", "Mỗi lần nhập 1–500 dòng."],
+  ["contest_puzzle_source", "invalid", "Chỉ làm câu 4 mảnh từ câu biển báo một biển của bộ 600 câu."],
+  ["contest_puzzle_tiles", "invalid", "Cần đúng 4 mảnh khác nhau (2 mảnh giống hệt nhau – hình có phần trống đối xứng?)."],
   ["duplicate key", "duplicate", "Mã đã tồn tại (mã biển / mã câu / nhãn trùng)."],
   ["foreign key", "in_use", "Mục đang được dùng ở nơi khác."],
   ["check constraint", "invalid", "Dữ liệu chưa hợp lệ (độ dài, ký tự < >, hoặc số ngoài khoảng cho phép)."],
@@ -358,6 +360,28 @@ export interface ImportResult {
   warnings: { row: number; problems: string[] }[];
   ids: string[];
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Biển 4 mảnh từ câu một biển của bộ 600 câu (migration 019)
+// ---------------------------------------------------------------------------------------------------------------
+export interface PuzzleCandidate {
+  id: string;
+  ref: string | null;
+  prompt: string;
+  difficulty: number;
+  options: OptionItem[];
+  media: MediaRef | null;
+  media_title: string | null;
+  puzzle: { id: string; status: BankStatus; key_tile: number | null } | null;
+}
+export const puzzleCandidates = () => rpc<PuzzleCandidate[]>("admin_contest_puzzle_candidates");
+export const makePuzzle = (from: string, tiles: string[], keyTile: number | null, pieceSec: number) =>
+  rpc<{ id: string; ref: string; status: BankStatus; problems: string[] }>("admin_contest_make_puzzle", {
+    p_from: from,
+    p_tiles: tiles,
+    p_key_tile: keyTile,
+    p_piece_sec: pieceSec,
+  });
 
 export const importRows = (entity: "sign" | "question", rows: Record<string, unknown>[], dryRun: boolean) =>
   rpc<ImportResult>("admin_contest_import", { p_entity: entity, p_rows: rows, p_dry_run: dryRun });

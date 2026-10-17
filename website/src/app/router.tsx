@@ -49,6 +49,8 @@ const ContestMedia = lazy(() => import("@/pages/Admin/contest/Media"));
 const ContestTags = lazy(() => import("@/pages/Admin/contest/Tags"));
 const ContestImport = lazy(() => import("@/pages/Admin/contest/Import"));
 const ContestScan = lazy(() => import("@/pages/Admin/contest/Scan"));
+const ContestPuzzles = lazy(() => import("@/pages/Admin/contest/Puzzles"));
+const ContestClipRecorder = lazy(() => import("@/pages/Admin/contest/ClipRecorder"));
 const ContestAuditLog = lazy(() => import("@/pages/Admin/contest/AuditLog"));
 const FirstLogin = lazy(() => import("@/pages/Account/FirstLogin"));
 const ResetPassword = lazy(() => import("@/pages/Account/ResetPassword"));
@@ -91,6 +93,8 @@ export const router = createBrowserRouter([
           { path: "nhan", element: <ContestTags /> },
           { path: "nhap-file", element: <ContestImport /> },
           { path: "kiem-tra", element: <ContestScan /> },
+          { path: "bien-4-manh", element: <ContestPuzzles /> },
+          { path: "quay-clip", element: <ContestClipRecorder /> },
         ],
       },
       { path: "nhat-ky", element: <ContestAuditLog /> },

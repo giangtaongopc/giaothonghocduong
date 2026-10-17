@@ -194,20 +194,28 @@ function MatchInput({ view, onAnswer, sendState }: { view: RoundView; onAnswer?:
                 <BlockShape index={i} className="size-5 text-muted" />
                 {l.text}
               </span>
-              <select
-                className="min-h-12 w-full rounded-xl border-2 border-line bg-white px-3"
-                value={shown[l.id] ?? ""}
-                disabled={locked}
-                onChange={(e) => setPairs({ ...pairs, [l.id]: e.target.value })}
-                aria-label={`Ghép với “${l.text}”`}
-              >
-                <option value="">– Chọn –</option>
-                {right.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.text}
-                  </option>
-                ))}
-              </select>
+              {/* Bấm chọn (nút lớn – dễ dùng trên điện thoại hơn danh sách thả xuống); mỗi xe một chức năng */}
+              <div role="radiogroup" aria-label={`Ghép với “${l.text}”`} className="flex flex-wrap gap-2 @lg:justify-end">
+                {right.map((r) => {
+                  const on = shown[l.id] === r.id;
+                  const usedElsewhere = !on && Object.entries(shown).some(([k, v]) => k !== l.id && v === r.id);
+                  return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      disabled={locked}
+                      onClick={() => setPairs({ ...pairs, [l.id]: r.id })}
+                      className={`min-h-11 rounded-xl border-2 px-3 py-1.5 text-left text-sm font-bold ${
+                        on ? "border-ink bg-primary text-ink" : usedElsewhere ? "border-line bg-cream/60 text-muted" : "border-line bg-white"
+                      } disabled:cursor-default`}
+                    >
+                      {r.text}
+                    </button>
+                  );
+                })}
+              </div>
               {truth && ok === false && <span className="text-sm text-danger-ink @lg:col-span-2">Đúng: {right.find((r) => r.id === truth[l.id])?.text}</span>}
             </li>
           );

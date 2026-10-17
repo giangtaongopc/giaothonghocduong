@@ -226,6 +226,8 @@ describe("không đọc / ghi trực tiếp bảng nào (mọi truy cập qua h�
         "contest_next", "contest_answer", "contest_round_media_ids", "contest_team_next", "contest_part_start",
         "contest_round_close", "contest_round_extend", "contest_round_retry", "contest_pause", "contest_resume",
         "contest_room_finish", "contest_room_play",
+        // 019 – biển 4 mảnh từ bộ 600 (quyền kho đề + 2 lớp)
+        "admin_contest_puzzle_candidates", "admin_contest_make_puzzle",
       ].sort(),
     );
     const r = await db.as("anon", "select public.contest_my_state($1, $2)", [R1, randomUUID()]);

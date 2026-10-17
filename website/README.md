@@ -77,6 +77,18 @@ Thông số tốc độ, khoảng cách trong mô phỏng là **thông số trò
 - **Không cấp quyền bảng nào** cho anon/authenticated: học sinh chỉ xem câu qua `contest_my_state` / `contest_get_round`.
 - Realtime: kênh private `contest:<room_id>`, client chỉ gửi presence.
 
+**GĐ6 – bốn phần thi** (`019_contest_puzzle.sql`; trang `/admin/kho-de/bien-4-manh`, `/admin/kho-de/quay-clip`):
+- P1 biển 4 mảnh: kho chưa có biển QCVN → câu 4 mảnh làm từ câu biển báo MỘT biển của bộ 600 (`admin_contest_puzzle_candidates`).
+  Máy quản trị cắt hình gốc thành lưới 2×2 (`src/contest/tiles.ts`, đọc tệp gốc trên máy – canvas không đọc ảnh R2 khác
+  tên miền), tải 4 mảnh lên kho, `admin_contest_make_puzzle` tạo câu `sign_puzzle` (mã `<câu gốc>-4M`, mảnh + mảnh đặc
+  trưng gắn vào câu: cột `tiles_media_ids`, `key_tile`). Mở 1 mảnh / `piece_sec` giây, thứ tự ngẫu nhiên hoặc mảnh đặc
+  trưng sau cùng (GĐ5).
+- P2: công cụ quay clip từ engine 3D (mô phỏng giao thông ngã tư / đường thẳng, seed → cùng diễn biến, 4 góc máy,
+  5–10 giây, WebM 854×480 qua `canvas.captureStream` + `MediaRecorder`) → lưu kho nguồn "engine". Đọc đề: video phát 1
+  lần; trả lời: nút "Xem lại" (giờ vẫn chạy).
+- P3: sắp xếp kéo thả + nút ▲▼; ghép xe – chức năng bằng nút bấm lớn (thay danh sách thả xuống); 40–30–20–10 (GĐ5).
+- P4: hình ảnh quy tắc an toàn + câu chỉ chữ của bộ 600.
+
 **GĐ5 – lõi câu hỏi thời gian thực** (`018_contest_play.sql`; màn hình thi `src/pages/Contest/Play.tsx`, bảng điều hành
 `src/pages/Teacher/contest/PlayPanel.tsx`):
 - Lượt câu tạo NGAY khi tới lượt (giờ server): đọc đề (chưa có lựa chọn) → trả lời (tính giờ từ `revealed_at`) → đóng
