@@ -63,11 +63,20 @@ export default function Login() {
           </Notice>
         ) : (
           <>
+            {/* Đăng nhập riêng bằng tài khoản Google – nhanh nhất, không cần mật khẩu */}
+            <section className="card mb-6 grid gap-3 p-6" aria-labelledby="google-head">
+              <h2 id="google-head" className="text-xl">Đăng nhập bằng Google</h2>
+              <p className="text-muted">Dùng tài khoản Google (Gmail) – không cần tạo mật khẩu. Lần đầu sẽ tạo tài khoản mới.</p>
+              <GoogleButton from={from} />
+            </section>
+            <p className="mb-6 flex items-center gap-3 text-sm font-bold text-muted" aria-hidden>
+              <span className="h-px flex-1 bg-line" /> hoặc <span className="h-px flex-1 bg-line" />
+            </p>
             <div role="tablist" aria-label="Loại tài khoản" className="mb-6 grid grid-cols-2 gap-2 rounded-full bg-cream p-1.5">
               {(
                 [
                   ["student", "Mã học sinh", UserRound],
-                  ["email", "Email / Google", GraduationCap],
+                  ["email", "Email", GraduationCap],
                 ] as const
               ).map(([key, label, Icon]) => (
                 <button
@@ -140,7 +149,7 @@ function StudentForm({ onLoggedIn }: { onLoggedIn: (uid: string) => Promise<void
     <form onSubmit={submit} className="card grid gap-4 p-6" noValidate>
       <div className="flex items-center gap-3">
         <Mascot mood="smile" className="h-20 w-auto" />
-        <p className="text-muted">Dùng mã học sinh và mật khẩu thầy cô phát. Lần đầu đăng nhập, em sẽ tự đặt mật khẩu mới. Trường không cấp mã? Dùng tab “Email / Google”.</p>
+        <p className="text-muted">Dùng mã học sinh và mật khẩu thầy cô phát. Lần đầu đăng nhập, em sẽ tự đặt mật khẩu mới. Trường không cấp mã? Dùng Google hoặc tab “Email”.</p>
       </div>
       <label>
         <span className="mb-1 block font-bold">Mã học sinh</span>
@@ -312,7 +321,6 @@ function EmailForm({ from, onLoggedIn }: { from: string | null; onLoggedIn: (uid
         </div>
       )}
       <h2 className="text-xl">{titles[mode]}</h2>
-      {(mode === "password" || mode === "magic") && <GoogleButton from={from} />}
       {mode === "magic" && <p className="text-muted">Không cần nhớ mật khẩu: website gửi một nút đăng nhập vào email của bạn.</p>}
       {mode === "signup" && (
         <p className="text-muted">
@@ -400,7 +408,6 @@ function GoogleButton({ from }: { from: string | null }) {
         Tiếp tục với Google
       </Button>
       {error && <Notice tone="warn">{error}</Notice>}
-      <p className="text-center text-sm text-muted">hoặc dùng email</p>
     </div>
   );
 }
