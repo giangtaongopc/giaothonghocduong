@@ -55,7 +55,34 @@
 # Chơi nhanh – GĐ-B "Email + tên miền" ĐANG LÀM 17/10/2026 (code xong, chờ bạn cấu hình Resend / Cloudflare / Supabase)
 - Bạn duyệt GĐ-A (17/10). Chốt: thư đứng tên "Thoát Điểm Mù"; hộp thư nhận lienhe@giaothonghocduong.com (Cloudflare Email Routing → Gmail); vercel.app + www tự chuyển về giaothonghocduong.com.
 - Code: 5 mẫu thư Supabase Auth tiếng Việt (`website/supabase/templates/`, sinh từ authEmails.ts – `npm run email:templates`), thư phụ huynh có reply-to lienhe@, chuyển hướng tên miền (vercel.json), script `npm run check:email-dns`. Đã đặt secret MAIL_FROM, MAIL_REPLY_TO.
-- VIỆC CỦA BẠN: làm theo `Doc/huong-dan-email-ten-mien.md` (8 bước) rồi nhắn Claude chạy kiểm tra + thử thư vào Gmail.
+- Đã chạy thật: `giaothonghocduong.vercel.app` → 308 về `giaothonghocduong.com` (giữ trang đang mở). `www` chờ bước 7.
+
+## VIỆC CỦA BẠN – làm theo `Doc/huong-dan-email-ten-mien.md` (8 bước, khoảng 30–45 phút)
+DNS của tên miền đang nằm ở **Cloudflare**, nên mọi bản ghi đều thêm ở Cloudflare.
+- [ ] 1. **Cloudflare Email Routing**: tạo địa chỉ `lienhe@` chuyển về Gmail của bạn.
+- [ ] 2. **Resend**: thêm tên miền (chọn vùng **Tokyo**), chép 3 bản ghi DNS sang Cloudflare, rồi tạo khoá API (API key).
+- [ ] 3. **DMARC**: thêm 1 bản ghi TXT `_dmarc`.
+- [ ] 4. **Supabase SMTP**: điền `smtp.resend.com`, cổng `465`, username `resend`, mật khẩu là khoá Resend.
+- [ ] 5. **Dán 5 mẫu thư** vào Supabase → Authentication → Emails → Templates (tệp trong `website/supabase/templates/`).
+- [ ] 6. **Secret `RESEND_API_KEY`** trong Supabase → Edge Functions → Secrets.
+- [ ] 7. **Vercel**: thêm `www.giaothonghocduong.com` và chọn chuyển hướng về tên miền chính.
+- [ ] 8. Nhắn Claude kiểm tra.
+
+**Khoá Resend tự dán vào Supabase, đừng gửi qua chat.**
+
+**Lưu ý giới hạn gói miễn phí:** Resend miễn phí gửi được **100 thư/ngày**. Hôm nào cả trường đăng ký bằng email có thể vượt mức này → nên cho học sinh dùng **mã học sinh** hoặc **Google** (không tốn thư nào).
+
+**Khi bạn làm xong**, nhắn Claude. Claude sẽ:
+- Chạy lại `npm run check:email-dns` cho tới khi mọi dòng báo **ĐẠT**.
+- Hướng dẫn gửi thử 3 loại thư (xác minh, quên mật khẩu, phụ huynh) vào Gmail và mở **"Hiển thị bản gốc"** xem có đủ **SPF / DKIM / DMARC: PASS** không.
+
+Đó là tiêu chí nghiệm thu GĐ-B (thư vào hộp thư chính, không vào Spam). Có kết quả rồi mới báo cáo GĐ-B hoàn chỉnh → sau đó GĐ-C (Chơi nhanh).
+
+## Việc khác đang chờ bạn
+- [ ] Giải đấu GĐ8: cho phép chạy thử tải trên database thật (tạo 81 tài khoản thử, xoá ngay sau) – xem mục "Chế độ thi đấu – GĐ8" bên dưới.
+- [ ] Keep-alive: thêm 2 secret GitHub `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (xem `Doc/van-hanh-ngay-thi.md` mục 7).
+- [ ] Supabase → Authentication → Sign In / Providers: **tắt** "Allow anonymous sign-ins" (web không dùng).
+- [ ] Duyệt nội dung trang Chính sách dữ liệu + Điều khoản + mẫu thư phụ huynh (bản nháp).
 
 # Chơi nhanh – GĐ-A "Tài khoản" ĐÃ LÊN WEB + ĐÃ DUYỆT 17/10/2026
 - Đặc tả `Doc/propmptnhiemvuchoinhanh.md`. Bạn chốt 4 điểm (17/10): mã HS khu vực theo trường + không cần phụ huynh; luật lưu điểm áp cả màn chơi cũ; Resend; tuổi theo năm, phía an toàn.
