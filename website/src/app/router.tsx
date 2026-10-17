@@ -132,6 +132,8 @@ export const router = createBrowserRouter([
       { path: "thi", element: <ContestJoin /> },
       { path: "thi/phong/:id", element: <ContestStudentRoom /> },
       { path: "dang-nhap", element: <Login /> },
+      // Gõ nhầm không gạch ngang → về đúng trang đăng nhập
+      { path: "dangnhap", element: <Navigate to="/dang-nhap" replace /> },
       { path: "ho-so", element: <Profile /> },
       { path: "doi-mat-khau", element: <FirstLogin /> },
       { path: "dat-lai-mat-khau", element: <ResetPassword /> },
