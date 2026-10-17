@@ -9,9 +9,8 @@ describe("mẫu thư Supabase Auth (đặc tả 8: tiếng Việt, tên dự án
   it("đủ 5 mẫu, tệp .html khớp nguồn authEmails.ts (đã chạy npm run email:templates)", () => {
     expect(AUTH_EMAILS.map((t) => t.supabaseName)).toEqual(["Confirm sign up", "Magic link", "Reset password", "Change email address", "Reauthentication"]);
     for (const t of AUTH_EMAILS) {
-      expect(readFileSync(new URL(`../templates/${t.file}`, import.meta.url), "utf8").replace(/
-/g, "
-"), t.file).toBe(t.html);
+      // Git trên Windows có thể đổi xuống dòng thành CRLF khi checkout – so nội dung, bỏ qua kiểu xuống dòng
+      expect(readFileSync(new URL(`../templates/${t.file}`, import.meta.url), "utf8").replace(/\r\n/g, "\n"), t.file).toBe(t.html);
     }
   });
 
