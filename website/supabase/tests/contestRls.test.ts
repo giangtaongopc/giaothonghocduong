@@ -228,6 +228,8 @@ describe("không đọc / ghi trực tiếp bảng nào (mọi truy cập qua h�
         "contest_room_finish", "contest_room_play",
         // 019 – biển 4 mảnh từ bộ 600 (quyền kho đề + 2 lớp)
         "admin_contest_puzzle_candidates", "admin_contest_make_puzzle",
+        // 020 – xếp hạng, câu hỏi phụ, chốt kết quả, báo cáo (giáo viên chủ phòng); bảng xếp hạng cho học sinh trong phòng
+        "contest_tiebreak_start", "contest_my_standings", "contest_room_standings", "contest_results_finalize", "contest_room_report",
       ].sort(),
     );
     const r = await db.as("anon", "select public.contest_my_state($1, $2)", [R1, randomUUID()]);

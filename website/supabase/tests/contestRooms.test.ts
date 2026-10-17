@@ -296,7 +296,9 @@ describe("máy chiếu (B7)", () => {
     expect(v).toMatchObject({ ok: true, room: { title: "Phòng thử" } });
     expect(v.teams.map((t: Json) => t.name)).toEqual(["Đội Một", "Đội Hai"]);
     const text = JSON.stringify(v);
-    for (const leak of ["answer", "explanation", "login_code", "full_name", "CT-LM", "BÍ MẬT", "code"]) expect(text).not.toContain(leak);
+    // "answered" (số câu đã làm) được phép; khoá "answer" (đáp án) / "correct" thì không
+    for (const leak of ['"answer":', "explanation", "login_code", "full_name", "CT-LM", "BÍ MẬT", "code"]) expect(text).not.toContain(leak);
+    expect(v.round).toBeNull(); // phòng đủ thiết bị: không có câu chung → không có đề / đáp án nào trên máy chiếu
     // Mã xem không dùng làm mã chỗ / mã vào lại được
     expect(await join("s19", r.code, token, randomUUID())).toMatchObject({ ok: false, error: "wrong_code" });
     expect(await one(as("s20"), "select public.contest_rejoin($1, $2, $3)", [r.code, token, randomUUID()])).toMatchObject({ ok: false });

@@ -120,9 +120,27 @@ function zipStore(files: { name: string; text: string }[]): Uint8Array {
   return out;
 }
 
-/** Tạo file .xlsx một trang tính: hàng tiêu đề in đậm, cố định hàng đầu. */
-export function buildXlsx(sheetName: string, header: string[], rows: XlsxCell[][], widths?: number[]): Uint8Array {
-  const name = esc(sheetName.replace(/[[\]:*?/\\]/g, " ").slice(0, 31) || "Sheet1");
+export interface XlsxSheet {
+  name: string;
+  header: string[];
+  rows: XlsxCell[][];
+  widths?: number[];
+}
+
+/** Tên trang tính hợp lệ (≤ 31 ký tự, không ký tự cấm, không trùng). */
+function sheetNames(names: string[]): string[] {
+  const used = new Set<string>();
+  return names.map((n, i) => {
+    let s = n.replace(/[[\]:*?/\\]/g, " ").slice(0, 31).trim() || `Sheet${i + 1}`;
+    for (let k = 2; used.has(s.toLowerCase()); k++) s = `${s.slice(0, 27)} (${k})`;
+    used.add(s.toLowerCase());
+    return s;
+  });
+}
+
+/** Tạo file .xlsx nhiều trang tính: hàng tiêu đề in đậm, cố định hàng đầu. */
+export function buildXlsxBook(sheets: XlsxSheet[]): Uint8Array {
+  const names = sheetNames(sheets.map((x) => x.name));
   return zipStore([
     {
       name: "[Content_Types].xml",
@@ -131,7 +149,9 @@ export function buildXlsx(sheetName: string, header: string[], rows: XlsxCell[][
         `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
         `<Default Extension="xml" ContentType="application/xml"/>` +
         `<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>` +
-        `<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>` +
+        sheets
+          .map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`)
+          .join("") +
         `<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>` +
         `</Types>`,
     },
@@ -141,14 +161,17 @@ export function buildXlsx(sheetName: string, header: string[], rows: XlsxCell[][
     },
     {
       name: "xl/workbook.xml",
-      text: `${XML}<workbook xmlns="${NS}" xmlns:r="${NS_R}"><sheets><sheet name="${name}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+      text:
+        `${XML}<workbook xmlns="${NS}" xmlns:r="${NS_R}"><sheets>` +
+        names.map((n, i) => `<sheet name="${esc(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("") +
+        `</sheets></workbook>`,
     },
     {
       name: "xl/_rels/workbook.xml.rels",
       text:
         `${XML}<Relationships xmlns="${NS_PKG}">` +
-        `<Relationship Id="rId1" Type="${NS_R}/worksheet" Target="worksheets/sheet1.xml"/>` +
-        `<Relationship Id="rId2" Type="${NS_R}/styles" Target="styles.xml"/></Relationships>`,
+        sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${NS_R}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("") +
+        `<Relationship Id="rId${sheets.length + 1}" Type="${NS_R}/styles" Target="styles.xml"/></Relationships>`,
     },
     {
       name: "xl/styles.xml",
@@ -162,12 +185,16 @@ export function buildXlsx(sheetName: string, header: string[], rows: XlsxCell[][
         `<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>` +
         `<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
     },
-    { name: "xl/worksheets/sheet1.xml", text: sheetXml(header, rows, widths) },
+    ...sheets.map((x, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, text: sheetXml(x.header, x.rows, x.widths) })),
   ]);
 }
 
-export function downloadXlsx(filename: string, sheetName: string, header: string[], rows: XlsxCell[][], widths?: number[]) {
-  const bytes = buildXlsx(sheetName, header, rows, widths);
+/** Tạo file .xlsx một trang tính. */
+export function buildXlsx(sheetName: string, header: string[], rows: XlsxCell[][], widths?: number[]): Uint8Array {
+  return buildXlsxBook([{ name: sheetName, header, rows, widths }]);
+}
+
+function saveBytes(filename: string, bytes: Uint8Array) {
   const blob = new Blob([bytes as BlobPart], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -177,4 +204,12 @@ export function downloadXlsx(filename: string, sheetName: string, header: string
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+export function downloadXlsx(filename: string, sheetName: string, header: string[], rows: XlsxCell[][], widths?: number[]) {
+  saveBytes(filename, buildXlsx(sheetName, header, rows, widths));
+}
+
+export function downloadXlsxBook(filename: string, sheets: XlsxSheet[]) {
+  saveBytes(filename, buildXlsxBook(sheets));
 }

@@ -47,10 +47,20 @@
 - [ ] Đối chiếu pháp lý 6 bài Kiến thức (`lessons.ts` đang `checked: null`).
 - [x] Màn 1 "Ngồi ghế tài xế" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
 - [x] Màn 3 "Đến trường an toàn" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
-- [ ] Chế độ thi đấu: GĐ6 đã lên web 17/10 (chờ bạn thử + duyệt) → GĐ7 → GĐ8 theo `Doc/promptcauhoi.md` (GĐ1, GĐ2 đã lên web; chờ bạn duyệt GĐ2).
+- [ ] Chế độ thi đấu: GĐ7 đã lên web 17/10 (chờ bạn thử + duyệt) → GĐ8 theo `Doc/promptcauhoi.md`.
 - [ ] (Tuỳ chọn) Mô phỏng méo hình gương cầu lồi.
 
 ---
+
+# Chế độ thi đấu – GĐ7 "Kết quả" ĐÃ LÀM 17/10/2026 (đã lên web, chờ bạn thử + duyệt)
+- Bạn bảo làm luôn GĐ7 sau GĐ6. Nhánh `thi-dau/gd7-ket-qua`, đã gộp main. SQL `020_contest_results.sql`: chạy thử (rollback) rồi chạy thật 17/10.
+- Giáo viên (trang điều hành phòng → khung "Kết quả trận"): bảng xếp hạng (P1–P4, tổng, câu đúng, tổng thời gian câu đúng, câu phụ, đồng hạng) · "Câu hỏi phụ" khi còn đội bằng cả điểm lẫn thời gian (cần câu phụ ở bộ đề) → khung "Điều hành trận" → "Xong câu hỏi phụ – tính lại xếp hạng" · "Chốt kết quả" (KHÔNG sửa được nữa, hiện mã băm SHA-256 để ghi biên bản) · "Tải Excel" 5 trang tính (Tổng hợp đội, Từng người có mã HS + họ tên + lớp, Từng câu, Câu sai nhiều nhất, Thông tin).
+- Máy chiếu `/may-chieu`: khung 16:9; điểm nhảy số, "+N", đội đổi chỗ trượt mượt; câu chung đang chạy (đề → lựa chọn → đáp án đúng khi đóng câu) + đồng hồ; phòng đủ thiết bị: tiến độ từng bạn; hết trận: bục 1–2–3–4. Bật "giảm chuyển động" → đổi tức thì.
+- Học sinh: câu hỏi phụ hiện "Câu hỏi phụ – không cộng điểm"; đội không bằng hạng thấy thông báo chờ; hết trận thấy bảng xếp hạng đội (đội mình viền đậm), "Kết quả tạm / đã chốt".
+- Đủ thiết bị: trận tự kết thúc khi mọi bạn xong phần mình.
+- Test: 602/602 (thêm 6 test SQL: bằng điểm → xét thời gian; câu hỏi phụ chỉ đội bằng hạng, 0 điểm, ai nhanh thắng; chốt không sửa / xoá được + mã băm khớp, câu trả lời khoá, bản chốt không mã HS / họ tên; báo cáo chỉ chủ phòng; tự kết thúc; máy chiếu không lộ đáp án trước khi đóng câu; + 3 test Excel). security_scan HIGH=0.
+- Lỗi tự tìm ra & đã sửa: ở phòng ít thiết bị, bấm "Câu tiếp" trong lúc câu hỏi phụ sẽ kéo phòng về cổng Phần 1 → máy chủ chặn (`contest_tiebreak_running`). Test cũ của bộ 600 thỉnh thoảng đỏ vì mã UUID ngẫu nhiên chứa "302" → đã sửa test.
+- Giới hạn: máy chiếu không hiện hình / video của câu (mã xem không được cấp đường dẫn hình R2) – chỉ đề + lựa chọn.
 
 # Chế độ thi đấu – GĐ6 "Bốn phần thi" ĐÃ LÀM 17/10/2026 (đã lên web, chờ bạn thử + duyệt)
 - Bạn duyệt GĐ5 (17/10). Nhánh `thi-dau/gd6-bon-phan-thi`, đã gộp main. SQL `019_contest_puzzle.sql`: chạy thử rồi chạy thật (467 câu đã duyệt vẫn hợp lệ).

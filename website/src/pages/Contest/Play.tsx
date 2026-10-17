@@ -1,16 +1,19 @@
 // Màn hình THI của học sinh (giai đoạn 5): câu hỏi theo pha đọc đề → trả lời → đóng (đáp án + điểm), đồng hồ theo giờ
 // server (đứng yên khi phòng tạm dừng), gửi câu trả lời có khoá idempotency (mất mạng → gửi lại đúng khoá cũ, máy chủ chỉ
 // ghi một dòng), tự hỏi lại trạng thái đúng lúc hiện đáp án / hết giờ. Đủ thiết bị: tự bấm "Câu tiếp".
+// Giai đoạn 7: câu hỏi phụ (phần 0 – lượt chung cho các đội bằng hạng, không cộng điểm); kết thúc trận → bảng xếp hạng.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, CircleCheck, Pause, Trophy } from "lucide-react";
 import { Button, Notice } from "@/components/ui";
 import {
   ANSWER_ERRORS,
+  myStandings,
   nextQuestion,
   roundMediaUrls,
   sendAnswer,
   type MyState,
+  type Standing,
 } from "@/lib/contestRoomsApi";
 import { ApiError } from "@/lib/api";
 import { PART_LABELS, type ContestPart, type ContestResponse, type MediaRef } from "@/contest/types";
@@ -18,6 +21,8 @@ import { QuestionView, type SendState } from "@/contest/ui/QuestionView";
 import { secondsUntil, serverNow } from "@/contest/clock";
 import { GRACE_MS } from "@/contest/roundView";
 import { errText } from "@/pages/Admin/contest/shared";
+import { TEAM_STYLES } from "@/contest/teamStyles";
+import { formatSeconds } from "@/contest/standings";
 
 const IDEM_PREFIX = "tdm.contest.idem.";
 const URLS_KEY = "tdm.contest.media";
@@ -79,6 +84,9 @@ export function Play({ st, reload, device }: { st: MyState; reload: () => Promis
   const room = st.room!;
   const round = st.round ?? null;
   const perTeam = room.mode === "per_team";
+  const tiebreak = room.current_part === 0;
+  // Lượt chung do thầy cô giao: phòng ít thiết bị, hoặc câu hỏi phụ ở mọi loại phòng
+  const shared = perTeam || tiebreak;
   const [now, setNow] = useState(serverNow);
   const [sendState, setSendState] = useState<SendState>("idle");
   const [msg, setMsg] = useState<string | null>(null);
@@ -107,13 +115,13 @@ export function Play({ st, reload, device }: { st: MyState; reload: () => Promis
   // Đủ thiết bị: tới giờ bắt đầu mà chưa có câu → tự lấy câu 1
   const startLeft = secondsUntil(room.start_at, now);
   useEffect(() => {
-    if (perTeam || round || st.me?.finished || st.me?.skipped || startLeft > 0 || room.status !== "running") return;
+    if (shared || round || st.me?.finished || st.me?.skipped || startLeft > 0 || room.status !== "running") return;
     if (autoNext.current === room.id) return;
     autoNext.current = room.id;
     void nextQuestion(room.id, device)
       .then(() => reload())
       .catch((e) => setMsg(errText(e)));
-  }, [perTeam, round, st.me?.finished, st.me?.skipped, startLeft, room.status, room.id, device, reload]);
+  }, [shared, round, st.me?.finished, st.me?.skipped, startLeft, room.status, room.id, device, reload]);
 
   async function onAnswer(response: ContestResponse) {
     if (!round || sendState !== "idle") return;
@@ -164,24 +172,24 @@ export function Play({ st, reload, device }: { st: MyState; reload: () => Promis
     <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold">
       <span>
         {st.team?.name} · {st.me?.nickname}
-        {part ? ` · ${PART_LABELS[part]}` : ""}
+        {tiebreak ? " · Câu hỏi phụ" : part ? ` · ${PART_LABELS[part]}` : ""}
       </span>
       <span className="tabular-nums">
-        Câu {Math.min((st.progress?.done ?? 0) + (round && round.phase !== "closed" ? 1 : 0), st.progress?.total ?? 0)}/{st.progress?.total ?? 0} · Điểm {st.score?.me ?? 0}
+        {tiebreak
+          ? "Không cộng điểm – đội đúng nhanh nhất xếp trên"
+          : `Câu ${Math.min((st.progress?.done ?? 0) + (round && round.phase !== "closed" ? 1 : 0), st.progress?.total ?? 0)}/${st.progress?.total ?? 0} · Điểm ${st.score?.me ?? 0}`}
       </span>
     </div>
   );
 
-  if (room.status === "finished") {
+  if (room.status === "finished") return <Finished st={st} device={device} />;
+  if (st.me?.skipped) {
     return (
-      <section className="card grid place-items-center gap-3 p-8 text-center">
-        <Trophy className="size-12" aria-hidden />
-        <p className="text-2xl font-black">Trận đấu đã kết thúc</p>
-        <p>Điểm của bạn: <b>{st.score?.me ?? 0}</b> · Điểm đội: <b>{st.score?.team ?? 0}</b></p>
-      </section>
+      <Notice tone="info">
+        {tiebreak ? "Đang có câu hỏi phụ cho các đội bằng hạng – đội bạn không cần trả lời." : `Thầy cô đã bỏ qua ${perTeam ? "đội bạn" : "bạn"} ở phần này.`}
+      </Notice>
     );
   }
-  if (st.me?.skipped) return <Notice tone="info">Thầy cô đã bỏ qua {perTeam ? "đội bạn" : "bạn"} ở phần này.</Notice>;
   if (startLeft > 0 && !round) {
     return (
       <section className="card grid place-items-center gap-3 p-8 text-center">
@@ -191,7 +199,7 @@ export function Play({ st, reload, device }: { st: MyState; reload: () => Promis
       </section>
     );
   }
-  if (!perTeam && st.me?.finished) {
+  if (!shared && st.me?.finished) {
     return (
       <section className="card grid place-items-center gap-3 p-8 text-center">
         <CircleCheck className="size-12 text-safe-ink" aria-hidden />
@@ -220,15 +228,73 @@ export function Play({ st, reload, device }: { st: MyState; reload: () => Promis
           onAnswer={room.paused ? undefined : (r) => void onAnswer(r)}
         />
       ) : (
-        <p className="card p-6 text-center text-lg font-bold">{perTeam ? "Chờ thầy cô giao câu hỏi…" : "Đang lấy câu hỏi…"}</p>
+        <p className="card p-6 text-center text-lg font-bold">{shared ? "Chờ thầy cô giao câu hỏi…" : "Đang lấy câu hỏi…"}</p>
       )}
       {msg && <Notice tone="warn">{msg}</Notice>}
-      {!perTeam && round?.phase === "closed" && (
+      {!shared && round?.phase === "closed" && (
         <Button size="lg" onClick={() => void next()} loading={busy}>
           Câu tiếp <ArrowRight className="size-5" aria-hidden />
         </Button>
       )}
-      {perTeam && round?.phase === "closed" && <p className="text-center font-bold text-muted">Chờ thầy cô sang câu tiếp…</p>}
+      {shared && round?.phase === "closed" && <p className="text-center font-bold text-muted">Chờ thầy cô sang câu tiếp…</p>}
     </div>
+  );
+}
+
+/** Kết thúc trận: điểm của mình + bảng xếp hạng đội (không thông tin cá nhân). */
+function Finished({ st, device }: { st: MyState; device: string }) {
+  const [rows, setRows] = useState<Standing[] | null>(null);
+  const [finalized, setFinalized] = useState(false);
+  const roomId = st.room!.id;
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      myStandings(roomId, device)
+        .then((x) => {
+          if (!alive) return;
+          setRows(x.standings);
+          setFinalized(x.finalized);
+        })
+        .catch(() => undefined);
+    void load();
+    // Thầy cô còn có thể mở câu hỏi phụ / chốt kết quả – hỏi lại thưa
+    const t = window.setInterval(() => void load(), 10_000);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
+  }, [roomId, device]);
+  return (
+    <section className="card grid gap-4 p-6 text-center">
+      <div className="grid place-items-center gap-2">
+        <Trophy className="size-12" aria-hidden />
+        <p className="text-2xl font-black">Trận đấu đã kết thúc</p>
+        <p>
+          Điểm của bạn: <b>{st.score?.me ?? 0}</b> · Điểm đội: <b>{st.score?.team ?? 0}</b>
+        </p>
+        <p className="text-sm font-bold text-muted">{finalized ? "Kết quả đã chốt." : "Kết quả tạm – chờ thầy cô chốt."}</p>
+      </div>
+      {rows && rows.length > 0 && (
+        <ol className="grid gap-2 text-left">
+          {rows.map((r) => {
+            const c = TEAM_STYLES[r.color];
+            const mine = r.team_id === st.team?.id;
+            return (
+              <li key={r.team_id} className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${c.chip} ${mine ? "ring-4 ring-ink ring-offset-2" : ""}`}>
+                <span className="w-10 text-2xl font-black tabular-nums">{r.rank}</span>
+                <span className="min-w-0 flex-1 truncate text-lg font-black">
+                  <span aria-hidden>{c.shape}</span> {r.name}
+                  {mine && <span className="sr-only"> (đội bạn)</span>}
+                </span>
+                <span className="text-right">
+                  <b className="block text-2xl tabular-nums">{r.points}</b>
+                  <span className="text-xs font-bold tabular-nums">{formatSeconds(r.time_ms)}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
   );
 }

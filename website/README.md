@@ -77,6 +77,20 @@ Thông số tốc độ, khoảng cách trong mô phỏng là **thông số trò
 - **Không cấp quyền bảng nào** cho anon/authenticated: học sinh chỉ xem câu qua `contest_my_state` / `contest_get_round`.
 - Realtime: kênh private `contest:<room_id>`, client chỉ gửi presence.
 
+**GĐ7 – kết quả** (`020_contest_results.sql`; `src/pages/Teacher/contest/ResultsPanel.tsx`, `src/pages/Contest/Projector.tsx`,
+`src/contest/standings.ts`):
+- Xếp hạng tính ở server (`contest_standings`): tổng điểm P1–4 giảm dần → bằng điểm: tổng thời gian các câu ĐÚNG ít hơn →
+  vẫn bằng: câu hỏi phụ (phần 0 của bộ đề; `contest_tiebreak_start` sau khi kết thúc trận, chỉ các đội đang bằng hạng trả
+  lời, lượt chung ở cả hai loại phòng, 0 điểm, đội đúng nhanh nhất xếp trên). Đủ thiết bị: trận tự kết thúc khi mọi bạn
+  xong phần mình (`contest_next`).
+- Chốt kết quả (`contest_results_finalize`): bản `contest_results` không sửa / xoá được (trigger) + SHA-256 của dữ liệu;
+  sau khi chốt câu trả lời / lượt của phòng bị khoá. Bản chốt không có mã HS / họ tên.
+- Báo cáo (`contest_room_report`, chỉ chủ phòng) → Excel 5 trang tính (`buildXlsxBook`): tổng hợp đội, từng người (mã HS,
+  họ tên, lớp), từng câu, câu sai nhiều nhất, thông tin + mã băm.
+- Máy chiếu (`contest_viewer_state`): khung 16:9, bảng điểm nhảy số + đổi chỗ (FLIP), câu chung đang chạy (lựa chọn chỉ
+  sau khi hiện đáp án, đáp án đúng chỉ khi đã đóng), tiến độ từng bạn ở phòng đủ thiết bị, bục 1–2–3–4; giảm chuyển động
+  → đổi tức thì. Học sinh xem bảng xếp hạng sau trận (`contest_my_standings`).
+
 **GĐ6 – bốn phần thi** (`019_contest_puzzle.sql`; trang `/admin/kho-de/bien-4-manh`, `/admin/kho-de/quay-clip`):
 - P1 biển 4 mảnh: kho chưa có biển QCVN → câu 4 mảnh làm từ câu biển báo MỘT biển của bộ 600 (`admin_contest_puzzle_candidates`).
   Máy quản trị cắt hình gốc thành lưới 2×2 (`src/contest/tiles.ts`, đọc tệp gốc trên máy – canvas không đọc ảnh R2 khác

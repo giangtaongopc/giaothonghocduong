@@ -85,7 +85,9 @@ describe("bộ 600 câu", () => {
     const list: Json[] = await one({ id: U.teacher }, "select public.contest_teacher_bank()");
     const q = list.find((x) => x.prompt === "Biển nào cấm xe ô tô tải?");
     expect(q.basis_label).toBe("Bộ 600 câu hỏi sát hạch (Cục CSGT, 2025)");
-    expect(JSON.stringify(list)).not.toMatch(/302|question_no_600/);
+    // Bỏ mã UUID + dấu thời gian trước khi dò (chúng ngẫu nhiên, có lúc chứa "302" → test chập chờn)
+    const text = JSON.stringify(list).replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, "").replace(/\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-][\d:]+)?/g, "");
+    expect(text).not.toMatch(/302|question_no_600/);
   });
 });
 

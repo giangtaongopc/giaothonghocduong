@@ -135,6 +135,20 @@
   }
 }
 
+/* Máy chiếu (thi đấu): "+N" bật lên rồi mờ dần; bục trao giải nhô lên lần lượt */
+@keyframes score-gain {
+  0% { transform: translateY(0.6em) scale(0.6); opacity: 0; }
+  20% { transform: translateY(0) scale(1.15); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(-0.8em); opacity: 0; }
+}
+.score-gain { animation: score-gain 1.6s ease-out forwards; }
+@keyframes podium-rise {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+.podium-rise { transform-origin: bottom; animation: podium-rise 0.8s cubic-bezier(.2,.8,.2,1) both; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

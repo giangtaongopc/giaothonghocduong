@@ -1,5 +1,6 @@
 // Bảng điều hành TRẬN của giáo viên (giai đoạn 5): tiến độ từng chỗ; phòng ít thiết bị: câu chung đang chạy + Câu tiếp /
 // Đóng câu / Cộng giờ / Cho làm lại / Tạm dừng – Tiếp tục; Kết thúc trận. Mọi thao tác ghi nhật ký điều hành.
+// Giai đoạn 7: câu hỏi phụ (phần 0) dùng cùng khung câu chung ở cả hai loại phòng; xong câu → "Tính lại xếp hạng".
 
 import { useCallback, useEffect, useState } from "react";
 import { FastForward, Flag, Pause, Play, RotateCcw, Square, TimerReset } from "lucide-react";
@@ -73,6 +74,7 @@ export function PlayPanel({ id, detail, onChanged }: { id: string; detail: RoomD
 
   if (!p) return null;
   const perTeam = detail.room.mode === "per_team";
+  const tiebreak = p.current_part === 0;
   const roomNow = p.paused ? Date.parse(p.room_now) : now;
   const teamOf = (tid: string) => detail.teams.find((t) => t.id === tid);
   const running = p.status === "running" || p.status === "paused";
@@ -81,9 +83,9 @@ export function PlayPanel({ id, detail, onChanged }: { id: string; detail: RoomD
     <section className="card grid gap-4 p-5" aria-labelledby="play-head">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="play-head" className="text-xl">
-          Điều hành trận {perTeam && p.current_part ? `– ${PART_LABELS[p.current_part as ContestPart]}` : ""}
+          Điều hành trận {tiebreak ? "– Câu hỏi phụ" : perTeam && p.current_part ? `– ${PART_LABELS[p.current_part as ContestPart]}` : ""}
         </h2>
-        {running && (
+        {running && !tiebreak && (
           <Button
             variant="secondary"
             disabled={busy}
@@ -96,7 +98,7 @@ export function PlayPanel({ id, detail, onChanged }: { id: string; detail: RoomD
       {p.paused && <Notice tone="warn">Phòng đang TẠM DỪNG – đồng hồ mọi máy đứng yên, không nhận câu trả lời.</Notice>}
       {msg && <Notice tone="info">{msg}</Notice>}
 
-      {perTeam && running && p.part_state === "play" && (
+      {(perTeam || tiebreak) && running && p.part_state === "play" && (
         <div className="grid gap-3 rounded-2xl bg-cream/60 p-4">
           {p.round ? (
             <>
@@ -105,13 +107,22 @@ export function PlayPanel({ id, detail, onChanged }: { id: string; detail: RoomD
                 {p.round.attempt > 1 ? ` (làm lại lần ${p.round.attempt})` : ""}: {p.round.prompt}
               </p>
               <p className="tabular-nums">
-                {phaseOf(p.round, roomNow)} · Đã trả lời {p.round.answered}/{p.round.active} đội
+                {phaseOf(p.round, roomNow)} · Đã trả lời {p.round.answered}/{p.round.active} {perTeam ? "đội" : "bạn"}
               </p>
+              {tiebreak && <p className="text-sm text-muted">Chỉ các đội đang bằng hạng trả lời · không cộng điểm · đội trả lời đúng nhanh nhất xếp trên.</p>}
             </>
           ) : (
             <p className="font-bold">Chưa giao câu nào ở phần này.</p>
           )}
           <div className="flex flex-wrap gap-2">
+            {tiebreak ? (
+              <Button
+                disabled={busy || p.paused || (p.round !== null && !p.round.closed)}
+                onClick={() => void act(() => finishRoom(id), "Đã tính lại xếp hạng sau câu hỏi phụ.")}
+              >
+                <Flag className="size-5" aria-hidden /> Xong câu hỏi phụ – tính lại xếp hạng
+              </Button>
+            ) : (
             <Button disabled={busy || p.paused || (p.round !== null && !p.round.closed)} onClick={() => void act(async () => {
               const r = await teamNext(id);
               if (r.gate) setMsg(`Hết câu – chuyển sang cổng sẵn sàng ${PART_LABELS[r.gate as ContestPart]}: các đội chọn người thi + Sẵn sàng.`);
@@ -119,6 +130,7 @@ export function PlayPanel({ id, detail, onChanged }: { id: string; detail: RoomD
             })}>
               <FastForward className="size-5" aria-hidden /> {p.round ? "Câu tiếp" : "Giao câu đầu"}
             </Button>
+            )}
             {p.round && !p.round.closed && (
               <>
                 <button type="button" className={smallBtn} disabled={busy} onClick={() => void act(() => closeRound(id, p.round!.round_id))}>

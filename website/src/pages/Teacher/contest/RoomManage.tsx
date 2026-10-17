@@ -39,6 +39,7 @@ import { TEAM_STYLES } from "@/contest/teamStyles";
 import { errText, smallBtn } from "@/pages/Admin/contest/shared";
 import { StaffGate } from "./setParts";
 import { PlayPanel } from "./PlayPanel";
+import { ResultsPanel } from "./ResultsPanel";
 
 const STATUS: Record<string, string> = {
   setup: "Đang chuẩn bị",
@@ -242,6 +243,7 @@ function Manage({ id }: { id: string }) {
       )}
 
       {playing && <PlayPanel id={id} detail={r} onChanged={load} />}
+      {playing && <ResultsPanel id={id} status={room.status} currentPart={room.current_part ?? null} onChanged={load} />}
 
       {/* Cổng sẵn sàng */}
       {(lobby || inGate) && (

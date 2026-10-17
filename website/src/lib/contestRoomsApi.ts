@@ -45,6 +45,11 @@ const MESSAGES: [string, string, string][] = [
   ["contest_not_paused", "invalid", "Phòng không ở trạng thái tạm dừng."],
   ["contest_skipped", "invalid", "Bạn được bỏ qua ở phần này."],
   ["contest_wrong_mode", "invalid", "Thao tác này không dùng cho loại phòng này."],
+  ["contest_not_finished", "invalid", "Trận chưa kết thúc – bấm “Kết thúc trận” trước."],
+  ["contest_room_finalized", "locked", "Kết quả đã chốt – không sửa được nữa."],
+  ["contest_no_tie", "invalid", "Không còn đội nào bằng hạng – không cần câu hỏi phụ."],
+  ["contest_tiebreak_running", "invalid", "Đang câu hỏi phụ – bấm “Xong câu hỏi phụ” để tính lại xếp hạng."],
+  ["contest_no_tiebreak_item", "invalid", "Bộ đề hết câu hỏi phụ – thêm câu phụ vào bộ đề cho trận sau, hoặc chốt kết quả đồng hạng."],
 ];
 
 function roomsError(error: { message: string; code?: string }): ApiError {
@@ -379,6 +384,90 @@ export const pauseRoom = (room: string, reason: string) => rpc<void>("contest_pa
 export const resumeRoom = (room: string) => rpc<string>("contest_resume", { p_room: room });
 export const finishRoom = (room: string) => rpc<void>("contest_room_finish", { p_room: room });
 
+// ---------------------------------------------------------------------------------------------------------------
+// Kết quả (giai đoạn 7): xếp hạng + câu hỏi phụ + chốt kết quả + báo cáo Excel
+// ---------------------------------------------------------------------------------------------------------------
+/** Một dòng bảng xếp hạng: điểm giảm dần → tổng thời gian câu đúng tăng dần → câu hỏi phụ. */
+export interface Standing {
+  team_id: string;
+  idx: number;
+  name: string;
+  color: TeamColor;
+  points: number;
+  /** Tổng thời gian (ms) các câu trả lời đúng – bằng điểm thì ít hơn xếp trên. */
+  time_ms: number;
+  correct: number;
+  answered: number;
+  by_part: Record<"1" | "2" | "3" | "4", number>;
+  tb_wins: number;
+  tb_best_ms: number | null;
+  rank: number;
+  /** Còn đội khác cùng hạng (bằng cả điểm, thời gian, câu phụ). */
+  tied: boolean;
+}
+export interface Finalized {
+  at: string;
+  sha256: string;
+}
+export interface RoomStandings {
+  status: RoomStatus;
+  mode: RoomMode;
+  current_part: number | null;
+  standings: Standing[];
+  finalized: Finalized | null;
+  tiebreak_left: number;
+}
+export interface ReportPerson {
+  team_idx: number;
+  team: string;
+  part: number | null;
+  slot: number | null;
+  nickname: string | null;
+  class_name: string | null;
+  login_code: string | null;
+  full_name: string | null;
+  points: number;
+  correct: number;
+  time_ms: number;
+}
+export interface ReportAnswer {
+  team_idx: number;
+  team: string;
+  nickname: string | null;
+  part: number;
+  position: number;
+  is_correct: boolean;
+  points: number;
+  rank: number | null;
+  elapsed_ms: number;
+}
+export interface ReportItem {
+  part: number;
+  position: number;
+  kind: string;
+  prompt: string | null;
+  answered: number;
+  wrong: number;
+  missed: number;
+}
+export interface RoomReport {
+  room: { title: string; mode: RoomMode; status: RoomStatus; started_at: string | null; finished_at: string | null };
+  finalized: Finalized | null;
+  standings: Standing[];
+  people: ReportPerson[];
+  answers: ReportAnswer[];
+  items: ReportItem[];
+}
+export const roomStandings = (room: string) => rpc<RoomStandings>("contest_room_standings", { p_room: room });
+/** Câu hỏi phụ cho các đội đang bằng hạng (sau khi kết thúc trận, trước khi chốt). */
+export const tiebreakStart = (room: string) => rpc<string>("contest_tiebreak_start", { p_room: room });
+/** Chốt kết quả – bản không sửa được, trả mã băm SHA-256. */
+export const finalizeResults = (room: string) => rpc<{ sha256: string }>("contest_results_finalize", { p_room: room });
+export const roomReport = (room: string) => rpc<RoomReport>("contest_room_report", { p_room: room });
+/** Học sinh: bảng xếp hạng của phòng (không thông tin cá nhân). */
+export const myStandings = (room: string, device: string) =>
+  rpc<{ my_team: string; standings: Standing[]; finalized: boolean }>("contest_my_standings", { p_room: room, p_device: device });
+
 /** Đường dẫn hình / video của phần mình (Edge Function contest-media, đã kiểm tra chỗ + máy). */
 export async function roomMediaUrls(room: string, device: string): Promise<Record<string, string>> {
   const { data, error } = await client().functions.invoke("contest-media", { body: { action: "room_media", room_id: room, device_id: device } });
@@ -392,13 +481,48 @@ export async function roomMediaUrls(room: string, device: string): Promise<Recor
 // ---------------------------------------------------------------------------------------------------------------
 // Máy chiếu (không cần đăng nhập)
 // ---------------------------------------------------------------------------------------------------------------
+export interface ViewerRound {
+  part: number;
+  position: number;
+  kind: string;
+  prompt: string | null;
+  total: number;
+  read_at: string;
+  revealed_at: string;
+  deadline_at: string;
+  closed: boolean;
+  answered: number;
+  active: number;
+  /** Chỉ có sau khi hiện đáp án (hết giờ đọc đề). */
+  options: { id: string; text: string }[] | null;
+  /** Chỉ có khi câu đã đóng. */
+  correct: string | null;
+}
 export interface ViewerState {
   ok: boolean;
   error?: "invalid" | "rate_limited";
+  wait_seconds?: number;
   server_now?: string;
+  room_now?: string;
   expires_at?: string;
-  room?: { title: string; mode: RoomMode; status: RoomStatus; start_at: string | null; current_part: number | null };
-  teams?: { idx: number; name: string; color: TeamColor; score: number; players: { nickname: string; part: number | null; ready: boolean }[] }[];
+  room?: {
+    title: string;
+    mode: RoomMode;
+    status: RoomStatus;
+    start_at: string | null;
+    current_part: number | null;
+    part_state: "play" | "gate";
+    paused: boolean;
+    finalized: boolean;
+  };
+  round?: ViewerRound | null;
+  standings?: Standing[];
+  teams?: {
+    idx: number;
+    name: string;
+    color: TeamColor;
+    players: { nickname: string; part: number | null; ready: boolean; finished: boolean; answered: number; total: number }[];
+  }[];
 }
 
 export const viewerState = (token: string) => rpc<ViewerState>("contest_viewer_state", { p_token: token });
