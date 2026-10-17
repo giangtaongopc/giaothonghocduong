@@ -12,18 +12,20 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3";
 import { consentEmail, consentLink } from "../_shared/consentEmail.ts";
+import { originAllowed, parseOrigins, withCors } from "../_shared/cors.ts";
 
 const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "";
+const ALLOWED_ORIGINS = parseOrigins(ALLOWED_ORIGIN); // nhiều tên miền, cách nhau bởi dấu phẩy
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
 const MAIL_FROM = Deno.env.get("MAIL_FROM") ?? "";
-const SITE_URL = Deno.env.get("SITE_URL") ?? ALLOWED_ORIGIN;
+const SITE_URL = Deno.env.get("SITE_URL") ?? ALLOWED_ORIGINS[0] ?? "";
 const LINK_DAYS = 7;
 
 const cors = {
-  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+  "Access-Control-Allow-Origin": ALLOWED_ORIGINS[0] ?? "",
   "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
@@ -37,11 +39,11 @@ function json(status: number, body: unknown) {
 
 const KNOWN = ["consent_not_needed", "consent_already_granted", "consent_rate_limited", "email_is_self", "email_invalid", "profile_missing"];
 
-Deno.serve(async (req) => {
+Deno.serve(withCors(ALLOWED_ORIGINS, async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
   const origin = req.headers.get("origin");
-  if (ALLOWED_ORIGIN && origin && origin !== ALLOWED_ORIGIN) return json(403, { error: "forbidden_origin" });
+  if (!originAllowed(origin, ALLOWED_ORIGINS)) return json(403, { error: "forbidden_origin" });
 
   const userClient = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
   const { data: { user }, error: authErr } = await userClient.auth.getUser();
@@ -82,4 +84,4 @@ Deno.serve(async (req) => {
     return json(502, { error: "email_send_failed" });
   }
   return json(200, { ok: true });
-});
+}));

@@ -10,14 +10,16 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3";
+import { originAllowed, parseOrigins, withCors } from "../_shared/cors.ts";
 
 const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "";
+const ALLOWED_ORIGINS = parseOrigins(ALLOWED_ORIGIN); // nhiều tên miền, cách nhau bởi dấu phẩy
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 const cors = {
-  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+  "Access-Control-Allow-Origin": ALLOWED_ORIGINS[0] ?? "",
   "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
@@ -41,12 +43,12 @@ function json(status: number, body: unknown) {
   });
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withCors(ALLOWED_ORIGINS, async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
 
   const origin = req.headers.get("origin");
-  if (ALLOWED_ORIGIN && origin && origin !== ALLOWED_ORIGIN) {
+  if (!originAllowed(origin, ALLOWED_ORIGINS)) {
     return json(403, { error: "forbidden_origin" });
   }
 
@@ -133,4 +135,4 @@ Deno.serve(async (req) => {
   }
 
   return json(200, { ok: true, saved: true, score: body.score, duration_sec: durationSec });
-});
+}));
