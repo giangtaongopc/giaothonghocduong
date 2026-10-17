@@ -27,16 +27,35 @@ export function useRoomLive(roomId: string | null, onChange: () => void, opts: {
 
   useEffect(() => {
     if (!roomId || !opts.listen || !supabase) return;
+    // Tin dồn dập (vd. vài thao tác liền nhau) → gộp thành MỘT lần gọi lại; lệch ngẫu nhiên để 16 máy không cùng gọi
+    // máy chủ trong một mili giây (GĐ8). Câu mới luôn có pha đọc đề nên trễ < 0,5 giây không ảnh hưởng.
+    let timer: number | null = null;
+    const onMsg = () => {
+      if (timer !== null) return;
+      timer = window.setTimeout(() => {
+        timer = null;
+        cb.current();
+      }, liveJitterMs());
+    };
     // SECURITY: kênh private – chỉ giáo viên chủ phòng + chỗ ĐÃ DUYỆT nghe được (policy trên realtime.messages);
     // tin chỉ báo "đã đổi", client tự gọi lại hàm trạng thái.
     const ch = supabase
       .channel(`contest:${roomId}`, { config: { private: true } })
-      .on("broadcast", { event: "changed" }, () => cb.current())
-      .subscribe();
+      .on("broadcast", { event: "changed" }, onMsg)
+      .subscribe((status) => {
+        // Nối lại kênh (rớt mạng / máy ngủ dậy) → lấy lại trạng thái ngay (đặc tả 10.5)
+        if (status === "SUBSCRIBED") onMsg();
+      });
     return () => {
+      if (timer !== null) window.clearTimeout(timer);
       void supabase?.removeChannel(ch);
     };
   }, [roomId, opts.listen]);
+}
+
+/** 50–450 ms ngẫu nhiên. */
+export function liveJitterMs(rand: () => number = Math.random): number {
+  return 50 + Math.floor(rand() * 400);
 }
 
 const isVideoUrl = (u: string) => /\.(mp4|webm)(\?|$)/i.test(new URL(u, window.location.href).pathname);

@@ -77,6 +77,14 @@ Thông số tốc độ, khoảng cách trong mô phỏng là **thông số trò
 - **Không cấp quyền bảng nào** cho anon/authenticated: học sinh chỉ xem câu qua `contest_my_state` / `contest_get_round`.
 - Realtime: kênh private `contest:<room_id>`, client chỉ gửi presence.
 
+**GĐ8 – vận hành** (`021_contest_ops.sql`; `scripts/load/contest-load.mjs`; `.github/workflows/supabase-keepalive.yml`;
+tài liệu `Doc/van-hanh-ngay-thi.md`):
+- Bớt tin realtime: `contest_answer` chỉ báo cả phòng khi câu chung đóng sớm (trước: mỗi câu trả lời một tin cho cả phòng);
+  `useRoomLive` gộp tin dồn dập + lệch 50–450 ms, kênh nối lại → tải lại trạng thái. Chỉ mục `contest_answers(round_id)`.
+- Keep-alive: GitHub Actions gọi `contest_server_time` 2 ngày/lần (secret `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`).
+- Script tải: `setup [--dry]` / `run` / `cleanup` – 80 người chơi (4 phòng đủ thiết bị + 1 phòng ít thiết bị) trên Supabase
+  thật bằng khoá công khai + phiên của từng tài khoản thử; báo cáo p50/p95/p99, lỗi, tin realtime, Edge Function, media.
+
 **GĐ7 – kết quả** (`020_contest_results.sql`; `src/pages/Teacher/contest/ResultsPanel.tsx`, `src/pages/Contest/Projector.tsx`,
 `src/contest/standings.ts`):
 - Xếp hạng tính ở server (`contest_standings`): tổng điểm P1–4 giảm dần → bằng điểm: tổng thời gian các câu ĐÚNG ít hơn →

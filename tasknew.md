@@ -47,10 +47,18 @@
 - [ ] Đối chiếu pháp lý 6 bài Kiến thức (`lessons.ts` đang `checked: null`).
 - [x] Màn 1 "Ngồi ghế tài xế" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
 - [x] Màn 3 "Đến trường an toàn" (ĐÃ LÀM 10/10 – xem mục ngay dưới).
-- [ ] Chế độ thi đấu: GĐ7 đã lên web 17/10 (chờ bạn thử + duyệt) → GĐ8 theo `Doc/promptcauhoi.md`.
+- [ ] Chế độ thi đấu: GĐ8 đang làm (17/10) – chờ bạn cho phép chạy thử tải trên database thật (tạo 81 tài khoản thử, xoá ngay sau).
 - [ ] (Tuỳ chọn) Mô phỏng méo hình gương cầu lồi.
 
 ---
+
+# Chế độ thi đấu – GĐ8 "Vận hành" ĐANG LÀM 17/10/2026
+- Bạn duyệt GĐ7 (17/10). Nhánh `thi-dau/gd8-van-hanh`. SQL `021_contest_ops.sql`: chạy thử (rollback) rồi chạy thật 17/10.
+- Tối ưu: không phát tin realtime cho từng câu trả lời nữa (chỉ khi câu chung đóng sớm); máy học sinh gộp tin + lệch ngẫu nhiên; chỉ mục mới. Test: bỏ 021 → 2 test đỏ.
+- Keep-alive: `.github/workflows/supabase-keepalive.yml` – CẦN BẠN thêm 2 secret trên GitHub (xem `Doc/van-hanh-ngay-thi.md` mục 7) rồi bấm Run workflow.
+- Tài liệu vận hành ngày thi: `Doc/van-hanh-ngay-thi.md` (trước / trong / sau trận, xử lý sự cố, ước tính gói Free, khi nào nâng cấp).
+- Script tải `website/scripts/load/contest-load.mjs` đã viết xong – CHƯA chạy: cần bạn đồng ý tạo dữ liệu thử trên database thật.
+- Test 605/605, security_scan HIGH=0, check_content_basis đạt.
 
 # Chế độ thi đấu – GĐ7 "Kết quả" ĐÃ LÀM 17/10/2026 (đã lên web, chờ bạn thử + duyệt)
 - Bạn bảo làm luôn GĐ7 sau GĐ6. Nhánh `thi-dau/gd7-ket-qua`, đã gộp main. SQL `020_contest_results.sql`: chạy thử (rollback) rồi chạy thật 17/10.

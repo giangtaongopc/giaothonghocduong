@@ -199,3 +199,45 @@ describe("đủ thiết bị tự kết thúc + máy chiếu", () => {
     expect(JSON.stringify(v3)).not.toMatch(/CT-KQ|login_code|full_name|explanation/);
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// GĐ8 (migration 021): bớt tin realtime – không báo cả phòng cho từng câu trả lời
+describe("tin realtime khi trả lời (021)", () => {
+  const msgs = async (room: string, after: string) =>
+    (await db.su<Json>("select payload ->> 'what' w from realtime.messages where topic = $1 and inserted_at > $2::timestamp order by inserted_at", [`contest:${room}`, after])).map((x) => x.w);
+  const mark = async () => (await db.su<Json>("select clock_timestamp()::timestamp::text t"))[0].t as string;
+
+  it("ít thiết bị: đội đầu trả lời → không phát tin; đội cuối trả lời (câu đóng sớm) → đúng một tin 'round'", async () => {
+    const R = await runningRoom("per_team", [{ name: "Đội Lam", members: [U.s7] }, { name: "Đội Lục", members: [U.s8] }], [["s7", 1, 1], ["s8", 2, 1]]);
+    const r = await one(as("teacher"), "select public.contest_team_next($1)", [R.room]);
+    await elapse(r.round, 5 + 1);
+    const t0 = await mark();
+    await answer("s7", r.round, R.dev.s7, { choice: "b" });
+    expect(await msgs(R.room, t0)).toEqual([]);
+    await answer("s8", r.round, R.dev.s8, { choice: "a" });
+    expect(await msgs(R.room, t0)).toEqual(["round"]);
+  });
+
+  it("đủ thiết bị: trả lời câu của mình → không phát tin cho cả phòng", async () => {
+    const R = await runningRoom("per_student", [{ name: "Đội Ba" }, { name: "Đội Bốn" }], [["s7", 1, 1], ["s8", 2, 1]]);
+    const st = await one(as("s7"), "select public.contest_next($1, $2)", [R.room, R.dev.s7]);
+    await elapse(st.round.round_id, 5 + 1);
+    const t0 = await mark();
+    expect((await answer("s7", st.round.round_id, R.dev.s7, { choice: "b" })).ok).toBe(true);
+    expect(await msgs(R.room, t0)).toEqual([]);
+    const [ix] = await db.su<Json>("select count(*)::int n from pg_indexes where indexname = 'contest_answers_round_idx'");
+    expect(ix.n).toBe(1);
+  });
+});
+
+// Dọn phòng hết hạn với phòng THẬT (có dòng nhật ký room.create): xoá được phòng, nhật ký vẫn giữ (không khoá ngoại)
+describe("dọn phòng hết hạn có nhật ký", () => {
+  it("phòng chờ hết hạn → xoá; nhật ký điều hành của phòng vẫn còn và vẫn không xoá được", async () => {
+    const r = await one(as("teacher"), "select public.contest_room_create($1::jsonb)", [JSON.stringify({ set_id: S.set, mode: "per_student", title: "Phòng hết hạn", teams: [{ name: "Đội A" }, { name: "Đội B" }] })]);
+    await db.su("update public.contest_rooms set expires_at = now() - interval '1 hour' where id = $1", [r.room_id]);
+    await db.su("select public.contest_cleanup()");
+    expect(await db.su<Json>("select id from public.contest_rooms where id = $1", [r.room_id])).toEqual([]);
+    expect((await db.su<Json>("select action from public.contest_events where room_id = $1", [r.room_id])).map((x) => x.action)).toContain("room.create");
+    await expect(db.su("delete from public.contest_events where room_id = $1", [r.room_id])).rejects.toThrow(/contest_events_append_only/);
+  });
+});
