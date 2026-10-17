@@ -31,6 +31,8 @@ const ContestProjector = lazy(() => import("@/pages/Contest/Projector"));
 const Login = lazy(() => import("@/pages/Login"));
 const Profile = lazy(() => import("@/pages/Profile"));
 const Privacy = lazy(() => import("@/pages/Privacy"));
+const Terms = lazy(() => import("@/pages/Terms"));
+const ParentConsent = lazy(() => import("@/pages/ParentConsent"));
 const Credits = lazy(() => import("@/pages/Credits"));
 // Trang quản trị: bố cục riêng (menu trái), không nằm trong Layout của học sinh
 const AdminLayout = lazy(() => import("@/pages/Admin/AdminLayout"));
@@ -134,6 +136,8 @@ export const router = createBrowserRouter([
       { path: "doi-mat-khau", element: <FirstLogin /> },
       { path: "dat-lai-mat-khau", element: <ResetPassword /> },
       { path: "quyen-rieng-tu", element: <Privacy /> },
+      { path: "dieu-khoan", element: <Terms /> },
+      { path: "phu-huynh", element: <ParentConsent /> },
       { path: "nguon", element: <Credits /> },
       { path: "*", element: <NotFound /> },
     ],

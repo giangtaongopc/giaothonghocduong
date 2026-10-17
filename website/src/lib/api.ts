@@ -17,7 +17,7 @@ export class ApiError extends Error {
   }
 }
 
-function client() {
+export function client() {
   if (!supabase) throw new ApiError("Chưa kết nối máy chủ (chế độ demo).", "demo_mode");
   return supabase;
 }
@@ -56,6 +56,8 @@ export async function startSession(levelId: string): Promise<string> {
 
 export interface SubmitResult {
   ok: boolean;
+  /** false: tài khoản chưa đủ điều kiện lưu điểm (GĐ-A) – lượt chơi không được ghi. */
+  saved?: boolean;
   score: number;
   duration_sec: number;
 }
@@ -187,6 +189,10 @@ export interface Profile {
   /** Học sinh phải đổi mật khẩu ban đầu + đặt biệt danh trước khi dùng. */
   must_change_password: boolean;
   archived_at: string | null;
+  /** GĐ-A (migration 022) */
+  birth_year: number | null;
+  province_id: number | null;
+  avatar_id: string | null;
 }
 
 export const isAdminRole = (r: Role | null | undefined) => r === "admin" || r === "super_admin";
@@ -209,6 +215,9 @@ export async function getMyProfile(userId: string): Promise<Profile | null> {
     school_year: d.school_year ?? null,
     must_change_password: d.must_change_password ?? false,
     archived_at: d.archived_at ?? null,
+    birth_year: d.birth_year ?? null,
+    province_id: d.province_id ?? null,
+    avatar_id: d.avatar_id ?? null,
   };
 }
 

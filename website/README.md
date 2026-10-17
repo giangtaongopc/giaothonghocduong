@@ -77,6 +77,16 @@ Thông số tốc độ, khoảng cách trong mô phỏng là **thông số trò
 - **Không cấp quyền bảng nào** cho anon/authenticated: học sinh chỉ xem câu qua `contest_my_state` / `contest_get_round`.
 - Realtime: kênh private `contest:<room_id>`, client chỉ gửi presence.
 
+**Chơi nhanh · GĐ-A – tài khoản** (`022_accounts.sql`; `src/lib/accountApi.ts`, `src/lib/avatars.tsx`, `src/pages/Profile.tsx`,
+`src/pages/ParentConsent.tsx` `/phu-huynh`, `src/pages/Terms.tsx` `/dieu-khoan`; Edge Function `parent-consent` (Resend)):
+- 3 cách đăng nhập: Google (OAuth), email + mật khẩu (≥ 8, xác minh email), mã học sinh. Thông báo lỗi chung (`authMessages.ts`).
+- Hồ sơ bắt buộc: biệt danh, năm sinh (khai một lần, sửa → `birth_year_requests` quản trị duyệt), khu vực (34 tỉnh, đổi ≤ 2
+  lần / 30 ngày), ảnh đại diện có sẵn (`avatars`). Tài khoản mã HS: khu vực theo tỉnh của trường, không cần phụ huynh.
+- Luật "được lưu điểm" `can_save_scores` (email xác minh + hồ sơ đủ + phụ huynh đồng ý nếu năm nay − năm sinh ≤ 16):
+  `submit-score` không ghi lượt khi chưa đủ (phiên `unsaved`); xếp hạng tuần / tiến bộ / chứng nhận chỉ tính tài khoản đủ.
+- Phụ huynh: `parent-consent` tạo mã (≈ 244 bit, chỉ lưu băm, chỉ đi vào thư) → `/phu-huynh#t=` Đồng ý / Không / Rút lại;
+  bằng chứng: email, thời điểm, phiên bản chính sách. Đăng nhập Google: trigger xoá họ tên / ảnh Google.
+
 **GĐ8 – vận hành** (`021_contest_ops.sql`; `scripts/load/contest-load.mjs`; `.github/workflows/supabase-keepalive.yml`;
 tài liệu `Doc/van-hanh-ngay-thi.md`):
 - Bớt tin realtime: `contest_answer` chỉ báo cả phòng khi câu chung đóng sớm (trước: mỗi câu trả lời một tin cho cả phòng);

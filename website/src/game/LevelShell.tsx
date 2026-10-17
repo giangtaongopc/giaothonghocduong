@@ -21,7 +21,7 @@ export interface GameProps {
   onExit: () => void;
 }
 
-type SaveState = { kind: "idle" } | { kind: "saving" } | { kind: "saved" } | { kind: "error"; message: string } | { kind: "guest" } | { kind: "demo" };
+type SaveState = { kind: "idle" } | { kind: "saving" } | { kind: "saved" } | { kind: "unsaved" } | { kind: "error"; message: string } | { kind: "guest" } | { kind: "demo" };
 
 const STAR_MESSAGES = [
   "Không sao – ai cũng cần luyện tập. Đọc phần giải thích rồi thử lại nhé!",
@@ -79,8 +79,9 @@ export function LevelShell({ config, Game }: { config: LevelConfig; Game: Compon
       if (!sessionId.current) return setSave({ kind: "guest" });
       setSave({ kind: "saving" });
       try {
-        await submitScore(sessionId.current, score, r.mistakes.slice(0, 200));
-        setSave({ kind: "saved" });
+        const res = await submitScore(sessionId.current, score, r.mistakes.slice(0, 200));
+        // Tài khoản chưa đủ điều kiện lưu điểm (chưa xác minh email / hồ sơ thiếu / chờ phụ huynh) – máy chủ quyết định
+        setSave({ kind: res.saved === false ? "unsaved" : "saved" });
       } catch (e) {
         setSave({ kind: "error", message: e instanceof ApiError ? e.message : "Chưa lưu được điểm." });
       } finally {
@@ -203,6 +204,15 @@ function ResultScreen({
             {save.kind === "saving" && <Notice tone="info">Đang lưu điểm…</Notice>}
             {save.kind === "saved" && <Notice tone="safe">Đã lưu điểm vào bảng xếp hạng tuần này.</Notice>}
             {save.kind === "error" && <Notice tone="warn">{save.message}</Notice>}
+            {save.kind === "unsaved" && (
+              <Notice tone="warn">
+                Điểm chưa được lưu vì tài khoản chưa hoàn tất.{" "}
+                <Link to="/ho-so" className="font-bold underline underline-offset-4">
+                  Xem cần làm gì
+                </Link>
+                .
+              </Notice>
+            )}
             {save.kind === "guest" && (
               <Notice tone="warn">
                 Điểm chưa được lưu.{" "}

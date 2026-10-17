@@ -98,7 +98,19 @@ Deno.serve(async (req) => {
   if (body.score > level.max_score) return reject("score_over_max");
   if (body.mistakes.some((m) => m.t > durationSec + 5)) return reject("mistake_time_invalid");
 
-  // 5. Ghi điểm – đóng phiên trước để chặn nộp trùng song song
+  // 5. Luật "được lưu điểm" (GĐ-A): email đã xác minh, hồ sơ đủ, phụ huynh đồng ý nếu cần.
+  // SECURITY: kiểm tra ở server (hàm can_save_scores chỉ service_role gọi được). Chưa đủ → đóng phiên, KHÔNG ghi điểm.
+  const { data: canSave, error: csErr } = await admin.rpc("can_save_scores", { p_user: user.id });
+  if (csErr) {
+    console.error("can_save_scores failed", csErr.code);
+    return json(500, { error: "server_error" });
+  }
+  if (canSave !== true) {
+    await admin.from("game_sessions").update({ status: "unsaved" }).eq("id", session.id).eq("status", "started");
+    return json(200, { ok: true, saved: false, score: body.score, duration_sec: durationSec });
+  }
+
+  // 6. Ghi điểm – đóng phiên trước để chặn nộp trùng song song
   const { data: closed } = await admin
     .from("game_sessions")
     .update({ status: "submitted" })
@@ -120,5 +132,5 @@ Deno.serve(async (req) => {
     return json(500, { error: "server_error" });
   }
 
-  return json(200, { ok: true, score: body.score, duration_sec: durationSec });
+  return json(200, { ok: true, saved: true, score: body.score, duration_sec: durationSec });
 });

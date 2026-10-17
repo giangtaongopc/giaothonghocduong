@@ -11,7 +11,7 @@ alter default privileges in schema public grant all on sequences to anon, authen
 
 create schema auth;
 create table auth.users (id uuid primary key default gen_random_uuid(), email text unique,
-  last_sign_in_at timestamptz, is_anonymous boolean not null default false);
+  last_sign_in_at timestamptz, is_anonymous boolean not null default false, email_confirmed_at timestamptz default now());
 create function auth.jwt() returns jsonb language sql stable as $$
   select coalesce(nullif(current_setting('request.jwt.claim', true), ''),
                   nullif(current_setting('request.jwt.claims', true), ''))::jsonb $$;

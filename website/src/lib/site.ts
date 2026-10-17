@@ -5,3 +5,7 @@ export const SITE = {
   /** Dự án do học sinh / nhà trường thực hiện – không phải trang của cơ quan nhà nước. */
   owner: "Dự án học sinh",
 } as const;
+
+/** Phiên bản Chính sách dữ liệu + Điều khoản đang áp dụng – khớp app_settings.privacy_version (migration 022),
+ *  ghi vào bằng chứng phụ huynh đồng ý. Đổi nội dung chính sách → tăng phiên bản ở cả hai nơi. */
+export const PRIVACY_VERSION = "2026-10-17";

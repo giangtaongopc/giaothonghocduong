@@ -52,6 +52,11 @@
 
 ---
 
+# Chơi nhanh – GĐ-A "Tài khoản" ĐÃ LÀM 17/10/2026 (trên nhánh, CHƯA lên web – chờ bạn cho chạy SQL 022)
+- Đặc tả `Doc/propmptnhiemvuchoinhanh.md`. Bạn chốt 4 điểm (17/10): mã HS khu vực theo trường + không cần phụ huynh; luật lưu điểm áp cả màn chơi cũ; Resend; tuổi theo năm, phía an toàn.
+- Nhánh `choi-nhanh/gda-tai-khoan`. SQL `022_accounts.sql` đã CHẠY THỬ trên database thật (huỷ ngay): 42 tài khoản, 0 đủ điều kiện → chạy thật xong bảng xếp hạng tuần trống tới khi các bạn điền hồ sơ.
+- Việc của bạn: Google OAuth, Resend + tên miền (GĐ-B), cài đặt Supabase Auth (xác minh email, mật khẩu ≥ 8, CAPTCHA, Redirect URLs).
+
 # Chế độ thi đấu – GĐ8 "Vận hành" ĐANG LÀM 17/10/2026
 - Bạn duyệt GĐ7 (17/10). Nhánh `thi-dau/gd8-van-hanh`. SQL `021_contest_ops.sql`: chạy thử (rollback) rồi chạy thật 17/10.
 - Tối ưu: không phát tin realtime cho từng câu trả lời nữa (chỉ khi câu chung đóng sớm); máy học sinh gộp tin + lệch ngẫu nhiên; chỉ mục mới. Test: bỏ 021 → 2 test đỏ.

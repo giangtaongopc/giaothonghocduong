@@ -70,7 +70,7 @@ export function Layout() {
   const inGame = (level !== null && level.params.levelId !== "lai-xe") || (drive !== null && drive.params.role !== "demo");
   const { pathname } = useLocation();
 
-  const { profile } = useAuth();
+  const { profile, account } = useAuth();
   const nav = useNav();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -83,7 +83,7 @@ export function Layout() {
   }, [pathname]);
 
   // Học sinh mới được cấp tài khoản: phải đổi mật khẩu + đặt biệt danh trước khi dùng web
-  if (profile?.must_change_password && pathname !== "/doi-mat-khau" && pathname !== "/quyen-rieng-tu") {
+  if (profile?.must_change_password && pathname !== "/doi-mat-khau" && pathname !== "/quyen-rieng-tu" && pathname !== "/dieu-khoan") {
     return <Navigate to="/doi-mat-khau" replace />;
   }
 
@@ -167,6 +167,17 @@ export function Layout() {
         </Container>
       </header>
 
+      {account?.signed_in && !account.can_save && !isStaffRole(profile?.role) && pathname !== "/ho-so" && (
+        <div className="no-print border-b-2 border-primary bg-primary-soft">
+          <Container className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+            <span className="font-bold">Điểm của bạn chưa được lưu – tài khoản còn thiếu vài bước.</span>
+            <Link to="/ho-so" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
+              Xem cần làm gì
+            </Link>
+          </Container>
+        </div>
+      )}
+
       <main id="main" className="flex-1">
         <Suspense key={pathname} fallback={<Spinner />}>
           <Outlet />
@@ -201,7 +212,8 @@ function Footer() {
         </nav>
         <nav aria-label="Thông tin">
           <ul className="grid gap-2">
-            <li><Link className="underline-offset-4 hover:underline" to="/quyen-rieng-tu">Quyền riêng tư</Link></li>
+            <li><Link className="underline-offset-4 hover:underline" to="/quyen-rieng-tu">Chính sách dữ liệu</Link></li>
+            <li><Link className="underline-offset-4 hover:underline" to="/dieu-khoan">Điều khoản sử dụng</Link></li>
             <li><Link className="underline-offset-4 hover:underline" to="/nguon">Nguồn tài liệu & tài nguyên</Link></li>
           </ul>
         </nav>

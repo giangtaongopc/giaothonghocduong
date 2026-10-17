@@ -1,12 +1,24 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
-import { IdCard, KeyRound, LogOut, Mail, School, Trash2 } from "lucide-react";
+import { CircleCheck, IdCard, KeyRound, LogOut, Mail, School, ShieldCheck, Trash2, UserRound } from "lucide-react";
 import { Button, Container, Notice, PageHeader, Spinner } from "@/components/ui";
 import { SchoolLogo } from "@/components/SchoolLogo";
 import { PasswordInput } from "@/components/PasswordInput";
+import { ProvincePicker, useProvinces } from "@/components/UnitPickers";
 import { useAuth } from "@/lib/auth";
 import { supabase, isDemoMode } from "@/lib/supabase";
-import { ApiError, createProfile, deleteMyAccount, isAdminRole, joinSchool, updateProfile } from "@/lib/api";
+import { ApiError, deleteMyAccount, isAdminRole, isStaffRole, joinSchool } from "@/lib/api";
+import {
+  myBirthYearRequest,
+  requestBirthYearChange,
+  requestParentConsent,
+  saveBlockers,
+  saveProfile,
+  setBirthYear,
+  type AccountStatus,
+  type BirthYearRequest,
+} from "@/lib/accountApi";
+import { Avatar, AvatarPicker } from "@/lib/avatars";
 import {
   certificateNameSchema,
   classNameSchema,
@@ -19,30 +31,29 @@ import {
 } from "@/lib/schemas";
 
 const input = "min-h-12 w-full rounded-2xl border-2 border-line px-4";
+const thisYear = () => Number(new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date()));
+/** Năm sinh chọn được: 4 – 100 tuổi (khớp kiểm tra ở máy chủ). */
+const birthYears = () => Array.from({ length: 97 }, (_, i) => thisYear() - 4 - i);
 
 export default function Profile() {
-  const { user, profile, schoolName, loading, refreshProfile, signOut } = useAuth();
+  const { user, profile, account, loading, refreshProfile, signOut } = useAuth();
   const navigate = useNavigate();
-  const [justCreated, setJustCreated] = useState(false);
 
   if (isDemoMode) return <Navigate to="/dang-nhap" replace />;
   if (loading) return <Spinner />;
   if (!user) return <Navigate to="/dang-nhap?from=/ho-so" replace />;
 
+  const missing = account?.missing ?? [];
+  const needsSetup = !profile || missing.includes("display_name") || missing.includes("avatar") || missing.includes("province") || missing.includes("birth_year");
+
   return (
     <>
-      <PageHeader title="Hồ sơ của tôi" intro="Bạn có thể đổi biệt danh, thêm họ tên in trên chứng nhận, đổi mật khẩu hoặc xoá tài khoản bất cứ lúc nào." />
+      <PageHeader title="Hồ sơ của tôi" intro="Hoàn tất hồ sơ để lưu điểm và lên bảng xếp hạng. Bạn đổi biệt danh, ảnh đại diện hoặc xoá tài khoản được bất cứ lúc nào." />
       <Container className="grid max-w-2xl gap-6 py-10">
-        {profile ? (
-          <ProfileForm key={profile.id} justCreated={justCreated} />
-        ) : (
-          <CompleteProfile
-            onDone={async () => {
-              setJustCreated(true);
-              await refreshProfile();
-            }}
-          />
-        )}
+        {account && <SaveStatusCard account={account} />}
+        {needsSetup ? <SetupForm onDone={refreshProfile} /> : <ProfileForm key={profile!.id} />}
+        {profile && account?.birth_year != null && !needsSetup && <BirthYearCard year={account.birth_year} />}
+        {account?.needs_parent && profile && account.birth_year != null && <ParentCard account={account} onSent={refreshProfile} />}
         {isAdminRole(profile?.role) && (
           <Notice tone="info" title={profile?.role === "super_admin" ? "Bạn là quản trị cao nhất" : "Bạn là quản trị viên"}>
             <Link to="/admin" className="font-bold underline underline-offset-4">Mở trang quản trị</Link> để quản lý trường, giáo viên và điểm số.
@@ -59,12 +70,12 @@ export default function Profile() {
             <p className="text-muted">
               {[profile.class_name && `Lớp ${profile.class_name}`, profile.school_year && `Năm học ${profile.school_year}`].filter(Boolean).join(" · ")}
             </p>
-            <p className="text-sm text-muted">Lớp và trường do thầy cô quản lý. Chuyển lớp, chuyển trường thì thầy cô sẽ cấp mã mới.</p>
+            <p className="text-sm text-muted">Lớp, trường và khu vực do thầy cô quản lý. Chuyển lớp, chuyển trường thì thầy cô sẽ cấp mã mới.</p>
           </section>
         )}
-        {profile && <SchoolCard schoolName={schoolName} onJoined={refreshProfile} canJoin={!!user.is_anonymous} />}
+        {profile && <SchoolCard onJoined={refreshProfile} canJoin={!!user.is_anonymous} />}
         {user.is_anonymous && <LinkEmailCard />}
-        {!user.is_anonymous && profile && <PasswordCard isStudent={!!profile.login_code} />}
+        {!user.is_anonymous && profile && <PasswordCard isStudent={!!profile.login_code} isStaff={isStaffRole(profile.role)} />}
         <section className="card flex flex-wrap items-center justify-between gap-3 p-6">
           <p className="text-muted">
             {user.is_anonymous
@@ -89,66 +100,133 @@ export default function Profile() {
   );
 }
 
-function CompleteProfile({ onDone }: { onDone: () => Promise<void> }) {
-  const { user } = useAuth();
-  const [name, setName] = useState("");
-  const [cls, setCls] = useState("");
-  const [cert, setCert] = useState("");
+/** Đã / chưa được lưu điểm – kèm danh sách việc còn thiếu (máy chủ tính). */
+function SaveStatusCard({ account }: { account: AccountStatus }) {
+  const todo = saveBlockers(account);
+  if (account.can_save) {
+    return (
+      <Notice tone="safe" title="Tài khoản đã sẵn sàng">
+        <span className="inline-flex items-center gap-1">
+          <CircleCheck className="size-5" aria-hidden /> Điểm của bạn được lưu và lên bảng xếp hạng.
+        </span>
+      </Notice>
+    );
+  }
+  return (
+    <Notice tone="warn" title="Điểm của bạn CHƯA được lưu">
+      <p>Bạn vẫn học và chơi được bình thường. Để lưu điểm, còn cần:</p>
+      <ul className="mt-2 list-disc pl-5">
+        {todo.map((t) => (
+          <li key={t}>{t}</li>
+        ))}
+      </ul>
+    </Notice>
+  );
+}
+
+/** Hồ sơ bắt buộc lần đầu: biệt danh, ảnh đại diện, khu vực (tài khoản trường: theo trường), năm sinh. */
+function SetupForm({ onDone }: { onDone: () => Promise<void> }) {
+  const { profile, account } = useAuth();
+  const school = !!account?.school_account;
+  const [name, setName] = useState(profile?.display_name ?? "");
+  const [avatar, setAvatar] = useState<string | null>(profile?.avatar_id ?? null);
+  const [province, setProvince] = useState<number | null>(profile?.province_id ?? null);
+  const [year, setYear] = useState<string>(account?.birth_year ? String(account.birth_year) : "");
+  const [cls, setCls] = useState(profile?.class_name ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const yearLocked = account?.birth_year != null;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    setError(null);
     const n = displayNameSchema.safeParse(name);
     if (!n.success) return setError(firstError(n.error));
-    const c = classNameSchema.safeParse(cls);
+    if (!avatar) return setError("Chọn một ảnh đại diện nhé.");
+    if (!school && !province) return setError("Chọn tỉnh/thành của bạn.");
+    if (!yearLocked && !year) return setError("Chọn năm sinh của bạn.");
+    const c = classNameSchema.safeParse(school ? "" : cls);
     if (!c.success) return setError(firstError(c.error));
-    const ce = certificateNameSchema.safeParse(cert);
-    if (!ce.success) return setError(firstError(ce.error));
-    if (!user) return;
     setBusy(true);
     try {
-      await createProfile({ id: user.id, display_name: n.data, class_name: c.data, certificate_name: ce.data });
+      await saveProfile({ display_name: n.data, avatar_id: avatar, province_id: school ? null : province, class_name: c.data, certificate_name: profile?.certificate_name ?? null });
+      if (!yearLocked) await setBirthYear(Number(year));
       await onDone();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Không tạo được hồ sơ.");
+      setError(err instanceof ApiError ? err.message : "Chưa lưu được hồ sơ.");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <form onSubmit={submit} className="card grid gap-4 p-6">
-      <h2 className="text-xl">Hoàn tất hồ sơ</h2>
+    <form onSubmit={submit} className="card grid gap-5 p-6" noValidate>
+      <h2 className="flex items-center gap-2 text-xl">
+        <UserRound className="size-6" aria-hidden /> Hoàn tất hồ sơ
+      </h2>
       <label>
-        <span className="mb-1 block font-bold">Tên hiển thị</span>
-        <input className={input} value={name} onChange={(e) => setName(e.target.value)} maxLength={24} />
+        <span className="mb-1 block font-bold">Biệt danh (hiện trên bảng xếp hạng)</span>
+        <input className={input} value={name} onChange={(e) => setName(e.target.value)} maxLength={24} autoComplete="nickname" />
+        <span className="mt-1 block text-sm text-muted">2–24 ký tự. Đừng dùng họ tên thật.</span>
       </label>
-      <label>
-        <span className="mb-1 block font-bold">Lớp (không bắt buộc)</span>
-        <input className={input} value={cls} onChange={(e) => setCls(e.target.value)} maxLength={10} />
-      </label>
-      <label>
-        <span className="mb-1 block font-bold">Họ tên in trên chứng nhận (không bắt buộc)</span>
-        <input className={input} value={cert} onChange={(e) => setCert(e.target.value)} maxLength={60} autoComplete="name" />
-        <span className="mt-1 block text-sm text-muted">Chỉ bạn thấy họ tên này. Trang tra cứu công khai sẽ che bớt (VD: N. V. An).</span>
-      </label>
+      <fieldset className="grid gap-2">
+        <legend className="mb-1 font-bold">Ảnh đại diện</legend>
+        <AvatarPicker value={avatar} onChange={setAvatar} />
+      </fieldset>
+      {school ? (
+        <SchoolProvince provinceId={account?.province_id ?? null} />
+      ) : (
+        <ProvincePicker value={province} onChange={setProvince} label="Khu vực (tỉnh/thành phố)" />
+      )}
+      {!school && (
+        <label>
+          <span className="mb-1 block font-bold">Lớp (không bắt buộc)</span>
+          <input className={input} value={cls} onChange={(e) => setCls(e.target.value)} maxLength={10} />
+        </label>
+      )}
+      {!yearLocked && (
+        <label>
+          <span className="mb-1 block font-bold">Năm sinh</span>
+          <select className={`${input} bg-white`} value={year} onChange={(e) => setYear(e.target.value)}>
+            <option value="">– Chọn năm sinh –</option>
+            {birthYears().map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+          <span className="mt-1 block text-sm text-muted">Khai đúng năm sinh – đã lưu thì muốn sửa phải gửi yêu cầu. Năm sinh không hiện cho ai xem.</span>
+        </label>
+      )}
       {error && <Notice tone="warn">{error}</Notice>}
       <Button type="submit" loading={busy}>
-        Lưu
+        Lưu hồ sơ
       </Button>
     </form>
   );
 }
 
-function ProfileForm({ justCreated }: { justCreated: boolean }) {
-  const { profile, refreshProfile } = useAuth();
+function SchoolProvince({ provinceId }: { provinceId: number | null }) {
+  const { provinces } = useProvinces();
+  const name = provinces?.find((p) => p.id === provinceId)?.name;
+  return (
+    <div>
+      <p className="mb-1 font-bold">Khu vực</p>
+      <p className="rounded-2xl bg-cream px-4 py-3">{provinceId ? (name ?? "…") : "Theo trường của bạn"}</p>
+      <p className="mt-1 text-sm text-muted">Tài khoản do trường cấp: khu vực theo tỉnh của trường, thầy cô quản lý.</p>
+    </div>
+  );
+}
+
+function ProfileForm() {
+  const { profile, account, refreshProfile } = useAuth();
+  const school = !!account?.school_account;
   const [name, setName] = useState(profile?.display_name ?? "");
+  const [avatar, setAvatar] = useState<string | null>(profile?.avatar_id ?? null);
+  const [province, setProvince] = useState<number | null>(profile?.province_id ?? null);
   const [cls, setCls] = useState(profile?.class_name ?? "");
   const [cert, setCert] = useState(profile?.certificate_name ?? "");
-  const [msg, setMsg] = useState<{ tone: "safe" | "warn"; text: string } | null>(
-    justCreated ? { tone: "safe", text: "Đã tạo hồ sơ! Không cần lưu thêm – chỉ bấm “Lưu thay đổi” khi muốn sửa." } : null,
-  );
+  const [msg, setMsg] = useState<{ tone: "safe" | "warn"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent) {
@@ -163,7 +241,7 @@ function ProfileForm({ justCreated }: { justCreated: boolean }) {
     if (!profile) return;
     setBusy(true);
     try {
-      await updateProfile(profile.id, { display_name: n.data, class_name: c.data, certificate_name: ce.data });
+      await saveProfile({ display_name: n.data, avatar_id: avatar, province_id: school ? null : province, class_name: c.data, certificate_name: ce.data });
       await refreshProfile();
       setMsg({ tone: "safe", text: "Đã lưu!" });
     } catch (err) {
@@ -174,12 +252,27 @@ function ProfileForm({ justCreated }: { justCreated: boolean }) {
   }
 
   return (
-    <form onSubmit={submit} className="card grid gap-4 p-6">
-      <h2 className="text-xl">Thông tin của bạn</h2>
+    <form onSubmit={submit} className="card grid gap-4 p-6" noValidate>
+      <div className="flex items-center gap-3">
+        <Avatar id={avatar} size={64} />
+        <h2 className="text-xl">Thông tin của bạn</h2>
+      </div>
       <label>
         <span className="mb-1 block font-bold">Biệt danh (hiện trên bảng xếp hạng)</span>
         <input className={input} value={name} onChange={(e) => setName(e.target.value)} maxLength={24} />
       </label>
+      <fieldset className="grid gap-2">
+        <legend className="mb-1 font-bold">Ảnh đại diện</legend>
+        <AvatarPicker value={avatar} onChange={setAvatar} />
+      </fieldset>
+      {school ? (
+        <SchoolProvince provinceId={account?.province_id ?? null} />
+      ) : (
+        <div>
+          <ProvincePicker value={province} onChange={setProvince} label="Khu vực (tỉnh/thành phố)" />
+          <span className="mt-1 block text-sm text-muted">Đổi khu vực được tối đa 2 lần trong 30 ngày.</span>
+        </div>
+      )}
       <label>
         <span className="mb-1 block font-bold">Lớp</span>
         <input
@@ -187,9 +280,9 @@ function ProfileForm({ justCreated }: { justCreated: boolean }) {
           value={cls}
           onChange={(e) => setCls(e.target.value)}
           maxLength={10}
-          readOnly={!!profile?.login_code}
+          readOnly={school}
         />
-        {profile?.login_code && <span className="mt-1 block text-sm text-muted">Lớp do thầy cô cấp theo mã học sinh.</span>}
+        {school && <span className="mt-1 block text-sm text-muted">Lớp do thầy cô cấp theo mã học sinh.</span>}
       </label>
       <label>
         <span className="mb-1 block font-bold">Họ tên in trên chứng nhận (không bắt buộc)</span>
@@ -204,8 +297,150 @@ function ProfileForm({ justCreated }: { justCreated: boolean }) {
   );
 }
 
-function SchoolCard({ schoolName, onJoined, canJoin }: { schoolName: string | null; onJoined: () => Promise<void>; canJoin: boolean }) {
-  const { school } = useAuth();
+/** Năm sinh: chỉ xem; muốn sửa → gửi yêu cầu, quản trị viên duyệt. */
+function BirthYearCard({ year }: { year: number }) {
+  const [req, setReq] = useState<BirthYearRequest | null | undefined>(undefined);
+  const [open, setOpen] = useState(false);
+  const [want, setWant] = useState("");
+  const [reason, setReason] = useState("");
+  const [msg, setMsg] = useState<{ tone: "safe" | "warn"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    myBirthYearRequest().then(setReq).catch(() => setReq(null));
+  }, []);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setMsg(null);
+    if (!want) return setMsg({ tone: "warn", text: "Chọn năm sinh đúng." });
+    setBusy(true);
+    try {
+      await requestBirthYearChange(Number(want), reason.trim());
+      setReq(await myBirthYearRequest());
+      setOpen(false);
+      setMsg({ tone: "safe", text: "Đã gửi yêu cầu – quản trị viên sẽ xem và trả lời." });
+    } catch (err) {
+      setMsg({ tone: "warn", text: err instanceof ApiError ? err.message : "Chưa gửi được." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="card grid gap-3 p-6">
+      <h2 className="text-xl">Năm sinh</h2>
+      <p>
+        <strong className="text-lg">{year}</strong> <span className="text-sm text-muted">(chỉ bạn thấy)</span>
+      </p>
+      {req?.status === "pending" && <Notice tone="info">Đang chờ duyệt yêu cầu sửa thành {req.requested_year}.</Notice>}
+      {req?.status === "rejected" && req.decided_at && <Notice tone="warn">Yêu cầu sửa thành {req.requested_year} chưa được chấp nhận{req.decision_note ? `: ${req.decision_note}` : "."}</Notice>}
+      {req?.status !== "pending" &&
+        (open ? (
+          <form onSubmit={submit} className="grid gap-3">
+            <label>
+              <span className="mb-1 block font-bold">Năm sinh đúng</span>
+              <select className={`${input} bg-white`} value={want} onChange={(e) => setWant(e.target.value)}>
+                <option value="">– Chọn –</option>
+                {birthYears()
+                  .filter((y) => y !== year)
+                  .map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label>
+              <span className="mb-1 block font-bold">Lý do</span>
+              <input className={input} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="VD: em chọn nhầm năm" />
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" variant="secondary" loading={busy}>
+                Gửi yêu cầu
+              </Button>
+              <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+                Huỷ
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <div>
+            <Button variant="secondary" onClick={() => setOpen(true)}>
+              Khai nhầm? Gửi yêu cầu sửa
+            </Button>
+          </div>
+        ))}
+      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+    </section>
+  );
+}
+
+/** Bố mẹ / người giám hộ xác nhận qua email (không nhắc ngưỡng tuổi). */
+function ParentCard({ account, onSent }: { account: AccountStatus; onSent: () => Promise<void> }) {
+  const p = account.parent;
+  const [email, setEmail] = useState("");
+  const [msg, setMsg] = useState<{ tone: "safe" | "warn"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const granted = p?.status === "granted";
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setMsg(null);
+    const parsed = emailSchema.safeParse(email);
+    if (!parsed.success) return setMsg({ tone: "warn", text: firstError(parsed.error) });
+    setBusy(true);
+    try {
+      await requestParentConsent(parsed.data);
+      setEmail("");
+      setMsg({ tone: "safe", text: "Đã gửi thư! Nhờ bố mẹ mở email và bấm “Xem thông tin và trả lời”." });
+      await onSent();
+    } catch (err) {
+      setMsg({ tone: "warn", text: err instanceof ApiError ? err.message : "Chưa gửi được thư." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const statusText: Record<string, string> = {
+    pending: `Đã gửi thư tới ${p?.email} – đang chờ bố mẹ / người giám hộ trả lời.`,
+    granted: `Bố mẹ / người giám hộ (${p?.email}) đã đồng ý.`,
+    declined: `Bố mẹ / người giám hộ (${p?.email}) chưa đồng ý. Bạn vẫn học và chơi được, chỉ là điểm không được lưu.`,
+    revoked: `Bố mẹ / người giám hộ (${p?.email}) đã rút lại đồng ý.`,
+    expired: `Thư gửi ${p?.email} đã hết hạn – gửi lại nhé.`,
+  };
+
+  return (
+    <section className="card grid gap-3 p-6">
+      <h2 className="flex items-center gap-2 text-xl">
+        <ShieldCheck className="size-6" aria-hidden /> Bố mẹ xác nhận
+      </h2>
+      <p className="text-muted">
+        Tài khoản của bạn cần bố mẹ hoặc người giám hộ đồng ý qua email trước khi lưu điểm và lên bảng xếp hạng. Trong lúc chờ, bạn vẫn học và chơi bình thường.
+      </p>
+      {p && <Notice tone={granted ? "safe" : p.status === "pending" ? "info" : "warn"}>{statusText[p.status]}</Notice>}
+      {!granted && (
+        <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row">
+          <input
+            type="email"
+            className={input}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="email của bố hoặc mẹ"
+            aria-label="Email của bố mẹ hoặc người giám hộ"
+            autoComplete="off"
+          />
+          <Button type="submit" variant="secondary" loading={busy}>
+            <Mail className="size-5" aria-hidden /> {p ? "Gửi lại" : "Gửi thư"}
+          </Button>
+        </form>
+      )}
+      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+    </section>
+  );
+}
+
+function SchoolCard({ onJoined, canJoin }: { onJoined: () => Promise<void>; canJoin: boolean }) {
+  const { school, schoolName } = useAuth();
   const [code, setCode] = useState("");
   const [msg, setMsg] = useState<{ tone: "safe" | "warn"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -271,7 +506,7 @@ function SchoolCard({ schoolName, onJoined, canJoin }: { schoolName: string | nu
   );
 }
 
-function PasswordCard({ isStudent }: { isStudent: boolean }) {
+function PasswordCard({ isStudent, isStaff }: { isStudent: boolean; isStaff: boolean }) {
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
   const [msg, setMsg] = useState<{ tone: "safe" | "warn"; text: string } | null>(null);
@@ -280,7 +515,8 @@ function PasswordCard({ isStudent }: { isStudent: boolean }) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setMsg(null);
-    const p = (isStudent ? studentPasswordSchema : staffPasswordSchema).safeParse(password);
+    // Thầy cô / quản trị: mật khẩu mạnh hơn (≥ 10); tài khoản khác ≥ 8 (đặc tả 4.1)
+    const p = (isStaff ? staffPasswordSchema : studentPasswordSchema).safeParse(password);
     if (!p.success) return setMsg({ tone: "warn", text: firstError(p.error) });
     if (password !== password2) return setMsg({ tone: "warn", text: "Hai lần nhập mật khẩu chưa giống nhau." });
     if (!supabase) return;
@@ -318,7 +554,7 @@ function PasswordCard({ isStudent }: { isStudent: boolean }) {
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="new-password"
           maxLength={72}
-          hint={isStudent ? "Ít nhất 8 ký tự." : "Ít nhất 10 ký tự, có cả chữ và số."}
+          hint={isStaff ? "Ít nhất 10 ký tự, có cả chữ và số." : "Ít nhất 8 ký tự."}
         />
         <PasswordInput label="Nhập lại mật khẩu mới" value={password2} onChange={(e) => setPassword2(e.target.value)} autoComplete="new-password" maxLength={72} />
         {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}

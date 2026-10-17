@@ -1,10 +1,10 @@
-// Đăng nhập.
-// - Học sinh: mã học sinh + mật khẩu do thầy cô phát (lần đầu bắt đổi mật khẩu). Không đăng nhập vẫn chơi được, chỉ không lưu điểm.
-// - Thầy cô / quản trị: email + mật khẩu, hoặc nhận đường dẫn đăng nhập qua email (tự chọn).
+// Đăng nhập (GĐ-A: 3 cách – Google, email + mật khẩu, mã học sinh do trường cấp).
+// - Mã học sinh: mật khẩu do thầy cô phát (lần đầu bắt đổi mật khẩu).
+// - Email / Google: ai cũng tạo được tài khoản (học sinh, phụ huynh, thầy cô – quyền giáo viên do quản trị cấp).
+// Không đăng nhập vẫn chơi được, chỉ không lưu điểm. Đăng nhập xong quay lại đúng trang (?from=).
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { GraduationCap, KeyRound, Mail, UserRound } from "lucide-react";
-import type { AuthError } from "@supabase/supabase-js";
 import { Button, Container, Notice, PageHeader } from "@/components/ui";
 import { Mascot } from "@/components/Mascot";
 import { PasswordInput } from "@/components/PasswordInput";
@@ -12,7 +12,8 @@ import { Turnstile, captchaEnabled } from "@/components/Turnstile";
 import { supabase, isDemoMode } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { getMyProfile, isAdminRole, type Profile } from "@/lib/api";
-import { emailSchema, firstError, staffPasswordSchema } from "@/lib/schemas";
+import { emailSchema, firstError, studentPasswordSchema } from "@/lib/schemas";
+import { authMessage, signupIsProbe } from "@/lib/authMessages";
 import { parseLoginCode } from "@/lib/studentCode";
 
 const input = "min-h-12 w-full rounded-2xl border-2 border-line bg-white px-4";
@@ -22,38 +23,26 @@ function safeFrom(v: string | null): string | null {
   return v && v.startsWith("/") && !v.startsWith("//") ? v : null;
 }
 
-/** Sau khi đăng nhập: học sinh mới → đổi mật khẩu; chưa có hồ sơ → hồ sơ; còn lại theo vai trò. */
+/** Sau khi đăng nhập: học sinh mới → đổi mật khẩu; quay lại trang đang dở (?from=); chưa có hồ sơ → hồ sơ; còn lại theo vai trò. */
 function destinationFor(profile: Profile | null, from: string | null): string {
-  if (!profile) return "/ho-so";
-  if (profile.must_change_password) return "/doi-mat-khau";
+  if (profile?.must_change_password) return "/doi-mat-khau";
   if (from) return from;
+  if (!profile || !profile.avatar_id || !profile.birth_year) return "/ho-so";
   if (isAdminRole(profile.role)) return "/admin";
   if (profile.role === "teacher") return "/giao-vien";
   return "/choi";
 }
 
-function authMessage(err: AuthError, who: "student" | "staff"): string {
-  const code = err.code ?? "";
-  if (code === "invalid_credentials")
-    return who === "student" ? "Mã học sinh hoặc mật khẩu chưa đúng. Quên mật khẩu thì nhờ thầy cô cấp lại nhé." : "Email hoặc mật khẩu chưa đúng.";
-  if (code === "user_banned") return "Tài khoản này đã bị khoá (chuyển trường hoặc hết năm học). Hỏi thầy cô mã mới nhé.";
-  if (code === "email_not_confirmed") return "Email chưa được xác nhận. Thầy cô mở email xác nhận rồi bấm vào nút trong thư.";
-  if (code.startsWith("captcha")) return "Xác minh “không phải người máy” chưa đạt, thử lại nhé.";
-  if (code === "over_request_rate_limit" || code === "over_email_send_rate_limit") return "Thử quá nhiều lần, đợi vài phút rồi thử lại nhé.";
-  if (code === "weak_password") return "Mật khẩu quá yếu, chọn mật khẩu dài hơn.";
-  return "Chưa đăng nhập được, thử lại sau ít phút.";
-}
-
 export default function Login() {
   const [params] = useSearchParams();
   const from = safeFrom(params.get("from"));
-  const [tab, setTab] = useState<"student" | "teacher">(params.get("tab") === "teacher" ? "teacher" : "student");
+  const [tab, setTab] = useState<"student" | "email">(params.get("tab") === "teacher" || params.get("tab") === "email" ? "email" : "student");
   const { user, profile, loading } = useAuth();
   const navigate = useNavigate();
 
-  // Đã đăng nhập sẵn → chuyển đi luôn
+  // Đã đăng nhập sẵn (kể cả vừa quay về từ Google) → chuyển đi luôn
   useEffect(() => {
-    if (!loading && user && profile) navigate(destinationFor(profile, from), { replace: true });
+    if (!loading && user) navigate(destinationFor(profile, from), { replace: true });
   }, [loading, user, profile, from, navigate]);
 
   const goAfterLogin = useCallback(
@@ -66,7 +55,7 @@ export default function Login() {
 
   return (
     <>
-      <PageHeader title="Đăng nhập" intro="Đăng nhập để lưu điểm, lên bảng xếp hạng và nhận chứng nhận hàng tuần." />
+      <PageHeader title="Đăng nhập" intro="Đăng nhập để lưu điểm, lên bảng xếp hạng và nhận chứng nhận hàng tuần. Không đăng nhập vẫn chơi được – chỉ là điểm không được lưu." />
       <Container className="max-w-xl py-10">
         {isDemoMode ? (
           <Notice tone="info" title="Chế độ demo">
@@ -77,8 +66,8 @@ export default function Login() {
             <div role="tablist" aria-label="Loại tài khoản" className="mb-6 grid grid-cols-2 gap-2 rounded-full bg-cream p-1.5">
               {(
                 [
-                  ["student", "Học sinh", UserRound],
-                  ["teacher", "Thầy cô", GraduationCap],
+                  ["student", "Mã học sinh", UserRound],
+                  ["email", "Email / Google", GraduationCap],
                 ] as const
               ).map(([key, label, Icon]) => (
                 <button
@@ -93,7 +82,7 @@ export default function Login() {
                 </button>
               ))}
             </div>
-            {tab === "student" ? <StudentForm onLoggedIn={goAfterLogin} /> : <TeacherForm from={from} onLoggedIn={goAfterLogin} />}
+            {tab === "student" ? <StudentForm onLoggedIn={goAfterLogin} /> : <EmailForm from={from} onLoggedIn={goAfterLogin} />}
           </>
         )}
       </Container>
@@ -151,7 +140,7 @@ function StudentForm({ onLoggedIn }: { onLoggedIn: (uid: string) => Promise<void
     <form onSubmit={submit} className="card grid gap-4 p-6" noValidate>
       <div className="flex items-center gap-3">
         <Mascot mood="smile" className="h-20 w-auto" />
-        <p className="text-muted">Dùng mã học sinh và mật khẩu thầy cô phát. Lần đầu đăng nhập, em sẽ tự đặt mật khẩu mới.</p>
+        <p className="text-muted">Dùng mã học sinh và mật khẩu thầy cô phát. Lần đầu đăng nhập, em sẽ tự đặt mật khẩu mới. Trường không cấp mã? Dùng tab “Email / Google”.</p>
       </div>
       <label>
         <span className="mb-1 block font-bold">Mã học sinh</span>
@@ -190,7 +179,7 @@ function StudentForm({ onLoggedIn }: { onLoggedIn: (uid: string) => Promise<void
 
 type TeacherMode = "password" | "magic" | "signup" | "forgot";
 
-function TeacherForm({ from, onLoggedIn }: { from: string | null; onLoggedIn: (uid: string) => Promise<void> }) {
+function EmailForm({ from, onLoggedIn }: { from: string | null; onLoggedIn: (uid: string) => Promise<void> }) {
   const [mode, setMode] = useState<TeacherMode>("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -214,11 +203,12 @@ function TeacherForm({ from, onLoggedIn }: { from: string | null; onLoggedIn: (u
     if (!parsedEmail.success) return setError(firstError(parsedEmail.error));
     if (mode === "password" && !password) return setError("Nhập mật khẩu.");
     if (mode === "signup") {
-      const p = staffPasswordSchema.safeParse(password);
+      // Tối thiểu 8 ký tự (đặc tả 4.1); thầy cô được cấp quyền sau sẽ được nhắc đặt mật khẩu mạnh hơn
+      const p = studentPasswordSchema.safeParse(password);
       if (!p.success) return setError(firstError(p.error));
       if (password !== password2) return setError("Hai lần nhập mật khẩu chưa giống nhau.");
     }
-    if (captcha.missing) return setError("Thầy cô đợi ô xác minh hiện dấu tích nhé.");
+    if (captcha.missing) return setError("Đợi ô xác minh “không phải người máy” hiện dấu tích nhé.");
     if (!supabase) return;
 
     const origin = window.location.origin;
@@ -227,34 +217,36 @@ function TeacherForm({ from, onLoggedIn }: { from: string | null; onLoggedIn: (u
     try {
       if (mode === "password") {
         const { data, error: err } = await supabase.auth.signInWithPassword({ email: parsedEmail.data, password, options: { captchaToken } });
-        if (err || !data.user) return setError(err ? authMessage(err, "staff") : "Chưa đăng nhập được.");
+        if (err || !data.user) return setError(err ? authMessage(err, "email") : "Chưa đăng nhập được.");
         await onLoggedIn(data.user.id);
       } else if (mode === "magic") {
-        // Sau khi bấm link trong email: về trang được yêu cầu (VD /admin), mặc định Góc thầy cô
+        // Sau khi bấm link trong email: về trang đăng nhập → tự chuyển tới trang đang dở / hồ sơ.
+        // SECURITY: shouldCreateUser=false – đường dẫn email chỉ để ĐĂNG NHẬP; tạo tài khoản dùng "Tạo tài khoản".
+        // Thông báo giống nhau dù email có tài khoản hay không.
         const { error: err } = await supabase.auth.signInWithOtp({
           email: parsedEmail.data,
-          options: { emailRedirectTo: `${origin}${from ?? "/giao-vien"}`, captchaToken },
+          options: { emailRedirectTo: `${origin}/dang-nhap${from ? `?from=${encodeURIComponent(from)}` : ""}`, captchaToken, shouldCreateUser: false },
         });
-        if (err) return setError(authMessage(err, "staff"));
-        setSent({ title: "Đã gửi đường dẫn đăng nhập", text: `Thầy cô mở email ${parsedEmail.data} và bấm nút “Đăng nhập ngay”.` });
+        if (err && !signupIsProbe(err) && err.code !== "otp_disabled") return setError(authMessage(err, "email"));
+        setSent({ title: "Kiểm tra email", text: `Nếu ${parsedEmail.data} có tài khoản, bạn sẽ nhận email có nút “Đăng nhập”.` });
       } else if (mode === "signup") {
         const { error: err } = await supabase.auth.signUp({
           email: parsedEmail.data,
           password,
-          options: { emailRedirectTo: `${origin}/ho-so`, captchaToken },
+          options: { emailRedirectTo: `${origin}/dang-nhap${from ? `?from=${encodeURIComponent(from)}` : ""}`, captchaToken },
         });
-        if (err) return setError(authMessage(err, "staff"));
+        if (err && !signupIsProbe(err)) return setError(authMessage(err, "email"));
         // SECURITY: thông báo giống nhau dù email đã có tài khoản hay chưa (không lộ email nào đã đăng ký)
         setSent({
           title: "Kiểm tra email để xác nhận",
-          text: `Nếu ${parsedEmail.data} chưa có tài khoản, thầy cô sẽ nhận email xác nhận – bấm nút trong thư rồi hoàn tất hồ sơ. Nếu đã có tài khoản, hãy đăng nhập hoặc dùng “Quên mật khẩu”.`,
+          text: `Nếu ${parsedEmail.data} chưa có tài khoản, bạn sẽ nhận email xác nhận – bấm nút trong thư rồi hoàn tất hồ sơ. Nếu đã có tài khoản, hãy đăng nhập hoặc dùng “Quên mật khẩu”.`,
         });
       } else {
         const { error: err } = await supabase.auth.resetPasswordForEmail(parsedEmail.data, { redirectTo: `${origin}/dat-lai-mat-khau`, captchaToken });
-        if (err) return setError(authMessage(err, "staff"));
+        if (err && !signupIsProbe(err)) return setError(authMessage(err, "email"));
         setSent({
           title: "Đã gửi hướng dẫn đặt lại mật khẩu",
-          text: `Nếu ${parsedEmail.data} có tài khoản, thầy cô sẽ nhận email có nút “Đặt lại mật khẩu”. Đường dẫn chỉ dùng được một lần.`,
+          text: `Nếu ${parsedEmail.data} có tài khoản, bạn sẽ nhận email có nút “Đặt lại mật khẩu”. Đường dẫn chỉ dùng được một lần.`,
         });
       }
     } finally {
@@ -286,7 +278,7 @@ function TeacherForm({ from, onLoggedIn }: { from: string | null; onLoggedIn: (u
   const titles: Record<TeacherMode, string> = {
     password: "Đăng nhập bằng mật khẩu",
     magic: "Nhận đường dẫn đăng nhập qua email",
-    signup: "Tạo tài khoản thầy cô",
+    signup: "Tạo tài khoản bằng email",
     forgot: "Quên mật khẩu",
   };
   const submitLabel: Record<TeacherMode, string> = {
@@ -320,9 +312,12 @@ function TeacherForm({ from, onLoggedIn }: { from: string | null; onLoggedIn: (u
         </div>
       )}
       <h2 className="text-xl">{titles[mode]}</h2>
-      {mode === "magic" && <p className="text-muted">Không cần nhớ mật khẩu: website gửi một nút đăng nhập vào email của thầy cô.</p>}
+      {(mode === "password" || mode === "magic") && <GoogleButton from={from} />}
+      {mode === "magic" && <p className="text-muted">Không cần nhớ mật khẩu: website gửi một nút đăng nhập vào email của bạn.</p>}
       {mode === "signup" && (
-        <p className="text-muted">Sau khi tạo tài khoản, quản trị viên sẽ cấp quyền giáo viên và gán trường cho thầy cô.</p>
+        <p className="text-muted">
+          Cần xác minh email trước khi lưu điểm. Thầy cô tạo tài khoản ở đây, sau đó quản trị viên sẽ cấp quyền giáo viên và gán trường.
+        </p>
       )}
       {mode === "forgot" && <p className="text-muted">Nhập email đã dùng để đăng ký, website sẽ gửi đường dẫn đặt mật khẩu mới.</p>}
 
@@ -337,7 +332,7 @@ function TeacherForm({ from, onLoggedIn }: { from: string | null; onLoggedIn: (u
           onChange={(e) => setPassword(e.target.value)}
           autoComplete={mode === "signup" ? "new-password" : "current-password"}
           maxLength={72}
-          hint={mode === "signup" ? "Ít nhất 10 ký tự, có cả chữ và số." : undefined}
+          hint={mode === "signup" ? "Ít nhất 8 ký tự." : undefined}
         />
       )}
       {mode === "signup" && (
@@ -375,3 +370,37 @@ function TeacherForm({ from, onLoggedIn }: { from: string | null; onLoggedIn: (u
   );
 }
 
+/** Đăng nhập bằng Google (Supabase Auth OAuth). Google không cho biết tuổi → hồ sơ sẽ hỏi năm sinh. */
+function GoogleButton({ from }: { from: string | null }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function go() {
+    if (!supabase) return;
+    setBusy(true);
+    setError(null);
+    const { error: err } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      // SECURITY: chỉ quay về trang nội bộ (from đã qua safeFrom); địa chỉ phải nằm trong Redirect URLs của Supabase
+      options: { redirectTo: `${window.location.origin}/dang-nhap${from ? `?from=${encodeURIComponent(from)}` : ""}` },
+    });
+    if (err) {
+      setBusy(false);
+      setError(err.code === "provider_disabled" || /provider is not enabled/i.test(err.message) ? "Đăng nhập Google chưa được bật trên máy chủ." : "Chưa mở được Google, thử lại sau.");
+    }
+  }
+  return (
+    <div className="grid gap-2">
+      <Button type="button" variant="secondary" size="lg" loading={busy} onClick={() => void go()}>
+        <svg viewBox="0 0 48 48" className="size-5" aria-hidden>
+          <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+          <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+          <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+          <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+        </svg>
+        Tiếp tục với Google
+      </Button>
+      {error && <Notice tone="warn">{error}</Notice>}
+      <p className="text-center text-sm text-muted">hoặc dùng email</p>
+    </div>
+  );
+}
