@@ -65,7 +65,7 @@ export default function Leaderboard() {
       <PageHeader
         eyebrow="Phần 4 · Thành tích"
         title="Thành tích"
-        intro="Bảng xếp hạng hôm nay, tuần này, tháng này – toàn quốc và theo tỉnh. Chơi lại cùng một câu trong ngày không cộng thêm điểm – hãy chơi để làm đúng!"
+        intro="Bảng xếp hạng hôm nay, tuần này, tháng này – toàn quốc và theo tỉnh. Mỗi câu đúng đều được cộng điểm – chơi càng nhiều, càng giỏi, điểm càng cao (tối đa 3.000 điểm mỗi ngày)."
       >
         <div className="mt-6 flex flex-wrap gap-3">
           <LinkButton to="/chung-nhan" variant="secondary">

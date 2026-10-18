@@ -55,7 +55,8 @@
 # Chơi nhanh – GĐ-D "Điểm & xếp hạng" ĐÃ LÊN WEB 18/10/2026 (chờ bạn thử + duyệt)
 - Chốt 18/10: nguồn 34 tỉnh = file Excel, ghi "CẦN ĐỐI CHIẾU VĂN BẢN CHÍNH THỨC"; gộp điểm màn 3D; trần 3.000 điểm/ngày.
 - SQL `024_ranking.sql` (chạy thử rồi chạy thật). Trang /xep-hang: Hôm nay / Tuần này / Tháng này × Toàn quốc / Theo tỉnh, ảnh đại diện, nút Báo cáo; bảng theo trường (màn 3D tuần) giữ bên dưới.
-- Nghiệm thu (test SQL): chơi lại 10 lần không tăng điểm ngoài lần đầu đúng – ĐẠT; người chưa có khu vực không có ở bảng tỉnh – ĐẠT. Test 659/659.
+- ĐỔI LUẬT 18/10 (bạn chọn): điểm CỘNG DỒN kiểu Duolingo – mọi câu đúng đều cộng đủ (chơi lại vẫn được điểm), giữ trần 3.000/ngày; màn 3D vẫn tính điểm cao nhất mỗi màn/ngày. SQL `025_ranking_cumulative.sql` đã chạy thật (điểm cũ tự tính lại từ lịch sử). Chuỗi ngày (streak), mục tiêu ngày: để giai đoạn sau khi có nhiều người dùng.
+- Nghiệm thu: người chưa có khu vực không có ở bảng tỉnh – ĐẠT (test). Tiêu chí gốc "chơi lại 10 lần không tăng điểm" được thay bằng luật cộng dồn + trần ngày. Test 659/659.
 - VIỆC CỦA BẠN: bổ sung nguồn chính thức của danh mục 34 tỉnh (số hiệu văn bản) trước khi nộp hồ sơ.
 
 # Chơi nhanh – GĐ-C "Chơi nhanh" ĐÃ LÊN WEB + ĐÃ DUYỆT 18/10/2026

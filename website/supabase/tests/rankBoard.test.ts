@@ -1,6 +1,6 @@
-// GĐ-D (migration 024): điểm xếp hạng cộng dồn, lần đầu đúng trong ngày, trần điểm ngày, gộp màn 3D, bảng ngày / tuần /
-// tháng + tỉnh, báo cáo, ghi nhận bất thường. Nghiệm thu: chơi lại 10 lần không tăng điểm ngoài lần đầu đúng; người chưa
-// có khu vực không có ở bảng tỉnh.
+// GĐ-D (migration 024 + 025): điểm xếp hạng CỘNG DỒN kiểu Duolingo (mọi câu đúng đều cộng – đổi luật 18/10), trần điểm
+// ngày, gộp màn 3D, bảng ngày / tuần / tháng + tỉnh, báo cáo, ghi nhận bất thường. Nghiệm thu: người chưa có khu vực
+// không có ở bảng tỉnh. (Nghiệm thu gốc "chơi lại không tăng điểm" đã được người dùng thay bằng luật cộng dồn + trần ngày.)
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { TestDb, type Who } from "./harness";
@@ -52,17 +52,17 @@ beforeAll(async () => {
   await adult("chi", "Chi Không Tỉnh", null, sc.id);
 }, 120_000);
 
-describe("điểm xếp hạng (nghiệm thu: chơi lại 10 lần không tăng điểm ngoài lần đầu đúng)", () => {
-  it("cùng một câu chơi lại 10 lần trong ngày → chỉ tính lần đầu đúng; câu sai không tính", async () => {
-    await event("an", Q[0], 10, false); // sai trước
-    await event("an", Q[0], 80); // lần đầu ĐÚNG → tính
-    for (let k = 0; k < 9; k++) await event("an", Q[0], 100); // 9 lần sau (điểm cao hơn) → không tính
+describe("điểm xếp hạng cộng dồn (luật 025)", () => {
+  it("chơi lại cùng một câu 10 lần trong ngày → MỌI lần đúng đều cộng; câu sai không tính", async () => {
+    await event("an", Q[0], 10, false); // sai → 0
+    await event("an", Q[0], 80);
+    for (let k = 0; k < 9; k++) await event("an", Q[0], 100);
     await refresh();
     const b = await board("day");
-    expect(b.rows.find((r: Json) => r.nickname === "An Vàng").points).toBe(80);
+    expect(b.rows.find((r: Json) => r.nickname === "An Vàng").points).toBe(80 + 900);
   });
 
-  it("qua ngày mới thì câu đó tính lại (lần đầu đúng của ngày đó); điểm cộng dồn theo tuần / tháng", async () => {
+  it("điểm cộng dồn qua các ngày theo tuần / tháng", async () => {
     await event("binh", Q[1], 50, true, 1);
     await event("binh", Q[1], 60, true, 0);
     await refresh();
@@ -96,7 +96,7 @@ describe("điểm xếp hạng (nghiệm thu: chơi lại 10 lần không tăng 
 describe("bảng xếp hạng toàn quốc / tỉnh", () => {
   it("toàn quốc có cả 3; bảng tỉnh chỉ có người thuộc tỉnh đó; người chưa có khu vực KHÔNG có ở bảng tỉnh (nghiệm thu)", async () => {
     const all = await board("day");
-    expect(all.rows.map((r: Json) => [r.rank, r.nickname])).toEqual([[1, "Bình Xanh"], [2, "Chi Không Tỉnh"], [3, "An Vàng"]]);
+    expect(all.rows.map((r: Json) => [r.rank, r.nickname])).toEqual([[1, "Bình Xanh"], [2, "An Vàng"], [3, "Chi Không Tỉnh"]]);
     const p1 = await board("day", P1);
     expect(p1.rows.map((r: Json) => r.nickname)).toEqual(["An Vàng"]);
     const p2 = await board("day", P2);
@@ -109,7 +109,7 @@ describe("bảng xếp hạng toàn quốc / tỉnh", () => {
     expect(Object.keys(b.rows[0]).sort()).toEqual(["avatar_id", "me", "nickname", "points", "province", "rank", "report_key"]);
     const text = JSON.stringify(b);
     for (const leak of [U.an, U.binh, U.chi, "@vidu.vn", "1990"]) expect(text).not.toContain(leak);
-    expect(b.me).toMatchObject({ rank: 3 });
+    expect(b.me).toMatchObject({ rank: 2 });
     expect(b.rows.find((r: Json) => r.me).nickname).toBe("An Vàng");
   });
 
@@ -145,14 +145,14 @@ describe("nút Báo cáo", () => {
   });
 });
 
-describe("'Đã lưu X điểm' của lượt Chơi nhanh = điểm xếp hạng thật", () => {
-  it("chỉ tính câu lần đầu đúng trong ngày; báo chạm trần", async () => {
+describe("'Đã lưu X điểm' của lượt Chơi nhanh", () => {
+  it("tổng mọi câu đúng của lượt (kể cả câu đã đúng trước đó trong ngày); báo chạm trần", async () => {
     const ref = randomUUID();
     await db.su(
       "insert into public.quick_score_events (user_id, source, ref_id, question_id, mode, is_correct, points) values ($1, 'solo', $2, $3, 'sign', true, 90), ($1, 'solo', $2, $4, 'sign', true, 40)",
-      [U.an, ref, Q[0], Q[5]], // Q[0]: An đã đúng hôm nay rồi → không tính; Q[5]: mới → tính
+      [U.an, ref, Q[0], Q[5]], // Q[0]: An đã đúng hôm nay rồi → vẫn cộng (luật cộng dồn)
     );
-    expect(await call("service", "select public.quick_saved_points($1, $2)", [U.an, ref])).toEqual({ logged_in: true, can_save: true, points: 40, cap_reached: false });
+    expect(await call("service", "select public.quick_saved_points($1, $2)", [U.an, ref])).toEqual({ logged_in: true, can_save: true, points: 130, cap_reached: false });
     expect((await call("service", "select public.quick_saved_points($1, $2)", [U.binh, randomUUID()])).cap_reached).toBe(true);
   });
 

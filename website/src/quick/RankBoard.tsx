@@ -113,7 +113,7 @@ export function RankBoard() {
       )}
       {board && (
         <p className="text-xs text-muted">
-          Điểm = cộng dồn từ {board.from.split("-").reverse().join("/")} (giờ Việt Nam): Chơi nhanh tính lần đầu trả lời đúng mỗi câu trong ngày, màn 3D tính
+          Điểm = cộng dồn từ {board.from.split("-").reverse().join("/")} (giờ Việt Nam): Chơi nhanh cộng điểm mọi câu trả lời đúng (chơi lại vẫn được điểm), màn 3D tính
           điểm cao nhất mỗi màn trong ngày, tối đa 3.000 điểm / ngày. Cập nhật mỗi 5 phút.
         </p>
       )}
