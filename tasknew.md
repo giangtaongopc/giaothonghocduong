@@ -1,7 +1,7 @@
 # VIỆC CẦN LÀM TIẾP (cập nhật tối 18/10/2026)
 
 ## ▶ BẮT ĐẦU TỪ ĐÂY
-1. **GĐ-E (quản trị người dùng + thống kê) – VIỆC CỦA BẠN: chạy SQL `website/supabase/migrations/026_admin_users_stats.sql`** (Claude đã chạy thử trên database thật – đạt; hệ thống không cho Claude chạy thật). Mở Supabase → SQL Editor → dán TOÀN BỘ file → Run → nhắn Claude "đã chạy 026" để Claude kiểm tra. Sau đó: /admin → "Quản trị viên" → bật quyền **Quản trị người dùng** + **Thống kê Chơi nhanh** cho admin cần dùng (super admin có sẵn) → vào "Người dùng" / "Thống kê Chơi nhanh" (lần đầu quét mã QR 2 lớp) → thử tìm, khoá rồi mở khoá một tài khoản thử, bấm "Tải Excel". Ổn → nhắn **"duyệt GĐ-E"**.
+1. **GĐ-E ĐÃ DUYỆT 18/10 – hết đợt 1 Chơi nhanh (GĐ-A, C, D, E xong; GĐ-B còn bước thư).** SQL 026 bạn đã chạy – Claude kiểm tra đúng. Khi rảnh: /admin → "Quản trị viên" bật quyền **Quản trị người dùng** / **Thống kê Chơi nhanh** cho admin cần dùng; thử khoá rồi mở khoá một tài khoản thử, xem tab Nhật ký quản trị.
 2. **Xong GĐ-B (thư)**: làm nốt các ô còn trống ở mục GĐ-B bên dưới (dán 5 mẫu thư, secret `RESEND_API_KEY`, `www` trên Vercel) → thử "Quên mật khẩu" bằng Gmail → gửi Claude ảnh "Hiển thị bản gốc" (SPF / DKIM / DMARC).
 3. SQL: từ 023 trở đi **Claude tự chạy** (chạy thử rồi chạy thật) và báo "đã chạy". Bạn chỉ chạy tay khi Claude ghi "việc của bạn: chạy SQL". Lỡ chạy lại thì chạy **theo thứ tự số tăng dần** (024 rồi 025). Ngày 18/10 bạn đã chạy lại 024 → 025: Claude kiểm tra, database ở đúng trạng thái cuối (cộng dồn).
 4. **Đóng các file `.sql` trong VS Code khi không sửa** – 2 lần bị sửa nhầm (022 thêm chữ "banba", 023 bị xoá trắng; Claude đã khôi phục từ git).
@@ -59,7 +59,7 @@
 
 ---
 
-# Chơi nhanh – GĐ-E "Quản trị người dùng + thống kê" ĐÃ LÊN WEB 18/10/2026 (chờ bạn chạy SQL 026 + duyệt)
+# Chơi nhanh – GĐ-E "Quản trị người dùng + thống kê" ĐÃ LÊN WEB + ĐÃ DUYỆT 18/10/2026 (SQL 026 bạn đã chạy, Claude kiểm tra đúng)
 - Trang /admin/nguoi-dung (quyền "users" + 2 lớp): tìm theo biệt danh / email / mã HS; xem trạng thái, điểm theo ngày, bị báo cáo; **khoá / mở**, **đổi biệt danh vi phạm**, **gỡ khỏi bảng xếp hạng** – bắt buộc ghi lý do; tab Báo cáo, Điểm bất thường, Sửa năm sinh, Ngưỡng (15 mục có khoảng an toàn), Nhật ký quản trị (chỉ thêm, không sửa / xoá được kể cả quản trị cao nhất).
 - Tài khoản bị khoá: tự đăng xuất + hiện lý do; không lưu điểm, không lên bảng xếp hạng.
 - Trang /admin/thong-ke (quyền "stats" + 2 lớp): người chơi / lượt / tỉnh / trường theo ngày-tuần-tháng; tỉ lệ đúng theo chế độ / phần / nhãn; **tiến bộ theo tuần** (tuần 1, 2, 3… kể từ khi bắt đầu chơi); câu sai nhiều nhất; **Tải Excel 6 trang tính**. Chỉ số liệu tổng hợp, không tên / email.
