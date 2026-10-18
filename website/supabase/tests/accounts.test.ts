@@ -224,7 +224,7 @@ describe("xoá tài khoản (nghiệm thu: xoá sạch dữ liệu)", () => {
     }
     // Các khoá ngoại "set null" chỉ áp cho cột người duyệt / người tạo / chủ phòng Chơi nhanh tạm thời (không phải dữ liệu của chính học sinh)
     const setNull = fks.filter((f) => f.del === "n").map((f) => `${f.tbl}.${f.col}`).sort();
-    expect(setNull.every((c) => /(updated_by|decided_by|issued_by|owner_id|user_id|host_user)$/.test(c))).toBe(true);
+    expect(setNull.every((c) => /(updated_by|decided_by|issued_by|owner_id|user_id|host_user|handled_by)$/.test(c))).toBe(true);
   });
 });
 
