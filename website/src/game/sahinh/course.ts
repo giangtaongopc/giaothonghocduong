@@ -1,7 +1,7 @@
-// Hình học sân (đặc tả mục 3): vạch giới hạn dạng đường gấp khúc, vùng gồ ghề, ô xuất phát. Thuần TypeScript,
-// tất định (vòng tròn lấy mẫu bằng fsin / fcos).
-import { LAB_COURSE } from "./config";
-import { TWO_PI, clamp, fcos, fsin } from "./fmath";
+// Hình học sân sa hình (đặc tả mục 3): vạch giới hạn, vạch cản, gờ đường gồ ghề, ô xuất phát / kết thúc, lộ trình
+// gợi ý (mũi tên) và vùng từng bài. Thuần TypeScript, tất định (vòng tròn lấy mẫu bằng fsin / fcos).
+import { EXAM_COURSE } from "./config";
+import { PI, clamp, fatan2, fcos, fsin } from "./fmath";
 
 export interface Pt {
   x: number;
@@ -21,31 +21,59 @@ export interface Segment {
 }
 /** Mặt đường để vẽ (làn thẳng / vòng hình số 8) */
 export type Surface = { kind: "rect"; rect: Rect; bumps?: boolean } | { kind: "ring"; cx: number; cy: number; r0: number; r1: number };
+export interface Section {
+  id: 1 | 2 | 3 | 4;
+  name: string;
+  rect: Rect;
+}
 
 export interface Course {
   pavement: Rect;
   start: Rect & { x: number; y: number; heading: number };
+  finish: Rect & { lineX: number; lineY0: number; lineY1: number };
+  /** Vạch giới hạn + vạch cản (bánh xe đè lên = lỗi) */
   lines: Pt[][];
+  /** Riêng vạch cản (để vẽ màu khác) */
+  obstacles: Pt[][];
+  /** Vạch sơn không tính lỗi (vạch xuất phát, vạch đích) */
+  marks: Pt[][];
   segments: Segment[];
   surfaces: Surface[];
   bumps: Rect[];
+  bumpStrips: Rect[];
+  route: Pt[];
+  sections: Section[];
+  labels: { text: string; x: number; y: number }[];
   lineHalf: number;
   tireHalf: number;
   approximate: boolean;
 }
 
 const inRect = (r: Rect, x: number, y: number) => x >= r.minX && x <= r.maxX && y >= r.minY && y <= r.maxY;
+const deg = (d: number) => (d * PI) / 180;
 
-/** Vòng tròn lấy mẫu, bỏ những đoạn nằm trong lòng làn của vòng kia (chỗ hai vòng số 8 cắt nhau không có vạch). */
-function circleLines(cx: number, cy: number, r: number, skip: (p: Pt) => boolean, n = 120): Pt[][] {
-  const pts: Pt[] = [];
-  for (let i = 0; i < n; i++) {
-    const a = (TWO_PI * i) / n;
-    pts.push({ x: cx + r * fsin(a), y: cy + r * fcos(a) });
+/** Cung tròn theo góc toán học (độ, 0 = đông, ngược chiều kim đồng hồ là dương). */
+function arc(cx: number, cy: number, r: number, from: number, to: number, stepDeg = 8): Pt[] {
+  const n = Math.max(1, Math.ceil(Math.abs(to - from) / stepDeg));
+  const out: Pt[] = [];
+  for (let i = 0; i <= n; i++) {
+    const a = deg(from + ((to - from) * i) / n);
+    out.push({ x: cx + r * fcos(a), y: cy + r * fsin(a) });
   }
-  const keep = pts.map((p) => !skip(p));
+  return out;
+}
+
+/** Vòng tròn lấy mẫu, bỏ các điểm `skip` (cửa vào / ra, chỗ nằm trong lòng làn vòng kia) – trả về các đoạn còn lại. */
+function circleLines(cx: number, cy: number, r: number, skip: (p: Pt, mathDeg: number) => boolean, n = 144): Pt[][] {
+  const pts: Pt[] = [];
+  const ang: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = (360 * i) / n;
+    pts.push({ x: cx + r * fcos(deg(a)), y: cy + r * fsin(deg(a)) });
+    ang.push(a);
+  }
+  const keep = pts.map((p, i) => !skip(p, ang[i]));
   if (keep.every(Boolean)) return [[...pts, pts[0]]];
-  // bắt đầu từ một điểm bị bỏ để các đoạn giữ lại không bị cắt đôi ở chỗ nối vòng
   const s = keep.indexOf(false);
   const out: Pt[][] = [];
   let cur: Pt[] = [];
@@ -61,31 +89,38 @@ function circleLines(cx: number, cy: number, r: number, skip: (p: Pt) => boolean
   return out;
 }
 
-export function buildLabCourse(c = LAB_COURSE): Course {
-  const lines: Pt[][] = [];
-  const surfaces: Surface[] = [];
-  const lane = (x: number, y0: number, y1: number, w: number, bumps = false) => {
-    surfaces.push({ kind: "rect", rect: { minX: x - w / 2, minY: y0, maxX: x + w / 2, maxY: y1 }, bumps });
-    lines.push(
-      [
-        { x: x - w / 2, y: y0 },
-        { x: x - w / 2, y: y1 },
-      ],
-      [
-        { x: x + w / 2, y: y0 },
-        { x: x + w / 2, y: y1 },
-      ],
-    );
-  };
-  lane(c.straight.x, c.straight.y0, c.straight.y1, c.straight.width);
-  lane(c.bumps.x, c.bumps.y0, c.bumps.y1, c.bumps.width, true);
+/** Chia đường gấp khúc thành các điểm cách đều ~step mét (lộ trình gợi ý, mũi tên). */
+function resample(pl: Pt[], step = 0.5): Pt[] {
+  const out: Pt[] = [pl[0]];
+  for (let i = 1; i < pl.length; i++) {
+    const a = pl[i - 1];
+    const b = pl[i];
+    const d = Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y));
+    const n = Math.max(1, Math.ceil(d / step));
+    for (let k = 1; k <= n; k++) out.push({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n });
+  }
+  return out;
+}
 
+const angDist = (a: number, b: number) => {
+  const d = Math.abs((((a - b) % 360) + 540) % 360 - 180);
+  return d;
+};
+
+export function buildExamCourse(c = EXAM_COURSE): Course {
+  const lines: Pt[][] = [];
+  const obstacles: Pt[][] = [];
+  const marks: Pt[][] = [];
+  const surfaces: Surface[] = [];
+  const bumpStrips: Rect[] = [];
+
+  // ---- Bài 1: hình số 8 ----
   const f = c.figure8;
   const r0 = f.radius - f.width / 2;
   const r1 = f.radius + f.width / 2;
   const loops = [
-    { cx: f.x, cy: f.y + f.radius },
-    { cx: f.x, cy: f.y + 3 * f.radius },
+    { cx: f.x, cy: f.yTop, gap: f.entryDeg },
+    { cx: f.x, cy: f.yBottom, gap: f.exitDeg },
   ];
   for (const l of loops) surfaces.push({ kind: "ring", cx: l.cx, cy: l.cy, r0, r1 });
   loops.forEach((l, i) => {
@@ -94,20 +129,107 @@ export function buildLabCourse(c = LAB_COURSE): Course {
       const d = Math.sqrt((p.x - o.cx) * (p.x - o.cx) + (p.y - o.cy) * (p.y - o.cy));
       return d > r0 + c.lineWidth && d < r1 - c.lineWidth;
     };
-    lines.push(...circleLines(l.cx, l.cy, r0, insideOther), ...circleLines(l.cx, l.cy, r1, insideOther));
+    lines.push(...circleLines(l.cx, l.cy, r0, (p) => insideOther(p)));
+    lines.push(...circleLines(l.cx, l.cy, r1, (p, a) => insideOther(p) || angDist(a, l.gap) < f.gapDeg));
   });
+
+  // ---- Làn thẳng (bài 2, 3, 4) ----
+  const lane = (y: number, xa: number, xb: number, w: number, bumpy = false) => {
+    const x0 = Math.min(xa, xb);
+    const x1 = Math.max(xa, xb);
+    surfaces.push({ kind: "rect", rect: { minX: x0, minY: y - w / 2, maxX: x1, maxY: y + w / 2 }, bumps: bumpy });
+    for (const yy of [y - w / 2, y + w / 2])
+      lines.push([
+        { x: x0, y: yy },
+        { x: x1, y: yy },
+      ]);
+  };
+  const st = c.straight;
+  lane(st.y, st.x0, st.x1, st.width);
+  const sl = c.slalom;
+  lane(sl.y, sl.x0, sl.x1, sl.width);
+  sl.bars.forEach((x, i) => {
+    const top = i % 2 === 0;
+    const y0 = top ? sl.y + sl.width / 2 : sl.y - sl.width / 2;
+    const y1 = top ? y0 - sl.barLen : y0 + sl.barLen;
+    const bar = [
+      { x, y: y0 },
+      { x, y: y1 },
+    ];
+    lines.push(bar);
+    obstacles.push(bar);
+  });
+  const bu = c.bumps;
+  lane(bu.y, bu.x0, bu.x1, bu.width, true);
+  const bx0 = Math.min(bu.x0, bu.x1);
+  const bx1 = Math.max(bu.x0, bu.x1);
+  for (let x = bx0 + bu.step / 2; x < bx1; x += bu.step)
+    bumpStrips.push({ minX: x - bu.strip / 2, maxX: x + bu.strip / 2, minY: bu.y - bu.width / 2, maxY: bu.y + bu.width / 2 });
+
+  // ---- Xuất phát / kết thúc ----
+  const s = c.start;
+  const fi = c.finish;
+  const start = { x: s.x, y: s.y, heading: deg(s.headingDeg), minX: s.x - s.w / 2, maxX: s.x + s.w / 2, minY: s.y - s.h / 2, maxY: s.y + s.h / 2 };
+  const finish = { lineX: fi.x, lineY0: bu.y - bu.width / 2, lineY1: bu.y + bu.width / 2, minX: fi.boxMinX, maxX: fi.boxMaxX, minY: fi.boxMinY, maxY: fi.boxMaxY };
+  marks.push([
+    { x: fi.x, y: finish.lineY0 },
+    { x: fi.x, y: finish.lineY1 },
+  ]);
+
+  // ---- Lộ trình gợi ý (TẠM cho hình số 8) ----
+  const T = loops[0];
+  const B = loops[1];
+  const R = f.radius;
+  const tr = c.turnRadius;
+  const route: Pt[] = resample([
+    { x: s.x, y: s.y },
+    ...arc(T.cx, T.cy, R, f.entryDeg, -90), // vòng trên, theo chiều kim đồng hồ
+    ...arc(B.cx, B.cy, R, 90, 450), // vòng dưới, ngược chiều kim đồng hồ – trọn vòng
+    ...arc(T.cx, T.cy, R, -90, -450), // vòng trên – trọn vòng
+    ...arc(B.cx, B.cy, R, 90, f.exitDeg), // ra cửa dưới trái
+    { x: st.x0 + 0.5, y: st.y },
+    { x: st.x1, y: st.y },
+    ...arc(st.x1, (st.y + sl.y) / 2, tr, -90, -270),
+    { x: sl.x0, y: sl.y },
+    ...sl.bars.map((x, i) => ({ x, y: sl.y + (i % 2 === 0 ? -1 : 1) * (sl.width / 2 - sl.barLen / 2 - 0.05) * 0.95 })),
+    { x: sl.x1, y: sl.y },
+    ...arc(sl.x1, (sl.y + bu.y) / 2, tr, -90, 90),
+    { x: bu.x0, y: bu.y },
+    { x: fi.x - 1.2, y: bu.y },
+  ]);
+
+  const pad = 0.6;
+  const sections: Section[] = [
+    { id: 1, name: "Hình số 8", rect: { minX: f.x - r1 - pad, maxX: f.x + r1 + pad, minY: f.yBottom - r1 - pad, maxY: f.yTop + r1 + pad } },
+    { id: 2, name: "Đường thẳng", rect: { minX: Math.min(st.x0, st.x1), maxX: Math.max(st.x0, st.x1), minY: st.y - st.width / 2 - pad, maxY: st.y + st.width / 2 + pad } },
+    { id: 3, name: "Đường có vạch cản", rect: { minX: Math.min(sl.x0, sl.x1), maxX: Math.max(sl.x0, sl.x1), minY: sl.y - sl.width / 2 - pad, maxY: sl.y + sl.width / 2 + pad } },
+    { id: 4, name: "Đường gồ ghề", rect: { minX: bx0, maxX: bx1, minY: bu.y - bu.width / 2 - pad, maxY: bu.y + bu.width / 2 + pad } },
+  ];
 
   const segments: Segment[] = [];
   for (const pl of lines) for (let i = 1; i < pl.length; i++) segments.push({ ax: pl[i - 1].x, ay: pl[i - 1].y, bx: pl[i].x, by: pl[i].y });
 
-  const s = c.start;
   return {
     pavement: { ...c.pavement },
-    start: { x: s.x, y: s.y, heading: s.heading, minX: s.x - s.w / 2, maxX: s.x + s.w / 2, minY: s.y - s.h / 2, maxY: s.y + s.h / 2 },
+    start,
+    finish,
     lines,
+    obstacles,
+    marks,
     segments,
     surfaces,
-    bumps: [{ minX: c.bumps.x - c.bumps.width / 2, maxX: c.bumps.x + c.bumps.width / 2, minY: c.bumps.y0, maxY: c.bumps.y1 }],
+    bumps: [{ minX: bx0, maxX: bx1, minY: bu.y - bu.width / 2, maxY: bu.y + bu.width / 2 }],
+    bumpStrips,
+    route,
+    sections,
+    labels: [
+      { text: "Xuất phát", x: s.x, y: s.y + 2 },
+      { text: "1 · Hình số 8", x: f.x + r1 + 1.8, y: (f.yTop + f.yBottom) / 2 },
+      { text: "2 · Đường thẳng", x: (st.x0 + st.x1) / 2, y: st.y - 1.4 },
+      { text: "3 · Vạch cản", x: (sl.x0 + sl.x1) / 2, y: sl.y - 2 },
+      { text: "4 · Gồ ghề", x: (bu.x0 + bu.x1) / 2, y: bu.y + 1.4 },
+      { text: "Kết thúc", x: (fi.boxMinX + fi.boxMaxX) / 2, y: fi.boxMaxY + 0.8 },
+    ],
     lineHalf: c.lineWidth / 2,
     tireHalf: c.tireWidth / 2,
     approximate: c.approximate,
@@ -134,4 +256,8 @@ export function distToLines(course: Course, x: number, y: number): number {
 export const wheelOnLine = (course: Course, x: number, y: number) => distToLines(course, x, y) <= course.lineHalf + course.tireHalf;
 export const onBumps = (course: Course, x: number, y: number) => course.bumps.some((r) => inRect(r, x, y));
 export const inStart = (course: Course, x: number, y: number) => inRect(course.start, x, y);
+export const inFinish = (course: Course, x: number, y: number) => inRect(course.finish, x, y);
 export const onPavement = (course: Course, x: number, y: number) => inRect(course.pavement, x, y);
+export const sectionAt = (course: Course, x: number, y: number) => course.sections.find((s) => inRect(s.rect, x, y)) ?? null;
+/** Hướng (rad, 0 = bắc) từ a tới b */
+export const headingTo = (a: Pt, b: Pt) => fatan2(b.x - a.x, b.y - a.y);

@@ -4,14 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Keyboard, X } from "lucide-react";
 import { Button, Container, LinkButton, Notice, PageHeader } from "@/components/ui";
 import { SA_ENGINE_VERSION } from "@/game/sahinh/config";
-import { GAME_CODES, KEYMAP, KEY_COMBOS, KEY_LABELS, comboCodes, comboMissing, looksLikeImeKey } from "@/game/sahinh/keyboard";
+import { CODE_LABEL, GAME_CODES, KEY_COMBOS, comboMissing, looksLikeImeKey } from "@/game/sahinh/keyboard";
 import { logTrial } from "@/lib/saHinhApi";
 import { ImeWarning } from "./SaHinhLab";
 import { SA_DISCLAIMER } from "./saHinhText";
 
-const LABEL_BY_CODE: Record<string, string> = Object.fromEntries(
-  (Object.keys(KEYMAP) as (keyof typeof KEYMAP)[]).map((a) => [KEYMAP[a], KEY_LABELS[a].key]),
-);
+const LABEL_BY_CODE: Record<string, string> = CODE_LABEL;
 
 type Result = { id: string; ok: boolean; missing: string[] };
 
@@ -89,7 +87,7 @@ export default function KeyboardCheck() {
             </p>
             <h2 className="text-xl">{combo.label}</h2>
             <div className="flex flex-wrap gap-2">
-              {comboCodes(combo).map((c) => (
+              {combo.codes.map((c) => (
                 <span
                   key={c}
                   className={`inline-flex h-12 min-w-12 items-center justify-center rounded-xl border-2 border-b-4 px-3 font-mono text-lg font-bold ${down.has(c) ? "border-safe bg-safe-soft" : "border-ink/20 bg-white"}`}

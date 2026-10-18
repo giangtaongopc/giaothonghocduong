@@ -1,18 +1,48 @@
 import { describe, expect, it } from "vitest";
 import { CommandRecorder, NEUTRAL, type ControlCommand, expandRuns, pack, quantize, unpack } from "./commands";
-import { CONTROL, PHYSICS, STEP_DT } from "./config";
-import { buildLabCourse, distToLines, onBumps, wheelOnLine } from "./course";
+import { CONTROL, EXAM_COURSE, PHYSICS, STEP_DT } from "./config";
+import { buildExamCourse, distToLines, onBumps, sectionAt, wheelOnLine } from "./course";
 import { PI, fatan2, fcos, fsin, wrapAngle } from "./fmath";
 import { GamepadAdapter } from "./gamepad";
-import { KEYMAP, KEY_COMBOS, KeyboardAdapter, comboMissing, looksLikeImeKey } from "./keyboard";
+import { HoldAdapter, KEY_COMBOS, actionOfCode, comboMissing, looksLikeImeKey, toggleSignal } from "./keyboard";
 import { maxSteerAt } from "./physics";
 import { OneHandMonitor, SaSession } from "./session";
-import { TouchAdapter, classifyThumb, nextSignal, tiltAngle, tiltToSteer } from "./touch";
+import { tiltAngle, tiltToSteer } from "./touch";
 
 const both = (c: Partial<ControlCommand>): ControlCommand => ({ ...NEUTRAL, leftGrip: true, rightGrip: true, ...c });
 const run = (s: SaSession, c: ControlCommand, sec: number) => {
   for (let i = 0; i < Math.round(sec / STEP_DT); i++) s.step(c);
 };
+const course = buildExamCourse();
+
+/** Người lái tự động bám lộ trình gợi ý (pure pursuit) – để kiểm tra sân chạy được từ đầu tới đích. */
+function autopilot(s: SaSession, maxSec = 300) {
+  const route = s.course.route;
+  let idx = 0;
+  const visited: number[] = [];
+  for (let i = 0; i < maxSec / STEP_DT && s.finishedAt === null; i++) {
+    const b = s.bike;
+    let best = idx;
+    let bd = Infinity;
+    for (let j = idx; j < Math.min(route.length, idx + 25); j++) {
+      const d = Math.hypot(route[j].x - b.x, route[j].y - b.y);
+      if (d < bd) {
+        bd = d;
+        best = j;
+      }
+    }
+    idx = best;
+    let k = idx;
+    while (k < route.length - 1 && Math.hypot(route[k].x - b.x, route[k].y - b.y) < 1.6) k++;
+    const tgt = route[k];
+    const err = wrapAngle(fatan2(tgt.x - b.x, tgt.y - b.y) - b.heading);
+    const sec = sectionAt(s.course, b.x, b.y)?.id ?? null;
+    if (sec && visited[visited.length - 1] !== sec) visited.push(sec);
+    const vt = sec === 1 || sec === 3 ? 1.9 : 2.6;
+    s.step(both({ steer: Math.max(-1, Math.min(1, (2.2 * err) / Math.max(0.15, maxSteerAt(b.v)))), throttle: b.v < vt ? 0.5 : 0.05, frontBrake: b.v > vt + 0.4 ? 0.3 : 0 }));
+  }
+  return visited;
+}
 
 describe("toán tất định (fmath)", () => {
   it("sin / cos / atan2 khớp Math tới 1e-9 trên toàn dải góc", () => {
@@ -39,62 +69,66 @@ describe("lệnh điều khiển chung", () => {
   });
 });
 
+describe("sân sa hình: 4 bài đúng thứ tự (sơ đồ người dùng gửi 19/10)", () => {
+  it("người lái tự động đi theo mũi tên: qua bài 1 → 2 → 3 → 4 rồi về đích", () => {
+    const s = new SaSession(course, "keyboard");
+    const visited = autopilot(s);
+    expect(s.finishedAt).not.toBeNull();
+    expect(visited).toEqual([1, 2, 3, 4]);
+    expect(s.stats.falls).toBe(0);
+  });
+
+  it("có vạch giới hạn, vạch cản xen kẽ, cửa vào / ra hình số 8 không có vạch, đường gồ ghề", () => {
+    const f = EXAM_COURSE.figure8;
+    const r1 = f.radius + f.width / 2;
+    const at = (cy: number, deg: number) => ({ x: f.x + r1 * Math.cos((deg * Math.PI) / 180), y: cy + r1 * Math.sin((deg * Math.PI) / 180) });
+    const entry = at(f.yTop, f.entryDeg);
+    const exit = at(f.yBottom, f.exitDeg);
+    expect(distToLines(course, entry.x, entry.y)).toBeGreaterThan(0.3);
+    expect(distToLines(course, exit.x, exit.y)).toBeGreaterThan(0.3);
+    expect(wheelOnLine(course, f.x + r1, f.yTop)).toBe(true); // mép ngoài vòng trên (phía đông) có vạch
+    expect(course.obstacles.length).toBe(EXAM_COURSE.slalom.bars.length);
+    const st = EXAM_COURSE.straight;
+    expect(wheelOnLine(course, 0, st.y + st.width / 2)).toBe(true);
+    expect(wheelOnLine(course, 0, st.y)).toBe(false);
+    expect(onBumps(course, 0, EXAM_COURSE.bumps.y)).toBe(true);
+    expect(course.bumpStrips.length).toBeGreaterThan(10);
+  });
+});
+
 describe("vật lý + thăng bằng (tất định)", () => {
   it("cùng chuỗi lệnh → cùng kết quả tới từng bit (phát lại được)", () => {
-    const course = buildLabCourse();
     const a = new SaSession(course, "keyboard");
-    const script: [ControlCommand, number][] = [
-      [both({ throttle: 0.6 }), 3],
-      [both({ throttle: 0.4, steer: 0.5 }), 2],
-      [both({ throttle: 0.3, steer: -0.7, signal: "left" }), 2],
-      [both({ frontBrake: 0.5, rearBrake: 0.5 }), 2],
-    ];
-    for (const [c, s] of script) run(a, c, s);
+    autopilot(a, 40);
     const b = new SaSession(course, "keyboard");
     for (const c of expandRuns(a.recorder.runs)) b.step(c);
     expect(b.bike).toEqual(a.bike);
     expect(b.stats).toEqual(a.stats);
   });
 
-  it("chạy đều trên đường thẳng không mất thăng bằng; góc lái tối đa giảm khi chạy nhanh", () => {
-    const s = new SaSession(buildLabCourse(), "keyboard");
+  it("rồ ga từ chỗ đứng yên không bị chống chân; góc lái tối đa giảm khi chạy nhanh", () => {
+    const s = new SaSession(course, "keyboard");
     run(s, both({ throttle: 0.5 }), 3);
     expect(s.bike.v).toBeGreaterThan(PHYSICS.stableSpeed);
     expect(s.stats.footDowns + s.stats.falls).toBe(0);
-    expect(s.bike.y).toBeGreaterThan(s.course.start.y + 3);
     expect(maxSteerAt(6)).toBeLessThan(maxSteerAt(1));
   });
 
-  it("bò chậm mà đánh lái gắt → chống chân; đang chạy mà dừng hẳn ngoài ô xuất phát → chống chân", () => {
-    const s = new SaSession(buildLabCourse(), "keyboard");
-    run(s, both({ throttle: 0.35 }), 1.2);
-    run(s, both({ throttle: 0.08, steer: 1 }), 4);
+  it("bò chậm mà đánh lái gắt → chống chân; đang chạy mà dừng hẳn giữa sân → chống chân", () => {
+    const s = new SaSession(course, "keyboard");
+    run(s, both({ throttle: 0.35 }), 2);
+    run(s, both({ throttle: 0.05, steer: 1 }), 5);
     expect(s.stats.footDowns).toBeGreaterThan(0);
 
-    const t = new SaSession(buildLabCourse(), "keyboard");
-    run(t, both({ throttle: 0.6 }), 3);
+    const t = new SaSession(course, "keyboard");
+    run(t, both({ throttle: 0.6 }), 2.5);
     run(t, both({ frontBrake: 1, rearBrake: 1 }), 3);
     expect(t.bike.v).toBe(0);
     expect(t.events.some((e) => e.kind === "footDown" && e.reason === "stop")).toBe(true);
   });
-
-  it("vạch kẻ: bánh xe đè vạch được phát hiện, một lần chạm liên tục chỉ tính một lần", () => {
-    const course = buildLabCourse();
-    expect(wheelOnLine(course, 0.5, 5)).toBe(true);
-    expect(wheelOnLine(course, 0, 5)).toBe(false);
-    expect(onBumps(course, -6, 4)).toBe(true);
-    // chỗ hai vòng số 8 giao nhau không có vạch
-    expect(distToLines(course, 0, 21)).toBeGreaterThan(0.3);
-    const s = new SaSession(course, "keyboard");
-    s.bike.x = 0.48; // chạy dọc ngay trên vạch phải của làn thẳng
-    s.bike.y = 0.5;
-    run(s, both({ throttle: 0.5 }), 3);
-    expect(s.stats.lineTouches).toBeGreaterThanOrEqual(1);
-    expect(s.stats.lineTouches).toBeLessThanOrEqual(2); // bánh trước + bánh sau
-  });
 });
 
-describe("lỗi lái một tay (mục 2.4)", () => {
+describe("lỗi lái một tay (còn dùng cho tay nắm sau này) + còi, xi nhan, ngoái đầu", () => {
   it("nhả một tay > 0,5 s cảnh báo, > 1,5 s ghi lỗi; dừng hẳn thì được thả tay", () => {
     const m = new OneHandMonitor();
     const seq: (string | null)[] = [];
@@ -105,60 +139,63 @@ describe("lỗi lái một tay (mục 2.4)", () => {
     for (let i = 0; i < 200; i++) expect(m.update(false, false, STEP_DT)).toBeNull();
   });
 
-  it("trong lượt chạy: nhả tay phải khi đang chạy → đúng 1 cảnh báo + 1 lỗi", () => {
-    const s = new SaSession(buildLabCourse(), "touch");
-    run(s, both({ throttle: 0.5 }), 2);
-    run(s, { ...both({ throttle: 0 }), rightGrip: false }, 1.7);
-    expect(s.stats.oneHandWarnings).toBe(1);
-    expect(s.stats.oneHandFaults).toBe(1);
-  });
-
-  it("còi, xi nhan, ngoái đầu không cần buông tay nắm: không có lỗi một tay", () => {
-    const s = new SaSession(buildLabCourse(), "keyboard");
-    run(s, both({ throttle: 0.5 }), 1);
-    run(s, both({ throttle: 0.5, horn: true, signal: "left" }), 1);
-    run(s, both({ throttle: 0.5, signal: "left", look: "left" }), 0.5);
+  it("bàn phím / nút bấm coi như hai tay luôn nắm: không bao giờ có lỗi một tay", () => {
+    const s = new SaSession(course, "keyboard");
+    const h = new HoldAdapter();
+    h.press("throttle", "ArrowUp");
+    for (let i = 0; i < 180; i++) s.step(h.sample(STEP_DT, s.bike.v));
+    h.press("signalLeft", "KeyQ");
+    h.press("horn", "Space");
+    for (let i = 0; i < 60; i++) s.step(h.sample(STEP_DT, s.bike.v));
     expect(s.stats.horns).toBe(1);
     expect(s.stats.signals).toBe(1);
-    expect(s.stats.looks).toBe(1);
     expect(s.stats.oneHandWarnings).toBe(0);
   });
 });
 
-describe("cảm ứng: ngón cái trượt, không nhấc", () => {
-  const R = 100;
-  it("phải: xuống = ga, lên = phanh trước, chéo lên ra ngoài = ngoái phải", () => {
-    expect(classifyThumb("right", 0, 100, R).throttle).toBe(1);
-    expect(classifyThumb("right", 5, 50, R).throttle).toBeGreaterThan(0.3);
-    expect(classifyThumb("right", 0, -100, R).frontBrake).toBe(1);
-    expect(classifyThumb("right", 60, -60, R).look).toBe("right");
-    expect(classifyThumb("right", 5, 5, R)).toMatchObject({ throttle: 0, frontBrake: 0 });
+describe("bàn phím kiểu game đua xe", () => {
+  it("↑ ga tăng dần, thả là nhả; ← → lái có quán tính; Q bật / bấm lại tắt xi nhan", () => {
+    const h = new HoldAdapter();
+    h.press(actionOfCode("ArrowUp")!, "ArrowUp");
+    h.press(actionOfCode("ArrowRight")!, "ArrowRight");
+    const first = h.sample(STEP_DT, 2);
+    expect(first.throttle).toBeLessThan(0.05);
+    expect(first.steer).toBeLessThan(0.1);
+    let c = first;
+    for (let i = 0; i < 120; i++) c = h.sample(STEP_DT, 2);
+    expect(c.throttle).toBe(1);
+    expect(c.steer).toBe(1);
+    h.release("ArrowUp");
+    expect(h.sample(STEP_DT, 2).throttle).toBe(0);
+    h.press("signalLeft", "KeyQ");
+    h.release("KeyQ");
+    expect(h.sample(STEP_DT, 2).signal).toBe("left");
+    h.press("signalLeft", "KeyQ");
+    expect(h.sample(STEP_DT, 2).signal).toBe("off");
+    expect(toggleSignal("left", "right")).toBe("right");
+    expect(actionOfCode("KeyW")).toBe("throttle");
   });
-  it("trái: lên = phanh sau, ngang = xi nhan, xuống = còi, chéo lên ra ngoài = ngoái trái", () => {
-    expect(classifyThumb("left", 0, -100, R).rearBrake).toBe(1);
-    expect(classifyThumb("left", -60, 5, R).swipe).toBe("left");
-    expect(classifyThumb("left", 60, -5, R).swipe).toBe("right");
-    expect(classifyThumb("left", 0, 60, R).horn).toBe(true);
-    expect(classifyThumb("left", -60, -60, R).look).toBe("left");
-    expect(nextSignal("off", "left")).toBe("left");
-    expect(nextSignal("left", "right")).toBe("off");
+
+  it("đang đứng yên: ← → là ngoái đầu quan sát (không lái); đang chạy thì là lái", () => {
+    const h = new HoldAdapter();
+    h.press("steerLeft", "ArrowLeft");
+    const still = h.sample(STEP_DT, 0);
+    expect(still.look).toBe("left");
+    expect(still.steer).toBe(0);
+    const moving = h.sample(STEP_DT, 2);
+    expect(moving.look).toBeNull();
+    expect(moving.steer).toBeLessThan(0);
   });
-  it("tay nắm theo mép màn hình; nhấc ngón = nhả tay nắm", () => {
-    const t = new TouchAdapter();
-    t.resize(800, 400);
-    expect(t.pointerDown(1, 50, 300)).toBe("left");
-    expect(t.pointerDown(2, 400, 300)).toBeNull();
-    expect(t.pointerDown(3, 760, 300)).toBe("right");
-    t.pointerMove(1, 0, 300); // gạt xi nhan trái
-    expect(t.sample(STEP_DT)).toMatchObject({ leftGrip: true, rightGrip: true, signal: "left" });
-    t.pointerUp(3);
-    expect(t.sample(STEP_DT).rightGrip).toBe(false);
+
+  it("kiểm tra tổ hợp: báo phím chưa nhận được; nhận ra bộ gõ tiếng Việt", () => {
+    expect(comboMissing(KEY_COMBOS[2], new Set(["ArrowUp", "ArrowLeft"]))).toEqual(["Space"]);
+    expect(looksLikeImeKey({ code: "", key: "ư" })).toBe(true);
+    expect(looksLikeImeKey({ code: "KeyW", key: "w" })).toBe(false);
   });
 });
 
-describe("nghiêng để lái", () => {
+describe("nghiêng để lái (tuỳ chọn trên điện thoại)", () => {
   it("cầm ngang dựng đứng = thẳng; xoay như vặn tay lái sang phải = lái phải; có vùng chết", () => {
-    // màn hình ngang (xoay 90°), máy dựng đứng: beta 0, gamma −90
     const zero = tiltAngle(0, -89.9, 90)!;
     expect(Math.abs(zero)).toBeLessThan(0.01);
     const right = tiltAngle(15, -89.9, 90)!;
@@ -167,39 +204,7 @@ describe("nghiêng để lái", () => {
     expect(tiltToSteer(tiltAngle(-15, -89.9, 90)!, zero)).toBeLessThan(-0.4);
     expect(tiltToSteer(zero + (1 * PI) / 180, zero)).toBe(0);
     expect(tiltToSteer(zero + (60 * PI) / 180, zero)).toBe(1);
-    // máy nằm phẳng: không đo được
     expect(tiltAngle(0, 0, 90)).toBeNull();
-  });
-});
-
-describe("bàn phím tư thế 10 ngón", () => {
-  it("F/J là hai tay nắm; giữ K ga tăng dần theo đường cong; thả là nhả ga; lái có quán tính", () => {
-    const k = new KeyboardAdapter();
-    k.keyDown(KEYMAP.leftGrip);
-    k.keyDown(KEYMAP.rightGrip);
-    k.keyDown(KEYMAP.throttle);
-    k.keyDown(KEYMAP.steerRight);
-    const first = k.sample(STEP_DT);
-    expect(first.leftGrip && first.rightGrip).toBe(true);
-    expect(first.throttle).toBeLessThan(0.05);
-    expect(first.steer).toBeLessThan(0.1);
-    let c = first;
-    for (let i = 0; i < 120; i++) c = k.sample(STEP_DT);
-    expect(c.throttle).toBe(1);
-    expect(c.steer).toBe(1);
-    k.keyUp(KEYMAP.throttle);
-    expect(k.sample(STEP_DT).throttle).toBe(0);
-    k.keyDown(KEYMAP.signalLeft);
-    expect(k.sample(STEP_DT).signal).toBe("left");
-    k.keyDown(KEYMAP.signalOff);
-    expect(k.sample(STEP_DT).signal).toBe("off");
-  });
-  it("kiểm tra tổ hợp: báo phím chưa nhận được; nhận ra bộ gõ tiếng Việt", () => {
-    const combo = KEY_COMBOS[1];
-    const down = new Set([KEYMAP.leftGrip, KEYMAP.rightGrip, KEYMAP.throttle, KEYMAP.steerLeft]);
-    expect(comboMissing(combo, down)).toEqual([KEYMAP.horn]);
-    expect(looksLikeImeKey({ code: "", key: "ư" })).toBe(true);
-    expect(looksLikeImeKey({ code: "KeyW", key: "w" })).toBe(false);
   });
 });
 

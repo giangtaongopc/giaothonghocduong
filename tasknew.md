@@ -1,7 +1,7 @@
 # VIỆC CẦN LÀM TIẾP (cập nhật tối 18/10/2026)
 
 ## ▶ BẮT ĐẦU TỪ ĐÂY
-0. **SA HÌNH A1 – GĐ1 (bản thử điều khiển) ĐÃ LÊN WEB 18/10 – chờ bạn thử với học sinh + duyệt.** VIỆC CỦA BẠN: chạy SQL `website/supabase/migrations/027_sa_hinh_trial.sql` trong SQL Editor (Claude đã chạy thử – đạt) để số liệu buổi thử được lưu. Trang thử: https://giaothonghocduong.com/sa-hinh-a1 (chưa có trên menu). Xem mục "Sa hình A1 – GĐ1" bên dưới.
+0. **SA HÌNH A1 – GĐ1 LÀM LẠI 19/10 theo góp ý của bạn** (sân đúng thứ tự 4 bài như sơ đồ bạn gửi, điều khiển kiểu game đua xe, 3D sau lưng xe + nút nhìn toàn sân) – chờ bạn thử + duyệt. VIỆC CỦA BẠN: chạy SQL `website/supabase/migrations/027_sa_hinh_trial.sql` (Claude đã chạy thử – đạt). Vào: menu Chơi → kéo xuống "Sa hình A1", hoặc https://giaothonghocduong.com/sa-hinh-a1
 1. **GĐ-E ĐÃ DUYỆT 18/10 – hết đợt 1 Chơi nhanh (GĐ-A, C, D, E xong; GĐ-B còn bước thư).** SQL 026 bạn đã chạy – Claude kiểm tra đúng. Khi rảnh: /admin → "Quản trị viên" bật quyền **Quản trị người dùng** / **Thống kê Chơi nhanh** cho admin cần dùng; thử khoá rồi mở khoá một tài khoản thử, xem tab Nhật ký quản trị.
 2. **Xong GĐ-B (thư)**: làm nốt các ô còn trống ở mục GĐ-B bên dưới (dán 5 mẫu thư, secret `RESEND_API_KEY`, `www` trên Vercel) → thử "Quên mật khẩu" bằng Gmail → gửi Claude ảnh "Hiển thị bản gốc" (SPF / DKIM / DMARC).
 3. SQL: từ 023 trở đi **Claude tự chạy** (chạy thử rồi chạy thật) và báo "đã chạy". Bạn chỉ chạy tay khi Claude ghi "việc của bạn: chạy SQL". Lỡ chạy lại thì chạy **theo thứ tự số tăng dần** (024 rồi 025). Ngày 18/10 bạn đã chạy lại 024 → 025: Claude kiểm tra, database ở đúng trạng thái cuối (cộng dồn).
@@ -60,14 +60,14 @@
 
 ---
 
-# Sa hình A1 – GĐ1 "Bản thử điều khiển" ĐÃ LÊN WEB 18/10/2026 (chờ thử với 5–10 học sinh + duyệt) – đặc tả `Doc/promptchedoxahinha1`
-- Trang: /sa-hinh-a1 (chọn thiết bị) · /sa-hinh-a1/thu?tb=dien-thoai | ban-phim | tay-cam · /sa-hinh-a1/kiem-tra-ban-phim. Chưa có trên menu.
-- Đã có: lớp lệnh điều khiển chung; điện thoại cầm ngang (nghiêng để lái, hiệu chỉnh "vị trí thẳng", xin quyền iPhone, 2 tay nắm ảo, ngón cái chỉ trượt); bàn phím F/J (+ bàn phím ảo, màn kiểm tra kẹt phím, phát hiện Unikey/EVKey); tay cầm game; vật lý xe tay ga + thăng bằng (chạm chân / đổ xe); cảnh báo "Hai tay trên tay lái!" (0,5 s) → lỗi (1,5 s); ngoái đầu (camera lùi + tô vùng phía sau); xi nhan; còi; rung (Android) / lắc hình (iPhone); tự tạm dừng khi ẩn tab hoặc máy rung mạnh; sân tập: đường thẳng + hình số 8 đơn giản + đường gồ ghề (gần đúng, CHƯA chấm theo Thông tư).
-- Số liệu buổi thử ẩn danh (SQL 027): cảnh báo / lỗi một tay, chạm chân, đổ xe, thời gian làm quen, thiết bị, FPS; kết quả kiểm tra bàn phím. Xem + tải Excel: /admin → Thống kê Chơi nhanh → "Buổi thử Sa hình A1".
-- Cách thử buổi học: học sinh mở giaothonghocduong.com/sa-hinh-a1 trên điện thoại (cầm ngang) – mỗi em chạy 3–5 phút → bấm ⏸ → "Kết thúc buổi thử". Máy phòng tin học: chạy "Kiểm tra bàn phím" trước, rồi "Chơi bằng bàn phím". TẮT Unikey/EVKey (chuyển "E").
-- Ngưỡng đã đặt (sửa ở `website/src/game/sahinh/config.ts`): cảnh báo một tay 0,5 s / lỗi 1,5 s; nghiêng 25° = lái hết cỡ, vùng chết 2,5°; tốc độ tối đa 22 km/h; chòng chành dưới ~6,5 km/h, mất thăng bằng dưới ~3 km/h; 1,5 s xuất phát chưa tính chòng chành; "quen tay" = 20 s chạy liên tục không cảnh báo / chạm chân.
-- CẦN BẠN QUYẾT (trước GĐ2): (1) cụm "nửa hình số 3" ở mục 1.1 Thông tư nghĩa là gì; (2) loại xe chấm thi: tay ga hay xe số; (3) cung cấp Quy chuẩn kích thước sân sát hạch; (4) Shift trái làm phanh sau: bấm Shift 5 lần liên tiếp trên Windows bật hộp "Sticky Keys" – nếu phòng máy bị thì đổi phím (đề xuất: Z).
-- RỦI RO: chiều nghiêng mới kiểm trên Chrome giả lập – cần thử máy thật (nếu ngược: bật "Đảo chiều nghiêng" ở Tuỳ chỉnh và báo Claude); "máy đang di chuyển" chỉ nhận ra được khi rung/lắc mạnh (không dùng định vị); chưa đo FPS trên điện thoại / máy phòng tin học thật.
+# Sa hình A1 – GĐ1 bản thử – LÀM LẠI 19/10/2026 theo góp ý (chờ bạn thử + duyệt) – đặc tả `Doc/promptchedoxahinha1`
+- Góp ý 19/10: bản đầu (giữ F/J làm 2 tay nắm, ngón cái trượt, nhìn từ trên xuống, sân tự chế) quá khó và không thực tế. Bạn chốt: (1) 3D camera sau lưng xe + nút đổi sang nhìn toàn sân; (2) bàn phím mũi tên / WASD + Q E xi nhan + phím cách còi; (3) điện thoại nút bấm như game đua xe (◀ ▶, GA, PHANH, xi nhan, còi), tuỳ chọn lái bằng nghiêng.
+- Sân theo sơ đồ bạn gửi: Xuất phát (góc trên phải) → 1 Hình số 8 → 2 Đường thẳng → 3 Đường có vạch cản (lượn qua 4 vạch xen kẽ) → 4 Đường gồ ghề → Kết thúc; mũi tên vàng chỉ đường; bản đồ nhỏ ở góc. Người lái tự động (test) chạy hết sân 56 giây.
+- Đứng yên bấm ← → = ngoái đầu quan sát (camera quay ra sau). Bỏ luật "giữ F/J" → không còn lỗi lái một tay với bàn phím / nút bấm.
+- Trang: /sa-hinh-a1 · /sa-hinh-a1/thu?tb=dien-thoai | ban-phim | tay-cam · /sa-hinh-a1/kiem-tra-ban-phim (8 tổ hợp phím mới). Số liệu buổi thử ẩn danh (SQL 027) + Excel ở /admin → Thống kê → "Buổi thử Sa hình A1".
+- Ngưỡng (`website/src/game/sahinh/config.ts`): tốc độ tối đa 22 km/h; chòng chành dưới ~6,5 km/h; 1,5 s xuất phát chưa tính; kích thước sân GẦN ĐÚNG (`EXAM_COURSE`).
+- CẦN BẠN QUYẾT (trước GĐ2 – chấm điểm theo Thông tư): (1) "nửa hình số 3" mục 1.1 nghĩa là gì – lộ trình trong hình số 8 hiện là TẠM (vào cửa trên phải, chạy 2 vòng chữ 8, ra cửa dưới trái); (2) tay ga hay xe số; (3) Quy chuẩn kích thước sân.
+- RỦI RO: chưa đo FPS 3D trên máy phòng tin học / điện thoại thật (máy chậm có nút gợi ý chuyển 2D).
 
 # Chơi nhanh – GĐ-E "Quản trị người dùng + thống kê" ĐÃ LÊN WEB + ĐÃ DUYỆT 18/10/2026 (SQL 026 bạn đã chạy, Claude kiểm tra đúng)
 - Trang /admin/nguoi-dung (quyền "users" + 2 lớp): tìm theo biệt danh / email / mã HS; xem trạng thái, điểm theo ngày, bị báo cáo; **khoá / mở**, **đổi biệt danh vi phạm**, **gỡ khỏi bảng xếp hạng** – bắt buộc ghi lý do; tab Báo cáo, Điểm bất thường, Sửa năm sinh, Ngưỡng (15 mục có khoảng an toàn), Nhật ký quản trị (chỉ thêm, không sửa / xoá được kể cả quản trị cao nhất).

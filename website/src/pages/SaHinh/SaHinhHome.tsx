@@ -8,9 +8,9 @@ export default function SaHinhHome() {
   return (
     <>
       <PageHeader
-        eyebrow="Sa hình A1 · Bản thử điều khiển"
-        title="Thử cảm giác điều khiển xe máy"
-        intro="Bản thử để chọn cách điều khiển dễ dùng nhất cho học sinh: lái bằng nghiêng điện thoại, bàn phím hoặc tay cầm game. Chưa chấm điểm theo bài thi, chưa có bảng xếp hạng."
+        eyebrow="Sa hình A1 · Bản thử"
+        title="Chạy thử sân sa hình xe máy"
+        intro="Lái xe máy qua 4 bài theo đúng thứ tự: hình số 8 → đường thẳng → đường có vạch cản → đường gồ ghề. Điều khiển như game đua xe, nhìn từ sau lưng xe (3D) hoặc nhìn toàn sân. Bản thử: chưa chấm điểm theo bài thi, chưa có bảng xếp hạng."
       />
       <Container className="grid gap-8 py-8">
         <Notice tone="info">{SA_DISCLAIMER}</Notice>
@@ -18,12 +18,7 @@ export default function SaHinhHome() {
           <article className="card flex flex-col gap-3 p-6">
             <Smartphone className="size-10" aria-hidden />
             <h2 className="text-xl">Điện thoại / máy tính bảng</h2>
-            <p className="text-muted">Cầm ngang như ghi đông. Nghiêng máy để lái; hai ngón cái đặt hai mép, chỉ trượt – không nhấc lên.</p>
-            <ul className="list-disc pl-5 text-sm">
-              <li>Phải: kéo xuống = ga, đẩy lên = phanh trước</li>
-              <li>Trái: đẩy lên = phanh sau, trượt ngang = xi nhan, trượt xuống = còi</li>
-              <li>Vuốt chéo lên ra ngoài = ngoái đầu bên đó</li>
-            </ul>
+            <p className="text-muted">Cầm ngang. Tay trái bấm ◀ ▶ để lái, tay phải bấm GA / PHANH; nút xi nhan và còi ở trên nút lái. Có thể bật lái bằng nghiêng máy.</p>
             <LinkButton to="/sa-hinh-a1/thu?tb=dien-thoai" className="mt-auto">
               Chơi bằng điện thoại
             </LinkButton>
@@ -31,7 +26,7 @@ export default function SaHinhHome() {
           <article className="card flex flex-col gap-3 p-6">
             <Keyboard className="size-10" aria-hidden />
             <h2 className="text-xl">Bàn phím (máy phòng tin học)</h2>
-            <p className="text-muted">Tư thế gõ 10 ngón: ngón trỏ giữ F và J suốt khi chạy – đó là hai tay nắm. Không dùng chuột.</p>
+            <p className="text-muted">Phím mũi tên (hoặc W A S D) để ga, phanh, lái; Q / E xi nhan; phím cách là còi.</p>
             <LinkButton to="/sa-hinh-a1/kiem-tra-ban-phim" variant="secondary">
               Kiểm tra bàn phím
             </LinkButton>
@@ -54,9 +49,9 @@ export default function SaHinhHome() {
         </section>
         <section className="card grid gap-2 p-6 text-sm">
           <h2 className="text-xl">Thầy cô tổ chức buổi thử</h2>
-          <p>Mỗi lượt chơi tự gửi số liệu ẩn danh (không tên, không tài khoản): số lần cảnh báo “Hai tay trên tay lái”, số lần mất thăng bằng, thời gian làm quen, thiết bị.</p>
+          <p>Mỗi lượt chơi tự gửi số liệu ẩn danh (không tên, không tài khoản): số lần chạm vạch, mất thăng bằng, thời gian làm quen, thiết bị, tốc độ khung hình.</p>
           <p>Quản trị xem và tải Excel ở /admin → Thống kê Chơi nhanh → mục “Buổi thử Sa hình A1”.</p>
-          <p>Sân trong bản thử: một đoạn đường thẳng, một hình số 8 đơn giản, một đoạn đường gồ ghề. Hình sân mô phỏng gần đúng.</p>
+          <p>Hình sân mô phỏng gần đúng (chờ đối chiếu Quy chuẩn trung tâm sát hạch); lộ trình trong hình số 8 là tạm.</p>
         </section>
       </Container>
     </>

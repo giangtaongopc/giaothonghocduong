@@ -1,42 +1,43 @@
-// Vẽ sân nhìn từ trên xuống (đặc tả mục 3: 2D cho điện thoại yếu / máy phòng tin học cũ). Camera bám theo xe,
-// thu phóng nhẹ, tuỳ chọn "xoay theo xe". Khi ngoái đầu: camera lùi ra sau và tô vùng quan sát phía sau.
+// Vẽ sân 2D (canvas): chế độ "nhìn toàn sân" (cả sân vừa màn hình, hướng bắc lên trên) và BẢN ĐỒ NHỎ ở góc màn hình
+// khi chạy 3D. Nhẹ cho máy phòng tin học cũ.
 import { PHYSICS } from "./config";
-import type { Course } from "./course";
+import type { Course, Pt } from "./course";
 import type { SaSession } from "./session";
-import type { ThumbSide, TouchAdapter } from "./touch";
-
-export interface ViewOptions {
-  headingUp: boolean;
-  zoom: number;
-  reducedMotion: boolean;
-}
 
 const C = {
   grass: "#A9CF8A",
   asphalt: "#5E6571",
   lane: "#4F5560",
   line: "#F8F8F2",
+  obstacle: "#FFC20E",
   start: "#FFC20E",
+  finish: "#2BA84A",
   bump: "#3F444D",
-  bumpDot: "#FFC20E",
+  strip: "#8A6A3A",
+  route: "rgba(255,194,14,0.85)",
   body: "#1F2A44",
-  bodyTop: "#FFC20E",
-  helmet: "#E5383B",
+  bodyTop: "#E63946",
+  helmet: "#F5F5F0",
   lamp: "#FFB000",
-  look: "rgba(255,194,14,0.28)",
-  warn: "rgba(229,56,59,0.18)",
+  look: "rgba(255,194,14,0.3)",
 };
 
-/** Camera mượt (lùi ra sau khi ngoái đầu) – trạng thái hình ảnh, không thuộc mô phỏng. */
-export class Camera {
-  back = 0;
-  update(target: number, dt: number, reduced: boolean) {
-    const k = reduced ? 1 : Math.min(1, dt * 6);
-    this.back += (target - this.back) * k;
-  }
+/** Ma trận "vừa khung" cho cả mặt sân. */
+function fit(course: Course, w: number, h: number, margin = 0.04) {
+  const p = course.pavement;
+  const W = p.maxX - p.minX;
+  const H = p.maxY - p.minY;
+  const k = Math.min((w * (1 - 2 * margin)) / W, (h * (1 - 2 * margin)) / H);
+  return { k, ox: w / 2 - ((p.minX + p.maxX) / 2) * k, oy: h / 2 + ((p.minY + p.maxY) / 2) * k };
 }
 
-function drawCourse(ctx: CanvasRenderingContext2D, course: Course) {
+function polyline(ctx: CanvasRenderingContext2D, pl: Pt[]) {
+  ctx.beginPath();
+  pl.forEach((pt, i) => (i ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y)));
+  ctx.stroke();
+}
+
+function drawCourse(ctx: CanvasRenderingContext2D, course: Course, detail: boolean) {
   const p = course.pavement;
   ctx.fillStyle = C.asphalt;
   ctx.fillRect(p.minX, p.minY, p.maxX - p.minX, p.maxY - p.minY);
@@ -45,15 +46,6 @@ function drawCourse(ctx: CanvasRenderingContext2D, course: Course) {
       const r = s.rect;
       ctx.fillStyle = s.bumps ? C.bump : C.lane;
       ctx.fillRect(r.minX, r.minY, r.maxX - r.minX, r.maxY - r.minY);
-      if (s.bumps) {
-        ctx.fillStyle = C.bumpDot;
-        for (let y = r.minY + 0.3; y < r.maxY; y += 0.6)
-          for (let x = r.minX + 0.2; x < r.maxX; x += 0.4) {
-            ctx.beginPath();
-            ctx.arc(x + (Math.round(y / 0.6) % 2) * 0.2, y, 0.05, 0, Math.PI * 2);
-            ctx.fill();
-          }
-      }
     } else {
       ctx.fillStyle = C.lane;
       ctx.beginPath();
@@ -62,34 +54,70 @@ function drawCourse(ctx: CanvasRenderingContext2D, course: Course) {
       ctx.fill("evenodd");
     }
   }
+  ctx.fillStyle = C.strip;
+  for (const r of course.bumpStrips) ctx.fillRect(r.minX, r.minY, r.maxX - r.minX, r.maxY - r.minY);
+
   const st = course.start;
-  ctx.strokeStyle = C.start;
+  const fi = course.finish;
   ctx.lineWidth = 0.12;
   ctx.setLineDash([0.4, 0.25]);
+  ctx.strokeStyle = C.start;
   ctx.strokeRect(st.minX, st.minY, st.maxX - st.minX, st.maxY - st.minY);
+  ctx.strokeStyle = C.finish;
+  ctx.strokeRect(fi.minX, fi.minY, fi.maxX - fi.minX, fi.maxY - fi.minY);
   ctx.setLineDash([]);
-  ctx.strokeStyle = C.line;
-  ctx.lineWidth = course.lineHalf * 2;
-  ctx.lineCap = "butt";
-  for (const pl of course.lines) {
-    ctx.beginPath();
-    pl.forEach((pt, i) => (i ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y)));
-    ctx.stroke();
+
+  if (detail) {
+    ctx.strokeStyle = C.route;
+    ctx.lineWidth = 0.07;
+    ctx.setLineDash([0.35, 0.3]);
+    polyline(ctx, course.route);
+    ctx.setLineDash([]);
+    // mũi tên chỉ hướng dọc lộ trình
+    ctx.fillStyle = C.route;
+    let acc = 0;
+    for (let i = 1; i < course.route.length; i++) {
+      const a = course.route[i - 1];
+      const b = course.route[i];
+      const d = Math.hypot(b.x - a.x, b.y - a.y);
+      acc += d;
+      if (acc < 2.2 || d < 1e-6) continue;
+      acc = 0;
+      const ang = Math.atan2(b.y - a.y, b.x - a.x);
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.moveTo(0.28, 0);
+      ctx.lineTo(-0.16, 0.18);
+      ctx.lineTo(-0.16, -0.18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
   }
+
+  ctx.lineCap = "butt";
+  ctx.strokeStyle = C.line;
+  ctx.lineWidth = Math.max(course.lineHalf * 2, detail ? 0 : 0.18);
+  for (const pl of course.lines) polyline(ctx, pl);
+  ctx.strokeStyle = C.obstacle;
+  ctx.lineWidth = detail ? 0.14 : 0.25;
+  for (const pl of course.obstacles) polyline(ctx, pl);
+  ctx.strokeStyle = C.finish;
+  ctx.lineWidth = 0.18;
+  for (const pl of course.marks) polyline(ctx, pl);
 }
 
-function drawBike(ctx: CanvasRenderingContext2D, s: SaSession, view: ViewOptions) {
+function drawBike(ctx: CanvasRenderingContext2D, s: SaSession, scale: number) {
   const b = s.bike;
   const L = PHYSICS.wheelbase;
   const blink = s.t % 0.66 < 0.33;
-  const sway = view.reducedMotion ? 0 : b.risk * 0.12 * Math.sin(s.t * 9);
   ctx.save();
   ctx.translate(b.x, b.y);
   ctx.rotate(-b.heading);
-  ctx.translate(sway, 0);
+  ctx.scale(scale, scale);
   if (b.fallen) ctx.rotate(1.2);
-
-  // vùng quan sát khi ngoái đầu
   const look = s.looking;
   if (look) {
     const side = look === "left" ? -1 : 1;
@@ -98,104 +126,63 @@ function drawBike(ctx: CanvasRenderingContext2D, s: SaSession, view: ViewOptions
     ctx.moveTo(0, 0.6);
     for (let a = 100; a <= 175; a += 5) {
       const r = (a * Math.PI) / 180;
-      ctx.lineTo(side * 9 * Math.sin(r), 0.6 + 9 * Math.cos(r));
+      ctx.lineTo(side * 7 * Math.sin(r), 0.6 + 7 * Math.cos(r));
     }
     ctx.closePath();
     ctx.fill();
   }
-  // còi
-  if (s.horn) {
-    ctx.strokeStyle = "rgba(255,255,255,0.85)";
-    ctx.lineWidth = 0.06;
-    for (const r of [0.5, 0.8, 1.1]) {
-      ctx.beginPath();
-      ctx.arc(0, L + 0.3, r, Math.PI / 2 - 0.5, Math.PI / 2 + 0.5);
-      ctx.stroke();
-    }
-  }
-  // bánh sau, thân, bánh trước (xoay theo tay lái)
   ctx.fillStyle = "#111";
-  ctx.fillRect(-0.05, -0.28, 0.1, 0.56);
+  ctx.fillRect(-0.06, -0.28, 0.12, 0.56);
   ctx.fillStyle = C.body;
   ctx.beginPath();
   ctx.roundRect(-0.3, -0.35, 0.6, 1.75, 0.25);
   ctx.fill();
   ctx.fillStyle = C.bodyTop;
   ctx.beginPath();
-  ctx.roundRect(-0.2, -0.2, 0.4, 0.75, 0.15);
+  ctx.roundRect(-0.22, -0.2, 0.44, 0.8, 0.15);
   ctx.fill();
   ctx.save();
   ctx.translate(0, L);
   ctx.rotate(-b.steer);
   ctx.fillStyle = "#111";
-  ctx.fillRect(-0.05, -0.28, 0.1, 0.56);
-  ctx.strokeStyle = "#D6DAE0";
-  ctx.lineWidth = 0.07;
-  ctx.beginPath();
-  ctx.moveTo(-0.38, -0.22);
-  ctx.lineTo(0.38, -0.22);
-  ctx.stroke();
+  ctx.fillRect(-0.06, -0.28, 0.12, 0.56);
   ctx.restore();
-  // người lái (đầu quay sang bên khi ngoái)
-  ctx.fillStyle = "#2B3A5C";
-  ctx.beginPath();
-  ctx.ellipse(0, 0.55, 0.3, 0.17, 0, 0, Math.PI * 2);
-  ctx.fill();
   ctx.fillStyle = C.helmet;
   ctx.beginPath();
-  ctx.arc(look === "left" ? -0.08 : look === "right" ? 0.08 : 0, look ? 0.5 : 0.62, 0.15, 0, Math.PI * 2);
+  ctx.arc(look === "left" ? -0.08 : look === "right" ? 0.08 : 0, 0.6, 0.17, 0, Math.PI * 2);
   ctx.fill();
-  // đèn xi nhan
   if (s.signal !== "off" && blink) {
-    const x = s.signal === "left" ? -0.32 : 0.32;
+    const x = s.signal === "left" ? -0.34 : 0.34;
     ctx.fillStyle = C.lamp;
     for (const y of [-0.3, 1.35]) {
       ctx.beginPath();
-      ctx.arc(x, y, 0.09, 0, Math.PI * 2);
+      ctx.arc(x, y, 0.11, 0, Math.PI * 2);
       ctx.fill();
     }
   }
   ctx.restore();
 }
 
-/** Vẽ một khung hình. w, h: kích thước CSS px; dpr: tỉ lệ điểm ảnh. */
-export function drawFrame(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  dpr: number,
-  s: SaSession,
-  cam: Camera,
-  view: ViewOptions,
-  labels: { text: string; x: number; y: number }[],
-): void {
+/** Nhìn toàn sân (chế độ 2D). w, h: kích thước CSS px; dpr: tỉ lệ điểm ảnh. */
+export function drawOverview(ctx: CanvasRenderingContext2D, w: number, h: number, dpr: number, s: SaSession): void {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = C.grass;
   ctx.fillRect(0, 0, w, h);
-  const ppm = (Math.min(w, h * 1.4) / 11) * view.zoom;
-  const b = s.bike;
-  const back = cam.back;
+  const f = fit(s.course, w, h);
   ctx.save();
-  ctx.translate(w / 2, h * 0.6);
-  ctx.scale(ppm, -ppm);
-  if (view.headingUp) ctx.rotate(b.heading);
-  // lùi camera về phía sau xe khi ngoái đầu (theo hướng xe)
-  ctx.translate(-(b.x - back * Math.sin(b.heading)), -(b.y - back * Math.cos(b.heading)));
-  drawCourse(ctx, s.course);
-  drawBike(ctx, s, view);
-  const m = ctx.getTransform();
+  ctx.translate(f.ox, f.oy);
+  ctx.scale(f.k, -f.k);
+  drawCourse(ctx, s.course, true);
+  // xe phóng to một chút cho dễ thấy trên màn nhỏ
+  drawBike(ctx, s, Math.max(1, 28 / (f.k * 1.9)));
   ctx.restore();
-
-  // nhãn chữ không xoay theo camera
   ctx.font = "bold 13px 'Be Vietnam Pro', Arial, sans-serif";
   ctx.textAlign = "center";
-  for (const l of labels) {
-    const p = m.transformPoint(new DOMPoint(l.x, l.y));
-    const x = p.x / dpr;
-    const y = p.y / dpr;
-    if (x < -80 || x > w + 80 || y < -20 || y > h + 20) continue;
-    ctx.fillStyle = "rgba(31,42,68,0.75)";
+  for (const l of s.course.labels) {
+    const x = f.ox + l.x * f.k;
+    const y = f.oy - l.y * f.k;
     const tw = ctx.measureText(l.text).width + 12;
+    ctx.fillStyle = "rgba(31,42,68,0.8)";
     ctx.beginPath();
     ctx.roundRect(x - tw / 2, y - 11, tw, 20, 8);
     ctx.fill();
@@ -204,44 +191,34 @@ export function drawFrame(
   }
 }
 
-const INTENT_COLOR = { throttle: "#2BA84A", brake: "#E5383B", signal: "#FFB000", horn: "#1E6FD9", look: "#FFC20E" };
-
-/** Hai tay nắm ảo dưới ngón cái (màn hình cảm ứng). */
-export function drawTouchGrips(ctx: CanvasRenderingContext2D, w: number, h: number, t: TouchAdapter): void {
-  for (const side of ["left", "right"] as ThumbSide[]) {
-    const th = t.thumbs[side];
-    const r = t.range;
-    const ax = th ? th.ax : side === "left" ? w * 0.13 : w * 0.87;
-    const ay = th ? th.ay : h * 0.62;
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = th ? "rgba(255,194,14,0.95)" : "rgba(255,255,255,0.7)";
-    ctx.fillStyle = th ? "rgba(255,194,14,0.18)" : "rgba(31,42,68,0.25)";
-    ctx.beginPath();
-    ctx.arc(ax, ay, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    if (!th) {
-      ctx.fillStyle = "#fff";
-      ctx.font = "bold 13px 'Be Vietnam Pro', Arial, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(side === "left" ? "Đặt ngón cái trái" : "Đặt ngón cái phải", ax, ay + 4);
-      continue;
-    }
-    const it = t.intent(side);
-    const color = it.throttle
-      ? INTENT_COLOR.throttle
-      : it.frontBrake || it.rearBrake
-        ? INTENT_COLOR.brake
-        : it.horn
-          ? INTENT_COLOR.horn
-          : it.swipe
-            ? INTENT_COLOR.signal
-            : it.look
-              ? INTENT_COLOR.look
-              : "#FFFFFF";
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(th.x, th.y, 18, 0, Math.PI * 2);
-    ctx.fill();
-  }
+/** Bản đồ nhỏ góc màn hình khi chạy 3D. */
+export function drawMinimap(ctx: CanvasRenderingContext2D, w: number, h: number, dpr: number, s: SaSession): void {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const f = fit(s.course, w, h, 0.02);
+  ctx.save();
+  ctx.translate(f.ox, f.oy);
+  ctx.scale(f.k, -f.k);
+  ctx.globalAlpha = 0.92;
+  drawCourse(ctx, s.course, false);
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = C.route;
+  ctx.lineWidth = 0.25;
+  ctx.setLineDash([0.6, 0.5]);
+  polyline(ctx, s.course.route);
+  ctx.setLineDash([]);
+  const b = s.bike;
+  ctx.translate(b.x, b.y);
+  ctx.rotate(-b.heading);
+  ctx.fillStyle = "#E5383B";
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 0.25;
+  ctx.beginPath();
+  ctx.moveTo(0, 1.6);
+  ctx.lineTo(0.9, -0.8);
+  ctx.lineTo(-0.9, -0.8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
 }

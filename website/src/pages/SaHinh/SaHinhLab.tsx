@@ -1,36 +1,30 @@
-// SA HÌNH A1 · GĐ1 – BẢN THỬ ĐIỀU KHIỂN (đặc tả Doc/promptchedoxahinha1 mục 13). Đồ hoạ đơn giản, CHƯA chấm theo
-// Thông tư, chưa xếp hạng. Mục tiêu: thử cảm giác điều khiển với học sinh thật (điện thoại nghiêng + 2 tay nắm,
-// bàn phím F/J, tay cầm), ghi số liệu buổi thử ẩn danh.
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+// SA HÌNH A1 · GĐ1 – BẢN THỬ (làm lại 19/10 theo góp ý: sân đúng thứ tự 4 bài, điều khiển kiểu game đua xe, 3D sau
+// lưng xe + nhìn toàn sân). CHƯA chấm theo Thông tư, chưa xếp hạng; ghi số liệu buổi thử ẩn danh.
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Megaphone, Pause, Play, RotateCcw, Smartphone, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowBigDown, ArrowBigLeft, ArrowBigRight, ArrowBigUp, Box, Map as MapIcon, Megaphone, Pause, Play, RotateCcw, Smartphone, Volume2, VolumeX, X } from "lucide-react";
 import { Button, LinkButton } from "@/components/ui";
+import { SafeCanvas } from "@/game/components/SafeCanvas";
 import type { ControlCommand, DeviceKind } from "@/game/sahinh/commands";
-import { CONTROL, LAB_COURSE, STEP_DT } from "@/game/sahinh/config";
-import { buildLabCourse } from "@/game/sahinh/course";
+import { CONTROL, STEP_DT } from "@/game/sahinh/config";
+import { buildExamCourse } from "@/game/sahinh/course";
 import { GamepadAdapter, firstGamepad } from "@/game/sahinh/gamepad";
-import { GAME_CODES, KEYMAP, KEY_LABELS, KeyboardAdapter, type KeyAction, looksLikeImeKey } from "@/game/sahinh/keyboard";
-import { Camera, drawFrame, drawTouchGrips } from "@/game/sahinh/render2d";
+import { GAME_CODES, HoldAdapter, KEY_LABELS, type KeyAction, actionOfCode, looksLikeImeKey } from "@/game/sahinh/keyboard";
+import { drawMinimap, drawOverview } from "@/game/sahinh/render2d";
+import { SaScene3D } from "@/game/sahinh/Scene3D";
 import { SaSession, type TrialStats } from "@/game/sahinh/session";
-import { TouchAdapter, tiltAngle } from "@/game/sahinh/touch";
+import { TiltReader, tiltAngle } from "@/game/sahinh/touch";
 import { SaAudio } from "@/game/sahinh/audio";
+import { hasWebGL } from "@/lib/webgl";
 import { logTrial } from "@/lib/saHinhApi";
 import { SA_DISCLAIMER } from "./saHinhText";
 
 type Phase = "setup" | "ride" | "paused" | "summary";
+type View = "3d" | "2d";
 const DEVICE_PARAM: Record<string, DeviceKind> = { "dien-thoai": "touch", "ban-phim": "keyboard", "tay-cam": "gamepad" };
 const DEVICE_NAME: Record<DeviceKind, string> = { touch: "Điện thoại / máy tính bảng", keyboard: "Bàn phím", gamepad: "Tay cầm game" };
 
-const F = LAB_COURSE.figure8;
-const LABELS = [
-  { text: "Xuất phát", x: LAB_COURSE.start.x, y: LAB_COURSE.start.y - 2.1 },
-  { text: "Đường thẳng", x: LAB_COURSE.straight.x + 1.6, y: 6 },
-  { text: "Hình số 8", x: F.x + F.radius + 1.9, y: F.y + 2 * F.radius },
-  { text: "Đường gồ ghề", x: LAB_COURSE.bumps.x, y: LAB_COURSE.bumps.y0 - 0.9 },
-];
-
 const prefersReduced = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-const isIOS = () => typeof DeviceOrientationEvent !== "undefined" && typeof (DeviceOrientationEvent as unknown as { requestPermission?: unknown }).requestPermission === "function";
 const screenAngle = () => (typeof screen !== "undefined" && screen.orientation ? screen.orientation.angle : ((window as unknown as { orientation?: number }).orientation ?? 0));
 const vibrate = (p: number | number[]) => {
   try {
@@ -40,43 +34,45 @@ const vibrate = (p: number | number[]) => {
   }
 };
 
+interface Summary {
+  stats: TrialStats;
+  fps: number | null;
+  finishedSec: number | null;
+  saved: boolean | null;
+}
+
 export default function SaHinhLab() {
   const [params] = useSearchParams();
   const device: DeviceKind = DEVICE_PARAM[params.get("tb") ?? ""] ?? (matchMedia("(pointer: coarse)").matches ? "touch" : "keyboard");
+  const course = useMemo(() => buildExamCourse(), []);
   const [phase, setPhase] = useState<Phase>("setup");
+  const [view, setView] = useState<View>(() => (hasWebGL() ? "3d" : "2d"));
   const [pauseReason, setPauseReason] = useState<string | null>(null);
-  const [summary, setSummary] = useState<{ stats: TrialStats; fps: number | null; saved: boolean | null } | null>(null);
+  const [summary, setSummary] = useState<Summary | null>(null);
   const [portrait, setPortrait] = useState(false);
-  const [tiltOn, setTiltOn] = useState(false);
-  const [tiltLive, setTiltLive] = useState<number | null>(null);
+  const [useTilt, setUseTilt] = useState(false);
   const [tiltError, setTiltError] = useState<string | null>(null);
   const [imeWarn, setImeWarn] = useState(false);
   const [padReady, setPadReady] = useState(false);
-  const [gripsReady, setGripsReady] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [headingUp, setHeadingUp] = useState(true);
-  const [zoom, setZoom] = useState(1);
-  const [showKeys, setShowKeys] = useState(true);
-  const [sensitivity, setSensitivity] = useState<number>(CONTROL.tiltFullDeg);
-  const [inverted, setInverted] = useState(false);
+  const [lowPerf, setLowPerf] = useState(false);
 
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const canvas2d = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const hud = useRef<Record<string, HTMLElement | null>>({});
-  const keyEls = useRef<Partial<Record<KeyAction, HTMLElement | null>>>({});
   const session = useRef<SaSession | null>(null);
-  const trialId = useRef<string>("");
-  const kb = useRef(new KeyboardAdapter());
-  const touch = useRef(new TouchAdapter());
+  const trialId = useRef("");
+  const hold = useRef(new HoldAdapter());
+  const tilt = useRef(new TiltReader());
   const pad = useRef(new GamepadAdapter());
   const audio = useRef(new SaAudio());
-  const cam = useRef(new Camera());
   const fps = useRef({ frames: 0, time: 0 });
   const toastTimer = useRef<number | undefined>(undefined);
   const phaseRef = useRef<Phase>("setup");
   phaseRef.current = phase;
+  const reduced = useMemo(prefersReduced, []);
 
-  // ---- hướng màn hình (điện thoại phải cầm ngang) ----
+  // ---- điện thoại phải cầm ngang ----
   useEffect(() => {
     if (device !== "touch") return;
     const mq = matchMedia("(orientation: portrait)");
@@ -86,51 +82,43 @@ export default function SaHinhLab() {
     return () => mq.removeEventListener("change", on);
   }, [device]);
 
-  // ---- cảm biến nghiêng ----
+  // ---- nghiêng máy (tuỳ chọn) ----
   useEffect(() => {
-    if (!tiltOn) return;
+    if (!useTilt) {
+      hold.current.tiltSteer = null;
+      return;
+    }
     const on = (e: DeviceOrientationEvent) => {
-      if (e.beta === null || e.gamma === null) return;
-      touch.current.setTilt(tiltAngle(e.beta, e.gamma, screenAngle()));
+      if (e.beta !== null && e.gamma !== null) tilt.current.set(tiltAngle(e.beta, e.gamma, screenAngle()));
     };
     window.addEventListener("deviceorientation", on);
-    const id = window.setInterval(() => setTiltLive(touch.current.tilt), 120);
-    return () => {
-      window.removeEventListener("deviceorientation", on);
-      window.clearInterval(id);
-    };
-  }, [tiltOn]);
+    return () => window.removeEventListener("deviceorientation", on);
+  }, [useTilt]);
 
-  useEffect(() => {
-    touch.current.tiltFullDeg = sensitivity;
-    touch.current.inverted = inverted;
-  }, [sensitivity, inverted]);
-
-  async function enableTilt() {
+  async function toggleTilt(on: boolean) {
     setTiltError(null);
-    audio.current.start();
+    if (!on) return setUseTilt(false);
     try {
       const req = (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> }).requestPermission;
       if (req && (await req()) !== "granted") {
-        setTiltError("Chưa được phép đọc cảm biến nghiêng. Vào Cài đặt → Safari → cho phép “Chuyển động & hướng”, rồi thử lại.");
+        setTiltError("Chưa được phép đọc cảm biến nghiêng (Cài đặt → Safari → Chuyển động & hướng).");
         return;
       }
     } catch {
       setTiltError("Trình duyệt không cho đọc cảm biến nghiêng.");
       return;
     }
-    setTiltOn(true);
-    // Android: vào toàn màn hình + khoá ngang (iPhone không hỗ trợ – đã yêu cầu xoay ngang bằng tay)
-    try {
-      await document.documentElement.requestFullscreen?.();
-      await (screen.orientation as unknown as { lock?: (o: string) => Promise<void> }).lock?.("landscape");
-    } catch {
-      /* không bắt buộc */
-    }
-    window.setTimeout(() => {
-      if (touch.current.tilt === null) setTiltError("Không đọc được cảm biến nghiêng trên máy này (máy không có con quay / đang mở trên máy tính).");
-    }, 2500);
+    setUseTilt(true);
   }
+
+  // ---- tự tạm dừng: ẩn tab, máy rung / di chuyển mạnh ----
+  const pause = useCallback((reason: string) => {
+    if (phaseRef.current !== "ride") return;
+    hold.current.releaseAll();
+    audio.current.pause();
+    setPauseReason(reason);
+    setPhase("paused");
+  }, []);
 
   // ---- bàn phím ----
   useEffect(() => {
@@ -141,16 +129,16 @@ export default function SaHinhLab() {
         if (phaseRef.current === "ride") pause("Đã tạm dừng.");
         return;
       }
-      if (!GAME_CODES.has(e.code)) return;
+      const a = actionOfCode(e.code);
+      if (!a) return;
       e.preventDefault();
-      kb.current.keyDown(e.code, e.repeat);
-      if (phaseRef.current === "setup" && kb.current.down.has(KEYMAP.leftGrip) && kb.current.down.has(KEYMAP.rightGrip)) setGripsReady(true);
+      hold.current.press(a, e.code, e.repeat);
     };
     const up = (e: KeyboardEvent) => {
       if (GAME_CODES.has(e.code)) e.preventDefault();
-      kb.current.keyUp(e.code);
+      hold.current.release(e.code);
     };
-    const blur = () => kb.current.releaseAll();
+    const blur = () => hold.current.releaseAll();
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     window.addEventListener("blur", blur);
@@ -159,25 +147,13 @@ export default function SaHinhLab() {
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", blur);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [device]);
+  }, [device, pause]);
 
-  // ---- tay cầm ----
   useEffect(() => {
     if (device !== "gamepad") return;
     const id = window.setInterval(() => setPadReady(firstGamepad() !== null), 300);
     return () => window.clearInterval(id);
   }, [device]);
-
-  // ---- tự tạm dừng: ẩn tab, thiết bị rung / di chuyển mạnh ----
-  const pause = useCallback((reason: string) => {
-    if (phaseRef.current !== "ride") return;
-    kb.current.releaseAll();
-    touch.current.releaseAll();
-    audio.current.pause();
-    setPauseReason(reason);
-    setPhase("paused");
-  }, []);
 
   useEffect(() => {
     const vis = () => document.hidden && pause("Đã tạm dừng vì chuyển sang ứng dụng / tab khác.");
@@ -190,11 +166,10 @@ export default function SaHinhLab() {
       const now = performance.now();
       const dt = last ? Math.min(0.2, (now - last) / 1000) : 0;
       last = now;
-      const mag = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
-      shake = mag > CONTROL.shakeAccel ? shake + dt : Math.max(0, shake - dt);
+      shake = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z) > CONTROL.shakeAccel ? shake + dt : Math.max(0, shake - dt);
       if (shake > CONTROL.shakeSec) {
         shake = 0;
-        pause("Đã tạm dừng vì máy đang rung / di chuyển mạnh. Hãy ngồi yên một chỗ để chơi – không chơi khi đang đi trên xe.");
+        pause("Đã tạm dừng vì máy đang rung / di chuyển mạnh. Hãy ngồi yên một chỗ – không chơi khi đang đi trên xe.");
       }
     };
     if (device === "touch") window.addEventListener("devicemotion", motion);
@@ -204,16 +179,24 @@ export default function SaHinhLab() {
     };
   }, [device, pause]);
 
-  // ---- bắt đầu / kết thúc lượt ----
-  function startRun() {
+  // ---- bắt đầu / kết thúc ----
+  async function startRun() {
     audio.current.start();
-    if (device === "touch" && !touch.current.calibrate()) {
-      setTiltError("Chưa đọc được cảm biến nghiêng – bấm “Bật điều khiển nghiêng” trước.");
+    if (useTilt && !tilt.current.calibrate()) {
+      setTiltError("Chưa đọc được cảm biến nghiêng – tắt “Lái bằng nghiêng máy” hoặc thử lại.");
       return;
     }
-    session.current = new SaSession(buildLabCourse(), device);
+    if (device === "touch") {
+      try {
+        await document.documentElement.requestFullscreen?.();
+        await (screen.orientation as unknown as { lock?: (o: string) => Promise<void> }).lock?.("landscape");
+      } catch {
+        /* iPhone không hỗ trợ – đã yêu cầu xoay ngang */
+      }
+    }
+    hold.current = new HoldAdapter();
+    session.current = new SaSession(course, device);
     trialId.current = crypto.randomUUID();
-    cam.current = new Camera();
     fps.current = { frames: 0, time: 0 };
     setSummary(null);
     setPauseReason(null);
@@ -226,74 +209,59 @@ export default function SaHinhLab() {
   }
 
   function resume() {
-    if (device === "touch") touch.current.calibrate();
+    if (useTilt) tilt.current.calibrate();
     audio.current.start();
     setPauseReason(null);
     setPhase("ride");
   }
 
-  async function finish() {
+  const finish = useCallback(async () => {
     const s = session.current;
     audio.current.pause();
     setPhase("summary");
     if (!s) return;
     const f = fps.current.time > 0 ? fps.current.frames / fps.current.time : null;
-    setSummary({ stats: { ...s.stats }, fps: f, saved: null });
+    setSummary({ stats: { ...s.stats }, fps: f, finishedSec: s.finishedAt, saved: null });
     const saved =
       s.stats.durationSec >= 5
         ? await logTrial(trialId.current, "run", {
             ...s.stats,
             fpsAvg: f,
             screen: `${Math.round(window.innerWidth)}x${Math.round(window.innerHeight)}`,
-            tiltUsed: device === "touch",
-            tiltInverted: inverted,
+            tiltUsed: useTilt,
+            tiltInverted: tilt.current.inverted,
           })
         : false;
     setSummary((x) => (x ? { ...x, saved } : x));
-  }
+  }, [useTilt]);
 
   useEffect(() => () => audio.current.close(), []);
 
-  // ---- vòng lặp: bước mô phỏng cố định + vẽ ----
+  // ---- vòng lặp: bước mô phỏng cố định + HUD + vẽ 2D (toàn sân / bản đồ nhỏ); cảnh 3D tự đọc session ----
   useEffect(() => {
     if (phase !== "ride") return;
-    const canvas = canvasRef.current;
     const s = session.current;
-    if (!canvas || !s) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const reduced = prefersReduced();
+    if (!s) return;
     let raf = 0;
     let last = performance.now();
     let acc = 0;
     let bumpBuzz = 0;
     let lastBlink = false;
-
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = canvas.clientWidth;
-      const h = canvas.clientHeight;
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-      touch.current.resize(w, h);
-    };
-    resize();
-    window.addEventListener("resize", resize);
+    let finishTimer: number | undefined;
 
     const sample = (): ControlCommand => {
-      if (device === "keyboard") return kb.current.sample(STEP_DT);
       if (device === "gamepad") return pad.current.sample(firstGamepad());
-      return touch.current.sample(STEP_DT);
+      if (useTilt) hold.current.tiltSteer = tilt.current.steer();
+      return hold.current.sample(STEP_DT, s.bike.v);
     };
-
-    const toast = (text: string, tone: "warn" | "danger" | "info" = "warn") => {
+    const toast = (text: string, tone: "warn" | "danger" | "ok" = "warn", ms = 1600) => {
       const el = hud.current.toast;
       if (!el) return;
       el.textContent = text;
       el.dataset.tone = tone;
       el.hidden = false;
       window.clearTimeout(toastTimer.current);
-      toastTimer.current = window.setTimeout(() => (el.hidden = true), 1600);
+      toastTimer.current = window.setTimeout(() => (el.hidden = true), ms);
     };
     const flash = () => {
       const el = hud.current.flash;
@@ -321,26 +289,23 @@ export default function SaHinhLab() {
           audio.current.beep();
           vibrate(60);
           flash();
-          toast("Bánh xe chạm vạch!", "warn");
+          toast("Bánh xe chạm vạch!");
         } else if (e.kind === "footDown") {
           audio.current.thud();
           vibrate(120);
-          toast(e.reason === "stop" ? "Dừng xe giữa đường – phải chống chân xuống đất" : "Mất thăng bằng – chạm chân xuống đất", "warn");
+          toast(e.reason === "stop" ? "Dừng xe giữa sân – phải chống chân xuống đất" : "Mất thăng bằng – chạm chân xuống đất");
         } else if (e.kind === "fall") {
           audio.current.thud();
           vibrate([80, 60, 160]);
           toast("Đổ xe! Dựng lại sau 2 giây…", "danger");
-        } else if (e.kind === "oneHandWarn") {
-          audio.current.beep();
-          if (hud.current.oneHand) hud.current.oneHand.hidden = false;
-        } else if (e.kind === "oneHandClear") {
-          if (hud.current.oneHand) hud.current.oneHand.hidden = true;
-        } else if (e.kind === "oneHandFault") {
-          toast("Lỗi: lái xe bằng một tay (khi thi thật bị trừ 5 điểm)", "danger");
+        } else if (e.kind === "section" && hud.current.section) {
+          hud.current.section.textContent = e.id ? `Bài ${e.id} · ${e.name}` : "";
+        } else if (e.kind === "finish") {
+          toast(`Về đích! ${Math.round(e.sec)} giây`, "ok", 3000);
+          finishTimer = window.setTimeout(() => void finish(), 1800);
         }
       }
 
-      // rung khi qua đường gồ ghề (iPhone không rung: lắc nhẹ hình, trừ khi giảm chuyển động)
       const wrap = wrapRef.current;
       if (s.bike.onBumps && s.bike.v > 0.3) {
         bumpBuzz -= dt;
@@ -352,22 +317,32 @@ export default function SaHinhLab() {
       } else if (wrap) wrap.style.transform = "";
 
       const blink = s.signal !== "off" && s.t % 0.66 < 0.33;
-      if (blink !== lastBlink && blink) audio.current.tick();
+      if (blink && !lastBlink) audio.current.tick();
       lastBlink = blink;
       audio.current.horn(s.horn);
       audio.current.setEngine(s.last?.throttle ?? 0, s.bike.v);
-      cam.current.update(s.looking ? 3 : 0, dt, reduced);
 
-      const w = canvas.clientWidth;
-      const h = canvas.clientHeight;
-      const dpr = canvas.width / Math.max(1, w);
-      drawFrame(ctx, w, h, dpr, s, cam.current, { headingUp, zoom, reducedMotion: reduced }, LABELS);
-      if (device === "touch") drawTouchGrips(ctx, w, h, touch.current);
+      // 2D: toàn sân hoặc bản đồ nhỏ
+      const cv = canvas2d.current;
+      const ctx = cv?.getContext("2d");
+      if (cv && ctx) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = cv.clientWidth;
+        const h = cv.clientHeight;
+        if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+          cv.width = Math.round(w * dpr);
+          cv.height = Math.round(h * dpr);
+        }
+        if (view === "2d") drawOverview(ctx, w, h, dpr, s);
+        else drawMinimap(ctx, w, h, dpr, s);
+      }
 
-      // HUD (cập nhật trực tiếp, không render lại React mỗi khung hình)
       const H = hud.current;
       if (H.speed) H.speed.textContent = `${Math.round(s.bike.v * 3.6)}`;
-      if (H.time) H.time.textContent = `${Math.floor(s.t / 60)}:${String(Math.floor(s.t % 60)).padStart(2, "0")}`;
+      if (H.time) {
+        const t = s.finishedAt ?? s.t;
+        H.time.textContent = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+      }
       if (H.balance) {
         H.balance.style.width = `${Math.min(100, s.bike.risk * 100)}%`;
         H.balance.style.background = s.bike.risk > 0.55 ? "#E5383B" : s.bike.risk > 0.3 ? "#FFB000" : "#2BA84A";
@@ -376,33 +351,15 @@ export default function SaHinhLab() {
       if (H.sigR) H.sigR.style.opacity = s.signal === "right" && blink ? "1" : "0.25";
       if (H.horn) H.horn.style.opacity = s.horn ? "1" : "0.25";
       if (H.look) H.look.textContent = s.looking ? (s.looking === "left" ? "◀ Đang ngoái trái" : "Đang ngoái phải ▶") : "";
-      const c = s.last;
-      if (H.gripL) H.gripL.dataset.on = String(!!c?.leftGrip);
-      if (H.gripR) H.gripR.dataset.on = String(!!c?.rightGrip);
-      if (device === "keyboard")
-        for (const [a, el] of Object.entries(keyEls.current)) if (el) el.dataset.on = String(kb.current.down.has(KEYMAP[a as KeyAction]));
-
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
+      window.clearTimeout(finishTimer);
       if (wrapRef.current) wrapRef.current.style.transform = "";
     };
-  }, [phase, device, headingUp, zoom]);
-
-  // ---- cảm ứng trên vùng chơi ----
-  const onPointer = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
-    const r = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - r.left;
-    const y = e.clientY - r.top;
-    if (e.type === "pointerdown") {
-      if (touch.current.pointerDown(e.pointerId, x, y)) e.currentTarget.setPointerCapture(e.pointerId);
-    } else if (e.type === "pointermove") touch.current.pointerMove(e.pointerId, x, y);
-    else touch.current.pointerUp(e.pointerId);
-  };
+  }, [phase, device, view, useTilt, reduced, finish]);
 
   // =========================================================================
   if (device === "touch" && portrait && phase !== "summary") {
@@ -410,7 +367,7 @@ export default function SaHinhLab() {
       <Shell>
         <Smartphone className="size-16 rotate-90" aria-hidden />
         <h1 className="text-2xl">Xoay ngang điện thoại</h1>
-        <p className="max-w-sm">Cầm ngang như cầm ghi đông: ngón cái trái đặt mép trái, ngón cái phải đặt mép phải. Tắt khoá xoay màn hình nếu máy không tự xoay.</p>
+        <p className="max-w-sm">Chơi như game đua xe: tay trái bấm ◀ ▶ để lái, tay phải bấm GA / PHANH. Tắt khoá xoay màn hình nếu máy không tự xoay.</p>
       </Shell>
     );
   }
@@ -418,68 +375,49 @@ export default function SaHinhLab() {
   if (phase === "setup") {
     return (
       <Shell>
-        <p className="text-sm font-bold uppercase tracking-wide text-muted">Sa hình A1 · Bản thử điều khiển</p>
+        <p className="text-sm font-bold uppercase tracking-wide text-muted">Sa hình A1 · Bản thử</p>
         <h1 className="text-2xl">{DEVICE_NAME[device]}</h1>
-        {device === "touch" && (
-          <div className="grid max-w-md gap-3">
-            <p>
-              Nghiêng máy như vặn tay lái để lái. Ngón cái <strong>không nhấc lên</strong>, chỉ trượt: phải kéo xuống = ga, đẩy lên = phanh trước; trái
-              đẩy lên = phanh sau, trượt ngang = xi nhan, trượt xuống = còi; vuốt chéo lên ra ngoài = ngoái đầu.
-            </p>
-            {!tiltOn ? (
-              <Button size="lg" onClick={() => void enableTilt()}>
-                Bật điều khiển nghiêng
-              </Button>
-            ) : (
-              <>
-                <TiltMeter angle={tiltLive} zero={null} />
-                <p className="text-sm text-muted">Cầm máy thoải mái như lúc chơi, rồi bấm:</p>
-                <Button size="lg" onClick={startRun} disabled={tiltLive === null}>
-                  Đây là vị trí thẳng – Bắt đầu
-                </Button>
-              </>
-            )}
-            {isIOS() && !tiltOn && <p className="text-sm text-muted">iPhone / iPad sẽ hỏi quyền “Chuyển động & hướng” – bấm Cho phép.</p>}
-            {tiltError && <p className="rounded-xl bg-danger-soft p-3 text-sm font-bold text-danger-ink">{tiltError}</p>}
-            <PracticeOptions sensitivity={sensitivity} setSensitivity={setSensitivity} inverted={inverted} setInverted={setInverted} />
-          </div>
-        )}
+        <p className="max-w-xl">
+          Chạy lần lượt <strong>1 · Hình số 8 → 2 · Đường thẳng → 3 · Đường vạch cản → 4 · Đường gồ ghề</strong> tới ô Kết thúc. Đi theo mũi tên vàng
+          trên sân, đừng để bánh xe đè vạch, đi chậm và đều.
+        </p>
         {device === "keyboard" && (
-          <div className="grid max-w-2xl gap-3">
-            <p>
-              Đặt tay như gõ 10 ngón: ngón trỏ trái <Kbd>F</Kbd>, ngón trỏ phải <Kbd>J</Kbd> – <strong>giữ suốt khi chạy</strong> (đó là hai tay nắm).
-              Không dùng chuột khi chạy.
-            </p>
+          <>
             <KeyGuide />
             {imeWarn && <ImeWarning />}
-            <p className={`rounded-xl p-3 font-bold ${gripsReady ? "bg-safe-soft text-safe-ink" : "bg-cream"}`}>
-              {gripsReady ? "Đã nắm hai tay – sẵn sàng!" : "Bấm giữ F và J cùng lúc…"}
-            </p>
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button size="lg" onClick={startRun}>
-                Bắt đầu
-              </Button>
-              <LinkButton to="/sa-hinh-a1/kiem-tra-ban-phim" variant="secondary" size="lg">
-                Kiểm tra bàn phím trước
-              </LinkButton>
-            </div>
+          </>
+        )}
+        {device === "touch" && (
+          <div className="grid max-w-md gap-2 text-left">
+            <TouchGuide />
+            <label className="flex items-center gap-2 rounded-xl bg-white p-3 text-sm">
+              <input type="checkbox" checked={useTilt} onChange={(e) => void toggleTilt(e.target.checked)} /> Lái bằng nghiêng máy thay cho ◀ ▶ (cầm máy
+              thẳng lúc bấm Bắt đầu)
+            </label>
+            {useTilt && (
+              <label className="flex items-center gap-2 px-3 text-sm">
+                <input type="checkbox" onChange={(e) => (tilt.current.inverted = e.target.checked)} /> Đảo chiều nghiêng
+              </label>
+            )}
+            {tiltError && <p className="rounded-xl bg-danger-soft p-3 text-sm font-bold text-danger-ink">{tiltError}</p>}
           </div>
         )}
         {device === "gamepad" && (
-          <div className="grid max-w-md gap-3">
-            <p>
-              Cần trái lái · cò phải ga · vai phải phanh trước · cò trái phanh sau · mũi tên trái / phải / xuống: xi nhan trái / phải / tắt · vai trái còi ·
-              cần phải sang trái / phải: ngoái đầu.
-            </p>
-            <p className={`rounded-xl p-3 font-bold ${padReady ? "bg-safe-soft text-safe-ink" : "bg-cream"}`}>
-              {padReady ? "Đã nhận tay cầm." : "Cắm tay cầm và bấm một nút bất kỳ…"}
-            </p>
-            <Button size="lg" onClick={startRun} disabled={!padReady}>
-              Bắt đầu
-            </Button>
-          </div>
+          <p className={`rounded-xl p-3 font-bold ${padReady ? "bg-safe-soft text-safe-ink" : "bg-cream"}`}>
+            {padReady ? "Đã nhận tay cầm. Cần trái lái, cò phải ga, cò trái phanh, mũi tên trái / phải xi nhan, vai trái còi." : "Cắm tay cầm và bấm một nút bất kỳ…"}
+          </p>
         )}
-        <p className="max-w-md text-sm text-muted">{SA_DISCLAIMER}</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button size="lg" onClick={() => void startRun()} disabled={device === "gamepad" && !padReady}>
+            <Play className="size-5" aria-hidden /> Bắt đầu
+          </Button>
+          {device === "keyboard" && (
+            <LinkButton to="/sa-hinh-a1/kiem-tra-ban-phim" variant="secondary" size="lg">
+              Kiểm tra bàn phím
+            </LinkButton>
+          )}
+        </div>
+        <p className="max-w-md text-sm text-muted">Hình sân mô phỏng gần đúng · {SA_DISCLAIMER}</p>
         <Link to="/sa-hinh-a1" className="font-bold underline underline-offset-4">
           ← Đổi thiết bị
         </Link>
@@ -487,39 +425,53 @@ export default function SaHinhLab() {
     );
   }
 
-  if (phase === "summary" && summary) return <Summary summary={summary} device={device} onAgain={() => setPhase("setup")} />;
+  if (phase === "summary" && summary) return <SummaryView summary={summary} device={device} onAgain={() => setPhase("setup")} />;
 
   return (
     <div
-      className="fixed inset-0 select-none overflow-hidden bg-[#A9CF8A]"
+      className="fixed inset-0 select-none overflow-hidden bg-[#9CC37E]"
       style={{ touchAction: "none", WebkitTouchCallout: "none", WebkitUserSelect: "none" }}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <div
-        ref={wrapRef}
-        className="absolute inset-0"
-        onPointerDown={onPointer}
-        onPointerMove={onPointer}
-        onPointerUp={onPointer}
-        onPointerCancel={onPointer}
-      >
-        <canvas ref={canvasRef} className="block h-full w-full" aria-label="Sân tập nhìn từ trên xuống" />
+      <div ref={wrapRef} className="absolute inset-0">
+        {view === "3d" && (
+          <SafeCanvas
+            className="h-full w-full"
+            label="Sân sa hình 3D, camera sau lưng xe"
+            fov={60}
+            fallback={<FallbackTo2D onSwitch={() => setView("2d")} />}
+            onLowPerformance={() => setLowPerf(true)}
+          >
+            <SaScene3D session={session} course={course} reducedMotion={reduced} />
+          </SafeCanvas>
+        )}
       </div>
-      <div ref={(el) => void (hud.current.flash = el)} className="pointer-events-none absolute inset-0 border-[10px] border-danger opacity-0 transition-opacity" />
+      {/* 2D: toàn sân (chế độ 2D) hoặc bản đồ nhỏ (chế độ 3D) */}
+      <canvas
+        ref={canvas2d}
+        aria-label={view === "2d" ? "Toàn sân nhìn từ trên xuống" : "Bản đồ nhỏ"}
+        className={
+          view === "2d"
+            ? "absolute inset-0 h-full w-full"
+            : "pointer-events-none absolute right-2 top-16 h-27.5 w-42.5 rounded-xl border-2 border-white/70 bg-[#9CC37E] shadow sm:h-35 sm:w-53.75"
+        }
+      />
+      <div ref={(el) => void (hud.current.flash = el)} className="pointer-events-none absolute inset-0 border-10 border-danger opacity-0 transition-opacity" />
 
-      {/* HUD trên */}
+      {/* HUD */}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 text-white">
         <div className="rounded-xl bg-ink/75 px-3 py-1.5 tabular-nums">
           <span ref={(el) => void (hud.current.speed = el)} className="text-2xl font-extrabold">
             0
           </span>{" "}
           km/h · <span ref={(el) => void (hud.current.time = el)}>0:00</span>
-          <div className="mt-1 h-2 w-28 overflow-hidden rounded-full bg-white/25" title="Thăng bằng">
+          <div className="mt-1 h-2 w-28 overflow-hidden rounded-full bg-white/25" title="Chòng chành">
             <div ref={(el) => void (hud.current.balance = el)} className="h-full w-0 rounded-full" />
           </div>
           <span className="text-[11px] opacity-80">Chòng chành</span>
         </div>
         <div className="flex flex-col items-center gap-1">
+          <span ref={(el) => void (hud.current.section = el)} className="rounded-lg bg-ink/75 px-3 py-1 text-sm font-extrabold empty:hidden" />
           <div className="flex items-center gap-3 rounded-xl bg-ink/75 px-3 py-1 text-xl font-extrabold">
             <span ref={(el) => void (hud.current.sigL = el)} className="text-[#FFB000] opacity-25">
               ◀
@@ -532,16 +484,16 @@ export default function SaHinhLab() {
             </span>
           </div>
           <span ref={(el) => void (hud.current.look = el)} className="rounded-lg bg-ink/60 px-2 text-sm font-bold empty:hidden" />
-          <div ref={(el) => void (hud.current.oneHand = el)} hidden className="rounded-xl bg-danger px-4 py-2 text-lg font-extrabold">
-            Hai tay trên tay lái!
-          </div>
           <div
             ref={(el) => void (hud.current.toast = el)}
             hidden
-            className="max-w-xs rounded-xl px-3 py-1.5 text-center text-sm font-bold data-[tone=danger]:bg-danger data-[tone=info]:bg-info data-[tone=warn]:bg-[#B45309]"
+            className="max-w-xs rounded-xl px-3 py-1.5 text-center text-sm font-bold data-[tone=danger]:bg-danger data-[tone=ok]:bg-safe data-[tone=warn]:bg-[#B45309]"
           />
         </div>
         <div className="pointer-events-auto flex gap-1">
+          <IconBtn label={view === "3d" ? "Nhìn toàn sân (2D)" : "Nhìn sau lưng xe (3D)"} onClick={() => setView(view === "3d" ? "2d" : "3d")}>
+            {view === "3d" ? <MapIcon className="size-5" /> : <Box className="size-5" />}
+          </IconBtn>
           <IconBtn label={muted ? "Bật âm thanh" : "Tắt âm thanh"} onClick={() => ((audio.current.muted = !muted), setMuted(!muted))}>
             {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
           </IconBtn>
@@ -551,22 +503,23 @@ export default function SaHinhLab() {
         </div>
       </div>
 
-      {/* Tay nắm (bàn phím / tay cầm) + bàn phím ảo */}
-      {device !== "touch" && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-1 p-2">
-          <div className="flex gap-2 text-sm font-bold text-white">
-            <span ref={(el) => void (hud.current.gripL = el)} className="rounded-lg bg-ink/70 px-2 py-1 data-[on=true]:bg-safe">
-              Tay trái
-            </span>
-            <span ref={(el) => void (hud.current.gripR = el)} className="rounded-lg bg-ink/70 px-2 py-1 data-[on=true]:bg-safe">
-              Tay phải
-            </span>
-          </div>
-          {device === "keyboard" && showKeys && <VirtualKeys refs={keyEls} />}
-        </div>
+      {device === "touch" && <TouchPad hold={hold.current} />}
+      {device === "keyboard" && (
+        <p className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-ink/70 px-3 py-1 text-xs font-bold text-white">
+          ↑ ga · ↓ phanh · ← → lái (đứng yên: ngoái đầu) · Q / E xi nhan · Cách: còi · Esc: tạm dừng
+        </p>
+      )}
+      {lowPerf && view === "3d" && (
+        <button
+          type="button"
+          onClick={() => setView("2d")}
+          className="absolute bottom-14 left-1/2 -translate-x-1/2 rounded-xl bg-primary px-3 py-2 text-sm font-bold text-ink shadow"
+        >
+          Máy hơi chậm – bấm để chuyển sang nhìn toàn sân (2D)
+        </button>
       )}
       <p
-        className={`pointer-events-none absolute bottom-1 text-[10px] leading-tight text-ink/70 ${device === "touch" ? "left-1/2 w-[26%] -translate-x-1/2 text-center" : "left-2 max-w-[40%]"}`}
+        className={`pointer-events-none absolute text-[10px] leading-tight text-ink/80 ${device === "touch" ? "left-2 top-[5.6rem] max-w-[24%]" : "bottom-1 left-2 max-w-[30%]"}`}
       >
         Hình sân mô phỏng gần đúng · {SA_DISCLAIMER}
       </p>
@@ -576,28 +529,12 @@ export default function SaHinhLab() {
           <div className="card grid max-w-md gap-3 p-5 text-center">
             <h2 className="text-xl">Tạm dừng</h2>
             {pauseReason && <p>{pauseReason}</p>}
-            <div className="grid gap-2 text-left text-sm">
-              <label className="flex items-center gap-2">
-                <input type="checkbox" checked={headingUp} onChange={(e) => setHeadingUp(e.target.checked)} /> Màn hình xoay theo hướng xe
-              </label>
-              <label className="flex items-center gap-2">
-                Thu phóng
-                <input type="range" min={0.7} max={1.4} step={0.05} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} className="flex-1" />
-              </label>
-              {device === "keyboard" && (
-                <label className="flex items-center gap-2">
-                  <input type="checkbox" checked={showKeys} onChange={(e) => setShowKeys(e.target.checked)} /> Hiện bàn phím hướng dẫn
-                </label>
-              )}
-              {device === "touch" && <PracticeOptions sensitivity={sensitivity} setSensitivity={setSensitivity} inverted={inverted} setInverted={setInverted} />}
-            </div>
-            {device === "touch" && <p className="text-sm text-muted">Bấm Chạy tiếp ở tư thế cầm máy thẳng – máy hiệu chỉnh lại vị trí thẳng.</p>}
             <div className="flex flex-wrap justify-center gap-2">
               <Button onClick={resume}>
                 <Play className="size-5" aria-hidden /> Chạy tiếp
               </Button>
               <Button variant="secondary" onClick={() => void finish()}>
-                <X className="size-5" aria-hidden /> Kết thúc buổi thử
+                <X className="size-5" aria-hidden /> Kết thúc lượt
               </Button>
             </div>
           </div>
@@ -607,6 +544,76 @@ export default function SaHinhLab() {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Nút cảm ứng kiểu game đua xe: mỗi ngón một nút, giữ = bấm (đa điểm chạm)
+// ---------------------------------------------------------------------------
+function PadButton({ hold, action, label, className, children }: { hold: HoldAdapter; action: KeyAction; label: string; className: string; children: ReactNode }) {
+  const up = (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.currentTarget.dataset.on = "false";
+    hold.release(`p${e.pointerId}`);
+  };
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onPointerDown={(e) => {
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        e.currentTarget.dataset.on = "true";
+        hold.press(action, `p${e.pointerId}`);
+      }}
+      onPointerUp={up}
+      onPointerCancel={up}
+      onLostPointerCapture={up}
+      className={`pointer-events-auto flex select-none items-center justify-center rounded-2xl border-2 border-white/70 font-extrabold text-white shadow-lg data-[on=true]:scale-95 data-[on=true]:border-primary ${className}`}
+      style={{ touchAction: "none" }}
+    >
+      {children}
+    </button>
+  );
+}
+
+function TouchPad({ hold }: { hold: HoldAdapter }) {
+  return (
+    <>
+      <div className="pointer-events-none absolute bottom-3 left-3 flex gap-3">
+        <PadButton hold={hold} action="steerLeft" label="Lái trái" className="size-20 bg-ink/55">
+          <ArrowBigLeft className="size-10" />
+        </PadButton>
+        <PadButton hold={hold} action="steerRight" label="Lái phải" className="size-20 bg-ink/55">
+          <ArrowBigRight className="size-10" />
+        </PadButton>
+      </div>
+      <div className="pointer-events-none absolute bottom-3 right-3 flex items-end gap-3">
+        <PadButton hold={hold} action="brake" label="Phanh" className="size-20 bg-danger/75 text-sm">
+          <span className="flex flex-col items-center">
+            <ArrowBigDown className="size-7" />
+            PHANH
+          </span>
+        </PadButton>
+        <PadButton hold={hold} action="throttle" label="Ga" className="h-28 w-20 bg-safe/80 text-sm">
+          <span className="flex flex-col items-center">
+            <ArrowBigUp className="size-8" />
+            GA
+          </span>
+        </PadButton>
+      </div>
+      <div className="pointer-events-none absolute bottom-28 left-3 flex gap-2">
+        <PadButton hold={hold} action="signalLeft" label="Xi nhan trái" className="h-12 w-14 bg-ink/55 text-[#FFB000]">
+          ◀
+        </PadButton>
+        <PadButton hold={hold} action="horn" label="Còi" className="h-12 w-14 bg-ink/55">
+          <Megaphone className="size-5" />
+        </PadButton>
+        <PadButton hold={hold} action="signalRight" label="Xi nhan phải" className="h-12 w-14 bg-ink/55 text-[#FFB000]">
+          ▶
+        </PadButton>
+      </div>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
 function Shell({ children }: { children: ReactNode }) {
   // min-h-full + justify-center trong khung cuộn: màn thấp (điện thoại cầm ngang) vẫn cuộn được lên tới đầu trang
   return (
@@ -625,122 +632,75 @@ function IconBtn({ label, onClick, children }: { label: string; onClick: () => v
 }
 
 function Kbd({ children }: { children: ReactNode }) {
-  return <kbd className="inline-flex min-w-8 items-center justify-center rounded-md border-2 border-ink/20 border-b-4 bg-white px-1.5 font-mono font-bold">{children}</kbd>;
+  return <kbd className="inline-flex min-w-9 items-center justify-center rounded-md border-2 border-ink/20 border-b-4 bg-white px-1.5 font-mono font-bold">{children}</kbd>;
+}
+
+function FallbackTo2D({ onSwitch }: { onSwitch: () => void }) {
+  return (
+    <div className="flex h-full items-center justify-center bg-cream p-6 text-center">
+      <div className="grid gap-3">
+        <p>Máy này không chạy được hình 3D.</p>
+        <Button onClick={onSwitch}>Chơi ở chế độ nhìn toàn sân (2D)</Button>
+      </div>
+    </div>
+  );
 }
 
 export function ImeWarning() {
   return (
-    <p className="rounded-xl bg-danger-soft p-3 text-sm font-bold text-danger-ink">
-      Có vẻ bộ gõ tiếng Việt (Unikey / EVKey…) đang bật chế độ gõ dấu – các phím W, S, A, D có thể bị biến thành chữ có dấu. Hãy chuyển bộ gõ sang
-      “E” (tiếng Anh) trước khi chơi.
+    <p className="max-w-xl rounded-xl bg-danger-soft p-3 text-sm font-bold text-danger-ink">
+      Có vẻ bộ gõ tiếng Việt (Unikey / EVKey…) đang bật chế độ gõ dấu – phím W, S, A, D, Q, E có thể bị biến thành chữ có dấu. Chuyển bộ gõ sang “E”
+      (tiếng Anh) hoặc dùng các phím mũi tên.
     </p>
   );
 }
 
 export function KeyGuide() {
-  const groups: { hand: "left" | "right"; title: string }[] = [
-    { hand: "left", title: "Tay trái" },
-    { hand: "right", title: "Tay phải" },
-  ];
   return (
-    <div className="grid gap-3 text-left sm:grid-cols-2">
-      {groups.map((g) => (
-        <ul key={g.hand} className="grid content-start gap-1 rounded-2xl bg-white p-3">
-          <li className="font-bold">{g.title}</li>
-          {(Object.keys(KEY_LABELS) as KeyAction[])
-            .filter((a) => KEY_LABELS[a].hand === g.hand)
-            .map((a) => (
-              <li key={a} className="flex items-center gap-2 text-sm">
-                <Kbd>{KEY_LABELS[a].key}</Kbd> {KEY_LABELS[a].text}
-              </li>
-            ))}
-        </ul>
+    <ul className="grid max-w-xl gap-1.5 rounded-2xl bg-white p-4 text-left sm:grid-cols-2">
+      {(Object.keys(KEY_LABELS) as KeyAction[]).map((a) => (
+        <li key={a} className="flex items-center gap-2 text-sm">
+          <Kbd>{KEY_LABELS[a].key}</Kbd> {KEY_LABELS[a].text}
+        </li>
       ))}
-    </div>
+      <li className="text-sm text-muted sm:col-span-2">Dùng được cả W A S D thay cho phím mũi tên. Esc: tạm dừng.</li>
+    </ul>
   );
 }
 
-function VirtualKeys({ refs }: { refs: React.MutableRefObject<Partial<Record<KeyAction, HTMLElement | null>>> }) {
-  const rows: KeyAction[][] = [
-    ["signalLeft", "signalRight", "lookLeft", "lookRight"],
-    ["steerLeft", "signalOff", "steerRight", "leftGrip", "rightGrip", "throttle", "frontBrake"],
-    ["rearBrake", "horn"],
-  ];
+export function TouchGuide() {
   return (
-    <div className="grid gap-1 rounded-xl bg-ink/60 p-1.5" aria-hidden>
-      {rows.map((r, i) => (
-        <div key={i} className="flex justify-center gap-1">
-          {r.map((a) => (
-            <span
-              key={a}
-              ref={(el) => void (refs.current[a] = el)}
-              title={KEY_LABELS[a].text}
-              className={`inline-flex h-8 items-center justify-center rounded-md bg-white/85 px-2 font-mono text-xs font-bold text-ink data-[on=true]:bg-primary ${a === "horn" ? "w-40" : "min-w-8"}`}
-            >
-              {KEY_LABELS[a].key}
-            </span>
-          ))}
-        </div>
-      ))}
-    </div>
+    <ul className="grid gap-1 rounded-2xl bg-white p-4 text-sm">
+      <li>
+        <strong>Tay trái:</strong> giữ ◀ ▶ để lái (đứng yên: ngoái đầu quan sát)
+      </li>
+      <li>
+        <strong>Tay phải:</strong> giữ GA để chạy, giữ PHANH để dừng
+      </li>
+      <li>
+        <strong>Phía trên nút lái:</strong> xi nhan trái / phải (bấm lại để tắt), còi
+      </li>
+    </ul>
   );
 }
 
-function TiltMeter({ angle, zero }: { angle: number | null; zero: number | null }) {
-  const deg = angle === null ? null : ((angle - (zero ?? 0)) * 180) / Math.PI;
-  return (
-    <div className="mx-auto flex h-16 w-40 items-center justify-center rounded-2xl bg-white" aria-live="polite">
-      {deg === null ? (
-        <span className="text-sm text-muted">Đang đọc cảm biến…</span>
-      ) : (
-        <span className="inline-block h-2 w-28 rounded-full bg-ink" style={{ transform: `rotate(${Math.max(-60, Math.min(60, deg))}deg)` }} />
-      )}
-    </div>
-  );
-}
-
-function PracticeOptions(p: { sensitivity: number; setSensitivity: (n: number) => void; inverted: boolean; setInverted: (b: boolean) => void }) {
-  return (
-    <details className="rounded-xl bg-white p-3 text-left text-sm">
-      <summary className="cursor-pointer font-bold">Tuỳ chỉnh (chế độ luyện tập)</summary>
-      <label className="mt-2 flex items-center gap-2">
-        Độ nhạy nghiêng
-        <input
-          type="range"
-          min={12}
-          max={40}
-          step={1}
-          value={52 - p.sensitivity}
-          onChange={(e) => p.setSensitivity(52 - Number(e.target.value))}
-          className="flex-1"
-        />
-      </label>
-      <p className="text-muted">Nghiêng {p.sensitivity}° là lái hết cỡ (chuẩn {CONTROL.tiltFullDeg}°).</p>
-      <label className="mt-2 flex items-center gap-2">
-        <input type="checkbox" checked={p.inverted} onChange={(e) => p.setInverted(e.target.checked)} /> Đảo chiều nghiêng (nếu nghiêng phải mà xe rẽ trái)
-      </label>
-    </details>
-  );
-}
-
-function Summary({ summary, device, onAgain }: { summary: { stats: TrialStats; fps: number | null; saved: boolean | null }; device: DeviceKind; onAgain: () => void }) {
+function SummaryView({ summary, device, onAgain }: { summary: Summary; device: DeviceKind; onAgain: () => void }) {
   const s = summary.stats;
   const rows: [string, string][] = [
+    ["Kết quả", summary.finishedSec === null ? "Chưa về đích" : `Về đích sau ${Math.round(summary.finishedSec)} giây`],
     ["Thiết bị", DEVICE_NAME[device]],
-    ["Thời gian", `${Math.round(s.durationSec)} giây (đang chạy ${Math.round(s.movingSec)} giây)`],
     ["Quãng đường", `${Math.round(s.distanceM)} m · nhanh nhất ${Math.round(s.maxSpeedKmh)} km/h`],
-    ["Cảnh báo “Hai tay trên tay lái”", `${s.oneHandWarnings} lần (thành lỗi: ${s.oneHandFaults})`],
-    ["Mất thăng bằng", `${s.footDowns} lần chạm chân · ${s.falls} lần đổ xe`],
     ["Bánh xe chạm vạch", `${s.lineTouches} lần`],
+    ["Mất thăng bằng", `${s.footDowns} lần chạm chân · ${s.falls} lần đổ xe`],
     ["Còi · xi nhan · ngoái đầu", `${s.horns} · ${s.signals} · ${s.looks}`],
     ["Thời gian làm quen", s.familiarSec === null ? `chưa có đoạn ${CONTROL.familiarCleanSec} giây chạy “sạch”` : `${Math.round(s.familiarSec)} giây`],
     ["Khung hình / giây", summary.fps === null ? "—" : `${Math.round(summary.fps)}`],
   ];
   return (
     <Shell>
-      <p className="text-sm font-bold uppercase tracking-wide text-muted">Sa hình A1 · Bản thử điều khiển</p>
-      <h1 className="text-2xl">Kết quả buổi thử</h1>
-      <p className="max-w-md text-sm text-muted">Bản thử CHƯA chấm điểm theo Thông tư – chỉ ghi lại để thầy cô xem cảm giác điều khiển có dễ dùng không.</p>
+      <p className="text-sm font-bold uppercase tracking-wide text-muted">Sa hình A1 · Bản thử</p>
+      <h1 className="text-2xl">Kết quả lượt chạy</h1>
+      <p className="max-w-md text-sm text-muted">Bản thử CHƯA chấm điểm theo Thông tư – chỉ để thầy cô xem cách điều khiển có dễ dùng không.</p>
       <dl className="card grid w-full max-w-lg gap-1 p-4 text-left text-sm">
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between gap-3 border-b border-line py-1 last:border-0">

@@ -79,9 +79,10 @@ Thông số tốc độ, khoảng cách trong mô phỏng là **thông số trò
 
 **Sa hình A1 · GĐ1 – bản thử điều khiển** (`src/game/sahinh/*`, `src/pages/SaHinh/*`, `027_sa_hinh_trial.sql`):
 - Lõi thuần TypeScript, tất định (bước 1/60 s, `fmath.ts` chỉ dùng phép tính IEEE cơ bản – không Math.sin/atan2 – để server
-  chạy lại chuỗi lệnh ở GĐ3 cho cùng kết quả). Lệnh điều khiển chung (`commands.ts`, lượng tử hoá + ghi chuỗi lệnh nén) do 3 bộ
-  chuyển đổi tạo ra: `touch.ts` (nghiêng + ngón cái trượt), `keyboard.ts` (F/J), `gamepad.ts`. Vật lý `physics.ts`, lượt chạy
-  `session.ts` (lỗi lái một tay, chạm vạch, số liệu buổi thử). Mọi ngưỡng ở `config.ts`.
+  chạy lại chuỗi lệnh ở GĐ3 cho cùng kết quả). Lệnh điều khiển chung (`commands.ts`, lượng tử hoá + ghi chuỗi lệnh nén) do
+  `keyboard.ts` (`HoldAdapter`: phím mũi tên / WASD và nút cảm ứng), `touch.ts` (nghiêng – tuỳ chọn), `gamepad.ts` tạo ra.
+  Sân 4 bài `course.ts` (`EXAM_COURSE` trong `config.ts`, gần đúng), vật lý `physics.ts`, lượt chạy `session.ts`; vẽ 3D
+  `Scene3D.tsx` (camera sau lưng xe), 2D `render2d.ts` (toàn sân + bản đồ nhỏ).
 - `sa_trial_log` (khách gọi được, kiểm khoảng giá trị, giới hạn theo IP đã băm) lưu số liệu ẩn danh; `admin_sa_trials` (quyền "stats" + 2 lớp).
 
 **Chơi nhanh · GĐ-E – quản trị người dùng + thống kê** (`026_admin_users_stats.sql`; `src/pages/Admin/Users.tsx`,

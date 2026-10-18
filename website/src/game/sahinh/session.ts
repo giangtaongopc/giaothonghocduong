@@ -2,7 +2,7 @@
 // chạm vạch, ngoái đầu, xi nhan, còi; gom số liệu buổi thử (ẩn danh). Không phụ thuộc React / DOM.
 import { CommandRecorder, type ControlCommand, type DeviceKind, type Look, quantize, type Signal } from "./commands";
 import { CONTROL, PHYSICS, SA_ENGINE_VERSION, STEP_DT } from "./config";
-import { type Course, wheelOnLine } from "./course";
+import { type Course, inFinish, sectionAt, wheelOnLine } from "./course";
 import { type BikeState, frontWheel, newBike, standUp, stepBike } from "./physics";
 
 /** Theo dõi lỗi "lái một tay" (mục 2.4): xe đang chạy mà nhả một tay nắm > 0,5 s → cảnh báo; > 1,5 s → lỗi. */
@@ -43,9 +43,11 @@ export type SessionEvent =
   | { kind: "lineTouch"; wheel: "front" | "rear" }
   | { kind: "bumps"; on: boolean }
   | { kind: "look"; side: "left" | "right" }
-  | { kind: "signal"; signal: Signal };
+  | { kind: "signal"; signal: Signal }
+  | { kind: "section"; id: 1 | 2 | 3 | 4 | null; name: string | null }
+  | { kind: "finish"; sec: number };
 
-/** Số liệu buổi thử (đặc tả GĐ1) – ẩn danh, không có tên / tài khoản. */
+/** Số liệu buổi thử (đặc tả GĐ1) – ẩn danh, không có tên / tài khoản. Bàn phím / nút bấm: không có lỗi "một tay". */
 export interface TrialStats {
   engine: number;
   device: DeviceKind;
@@ -76,6 +78,10 @@ export class SaSession {
   signal: Signal = "off";
   horn = false;
   look: { side: "left" | "right"; until: number } | null = null;
+  /** Bài đang chạy (1–4) theo vị trí xe; null = ngoài các bài */
+  section: 1 | 2 | 3 | 4 | null = null;
+  /** Giây lúc qua vạch đích (null = chưa về đích) */
+  finishedAt: number | null = null;
   /** Lệnh vừa dùng ở bước trước (đã lượng tử hoá) */
   last: ControlCommand | null = null;
   private prevLookCmd: Look = null;
@@ -196,6 +202,17 @@ export class SaSession {
       this.stats.oneHandFaults += 1;
       this.emit({ kind: "oneHandFault" });
     } else if (r === "clear") this.emit({ kind: "oneHandClear" });
+
+    // ---- Bài đang chạy, về đích ----
+    const sec = sectionAt(this.course, b.x, b.y);
+    if ((sec?.id ?? null) !== this.section) {
+      this.section = sec?.id ?? null;
+      this.emit({ kind: "section", id: this.section, name: sec?.name ?? null });
+    }
+    if (this.finishedAt === null && this.stats.movingSec > 0 && inFinish(this.course, b.x, b.y)) {
+      this.finishedAt = this.t;
+      this.emit({ kind: "finish", sec: this.t });
+    }
 
     // ---- Bánh xe chạm vạch (cùng một lần chạm liên tục chỉ tính một lần) ----
     const fw = frontWheel(b);

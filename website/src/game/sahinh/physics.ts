@@ -6,7 +6,7 @@
 // Tất định: chỉ dùng fsin / fcos / sqrt (xem fmath.ts), không có số ngẫu nhiên.
 import type { ControlCommand } from "./commands";
 import { PHYSICS } from "./config";
-import { type Course, inStart, onBumps, onPavement } from "./course";
+import { type Course, inFinish, inStart, onBumps, onPavement } from "./course";
 import { approach, clamp, fcos, fsin, ftan } from "./fmath";
 
 export interface BikeState {
@@ -118,13 +118,13 @@ export function stepBike(b: BikeState, cmd: ControlCommand, dt: number, course: 
     ev.push({ kind: "footDown", reason: "balance" });
   }
 
-  // Đang chạy mà dừng hẳn ngoài ô xuất phát = phải chống chân xuống đất
+  // Đang chạy mà dừng hẳn ngoài ô xuất phát / kết thúc = phải chống chân xuống đất
   if (b.v > p.movingSpeed) b.wasMoving = true;
   else if (b.v < p.stopSpeed && b.wasMoving) {
     b.wasMoving = false;
     b.v = 0;
     b.risk = 0;
-    if (!inStart(course, b.x, b.y)) ev.push({ kind: "footDown", reason: "stop" });
+    if (!inStart(course, b.x, b.y) && !inFinish(course, b.x, b.y)) ev.push({ kind: "footDown", reason: "stop" });
   }
   return ev;
 }
