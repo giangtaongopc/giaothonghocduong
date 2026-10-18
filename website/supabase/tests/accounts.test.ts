@@ -87,7 +87,9 @@ describe("năm sinh + khu vực", () => {
     const [req] = await db.su<{ id: string }>("select id from public.birth_year_requests where user_id = $1", [U.by]);
     expect(await err(as("by"), "select public.admin_decide_birth_year($1, true)", [req.id])).toMatch(/not admin/);
     U.admin = await db.user("qt@x.vn", "super_admin", "Quản trị");
-    await one(as("admin"), "select public.admin_decide_birth_year($1, true, 'Đã gọi xác minh')", [req.id]);
+    // GĐ-E (026): duyệt cần đăng nhập 2 lớp
+    expect(await err(as("admin"), "select public.admin_decide_birth_year($1, true, 'Đã gọi xác minh')", [req.id])).toMatch(/mfa_required/);
+    await one({ id: U.admin, aal: "aal2" }, "select public.admin_decide_birth_year($1, true, 'Đã gọi xác minh')", [req.id]);
     expect((await status("by")).birth_year).toBe(y - 21);
   });
 
