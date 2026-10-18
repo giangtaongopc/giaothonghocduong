@@ -1,40 +1,66 @@
-// /choi-nhanh/phong/:id – MÀN HÌNH CHÍNH của chủ phòng (nên mở trên máy chiếu): mã 6 số + QR, người vào theo thời gian
-// thực (bấm tên để mời ra), khoá phòng, Bắt đầu (tự khoá) → câu chung lớn + đồng hồ + số người đã trả lời → đáp án + số
-// người chọn từng phương án + top 5 → Câu tiếp → bục 1–2–3. Chủ phòng không cần đăng nhập ("vé chủ phòng" trên máy này).
+// /choi-nhanh/phong/:id – MÀN HÌNH CHÍNH của chủ phòng (nên mở trên máy chiếu): mã 6 số + QR + link mời ngắn (Sao chép /
+// Ẩn mã – như quiz.com), người vào theo thời gian thực (bấm tên để mời ra), khoá phòng, "Tham gia trên máy này" (chủ phòng
+// cũng là người chơi: tự đặt biệt danh hoặc dùng tên trong hồ sơ), Bắt đầu (tự khoá) → câu chung lớn + đồng hồ + số người
+// đã trả lời (chủ phòng đã tham gia thì bấm trả lời ngay trên màn hình này) → đáp án + số người chọn từng phương án + top 5
+// → Câu tiếp → bục 1–2–3. Chủ phòng không cần đăng nhập ("vé chủ phòng" trên máy này).
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { FastForward, Flag, Lock, LockOpen, Play, Square, Users, X } from "lucide-react";
+import { Check, Copy, Eye, EyeOff, FastForward, Flag, Lock, LockOpen, Play, Square, UserPlus, Users, X } from "lucide-react";
 import QRCode from "qrcode";
 import { Button, Container, Notice, Spinner } from "@/components/ui";
 import { ApiError } from "@/lib/api";
-import { hostState, loadTicket, roomClose, roomKick, roomLock, roomNext, roomStart, type HostState } from "@/lib/quickApi";
-import { QuestionView, BlockShape } from "@/contest/ui/QuestionView";
+import {
+  ANSWER_ERRORS,
+  hostState,
+  loadTicket,
+  playerState,
+  roomAnswer,
+  roomClose,
+  roomKick,
+  roomLock,
+  roomNext,
+  roomStart,
+  type HostState,
+  type PlayerState,
+} from "@/lib/quickApi";
+import { QuestionView, BlockShape, type SendState } from "@/contest/ui/QuestionView";
 import { useServerClock } from "@/contest/clock";
-import { useNow, useQuickLive, useQuickMediaUrl, useRoundTimers } from "@/quick/hooks";
+import type { ContestResponse } from "@/contest/types";
+import { idemFor, useNow, useQuickLive, useQuickMediaUrl, useRoundTimers } from "@/quick/hooks";
 import { modeTitle } from "@/quick/modes";
 import { Podium } from "@/quick/Podium";
+import { JoinForm } from "@/quick/JoinForm";
 
 const BAR = ["bg-[#c62828]", "bg-[#1565c0]", "bg-primary", "bg-[#2e7d32]"];
 
 export default function QuickHost() {
   const { id = "" } = useParams();
   const [ticket] = useState(() => loadTicket("host", id));
+  // Chủ phòng tham gia chơi trên chính máy này (vé người chơi riêng)
+  const [pTicket, setPTicket] = useState(() => loadTicket("player", id));
   const [st, setSt] = useState<HostState | null>(null);
+  const [me, setMe] = useState<PlayerState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [qr, setQr] = useState<string | null>(null);
+  const [hideCode, setHideCode] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [joining, setJoining] = useState(false);
+  const [send, setSend] = useState<SendState>("idle");
   const now = useNow();
   useServerClock();
 
   const reload = useCallback(async () => {
     if (!ticket) return;
     try {
-      setSt(await hostState(id, ticket));
+      const [h, p] = await Promise.all([hostState(id, ticket), pTicket ? playerState(id, pTicket).catch(() => null) : Promise.resolve(null)]);
+      setSt(h);
+      setMe(p);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Chưa tải được phòng.");
     }
-  }, [id, ticket]);
+  }, [id, ticket, pTicket]);
   useEffect(() => {
     void reload();
   }, [reload]);
@@ -42,9 +68,10 @@ export default function QuickHost() {
   // Đang trả lời: hỏi lại thường hơn để thấy số người đã trả lời (máy chủ không phát tin cho từng câu trả lời)
   useQuickLive(st?.room.channel ?? null, () => void reload(), answering ? 1500 : 4000);
   useRoundTimers(st?.round, () => void reload());
+  useEffect(() => setSend("idle"), [st?.round?.round_id]);
   const mediaUrl = useQuickMediaUrl("host", id, ticket, st?.round);
 
-  const joinUrl = st ? `${window.location.origin}/choi-nhanh/vao?ma=${st.room.code}` : "";
+  const joinUrl = st ? `${window.location.origin}/vao/${st.room.code}` : "";
   useEffect(() => {
     if (!joinUrl) return;
     void QRCode.toDataURL(joinUrl, { margin: 1, width: 360, color: { dark: "#1F2A44", light: "#FFFFFF" } }).then(setQr);
@@ -64,11 +91,43 @@ export default function QuickHost() {
     }
   }
 
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(joinUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.prompt("Chép link mời này:", joinUrl);
+    }
+  }
+
+  async function answer(r: ContestResponse) {
+    const round = me?.round;
+    if (!round || !pTicket || send !== "idle") return;
+    setSend("sending");
+    const idem = idemFor(round.round_id);
+    for (let k = 0; k < 4; k++) {
+      try {
+        const res = await roomAnswer(id, pTicket, round.round_id, idem, r);
+        if (!res.ok) {
+          setSend("idle");
+          setMsg(res.error ? ANSWER_ERRORS[res.error] : "Chưa gửi được.");
+        } else setSend("sent");
+        void reload();
+        return;
+      } catch {
+        await new Promise((ok) => setTimeout(ok, 600 * (k + 1)));
+      }
+    }
+    setSend("idle");
+    setMsg("Mất kết nối – kiểm tra mạng rồi bấm lại (không bị ghi trùng).");
+  }
+
   if (!ticket) {
     return (
       <Container className="max-w-xl py-10">
         <Notice tone="warn" title="Máy này không phải máy tạo phòng">
-          Màn hình chính chỉ mở được trên trình duyệt đã tạo phòng.{" "}
+          Màn hình chính chỉ mở được trên trình duyệt đã tạo phòng. Muốn chơi thì vào bằng mã phòng.{" "}
           <Link to="/choi-nhanh" className="font-bold underline underline-offset-4">
             Về Chơi nhanh
           </Link>
@@ -88,10 +147,19 @@ export default function QuickHost() {
       <Container className="grid gap-6 py-6 lg:grid-cols-[1fr_1fr]">
         <section className="card grid place-items-center gap-3 p-6 text-center">
           <p className="font-bold text-muted">Vào giaothonghocduong.com → Chơi nhanh → nhập mã</p>
-          <p className="font-mono text-6xl font-black tracking-[0.2em] sm:text-7xl" aria-label={`Mã phòng ${room.code.split("").join(" ")}`}>
-            {room.code}
+          <p className="font-mono text-6xl font-black tracking-[0.2em] sm:text-7xl" aria-label={hideCode ? "Mã phòng đang ẩn" : `Mã phòng ${room.code.split("").join(" ")}`}>
+            {hideCode ? "••••••" : room.code}
           </p>
-          {qr && <img src={qr} alt="Mã QR vào phòng" className="size-56 rounded-2xl" />}
+          <div className="flex flex-wrap justify-center gap-2">
+            <button type="button" onClick={() => void copyLink()} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-cream px-4 font-bold hover:bg-primary-soft">
+              {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />} {copied ? "Đã chép link" : "Sao chép link mời"}
+            </button>
+            <button type="button" onClick={() => setHideCode((h) => !h)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-cream px-4 font-bold hover:bg-primary-soft">
+              {hideCode ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />} {hideCode ? "Hiện mã" : "Ẩn mã"}
+            </button>
+          </div>
+          {qr && !hideCode && <img src={qr} alt="Mã QR vào phòng" className="size-56 rounded-2xl" />}
+          {!hideCode && <p className="break-all text-sm font-bold">{joinUrl.replace(/^https?:\/\//, "")}</p>}
           <p className="text-sm text-muted">
             {modeTitle(room.mode)} · {room.total} câu
           </p>
@@ -109,20 +177,51 @@ export default function QuickHost() {
           {room.locked && <Notice tone="info">Phòng đang khoá – người mới không vào được (người đã vào vẫn vào lại được).</Notice>}
           <ul className="flex flex-wrap gap-2" aria-label="Người trong phòng – bấm để mời ra">
             {st.players.length === 0 && <li className="text-muted">Chưa có ai vào…</li>}
-            {st.players.map((p) => (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => window.confirm(`Mời "${p.nickname}" ra khỏi phòng? Máy đó sẽ không vào lại được phòng này.`) && void act(() => roomKick(id, ticket, p.id))}
-                  className="inline-flex min-h-11 items-center gap-1 rounded-full bg-cream px-4 font-bold hover:bg-danger-soft"
-                  aria-label={`Mời ${p.nickname} ra`}
-                >
-                  {p.nickname} <X className="size-4" aria-hidden />
-                </button>
-              </li>
-            ))}
+            {st.players.map((p) => {
+              const mine = p.id === me?.me.id;
+              return (
+                <li key={p.id}>
+                  {mine ? (
+                    <span className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 font-bold">{p.nickname} (bạn)</span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => window.confirm(`Mời "${p.nickname}" ra khỏi phòng? Máy đó sẽ không vào lại được phòng này.`) && void act(() => roomKick(id, ticket, p.id))}
+                      className="inline-flex min-h-11 items-center gap-1 rounded-full bg-cream px-4 font-bold hover:bg-danger-soft"
+                      aria-label={`Mời ${p.nickname} ra`}
+                    >
+                      {p.nickname} <X className="size-4" aria-hidden />
+                    </button>
+                  )}
+                </li>
+              );
+            })}
           </ul>
+
+          {/* Chủ phòng cũng chơi (như "Join on this device" của quiz.com) */}
+          {!me ? (
+            joining ? (
+              <div className="rounded-2xl border-2 border-line p-4">
+                <p className="mb-3 font-bold">Tham gia chơi trên máy này</p>
+                <JoinForm
+                  fixedCode={room.code}
+                  submitLabel="Tham gia"
+                  onJoined={() => {
+                    setPTicket(loadTicket("player", id));
+                    setJoining(false);
+                  }}
+                />
+              </div>
+            ) : (
+              <Button variant="secondary" disabled={busy || room.locked} onClick={() => setJoining(true)}>
+                <UserPlus className="size-5" aria-hidden /> Tham gia chơi trên máy này
+              </Button>
+            )
+          ) : (
+            <p className="text-sm font-bold text-safe-ink">Bạn tham gia với tên “{me.me.nickname}” – trả lời ngay trên màn hình này.</p>
+          )}
+
           {msg && <Notice tone="warn">{msg}</Notice>}
           <Button size="lg" disabled={busy || st.players.length === 0} onClick={() => void act(() => roomStart(id, ticket))}>
             <Play className="size-5" aria-hidden /> Bắt đầu
@@ -138,7 +237,12 @@ export default function QuickHost() {
     return (
       <Container className="grid max-w-3xl gap-6 py-8">
         <h1 className="text-center text-4xl">Kết quả</h1>
-        <Podium rows={st.ranking} />
+        <Podium rows={st.ranking} me={me?.me.nickname} />
+        {me?.saved?.logged_in && me.saved.can_save && (
+          <Notice tone="safe">
+            Đã lưu {me.saved.points ?? 0} điểm xếp hạng.{me.saved.cap_reached ? " Hôm nay bạn đã chạm trần điểm xếp hạng của ngày." : ""}
+          </Notice>
+        )}
         <Link to="/choi-nhanh" className="text-center font-bold underline underline-offset-4">
           Tạo phòng mới
         </Link>
@@ -151,6 +255,8 @@ export default function QuickHost() {
   const closed = r?.phase === "closed";
   const opts = (r?.options ?? []) as { id: string; text: string }[];
   const totalChoices = st.stats ? Object.values(st.stats.choices).reduce((a, b) => a + b, 0) : 0;
+  // Chủ phòng đã tham gia: dùng màn hình câu của NGƯỜI CHƠI (có câu trả lời / kết quả của mình) để bấm trả lời
+  const myView = me?.round && r && me.round.round_id === r.round_id ? me.round : null;
   return (
     <Container className="grid gap-4 py-4">
       <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
@@ -158,6 +264,7 @@ export default function QuickHost() {
           Mã {room.code} · {modeTitle(room.mode)} · Câu {room.current_idx}/{room.total}
         </span>
         <span className="tabular-nums">
+          {me && `${me.me.nickname}: ${me.me.score} điểm${me.me.rank ? ` · hạng ${me.me.rank}` : ""} · `}
           Đã trả lời {st.answered}/{st.players.length}
         </span>
       </div>
@@ -166,6 +273,8 @@ export default function QuickHost() {
           <p className="text-2xl font-bold">Câu {room.current_idx}</p>
           {r && <p className="text-8xl font-black tabular-nums motion-safe:animate-pulse">{Math.max(1, Math.ceil((Date.parse(r.read_at) - now) / 1000))}</p>}
         </section>
+      ) : myView ? (
+        <QuestionView key={r.round_id} view={myView} nowMs={now} mediaUrl={mediaUrl} watermark={me?.me.nickname} sendState={send} onAnswer={(x) => void answer(x)} />
       ) : (
         <QuestionView key={r.round_id} view={r} nowMs={now} mediaUrl={mediaUrl} />
       )}
@@ -191,7 +300,7 @@ export default function QuickHost() {
       {closed && (
         <ol className="card grid gap-1 p-5" aria-label="Top 5">
           {st.ranking.slice(0, 5).map((x) => (
-            <li key={`${x.rank}-${x.nickname}`} className="flex justify-between text-lg">
+            <li key={`${x.rank}-${x.nickname}`} className={`flex justify-between text-lg ${x.nickname === me?.me.nickname ? "font-black" : ""}`}>
               <span>
                 <b className="inline-block w-8 tabular-nums">{x.rank}.</b> {x.nickname}
               </span>

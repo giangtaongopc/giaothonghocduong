@@ -120,6 +120,8 @@ export const router = createBrowserRouter([
       { path: "choi-nhanh", element: <QuickHome /> },
       { path: "choi-nhanh/mot-minh/:id", element: <QuickSolo /> },
       { path: "choi-nhanh/vao", element: <QuickJoin /> },
+      // Link mời ngắn kiểu quiz.com/724352 (QR + nút "Sao chép link")
+      { path: "vao/:ma", element: <QuickJoin /> },
       { path: "choi-nhanh/p/:id", element: <QuickPlayer /> },
       { path: "choi-nhanh/phong/:id", element: <QuickHost /> },
       { path: "choi", element: <PlayMap /> },

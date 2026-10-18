@@ -63,7 +63,7 @@ export default function QuickHome() {
     e.preventDefault();
     const code = pin.replace(/\D/g, "");
     if (code.length !== 6) return setError("Mã phòng gồm 6 chữ số.");
-    navigate(`/choi-nhanh/vao?ma=${code}`);
+    navigate(`/vao/${code}`);
   }
 
   return (

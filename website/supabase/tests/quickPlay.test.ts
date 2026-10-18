@@ -235,6 +235,23 @@ describe("phòng mã 6 số – trận đấu", () => {
   });
 });
 
+describe("chủ phòng chơi trên chính máy tạo phòng (như 'Join on this device')", () => {
+  it("cùng mã máy với chủ phòng vẫn vào chơi được, trả lời được, vé chủ phòng không đổi", async () => {
+    const dev = randomUUID();
+    const r = await createRoom(dev, "192.0.2.9");
+    const j = await call("anon", "select public.quick_room_join($1, 'Cô chủ phòng', $2)", [r.code, dev]);
+    expect(j).toMatchObject({ ok: true, rejoined: false });
+    const other = await call("anon", "select public.quick_room_join($1, 'Bạn khác', $2)", [r.code, randomUUID()]);
+    await call("anon", "select public.quick_room_start($1, $2)", [r.room_id, r.host_ticket]);
+    const rid = (await call("anon", "select public.quick_room_host_state($1, $2)", [r.room_id, r.host_ticket])).round.round_id;
+    await shiftRound(rid, 3 + 2 + 1);
+    expect((await call("anon", "select public.quick_room_answer($1, $2, $3, $4, '{\"choice\":\"b\"}'::jsonb)", [r.room_id, j.ticket, rid, randomUUID()])).ok).toBe(true);
+    expect((await call("anon", "select public.quick_room_answer($1, $2, $3, $4, '{\"choice\":\"b\"}'::jsonb)", [r.room_id, other.ticket, rid, randomUUID()])).ok).toBe(true);
+    const h = await call("anon", "select public.quick_room_host_state($1, $2)", [r.room_id, r.host_ticket]);
+    expect(h.stats).toMatchObject({ answered: 2, correct: 2 });
+  });
+});
+
 describe("dọn dẹp + quyền", () => {
   it("phòng không ai vào trong 30 phút tự xoá; phòng chơi xong quá 3 giờ tự xoá", async () => {
     const empty = await createRoom(randomUUID(), "192.0.2.3");
