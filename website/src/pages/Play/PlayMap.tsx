@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { Lock, Play, School, House } from "lucide-react";
+import { Bike, Lock, Play, School, House } from "lucide-react";
 import { LEVELS } from "@/game/levels";
-import { Container, Notice, PageHeader, Stars, Badge } from "@/components/ui";
+import { Container, LinkButton, Notice, PageHeader, Stars, Badge } from "@/components/ui";
 import { useProgress } from "@/lib/progress";
 import { useAuth } from "@/lib/auth";
 import { isDemoMode } from "@/lib/supabase";
@@ -99,6 +99,26 @@ export default function PlayMap() {
           <Link to="/choi/lai-xe" className="mt-4 inline-flex min-h-11 items-center gap-2 font-bold underline underline-offset-4">
             Xem hướng dẫn điều khiển và chọn vai
           </Link>
+        </section>
+
+        {/* Sa hình A1 – GĐ1 bản thử điều khiển (chưa chấm theo Thông tư, chưa xếp hạng) */}
+        <section className="mt-6 rounded-[var(--radius-card)] border-2 border-dashed border-ink/20 bg-cream p-5 md:p-6" aria-labelledby="sa-hinh-a1">
+          <Badge tone="info">Bản thử điều khiển</Badge>
+          <h2 id="sa-hinh-a1" className="mt-2 text-2xl">
+            Sa hình A1: thử cảm giác điều khiển xe máy
+          </h2>
+          <p className="mt-1 text-muted">
+            Lái bằng nghiêng điện thoại (cầm ngang như ghi đông), bàn phím hoặc tay cầm game qua đường thẳng, hình số 8, đường gồ ghề. Đang thử để chọn
+            cách điều khiển dễ dùng nhất – chưa chấm điểm theo bài thi, chưa có bảng xếp hạng.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <LinkButton to="/sa-hinh-a1">
+              <Bike className="size-5" aria-hidden /> Vào Sa hình A1
+            </LinkButton>
+            <LinkButton to="/sa-hinh-a1/kiem-tra-ban-phim" variant="secondary">
+              Kiểm tra bàn phím
+            </LinkButton>
+          </div>
         </section>
       </Container>
     </>
