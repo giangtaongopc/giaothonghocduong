@@ -1,4 +1,11 @@
-# VIỆC CẦN LÀM TIẾP (cập nhật đêm 16/10/2026)
+# VIỆC CẦN LÀM TIẾP (cập nhật trưa 18/10/2026)
+
+## ▶ CHIỀU NAY BẮT ĐẦU TỪ ĐÂY
+1. **Thử GĐ-D** (bảng xếp hạng cộng dồn): đăng nhập tài khoản đã hoàn tất hồ sơ → Chơi nhanh vài lượt → chờ ~5 phút → xem `/xep-hang` (Hôm nay / Tuần / Tháng, Toàn quốc / Theo tỉnh). Ổn → nhắn Claude **"duyệt GĐ-D"** → Claude làm **GĐ-E** (quản trị người dùng + thống kê – giai đoạn cuối đợt 1).
+2. **Xong GĐ-B (thư)**: làm nốt các ô còn trống ở mục GĐ-B bên dưới (dán 5 mẫu thư, secret `RESEND_API_KEY`, `www` trên Vercel) → thử "Quên mật khẩu" bằng Gmail → gửi Claude ảnh "Hiển thị bản gốc" (SPF / DKIM / DMARC).
+3. SQL: từ 023 trở đi **Claude tự chạy** (chạy thử rồi chạy thật) và báo "đã chạy". Bạn chỉ chạy tay khi Claude ghi "việc của bạn: chạy SQL". Lỡ chạy lại thì chạy **theo thứ tự số tăng dần** (024 rồi 025). Ngày 18/10 bạn đã chạy lại 024 → 025: Claude kiểm tra, database ở đúng trạng thái cuối (cộng dồn).
+4. **Đóng các file `.sql` trong VS Code khi không sửa** – 2 lần bị sửa nhầm (022 thêm chữ "banba", 023 bị xoá trắng; Claude đã khôi phục từ git).
+
 
 ### Bạn / thầy cô cần làm
 - [x] **Chế độ thi đấu GĐ2 – nơi lưu hình / video: ĐÃ CHỌN A (R2) 13/10.** R2 đã kích hoạt, bucket riêng tư `thoat-diem-mu-media` (tắt truy cập công khai), token chỉ "Đọc và ghi đối tượng" cho đúng bucket này, 4 secret R2 đã có trên Supabase (Claude kiểm tra tên + tên bucket khớp). Dự án khác (vd. công nghệ nhà nông): tạo bucket + token RIÊNG, không dùng quyền "quản trị".
@@ -52,12 +59,15 @@
 
 ---
 
-# Chơi nhanh – GĐ-D "Điểm & xếp hạng" ĐÃ LÊN WEB 18/10/2026 (chờ bạn thử + duyệt)
+# Chơi nhanh – GĐ-D "Điểm & xếp hạng" ĐÃ LÊN WEB 18/10/2026 (chờ bạn thử + duyệt) – main `ca326d3`
 - Chốt 18/10: nguồn 34 tỉnh = file Excel, ghi "CẦN ĐỐI CHIẾU VĂN BẢN CHÍNH THỨC"; gộp điểm màn 3D; trần 3.000 điểm/ngày.
 - SQL `024_ranking.sql` (chạy thử rồi chạy thật). Trang /xep-hang: Hôm nay / Tuần này / Tháng này × Toàn quốc / Theo tỉnh, ảnh đại diện, nút Báo cáo; bảng theo trường (màn 3D tuần) giữ bên dưới.
 - ĐỔI LUẬT 18/10 (bạn chọn): điểm CỘNG DỒN kiểu Duolingo – mọi câu đúng đều cộng đủ (chơi lại vẫn được điểm), giữ trần 3.000/ngày; màn 3D vẫn tính điểm cao nhất mỗi màn/ngày. SQL `025_ranking_cumulative.sql` đã chạy thật (điểm cũ tự tính lại từ lịch sử). Chuỗi ngày (streak), mục tiêu ngày: để giai đoạn sau khi có nhiều người dùng.
 - Nghiệm thu: người chưa có khu vực không có ở bảng tỉnh – ĐẠT (test). Tiêu chí gốc "chơi lại 10 lần không tăng điểm" được thay bằng luật cộng dồn + trần ngày. Test 659/659.
+- Bạn chạy lại 024 → 025 trong SQL Editor (18/10) – Claude kiểm tra: đúng luật cộng dồn, client không đọc thẳng dữ liệu điểm, 2 lịch tự động (rank-refresh, quick-cleanup) không trùng.
+- Ngưỡng: trần 3.000 điểm/ngày · báo cáo ≤ 10/ngày · bất thường > 300 câu/ngày · làm mới 5 phút · đổi khu vực ≤ 2 lần/30 ngày.
 - VIỆC CỦA BẠN: bổ sung nguồn chính thức của danh mục 34 tỉnh (số hiệu văn bản) trước khi nộp hồ sơ.
+- TIẾP THEO (sau khi duyệt): GĐ-E – tìm người dùng, khoá/mở, đổi biệt danh vi phạm, xử lý báo cáo, duyệt sửa năm sinh, sửa ngưỡng (app_settings), nhật ký thao tác quản trị, thống kê tiến bộ theo tuần + xuất Excel.
 
 # Chơi nhanh – GĐ-C "Chơi nhanh" ĐÃ LÊN WEB + ĐÃ DUYỆT 18/10/2026
 - Bạn đổi hướng 18/10: Chơi nhanh là cách chơi MẶC ĐỊNH, Giải đấu giữ cho sự kiện trường. Chốt: làm cả chơi một mình + phòng mã 6 số; mục menu mới "Chơi nhanh"; tự chọn 5/10/20 câu; "Sắp xếp xe" ẩn tới khi kho ≥ 10 câu (hiện 2).
@@ -66,17 +76,20 @@
 - Test: 647/647; nghiệm thu: script tạo phòng hàng loạt bị chặn (≤ 3 phòng mở / máy, ngưỡng IP rộng) + 16 máy cùng 1 IP vào bình thường – ĐẠT (test SQL). Thử thật trên web: tạo phòng + vào phòng bằng khoá công khai – chạy.
 - Việc của bạn: thử trên 2–3 máy (1 máy tạo phòng, 2 điện thoại vào); khi có khoá Turnstile thì thêm secret TURNSTILE_SECRET_KEY cho Edge Function + VITE_TURNSTILE_SITE_KEY.
 
-# Chơi nhanh – GĐ-B "Email + tên miền" ĐANG LÀM 17/10/2026 (code xong, chờ bạn cấu hình Resend / Cloudflare / Supabase)
+# Chơi nhanh – GĐ-B "Email + tên miền" ĐANG LÀM 17–18/10/2026 (code xong, DNS xong, còn vài bước cấu hình + thử thư)
+- Tiến độ 18/10: hộp thư nhận dùng **gói Email Pro #1 của P.A Việt Nam** (không dùng Cloudflare Email Routing): `lienhe@` nhận thư được (đã thử, điểm spam −0,446). DNS ở Cloudflare đã đủ: A `mail` → 112.213.92.34, MX → mail.giaothonghocduong.com, SPF của P.A (đã xoá SPF thừa), DKIM P.A `dkim._domainkey`, DMARC `p=reject … rua=mailto:lienhe@` (đã bỏ dấu chấm thừa), 3 bản ghi Resend (`resend._domainkey`, CNAME `send`, CNAME `rsend` – DNS only). `npm run check:email-dns`: 8/9 ĐẠT (thiếu `www`).
+- Đổi ý 18/10: tên người gửi = **"Giao Thông Học Đường"** (SMTP Supabase + secret MAIL_FROM đã đổi); nội dung thư vẫn ghi "Thoát Điểm Mù" – muốn đồng bộ thì nhắn Claude sửa 5 mẫu.
+- Supabase SMTP đã đổi từ Gmail cá nhân sang `smtp.resend.com` – nên **thu hồi App password Gmail** (myaccount.google.com → Bảo mật → Mật khẩu ứng dụng).
 - Bạn duyệt GĐ-A (17/10). Chốt: thư đứng tên "Thoát Điểm Mù"; hộp thư nhận lienhe@giaothonghocduong.com (Cloudflare Email Routing → Gmail); vercel.app + www tự chuyển về giaothonghocduong.com.
 - Code: 5 mẫu thư Supabase Auth tiếng Việt (`website/supabase/templates/`, sinh từ authEmails.ts – `npm run email:templates`), thư phụ huynh có reply-to lienhe@, chuyển hướng tên miền (vercel.json), script `npm run check:email-dns`. Đã đặt secret MAIL_FROM, MAIL_REPLY_TO.
 - Đã chạy thật: `giaothonghocduong.vercel.app` → 308 về `giaothonghocduong.com` (giữ trang đang mở). `www` chờ bước 7.
 
 ## VIỆC CỦA BẠN – làm theo `Doc/huong-dan-email-ten-mien.md` (8 bước, khoảng 30–45 phút)
 DNS của tên miền đang nằm ở **Cloudflare**, nên mọi bản ghi đều thêm ở Cloudflare.
-- [ ] 1. **Cloudflare Email Routing**: tạo địa chỉ `lienhe@` chuyển về Gmail của bạn.
-- [ ] 2. **Resend**: thêm tên miền (chọn vùng **Tokyo**), chép 3 bản ghi DNS sang Cloudflare, rồi tạo khoá API (API key).
-- [ ] 3. **DMARC**: thêm 1 bản ghi TXT `_dmarc`.
-- [ ] 4. **Supabase SMTP**: điền `smtp.resend.com`, cổng `465`, username `resend`, mật khẩu là khoá Resend.
+- [x] 1. ~~Cloudflare Email Routing~~ → dùng hộp thư P.A (`lienhe@` đã nhận thư).
+- [x] 2. **Resend**: đã thêm tên miền (Tokyo) + 3 bản ghi DNS. Kiểm tra trang Resend đã báo **Verified** chưa; tạo **API key** (Sending access) nếu chưa.
+- [x] 3. **DMARC**: dùng bản của P.A (đã sửa).
+- [x] 4. **Supabase SMTP**: `smtp.resend.com`, cổng `465`, username `resend`, người gửi `no-reply@giaothonghocduong.com` – "Giao Thông Học Đường" (kiểm tra đã bấm Save).
 - [ ] 5. **Dán 5 mẫu thư** vào Supabase → Authentication → Emails → Templates (tệp trong `website/supabase/templates/`).
 - [ ] 6. **Secret `RESEND_API_KEY`** trong Supabase → Edge Functions → Secrets.
 - [ ] 7. **Vercel**: thêm `www.giaothonghocduong.com` và chọn chuyển hướng về tên miền chính.
