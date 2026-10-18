@@ -77,6 +77,12 @@ Thông số tốc độ, khoảng cách trong mô phỏng là **thông số trò
 - **Không cấp quyền bảng nào** cho anon/authenticated: học sinh chỉ xem câu qua `contest_my_state` / `contest_get_round`.
 - Realtime: kênh private `contest:<room_id>`, client chỉ gửi presence.
 
+**Chơi nhanh · GĐ-D – điểm & xếp hạng** (`024_ranking.sql`; `src/quick/RankBoard.tsx`, `src/lib/rankApi.ts`):
+- `rank_daily` (materialized view, pg_cron `rank-refresh` 5 phút) tính lại từ lịch sử: Chơi nhanh mỗi câu lần đầu đúng trong
+  ngày (VN) + màn 3D điểm cao nhất mỗi màn trong ngày, trần `rank_daily_cap` (3.000). `rank_board(period, province)` chỉ trả
+  hạng / ảnh / biệt danh / tỉnh / điểm + `report_key` băm; chỉ tài khoản `can_save_scores`.
+- `rank_report` (đăng nhập, ≤ 10/ngày), `rank_anomalies` (chạm trần, quá nhiều câu/ngày) – quản trị xử lý ở GĐ-E.
+
 **Chơi nhanh · GĐ-C – chơi nhanh** (`023_quick_play.sql`; `src/pages/Quick/*`, `src/quick/*`, `src/lib/quickApi.ts`;
 Edge Function `quick-room`, `quick-media`):
 - Cách chơi mặc định: 5 chế độ (biển báo · câu hỏi · tình huống · sắp xếp xe · tổng hợp) lấy câu kho đã duyệt; chế độ ít hơn

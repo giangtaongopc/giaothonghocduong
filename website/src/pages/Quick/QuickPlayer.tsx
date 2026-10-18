@@ -131,7 +131,11 @@ export default function QuickPlayer() {
         <p className="text-center text-lg">
           Bạn đứng hạng <b>{st.me.rank ?? "–"}</b> với <b>{st.me.score}</b> điểm.
         </p>
-        {st.saved?.logged_in && st.saved.can_save && <Notice tone="safe">Đã lưu {st.saved.points ?? 0} điểm vào tài khoản.</Notice>}
+        {st.saved?.logged_in && st.saved.can_save && (
+          <Notice tone="safe">
+            Đã lưu {st.saved.points ?? 0} điểm xếp hạng.{st.saved.cap_reached ? " Hôm nay bạn đã chạm trần điểm xếp hạng của ngày." : ""}
+          </Notice>
+        )}
         <SaveNotice />
         <Link to="/choi-nhanh" className="text-center font-bold underline underline-offset-4">
           Chơi tiếp

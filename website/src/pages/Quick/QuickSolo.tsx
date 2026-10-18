@@ -108,7 +108,11 @@ export default function QuickSolo() {
           <p className="text-lg">
             {modeTitle(s.mode)} · đúng <b>{s.correct}/{s.total}</b> câu · <b>{s.score}</b> điểm
           </p>
-          {st.saved.logged_in && st.saved.can_save && <Notice tone="safe">Đã lưu {st.saved.points ?? 0} điểm vào tài khoản.</Notice>}
+          {st.saved.logged_in && st.saved.can_save && (
+            <Notice tone="safe">
+              Đã lưu {st.saved.points ?? 0} điểm xếp hạng.{st.saved.cap_reached ? " Hôm nay bạn đã chạm trần điểm xếp hạng của ngày – mai chơi tiếp nhé!" : ""}
+            </Notice>
+          )}
         </section>
         <SaveNotice />
         <ol className="card grid gap-2 p-5">

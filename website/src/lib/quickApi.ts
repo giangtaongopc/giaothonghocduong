@@ -85,7 +85,9 @@ export function loadTicket(kind: TicketKind, id: string): string | null {
 export interface Saved {
   logged_in: boolean;
   can_save: boolean;
+  /** Điểm XẾP HẠNG của lượt này (chỉ câu lần đầu đúng trong ngày – migration 024). */
   points?: number;
+  cap_reached?: boolean;
 }
 export interface SoloState {
   server_now: string;

@@ -6,6 +6,7 @@ import { getLeaderboard, getMostImproved, listSchools, type ImprovedRow, type Le
 import { groupSchoolsByProvince } from "@/lib/adminUnits";
 import { isDemoMode } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
+import { RankBoard } from "@/quick/RankBoard";
 
 // Dữ liệu MINH HOẠ chỉ dùng ở chế độ demo (chưa kết nối máy chủ) – luôn hiện nhãn rõ ràng.
 const DEMO_ROWS: LeaderboardRow[] = [
@@ -63,8 +64,8 @@ export default function Leaderboard() {
     <>
       <PageHeader
         eyebrow="Phần 4 · Thành tích"
-        title="Bảng xếp hạng tuần"
-        intro="Điểm tuần = tổng điểm cao nhất của mỗi màn, tính từ 0 giờ thứ Hai (giờ Việt Nam). Chơi lại nhiều lần không cộng dồn – hãy chơi để làm đúng!"
+        title="Thành tích"
+        intro="Bảng xếp hạng hôm nay, tuần này, tháng này – toàn quốc và theo tỉnh. Chơi lại cùng một câu trong ngày không cộng thêm điểm – hãy chơi để làm đúng!"
       >
         <div className="mt-6 flex flex-wrap gap-3">
           <LinkButton to="/chung-nhan" variant="secondary">
@@ -73,8 +74,13 @@ export default function Leaderboard() {
         </div>
       </PageHeader>
 
+      <Container className="max-w-3xl pt-10">
+        <RankBoard />
+      </Container>
+
       <Container className="grid gap-8 py-10 lg:grid-cols-[1fr_320px]">
-        <section aria-label="Bảng xếp hạng">
+        <section aria-label="Bảng theo trường – màn chơi 3D tuần này">
+          <h2 className="mb-4 text-xl">Theo trường – màn chơi 3D tuần này</h2>
           {isDemoMode && (
             <Notice tone="info" className="mb-4" title="Dữ liệu minh hoạ">
               Website đang ở chế độ demo (chưa kết nối máy chủ). Các tên dưới đây chỉ là ví dụ để xem giao diện.
