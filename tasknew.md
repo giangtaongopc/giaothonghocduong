@@ -83,7 +83,7 @@
 - Test: 647/647; nghiệm thu: script tạo phòng hàng loạt bị chặn (≤ 3 phòng mở / máy, ngưỡng IP rộng) + 16 máy cùng 1 IP vào bình thường – ĐẠT (test SQL). Thử thật trên web: tạo phòng + vào phòng bằng khoá công khai – chạy.
 - Việc của bạn: thử trên 2–3 máy (1 máy tạo phòng, 2 điện thoại vào); khi có khoá Turnstile thì thêm secret TURNSTILE_SECRET_KEY cho Edge Function + VITE_TURNSTILE_SITE_KEY.
 
-# Chơi nhanh – GĐ-B "Email + tên miền" ĐANG LÀM 17–18/10/2026 (code xong, DNS xong, còn vài bước cấu hình + thử thư)
+# Chơi nhanh – GĐ-B "Email + tên miền" GẦN XONG 18/10/2026 (DNS 9/9, www, RESEND_API_KEY xong – CÒN NỢ: thử 3 thư, mục 7b)
 - Tiến độ 18/10: hộp thư nhận dùng **gói Email Pro #1 của P.A Việt Nam** (không dùng Cloudflare Email Routing): `lienhe@` nhận thư được (đã thử, điểm spam −0,446). DNS ở Cloudflare đã đủ: A `mail` → 112.213.92.34, MX → mail.giaothonghocduong.com, SPF của P.A (đã xoá SPF thừa), DKIM P.A `dkim._domainkey`, DMARC `p=reject … rua=mailto:lienhe@` (đã bỏ dấu chấm thừa), 3 bản ghi Resend (`resend._domainkey`, CNAME `send`, CNAME `rsend` – DNS only). `npm run check:email-dns`: 8/9 ĐẠT (thiếu `www`).
 - Đổi ý 18/10: tên người gửi = **"Giao Thông Học Đường"** (SMTP Supabase + secret MAIL_FROM đã đổi); nội dung thư vẫn ghi "Thoát Điểm Mù" – muốn đồng bộ thì nhắn Claude sửa 5 mẫu.
 - Supabase SMTP đã đổi từ Gmail cá nhân sang `smtp.resend.com` – nên **thu hồi App password Gmail** (myaccount.google.com → Bảo mật → Mật khẩu ứng dụng).
@@ -98,8 +98,10 @@ DNS của tên miền đang nằm ở **Cloudflare**, nên mọi bản ghi đề
 - [x] 3. **DMARC**: dùng bản của P.A (đã sửa).
 - [x] 4. **Supabase SMTP**: `smtp.resend.com`, cổng `465`, username `resend`, người gửi `no-reply@giaothonghocduong.com` – "Giao Thông Học Đường" (kiểm tra đã bấm Save).
 - [ ] 5. **Dán LẠI 5 mẫu thư** (18/10 tối: đổi tên trong thư thành "Giao Thông Học Đường" cho khớp người gửi; bản đang có trên Supabase là bộ CŨ 05/10 – ô Confirm sign up đang là thư "đăng nhập" thay vì "xác minh email") vào Supabase → Authentication → Emails → Templates (tệp trong `website/supabase/templates/`).
-- [ ] 6. **Secret `RESEND_API_KEY`** trong Supabase → Edge Functions → Secrets. (Claude kiểm 18/10 tối: CHƯA có – thư phụ huynh chưa gửi được.)
-- [ ] 7. **Vercel**: thêm `www.giaothonghocduong.com` và chọn chuyển hướng về tên miền chính. (Claude kiểm 18/10 tối: DNS `www` đã trỏ về Vercel, nhưng Vercel CHƯA có chứng chỉ cho `www` → vào Vercel → Settings → Domains thêm `www` / chờ nút "Valid Configuration".)
+- [x] 6. **Secret `RESEND_API_KEY`** – ĐÃ CÓ (Claude kiểm 18/10 tối, 11:44 UTC).
+- [x] 7. **Vercel**: `www` ĐÃ XONG 18/10 (Valid Configuration, 308 về giaothonghocduong.com; `check:email-dns` 9/9 ĐẠT).
+- [ ] 7b. **CHƯA LÀM (bạn hoãn 18/10 để làm chức năng gấp)**: gửi thử 3 thư (đăng ký → xác minh email, quên mật khẩu, phụ huynh đồng ý) vào Gmail → xem Hộp thư chính hay Spam, người gửi "Giao Thông Học Đường", ⋮ → "Hiển thị bản gốc" chụp SPF/DKIM/DMARC gửi Claude. Đây là bước nghiệm thu cuối của GĐ-B. Chưa rõ bạn đã dán lại 5 mẫu thư mới chưa – kiểm tra Preview có dòng "Bạn nhận thư này vì…".
+- [ ] Thu hồi App password Gmail cũ (myaccount.google.com → Bảo mật → Mật khẩu ứng dụng). (Claude kiểm 18/10 tối: DNS `www` đã trỏ về Vercel, nhưng Vercel CHƯA có chứng chỉ cho `www` → vào Vercel → Settings → Domains thêm `www` / chờ nút "Valid Configuration".)
 - [ ] 8. Nhắn Claude kiểm tra.
 
 **Khoá Resend tự dán vào Supabase, đừng gửi qua chat.**
