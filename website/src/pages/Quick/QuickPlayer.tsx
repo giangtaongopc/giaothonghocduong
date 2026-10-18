@@ -1,0 +1,176 @@
+// /choi-nhanh/p/:id – màn hình ĐIỆN THOẠI người chơi: phòng chờ (tên mọi người theo thời gian thực) → đếm ngược → 4 khối
+// màu (kèm hình cho bạn mù màu) → kết quả câu + hạng → bục cuối trận. Rớt mạng / tải lại: vé trên máy → vào lại ngay.
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router";
+import { CircleCheck, Hourglass, Users } from "lucide-react";
+import { Container, Notice, Spinner } from "@/components/ui";
+import { ApiError } from "@/lib/api";
+import { ANSWER_ERRORS, loadTicket, playerState, roomAnswer, roomPing, type PlayerState } from "@/lib/quickApi";
+import { QuestionView, type SendState } from "@/contest/ui/QuestionView";
+import { useServerClock } from "@/contest/clock";
+import type { ContestResponse } from "@/contest/types";
+import { idemFor, useNow, useQuickLive, useQuickMediaUrl, useRoundTimers } from "@/quick/hooks";
+import { modeTitle } from "@/quick/modes";
+import { Podium } from "@/quick/Podium";
+import { SaveNotice } from "@/quick/SaveNotice";
+
+export default function QuickPlayer() {
+  const { id = "" } = useParams();
+  const [ticket] = useState(() => loadTicket("player", id));
+  const [st, setSt] = useState<PlayerState | null>(null);
+  const [gone, setGone] = useState<string | null>(null);
+  const [send, setSend] = useState<SendState>("idle");
+  const [msg, setMsg] = useState<string | null>(null);
+  const now = useNow();
+  useServerClock();
+
+  const reload = useCallback(async () => {
+    if (!ticket) return;
+    try {
+      setSt(await playerState(id, ticket));
+    } catch (e) {
+      if (e instanceof ApiError && (e.code === "quick_kicked" || e.code === "not allowed")) setGone(e.message);
+    }
+  }, [id, ticket]);
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+  useQuickLive(st?.room.channel ?? null, () => void reload(), st?.room.status === "lobby" ? 4000 : 6000);
+  useRoundTimers(st?.round, () => void reload());
+  useEffect(() => {
+    if (!ticket) return;
+    const t = window.setInterval(() => void roomPing(id, ticket).catch(() => undefined), 15000);
+    return () => window.clearInterval(t);
+  }, [id, ticket]);
+  useEffect(() => {
+    setSend("idle");
+    setMsg(null);
+  }, [st?.round?.round_id]);
+  const mediaUrl = useQuickMediaUrl("player", id, ticket, st?.round);
+
+  async function answer(r: ContestResponse) {
+    if (!st?.round || !ticket || send !== "idle") return;
+    setSend("sending");
+    const idem = idemFor(st.round.round_id);
+    for (let k = 0; k < 4; k++) {
+      try {
+        const res = await roomAnswer(id, ticket, st.round.round_id, idem, r);
+        if (!res.ok) {
+          setSend("idle");
+          setMsg(res.error ? ANSWER_ERRORS[res.error] : "Chưa gửi được.");
+        } else setSend("sent");
+        void reload();
+        return;
+      } catch {
+        await new Promise((ok) => setTimeout(ok, 600 * (k + 1)));
+      }
+    }
+    setSend("idle");
+    setMsg("Mất kết nối – kiểm tra mạng rồi bấm lại (không bị ghi trùng).");
+  }
+
+  if (!ticket || gone) {
+    return (
+      <Container className="max-w-md py-10">
+        <Notice tone="warn" title={gone ?? "Bạn chưa vào phòng này trên máy này"}>
+          <Link to="/choi-nhanh" className="font-bold underline underline-offset-4">
+            Về Chơi nhanh
+          </Link>{" "}
+          để nhập mã phòng.
+        </Notice>
+      </Container>
+    );
+  }
+  if (!st) return <Spinner />;
+
+  const r = st.round;
+  const head = (
+    <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold">
+      <span>
+        {st.me.nickname} · {modeTitle(st.room.mode)}
+      </span>
+      <span className="tabular-nums">
+        {st.room.status !== "lobby" && `Câu ${st.room.current_idx}/${st.room.total} · `}
+        {st.me.score} điểm{st.me.rank ? ` · hạng ${st.me.rank}` : ""}
+      </span>
+    </div>
+  );
+
+  if (st.room.status === "lobby") {
+    return (
+      <Container className="grid max-w-md gap-4 py-6">
+        {head}
+        <SaveNotice compact />
+        <section className="card grid gap-3 p-6 text-center">
+          <CircleCheck className="mx-auto size-10 text-safe-ink" aria-hidden />
+          <p className="text-xl font-black">Đã vào phòng!</p>
+          <p className="text-muted">Chờ chủ phòng bắt đầu…</p>
+        </section>
+        <section className="card p-4" aria-label="Người trong phòng">
+          <p className="mb-2 flex items-center gap-2 font-bold">
+            <Users className="size-5" aria-hidden /> {st.lobby.length} người trong phòng
+          </p>
+          <ul className="flex flex-wrap gap-2">
+            {st.lobby.map((n) => (
+              <li key={n} className={`rounded-full px-3 py-1 text-sm font-bold ${n === st.me.nickname ? "bg-primary" : "bg-cream"}`}>
+                {n}
+              </li>
+            ))}
+          </ul>
+        </section>
+      </Container>
+    );
+  }
+
+  if (st.room.status === "finished") {
+    return (
+      <Container className="grid max-w-xl gap-4 py-6">
+        {head}
+        <h1 className="text-center text-3xl">Kết thúc!</h1>
+        {st.ranking && <Podium rows={st.ranking} me={st.me.nickname} />}
+        <p className="text-center text-lg">
+          Bạn đứng hạng <b>{st.me.rank ?? "–"}</b> với <b>{st.me.score}</b> điểm.
+        </p>
+        {st.saved?.logged_in && st.saved.can_save && <Notice tone="safe">Đã lưu {st.saved.points ?? 0} điểm vào tài khoản.</Notice>}
+        <SaveNotice />
+        <Link to="/choi-nhanh" className="text-center font-bold underline underline-offset-4">
+          Chơi tiếp
+        </Link>
+      </Container>
+    );
+  }
+
+  const counting = r && now < Date.parse(r.read_at);
+  return (
+    <Container className="grid max-w-3xl gap-3 py-4">
+      {head}
+      {!r || counting ? (
+        <section className="card grid place-items-center gap-2 p-8 text-center">
+          <Hourglass className="size-10" aria-hidden />
+          <p className="text-lg font-bold">{r ? "Câu hỏi sắp hiện…" : "Chờ chủ phòng…"}</p>
+          {r && <p className="text-7xl font-black tabular-nums motion-safe:animate-pulse">{Math.max(1, Math.ceil((Date.parse(r.read_at) - now) / 1000))}</p>}
+        </section>
+      ) : (
+        <QuestionView key={r.round_id} view={r} nowMs={now} mediaUrl={mediaUrl} watermark={st.me.nickname} sendState={send} onAnswer={(x) => void answer(x)} />
+      )}
+      {msg && <Notice tone="warn">{msg}</Notice>}
+      {r?.phase === "closed" && (
+        <div className="grid gap-2">
+          {st.ranking && (
+            <ol className="card grid gap-1 p-4" aria-label="Bảng xếp hạng tạm">
+              {st.ranking.slice(0, 5).map((x) => (
+                <li key={`${x.rank}-${x.nickname}`} className={`flex justify-between ${x.nickname === st.me.nickname ? "font-black" : ""}`}>
+                  <span>
+                    {x.rank}. {x.nickname}
+                  </span>
+                  <span className="tabular-nums">{x.score}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          <p className="text-center font-bold text-muted">Chờ chủ phòng sang câu tiếp…</p>
+        </div>
+      )}
+    </Container>
+  );
+}

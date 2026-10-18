@@ -32,6 +32,11 @@ const Login = lazy(() => import("@/pages/Login"));
 const Profile = lazy(() => import("@/pages/Profile"));
 const Privacy = lazy(() => import("@/pages/Privacy"));
 const Terms = lazy(() => import("@/pages/Terms"));
+const QuickHome = lazy(() => import("@/pages/Quick/QuickHome"));
+const QuickSolo = lazy(() => import("@/pages/Quick/QuickSolo"));
+const QuickJoin = lazy(() => import("@/pages/Quick/QuickJoin"));
+const QuickPlayer = lazy(() => import("@/pages/Quick/QuickPlayer"));
+const QuickHost = lazy(() => import("@/pages/Quick/QuickHost"));
 const ParentConsent = lazy(() => import("@/pages/ParentConsent"));
 const Credits = lazy(() => import("@/pages/Credits"));
 // Trang quản trị: bố cục riêng (menu trái), không nằm trong Layout của học sinh
@@ -111,6 +116,12 @@ export const router = createBrowserRouter([
       // Điểm mù từng loại xe lớn: /chuyen-de/diem-mu (xe container), /chuyen-de/diem-mu/xe-tai, …/xe-tron-be-tong,
       // …/xe-bon-xang-dau, …/xe-buyt, …/xe-giuong-nam. Một route (tham số tuỳ chọn) để đổi xe không dựng lại cảnh 3D.
       { path: "chuyen-de/diem-mu/:xe?", element: <BlindSpot /> },
+      // Chơi nhanh (GĐ-C) – cách chơi mặc định
+      { path: "choi-nhanh", element: <QuickHome /> },
+      { path: "choi-nhanh/mot-minh/:id", element: <QuickSolo /> },
+      { path: "choi-nhanh/vao", element: <QuickJoin /> },
+      { path: "choi-nhanh/p/:id", element: <QuickPlayer /> },
+      { path: "choi-nhanh/phong/:id", element: <QuickHost /> },
       { path: "choi", element: <PlayMap /> },
       { path: "choi/:levelId", element: <PlayLevel /> },
       // Chế độ lái xe góc nhìn thứ nhất (bản thử nghiệm, chưa có trên menu):

@@ -54,8 +54,11 @@ export default function Home() {
               {SITE.name} giúp bạn hiểu luật giao thông qua bài học ngắn, rồi tự trải nghiệm <strong className="text-ink">điểm mù của xe lớn</strong> qua các trò chơi 3D.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <LinkButton to="/kien-thuc" size="lg">
-                Khám phá ngay <ArrowRight className="size-5" aria-hidden />
+              <LinkButton to="/choi-nhanh" size="lg">
+                <Zap className="size-5" aria-hidden /> Chơi nhanh
+              </LinkButton>
+              <LinkButton to="/kien-thuc" size="lg" variant="secondary">
+                Khám phá kiến thức <ArrowRight className="size-5" aria-hidden />
               </LinkButton>
               <LinkButton to="/chuyen-de/diem-mu" size="lg" variant="secondary">
                 <EyeOff className="size-5" aria-hidden /> Điểm mù là gì?

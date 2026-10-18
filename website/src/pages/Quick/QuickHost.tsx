@@ -1,0 +1,218 @@
+// /choi-nhanh/phong/:id – MÀN HÌNH CHÍNH của chủ phòng (nên mở trên máy chiếu): mã 6 số + QR, người vào theo thời gian
+// thực (bấm tên để mời ra), khoá phòng, Bắt đầu (tự khoá) → câu chung lớn + đồng hồ + số người đã trả lời → đáp án + số
+// người chọn từng phương án + top 5 → Câu tiếp → bục 1–2–3. Chủ phòng không cần đăng nhập ("vé chủ phòng" trên máy này).
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router";
+import { FastForward, Flag, Lock, LockOpen, Play, Square, Users, X } from "lucide-react";
+import QRCode from "qrcode";
+import { Button, Container, Notice, Spinner } from "@/components/ui";
+import { ApiError } from "@/lib/api";
+import { hostState, loadTicket, roomClose, roomKick, roomLock, roomNext, roomStart, type HostState } from "@/lib/quickApi";
+import { QuestionView, BlockShape } from "@/contest/ui/QuestionView";
+import { useServerClock } from "@/contest/clock";
+import { useNow, useQuickLive, useQuickMediaUrl, useRoundTimers } from "@/quick/hooks";
+import { modeTitle } from "@/quick/modes";
+import { Podium } from "@/quick/Podium";
+
+const BAR = ["bg-[#c62828]", "bg-[#1565c0]", "bg-primary", "bg-[#2e7d32]"];
+
+export default function QuickHost() {
+  const { id = "" } = useParams();
+  const [ticket] = useState(() => loadTicket("host", id));
+  const [st, setSt] = useState<HostState | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [qr, setQr] = useState<string | null>(null);
+  const now = useNow();
+  useServerClock();
+
+  const reload = useCallback(async () => {
+    if (!ticket) return;
+    try {
+      setSt(await hostState(id, ticket));
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Chưa tải được phòng.");
+    }
+  }, [id, ticket]);
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+  const answering = st?.room.status === "running" && st.round?.phase !== "closed";
+  // Đang trả lời: hỏi lại thường hơn để thấy số người đã trả lời (máy chủ không phát tin cho từng câu trả lời)
+  useQuickLive(st?.room.channel ?? null, () => void reload(), answering ? 1500 : 4000);
+  useRoundTimers(st?.round, () => void reload());
+  const mediaUrl = useQuickMediaUrl("host", id, ticket, st?.round);
+
+  const joinUrl = st ? `${window.location.origin}/choi-nhanh/vao?ma=${st.room.code}` : "";
+  useEffect(() => {
+    if (!joinUrl) return;
+    void QRCode.toDataURL(joinUrl, { margin: 1, width: 360, color: { dark: "#1F2A44", light: "#FFFFFF" } }).then(setQr);
+  }, [joinUrl]);
+
+  async function act(fn: () => Promise<unknown>) {
+    if (!ticket) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      await fn();
+      await reload();
+    } catch (e) {
+      setMsg(e instanceof ApiError ? e.message : "Chưa thực hiện được.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!ticket) {
+    return (
+      <Container className="max-w-xl py-10">
+        <Notice tone="warn" title="Máy này không phải máy tạo phòng">
+          Màn hình chính chỉ mở được trên trình duyệt đã tạo phòng.{" "}
+          <Link to="/choi-nhanh" className="font-bold underline underline-offset-4">
+            Về Chơi nhanh
+          </Link>
+        </Notice>
+      </Container>
+    );
+  }
+  if (error) return <Container className="max-w-xl py-10"><Notice tone="warn">{error}</Notice></Container>;
+  if (!st) return <Spinner />;
+
+  const room = st.room;
+  const r = st.round;
+
+  // ---------------- Phòng chờ ----------------
+  if (room.status === "lobby") {
+    return (
+      <Container className="grid gap-6 py-6 lg:grid-cols-[1fr_1fr]">
+        <section className="card grid place-items-center gap-3 p-6 text-center">
+          <p className="font-bold text-muted">Vào giaothonghocduong.com → Chơi nhanh → nhập mã</p>
+          <p className="font-mono text-6xl font-black tracking-[0.2em] sm:text-7xl" aria-label={`Mã phòng ${room.code.split("").join(" ")}`}>
+            {room.code}
+          </p>
+          {qr && <img src={qr} alt="Mã QR vào phòng" className="size-56 rounded-2xl" />}
+          <p className="text-sm text-muted">
+            {modeTitle(room.mode)} · {room.total} câu
+          </p>
+        </section>
+        <section className="card grid content-start gap-4 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h1 className="flex items-center gap-2 text-2xl">
+              <Users className="size-6" aria-hidden /> {st.players.length} người
+            </h1>
+            <Button variant="secondary" disabled={busy} onClick={() => void act(() => roomLock(id, ticket, !room.locked))}>
+              {room.locked ? <LockOpen className="size-5" aria-hidden /> : <Lock className="size-5" aria-hidden />}
+              {room.locked ? "Mở khoá phòng" : "Khoá phòng"}
+            </Button>
+          </div>
+          {room.locked && <Notice tone="info">Phòng đang khoá – người mới không vào được (người đã vào vẫn vào lại được).</Notice>}
+          <ul className="flex flex-wrap gap-2" aria-label="Người trong phòng – bấm để mời ra">
+            {st.players.length === 0 && <li className="text-muted">Chưa có ai vào…</li>}
+            {st.players.map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => window.confirm(`Mời "${p.nickname}" ra khỏi phòng? Máy đó sẽ không vào lại được phòng này.`) && void act(() => roomKick(id, ticket, p.id))}
+                  className="inline-flex min-h-11 items-center gap-1 rounded-full bg-cream px-4 font-bold hover:bg-danger-soft"
+                  aria-label={`Mời ${p.nickname} ra`}
+                >
+                  {p.nickname} <X className="size-4" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+          {msg && <Notice tone="warn">{msg}</Notice>}
+          <Button size="lg" disabled={busy || st.players.length === 0} onClick={() => void act(() => roomStart(id, ticket))}>
+            <Play className="size-5" aria-hidden /> Bắt đầu
+          </Button>
+          <p className="text-sm text-muted">Bắt đầu thì phòng tự khoá. Phòng không ai vào trong 30 phút sẽ tự xoá.</p>
+        </section>
+      </Container>
+    );
+  }
+
+  // ---------------- Kết thúc ----------------
+  if (room.status === "finished") {
+    return (
+      <Container className="grid max-w-3xl gap-6 py-8">
+        <h1 className="text-center text-4xl">Kết quả</h1>
+        <Podium rows={st.ranking} />
+        <Link to="/choi-nhanh" className="text-center font-bold underline underline-offset-4">
+          Tạo phòng mới
+        </Link>
+      </Container>
+    );
+  }
+
+  // ---------------- Đang chơi ----------------
+  const counting = r && now < Date.parse(r.read_at);
+  const closed = r?.phase === "closed";
+  const opts = (r?.options ?? []) as { id: string; text: string }[];
+  const totalChoices = st.stats ? Object.values(st.stats.choices).reduce((a, b) => a + b, 0) : 0;
+  return (
+    <Container className="grid gap-4 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
+        <span>
+          Mã {room.code} · {modeTitle(room.mode)} · Câu {room.current_idx}/{room.total}
+        </span>
+        <span className="tabular-nums">
+          Đã trả lời {st.answered}/{st.players.length}
+        </span>
+      </div>
+      {!r || counting ? (
+        <section className="card grid place-items-center gap-2 p-10 text-center">
+          <p className="text-2xl font-bold">Câu {room.current_idx}</p>
+          {r && <p className="text-8xl font-black tabular-nums motion-safe:animate-pulse">{Math.max(1, Math.ceil((Date.parse(r.read_at) - now) / 1000))}</p>}
+        </section>
+      ) : (
+        <QuestionView key={r.round_id} view={r} nowMs={now} mediaUrl={mediaUrl} />
+      )}
+      {closed && st.stats && opts.length > 0 && (
+        <section className="card grid gap-2 p-5" aria-label="Số người chọn từng phương án">
+          {opts.map((o, i) => {
+            const n = st.stats!.choices[o.id] ?? 0;
+            const right = (r?.answer as { choice?: string } | undefined)?.choice === o.id;
+            return (
+              <div key={o.id} className="grid grid-cols-[auto_1fr_auto] items-center gap-3">
+                <BlockShape index={i} className="size-6" />
+                <div className="h-8 overflow-hidden rounded-full bg-cream">
+                  <div className={`h-full ${BAR[i % 4]} ${right ? "" : "opacity-50"}`} style={{ width: `${totalChoices ? (n / totalChoices) * 100 : 0}%` }} />
+                </div>
+                <span className="w-16 text-right font-black tabular-nums">
+                  {n} {right && "✓"}
+                </span>
+              </div>
+            );
+          })}
+        </section>
+      )}
+      {closed && (
+        <ol className="card grid gap-1 p-5" aria-label="Top 5">
+          {st.ranking.slice(0, 5).map((x) => (
+            <li key={`${x.rank}-${x.nickname}`} className="flex justify-between text-lg">
+              <span>
+                <b className="inline-block w-8 tabular-nums">{x.rank}.</b> {x.nickname}
+              </span>
+              <b className="tabular-nums">{x.score}</b>
+            </li>
+          ))}
+        </ol>
+      )}
+      {msg && <Notice tone="warn">{msg}</Notice>}
+      <div className="flex flex-wrap gap-2">
+        {!closed ? (
+          <Button variant="secondary" disabled={busy || !r || !!counting} onClick={() => void act(() => roomClose(id, ticket))}>
+            <Square className="size-5" aria-hidden /> Đóng câu
+          </Button>
+        ) : (
+          <Button size="lg" disabled={busy} onClick={() => void act(() => roomNext(id, ticket))}>
+            {room.current_idx >= room.total ? <Flag className="size-5" aria-hidden /> : <FastForward className="size-5" aria-hidden />}
+            {room.current_idx >= room.total ? "Xem kết quả" : "Câu tiếp"}
+          </Button>
+        )}
+      </div>
+    </Container>
+  );
+}

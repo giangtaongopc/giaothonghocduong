@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useMatch } from "react-router";
-import { BookOpen, EyeOff, Gamepad2, House, LogIn, Menu, Swords, Trophy, UserRound, X } from "lucide-react";
+import { BookOpen, EyeOff, Gamepad2, House, LogIn, Menu, Swords, Trophy, UserRound, X, Zap } from "lucide-react";
 import { SITE } from "@/lib/site";
 import { isDemoMode } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
@@ -11,6 +11,7 @@ const NAV = [
   { to: "/", label: "Trang chủ", icon: House, end: true },
   { to: "/kien-thuc", label: "Kiến thức", icon: BookOpen },
   { to: "/chuyen-de/diem-mu", label: "Điểm mù", icon: EyeOff },
+  { to: "/choi-nhanh", label: "Chơi nhanh", icon: Zap },
   { to: "/choi", label: "Chơi", icon: Gamepad2 },
   { to: "/xep-hang", label: "Thành tích", icon: Trophy },
 ];
