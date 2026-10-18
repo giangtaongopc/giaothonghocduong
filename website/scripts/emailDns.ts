@@ -34,13 +34,14 @@ export function evaluate(d: DnsSnapshot, contact: string): Check[] {
     },
     {
       name: "MX gửi (send)",
-      ok: d.sendMx.some((m) => /feedback-smtp\.[a-z0-9-]+\.amazonses\.com\.?$/i.test(m)),
+      // Resend kiểu cũ: MX feedback-smtp.<vùng>.amazonses.com; kiểu mới: CNAME send → send.forge.rmta.net (MX feedback.forge.rmta.net)
+      ok: d.sendMx.some((m) => /(feedback-smtp\.[a-z0-9-]+\.amazonses\.com|\.rmta\.net)\.?$/i.test(m)),
       required: true,
       detail: d.sendMx.join(", ") || "chưa có bản ghi MX send",
     },
     {
       name: "SPF gửi (send)",
-      ok: sendSpf.length === 1 && /include:amazonses\.com/i.test(sendSpf[0]),
+      ok: sendSpf.length === 1 && /include:amazonses\.com|ip4:/i.test(sendSpf[0]),
       required: true,
       detail: sendSpf.length > 1 ? "có 2 bản ghi SPF – chỉ được một" : sendSpf[0] ?? "chưa có TXT v=spf1 ở send",
     },

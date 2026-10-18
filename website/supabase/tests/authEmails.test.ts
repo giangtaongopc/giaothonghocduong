@@ -48,6 +48,8 @@ describe("kiểm tra DNS email", () => {
   };
   it("đủ bản ghi → mọi mục đạt", () => {
     expect(evaluate(good, "lienhe@giaothonghocduong.com").filter((c) => !c.ok)).toEqual([]);
+    // Resend kiểu mới (CNAME send → *.forge.rmta.net) cũng đạt
+    expect(evaluate({ ...good, sendMx: ["feedback.forge.rmta.net"], sendTxt: ["v=spf1 ip4:52.3.252.119 ip4:44.222.39.36 ip4:199.249.231.0/24 ~all"] }, "lienhe@giaothonghocduong.com").filter((c) => !c.ok)).toEqual([]);
     // Máy chủ mail riêng (không phải Cloudflare) cũng đạt
     expect(evaluate({ ...good, rootMx: ["mail.giaothonghocduong.com"] }, "lienhe@giaothonghocduong.com").filter((c) => !c.ok)).toEqual([]);
     expect(evaluate({ ...good, rootMx: [] }, "lienhe@giaothonghocduong.com").find((c) => c.name === "MX nhận thư (lienhe@)")!.ok).toBe(false);
