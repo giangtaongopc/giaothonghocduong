@@ -1,0 +1,222 @@
+// MỘT LƯỢT CHẠY (thuần TypeScript): bước cố định, lệnh đã lượng tử hoá, ghi chuỗi lệnh, phát hiện "lái một tay",
+// chạm vạch, ngoái đầu, xi nhan, còi; gom số liệu buổi thử (ẩn danh). Không phụ thuộc React / DOM.
+import { CommandRecorder, type ControlCommand, type DeviceKind, type Look, quantize, type Signal } from "./commands";
+import { CONTROL, PHYSICS, SA_ENGINE_VERSION, STEP_DT } from "./config";
+import { type Course, wheelOnLine } from "./course";
+import { type BikeState, frontWheel, newBike, standUp, stepBike } from "./physics";
+
+/** Theo dõi lỗi "lái một tay" (mục 2.4): xe đang chạy mà nhả một tay nắm > 0,5 s → cảnh báo; > 1,5 s → lỗi. */
+export class OneHandMonitor {
+  released = 0;
+  warned = false;
+  faulted = false;
+
+  constructor(
+    private readonly warnSec: number = CONTROL.oneHandWarnSec,
+    private readonly faultSec: number = CONTROL.oneHandFaultSec,
+  ) {}
+
+  update(bothHands: boolean, moving: boolean, dt: number): "warn" | "fault" | "clear" | null {
+    if (bothHands || !moving) {
+      const wasWarned = this.warned;
+      this.released = 0;
+      this.warned = false;
+      this.faulted = false;
+      return wasWarned ? "clear" : null;
+    }
+    this.released += dt;
+    if (!this.faulted && this.released > this.faultSec) {
+      this.faulted = true;
+      return "fault";
+    }
+    if (!this.warned && this.released > this.warnSec) {
+      this.warned = true;
+      return "warn";
+    }
+    return null;
+  }
+}
+
+export type SessionEvent =
+  | { kind: "oneHandWarn" | "oneHandClear" | "oneHandFault" | "fall" | "standUp" | "horn" }
+  | { kind: "footDown"; reason: "balance" | "stop" }
+  | { kind: "lineTouch"; wheel: "front" | "rear" }
+  | { kind: "bumps"; on: boolean }
+  | { kind: "look"; side: "left" | "right" }
+  | { kind: "signal"; signal: Signal };
+
+/** Số liệu buổi thử (đặc tả GĐ1) – ẩn danh, không có tên / tài khoản. */
+export interface TrialStats {
+  engine: number;
+  device: DeviceKind;
+  durationSec: number;
+  movingSec: number;
+  distanceM: number;
+  maxSpeedKmh: number;
+  oneHandWarnings: number;
+  oneHandFaults: number;
+  footDowns: number;
+  falls: number;
+  lineTouches: number;
+  horns: number;
+  signals: number;
+  looks: number;
+  /** Thời gian làm quen: từ lúc bắt đầu chạy tới đầu đoạn chạy "sạch" familiarCleanSec giây đầu tiên. null = chưa đạt */
+  familiarSec: number | null;
+}
+
+export class SaSession {
+  readonly bike: BikeState;
+  readonly recorder = new CommandRecorder();
+  readonly oneHand = new OneHandMonitor();
+  readonly events: SessionEvent[] = [];
+  readonly stats: TrialStats;
+  t = 0;
+  steps = 0;
+  signal: Signal = "off";
+  horn = false;
+  look: { side: "left" | "right"; until: number } | null = null;
+  /** Lệnh vừa dùng ở bước trước (đã lượng tử hoá) */
+  last: ControlCommand | null = null;
+  private prevLookCmd: Look = null;
+  private readonly touching = { front: false, rear: false };
+  private readonly touchEnd = { front: -Infinity, rear: -Infinity };
+  private fallenAt = -Infinity;
+  private firstMoveAt: number | null = null;
+  private lastIncidentAt: number | null = null;
+  private cleanMoving = 0;
+
+  constructor(
+    readonly course: Course,
+    device: DeviceKind,
+  ) {
+    this.bike = newBike(course);
+    this.stats = {
+      engine: SA_ENGINE_VERSION,
+      device,
+      durationSec: 0,
+      movingSec: 0,
+      distanceM: 0,
+      maxSpeedKmh: 0,
+      oneHandWarnings: 0,
+      oneHandFaults: 0,
+      footDowns: 0,
+      falls: 0,
+      lineTouches: 0,
+      horns: 0,
+      signals: 0,
+      looks: 0,
+      familiarSec: null,
+    };
+  }
+
+  get looking(): "left" | "right" | null {
+    return this.look && this.t < this.look.until ? this.look.side : null;
+  }
+
+  private emit(e: SessionEvent): void {
+    this.events.push(e);
+    if (this.events.length > 200) this.events.splice(0, this.events.length - 200);
+  }
+
+  private incident(): void {
+    this.lastIncidentAt = this.t;
+    this.cleanMoving = 0;
+  }
+
+  /** Một bước mô phỏng cố định STEP_DT. */
+  step(raw: ControlCommand): void {
+    const dt = STEP_DT;
+    const cmd = quantize(raw);
+    this.recorder.push(cmd);
+    this.last = cmd;
+    this.steps += 1;
+    this.t = this.steps * dt;
+    const b = this.bike;
+
+    // Đổ xe: dựng lại sau 2 giây (bản thử – chưa chấm đình chỉ)
+    if (b.fallen && this.t - this.fallenAt >= 2) {
+      standUp(b);
+      this.emit({ kind: "standUp" });
+    }
+
+    // ---- Xi nhan, còi, ngoái đầu (không cần buông tay: lệnh đến từ tay đang nắm) ----
+    if (cmd.signal !== this.signal) {
+      this.signal = cmd.signal;
+      this.stats.signals += 1;
+      this.emit({ kind: "signal", signal: cmd.signal });
+    }
+    if (cmd.horn && !this.horn) {
+      this.stats.horns += 1;
+      this.emit({ kind: "horn" });
+    }
+    this.horn = cmd.horn;
+    if (cmd.look && cmd.look !== this.prevLookCmd) {
+      this.look = { side: cmd.look, until: this.t + CONTROL.lookSec };
+      this.stats.looks += 1;
+      this.emit({ kind: "look", side: cmd.look });
+    }
+    this.prevLookCmd = cmd.look;
+
+    // ---- Vật lý ----
+    const x0 = b.x;
+    const y0 = b.y;
+    for (const e of stepBike(b, cmd, dt, this.course)) {
+      if (e.kind === "fall") {
+        this.fallenAt = this.t;
+        this.stats.falls += 1;
+        this.incident();
+        this.emit({ kind: "fall" });
+      } else if (e.kind === "footDown") {
+        this.stats.footDowns += 1;
+        this.incident();
+        this.emit(e);
+      } else this.emit(e);
+    }
+    const moved = Math.sqrt((b.x - x0) * (b.x - x0) + (b.y - y0) * (b.y - y0));
+    this.stats.distanceM += moved;
+    const moving = b.v > PHYSICS.movingSpeed;
+    if (moving) {
+      this.stats.movingSec += dt;
+      if (this.firstMoveAt === null) this.firstMoveAt = this.t;
+      this.cleanMoving += dt;
+      if (this.stats.familiarSec === null && this.cleanMoving >= CONTROL.familiarCleanSec) {
+        this.stats.familiarSec = Math.max(0, (this.lastIncidentAt ?? this.firstMoveAt) - this.firstMoveAt);
+      }
+    }
+    this.stats.maxSpeedKmh = Math.max(this.stats.maxSpeedKmh, b.v * 3.6);
+
+    // ---- Lái một tay ----
+    const r = this.oneHand.update(cmd.leftGrip && cmd.rightGrip, b.v > CONTROL.oneHandMinSpeed, dt);
+    if (r === "warn") {
+      this.stats.oneHandWarnings += 1;
+      this.incident();
+      this.emit({ kind: "oneHandWarn" });
+    } else if (r === "fault") {
+      this.stats.oneHandFaults += 1;
+      this.emit({ kind: "oneHandFault" });
+    } else if (r === "clear") this.emit({ kind: "oneHandClear" });
+
+    // ---- Bánh xe chạm vạch (cùng một lần chạm liên tục chỉ tính một lần) ----
+    const fw = frontWheel(b);
+    this.wheelLine("front", wheelOnLine(this.course, fw.x, fw.y));
+    this.wheelLine("rear", wheelOnLine(this.course, b.x, b.y));
+
+    this.stats.durationSec = this.t;
+  }
+
+  private wheelLine(wheel: "front" | "rear", on: boolean): void {
+    if (on && !this.touching[wheel]) {
+      if (this.t - this.touchEnd[wheel] >= CONTROL.lineRetouchSec) {
+        this.stats.lineTouches += 1;
+        this.emit({ kind: "lineTouch", wheel });
+      }
+    } else if (!on && this.touching[wheel]) this.touchEnd[wheel] = this.t;
+    this.touching[wheel] = on;
+  }
+
+  /** Lấy và xoá các sự kiện chưa xử lý (giao diện gọi mỗi khung hình). */
+  drain(): SessionEvent[] {
+    return this.events.splice(0, this.events.length);
+  }
+}

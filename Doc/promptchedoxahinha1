@@ -1,0 +1,268 @@
+# Nhiệm vụ: CHẾ ĐỘ "SA HÌNH A1" – mô phỏng bài sát hạch số 1 hạng A1, A
+# Theo Thông tư 108/2026/TT-BCA (Phụ lục I, mục B.III) – làm bản thử ĐIỀU KHIỂN trước
+
+Nếu có skill edu-game-web: đọc SKILL.md và references/ trước khi bắt đầu.
+
+==================================================================================
+## 0. CÁCH LÀM VIỆC (BẮT BUỘC)
+==================================================================================
+- Làm TỪNG GIAI ĐOẠN theo mục 13. Hết mỗi giai đoạn: DỪNG, báo cáo theo mục 14,
+  chờ tôi xác nhận. Mỗi giai đoạn một nhánh git riêng.
+- GĐ1 (bản thử điều khiển) là phần rủi ro nhất: KHÔNG làm đồ hoạ đẹp, chấm điểm đầy đủ hay
+  xếp hạng trước khi tôi duyệt cảm giác điều khiển sau buổi thử với học sinh thật.
+- Đọc code hiện có và TÁI SỬ DỤNG: tài khoản, xếp hạng, chống cày điểm, Edge Function nộp điểm,
+  giờ server, RLS, nhật ký, design-tokens, scripts/security_scan.py, check_content_basis.
+- Không làm hỏng các chế độ đang có (Chơi nhanh, Giải đấu, chế độ lái điểm mù).
+- Thiếu thông tin hoặc gặp mâu thuẫn với Thông tư: DỪNG hỏi tôi, không tự đoán.
+- Đánh dấu // SECURITY: ở chỗ có quyết định bảo mật.
+
+==================================================================================
+## 1. MỤC TIÊU & NGUYÊN TẮC GIÁO DỤC
+==================================================================================
+- Mô phỏng bài sát hạch số 1 (sa hình) hạng A1 theo Thông tư 108/2026/TT-BCA, Phụ lục I,
+  mục B.III, áp dụng từ 01/3/2027. Mục tiêu: học sinh hiểu và luyện đúng bài thi MỚI.
+- KHÔNG THƯỞNG TỐC ĐỘ. Thời gian chỉ là điều kiện (theo Thông tư), không dùng để xếp hạng.
+- KHÔNG DẠY THÓI QUEN SAI: mọi thao tác (còi, xi nhan, phanh, ngoái đầu) phải làm được mà
+  KHÔNG buông tay lái. Lỗi "lái một tay" bị phát hiện và trừ điểm như Thông tư.
+- Luôn có dòng nhắc: "Đây là mô phỏng để hiểu bài thi và luật. Kỹ năng thật phải được đào tạo
+  trên xe thật, có người hướng dẫn, đúng độ tuổi được phép."
+- Chống nghiện: giới hạn số lượt TÍNH XẾP HẠNG mỗi ngày (mặc định 5, cấu hình được);
+  luyện tập không giới hạn nhưng không lên bảng; áp dụng luật chống cày điểm hiện có.
+
+==================================================================================
+## 2. LỚP ĐIỀU KHIỂN CHUNG (INPUT LAYER)
+==================================================================================
+- Game KHÔNG biết người chơi dùng thiết bị gì. Mọi thiết bị dịch thao tác thành CÙNG MỘT bộ lệnh:
+  { steer (-1..1), throttle (0..1), frontBrake (0..1), rearBrake (0..1),
+    signal ('left'|'right'|'off'), horn (bool), look ('left'|'right'|null),
+    leftGrip (bool), rightGrip (bool) }
+- Ba bộ chuyển đổi: cảm ứng, bàn phím, tay cầm game (Gamepad API). Vật lý, chấm điểm, lỗi
+  "lái một tay" dùng CHUNG cho cả ba. Ghi nhận loại thiết bị của mỗi lượt.
+- Đọc lệnh theo bước mô phỏng cố định (mục 4), không theo tốc độ khung hình.
+
+2.1 ĐIỆN THOẠI / MÁY TÍNH BẢNG (cầm ngang) – "điện thoại là ghi đông"
+- Bắt buộc xoay ngang; dọc thì hiện hướng dẫn xoay máy.
+- Mép trái = TAY NẮM TRÁI, mép phải = TAY NẮM PHẢI; vẽ hai tay nắm ảo dưới hai ngón cái,
+  sáng lên khi đang giữ. Vùng chạm đủ lớn cho cả tay nhỏ.
+- Ngón cái KHÔNG rời màn hình, chỉ trượt:
+  + Phải: kéo xuống = ga (sâu = ga lớn), đẩy lên = phanh trước.
+  + Trái: đẩy lên = phanh sau; trượt ngang trái/phải = gạt xi nhan; trượt xuống = còi.
+  + Vuốt chéo lên phía ngoài (trái hoặc phải) = ngoái đầu bên đó (camera quay ra sau ~1 giây).
+- Lái = NGHIÊNG điện thoại (DeviceOrientation).
+  + iPhone/iPad: phải có nút "Bật điều khiển nghiêng" để xin quyền (requestPermission)
+    trong thao tác người dùng.
+  + HIỆU CHỈNH trước mỗi lượt: người chơi cầm thoải mái, bấm "Đây là vị trí thẳng".
+  + Có vùng chết (dead zone) nhỏ quanh vị trí thẳng.
+- Rung (Vibration API) khi qua đường gồ ghề, khi bánh chạm vạch. iOS không hỗ trợ:
+  thay bằng âm thanh và hiệu ứng hình.
+- Tự tạm dừng nếu tab bị ẩn hoặc phát hiện thiết bị đang di chuyển nhanh.
+
+2.2 BÀN PHÍM – "tư thế gõ 10 ngón" (THIẾT BỊ CHUẨN CỦA GIẢI ĐẤU CẤP TRƯỜNG)
+- Ngón trỏ trái GIỮ F = tay trái nắm; ngón trỏ phải GIỮ J = tay phải nắm.
+- Tay trái: A/D lái trái/phải; W/E gạt xi nhan trái/phải; S tắt xi nhan;
+  Phím cách (ngón cái) còi; Shift trái phanh sau.
+- Tay phải: K giữ = ga (giữ lâu ga tăng dần theo đường cong, thả là nhả ga);
+  L phanh trước; I/O ngoái đầu trái/phải.
+- Lái bằng phím: góc lái tăng/giảm dần có quán tính, không giật.
+- KHÔNG dùng chuột trong khi chạy.
+- Màn "KIỂM TRA BÀN PHÍM": yêu cầu bấm giữ đồng thời các tổ hợp sẽ dùng
+  (vd. F+J+K+A+Phím cách, F+J+K+D+W…); báo tổ hợp nào bị kẹt phím (ghosting).
+  Nếu tổ hợp chuẩn hay bị kẹt trên bàn phím văn phòng phổ biến: DỪNG, đề xuất đổi phím.
+- Bàn phím ảo hướng dẫn trên màn hình, phím sáng khi bấm (bật/tắt được).
+
+2.3 TAY CẦM GAME (Gamepad API)
+- Cần trái lái; cò phải ga; nút vai phải phanh trước; cò trái phanh sau;
+  phím mũi tên trái/phải/xuống = xi nhan trái/phải/tắt; nút vai trái còi;
+  cần phải sang trái/phải = ngoái đầu.
+- Tay cầm game coi như hai tay luôn nắm (leftGrip = rightGrip = true khi tay cầm kết nối).
+
+2.4 LỖI "LÁI MỘT TAY" (áp dụng cảm ứng và bàn phím)
+- Khi xe đang chuyển động: nhả một tay nắm > 0,5 giây → cảnh báo "Hai tay trên tay lái!";
+  > 1,5 giây → ghi lỗi "lái xe bằng một tay" (trừ 5 điểm theo Thông tư, mục 3.7).
+- Khi xe dừng hẳn ở vạch xuất phát: được thả tay (trang bị, chỉnh gương).
+- Ngưỡng thời gian cấu hình được.
+
+2.5 Tuỳ chỉnh & công bằng
+- Chế độ LUYỆN TẬP: cho đổi phím, chỉnh độ nhạy, hỗ trợ học sinh khuyết tật.
+- Chế độ XẾP HẠNG và GIẢI ĐẤU: khoá cấu hình chuẩn, độ nhạy chuẩn.
+
+==================================================================================
+## 3. SÂN SA HÌNH (BÀI SÁT HẠCH SỐ 1)
+==================================================================================
+- Góc nhìn: 2D TỪ TRÊN XUỐNG (nhẹ cho điện thoại yếu và máy phòng tin học cũ);
+  camera bám theo xe, có thể thu phóng nhẹ. 3D làm sau.
+- 4 hình theo đúng trình tự Thông tư:
+  1) Xuất phát, đi qua hình số 8;  2) Đi qua vạch đường thẳng;
+  3) Đi qua đường có vạch cản;      4) Đi qua đường gồ ghề.
+- Kích thước sân: Thông tư không ghi; tiêu chuẩn nằm ở Quy chuẩn kỹ thuật quốc gia về trung tâm
+  sát hạch lái xe cơ giới đường bộ. Đặt TOÀN BỘ kích thước trong file cấu hình (đơn vị mét),
+  hiện tại dùng giá trị gần đúng và hiển thị chú thích "Hình sân mô phỏng gần đúng".
+  Khi tôi cung cấp quy chuẩn thì chỉ cần sửa file cấu hình.
+- LƯU Ý NGUYÊN VĂN: mục 1.1 Thông tư ghi "tiếp tục điều khiển xe tiến qua nửa hình số 3 đến cửa ra
+  hình số 8". Cụm "nửa hình số 3" chưa rõ nghĩa. KHÔNG tự diễn giải: hỏi tôi trước khi dựng
+  lộ trình hình số 8.
+- Vạch giới hạn, vạch cản, cửa vào/ra, các CỔNG KIỂM TRA vô hình để xác định trình tự.
+
+==================================================================================
+## 4. VẬT LÝ XE (ĐỘNG HỌC, KHÔNG DÙNG PHYSICS ENGINE)
+==================================================================================
+- Mô hình xe hai bánh động học (kinematic bicycle): vị trí, hướng, tốc độ, góc lái có giới hạn;
+  bán kính quay phụ thuộc tốc độ.
+- THĂNG BẰNG: tốc độ càng thấp xe càng chòng chành; đánh lái gắt khi đi chậm dễ mất thăng bằng.
+  Mất thăng bằng mức nhẹ → "chạm chân xuống đất"; mức nặng → "đổ xe".
+- Loại xe cấu hình được: 'tay_ga' và 'xe_so'. Bản thử dùng 'tay_ga'. Mô hình "chết máy"
+  (xe số: nhả ga đột ngột ở số cao, về số sai) làm khi tôi chốt loại xe – DỪNG hỏi tôi.
+- Đường gồ ghề: xe rung, giảm bám, cần giữ ga đều.
+- Mô phỏng TẤT ĐỊNH: bước cố định (vd. 1/60 s), cùng chuỗi lệnh → cùng kết quả trên mọi máy.
+  Không dùng Math.random trong vật lý (nếu cần, PRNG có seed).
+- Toàn bộ vật lý + chấm điểm là HÀM THUẦN TypeScript, không phụ thuộc React/DOM, chạy được
+  ở trình duyệt và ở Edge Function (Deno) để server chạy lại (mục 9).
+
+==================================================================================
+## 5. QUY TRÌNH THI (CẢM GIÁC ĐANG Ở TRUNG TÂM SÁT HẠCH)
+==================================================================================
+1) Gọi thí sinh: giọng loa "Thí sinh số …, mời vào vị trí xuất phát".
+2) Màn TRANG BỊ: đội mũ bảo hiểm và CÀI QUAI (kéo thả). Chưa xong thì không xuất phát được;
+   cố xuất phát → đình chỉ (mục 4.2 Thông tư). (Bảo vệ khuỷu tay, đầu gối thuộc bài số 2 – chưa làm.)
+3) CHỈNH GƯƠNG: thao tác chỉnh gương; bỏ qua → trừ 5 điểm (mục 3.1).
+4) NGOÁI ĐẦU QUAN SÁT phía sau trái VÀ phía sau phải trước khi xuất phát; thiếu một bên → ĐÌNH CHỈ
+   (mục 4.1). Khi ngoái, camera cho thấy vùng điểm mù phía sau.
+5) Bật xi nhan trái, chờ hiệu lệnh; có hiệu lệnh thì tắt xi nhan trái và xuất phát.
+6) Chạy 4 hình; bật/tắt xi nhan đúng vị trí theo Thông tư (mục 1.1–1.4).
+7) Kết thúc: "PHIẾU KẾT QUẢ MÔ PHỎNG" giống biên bản: điểm sát hạch, điểm kỹ năng, từng lỗi
+   kèm thời điểm và căn cứ; phát lại nhìn từ trên tại thời điểm mỗi lỗi.
+- Âm thanh: tiếng máy theo tay ga, tiếng "tít" khi phạm lỗi, giọng loa. Chỉ dùng âm thanh tự làm
+  hoặc có giấy phép rõ ràng; ghi vào CREDITS.md.
+- Góc màn hình: bảng điểm kiểu thiết bị chấm điểm (điểm còn lại, lỗi vừa phạm, đồng hồ).
+
+==================================================================================
+## 6. CHẤM ĐIỂM SÁT HẠCH (ĐÚNG THÔNG TƯ 108/2026, PHỤ LỤC I, MỤC B.III)
+==================================================================================
+Thang 100, ĐẠT từ 80. Thời gian tối đa 03 phút.
+Trừ điểm:
+- 3.1 Không chỉnh gương chiếu hậu trước khi xuất phát: −5.
+- 3.2 Không bật, không tắt xi nhan tại vị trí quy định: −5 mỗi lần.
+- 3.3 Bánh xe đè vạch giới hạn hình sát hạch: −5 mỗi lần.
+- 3.4 Bánh xe đè vạch cản: −5 mỗi lần.
+- 3.5 Chạm chân xuống đất: −5 mỗi lần.
+- 3.6 Xe bị chết máy: −5 mỗi lần (khi đã có mô hình xe số).
+- 3.7 Không để chân đúng vị trí, lái xe bằng một tay: −5 (game chỉ phát hiện được phần "một tay").
+- 3.8 Quá 03 phút: cứ quá 15 giây −5.
+Đình chỉ (lượt "Không đạt", 0 điểm xếp hạng):
+- 4.1 Không ngoái đầu qua vai quan sát phía sau trái, phía sau phải trước khi xuất phát.
+- 4.2 Không đội mũ bảo hiểm hoặc không cài quai.
+- 4.3 Đi không đúng trình tự.
+- 4.4 Hai bánh xe ra ngoài hình sát hạch.
+- 4.5 Xe bị đổ.
+- 4.6 Không hoàn thành bài (bỏ cuộc, hoặc vượt mốc thời gian tối đa của game – cấu hình được).
+Yêu cầu:
+- Mỗi lỗi lưu: mã lỗi, mục Thông tư, thời điểm, vị trí. Bảng mã lỗi + căn cứ đặt trong file dữ liệu
+  có trường basis (document: "Thông tư 108/2026/TT-BCA", section: "Phụ lục I, B.III, mục 3.x/4.x",
+  excerpt, checked_date). check_content_basis quét cả file này.
+- Phát hiện chạm vạch bằng hình học: điểm tiếp xúc bánh trước và bánh sau với đường biên.
+  Cùng một lần chạm liên tục chỉ tính 1 lỗi; cấu hình thời gian để tính lần chạm mới.
+
+==================================================================================
+## 7. ĐIỂM KỸ NĂNG (CỦA GAME – KHÔNG PHẢI QUY ĐỊNH)
+==================================================================================
+Thang 100, đo ĐỘ CHUẨN XÁC và AN TOÀN, KHÔNG đo tốc độ:
+- Đi giữa làn: khoảng cách trung bình của bánh xe tới vạch giới hạn (xa vạch = tốt).
+- Ga, phanh êm: phạt giật ga, phanh gấp vô cớ.
+- Quan sát: ngoái đầu, xi nhan đúng lúc, đủ sớm.
+- Nhịp đều: không quá chậm tới mức mất thăng bằng, không tăng tốc vô cớ.
+- Trọng số từng tiêu chí đặt trong file cấu hình.
+Hiển thị hai dòng tách bạch:
+- "Điểm sát hạch (theo TT 108/2026/TT-BCA): 100/100 – Đạt"
+- "Điểm kỹ năng (đánh giá của trò chơi): 87/100"
+Ghi chú rõ điểm kỹ năng không phải quy định pháp luật.
+
+==================================================================================
+## 8. XẾP HẠNG & HOÀ ĐIỂM
+==================================================================================
+- Thứ tự: (1) điểm sát hạch cao hơn → (2) điểm kỹ năng cao hơn.
+- Bảng hằng ngày/tuần/tháng: tiêu chí phụ ĐỘ ỔN ĐỊNH (số lượt đạt liên tiếp).
+- Thời gian KHÔNG dùng để xếp hạng.
+- Giải đấu: vẫn hoà → THỬ THÁCH PHỤ do trọng tài chọn:
+  + ĐI CHẬM: giữ thăng bằng lâu nhất trên đoạn thẳng, không chạm chân, không ra vạch.
+  + DỪNG CHÍNH XÁC: gặp tín hiệu dừng, bánh trước dừng gần vị trí chuẩn nhất.
+- Bảng xếp hạng ghi kèm biểu tượng thiết bị (điện thoại / bàn phím / tay cầm). Thống kê điểm
+  trung bình theo thiết bị để tôi quyết định có tách bảng không.
+- Lượt không đăng nhập: chơi được, không lưu, hiện thông báo như chế độ Chơi nhanh.
+
+==================================================================================
+## 9. CHỐNG GIAN LẬN: PHÁT LẠI THAO TÁC & BÓNG MA
+==================================================================================
+- Client ghi CHUỖI LỆNH ĐIỀU KHIỂN theo từng bước mô phỏng (nén gọn), kèm seed, phiên bản engine,
+  cấu hình sân, loại thiết bị.
+- Nộp lượt: Edge Function CHẠY LẠI toàn bộ mô phỏng bằng cùng engine → tự chấm điểm sát hạch và
+  điểm kỹ năng. Điểm client gửi lên CHỈ để đối chiếu; lệch → loại lượt và ghi nhật ký.
+- Phiên lượt chơi do server mở (giờ server); giới hạn kích thước chuỗi lệnh; giới hạn tần suất nộp.
+- Phiên bản engine đổi → lượt cũ vẫn chạy lại được bằng engine cũ (lưu version).
+- BÓNG MA: dùng chuỗi lệnh của lượt kỷ lục (bảng ngày/tuần) để vẽ "bóng" mờ chạy cùng người chơi.
+  Chỉ phát lại hình, không lộ thông tin cá nhân.
+
+==================================================================================
+## 10. CHẾ ĐỘ PHÒNG MÁY & TRANG KIỂM TRA MÁY
+==================================================================================
+- Trang "KIỂM TRA MÁY TRƯỚC GIẢI": tự kiểm tra trình duyệt, WebGL/Canvas, FPS, độ phân giải
+  (tối thiểu 1366×768), âm thanh, bàn phím (tổ hợp chuẩn), độ trễ mạng; báo Đạt/Chưa đạt từng mục.
+- Khi thi giải: bắt buộc toàn màn hình; thoát toàn màn hình hoặc chuyển tab → ghi nhật ký và
+  cảnh báo trên màn hình trọng tài.
+- Tuỳ chọn tắt âm thanh máy thi (chỉ màn hình chiếu phát âm thanh) hoặc dùng tai nghe.
+- Giới hạn chống dò theo tài khoản, không chặn theo IP (cả phòng chung một IP).
+
+==================================================================================
+## 11. HIỆU NĂNG & TRUY CẬP
+==================================================================================
+- ≥ 50 FPS trên máy phòng tin học cấu hình thấp và điện thoại tầm trung (2D).
+- Giao diện vừa 1366×768 và điện thoại cầm ngang; chữ đủ lớn; độ tương phản WCAG AA.
+- Tôn trọng prefers-reduced-motion (giảm rung camera).
+
+==================================================================================
+## 12. BẢO MẬT & DỮ LIỆU
+==================================================================================
+- RLS trên mọi bảng mới; client không ghi trực tiếp điểm, xếp hạng.
+- Chuỗi lệnh lưu có hạn (vd. giữ lượt kỷ lục và lượt gần nhất; dọn lượt cũ bằng pg_cron)
+  để không vượt dung lượng gói Free.
+- Không thu thêm dữ liệu cá nhân; dữ liệu cảm biến nghiêng chỉ dùng trong lượt chơi, không lưu.
+
+==================================================================================
+## 13. GIAI ĐOẠN & NGHIỆM THU
+==================================================================================
+GĐ1 – BẢN THỬ ĐIỀU KHIỂN (làm trước, đồ hoạ đơn giản)
+- Lớp điều khiển chung + bộ chuyển đổi cảm ứng và bàn phím (tay cầm game nếu kịp).
+- Vật lý cơ bản + thăng bằng; một đoạn đường thẳng + một hình số 8 đơn giản (chưa chấm theo Thông tư).
+- Hai tay nắm ảo, nghiêng để lái, hiệu chỉnh, xin quyền iOS; bàn phím F/J; màn kiểm tra bàn phím.
+- Phát hiện "lái một tay" + cảnh báo; ngoái đầu; xi nhan; còi.
+- Ghi lại số liệu buổi thử (ẩn danh): số lần cảnh báo một tay, số lần mất thăng bằng, thời gian
+  làm quen, thiết bị.
+Nghiệm thu: tôi cho 5–10 học sinh thử trên điện thoại của các em và trên 1 máy phòng tin học;
+không em nào phải nhấc tay khỏi tay nắm để bấm còi/xi nhan; tổ hợp bàn phím chuẩn không bị kẹt
+trên máy phòng tin học. CHỈ sang GĐ2 khi tôi duyệt.
+
+GĐ2 – BÀI SÁT HẠCH SỐ 1 ĐẦY ĐỦ
+- Sân 4 hình (kích thước cấu hình), cổng trình tự, quy trình thi mục 5, chấm điểm mục 6,
+  điểm kỹ năng mục 7, phiếu kết quả, phát lại lỗi.
+Nghiệm thu: test tự động cho từng lỗi trừ điểm và từng lỗi đình chỉ (kịch bản lệnh định sẵn
+→ kết quả đúng như Thông tư); bản đồ mã lỗi ↔ căn cứ qua check_content_basis.
+
+GĐ3 – XẾP HẠNG, CHỐNG GIAN LẬN, BÓNG MA
+- Phát lại thao tác ở server, giới hạn lượt xếp hạng mỗi ngày, bảng xếp hạng có thiết bị,
+  hoà điểm, bóng ma.
+Nghiệm thu: sửa điểm hoặc sửa chuỗi lệnh gửi lên → bị loại; cùng chuỗi lệnh chạy trên
+trình duyệt và server cho cùng kết quả.
+
+GĐ4 – PHÒNG MÁY & GIẢI ĐẤU
+- Trang kiểm tra máy, chế độ toàn màn hình, nhật ký chuyển tab, thử thách phụ (đi chậm, dừng chính xác),
+  ghép vào chế độ Giải đấu hiện có.
+
+(Để sau: bài sát hạch số 2 – 11 tình huống, áp dụng từ 01/01/2028; góc nhìn 3D; mô hình xe số.)
+
+==================================================================================
+## 14. BÁO CÁO SAU MỖI GIAI ĐOẠN
+==================================================================================
+- File đã tạo/sửa, lệnh chạy, đường dẫn trang thử, cách thử trên điện thoại (cùng Wi-Fi hoặc link preview).
+- Kết quả theo tiêu chí nghiệm thu; số liệu đo (FPS, tổ hợp phím kẹt, số liệu buổi thử).
+- Các ngưỡng đã đặt (thời gian cảnh báo một tay, độ nhạy nghiêng, vùng chết, giới hạn lượt/ngày…).
+- Những điểm cần tôi quyết định hoặc văn bản tôi cần cung cấp.
+- Rủi ro còn lại.

@@ -19,6 +19,12 @@ Mỗi tài nguyên bên thứ ba thêm vào dự án phải có một dòng ở 
 | @react-three/fiber, @react-three/drei, zustand | Poimandres | MIT |
 | React, React Router, Vite, Tailwind CSS, Supabase JS, zod, qrcode | các tác giả tương ứng | MIT |
 
+## Âm thanh
+
+- Sa hình A1 (bản thử điều khiển): tiếng máy, còi, tiếng "tít" khi phạm lỗi, tiếng tạch xi nhan, tiếng chạm đất đều
+  **tự tạo bằng Web Audio API** trong trình duyệt (`src/game/sahinh/audio.ts`) – không dùng tệp âm thanh bên ngoài,
+  không cần giấy phép. Chưa có giọng loa gọi thí sinh (làm ở GĐ2; nếu dùng giọng có sẵn sẽ ghi nguồn ở đây).
+
 ## Tham khảo
 
 | Tài nguyên | Cách dùng |

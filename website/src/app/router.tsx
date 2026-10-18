@@ -12,6 +12,9 @@ const PlayMap = lazy(() => import("@/pages/Play/PlayMap"));
 const PlayLevel = lazy(() => import("@/pages/Play/PlayLevel"));
 const TrafficDemo = lazy(() => import("@/pages/Drive/TrafficDemo"));
 const DriveRoles = lazy(() => import("@/pages/Drive/DriveRoles"));
+const SaHinhHome = lazy(() => import("@/pages/SaHinh/SaHinhHome"));
+const SaHinhLab = lazy(() => import("@/pages/SaHinh/SaHinhLab"));
+const SaHinhKeyboard = lazy(() => import("@/pages/SaHinh/KeyboardCheck"));
 const DriveMotorbike = lazy(() => import("@/pages/Drive/DriveMotorbike"));
 const DriveContainer = lazy(() => import("@/pages/Drive/DriveContainer"));
 const Leaderboard = lazy(() => import("@/pages/Leaderboard"));
@@ -133,6 +136,10 @@ export const router = createBrowserRouter([
       // Chế độ lái xe góc nhìn thứ nhất (bản thử nghiệm, chưa có trên menu):
       // chọn vai → vai xe máy (GĐ3), vai tài xế container (GĐ4); trang demo giao thông nhìn từ trên cao (GĐ1–2)
       { path: "choi/lai-xe", element: <DriveRoles /> },
+      // Sa hình A1 – GĐ1 bản thử điều khiển (chưa có trên menu)
+      { path: "sa-hinh-a1", element: <SaHinhHome /> },
+      { path: "sa-hinh-a1/thu", element: <SaHinhLab /> },
+      { path: "sa-hinh-a1/kiem-tra-ban-phim", element: <SaHinhKeyboard /> },
       { path: "choi/lai-xe/xe-may", element: <DriveMotorbike /> },
       { path: "choi/lai-xe/container", element: <DriveContainer /> },
       { path: "choi/lai-xe/demo", element: <TrafficDemo /> },

@@ -21,6 +21,7 @@ import { formatNumber } from "@/lib/chart";
 import { downloadXlsxBook } from "@/lib/xlsx";
 import { AdminHeader } from "./AdminLayout";
 import { QuickAdminGate } from "./QuickAdminGate";
+import { SaTrials } from "./SaTrials";
 
 const PERIODS = [
   { days: 7, label: "7 ngày" },
@@ -52,6 +53,9 @@ export default function QuickStats() {
       <AdminHeader title="Thống kê Chơi nhanh" intro="Chỉ số liệu tổng hợp (không có tên, email). Tiến bộ theo tuần tính trên tài khoản đã đăng nhập." />
       <QuickAdminGate need="stats">
         <StatsBody />
+        <div className="mt-6">
+          <SaTrials />
+        </div>
       </QuickAdminGate>
     </>
   );

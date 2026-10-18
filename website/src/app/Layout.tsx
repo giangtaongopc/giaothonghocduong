@@ -68,7 +68,8 @@ export function Layout() {
   // trang chọn vai /choi/lai-xe và trang demo /choi/lai-xe/demo vẫn có thanh menu
   const level = useMatch("/choi/:levelId");
   const drive = useMatch("/choi/lai-xe/:role");
-  const inGame = (level !== null && level.params.levelId !== "lai-xe") || (drive !== null && drive.params.role !== "demo");
+  const saLab = useMatch("/sa-hinh-a1/thu");
+  const inGame = (level !== null && level.params.levelId !== "lai-xe") || (drive !== null && drive.params.role !== "demo") || saLab !== null;
   const { pathname } = useLocation();
 
   const { profile, account, lockedNotice, dismissLockedNotice } = useAuth();

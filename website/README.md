@@ -77,6 +77,13 @@ Thông số tốc độ, khoảng cách trong mô phỏng là **thông số trò
 - **Không cấp quyền bảng nào** cho anon/authenticated: học sinh chỉ xem câu qua `contest_my_state` / `contest_get_round`.
 - Realtime: kênh private `contest:<room_id>`, client chỉ gửi presence.
 
+**Sa hình A1 · GĐ1 – bản thử điều khiển** (`src/game/sahinh/*`, `src/pages/SaHinh/*`, `027_sa_hinh_trial.sql`):
+- Lõi thuần TypeScript, tất định (bước 1/60 s, `fmath.ts` chỉ dùng phép tính IEEE cơ bản – không Math.sin/atan2 – để server
+  chạy lại chuỗi lệnh ở GĐ3 cho cùng kết quả). Lệnh điều khiển chung (`commands.ts`, lượng tử hoá + ghi chuỗi lệnh nén) do 3 bộ
+  chuyển đổi tạo ra: `touch.ts` (nghiêng + ngón cái trượt), `keyboard.ts` (F/J), `gamepad.ts`. Vật lý `physics.ts`, lượt chạy
+  `session.ts` (lỗi lái một tay, chạm vạch, số liệu buổi thử). Mọi ngưỡng ở `config.ts`.
+- `sa_trial_log` (khách gọi được, kiểm khoảng giá trị, giới hạn theo IP đã băm) lưu số liệu ẩn danh; `admin_sa_trials` (quyền "stats" + 2 lớp).
+
 **Chơi nhanh · GĐ-E – quản trị người dùng + thống kê** (`026_admin_users_stats.sql`; `src/pages/Admin/Users.tsx`,
 `src/pages/Admin/QuickStats.tsx`, `src/lib/adminUsersApi.ts`, `src/lib/adminStatsQuick.ts`):
 - Quyền mới `users`, `stats` – mọi hàm `contest_require` (quyền + 2 lớp aal2). Khoá / đổi biệt danh / gỡ bảng xếp hạng /
