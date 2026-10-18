@@ -48,6 +48,9 @@ describe("kiểm tra DNS email", () => {
   };
   it("đủ bản ghi → mọi mục đạt", () => {
     expect(evaluate(good, "lienhe@giaothonghocduong.com").filter((c) => !c.ok)).toEqual([]);
+    // Máy chủ mail riêng (không phải Cloudflare) cũng đạt
+    expect(evaluate({ ...good, rootMx: ["mail.giaothonghocduong.com"] }, "lienhe@giaothonghocduong.com").filter((c) => !c.ok)).toEqual([]);
+    expect(evaluate({ ...good, rootMx: [] }, "lienhe@giaothonghocduong.com").find((c) => c.name === "MX nhận thư (lienhe@)")!.ok).toBe(false);
   });
   it("thiếu DKIM / SPF trùng / 2 DMARC → báo đúng mục", () => {
     const bad = evaluate({ ...good, dkim: [], rootTxt: ["v=spf1 a ~all", "v=spf1 include:_spf.mx.cloudflare.net ~all"], dmarc: ["v=DMARC1; p=none", "v=DMARC1; p=reject"] }, "lienhe@giaothonghocduong.com");

@@ -1,5 +1,5 @@
 // Kiểm tra bản ghi DNS cho email của tên miền (GĐ-B): gửi thư qua Resend (DKIM + SPF/MX ở tên miền con "send"),
-// DMARC, nhận thư qua Cloudflare Email Routing. Hàm thuần – test bằng Vitest; script check_email_dns.ts gọi DNS thật.
+// DMARC, nhận thư (máy chủ mail riêng hoặc Cloudflare Email Routing). Hàm thuần – test bằng Vitest; script check_email_dns.ts gọi DNS thật.
 
 export interface DnsSnapshot {
   dkim: string[]; // TXT resend._domainkey.<domain>
@@ -57,10 +57,11 @@ export function evaluate(d: DnsSnapshot, contact: string): Check[] {
       detail: `rua=mailto:${contact}`,
     },
     {
-      name: "MX nhận thư (Cloudflare Email Routing)",
-      ok: d.rootMx.some((m) => /\.mx\.cloudflare\.net\.?$/i.test(m)),
+      // Hộp thư nhận: máy chủ mail riêng (VD gói email của nhà cung cấp) hoặc Cloudflare Email Routing – có MX là được
+      name: "MX nhận thư (lienhe@)",
+      ok: d.rootMx.length > 0,
       required: false,
-      detail: d.rootMx.join(", ") || "chưa bật Email Routing",
+      detail: d.rootMx.join(", ") || "chưa có MX – thư gửi tới lienhe@ không về đâu",
     },
     {
       name: "SPF tên miền chính",
