@@ -77,6 +77,14 @@ Thông số tốc độ, khoảng cách trong mô phỏng là **thông số trò
 - **Không cấp quyền bảng nào** cho anon/authenticated: học sinh chỉ xem câu qua `contest_my_state` / `contest_get_round`.
 - Realtime: kênh private `contest:<room_id>`, client chỉ gửi presence.
 
+**Chơi nhanh · GĐ-E – quản trị người dùng + thống kê** (`026_admin_users_stats.sql`; `src/pages/Admin/Users.tsx`,
+`src/pages/Admin/QuickStats.tsx`, `src/lib/adminUsersApi.ts`, `src/lib/adminStatsQuick.ts`):
+- Quyền mới `users`, `stats` – mọi hàm `contest_require` (quyền + 2 lớp aal2). Khoá / đổi biệt danh / gỡ bảng xếp hạng /
+  xử lý báo cáo / duyệt năm sinh / sửa ngưỡng đều bắt buộc lý do và ghi `admin_actions` (chỉ thêm – trigger chặn sửa / xoá).
+- `profiles.locked_at` → `account_status.locked`, không lưu điểm, không có trên `rank_board`; client tự đăng xuất.
+- `quick_answer_log` (trigger từ câu trả lời một mình + phòng, kể cả khách) là nguồn thống kê; các hàm `admin_stats_*` chỉ
+  trả số liệu tổng hợp. Tiến bộ theo tuần = tỉ lệ đúng theo tuần thứ N kể từ tuần đầu chơi của mỗi tài khoản; Excel 6 trang tính.
+
 **Chơi nhanh · GĐ-D – điểm & xếp hạng** (`024_ranking.sql`; `src/quick/RankBoard.tsx`, `src/lib/rankApi.ts`):
 - `rank_daily` (materialized view, pg_cron `rank-refresh` 5 phút) tính lại từ lịch sử: Chơi nhanh mỗi câu lần đầu đúng trong
   ngày (VN) + màn 3D điểm cao nhất mỗi màn trong ngày, trần `rank_daily_cap` (3.000). `rank_board(period, province)` chỉ trả

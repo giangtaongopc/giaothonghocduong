@@ -52,7 +52,7 @@ export function ContestGate({ need, children }: { need: Need; children: ReactNod
   return <ContestAccessContext.Provider value={access}>{children}</ContestAccessContext.Provider>;
 }
 
-function MfaPanel({ onDone }: { onDone: () => Promise<void> }) {
+export function MfaPanel({ onDone }: { onDone: () => Promise<void> }) {
   const [factorId, setFactorId] = useState<string | null | undefined>(undefined);
   const [enroll, setEnroll] = useState<TotpEnrollment | null>(null);
   const [code, setCode] = useState("");

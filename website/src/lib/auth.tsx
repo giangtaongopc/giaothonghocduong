@@ -15,6 +15,9 @@ interface AuthState {
   loading: boolean;
   /** GĐ-A: trạng thái "được lưu điểm" (máy chủ tính). null: chưa đăng nhập / máy chủ chưa cập nhật. */
   account: AccountStatus | null;
+  /** GĐ-E: tài khoản vừa bị quản trị khoá → đã đăng xuất; hiện lý do một lần. */
+  lockedNotice: string | null;
+  dismissLockedNotice: () => void;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -27,6 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [school, setSchool] = useState<MySchool | null>(null);
   const [account, setAccount] = useState<AccountStatus | null>(null);
   const [loading, setLoading] = useState(supabase !== null);
+  const [lockedNotice, setLockedNotice] = useState<string | null>(null);
 
   const user = session?.user ?? null;
 
@@ -44,6 +48,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await supabase.auth.signOut();
         setProfile(null);
         setSchool(null);
+        return;
+      }
+      // SECURITY: tài khoản bị quản trị khoá (GĐ-E) → đăng xuất; máy chủ cũng đã chặn lưu điểm / xếp hạng / vào phòng bằng tài khoản này.
+      if (p?.locked_at) {
+        setLockedNotice(p.locked_reason || "Vi phạm quy định sử dụng.");
+        await supabase.auth.signOut();
+        setProfile(null);
+        setSchool(null);
+        setAccount(null);
         return;
       }
       const [s, a] = await Promise.all([
@@ -87,6 +100,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       schoolName: school?.label ?? null,
       loading,
       account,
+      lockedNotice,
+      dismissLockedNotice: () => setLockedNotice(null),
       refreshProfile: () => loadProfile(user),
       signOut: async () => {
         await supabase?.auth.signOut();
@@ -95,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAccount(null);
       },
     }),
-    [session, user, profile, school, loading, account, loadProfile],
+    [session, user, profile, school, loading, account, lockedNotice, loadProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

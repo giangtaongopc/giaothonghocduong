@@ -47,6 +47,8 @@ const AdminTeachers = lazy(() => import("@/pages/Admin/Teachers"));
 const AdminScores = lazy(() => import("@/pages/Admin/Scores"));
 const AdminStudents = lazy(() => import("@/pages/Admin/Students"));
 const AdminAdmins = lazy(() => import("@/pages/Admin/Admins"));
+const AdminUsers = lazy(() => import("@/pages/Admin/Users"));
+const AdminQuickStats = lazy(() => import("@/pages/Admin/QuickStats"));
 // Chế độ thi đấu – kho đề (quyền kho đề / duyệt nội dung + đăng nhập 2 lớp) và nhật ký hệ thống
 const ContestBank = lazy(() => import("@/pages/Admin/contest/BankLayout"));
 const ContestQuestions = lazy(() => import("@/pages/Admin/contest/Questions"));
@@ -88,6 +90,8 @@ export const router = createBrowserRouter([
       { path: "hoc-sinh", element: <AdminStudents /> },
       { path: "diem-so", element: <AdminScores /> },
       { path: "quan-tri-vien", element: <AdminAdmins /> },
+      { path: "nguoi-dung", element: <AdminUsers /> },
+      { path: "thong-ke", element: <AdminQuickStats /> },
       {
         path: "kho-de",
         element: <ContestBank />,

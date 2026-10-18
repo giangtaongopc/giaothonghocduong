@@ -193,6 +193,9 @@ export interface Profile {
   birth_year: number | null;
   province_id: number | null;
   avatar_id: string | null;
+  /** GĐ-E (migration 026): quản trị đã khoá tài khoản (chỉ chủ tài khoản đọc được – RLS profiles_read_own). */
+  locked_at: string | null;
+  locked_reason: string | null;
 }
 
 export const isAdminRole = (r: Role | null | undefined) => r === "admin" || r === "super_admin";
@@ -218,6 +221,8 @@ export async function getMyProfile(userId: string): Promise<Profile | null> {
     birth_year: d.birth_year ?? null,
     province_id: d.province_id ?? null,
     avatar_id: d.avatar_id ?? null,
+    locked_at: d.locked_at ?? null,
+    locked_reason: d.locked_reason ?? null,
   };
 }
 
@@ -655,6 +660,9 @@ export const ADMIN_PERMS = [
   "contest_bank",
   "contest_review",
   "audit_log",
+  // Chơi nhanh GĐ-E (migration 026) – cũng đòi đăng nhập 2 lớp
+  "users",
+  "stats",
 ] as const;
 export type AdminPerm = (typeof ADMIN_PERMS)[number];
 
@@ -669,6 +677,8 @@ export const ADMIN_PERM_LABELS: Record<AdminPerm, { title: string; hint: string 
   contest_bank: { title: "Kho đề thi đấu", hint: "Thêm / sửa / import biển báo, câu hỏi, hình, video" },
   contest_review: { title: "Duyệt nội dung thi đấu", hint: "Duyệt / ngừng dùng (chỉ mục đủ căn cứ)" },
   audit_log: { title: "Xem nhật ký hệ thống", hint: "Nhật ký điều hành mọi phòng thi" },
+  users: { title: "Quản trị người dùng", hint: "Khoá / đổi biệt danh / gỡ bảng xếp hạng, báo cáo, năm sinh, ngưỡng (cần 2 lớp)" },
+  stats: { title: "Thống kê Chơi nhanh", hint: "Số liệu tổng hợp, tiến bộ theo tuần, xuất Excel (cần 2 lớp)" },
 };
 
 export async function getMyPermissions(): Promise<{ role: Role; perms: AdminPerm[] } | null> {

@@ -71,7 +71,7 @@ export function Layout() {
   const inGame = (level !== null && level.params.levelId !== "lai-xe") || (drive !== null && drive.params.role !== "demo");
   const { pathname } = useLocation();
 
-  const { profile, account } = useAuth();
+  const { profile, account, lockedNotice, dismissLockedNotice } = useAuth();
   const nav = useNav();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -175,6 +175,19 @@ export function Layout() {
             <Link to="/ho-so" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
               Xem cần làm gì
             </Link>
+          </Container>
+        </div>
+      )}
+
+      {lockedNotice && (
+        <div role="alert" className="no-print border-b-2 border-danger bg-danger-soft">
+          <Container className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+            <span>
+              <strong>Tài khoản đã bị khoá nên bạn đã được đăng xuất.</strong> Lý do: {lockedNotice} Cần hỗ trợ, nhờ thầy cô liên hệ ban quản trị.
+            </span>
+            <button type="button" onClick={dismissLockedNotice} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
+              Đã hiểu
+            </button>
           </Container>
         </div>
       )}
