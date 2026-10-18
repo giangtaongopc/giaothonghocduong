@@ -77,6 +77,16 @@ Thông số tốc độ, khoảng cách trong mô phỏng là **thông số trò
 - **Không cấp quyền bảng nào** cho anon/authenticated: học sinh chỉ xem câu qua `contest_my_state` / `contest_get_round`.
 - Realtime: kênh private `contest:<room_id>`, client chỉ gửi presence.
 
+**Chơi nhanh · GĐ-C – chơi nhanh** (`023_quick_play.sql`; `src/pages/Quick/*`, `src/quick/*`, `src/lib/quickApi.ts`;
+Edge Function `quick-room`, `quick-media`):
+- Cách chơi mặc định: 5 chế độ (biển báo · câu hỏi · tình huống · sắp xếp xe · tổng hợp) lấy câu kho đã duyệt; chế độ ít hơn
+  `quick_mode_min_questions` câu → "Sắp ra mắt". 5/10/20 câu, độ khó tuỳ chọn. Điểm theo giây dùng lại lõi Giải đấu.
+- Chơi một mình (`quick_solo_*`) và phòng mã 6 số kiểu quiz.com (`quick_room_*`): vé ngẫu nhiên trên máy (chỉ lưu băm),
+  không cần đăng nhập; phòng chờ, mời ra, khoá phòng, câu chung, thống kê phương án, bục 1–2–3; vào lại cùng máy.
+- Chống phá: tạo phòng qua Edge Function (Turnstile khi có `TURNSTILE_SECRET_KEY`), ≤ 3 phòng mở / máy, ≤ 5 / tài khoản,
+  ngưỡng IP rộng (cấu hình ở `app_settings`); dọn phòng `quick-cleanup` 10 phút / lần.
+- Điểm của tài khoản được lưu điểm ghi từng câu vào `quick_score_events` (GĐ-D tính điểm xếp hạng).
+
 **Chơi nhanh · GĐ-A – tài khoản** (`022_accounts.sql`; `src/lib/accountApi.ts`, `src/lib/avatars.tsx`, `src/pages/Profile.tsx`,
 `src/pages/ParentConsent.tsx` `/phu-huynh`, `src/pages/Terms.tsx` `/dieu-khoan`; Edge Function `parent-consent` (Resend)):
 - 3 cách đăng nhập: Google (OAuth), email + mật khẩu (≥ 8, xác minh email), mã học sinh. Thông báo lỗi chung (`authMessages.ts`).

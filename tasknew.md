@@ -52,6 +52,13 @@
 
 ---
 
+# Chơi nhanh – GĐ-C "Chơi nhanh" ĐÃ LÊN WEB 18/10/2026 (chờ bạn thử + duyệt)
+- Bạn đổi hướng 18/10: Chơi nhanh là cách chơi MẶC ĐỊNH, Giải đấu giữ cho sự kiện trường. Chốt: làm cả chơi một mình + phòng mã 6 số; mục menu mới "Chơi nhanh"; tự chọn 5/10/20 câu; "Sắp xếp xe" ẩn tới khi kho ≥ 10 câu (hiện 2).
+- SQL `023_quick_play.sql` (chạy thử rồi chạy thật 18/10), Edge Function `quick-room` (tạo phòng, Turnstile ẩn khi có khoá) + `quick-media` (hình/video), deploy --no-verify-jwt.
+- Trang: /choi-nhanh (chọn chế độ, số câu, độ khó · Chơi một mình · Tạo phòng · nhập mã), /choi-nhanh/mot-minh/:id, /choi-nhanh/vao?ma=…, /choi-nhanh/phong/:id (màn hình chính + QR), /choi-nhanh/p/:id (điện thoại).
+- Test: 647/647; nghiệm thu: script tạo phòng hàng loạt bị chặn (≤ 3 phòng mở / máy, ngưỡng IP rộng) + 16 máy cùng 1 IP vào bình thường – ĐẠT (test SQL). Thử thật trên web: tạo phòng + vào phòng bằng khoá công khai – chạy.
+- Việc của bạn: thử trên 2–3 máy (1 máy tạo phòng, 2 điện thoại vào); khi có khoá Turnstile thì thêm secret TURNSTILE_SECRET_KEY cho Edge Function + VITE_TURNSTILE_SITE_KEY.
+
 # Chơi nhanh – GĐ-B "Email + tên miền" ĐANG LÀM 17/10/2026 (code xong, chờ bạn cấu hình Resend / Cloudflare / Supabase)
 - Bạn duyệt GĐ-A (17/10). Chốt: thư đứng tên "Thoát Điểm Mù"; hộp thư nhận lienhe@giaothonghocduong.com (Cloudflare Email Routing → Gmail); vercel.app + www tự chuyển về giaothonghocduong.com.
 - Code: 5 mẫu thư Supabase Auth tiếng Việt (`website/supabase/templates/`, sinh từ authEmails.ts – `npm run email:templates`), thư phụ huynh có reply-to lienhe@, chuyển hướng tên miền (vercel.json), script `npm run check:email-dns`. Đã đặt secret MAIL_FROM, MAIL_REPLY_TO.
