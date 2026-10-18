@@ -23,7 +23,7 @@ describe("mẫu thư Supabase Auth (đặc tả 8: tiếng Việt, tên dự án
       expect(t.html).not.toMatch(/<script|<img|<link|<iframe|@import|on[a-z]+=/i);
       const hrefs = [...t.html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
       expect(hrefs.every((h) => h === "{{ .ConfirmationURL }}" || h === `mailto:${CONTACT}`), t.file).toBe(true);
-      expect(t.html).not.toMatch(/Giao Thông Học Đường/);
+      expect(t.html).not.toMatch(/Thoát Điểm Mù/); // một tên duy nhất trong thư (khớp tên người gửi)
     }
     expect(AUTH_EMAILS.find((t) => t.file === "change-email.html")!.html).toContain("{{ .NewEmail }}");
   });

@@ -3,7 +3,7 @@
 // thông tin nào khác của học sinh ngoài biệt danh.
 // SECURITY: biệt danh do người dùng đặt → luôn escape khi đưa vào HTML; đường dẫn chỉ ghép từ SITE_URL cấu hình sẵn.
 
-export const PROJECT_NAME = "Thoát Điểm Mù";
+export const PROJECT_NAME = "Giao Thông Học Đường";
 export const DOMAIN = "giaothonghocduong.com";
 /** Hộp thư nhận (Cloudflare Email Routing → Gmail quản trị) – "trả lời tới" của thư gửi phụ huynh. */
 export const CONTACT = `lienhe@${DOMAIN}`;

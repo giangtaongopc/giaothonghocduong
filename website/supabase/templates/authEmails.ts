@@ -8,7 +8,7 @@
 // SECURITY: không ảnh / script / liên kết ra ngoài (trừ nút xác nhận của Supabase và mailto liên hệ) – thư nhẹ, ít bị
 // lọc spam, không theo dõi người đọc.
 
-export const BRAND = "Thoát Điểm Mù";
+export const BRAND = "Giao Thông Học Đường";
 export const DOMAIN = "giaothonghocduong.com";
 export const CONTACT = `lienhe@${DOMAIN}`;
 export const EXPIRY = "1 giờ";

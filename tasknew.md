@@ -97,9 +97,9 @@ DNS của tên miền đang nằm ở **Cloudflare**, nên mọi bản ghi đề
 - [x] 2. **Resend**: đã thêm tên miền (Tokyo) + 3 bản ghi DNS. Kiểm tra trang Resend đã báo **Verified** chưa; tạo **API key** (Sending access) nếu chưa.
 - [x] 3. **DMARC**: dùng bản của P.A (đã sửa).
 - [x] 4. **Supabase SMTP**: `smtp.resend.com`, cổng `465`, username `resend`, người gửi `no-reply@giaothonghocduong.com` – "Giao Thông Học Đường" (kiểm tra đã bấm Save).
-- [ ] 5. **Dán 5 mẫu thư** vào Supabase → Authentication → Emails → Templates (tệp trong `website/supabase/templates/`).
-- [ ] 6. **Secret `RESEND_API_KEY`** trong Supabase → Edge Functions → Secrets.
-- [ ] 7. **Vercel**: thêm `www.giaothonghocduong.com` và chọn chuyển hướng về tên miền chính.
+- [ ] 5. **Dán LẠI 5 mẫu thư** (18/10 tối: đổi tên trong thư thành "Giao Thông Học Đường" cho khớp người gửi; bản đang có trên Supabase là bộ CŨ 05/10 – ô Confirm sign up đang là thư "đăng nhập" thay vì "xác minh email") vào Supabase → Authentication → Emails → Templates (tệp trong `website/supabase/templates/`).
+- [ ] 6. **Secret `RESEND_API_KEY`** trong Supabase → Edge Functions → Secrets. (Claude kiểm 18/10 tối: CHƯA có – thư phụ huynh chưa gửi được.)
+- [ ] 7. **Vercel**: thêm `www.giaothonghocduong.com` và chọn chuyển hướng về tên miền chính. (Claude kiểm 18/10 tối: DNS `www` đã trỏ về Vercel, nhưng Vercel CHƯA có chứng chỉ cho `www` → vào Vercel → Settings → Domains thêm `www` / chờ nút "Valid Configuration".)
 - [ ] 8. Nhắn Claude kiểm tra.
 
 **Khoá Resend tự dán vào Supabase, đừng gửi qua chat.**

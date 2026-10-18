@@ -32,7 +32,7 @@ describe("thư xin phụ huynh", () => {
     const m = consentEmail({ nickname: '<img src=x onerror="a">', link: consentLink("https://a.vn", token), days: 7 });
     expect(m.html).not.toContain("<img src=x");
     expect(m.html).toContain("&lt;img src=x onerror=&quot;a&quot;&gt;");
-    for (const s of ["Thoát Điểm Mù", "nhận thư này vì", "7 ngày", "bỏ qua thư", "rút lại"]) expect(m.text).toContain(s);
+    for (const s of ["Giao Thông Học Đường", "nhận thư này vì", "7 ngày", "bỏ qua thư", "rút lại"]) expect(m.text).toContain(s);
     expect(m.text).not.toMatch(/năm sinh|tuổi/);
     expect(escapeHtml(`'"&`)).toBe("&#39;&quot;&amp;");
   });

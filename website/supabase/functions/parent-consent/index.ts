@@ -7,7 +7,7 @@
 // - Mã xác nhận chỉ đi vào thư gửi phụ huynh – KHÔNG trả về cho máy học sinh (nếu không, học sinh tự bấm đồng ý được).
 // - Giới hạn số thư theo tài khoản và theo email người nhận nằm ở SQL (consent_create).
 // - Lỗi trả về chung chung; không log email, mã, biệt danh.
-// - Cần secret: RESEND_API_KEY, MAIL_FROM ("Thoát Điểm Mù <no-reply@ten-mien>"), SITE_URL (https://ten-mien);
+// - Cần secret: RESEND_API_KEY, MAIL_FROM ("Giao Thông Học Đường <no-reply@ten-mien>"), SITE_URL (https://ten-mien);
 //   tuỳ chọn MAIL_REPLY_TO (lienhe@ten-mien – phụ huynh bấm "Trả lời" thì thư về hộp thư nhận).
 
 import { createClient } from "npm:@supabase/supabase-js@2";
