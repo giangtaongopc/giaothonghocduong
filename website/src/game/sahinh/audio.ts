@@ -78,6 +78,12 @@ export class SaAudio {
     this.blip(1250, 0.14, 0.12, "square");
   }
 
+  /** Đếm ngược hiệu lệnh xuất phát: bíp ngắn; tiếng cuối dài và cao hơn */
+  countdown(final: boolean): void {
+    if (final) this.blip(1320, 0.6, 0.18, "square");
+    else this.blip(880, 0.18, 0.15, "square");
+  }
+
   tick(): void {
     this.blip(2200, 0.03, 0.05, "square");
   }

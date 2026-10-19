@@ -223,7 +223,8 @@ export function buildExamCourse(c = EXAM_COURSE): Course {
     route,
     sections,
     labels: [
-      { text: "Xuất phát", x: s.x, y: s.y + 2 },
+      // đặt sau lưng xe lúc xuất phát (xe quay về tây nam) để biển không chắn tầm nhìn
+      { text: "Xuất phát", x: s.x + 1.6, y: s.y + 1.9 },
       { text: "1 · Hình số 8", x: f.x + r1 + 1.8, y: (f.yTop + f.yBottom) / 2 },
       { text: "2 · Đường thẳng", x: (st.x0 + st.x1) / 2, y: st.y - 1.4 },
       { text: "3 · Vạch cản", x: (sl.x0 + sl.x1) / 2, y: sl.y - 2 },

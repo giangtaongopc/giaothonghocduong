@@ -302,7 +302,39 @@ function Bike({ session, reducedMotion }: { session: MutableRefObject<SaSession 
   );
 }
 
-export function SaScene3D({ session, course, reducedMotion }: { session: MutableRefObject<SaSession | null>; course: Course; reducedMotion: boolean }) {
+/** Dựng sẵn shader một lần rồi báo "sẵn sàng" sau khi đã vẽ được vài khung hình – trang chờ tới đó mới đếm ngược. */
+function ReadySignal({ onReady }: { onReady?: () => void }) {
+  const { gl, scene, camera } = useThree();
+  const frames = useRef(0);
+  const done = useRef(false);
+  useEffect(() => {
+    try {
+      gl.compile(scene, camera);
+    } catch {
+      /* không bắt buộc */
+    }
+  }, [gl, scene, camera]);
+  useFrame(() => {
+    frames.current += 1;
+    if (!done.current && frames.current >= 3) {
+      done.current = true;
+      onReady?.();
+    }
+  });
+  return null;
+}
+
+export function SaScene3D({
+  session,
+  course,
+  reducedMotion,
+  onReady,
+}: {
+  session: MutableRefObject<SaSession | null>;
+  course: Course;
+  reducedMotion: boolean;
+  onReady?: () => void;
+}) {
   const cx = (course.pavement.minX + course.pavement.maxX) / 2;
   const cy = (course.pavement.minY + course.pavement.maxY) / 2;
   return (
@@ -310,6 +342,7 @@ export function SaScene3D({ session, course, reducedMotion }: { session: Mutable
       <SceneLights target={[cx, 0, -cy]} />
       <CourseMeshes course={course} />
       <Bike session={session} reducedMotion={reducedMotion} />
+      <ReadySignal onReady={onReady} />
     </>
   );
 }

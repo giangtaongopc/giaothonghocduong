@@ -56,6 +56,11 @@ export default function SaHinhLab() {
   const [padReady, setPadReady] = useState(false);
   const [muted, setMuted] = useState(false);
   const [lowPerf, setLowPerf] = useState(false);
+  /** Cảnh đã vẽ xong (3D: sau vài khung hình đầu; 2D: ngay) – rồi mới đếm ngược hiệu lệnh xuất phát */
+  const [sceneReady, setSceneReady] = useState(false);
+  /** Đếm ngược: 3, 2, 1, 0 = "XUẤT PHÁT!", null = chưa / đã xong */
+  const [count, setCount] = useState<number | null>(null);
+  const goRef = useRef(false);
 
   const canvas2d = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -196,6 +201,9 @@ export default function SaHinhLab() {
     }
     hold.current = new HoldAdapter();
     session.current = new SaSession(course, device);
+    goRef.current = false;
+    setCount(null);
+    setSceneReady(view === "2d");
     trialId.current = crypto.randomUUID();
     fps.current = { frames: 0, time: 0 };
     setSummary(null);
@@ -237,6 +245,26 @@ export default function SaHinhLab() {
 
   useEffect(() => () => audio.current.close(), []);
 
+  // ---- HIỆU LỆNH XUẤT PHÁT: cảnh sẵn sàng → đếm 3, 2, 1 → "XUẤT PHÁT!" (trước đó xe chưa chạy, đồng hồ chưa tính) ----
+  useEffect(() => {
+    if (phase !== "ride" || !sceneReady || goRef.current) return;
+    const timers: number[] = [];
+    [3, 2, 1, 0].forEach((n, i) =>
+      timers.push(
+        window.setTimeout(() => {
+          setCount(n);
+          audio.current.countdown(n === 0);
+          if (n === 0) {
+            hold.current.releaseAll(); // phím giữ từ trước hiệu lệnh không tính
+            goRef.current = true;
+            timers.push(window.setTimeout(() => setCount(null), 900));
+          }
+        }, 300 + i * 1000),
+      ),
+    );
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [phase, sceneReady]);
+
   // ---- vòng lặp: bước mô phỏng cố định + HUD + vẽ 2D (toàn sân / bản đồ nhỏ); cảnh 3D tự đọc session ----
   useEffect(() => {
     if (phase !== "ride") return;
@@ -275,7 +303,8 @@ export default function SaHinhLab() {
       last = now;
       fps.current.frames += 1;
       fps.current.time += dt;
-      acc += dt;
+      // chưa có hiệu lệnh xuất phát: chỉ vẽ, chưa chạy mô phỏng
+      acc = goRef.current ? acc + dt : 0;
       let n = 0;
       while (acc >= STEP_DT && n < 8) {
         s.step(sample());
@@ -442,7 +471,7 @@ export default function SaHinhLab() {
             fallback={<FallbackTo2D onSwitch={() => setView("2d")} />}
             onLowPerformance={() => setLowPerf(true)}
           >
-            <SaScene3D session={session} course={course} reducedMotion={reduced} />
+            <SaScene3D session={session} course={course} reducedMotion={reduced} onReady={() => setSceneReady(true)} />
           </SafeCanvas>
         )}
       </div>
@@ -491,7 +520,13 @@ export default function SaHinhLab() {
           />
         </div>
         <div className="pointer-events-auto flex gap-1">
-          <IconBtn label={view === "3d" ? "Nhìn toàn sân (2D)" : "Nhìn sau lưng xe (3D)"} onClick={() => setView(view === "3d" ? "2d" : "3d")}>
+          <IconBtn
+            label={view === "3d" ? "Nhìn toàn sân (2D)" : "Nhìn sau lưng xe (3D)"}
+            onClick={() => {
+              if (view === "3d") setSceneReady(true);
+              setView(view === "3d" ? "2d" : "3d");
+            }}
+          >
             {view === "3d" ? <MapIcon className="size-5" /> : <Box className="size-5" />}
           </IconBtn>
           <IconBtn label={muted ? "Bật âm thanh" : "Tắt âm thanh"} onClick={() => ((audio.current.muted = !muted), setMuted(!muted))}>
@@ -523,6 +558,19 @@ export default function SaHinhLab() {
       >
         Hình sân mô phỏng gần đúng · {SA_DISCLAIMER}
       </p>
+
+      {(!sceneReady || count !== null) && phase === "ride" && (
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-ink/30 text-center text-white" aria-live="assertive">
+          {!sceneReady ? (
+            <span className="rounded-2xl bg-ink/80 px-5 py-3 text-xl font-extrabold">Đang tải sân…</span>
+          ) : (
+            <>
+              <span className="rounded-2xl bg-ink/80 px-4 py-1.5 text-sm font-bold">{count === 0 ? "" : "Chuẩn bị xuất phát – chờ hiệu lệnh"}</span>
+              <span className={`font-extrabold drop-shadow-lg ${count === 0 ? "text-6xl text-primary" : "text-8xl"}`}>{count === 0 ? "XUẤT PHÁT!" : count}</span>
+            </>
+          )}
+        </div>
+      )}
 
       {phase === "paused" && (
         <div className="absolute inset-0 flex items-center justify-center bg-ink/60 p-4">
