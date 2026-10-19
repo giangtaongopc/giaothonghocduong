@@ -66,15 +66,15 @@ function housing(m: MirrorSpec, normal: THREE.Vector3): THREE.BufferGeometry {
   return colored(g, RUBBER);
 }
 
-function cockpitGeometry(cfg: CockpitConfig, eye: V3): THREE.BufferGeometry {
+function cockpitGeometry(cfg: CockpitConfig, eye: V3, paint: string): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [
     // Tay lái, tay nắm cao su, găng tay người lái
     barX([0, 1.0, 0.47], 0.014, 0.66, METAL),
     ...[-1, 1].map((s) => barX([s * 0.3, 1.0, 0.47], 0.021, 0.12, RUBBER)),
     ...[-1, 1].map((s) => blob([s * 0.3, 1.02, 0.48], [0.055, 0.035, 0.05], GLOVE)),
     // Ốp đầu xe (sơn), ốp đèn pha phía trước, bảng đồng hồ nghiêng về người lái
-    box([0, 0.99, 0.44], [0.44, 0.1, 0.2], PAINT),
-    box([0, 0.97, 0.33], [0.32, 0.14, 0.08], PAINT),
+    box([0, 0.99, 0.44], [0.44, 0.1, 0.2], paint),
+    box([0, 0.97, 0.33], [0.32, 0.14, 0.08], paint),
     box(DASH, [0.25, 0.025, 0.12], DARK, DASH_TILT),
   ];
   for (const m of cfg.mirrors) {
@@ -84,6 +84,100 @@ function cockpitGeometry(cfg: CockpitConfig, eye: V3): THREE.BufferGeometry {
     parts.push(housing(m, f.normal));
   }
   return mergeParts(parts);
+}
+
+/**
+ * Buồng lái xe máy góc nhìn thứ nhất: mô hình tay lái / đầu xe, đồng hồ + đèn báo xi nhan, hai gương chiếu hậu
+ * THẬT (camera phụ vẽ cảnh phía sau vào render target). Dùng chung cho chế độ Lái xe và Sa hình A1.
+ * Toạ độ theo khung xe của `cockpit` (gốc tại tâm cản trước trên mặt đất, đầu xe hướng −Z).
+ */
+export function useMotorbikeCockpit(cockpit: CockpitConfig, mirrorRes: number, opts: { paint?: string; mirrorLayers?: readonly number[] } = {}) {
+  const eye = cockpit.eye as V3;
+  const paint = opts.paint ?? PAINT;
+  const layersKey = (opts.mirrorLayers ?? [0]).join(",");
+  const geo = useMemo(() => cockpitGeometry(cockpit, eye, paint), [cockpit, eye, paint]);
+  const dial = useMemo(() => dialTexture(), []);
+  const mats = useMemo(
+    () => ({
+      body: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.1 }),
+      dial: new THREE.MeshBasicMaterial({ map: dial, toneMapped: false }),
+      needle: new THREE.MeshBasicMaterial({ color: "#FF3B30", toneMapped: false }),
+      blinkL: new THREE.MeshBasicMaterial({ color: BLINK_OFF, toneMapped: false }),
+      blinkR: new THREE.MeshBasicMaterial({ color: BLINK_OFF, toneMapped: false }),
+    }),
+    [dial],
+  );
+  const arrows = useMemo(() => ({ l: arrowShape(-1), r: arrowShape(1), dial: new THREE.CircleGeometry(0.043, 40), needle: new THREE.BoxGeometry(0.004, 0.035, 0.002) }), []);
+  useEffect(
+    () => () => {
+      geo.dispose();
+      dial.dispose();
+      Object.values(mats).forEach((m) => m.dispose());
+      Object.values(arrows).forEach((g) => g.dispose());
+    },
+    [geo, dial, mats, arrows],
+  );
+
+  // Gương: camera phụ + render target (tạo một lần; đổi bậc chất lượng chỉ đổi kích thước)
+  const fboL = useFBO(mirrorRes, mirrorRes, { samples: 0 });
+  const fboR = useFBO(mirrorRes, mirrorRes, { samples: 0 });
+  const mirrors = useMemo(() => {
+    return cockpit.mirrors.map((m, i) => {
+      const cam = makeMirrorCamera(m, eye);
+      cam.layers.disableAll();
+      for (const l of layersKey.split(",")) cam.layers.enable(Number(l));
+      const f = mirrorFrame(m, eye);
+      const fbo = i === 0 ? fboL : fboR;
+      flipHorizontally(fbo.texture);
+      // Gương phản xạ ~85% ánh sáng: tối hơn cảnh thật một chút
+      const mat = new THREE.MeshBasicMaterial({ map: fbo.texture, color: "#D9DDE3" });
+      const pos = new THREE.Vector3(...m.center).addScaledVector(f.normal, 0.002);
+      const view: MirrorView = { cam, fbo, center: m.center, camQuat: f.camera };
+      return { spec: m, view, mat, pos, quat: f.surface, geo: new THREE.CircleGeometry(m.radius, 40) };
+    });
+  }, [cockpit, eye, fboL, fboR, layersKey]);
+  const views = useMemo(() => mirrors.map((m) => m.view), [mirrors]);
+  useEffect(
+    () => () => {
+      for (const m of mirrors) {
+        m.mat.dispose();
+        m.geo.dispose();
+      }
+    },
+    [mirrors],
+  );
+  const needle = useRef<THREE.Group>(null);
+  return { eye, geo, mats, arrows, mirrors, views, needle };
+}
+
+export type MotorbikeCockpit = ReturnType<typeof useMotorbikeCockpit>;
+
+/** Kim đồng hồ + đèn báo xi nhan trên bảng đồng hồ. */
+export function updateCockpitDash(ck: MotorbikeCockpit, kmh: number, signal: "left" | "right" | "off" | string, on: boolean): void {
+  if (ck.needle.current) ck.needle.current.rotation.z = -needleAngleOf(kmh);
+  ck.mats.blinkL.color.set(signal === "left" && on ? BLINK_ON : BLINK_OFF);
+  ck.mats.blinkR.color.set(signal === "right" && on ? BLINK_ON : BLINK_OFF);
+}
+
+/** Các mesh của buồng lái (đặt trong nhóm khung xe). */
+export function CockpitParts({ ck }: { ck: MotorbikeCockpit }) {
+  return (
+    <>
+      <mesh geometry={ck.geo} material={ck.mats.body} />
+      {/* Đồng hồ tốc độ + đèn báo xi nhan trên mặt bảng nghiêng */}
+      <group position={[DASH[0], DASH[1] + 0.017, DASH[2] + 0.01]} rotation={[DASH_TILT - Math.PI / 2, 0, 0]}>
+        <mesh geometry={ck.arrows.dial} material={ck.mats.dial} />
+        <group ref={ck.needle} position={[0, 0, 0.002]}>
+          <mesh geometry={ck.arrows.needle} material={ck.mats.needle} position={[0, 0.015, 0]} />
+        </group>
+        <mesh geometry={ck.arrows.l} material={ck.mats.blinkL} position={[-0.083, 0, 0.001]} />
+        <mesh geometry={ck.arrows.r} material={ck.mats.blinkR} position={[0.083, 0, 0.001]} />
+      </group>
+      {ck.mirrors.map((m) => (
+        <mesh key={m.spec.id} geometry={m.geo} material={m.mat} position={m.pos} quaternion={m.quat} />
+      ))}
+    </>
+  );
 }
 
 export interface RigProps {
@@ -110,7 +204,6 @@ export function MotorbikeRig({ sim, player, input, cockpit, quality, paused, red
   const { gl, scene, camera, size } = useThree();
   const bike = useRef<THREE.Group>(null);
   const eyeAnchor = useRef<THREE.Object3D>(null);
-  const needle = useRef<THREE.Group>(null);
   const lean = useRef(0);
   const lastHud = useRef(0);
   const routeEnded = useRef(false);
@@ -121,58 +214,8 @@ export function MotorbikeRig({ sim, player, input, cockpit, quality, paused, red
   const drive = useMemo(() => inputDriver(input, player), [input, player]);
   useSimAdvance(sim, drive, paused);
 
-  const eye = cockpit.eye as V3;
-  const geo = useMemo(() => cockpitGeometry(cockpit, eye), [cockpit, eye]);
-  const dial = useMemo(() => dialTexture(), []);
-  const mats = useMemo(
-    () => ({
-      body: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.1 }),
-      dial: new THREE.MeshBasicMaterial({ map: dial, toneMapped: false }),
-      needle: new THREE.MeshBasicMaterial({ color: "#FF3B30", toneMapped: false }),
-      blinkL: new THREE.MeshBasicMaterial({ color: BLINK_OFF, toneMapped: false }),
-      blinkR: new THREE.MeshBasicMaterial({ color: BLINK_OFF, toneMapped: false }),
-    }),
-    [dial],
-  );
-  const arrows = useMemo(() => ({ l: arrowShape(-1), r: arrowShape(1), dial: new THREE.CircleGeometry(0.043, 40), needle: new THREE.BoxGeometry(0.004, 0.035, 0.002) }), []);
-  useEffect(
-    () => () => {
-      geo.dispose();
-      dial.dispose();
-      Object.values(mats).forEach((m) => m.dispose());
-      Object.values(arrows).forEach((g) => g.dispose());
-    },
-    [geo, dial, mats, arrows],
-  );
-
-  // Gương: camera phụ + render target (tạo một lần; đổi bậc chất lượng chỉ đổi kích thước)
-  const fboL = useFBO(quality.mirrorRes, quality.mirrorRes, { samples: 0 });
-  const fboR = useFBO(quality.mirrorRes, quality.mirrorRes, { samples: 0 });
-  const mirrors = useMemo(() => {
-    return cockpit.mirrors.map((m, i) => {
-      const cam = makeMirrorCamera(m, eye);
-      cam.layers.set(LAYER_MIRROR);
-      cam.layers.enable(LAYER_MIRROR_LIGHT);
-      const f = mirrorFrame(m, eye);
-      const fbo = i === 0 ? fboL : fboR;
-      flipHorizontally(fbo.texture);
-      // Gương phản xạ ~85% ánh sáng: tối hơn cảnh thật một chút
-      const mat = new THREE.MeshBasicMaterial({ map: fbo.texture, color: "#D9DDE3" });
-      const pos = new THREE.Vector3(...m.center).addScaledVector(f.normal, 0.002);
-      const view: MirrorView = { cam, fbo, center: m.center, camQuat: f.camera };
-      return { spec: m, view, mat, pos, quat: f.surface, geo: new THREE.CircleGeometry(m.radius, 40) };
-    });
-  }, [cockpit, eye, fboL, fboR]);
-  const views = useMemo(() => mirrors.map((m) => m.view), [mirrors]);
-  useEffect(
-    () => () => {
-      for (const m of mirrors) {
-        m.mat.dispose();
-        m.geo.dispose();
-      }
-    },
-    [mirrors],
-  );
+  const ck = useMotorbikeCockpit(cockpit, quality.mirrorRes, { mirrorLayers: [LAYER_MIRROR, LAYER_MIRROR_LIGHT] });
+  const { eye, views } = ck;
 
   // Camera chính: thấy lớp gương; mặt phẳng gần rất gần để vẽ được tay lái
   useLayoutEffect(() => {
@@ -227,10 +270,7 @@ export function MotorbikeRig({ sim, player, input, cockpit, quality, paused, red
     camera.updateMatrixWorld(true);
 
     // Kim đồng hồ, đèn báo xi nhan trên bảng đồng hồ
-    if (needle.current) needle.current.rotation.z = -needleAngleOf(v.v * 3.6);
-    const on = blinkOn(sim.time, reducedMotion);
-    mats.blinkL.color.set(v.signal === "left" && on ? BLINK_ON : BLINK_OFF);
-    mats.blinkR.color.set(v.signal === "right" && on ? BLINK_ON : BLINK_OFF);
+    updateCockpitDash(ck, v.v * 3.6, v.signal, blinkOn(sim.time, reducedMotion));
 
     follow(x, y);
     perf.tick();
@@ -254,19 +294,7 @@ export function MotorbikeRig({ sim, player, input, cockpit, quality, paused, red
       {lights}
       <group ref={bike}>
         <object3D ref={eyeAnchor} rotation={[THREE.MathUtils.degToRad(cockpit.pitch), 0, 0]} />
-        <mesh geometry={geo} material={mats.body} />
-        {/* Đồng hồ tốc độ + đèn báo xi nhan trên mặt bảng nghiêng */}
-        <group position={[DASH[0], DASH[1] + 0.017, DASH[2] + 0.01]} rotation={[DASH_TILT - Math.PI / 2, 0, 0]}>
-          <mesh geometry={arrows.dial} material={mats.dial} />
-          <group ref={needle} position={[0, 0, 0.002]}>
-            <mesh geometry={arrows.needle} material={mats.needle} position={[0, 0.015, 0]} />
-          </group>
-          <mesh geometry={arrows.l} material={mats.blinkL} position={[-0.083, 0, 0.001]} />
-          <mesh geometry={arrows.r} material={mats.blinkR} position={[0.083, 0, 0.001]} />
-        </group>
-        {mirrors.map((m) => (
-          <mesh key={m.spec.id} geometry={m.geo} material={m.mat} position={m.pos} quaternion={m.quat} />
-        ))}
+        <CockpitParts ck={ck} />
       </group>
     </>
   );

@@ -1,6 +1,6 @@
 // Cảnh 3D sân sa hình – camera bám SAU LƯNG XE như game đua (người dùng chốt 19/10). Mô phỏng chạy ở trang (bước cố
 // định); cảnh này chỉ ĐỌC trạng thái xe mỗi khung hình để vẽ. Hệ toạ độ: sân (x đông, y bắc) → three (x, z = −y).
-import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { easing } from "maath";
 import * as THREE from "three";
@@ -8,6 +8,9 @@ import { AIDS, STEP_DT } from "./config";
 import type { Course, Pt } from "./course";
 import { predictPath } from "./physics";
 import { RIDER_LAYER, WHEEL_RADIUS, buildMotorbike } from "./bikeModel";
+import { CockpitParts, updateCockpitDash, useMotorbikeCockpit, type MotorbikeCockpit } from "../drive/MotorbikeRig";
+import { MOTORBIKE_COCKPIT } from "../drive/cockpit";
+import { renderMirrors } from "../drive/rigShared";
 import type { SaSession } from "./session";
 import { SceneLights } from "../components/SafeCanvas";
 
@@ -249,14 +252,39 @@ function Bike({
   reducedMotion,
   camMode,
   pip,
+  mirrorsRef,
 }: {
   session: MutableRefObject<SaSession | null>;
   reducedMotion: boolean;
   camMode: MutableRefObject<CamMode>;
   pip: MutableRefObject<THREE.PerspectiveCamera | null>;
+  mirrorsRef: MutableRefObject<MirrorSet | null>;
 }) {
   const rig = useMemo(() => buildMotorbike(), []);
-  const { camera } = useThree();
+  const { camera, size } = useThree();
+  // Góc nhìn thứ nhất: dùng lại buồng lái + gương chiếu hậu thật của chế độ Lái xe máy (người dùng góp ý 19/10)
+  const ck = useMotorbikeCockpit(MOTORBIKE_COCKPIT, MIRROR_RES, { paint: "#D7262E" });
+  const ckRoot = useRef<THREE.Group>(null);
+  const ckLean = useRef<THREE.Group>(null);
+  const ckFrame = useRef<THREE.Group>(null);
+  const eyeAnchor = useRef<THREE.Object3D>(null);
+  const portrait = size.width < size.height;
+  const povFov = useMemo(() => {
+    const c = MOTORBIKE_COCKPIT;
+    const aspect = size.width / Math.max(size.height, 1);
+    const needV = (2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(c.minHFov) / 2) / aspect) * 180) / Math.PI;
+    return Math.min(Math.max(c.fov, needV), 100);
+  }, [size.width, size.height]);
+  useEffect(() => {
+    mirrorsRef.current = { group: ckFrame.current, views: ck.views };
+    return () => {
+      mirrorsRef.current = null;
+    };
+  }, [ck.views, mirrorsRef]);
+  useLayoutEffect(() => {
+    // buồng lái chỉ camera chính góc nhìn thứ nhất thấy (màn thu nhỏ và gương không vẽ)
+    ckRoot.current?.traverse((o) => o.layers.set(COCKPIT_LAYER));
+  });
   const spin = useRef(0);
   const yaw = useRef(0);
   const steerVis = useRef(0);
@@ -266,7 +294,7 @@ function Bike({
     c.layers.enable(RIDER_LAYER);
     return c;
   }, []);
-  const tmp = useMemo(() => ({ eye: new THREE.Vector3(), look: new THREE.Vector3(), pos: new THREE.Vector3() }), []);
+  const tmp = useMemo(() => ({ look: new THREE.Vector3(), pos: new THREE.Vector3(), scale: new THREE.Vector3() }), []);
 
   useEffect(() => {
     pip.current = pipCam;
@@ -304,14 +332,24 @@ function Bike({
     const look = s.looking;
     rig.root.updateMatrixWorld(true);
 
-    // ---- GÓC NHÌN THỨ NHẤT: mắt người lái, gắn chặt vào xe (không trễ) – thấy tay lái, hai tay, gương ----
-    if (camMode.current === "pov") {
-      if (camera instanceof THREE.PerspectiveCamera && camera.near !== 0.05) {
+    // ---- GÓC NHÌN THỨ NHẤT: buồng lái của chế độ Lái xe (tay lái, đồng hồ, 2 gương thật) gắn chặt vào xe ----
+    const kr = ckRoot.current;
+    const kl = ckLean.current;
+    const anchor = eyeAnchor.current;
+    if (kr && kl) {
+      kr.position.copy(rig.root.position);
+      kr.rotation.y = rig.root.rotation.y;
+      // buồng lái nghiêng theo xe nhưng nhẹ hơn (xe sa hình nghiêng tới ~30° – nghiêng đủ thì chóng mặt)
+      kl.rotation.z = reducedMotion ? 0 : b.fallen ? -0.6 : -pose.lean * 0.45 + wob * 0.3;
+      updateCockpitDash(ck, b.v * 3.6, s.signal, blink);
+    }
+    if (camMode.current === "pov" && kr && anchor) {
+      if (camera instanceof THREE.PerspectiveCamera && (camera.near !== 0.05 || camera.fov !== povFov)) {
         camera.near = 0.05;
-        camera.fov = 70;
+        camera.fov = povFov;
         camera.updateProjectionMatrix();
       }
-      // quay đầu: ngoái trái / phải ~150°; bình thường hơi nhìn theo khúc cua sắp tới (mượt, tối đa ±20°)
+      // quay đầu: ngoái trái / phải ~145° khi đứng yên; bình thường hơi nhìn theo khúc cua sắp tới (mượt, tối đa ±12°)
       const ahead = s.tracker.pointAhead(5);
       const ax = ahead.x - pose.x;
       const ay = ahead.y - pose.y;
@@ -320,15 +358,13 @@ function Bike({
       const target = look ? (look === "left" ? -2.5 : 2.5) : toward * 0.6;
       if (reducedMotion) yaw.current = target;
       else easing.dampAngle(yaw, "current", target, look ? 0.12 : 0.35, dt);
-      tmp.eye.copy(rig.eye);
-      rig.lean.localToWorld(tmp.eye);
-      const h = pose.heading + yaw.current;
-      tmp.look.set(tmp.eye.x + Math.sin(h) * 6, 0.35, tmp.eye.z - Math.cos(h) * 6);
-      camera.up.set(0, 1, 0);
-      camera.position.copy(tmp.eye);
-      camera.lookAt(tmp.look);
-      // đầu người lái nghiêng nhẹ theo xe (giảm chuyển động: không nghiêng)
-      if (!reducedMotion && !look) camera.rotateZ(-pose.lean * 0.35);
+      const e = MOTORBIKE_COCKPIT.eye;
+      anchor.position.set(e[0], e[1], e[2] + (portrait ? MOTORBIKE_COCKPIT.portraitBack : 0));
+      anchor.rotation.set(THREE.MathUtils.degToRad(MOTORBIKE_COCKPIT.pitch), -yaw.current, 0, "YXZ");
+      kr.updateMatrixWorld(true);
+      anchor.matrixWorld.decompose(camera.position, camera.quaternion, tmp.scale);
+      camera.updateMatrixWorld(true);
+      camera.layers.enable(COCKPIT_LAYER);
     } else {
       if (camera instanceof THREE.PerspectiveCamera && camera.near !== 0.3) {
         camera.near = 0.3;
@@ -336,6 +372,7 @@ function Bike({
         camera.updateProjectionMatrix();
       }
       camera.up.set(0, 1, 0);
+      camera.layers.disable(COCKPIT_LAYER);
     }
 
     // ---- GÓC NHÌN THỨ BA (màn thu nhỏ khi "pov"; màn chính khi "sau"): sau lưng xe, mượt ----
@@ -360,12 +397,52 @@ function Bike({
     else camera.layers.disable(RIDER_LAYER);
   });
 
-  return <primitive object={rig.root} />;
+  return (
+    <>
+      <primitive object={rig.root} />
+      <group ref={ckRoot}>
+        <group ref={ckLean}>
+          <group ref={ckFrame} position={[0, 0, rig.eye.z - MOTORBIKE_COCKPIT.eye[2]]}>
+            <object3D ref={eyeAnchor} />
+            <CockpitParts ck={ck} />
+          </group>
+        </group>
+      </group>
+    </>
+  );
+}
+
+/** Lớp chỉ camera chính góc nhìn thứ nhất thấy: buồng lái (tay lái, đồng hồ, gương). */
+const COCKPIT_LAYER = 2;
+/** Độ phân giải mỗi gương (px) – như bậc "vừa" của chế độ Lái xe. */
+const MIRROR_RES = 384;
+
+interface MirrorSet {
+  group: THREE.Object3D | null;
+  views: MotorbikeCockpit["views"];
 }
 
 /** Vẽ màn chính + màn thu nhỏ góc nhìn thứ ba (cắt khung bằng scissor) – thay vòng vẽ mặc định của R3F. */
-function Renderer({ pip, camMode, showPip }: { pip: MutableRefObject<THREE.PerspectiveCamera | null>; camMode: MutableRefObject<CamMode>; showPip: boolean }) {
+function Renderer({
+  pip,
+  camMode,
+  showPip,
+  mirrorsRef,
+}: {
+  pip: MutableRefObject<THREE.PerspectiveCamera | null>;
+  camMode: MutableRefObject<CamMode>;
+  showPip: boolean;
+  mirrorsRef: MutableRefObject<MirrorSet | null>;
+}) {
   useFrame(({ gl, scene, camera, size }) => {
+    const ms = mirrorsRef.current;
+    if (camMode.current === "pov" && ms?.group) {
+      // gương chiếu hậu: vẽ cảnh phía sau bằng camera gương (không tính lại bóng đổ)
+      const shadowAuto = gl.shadowMap.autoUpdate;
+      gl.shadowMap.autoUpdate = false;
+      renderMirrors(gl, scene, ms.group, ms.views, 2, 0);
+      gl.shadowMap.autoUpdate = shadowAuto;
+    }
     gl.setScissorTest(false);
     gl.setViewport(0, 0, size.width, size.height);
     gl.autoClear = true;
@@ -528,6 +605,7 @@ export function SaScene3D({
   showPip: boolean;
 }) {
   const pip = useRef<THREE.PerspectiveCamera | null>(null);
+  const mirrorsRef = useRef<MirrorSet | null>(null);
   const cx = (course.pavement.minX + course.pavement.maxX) / 2;
   const cy = (course.pavement.minY + course.pavement.maxY) / 2;
   return (
@@ -535,8 +613,8 @@ export function SaScene3D({
       <SceneLights target={[cx, 0, -cy]} />
       <CourseMeshes course={course} />
       <Aids session={session} course={course} flags={aids} />
-      <Bike session={session} reducedMotion={reducedMotion} camMode={camMode} pip={pip} />
-      <Renderer pip={pip} camMode={camMode} showPip={showPip} />
+      <Bike session={session} reducedMotion={reducedMotion} camMode={camMode} pip={pip} mirrorsRef={mirrorsRef} />
+      <Renderer pip={pip} camMode={camMode} showPip={showPip} mirrorsRef={mirrorsRef} />
       <ReadySignal onReady={onReady} />
     </>
   );

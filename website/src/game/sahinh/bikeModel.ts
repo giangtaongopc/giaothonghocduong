@@ -2,8 +2,8 @@
 // Việt Nam (thân đỏ, yên đen, yếm trước, đèn pha, 2 gương chiếu hậu, biển số, chắn bùn, ống xả, bánh căm), người lái đội
 // mũ bảo hiểm CÀI QUAI, hai tay nắm tay lái. Người chơi chọn 19/10 (ảnh mẫu xe số màu đỏ).
 // Hệ trục: gốc = điểm tiếp đất bánh SAU, đầu xe hướng −Z, +Y lên, +X sang phải. Chiều dài cơ sở = PHYSICS.wheelbase.
-// Lớp hiển thị: thân người lái (đầu, mũ, thân, chân) ở LỚP RIDER_LAYER – camera góc nhìn thứ nhất không vẽ lớp này (chỉ
-// thấy hai tay + tay lái + đồng hồ như khi tự lái); màn thu nhỏ góc nhìn thứ ba vẽ cả hai lớp.
+// Lớp hiển thị: cả xe + người lái ở LỚP RIDER_LAYER – chỉ góc nhìn thứ ba (màn thu nhỏ, sau lưng) vẽ lớp này. Góc nhìn
+// thứ nhất dùng buồng lái + gương chiếu hậu thật của chế độ Lái xe máy (drive/MotorbikeRig – người dùng chọn 19/10).
 import * as THREE from "three";
 import { PHYSICS } from "./config";
 
@@ -74,13 +74,13 @@ export function buildMotorbike(opts: { paint?: string; helmet?: string } = {}): 
   const plateTex = plateTexture();
   const PLATE = mat("#FFFFFF", { map: plateTex, roughness: 0.6 });
 
-  const add = (parent: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, pos: [number, number, number], rot: [number, number, number] = [0, 0, 0], rider = false) => {
+  const add = (parent: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, pos: [number, number, number], rot: [number, number, number] = [0, 0, 0]) => {
     geos.push(g);
     const mesh = new THREE.Mesh(g, m);
     mesh.position.set(...pos);
     mesh.rotation.set(...rot);
     mesh.castShadow = true;
-    if (rider) mesh.layers.set(RIDER_LAYER);
+    mesh.layers.set(RIDER_LAYER);
     parent.add(mesh);
     return mesh;
   };
@@ -88,9 +88,9 @@ export function buildMotorbike(opts: { paint?: string; helmet?: string } = {}): 
   const cyl = (r0: number, r1: number, h: number, seg = 12) => new THREE.CylinderGeometry(r0, r1, h, seg);
   const sph = (r: number, ws = 14, hs = 10) => new THREE.SphereGeometry(r, ws, hs);
   /** thanh tròn nối a → b */
-  const rod = (parent: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3, r: number, m: THREE.Material, rider = false) => {
+  const rod = (parent: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3, r: number, m: THREE.Material) => {
     const d = b.clone().sub(a);
-    const mesh = add(parent, cyl(r, r, d.length(), 10), m, [(a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2], [0, 0, 0], rider);
+    const mesh = add(parent, cyl(r, r, d.length(), 10), m, [(a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2]);
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
     return mesh;
   };
@@ -193,23 +193,23 @@ export function buildMotorbike(opts: { paint?: string; helmet?: string } = {}): 
   // ---------- người lái: chân, thân, đầu, mũ bảo hiểm có CÀI QUAI; hai tay nắm tay lái ----------
   const hip = V(0, 0.92, -0.25);
   const shoulder = V(0, 1.38, -0.42);
-  add(lean, box(0.3, 0.14, 0.32), PANTS, [hip.x, hip.y, hip.z - 0.06], [0, 0, 0], true);
+  add(lean, box(0.3, 0.14, 0.32), PANTS, [hip.x, hip.y, hip.z - 0.06]);
   for (const s of [-1, 1]) {
     const knee = V(s * 0.17, 0.78, -0.62);
     const foot = V(s * 0.22, 0.32, -0.5);
-    rod(lean, V(s * 0.1, hip.y, hip.z - 0.05), knee, 0.065, PANTS, true);
-    rod(lean, knee, foot, 0.055, PANTS, true);
-    add(lean, box(0.09, 0.07, 0.2), SHOE, [foot.x, foot.y - 0.02, foot.z - 0.04], [0, 0, 0], true);
+    rod(lean, V(s * 0.1, hip.y, hip.z - 0.05), knee, 0.065, PANTS);
+    rod(lean, knee, foot, 0.055, PANTS);
+    add(lean, box(0.09, 0.07, 0.2), SHOE, [foot.x, foot.y - 0.02, foot.z - 0.04]);
   }
-  rod(lean, V(0, hip.y + 0.05, hip.z - 0.05), shoulder, 0.16, SHIRT, true); // thân
-  add(lean, cyl(0.05, 0.05, 0.1, 10), SKIN, [0, shoulder.y + 0.1, shoulder.z + 0.03], [0, 0, 0], true); // cổ
+  rod(lean, V(0, hip.y + 0.05, hip.z - 0.05), shoulder, 0.16, SHIRT); // thân
+  add(lean, cyl(0.05, 0.05, 0.1, 10), SKIN, [0, shoulder.y + 0.1, shoulder.z + 0.03]); // cổ
   const headC = V(0, shoulder.y + 0.25, shoulder.z + 0.04);
-  add(lean, sph(0.105), SKIN, [headC.x, headC.y, headC.z], [0, 0, 0], true);
-  add(lean, sph(0.15, 18, 12), HELMET, [headC.x, headC.y + 0.04, headC.z + 0.01], [0, 0, 0], true).scale.set(1, 0.92, 1.08);
-  add(lean, box(0.2, 0.06, 0.03), DARK, [headC.x, headC.y + 0.02, headC.z - 0.15], [0, 0, 0], true); // kính mũ
+  add(lean, sph(0.105), SKIN, [headC.x, headC.y, headC.z]);
+  add(lean, sph(0.15, 18, 12), HELMET, [headC.x, headC.y + 0.04, headC.z + 0.01]).scale.set(1, 0.92, 1.08);
+  add(lean, box(0.2, 0.06, 0.03), DARK, [headC.x, headC.y + 0.02, headC.z - 0.15]); // kính mũ
   // quai mũ cài dưới cằm
-  add(lean, new THREE.TorusGeometry(0.1, 0.01, 6, 20, Math.PI), BLACK, [headC.x, headC.y - 0.02, headC.z], [0, Math.PI / 2, Math.PI], true);
-  add(lean, box(0.03, 0.025, 0.02), DARK, [headC.x, headC.y - 0.12, headC.z - 0.02], [0, 0, 0], true); // khoá quai
+  add(lean, new THREE.TorusGeometry(0.1, 0.01, 6, 20, Math.PI), BLACK, [headC.x, headC.y - 0.02, headC.z], [0, Math.PI / 2, Math.PI]);
+  add(lean, box(0.03, 0.025, 0.02), DARK, [headC.x, headC.y - 0.12, headC.z - 0.02]); // khoá quai
   // hai tay: vai → khuỷu → nắm tay lái (thấy được ở góc nhìn thứ nhất)
   root.updateMatrixWorld(true);
   for (const s of [-1, 1]) {

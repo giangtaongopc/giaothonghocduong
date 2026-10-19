@@ -232,6 +232,8 @@ export function usePerfMeter(onPerf: ((fps: number, calls: number) => void) | un
   );
 }
 
+const tmpQ = new THREE.Quaternion();
+
 export interface MirrorView {
   cam: THREE.PerspectiveCamera;
   fbo: THREE.WebGLRenderTarget;
@@ -257,7 +259,7 @@ export function renderMirrors(
   for (let i = 0; i < n; i++) {
     const m = mirrors[(start + i) % mirrors.length];
     m.cam.position.set(m.center[0], m.center[1], m.center[2]).applyMatrix4(group.matrixWorld);
-    m.cam.quaternion.copy(group.quaternion).multiply(m.camQuat);
+    m.cam.quaternion.copy(group.getWorldQuaternion(tmpQ)).multiply(m.camQuat);
     m.cam.updateMatrixWorld(true);
     gl.setRenderTarget(m.fbo);
     gl.render(scene, m.cam);
