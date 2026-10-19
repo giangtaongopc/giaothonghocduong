@@ -267,7 +267,8 @@ export class SaSession {
       this.section = sec?.id ?? null;
       this.emit({ kind: "section", id: this.section, name: sec?.name ?? null });
     }
-    if (this.finishedAt === null && this.stats.movingSec > 0 && inFinish(this.course, b.x, b.y)) {
+    // phải đi gần hết lộ trình (bài vòng tròn: ô đích trùng ô xuất phát – không tính về đích ngay khi vừa lăn bánh)
+    if (this.finishedAt === null && this.stats.movingSec > 0 && this.tracker.progress > 0.9 && inFinish(this.course, b.x, b.y)) {
       this.finishedAt = this.t;
       this.stats.completed = true;
       this.emit({ kind: "finish", sec: this.t });

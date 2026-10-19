@@ -135,13 +135,17 @@ export const COURSE_SCALE = 1.5;
 const EXAM_COURSE_BASE = {
   approximate: true,
   unit: 1,
-  pavement: { minX: -13, minY: -9.5, maxX: 21.5, maxY: 13.5 },
+  pavement: { minX: -13, minY: -9.5, maxX: 26.5, maxY: 12 },
   /** Ô xuất phát + hướng xe (độ, 0 = bắc, dương = theo chiều kim đồng hồ) */
-  start: { x: 19.3, y: 10.8, headingDeg: -135, w: 2.6, h: 2.6 },
+  start: { x: 24.1, y: 7.4, headingDeg: 180, w: 2.6, h: 2.6 },
   lineWidth: 0.1,
   tireWidth: 0.08,
-  /** Bài 1: hai vòng tròn tiếp xúc (tâm trên, tâm dưới), bán kính đường tâm, bề rộng làn; cửa vào / ra (độ, toán học) */
-  figure8: { x: 14, yTop: 5.5, yBottom: 0, radius: 2.75, width: 1.3, entryDeg: 45, exitDeg: 225, gapDeg: 20 },
+  /**
+   * Bài 1: hai vòng tròn tiếp xúc (tâm trên, tâm dưới), bán kính đường tâm, bề rộng làn. Cửa vào (phía ĐÔNG) và cửa ra
+   * (phía TÂY) ở khúc eo giữa hai vòng – Thông tư 05/2024/TT-BGTVT: "tiến đến cửa vào hình số 8, rẽ phải đi một vòng
+   * hình số 8, tiến qua nửa hình số 3 đến cửa ra hình số 8" (người dùng chỉ ra lộ trình cũ sai, 19/10).
+   */
+  figure8: { x: 17.5, yTop: 5.5, yBottom: 0, radius: 2.75, width: 1.3 },
   /** Bài 2: đường thẳng (chạy từ x0 sang x1) */
   straight: { y: -6, x0: 8, x1: -8, width: 1.0 },
   /** Bài 3: đường có vạch cản – vạch cản mọc xen kẽ từ mép trên / mép dưới */
@@ -155,7 +159,7 @@ const EXAM_COURSE_BASE = {
 };
 
 /** Các khoá KHÔNG phóng to: góc (độ), bề rộng vạch sơn, bề rộng lốp */
-const NO_SCALE = new Set(["headingDeg", "entryDeg", "exitDeg", "gapDeg", "lineWidth", "tireWidth"]);
+const NO_SCALE = new Set(["headingDeg", "lineWidth", "tireWidth"]);
 
 function scaleCourse<T>(v: T, k: number, key = ""): T {
   if (typeof v === "number") return (NO_SCALE.has(key) ? v : v * k) as T;

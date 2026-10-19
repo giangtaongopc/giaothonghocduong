@@ -100,6 +100,8 @@ export default function SaHinhLab() {
   const [sceneReady, setSceneReady] = useState(false);
   /** Đếm ngược: 3, 2, 1, 0 = "XUẤT PHÁT!", null = chưa / đã xong */
   const [count, setCount] = useState<number | null>(null);
+  /** Đã bấm X tắt thông báo "Xe đang tắt máy" (vẫn phải nổ máy mới chạy được) */
+  const [hintClosed, setHintClosed] = useState(false);
   const goRef = useRef(false);
 
   const canvas2d = useRef<HTMLCanvasElement>(null);
@@ -237,6 +239,7 @@ export default function SaHinhLab() {
     goRef.current = false;
     setCount(null);
     setEngineOn(false);
+    setHintClosed(false);
     pad.current.engine = false;
     setSceneReady(!is3d);
     trialId.current = crypto.randomUUID();
@@ -754,15 +757,18 @@ export default function SaHinhLab() {
         <p className="pointer-events-none absolute bottom-1 left-2 max-w-[30%] text-[10px] leading-tight text-ink/80">Hình sân mô phỏng gần đúng · {SA_DISCLAIMER}</p>
       )}
 
-      {phase === "ride" && (!sceneReady || count !== null || (!engineOn && !goRef.current)) && (
+      {phase === "ride" && (!sceneReady || count !== null || (!engineOn && !goRef.current && !hintClosed)) && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-ink/30 text-center text-white" aria-live="assertive">
           {!sceneReady ? (
             <span className="rounded-2xl bg-ink/80 px-5 py-3 text-xl font-extrabold">Đang tải sân…</span>
           ) : (
             <>
               {!engineOn ? (
-                <span className="rounded-2xl bg-ink/85 px-5 py-3 text-lg font-extrabold">
+                <span className="pointer-events-auto flex items-center gap-3 rounded-2xl bg-ink/85 py-3 pl-5 pr-2 text-lg font-extrabold">
                   Xe đang tắt máy · bấm {device === "touch" ? "nút NỔ MÁY" : device === "gamepad" ? "nút Start" : "phím N"} để nổ máy
+                  <button type="button" aria-label="Đóng thông báo" onClick={() => setHintClosed(true)} className="grid size-9 place-items-center rounded-full bg-white/15">
+                    <X className="size-5" />
+                  </button>
                 </span>
               ) : (
                 <>

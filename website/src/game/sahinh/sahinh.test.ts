@@ -182,17 +182,47 @@ describe("sân + bài tập làm quen (đặc tả nâng cấp mục 4, 5)", () 
   it("có vạch giới hạn, vạch cản xen kẽ, cửa vào / ra hình số 8 không có vạch, đường gồ ghề", () => {
     const f = EXAM_COURSE.figure8;
     const r1 = f.radius + f.width / 2;
-    const at = (cy: number, deg: number) => ({ x: f.x + r1 * Math.cos((deg * Math.PI) / 180), y: cy + r1 * Math.sin((deg * Math.PI) / 180) });
-    const entry = at(f.yTop, f.entryDeg);
-    const exit = at(f.yBottom, f.exitDeg);
-    expect(distToLines(course, entry.x, entry.y)).toBeGreaterThan(0.3);
-    expect(distToLines(course, exit.x, exit.y)).toBeGreaterThan(0.3);
+    // cửa vào (đông) / cửa ra (tây) ở khúc eo: chỗ hai vạch ngoài gặp nhau không có vạch
+    const waist = (f.yTop + f.yBottom) / 2;
+    const cusp = Math.sqrt(r1 * r1 - ((f.yTop - f.yBottom) / 2) ** 2);
+    expect(distToLines(course, f.x + cusp, waist)).toBeGreaterThan(0.3);
+    expect(distToLines(course, f.x - cusp, waist)).toBeGreaterThan(0.3);
     expect(wheelOnLine(course, f.x + r1, f.yTop)).toBe(true);
     expect(course.obstacles.length).toBe(EXAM_COURSE.slalom.bars.length);
     const st = EXAM_COURSE.straight;
     expect(wheelOnLine(course, 0, st.y + st.width / 2)).toBe(true);
     expect(wheelOnLine(course, 0, st.y)).toBe(false);
     expect(onBumps(course, 0, EXAM_COURSE.bumps.y)).toBe(true);
+  });
+
+  it("hình số 8 theo Thông tư 05/2024: vào cửa đông, rẽ phải, vòng trên → vòng dưới (một vòng số 8) → nửa hình số 3 (thêm vòng trên), ra cửa tây", () => {
+    const f = EXAM_COURSE.figure8;
+    const waist = (f.yTop + f.yBottom) / 2;
+    const seq: string[] = [];
+    const r = course.route;
+    for (let i = 1; i < r.length; i++) {
+      const a = r[i - 1];
+      const b = r[i];
+      for (const [name, cy] of [
+        ["trên", f.yTop],
+        ["dưới", f.yBottom],
+      ] as const) {
+        const d = Math.hypot(b.x - f.x, b.y - cy);
+        if (Math.abs(d - f.radius) > 0.05 || Math.abs(b.y - waist) < 0.3) continue;
+        // tích có hướng (tâm → a) × (a → b): âm = theo chiều kim đồng hồ
+        const cross = (a.x - f.x) * (b.y - a.y) - (a.y - cy) * (b.x - a.x);
+        const tag = `${name} ${cross < 0 ? "thuận" : "ngược"}`;
+        if (seq[seq.length - 1] !== tag) seq.push(tag);
+      }
+    }
+    expect(seq).toEqual(["trên thuận", "dưới ngược", "trên thuận"]);
+    // vào từ phía đông, ra phía tây (cửa ở khúc eo)
+    const near = r.filter((p) => Math.abs(p.y - waist) < 0.05 && Math.abs(p.x - f.x) > f.radius + f.width);
+    expect(near.some((p) => p.x > f.x)).toBe(true);
+    expect(near.some((p) => p.x < f.x)).toBe(true);
+    const iIn = r.findIndex((p) => p === near.find((q) => q.x > f.x));
+    const iOut = r.findIndex((p) => p === near.find((q) => q.x < f.x));
+    expect(iIn).toBeLessThan(iOut);
   });
 
   it("báo gần vạch: xe giữa làn đường thẳng (hướng tây) cách đều hai vạch, vạch phía bắc ở bên phải", () => {
