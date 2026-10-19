@@ -88,6 +88,8 @@ export default function SaHinhLab() {
   const [pauseReason, setPauseReason] = useState<string | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [portrait, setPortrait] = useState(false);
+  /** Đã bấm "Xoay ngang giúp tôi" nhưng trình duyệt không cho (iPhone, một số trình duyệt trong ứng dụng) */
+  const [rotateFail, setRotateFail] = useState(false);
   const [useTilt, setUseTilt] = useState(false);
   const [tiltError, setTiltError] = useState<string | null>(null);
   const [imeWarn, setImeWarn] = useState(false);
@@ -229,14 +231,7 @@ export default function SaHinhLab() {
       setTiltError("Chưa đọc được cảm biến nghiêng – tắt “Lái bằng nghiêng máy” hoặc thử lại.");
       return;
     }
-    if (device === "touch") {
-      try {
-        await document.documentElement.requestFullscreen?.();
-        await (screen.orientation as unknown as { lock?: (o: string) => Promise<void> }).lock?.("landscape");
-      } catch {
-        /* iPhone không hỗ trợ – đã yêu cầu xoay ngang */
-      }
-    }
+    if (device === "touch") await lockLandscape();
     hold.current = new HoldAdapter();
     session.current = new SaSession(course, device, { assist, params: PHYSICS });
     goRef.current = false;
@@ -499,7 +494,32 @@ export default function SaHinhLab() {
       <Shell>
         <Smartphone className="size-16 rotate-90" aria-hidden />
         <h1 className="text-2xl">Xoay ngang điện thoại</h1>
-        <p className="max-w-sm">Chơi như game đua xe: tay trái bấm ◀ ▶ để lái, tay phải bấm GA / PHANH. Tắt khoá xoay màn hình nếu máy không tự xoay.</p>
+        <p className="max-w-sm">Chơi như game đua xe: tay trái bấm ◀ ▶ để lái, tay phải bấm GA / PHANH.</p>
+        {/* Máy đang khoá xoay dọc thì không tự xoay được – nút này mở toàn màn hình rồi khoá ngang (Android) */}
+        <Button
+          onClick={async () => {
+            const ok = await lockLandscape();
+            setRotateFail(!ok);
+          }}
+        >
+          <Smartphone className="size-5 rotate-90" aria-hidden /> Xoay ngang giúp tôi
+        </Button>
+        {rotateFail ? (
+          <div className="max-w-sm rounded-2xl bg-white p-3 text-left text-sm">
+            <p className="font-bold">Trình duyệt này không cho tự xoay. Bạn thử:</p>
+            <ul className="mt-1 list-disc pl-5">
+              <li>
+                <b>Android (Samsung…):</b> vuốt từ trên xuống, chạm ô <b>“Dọc”</b> (hình ổ khoá) để đổi thành <b>“Tự động xoay”</b>.
+              </li>
+              <li>
+                <b>iPhone:</b> vuốt góc phải trên xuống, tắt <b>Khoá hướng dọc</b> (ổ khoá có mũi tên).
+              </li>
+              <li>Đang mở trong Zalo / Messenger: bấm ⋮ → <b>Mở bằng Chrome</b> (hoặc Safari).</li>
+            </ul>
+          </div>
+        ) : (
+          <p className="max-w-sm text-sm text-muted">Hoặc bật “Tự động xoay” trên máy rồi xoay ngang điện thoại.</p>
+        )}
       </Shell>
     );
   }
@@ -862,6 +882,19 @@ function TouchPad({ hold }: { hold: HoldAdapter }) {
 }
 
 // ---------------------------------------------------------------------------
+/** Mở toàn màn hình rồi khoá hướng ngang (chạy được cả khi máy đang khoá xoay dọc – Android Chrome). Phải gọi từ một lần bấm. */
+async function lockLandscape(): Promise<boolean> {
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.();
+    const o = screen.orientation as unknown as { lock?: (o: string) => Promise<void> };
+    if (!o?.lock) return false;
+    await o.lock("landscape");
+    return true;
+  } catch {
+    return false; // iPhone / trình duyệt trong ứng dụng không hỗ trợ
+  }
+}
+
 function Shell({ children }: { children: ReactNode }) {
   // min-h-full + justify-center trong khung cuộn: màn thấp (điện thoại cầm ngang) vẫn cuộn được lên tới đầu trang
   return (
