@@ -123,6 +123,8 @@ export function buildCourse(drill: DrillId = "ca-bai", c = EXAM_COURSE): Course 
   const marks: Pt[][] = [];
   const surfaces: Surface[] = [];
   const bumpStrips: Rect[] = [];
+  /** hệ số phóng to sân – các khoảng đệm nhỏ bên dưới nhân theo */
+  const k = c.unit;
 
   // ---- Bài 1: hình số 8 ----
   const f = c.figure8;
@@ -197,22 +199,25 @@ export function buildCourse(drill: DrillId = "ca-bai", c = EXAM_COURSE): Course 
     ...arc(B.cx, B.cy, R, 90, 450), // vòng dưới, ngược chiều kim đồng hồ – trọn vòng
     ...arc(T.cx, T.cy, R, -90, -450), // vòng trên – trọn vòng
     ...arc(B.cx, B.cy, R, 90, f.exitDeg), // ra cửa dưới trái
-    { x: st.x0 + 0.5, y: st.y },
+    { x: st.x0 + 0.5 * k, y: st.y },
     { x: st.x1, y: st.y },
     ...arc(st.x1, (st.y + sl.y) / 2, tr, -90, -270),
     { x: sl.x0, y: sl.y },
-    ...sl.bars.map((x, i) => ({ x, y: sl.y + (i % 2 === 0 ? -1 : 1) * (sl.width / 2 - sl.barLen / 2 - 0.05) * 0.95 })),
+    ...sl.bars.map((x, i) => ({ x, y: sl.y + (i % 2 === 0 ? -1 : 1) * (sl.width / 2 - sl.barLen / 2 - 0.05 * k) * 0.95 })),
     { x: sl.x1, y: sl.y },
     ...arc(sl.x1, (sl.y + bu.y) / 2, tr, -90, 90),
     { x: bu.x0, y: bu.y },
-    { x: fi.x - 1.2, y: bu.y },
+    { x: fi.x - 1.2 * k, y: bu.y },
   ]);
 
   // ---- Bài tập làm quen: cùng sân, khác điểm xuất phát / lộ trình / đích ----
-  const boxAt = (p: Pt, half = 1.2) => ({ minX: p.x - half, maxX: p.x + half, minY: p.y - half, maxY: p.y + half });
+  const boxAt = (p: Pt, h = 1.2) => {
+    const half = h * k;
+    return { minX: p.x - half, maxX: p.x + half, minY: p.y - half, maxY: p.y + half };
+  };
   if (drill === "thang") {
-    const a = { x: st.x0 + 2.5, y: st.y };
-    const b = { x: st.x1 - 1.5, y: st.y };
+    const a = { x: st.x0 + 2.5 * k, y: st.y };
+    const b = { x: st.x1 - 1.5 * k, y: st.y };
     route = resample([a, b]);
     start = { ...a, heading: deg(-90), ...boxAt(a) };
   } else if (drill === "tron") {
@@ -225,7 +230,7 @@ export function buildCourse(drill: DrillId = "ca-bai", c = EXAM_COURSE): Course 
       ...arc(B.cx, B.cy, R, 90, 450),
       ...arc(T.cx, T.cy, R, -90, -450),
       ...arc(B.cx, B.cy, R, 90, f.exitDeg),
-      { x: B.cx + (r1 + 1.6) * Math.cos(deg(f.exitDeg)), y: B.cy + (r1 + 1.6) * Math.sin(deg(f.exitDeg)) },
+      { x: B.cx + (r1 + 1.6 * k) * Math.cos(deg(f.exitDeg)), y: B.cy + (r1 + 1.6 * k) * Math.sin(deg(f.exitDeg)) },
     ]);
   }
   if (drill !== "ca-bai") {
@@ -235,9 +240,9 @@ export function buildCourse(drill: DrillId = "ca-bai", c = EXAM_COURSE): Course 
     marks.length = 0;
   }
 
-  const pad = 0.6;
+  const pad = 0.6 * k;
   const sections: Section[] = [
-    { id: 1, name: "Hình số 8", rect: { minX: f.x - r1 - 0.1, maxX: f.x + r1 + pad, minY: f.yBottom - r1 - pad, maxY: f.yTop + r1 + pad } }, // mép tây sát hình: khúc quay đầu bài 3 → 4 nằm ngay cạnh
+    { id: 1, name: "Hình số 8", rect: { minX: f.x - r1 - 0.1 * k, maxX: f.x + r1 + pad, minY: f.yBottom - r1 - pad, maxY: f.yTop + r1 + pad } }, // mép tây sát hình: khúc quay đầu bài 3 → 4 nằm ngay cạnh
     { id: 2, name: "Đường thẳng", rect: { minX: Math.min(st.x0, st.x1), maxX: Math.max(st.x0, st.x1), minY: st.y - st.width / 2 - pad, maxY: st.y + st.width / 2 + pad } },
     { id: 3, name: "Đường có vạch cản", rect: { minX: Math.min(sl.x0, sl.x1), maxX: Math.max(sl.x0, sl.x1), minY: sl.y - sl.width / 2 - pad, maxY: sl.y + sl.width / 2 + pad } },
     { id: 4, name: "Đường gồ ghề", rect: { minX: bx0, maxX: bx1, minY: bu.y - bu.width / 2 - pad, maxY: bu.y + bu.width / 2 + pad } },
@@ -262,12 +267,12 @@ export function buildCourse(drill: DrillId = "ca-bai", c = EXAM_COURSE): Course 
     sections,
     labels: [
       // đặt sau lưng xe lúc xuất phát (xe quay về tây nam) để biển không chắn tầm nhìn
-      ...(drill === "ca-bai" || drill === "so8" ? [{ text: "Xuất phát", x: s.x + 1.6, y: s.y + 1.9 }] : []),
-      { text: "1 · Hình số 8", x: f.x + r1 + 1.8, y: (f.yTop + f.yBottom) / 2 },
-      { text: "2 · Đường thẳng", x: (st.x0 + st.x1) / 2, y: st.y - 1.4 },
-      { text: "3 · Vạch cản", x: (sl.x0 + sl.x1) / 2, y: sl.y - 2 },
-      { text: "4 · Gồ ghề", x: (bu.x0 + bu.x1) / 2, y: bu.y + 1.4 },
-      { text: drill === "ca-bai" ? "Kết thúc" : "Đích bài tập", x: (finish.minX + finish.maxX) / 2, y: finish.maxY + 0.8 },
+      ...(drill === "ca-bai" || drill === "so8" ? [{ text: "Xuất phát", x: s.x + 1.6 * k, y: s.y + 1.9 * k }] : []),
+      { text: "1 · Hình số 8", x: f.x + r1 + 1.8 * k, y: (f.yTop + f.yBottom) / 2 },
+      { text: "2 · Đường thẳng", x: (st.x0 + st.x1) / 2, y: st.y - 1.4 * k },
+      { text: "3 · Vạch cản", x: (sl.x0 + sl.x1) / 2, y: sl.y - 2 * k },
+      { text: "4 · Gồ ghề", x: (bu.x0 + bu.x1) / 2, y: bu.y + 1.4 * k },
+      { text: drill === "ca-bai" ? "Kết thúc" : "Đích bài tập", x: (finish.minX + finish.maxX) / 2, y: finish.maxY + 0.8 * k },
     ],
     lineHalf: c.lineWidth / 2,
     tireHalf: c.tireWidth / 2,

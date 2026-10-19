@@ -125,8 +125,16 @@ export const TILT = {
  * KÍCH THƯỚC GẦN ĐÚNG – chờ Quy chuẩn trung tâm sát hạch. Lộ trình trong hình số 8 là TẠM (chờ giải nghĩa cụm
  * "nửa hình số 3" ở mục 1.1 Thông tư 108/2026/TT-BCA).
  */
-export const EXAM_COURSE = {
+/**
+ * Hệ số phóng to sân (người dùng góp ý 19/10: sân hẹp + ngắn so với tốc độ, khó canh bài vạch cản → "làm bự ra dài ra",
+ * giữ đúng tỉ lệ sơ đồ sân đã gửi). Nhân mọi vị trí / bán kính / bề rộng làn / khoảng cách; không nhân bề rộng vạch sơn,
+ * bề rộng lốp, góc. Đây là tỉ lệ cho DỄ TẬP trong mô phỏng, KHÔNG phải kích thước sân theo Quy chuẩn (chưa có số liệu).
+ */
+export const COURSE_SCALE = 1.5;
+
+const EXAM_COURSE_BASE = {
   approximate: true,
+  unit: 1,
   pavement: { minX: -13, minY: -9.5, maxX: 21.5, maxY: 13.5 },
   /** Ô xuất phát + hướng xe (độ, 0 = bắc, dương = theo chiều kim đồng hồ) */
   start: { x: 19.3, y: 10.8, headingDeg: -135, w: 2.6, h: 2.6 },
@@ -144,4 +152,17 @@ export const EXAM_COURSE = {
   finish: { x: -9.3, boxMinX: -12.5, boxMaxX: -9.6, boxMinY: 2.4, boxMaxY: 5.6 },
   /** Bán kính hai đoạn quay đầu (sân trống, không vạch) */
   turnRadius: 2.5,
-} as const;
+};
+
+/** Các khoá KHÔNG phóng to: góc (độ), bề rộng vạch sơn, bề rộng lốp */
+const NO_SCALE = new Set(["headingDeg", "entryDeg", "exitDeg", "gapDeg", "lineWidth", "tireWidth"]);
+
+function scaleCourse<T>(v: T, k: number, key = ""): T {
+  if (typeof v === "number") return (NO_SCALE.has(key) ? v : v * k) as T;
+  if (Array.isArray(v)) return v.map((x) => scaleCourse(x, k, key)) as T;
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([kk, x]) => [kk, scaleCourse(x, k, kk)])) as T;
+  return v;
+}
+
+/** Sân dùng trong mô phỏng = sơ đồ gốc × COURSE_SCALE (`unit` = hệ số, để các khoảng đệm nhỏ trong course.ts nhân theo). */
+export const EXAM_COURSE = scaleCourse(EXAM_COURSE_BASE, COURSE_SCALE);
