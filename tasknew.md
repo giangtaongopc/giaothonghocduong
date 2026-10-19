@@ -1,7 +1,7 @@
 # VIỆC CẦN LÀM TIẾP (cập nhật tối 18/10/2026)
 
 ## ▶ BẮT ĐẦU TỪ ĐÂY
-0. **SA HÌNH A1 – GĐ1 LÀM LẠI 19/10 theo góp ý của bạn** (sân đúng thứ tự 4 bài như sơ đồ bạn gửi, điều khiển kiểu game đua xe, 3D sau lưng xe + nút nhìn toàn sân) – chờ bạn thử + duyệt. VIỆC CỦA BẠN: chạy SQL `website/supabase/migrations/027_sa_hinh_trial.sql` (Claude đã chạy thử – đạt). Vào: menu Chơi → kéo xuống "Sa hình A1", hoặc https://giaothonghocduong.com/sa-hinh-a1
+0. **SA HÌNH A1 – NÂNG CẤP GĐ1 "CẢM GIÁC LÁI" LÊN WEB 19/10** (đặc tả `Doc/nangcapmophongxahinh.md`) – chờ bạn thử với 5–10 học sinh + duyệt. VIỆC CỦA BẠN: chạy SQL `website/supabase/migrations/028_sa_hinh_assist.sql` (027 bạn đã chạy – Claude thấy bảng trên DB; 028 Claude chạy thử đạt). Vào: menu Chơi → "Sa hình A1", hoặc https://giaothonghocduong.com/sa-hinh-a1 · chỉnh thông số: thêm `&dev=1` vào link trang chạy.
 1. **GĐ-E ĐÃ DUYỆT 18/10 – hết đợt 1 Chơi nhanh (GĐ-A, C, D, E xong; GĐ-B còn bước thư).** SQL 026 bạn đã chạy – Claude kiểm tra đúng. Khi rảnh: /admin → "Quản trị viên" bật quyền **Quản trị người dùng** / **Thống kê Chơi nhanh** cho admin cần dùng; thử khoá rồi mở khoá một tài khoản thử, xem tab Nhật ký quản trị.
 2. **Xong GĐ-B (thư)**: làm nốt các ô còn trống ở mục GĐ-B bên dưới (dán 5 mẫu thư, secret `RESEND_API_KEY`, `www` trên Vercel) → thử "Quên mật khẩu" bằng Gmail → gửi Claude ảnh "Hiển thị bản gốc" (SPF / DKIM / DMARC).
 3. SQL: từ 023 trở đi **Claude tự chạy** (chạy thử rồi chạy thật) và báo "đã chạy". Bạn chỉ chạy tay khi Claude ghi "việc của bạn: chạy SQL". Lỡ chạy lại thì chạy **theo thứ tự số tăng dần** (024 rồi 025). Ngày 18/10 bạn đã chạy lại 024 → 025: Claude kiểm tra, database ở đúng trạng thái cuối (cộng dồn).
@@ -59,6 +59,17 @@
 - [ ] (Tuỳ chọn) Mô phỏng méo hình gương cầu lồi.
 
 ---
+
+# Sa hình A1 – NÂNG CẤP GĐ1 "Cảm giác lái" ĐÃ LÊN WEB 19/10/2026 (chờ thử + duyệt) – đặc tả `Doc/nangcapmophongxahinh.md`
+- Bạn chốt 19/10: giữ điều khiển mũi tên / nút bấm (KHÔNG F/J); ga theo nấc ↑ tăng ↓ giảm, ở nấc 0 giữ ↓ = phanh; chấm điểm theo Thông tư để GĐ2.
+- Mô hình chuyển động v2: lái → độ nghiêng (lò xo + giảm chấn, không lắc), rẽ theo nghiêng × tốc độ, chậm cua gắt được / nhanh nhẹ lại; lái mượt, thả ra tự trả về; ga theo nấc (5 nấc, tối đa 18 km/h); thăng bằng.
+- 3 mức hỗ trợ: Làm quen (tự giữ thăng bằng, ga tự động, đường dự đoán, vệt lý tưởng xanh, báo gần vạch) · Luyện tập (hỗ trợ 1 nửa, ga theo nấc, đường dự đoán, báo gần vạch) · Thi thật (không hỗ trợ).
+- 4 bài tập, qua bài trước mở bài sau: đi thẳng giữa hai vạch → một vòng tròn → hình số 8 chậm → cả bài.
+- Camera: Góc người lái (mặc định, cao + chúc xuống, tự nhìn trước vào khúc cua) · Sau lưng · Toàn sân 2D (nút 📷). Báo gần vạch: chấm đỏ sáng ở mép vạch + 2 thanh cm trái/phải + bíp nhanh dần + rung nhẹ (Android).
+- Số liệu thử nghiệm thêm (SQL 028): mức hỗ trợ, bài tập, lệch đường lý tưởng TB (cm), về đích; admin nhóm theo thiết bị × mức hỗ trợ × engine (v1/v2) để so trước/sau; Excel.
+- Bảng chỉnh thông số trực tiếp: mở trang chạy với `&dev=1` (leva, gói riêng 192 kB – không vào bản chính thức). Mọi thông số ở `website/src/game/sahinh/config.ts` (PHYSICS, ASSIST, AIDS, TILT Android/iOS riêng).
+- Gói trang /sa-hinh-a1/thu: 55 kB → 68 kB (gzip 25 kB) + thư viện 3D dùng chung.
+- CÒN MỞ: "nửa hình số 3"; xe tay ga hay xe số; Quy chuẩn kích thước sân; điểm bật/tắt xi nhan theo Thông tư (GĐ2).
 
 # Sa hình A1 – GĐ1 bản thử – LÀM LẠI 19/10/2026 theo góp ý (chờ bạn thử + duyệt) – đặc tả `Doc/promptchedoxahinha1`
 - Góp ý 19/10: bản đầu (giữ F/J làm 2 tay nắm, ngón cái trượt, nhìn từ trên xuống, sân tự chế) quá khó và không thực tế. Bạn chốt: (1) 3D camera sau lưng xe + nút đổi sang nhìn toàn sân; (2) bàn phím mũi tên / WASD + Q E xi nhan + phím cách còi; (3) điện thoại nút bấm như game đua xe (◀ ▶, GA, PHANH, xi nhan, còi), tuỳ chọn lái bằng nghiêng.

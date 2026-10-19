@@ -1,8 +1,8 @@
 // MỘT LƯỢT CHẠY (thuần TypeScript): bước cố định, lệnh đã lượng tử hoá, ghi chuỗi lệnh, phát hiện "lái một tay",
 // chạm vạch, ngoái đầu, xi nhan, còi; gom số liệu buổi thử (ẩn danh). Không phụ thuộc React / DOM.
 import { CommandRecorder, type ControlCommand, type DeviceKind, type Look, quantize, type Signal } from "./commands";
-import { CONTROL, PHYSICS, SA_ENGINE_VERSION, STEP_DT } from "./config";
-import { type Course, inFinish, sectionAt, wheelOnLine } from "./course";
+import { ASSIST, AUTO_THROTTLE, type AssistLevel, CONTROL, PHYSICS, type PhysicsParams, SA_ENGINE_VERSION, STEP_DT } from "./config";
+import { type Course, type DrillId, RouteTracker, inFinish, sectionAt, wheelOnLine } from "./course";
 import { type BikeState, frontWheel, newBike, standUp, stepBike } from "./physics";
 
 /** Theo dõi lỗi "lái một tay" (mục 2.4): xe đang chạy mà nhả một tay nắm > 0,5 s → cảnh báo; > 1,5 s → lỗi. */
@@ -65,6 +65,13 @@ export interface TrialStats {
   looks: number;
   /** Thời gian làm quen: từ lúc bắt đầu chạy tới đầu đoạn chạy "sạch" familiarCleanSec giây đầu tiên. null = chưa đạt */
   familiarSec: number | null;
+  /** Mức hỗ trợ + bài tập của lượt (đặc tả nâng cấp mục 4, 10) */
+  assist: AssistLevel;
+  drill: DrillId;
+  /** Độ lệch trung bình khỏi đường lý tưởng khi đang chạy (cm) */
+  routeDevCm: number;
+  /** Về đích (bài tập / cả bài) */
+  completed: boolean;
 }
 
 export class SaSession {
@@ -91,12 +98,22 @@ export class SaSession {
   private firstMoveAt: number | null = null;
   private lastIncidentAt: number | null = null;
   private cleanMoving = 0;
+  private devSum = 0;
+  private devSec = 0;
+  /** Tiến độ trên lộ trình chuẩn (đường lý tưởng) */
+  readonly tracker: RouteTracker;
+  readonly assist: AssistLevel;
+  readonly params: PhysicsParams;
 
   constructor(
     readonly course: Course,
     device: DeviceKind,
+    opts: { assist?: AssistLevel; params?: PhysicsParams } = {},
   ) {
+    this.assist = opts.assist ?? "thi";
+    this.params = opts.params ?? PHYSICS;
     this.bike = newBike(course);
+    this.tracker = new RouteTracker(course.route);
     this.stats = {
       engine: SA_ENGINE_VERSION,
       device,
@@ -113,7 +130,18 @@ export class SaSession {
       signals: 0,
       looks: 0,
       familiarSec: null,
+      assist: this.assist,
+      drill: course.drill,
+      routeDevCm: 0,
+      completed: false,
     };
+  }
+
+  /** Ga tự động (mức Làm quen): giữ tốc độ theo đoạn; đứng trong ô đích thì về 0. */
+  private autoThrottle(): number {
+    if (this.finishedAt !== null) return 0;
+    const sec = this.section;
+    return sec === 1 || sec === 3 || this.course.drill === "tron" || this.course.drill === "so8" ? AUTO_THROTTLE.curve : AUTO_THROTTLE.straight;
   }
 
   get looking(): "left" | "right" | null {
@@ -133,7 +161,10 @@ export class SaSession {
   /** Một bước mô phỏng cố định STEP_DT. */
   step(raw: ControlCommand): void {
     const dt = STEP_DT;
-    const cmd = quantize(raw);
+    const lvl = ASSIST[this.assist];
+    // Làm quen: ga tự động (đang phanh thì nhả ga) – ghi vào chuỗi lệnh nên phát lại vẫn đúng
+    const src = lvl.autoThrottle ? { ...raw, throttle: raw.frontBrake > 0 || raw.rearBrake > 0 ? 0 : this.autoThrottle() } : raw;
+    const cmd = quantize(src);
     this.recorder.push(cmd);
     this.last = cmd;
     this.steps += 1;
@@ -167,7 +198,7 @@ export class SaSession {
     // ---- Vật lý ----
     const x0 = b.x;
     const y0 = b.y;
-    for (const e of stepBike(b, cmd, dt, this.course)) {
+    for (const e of stepBike(b, cmd, dt, this.course, this.params, lvl.balance)) {
       if (e.kind === "fall") {
         this.fallenAt = this.t;
         this.stats.falls += 1;
@@ -181,7 +212,13 @@ export class SaSession {
     }
     const moved = Math.sqrt((b.x - x0) * (b.x - x0) + (b.y - y0) * (b.y - y0));
     this.stats.distanceM += moved;
-    const moving = b.v > PHYSICS.movingSpeed;
+    const moving = b.v > this.params.movingSpeed;
+    this.tracker.update(b.x, b.y);
+    if (moving && this.finishedAt === null) {
+      this.devSum += this.tracker.dev * dt;
+      this.devSec += dt;
+      this.stats.routeDevCm = (this.devSum / this.devSec) * 100;
+    }
     if (moving) {
       this.stats.movingSec += dt;
       if (this.firstMoveAt === null) this.firstMoveAt = this.t;
@@ -211,6 +248,7 @@ export class SaSession {
     }
     if (this.finishedAt === null && this.stats.movingSec > 0 && inFinish(this.course, b.x, b.y)) {
       this.finishedAt = this.t;
+      this.stats.completed = true;
       this.emit({ kind: "finish", sec: this.t });
     }
 

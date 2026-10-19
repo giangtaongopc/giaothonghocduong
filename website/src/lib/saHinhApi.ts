@@ -52,6 +52,12 @@ export interface SaTrialRow {
   kb_passed: string[] | null;
   kb_failed: string[] | null;
   ime_detected: boolean | null;
+  /** migration 028 */
+  engine?: number | null;
+  assist_level?: "quen" | "luyen" | "thi" | null;
+  drill?: "thang" | "tron" | "so8" | "ca-bai" | null;
+  route_dev_cm?: number | null;
+  completed?: boolean | null;
 }
 
 export async function adminSaTrials(days = 30): Promise<SaTrialRow[]> {

@@ -1,16 +1,17 @@
-// BÀN PHÍM kiểu game đua xe (người dùng chốt 19/10 – thay bản "giữ F/J" khó dùng):
-//   ↑ / W: ga (giữ lâu ga tăng dần)   ↓ / S: phanh   ← → / A D: lái (đang đứng yên = ngoái đầu quan sát)
+// BÀN PHÍM kiểu game đua xe (người dùng chốt 19/10), GA THEO NẤC (đặc tả nâng cấp mục 2):
+//   ↑ / W: tăng một nấc ga   ↓ / S: giảm một nấc (đang ở nấc 0 mà giữ = phanh)   ← → / A D: lái (đứng yên = ngoái đầu)
 //   Q / E: xi nhan trái / phải (bấm lại để tắt)   Phím cách: còi
+// Nút cảm ứng: GA (+1 nấc), − (−1 nấc), PHANH (giữ = phanh ngay, ga về 0) – dùng chung HoldAdapter.
 // Dùng KeyboardEvent.code (vị trí phím) nên không phụ thuộc kiểu bàn phím / ngôn ngữ.
 import type { ControlCommand, Look, Signal } from "./commands";
-import { CONTROL } from "./config";
+import { CONTROL, PHYSICS } from "./config";
 import { approach, clamp } from "./fmath";
 
-export type KeyAction = "throttle" | "brake" | "steerLeft" | "steerRight" | "signalLeft" | "signalRight" | "horn";
+export type KeyAction = "gearUp" | "gearDown" | "brake" | "steerLeft" | "steerRight" | "signalLeft" | "signalRight" | "horn";
 
-export const KEYS: Record<KeyAction, string[]> = {
-  throttle: ["ArrowUp", "KeyW"],
-  brake: ["ArrowDown", "KeyS"],
+export const KEYS: Partial<Record<KeyAction, string[]>> = {
+  gearUp: ["ArrowUp", "KeyW"],
+  gearDown: ["ArrowDown", "KeyS"],
   steerLeft: ["ArrowLeft", "KeyA"],
   steerRight: ["ArrowRight", "KeyD"],
   signalLeft: ["KeyQ"],
@@ -18,9 +19,9 @@ export const KEYS: Record<KeyAction, string[]> = {
   horn: ["Space"],
 };
 
-export const KEY_LABELS: Record<KeyAction, { key: string; text: string }> = {
-  throttle: { key: "↑", text: "Ga (giữ lâu ga tăng dần)" },
-  brake: { key: "↓", text: "Phanh" },
+export const KEY_LABELS: Partial<Record<KeyAction, { key: string; text: string }>> = {
+  gearUp: { key: "↑", text: "Tăng một nấc ga (xe giữ tốc độ, không cần đè phím)" },
+  gearDown: { key: "↓", text: "Giảm một nấc ga · ở nấc 0 giữ ↓ = phanh" },
   steerLeft: { key: "←", text: "Lái trái · đứng yên: ngoái trái" },
   steerRight: { key: "→", text: "Lái phải · đứng yên: ngoái phải" },
   signalLeft: { key: "Q", text: "Xi nhan trái (bấm lại để tắt)" },
@@ -43,21 +44,38 @@ export function toggleSignal(cur: Signal, side: "left" | "right"): Signal {
   return cur === side ? "off" : side;
 }
 
-/** Trạng thái phím / nút giữ → lệnh điều khiển (góc lái và ga tăng dần, không giật). Dùng chung cho nút cảm ứng. */
+/** Trạng thái phím / nút → lệnh điều khiển (lái mượt, ga theo nấc). Dùng chung bàn phím và nút cảm ứng. */
 export class HoldAdapter {
   readonly down = new Set<KeyAction>();
   private readonly sources = new Map<string, KeyAction>();
   private steer = 0;
-  private throttleHeld = 0;
+  /** Nấc ga hiện tại 0..steps */
+  gear = 0;
   private brake = 0;
+  /** ↓ bấm khi đang ở nấc 0 (giữ = phanh ngay); giây đã giữ ↓ sau khi về nấc 0 */
+  private brakeArmed = false;
+  private downHeld0 = 0;
   private signal: Signal = "off";
   /** Bộ lái bằng nghiêng (tuỳ chọn trên điện thoại): khác null thì thay cho ← → */
   tiltSteer: number | null = null;
+  readonly steps: number;
 
-  /** source: mã phím hoặc id ngón tay – nhả đúng nguồn đó mới thôi giữ. */
+  constructor(steps: number = PHYSICS.gearSteps) {
+    this.steps = steps;
+  }
+
+  /** source: mã phím hoặc id ngón tay – nhả đúng nguồn đó mới thôi giữ. repeat = sự kiện lặp khi đè phím (bỏ qua). */
   press(action: KeyAction, source: string, repeat = false): void {
-    if (!repeat && (action === "signalLeft" || action === "signalRight") && !this.sources.has(source))
-      this.signal = toggleSignal(this.signal, action === "signalLeft" ? "left" : "right");
+    const fresh = !repeat && !this.sources.has(source);
+    if (fresh) {
+      if (action === "signalLeft" || action === "signalRight") this.signal = toggleSignal(this.signal, action === "signalLeft" ? "left" : "right");
+      else if (action === "gearUp") this.gear = Math.min(this.steps, this.gear + 1);
+      else if (action === "gearDown") {
+        this.brakeArmed = this.gear === 0;
+        this.gear = Math.max(0, this.gear - 1);
+        this.downHeld0 = 0;
+      } else if (action === "brake") this.gear = 0;
+    }
     this.sources.set(source, action);
     this.refresh();
   }
@@ -70,18 +88,20 @@ export class HoldAdapter {
   private refresh(): void {
     this.down.clear();
     for (const a of this.sources.values()) this.down.add(a);
+    if (!this.down.has("gearDown")) this.brakeArmed = false;
   }
 
-  /** Mất tiêu điểm cửa sổ / nhấc hết ngón: coi như nhả hết. */
+  /** Mất tiêu điểm cửa sổ / nhấc hết ngón: coi như nhả hết (nấc ga giữ nguyên). */
   releaseAll(): void {
     this.sources.clear();
     this.down.clear();
+    this.brakeArmed = false;
   }
 
-  /** speed: tốc độ hiện tại (m/s) – đứng yên thì ← → là ngoái đầu, không phải lái. */
+  /** speed: tốc độ hiện tại (m/s) – đứng yên (nấc 0) thì ← → là ngoái đầu, không phải lái. */
   sample(dt: number, speed: number, c = CONTROL): ControlCommand {
     const lr = (this.down.has("steerRight") ? 1 : 0) - (this.down.has("steerLeft") ? 1 : 0);
-    const still = speed < c.lookWhenBelow && !this.down.has("throttle");
+    const still = speed < c.lookWhenBelow && this.gear === 0;
     let look: Look = null;
     let target = lr;
     if (still && lr !== 0) {
@@ -91,20 +111,21 @@ export class HoldAdapter {
     if (this.tiltSteer !== null) this.steer = clamp(this.tiltSteer, -1, 1);
     else this.steer = approach(this.steer, target, (target === 0 ? c.keySteerReturn : c.keySteerRate) * dt);
 
-    this.throttleHeld = this.down.has("throttle") ? this.throttleHeld + dt : 0;
-    const x = clamp(this.throttleHeld / c.keyThrottleFullSec, 0, 1);
-    const throttle = x * Math.sqrt(x); // đường cong x^1.5: nhích nhẹ lúc đầu, giữ lâu mới hết ga
-    this.brake = this.down.has("brake") ? Math.min(1, this.brake + dt / c.keyBrakeRampSec) : 0;
+    // phanh: giữ nút PHANH; hoặc ↓ ở nấc 0 (bấm lúc đã ở 0, hoặc giữ tiếp sau khi về 0)
+    if (this.down.has("gearDown") && this.gear === 0) this.downHeld0 += dt;
+    else this.downHeld0 = 0;
+    const braking = this.down.has("brake") || (this.down.has("gearDown") && this.gear === 0 && (this.brakeArmed || this.downHeld0 >= c.brakeHoldSec));
+    this.brake = braking ? Math.min(1, this.brake + dt / c.keyBrakeRampSec) : 0;
 
     return {
       steer: this.steer,
-      throttle,
+      throttle: this.gear / this.steps,
       frontBrake: this.brake,
       rearBrake: this.brake,
       signal: this.signal,
       horn: this.down.has("horn"),
       look,
-      // SECURITY / công bằng: bàn phím và nút bấm không có "tay nắm" – coi như hai tay luôn trên tay lái
+      // bàn phím và nút bấm không có "tay nắm" – coi như hai tay luôn trên tay lái
       leftGrip: true,
       rightGrip: true,
     };

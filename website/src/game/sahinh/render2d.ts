@@ -143,7 +143,7 @@ function drawBike(ctx: CanvasRenderingContext2D, s: SaSession, scale: number) {
   ctx.fill();
   ctx.save();
   ctx.translate(0, L);
-  ctx.rotate(-b.steer);
+  ctx.rotate(-b.lean * 0.5); // bánh trước quay theo độ nghiêng (minh hoạ)
   ctx.fillStyle = "#111";
   ctx.fillRect(-0.06, -0.28, 0.12, 0.56);
   ctx.restore();
@@ -164,7 +164,7 @@ function drawBike(ctx: CanvasRenderingContext2D, s: SaSession, scale: number) {
 }
 
 /** Nhìn toàn sân (chế độ 2D). w, h: kích thước CSS px; dpr: tỉ lệ điểm ảnh. */
-export function drawOverview(ctx: CanvasRenderingContext2D, w: number, h: number, dpr: number, s: SaSession): void {
+export function drawOverview(ctx: CanvasRenderingContext2D, w: number, h: number, dpr: number, s: SaSession, ideal = false): void {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = C.grass;
   ctx.fillRect(0, 0, w, h);
@@ -173,6 +173,13 @@ export function drawOverview(ctx: CanvasRenderingContext2D, w: number, h: number
   ctx.translate(f.ox, f.oy);
   ctx.scale(f.k, -f.k);
   drawCourse(ctx, s.course, true);
+  if (ideal) {
+    // vệt đường lý tưởng (mức Làm quen) – vẽ sau mặt sân để không bị che
+    ctx.strokeStyle = "rgba(43,168,74,0.55)";
+    ctx.lineWidth = 0.32;
+    ctx.lineJoin = "round";
+    polyline(ctx, s.course.route);
+  }
   // xe phóng to một chút cho dễ thấy trên màn nhỏ
   drawBike(ctx, s, Math.max(1, 28 / (f.k * 1.9)));
   ctx.restore();

@@ -28,6 +28,10 @@ const run = {
   screen: "844x390",
   tiltUsed: true,
   tiltInverted: false,
+  assist: "luyen",
+  drill: "so8",
+  routeDevCm: 23.4,
+  completed: true,
 };
 const log = (id: string, kind: string, data: object, opts = IP) => db.as("anon" as unknown as Who, "select public.sa_trial_log($1, $2, $3::jsonb)", [id, kind, JSON.stringify(data)], opts);
 
@@ -53,6 +57,12 @@ describe("sa_trial_log – số liệu buổi thử ẩn danh", () => {
     expect(Number(rows[0].duration_sec)).toBeCloseTo(95.2);
     expect(rows[0].ip_hash).not.toContain("203.0.113.7"); // SECURITY: không lưu IP thật
     expect(rows[1].kb_failed).toEqual(["gas-left-horn"]);
+    const [r] = await db.su<{ assist_level: string; drill: string; route_dev_cm: string; completed: boolean }>(
+      "select assist_level, drill, route_dev_cm, completed from public.sa_trial_logs where id = $1",
+      [id],
+    );
+    expect(r).toMatchObject({ assist_level: "luyen", drill: "so8", completed: true });
+    expect(Number(r.route_dev_cm)).toBeCloseTo(23.4);
   });
 
   it("từ chối dữ liệu sai: giá trị ngoài khoảng, sai kiểu, thiết bị lạ, mã tổ hợp lạ", async () => {
@@ -62,6 +72,8 @@ describe("sa_trial_log – số liệu buổi thử ẩn danh", () => {
       { ...run, device: "mouse" },
       { ...run, screen: "<script>" },
       { device: "keyboard", engine: 1, kbFailed: ["DROP TABLE"] },
+      { ...run, assist: "admin" },
+      { ...run, drill: "x" },
     ])
       expect((await log(randomUUID(), "run", bad)).error).toMatch(/sa_trial_invalid/);
   });

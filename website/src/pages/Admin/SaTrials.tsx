@@ -5,7 +5,7 @@ import { Download } from "lucide-react";
 import { Button, Notice, Spinner } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { adminSaTrials, type SaTrialRow } from "@/lib/saHinhApi";
-import { DEVICE_LABEL, saTrialSheets, summarizeKeyboard, summarizeRuns } from "@/lib/saHinhTrialStats";
+import { ASSIST_LABEL, DEVICE_LABEL, saTrialSheets, summarizeKeyboard, summarizeRuns } from "@/lib/saHinhTrialStats";
 import { formatNumber } from "@/lib/chart";
 import { downloadXlsxBook } from "@/lib/xlsx";
 
@@ -39,29 +39,31 @@ export function SaTrials() {
       ) : (
         <>
           <div className="overflow-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
+            <table className="w-full min-w-[760px] text-left text-sm">
               <thead className="text-muted">
                 <tr>
-                  <th className="py-1 pr-3">Thiết bị</th>
+                  <th className="py-1 pr-3">Thiết bị · mức hỗ trợ · engine</th>
                   <th className="py-1 pr-3">Lượt</th>
-                  <th className="py-1 pr-3">Cảnh báo một tay / phút</th>
+                  <th className="py-1 pr-3">Chạm vạch / lượt</th>
+                  <th className="py-1 pr-3">Lệch đường lý tưởng</th>
+                  <th className="py-1 pr-3">Về đích</th>
                   <th className="py-1 pr-3">Chạm chân / phút</th>
                   <th className="py-1 pr-3">Đổ xe / lượt</th>
-                  <th className="py-1 pr-3">Làm quen TB</th>
                   <th className="py-1">FPS TB</th>
                 </tr>
               </thead>
               <tbody className="tabular-nums">
                 {summarizeRuns(rows).map((d) => (
-                  <tr key={d.device} className="border-t border-line">
-                    <td className="py-1 pr-3 font-bold">{DEVICE_LABEL[d.device]}</td>
+                  <tr key={`${d.device}|${d.assist}|${d.engine}`} className="border-t border-line">
+                    <td className="py-1 pr-3 font-bold">
+                      {DEVICE_LABEL[d.device]} · {ASSIST_LABEL[d.assist] ?? d.assist} · v{d.engine}
+                    </td>
                     <td className="py-1 pr-3">{d.runs}</td>
-                    <td className="py-1 pr-3">{show(d.warningsPerMin)}</td>
+                    <td className="py-1 pr-3">{show(d.lineTouchesPerRun)}</td>
+                    <td className="py-1 pr-3">{show(d.routeDevCm, " cm")}</td>
+                    <td className="py-1 pr-3">{show(d.completedRate, "%")}</td>
                     <td className="py-1 pr-3">{show(d.footDownsPerMin)}</td>
                     <td className="py-1 pr-3">{show(d.fallsPerRun)}</td>
-                    <td className="py-1 pr-3">
-                      {show(d.familiarSec, " giây")} ({d.familiarReached}/{d.runs} lượt)
-                    </td>
                     <td className="py-1">{show(d.fps)}</td>
                   </tr>
                 ))}

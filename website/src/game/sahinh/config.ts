@@ -3,23 +3,37 @@
 // hạch. Hiện dùng giá trị GẦN ĐÚNG (giao diện ghi "Hình sân mô phỏng gần đúng"); có quy chuẩn thì chỉ sửa file này.
 // Đơn vị: mét, giây, radian.
 
-export const SA_ENGINE_VERSION = 1;
-/** Bước mô phỏng cố định (mục 4): 60 bước / giây, không phụ thuộc tốc độ khung hình. */
+/** Phiên bản mô hình chuyển động. 2 (19/10): rẽ theo ĐỘ NGHIÊNG + ga theo nấc (giữ tốc độ). Lượt cũ (v1) không chạy lại. */
+export const SA_ENGINE_VERSION = 2;
+/** Bước mô phỏng cố định (mục 2): 60 bước / giây, không phụ thuộc tốc độ khung hình. */
 export const STEP_DT = 1 / 60;
 
+/**
+ * MÔ HÌNH CHUYỂN ĐỘNG + THĂNG BẰNG (đặc tả nâng cấp mục 2) – MỘT nơi chứa mọi thông số để chỉnh khi thử với học sinh
+ * (bảng chỉnh trực tiếp: mở trang với ?dev=1). Không "as const": bảng chỉnh sửa trực tiếp các con số này.
+ */
 export const PHYSICS = {
   vehicle: "tay_ga" as "tay_ga" | "xe_so",
-  /** Chiều dài cơ sở (trục bánh trước – sau) */
+  /** Chiều dài cơ sở (trục bánh trước – sau) – dùng để tìm vị trí bánh trước */
   wheelbase: 1.25,
-  /** Góc lái tối đa khi đứng yên; giảm dần khi chạy nhanh (maxSteer / (1 + v²/steerFadeSpeed²)) */
-  maxSteer: 0.6,
-  steerFadeSpeed: 4,
-  /** Tốc độ quay tay lái tối đa (rad/s) */
-  steerRate: 2.5,
-  /** Gia tốc ga tối đa và tốc độ tối đa của sân tập (6 m/s ≈ 22 km/h – bài sa hình đi chậm, không thưởng tốc độ) */
-  accel: 2.2,
-  maxSpeed: 6,
-  drag: 0.05,
+  // ---- Rẽ theo độ nghiêng: lệnh lái → độ nghiêng mục tiêu; hướng đổi theo nghiêng × tốc độ × hệ số rẽ ----
+  /** Độ nghiêng tối đa khi đi chậm (rad); chạy nhanh giảm dần: maxLean / (1 + v²/leanFadeSpeed²) */
+  maxLean: 0.55,
+  leanFadeSpeed: 3.6,
+  /** Hệ số rẽ: tốc độ quay (rad/s) = turnGain × nghiêng × tốc độ  →  bán kính vòng = 1 / (turnGain × nghiêng) */
+  turnGain: 1.0,
+  /** Lò xo + giảm chấn của độ nghiêng (chống lắc): độ cứng, tỉ số giảm chấn (1 = vừa đủ, không lắc) */
+  leanStiffness: 30,
+  leanDamping: 1.0,
+  // ---- Ga theo nấc: lệnh ga = tốc độ muốn giữ (tỉ lệ của maxSpeed); xe tự tăng / giảm tốc tới đó ----
+  /** Tốc độ tối đa trong sân (5 m/s = 18 km/h – sa hình đi chậm, không thưởng tốc độ) */
+  maxSpeed: 5,
+  /** Số nấc ga (bàn phím / nút bấm); mỗi nấc = maxSpeed / gearSteps */
+  gearSteps: 5,
+  /** Độ "bám" tốc độ của bộ giữ ga (1/s), gia tốc tối đa khi tăng ga, giảm tốc khi nhả ga (phanh động cơ) */
+  cruiseGain: 1.6,
+  accel: 1.6,
+  engineBrake: 1.0,
   rolling: 0.15,
   /** Giảm tốc tối đa của phanh trước / phanh sau */
   frontBrake: 5.5,
@@ -28,12 +42,13 @@ export const PHYSICS = {
   grip: 0.7,
   gripBumps: 0.5,
   gravity: 9.81,
-  // ---- Thăng bằng (mục 4): tốc độ càng thấp càng chòng chành ----
+  // ---- Thăng bằng: đi càng chậm càng chòng chành ----
   /** Dưới tốc độ này xe bắt đầu kém vững */
-  stableSpeed: 1.8,
+  stableSpeed: 1.6,
   slowRisk: 0.9,
-  steerRisk: 0.8,
-  steerJerkRisk: 0.25,
+  /** Nghiêng nhiều khi đi chậm, đổi nghiêng giật (lái gắt) khi đi chậm */
+  leanRisk: 0.8,
+  leanJerkRisk: 0.25,
   skidRisk: 3,
   bumpRisk: 0.1,
   bumpThrottleJerkRisk: 0.25,
@@ -49,10 +64,32 @@ export const PHYSICS = {
   /** Đang chạy (> movingSpeed) rồi dừng hẳn (< stopSpeed) ngoài ô xuất phát = phải chống chân */
   movingSpeed: 0.5,
   stopSpeed: 0.1,
-} as const;
+};
+export type PhysicsParams = typeof PHYSICS;
+
+/** BA MỨC HỖ TRỢ (đặc tả nâng cấp mục 4). Xếp hạng / giải đấu chỉ tính mức "thi". */
+export type AssistLevel = "quen" | "luyen" | "thi";
+export const ASSIST: Record<AssistLevel, { label: string; hint: string; balance: number; autoThrottle: boolean; predict: boolean; ideal: boolean; nearLine: boolean }> = {
+  quen: { label: "Làm quen", hint: "Xe tự giữ thăng bằng, ga tự động – chỉ cần lái", balance: 0, autoThrottle: true, predict: true, ideal: true, nearLine: true },
+  luyen: { label: "Luyện tập", hint: "Hỗ trợ giữ thăng bằng một phần, ga theo nấc, có đường dự đoán", balance: 0.5, autoThrottle: false, predict: true, ideal: false, nearLine: true },
+  thi: { label: "Thi thật", hint: "Không hỗ trợ – như bài thi", balance: 1, autoThrottle: false, predict: false, ideal: false, nearLine: false },
+};
+/** Ga tự động (mức Làm quen): tốc độ giữ theo đoạn (tỉ lệ maxSpeed) */
+export const AUTO_THROTTLE = { curve: 0.42, straight: 0.55, slow: 0.42 };
+
+/** Hỗ trợ canh vạch (mục 3) */
+export const AIDS = {
+  /** Báo gần vạch khi khe hở bánh xe – mép vạch dưới mức này (m); bíp nhanh dần */
+  nearLineWarn: 0.35,
+  /** Hai thanh khoảng cách trái / phải hiện khi khe hở dưới mức này (m) */
+  nearLineShow: 1.0,
+  /** Đường dự đoán: mô phỏng trước ngần này giây, mỗi điểm cách nhau (giây) */
+  predictSec: 1.5,
+  predictStep: 0.1,
+};
 
 export const CONTROL = {
-  // ---- Lỗi "lái một tay" (mục 2.4) – bản dễ chơi 19/10: bàn phím / nút bấm coi như hai tay luôn nắm ----
+  // ---- Lỗi "lái một tay" (giữ cho tay nắm sau này) – bàn phím / nút bấm coi như hai tay luôn nắm ----
   oneHandWarnSec: 0.5,
   oneHandFaultSec: 1.5,
   oneHandMinSpeed: 0.05,
@@ -62,21 +99,24 @@ export const CONTROL = {
   lookWhenBelow: 0.15,
   /** Vạch: lần chạm mới được tính sau khi rời vạch ít nhất ngần này giây */
   lineRetouchSec: 0.3,
-  // ---- Bàn phím / nút bấm: góc lái và ga tăng dần, không giật ----
-  keySteerRate: 2.4,
-  keySteerReturn: 3.5,
-  keyThrottleFullSec: 1.2,
+  // ---- Lái MƯỢT: lệnh lái tăng / giảm dần, thả ra tự trả về từ từ ----
+  keySteerRate: 2.2,
+  keySteerReturn: 2.6,
+  /** Giữ ↓ khi đã về nấc 0 ngần này giây thì thành phanh */
+  brakeHoldSec: 0.15,
   keyBrakeRampSec: 0.2,
-  // ---- Nghiêng máy (tuỳ chọn) ----
-  tiltFullDeg: 25,
-  tiltDeadDeg: 2.5,
-  tiltSmoothing: 0.35,
   // ---- Tạm dừng khi thiết bị đang di chuyển / rung mạnh ----
   shakeAccel: 4,
   shakeSec: 1,
   // ---- Số liệu buổi thử: "đã quen tay" = chạy liên tục ngần này giây không chạm chân / đổ xe ----
   familiarCleanSec: 20,
-} as const;
+};
+
+/** Nghiêng điện thoại để lái (tuỳ chọn) – thông số RIÊNG Android / iOS (cảm biến hai loại máy khác độ nhiễu) */
+export const TILT = {
+  android: { fullDeg: 24, deadDeg: 2.5, smoothing: 0.3 },
+  ios: { fullDeg: 22, deadDeg: 2, smoothing: 0.4 },
+};
 
 /**
  * SÂN SA HÌNH A1 – 4 bài theo thứ tự: 1) hình số 8 → 2) đường thẳng → 3) đường có vạch cản → 4) đường gồ ghề.

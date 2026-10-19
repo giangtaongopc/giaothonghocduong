@@ -31,7 +31,7 @@ const base: SaTrialRow = {
 };
 
 describe("tổng hợp buổi thử Sa hình A1", () => {
-  it("tính theo thiết bị: cảnh báo / phút chạy, làm quen trung bình (bỏ lượt chưa quen tay)", () => {
+  it("nhóm theo thiết bị × mức hỗ trợ × engine: cảnh báo / phút chạy, làm quen TB, lệch đường lý tưởng, % về đích", () => {
     const rows: SaTrialRow[] = [base, { ...base, id: "b", one_hand_warnings: 1, moving_sec: 60, familiar_sec: null }, { ...base, id: "c", device: "keyboard" }];
     const s = summarizeRuns(rows);
     const touch = s.find((d) => d.device === "touch")!;
@@ -40,6 +40,13 @@ describe("tổng hợp buổi thử Sa hình A1", () => {
     expect(touch.familiarSec).toBe(30);
     expect(touch.familiarReached).toBe(1);
     expect(s.map((d) => d.device)).toEqual(["touch", "keyboard"]);
+    const g = summarizeRuns([
+      { ...base, engine: 2, assist_level: "luyen", route_dev_cm: 20, completed: true },
+      { ...base, id: "x", engine: 2, assist_level: "luyen", route_dev_cm: 40, completed: false },
+      { ...base, id: "y", engine: 1 },
+    ]);
+    expect(g.map((d) => `${d.assist}·v${d.engine}`)).toEqual(["thi·v1", "luyen·v2"]);
+    expect(g[1]).toMatchObject({ runs: 2, routeDevCm: 30, completedRate: 50 });
   });
 
   it("kiểm tra bàn phím: đếm lần kẹt phím theo tổ hợp; Excel 3 trang tính", () => {

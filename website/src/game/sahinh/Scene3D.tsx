@@ -2,9 +2,11 @@
 // định); cảnh này chỉ ĐỌC trạng thái xe mỗi khung hình để vẽ. Hệ toạ độ: sân (x đông, y bắc) → three (x, z = −y).
 import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
+import { easing } from "maath";
 import * as THREE from "three";
-import { PHYSICS } from "./config";
-import type { Course, Pt } from "./course";
+import { AIDS, STEP_DT } from "./config";
+import { type Course, type Pt, lineClearance } from "./course";
+import { frontWheel, predictPath } from "./physics";
 import type { SaSession } from "./session";
 import { createModel } from "../drive/vehicleModels";
 import { SceneLights } from "../components/SafeCanvas";
@@ -110,7 +112,7 @@ function CourseMeshes({ course }: { course: Course }) {
         g.translate((s.rect.minX + s.rect.maxX) / 2, Y.lane, -(s.rect.minY + s.rect.maxY) / 2);
         return { g, bumps: !!s.bumps };
       }
-      const g = new THREE.RingGeometry(s.r0, s.r1, 72);
+      const g = new THREE.RingGeometry(s.r0, s.r1, 180);
       g.rotateX(-Math.PI / 2);
       g.translate(s.cx, Y.lane, -s.cy);
       return { g, bumps: false };
@@ -175,19 +177,19 @@ function CourseMeshes({ course }: { course: Course }) {
         </mesh>
       ))}
       <mesh geometry={geo.lines}>
-        <meshStandardMaterial color="#FAFAF5" side={THREE.DoubleSide} />
+        <meshStandardMaterial color="#FAFAF5" side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
       </mesh>
       <mesh geometry={geo.obstacles}>
-        <meshStandardMaterial color="#FFC20E" side={THREE.DoubleSide} />
+        <meshStandardMaterial color="#FFC20E" side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
       </mesh>
       <mesh geometry={geo.marks}>
-        <meshStandardMaterial color="#2BA84A" side={THREE.DoubleSide} />
+        <meshStandardMaterial color="#2BA84A" side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
       </mesh>
       <mesh geometry={geo.startBox}>
-        <meshStandardMaterial color="#FFC20E" side={THREE.DoubleSide} />
+        <meshStandardMaterial color="#FFC20E" side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
       </mesh>
       <mesh geometry={geo.finishBox}>
-        <meshStandardMaterial color="#2BA84A" side={THREE.DoubleSide} />
+        <meshStandardMaterial color="#2BA84A" side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
       </mesh>
       <mesh geometry={geo.arrows}>
         <meshBasicMaterial color="#FFD54A" transparent opacity={0.75} side={THREE.DoubleSide} />
@@ -207,7 +209,9 @@ function CourseMeshes({ course }: { course: Course }) {
   );
 }
 
-function Bike({ session, reducedMotion }: { session: MutableRefObject<SaSession | null>; reducedMotion: boolean }) {
+export type CamMode = "lai" | "sau";
+
+function Bike({ session, reducedMotion, camMode }: { session: MutableRefObject<SaSession | null>; reducedMotion: boolean; camMode: MutableRefObject<CamMode> }) {
   const model = useMemo(() => createModel("motorbike"), []);
   const group = useRef<THREE.Group>(null);
   const lean = useRef<THREE.Group>(null);
@@ -223,6 +227,7 @@ function Bike({ session, reducedMotion }: { session: MutableRefObject<SaSession 
   const camPos = useRef(new THREE.Vector3());
   const camLook = useRef(new THREE.Vector3());
   const init = useRef(false);
+  const tmp = useMemo(() => ({ pos: new THREE.Vector3(), look: new THREE.Vector3() }), []);
 
   useEffect(
     () => () => {
@@ -242,33 +247,49 @@ function Bike({ session, reducedMotion }: { session: MutableRefObject<SaSession 
     g.position.set(b.x, 0, -b.y);
     g.rotation.y = -b.heading;
     if (lean.current) {
-      const latA = (b.v * b.v * Math.tan(b.steer)) / PHYSICS.wheelbase;
+      // xe nghiêng khi vào cua theo độ nghiêng của mô hình chuyển động
       const wob = reducedMotion ? 0 : b.risk * 0.08 * Math.sin(s.t * 9);
-      lean.current.rotation.z = b.fallen ? -1.3 : -Math.max(-0.45, Math.min(0.45, Math.atan(latA / 9.81))) + wob;
+      lean.current.rotation.z = b.fallen ? -1.3 : -b.lean + wob;
     }
     const blink = s.t % 0.66 < 0.33;
     lamps.left.emissiveIntensity = s.signal === "left" && blink ? 2.5 : 0;
     lamps.right.emissiveIntensity = s.signal === "right" && blink ? 2.5 : 0;
 
-    // ---- camera bám sau lưng; ngoái đầu: camera ra phía trước-bên, nhìn về phía sau bên đó ----
-    const dir = new THREE.Vector3(Math.sin(b.heading), 0, -Math.cos(b.heading));
-    const right = new THREE.Vector3(Math.cos(b.heading), 0, Math.sin(b.heading));
-    const base = new THREE.Vector3(b.x, 0, -b.y);
+    // ---- CAMERA: góc người lái (mặc định) / sau lưng; tự nhìn trước vào khúc cua theo lộ trình; ngoái đầu ----
+    const dirX = Math.sin(b.heading);
+    const dirZ = -Math.cos(b.heading);
+    const rightX = Math.cos(b.heading);
+    const rightZ = Math.sin(b.heading);
     const look = s.looking;
-    const wantPos = base.clone();
-    const wantLook = base.clone();
+    const ahead = s.tracker.pointAhead(5.5);
     if (look) {
       const side = look === "left" ? -1 : 1;
-      wantPos.addScaledVector(dir, -0.2).addScaledVector(right, side * 0.35).setY(1.6);
-      wantLook.addScaledVector(dir, -7).addScaledVector(right, side * 2.5).setY(0.6);
+      tmp.pos.set(b.x - dirX * 0.2 + rightX * side * 0.35, 1.6, -b.y - dirZ * 0.2 + rightZ * side * 0.35);
+      tmp.look.set(b.x - dirX * 7 + rightX * side * 2.5, 0.6, -b.y - dirZ * 7 + rightZ * side * 2.5);
+    } else if (camMode.current === "lai") {
+      // cao, gần, CHÚC XUỐNG mặt đường phía trước (người lái nằm thấp ở giữa dưới, không che vạch);
+      // điểm nhìn kéo về phía lộ trình sắp tới để tự nhìn trước vào khúc cua
+      tmp.pos.set(b.x - dirX * 1.7, 3.4, -b.y - dirZ * 1.7);
+      const fx = b.x + dirX * 5;
+      const fz = -b.y + dirZ * 5;
+      // chỉ nhìn theo lộ trình khi điểm đó ở PHÍA TRƯỚC và không quá xa (xe lạc khỏi lộ trình thì nhìn thẳng)
+      const ax = ahead.x - b.x;
+      const ay = ahead.y - b.y;
+      const ad = Math.hypot(ax, ay);
+      const w = ad > 0.5 && ad < 9 && (ax * Math.sin(b.heading) + ay * Math.cos(b.heading)) / ad > 0.3 ? 0.45 : 0;
+      tmp.look.set(fx * (1 - w) + ahead.x * w, 0, fz * (1 - w) - ahead.y * w);
     } else {
-      wantPos.addScaledVector(dir, -4.6).setY(2.4);
-      wantLook.addScaledVector(dir, 3.5).setY(0.4);
+      tmp.pos.set(b.x - dirX * 4.6, 2.4, -b.y - dirZ * 4.6);
+      tmp.look.set(b.x + dirX * 3.5, 0.4, -b.y + dirZ * 3.5);
     }
-    const k = !init.current || reducedMotion ? 1 : 1 - Math.exp(-dt * (look ? 9 : 4.5));
-    init.current = true;
-    camPos.current.lerp(wantPos, k);
-    camLook.current.lerp(wantLook, k);
+    if (!init.current || reducedMotion) {
+      camPos.current.copy(tmp.pos);
+      camLook.current.copy(tmp.look);
+      init.current = true;
+    } else {
+      easing.damp3(camPos.current, tmp.pos, look ? 0.08 : 0.18, dt);
+      easing.damp3(camLook.current, tmp.look, look ? 0.08 : 0.22, dt);
+    }
     camera.position.copy(camPos.current);
     camera.lookAt(camLook.current);
   });
@@ -302,6 +323,103 @@ function Bike({ session, reducedMotion }: { session: MutableRefObject<SaSession 
   );
 }
 
+export interface AidFlags {
+  predict: boolean;
+  ideal: boolean;
+  nearLine: boolean;
+}
+
+const PRED_N = Math.round(AIDS.predictSec / AIDS.predictStep) + 1;
+
+/** Hỗ trợ canh vạch trong cảnh 3D: đường dự đoán, vệt đường lý tưởng, mép vạch sáng khi bánh xe tới gần. */
+function Aids({ session, course, flags }: { session: MutableRefObject<SaSession | null>; course: Course; flags: AidFlags }) {
+  const ideal = useMemo(() => ribbon([course.route], 0.32, Y.line - 0.001), [course]);
+  const pred = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array((PRED_N - 1) * 6 * 3), 3));
+    return g;
+  }, []);
+  const glowL = useRef<THREE.Mesh>(null);
+  const glowR = useRef<THREE.Mesh>(null);
+  useEffect(
+    () => () => {
+      ideal.dispose();
+      pred.dispose();
+    },
+    [ideal, pred],
+  );
+
+  useFrame(() => {
+    const s = session.current;
+    if (!s) return;
+    const b = s.bike;
+    if (flags.predict && s.last) {
+      const pts = predictPath(b, s.last, AIDS.predictSec, AIDS.predictStep, STEP_DT, s.params);
+      const arr = pred.getAttribute("position") as THREE.BufferAttribute;
+      const h = 0.18;
+      let o = 0;
+      for (let i = 1; i < PRED_N; i++) {
+        const a = pts[Math.min(i - 1, pts.length - 1)];
+        const c = pts[Math.min(i, pts.length - 1)];
+        const dx = c.x - a.x;
+        const dy = c.y - a.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = (-dy / len) * h;
+        const ny = (dx / len) * h;
+        const q = [
+          [a.x + nx, a.y + ny],
+          [a.x - nx, a.y - ny],
+          [c.x + nx, c.y + ny],
+          [c.x - nx, c.y - ny],
+        ];
+        for (const k of [0, 1, 2, 2, 1, 3]) {
+          arr.setXYZ(o++, q[k][0], Y.arrow + 0.002, -q[k][1]);
+        }
+      }
+      arr.needsUpdate = true;
+      pred.computeBoundingSphere();
+    }
+    if (flags.nearLine) {
+      const c = lineClearance(course, [frontWheel(b, s.params), b], b.heading);
+      for (const [ref, gap, at] of [
+        [glowL, c.left, c.leftAt],
+        [glowR, c.right, c.rightAt],
+      ] as const) {
+        const m = ref.current;
+        if (!m) continue;
+        const show = at !== null && gap < AIDS.nearLineWarn;
+        m.visible = show;
+        if (show && at) {
+          m.position.set(at.x, Y.line + 0.003, -at.y);
+          (m.material as THREE.MeshBasicMaterial).opacity = 0.35 + 0.6 * (1 - gap / AIDS.nearLineWarn);
+        }
+      }
+    }
+  });
+
+  return (
+    <group>
+      {flags.ideal && (
+        <mesh geometry={ideal}>
+          <meshBasicMaterial color="#2BA84A" transparent opacity={0.45} side={THREE.DoubleSide} depthWrite={false} />
+        </mesh>
+      )}
+      {flags.predict && (
+        <mesh geometry={pred} frustumCulled={false}>
+          <meshBasicMaterial color="#FFFFFF" transparent opacity={0.35} side={THREE.DoubleSide} depthWrite={false} />
+        </mesh>
+      )}
+      {flags.nearLine &&
+        [glowL, glowR].map((r, i) => (
+          <mesh key={i} ref={r} rotation-x={-Math.PI / 2} visible={false}>
+            <circleGeometry args={[0.35, 24]} />
+            <meshBasicMaterial color="#E5383B" transparent opacity={0.8} depthWrite={false} />
+          </mesh>
+        ))}
+    </group>
+  );
+}
+
 /** Dựng sẵn shader một lần rồi báo "sẵn sàng" sau khi đã vẽ được vài khung hình – trang chờ tới đó mới đếm ngược. */
 function ReadySignal({ onReady }: { onReady?: () => void }) {
   const { gl, scene, camera } = useThree();
@@ -329,11 +447,15 @@ export function SaScene3D({
   course,
   reducedMotion,
   onReady,
+  camMode,
+  aids,
 }: {
   session: MutableRefObject<SaSession | null>;
   course: Course;
   reducedMotion: boolean;
   onReady?: () => void;
+  camMode: MutableRefObject<CamMode>;
+  aids: AidFlags;
 }) {
   const cx = (course.pavement.minX + course.pavement.maxX) / 2;
   const cy = (course.pavement.minY + course.pavement.maxY) / 2;
@@ -341,7 +463,8 @@ export function SaScene3D({
     <>
       <SceneLights target={[cx, 0, -cy]} />
       <CourseMeshes course={course} />
-      <Bike session={session} reducedMotion={reducedMotion} />
+      <Aids session={session} course={course} flags={aids} />
+      <Bike session={session} reducedMotion={reducedMotion} camMode={camMode} />
       <ReadySignal onReady={onReady} />
     </>
   );

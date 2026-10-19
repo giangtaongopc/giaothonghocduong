@@ -1,20 +1,24 @@
-// VẬT LÝ XE HAI BÁNH ĐỘNG HỌC (đặc tả mục 4) – không dùng physics engine.
-// Mô hình xe đạp động học quy về bánh sau: vị trí (x, y) = điểm tiếp đất bánh sau, hướng θ (0 = lên trên / bắc,
-// dương = quay phải), tốc độ v ≥ 0, góc lái δ (dương = lái phải).
-// Thăng bằng: một "mức nguy cơ" 0..1 tăng khi đi quá chậm, đánh lái gắt lúc chậm, quá bám đường, đường gồ ghề mà
-// ga giật; giảm dần khi chạy đều. Chạm mức nhẹ → chống chân; mức nặng → đổ xe.
-// Tất định: chỉ dùng fsin / fcos / sqrt (xem fmath.ts), không có số ngẫu nhiên.
+// MÔ HÌNH CHUYỂN ĐỘNG XE HAI BÁNH – TỰ VIẾT, TẤT ĐỊNH (đặc tả nâng cấp mục 2; engine v2). Không dùng physics engine.
+//  - Lệnh lái (−1..1) → ĐỘ NGHIÊNG mục tiêu (độ nghiêng tối đa giảm khi chạy nhanh: chậm cua gắt được, nhanh thì nhẹ).
+//  - Độ nghiêng đổi theo lò xo + giảm chấn (không lắc). Hướng xe đổi theo nghiêng × tốc độ × hệ số rẽ.
+//  - Lệnh ga = tốc độ muốn GIỮ (ga theo nấc): xe tự tăng / giảm tốc tới đó; phanh tác dụng ngay.
+//  - Thăng bằng: "mức nguy cơ" tăng khi đi quá chậm, nghiêng nhiều / đổi nghiêng giật lúc chậm, quá bám đường, gồ ghề
+//    mà đổi ga đột ngột; giảm dần khi chạy đều. Mức hỗ trợ (assist 0..1) nhân vào phần tăng nguy cơ.
+// Vị trí (x, y) = điểm tiếp đất bánh sau; hướng θ: 0 = bắc, dương = quay phải; nghiêng dương = nghiêng phải.
+// Chỉ dùng fsin / fcos / sqrt (fmath.ts), không số ngẫu nhiên → server chạy lại cho cùng kết quả.
 import type { ControlCommand } from "./commands";
-import { PHYSICS } from "./config";
+import { PHYSICS, type PhysicsParams } from "./config";
 import { type Course, inFinish, inStart, onBumps, onPavement } from "./course";
-import { approach, clamp, fcos, fsin, ftan } from "./fmath";
+import { clamp, fcos, fsin } from "./fmath";
 
 export interface BikeState {
   x: number;
   y: number;
   heading: number;
   v: number;
-  steer: number;
+  /** Độ nghiêng (rad) và vận tốc nghiêng (rad/s) */
+  lean: number;
+  leanRate: number;
   risk: number;
   fallen: boolean;
   onBumps: boolean;
@@ -33,7 +37,8 @@ export function newBike(course: Course): BikeState {
     y: course.start.y,
     heading: course.start.heading,
     v: 0,
-    steer: 0,
+    lean: 0,
+    leanRate: 0,
     risk: 0,
     fallen: false,
     onBumps: false,
@@ -43,33 +48,48 @@ export function newBike(course: Course): BikeState {
   };
 }
 
-/** Góc lái tối đa ở tốc độ v. */
-export const maxSteerAt = (v: number, p = PHYSICS) => p.maxSteer / (1 + (v * v) / (p.steerFadeSpeed * p.steerFadeSpeed));
+/** Độ nghiêng tối đa ở tốc độ v. */
+export const maxLeanAt = (v: number, p: PhysicsParams = PHYSICS) => p.maxLean / (1 + (v * v) / (p.leanFadeSpeed * p.leanFadeSpeed));
 
 /** Điểm tiếp đất bánh trước. */
-export const frontWheel = (b: BikeState, p = PHYSICS) => ({ x: b.x + p.wheelbase * fsin(b.heading), y: b.y + p.wheelbase * fcos(b.heading) });
+export const frontWheel = (b: { x: number; y: number; heading: number }, p: PhysicsParams = PHYSICS) => ({
+  x: b.x + p.wheelbase * fsin(b.heading),
+  y: b.y + p.wheelbase * fcos(b.heading),
+});
 
-/** Một bước mô phỏng; sửa trực tiếp `b`, trả về các sự kiện. */
-export function stepBike(b: BikeState, cmd: ControlCommand, dt: number, course: Course, p = PHYSICS): BikeEvent[] {
+/** Bán kính vòng ứng với độ nghiêng (m); Infinity khi đi thẳng. */
+export const turnRadius = (lean: number, p: PhysicsParams = PHYSICS) => (Math.abs(lean) < 1e-6 ? Infinity : 1 / (p.turnGain * Math.abs(lean)));
+
+/** Phần CHUYỂN ĐỘNG thuần (không thăng bằng, không va mép sân) – dùng chung cho xe thật và đường dự đoán. */
+export function integrateMotion(b: { x: number; y: number; heading: number; v: number; lean: number; leanRate: number }, cmd: ControlCommand, dt: number, p: PhysicsParams = PHYSICS) {
+  // độ nghiêng: lò xo + giảm chấn tới mục tiêu
+  const target = clamp(cmd.steer, -1, 1) * maxLeanAt(b.v, p);
+  const k = p.leanStiffness;
+  const c = 2 * p.leanDamping * Math.sqrt(k);
+  b.leanRate += (k * (target - b.lean) - c * b.leanRate) * dt;
+  b.lean += b.leanRate * dt;
+  // tốc độ: bộ giữ ga theo nấc + phanh
+  const want = clamp(cmd.throttle, 0, 1) * p.maxSpeed;
+  let a = clamp((want - b.v) * p.cruiseGain, -p.engineBrake, p.accel);
+  const braking = clamp(cmd.frontBrake, 0, 1) * p.frontBrake + clamp(cmd.rearBrake, 0, 1) * p.rearBrake;
+  if (b.v > 0) a -= (want <= 0 ? p.rolling : 0) + braking;
+  b.v = Math.max(0, b.v + a * dt);
+  // hướng + vị trí
+  b.heading += p.turnGain * b.lean * b.v * dt;
+  return { nx: b.x + b.v * fsin(b.heading) * dt, ny: b.y + b.v * fcos(b.heading) * dt };
+}
+
+/**
+ * Một bước mô phỏng; sửa trực tiếp `b`, trả về các sự kiện.
+ * assist: 1 = không hỗ trợ (thi thật), 0.5 = hỗ trợ một phần (luyện tập), 0 = tự giữ thăng bằng hoàn toàn (làm quen).
+ */
+export function stepBike(b: BikeState, cmd: ControlCommand, dt: number, course: Course, p: PhysicsParams = PHYSICS, assist = 1): BikeEvent[] {
   const ev: BikeEvent[] = [];
   if (b.fallen) return ev;
 
-  // ---- Tay lái ----
-  const prevSteer = b.steer;
-  const target = clamp(cmd.steer, -1, 1) * maxSteerAt(b.v, p);
-  b.steer = approach(b.steer, target, p.steerRate * dt);
-
-  // ---- Ga / phanh (xe tay ga: không có số, không chết máy) ----
   const wasStill = b.v <= p.stopSpeed;
-  let a = clamp(cmd.throttle, 0, 1) * p.accel * (1 - b.v / p.maxSpeed) - p.drag * b.v;
-  const braking = clamp(cmd.frontBrake, 0, 1) * p.frontBrake + clamp(cmd.rearBrake, 0, 1) * p.rearBrake;
-  if (b.v > 0) a -= p.rolling + braking;
-  b.v = Math.max(0, b.v + a * dt);
-
-  // ---- Chuyển động ----
-  b.heading += ((b.v * ftan(b.steer)) / p.wheelbase) * dt;
-  const nx = b.x + b.v * fsin(b.heading) * dt;
-  const ny = b.y + b.v * fcos(b.heading) * dt;
+  const prevLean = b.lean;
+  const { nx, ny } = integrateMotion(b, cmd, dt, p);
   if (onPavement(course, nx, ny)) {
     b.x = nx;
     b.y = ny;
@@ -91,14 +111,14 @@ export function stepBike(b: BikeState, cmd: ControlCommand, dt: number, course: 
   if (moving) {
     // 0 khi đủ nhanh, 1 khi gần đứng yên; lúc vừa xuất phát chưa tính
     const u = b.launchLeft > 0 ? 0 : Math.max(0, (p.stableSpeed - b.v) / p.stableSpeed);
-    const s = Math.abs(b.steer) / p.maxSteer;
-    const steerJerk = Math.abs(b.steer - prevSteer) / (p.steerRate * dt);
-    const latAccel = (b.v * b.v * Math.abs(ftan(b.steer))) / p.wheelbase;
+    const s = Math.abs(b.lean) / p.maxLean;
+    const jerk = Math.abs(b.lean - prevLean) / (p.maxLean * dt * 4);
+    const latAccel = p.turnGain * Math.abs(b.lean) * b.v * b.v;
     const gripLimit = (bumpy ? p.gripBumps : p.grip) * p.gravity;
-    let dr = p.slowRisk * u * u + p.steerRisk * s * s * u + p.steerJerkRisk * steerJerk * u;
-    if (latAccel > gripLimit) dr += p.skidRisk * (latAccel / gripLimit - 1);
-    if (bumpy) dr += p.bumpRisk + p.bumpThrottleJerkRisk * Math.min(4, Math.abs(cmd.throttle - b.prevThrottle) / dt);
-    dr -= p.recover * Math.min(1, b.v / p.stableSpeed);
+    let up = p.slowRisk * u * u + p.leanRisk * s * s * u + p.leanJerkRisk * jerk * u;
+    if (latAccel > gripLimit) up += p.skidRisk * (latAccel / gripLimit - 1);
+    if (bumpy) up += p.bumpRisk + p.bumpThrottleJerkRisk * Math.min(4, Math.abs(cmd.throttle - b.prevThrottle) / dt);
+    const dr = up * clamp(assist, 0, 1) - p.recover * Math.min(1, b.v / p.stableSpeed);
     b.risk = Math.max(0, b.risk + dr * dt);
   } else {
     b.risk = Math.max(0, b.risk - p.recover * dt);
@@ -109,6 +129,8 @@ export function stepBike(b: BikeState, cmd: ControlCommand, dt: number, course: 
     b.fallen = true;
     b.v = 0;
     b.wasMoving = false;
+    b.lean = 0;
+    b.leanRate = 0;
     ev.push({ kind: "fall" });
     return ev;
   }
@@ -129,11 +151,27 @@ export function stepBike(b: BikeState, cmd: ControlCommand, dt: number, course: 
   return ev;
 }
 
+/** ĐƯỜNG DỰ ĐOÁN (mục 3): với lệnh hiện tại, xe sẽ đi tới đâu trong `sec` giây tới. */
+export function predictPath(b: BikeState, cmd: ControlCommand, sec: number, every: number, dt: number, p: PhysicsParams = PHYSICS): { x: number; y: number }[] {
+  const s = { x: b.x, y: b.y, heading: b.heading, v: b.v, lean: b.lean, leanRate: b.leanRate };
+  const out = [{ x: s.x, y: s.y }];
+  const per = Math.max(1, Math.round(every / dt));
+  const n = Math.round(sec / dt);
+  for (let i = 1; i <= n; i++) {
+    const { nx, ny } = integrateMotion(s, cmd, dt, p);
+    s.x = nx;
+    s.y = ny;
+    if (i % per === 0) out.push({ x: s.x, y: s.y });
+  }
+  return out;
+}
+
 /** Dựng xe sau khi đổ: giữ chỗ, đứng yên. */
 export function standUp(b: BikeState): void {
   b.fallen = false;
   b.v = 0;
-  b.steer = 0;
+  b.lean = 0;
+  b.leanRate = 0;
   b.risk = 0;
   b.wasMoving = false;
   b.launchLeft = 0;

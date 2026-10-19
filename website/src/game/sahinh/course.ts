@@ -27,7 +27,17 @@ export interface Section {
   rect: Rect;
 }
 
+/** Bài tập làm quen (đặc tả nâng cấp mục 4) – qua bài trước mở bài sau; "ca-bai" = cả bài thi. */
+export type DrillId = "thang" | "tron" | "so8" | "ca-bai";
+export const DRILLS: { id: DrillId; name: string; hint: string }[] = [
+  { id: "thang", name: "Đi thẳng giữa hai vạch", hint: "Giữ xe ở giữa làn đường thẳng, không để bánh đè vạch." },
+  { id: "tron", name: "Chạy một vòng tròn", hint: "Chạy trọn một vòng trong làn vòng trên của hình số 8." },
+  { id: "so8", name: "Hình số 8 chậm", hint: "Vào cửa trên, chạy theo mũi tên qua hình số 8, ra cửa dưới." },
+  { id: "ca-bai", name: "Cả bài", hint: "Hình số 8 → đường thẳng → vạch cản → gồ ghề → kết thúc." },
+];
+
 export interface Course {
+  drill: DrillId;
   pavement: Rect;
   start: Rect & { x: number; y: number; heading: number };
   finish: Rect & { lineX: number; lineY0: number; lineY1: number };
@@ -64,7 +74,7 @@ function arc(cx: number, cy: number, r: number, from: number, to: number, stepDe
 }
 
 /** Vòng tròn lấy mẫu, bỏ các điểm `skip` (cửa vào / ra, chỗ nằm trong lòng làn vòng kia) – trả về các đoạn còn lại. */
-function circleLines(cx: number, cy: number, r: number, skip: (p: Pt, mathDeg: number) => boolean, n = 144): Pt[][] {
+function circleLines(cx: number, cy: number, r: number, skip: (p: Pt, mathDeg: number) => boolean, n = 288): Pt[][] {
   const pts: Pt[] = [];
   const ang: number[] = [];
   for (let i = 0; i < n; i++) {
@@ -107,7 +117,7 @@ const angDist = (a: number, b: number) => {
   return d;
 };
 
-export function buildExamCourse(c = EXAM_COURSE): Course {
+export function buildCourse(drill: DrillId = "ca-bai", c = EXAM_COURSE): Course {
   const lines: Pt[][] = [];
   const obstacles: Pt[][] = [];
   const marks: Pt[][] = [];
@@ -169,8 +179,8 @@ export function buildExamCourse(c = EXAM_COURSE): Course {
   // ---- Xuất phát / kết thúc ----
   const s = c.start;
   const fi = c.finish;
-  const start = { x: s.x, y: s.y, heading: deg(s.headingDeg), minX: s.x - s.w / 2, maxX: s.x + s.w / 2, minY: s.y - s.h / 2, maxY: s.y + s.h / 2 };
-  const finish = { lineX: fi.x, lineY0: bu.y - bu.width / 2, lineY1: bu.y + bu.width / 2, minX: fi.boxMinX, maxX: fi.boxMaxX, minY: fi.boxMinY, maxY: fi.boxMaxY };
+  let start: Course["start"] = { x: s.x, y: s.y, heading: deg(s.headingDeg), minX: s.x - s.w / 2, maxX: s.x + s.w / 2, minY: s.y - s.h / 2, maxY: s.y + s.h / 2 };
+  let finish: Course["finish"] = { lineX: fi.x, lineY0: bu.y - bu.width / 2, lineY1: bu.y + bu.width / 2, minX: fi.boxMinX, maxX: fi.boxMaxX, minY: fi.boxMinY, maxY: fi.boxMaxY };
   marks.push([
     { x: fi.x, y: finish.lineY0 },
     { x: fi.x, y: finish.lineY1 },
@@ -181,7 +191,7 @@ export function buildExamCourse(c = EXAM_COURSE): Course {
   const B = loops[1];
   const R = f.radius;
   const tr = c.turnRadius;
-  const route: Pt[] = resample([
+  let route: Pt[] = resample([
     { x: s.x, y: s.y },
     ...arc(T.cx, T.cy, R, f.entryDeg, -90), // vòng trên, theo chiều kim đồng hồ
     ...arc(B.cx, B.cy, R, 90, 450), // vòng dưới, ngược chiều kim đồng hồ – trọn vòng
@@ -198,9 +208,36 @@ export function buildExamCourse(c = EXAM_COURSE): Course {
     { x: fi.x - 1.2, y: bu.y },
   ]);
 
+  // ---- Bài tập làm quen: cùng sân, khác điểm xuất phát / lộ trình / đích ----
+  const boxAt = (p: Pt, half = 1.2) => ({ minX: p.x - half, maxX: p.x + half, minY: p.y - half, maxY: p.y + half });
+  if (drill === "thang") {
+    const a = { x: st.x0 + 2.5, y: st.y };
+    const b = { x: st.x1 - 1.5, y: st.y };
+    route = resample([a, b]);
+    start = { ...a, heading: deg(-90), ...boxAt(a) };
+  } else if (drill === "tron") {
+    route = resample(arc(T.cx, T.cy, R, 180, -180, 4)); // vòng trên, theo chiều kim đồng hồ, xuất phát mép tây hướng bắc
+    start = { ...route[0], heading: 0, ...boxAt(route[0], 0.7) };
+  } else if (drill === "so8") {
+    route = resample([
+      { x: s.x, y: s.y },
+      ...arc(T.cx, T.cy, R, f.entryDeg, -90),
+      ...arc(B.cx, B.cy, R, 90, 450),
+      ...arc(T.cx, T.cy, R, -90, -450),
+      ...arc(B.cx, B.cy, R, 90, f.exitDeg),
+      { x: B.cx + (r1 + 1.6) * Math.cos(deg(f.exitDeg)), y: B.cy + (r1 + 1.6) * Math.sin(deg(f.exitDeg)) },
+    ]);
+  }
+  if (drill !== "ca-bai") {
+    const end = route[route.length - 1];
+    const fb = boxAt(end, drill === "tron" ? 0.7 : 1.1);
+    finish = { lineX: end.x, lineY0: end.y, lineY1: end.y, ...fb };
+    marks.length = 0;
+  }
+
   const pad = 0.6;
   const sections: Section[] = [
-    { id: 1, name: "Hình số 8", rect: { minX: f.x - r1 - pad, maxX: f.x + r1 + pad, minY: f.yBottom - r1 - pad, maxY: f.yTop + r1 + pad } },
+    { id: 1, name: "Hình số 8", rect: { minX: f.x - r1 - 0.1, maxX: f.x + r1 + pad, minY: f.yBottom - r1 - pad, maxY: f.yTop + r1 + pad } }, // mép tây sát hình: khúc quay đầu bài 3 → 4 nằm ngay cạnh
     { id: 2, name: "Đường thẳng", rect: { minX: Math.min(st.x0, st.x1), maxX: Math.max(st.x0, st.x1), minY: st.y - st.width / 2 - pad, maxY: st.y + st.width / 2 + pad } },
     { id: 3, name: "Đường có vạch cản", rect: { minX: Math.min(sl.x0, sl.x1), maxX: Math.max(sl.x0, sl.x1), minY: sl.y - sl.width / 2 - pad, maxY: sl.y + sl.width / 2 + pad } },
     { id: 4, name: "Đường gồ ghề", rect: { minX: bx0, maxX: bx1, minY: bu.y - bu.width / 2 - pad, maxY: bu.y + bu.width / 2 + pad } },
@@ -210,6 +247,7 @@ export function buildExamCourse(c = EXAM_COURSE): Course {
   for (const pl of lines) for (let i = 1; i < pl.length; i++) segments.push({ ax: pl[i - 1].x, ay: pl[i - 1].y, bx: pl[i].x, by: pl[i].y });
 
   return {
+    drill,
     pavement: { ...c.pavement },
     start,
     finish,
@@ -224,12 +262,12 @@ export function buildExamCourse(c = EXAM_COURSE): Course {
     sections,
     labels: [
       // đặt sau lưng xe lúc xuất phát (xe quay về tây nam) để biển không chắn tầm nhìn
-      { text: "Xuất phát", x: s.x + 1.6, y: s.y + 1.9 },
+      ...(drill === "ca-bai" || drill === "so8" ? [{ text: "Xuất phát", x: s.x + 1.6, y: s.y + 1.9 }] : []),
       { text: "1 · Hình số 8", x: f.x + r1 + 1.8, y: (f.yTop + f.yBottom) / 2 },
       { text: "2 · Đường thẳng", x: (st.x0 + st.x1) / 2, y: st.y - 1.4 },
       { text: "3 · Vạch cản", x: (sl.x0 + sl.x1) / 2, y: sl.y - 2 },
       { text: "4 · Gồ ghề", x: (bu.x0 + bu.x1) / 2, y: bu.y + 1.4 },
-      { text: "Kết thúc", x: (fi.boxMinX + fi.boxMaxX) / 2, y: fi.boxMaxY + 0.8 },
+      { text: drill === "ca-bai" ? "Kết thúc" : "Đích bài tập", x: (finish.minX + finish.maxX) / 2, y: finish.maxY + 0.8 },
     ],
     lineHalf: c.lineWidth / 2,
     tireHalf: c.tireWidth / 2,
@@ -262,3 +300,73 @@ export const onPavement = (course: Course, x: number, y: number) => inRect(cours
 export const sectionAt = (course: Course, x: number, y: number) => course.sections.find((s) => inRect(s.rect, x, y)) ?? null;
 /** Hướng (rad, 0 = bắc) từ a tới b */
 export const headingTo = (a: Pt, b: Pt) => fatan2(b.x - a.x, b.y - a.y);
+
+/** Sân thi đầy đủ (giữ tên cũ). */
+export const buildExamCourse = (c = EXAM_COURSE) => buildCourse("ca-bai", c);
+
+/** Theo dõi tiến độ trên lộ trình chuẩn: chỉ số điểm gần nhất (không lùi), độ lệch tức thời (m). */
+export class RouteTracker {
+  idx = 0;
+  dev = 0;
+  constructor(private readonly route: Pt[]) {}
+  update(x: number, y: number, window = 30): void {
+    const r = this.route;
+    let best = this.idx;
+    let bd = Infinity;
+    for (let j = this.idx; j < Math.min(r.length, this.idx + window); j++) {
+      const d = (r[j].x - x) * (r[j].x - x) + (r[j].y - y) * (r[j].y - y);
+      if (d < bd) {
+        bd = d;
+        best = j;
+      }
+    }
+    this.idx = best;
+    this.dev = Math.sqrt(bd);
+  }
+  /** 0..1 */
+  get progress(): number {
+    return this.route.length > 1 ? this.idx / (this.route.length - 1) : 1;
+  }
+  /** Điểm trên lộ trình cách điểm hiện tại khoảng `ahead` mét về phía trước (để camera nhìn trước vào khúc cua). */
+  pointAhead(ahead: number, step = 0.5): Pt {
+    const r = this.route;
+    return r[Math.min(r.length - 1, this.idx + Math.max(1, Math.round(ahead / step)))];
+  }
+}
+
+/** Khe hở (m) giữa bánh xe và mép vạch gần nhất ở BÊN TRÁI / BÊN PHẢI xe (Infinity = không có vạch gần) + điểm vạch đó. */
+export function lineClearance(
+  course: Course,
+  wheels: Pt[],
+  heading: number,
+  within = 1.5,
+): { left: number; right: number; leftAt: Pt | null; rightAt: Pt | null } {
+  const hx = Math.sin(heading);
+  const hy = Math.cos(heading);
+  const out = { left: Infinity, right: Infinity, leftAt: null as Pt | null, rightAt: null as Pt | null };
+  const pad = course.lineHalf + course.tireHalf;
+  for (const w of wheels)
+    for (const sg of course.segments) {
+      const dx = sg.bx - sg.ax;
+      const dy = sg.by - sg.ay;
+      const len2 = dx * dx + dy * dy;
+      const t = len2 > 0 ? clamp(((w.x - sg.ax) * dx + (w.y - sg.ay) * dy) / len2, 0, 1) : 0;
+      const px = sg.ax + t * dx - w.x;
+      const py = sg.ay + t * dy - w.y;
+      const d = Math.sqrt(px * px + py * py);
+      if (d > within) continue;
+      const gap = Math.max(0, d - pad);
+      const at = { x: w.x + px, y: w.y + py };
+      // vạch ở bên phải xe nếu tích có hướng (hướng xe × vector tới vạch) âm
+      if (hx * py - hy * px < 0) {
+        if (gap < out.right) {
+          out.right = gap;
+          out.rightAt = at;
+        }
+      } else if (gap < out.left) {
+        out.left = gap;
+        out.leftAt = at;
+      }
+    }
+  return out;
+}

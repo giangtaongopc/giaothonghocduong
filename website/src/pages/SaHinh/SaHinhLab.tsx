@@ -1,17 +1,18 @@
 // SA HÌNH A1 · GĐ1 – BẢN THỬ (làm lại 19/10 theo góp ý: sân đúng thứ tự 4 bài, điều khiển kiểu game đua xe, 3D sau
 // lưng xe + nhìn toàn sân). CHƯA chấm theo Thông tư, chưa xếp hạng; ghi số liệu buổi thử ẩn danh.
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
-import { ArrowBigDown, ArrowBigLeft, ArrowBigRight, ArrowBigUp, Box, Map as MapIcon, Megaphone, Pause, Play, RotateCcw, Smartphone, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowBigDown, ArrowBigLeft, ArrowBigRight, ArrowBigUp, Camera, Lock, Megaphone, Minus, Pause, Play, RotateCcw, Smartphone, Volume2, VolumeX, X } from "lucide-react";
 import { Button, LinkButton } from "@/components/ui";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import type { ControlCommand, DeviceKind } from "@/game/sahinh/commands";
-import { CONTROL, STEP_DT } from "@/game/sahinh/config";
-import { buildExamCourse } from "@/game/sahinh/course";
+import { AIDS, ASSIST, type AssistLevel, CONTROL, PHYSICS, STEP_DT } from "@/game/sahinh/config";
+import { DRILLS, type DrillId, buildCourse, lineClearance } from "@/game/sahinh/course";
+import { frontWheel } from "@/game/sahinh/physics";
 import { GamepadAdapter, firstGamepad } from "@/game/sahinh/gamepad";
 import { GAME_CODES, HoldAdapter, KEY_LABELS, type KeyAction, actionOfCode, looksLikeImeKey } from "@/game/sahinh/keyboard";
 import { drawMinimap, drawOverview } from "@/game/sahinh/render2d";
-import { SaScene3D } from "@/game/sahinh/Scene3D";
+import { type CamMode, SaScene3D } from "@/game/sahinh/Scene3D";
 import { SaSession, type TrialStats } from "@/game/sahinh/session";
 import { TiltReader, tiltAngle } from "@/game/sahinh/touch";
 import { SaAudio } from "@/game/sahinh/audio";
@@ -20,7 +21,33 @@ import { logTrial } from "@/lib/saHinhApi";
 import { SA_DISCLAIMER } from "./saHinhText";
 
 type Phase = "setup" | "ride" | "paused" | "summary";
-type View = "3d" | "2d";
+/** Góc nhìn: người lái (mặc định) · sau lưng · từ trên cao (2D) */
+type View = CamMode | "2d";
+const VIEW_NEXT: Record<View, View> = { lai: "sau", sau: "2d", "2d": "lai" };
+const VIEW_LABEL: Record<View, string> = { lai: "Góc người lái", sau: "Sau lưng xe", "2d": "Nhìn toàn sân" };
+
+// Bài tập làm quen: qua bài trước mở bài sau (lưu trên máy – không phải dữ liệu cá nhân)
+const DRILL_KEY = "sahinh-drills-done-v1";
+const loadDone = (): DrillId[] => {
+  try {
+    return JSON.parse(localStorage.getItem(DRILL_KEY) ?? "[]") as DrillId[];
+  } catch {
+    return [];
+  }
+};
+const saveDone = (d: DrillId[]) => {
+  try {
+    localStorage.setItem(DRILL_KEY, JSON.stringify(d));
+  } catch {
+    /* chế độ riêng tư: bỏ qua */
+  }
+};
+const unlocked = (id: DrillId, done: DrillId[]) => {
+  const i = DRILLS.findIndex((d) => d.id === id);
+  return i <= 0 || done.includes(DRILLS[i - 1].id);
+};
+
+const DevPanel = lazy(() => import("./DevPanel"));
 const DEVICE_PARAM: Record<string, DeviceKind> = { "dien-thoai": "touch", "ban-phim": "keyboard", "tay-cam": "gamepad" };
 const DEVICE_NAME: Record<DeviceKind, string> = { touch: "Điện thoại / máy tính bảng", keyboard: "Bàn phím", gamepad: "Tay cầm game" };
 
@@ -44,9 +71,16 @@ interface Summary {
 export default function SaHinhLab() {
   const [params] = useSearchParams();
   const device: DeviceKind = DEVICE_PARAM[params.get("tb") ?? ""] ?? (matchMedia("(pointer: coarse)").matches ? "touch" : "keyboard");
-  const course = useMemo(() => buildExamCourse(), []);
+  const [done, setDone] = useState<DrillId[]>(loadDone);
+  const [drill, setDrill] = useState<DrillId>(() => DRILLS.find((d) => !loadDone().includes(d.id) && unlocked(d.id, loadDone()))?.id ?? "ca-bai");
+  const [assist, setAssist] = useState<AssistLevel>("luyen");
+  const course = useMemo(() => buildCourse(drill), [drill]);
+  const dev = params.get("dev") === "1";
   const [phase, setPhase] = useState<Phase>("setup");
-  const [view, setView] = useState<View>(() => (hasWebGL() ? "3d" : "2d"));
+  const [view, setView] = useState<View>(() => (hasWebGL() ? "lai" : "2d"));
+  const is3d = view !== "2d";
+  const camMode = useRef<CamMode>("lai");
+  if (view !== "2d") camMode.current = view;
   const [pauseReason, setPauseReason] = useState<string | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [portrait, setPortrait] = useState(false);
@@ -200,10 +234,10 @@ export default function SaHinhLab() {
       }
     }
     hold.current = new HoldAdapter();
-    session.current = new SaSession(course, device);
+    session.current = new SaSession(course, device, { assist, params: PHYSICS });
     goRef.current = false;
     setCount(null);
-    setSceneReady(view === "2d");
+    setSceneReady(!is3d);
     trialId.current = crypto.randomUUID();
     fps.current = { frames: 0, time: 0 };
     setSummary(null);
@@ -230,6 +264,11 @@ export default function SaHinhLab() {
     if (!s) return;
     const f = fps.current.time > 0 ? fps.current.frames / fps.current.time : null;
     setSummary({ stats: { ...s.stats }, fps: f, finishedSec: s.finishedAt, saved: null });
+    if (s.stats.completed && !done.includes(s.course.drill)) {
+      const next = [...done, s.course.drill];
+      setDone(next);
+      saveDone(next);
+    }
     const saved =
       s.stats.durationSec >= 5
         ? await logTrial(trialId.current, "run", {
@@ -241,7 +280,7 @@ export default function SaHinhLab() {
           })
         : false;
     setSummary((x) => (x ? { ...x, saved } : x));
-  }, [useTilt]);
+  }, [useTilt, done]);
 
   useEffect(() => () => audio.current.close(), []);
 
@@ -276,6 +315,8 @@ export default function SaHinhLab() {
     let bumpBuzz = 0;
     let lastBlink = false;
     let finishTimer: number | undefined;
+    let nextBeep = 0;
+    const aids = ASSIST[assist];
 
     const sample = (): ControlCommand => {
       if (device === "gamepad") return pad.current.sample(firstGamepad());
@@ -362,7 +403,7 @@ export default function SaHinhLab() {
           cv.width = Math.round(w * dpr);
           cv.height = Math.round(h * dpr);
         }
-        if (view === "2d") drawOverview(ctx, w, h, dpr, s);
+        if (view === "2d") drawOverview(ctx, w, h, dpr, s, ASSIST[assist].ideal);
         else drawMinimap(ctx, w, h, dpr, s);
       }
 
@@ -380,6 +421,35 @@ export default function SaHinhLab() {
       if (H.sigR) H.sigR.style.opacity = s.signal === "right" && blink ? "1" : "0.25";
       if (H.horn) H.horn.style.opacity = s.horn ? "1" : "0.25";
       if (H.look) H.look.textContent = s.looking ? (s.looking === "left" ? "◀ Đang ngoái trái" : "Đang ngoái phải ▶") : "";
+      if (H.gear) H.gear.textContent = aids.autoThrottle ? "Ga tự động" : device === "gamepad" ? "" : `Nấc ga ${hold.current.gear}/${hold.current.steps}`;
+      // BÁO GẦN VẠCH: hai thanh khoảng cách trái / phải + bíp nhanh dần + rung nhẹ (Android)
+      if (aids.nearLine && goRef.current) {
+        const c = lineClearance(s.course, [frontWheel(s.bike, s.params), s.bike], s.bike.heading);
+        for (const [key, gap] of [
+          ["gapL", c.left],
+          ["gapR", c.right],
+        ] as const) {
+          const el = H[key];
+          if (!el) continue;
+          const show = gap < AIDS.nearLineShow;
+          el.style.visibility = show ? "visible" : "hidden";
+          if (show) {
+            const bar = el.firstElementChild as HTMLElement | null;
+            const label = el.lastElementChild as HTMLElement | null;
+            if (bar) {
+              bar.style.width = `${Math.max(4, (1 - gap / AIDS.nearLineShow) * 100)}%`;
+              bar.style.background = gap < AIDS.nearLineWarn ? "#E5383B" : "#FFB000";
+            }
+            if (label) label.textContent = `${Math.round(gap * 100)} cm`;
+          }
+        }
+        const min = Math.min(c.left, c.right);
+        if (min < AIDS.nearLineWarn && s.bike.v > 0.2 && now >= nextBeep) {
+          audio.current.tick();
+          if (min < 0.12) vibrate(15);
+          nextBeep = now + 70 + (min / AIDS.nearLineWarn) * 500;
+        }
+      }
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
@@ -388,7 +458,7 @@ export default function SaHinhLab() {
       window.clearTimeout(finishTimer);
       if (wrapRef.current) wrapRef.current.style.transform = "";
     };
-  }, [phase, device, view, useTilt, reduced, finish]);
+  }, [phase, device, view, useTilt, reduced, finish, assist]);
 
   // =========================================================================
   if (device === "touch" && portrait && phase !== "summary") {
@@ -406,10 +476,40 @@ export default function SaHinhLab() {
       <Shell>
         <p className="text-sm font-bold uppercase tracking-wide text-muted">Sa hình A1 · Bản thử</p>
         <h1 className="text-2xl">{DEVICE_NAME[device]}</h1>
-        <p className="max-w-xl">
-          Chạy lần lượt <strong>1 · Hình số 8 → 2 · Đường thẳng → 3 · Đường vạch cản → 4 · Đường gồ ghề</strong> tới ô Kết thúc. Đi theo mũi tên vàng
-          trên sân, đừng để bánh xe đè vạch, đi chậm và đều.
-        </p>
+        <section aria-label="Mức hỗ trợ" className="grid w-full max-w-2xl gap-2 sm:grid-cols-3">
+          {(Object.keys(ASSIST) as AssistLevel[]).map((k) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={assist === k}
+              onClick={() => setAssist(k)}
+              className={`rounded-2xl border-2 p-3 text-left ${assist === k ? "border-ink bg-primary-soft" : "border-line bg-white"}`}
+            >
+              <strong className="block">{ASSIST[k].label}</strong>
+              <span className="text-sm text-muted">{ASSIST[k].hint}</span>
+            </button>
+          ))}
+        </section>
+        <section aria-label="Bài tập" className="grid w-full max-w-2xl gap-2 sm:grid-cols-2">
+          {DRILLS.map((d, i) => {
+            const open = unlocked(d.id, done);
+            return (
+              <button
+                key={d.id}
+                type="button"
+                disabled={!open}
+                aria-pressed={drill === d.id}
+                onClick={() => setDrill(d.id)}
+                className={`rounded-2xl border-2 p-3 text-left disabled:opacity-50 ${drill === d.id ? "border-ink bg-primary-soft" : "border-line bg-white"}`}
+              >
+                <strong className="flex items-center gap-2">
+                  {i + 1}. {d.name} {done.includes(d.id) && <span className="text-safe-ink">✓</span>} {!open && <Lock className="size-4" aria-label="Chưa mở" />}
+                </strong>
+                <span className="text-sm text-muted">{open ? d.hint : "Qua bài trước để mở"}</span>
+              </button>
+            );
+          })}
+        </section>
         {device === "keyboard" && (
           <>
             <KeyGuide />
@@ -454,7 +554,18 @@ export default function SaHinhLab() {
     );
   }
 
-  if (phase === "summary" && summary) return <SummaryView summary={summary} device={device} onAgain={() => setPhase("setup")} />;
+  if (phase === "summary" && summary) {
+    const i = DRILLS.findIndex((d) => d.id === summary.stats.drill);
+    const next = summary.stats.completed && i >= 0 && i < DRILLS.length - 1 ? DRILLS[i + 1] : null;
+    return (
+      <SummaryView
+        summary={summary}
+        device={device}
+        onAgain={() => setPhase("setup")}
+        next={next ? { name: next.name, go: () => (setDrill(next.id), setPhase("setup")) } : null}
+      />
+    );
+  }
 
   return (
     <div
@@ -463,7 +574,7 @@ export default function SaHinhLab() {
       onContextMenu={(e) => e.preventDefault()}
     >
       <div ref={wrapRef} className="absolute inset-0">
-        {view === "3d" && (
+        {is3d && (
           <SafeCanvas
             className="h-full w-full"
             label="Sân sa hình 3D, camera sau lưng xe"
@@ -471,16 +582,23 @@ export default function SaHinhLab() {
             fallback={<FallbackTo2D onSwitch={() => setView("2d")} />}
             onLowPerformance={() => setLowPerf(true)}
           >
-            <SaScene3D session={session} course={course} reducedMotion={reduced} onReady={() => setSceneReady(true)} />
+            <SaScene3D
+              session={session}
+              course={course}
+              reducedMotion={reduced}
+              onReady={() => setSceneReady(true)}
+              camMode={camMode}
+              aids={{ predict: ASSIST[assist].predict, ideal: ASSIST[assist].ideal, nearLine: ASSIST[assist].nearLine }}
+            />
           </SafeCanvas>
         )}
       </div>
       {/* 2D: toàn sân (chế độ 2D) hoặc bản đồ nhỏ (chế độ 3D) */}
       <canvas
         ref={canvas2d}
-        aria-label={view === "2d" ? "Toàn sân nhìn từ trên xuống" : "Bản đồ nhỏ"}
+        aria-label={!is3d ? "Toàn sân nhìn từ trên xuống" : "Bản đồ nhỏ"}
         className={
-          view === "2d"
+          !is3d
             ? "absolute inset-0 h-full w-full"
             : "pointer-events-none absolute right-2 top-16 h-27.5 w-42.5 rounded-xl border-2 border-white/70 bg-[#9CC37E] shadow sm:h-35 sm:w-53.75"
         }
@@ -513,6 +631,7 @@ export default function SaHinhLab() {
             </span>
           </div>
           <span ref={(el) => void (hud.current.look = el)} className="rounded-lg bg-ink/60 px-2 text-sm font-bold empty:hidden" />
+          <span ref={(el) => void (hud.current.gear = el)} className="rounded-lg bg-ink/70 px-2 text-xs font-bold empty:hidden" />
           <div
             ref={(el) => void (hud.current.toast = el)}
             hidden
@@ -521,13 +640,15 @@ export default function SaHinhLab() {
         </div>
         <div className="pointer-events-auto flex gap-1">
           <IconBtn
-            label={view === "3d" ? "Nhìn toàn sân (2D)" : "Nhìn sau lưng xe (3D)"}
+            label={`Góc nhìn: ${VIEW_LABEL[view]} → ${VIEW_LABEL[VIEW_NEXT[view]]}`}
             onClick={() => {
-              if (view === "3d") setSceneReady(true);
-              setView(view === "3d" ? "2d" : "3d");
+              const nv = VIEW_NEXT[view];
+              if (nv === "2d") setSceneReady(true);
+              else if (view === "2d") setSceneReady(goRef.current); // 3D dựng lại: chờ vẽ xong (đang chạy thì không đếm lại)
+              setView(nv);
             }}
           >
-            {view === "3d" ? <MapIcon className="size-5" /> : <Box className="size-5" />}
+            <Camera className="size-5" />
           </IconBtn>
           <IconBtn label={muted ? "Bật âm thanh" : "Tắt âm thanh"} onClick={() => ((audio.current.muted = !muted), setMuted(!muted))}>
             {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
@@ -538,13 +659,28 @@ export default function SaHinhLab() {
         </div>
       </div>
 
+      {ASSIST[assist].nearLine && (
+        <div className="pointer-events-none absolute inset-x-0 top-[62%] flex -translate-y-1/2 justify-between px-2">
+          {(["gapL", "gapR"] as const).map((k) => (
+            <div key={k} ref={(el) => void (hud.current[k] = el)} className="invisible w-24 rounded-lg bg-ink/70 p-1.5 text-center text-xs font-bold text-white">
+              <div className="h-2 rounded-full" />
+              <span>—</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {dev && (
+        <Suspense fallback={null}>
+          <DevPanel />
+        </Suspense>
+      )}
       {device === "touch" && <TouchPad hold={hold.current} />}
       {device === "keyboard" && (
         <p className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-ink/70 px-3 py-1 text-xs font-bold text-white">
-          ↑ ga · ↓ phanh · ← → lái (đứng yên: ngoái đầu) · Q / E xi nhan · Cách: còi · Esc: tạm dừng
+          ↑ tăng nấc ga · ↓ giảm nấc (nấc 0 giữ ↓ = phanh) · ← → lái (đứng yên: ngoái đầu) · Q / E xi nhan · Cách: còi · Esc: tạm dừng
         </p>
       )}
-      {lowPerf && view === "3d" && (
+      {lowPerf && is3d && (
         <button
           type="button"
           onClick={() => setView("2d")}
@@ -639,12 +775,17 @@ function TouchPad({ hold }: { hold: HoldAdapter }) {
             PHANH
           </span>
         </PadButton>
-        <PadButton hold={hold} action="throttle" label="Ga" className="h-28 w-20 bg-safe/80 text-sm">
-          <span className="flex flex-col items-center">
-            <ArrowBigUp className="size-8" />
-            GA
-          </span>
-        </PadButton>
+        <div className="flex flex-col gap-2">
+          <PadButton hold={hold} action="gearUp" label="Tăng nấc ga" className="h-20 w-20 bg-safe/80 text-sm">
+            <span className="flex flex-col items-center">
+              <ArrowBigUp className="size-8" />
+              GA +
+            </span>
+          </PadButton>
+          <PadButton hold={hold} action="gearDown" label="Giảm nấc ga" className="h-12 w-20 bg-ink/55">
+            <Minus className="size-6" />
+          </PadButton>
+        </div>
       </div>
       <div className="pointer-events-none absolute bottom-28 left-3 flex gap-2">
         <PadButton hold={hold} action="signalLeft" label="Xi nhan trái" className="h-12 w-14 bg-ink/55 text-[#FFB000]">
@@ -708,7 +849,7 @@ export function KeyGuide() {
     <ul className="grid max-w-xl gap-1.5 rounded-2xl bg-white p-4 text-left sm:grid-cols-2">
       {(Object.keys(KEY_LABELS) as KeyAction[]).map((a) => (
         <li key={a} className="flex items-center gap-2 text-sm">
-          <Kbd>{KEY_LABELS[a].key}</Kbd> {KEY_LABELS[a].text}
+          <Kbd>{KEY_LABELS[a]?.key}</Kbd> {KEY_LABELS[a]?.text}
         </li>
       ))}
       <li className="text-sm text-muted sm:col-span-2">Dùng được cả W A S D thay cho phím mũi tên. Esc: tạm dừng.</li>
@@ -723,7 +864,7 @@ export function TouchGuide() {
         <strong>Tay trái:</strong> giữ ◀ ▶ để lái (đứng yên: ngoái đầu quan sát)
       </li>
       <li>
-        <strong>Tay phải:</strong> giữ GA để chạy, giữ PHANH để dừng
+        <strong>Tay phải:</strong> bấm GA + để tăng một nấc ga (xe tự giữ tốc độ), − để giảm, giữ PHANH để dừng
       </li>
       <li>
         <strong>Phía trên nút lái:</strong> xi nhan trái / phải (bấm lại để tắt), còi
@@ -732,10 +873,22 @@ export function TouchGuide() {
   );
 }
 
-function SummaryView({ summary, device, onAgain }: { summary: Summary; device: DeviceKind; onAgain: () => void }) {
+function SummaryView({
+  summary,
+  device,
+  onAgain,
+  next,
+}: {
+  summary: Summary;
+  device: DeviceKind;
+  onAgain: () => void;
+  next: { name: string; go: () => void } | null;
+}) {
   const s = summary.stats;
   const rows: [string, string][] = [
+    ["Bài tập · mức hỗ trợ", `${DRILLS.find((d) => d.id === s.drill)?.name ?? s.drill} · ${ASSIST[s.assist].label}`],
     ["Kết quả", summary.finishedSec === null ? "Chưa về đích" : `Về đích sau ${Math.round(summary.finishedSec)} giây`],
+    ["Lệch khỏi đường lý tưởng (trung bình)", `${Math.round(s.routeDevCm)} cm`],
     ["Thiết bị", DEVICE_NAME[device]],
     ["Quãng đường", `${Math.round(s.distanceM)} m · nhanh nhất ${Math.round(s.maxSpeedKmh)} km/h`],
     ["Bánh xe chạm vạch", `${s.lineTouches} lần`],
@@ -765,7 +918,12 @@ function SummaryView({ summary, device, onAgain }: { summary: Summary; device: D
             : "Chưa gửi được số liệu (lượt quá ngắn hoặc chưa có mạng) – không ảnh hưởng gì tới bạn."}
       </p>
       <div className="flex flex-wrap justify-center gap-2">
-        <Button size="lg" onClick={onAgain}>
+        {next && (
+          <Button size="lg" onClick={next.go}>
+            <Play className="size-5" aria-hidden /> Bài tiếp: {next.name}
+          </Button>
+        )}
+        <Button size="lg" variant={next ? "secondary" : "primary"} onClick={onAgain}>
           <RotateCcw className="size-5" aria-hidden /> Chạy lại
         </Button>
         <LinkButton to="/sa-hinh-a1" variant="secondary" size="lg">
