@@ -210,14 +210,6 @@ function CourseMeshes({ course }: { course: Course }) {
       {geo.labels.map((sp) => (
         <primitive key={sp.uuid} object={sp} />
       ))}
-      {course.labels.map((l) => (
-        <group key={l.text} position={[l.x, 0, -l.y]}>
-          <mesh position={[0, 1.0, 0]} castShadow>
-            <cylinderGeometry args={[0.04, 0.04, 2.0, 8]} />
-            <meshStandardMaterial color="#1F2A44" />
-          </mesh>
-        </group>
-      ))}
     </group>
   );
 }
@@ -227,7 +219,7 @@ export type CamMode = "pov" | "sau";
 
 /** Khung màn thu nhỏ góc nhìn thứ ba (px CSS) – trang vẽ viền DOM đúng chỗ này */
 export const pipRect = (w: number, h: number) => {
-  const pw = Math.round(Math.min(320, w * 0.3));
+  const pw = Math.round(Math.min(280, w * 0.24));
   const ph = Math.round(pw * 0.58);
   return { x: w - pw - 8, top: 64, w: pw, h: ph, glY: h - 64 - ph };
 };
@@ -469,12 +461,38 @@ function Renderer({
 }
 
 export interface AidFlags {
+  /** Vệt chỉ hướng trắng mờ trên mặt sân: đoạn lộ trình ~15 m phía trước xe (cả khi đứng yên) */
+  guide: boolean;
   predict: boolean;
   ideal: boolean;
   nearLine: boolean;
 }
 
 const PRED_N = Math.round(AIDS.predictSec / AIDS.predictStep) + 1;
+/** Số điểm lộ trình của vệt chỉ hướng (lộ trình lấy mẫu 0,5 m → ~15 m) */
+const GUIDE_N = 31;
+
+/** Ghi dải phẳng rộng 2h dọc các điểm vào bộ đệm vị trí (n điểm → n − 1 đoạn × 6 đỉnh). */
+function fillRibbon(arr: THREE.BufferAttribute, at: (i: number) => Pt, n: number, h: number, y: number) {
+  let o = 0;
+  for (let i = 1; i < n; i++) {
+    const a = at(i - 1);
+    const c = at(i);
+    const dx = c.x - a.x;
+    const dy = c.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = (-dy / len) * h;
+    const ny = (dx / len) * h;
+    const q = [
+      [a.x + nx, a.y + ny],
+      [a.x - nx, a.y - ny],
+      [c.x + nx, c.y + ny],
+      [c.x - nx, c.y - ny],
+    ];
+    for (const k of [0, 1, 2, 2, 1, 3]) arr.setXYZ(o++, q[k][0], y, -q[k][1]);
+  }
+  arr.needsUpdate = true;
+}
 
 /** Hỗ trợ canh vạch trong cảnh 3D: đường dự đoán, vệt đường lý tưởng, mép vạch sáng khi bánh xe tới gần. */
 function Aids({ session, course, flags }: { session: MutableRefObject<SaSession | null>; course: Course; flags: AidFlags }) {
@@ -484,44 +502,34 @@ function Aids({ session, course, flags }: { session: MutableRefObject<SaSession 
     g.setAttribute("position", new THREE.BufferAttribute(new Float32Array((PRED_N - 1) * 6 * 3), 3));
     return g;
   }, []);
+  const guide = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array((GUIDE_N - 1) * 6 * 3), 3));
+    return g;
+  }, []);
   const glowL = useRef<THREE.Mesh>(null);
   const glowR = useRef<THREE.Mesh>(null);
   useEffect(
     () => () => {
       ideal.dispose();
       pred.dispose();
+      guide.dispose();
     },
-    [ideal, pred],
+    [ideal, pred, guide],
   );
 
   useFrame(() => {
     const s = session.current;
     if (!s) return;
     const b = s.bike;
+    if (flags.guide) {
+      const r = course.route;
+      const i0 = s.tracker.idx;
+      fillRibbon(guide.getAttribute("position") as THREE.BufferAttribute, (i) => r[Math.min(r.length - 1, i0 + i)], GUIDE_N, 0.16, Y.arrow + 0.001);
+    }
     if (flags.predict && s.last) {
       const pts = predictPath(b, s.last, AIDS.predictSec, AIDS.predictStep, STEP_DT, s.params);
-      const arr = pred.getAttribute("position") as THREE.BufferAttribute;
-      const h = 0.18;
-      let o = 0;
-      for (let i = 1; i < PRED_N; i++) {
-        const a = pts[Math.min(i - 1, pts.length - 1)];
-        const c = pts[Math.min(i, pts.length - 1)];
-        const dx = c.x - a.x;
-        const dy = c.y - a.y;
-        const len = Math.hypot(dx, dy) || 1;
-        const nx = (-dy / len) * h;
-        const ny = (dx / len) * h;
-        const q = [
-          [a.x + nx, a.y + ny],
-          [a.x - nx, a.y - ny],
-          [c.x + nx, c.y + ny],
-          [c.x - nx, c.y - ny],
-        ];
-        for (const k of [0, 1, 2, 2, 1, 3]) {
-          arr.setXYZ(o++, q[k][0], Y.arrow + 0.002, -q[k][1]);
-        }
-      }
-      arr.needsUpdate = true;
+      fillRibbon(pred.getAttribute("position") as THREE.BufferAttribute, (i) => pts[Math.min(i, pts.length - 1)], PRED_N, 0.18, Y.arrow + 0.002);
       pred.computeBoundingSphere();
     }
     if (flags.nearLine && s.clearance) {
@@ -547,6 +555,11 @@ function Aids({ session, course, flags }: { session: MutableRefObject<SaSession 
       {flags.ideal && (
         <mesh geometry={ideal}>
           <meshBasicMaterial color="#2BA84A" transparent opacity={0.45} side={THREE.DoubleSide} depthWrite={false} />
+        </mesh>
+      )}
+      {flags.guide && (
+        <mesh geometry={guide} frustumCulled={false}>
+          <meshBasicMaterial color="#FFFFFF" transparent opacity={0.5} side={THREE.DoubleSide} depthWrite={false} />
         </mesh>
       )}
       {flags.predict && (

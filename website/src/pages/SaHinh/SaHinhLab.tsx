@@ -641,7 +641,7 @@ export default function SaHinhLab() {
               reducedMotion={reduced}
               onReady={() => setSceneReady(true)}
               camMode={camMode}
-              aids={{ predict: ASSIST[assist].predict, ideal: ASSIST[assist].ideal, nearLine: ASSIST[assist].nearLine }}
+              aids={{ guide: assist !== "thi", predict: ASSIST[assist].predict, ideal: ASSIST[assist].ideal, nearLine: ASSIST[assist].nearLine }}
               showPip={showPip}
             />
           </SafeCanvas>
@@ -674,7 +674,7 @@ export default function SaHinhLab() {
         </div>
         <div className="flex flex-col items-center gap-1">
           <span ref={(el) => void (hud.current.section = el)} className="rounded-lg bg-ink/75 px-3 py-1 text-sm font-extrabold empty:hidden" />
-          <div className="flex items-center gap-3 rounded-xl bg-ink/75 px-3 py-1 text-xl font-extrabold">
+          <div className={`${device === "touch" ? "hidden" : "flex"} items-center gap-3 rounded-xl bg-ink/75 px-3 py-1 text-xl font-extrabold`}>
             <span ref={(el) => void (hud.current.sigL = el)} className="text-[#FFB000] opacity-25">
               ◀
             </span>
@@ -743,20 +743,16 @@ export default function SaHinhLab() {
           N nổ / tắt máy · ↑ tăng nấc ga · ↓ giảm nấc (nấc 0 giữ ↓ = phanh) · ← → lái (đứng yên: ngoái đầu) · Q / E xi nhan · Cách: còi · Esc: tạm dừng
         </p>
       )}
-      {lowPerf && is3d && (
-        <button
-          type="button"
-          onClick={() => setView("2d")}
-          className="absolute bottom-14 left-1/2 -translate-x-1/2 rounded-xl bg-primary px-3 py-2 text-sm font-bold text-ink shadow"
-        >
-          Máy hơi chậm – bấm để chuyển sang nhìn toàn sân (2D)
+      {lowPerf && is3d && count === null && (
+        // nhỏ gọn dưới ô tốc độ – không che giữa màn hình / đếm ngược
+        <button type="button" onClick={() => setView("2d")} className="absolute left-2 top-[5.6rem] rounded-lg bg-primary/90 px-2 py-1 text-xs font-bold text-ink shadow">
+          Máy chậm? Xem 2D
         </button>
       )}
-      <p
-        className={`pointer-events-none absolute text-[10px] leading-tight text-ink/80 ${device === "touch" ? "left-2 top-[5.6rem] max-w-[24%]" : "bottom-1 left-2 max-w-[30%]"}`}
-      >
-        Hình sân mô phỏng gần đúng · {SA_DISCLAIMER}
-      </p>
+      {device !== "touch" && (
+        // điện thoại: lời nhắc đã có ở màn chuẩn bị và phiếu kết quả – không đè lên màn lái
+        <p className="pointer-events-none absolute bottom-1 left-2 max-w-[30%] text-[10px] leading-tight text-ink/80">Hình sân mô phỏng gần đúng · {SA_DISCLAIMER}</p>
+      )}
 
       {phase === "ride" && (!sceneReady || count !== null || (!engineOn && !goRef.current)) && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-ink/30 text-center text-white" aria-live="assertive">
