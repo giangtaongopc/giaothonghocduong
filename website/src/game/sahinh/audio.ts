@@ -30,11 +30,19 @@ export class SaAudio {
     this.engineGain = g;
   }
 
-  setEngine(throttle: number, speed: number): void {
+  /** Tiếng động cơ: CHỈ khi máy đang nổ (đặc tả nâng cấp mục 6) – nổ máy thì nổ ga-ran-ti, chạy thì theo ga + tốc độ. */
+  setEngine(throttle: number, speed: number, on: boolean): void {
     if (!this.ctx || !this.engine || !this.engineGain) return;
     const now = this.ctx.currentTime;
-    this.engine.frequency.setTargetAtTime(40 + 110 * throttle + 9 * speed, now, 0.08);
-    this.engineGain.gain.setTargetAtTime(this.muted ? 0 : 0.035 + 0.05 * throttle, now, 0.1);
+    this.engine.frequency.setTargetAtTime(on ? 38 + 110 * throttle + 9 * speed : 20, now, 0.08);
+    this.engineGain.gain.setTargetAtTime(this.muted || !on ? 0 : 0.03 + 0.05 * throttle, now, on ? 0.1 : 0.25);
+  }
+
+  /** Tiếng đề nổ máy (xè xè rồi nổ) */
+  crank(): void {
+    this.blip(140, 0.12, 0.12, "sawtooth");
+    window.setTimeout(() => this.blip(160, 0.12, 0.12, "sawtooth"), 130);
+    window.setTimeout(() => this.blip(70, 0.35, 0.2, "sawtooth"), 280);
   }
 
   horn(on: boolean): void {

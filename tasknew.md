@@ -61,6 +61,7 @@
 ---
 
 # Sa hình A1 – NÂNG CẤP GĐ1 "Cảm giác lái" ĐÃ LÊN WEB 19/10/2026 (chờ thử + duyệt) – đặc tả `Doc/nangcapmophongxahinh.md`
+- SỬA THEO GÓP Ý 19/10 (tối): hết giật (vẽ nội suy giữa các bước mô phỏng, camera gắn chặt vào xe); NỔ MÁY / TẮT MÁY (phím N · nút NỔ MÁY · tay cầm Start) – chưa nổ máy không có tiếng động cơ, không chạy; nổ máy xong mới đếm ngược; về đích dừng xe + tắt máy mới ra phiếu; GÓC NHÌN THỨ NHẤT như ảnh POV (thấy tay lái, 2 tay, gương, đồng hồ) + MÀN THU NHỎ góc nhìn thứ ba (nút ẩn/hiện); XE MÁY 3D vẽ lại kiểu xe số (đỏ/đen, yếm, đèn pha, 2 gương, biển số "SÁT HẠCH A1", chắn bùn, ống xả, bánh căm quay, xi nhan + đèn phanh sáng thật), người lái đội mũ bảo hiểm CÀI QUAI, tay nắm tay lái xoay theo.
 - Bạn chốt 19/10: giữ điều khiển mũi tên / nút bấm (KHÔNG F/J); ga theo nấc ↑ tăng ↓ giảm, ở nấc 0 giữ ↓ = phanh; chấm điểm theo Thông tư để GĐ2.
 - Mô hình chuyển động v2: lái → độ nghiêng (lò xo + giảm chấn, không lắc), rẽ theo nghiêng × tốc độ, chậm cua gắt được / nhanh nhẹ lại; lái mượt, thả ra tự trả về; ga theo nấc (5 nấc, tối đa 18 km/h); thăng bằng.
 - 3 mức hỗ trợ: Làm quen (tự giữ thăng bằng, ga tự động, đường dự đoán, vệt lý tưởng xanh, báo gần vạch) · Luyện tập (hỗ trợ 1 nửa, ga theo nấc, đường dự đoán, báo gần vạch) · Thi thật (không hỗ trợ).

@@ -7,7 +7,7 @@ import type { ControlCommand, Look, Signal } from "./commands";
 import { CONTROL, PHYSICS } from "./config";
 import { approach, clamp } from "./fmath";
 
-export type KeyAction = "gearUp" | "gearDown" | "brake" | "steerLeft" | "steerRight" | "signalLeft" | "signalRight" | "horn";
+export type KeyAction = "gearUp" | "gearDown" | "brake" | "steerLeft" | "steerRight" | "signalLeft" | "signalRight" | "horn" | "engine";
 
 export const KEYS: Partial<Record<KeyAction, string[]>> = {
   gearUp: ["ArrowUp", "KeyW"],
@@ -17,6 +17,7 @@ export const KEYS: Partial<Record<KeyAction, string[]>> = {
   signalLeft: ["KeyQ"],
   signalRight: ["KeyE"],
   horn: ["Space"],
+  engine: ["KeyN"],
 };
 
 export const KEY_LABELS: Partial<Record<KeyAction, { key: string; text: string }>> = {
@@ -27,6 +28,7 @@ export const KEY_LABELS: Partial<Record<KeyAction, { key: string; text: string }
   signalLeft: { key: "Q", text: "Xi nhan trái (bấm lại để tắt)" },
   signalRight: { key: "E", text: "Xi nhan phải (bấm lại để tắt)" },
   horn: { key: "Cách", text: "Còi" },
+  engine: { key: "N", text: "Nổ máy / tắt máy (chỉ khi xe đứng yên)" },
 };
 
 export const GAME_CODES = new Set<string>(Object.values(KEYS).flat());
@@ -56,6 +58,9 @@ export class HoldAdapter {
   private brakeArmed = false;
   private downHeld0 = 0;
   private signal: Signal = "off";
+  /** Máy đang nổ; yêu cầu bật / tắt chờ áp dụng khi xe đứng yên */
+  engine = false;
+  private engineToggle = false;
   /** Bộ lái bằng nghiêng (tuỳ chọn trên điện thoại): khác null thì thay cho ← → */
   tiltSteer: number | null = null;
   readonly steps: number;
@@ -75,6 +80,7 @@ export class HoldAdapter {
         this.gear = Math.max(0, this.gear - 1);
         this.downHeld0 = 0;
       } else if (action === "brake") this.gear = 0;
+      else if (action === "engine") this.engineToggle = true;
     }
     this.sources.set(source, action);
     this.refresh();
@@ -100,6 +106,15 @@ export class HoldAdapter {
 
   /** speed: tốc độ hiện tại (m/s) – đứng yên (nấc 0) thì ← → là ngoái đầu, không phải lái. */
   sample(dt: number, speed: number, c = CONTROL): ControlCommand {
+    // nổ / tắt máy chỉ khi xe đứng yên (tắt máy lúc đang chạy là nguy hiểm); tắt máy thì ga về 0
+    if (this.engineToggle) {
+      this.engineToggle = false;
+      if (speed < c.lookWhenBelow) {
+        this.engine = !this.engine;
+        this.gear = 0;
+      }
+    }
+    if (!this.engine) this.gear = 0;
     const lr = (this.down.has("steerRight") ? 1 : 0) - (this.down.has("steerLeft") ? 1 : 0);
     const still = speed < c.lookWhenBelow && this.gear === 0;
     let look: Look = null;
@@ -128,6 +143,7 @@ export class HoldAdapter {
       // bàn phím và nút bấm không có "tay nắm" – coi như hai tay luôn trên tay lái
       leftGrip: true,
       rightGrip: true,
+      engine: this.engine,
     };
   }
 }

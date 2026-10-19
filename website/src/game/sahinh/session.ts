@@ -45,7 +45,8 @@ export type SessionEvent =
   | { kind: "look"; side: "left" | "right" }
   | { kind: "signal"; signal: Signal }
   | { kind: "section"; id: 1 | 2 | 3 | 4 | null; name: string | null }
-  | { kind: "finish"; sec: number };
+  | { kind: "finish"; sec: number }
+  | { kind: "engine"; on: boolean };
 
 /** Số liệu buổi thử (đặc tả GĐ1) – ẩn danh, không có tên / tài khoản. Bàn phím / nút bấm: không có lỗi "một tay". */
 export interface TrialStats {
@@ -91,6 +92,14 @@ export class SaSession {
   finishedAt: number | null = null;
   /** Lệnh vừa dùng ở bước trước (đã lượng tử hoá) */
   last: ControlCommand | null = null;
+  /** Máy đang nổ (theo lệnh) */
+  engineOn = false;
+  /** Tư thế xe TRƯỚC bước mô phỏng cuối – để vẽ nội suy mượt giữa hai bước (không thuộc mô phỏng) */
+  readonly prevPose = { x: 0, y: 0, heading: 0, lean: 0 };
+  /** Tỉ lệ 0..1 của khung hình hiện tại giữa bước trước và bước cuối – trang đặt mỗi khung hình */
+  renderAlpha = 1;
+  /** Khe hở tới vạch – trang tính một lần mỗi khung hình, cảnh 3D đọc lại (không thuộc mô phỏng) */
+  clearance: { left: number; right: number; leftAt: { x: number; y: number } | null; rightAt: { x: number; y: number } | null } | null = null;
   private prevLookCmd: Look = null;
   private readonly touching = { front: false, rear: false };
   private readonly touchEnd = { front: -Infinity, rear: -Infinity };
@@ -114,6 +123,7 @@ export class SaSession {
     this.params = opts.params ?? PHYSICS;
     this.bike = newBike(course);
     this.tracker = new RouteTracker(course.route);
+    Object.assign(this.prevPose, { x: this.bike.x, y: this.bike.y, heading: this.bike.heading, lean: 0 });
     this.stats = {
       engine: SA_ENGINE_VERSION,
       device,
@@ -163,8 +173,19 @@ export class SaSession {
     const dt = STEP_DT;
     const lvl = ASSIST[this.assist];
     // Làm quen: ga tự động (đang phanh thì nhả ga) – ghi vào chuỗi lệnh nên phát lại vẫn đúng
-    const src = lvl.autoThrottle ? { ...raw, throttle: raw.frontBrake > 0 || raw.rearBrake > 0 ? 0 : this.autoThrottle() } : raw;
+    const auto = lvl.autoThrottle ? { ...raw, throttle: raw.frontBrake > 0 || raw.rearBrake > 0 ? 0 : this.autoThrottle() } : raw;
+    // máy tắt thì không có ga (vẫn phanh, lái được khi xe còn trôi)
+    const src = auto.engine ? auto : { ...auto, throttle: 0 };
     const cmd = quantize(src);
+    if (cmd.engine !== this.engineOn) {
+      this.engineOn = cmd.engine;
+      this.emit({ kind: "engine", on: cmd.engine });
+    }
+    const pb = this.bike;
+    this.prevPose.x = pb.x;
+    this.prevPose.y = pb.y;
+    this.prevPose.heading = pb.heading;
+    this.prevPose.lean = pb.lean;
     this.recorder.push(cmd);
     this.last = cmd;
     this.steps += 1;

@@ -18,13 +18,15 @@ const axis = (p: PadLike, i: number) => {
 
 export class GamepadAdapter {
   private signal: Signal = "off";
-  private prev = { left: false, right: false, down: false };
+  private prev = { left: false, right: false, down: false, start: false };
+  engine = false;
 
   sample(p: PadLike | null): ControlCommand {
     if (!p) {
-      return { steer: 0, throttle: 0, frontBrake: 0, rearBrake: 0, signal: this.signal, horn: false, look: null, leftGrip: false, rightGrip: false };
+      return { steer: 0, throttle: 0, frontBrake: 0, rearBrake: 0, signal: this.signal, horn: false, look: null, leftGrip: false, rightGrip: false, engine: this.engine };
     }
-    const now = { left: btn(p, 14).pressed, right: btn(p, 15).pressed, down: btn(p, 13).pressed };
+    const now = { left: btn(p, 14).pressed, right: btn(p, 15).pressed, down: btn(p, 13).pressed, start: btn(p, 9).pressed };
+    if (now.start && !this.prev.start) this.engine = !this.engine; // nút Start: nổ / tắt máy
     if (now.left && !this.prev.left) this.signal = "left";
     if (now.right && !this.prev.right) this.signal = "right";
     if (now.down && !this.prev.down) this.signal = "off";
@@ -41,6 +43,7 @@ export class GamepadAdapter {
       look,
       leftGrip: true,
       rightGrip: true,
+      engine: this.engine,
     };
   }
 }

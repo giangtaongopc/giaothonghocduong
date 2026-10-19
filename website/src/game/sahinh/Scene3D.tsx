@@ -5,10 +5,10 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { easing } from "maath";
 import * as THREE from "three";
 import { AIDS, STEP_DT } from "./config";
-import { type Course, type Pt, lineClearance } from "./course";
-import { frontWheel, predictPath } from "./physics";
+import type { Course, Pt } from "./course";
+import { predictPath } from "./physics";
+import { RIDER_LAYER, WHEEL_RADIUS, buildMotorbike } from "./bikeModel";
 import type { SaSession } from "./session";
-import { createModel } from "../drive/vehicleModels";
 import { SceneLights } from "../components/SafeCanvas";
 
 const Y = { lane: 0.004, line: 0.008, arrow: 0.01 };
@@ -98,7 +98,7 @@ function labelSprite(text: string): THREE.Sprite {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false }));
-  sp.scale.set(3.4, 0.85, 1);
+  sp.scale.set(2.6, 0.65, 1);
   return sp;
 }
 
@@ -137,11 +137,21 @@ function CourseMeshes({ course }: { course: Course }) {
       arrows: routeArrows(course.route),
       labels: course.labels.map((l) => {
         const sp = labelSprite(l.text);
-        sp.position.set(l.x, 1.6, -l.y);
+        sp.position.set(l.x, 2.3, -l.y);
         return sp;
       }),
     };
   }, [course]);
+
+  // biển tên bài mờ dần rồi ẩn khi camera tới gần (đi sát qua biển không bị che kín màn hình)
+  useFrame(({ camera }) => {
+    for (const sp of geo.labels) {
+      const d = camera.position.distanceTo(sp.position);
+      const o = Math.max(0, Math.min(1, (d - 3) / 4));
+      sp.material.opacity = o;
+      sp.visible = o > 0.02;
+    }
+  });
 
   useEffect(
     () => () => {
@@ -199,8 +209,8 @@ function CourseMeshes({ course }: { course: Course }) {
       ))}
       {course.labels.map((l) => (
         <group key={l.text} position={[l.x, 0, -l.y]}>
-          <mesh position={[0, 0.6, 0]} castShadow>
-            <cylinderGeometry args={[0.04, 0.04, 1.2, 8]} />
+          <mesh position={[0, 1.0, 0]} castShadow>
+            <cylinderGeometry args={[0.04, 0.04, 2.0, 8]} />
             <meshStandardMaterial color="#1F2A44" />
           </mesh>
         </group>
@@ -209,118 +219,176 @@ function CourseMeshes({ course }: { course: Course }) {
   );
 }
 
-export type CamMode = "lai" | "sau";
+/** Góc nhìn 3D: "pov" = góc nhìn thứ nhất (mắt người lái) + màn thu nhỏ góc thứ ba; "sau" = sau lưng xe */
+export type CamMode = "pov" | "sau";
 
-function Bike({ session, reducedMotion, camMode }: { session: MutableRefObject<SaSession | null>; reducedMotion: boolean; camMode: MutableRefObject<CamMode> }) {
-  const model = useMemo(() => createModel("motorbike"), []);
-  const group = useRef<THREE.Group>(null);
-  const lean = useRef<THREE.Group>(null);
-  // mỗi bên một vật liệu dùng chung cho đèn trước + sau
-  const lamps = useMemo(
-    () => ({
-      left: new THREE.MeshStandardMaterial({ color: "#FFB000", emissive: "#FF9800", emissiveIntensity: 0 }),
-      right: new THREE.MeshStandardMaterial({ color: "#FFB000", emissive: "#FF9800", emissiveIntensity: 0 }),
-    }),
-    [],
-  );
+/** Khung màn thu nhỏ góc nhìn thứ ba (px CSS) – trang vẽ viền DOM đúng chỗ này */
+export const pipRect = (w: number, h: number) => {
+  const pw = Math.round(Math.min(320, w * 0.3));
+  const ph = Math.round(pw * 0.58);
+  return { x: w - pw - 8, top: 64, w: pw, h: ph, glY: h - 64 - ph };
+};
+
+const lerpAngle = (a: number, b: number, t: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
+
+/** Tư thế xe để VẼ: nội suy giữa bước mô phỏng trước và bước cuối (hết giật khi màn hình vẽ nhanh / chậm hơn 60 bước/giây). */
+function renderPose(s: SaSession) {
+  const k = Math.max(0, Math.min(1, s.renderAlpha));
+  const p = s.prevPose;
+  const b = s.bike;
+  return {
+    x: p.x + (b.x - p.x) * k,
+    y: p.y + (b.y - p.y) * k,
+    heading: lerpAngle(p.heading, b.heading, k),
+    lean: p.lean + (b.lean - p.lean) * k,
+  };
+}
+
+function Bike({
+  session,
+  reducedMotion,
+  camMode,
+  pip,
+}: {
+  session: MutableRefObject<SaSession | null>;
+  reducedMotion: boolean;
+  camMode: MutableRefObject<CamMode>;
+  pip: MutableRefObject<THREE.PerspectiveCamera | null>;
+}) {
+  const rig = useMemo(() => buildMotorbike(), []);
   const { camera } = useThree();
-  const camPos = useRef(new THREE.Vector3());
-  const camLook = useRef(new THREE.Vector3());
-  const init = useRef(false);
-  const tmp = useMemo(() => ({ pos: new THREE.Vector3(), look: new THREE.Vector3() }), []);
+  const spin = useRef(0);
+  const yaw = useRef(0);
+  const steerVis = useRef(0);
+  const chase = useRef({ pos: new THREE.Vector3(), look: new THREE.Vector3(), init: false });
+  const pipCam = useMemo(() => {
+    const c = new THREE.PerspectiveCamera(55, 1.7, 0.3, 300);
+    c.layers.enable(RIDER_LAYER);
+    return c;
+  }, []);
+  const tmp = useMemo(() => ({ eye: new THREE.Vector3(), look: new THREE.Vector3(), pos: new THREE.Vector3() }), []);
 
-  useEffect(
-    () => () => {
-      model.paint.dispose();
-      model.fixed.dispose();
-      lamps.left.dispose();
-      lamps.right.dispose();
-    },
-    [model, lamps],
-  );
+  useEffect(() => {
+    pip.current = pipCam;
+    return () => {
+      pip.current = null;
+      rig.dispose();
+    };
+  }, [rig, pip, pipCam]);
 
   useFrame((_, dt) => {
     const s = session.current;
-    const g = group.current;
-    if (!s || !g) return;
+    if (!s) return;
     const b = s.bike;
-    g.position.set(b.x, 0, -b.y);
-    g.rotation.y = -b.heading;
-    if (lean.current) {
-      // xe nghiêng khi vào cua theo độ nghiêng của mô hình chuyển động
-      const wob = reducedMotion ? 0 : b.risk * 0.08 * Math.sin(s.t * 9);
-      lean.current.rotation.z = b.fallen ? -1.3 : -b.lean + wob;
-    }
+    const pose = renderPose(s);
+    rig.root.position.set(pose.x, 0, -pose.y);
+    rig.root.rotation.y = -pose.heading;
+    // xe nghiêng khi vào cua (theo mô hình chuyển động); chòng chành khi gần mất thăng bằng; đổ xe nằm nghiêng
+    const wob = reducedMotion ? 0 : b.risk * 0.06 * Math.sin(s.t * 9);
+    rig.lean.rotation.z = b.fallen ? -1.25 : -pose.lean + wob;
+    // bánh xe quay theo tốc độ; tay lái quay theo lệnh lái (minh hoạ)
+    spin.current -= (b.v / WHEEL_RADIUS) * dt;
+    rig.rearWheel.rotation.x = spin.current;
+    rig.frontWheel.rotation.x = 0.45 + spin.current;
+    steerVis.current += ((s.last?.steer ?? 0) * 0.28 - steerVis.current) * Math.min(1, dt * 8);
+    rig.steer.rotation.y = -steerVis.current;
+    // đèn: pha sáng khi nổ máy, phanh sáng khi phanh, xi nhan nhấp nháy
     const blink = s.t % 0.66 < 0.33;
-    lamps.left.emissiveIntensity = s.signal === "left" && blink ? 2.5 : 0;
-    lamps.right.emissiveIntensity = s.signal === "right" && blink ? 2.5 : 0;
+    rig.head.emissiveIntensity = s.engineOn ? 1.6 : 0;
+    rig.brake.emissiveIntensity = (s.last?.frontBrake ?? 0) > 0 || (s.last?.rearBrake ?? 0) > 0 ? 2.2 : s.engineOn ? 0.35 : 0;
+    rig.signalL.emissiveIntensity = s.signal === "left" && blink ? 2.5 : 0;
+    rig.signalR.emissiveIntensity = s.signal === "right" && blink ? 2.5 : 0;
 
-    // ---- CAMERA: góc người lái (mặc định) / sau lưng; tự nhìn trước vào khúc cua theo lộ trình; ngoái đầu ----
-    const dirX = Math.sin(b.heading);
-    const dirZ = -Math.cos(b.heading);
-    const rightX = Math.cos(b.heading);
-    const rightZ = Math.sin(b.heading);
+    const dirX = Math.sin(pose.heading);
+    const dirZ = -Math.cos(pose.heading);
     const look = s.looking;
-    const ahead = s.tracker.pointAhead(5.5);
-    if (look) {
-      const side = look === "left" ? -1 : 1;
-      tmp.pos.set(b.x - dirX * 0.2 + rightX * side * 0.35, 1.6, -b.y - dirZ * 0.2 + rightZ * side * 0.35);
-      tmp.look.set(b.x - dirX * 7 + rightX * side * 2.5, 0.6, -b.y - dirZ * 7 + rightZ * side * 2.5);
-    } else if (camMode.current === "lai") {
-      // cao, gần, CHÚC XUỐNG mặt đường phía trước (người lái nằm thấp ở giữa dưới, không che vạch);
-      // điểm nhìn kéo về phía lộ trình sắp tới để tự nhìn trước vào khúc cua
-      tmp.pos.set(b.x - dirX * 1.7, 3.4, -b.y - dirZ * 1.7);
-      const fx = b.x + dirX * 5;
-      const fz = -b.y + dirZ * 5;
-      // chỉ nhìn theo lộ trình khi điểm đó ở PHÍA TRƯỚC và không quá xa (xe lạc khỏi lộ trình thì nhìn thẳng)
-      const ax = ahead.x - b.x;
-      const ay = ahead.y - b.y;
-      const ad = Math.hypot(ax, ay);
-      const w = ad > 0.5 && ad < 9 && (ax * Math.sin(b.heading) + ay * Math.cos(b.heading)) / ad > 0.3 ? 0.45 : 0;
-      tmp.look.set(fx * (1 - w) + ahead.x * w, 0, fz * (1 - w) - ahead.y * w);
+    rig.root.updateMatrixWorld(true);
+
+    // ---- GÓC NHÌN THỨ NHẤT: mắt người lái, gắn chặt vào xe (không trễ) – thấy tay lái, hai tay, gương ----
+    if (camMode.current === "pov") {
+      if (camera instanceof THREE.PerspectiveCamera && camera.near !== 0.05) {
+        camera.near = 0.05;
+        camera.fov = 70;
+        camera.updateProjectionMatrix();
+      }
+      // quay đầu: ngoái trái / phải ~150°; bình thường hơi nhìn theo khúc cua sắp tới (mượt, tối đa ±20°)
+      const ahead = s.tracker.pointAhead(5);
+      const ax = ahead.x - pose.x;
+      const ay = ahead.y - pose.y;
+      const want = Math.atan2(ax, ay) - pose.heading;
+      const toward = Math.max(-0.35, Math.min(0.35, Math.atan2(Math.sin(want), Math.cos(want)))) * Math.min(1, Math.hypot(ax, ay) / 3);
+      const target = look ? (look === "left" ? -2.5 : 2.5) : toward * 0.6;
+      if (reducedMotion) yaw.current = target;
+      else easing.dampAngle(yaw, "current", target, look ? 0.12 : 0.35, dt);
+      tmp.eye.copy(rig.eye);
+      rig.lean.localToWorld(tmp.eye);
+      const h = pose.heading + yaw.current;
+      tmp.look.set(tmp.eye.x + Math.sin(h) * 6, 0.35, tmp.eye.z - Math.cos(h) * 6);
+      camera.up.set(0, 1, 0);
+      camera.position.copy(tmp.eye);
+      camera.lookAt(tmp.look);
+      // đầu người lái nghiêng nhẹ theo xe (giảm chuyển động: không nghiêng)
+      if (!reducedMotion && !look) camera.rotateZ(-pose.lean * 0.35);
     } else {
-      tmp.pos.set(b.x - dirX * 4.6, 2.4, -b.y - dirZ * 4.6);
-      tmp.look.set(b.x + dirX * 3.5, 0.4, -b.y + dirZ * 3.5);
+      if (camera instanceof THREE.PerspectiveCamera && camera.near !== 0.3) {
+        camera.near = 0.3;
+        camera.fov = 60;
+        camera.updateProjectionMatrix();
+      }
+      camera.up.set(0, 1, 0);
     }
-    if (!init.current || reducedMotion) {
-      camPos.current.copy(tmp.pos);
-      camLook.current.copy(tmp.look);
-      init.current = true;
+
+    // ---- GÓC NHÌN THỨ BA (màn thu nhỏ khi "pov"; màn chính khi "sau"): sau lưng xe, mượt ----
+    const c = chase.current;
+    // màn thu nhỏ: gần hơn để thấy rõ xe + người lái; màn chính "sau lưng": xa hơn để thấy đường
+    const back = camMode.current === "sau" ? 4.6 : 3.0;
+    tmp.pos.set(pose.x - dirX * back, camMode.current === "sau" ? 2.5 : 1.9, -pose.y - dirZ * back);
+    tmp.look.set(pose.x + dirX * 2.5, 0.6, -pose.y + dirZ * 2.5);
+    if (!c.init || reducedMotion) {
+      c.pos.copy(tmp.pos);
+      c.look.copy(tmp.look);
+      c.init = true;
     } else {
-      easing.damp3(camPos.current, tmp.pos, look ? 0.08 : 0.18, dt);
-      easing.damp3(camLook.current, tmp.look, look ? 0.08 : 0.22, dt);
+      easing.damp3(c.pos, tmp.pos, 0.2, dt);
+      easing.damp3(c.look, tmp.look, 0.2, dt);
     }
-    camera.position.copy(camPos.current);
-    camera.lookAt(camLook.current);
+    const third = camMode.current === "sau" ? camera : pipCam;
+    third.position.copy(c.pos);
+    third.lookAt(c.look);
+    // màn chính "sau lưng" cũng thấy người lái
+    if (camMode.current === "sau") camera.layers.enable(RIDER_LAYER);
+    else camera.layers.disable(RIDER_LAYER);
   });
 
-  return (
-    <group ref={group}>
-      <group ref={lean}>
-        {/* mô hình: gốc tại cản trước, đầu xe hướng −Z, bánh sau ở z = 1.6 → dời để bánh sau nằm ở gốc */}
-        <group position={[0, 0, -1.6]}>
-          <mesh geometry={model.paint} castShadow>
-            <meshStandardMaterial vertexColors color="#E63946" />
-          </mesh>
-          <mesh geometry={model.fixed} castShadow>
-            <meshStandardMaterial vertexColors />
-          </mesh>
-          {(
-            [
-              [-0.2, lamps.left],
-              [0.2, lamps.right],
-            ] as const
-          ).map(([x, mat]) =>
-            [0.25, 1.86].map((z) => (
-              <mesh key={`${x}:${z}`} position={[x, 0.85, z]} material={mat}>
-                <sphereGeometry args={[0.045, 8, 6]} />
-              </mesh>
-            )),
-          )}
-        </group>
-      </group>
-    </group>
-  );
+  return <primitive object={rig.root} />;
+}
+
+/** Vẽ màn chính + màn thu nhỏ góc nhìn thứ ba (cắt khung bằng scissor) – thay vòng vẽ mặc định của R3F. */
+function Renderer({ pip, camMode, showPip }: { pip: MutableRefObject<THREE.PerspectiveCamera | null>; camMode: MutableRefObject<CamMode>; showPip: boolean }) {
+  useFrame(({ gl, scene, camera, size }) => {
+    gl.setScissorTest(false);
+    gl.setViewport(0, 0, size.width, size.height);
+    gl.autoClear = true;
+    gl.render(scene, camera);
+    const pc = pip.current;
+    if (!showPip || !pc || camMode.current !== "pov") return;
+    const r = pipRect(size.width, size.height);
+    pc.aspect = r.w / r.h;
+    pc.updateProjectionMatrix();
+    const shadowAuto = gl.shadowMap.autoUpdate;
+    gl.shadowMap.autoUpdate = false; // bóng đổ đã tính cho màn chính – không tính lại
+    gl.setScissorTest(true);
+    gl.setScissor(r.x, r.glY, r.w, r.h);
+    gl.setViewport(r.x, r.glY, r.w, r.h);
+    gl.autoClear = false;
+    gl.clear(true, true, false);
+    gl.render(scene, pc);
+    gl.setScissorTest(false);
+    gl.setViewport(0, 0, size.width, size.height);
+    gl.autoClear = true;
+    gl.shadowMap.autoUpdate = shadowAuto;
+  }, 1);
+  return null;
 }
 
 export interface AidFlags {
@@ -379,8 +447,8 @@ function Aids({ session, course, flags }: { session: MutableRefObject<SaSession 
       arr.needsUpdate = true;
       pred.computeBoundingSphere();
     }
-    if (flags.nearLine) {
-      const c = lineClearance(course, [frontWheel(b, s.params), b], b.heading);
+    if (flags.nearLine && s.clearance) {
+      const c = s.clearance;
       for (const [ref, gap, at] of [
         [glowL, c.left, c.leftAt],
         [glowR, c.right, c.rightAt],
@@ -449,6 +517,7 @@ export function SaScene3D({
   onReady,
   camMode,
   aids,
+  showPip,
 }: {
   session: MutableRefObject<SaSession | null>;
   course: Course;
@@ -456,7 +525,9 @@ export function SaScene3D({
   onReady?: () => void;
   camMode: MutableRefObject<CamMode>;
   aids: AidFlags;
+  showPip: boolean;
 }) {
+  const pip = useRef<THREE.PerspectiveCamera | null>(null);
   const cx = (course.pavement.minX + course.pavement.maxX) / 2;
   const cy = (course.pavement.minY + course.pavement.maxY) / 2;
   return (
@@ -464,7 +535,8 @@ export function SaScene3D({
       <SceneLights target={[cx, 0, -cy]} />
       <CourseMeshes course={course} />
       <Aids session={session} course={course} flags={aids} />
-      <Bike session={session} reducedMotion={reducedMotion} camMode={camMode} />
+      <Bike session={session} reducedMotion={reducedMotion} camMode={camMode} pip={pip} />
+      <Renderer pip={pip} camMode={camMode} showPip={showPip} />
       <ReadySignal onReady={onReady} />
     </>
   );

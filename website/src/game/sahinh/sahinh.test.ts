@@ -9,7 +9,13 @@ import { frontWheel, integrateMotion, maxLeanAt, predictPath, turnRadius } from 
 import { OneHandMonitor, SaSession } from "./session";
 import { tiltAngle, tiltToSteer } from "./touch";
 
-const both = (c: Partial<ControlCommand>): ControlCommand => ({ ...NEUTRAL, leftGrip: true, rightGrip: true, ...c });
+const both = (c: Partial<ControlCommand>): ControlCommand => ({ ...NEUTRAL, leftGrip: true, rightGrip: true, engine: true, ...c });
+/** Nổ máy cho bộ phím / nút (chỉ nổ được khi xe đứng yên) */
+const startEngine = (h: HoldAdapter) => {
+  h.press("engine", "KeyN");
+  h.release("KeyN");
+  h.sample(STEP_DT, 0);
+};
 const run = (s: SaSession, c: ControlCommand, sec: number) => {
   for (let i = 0; i < Math.round(sec / STEP_DT); i++) s.step(c);
 };
@@ -53,6 +59,8 @@ describe("lệnh điều khiển chung", () => {
     const c = both({ steer: 0.33, throttle: 0.4, signal: "left", look: "right", horn: true });
     expect(quantize(quantize(c))).toEqual(quantize(c));
     expect(unpack(pack(c)).signal).toBe("left");
+    expect(unpack(pack(c)).engine).toBe(true);
+    expect(unpack(pack({ ...c, engine: false })).engine).toBe(false);
     const r = new CommandRecorder();
     for (let i = 0; i < 100; i++) r.push(c);
     for (let i = 0; i < 5; i++) r.push(NEUTRAL);
@@ -199,8 +207,32 @@ describe("sân + bài tập làm quen (đặc tả nâng cấp mục 4, 5)", () 
 });
 
 describe("bàn phím: ga theo nấc, lái mượt", () => {
+  it("chưa nổ máy: không vào được nấc ga; nổ / tắt máy chỉ khi xe đứng yên", () => {
+    const h = new HoldAdapter(5);
+    h.press("gearUp", "ArrowUp");
+    h.release("ArrowUp");
+    expect(h.sample(STEP_DT, 0)).toMatchObject({ engine: false, throttle: 0 });
+    startEngine(h);
+    expect(h.engine).toBe(true);
+    h.press("gearUp", "ArrowUp");
+    h.release("ArrowUp");
+    h.press("engine", "KeyN"); // đang chạy 3 m/s: không tắt được máy
+    h.release("KeyN");
+    expect(h.sample(STEP_DT, 3)).toMatchObject({ engine: true, throttle: 1 / 5 });
+  });
+
+  it("máy tắt thì xe không chạy dù có lệnh ga; nổ máy mới chạy; sự kiện nổ / tắt máy", () => {
+    const s = new SaSession(course, "keyboard");
+    run(s, both({ throttle: 0.4, engine: false }), 3);
+    expect(s.bike.v).toBe(0);
+    run(s, both({ throttle: 0.4 }), 3);
+    expect(s.bike.v).toBeGreaterThan(1);
+    expect(s.events.some((e) => e.kind === "engine" && e.on)).toBe(true);
+  });
+
   it("↑ tăng một nấc mỗi lần bấm (đè phím không tăng thêm); ↓ giảm; ở nấc 0 bấm ↓ = phanh", () => {
     const h = new HoldAdapter(5);
+    startEngine(h);
     h.press(actionOfCode("ArrowUp")!, "ArrowUp");
     h.press("gearUp", "ArrowUp", true); // sự kiện lặp khi đè phím
     h.release("ArrowUp");
@@ -223,6 +255,7 @@ describe("bàn phím: ga theo nấc, lái mượt", () => {
 
   it("nút PHANH (điện thoại): phanh ngay và đưa ga về nấc 0", () => {
     const h = new HoldAdapter(5);
+    startEngine(h);
     h.press("gearUp", "p1");
     h.release("p1");
     h.press("brake", "p2");
@@ -234,6 +267,7 @@ describe("bàn phím: ga theo nấc, lái mượt", () => {
 
   it("← → lái tăng dần, thả ra tự trả về; đứng yên (nấc 0) thì ← → là ngoái đầu", () => {
     const h = new HoldAdapter();
+    startEngine(h);
     h.press("gearUp", "ArrowUp");
     h.press("steerRight", "ArrowRight");
     const first = h.sample(STEP_DT, 2);
@@ -266,6 +300,7 @@ describe("bàn phím: ga theo nấc, lái mượt", () => {
   it("bàn phím / nút bấm coi như hai tay luôn nắm: không có lỗi một tay", () => {
     const s = new SaSession(course, "keyboard");
     const h = new HoldAdapter();
+    startEngine(h);
     h.press("gearUp", "ArrowUp");
     h.press("gearUp", "KeyW");
     for (let i = 0; i < 240; i++) s.step(h.sample(STEP_DT, s.bike.v));
