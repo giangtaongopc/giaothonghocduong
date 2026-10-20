@@ -100,7 +100,7 @@ describe("mô hình chuyển động v2: rẽ theo độ nghiêng, ga theo nấc
     expect(maxLeanAt(4.5)).toBeLessThan(maxLeanAt(1) * 0.6);
   });
 
-  it("ga theo nấc: xe tự giữ đúng tốc độ của nấc, không cần đè phím; phanh dừng hẳn", () => {
+  it("lệnh ga giữ nguyên thì xe đạt đúng tốc độ tương ứng; phanh dừng hẳn", () => {
     const s = new SaSession(course, "keyboard");
     run(s, both({ throttle: 0.4 }), 6);
     expect(s.bike.v).toBeCloseTo(0.4 * PHYSICS.maxSpeed, 1);
@@ -236,19 +236,20 @@ describe("sân + bài tập làm quen (đặc tả nâng cấp mục 4, 5)", () 
   });
 });
 
-describe("bàn phím: ga theo nấc, lái mượt", () => {
-  it("chưa nổ máy: không vào được nấc ga; nổ / tắt máy chỉ khi xe đứng yên", () => {
-    const h = new HoldAdapter(5);
-    h.press("gearUp", "ArrowUp");
-    h.release("ArrowUp");
+describe("bàn phím: ga giữ / buông, lái mượt", () => {
+  it("chưa nổ máy: giữ ga không có ga; nổ / tắt máy chỉ khi xe đứng yên", () => {
+    const h = new HoldAdapter();
+    h.press("gas", "ArrowUp");
     expect(h.sample(STEP_DT, 0)).toMatchObject({ engine: false, throttle: 0 });
+    h.release("ArrowUp");
     startEngine(h);
     expect(h.engine).toBe(true);
-    h.press("gearUp", "ArrowUp");
-    h.release("ArrowUp");
+    h.press("gas", "ArrowUp");
     h.press("engine", "KeyN"); // đang chạy 3 m/s: không tắt được máy
     h.release("KeyN");
-    expect(h.sample(STEP_DT, 3)).toMatchObject({ engine: true, throttle: 1 / 5 });
+    const c = h.sample(STEP_DT, 3);
+    expect(c.engine).toBe(true);
+    expect(c.throttle).toBeGreaterThan(0);
   });
 
   it("máy tắt thì xe không chạy dù có lệnh ga; nổ máy mới chạy; sự kiện nổ / tắt máy", () => {
@@ -260,34 +261,35 @@ describe("bàn phím: ga theo nấc, lái mượt", () => {
     expect(s.events.some((e) => e.kind === "engine" && e.on)).toBe(true);
   });
 
-  it("↑ tăng một nấc mỗi lần bấm (đè phím không tăng thêm); ↓ giảm; ở nấc 0 bấm ↓ = phanh", () => {
-    const h = new HoldAdapter(5);
+  it("giữ ↑ ga tăng dần; BUÔNG ga thì ga về 0 và xe CHẬM DẦN tới dừng; giữ ↓ = phanh", () => {
+    const h = new HoldAdapter();
     startEngine(h);
+    const s = new SaSession(course, "keyboard");
     h.press(actionOfCode("ArrowUp")!, "ArrowUp");
-    h.press("gearUp", "ArrowUp", true); // sự kiện lặp khi đè phím
+    const first = h.sample(STEP_DT, 0);
+    expect(first.throttle).toBeLessThan(0.05); // vặn ga từ từ
+    for (let i = 0; i < 180; i++) s.step(h.sample(STEP_DT, s.bike.v));
+    expect(h.throttle).toBe(1);
+    const fast = s.bike.v;
+    expect(fast).toBeGreaterThan(1.5);
     h.release("ArrowUp");
-    expect(h.gear).toBe(1);
-    h.press("gearUp", "ArrowUp");
-    h.release("ArrowUp");
-    expect(h.sample(STEP_DT, 2).throttle).toBeCloseTo(2 / 5);
-    h.press("gearDown", "ArrowDown");
-    h.release("ArrowDown");
-    h.press("gearDown", "ArrowDown");
-    h.release("ArrowDown");
-    expect(h.gear).toBe(0);
-    expect(h.sample(STEP_DT, 2).frontBrake).toBe(0); // nhả rồi thì không phanh
-    h.press("gearDown", "ArrowDown"); // đã ở nấc 0 → giữ = phanh
+    for (let i = 0; i < 60; i++) s.step(h.sample(STEP_DT, s.bike.v));
+    expect(h.throttle).toBe(0);
+    expect(s.bike.v).toBeLessThan(fast); // buông ga: xe chậm lại, không giữ tốc độ
+    for (let i = 0; i < 360; i++) s.step(h.sample(STEP_DT, s.bike.v));
+    expect(s.bike.v).toBeLessThan(0.05);
+    h.press(actionOfCode("ArrowDown")!, "ArrowDown");
     let c = h.sample(STEP_DT, 2);
     for (let i = 0; i < 20; i++) c = h.sample(STEP_DT, 2);
     expect(c.frontBrake).toBe(1);
     expect(c.throttle).toBe(0);
   });
 
-  it("nút PHANH (điện thoại): phanh ngay và đưa ga về nấc 0", () => {
-    const h = new HoldAdapter(5);
+  it("nút PHANH (điện thoại): đang giữ GA mà bóp PHANH thì phanh và cắt ga", () => {
+    const h = new HoldAdapter();
     startEngine(h);
-    h.press("gearUp", "p1");
-    h.release("p1");
+    h.press("gas", "p1");
+    for (let i = 0; i < 30; i++) h.sample(STEP_DT, 2);
     h.press("brake", "p2");
     let c = h.sample(STEP_DT, 2);
     for (let i = 0; i < 20; i++) c = h.sample(STEP_DT, 2);
@@ -295,10 +297,10 @@ describe("bàn phím: ga theo nấc, lái mượt", () => {
     expect(c.frontBrake).toBe(1);
   });
 
-  it("← → lái tăng dần, thả ra tự trả về; đứng yên (nấc 0) thì ← → là ngoái đầu", () => {
+  it("← → lái tăng dần, thả ra tự trả về; đứng yên (không ga) thì ← → là ngoái đầu", () => {
     const h = new HoldAdapter();
     startEngine(h);
-    h.press("gearUp", "ArrowUp");
+    h.press("gas", "ArrowUp");
     h.press("steerRight", "ArrowRight");
     const first = h.sample(STEP_DT, 2);
     expect(first.steer).toBeLessThan(0.1);
@@ -331,8 +333,8 @@ describe("bàn phím: ga theo nấc, lái mượt", () => {
     const s = new SaSession(course, "keyboard");
     const h = new HoldAdapter();
     startEngine(h);
-    h.press("gearUp", "ArrowUp");
-    h.press("gearUp", "KeyW");
+    h.press("gas", "ArrowUp");
+    h.press("gas", "KeyW");
     for (let i = 0; i < 240; i++) s.step(h.sample(STEP_DT, s.bike.v));
     expect(s.bike.v).toBeGreaterThan(1);
     expect(s.stats.oneHandWarnings).toBe(0);

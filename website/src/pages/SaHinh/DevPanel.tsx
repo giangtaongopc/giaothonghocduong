@@ -12,7 +12,7 @@ export default function DevPanel() {
     leanStiffness: { value: PHYSICS.leanStiffness, min: 5, max: 80, step: 1, label: "độ cứng nghiêng" },
     leanDamping: { value: PHYSICS.leanDamping, min: 0.3, max: 2, step: 0.05, label: "giảm chấn" },
     maxSpeed: { value: PHYSICS.maxSpeed, min: 2, max: 8, step: 0.1, label: "tốc độ tối đa (m/s)" },
-    cruiseGain: { value: PHYSICS.cruiseGain, min: 0.3, max: 4, step: 0.1, label: "bám nấc ga" },
+    cruiseGain: { value: PHYSICS.cruiseGain, min: 0.3, max: 4, step: 0.1, label: "bám ga" },
   });
   const balance = useControls("Thăng bằng", {
     stableSpeed: { value: PHYSICS.stableSpeed, min: 0.5, max: 3, step: 0.05, label: "tốc độ vững (m/s)" },

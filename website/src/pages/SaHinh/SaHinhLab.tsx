@@ -2,7 +2,7 @@
 // lưng xe + nhìn toàn sân). CHƯA chấm theo Thông tư, chưa xếp hạng; ghi số liệu buổi thử ẩn danh.
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
-import { ArrowBigDown, ArrowBigLeft, ArrowBigRight, ArrowBigUp, Camera, KeyRound, Lock, Megaphone, Minus, Pause, PictureInPicture2, Play, RotateCcw, Smartphone, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowBigDown, ArrowBigLeft, ArrowBigRight, ArrowBigUp, Camera, KeyRound, Lock, Megaphone, Pause, PictureInPicture2, Play, RotateCcw, Smartphone, Volume2, VolumeX, X } from "lucide-react";
 import { Button, LinkButton } from "@/components/ui";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import type { ControlCommand, DeviceKind } from "@/game/sahinh/commands";
@@ -451,7 +451,7 @@ export default function SaHinhLab() {
       if (H.sigR) H.sigR.style.opacity = s.signal === "right" && blink ? "1" : "0.25";
       if (H.horn) H.horn.style.opacity = s.horn ? "1" : "0.25";
       if (H.look) H.look.textContent = s.looking ? (s.looking === "left" ? "◀ Đang ngoái trái" : "Đang ngoái phải ▶") : "";
-      if (H.gear) H.gear.textContent = aids.autoThrottle ? "Ga tự động" : device === "gamepad" ? "" : `Nấc ga ${hold.current.gear}/${hold.current.steps}`;
+      if (H.gear) H.gear.textContent = aids.autoThrottle ? "Ga tự động" : device === "gamepad" ? "" : `Ga ${Math.round(hold.current.throttle * 100)}%`;
       // BÁO GẦN VẠCH: hai thanh khoảng cách trái / phải + bíp nhanh dần + rung nhẹ (Android)
       if (aids.nearLine && goRef.current) {
         const c = lineClearance(s.course, [frontWheel(s.bike, s.params), s.bike], s.bike.heading);
@@ -743,7 +743,7 @@ export default function SaHinhLab() {
       {device === "touch" && <TouchPad hold={hold.current} />}
       {device === "keyboard" && (
         <p className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-ink/70 px-3 py-1 text-xs font-bold text-white">
-          N nổ / tắt máy · ↑ tăng nấc ga · ↓ giảm nấc (nấc 0 giữ ↓ = phanh) · ← → lái (đứng yên: ngoái đầu) · Q / E xi nhan · Cách: còi · Esc: tạm dừng
+          N nổ / tắt máy · giữ ↑ ga (buông = chậm dần) · giữ ↓ phanh · ← → lái (đứng yên: ngoái đầu) · Q / E xi nhan · Cách: còi · Esc: tạm dừng
         </p>
       )}
       {lowPerf && is3d && count === null && (
@@ -850,17 +850,12 @@ function TouchPad({ hold }: { hold: HoldAdapter }) {
             PHANH
           </span>
         </PadButton>
-        <div className="flex flex-col gap-2">
-          <PadButton hold={hold} action="gearUp" label="Tăng nấc ga" className="h-20 w-20 bg-safe/80 text-sm">
-            <span className="flex flex-col items-center">
-              <ArrowBigUp className="size-8" />
-              GA +
-            </span>
-          </PadButton>
-          <PadButton hold={hold} action="gearDown" label="Giảm nấc ga" className="h-12 w-20 bg-ink/55">
-            <Minus className="size-6" />
-          </PadButton>
-        </div>
+        <PadButton hold={hold} action="gas" label="Ga (giữ)" className="h-24 w-20 bg-safe/80 text-sm">
+          <span className="flex flex-col items-center">
+            <ArrowBigUp className="size-8" />
+            GA
+          </span>
+        </PadButton>
       </div>
       <div className="pointer-events-none absolute bottom-28 left-3 flex gap-2">
         <PadButton hold={hold} action="signalLeft" label="Xi nhan trái" className="h-12 w-14 bg-ink/55 text-[#FFB000]">
@@ -958,7 +953,7 @@ export function TouchGuide() {
         <strong>Tay trái:</strong> giữ ◀ ▶ để lái (đứng yên: ngoái đầu quan sát)
       </li>
       <li>
-        <strong>Tay phải:</strong> bấm GA + để tăng một nấc ga (xe tự giữ tốc độ), − để giảm, giữ PHANH để dừng
+        <strong>Tay phải:</strong> giữ GA để chạy, buông ra xe chậm dần; giữ PHANH để dừng
       </li>
       <li>
         <strong>Phía trên nút lái:</strong> xi nhan trái / phải (bấm lại để tắt), còi

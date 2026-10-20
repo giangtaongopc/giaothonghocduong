@@ -1,7 +1,7 @@
 // MÔ HÌNH CHUYỂN ĐỘNG XE HAI BÁNH – TỰ VIẾT, TẤT ĐỊNH (đặc tả nâng cấp mục 2; engine v2). Không dùng physics engine.
 //  - Lệnh lái (−1..1) → ĐỘ NGHIÊNG mục tiêu (độ nghiêng tối đa giảm khi chạy nhanh: chậm cua gắt được, nhanh thì nhẹ).
 //  - Độ nghiêng đổi theo lò xo + giảm chấn (không lắc). Hướng xe đổi theo nghiêng × tốc độ × hệ số rẽ.
-//  - Lệnh ga = tốc độ muốn GIỮ (ga theo nấc): xe tự tăng / giảm tốc tới đó; phanh tác dụng ngay.
+//  - Lệnh ga = tốc độ muốn đạt: xe tự tăng / giảm tốc tới đó (buông ga = 0 → chậm dần); phanh tác dụng ngay.
 //  - Thăng bằng: "mức nguy cơ" tăng khi đi quá chậm, nghiêng nhiều / đổi nghiêng giật lúc chậm, quá bám đường, gồ ghề
 //    mà đổi ga đột ngột; giảm dần khi chạy đều. Mức hỗ trợ (assist 0..1) nhân vào phần tăng nguy cơ.
 // Vị trí (x, y) = điểm tiếp đất bánh sau; hướng θ: 0 = bắc, dương = quay phải; nghiêng dương = nghiêng phải.
@@ -68,7 +68,7 @@ export function integrateMotion(b: { x: number; y: number; heading: number; v: n
   const c = 2 * p.leanDamping * Math.sqrt(k);
   b.leanRate += (k * (target - b.lean) - c * b.leanRate) * dt;
   b.lean += b.leanRate * dt;
-  // tốc độ: bộ giữ ga theo nấc + phanh
+  // tốc độ: theo độ mở ga + phanh
   const want = clamp(cmd.throttle, 0, 1) * p.maxSpeed;
   let a = clamp((want - b.v) * p.cruiseGain, -p.engineBrake, p.accel);
   const braking = clamp(cmd.frontBrake, 0, 1) * p.frontBrake + clamp(cmd.rearBrake, 0, 1) * p.rearBrake;
