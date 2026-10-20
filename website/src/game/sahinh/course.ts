@@ -32,7 +32,7 @@ export type DrillId = "thang" | "tron" | "so8" | "ca-bai";
 export const DRILLS: { id: DrillId; name: string; hint: string }[] = [
   { id: "thang", name: "Đi thẳng giữa hai vạch", hint: "Giữ xe ở giữa làn đường thẳng, không để bánh đè vạch." },
   { id: "tron", name: "Chạy một vòng tròn", hint: "Chạy trọn một vòng trong làn vòng trên của hình số 8." },
-  { id: "so8", name: "Hình số 8 chậm", hint: "Vào cửa trên, chạy theo mũi tên qua hình số 8, ra cửa dưới." },
+  { id: "so8", name: "Hình số 8 chậm", hint: "Vào cửa bên phải, đi vòng trên → vòng dưới → thêm một vòng trên (nửa hình số 3), ra cửa bên trái." },
   { id: "ca-bai", name: "Cả bài", hint: "Hình số 8 → đường thẳng → vạch cản → gồ ghề → kết thúc." },
 ];
 

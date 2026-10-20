@@ -3,8 +3,8 @@
 // hạch. Hiện dùng giá trị GẦN ĐÚNG (giao diện ghi "Hình sân mô phỏng gần đúng"); có quy chuẩn thì chỉ sửa file này.
 // Đơn vị: mét, giây, radian.
 
-/** Phiên bản mô hình chuyển động. 2 (19/10): rẽ theo ĐỘ NGHIÊNG + ga theo nấc (giữ tốc độ). Lượt cũ (v1) không chạy lại. */
-export const SA_ENGINE_VERSION = 2;
+/** Phiên bản mô hình chuyển động. 2 (19/10): rẽ theo ĐỘ NGHIÊNG + ga theo nấc (giữ tốc độ). 3 (21/10): chậm hơn. Lượt cũ không chạy lại. */
+export const SA_ENGINE_VERSION = 3;
 /** Bước mô phỏng cố định (mục 2): 60 bước / giây, không phụ thuộc tốc độ khung hình. */
 export const STEP_DT = 1 / 60;
 
@@ -26,13 +26,13 @@ export const PHYSICS = {
   leanStiffness: 30,
   leanDamping: 1.0,
   // ---- Ga theo nấc: lệnh ga = tốc độ muốn giữ (tỉ lệ của maxSpeed); xe tự tăng / giảm tốc tới đó ----
-  /** Tốc độ tối đa trong sân (5 m/s = 18 km/h – sa hình đi chậm, không thưởng tốc độ) */
-  maxSpeed: 5,
+  /** Tốc độ tối đa trong sân (3,6 m/s ≈ 13 km/h – sa hình đi chậm, không thưởng tốc độ; người dùng thử máy thật 21/10: 18 km/h quá nhanh) */
+  maxSpeed: 3.6,
   /** Số nấc ga (bàn phím / nút bấm); mỗi nấc = maxSpeed / gearSteps */
   gearSteps: 5,
   /** Độ "bám" tốc độ của bộ giữ ga (1/s), gia tốc tối đa khi tăng ga, giảm tốc khi nhả ga (phanh động cơ) */
-  cruiseGain: 1.6,
-  accel: 1.6,
+  cruiseGain: 1.3,
+  accel: 1.1,
   engineBrake: 1.0,
   rolling: 0.15,
   /** Giảm tốc tối đa của phanh trước / phanh sau */
@@ -44,7 +44,7 @@ export const PHYSICS = {
   gravity: 9.81,
   // ---- Thăng bằng: đi càng chậm càng chòng chành ----
   /** Dưới tốc độ này xe bắt đầu kém vững */
-  stableSpeed: 1.6,
+  stableSpeed: 1.2,
   slowRisk: 0.9,
   /** Nghiêng nhiều khi đi chậm, đổi nghiêng giật (lái gắt) khi đi chậm */
   leanRisk: 0.8,
@@ -100,8 +100,8 @@ export const CONTROL = {
   /** Vạch: lần chạm mới được tính sau khi rời vạch ít nhất ngần này giây */
   lineRetouchSec: 0.3,
   // ---- Lái MƯỢT: lệnh lái tăng / giảm dần, thả ra tự trả về từ từ ----
-  keySteerRate: 2.2,
-  keySteerReturn: 2.6,
+  keySteerRate: 1.7,
+  keySteerReturn: 2.2,
   /** Giữ ↓ khi đã về nấc 0 ngần này giây thì thành phanh */
   brakeHoldSec: 0.15,
   keyBrakeRampSec: 0.2,
