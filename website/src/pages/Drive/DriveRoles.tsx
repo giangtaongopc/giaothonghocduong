@@ -34,7 +34,7 @@ export default function DriveRoles() {
       <Container className="grid gap-8 py-8 md:py-12">
         <section aria-label="Chọn vai" className="grid gap-5 md:grid-cols-2">
           <article className="card flex flex-col p-6">
-            <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-primary">
+            <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary md:mx-0">
               <Bike className="size-8" aria-hidden />
             </span>
             <h2 className="mt-4 text-2xl">Vai xe máy</h2>
@@ -50,7 +50,7 @@ export default function DriveRoles() {
             </LinkButton>
           </article>
           <article className="card flex flex-col p-6">
-            <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-primary">
+            <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary md:mx-0">
               <Truck className="size-8" aria-hidden />
             </span>
             <h2 className="mt-4 text-2xl">Vai tài xế container</h2>

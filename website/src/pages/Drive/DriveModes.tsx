@@ -106,7 +106,7 @@ export function DriveModeCards() {
         const Icon = m.icon;
         return (
           <li key={m.id} className={`card flex flex-col p-5 ${m.ready ? "" : "bg-cream/70"}`}>
-            <span className={`inline-flex size-12 items-center justify-center rounded-2xl ${m.ready ? "bg-primary" : "bg-white"}`}>
+            <span className={`mx-auto flex size-12 items-center justify-center rounded-2xl md:mx-0 ${m.ready ? "bg-primary" : "bg-white"}`}>
               <Icon className="size-7" aria-hidden />
             </span>
             <p className="mt-3 text-xs font-bold uppercase tracking-wide text-muted">{m.kind}</p>

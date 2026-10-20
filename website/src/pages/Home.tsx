@@ -87,7 +87,7 @@ export default function Home() {
           <div className="grid gap-5 md:grid-cols-3">
             {WHY.map((w) => (
               <article key={w.title} className="card hazard-top overflow-hidden p-6">
-                <span className="mb-4 inline-flex size-12 items-center justify-center rounded-2xl bg-primary">
+                <span className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl bg-primary md:mx-0">
                   <w.icon className="size-6" aria-hidden />
                 </span>
                 <h3 className="text-xl">{w.title}</h3>
@@ -122,7 +122,7 @@ export default function Home() {
                 <span className="absolute -top-4 left-6 inline-flex size-9 items-center justify-center rounded-full bg-ink font-extrabold text-white">
                   {i + 1}
                 </span>
-                <s.icon className="mb-3 size-8" aria-hidden />
+                <s.icon className="mx-auto mb-3 block size-8 md:mx-0" aria-hidden />
                 <h3 className="text-xl">{s.title}</h3>
                 <p className="mt-2 text-muted">{s.text}</p>
               </li>
