@@ -31,8 +31,8 @@ export interface Section {
 export type DrillId = "thang" | "tron" | "so8" | "ca-bai";
 export const DRILLS: { id: DrillId; name: string; hint: string }[] = [
   { id: "thang", name: "Đi thẳng giữa hai vạch", hint: "Giữ xe ở giữa làn đường thẳng, không để bánh đè vạch." },
-  { id: "tron", name: "Chạy một vòng tròn", hint: "Chạy trọn một vòng trong làn vòng trên của hình số 8." },
-  { id: "so8", name: "Hình số 8 chậm", hint: "Vào cửa bên phải, đi vòng trên → vòng dưới → thêm một vòng trên (nửa hình số 3), ra cửa bên trái." },
+  { id: "tron", name: "Chạy một vòng tròn", hint: "Chạy trọn một vòng trong làn vòng trên của hình số 8, ngược chiều kim đồng hồ." },
+  { id: "so8", name: "Hình số 8 chậm", hint: "Vào cửa trên bên phải, rẽ phải đi vòng trên → chéo qua vòng dưới → chéo lên thêm một vòng trên (nửa hình số 3) → men bên trái xuống cửa ra." },
   { id: "ca-bai", name: "Cả bài", hint: "Hình số 8 → đường thẳng → vạch cản → gồ ghề → kết thúc." },
 ];
 
@@ -52,6 +52,8 @@ export interface Course {
   bumps: Rect[];
   bumpStrips: Rect[];
   route: Pt[];
+  /** Tâm chỗ hở vạch ngoài: cửa vào / cửa ra hình số 8 */
+  gates: { in: Pt; out: Pt };
   sections: Section[];
   labels: { text: string; x: number; y: number }[];
   lineHalf: number;
@@ -99,6 +101,26 @@ function circleLines(cx: number, cy: number, r: number, skip: (p: Pt, mathDeg: n
   return out;
 }
 
+/** Đường cong mượt Catmull-Rom đi qua các điểm cho trước (nối lộ trình vào / ra hình số 8). */
+function smooth(p: Pt[], per = 10): Pt[] {
+  const out: Pt[] = [];
+  for (let i = 0; i < p.length - 1; i++) {
+    const p0 = p[Math.max(0, i - 1)];
+    const p1 = p[i];
+    const p2 = p[i + 1];
+    const p3 = p[Math.min(p.length - 1, i + 2)];
+    for (let j = 0; j < per; j++) {
+      const t = j / per;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const f = (a: number, b: number, c: number, d: number) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (3 * b - a - 3 * c + d) * t3);
+      out.push({ x: f(p0.x, p1.x, p2.x, p3.x), y: f(p0.y, p1.y, p2.y, p3.y) });
+    }
+  }
+  out.push(p[p.length - 1]);
+  return out;
+}
+
 /** Chia đường gấp khúc thành các điểm cách đều ~step mét (lộ trình gợi ý, mũi tên). */
 function resample(pl: Pt[], step = 0.5): Pt[] {
   const out: Pt[] = [pl[0]];
@@ -129,9 +151,13 @@ export function buildCourse(drill: DrillId = "ca-bai", c = EXAM_COURSE): Course 
     { cx: f.x, cy: f.yTop },
     { cx: f.x, cy: f.yBottom },
   ];
-  /** khúc eo: chỗ hai vòng gặp nhau – hai cửa (đông: vào, tây: ra) là chỗ vạch ngoài bị bỏ trong dải rộng bằng làn */
   const waistY = (f.yTop + f.yBottom) / 2;
-  const inGate = (p: Pt) => Math.abs(p.y - waistY) < f.width / 2;
+  /** điểm trên vòng l, bán kính r, góc toán học a (độ) */
+  const on = (l: { cx: number; cy: number }, r: number, a: number): Pt => ({ x: l.cx + r * fcos(deg(a)), y: l.cy + r * fsin(deg(a)) });
+  // cửa vào: góc trên bên phải VÒNG TRÊN; cửa ra: bên trái VÒNG DƯỚI (sơ đồ người dùng 21/10) – vạch ngoài bị bỏ ở đó
+  const gates = { in: on(loops[0], r1, f.gateInDeg), out: on(loops[1], r1, f.gateOutDeg) };
+  const inGate = (p: Pt) =>
+    [gates.in, gates.out].some((g) => Math.sqrt((p.x - g.x) * (p.x - g.x) + (p.y - g.y) * (p.y - g.y)) < f.gateWidth / 2);
   for (const l of loops) surfaces.push({ kind: "ring", cx: l.cx, cy: l.cy, r0, r1 });
   loops.forEach((l, i) => {
     const o = loops[1 - i];
@@ -187,28 +213,25 @@ export function buildCourse(drill: DrillId = "ca-bai", c = EXAM_COURSE): Course 
   ]);
 
   // ---- Lộ trình gợi ý ----
-  // Hình số 8: từ ô xuất phát đi xuống, rẽ phải về hướng tây vào CỬA VÀO (đông) ở khúc eo → RẼ PHẢI đi vòng trên theo
-  // chiều kim đồng hồ → sang vòng dưới ngược chiều kim đồng hồ (hết một vòng số 8) → NỬA HÌNH SỐ 3: thêm một vòng trên →
-  // về khúc eo, ra CỬA RA (tây), vòng xuống đầu đường thẳng.
+  // Hình số 8 (sơ đồ người dùng 21/10): từ ô xuất phát đi chéo xuống tây nam vào CỬA VÀO (góc trên phải vòng trên) →
+  // RẼ PHẢI đi vòng trên NGƯỢC chiều kim đồng hồ → qua khúc eo sang vòng dưới THUẬN chiều kim đồng hồ (hết một vòng số
+  // 8) → qua khúc eo lên thêm một vòng trên (NỬA HÌNH SỐ 3) → men mép trái xuống CỬA RA (bên trái vòng dưới) → đường thẳng.
   const T = loops[0];
   const B = loops[1];
   const R = f.radius;
   const tr = c.turnRadius;
-  const ra = s.x - (f.x + r1) - 1.2 * k; // bán kính khúc rẽ từ ô xuất phát vào cửa vào
-  const gateIn = { x: s.x - ra, y: waistY };
-  const gateOut = { x: f.x - r1 - 0.8 * k, y: waistY };
+  const aIn = f.gateInDeg;
   const so8: Pt[] = [
-    { x: s.x, y: s.y },
-    ...arc(gateIn.x, waistY + ra, ra, 0, -90), // rẽ phải: hướng nam → hướng tây, tới cửa vào
-    ...arc(T.cx, T.cy, R, -90, -450), // vòng trên, theo chiều kim đồng hồ (rẽ phải)
-    ...arc(B.cx, B.cy, R, 90, 450), // vòng dưới, ngược chiều kim đồng hồ – hết một vòng số 8
-    ...arc(T.cx, T.cy, R, -90, -450), // nửa hình số 3: thêm một vòng trên
-    gateOut, // ra cửa ra phía tây
+    ...smooth([{ x: s.x, y: s.y }, on(T, r1 + 0.8 * k, aIn), on(T, R, aIn + 18), on(T, R, aIn + 35)]), // vào cửa, rẽ phải
+    ...arc(T.cx, T.cy, R, aIn + 35, 270), // vòng trên, ngược chiều kim đồng hồ
+    ...arc(B.cx, B.cy, R, 90, -270), // vòng dưới, thuận chiều kim đồng hồ – hết một vòng số 8
+    ...arc(T.cx, T.cy, R, 270, 560), // nửa hình số 3: thêm một vòng trên, tới mép trái
+    // men mép trái qua khúc eo (phía trong chỗ thắt của vạch ngoài) xuống cửa ra
+    ...smooth([on(T, R, 200), { x: f.x - 1.3 * k, y: waistY }, on(B, R, 150), on(B, R, f.gateOutDeg), on(B, r1 + 0.8 * k, f.gateOutDeg + 5)]),
   ];
   let route: Pt[] = resample([
     ...so8,
-    ...arc(gateOut.x, waistY - tr, tr, 90, 180), // rẽ trái xuống phía nam
-    ...arc(gateOut.x - 2 * tr, st.y + tr, tr, 0, -90), // rẽ phải vào đầu đường thẳng (hướng tây)
+    { x: st.x0, y: st.y }, // vào đầu đường thẳng (hướng tây)
     { x: st.x1, y: st.y },
     ...arc(st.x1, (st.y + sl.y) / 2, tr, -90, -270),
     { x: sl.x0, y: sl.y },
@@ -230,10 +253,11 @@ export function buildCourse(drill: DrillId = "ca-bai", c = EXAM_COURSE): Course 
     route = resample([a, b]);
     start = { ...a, heading: deg(-90), ...boxAt(a) };
   } else if (drill === "tron") {
-    route = resample(arc(T.cx, T.cy, R, 180, -180, 4)); // vòng trên, theo chiều kim đồng hồ, xuất phát mép tây hướng bắc
+    route = resample(arc(T.cx, T.cy, R, 0, 360, 4)); // vòng trên, ngược chiều kim đồng hồ, xuất phát mép đông hướng bắc
     start = { ...route[0], heading: 0, ...boxAt(route[0], 0.7) };
   } else if (drill === "so8") {
-    route = resample([...so8, { x: gateOut.x - 1.6 * k, y: waistY }]);
+    const last = so8[so8.length - 1];
+    route = resample([...so8, { x: last.x - 1.6 * k, y: last.y }]);
   }
   if (drill !== "ca-bai") {
     const end = route[route.length - 1];
@@ -266,11 +290,12 @@ export function buildCourse(drill: DrillId = "ca-bai", c = EXAM_COURSE): Course 
     bumps: [{ minX: bx0, maxX: bx1, minY: bu.y - bu.width / 2, maxY: bu.y + bu.width / 2 }],
     bumpStrips,
     route,
+    gates,
     sections,
     labels: [
       // đặt sau lưng xe lúc xuất phát (xe quay về tây nam) để biển không chắn tầm nhìn
       ...(drill === "ca-bai" || drill === "so8" ? [{ text: "Xuất phát", x: s.x + 1.6 * k, y: s.y + 1.9 * k }] : []),
-      { text: "1 · Hình số 8", x: f.x, y: f.yTop + r1 + 1.2 * k },
+      { text: "1 · Hình số 8", x: f.x + r1 + 1.6 * k, y: waistY },
       { text: "2 · Đường thẳng", x: (st.x0 + st.x1) / 2, y: st.y - 1.4 * k },
       { text: "3 · Vạch cản", x: (sl.x0 + sl.x1) / 2, y: sl.y - 2 * k },
       { text: "4 · Gồ ghề", x: (bu.x0 + bu.x1) / 2, y: bu.y + 1.4 * k },

@@ -182,11 +182,17 @@ describe("sân + bài tập làm quen (đặc tả nâng cấp mục 4, 5)", () 
   it("có vạch giới hạn, vạch cản xen kẽ, cửa vào / ra hình số 8 không có vạch, đường gồ ghề", () => {
     const f = EXAM_COURSE.figure8;
     const r1 = f.radius + f.width / 2;
-    // cửa vào (đông) / cửa ra (tây) ở khúc eo: chỗ hai vạch ngoài gặp nhau không có vạch
+    // cửa vào (góc trên phải vòng trên) / cửa ra (bên trái vòng dưới): không có vạch; chỗ thắt ở khúc eo vẫn có vạch
+    expect(distToLines(course, course.gates.in.x, course.gates.in.y)).toBeGreaterThan(0.3);
+    expect(distToLines(course, course.gates.out.x, course.gates.out.y)).toBeGreaterThan(0.3);
+    expect(course.gates.in.x).toBeGreaterThan(f.x);
+    expect(course.gates.in.y).toBeGreaterThan(f.yTop);
+    expect(course.gates.out.x).toBeLessThan(f.x - f.radius);
+    expect(Math.abs(course.gates.out.y - f.yBottom)).toBeLessThan(f.radius);
     const waist = (f.yTop + f.yBottom) / 2;
     const cusp = Math.sqrt(r1 * r1 - ((f.yTop - f.yBottom) / 2) ** 2);
-    expect(distToLines(course, f.x + cusp, waist)).toBeGreaterThan(0.3);
-    expect(distToLines(course, f.x - cusp, waist)).toBeGreaterThan(0.3);
+    expect(wheelOnLine(course, f.x - cusp, waist)).toBe(true);
+    expect(wheelOnLine(course, f.x + cusp, waist)).toBe(true);
     expect(wheelOnLine(course, f.x + r1, f.yTop)).toBe(true);
     expect(course.obstacles.length).toBe(EXAM_COURSE.slalom.bars.length);
     const st = EXAM_COURSE.straight;
@@ -195,7 +201,7 @@ describe("sân + bài tập làm quen (đặc tả nâng cấp mục 4, 5)", () 
     expect(onBumps(course, 0, EXAM_COURSE.bumps.y)).toBe(true);
   });
 
-  it("hình số 8 theo Thông tư 05/2024: vào cửa đông, rẽ phải, vòng trên → vòng dưới (một vòng số 8) → nửa hình số 3 (thêm vòng trên), ra cửa tây", () => {
+  it("hình số 8 theo sơ đồ: vào cửa trên phải, rẽ phải, vòng trên ngược → vòng dưới thuận (một vòng số 8) → nửa hình số 3 (thêm vòng trên), ra cửa trái vòng dưới", () => {
     const f = EXAM_COURSE.figure8;
     const waist = (f.yTop + f.yBottom) / 2;
     const seq: string[] = [];
@@ -215,14 +221,28 @@ describe("sân + bài tập làm quen (đặc tả nâng cấp mục 4, 5)", () 
         if (seq[seq.length - 1] !== tag) seq.push(tag);
       }
     }
-    expect(seq).toEqual(["trên thuận", "dưới ngược", "trên thuận"]);
-    // vào từ phía đông, ra phía tây (cửa ở khúc eo)
-    const near = r.filter((p) => Math.abs(p.y - waist) < 0.05 && Math.abs(p.x - f.x) > f.radius + f.width);
-    expect(near.some((p) => p.x > f.x)).toBe(true);
-    expect(near.some((p) => p.x < f.x)).toBe(true);
-    const iIn = r.findIndex((p) => p === near.find((q) => q.x > f.x));
-    const iOut = r.findIndex((p) => p === near.find((q) => q.x < f.x));
-    expect(iIn).toBeLessThan(iOut);
+    // đoạn cuối: men mép trái vòng dưới (đi xuống = ngược chiều) tới cửa ra
+    expect(seq).toEqual(["trên ngược", "dưới thuận", "trên ngược", "dưới ngược"]);
+    // lộ trình đi qua cửa vào trước, cửa ra sau; ra khỏi hình số 8 rồi mới tới đường thẳng
+    const nearest = (g: { x: number; y: number }) => {
+      let best = -1;
+      let bd = Infinity;
+      r.forEach((p, i) => {
+        const d = Math.hypot(p.x - g.x, p.y - g.y);
+        if (d < bd) {
+          bd = d;
+          best = i;
+        }
+      });
+      return { i: best, d: bd };
+    };
+    const gi = nearest(course.gates.in);
+    const go = nearest(course.gates.out);
+    expect(gi.d).toBeLessThan(0.6);
+    expect(go.d).toBeLessThan(0.6);
+    expect(gi.i).toBeLessThan(go.i);
+    // lộ trình chuẩn không đè vạch ở bất kỳ đâu (kể cả chỗ thắt khúc eo khi men mép trái xuống cửa ra)
+    for (const p of r) expect(distToLines(course, p.x, p.y)).toBeGreaterThan(course.lineHalf + course.tireHalf + 0.15);
   });
 
   it("báo gần vạch: xe giữa làn đường thẳng (hướng tây) cách đều hai vạch, vạch phía bắc ở bên phải", () => {
