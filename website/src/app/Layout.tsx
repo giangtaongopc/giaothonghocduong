@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useMatch } from "react-router";
-import { BookOpen, EyeOff, Gamepad2, House, LogIn, Menu, Swords, Trophy, UserRound, X, Zap } from "lucide-react";
+import { Bike, BookOpen, EyeOff, Gamepad2, House, LogIn, Menu, Swords, Trophy, UserRound, X, Zap } from "lucide-react";
 import { SITE } from "@/lib/site";
 import { isDemoMode } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
@@ -13,6 +13,7 @@ const NAV = [
   { to: "/chuyen-de/diem-mu", label: "Điểm mù", icon: EyeOff },
   { to: "/choi-nhanh", label: "Chơi nhanh", icon: Zap },
   { to: "/choi", label: "Chơi", icon: Gamepad2 },
+  { to: "/sa-hinh-a1", label: "Sa hình", icon: Bike },
   { to: "/xep-hang", label: "Thành tích", icon: Trophy },
 ];
 
@@ -109,15 +110,15 @@ export function Layout() {
       <header className="no-print sticky top-0 z-40 bg-primary shadow-[0_2px_0_rgb(31_42_68/0.12)]">
         <Container className="relative flex min-h-16 items-center justify-between gap-2 py-2 sm:gap-4">
           <Logo />
-          <nav aria-label="Điều hướng chính" className="hidden lg:block">
-            <ul className="flex items-center gap-1">
+          <nav aria-label="Điều hướng chính" className="hidden xl:block">
+            <ul className="flex items-center gap-0.5">
               {nav.map((n) => (
                 <li key={n.to}>
                   <NavLink
                     to={n.to}
                     end={n.end}
                     className={({ isActive }) =>
-                      `inline-flex min-h-11 items-center rounded-full px-3 font-bold ${isActive ? "bg-white text-ink" : "hover:bg-white/50"}`
+                      `inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-2.5 font-bold ${isActive ? "bg-white text-ink" : "hover:bg-white/50"}`
                     }
                   >
                     {n.label}
@@ -130,7 +131,7 @@ export function Layout() {
             <AccountButton />
             <button
               type="button"
-              className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-ink hover:bg-cream focus-visible:outline-info lg:hidden"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-ink hover:bg-cream focus-visible:outline-info xl:hidden"
               aria-label={menuOpen ? "Đóng menu" : "Mở menu"}
               aria-expanded={menuOpen}
               aria-controls="mobile-navigation"
@@ -143,7 +144,7 @@ export function Layout() {
             <nav
               id="mobile-navigation"
               aria-label="Điều hướng chính"
-              className="absolute inset-x-4 top-full z-50 mt-2 rounded-2xl border border-line bg-white p-3 shadow-[var(--shadow-pop)] lg:hidden"
+              className="absolute inset-x-4 top-full z-50 mt-2 rounded-2xl border border-line bg-white p-3 shadow-[var(--shadow-pop)] xl:hidden"
             >
               <ul className="grid grid-cols-2 gap-2">
                 {nav.map((n) => (
