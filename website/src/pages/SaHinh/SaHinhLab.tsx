@@ -6,14 +6,14 @@ import { ArrowBigDown, ArrowBigLeft, ArrowBigRight, ArrowBigUp, Camera, KeyRound
 import { Button, LinkButton } from "@/components/ui";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import type { ControlCommand, DeviceKind } from "@/game/sahinh/commands";
-import { AIDS, ASSIST, type AssistLevel, CONTROL, PHYSICS, STEP_DT } from "@/game/sahinh/config";
+import { AIDS, ASSIST, type AssistLevel, CONTROL, PENALTY, PHYSICS, STEP_DT } from "@/game/sahinh/config";
 import { DRILLS, type DrillId, buildCourse, lineClearance } from "@/game/sahinh/course";
 import { frontWheel } from "@/game/sahinh/physics";
 import { GamepadAdapter, firstGamepad } from "@/game/sahinh/gamepad";
 import { GAME_CODES, HoldAdapter, KEY_LABELS, type KeyAction, actionOfCode, looksLikeImeKey } from "@/game/sahinh/keyboard";
 import { drawOverview } from "@/game/sahinh/render2d";
 import { type CamMode, SaScene3D, pipRect } from "@/game/sahinh/Scene3D";
-import { SaSession, type TrialStats } from "@/game/sahinh/session";
+import { type FailReason, SaSession, type TrialStats } from "@/game/sahinh/session";
 import { TiltReader, tiltAngle } from "@/game/sahinh/touch";
 import { SaAudio } from "@/game/sahinh/audio";
 import { hasWebGL } from "@/lib/webgl";
@@ -59,6 +59,12 @@ const vibrate = (p: number | number[]) => {
   } catch {
     /* iOS không hỗ trợ rung */
   }
+};
+
+const FAIL_TEXT: Record<FailReason, string> = {
+  score: "dưới 80 điểm",
+  offRoute: "chạy sai đường",
+  engineOff: "tắt máy khi xe đang chạy",
 };
 
 interface Summary {
@@ -389,7 +395,7 @@ export default function SaHinhLab() {
         } else if (e.kind === "footDown") {
           audio.current.thud();
           vibrate(120);
-          toast(e.reason === "stop" ? "Dừng xe giữa sân – phải chống chân xuống đất" : "Mất thăng bằng – chạm chân xuống đất");
+          toast(`${e.reason === "stop" ? "Dừng xe quá lâu – chống chân" : "Mất thăng bằng – chạm chân"} −${PENALTY.footDown} điểm`);
         } else if (e.kind === "fall") {
           audio.current.thud();
           vibrate([80, 60, 160]);
@@ -402,7 +408,7 @@ export default function SaHinhLab() {
           finishedAtMs = now;
           if (finishTimer === undefined) finishTimer = window.setTimeout(() => void finish(), 1500);
         } else if (e.kind === "fail") {
-          toast(`TRƯỢT – còn ${e.score} điểm (dưới 80)`, "danger", 3000);
+          toast(`TRƯỢT – ${FAIL_TEXT[e.reason]}`, "danger", 3000);
           if (finishTimer === undefined) finishTimer = window.setTimeout(() => void finish(), 1800);
         } else if (e.kind === "engine") {
           if (e.on) audio.current.crank();
@@ -981,13 +987,13 @@ function SummaryView({
   const s = summary.stats;
   const rows: [string, string][] = [
     ["Bài tập · mức hỗ trợ", `${DRILLS.find((d) => d.id === s.drill)?.name ?? s.drill} · ${ASSIST[s.assist].label}`],
-    ["Điểm", `${s.score}/100 · ${s.failed ? "TRƯỢT (dưới 80)" : summary.finishedSec === null ? "chưa xong bài" : "ĐẠT"}`],
-    ["Kết quả", s.failed ? "Dừng giữa chừng vì dưới 80 điểm" : summary.finishedSec === null ? "Chưa về đích" : `Về đích sau ${Math.round(summary.finishedSec)} giây`],
+    ["Điểm", `${s.score}/100 · ${s.failed ? "TRƯỢT" : summary.finishedSec === null ? "chưa xong bài" : "ĐẠT"}`],
+    ["Kết quả", s.failed ? `Trượt: ${FAIL_TEXT[s.failReason ?? "score"]}` : summary.finishedSec === null ? "Chưa về đích" : `Về đích sau ${Math.round(summary.finishedSec)} giây`],
     ["Lệch khỏi đường lý tưởng (trung bình)", `${Math.round(s.routeDevCm)} cm`],
     ["Thiết bị", DEVICE_NAME[device]],
     ["Quãng đường", `${Math.round(s.distanceM)} m · nhanh nhất ${Math.round(s.maxSpeedKmh)} km/h`],
     ["Bánh xe chạm vạch", `${s.lineTouches} lần`],
-    ["Điểm bị trừ (chạm vạch, 5 điểm / lần)", `${s.penaltyPoints} điểm`],
+    ["Điểm bị trừ (chạm vạch, chống chân)", `${s.penaltyPoints} điểm`],
     ["Mất thăng bằng", `${s.footDowns} lần chạm chân · ${s.falls} lần đổ xe`],
     ["Còi · xi nhan · ngoái đầu", `${s.horns} · ${s.signals} · ${s.looks}`],
     ["Thời gian làm quen", s.familiarSec === null ? `chưa có đoạn ${CONTROL.familiarCleanSec} giây chạy “sạch”` : `${Math.round(s.familiarSec)} giây`],
@@ -997,7 +1003,7 @@ function SummaryView({
     <Shell>
       <p className="text-sm font-bold uppercase tracking-wide text-muted">Sa hình A1 · Bản thử</p>
       <h1 className="text-2xl">Kết quả lượt chạy</h1>
-      <p className="max-w-md text-sm text-muted">Bản thử: 100 điểm cho cả 4 bài, mỗi lần chạm vạch trừ 5 điểm, dưới 80 điểm là trượt. Các lỗi khác chưa tính điểm.</p>
+      <p className="max-w-md text-sm text-muted">Bản thử: 100 điểm cho cả 4 bài; chạm vạch, chống chân trừ 5 điểm / lần; dưới 80 điểm, chạy sai đường hoặc tắt máy khi đang chạy là trượt. Đổ xe chưa tính.</p>
       <dl className="card grid w-full max-w-lg gap-1 p-4 text-left text-sm">
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between gap-3 border-b border-line py-1 last:border-0">

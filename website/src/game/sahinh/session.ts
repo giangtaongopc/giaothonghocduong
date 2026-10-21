@@ -6,6 +6,9 @@ import { type Course, type DrillId, RouteTracker, inFinish, sectionAt, wheelOnLi
 import { clamp, fatan2, fsin, wrapAngle } from "./fmath";
 import { type BikeState, frontWheel, maxLeanAt, newBike, standUp, stepBike } from "./physics";
 
+/** Lý do trượt: dưới 80 điểm / chạy sai đường / tắt máy khi đang chạy */
+export type FailReason = "score" | "offRoute" | "engineOff";
+
 /** Theo dõi lỗi "lái một tay" (mục 2.4): xe đang chạy mà nhả một tay nắm > 0,5 s → cảnh báo; > 1,5 s → lỗi. */
 export class OneHandMonitor {
   released = 0;
@@ -47,7 +50,7 @@ export type SessionEvent =
   | { kind: "signal"; signal: Signal }
   | { kind: "section"; id: 1 | 2 | 3 | 4 | null; name: string | null }
   | { kind: "finish"; sec: number }
-  | { kind: "fail"; sec: number; score: number }
+  | { kind: "fail"; sec: number; score: number; reason: FailReason }
   | { kind: "engine"; on: boolean };
 
 /** Số liệu buổi thử (đặc tả GĐ1) – ẩn danh, không có tên / tài khoản. Bàn phím / nút bấm: không có lỗi "một tay". */
@@ -66,8 +69,9 @@ export interface TrialStats {
   /** Điểm bị trừ (hiện chỉ có: chạm vạch, 5 điểm / lần) và điểm còn lại (100 – trừ) */
   penaltyPoints: number;
   score: number;
-  /** Dưới 80 điểm: trượt, kết thúc lượt */
+  /** Trượt (kết thúc lượt) và lý do */
   failed: boolean;
+  failReason: FailReason | null;
   horns: number;
   signals: number;
   looks: number;
@@ -98,6 +102,7 @@ export class SaSession {
   /** Giây lúc qua vạch đích (null = chưa về đích) */
   finishedAt: number | null = null;
   private lastPenaltyAt = -Infinity;
+  private offRouteFor = 0;
   /** Lệnh vừa dùng ở bước trước (đã lượng tử hoá) */
   last: ControlCommand | null = null;
   /** Máy đang nổ (theo lệnh) */
@@ -147,6 +152,7 @@ export class SaSession {
       penaltyPoints: 0,
       score: PENALTY.startScore,
       failed: false,
+      failReason: null,
       horns: 0,
       signals: 0,
       looks: 0,
@@ -190,6 +196,22 @@ export class SaSession {
     if (this.events.length > 200) this.events.splice(0, this.events.length - 200);
   }
 
+  /** Trừ điểm; dưới passScore là trượt. */
+  private deduct(points: number): void {
+    if (this.finishedAt !== null || this.stats.failed) return;
+    this.stats.penaltyPoints += points;
+    this.stats.score = Math.max(0, PENALTY.startScore - this.stats.penaltyPoints);
+    if (this.stats.score < PENALTY.passScore) this.fail("score");
+  }
+
+  /** Trượt: kết thúc lượt (giao diện hiện phiếu kết quả). */
+  private fail(reason: FailReason): void {
+    if (this.finishedAt !== null || this.stats.failed) return;
+    this.stats.failed = true;
+    this.stats.failReason = reason;
+    this.emit({ kind: "fail", sec: this.t, score: this.stats.score, reason });
+  }
+
   private incident(): void {
     this.lastIncidentAt = this.t;
     this.cleanMoving = 0;
@@ -209,6 +231,7 @@ export class SaSession {
     if (cmd.engine !== this.engineOn) {
       this.engineOn = cmd.engine;
       this.emit({ kind: "engine", on: cmd.engine });
+      if (!cmd.engine && this.bike.v > this.params.stopSpeed) this.fail("engineOff");
     }
     const pb = this.bike;
     this.prevPose.x = pb.x;
@@ -258,12 +281,16 @@ export class SaSession {
         this.stats.footDowns += 1;
         this.incident();
         this.emit(e);
+        this.deduct(PENALTY.footDown);
       } else this.emit(e);
     }
     const moved = Math.sqrt((b.x - x0) * (b.x - x0) + (b.y - y0) * (b.y - y0));
     this.stats.distanceM += moved;
     const moving = b.v > this.params.movingSpeed;
     this.tracker.update(b.x, b.y);
+    // chạy sai đường: lệch xa lộ trình liên tục = trượt
+    this.offRouteFor = moving && this.tracker.dev > PENALTY.offRouteM ? this.offRouteFor + dt : 0;
+    if (this.offRouteFor >= PENALTY.offRouteSec) this.fail("offRoute");
     if (moving && this.finishedAt === null) {
       this.devSum += this.tracker.dev * dt;
       this.devSec += dt;
@@ -322,14 +349,9 @@ export class SaSession {
         if (this.finishedAt === null && !this.stats.failed && this.t - this.lastPenaltyAt >= PENALTY.penaltyGapSec) {
           points = PENALTY.lineTouch;
           this.lastPenaltyAt = this.t;
-          this.stats.penaltyPoints += points;
-          this.stats.score = Math.max(0, PENALTY.startScore - this.stats.penaltyPoints);
         }
         this.emit({ kind: "lineTouch", wheel, points });
-        if (points && this.stats.score < PENALTY.passScore) {
-          this.stats.failed = true;
-          this.emit({ kind: "fail", sec: this.t, score: this.stats.score });
-        }
+        if (points) this.deduct(points);
       }
     } else if (!on && this.touching[wheel]) this.touchEnd[wheel] = this.t;
     this.touching[wheel] = on;

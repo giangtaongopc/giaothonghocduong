@@ -90,10 +90,10 @@ export class HoldAdapter {
 
   /** speed: tốc độ hiện tại (m/s) – đứng yên (không ga) thì ← → là ngoái đầu, không phải lái. */
   sample(dt: number, speed: number, c = CONTROL): ControlCommand {
-    // nổ / tắt máy chỉ khi xe đứng yên (tắt máy lúc đang chạy là nguy hiểm); tắt máy thì ga về 0
+    // nổ máy khi xe đứng yên; TẮT MÁY lúc đang chạy vẫn tắt được nhưng là lỗi TRƯỢT (session chấm); tắt máy thì ga về 0
     if (this.engineToggle) {
       this.engineToggle = false;
-      if (speed < c.lookWhenBelow) {
+      if (speed < c.lookWhenBelow || this.engine) {
         this.engine = !this.engine;
         this.throttle = 0;
       }

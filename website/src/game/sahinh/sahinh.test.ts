@@ -150,6 +150,18 @@ describe("thăng bằng + 3 mức hỗ trợ", () => {
     expect(s.stats.footDowns + s.stats.falls).toBe(0);
     run(s, both({ frontBrake: 1, rearBrake: 1 }), 3);
     expect(s.events.some((e) => e.kind === "footDown" && e.reason === "stop")).toBe(true);
+    expect(s.stats.score).toBe(95); // chống chân trừ điểm
+  });
+
+  it("phanh dừng rồi lên ga đi tiếp ngay (< 1 giây) thì không tính chống chân", () => {
+    const s = new SaSession(buildCourse("thang"), "keyboard");
+    run(s, both({ throttle: 0.5 }), 3);
+    for (let i = 0; i < 300 && s.bike.v > 0; i++) s.step(both({ frontBrake: 1, rearBrake: 1 }));
+    expect(s.bike.v).toBe(0);
+    run(s, both({}), 0.5);
+    run(s, both({ throttle: 0.5 }), 2);
+    expect(s.stats.footDowns).toBe(0);
+    expect(s.stats.score).toBe(100);
   });
 
   it("Làm quen: ga tự động – không cần bấm ga xe vẫn chạy", () => {
@@ -286,7 +298,7 @@ describe("sân + bài tập làm quen (đặc tả nâng cấp mục 4, 5)", () 
 });
 
 describe("bàn phím: ga giữ / buông, lái mượt", () => {
-  it("chưa nổ máy: giữ ga không có ga; nổ / tắt máy chỉ khi xe đứng yên", () => {
+  it("chưa nổ máy: giữ ga không có ga; nổ máy khi đứng yên; tắt máy lúc đang chạy vẫn tắt (session tính trượt)", () => {
     const h = new HoldAdapter();
     h.press("gas", "ArrowUp");
     expect(h.sample(STEP_DT, 0)).toMatchObject({ engine: false, throttle: 0 });
@@ -294,11 +306,24 @@ describe("bàn phím: ga giữ / buông, lái mượt", () => {
     startEngine(h);
     expect(h.engine).toBe(true);
     h.press("gas", "ArrowUp");
-    h.press("engine", "KeyN"); // đang chạy 3 m/s: không tắt được máy
+    expect(h.sample(STEP_DT, 0).throttle).toBeGreaterThan(0);
+    h.press("engine", "KeyN"); // đang chạy 3 m/s: tắt được máy
     h.release("KeyN");
-    const c = h.sample(STEP_DT, 3);
-    expect(c.engine).toBe(true);
-    expect(c.throttle).toBeGreaterThan(0);
+    expect(h.sample(STEP_DT, 3)).toMatchObject({ engine: false, throttle: 0 });
+  });
+
+  it("luật trượt: tắt máy khi đang chạy; chạy sai đường (lệch xa lộ trình > 1,5 s)", () => {
+    const s = new SaSession(buildCourse("thang"), "keyboard");
+    run(s, both({ throttle: 0.5 }), 3);
+    run(s, both({ throttle: 0.5, engine: false }), 0.1);
+    expect(s.stats).toMatchObject({ failed: true, failReason: "engineOff" });
+    const o = new SaSession(buildCourse("thang"), "keyboard", { assist: "thi" });
+    run(o, both({ throttle: 0.5 }), 2);
+    o.bike.y += 6; // văng xa khỏi lộ trình
+    run(o, both({ throttle: 0.5 }), 1);
+    expect(o.stats.failed).toBe(false);
+    run(o, both({ throttle: 0.5 }), 1);
+    expect(o.stats).toMatchObject({ failed: true, failReason: "offRoute" });
   });
 
   it("máy tắt thì xe không chạy dù có lệnh ga; nổ máy mới chạy; sự kiện nổ / tắt máy", () => {

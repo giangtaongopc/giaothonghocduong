@@ -59,9 +59,11 @@ export const PHYSICS = {
   afterFootSpeed: 0.7,
   /** Lúc vừa xuất phát từ chỗ đứng yên: ngần này giây chưa tính chòng chành vì đi chậm (chân còn chạm đất) */
   launchSec: 1.5,
-  /** Đang chạy (> movingSpeed) rồi dừng hẳn (< stopSpeed) ngoài ô xuất phát = phải chống chân */
+  /** Đang chạy (> movingSpeed) rồi dừng hẳn (< stopSpeed) ngoài ô xuất phát quá footStopSec giây = phải chống chân.
+   *  Phanh dừng rồi lên ga đi tiếp ngay (trong footStopSec) thì không tính – người dùng chốt 21/10 (game, không quá khắt khe). */
   movingSpeed: 0.5,
   stopSpeed: 0.1,
+  footStopSec: 1,
 };
 export type PhysicsParams = typeof PHYSICS;
 
@@ -79,9 +81,11 @@ export const AUTO_THROTTLE = { curve: 0.42, straight: 0.55, slow: 0.42 };
 /**
  * CHẤM ĐIỂM (bản đầu, trước GĐ2) – người dùng chốt 21/10: 100 điểm cho CẢ 4 BÀI; bánh xe chạm vạch (bài nào cũng vậy)
  * trừ 5 điểm / lần; dưới 80 điểm là TRƯỢT, kết thúc lượt ngay. Hai bánh cùng đè một chỗ trong penaltyGapSec giây chỉ
- * tính một lần. Các lỗi khác (chống chân, đổ xe, đi sai hình…) chờ GĐ2 (chấm theo Thông tư).
+ * tính một lần. Người dùng chốt thêm 21/10: CHỐNG CHÂN (dừng hẳn quá footStopSec giây, hoặc mất thăng bằng chạm chân)
+ * bị trừ điểm – footDown = 5 là số TẠM, chờ người dùng xác nhận; CHẠY SAI ĐƯỜNG (lệch lộ trình quá offRouteM mét liên
+ * tục offRouteSec giây) = TRƯỢT; TẮT MÁY khi xe đang chạy = TRƯỢT; đổ xe tạm bỏ qua (không trừ).
  */
-export const PENALTY = { startScore: 100, passScore: 80, lineTouch: 5, penaltyGapSec: 1 };
+export const PENALTY = { startScore: 100, passScore: 80, lineTouch: 5, footDown: 5, penaltyGapSec: 1, offRouteM: 3, offRouteSec: 1.5 };
 
 /** Hỗ trợ canh vạch (mục 3) */
 export const AIDS = {

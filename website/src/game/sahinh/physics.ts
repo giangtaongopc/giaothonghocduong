@@ -27,6 +27,8 @@ export interface BikeState {
   prevThrottle: number;
   /** Giây còn lại của lúc vừa xuất phát từ chỗ đứng yên (chân còn chạm đất – chưa tính chòng chành vì chậm) */
   launchLeft: number;
+  /** Đã dừng hẳn giữa sân được bao lâu (giây); −1 = không đếm */
+  stoppedFor: number;
 }
 
 export type BikeEvent = { kind: "footDown"; reason: "balance" | "stop" } | { kind: "fall" } | { kind: "bumps"; on: boolean };
@@ -45,6 +47,7 @@ export function newBike(course: Course): BikeState {
     wasMoving: false,
     prevThrottle: 0,
     launchLeft: 0,
+    stoppedFor: -1,
   };
 }
 
@@ -140,13 +143,24 @@ export function stepBike(b: BikeState, cmd: ControlCommand, dt: number, course: 
     ev.push({ kind: "footDown", reason: "balance" });
   }
 
-  // Đang chạy mà dừng hẳn ngoài ô xuất phát / kết thúc = phải chống chân xuống đất
+  // Đang chạy mà dừng hẳn ngoài ô xuất phát / kết thúc quá footStopSec giây = phải chống chân xuống đất; lên ga đi tiếp
+  // kịp thì không tính
   if (b.v > p.movingSpeed) b.wasMoving = true;
   else if (b.v < p.stopSpeed && b.wasMoving) {
     b.wasMoving = false;
     b.v = 0;
     b.risk = 0;
-    if (!inStart(course, b.x, b.y) && !inFinish(course, b.x, b.y)) ev.push({ kind: "footDown", reason: "stop" });
+    if (!inStart(course, b.x, b.y) && !inFinish(course, b.x, b.y)) b.stoppedFor = 0;
+  }
+  if (b.stoppedFor >= 0) {
+    if (b.v > p.stopSpeed) b.stoppedFor = -1;
+    else {
+      b.stoppedFor += dt;
+      if (b.stoppedFor >= p.footStopSec) {
+        b.stoppedFor = -1;
+        ev.push({ kind: "footDown", reason: "stop" });
+      }
+    }
   }
   return ev;
 }
@@ -175,4 +189,5 @@ export function standUp(b: BikeState): void {
   b.risk = 0;
   b.wasMoving = false;
   b.launchLeft = 0;
+  b.stoppedFor = -1;
 }
