@@ -3,6 +3,7 @@ import { Gamepad2, Keyboard, Smartphone } from "lucide-react";
 import { Container, LinkButton, Notice, PageHeader } from "@/components/ui";
 import { KeyGuide } from "./SaHinhLab";
 import { SA_DISCLAIMER } from "./saHinhText";
+import { SaHinhHistory } from "./SaHinhHistory";
 
 export default function SaHinhHome() {
   return (
@@ -10,7 +11,7 @@ export default function SaHinhHome() {
       <PageHeader
         eyebrow="Sa hình A1 · Bản thử"
         title="Chạy thử sân sa hình xe máy"
-        intro="Lái xe máy qua 4 bài theo đúng thứ tự: hình số 8 → đường thẳng → đường có vạch cản → đường gồ ghề. Điều khiển như game đua xe, nhìn từ sau lưng xe (3D) hoặc nhìn toàn sân. Bản thử: chưa chấm điểm theo bài thi, chưa có bảng xếp hạng."
+        intro="Lái xe máy qua 4 bài theo đúng thứ tự: hình số 8 → đường thẳng → đường có vạch cản → đường gồ ghề. Điều khiển như game đua xe, nhìn từ sau lưng xe (3D) hoặc nhìn toàn sân. Chấm 100 điểm như bài thi (đạt từ 80) – đây là thi mô phỏng, không phải sát hạch thật. Đăng nhập để lưu kết quả."
       />
       <Container className="grid gap-8 py-8">
         <Notice tone="info">{SA_DISCLAIMER}</Notice>
@@ -43,13 +44,14 @@ export default function SaHinhHome() {
             </LinkButton>
           </article>
         </section>
+        <SaHinhHistory />
         <section className="card grid gap-3 p-6">
           <h2 className="text-xl">Bàn phím: phím nào làm gì</h2>
           <KeyGuide />
         </section>
         <section className="card grid gap-2 p-6 text-sm">
           <h2 className="text-xl">Thầy cô tổ chức buổi thử</h2>
-          <p>Mỗi lượt chơi tự gửi số liệu ẩn danh (không tên, không tài khoản): số lần chạm vạch, mất thăng bằng, thời gian làm quen, thiết bị, tốc độ khung hình.</p>
+          <p>Mỗi lượt chơi tự gửi số liệu ẩn danh (không tên, không tài khoản): số lần chạm vạch, mất thăng bằng, thời gian làm quen, thiết bị, tốc độ khung hình. Người chơi đã đăng nhập thì lượt chạy được lưu thêm vào tài khoản (điểm, các lỗi) – quản trị xem ở /admin → Sa hình A1.</p>
           <p>Quản trị xem và tải Excel ở /admin → Thống kê Chơi nhanh → mục “Buổi thử Sa hình A1”.</p>
           <p>Hình sân mô phỏng gần đúng (chờ đối chiếu Quy chuẩn trung tâm sát hạch); lộ trình trong hình số 8 là tạm.</p>
         </section>

@@ -21,7 +21,8 @@ import { FAULTS, type Fault, faultBasis } from "@/game/sahinh/faults";
 import { TiltReader, tiltAngle } from "@/game/sahinh/touch";
 import { SaAudio } from "@/game/sahinh/audio";
 import { hasWebGL } from "@/lib/webgl";
-import { logTrial } from "@/lib/saHinhApi";
+import { type SaSaveState, logTrial, saveSaResult } from "@/lib/saHinhApi";
+import { useAuth } from "@/lib/auth";
 import { SA_DISCLAIMER } from "./saHinhText";
 import { PrepSteps } from "./PrepSteps";
 import { StartCheck } from "@/game/sahinh/procedure";
@@ -80,6 +81,8 @@ interface Summary {
   fps: number | null;
   finishedSec: number | null;
   saved: boolean | null;
+  /** Lưu vào tài khoản (null: đang lưu) */
+  account: SaSaveState | null;
 }
 
 export default function SaHinhLab() {
@@ -156,6 +159,9 @@ export default function SaHinhLab() {
   const strictRef = useRef(false);
   strictRef.current = assist === "thi";
   const reduced = useMemo(prefersReduced, []);
+  const { user } = useAuth();
+  const signedIn = useRef(false);
+  signedIn.current = user !== null;
   const stageNow = useRef(stage);
   stageNow.current = stage;
   const sbdRef = useRef(sbd);
@@ -381,7 +387,11 @@ export default function SaHinhLab() {
     setPhase("summary");
     if (!s) return;
     const f = fps.current.time > 0 ? fps.current.frames / fps.current.time : null;
-    setSummary({ stats: { ...s.stats }, faults: [...s.faults], fps: f, finishedSec: s.finishedAt, saved: null });
+    setSummary({ stats: { ...s.stats }, faults: [...s.faults], fps: f, finishedSec: s.finishedAt, saved: null, account: signedIn.current ? null : "guest" });
+    // đã đăng nhập: lưu lượt vào tài khoản (máy chủ kiểm tra quyền lưu điểm) – song song với số liệu ẩn danh
+    if (signedIn.current && s.stats.durationSec >= 5)
+      void saveSaResult(trialId.current, s.stats, s.faults).then((account) => setSummary((x) => (x ? { ...x, account } : x)));
+    else if (signedIn.current) setSummary((x) => (x ? { ...x, account: "error" } : x));
     if (s.stats.completed && !done.includes(s.course.drill)) {
       const next = [...done, s.course.drill];
       setDone(next);
@@ -1382,6 +1392,36 @@ function SummaryView({
           : summary.saved
             ? "Đã gửi số liệu ẩn danh cho thầy cô (không có tên, không có tài khoản)."
             : "Chưa gửi được số liệu (lượt quá ngắn hoặc chưa có mạng) – không ảnh hưởng gì tới bạn."}
+      </p>
+      <p className="text-sm font-bold">
+        {summary.account === null ? (
+          "Đang lưu vào tài khoản…"
+        ) : summary.account === "saved" ? (
+          <>
+            Đã lưu vào tài khoản – xem lại ở{" "}
+            <Link to="/sa-hinh-a1#lich-su" className="underline underline-offset-4">
+              trang Sa hình A1
+            </Link>
+            .
+          </>
+        ) : summary.account === "guest" ? (
+          <>
+            <Link to="/dang-nhap" className="underline underline-offset-4">
+              Đăng nhập
+            </Link>{" "}
+            để lưu kết quả vào tài khoản.
+          </>
+        ) : summary.account === "not_allowed" ? (
+          <>
+            Tài khoản chưa được lưu điểm –{" "}
+            <Link to="/ho-so" className="underline underline-offset-4">
+              hoàn tất hồ sơ
+            </Link>{" "}
+            để lưu.
+          </>
+        ) : (
+          "Chưa lưu được vào tài khoản (lượt quá ngắn hoặc mất mạng)."
+        )}
       </p>
       <div className="flex flex-wrap justify-center gap-2">
         {next && (
