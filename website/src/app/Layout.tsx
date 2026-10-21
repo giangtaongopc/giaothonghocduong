@@ -71,7 +71,9 @@ export function Layout() {
   const drive = useMatch("/choi/lai-xe/:role");
   const saLab = useMatch("/sa-hinh-a1/thu");
   const saExam = useMatch("/sa-hinh-a1/giam-khao");
-  const inGame = (level !== null && level.params.levelId !== "lai-xe") || (drive !== null && drive.params.role !== "demo") || saLab !== null || saExam !== null;
+  const saRoomHost = useMatch("/sa-hinh-a1/phong/:id/giam-khao");
+  const saRoomPlayer = useMatch("/sa-hinh-a1/p/:id");
+  const inGame = (level !== null && level.params.levelId !== "lai-xe") || (drive !== null && drive.params.role !== "demo") || saLab !== null || saExam !== null || saRoomHost !== null || saRoomPlayer !== null;
   const { pathname } = useLocation();
 
   const { profile, account, lockedNotice, dismissLockedNotice } = useAuth();

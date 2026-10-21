@@ -23,6 +23,7 @@ import { SaAudio } from "@/game/sahinh/audio";
 import { hasWebGL } from "@/lib/webgl";
 import { type SaSaveState, logTrial, saveSaResult } from "@/lib/saHinhApi";
 import { useAuth } from "@/lib/auth";
+import { serverNow } from "@/contest/clock";
 import { SA_DISCLAIMER } from "./saHinhText";
 import { PrepSteps } from "./PrepSteps";
 import { StartCheck } from "@/game/sahinh/procedure";
@@ -85,12 +86,28 @@ interface Summary {
   account: SaSaveState | null;
 }
 
-export default function SaHinhLab() {
+/** PHÒNG THI THỬ (migration 030): bài, mức, số báo danh, xe, giờ xuất phát do phòng giao; một lượt rồi nộp kết quả. */
+export interface SaRoomRun {
+  device?: DeviceKind;
+  drill: DrillId;
+  assist: AssistLevel;
+  sbd: number;
+  xe: number;
+  /** Giờ hiệu lệnh xuất phát (giờ máy chủ, ms) */
+  startAtMs: number;
+  /** Nộp kết quả; trả về trạng thái lưu tài khoản */
+  onFinish: (stats: TrialStats, faults: Fault[]) => Promise<SaSaveState>;
+  onExit: () => void;
+}
+
+export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
   const [params] = useSearchParams();
-  const device: DeviceKind = DEVICE_PARAM[params.get("tb") ?? ""] ?? (matchMedia("(pointer: coarse)").matches ? "touch" : "keyboard");
+  const device: DeviceKind = room?.device ?? DEVICE_PARAM[params.get("tb") ?? ""] ?? (matchMedia("(pointer: coarse)").matches ? "touch" : "keyboard");
+  const roomRef = useRef(room);
+  roomRef.current = room;
   const [done, setDone] = useState<DrillId[]>(loadDone);
-  const [drill, setDrill] = useState<DrillId>(() => DRILLS.find((d) => !loadDone().includes(d.id) && unlocked(d.id, loadDone()))?.id ?? "ca-bai");
-  const [assist, setAssist] = useState<AssistLevel>("luyen");
+  const [drill, setDrill] = useState<DrillId>(() => room?.drill ?? DRILLS.find((d) => !loadDone().includes(d.id) && unlocked(d.id, loadDone()))?.id ?? "ca-bai");
+  const [assist, setAssist] = useState<AssistLevel>(room?.assist ?? "luyen");
   const course = useMemo(() => buildCourse(drill), [drill]);
   const dev = params.get("dev") === "1";
   const [phase, setPhase] = useState<Phase>("setup");
@@ -332,14 +349,18 @@ export default function SaHinhLab() {
     }
     audio.current.pause(); // lượt mới: máy chưa nổ – không có tiếng động cơ
     // xe thi số 1–4 (nhà chờ có 4 xe – xe số đó ra vạch xuất phát)
-    setSbd({ so: String(1 + Math.floor(Math.random() * 99)).padStart(2, "0"), xe: 1 + Math.floor(Math.random() * 4) });
+    setSbd(
+      room
+        ? { so: String(room.sbd).padStart(2, "0"), xe: room.xe }
+        : { so: String(1 + Math.floor(Math.random() * 99)).padStart(2, "0"), xe: 1 + Math.floor(Math.random() * 4) },
+    );
     stopSpeaking();
     setShowPip(q.pip);
     setPrepSkipped(false);
     startCheck.current = new StartCheck(true);
     setChecklist(null);
     // trailer mở đầu (bay từ trên cao, mô hình tải dần) – bỏ khi xem 2D hoặc máy đặt giảm chuyển động
-    const playIntro = is3d && !reduced;
+    const playIntro = is3d && !reduced && !room; // phòng thi: vào thẳng bước chuẩn bị (giờ xuất phát đã định)
     introRef.current = { t: 0, playing: false, done: !playIntro };
     kitRef.current = { helmet: false, strap: false, mirrorL: false, mirrorR: false };
     setStage(playIntro ? "intro" : "prep");
@@ -387,11 +408,14 @@ export default function SaHinhLab() {
     setPhase("summary");
     if (!s) return;
     const f = fps.current.time > 0 ? fps.current.frames / fps.current.time : null;
-    setSummary({ stats: { ...s.stats }, faults: [...s.faults], fps: f, finishedSec: s.finishedAt, saved: null, account: signedIn.current ? null : "guest" });
-    // đã đăng nhập: lưu lượt vào tài khoản (máy chủ kiểm tra quyền lưu điểm) – song song với số liệu ẩn danh
-    if (signedIn.current && s.stats.durationSec >= 5)
+    const rm = roomRef.current;
+    setSummary({ stats: { ...s.stats }, faults: [...s.faults], fps: f, finishedSec: s.finishedAt, saved: null, account: signedIn.current || rm ? null : "guest" });
+    // phòng thi: nộp kết quả cho phòng (máy chủ lưu thêm vào tài khoản nếu được); ngoài phòng: đã đăng nhập thì lưu lượt
+    if (rm) void rm.onFinish(s.stats, s.faults).then((account) => setSummary((x) => (x ? { ...x, account } : x)));
+    else if (signedIn.current && s.stats.durationSec >= 5)
       void saveSaResult(trialId.current, s.stats, s.faults).then((account) => setSummary((x) => (x ? { ...x, account } : x)));
     else if (signedIn.current) setSummary((x) => (x ? { ...x, account: "error" } : x));
+    if (rm) return;
     if (s.stats.completed && !done.includes(s.course.drill)) {
       const next = [...done, s.course.drill];
       setDone(next);
@@ -484,6 +508,13 @@ export default function SaHinhLab() {
       window.setTimeout(() => (el.style.opacity = "0"), 160);
     };
 
+    // phòng thi: đếm ngược tới giờ xuất phát của mình
+    const roomWait = (engine: boolean) => {
+      const rm = roomRef.current;
+      if (!rm) return engine ? " · chờ hiệu lệnh" : "";
+      const left = Math.ceil((rm.startAtMs - serverNow()) / 1000);
+      return left > 0 ? ` · còn ${left} giây tới lượt bạn` : " · chờ hiệu lệnh";
+    };
     const frame = (now: number) => {
       const dt = Math.min(0.25, (now - last) / 1000);
       last = now;
@@ -542,13 +573,13 @@ export default function SaHinhLab() {
           chk.observe(c, dt);
           {
             const tick = (ok: boolean) => (ok ? "✓" : "○");
-            const text = `${tick(chk.engineOn)} Nổ máy · ${tick(chk.lookedLeft)} Ngoái trái · ${tick(chk.lookedRight)} Ngoái phải · ${tick(chk.signal === "left")} Xi nhan trái${chk.engineOn ? " · chờ hiệu lệnh" : ""}`;
+            const text = `${tick(chk.engineOn)} Nổ máy · ${tick(chk.lookedLeft)} Ngoái trái · ${tick(chk.lookedRight)} Ngoái phải · ${tick(chk.signal === "left")} Xi nhan trái${roomWait(chk.engineOn)}`;
             if (text !== checkText) {
               checkText = text;
               setChecklist(text);
             }
           }
-          if (chk.signalDue(strictRef.current)) {
+          if (roomRef.current ? serverNow() >= roomRef.current.startAtMs : chk.signalDue(strictRef.current)) {
             s.preStart = chk.result();
             s.previewLook = null;
             audio.current.bell();
@@ -723,6 +754,12 @@ export default function SaHinhLab() {
   }, [phase, device, view, useTilt, reduced, finish, assist]);
 
   // =========================================================================
+  // phòng thi: không có màn chọn bài – vào thẳng (đã bấm "Vào sân" ở trang phòng nên âm thanh được phép)
+  useEffect(() => {
+    if (room && phase === "setup") void startRun();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   if (device === "touch" && portrait && phase !== "summary") {
     return (
       <Shell>
@@ -758,6 +795,7 @@ export default function SaHinhLab() {
     );
   }
 
+  if (phase === "setup" && room) return <Shell>Đang vào sân…</Shell>;
   if (phase === "setup") {
     return (
       <Shell>
@@ -872,7 +910,8 @@ export default function SaHinhLab() {
         summary={summary}
         device={device}
         onAgain={() => setPhase("setup")}
-        next={next ? { name: next.name, go: () => (setDrill(next.id), setPhase("setup")) } : null}
+        next={next && !room ? { name: next.name, go: () => (setDrill(next.id), setPhase("setup")) } : null}
+        roomExit={room?.onExit}
       />
     );
   }
@@ -1066,7 +1105,7 @@ export default function SaHinhLab() {
           <div className="flex min-h-full items-center justify-center p-3 lg:justify-start lg:pl-8">
             <div className="grid w-full max-w-xl justify-items-center gap-2 rounded-3xl bg-cream/95 p-4 shadow-xl">
               <PrepSteps
-                strict={assist === "thi"}
+                strict={assist === "thi" || !!room}
                 muted={muted}
                 sbd={sbd}
                 onRide={(mirrors) => rideOn(false, mirrors)}
@@ -1329,11 +1368,14 @@ function SummaryView({
   device,
   onAgain,
   next,
+  roomExit,
 }: {
   summary: Summary;
   device: DeviceKind;
   onAgain: () => void;
   next: { name: string; go: () => void } | null;
+  /** Phòng thi: một lượt – thay "Chạy lại" bằng "Xem kết quả phòng" */
+  roomExit?: () => void;
 }) {
   const s = summary.stats;
   const rows: [string, string][] = [
@@ -1429,12 +1471,20 @@ function SummaryView({
             <Play className="size-5" aria-hidden /> Bài tiếp: {next.name}
           </Button>
         )}
-        <Button size="lg" variant={next ? "secondary" : "primary"} onClick={onAgain}>
-          <RotateCcw className="size-5" aria-hidden /> Chạy lại
-        </Button>
-        <LinkButton to="/sa-hinh-a1" variant="secondary" size="lg">
-          Về trang Sa hình A1
-        </LinkButton>
+        {roomExit ? (
+          <Button size="lg" onClick={roomExit}>
+            Xem kết quả cả phòng
+          </Button>
+        ) : (
+          <>
+            <Button size="lg" variant={next ? "secondary" : "primary"} onClick={onAgain}>
+              <RotateCcw className="size-5" aria-hidden /> Chạy lại
+            </Button>
+            <LinkButton to="/sa-hinh-a1" variant="secondary" size="lg">
+              Về trang Sa hình A1
+            </LinkButton>
+          </>
+        )}
       </div>
       <p className="max-w-md text-sm text-muted">{SA_DISCLAIMER}</p>
     </Shell>

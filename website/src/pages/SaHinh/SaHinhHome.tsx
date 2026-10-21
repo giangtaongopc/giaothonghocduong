@@ -1,5 +1,5 @@
 // Sa hình A1 – trang giới thiệu + chọn thiết bị. GĐ1: bản thử điều khiển (chưa có trên menu, chưa chấm theo Thông tư).
-import { Gamepad2, Keyboard, Smartphone } from "lucide-react";
+import { Gamepad2, Keyboard, Smartphone, Users } from "lucide-react";
 import { Container, LinkButton, Notice, PageHeader } from "@/components/ui";
 import { KeyGuide } from "./SaHinhLab";
 import { SA_DISCLAIMER } from "./saHinhText";
@@ -43,6 +43,14 @@ export default function SaHinhHome() {
               Chơi bằng tay cầm
             </LinkButton>
           </article>
+        </section>
+        <section className="card flex flex-wrap items-center gap-4 p-6">
+          <Users className="size-10" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl">Thi thử nhiều người</h2>
+            <p className="text-muted">Giám khảo tạo phòng, cả lớp vào bằng mã / QR, xuất phát lần lượt theo số báo danh, xem điểm từng người trên máy chiếu.</p>
+          </div>
+          <LinkButton to="/sa-hinh-a1/phong">Tạo / vào phòng thi thử</LinkButton>
         </section>
         <SaHinhHistory />
         <section className="card grid gap-3 p-6">

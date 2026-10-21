@@ -16,6 +16,9 @@ const SaHinhHome = lazy(() => import("@/pages/SaHinh/SaHinhHome"));
 const SaHinhLab = lazy(() => import("@/pages/SaHinh/SaHinhLab"));
 const SaHinhKeyboard = lazy(() => import("@/pages/SaHinh/KeyboardCheck"));
 const SaHinhExaminer = lazy(() => import("@/pages/SaHinh/SaHinhExaminer"));
+const SaRoomHome = lazy(() => import("@/pages/SaHinh/SaRoomHome"));
+const SaRoomHost = lazy(() => import("@/pages/SaHinh/SaRoomHost"));
+const SaRoomPlayer = lazy(() => import("@/pages/SaHinh/SaRoomPlayer"));
 const DriveMotorbike = lazy(() => import("@/pages/Drive/DriveMotorbike"));
 const DriveContainer = lazy(() => import("@/pages/Drive/DriveContainer"));
 const Leaderboard = lazy(() => import("@/pages/Leaderboard"));
@@ -143,6 +146,11 @@ export const router = createBrowserRouter([
       { path: "sa-hinh-a1", element: <SaHinhHome /> },
       { path: "sa-hinh-a1/thu", element: <SaHinhLab /> },
       { path: "sa-hinh-a1/giam-khao", element: <SaHinhExaminer /> },
+      // Phòng thi thử nhiều người (migration 030)
+      { path: "sa-hinh-a1/phong", element: <SaRoomHome /> },
+      { path: "sa-hinh-a1/vao/:ma", element: <SaRoomHome /> },
+      { path: "sa-hinh-a1/phong/:id/giam-khao", element: <SaRoomHost /> },
+      { path: "sa-hinh-a1/p/:id", element: <SaRoomPlayer /> },
       { path: "sa-hinh-a1/kiem-tra-ban-phim", element: <SaHinhKeyboard /> },
       { path: "choi/lai-xe/xe-may", element: <DriveMotorbike /> },
       { path: "choi/lai-xe/container", element: <DriveContainer /> },
