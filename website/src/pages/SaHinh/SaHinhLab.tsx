@@ -6,7 +6,7 @@ import { ArrowBigDown, ArrowBigLeft, ArrowBigRight, ArrowBigUp, Camera, KeyRound
 import { Button, LinkButton } from "@/components/ui";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import type { ControlCommand, DeviceKind } from "@/game/sahinh/commands";
-import { AIDS, ASSIST, type AssistLevel, CONTROL, PENALTY, PHYSICS, STEP_DT } from "@/game/sahinh/config";
+import { AIDS, ASSIST, type AssistLevel, CONTROL, PHYSICS, STEP_DT } from "@/game/sahinh/config";
 import { DRILLS, type DrillId, buildCourse, lineClearance } from "@/game/sahinh/course";
 import { frontWheel } from "@/game/sahinh/physics";
 import { GamepadAdapter, firstGamepad } from "@/game/sahinh/gamepad";
@@ -14,6 +14,7 @@ import { GAME_CODES, HoldAdapter, KEY_LABELS, type KeyAction, actionOfCode, look
 import { drawOverview } from "@/game/sahinh/render2d";
 import { type CamMode, SaScene3D, pipRect } from "@/game/sahinh/Scene3D";
 import { type FailReason, SaSession, type TrialStats } from "@/game/sahinh/session";
+import { FAULTS, type Fault, faultBasis } from "@/game/sahinh/faults";
 import { TiltReader, tiltAngle } from "@/game/sahinh/touch";
 import { SaAudio } from "@/game/sahinh/audio";
 import { hasWebGL } from "@/lib/webgl";
@@ -61,14 +62,12 @@ const vibrate = (p: number | number[]) => {
   }
 };
 
-const FAIL_TEXT: Record<FailReason, string> = {
-  score: "dưới 80 điểm",
-  offRoute: "chạy sai đường",
-  engineOff: "tắt máy khi xe đang chạy",
-};
+const failText = (r: FailReason) => (r === "DUOI_80_DIEM" ? "dưới 80 điểm" : FAULTS[r].title);
+const mmss = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
 interface Summary {
   stats: TrialStats;
+  faults: Fault[];
   fps: number | null;
   finishedSec: number | null;
   saved: boolean | null;
@@ -273,7 +272,7 @@ export default function SaHinhLab() {
     setPhase("summary");
     if (!s) return;
     const f = fps.current.time > 0 ? fps.current.frames / fps.current.time : null;
-    setSummary({ stats: { ...s.stats }, fps: f, finishedSec: s.finishedAt, saved: null });
+    setSummary({ stats: { ...s.stats }, faults: [...s.faults], fps: f, finishedSec: s.finishedAt, saved: null });
     if (s.stats.completed && !done.includes(s.course.drill)) {
       const next = [...done, s.course.drill];
       setDone(next);
@@ -391,11 +390,14 @@ export default function SaHinhLab() {
           audio.current.beep();
           vibrate(60);
           flash();
-          toast(e.points ? `Chạm vạch! −${e.points} điểm` : "Bánh xe chạm vạch!");
+          if (!e.points) toast("Bánh xe chạm vạch!");
+        } else if (e.kind === "fault") {
+          // lỗi trừ điểm: tiếng "tít" của máy chấm + điểm giảm; lỗi đình chỉ: sự kiện "fail" báo sau
+          const d = FAULTS[e.fault.code];
+          if (d.points !== null) toast(`${d.title} −${d.points} điểm`);
         } else if (e.kind === "footDown") {
           audio.current.thud();
           vibrate(120);
-          toast(`${e.reason === "stop" ? "Dừng xe quá lâu – chống chân" : "Mất thăng bằng – chạm chân"} −${PENALTY.footDown} điểm`);
         } else if (e.kind === "fall") {
           audio.current.thud();
           vibrate([80, 60, 160]);
@@ -408,7 +410,7 @@ export default function SaHinhLab() {
           finishedAtMs = now;
           if (finishTimer === undefined) finishTimer = window.setTimeout(() => void finish(), 1500);
         } else if (e.kind === "fail") {
-          toast(`TRƯỢT – ${FAIL_TEXT[e.reason]}`, "danger", 3000);
+          toast(`TRƯỢT – ${failText(e.reason)}`, "danger", 3000);
           if (finishTimer === undefined) finishTimer = window.setTimeout(() => void finish(), 1800);
         } else if (e.kind === "engine") {
           if (e.on) audio.current.crank();
@@ -988,12 +990,11 @@ function SummaryView({
   const rows: [string, string][] = [
     ["Bài tập · mức hỗ trợ", `${DRILLS.find((d) => d.id === s.drill)?.name ?? s.drill} · ${ASSIST[s.assist].label}`],
     ["Điểm", `${s.score}/100 · ${s.failed ? "TRƯỢT" : summary.finishedSec === null ? "chưa xong bài" : "ĐẠT"}`],
-    ["Kết quả", s.failed ? `Trượt: ${FAIL_TEXT[s.failReason ?? "score"]}` : summary.finishedSec === null ? "Chưa về đích" : `Về đích sau ${Math.round(summary.finishedSec)} giây`],
+    ["Kết quả", s.failed ? `Trượt: ${failText(s.failReason ?? "DUOI_80_DIEM")}` : summary.finishedSec === null ? "Chưa về đích" : `Về đích sau ${Math.round(summary.finishedSec)} giây`],
     ["Lệch khỏi đường lý tưởng (trung bình)", `${Math.round(s.routeDevCm)} cm`],
     ["Thiết bị", DEVICE_NAME[device]],
     ["Quãng đường", `${Math.round(s.distanceM)} m · nhanh nhất ${Math.round(s.maxSpeedKmh)} km/h`],
     ["Bánh xe chạm vạch", `${s.lineTouches} lần`],
-    ["Điểm bị trừ (chạm vạch, chống chân)", `${s.penaltyPoints} điểm`],
     ["Mất thăng bằng", `${s.footDowns} lần chạm chân · ${s.falls} lần đổ xe`],
     ["Còi · xi nhan · ngoái đầu", `${s.horns} · ${s.signals} · ${s.looks}`],
     ["Thời gian làm quen", s.familiarSec === null ? `chưa có đoạn ${CONTROL.familiarCleanSec} giây chạy “sạch”` : `${Math.round(s.familiarSec)} giây`],
@@ -1003,7 +1004,7 @@ function SummaryView({
     <Shell>
       <p className="text-sm font-bold uppercase tracking-wide text-muted">Sa hình A1 · Bản thử</p>
       <h1 className="text-2xl">Kết quả lượt chạy</h1>
-      <p className="max-w-md text-sm text-muted">Bản thử: 100 điểm cho cả 4 bài; chạm vạch, chống chân trừ 5 điểm / lần; dưới 80 điểm, chạy sai đường hoặc tắt máy khi đang chạy là trượt. Đổ xe chưa tính.</p>
+      <p className="max-w-md text-sm text-muted">Điểm sát hạch mô phỏng: 100 điểm cho cả 4 bài, đạt từ 80 điểm. Đổ xe và xi nhan trong sân chưa chấm.</p>
       <dl className="card grid w-full max-w-lg gap-1 p-4 text-left text-sm">
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between gap-3 border-b border-line py-1 last:border-0">
@@ -1012,6 +1013,30 @@ function SummaryView({
           </div>
         ))}
       </dl>
+      <section className="card grid w-full max-w-lg gap-2 p-4 text-left text-sm">
+        <h2 className="text-base">Các lỗi ({summary.faults.length})</h2>
+        {summary.faults.length === 0 ? (
+          <p className="text-muted">Không có lỗi nào.</p>
+        ) : (
+          <ol className="grid gap-2">
+            {summary.faults.map((f, i) => {
+              const d = FAULTS[f.code];
+              return (
+                <li key={i} className="grid gap-0.5 border-b border-line pb-2 last:border-0">
+                  <div className="flex justify-between gap-3 font-bold">
+                    <span>
+                      {mmss(f.t)} · {d.title}
+                    </span>
+                    <span className={f.points === null ? "text-danger" : ""}>{f.points === null ? "Đình chỉ" : `−${f.points}`}</span>
+                  </div>
+                  <p className="text-muted">{d.text}</p>
+                  <p className="text-xs text-muted">Căn cứ: {faultBasis(d)}</p>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </section>
       <p className="text-sm">
         {summary.saved === null
           ? "Đang gửi số liệu ẩn danh…"

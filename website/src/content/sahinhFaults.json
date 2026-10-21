@@ -1,0 +1,101 @@
+{
+  "_ghi_chu": "Bảng lỗi bài sát hạch số 1 hạng A1 (sa hình). Mục và số điểm lấy theo đặc tả do nhóm dự án cung cấp (Doc/promptchedoxahinha1, mục 6: Thông tư 108/2026/TT-BCA, Phụ lục I, mục B.III) – CHƯA đối chiếu nguyên văn văn bản gốc nên excerpt / checked_date / reviewer để trống. points: số điểm trừ mỗi lần; null = ĐÌNH CHỈ (trượt, kết thúc lượt ngay). Mục type 'safety_skill' là quy tắc riêng của trò chơi do nhóm dự án chốt (21/10). Đổ xe (mục 4.5) tạm chưa chấm theo quyết định của nhóm dự án. Kiểm tra: npm run check:content",
+  "items": [
+    {
+      "code": "KHONG_CHINH_GUONG",
+      "clause": "3.1",
+      "points": 5,
+      "title": "Không chỉnh gương chiếu hậu trước khi xuất phát",
+      "text": "Trước khi xuất phát phải chỉnh hai gương để nhìn thấy phía sau bên trái và bên phải.",
+      "basis": { "type": "law", "document": "Thông tư 108/2026/TT-BCA", "issuer": "Bộ Công an", "article": "Phụ lục I, mục B.III", "clause": "3.1", "excerpt": null, "url": null, "checked_date": null, "reviewer": null }
+    },
+    {
+      "code": "XI_NHAN_SAI_VI_TRI",
+      "clause": "3.2",
+      "points": 5,
+      "title": "Không bật, không tắt xi nhan tại vị trí quy định",
+      "text": "Bật xi nhan trái khi chờ hiệu lệnh xuất phát; có hiệu lệnh thì tắt xi nhan rồi mới đi.",
+      "basis": { "type": "law", "document": "Thông tư 108/2026/TT-BCA", "issuer": "Bộ Công an", "article": "Phụ lục I, mục B.III", "clause": "3.2", "excerpt": null, "url": null, "checked_date": null, "reviewer": null }
+    },
+    {
+      "code": "DE_VACH_GIOI_HAN",
+      "clause": "3.3",
+      "points": 5,
+      "title": "Bánh xe đè vạch giới hạn hình sát hạch",
+      "text": "Bánh xe chạm lên vạch kẻ hai bên đường đi của hình. Đi chậm, nhìn xa về phía trước để giữ xe giữa làn.",
+      "basis": { "type": "law", "document": "Thông tư 108/2026/TT-BCA", "issuer": "Bộ Công an", "article": "Phụ lục I, mục B.III", "clause": "3.3", "excerpt": null, "url": null, "checked_date": null, "reviewer": null }
+    },
+    {
+      "code": "DE_VACH_CAN",
+      "clause": "3.4",
+      "points": 5,
+      "title": "Bánh xe đè vạch cản",
+      "text": "Bánh xe chạm lên vạch cản trong đường có vạch cản. Lượn sớm, vòng rộng qua đầu vạch cản.",
+      "basis": { "type": "law", "document": "Thông tư 108/2026/TT-BCA", "issuer": "Bộ Công an", "article": "Phụ lục I, mục B.III", "clause": "3.4", "excerpt": null, "url": null, "checked_date": null, "reviewer": null }
+    },
+    {
+      "code": "CHAM_CHAN",
+      "clause": "3.5",
+      "points": 5,
+      "title": "Chạm chân xuống đất",
+      "text": "Xe dừng hẳn giữa sân quá 1 giây hoặc mất thăng bằng phải chống chân. Giữ ga đều, không đi quá chậm.",
+      "basis": { "type": "law", "document": "Thông tư 108/2026/TT-BCA", "issuer": "Bộ Công an", "article": "Phụ lục I, mục B.III", "clause": "3.5", "excerpt": null, "url": null, "checked_date": null, "reviewer": null }
+    },
+    {
+      "code": "CHET_MAY",
+      "clause": "3.6",
+      "points": 5,
+      "title": "Xe bị chết máy",
+      "text": "Máy tắt vì đi số cao mà tốc độ quá thấp. Xuống số trước khi xe chậm lại.",
+      "basis": { "type": "law", "document": "Thông tư 108/2026/TT-BCA", "issuer": "Bộ Công an", "article": "Phụ lục I, mục B.III", "clause": "3.6", "excerpt": null, "url": null, "checked_date": null, "reviewer": null }
+    },
+    {
+      "code": "LAI_MOT_TAY",
+      "clause": "3.7",
+      "points": 5,
+      "title": "Lái xe bằng một tay",
+      "text": "Buông một tay khỏi tay lái khi xe đang chạy. Luôn giữ cả hai tay trên tay lái.",
+      "basis": { "type": "law", "document": "Thông tư 108/2026/TT-BCA", "issuer": "Bộ Công an", "article": "Phụ lục I, mục B.III", "clause": "3.7", "excerpt": null, "url": null, "checked_date": null, "reviewer": null }
+    },
+    {
+      "code": "QUA_THOI_GIAN",
+      "clause": "3.8",
+      "points": 5,
+      "title": "Quá thời gian 03 phút (cứ quá 15 giây)",
+      "text": "Bài thi phải xong trong 3 phút; quá giờ thì cứ mỗi 15 giây bị trừ thêm.",
+      "basis": { "type": "law", "document": "Thông tư 108/2026/TT-BCA", "issuer": "Bộ Công an", "article": "Phụ lục I, mục B.III", "clause": "3.8", "excerpt": null, "url": null, "checked_date": null, "reviewer": null }
+    },
+    {
+      "code": "KHONG_NGOAI_DAU",
+      "clause": "4.1",
+      "points": null,
+      "title": "Không ngoái đầu quan sát phía sau trái, phía sau phải trước khi xuất phát",
+      "text": "Trước khi xuất phát phải quay đầu qua vai nhìn phía sau bên trái và bên phải – gương không thấy hết điểm mù.",
+      "basis": { "type": "law", "document": "Thông tư 108/2026/TT-BCA", "issuer": "Bộ Công an", "article": "Phụ lục I, mục B.III", "clause": "4.1", "excerpt": null, "url": null, "checked_date": null, "reviewer": null }
+    },
+    {
+      "code": "KHONG_DOI_MU",
+      "clause": "4.2",
+      "points": null,
+      "title": "Không đội mũ bảo hiểm hoặc không cài quai",
+      "text": "Phải đội mũ bảo hiểm và cài quai đúng cách trước khi lên xe.",
+      "basis": { "type": "law", "document": "Thông tư 108/2026/TT-BCA", "issuer": "Bộ Công an", "article": "Phụ lục I, mục B.III", "clause": "4.2", "excerpt": null, "url": null, "checked_date": null, "reviewer": null }
+    },
+    {
+      "code": "SAI_TRINH_TU",
+      "clause": "4.3",
+      "points": null,
+      "title": "Đi không đúng trình tự (chạy sai đường)",
+      "text": "Xe đi lệch xa khỏi lộ trình của bài, đi ngược chiều hoặc bỏ qua hình. Đi theo mũi tên trên sân.",
+      "basis": { "type": "law", "document": "Thông tư 108/2026/TT-BCA", "issuer": "Bộ Công an", "article": "Phụ lục I, mục B.III", "clause": "4.3", "excerpt": null, "url": null, "checked_date": null, "reviewer": null }
+    },
+    {
+      "code": "TAT_MAY_KHI_CHAY",
+      "clause": "Trò chơi",
+      "points": null,
+      "title": "Tắt máy khi xe đang chạy",
+      "text": "Tắt máy lúc xe còn đang lăn bánh rất nguy hiểm. Dừng hẳn xe ở ô kết thúc rồi mới tắt máy.",
+      "basis": { "type": "safety_skill", "document": null, "issuer": null, "article": null, "clause": null, "excerpt": null, "url": null, "checked_date": null, "reviewer": null }
+    }
+  ]
+}

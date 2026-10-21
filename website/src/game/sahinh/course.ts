@@ -323,6 +323,24 @@ export function distToLines(course: Course, x: number, y: number): number {
   return Math.sqrt(best);
 }
 
+/** Bánh xe đang chạm VẠCH CẢN (để tách lỗi đè vạch cản với đè vạch giới hạn). */
+export function onObstacle(course: Course, x: number, y: number): boolean {
+  const pad = course.lineHalf + course.tireHalf;
+  for (const pl of course.obstacles)
+    for (let i = 1; i < pl.length; i++) {
+      const a = pl[i - 1];
+      const b = pl[i];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len2 = dx * dx + dy * dy;
+      const t = len2 > 0 ? clamp(((x - a.x) * dx + (y - a.y) * dy) / len2, 0, 1) : 0;
+      const px = a.x + t * dx - x;
+      const py = a.y + t * dy - y;
+      if (px * px + py * py <= pad * pad) return true;
+    }
+  return false;
+}
+
 /** Bánh xe (dải rộng tireWidth) chạm vạch (rộng lineWidth). */
 export const wheelOnLine = (course: Course, x: number, y: number) => distToLines(course, x, y) <= course.lineHalf + course.tireHalf;
 export const onBumps = (course: Course, x: number, y: number) => course.bumps.some((r) => inRect(r, x, y));

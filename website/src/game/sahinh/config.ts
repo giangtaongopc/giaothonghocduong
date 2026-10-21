@@ -85,7 +85,9 @@ export const AUTO_THROTTLE = { curve: 0.42, straight: 0.55, slow: 0.42 };
  * bị trừ điểm – footDown = 5 là số TẠM, chờ người dùng xác nhận; CHẠY SAI ĐƯỜNG (lệch lộ trình quá offRouteM mét liên
  * tục offRouteSec giây) = TRƯỢT; TẮT MÁY khi xe đang chạy = TRƯỢT; đổ xe tạm bỏ qua (không trừ).
  */
-export const PENALTY = { startScore: 100, passScore: 80, lineTouch: 5, footDown: 5, penaltyGapSec: 1, offRouteM: 3, offRouteSec: 1.5 };
+export const PENALTY = { startScore: 100, passScore: 80, penaltyGapSec: 1, offRouteM: 3, offRouteSec: 1.5, timeLimitSec: 180, overtimeStepSec: 15 };
+// Số điểm từng lỗi + căn cứ: src/content/sahinhFaults.json (faults.ts). timeLimitSec / overtimeStepSec: mục 3.8 – quá 03 phút
+// thì cứ mỗi 15 giây trọn vẹn trừ một lần (chỉ tính ở "Cả bài").
 
 /** Hỗ trợ canh vạch (mục 3) */
 export const AIDS = {

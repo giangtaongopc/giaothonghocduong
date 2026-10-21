@@ -286,6 +286,26 @@ describe("sân + bài tập làm quen (đặc tả nâng cấp mục 4, 5)", () 
     expect(t2.drain().some((e) => e.kind === "fail")).toBe(true);
   });
 
+  it("bảng lỗi: đè vạch cản ≠ đè vạch giới hạn; quá 03 phút cứ 15 giây −5; lỗi ghi mã + thời điểm + vị trí", () => {
+    const sl = EXAM_COURSE.slalom;
+    const s = new SaSession(course, "keyboard");
+    const bar = course.obstacles[0];
+    s.bike.x = bar[0].x;
+    s.bike.y = (bar[0].y + bar[1].y) / 2; // giữa vạch cản đầu tiên
+    s.bike.heading = PI / 2;
+    run(s, both({}), 0.3);
+    expect(s.faults[0]).toMatchObject({ code: "DE_VACH_CAN", points: 5 });
+    expect(s.faults[0].x).toBeCloseTo(bar[0].x, 0);
+    expect(sl.bars.length).toBeGreaterThan(0);
+    const o = new SaSession(course, "keyboard");
+    run(o, both({}), 180 + 31); // đứng yên trong ô xuất phát: không chống chân, chỉ quá giờ
+    expect(o.faults.map((f) => f.code)).toEqual(["QUA_THOI_GIAN", "QUA_THOI_GIAN"]);
+    expect(o.stats.score).toBe(90);
+    const d = new SaSession(buildCourse("so8"), "keyboard");
+    run(d, both({}), 200); // bài tập nhỏ: không tính quá giờ
+    expect(d.faults.length).toBe(0);
+  });
+
   it("báo gần vạch: xe giữa làn đường thẳng (hướng tây) cách đều hai vạch, vạch phía bắc ở bên phải", () => {
     const st = EXAM_COURSE.straight;
     const b = { x: 0, y: st.y, heading: -PI / 2 };
@@ -316,14 +336,14 @@ describe("bàn phím: ga giữ / buông, lái mượt", () => {
     const s = new SaSession(buildCourse("thang"), "keyboard");
     run(s, both({ throttle: 0.5 }), 3);
     run(s, both({ throttle: 0.5, engine: false }), 0.1);
-    expect(s.stats).toMatchObject({ failed: true, failReason: "engineOff" });
+    expect(s.stats).toMatchObject({ failed: true, failReason: "TAT_MAY_KHI_CHAY" });
     const o = new SaSession(buildCourse("thang"), "keyboard", { assist: "thi" });
     run(o, both({ throttle: 0.5 }), 2);
     o.bike.y += 6; // văng xa khỏi lộ trình
     run(o, both({ throttle: 0.5 }), 1);
     expect(o.stats.failed).toBe(false);
     run(o, both({ throttle: 0.5 }), 1);
-    expect(o.stats).toMatchObject({ failed: true, failReason: "offRoute" });
+    expect(o.stats).toMatchObject({ failed: true, failReason: "SAI_TRINH_TU" });
   });
 
   it("máy tắt thì xe không chạy dù có lệnh ga; nổ máy mới chạy; sự kiện nổ / tắt máy", () => {

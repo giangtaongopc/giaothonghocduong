@@ -139,9 +139,29 @@ export function checkDieu27(): ContentIssue[] {
   return issues;
 }
 
+export const SAHINH_FAULTS_PATH = fileURLToPath(new URL("../src/content/sahinhFaults.json", import.meta.url));
+
+/** Bảng lỗi Sa hình A1: như lời giải thích lỗi + mỗi mục có points (số > 0, hoặc null = đình chỉ) và clause. */
+export function checkSahinhFaultsFile(path: string = SAHINH_FAULTS_PATH): ContentIssue[] {
+  let data: unknown;
+  try {
+    data = JSON.parse(readFileSync(path, "utf8"));
+  } catch (e) {
+    return [{ level: "error", code: "(sahinhFaults)", message: `Không đọc được ${path}: ${(e as Error).message}` }];
+  }
+  const issues = checkFeedback(data).map((i) => ({ ...i, code: `SAHINH_${i.code}` }));
+  const items = ((data as { items?: unknown[] }).items ?? []) as Record<string, unknown>[];
+  for (const it of items) {
+    const code = `SAHINH_${String(it.code)}`;
+    if (!(it.points === null || (typeof it.points === "number" && it.points > 0))) issues.push({ level: "error", code, message: "points phải là số > 0 hoặc null (đình chỉ)." });
+    if (!str(it.clause)) issues.push({ level: "error", code, message: "Thiếu clause (mục trong Thông tư / 'Trò chơi')." });
+  }
+  return issues;
+}
+
 /** Mọi kiểm tra căn cứ nội dung trong mã nguồn. */
 export function checkAllContent(): ContentIssue[] {
-  return [...checkFeedbackFile(), ...checkDieu27()];
+  return [...checkFeedbackFile(), ...checkDieu27(), ...checkSahinhFaultsFile()];
 }
 
 export function formatIssues(issues: readonly ContentIssue[]): string {
