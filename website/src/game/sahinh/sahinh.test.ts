@@ -245,7 +245,7 @@ describe("sân + bài tập làm quen (đặc tả nâng cấp mục 4, 5)", () 
     for (const p of r) expect(distToLines(course, p.x, p.y)).toBeGreaterThan(course.lineHalf + course.tireHalf + 0.15);
   });
 
-  it("hình số 8: chạm vạch trừ 5 điểm / lần (đè liên tục, hai bánh cùng lúc chỉ tính một lần); đường thẳng chưa trừ", () => {
+  it("chạm vạch trừ 5 điểm / lần ở mọi bài (đè liên tục, hai bánh cùng lúc chỉ tính một lần); 100 điểm cả bài, dưới 80 là trượt", () => {
     const f = EXAM_COURSE.figure8;
     const s = new SaSession(buildCourse("so8"), "keyboard");
     s.bike.x = f.x;
@@ -260,8 +260,18 @@ describe("sân + bài tập làm quen (đặc tả nâng cấp mục 4, 5)", () 
     t2.bike.y = st.y + st.width / 2;
     t2.bike.heading = -PI / 2;
     run(t2, both({}), 0.5);
-    expect(t2.stats.lineTouches).toBeGreaterThan(0);
-    expect(t2.stats.penaltyPoints).toBe(0);
+    expect(t2.stats.penaltyPoints).toBe(5);
+    expect(t2.stats.score).toBe(95);
+    // chạm thêm: 80 điểm vẫn đạt, 75 điểm là trượt
+    for (let i = 0; i < 4; i++) {
+      t2.bike.y = st.y;
+      run(t2, both({}), 1.1);
+      t2.bike.y = st.y + st.width / 2;
+      run(t2, both({}), 0.2);
+      if (i === 2) expect(t2.stats).toMatchObject({ score: 80, failed: false });
+    }
+    expect(t2.stats).toMatchObject({ score: 75, failed: true });
+    expect(t2.drain().some((e) => e.kind === "fail")).toBe(true);
   });
 
   it("báo gần vạch: xe giữa làn đường thẳng (hướng tây) cách đều hai vạch, vạch phía bắc ở bên phải", () => {

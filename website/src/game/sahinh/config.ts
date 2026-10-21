@@ -77,10 +77,11 @@ export const ASSIST: Record<AssistLevel, { label: string; hint: string; balance:
 export const AUTO_THROTTLE = { curve: 0.42, straight: 0.55, slow: 0.42 };
 
 /**
- * TRỪ ĐIỂM (bản đầu, trước GĐ2): người dùng chốt 21/10 – bài hình số 8 bánh xe chạm vạch trừ 5 điểm mỗi lần. Hai bánh
- * cùng đè một chỗ trong penaltyGapSec giây chỉ tính một lần. Các lỗi khác chờ GĐ2 (chấm theo Thông tư).
+ * CHẤM ĐIỂM (bản đầu, trước GĐ2) – người dùng chốt 21/10: 100 điểm cho CẢ 4 BÀI; bánh xe chạm vạch (bài nào cũng vậy)
+ * trừ 5 điểm / lần; dưới 80 điểm là TRƯỢT, kết thúc lượt ngay. Hai bánh cùng đè một chỗ trong penaltyGapSec giây chỉ
+ * tính một lần. Các lỗi khác (chống chân, đổ xe, đi sai hình…) chờ GĐ2 (chấm theo Thông tư).
  */
-export const PENALTY = { figure8LineTouch: 5, penaltyGapSec: 1 };
+export const PENALTY = { startScore: 100, passScore: 80, lineTouch: 5, penaltyGapSec: 1 };
 
 /** Hỗ trợ canh vạch (mục 3) */
 export const AIDS = {

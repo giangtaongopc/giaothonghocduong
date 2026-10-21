@@ -401,6 +401,9 @@ export default function SaHinhLab() {
           toast(`Về đích! ${Math.round(e.sec)} giây`, "ok", 3000);
           finishedAtMs = now;
           if (finishTimer === undefined) finishTimer = window.setTimeout(() => void finish(), 1500);
+        } else if (e.kind === "fail") {
+          toast(`TRƯỢT – còn ${e.score} điểm (dưới 80)`, "danger", 3000);
+          if (finishTimer === undefined) finishTimer = window.setTimeout(() => void finish(), 1800);
         } else if (e.kind === "engine") {
           if (e.on) audio.current.crank();
           else if (s.finishedAt !== null && finishTimer === undefined) finishTimer = window.setTimeout(() => void finish(), 900);
@@ -453,7 +456,7 @@ export default function SaHinhLab() {
       if (H.horn) H.horn.style.opacity = s.horn ? "1" : "0.25";
       if (H.look) H.look.textContent = s.looking ? (s.looking === "left" ? "◀ Đang ngoái trái" : "Đang ngoái phải ▶") : "";
       if (H.gear) H.gear.textContent = aids.autoThrottle ? "Ga tự động" : device === "gamepad" ? "" : `Ga ${Math.round(hold.current.throttle * 100)}%`;
-      if (H.gear && s.stats.penaltyPoints > 0) H.gear.textContent = `${H.gear.textContent ? `${H.gear.textContent} · ` : ""}Trừ ${s.stats.penaltyPoints} điểm`;
+      if (H.gear) H.gear.textContent = `${H.gear.textContent ? `${H.gear.textContent} · ` : ""}Điểm ${s.stats.score}/100`;
       // BÁO GẦN VẠCH: hai thanh khoảng cách trái / phải + bíp nhanh dần + rung nhẹ (Android)
       if (aids.nearLine && goRef.current) {
         const c = lineClearance(s.course, [frontWheel(s.bike, s.params), s.bike], s.bike.heading);
@@ -978,12 +981,13 @@ function SummaryView({
   const s = summary.stats;
   const rows: [string, string][] = [
     ["Bài tập · mức hỗ trợ", `${DRILLS.find((d) => d.id === s.drill)?.name ?? s.drill} · ${ASSIST[s.assist].label}`],
-    ["Kết quả", summary.finishedSec === null ? "Chưa về đích" : `Về đích sau ${Math.round(summary.finishedSec)} giây`],
+    ["Điểm", `${s.score}/100 · ${s.failed ? "TRƯỢT (dưới 80)" : summary.finishedSec === null ? "chưa xong bài" : "ĐẠT"}`],
+    ["Kết quả", s.failed ? "Dừng giữa chừng vì dưới 80 điểm" : summary.finishedSec === null ? "Chưa về đích" : `Về đích sau ${Math.round(summary.finishedSec)} giây`],
     ["Lệch khỏi đường lý tưởng (trung bình)", `${Math.round(s.routeDevCm)} cm`],
     ["Thiết bị", DEVICE_NAME[device]],
     ["Quãng đường", `${Math.round(s.distanceM)} m · nhanh nhất ${Math.round(s.maxSpeedKmh)} km/h`],
     ["Bánh xe chạm vạch", `${s.lineTouches} lần`],
-    ["Điểm bị trừ (chạm vạch hình số 8)", `${s.penaltyPoints} điểm`],
+    ["Điểm bị trừ (chạm vạch, 5 điểm / lần)", `${s.penaltyPoints} điểm`],
     ["Mất thăng bằng", `${s.footDowns} lần chạm chân · ${s.falls} lần đổ xe`],
     ["Còi · xi nhan · ngoái đầu", `${s.horns} · ${s.signals} · ${s.looks}`],
     ["Thời gian làm quen", s.familiarSec === null ? `chưa có đoạn ${CONTROL.familiarCleanSec} giây chạy “sạch”` : `${Math.round(s.familiarSec)} giây`],
@@ -993,7 +997,7 @@ function SummaryView({
     <Shell>
       <p className="text-sm font-bold uppercase tracking-wide text-muted">Sa hình A1 · Bản thử</p>
       <h1 className="text-2xl">Kết quả lượt chạy</h1>
-      <p className="max-w-md text-sm text-muted">Bản thử CHƯA chấm điểm theo Thông tư – chỉ để thầy cô xem cách điều khiển có dễ dùng không.</p>
+      <p className="max-w-md text-sm text-muted">Bản thử: 100 điểm cho cả 4 bài, mỗi lần chạm vạch trừ 5 điểm, dưới 80 điểm là trượt. Các lỗi khác chưa tính điểm.</p>
       <dl className="card grid w-full max-w-lg gap-1 p-4 text-left text-sm">
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between gap-3 border-b border-line py-1 last:border-0">

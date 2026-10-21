@@ -47,6 +47,7 @@ export type SessionEvent =
   | { kind: "signal"; signal: Signal }
   | { kind: "section"; id: 1 | 2 | 3 | 4 | null; name: string | null }
   | { kind: "finish"; sec: number }
+  | { kind: "fail"; sec: number; score: number }
   | { kind: "engine"; on: boolean };
 
 /** Số liệu buổi thử (đặc tả GĐ1) – ẩn danh, không có tên / tài khoản. Bàn phím / nút bấm: không có lỗi "một tay". */
@@ -62,8 +63,11 @@ export interface TrialStats {
   footDowns: number;
   falls: number;
   lineTouches: number;
-  /** Điểm bị trừ (hiện chỉ có: chạm vạch ở hình số 8, 5 điểm / lần) */
+  /** Điểm bị trừ (hiện chỉ có: chạm vạch, 5 điểm / lần) và điểm còn lại (100 – trừ) */
   penaltyPoints: number;
+  score: number;
+  /** Dưới 80 điểm: trượt, kết thúc lượt */
+  failed: boolean;
   horns: number;
   signals: number;
   looks: number;
@@ -141,6 +145,8 @@ export class SaSession {
       falls: 0,
       lineTouches: 0,
       penaltyPoints: 0,
+      score: PENALTY.startScore,
+      failed: false,
       horns: 0,
       signals: 0,
       looks: 0,
@@ -311,15 +317,19 @@ export class SaSession {
     if (on && !this.touching[wheel]) {
       if (this.t - this.touchEnd[wheel] >= CONTROL.lineRetouchSec) {
         this.stats.lineTouches += 1;
-        // hình số 8 (cả bài: đang ở bài 1; bài tập vòng tròn / số 8): trừ điểm, hai bánh đè cùng lúc chỉ tính một lần
-        const in8 = this.section === 1 || this.course.drill === "tron" || this.course.drill === "so8";
+        // trừ điểm (hai bánh đè cùng lúc chỉ tính một lần); dưới 80 điểm là trượt – kết thúc lượt
         let points = 0;
-        if (in8 && this.t - this.lastPenaltyAt >= PENALTY.penaltyGapSec) {
-          points = PENALTY.figure8LineTouch;
+        if (this.finishedAt === null && !this.stats.failed && this.t - this.lastPenaltyAt >= PENALTY.penaltyGapSec) {
+          points = PENALTY.lineTouch;
           this.lastPenaltyAt = this.t;
           this.stats.penaltyPoints += points;
+          this.stats.score = Math.max(0, PENALTY.startScore - this.stats.penaltyPoints);
         }
         this.emit({ kind: "lineTouch", wheel, points });
+        if (points && this.stats.score < PENALTY.passScore) {
+          this.stats.failed = true;
+          this.emit({ kind: "fail", sec: this.t, score: this.stats.score });
+        }
       }
     } else if (!on && this.touching[wheel]) this.touchEnd[wheel] = this.t;
     this.touching[wheel] = on;
