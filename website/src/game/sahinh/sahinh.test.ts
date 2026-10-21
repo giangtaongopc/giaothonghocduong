@@ -402,9 +402,11 @@ describe("bàn phím: ga giữ / buông, lái mượt", () => {
     };
     expect(top(1)).toBeCloseTo(PHYSICS.gearMax[1], 1);
     expect(top(3)).toBeGreaterThan(top(2));
+    const still = new SaSession(buildCourse("thang"), "keyboard", { assist: "luyen" });
+    run(still, both({ throttle: 0, gear: 4 }), 5); // đứng yên ở số 4, không ga: ly hợp nhả, không chết máy
+    expect(still.faults.length).toBe(0);
     const s = new SaSession(buildCourse("thang"), "keyboard", { assist: "luyen" });
-    run(s, both({ throttle: 1, gear: 2 }), 3);
-    run(s, both({ throttle: 0, gear: 3 }), 6); // lên số 3 rồi buông ga – xe chậm dần dưới mức của số 3
+    run(s, both({ throttle: 1, gear: 3 }), 2); // đứng yên vào số 3 rồi rồ ga – máy ì, chết máy
     expect(s.faults[0].code).toBe("CHET_MAY"); // (xe trôi tới dừng hẳn sau đó thì còn tính chạm chân)
     expect(s.faults.filter((f) => f.code === "CHET_MAY").length).toBe(1);
     expect(s.stalled).toBe(true);

@@ -470,7 +470,10 @@ export default function SaHinhLab() {
       if (H.sigR) H.sigR.style.opacity = s.signal === "right" && blink ? "1" : "0.25";
       if (H.horn) H.horn.style.opacity = s.horn ? "1" : "0.25";
       if (H.look) H.look.textContent = s.looking ? (s.looking === "left" ? "◀ Đang ngoái trái" : "Đang ngoái phải ▶") : "";
-      if (H.gear) H.gear.textContent = aids.autoThrottle ? "Ga tự động" : device === "gamepad" ? (pad.current.gear > 0 ? `Số ${pad.current.gear}` : "") : `${hold.current.gear > 0 ? `Số ${hold.current.gear} · ` : ""}Ga ${Math.round(hold.current.throttle * 100)}%`;
+      if (H.gear) H.gear.textContent = aids.autoThrottle ? "Ga tự động" : device === "gamepad" ? "" : `Ga ${Math.round(hold.current.throttle * 100)}%`;
+      const gearNow = aids.autoThrottle ? 0 : device === "gamepad" ? pad.current.gear : hold.current.gear;
+      if (H.gearBox) H.gearBox.style.display = gearNow > 0 ? "" : "none";
+      if (H.gearBig) H.gearBig.textContent = String(gearNow);
       if (H.gear) H.gear.textContent = `${H.gear.textContent ? `${H.gear.textContent} · ` : ""}Điểm ${s.stats.score}/100`;
       // BÁO GẦN VẠCH: hai thanh khoảng cách trái / phải + bíp nhanh dần + rung nhẹ (Android)
       if (aids.nearLine && goRef.current) {
@@ -685,15 +688,24 @@ export default function SaHinhLab() {
 
       {/* HUD */}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 text-white">
-        <div className="rounded-xl bg-ink/75 px-3 py-1.5 tabular-nums">
-          <span ref={(el) => void (hud.current.speed = el)} className="text-2xl font-extrabold">
-            0
-          </span>{" "}
-          km/h · <span ref={(el) => void (hud.current.time = el)}>0:00</span>
-          <div className="mt-1 h-2 w-28 overflow-hidden rounded-full bg-white/25" title="Chòng chành">
-            <div ref={(el) => void (hud.current.balance = el)} className="h-full w-0 rounded-full" />
+        <div className="flex items-stretch gap-2 rounded-xl bg-ink/75 px-3 py-1.5 tabular-nums">
+          <div>
+            <span ref={(el) => void (hud.current.speed = el)} className="text-2xl font-extrabold">
+              0
+            </span>{" "}
+            km/h · <span ref={(el) => void (hud.current.time = el)}>0:00</span>
+            <div className="mt-1 h-2 w-28 overflow-hidden rounded-full bg-white/25" title="Chòng chành">
+              <div ref={(el) => void (hud.current.balance = el)} className="h-full w-0 rounded-full" />
+            </div>
+            <span className="text-[11px] opacity-80">Chòng chành</span>
           </div>
-          <span className="text-[11px] opacity-80">Chòng chành</span>
+          {/* xe số: số đang cài – to, dễ nhìn */}
+          <div ref={(el) => void (hud.current.gearBox = el)} className="grid min-w-12 place-items-center rounded-lg bg-primary px-2 text-ink" aria-label="Số đang cài">
+            <span className="text-[10px] font-bold leading-none">SỐ</span>
+            <span ref={(el) => void (hud.current.gearBig = el)} className="text-4xl font-extrabold leading-none">
+              1
+            </span>
+          </div>
         </div>
         <div className="flex flex-col items-center gap-1">
           <span ref={(el) => void (hud.current.section = el)} className="rounded-lg bg-ink/75 px-3 py-1 text-sm font-extrabold empty:hidden" />

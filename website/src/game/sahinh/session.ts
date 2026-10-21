@@ -344,9 +344,11 @@ export class SaSession {
       this.addFault("LAI_MOT_TAY");
     } else if (r === "clear") this.emit({ kind: "oneHandClear" });
 
-    // ---- Chết máy (xe số): đi số cao mà chậm quá, không phanh, liên tục stallSec giây ----
+    // ---- Chết máy (xe số, ly hợp tự động): CÓ GA (máy gánh tải) mà số cao quá so với tốc độ, không phanh, liên tục
+    //      stallSec giây. Đứng yên không ga thì không chết máy (ly hợp nhả) – người dùng góp ý 21/10 ----
     const g = cmd.gear ?? 0;
-    const lugging = this.engineOn && g > 0 && b.v < this.params.gearStall[g] && cmd.frontBrake === 0 && cmd.rearBrake === 0;
+    const loaded = cmd.throttle > 0.05 && cmd.throttle * this.params.gearMax[g] - b.v > 0.5;
+    const lugging = this.engineOn && g > 0 && loaded && b.v < this.params.gearStall[g] && cmd.frontBrake === 0 && cmd.rearBrake === 0;
     this.lugFor = lugging ? this.lugFor + dt : 0;
     if (this.lugFor >= this.params.stallSec) {
       this.lugFor = 0;
