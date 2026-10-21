@@ -567,7 +567,7 @@ describe("quy trình trước xuất phát (đặc tả nâng cấp mục 6)", (
   const wait = (c: StartCheck, cmd: Partial<ControlCommand>, sec: number) => {
     for (let i = 0; i < Math.round(sec / STEP_DT); i++) c.observe(both(cmd), STEP_DT);
   };
-  it("thứ tự nào cũng được: ngoái đầu trước khi nổ máy vẫn tính; chưa nổ máy thì chưa có hiệu lệnh; Thi thật: hiệu lệnh sau signalDelayThi giây", () => {
+  it("thứ tự nào cũng được: ngoái đầu trước khi nổ máy vẫn tính; chưa nổ máy thì chưa có hiệu lệnh; Thi thật chưa đủ bước: hiệu lệnh sau signalDelayThi giây", () => {
     const c = new StartCheck(true);
     wait(c, { engine: false, look: "left" }, 1);
     expect(c.lookedLeft).toBe(true);
@@ -596,13 +596,17 @@ describe("quy trình trước xuất phát (đặc tả nâng cấp mục 6)", (
         assist: "thi",
         preStart: { enforce: true, mirrors: true, lookedLeft: true, lookedRight: true, signalAtGo: "left", ...pre },
       });
-      run(s, both({ throttle: 0.6, signal }), 2);
+      run(s, both({ throttle: 0.6, signal }), 4);
       return s;
     };
     expect(go({}).faults).toEqual([]);
     const noLook = go({ lookedRight: false });
     expect(noLook.stats).toMatchObject({ failed: true, failReason: "KHONG_NGOAI_DAU" });
-    expect(go({}, "left").faults.map((f) => f.code)).toEqual(["XI_NHAN_SAI_VI_TRI"]);
+    expect(go({}, "left").faults.map((f) => f.code)).toEqual(["XI_NHAN_SAI_VI_TRI"]); // không tắt xi nhan, ra khỏi ô xuất phát
+    const offLate = new SaSession(buildCourse("thang"), "keyboard", { assist: "thi", preStart: { enforce: true, mirrors: true, lookedLeft: true, lookedRight: true, signalAtGo: "left" } });
+    run(offLate, both({ throttle: 0.6, signal: "left" }), 0.8); // vừa lăn bánh còn bật xi nhan
+    run(offLate, both({ throttle: 0.6 }), 3); // tắt trước khi ra khỏi ô: không lỗi
+    expect(offLate.faults).toEqual([]);
     expect(go({ signalAtGo: "off" }).faults.map((f) => f.code)).toEqual(["XI_NHAN_SAI_VI_TRI"]);
     expect(go({ mirrors: false }).stats.score).toBe(95);
     // có hiệu lệnh rồi mới ngoái phải / bật xi nhan rồi tắt – trước lúc lăn bánh vẫn tính

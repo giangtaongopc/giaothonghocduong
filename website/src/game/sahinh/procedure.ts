@@ -20,9 +20,9 @@ export const SKIPPED_PRESTART: PreStart = { enforce: false, mirrors: true, looke
 
 /** Thời gian của các bước (giây) */
 export const PROCEDURE = {
-  /** Thi thật: nổ máy xong bao lâu thì có hiệu lệnh (đủ thời gian ngoái hai bên + bật xi nhan) */
+  /** Có hiệu lệnh ngay khi làm đủ các bước (sau ít nhất signalDelayMin giây kể từ nổ máy); chưa đủ thì chậm nhất sau
+   *  signalDelayThi (Thi thật – thiếu bước nào bị chấm bước đó) / signalDelayMax (Luyện tập) giây. Người dùng 22/10: chờ lâu quá */
   signalDelayThi: 8,
-  /** Luyện tập: có hiệu lệnh ngay khi làm đủ các bước (sau ít nhất ngần này giây), hoặc chậm nhất sau signalDelayMax */
   signalDelayMin: 1.5,
   signalDelayMax: 20,
 };
@@ -53,11 +53,11 @@ export class StartCheck {
     return this.engineOn && this.lookedLeft && this.lookedRight && this.signal === "left";
   }
 
-  /** Đã tới lúc phát hiệu lệnh. Thi thật: sau signalDelayThi giây kể từ nổ máy, dù đã làm đủ hay chưa (thiếu thì bị chấm). */
+  /** Đã tới lúc phát hiệu lệnh: làm đủ bước thì ngay; chưa đủ thì chậm nhất signalDelayThi (Thi thật) / signalDelayMax giây. */
   signalDue(strict: boolean): boolean {
     if (!this.engineOn) return false;
-    if (strict) return this.sinceEngine >= PROCEDURE.signalDelayThi;
-    return (this.ready && this.sinceEngine >= PROCEDURE.signalDelayMin) || this.sinceEngine >= PROCEDURE.signalDelayMax;
+    if (this.ready && this.sinceEngine >= PROCEDURE.signalDelayMin) return true;
+    return this.sinceEngine >= (strict ? PROCEDURE.signalDelayThi : PROCEDURE.signalDelayMax);
   }
 
   result(): PreStart {

@@ -2,7 +2,7 @@
 // chạm vạch, ngoái đầu, xi nhan, còi; gom số liệu buổi thử (ẩn danh). Không phụ thuộc React / DOM.
 import { CommandRecorder, type ControlCommand, GEAR_AUTO, type DeviceKind, type Look, quantize, type Signal } from "./commands";
 import { ASSIST, AUTO_THROTTLE, type AssistLevel, CONTROL, PENALTY, PHYSICS, type PhysicsParams, SA_ENGINE_VERSION, STEP_DT } from "./config";
-import { type Course, type DrillId, RouteTracker, inFinish, onObstacle, sectionAt, wheelOnLine } from "./course";
+import { type Course, type DrillId, RouteTracker, inFinish, inStart, onObstacle, sectionAt, wheelOnLine } from "./course";
 import { FAULTS, type Fault, type FaultCode } from "./faults";
 import { type PreStart, SKIPPED_PRESTART } from "./procedure";
 import { clamp, fatan2, fsin, wrapAngle } from "./fmath";
@@ -140,6 +140,8 @@ export class SaSession {
   preStart: PreStart;
   private readonly lookedBeforeMove = { left: false, right: false };
   private signaledBeforeMove = false;
+  /** Đã lăn bánh, xi nhan trái còn bật: phải tắt trước khi ra khỏi ô xuất phát */
+  private signalOffPending = false;
   /** Ngoái đầu lúc chờ hiệu lệnh (mô phỏng chưa chạy) – chỉ để vẽ góc nhìn, trang đặt */
   previewLook: "left" | "right" | null = null;
 
@@ -232,9 +234,11 @@ export class SaSession {
     const p = this.preStart;
     if (!p.enforce) return;
     if (!p.mirrors) this.addFault("KHONG_CHINH_GUONG");
-    // xi nhan: phải bật trái trước khi xuất phát, có hiệu lệnh thì tắt rồi mới đi
+    // xi nhan: phải bật trái trước khi xuất phát; tắt trước khi ra khỏi ô xuất phát (kiểm ở bước sau – tắt chậm một chút
+    // lúc vừa lăn bánh vẫn được; trong các hình không chấm xi nhan)
     const signaled = p.signalAtGo === "left" || this.signaledBeforeMove;
-    if (!signaled || cmd.signal === "left") this.addFault("XI_NHAN_SAI_VI_TRI");
+    if (!signaled) this.addFault("XI_NHAN_SAI_VI_TRI");
+    else this.signalOffPending = cmd.signal === "left";
     if (!(p.lookedLeft || this.lookedBeforeMove.left) || !(p.lookedRight || this.lookedBeforeMove.right)) this.addFault("KHONG_NGOAI_DAU");
   }
 
@@ -386,6 +390,15 @@ export class SaSession {
       this.emit({ kind: "stall" });
       this.emit({ kind: "engine", on: false });
       this.addFault("CHET_MAY");
+    }
+
+    // ---- Quy trình: xi nhan trái phải tắt trước khi ra khỏi ô xuất phát ----
+    if (this.signalOffPending) {
+      if (cmd.signal !== "left") this.signalOffPending = false;
+      else if (!inStart(this.course, b.x, b.y)) {
+        this.signalOffPending = false;
+        this.addFault("XI_NHAN_SAI_VI_TRI");
+      }
     }
 
     // ---- Bài đang chạy, về đích ----
