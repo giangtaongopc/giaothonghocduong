@@ -138,6 +138,8 @@ export class SaSession {
   readonly params: PhysicsParams;
   /** Kết quả các bước trước hiệu lệnh (quy trình thi) – trang đặt lúc có hiệu lệnh; chấm lúc xe lăn bánh */
   preStart: PreStart;
+  private readonly lookedBeforeMove = { left: false, right: false };
+  private signaledBeforeMove = false;
   /** Ngoái đầu lúc chờ hiệu lệnh (mô phỏng chưa chạy) – chỉ để vẽ góc nhìn, trang đặt */
   previewLook: "left" | "right" | null = null;
 
@@ -230,9 +232,10 @@ export class SaSession {
     const p = this.preStart;
     if (!p.enforce) return;
     if (!p.mirrors) this.addFault("KHONG_CHINH_GUONG");
-    // xi nhan: phải bật trái lúc chờ hiệu lệnh, có hiệu lệnh thì tắt rồi mới đi
-    if (p.signalAtGo !== "left" || cmd.signal === "left") this.addFault("XI_NHAN_SAI_VI_TRI");
-    if (!p.lookedLeft || !p.lookedRight) this.addFault("KHONG_NGOAI_DAU");
+    // xi nhan: phải bật trái trước khi xuất phát, có hiệu lệnh thì tắt rồi mới đi
+    const signaled = p.signalAtGo === "left" || this.signaledBeforeMove;
+    if (!signaled || cmd.signal === "left") this.addFault("XI_NHAN_SAI_VI_TRI");
+    if (!(p.lookedLeft || this.lookedBeforeMove.left) || !(p.lookedRight || this.lookedBeforeMove.right)) this.addFault("KHONG_NGOAI_DAU");
   }
 
   /** Trượt: kết thúc lượt (giao diện hiện phiếu kết quả). */
@@ -296,6 +299,12 @@ export class SaSession {
       this.emit({ kind: "horn" });
     }
     this.horn = cmd.horn;
+    // trước lúc lăn bánh: ngoái đầu / xi nhan sau hiệu lệnh vẫn tính cho quy trình xuất phát
+    if (this.firstMoveAt === null) {
+      if (cmd.look === "left") this.lookedBeforeMove.left = true;
+      if (cmd.look === "right") this.lookedBeforeMove.right = true;
+      if (cmd.signal === "left") this.signaledBeforeMove = true;
+    }
     if (cmd.look && cmd.look !== this.prevLookCmd) {
       this.look = { side: cmd.look, until: this.t + CONTROL.lookSec };
       this.stats.looks += 1;

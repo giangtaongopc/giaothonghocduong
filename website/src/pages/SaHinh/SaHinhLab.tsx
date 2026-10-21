@@ -20,7 +20,7 @@ import { SaAudio } from "@/game/sahinh/audio";
 import { hasWebGL } from "@/lib/webgl";
 import { logTrial } from "@/lib/saHinhApi";
 import { SA_DISCLAIMER } from "./saHinhText";
-import { type PrepStep, PrepSteps } from "./PrepSteps";
+import { PrepSteps } from "./PrepSteps";
 import { StartCheck } from "@/game/sahinh/procedure";
 import { speak, stopSpeaking } from "@/game/sahinh/voice";
 
@@ -112,7 +112,6 @@ export default function SaHinhLab() {
   const [hintClosed, setHintClosed] = useState(false);
   const goRef = useRef(false);
   /** Quy trình thi: bước trước khi lên xe; "Bỏ qua chuẩn bị" (Làm quen / Luyện tập) thì dùng đếm ngược như cũ */
-  const [prepStep, setPrepStep] = useState<PrepStep>("goi");
   const [prepSkipped, setPrepSkipped] = useState(false);
   const [sbd, setSbd] = useState({ so: "01", xe: 1 });
   const startCheck = useRef(new StartCheck(true));
@@ -254,10 +253,8 @@ export default function SaHinhLab() {
       setTiltError("Chưa đọc được cảm biến nghiêng – tắt “Lái bằng nghiêng máy” hoặc thử lại.");
       return;
     }
-    if (device === "touch") await lockLandscape();
     audio.current.pause(); // lượt mới: máy chưa nổ – không có tiếng động cơ
     setSbd({ so: String(1 + Math.floor(Math.random() * 99)).padStart(2, "0"), xe: 1 + Math.floor(Math.random() * 6) });
-    setPrepStep("goi");
     setPhase("prep");
   }
 
@@ -410,18 +407,13 @@ export default function SaHinhLab() {
           const chk = startCheck.current;
           chk.observe(c, dt);
           s.previewLook = c.look;
-          if (!strictRef.current) {
+          {
             const tick = (ok: boolean) => (ok ? "✓" : "○");
-            const text = !chk.engineOn
-              ? "Nổ máy"
-              : `${tick(chk.lookedLeft)} Ngoái trái · ${tick(chk.lookedRight)} Ngoái phải · ${tick(chk.signal === "left")} Xi nhan trái · chờ hiệu lệnh`;
+            const text = `${tick(chk.engineOn)} Nổ máy · ${tick(chk.lookedLeft)} Ngoái trái · ${tick(chk.lookedRight)} Ngoái phải · ${tick(chk.signal === "left")} Xi nhan trái${chk.engineOn ? " · chờ hiệu lệnh" : ""}`;
             if (text !== checkText) {
               checkText = text;
               setChecklist(text);
             }
-          } else if (chk.engineOn && checkText !== "thi") {
-            checkText = "thi";
-            setChecklist("Chờ hiệu lệnh xuất phát");
           }
           if (chk.signalDue(strictRef.current)) {
             s.preStart = chk.result();
@@ -623,8 +615,6 @@ export default function SaHinhLab() {
     return (
       <Shell>
         <PrepSteps
-          step={prepStep}
-          setStep={setPrepStep}
           strict={assist === "thi"}
           muted={muted}
           sbd={sbd}
@@ -967,6 +957,16 @@ function TouchPad({ hold, engineOn, gears }: { hold: HoldAdapter; engineOn: bool
         </PadButton>
       </div>
       <div className="pointer-events-none absolute bottom-3 right-3 flex items-end gap-3">
+        {gears && hold.gear !== GEAR_AUTO && (
+          <div className="flex flex-col gap-2">
+            <PadButton hold={hold} action="shiftUp" label="Tăng số" className="h-11 w-14 bg-ink/55 text-xs">
+              SỐ +
+            </PadButton>
+            <PadButton hold={hold} action="shiftDown" label="Giảm số" className="h-11 w-14 bg-ink/55 text-xs">
+              SỐ −
+            </PadButton>
+          </div>
+        )}
         <PadButton hold={hold} action="brake" label="Phanh" className="size-20 bg-danger/75 text-sm">
           <span className="flex flex-col items-center">
             <ArrowBigDown className="size-7" />
@@ -980,16 +980,6 @@ function TouchPad({ hold, engineOn, gears }: { hold: HoldAdapter; engineOn: bool
           </span>
         </PadButton>
       </div>
-      {gears && hold.gear !== GEAR_AUTO && (
-        <div className="pointer-events-none absolute bottom-[7.6rem] right-3 flex gap-2">
-          <PadButton hold={hold} action="shiftDown" label="Giảm số" className="h-11 w-16 bg-ink/55 text-xs">
-            SỐ −
-          </PadButton>
-          <PadButton hold={hold} action="shiftUp" label="Tăng số" className="h-11 w-16 bg-ink/55 text-xs">
-            SỐ +
-          </PadButton>
-        </div>
-      )}
       <div className="pointer-events-none absolute bottom-28 left-3 flex gap-2">
         <PadButton hold={hold} action="signalLeft" label="Xi nhan trái" className="h-12 w-14 bg-ink/55 text-[#FFB000]">
           ◀

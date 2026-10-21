@@ -567,10 +567,10 @@ describe("quy trình trước xuất phát (đặc tả nâng cấp mục 6)", (
   const wait = (c: StartCheck, cmd: Partial<ControlCommand>, sec: number) => {
     for (let i = 0; i < Math.round(sec / STEP_DT); i++) c.observe(both(cmd), STEP_DT);
   };
-  it("chưa nổ máy: ngoái đầu không tính, không có hiệu lệnh; Thi thật: hiệu lệnh sau signalDelayThi giây kể từ nổ máy", () => {
+  it("thứ tự nào cũng được: ngoái đầu trước khi nổ máy vẫn tính; chưa nổ máy thì chưa có hiệu lệnh; Thi thật: hiệu lệnh sau signalDelayThi giây", () => {
     const c = new StartCheck(true);
     wait(c, { engine: false, look: "left" }, 1);
-    expect(c.lookedLeft).toBe(false);
+    expect(c.lookedLeft).toBe(true);
     expect(c.signalDue(true)).toBe(false);
     wait(c, { engine: true }, PROCEDURE.signalDelayThi - 0.5);
     expect(c.signalDue(true)).toBe(false);
@@ -605,6 +605,14 @@ describe("quy trình trước xuất phát (đặc tả nâng cấp mục 6)", (
     expect(go({}, "left").faults.map((f) => f.code)).toEqual(["XI_NHAN_SAI_VI_TRI"]);
     expect(go({ signalAtGo: "off" }).faults.map((f) => f.code)).toEqual(["XI_NHAN_SAI_VI_TRI"]);
     expect(go({ mirrors: false }).stats.score).toBe(95);
+    // có hiệu lệnh rồi mới ngoái phải / bật xi nhan rồi tắt – trước lúc lăn bánh vẫn tính
+    const late = new SaSession(buildCourse("thang"), "keyboard", {
+      assist: "thi",
+      preStart: { enforce: true, mirrors: true, lookedLeft: true, lookedRight: false, signalAtGo: "off" },
+    });
+    run(late, both({ look: "right", signal: "left" }), 0.5);
+    run(late, both({ throttle: 0.6 }), 2);
+    expect(late.faults).toEqual([]);
     const skipped = new SaSession(buildCourse("thang"), "keyboard", { assist: "luyen" }); // bỏ qua chuẩn bị: không chấm
     run(skipped, both({ throttle: 0.6, signal: "left" }), 2);
     expect(skipped.faults).toEqual([]);

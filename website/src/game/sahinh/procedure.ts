@@ -1,7 +1,8 @@
 // QUY TRÌNH TRƯỚC XUẤT PHÁT (đặc tả nâng cấp mục 6): gọi thí sinh → trang bị (mũ + quai) → chỉnh gương → lên xe, nổ máy
 // → ngoái đầu trái / phải → bật xi nhan trái, chờ hiệu lệnh → hiệu lệnh: tắt xi nhan → xuất phát.
 // Phần trước hiệu lệnh xe đứng yên (mô phỏng chưa chạy): StartCheck ghi lại thao tác; kết quả (PreStart) đưa vào SaSession,
-// SaSession chấm lúc xe LĂN BÁNH: thiếu ngoái đầu → đình chỉ (4.1); xi nhan sai → −5 (3.2); không chỉnh gương → −5 (3.1).
+// SaSession chấm lúc xe LĂN BÁNH (ngoái đầu / xi nhan sau hiệu lệnh mà trước lúc lăn bánh vẫn tính): thiếu ngoái đầu → đình
+// chỉ (4.1); chưa từng bật xi nhan trái hoặc đi mà chưa tắt → −5 (3.2); không chỉnh gương → −5 (3.1).
 // Thuần TypeScript, không phụ thuộc React / DOM.
 import type { ControlCommand, Signal } from "./commands";
 
@@ -41,9 +42,9 @@ export class StartCheck {
     if (c.engine && !this.engineOn) this.sinceEngine = 0;
     this.engineOn = c.engine;
     if (this.engineOn) this.sinceEngine += dt;
-    // ngoái đầu chỉ tính sau khi đã lên xe, nổ máy (đúng trình tự)
-    if (this.engineOn && c.look === "left") this.lookedLeft = true;
-    if (this.engineOn && c.look === "right") this.lookedRight = true;
+    // nổ máy, ngoái đầu, xi nhan: thứ tự nào cũng được (người dùng góp ý 22/10 – bắt đúng thứ tự là rườm rà)
+    if (c.look === "left") this.lookedLeft = true;
+    if (c.look === "right") this.lookedRight = true;
     this.signal = c.signal;
   }
 
