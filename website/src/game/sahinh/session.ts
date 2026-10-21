@@ -1,7 +1,7 @@
 // MỘT LƯỢT CHẠY (thuần TypeScript): bước cố định, lệnh đã lượng tử hoá, ghi chuỗi lệnh, phát hiện "lái một tay",
 // chạm vạch, ngoái đầu, xi nhan, còi; gom số liệu buổi thử (ẩn danh). Không phụ thuộc React / DOM.
 import { CommandRecorder, type ControlCommand, type DeviceKind, type Look, quantize, type Signal } from "./commands";
-import { ASSIST, AUTO_THROTTLE, type AssistLevel, CONTROL, PHYSICS, type PhysicsParams, SA_ENGINE_VERSION, STEP_DT } from "./config";
+import { ASSIST, AUTO_THROTTLE, type AssistLevel, CONTROL, PENALTY, PHYSICS, type PhysicsParams, SA_ENGINE_VERSION, STEP_DT } from "./config";
 import { type Course, type DrillId, RouteTracker, inFinish, sectionAt, wheelOnLine } from "./course";
 import { clamp, fatan2, fsin, wrapAngle } from "./fmath";
 import { type BikeState, frontWheel, maxLeanAt, newBike, standUp, stepBike } from "./physics";
@@ -41,7 +41,7 @@ export class OneHandMonitor {
 export type SessionEvent =
   | { kind: "oneHandWarn" | "oneHandClear" | "oneHandFault" | "fall" | "standUp" | "horn" }
   | { kind: "footDown"; reason: "balance" | "stop" }
-  | { kind: "lineTouch"; wheel: "front" | "rear" }
+  | { kind: "lineTouch"; wheel: "front" | "rear"; points: number }
   | { kind: "bumps"; on: boolean }
   | { kind: "look"; side: "left" | "right" }
   | { kind: "signal"; signal: Signal }
@@ -62,6 +62,8 @@ export interface TrialStats {
   footDowns: number;
   falls: number;
   lineTouches: number;
+  /** Điểm bị trừ (hiện chỉ có: chạm vạch ở hình số 8, 5 điểm / lần) */
+  penaltyPoints: number;
   horns: number;
   signals: number;
   looks: number;
@@ -91,6 +93,7 @@ export class SaSession {
   section: 1 | 2 | 3 | 4 | null = null;
   /** Giây lúc qua vạch đích (null = chưa về đích) */
   finishedAt: number | null = null;
+  private lastPenaltyAt = -Infinity;
   /** Lệnh vừa dùng ở bước trước (đã lượng tử hoá) */
   last: ControlCommand | null = null;
   /** Máy đang nổ (theo lệnh) */
@@ -137,6 +140,7 @@ export class SaSession {
       footDowns: 0,
       falls: 0,
       lineTouches: 0,
+      penaltyPoints: 0,
       horns: 0,
       signals: 0,
       looks: 0,
@@ -286,8 +290,10 @@ export class SaSession {
       this.section = sec?.id ?? null;
       this.emit({ kind: "section", id: this.section, name: sec?.name ?? null });
     }
-    // phải đi gần hết lộ trình (bài vòng tròn: ô đích trùng ô xuất phát – không tính về đích ngay khi vừa lăn bánh)
-    if (this.finishedAt === null && this.stats.movingSec > 0 && this.tracker.progress > 0.9 && inFinish(this.course, b.x, b.y)) {
+    // vào ô đích (ô xanh) là về đích – không cần dừng / tắt máy; phải đi gần hết lộ trình (bài vòng tròn: ô đích trùng ô
+    // xuất phát – không tính về đích ngay khi vừa lăn bánh)
+    const need = this.course.drill === "tron" ? 0.9 : 0.8;
+    if (this.finishedAt === null && this.stats.movingSec > 0 && this.tracker.progress > need && inFinish(this.course, b.x, b.y)) {
       this.finishedAt = this.t;
       this.stats.completed = true;
       this.emit({ kind: "finish", sec: this.t });
@@ -305,7 +311,15 @@ export class SaSession {
     if (on && !this.touching[wheel]) {
       if (this.t - this.touchEnd[wheel] >= CONTROL.lineRetouchSec) {
         this.stats.lineTouches += 1;
-        this.emit({ kind: "lineTouch", wheel });
+        // hình số 8 (cả bài: đang ở bài 1; bài tập vòng tròn / số 8): trừ điểm, hai bánh đè cùng lúc chỉ tính một lần
+        const in8 = this.section === 1 || this.course.drill === "tron" || this.course.drill === "so8";
+        let points = 0;
+        if (in8 && this.t - this.lastPenaltyAt >= PENALTY.penaltyGapSec) {
+          points = PENALTY.figure8LineTouch;
+          this.lastPenaltyAt = this.t;
+          this.stats.penaltyPoints += points;
+        }
+        this.emit({ kind: "lineTouch", wheel, points });
       }
     } else if (!on && this.touching[wheel]) this.touchEnd[wheel] = this.t;
     this.touching[wheel] = on;

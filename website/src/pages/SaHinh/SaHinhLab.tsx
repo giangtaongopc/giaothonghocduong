@@ -385,7 +385,7 @@ export default function SaHinhLab() {
           audio.current.beep();
           vibrate(60);
           flash();
-          toast("Bánh xe chạm vạch!");
+          toast(e.points ? `Chạm vạch! −${e.points} điểm` : "Bánh xe chạm vạch!");
         } else if (e.kind === "footDown") {
           audio.current.thud();
           vibrate(120);
@@ -397,11 +397,13 @@ export default function SaHinhLab() {
         } else if (e.kind === "section" && hud.current.section) {
           hud.current.section.textContent = e.id ? `Bài ${e.id} · ${e.name}` : "";
         } else if (e.kind === "finish") {
-          toast(`Về đích! ${Math.round(e.sec)} giây – dừng xe, bấm ${device === "touch" ? "NỔ MÁY" : device === "gamepad" ? "Start" : "N"} để tắt máy`, "ok", 6000);
+          // vào ô đích là xong (người dùng góp ý 21/10: không bắt dừng / tắt máy) – hiện phiếu kết quả sau một nhịp
+          toast(`Về đích! ${Math.round(e.sec)} giây`, "ok", 3000);
           finishedAtMs = now;
+          if (finishTimer === undefined) finishTimer = window.setTimeout(() => void finish(), 1500);
         } else if (e.kind === "engine") {
           if (e.on) audio.current.crank();
-          else if (s.finishedAt !== null) finishTimer = window.setTimeout(() => void finish(), 900); // về đích + tắt máy → phiếu kết quả
+          else if (s.finishedAt !== null && finishTimer === undefined) finishTimer = window.setTimeout(() => void finish(), 900);
         }
       }
 
@@ -420,8 +422,7 @@ export default function SaHinhLab() {
       lastBlink = blink;
       audio.current.horn(s.horn);
       audio.current.setEngine(s.last?.throttle ?? 0, s.bike.v, s.engineOn);
-      // về đích mà quên tắt máy: sau 12 giây vẫn hiện phiếu kết quả
-      if (finishedAtMs !== null && now - finishedAtMs > 12000 && finishTimer === undefined) finishTimer = window.setTimeout(() => void finish(), 0);
+      if (finishedAtMs !== null && now - finishedAtMs > 5000 && finishTimer === undefined) finishTimer = window.setTimeout(() => void finish(), 0);
 
       // 2D: toàn sân hoặc bản đồ nhỏ
       const cv = canvas2d.current;
@@ -452,6 +453,7 @@ export default function SaHinhLab() {
       if (H.horn) H.horn.style.opacity = s.horn ? "1" : "0.25";
       if (H.look) H.look.textContent = s.looking ? (s.looking === "left" ? "◀ Đang ngoái trái" : "Đang ngoái phải ▶") : "";
       if (H.gear) H.gear.textContent = aids.autoThrottle ? "Ga tự động" : device === "gamepad" ? "" : `Ga ${Math.round(hold.current.throttle * 100)}%`;
+      if (H.gear && s.stats.penaltyPoints > 0) H.gear.textContent = `${H.gear.textContent ? `${H.gear.textContent} · ` : ""}Trừ ${s.stats.penaltyPoints} điểm`;
       // BÁO GẦN VẠCH: hai thanh khoảng cách trái / phải + bíp nhanh dần + rung nhẹ (Android)
       if (aids.nearLine && goRef.current) {
         const c = lineClearance(s.course, [frontWheel(s.bike, s.params), s.bike], s.bike.heading);
@@ -740,7 +742,7 @@ export default function SaHinhLab() {
           <DevPanel />
         </Suspense>
       )}
-      {device === "touch" && <TouchPad hold={hold.current} />}
+      {device === "touch" && <TouchPad hold={hold.current} engineOn={engineOn} />}
       {device === "keyboard" && (
         <p className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-ink/70 px-3 py-1 text-xs font-bold text-white">
           N nổ / tắt máy · giữ ↑ ga (buông = bò chậm đều) · giữ ↓ phanh · ← → lái (đứng yên: ngoái đầu) · Q / E xi nhan · Cách: còi · Esc: tạm dừng
@@ -757,7 +759,7 @@ export default function SaHinhLab() {
         <p className="pointer-events-none absolute bottom-1 left-2 max-w-[30%] text-[10px] leading-tight text-ink/80">Hình sân mô phỏng gần đúng · {SA_DISCLAIMER}</p>
       )}
 
-      {phase === "ride" && (!sceneReady || count !== null || (!engineOn && !goRef.current && !hintClosed)) && (
+      {phase === "ride" && (!sceneReady || count !== null || (device !== "touch" && !engineOn && !goRef.current && !hintClosed)) && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-ink/30 text-center text-white" aria-live="assertive">
           {!sceneReady ? (
             <span className="rounded-2xl bg-ink/80 px-5 py-3 text-xl font-extrabold">Đang tải sân…</span>
@@ -832,7 +834,7 @@ function PadButton({ hold, action, label, className, children }: { hold: HoldAda
   );
 }
 
-function TouchPad({ hold }: { hold: HoldAdapter }) {
+function TouchPad({ hold, engineOn }: { hold: HoldAdapter; engineOn: boolean }) {
   return (
     <>
       <div className="pointer-events-none absolute bottom-3 left-3 flex gap-3">
@@ -864,7 +866,7 @@ function TouchPad({ hold }: { hold: HoldAdapter }) {
         <PadButton hold={hold} action="horn" label="Còi" className="h-12 w-14 bg-ink/55">
           <Megaphone className="size-5" />
         </PadButton>
-        <PadButton hold={hold} action="engine" label="Nổ máy / tắt máy" className="h-12 w-20 bg-[#B45309]/80 text-[11px]">
+        <PadButton hold={hold} action="engine" label="Nổ máy / tắt máy" className={`h-12 w-20 bg-[#B45309]/80 text-[11px] ${engineOn ? "" : "animate-pulse ring-4 ring-primary"}`}>
           <span className="flex flex-col items-center leading-tight">
             <KeyRound className="size-4" />
             NỔ MÁY
@@ -981,6 +983,7 @@ function SummaryView({
     ["Thiết bị", DEVICE_NAME[device]],
     ["Quãng đường", `${Math.round(s.distanceM)} m · nhanh nhất ${Math.round(s.maxSpeedKmh)} km/h`],
     ["Bánh xe chạm vạch", `${s.lineTouches} lần`],
+    ["Điểm bị trừ (chạm vạch hình số 8)", `${s.penaltyPoints} điểm`],
     ["Mất thăng bằng", `${s.footDowns} lần chạm chân · ${s.falls} lần đổ xe`],
     ["Còi · xi nhan · ngoái đầu", `${s.horns} · ${s.signals} · ${s.looks}`],
     ["Thời gian làm quen", s.familiarSec === null ? `chưa có đoạn ${CONTROL.familiarCleanSec} giây chạy “sạch”` : `${Math.round(s.familiarSec)} giây`],

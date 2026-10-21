@@ -245,6 +245,25 @@ describe("sân + bài tập làm quen (đặc tả nâng cấp mục 4, 5)", () 
     for (const p of r) expect(distToLines(course, p.x, p.y)).toBeGreaterThan(course.lineHalf + course.tireHalf + 0.15);
   });
 
+  it("hình số 8: chạm vạch trừ 5 điểm / lần (đè liên tục, hai bánh cùng lúc chỉ tính một lần); đường thẳng chưa trừ", () => {
+    const f = EXAM_COURSE.figure8;
+    const s = new SaSession(buildCourse("so8"), "keyboard");
+    s.bike.x = f.x;
+    s.bike.y = f.yTop + f.radius + f.width / 2; // đè vạch ngoài vòng trên
+    s.bike.heading = PI / 2;
+    run(s, both({}), 0.5);
+    expect(s.stats.penaltyPoints).toBe(5);
+    expect(s.drain().filter((e) => e.kind === "lineTouch" && e.points > 0).length).toBe(1);
+    const st = EXAM_COURSE.straight;
+    const t2 = new SaSession(course, "keyboard");
+    t2.bike.x = 0;
+    t2.bike.y = st.y + st.width / 2;
+    t2.bike.heading = -PI / 2;
+    run(t2, both({}), 0.5);
+    expect(t2.stats.lineTouches).toBeGreaterThan(0);
+    expect(t2.stats.penaltyPoints).toBe(0);
+  });
+
   it("báo gần vạch: xe giữa làn đường thẳng (hướng tây) cách đều hai vạch, vạch phía bắc ở bên phải", () => {
     const st = EXAM_COURSE.straight;
     const b = { x: 0, y: st.y, heading: -PI / 2 };

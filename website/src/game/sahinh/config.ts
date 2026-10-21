@@ -76,6 +76,12 @@ export const ASSIST: Record<AssistLevel, { label: string; hint: string; balance:
 /** Ga tự động (mức Làm quen): tốc độ giữ theo đoạn (tỉ lệ maxSpeed) */
 export const AUTO_THROTTLE = { curve: 0.42, straight: 0.55, slow: 0.42 };
 
+/**
+ * TRỪ ĐIỂM (bản đầu, trước GĐ2): người dùng chốt 21/10 – bài hình số 8 bánh xe chạm vạch trừ 5 điểm mỗi lần. Hai bánh
+ * cùng đè một chỗ trong penaltyGapSec giây chỉ tính một lần. Các lỗi khác chờ GĐ2 (chấm theo Thông tư).
+ */
+export const PENALTY = { figure8LineTouch: 5, penaltyGapSec: 1 };
+
 /** Hỗ trợ canh vạch (mục 3) */
 export const AIDS = {
   /** Báo gần vạch khi khe hở bánh xe – mép vạch dưới mức này (m); bíp nhanh dần */
