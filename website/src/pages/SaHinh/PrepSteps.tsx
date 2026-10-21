@@ -25,6 +25,19 @@ const Head = ({ helmet, strap }: { helmet: boolean; strap: boolean }) => (
   </svg>
 );
 
+/** Gương chiếu hậu nhỏ: lệch khi chưa chỉnh, thẳng + dấu ✓ khi đã chỉnh */
+const MiniMirror = ({ side, done }: { side: "trái" | "phải"; done: boolean }) => (
+  <span className="grid justify-items-center gap-0.5 text-[11px] font-bold">
+    <span
+      className={`grid size-10 place-items-center rounded-full border-[3px] bg-gradient-to-b from-sky-200 to-slate-400 transition-transform duration-500 ${done ? "border-safe" : "border-ink"}`}
+      style={{ transform: done ? "rotate(0deg)" : `rotate(${side === "trái" ? -30 : 30}deg)` }}
+    >
+      {done && <Check className="size-5 text-ink" aria-hidden />}
+    </span>
+    <span className={done ? "text-safe-ink" : "text-muted"}>Gương {side}</span>
+  </span>
+);
+
 export function PrepSteps({
   strict,
   muted,
@@ -59,7 +72,13 @@ export function PrepSteps({
       </div>
       <h2 className="text-xl">Chuẩn bị trước khi lên xe</h2>
       <div className="flex w-full items-center gap-3">
-        <Head helmet={done.mu} strap={done.quai} />
+        <div className="grid justify-items-center gap-1">
+          <Head helmet={done.mu} strap={done.quai} />
+          <div className="flex gap-2" aria-hidden>
+            <MiniMirror side="trái" done={done.guongTrai} />
+            <MiniMirror side="phải" done={done.guongPhai} />
+          </div>
+        </div>
         <div className="grid flex-1 grid-cols-2 gap-2">
           {ITEMS.map((it) => {
             const locked = it.id === "quai" && !done.mu;

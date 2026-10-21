@@ -19,14 +19,16 @@ export const PHYSICS = {
   //      mạnh; số 3 – ga trung bình, êm: THI SA HÌNH CHẠY SỐ 3 SUỐT (kể cả xuất phát); số 4 – ga yếu, chạy đường dài.
   //      Chỉ số 0 = số N (không truyền lực – nổ máy ở N rồi mới vào số). Theo từng số: tốc độ tối đa, tốc độ bò khi buông
   //      ga, hệ số kéo (tăng tốc), độ nhạy ga, hệ số ghìm máy khi nhả ga;
-  //      gearStall: có ga mà xe chậm hơn mức này (m/s) liên tục stallSec giây (không phanh) = CHẾT MÁY (mục 3.6) – chỉ số 4 ----
+  //      Số nào cũng chạy được cả bài (người dùng 22/10: khoá cứng số 3 là sai thực tế).
+  //      gearStall: ĐANG CHẠY ở số đó (đã nhanh hơn 1 m/s) mà để xe chậm dưới mức này (m/s) liên tục stallSec giây – kể cả
+  //      khi phanh – = CHẾT MÁY (mục 3.6, quên về số). Xuất phát từ chỗ đứng yên ở số 4 không chết máy, chỉ lên tốc chậm ----
   gearMax: [0, 3.0, 3.4, 3.6, 4.0],
-  gearIdle: [0, 0.9, 1.2, 1.5, 2.0],
+  gearIdle: [0, 1.3, 1.4, 1.5, 1.7],
   gearAccel: [0, 2.6, 2.0, 1.0, 0.55],
   gearGain: [0, 2.2, 1.7, 1.0, 0.7],
   gearEngineBrake: [0, 2.2, 1.6, 1.0, 0.6],
-  gearStall: [0, 0, 0, 0, 1.3],
-  stallSec: 0.8,
+  gearStall: [0, 0, 0, 0, 0.5],
+  stallSec: 0,
   /** Chiều dài cơ sở (trục bánh trước – sau) – dùng để tìm vị trí bánh trước */
   wheelbase: 1.25,
   // ---- Rẽ theo độ nghiêng: lệnh lái → độ nghiêng mục tiêu; hướng đổi theo nghiêng × tốc độ × hệ số rẽ ----

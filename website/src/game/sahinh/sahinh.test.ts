@@ -396,7 +396,7 @@ describe("bàn phím: ga giữ / buông, lái mượt", () => {
     expect(dev("thi")).toBeGreaterThan(dev("luyen") * 2);
   });
 
-  it("xe số: số 1–2 kéo mạnh, số 3 êm, số 4 yếu; xuất phát số 3 không chết máy; số 4 đi chậm rồ ga thì CHẾT MÁY (−5), nổ lại được", () => {
+  it("xe số: số 1–2 kéo mạnh, số 3 êm, số 4 yếu; xuất phát số nào cũng được; đang chạy số 4 mà phanh gần dừng thì CHẾT MÁY (−5), nổ lại được", () => {
     const after = (gear: number, sec: number) => {
       const s = new SaSession(buildCourse("thang"), "keyboard", { assist: "luyen" });
       run(s, both({ throttle: 1, gear }), sec);
@@ -418,7 +418,10 @@ describe("bàn phím: ga giữ / buông, lái mượt", () => {
     run(still, both({ throttle: 0, gear: 4 }), 5); // đứng yên ở số 4, không ga: ly hợp nhả, không chết máy
     expect(still.faults.length).toBe(0);
     const s = new SaSession(buildCourse("thang"), "keyboard", { assist: "luyen" });
-    run(s, both({ throttle: 1, gear: 4 }), 2); // đứng yên vào số 4 rồi rồ ga – máy ì, chết máy
+    run(s, both({ throttle: 1, gear: 4 }), 6); // xuất phát số 4: lên tốc chậm, không chết máy
+    expect(s.faults.length).toBe(0);
+    expect(s.bike.v).toBeGreaterThan(2);
+    for (let i = 0; i < 600 && s.engineOn; i++) s.step(both({ gear: 4, frontBrake: 1, rearBrake: 1 })); // phanh gần dừng mà quên về số
     expect(s.faults[0].code).toBe("CHET_MAY"); // (xe trôi tới dừng hẳn sau đó thì còn tính chạm chân)
     expect(s.faults.filter((f) => f.code === "CHET_MAY").length).toBe(1);
     expect(s.stalled).toBe(true);

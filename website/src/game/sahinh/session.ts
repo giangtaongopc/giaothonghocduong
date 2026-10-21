@@ -110,6 +110,8 @@ export class SaSession {
   /** Chết máy: máy tắt cho tới khi người chơi tắt khoá rồi nổ lại; giây đã "ì máy" (số cao, chậm) */
   stalled = false;
   private lugFor = 0;
+  /** Đã chạy nhanh hơn 1 m/s kể từ lần dừng hẳn trước (để tính chết máy khi chậm lại ở số cao) */
+  private rolling = false;
   /** Các lỗi đã phạm trong lượt (mã, thời điểm, vị trí) – phiếu kết quả */
   readonly faults: Fault[] = [];
   private offRouteFor = 0;
@@ -377,13 +379,14 @@ export class SaSession {
       this.addFault("LAI_MOT_TAY");
     } else if (r === "clear") this.emit({ kind: "oneHandClear" });
 
-    // ---- Chết máy (xe số, ly hợp tự động): CÓ GA (máy gánh tải) mà số cao quá so với tốc độ, không phanh, liên tục
-    //      stallSec giây. Đứng yên không ga thì không chết máy (ly hợp nhả) – người dùng góp ý 21/10 ----
+    // ---- Chết máy (xe số): đang chạy ở số cao (đã nhanh hơn 1 m/s) mà để xe chậm gần dừng (dưới gearStall) – quên về số.
+    //      Xuất phát từ chỗ đứng yên, đứng yên không ga: không chết máy (người dùng góp ý 21–22/10) ----
     const g = cmd.gear ?? GEAR_AUTO;
-    const loaded = cmd.throttle > 0.05 && cmd.throttle * this.params.gearMax[g] - b.v > 0.5;
-    const lugging = this.engineOn && g >= 1 && g <= 4 && loaded && b.v < this.params.gearStall[g] && cmd.frontBrake === 0 && cmd.rearBrake === 0;
+    const lugging = this.engineOn && g >= 1 && g <= 4 && this.rolling && b.v < this.params.gearStall[g];
+    if (b.v > 1) this.rolling = true;
+    else if (b.v < this.params.stopSpeed) this.rolling = false;
     this.lugFor = lugging ? this.lugFor + dt : 0;
-    if (this.lugFor >= this.params.stallSec) {
+    if (lugging && this.lugFor >= this.params.stallSec) {
       this.lugFor = 0;
       this.stalled = true;
       this.engineOn = false; // không phải người chơi tắt máy – không tính lỗi tắt máy khi đang chạy
