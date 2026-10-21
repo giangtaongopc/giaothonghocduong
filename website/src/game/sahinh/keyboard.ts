@@ -64,6 +64,8 @@ export class HoldAdapter {
   private engineToggle = false;
   /** Bộ lái bằng nghiêng (tuỳ chọn trên điện thoại): khác null thì thay cho ← → */
   tiltSteer: number | null = null;
+  /** Số lần bấm sang số khi máy chưa nổ (trang báo "nổ máy trước rồi mới vào số") */
+  shiftBlocked = 0;
   /** Số đang cài (xe số): 0 = N, 1..4; GEAR_AUTO = tay ga. Máy tắt thì luôn ở N – nổ máy rồi mới vào số */
   gear = PHYSICS.vehicle === "xe_so" ? 0 : GEAR_AUTO;
 
@@ -75,6 +77,7 @@ export class HoldAdapter {
       else if (action === "engine") this.engineToggle = true;
       else if (this.engine && this.gear !== GEAR_AUTO && action === "shiftUp") this.gear = Math.min(4, this.gear + 1);
       else if (this.engine && this.gear !== GEAR_AUTO && action === "shiftDown") this.gear = Math.max(0, this.gear - 1);
+      else if (!this.engine && this.gear !== GEAR_AUTO && (action === "shiftUp" || action === "shiftDown")) this.shiftBlocked += 1;
     }
     this.sources.set(source, action);
     this.refresh();

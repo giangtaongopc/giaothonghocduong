@@ -1,7 +1,7 @@
 // DỰNG HÌNH TRUNG TÂM SÁT HẠCH MÔ PHỎNG theo ảnh tham khảo người dùng gửi 22/10 (chỉ tham khảo bố cục, màu sắc – không
 // dùng tên, biển hiệu của trung tâm thật). Toàn bộ dựng bằng khối hình đơn giản, GỘP thành vài hình học tô màu theo đỉnh:
 //  - base: mọi camera thấy (cả gương, màn thu nhỏ): đường, sân, hàng rào, chốt giám khảo, nhà chờ, cổng chào, nhà...
-//  - detail: CHỈ camera chính (lớp DETAIL_LAYER) – người, ghế, xe đậu, cây, song hàng rào; bỏ hẳn ở chế độ máy yếu
+//  - chi tiết: CHỈ camera chính (lớp DETAIL_LAYER), dựng dần từng đợt – người (luôn có), xe đậu + song rào, cây
 //  - glass (kính), glow (đèn LED – không chịu ánh sáng), wires (dây điện), decals (vòng số xe – ảnh ghép)
 // → cả khu chỉ thêm khoảng 6 lệnh vẽ. Hệ toạ độ như sân (x đông, y bắc) → three (x, độ cao, −y); hướng 0 = bắc.
 import * as THREE from "three";
@@ -517,13 +517,11 @@ function streetAndGround(k: Kit, l: CenterLayout): void {
 
 export interface CenterGeometry {
   base: THREE.BufferGeometry;
-  detail: THREE.BufferGeometry | null;
   glass: THREE.BufferGeometry;
   glow: THREE.BufferGeometry;
-  wires: THREE.BufferGeometry | null;
   decals: THREE.BufferGeometry;
-  /** Số đỉnh của từng phần (báo cáo hiệu năng / test) */
-  stats: { base: number; detail: number };
+  /** Số đỉnh lớp chung (báo cáo hiệu năng / test) */
+  verts: number;
   dispose(): void;
 }
 
@@ -532,19 +530,18 @@ const CROWD_PANTS = ["#1F2937", "#374151", "#1E3A8A", "#4B5563", "#111827"];
 const SKINS = ["#E0B48C", "#D7A27A", "#EBC39F", "#C9946B"];
 
 /**
- * Dựng toàn bộ khu sát hạch. lite: máy yếu – bỏ lớp chi tiết (người, cây, xe đậu, song rào, dây điện).
+ * Phần NHẸ của khu sát hạch (dựng ngay khi vào màn): đường, sân, hàng rào, chốt giám khảo, nhà chờ + 4 xe thi, cổng,
+ * nhà, đèn, cọc tiêu. Người, cây, xe đậu… dựng sau, từng đợt (buildDetailStage) – người dùng 22/10: tải mô hình từ từ.
  * hideNo: số xe người chơi đang dùng (xe đó đang ở vạch xuất phát – không vẽ trong nhà chờ).
  */
-export function buildCenterGeometry(l: CenterLayout, opts: { lite: boolean; hideNo?: number | null }): CenterGeometry {
+export function buildCenterGeometry(l: CenterLayout, opts: { hideNo?: number | null } = {}): CenterGeometry {
   const base = new Kit();
-  const detail = opts.lite ? null : new Kit();
   const glass = new Kit();
   const glow = new Kit();
   const decalKit = new UvKit();
-  const rnd = seeded(7);
 
   streetAndGround(base, l);
-  fence(base, detail, l);
+  fence(base, null, l);
   examinerBooth(base, glass, glow, l);
   waitingShelter(base, l);
   parkingShelter(base, l);
@@ -566,65 +563,93 @@ export function buildCenterGeometry(l: CenterLayout, opts: { lite: boolean; hide
   bus.paint.dispose();
   bus.fixed.dispose();
 
-  // ---- lớp chi tiết: giám khảo, người chờ, cán bộ, xe đậu, cây ----
-  if (detail) {
-    for (const e of l.examiners) seatedPerson(detail, e, { shirt: "#CBB98A", pants: "#3F4A3C" }, 0.25, "chair");
+  const verts = base.verts;
+  const out: CenterGeometry = {
+    verts,
+    base: base.merge(),
+    glass: glass.merge(),
+    glow: glow.merge(),
+    decals: decalKit.merge(),
+    dispose() {
+      out.base.dispose();
+      out.glass.dispose();
+      out.glow.dispose();
+      out.decals.dispose();
+    },
+  };
+  return out;
+}
+
+/** Các đợt dựng lớp chi tiết: người (luôn có – kể cả máy yếu), xe đậu + song rào + dây điện, cây */
+export type DetailStage = "nguoi" | "xe-rao" | "cay";
+export const detailStages = (lite: boolean): DetailStage[] => (lite ? ["nguoi"] : ["nguoi", "xe-rao", "cay"]);
+
+export interface DetailGeometry {
+  geo: THREE.BufferGeometry;
+  decals: THREE.BufferGeometry | null;
+  wires: THREE.BufferGeometry | null;
+  verts: number;
+  dispose(): void;
+}
+
+/** Dựng một đợt chi tiết (chỉ camera chính vẽ – lớp DETAIL_LAYER) */
+export function buildDetailStage(l: CenterLayout, stage: DetailStage): DetailGeometry {
+  const k = new Kit();
+  let decals: THREE.BufferGeometry | null = null;
+  let wires: THREE.BufferGeometry | null = null;
+  if (stage === "nguoi") {
+    const rnd = seeded(7);
+    for (const e of l.examiners) seatedPerson(k, e, { shirt: "#CBB98A", pants: "#3F4A3C" }, 0.25, "chair");
     l.stools.forEach((s, i) => {
-      const sat = l.seated.includes(s);
-      if (sat)
-        seatedPerson(detail, s, {
+      if (l.seated.includes(s))
+        seatedPerson(k, s, {
           shirt: CROWD_SHIRTS[Math.floor(rnd() * CROWD_SHIRTS.length)],
           pants: CROWD_PANTS[Math.floor(rnd() * CROWD_PANTS.length)],
           skin: SKINS[i % SKINS.length],
           helmet: rnd() < 0.25 ? "#F8F8F8" : null,
         });
-      else detail.box(place(s.x, s.y, 0, s.heading), 0, 0.21, 0.02, 0.32, 0.42, 0.32, C.red);
+      else k.box(place(s.x, s.y, 0, s.heading), 0, 0.21, 0.02, 0.32, 0.42, 0.32, C.red);
     });
-    standingPerson(detail, l.staff[0], { shirt: "#F5F5F0", pants: "#1F2937" });
-    standingPerson(detail, l.staff[1], { shirt: "#7CC6E8", pants: "#111827" });
-    for (const b of l.parkedBikes) parkedBike(detail, b, decalKit, true);
-    l.trees.forEach((t, i) => tree(detail, t, i));
-  }
-
-  // dây điện: 3 sợi võng nhẹ giữa các cột (chỉ lớp chi tiết)
-  let wires: THREE.BufferGeometry | null = null;
-  if (!opts.lite && l.poles.length > 1) {
-    const pos: number[] = [];
-    for (let i = 1; i < l.poles.length; i++) {
-      const a = l.poles[i - 1];
-      const b = l.poles[i];
-      for (const off of [-0.8, 0, 0.8]) {
-        const n = 8;
-        for (let s = 0; s < n; s++) {
-          const t0 = s / n;
-          const t1 = (s + 1) / n;
-          const h = (t: number) => 9.7 - 0.7 * 4 * t * (1 - t);
-          pos.push(a.x + (b.x - a.x) * t0, h(t0), -(a.y + off), a.x + (b.x - a.x) * t1, h(t1), -(a.y + off));
-        }
+    standingPerson(k, l.staff[0], { shirt: "#F5F5F0", pants: "#1F2937" });
+    standingPerson(k, l.staff[1], { shirt: "#7CC6E8", pants: "#111827" });
+  } else if (stage === "xe-rao") {
+    const uv = new UvKit();
+    for (const b of l.parkedBikes) parkedBike(k, b, uv, true);
+    decals = uv.merge();
+    fence(new Kit(), k, l); // chỉ lấy song rào (thanh ngang + trụ đã có ở lớp chung)
+    // dây điện: 3 sợi võng nhẹ giữa các cột
+    if (l.poles.length > 1) {
+      const pos: number[] = [];
+      const h = (t: number) => 9.7 - 0.7 * 4 * t * (1 - t);
+      for (let i = 1; i < l.poles.length; i++) {
+        const a = l.poles[i - 1];
+        const b = l.poles[i];
+        for (const off of [-0.8, 0, 0.8])
+          for (let s = 0; s < 8; s++) {
+            const t0 = s / 8;
+            const t1 = (s + 1) / 8;
+            pos.push(a.x + (b.x - a.x) * t0, h(t0), -(a.y + off), a.x + (b.x - a.x) * t1, h(t1), -(a.y + off));
+          }
       }
+      wires = new THREE.BufferGeometry();
+      wires.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     }
-    wires = new THREE.BufferGeometry();
-    wires.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  } else {
+    l.trees.forEach((t, i) => tree(k, t, i));
   }
-
-  const out: CenterGeometry = {
-    stats: { base: base.verts, detail: detail?.verts ?? 0 },
-    base: base.merge(),
-    detail: detail ? detail.merge() : null,
-    glass: glass.merge(),
-    glow: glow.merge(),
+  const verts = k.verts;
+  const geo = k.merge();
+  return {
+    geo,
+    decals,
     wires,
-    decals: decalKit.merge(),
+    verts,
     dispose() {
-      out.base.dispose();
-      out.detail?.dispose();
-      out.glass.dispose();
-      out.glow.dispose();
-      out.wires?.dispose();
-      out.decals.dispose();
+      geo.dispose();
+      decals?.dispose();
+      wires?.dispose();
     },
   };
-  return out;
 }
 
 /** Mặt chữ (biển hiệu) cần vẽ bằng ảnh: vị trí, hướng (mặt quay về phía heading), kích thước */

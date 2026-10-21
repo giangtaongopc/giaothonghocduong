@@ -12,7 +12,8 @@ import { frontWheel } from "@/game/sahinh/physics";
 import { GamepadAdapter, firstGamepad } from "@/game/sahinh/gamepad";
 import { GAME_CODES, HoldAdapter, KEY_LABELS, type KeyAction, actionOfCode, looksLikeImeKey } from "@/game/sahinh/keyboard";
 import { drawOverview } from "@/game/sahinh/render2d";
-import { type CamMode, SaScene3D, pipRect } from "@/game/sahinh/Scene3D";
+import { type CamMode, type IntroState, SaScene3D, pipRect } from "@/game/sahinh/Scene3D";
+import { titleAt } from "@/game/sahinh/trailer";
 import { type FailReason, SaSession, type TrialStats } from "@/game/sahinh/session";
 import { FAULTS, type Fault, faultBasis } from "@/game/sahinh/faults";
 import { TiltReader, tiltAngle } from "@/game/sahinh/touch";
@@ -24,9 +25,11 @@ import { PrepSteps } from "./PrepSteps";
 import { StartCheck } from "@/game/sahinh/procedure";
 import { speak, stopSpeaking } from "@/game/sahinh/voice";
 
-type Phase = "setup" | "prep" | "ride" | "paused" | "summary";
+type Phase = "setup" | "ride" | "paused" | "summary";
+/** Trong màn lái: trailer mở đầu → chuẩn bị (mũ, quai, gương – đè lên cảnh 3D) → lên xe chạy */
+type Stage = "intro" | "prep" | "riding";
 /** Góc nhìn: người lái (mặc định) · sau lưng · từ trên cao (2D) */
-type View = CamMode | "2d";
+type View = Exclude<CamMode, "intro"> | "2d";
 const VIEW_NEXT: Record<View, View> = { pov: "sau", sau: "giamkhao", giamkhao: "2d", "2d": "pov" };
 const VIEW_LABEL: Record<View, string> = { pov: "Góc nhìn thứ nhất", sau: "Sau lưng xe", giamkhao: "Phòng giám khảo", "2d": "Nhìn toàn sân" };
 
@@ -92,7 +95,14 @@ export default function SaHinhLab() {
   const [winSize, setWinSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
   const is3d = view !== "2d";
   const camMode = useRef<CamMode>("pov");
-  if (view !== "2d") camMode.current = view;
+  const [stage, setStage] = useState<Stage>("riding");
+  const stageRef = useRef<Stage>("riding");
+  stageRef.current = stage;
+  const introRef = useRef<IntroState>({ t: 0, playing: false, done: true });
+  // trailer + màn chuẩn bị: máy quay bay theo trailer rồi dừng ở cảnh thí sinh trước chốt giám khảo
+  if (view !== "2d") camMode.current = stage === "riding" ? view : "intro";
+  /** Bộ gõ tiếng Việt nuốt phím (X, Z, W, S…) – báo trên màn lái */
+  const imeHit = useRef(false);
   const [pauseReason, setPauseReason] = useState<string | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [portrait, setPortrait] = useState(false);
@@ -191,7 +201,10 @@ export default function SaHinhLab() {
   useEffect(() => {
     if (device !== "keyboard") return;
     const down = (e: KeyboardEvent) => {
-      if (looksLikeImeKey(e)) setImeWarn(true);
+      if (looksLikeImeKey(e)) {
+        setImeWarn(true);
+        imeHit.current = true;
+      }
       if (e.code === "Escape" || e.code === "KeyP") {
         if (phaseRef.current === "ride") pause("Đã tạm dừng.");
         return;
@@ -256,15 +269,14 @@ export default function SaHinhLab() {
     audio.current.pause(); // lượt mới: máy chưa nổ – không có tiếng động cơ
     // xe thi số 1–4 (nhà chờ có 4 xe – xe số đó ra vạch xuất phát)
     setSbd({ so: String(1 + Math.floor(Math.random() * 99)).padStart(2, "0"), xe: 1 + Math.floor(Math.random() * 4) });
-    setPhase("prep");
-  }
-
-  /** Lên xe (sau các bước chuẩn bị, hoặc bỏ qua chuẩn bị) */
-  function beginRide(skip: boolean, mirrors = true) {
     stopSpeaking();
-    setPrepSkipped(skip);
-    startCheck.current = new StartCheck(mirrors);
+    setPrepSkipped(false);
+    startCheck.current = new StartCheck(true);
     setChecklist(null);
+    // trailer mở đầu (bay từ trên cao, mô hình tải dần) – bỏ khi xem 2D hoặc máy đặt giảm chuyển động
+    const playIntro = is3d && !reduced;
+    introRef.current = { t: 0, playing: false, done: !playIntro };
+    setStage(playIntro ? "intro" : "prep");
     hold.current = new HoldAdapter();
     session.current = new SaSession(course, device, { assist, params: PHYSICS });
     goRef.current = false;
@@ -283,6 +295,15 @@ export default function SaHinhLab() {
     } catch {
       /* không bắt buộc */
     }
+  }
+
+  /** Lên xe (sau các bước chuẩn bị, hoặc bỏ qua chuẩn bị) */
+  function rideOn(skip: boolean, mirrors = true) {
+    stopSpeaking();
+    setPrepSkipped(skip);
+    startCheck.current = new StartCheck(mirrors);
+    hold.current = new HoldAdapter(); // phím / nút lỡ bấm trong lúc chuẩn bị không tính
+    setStage("riding");
   }
 
   function resume() {
@@ -321,7 +342,7 @@ export default function SaHinhLab() {
 
   // ---- HIỆU LỆNH XUẤT PHÁT: cảnh sẵn sàng → đếm 3, 2, 1 → "XUẤT PHÁT!" (trước đó xe chưa chạy, đồng hồ chưa tính) ----
   useEffect(() => {
-    if (phase !== "ride" || !prepSkipped || !sceneReady || !engineOn || goRef.current) return;
+    if (phase !== "ride" || stage !== "riding" || !prepSkipped || !sceneReady || !engineOn || goRef.current) return;
     const timers: number[] = [];
     [3, 2, 1, 0].forEach((n, i) =>
       timers.push(
@@ -341,7 +362,7 @@ export default function SaHinhLab() {
       ),
     );
     return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [phase, prepSkipped, sceneReady, engineOn]);
+  }, [phase, stage, prepSkipped, sceneReady, engineOn]);
 
   useEffect(() => {
     const on = () => setWinSize({ w: window.innerWidth, h: window.innerHeight });
@@ -361,6 +382,9 @@ export default function SaHinhLab() {
     let lastBlink = false;
     let finishTimer: number | undefined;
     let nHint = false;
+    let introKey = "";
+    let shiftSeen = hold.current.shiftBlocked;
+    let imeNext = 0;
     let checkText = "";
     let engineState = s.engineOn;
     let finishedAtMs: number | null = null;
@@ -393,6 +417,36 @@ export default function SaHinhLab() {
       last = now;
       fps.current.frames += 1;
       fps.current.time += dt;
+      if (stageRef.current !== "riding") {
+        // trailer / chuẩn bị: chưa đọc phím, chưa chạy mô phỏng
+        const it = introRef.current;
+        const wasPlaying = it.playing;
+        it.playing = stageRef.current === "intro" && sceneReadyRef.current;
+        if (it.playing && !wasPlaying && it.t === 0) speak("Chào mừng đến Trung tâm sát hạch mô phỏng Thoát Điểm Mù", audio.current.muted);
+        if (stageRef.current === "intro") {
+          const ti = titleAt(it.t);
+          const key = ti ? ti.title : "";
+          if (key !== introKey) {
+            introKey = key;
+            if (hud.current.introTitle) hud.current.introTitle.textContent = ti?.title ?? "";
+            if (hud.current.introSub) hud.current.introSub.textContent = ti?.sub ?? "";
+            if (hud.current.introBox) hud.current.introBox.style.opacity = ti ? "1" : "0";
+          }
+          if (it.done) setStage("prep");
+        }
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+      // sang số khi chưa nổ máy / bộ gõ tiếng Việt nuốt phím: báo cho người chơi
+      if (hold.current.shiftBlocked !== shiftSeen) {
+        shiftSeen = hold.current.shiftBlocked;
+        toast(`Nổ máy trước (${device === "touch" ? "nút NỔ MÁY" : "phím N"}) rồi mới vào số`, "warn", 2500);
+      }
+      if (imeHit.current && now > imeNext) {
+        imeHit.current = false;
+        imeNext = now + 10000;
+        toast("Đang bật bộ gõ tiếng Việt (Unikey / EVKey) – tắt đi (Ctrl + Shift) để các phím X, Z, W, S… hoạt động", "danger", 5000);
+      }
       // chưa có hiệu lệnh xuất phát: chưa chạy mô phỏng (chỉ đọc phím để nổ máy, ngoái đầu quan sát)
       let n = 0;
       if (goRef.current) {
@@ -632,21 +686,6 @@ export default function SaHinhLab() {
     );
   }
 
-  if (phase === "prep") {
-    return (
-      <Shell>
-        <PrepSteps
-          strict={assist === "thi"}
-          muted={muted}
-          sbd={sbd}
-          onRide={(mirrors) => beginRide(false, mirrors)}
-          onSkipAll={() => beginRide(true)}
-        />
-        <p className="max-w-md text-sm text-muted">{SA_DISCLAIMER}</p>
-      </Shell>
-    );
-  }
-
   if (phase === "setup") {
     return (
       <Shell>
@@ -766,6 +805,7 @@ export default function SaHinhLab() {
               camMode={camMode}
               bib={sbd}
               lite={lowPerf}
+              intro={introRef}
               aids={{ guide: assist !== "thi", predict: ASSIST[assist].predict, ideal: ASSIST[assist].ideal, nearLine: ASSIST[assist].nearLine }}
               showPip={showPip}
             />
@@ -775,7 +815,7 @@ export default function SaHinhLab() {
       {/* 2D: toàn sân (chế độ "Nhìn toàn sân") */}
       {!is3d && <canvas ref={canvas2d} aria-label="Toàn sân nhìn từ trên xuống" className="absolute inset-0 h-full w-full" />}
       {/* viền + nhãn màn thu nhỏ góc nhìn thứ ba (cảnh 3D tự vẽ vào đúng ô này) */}
-      {view === "pov" && showPip && (
+      {view === "pov" && showPip && stage === "riding" && (
         <div
           className="pointer-events-none absolute rounded-lg border-2 border-white/80 shadow-lg"
           style={{ left: pipRect(winSize.w, winSize.h).x, top: pipRect(winSize.w, winSize.h).top, width: pipRect(winSize.w, winSize.h).w, height: pipRect(winSize.w, winSize.h).h }}
@@ -785,6 +825,8 @@ export default function SaHinhLab() {
       )}
       <div ref={(el) => void (hud.current.flash = el)} className="pointer-events-none absolute inset-0 border-10 border-danger opacity-0 transition-opacity" />
 
+      {stage === "riding" && (
+      <>
       {/* HUD */}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 text-white">
         <div className="flex items-stretch gap-2 rounded-xl bg-ink/75 px-3 py-1.5 tabular-nums">
@@ -888,12 +930,53 @@ export default function SaHinhLab() {
         <p className="pointer-events-none absolute bottom-1 left-2 max-w-[30%] text-[10px] leading-tight text-ink/80">Hình sân mô phỏng gần đúng · {SA_DISCLAIMER}</p>
       )}
 
+      </>
+      )}
+
+      {/* TRAILER mở đầu: chữ theo cảnh + nút Bỏ qua */}
+      {phase === "ride" && stage === "intro" && sceneReady && (
+        <>
+          <div
+            ref={(el) => void (hud.current.introBox = el)}
+            className="pointer-events-none absolute inset-x-0 bottom-[12%] flex flex-col items-center gap-1 px-4 text-center text-white opacity-0 transition-opacity duration-500"
+            aria-live="polite"
+          >
+            <span ref={(el) => void (hud.current.introTitle = el)} className="text-2xl font-extrabold drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)] sm:text-4xl" />
+            <span ref={(el) => void (hud.current.introSub = el)} className="text-sm font-bold drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] empty:hidden sm:text-lg" />
+          </div>
+          <div className="absolute inset-x-0 top-0 h-[7%] bg-black/85" aria-hidden />
+          <div className="absolute inset-x-0 bottom-0 h-[7%] bg-black/85" aria-hidden />
+          <button
+            type="button"
+            onClick={() => {
+              introRef.current.done = true;
+              setStage("prep");
+            }}
+            className="absolute right-3 top-[9%] rounded-full bg-white/90 px-4 py-2 text-sm font-extrabold text-ink shadow"
+          >
+            Bỏ qua ▶▶
+          </button>
+        </>
+      )}
+
+      {/* CHUẨN BỊ (gọi thí sinh, mũ, quai, gương) đè lên cảnh 3D: thí sinh ở vạch xuất phát, phía sau là chốt giám khảo */}
+      {phase === "ride" && stage === "prep" && (
+        <div className="absolute inset-0 overflow-y-auto bg-ink/25" style={{ touchAction: "pan-y" }}>
+          <div className="flex min-h-full items-center justify-center p-3">
+            <div className="grid w-full max-w-xl justify-items-center gap-2 rounded-3xl bg-cream/95 p-4 shadow-xl">
+              <PrepSteps strict={assist === "thi"} muted={muted} sbd={sbd} onRide={(mirrors) => rideOn(false, mirrors)} onSkipAll={() => rideOn(true)} />
+              <p className="max-w-md text-center text-xs text-muted">{SA_DISCLAIMER}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {phase === "ride" && checklist && count === null && (
         <div className="pointer-events-none absolute inset-x-0 top-28 flex justify-center px-2" aria-live="polite">
           <span className="rounded-2xl bg-ink/85 px-4 py-2 text-center text-base font-extrabold text-white">{checklist}</span>
         </div>
       )}
-      {phase === "ride" && (!sceneReady || count !== null || (device !== "touch" && !engineOn && !goRef.current && !hintClosed)) && (
+      {phase === "ride" && (!sceneReady || count !== null || (stage === "riding" && device !== "touch" && !engineOn && !goRef.current && !hintClosed)) && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-ink/30 text-center text-white" aria-live="assertive">
           {!sceneReady ? (
             <span className="rounded-2xl bg-ink/80 px-5 py-3 text-xl font-extrabold">Đang tải sân…</span>

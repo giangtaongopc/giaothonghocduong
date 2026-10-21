@@ -2,7 +2,7 @@
 // khối hình gộp đủ nhẹ cho điện thoại (đếm số đỉnh).
 import { describe, expect, it } from "vitest";
 import { buildCenterLayout, solidFootprints } from "./centerLayout";
-import { buildCenterGeometry } from "./centerModels";
+import { buildCenterGeometry, buildDetailStage, detailStages } from "./centerModels";
 import { buildExamCourse, distToLines } from "./course";
 
 const course = buildExamCourse();
@@ -53,18 +53,17 @@ describe("khu sát hạch mô phỏng – bố cục", () => {
 });
 
 describe("khu sát hạch mô phỏng – hình gộp", () => {
-  it("đủ nhẹ: lớp chung < 260 nghìn đỉnh, lớp chi tiết < 420 nghìn; chế độ máy yếu bỏ lớp chi tiết", () => {
-    const full = buildCenterGeometry(layout, { lite: false, hideNo: 3 });
-    const lite = buildCenterGeometry(layout, { lite: true, hideNo: 3 });
-    console.info(`khu sát hạch: chung ${full.stats.base} đỉnh, chi tiết ${full.stats.detail} đỉnh`);
-    expect(full.stats.base).toBeLessThan(260_000);
-    expect(full.stats.detail).toBeLessThan(420_000);
-    expect(full.detail).not.toBeNull();
-    expect(lite.detail).toBeNull();
-    expect(lite.wires).toBeNull();
-    // xe số 3 đang ở vạch xuất phát: nhà chờ chỉ còn 3 xe → lớp chung nhẹ hơn khi ẩn thêm xe
-    expect(full.base.getAttribute("position").count).toBe(full.stats.base);
-    full.dispose();
-    lite.dispose();
+  it("đủ nhẹ: lớp chung < 260 nghìn đỉnh; chi tiết dựng 3 đợt (máy yếu chỉ đợt người)", () => {
+    const base = buildCenterGeometry(layout, { hideNo: 3 });
+    expect(base.verts).toBeLessThan(260_000);
+    expect(base.base.getAttribute("position").count).toBe(base.verts);
+    expect(detailStages(true)).toEqual(["nguoi"]);
+    const parts = detailStages(false).map((s) => buildDetailStage(layout, s));
+    console.info(`khu sát hạch: chung ${base.verts} đỉnh, chi tiết ${parts.map((p) => p.verts).join(" + ")} đỉnh`);
+    for (const p of parts) expect(p.verts).toBeLessThan(200_000);
+    expect(parts[0].verts).toBeGreaterThan(1000); // có người
+    expect(parts[1].wires).not.toBeNull();
+    base.dispose();
+    for (const p of parts) p.dispose();
   });
 });

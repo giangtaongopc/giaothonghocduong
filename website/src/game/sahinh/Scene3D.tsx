@@ -15,6 +15,7 @@ import type { SaSession } from "./session";
 import { SceneLights } from "../components/SafeCanvas";
 import { buildCenterLayout } from "./centerLayout";
 import { CenterScene } from "./CenterScene";
+import { trailerDuration, trailerPose, trailerShots, type Shot } from "./trailer";
 
 const Y = { lane: 0.004, line: 0.008, arrow: 0.01 };
 
@@ -151,7 +152,7 @@ function CourseMeshes({ course, camMode }: { course: Course; camMode: MutableRef
   // biển tên bài mờ dần rồi ẩn khi camera tới gần (đi sát qua biển không bị che kín màn hình); ngồi trong phòng giám
   // khảo thì ẩn hết (biển gợi ý chỉ cho thí sinh)
   useFrame(({ camera }) => {
-    const hideAll = camMode.current === "giamkhao";
+    const hideAll = camMode.current === "giamkhao" || camMode.current === "intro";
     for (const sp of geo.labels) {
       if (hideAll) {
         sp.visible = false;
@@ -223,7 +224,14 @@ function CourseMeshes({ course, camMode }: { course: Course; camMode: MutableRef
  * Góc nhìn 3D: "pov" = góc nhìn thứ nhất (mắt người lái) + màn thu nhỏ góc thứ ba; "sau" = sau lưng xe;
  * "giamkhao" = ngồi trong chốt giám khảo nhìn ra sân, mắt dõi theo xe (ảnh 1–2 người dùng gửi)
  */
-export type CamMode = "pov" | "sau" | "giamkhao";
+export type CamMode = "pov" | "sau" | "giamkhao" | "intro";
+
+/** Trạng thái trailer mở đầu: trang đặt playing (cảnh đã vẽ xong), cảnh đẩy t và báo done khi hết */
+export interface IntroState {
+  t: number;
+  playing: boolean;
+  done: boolean;
+}
 
 /** Khung màn thu nhỏ góc nhìn thứ ba (px CSS) – trang vẽ viền DOM đúng chỗ này */
 export const pipRect = (w: number, h: number) => {
@@ -350,6 +358,12 @@ function Bike({
       // buồng lái nghiêng theo xe nhưng nhẹ hơn (xe sa hình nghiêng tới ~30° – nghiêng đủ thì chóng mặt)
       kl.rotation.z = reducedMotion ? 0 : b.fallen ? -0.6 : -pose.lean * 0.45 + wob * 0.3;
       updateCockpitDash(ck, b.v * 3.6, s.signal, blink);
+    }
+    // trailer mở đầu / màn chuẩn bị: máy quay do IntroCam điều khiển – thấy cả xe + thí sinh
+    if (camMode.current === "intro") {
+      camera.layers.enable(RIDER_LAYER);
+      camera.layers.disable(COCKPIT_LAYER);
+      return;
     }
     if (camMode.current === "pov" && kr && anchor) {
       if (camera instanceof THREE.PerspectiveCamera && (camera.near !== 0.05 || camera.fov !== povFov)) {
@@ -611,6 +625,44 @@ function Aids({ session, course, flags }: { session: MutableRefObject<SaSession 
   );
 }
 
+/** Máy quay trailer: bay theo các cảnh (trailer.ts); sương mù kéo xa ra khi bay cao, trả lại khi hết trailer. */
+function IntroCam({ camMode, shots, intro }: { camMode: MutableRefObject<CamMode>; shots: Shot[]; intro: MutableRefObject<IntroState> }) {
+  const { camera, scene } = useThree();
+  const saved = useRef<{ near: number; far: number } | null>(null);
+  const look = useMemo(() => new THREE.Vector3(), []);
+  const dur = trailerDuration(shots);
+  useFrame((_, dt) => {
+    const fog = scene.fog instanceof THREE.Fog ? scene.fog : null;
+    if (camMode.current !== "intro") {
+      if (saved.current && fog) {
+        fog.near = saved.current.near;
+        fog.far = saved.current.far;
+      }
+      saved.current = null;
+      return;
+    }
+    if (fog && !saved.current) {
+      saved.current = { near: fog.near, far: fog.far };
+      fog.near = 140;
+      fog.far = 460;
+    }
+    const st = intro.current;
+    if (st.playing && !st.done) st.t = Math.min(dur, st.t + Math.min(dt, 0.1));
+    if (st.t >= dur) st.done = true;
+    const p = trailerPose(shots, st.t);
+    if (camera instanceof THREE.PerspectiveCamera && (camera.fov !== 55 || camera.near !== 0.3)) {
+      camera.fov = 55;
+      camera.near = 0.3;
+      camera.updateProjectionMatrix();
+    }
+    camera.up.set(0, 1, 0);
+    camera.position.set(p.pos[0], p.pos[2], -p.pos[1]);
+    look.set(p.look[0], p.look[2], -p.look[1]);
+    camera.lookAt(look);
+  });
+  return null;
+}
+
 /** Dựng sẵn shader một lần rồi báo "sẵn sàng" sau khi đã vẽ được vài khung hình – trang chờ tới đó mới đếm ngược. */
 function ReadySignal({ onReady }: { onReady?: () => void }) {
   const { gl, scene, camera } = useThree();
@@ -643,6 +695,7 @@ export function SaScene3D({
   showPip,
   bib,
   lite,
+  intro,
 }: {
   session: MutableRefObject<SaSession | null>;
   course: Course;
@@ -655,10 +708,13 @@ export function SaScene3D({
   bib: { so: string; xe: number };
   /** Máy yếu: khu sát hạch bỏ bớt chi tiết */
   lite: boolean;
+  /** Trạng thái trailer mở đầu (camMode "intro") */
+  intro: MutableRefObject<IntroState>;
 }) {
   const pip = useRef<THREE.PerspectiveCamera | null>(null);
   const mirrorsRef = useRef<MirrorSet | null>(null);
   const layout = useMemo(() => buildCenterLayout(course), [course]);
+  const shots = useMemo(() => trailerShots(course, layout), [course, layout]);
   const cx = (course.pavement.minX + course.pavement.maxX) / 2;
   const cy = (course.pavement.minY + course.pavement.maxY) / 2;
   return (
@@ -668,6 +724,7 @@ export function SaScene3D({
       <CourseMeshes course={course} camMode={camMode} />
       <Aids session={session} course={course} flags={aids} />
       <Bike session={session} reducedMotion={reducedMotion} camMode={camMode} pip={pip} mirrorsRef={mirrorsRef} bikeNo={bib.xe} examEye={layout.examinerEye} />
+      <IntroCam camMode={camMode} shots={shots} intro={intro} />
       <Renderer pip={pip} camMode={camMode} showPip={showPip} mirrorsRef={mirrorsRef} />
       <ReadySignal onReady={onReady} />
     </>

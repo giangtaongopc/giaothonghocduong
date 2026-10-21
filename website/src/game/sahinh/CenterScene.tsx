@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { CenterLayout } from "./centerLayout";
-import { DETAIL_LAYER, NUMBER_CELLS, buildCenterGeometry, textPanels, type TextPanel } from "./centerModels";
+import { DETAIL_LAYER, NUMBER_CELLS, buildCenterGeometry, buildDetailStage, detailStages, textPanels, type DetailGeometry, type TextPanel } from "./centerModels";
 import { numberDiscCanvas } from "./bikeModel";
 import { createModel, PALETTES } from "../drive/vehicleModels";
 import { seeded } from "../logic/random";
@@ -128,22 +128,17 @@ export function CenterScene({
   session: MutableRefObject<SaSession | null>;
   /** Số báo danh + số xe của lượt thi (hiện trên bảng LED; xe số đó không đậu trong nhà chờ) */
   bib: { so: string; xe: number };
-  /** Máy yếu: bỏ người, cây, xe đậu, xe chạy ngoài đường, song hàng rào */
+  /** Máy yếu: bỏ cây, xe đậu, xe chạy ngoài đường, song hàng rào (người vẫn có) */
   lite: boolean;
 }) {
   const { camera } = useThree();
   const built = useMemo(() => {
-    const geo = buildCenterGeometry(layout, { lite, hideNo: bib.xe });
+    const geo = buildCenterGeometry(layout, { hideNo: bib.xe });
     const group = new THREE.Group();
     const disposables: { dispose(): void }[] = [geo];
     const own = <T extends { dispose(): void }>(x: T) => (disposables.push(x), x);
     const solid = own(new THREE.MeshLambertMaterial({ vertexColors: true }));
     group.add(new THREE.Mesh(geo.base, solid));
-    if (geo.detail) {
-      const d = new THREE.Mesh(geo.detail, solid);
-      d.layers.set(DETAIL_LAYER);
-      group.add(d);
-    }
     const glass = new THREE.Mesh(
       geo.glass,
       own(new THREE.MeshStandardMaterial({ color: "#BFE3F2", transparent: true, opacity: 0.24, roughness: 0.05, metalness: 0.3, depthWrite: false, side: THREE.DoubleSide })),
@@ -151,13 +146,10 @@ export function CenterScene({
     glass.renderOrder = 2;
     group.add(glass);
     group.add(new THREE.Mesh(geo.glow, own(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }))));
-    if (geo.wires) {
-      const w = new THREE.LineSegments(geo.wires, own(new THREE.LineBasicMaterial({ color: "#2B2F36" })));
-      w.layers.set(DETAIL_LAYER);
-      group.add(w);
-    }
+    const wireMat = own(new THREE.LineBasicMaterial({ color: "#2B2F36" }));
     const atlas = own(tex(numberAtlas()));
-    group.add(new THREE.Mesh(geo.decals, own(new THREE.MeshLambertMaterial({ map: atlas, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide }))));
+    const decalMat = own(new THREE.MeshLambertMaterial({ map: atlas, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide }));
+    group.add(new THREE.Mesh(geo.decals, decalMat));
 
     // biển chữ
     const archTex = own(tex(bannerCanvas(CENTER_NAME, "#141B26", "#FF5A36", 2048, 200, true)));
@@ -189,19 +181,58 @@ export function CenterScene({
 
     return {
       group,
+      mats: { solid, wireMat, decalMat },
       led: { ctx: ledCtx, tex: ledTex },
       dispose() {
         for (const d of disposables) d.dispose();
       },
     };
-  }, [layout, lite, bib.xe]);
+  }, [layout, bib.xe]);
   useEffect(() => () => built.dispose(), [built]);
 
-  // camera chính thấy lớp chi tiết (gương, màn thu nhỏ không thấy); máy yếu tắt hẳn
+  // lớp chi tiết DỰNG DẦN từng đợt sau khi cảnh đã hiện (người dùng 22/10: tải mô hình từ từ – không khựng màn hình):
+  // người → xe đậu + song rào + dây điện → cây. Máy yếu chỉ dựng đợt người.
   useEffect(() => {
-    if (lite) camera.layers.disable(DETAIL_LAYER);
-    else camera.layers.enable(DETAIL_LAYER);
-  }, [camera, lite]);
+    let cancelled = false;
+    const timers: number[] = [];
+    const added: { objs: THREE.Object3D[]; d: DetailGeometry }[] = [];
+    const stages = detailStages(lite);
+    const step = (i: number) => {
+      if (cancelled || i >= stages.length) return;
+      timers.push(
+        window.setTimeout(
+          () => {
+            if (cancelled) return;
+            const d = buildDetailStage(layout, stages[i]);
+            const objs: THREE.Object3D[] = [new THREE.Mesh(d.geo, built.mats.solid)];
+            if (d.decals) objs.push(new THREE.Mesh(d.decals, built.mats.decalMat));
+            if (d.wires) objs.push(new THREE.LineSegments(d.wires, built.mats.wireMat));
+            for (const o of objs) {
+              o.layers.set(DETAIL_LAYER);
+              built.group.add(o);
+            }
+            added.push({ objs, d });
+            step(i + 1);
+          },
+          i === 0 ? 200 : 450,
+        ),
+      );
+    };
+    step(0);
+    return () => {
+      cancelled = true;
+      for (const id of timers) window.clearTimeout(id);
+      for (const a of added) {
+        for (const o of a.objs) built.group.remove(o);
+        a.d.dispose();
+      }
+    };
+  }, [built, layout, lite]);
+
+  // camera chính thấy lớp chi tiết (gương, màn thu nhỏ không thấy cho nhẹ máy)
+  useEffect(() => {
+    camera.layers.enable(DETAIL_LAYER);
+  }, [camera]);
 
   // bảng LED: số báo danh, số xe, điểm, thời gian, trạng thái
   const ledKey = useRef("");
