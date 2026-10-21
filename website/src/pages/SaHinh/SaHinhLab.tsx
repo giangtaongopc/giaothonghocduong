@@ -255,6 +255,7 @@ export default function SaHinhLab() {
       return;
     }
     if (device === "touch") await lockLandscape();
+    audio.current.pause(); // lượt mới: máy chưa nổ – không có tiếng động cơ
     setSbd({ so: String(1 + Math.floor(Math.random() * 99)).padStart(2, "0"), xe: 1 + Math.floor(Math.random() * 6) });
     setPrepStep("goi");
     setPhase("prep");
@@ -575,6 +576,8 @@ export default function SaHinhLab() {
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
+      // vòng lặp dừng (về đích, trượt, tạm dừng, rời trang): tắt hẳn tiếng máy + còi – khung hình cuối có thể vừa bật lại
+      audio.current.pause();
       window.clearTimeout(finishTimer);
       if (wrapRef.current) wrapRef.current.style.transform = "";
     };
