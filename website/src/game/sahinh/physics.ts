@@ -6,7 +6,7 @@
 //    mà đổi ga đột ngột; giảm dần khi chạy đều. Mức hỗ trợ (assist 0..1) nhân vào phần tăng nguy cơ.
 // Vị trí (x, y) = điểm tiếp đất bánh sau; hướng θ: 0 = bắc, dương = quay phải; nghiêng dương = nghiêng phải.
 // Chỉ dùng fsin / fcos / sqrt (fmath.ts), không số ngẫu nhiên → server chạy lại cho cùng kết quả.
-import type { ControlCommand } from "./commands";
+import { type ControlCommand, GEAR_AUTO } from "./commands";
 import { PHYSICS, type PhysicsParams } from "./config";
 import { type Course, inFinish, inStart, onBumps, onPavement } from "./course";
 import { clamp, fcos, fsin } from "./fmath";
@@ -72,9 +72,11 @@ export function integrateMotion(b: { x: number; y: number; heading: number; v: n
   b.leanRate += (k * (target - b.lean) - c * b.leanRate) * dt;
   b.lean += b.leanRate * dt;
   // tốc độ: theo độ mở ga + phanh
-  const g = cmd.gear ?? 0;
-  const want = clamp(cmd.throttle, 0, 1) * (g > 0 ? p.gearMax[g] : p.maxSpeed);
-  let a = clamp((want - b.v) * p.cruiseGain, -p.engineBrake, p.accel * (g > 0 ? p.gearAccel[g] : 1));
+  // xe số: số N không truyền lực (xe chỉ trôi); GEAR_AUTO: không mô phỏng số
+  const g = cmd.gear ?? GEAR_AUTO;
+  const manual = g >= 1 && g <= 4;
+  const want = g === 0 ? 0 : clamp(cmd.throttle, 0, 1) * (manual ? p.gearMax[g] : p.maxSpeed);
+  let a = g === 0 ? 0 : clamp((want - b.v) * p.cruiseGain, -p.engineBrake, p.accel * (manual ? p.gearAccel[g] : 1));
   const braking = clamp(cmd.frontBrake, 0, 1) * p.frontBrake + clamp(cmd.rearBrake, 0, 1) * p.rearBrake;
   if (b.v > 0) a -= (want <= 0 ? p.rolling : 0) + braking;
   b.v = Math.max(0, b.v + a * dt);

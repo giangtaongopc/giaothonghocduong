@@ -3,7 +3,7 @@
 // ngoái đầu)   Q / E: xi nhan trái / phải (bấm lại để tắt)   Phím cách: còi
 // Nút cảm ứng: GA (giữ), PHANH (giữ) – dùng chung HoldAdapter.
 // Dùng KeyboardEvent.code (vị trí phím) nên không phụ thuộc kiểu bàn phím / ngôn ngữ.
-import type { ControlCommand, Look, Signal } from "./commands";
+import { type ControlCommand, GEAR_AUTO, type Look, type Signal } from "./commands";
 import { CONTROL, PHYSICS } from "./config";
 import { approach, clamp } from "./fmath";
 
@@ -31,7 +31,7 @@ export const KEY_LABELS: Partial<Record<KeyAction, { key: string; text: string }
   signalRight: { key: "E", text: "Xi nhan phải (bấm lại để tắt)" },
   horn: { key: "Cách", text: "Còi" },
   engine: { key: "N", text: "Nổ máy (xe đứng yên) / tắt máy – tắt khi đang chạy là trượt" },
-  shiftUp: { key: "X", text: "Tăng số (xe số 1 → 4)" },
+  shiftUp: { key: "X", text: "Tăng số (N → 1 → 4) – nổ máy rồi mới vào số" },
   shiftDown: { key: "Z", text: "Giảm số – đi số 3, 4 mà chậm quá là chết máy" },
 };
 
@@ -64,8 +64,8 @@ export class HoldAdapter {
   private engineToggle = false;
   /** Bộ lái bằng nghiêng (tuỳ chọn trên điện thoại): khác null thì thay cho ← → */
   tiltSteer: number | null = null;
-  /** Số đang cài (xe số 1..4); 0 = tay ga */
-  gear = PHYSICS.vehicle === "xe_so" ? PHYSICS.startGear : 0;
+  /** Số đang cài (xe số): 0 = N, 1..4; GEAR_AUTO = tay ga. Máy tắt thì luôn ở N – nổ máy rồi mới vào số */
+  gear = PHYSICS.vehicle === "xe_so" ? 0 : GEAR_AUTO;
 
   /** source: mã phím hoặc id ngón tay – nhả đúng nguồn đó mới thôi giữ. repeat = sự kiện lặp khi đè phím (bỏ qua). */
   press(action: KeyAction, source: string, repeat = false): void {
@@ -73,8 +73,8 @@ export class HoldAdapter {
     if (fresh) {
       if (action === "signalLeft" || action === "signalRight") this.signal = toggleSignal(this.signal, action === "signalLeft" ? "left" : "right");
       else if (action === "engine") this.engineToggle = true;
-      else if (this.gear > 0 && action === "shiftUp") this.gear = Math.min(4, this.gear + 1);
-      else if (this.gear > 0 && action === "shiftDown") this.gear = Math.max(1, this.gear - 1);
+      else if (this.engine && this.gear !== GEAR_AUTO && action === "shiftUp") this.gear = Math.min(4, this.gear + 1);
+      else if (this.engine && this.gear !== GEAR_AUTO && action === "shiftDown") this.gear = Math.max(0, this.gear - 1);
     }
     this.sources.set(source, action);
     this.refresh();
@@ -106,13 +106,15 @@ export class HoldAdapter {
         this.throttle = 0;
       }
     }
+    // máy tắt (tắt khoá / chết máy) thì về số N
+    if (!this.engine && this.gear !== GEAR_AUTO) this.gear = 0;
     // phanh: giữ PHANH / ↓ – đang phanh thì không ăn ga
     const braking = this.down.has("brake");
     this.brake = braking ? Math.min(1, this.brake + dt / c.keyBrakeRampSec) : 0;
     // ga: GIỮ GA / ↑ thì vặn ga dần lên; BUÔNG ra mà xe đang chạy thì về mức ga không tải → xe bò đều (như xe số nhả
     // ga), dễ ôm cua; đang phanh hoặc đã dừng hẳn thì không có ga
     const gas = this.engine && !braking && this.down.has("gas");
-    const idleFrac = this.gear > 0 ? PHYSICS.gearIdle[this.gear] / PHYSICS.gearMax[this.gear] : c.idleThrottle;
+    const idleFrac = this.gear === GEAR_AUTO ? c.idleThrottle : this.gear === 0 ? 0 : PHYSICS.gearIdle[this.gear] / PHYSICS.gearMax[this.gear];
     const idle = this.engine && !braking && speed > c.creepFrom ? idleFrac : 0;
     const want = gas ? 1 : idle;
     this.throttle = this.engine ? (braking ? 0 : approach(this.throttle, want, (want > this.throttle ? c.throttleRise : c.throttleFall) * dt)) : 0;

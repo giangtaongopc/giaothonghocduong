@@ -10,11 +10,13 @@ import { OneHandMonitor, SaSession } from "./session";
 import { tiltAngle, tiltToSteer } from "./touch";
 
 const both = (c: Partial<ControlCommand>): ControlCommand => ({ ...NEUTRAL, leftGrip: true, rightGrip: true, engine: true, ...c });
-/** Nổ máy cho bộ phím / nút (chỉ nổ được khi xe đứng yên) */
+/** Nổ máy cho bộ phím / nút (chỉ nổ được khi xe đứng yên, ở số N) rồi vào số 1 */
 const startEngine = (h: HoldAdapter) => {
   h.press("engine", "KeyN");
   h.release("KeyN");
   h.sample(STEP_DT, 0);
+  h.press("shiftUp", "KeyX");
+  h.release("KeyX");
 };
 const run = (s: SaSession, c: ControlCommand, sec: number) => {
   for (let i = 0; i < Math.round(sec / STEP_DT); i++) s.step(c);
@@ -366,7 +368,7 @@ describe("bàn phím: ga giữ / buông, lái mượt", () => {
     const fast = s.bike.v;
     h.release("ArrowUp");
     for (let i = 0; i < 300; i++) s.step(h.sample(STEP_DT, s.bike.v));
-    expect(h.gear).toBe(PHYSICS.startGear);
+    expect(h.gear).toBe(1);
     expect(h.throttle).toBeCloseTo(PHYSICS.gearIdle[1] / PHYSICS.gearMax[1]);
     expect(s.bike.v).toBeLessThanOrEqual(fast);
     expect(s.bike.v).toBeCloseTo(PHYSICS.gearIdle[1], 0); // bò đều
@@ -426,6 +428,26 @@ describe("bàn phím: ga giữ / buông, lái mượt", () => {
     const quen = new SaSession(buildCourse("thang"), "keyboard", { assist: "quen" });
     run(quen, both({ gear: 4 }), 5); // Làm quen: ga tự động, không mô phỏng số
     expect(quen.faults.length).toBe(0);
+  });
+
+  it("xe số: máy tắt luôn ở số N, không sang số được; nổ máy ở N rồi mới vào số 1; số N rồ ga xe không đi", () => {
+    const h = new HoldAdapter();
+    expect(h.gear).toBe(0);
+    h.press("shiftUp", "KeyX"); // chưa nổ máy: không vào số
+    h.release("KeyX");
+    expect(h.sample(STEP_DT, 0).gear).toBe(0);
+    h.press("engine", "KeyN");
+    h.release("KeyN");
+    expect(h.sample(STEP_DT, 0)).toMatchObject({ engine: true, gear: 0 });
+    const s = new SaSession(buildCourse("thang"), "keyboard", { assist: "luyen" });
+    run(s, both({ throttle: 1, gear: 0 }), 2);
+    expect(s.bike.v).toBe(0);
+    h.press("shiftUp", "KeyX");
+    h.release("KeyX");
+    expect(h.sample(STEP_DT, 0).gear).toBe(1);
+    h.press("engine", "KeyN"); // tắt máy khi đứng yên: về N
+    h.release("KeyN");
+    expect(h.sample(STEP_DT, 0)).toMatchObject({ engine: false, gear: 0 });
   });
 
   it("bàn phím X / Z tăng / giảm số (1 → 4), lệnh mang theo số", () => {

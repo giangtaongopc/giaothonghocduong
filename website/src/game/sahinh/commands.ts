@@ -21,9 +21,12 @@ export interface ControlCommand {
   rightGrip: boolean;
   /** Máy đang nổ (bấm N / nút NỔ MÁY). Máy tắt: không có ga (đặc tả nâng cấp mục 6 – nổ máy mới có tiếng động cơ). */
   engine: boolean;
-  /** Số đang cài: 1..4 (xe số); 0 hoặc không có = không mô phỏng số (tay ga / ga tự động) */
+  /** Số đang cài (xe số): 0 = số N (không truyền lực), 1..4; GEAR_AUTO hoặc không có = không mô phỏng số (tay ga / ga tự động) */
   gear?: number;
 }
+
+/** Không mô phỏng số (tay ga, mức Làm quen ga tự động) */
+export const GEAR_AUTO = 7;
 
 export const NEUTRAL: Readonly<ControlCommand> = Object.freeze({
   steer: 0,
@@ -36,7 +39,7 @@ export const NEUTRAL: Readonly<ControlCommand> = Object.freeze({
   leftGrip: false,
   rightGrip: false,
   engine: false,
-  gear: 0,
+  gear: GEAR_AUTO,
 });
 
 const q127 = (v: number) => Math.round(Math.max(-1, Math.min(1, v)) * 127);
@@ -56,7 +59,7 @@ export function pack(c: ControlCommand): PackedCommand {
     SIG.indexOf(c.signal),
     c.horn ? 1 : 0,
     LOOK.indexOf(c.look),
-    (c.leftGrip ? 1 : 0) | (c.rightGrip ? 2 : 0) | (c.engine ? 4 : 0) | (Math.max(0, Math.min(4, Math.round(c.gear ?? 0))) << 3),
+    (c.leftGrip ? 1 : 0) | (c.rightGrip ? 2 : 0) | (c.engine ? 4 : 0) | (Math.max(0, Math.min(GEAR_AUTO, Math.round(c.gear ?? GEAR_AUTO))) << 3),
   ];
 }
 

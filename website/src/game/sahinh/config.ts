@@ -15,15 +15,14 @@ export const STEP_DT = 1 / 60;
 export const PHYSICS = {
   /** Người dùng chốt 21/10: XE SỐ (4 số, ly hợp tự động kiểu Wave – dừng xe ở số thấp không chết máy) */
   vehicle: "xe_so" as "tay_ga" | "xe_so",
-  // ---- XE SỐ: chỉ số 0 không dùng (0 = không mô phỏng số). Tốc độ tối đa / tốc độ bò khi buông ga / hệ số kéo của từng số;
+  // ---- XE SỐ: chỉ số 0 = số N (không truyền lực – nổ máy ở N rồi mới vào số 1). Tốc độ tối đa / tốc độ bò khi buông ga /
+  //      hệ số kéo của từng số;
   //      gearStall: có ga mà xe chậm hơn mức này (m/s) liên tục stallSec giây (không phanh) = CHẾT MÁY (mục 3.6) ----
   gearMax: [0, 1.4, 2.2, 3.0, 3.6],
   gearIdle: [0, 1.0, 1.5, 2.0, 2.4],
-  gearAccel: [1, 1.3, 1.1, 0.8, 0.6],
+  gearAccel: [0, 1.3, 1.1, 0.8, 0.6],
   gearStall: [0, 0, 0, 1.2, 1.8],
   stallSec: 0.8,
-  /** Số lúc vừa nổ máy */
-  startGear: 1,
   /** Chiều dài cơ sở (trục bánh trước – sau) – dùng để tìm vị trí bánh trước */
   wheelbase: 1.25,
   // ---- Rẽ theo độ nghiêng: lệnh lái → độ nghiêng mục tiêu; hướng đổi theo nghiêng × tốc độ × hệ số rẽ ----

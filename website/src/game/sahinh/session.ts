@@ -1,6 +1,6 @@
 // MỘT LƯỢT CHẠY (thuần TypeScript): bước cố định, lệnh đã lượng tử hoá, ghi chuỗi lệnh, phát hiện "lái một tay",
 // chạm vạch, ngoái đầu, xi nhan, còi; gom số liệu buổi thử (ẩn danh). Không phụ thuộc React / DOM.
-import { CommandRecorder, type ControlCommand, type DeviceKind, type Look, quantize, type Signal } from "./commands";
+import { CommandRecorder, type ControlCommand, GEAR_AUTO, type DeviceKind, type Look, quantize, type Signal } from "./commands";
 import { ASSIST, AUTO_THROTTLE, type AssistLevel, CONTROL, PENALTY, PHYSICS, type PhysicsParams, SA_ENGINE_VERSION, STEP_DT } from "./config";
 import { type Course, type DrillId, RouteTracker, inFinish, onObstacle, sectionAt, wheelOnLine } from "./course";
 import { FAULTS, type Fault, type FaultCode } from "./faults";
@@ -240,7 +240,7 @@ export class SaSession {
     // Làm quen / Luyện tập: hỗ trợ lái kéo nhẹ về lộ trình chuẩn – cũng ghi vào chuỗi lệnh
     const auto = lvl.steerAssist > 0 ? { ...thr, steer: this.assistSteer(thr.steer, lvl.steerAssist) } : thr;
     // Làm quen: không mô phỏng số. Chết máy: máy tắt cho tới khi người chơi tắt khoá (lệnh engine = false) rồi nổ lại
-    const geared = lvl.autoThrottle ? { ...auto, gear: 0 } : auto;
+    const geared = lvl.autoThrottle ? { ...auto, gear: GEAR_AUTO } : auto;
     if (!geared.engine) this.stalled = false;
     const live = geared.engine && !this.stalled;
     // máy tắt thì không có ga (vẫn phanh, lái được khi xe còn trôi)
@@ -346,9 +346,9 @@ export class SaSession {
 
     // ---- Chết máy (xe số, ly hợp tự động): CÓ GA (máy gánh tải) mà số cao quá so với tốc độ, không phanh, liên tục
     //      stallSec giây. Đứng yên không ga thì không chết máy (ly hợp nhả) – người dùng góp ý 21/10 ----
-    const g = cmd.gear ?? 0;
+    const g = cmd.gear ?? GEAR_AUTO;
     const loaded = cmd.throttle > 0.05 && cmd.throttle * this.params.gearMax[g] - b.v > 0.5;
-    const lugging = this.engineOn && g > 0 && loaded && b.v < this.params.gearStall[g] && cmd.frontBrake === 0 && cmd.rearBrake === 0;
+    const lugging = this.engineOn && g >= 1 && g <= 4 && loaded && b.v < this.params.gearStall[g] && cmd.frontBrake === 0 && cmd.rearBrake === 0;
     this.lugFor = lugging ? this.lugFor + dt : 0;
     if (this.lugFor >= this.params.stallSec) {
       this.lugFor = 0;

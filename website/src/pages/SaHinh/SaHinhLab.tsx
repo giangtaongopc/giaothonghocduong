@@ -5,7 +5,7 @@ import { Link, useSearchParams } from "react-router";
 import { ArrowBigDown, ArrowBigLeft, ArrowBigRight, ArrowBigUp, Camera, KeyRound, Lock, Megaphone, Pause, PictureInPicture2, Play, RotateCcw, Smartphone, Volume2, VolumeX, X } from "lucide-react";
 import { Button, LinkButton } from "@/components/ui";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
-import type { ControlCommand, DeviceKind } from "@/game/sahinh/commands";
+import { type ControlCommand, type DeviceKind, GEAR_AUTO } from "@/game/sahinh/commands";
 import { AIDS, ASSIST, type AssistLevel, CONTROL, PHYSICS, STEP_DT } from "@/game/sahinh/config";
 import { DRILLS, type DrillId, buildCourse, lineClearance } from "@/game/sahinh/course";
 import { frontWheel } from "@/game/sahinh/physics";
@@ -330,6 +330,7 @@ export default function SaHinhLab() {
     let bumpBuzz = 0;
     let lastBlink = false;
     let finishTimer: number | undefined;
+    let nHint = false;
     let engineState = s.engineOn;
     let finishedAtMs: number | null = null;
     let nextBeep = 0;
@@ -400,7 +401,7 @@ export default function SaHinhLab() {
         } else if (e.kind === "fault") {
           // lỗi trừ điểm: tiếng "tít" của máy chấm + điểm giảm; lỗi đình chỉ: sự kiện "fail" báo sau
           const d = FAULTS[e.fault.code];
-          if (e.fault.code === "CHET_MAY") toast(`Chết máy! −${d.points} điểm · xuống số rồi bấm ${device === "touch" ? "NỔ MÁY" : device === "gamepad" ? "Start" : "N"}`, "danger", 3000);
+          if (e.fault.code === "CHET_MAY") toast(`Chết máy! −${d.points} điểm · xe về số N: bấm ${device === "touch" ? "NỔ MÁY" : device === "gamepad" ? "Start" : "N"} rồi vào số 1`, "danger", 3500);
           else if (d.points !== null) toast(`${d.title} −${d.points} điểm`);
         } else if (e.kind === "footDown") {
           audio.current.thud();
@@ -471,9 +472,14 @@ export default function SaHinhLab() {
       if (H.horn) H.horn.style.opacity = s.horn ? "1" : "0.25";
       if (H.look) H.look.textContent = s.looking ? (s.looking === "left" ? "◀ Đang ngoái trái" : "Đang ngoái phải ▶") : "";
       if (H.gear) H.gear.textContent = aids.autoThrottle ? "Ga tự động" : device === "gamepad" ? "" : `Ga ${Math.round(hold.current.throttle * 100)}%`;
-      const gearNow = aids.autoThrottle ? 0 : device === "gamepad" ? pad.current.gear : hold.current.gear;
-      if (H.gearBox) H.gearBox.style.display = gearNow > 0 ? "" : "none";
-      if (H.gearBig) H.gearBig.textContent = String(gearNow);
+      const gearNow = aids.autoThrottle ? GEAR_AUTO : device === "gamepad" ? pad.current.gear : hold.current.gear;
+      if (H.gearBox) H.gearBox.style.display = gearNow === GEAR_AUTO ? "none" : "";
+      if (H.gearBig) H.gearBig.textContent = gearNow === 0 ? "N" : String(gearNow);
+      // đã nổ máy mà đang ở số N, rồ ga xe không đi: nhắc vào số 1 (một lần)
+      if (!nHint && gearNow === 0 && s.engineOn && (s.last?.throttle ?? 0) > 0.3) {
+        nHint = true;
+        toast(`Đang ở số N – bấm ${device === "touch" ? "SỐ +" : device === "gamepad" ? "Y" : "X"} để vào số 1`, "warn", 3000);
+      }
       if (H.gear) H.gear.textContent = `${H.gear.textContent ? `${H.gear.textContent} · ` : ""}Điểm ${s.stats.score}/100`;
       // BÁO GẦN VẠCH: hai thanh khoảng cách trái / phải + bíp nhanh dần + rung nhẹ (Android)
       if (aids.nearLine && goRef.current) {
@@ -889,7 +895,7 @@ function TouchPad({ hold, engineOn, gears }: { hold: HoldAdapter; engineOn: bool
           </span>
         </PadButton>
       </div>
-      {gears && hold.gear > 0 && (
+      {gears && hold.gear !== GEAR_AUTO && (
         <div className="pointer-events-none absolute bottom-[7.6rem] right-3 flex gap-2">
           <PadButton hold={hold} action="shiftDown" label="Giảm số" className="h-11 w-16 bg-ink/55 text-xs">
             SỐ −

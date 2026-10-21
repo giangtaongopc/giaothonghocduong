@@ -1,7 +1,7 @@
 // TAY CẦM GAME (Gamepad API, bố cục "standard") – đặc tả mục 2.3. Tay cầm coi như hai tay luôn nắm.
 //   Cần trái: lái · Cò phải: ga · Vai phải: phanh trước · Cò trái: phanh sau
 //   Mũi tên trái / phải / xuống: xi nhan trái / phải / tắt · Vai trái: còi · Cần phải sang trái / phải: ngoái đầu
-import type { ControlCommand, Look, Signal } from "./commands";
+import { type ControlCommand, GEAR_AUTO, type Look, type Signal } from "./commands";
 import { PHYSICS } from "./config";
 import { clamp } from "./fmath";
 
@@ -21,15 +21,16 @@ export class GamepadAdapter {
   private signal: Signal = "off";
   private prev = { left: false, right: false, down: false, start: false, up: false, dn: false };
   engine = false;
-  gear = PHYSICS.vehicle === "xe_so" ? PHYSICS.startGear : 0;
+  gear = PHYSICS.vehicle === "xe_so" ? 0 : GEAR_AUTO;
 
   sample(p: PadLike | null): ControlCommand {
     if (!p) {
       return { steer: 0, throttle: 0, frontBrake: 0, rearBrake: 0, signal: this.signal, horn: false, look: null, leftGrip: false, rightGrip: false, engine: this.engine, gear: this.gear };
     }
     const now = { left: btn(p, 14).pressed, right: btn(p, 15).pressed, down: btn(p, 13).pressed, start: btn(p, 9).pressed, up: btn(p, 3).pressed, dn: btn(p, 2).pressed };
-    if (this.gear > 0 && now.up && !this.prev.up) this.gear = Math.min(4, this.gear + 1);
-    if (this.gear > 0 && now.dn && !this.prev.dn) this.gear = Math.max(1, this.gear - 1);
+    if (!this.engine && this.gear !== GEAR_AUTO) this.gear = 0; // máy tắt: về N
+    if (this.engine && this.gear !== GEAR_AUTO && now.up && !this.prev.up) this.gear = Math.min(4, this.gear + 1);
+    if (this.engine && this.gear !== GEAR_AUTO && now.dn && !this.prev.dn) this.gear = Math.max(0, this.gear - 1);
     if (now.start && !this.prev.start) this.engine = !this.engine; // nút Start: nổ / tắt máy
     if (now.left && !this.prev.left) this.signal = "left";
     if (now.right && !this.prev.right) this.signal = "right";
