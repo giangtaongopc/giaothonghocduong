@@ -1001,7 +1001,7 @@ export function TouchGuide() {
         <strong>Tay trái:</strong> giữ ◀ ▶ để lái (đứng yên: ngoái đầu quan sát)
       </li>
       <li>
-        <strong>Tay phải:</strong> giữ GA để tăng tốc, buông ra xe bò chậm đều (dễ ôm cua); giữ PHANH để dừng; SỐ + / SỐ − để sang số (đi số 3, 4 mà chậm quá là chết máy)
+        <strong>Tay phải:</strong> giữ GA để tăng tốc, buông ra xe bò chậm đều (dễ ôm cua); giữ PHANH để dừng; nổ máy rồi SỐ + vào số – thi sa hình chạy số 3 (số 1, 2 kéo rất mạnh; số 4 yếu, đi chậm dễ chết máy)
       </li>
       <li>
         <strong>Phía trên nút lái:</strong> xi nhan trái / phải (bấm lại để tắt), còi

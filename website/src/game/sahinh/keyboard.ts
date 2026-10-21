@@ -32,7 +32,7 @@ export const KEY_LABELS: Partial<Record<KeyAction, { key: string; text: string }
   horn: { key: "Cách", text: "Còi" },
   engine: { key: "N", text: "Nổ máy (xe đứng yên) / tắt máy – tắt khi đang chạy là trượt" },
   shiftUp: { key: "X", text: "Tăng số (N → 1 → 4) – nổ máy rồi mới vào số" },
-  shiftDown: { key: "Z", text: "Giảm số – đi số 3, 4 mà chậm quá là chết máy" },
+  shiftDown: { key: "Z", text: "Giảm số · thi sa hình chạy số 3; số 4 đi chậm mà rồ ga là chết máy" },
 };
 
 export const GAME_CODES = new Set<string>(Object.values(KEYS).flat());

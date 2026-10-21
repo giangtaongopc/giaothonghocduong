@@ -395,7 +395,16 @@ describe("bàn phím: ga giữ / buông, lái mượt", () => {
     expect(dev("thi")).toBeGreaterThan(dev("luyen") * 2);
   });
 
-  it("xe số: số cao chạy nhanh hơn; đi số 3 mà chậm quá thì CHẾT MÁY (−5), máy tắt, nổ lại được; số 1–2 dừng không chết máy", () => {
+  it("xe số: số 1–2 kéo mạnh, số 3 êm, số 4 yếu; xuất phát số 3 không chết máy; số 4 đi chậm rồ ga thì CHẾT MÁY (−5), nổ lại được", () => {
+    const after = (gear: number, sec: number) => {
+      const s = new SaSession(buildCourse("thang"), "keyboard", { assist: "luyen" });
+      run(s, both({ throttle: 1, gear }), sec);
+      return s;
+    };
+    expect(after(1, 0.8).bike.v).toBeGreaterThan(after(3, 0.8).bike.v * 1.6); // số 1 phóng nhanh hơn hẳn
+    const s3 = after(3, 4); // xuất phát thẳng số 3 (như thi sa hình)
+    expect(s3.faults.length).toBe(0);
+    expect(s3.bike.v).toBeGreaterThan(3);
     const top = (gear: number) => {
       const s = new SaSession(buildCourse("thang"), "keyboard", { assist: "luyen" });
       for (let g = 1; g <= gear; g++) run(s, both({ throttle: 1, gear: g }), g === gear ? 5 : 1.5); // lên số dần
@@ -408,12 +417,12 @@ describe("bàn phím: ga giữ / buông, lái mượt", () => {
     run(still, both({ throttle: 0, gear: 4 }), 5); // đứng yên ở số 4, không ga: ly hợp nhả, không chết máy
     expect(still.faults.length).toBe(0);
     const s = new SaSession(buildCourse("thang"), "keyboard", { assist: "luyen" });
-    run(s, both({ throttle: 1, gear: 3 }), 2); // đứng yên vào số 3 rồi rồ ga – máy ì, chết máy
+    run(s, both({ throttle: 1, gear: 4 }), 2); // đứng yên vào số 4 rồi rồ ga – máy ì, chết máy
     expect(s.faults[0].code).toBe("CHET_MAY"); // (xe trôi tới dừng hẳn sau đó thì còn tính chạm chân)
     expect(s.faults.filter((f) => f.code === "CHET_MAY").length).toBe(1);
     expect(s.stalled).toBe(true);
     expect(s.engineOn).toBe(false);
-    run(s, both({ throttle: 1, gear: 3 }), 1); // còn khoá nổ – máy vẫn chết, không có ga
+    run(s, both({ throttle: 1, gear: 4 }), 1); // còn khoá nổ – máy vẫn chết, không có ga
     expect(s.engineOn).toBe(false);
     run(s, both({ engine: false, gear: 1 }), 2); // tắt khoá (không phải lỗi tắt máy khi chạy)
     run(s, both({ throttle: 1, gear: 1 }), 2); // nổ lại số 1

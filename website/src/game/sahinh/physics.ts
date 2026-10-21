@@ -76,7 +76,14 @@ export function integrateMotion(b: { x: number; y: number; heading: number; v: n
   const g = cmd.gear ?? GEAR_AUTO;
   const manual = g >= 1 && g <= 4;
   const want = g === 0 ? 0 : clamp(cmd.throttle, 0, 1) * (manual ? p.gearMax[g] : p.maxSpeed);
-  let a = g === 0 ? 0 : clamp((want - b.v) * p.cruiseGain, -p.engineBrake, p.accel * (manual ? p.gearAccel[g] : 1));
+  let a =
+    g === 0
+      ? 0
+      : clamp(
+          (want - b.v) * p.cruiseGain * (manual ? p.gearGain[g] : 1),
+          -p.engineBrake * (manual ? p.gearEngineBrake[g] : 1),
+          p.accel * (manual ? p.gearAccel[g] : 1),
+        );
   const braking = clamp(cmd.frontBrake, 0, 1) * p.frontBrake + clamp(cmd.rearBrake, 0, 1) * p.rearBrake;
   if (b.v > 0) a -= (want <= 0 ? p.rolling : 0) + braking;
   b.v = Math.max(0, b.v + a * dt);
