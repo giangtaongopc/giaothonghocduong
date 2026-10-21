@@ -200,21 +200,42 @@ export function drawOverview(ctx: CanvasRenderingContext2D, w: number, h: number
 
 /** Bản đồ nhỏ góc màn hình khi chạy 3D. */
 export function drawMinimap(ctx: CanvasRenderingContext2D, w: number, h: number, dpr: number, s: SaSession): void {
+  drawTrackMap(ctx, w, h, dpr, s.course, s.bike);
+}
+
+/** Bản đồ sân + xe (dùng chung bản đồ nhỏ và màn hình giám khảo); marks: chỗ phạm lỗi (chấm đỏ). */
+export function drawTrackMap(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  dpr: number,
+  course: Course,
+  b: { x: number; y: number; heading: number },
+  marks: Pt[] = [],
+): void {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  const f = fit(s.course, w, h, 0.02);
+  const f = fit(course, w, h, 0.02);
   ctx.save();
   ctx.translate(f.ox, f.oy);
   ctx.scale(f.k, -f.k);
   ctx.globalAlpha = 0.92;
-  drawCourse(ctx, s.course, false);
+  drawCourse(ctx, course, false);
   ctx.globalAlpha = 1;
   ctx.strokeStyle = C.route;
   ctx.lineWidth = 0.25;
   ctx.setLineDash([0.6, 0.5]);
-  polyline(ctx, s.course.route);
+  polyline(ctx, course.route);
   ctx.setLineDash([]);
-  const b = s.bike;
+  for (const m of marks) {
+    ctx.fillStyle = "rgba(229,56,59,0.85)";
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 0.12;
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, 0.55, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
   ctx.translate(b.x, b.y);
   ctx.rotate(-b.heading);
   ctx.fillStyle = "#E5383B";

@@ -2,7 +2,7 @@
 // lưng xe + nhìn toàn sân). CHƯA chấm theo Thông tư, chưa xếp hạng; ghi số liệu buổi thử ẩn danh.
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
-import { ArrowBigDown, ArrowBigLeft, ArrowBigRight, ArrowBigUp, Camera, KeyRound, Lock, Megaphone, Pause, PictureInPicture2, Play, RotateCcw, Smartphone, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowBigDown, ArrowBigLeft, ArrowBigRight, ArrowBigUp, Camera, KeyRound, MonitorPlay, Lock, Megaphone, Pause, PictureInPicture2, Play, RotateCcw, Smartphone, Volume2, VolumeX, X } from "lucide-react";
 import { Button, LinkButton } from "@/components/ui";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { type ControlCommand, type DeviceKind, GEAR_AUTO } from "@/game/sahinh/commands";
@@ -26,6 +26,7 @@ import { SA_DISCLAIMER } from "./saHinhText";
 import { PrepSteps } from "./PrepSteps";
 import { StartCheck } from "@/game/sahinh/procedure";
 import { speak, stopSpeaking } from "@/game/sahinh/voice";
+import { EXAM_FEED_MS, type ExamSnapshot, type ExamStatus, openExamChannel } from "@/game/sahinh/examFeed";
 
 type Phase = "setup" | "ride" | "paused" | "summary";
 /** Trong màn lái: trailer mở đầu → chuẩn bị (mũ, quai, gương – đè lên cảnh 3D) → lên xe chạy */
@@ -155,6 +156,56 @@ export default function SaHinhLab() {
   const strictRef = useRef(false);
   strictRef.current = assist === "thi";
   const reduced = useMemo(prefersReduced, []);
+  const stageNow = useRef(stage);
+  stageNow.current = stage;
+  const sbdRef = useRef(sbd);
+  sbdRef.current = sbd;
+
+  // ---- MÀN HÌNH GIÁM KHẢO: gửi trạng thái lượt thi sang cửa sổ giám khảo (máy chiếu) 5 lần / giây ----
+  useEffect(() => {
+    const ch = openExamChannel();
+    if (!ch) return;
+    const snap = (): ExamSnapshot => {
+      const s = session.current;
+      const gearNow = !s || ASSIST[assist].autoThrottle ? GEAR_AUTO : device === "gamepad" ? pad.current.gear : hold.current.gear;
+      let status: ExamStatus = "cho";
+      if (s && phaseRef.current !== "setup") {
+        if (s.stats.failed) status = "khong-dat";
+        else if (s.finishedAt !== null) status = s.stats.score >= 80 ? "dat" : "khong-dat";
+        else status = stageNow.current === "riding" ? "dang-thi" : "chuan-bi";
+      }
+      return {
+        run: trialId.current,
+        sbd: sbdRef.current.so,
+        xe: sbdRef.current.xe,
+        drill: course.drill,
+        assist,
+        status,
+        failText: s?.stats.failReason ? failText(s.stats.failReason) : null,
+        section: s ? (course.sections.find((x) => x.id === s.section)?.name ?? null) : null,
+        score: s?.stats.score ?? 100,
+        t: s ? (s.finishedAt ?? s.t) : 0,
+        speedKmh: s ? Math.round(s.bike.v * 3.6) : 0,
+        gear: gearNow === GEAR_AUTO ? "" : gearNow === 0 ? "N" : String(gearNow),
+        engineOn: s?.engineOn ?? false,
+        signal: s ? (goRef.current ? s.signal : s.previewSignal) : "off",
+        x: s?.bike.x ?? course.start.x,
+        y: s?.bike.y ?? course.start.y,
+        heading: s?.bike.heading ?? course.start.heading,
+        faults: s ? [...s.faults] : [],
+      };
+    };
+    const send = () => ch.postMessage({ kind: "snap", snap: snap() });
+    ch.onmessage = (e) => {
+      if (e.data?.kind === "hello") send();
+    };
+    const id = window.setInterval(send, EXAM_FEED_MS);
+    return () => {
+      window.clearInterval(id);
+      ch.close();
+    };
+  }, [assist, course, device]);
+  const openExaminer = () => window.open("/sa-hinh-a1/giam-khao", "tdm-giamkhao", "popup,width=1280,height=720");
 
   // ---- điện thoại phải cầm ngang ----
   useEffect(() => {
@@ -300,7 +351,7 @@ export default function SaHinhLab() {
     setPauseReason(null);
     setPhase("ride");
     try {
-      void (navigator as unknown as { wakeLock?: { request: (t: string) => Promise<unknown> } }).wakeLock?.request("screen");
+      void (navigator as unknown as { wakeLock?: { request: (t: string) => Promise<unknown> } }).wakeLock?.request("screen").catch(() => undefined);
     } catch {
       /* không bắt buộc */
     }
@@ -785,6 +836,9 @@ export default function SaHinhLab() {
         <div className="flex flex-wrap justify-center gap-2">
           <Button size="lg" onClick={() => void startRun()} disabled={device === "gamepad" && !padReady}>
             <Play className="size-5" aria-hidden /> Bắt đầu
+          </Button>
+          <Button size="lg" variant="secondary" onClick={openExaminer}>
+            <MonitorPlay className="size-5" aria-hidden /> Màn hình giám khảo
           </Button>
           {device === "keyboard" && (
             <LinkButton to="/sa-hinh-a1/kiem-tra-ban-phim" variant="secondary" size="lg">

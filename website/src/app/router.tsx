@@ -15,6 +15,7 @@ const DriveRoles = lazy(() => import("@/pages/Drive/DriveRoles"));
 const SaHinhHome = lazy(() => import("@/pages/SaHinh/SaHinhHome"));
 const SaHinhLab = lazy(() => import("@/pages/SaHinh/SaHinhLab"));
 const SaHinhKeyboard = lazy(() => import("@/pages/SaHinh/KeyboardCheck"));
+const SaHinhExaminer = lazy(() => import("@/pages/SaHinh/SaHinhExaminer"));
 const DriveMotorbike = lazy(() => import("@/pages/Drive/DriveMotorbike"));
 const DriveContainer = lazy(() => import("@/pages/Drive/DriveContainer"));
 const Leaderboard = lazy(() => import("@/pages/Leaderboard"));
@@ -139,6 +140,7 @@ export const router = createBrowserRouter([
       // Sa hình A1 – GĐ1 bản thử điều khiển (chưa có trên menu)
       { path: "sa-hinh-a1", element: <SaHinhHome /> },
       { path: "sa-hinh-a1/thu", element: <SaHinhLab /> },
+      { path: "sa-hinh-a1/giam-khao", element: <SaHinhExaminer /> },
       { path: "sa-hinh-a1/kiem-tra-ban-phim", element: <SaHinhKeyboard /> },
       { path: "choi/lai-xe/xe-may", element: <DriveMotorbike /> },
       { path: "choi/lai-xe/container", element: <DriveContainer /> },
