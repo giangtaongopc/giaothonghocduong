@@ -3,8 +3,8 @@
 // hạch. Hiện dùng giá trị GẦN ĐÚNG (giao diện ghi "Hình sân mô phỏng gần đúng"); có quy chuẩn thì chỉ sửa file này.
 // Đơn vị: mét, giây, radian.
 
-/** Phiên bản mô hình chuyển động. 2 (19/10): rẽ theo ĐỘ NGHIÊNG + ga theo nấc (giữ tốc độ). 3 (21/10): chậm hơn, ga giữ / buông. Lượt cũ không chạy lại. */
-export const SA_ENGINE_VERSION = 3;
+/** Phiên bản mô hình chuyển động. 2 (19/10): rẽ theo ĐỘ NGHIÊNG + ga theo nấc (giữ tốc độ). 3 (21/10): chậm hơn, ga giữ / buông. 4 (21/10): buông ga vẫn bò đều, lái nhạy, hỗ trợ bám đường. Lượt cũ không chạy lại. */
+export const SA_ENGINE_VERSION = 4;
 /** Bước mô phỏng cố định (mục 2): 60 bước / giây, không phụ thuộc tốc độ khung hình. */
 export const STEP_DT = 1 / 60;
 
@@ -23,7 +23,7 @@ export const PHYSICS = {
   /** Hệ số rẽ: tốc độ quay (rad/s) = turnGain × nghiêng × tốc độ  →  bán kính vòng = 1 / (turnGain × nghiêng) */
   turnGain: 1.0,
   /** Lò xo + giảm chấn của độ nghiêng (chống lắc): độ cứng, tỉ số giảm chấn (1 = vừa đủ, không lắc) */
-  leanStiffness: 30,
+  leanStiffness: 55,
   leanDamping: 1.0,
   // ---- Lệnh ga (0..1) = tốc độ muốn đạt (tỉ lệ của maxSpeed); xe tự tăng / giảm tốc tới đó. Buông ga = 0 → chậm dần ----
   /** Tốc độ tối đa trong sân (3,6 m/s ≈ 13 km/h – sa hình đi chậm, không thưởng tốc độ; người dùng thử máy thật 21/10: 18 km/h quá nhanh) */
@@ -67,10 +67,11 @@ export type PhysicsParams = typeof PHYSICS;
 
 /** BA MỨC HỖ TRỢ (đặc tả nâng cấp mục 4). Xếp hạng / giải đấu chỉ tính mức "thi". */
 export type AssistLevel = "quen" | "luyen" | "thi";
-export const ASSIST: Record<AssistLevel, { label: string; hint: string; balance: number; autoThrottle: boolean; predict: boolean; ideal: boolean; nearLine: boolean }> = {
-  quen: { label: "Làm quen", hint: "Xe tự giữ thăng bằng, ga tự động – chỉ cần lái", balance: 0, autoThrottle: true, predict: true, ideal: true, nearLine: true },
-  luyen: { label: "Luyện tập", hint: "Hỗ trợ giữ thăng bằng một phần, tự bấm ga / phanh, có đường dự đoán", balance: 0.5, autoThrottle: false, predict: true, ideal: false, nearLine: true },
-  thi: { label: "Thi thật", hint: "Không hỗ trợ – như bài thi", balance: 1, autoThrottle: false, predict: false, ideal: false, nearLine: false },
+/** steerAssist: mức kéo tay lái về lộ trình chuẩn (0 = không) – như "hỗ trợ lái" của game đua xe, người dùng góp ý 21/10 xe dễ văng khỏi làn */
+export const ASSIST: Record<AssistLevel, { label: string; hint: string; balance: number; autoThrottle: boolean; steerAssist: number; predict: boolean; ideal: boolean; nearLine: boolean }> = {
+  quen: { label: "Làm quen", hint: "Xe tự giữ thăng bằng, ga tự động, tự bám đường – chỉ cần lái", balance: 0, autoThrottle: true, steerAssist: 0.85, predict: true, ideal: true, nearLine: true },
+  luyen: { label: "Luyện tập", hint: "Hỗ trợ giữ thăng bằng + bám đường một phần, tự bấm ga / phanh, có đường dự đoán", balance: 0.5, autoThrottle: false, steerAssist: 0.5, predict: true, ideal: false, nearLine: true },
+  thi: { label: "Thi thật", hint: "Không hỗ trợ – như bài thi", balance: 1, autoThrottle: false, steerAssist: 0, predict: false, ideal: false, nearLine: false },
 };
 /** Ga tự động (mức Làm quen): tốc độ giữ theo đoạn (tỉ lệ maxSpeed) */
 export const AUTO_THROTTLE = { curve: 0.42, straight: 0.55, slow: 0.42 };
@@ -98,13 +99,17 @@ export const CONTROL = {
   /** Vạch: lần chạm mới được tính sau khi rời vạch ít nhất ngần này giây */
   lineRetouchSec: 0.3,
   // ---- Lái MƯỢT: lệnh lái tăng / giảm dần, thả ra tự trả về từ từ ----
-  keySteerRate: 1.7,
-  keySteerReturn: 2.2,
+  keySteerRate: 3.5,
+  keySteerReturn: 4,
   /** Phanh bóp mạnh dần trong ngần này giây */
   keyBrakeRampSec: 0.2,
-  /** GA: giữ nút thì độ mở ga tăng (phần / giây) – ~2 s mới hết ga; buông thì về 0 (phần / giây) */
-  throttleRise: 0.5,
-  throttleFall: 2.5,
+  /** GA: giữ nút thì độ mở ga tăng (phần / giây); buông thì về mức ga không tải (phần / giây) */
+  throttleRise: 1.2,
+  throttleFall: 1.2,
+  /** Buông ga mà xe đang chạy: vẫn bò đều như xe số để số 2 nhả ga (0,4 × maxSpeed ≈ 5 km/h) – không tụt tốc, không
+   *  chòng chành khi ôm cua (người dùng góp ý 21/10). Phanh tới dừng hẳn (< creepFrom m/s) thì đứng yên. */
+  idleThrottle: 0.4,
+  creepFrom: 0.3,
   // ---- Tạm dừng khi thiết bị đang di chuyển / rung mạnh ----
   shakeAccel: 4,
   shakeSec: 1,

@@ -743,7 +743,7 @@ export default function SaHinhLab() {
       {device === "touch" && <TouchPad hold={hold.current} />}
       {device === "keyboard" && (
         <p className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-ink/70 px-3 py-1 text-xs font-bold text-white">
-          N nổ / tắt máy · giữ ↑ ga (buông = chậm dần) · giữ ↓ phanh · ← → lái (đứng yên: ngoái đầu) · Q / E xi nhan · Cách: còi · Esc: tạm dừng
+          N nổ / tắt máy · giữ ↑ ga (buông = bò chậm đều) · giữ ↓ phanh · ← → lái (đứng yên: ngoái đầu) · Q / E xi nhan · Cách: còi · Esc: tạm dừng
         </p>
       )}
       {lowPerf && is3d && count === null && (
@@ -953,7 +953,7 @@ export function TouchGuide() {
         <strong>Tay trái:</strong> giữ ◀ ▶ để lái (đứng yên: ngoái đầu quan sát)
       </li>
       <li>
-        <strong>Tay phải:</strong> giữ GA để chạy, buông ra xe chậm dần; giữ PHANH để dừng
+        <strong>Tay phải:</strong> giữ GA để tăng tốc, buông ra xe bò chậm đều (dễ ôm cua); giữ PHANH để dừng
       </li>
       <li>
         <strong>Phía trên nút lái:</strong> xi nhan trái / phải (bấm lại để tắt), còi

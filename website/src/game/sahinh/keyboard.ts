@@ -1,5 +1,5 @@
 // BÀN PHÍM kiểu game đua xe (người dùng chốt 19/10). GA GIỮ / BUÔNG (người dùng góp ý 21/10: buông ga mà xe vẫn chạy
-// là sai – bỏ ga theo nấc): ↑ / W giữ = vặn ga, buông = xe chậm dần   ↓ / S giữ = phanh   ← → / A D: lái (đứng yên =
+// là sai – bỏ ga theo nấc): ↑ / W giữ = vặn ga, buông = xe bò chậm   ↓ / S giữ = phanh   ← → / A D: lái (đứng yên =
 // ngoái đầu)   Q / E: xi nhan trái / phải (bấm lại để tắt)   Phím cách: còi
 // Nút cảm ứng: GA (giữ), PHANH (giữ) – dùng chung HoldAdapter.
 // Dùng KeyboardEvent.code (vị trí phím) nên không phụ thuộc kiểu bàn phím / ngôn ngữ.
@@ -21,7 +21,7 @@ export const KEYS: Partial<Record<KeyAction, string[]>> = {
 };
 
 export const KEY_LABELS: Partial<Record<KeyAction, { key: string; text: string }>> = {
-  gas: { key: "↑", text: "Giữ = vặn ga · buông ra xe chậm dần" },
+  gas: { key: "↑", text: "Giữ = vặn ga · buông ra xe bò chậm đều" },
   brake: { key: "↓", text: "Giữ = phanh" },
   steerLeft: { key: "←", text: "Lái trái · đứng yên: ngoái trái" },
   steerRight: { key: "→", text: "Lái phải · đứng yên: ngoái phải" },
@@ -101,9 +101,12 @@ export class HoldAdapter {
     // phanh: giữ PHANH / ↓ – đang phanh thì không ăn ga
     const braking = this.down.has("brake");
     this.brake = braking ? Math.min(1, this.brake + dt / c.keyBrakeRampSec) : 0;
-    // ga: GIỮ GA / ↑ thì vặn ga dần lên; BUÔNG ra thì ga về 0 → xe chậm dần (phanh động cơ) như xe thật
+    // ga: GIỮ GA / ↑ thì vặn ga dần lên; BUÔNG ra mà xe đang chạy thì về mức ga không tải → xe bò đều (như xe số nhả
+    // ga), dễ ôm cua; đang phanh hoặc đã dừng hẳn thì không có ga
     const gas = this.engine && !braking && this.down.has("gas");
-    this.throttle = this.engine ? approach(this.throttle, gas ? 1 : 0, (gas ? c.throttleRise : c.throttleFall) * dt) : 0;
+    const idle = this.engine && !braking && speed > c.creepFrom ? c.idleThrottle : 0;
+    const want = gas ? 1 : idle;
+    this.throttle = this.engine ? (braking ? 0 : approach(this.throttle, want, (want > this.throttle ? c.throttleRise : c.throttleFall) * dt)) : 0;
 
     const lr = (this.down.has("steerRight") ? 1 : 0) - (this.down.has("steerLeft") ? 1 : 0);
     const still = speed < c.lookWhenBelow && !gas;

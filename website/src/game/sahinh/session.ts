@@ -3,7 +3,8 @@
 import { CommandRecorder, type ControlCommand, type DeviceKind, type Look, quantize, type Signal } from "./commands";
 import { ASSIST, AUTO_THROTTLE, type AssistLevel, CONTROL, PHYSICS, type PhysicsParams, SA_ENGINE_VERSION, STEP_DT } from "./config";
 import { type Course, type DrillId, RouteTracker, inFinish, sectionAt, wheelOnLine } from "./course";
-import { type BikeState, frontWheel, newBike, standUp, stepBike } from "./physics";
+import { clamp, fatan2, fsin, wrapAngle } from "./fmath";
+import { type BikeState, frontWheel, maxLeanAt, newBike, standUp, stepBike } from "./physics";
 
 /** Theo dõi lỗi "lái một tay" (mục 2.4): xe đang chạy mà nhả một tay nắm > 0,5 s → cảnh báo; > 1,5 s → lỗi. */
 export class OneHandMonitor {
@@ -154,6 +155,22 @@ export class SaSession {
     return sec === 1 || sec === 3 || this.course.drill === "tron" || this.course.drill === "so8" ? AUTO_THROTTLE.curve : AUTO_THROTTLE.straight;
   }
 
+  /** Hỗ trợ lái: lệnh lái để bám lộ trình (pure pursuit) trộn với lệnh người lái; người lái bẻ mạnh thì hỗ trợ yếu đi. */
+  private assistSteer(raw: number, a: number): number {
+    const b = this.bike;
+    const r = this.course.route;
+    if (b.v < 0.3 || b.fallen || this.finishedAt !== null || this.tracker.dev > 2.5 || r.length < 2) return raw;
+    const ahead = 1.4 + 0.3 * b.v;
+    let k = this.tracker.idx;
+    const dist = (i: number) => Math.sqrt((r[i].x - b.x) * (r[i].x - b.x) + (r[i].y - b.y) * (r[i].y - b.y));
+    while (k < r.length - 1 && dist(k) < ahead) k++;
+    const ld = Math.max(0.6, dist(k));
+    const alpha = wrapAngle(fatan2(r[k].x - b.x, r[k].y - b.y) - b.heading);
+    const want = clamp((2 * fsin(alpha)) / ld / this.params.turnGain / maxLeanAt(Math.max(b.v, 0.5), this.params), -1, 1);
+    const w = a * (1 - 0.5 * Math.abs(raw));
+    return clamp(raw + w * (want - raw), -1, 1);
+  }
+
   get looking(): "left" | "right" | null {
     return this.look && this.t < this.look.until ? this.look.side : null;
   }
@@ -173,7 +190,9 @@ export class SaSession {
     const dt = STEP_DT;
     const lvl = ASSIST[this.assist];
     // Làm quen: ga tự động (đang phanh thì nhả ga) – ghi vào chuỗi lệnh nên phát lại vẫn đúng
-    const auto = lvl.autoThrottle ? { ...raw, throttle: raw.frontBrake > 0 || raw.rearBrake > 0 ? 0 : this.autoThrottle() } : raw;
+    const thr = lvl.autoThrottle ? { ...raw, throttle: raw.frontBrake > 0 || raw.rearBrake > 0 ? 0 : this.autoThrottle() } : raw;
+    // Làm quen / Luyện tập: hỗ trợ lái kéo nhẹ về lộ trình chuẩn – cũng ghi vào chuỗi lệnh
+    const auto = lvl.steerAssist > 0 ? { ...thr, steer: this.assistSteer(thr.steer, lvl.steerAssist) } : thr;
     // máy tắt thì không có ga (vẫn phanh, lái được khi xe còn trôi)
     const src = auto.engine ? auto : { ...auto, throttle: 0 };
     const cmd = quantize(src);

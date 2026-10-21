@@ -281,28 +281,41 @@ describe("bàn phím: ga giữ / buông, lái mượt", () => {
     expect(s.events.some((e) => e.kind === "engine" && e.on)).toBe(true);
   });
 
-  it("giữ ↑ ga tăng dần; BUÔNG ga thì ga về 0 và xe CHẬM DẦN tới dừng; giữ ↓ = phanh", () => {
+  it("giữ ↑ ga tăng dần; BUÔNG ga xe vẫn bò đều (không tụt tốc khi ôm cua); giữ ↓ phanh dừng hẳn rồi đứng yên", () => {
     const h = new HoldAdapter();
     startEngine(h);
-    const s = new SaSession(course, "keyboard");
+    const s = new SaSession(course, "keyboard", { assist: "thi" });
     h.press(actionOfCode("ArrowUp")!, "ArrowUp");
-    const first = h.sample(STEP_DT, 0);
-    expect(first.throttle).toBeLessThan(0.05); // vặn ga từ từ
-    for (let i = 0; i < 180; i++) s.step(h.sample(STEP_DT, s.bike.v));
+    expect(h.sample(STEP_DT, 0).throttle).toBeLessThan(0.05); // vặn ga từ từ
+    for (let i = 0; i < 150; i++) s.step(h.sample(STEP_DT, s.bike.v));
     expect(h.throttle).toBe(1);
     const fast = s.bike.v;
-    expect(fast).toBeGreaterThan(1.5);
     h.release("ArrowUp");
-    for (let i = 0; i < 60; i++) s.step(h.sample(STEP_DT, s.bike.v));
-    expect(h.throttle).toBe(0);
-    expect(s.bike.v).toBeLessThan(fast); // buông ga: xe chậm lại, không giữ tốc độ
-    for (let i = 0; i < 360; i++) s.step(h.sample(STEP_DT, s.bike.v));
-    expect(s.bike.v).toBeLessThan(0.05);
+    for (let i = 0; i < 300; i++) s.step(h.sample(STEP_DT, s.bike.v));
+    expect(h.throttle).toBeCloseTo(CONTROL.idleThrottle);
+    expect(s.bike.v).toBeLessThan(fast);
+    expect(s.bike.v).toBeCloseTo(CONTROL.idleThrottle * PHYSICS.maxSpeed, 0); // bò đều
     h.press(actionOfCode("ArrowDown")!, "ArrowDown");
-    let c = h.sample(STEP_DT, 2);
-    for (let i = 0; i < 20; i++) c = h.sample(STEP_DT, 2);
-    expect(c.frontBrake).toBe(1);
-    expect(c.throttle).toBe(0);
+    for (let i = 0; i < 120; i++) s.step(h.sample(STEP_DT, s.bike.v));
+    expect(s.bike.v).toBe(0);
+    expect(h.throttle).toBe(0);
+    h.release("ArrowDown");
+    for (let i = 0; i < 60; i++) s.step(h.sample(STEP_DT, s.bike.v));
+    expect(s.bike.v).toBe(0); // dừng hẳn rồi thì đứng yên, không tự bò
+  });
+
+  it("hỗ trợ bám đường (Làm quen / Luyện tập): lái chưa chuẩn vẫn bám làn; Thi thật thì văng ra", () => {
+    const dev = (assist: AssistLevel) => {
+      const s = new SaSession(buildCourse("tron"), "keyboard", { assist });
+      let worst = 0;
+      for (let i = 0; i < 6 / STEP_DT; i++) {
+        s.step(both({ throttle: 0.45, steer: -0.3 })); // lái gần đúng (vòng ngược chiều kim đồng hồ = lái trái) nhưng chưa đủ
+        worst = Math.max(worst, s.tracker.dev);
+      }
+      return worst;
+    };
+    expect(dev("luyen")).toBeLessThan(0.6);
+    expect(dev("thi")).toBeGreaterThan(dev("luyen") * 2);
   });
 
   it("nút PHANH (điện thoại): đang giữ GA mà bóp PHANH thì phanh và cắt ga", () => {
