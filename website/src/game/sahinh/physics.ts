@@ -72,8 +72,9 @@ export function integrateMotion(b: { x: number; y: number; heading: number; v: n
   b.leanRate += (k * (target - b.lean) - c * b.leanRate) * dt;
   b.lean += b.leanRate * dt;
   // tốc độ: theo độ mở ga + phanh
-  const want = clamp(cmd.throttle, 0, 1) * p.maxSpeed;
-  let a = clamp((want - b.v) * p.cruiseGain, -p.engineBrake, p.accel);
+  const g = cmd.gear ?? 0;
+  const want = clamp(cmd.throttle, 0, 1) * (g > 0 ? p.gearMax[g] : p.maxSpeed);
+  let a = clamp((want - b.v) * p.cruiseGain, -p.engineBrake, p.accel * (g > 0 ? p.gearAccel[g] : 1));
   const braking = clamp(cmd.frontBrake, 0, 1) * p.frontBrake + clamp(cmd.rearBrake, 0, 1) * p.rearBrake;
   if (b.v > 0) a -= (want <= 0 ? p.rolling : 0) + braking;
   b.v = Math.max(0, b.v + a * dt);

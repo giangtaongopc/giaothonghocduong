@@ -21,6 +21,8 @@ export interface ControlCommand {
   rightGrip: boolean;
   /** Máy đang nổ (bấm N / nút NỔ MÁY). Máy tắt: không có ga (đặc tả nâng cấp mục 6 – nổ máy mới có tiếng động cơ). */
   engine: boolean;
+  /** Số đang cài: 1..4 (xe số); 0 hoặc không có = không mô phỏng số (tay ga / ga tự động) */
+  gear?: number;
 }
 
 export const NEUTRAL: Readonly<ControlCommand> = Object.freeze({
@@ -34,6 +36,7 @@ export const NEUTRAL: Readonly<ControlCommand> = Object.freeze({
   leftGrip: false,
   rightGrip: false,
   engine: false,
+  gear: 0,
 });
 
 const q127 = (v: number) => Math.round(Math.max(-1, Math.min(1, v)) * 127);
@@ -41,7 +44,7 @@ const q255 = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 255);
 const SIG: Signal[] = ["off", "left", "right"];
 const LOOK: Look[] = [null, "left", "right"];
 
-/** Bộ số nguyên gọn của một lệnh: [steer, throttle, front, rear, signal, horn, look, cờ (tay trái 1 | tay phải 2 | máy nổ 4)]. */
+/** Bộ số nguyên gọn của một lệnh: [steer, throttle, front, rear, signal, horn, look, cờ (tay trái 1 | tay phải 2 | máy nổ 4 | số × 8)]. */
 export type PackedCommand = [number, number, number, number, number, number, number, number];
 
 export function pack(c: ControlCommand): PackedCommand {
@@ -53,7 +56,7 @@ export function pack(c: ControlCommand): PackedCommand {
     SIG.indexOf(c.signal),
     c.horn ? 1 : 0,
     LOOK.indexOf(c.look),
-    (c.leftGrip ? 1 : 0) | (c.rightGrip ? 2 : 0) | (c.engine ? 4 : 0),
+    (c.leftGrip ? 1 : 0) | (c.rightGrip ? 2 : 0) | (c.engine ? 4 : 0) | (Math.max(0, Math.min(4, Math.round(c.gear ?? 0))) << 3),
   ];
 }
 
@@ -69,6 +72,7 @@ export function unpack(p: PackedCommand): ControlCommand {
     leftGrip: (p[7] & 1) === 1,
     rightGrip: (p[7] & 2) === 2,
     engine: (p[7] & 4) === 4,
+    gear: (p[7] >> 3) & 7,
   };
 }
 

@@ -391,10 +391,17 @@ export default function SaHinhLab() {
           vibrate(60);
           flash();
           if (!e.points) toast("Bánh xe chạm vạch!");
+        } else if (e.kind === "stall") {
+          // chết máy: khoá nổ về tắt – bấm NỔ MÁY để nổ lại (nên xuống số 1–2)
+          hold.current.engine = false;
+          pad.current.engine = false;
+          audio.current.thud();
+          vibrate([60, 40, 60]);
         } else if (e.kind === "fault") {
           // lỗi trừ điểm: tiếng "tít" của máy chấm + điểm giảm; lỗi đình chỉ: sự kiện "fail" báo sau
           const d = FAULTS[e.fault.code];
-          if (d.points !== null) toast(`${d.title} −${d.points} điểm`);
+          if (e.fault.code === "CHET_MAY") toast(`Chết máy! −${d.points} điểm · xuống số rồi bấm ${device === "touch" ? "NỔ MÁY" : device === "gamepad" ? "Start" : "N"}`, "danger", 3000);
+          else if (d.points !== null) toast(`${d.title} −${d.points} điểm`);
         } else if (e.kind === "footDown") {
           audio.current.thud();
           vibrate(120);
@@ -463,7 +470,7 @@ export default function SaHinhLab() {
       if (H.sigR) H.sigR.style.opacity = s.signal === "right" && blink ? "1" : "0.25";
       if (H.horn) H.horn.style.opacity = s.horn ? "1" : "0.25";
       if (H.look) H.look.textContent = s.looking ? (s.looking === "left" ? "◀ Đang ngoái trái" : "Đang ngoái phải ▶") : "";
-      if (H.gear) H.gear.textContent = aids.autoThrottle ? "Ga tự động" : device === "gamepad" ? "" : `Ga ${Math.round(hold.current.throttle * 100)}%`;
+      if (H.gear) H.gear.textContent = aids.autoThrottle ? "Ga tự động" : device === "gamepad" ? (pad.current.gear > 0 ? `Số ${pad.current.gear}` : "") : `${hold.current.gear > 0 ? `Số ${hold.current.gear} · ` : ""}Ga ${Math.round(hold.current.throttle * 100)}%`;
       if (H.gear) H.gear.textContent = `${H.gear.textContent ? `${H.gear.textContent} · ` : ""}Điểm ${s.stats.score}/100`;
       // BÁO GẦN VẠCH: hai thanh khoảng cách trái / phải + bíp nhanh dần + rung nhẹ (Android)
       if (aids.nearLine && goRef.current) {
@@ -602,7 +609,7 @@ export default function SaHinhLab() {
         )}
         {device === "gamepad" && (
           <p className={`rounded-xl p-3 font-bold ${padReady ? "bg-safe-soft text-safe-ink" : "bg-cream"}`}>
-            {padReady ? "Đã nhận tay cầm. Cần trái lái, cò phải ga, cò trái phanh, mũi tên trái / phải xi nhan, vai trái còi." : "Cắm tay cầm và bấm một nút bất kỳ…"}
+            {padReady ? "Đã nhận tay cầm. Cần trái lái, cò phải ga, cò trái phanh, mũi tên trái / phải xi nhan, vai trái còi, Y / X tăng / giảm số." : "Cắm tay cầm và bấm một nút bất kỳ…"}
           </p>
         )}
         <div className="flex flex-wrap justify-center gap-2">
@@ -753,10 +760,10 @@ export default function SaHinhLab() {
           <DevPanel />
         </Suspense>
       )}
-      {device === "touch" && <TouchPad hold={hold.current} engineOn={engineOn} />}
+      {device === "touch" && <TouchPad hold={hold.current} engineOn={engineOn} gears={!ASSIST[assist].autoThrottle} />}
       {device === "keyboard" && (
         <p className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-ink/70 px-3 py-1 text-xs font-bold text-white">
-          N nổ / tắt máy · giữ ↑ ga (buông = bò chậm đều) · giữ ↓ phanh · ← → lái (đứng yên: ngoái đầu) · Q / E xi nhan · Cách: còi · Esc: tạm dừng
+          N nổ / tắt máy · giữ ↑ ga (buông = bò chậm đều) · giữ ↓ phanh · X / Z tăng / giảm số · ← → lái (đứng yên: ngoái đầu) · Q / E xi nhan · Cách: còi · Esc: tạm dừng
         </p>
       )}
       {lowPerf && is3d && count === null && (
@@ -845,7 +852,7 @@ function PadButton({ hold, action, label, className, children }: { hold: HoldAda
   );
 }
 
-function TouchPad({ hold, engineOn }: { hold: HoldAdapter; engineOn: boolean }) {
+function TouchPad({ hold, engineOn, gears }: { hold: HoldAdapter; engineOn: boolean; gears: boolean }) {
   return (
     <>
       <div className="pointer-events-none absolute bottom-3 left-3 flex gap-3">
@@ -870,6 +877,16 @@ function TouchPad({ hold, engineOn }: { hold: HoldAdapter; engineOn: boolean }) 
           </span>
         </PadButton>
       </div>
+      {gears && hold.gear > 0 && (
+        <div className="pointer-events-none absolute bottom-[7.6rem] right-3 flex gap-2">
+          <PadButton hold={hold} action="shiftDown" label="Giảm số" className="h-11 w-16 bg-ink/55 text-xs">
+            SỐ −
+          </PadButton>
+          <PadButton hold={hold} action="shiftUp" label="Tăng số" className="h-11 w-16 bg-ink/55 text-xs">
+            SỐ +
+          </PadButton>
+        </div>
+      )}
       <div className="pointer-events-none absolute bottom-28 left-3 flex gap-2">
         <PadButton hold={hold} action="signalLeft" label="Xi nhan trái" className="h-12 w-14 bg-ink/55 text-[#FFB000]">
           ◀
@@ -966,7 +983,7 @@ export function TouchGuide() {
         <strong>Tay trái:</strong> giữ ◀ ▶ để lái (đứng yên: ngoái đầu quan sát)
       </li>
       <li>
-        <strong>Tay phải:</strong> giữ GA để tăng tốc, buông ra xe bò chậm đều (dễ ôm cua); giữ PHANH để dừng
+        <strong>Tay phải:</strong> giữ GA để tăng tốc, buông ra xe bò chậm đều (dễ ôm cua); giữ PHANH để dừng; SỐ + / SỐ − để sang số (đi số 3, 4 mà chậm quá là chết máy)
       </li>
       <li>
         <strong>Phía trên nút lái:</strong> xi nhan trái / phải (bấm lại để tắt), còi

@@ -53,6 +53,7 @@ export type SessionEvent =
   | { kind: "finish"; sec: number }
   | { kind: "fail"; sec: number; score: number; reason: FailReason }
   | { kind: "fault"; fault: Fault }
+  | { kind: "stall" }
   | { kind: "engine"; on: boolean };
 
 /** Số liệu buổi thử (đặc tả GĐ1) – ẩn danh, không có tên / tài khoản. Bàn phím / nút bấm: không có lỗi "một tay". */
@@ -105,6 +106,9 @@ export class SaSession {
   finishedAt: number | null = null;
   private lastPenaltyAt = -Infinity;
   private overtimeCount = 0;
+  /** Chết máy: máy tắt cho tới khi người chơi tắt khoá rồi nổ lại; giây đã "ì máy" (số cao, chậm) */
+  stalled = false;
+  private lugFor = 0;
   /** Các lỗi đã phạm trong lượt (mã, thời điểm, vị trí) – phiếu kết quả */
   readonly faults: Fault[] = [];
   private offRouteFor = 0;
@@ -235,8 +239,12 @@ export class SaSession {
     const thr = lvl.autoThrottle ? { ...raw, throttle: raw.frontBrake > 0 || raw.rearBrake > 0 ? 0 : this.autoThrottle() } : raw;
     // Làm quen / Luyện tập: hỗ trợ lái kéo nhẹ về lộ trình chuẩn – cũng ghi vào chuỗi lệnh
     const auto = lvl.steerAssist > 0 ? { ...thr, steer: this.assistSteer(thr.steer, lvl.steerAssist) } : thr;
+    // Làm quen: không mô phỏng số. Chết máy: máy tắt cho tới khi người chơi tắt khoá (lệnh engine = false) rồi nổ lại
+    const geared = lvl.autoThrottle ? { ...auto, gear: 0 } : auto;
+    if (!geared.engine) this.stalled = false;
+    const live = geared.engine && !this.stalled;
     // máy tắt thì không có ga (vẫn phanh, lái được khi xe còn trôi)
-    const src = auto.engine ? auto : { ...auto, throttle: 0 };
+    const src = live ? geared : { ...geared, throttle: 0, engine: false };
     const cmd = quantize(src);
     if (cmd.engine !== this.engineOn) {
       this.engineOn = cmd.engine;
@@ -335,6 +343,19 @@ export class SaSession {
       this.emit({ kind: "oneHandFault" });
       this.addFault("LAI_MOT_TAY");
     } else if (r === "clear") this.emit({ kind: "oneHandClear" });
+
+    // ---- Chết máy (xe số): đi số cao mà chậm quá, không phanh, liên tục stallSec giây ----
+    const g = cmd.gear ?? 0;
+    const lugging = this.engineOn && g > 0 && b.v < this.params.gearStall[g] && cmd.frontBrake === 0 && cmd.rearBrake === 0;
+    this.lugFor = lugging ? this.lugFor + dt : 0;
+    if (this.lugFor >= this.params.stallSec) {
+      this.lugFor = 0;
+      this.stalled = true;
+      this.engineOn = false; // không phải người chơi tắt máy – không tính lỗi tắt máy khi đang chạy
+      this.emit({ kind: "stall" });
+      this.emit({ kind: "engine", on: false });
+      this.addFault("CHET_MAY");
+    }
 
     // ---- Bài đang chạy, về đích ----
     const sec = sectionAt(this.course, b.x, b.y);

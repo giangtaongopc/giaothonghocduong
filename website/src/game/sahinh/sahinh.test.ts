@@ -366,9 +366,10 @@ describe("bàn phím: ga giữ / buông, lái mượt", () => {
     const fast = s.bike.v;
     h.release("ArrowUp");
     for (let i = 0; i < 300; i++) s.step(h.sample(STEP_DT, s.bike.v));
-    expect(h.throttle).toBeCloseTo(CONTROL.idleThrottle);
-    expect(s.bike.v).toBeLessThan(fast);
-    expect(s.bike.v).toBeCloseTo(CONTROL.idleThrottle * PHYSICS.maxSpeed, 0); // bò đều
+    expect(h.gear).toBe(PHYSICS.startGear);
+    expect(h.throttle).toBeCloseTo(PHYSICS.gearIdle[1] / PHYSICS.gearMax[1]);
+    expect(s.bike.v).toBeLessThanOrEqual(fast);
+    expect(s.bike.v).toBeCloseTo(PHYSICS.gearIdle[1], 0); // bò đều
     h.press(actionOfCode("ArrowDown")!, "ArrowDown");
     for (let i = 0; i < 120; i++) s.step(h.sample(STEP_DT, s.bike.v));
     expect(s.bike.v).toBe(0);
@@ -390,6 +391,52 @@ describe("bàn phím: ga giữ / buông, lái mượt", () => {
     };
     expect(dev("luyen")).toBeLessThan(0.6);
     expect(dev("thi")).toBeGreaterThan(dev("luyen") * 2);
+  });
+
+  it("xe số: số cao chạy nhanh hơn; đi số 3 mà chậm quá thì CHẾT MÁY (−5), máy tắt, nổ lại được; số 1–2 dừng không chết máy", () => {
+    const top = (gear: number) => {
+      const s = new SaSession(buildCourse("thang"), "keyboard", { assist: "luyen" });
+      for (let g = 1; g <= gear; g++) run(s, both({ throttle: 1, gear: g }), g === gear ? 5 : 1.5); // lên số dần
+      expect(s.stalled).toBe(false);
+      return s.bike.v;
+    };
+    expect(top(1)).toBeCloseTo(PHYSICS.gearMax[1], 1);
+    expect(top(3)).toBeGreaterThan(top(2));
+    const s = new SaSession(buildCourse("thang"), "keyboard", { assist: "luyen" });
+    run(s, both({ throttle: 1, gear: 2 }), 3);
+    run(s, both({ throttle: 0, gear: 3 }), 6); // lên số 3 rồi buông ga – xe chậm dần dưới mức của số 3
+    expect(s.faults[0].code).toBe("CHET_MAY"); // (xe trôi tới dừng hẳn sau đó thì còn tính chạm chân)
+    expect(s.faults.filter((f) => f.code === "CHET_MAY").length).toBe(1);
+    expect(s.stalled).toBe(true);
+    expect(s.engineOn).toBe(false);
+    run(s, both({ throttle: 1, gear: 3 }), 1); // còn khoá nổ – máy vẫn chết, không có ga
+    expect(s.engineOn).toBe(false);
+    run(s, both({ engine: false, gear: 1 }), 2); // tắt khoá (không phải lỗi tắt máy khi chạy)
+    run(s, both({ throttle: 1, gear: 1 }), 2); // nổ lại số 1
+    expect(s.engineOn).toBe(true);
+    expect(s.bike.v).toBeGreaterThan(1);
+    expect(s.stats.failed).toBe(false);
+    const low = new SaSession(buildCourse("thang"), "keyboard", { assist: "luyen" });
+    run(low, both({ throttle: 1, gear: 2 }), 3);
+    run(low, both({ throttle: 0, gear: 2, frontBrake: 1, rearBrake: 1 }), 0.6);
+    run(low, both({ throttle: 0.5, gear: 2 }), 2);
+    expect(low.faults.filter((f) => f.code === "CHET_MAY").length).toBe(0);
+    const quen = new SaSession(buildCourse("thang"), "keyboard", { assist: "quen" });
+    run(quen, both({ gear: 4 }), 5); // Làm quen: ga tự động, không mô phỏng số
+    expect(quen.faults.length).toBe(0);
+  });
+
+  it("bàn phím X / Z tăng / giảm số (1 → 4), lệnh mang theo số", () => {
+    const h = new HoldAdapter();
+    startEngine(h);
+    for (let i = 0; i < 5; i++) {
+      h.press(actionOfCode("KeyX")!, "KeyX");
+      h.release("KeyX");
+    }
+    expect(h.sample(STEP_DT, 2).gear).toBe(4);
+    h.press(actionOfCode("KeyZ")!, "KeyZ");
+    expect(h.sample(STEP_DT, 2).gear).toBe(3);
+    expect(quantize(both({ gear: 3 })).gear).toBe(3);
   });
 
   it("nút PHANH (điện thoại): đang giữ GA mà bóp PHANH thì phanh và cắt ga", () => {

@@ -3,8 +3,8 @@
 // hạch. Hiện dùng giá trị GẦN ĐÚNG (giao diện ghi "Hình sân mô phỏng gần đúng"); có quy chuẩn thì chỉ sửa file này.
 // Đơn vị: mét, giây, radian.
 
-/** Phiên bản mô hình chuyển động. 2 (19/10): rẽ theo ĐỘ NGHIÊNG + ga theo nấc (giữ tốc độ). 3 (21/10): chậm hơn, ga giữ / buông. 4 (21/10): buông ga vẫn bò đều, lái nhạy, hỗ trợ bám đường. Lượt cũ không chạy lại. */
-export const SA_ENGINE_VERSION = 4;
+/** Phiên bản mô hình chuyển động. 2 (19/10): rẽ theo ĐỘ NGHIÊNG + ga theo nấc (giữ tốc độ). 3 (21/10): chậm hơn, ga giữ / buông. 4 (21/10): buông ga vẫn bò đều, lái nhạy, hỗ trợ bám đường. 5: xe số + chết máy. Lượt cũ không chạy lại. */
+export const SA_ENGINE_VERSION = 5;
 /** Bước mô phỏng cố định (mục 2): 60 bước / giây, không phụ thuộc tốc độ khung hình. */
 export const STEP_DT = 1 / 60;
 
@@ -13,7 +13,17 @@ export const STEP_DT = 1 / 60;
  * (bảng chỉnh trực tiếp: mở trang với ?dev=1). Không "as const": bảng chỉnh sửa trực tiếp các con số này.
  */
 export const PHYSICS = {
-  vehicle: "tay_ga" as "tay_ga" | "xe_so",
+  /** Người dùng chốt 21/10: XE SỐ (4 số, ly hợp tự động kiểu Wave – dừng xe ở số thấp không chết máy) */
+  vehicle: "xe_so" as "tay_ga" | "xe_so",
+  // ---- XE SỐ: chỉ số 0 không dùng (0 = không mô phỏng số). Tốc độ tối đa / tốc độ bò khi buông ga / hệ số kéo của từng số;
+  //      gearStall: đi số đó mà chậm hơn mức này (m/s) liên tục stallSec giây (không phanh) = CHẾT MÁY (mục 3.6) ----
+  gearMax: [0, 1.4, 2.2, 3.0, 3.6],
+  gearIdle: [0, 1.0, 1.5, 2.0, 2.4],
+  gearAccel: [1, 1.3, 1.1, 0.8, 0.6],
+  gearStall: [0, 0, 0, 1.2, 1.8],
+  stallSec: 0.8,
+  /** Số lúc vừa nổ máy */
+  startGear: 1,
   /** Chiều dài cơ sở (trục bánh trước – sau) – dùng để tìm vị trí bánh trước */
   wheelbase: 1.25,
   // ---- Rẽ theo độ nghiêng: lệnh lái → độ nghiêng mục tiêu; hướng đổi theo nghiêng × tốc độ × hệ số rẽ ----

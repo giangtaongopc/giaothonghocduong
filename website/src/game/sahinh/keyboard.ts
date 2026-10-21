@@ -4,10 +4,10 @@
 // Nút cảm ứng: GA (giữ), PHANH (giữ) – dùng chung HoldAdapter.
 // Dùng KeyboardEvent.code (vị trí phím) nên không phụ thuộc kiểu bàn phím / ngôn ngữ.
 import type { ControlCommand, Look, Signal } from "./commands";
-import { CONTROL } from "./config";
+import { CONTROL, PHYSICS } from "./config";
 import { approach, clamp } from "./fmath";
 
-export type KeyAction = "gas" | "brake" | "steerLeft" | "steerRight" | "signalLeft" | "signalRight" | "horn" | "engine";
+export type KeyAction = "gas" | "brake" | "shiftUp" | "shiftDown" | "steerLeft" | "steerRight" | "signalLeft" | "signalRight" | "horn" | "engine";
 
 export const KEYS: Partial<Record<KeyAction, string[]>> = {
   gas: ["ArrowUp", "KeyW"],
@@ -18,6 +18,8 @@ export const KEYS: Partial<Record<KeyAction, string[]>> = {
   signalRight: ["KeyE"],
   horn: ["Space"],
   engine: ["KeyN"],
+  shiftUp: ["KeyX"],
+  shiftDown: ["KeyZ"],
 };
 
 export const KEY_LABELS: Partial<Record<KeyAction, { key: string; text: string }>> = {
@@ -28,7 +30,9 @@ export const KEY_LABELS: Partial<Record<KeyAction, { key: string; text: string }
   signalLeft: { key: "Q", text: "Xi nhan trái (bấm lại để tắt)" },
   signalRight: { key: "E", text: "Xi nhan phải (bấm lại để tắt)" },
   horn: { key: "Cách", text: "Còi" },
-  engine: { key: "N", text: "Nổ máy / tắt máy (chỉ khi xe đứng yên)" },
+  engine: { key: "N", text: "Nổ máy (xe đứng yên) / tắt máy – tắt khi đang chạy là trượt" },
+  shiftUp: { key: "X", text: "Tăng số (xe số 1 → 4)" },
+  shiftDown: { key: "Z", text: "Giảm số – đi số 3, 4 mà chậm quá là chết máy" },
 };
 
 export const GAME_CODES = new Set<string>(Object.values(KEYS).flat());
@@ -60,6 +64,8 @@ export class HoldAdapter {
   private engineToggle = false;
   /** Bộ lái bằng nghiêng (tuỳ chọn trên điện thoại): khác null thì thay cho ← → */
   tiltSteer: number | null = null;
+  /** Số đang cài (xe số 1..4); 0 = tay ga */
+  gear = PHYSICS.vehicle === "xe_so" ? PHYSICS.startGear : 0;
 
   /** source: mã phím hoặc id ngón tay – nhả đúng nguồn đó mới thôi giữ. repeat = sự kiện lặp khi đè phím (bỏ qua). */
   press(action: KeyAction, source: string, repeat = false): void {
@@ -67,6 +73,8 @@ export class HoldAdapter {
     if (fresh) {
       if (action === "signalLeft" || action === "signalRight") this.signal = toggleSignal(this.signal, action === "signalLeft" ? "left" : "right");
       else if (action === "engine") this.engineToggle = true;
+      else if (this.gear > 0 && action === "shiftUp") this.gear = Math.min(4, this.gear + 1);
+      else if (this.gear > 0 && action === "shiftDown") this.gear = Math.max(1, this.gear - 1);
     }
     this.sources.set(source, action);
     this.refresh();
@@ -104,7 +112,8 @@ export class HoldAdapter {
     // ga: GIỮ GA / ↑ thì vặn ga dần lên; BUÔNG ra mà xe đang chạy thì về mức ga không tải → xe bò đều (như xe số nhả
     // ga), dễ ôm cua; đang phanh hoặc đã dừng hẳn thì không có ga
     const gas = this.engine && !braking && this.down.has("gas");
-    const idle = this.engine && !braking && speed > c.creepFrom ? c.idleThrottle : 0;
+    const idleFrac = this.gear > 0 ? PHYSICS.gearIdle[this.gear] / PHYSICS.gearMax[this.gear] : c.idleThrottle;
+    const idle = this.engine && !braking && speed > c.creepFrom ? idleFrac : 0;
     const want = gas ? 1 : idle;
     this.throttle = this.engine ? (braking ? 0 : approach(this.throttle, want, (want > this.throttle ? c.throttleRise : c.throttleFall) * dt)) : 0;
 
@@ -131,6 +140,7 @@ export class HoldAdapter {
       leftGrip: true,
       rightGrip: true,
       engine: this.engine,
+      gear: this.gear,
     };
   }
 }
