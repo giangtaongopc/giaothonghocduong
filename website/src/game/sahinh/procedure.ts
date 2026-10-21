@@ -22,9 +22,12 @@ export const SKIPPED_PRESTART: PreStart = { enforce: false, mirrors: true, looke
 export const PROCEDURE = {
   /** Có hiệu lệnh ngay khi làm đủ các bước (sau ít nhất signalDelayMin giây kể từ nổ máy); chưa đủ thì chậm nhất sau
    *  signalDelayThi (Thi thật – thiếu bước nào bị chấm bước đó) / signalDelayMax (Luyện tập) giây. Người dùng 22/10: chờ lâu quá */
-  signalDelayThi: 8,
+  signalDelayThi: 10,
   signalDelayMin: 1.5,
   signalDelayMax: 20,
+  /** Làm đủ bước rồi chờ ngần này giây mới có hiệu lệnh (như giám khảo ra lệnh – người dùng 22/10: bật xi nhan là có
+   *  hiệu lệnh ngay thì đột ngột quá) */
+  readyHoldSec: 2.5,
 };
 
 /** Ghi thao tác lúc đứng chờ ở vạch xuất phát (trước hiệu lệnh). */
@@ -33,8 +36,9 @@ export class StartCheck {
   lookedLeft = false;
   lookedRight = false;
   signal: Signal = "off";
-  /** Giây kể từ lúc nổ máy */
+  /** Giây kể từ lúc nổ máy; giây đã làm đủ bước liên tục */
   sinceEngine = 0;
+  readyFor = 0;
 
   constructor(readonly mirrors: boolean) {}
 
@@ -46,6 +50,7 @@ export class StartCheck {
     if (c.look === "left") this.lookedLeft = true;
     if (c.look === "right") this.lookedRight = true;
     this.signal = c.signal;
+    this.readyFor = this.ready ? this.readyFor + dt : 0;
   }
 
   /** Đủ các bước để chờ hiệu lệnh: đã nổ máy, ngoái hai bên, đang bật xi nhan trái */
@@ -56,7 +61,7 @@ export class StartCheck {
   /** Đã tới lúc phát hiệu lệnh: làm đủ bước thì ngay; chưa đủ thì chậm nhất signalDelayThi (Thi thật) / signalDelayMax giây. */
   signalDue(strict: boolean): boolean {
     if (!this.engineOn) return false;
-    if (this.ready && this.sinceEngine >= PROCEDURE.signalDelayMin) return true;
+    if (this.readyFor >= PROCEDURE.readyHoldSec && this.sinceEngine >= PROCEDURE.signalDelayMin) return true;
     return this.sinceEngine >= (strict ? PROCEDURE.signalDelayThi : PROCEDURE.signalDelayMax);
   }
 

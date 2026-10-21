@@ -589,6 +589,8 @@ describe("quy trình trước xuất phát (đặc tả nâng cấp mục 6)", (
     wait(c, { engine: true, look: "right" }, 0.2);
     wait(c, { engine: true, signal: "left" }, 0.1);
     expect(c.ready).toBe(true);
+    expect(c.signalDue(false)).toBe(false); // đủ bước rồi còn chờ một nhịp như giám khảo ra lệnh
+    wait(c, { engine: true, signal: "left" }, PROCEDURE.readyHoldSec);
     expect(c.signalDue(false)).toBe(true);
     expect(c.result()).toEqual({ enforce: true, mirrors: true, lookedLeft: true, lookedRight: true, signalAtGo: "left" });
   });

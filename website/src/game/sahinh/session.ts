@@ -146,6 +146,8 @@ export class SaSession {
   private signalOffPending = false;
   /** Ngoái đầu lúc chờ hiệu lệnh (mô phỏng chưa chạy) – chỉ để vẽ góc nhìn, trang đặt */
   previewLook: "left" | "right" | null = null;
+  /** Xi nhan lúc chờ hiệu lệnh – chỉ để hiển thị (đèn trên đồng hồ / nút), trang đặt */
+  previewSignal: Signal = "off";
 
   constructor(
     readonly course: Course,

@@ -25,18 +25,34 @@ const Head = ({ helmet, strap }: { helmet: boolean; strap: boolean }) => (
   </svg>
 );
 
-/** Gương chiếu hậu nhỏ: lệch khi chưa chỉnh, thẳng + dấu ✓ khi đã chỉnh */
-const MiniMirror = ({ side, done }: { side: "trái" | "phải"; done: boolean }) => (
-  <span className="grid justify-items-center gap-0.5 text-[11px] font-bold">
-    <span
-      className={`grid size-10 place-items-center rounded-full border-[3px] bg-gradient-to-b from-sky-200 to-slate-400 transition-transform duration-500 ${done ? "border-safe" : "border-ink"}`}
-      style={{ transform: done ? "rotate(0deg)" : `rotate(${side === "trái" ? -30 : 30}deg)` }}
-    >
-      {done && <Check className="size-5 text-ink" aria-hidden />}
-    </span>
-    <span className={done ? "text-safe-ink" : "text-muted"}>Gương {side}</span>
-  </span>
-);
+/** Tay lái + hai gương chiếu hậu kiểu xe số (gương bầu dục trên cần): chưa chỉnh thì gương lệch, đã chỉnh thì thẳng + ✓ */
+const Mirrors = ({ left, right }: { left: boolean; right: boolean }) => {
+  const glass = (cx: number, done: boolean, tilt: number) => (
+    <g transform={`rotate(${done ? 0 : tilt} ${cx} 22)`} style={{ transition: "transform .5s" }}>
+      <ellipse cx={cx} cy="22" rx="17" ry="12" fill="#1F2937" />
+      <ellipse cx={cx} cy="22" rx="14" ry="9.5" fill="url(#kinh)" />
+      {done && <path d={`M${cx - 6} 22 l4 4 l8 -8`} fill="none" stroke="#15803D" strokeWidth="3" strokeLinecap="round" />}
+    </g>
+  );
+  return (
+    <svg viewBox="0 0 160 70" className="w-40" aria-hidden>
+      <defs>
+        <linearGradient id="kinh" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#E0F2FE" />
+          <stop offset="1" stopColor="#94A3B8" />
+        </linearGradient>
+      </defs>
+      {/* cần gương */}
+      <path d="M50 58 L36 30" stroke="#1F2937" strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M110 58 L124 30" stroke="#1F2937" strokeWidth="3.5" strokeLinecap="round" />
+      {/* tay lái + đầu đèn đỏ */}
+      <path d="M14 62 Q80 50 146 62" stroke="#1F2937" strokeWidth="6" fill="none" strokeLinecap="round" />
+      <rect x="62" y="52" width="36" height="16" rx="6" fill="#E63946" />
+      {glass(32, left, -28)}
+      {glass(128, right, 28)}
+    </svg>
+  );
+};
 
 export function PrepSteps({
   strict,
@@ -74,10 +90,7 @@ export function PrepSteps({
       <div className="flex w-full items-center gap-3">
         <div className="grid justify-items-center gap-1">
           <Head helmet={done.mu} strap={done.quai} />
-          <div className="flex gap-2" aria-hidden>
-            <MiniMirror side="trái" done={done.guongTrai} />
-            <MiniMirror side="phải" done={done.guongPhai} />
-          </div>
+          <Mirrors left={done.guongTrai} right={done.guongPhai} />
         </div>
         <div className="grid flex-1 grid-cols-2 gap-2">
           {ITEMS.map((it) => {

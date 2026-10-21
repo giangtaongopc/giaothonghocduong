@@ -407,6 +407,7 @@ export default function SaHinhLab() {
           const chk = startCheck.current;
           chk.observe(c, dt);
           s.previewLook = c.look;
+          s.previewSignal = c.signal;
           {
             const tick = (ok: boolean) => (ok ? "✓" : "○");
             const text = `${tick(chk.engineOn)} Nổ máy · ${tick(chk.lookedLeft)} Ngoái trái · ${tick(chk.lookedRight)} Ngoái phải · ${tick(chk.signal === "left")} Xi nhan trái${chk.engineOn ? " · chờ hiệu lệnh" : ""}`;
@@ -522,6 +523,20 @@ export default function SaHinhLab() {
       }
       if (H.sigL) H.sigL.style.opacity = s.signal === "left" && blink ? "1" : "0.25";
       if (H.sigR) H.sigR.style.opacity = s.signal === "right" && blink ? "1" : "0.25";
+      // điện thoại: nút xi nhan sáng vàng nhấp nháy khi đang bật (trước hiệu lệnh: theo lệnh hiện tại)
+      const sigNow = goRef.current ? s.signal : s.previewSignal;
+      const sigOn = performance.now() % 660 < 330;
+      if (H.padSigL) H.padSigL.style.background = sigNow === "left" && sigOn ? "#FFB000" : "";
+      if (H.padSigR) H.padSigR.style.background = sigNow === "right" && sigOn ? "#FFB000" : "";
+      // sau hiệu lệnh: nhắc tắt xi nhan trái trước khi ra khỏi ô xuất phát
+      if (goRef.current && !prepSkippedRef.current) {
+        const off = device === "touch" ? "bấm ◀ lần nữa" : device === "gamepad" ? "bấm mũi tên xuống" : "bấm Q lần nữa";
+        const text = s.signal === "left" && s.section === null && s.stats.distanceM < 15 ? `Tắt xi nhan trái (${off}) rồi xuất phát` : "";
+        if (text !== checkText) {
+          checkText = text;
+          setChecklist(text || null);
+        }
+      }
       if (H.horn) H.horn.style.opacity = s.horn ? "1" : "0.25";
       if (H.look) H.look.textContent = s.looking ? (s.looking === "left" ? "◀ Đang ngoái trái" : "Đang ngoái phải ▶") : "";
       if (H.gear) H.gear.textContent = aids.autoThrottle ? "Ga tự động" : device === "gamepad" ? "" : `Ga ${Math.round(hold.current.throttle * 100)}%`;
@@ -848,7 +863,7 @@ export default function SaHinhLab() {
           <DevPanel />
         </Suspense>
       )}
-      {device === "touch" && <TouchPad hold={hold.current} engineOn={engineOn} gears={!ASSIST[assist].autoThrottle} />}
+      {device === "touch" && <TouchPad hold={hold.current} engineOn={engineOn} gears={!ASSIST[assist].autoThrottle} hudRef={hud} />}
       {device === "keyboard" && (
         <p className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-ink/70 px-3 py-1 text-xs font-bold text-white">
           N nổ / tắt máy · giữ ↑ ga (buông = bò chậm đều) · giữ ↓ phanh · X / Z tăng / giảm số · ← → lái (đứng yên: ngoái đầu) · Q / E xi nhan · Cách: còi · Esc: tạm dừng
@@ -919,13 +934,28 @@ export default function SaHinhLab() {
 // ---------------------------------------------------------------------------
 // Nút cảm ứng kiểu game đua xe: mỗi ngón một nút, giữ = bấm (đa điểm chạm)
 // ---------------------------------------------------------------------------
-function PadButton({ hold, action, label, className, children }: { hold: HoldAdapter; action: KeyAction; label: string; className: string; children: ReactNode }) {
+function PadButton({
+  hold,
+  action,
+  label,
+  className,
+  children,
+  btnRef,
+}: {
+  hold: HoldAdapter;
+  action: KeyAction;
+  label: string;
+  className: string;
+  children: ReactNode;
+  btnRef?: (el: HTMLButtonElement | null) => void;
+}) {
   const up = (e: React.PointerEvent<HTMLButtonElement>) => {
     e.currentTarget.dataset.on = "false";
     hold.release(`p${e.pointerId}`);
   };
   return (
     <button
+      ref={btnRef}
       type="button"
       aria-label={label}
       onPointerDown={(e) => {
@@ -945,7 +975,17 @@ function PadButton({ hold, action, label, className, children }: { hold: HoldAda
   );
 }
 
-function TouchPad({ hold, engineOn, gears }: { hold: HoldAdapter; engineOn: boolean; gears: boolean }) {
+function TouchPad({
+  hold,
+  engineOn,
+  gears,
+  hudRef,
+}: {
+  hold: HoldAdapter;
+  engineOn: boolean;
+  gears: boolean;
+  hudRef: React.RefObject<Record<string, HTMLElement | null>>;
+}) {
   return (
     <>
       <div className="pointer-events-none absolute bottom-3 left-3 flex gap-3">
@@ -981,7 +1021,7 @@ function TouchPad({ hold, engineOn, gears }: { hold: HoldAdapter; engineOn: bool
         </PadButton>
       </div>
       <div className="pointer-events-none absolute bottom-28 left-3 flex gap-2">
-        <PadButton hold={hold} action="signalLeft" label="Xi nhan trái" className="h-12 w-14 bg-ink/55 text-[#FFB000]">
+        <PadButton hold={hold} action="signalLeft" label="Xi nhan trái" className="h-12 w-14 bg-ink/55 text-[#FFB000]" btnRef={(el) => void (hudRef.current.padSigL = el)}>
           ◀
         </PadButton>
         <PadButton hold={hold} action="horn" label="Còi" className="h-12 w-14 bg-ink/55">
@@ -993,7 +1033,7 @@ function TouchPad({ hold, engineOn, gears }: { hold: HoldAdapter; engineOn: bool
             NỔ MÁY
           </span>
         </PadButton>
-        <PadButton hold={hold} action="signalRight" label="Xi nhan phải" className="h-12 w-14 bg-ink/55 text-[#FFB000]">
+        <PadButton hold={hold} action="signalRight" label="Xi nhan phải" className="h-12 w-14 bg-ink/55 text-[#FFB000]" btnRef={(el) => void (hudRef.current.padSigR = el)}>
           ▶
         </PadButton>
       </div>
