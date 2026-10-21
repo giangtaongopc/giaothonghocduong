@@ -200,6 +200,14 @@ describe("sân + bài tập làm quen (đặc tả nâng cấp mục 4, 5)", () 
     // cửa vào (góc trên phải vòng trên) / cửa ra (bên trái vòng dưới): không có vạch; chỗ thắt ở khúc eo vẫn có vạch
     expect(distToLines(course, course.gates.in.x, course.gates.in.y)).toBeGreaterThan(0.3);
     expect(distToLines(course, course.gates.out.x, course.gates.out.y)).toBeGreaterThan(0.3);
+    // cửa hẹp vừa làn + hai đoạn vạch "trụ cửa" chìa ra ngoài ở hai mép
+    const gi = course.gates.in;
+    const ux = (gi.x - f.x) / r1;
+    const uy = (gi.y - f.yTop) / r1;
+    const e = (f.gateInDeg * PI) / 180 + Math.asin(f.gateWidth / 2 / r1);
+    const edge = { x: f.x + (r1 + f.gateStub / 2) * Math.cos(e), y: f.yTop + (r1 + f.gateStub / 2) * Math.sin(e) };
+    expect(wheelOnLine(course, edge.x, edge.y)).toBe(true);
+    expect(wheelOnLine(course, gi.x + ux * (f.gateStub / 2), gi.y + uy * (f.gateStub / 2))).toBe(false); // giữa cửa: trống
     expect(course.gates.in.x).toBeGreaterThan(f.x);
     expect(course.gates.in.y).toBeGreaterThan(f.yTop);
     expect(course.gates.out.x).toBeLessThan(f.x - f.radius);

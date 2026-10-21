@@ -158,6 +158,14 @@ export function buildCourse(drill: DrillId = "ca-bai", c = EXAM_COURSE): Course 
   const gates = { in: on(loops[0], r1, f.gateInDeg), out: on(loops[1], r1, f.gateOutDeg) };
   const inGate = (p: Pt) =>
     [gates.in, gates.out].some((g) => Math.sqrt((p.x - g.x) * (p.x - g.x) + (p.y - g.y) * (p.y - g.y)) < f.gateWidth / 2);
+  // hai đoạn vạch ngắn ("trụ cửa") chìa ra ngoài ở hai mép mỗi cửa, theo hướng bán kính
+  const sg = f.gateWidth / 2 / r1;
+  const half = (fatan2(sg, Math.sqrt(1 - sg * sg)) * 180) / PI; // asin – tính bằng fatan2 (tất định)
+  for (const [l, a] of [
+    [loops[0], f.gateInDeg],
+    [loops[1], f.gateOutDeg],
+  ] as const)
+    for (const e of [a - half, a + half]) lines.push([on(l, r1, e), on(l, r1 + f.gateStub, e)]);
   for (const l of loops) surfaces.push({ kind: "ring", cx: l.cx, cy: l.cy, r0, r1 });
   loops.forEach((l, i) => {
     const o = loops[1 - i];
@@ -222,12 +230,12 @@ export function buildCourse(drill: DrillId = "ca-bai", c = EXAM_COURSE): Course 
   const tr = c.turnRadius;
   const aIn = f.gateInDeg;
   const so8: Pt[] = [
-    ...smooth([{ x: s.x, y: s.y }, on(T, r1 + 0.8 * k, aIn), on(T, R, aIn + 18), on(T, R, aIn + 35)]), // vào cửa, rẽ phải
+    ...smooth([{ x: s.x, y: s.y }, on(T, r1 + f.gateStub + 0.6 * k, aIn), on(T, r1, aIn), on(T, R, aIn + 14), on(T, R, aIn + 35)]), // vào giữa cửa, rẽ phải
     ...arc(T.cx, T.cy, R, aIn + 35, 270), // vòng trên, ngược chiều kim đồng hồ
     ...arc(B.cx, B.cy, R, 90, -270), // vòng dưới, thuận chiều kim đồng hồ – hết một vòng số 8
     ...arc(T.cx, T.cy, R, 270, 560), // nửa hình số 3: thêm một vòng trên, tới mép trái
     // men mép trái qua khúc eo (phía trong chỗ thắt của vạch ngoài) xuống cửa ra
-    ...smooth([on(T, R, 200), { x: f.x - 1.3 * k, y: waistY }, on(B, R, 150), on(B, R, f.gateOutDeg), on(B, r1 + 0.8 * k, f.gateOutDeg + 5)]),
+    ...smooth([on(T, R, 200), { x: f.x - 1.3 * k, y: waistY }, on(B, R, 150), on(B, R, f.gateOutDeg), on(B, r1, f.gateOutDeg), on(B, r1 + f.gateStub + 0.6 * k, f.gateOutDeg)]),
   ];
   let route: Pt[] = resample([
     ...so8,

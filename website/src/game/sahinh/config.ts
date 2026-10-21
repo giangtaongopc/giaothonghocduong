@@ -171,15 +171,17 @@ const EXAM_COURSE_BASE = {
   pavement: { minX: -13, minY: -12, maxX: 25.5, maxY: 8 },
   /** Ô xuất phát + hướng xe (độ, 0 = bắc, dương = theo chiều kim đồng hồ) */
   start: { x: 22.4, y: 3.9, headingDeg: 225, w: 2.6, h: 2.6 },
-  lineWidth: 0.1,
+  /** Bề rộng vạch sơn (m) – người dùng 22/10: vạch dày, rõ như sơ đồ sân */
+  lineWidth: 0.15,
   tireWidth: 0.08,
   /**
    * Bài 1: hai vòng tròn tiếp xúc (tâm trên, tâm dưới), bán kính đường tâm, bề rộng làn. Theo sơ đồ người dùng gửi
    * 21/10: CỬA VÀO ở góc trên bên phải VÒNG TRÊN (gateInDeg, góc toán học: 0 = đông, ngược chiều kim đồng hồ là dương),
-   * CỬA RA ở bên trái VÒNG DƯỚI (gateOutDeg); gateWidth = độ rộng chỗ hở vạch ngoài. Thông tư 05/2024/TT-BGTVT: "tiến
+   * CỬA RA ở bên trái VÒNG DƯỚI (gateOutDeg); gateWidth = độ rộng chỗ hở vạch ngoài = bề rộng làn (sơ đồ: cửa hẹp vừa
+   * làn); gateStub = 2 đoạn vạch ngắn chìa ra ngoài ở hai mép cửa (như khung cửa trên sơ đồ). Thông tư 05/2024/TT-BGTVT: "tiến
    * đến cửa vào hình số 8, rẽ phải đi một vòng hình số 8, tiến qua nửa hình số 3 đến cửa ra hình số 8".
    */
-  figure8: { x: 17.5, yTop: -1, yBottom: -6.5, radius: 2.75, width: 1.3, gateInDeg: 45, gateOutDeg: 172, gateWidth: 1.6 },
+  figure8: { x: 17.5, yTop: -1, yBottom: -6.5, radius: 2.75, width: 1.3, gateInDeg: 45, gateOutDeg: 172, gateWidth: 1.3, gateStub: 0.8 },
   /** Bài 2: đường thẳng (chạy từ x0 sang x1) */
   straight: { y: -6, x0: 8, x1: -8, width: 1.0 },
   /** Bài 3: đường có vạch cản – vạch cản mọc xen kẽ từ mép trên / mép dưới */
