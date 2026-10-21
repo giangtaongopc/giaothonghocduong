@@ -24,6 +24,14 @@ export interface MotorbikeRig {
   head: THREE.MeshStandardMaterial;
   /** Vị trí mắt người lái (để đặt camera góc nhìn thứ nhất), trong hệ trục của `lean` */
   eye: THREE.Vector3;
+  /** Đầu người lái (xoay khi ngoái), mũ (+ kính), quai mũ, tóc – để làm hoạt ảnh đội mũ / cài quai; null khi xe không người */
+  riderHead: THREE.Group | null;
+  helmet: THREE.Group | null;
+  strap: THREE.Group | null;
+  hair: THREE.Object3D | null;
+  /** Mặt gương trái / phải (xoay khi chỉnh gương) */
+  mirrorL: THREE.Group;
+  mirrorR: THREE.Group;
   dispose(): void;
 }
 
@@ -221,14 +229,19 @@ export function buildMotorbike(
   add(steer, box(0.15, 0.04, 0.09), DARK, [0, barY + 0.005, -0.01], [0.5, 0, 0]); // cụm đồng hồ (thấp, nhỏ)
   add(steer, cyl(0.028, 0.028, 0.008, 18), GLASS, [-0.03, barY + 0.03, 0.0], [0.5 + Math.PI / 2, 0, 0]);
   add(steer, cyl(0.02, 0.02, 0.008, 18), GLASS, [0.04, barY + 0.03, 0.0], [0.5 + Math.PI / 2, 0, 0]);
-  // hai gương chiếu hậu: chân gương + mặt gương tròn
+  // hai gương chiếu hậu: chân gương + mặt gương tròn (mặt gương gắn trên khớp xoay – hoạt ảnh chỉnh gương)
+  const mirrors: THREE.Group[] = [];
   for (const s of [-1, 1]) {
     // chân gương ngắn, mặt gương nhỏ đưa ra sát mép (như xe thật) – không chắn tầm nhìn phía trước
     const foot = V(s * 0.24, barY + 0.01, 0.04);
     const top = V(s * 0.36, barY + 0.2, 0.0);
     rod(steer, foot, top, 0.007, BLACK);
-    add(steer, cyl(0.048, 0.048, 0.016, 20), BLACK, [top.x, top.y + 0.02, top.z], [Math.PI / 2 - 0.15, 0, 0]);
-    add(steer, cyl(0.041, 0.041, 0.004, 20), GLASS, [top.x, top.y + 0.02, top.z + 0.009], [Math.PI / 2 - 0.15, 0, 0]);
+    const joint = new THREE.Group();
+    joint.position.copy(top);
+    steer.add(joint);
+    add(joint, cyl(0.048, 0.048, 0.016, 20), BLACK, [0, 0.02, 0], [Math.PI / 2 - 0.15, 0, 0]);
+    add(joint, cyl(0.041, 0.041, 0.004, 20), GLASS, [0, 0.02, 0.009], [Math.PI / 2 - 0.15, 0, 0]);
+    mirrors.push(joint);
   }
 
   // ---------- số xe sát hạch: vòng số trên yếm + hai bên sườn ----------
@@ -242,6 +255,10 @@ export function buildMotorbike(
 
   // ---------- người lái: chân, thân, đầu, mũ bảo hiểm có CÀI QUAI; hai tay nắm tay lái ----------
   const hip = V(0, 0.92, -0.25);
+  let riderHead: THREE.Group | null = null;
+  let helmetG: THREE.Group | null = null;
+  let strapG: THREE.Group | null = null;
+  let hair: THREE.Object3D | null = null;
   if (rider) {
   const shoulder = V(0, 1.38, -0.42);
   add(lean, box(0.3, 0.14, 0.32), PANTS, [hip.x, hip.y, hip.z - 0.06]);
@@ -255,12 +272,23 @@ export function buildMotorbike(
   rod(lean, V(0, hip.y + 0.05, hip.z - 0.05), shoulder, 0.16, SHIRT); // thân
   add(lean, cyl(0.05, 0.05, 0.1, 10), SKIN, [0, shoulder.y + 0.1, shoulder.z + 0.03]); // cổ
   const headC = V(0, shoulder.y + 0.25, shoulder.z + 0.04);
-  add(lean, sph(0.105), SKIN, [headC.x, headC.y, headC.z]);
-  add(lean, sph(0.15, 18, 12), HELMET, [headC.x, headC.y + 0.04, headC.z + 0.01]).scale.set(1, 0.92, 1.08);
-  add(lean, box(0.2, 0.06, 0.03), DARK, [headC.x, headC.y + 0.02, headC.z - 0.15]); // kính mũ
+  // đầu gắn trên khớp cổ: xoay khi ngoái đầu; mũ, quai, tóc bật / tắt theo bước trang bị
+  riderHead = new THREE.Group();
+  riderHead.position.copy(headC);
+  lean.add(riderHead);
+  add(riderHead, sph(0.105), SKIN, [0, 0, 0]);
+  add(riderHead, box(0.03, 0.03, 0.02), SKIN, [0, -0.01, -0.105]); // mũi – nhìn ra hướng mặt khi ngoái
+  hair = add(riderHead, sph(0.11, 16, 10), mat("#1F1A17"), [0, 0.03, 0.015]);
+  hair.scale.set(1, 0.78, 1);
+  helmetG = new THREE.Group();
+  riderHead.add(helmetG);
+  add(helmetG, sph(0.15, 18, 12), HELMET, [0, 0.04, 0.01]).scale.set(1, 0.92, 1.08);
+  add(helmetG, box(0.2, 0.06, 0.03), DARK, [0, 0.02, -0.15]); // kính mũ
   // quai mũ cài dưới cằm
-  add(lean, new THREE.TorusGeometry(0.1, 0.01, 6, 20, Math.PI), BLACK, [headC.x, headC.y - 0.02, headC.z], [0, Math.PI / 2, Math.PI]);
-  add(lean, box(0.03, 0.025, 0.02), DARK, [headC.x, headC.y - 0.12, headC.z - 0.02]); // khoá quai
+  strapG = new THREE.Group();
+  riderHead.add(strapG);
+  add(strapG, new THREE.TorusGeometry(0.1, 0.01, 6, 20, Math.PI), BLACK, [0, -0.02, 0], [0, Math.PI / 2, Math.PI]);
+  add(strapG, box(0.03, 0.025, 0.02), DARK, [0, -0.12, -0.02]); // khoá quai
   // hai tay: vai → khuỷu → nắm tay lái (thấy được ở góc nhìn thứ nhất)
   root.updateMatrixWorld(true);
   for (const s of [-1, 1]) {
@@ -288,6 +316,12 @@ export function buildMotorbike(
     brake,
     head,
     eye,
+    riderHead,
+    helmet: helmetG,
+    strap: strapG,
+    hair,
+    mirrorL: mirrors[0],
+    mirrorR: mirrors[1],
     dispose() {
       for (const g of geos) g.dispose();
       for (const m of mats) m.dispose();

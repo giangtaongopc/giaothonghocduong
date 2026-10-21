@@ -60,6 +60,7 @@ export function PrepSteps({
   sbd,
   onRide,
   onSkipAll,
+  onChange,
 }: {
   /** Thi thật: không có "Bỏ qua chuẩn bị" */
   strict: boolean;
@@ -68,6 +69,8 @@ export function PrepSteps({
   /** Lên xe – mirrors: đã chỉnh cả hai gương */
   onRide: (mirrors: boolean) => void;
   onSkipAll: () => void;
+  /** Báo từng bước trang bị (cảnh 3D làm hoạt ảnh: đội mũ, cài quai, chỉnh gương) */
+  onChange?: (done: Record<ItemId, boolean>) => void;
 }) {
   const [done, setDone] = useState<Record<ItemId, boolean>>({ mu: false, quai: false, guongTrai: false, guongPhai: false });
   const call = `Mời thí sinh số báo danh ${sbd.so}, vào xe số ${sbd.xe}.`;
@@ -76,6 +79,9 @@ export function PrepSteps({
   useEffect(() => {
     speak(call, muted);
   }, [call, muted]);
+  useEffect(() => {
+    onChange?.(done);
+  }, [done, onChange]);
 
   return (
     <div className="grid w-full max-w-xl justify-items-center gap-3">

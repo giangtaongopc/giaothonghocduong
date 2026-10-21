@@ -60,7 +60,8 @@ export function trailerShots(course: Course, l: CenterLayout): Shot[] {
     // 6. trước cửa kính phòng giám khảo
     { t: 16, pos: [b.x, b.y - 5.5, 2.2], look: [b.x, b.y, 1.6] },
     // 7. thí sinh trên xe ở vạch xuất phát, phía sau là chốt giám khảo
-    { t: 18.5, pos: [s.x - 3.2, s.y - 4.0, 1.7], look: [s.x + 0.8, s.y + 3.2, 1.3] },
+    //    (thí sinh + chốt nằm nửa phải khung hình – nửa trái để bảng chuẩn bị, thấy hoạt ảnh đội mũ / chỉnh gương)
+    { t: 18.5, pos: [s.x - 3.2, s.y - 4.0, 1.7], look: [s.x - 1.4, s.y + 3.6, 1.3] },
   ];
 }
 

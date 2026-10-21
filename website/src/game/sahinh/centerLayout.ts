@@ -151,7 +151,8 @@ export function buildCenterLayout(course: Course): CenterLayout {
       if (rnd() < 0.7) seated.push(p);
     }
   const staff: Placed[] = [
-    { x: booth.x - booth.w / 2 - 1.2, y: N + 1.4, heading: Math.PI - 0.4 },
+    // đứng bên kia chốt (không che biển "KHU VỰC THI")
+    { x: booth.x + booth.w / 2 + 0.9, y: N + 1.3, heading: Math.PI + 0.4 },
     { x: shelter.maxX - 0.6, y: N + 3.3, heading: Math.PI + 0.3 },
   ];
   const sign: Placed = { x: shelter.maxX + 0.2, y: N + 0.9, heading: Math.PI };

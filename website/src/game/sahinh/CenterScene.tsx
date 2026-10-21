@@ -62,11 +62,19 @@ function signCanvas(): HTMLCanvasElement {
   g.fillStyle = "#C81E1E";
   g.textAlign = "center";
   g.textBaseline = "middle";
-  g.font = `900 92px ${FONT}`;
-  g.fillText("KHU VỰC THI", 256, 130);
-  g.font = `800 50px ${FONT}`;
-  g.fillText("KHÔNG PHẬN SỰ", 256, 240);
-  g.fillText("CẤM VÀO", 256, 305);
+  // chữ tự thu nhỏ cho vừa biển (không mất chữ hai bên)
+  const fit = (text: string, weight: number, size: number, y: number) => {
+    let s = size;
+    g.font = `${weight} ${s}px ${FONT}`;
+    while (g.measureText(text).width > 450 && s > 20) {
+      s -= 2;
+      g.font = `${weight} ${s}px ${FONT}`;
+    }
+    g.fillText(text, 256, y);
+  };
+  fit("KHU VỰC THI", 900, 92, 130);
+  fit("KHÔNG PHẬN SỰ", 800, 54, 240);
+  fit("CẤM VÀO", 800, 54, 305);
   return c;
 }
 

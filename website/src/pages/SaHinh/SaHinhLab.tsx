@@ -12,7 +12,7 @@ import { frontWheel } from "@/game/sahinh/physics";
 import { GamepadAdapter, firstGamepad } from "@/game/sahinh/gamepad";
 import { GAME_CODES, HoldAdapter, KEY_LABELS, type KeyAction, actionOfCode, looksLikeImeKey } from "@/game/sahinh/keyboard";
 import { drawOverview } from "@/game/sahinh/render2d";
-import { type CamMode, type IntroState, SaScene3D, pipRect } from "@/game/sahinh/Scene3D";
+import { type CamMode, type IntroState, type RiderKit, SaScene3D, pipRect } from "@/game/sahinh/Scene3D";
 import { titleAt } from "@/game/sahinh/trailer";
 import { SA_QUALITY, SA_TIERS, type QualityTier, guessSaQuality, loadSaQuality, saveSaQuality } from "@/game/sahinh/quality";
 import { FrameLimiter } from "@/game/components/FrameLimiter";
@@ -104,6 +104,8 @@ export default function SaHinhLab() {
   const stageRef = useRef<Stage>("riding");
   stageRef.current = stage;
   const introRef = useRef<IntroState>({ t: 0, playing: false, done: true });
+  /** Trang bị thí sinh: hoạt ảnh đội mũ / cài quai / chỉnh gương ở góc nhìn thứ ba */
+  const kitRef = useRef<RiderKit>({ helmet: true, strap: true, mirrorL: true, mirrorR: true });
   // trailer + màn chuẩn bị: máy quay bay theo trailer rồi dừng ở cảnh thí sinh trước chốt giám khảo
   if (view !== "2d") camMode.current = stage === "riding" ? view : "intro";
   /** Bộ gõ tiếng Việt nuốt phím (X, Z, W, S…) – báo trên màn lái */
@@ -282,6 +284,7 @@ export default function SaHinhLab() {
     // trailer mở đầu (bay từ trên cao, mô hình tải dần) – bỏ khi xem 2D hoặc máy đặt giảm chuyển động
     const playIntro = is3d && !reduced;
     introRef.current = { t: 0, playing: false, done: !playIntro };
+    kitRef.current = { helmet: false, strap: false, mirrorL: false, mirrorR: false };
     setStage(playIntro ? "intro" : "prep");
     hold.current = new HoldAdapter();
     session.current = new SaSession(course, device, { assist, params: PHYSICS });
@@ -308,6 +311,8 @@ export default function SaHinhLab() {
     stopSpeaking();
     setPrepSkipped(skip);
     startCheck.current = new StartCheck(mirrors);
+    // lên xe thì chắc chắn đã đội mũ, cài quai (bước bắt buộc); gương giữ như đã chỉnh (bỏ qua chuẩn bị: coi như chỉnh)
+    kitRef.current = { helmet: true, strap: true, mirrorL: skip || kitRef.current.mirrorL, mirrorR: skip || kitRef.current.mirrorR };
     hold.current = new HoldAdapter(); // phím / nút lỡ bấm trong lúc chuẩn bị không tính
     setStage("riding");
   }
@@ -836,6 +841,7 @@ export default function SaHinhLab() {
               bib={sbd}
               lite={lowPerf || q.lite}
               quality={q}
+              kit={kitRef}
               intro={introRef}
               aids={{ guide: assist !== "thi", predict: ASSIST[assist].predict, ideal: ASSIST[assist].ideal, nearLine: ASSIST[assist].nearLine }}
               showPip={showPip}
@@ -993,9 +999,16 @@ export default function SaHinhLab() {
       {/* CHUẨN BỊ (gọi thí sinh, mũ, quai, gương) đè lên cảnh 3D: thí sinh ở vạch xuất phát, phía sau là chốt giám khảo */}
       {phase === "ride" && stage === "prep" && (
         <div className="absolute inset-0 overflow-y-auto bg-ink/25" style={{ touchAction: "pan-y" }}>
-          <div className="flex min-h-full items-center justify-center p-3">
+          <div className="flex min-h-full items-center justify-center p-3 lg:justify-start lg:pl-8">
             <div className="grid w-full max-w-xl justify-items-center gap-2 rounded-3xl bg-cream/95 p-4 shadow-xl">
-              <PrepSteps strict={assist === "thi"} muted={muted} sbd={sbd} onRide={(mirrors) => rideOn(false, mirrors)} onSkipAll={() => rideOn(true)} />
+              <PrepSteps
+                strict={assist === "thi"}
+                muted={muted}
+                sbd={sbd}
+                onRide={(mirrors) => rideOn(false, mirrors)}
+                onSkipAll={() => rideOn(true)}
+                onChange={(d) => (kitRef.current = { helmet: d.mu, strap: d.quai, mirrorL: d.guongTrai, mirrorR: d.guongPhai })}
+              />
               <p className="max-w-md text-center text-xs text-muted">{SA_DISCLAIMER}</p>
             </div>
           </div>

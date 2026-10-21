@@ -329,8 +329,8 @@ function waitingShelter(k: Kit, l: CenterLayout): void {
   k.box(place((r.minX + r.maxX) / 2, (front + back) / 2), 0, (hF + hB) / 2 + 0.12, 0, r.maxX - r.minX + 1, 0.05, back - front + 1.4, C.roofGray, -tilt);
   // biển "KHU VỰC THI" (chân biển – mặt chữ vẽ riêng)
   const s = place(l.sign.x, l.sign.y, 0, l.sign.heading);
-  for (const sx of [-0.45, 0.45]) k.cyl(s, sx, 0.55, 0, 0.025, 0.025, 1.1, C.steel, 6);
-  k.box(s, 0, 1.15, 0, 1.24, 0.94, 0.04, C.white);
+  for (const sx of [-0.55, 0.55]) k.cyl(s, sx, 0.6, 0, 0.025, 0.025, 1.2, C.steel, 6);
+  k.box(s, 0, 1.3, 0, 1.5, 1.1, 0.04, C.white);
 }
 
 /** Nhà để xe thi (ảnh 8): mái tôn, vách sau tấm trắng, xe đậu thành hàng quay đuôi (biển xanh) ra sân */
@@ -671,7 +671,7 @@ export function textPanels(l: CenterLayout): TextPanel[] {
     { key: "arch", x: mid, y: a.y - 0.12, z: a.height + 1.25, heading: Math.PI, w: span, h: 1.05 },
     { key: "arch", x: mid, y: a.y + 0.12, z: a.height + 1.25, heading: 0, w: span, h: 1.05 },
     { key: "admin", x: (l.admin.minX + l.admin.maxX) / 2, y: l.admin.minY - 0.25, z: l.admin.h - 1.1, heading: Math.PI, w: 17, h: 1.6 },
-    { key: "sign", x: l.sign.x, y: l.sign.y - 0.03, z: 1.15, heading: Math.PI, w: 1.16, h: 0.86 },
+    { key: "sign", x: l.sign.x, y: l.sign.y - 0.03, z: 1.3, heading: Math.PI, w: 1.42, h: 1.04 },
     // xe buýt đỗ quay đầu về bắc: thân kéo dài về phía nam từ cản trước – chữ dán hông bên đông
     { key: "bus", x: l.bus.x + 1.27, y: l.bus.y - 5.2, z: 2.0, heading: Math.PI / 2, w: 3.6, h: 0.55 },
   ];
