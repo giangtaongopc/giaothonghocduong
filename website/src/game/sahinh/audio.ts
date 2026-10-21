@@ -92,6 +92,12 @@ export class SaAudio {
     else this.blip(880, 0.18, 0.15, "square");
   }
 
+  /** Chuông hiệu lệnh xuất phát (hai tiếng "kính coong") */
+  bell(): void {
+    this.blip(988, 0.5, 0.16, "sine");
+    window.setTimeout(() => this.blip(784, 0.7, 0.16, "sine"), 280);
+  }
+
   tick(): void {
     this.blip(2200, 0.03, 0.05, "square");
   }

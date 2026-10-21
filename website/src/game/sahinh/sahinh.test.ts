@@ -8,6 +8,7 @@ import { HoldAdapter, KEY_COMBOS, actionOfCode, comboMissing, looksLikeImeKey, t
 import { frontWheel, integrateMotion, maxLeanAt, predictPath, turnRadius } from "./physics";
 import { OneHandMonitor, SaSession } from "./session";
 import { tiltAngle, tiltToSteer } from "./touch";
+import { PROCEDURE, StartCheck } from "./procedure";
 
 const both = (c: Partial<ControlCommand>): ControlCommand => ({ ...NEUTRAL, leftGrip: true, rightGrip: true, engine: true, ...c });
 /** Nổ máy cho bộ phím / nút (chỉ nổ được khi xe đứng yên, ở số N) rồi vào số 1 */
@@ -559,5 +560,53 @@ describe("tay cầm game", () => {
     buttons[14] = { pressed: true, value: 1 };
     const c = g.sample({ axes: [0.5, 0, 0, 0], buttons });
     expect(c).toMatchObject({ leftGrip: true, rightGrip: true, throttle: 0.8, signal: "left" });
+  });
+});
+
+describe("quy trình trước xuất phát (đặc tả nâng cấp mục 6)", () => {
+  const wait = (c: StartCheck, cmd: Partial<ControlCommand>, sec: number) => {
+    for (let i = 0; i < Math.round(sec / STEP_DT); i++) c.observe(both(cmd), STEP_DT);
+  };
+  it("chưa nổ máy: ngoái đầu không tính, không có hiệu lệnh; Thi thật: hiệu lệnh sau signalDelayThi giây kể từ nổ máy", () => {
+    const c = new StartCheck(true);
+    wait(c, { engine: false, look: "left" }, 1);
+    expect(c.lookedLeft).toBe(false);
+    expect(c.signalDue(true)).toBe(false);
+    wait(c, { engine: true }, PROCEDURE.signalDelayThi - 0.5);
+    expect(c.signalDue(true)).toBe(false);
+    wait(c, { engine: true }, 1);
+    expect(c.signalDue(true)).toBe(true);
+  });
+
+  it("Luyện tập: hiệu lệnh ngay khi đủ bước (nổ máy, ngoái trái + phải, xi nhan trái)", () => {
+    const c = new StartCheck(true);
+    wait(c, { engine: true }, 2);
+    expect(c.signalDue(false)).toBe(false);
+    wait(c, { engine: true, look: "left" }, 0.2);
+    wait(c, { engine: true, look: "right" }, 0.2);
+    wait(c, { engine: true, signal: "left" }, 0.1);
+    expect(c.ready).toBe(true);
+    expect(c.signalDue(false)).toBe(true);
+    expect(c.result()).toEqual({ enforce: true, mirrors: true, lookedLeft: true, lookedRight: true, signalAtGo: "left" });
+  });
+
+  it("chấm lúc lăn bánh: đủ bước + tắt xi nhan → không lỗi; thiếu ngoái phải → ĐÌNH CHỈ; quên tắt xi nhan / không chỉnh gương → −5", () => {
+    const go = (pre: Partial<import("./procedure").PreStart>, signal: "left" | "off" = "off") => {
+      const s = new SaSession(buildCourse("thang"), "keyboard", {
+        assist: "thi",
+        preStart: { enforce: true, mirrors: true, lookedLeft: true, lookedRight: true, signalAtGo: "left", ...pre },
+      });
+      run(s, both({ throttle: 0.6, signal }), 2);
+      return s;
+    };
+    expect(go({}).faults).toEqual([]);
+    const noLook = go({ lookedRight: false });
+    expect(noLook.stats).toMatchObject({ failed: true, failReason: "KHONG_NGOAI_DAU" });
+    expect(go({}, "left").faults.map((f) => f.code)).toEqual(["XI_NHAN_SAI_VI_TRI"]);
+    expect(go({ signalAtGo: "off" }).faults.map((f) => f.code)).toEqual(["XI_NHAN_SAI_VI_TRI"]);
+    expect(go({ mirrors: false }).stats.score).toBe(95);
+    const skipped = new SaSession(buildCourse("thang"), "keyboard", { assist: "luyen" }); // bỏ qua chuẩn bị: không chấm
+    run(skipped, both({ throttle: 0.6, signal: "left" }), 2);
+    expect(skipped.faults).toEqual([]);
   });
 });

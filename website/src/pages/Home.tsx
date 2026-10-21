@@ -84,7 +84,7 @@ export default function Home() {
             title="Đường đến trường của bạn có gì?"
             intro="Mỗi ngày bạn đi cùng đường với rất nhiều loại xe. Hiểu luật và biết quan sát là cách tốt nhất để tự bảo vệ mình."
           />
-          <div className="grid gap-5 md:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {WHY.map((w) => (
               <article key={w.title} className="card hazard-top overflow-hidden p-6">
                 <span className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl bg-primary md:mx-0">
@@ -116,7 +116,7 @@ export default function Home() {
       <section className="py-14 md:py-20">
         <Container>
           <SectionHeading eyebrow="Website giúp gì cho bạn?" title="Học – Chơi – Nhận chứng nhận" center />
-          <ol className="grid gap-5 md:grid-cols-3">
+          <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {STEPS.map((s, i) => (
               <li key={s.title} className="card-soft relative p-6 pt-8">
                 <span className="absolute -top-4 left-6 inline-flex size-9 items-center justify-center rounded-full bg-ink font-extrabold text-white">
@@ -135,7 +135,7 @@ export default function Home() {
       <section className="bg-cream py-14 md:py-20">
         <Container>
           <SectionHeading eyebrow="Hành trình của bạn" title="Đi từ tổng quan đến chuyên sâu" intro="Bạn không cần vội vào game ngay – học trước, chơi sau sẽ hiểu sâu hơn nhiều." />
-          <ol className="grid gap-4 md:grid-cols-4">
+          <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {JOURNEY.map((j) => (
               <li key={j.n}>
                 <Link
@@ -156,10 +156,10 @@ export default function Home() {
       {/* CTA */}
       <section className="py-14 md:py-20">
         <Container>
-          <div className="card hazard-top flex flex-col items-center gap-5 overflow-hidden p-8 text-center md:flex-row md:text-left">
+          <div className="card hazard-top flex flex-col items-center gap-5 overflow-hidden p-8 text-center lg:flex-row lg:text-left">
             <Mascot mood="smile" className="h-36 w-auto shrink-0" />
             <div className="flex-1">
-              <h2 className="text-2xl md:text-3xl">Sẵn sàng lên đường chưa?</h2>
+              <h2 className="text-2xl lg:text-3xl">Sẵn sàng lên đường chưa?</h2>
               <p className="mt-2 text-lg text-muted">Bắt đầu với bài học đầu tiên – chỉ mất khoảng 3 phút.</p>
             </div>
             <div className="flex flex-wrap justify-center gap-3">

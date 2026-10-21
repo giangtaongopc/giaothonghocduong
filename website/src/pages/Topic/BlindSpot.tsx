@@ -145,7 +145,7 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
             Điểm mù là vùng quanh xe mà tài xế không nhìn thấy, kể cả khi đã nhìn gương. Chọn một loại xe, rồi cuộn xuống để camera bay quanh xe và lần lượt bật từng vùng mù.
           </p>
           <nav aria-label="Chọn loại xe" className="mt-6">
-            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+            <ul className="grid grid-cols-3 gap-2 lg:grid-cols-6">
               {BIG_VEHICLE_IDS.map((vid) => {
                 const on = vid === id;
                 return (

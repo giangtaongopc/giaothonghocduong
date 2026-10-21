@@ -20,8 +20,11 @@ import { SaAudio } from "@/game/sahinh/audio";
 import { hasWebGL } from "@/lib/webgl";
 import { logTrial } from "@/lib/saHinhApi";
 import { SA_DISCLAIMER } from "./saHinhText";
+import { type PrepStep, PrepSteps } from "./PrepSteps";
+import { StartCheck } from "@/game/sahinh/procedure";
+import { speak, stopSpeaking } from "@/game/sahinh/voice";
 
-type Phase = "setup" | "ride" | "paused" | "summary";
+type Phase = "setup" | "prep" | "ride" | "paused" | "summary";
 /** Góc nhìn: người lái (mặc định) · sau lưng · từ trên cao (2D) */
 type View = CamMode | "2d";
 const VIEW_NEXT: Record<View, View> = { pov: "sau", sau: "2d", "2d": "pov" };
@@ -108,6 +111,13 @@ export default function SaHinhLab() {
   /** Đã bấm X tắt thông báo "Xe đang tắt máy" (vẫn phải nổ máy mới chạy được) */
   const [hintClosed, setHintClosed] = useState(false);
   const goRef = useRef(false);
+  /** Quy trình thi: bước trước khi lên xe; "Bỏ qua chuẩn bị" (Làm quen / Luyện tập) thì dùng đếm ngược như cũ */
+  const [prepStep, setPrepStep] = useState<PrepStep>("goi");
+  const [prepSkipped, setPrepSkipped] = useState(false);
+  const [sbd, setSbd] = useState({ so: "01", xe: 1 });
+  const startCheck = useRef(new StartCheck(true));
+  /** Danh sách việc lúc chờ hiệu lệnh (Làm quen / Luyện tập) – chữ, đổi khi có thao tác */
+  const [checklist, setChecklist] = useState<string | null>(null);
 
   const canvas2d = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -122,6 +132,12 @@ export default function SaHinhLab() {
   const toastTimer = useRef<number | undefined>(undefined);
   const phaseRef = useRef<Phase>("setup");
   phaseRef.current = phase;
+  const prepSkippedRef = useRef(false);
+  prepSkippedRef.current = prepSkipped;
+  const sceneReadyRef = useRef(false);
+  sceneReadyRef.current = sceneReady;
+  const strictRef = useRef(false);
+  strictRef.current = assist === "thi";
   const reduced = useMemo(prefersReduced, []);
 
   // ---- điện thoại phải cầm ngang ----
@@ -239,6 +255,17 @@ export default function SaHinhLab() {
       return;
     }
     if (device === "touch") await lockLandscape();
+    setSbd({ so: String(1 + Math.floor(Math.random() * 99)).padStart(2, "0"), xe: 1 + Math.floor(Math.random() * 6) });
+    setPrepStep("goi");
+    setPhase("prep");
+  }
+
+  /** Lên xe (sau các bước chuẩn bị, hoặc bỏ qua chuẩn bị) */
+  function beginRide(skip: boolean, mirrors = true) {
+    stopSpeaking();
+    setPrepSkipped(skip);
+    startCheck.current = new StartCheck(mirrors);
+    setChecklist(null);
     hold.current = new HoldAdapter();
     session.current = new SaSession(course, device, { assist, params: PHYSICS });
     goRef.current = false;
@@ -295,7 +322,7 @@ export default function SaHinhLab() {
 
   // ---- HIỆU LỆNH XUẤT PHÁT: cảnh sẵn sàng → đếm 3, 2, 1 → "XUẤT PHÁT!" (trước đó xe chưa chạy, đồng hồ chưa tính) ----
   useEffect(() => {
-    if (phase !== "ride" || !sceneReady || !engineOn || goRef.current) return;
+    if (phase !== "ride" || !prepSkipped || !sceneReady || !engineOn || goRef.current) return;
     const timers: number[] = [];
     [3, 2, 1, 0].forEach((n, i) =>
       timers.push(
@@ -311,7 +338,7 @@ export default function SaHinhLab() {
       ),
     );
     return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [phase, sceneReady, engineOn]);
+  }, [phase, prepSkipped, sceneReady, engineOn]);
 
   useEffect(() => {
     const on = () => setWinSize({ w: window.innerWidth, h: window.innerHeight });
@@ -331,6 +358,7 @@ export default function SaHinhLab() {
     let lastBlink = false;
     let finishTimer: number | undefined;
     let nHint = false;
+    let checkText = "";
     let engineState = s.engineOn;
     let finishedAtMs: number | null = null;
     let nextBeep = 0;
@@ -376,6 +404,35 @@ export default function SaHinhLab() {
       } else {
         const c = sample();
         s.renderAlpha = 1;
+        if (!prepSkippedRef.current && sceneReadyRef.current) {
+          // QUY TRÌNH: đứng chờ ở vạch xuất phát – ghi ngoái đầu, xi nhan; tới lúc thì loa "Bắt đầu" + chuông = hiệu lệnh
+          const chk = startCheck.current;
+          chk.observe(c, dt);
+          s.previewLook = c.look;
+          if (!strictRef.current) {
+            const tick = (ok: boolean) => (ok ? "✓" : "○");
+            const text = !chk.engineOn
+              ? "Nổ máy"
+              : `${tick(chk.lookedLeft)} Ngoái trái · ${tick(chk.lookedRight)} Ngoái phải · ${tick(chk.signal === "left")} Xi nhan trái · chờ hiệu lệnh`;
+            if (text !== checkText) {
+              checkText = text;
+              setChecklist(text);
+            }
+          } else if (chk.engineOn && checkText !== "thi") {
+            checkText = "thi";
+            setChecklist("Chờ hiệu lệnh xuất phát");
+          }
+          if (chk.signalDue(strictRef.current)) {
+            s.preStart = chk.result();
+            s.previewLook = null;
+            audio.current.bell();
+            speak("Bắt đầu", audio.current.muted);
+            setChecklist(null);
+            setCount(0);
+            window.setTimeout(() => setCount(null), 1200);
+            goRef.current = true;
+          }
+        }
         if (c.engine !== s.engineOn) {
           s.engineOn = c.engine;
           if (c.engine) audio.current.crank();
@@ -401,6 +458,7 @@ export default function SaHinhLab() {
         } else if (e.kind === "fault") {
           // lỗi trừ điểm: tiếng "tít" của máy chấm + điểm giảm; lỗi đình chỉ: sự kiện "fail" báo sau
           const d = FAULTS[e.fault.code];
+          if (!e.fault.code.startsWith("DE_VACH")) audio.current.beep();
           if (e.fault.code === "CHET_MAY") toast(`Chết máy! −${d.points} điểm · xe về số N: bấm ${device === "touch" ? "NỔ MÁY" : device === "gamepad" ? "Start" : "N"} rồi vào số 1`, "danger", 3500);
           else if (d.points !== null) toast(`${d.title} −${d.points} điểm`);
         } else if (e.kind === "footDown") {
@@ -415,10 +473,12 @@ export default function SaHinhLab() {
         } else if (e.kind === "finish") {
           // vào ô đích là xong (người dùng góp ý 21/10: không bắt dừng / tắt máy) – hiện phiếu kết quả sau một nhịp
           toast(`Về đích! ${Math.round(e.sec)} giây`, "ok", 3000);
+          speak(`Kết thúc bài thi. ${s.stats.score >= 80 ? "Đạt" : "Không đạt"}.`, audio.current.muted);
           finishedAtMs = now;
           if (finishTimer === undefined) finishTimer = window.setTimeout(() => void finish(), 1500);
         } else if (e.kind === "fail") {
           toast(`TRƯỢT – ${failText(e.reason)}`, "danger", 3000);
+          speak("Kết thúc bài thi. Không đạt.", audio.current.muted);
           if (finishTimer === undefined) finishTimer = window.setTimeout(() => void finish(), 1800);
         } else if (e.kind === "engine") {
           if (e.on) audio.current.crank();
@@ -552,6 +612,23 @@ export default function SaHinhLab() {
         ) : (
           <p className="max-w-sm text-sm text-muted">Hoặc bật “Tự động xoay” trên máy rồi xoay ngang điện thoại.</p>
         )}
+      </Shell>
+    );
+  }
+
+  if (phase === "prep") {
+    return (
+      <Shell>
+        <PrepSteps
+          step={prepStep}
+          setStep={setPrepStep}
+          strict={assist === "thi"}
+          muted={muted}
+          sbd={sbd}
+          onRide={(mirrors) => beginRide(false, mirrors)}
+          onSkipAll={() => beginRide(true)}
+        />
+        <p className="max-w-md text-sm text-muted">{SA_DISCLAIMER}</p>
       </Shell>
     );
   }
@@ -795,6 +872,11 @@ export default function SaHinhLab() {
         <p className="pointer-events-none absolute bottom-1 left-2 max-w-[30%] text-[10px] leading-tight text-ink/80">Hình sân mô phỏng gần đúng · {SA_DISCLAIMER}</p>
       )}
 
+      {phase === "ride" && checklist && count === null && (
+        <div className="pointer-events-none absolute inset-x-0 top-28 flex justify-center px-2" aria-live="polite">
+          <span className="rounded-2xl bg-ink/85 px-4 py-2 text-center text-base font-extrabold text-white">{checklist}</span>
+        </div>
+      )}
       {phase === "ride" && (!sceneReady || count !== null || (device !== "touch" && !engineOn && !goRef.current && !hintClosed)) && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-ink/30 text-center text-white" aria-live="assertive">
           {!sceneReady ? (
@@ -812,7 +894,7 @@ export default function SaHinhLab() {
                 <>
                   <span className="rounded-2xl bg-ink/80 px-4 py-1.5 text-sm font-bold">{count === 0 ? "" : "Đã nổ máy – chờ hiệu lệnh xuất phát"}</span>
                   {count !== null && (
-                    <span className={`font-extrabold drop-shadow-lg ${count === 0 ? "text-6xl text-primary" : "text-8xl"}`}>{count === 0 ? "XUẤT PHÁT!" : count}</span>
+                    <span className={`font-extrabold drop-shadow-lg ${count === 0 ? "text-6xl text-primary" : "text-8xl"}`}>{count === 0 ? (prepSkipped ? "XUẤT PHÁT!" : "BẮT ĐẦU!") : count}</span>
                   )}
                 </>
               )}

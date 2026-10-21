@@ -4,6 +4,7 @@ import { CommandRecorder, type ControlCommand, GEAR_AUTO, type DeviceKind, type 
 import { ASSIST, AUTO_THROTTLE, type AssistLevel, CONTROL, PENALTY, PHYSICS, type PhysicsParams, SA_ENGINE_VERSION, STEP_DT } from "./config";
 import { type Course, type DrillId, RouteTracker, inFinish, onObstacle, sectionAt, wheelOnLine } from "./course";
 import { FAULTS, type Fault, type FaultCode } from "./faults";
+import { type PreStart, SKIPPED_PRESTART } from "./procedure";
 import { clamp, fatan2, fsin, wrapAngle } from "./fmath";
 import { type BikeState, frontWheel, maxLeanAt, newBike, standUp, stepBike } from "./physics";
 
@@ -135,12 +136,17 @@ export class SaSession {
   readonly tracker: RouteTracker;
   readonly assist: AssistLevel;
   readonly params: PhysicsParams;
+  /** Kết quả các bước trước hiệu lệnh (quy trình thi) – trang đặt lúc có hiệu lệnh; chấm lúc xe lăn bánh */
+  preStart: PreStart;
+  /** Ngoái đầu lúc chờ hiệu lệnh (mô phỏng chưa chạy) – chỉ để vẽ góc nhìn, trang đặt */
+  previewLook: "left" | "right" | null = null;
 
   constructor(
     readonly course: Course,
     device: DeviceKind,
-    opts: { assist?: AssistLevel; params?: PhysicsParams } = {},
+    opts: { assist?: AssistLevel; params?: PhysicsParams; preStart?: PreStart } = {},
   ) {
+    this.preStart = opts.preStart ?? SKIPPED_PRESTART;
     this.assist = opts.assist ?? "thi";
     this.params = opts.params ?? PHYSICS;
     this.bike = newBike(course);
@@ -197,6 +203,7 @@ export class SaSession {
   }
 
   get looking(): "left" | "right" | null {
+    if (this.previewLook) return this.previewLook;
     return this.look && this.t < this.look.until ? this.look.side : null;
   }
 
@@ -216,6 +223,16 @@ export class SaSession {
     this.stats.penaltyPoints += d.points;
     this.stats.score = Math.max(0, PENALTY.startScore - this.stats.penaltyPoints);
     if (this.stats.score < PENALTY.passScore) this.fail("DUOI_80_DIEM");
+  }
+
+  /** Xe vừa lăn bánh: chấm các bước trước xuất phát (quy trình thi). */
+  private checkPreStart(cmd: ControlCommand): void {
+    const p = this.preStart;
+    if (!p.enforce) return;
+    if (!p.mirrors) this.addFault("KHONG_CHINH_GUONG");
+    // xi nhan: phải bật trái lúc chờ hiệu lệnh, có hiệu lệnh thì tắt rồi mới đi
+    if (p.signalAtGo !== "left" || cmd.signal === "left") this.addFault("XI_NHAN_SAI_VI_TRI");
+    if (!p.lookedLeft || !p.lookedRight) this.addFault("KHONG_NGOAI_DAU");
   }
 
   /** Trượt: kết thúc lượt (giao diện hiện phiếu kết quả). */
@@ -324,7 +341,10 @@ export class SaSession {
     }
     if (moving) {
       this.stats.movingSec += dt;
-      if (this.firstMoveAt === null) this.firstMoveAt = this.t;
+      if (this.firstMoveAt === null) {
+        this.firstMoveAt = this.t;
+        this.checkPreStart(cmd);
+      }
       this.cleanMoving += dt;
       if (this.stats.familiarSec === null && this.cleanMoving >= CONTROL.familiarCleanSec) {
         this.stats.familiarSec = Math.max(0, (this.lastIncidentAt ?? this.firstMoveAt) - this.firstMoveAt);

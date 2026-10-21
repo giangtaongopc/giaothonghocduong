@@ -300,7 +300,7 @@ export default function QuestionEdit() {
 
       <form onSubmit={save} className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
         <fieldset disabled={readOnly || busy} className="grid min-w-0 content-start gap-5">
-          <section className="card grid gap-4 p-4 md:grid-cols-3 md:p-5">
+          <section className="card grid gap-4 p-4 md:grid-cols-2 lg:grid-cols-3 md:p-5">
             <Field label="Mã câu" hint="Tự đặt, vd. TH-001">
               <input className={field} value={draft.ref} maxLength={40} onChange={(e) => set("ref", e.target.value)} />
             </Field>
@@ -414,7 +414,7 @@ export default function QuestionEdit() {
             </Field>
           </section>
 
-          <section className="card grid gap-4 p-4 md:grid-cols-3 md:p-5" aria-label="Thời gian và điểm">
+          <section className="card grid gap-4 p-4 md:grid-cols-2 lg:grid-cols-3 md:p-5" aria-label="Thời gian và điểm">
             <Field label="Đọc đề (giây)" hint={selectedMedia?.kind === "video" ? "Câu video: đáp án hiện khi video phát xong." : fmtSec(draft.read_sec)}>
               <input className={field} type="number" min={0} max={120} value={draft.read_sec} onChange={(e) => set("read_sec", Number(e.target.value))} />
             </Field>

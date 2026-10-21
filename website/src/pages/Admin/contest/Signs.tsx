@@ -127,7 +127,7 @@ export default function Signs() {
       {editing && (
         <form onSubmit={submit} className="card grid gap-4 p-4 md:p-5">
           <h3 className="text-lg">{editing.id ? `Sửa biển ${editingRow?.code ?? ""}` : "Biển mới"}</h3>
-          <fieldset disabled={busy || !access.can_bank} className="grid gap-4 md:grid-cols-3">
+          <fieldset disabled={busy || !access.can_bank} className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             <Field label="Mã biển">
               <input className={field} value={editing.code} onChange={(e) => setEditing({ ...editing, code: e.target.value })} required placeholder="P.xxx" />
             </Field>
@@ -146,10 +146,10 @@ export default function Signs() {
                 <option value={3}>3 – Khó</option>
               </select>
             </Field>
-            <Field label="Tên biển" className="md:col-span-3">
+            <Field label="Tên biển" className="md:col-span-2 lg:col-span-3">
               <input className={field} value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} required />
             </Field>
-            <Field label="Ý nghĩa" className="md:col-span-3">
+            <Field label="Ý nghĩa" className="md:col-span-2 lg:col-span-3">
               <textarea className={area} value={editing.meaning} onChange={(e) => setEditing({ ...editing, meaning: e.target.value })} required />
             </Field>
             <Field label="Hình biển" className="md:col-span-2" hint="Tải hình (SVG / PNG) ở mục Hình & video rồi chọn ở đây.">
@@ -176,7 +176,7 @@ export default function Signs() {
                 <option value={4}>4 – dưới phải</option>
               </select>
             </Field>
-            <div className="md:col-span-3">
+            <div className="md:col-span-2 lg:col-span-3">
               <TagPicker tags={tags} value={editing.tags} onChange={(v) => setEditing({ ...editing, tags: v })} />
             </div>
             <Field label="Văn bản" hint="Luôn là QCVN 41:2024/BGTVT">
@@ -188,7 +188,7 @@ export default function Signs() {
             <Field label="Đường dẫn văn bản (https://)">
               <input className={field} type="url" value={editing.basis.url ?? ""} onChange={(e) => setEditing({ ...editing, basis: { ...editing.basis, url: e.target.value || undefined } })} />
             </Field>
-            <Field label="Trích đoạn nguyên văn QCVN 41:2024" className="md:col-span-3">
+            <Field label="Trích đoạn nguyên văn QCVN 41:2024" className="md:col-span-2 lg:col-span-3">
               <textarea className={area} value={editing.basis.excerpt ?? ""} onChange={(e) => setEditing({ ...editing, basis: { ...editing.basis, excerpt: e.target.value || undefined } })} />
             </Field>
             <Field label="Ngày đối chiếu">

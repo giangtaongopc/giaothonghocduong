@@ -14,7 +14,7 @@ export default function SaHinhHome() {
       />
       <Container className="grid gap-8 py-8">
         <Notice tone="info">{SA_DISCLAIMER}</Notice>
-        <section aria-label="Chọn thiết bị" className="grid gap-5 md:grid-cols-3">
+        <section aria-label="Chọn thiết bị" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           <article className="card flex flex-col gap-3 p-6">
             <Smartphone className="size-10" aria-hidden />
             <h2 className="text-xl">Điện thoại / máy tính bảng</h2>
