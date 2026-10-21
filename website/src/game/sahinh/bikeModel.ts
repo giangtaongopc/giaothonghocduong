@@ -27,28 +27,68 @@ export interface MotorbikeRig {
   dispose(): void;
 }
 
-function plateTexture(): THREE.CanvasTexture {
+/** Màu biển số xe sát hạch (ảnh trung tâm: biển xanh dương chữ trắng "XE SÁT HẠCH" + số xe) */
+export const PLATE_BLUE = "#1D4ED8";
+
+function plateTexture(no: number | null): THREE.CanvasTexture {
   const c = document.createElement("canvas");
   c.width = 256;
   c.height = 160;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#F7F7F2";
+  g.fillStyle = PLATE_BLUE;
   g.fillRect(0, 0, 256, 160);
-  g.strokeStyle = "#1F2A44";
+  g.strokeStyle = "#FFFFFF";
   g.lineWidth = 8;
   g.strokeRect(6, 6, 244, 148);
-  g.fillStyle = "#1F2A44";
+  g.fillStyle = "#FFFFFF";
   g.textAlign = "center";
-  g.font = "bold 54px Arial, sans-serif";
-  g.fillText("SÁT HẠCH", 128, 70);
-  g.font = "bold 58px Arial, sans-serif";
-  g.fillText("A1", 128, 132);
+  g.font = "bold 44px Arial, sans-serif";
+  g.fillText("XE SÁT HẠCH", 128, 66);
+  g.font = "bold 60px Arial, sans-serif";
+  g.fillText(no === null ? "A1" : String(no), 128, 134);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 
-export function buildMotorbike(opts: { paint?: string; helmet?: string } = {}): MotorbikeRig {
+/** Vòng tròn số xe dán trên yếm và hai bên sườn (ảnh: vòng xanh dương, số trắng) */
+export function numberDiscCanvas(no: number, size = 128): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = size;
+  c.height = size;
+  const g = c.getContext("2d")!;
+  g.fillStyle = PLATE_BLUE;
+  g.beginPath();
+  g.arc(size / 2, size / 2, size * 0.46, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#FFFFFF";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.font = `bold ${Math.round(size * (no >= 10 ? 0.5 : 0.62))}px Arial, sans-serif`;
+  g.fillText(String(no), size / 2, size / 2 + size * 0.03);
+  return c;
+}
+
+/** Vị trí dán số xe (trong hệ trục `lean` của xe): mặt yếm trước + hai bên ốp sườn. Dùng chung cho xe đậu (gộp hình). */
+export const NUMBER_DECALS: { pos: [number, number, number]; rot: [number, number, number]; size: number }[] = [
+  { pos: [0, 0.74, -0.945], rot: [-0.35, Math.PI, 0], size: 0.15 },
+  { pos: [0.142, 0.67, -0.1], rot: [0, Math.PI / 2, 0], size: 0.14 },
+  { pos: [-0.142, 0.67, -0.1], rot: [0, -Math.PI / 2, 0], size: 0.14 },
+];
+
+/**
+ * paint / helmet: màu sơn xe, màu mũ; rider = false: xe không người (xe đậu); layer: lớp hiển thị (mặc định chỉ góc nhìn thứ
+ * ba thấy); number: số xe sát hạch (vòng số trên thân + biển số); simple: bản nhẹ (bỏ căm, ít cạnh – xe đậu xa);
+ * textures = false: không dùng canvas (biển số chỉ tô màu – để gộp hình / chạy trong test).
+ */
+export function buildMotorbike(
+  opts: { paint?: string; helmet?: string; rider?: boolean; layer?: number; number?: number | null; simple?: boolean; textures?: boolean } = {},
+): MotorbikeRig {
+  const rider = opts.rider ?? true;
+  const layer = opts.layer ?? RIDER_LAYER;
+  const simple = opts.simple ?? false;
+  const textures = opts.textures ?? true;
+  const no = opts.number ?? null;
   const geos: THREE.BufferGeometry[] = [];
   const mats: THREE.Material[] = [];
   const mat = (color: string, extra: THREE.MeshStandardMaterialParameters = {}) => {
@@ -71,8 +111,8 @@ export function buildMotorbike(opts: { paint?: string; helmet?: string } = {}): 
   const brake = mat("#7A1015", { emissive: "#FF1A1A", emissiveIntensity: 0 });
   const signalL = mat("#C77A00", { emissive: "#FFA000", emissiveIntensity: 0 });
   const signalR = mat("#C77A00", { emissive: "#FFA000", emissiveIntensity: 0 });
-  const plateTex = plateTexture();
-  const PLATE = mat("#FFFFFF", { map: plateTex, roughness: 0.6 });
+  const plateTex = textures ? plateTexture(no) : null;
+  const PLATE = plateTex ? mat("#FFFFFF", { map: plateTex, roughness: 0.6 }) : mat(PLATE_BLUE, { roughness: 0.6 });
 
   const add = (parent: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, pos: [number, number, number], rot: [number, number, number] = [0, 0, 0]) => {
     geos.push(g);
@@ -80,7 +120,7 @@ export function buildMotorbike(opts: { paint?: string; helmet?: string } = {}): 
     mesh.position.set(...pos);
     mesh.rotation.set(...rot);
     mesh.castShadow = true;
-    mesh.layers.set(RIDER_LAYER);
+    mesh.layers.set(layer);
     parent.add(mesh);
     return mesh;
   };
@@ -106,10 +146,11 @@ export function buildMotorbike(opts: { paint?: string; helmet?: string } = {}): 
     const w = new THREE.Group();
     w.position.set(0, WHEEL_R, z);
     lean.add(w);
-    add(w, new THREE.TorusGeometry(WHEEL_R - 0.045, 0.045, 10, 28), TYRE, [0, 0, 0], [0, Math.PI / 2, 0]);
-    add(w, new THREE.TorusGeometry(WHEEL_R - 0.085, 0.012, 6, 28), CHROME, [0, 0, 0], [0, Math.PI / 2, 0]);
+    add(w, new THREE.TorusGeometry(WHEEL_R - 0.045, 0.045, simple ? 6 : 10, simple ? 16 : 28), TYRE, [0, 0, 0], [0, Math.PI / 2, 0]);
+    if (!simple) add(w, new THREE.TorusGeometry(WHEEL_R - 0.085, 0.012, 6, 28), CHROME, [0, 0, 0], [0, Math.PI / 2, 0]);
+    else add(w, cyl(WHEEL_R - 0.085, WHEEL_R - 0.085, 0.04, 14), CHROME, [0, 0, 0], [0, 0, Math.PI / 2]);
     add(w, cyl(0.045, 0.045, 0.12, 12), DARK, [0, 0, 0], [0, 0, Math.PI / 2]);
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < (simple ? 0 : 12); i++) {
       const a = (i / 12) * Math.PI * 2;
       const tip = V(0, Math.sin(a) * (WHEEL_R - 0.09), Math.cos(a) * (WHEEL_R - 0.09));
       rod(w, V((i % 2 ? 1 : -1) * 0.03, 0, 0), tip, 0.0035, CHROME);
@@ -190,8 +231,18 @@ export function buildMotorbike(opts: { paint?: string; helmet?: string } = {}): 
     add(steer, cyl(0.041, 0.041, 0.004, 20), GLASS, [top.x, top.y + 0.02, top.z + 0.009], [Math.PI / 2 - 0.15, 0, 0]);
   }
 
+  // ---------- số xe sát hạch: vòng số trên yếm + hai bên sườn ----------
+  let numTex: THREE.CanvasTexture | null = null;
+  if (no !== null && textures) {
+    numTex = new THREE.CanvasTexture(numberDiscCanvas(no));
+    numTex.colorSpace = THREE.SRGBColorSpace;
+    const NUM = mat("#FFFFFF", { map: numTex, transparent: true, alphaTest: 0.3 });
+    for (const d of NUMBER_DECALS) add(lean, new THREE.PlaneGeometry(d.size, d.size), NUM, d.pos, d.rot).castShadow = false;
+  }
+
   // ---------- người lái: chân, thân, đầu, mũ bảo hiểm có CÀI QUAI; hai tay nắm tay lái ----------
   const hip = V(0, 0.92, -0.25);
+  if (rider) {
   const shoulder = V(0, 1.38, -0.42);
   add(lean, box(0.3, 0.14, 0.32), PANTS, [hip.x, hip.y, hip.z - 0.06]);
   for (const s of [-1, 1]) {
@@ -223,8 +274,9 @@ export function buildMotorbike(opts: { paint?: string; helmet?: string } = {}): 
     rod(steer, elbowS, gripS, 0.04, SKIN);
     add(steer, sph(0.04, 10, 8), SKIN, [gripS.x, gripS.y + 0.01, gripS.z]);
   }
+  }
 
-  const eye = V(0, headC.y + 0.01, headC.z - 0.09);
+  const eye = V(0, 1.38 + 0.25 + 0.01, -0.42 + 0.04 - 0.09);
   return {
     root,
     lean,
@@ -239,7 +291,8 @@ export function buildMotorbike(opts: { paint?: string; helmet?: string } = {}): 
     dispose() {
       for (const g of geos) g.dispose();
       for (const m of mats) m.dispose();
-      plateTex.dispose();
+      plateTex?.dispose();
+      numTex?.dispose();
     },
   };
 }

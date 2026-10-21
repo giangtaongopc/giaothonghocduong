@@ -13,6 +13,8 @@ import { MOTORBIKE_COCKPIT } from "../drive/cockpit";
 import { renderMirrors } from "../drive/rigShared";
 import type { SaSession } from "./session";
 import { SceneLights } from "../components/SafeCanvas";
+import { buildCenterLayout } from "./centerLayout";
+import { CenterScene } from "./CenterScene";
 
 const Y = { lane: 0.004, line: 0.008, arrow: 0.01 };
 
@@ -105,7 +107,7 @@ function labelSprite(text: string): THREE.Sprite {
   return sp;
 }
 
-function CourseMeshes({ course }: { course: Course }) {
+function CourseMeshes({ course, camMode }: { course: Course; camMode: MutableRefObject<CamMode> }) {
   const geo = useMemo(() => {
     const p = course.pavement;
     const surfaces = course.surfaces.map((s) => {
@@ -146,9 +148,15 @@ function CourseMeshes({ course }: { course: Course }) {
     };
   }, [course]);
 
-  // biển tên bài mờ dần rồi ẩn khi camera tới gần (đi sát qua biển không bị che kín màn hình)
+  // biển tên bài mờ dần rồi ẩn khi camera tới gần (đi sát qua biển không bị che kín màn hình); ngồi trong phòng giám
+  // khảo thì ẩn hết (biển gợi ý chỉ cho thí sinh)
   useFrame(({ camera }) => {
+    const hideAll = camMode.current === "giamkhao";
     for (const sp of geo.labels) {
+      if (hideAll) {
+        sp.visible = false;
+        continue;
+      }
       const d = camera.position.distanceTo(sp.position);
       const o = Math.max(0, Math.min(1, (d - 3) / 4));
       sp.material.opacity = o;
@@ -172,16 +180,13 @@ function CourseMeshes({ course }: { course: Course }) {
 
   return (
     <group>
-      <mesh rotation-x={-Math.PI / 2} position={[4, -0.02, -2]} receiveShadow>
-        <planeGeometry args={[220, 220]} />
-        <meshStandardMaterial color="#9CC37E" />
-      </mesh>
+      {/* sân bê tông sáng, làn chạy sẫm hơn chút, vạch giới hạn vàng – như ảnh trung tâm người dùng gửi 22/10 */}
       <mesh geometry={geo.pave} receiveShadow>
-        <meshStandardMaterial color="#6B7280" />
+        <meshStandardMaterial color="#B4B1A9" />
       </mesh>
       {geo.surfaces.map((s, i) => (
         <mesh key={i} geometry={s.g} receiveShadow>
-          <meshStandardMaterial color={s.bumps ? "#4B5058" : "#535A66"} />
+          <meshStandardMaterial color={s.bumps ? "#9A958B" : "#A6A299"} />
         </mesh>
       ))}
       {geo.strips.map((g, i) => (
@@ -190,22 +195,22 @@ function CourseMeshes({ course }: { course: Course }) {
         </mesh>
       ))}
       <mesh geometry={geo.lines}>
-        <meshStandardMaterial color="#FAFAF5" side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
+        <meshStandardMaterial color="#F2B705" side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
       </mesh>
       <mesh geometry={geo.obstacles}>
-        <meshStandardMaterial color="#FFC20E" side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
+        <meshStandardMaterial color="#E63946" side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
       </mesh>
       <mesh geometry={geo.marks}>
         <meshStandardMaterial color="#2BA84A" side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
       </mesh>
       <mesh geometry={geo.startBox}>
-        <meshStandardMaterial color="#FFC20E" side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
+        <meshStandardMaterial color="#FFFFFF" side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
       </mesh>
       <mesh geometry={geo.finishBox}>
         <meshStandardMaterial color="#2BA84A" side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
       </mesh>
       <mesh geometry={geo.arrows}>
-        <meshBasicMaterial color="#FFD54A" transparent opacity={0.75} side={THREE.DoubleSide} />
+        <meshBasicMaterial color="#FFFFFF" transparent opacity={0.7} side={THREE.DoubleSide} />
       </mesh>
       {geo.labels.map((sp) => (
         <primitive key={sp.uuid} object={sp} />
@@ -214,8 +219,11 @@ function CourseMeshes({ course }: { course: Course }) {
   );
 }
 
-/** Góc nhìn 3D: "pov" = góc nhìn thứ nhất (mắt người lái) + màn thu nhỏ góc thứ ba; "sau" = sau lưng xe */
-export type CamMode = "pov" | "sau";
+/**
+ * Góc nhìn 3D: "pov" = góc nhìn thứ nhất (mắt người lái) + màn thu nhỏ góc thứ ba; "sau" = sau lưng xe;
+ * "giamkhao" = ngồi trong chốt giám khảo nhìn ra sân, mắt dõi theo xe (ảnh 1–2 người dùng gửi)
+ */
+export type CamMode = "pov" | "sau" | "giamkhao";
 
 /** Khung màn thu nhỏ góc nhìn thứ ba (px CSS) – trang vẽ viền DOM đúng chỗ này */
 export const pipRect = (w: number, h: number) => {
@@ -245,17 +253,24 @@ function Bike({
   camMode,
   pip,
   mirrorsRef,
+  bikeNo,
+  examEye,
 }: {
   session: MutableRefObject<SaSession | null>;
   reducedMotion: boolean;
   camMode: MutableRefObject<CamMode>;
   pip: MutableRefObject<THREE.PerspectiveCamera | null>;
   mirrorsRef: MutableRefObject<MirrorSet | null>;
+  /** Số xe sát hạch (vòng số trên thân, biển số) */
+  bikeNo: number;
+  /** Mắt giám khảo trong chốt (góc nhìn "Phòng giám khảo") */
+  examEye: { x: number; y: number; h: number };
 }) {
-  const rig = useMemo(() => buildMotorbike(), []);
+  // xe thi trắng có vòng số xanh, thí sinh đội mũ trắng – như ảnh trung tâm người dùng gửi 22/10
+  const rig = useMemo(() => buildMotorbike({ paint: "#F4F5F2", helmet: "#F8F8F8", number: bikeNo }), [bikeNo]);
   const { camera, size } = useThree();
   // Góc nhìn thứ nhất: dùng lại buồng lái + gương chiếu hậu thật của chế độ Lái xe máy (người dùng góp ý 19/10)
-  const ck = useMotorbikeCockpit(MOTORBIKE_COCKPIT, MIRROR_RES, { paint: "#D7262E" });
+  const ck = useMotorbikeCockpit(MOTORBIKE_COCKPIT, MIRROR_RES, { paint: "#F2F3EF" });
   const ckRoot = useRef<THREE.Group>(null);
   const ckLean = useRef<THREE.Group>(null);
   const ckFrame = useRef<THREE.Group>(null);
@@ -281,6 +296,7 @@ function Bike({
   const yaw = useRef(0);
   const steerVis = useRef(0);
   const chase = useRef({ pos: new THREE.Vector3(), look: new THREE.Vector3(), init: false });
+  const examLook = useRef({ v: new THREE.Vector3(), init: false });
   const pipCam = useMemo(() => {
     const c = new THREE.PerspectiveCamera(55, 1.7, 0.3, 300);
     c.layers.enable(RIDER_LAYER);
@@ -357,6 +373,23 @@ function Bike({
       anchor.matrixWorld.decompose(camera.position, camera.quaternion, tmp.scale);
       camera.updateMatrixWorld(true);
       camera.layers.enable(COCKPIT_LAYER);
+    } else if (camMode.current === "giamkhao") {
+      // ngồi sau bàn trong chốt giám khảo, mắt dõi theo xe (mượt)
+      if (camera instanceof THREE.PerspectiveCamera && (camera.near !== 0.1 || camera.fov !== 55)) {
+        camera.near = 0.1;
+        camera.fov = 55;
+        camera.updateProjectionMatrix();
+      }
+      camera.up.set(0, 1, 0);
+      camera.layers.disable(COCKPIT_LAYER);
+      camera.position.set(examEye.x, examEye.h, -examEye.y);
+      tmp.look.set(pose.x, 0.8, -pose.y);
+      const el = examLook.current;
+      if (!el.init || reducedMotion) {
+        el.v.copy(tmp.look);
+        el.init = true;
+      } else easing.damp3(el.v, tmp.look, 0.35, dt);
+      camera.lookAt(el.v);
     } else {
       if (camera instanceof THREE.PerspectiveCamera && camera.near !== 0.3) {
         camera.near = 0.3;
@@ -384,8 +417,8 @@ function Bike({
     const third = camMode.current === "sau" ? camera : pipCam;
     third.position.copy(c.pos);
     third.lookAt(c.look);
-    // màn chính "sau lưng" cũng thấy người lái
-    if (camMode.current === "sau") camera.layers.enable(RIDER_LAYER);
+    // màn chính "sau lưng" / "phòng giám khảo" cũng thấy xe + người lái
+    if (camMode.current !== "pov") camera.layers.enable(RIDER_LAYER);
     else camera.layers.disable(RIDER_LAYER);
   });
 
@@ -608,6 +641,8 @@ export function SaScene3D({
   camMode,
   aids,
   showPip,
+  bib,
+  lite,
 }: {
   session: MutableRefObject<SaSession | null>;
   course: Course;
@@ -616,17 +651,23 @@ export function SaScene3D({
   camMode: MutableRefObject<CamMode>;
   aids: AidFlags;
   showPip: boolean;
+  /** Số báo danh + số xe của lượt thi */
+  bib: { so: string; xe: number };
+  /** Máy yếu: khu sát hạch bỏ bớt chi tiết */
+  lite: boolean;
 }) {
   const pip = useRef<THREE.PerspectiveCamera | null>(null);
   const mirrorsRef = useRef<MirrorSet | null>(null);
+  const layout = useMemo(() => buildCenterLayout(course), [course]);
   const cx = (course.pavement.minX + course.pavement.maxX) / 2;
   const cy = (course.pavement.minY + course.pavement.maxY) / 2;
   return (
     <>
       <SceneLights target={[cx, 0, -cy]} />
-      <CourseMeshes course={course} />
+      <CenterScene layout={layout} session={session} bib={bib} lite={lite} />
+      <CourseMeshes course={course} camMode={camMode} />
       <Aids session={session} course={course} flags={aids} />
-      <Bike session={session} reducedMotion={reducedMotion} camMode={camMode} pip={pip} mirrorsRef={mirrorsRef} />
+      <Bike session={session} reducedMotion={reducedMotion} camMode={camMode} pip={pip} mirrorsRef={mirrorsRef} bikeNo={bib.xe} examEye={layout.examinerEye} />
       <Renderer pip={pip} camMode={camMode} showPip={showPip} mirrorsRef={mirrorsRef} />
       <ReadySignal onReady={onReady} />
     </>

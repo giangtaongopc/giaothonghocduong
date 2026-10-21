@@ -27,8 +27,8 @@ import { speak, stopSpeaking } from "@/game/sahinh/voice";
 type Phase = "setup" | "prep" | "ride" | "paused" | "summary";
 /** Góc nhìn: người lái (mặc định) · sau lưng · từ trên cao (2D) */
 type View = CamMode | "2d";
-const VIEW_NEXT: Record<View, View> = { pov: "sau", sau: "2d", "2d": "pov" };
-const VIEW_LABEL: Record<View, string> = { pov: "Góc nhìn thứ nhất", sau: "Sau lưng xe", "2d": "Nhìn toàn sân" };
+const VIEW_NEXT: Record<View, View> = { pov: "sau", sau: "giamkhao", giamkhao: "2d", "2d": "pov" };
+const VIEW_LABEL: Record<View, string> = { pov: "Góc nhìn thứ nhất", sau: "Sau lưng xe", giamkhao: "Phòng giám khảo", "2d": "Nhìn toàn sân" };
 
 // Bài tập làm quen: qua bài trước mở bài sau (lưu trên máy – không phải dữ liệu cá nhân)
 const DRILL_KEY = "sahinh-drills-done-v1";
@@ -254,7 +254,8 @@ export default function SaHinhLab() {
       return;
     }
     audio.current.pause(); // lượt mới: máy chưa nổ – không có tiếng động cơ
-    setSbd({ so: String(1 + Math.floor(Math.random() * 99)).padStart(2, "0"), xe: 1 + Math.floor(Math.random() * 6) });
+    // xe thi số 1–4 (nhà chờ có 4 xe – xe số đó ra vạch xuất phát)
+    setSbd({ so: String(1 + Math.floor(Math.random() * 99)).padStart(2, "0"), xe: 1 + Math.floor(Math.random() * 4) });
     setPhase("prep");
   }
 
@@ -329,6 +330,10 @@ export default function SaHinhLab() {
           audio.current.countdown(n === 0);
           if (n === 0) {
             hold.current.releaseAll(); // phím giữ từ trước hiệu lệnh không tính
+            if (session.current) {
+              session.current.previewLook = null;
+              session.current.previewSignal = "off";
+            }
             goRef.current = true;
             timers.push(window.setTimeout(() => setCount(null), 900));
           }
@@ -402,12 +407,13 @@ export default function SaHinhLab() {
       } else {
         const c = sample();
         s.renderAlpha = 1;
+        // chờ hiệu lệnh: ngoái đầu / xi nhan vẫn hiện trên màn (mô phỏng chưa chạy)
+        s.previewLook = c.look;
+        s.previewSignal = c.signal;
         if (!prepSkippedRef.current && sceneReadyRef.current) {
           // QUY TRÌNH: đứng chờ ở vạch xuất phát – ghi ngoái đầu, xi nhan; tới lúc thì loa "Bắt đầu" + chuông = hiệu lệnh
           const chk = startCheck.current;
           chk.observe(c, dt);
-          s.previewLook = c.look;
-          s.previewSignal = c.signal;
           {
             const tick = (ok: boolean) => (ok ? "✓" : "○");
             const text = `${tick(chk.engineOn)} Nổ máy · ${tick(chk.lookedLeft)} Ngoái trái · ${tick(chk.lookedRight)} Ngoái phải · ${tick(chk.signal === "left")} Xi nhan trái${chk.engineOn ? " · chờ hiệu lệnh" : ""}`;
@@ -758,6 +764,8 @@ export default function SaHinhLab() {
               reducedMotion={reduced}
               onReady={() => setSceneReady(true)}
               camMode={camMode}
+              bib={sbd}
+              lite={lowPerf}
               aids={{ guide: assist !== "thi", predict: ASSIST[assist].predict, ideal: ASSIST[assist].ideal, nearLine: ASSIST[assist].nearLine }}
               showPip={showPip}
             />

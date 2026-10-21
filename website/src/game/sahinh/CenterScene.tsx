@@ -1,0 +1,320 @@
+// CẢNH TRUNG TÂM SÁT HẠCH MÔ PHỎNG (người dùng gửi ảnh tham khảo 22/10): khu thi + chốt giám khảo + nhà chờ + cổng chào
+// + đường phố có xe chạy + bảng LED hiện số báo danh, điểm, thời gian của lượt đang thi. Hình học gộp sẵn
+// (centerModels); ở đây chỉ gắn vật liệu, biển chữ (vẽ bằng canvas – không tải font / ảnh ngoài), cập nhật bảng LED và
+// đẩy xe trên đường. Tên hiển thị do người dùng chốt: "TRUNG TÂM SÁT HẠCH MÔ PHỎNG – THOÁT ĐIỂM MÙ" (không dùng tên,
+// biển hiệu của trung tâm thật).
+import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import * as THREE from "three";
+import type { CenterLayout } from "./centerLayout";
+import { DETAIL_LAYER, NUMBER_CELLS, buildCenterGeometry, textPanels, type TextPanel } from "./centerModels";
+import { numberDiscCanvas } from "./bikeModel";
+import { createModel, PALETTES } from "../drive/vehicleModels";
+import { seeded } from "../logic/random";
+import type { SaSession } from "./session";
+
+export const CENTER_NAME = "TRUNG TÂM SÁT HẠCH MÔ PHỎNG – THOÁT ĐIỂM MÙ";
+const FONT = `"Be Vietnam Pro", Arial, sans-serif`;
+
+function tex(c: HTMLCanvasElement): THREE.CanvasTexture {
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+/** Một dòng chữ lớn căn giữa, tự thu nhỏ cho vừa; glow: chữ phát sáng kiểu đèn LED */
+function bannerCanvas(text: string, bg: string, fg: string, w = 2048, h = 200, glow = false): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const g = c.getContext("2d")!;
+  g.fillStyle = bg;
+  g.fillRect(0, 0, w, h);
+  let size = h * 0.62;
+  g.font = `800 ${size}px ${FONT}`;
+  while (g.measureText(text).width > w * 0.94 && size > 12) {
+    size -= 4;
+    g.font = `800 ${size}px ${FONT}`;
+  }
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  if (glow) {
+    g.shadowColor = fg;
+    g.shadowBlur = h * 0.12;
+  }
+  g.fillStyle = fg;
+  g.fillText(text, w / 2, h / 2 + size * 0.04);
+  return c;
+}
+
+/** Biển "KHU VỰC THI / KHÔNG PHẬN SỰ CẤM VÀO" (ảnh 2) */
+function signCanvas(): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 384;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#FFFFFF";
+  g.fillRect(0, 0, 512, 384);
+  g.strokeStyle = "#C81E1E";
+  g.lineWidth = 10;
+  g.strokeRect(10, 10, 492, 364);
+  g.fillStyle = "#C81E1E";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.font = `900 92px ${FONT}`;
+  g.fillText("KHU VỰC THI", 256, 130);
+  g.font = `800 50px ${FONT}`;
+  g.fillText("KHÔNG PHẬN SỰ", 256, 240);
+  g.fillText("CẤM VÀO", 256, 305);
+  return c;
+}
+
+/** Ảnh ghép vòng số xe 1…NUMBER_CELLS (một hàng) cho mọi xe đậu */
+function numberAtlas(): HTMLCanvasElement {
+  const cell = 128;
+  const c = document.createElement("canvas");
+  c.width = cell * NUMBER_CELLS;
+  c.height = cell;
+  const g = c.getContext("2d")!;
+  for (let i = 0; i < NUMBER_CELLS; i++) g.drawImage(numberDiscCanvas(i + 1, cell), i * cell, 0);
+  return c;
+}
+
+/** Màn hình bảng LED: chữ phát sáng trên nền đen + lưới chấm như bóng LED */
+function drawLed(g: CanvasRenderingContext2D, lines: { text: string; color: string; size: number }[], status: { text: string; color: string }): void {
+  const { width: w, height: h } = g.canvas;
+  g.fillStyle = "#050607";
+  g.fillRect(0, 0, w, h);
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  let y = 46;
+  for (const l of lines) {
+    g.font = `800 ${l.size}px ${FONT}`;
+    g.shadowColor = l.color;
+    g.shadowBlur = 14;
+    g.fillStyle = l.color;
+    g.fillText(l.text, w / 2, y);
+    y += l.size + 26;
+  }
+  g.font = `900 64px ${FONT}`;
+  g.shadowColor = status.color;
+  g.fillStyle = status.color;
+  g.fillText(status.text, w / 2, h - 50);
+  g.shadowBlur = 0;
+  // lưới chấm LED
+  g.fillStyle = "rgba(0,0,0,0.55)";
+  for (let x = 0; x < w; x += 6) g.fillRect(x, 0, 2, h);
+  for (let yy = 0; yy < h; yy += 6) g.fillRect(0, yy, w, 2);
+}
+
+const mmss = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+
+/** Biển chữ: mặt phẳng quay về hướng `heading` (0 = bắc) */
+function panelMesh(p: TextPanel, mat: THREE.Material): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(p.w, p.h), mat);
+  m.position.set(p.x, p.z, -p.y);
+  m.rotation.y = Math.PI - p.heading;
+  return m;
+}
+
+export function CenterScene({
+  layout,
+  session,
+  bib,
+  lite,
+}: {
+  layout: CenterLayout;
+  session: MutableRefObject<SaSession | null>;
+  /** Số báo danh + số xe của lượt thi (hiện trên bảng LED; xe số đó không đậu trong nhà chờ) */
+  bib: { so: string; xe: number };
+  /** Máy yếu: bỏ người, cây, xe đậu, xe chạy ngoài đường, song hàng rào */
+  lite: boolean;
+}) {
+  const { camera } = useThree();
+  const built = useMemo(() => {
+    const geo = buildCenterGeometry(layout, { lite, hideNo: bib.xe });
+    const group = new THREE.Group();
+    const disposables: { dispose(): void }[] = [geo];
+    const own = <T extends { dispose(): void }>(x: T) => (disposables.push(x), x);
+    const solid = own(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    group.add(new THREE.Mesh(geo.base, solid));
+    if (geo.detail) {
+      const d = new THREE.Mesh(geo.detail, solid);
+      d.layers.set(DETAIL_LAYER);
+      group.add(d);
+    }
+    const glass = new THREE.Mesh(
+      geo.glass,
+      own(new THREE.MeshStandardMaterial({ color: "#BFE3F2", transparent: true, opacity: 0.24, roughness: 0.05, metalness: 0.3, depthWrite: false, side: THREE.DoubleSide })),
+    );
+    glass.renderOrder = 2;
+    group.add(glass);
+    group.add(new THREE.Mesh(geo.glow, own(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }))));
+    if (geo.wires) {
+      const w = new THREE.LineSegments(geo.wires, own(new THREE.LineBasicMaterial({ color: "#2B2F36" })));
+      w.layers.set(DETAIL_LAYER);
+      group.add(w);
+    }
+    const atlas = own(tex(numberAtlas()));
+    group.add(new THREE.Mesh(geo.decals, own(new THREE.MeshLambertMaterial({ map: atlas, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide }))));
+
+    // biển chữ
+    const archTex = own(tex(bannerCanvas(CENTER_NAME, "#141B26", "#FF5A36", 2048, 200, true)));
+    const adminTex = own(tex(bannerCanvas(CENTER_NAME, "#1E4FB8", "#FFFFFF", 2048, 192)));
+    const signTex = own(tex(signCanvas()));
+    const busTex = own(tex(bannerCanvas("XE SÁT HẠCH", "#FFFFFF", "#1D4ED8", 1024, 160)));
+    const mats: Record<TextPanel["key"], THREE.Material> = {
+      arch: own(new THREE.MeshBasicMaterial({ map: archTex, toneMapped: false })),
+      admin: own(new THREE.MeshLambertMaterial({ map: adminTex })),
+      sign: own(new THREE.MeshLambertMaterial({ map: signTex })),
+      bus: own(new THREE.MeshLambertMaterial({ map: busTex })),
+    };
+    for (const p of textPanels(layout)) {
+      const m = panelMesh(p, mats[p.key]);
+      own(m.geometry);
+      group.add(m);
+    }
+
+    // bảng LED: ảnh động (vẽ lại khi điểm / thời gian đổi)
+    const ledCanvas = document.createElement("canvas");
+    ledCanvas.width = 1024;
+    ledCanvas.height = 340;
+    const ledCtx = ledCanvas.getContext("2d")!;
+    const ledTex = own(tex(ledCanvas));
+    const L = layout.led;
+    const led = panelMesh({ key: "sign", x: L.x, y: L.y - 0.05, z: L.base + L.h / 2, heading: Math.PI, w: L.w, h: L.h }, own(new THREE.MeshBasicMaterial({ map: ledTex, toneMapped: false })));
+    own(led.geometry);
+    group.add(led);
+
+    return {
+      group,
+      led: { ctx: ledCtx, tex: ledTex },
+      dispose() {
+        for (const d of disposables) d.dispose();
+      },
+    };
+  }, [layout, lite, bib.xe]);
+  useEffect(() => () => built.dispose(), [built]);
+
+  // camera chính thấy lớp chi tiết (gương, màn thu nhỏ không thấy); máy yếu tắt hẳn
+  useEffect(() => {
+    if (lite) camera.layers.disable(DETAIL_LAYER);
+    else camera.layers.enable(DETAIL_LAYER);
+  }, [camera, lite]);
+
+  // bảng LED: số báo danh, số xe, điểm, thời gian, trạng thái
+  const ledKey = useRef("");
+  const ledNext = useRef(0);
+  useFrame(({ clock }) => {
+    const now = clock.elapsedTime;
+    if (now < ledNext.current) return;
+    ledNext.current = now + 0.5;
+    const s = session.current;
+    const score = s?.stats.score ?? 100;
+    const t = s ? (s.finishedAt ?? s.t) : 0;
+    const status = !s
+      ? { text: "CHUẨN BỊ", color: "#FFB000" }
+      : s.stats.failed
+        ? { text: "KHÔNG ĐẠT", color: "#FF3B30" }
+        : s.finishedAt !== null
+          ? { text: score >= 80 ? "ĐẠT" : "KHÔNG ĐẠT", color: score >= 80 ? "#3BE36B" : "#FF3B30" }
+          : s.t > 0
+            ? { text: "ĐANG THI", color: "#3BE36B" }
+            : { text: "CHỜ HIỆU LỆNH", color: "#FFB000" };
+    const lines = [
+      { text: CENTER_NAME, color: "#FFB000", size: 40 },
+      { text: `SBD ${bib.so}  ·  XE SỐ ${bib.xe}`, color: "#FF3B30", size: 62 },
+      { text: `ĐIỂM ${score}   ·   ${mmss(t)}`, color: "#FFFFFF", size: 62 },
+    ];
+    const key = `${lines.map((l) => l.text).join("|")}|${status.text}`;
+    if (key === ledKey.current) return;
+    ledKey.current = key;
+    drawLed(built.led.ctx, lines, status);
+    built.led.tex.needsUpdate = true;
+  });
+
+  return (
+    <>
+      <primitive object={built.group} />
+      {!lite && <StreetTraffic layout={layout} />}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Xe chạy trên đường phố ngoài hàng rào (chỉ để làm cảnh: cùng làn cùng tốc độ – không xe nào xuyên qua xe nào)
+// ---------------------------------------------------------------------------------------------------------------
+type TrafficType = "car" | "bus" | "truck" | "motorbike";
+const m4 = new THREE.Matrix4();
+const col = new THREE.Color();
+
+function StreetTraffic({ layout }: { layout: CenterLayout }) {
+  const data = useMemo(() => {
+    const r = layout.road;
+    const span = r.x1 - r.x0;
+    const rnd = seeded(2210);
+    const items: { type: TrafficType; y: number; dir: 1 | -1; x0: number; v: number; color: string; idx: number }[] = [];
+    for (const lane of r.lanes) {
+      const n = lane.kind === "car" ? 5 : 8;
+      const v = lane.kind === "car" ? 9 + rnd() * 3 : 6.5 + rnd() * 2;
+      for (let i = 0; i < n; i++) {
+        const type: TrafficType = lane.kind === "moto" ? "motorbike" : rnd() < 0.18 ? "bus" : rnd() < 0.3 ? "truck" : "car";
+        const pal = PALETTES[type];
+        items.push({ type, y: lane.y, dir: lane.dir, v, x0: (span * (i + rnd() * 0.35)) / n, color: pal[Math.floor(rnd() * pal.length)], idx: 0 });
+      }
+    }
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const types: TrafficType[] = ["car", "bus", "truck", "motorbike"];
+    const meshes = types.map((type) => {
+      const list = items.filter((it) => it.type === type);
+      list.forEach((it, i) => (it.idx = i));
+      const pair = createModel(type);
+      const paint = new THREE.InstancedMesh(pair.paint, mat, Math.max(1, list.length));
+      const fixed = new THREE.InstancedMesh(pair.fixed, mat, Math.max(1, list.length));
+      paint.count = fixed.count = list.length;
+      for (const it of list) paint.setColorAt(it.idx, col.set(it.color));
+      for (const m of [paint, fixed]) {
+        m.layers.set(DETAIL_LAYER);
+        m.frustumCulled = false;
+      }
+      return { type, list, paint, fixed, pair };
+    });
+    const group = new THREE.Group();
+    for (const m of meshes) group.add(m.paint, m.fixed);
+    return {
+      group,
+      meshes,
+      span,
+      x0: r.x0,
+      dispose() {
+        for (const m of meshes) {
+          m.pair.paint.dispose();
+          m.pair.fixed.dispose();
+          m.paint.dispose();
+          m.fixed.dispose();
+        }
+        mat.dispose();
+      },
+    };
+  }, [layout]);
+  useEffect(() => () => data.dispose(), [data]);
+
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    for (const m of data.meshes) {
+      for (const it of m.list) {
+        const raw = it.x0 + it.dir * it.v * t;
+        const x = data.x0 + (((raw % data.span) + data.span) % data.span);
+        // mô hình xe quay đầu về −Z: chạy về đông → quay −90°, về tây → +90°
+        m4.makeRotationY(it.dir === 1 ? -Math.PI / 2 : Math.PI / 2).setPosition(x, 0, -it.y);
+        m.paint.setMatrixAt(it.idx, m4);
+        m.fixed.setMatrixAt(it.idx, m4);
+      }
+      m.paint.instanceMatrix.needsUpdate = true;
+      m.fixed.instanceMatrix.needsUpdate = true;
+    }
+  });
+
+  return <primitive object={data.group} />;
+}
