@@ -38,6 +38,10 @@ interface Props {
    * ý 2D – khung hình thưa lúc đứng yên sẽ bị đo nhầm là máy chậm.
    */
   frameloop?: "always" | "demand";
+  /** Mật độ điểm ảnh ban đầu (mặc định 1,5; không vượt devicePixelRatio) */
+  maxDpr?: number;
+  /** Cho phép bóng đổ (mặc định có) */
+  allowShadows?: boolean;
 }
 
 export function SafeCanvas({
@@ -49,9 +53,11 @@ export function SafeCanvas({
   fov = 45,
   label,
   frameloop = "always",
+  maxDpr = 1.5,
+  allowShadows = true,
 }: Props) {
-  const [dpr, setDpr] = useState(1.5);
-  const [shadows, setShadows] = useState(true);
+  const [dpr, setDpr] = useState(() => Math.min(maxDpr, typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1));
+  const [shadows, setShadows] = useState(allowShadows);
 
   if (!hasWebGL()) return <>{fallback}</>;
 

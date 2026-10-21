@@ -14,6 +14,8 @@ import { GAME_CODES, HoldAdapter, KEY_LABELS, type KeyAction, actionOfCode, look
 import { drawOverview } from "@/game/sahinh/render2d";
 import { type CamMode, type IntroState, SaScene3D, pipRect } from "@/game/sahinh/Scene3D";
 import { titleAt } from "@/game/sahinh/trailer";
+import { SA_QUALITY, SA_TIERS, type QualityTier, guessSaQuality, loadSaQuality, saveSaQuality } from "@/game/sahinh/quality";
+import { FrameLimiter } from "@/game/components/FrameLimiter";
 import { type FailReason, SaSession, type TrialStats } from "@/game/sahinh/session";
 import { FAULTS, type Fault, faultBasis } from "@/game/sahinh/faults";
 import { TiltReader, tiltAngle } from "@/game/sahinh/touch";
@@ -89,7 +91,10 @@ export default function SaHinhLab() {
   const dev = params.get("dev") === "1";
   const [phase, setPhase] = useState<Phase>("setup");
   const [view, setView] = useState<View>(() => (hasWebGL() ? "pov" : "2d"));
-  const [showPip, setShowPip] = useState(true);
+  // chất lượng hình: lần đầu tự đoán theo máy (ít nhân CPU / ít RAM → Thấp), người chơi đổi được, nhớ cho lần sau
+  const [tier, setTier] = useState<QualityTier>(loadSaQuality);
+  const q = SA_QUALITY[tier];
+  const [showPip, setShowPip] = useState(() => SA_QUALITY[loadSaQuality()].pip);
   /** Máy đã nổ (để hiện hướng dẫn nổ máy trước hiệu lệnh) */
   const [engineOn, setEngineOn] = useState(false);
   const [winSize, setWinSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
@@ -270,6 +275,7 @@ export default function SaHinhLab() {
     // xe thi số 1–4 (nhà chờ có 4 xe – xe số đó ra vạch xuất phát)
     setSbd({ so: String(1 + Math.floor(Math.random() * 99)).padStart(2, "0"), xe: 1 + Math.floor(Math.random() * 4) });
     stopSpeaking();
+    setShowPip(q.pip);
     setPrepSkipped(false);
     startCheck.current = new StartCheck(true);
     setChecklist(null);
@@ -705,6 +711,26 @@ export default function SaHinhLab() {
             </button>
           ))}
         </section>
+        <section aria-label="Chất lượng hình" className="grid w-full max-w-2xl gap-1">
+          <div className="grid gap-2 sm:grid-cols-3">
+            {SA_TIERS.map((t) => (
+              <button
+                key={t}
+                type="button"
+                aria-pressed={tier === t}
+                onClick={() => {
+                  setTier(t);
+                  saveSaQuality(t);
+                }}
+                className={`rounded-2xl border-2 p-3 text-left ${tier === t ? "border-ink bg-primary-soft" : "border-line bg-white"}`}
+              >
+                <strong className="block">Hình: {SA_QUALITY[t].label}</strong>
+                <span className="text-sm text-muted">{SA_QUALITY[t].hint}</span>
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-muted">Máy này nên chọn: {SA_QUALITY[guessSaQuality()].label}. Thấy giật thì chọn thấp hơn.</p>
+        </section>
         <section aria-label="Bài tập" className="grid w-full max-w-2xl gap-2 sm:grid-cols-2">
           {DRILLS.map((d, i) => {
             const open = unlocked(d.id, done);
@@ -796,7 +822,11 @@ export default function SaHinhLab() {
             fov={60}
             fallback={<FallbackTo2D onSwitch={() => setView("2d")} />}
             onLowPerformance={() => setLowPerf(true)}
+            maxDpr={q.dpr}
+            allowShadows={q.shadows}
+            frameloop={q.maxFps < 60 ? "demand" : "always"}
           >
+            {q.maxFps < 60 && <FrameLimiter fps={q.maxFps} />}
             <SaScene3D
               session={session}
               course={course}
@@ -804,7 +834,8 @@ export default function SaHinhLab() {
               onReady={() => setSceneReady(true)}
               camMode={camMode}
               bib={sbd}
-              lite={lowPerf}
+              lite={lowPerf || q.lite}
+              quality={q}
               intro={introRef}
               aids={{ guide: assist !== "thi", predict: ASSIST[assist].predict, ideal: ASSIST[assist].ideal, nearLine: ASSIST[assist].nearLine }}
               showPip={showPip}

@@ -16,6 +16,7 @@ import { SceneLights } from "../components/SafeCanvas";
 import { buildCenterLayout } from "./centerLayout";
 import { CenterScene } from "./CenterScene";
 import { trailerDuration, trailerPose, trailerShots, type Shot } from "./trailer";
+import type { SaQuality } from "./quality";
 
 const Y = { lane: 0.004, line: 0.008, arrow: 0.01 };
 
@@ -263,6 +264,7 @@ function Bike({
   mirrorsRef,
   bikeNo,
   examEye,
+  mirrorRes,
 }: {
   session: MutableRefObject<SaSession | null>;
   reducedMotion: boolean;
@@ -273,12 +275,14 @@ function Bike({
   bikeNo: number;
   /** Mắt giám khảo trong chốt (góc nhìn "Phòng giám khảo") */
   examEye: { x: number; y: number; h: number };
+  /** Độ phân giải mỗi gương (theo chất lượng hình) */
+  mirrorRes: number;
 }) {
   // xe thi trắng có vòng số xanh, thí sinh đội mũ trắng – như ảnh trung tâm người dùng gửi 22/10
   const rig = useMemo(() => buildMotorbike({ paint: "#F4F5F2", helmet: "#F8F8F8", number: bikeNo }), [bikeNo]);
   const { camera, size } = useThree();
   // Góc nhìn thứ nhất: dùng lại buồng lái + gương chiếu hậu thật của chế độ Lái xe máy (người dùng góp ý 19/10)
-  const ck = useMotorbikeCockpit(MOTORBIKE_COCKPIT, MIRROR_RES, { paint: "#F2F3EF" });
+  const ck = useMotorbikeCockpit(MOTORBIKE_COCKPIT, mirrorRes, { paint: "#F2F3EF" });
   const ckRoot = useRef<THREE.Group>(null);
   const ckLean = useRef<THREE.Group>(null);
   const ckFrame = useRef<THREE.Group>(null);
@@ -453,8 +457,6 @@ function Bike({
 
 /** Lớp chỉ camera chính góc nhìn thứ nhất thấy: buồng lái (tay lái, đồng hồ, gương). */
 const COCKPIT_LAYER = 2;
-/** Độ phân giải mỗi gương (px) – như bậc "vừa" của chế độ Lái xe. */
-const MIRROR_RES = 384;
 
 interface MirrorSet {
   group: THREE.Object3D | null;
@@ -467,19 +469,23 @@ function Renderer({
   camMode,
   showPip,
   mirrorsRef,
+  mirrorsPerFrame,
 }: {
   pip: MutableRefObject<THREE.PerspectiveCamera | null>;
   camMode: MutableRefObject<CamMode>;
   showPip: boolean;
   mirrorsRef: MutableRefObject<MirrorSet | null>;
+  /** Số gương vẽ lại mỗi khung hình (máy yếu: 1 – hai gương thay phiên) */
+  mirrorsPerFrame: number;
 }) {
+  const mirrorTurn = useRef(0);
   useFrame(({ gl, scene, camera, size }) => {
     const ms = mirrorsRef.current;
     if (camMode.current === "pov" && ms?.group) {
       // gương chiếu hậu: vẽ cảnh phía sau bằng camera gương (không tính lại bóng đổ)
       const shadowAuto = gl.shadowMap.autoUpdate;
       gl.shadowMap.autoUpdate = false;
-      renderMirrors(gl, scene, ms.group, ms.views, 2, 0);
+      mirrorTurn.current = renderMirrors(gl, scene, ms.group, ms.views, mirrorsPerFrame, mirrorTurn.current);
       gl.shadowMap.autoUpdate = shadowAuto;
     }
     gl.setScissorTest(false);
@@ -626,7 +632,7 @@ function Aids({ session, course, flags }: { session: MutableRefObject<SaSession 
 }
 
 /** Máy quay trailer: bay theo các cảnh (trailer.ts); sương mù kéo xa ra khi bay cao, trả lại khi hết trailer. */
-function IntroCam({ camMode, shots, intro }: { camMode: MutableRefObject<CamMode>; shots: Shot[]; intro: MutableRefObject<IntroState> }) {
+function IntroCam({ camMode, shots, intro, speed }: { camMode: MutableRefObject<CamMode>; shots: Shot[]; intro: MutableRefObject<IntroState>; speed: number }) {
   const { camera, scene } = useThree();
   const saved = useRef<{ near: number; far: number } | null>(null);
   const look = useMemo(() => new THREE.Vector3(), []);
@@ -647,7 +653,7 @@ function IntroCam({ camMode, shots, intro }: { camMode: MutableRefObject<CamMode
       fog.far = 460;
     }
     const st = intro.current;
-    if (st.playing && !st.done) st.t = Math.min(dur, st.t + Math.min(dt, 0.1));
+    if (st.playing && !st.done) st.t = Math.min(dur, st.t + Math.min(dt, 0.1) * speed);
     if (st.t >= dur) st.done = true;
     const p = trailerPose(shots, st.t);
     if (camera instanceof THREE.PerspectiveCamera && (camera.fov !== 55 || camera.near !== 0.3)) {
@@ -696,6 +702,7 @@ export function SaScene3D({
   bib,
   lite,
   intro,
+  quality,
 }: {
   session: MutableRefObject<SaSession | null>;
   course: Course;
@@ -710,6 +717,8 @@ export function SaScene3D({
   lite: boolean;
   /** Trạng thái trailer mở đầu (camMode "intro") */
   intro: MutableRefObject<IntroState>;
+  /** Chất lượng hình (gương, trailer) */
+  quality: SaQuality;
 }) {
   const pip = useRef<THREE.PerspectiveCamera | null>(null);
   const mirrorsRef = useRef<MirrorSet | null>(null);
@@ -723,9 +732,9 @@ export function SaScene3D({
       <CenterScene layout={layout} session={session} bib={bib} lite={lite} />
       <CourseMeshes course={course} camMode={camMode} />
       <Aids session={session} course={course} flags={aids} />
-      <Bike session={session} reducedMotion={reducedMotion} camMode={camMode} pip={pip} mirrorsRef={mirrorsRef} bikeNo={bib.xe} examEye={layout.examinerEye} />
-      <IntroCam camMode={camMode} shots={shots} intro={intro} />
-      <Renderer pip={pip} camMode={camMode} showPip={showPip} mirrorsRef={mirrorsRef} />
+      <Bike session={session} reducedMotion={reducedMotion} camMode={camMode} pip={pip} mirrorsRef={mirrorsRef} bikeNo={bib.xe} examEye={layout.examinerEye} mirrorRes={quality.mirrorRes} />
+      <IntroCam camMode={camMode} shots={shots} intro={intro} speed={quality.introSpeed} />
+      <Renderer pip={pip} camMode={camMode} showPip={showPip} mirrorsRef={mirrorsRef} mirrorsPerFrame={quality.mirrorsPerFrame} />
       <ReadySignal onReady={onReady} />
     </>
   );
