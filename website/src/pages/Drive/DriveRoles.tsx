@@ -27,7 +27,7 @@ export default function DriveRoles() {
       <PageHeader
         eyebrow="Lái xe góc nhìn thứ nhất · Bản thử nghiệm"
         title="Một con đường – hai vai"
-        intro="Cùng một ngã tư đông xe: chọn ngồi trên xe máy để học cách tránh vùng mù của xe lớn, hoặc ngồi ghế tài xế container để tận mắt thấy tài xế không nhìn thấy những ai."
+        intro="Cùng một ngã tư đông xe: chọn ngồi trên xe máy để học cách tránh vùng mù của xe lớn, hoặc ngồi ghế tài xế xe tải để tận mắt thấy tài xế không nhìn thấy những ai."
       >
         <DriveModeTabs current="roles" />
       </PageHeader>
@@ -41,7 +41,7 @@ export default function DriveRoles() {
             <p className="mt-2 text-muted">Nhìn qua kính mũ bảo hiểm, có tay lái, đồng hồ tốc độ và hai gương chiếu hậu thật sự phản chiếu dòng xe phía sau.</p>
             <ul className="mt-4 grid gap-1.5 font-bold">
               <li>🪞 Nhìn gương, bật xi nhan rồi mới chuyển làn</li>
-              <li>🚛 Không chạy song song bên hông container</li>
+              <li>🚛 Không chạy song song bên hông xe tải</li>
               <li>↪️ Giữ khoảng cách khi xe lớn bật xi nhan rẽ</li>
             </ul>
             <div className="mt-6 flex-1" />
@@ -53,7 +53,7 @@ export default function DriveRoles() {
             <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary md:mx-0">
               <Truck className="size-8" aria-hidden />
             </span>
-            <h2 className="mt-4 text-2xl">Vai tài xế container</h2>
+            <h2 className="mt-4 text-2xl">Vai tài xế xe tải</h2>
             <p className="mt-2 text-muted">Ngồi trên cabin cao, có cột kính che góc, ba gương và thùng rơ-moóc cắt vào phía trong khi rẽ. Có chế độ tự lái cho bạn nhỏ.</p>
             <ul className="mt-4 grid gap-1.5 font-bold">
               <li>🚛 Xe máy sát đầu xe khuất dưới táp-lô</li>

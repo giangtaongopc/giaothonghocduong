@@ -7,8 +7,9 @@
 // gắn CỨNG vào khung tại trục sau (articulated = false → thùng luôn cùng hướng đầu xe). Nhờ vậy tầm nhìn qua gương,
 // thân xe che khuất, vùng mù, va chạm… dùng lại nguyên các hàm đã có và đã kiểm chứng của container.
 //
-// Mô phỏng giao thông nền (xe container máy tính, chế độ Lái xe container) dùng bộ CONTAINER_* cố định bên dưới –
-// không đổi theo xe của màn chơi.
+// Mô phỏng giao thông (traffic/): loại xe "container" của mô phỏng chính là XE LỚN ĐANG CHỌN (xe tải / container) –
+// thông số, động học, hình 3D đồng bộ qua onHeavyChange. Bộ CONTAINER_* cố định bên dưới dùng cho thẻ "xe container"
+// của trang Điểm mù.
 //
 // Toạ độ cục bộ như geometry.ts: u sang phải, v về phía trước, gốc tại tâm cản trước trên mặt đất. Kích thước là
 // THÔNG SỐ MINH HOẠ (ước lượng theo xe phổ biến), không phải trích quy chuẩn.
@@ -202,6 +203,13 @@ export const ACTIVE_BLIND_PARTS: ZonePart[] = [];
 export const ACTIVE_CABIN: TruckCabinConfig = clone(XE_TAI_CABIN);
 
 let version = 0;
+const listeners: (() => void)[] = [];
+
+/** Đăng ký đồng bộ khi đổi xe (thông số mô phỏng giao thông, mô hình 3D…) – gọi ngay một lần với xe hiện tại. */
+export function onHeavyChange(fn: () => void): void {
+  listeners.push(fn);
+  fn();
+}
 /** Tăng mỗi lần đổi xe – bộ nhớ đệm (camera gương…) so số này để tính lại. */
 export const heavyVersion = () => version;
 
@@ -222,6 +230,7 @@ export function setHeavy(id: HeavyId): void {
   for (const k of Object.keys(ACTIVE_CABIN)) delete (ACTIVE_CABIN as unknown as Record<string, unknown>)[k];
   Object.assign(ACTIVE_CABIN, clone(s.cabin));
   version += 1;
+  for (const fn of listeners) fn();
 }
 
 export const activeHeavy = (): HeavySpec => HEAVY[ACTIVE.id];

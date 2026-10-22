@@ -1,5 +1,5 @@
 // Chế độ lái – VAI XE MÁY (GĐ3 + GĐ5): góc nhìn thứ nhất, 2 gương chiếu hậu thời gian thực, chuyển làn từng bước.
-// Một lượt = 3 chặng qua ngã tư có đèn, mỗi chặng một tình huống điểm mù với xe container (scenario/missions.ts);
+// Một lượt = 3 chặng qua ngã tư có đèn, mỗi chặng một tình huống điểm mù với xe tải (scenario/missions.ts);
 // chấm điểm, màn kết quả có phát lại khoảnh khắc nguy hiểm nhất. Bản thử nghiệm: chưa gọi API lưu điểm.
 
 import { memo, useState } from "react";
@@ -43,7 +43,7 @@ import {
 } from "./driveShared";
 import { DriveResult } from "./DriveResult";
 import { DriveFallback } from "./DriveFallback";
-import { useHeavy } from "@/game/logic/heavy";
+import { DEFAULT_HEAVY, useHeavy } from "@/game/logic/heavy";
 
 const BLOCK_TEXT: Record<LaneBlockReason, string | null> = {
   maneuvering: null,
@@ -68,8 +68,8 @@ const SESSION: SessionOptions = {
 };
 
 export default function DriveMotorbike() {
-  // Chế độ lái: mô phỏng giao thông dùng xe container (cabin, gương, thân xe khớp mô phỏng)
-  useHeavy("container");
+  // Xe lớn trong mô phỏng: xe tải (mặc định) – cabin, gương, thân xe khớp mô phỏng
+  useHeavy(DEFAULT_HEAVY);
   // Đổi key = chơi lại từ đầu (dựng lại mô phỏng và lượt chơi mới, không cần tải lại trang)
   const [attempt, setAttempt] = useState(0);
   return <MotorbikeGame key={attempt} onRestart={() => setAttempt((a) => a + 1)} />;
@@ -89,7 +89,7 @@ function MotorbikeGame({ onRestart }: { onRestart: () => void }) {
         world={s.world}
         reduced={s.reduced}
         onRestart={onRestart}
-        other={{ to: "/choi/lai-xe/container?tu-lai=1", label: "ghế tài xế container" }}
+        other={{ to: "/choi/lai-xe/container?tu-lai=1", label: "ghế tài xế xe tải" }}
         perfText={s.perfText()}
       />
     );
@@ -249,11 +249,11 @@ function Intro({ touch, onStart, onBack }: { touch: boolean; onStart: () => void
         <p className="text-sm font-bold uppercase tracking-wide text-muted">Lái xe góc nhìn thứ nhất · Bản thử nghiệm</p>
         <h1 className="mt-1 text-3xl">Vai xe máy</h1>
         <p className="mt-2 text-[15px]">
-          Lượt chơi gồm <b>3 chặng</b> qua ngã tư có đèn, mỗi chặng gặp một xe container. Cuối lượt bạn được chấm điểm và xem lại khoảnh khắc nguy hiểm nhất.
+          Lượt chơi gồm <b>3 chặng</b> qua ngã tư có đèn, mỗi chặng gặp một xe tải. Cuối lượt bạn được chấm điểm và xem lại khoảnh khắc nguy hiểm nhất.
         </p>
         <ul className="mt-4 grid gap-2 rounded-2xl bg-primary-soft p-4 text-[15px] font-bold">
           <li>🪞 Nhìn gương và bật xi nhan TRƯỚC khi chuyển làn.</li>
-          <li>🚛 Đừng chạy song song sát bên hông xe container.</li>
+          <li>🚛 Đừng chạy song song sát bên hông xe tải.</li>
           <li>↪️ Giữ khoảng cách khi xe lớn bật xi nhan rẽ.</li>
         </ul>
         <h2 className="mt-5 text-lg">Điều khiển</h2>
@@ -284,7 +284,7 @@ function Intro({ touch, onStart, onBack }: { touch: boolean; onStart: () => void
           </ul>
         )}
         <p className="mt-4 text-sm text-muted">
-          Khi trên màn hình hiện <b className="text-danger-ink">“Tài xế container KHÔNG thấy bạn!”</b> là bạn đang ở vùng mù – hãy lùi lại phía sau. Xe máy đi trong 2 làn xe máy sát lề (giữa có vạch đứt). Đèn vàng: dừng trước vạch nếu còn kịp. Bản thử nghiệm: điểm chưa lưu lên bảng xếp hạng.
+          Khi trên màn hình hiện <b className="text-danger-ink">“Tài xế xe tải KHÔNG thấy bạn!”</b> là bạn đang ở vùng mù – hãy lùi lại phía sau. Xe máy đi trong 2 làn xe máy sát lề (giữa có vạch đứt). Đèn vàng: dừng trước vạch nếu còn kịp. Bản thử nghiệm: điểm chưa lưu lên bảng xếp hạng.
           {touch && " Xoay ngang điện thoại để nhìn rộng hơn (không bắt buộc)."}
         </p>
         <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto]">

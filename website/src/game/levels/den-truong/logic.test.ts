@@ -7,17 +7,13 @@
 
 import { describe, expect, it } from "vitest";
 import { Rng } from "../../logic/random";
-import { TRAILER_RECT } from "../../logic/truck";
+import { TRAILER_RECT, TRUCK } from "../../logic/truck";
 import { DriveRun, LEG_EXIT, type DriveRunResult } from "../../scenario/run";
 import { Autopilot } from "../../traffic/autopilot";
 import { projectToLane } from "../../traffic/network";
 import { DT } from "../../traffic/sim";
 import { LEVEL, PARALLEL, RIDE_MISSION, RIDE_PACE, RIDE_SEED } from "./config";
 import { alongside, createRideWorld, exitLane, gateOnLane, RideTracker, rideScore, schoolGate, Streak, type RideExtraEvent } from "./logic";
-import { setHeavy } from "../../logic/heavy";
-
-// Màn "Đến trường" chạy trong mô phỏng giao thông còn dùng xe container (PlayLevel chọn container cho màn này)
-setHeavy("container");
 
 type Driver = "careful" | "pilot" | "careless";
 
@@ -173,7 +169,7 @@ describe("bộ chấm công bằng", () => {
     expect(out[1]).toEqual({ code: "PARALLEL_RIDING", t: 20, dur: 4 });
     // Ngắn hơn thời gian được tha: không ghi lỗi
     const q = new Streak("PARALLEL_RIDING", PARALLEL.grace);
-    for (let i = 0; i < 25; i++) q.update(true, 40 + i * 0.1, 0.1, true, () => true, out);
+    for (let i = 0; i < Math.floor(PARALLEL.grace * 10) - 2; i++) q.update(true, 40 + i * 0.1, 0.1, true, () => true, out);
     q.close(out);
     expect(out).toHaveLength(2);
   });
@@ -189,6 +185,8 @@ describe("bộ chấm công bằng", () => {
     // Xe container sau lưng ở làn bên cạnh, chạy lên ngang bạn
     const c = w.sim.placeVehicle({ type: "container", laneId: "Bv2", s: p.vehicle.s - 22, v: 6, clearFront: 2, clearBack: 4, evict: true });
     expect(c).not.toBeNull();
+    // giữ làn (xe tải ngắn hay tự chuyển sang làn trái để vượt – test này cần xe lớn chạy ngang qua bạn)
+    if (c) c.cooldown = 1e6;
     let beside = 0;
     for (let n = 0; n < Math.round(25 / DT); n++) {
       w.sim.step();
@@ -223,8 +221,9 @@ describe("điểm màn", () => {
       { code: "PARALLEL_RIDING", t: 40, dur: 8 },
     ];
     const r = rideScore(base, extra, false);
-    expect(r.deductions).toEqual({ COLLISION: 25, RED_LIGHT: 20, IN_BLIND_ZONE: 10, PARALLEL_RIDING: 10, NOT_ARRIVED: 10 });
-    expect(r.score).toBe(25);
+    // chạy song song 8 giây: (8 − 1,5 giây được tha) × 3 điểm = 19,5 → 20
+    expect(r.deductions).toEqual({ COLLISION: 25, RED_LIGHT: 20, IN_BLIND_ZONE: 10, PARALLEL_RIDING: 20, NOT_ARRIVED: 10 });
+    expect(r.score).toBe(15);
     expect(r.mistakes.map((m) => m.code)).toEqual(["IN_BLIND_ZONE", "COLLISION", "RED_LIGHT", "PARALLEL_RIDING", "NOT_ARRIVED"]);
     expect(r.mistakes.map((m) => m.t)).toEqual([12, 20, 30, 40, 120]);
   });
@@ -252,7 +251,7 @@ describe("hình học", () => {
       expect(c, `đặt xe container ở ${front} m`).not.toBeNull();
       return c;
     };
-    const side = place(8);
+    const side = place(TRUCK.length / 2 + 0.5); // ngang giữa thân xe lớn
     expect(side && alongside(pv, side)).toBe(true);
     const ahead = place(40);
     expect(ahead && alongside(pv, ahead)).toBe(false);

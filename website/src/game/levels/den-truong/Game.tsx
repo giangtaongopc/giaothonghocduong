@@ -1,5 +1,5 @@
 // Màn 3 – "Đến trường an toàn": lái xe đạp điện qua 3 chặng phố tới cổng trường. Nhìn từ phía sau xe (bản 3D) hoặc từ
-// trên cao (bản 2D cho máy yếu). Vùng đỏ quanh xe container = chỗ tài xế không thể thấy bạn.
+// trên cao (bản 2D cho máy yếu). Vùng đỏ quanh xe tải = chỗ tài xế không thể thấy bạn.
 // Phiên chơi (dựng mô phỏng, chặng, va chạm, bậc đồ hoạ…) dùng chung với chế độ lái xe (pages/Drive/driveShared.tsx);
 // chấm điểm riêng của màn ở logic.ts.
 
@@ -56,13 +56,13 @@ function caption(reason: DangerReason): string {
     case "yellow_light":
       return "Đèn vàng mà vẫn đi qua vạch dừng dù còn kịp dừng.";
     case "hidden":
-      return "Bạn ở chỗ tài xế xe container KHÔNG nhìn thấy.";
+      return "Bạn ở chỗ tài xế xe tải KHÔNG nhìn thấy.";
     case "convex":
-      return "Bạn chạy sát hông xe container – tài xế chỉ thấy bạn rất nhỏ trong gương cầu lồi.";
+      return "Bạn chạy sát hông xe tải – tài xế chỉ thấy bạn rất nhỏ trong gương cầu lồi.";
     case "near":
-      return "Bạn chạy sát xe container.";
+      return "Bạn chạy sát xe tải.";
     default:
-      return "Lúc xe container ở gần bạn nhất.";
+      return "Lúc xe tải ở gần bạn nhất.";
   }
 }
 
@@ -86,7 +86,7 @@ function Ride({ onFinish, onExit, onRestart }: GameProps & { onRestart: () => vo
         ? touch
           ? "Chặng cuối: rẽ phải là tới cổng trường – chạm Xi nhan phải trước vạch dừng."
           : "Chặng cuối: rẽ phải là tới cổng trường – bấm E (xi nhan phải) trước vạch dừng."
-        : "Đi thẳng qua ngã tư – xe container bật xi nhan phải thì chờ xe rẽ xong rồi hãy đi.",
+        : "Đi thẳng qua ngã tư – xe tải bật xi nhan phải thì chờ xe rẽ xong rồi hãy đi.",
     blockText: (r) => BLOCK_TEXT[r],
     keyboard: true,
     label: "Trạm 3 – Đến trường an toàn",
@@ -160,7 +160,7 @@ function Ride({ onFinish, onExit, onRestart }: GameProps & { onRestart: () => vo
     <div className="fixed inset-0 select-none overflow-hidden bg-[#E3F0F8] text-ink" style={{ touchAction: "none", WebkitTouchCallout: "none" }}>
       {mode === "3d" ? (
         <CanvasBoundary fallback={board2d} onError={() => setMode("2d")}>
-          <div className="absolute inset-0" role="img" aria-label="Nhìn từ phía sau xe đạp điện của bạn: đường phố, dòng xe, vùng đỏ quanh xe container">
+          <div className="absolute inset-0" role="img" aria-label="Nhìn từ phía sau xe đạp điện của bạn: đường phố, dòng xe, vùng đỏ quanh xe tải">
             <Canvas
               key={s.tier}
               dpr={dpr}
@@ -314,13 +314,13 @@ function Ride({ onFinish, onExit, onRestart }: GameProps & { onRestart: () => vo
               <li className="flex items-start gap-2">
                 <EyeOff className="mt-0.5 size-5 shrink-0 text-danger-ink" aria-hidden />
                 <span>
-                  Ở chỗ tài xế container không thấy: <b>{Math.round(tracker.hiddenTime)} giây</b>
+                  Ở chỗ tài xế xe tải không thấy: <b>{Math.round(tracker.hiddenTime)} giây</b>
                 </span>
               </li>
               <li className="flex items-start gap-2">
                 <Truck className="mt-0.5 size-5 shrink-0 text-[#B86A00]" aria-hidden />
                 <span>
-                  Chạy song song sát hông xe container: <b>{Math.round(tracker.alongTime)} giây</b>
+                  Chạy song song sát hông xe tải: <b>{Math.round(tracker.alongTime)} giây</b>
                 </span>
               </li>
             </ul>
@@ -351,26 +351,26 @@ function Ride({ onFinish, onExit, onRestart }: GameProps & { onRestart: () => vo
   );
 }
 
-/** Cảnh báo khi ở chỗ tài xế không thấy / chạy song song xe container. */
+/** Cảnh báo khi ở chỗ tài xế không thấy / chạy song song xe tải. */
 function RideWarning({ hidden, along, counting, reduced }: { hidden: boolean; along: boolean; counting: boolean; reduced: boolean }) {
   if (hidden && counting) {
     return (
       <p role="status" className={`flex max-w-md items-center gap-2 rounded-2xl bg-[#E5383B] px-4 py-1.5 font-extrabold text-white shadow-lg ${reduced ? "" : "animate-pulse"}`}>
-        <EyeOff className="size-5 shrink-0" aria-hidden /> Tài xế container KHÔNG thấy bạn! Lùi lại sau đuôi xe
+        <EyeOff className="size-5 shrink-0" aria-hidden /> Tài xế xe tải KHÔNG thấy bạn! Lùi lại sau đuôi xe
       </p>
     );
   }
   if (hidden) {
     return (
       <p role="status" className="max-w-md rounded-2xl bg-[#FFC20E] px-4 py-1.5 text-center text-sm font-extrabold text-ink shadow-lg">
-        Xe container dừng ngay cạnh bạn – tài xế không thấy bạn. Đèn xanh hãy để xe lớn đi trước.
+        Xe tải dừng ngay cạnh bạn – tài xế không thấy bạn. Đèn xanh hãy để xe lớn đi trước.
       </p>
     );
   }
   if (along) {
     return (
       <p role="status" className="flex max-w-md items-center gap-2 rounded-2xl bg-[#FFC20E] px-4 py-1.5 text-sm font-extrabold text-ink shadow-lg">
-        <Truck className="size-4 shrink-0" aria-hidden /> Đang chạy song song xe container – giảm tốc cho xe đi trước
+        <Truck className="size-4 shrink-0" aria-hidden /> Đang chạy song song xe tải – giảm tốc cho xe đi trước
       </p>
     );
   }
@@ -384,13 +384,13 @@ function Ready({ touch, onStart, onExit }: { touch: boolean; onStart: () => void
         <p className="text-sm font-bold uppercase tracking-wide text-muted">Trạm 3 · Đến trường an toàn</p>
         <h2 className="mt-1 text-2xl md:text-3xl">Sẵn sàng lên đường?</h2>
         <p className="mt-2 text-[15px]">
-          Đi xe đạp điện qua <b>3 ngã tư</b> tới cổng trường. Ở mỗi chặng bạn sẽ gặp một xe container.
+          Đi xe đạp điện qua <b>3 ngã tư</b> tới cổng trường. Ở mỗi chặng bạn sẽ gặp một xe tải.
         </p>
         <ul className="mt-4 grid gap-2 rounded-2xl bg-primary-soft p-4 text-[15px] font-bold">
           <li className="flex items-start gap-2">
-            <span className="mt-1 size-3.5 shrink-0 rounded-sm bg-[#E5383B]/80" aria-hidden /> Vùng đỏ quanh xe container là chỗ tài xế không thấy bạn – đừng vào.
+            <span className="mt-1 size-3.5 shrink-0 rounded-sm bg-[#E5383B]/80" aria-hidden /> Vùng đỏ quanh xe tải là chỗ tài xế không thấy bạn – đừng vào.
           </li>
-          <li>🚛 Đừng chạy song song sát hông xe container: giảm tốc cho xe đi trước.</li>
+          <li>🚛 Đừng chạy song song sát hông xe tải: giảm tốc cho xe đi trước.</li>
           <li>↪️ Xe lớn bật xi nhan phải: chờ xe rẽ xong rồi hãy đi.</li>
           <li>🏫 Chặng cuối rẽ phải là tới cổng trường. Đi chậm mà chắc – không bị trừ điểm vì chậm.</li>
         </ul>

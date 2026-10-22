@@ -11,6 +11,10 @@ import {
   stepArticulated,
   trailerAxleOf,
 } from "./articulated";
+import { setHeavy } from "../logic/heavy";
+
+// Các test này kiểm động học XE CONTAINER có rơ-moóc (vẫn là một lựa chọn; mặc định xe tải)
+setHeavy("container");
 
 const DT = 1 / 60;
 

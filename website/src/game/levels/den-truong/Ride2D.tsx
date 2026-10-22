@@ -1,6 +1,6 @@
 // Bản 2D (canvas thường) của màn "Đến trường an toàn" – máy không có WebGL / máy yếu: nhìn từ trên cao, khung nhìn bám
 // theo xe đạp điện, hướng đi luôn hướng lên trên. Cùng mô phỏng, cùng điều khiển, cùng cách chấm điểm với bản 3D; vùng
-// đỏ / cam quanh xe container tính từ cùng lưới (drive/blindGrid.ts).
+// đỏ / cam quanh xe tải tính từ cùng lưới (drive/blindGrid.ts).
 
 import { useEffect, useMemo, useRef } from "react";
 import { prefersReducedMotion } from "@/lib/webgl";
@@ -84,7 +84,7 @@ export function Ride2D({ world, run, input, running, onHud, onRouteEnd }: Props)
       ctx.fillRect(0, 0, w, ht);
       drawRoad(ctx, P, layout);
 
-      // Vùng đỏ / cam quanh xe container gần bạn
+      // Vùng đỏ / cam quanh xe tải gần bạn
       const budget = { left: 1 };
       const half = 0.46;
       for (const c of sim.vehicles) {
@@ -195,5 +195,5 @@ export function Ride2D({ world, run, input, running, onHud, onRouteEnd }: Props)
     return () => cancelAnimationFrame(raf);
   }, [world, run, input, layout]);
 
-  return <canvas ref={ref} className="block h-full w-full" role="img" aria-label="Đường phố nhìn từ trên cao (bản 2D): xe đạp điện của bạn màu xanh, mũ vàng; vùng đỏ quanh xe container là chỗ tài xế không thấy bạn" />;
+  return <canvas ref={ref} className="block h-full w-full" role="img" aria-label="Đường phố nhìn từ trên cao (bản 2D): xe đạp điện của bạn màu xanh, mũ vàng; vùng đỏ quanh xe tải là chỗ tài xế không thấy bạn" />;
 }

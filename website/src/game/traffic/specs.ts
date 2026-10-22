@@ -1,7 +1,7 @@
 // Kích thước và thông số lái theo loại xe. Đây là THÔNG SỐ TRÒ CHƠI (chỉnh cho cảm giác hợp lý),
 // không phải trích dẫn quy định pháp luật về tốc độ hay khoảng cách.
 
-import { CONTAINER as TRUCK, CONTAINER_L2 as L2 } from "../logic/heavy";
+import { ACTIVE as TRUCK, activeL2, onHeavyChange } from "../logic/heavy";
 import type { VehicleType } from "./types";
 
 /** Tham số Intelligent Driver Model. */
@@ -48,8 +48,6 @@ export interface VehicleSpec {
 
 export const kmh = (x: number) => x / 3.6;
 
-/** Đầu kéo container: dài 6 m (TRACTOR_RECT), chốt kéo trùng trục sau đầu kéo. */
-const TRACTOR_LENGTH = -TRUCK.tractor.rear;
 
 export const VEHICLE_SPECS: Record<VehicleType, VehicleSpec> = {
   motorbike: {
@@ -93,22 +91,34 @@ export const VEHICLE_SPECS: Record<VehicleType, VehicleSpec> = {
     v0Factor: [0.85, 1.0],
     laneChange: { duration: 4.0, threshold: 0.25, keepRight: 0.3, politeness: [0.3, 0.6], bSafe: 2.5 },
   },
-  // Container: tái sử dụng đúng kích thước xe ở trang chuyên đề (logic/truck.ts) để vùng mù không lệch.
-  // a_max nhỏ, b nhỏ → tăng tốc chậm, phanh sớm và êm.
+  // "container" = XE LỚN của trang (heavy.ts: mặc định xe tải, hoặc container) – kích thước đồng bộ bên dưới để
+  // vùng mù không lệch. a_max nhỏ, b nhỏ → tăng tốc chậm, phanh sớm và êm.
   container: {
-    length: TRUCK.length,
-    width: TRUCK.width,
-    bodyLength: TRACTOR_LENGTH,
-    frontAxle: -TRUCK.tractor.frontAxle,
-    rearAxle: -TRUCK.tractor.rearAxle,
+    length: 0,
+    width: 0,
+    bodyLength: 0,
+    frontAxle: 0,
+    rearAxle: 0,
     idm: { v0: kmh(36), aMax: 0.6, b: 1.5, s0: 3.0, T: 1.8 },
     v0Factor: [0.85, 1.0],
     laneChange: { duration: 5.0, threshold: 0.2, keepRight: 0.3, politeness: [0.4, 0.7], bSafe: 2.0 },
   },
 };
 
-/** Khoảng cách chốt kéo → cụm trục rơ-moóc (m), dùng cho động học rơ-moóc. */
-export const TRAILER_WHEELBASE = L2;
+// Kích thước xe lớn đang chọn: thân cứng phía trước = đầu kéo (container) / cabin (xe tải), chốt kéo / điểm gắn thùng
+// trùng trục sau.
+onHeavyChange(() => {
+  Object.assign(VEHICLE_SPECS.container, {
+    length: TRUCK.length,
+    width: TRUCK.width,
+    bodyLength: -TRUCK.tractor.rear,
+    frontAxle: -TRUCK.tractor.frontAxle,
+    rearAxle: -TRUCK.tractor.rearAxle,
+  });
+});
+
+/** Khoảng cách chốt kéo → cụm trục rơ-moóc (m) của xe lớn đang chọn, dùng cho động học rơ-moóc. */
+export const trailerWheelbase = () => activeL2();
 
 /** Phanh gấp tối đa về mặt vật lý (m/s²) – IDM không bao giờ vượt mức này. */
 export const B_MAX = 9;

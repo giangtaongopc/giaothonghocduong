@@ -364,7 +364,7 @@ export function useDriveSession(o: SessionOptions) {
   const perfText = useCallback(
     () =>
       perfReport(perfLog.current, {
-        role: opts.current.label ?? (opts.current.role === "motorbike" ? "Vai xe máy" : "Vai tài xế container"),
+        role: opts.current.label ?? (opts.current.role === "motorbike" ? "Vai xe máy" : "Vai tài xế xe tải"),
         date: new Date(),
         device: deviceInfo(),
       }),

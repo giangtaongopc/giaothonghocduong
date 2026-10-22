@@ -1,5 +1,5 @@
 // Phát lại khoảnh khắc nguy hiểm nhất nhìn từ trên cao (GĐ5, đặc tả 9.3): canvas 2D thường (không cần WebGL),
-// nội suy giữa các khung ghi 10 lần/giây, có lớp hiển thị vùng tài xế xe container không thấy – tính từ
+// nội suy giữa các khung ghi 10 lần/giây, có lớp hiển thị vùng tài xế xe tải không thấy – tính từ
 // isVisibleToDriver (blindZoneCells), KHÔNG vẽ tay.
 //  - Đỏ: tài xế không thấy xe máy ở đó; cam: chỉ thấy qua gương cầu lồi nhỏ. Chỉ tô vùng sát thân xe – chỗ trò chơi
 //    chấm điểm (motorbikesNear).
@@ -14,12 +14,12 @@ import type { Network } from "../traffic/network";
 import type { TrafficSim } from "../traffic/sim";
 import { sampleAt, type ReplayClip, type ReplayVehicle } from "./recorder";
 
-/** Khoá lưới vùng mù (theo góc gập rơ-moóc, làm tròn 2° – drive/blindGrid.ts) của một xe container trong khung ghi. */
+/** Khoá lưới vùng mù (theo góc gập rơ-moóc, làm tròn 2° – drive/blindGrid.ts) của một xe tải trong khung ghi. */
 function keyOf(v: ReplayVehicle): number {
   return gridKey(v.h, v.th);
 }
 
-/** Các xe container cần tô vùng mù trong một khung. */
+/** Các xe tải cần tô vùng mù trong một khung. */
 function focusTrucks(vehicles: readonly ReplayVehicle[], focus: ReplayCanvasProps["focus"]): ReplayVehicle[] {
   const me = vehicles.find((v) => v.player);
   if (!me) return [];
@@ -46,7 +46,7 @@ export interface ReplayCanvasProps {
   clip: ReplayClip;
   net: Network;
   sim: TrafficSim;
-  /** Vùng mù của: xe container người chơi lái, hay các xe container ở gần xe máy người chơi. */
+  /** Vùng mù của: xe tải người chơi lái, hay các xe tải ở gần xe máy người chơi. */
   focus: "player-truck" | "near-containers";
   /** Giảm chuyển động: không tự chạy, mở sẵn ở khoảnh khắc nguy hiểm nhất. */
   reduced: boolean;
@@ -151,7 +151,7 @@ export function ReplayCanvas({ clip, net, sim, focus, reduced, caption }: Replay
         ctx.stroke();
       }
 
-      // Vùng tài xế container không thấy (tính từ hình học tầm nhìn)
+      // Vùng tài xế xe tải không thấy (tính từ hình học tầm nhìn)
       for (const tr of focusTrucks(vehicles, focus)) {
         const cells = gridFor(keyOf(tr), budget);
         if (!cells) continue;
@@ -231,7 +231,7 @@ export function ReplayCanvas({ clip, net, sim, focus, reduced, caption }: Replay
           ref={ref}
           className="block aspect-[4/3] w-full sm:aspect-[16/10]"
           role="img"
-          aria-label="Phát lại nhìn từ trên cao: xe của bạn màu vàng viền đậm, vùng tô đỏ là chỗ tài xế xe container không nhìn thấy, vùng tô cam là chỗ chỉ thấy qua gương cầu lồi nhỏ"
+          aria-label="Phát lại nhìn từ trên cao: xe của bạn màu vàng viền đậm, vùng tô đỏ là chỗ tài xế xe tải không nhìn thấy, vùng tô cam là chỗ chỉ thấy qua gương cầu lồi nhỏ"
         />
         {nearPeak && (
           <p className="pointer-events-none absolute inset-x-3 top-3 rounded-xl bg-ink/85 px-3 py-1.5 text-center text-sm font-bold text-white">⚠️ {caption}</p>
@@ -292,7 +292,7 @@ export function ReplayCanvas({ clip, net, sim, focus, reduced, caption }: Replay
           <span className="inline-block size-3.5 rounded-sm border-2 border-ink bg-[#FFC20E]" aria-hidden /> Xe của bạn
         </li>
         <li className="flex items-center gap-1.5">
-          <span className="inline-block size-3.5 rounded-sm bg-[rgba(229,56,59,0.55)]" aria-hidden /> Tài xế container không thấy
+          <span className="inline-block size-3.5 rounded-sm bg-[rgba(229,56,59,0.55)]" aria-hidden /> Tài xế xe tải không thấy
         </li>
         <li className="flex items-center gap-1.5">
           <span className="inline-block size-3.5 rounded-sm bg-[rgba(255,146,43,0.5)]" aria-hidden /> Chỉ thấy qua gương cầu lồi nhỏ

@@ -36,13 +36,13 @@ function caption(reason: DangerReason, bike: boolean): string {
     case "yellow_light":
       return "Đèn vàng mà vẫn đi qua vạch dừng dù còn kịp dừng.";
     case "hidden":
-      return bike ? "Bạn đang ở chỗ tài xế xe container KHÔNG nhìn thấy." : "Có xe máy ở chỗ bạn – tài xế – KHÔNG nhìn thấy.";
+      return bike ? "Bạn đang ở chỗ tài xế xe tải KHÔNG nhìn thấy." : "Có xe máy ở chỗ bạn – tài xế – KHÔNG nhìn thấy.";
     case "convex":
-      return bike ? "Bạn chạy sát hông xe container – tài xế chỉ thấy bạn qua gương cầu lồi nhỏ." : "Xe máy sát bên phải, chỉ hiện trong gương cầu lồi nhỏ.";
+      return bike ? "Bạn chạy sát hông xe tải – tài xế chỉ thấy bạn qua gương cầu lồi nhỏ." : "Xe máy sát bên phải, chỉ hiện trong gương cầu lồi nhỏ.";
     case "harsh":
       return "Vào cua quá nhanh.";
     case "near":
-      return bike ? "Bạn chạy sát xe container." : "Xe máy chạy sát xe container.";
+      return bike ? "Bạn chạy sát xe tải." : "Xe máy chạy sát xe tải.";
     default:
       return "Lúc xe của tình huống tới gần bạn nhất.";
   }
@@ -54,11 +54,11 @@ function outcome(s: Situation, r: DriveRunResult): { tone: Tone; text: string } 
   if (s.actorId < 0) return { tone: "none", text: "Đường quá đông nên tình huống này không diễn ra." };
   if (!s.presented && !s.engaged) return { tone: "none", text: "Tình huống này chưa kịp diễn ra." };
   if (r.role === "motorbike") {
-    if (s.collided) return { tone: "bad", text: "Có va chạm với xe container." };
+    if (s.collided) return { tone: "bad", text: "Có va chạm với xe tải." };
     if (s.hiddenTime > BLIND_GRACE) return { tone: "bad", text: `Bạn ở chỗ tài xế không thấy ${fmt(s.hiddenTime)} giây.` };
-    if (s.convexTime >= 2) return { tone: "warn", text: `Bạn chạy sát hông xe container ${fmt(s.convexTime)} giây – tài xế chỉ thấy bạn qua gương cầu lồi nhỏ.` };
+    if (s.convexTime >= 2) return { tone: "warn", text: `Bạn chạy sát hông xe tải ${fmt(s.convexTime)} giây – tài xế chỉ thấy bạn qua gương cầu lồi nhỏ.` };
     if (s.hiddenTime > 0) return { tone: "warn", text: "Bạn có lướt qua chỗ tài xế không thấy (chưa tới 1 giây) – đừng nán lại ở đó." };
-    return { tone: "ok", text: "Bạn giữ khoảng cách an toàn với xe container." };
+    return { tone: "ok", text: "Bạn giữ khoảng cách an toàn với xe tải." };
   }
   if (r.autopilot) {
     if (s.spotted) return { tone: "ok", text: "Bạn đã bấm CÓ XE! kịp lúc." };
@@ -119,7 +119,7 @@ export function DriveResult({
   const bike = r.role === "motorbike";
   const mistakes = group(r.events, false);
   const good = group(r.events, true);
-  const roleName = bike ? "Vai xe máy" : r.autopilot ? "Vai tài xế container · Tự lái" : "Vai tài xế container · Tự điều khiển";
+  const roleName = bike ? "Vai xe máy" : r.autopilot ? "Vai tài xế xe tải · Tự lái" : "Vai tài xế xe tải · Tự điều khiển";
 
   return (
     <div className="fixed inset-0 z-10 overflow-y-auto bg-cream">

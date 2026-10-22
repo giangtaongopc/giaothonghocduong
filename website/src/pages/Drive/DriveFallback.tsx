@@ -30,7 +30,7 @@ const TITLES: Record<FallbackReason, { title: string; text: string }> = {
 export const ROLE_LESSONS: Record<DriveRole, string[]> = {
   motorbike: [
     "🪞 Nhìn gương và bật xi nhan TRƯỚC khi chuyển làn.",
-    "🚛 Đừng chạy song song sát bên hông xe container.",
+    "🚛 Đừng chạy song song sát bên hông xe tải.",
     "↪️ Giữ khoảng cách khi xe lớn bật xi nhan rẽ – chờ xe rẽ xong rồi mới đi.",
   ],
   container: [
@@ -97,7 +97,7 @@ export function DriveFallback({
           <DriverViewDiagram className="mx-auto max-h-[70vh] w-full max-w-[15rem] rounded-2xl" />
           <div>
             <h2 id="so-do-vung-mu" className="text-xl">
-              Tài xế xe container không thấy những chỗ nào?
+              Tài xế xe tải không thấy những chỗ nào?
             </h2>
             <p className="mt-2">
               Sơ đồ nhìn từ trên xuống, tính từ đúng tầm nhìn của buồng lái trong trò chơi: qua kính chắn gió, hai gương lớn và gương cầu lồi nhỏ bên phải. Chỉ tô vùng sát quanh thân xe – chỗ xe máy hay đi cạnh xe lớn.

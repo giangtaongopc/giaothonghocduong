@@ -1,5 +1,5 @@
 // Màn 3 – "Đến trường an toàn". Bạn lái xe đạp điện trong làn xe máy qua 3 chặng phố có đèn tín hiệu tới cổng trường,
-// gặp xe container ở mỗi chặng. Nhìn từ phía sau xe đạp điện: quanh xe container có vùng ĐỎ (tài xế không thể thấy
+// gặp xe tải ở mỗi chặng. Nhìn từ phía sau xe đạp điện: quanh xe tải có vùng ĐỎ (tài xế không thể thấy
 // bạn) và CAM (chỉ thấy rất nhỏ trong gương cầu lồi) – tính bằng đúng hình học cabin + gương (drive/driverView.ts).
 // Dòng xe, đèn, xe tình huống dùng chung mô phỏng của chế độ lái xe (traffic/, scenario/).
 // id, maxScore, minDurationSec, maxDurationSec PHẢI khớp bảng public.levels.
@@ -23,29 +23,29 @@ export const LEVEL: LevelConfig = {
   status: "open",
   howTo: [
     "Lái xe đạp điện trong làn xe máy qua 3 chặng phố tới cổng trường.",
-    "Vùng đỏ quanh xe container là chỗ tài xế không thấy bạn: đừng vào, đừng chạy song song, đừng chen lên đầu xe.",
+    "Vùng đỏ quanh xe tải là chỗ tài xế không thấy bạn: đừng vào, đừng chạy song song, đừng chen lên đầu xe.",
     "Tới cổng trường mà không vào vùng mù nào để đạt 3 sao – đi chậm mà chắc, không cần vội.",
   ],
   starMessages: [
-    "Không sao – đi chậm lại, để xe container đi trước rồi hãy đi sau nhé. Thử lại!",
+    "Không sao – đi chậm lại, để xe tải đi trước rồi hãy đi sau nhé. Thử lại!",
     "Khá rồi! Xem lại những chỗ chưa an toàn bên dưới.",
     "Rất tốt! Bạn đã biết tránh vùng mù – sửa nốt những chỗ bên dưới để đạt 3 sao.",
     "Xuất sắc! Bạn tới trường an toàn và luôn ở nơi tài xế nhìn thấy mình.",
   ],
   quiz: [
     {
-      q: "Xe container chạy cùng chiều ngay bên trái bạn. Bạn nên làm gì?",
+      q: "Xe tải chạy cùng chiều ngay bên trái bạn. Bạn nên làm gì?",
       options: [
-        "Giảm tốc, để xe container vượt lên rồi đi sau, cách đuôi xe một đoạn",
+        "Giảm tốc, để xe tải vượt lên rồi đi sau, cách đuôi xe một đoạn",
         "Tăng tốc chạy song song cho kịp",
         "Vượt lên chen trước mũi xe",
         "Bấm còi liên tục rồi cứ đi tiếp",
       ],
       answer: 0,
-      explain: "Chạy ngang hông xe container là ở trong hoặc sát vùng tài xế không thấy. Để xe lớn đi trước, bạn đi sau là an toàn nhất.",
+      explain: "Chạy ngang hông xe tải là ở trong hoặc sát vùng tài xế không thấy. Để xe lớn đi trước, bạn đi sau là an toàn nhất.",
     },
     {
-      q: "Dừng chờ đèn đỏ khi có xe container dừng ở làn bên cạnh, chỗ nào an toàn hơn?",
+      q: "Dừng chờ đèn đỏ khi có xe tải dừng ở làn bên cạnh, chỗ nào an toàn hơn?",
       options: [
         "Phía sau đuôi xe, chỗ bạn nhìn thấy gương của tài xế",
         "Ngang đầu xe, sát vạch dừng cho nhanh",
@@ -56,20 +56,20 @@ export const LEVEL: LevelConfig = {
       explain: "Ngang đầu xe và ngay trước mũi xe là chỗ tài xế không thấy. Khi đèn xanh, xe rẽ phải hay chạy thẳng đều có thể chạm bạn.",
     },
     {
-      q: "Xe container phía trước bật xi nhan phải ở ngã tư. Bạn nên làm gì?",
+      q: "Xe tải phía trước bật xi nhan phải ở ngã tư. Bạn nên làm gì?",
       options: ["Chậm lại, chờ xe rẽ xong rồi mới đi", "Tăng tốc vượt lên bên phải trước khi xe rẽ", "Đi sát bên phải xe để rẽ cùng", "Dừng ngay trước mũi xe"],
       answer: 0,
-      explain: "Khi rẽ phải, thùng xe container cắt vào phía trong cua – quét qua đúng chỗ xe máy đi bên phải. Chờ xe rẽ xong là an toàn.",
+      explain: "Khi rẽ phải, thùng xe tải cắt vào phía trong cua – quét qua đúng chỗ xe máy đi bên phải. Chờ xe rẽ xong là an toàn.",
     },
   ],
   mistakeInfo: {
     IN_BLIND_ZONE: {
       title: "Đi vào vùng tài xế không thấy",
-      explain: "Bạn ở trong vùng đỏ quanh xe container – tài xế không thể thấy bạn, kể cả khi nhìn gương. Lùi lại sau đuôi xe hoặc để xe đi trước.",
+      explain: "Bạn ở trong vùng đỏ quanh xe tải – tài xế không thể thấy bạn, kể cả khi nhìn gương. Lùi lại sau đuôi xe hoặc để xe đi trước.",
     },
     PARALLEL_RIDING: {
       title: "Chạy song song sát hông xe lớn",
-      explain: "Chạy ngang hông xe container lâu rất nguy hiểm: xe chuyển làn hay rẽ phải có thể quét vào bạn. Giảm tốc để xe đi trước rồi đi sau.",
+      explain: "Chạy ngang hông xe tải lâu rất nguy hiểm: xe chuyển làn hay rẽ phải có thể quét vào bạn. Giảm tốc để xe đi trước rồi đi sau.",
     },
     COLLISION: {
       title: "Va chạm",
@@ -121,7 +121,7 @@ export const RIDE_GREEN = 25;
 export const RIDE_VEHICLES = 24;
 
 /**
- * Đường đến trường: 3 chặng qua ngã tư, mỗi chặng một tình huống xe container (scenario/missions.ts). Chặng cuối rẽ
+ * Đường đến trường: 3 chặng qua ngã tư, mỗi chặng một tình huống xe tải (scenario/missions.ts). Chặng cuối rẽ
  * phải – cổng trường ở bên phải đường, ngay sau ngã tư.
  */
 export const RIDE_MISSION: MissionDef = {
@@ -135,8 +135,12 @@ export const RIDE_MISSION: MissionDef = {
   maxSeconds: 420,
 };
 
-/** Chạy song song sát hông xe container: không trừ GRACE giây đầu mỗi lần, sau đó trừ EACH điểm mỗi giây, tối đa CAP. */
-export const PARALLEL = { grace: 3, each: 2, cap: 30 } as const;
+/**
+ * Chạy song song sát hông xe lớn: không trừ GRACE giây đầu mỗi lần, sau đó trừ EACH điểm mỗi giây, tối đa CAP.
+ * Xe tải (8,6 m) ngắn hơn container nên mỗi lần song song ngắn hơn: 22/10 giảm giây được tha 3 → 1,5, tăng 2 → 3 điểm/giây
+ * để lái ẩu vẫn bị trừ rõ (test chạy cả lượt 3 kiểu lái).
+ */
+export const PARALLEL = { grace: 1.5, each: 3, cap: 30 } as const;
 /** Hết giờ (RIDE_MISSION.maxSeconds) mà chưa tới cổng trường. */
 export const NOT_ARRIVED_POINTS = 10;
 /** Xe tình huống không chạy chậm hơn chừng này (m/s) để "chờ" bạn; bạn ở sau đuôi xe ≥ 2 m trong 1,5 s là đã nhường. */

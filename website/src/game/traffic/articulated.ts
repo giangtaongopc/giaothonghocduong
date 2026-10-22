@@ -12,7 +12,7 @@
 // Kích thước lấy từ logic/truck.ts (cùng xe với trang chuyên đề – không lệch vùng mù).
 
 import { angleDiff } from "../logic/geometry";
-import { CONTAINER as TRUCK, CONTAINER_L1 as L1, CONTAINER_L2 as L2 } from "../logic/heavy";
+import { ACTIVE, activeL1, activeL2, onHeavyChange } from "../logic/heavy";
 
 const deg = (d: number) => (d * Math.PI) / 180;
 
@@ -29,17 +29,25 @@ export interface ArticulatedParams {
   maxSteerRate: number;
   /** Góc gập tối đa giữa đầu kéo và rơ-moóc (rad). */
   maxArticulation: number;
+  /** Xe thân liền (xe tải): thùng luôn cùng hướng đầu xe, bỏ qua trailerBase. */
+  rigid?: boolean;
 }
 
-/** Xe container của trò chơi (thông số trò chơi; kích thước đúng như trang chuyên đề). */
+/** Xe lớn của người chơi (xe đang chọn – heavy.ts: xe tải / container); thông số trò chơi, kích thước đồng bộ khi đổi xe. */
 export const CONTAINER_KINEMATICS: ArticulatedParams = {
-  wheelbase: L1,
-  trailerBase: L2,
-  frontToRear: -TRUCK.tractor.rearAxle,
+  wheelbase: 0,
+  trailerBase: 1,
+  frontToRear: 0,
   maxSteer: deg(35),
   maxSteerRate: deg(30),
   maxArticulation: deg(70),
 };
+onHeavyChange(() => {
+  CONTAINER_KINEMATICS.wheelbase = activeL1();
+  CONTAINER_KINEMATICS.rigid = !ACTIVE.articulated;
+  CONTAINER_KINEMATICS.trailerBase = ACTIVE.articulated ? activeL2() : 1;
+  CONTAINER_KINEMATICS.frontToRear = -ACTIVE.tractor.rearAxle;
+});
 
 export interface ArticulatedState {
   /** Tâm trục sau đầu kéo = chốt kéo (m). */
@@ -72,6 +80,10 @@ export function stepArticulated(s: ArticulatedState, ds: number, steerCmd: numbe
   s.x += Math.cos(mid) * ds;
   s.y += Math.sin(mid) * ds;
   s.th += dth;
+  if (p.rigid) {
+    s.tt = s.th;
+    return;
+  }
   s.tt += (ds / p.trailerBase) * Math.sin(mid - s.tt);
   const art = angleDiff(s.th, s.tt);
   if (art > p.maxArticulation) s.tt = s.th - p.maxArticulation;

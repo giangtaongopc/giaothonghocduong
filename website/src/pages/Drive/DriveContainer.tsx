@@ -45,7 +45,7 @@ import {
 } from "./driveShared";
 import { DriveResult } from "./DriveResult";
 import { DriveFallback } from "./DriveFallback";
-import { useHeavy } from "@/game/logic/heavy";
+import { DEFAULT_HEAVY, useHeavy } from "@/game/logic/heavy";
 
 /** Tự lái: tỉ lệ rẽ phải ở ngã tư khi lượt chơi không giao hướng (dự phòng – lượt chơi luôn giao hướng). */
 const AUTO_TURN_RIGHT = 0.6;
@@ -53,7 +53,7 @@ const AUTO_TURN_RIGHT = 0.6;
 function blockText(r: LaneBlockReason, dir: "left" | "right"): string | null {
   switch (r) {
     case "no_lane":
-      return dir === "right" ? "Làn sát lề dành cho xe máy – container không vào làn này." : "Đã ở làn trong cùng, sát vạch giữa đường.";
+      return dir === "right" ? "Làn sát lề dành cho xe máy – xe tải không vào làn này." : "Đã ở làn trong cùng, sát vạch giữa đường.";
     case "junction":
       return "Không chuyển làn khi đang qua ngã tư.";
     case "too_close":
@@ -66,8 +66,8 @@ function blockText(r: LaneBlockReason, dir: "left" | "right"): string | null {
 }
 
 export default function DriveContainer() {
-  // Chế độ lái: mô phỏng giao thông dùng xe container (cabin, gương, thân xe khớp mô phỏng)
-  useHeavy("container");
+  // Xe lớn trong mô phỏng: xe tải (mặc định) – cabin, gương, thân xe khớp mô phỏng
+  useHeavy(DEFAULT_HEAVY);
   const [params] = useSearchParams();
   // Đổi key = chơi lại từ đầu, giữ nguyên cách chơi đã chọn
   const [game, setGame] = useState(() => ({ attempt: 0, auto: params.get("tu-lai") === "1" }));
@@ -118,7 +118,7 @@ function ContainerGame({ initialAuto, onRestart }: { initialAuto: boolean; onRes
     else if (r.kind === "again") showToast("Xe máy này bạn đã phát hiện rồi – tiếp tục để ý nhé!");
     else
       showToast(
-        r.hidden ? "Đúng rồi! Có xe máy sát xe – và nó đang ở chỗ tài xế KHÔNG nhìn thấy!" : "Đúng rồi! Có xe máy sát xe container – tài xế phải để ý.",
+        r.hidden ? "Đúng rồi! Có xe máy sát xe – và nó đang ở chỗ tài xế KHÔNG nhìn thấy!" : "Đúng rồi! Có xe máy sát xe tải – tài xế phải để ý.",
         3200,
       );
   }, [run, showToast]);
@@ -139,7 +139,7 @@ function ContainerGame({ initialAuto, onRestart }: { initialAuto: boolean; onRes
   const drive = useMemo(() => (world && !auto ? inputDriver(s.input, world.player) : () => {}), [world, auto, s.input]);
 
   if (!hasWebGL() || s.failed) return <DriveFallback reason="no-webgl" role="container" />;
-  if (!world) return <LoadingScreen tip="Mẹo: Xe container càng dài, đuôi xe càng cắt sâu vào phía trong khi rẽ." />;
+  if (!world) return <LoadingScreen tip="Mẹo: Xe tải càng dài, đuôi xe càng cắt sâu vào phía trong khi rẽ." />;
   if (s.phase === "result" && s.result) {
     return (
       <DriveResult
@@ -161,7 +161,7 @@ function ContainerGame({ initialAuto, onRestart }: { initialAuto: boolean; onRes
   return (
     <div className="fixed inset-0 select-none overflow-hidden bg-[#E3F0F8]" style={{ touchAction: "none", WebkitTouchCallout: "none" }}>
       <CanvasBoundary fallback={<DriveFallback reason="no-webgl" role="container" />}>
-        <div className="absolute inset-0" role="img" aria-label="Góc nhìn tài xế xe container: kính chắn gió, hai cột A, vô lăng, táp-lô, hai gương lớn và một gương cầu lồi bên phải">
+        <div className="absolute inset-0" role="img" aria-label="Góc nhìn tài xế xe tải: kính chắn gió, hai cột A, vô lăng, táp-lô, hai gương lớn và một gương cầu lồi bên phải">
           <Canvas
             key={s.tier}
             dpr={dpr}
@@ -300,7 +300,7 @@ function Intro({ touch, auto, onAuto, onStart, onBack }: { touch: boolean; auto:
     <div className="absolute inset-0 flex items-center justify-center overflow-y-auto bg-ink/45 p-4">
       <div className="card my-auto w-full max-w-lg p-5 md:p-7">
         <p className="text-sm font-bold uppercase tracking-wide text-muted">Lái xe góc nhìn thứ nhất · Bản thử nghiệm</p>
-        <h1 className="mt-1 text-3xl">Vai tài xế container</h1>
+        <h1 className="mt-1 text-3xl">Vai tài xế xe tải</h1>
         <p className="mt-2 text-[15px]">
           Lượt chơi gồm <b>3 chặng</b> qua ngã tư (rẽ phải – đi thẳng – rẽ phải), mỗi chặng có xe máy đi vào chỗ khó thấy. Cuối lượt bạn được chấm điểm và xem lại khoảnh khắc nguy hiểm nhất.
         </p>
@@ -354,7 +354,7 @@ function Intro({ touch, auto, onAuto, onStart, onBack }: { touch: boolean; auto:
               Giữ <b className="text-safe-ink">GA</b> / <b className="text-danger-ink">PHANH</b>. Xe nặng: tăng tốc chậm, phanh xa.
             </li>
             <li>
-              Chạm <b>Sang trái / Sang phải</b>: xe tự chuyển sang làn bên cạnh (mất khoảng 4–5 giây). Container không vào làn xe máy.
+              Chạm <b>Sang trái / Sang phải</b>: xe tự chuyển sang làn bên cạnh (mất khoảng 4–5 giây). Xe tải không vào làn xe máy.
             </li>
             <li>
               Bật <b>Xi nhan phải</b> trước vạch dừng thì xe rẽ phải. Xe tự giữ làn, vô lăng tự xoay.

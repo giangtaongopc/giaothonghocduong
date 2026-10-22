@@ -32,10 +32,10 @@ export const DRIVE_MODES: DriveMode[] = [
   {
     id: "container",
     to: "/choi/lai-xe/container",
-    title: "Lái xe container",
+    title: "Lái xe tải",
     kind: "Góc nhìn tài xế xe lớn",
     desc: "Cabin cao, cột kính che góc, 3 gương, rơ-moóc cắt vào trong khi rẽ. Có chế độ tự lái cho bạn nhỏ.",
-    cta: "Lái thử container",
+    cta: "Lái thử xe tải",
     icon: Truck,
     ready: true,
   },

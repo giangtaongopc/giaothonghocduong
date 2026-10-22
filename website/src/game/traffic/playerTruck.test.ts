@@ -10,6 +10,10 @@ import { INTERSECTION } from "./maps/intersection";
 import { buildNetwork } from "./network";
 import { CONTAINER_PLAYER } from "./player";
 import { DT, TrafficSim, type SimEvent } from "./sim";
+import { setHeavy } from "../logic/heavy";
+
+// Các test này kiểm động học XE CONTAINER có rơ-moóc (vẫn là một lựa chọn; mặc định xe tải)
+setHeavy("container");
 
 const ix = buildNetwork(INTERSECTION);
 

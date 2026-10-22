@@ -21,11 +21,11 @@ import { runInvariantCheck, type InvariantReport } from "@/game/traffic/invarian
 import type { LightColor } from "@/game/traffic/signals";
 import { Button, Container, Notice, PageHeader } from "@/components/ui";
 import { DriveModeTabs } from "./DriveModes";
-import { useHeavy } from "@/game/logic/heavy";
+import { DEFAULT_HEAVY, useHeavy } from "@/game/logic/heavy";
 
 const SPEEDS = [1, 2, 4, 8] as const;
 const DEFAULT_SEED = 2026;
-const TYPE_LABEL = { motorbike: "xe máy", car: "ô tô", bus: "buýt", truck: "tải", container: "container" } as const;
+const TYPE_LABEL = { motorbike: "xe máy", car: "ô tô", bus: "buýt", truck: "tải nhẹ", container: "xe tải lớn" } as const;
 
 type MapId = "nga-tu" | "duong-thang";
 const MAPS: Record<MapId, { label: string; config: NetworkConfig; describe: string }> = {
@@ -284,8 +284,8 @@ function TenMinuteCheck({ net, seed, density }: { net: Network; seed: number; de
 }
 
 export default function TrafficDemo() {
-  // Chế độ lái: mô phỏng giao thông dùng xe container (cabin, gương, thân xe khớp mô phỏng)
-  useHeavy("container");
+  // Xe lớn trong mô phỏng: xe tải (mặc định) – cabin, gương, thân xe khớp mô phỏng
+  useHeavy(DEFAULT_HEAVY);
   const [mapId, setMapId] = useState<MapId>("nga-tu");
   const net = useMemo(() => buildNetwork(MAPS[mapId].config), [mapId]);
   const [seed, setSeed] = useState(DEFAULT_SEED);

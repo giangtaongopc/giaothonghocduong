@@ -9,8 +9,8 @@ import { DEFAULT_HEAVY, useHeavy } from "@/game/logic/heavy";
 export default function PlayLevel() {
   const { levelId } = useParams();
   const level = getLevel(levelId);
-  // Xe lớn của màn: mặc định xe tải; "Đến trường" chạy trong mô phỏng giao thông còn dùng xe container
-  useHeavy(level?.id === "den-truong" ? "container" : DEFAULT_HEAVY);
+  // Xe lớn của màn chơi: xe tải (mặc định)
+  useHeavy(DEFAULT_HEAVY);
   if (!level) return <Navigate to="/choi" replace />;
 
   const Game = LEVEL_GAMES[level.id];

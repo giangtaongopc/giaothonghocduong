@@ -10,12 +10,11 @@ import { lateralProfile } from "./laneChange";
 import { projectToLane, type LaneCoord, type LanePoint } from "./network";
 import { obbCorners, setObb } from "./obb";
 import { lookaheadFor, purePursuitSteer, stepArticulated, type ArticulatedParams, type ArticulatedState } from "./articulated";
-import { CONTAINER_TRACTOR_RECT as TRACTOR_RECT, CONTAINER_TRAILER_RECT as TRAILER_RECT } from "../logic/heavy";
+import { ACTIVE_TRACTOR_RECT as TRACTOR_RECT, ACTIVE_TRAILER_RECT as TRAILER_RECT } from "../logic/heavy";
 import { pathPoint, type Vehicle } from "./vehicle";
 
-const TRACTOR_HL = (TRACTOR_RECT.vMax - TRACTOR_RECT.vMin) / 2;
-const TRAILER_HL = (TRAILER_RECT.vMax - TRAILER_RECT.vMin) / 2;
-const TRAILER_CENTER = (TRAILER_RECT.vMax + TRAILER_RECT.vMin) / 2;
+// Xe lớn đang chọn (heavy.ts) – đọc mỗi lần tính vì đổi được xe
+const tractorHL = () => (TRACTOR_RECT.vMax - TRACTOR_RECT.vMin) / 2;
 
 const pt: LanePoint = { x: 0, y: 0, tx: 1, ty: 0 };
 const lc: LaneCoord = { s: 0, u: 0 };
@@ -50,7 +49,7 @@ export function syncTruckLane(v: Vehicle, k: ArticulatedState, kp: ArticulatedPa
   const frontY = k.y + fy * kp.frontToRear;
   projectToLane(v.lane, frontX, frontY, lc, v.s - 6, v.s + 6);
   v.s = lc.s;
-  projectToLane(v.lane, frontX - fx * TRACTOR_HL, frontY - fy * TRACTOR_HL, lc, v.s - 10, v.s + 2);
+  projectToLane(v.lane, frontX - fx * tractorHL(), frontY - fy * tractorHL(), lc, v.s - 10, v.s + 2);
   v.u = lc.u;
   v.uRate = 0;
 }
@@ -79,6 +78,9 @@ export function setTruckGeometry(v: Vehicle, k: ArticulatedState, kp: Articulate
   pose.ky = k.y;
   pose.th = k.tt;
   const hw = v.spec.width / 2;
+  const TRACTOR_HL = tractorHL();
+  const TRAILER_HL = (TRAILER_RECT.vMax - TRAILER_RECT.vMin) / 2;
+  const TRAILER_CENTER = (TRAILER_RECT.vMax + TRAILER_RECT.vMin) / 2;
   setObb(v.obbs[0], pose.x - fx * TRACTOR_HL, pose.y - fy * TRACTOR_HL, k.th, TRACTOR_HL, hw);
   const tfx = Math.cos(k.tt);
   const tfy = Math.sin(k.tt);

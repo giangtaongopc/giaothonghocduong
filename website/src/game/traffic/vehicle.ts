@@ -8,13 +8,13 @@
 // (cùng mô hình với src/game/logic/truck.ts) → khi rẽ, đuôi rơ-moóc cắt vào phía trong cua.
 
 import { angleDiff } from "../logic/geometry";
-// xe container máy tính / người chơi chế độ Lái xe: luôn kích thước container (không theo xe của màn chơi)
-import { CONTAINER_TRACTOR_RECT as TRACTOR_RECT, CONTAINER_TRAILER_RECT as TRAILER_RECT } from "../logic/heavy";
+// loại "container" = xe lớn đang chọn (heavy.ts): kích thước đọc mỗi lần tính (đổi được xe)
+import { ACTIVE, ACTIVE_TRACTOR_RECT as TRACTOR_RECT, ACTIVE_TRAILER_RECT as TRAILER_RECT } from "../logic/heavy";
 import type { Reservation } from "./junction";
 import { lanePoint, type Lane, type LanePoint } from "./network";
 import { makeObb, obbCorners, setObb, type Obb } from "./obb";
 import type { OccEntry } from "./occupancy";
-import { TRAILER_WHEELBASE, VEHICLE_SPECS, type VehicleSpec } from "./specs";
+import { trailerWheelbase, VEHICLE_SPECS, type VehicleSpec } from "./specs";
 import type { Controller, DriveState, Intent, Signal, VehicleType } from "./types";
 
 /** Đích của một lần chuyển làn / làn con. */
@@ -195,10 +195,6 @@ const pa: LanePoint = { x: 0, y: 0, tx: 1, ty: 0 };
 const pb: LanePoint = { x: 0, y: 0, tx: 1, ty: 0 };
 const pc: LanePoint = { x: 0, y: 0, tx: 1, ty: 0 };
 
-// Đầu kéo: tâm cách cản trước 3 m; rơ-moóc: tâm cách chốt kéo (−11 + 1.2)/2 = −4.9 m.
-const TRACTOR_HL = (TRACTOR_RECT.vMax - TRACTOR_RECT.vMin) / 2;
-const TRAILER_HL = (TRAILER_RECT.vMax - TRAILER_RECT.vMin) / 2;
-const TRAILER_CENTER = (TRAILER_RECT.vMax + TRAILER_RECT.vMin) / 2;
 
 /**
  * Tính tư thế + OBB từ (làn, s, u). ds: quãng đường vừa đi (để tích phân góc rơ-moóc);
@@ -225,12 +221,16 @@ export function updateGeometry(v: Vehicle, ds: number, resetTrailer = false): vo
   pose.h = h;
 
   if (v.type === "container") {
-    const k = spec.rearAxle; // chốt kéo trùng trục sau đầu kéo
+    // Đầu xe: tâm cách cản trước nửa khối; thùng / rơ-moóc: tâm theo khung gắn tại chốt kéo (xe đang chọn)
+    const TRACTOR_HL = (TRACTOR_RECT.vMax - TRACTOR_RECT.vMin) / 2;
+    const TRAILER_HL = (TRAILER_RECT.vMax - TRAILER_RECT.vMin) / 2;
+    const TRAILER_CENTER = (TRAILER_RECT.vMax + TRAILER_RECT.vMin) / 2;
+    const k = spec.rearAxle; // chốt kéo (xe tải: điểm gắn thùng) trùng trục sau
     pose.kx = pose.x - fx * k;
     pose.ky = pose.y - fy * k;
-    if (resetTrailer) pose.th = h;
+    if (resetTrailer || !ACTIVE.articulated) pose.th = h; // xe tải thân liền: thùng luôn cùng hướng
     else {
-      const th = pose.th + (ds / TRAILER_WHEELBASE) * Math.sin(h - pose.th);
+      const th = pose.th + (ds / trailerWheelbase()) * Math.sin(h - pose.th);
       pose.th = h - angleDiff(h, th); // giữ |θc − θt| < π để nội suy góc không bị nhảy
     }
     setObb(v.obbs[0], pose.x - fx * TRACTOR_HL, pose.y - fy * TRACTOR_HL, h, TRACTOR_HL, spec.width / 2);

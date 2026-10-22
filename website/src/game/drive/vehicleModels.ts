@@ -1,12 +1,14 @@
 // Mô hình xe cho giao thông nền, vẽ bằng instancing: mỗi loại xe gộp thành 2 hình học
 // (phần "sơn" đổi màu theo từng xe + phần cố định: kính, lốp, đèn…) → mỗi loại chỉ 2 draw call.
 // Quy ước giống Truck.tsx: gốc toạ độ tại tâm CẢN TRƯỚC trên mặt đất, đầu xe hướng −Z, thân kéo về +Z.
-// Container dựng lại đúng vị trí/kích thước các khối của Truck.tsx (đầu kéo gốc cản trước,
-// rơ-moóc gốc chốt kéo) để khớp kích thước xe ở trang chuyên đề.
+// Loại "container" = XE LỚN đang chọn (logic/heavy.ts): container dựng lại đúng các khối của Truck.tsx (đầu kéo gốc
+// cản trước, rơ-moóc gốc chốt kéo); xe tải: cabin gốc cản trước + thùng kín gốc trục sau. Mô hình dựng khi tạo cảnh
+// (trang đã chọn xe trước đó).
 
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { VehicleType } from "../traffic/types";
+import { ACTIVE, ACTIVE_TRAILER_RECT, onHeavyChange } from "../logic/heavy";
 
 type V3 = [number, number, number];
 
@@ -98,6 +100,59 @@ function truckParts(): Part[] {
   ];
 }
 
+/** Cabin xe tải hạng trung (gốc tại cản trước) – như Truck.tsx (RigidTruck). */
+function truckCabParts(): Part[] {
+  const hw = ACTIVE.halfWidth;
+  const front = -ACTIVE.tractor.frontAxle;
+  return [
+    box([0, 2.12, 1.08], [hw * 2 - 0.05, 2.06, 2.1], "#FFFFFF", true),
+    box([0, 3.2, 1.25], [hw * 2 - 0.25, 0.12, 1.5], "#D8D8D8", true),
+    box([0, 2.5, 0.025], [hw * 2 - 0.3, 0.9, 0.06], GLASS),
+    ...pairX(hw - 0.01, (x) => box([x, 2.45, 0.8], [0.04, 0.85, 1.0], GLASS)),
+    box([0, 1.55, 0.02], [1.5, 0.6, 0.06], DARK),
+    box([0, 0.75, 0.18], [hw * 2, 0.38, 0.36], DARK),
+    ...pairX(0.9, (x) => box([x, 0.82, -0.01], [0.38, 0.17, 0.04], HEAD)),
+    ...pairX(hw + 0.17, (x) => box([x, 2.3, 0.35], [0.3, 0.05, 0.05], DARK)),
+    ...pairX(hw + 0.36, (x) => box([x, 2.3, 0.4], [0.07, 0.55, 0.26], DARK)),
+    box([0, 0.95, 1.4], [hw * 2 - 0.1, 0.12, 2.0], DARK),
+    ...pairX(hw - 0.2, (x) => wheel([x, 0.48, front], 0.48, 0.3)),
+  ];
+}
+
+/** Thùng kín xe tải (gốc tại trục sau; đầu thùng z = −vMax, đuôi z = −vMin). */
+function truckBoxParts(): Part[] {
+  const hw = ACTIVE.halfWidth;
+  const boxFront = ACTIVE_TRAILER_RECT.vMax;
+  const boxRear = -ACTIVE_TRAILER_RECT.vMin;
+  const len = boxFront + boxRear;
+  const z = (boxRear - boxFront) / 2;
+  const ribs: Part[] = [];
+  for (let rz = -boxFront + 0.3; rz <= boxRear - 0.3; rz += 0.58) {
+    for (const x of [-(hw - 0.005), hw - 0.005]) ribs.push(box([x, 2.3, rz], [0.03, 2.2, 0.16], "#C4C4C4", true));
+  }
+  return [
+    box([0, 2.3, z], [hw * 2 - 0.04, 2.3, len], "#FFFFFF", true),
+    ...ribs,
+    box([0, 0.9, -boxFront / 2], [0.9, 0.24, len + 1.6], DARK),
+    box([-0.85, 0.75, -boxFront + 1.3], [0.45, 0.45, 0.9], CHROME),
+    ...pairX(hw - 0.25, (x) => wheel([x, 0.48, 0], 0.48, 0.55)),
+    box([0, 0.62, boxRear - 0.05], [hw * 2 - 0.2, 0.16, 0.12], DARK),
+    ...pairX(0.9, (x) => box([x, 1.0, boxRear + 0.01], [0.28, 0.15, 0.04], TAIL)),
+    // Dải vàng "CHÚ Ý ĐIỂM MÙ" phía sau (bản instancing không vẽ chữ)
+    box([0, 2.0, boxRear + 0.015], [1.7, 0.42, 0.03], "#FFC20E"),
+  ];
+}
+
+/** Đầu xe lớn đang chọn: đầu kéo container hoặc cabin xe tải. */
+function heavyFrontParts(): Part[] {
+  return ACTIVE.articulated ? tractorParts() : truckCabParts();
+}
+
+/** Thân sau xe lớn đang chọn: rơ-moóc container hoặc thùng xe tải. */
+function heavyRearParts(): Part[] {
+  return ACTIVE.articulated ? trailerParts() : truckBoxParts();
+}
+
 /** Đầu kéo container – khối lấy từ Truck.tsx (gốc tại cản trước). */
 function tractorParts(): Part[] {
   return [
@@ -184,8 +239,8 @@ const PARTS: Record<ModelKey, () => Part[]> = {
   car: carParts,
   bus: busParts,
   truck: truckParts,
-  container: tractorParts,
-  trailer: trailerParts,
+  container: heavyFrontParts,
+  trailer: heavyRearParts,
 };
 
 /** Một mô hình riêng lẻ (vd. đầu kéo + rơ-moóc của xe người chơi hiện trong gương). */
@@ -200,8 +255,8 @@ export function createVehicleModels(): VehicleModels {
     car: build(carParts()),
     bus: build(busParts()),
     truck: build(truckParts()),
-    container: build(tractorParts()),
-    trailer: build(trailerParts()),
+    container: build(heavyFrontParts()),
+    trailer: build(heavyRearParts()),
   };
 }
 
@@ -239,3 +294,10 @@ export const LAMPS: Record<VehicleType, LampSpot> = {
   truck: { front: [1.1, 1.0, 0.05], rear: [1.1, 1.0, 7.45], rearOnTrailer: false, roof: 3.28 },
   container: { front: [1.12, 1.3, 0.05], rear: [1.17, 1.15, 11.05], rearOnTrailer: true, roof: 3.96 },
 };
+
+// Đèn của xe lớn đang chọn (xe tải: đèn sau ở đuôi thùng, tính từ trục sau)
+onHeavyChange(() => {
+  LAMPS.container = ACTIVE.articulated
+    ? { front: [1.12, 1.3, 0.05], rear: [1.17, 1.15, 11.05], rearOnTrailer: true, roof: 3.96 }
+    : { front: [1.08, 1.22, 0.04], rear: [1.1, 1.0, -ACTIVE_TRAILER_RECT.vMin + 0.02], rearOnTrailer: true, roof: 3.45 };
+});

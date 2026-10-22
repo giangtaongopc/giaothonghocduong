@@ -59,31 +59,31 @@ export interface MissionDef {
 }
 
 export const SCENARIOS: readonly ScenarioDef[] = [
-  // ---- Vai xe máy: xe container ở làn bên trái --------------------------------------------------------
+  // ---- Vai xe máy: xe tải ở làn bên trái --------------------------------------------------------
   {
     id: "container-re-phai-phia-truoc",
     role: "motorbike",
-    title: "Xe container phía trước bật xi nhan rẽ phải",
+    title: "Xe tải phía trước bật xi nhan rẽ phải",
     actor: { type: "container", lane: 2, offsets: [18, 24, 12, 30], turn: "right", signalDist: 90 },
     pace: { offset: 12, releaseToLine: 70 },
   },
   {
     id: "container-di-song-song",
     role: "motorbike",
-    title: "Xe container chạy song song bên trái bạn",
+    title: "Xe tải chạy song song bên trái bạn",
     // Đặt ngay bên trái lúc màn hình mờ: bạn đang ở ngang cabin – tài xế chỉ thấy bạn qua gương cầu lồi.
-    // Xe container dịch lên dần làm bạn lọt vào góc trước bên phải nếu bạn cứ chạy song song.
+    // Xe tải dịch lên dần làm bạn lọt vào góc trước bên phải nếu bạn cứ chạy song song.
     actor: { type: "container", lane: 2, offsets: [1, 3, -1, 5, 7], turn: "straight" },
     pace: { offset: -1.5, releaseToLine: 50, maxTime: 12 },
   },
   {
     id: "container-re-phai-cung-luc",
     role: "motorbike",
-    title: "Bạn rẽ phải cùng lúc với xe container",
+    title: "Bạn rẽ phải cùng lúc với xe tải",
     actor: { type: "container", lane: 2, offsets: [8, 12, 4, 16], turn: "right", signalDist: 90 },
     pace: { offset: 6, releaseToLine: 40 },
   },
-  // ---- Vai tài xế container: xe máy ở làn sát lề bên phải ------------------------------------------------
+  // ---- Vai tài xế xe tải: xe máy ở làn sát lề bên phải ------------------------------------------------
   {
     id: "xe-may-song-song-khi-re",
     role: "container",

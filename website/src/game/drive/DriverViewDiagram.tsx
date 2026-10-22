@@ -1,4 +1,4 @@
-// Sơ đồ tĩnh (SVG, không cần WebGL) vùng tài xế xe container không thấy, nhìn từ trên xuống – dùng cho chế độ
+// Sơ đồ tĩnh (SVG, không cần WebGL) vùng tài xế xe tải không thấy, nhìn từ trên xuống – dùng cho chế độ
 // dự phòng của chế độ lái (máy không có WebGL / máy quá yếu). Các ô đỏ / cam tính bằng blindZoneCells, tức là từ
 // CÙNG hình học tầm nhìn của buồng lái trong trò chơi (kính chắn gió, cột A, 2 gương lớn, gương cầu lồi) – không vẽ tay.
 
@@ -29,7 +29,7 @@ export function DriverViewDiagram({ className = "" }: { className?: string }) {
       viewBox={`${L0} ${-F1} ${L1 - L0} ${F1 - F0}`}
       className={className}
       role="img"
-      aria-label="Sơ đồ xe container nhìn từ trên xuống: quanh thân xe, ô đỏ là chỗ tài xế không nhìn thấy xe máy, ô cam là chỗ chỉ thấy qua gương cầu lồi nhỏ"
+      aria-label="Sơ đồ xe tải nhìn từ trên xuống: quanh thân xe, ô đỏ là chỗ tài xế không nhìn thấy xe máy, ô cam là chỗ chỉ thấy qua gương cầu lồi nhỏ"
     >
       <rect x={L0} y={-F1} width={L1 - L0} height={F1 - F0} fill="#4A5160" />
       {/* Vỉa hè bên phải làn xe máy */}
