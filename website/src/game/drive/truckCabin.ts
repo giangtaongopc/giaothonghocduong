@@ -1,4 +1,4 @@
-// Cấu hình cabin xe container nhìn từ ghế tài xế (dữ liệu, không viết cứng trong component).
+// Cấu hình cabin xe lớn (xe đang chọn – heavy.ts) nhìn từ ghế tài xế (dữ liệu, không viết cứng trong component).
 // Dùng chung cho mô hình 3D cabin (TruckRig.tsx) và hàm thuần isVisibleToDriver (driverView.ts) → vùng
 // tài xế không thấy suy ra từ ĐÚNG hình học đang vẽ, không vẽ tay.
 //
@@ -7,6 +7,7 @@
 // ngồi bên TRÁI cabin – phía phải xa tài xế hơn, khuất nhiều hơn.
 
 import type { MirrorSpec, V3 } from "./mirrorRig";
+import { ACTIVE_CABIN } from "../logic/heavy";
 
 export interface TruckCabinConfig {
   /** Mắt tài xế (khung xe). Độ cao mắt 2,3–2,5 m theo đặc tả. */
@@ -43,33 +44,8 @@ export interface TruckCabinConfig {
   mirrors: [MirrorSpec, MirrorSpec, MirrorSpec];
 }
 
-const MAIN_FOV = 28;
-const FAR = 75;
-
-export const TRUCK_CABIN: TruckCabinConfig = {
-  eye: [-0.55, 2.4, 1.5],
-  pitch: -7,
-  yaw: 5,
-  fov: 62,
-  minHFov: 90,
-  portraitBack: 0.6,
-  portraitYaw: 16,
-  refAspect: 16 / 9,
-  cab: { halfWidth: 1.18, front: 0.12, back: 2.35, floor: 1.45, roof: 3.45 },
-  dashY: 2.1,
-  windshieldTop: 3.2,
-  pillar: { width: 0.13, depth: 0.12 },
-  sideWindow: { sillLeft: 1.85, sillRight: 1.9, top: 3.15, rearZ: 1.55 },
-  body: { bottom: 0.35, tractorTop: 3.75, trailerTop: 3.95 },
-  mirrors: [
-    // Gương trái: cần vươn ra ngoài vách trái, tài xế nhìn qua cửa kính bên trái
-    { id: "left", center: [-1.75, 2.35, -0.2], radius: 0, size: [0.24, 0.42], look: [-0.1, -0.05, 1], fov: MAIN_FOV, far: FAR, near: 1 },
-    // Gương phải: cần vươn ra phía trước góc phải, nhìn qua kính chắn gió (không nấp sau cột A phải)
-    { id: "right", center: [1.5, 2.3, -0.6], radius: 0, size: [0.24, 0.42], look: [0.09, -0.05, 1], fov: MAIN_FOV, far: FAR, near: 1 },
-    // Gương cầu lồi nhỏ phía phải: góc nhìn rộng, chúc xuống để thấy sát hông phải – vật hiện nhỏ hơn
-    { id: "convex", center: [1.55, 2.75, -0.6], radius: 0, size: [0.22, 0.22], look: [0.4, -0.38, 1], fov: 56, far: 40, near: 1 },
-  ],
-};
+/** Cabin của xe đang chọn (heavy.ts – mặc định xe tải; sửa tại chỗ khi đổi xe). */
+export const TRUCK_CABIN: TruckCabinConfig = ACTIVE_CABIN;
 
 /**
  * Góc nhìn dọc (độ) của cả canvas khi phần màn hình còn trống cao `visibleY` (tỉ lệ) cần góc nhìn `fovVisible` – phần

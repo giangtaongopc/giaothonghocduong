@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { fullCanvasFov, TRUCK_CABIN } from "../../drive/truckCabin";
-import { tractorFrame, TRACTOR_RECT, TRAILER_RECT, trailerFrame } from "../../logic/truck";
+import { tractorFrame, TRACTOR_RECT, TRAILER_RECT, trailerFrame, TRUCK } from "../../logic/truck";
 import { pointInRect, toLocal } from "../../logic/geometry";
 import { viewLayout } from "../layout";
 import { LEVEL, POINTS_PER_BIKE, ROUNDS } from "./config";
@@ -270,7 +270,7 @@ describe("lưới chỗ tài xế không thấy", () => {
     const tf = tractorFrame(p.state);
     const local = cells.map((c) => ({ ...c, l: toLocal(c, tf) }));
     expect(local.some((c) => c.vis === "hidden" && c.l.v > 0 && Math.abs(c.l.u) < 1.5)).toBe(true);
-    expect(local.some((c) => c.vis === "hidden" && c.l.v < -16 && Math.abs(c.l.u) < 1)).toBe(true);
+    expect(local.some((c) => c.vis === "hidden" && c.l.v < -TRUCK.length && Math.abs(c.l.u) < 1)).toBe(true);
     expect(local.some((c) => c.vis === "convex" && c.l.u > 2 && c.l.v < 0 && c.l.v > -6)).toBe(true);
     for (const c of cells) {
       expect(pointInRect(toLocal(c, tf), TRACTOR_RECT)).toBe(false);

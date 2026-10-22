@@ -201,7 +201,7 @@ export default function GheTaiXeGame({ elapsed, onFinish, onExit }: GameProps) {
       {mode === "3d" ? (
         <SafeCanvas
           className="absolute inset-0"
-          label={`Cảnh 3D: ngồi ghế tài xế xe container – ${round.title}`}
+          label={`Cảnh 3D: ngồi ghế tài xế xe tải – ${round.title}`}
           frameloop="demand"
           onError={() => setMode("2d")}
           fallback={<div className={`absolute inset-x-0 top-16 ${sceneArea} md:bottom-4 md:right-[432px]`}>{board}</div>}

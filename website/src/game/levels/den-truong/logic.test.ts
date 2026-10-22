@@ -14,6 +14,10 @@ import { projectToLane } from "../../traffic/network";
 import { DT } from "../../traffic/sim";
 import { LEVEL, PARALLEL, RIDE_MISSION, RIDE_PACE, RIDE_SEED } from "./config";
 import { alongside, createRideWorld, exitLane, gateOnLane, RideTracker, rideScore, schoolGate, Streak, type RideExtraEvent } from "./logic";
+import { setHeavy } from "../../logic/heavy";
+
+// Màn "Đến trường" chạy trong mô phỏng giao thông còn dùng xe container (PlayLevel chọn container cho màn này)
+setHeavy("container");
 
 type Driver = "careful" | "pilot" | "careless";
 

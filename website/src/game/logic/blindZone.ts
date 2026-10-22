@@ -1,9 +1,10 @@
-// Vùng mù của xe container tay lái bên trái, lưu thông bên phải (như ở Việt Nam).
+// Vùng mù của xe lớn đang chọn (heavy.ts: mặc định xe tải), tay lái bên trái, lưu thông bên phải (như ở Việt Nam).
 // Hình dạng là MINH HOẠ cho mục đích giáo dục: kích thước thật phụ thuộc loại xe,
 // chiều cao cabin, cách chỉnh gương và chiều cao người/xe ở vùng đó.
 
 import { pointInPolygon, toLocal, type Polygon, type Vec2 } from "./geometry";
 import { tractorFrame, trailerFrame, type TruckState } from "./truck";
+import { ACTIVE_BLIND_PARTS } from "./heavy";
 
 export type ZoneId = "FRONT" | "RIGHT" | "LEFT" | "REAR";
 
@@ -16,76 +17,8 @@ export interface ZonePart {
   polygon: Polygon;
 }
 
-// Ghi chú toạ độ: u sang phải, v về phía trước.
-// Đầu kéo: cản trước v = 0, đuôi đầu kéo v = -6.
-// Rơ-moóc: chốt kéo v = 0, đầu thùng v = +1.2, đuôi thùng v = -11.
-export const BLIND_ZONE_PARTS: readonly ZonePart[] = [
-  // Phía trước: cabin cao, tài xế không thấy người/xe nhỏ sát mũi xe
-  {
-    zone: "FRONT",
-    body: "tractor",
-    polygon: [
-      { u: -1.4, v: 0 },
-      { u: 1.9, v: 0 },
-      { u: 1.9, v: 2.4 },
-      { u: -1.4, v: 2.4 },
-    ],
-  },
-  // Bên phải: vùng mù lớn nhất (tài xế ngồi bên trái, xa gương phải)
-  {
-    zone: "RIGHT",
-    body: "tractor",
-    polygon: [
-      { u: 1.25, v: 0.6 },
-      { u: 4.8, v: 0.6 },
-      { u: 4.8, v: -3.8 },
-      { u: 1.25, v: -3.8 },
-    ],
-  },
-  {
-    zone: "RIGHT",
-    body: "trailer",
-    polygon: [
-      { u: 1.25, v: 1.2 },
-      { u: 4.8, v: 1.2 },
-      { u: 4.8, v: -1.0 },
-      { u: 2.9, v: -11.0 },
-      { u: 1.25, v: -11.0 },
-    ],
-  },
-  // Bên trái: hẹp hơn, bắt đầu ngay sau cửa tài xế
-  {
-    zone: "LEFT",
-    body: "tractor",
-    polygon: [
-      { u: -1.25, v: -2.2 },
-      { u: -2.4, v: -2.6 },
-      { u: -2.5, v: -3.8 },
-      { u: -1.25, v: -3.8 },
-    ],
-  },
-  {
-    zone: "LEFT",
-    body: "trailer",
-    polygon: [
-      { u: -1.25, v: 1.2 },
-      { u: -2.5, v: 1.2 },
-      { u: -2.7, v: -4.5 },
-      { u: -1.25, v: -4.5 },
-    ],
-  },
-  // Phía sau: thùng xe che kín, gương không nhìn thấy
-  {
-    zone: "REAR",
-    body: "trailer",
-    polygon: [
-      { u: -1.5, v: -11.0 },
-      { u: 1.5, v: -11.0 },
-      { u: 1.5, v: -19.0 },
-      { u: -1.5, v: -19.0 },
-    ],
-  },
-];
+/** Vùng mù của xe đang chọn (đầu xe gốc cản trước, thùng / rơ-moóc gốc chốt kéo – xem heavy.ts). */
+export const BLIND_ZONE_PARTS: readonly ZonePart[] = ACTIVE_BLIND_PARTS;
 
 /** Các vùng mù chứa điểm p khi xe ở trạng thái state. */
 export function zonesAt(p: Vec2, state: TruckState): ZoneId[] {
@@ -107,7 +40,7 @@ export const ZONE_INFO: Record<ZoneId, { name: string; explain: string }> = {
   FRONT: {
     name: "Vùng mù phía trước",
     explain:
-      "Cabin xe container rất cao. Tài xế không nhìn thấy người và xe nhỏ đứng sát ngay trước mũi xe.",
+      "Cabin xe tải, xe container rất cao. Tài xế không nhìn thấy người và xe nhỏ đứng sát ngay trước mũi xe.",
   },
   RIGHT: {
     name: "Vùng mù bên phải",

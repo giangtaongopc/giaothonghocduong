@@ -47,6 +47,7 @@ import {
   type StoryRider,
   type StoryStep,
 } from "./storySteps";
+import { useHeavy } from "@/game/logic/heavy";
 
 interface Props {
   vehicle: BigVehicleId;
@@ -117,6 +118,8 @@ function useContainerTurn() {
 }
 
 function ContainerStory({ s, reducedMotion }: { s: StoryStep; reducedMotion: boolean }) {
+  // Cảnh này vẽ xe container (Truck.tsx + vùng mù theo xe đang chọn)
+  useHeavy("container");
   const turn = useContainerTurn();
   const truckState = useRef<TruckState>(turn.start);
   const turnClock = useRef(0);

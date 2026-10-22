@@ -1,33 +1,19 @@
-// Mô hình xe container (đầu kéo + rơ-moóc) và mô phỏng chuyển động.
+// Mô hình xe lớn của màn chơi (mặc định xe tải thân liền; container: đầu kéo + rơ-moóc) và mô phỏng chuyển động.
+// Kích thước lấy từ xe ĐANG CHỌN (heavy.ts – setHeavy). Xe thân liền: thùng gắn cứng tại trục sau (không gập).
 // Mô hình động học đơn giản hoá: chốt kéo (kingpin) đặt trùng trục sau đầu kéo.
 // Khi đầu kéo rẽ, rơ-moóc đi theo với góc lệch → bánh sau/thùng xe cắt vào phía trong
 // cua (hiện tượng chênh lệch bánh xe). Đây chính là điều học sinh cần thấy.
 
-import { forward, toLocal, toWorld, pointInRect, type Pose, type Rect, type Vec2, type Local } from "./geometry";
+import { forward, toLocal, toWorld, pointInRect, type Pose, type Vec2, type Local } from "./geometry";
+import { ACTIVE, ACTIVE_TRACTOR_RECT, ACTIVE_TRAILER_RECT, activeL2 } from "./heavy";
 
-/** Kích thước (mét). Toạ độ v đo từ cản trước khi xe thẳng hàng (v âm = phía sau). */
-export const TRUCK = {
-  width: 2.5,
-  halfWidth: 1.25,
-  length: 16,
-  tractor: { frontAxle: -1.4, rearAxle: -5.0, cabBack: -2.4, rear: -6.0 },
-  trailer: { front: -3.8, rear: -16.0, axle: -14.4 },
-} as const;
+/** Kích thước xe đang chọn (mét). Toạ độ v đo từ cản trước khi xe thẳng hàng (v âm = phía sau). */
+export const TRUCK = ACTIVE;
 
-/** Chiều dài cơ sở đầu kéo (trục trước → trục sau). */
-export const L1 = TRUCK.tractor.frontAxle - TRUCK.tractor.rearAxle; // 3.6
-/** Khoảng cách chốt kéo → cụm trục rơ-moóc. */
-export const L2 = TRUCK.tractor.rearAxle - TRUCK.trailer.axle; // 9.4
-
-/** Khung thân đầu kéo: gốc tại cản trước. */
-export const TRACTOR_RECT: Rect = { uMin: -1.25, uMax: 1.25, vMin: TRUCK.tractor.rear, vMax: 0 };
-/** Khung thân rơ-moóc: gốc tại chốt kéo. */
-export const TRAILER_RECT: Rect = {
-  uMin: -1.25,
-  uMax: 1.25,
-  vMin: TRUCK.trailer.rear - TRUCK.tractor.rearAxle, // -11.0
-  vMax: TRUCK.trailer.front - TRUCK.tractor.rearAxle, // 1.2
-};
+/** Khung thân đầu xe (container: đầu kéo; xe tải: cabin): gốc tại cản trước. */
+export const TRACTOR_RECT = ACTIVE_TRACTOR_RECT;
+/** Khung thân thùng / rơ-moóc: gốc tại chốt kéo (xe tải: trục sau). */
+export const TRAILER_RECT = ACTIVE_TRAILER_RECT;
 
 /** Trạng thái: vị trí trục sau đầu kéo (= chốt kéo), hướng đầu kéo t1, hướng rơ-moóc t2. */
 export interface TruckState {
@@ -91,8 +77,10 @@ export interface Simulation {
 }
 
 export function simulate(start: TruckState, segments: readonly Segment[], ds = 0.1): Simulation {
-  const states: TruckState[] = [{ ...start }];
-  let s = { ...start };
+  const rigid = !ACTIVE.articulated;
+  const L2 = activeL2();
+  const states: TruckState[] = [{ ...start, t2: rigid ? start.t1 : start.t2 }];
+  let s = { ...states[0] };
   for (const seg of segments) {
     const length = seg.kind === "straight" ? Math.abs(seg.length) : seg.radius * seg.angle;
     const dirSign = seg.kind === "straight" && seg.length < 0 ? -1 : 1;
@@ -105,8 +93,8 @@ export function simulate(start: TruckState, segments: readonly Segment[], ds = 0
       const nx = s.x + f.x * step;
       const ny = s.y + f.y * step;
       const nt1 = s.t1 + dTheta;
-      // Động học rơ-moóc (chốt kéo trên trục sau): dθ2/ds = sin(θ1 − θ2) / L2
-      const nt2 = s.t2 + (step / L2) * Math.sin(mid - s.t2);
+      // Động học rơ-moóc (chốt kéo trên trục sau): dθ2/ds = sin(θ1 − θ2) / L2; xe thân liền: thùng cùng hướng
+      const nt2 = rigid ? nt1 : s.t2 + (step / L2) * Math.sin(mid - s.t2);
       s = { x: nx, y: ny, t1: nt1, t2: nt2 };
       states.push(s);
     }

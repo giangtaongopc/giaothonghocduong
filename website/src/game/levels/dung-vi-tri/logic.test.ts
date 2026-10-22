@@ -17,6 +17,9 @@ import {
   type GameState,
 } from "./logic";
 
+/** Màn chơi mặc định XE TẢI (heavy.ts): rẽ phải, chỗ bị thân xe quét là phía trước bên phải sát đầu xe. */
+const SWEPT = "truoc-phai-sat";
+
 describe("màn Đặt đúng vị trí – nội dung khớp hình học", () => {
   const prepared = preparedScenarios();
 
@@ -36,10 +39,10 @@ describe("màn Đặt đúng vị trí – nội dung khớp hình học", () =>
     });
   }
 
-  it("rẽ phải: thùng xe quét trúng xe đứng sát bên phải cabin", () => {
+  it("rẽ phải: xe tải ôm cua quét trúng bạn chen lên phía trước bên phải; sát đầu thùng là vùng mù bên phải", () => {
     const p = prepared.find((x) => x.scenario.id === "re-phai")!;
-    expect(p.evaluations["canh-cabin"].code).toBe("IN_TRUCK_PATH");
-    expect(p.evaluations["cho-noi"].code).toBe("IN_TRUCK_PATH");
+    expect(p.evaluations[SWEPT].code).toBe("IN_TRUCK_PATH");
+    expect(p.evaluations["cho-noi"].code).toBe("IN_RIGHT_BLIND_ZONE");
   });
 
   it("chờ đèn: xe đạp điện dừng trước vạch dừng (không đè, không vượt), xe container dừng phía sau – không sát vạch", () => {
@@ -130,9 +133,9 @@ describe("phát lại chuyển động", () => {
   });
 
   it("vị trí bị quét: xe dừng tại điểm chạm", () => {
-    const f = playbackAt(rePhai, "canh-cabin", 1e6);
+    const f = playbackAt(rePhai, SWEPT, 1e6);
     expect(f.hit).toBe(true);
-    expect(f.distance).toBeCloseTo(rePhai.evaluations["canh-cabin"].contactIndex * rePhai.sim.ds);
+    expect(f.distance).toBeCloseTo(rePhai.evaluations[SWEPT].contactIndex * rePhai.sim.ds);
   });
 
   it("chưa hết giờ thì chưa xong", () => {

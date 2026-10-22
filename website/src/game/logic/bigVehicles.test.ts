@@ -15,6 +15,10 @@ import {
 import { BLIND_ZONE_PARTS, ZONE_IDS, zonesAt } from "./blindZone";
 import { NORTH, toWorld, type Pose } from "./geometry";
 import { truckFromFront } from "./truck";
+import { setHeavy } from "./heavy";
+
+// Các test này kiểm mô hình XE CONTAINER (vẫn là một lựa chọn; màn chơi mặc định xe tải – heavy.test.ts)
+setHeavy("container");
 
 const FRONT: Pose = { x: 1.75, y: -11.5, theta: NORTH };
 

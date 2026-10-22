@@ -12,6 +12,10 @@ import {
   truckFromFront,
   turnCorners,
 } from "./truck";
+import { setHeavy } from "./heavy";
+
+// Các test này kiểm mô hình XE CONTAINER (vẫn là một lựa chọn; màn chơi mặc định xe tải – heavy.test.ts)
+setHeavy("container");
 
 const front = { x: 1.75, y: -11.5, theta: NORTH };
 const last = <T,>(arr: T[]): T => arr[arr.length - 1];

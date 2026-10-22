@@ -43,6 +43,7 @@ import {
 } from "./driveShared";
 import { DriveResult } from "./DriveResult";
 import { DriveFallback } from "./DriveFallback";
+import { useHeavy } from "@/game/logic/heavy";
 
 const BLOCK_TEXT: Record<LaneBlockReason, string | null> = {
   maneuvering: null,
@@ -67,6 +68,8 @@ const SESSION: SessionOptions = {
 };
 
 export default function DriveMotorbike() {
+  // Chế độ lái: mô phỏng giao thông dùng xe container (cabin, gương, thân xe khớp mô phỏng)
+  useHeavy("container");
   // Đổi key = chơi lại từ đầu (dựng lại mô phỏng và lượt chơi mới, không cần tải lại trang)
   const [attempt, setAttempt] = useState(0);
   return <MotorbikeGame key={attempt} onRestart={() => setAttempt((a) => a + 1)} />;

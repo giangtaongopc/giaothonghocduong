@@ -8,7 +8,8 @@
 // (cùng mô hình với src/game/logic/truck.ts) → khi rẽ, đuôi rơ-moóc cắt vào phía trong cua.
 
 import { angleDiff } from "../logic/geometry";
-import { TRAILER_RECT, TRACTOR_RECT } from "../logic/truck";
+// xe container máy tính / người chơi chế độ Lái xe: luôn kích thước container (không theo xe của màn chơi)
+import { CONTAINER_TRACTOR_RECT as TRACTOR_RECT, CONTAINER_TRAILER_RECT as TRAILER_RECT } from "../logic/heavy";
 import type { Reservation } from "./junction";
 import { lanePoint, type Lane, type LanePoint } from "./network";
 import { makeObb, obbCorners, setObb, type Obb } from "./obb";

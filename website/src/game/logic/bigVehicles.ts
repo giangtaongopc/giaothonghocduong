@@ -7,8 +7,9 @@
 // Toàn bộ là hàm thuần – test được, dùng chung cho sơ đồ SVG, cảnh 3D và kiểm tra nội dung.
 
 import { forward, pointInPolygon, toLocal, toWorld, type Local, type Polygon, type Pose, type Vec2 } from "./geometry";
-import { BLIND_ZONE_PARTS, ZONE_IDS, type ZoneId } from "./blindZone";
-import { TRUCK, type Simulation, type TruckState } from "./truck";
+import { ZONE_IDS, type ZoneId } from "./blindZone";
+import { CONTAINER as CONTAINER_DIMS, HEAVY } from "./heavy";
+import type { Simulation, TruckState } from "./truck";
 
 export type BigVehicleId = "container" | "xe-tai" | "xe-tron-be-tong" | "xe-bon-xang-dau" | "xe-buyt" | "xe-giuong-nam";
 
@@ -107,7 +108,8 @@ function rigidZones(length: number, width: number, s: ZoneShape): VehicleZone[] 
 }
 
 /** Đa giác container (đầu kéo gốc cản trước, rơ-moóc gốc chốt kéo) đưa về gốc cản trước khi xe thẳng hàng. */
-const CONTAINER_ZONES: VehicleZone[] = BLIND_ZONE_PARTS.map((p) => ({
+const TRUCK = CONTAINER_DIMS;
+const CONTAINER_ZONES: VehicleZone[] = HEAVY.container.blindParts.map((p) => ({
   zone: p.zone,
   polygon: p.body === "trailer" ? p.polygon.map((pt) => ({ u: pt.u, v: pt.v + TRUCK.tractor.rearAxle })) : p.polygon,
 }));
@@ -275,7 +277,7 @@ export function zoneBounds(v: BigVehicle, zone: ZoneId): { uMin: number; uMax: n
  *   khoảng khuất = (cao mắt − cao người) × (lùi mắt − lùi kính) / (cao mắt − cao mép kính) − lùi mắt.
  * Chỉ tính nhìn trực tiếp qua kính chắn gió (không tính gương nhìn phía trước nếu xe có).
  */
-export function frontHiddenDistance(v: BigVehicle, targetHeight: number): number {
+export function frontHiddenDistance(v: Pick<BigVehicle, "eye" | "glass">, targetHeight: number): number {
   const { eye, glass } = v;
   if (targetHeight >= eye.h) return 0;
   const slope = (eye.h - glass.h) / (eye.back - glass.back); // mét hạ xuống trên mỗi mét về phía trước
@@ -283,7 +285,7 @@ export function frontHiddenDistance(v: BigVehicle, targetHeight: number): number
 }
 
 /** Chỗ tia nhìn sát mép kính chạm mặt đường (m tính từ cản trước): mặt đường gần hơn chỗ này bị che. */
-export function groundHiddenDistance(v: BigVehicle): number {
+export function groundHiddenDistance(v: Pick<BigVehicle, "eye" | "glass">): number {
   return frontHiddenDistance(v, 0);
 }
 

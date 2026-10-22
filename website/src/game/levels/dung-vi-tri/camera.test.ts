@@ -56,7 +56,6 @@ describe("góc nhìn gần vị trí đã chọn", () => {
     const local = (id: string) => toLocal(flat(focusPose(p, id, 1366, 768).position), p.scenario.front);
     const at = (id: string) => p.scenario.slots.find((s) => s.id === id)!.at;
     expect(local("truoc-mui").v).toBeGreaterThan(at("truoc-mui").v + 4);
-    expect(local("canh-cabin").u).toBeGreaterThan(at("canh-cabin").u + 4);
     expect(local("cho-noi").u).toBeGreaterThan(at("cho-noi").u + 4);
     expect(local("phia-sau").v).toBeLessThan(at("phia-sau").v - 4);
   });

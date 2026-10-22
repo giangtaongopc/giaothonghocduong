@@ -5,7 +5,8 @@
 import { useId, type ReactNode } from "react";
 import { BIG_VEHICLES, zoneBounds, type BigVehicle, type BigVehicleId } from "../logic/bigVehicles";
 import { ZONE_IDS, ZONE_INFO, type ZoneId } from "../logic/blindZone";
-import { TRAILER_RECT, TRUCK } from "../logic/truck";
+// Thẻ "xe container" của trang Điểm mù: luôn kích thước container (không theo xe của màn chơi)
+import { CONTAINER as TRUCK, CONTAINER_TRAILER_RECT as TRAILER_RECT } from "../logic/heavy";
 import { VEHICLE_CONTENT } from "@/content/vehicleBlindSpots";
 
 interface Props {

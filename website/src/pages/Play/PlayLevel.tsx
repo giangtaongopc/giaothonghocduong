@@ -4,10 +4,13 @@ import { getLevel, LEVEL_GAMES } from "@/game/levels";
 import { LevelShell } from "@/game/LevelShell";
 import { Mascot } from "@/components/Mascot";
 import { HazardBar, LinkButton } from "@/components/ui";
+import { DEFAULT_HEAVY, useHeavy } from "@/game/logic/heavy";
 
 export default function PlayLevel() {
   const { levelId } = useParams();
   const level = getLevel(levelId);
+  // Xe lớn của màn: mặc định xe tải; "Đến trường" chạy trong mô phỏng giao thông còn dùng xe container
+  useHeavy(level?.id === "den-truong" ? "container" : DEFAULT_HEAVY);
   if (!level) return <Navigate to="/choi" replace />;
 
   const Game = LEVEL_GAMES[level.id];

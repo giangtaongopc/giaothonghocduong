@@ -6,6 +6,10 @@ import { describe, expect, it } from "vitest";
 import type { VehiclePose } from "../traffic/vehicle";
 import { blindZoneCells, isVisibleToDriver, motorbikePoints, motorbikeVisible } from "./driverView";
 import { TRUCK_CABIN } from "./truckCabin";
+import { setHeavy } from "../logic/heavy";
+
+// Các test này kiểm mô hình XE CONTAINER (vẫn là một lựa chọn; màn chơi mặc định xe tải – heavy.test.ts)
+setHeavy("container");
 
 const NORTH = Math.PI / 2;
 /** Cản trước tại (0, 0), chốt kéo lùi 5 m, rơ-moóc thẳng hàng. */

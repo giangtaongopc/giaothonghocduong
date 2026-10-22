@@ -10,7 +10,7 @@ import { lateralProfile } from "./laneChange";
 import { projectToLane, type LaneCoord, type LanePoint } from "./network";
 import { obbCorners, setObb } from "./obb";
 import { lookaheadFor, purePursuitSteer, stepArticulated, type ArticulatedParams, type ArticulatedState } from "./articulated";
-import { TRACTOR_RECT, TRAILER_RECT } from "../logic/truck";
+import { CONTAINER_TRACTOR_RECT as TRACTOR_RECT, CONTAINER_TRAILER_RECT as TRAILER_RECT } from "../logic/heavy";
 import { pathPoint, type Vehicle } from "./vehicle";
 
 const TRACTOR_HL = (TRACTOR_RECT.vMax - TRACTOR_RECT.vMin) / 2;

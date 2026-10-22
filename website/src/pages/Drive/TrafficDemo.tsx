@@ -21,6 +21,7 @@ import { runInvariantCheck, type InvariantReport } from "@/game/traffic/invarian
 import type { LightColor } from "@/game/traffic/signals";
 import { Button, Container, Notice, PageHeader } from "@/components/ui";
 import { DriveModeTabs } from "./DriveModes";
+import { useHeavy } from "@/game/logic/heavy";
 
 const SPEEDS = [1, 2, 4, 8] as const;
 const DEFAULT_SEED = 2026;
@@ -283,6 +284,8 @@ function TenMinuteCheck({ net, seed, density }: { net: Network; seed: number; de
 }
 
 export default function TrafficDemo() {
+  // Chế độ lái: mô phỏng giao thông dùng xe container (cabin, gương, thân xe khớp mô phỏng)
+  useHeavy("container");
   const [mapId, setMapId] = useState<MapId>("nga-tu");
   const net = useMemo(() => buildNetwork(MAPS[mapId].config), [mapId]);
   const [seed, setSeed] = useState(DEFAULT_SEED);

@@ -12,7 +12,7 @@
 // Kích thước lấy từ logic/truck.ts (cùng xe với trang chuyên đề – không lệch vùng mù).
 
 import { angleDiff } from "../logic/geometry";
-import { L1, L2, TRUCK } from "../logic/truck";
+import { CONTAINER as TRUCK, CONTAINER_L1 as L1, CONTAINER_L2 as L2 } from "../logic/heavy";
 
 const deg = (d: number) => (d * Math.PI) / 180;
 

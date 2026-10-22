@@ -45,6 +45,7 @@ import {
 } from "./driveShared";
 import { DriveResult } from "./DriveResult";
 import { DriveFallback } from "./DriveFallback";
+import { useHeavy } from "@/game/logic/heavy";
 
 /** Tự lái: tỉ lệ rẽ phải ở ngã tư khi lượt chơi không giao hướng (dự phòng – lượt chơi luôn giao hướng). */
 const AUTO_TURN_RIGHT = 0.6;
@@ -65,6 +66,8 @@ function blockText(r: LaneBlockReason, dir: "left" | "right"): string | null {
 }
 
 export default function DriveContainer() {
+  // Chế độ lái: mô phỏng giao thông dùng xe container (cabin, gương, thân xe khớp mô phỏng)
+  useHeavy("container");
   const [params] = useSearchParams();
   // Đổi key = chơi lại từ đầu, giữ nguyên cách chơi đã chọn
   const [game, setGame] = useState(() => ({ attempt: 0, auto: params.get("tu-lai") === "1" }));

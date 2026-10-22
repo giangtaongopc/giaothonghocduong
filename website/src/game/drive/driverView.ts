@@ -1,4 +1,4 @@
-// isVisibleToDriver – tài xế xe container có nhìn thấy một điểm không, tính THUẦN bằng hình học (đặc tả mục 5).
+// isVisibleToDriver – tài xế xe lớn (xe đang chọn – heavy.ts) có nhìn thấy một điểm không, tính THUẦN bằng hình học (đặc tả mục 5).
 // Không vẽ tay vùng mù: vùng mù là phần còn lại sau khi trừ mọi cách nhìn thấy:
 //  1. Nhìn trực tiếp: điểm nằm trong khung nhìn (frustum) camera chính VÀ tia mắt → điểm ra khỏi cabin qua
 //     phần kính: kính chắn gió phía trên mép táp-lô (nắp đầu xe che phía dưới), không trúng cột A; hoặc kính
@@ -10,6 +10,7 @@
 
 import * as THREE from "three";
 import { TRACTOR_RECT, TRAILER_RECT, TRUCK } from "../logic/truck";
+import { heavyVersion } from "../logic/heavy";
 import type { Vehicle, VehiclePose } from "../traffic/vehicle";
 import { insideMirror, makeMirrorCamera, type MirrorSpec } from "./mirrorRig";
 import { cabinFov, TRUCK_CABIN, type TruckCabinConfig } from "./truckCabin";
@@ -34,7 +35,7 @@ interface Rig {
   mirrors: { spec: MirrorSpec; cam: THREE.PerspectiveCamera }[];
 }
 
-const RIGS = new WeakMap<TruckCabinConfig, Rig>();
+const RIGS = new WeakMap<TruckCabinConfig, Rig & { ver: number }>();
 
 /** Camera chính (khung xe) ở tỉ lệ màn hình tham chiếu – cùng cách đặt camera với cảnh 3D. */
 export function cabinCamera(cfg: TruckCabinConfig, aspect: number, back = 0): THREE.PerspectiveCamera {
@@ -47,8 +48,10 @@ export function cabinCamera(cfg: TruckCabinConfig, aspect: number, back = 0): TH
 
 function rigOf(cfg: TruckCabinConfig): Rig {
   let r = RIGS.get(cfg);
-  if (!r) {
+  // cabin của xe đang chọn được sửa tại chỗ khi đổi xe → so phiên bản để dựng lại camera
+  if (!r || r.ver !== heavyVersion()) {
     r = {
+      ver: heavyVersion(),
       main: cabinCamera(cfg, cfg.refAspect),
       mirrors: cfg.mirrors.map((spec) => ({ spec, cam: makeMirrorCamera(spec, cfg.eye) })),
     };
@@ -120,9 +123,10 @@ export function throughGlass(cfg: TruckCabinConfig, p: THREE.Vector3, eye = cfg.
 }
 
 // Hộp thân xe (mặt bằng): đầu kéo gốc cản trước, rơ-moóc gốc chốt kéo – giống OBB của mô phỏng
-const TRACTOR_HL = (TRACTOR_RECT.vMax - TRACTOR_RECT.vMin) / 2;
-const TRAILER_HL = (TRAILER_RECT.vMax - TRAILER_RECT.vMin) / 2;
-const TRAILER_CENTER = (TRAILER_RECT.vMax + TRAILER_RECT.vMin) / 2;
+// (xe đang chọn – đọc mỗi lần tính vì đổi được xe)
+const tractorHL = () => (TRACTOR_RECT.vMax - TRACTOR_RECT.vMin) / 2;
+const trailerHL = () => (TRAILER_RECT.vMax - TRAILER_RECT.vMin) / 2;
+const trailerCenter = () => (TRAILER_RECT.vMax + TRAILER_RECT.vMin) / 2;
 
 /**
  * Đoạn thẳng (ax, ay, az) → (bx, by, bz) (thế giới) có xuyên qua hộp đứng tâm (cx, cy), hướng h, nửa dài hl,
@@ -182,12 +186,13 @@ function bodyBlocks(cfg: TruckCabinConfig, mirror: MirrorSpec, p: WorldPoint, po
   const ax = pose.x + fy * mx - fx * mz;
   const ay = pose.y - fx * mx - fy * mz;
   const hw = TRUCK.width / 2;
+  const TRACTOR_HL = tractorHL();
   const tcx = pose.x - fx * TRACTOR_HL;
   const tcy = pose.y - fy * TRACTOR_HL;
   if (segmentHitsBox(ax, ay, my, p.x, p.y, p.z, tcx, tcy, pose.h, TRACTOR_HL, hw, cfg.body.bottom, cfg.body.tractorTop)) return true;
-  const rcx = pose.kx + Math.cos(pose.th) * TRAILER_CENTER;
-  const rcy = pose.ky + Math.sin(pose.th) * TRAILER_CENTER;
-  return segmentHitsBox(ax, ay, my, p.x, p.y, p.z, rcx, rcy, pose.th, TRAILER_HL, hw, cfg.body.bottom, cfg.body.trailerTop);
+  const rcx = pose.kx + Math.cos(pose.th) * trailerCenter();
+  const rcy = pose.ky + Math.sin(pose.th) * trailerCenter();
+  return segmentHitsBox(ax, ay, my, p.x, p.y, p.z, rcx, rcy, pose.th, trailerHL(), hw, cfg.body.bottom, cfg.body.trailerTop);
 }
 
 /**
@@ -350,6 +355,7 @@ export function blindZoneCells(
   const tf = Math.cos(p.th);
   const ts = Math.sin(p.th);
   const hw = TRUCK.width / 2 + 0.4;
+  const TRACTOR_HL = tractorHL();
   const out: BlindCell[] = [];
   for (let fwd = f0 + cell / 2; fwd < f1; fwd += cell) {
     for (let lat = l0 + cell / 2; lat < l1; lat += cell) {

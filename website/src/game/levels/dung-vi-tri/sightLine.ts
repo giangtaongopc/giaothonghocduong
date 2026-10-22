@@ -1,11 +1,11 @@
-// Tia nhìn của tài xế xe container lướt sát mép dưới kính chắn gió: từ mắt tài xế (ghế lái bên trái), qua mép táp-lô,
+// Tia nhìn của tài xế xe lớn (xe đang chọn – heavy.ts) lướt sát mép dưới kính chắn gió: từ mắt tài xế (ghế lái bên trái), qua mép táp-lô,
 // chạm mặt đường ở `frontHiddenDistance(…, 0)` trước cản trước. Mọi thứ THẤP hơn tia này đều bị đầu xe che – vì vậy
 // bạn chen sát mũi xe không được thấy, còn bạn đứng xa phía trước thì thấy. Cùng phép tính tam giác đồng dạng với phần
 // "Thử tính" trên trang Điểm mù (bigVehicles.ts).
 
 import { RIDER_TOP } from "../../drive/rider";
 import { TRUCK_CABIN } from "../../drive/truckCabin";
-import { BIG_VEHICLES, frontHiddenDistance } from "../../logic/bigVehicles";
+import { frontHiddenDistance } from "../../logic/bigVehicles";
 import { toWorld } from "../../logic/geometry";
 import { slotRelation, type MapPoint } from "./camera";
 import type { PreparedScenario } from "./logic";
@@ -14,10 +14,15 @@ import type { PreparedScenario } from "./logic";
 export const HELMET_TOP = RIDER_TOP;
 const RIDER_BACK = 0.12;
 
-const V = BIG_VEHICLES.container;
+/** Mắt tài xế + mép kính của xe đang chọn – lấy từ cabin (cùng số với ghế tài xế). */
+const cab = () => ({
+  eye: { h: TRUCK_CABIN.eye[1], back: TRUCK_CABIN.eye[2] },
+  glass: { h: TRUCK_CABIN.dashY, back: TRUCK_CABIN.cab.front },
+});
 
 /** Độ cao (m) của tia nhìn sát mép kính tại điểm cách cản trước `ahead` mét về phía trước. */
 export function rayHeight(ahead: number): number {
+  const V = cab();
   const slope = (V.eye.h - V.glass.h) / (V.eye.back - V.glass.back);
   return V.eye.h - slope * (ahead + V.eye.back);
 }
@@ -37,6 +42,7 @@ export function frontSightLine(p: PreparedScenario, slotId: string): SightLine |
   const slot = p.scenario.slots.find((s) => s.id === slotId);
   if (!slot || slotRelation(slot.at).side !== "front") return null;
   const front = p.scenario.front;
+  const V = cab();
   const reach = frontHiddenDistance(V, 0);
   const at = (u: number, v: number, h: number): MapPoint => ({ ...toWorld({ u, v }, front), h });
   const u = slot.at.u;

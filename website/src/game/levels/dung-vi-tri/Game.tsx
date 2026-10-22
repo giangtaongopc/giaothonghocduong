@@ -73,10 +73,10 @@ function viewTab(on: boolean) {
 }
 
 const SIGNAL_TEXT = {
-  right: "Đèn xanh! Xe container bắt đầu rẽ phải…",
-  left: "Đèn xanh! Xe container bắt đầu rẽ trái…",
-  none: "Đèn xanh! Xe container bắt đầu chạy thẳng…",
-  reverse: "Xe container đang lùi…",
+  right: "Đèn xanh! Xe tải bắt đầu rẽ phải…",
+  left: "Đèn xanh! Xe tải bắt đầu rẽ trái…",
+  none: "Đèn xanh! Xe tải bắt đầu chạy thẳng…",
+  reverse: "Xe tải đang lùi…",
 };
 
 export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) {
@@ -403,7 +403,7 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
         {state.phase === "animating" && (
           <div className="mt-2 flex flex-col gap-3">
             <p className="text-lg font-bold">{SIGNAL_TEXT[scenario.signal]}</p>
-            <p className="text-muted">Vùng đỏ là nơi tài xế không nhìn thấy. Xem xe container có đi qua chỗ bạn không!</p>
+            <p className="text-muted">Vùng đỏ là nơi tài xế không nhìn thấy. Xem xe tải có đi qua chỗ bạn không!</p>
             <Button variant="secondary" onClick={() => (skipRef.current = true)}>
               <FastForward className="size-5" aria-hidden /> Tua nhanh
             </Button>

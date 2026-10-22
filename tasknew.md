@@ -1,3 +1,21 @@
+# ▶ ĐANG LÀM (GẤP, trong tuần – từ 22/10): XE TẢI MẶC ĐỊNH THAY CONTAINER + NHIỀU LOẠI XE
+Bạn chốt 22/10: container không vào khu trường học / thành phố → mặc định XE TẢI ở mọi màn; chọn được: xe tải, xe bồn, xe trộn bê tông, xe buýt, xe khách du lịch / giường nằm, container (để cuối). Học từ https://soter.wpsila.com/: tên tình huống bắt tai (Rẽ phải tử thần, Tạt đầu xe, Bám đuôi, Chen đầu xe, Lùi xe), ▶ Chạy mô phỏng ở ngã tư, gương lồi đầu xe, khung Mô tả / Bài học.
+- [ ] B1. Đổi container → xe tải toàn web (Ngồi ghế tài xế, Đặt đúng vị trí, Đến trường, chế độ Lái xe, demo) – ĐANG LÀM
+- [ ] B2. Chọn loại xe (6 loại) ở các màn; mỗi xe cabin / gương / thân xe riêng, tầm nhìn tính lại + test
+- [ ] B3. Tên tình huống mới + thêm "Chen đầu xe", gương lồi đầu xe, ▶ Chạy mô phỏng ở ngã tư + khung thông tin kiểu soter
+
+# ⏸ TẠM DỪNG 22/10 – SA HÌNH A1 THI NHIỀU NGƯỜI (làm tiếp khi bạn nhắn)
+Đã chốt (22/10): mỗi người SÂN RIÊNG + thấy xe người khác MỜ; xuất phát LẦN LƯỢT theo số báo danh; tối đa 40 / phòng; 2 loại phòng: **phòng thi thử** (ai cũng tạo, vào bằng QR / mã / link, không bắt đăng nhập) và **phòng thi đấu** (gắn chế độ Thi đấu, có mã như phần câu hỏi).
+- [x] SQL 029 (lưu kết quả Sa hình theo tài khoản, lịch sử học sinh, /admin → Sa hình A1) – bạn ĐÃ CHẠY 22/10 (Claude kiểm: có bảng).
+- [x] Màn hình giám khảo 1 máy (/sa-hinh-a1/giam-khao, 1e6619d) – bạn khen.
+- [x] **GĐ1a phòng thi thử LÊN WEB (cf8fa54)**: /sa-hinh-a1/phong (tạo / vào), màn giám khảo /sa-hinh-a1/phong/:id/giam-khao (QR, Bắt đầu, bảng SBD, loa mời xuất phát + đọc kết quả), máy thí sinh /sa-hinh-a1/p/:id.
+- [ ] **VIỆC CỦA BẠN: chạy SQL `website/supabase/migrations/030_sa_hinh_rooms.sql`** (Claude chạy thử đạt) → thử 2–3 máy (1 máy giám khảo) → báo lỗi / duyệt.
+- [ ] GĐ1b: bóng mờ xe khác + bản đồ nhiều xe trực tiếp trên màn chiếu (thí sinh đang chạy gửi vị trí ~2 lần/giây tới giám khảo, giám khảo phát gộp ~1 lần/giây – vừa giới hạn Realtime gói miễn phí 100 tin/giây).
+- [ ] GĐ2: trang công khai cho người xem (bản đồ từ trên + thông báo xe nào đậu / rớt, chỉ SBD + số xe, không tên).
+- [ ] GĐ3: ghép Sa hình thành một phần thi trong chế độ Thi đấu.
+- [ ] GĐ4: máy chủ chấm lại chuỗi lệnh (chống gian lận) – cần trước khi trao giải.
+- Ghi chú: tạo phòng Sa hình chưa có Turnstile (chỉ giới hạn theo máy + IP).
+
 # VIỆC CẦN LÀM TIẾP (cập nhật tối 18/10/2026)
 
 ## ▶ BẮT ĐẦU TỪ ĐÂY

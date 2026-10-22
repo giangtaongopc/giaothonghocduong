@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { NORTH, toWorld } from "./geometry";
 import { zonesAt } from "./blindZone";
 import { truckFromFront } from "./truck";
+import { setHeavy } from "./heavy";
+
+// Các test này kiểm mô hình XE CONTAINER (vẫn là một lựa chọn; màn chơi mặc định xe tải – heavy.test.ts)
+setHeavy("container");
 
 const front = { x: 0, y: 0, theta: NORTH };
 const truck = truckFromFront(front);

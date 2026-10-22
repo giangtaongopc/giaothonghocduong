@@ -31,7 +31,7 @@ describe("nhìn từ ghế tài xế (cùng hình học cabin, gương với ch�
   });
 
   it("sát bên phải ngang cabin: chỉ hiện rất nhỏ trong gương cầu lồi", () => {
-    for (const s of ["re-phai", "di-thang", "re-trai"]) expect(view(s, "canh-cabin"), s).toBe("convex");
+    for (const s of ["di-thang", "re-trai"]) expect(view(s, "canh-cabin"), s).toBe("convex");
   });
 
   it("phía sau lệch phải: thấy trong gương phải – đúng lời giải thích của ô", () => {

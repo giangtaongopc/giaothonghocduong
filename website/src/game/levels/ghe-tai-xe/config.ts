@@ -1,13 +1,18 @@
-// Màn 1 – "Ngồi ghế tài xế". Bạn ngồi đúng chỗ mắt tài xế xe container, nhìn qua kính chắn gió và 3 gương, chạm vào
+// Màn 1 – "Ngồi ghế tài xế". Bạn ngồi đúng chỗ mắt tài xế xe tải, nhìn qua kính chắn gió và 3 gương, chạm vào
 // mọi xe máy thấy được; rồi xem từ trên cao: xe nào nằm ở chỗ tài xế KHÔNG THỂ thấy dù đã nhìn kỹ.
 // Xe nào thấy / không thấy KHÔNG ghi tay: tính bằng đúng hình học cabin + gương đang vẽ (drive/driverView.ts) –
 // unit test giữ cho thiết kế từng tình huống khớp với phép tính.
 // id, maxScore, minDurationSec, maxDurationSec PHẢI khớp bảng public.levels.
 
 import { NORTH, type Pose } from "../../logic/geometry";
-import { arc, straight, type Segment } from "../../logic/truck";
+import { toWorld } from "../../logic/geometry";
+import { TRUCK, TRAILER_RECT, arc, simulate, stateAt, straight, trailerFrame, truckFromFront, type Segment } from "../../logic/truck";
 import { NB_TURN_FROM_Y, NB_WAIT, NORTHBOUND } from "../../logic/world";
 import type { LevelConfig } from "../types";
+import { DEFAULT_HEAVY, setHeavy } from "../../logic/heavy";
+
+// Vị trí trong cấu hình tính theo XE TẢI (xe mặc định) – kể cả khi trang trước đó đang dùng xe container
+setHeavy(DEFAULT_HEAVY);
 
 export const LEVEL: LevelConfig = {
   id: "ghe-tai-xe",
@@ -21,7 +26,7 @@ export const LEVEL: LevelConfig = {
   maxDurationSec: 600,
   status: "open",
   howTo: [
-    "Bạn ngồi ghế tài xế xe container, sắp cho xe chạy.",
+    "Bạn ngồi ghế tài xế xe tải, sắp cho xe chạy.",
     "Nhìn qua kính và cả 3 gương, chạm vào mọi xe máy bạn thấy. Mỗi xe +10 điểm.",
     "Sau đó xem từ trên cao: có bao nhiêu xe bạn đã không thể thấy?",
   ],
@@ -33,7 +38,7 @@ export const LEVEL: LevelConfig = {
   ],
   quiz: [
     {
-      q: "Ngồi ghế tài xế xe container, vì sao bạn KHÔNG thấy xe máy dừng sát ngay trước mũi xe?",
+      q: "Ngồi ghế tài xế xe tải, vì sao bạn KHÔNG thấy xe máy dừng sát ngay trước mũi xe?",
       options: [
         "Vì cabin rất cao, táp-lô che khuất phần đường ngay trước mũi xe",
         "Vì kính chắn gió bị bẩn",
@@ -57,7 +62,7 @@ export const LEVEL: LevelConfig = {
         "Gương cầu lồi thấy được rộng, nhưng xe máy hiện trong đó nhỏ xíu. Tài xế liếc nhanh rất dễ không nhận ra – đừng bao giờ dừng sát hông phải xe lớn.",
     },
     {
-      q: "Đi xe đạp điện gần xe container, cách nào giúp bạn biết tài xế có thấy mình không?",
+      q: "Đi xe đạp điện gần xe tải, cách nào giúp bạn biết tài xế có thấy mình không?",
       options: [
         "Nếu mình nhìn thấy mặt tài xế (qua kính hoặc trong gương) thì tài xế mới có thể thấy mình",
         "Nếu mình nghe tiếng xe thì tài xế cũng thấy mình",
@@ -94,7 +99,7 @@ export const LEVEL: LevelConfig = {
   },
 };
 
-/** Một xe máy (xe đạp điện + bạn học sinh) quanh xe container. */
+/** Một xe máy (xe đạp điện + bạn học sinh) quanh xe tải. */
 export interface BikeSpec {
   id: string;
   /** Tâm xe (m, x hướng Đông, y hướng Bắc) và hướng xe (rad, Bắc = π/2). */
@@ -124,14 +129,23 @@ export interface RoundSpec {
   takeaway: string;
 }
 
-/** Chỗ xe container dừng chờ đèn: cách đuôi xe đạp điện ở vạch 3,5 m (world.ts NB_WAIT). */
+/** Chỗ xe tải dừng chờ đèn: cách đuôi xe đạp điện ở vạch 3,5 m (world.ts NB_WAIT). */
 const WAITING: Pose = { x: NORTHBOUND.carLaneX, y: NB_WAIT.bigFrontY, theta: NORTH };
 const SOUTH = -NORTH;
 /** Xe đạp điện dừng sát mũi xe đang chờ: đuôi xe chỉ cách cản trước vài phân (v tính từ cản trước). */
 const NOSE_V = 0.95;
-/** Đuôi thùng xe đang chờ đèn (y): cản trước lùi 16 m. */
-const WAITING_REAR_Y = WAITING.y - 16;
+/** Đuôi thùng xe đang chờ đèn (y): cản trước lùi đúng chiều dài xe đang chọn (xe tải 8,6 m, container 16 m). */
+const WAITING_REAR_Y = WAITING.y - TRUCK.length;
 const REVERSE_FRONT: Pose = { x: NORTHBOUND.bikeLaneX, y: -40, theta: NORTH };
+
+/** Đang rẽ phải: đường đi + quãng đã đi; bạn "sau đuôi" đặt trên trục thùng, sau đuôi thùng 3,3 m (tính theo xe đang chọn). */
+const TURN_PATH: Segment[] = [straight(NB_TURN_FROM_Y - WAITING.y), arc("right", 14.75, 90), straight(8)];
+const TURN_AT = 11;
+const TURN_TAIL = (() => {
+  const s = stateAt(simulate(truckFromFront(WAITING), TURN_PATH), TURN_AT);
+  const p = toWorld({ u: 0, v: TRAILER_RECT.vMin - 3.3 }, trailerFrame(s));
+  return { x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100 };
+})();
 
 export const ROUNDS: RoundSpec[] = [
   {
@@ -175,8 +189,8 @@ export const ROUNDS: RoundSpec[] = [
     signal: "right",
     light: "green",
     front: WAITING,
-    path: [straight(NB_TURN_FROM_Y - WAITING.y), arc("right", 14.75, 90), straight(8)],
-    at: 11,
+    path: TURN_PATH,
+    at: TURN_AT,
     bikes: [
       { id: "trong-cua", x: 6.2, y: -12.5, theta: NORTH, color: "#21A0C9", helmet: "#FFFFFF" },
       { id: "lan-xe-may", x: 5.6, y: -21, theta: NORTH, color: "#2BA84A", helmet: "#FFC20E" },
@@ -192,9 +206,8 @@ export const ROUNDS: RoundSpec[] = [
       },
       {
         id: "sau-duoi",
-        // Trên trục thùng xe (thùng đang lệch 6° về phía Đông), sau đuôi thùng gần 4 m
-        x: 1.45,
-        y: -25.5,
+        // Trên trục thùng xe (đang rẽ – thùng xoay theo), sau đuôi thùng ~3,3 m
+        ...TURN_TAIL,
         theta: NORTH,
         color: "#1F2A44",
         helmet: "#E5383B",
@@ -212,13 +225,13 @@ export const ROUNDS: RoundSpec[] = [
     light: "off",
     front: REVERSE_FRONT,
     bikes: [
-      { id: "sau-trai", x: 2.5, y: REVERSE_FRONT.y - 20.5, theta: NORTH, color: "#8E44AD", helmet: "#FFFFFF" },
+      { id: "sau-trai", x: 2.5, y: REVERSE_FRONT.y - TRUCK.length - 4.5, theta: NORTH, color: "#8E44AD", helmet: "#FFFFFF" },
       { id: "ben-trai-thung", x: 1.6, y: REVERSE_FRONT.y - 12, theta: NORTH, color: "#F28C28", helmet: "#FFC20E" },
       { id: "phia-truoc", x: REVERSE_FRONT.x, y: REVERSE_FRONT.y + 7, theta: NORTH, color: "#21A0C9", helmet: "#E5383B" },
       {
         id: "sau-duoi",
         x: REVERSE_FRONT.x,
-        y: REVERSE_FRONT.y - 18.5,
+        y: REVERSE_FRONT.y - TRUCK.length - 2.5,
         theta: NORTH,
         color: "#E5383B",
         helmet: "#FFC20E",

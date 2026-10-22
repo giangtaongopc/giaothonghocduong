@@ -1,7 +1,7 @@
 // Kích thước và thông số lái theo loại xe. Đây là THÔNG SỐ TRÒ CHƠI (chỉnh cho cảm giác hợp lý),
 // không phải trích dẫn quy định pháp luật về tốc độ hay khoảng cách.
 
-import { L2, TRUCK } from "../logic/truck";
+import { CONTAINER as TRUCK, CONTAINER_L2 as L2 } from "../logic/heavy";
 import type { VehicleType } from "./types";
 
 /** Tham số Intelligent Driver Model. */

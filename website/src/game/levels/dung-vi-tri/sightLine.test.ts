@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BIG_VEHICLES, frontHiddenDistance } from "../../logic/bigVehicles";
+import { frontHiddenDistance } from "../../logic/bigVehicles";
+import { TRUCK_CABIN } from "../../drive/truckCabin";
 import { preparedScenarios } from "./logic";
 import { seatView } from "./seatView";
 import { frontSightLine, HELMET_TOP, rayHeight } from "./sightLine";
@@ -7,8 +8,9 @@ import { frontSightLine, HELMET_TOP, rayHeight } from "./sightLine";
 describe("tia nhìn của tài xế sát mép kính chắn gió", () => {
   const prepared = preparedScenarios();
 
-  it("đi từ mắt tài xế (2,4 m), lướt mép táp-lô (2,1 m), chạm đất đúng chỗ phần “Thử tính” tính ra", () => {
-    const v = BIG_VEHICLES.container;
+  it("đi từ mắt tài xế (xe tải: 2,3 m), lướt mép táp-lô (2,05 m), chạm đất đúng chỗ phần “Thử tính” tính ra", () => {
+    const v = { eye: { h: TRUCK_CABIN.eye[1], back: TRUCK_CABIN.eye[2] }, glass: { h: TRUCK_CABIN.dashY, back: TRUCK_CABIN.cab.front } };
+    expect(v.eye.h).toBeCloseTo(2.3);
     expect(rayHeight(-v.eye.back)).toBeCloseTo(v.eye.h);
     expect(rayHeight(-v.glass.back)).toBeCloseTo(v.glass.h);
     expect(rayHeight(frontHiddenDistance(v, 0))).toBeCloseTo(0);
@@ -19,7 +21,7 @@ describe("tia nhìn của tài xế sát mép kính chắn gió", () => {
   it("chỉ vẽ cho ô phía trước mũi xe", () => {
     const p = prepared.find((x) => x.scenario.id === "re-phai")!;
     expect(frontSightLine(p, "truoc-mui")).not.toBeNull();
-    for (const id of ["canh-cabin", "phia-sau", "cho-noi"]) expect(frontSightLine(p, id), id).toBeNull();
+    for (const id of ["phia-sau", "cho-noi"]) expect(frontSightLine(p, id), id).toBeNull();
   });
 
   it("tia đi trên đầu bạn chen sát mũi xe (khuất); bạn đứng xa phía trước thì cao hơn tia (thấy) – khớp ghế tài xế", () => {

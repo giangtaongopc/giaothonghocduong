@@ -3,9 +3,13 @@
 // id, maxScore, minDurationSec, maxDurationSec PHẢI khớp bảng public.levels.
 
 import { NORTH, type Local, type Pose } from "../../logic/geometry";
-import { arc, straight, type Segment } from "../../logic/truck";
+import { TRUCK, arc, straight, type Segment } from "../../logic/truck";
 import { NB_LEFT_TURN_FROM_Y, NB_TURN_FROM_Y, NB_WAIT, NORTHBOUND } from "../../logic/world";
 import type { LevelConfig } from "../types";
+import { DEFAULT_HEAVY, setHeavy } from "../../logic/heavy";
+
+// Vị trí trong cấu hình tính theo XE TẢI (xe mặc định) – kể cả khi trang trước đó đang dùng xe container
+setHeavy(DEFAULT_HEAVY);
 
 export const LEVEL: LevelConfig = {
   id: "dung-vi-tri",
@@ -19,13 +23,13 @@ export const LEVEL: LevelConfig = {
   maxDurationSec: 600,
   status: "open",
   howTo: [
-    "Đọc tình huống: xe container sắp làm gì?",
+    "Đọc tình huống: xe tải sắp làm gì?",
     "Chạm vào một vị trí để dừng xe đạp điện của bạn.",
     "Bấm “Xác nhận” và xem chuyện gì xảy ra khi đèn xanh.",
   ],
   quiz: [
     {
-      q: "Xe container bật xi nhan phải ở ngã tư. Bạn đang ở ngay bên phải xe. Bạn nên làm gì?",
+      q: "Xe tải bật xi nhan phải ở ngã tư. Bạn đang ở ngay bên phải xe. Bạn nên làm gì?",
       options: [
         "Đi song song cùng xe để rẽ cho nhanh",
         "Dừng lại, lùi về phía sau, chờ xe rẽ xong",
@@ -78,7 +82,7 @@ export interface Slot {
   label: string;
   /** Nhãn rất ngắn cho nút chọn trên điện thoại. */
   short: string;
-  /** Vị trí so với cản trước của xe container (u sang phải, v về phía trước). */
+  /** Vị trí so với cản trước của xe tải (u sang phải, v về phía trước). */
   at: Local;
   /** Nhận xét riêng cho vị trí này, hiện sau khi xem kết quả. */
   note: string;
@@ -100,7 +104,7 @@ export interface Scenario {
 }
 
 /**
- * Xe container dừng chờ đèn cách xa vạch dừng: xe đạp điện dừng ở vạch nằm ngoài vùng mù phía trước, tài xế nhìn thấy
+ * Xe tải dừng chờ đèn cách xa vạch dừng: xe đạp điện dừng ở vạch nằm ngoài vùng mù phía trước, tài xế nhìn thấy
  * (world.ts NB_WAIT).
  */
 const WAITING: Pose = { x: NORTHBOUND.carLaneX, y: NB_WAIT.bigFrontY, theta: NORTH };
@@ -112,27 +116,44 @@ const AT_LINE_V = NB_WAIT.bikeY - WAITING.y;
  * tài xế – test seatView kiểm tra mũ khuất hẳn.
  */
 const SQUEEZE_V = 0.95;
+/** Chiều dài xe đang chọn (xe tải 8,6 m / container 16 m) – các ô sau đuôi xe tính theo đuôi xe. */
+const L = TRUCK.length;
+
+/**
+ * Rẽ phải: chỗ bị thân xe quét khác nhau theo loại xe (test kiểm tra). Container: rơ-moóc gập, thùng cắt vào trong cua
+ * quét chỗ sát bên phải cabin. Xe tải thân liền: cabin đã chạy qua trước khi vào cua, thùng cắt vào ít – chỗ bị quét là
+ * phía trước bên phải, sát đầu xe (bạn chen lên góc cua).
+ */
+const RIGHT_TURN_SWEPT: Slot = TRUCK.articulated
+  ? {
+      id: "canh-cabin",
+      label: "Sát bên phải, ngang cabin",
+      short: "Sát phải, ngang cabin",
+      // Xe chờ cách xa góc cua nên chỉ chỗ sát thân xe mới bị thùng xe quét (test kiểm tra)
+      at: { u: 2.2, v: -0.8 },
+      note: "Khi xe rẽ phải, thùng xe đi lệch vào phía trong và quét qua đúng chỗ này.",
+    }
+  : {
+      id: "truoc-phai-sat",
+      label: "Chen lên phía trước bên phải, sát đầu xe",
+      short: "Trước bên phải, sát đầu xe",
+      at: { u: 2.0, v: 3.0 },
+      note: "Đèn xanh, xe tải ôm cua sang phải – đầu xe và thùng xe đi qua đúng chỗ bạn đứng. Đây là cái bẫy “rẽ phải tử thần”.",
+    };
 
 export const SCENARIOS: Scenario[] = [
   {
     id: "re-phai",
-    title: "Xe container rẽ phải",
+    title: "Xe tải rẽ phải",
     prompt:
-      "Đèn đỏ. Xe container phía trước bật xi nhan phải, chuẩn bị rẽ phải. Bạn đi xe đạp điện tới sau. Bạn dừng chờ ở đâu?",
+      "Đèn đỏ. Xe tải phía trước bật xi nhan phải, chuẩn bị rẽ phải. Bạn đi xe đạp điện tới sau. Bạn dừng chờ ở đâu?",
     signal: "right",
     trafficLight: true,
     front: WAITING,
     // Đi thẳng tới sát vạch dừng rồi mới đánh lái (khúc cua đã thử không leo lề)
     path: [straight(NB_TURN_FROM_Y - WAITING.y), arc("right", 14.75, 90), straight(8)],
     slots: [
-      {
-        id: "canh-cabin",
-        label: "Sát bên phải, ngang cabin",
-        short: "Sát phải, ngang cabin",
-        // Xe chờ cách xa góc cua nên chỉ chỗ sát thân xe mới bị thùng xe quét (test kiểm tra)
-        at: { u: 2.2, v: -0.8 },
-        note: "Khi xe rẽ phải, thùng xe đi lệch vào phía trong và quét qua đúng chỗ này.",
-      },
+      RIGHT_TURN_SWEPT,
       {
         id: "truoc-mui",
         label: "Chen vào sát trước mũi xe",
@@ -144,15 +165,17 @@ export const SCENARIOS: Scenario[] = [
         id: "phia-sau",
         label: "Phía sau xe, lệch phải, cách đuôi xe vài mét",
         short: "Phía sau, lệch phải",
-        at: { u: 3.5, v: -21 },
+        at: { u: 3.5, v: -(L + 5) },
         note: "Tài xế thấy bạn qua gương phải và thùng xe không quét tới. Chờ xe rẽ xong rồi hãy đi.",
       },
       {
         id: "cho-noi",
-        label: "Bên phải, ngang chỗ nối đầu kéo với thùng",
-        short: "Phải, ngang chỗ nối",
+        label: TRUCK.articulated ? "Bên phải, ngang chỗ nối đầu kéo với thùng" : "Bên phải, sát đầu thùng xe",
+        short: TRUCK.articulated ? "Phải, ngang chỗ nối" : "Phải, sát đầu thùng",
         at: { u: 1.8, v: -3.0 },
-        note: "Bạn đứng sát thành thùng xe: tài xế có thể thấy bạn trong gương, nhưng khi xe rẽ phải, thùng xe cắt vào phía trong và quét qua đúng chỗ này – không kịp tránh.",
+        note: TRUCK.articulated
+          ? "Bạn đứng sát thành thùng xe: tài xế có thể thấy bạn trong gương, nhưng khi xe rẽ phải, thùng xe cắt vào phía trong và quét qua đúng chỗ này – không kịp tránh."
+          : "Tài xế có thể thấy bạn trong gương phải, nhưng bạn đứng sát thành thùng: xe rẽ phải, thùng xe ôm vào phía trong ép về phía bạn – không còn đường thoát.",
       },
     ],
     expectSafe: ["phia-sau"],
@@ -160,9 +183,9 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "di-thang",
-    title: "Xe container đi thẳng",
+    title: "Xe tải đi thẳng",
     prompt:
-      "Đèn đỏ. Xe container phía trước không bật xi nhan – khi đèn xanh xe sẽ đi thẳng. Bạn dừng chờ ở đâu?",
+      "Đèn đỏ. Xe tải phía trước không bật xi nhan – khi đèn xanh xe sẽ đi thẳng. Bạn dừng chờ ở đâu?",
     signal: "none",
     trafficLight: true,
     front: WAITING,
@@ -173,14 +196,14 @@ export const SCENARIOS: Scenario[] = [
         id: "sat-duoi",
         label: "Sát ngay đuôi xe",
         short: "Sát đuôi xe",
-        at: { u: 0, v: -17.5 },
+        at: { u: 0, v: -(L + 1.5) },
         note: "Thùng xe che kín, tài xế không thể thấy bạn. Nếu xe lùi hay phanh gấp, bạn không kịp tránh.",
       },
       {
         id: "phia-sau-phai",
         label: "Phía sau, lệch phải, cách đuôi xe vài mét",
         short: "Phía sau, lệch phải",
-        at: { u: 3.5, v: -20.5 },
+        at: { u: 3.5, v: -(L + 4.5) },
         note: "Vị trí này tài xế nhìn thấy qua gương, và bạn có khoảng trống để xử lý.",
       },
       {
@@ -203,9 +226,9 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "re-trai",
-    title: "Xe container rẽ trái",
+    title: "Xe tải rẽ trái",
     prompt:
-      "Xe container dừng cách vạch một đoạn, bật xi nhan trái để rẽ trái. Bạn muốn đi thẳng. Bạn dừng chờ ở đâu?",
+      "Xe tải dừng cách vạch một đoạn, bật xi nhan trái để rẽ trái. Bạn muốn đi thẳng. Bạn dừng chờ ở đâu?",
     signal: "left",
     trafficLight: true,
     front: WAITING,
@@ -230,7 +253,7 @@ export const SCENARIOS: Scenario[] = [
         id: "sat-duoi",
         label: "Sát ngay đuôi xe",
         short: "Sát đuôi xe",
-        at: { u: 0, v: -17.5 },
+        at: { u: 0, v: -(L + 1.5) },
         note: "Thùng xe che kín phía sau, tài xế không thấy bạn.",
       },
       {
@@ -247,9 +270,9 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "lui-xe",
-    title: "Xe container lùi",
+    title: "Xe tải lùi",
     prompt:
-      "Xe container dừng sát lề, bật đèn lùi và kêu “tít tít” – xe chuẩn bị lùi lại. Bạn đang đi tới gần. Bạn dừng chờ ở đâu?",
+      "Xe tải dừng sát lề, bật đèn lùi và kêu “tít tít” – xe chuẩn bị lùi lại. Bạn đang đi tới gần. Bạn dừng chờ ở đâu?",
     signal: "reverse",
     trafficLight: false,
     front: { x: NORTHBOUND.bikeLaneX, y: -40, theta: NORTH },
@@ -266,7 +289,7 @@ export const SCENARIOS: Scenario[] = [
         id: "sat-duoi",
         label: "Phía sau đuôi xe, cách 3 mét",
         short: "Sau đuôi, cách 3 m",
-        at: { u: 0, v: -19 },
+        at: { u: 0, v: -(L + 3) },
         note: "Xe lùi đúng vào chỗ bạn, và tài xế không thể thấy bạn sau thùng xe.",
       },
       {
@@ -280,7 +303,8 @@ export const SCENARIOS: Scenario[] = [
         id: "ben-trai",
         label: "Bên trái, ngang thùng xe",
         short: "Trái, ngang thùng",
-        at: { u: -2.0, v: -7 },
+        // ngang giữa thùng (trong vùng mù bên trái của xe đang chọn)
+        at: { u: -2.0, v: TRUCK.articulated ? -7 : -4.5 },
         note: "Bạn đứng sát thùng xe đang lùi: đuôi xe có thể chao về phía bạn. Tài xế phải nhìn nhiều phía khi lùi nên rất dễ bỏ sót bạn trong gương.",
       },
     ],
