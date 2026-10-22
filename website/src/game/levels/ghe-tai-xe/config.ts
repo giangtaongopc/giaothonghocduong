@@ -27,7 +27,7 @@ export const LEVEL: LevelConfig = {
   status: "open",
   howTo: [
     "Bạn ngồi ghế tài xế xe tải, sắp cho xe chạy.",
-    "Nhìn qua kính và cả 3 gương, chạm vào mọi xe máy bạn thấy. Mỗi xe +10 điểm.",
+    "Nhìn qua kính và cả 3 gương, chạm vào mọi xe máy bạn thấy. Mỗi xe +5 điểm – 5 tình huống.",
     "Sau đó xem từ trên cao: có bao nhiêu xe bạn đã không thể thấy?",
   ],
   starMessages: [
@@ -137,6 +137,8 @@ const NOSE_V = 0.95;
 /** Đuôi thùng xe đang chờ đèn (y): cản trước lùi đúng chiều dài xe đang chọn (xe tải 8,6 m, container 16 m). */
 const WAITING_REAR_Y = WAITING.y - TRUCK.length;
 const REVERSE_FRONT: Pose = { x: NORTHBOUND.bikeLaneX, y: -40, theta: NORTH };
+/** Xe đang chạy thẳng giữa phố (làn ô tô, xa ngã tư). */
+const RUN_FRONT: Pose = { x: NORTHBOUND.carLaneX, y: -45, theta: NORTH };
 
 /** Đang rẽ phải: đường đi + quãng đã đi; bạn "sau đuôi" đặt trên trục thùng, sau đuôi thùng 3,3 m (tính theo xe đang chọn). */
 const TURN_PATH: Segment[] = [straight(NB_TURN_FROM_Y - WAITING.y), arc("right", 14.75, 90), straight(8)];
@@ -150,7 +152,7 @@ const TURN_TAIL = (() => {
 export const ROUNDS: RoundSpec[] = [
   {
     id: "cho-den",
-    title: "Chờ đèn đỏ",
+    title: "Chờ đèn đỏ – Tạt đầu & đứng sát mũi xe",
     prompt: "Xe bạn dừng chờ đèn đỏ, sắp rẽ phải. Trước khi cho xe chạy: nhìn kính chắn gió và cả 3 gương, chạm vào mọi xe máy bạn thấy.",
     signal: "right",
     light: "red",
@@ -184,7 +186,7 @@ export const ROUNDS: RoundSpec[] = [
   },
   {
     id: "dang-re",
-    title: "Đang rẽ phải",
+    title: "Rẽ phải tử thần",
     prompt: "Xe bạn đang rẽ phải giữa ngã tư, thùng xe gập vào phía trong cua. Nhìn quanh và chạm vào mọi xe máy bạn thấy.",
     signal: "right",
     light: "green",
@@ -219,7 +221,7 @@ export const ROUNDS: RoundSpec[] = [
   },
   {
     id: "lui-xe",
-    title: "Chuẩn bị lùi xe",
+    title: "Lùi xe – Sau đuôi & sau cửa tài xế",
     prompt: "Xe bạn dừng sát lề, chuẩn bị lùi. Lùi xe là chỉ trông vào gương – chạm vào mọi xe máy bạn thấy.",
     signal: "reverse",
     light: "off",
@@ -250,7 +252,79 @@ export const ROUNDS: RoundSpec[] = [
     expectHidden: ["sau-duoi", "sau-cua-tai"],
     takeaway: "Khi lùi, tài xế chỉ trông vào gương: ngay sau đuôi xe và ngay sau cửa tài xế là chỗ không gương nào thấy.",
   },
+  {
+    id: "vuot-au",
+    title: "Vượt ẩu",
+    prompt:
+      "Xe bạn đang chạy thẳng giữa phố. Xe máy vượt lên cả bên trái (lấn làn ngược chiều) lẫn bên phải. Nhìn kính và cả 3 gương, chạm vào mọi xe máy bạn thấy.",
+    signal: "none",
+    light: "off",
+    front: RUN_FRONT,
+    bikes: [
+      { id: "vuot-xong-phia-truoc", x: -1.75, y: RUN_FRONT.y + 5, theta: NORTH, color: "#21A0C9", helmet: "#FFFFFF" },
+      { id: "sap-vuot-trai", x: -1.75, y: RUN_FRONT.y - 12, theta: NORTH, color: "#8E44AD", helmet: "#FFC20E" },
+      { id: "lan-xe-may-phai", x: NORTHBOUND.bikeLaneX, y: RUN_FRONT.y - 4, theta: NORTH, color: "#2BA84A", helmet: "#FFFFFF" },
+      { id: "sau-ben-phai", x: 4.15, y: RUN_FRONT.y - 12, theta: NORTH, color: "#F28C28", helmet: "#E5383B" },
+      { id: "xa-phia-truoc", x: NORTHBOUND.carLaneX, y: RUN_FRONT.y + 9, theta: NORTH, color: "#6D597A", helmet: "#FFC20E" },
+      {
+        id: "vuot-trai-ngang-thung",
+        x: -1.75,
+        y: RUN_FRONT.y - 4,
+        theta: NORTH,
+        color: "#E5383B",
+        helmet: "#FFC20E",
+        why: "Vượt ẩu lấn sang làn ngược chiều, đang ngang thân xe: gương trái không với tới, tài xế không thể thấy – xe tải mà lách trái là va.",
+      },
+      {
+        id: "tat-dau-sau-khi-vuot",
+        x: 3.5,
+        y: RUN_FRONT.y + 0.9,
+        theta: NORTH,
+        color: "#1F2A44",
+        helmet: "#FFFFFF",
+        why: "Vượt bên phải rồi tạt ngay trước đầu xe: sát mũi xe, táp-lô che khuất – xe tải phanh không kịp.",
+      },
+    ],
+    expectHidden: ["vuot-trai-ngang-thung", "tat-dau-sau-khi-vuot"],
+    takeaway: "Vượt xe tải ẩu – lấn làn ngược chiều hay vượt bên phải rồi tạt đầu – là lao thẳng vào chỗ tài xế không thể thấy.",
+  },
+  {
+    id: "bam-duoi",
+    title: "Bám sát đuôi xe",
+    prompt:
+      "Xe bạn đang chạy thẳng, đèn phía trước sắp chuyển đỏ – bạn sắp phải phanh. Nhìn kính và cả 3 gương: có xe máy nào ở phía sau?",
+    signal: "none",
+    light: "off",
+    front: RUN_FRONT,
+    bikes: [
+      { id: "sau-xa-lech-trai", x: 0, y: RUN_FRONT.y - 20, theta: NORTH, color: "#21A0C9", helmet: "#FFC20E" },
+      { id: "sau-lan-xe-may", x: NORTHBOUND.bikeLaneX, y: RUN_FRONT.y - 16, theta: NORTH, color: "#2BA84A", helmet: "#FFFFFF" },
+      { id: "sau-lech-phai", x: 3.5, y: RUN_FRONT.y - 10.5, theta: NORTH, color: "#F28C28", helmet: "#FFC20E" },
+      { id: "phia-truoc", x: NORTHBOUND.carLaneX, y: RUN_FRONT.y + 9, theta: NORTH, color: "#8E44AD", helmet: "#FFFFFF" },
+      { id: "ngang-hong-phai", x: NORTHBOUND.bikeLaneX, y: RUN_FRONT.y - 2.5, theta: NORTH, color: "#6D597A", helmet: "#E5383B" },
+      {
+        id: "bam-sat-duoi",
+        x: NORTHBOUND.carLaneX,
+        y: RUN_FRONT.y - TRUCK.length - 2,
+        theta: NORTH,
+        color: "#E5383B",
+        helmet: "#FFC20E",
+        why: "Bám sát đuôi xe: thùng xe che kín, không gương nào thấy. Xe tải phanh gấp là bạn đâm vào đuôi xe.",
+      },
+      {
+        id: "sau-duoi-xa",
+        x: NORTHBOUND.carLaneX,
+        y: RUN_FRONT.y - TRUCK.length - 8,
+        theta: NORTH,
+        color: "#1F2A44",
+        helmet: "#FFFFFF",
+        why: "Đi thẳng sau đuôi xe, cách tới 8 mét vẫn khuất: thùng xe che cả hai gương. Muốn tài xế thấy, phải lùi xa và lệch hẳn sang một bên.",
+      },
+    ],
+    expectHidden: ["bam-sat-duoi", "sau-duoi-xa"],
+    takeaway: "Đi sau xe tải: giữ khoảng cách xa và lệch hẳn sang một bên để thấy gương của xe – thấy gương là tài xế thấy bạn.",
+  },
 ];
 
-/** Mỗi xe máy tài xế CÓ THỂ thấy mà bạn tìm ra: +10 điểm (cả màn có đúng 10 xe như vậy – test kiểm tra). */
-export const POINTS_PER_BIKE = 10;
+/** Mỗi xe máy tài xế CÓ THỂ thấy mà bạn tìm ra: +5 điểm (cả màn có đúng 20 xe như vậy – test kiểm tra). */
+export const POINTS_PER_BIKE = 5;

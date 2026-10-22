@@ -313,7 +313,7 @@ describe("máy trạng thái, điểm, lỗi", () => {
     ]);
     expect(s.phase).toBe("reveal");
     expect(s.results[0].missed).toEqual(["canh-cua-phu", "nguoc-chieu"]);
-    expect(scoreOf(s.results)).toBe(20);
+    expect(scoreOf(s.results)).toBe(2 * POINTS_PER_BIKE);
     expect(mistakesOf(s.results)).toEqual([
       { code: "MISSED_CONVEX_MIRROR", t: 12.3 },
       { code: "MISSED_LEFT_MIRROR", t: 12.3 },

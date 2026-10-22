@@ -1,6 +1,6 @@
 # ▶ ĐANG LÀM (GẤP, trong tuần – từ 22/10): XE TẢI MẶC ĐỊNH THAY CONTAINER + NHIỀU LOẠI XE
 Bạn chốt 22/10: container không vào khu trường học / thành phố → mặc định XE TẢI ở mọi màn; chọn được: xe tải, xe bồn, xe trộn bê tông, xe buýt, xe khách du lịch / giường nằm, container (để cuối). Học từ https://soter.wpsila.com/: tên tình huống bắt tai (Rẽ phải tử thần, Tạt đầu xe, Bám đuôi, Chen đầu xe, Lùi xe), ▶ Chạy mô phỏng ở ngã tư, gương lồi đầu xe, khung Mô tả / Bài học.
-- [ ] B1. Đổi container → xe tải toàn web (Ngồi ghế tài xế, Đặt đúng vị trí, Đến trường, chế độ Lái xe, demo) – ĐANG LÀM
+- [x] B1. Đổi container → xe tải toàn web – LÊN WEB 22/10 (5260310 màn Ngồi ghế tài xế + Đặt đúng vị trí; f12eb47 Đến trường + chế độ Lái xe + demo). Trang Điểm mù 6 loại xe giữ container (là 1 trong 6 xe). Bạn thử: /choi (3 màn) và /choi/lai-xe
 - [ ] B2. Chọn loại xe (6 loại) ở các màn; mỗi xe cabin / gương / thân xe riêng, tầm nhìn tính lại + test
 - [ ] B3. Tên tình huống mới + thêm "Chen đầu xe", gương lồi đầu xe, ▶ Chạy mô phỏng ở ngã tư + khung thông tin kiểu soter
 
