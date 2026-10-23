@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useMatch } from "react-router";
-import { Bike, BookOpen, EyeOff, Gamepad2, House, LogIn, Menu, Swords, Trophy, UserRound, X, Zap } from "lucide-react";
+import { Bike, BookOpen, EyeOff, Gamepad2, House, LogIn, Menu, ShieldCheck, Swords, Trophy, UserRound, X, Zap } from "lucide-react";
 import { SITE } from "@/lib/site";
 import { isDemoMode } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
@@ -20,18 +20,22 @@ const NAV = [
 /** Menu: thêm "Thi đấu" – giáo viên / quản trị tới danh sách phòng thi, học sinh tới trang vào phòng. */
 function useNav() {
   const { profile } = useAuth();
-  return [...NAV, { to: isStaffRole(profile?.role) ? "/giao-vien/phong" : "/thi", label: "Thi đấu", icon: Swords, end: false }];
+  return [
+    ...NAV,
+    { to: isStaffRole(profile?.role) ? "/giao-vien/phong" : "/thi", label: "Thi đấu", icon: Swords, end: false },
+    { to: "/minh-bach", label: "Minh bạch", icon: ShieldCheck, end: false },
+  ];
 }
 
 function Logo() {
   return (
-    <Link to="/" className="flex items-center gap-2 rounded-lg font-extrabold" aria-label={`${SITE.name} – Trang chủ`}>
+    <Link to="/" className="flex shrink-0 items-center gap-2 rounded-lg font-extrabold" aria-label={`${SITE.name} – Trang chủ`}>
       <svg viewBox="0 0 64 64" className="size-9" aria-hidden>
         <path d="M32 5 60 55H4Z" fill="#fff" stroke="#1F2A44" strokeWidth="5" strokeLinejoin="round" />
         <circle cx="32" cy="38" r="9" fill="#FFC20E" stroke="#1F2A44" strokeWidth="4" />
         <circle cx="32" cy="38" r="3.5" fill="#1F2A44" />
       </svg>
-      <span className="max-w-[5rem] text-sm leading-tight sm:max-w-none sm:text-lg sm:leading-none">{SITE.name}</span>
+      <span className="max-w-[5rem] text-sm leading-tight sm:max-w-none sm:whitespace-nowrap sm:text-lg sm:leading-none">{SITE.name}</span>
     </Link>
   );
 }
@@ -57,7 +61,7 @@ function AccountButton() {
       </Link>
     );
   return (
-    <Link to="/ho-so" className="inline-flex min-h-11 max-w-[5.5rem] items-center gap-1.5 rounded-full bg-white px-1.5 font-bold hover:bg-cream sm:max-w-44 sm:gap-2 sm:px-3">
+    <Link to="/ho-so" className="inline-flex min-h-11 max-w-[5.5rem] items-center gap-1.5 rounded-full bg-white px-1.5 font-bold hover:bg-cream sm:max-w-44 sm:gap-2 sm:px-3 xl:max-w-36 2xl:max-w-44">
       <UserRound className="size-5 shrink-0" aria-hidden />
       <span className="max-w-12 truncate text-sm sm:max-w-none sm:text-base">{profile?.display_name ?? "Hồ sơ"}</span>
     </Link>
@@ -121,7 +125,7 @@ export function Layout() {
                     to={n.to}
                     end={n.end}
                     className={({ isActive }) =>
-                      `inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-2.5 font-bold ${isActive ? "bg-white text-ink" : "hover:bg-white/50"}`
+                      `inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-2 text-[15px] font-bold 2xl:px-2.5 2xl:text-base ${isActive ? "bg-white text-ink" : "hover:bg-white/50"}`
                     }
                   >
                     {n.label}
