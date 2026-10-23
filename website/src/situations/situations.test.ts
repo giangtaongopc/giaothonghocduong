@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { LAW36 } from "@/content/law36";
 import { SITUATIONS, situationById } from "./catalog";
-import { replay, SAFE_GAP } from "./sim";
+import { actorsFor, movingPose, replay, SAFE_GAP } from "./sim";
 import { PathBuilder, distanceAt, poseAt, speedAt } from "./timeline";
 import { CAR_LANE, MOTO_LANE, entryGeometry, route } from "./roundabout";
 
@@ -71,6 +71,22 @@ describe("dữ liệu tình huống", () => {
 });
 
 describe("hậu quả từng lựa chọn khớp hình học khi phát lại", () => {
+  it("trước lúc dừng chọn, mọi lựa chọn chạy y hệt nhau (vị trí mọi xe trùng nhau)", () => {
+    for (const s of SITUATIONS) {
+      const base = actorsFor(s, null);
+      for (const c of s.choices) {
+        const alt = actorsFor(s, c);
+        for (const t of [0, s.decisionAt / 2, s.decisionAt]) {
+          for (let i = 0; i < base.length; i++) {
+            const p = movingPose(base[i], t);
+            const q = movingPose(alt[i], t);
+            expect(Math.hypot(p.x - q.x, p.y - q.y), `${s.id} ${c.id} ${base[i].a.id} t=${t}`).toBeLessThan(1e-6);
+          }
+        }
+      }
+    }
+  });
+
   for (const s of SITUATIONS) {
     it(`${s.id}: đúng một cách an toàn (hở ≥ ${SAFE_GAP} m), các cách khác va chạm / suýt va chạm như khai báo`, () => {
       const safe = s.choices.filter((c) => c.outcome === "safe");
@@ -79,6 +95,9 @@ describe("hậu quả từng lựa chọn khớp hình học khi phát lại", (
         const r = replay(s, c);
         expect(r.outcome, `${c.id}: hở nhỏ nhất ${r.minGap.toFixed(2)} m lúc ${r.minAt.toFixed(1)} s`).toBe(c.outcome);
         if (c.outcome === "safe") expect(r.minGap, c.id).toBeGreaterThanOrEqual(SAFE_GAP);
+        // va chạm / suýt va chạm phải xảy ra SAU lúc chọn một chút – học sinh kịp thấy xe chuyển động
+        if (c.outcome !== "safe") expect(r.minAt - s.decisionAt, `${c.id}: lúc nguy hiểm nhất`).toBeGreaterThan(0.5);
+        if (r.crashAt !== null) expect(r.crashAt - s.decisionAt, `${c.id}: lúc va chạm`).toBeGreaterThan(0.5);
       }
     });
   }

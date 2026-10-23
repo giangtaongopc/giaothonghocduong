@@ -3,7 +3,7 @@
 // khoảng cách thân xe và kiểm khớp với `outcome` khai báo ở đây.
 // Căn cứ: chỉ ghi "luật" khi Luật 36/2024/QH15 thật sự nói điều đó (đoạn nguyên văn trong law36.ts); còn lại là kỹ năng.
 import { PathBuilder, type Speed } from "../timeline";
-import { CAR_LANE, CAR_OUTER, CAR_RIM, MOTO_LANE, route } from "../roundabout";
+import { CAR_LANE, CAR_RIM, MOTO_LANE, route } from "../roundabout";
 import type { Situation } from "../types";
 
 const V = 5; // xe đạp điện ~18 km/h
@@ -30,7 +30,7 @@ const nhuongTrai: Situation = {
   duration: 12,
   actors: [
     { id: "me", kind: "me", path: route("nam", "bac", MOTO_LANE, 22), speed: [[0, V]] },
-    { id: "oto", kind: "car", color: "#1E6FD9", path: route("tay", "dong", CAR_RIM, 10), speed: [[0, 6]], s0: 14, label: "Xe trong vòng xoay" },
+    { id: "oto", kind: "car", color: "#1E6FD9", path: route("tay", "dong", CAR_RIM, 10), speed: [[0, 6]], s0: 13, label: "Xe trong vòng xoay" },
   ],
   hazard: "oto",
   choices: [
@@ -51,9 +51,9 @@ const nhuongTrai: Situation = {
     {
       id: "tang-toc",
       text: "Tăng tốc thật nhanh để vào trước ô tô.",
-      outcome: "near",
+      outcome: "crash",
       me: speedUp(3.2, 7.2, 1),
-      explain: "Em chỉ hụt ô tô trong gang tấc – tài xế phải phanh gấp. Tranh đường ở vòng xoay rất dễ va chạm.",
+      explain: "Tranh đường không kịp: ô tô đã tới chỗ nhập, em lao vào đầu xe. Ở vòng xoay, xe tới từ bên trái đi trước.",
     },
   ],
   lesson: "Vào vòng xoay: quan sát bên trái, giảm tốc, nhường xe đang chạy trong vòng xoay rồi mới nhập vào.",
@@ -79,9 +79,10 @@ const xeTaiOmCua: Situation = {
     {
       id: "xe-tai",
       kind: "truck",
-      path: route("nam", "bac", CAR_OUTER, 4),
+      // đã chạy trong vòng xoay từ phía Tây, vòng qua phía Nam, Đông rồi ôm cua ra lối phía Bắc
+      path: route("tay", "bac", CAR_LANE, 4),
       speed: [[0, 5]],
-      s0: 7,
+      s0: 18,
       signals: [{ side: "right", from: 3.5, to: 12 }],
       label: "Xe tải sắp ra",
     },
@@ -92,7 +93,7 @@ const xeTaiOmCua: Situation = {
       id: "lui-lai",
       text: "Giảm tốc, lùi lại phía sau đuôi xe tải, chờ xe tải ra khỏi vòng xoay.",
       outcome: "safe",
-      me: yieldThen(4.2, 1.2, 1.6, 2.4),
+      me: yieldThen(4.2, 0, 1.4, 2.4),
       explain: "Đúng! Đi sau đuôi xe tải, em ở nơi tài xế thấy qua gương và không bị thân xe quét khi xe ôm cua ra.",
     },
     {
@@ -193,7 +194,7 @@ const nguocChieu: Situation = {
   duration: 10,
   actors: [
     { id: "me", kind: "me", path: route("nam", "bac", MOTO_LANE, 18), speed: [[0, V]] },
-    { id: "nguoc", kind: "moto", color: "#8E44AD", helmet: "#FFFFFF", path: nguocChieuPath, speed: [[0, 6.5]], s0: -10, label: "Đi ngược chiều" },
+    { id: "nguoc", kind: "moto", color: "#8E44AD", helmet: "#FFFFFF", path: nguocChieuPath, speed: [[0, 6.5]], s0: -6, label: "Đi ngược chiều" },
   ],
   hazard: "nguoc",
   choices: [
@@ -251,7 +252,7 @@ const xeBuyt: Situation = {
       kind: "bus",
       path: busPath,
       speed: [[0, 5.4], [4.6, 5], [8.2, 0]],
-      s0: 10,
+      s0: 15,
       signals: [{ side: "right", from: 1.2, to: 11 }],
       label: "Xe buýt vào trạm",
     },
@@ -307,7 +308,7 @@ const phanhGap: Situation = {
       helmet: "#FFC20E",
       path: route("nam", "tay", MOTO_LANE, 6),
       speed: [[0, V], [3, V], [3.9, 0], [6, 0], [7.5, 3]],
-      s0: 6,
+      s0: 7,
       label: "Phanh gấp",
     },
   ],

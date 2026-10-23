@@ -27,17 +27,31 @@ export function actorsFor(s: Situation, choice: Choice | null): Moving[] {
   });
 }
 
-/** Tư thế của một xe tại t (kể cả lệch ngang). */
+/**
+ * Tư thế của một xe tại t (kể cả lệch ngang). Điểm cản trước chạy trên đường; xe dài (ô tô, xe tải, xe buýt) lấy hướng
+ * thân theo dây cung từ cản trước tới trục sau (cũng nằm trên đường) → khi ôm cua, đuôi xe đi lọt vào PHÍA TRONG cua
+ * như xe thật (bánh sau cắt cua), không chĩa ra ngoài.
+ */
 export function movingPose(m: Moving, t: number): Pose {
-  const p = poseOf(m.path, m.speed, m.a.s0 ?? 0, t);
+  const s = (m.a.s0 ?? 0) + distanceAt(m.speed, t);
+  const front = poseAt(m.path, s);
+  const L = BODY[m.a.kind].length;
+  let p = front;
+  if (L > 3) {
+    const rear = poseAt(m.path, s - L * 0.7);
+    p = { x: front.x, y: front.y, h: Math.atan2(front.y - rear.y, front.x - rear.x) };
+  }
   if (!m.shift) return p;
   const d = speedAt(m.shift, t);
   return { x: p.x - Math.sin(p.h) * d, y: p.y + Math.cos(p.h) * d, h: p.h };
 }
 
-/** Tốc độ gốc tới lúc dừng chọn, sau đó theo mốc của lựa chọn. */
-function mergeAfter(base: Speed, at: number, after: Speed): Speed {
-  return [...base.filter(([t]) => t <= at), ...after.filter(([t]) => t > at)];
+/**
+ * Tốc độ gốc tới lúc dừng chọn, sau đó theo mốc của lựa chọn. Chèn mốc đúng lúc chọn (tốc độ gốc tại đó) để mọi lựa chọn
+ * chạy Y HỆT nhau trước lúc chọn – thiếu mốc này thì đoạn đổi tốc độ bị nội suy ngược về trước lúc chọn.
+ */
+export function mergeAfter(base: Speed, at: number, after: Speed): Speed {
+  return [...base.filter(([t]) => t < at), [at, speedAt(base, at)], ...after.filter(([t]) => t > at)];
 }
 
 export function poseOf(path: Path, speed: Speed, s0: number, t: number): Pose {
