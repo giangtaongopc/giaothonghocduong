@@ -90,14 +90,21 @@ function Camera({ me, clock, mode }: { me: Moving; clock: MutableRefObject<Scene
   const pos = useRef(new THREE.Vector3(0, 30, 30));
   const look = useRef(new THREE.Vector3());
   const ready = useRef(false);
+  /** Hướng máy quay: bám hướng xe nhưng trễ một chút (mượt khi xe đổi hướng / lách) */
+  const head = useRef<number | null>(null);
   useFrame((_, dt) => {
     const p = movingPose(me, clock.current.t);
-    const fx = Math.cos(p.h);
-    const fy = Math.sin(p.h);
+    if (head.current === null || !ready.current) head.current = p.h;
+    else {
+      const diff = Math.atan2(Math.sin(p.h - head.current), Math.cos(p.h - head.current));
+      head.current += diff * (1 - Math.exp(-dt * 3));
+    }
+    const fx = Math.cos(head.current);
+    const fy = Math.sin(head.current);
     const wantPos =
       mode.current === "top" ? new THREE.Vector3(p.x - fx * 6, 34, -(p.y - fy * 6) + 10) : new THREE.Vector3(p.x - fx * 7.5, 4.2, -(p.y - fy * 7.5));
     const wantLook = mode.current === "top" ? new THREE.Vector3(p.x + fx * 4, 0, -(p.y + fy * 4)) : new THREE.Vector3(p.x + fx * 7, 1.2, -(p.y + fy * 7));
-    const k = ready.current ? 1 - Math.exp(-dt * 4) : 1;
+    const k = ready.current ? 1 - Math.exp(-dt * 5) : 1;
     ready.current = true;
     pos.current.lerp(wantPos, k);
     look.current.lerp(wantLook, k);

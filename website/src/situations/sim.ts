@@ -36,13 +36,18 @@ export function movingPose(m: Moving, t: number): Pose {
   const s = (m.a.s0 ?? 0) + distanceAt(m.speed, t);
   const front = poseAt(m.path, s);
   const L = BODY[m.a.kind].length;
-  let p = front;
-  if (L > 3) {
-    const rear = poseAt(m.path, s - L * 0.7);
-    p = { x: front.x, y: front.y, h: Math.atan2(front.y - rear.y, front.x - rear.x) };
-  }
+  // hướng theo dây cung (không theo từng đoạn nhỏ của đường gấp khúc) → xe và máy quay không xoay giật từng nấc
+  const back = L > 3 ? L * 0.7 : 0.6;
+  const ahead = L > 3 ? 0 : 0.6;
+  const a = poseAt(m.path, s + ahead);
+  const b = poseAt(m.path, s - back);
+  let p = { x: front.x, y: front.y, h: Math.atan2(a.y - b.y, a.x - b.x) };
   if (!m.shift) return p;
   const d = speedAt(m.shift, t);
+  // lệch ngang đổi theo thời gian → hướng xe nghiêng theo chiều lách (đạo hàm lệch ngang / quãng đường)
+  const v = Math.max(0.5, speedAt(m.speed, t));
+  const dd = (speedAt(m.shift, t + 0.05) - speedAt(m.shift, t - 0.05)) / 0.1;
+  p = { ...p, h: p.h + Math.atan2(dd, v) };
   return { x: p.x - Math.sin(p.h) * d, y: p.y + Math.cos(p.h) * d, h: p.h };
 }
 

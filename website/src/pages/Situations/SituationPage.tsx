@@ -68,8 +68,10 @@ function Driver({
       }
     } else if (phase === "result" && result) {
       const end = result.crashAt !== null ? result.crashAt + 0.05 : situation.duration;
-      const near = Math.abs(c.t - result.minAt) < 1.2;
-      const rate = slow && near ? 0.35 : 1;
+      // quay chậm quanh lúc nguy hiểm nhất: giảm dần / tăng dần tốc độ phát (không đổi đột ngột)
+      const d = Math.abs(c.t - result.minAt);
+      const k = d >= 1.6 ? 0 : d <= 0.6 ? 1 : 1 - (d - 0.6) / 1.0;
+      const rate = slow ? 1 - 0.65 * k * k * (3 - 2 * k) : 1;
       c.t = Math.min(end, c.t + dt * rate);
       mark.current = result.outcome !== "safe" && c.t >= result.minAt - 0.6 ? (result.outcome === "crash" ? "crash" : "near") : "none";
       if (c.t >= end && !fired.current) {

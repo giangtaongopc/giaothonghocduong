@@ -178,7 +178,7 @@ const nguocChieuPath = (() => {
   const r = MOTO_LANE.ringR - 0.4;
   const a0 = 60; // bắt đầu ở góc 60° (phía Đông Bắc), chạy theo chiều kim đồng hồ sát mép ngoài
   const b = new PathBuilder(r * Math.cos((a0 * Math.PI) / 180), r * Math.sin((a0 * Math.PI) / 180), ((a0 - 90) * Math.PI) / 180);
-  b.arc(r, -170).to(-5.25, -24).straight(30);
+  b.arc(r, -170).arc(5, 110).straight(30); // rời vòng bằng cung cua mềm (không gấp khúc)
   return b.build();
 })();
 
