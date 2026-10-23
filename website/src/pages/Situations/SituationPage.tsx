@@ -1,0 +1,279 @@
+// /tinh-huong/:id – một TÌNH HUỐNG TRÊN ĐƯỜNG (~60 giây): Xem → Dừng → Chọn (3 cách) → Thấy hậu quả + giải thích + căn
+// cứ. Quét mã QR thầy cô in ra (ở lớp, ở nhà) là vào thẳng trang này – không cần đăng nhập.
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { Link, Navigate, useParams } from "react-router";
+import { useFrame } from "@react-three/fiber";
+import { ArrowLeft, ArrowRight, Eye, Map as MapIcon, Play, QrCode, RotateCcw, Scale, ShieldCheck, TriangleAlert, Video } from "lucide-react";
+import { SafeCanvas } from "@/game/components/SafeCanvas";
+import { prefersReducedMotion } from "@/lib/webgl";
+import { LAW36 } from "@/content/law36";
+import { nextSituation, situationById } from "@/situations/catalog";
+import { replay, type Replay } from "@/situations/sim";
+import { SituationScene, type CamMode, type SceneClock } from "@/situations/SituationScene";
+import { STAGES, type Choice, type Outcome, type Situation } from "@/situations/types";
+
+type Phase = "intro" | "play" | "choose" | "result";
+
+const OUTCOME: Record<Outcome, { text: string; cls: string }> = {
+  safe: { text: "An toàn", cls: "bg-[#15803D] text-white" },
+  near: { text: "Suýt va chạm", cls: "bg-[#B45309] text-white" },
+  crash: { text: "Va chạm", cls: "bg-[#B91C1C] text-white" },
+};
+
+/** Đảo thứ tự lựa chọn theo mã tình huống (cố định – không để đáp án đúng luôn ở đầu). */
+function shuffled<T>(list: readonly T[], seed: string): T[] {
+  let h = 0;
+  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    h = (h * 1103515245 + 12345) >>> 0;
+    const j = h % (i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** Đồng hồ cảnh (trong Canvas): chạy tới lúc dừng chọn / hết cảnh; chậm lại quanh lúc nguy hiểm khi xem hậu quả. */
+function Driver({
+  clock,
+  phase,
+  situation,
+  result,
+  slow,
+  onDecision,
+  onEnd,
+  mark,
+}: {
+  clock: MutableRefObject<SceneClock>;
+  phase: Phase;
+  situation: Situation;
+  result: Replay | null;
+  slow: boolean;
+  onDecision: () => void;
+  onEnd: () => void;
+  mark: MutableRefObject<"none" | "near" | "crash">;
+}) {
+  const fired = useRef(false);
+  useEffect(() => {
+    fired.current = false;
+  }, [phase, result]);
+  useFrame((_, dtRaw) => {
+    const dt = Math.min(dtRaw, 0.1);
+    const c = clock.current;
+    if (phase === "play") {
+      c.t = Math.min(situation.decisionAt, c.t + dt);
+      if (c.t >= situation.decisionAt && !fired.current) {
+        fired.current = true;
+        onDecision();
+      }
+    } else if (phase === "result" && result) {
+      const end = result.crashAt !== null ? result.crashAt + 0.05 : situation.duration;
+      const near = Math.abs(c.t - result.minAt) < 1.2;
+      const rate = slow && near ? 0.35 : 1;
+      c.t = Math.min(end, c.t + dt * rate);
+      mark.current = result.outcome !== "safe" && c.t >= result.minAt - 0.6 ? (result.outcome === "crash" ? "crash" : "near") : "none";
+      if (c.t >= end && !fired.current) {
+        fired.current = true;
+        onEnd();
+      }
+    }
+  });
+  return null;
+}
+
+export default function SituationPage() {
+  const { id } = useParams();
+  const situation = situationById(id);
+  if (!situation) return <Navigate to="/tinh-huong" replace />;
+  return <Player key={situation.id} s={situation} />;
+}
+
+function Player({ s }: { s: Situation }) {
+  const [phase, setPhase] = useState<Phase>("intro");
+  const [choice, setChoice] = useState<Choice | null>(null);
+  const [ended, setEnded] = useState(false);
+  const [cam, setCam] = useState<CamMode>("follow");
+  const [reduced] = useState(prefersReducedMotion);
+  const clock = useRef<SceneClock>({ t: 0 });
+  const camRef = useRef<CamMode>("follow");
+  camRef.current = cam;
+  const mark = useRef<"none" | "near" | "crash">("none");
+  const choices = useMemo(() => shuffled(s.choices, s.id), [s]);
+  const result = useMemo(() => (choice ? replay(s, choice) : null), [s, choice]);
+  const next = nextSituation(s.id);
+  const stage = STAGES[s.stage];
+
+  useEffect(() => {
+    document.title = `${s.title} – Tình huống trên đường`;
+  }, [s.title]);
+
+  function start() {
+    clock.current.t = 0;
+    mark.current = "none";
+    setChoice(null);
+    setEnded(false);
+    setPhase(reduced ? "choose" : "play");
+    if (reduced) clock.current.t = s.decisionAt;
+  }
+  function pick(c: Choice) {
+    clock.current.t = s.decisionAt;
+    mark.current = "none";
+    setEnded(false);
+    setChoice(c);
+    setPhase("result");
+  }
+  function replayAgain() {
+    clock.current.t = s.decisionAt;
+    mark.current = "none";
+    setEnded(false);
+    setPhase("choose");
+    window.setTimeout(() => setPhase("result"), 0);
+  }
+
+  const panel = (
+    <div className="grid gap-3">
+      <div>
+        <p className="text-xs font-bold uppercase tracking-wide text-muted">
+          {stage.name} · Tình huống {s.no}
+        </p>
+        <h1 className="text-2xl">{s.title}</h1>
+      </div>
+
+      {phase === "intro" && (
+        <>
+          <p>{s.brief}</p>
+          <button type="button" onClick={start} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-lg font-extrabold text-ink">
+            <Play className="size-5" aria-hidden /> Xem tình huống
+          </button>
+        </>
+      )}
+
+      {phase === "play" && <p className="flex items-center gap-2 font-bold text-muted"><Eye className="size-5" aria-hidden /> Quan sát kỹ…</p>}
+
+      {phase === "choose" && (
+        <>
+          <p className="text-lg font-bold">{s.question}</p>
+          <div className="grid gap-2">
+            {choices.map((c, i) => (
+              <button key={c.id} type="button" onClick={() => pick(c)} className="rounded-2xl border-2 border-line bg-white p-3 text-left font-bold hover:border-ink">
+                <span className="mr-2 inline-grid size-7 place-items-center rounded-full bg-ink text-sm text-white">{String.fromCharCode(65 + i)}</span>
+                {c.text}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      {phase === "result" && choice && result && (
+        <>
+          <p className={`rounded-2xl p-3 text-xl font-black ${OUTCOME[result.outcome].cls}`} aria-live="polite">
+            {OUTCOME[result.outcome].text}
+            {result.outcome === "crash" ? "!" : result.outcome === "near" ? ` – thân xe chỉ cách ${result.minGap.toFixed(1).replace(".", ",")} m` : ""}
+          </p>
+          <p className="text-sm text-muted">Em chọn: {choice.text}</p>
+          {ended || reduced ? (
+            <>
+              <p>{choice.explain}</p>
+              <p className="rounded-2xl bg-primary-soft p-3 font-bold">💡 {s.lesson}</p>
+              <Basis s={s} />
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={replayAgain} className="inline-flex min-h-11 items-center gap-2 rounded-2xl border-2 border-ink px-3 font-bold">
+                  <Video className="size-4" aria-hidden /> Xem lại
+                </button>
+                <button type="button" onClick={() => { clock.current.t = s.decisionAt; mark.current = "none"; setPhase("choose"); }} className="inline-flex min-h-11 items-center gap-2 rounded-2xl border-2 border-ink px-3 font-bold">
+                  <RotateCcw className="size-4" aria-hidden /> Chọn cách khác
+                </button>
+                {next && (
+                  <Link to={`/tinh-huong/${next.id}`} className="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-primary px-3 font-extrabold">
+                    Tình huống tiếp <ArrowRight className="size-4" aria-hidden />
+                  </Link>
+                )}
+              </div>
+            </>
+          ) : (
+            <p className="font-bold text-muted">Xem chuyện gì xảy ra…</p>
+          )}
+        </>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="fixed inset-0 flex flex-col bg-ink lg:flex-row">
+      <div className="relative min-h-[45dvh] flex-1">
+        <SafeCanvas
+          className="absolute inset-0"
+          fov={55}
+          allowShadows={false}
+          label={`Cảnh 3D tình huống: ${s.title}`}
+          fallback={<p className="p-6 text-white">Máy không hiển thị được 3D – vẫn đọc và chọn được ở bảng bên cạnh.</p>}
+        >
+          <SituationScene situation={s} choice={phase === "result" ? choice : null} clock={clock} camMode={camRef} mark={mark} />
+          <Driver
+            clock={clock}
+            phase={phase}
+            situation={s}
+            result={result}
+            slow={!reduced}
+            mark={mark}
+            onDecision={() => setPhase("choose")}
+            onEnd={() => setEnded(true)}
+          />
+        </SafeCanvas>
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-3">
+          <Link to="/tinh-huong" className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full bg-white/90 px-3 font-bold text-ink">
+            <ArrowLeft className="size-4" aria-hidden /> Tình huống
+          </Link>
+          <div className="pointer-events-auto flex gap-2">
+            <button
+              type="button"
+              onClick={() => setCam(cam === "follow" ? "top" : "follow")}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white/90 px-3 font-bold text-ink"
+              aria-label={cam === "follow" ? "Nhìn từ trên cao" : "Nhìn sau lưng xe em"}
+            >
+              {cam === "follow" ? <MapIcon className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+              {cam === "follow" ? "Trên cao" : "Sau lưng"}
+            </button>
+            <Link to={`/tinh-huong/in?id=${s.id}`} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white/90 px-3 font-bold text-ink" aria-label="In mã QR tình huống này">
+              <QrCode className="size-4" aria-hidden /> QR
+            </Link>
+          </div>
+        </div>
+      </div>
+      <aside className="max-h-[55dvh] overflow-y-auto bg-cream p-4 text-ink lg:max-h-none lg:w-[26rem]">{panel}</aside>
+    </div>
+  );
+}
+
+function Basis({ s }: { s: Situation }) {
+  const laws = s.basis.laws ?? [];
+  return (
+    <section className="grid gap-2 rounded-2xl border border-line bg-white p-3 text-sm" aria-label="Căn cứ">
+      {laws.map((l) => {
+        const law = LAW36[l.key];
+        return (
+          <details key={l.key}>
+            <summary className="cursor-pointer font-bold">
+              <Scale className="mr-1 inline size-4" aria-hidden />
+              {law.article}, {law.clause} Luật 36/2024/QH15: {l.gist}
+            </summary>
+            <blockquote className="mt-1 border-l-4 border-primary pl-2 italic text-muted">{law.lines.join(" ")}</blockquote>
+          </details>
+        );
+      })}
+      {s.basis.skill && (
+        <p>
+          <ShieldCheck className="mr-1 inline size-4" aria-hidden />
+          {s.basis.skill}
+        </p>
+      )}
+      <p className="text-xs text-muted">
+        <TriangleAlert className="mr-1 inline size-3" aria-hidden />
+        Cảnh mô phỏng minh hoạ, tốc độ / khoảng cách là thông số trò chơi.{" "}
+        <Link to="/minh-bach" className="underline">
+          Tính minh bạch
+        </Link>
+      </p>
+    </section>
+  );
+}

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { createBrowserRouter, Navigate } from "react-router";
+import { createBrowserRouter, Navigate, useParams } from "react-router";
 import { Layout } from "./Layout";
 import Home from "@/pages/Home";
 import { Spinner } from "@/components/ui";
@@ -47,6 +47,13 @@ const QuickHost = lazy(() => import("@/pages/Quick/QuickHost"));
 const ParentConsent = lazy(() => import("@/pages/ParentConsent"));
 const Credits = lazy(() => import("@/pages/Credits"));
 const Transparency = lazy(() => import("@/pages/Transparency"));
+const SituationsHome = lazy(() => import("@/pages/Situations/SituationsHome"));
+const SituationPage = lazy(() => import("@/pages/Situations/SituationPage"));
+const SituationsPrint = lazy(() => import("@/pages/Situations/SituationsPrint"));
+function SituationShortLink() {
+  const { id } = useParams();
+  return <Navigate to={`/tinh-huong/${id ?? ""}`} replace />;
+}
 // Trang quản trị: bố cục riêng (menu trái), không nằm trong Layout của học sinh
 const AdminLayout = lazy(() => import("@/pages/Admin/AdminLayout"));
 const AdminOverview = lazy(() => import("@/pages/Admin/Overview"));
@@ -179,6 +186,11 @@ export const router = createBrowserRouter([
       { path: "phu-huynh", element: <ParentConsent /> },
       { path: "nguon", element: <Credits /> },
       { path: "minh-bach", element: <Transparency /> },
+      // Tình huống trên đường đến trường (cuộc thi "Học đường – Học từ đường"): danh mục, in thẻ QR, từng tình huống
+      { path: "tinh-huong", element: <SituationsHome /> },
+      { path: "tinh-huong/in", element: <SituationsPrint /> },
+      { path: "tinh-huong/:id", element: <SituationPage /> },
+      { path: "th/:id", element: <SituationShortLink /> },
       { path: "*", element: <NotFound /> },
     ],
   },

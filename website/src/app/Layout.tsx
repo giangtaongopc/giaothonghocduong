@@ -77,7 +77,8 @@ export function Layout() {
   const saExam = useMatch("/sa-hinh-a1/giam-khao");
   const saRoomHost = useMatch("/sa-hinh-a1/phong/:id/giam-khao");
   const saRoomPlayer = useMatch("/sa-hinh-a1/p/:id");
-  const inGame = (level !== null && level.params.levelId !== "lai-xe") || (drive !== null && drive.params.role !== "demo") || saLab !== null || saExam !== null || saRoomHost !== null || saRoomPlayer !== null;
+  const situation = useMatch("/tinh-huong/:id");
+  const inGame = (level !== null && level.params.levelId !== "lai-xe") || (drive !== null && drive.params.role !== "demo") || saLab !== null || saExam !== null || saRoomHost !== null || saRoomPlayer !== null || situation !== null;
   const { pathname } = useLocation();
 
   const { profile, account, lockedNotice, dismissLockedNotice } = useAuth();
@@ -228,6 +229,7 @@ function Footer() {
         <nav aria-label="Liên kết cuối trang">
           <ul className="grid gap-2">
             <li><Link className="underline-offset-4 hover:underline" to="/kien-thuc">Khám phá kiến thức</Link></li>
+            <li><Link className="underline-offset-4 hover:underline" to="/tinh-huong">Tình huống trên đường đến trường</Link></li>
             <li><Link className="underline-offset-4 hover:underline" to="/chung-nhan">Chứng nhận của tôi</Link></li>
             <li><Link className="underline-offset-4 hover:underline" to="/tra-cuu">Tra cứu chứng nhận</Link></li>
             <li><Link className="underline-offset-4 hover:underline" to="/giao-vien">Góc thầy cô & phụ huynh</Link></li>

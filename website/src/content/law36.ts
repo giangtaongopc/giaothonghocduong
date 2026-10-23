@@ -10,6 +10,33 @@ export interface LawExcerpt {
 }
 
 export const LAW36 = {
+  D10_K1: {
+    article: "Điều 10",
+    clause: "khoản 1",
+    lines: [
+      "Người tham gia giao thông đường bộ phải đi bên phải theo chiều đi của mình, đi đúng làn đường, phần đường quy định, chấp hành báo hiệu đường bộ và các quy tắc giao thông đường bộ khác.",
+    ],
+  },
+  D12_K3_D: {
+    article: "Điều 12",
+    clause: "khoản 3, điểm d",
+    lines: [
+      "Người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ hoặc dừng lại để bảo đảm an toàn trong các trường hợp sau đây:",
+      "d) Nơi đường bộ giao nhau cùng mức với đường bộ, đường bộ giao nhau cùng mức với đường sắt; đường hẹp, đường vòng, đường quanh co, đường đèo, dốc;",
+    ],
+  },
+  D13_K2: {
+    article: "Điều 13",
+    clause: "khoản 2",
+    lines: [
+      "Trên đường có nhiều làn đường cho xe đi cùng chiều được phân biệt bằng vạch kẻ phân làn đường, người điều khiển phương tiện tham gia giao thông đường bộ phải cho xe đi trong một làn đường và chỉ được chuyển làn đường ở những nơi cho phép; mỗi lần chuyển làn đường chỉ được phép chuyển sang một làn đường liền kề; khi chuyển làn đường phải có tín hiệu báo trước; phải quan sát bảo đảm khoảng cách an toàn với xe phía trước, phía sau và hai bên mới được chuyển làn.",
+    ],
+  },
+  D22_K3: {
+    article: "Điều 22",
+    clause: "khoản 3",
+    lines: ["Tại nơi đường giao nhau có báo hiệu đi theo vòng xuyến, phải nhường đường cho xe đi đến từ bên trái."],
+  },
   D12_K3_E: {
     article: "Điều 12",
     clause: "khoản 3, điểm e",
