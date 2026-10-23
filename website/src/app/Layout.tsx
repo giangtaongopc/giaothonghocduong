@@ -1,41 +1,156 @@
 import { Suspense, useEffect, useState } from "react";
-import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useMatch } from "react-router";
-import { Bike, BookOpen, EyeOff, Gamepad2, House, LogIn, Menu, ShieldCheck, Swords, Trophy, UserRound, X, Zap } from "lucide-react";
+import {
+  Link,
+  Navigate,
+  NavLink,
+  Outlet,
+  ScrollRestoration,
+  useLocation,
+  useMatch,
+} from "react-router";
+import {
+  Bike,
+  BookOpen,
+  ChevronDown,
+  EyeOff,
+  Gamepad2,
+  House,
+  LogIn,
+  Menu,
+  ShieldCheck,
+  Swords,
+  TrafficCone,
+  Trophy,
+  UserRound,
+  X,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 import { SITE } from "@/lib/site";
 import { isDemoMode } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { isStaffRole } from "@/lib/api";
 import { Container, HazardBar, Spinner } from "@/components/ui";
 
-const NAV = [
-  { to: "/", label: "Trang chủ", icon: House, end: true },
-  { to: "/kien-thuc", label: "Kiến thức", icon: BookOpen },
-  { to: "/chuyen-de/diem-mu", label: "Điểm mù", icon: EyeOff },
-  { to: "/choi-nhanh", label: "Chơi nhanh", icon: Zap },
-  { to: "/choi", label: "Chơi", icon: Gamepad2 },
-  { to: "/sa-hinh-a1", label: "Sa hình", icon: Bike },
-  { to: "/xep-hang", label: "Thành tích", icon: Trophy },
-];
+type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean };
+/** Mục menu: một link, hoặc một nhóm – di chuột / tab vào thì xổ ra các link con (mỗi link con vẫn là trang riêng). */
+type NavEntry =
+  NavItem | { label: string; icon: LucideIcon; children: NavItem[] };
 
-/** Menu: thêm "Thi đấu" – giáo viên / quản trị tới danh sách phòng thi, học sinh tới trang vào phòng. */
-function useNav() {
+/** Menu: nhóm "Chơi" (Chơi nhanh + các màn chơi), nhóm "Thành tích" (xếp hạng + Thi đấu – giáo viên / quản trị tới
+ * danh sách phòng thi, học sinh tới trang vào phòng). */
+function useNav(): NavEntry[] {
   const { profile } = useAuth();
   return [
-    ...NAV,
-    { to: isStaffRole(profile?.role) ? "/giao-vien/phong" : "/thi", label: "Thi đấu", icon: Swords, end: false },
-    { to: "/minh-bach", label: "Minh bạch", icon: ShieldCheck, end: false },
+    { to: "/", label: "Trang chủ", icon: House, end: true },
+    { to: "/kien-thuc", label: "Kiến thức", icon: BookOpen },
+    { to: "/chuyen-de/diem-mu", label: "Điểm mù", icon: EyeOff },
+    { to: "/tinh-huong", label: "Tình huống", icon: TrafficCone },
+    {
+      label: "Chơi",
+      icon: Gamepad2,
+      children: [
+        { to: "/choi-nhanh", label: "Chơi nhanh", icon: Zap },
+        { to: "/choi", label: "Các màn chơi", icon: Gamepad2 },
+      ],
+    },
+    { to: "/sa-hinh-a1", label: "Sa hình", icon: Bike },
+    {
+      label: "Thành tích",
+      icon: Trophy,
+      children: [
+        { to: "/xep-hang", label: "Bảng thành tích", icon: Trophy },
+        {
+          to: isStaffRole(profile?.role) ? "/giao-vien/phong" : "/thi",
+          label: "Thi đấu",
+          icon: Swords,
+        },
+      ],
+    },
+    { to: "/minh-bach", label: "Minh bạch", icon: ShieldCheck },
   ];
+}
+
+const isGroup = (
+  e: NavEntry,
+): e is Extract<NavEntry, { children: NavItem[] }> => "children" in e;
+const flatNav = (nav: NavEntry[]): NavItem[] =>
+  nav.flatMap((e) => (isGroup(e) ? e.children : [e]));
+
+/** Nhóm trên thanh menu máy tính: di chuột hoặc tab vào → xổ danh sách link con. */
+function NavGroup({ label, items }: { label: string; items: NavItem[] }) {
+  const { pathname } = useLocation();
+  const active = items.some((i) =>
+    i.end
+      ? pathname === i.to
+      : pathname === i.to || pathname.startsWith(`${i.to}/`),
+  );
+  return (
+    <div className="group relative">
+      <button
+        type="button"
+        aria-haspopup="true"
+        className={`inline-flex min-h-11 items-center gap-0.5 whitespace-nowrap rounded-full px-2 text-[15px] font-bold 2xl:px-2.5 2xl:text-base ${active ? "bg-white text-ink" : "hover:bg-white/50"}`}
+      >
+        {label}
+        <ChevronDown
+          className="size-4 transition-transform group-hover:rotate-180 group-focus-within:rotate-180"
+          aria-hidden
+        />
+      </button>
+      {/* pt-2: cầu nối để di chuột từ nút xuống danh sách không bị mất hover */}
+      <div className="invisible absolute left-0 top-full z-50 pt-2 opacity-0 transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+        <ul className="min-w-48 rounded-2xl border border-line bg-white p-2 shadow-[var(--shadow-pop)]">
+          {items.map((n) => (
+            <li key={n.to}>
+              <NavLink
+                to={n.to}
+                end={n.end}
+                // bỏ focus sau khi bấm – danh sách không còn mở (focus-within) khi đã sang trang mới
+                onClick={(e) => e.currentTarget.blur()}
+                className={({ isActive }) =>
+                  `flex min-h-11 items-center gap-2 rounded-xl px-3 text-[15px] font-bold whitespace-nowrap ${isActive ? "bg-primary text-ink" : "hover:bg-primary-soft"}`
+                }
+              >
+                <n.icon className="size-5 shrink-0" aria-hidden />
+                {n.label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
 }
 
 function Logo() {
   return (
-    <Link to="/" className="flex shrink-0 items-center gap-2 rounded-lg font-extrabold" aria-label={`${SITE.name} – Trang chủ`}>
+    <Link
+      to="/"
+      className="flex shrink-0 items-center gap-2 rounded-lg font-extrabold"
+      aria-label={`${SITE.name} – Trang chủ`}
+    >
       <svg viewBox="0 0 64 64" className="size-9" aria-hidden>
-        <path d="M32 5 60 55H4Z" fill="#fff" stroke="#1F2A44" strokeWidth="5" strokeLinejoin="round" />
-        <circle cx="32" cy="38" r="9" fill="#FFC20E" stroke="#1F2A44" strokeWidth="4" />
+        <path
+          d="M32 5 60 55H4Z"
+          fill="#fff"
+          stroke="#1F2A44"
+          strokeWidth="5"
+          strokeLinejoin="round"
+        />
+        <circle
+          cx="32"
+          cy="38"
+          r="9"
+          fill="#FFC20E"
+          stroke="#1F2A44"
+          strokeWidth="4"
+        />
         <circle cx="32" cy="38" r="3.5" fill="#1F2A44" />
       </svg>
-      <span className="max-w-[5rem] text-sm leading-tight sm:max-w-none sm:whitespace-nowrap sm:text-lg sm:leading-none">{SITE.name}</span>
+      <span className="max-w-[5rem] text-sm leading-tight sm:max-w-none sm:whitespace-nowrap sm:text-lg sm:leading-none">
+        {SITE.name}
+      </span>
     </Link>
   );
 }
@@ -44,7 +159,10 @@ function AccountButton() {
   const { user, profile, loading } = useAuth();
   if (isDemoMode)
     return (
-      <span className="rounded-full bg-white/70 px-2.5 py-1.5 text-sm font-bold sm:px-3" title="Chưa kết nối máy chủ: chơi được nhưng không lưu điểm">
+      <span
+        className="rounded-full bg-white/70 px-2.5 py-1.5 text-sm font-bold sm:px-3"
+        title="Chưa kết nối máy chủ: chơi được nhưng không lưu điểm"
+      >
         <span className="sm:hidden">Demo</span>
         <span className="hidden sm:inline">Chế độ demo</span>
       </span>
@@ -57,13 +175,19 @@ function AccountButton() {
         aria-label="Đăng nhập"
         className="inline-flex size-11 items-center justify-center gap-2 rounded-full bg-ink px-0 font-bold text-white hover:bg-[#121a2e] sm:size-auto sm:px-4"
       >
-        <LogIn className="size-5" aria-hidden /> <span className="sr-only sm:not-sr-only">Đăng nhập</span>
+        <LogIn className="size-5" aria-hidden />{" "}
+        <span className="sr-only sm:not-sr-only">Đăng nhập</span>
       </Link>
     );
   return (
-    <Link to="/ho-so" className="inline-flex min-h-11 max-w-[5.5rem] items-center gap-1.5 rounded-full bg-white px-1.5 font-bold hover:bg-cream sm:max-w-44 sm:gap-2 sm:px-3 xl:max-w-36 2xl:max-w-44">
+    <Link
+      to="/ho-so"
+      className="inline-flex min-h-11 max-w-[5.5rem] items-center gap-1.5 rounded-full bg-white px-1.5 font-bold hover:bg-cream sm:max-w-44 sm:gap-2 sm:px-3 xl:max-w-36 2xl:max-w-44"
+    >
       <UserRound className="size-5 shrink-0" aria-hidden />
-      <span className="max-w-12 truncate text-sm sm:max-w-none sm:text-base">{profile?.display_name ?? "Hồ sơ"}</span>
+      <span className="max-w-12 truncate text-sm sm:max-w-none sm:text-base">
+        {profile?.display_name ?? "Hồ sơ"}
+      </span>
     </Link>
   );
 }
@@ -78,7 +202,14 @@ export function Layout() {
   const saRoomHost = useMatch("/sa-hinh-a1/phong/:id/giam-khao");
   const saRoomPlayer = useMatch("/sa-hinh-a1/p/:id");
   const situation = useMatch("/tinh-huong/:id");
-  const inGame = (level !== null && level.params.levelId !== "lai-xe") || (drive !== null && drive.params.role !== "demo") || saLab !== null || saExam !== null || saRoomHost !== null || saRoomPlayer !== null || situation !== null;
+  const inGame =
+    (level !== null && level.params.levelId !== "lai-xe") ||
+    (drive !== null && drive.params.role !== "demo") ||
+    saLab !== null ||
+    saExam !== null ||
+    saRoomHost !== null ||
+    saRoomPlayer !== null ||
+    situation !== null;
   const { pathname } = useLocation();
 
   const { profile, account, lockedNotice, dismissLockedNotice } = useAuth();
@@ -94,7 +225,12 @@ export function Layout() {
   }, [pathname]);
 
   // Học sinh mới được cấp tài khoản: phải đổi mật khẩu + đặt biệt danh trước khi dùng web
-  if (profile?.must_change_password && pathname !== "/doi-mat-khau" && pathname !== "/quyen-rieng-tu" && pathname !== "/dieu-khoan") {
+  if (
+    profile?.must_change_password &&
+    pathname !== "/doi-mat-khau" &&
+    pathname !== "/quyen-rieng-tu" &&
+    pathname !== "/dieu-khoan"
+  ) {
     return <Navigate to="/doi-mat-khau" replace />;
   }
 
@@ -112,7 +248,10 @@ export function Layout() {
   return (
     <div className="flex min-h-dvh flex-col">
       <ScrollRestoration />
-      <a href="#main" className="sr-only z-50 rounded-lg bg-ink px-4 py-2 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-lg bg-ink px-4 py-2 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
         Bỏ qua đến nội dung chính
       </a>
       <header className="no-print sticky top-0 z-40 bg-primary shadow-[0_2px_0_rgb(31_42_68/0.12)]">
@@ -120,19 +259,25 @@ export function Layout() {
           <Logo />
           <nav aria-label="Điều hướng chính" className="hidden xl:block">
             <ul className="flex items-center gap-0.5">
-              {nav.map((n) => (
-                <li key={n.to}>
-                  <NavLink
-                    to={n.to}
-                    end={n.end}
-                    className={({ isActive }) =>
-                      `inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-2 text-[15px] font-bold 2xl:px-2.5 2xl:text-base ${isActive ? "bg-white text-ink" : "hover:bg-white/50"}`
-                    }
-                  >
-                    {n.label}
-                  </NavLink>
-                </li>
-              ))}
+              {nav.map((n) =>
+                isGroup(n) ? (
+                  <li key={n.label}>
+                    <NavGroup label={n.label} items={n.children} />
+                  </li>
+                ) : (
+                  <li key={n.to}>
+                    <NavLink
+                      to={n.to}
+                      end={n.end}
+                      className={({ isActive }) =>
+                        `inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-2 text-[15px] font-bold 2xl:px-2.5 2xl:text-base ${isActive ? "bg-white text-ink" : "hover:bg-white/50"}`
+                      }
+                    >
+                      {n.label}
+                    </NavLink>
+                  </li>
+                ),
+              )}
             </ul>
           </nav>
           <div className="flex shrink-0 items-center gap-2">
@@ -145,7 +290,11 @@ export function Layout() {
               aria-controls="mobile-navigation"
               onClick={() => setMenuOpen((open) => !open)}
             >
-              {menuOpen ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
+              {menuOpen ? (
+                <X className="size-5" aria-hidden />
+              ) : (
+                <Menu className="size-5" aria-hidden />
+              )}
             </button>
           </div>
           {menuOpen && (
@@ -155,7 +304,7 @@ export function Layout() {
               className="absolute inset-x-4 top-full z-50 mt-2 rounded-2xl border border-line bg-white p-3 shadow-[var(--shadow-pop)] xl:hidden"
             >
               <ul className="grid grid-cols-2 gap-2">
-                {nav.map((n) => (
+                {flatNav(nav).map((n) => (
                   <li key={n.to}>
                     <NavLink
                       to={n.to}
@@ -163,7 +312,9 @@ export function Layout() {
                       onClick={() => setMenuOpen(false)}
                       className={({ isActive }) =>
                         `flex min-h-12 items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold ${
-                          isActive ? "bg-primary text-ink" : "bg-cream/70 text-ink hover:bg-primary-soft"
+                          isActive
+                            ? "bg-primary text-ink"
+                            : "bg-cream/70 text-ink hover:bg-primary-soft"
                         }`
                       }
                     >
@@ -178,24 +329,41 @@ export function Layout() {
         </Container>
       </header>
 
-      {account?.signed_in && !account.can_save && !isStaffRole(profile?.role) && pathname !== "/ho-so" && (
-        <div className="no-print border-b-2 border-primary bg-primary-soft">
-          <Container className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-            <span className="font-bold">Điểm của bạn chưa được lưu – tài khoản còn thiếu vài bước.</span>
-            <Link to="/ho-so" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
-              Xem cần làm gì
-            </Link>
-          </Container>
-        </div>
-      )}
+      {account?.signed_in &&
+        !account.can_save &&
+        !isStaffRole(profile?.role) &&
+        pathname !== "/ho-so" && (
+          <div className="no-print border-b-2 border-primary bg-primary-soft">
+            <Container className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+              <span className="font-bold">
+                Điểm của bạn chưa được lưu – tài khoản còn thiếu vài bước.
+              </span>
+              <Link
+                to="/ho-so"
+                className="inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+              >
+                Xem cần làm gì
+              </Link>
+            </Container>
+          </div>
+        )}
 
       {lockedNotice && (
-        <div role="alert" className="no-print border-b-2 border-danger bg-danger-soft">
+        <div
+          role="alert"
+          className="no-print border-b-2 border-danger bg-danger-soft"
+        >
           <Container className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
             <span>
-              <strong>Tài khoản đã bị khoá nên bạn đã được đăng xuất.</strong> Lý do: {lockedNotice} Cần hỗ trợ, nhờ thầy cô liên hệ ban quản trị.
+              <strong>Tài khoản đã bị khoá nên bạn đã được đăng xuất.</strong>{" "}
+              Lý do: {lockedNotice} Cần hỗ trợ, nhờ thầy cô liên hệ ban quản
+              trị.
             </span>
-            <button type="button" onClick={dismissLockedNotice} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
+            <button
+              type="button"
+              onClick={dismissLockedNotice}
+              className="inline-flex min-h-11 items-center font-bold underline underline-offset-4"
+            >
               Đã hiểu
             </button>
           </Container>
@@ -209,7 +377,6 @@ export function Layout() {
       </main>
 
       <Footer />
-
     </div>
   );
 }
@@ -228,19 +395,79 @@ function Footer() {
         </div>
         <nav aria-label="Liên kết cuối trang">
           <ul className="grid gap-2">
-            <li><Link className="underline-offset-4 hover:underline" to="/kien-thuc">Khám phá kiến thức</Link></li>
-            <li><Link className="underline-offset-4 hover:underline" to="/tinh-huong">Tình huống trên đường đến trường</Link></li>
-            <li><Link className="underline-offset-4 hover:underline" to="/chung-nhan">Chứng nhận của tôi</Link></li>
-            <li><Link className="underline-offset-4 hover:underline" to="/tra-cuu">Tra cứu chứng nhận</Link></li>
-            <li><Link className="underline-offset-4 hover:underline" to="/giao-vien">Góc thầy cô & phụ huynh</Link></li>
+            <li>
+              <Link
+                className="underline-offset-4 hover:underline"
+                to="/kien-thuc"
+              >
+                Khám phá kiến thức
+              </Link>
+            </li>
+            <li>
+              <Link
+                className="underline-offset-4 hover:underline"
+                to="/tinh-huong"
+              >
+                Tình huống trên đường đến trường
+              </Link>
+            </li>
+            <li>
+              <Link
+                className="underline-offset-4 hover:underline"
+                to="/chung-nhan"
+              >
+                Chứng nhận của tôi
+              </Link>
+            </li>
+            <li>
+              <Link
+                className="underline-offset-4 hover:underline"
+                to="/tra-cuu"
+              >
+                Tra cứu chứng nhận
+              </Link>
+            </li>
+            <li>
+              <Link
+                className="underline-offset-4 hover:underline"
+                to="/giao-vien"
+              >
+                Góc thầy cô & phụ huynh
+              </Link>
+            </li>
           </ul>
         </nav>
         <nav aria-label="Thông tin">
           <ul className="grid gap-2">
-            <li><Link className="underline-offset-4 hover:underline" to="/quyen-rieng-tu">Chính sách dữ liệu</Link></li>
-            <li><Link className="underline-offset-4 hover:underline" to="/dieu-khoan">Điều khoản sử dụng</Link></li>
-            <li><Link className="underline-offset-4 hover:underline" to="/minh-bach">Tính minh bạch – nguồn & độ chính xác</Link></li>
-            <li><Link className="underline-offset-4 hover:underline" to="/nguon">Nguồn tài liệu & tài nguyên</Link></li>
+            <li>
+              <Link
+                className="underline-offset-4 hover:underline"
+                to="/quyen-rieng-tu"
+              >
+                Chính sách dữ liệu
+              </Link>
+            </li>
+            <li>
+              <Link
+                className="underline-offset-4 hover:underline"
+                to="/dieu-khoan"
+              >
+                Điều khoản sử dụng
+              </Link>
+            </li>
+            <li>
+              <Link
+                className="underline-offset-4 hover:underline"
+                to="/minh-bach"
+              >
+                Tính minh bạch – nguồn & độ chính xác
+              </Link>
+            </li>
+            <li>
+              <Link className="underline-offset-4 hover:underline" to="/nguon">
+                Nguồn tài liệu & tài nguyên
+              </Link>
+            </li>
           </ul>
         </nav>
       </Container>
