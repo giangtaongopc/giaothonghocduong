@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { LAW36 } from "@/content/law36";
 import { SITUATIONS, situationById } from "./catalog";
-import { actorsFor, movingPose, replay, SAFE_GAP } from "./sim";
+import { actorsFor, gapBetween, movingPose, replay, SAFE_GAP } from "./sim";
 import { PathBuilder, distanceAt, poseAt, speedAt } from "./timeline";
 import { CAR_LANE, MOTO_LANE, entryGeometry, route } from "./roundabout";
 
@@ -82,6 +82,21 @@ describe("hậu quả từng lựa chọn khớp hình học khi phát lại", (
             const q = movingPose(alt[i], t);
             expect(Math.hypot(p.x - q.x, p.y - q.y), `${s.id} ${c.id} ${base[i].a.id} t=${t}`).toBeLessThan(1e-6);
           }
+        }
+      }
+    }
+  });
+
+  it("chọn cách an toàn thì xe em không chạm vào bất kỳ xe / người nào khác trong cảnh", () => {
+    for (const s of SITUATIONS) {
+      const c = s.choices.find((x) => x.outcome === "safe")!;
+      const list = actorsFor(s, c);
+      const me = list.find((x) => x.a.kind === "me")!;
+      for (const o of list) {
+        if (o === me) continue;
+        for (let t = o.a.from ?? 0; t <= s.duration; t += 0.05) {
+          const g = gapBetween("me", movingPose(me, t), o.a.kind, movingPose(o, t));
+          expect(g, `${s.id}: ${o.a.id} lúc ${t.toFixed(2)} s`).toBeGreaterThan(0.3);
         }
       }
     }

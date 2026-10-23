@@ -1,8 +1,10 @@
 // Danh mục mọi tình huống trên đường (theo chặng). Thêm chặng mới: thêm tệp trong data/ và nối vào đây.
+import { CONG_TRUONG, TIEU_HOC } from "./data/truongHoc";
 import { VONG_XOAY } from "./data/vongXoay";
 import { STAGES, type Situation, type StageId } from "./types";
 
-export const SITUATIONS: readonly Situation[] = [...VONG_XOAY];
+/** Theo thứ tự tuyến đường đến trường (chặng 2 → 3 → … → 6). */
+export const SITUATIONS: readonly Situation[] = [...TIEU_HOC, ...VONG_XOAY, ...CONG_TRUONG];
 
 export function situationById(id: string | undefined): Situation | undefined {
   return SITUATIONS.find((s) => s.id === id);

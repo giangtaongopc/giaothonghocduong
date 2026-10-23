@@ -10,6 +10,74 @@ export interface LawExcerpt {
 }
 
 export const LAW36 = {
+  D9_K5: {
+    article: "Điều 9",
+    clause: "khoản 5",
+    lines: ["Đua xe, tổ chức đua xe, xúi giục, giúp sức, cổ vũ đua xe trái phép; điều khiển phương tiện tham gia giao thông đường bộ lạng lách, đánh võng, rú ga liên tục."],
+  },
+  D11_K2_A: {
+    article: "Điều 11",
+    clause: "khoản 2, điểm a",
+    lines: ["Người tham gia giao thông đường bộ phải chấp hành báo hiệu đường bộ theo thứ tự ưu tiên từ trên xuống dưới như sau:", "a) Hiệu lệnh của người điều khiển giao thông;"],
+  },
+  D12_K3_A: {
+    article: "Điều 12",
+    clause: "khoản 3, điểm a",
+    lines: [
+      "Người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ hoặc dừng lại để bảo đảm an toàn trong các trường hợp sau đây:",
+      "a) Tại nơi có vạch kẻ đường hoặc báo hiệu khác dành cho người đi bộ hoặc tại nơi mà người đi bộ, xe lăn của người khuyết tật đang qua đường;",
+    ],
+  },
+  D12_K3_C: {
+    article: "Điều 12",
+    clause: "khoản 3, điểm c",
+    lines: ["Người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ hoặc dừng lại để bảo đảm an toàn trong các trường hợp sau đây:", "c) Chuyển hướng xe chạy hoặc tầm nhìn bị hạn chế;"],
+  },
+  D12_K3_H: {
+    article: "Điều 12",
+    clause: "khoản 3, điểm h",
+    lines: [
+      "Người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ hoặc dừng lại để bảo đảm an toàn trong các trường hợp sau đây:",
+      "h) Tránh xe đi ngược chiều hoặc khi cho xe đi phía sau vượt; khi có tín hiệu xin đường, tín hiệu khẩn cấp của xe đi cùng chiều phía trước;",
+    ],
+  },
+  D15_K4: {
+    article: "Điều 15",
+    clause: "khoản 4",
+    lines: [
+      "Không được quay đầu xe ở phần đường dành cho người đi bộ qua đường, trên cầu, đầu cầu, gầm cầu vượt, ngầm, tại nơi đường bộ giao nhau cùng mức với đường sắt, đường hẹp, đường dốc, đoạn đường cong tầm nhìn bị che khuất, trên đường cao tốc, trong hầm đường bộ, trên đường một chiều, trừ khi có hiệu lệnh của người điều khiển giao thông hoặc chỉ dẫn của biển báo hiệu tạm thời.",
+    ],
+  },
+  D19_K2: {
+    article: "Điều 19",
+    clause: "khoản 2",
+    lines: [
+      "Trước khi mở cửa xe, người mở cửa phải quan sát phía trước, phía sau và bên phía mở cửa xe, khi thấy an toàn mới được mở cửa xe, ra khỏi xe; không để cửa xe mở nếu không bảo đảm an toàn.",
+    ],
+  },
+  D30_K2_A: {
+    article: "Điều 30",
+    clause: "khoản 2, điểm a",
+    lines: [
+      "Trẻ em, phụ nữ mang thai, người già yếu, người khuyết tật, người mất năng lực hành vi dân sự tham gia giao thông đường bộ được quy định như sau:",
+      "a) Trẻ em dưới 07 tuổi khi đi qua đường phải có người lớn dẫn dắt;",
+    ],
+  },
+  D31_K2: {
+    article: "Điều 31",
+    clause: "khoản 2",
+    lines: [
+      "Người điều khiển xe đạp, xe đạp máy không được thực hiện các hành vi quy định tại khoản 3 Điều 33 của Luật này; người được chở trên xe đạp, xe đạp máy khi tham gia giao thông đường bộ không được thực hiện các hành vi quy định tại khoản 4 Điều 33 của Luật này.",
+    ],
+  },
+  D33_K3_B: {
+    article: "Điều 33",
+    clause: "khoản 3, điểm b",
+    lines: [
+      "Người lái xe mô tô hai bánh, xe mô tô ba bánh, xe gắn máy không được thực hiện các hành vi sau đây:",
+      "b) Đi xe vào phần đường dành cho người đi bộ và phương tiện khác;",
+    ],
+  },
   D10_K1: {
     article: "Điều 10",
     clause: "khoản 1",

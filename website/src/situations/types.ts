@@ -4,7 +4,7 @@
 import type { LawKey } from "@/content/law36";
 import type { Path, Speed } from "./timeline";
 
-export type ActorKind = "me" | "moto" | "car" | "truck" | "bus" | "pedestrian";
+export type ActorKind = "me" | "moto" | "car" | "truck" | "bus" | "pedestrian" | "door";
 
 /** Kích thước thân (m): dài (từ cản trước lùi về sau), rộng. */
 export const BODY: Record<ActorKind, { length: number; width: number }> = {
@@ -14,6 +14,8 @@ export const BODY: Record<ActorKind, { length: number; width: number }> = {
   truck: { length: 6.2, width: 2.0 },
   bus: { length: 7.5, width: 2.3 },
   pedestrian: { length: 0.5, width: 0.5 },
+  /** Cánh cửa ô tô đang mở: tấm mỏng chìa ra ngang thân xe (đường đi = mép ngoài cánh cửa). */
+  door: { length: 0.95, width: 0.12 },
 };
 
 export interface Actor {
@@ -31,6 +33,10 @@ export interface Actor {
   signals?: readonly { side: "left" | "right"; from: number; to: number }[];
   /** Nhãn nổi trên đầu xe khi xem lại ("Xe trong vòng xoay"…). */
   label?: string;
+  /** Người đi bộ: em nhỏ (vóc nhỏ hơn) / bảo vệ (cầm biển dừng). */
+  look?: "child" | "guard";
+  /** Chỉ xuất hiện từ thời điểm này (giây) – vd. em bé nhảy xuống xe; trước đó không vẽ, không tính khoảng cách. */
+  from?: number;
 }
 
 export type Outcome = "safe" | "near" | "crash";
@@ -57,7 +63,13 @@ export interface Basis {
   skill?: string;
 }
 
-export type SceneId = "vong-xoay";
+export type SceneId = "vong-xoay" | "truong-hoc";
+
+/** Tuỳ chọn cảnh đường trước cổng trường: trường tiểu học / THPT, xe bán đồ ăn sáng ở góc cổng. */
+export interface StreetOpts {
+  school: "tieu-hoc" | "thpt";
+  cart?: boolean;
+}
 
 export interface Situation {
   id: string;
@@ -70,6 +82,7 @@ export interface Situation {
   brief: string;
   question: string;
   scene: SceneId;
+  street?: StreetOpts;
   /** Lúc dừng để chọn (giây) và độ dài toàn cảnh (giây). */
   decisionAt: number;
   duration: number;

@@ -103,7 +103,7 @@ export function replay(s: Situation, choice: Choice, dt = 0.02): Replay {
   let minGap = Infinity;
   let minAt = s.decisionAt;
   let crashAt: number | null = null;
-  for (let t = s.decisionAt; t <= s.duration + 1e-9; t += dt) {
+  for (let t = Math.max(s.decisionAt, hz.a.from ?? 0); t <= s.duration + 1e-9; t += dt) {
     const g = gapBetween("me", movingPose(me, t), hz.a.kind, movingPose(hz, t));
     if (g < minGap) {
       minGap = g;

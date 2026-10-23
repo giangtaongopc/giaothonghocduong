@@ -11,6 +11,7 @@ import { TagSprite } from "@/game/components/Sprites";
 import { headingToRotY } from "@/game/components/three-utils";
 import type { Pose as FrontPose } from "@/game/logic/geometry";
 import { RoundaboutWorld } from "./RoundaboutWorld";
+import { SchoolStreetWorld } from "./SchoolStreetWorld";
 import { actorsFor, movingPose, type Moving } from "./sim";
 import { BODY, type Choice, type Situation } from "./types";
 
@@ -39,6 +40,7 @@ function ActorView({ m, clock, hazard, mark }: { m: Moving; clock: MutableRefObj
     poseRef.current.y = p.y;
     poseRef.current.theta = p.h;
     if (g.current) {
+      g.current.visible = t >= (m.a.from ?? -Infinity);
       // gốc mô hình: xe đạp điện / xe máy ở giữa xe, người ở chân; ô tô ở cản trước
       const back = k === "me" || k === "moto" ? body.length / 2 : 0;
       g.current.position.set(p.x - Math.cos(p.h) * back, 0, -(p.y - Math.sin(p.h) * back));
@@ -54,22 +56,58 @@ function ActorView({ m, clock, hazard, mark }: { m: Moving; clock: MutableRefObj
     }
   });
   const halfW = body.width / 2 + 0.15;
-  const roof = k === "bus" ? 3.2 : k === "truck" ? 3.1 : k === "car" ? 1.6 : 1.9;
+  const roof = k === "bus" ? 3.2 : k === "truck" ? 3.1 : k === "car" ? 1.6 : k === "door" ? 1.4 : k === "me" ? 1.05 : 1.9;
   // đèn xi nhan to, dễ thấy từ trên cao: đặt trên nóc hai bên (toạ độ của nhóm: −Z là phía trước)
   const zMid = k === "me" || k === "moto" ? 0 : body.length / 2;
+  // xe em ở sát máy quay (nhìn sau lưng): đèn nhỏ, thấp ngang tay lái – không che màn hình
+  const blinkR0 = k === "me" ? 0.11 : 0.28;
   return (
     <>
       <group ref={g}>
         {k === "me" && <Scooter bodyColor="#21A0C9" helmetColor="#FFC20E" />}
         {k === "moto" && <Scooter bodyColor={m.a.color ?? "#8E44AD"} helmetColor={m.a.helmet ?? "#FFFFFF"} />}
         {k === "car" && <SimpleCar color={m.a.color ?? "#B22222"} />}
-        {k === "pedestrian" && <Pedestrian />}
+        {k === "pedestrian" && (
+          <group scale={m.a.look === "child" ? 0.72 : 1}>
+            <Pedestrian />
+          </group>
+        )}
+        {m.a.look === "guard" && (
+          // bảo vệ: áo phản quang + biển dừng cầm tay giơ cao
+          <>
+            <mesh position={[0, 1.08, 0]}>
+              <cylinderGeometry args={[0.215, 0.215, 0.36, 10]} />
+              <meshStandardMaterial color="#F28C28" />
+            </mesh>
+            <mesh position={[0.32, 1.55, -0.05]}>
+              <cylinderGeometry args={[0.025, 0.025, 1.1, 6]} />
+              <meshStandardMaterial color="#5B6478" />
+            </mesh>
+            <mesh position={[0.32, 2.15, -0.06]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.24, 0.24, 0.03, 16]} />
+              <meshBasicMaterial color="#E5383B" />
+            </mesh>
+          </>
+        )}
+        {k === "door" && (
+          // cánh cửa ô tô mở ra: tấm sơn cùng màu xe + kính (gốc ở mép ngoài, thân tấm lùi về phía +Z)
+          <>
+            <mesh position={[0, 0.62, BODY.door.length / 2]}>
+              <boxGeometry args={[0.07, 0.7, BODY.door.length]} />
+              <meshStandardMaterial color={m.a.color ?? "#B22222"} />
+            </mesh>
+            <mesh position={[0, 1.15, BODY.door.length / 2 + 0.05]}>
+              <boxGeometry args={[0.05, 0.42, BODY.door.length - 0.15]} />
+              <meshStandardMaterial color="#22304A" />
+            </mesh>
+          </>
+        )}
         <mesh ref={blinkL} position={[-halfW, roof, zMid]} visible={false}>
-          <sphereGeometry args={[0.28, 10, 8]} />
+          <sphereGeometry args={[blinkR0, 10, 8]} />
           <meshBasicMaterial color="#FF9F1C" />
         </mesh>
         <mesh ref={blinkR} position={[halfW, roof, zMid]} visible={false}>
-          <sphereGeometry args={[0.28, 10, 8]} />
+          <sphereGeometry args={[blinkR0, 10, 8]} />
           <meshBasicMaterial color="#FF9F1C" />
         </mesh>
         <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, zMid]} visible={false}>
@@ -145,6 +183,7 @@ export function SituationScene({
       <hemisphereLight args={["#FFFFFF", "#7A8C6A", 0.9]} />
       <directionalLight position={to3(30, -20, 60)} intensity={1.6} />
       {situation.scene === "vong-xoay" && <RoundaboutWorld busStop={busStop} />}
+      {situation.scene === "truong-hoc" && <SchoolStreetWorld opts={situation.street ?? { school: "tieu-hoc" }} />}
       {moving.map((m) => (
         <ActorView key={m.a.id} m={m} clock={clock} hazard={m.a.id === situation.hazard} mark={mark} />
       ))}
