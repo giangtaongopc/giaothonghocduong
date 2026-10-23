@@ -6,6 +6,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "rea
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { Scooter } from "../../components/Scooter";
+import { RoadSigns } from "../../components/RoadSigns";
 import { TagSprite } from "../../components/Sprites";
 import { headingToRotY, makeLabelTexture } from "../../components/three-utils";
 import { cellToWorld, gridFor, gridKey, prewarmGrids } from "../../drive/blindGrid";
@@ -17,6 +18,7 @@ import { RoadView, useRoadLayout } from "../../drive/RoadView";
 import { SignalsView } from "../../drive/SignalsView";
 import { TrafficView } from "../../drive/TrafficView";
 import { angleDiff } from "../../logic/geometry";
+import type { RoadSignSpot } from "../../logic/roadSigns";
 import type { DriveRun } from "../../scenario/run";
 import type { DriveWorld } from "../../scenario/worlds";
 import type { PlayerState } from "../../traffic/player";
@@ -317,10 +319,16 @@ function SchoolGate({ run }: { run: DriveRun }) {
     },
     [sign, finish],
   );
+  // biển cảnh báo trẻ em trước cổng trường 14 m, cùng phía vỉa hè, mặt biển nhìn về phía xe tới
+  const kids = useMemo<RoadSignSpot[]>(
+    () => (gate ? [{ kind: "tre-em", x: gate.x - Math.cos(gate.h) * 14, y: gate.y - Math.sin(gate.h) * 14, face: gate.h + Math.PI }] : []),
+    [gate],
+  );
   if (!gate) return null;
   const rot = headingToRotY(gate.h);
   return (
     <>
+      <RoadSigns spots={kids} />
       {/* Vạch đích vắt ngang làn xe máy */}
       <mesh position={[gate.line.x, 0.03, -gate.line.y]} rotation={[-Math.PI / 2, 0, rot]}>
         <planeGeometry args={[3.4, 0.9]} />

@@ -3,7 +3,9 @@
 // khớp đường đi của xe. Hình khối đơn giản, gộp vật liệu – nhẹ cho máy yếu.
 import { useMemo } from "react";
 import * as THREE from "three";
+import { RoadSigns } from "@/game/components/RoadSigns";
 import { BusStop } from "@/game/components/StreetProps";
+import type { RoadSignSpot } from "@/game/logic/roadSigns";
 import { ARM_ANGLE, RB, type Arm } from "./roundabout";
 
 const ARMS: Arm[] = ["dong", "bac", "tay", "nam"];
@@ -12,6 +14,23 @@ const LINE = "#F4F4EE";
 const YELLOW = "#F2B705";
 const SIDEWALK = "#C9C2B3";
 const GRASS = "#9CC67A";
+
+/**
+ * Biển báo mỗi nhánh, bên phải chiều xe đi VÀO vòng xoay (vỉa hè), mặt biển nhìn ra ngoài nhánh (về phía xe tới):
+ * cảnh báo sắp tới vòng xuyến từ xa, cảnh báo người đi bộ, biển nơi người đi bộ sang đường ngay vạch, biển vòng xuyến
+ * trước chỗ nhập.
+ */
+const SIGN_PLAN: { kind: RoadSignSpot["kind"]; d: number }[] = [
+  { kind: "canh-bao-vong-xuyen", d: 56 },
+  { kind: "nguoi-di-bo", d: 40 },
+  { kind: "vong-xuyen", d: 27 },
+  { kind: "cho-qua-duong", d: 21 },
+];
+const SIGNS: RoadSignSpot[] = ARMS.flatMap((arm) => {
+  const a = (ARM_ANGLE[arm] * Math.PI) / 180;
+  const side = RB.half + 1.1;
+  return SIGN_PLAN.map(({ kind, d }) => ({ kind, x: Math.cos(a) * d - Math.sin(a) * side, y: Math.sin(a) * d + Math.cos(a) * side, face: a }));
+});
 
 /** Đặt vật theo toạ độ bản đồ (x Đông, y Bắc) → three (x, h, −y), quay theo góc bản đồ (rad). */
 function useMats() {
@@ -29,8 +48,6 @@ function useMats() {
       flower2: m("#FFC20E"),
       trunk: m("#7A5230"),
       leaf: m("#3F8F3A"),
-      sign: m("#1E6FD9", { roughness: 0.5 }),
-      post: m("#5B6478"),
     };
   }, []);
 }
@@ -89,21 +106,12 @@ function Arm3D({ arm, m }: { arm: Arm; m: ReturnType<typeof useMats> }) {
           <planeGeometry args={[3.2, 1]} />
         </mesh>
       ))}
-      {/* vạch nhường đường (răng cưa) ở chỗ nhập – nửa đường chiều vào (bên phải chiều đi vào) */}
-      {Array.from({ length: 7 }, (_, i) => -0.4 - i * 0.95).map((o) => (
+      {/* vạch nhường đường (răng cưa) ở chỗ nhập – nửa đường chiều vào (bên phải chiều đi vào = phía side dương) */}
+      {Array.from({ length: 7 }, (_, i) => 0.4 + i * 0.95).map((o) => (
         <mesh key={o} position={along(start + 2.2, o, 0.03)} rotation={[-Math.PI / 2, 0, rotY + Math.PI / 4]} material={m.line}>
           <planeGeometry args={[0.5, 0.5]} />
         </mesh>
       ))}
-      {/* biển báo vòng xoay ở chỗ nhập (tròn xanh, mũi tên – minh hoạ) */}
-      <group position={along(start + 10, -(RB.half + 1.2))}>
-        <mesh position={[0, 1.2, 0]} material={m.post}>
-          <cylinderGeometry args={[0.05, 0.05, 2.4, 8]} />
-        </mesh>
-        <mesh position={[0, 2.5, 0]} rotation={[0, rotY + Math.PI / 2, Math.PI / 2]} material={m.sign}>
-          <cylinderGeometry args={[0.38, 0.38, 0.05, 20]} />
-        </mesh>
-      </group>
     </group>
   );
 }
@@ -188,6 +196,7 @@ export function RoundaboutWorld({ busStop = { x: RB.half + 2.2, y: 44 } }: { bus
       ].map(([x, y]) => (
         <Tree key={`${x}:${y}`} x={x} y={y} m={m} />
       ))}
+      <RoadSigns spots={SIGNS} />
       {/* trạm xe buýt ở lối ra phía Bắc, vỉa hè phía Đông (tình huống xe buýt tấp trạm) */}
       <BusStop at={busStop} sign={{ x: busStop.x - 1.4, y: busStop.y - 4 }} />
     </group>

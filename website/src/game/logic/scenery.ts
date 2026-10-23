@@ -3,6 +3,7 @@
 
 import { seeded } from "./random";
 import { LANE, ROAD_EXTENT, ROAD_HALF, SCHOOL, SIDEWALK, TRAFFIC_LIGHT_NB } from "./world";
+import { rotateSign, type RoadSignSpot } from "./roadSigns";
 
 export interface TreeSpot {
   x: number;
@@ -80,6 +81,25 @@ export const SCHOOL_HEIGHT = 9;
  * Cột đèn tín hiệu hướng Bắc (góc Đông Nam ngã tư): cột tròn cao 5,4 m, cần vươn ra giữa đường ở độ cao 5,2 m,
  * hộp đèn treo ở đầu cần (phía trên làn ô tô sát làn xe máy).
  */
+/**
+ * Biển báo quanh ngã tư (minh hoạ): mỗi hướng vào có biển cảnh báo giao nhau có đèn tín hiệu từ xa và biển nơi người
+ * đi bộ sang đường gắn trên cột đèn; hai hướng đi qua trường học (từ phía Bắc xuống, từ phía Đông sang) có biển trẻ em.
+ * Vị trí tính cho hướng Bắc (vỉa hè bên phải, xen giữa hai cây) rồi xoay k·90°.
+ */
+export const JUNCTION_SIGNS: RoadSignSpot[] = (() => {
+  const side = ROAD_HALF + 1.0;
+  const south = -Math.PI / 2;
+  const out: RoadSignSpot[] = [];
+  for (let k = 0; k < 4; k++) {
+    const a = (k * Math.PI) / 2;
+    out.push(rotateSign({ kind: "den-tin-hieu", x: side, y: -49.5, face: south }, a));
+    out.push(rotateSign({ kind: "cho-qua-duong", x: TRAFFIC_LIGHT_NB.x, y: TRAFFIC_LIGHT_NB.y, face: south, h: 2.7, pole: false }, a));
+    // k = 1: xe đi về hướng Tây (từ phía Đông tới), k = 2: xe đi về hướng Nam (từ phía Bắc tới) – ngang cổng trường
+    if (k === 1 || k === 2) out.push(rotateSign({ kind: "tre-em", x: side, y: -31.5, face: south }, a));
+  }
+  return out;
+})();
+
 export const TRAFFIC_LIGHT = {
   poleHeight: 5.4,
   armHeight: 5.2,
@@ -109,9 +129,18 @@ export function obstacles(): Obstacle[] {
   const out = buildingObstacles();
   const { x, y } = TRAFFIC_LIGHT_NB;
   const { poleHeight, armHeight, headX, head } = TRAFFIC_LIGHT;
-  out.push({ x, y, w: 0.3, d: 0.3, h0: 0, h1: poleHeight });
-  out.push({ x: (x + headX) / 2, y, w: x - headX, d: 0.14, h0: armHeight - 0.07, h1: armHeight + 0.07 });
-  out.push({ x: headX, y, w: head.w, d: head.d, h0: head.centerHeight - head.h / 2, h1: head.centerHeight + head.h / 2 });
+  const nb: Obstacle[] = [
+    { x, y, w: 0.3, d: 0.3, h0: 0, h1: poleHeight },
+    { x: (x + headX) / 2, y, w: x - headX, d: 0.14, h0: armHeight - 0.07, h1: armHeight + 0.07 },
+    { x: headX, y, w: head.w, d: head.d, h0: head.centerHeight - head.h / 2, h1: head.centerHeight + head.h / 2 },
+  ];
+  // 4 cột đèn: cột hướng Bắc xoay quanh tâm ngã tư k·90° (ngược chiều kim đồng hồ)
+  for (let k = 0; k < 4; k++) {
+    for (const o of nb) {
+      const [rx, ry] = k === 0 ? [o.x, o.y] : k === 1 ? [-o.y, o.x] : k === 2 ? [-o.x, -o.y] : [o.y, -o.x];
+      out.push({ ...o, x: rx, y: ry, w: k % 2 ? o.d : o.w, d: k % 2 ? o.w : o.d });
+    }
+  }
   return out;
 }
 

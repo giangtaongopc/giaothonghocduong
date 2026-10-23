@@ -16,8 +16,9 @@ import {
   STOP_LINE_WIDTH,
   TRAFFIC_LIGHT_NB,
 } from "../logic/world";
-import { BUILDING_COLORS, buildingBoxes, SCHOOL_HEIGHT, TRAFFIC_LIGHT, TREE, treeSpots } from "../logic/scenery";
+import { BUILDING_COLORS, buildingBoxes, JUNCTION_SIGNS, SCHOOL_HEIGHT, TRAFFIC_LIGHT, TREE, treeSpots } from "../logic/scenery";
 import { makeLabelTexture } from "./three-utils";
+import { RoadSigns } from "./RoadSigns";
 
 const SIDEWALK_W = SIDEWALK;
 
@@ -230,26 +231,28 @@ function School() {
 
 export type LightState = "red" | "green" | "off";
 
-function TrafficLight({ state, stateRef }: { state: LightState; stateRef?: { current: LightState } }) {
-  const mats = useMemo(
-    () => ({
-      red: new THREE.MeshStandardMaterial({ color: "#5a1416", emissive: "#E5383B", emissiveIntensity: 0 }),
-      yellow: new THREE.MeshStandardMaterial({ color: "#5a4a10", emissive: "#FFC20E", emissiveIntensity: 0 }),
-      green: new THREE.MeshStandardMaterial({ color: "#123d1d", emissive: "#2BA84A", emissiveIntensity: 0 }),
-    }),
-    [],
-  );
-  useFrame(() => {
-    const s = stateRef?.current ?? state;
-    mats.red.emissiveIntensity = s === "red" ? 2.4 : 0;
-    mats.green.emissiveIntensity = s === "green" ? 2.4 : 0;
-    mats.yellow.emissiveIntensity = s === "off" ? 0.6 : 0;
-  });
+/** Hướng cắt ngang (Đông – Tây) luôn ngược pha với hướng Bắc – Nam; đèn tắt thì cả 4 hướng nhấp nháy vàng. */
+const crossOf = (s: LightState): LightState => (s === "red" ? "green" : s === "green" ? "red" : "off");
+
+function lampMats() {
+  return {
+    red: new THREE.MeshStandardMaterial({ color: "#5a1416", emissive: "#E5383B", emissiveIntensity: 0 }),
+    yellow: new THREE.MeshStandardMaterial({ color: "#5a4a10", emissive: "#FFC20E", emissiveIntensity: 0 }),
+    green: new THREE.MeshStandardMaterial({ color: "#123d1d", emissive: "#2BA84A", emissiveIntensity: 0 }),
+  };
+}
+type LampMats = ReturnType<typeof lampMats>;
+
+/**
+ * Cột đèn của MỘT hướng vào ngã tư: dựng theo cột hướng Bắc (góc Đông Nam) rồi xoay quanh tâm ngã tư k·90°
+ * (k = 0 Bắc, 1 Tây, 2 Nam, 3 Đông – hướng xe đi).
+ */
+function TrafficLightPole({ k, mats }: { k: number; mats: LampMats }) {
   const px = TRAFFIC_LIGHT_NB.x;
   const pz = -TRAFFIC_LIGHT_NB.y;
   const { poleHeight, armHeight, headX, head } = TRAFFIC_LIGHT;
   return (
-    <group>
+    <group rotation={[0, (k * Math.PI) / 2, 0]}>
       <mesh position={[px, poleHeight / 2, pz]} castShadow>
         <cylinderGeometry args={[0.12, 0.14, poleHeight, 8]} />
         <meshStandardMaterial color="#3A4150" />
@@ -270,6 +273,30 @@ function TrafficLight({ state, stateRef }: { state: LightState; stateRef?: { cur
         ))}
       </group>
     </group>
+  );
+}
+
+function TrafficLights({ state, stateRef }: { state: LightState; stateRef?: { current: LightState } }) {
+  const main = useMemo(lampMats, []);
+  const cross = useMemo(lampMats, []);
+  useFrame(({ clock }) => {
+    const s = stateRef?.current ?? state;
+    const blink = Math.floor(clock.elapsedTime / 0.6) % 2 === 0;
+    for (const [mats, st] of [
+      [main, s],
+      [cross, crossOf(s)],
+    ] as const) {
+      mats.red.emissiveIntensity = st === "red" ? 2.4 : 0;
+      mats.green.emissiveIntensity = st === "green" ? 2.4 : 0;
+      mats.yellow.emissiveIntensity = st === "off" && blink ? 2 : 0;
+    }
+  });
+  return (
+    <>
+      {[0, 1, 2, 3].map((k) => (
+        <TrafficLightPole key={k} k={k} mats={k % 2 === 0 ? main : cross} />
+      ))}
+    </>
   );
 }
 
@@ -300,7 +327,8 @@ export function World({ light = "off", lightRef }: { light?: LightState; lightRe
       <Trees />
       <Buildings />
       <School />
-      <TrafficLight state={light} stateRef={lightRef} />
+      <TrafficLights state={light} stateRef={lightRef} />
+      <RoadSigns spots={JUNCTION_SIGNS} />
     </group>
   );
 }

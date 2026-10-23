@@ -3,6 +3,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { RoadSigns } from "../components/RoadSigns";
 import { BUILDING_COLORS, FlatRects } from "../components/World";
 import type { Network } from "../traffic/network";
 import { MirrorVisible } from "./layers";
@@ -113,6 +114,7 @@ export function RoadView({ net, layout: given, mirror = false }: { net: Network;
       {mirror ? <MirrorVisible>{surfaces}</MirrorVisible> : surfaces}
       <Trees spots={layout.trees} />
       <Buildings items={layout.buildings} />
+      <RoadSigns spots={layout.signs} />
     </group>
   );
 }

@@ -3,6 +3,7 @@
 
 import type { Vec2 } from "../logic/geometry";
 import { Rng } from "../logic/random";
+import type { RoadSignSpot } from "../logic/roadSigns";
 import type { JunctionConfig, Marking, Network, RoadConfig } from "../traffic/network";
 import { makeObb, obbOverlap, setObb, type Obb } from "../traffic/obb";
 
@@ -55,6 +56,8 @@ export interface RoadLayout {
   buildings: BuildingSpot[];
   junctions: JunctionShape[];
   signals: SignalSpot[];
+  /** Biển báo: cảnh báo giao nhau có đèn tín hiệu từ xa, biển nơi người đi bộ sang đường trên cột đèn. */
+  signs: RoadSignSpot[];
   bounds: { minX: number; maxX: number; minY: number; maxY: number };
 }
 
@@ -178,6 +181,7 @@ export function roadLayout(net: Network, opts: LayoutOptions = {}): RoadLayout {
     buildings: [],
     junctions: [],
     signals: [],
+    signs: [],
     bounds: { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity },
   };
   const trees: TreeSpot[] = [];
@@ -293,6 +297,11 @@ export function roadLayout(net: Network, opts: LayoutOptions = {}): RoadLayout {
           hy: p.y + gy * 0.8 + ry * (Wr * 0.45),
           rot,
         });
+        const sx = p.x + gx * 0.8 + rx * (Wr + 1.2);
+        const sy = p.y + gy * 0.8 + ry * (Wr + 1.2);
+        if (zebra) L.signs.push({ kind: "cho-qua-duong", x: sx - gx * 0.25, y: sy - gy * 0.25, face: rot + Math.PI, h: 2.7, pole: false });
+        // cảnh báo từ xa: chỉ khi đoạn đường cuối đủ dài (không cắm lẫn vào nút giao phía trước)
+        if (len >= 50) L.signs.push({ kind: "den-tin-hieu", x: p.x - gx * 42 + rx * (Wr + 1.0), y: p.y - gy * 42 + ry * (Wr + 1.0), face: rot + Math.PI });
       }
     }
   }
