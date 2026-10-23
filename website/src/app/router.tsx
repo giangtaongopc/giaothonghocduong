@@ -46,6 +46,7 @@ const QuickPlayer = lazy(() => import("@/pages/Quick/QuickPlayer"));
 const QuickHost = lazy(() => import("@/pages/Quick/QuickHost"));
 const ParentConsent = lazy(() => import("@/pages/ParentConsent"));
 const Credits = lazy(() => import("@/pages/Credits"));
+const Transparency = lazy(() => import("@/pages/Transparency"));
 // Trang quản trị: bố cục riêng (menu trái), không nằm trong Layout của học sinh
 const AdminLayout = lazy(() => import("@/pages/Admin/AdminLayout"));
 const AdminOverview = lazy(() => import("@/pages/Admin/Overview"));
@@ -177,6 +178,7 @@ export const router = createBrowserRouter([
       { path: "dieu-khoan", element: <Terms /> },
       { path: "phu-huynh", element: <ParentConsent /> },
       { path: "nguon", element: <Credits /> },
+      { path: "minh-bach", element: <Transparency /> },
       { path: "*", element: <NotFound /> },
     ],
   },

@@ -94,7 +94,7 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
       "4 vùng mù: phía trước, bên phải (lớn nhất), bên trái, phía sau. Chờ ở nơi tài xế nhìn thấy bạn, giữ khoảng cách và nhường đường cho xe lớn.",
     laws: [
       { key: "D15_K2", gist: "Trước khi rẽ, tài xế phải quan sát, giảm tốc độ, bật tín hiệu báo rẽ và chỉ rẽ khi bảo đảm an toàn." },
-      { key: "D15_K3", gist: "Khi rẽ, tài xế phải nhường đường cho người đi bộ và xe thô sơ – gồm cả xe đạp điện." },
+      { key: "D15_K3", gist: "Khi rẽ, người lái xe phải nhường đường cho người đi bộ, xe thô sơ (xe đạp điện là xe thô sơ – Điều 34) và xe đi ngược chiều." },
     ],
   },
 
@@ -272,7 +272,7 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
     laws: [
       { key: "D12_K3_I", gist: "Ở điểm dừng có khách đang lên, xuống xe, các xe khác phải quan sát, giảm tốc độ hoặc dừng lại." },
       { key: "D30_K1_B", gist: "Người đi bộ chỉ qua đường ở nơi có đèn tín hiệu, vạch kẻ đường, cầu vượt hoặc hầm; nơi không có thì quan sát kỹ và ra tín hiệu bằng tay." },
-      { key: "D46_K1_A", gist: "Xe đưa đón học sinh phải có thiết bị ghi nhận hình ảnh học sinh và thiết bị chống bỏ quên trẻ em trên xe, có màu sơn theo quy định." },
+      { key: "D46_K1_A", gist: "Xe ô tô kinh doanh vận tải chở học sinh phải có thiết bị ghi nhận hình ảnh học sinh, thiết bị cảnh báo chống bỏ quên trẻ em trên xe và màu sơn theo quy định của Chính phủ." },
     ],
   },
 
@@ -317,7 +317,7 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
     summary: "Thân xe càng dài, vùng mù hai bên càng dài. Không đi song song, không vượt bên phải, chờ xe rẽ xong rồi mới đi.",
     laws: [
       { key: "D15_K2", gist: "Trước khi rẽ, tài xế phải quan sát, giảm tốc độ, bật tín hiệu báo rẽ và chỉ rẽ khi bảo đảm an toàn." },
-      { key: "D15_K3", gist: "Khi rẽ, tài xế phải nhường đường cho người đi bộ và xe thô sơ – gồm cả xe đạp điện." },
+      { key: "D15_K3", gist: "Khi rẽ, người lái xe phải nhường đường cho người đi bộ, xe thô sơ (xe đạp điện là xe thô sơ – Điều 34) và xe đi ngược chiều." },
     ],
   },
 };
@@ -326,10 +326,14 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
 export const GENERAL_LAWS: readonly LawPoint[] = [
   {
     key: "D13_K3",
-    gist: "Xe thô sơ đi ở làn bên phải trong cùng. Vì vậy khi đi xe đạp điện, bạn thường ở ngay cạnh vùng mù lớn nhất của xe lớn: bên phải.",
+    gist: "Trên đường có vạch kẻ phân làn, xe thô sơ đi làn bên phải trong cùng. Vì vậy khi đi xe đạp điện, bạn thường ở ngay cạnh vùng mù lớn nhất của xe lớn: bên phải.",
   },
   { key: "D34_K2_B", gist: "Xe đạp điện thuộc nhóm xe thô sơ." },
-  { key: "D14_K2", gist: "Khi vượt phải vượt bên trái, chỉ được vượt bên phải trong vài trường hợp luật cho phép – đừng vượt bên phải xe lớn." },
+  {
+    key: "D14_K2",
+    gist: "Khi vượt phải vượt bên trái; chỉ được vượt bên phải khi xe phía trước đang rẽ trái (hoặc có tín hiệu rẽ trái) hay xe chuyên dùng đang làm việc mà không vượt trái được. Lời khuyên an toàn (không phải câu chữ của luật): đừng lách lên bên phải xe lớn.",
+  },
+  { key: "D31_K3", gist: "Đi xe đạp điện (người lái lẫn người ngồi sau) phải đội mũ bảo hiểm đạt quy chuẩn và cài quai đúng quy cách." },
 ];
 
 /** Đường dẫn câu chuyện 3D của một loại xe (xe container giữ đường dẫn cũ). */
@@ -339,7 +343,7 @@ export function storyPath(id: BigVehicleId): string {
 
 export const LAW36_SOURCE: Source = {
   name: "Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15",
-  note: "Hiệu lực từ 01/01/2025. Các đoạn trích (Điều 12, 13, 14, 15, 16, 30, 34, 46, 51) lấy nguyên văn từ tệp luật nhóm dự án cung cấp.",
+  note: "Hiệu lực từ 01/01/2025. Các đoạn trích (Điều 12, 13, 14, 15, 16, 30, 31, 34, 46, 51) lấy nguyên văn từ tệp luật nhóm dự án cung cấp; máy tự so từng chữ, đúng điều, khoản, điểm.",
   url: "https://vbpl.vn",
   checked: null,
 };

@@ -34,13 +34,27 @@ describe.skipIf(!existsSync(DOCX))("trích đoạn Luật 36/2024/QH15", () => {
       expect(at > start && at < end, key).toBe(true);
       const k = law.clause.match(/khoản (\d+)/)?.[1];
       expect(paras[at].startsWith(`${k}. `), `${key}: khoản ${k}`).toBe(true);
+      // Có điểm: đoạn thứ hai bắt đầu bằng đúng chữ cái của điểm và nằm trong khoản đó (trước khoản kế tiếp)
+      const d = law.clause.match(/điểm ([a-zđ])/)?.[1];
+      if (d) {
+        expect(law.lines[1]?.startsWith(`${d}) `), `${key}: điểm ${d}`).toBe(true);
+        const next = paras.findIndex((p, i) => i > at && /^\d+\. /.test(p));
+        const pt = paras.findIndex((p, i) => i > at && p.includes(clean(law.lines[1] ?? "")));
+        expect(pt > at && (next < 0 || pt < next), `${key}: điểm ${d} thuộc khoản ${k}`).toBe(true);
+      }
     }
   });
 
-  it("trích đoạn của lời giải thích lỗi chế độ lái (feedback.json) cũng khớp nguyên văn", () => {
+  it("trích đoạn của lời giải thích lỗi chế độ lái (feedback.json) cũng khớp nguyên văn, nằm đúng điều ghi kèm", () => {
     for (const item of Object.values(FEEDBACK)) {
       const ex = item?.basis?.type === "law" ? item.basis.excerpt : null;
-      if (ex) expect(found(ex), item?.code).toBe(true);
+      if (!ex) continue;
+      expect(found(ex), item?.code).toBe(true);
+      const n = Number(String(item?.basis?.article ?? "").replace("Điều ", ""));
+      const start = paras.findIndex((p) => p.startsWith(`Điều ${n}. `));
+      const end = paras.findIndex((p) => p.startsWith(`Điều ${n + 1}. `));
+      const at = paras.findIndex((p, i) => i > start && p.includes(clean(ex)));
+      expect(start > 0 && at > start && at < end, `${item?.code}: Điều ${n}`).toBe(true);
     }
   });
 });

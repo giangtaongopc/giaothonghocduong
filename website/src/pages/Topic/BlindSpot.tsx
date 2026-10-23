@@ -363,6 +363,13 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
           </div>
           <div className="mt-6">
             <Sources sources={[...TOPIC_SOURCES, RULES_SOURCE]} title="Nguồn" />
+            <p className="text-sm text-muted">
+              Đây là sản phẩm giáo dục – có thể còn sai sót. Xem mọi nguồn, phần nào chưa kiểm chứng và cách báo sai ở trang{" "}
+              <Link to="/minh-bach" className="font-bold underline underline-offset-4">
+                Tính minh bạch
+              </Link>
+              .
+            </p>
           </div>
         </Container>
       </section>

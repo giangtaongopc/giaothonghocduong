@@ -1,5 +1,5 @@
-// TỰ SINH từ tệp Doc/36_2024_QH15_444251.docx (Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15)
-// bằng script trích nguyên văn – KHÔNG sửa tay. Test law36.test.ts so khớp từng chữ với tệp gốc.
+// Trích NGUYÊN VĂN từ tệp Doc/36_2024_QH15_444251.docx (Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15).
+// Chỉ chép đúng chữ trong tệp – test law36.test.ts so khớp từng chữ, đúng điều, khoản, điểm (đối chiếu lại 23/10/2026).
 
 export interface LawExcerpt {
   /** Điều và khoản (điểm) – ví dụ "Điều 16", "khoản 1". */
@@ -83,6 +83,11 @@ export const LAW36 = {
       "Người đi bộ phải tuân thủ các quy định sau đây:",
       "b) Chỉ được qua đường ở những nơi có đèn tín hiệu, có vạch kẻ đường hoặc có cầu vượt, hầm dành cho người đi bộ và phải tuân thủ tín hiệu chỉ dẫn, báo hiệu đường bộ. Trường hợp không có đèn tín hiệu, vạch kẻ đường, cầu vượt, hầm dành cho người đi bộ thì phải quan sát các xe đang đi tới, chỉ qua đường khi bảo đảm an toàn, khi qua đường phải có tín hiệu bằng tay;",
     ],
+  },
+  D31_K3: {
+    article: "Điều 31",
+    clause: "khoản 3",
+    lines: ["Người điều khiển, người được chở trên xe đạp máy phải đội mũ bảo hiểm theo đúng quy chuẩn kỹ thuật quốc gia và cài quai đúng quy cách."],
   },
   D34_K2_B: {
     article: "Điều 34",

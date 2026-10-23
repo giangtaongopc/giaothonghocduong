@@ -233,6 +233,7 @@ function Footer() {
           <ul className="grid gap-2">
             <li><Link className="underline-offset-4 hover:underline" to="/quyen-rieng-tu">Chính sách dữ liệu</Link></li>
             <li><Link className="underline-offset-4 hover:underline" to="/dieu-khoan">Điều khoản sử dụng</Link></li>
+            <li><Link className="underline-offset-4 hover:underline" to="/minh-bach">Tính minh bạch – nguồn & độ chính xác</Link></li>
             <li><Link className="underline-offset-4 hover:underline" to="/nguon">Nguồn tài liệu & tài nguyên</Link></li>
           </ul>
         </nav>
