@@ -229,10 +229,13 @@ function School() {
   );
 }
 
-export type LightState = "red" | "green" | "off";
+export type LightState = "red" | "yellow" | "green" | "off";
 
-/** Hướng cắt ngang (Đông – Tây) luôn ngược pha với hướng Bắc – Nam; đèn tắt thì cả 4 hướng nhấp nháy vàng. */
-const crossOf = (s: LightState): LightState => (s === "red" ? "green" : s === "green" ? "red" : "off");
+/**
+ * Hướng cắt ngang (Đông – Tây) ngược pha với hướng Bắc – Nam (Bắc – Nam xanh / vàng thì cắt ngang đỏ); đèn tắt thì cả
+ * 4 hướng nhấp nháy vàng.
+ */
+const crossOf = (s: LightState): LightState => (s === "red" ? "green" : s === "off" ? "off" : "red");
 
 function lampMats() {
   return {
@@ -288,7 +291,7 @@ function TrafficLights({ state, stateRef }: { state: LightState; stateRef?: { cu
     ] as const) {
       mats.red.emissiveIntensity = st === "red" ? 2.4 : 0;
       mats.green.emissiveIntensity = st === "green" ? 2.4 : 0;
-      mats.yellow.emissiveIntensity = st === "off" && blink ? 2 : 0;
+      mats.yellow.emissiveIntensity = st === "yellow" || (st === "off" && blink) ? 2 : 0;
     }
   });
   return (

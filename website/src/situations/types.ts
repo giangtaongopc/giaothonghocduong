@@ -4,7 +4,7 @@
 import type { LawKey } from "@/content/law36";
 import type { Path, Speed } from "./timeline";
 
-export type ActorKind = "me" | "moto" | "car" | "truck" | "bus" | "pedestrian" | "door";
+export type ActorKind = "me" | "moto" | "car" | "truck" | "bus" | "pedestrian" | "door" | "ball" | "obstacle" | "cargo" | "train";
 
 /** Kích thước thân (m): dài (từ cản trước lùi về sau), rộng. */
 export const BODY: Record<ActorKind, { length: number; width: number }> = {
@@ -16,7 +16,18 @@ export const BODY: Record<ActorKind, { length: number; width: number }> = {
   pedestrian: { length: 0.5, width: 0.5 },
   /** Cánh cửa ô tô đang mở: tấm mỏng chìa ra ngang thân xe (đường đi = mép ngoài cánh cửa). */
   door: { length: 0.95, width: 0.12 },
+  /** Quả bóng lăn ra đường */
+  ball: { length: 0.24, width: 0.24 },
+  /** Vật cản tròn trên mặt đường (nắp hố ga trồi lên…) */
+  obstacle: { length: 0.9, width: 0.9 },
+  /** Xe máy thồ ống nước dài: hàng chìa ra trước và sau xe */
+  cargo: { length: 5.6, width: 0.8 },
+  /** Đoàn tàu hoả (đầu máy + toa) */
+  train: { length: 48, width: 3.1 },
 };
+
+/** Các loại chỉ có một vòng tròn thân (không dài theo hướng đi). */
+export const ROUND_KINDS: readonly ActorKind[] = ["pedestrian", "ball", "obstacle"];
 
 export interface Actor {
   id: string;
@@ -34,7 +45,7 @@ export interface Actor {
   /** Nhãn nổi trên đầu xe khi xem lại ("Xe trong vòng xoay"…). */
   label?: string;
   /** Người đi bộ: em nhỏ (vóc nhỏ hơn) / bảo vệ (cầm biển dừng). */
-  look?: "child" | "guard";
+  look?: "child" | "guard" | "worker";
   /** Chỉ xuất hiện từ thời điểm này (giây) – vd. em bé nhảy xuống xe; trước đó không vẽ, không tính khoảng cách. */
   from?: number;
 }
@@ -63,11 +74,12 @@ export interface Basis {
   skill?: string;
 }
 
-export type SceneId = "vong-xoay" | "truong-hoc";
+export type SceneId = "vong-xoay" | "truong-hoc" | "hem" | "nga-tu" | "duong-ray" | "cau-vuot";
 
 /** Tuỳ chọn cảnh đường trước cổng trường: trường tiểu học / THPT, xe bán đồ ăn sáng ở góc cổng. */
 export interface StreetOpts {
-  school: "tieu-hoc" | "thpt";
+  /** "none": đường trục rộng, không có trường (nhà phố hai bên). */
+  school: "tieu-hoc" | "thpt" | "none";
   cart?: boolean;
 }
 
@@ -83,6 +95,14 @@ export interface Situation {
   question: string;
   scene: SceneId;
   street?: StreetOpts;
+  /** Ngã tư: màu đèn hướng Bắc – Nam theo thời gian [t, màu] (hướng cắt ngang ngược pha). */
+  lights?: readonly (readonly [number, "red" | "yellow" | "green"])[];
+  /** Đường ngang đường sắt: đèn đỏ nháy + chuông từ `warnFrom`, thanh chắn bắt đầu hạ lúc `barrierFrom` (hạ trong 4 s). */
+  crossing?: { warnFrom: number; barrierFrom: number };
+  /** Vệt trên mặt đường: nước đọng / cát (minh hoạ, không tính va chạm). */
+  decals?: readonly { kind: "wet" | "sand"; x: number; y: number; w: number; d: number }[];
+  /** Ngược nắng sáng sớm: mặt trời thấp trước mặt, chói loá. */
+  glare?: boolean;
   /** Lúc dừng để chọn (giây) và độ dài toàn cảnh (giây). */
   decisionAt: number;
   duration: number;

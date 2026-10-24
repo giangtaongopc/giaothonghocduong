@@ -23,6 +23,8 @@ const SHAPE: Record<RoadSignKind, Shape> = {
   "cho-qua-duong": "square",
   "tre-em": "triangle",
   "den-tin-hieu": "triangle",
+  "duong-sat": "triangle",
+  "cam-xe-dap": "circle",
 };
 
 function outline(ctx: CanvasRenderingContext2D, shape: Shape, inset = 0) {
@@ -61,6 +63,36 @@ function walker(ctx: CanvasRenderingContext2D, x: number, y: number, k: number, 
   ctx.lineTo(-12, -10);
   ctx.moveTo(0, -24);
   ctx.lineTo(12, -12);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Xe đạp nhìn ngang (đơn giản), tâm (x, y), cao ~ 60·k px. */
+function bicycle(ctx: CanvasRenderingContext2D, x: number, y: number, k: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  ctx.strokeStyle = BLACK;
+  ctx.lineWidth = 6;
+  ctx.lineCap = "round";
+  for (const cx of [-30, 30]) {
+    ctx.beginPath();
+    ctx.arc(cx, 12, 17, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.moveTo(-30, 12);
+  ctx.lineTo(-6, -14);
+  ctx.lineTo(18, -14);
+  ctx.lineTo(30, 12);
+  ctx.moveTo(-6, -14);
+  ctx.lineTo(4, 12);
+  ctx.lineTo(18, -14);
+  ctx.moveTo(-10, -24);
+  ctx.lineTo(2, -24);
+  ctx.moveTo(18, -14);
+  ctx.lineTo(14, -28);
+  ctx.lineTo(24, -28);
   ctx.stroke();
   ctx.restore();
 }
@@ -119,6 +151,19 @@ function drawFace(kind: RoadSignKind): HTMLCanvasElement {
     } else if (kind === "tre-em") {
       walker(ctx, s / 2 - 22, cy + 10, 0.85);
       walker(ctx, s / 2 + 22, cy + 18, 0.68);
+    } else if (kind === "duong-sat") {
+      // hàng rào chắn (vạch đỏ trắng) – đường sắt có rào chắn
+      ctx.fillStyle = BLACK;
+      ctx.fillRect(s / 2 - 62, cy - 20, 124, 44);
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = i % 2 ? WHITE : RED;
+        ctx.fillRect(s / 2 - 56 + i * 28, cy - 14, 28, 14);
+        ctx.fillStyle = i % 2 ? RED : WHITE;
+        ctx.fillRect(s / 2 - 56 + i * 28, cy + 4, 28, 14);
+      }
+      ctx.fillStyle = BLACK;
+      ctx.fillRect(s / 2 - 56, cy + 24, 8, 24);
+      ctx.fillRect(s / 2 + 48, cy + 24, 8, 24);
     } else if (kind === "den-tin-hieu") {
       ctx.fillStyle = BLACK;
       ctx.fillRect(s / 2 - 20, cy - 52, 40, 100);
@@ -129,6 +174,15 @@ function drawFace(kind: RoadSignKind): HTMLCanvasElement {
         ctx.fill();
       }
     }
+  } else if (kind === "cam-xe-dap") {
+    // biển cấm: nền trắng viền đỏ, hình xe đạp
+    outline(ctx, "circle");
+    ctx.fillStyle = RED;
+    ctx.fill();
+    outline(ctx, "circle", 26);
+    ctx.fillStyle = WHITE;
+    ctx.fill();
+    bicycle(ctx, s / 2, s / 2, 1.2);
   } else if (shape === "circle") {
     outline(ctx, "circle");
     ctx.fillStyle = WHITE;

@@ -14,7 +14,11 @@ export type RoadSignKind =
   /** Biển tam giác vàng: trẻ em (gần trường học) */
   | "tre-em"
   /** Biển tam giác vàng: giao nhau có đèn tín hiệu */
-  | "den-tin-hieu";
+  | "den-tin-hieu"
+  /** Biển tam giác vàng: giao nhau với đường sắt có rào chắn */
+  | "duong-sat"
+  /** Biển tròn viền đỏ: cấm xe đạp, xe đạp điện (minh hoạ – lên cầu vượt dành cho ô tô) */
+  | "cam-xe-dap";
 
 export const ROAD_SIGN_NAMES: Record<RoadSignKind, string> = {
   "vong-xuyen": "Nơi giao nhau chạy theo vòng xuyến",
@@ -23,6 +27,8 @@ export const ROAD_SIGN_NAMES: Record<RoadSignKind, string> = {
   "cho-qua-duong": "Nơi người đi bộ sang đường",
   "tre-em": "Cảnh báo: trẻ em",
   "den-tin-hieu": "Cảnh báo: giao nhau có đèn tín hiệu",
+  "duong-sat": "Cảnh báo: giao nhau với đường sắt có rào chắn",
+  "cam-xe-dap": "Biển cấm: xe đạp, xe đạp điện",
 };
 
 export interface RoadSignSpot {

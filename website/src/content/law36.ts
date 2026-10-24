@@ -10,6 +10,73 @@ export interface LawExcerpt {
 }
 
 export const LAW36 = {
+  D11_K4_B: {
+    article: "Điều 11",
+    clause: "khoản 4, điểm b",
+    lines: [
+      "Tín hiệu đèn giao thông có 03 màu, gồm: màu xanh, màu vàng, màu đỏ; có hiển thị thời gian hoặc không hiển thị thời gian. Người tham gia giao thông đường bộ phải chấp hành như sau:",
+      "b) Tín hiệu đèn màu vàng phải dừng lại trước vạch dừng; trường hợp đang đi trên vạch dừng hoặc đã đi qua vạch dừng mà tín hiệu đèn màu vàng thì được đi tiếp; trường hợp tín hiệu đèn màu vàng nhấp nháy, người điều khiển phương tiện tham gia giao thông đường bộ được đi nhưng phải quan sát, giảm tốc độ hoặc dừng lại nhường đường cho người đi bộ, xe lăn của người khuyết tật qua đường hoặc các phương tiện khác;",
+    ],
+  },
+  D11_K4_C: {
+    article: "Điều 11",
+    clause: "khoản 4, điểm c",
+    lines: ["Tín hiệu đèn giao thông có 03 màu, gồm: màu xanh, màu vàng, màu đỏ; có hiển thị thời gian hoặc không hiển thị thời gian. Người tham gia giao thông đường bộ phải chấp hành như sau:", "c) Tín hiệu đèn màu đỏ là cấm đi."],
+  },
+  D11_K5_A: {
+    article: "Điều 11",
+    clause: "khoản 5, điểm a",
+    lines: ["Báo hiệu của biển báo hiệu đường bộ được quy định như sau:", "a) Biển báo cấm để biểu thị các điều cấm;"],
+  },
+  D12_K2: {
+    article: "Điều 12",
+    clause: "khoản 2",
+    lines: [
+      "Người điều khiển phương tiện tham gia giao thông đường bộ phải bảo đảm tốc độ phù hợp điều kiện của cầu, đường, mật độ giao thông, địa hình, thời tiết và các yếu tố ảnh hưởng khác để bảo đảm an toàn.",
+    ],
+  },
+  D12_K3_B: {
+    article: "Điều 12",
+    clause: "khoản 3, điểm b",
+    lines: ["Người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ hoặc dừng lại để bảo đảm an toàn trong các trường hợp sau đây:", "b) Có báo hiệu cảnh báo nguy hiểm hoặc có chướng ngại vật trên đường;"],
+  },
+  D17_K1: {
+    article: "Điều 17",
+    clause: "khoản 1",
+    lines: [
+      "Trên đường không phân chia thành hai chiều xe chạy riêng biệt, hai xe đi ngược chiều tránh nhau, người điều khiển phương tiện tham gia giao thông đường bộ phải giảm tốc độ và cho xe đi về bên phải theo chiều xe chạy của mình.",
+    ],
+  },
+  D17_K2_C: {
+    article: "Điều 17",
+    clause: "khoản 2, điểm c",
+    lines: [
+      "Các trường hợp nhường đường khi tránh nhau bao gồm:",
+      "c) Xe có chướng ngại vật phía trước phải nhường đường cho xe không có chướng ngại vật phía trước.",
+    ],
+  },
+  D24_K1: {
+    article: "Điều 24",
+    clause: "khoản 1",
+    lines: [
+      "Khi có hiệu lệnh của nhân viên gác chắn, đèn đỏ sáng nhấp nháy, chuông kêu, chắn đường bộ đang dịch chuyển hoặc đã đóng, người tham gia giao thông đường bộ phải dừng lại về bên phải đường của mình, trước vạch dừng xe.",
+    ],
+  },
+  D31_K4: {
+    article: "Điều 31",
+    clause: "khoản 4",
+    lines: [
+      "Người điều khiển xe thô sơ chỉ được cho xe đi hàng một, nơi có phần đường dành cho xe thô sơ thì phải đi đúng phần đường quy định; khi tham gia giao thông đường bộ trong thời gian từ 18 giờ ngày hôm trước đến 06 giờ ngày hôm sau phải sử dụng đèn hoặc có báo hiệu ở phía trước và phía sau xe.",
+    ],
+  },
+  D33_K3_A: {
+    article: "Điều 33",
+    clause: "khoản 3, điểm a",
+    lines: [
+      "Người lái xe mô tô hai bánh, xe mô tô ba bánh, xe gắn máy không được thực hiện các hành vi sau đây:",
+      "a) Đi xe dàn hàng ngang;",
+    ],
+  },
   D9_K5: {
     article: "Điều 9",
     clause: "khoản 5",

@@ -1,5 +1,5 @@
 // Phát lại một tình huống theo lựa chọn + đo khoảng cách thân xe (thuần TypeScript – dùng cho cảnh 3D và test).
-import { BODY, type Actor, type Choice, type Outcome, type Situation } from "./types";
+import { BODY, ROUND_KINDS, type Actor, type Choice, type Outcome, type Situation } from "./types";
 import { distanceAt, poseAt, speedAt, type Path, type Pose, type Speed } from "./timeline";
 
 /** Khoảng hở (m) dưới mức này: suýt va chạm; dưới 0: va chạm. An toàn: từ SAFE_GAP trở lên. */
@@ -67,7 +67,7 @@ export function poseOf(path: Path, speed: Speed, s0: number, t: number): Pose {
 export function bodyCircles(kind: Actor["kind"], p: Pose): { x: number; y: number; r: number }[] {
   const b = BODY[kind];
   const r = b.width / 2;
-  if (kind === "pedestrian") return [{ x: p.x, y: p.y, r }];
+  if (ROUND_KINDS.includes(kind)) return [{ x: p.x, y: p.y, r }];
   const n = Math.max(1, Math.ceil(b.length / b.width));
   const out: { x: number; y: number; r: number }[] = [];
   for (let i = 0; i < n; i++) {
