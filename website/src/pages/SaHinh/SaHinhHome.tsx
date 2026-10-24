@@ -44,13 +44,16 @@ export default function SaHinhHome() {
             </LinkButton>
           </article>
         </section>
-        <section className="card flex flex-wrap items-center gap-4 p-6">
-          <Users className="size-10" aria-hidden />
-          <div className="min-w-0 flex-1">
+        {/* điện thoại: biểu tượng, chữ, nút xếp dọc (chữ đủ bề ngang); màn rộng: một hàng */}
+        <section className="card flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center">
+          <Users className="size-10 shrink-0" aria-hidden />
+          <div className="min-w-0 sm:flex-1">
             <h2 className="text-xl">Thi thử nhiều người</h2>
             <p className="text-muted">Giám khảo tạo phòng, cả lớp vào bằng mã / QR, xuất phát lần lượt theo số báo danh, xem điểm từng người trên máy chiếu.</p>
           </div>
-          <LinkButton to="/sa-hinh-a1/phong">Tạo / vào phòng thi thử</LinkButton>
+          <LinkButton to="/sa-hinh-a1/phong" className="w-full shrink-0 sm:w-auto">
+            Tạo / vào phòng thi thử
+          </LinkButton>
         </section>
         <SaHinhHistory />
         <section className="card grid gap-3 p-6">
