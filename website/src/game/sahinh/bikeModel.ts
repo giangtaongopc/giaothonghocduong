@@ -282,13 +282,15 @@ export function buildMotorbike(
   hair.scale.set(1, 0.78, 1);
   helmetG = new THREE.Group();
   riderHead.add(helmetG);
-  add(helmetG, sph(0.15, 18, 12), HELMET, [0, 0.04, 0.01]).scale.set(1, 0.92, 1.08);
-  add(helmetG, box(0.2, 0.06, 0.03), DARK, [0, 0.02, -0.15]); // kính mũ
+  // mũ nửa đầu (lộ mặt) như mũ thi thật – trùm kín cả đầu thì không thấy mặt, quai trông như vòng cổ
+  add(helmetG, new THREE.SphereGeometry(0.15, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), HELMET, [0, 0.02, 0.01]).scale.set(1, 0.92, 1.08);
+  add(helmetG, box(0.2, 0.02, 0.08), HELMET, [0, 0.03, -0.155], [-0.25, 0, 0]); // lưỡi trai
   // quai mũ cài dưới cằm
   strapG = new THREE.Group();
   riderHead.add(strapG);
-  add(strapG, new THREE.TorusGeometry(0.1, 0.01, 6, 20, Math.PI), BLACK, [0, -0.02, 0], [0, Math.PI / 2, Math.PI]);
-  add(strapG, box(0.03, 0.025, 0.02), DARK, [0, -0.12, -0.02]); // khoá quai
+  // nửa dưới vòng xuyến trong mặt phẳng ngang mặt: từ mép mũ bên tai trái vòng xuống dưới cằm sang tai phải
+  add(strapG, new THREE.TorusGeometry(0.128, 0.011, 6, 20, Math.PI), BLACK, [0, 0.02, -0.02], [0.2, 0, Math.PI]);
+  add(strapG, box(0.035, 0.025, 0.02), DARK, [0, -0.105, -0.045]); // khoá quai
   // hai tay: vai → khuỷu → nắm tay lái (thấy được ở góc nhìn thứ nhất)
   root.updateMatrixWorld(true);
   for (const s of [-1, 1]) {

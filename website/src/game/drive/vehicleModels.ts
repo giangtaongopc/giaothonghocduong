@@ -15,10 +15,11 @@ import { getSkin } from "../skins/store";
 type V3 = [number, number, number];
 
 interface Part {
-  kind: "box" | "wheel" | "ball";
+  /** dome: nửa cầu trên (mũ bảo hiểm); arc: nửa dưới vòng xuyến trong mặt phẳng ngang thân xe (quai mũ dưới cằm). */
+  kind: "box" | "wheel" | "ball" | "dome" | "arc";
   /** Tâm khối. */
   p: V3;
-  /** box: kích thước; wheel: [bán kính, bề rộng, số cạnh]; ball: [bán kính, số đoạn, số tầng]. */
+  /** box: kích thước; wheel: [bán kính, bề rộng, số cạnh]; ball / dome: [bán kính, số đoạn, số tầng]; arc: [bán kính, độ dày, số đoạn]. */
   s: V3;
   /** Màu đỉnh. Phần "sơn" nên để trắng/xám để màu từng xe hiện đúng. */
   c: string;
@@ -53,7 +54,11 @@ function motorbikeParts(): Part[] {
     box([0, 1.32, 1.14], [0.36, 0.5, 0.26], "#F5F5F0", false, -0.15),
     ...pairX(0.2, (x) => box([x, 1.22, 0.78], [0.1, 0.1, 0.45], "#F5F5F0", false, 0.5)),
     { kind: "ball", p: [0, 1.66, 1.12], s: [0.15, 10, 8], c: "#F2C49B" },
-    { kind: "ball", p: [0, 1.71, 1.12], s: [0.18, 12, 8], c: "#E8E8E8", paint: true },
+    // mũ bảo hiểm nửa đầu (lộ mặt) cùng màu xe, lưỡi trai, quai cài dưới cằm + khoá
+    { kind: "dome", p: [0, 1.69, 1.12], s: [0.18, 12, 6], c: "#E8E8E8", paint: true },
+    box([0, 1.69, 0.98], [0.28, 0.03, 0.12], "#E8E8E8", true, -0.3),
+    { kind: "arc", p: [0, 1.69, 1.08], s: [0.175, 0.016, 14], c: DARK, rx: 0.25 },
+    box([0, 1.52, 1.04], [0.05, 0.03, 0.03], DARK),
   ];
 }
 
@@ -203,6 +208,10 @@ function partGeometry(part: Part): THREE.BufferGeometry {
   else if (part.kind === "wheel") {
     g = new THREE.CylinderGeometry(part.s[0], part.s[0], part.s[1], part.s[2]);
     g.rotateZ(Math.PI / 2); // trục bánh xe nằm ngang
+  } else if (part.kind === "dome") g = new THREE.SphereGeometry(part.s[0], part.s[1], part.s[2], 0, Math.PI * 2, 0, Math.PI / 2);
+  else if (part.kind === "arc") {
+    g = new THREE.TorusGeometry(part.s[0], part.s[1], 5, part.s[2], Math.PI);
+    g.rotateZ(Math.PI); // nửa dưới: từ bên trái vòng qua dưới cằm sang bên phải
   } else g = new THREE.SphereGeometry(part.s[0], part.s[1], part.s[2]);
   if (part.rx) g.rotateX(part.rx);
   g.translate(part.p[0], part.p[1], part.p[2]);

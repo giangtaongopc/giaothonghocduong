@@ -107,6 +107,13 @@ export function Scooter({ position = [0, 0, 0], rotationY = 0, bodyColor = "#21A
         <mesh position={[0, 1.7, 0.02]} rotation={[-0.3, 0, 0]} material={m.helmet}>
           <boxGeometry args={[0.26, 0.03, 0.14]} />
         </mesh>
+        {/* quai mũ cài dưới cằm: vòng từ mép mũ hai bên tai, cong xuống dưới cằm (nửa dưới vòng xuyến, mặt phẳng ngang thân người) */}
+        <mesh position={[0, 1.7, 0.1]} rotation={[0.25, 0, Math.PI]} material={m.dark}>
+          <torusGeometry args={[0.152, 0.014, 6, 20, Math.PI]} />
+        </mesh>
+        <mesh position={[0, 1.553, 0.065]} material={m.dark}>
+          <boxGeometry args={[0.05, 0.03, 0.03]} />
+        </mesh>
       </group>
     </group>
   );
