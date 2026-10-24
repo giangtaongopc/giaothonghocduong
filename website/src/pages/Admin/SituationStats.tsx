@@ -8,7 +8,8 @@ import { ApiError } from "@/lib/api";
 import { adminSituationStats, type SitStats } from "@/lib/situationApi";
 import { formatDateTime, formatNumber } from "@/lib/chart";
 import { downloadXlsxBook } from "@/lib/xlsx";
-import { SITUATIONS, situationById } from "@/situations/catalog";
+import { SITUATIONS } from "@/situations/catalog";
+import { useSituations } from "@/situations/content";
 import { STAGES, type Outcome } from "@/situations/types";
 import { AdminHeader } from "./AdminLayout";
 import { useAdminAccess } from "./adminAccess";
@@ -22,7 +23,6 @@ const PERIODS = [
 const OUTCOME_TEXT: Record<Outcome, string> = { safe: "An toàn", near: "Suýt va chạm", crash: "Va chạm" };
 const OUTCOME_BAR: Record<Outcome, string> = { safe: "bg-[#15803D]", near: "bg-[#D97706]", crash: "bg-[#B91C1C]" };
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : null);
-const choiceText = (sid: string, cid: string) => situationById(sid)?.choices.find((c) => c.id === cid)?.text ?? cid;
 
 interface Row {
   id: string;
@@ -38,6 +38,11 @@ interface Row {
 
 export default function SituationStats() {
   const canExport = useAdminAccess().has("export");
+  // tên tình huống / lựa chọn theo nội dung hiện tại (database), tình huống đang ẩn thì lấy chữ gốc trong code
+  const shownList = useSituations().list;
+  const known = useMemo(() => [...shownList, ...SITUATIONS.filter((b) => !shownList.some((s) => s.id === b.id))], [shownList]);
+  const situationById = (id: string) => known.find((s) => s.id === id);
+  const choiceText = (sid: string, cid: string) => situationById(sid)?.choices.find((c) => c.id === cid)?.text ?? cid;
   const [days, setDays] = useState(30);
   const [school, setSchool] = useState("");
   const [data, setData] = useState<SitStats | null>(null);
@@ -57,7 +62,7 @@ export default function SituationStats() {
   // gộp theo tình huống (giữ thứ tự tuyến đường), mỗi lựa chọn: số lần chọn NGAY lần đầu
   const rows = useMemo<Row[]>(
     () =>
-      SITUATIONS.map((s) => {
+      known.map((s) => {
         const mine = groups.filter((g) => g.situation_id === s.id);
         const first = mine.reduce((n, g) => n + g.first_picks, 0);
         return {
@@ -72,7 +77,7 @@ export default function SituationStats() {
           choices: s.choices.map((c) => ({ id: c.id, outcome: c.outcome, first: mine.filter((g) => g.choice_id === c.id).reduce((n, g) => n + g.first_picks, 0) })),
         };
       }),
-    [groups],
+    [groups, known],
   );
   const totals = useMemo(() => {
     const first = rows.reduce((n, r) => n + r.first, 0);
@@ -120,7 +125,7 @@ export default function SituationStats() {
   return (
     <>
       <AdminHeader
-        title="Tình huống trên đường"
+        title="Thống kê tình huống"
         intro="Học sinh đã đăng nhập chọn cách xử lý nào ở từng tình huống (khách không lưu). “Đúng ngay lần đầu” = lần chọn đầu tiên trong một lượt xem là cách an toàn – số đo hiệu quả cho hồ sơ “Học đường – Học từ đường”."
         actions={
           canExport && (

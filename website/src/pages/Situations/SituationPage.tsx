@@ -7,7 +7,8 @@ import { ArrowLeft, ArrowRight, Eye, Map as MapIcon, Play, QrCode, RotateCcw, Sc
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { prefersReducedMotion } from "@/lib/webgl";
 import { LAW36 } from "@/content/law36";
-import { nextSituation, situationById } from "@/situations/catalog";
+import { nextIn, useSituations } from "@/situations/content";
+import { Spinner } from "@/components/ui";
 import { replay, type Replay } from "@/situations/sim";
 import { SituationScene, type CamMode, type SceneClock } from "@/situations/SituationScene";
 import { STAGES, type Choice, type Outcome, type Situation } from "@/situations/types";
@@ -112,8 +113,9 @@ function Driver({
 
 export default function SituationPage() {
   const { id } = useParams();
-  const situation = situationById(id);
-  if (!situation) return <Navigate to="/tinh-huong" replace />;
+  const { list, loaded } = useSituations();
+  const situation = list.find((s) => s.id === id);
+  if (!situation) return loaded ? <Navigate to="/tinh-huong" replace /> : <Spinner label="Đang tải tình huống…" />;
   return <Player key={situation.id} s={situation} />;
 }
 
@@ -129,7 +131,7 @@ function Player({ s }: { s: Situation }) {
   const mark = useRef<"none" | "near" | "crash">("none");
   const choices = useMemo(() => shuffled(s.choices, s.id), [s]);
   const result = useMemo(() => (choice ? replay(s, choice) : null), [s, choice]);
-  const next = nextSituation(s.id);
+  const next = nextIn(useSituations().list, s.id);
   const stage = STAGES[s.stage];
   // lưu kết quả vào tài khoản (chỉ khi đã đăng nhập): lần chọn thứ mấy trong lượt xem này
   const { user } = useAuth();

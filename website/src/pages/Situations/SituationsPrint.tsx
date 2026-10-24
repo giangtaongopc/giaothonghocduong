@@ -5,7 +5,7 @@ import { Link, useSearchParams } from "react-router";
 import { ArrowLeft, Printer } from "lucide-react";
 import QRCode from "qrcode";
 import { SITE } from "@/lib/site";
-import { SITUATIONS, situationById } from "@/situations/catalog";
+import { useSituations } from "@/situations/content";
 import { STAGES, type Situation, type StageId } from "@/situations/types";
 
 /** Đường dẫn ngắn trong mã QR (/th/:id → trang tình huống). */
@@ -39,8 +39,9 @@ function Card({ s }: { s: Situation }) {
 export default function SituationsPrint() {
   const [params] = useSearchParams();
   const stage = params.get("chang") as StageId | null;
-  const one = situationById(params.get("id") ?? undefined);
-  const list = one ? [one] : stage ? SITUATIONS.filter((s) => s.stage === stage) : SITUATIONS;
+  const all = useSituations().list;
+  const one = all.find((s) => s.id === params.get("id"));
+  const list = one ? [one] : stage ? all.filter((s) => s.stage === stage) : all;
   const title = one ? one.title : stage && STAGES[stage] ? `Chặng ${STAGES[stage].name}` : "Tất cả tình huống";
   return (
     <div className="min-h-dvh bg-cream p-4 print:bg-white print:p-0">

@@ -7,11 +7,11 @@ import { CircleCheck, Play, Printer, QrCode, Smartphone } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { mySituationResults, type SitMine } from "@/lib/situationApi";
 import { Container, LinkButton, Notice, PageHeader } from "@/components/ui";
-import { stagesWithSituations } from "@/situations/catalog";
+import { stagesOf, useSituations } from "@/situations/content";
 import { STAGES, type StageId } from "@/situations/types";
 
 export default function SituationsHome() {
-  const groups = stagesWithSituations();
+  const groups = stagesOf(useSituations().list);
   const ready = new Set(groups.map((g) => g.id));
   const coming = (Object.keys(STAGES) as StageId[]).filter((id) => !ready.has(id));
   // đã đăng nhập: đánh dấu tình huống em đã làm (đã từng chọn đúng / đã làm nhưng chưa chọn đúng)

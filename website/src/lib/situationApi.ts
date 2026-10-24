@@ -3,6 +3,7 @@
 // trình duyệt), kiểm tra đăng nhập + quyền lưu điểm, giới hạn tần suất. Khách không lưu.
 import { ApiError, client } from "./api";
 import { supabase } from "./supabase";
+import type { SitItem } from "@/situations/content";
 import type { Outcome } from "@/situations/types";
 
 /** saved: đã lưu; guest: chưa đăng nhập; not_allowed: tài khoản chưa được lưu điểm; error: mất mạng / máy chủ chưa cập nhật */
@@ -65,4 +66,40 @@ export async function adminSituationStats(days = 30): Promise<SitStats> {
     throw new ApiError("Không tải được thống kê tình huống.", "admin_failed");
   }
   return data as SitStats;
+}
+
+// ---- Quản lý nội dung tình huống (migration 032; quyền "contest_bank" + đăng nhập 2 lớp) ----
+
+export type SitAdminItem = SitItem & { builtin: boolean; published: boolean; updated_at: string; updated_by_name: string | null; results: number };
+
+function contentError(error: { code?: string; message: string }, fallback: string): ApiError {
+  if (error.code === "PGRST202" || error.code === "42883" || error.code === "42P01") return new ApiError("Máy chủ chưa được cập nhật (cần chạy migration 032).", "needs_migration");
+  if (error.message.includes("mfa_required")) return new ApiError("Cần đăng nhập 2 lớp.", "mfa_required");
+  if (error.message.includes("not admin")) return new ApiError("Tài khoản chưa có quyền “Kho đề thi đấu” để sửa nội dung.", "forbidden");
+  if (error.message.includes("sit_item_exists")) return new ApiError("Mã tình huống này đã có – đặt mã khác.", "exists");
+  if (error.message.includes("sit_item_invalid")) return new ApiError("Dữ liệu chưa hợp lệ: kiểm tra độ dài các ô, đủ 3 cách xử lý, căn cứ luật.", "invalid");
+  return new ApiError(fallback, "admin_failed");
+}
+
+export async function adminSitItems(): Promise<SitAdminItem[]> {
+  const { data, error } = await client().rpc("admin_sit_items");
+  if (error) throw contentError(error, "Không tải được danh sách tình huống.");
+  return (data ?? []) as SitAdminItem[];
+}
+
+export async function adminSitSave(item: SitItem & { published: boolean }, isNew: boolean): Promise<void> {
+  const { error } = await client().rpc("admin_sit_save", { p: item, p_new: isNew });
+  if (error) throw contentError(error, "Không lưu được tình huống.");
+}
+
+export async function adminSitPublish(id: string, published: boolean): Promise<void> {
+  const { error } = await client().rpc("admin_sit_publish", { p_id: id, p_published: published });
+  if (error) throw contentError(error, "Không đổi được trạng thái.");
+}
+
+/** 'deleted': đã xoá hẳn; 'hidden': tình huống có sẵn / đã có học sinh làm → chỉ ẩn để giữ số liệu. */
+export async function adminSitDelete(id: string): Promise<"deleted" | "hidden"> {
+  const { data, error } = await client().rpc("admin_sit_delete", { p_id: id });
+  if (error) throw contentError(error, "Không xoá được tình huống.");
+  return data as "deleted" | "hidden";
 }
