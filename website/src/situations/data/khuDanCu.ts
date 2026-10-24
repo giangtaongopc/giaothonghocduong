@@ -102,10 +102,12 @@ const bongLan: Situation = {
       kind: "ball",
       color: "#FFC20E",
       path: new PathBuilder(-HEM.half - 0.6, 24, 0).straight(16).build(),
+      // lăn qua đường rồi dừng sát vỉa hè bên kia (không lăn xuyên vào nhà)
       speed: [
         [BL_T, 0],
         [BL_T + 0.2, 2.6],
         [BL_T + 4, 1.4],
+        [BL_T + 4.8, 0],
       ],
     },
     {
@@ -113,9 +115,12 @@ const bongLan: Situation = {
       kind: "pedestrian",
       look: "child",
       path: new PathBuilder(-HEM.half - 1.4, 24.6, 0).straight(16).build(),
+      // chạy qua đường đuổi theo bóng, dừng lại trên vỉa hè bên kia
       speed: [
         [BL_T + 1.0, 0],
         [BL_T + 1.4, 3],
+        [BL_T + 4.0, 3],
+        [BL_T + 4.4, 0],
       ],
       label: "Em nhỏ chạy theo bóng",
     },

@@ -1,8 +1,11 @@
 // /tinh-huong – TÌNH HUỐNG TRÊN ĐƯỜNG ĐẾN TRƯỜNG (cuộc thi "Học đường – Học từ đường"): danh mục theo chặng của tuyến
 // đường đến trường. Thầy cô chọn tình huống hợp với khu vực quanh trường (vd. gần trường có vòng xoay) → in thẻ mã QR
 // → học sinh quét ở lớp / ở nhà. KHÔNG quét, không dùng điện thoại khi đang đi trên đường.
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Play, Printer, QrCode, Smartphone } from "lucide-react";
+import { CircleCheck, Play, Printer, QrCode, Smartphone } from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import { mySituationResults, type SitMine } from "@/lib/situationApi";
 import { Container, LinkButton, Notice, PageHeader } from "@/components/ui";
 import { stagesWithSituations } from "@/situations/catalog";
 import { STAGES, type StageId } from "@/situations/types";
@@ -10,6 +13,16 @@ import { STAGES, type StageId } from "@/situations/types";
 export default function SituationsHome() {
   const groups = stagesWithSituations();
   const ready = new Set(groups.map((g) => g.id));
+  const coming = (Object.keys(STAGES) as StageId[]).filter((id) => !ready.has(id));
+  // đã đăng nhập: đánh dấu tình huống em đã làm (đã từng chọn đúng / đã làm nhưng chưa chọn đúng)
+  const { user } = useAuth();
+  const [mine, setMine] = useState<Map<string, SitMine>>(new Map());
+  useEffect(() => {
+    if (!user) return setMine(new Map());
+    void mySituationResults().then((rows) => setMine(new Map((rows ?? []).map((r) => [r.situation_id, r]))));
+  }, [user]);
+  const total = groups.reduce((n, g) => n + g.items.length, 0);
+  const done = groups.reduce((n, g) => n + g.items.filter((s) => mine.get(s.id)?.ever_safe).length, 0);
   return (
     <>
       <PageHeader
@@ -24,6 +37,11 @@ export default function SituationsHome() {
             Quét mã và xem tình huống ở lớp, ở nhà hoặc khi đã dừng xe an toàn. Cầm điện thoại khi lái xe rất dễ gây tai nạn.
           </span>
         </Notice>
+        {user && mine.size > 0 && (
+          <p className="rounded-2xl bg-safe-soft px-4 py-3 font-bold text-safe-ink">
+            Em đã xử lý đúng {done}/{total} tình huống. Làm lại những tình huống chưa có dấu ✓ nhé!
+          </p>
+        )}
         {groups.map((g) => (
           <section key={g.id} className="card grid gap-4 p-5" aria-labelledby={`chang-${g.id}`}>
             <div className="flex flex-wrap items-end justify-between gap-3">
@@ -40,14 +58,26 @@ export default function SituationsHome() {
             <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {g.items.map((s) => (
                 <li key={s.id} className="flex flex-col gap-2 rounded-2xl border-2 border-line bg-white p-4">
-                  <p className="text-xs font-bold uppercase tracking-wide text-muted">Tình huống {s.no}</p>
+                  <p className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wide text-muted">
+                    Tình huống {s.no}
+                    {mine.get(s.id)?.ever_safe ? (
+                      <span className="inline-flex items-center gap-1 normal-case text-safe-ink">
+                        <CircleCheck className="size-4" aria-hidden /> Đã xử lý đúng
+                      </span>
+                    ) : mine.has(s.id) ? (
+                      <span className="normal-case text-danger-ink">Chưa chọn đúng</span>
+                    ) : null}
+                  </p>
                   <h3 className="text-lg">{s.title}</h3>
                   <p className="text-sm text-muted">{s.brief}</p>
                   <div className="mt-auto flex flex-wrap gap-2">
                     <LinkButton to={`/tinh-huong/${s.id}`}>
                       <Play className="size-4" aria-hidden /> Vào tình huống
                     </LinkButton>
-                    <Link to={`/tinh-huong/in?id=${s.id}`} className="inline-flex min-h-11 items-center gap-1 rounded-2xl px-2 font-bold underline underline-offset-4">
+                    <Link
+                      to={`/tinh-huong/in?id=${s.id}`}
+                      className="inline-flex min-h-11 items-center gap-1 rounded-2xl px-2 font-bold underline underline-offset-4"
+                    >
                       <QrCode className="size-4" aria-hidden /> Mã QR
                     </Link>
                   </div>
@@ -56,18 +86,18 @@ export default function SituationsHome() {
             </ol>
           </section>
         ))}
-        <section className="card p-5" aria-label="Sắp có">
-          <h2 className="text-xl">Các chặng sắp có</h2>
-          <ul className="mt-2 grid gap-1 sm:grid-cols-2">
-            {(Object.keys(STAGES) as StageId[])
-              .filter((id) => !ready.has(id))
-              .map((id) => (
+        {coming.length > 0 && (
+          <section className="card p-5" aria-label="Sắp có">
+            <h2 className="text-xl">Các chặng sắp có</h2>
+            <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+              {coming.map((id) => (
                 <li key={id} className="text-muted">
                   {STAGES[id].name} – {STAGES[id].place}
                 </li>
               ))}
-          </ul>
-        </section>
+            </ul>
+          </section>
+        )}
       </Container>
     </>
   );

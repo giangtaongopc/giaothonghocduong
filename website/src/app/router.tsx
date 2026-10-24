@@ -61,6 +61,7 @@ const AdminSchools = lazy(() => import("@/pages/Admin/Schools"));
 const AdminTeachers = lazy(() => import("@/pages/Admin/Teachers"));
 const AdminScores = lazy(() => import("@/pages/Admin/Scores"));
 const AdminSaResults = lazy(() => import("@/pages/Admin/SaResults"));
+const AdminSituationStats = lazy(() => import("@/pages/Admin/SituationStats"));
 const AdminStudents = lazy(() => import("@/pages/Admin/Students"));
 const AdminAdmins = lazy(() => import("@/pages/Admin/Admins"));
 const AdminUsers = lazy(() => import("@/pages/Admin/Users"));
@@ -106,6 +107,7 @@ export const router = createBrowserRouter([
       { path: "hoc-sinh", element: <AdminStudents /> },
       { path: "diem-so", element: <AdminScores /> },
       { path: "sa-hinh", element: <AdminSaResults /> },
+      { path: "tinh-huong", element: <AdminSituationStats /> },
       { path: "quan-tri-vien", element: <AdminAdmins /> },
       { path: "nguoi-dung", element: <AdminUsers /> },
       { path: "thong-ke", element: <AdminQuickStats /> },

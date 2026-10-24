@@ -199,9 +199,12 @@ const beChay: Situation = {
       kind: "pedestrian",
       look: "child",
       path: across(-CAR_X, 12, 25.6),
+      // chạy qua đường tới vỉa hè trước cổng trường thì dừng (không chạy xuyên hàng rào)
       speed: [
         [BC_T, 0],
         [BC_T + 0.4, 2.8],
+        [BC_T + 5.0, 2.8],
+        [BC_T + 5.4, 0],
       ],
       label: "Em bé chạy qua đường",
     },
