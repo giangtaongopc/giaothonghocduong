@@ -64,6 +64,8 @@ const AdminScores = lazy(() => import("@/pages/Admin/Scores"));
 const AdminSaResults = lazy(() => import("@/pages/Admin/SaResults"));
 const AdminSituationStats = lazy(() => import("@/pages/Admin/SituationStats"));
 const AdminSituationContent = lazy(() => import("@/pages/Admin/SituationContent"));
+// cổng đăng nhập 2 lớp – chỉ tải khi vào trang quản trị (không nằm trong gói code chung)
+const Aal2Gate = lazy(() => import("@/pages/Admin/Aal2Gate").then((m) => ({ default: m.Aal2Gate })));
 const AdminStudents = lazy(() => import("@/pages/Admin/Students"));
 const AdminAdmins = lazy(() => import("@/pages/Admin/Admins"));
 const AdminUsers = lazy(() => import("@/pages/Admin/Users"));
@@ -112,9 +114,30 @@ export const router = createBrowserRouter([
           { path: "giao-vien", element: <AdminTeachers /> },
           { path: "hoc-sinh", element: <AdminStudents /> },
           { path: "diem-so", element: <AdminScores /> },
-          { path: "sa-hinh", element: <AdminSaResults /> },
-          { path: "tinh-huong", element: <AdminSituationStats /> },
-          { path: "noi-dung-tinh-huong", element: <AdminSituationContent /> },
+          {
+            path: "sa-hinh",
+            element: (
+              <Aal2Gate title="Sa hình A1">
+                <AdminSaResults />
+              </Aal2Gate>
+            ),
+          },
+          {
+            path: "tinh-huong",
+            element: (
+              <Aal2Gate title="Thống kê tình huống">
+                <AdminSituationStats />
+              </Aal2Gate>
+            ),
+          },
+          {
+            path: "noi-dung-tinh-huong",
+            element: (
+              <Aal2Gate title="Nội dung tình huống">
+                <AdminSituationContent />
+              </Aal2Gate>
+            ),
+          },
           { path: "quan-tri-vien", element: <AdminAdmins /> },
           { path: "nguoi-dung", element: <AdminUsers /> },
           { path: "thong-ke", element: <AdminQuickStats /> },
