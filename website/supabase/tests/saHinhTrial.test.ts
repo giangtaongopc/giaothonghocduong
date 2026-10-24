@@ -43,7 +43,7 @@ beforeAll(async () => {
   plain = b.id;
   await db.su("insert into public.profiles (id, display_name, role) values ($1, 'Quản trị', 'admin'), ($2, 'Học sinh', 'student')", [admin, plain]);
   await db.su("insert into public.admin_permissions (user_id, perms) values ($1, '{stats}')", [admin]);
-});
+}, 120_000); // dựng database thử chạy hết migration – chậm khi chạy song song nhiều tệp test
 
 describe("sa_trial_log – số liệu buổi thử ẩn danh", () => {
   it("khách gửi được lượt chạy + kết quả kiểm tra bàn phím; gửi lại cùng mã thì cập nhật", async () => {

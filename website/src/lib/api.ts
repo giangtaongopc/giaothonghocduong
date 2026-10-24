@@ -663,6 +663,8 @@ export const ADMIN_PERMS = [
   // Chơi nhanh GĐ-E (migration 026) – cũng đòi đăng nhập 2 lớp
   "users",
   "stats",
+  // Giao diện xe (migration 033) – cũng đòi đăng nhập 2 lớp
+  "skins",
 ] as const;
 export type AdminPerm = (typeof ADMIN_PERMS)[number];
 
@@ -679,6 +681,7 @@ export const ADMIN_PERM_LABELS: Record<AdminPerm, { title: string; hint: string 
   audit_log: { title: "Xem nhật ký hệ thống", hint: "Nhật ký điều hành mọi phòng thi" },
   users: { title: "Quản trị người dùng", hint: "Khoá / đổi biệt danh / gỡ bảng xếp hạng, báo cáo, năm sinh, ngưỡng (cần 2 lớp)" },
   stats: { title: "Thống kê Chơi nhanh", hint: "Số liệu tổng hợp, tiến bộ theo tuần, xuất Excel (cần 2 lớp)" },
+  skins: { title: "Giao diện xe", hint: "Đổi màu, biểu ngữ các xe 3D trên web; lưu nháp, xem trước, xuất bản (cần 2 lớp)" },
 };
 
 export async function getMyPermissions(): Promise<{ role: Role; perms: AdminPerm[] } | null> {
