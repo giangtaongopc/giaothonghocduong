@@ -9,7 +9,11 @@ let db: TestDb;
 let admin: string;
 let other: string;
 const A2 = () => ({ id: admin, aal: "aal2" as const });
-const pub = async () => ((await db.as("anon", "select public.skins_public() as s")).rows?.[0] as { s: Record<string, unknown> }).s;
+// giao diện đang dùng (bỏ khoá _assets – đường dẫn ảnh dán, migration 035)
+const pub = async () => {
+  const { _assets: _, ...rest } = ((await db.as("anon", "select public.skins_public() as s")).rows?.[0] as { s: Record<string, unknown> }).s;
+  return rest;
+};
 
 beforeAll(async () => {
   db = await TestDb.create();

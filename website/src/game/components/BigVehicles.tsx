@@ -11,6 +11,7 @@ import type { BigVehicleId } from "../logic/bigVehicles";
 import type { Pose } from "../logic/geometry";
 import type { Banner, SkinValue } from "../skins/specs";
 import { useSkin } from "../skins/store";
+import { SideDecals } from "./SkinDecal";
 import { headingToRotY, makeLabelTexture } from "./three-utils";
 import type { Signal } from "./Truck";
 
@@ -307,6 +308,7 @@ function BoxTruckModel({ m, k }: ModelProps) {
       {/* Gầm, thùng hàng */}
       <Box p={[0, 0.66, 3.9]} s={[0.85, 0.22, 4.6]} m={m.dark} />
       <Box p={[0, 1.95, 4.05]} s={[2.0, 2.1, 4.3]} m={k.cargoBox} />
+      <SideDecals skin="xe-tai" x={1.006} y={1.95} z={4.3} w={3.2} h={1.3} />
       <Box p={[0, 1.95, 6.205]} s={[0.03, 1.95, 0.012]} m={m.dark} cast={false} />
       <Box p={[-0.75, 0.62, 2.4]} s={[0.32, 0.3, 0.7]} m={m.chrome} />
       {/* Thanh chắn hông vàng – đen */}
@@ -504,6 +506,7 @@ function BusModel({ m, k }: ModelProps) {
         </mesh>
       ))}
       <Box p={[0, 2.92, 3.4]} s={[1.5, 0.26, 2.4]} m={m.light} />
+      <SideDecals skin="xe-buyt" x={1.153} y={1.15} z={4.4} w={3.2} h={0.5} />
       <FrontLamps y={0.82} x={0.72} m={m} />
       <BusMirrors hw={1.15} top={2.79} m={m} />
       <Box p={[0, 2.0, 7.475]} s={[1.8, 0.8, 0.02]} m={m.glass} cast={false} />
@@ -531,6 +534,7 @@ function SleeperModel({ m, k }: ModelProps) {
           <Box p={[s * 1.256, 0.92, 6.4]} s={[0.02, 0.7, 5.5]} m={k.stripe} cast={false} />
         </group>
       ))}
+      <SideDecals skin="xe-giuong-nam" x={1.262} y={0.95} z={6.6} w={4.5} h={0.62} />
       <Box p={[0, 2.45, 0.03]} s={[2.3, 1.9, 0.04]} m={m.glass} cast={false} />
       <Box p={[0, 3.6, 0.04]} s={[2.2, 0.3, 0.04]} m={m.dark} cast={false} />
       <Box p={[-1.255, 2.3, 1.0]} s={[0.03, 1.1, 1.3]} m={m.glass} cast={false} />

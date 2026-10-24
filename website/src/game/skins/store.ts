@@ -7,6 +7,8 @@ import { mergeSkin, SKIN_SPECS, type SkinId, type SkinValue } from "./specs";
 export type SkinOverrides = Partial<Record<SkinId, Partial<SkinValue>>>;
 
 let published: SkinOverrides = {};
+/** Ảnh dán đã duyệt: mã ảnh → đường dẫn công khai (máy chủ chỉ trả ảnh đã duyệt đang được dùng; trang quản trị nạp thêm cả kho). */
+let assetUrls: Record<string, string> = {};
 let preview: SkinOverrides = {};
 let cache = new Map<SkinId, SkinValue>();
 let version = 0;
@@ -28,10 +30,23 @@ export function getSkin(id: SkinId): SkinValue {
   return v;
 }
 
-/** Thay toàn bộ bản đang dùng (vừa tải từ máy chủ). */
-export function setSkinOverrides(o: SkinOverrides): void {
+/** Thay toàn bộ bản đang dùng (vừa tải từ máy chủ) + đường dẫn ảnh dán đã duyệt. */
+export function setSkinOverrides(o: SkinOverrides, assets?: Record<string, string>): void {
   published = o;
+  if (assets) assetUrls = { ...assetUrls, ...assets };
   changed();
+}
+
+/** Thêm đường dẫn ảnh dán đã duyệt (trang quản trị – để xem trước bản nháp dùng ảnh chưa xuất bản). */
+export function setSkinAssets(assets: Record<string, string>): void {
+  assetUrls = { ...assetUrls, ...assets };
+  changed();
+}
+
+/** Đường dẫn ảnh dán của một ô trên xe (null: không dán / ảnh chưa duyệt hoặc đã bị gỡ). */
+export function decalUrl(id: SkinId, slot: string): string | null {
+  const asset = getSkin(id).decals[slot];
+  return asset ? (assetUrls[asset] ?? null) : null;
 }
 
 /** Xem trước một giao diện trên máy này (undefined = bỏ xem trước, quay về bản đang dùng). */
@@ -56,11 +71,15 @@ function subscribe(f: () => void) {
 }
 
 // ---- Tải bản đang dùng từ máy chủ (một lần, khi lần đầu có cảnh 3D cần xe) ----
-let loader: (() => Promise<SkinOverrides | null>) | null = null;
+export interface PublishedSkins {
+  skins: SkinOverrides;
+  assets: Record<string, string>;
+}
+let loader: (() => Promise<PublishedSkins | null>) | null = null;
 let loading: Promise<void> | null = null;
 
 /** Gắn hàm tải (main.tsx) – test không gắn nên không gọi mạng. */
-export function registerSkinLoader(f: () => Promise<SkinOverrides | null>): void {
+export function registerSkinLoader(f: () => Promise<PublishedSkins | null>): void {
   loader = f;
 }
 
@@ -70,7 +89,7 @@ export function reloadSkins(): Promise<void> {
   const f = loader;
   loading = f()
     .then((o) => {
-      if (o) setSkinOverrides(o);
+      if (o) setSkinOverrides(o.skins, o.assets);
     })
     .catch(() => undefined);
   return loading;
@@ -87,6 +106,12 @@ export function useSkin(id: SkinId): SkinValue {
   useEnsureLoaded();
   useSyncExternalStore(subscribe, skinVersion, skinVersion);
   return getSkin(id);
+}
+
+/** Đường dẫn ảnh dán của một ô (vẽ lại khi đổi). */
+export function useDecalUrl(id: SkinId, slot: string): string | null {
+  useSkin(id);
+  return decalUrl(id, slot);
 }
 
 /** Số phiên bản giao diện (đổi mỗi lần quản trị cập nhật) – cho mô hình dựng sẵn biết lúc cần dựng lại. */

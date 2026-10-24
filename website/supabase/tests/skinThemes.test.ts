@@ -6,7 +6,11 @@ import { TestDb } from "./harness";
 let db: TestDb;
 let admin: string;
 const A2 = () => ({ id: admin, aal: "aal2" as const });
-const pub = async () => ((await db.as("anon", "select public.skins_public() as s")).rows?.[0] as { s: Record<string, unknown> }).s;
+// giao diện đang dùng (bỏ khoá _assets – đường dẫn ảnh dán, migration 035)
+const pub = async () => {
+  const { _assets: _, ...rest } = ((await db.as("anon", "select public.skins_public() as s")).rows?.[0] as { s: Record<string, unknown> }).s;
+  return rest;
+};
 const save = async (id: string | null, name: string, skins: object) =>
   db.as<{ id: string }>(A2(), "select public.admin_theme_save($1, $2, null, $3::jsonb) as id", [id, name, JSON.stringify(skins)]);
 

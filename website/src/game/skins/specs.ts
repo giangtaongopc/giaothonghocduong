@@ -48,6 +48,14 @@ export interface TextSlot {
   /** Số ký tự tối đa (chữ dài tự thu nhỏ cho vừa biển). */
   max: number;
 }
+/** Ô dán ảnh (logo trường, nhà tài trợ…) – ảnh đã duyệt co vừa khung w × h mét, không méo; dán cả hai bên xe. */
+export interface DecalSlot {
+  key: string;
+  label: string;
+  /** Kích thước tối đa của ảnh trên xe (m) – để người tải ảnh chọn tỉ lệ hợp. */
+  w: number;
+  h: number;
+}
 export interface SkinSpec {
   id: SkinId;
   name: string;
@@ -58,6 +66,7 @@ export interface SkinSpec {
   texts: TextSlot[];
   /** Dòng xe nền: mỗi xe lấy ngẫu nhiên một màu trong danh sách. */
   palette?: { label: string; default: string[] };
+  decals?: DecalSlot[];
 }
 
 /** Giá trị ngoại hình đang dùng của một xe (mặc định đè bởi chỉnh sửa của quản trị). */
@@ -65,6 +74,8 @@ export interface SkinValue {
   colors: Record<string, string>;
   texts: Record<string, Banner>;
   palette: string[];
+  /** Ô dán → mã ảnh đã duyệt (null = không dán). */
+  decals: Record<string, string | null>;
 }
 
 const c = (key: string, label: string, def: string): ColorSlot => ({ key, label, default: def });
@@ -77,6 +88,7 @@ export const SKIN_SPECS: readonly SkinSpec[] = [
     where: "Trang Điểm mù, các màn chơi khi chọn container, chế độ lái",
     colors: [c("cab", "Đầu kéo (cabin)", "#FFC20E"), c("cabTop", "Mui cabin", "#E0A800"), c("box", "Thùng container", "#2D6CDF"), c("boxRib", "Gân thùng (đậm hơn)", "#2459BC")],
     texts: [{ key: "banner", label: "Biểu ngữ trên thùng", default: { text: "CHÚ Ý ĐIỂM MÙ", bg: "#FFC20E", fg: "#1F2A44" }, max: 40 }],
+    decals: [{ key: "side", label: "Ảnh dán hai bên thùng container", w: 6, h: 1.8 }],
   },
   {
     id: "xe-tai-man-choi",
@@ -85,6 +97,7 @@ export const SKIN_SPECS: readonly SkinSpec[] = [
     where: "Màn Đặt đúng vị trí, Ghế tài xế, Đến trường an toàn, chế độ lái (khi chọn xe tải)",
     colors: [c("cab", "Cabin", "#FFC20E"), c("cabTop", "Mui cabin", "#E0A800"), c("box", "Thùng hàng", "#2D6CDF"), c("boxRib", "Gân thùng (đậm hơn)", "#2459BC")],
     texts: [{ key: "banner", label: "Biểu ngữ trên thùng", default: { text: "CHÚ Ý ĐIỂM MÙ", bg: "#FFC20E", fg: "#1F2A44" }, max: 40 }],
+    decals: [{ key: "side", label: "Ảnh dán hai bên thùng hàng", w: 3.6, h: 1.4 }],
   },
   {
     id: "xe-tai",
@@ -93,6 +106,7 @@ export const SKIN_SPECS: readonly SkinSpec[] = [
     where: "Trang Điểm mù (Xe tải), tình huống trên đường",
     colors: [c("cab", "Cabin", "#F4F5F2"), c("box", "Thùng hàng", "#C9CED8"), c("boxRib", "Gân thùng (đậm hơn)", "#AEB5C2"), c("guard", "Thanh chắn hông", "#FFC20E")],
     texts: [],
+    decals: [{ key: "side", label: "Ảnh dán hai bên thùng hàng", w: 3.2, h: 1.3 }],
   },
   {
     id: "xe-tron-be-tong",
@@ -117,6 +131,7 @@ export const SKIN_SPECS: readonly SkinSpec[] = [
     where: "Trang Điểm mù (Xe buýt), tình huống vòng xoay",
     colors: [c("body", "Thân xe", "#FFC20E")],
     texts: [{ key: "school", label: "Chữ trên đầu xe và hai bên", default: { text: "XE ĐƯA ĐÓN HỌC SINH", bg: "#FFFFFF", fg: "#1F2A44" }, max: 32 }],
+    decals: [{ key: "side", label: "Ảnh dán hai bên thân xe (dưới cửa sổ)", w: 3.2, h: 0.5 }],
   },
   {
     id: "xe-giuong-nam",
@@ -125,6 +140,7 @@ export const SKIN_SPECS: readonly SkinSpec[] = [
     where: "Trang Điểm mù (Giường nằm)",
     colors: [c("body", "Thân xe", "#1E6FD9"), c("stripe", "Dải dưới thân", "#3D8BF0"), c("trim", "Viền, nóc", "#E9EEF5")],
     texts: [],
+    decals: [{ key: "side", label: "Ảnh dán hai bên thân xe (dải dưới)", w: 4.5, h: 0.62 }],
   },
   {
     id: "xe-em",
@@ -217,10 +233,27 @@ export function defaultSkin(id: SkinId): SkinValue {
     colors: Object.fromEntries(s.colors.map((x) => [x.key, x.default])),
     texts: Object.fromEntries(s.texts.map((x) => [x.key, { ...x.default }])),
     palette: [...(s.palette?.default ?? [])],
+    decals: Object.fromEntries((s.decals ?? []).map((d) => [d.key, null])),
   };
 }
 
+/**
+ * Dạng gửi lên máy chủ: chỉ phần xe đó có (màu / chữ / bảng màu / ô dán đã chọn) – bỏ bảng màu rỗng, ô dán trống
+ * (máy chủ bắt bảng màu 1–16 màu, ô dán là ảnh đã duyệt).
+ */
+export function compactSkin(id: SkinId, v: SkinValue): Partial<SkinValue> {
+  const s = skinSpec(id);
+  const out: Partial<SkinValue> = {};
+  if (s.colors.length) out.colors = Object.fromEntries(s.colors.map((c) => [c.key, v.colors[c.key]]));
+  if (s.texts.length) out.texts = Object.fromEntries(s.texts.map((t) => [t.key, v.texts[t.key]]));
+  if (s.palette && v.palette.length) out.palette = v.palette;
+  const decals = Object.entries(v.decals ?? {}).filter(([k, x]) => x && s.decals?.some((d) => d.key === k));
+  if (decals.length) out.decals = Object.fromEntries(decals);
+  return out;
+}
+
 const HEX = /^#[0-9A-Fa-f]{6}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** Ghép chỉnh sửa (có thể thiếu / sai) lên mặc định – chỉ nhận màu dạng #RRGGBB, chữ đúng độ dài. */
 export function mergeSkin(id: SkinId, over?: Partial<SkinValue> | null): SkinValue {
@@ -238,6 +271,10 @@ export function mergeSkin(id: SkinId, over?: Partial<SkinValue> | null): SkinVal
     if (text) base.texts[slot.key].text = text;
     if (HEX.test(v.bg ?? "")) base.texts[slot.key].bg = v.bg;
     if (HEX.test(v.fg ?? "")) base.texts[slot.key].fg = v.fg;
+  }
+  for (const d of s.decals ?? []) {
+    const v = over.decals?.[d.key];
+    if (typeof v === "string" && UUID.test(v)) base.decals[d.key] = v;
   }
   if (s.palette && Array.isArray(over.palette)) {
     const p = over.palette.filter((x) => typeof x === "string" && HEX.test(x)).slice(0, 16);

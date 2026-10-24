@@ -6,13 +6,14 @@ import { RotateCcw, Save, Send } from "lucide-react";
 import { Button, Notice, Spinner } from "@/components/ui";
 import { adminSkinPublish, adminSkins, adminSkinSaveDraft, type SkinRow } from "@/lib/skinsApi";
 import { formatDateTime } from "@/lib/chart";
-import { defaultSkin, mergeSkin, skinSpec, type SkinId, type SkinValue } from "@/game/skins/specs";
+import { compactSkin, defaultSkin, mergeSkin, skinSpec, type SkinId, type SkinValue } from "@/game/skins/specs";
 import { clearSkinPreview, reloadSkins, setSkinPreview } from "@/game/skins/store";
 import { errText, smallBtn } from "./contest/shared";
 import { AdminHeader } from "./AdminLayout";
 import { SkinFields, SkinList } from "./skins/SkinFields";
 import { SkinPreview } from "./skins/SkinPreview";
 import { ThemesPanel } from "./skins/Themes";
+import { AssetsPanel } from "./skins/Assets";
 
 const same = (a: SkinValue, b: SkinValue) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -29,7 +30,7 @@ function status(r: SkinRow | undefined): { text: string; cls: string } {
 }
 
 export default function VehicleSkins() {
-  const [tab, setTab] = useState<"thuong" | "su-kien">("thuong");
+  const [tab, setTab] = useState<"thuong" | "su-kien" | "anh">("thuong");
   return (
     <>
       <AdminHeader
@@ -41,6 +42,7 @@ export default function VehicleSkins() {
           [
             ["thuong", "Giao diện thường"],
             ["su-kien", "Bộ sự kiện"],
+            ["anh", "Ảnh dán"],
           ] as const
         ).map(([k, label]) => (
           <Button key={k} role="tab" aria-selected={tab === k} variant={tab === k ? "primary" : "secondary"} onClick={() => setTab(k)}>
@@ -48,7 +50,7 @@ export default function VehicleSkins() {
           </Button>
         ))}
       </div>
-      {tab === "thuong" ? <NormalSkins /> : <ThemesPanel />}
+      {tab === "thuong" ? <NormalSkins /> : tab === "su-kien" ? <ThemesPanel /> : <AssetsPanel />}
     </>
   );
 }
@@ -112,7 +114,7 @@ function NormalSkins() {
       setBusy(false);
     }
   }
-  const draftValue = () => (same(val, defaultSkin(sel)) ? null : val);
+  const draftValue = () => (same(val, defaultSkin(sel)) ? null : compactSkin(sel, val));
   const saveDraft = () => run(() => adminSkinSaveDraft(sel, draftValue()), "Đã lưu nháp – chưa ai khác thấy. Bấm Xuất bản để áp dụng cho mọi người.");
   const publish = () =>
     run(async () => {

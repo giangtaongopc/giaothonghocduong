@@ -9,6 +9,7 @@ import * as THREE from "three";
 import { prefersReducedMotion } from "@/lib/webgl";
 import { TRAILER_RECT, TRUCK, tractorFrame, trailerFrame, type TruckState } from "../logic/truck";
 import { useSkin } from "../skins/store";
+import { SideDecals } from "./SkinDecal";
 import type { SkinValue } from "../skins/specs";
 import { headingToRotY, makeLabelTexture, makeRibTexture } from "./three-utils";
 
@@ -192,6 +193,8 @@ export function Truck({ stateRef, signal = "none", tractorChildren, trailerChild
         <Box p={[1.17, 1.15, 11.02]} s={[0.12, 0.16, 0.04]} m={m.signalR} />
         <Box p={[-0.6, 1.15, 11.02]} s={[0.16, 0.16, 0.04]} m={m.reverse} />
         <Box p={[0.6, 1.15, 11.02]} s={[0.16, 0.16, 0.04]} m={m.reverse} />
+        {/* Ảnh dán hai bên thùng (giao diện xe – ảnh đã duyệt), phía sau nhãn bên hông */}
+        <SideDecals skin="container" x={1.232} y={2.4} z={6.3} w={6} h={1.8} />
         {/* Nhãn "CHÚ Ý ĐIỂM MÙ" */}
         <mesh position={[0, 2.2, 11.015]} material={m.sticker}>
           <planeGeometry args={[1.8, 0.45]} />
@@ -287,6 +290,7 @@ function RigidTruck({
         <mesh position={[0, 2.0, boxRear + 0.015]} material={m.sticker}>
           <planeGeometry args={[1.7, 0.42]} />
         </mesh>
+        <SideDecals skin="xe-tai-man-choi" x={hw - 0.002} y={2.1} z={(boxRear - boxFront + 2.9) / 2} w={Math.min(3.6, boxRear + boxFront - 3.1)} h={1.4} />
         <mesh position={[hw - 0.005, 2.8, -boxFront + 1.6]} rotation={[0, Math.PI / 2, 0]} material={m.sticker}>
           <planeGeometry args={[2.2, 0.55]} />
         </mesh>

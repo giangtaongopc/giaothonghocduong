@@ -3,7 +3,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Plus, X } from "lucide-react";
 import { SKIN_GROUPS, SKIN_SPECS, skinSpec, type SkinGroup, type SkinId, type SkinValue } from "@/game/skins/specs";
+import { decalPublicUrl } from "@/lib/skinsApi";
 import { field, smallBtn } from "../contest/shared";
+import { useAssets } from "./Assets";
 
 /** Danh sách xe theo nhóm; badge: nhãn trạng thái dưới tên (null = không hiện). */
 export function SkinList({ sel, onChoose, badge, extra }: { sel: SkinId; onChoose: (id: SkinId) => void; badge: (id: SkinId) => { text: string; cls: string } | null; extra?: (id: SkinId) => ReactNode }) {
@@ -92,7 +94,47 @@ export function SkinFields({ id, val, setVal }: { id: SkinId; val: SkinValue; se
           )}
         </fieldset>
       )}
+
+      {spec.decals?.map((d) => (
+        <DecalPicker
+          key={d.key}
+          label={d.label}
+          hint={`Khung trên xe khoảng ${d.w} × ${d.h} m (ngang × cao) – ảnh tự co vừa, giữ tỉ lệ.`}
+          value={val.decals[d.key] ?? null}
+          onChange={(id) => setVal((v) => ({ ...v, decals: { ...v.decals, [d.key]: id } }))}
+        />
+      ))}
     </>
+  );
+}
+
+/** Chọn ảnh dán (chỉ ảnh đã duyệt) hoặc không dán. */
+function DecalPicker({ label, hint, value, onChange }: { label: string; hint: string; value: string | null; onChange: (id: string | null) => void }) {
+  const { list, error } = useAssets();
+  const approved = (list ?? []).filter((a) => a.status === "approved");
+  const missing = value !== null && list !== null && !approved.some((a) => a.id === value);
+  const opt = (selected: boolean) => `grid h-24 w-28 place-items-center rounded-xl border-2 p-1 ${selected ? "border-ink bg-white" : "border-line bg-cream hover:border-ink"}`;
+  return (
+    <fieldset className="card grid gap-3 p-4">
+      <legend className="px-1 font-bold">{label}</legend>
+      <p className="text-sm text-muted">{hint}</p>
+      {error && <p className="text-sm text-danger-ink">{error}</p>}
+      {missing && <p className="text-sm font-bold text-danger-ink">Ảnh đang chọn đã bị gỡ (từ chối / xoá) – web không dán ảnh này. Chọn ảnh khác hoặc “Không dán”.</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" aria-pressed={value === null} className={opt(value === null)} onClick={() => onChange(null)}>
+          <span className="text-sm font-bold">Không dán</span>
+        </button>
+        {approved.map((a) => {
+          const url = decalPublicUrl(a.path);
+          return (
+            <button key={a.id} type="button" aria-pressed={value === a.id} title={a.title ?? ""} className={opt(value === a.id)} onClick={() => onChange(a.id)}>
+              {url && <img src={url} alt={a.title ?? "Ảnh dán"} className="max-h-full max-w-full object-contain" loading="lazy" />}
+            </button>
+          );
+        })}
+      </div>
+      {list !== null && approved.length === 0 && <p className="text-sm text-muted">Chưa có ảnh nào được duyệt – tải ảnh ở thẻ “Ảnh dán”, chờ duyệt rồi chọn ở đây.</p>}
+    </fieldset>
   );
 }
 
