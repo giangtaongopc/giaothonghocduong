@@ -9,6 +9,8 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { VehicleType } from "../traffic/types";
 import { ACTIVE, ACTIVE_TRAILER_RECT, onHeavyChange } from "../logic/heavy";
+import type { SkinId } from "../skins/specs";
+import { getSkin } from "../skins/store";
 
 type V3 = [number, number, number];
 
@@ -267,15 +269,21 @@ export function disposeVehicleModels(m: VehicleModels): void {
   }
 }
 
-/** Màu sơn theo loại xe (chọn theo vehicle.variant). Container: [đầu kéo, thùng]. */
-export const PALETTES: Record<ModelKey, readonly string[]> = {
-  motorbike: ["#E63946", "#1D3557", "#F1FAEE", "#457B9D", "#2A9D8F", "#E9C46A", "#F4A261", "#6D597A", "#B8BCC6", "#30343F"],
-  car: ["#F5F5F5", "#C0C4CC", "#2B2D42", "#B22222", "#1E5AA8", "#7A7F8A", "#D9B44A", "#3C6E47"],
-  bus: ["#2E8B57", "#D62828", "#1E6FD9", "#F4A300"],
-  truck: ["#1E6FD9", "#F5F5F5", "#D62828", "#2E8B57", "#FFC20E"],
-  container: ["#FFC20E", "#D62828", "#1E6FD9", "#F5F5F5", "#2E8B57"],
-  trailer: ["#2D6CDF", "#B23A2E", "#2E7D32", "#E07A1F", "#6B7280", "#0F766E"],
+/** Bảng màu sơn của dòng xe nền theo GIAO DIỆN XE (quản trị đổi được – skins/specs.ts "dong-…"). */
+const PALETTE_SKIN: Record<ModelKey, SkinId> = {
+  motorbike: "dong-xe-may",
+  car: "dong-o-to",
+  bus: "dong-xe-buyt",
+  truck: "dong-xe-tai",
+  container: "dong-xe-lon-dau",
+  trailer: "dong-xe-lon-thung",
 };
+
+/** Màu sơn theo loại xe (chọn theo vehicle.variant). Container: [đầu kéo, thùng]. Đọc mỗi lần truy cập → luôn theo giao diện đang dùng. */
+export const PALETTES = {} as Record<ModelKey, readonly string[]>;
+for (const k of Object.keys(PALETTE_SKIN) as ModelKey[]) {
+  Object.defineProperty(PALETTES, k, { enumerable: true, get: () => getSkin(PALETTE_SKIN[k]).palette });
+}
 
 export interface LampSpot {
   /** Đèn xi nhan trước/sau phía PHẢI (x dương); phía trái lấy đối xứng. */

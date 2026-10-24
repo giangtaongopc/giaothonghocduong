@@ -8,6 +8,7 @@ import { AIDS, STEP_DT } from "./config";
 import type { Course, Pt } from "./course";
 import { predictPath } from "./physics";
 import { RIDER_LAYER, WHEEL_RADIUS, buildMotorbike } from "./bikeModel";
+import { useSkin } from "../skins/store";
 import { CockpitParts, updateCockpitDash, useMotorbikeCockpit, type MotorbikeCockpit } from "../drive/MotorbikeRig";
 import { MOTORBIKE_COCKPIT } from "../drive/cockpit";
 import { renderMirrors } from "../drive/rigShared";
@@ -290,7 +291,9 @@ function Bike({
   kit: MutableRefObject<RiderKit>;
 }) {
   // xe thi trắng có vòng số xanh, thí sinh đội mũ trắng – như ảnh trung tâm người dùng gửi 22/10
-  const rig = useMemo(() => buildMotorbike({ paint: "#F4F5F2", helmet: "#F8F8F8", number: bikeNo }), [bikeNo]);
+  // màu xe + mũ theo giao diện xe "xe-thi-a1" (quản trị đổi được; mặc định xe trắng, mũ trắng)
+  const skin = useSkin("xe-thi-a1");
+  const rig = useMemo(() => buildMotorbike({ paint: skin.colors.paint, helmet: skin.colors.helmet, number: bikeNo }), [bikeNo, skin]);
   const { camera, size } = useThree();
   // Góc nhìn thứ nhất: dùng lại buồng lái + gương chiếu hậu thật của chế độ Lái xe máy (người dùng góp ý 19/10)
   const ck = useMotorbikeCockpit(MOTORBIKE_COCKPIT, mirrorRes, { paint: "#F2F3EF" });

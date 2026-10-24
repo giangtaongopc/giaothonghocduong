@@ -7,6 +7,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { Scooter } from "../../components/Scooter";
 import { RoadSigns } from "../../components/RoadSigns";
+import { useSkin } from "../../skins/store";
 import { TagSprite } from "../../components/Sprites";
 import { headingToRotY, makeLabelTexture } from "../../components/three-utils";
 import { cellToWorld, gridFor, gridKey, prewarmGrids } from "../../drive/blindGrid";
@@ -102,6 +103,8 @@ function ChaseRig({
   onPerf: (fps: number, calls: number) => void;
   countCalls: boolean;
 }) {
+  // xe đạp điện của em: màu theo giao diện xe "xe-em" (quản trị đổi được)
+  const mySkin = useSkin("xe-em");
   const { camera, size } = useThree();
   const bike = useRef<THREE.Group>(null);
   const blinkL = useRef<THREE.Mesh>(null);
@@ -201,7 +204,7 @@ function ChaseRig({
     <>
       {lights}
       <group ref={bike}>
-        <Scooter bodyColor="#21A0C9" />
+        <Scooter bodyColor={mySkin.colors.body} helmetColor={mySkin.colors.helmet} />
         {/* Đèn xi nhan hai đầu tay lái (mô hình xe đạp điện quay mặt về −Z) */}
         <mesh ref={blinkL} position={[-0.33, 1.18, -0.6]} visible={false}>
           <sphereGeometry args={[0.07, 10, 8]} />

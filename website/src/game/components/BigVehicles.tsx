@@ -3,12 +3,14 @@
 // Quy ước như Truck.tsx: gốc tại tâm cản trước trên mặt đất, đầu xe hướng −Z, thân kéo dài về +Z (= −v).
 // Kích thước khớp logic/bigVehicles.ts để vùng mù (gắn làm children) nằm đúng quanh thân xe.
 
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { prefersReducedMotion } from "@/lib/webgl";
 import type { BigVehicleId } from "../logic/bigVehicles";
 import type { Pose } from "../logic/geometry";
+import type { Banner, SkinValue } from "../skins/specs";
+import { useSkin } from "../skins/store";
 import { headingToRotY, makeLabelTexture } from "./three-utils";
 import type { Signal } from "./Truck";
 
@@ -157,15 +159,15 @@ function stripeTexture(base: string, dark: string, repeatY: number): THREE.Canva
 }
 
 /** Texture thùng trộn: nền trắng, sọc đỏ chéo (quấn quanh thùng thành vòng xoắn). */
-function drumTexture(): THREE.CanvasTexture {
+function drumTexture(base = "#F4F5F2", stripe = "#D62828"): THREE.CanvasTexture {
   const c = document.createElement("canvas");
   c.width = 256;
   c.height = 128;
   const ctx = c.getContext("2d");
   if (ctx) {
-    ctx.fillStyle = "#F4F5F2";
+    ctx.fillStyle = base;
     ctx.fillRect(0, 0, 256, 128);
-    ctx.fillStyle = "#D62828";
+    ctx.fillStyle = stripe;
     for (const x0 of [-128, 0, 128, 256]) {
       ctx.beginPath();
       ctx.moveTo(x0, 128);
@@ -219,38 +221,79 @@ function placardTexture(): THREE.CanvasTexture {
 
 function useTextures() {
   return useMemo(() => {
-    const ribs = stripeTexture("#C9CED8", "#AEB5C2", 9);
-    const silver = new THREE.MeshStandardMaterial({ color: "#C9CED8", roughness: 0.5, metalness: 0.25 });
-    const ribbed = new THREE.MeshStandardMaterial({ map: ribs, roughness: 0.5, metalness: 0.25 });
-    const under = new THREE.MeshStandardMaterial({ color: "#2B3140" });
-    const label = (text: string, bg: string, fg: string) => new THREE.MeshStandardMaterial({ map: makeLabelTexture(text, { bg, fg }), roughness: 0.6 });
     return {
-      // [px, nx, py, ny, pz, nz] – hai bên có sọc
-      cargoBox: [ribbed, ribbed, silver, under, silver, silver] as THREE.Material[],
-      drum: new THREE.MeshStandardMaterial({ map: drumTexture(), roughness: 0.55 }),
+      // biểu trưng hàng nguy hiểm: cố định (bắt buộc theo luật) – không nằm trong giao diện xe
       placard: new THREE.MeshStandardMaterial({ map: placardTexture(), transparent: true, alphaTest: 0.5, roughness: 0.6 }),
-      noFire: label("CẤM LỬA", "#FFFFFF", "#D62828"),
-      school: label("XE ĐƯA ĐÓN HỌC SINH", "#FFFFFF", "#1F2A44"),
     };
   }, []);
 }
 
 type Tex = ReturnType<typeof useTextures>;
 
+/**
+ * Vật liệu theo GIAO DIỆN XE (skins) của xe đang vẽ: cabin, thùng, bồn, thân, sọc, chữ – quản trị đổi được. Xe nào
+ * không có ô màu / chữ tương ứng thì dùng màu mặc định (không vẽ tới).
+ */
+function useSkinMats(skin: SkinValue) {
+  const mats = useMemo(() => {
+    const std = (color: string | undefined, fallback: string) => new THREE.MeshStandardMaterial({ color: color ?? fallback, roughness: 0.72, metalness: 0.05 });
+    const col = skin.colors;
+    const label = (b: Banner | undefined, fb: Banner) => {
+      const v = b ?? fb;
+      return new THREE.MeshStandardMaterial({ map: makeLabelTexture(v.text, { bg: v.bg, fg: v.fg }), roughness: 0.6 });
+    };
+    const ribs = stripeTexture(col.box ?? "#C9CED8", col.boxRib ?? "#AEB5C2", 9);
+    const boxPlain = new THREE.MeshStandardMaterial({ color: col.box ?? "#C9CED8", roughness: 0.5, metalness: 0.25 });
+    const ribbed = new THREE.MeshStandardMaterial({ map: ribs, roughness: 0.5, metalness: 0.25 });
+    const under = new THREE.MeshStandardMaterial({ color: "#2B3140" });
+    return {
+      cab: std(col.cab, "#F4F5F2"),
+      guard: std(col.guard, "#FFC20E"),
+      tankTop: std(col.tankTop, "#F4F5F2"),
+      tankBottom: std(col.tankBottom, "#1E5AA8"),
+      stripe: std(col.stripe, "#F28C28"),
+      body: std(col.body, "#FFC20E"),
+      trim: std(col.trim, "#E9EEF5"),
+      // [px, nx, py, ny, pz, nz] – hai bên có sọc
+      cargoBox: [ribbed, ribbed, boxPlain, under, boxPlain, boxPlain] as THREE.Material[],
+      drum: new THREE.MeshStandardMaterial({ map: drumTexture(col.drum, col.drumStripe), roughness: 0.55 }),
+      noFire: label(skin.texts.noFire, { text: "CẤM LỬA", bg: "#FFFFFF", fg: "#D62828" }),
+      school: label(skin.texts.school, { text: "XE ĐƯA ĐÓN HỌC SINH", bg: "#FFFFFF", fg: "#1F2A44" }),
+    };
+  }, [skin]);
+  // đổi giao diện → bỏ vật liệu / ảnh cũ
+  useEffect(
+    () => () => {
+      for (const v of Object.values(mats)) {
+        for (const mat of Array.isArray(v) ? v : [v]) {
+          (mat as THREE.MeshStandardMaterial).map?.dispose();
+          mat.dispose();
+        }
+      }
+    },
+    [mats],
+  );
+  return mats;
+}
+
+type SkinMats = ReturnType<typeof useSkinMats>;
+
 interface ModelProps {
   m: Mats;
   t: Tex;
+  /** Vật liệu theo giao diện xe (màu cabin, thùng, chữ…) */
+  k: SkinMats;
   spin: boolean;
 }
 
 // ---------------------------------------------------------------------------
 // Xe tải thùng kín (dài 6,2 m, rộng 2,0 m)
 // ---------------------------------------------------------------------------
-function BoxTruckModel({ m, t }: ModelProps) {
+function BoxTruckModel({ m, k }: ModelProps) {
   return (
     <>
-      <Box p={[0, 1.55, 0.88]} s={[1.96, 1.6, 1.66]} m={m.white} />
-      <Box p={[0, 2.4, 0.95]} s={[1.86, 0.1, 1.4]} m={m.white} />
+      <Box p={[0, 1.55, 0.88]} s={[1.96, 1.6, 1.66]} m={k.cab} />
+      <Box p={[0, 2.4, 0.95]} s={[1.86, 0.1, 1.4]} m={k.cab} />
       <Box p={[0, 1.92, 0.035]} s={[1.78, 0.72, 0.04]} m={m.glass} cast={false} />
       <Box p={[-0.985, 1.95, 0.55]} s={[0.03, 0.62, 0.78]} m={m.glass} cast={false} />
       <Box p={[0.985, 1.95, 0.55]} s={[0.03, 0.62, 0.78]} m={m.glass} cast={false} />
@@ -263,13 +306,13 @@ function BoxTruckModel({ m, t }: ModelProps) {
       ))}
       {/* Gầm, thùng hàng */}
       <Box p={[0, 0.66, 3.9]} s={[0.85, 0.22, 4.6]} m={m.dark} />
-      <Box p={[0, 1.95, 4.05]} s={[2.0, 2.1, 4.3]} m={t.cargoBox} />
+      <Box p={[0, 1.95, 4.05]} s={[2.0, 2.1, 4.3]} m={k.cargoBox} />
       <Box p={[0, 1.95, 6.205]} s={[0.03, 1.95, 0.012]} m={m.dark} cast={false} />
       <Box p={[-0.75, 0.62, 2.4]} s={[0.32, 0.3, 0.7]} m={m.chrome} />
       {/* Thanh chắn hông vàng – đen */}
       {[-1, 1].map((s) => (
         <group key={s}>
-          <Box p={[s * 0.97, 0.66, 2.95]} s={[0.04, 0.12, 1.7]} m={m.yellow} cast={false} />
+          <Box p={[s * 0.97, 0.66, 2.95]} s={[0.04, 0.12, 1.7]} m={k.guard} cast={false} />
           <Box p={[s * 0.97, 0.5, 2.95]} s={[0.04, 0.1, 1.7]} m={m.dark} cast={false} />
         </group>
       ))}
@@ -284,7 +327,7 @@ function BoxTruckModel({ m, t }: ModelProps) {
 // ---------------------------------------------------------------------------
 // Xe trộn bê tông 3 trục (dài 9,6 m): cabin cao, thùng trộn nghiêng, luôn quay
 // ---------------------------------------------------------------------------
-function Drum({ t, spin }: { t: Tex; spin: boolean }) {
+function Drum({ k, spin }: { k: SkinMats; spin: boolean }) {
   const geo = useMemo(() => {
     const prof: [number, number][] = [
       [0.01, -3.05],
@@ -310,16 +353,16 @@ function Drum({ t, spin }: { t: Tex; spin: boolean }) {
   });
   return (
     <group position={[0, 2.45, 5.55]} rotation={[-0.17, 0, 0]}>
-      <mesh ref={ref} geometry={geo} material={t.drum} castShadow />
+      <mesh ref={ref} geometry={geo} material={k.drum} castShadow />
     </group>
   );
 }
 
-function MixerModel({ m, t, spin }: ModelProps) {
+function MixerModel({ m, k, spin }: ModelProps) {
   return (
     <>
-      <Box p={[0, 2.3, 1.15]} s={[2.45, 2.3, 2.1]} m={m.white} />
-      <Box p={[0, 3.5, 1.3]} s={[2.3, 0.12, 1.6]} m={m.white} />
+      <Box p={[0, 2.3, 1.15]} s={[2.45, 2.3, 2.1]} m={k.cab} />
+      <Box p={[0, 3.5, 1.3]} s={[2.3, 0.12, 1.6]} m={k.cab} />
       <Box p={[0, 2.75, 0.085]} s={[2.2, 0.95, 0.04]} m={m.glass} cast={false} />
       <Box p={[-1.235, 2.7, 0.75]} s={[0.03, 0.9, 1.0]} m={m.glass} cast={false} />
       <Box p={[1.235, 2.7, 0.75]} s={[0.03, 0.9, 1.0]} m={m.glass} cast={false} />
@@ -334,7 +377,7 @@ function MixerModel({ m, t, spin }: ModelProps) {
       <Box p={[0, 1.0, 5.65]} s={[1.05, 0.3, 7.0]} m={m.dark} />
       <Box p={[0, 1.7, 2.75]} s={[1.2, 1.1, 0.4]} m={m.dark} />
       <Box p={[0, 1.9, 8.55]} s={[1.6, 1.5, 0.35]} m={m.dark} />
-      <Drum t={t} spin={spin} />
+      <Drum k={k} spin={spin} />
       {/* Phễu nạp và máng đổ bê tông phía sau */}
       <mesh position={[0, 3.55, 8.85]} material={m.grey} castShadow>
         <cylinderGeometry args={[0.55, 0.25, 0.6, 12]} />
@@ -376,12 +419,12 @@ function useTankGeometry(a: number, b: number, len: number) {
   }, [a, b, len]);
 }
 
-function TankerModel({ m, t }: ModelProps) {
+function TankerModel({ m, t, k }: ModelProps) {
   const tank = useTankGeometry(1.2, 1.0, 6.7);
   return (
     <>
-      <Box p={[0, 2.05, 1.1]} s={[2.42, 2.1, 2.0]} m={m.white} />
-      <Box p={[0, 3.15, 1.2]} s={[2.25, 0.1, 1.5]} m={m.white} />
+      <Box p={[0, 2.05, 1.1]} s={[2.42, 2.1, 2.0]} m={k.cab} />
+      <Box p={[0, 3.15, 1.2]} s={[2.25, 0.1, 1.5]} m={k.cab} />
       <Box p={[0, 2.5, 0.085]} s={[2.15, 0.85, 0.04]} m={m.glass} cast={false} />
       <Box p={[-1.22, 2.45, 0.7]} s={[0.03, 0.8, 0.95]} m={m.glass} cast={false} />
       <Box p={[1.22, 2.45, 0.7]} s={[0.03, 0.8, 0.95]} m={m.glass} cast={false} />
@@ -395,10 +438,10 @@ function TankerModel({ m, t }: ModelProps) {
       </mesh>
       <Box p={[0, 0.95, 5.6]} s={[1.05, 0.28, 7.0]} m={m.dark} />
       {/* Bồn chứa */}
-      <mesh geometry={tank.top} position={[0, 2.25, 2.55]} material={m.white} castShadow />
-      <mesh geometry={tank.bottom} position={[0, 2.25, 2.55]} material={m.blue} castShadow />
-      <Box p={[-1.205, 2.25, 5.9]} s={[0.03, 0.14, 6.7]} m={m.orange} cast={false} />
-      <Box p={[1.205, 2.25, 5.9]} s={[0.03, 0.14, 6.7]} m={m.orange} cast={false} />
+      <mesh geometry={tank.top} position={[0, 2.25, 2.55]} material={k.tankTop} castShadow />
+      <mesh geometry={tank.bottom} position={[0, 2.25, 2.55]} material={k.tankBottom} castShadow />
+      <Box p={[-1.205, 2.25, 5.9]} s={[0.03, 0.14, 6.7]} m={k.stripe} cast={false} />
+      <Box p={[1.205, 2.25, 5.9]} s={[0.03, 0.14, 6.7]} m={k.stripe} cast={false} />
       {[3.6, 5.2, 6.8, 8.4].map((z) => (
         <mesh key={z} position={[0, 3.28, z]} material={m.silver}>
           <cylinderGeometry args={[0.28, 0.28, 0.12, 12]} />
@@ -415,7 +458,7 @@ function TankerModel({ m, t }: ModelProps) {
           <mesh position={[s * 1.18, 2.0, 8.4]} rotation={[0, (s * Math.PI) / 2, -s * 0.3, "ZYX"]} material={t.placard}>
             <planeGeometry args={[0.6, 0.6]} />
           </mesh>
-          <mesh position={[s * 1.12, 2.66, 5.6]} rotation={[0, (s * Math.PI) / 2, s * 0.48, "ZYX"]} material={t.noFire}>
+          <mesh position={[s * 1.12, 2.66, 5.6]} rotation={[0, (s * Math.PI) / 2, s * 0.48, "ZYX"]} material={k.noFire}>
             <planeGeometry args={[1.8, 0.42]} />
           </mesh>
         </group>
@@ -426,7 +469,7 @@ function TankerModel({ m, t }: ModelProps) {
       {/* Thanh chắn hông vàng – đen */}
       {[-1, 1].map((s) => (
         <group key={s}>
-          <Box p={[s * 1.22, 0.82, 4.1]} s={[0.04, 0.12, 3.3]} m={m.yellow} cast={false} />
+          <Box p={[s * 1.22, 0.82, 4.1]} s={[0.04, 0.12, 3.3]} m={k.guard} cast={false} />
           <Box p={[s * 1.22, 0.66, 4.1]} s={[0.04, 0.1, 3.3]} m={m.dark} cast={false} />
         </group>
       ))}
@@ -442,13 +485,13 @@ function TankerModel({ m, t }: ModelProps) {
 // ---------------------------------------------------------------------------
 // Xe đưa đón học sinh (dài 7,5 m): sơn vàng, đầu bằng, cửa lên xuống bên phải
 // ---------------------------------------------------------------------------
-function BusModel({ m, t }: ModelProps) {
+function BusModel({ m, k }: ModelProps) {
   return (
     <>
-      <Box p={[0, 1.62, 3.76]} s={[2.3, 2.34, 7.42]} m={m.yellow} />
+      <Box p={[0, 1.62, 3.76]} s={[2.3, 2.34, 7.42]} m={k.body} />
       <Box p={[0, 0.72, 0.04]} s={[2.28, 0.55, 0.06]} m={m.dark} />
       <Box p={[0, 1.85, 0.025]} s={[2.12, 1.25, 0.04]} m={m.glass} cast={false} />
-      <mesh position={[0, 2.62, 0.02]} rotation={[0, Math.PI, 0]} material={t.school}>
+      <mesh position={[0, 2.62, 0.02]} rotation={[0, Math.PI, 0]} material={k.school}>
         <planeGeometry args={[1.9, 0.26]} />
       </mesh>
       {/* Cửa sổ hai bên; bên phải có cửa lên xuống ở phía trước */}
@@ -456,7 +499,7 @@ function BusModel({ m, t }: ModelProps) {
       <Box p={[1.155, 1.95, 4.6]} s={[0.03, 0.95, 5.1]} m={m.glass} cast={false} />
       <Box p={[1.155, 1.45, 1.25]} s={[0.03, 1.95, 0.9]} m={m.glass} cast={false} />
       {[-1, 1].map((s) => (
-        <mesh key={s} position={[s * 1.162, 2.6, 4.3]} rotation={[0, (s * Math.PI) / 2, 0]} material={t.school}>
+        <mesh key={s} position={[s * 1.162, 2.6, 4.3]} rotation={[0, (s * Math.PI) / 2, 0]} material={k.school}>
           <planeGeometry args={[2.6, 0.24]} />
         </mesh>
       ))}
@@ -475,17 +518,17 @@ function BusModel({ m, t }: ModelProps) {
 // ---------------------------------------------------------------------------
 // Xe khách giường nằm (dài 12,2 m, cao gần 4 m): hai hàng cửa sổ cho hai tầng giường
 // ---------------------------------------------------------------------------
-function SleeperModel({ m }: ModelProps) {
+function SleeperModel({ m, k }: ModelProps) {
   return (
     <>
-      <Box p={[0, 2.15, 6.1]} s={[2.5, 3.4, 12.1]} m={m.coach} />
-      <Box p={[0, 3.86, 6.1]} s={[2.42, 0.06, 11.9]} m={m.light} cast={false} />
+      <Box p={[0, 2.15, 6.1]} s={[2.5, 3.4, 12.1]} m={k.body} />
+      <Box p={[0, 3.86, 6.1]} s={[2.42, 0.06, 11.9]} m={k.trim} cast={false} />
       {[-1, 1].map((s) => (
         <group key={s}>
           <Box p={[s * 1.255, 1.85, 6.9]} s={[0.03, 0.62, 9.6]} m={m.glass} cast={false} />
           <Box p={[s * 1.255, 2.95, 6.9]} s={[0.03, 0.62, 9.6]} m={m.glass} cast={false} />
-          <Box p={[s * 1.26, 2.4, 6.6]} s={[0.02, 0.12, 10.6]} m={m.light} cast={false} />
-          <Box p={[s * 1.256, 0.92, 6.4]} s={[0.02, 0.7, 5.5]} m={m.coachLight} cast={false} />
+          <Box p={[s * 1.26, 2.4, 6.6]} s={[0.02, 0.12, 10.6]} m={k.trim} cast={false} />
+          <Box p={[s * 1.256, 0.92, 6.4]} s={[0.02, 0.7, 5.5]} m={k.stripe} cast={false} />
         </group>
       ))}
       <Box p={[0, 2.45, 0.03]} s={[2.3, 1.9, 0.04]} m={m.glass} cast={false} />
@@ -525,6 +568,7 @@ interface Props {
 export function RigidVehicle({ id, poseRef, signal = "none", spin = true, children }: Props) {
   const m = useMats();
   const t = useTextures();
+  const k = useSkinMats(useSkin(id));
   // Giảm chuyển động: xi nhan sáng liên tục thay vì nhấp nháy (như Truck.tsx)
   const [steady] = useState(prefersReducedMotion);
   const group = useRef<THREE.Group>(null);
@@ -546,7 +590,7 @@ export function RigidVehicle({ id, poseRef, signal = "none", spin = true, childr
   const Model = MODELS[id];
   return (
     <group ref={group}>
-      <Model m={m} t={t} spin={spin} />
+      <Model m={m} t={t} k={k} spin={spin} />
       {children}
     </group>
   );

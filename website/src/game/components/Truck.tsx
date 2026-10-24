@@ -3,11 +3,13 @@
 // Đầu xe và thùng / rơ-moóc là hai nhóm riêng → thùng xe xoay theo động học khi rẽ (xe tải: luôn cùng hướng).
 // Có thể thay bằng model .glb (Kenney/Blender) sau này mà không đổi logic.
 
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { prefersReducedMotion } from "@/lib/webgl";
 import { TRAILER_RECT, TRUCK, tractorFrame, trailerFrame, type TruckState } from "../logic/truck";
+import { useSkin } from "../skins/store";
+import type { SkinValue } from "../skins/specs";
 import { headingToRotY, makeLabelTexture, makeRibTexture } from "./three-utils";
 
 export type Signal = "left" | "right" | "reverse" | "none";
@@ -49,17 +51,20 @@ function Wheel({ p, width, m, hub }: { p: V3; width: number; m: THREE.Material; 
   );
 }
 
-function useTruckMaterials() {
-  return useMemo(() => {
+/** Vật liệu theo GIAO DIỆN XE (skins): màu cabin, thùng, biểu ngữ – quản trị đổi được; còn lại cố định. */
+function useTruckMaterials(skin: SkinValue) {
+  const mats = useMemo(() => {
     const std = (color: string, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) =>
       new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.05, ...extra });
-    const ribSide = makeRibTexture("#2D6CDF", "#2459BC", 40);
-    const ribBack = makeRibTexture("#2D6CDF", "#2459BC", 8);
-    const plain = std("#2D6CDF");
-    const sticker = makeLabelTexture("CHÚ Ý ĐIỂM MÙ", { bg: "#FFC20E", fg: "#1F2A44" });
+    const { cab, cabTop, box, boxRib } = skin.colors;
+    const banner = skin.texts.banner;
+    const ribSide = makeRibTexture(box, boxRib, 40);
+    const ribBack = makeRibTexture(box, boxRib, 8);
+    const plain = std(box);
+    const sticker = makeLabelTexture(banner.text, { bg: banner.bg, fg: banner.fg });
     return {
-      cab: std("#FFC20E"),
-      cabDark: std("#E0A800"),
+      cab: std(cab),
+      cabDark: std(cabTop),
       glass: std("#22304A", { roughness: 0.15, metalness: 0.4 }),
       dark: std("#2B3140"),
       chrome: std("#C9CED8", { metalness: 0.6, roughness: 0.35 }),
@@ -80,11 +85,25 @@ function useTruckMaterials() {
       ] as THREE.Material[],
       sticker: new THREE.MeshStandardMaterial({ map: sticker, roughness: 0.6 }),
     };
-  }, []);
+  }, [skin]);
+  // đổi giao diện → bỏ vật liệu / ảnh cũ
+  useEffect(
+    () => () => {
+      for (const v of Object.values(mats)) {
+        for (const mat of Array.isArray(v) ? v : [v]) {
+          (mat as THREE.MeshStandardMaterial).map?.dispose();
+          mat.dispose();
+        }
+      }
+    },
+    [mats],
+  );
+  return mats;
 }
 
 export function Truck({ stateRef, signal = "none", tractorChildren, trailerChildren, insideLayer }: Props) {
-  const m = useTruckMaterials();
+  // xe lớn đang chọn: container (đầu kéo + rơ-moóc) hoặc xe tải 8,6 m – mỗi loại một giao diện riêng
+  const m = useTruckMaterials(useSkin(TRUCK.articulated ? "container" : "xe-tai-man-choi"));
   // Giảm chuyển động: đèn xi nhan sáng liên tục thay vì nhấp nháy
   const [steady] = useState(prefersReducedMotion);
   const tractor = useRef<THREE.Group>(null);

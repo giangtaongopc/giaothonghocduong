@@ -9,6 +9,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import type { CenterLayout, Placed } from "./centerLayout";
 import type { Pt } from "./course";
 import { NUMBER_DECALS, PLATE_BLUE, buildMotorbike } from "./bikeModel";
+import { getSkin } from "../skins/store";
 import { createModel } from "../drive/vehicleModels";
 import { seeded } from "../logic/random";
 
@@ -202,7 +203,8 @@ const tmpDecal = new THREE.Matrix4();
 
 /** Xe thi đậu (dựa chân chống, hơi nghiêng trái) + vòng số (ô số trong ảnh ghép) */
 function parkedBike(k: Kit, p: Placed & { no: number }, uvKit: UvKit | null, simple: boolean): void {
-  const rig = buildMotorbike({ paint: "#F4F5F2", rider: false, simple, textures: false, layer: 0 });
+  // xe đậu cùng màu xe thi (giao diện xe "xe-thi-a1")
+  const rig = buildMotorbike({ paint: getSkin("xe-thi-a1").colors.paint, rider: false, simple, textures: false, layer: 0 });
   rig.root.position.set(p.x, 0, -p.y);
   rig.root.rotation.y = -p.heading;
   rig.lean.rotation.z = 0.09; // dựa chân chống nghiêng

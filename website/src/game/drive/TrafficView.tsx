@@ -11,6 +11,7 @@ import type { TrafficSim } from "../traffic/sim";
 import { VEHICLE_TYPES, type VehicleType } from "../traffic/types";
 import type { Vehicle } from "../traffic/vehicle";
 import { headingToRotY } from "../components/three-utils";
+import { useSkinVersion } from "../skins/store";
 import { createVehicleModels, disposeVehicleModels, LAMPS, PALETTES, type ModelKey } from "./vehicleModels";
 
 interface Props {
@@ -72,11 +73,13 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null, 
   const fixed = useRef<Partial<Record<ModelKey, THREE.InstancedMesh | null>>>({});
   const signals = useRef<THREE.InstancedMesh>(null);
   const brakes = useRef<THREE.InstancedMesh>(null);
+  // bảng màu theo giao diện xe – quản trị đổi thì tô lại
+  const skinV = useSkinVersion();
   const palette = useMemo(() => {
     const out = {} as Record<ModelKey, THREE.Color[]>;
     for (const k of KEYS) out[k] = PALETTES[k].map((c) => new THREE.Color(c));
     return out;
-  }, []);
+  }, [skinV]);
 
   useLayoutEffect(() => {
     // Khởi tạo instanceColor trước lần vẽ đầu (để shader biên dịch kèm màu từng xe)

@@ -17,6 +17,7 @@ import { RailWorld } from "./RailWorld";
 import { RoundaboutWorld } from "./RoundaboutWorld";
 import { SchoolStreetWorld } from "./SchoolStreetWorld";
 import { groundAt } from "./street";
+import { useSkin } from "@/game/skins/store";
 import { actorsFor, movingPose, type Moving } from "./sim";
 import { BODY, type Choice, type Situation } from "./types";
 
@@ -28,6 +29,12 @@ export interface SceneClock {
 }
 
 const to3 = (x: number, y: number, h = 0): [number, number, number] => [x, h, -y];
+
+/** Xe đạp điện của em – màu theo giao diện xe "xe-em" (quản trị đổi được). */
+function MyScooter() {
+  const skin = useSkin("xe-em");
+  return <Scooter bodyColor={skin.colors.body} helmetColor={skin.colors.helmet} />;
+}
 
 /** Một xe: nhóm được đặt lại vị trí mỗi khung hình. */
 function ActorView({
@@ -112,7 +119,7 @@ function ActorView({
   return (
     <>
       <group ref={g}>
-        {k === "me" && <Scooter bodyColor="#21A0C9" helmetColor="#FFC20E" />}
+        {k === "me" && <MyScooter />}
         {k === "moto" && <Scooter bodyColor={m.a.color ?? "#8E44AD"} helmetColor={m.a.helmet ?? "#FFFFFF"} />}
         {k === "car" && <SimpleCar color={m.a.color ?? "#B22222"} />}
         {k === "pedestrian" && (

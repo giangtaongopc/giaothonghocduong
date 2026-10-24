@@ -10,6 +10,7 @@ import type { CenterLayout } from "./centerLayout";
 import { DETAIL_LAYER, NUMBER_CELLS, buildCenterGeometry, buildDetailStage, detailStages, textPanels, type DetailGeometry, type TextPanel } from "./centerModels";
 import { numberDiscCanvas } from "./bikeModel";
 import { createModel, PALETTES } from "../drive/vehicleModels";
+import { getSkin, useSkin, useSkinVersion } from "../skins/store";
 import { seeded } from "../logic/random";
 import type { SaSession } from "./session";
 
@@ -140,6 +141,9 @@ export function CenterScene({
   lite: boolean;
 }) {
   const { camera } = useThree();
+  // giao diện xe: tên trung tâm, màu xe thi đậu – quản trị đổi thì dựng lại
+  const skin = useSkin("trung-tam-sa-hinh");
+  const bikeSkin = useSkin("xe-thi-a1");
   const built = useMemo(() => {
     const geo = buildCenterGeometry(layout, { hideNo: bib.xe });
     const group = new THREE.Group();
@@ -160,8 +164,10 @@ export function CenterScene({
     group.add(new THREE.Mesh(geo.decals, decalMat));
 
     // biển chữ
-    const archTex = own(tex(bannerCanvas(CENTER_NAME, "#141B26", "#FF5A36", 2048, 200, true)));
-    const adminTex = own(tex(bannerCanvas(CENTER_NAME, "#1E4FB8", "#FFFFFF", 2048, 192)));
+    // tên trung tâm trên cổng chào / nhà điều hành theo giao diện "trung-tam-sa-hinh" (quản trị đổi được)
+    const { arch, building } = skin.texts;
+    const archTex = own(tex(bannerCanvas(arch.text, arch.bg, arch.fg, 2048, 200, true)));
+    const adminTex = own(tex(bannerCanvas(building.text, building.bg, building.fg, 2048, 192)));
     const signTex = own(tex(signCanvas()));
     const busTex = own(tex(bannerCanvas("XE SÁT HẠCH", "#FFFFFF", "#1D4ED8", 1024, 160)));
     const mats: Record<TextPanel["key"], THREE.Material> = {
@@ -195,7 +201,7 @@ export function CenterScene({
         for (const d of disposables) d.dispose();
       },
     };
-  }, [layout, bib.xe]);
+  }, [layout, bib.xe, skin, bikeSkin]);
   useEffect(() => () => built.dispose(), [built]);
 
   // lớp chi tiết DỰNG DẦN từng đợt sau khi cảnh đã hiện (người dùng 22/10: tải mô hình từ từ – không khựng màn hình):
@@ -235,7 +241,7 @@ export function CenterScene({
         a.d.dispose();
       }
     };
-  }, [built, layout, lite]);
+  }, [built, layout, lite, bikeSkin]);
 
   // camera chính thấy lớp chi tiết (gương, màn thu nhỏ không thấy cho nhẹ máy)
   useEffect(() => {
@@ -262,7 +268,7 @@ export function CenterScene({
             ? { text: "ĐANG THI", color: "#3BE36B" }
             : { text: "CHỜ HIỆU LỆNH", color: "#FFB000" };
     const lines = [
-      { text: CENTER_NAME, color: "#FFB000", size: 40 },
+      { text: getSkin("trung-tam-sa-hinh").texts.arch.text, color: "#FFB000", size: 40 },
       { text: `SBD ${bib.so}  ·  XE SỐ ${bib.xe}`, color: "#FF3B30", size: 62 },
       { text: `ĐIỂM ${score}   ·   ${mmss(t)}`, color: "#FFFFFF", size: 62 },
     ];
@@ -289,6 +295,8 @@ const m4 = new THREE.Matrix4();
 const col = new THREE.Color();
 
 function StreetTraffic({ layout }: { layout: CenterLayout }) {
+  // màu xe chạy ngoài đường theo bảng màu dòng xe (giao diện xe) – đổi thì tô lại
+  const skinV = useSkinVersion();
   const data = useMemo(() => {
     const r = layout.road;
     const span = r.x1 - r.x0;
@@ -336,7 +344,7 @@ function StreetTraffic({ layout }: { layout: CenterLayout }) {
         mat.dispose();
       },
     };
-  }, [layout]);
+  }, [layout, skinV]);
   useEffect(() => () => data.dispose(), [data]);
 
   useFrame(({ clock }) => {
