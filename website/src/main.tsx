@@ -4,6 +4,12 @@ import { RouterProvider } from "react-router/dom";
 import "./styles/index.css";
 import { AuthProvider } from "./lib/auth";
 import { router } from "./app/router";
+import { reloadOnce } from "./app/staleChunk";
+
+// Tab còn bản web cũ (vừa cập nhật): tệp code cũ không còn trên máy chủ → tải lại một lần để lấy bản mới
+window.addEventListener("vite:preloadError", (e) => {
+  if (reloadOnce()) e.preventDefault();
+});
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
