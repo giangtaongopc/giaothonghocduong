@@ -2,15 +2,17 @@
 // bảng màu dòng xe nền của các xe 3D trên web. Sửa → xem trước 3D ngay trên máy này (chưa ai khác thấy) → Lưu nháp →
 // Xuất bản (mọi người thấy). "Về mặc định" đưa xe về màu gốc. Kích thước xe không sửa được (điểm mù, va chạm, chấm thi).
 import { useEffect, useMemo, useState } from "react";
-import { Plus, RotateCcw, Save, Send, X } from "lucide-react";
+import { RotateCcw, Save, Send } from "lucide-react";
 import { Button, Notice, Spinner } from "@/components/ui";
 import { adminSkinPublish, adminSkins, adminSkinSaveDraft, type SkinRow } from "@/lib/skinsApi";
 import { formatDateTime } from "@/lib/chart";
-import { defaultSkin, mergeSkin, SKIN_GROUPS, SKIN_SPECS, skinSpec, type SkinGroup, type SkinId, type SkinValue } from "@/game/skins/specs";
+import { defaultSkin, mergeSkin, skinSpec, type SkinId, type SkinValue } from "@/game/skins/specs";
 import { clearSkinPreview, reloadSkins, setSkinPreview } from "@/game/skins/store";
-import { errText, field, smallBtn } from "./contest/shared";
+import { errText, smallBtn } from "./contest/shared";
 import { AdminHeader } from "./AdminLayout";
+import { SkinFields, SkinList } from "./skins/SkinFields";
 import { SkinPreview } from "./skins/SkinPreview";
+import { ThemesPanel } from "./skins/Themes";
 
 const same = (a: SkinValue, b: SkinValue) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -27,6 +29,32 @@ function status(r: SkinRow | undefined): { text: string; cls: string } {
 }
 
 export default function VehicleSkins() {
+  const [tab, setTab] = useState<"thuong" | "su-kien">("thuong");
+  return (
+    <>
+      <AdminHeader
+        title="Giao diện xe"
+        intro="Đổi màu, biểu ngữ, bảng màu của các xe 3D trên web. Sửa tới đâu xem trước tới đó (chỉ máy này thấy). Giao diện thường: Lưu nháp → Xuất bản. Bộ sự kiện: gom nhiều xe theo dịp (Tháng ATGT, Khai giảng…), bật / tắt bằng tay. Kích thước xe không đổi được vì gắn với vùng điểm mù, va chạm tình huống và chấm Sa hình."
+      />
+      <div role="tablist" aria-label="Loại giao diện" className="mb-5 flex flex-wrap gap-2">
+        {(
+          [
+            ["thuong", "Giao diện thường"],
+            ["su-kien", "Bộ sự kiện"],
+          ] as const
+        ).map(([k, label]) => (
+          <Button key={k} role="tab" aria-selected={tab === k} variant={tab === k ? "primary" : "secondary"} onClick={() => setTab(k)}>
+            {label}
+          </Button>
+        ))}
+      </div>
+      {tab === "thuong" ? <NormalSkins /> : <ThemesPanel />}
+    </>
+  );
+}
+
+/** Giao diện thường của từng xe: nháp → xuất bản. */
+function NormalSkins() {
   const [rows, setRows] = useState<SkinRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -93,15 +121,9 @@ export default function VehicleSkins() {
       await reloadSkins();
     }, `Đã xuất bản giao diện “${spec.name}” – mọi người thấy ngay khi mở lại trang.`);
 
-  const setColor = (k: string, c: string) => setVal((v) => ({ ...v, colors: { ...v.colors, [k]: c } }));
-  const setText = (k: string, patch: Partial<SkinValue["texts"][string]>) => setVal((v) => ({ ...v, texts: { ...v.texts, [k]: { ...v.texts[k], ...patch } } }));
 
   return (
     <>
-      <AdminHeader
-        title="Giao diện xe"
-        intro="Đổi màu, biểu ngữ, bảng màu của các xe 3D trên web. Sửa tới đâu xem trước tới đó (chỉ máy này thấy) → Lưu nháp → Xuất bản cho mọi người. Kích thước xe không đổi được vì gắn với vùng điểm mù, va chạm tình huống và chấm Sa hình."
-      />
       {error && (
         <Notice tone="danger" className="mb-4">
           {error}
@@ -116,29 +138,7 @@ export default function VehicleSkins() {
         <Spinner label="Đang tải…" />
       ) : (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
-          {/* danh sách theo nhóm */}
-          <nav aria-label="Danh sách giao diện xe" className="grid content-start gap-4">
-            {(Object.keys(SKIN_GROUPS) as SkinGroup[]).map((g) => (
-              <section key={g} className="grid gap-1">
-                <h2 className="text-sm font-bold uppercase tracking-wide text-muted">{SKIN_GROUPS[g]}</h2>
-                {SKIN_SPECS.filter((s) => s.group === g).map((s) => {
-                  const st = status(byId.get(s.id));
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => choose(s.id)}
-                      aria-current={sel === s.id}
-                      className={`grid gap-0.5 rounded-xl border-2 px-3 py-2 text-left ${sel === s.id ? "border-ink bg-white" : "border-transparent hover:bg-white"}`}
-                    >
-                      <span className="font-bold">{s.name}</span>
-                      <span className={`justify-self-start rounded-md px-1.5 text-xs font-bold ${st.cls}`}>{st.text}</span>
-                    </button>
-                  );
-                })}
-              </section>
-            ))}
-          </nav>
+          <SkinList sel={sel} onChoose={choose} badge={(id) => status(byId.get(id))} />
 
           <section className="grid content-start gap-4" aria-labelledby="skin-title">
             <div>
@@ -156,61 +156,7 @@ export default function VehicleSkins() {
 
             <SkinPreview id={sel} />
 
-            {spec.colors.length > 0 && (
-              <fieldset className="card grid gap-3 p-4 sm:grid-cols-2">
-                <legend className="px-1 font-bold">Màu từng phần</legend>
-                {spec.colors.map((c) => (
-                  <ColorField key={c.key} label={c.label} value={val.colors[c.key]} def={c.default} onChange={(v) => setColor(c.key, v)} />
-                ))}
-              </fieldset>
-            )}
-
-            {spec.texts.map((t) => (
-              <fieldset key={t.key} className="card grid gap-3 p-4">
-                <legend className="px-1 font-bold">{t.label}</legend>
-                <label className="grid gap-1">
-                  <span className="text-sm font-bold">Nội dung (tối đa {t.max} ký tự – chữ dài tự thu nhỏ cho vừa biển)</span>
-                  <input className={field} value={val.texts[t.key].text} maxLength={t.max} onChange={(e) => setText(t.key, { text: e.target.value })} />
-                </label>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <ColorField label="Màu nền" value={val.texts[t.key].bg} def={t.default.bg} onChange={(v) => setText(t.key, { bg: v })} />
-                  <ColorField label="Màu chữ" value={val.texts[t.key].fg} def={t.default.fg} onChange={(v) => setText(t.key, { fg: v })} />
-                </div>
-              </fieldset>
-            ))}
-
-            {spec.palette && (
-              <fieldset className="card grid gap-3 p-4">
-                <legend className="px-1 font-bold">{spec.palette.label}</legend>
-                <ul className="flex flex-wrap gap-2">
-                  {val.palette.map((c, i) => (
-                    <li key={i} className="flex items-center gap-1 rounded-xl border-2 border-line bg-white p-1">
-                      <input
-                        type="color"
-                        value={c}
-                        aria-label={`Màu ${i + 1}`}
-                        className="size-9 cursor-pointer rounded-lg"
-                        onChange={(e) => setVal((v) => ({ ...v, palette: v.palette.map((x, j) => (j === i ? e.target.value.toUpperCase() : x)) }))}
-                      />
-                      <button
-                        type="button"
-                        aria-label={`Bỏ màu ${i + 1}`}
-                        disabled={val.palette.length <= 1}
-                        className="rounded-md p-1 hover:bg-cream disabled:opacity-30"
-                        onClick={() => setVal((v) => ({ ...v, palette: v.palette.filter((_, j) => j !== i) }))}
-                      >
-                        <X className="size-4" aria-hidden />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                {val.palette.length < 16 && (
-                  <button type="button" className={`${smallBtn} justify-self-start`} onClick={() => setVal((v) => ({ ...v, palette: [...v.palette, "#FFFFFF"] }))}>
-                    <Plus className="size-4" aria-hidden /> Thêm màu
-                  </button>
-                )}
-              </fieldset>
-            )}
+            <SkinFields id={sel} val={val} setVal={setVal} />
 
             <div className="flex flex-wrap items-center gap-2">
               <Button onClick={() => void saveDraft()} loading={busy} disabled={!dirty} variant="secondary">
@@ -233,34 +179,5 @@ export default function VehicleSkins() {
         </div>
       )}
     </>
-  );
-}
-
-function ColorField({ label, value, def, onChange }: { label: string; value: string; def: string; onChange: (v: string) => void }) {
-  const [text, setText] = useState(value);
-  useEffect(() => setText(value), [value]);
-  return (
-    <div className="grid gap-1">
-      <span className="text-sm font-bold">{label}</span>
-      <div className="flex items-center gap-2">
-        <input type="color" value={value} aria-label={label} onChange={(e) => onChange(e.target.value.toUpperCase())} className="size-11 shrink-0 cursor-pointer rounded-xl border-2 border-line" />
-        <input
-          className={`${field} font-mono uppercase`}
-          value={text}
-          maxLength={7}
-          aria-label={`${label} (mã màu)`}
-          onChange={(e) => {
-            const t = e.target.value.toUpperCase();
-            setText(t);
-            if (/^#[0-9A-F]{6}$/.test(t)) onChange(t);
-          }}
-        />
-        {value.toUpperCase() !== def.toUpperCase() && (
-          <button type="button" className="shrink-0 text-xs font-bold underline underline-offset-2" onClick={() => onChange(def)}>
-            Màu gốc
-          </button>
-        )}
-      </div>
-    </div>
   );
 }
