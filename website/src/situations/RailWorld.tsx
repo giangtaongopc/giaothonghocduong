@@ -17,17 +17,7 @@ const SIGNS: RoadSignSpot[] = [
 ];
 
 /** Thanh chắn của một chiều: chân cột bên phải đường, cần chắn vươn ngang qua làn (side 1: chiều lên Bắc). */
-function Barrier({
-  side,
-  clock,
-  warnFrom,
-  barrierFrom,
-}: {
-  side: 1 | -1;
-  clock: MutableRefObject<{ t: number }>;
-  warnFrom: number;
-  barrierFrom: number;
-}) {
+function Barrier({ side, clock, warnFrom, barrierFrom }: { side: 1 | -1; clock: MutableRefObject<{ t: number }>; warnFrom: number; barrierFrom: number }) {
   const arm = useRef<THREE.Group>(null);
   const lamp = useRef<[THREE.MeshBasicMaterial, THREE.MeshBasicMaterial]>([
     new THREE.MeshBasicMaterial({ color: "#3A1012" }),
@@ -51,8 +41,7 @@ function Barrier({
     const t = clock.current.t;
     // cần chắn: dựng đứng → nằm ngang trong 4 giây
     const k = Math.min(1, Math.max(0, (t - barrierFrom) / 4));
-    if (arm.current)
-      arm.current.rotation.z = -side * (1 - k) * (Math.PI / 2 - 0.05);
+    if (arm.current) arm.current.rotation.z = -side * (1 - k) * (Math.PI / 2 - 0.05);
     const on = Math.floor(c.elapsedTime / 0.45) % 2 === 0;
     const flashing = t >= warnFrom;
     lamp.current[0].color.set(flashing && on ? "#FF2B2B" : "#3A1012");
@@ -84,12 +73,7 @@ function Barrier({
         <meshStandardMaterial color="#1F2A44" />
       </mesh>
       {[-0.28, 0.28].map((dx, i) => (
-        <mesh
-          key={dx}
-          position={[side * 0.6 + dx, 2.9, side * 0.11]}
-          rotation={[0, side === 1 ? 0 : Math.PI, 0]}
-          material={lamp.current[i]}
-        >
+        <mesh key={dx} position={[side * 0.6 + dx, 2.9, side * 0.11]} rotation={[0, side === 1 ? 0 : Math.PI, 0]} material={lamp.current[i]}>
           <circleGeometry args={[0.16, 16]} />
         </mesh>
       ))}
@@ -97,18 +81,9 @@ function Barrier({
   );
 }
 
-export function RailWorld({
-  clock,
-  warnFrom,
-  barrierFrom,
-}: {
-  clock: MutableRefObject<{ t: number }>;
-  warnFrom: number;
-  barrierFrom: number;
-}) {
+export function RailWorld({ clock, warnFrom, barrierFrom }: { clock: MutableRefObject<{ t: number }>; warnFrom: number; barrierFrom: number }) {
   const m = useMemo(() => {
-    const mk = (c: string) =>
-      new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
+    const mk = (c: string) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
     return {
       asphalt: mk("#4B5260"),
       line: mk("#F4F4EE"),
@@ -140,27 +115,14 @@ export function RailWorld({
   const railLen = 340;
   return (
     <group>
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, -0.02, 0]}
-        material={m.grass}
-      >
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} material={m.grass}>
         <planeGeometry args={[400, 400]} />
       </mesh>
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, 0.01, -RAIL.y]}
-        material={m.asphalt}
-      >
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, -RAIL.y]} material={m.asphalt}>
         <planeGeometry args={[RAIL.half * 2, LEN * 2]} />
       </mesh>
       {[-1, 1].map((sd) => (
-        <mesh
-          key={sd}
-          rotation={[-Math.PI / 2, 0, 0]}
-          position={[sd * (RAIL.half + 1), 0.005, -RAIL.y]}
-          material={m.shoulder}
-        >
+        <mesh key={sd} rotation={[-Math.PI / 2, 0, 0]} position={[sd * (RAIL.half + 1), 0.005, -RAIL.y]} material={m.shoulder}>
           <planeGeometry args={[2, LEN * 2]} />
         </mesh>
       ))}
@@ -168,23 +130,14 @@ export function RailWorld({
       {Array.from({ length: 48 }, (_, i) => RAIL.y - LEN + 2.5 + i * 5)
         .filter((y) => Math.abs(y - RAIL.y) > RAIL.stop + 1)
         .map((y) => (
-          <mesh
-            key={y}
-            position={[0, 0.03, -y]}
-            rotation={[-Math.PI / 2, 0, 0]}
-            material={m.line}
-          >
+          <mesh key={y} position={[0, 0.03, -y]} rotation={[-Math.PI / 2, 0, 0]} material={m.line}>
             <planeGeometry args={[0.14, 2.5]} />
           </mesh>
         ))}
       {([1, -1] as const).map((sd) => (
         <mesh
           key={`stop${sd}`}
-          position={[
-            (sd * RAIL.half) / 2,
-            0.03,
-            -(railYAt((sd * RAIL.half) / 2) - sd * RAIL.stop),
-          ]}
+          position={[(sd * RAIL.half) / 2, 0.03, -(railYAt((sd * RAIL.half) / 2) - sd * RAIL.stop)]}
           rotation={[-Math.PI / 2, 0, 0]}
           material={m.line}
         >
@@ -192,42 +145,19 @@ export function RailWorld({
         </mesh>
       ))}
       {/* nền đá, tà vẹt, hai thanh ray (cắt chéo) */}
-      <mesh
-        position={[0, 0.02, -RAIL.y]}
-        rotation={[-Math.PI / 2, 0, RAIL.angle]}
-        material={m.ballast}
-      >
+      <mesh position={[0, 0.02, -RAIL.y]} rotation={[-Math.PI / 2, 0, RAIL.angle]} material={m.ballast}>
         <planeGeometry args={[railLen, 3.6]} />
       </mesh>
       <instancedMesh ref={sleepers} args={[undefined, m.sleeper, SLEEPERS]}>
         <boxGeometry args={[0.25, 0.1, 2.5]} />
       </instancedMesh>
       {[-0.72, 0.72].map((o) => (
-        <mesh
-          key={o}
-          position={[
-            -Math.sin(RAIL.angle) * o,
-            0.14,
-            -(RAIL.y + Math.cos(RAIL.angle) * o),
-          ]}
-          rotation={[0, RAIL.angle, 0]}
-          material={m.rail}
-        >
+        <mesh key={o} position={[-Math.sin(RAIL.angle) * o, 0.14, -(RAIL.y + Math.cos(RAIL.angle) * o)]} rotation={[0, RAIL.angle, 0]} material={m.rail}>
           <boxGeometry args={[railLen, 0.12, 0.08]} />
         </mesh>
       ))}
-      <Barrier
-        side={1}
-        clock={clock}
-        warnFrom={warnFrom}
-        barrierFrom={barrierFrom}
-      />
-      <Barrier
-        side={-1}
-        clock={clock}
-        warnFrom={warnFrom}
-        barrierFrom={barrierFrom}
-      />
+      <Barrier side={1} clock={clock} warnFrom={warnFrom} barrierFrom={barrierFrom} />
+      <Barrier side={-1} clock={clock} warnFrom={warnFrom} barrierFrom={barrierFrom} />
       <RoadSigns spots={SIGNS} />
     </group>
   );

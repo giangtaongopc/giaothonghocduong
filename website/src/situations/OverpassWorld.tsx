@@ -22,8 +22,7 @@ const SIGNS: RoadSignSpot[] = [
 
 export function OverpassWorld() {
   const m = useMemo(() => {
-    const mk = (c: string) =>
-      new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
+    const mk = (c: string) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
     return {
       asphalt: mk("#4B5260"),
       deck: mk("#565D6A"),
@@ -38,11 +37,7 @@ export function OverpassWorld() {
   const top = (L - OVER.rampY) * OVER.grade;
   // khối dốc cầu (hình nêm) – cắt dọc theo trục đường, đùn ngang hết bề rộng hai làn lên cầu của cả hai chiều
   const wedge = useMemo(() => {
-    const sh = new THREE.Shape([
-      new THREE.Vector2(OVER.rampY, 0),
-      new THREE.Vector2(L, top),
-      new THREE.Vector2(L, 0),
-    ]);
+    const sh = new THREE.Shape([new THREE.Vector2(OVER.rampY, 0), new THREE.Vector2(L, top), new THREE.Vector2(L, 0)]);
     return new THREE.ExtrudeGeometry(sh, {
       depth: OVER.ramp * 2 + 0.2,
       bevelEnabled: false,
@@ -64,29 +59,16 @@ export function OverpassWorld() {
   const deckLen = (L - OVER.rampY) / Math.cos(slope);
   return (
     <group>
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, -0.02, 0]}
-        material={m.grass}
-      >
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} material={m.grass}>
         <planeGeometry args={[400, 400]} />
       </mesh>
       {/* mặt đường dưới đất (cả bề rộng) */}
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, 0.005, 0]}
-        material={m.asphalt}
-      >
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]} material={m.asphalt}>
         <planeGeometry args={[OVER.half * 2, L * 2]} />
       </mesh>
       {/* tim đường vàng kép, vạch chia làn (đứt quãng) trước chân cầu */}
       {[-0.15, 0.15].map((o) => (
-        <mesh
-          key={o}
-          position={[o, 0.02, -(OVER.rampY - L) / 2]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          material={m.yellow}
-        >
+        <mesh key={o} position={[o, 0.02, -(OVER.rampY - L) / 2]} rotation={[-Math.PI / 2, 0, 0]} material={m.yellow}>
           <planeGeometry args={[0.12, L + OVER.rampY]} />
         </mesh>
       ))}
@@ -94,76 +76,36 @@ export function OverpassWorld() {
         .filter((y) => y < OVER.rampY - 2)
         .flatMap((y) =>
           [-1, 1].map((sd) => (
-            <mesh
-              key={`${sd}:${y}`}
-              position={[sd * OVER.ramp, 0.02, -y]}
-              rotation={[-Math.PI / 2, 0, 0]}
-              material={m.line}
-            >
+            <mesh key={`${sd}:${y}`} position={[sd * OVER.ramp, 0.02, -y]} rotation={[-Math.PI / 2, 0, 0]} material={m.line}>
               <planeGeometry args={[0.13, 3]} />
             </mesh>
           )),
         )}
       {/* vạch mép đường */}
       {[-1, 1].map((sd) => (
-        <mesh
-          key={sd}
-          position={[sd * (OVER.half - 0.2), 0.02, 0]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          material={m.line}
-        >
+        <mesh key={sd} position={[sd * (OVER.half - 0.2), 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} material={m.line}>
           <planeGeometry args={[0.15, L * 2]} />
         </mesh>
       ))}
       {/* khối dốc + mặt cầu + lan can */}
-      <mesh
-        geometry={wedge}
-        rotation={[0, Math.PI / 2, 0]}
-        position={[-OVER.ramp - 0.1, 0, 0]}
-        material={m.concrete}
-      />
-      <mesh
-        position={[0, top / 2 + 0.03, -(OVER.rampY + L) / 2]}
-        rotation={[-Math.PI / 2 + slope, 0, 0]}
-        material={m.deck}
-      >
+      <mesh geometry={wedge} rotation={[0, Math.PI / 2, 0]} position={[-OVER.ramp - 0.1, 0, 0]} material={m.concrete} />
+      <mesh position={[0, top / 2 + 0.03, -(OVER.rampY + L) / 2]} rotation={[-Math.PI / 2 + slope, 0, 0]} material={m.deck}>
         <planeGeometry args={[OVER.ramp * 2, deckLen]} />
       </mesh>
       {[-1, 1].map((sd) => (
-        <mesh
-          key={`p${sd}`}
-          position={[
-            sd * (OVER.ramp + 0.05),
-            top / 2 + 0.5,
-            -(OVER.rampY + L) / 2,
-          ]}
-          rotation={[slope, 0, 0]}
-          material={m.concrete}
-        >
+        <mesh key={`p${sd}`} position={[sd * (OVER.ramp + 0.05), top / 2 + 0.5, -(OVER.rampY + L) / 2]} rotation={[slope, 0, 0]} material={m.concrete}>
           <boxGeometry args={[0.25, 1, deckLen]} />
         </mesh>
       ))}
       {/* dải phân cách giữa làn lên cầu và đường gom (mũi tại chân cầu) */}
       {[-1, 1].map((sd) => (
-        <mesh
-          key={`d${sd}`}
-          position={[
-            (sd * (OVER.ramp + OVER.gom)) / 2,
-            0.2,
-            -(OVER.rampY + L) / 2,
-          ]}
-          material={m.concrete}
-        >
+        <mesh key={`d${sd}`} position={[(sd * (OVER.ramp + OVER.gom)) / 2, 0.2, -(OVER.rampY + L) / 2]} material={m.concrete}>
           <boxGeometry args={[OVER.gom - OVER.ramp, 0.4, L - OVER.rampY]} />
         </mesh>
       ))}
       {/* vỉa hè ngoài cùng */}
       {[-1, 1].map((sd) => (
-        <mesh
-          key={`w${sd}`}
-          position={[sd * (OVER.half + 2), 0.08, 0]}
-          material={m.walk}
-        >
+        <mesh key={`w${sd}`} position={[sd * (OVER.half + 2), 0.08, 0]} material={m.walk}>
           <boxGeometry args={[4, 0.16, L * 2]} />
         </mesh>
       ))}

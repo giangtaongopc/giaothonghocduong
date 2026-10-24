@@ -27,11 +27,7 @@ export interface SceneClock {
   t: number;
 }
 
-const to3 = (x: number, y: number, h = 0): [number, number, number] => [
-  x,
-  h,
-  -y,
-];
+const to3 = (x: number, y: number, h = 0): [number, number, number] => [x, h, -y];
 
 /** Một xe: nhóm được đặt lại vị trí mỗi khung hình. */
 function ActorView({
@@ -40,18 +36,23 @@ function ActorView({
   hazard,
   mark,
   scene,
+  camMode,
 }: {
   m: Moving;
   clock: MutableRefObject<SceneClock>;
   hazard: boolean;
   mark: MutableRefObject<"none" | "near" | "crash">;
   scene: string;
+  camMode: MutableRefObject<CamMode>;
 }) {
   const g = useRef<THREE.Group>(null);
   const poseRef = useRef<FrontPose>({ x: 0, y: 0, theta: 0 });
   const blinkL = useRef<THREE.Mesh>(null);
   const blinkR = useRef<THREE.Mesh>(null);
   const ring = useRef<THREE.Mesh>(null);
+  const rider = useRef<THREE.Group>(null);
+  const held = useRef<THREE.Mesh>(null);
+  const meTag = useRef<THREE.Group>(null);
   const k = m.a.kind;
   const body = BODY[k];
   useFrame(({ clock: c }) => {
@@ -71,15 +72,20 @@ function ActorView({
     }
     const on = Math.floor(c.elapsedTime / 0.35) % 2 === 0;
     const sig = m.a.signals?.find((s) => t >= s.from && t < s.to);
-    if (blinkL.current)
-      blinkL.current.visible = !!sig && sig.side === "left" && on;
-    if (blinkR.current)
-      blinkR.current.visible = !!sig && sig.side === "right" && on;
+    if (blinkL.current) blinkL.current.visible = !!sig && sig.side === "left" && on;
+    if (blinkR.current) blinkR.current.visible = !!sig && sig.side === "right" && on;
+    if (rider.current && m.a.passenger) rider.current.visible = t < m.a.passenger.until;
+    if (held.current && m.a.passenger) held.current.visible = t < (m.a.passenger.dropAt ?? Infinity);
+    // máy quay bám sau lưng: không cần nhãn "Em" (dễ lẫn sang xe phía trước); nhìn trên cao thì hiện
+    if (meTag.current) meTag.current.visible = camMode.current === "top";
+    if (k === "helmet" && g.current) {
+      // mũ rơi từ tay em nhỏ (cao ~1 m) xuống mặt đường trong 0,35 s
+      const f = Math.min(1, Math.max(0, (t - (m.a.from ?? 0)) / 0.35));
+      g.current.position.y += 1.0 * (1 - f * f);
+    }
     if (ring.current) {
       ring.current.visible = hazard && mark.current !== "none";
-      (ring.current.material as THREE.MeshBasicMaterial).color.set(
-        mark.current === "crash" ? "#E5383B" : "#FFB000",
-      );
+      (ring.current.material as THREE.MeshBasicMaterial).color.set(mark.current === "crash" ? "#E5383B" : "#FFB000");
     }
   });
   const halfW = body.width / 2 + 0.15;
@@ -107,12 +113,7 @@ function ActorView({
     <>
       <group ref={g}>
         {k === "me" && <Scooter bodyColor="#21A0C9" helmetColor="#FFC20E" />}
-        {k === "moto" && (
-          <Scooter
-            bodyColor={m.a.color ?? "#8E44AD"}
-            helmetColor={m.a.helmet ?? "#FFFFFF"}
-          />
-        )}
+        {k === "moto" && <Scooter bodyColor={m.a.color ?? "#8E44AD"} helmetColor={m.a.helmet ?? "#FFFFFF"} />}
         {k === "car" && <SimpleCar color={m.a.color ?? "#B22222"} />}
         {k === "pedestrian" && (
           <group scale={m.a.look === "child" ? 0.72 : 1}>
@@ -123,9 +124,38 @@ function ActorView({
           // áo phản quang (bảo vệ, công nhân vệ sinh)
           <mesh position={[0, 1.08, 0]}>
             <cylinderGeometry args={[0.215, 0.215, 0.36, 10]} />
-            <meshStandardMaterial
-              color={m.a.look === "worker" ? "#FF8C1A" : "#F28C28"}
-            />
+            <meshStandardMaterial color={m.a.look === "worker" ? "#FF8C1A" : "#F28C28"} />
+          </mesh>
+        )}
+        {m.a.passenger && (
+          // em nhỏ ngồi sau người lái, tay trái cầm mũ bảo hiểm chìa ra ngoài
+          <group ref={rider}>
+            <mesh position={[0, 1.08, 0.66]}>
+              <capsuleGeometry args={[0.13, 0.24, 4, 8]} />
+              <meshStandardMaterial color="#FFFFFF" />
+            </mesh>
+            <mesh position={[0, 1.4, 0.68]}>
+              <sphereGeometry args={[0.11, 12, 10]} />
+              <meshStandardMaterial color="#F2C49B" />
+            </mesh>
+            <mesh position={[0, 1.44, 0.69]}>
+              <sphereGeometry args={[0.115, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
+              <meshStandardMaterial color="#2B2B2B" />
+            </mesh>
+            <mesh position={[-0.2, 1.1, 0.6]} rotation={[0, 0, -1.1]}>
+              <capsuleGeometry args={[0.04, 0.26, 3, 6]} />
+              <meshStandardMaterial color="#FFFFFF" />
+            </mesh>
+            <mesh ref={held} position={[-0.36, 1.0, 0.58]}>
+              <sphereGeometry args={[0.15, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
+              <meshStandardMaterial color={m.a.passenger.helmet ?? "#E5383B"} />
+            </mesh>
+          </group>
+        )}
+        {k === "helmet" && (
+          <mesh position={[0, 0.02, 0]} rotation={[0.4, 0, 0.3]}>
+            <sphereGeometry args={[0.15, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <meshStandardMaterial color={m.a.color ?? "#E5383B"} />
           </mesh>
         )}
         {k === "ball" && (
@@ -139,11 +169,7 @@ function ActorView({
           <>
             <mesh position={[0, 0.06, 0]}>
               <cylinderGeometry args={[0.45, 0.5, 0.12, 20]} />
-              <meshStandardMaterial
-                color="#3B3F46"
-                metalness={0.4}
-                roughness={0.5}
-              />
+              <meshStandardMaterial color="#3B3F46" metalness={0.4} roughness={0.5} />
             </mesh>
             <mesh position={[0, 0.125, 0]} rotation={[-Math.PI / 2, 0, 0]}>
               <ringGeometry args={[0.2, 0.32, 20]} />
@@ -155,10 +181,7 @@ function ActorView({
           // xe máy thồ bó ống nước dài: hàng chìa ra trước và sau xe
           <>
             <group position={[0, 0, BODY.cargo.length / 2]}>
-              <Scooter
-                bodyColor={m.a.color ?? "#7F8C8D"}
-                helmetColor={m.a.helmet ?? "#FFFFFF"}
-              />
+              <Scooter bodyColor={m.a.color ?? "#7F8C8D"} helmetColor={m.a.helmet ?? "#FFFFFF"} />
             </group>
             <mesh position={[0.15, 1.05, BODY.cargo.length / 2]}>
               <boxGeometry args={[0.3, 0.22, BODY.cargo.length]} />
@@ -223,56 +246,24 @@ function ActorView({
           <sphereGeometry args={[blinkR0, 10, 8]} />
           <meshBasicMaterial color="#FF9F1C" />
         </mesh>
-        <mesh
-          ref={ring}
-          rotation={[-Math.PI / 2, 0, 0]}
-          position={[0, 0.05, zMid]}
-          visible={false}
-        >
-          <ringGeometry
-            args={[
-              Math.max(body.length, 2) * 0.62,
-              Math.max(body.length, 2) * 0.62 + 0.35,
-              40,
-            ]}
-          />
+        <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, zMid]} visible={false}>
+          <ringGeometry args={[Math.max(body.length, 2) * 0.62, Math.max(body.length, 2) * 0.62 + 0.35, 40]} />
           <meshBasicMaterial color="#E5383B" transparent opacity={0.9} />
         </mesh>
-        {m.a.label && hazard && (
-          <TagSprite
-            text={m.a.label}
-            tone="danger"
-            position={[0, roof + 1.4, zMid]}
-            px={26}
-          />
-        )}
+        {m.a.label && hazard && <TagSprite text={m.a.label} tone="danger" position={[0, roof + 1.4, zMid]} px={26} />}
         {k === "me" && (
-          <TagSprite text="Em" tone="info" position={[0, 2.6, 0]} px={26} />
+          <group ref={meTag}>
+            <TagSprite text="Em" tone="info" position={[0, 2.6, 0]} px={26} />
+          </group>
         )}
       </group>
-      {(k === "truck" || k === "bus") && (
-        <RigidVehicle
-          id={k === "truck" ? "xe-tai" : "xe-buyt"}
-          poseRef={poseRef}
-          signal="none"
-        />
-      )}
+      {(k === "truck" || k === "bus") && <RigidVehicle id={k === "truck" ? "xe-tai" : "xe-buyt"} poseRef={poseRef} signal="none" />}
     </>
   );
 }
 
 /** Máy quay: bám sau lưng xe em (nhìn về phía trước) hoặc nhìn từ trên cao xuống quanh xe em. */
-function Camera({
-  me,
-  clock,
-  mode,
-  scene,
-}: {
-  me: Moving;
-  clock: MutableRefObject<SceneClock>;
-  mode: MutableRefObject<CamMode>;
-  scene: string;
-}) {
+function Camera({ me, clock, mode, scene }: { me: Moving; clock: MutableRefObject<SceneClock>; mode: MutableRefObject<CamMode>; scene: string }) {
   const { camera } = useThree();
   const pos = useRef(new THREE.Vector3(0, 30, 30));
   const look = useRef(new THREE.Vector3());
@@ -283,10 +274,7 @@ function Camera({
     const p = movingPose(me, clock.current.t);
     if (head.current === null || !ready.current) head.current = p.h;
     else {
-      const diff = Math.atan2(
-        Math.sin(p.h - head.current),
-        Math.cos(p.h - head.current),
-      );
+      const diff = Math.atan2(Math.sin(p.h - head.current), Math.cos(p.h - head.current));
       head.current += diff * (1 - Math.exp(-dt * 3));
     }
     const fx = Math.cos(head.current);
@@ -294,13 +282,8 @@ function Camera({
     // xe em đang lên dốc cầu: máy quay nâng theo mặt đường
     const gz = groundAt(scene, p.x, p.y);
     const wantPos =
-      mode.current === "top"
-        ? new THREE.Vector3(p.x - fx * 6, 34 + gz, -(p.y - fy * 6) + 10)
-        : new THREE.Vector3(p.x - fx * 7.5, 4.2 + gz, -(p.y - fy * 7.5));
-    const wantLook =
-      mode.current === "top"
-        ? new THREE.Vector3(p.x + fx * 4, gz, -(p.y + fy * 4))
-        : new THREE.Vector3(p.x + fx * 7, 1.2 + gz, -(p.y + fy * 7));
+      mode.current === "top" ? new THREE.Vector3(p.x - fx * 6, 34 + gz, -(p.y - fy * 6) + 10) : new THREE.Vector3(p.x - fx * 7.5, 4.2 + gz, -(p.y - fy * 7.5));
+    const wantLook = mode.current === "top" ? new THREE.Vector3(p.x + fx * 4, gz, -(p.y + fy * 4)) : new THREE.Vector3(p.x + fx * 7, 1.2 + gz, -(p.y + fy * 7));
     const k = ready.current ? 1 - Math.exp(-dt * 5) : 1;
     ready.current = true;
     pos.current.lerp(wantPos, k);
@@ -318,13 +301,7 @@ function lightAt(list: Situation["lights"], t: number): LightState {
   return c;
 }
 
-function JunctionScene({
-  situation,
-  clock,
-}: {
-  situation: Situation;
-  clock: MutableRefObject<SceneClock>;
-}) {
+function JunctionScene({ situation, clock }: { situation: Situation; clock: MutableRefObject<SceneClock> }) {
   const light = useRef<LightState>(lightAt(situation.lights, 0));
   useFrame(() => {
     light.current = lightAt(situation.lights, clock.current.t);
@@ -358,21 +335,11 @@ function Glare() {
     camera.getWorldDirection(dir);
     dir.y = 0;
     dir.normalize();
-    sprite.current.position.set(
-      camera.position.x + dir.x * 90,
-      9,
-      camera.position.z + dir.z * 90,
-    );
+    sprite.current.position.set(camera.position.x + dir.x * 90, 9, camera.position.z + dir.z * 90);
   });
   return (
     <sprite ref={sprite} scale={[95, 95, 1]}>
-      <spriteMaterial
-        map={tex}
-        transparent
-        depthWrite={false}
-        fog={false}
-        toneMapped={false}
-      />
+      <spriteMaterial map={tex} transparent depthWrite={false} fog={false} toneMapped={false} />
     </sprite>
   );
 }
@@ -391,10 +358,7 @@ export function SituationScene({
   /** Đánh dấu xe gây nguy hiểm lúc xem hậu quả: vòng vàng (suýt va chạm) / đỏ (va chạm). */
   mark: MutableRefObject<"none" | "near" | "crash">;
 }) {
-  const moving = useMemo(
-    () => actorsFor(situation, choice),
-    [situation, choice],
-  );
+  const moving = useMemo(() => actorsFor(situation, choice), [situation, choice]);
   const me = moving.find((x) => x.a.kind === "me")!;
   // trạm xe buýt: đúng chỗ xe buýt dừng (nếu tình huống có xe buýt dừng hẳn), lệch sang vỉa hè bên phải
   const busStop = useMemo(() => {
@@ -409,41 +373,22 @@ export function SituationScene({
   }, [moving, situation.duration]);
   return (
     <>
-      <color
-        attach="background"
-        args={[situation.glare ? "#F4EBCF" : "#CFE8F5"]}
-      />
-      <fog
-        attach="fog"
-        args={situation.glare ? ["#F7EED2", 25, 120] : ["#CFE8F5", 70, 190]}
-      />
+      <color attach="background" args={[situation.glare ? "#F4EBCF" : "#CFE8F5"]} />
+      <fog attach="fog" args={situation.glare ? ["#F7EED2", 25, 120] : ["#CFE8F5", 70, 190]} />
       {situation.glare && <Glare />}
       <hemisphereLight args={["#FFFFFF", "#7A8C6A", 0.9]} />
       <directionalLight position={to3(30, -20, 60)} intensity={1.6} />
       {situation.scene === "vong-xoay" && <RoundaboutWorld busStop={busStop} />}
-      {situation.scene === "truong-hoc" && (
-        <SchoolStreetWorld opts={situation.street ?? { school: "tieu-hoc" }} />
-      )}
+      {situation.scene === "truong-hoc" && <SchoolStreetWorld opts={situation.street ?? { school: "tieu-hoc" }} />}
       {situation.scene === "hem" && <HemWorld />}
-      {situation.scene === "nga-tu" && (
-        <JunctionScene situation={situation} clock={clock} />
-      )}
+      {situation.scene === "nga-tu" && <JunctionScene situation={situation} clock={clock} />}
       {situation.scene === "duong-ray" && (
-        <RailWorld
-          clock={clock}
-          warnFrom={situation.crossing?.warnFrom ?? 0}
-          barrierFrom={situation.crossing?.barrierFrom ?? 0}
-        />
+        <RailWorld clock={clock} warnFrom={situation.crossing?.warnFrom ?? 0} barrierFrom={situation.crossing?.barrierFrom ?? 0} />
       )}
       {situation.scene === "cau-vuot" && <OverpassWorld />}
       {/* vệt nước đọng / cát trên mặt đường */}
       {situation.decals?.map((d) => (
-        <mesh
-          key={`${d.x}:${d.y}`}
-          position={[d.x, 0.035, -d.y]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          scale={[d.w, d.d, 1]}
-        >
+        <mesh key={`${d.x}:${d.y}`} position={[d.x, 0.035, -d.y]} rotation={[-Math.PI / 2, 0, 0]} scale={[d.w, d.d, 1]}>
           <circleGeometry args={[0.5, 24]} />
           <meshStandardMaterial
             color={d.kind === "wet" ? "#2F3742" : "#D8C8A0"}
@@ -455,14 +400,7 @@ export function SituationScene({
         </mesh>
       ))}
       {moving.map((m) => (
-        <ActorView
-          key={m.a.id}
-          m={m}
-          clock={clock}
-          hazard={m.a.id === situation.hazard}
-          mark={mark}
-          scene={situation.scene}
-        />
+        <ActorView key={m.a.id} m={m} clock={clock} hazard={m.a.id === situation.hazard} mark={mark} scene={situation.scene} camMode={camMode} />
       ))}
       <Camera me={me} clock={clock} mode={camMode} scene={situation.scene} />
     </>

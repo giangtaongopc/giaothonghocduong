@@ -48,8 +48,7 @@ const SHOPS: { y: number; w: number; h: number; c: string }[] = [
 
 function useMats() {
   return useMemo(() => {
-    const m = (c: string) =>
-      new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
+    const m = (c: string) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
     return {
       asphalt: m("#4B5260"),
       line: m("#F4F4EE"),
@@ -71,15 +70,7 @@ function useMats() {
   }, []);
 }
 
-function Tree({
-  x,
-  y,
-  m,
-}: {
-  x: number;
-  y: number;
-  m: ReturnType<typeof useMats>;
-}) {
+function Tree({ x, y, m }: { x: number; y: number; m: ReturnType<typeof useMats> }) {
   return (
     <group position={[x, 0, -y]}>
       <mesh position={[0, 1.2, 0]} material={m.trunk}>
@@ -112,15 +103,8 @@ export function SchoolStreetWorld({ opts }: { opts: StreetOpts }) {
     [name],
   );
   useEffect(() => () => sign.dispose(), [sign]);
-  const dashes = useMemo(
-    () =>
-      Array.from({ length: Math.floor((2 * L) / 6) }, (_, i) => -L + 3 + i * 6),
-    [L],
-  );
-  const zebra = useMemo(
-    () => Array.from({ length: 12 }, (_, i) => -ST.half + 0.5 + i),
-    [],
-  );
+  const dashes = useMemo(() => Array.from({ length: Math.floor((2 * L) / 6) }, (_, i) => -L + 3 + i * 6), [L]);
+  const zebra = useMemo(() => Array.from({ length: 12 }, (_, i) => -ST.half + 0.5 + i), []);
   // vỉa hè phía Đông bị ngắt ở lối vào cổng trường
   const eastWalks: [number, number][] = school
     ? [
@@ -130,54 +114,31 @@ export function SchoolStreetWorld({ opts }: { opts: StreetOpts }) {
     : [[-L, L]];
   return (
     <group>
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, -0.02, 0]}
-        material={m.grass}
-      >
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} material={m.grass}>
         <planeGeometry args={[300, 300]} />
       </mesh>
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, 0.005, 0]}
-        material={m.asphalt}
-      >
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]} material={m.asphalt}>
         <planeGeometry args={[ST.half * 2, L * 2]} />
       </mesh>
       {/* tim đường (đứt quãng), vạch chia làn ô tô / xe máy (đứt quãng), vạch mép đường (liền) */}
       {dashes.flatMap((y) =>
         [0, ST.laneSplit, -ST.laneSplit].map((x) =>
           school && Math.abs(y - ST.zebraY) < 4 ? null : (
-            <mesh
-              key={`${x}:${y}`}
-              position={[x, 0.02, -y]}
-              rotation={[-Math.PI / 2, 0, 0]}
-              material={m.line}
-            >
+            <mesh key={`${x}:${y}`} position={[x, 0.02, -y]} rotation={[-Math.PI / 2, 0, 0]} material={m.line}>
               <planeGeometry args={[x === 0 ? 0.15 : 0.12, 3]} />
             </mesh>
           ),
         ),
       )}
       {[-1, 1].map((s) => (
-        <mesh
-          key={s}
-          position={[s * (ST.half - 0.2), 0.02, 0]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          material={m.line}
-        >
+        <mesh key={s} position={[s * (ST.half - 0.2), 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} material={m.line}>
           <planeGeometry args={[0.15, L * 2]} />
         </mesh>
       ))}
       {/* vạch người đi bộ qua đường trước cổng trường */}
       {school &&
         zebra.map((x) => (
-          <mesh
-            key={x}
-            position={[x, 0.025, -ST.zebraY]}
-            rotation={[-Math.PI / 2, 0, 0]}
-            material={m.line}
-          >
+          <mesh key={x} position={[x, 0.025, -ST.zebraY]} rotation={[-Math.PI / 2, 0, 0]} material={m.line}>
             <planeGeometry args={[0.55, ST.zebraW]} />
           </mesh>
         ))}
@@ -186,20 +147,13 @@ export function SchoolStreetWorld({ opts }: { opts: StreetOpts }) {
         <boxGeometry args={[sw, 0.16, L * 2]} />
       </mesh>
       {eastWalks.map(([a, b]) => (
-        <mesh
-          key={a}
-          position={[ST.half + sw / 2, 0.08, -(a + b) / 2]}
-          material={m.sidewalk}
-        >
+        <mesh key={a} position={[ST.half + sw / 2, 0.08, -(a + b) / 2]} material={m.sidewalk}>
           <boxGeometry args={[sw, 0.16, b - a]} />
         </mesh>
       ))}
       {school && (
         <>
-          <mesh
-            position={[ST.half + sw / 2 + 3, 0.03, -ST.gateY]}
-            material={m.ramp}
-          >
+          <mesh position={[ST.half + sw / 2 + 3, 0.03, -ST.gateY]} material={m.ramp}>
             <boxGeometry args={[sw + 6, 0.06, ST.gateW]} />
           </mesh>
           {/* hàng rào trường (phía Đông), ngắt ở cổng */}
@@ -208,40 +162,24 @@ export function SchoolStreetWorld({ opts }: { opts: StreetOpts }) {
             [g1, 100],
           ].map(([a, b]) => (
             <group key={a}>
-              <mesh
-                position={[ST.half + sw + 0.6, 0.5, -(a + b) / 2]}
-                material={m.fence}
-              >
+              <mesh position={[ST.half + sw + 0.6, 0.5, -(a + b) / 2]} material={m.fence}>
                 <boxGeometry args={[0.3, 1, b - a]} />
               </mesh>
-              <mesh
-                position={[ST.half + sw + 0.6, 1.6, -(a + b) / 2]}
-                material={m.rail}
-              >
+              <mesh position={[ST.half + sw + 0.6, 1.6, -(a + b) / 2]} material={m.rail}>
                 <boxGeometry args={[0.1, 1.2, b - a]} />
               </mesh>
             </group>
           ))}
           {/* cổng trường: hai trụ + biển tên */}
           {[g0 - 0.4, g1 + 0.4].map((y) => (
-            <mesh
-              key={y}
-              position={[ST.half + sw + 0.6, 1.8, -y]}
-              material={m.fence}
-            >
+            <mesh key={y} position={[ST.half + sw + 0.6, 1.8, -y]} material={m.fence}>
               <boxGeometry args={[0.8, 3.6, 0.8]} />
             </mesh>
           ))}
-          <mesh
-            position={[ST.half + sw + 0.6, 3.9, -ST.gateY]}
-            material={m.rail}
-          >
+          <mesh position={[ST.half + sw + 0.6, 3.9, -ST.gateY]} material={m.rail}>
             <boxGeometry args={[0.6, 1, ST.gateW + 1.6]} />
           </mesh>
-          <mesh
-            position={[ST.half + sw + 0.28, 3.9, -ST.gateY]}
-            rotation={[0, -Math.PI / 2, 0]}
-          >
+          <mesh position={[ST.half + sw + 0.28, 3.9, -ST.gateY]} rotation={[0, -Math.PI / 2, 0]}>
             <planeGeometry args={[ST.gateW + 1.2, 0.85]} />
             <meshBasicMaterial map={sign} toneMapped={false} />
           </mesh>
@@ -254,12 +192,7 @@ export function SchoolStreetWorld({ opts }: { opts: StreetOpts }) {
           </mesh>
           {Array.from({ length: 9 }, (_, i) => 10 + i * 6).flatMap((y) =>
             [2.4, 6.2].map((h) => (
-              <mesh
-                key={`${y}:${h}`}
-                position={[27.95, h, -y]}
-                rotation={[0, -Math.PI / 2, 0]}
-                material={m.window}
-              >
+              <mesh key={`${y}:${h}`} position={[27.95, h, -y]} rotation={[0, -Math.PI / 2, 0]} material={m.window}>
                 <planeGeometry args={[2.6, 1.6]} />
               </mesh>
             )),
@@ -267,11 +200,7 @@ export function SchoolStreetWorld({ opts }: { opts: StreetOpts }) {
           <mesh position={[20, 5, -ST.gateY]} material={m.pole}>
             <cylinderGeometry args={[0.07, 0.07, 10, 8]} />
           </mesh>
-          <mesh
-            position={[20, 9.2, -ST.gateY + 0.8]}
-            rotation={[0, Math.PI / 2, 0]}
-            material={m.flag}
-          >
+          <mesh position={[20, 9.2, -ST.gateY + 0.8]} rotation={[0, Math.PI / 2, 0]} material={m.flag}>
             <planeGeometry args={[1.6, 1.1]} />
           </mesh>
         </>
@@ -285,10 +214,7 @@ export function SchoolStreetWorld({ opts }: { opts: StreetOpts }) {
       ))}
       {!school &&
         SHOPS.map((b) => (
-          <mesh
-            key={`e${b.y}`}
-            position={[ST.half + sw + 1 + b.w / 2, b.h / 2, -(b.y + 6)]}
-          >
+          <mesh key={`e${b.y}`} position={[ST.half + sw + 1 + b.w / 2, b.h / 2, -(b.y + 6)]}>
             <boxGeometry args={[b.w, b.h * 0.9, 11.5]} />
             <meshStandardMaterial color={b.c} roughness={0.85} />
           </mesh>
@@ -301,9 +227,7 @@ export function SchoolStreetWorld({ opts }: { opts: StreetOpts }) {
       ))}
       {/* xe đẩy bán đồ ăn sáng ở góc cổng, sát vạch qua đường */}
       {opts.cart && (
-        <group
-          position={[ST.half + 1.6, 0.16, -(ST.zebraY - ST.zebraW / 2 - 4.5)]}
-        >
+        <group position={[ST.half + 1.6, 0.16, -(ST.zebraY - ST.zebraW / 2 - 4.5)]}>
           <mesh position={[0, 0.55, 0]} material={m.cart}>
             <boxGeometry args={[1.1, 1.1, 1.8]} />
           </mesh>

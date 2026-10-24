@@ -4,7 +4,7 @@
 import type { LawKey } from "@/content/law36";
 import type { Path, Speed } from "./timeline";
 
-export type ActorKind = "me" | "moto" | "car" | "truck" | "bus" | "pedestrian" | "door" | "ball" | "obstacle" | "cargo" | "train";
+export type ActorKind = "me" | "moto" | "car" | "truck" | "bus" | "pedestrian" | "door" | "ball" | "obstacle" | "cargo" | "train" | "helmet";
 
 /** Kích thước thân (m): dài (từ cản trước lùi về sau), rộng. */
 export const BODY: Record<ActorKind, { length: number; width: number }> = {
@@ -24,10 +24,12 @@ export const BODY: Record<ActorKind, { length: number; width: number }> = {
   cargo: { length: 5.6, width: 0.8 },
   /** Đoàn tàu hoả (đầu máy + toa) */
   train: { length: 48, width: 3.1 },
+  /** Mũ bảo hiểm rơi trên đường */
+  helmet: { length: 0.3, width: 0.3 },
 };
 
 /** Các loại chỉ có một vòng tròn thân (không dài theo hướng đi). */
-export const ROUND_KINDS: readonly ActorKind[] = ["pedestrian", "ball", "obstacle"];
+export const ROUND_KINDS: readonly ActorKind[] = ["pedestrian", "ball", "obstacle", "helmet"];
 
 export interface Actor {
   id: string;
@@ -48,6 +50,8 @@ export interface Actor {
   look?: "child" | "guard" | "worker";
   /** Chỉ xuất hiện từ thời điểm này (giây) – vd. em bé nhảy xuống xe; trước đó không vẽ, không tính khoảng cách. */
   from?: number;
+  /** Xe máy chở thêm một em nhỏ ngồi sau (tới lúc `until` thì em nhảy xuống); em cầm mũ bảo hiểm trên tay tới lúc `dropAt`. */
+  passenger?: { until: number; dropAt?: number; helmet?: string };
 }
 
 export type Outcome = "safe" | "near" | "crash";

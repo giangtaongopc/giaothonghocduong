@@ -336,6 +336,22 @@ const roiMu: Situation = {
         [RM_T, V],
         [RM_T + 0.9, 0],
       ],
+      // bé ngồi sau cầm mũ trên tay; lúc xe phanh gấp thì mũ tuột rơi, bé nhảy xuống nhặt
+      passenger: { until: RM_T + 1.1, dropAt: RM_T, helmet: "#E5383B" },
+    },
+    {
+      id: "mu",
+      kind: "helmet",
+      color: "#E5383B",
+      // rơi từ tay bé (bên trái, sau người lái) xuống mặt đường, lăn ngược lại một chút
+      path: new PathBuilder(LANE_X.motoLeft - 0.36, -40 + 4.6 + V * RM_T - 0.95 - 0.58, S).straight(2).build(),
+      from: RM_T,
+      speed: [
+        [RM_T, 0],
+        [RM_T + 0.35, 0.6],
+        [RM_T + 0.8, 0],
+      ],
+      label: "Mũ bảo hiểm rơi",
     },
     {
       id: "be",

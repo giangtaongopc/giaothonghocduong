@@ -4,17 +4,7 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { HEM } from "./street";
 
-const COLORS = [
-  "#E8D9B5",
-  "#CFD8E3",
-  "#E3C7B8",
-  "#D7E3C9",
-  "#F2D7C9",
-  "#DDE7EE",
-  "#EAD9C2",
-  "#E4E9D6",
-  "#F3DE8A",
-];
+const COLORS = ["#E8D9B5", "#CFD8E3", "#E3C7B8", "#D7E3C9", "#F2D7C9", "#DDE7EE", "#EAD9C2", "#E4E9D6", "#F3DE8A"];
 
 interface House {
   x: number;
@@ -50,8 +40,7 @@ function row(side: 1 | -1, gapY: number, seed: number): House[] {
 
 export function HemWorld() {
   const m = useMemo(() => {
-    const mk = (c: string) =>
-      new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
+    const mk = (c: string) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
     return {
       asphalt: mk("#4B5260"),
       alley: mk("#5A606B"),
@@ -64,44 +53,21 @@ export function HemWorld() {
       sign: mk("#1E6FD9"),
     };
   }, []);
-  const houses = useMemo(
-    () => [...row(1, HEM.alleyEastY, 7), ...row(-1, HEM.alleyWestY, 19)],
-    [],
-  );
+  const houses = useMemo(() => [...row(1, HEM.alleyEastY, 7), ...row(-1, HEM.alleyWestY, 19)], []);
   const L = HEM.len;
-  const dashes = useMemo(
-    () =>
-      Array.from(
-        { length: Math.floor((2 * L) / 5) },
-        (_, i) => -L + 2.5 + i * 5,
-      ),
-    [L],
-  );
+  const dashes = useMemo(() => Array.from({ length: Math.floor((2 * L) / 5) }, (_, i) => -L + 2.5 + i * 5), [L]);
   const walkX = HEM.half + HEM.sidewalk / 2;
   return (
     <group>
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, -0.02, 0]}
-        material={m.grass}
-      >
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} material={m.grass}>
         <planeGeometry args={[300, 300]} />
       </mesh>
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, 0.005, 0]}
-        material={m.asphalt}
-      >
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]} material={m.asphalt}>
         <planeGeometry args={[HEM.half * 2, L * 2]} />
       </mesh>
       {/* tim đường đứt quãng */}
       {dashes.map((y) => (
-        <mesh
-          key={y}
-          position={[0, 0.02, -y]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          material={m.line}
-        >
+        <mesh key={y} position={[0, 0.02, -y]} rotation={[-Math.PI / 2, 0, 0]} material={m.line}>
           <planeGeometry args={[0.13, 2.2]} />
         </mesh>
       ))}
@@ -110,12 +76,7 @@ export function HemWorld() {
         [1, HEM.alleyEastY],
         [-1, HEM.alleyWestY],
       ].map(([side, y]) => (
-        <mesh
-          key={y}
-          rotation={[-Math.PI / 2, 0, 0]}
-          position={[side * (HEM.half + 15), 0.008, -y]}
-          material={m.alley}
-        >
+        <mesh key={y} rotation={[-Math.PI / 2, 0, 0]} position={[side * (HEM.half + 15), 0.008, -y]} material={m.alley}>
           <planeGeometry args={[30, HEM.alleyW]} />
         </mesh>
       ))}
@@ -130,11 +91,7 @@ export function HemWorld() {
           [-L, gy - HEM.alleyW / 2],
           [gy + HEM.alleyW / 2, L],
         ].map(([a, b]) => (
-          <mesh
-            key={`${side}:${a}`}
-            position={[side * walkX, 0.08, -(a + b) / 2]}
-            material={m.walk}
-          >
+          <mesh key={`${side}:${a}`} position={[side * walkX, 0.08, -(a + b) / 2]} material={m.walk}>
             <boxGeometry args={[HEM.sidewalk, 0.16, b - a]} />
           </mesh>
         )),
@@ -156,11 +113,7 @@ export function HemWorld() {
           <mesh position={[-(HEM.half + 0.5), 4, -y]} material={m.pole}>
             <cylinderGeometry args={[0.12, 0.15, 8, 8]} />
           </mesh>
-          <mesh
-            position={[0, 7.4, -y]}
-            rotation={[0, 0, Math.PI / 2]}
-            material={m.wire}
-          >
+          <mesh position={[0, 7.4, -y]} rotation={[0, 0, Math.PI / 2]} material={m.wire}>
             <cylinderGeometry args={[0.02, 0.02, HEM.half * 2 + 6, 4]} />
           </mesh>
         </group>
