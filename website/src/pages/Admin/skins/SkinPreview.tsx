@@ -10,7 +10,7 @@ import { Truck } from "@/game/components/Truck";
 import { RigidVehicle, type RigidVehicleId } from "@/game/components/BigVehicles";
 import { Scooter } from "@/game/components/Scooter";
 import { makeLabelTexture } from "@/game/components/three-utils";
-import { createModel, type ModelKey } from "@/game/drive/vehicleModels";
+import { createModel, createStyledModel, type BikeStyle, type CarStyle, type ModelKey } from "@/game/drive/vehicleModels";
 import { ACTIVE, setHeavy, type HeavyId } from "@/game/logic/heavy";
 import { BIG_VEHICLES } from "@/game/logic/bigVehicles";
 import { truckFromFront, TRUCK } from "@/game/logic/truck";
@@ -87,17 +87,24 @@ function CenterPreview() {
   );
 }
 
-/** Dòng xe nền: một hàng xe, mỗi xe một màu trong bảng màu (đúng mô hình vẽ bằng instancing). */
+/** Dòng xe nền: một hàng xe, mỗi xe một màu trong bảng màu; ô tô / xe máy xen kẽ các kiểu đang tích (đúng mô hình vẽ bằng instancing). */
 function FleetPreview({ id, model }: { id: SkinId; model: ModelKey }) {
   const skin = useSkin(id);
-  const pair = useMemo(() => createModel(model), [model]);
+  const styleSig = skin.styles.join(",");
+  const pairs = useMemo(
+    () => (skin.styles.length > 0 ? skin.styles.map((st) => createStyledModel(st as CarStyle | BikeStyle)) : [createModel(model)]),
+    [model, styleSig], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   useEffect(
     () => () => {
-      pair.paint.dispose();
-      pair.fixed.dispose();
+      for (const p of pairs) {
+        p.paint.dispose();
+        p.fixed.dispose();
+      }
     },
-    [pair],
+    [pairs],
   );
+  const pair = pairs[0];
   const fixedMat = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }), []);
   const paintMats = useMemo(() => skin.palette.map((c) => new THREE.MeshStandardMaterial({ vertexColors: true, color: c, roughness: 0.6 })), [skin]);
   useEffect(() => () => paintMats.forEach((m) => m.dispose()), [paintMats]);
@@ -109,8 +116,8 @@ function FleetPreview({ id, model }: { id: SkinId; model: ModelKey }) {
     <group>
       {paintMats.map((m, i) => (
         <group key={i} position={[(i - (n - 1) / 2) * width, 0, 0]}>
-          <mesh geometry={pair.paint} material={m} />
-          <mesh geometry={pair.fixed} material={fixedMat} />
+          <mesh geometry={pairs[i % pairs.length].paint} material={m} />
+          <mesh geometry={pairs[i % pairs.length].fixed} material={fixedMat} />
         </group>
       ))}
     </group>

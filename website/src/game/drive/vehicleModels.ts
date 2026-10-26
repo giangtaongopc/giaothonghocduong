@@ -49,6 +49,13 @@ function motorbikeParts(): Part[] {
     box([0, 0.98, 0.27], [0.18, 0.12, 0.06], HEAD),
     box([0, 0.75, 1.18], [0.3, 0.1, 0.55], DARK),
     box([0, 0.66, 1.88], [0.16, 0.08, 0.05], TAIL),
+    ...riderParts(),
+  ];
+}
+
+/** Người lái xe máy / xe đạp điện: quần, áo, tay, đầu, mũ bảo hiểm nửa đầu cùng màu xe, quai cài dưới cằm. */
+function riderParts(): Part[] {
+  return [
     // Người lái: quần, áo, tay, mũ bảo hiểm (mũ cùng màu xe)
     box([0, 0.92, 1.02], [0.32, 0.18, 0.5], "#24407A", false, 0.6),
     box([0, 1.32, 1.14], [0.36, 0.5, 0.26], "#F5F5F0", false, -0.15),
@@ -74,6 +81,104 @@ function carParts(): Part[] {
     ...pairX(0.8, (x) => wheel([x, 0.33, 0.95], 0.33, 0.24)),
     ...pairX(0.8, (x) => wheel([x, 0.33, 3.6], 0.33, 0.24)),
   ];
+}
+
+// ---- KIỂU XE CÙNG KHUNG (giao diện xe "dong-o-to" / "dong-xe-may" chọn kiểu nào xuất hiện) ----
+// Cùng dài / rộng / gốc toạ độ với xe gốc → mô phỏng giao thông, va chạm, đèn không đổi.
+
+/** Ô tô con có đèn mui "TAXI" (hộp đèn vàng trên nóc). */
+function taxiParts(): Part[] {
+  return [...carParts(), box([0, 1.56, 2.45], [0.62, 0.2, 0.28], "#FFC20E"), box([0, 1.48, 2.45], [0.66, 0.04, 0.32], DARK)];
+}
+
+/** SUV / xe 7 chỗ: thân và cabin cao hơn, kính dài, bánh to (cùng dài 4,4 m, rộng 1,8 m). */
+function suvParts(): Part[] {
+  return [
+    box([0, 0.72, 2.22], [1.82, 0.78, 4.4], "#FFFFFF", true),
+    box([0, 1.38, 2.55], [1.66, 0.56, 3.0], GLASS),
+    box([0, 1.7, 2.6], [1.64, 0.08, 2.9], "#F0F0F0", true),
+    ...pairX(0.72, (x) => box([x, 1.78, 2.6], [0.05, 0.05, 2.4], CHROME)),
+    box([0, 0.4, 0.06], [1.84, 0.24, 0.12], DARK),
+    box([0, 0.4, 4.4], [1.84, 0.24, 0.12], DARK),
+    ...pairX(0.6, (x) => box([x, 0.86, 0.01], [0.38, 0.12, 0.04], HEAD)),
+    ...pairX(0.66, (x) => box([x, 0.98, 4.43], [0.3, 0.16, 0.04], TAIL)),
+    ...pairX(0.8, (x) => wheel([x, 0.38, 0.95], 0.38, 0.26)),
+    ...pairX(0.8, (x) => wheel([x, 0.38, 3.55], 0.38, 0.26)),
+  ];
+}
+
+/** Xe bán tải: cabin phía trước, thùng hở phía sau (cùng dài 4,4 m, rộng 1,8 m). */
+function pickupParts(): Part[] {
+  return [
+    box([0, 0.62, 2.22], [1.8, 0.62, 4.4], "#FFFFFF", true),
+    box([0, 1.2, 1.55], [1.64, 0.56, 1.7], GLASS),
+    box([0, 1.5, 1.6], [1.6, 0.07, 1.5], "#F0F0F0", true),
+    // thùng hở: hai thành bên + thành sau, sàn thùng tối
+    ...pairX(0.86, (x) => box([x, 1.08, 3.38], [0.08, 0.32, 2.0], "#FFFFFF", true)),
+    box([0, 1.08, 4.36], [1.8, 0.32, 0.08], "#FFFFFF", true),
+    box([0, 0.95, 3.38], [1.64, 0.04, 1.9], DARK),
+    box([0, 0.38, 0.06], [1.82, 0.22, 0.12], DARK),
+    box([0, 0.38, 4.42], [1.82, 0.22, 0.12], DARK),
+    ...pairX(0.6, (x) => box([x, 0.76, 0.01], [0.38, 0.12, 0.04], HEAD)),
+    ...pairX(0.7, (x) => box([x, 0.86, 4.45], [0.2, 0.22, 0.04], TAIL)),
+    ...pairX(0.8, (x) => wheel([x, 0.35, 0.95], 0.35, 0.25)),
+    ...pairX(0.8, (x) => wheel([x, 0.35, 3.55], 0.35, 0.25)),
+  ];
+}
+
+/** Xe số: không có sàn để chân, khung + bình xăng cao, máy lộ dưới, ống xả bên phải. */
+function underboneParts(): Part[] {
+  return [
+    wheel([0, 0.3, 0.3], 0.3, 0.1),
+    wheel([0, 0.3, 1.6], 0.3, 0.11),
+    box([0, 0.78, 0.62], [0.16, 0.7, 0.14], "#FFFFFF", true, -0.35),
+    box([0, 0.78, 0.92], [0.26, 0.18, 0.5], "#FFFFFF", true),
+    box([0, 0.42, 1.0], [0.24, 0.24, 0.38], DARK),
+    box([0.16, 0.36, 1.3], [0.07, 0.07, 0.7], CHROME),
+    box([0, 0.62, 1.55], [0.22, 0.12, 0.42], "#FFFFFF", true),
+    box([0, 1.13, 0.36], [0.66, 0.05, 0.07], DARK),
+    box([0, 0.98, 0.28], [0.16, 0.12, 0.06], HEAD),
+    box([0, 0.82, 1.18], [0.26, 0.1, 0.55], DARK),
+    box([0, 0.7, 1.86], [0.14, 0.07, 0.05], TAIL),
+    ...riderParts(),
+  ];
+}
+
+/** Xe đạp điện: bánh nhỏ, khung mảnh, giỏ phía trước, pin dưới yên, có bàn đạp. */
+function eBikeParts(): Part[] {
+  return [
+    wheel([0, 0.27, 0.35], 0.27, 0.07),
+    wheel([0, 0.27, 1.55], 0.27, 0.07),
+    box([0, 0.52, 0.95], [0.08, 0.08, 1.0], "#FFFFFF", true, 0.12),
+    box([0, 0.78, 0.45], [0.07, 0.6, 0.07], "#FFFFFF", true, -0.25),
+    box([0, 0.86, 0.22], [0.32, 0.22, 0.24], DARK),
+    box([0, 0.52, 1.12], [0.22, 0.2, 0.4], "#FFFFFF", true),
+    box([0, 0.36, 0.95], [0.3, 0.04, 0.1], DARK),
+    box([0, 1.1, 0.4], [0.6, 0.05, 0.06], DARK),
+    box([0, 0.95, 0.3], [0.14, 0.1, 0.05], HEAD),
+    box([0, 0.75, 1.15], [0.24, 0.08, 0.42], DARK),
+    box([0, 0.55, 1.75], [0.12, 0.06, 0.04], TAIL),
+    ...riderParts(),
+  ];
+}
+
+export const CAR_STYLES = ["sedan", "taxi", "suv", "ban-tai"] as const;
+export const BIKE_STYLES = ["tay-ga", "xe-so", "xe-dap-dien"] as const;
+export type CarStyle = (typeof CAR_STYLES)[number];
+export type BikeStyle = (typeof BIKE_STYLES)[number];
+const STYLE_PARTS: Record<CarStyle | BikeStyle, () => Part[]> = {
+  sedan: carParts,
+  taxi: taxiParts,
+  suv: suvParts,
+  "ban-tai": pickupParts,
+  "tay-ga": motorbikeParts,
+  "xe-so": underboneParts,
+  "xe-dap-dien": eBikeParts,
+};
+
+/** Mô hình một kiểu xe (ô tô / xe máy). */
+export function createStyledModel(style: CarStyle | BikeStyle): ModelPair {
+  return build(STYLE_PARTS[style]());
 }
 
 function busParts(): Part[] {

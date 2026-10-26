@@ -76,3 +76,13 @@ describe("ảnh dán", () => {
     expect((await db.as("anon", "select * from public.skin_assets")).error).toBeTruthy();
   });
 });
+
+describe("kiểu xe cùng khung (migration 036)", () => {
+  it("lưu được danh sách kiểu xe; từ chối kiểu sai dạng / rỗng", async () => {
+    const ok = { palette: ["#111111"], styles: ["sedan", "taxi"] };
+    expect((await db.as(as(a1), "select public.admin_skin_save_draft('dong-o-to', $1::jsonb)", [JSON.stringify(ok)])).error).toBeFalsy();
+    for (const bad of [{ styles: [] }, { styles: ["Taxi!"] }, { styles: "sedan" }]) {
+      expect((await db.as(as(a1), "select public.admin_skin_save_draft('dong-o-to', $1::jsonb)", [JSON.stringify(bad)])).error, JSON.stringify(bad)).toBeTruthy();
+    }
+  });
+});

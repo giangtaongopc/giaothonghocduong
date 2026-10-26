@@ -67,6 +67,8 @@ export interface SkinSpec {
   /** Dòng xe nền: mỗi xe lấy ngẫu nhiên một màu trong danh sách. */
   palette?: { label: string; default: string[] };
   decals?: DecalSlot[];
+  /** Kiểu xe cùng khung xuất hiện trên đường (dòng xe nền): tích kiểu nào thì có kiểu đó, mỗi xe lấy ngẫu nhiên một kiểu. */
+  styles?: { label: string; options: { key: string; label: string }[]; default: string[] };
 }
 
 /** Giá trị ngoại hình đang dùng của một xe (mặc định đè bởi chỉnh sửa của quản trị). */
@@ -76,6 +78,8 @@ export interface SkinValue {
   palette: string[];
   /** Ô dán → mã ảnh đã duyệt (null = không dán). */
   decals: Record<string, string | null>;
+  /** Kiểu xe đang chọn (chỉ dòng xe nền có mục kiểu xe; rỗng = không áp dụng). */
+  styles: string[];
 }
 
 const c = (key: string, label: string, def: string): ColorSlot => ({ key, label, default: def });
@@ -177,6 +181,15 @@ export const SKIN_SPECS: readonly SkinSpec[] = [
     colors: [],
     texts: [],
     palette: { label: "Màu xe (mỗi xe lấy ngẫu nhiên một màu)", default: ["#E63946", "#1D3557", "#F1FAEE", "#457B9D", "#2A9D8F", "#E9C46A", "#F4A261", "#6D597A", "#B8BCC6", "#30343F"] },
+    styles: {
+      label: "Kiểu xe máy trên đường",
+      options: [
+        { key: "tay-ga", label: "Xe tay ga" },
+        { key: "xe-so", label: "Xe số" },
+        { key: "xe-dap-dien", label: "Xe đạp điện" },
+      ],
+      default: ["tay-ga"],
+    },
   },
   {
     id: "dong-o-to",
@@ -186,6 +199,16 @@ export const SKIN_SPECS: readonly SkinSpec[] = [
     colors: [],
     texts: [],
     palette: { label: "Màu xe", default: ["#F5F5F5", "#C0C4CC", "#2B2D42", "#B22222", "#1E5AA8", "#7A7F8A", "#D9B44A", "#3C6E47"] },
+    styles: {
+      label: "Kiểu ô tô trên đường",
+      options: [
+        { key: "sedan", label: "Ô tô con (sedan)" },
+        { key: "taxi", label: "Taxi (đèn mui)" },
+        { key: "suv", label: "SUV / 7 chỗ" },
+        { key: "ban-tai", label: "Bán tải" },
+      ],
+      default: ["sedan"],
+    },
   },
   {
     id: "dong-xe-buyt",
@@ -234,6 +257,7 @@ export function defaultSkin(id: SkinId): SkinValue {
     texts: Object.fromEntries(s.texts.map((x) => [x.key, { ...x.default }])),
     palette: [...(s.palette?.default ?? [])],
     decals: Object.fromEntries((s.decals ?? []).map((d) => [d.key, null])),
+    styles: [...(s.styles?.default ?? [])],
   };
 }
 
@@ -247,6 +271,7 @@ export function compactSkin(id: SkinId, v: SkinValue): Partial<SkinValue> {
   if (s.colors.length) out.colors = Object.fromEntries(s.colors.map((c) => [c.key, v.colors[c.key]]));
   if (s.texts.length) out.texts = Object.fromEntries(s.texts.map((t) => [t.key, v.texts[t.key]]));
   if (s.palette && v.palette.length) out.palette = v.palette;
+  if (s.styles && v.styles.length) out.styles = v.styles;
   const decals = Object.entries(v.decals ?? {}).filter(([k, x]) => x && s.decals?.some((d) => d.key === k));
   if (decals.length) out.decals = Object.fromEntries(decals);
   return out;
@@ -271,6 +296,10 @@ export function mergeSkin(id: SkinId, over?: Partial<SkinValue> | null): SkinVal
     if (text) base.texts[slot.key].text = text;
     if (HEX.test(v.bg ?? "")) base.texts[slot.key].bg = v.bg;
     if (HEX.test(v.fg ?? "")) base.texts[slot.key].fg = v.fg;
+  }
+  if (s.styles && Array.isArray(over.styles)) {
+    const ok = s.styles.options.map((o) => o.key).filter((k) => over.styles!.includes(k));
+    if (ok.length > 0) base.styles = ok;
   }
   for (const d of s.decals ?? []) {
     const v = over.decals?.[d.key];

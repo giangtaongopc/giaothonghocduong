@@ -95,6 +95,35 @@ export function SkinFields({ id, val, setVal }: { id: SkinId; val: SkinValue; se
         </fieldset>
       )}
 
+      {spec.styles && (
+        <fieldset className="card grid gap-3 p-4">
+          <legend className="px-1 font-bold">{spec.styles.label}</legend>
+          <p className="text-sm text-muted">Tích kiểu nào thì trên đường có kiểu đó – mỗi xe lấy ngẫu nhiên một kiểu. Cùng kích thước nên không ảnh hưởng mô phỏng giao thông.</p>
+          <div className="flex flex-wrap gap-2">
+            {spec.styles.options.map((o) => {
+              const on = val.styles.includes(o.key);
+              return (
+                <label key={o.key} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border-2 px-3 font-bold ${on ? "border-ink bg-white" : "border-line bg-cream"}`}>
+                  <input
+                    type="checkbox"
+                    className="size-5"
+                    checked={on}
+                    disabled={on && val.styles.length <= 1}
+                    onChange={() =>
+                      setVal((v) => ({
+                        ...v,
+                        styles: on ? v.styles.filter((k) => k !== o.key) : spec.styles!.options.map((x) => x.key).filter((k) => k === o.key || v.styles.includes(k)),
+                      }))
+                    }
+                  />
+                  {o.label}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
+
       {spec.decals?.map((d) => (
         <DecalPicker
           key={d.key}

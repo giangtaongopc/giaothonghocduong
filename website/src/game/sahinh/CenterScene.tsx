@@ -9,7 +9,7 @@ import * as THREE from "three";
 import type { CenterLayout } from "./centerLayout";
 import { DETAIL_LAYER, NUMBER_CELLS, buildCenterGeometry, buildDetailStage, detailStages, textPanels, type DetailGeometry, type TextPanel } from "./centerModels";
 import { numberDiscCanvas } from "./bikeModel";
-import { createModel, PALETTES } from "../drive/vehicleModels";
+import { createModel, createStyledModel, PALETTES, type BikeStyle, type CarStyle } from "../drive/vehicleModels";
 import { getSkin, useSkin, useSkinVersion } from "../skins/store";
 import { seeded } from "../logic/random";
 import type { SaSession } from "./session";
@@ -301,22 +301,29 @@ function StreetTraffic({ layout }: { layout: CenterLayout }) {
     const r = layout.road;
     const span = r.x1 - r.x0;
     const rnd = seeded(2210);
-    const items: { type: TrafficType; y: number; dir: 1 | -1; x0: number; v: number; color: string; idx: number }[] = [];
+    // kiểu ô tô / xe máy theo giao diện xe – dãy ngẫu nhiên riêng (không làm đổi vị trí, màu đã có)
+    const rndStyle = seeded(7781);
+    const carStyles = getSkin("dong-o-to").styles as CarStyle[];
+    const bikeStyles = getSkin("dong-xe-may").styles as BikeStyle[];
+    const items: { type: TrafficType; key: string; y: number; dir: 1 | -1; x0: number; v: number; color: string; idx: number }[] = [];
     for (const lane of r.lanes) {
       const n = lane.kind === "car" ? 5 : 8;
       const v = lane.kind === "car" ? 9 + rnd() * 3 : 6.5 + rnd() * 2;
       for (let i = 0; i < n; i++) {
         const type: TrafficType = lane.kind === "moto" ? "motorbike" : rnd() < 0.18 ? "bus" : rnd() < 0.3 ? "truck" : "car";
         const pal = PALETTES[type];
-        items.push({ type, y: lane.y, dir: lane.dir, v, x0: (span * (i + rnd() * 0.35)) / n, color: pal[Math.floor(rnd() * pal.length)], idx: 0 });
+        const styles: readonly string[] | null = type === "car" ? carStyles : type === "motorbike" ? bikeStyles : null;
+        const key = styles ? `${type}:${styles[Math.floor(rndStyle() * styles.length)]}` : type;
+        items.push({ type, key, y: lane.y, dir: lane.dir, v, x0: (span * (i + rnd() * 0.35)) / n, color: pal[Math.floor(rnd() * pal.length)], idx: 0 });
       }
     }
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-    const types: TrafficType[] = ["car", "bus", "truck", "motorbike"];
-    const meshes = types.map((type) => {
-      const list = items.filter((it) => it.type === type);
+    const keys = [...new Set(items.map((it) => it.key))];
+    const meshes = keys.map((key) => {
+      const list = items.filter((it) => it.key === key);
       list.forEach((it, i) => (it.idx = i));
-      const pair = createModel(type);
+      const [type, style] = key.split(":") as [TrafficType, (CarStyle | BikeStyle) | undefined];
+      const pair = style ? createStyledModel(style) : createModel(type);
       const paint = new THREE.InstancedMesh(pair.paint, mat, Math.max(1, list.length));
       const fixed = new THREE.InstancedMesh(pair.fixed, mat, Math.max(1, list.length));
       paint.count = fixed.count = list.length;
@@ -325,7 +332,7 @@ function StreetTraffic({ layout }: { layout: CenterLayout }) {
         m.layers.set(DETAIL_LAYER);
         m.frustumCulled = false;
       }
-      return { type, list, paint, fixed, pair };
+      return { key, list, paint, fixed, pair };
     });
     const group = new THREE.Group();
     for (const m of meshes) group.add(m.paint, m.fixed);

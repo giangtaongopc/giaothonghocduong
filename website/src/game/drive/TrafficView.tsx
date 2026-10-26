@@ -11,8 +11,8 @@ import type { TrafficSim } from "../traffic/sim";
 import { VEHICLE_TYPES, type VehicleType } from "../traffic/types";
 import type { Vehicle } from "../traffic/vehicle";
 import { headingToRotY } from "../components/three-utils";
-import { useSkinVersion } from "../skins/store";
-import { createVehicleModels, disposeVehicleModels, LAMPS, PALETTES, type ModelKey } from "./vehicleModels";
+import { getSkin, useSkinVersion } from "../skins/store";
+import { createStyledModel, createVehicleModels, disposeVehicleModels, LAMPS, PALETTES, type BikeStyle, type CarStyle, type ModelKey, type ModelPair } from "./vehicleModels";
 
 interface Props {
   sim: TrafficSim;
@@ -27,6 +27,15 @@ interface Props {
 }
 
 const KEYS: ModelKey[] = [...VEHICLE_TYPES, "trailer"];
+
+/**
+ * Khoá vẽ: ô tô / xe máy tách theo KIỂU XE đang bật trong giao diện xe ("car:taxi", "motorbike:xe-so"…); loại khác như
+ * cũ. Chỉ kiểu được tích mới có InstancedMesh (đỡ draw call trên máy yếu).
+ */
+type RenderKey = string;
+const styleKey = (type: "car" | "motorbike", style: string): RenderKey => `${type}:${style}`;
+/** Kiểu xe của một xe: lấy theo phần bit khác của variant (màu dùng bit thấp) → kiểu và màu không đi cặp cố định. */
+const styleOf = (styles: readonly string[], v: Vehicle) => styles[(v.variant >> 9) % styles.length];
 
 const m4 = new THREE.Matrix4();
 const tm4 = new THREE.Matrix4();
@@ -47,6 +56,32 @@ function lerp(a: number, b: number, t: number): number {
 
 export function TrafficView({ sim, capacity = 96, markers = false, hide = null, shadows = false }: Props) {
   const models = useMemo(() => createVehicleModels(), []);
+  // kiểu ô tô / xe máy đang bật (giao diện xe "dong-o-to" / "dong-xe-may")
+  const skinV = useSkinVersion();
+  const carStyles = getSkin("dong-o-to").styles as CarStyle[];
+  const bikeStyles = getSkin("dong-xe-may").styles as BikeStyle[];
+  const styleSig = `${carStyles.join(",")}|${bikeStyles.join(",")}`;
+  const styled = useMemo(() => {
+    const out: Record<RenderKey, ModelPair> = {};
+    for (const st of carStyles) out[styleKey("car", st)] = createStyledModel(st);
+    for (const st of bikeStyles) out[styleKey("motorbike", st)] = createStyledModel(st);
+    return out;
+  }, [styleSig]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(
+    () => () => {
+      for (const pair of Object.values(styled)) {
+        pair.paint.dispose();
+        pair.fixed.dispose();
+      }
+    },
+    [styled],
+  );
+  /** Mọi khoá vẽ + mô hình tương ứng. */
+  const drawKeys = useMemo(() => {
+    const list: [RenderKey, ModelPair][] = Object.entries(styled);
+    for (const k of KEYS) if (k !== "car" && k !== "motorbike") list.push([k, models[k]]);
+    return list;
+  }, [styled, models]);
   const mats = useMemo(
     () => ({
       body: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.05 }),
@@ -69,12 +104,11 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null, 
     [models, mats, lampGeo],
   );
 
-  const paint = useRef<Partial<Record<ModelKey, THREE.InstancedMesh | null>>>({});
-  const fixed = useRef<Partial<Record<ModelKey, THREE.InstancedMesh | null>>>({});
+  const paint = useRef<Partial<Record<RenderKey, THREE.InstancedMesh | null>>>({});
+  const fixed = useRef<Partial<Record<RenderKey, THREE.InstancedMesh | null>>>({});
   const signals = useRef<THREE.InstancedMesh>(null);
   const brakes = useRef<THREE.InstancedMesh>(null);
   // bảng màu theo giao diện xe – quản trị đổi thì tô lại
-  const skinV = useSkinVersion();
   const palette = useMemo(() => {
     const out = {} as Record<ModelKey, THREE.Color[]>;
     for (const k of KEYS) out[k] = PALETTES[k].map((c) => new THREE.Color(c));
@@ -83,7 +117,7 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null, 
 
   useLayoutEffect(() => {
     // Khởi tạo instanceColor trước lần vẽ đầu (để shader biên dịch kèm màu từng xe)
-    for (const k of KEYS) {
+    for (const [k] of drawKeys) {
       const mesh = paint.current[k];
       if (!mesh) continue;
       for (let i = 0; i < capacity; i++) mesh.setColorAt(i, color.set("#FFFFFF"));
@@ -91,11 +125,12 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null, 
       const f = fixed.current[k];
       if (f) f.count = 0;
     }
-  }, [capacity]);
+  }, [capacity, drawKeys]);
 
   useFrame(() => {
     const alpha = sim.alpha;
-    const counts: Record<ModelKey, number> = { motorbike: 0, car: 0, bus: 0, truck: 0, container: 0, trailer: 0 };
+    const counts: Record<RenderKey, number> = {};
+    for (const [k] of drawKeys) counts[k] = 0;
     let nSig = 0;
     let nBrake = 0;
     const sig = signals.current;
@@ -116,16 +151,17 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null, 
     for (const v of sim.vehicles) {
       if (v === hide) continue;
       const key: VehicleType = v.type;
-      const i = counts[key];
+      const rk: RenderKey = key === "car" ? styleKey("car", styleOf(carStyles, v)) : key === "motorbike" ? styleKey("motorbike", styleOf(bikeStyles, v)) : key;
+      const i = counts[rk] ?? 0;
       if (i >= capacity) continue;
-      counts[key]++;
+      counts[rk] = i + 1;
       const x = lerp(v.prev.x, v.pose.x, alpha);
       const y = lerp(v.prev.y, v.pose.y, alpha);
       const h = v.prev.h + angleDiff(v.pose.h, v.prev.h) * alpha;
       setPose(m4, x, y, h);
-      paint.current[key]?.setMatrixAt(i, m4);
-      fixed.current[key]?.setMatrixAt(i, m4);
-      paint.current[key]?.setColorAt(i, colorOf(palette, key, v));
+      paint.current[rk]?.setMatrixAt(i, m4);
+      fixed.current[rk]?.setMatrixAt(i, m4);
+      paint.current[rk]?.setColorAt(i, colorOf(palette, key, v));
 
       let rearBase = m4;
       if (key === "container") {
@@ -153,7 +189,7 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null, 
       }
     }
 
-    for (const key of KEYS) {
+    for (const [key] of drawKeys) {
       const p = paint.current[key];
       const f = fixed.current[key];
       if (p) {
@@ -178,13 +214,13 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null, 
 
   return (
     <group>
-      {KEYS.map((key) => (
+      {drawKeys.map(([key, model]) => (
         <group key={key}>
           <instancedMesh
             ref={(m) => {
               paint.current[key] = m;
             }}
-            args={[models[key].paint, mats.body, capacity]}
+            args={[model.paint, mats.body, capacity]}
             frustumCulled={false}
             castShadow={shadows}
           />
@@ -192,7 +228,7 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null, 
             ref={(m) => {
               fixed.current[key] = m;
             }}
-            args={[models[key].fixed, mats.body, capacity]}
+            args={[model.fixed, mats.body, capacity]}
             frustumCulled={false}
             castShadow={shadows}
           />

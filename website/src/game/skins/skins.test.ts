@@ -48,3 +48,32 @@ describe("giao diện xe", () => {
     expect(getSkin("xe-em").colors.body).toBe("#21A0C9");
   });
 });
+
+describe("kiểu xe cùng khung", () => {
+  it("mặc định giữ kiểu cũ (sedan, tay ga); kiểu lạ bị bỏ, giữ thứ tự danh mục; tắt hết thì về mặc định", () => {
+    expect(defaultSkin("dong-o-to").styles).toEqual(["sedan"]);
+    expect(defaultSkin("dong-xe-may").styles).toEqual(["tay-ga"]);
+    expect(defaultSkin("container").styles).toEqual([]);
+    expect(mergeSkin("dong-o-to", { styles: ["ban-tai", "khong-co", "taxi"] }).styles).toEqual(["taxi", "ban-tai"]);
+    expect(mergeSkin("dong-o-to", { styles: [] }).styles).toEqual(["sedan"]);
+  });
+
+  it("mỗi kiểu xe dựng được mô hình, cùng khung với xe gốc (dài / rộng chênh không quá 0,1 m)", async () => {
+    const { createModel, createStyledModel, CAR_STYLES, BIKE_STYLES } = await import("../drive/vehicleModels");
+    const size = (g: { computeBoundingBox(): void; boundingBox: { min: { x: number; z: number }; max: { x: number; z: number } } | null }) => {
+      g.computeBoundingBox();
+      const b = g.boundingBox!;
+      return { w: b.max.x - b.min.x, l: b.max.z - b.min.z };
+    };
+    const ref = { car: size(createModel("car").paint as never), motorbike: size(createModel("motorbike").fixed as never) };
+    for (const st of CAR_STYLES) {
+      const s = size(createStyledModel(st).paint as never);
+      expect(Math.abs(s.l - ref.car.l), st).toBeLessThan(0.1);
+      expect(Math.abs(s.w - ref.car.w), st).toBeLessThan(0.1);
+    }
+    for (const st of BIKE_STYLES) {
+      const s = size(createStyledModel(st).fixed as never);
+      expect(s.l, st).toBeLessThan(ref.motorbike.l + 0.15);
+    }
+  });
+});
