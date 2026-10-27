@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject } fr
 import { useFrame, useThree } from "@react-three/fiber";
 import { easing } from "maath";
 import * as THREE from "three";
-import { AIDS, STEP_DT } from "./config";
+import { AIDS, COCKPIT_LEAN, STEP_DT, VISUAL_LEAN } from "./config";
 import type { Course, Pt } from "./course";
 import { predictPath } from "./physics";
 import { RIDER_LAYER, WHEEL_RADIUS, buildMotorbike } from "./bikeModel";
@@ -350,7 +350,7 @@ function Bike({
     rig.root.rotation.y = -pose.heading;
     // xe nghiêng khi vào cua (theo mô hình chuyển động); chòng chành khi gần mất thăng bằng; đổ xe nằm nghiêng
     const wob = reducedMotion ? 0 : b.risk * 0.06 * Math.sin(s.t * 9);
-    rig.lean.rotation.z = b.fallen ? -1.25 : -pose.lean + wob;
+    rig.lean.rotation.z = b.fallen ? -1.25 : -pose.lean * VISUAL_LEAN + wob;
     // bánh xe quay theo tốc độ; tay lái quay theo lệnh lái (minh hoạ)
     spin.current -= (b.v / WHEEL_RADIUS) * dt;
     rig.rearWheel.rotation.x = spin.current;
@@ -393,8 +393,8 @@ function Bike({
     if (kr && kl) {
       kr.position.copy(rig.root.position);
       kr.rotation.y = rig.root.rotation.y;
-      // buồng lái nghiêng theo xe nhưng nhẹ hơn (xe sa hình nghiêng tới ~30° – nghiêng đủ thì chóng mặt)
-      kl.rotation.z = reducedMotion ? 0 : b.fallen ? -0.6 : -pose.lean * 0.45 + wob * 0.3;
+      // buồng lái nghiêng theo xe nhưng nhẹ hơn (nghiêng đủ thì chóng mặt) – config.ts COCKPIT_LEAN
+      kl.rotation.z = reducedMotion ? 0 : b.fallen ? -0.6 : -pose.lean * COCKPIT_LEAN + wob * 0.3;
       updateCockpitDash(ck, b.v * 3.6, sigNow, blink);
     }
     // trailer mở đầu / màn chuẩn bị: máy quay do IntroCam điều khiển – thấy cả xe + thí sinh

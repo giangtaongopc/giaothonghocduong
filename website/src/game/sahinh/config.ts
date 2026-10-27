@@ -9,6 +9,15 @@ export const SA_ENGINE_VERSION = 5;
 export const STEP_DT = 1 / 60;
 
 /**
+ * Độ nghiêng HIỂN THỊ so với độ nghiêng mô phỏng (người dùng 27/10: xe nghiêng quá nhiều). Mô phỏng vẫn dùng đủ góc
+ * (góc nghiêng quyết định bán kính cua – đổi thì xe cua rộng ra, bài số 8 / vòng tròn khó qua và lệch chấm điểm), chỉ
+ * mô hình xe + người lái nghiêng ít hơn: tối đa ~0,55 × 0,4 ≈ 13° khi đi chậm, chạy nhanh còn ít hơn. Buồng lái góc nhìn
+ * thứ nhất nghiêng nhẹ hơn nữa (đỡ chóng mặt).
+ */
+export const VISUAL_LEAN = 0.4;
+export const COCKPIT_LEAN = 0.25;
+
+/**
  * MÔ HÌNH CHUYỂN ĐỘNG + THĂNG BẰNG (đặc tả nâng cấp mục 2) – MỘT nơi chứa mọi thông số để chỉnh khi thử với học sinh
  * (bảng chỉnh trực tiếp: mở trang với ?dev=1). Không "as const": bảng chỉnh sửa trực tiếp các con số này.
  */
