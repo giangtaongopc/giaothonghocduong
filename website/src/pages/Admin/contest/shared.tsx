@@ -9,6 +9,7 @@ import { listRevisions, listTags, type BankEntity, type BankTag, type Revision }
 import { problemText } from "@/contest/problems";
 import { STATUS_LABELS, type BankStatus, type MediaRef } from "@/contest/types";
 import { useMediaUrls } from "@/contest/ui/useMediaUrls";
+import { PROVISION_CODES_HINT, ProvisionCodesInput } from "./ProvisionCodes";
 
 /** Ô nhập không cố định bề rộng – ghép với w-auto, w-20… (field đã có w-full). */
 export const fieldBase = "min-h-12 rounded-2xl border-2 border-line bg-white px-4";
@@ -151,6 +152,9 @@ export function BasisFields({ value, onChange, lockSignCode }: { value: Partial<
       )}
       <Field label="Trích đoạn nguyên văn" hint="Chép đúng văn bản gốc – không viết lại theo trí nhớ." className="md:col-span-2">
         <textarea className={area} value={value.excerpt ?? ""} onChange={(e) => set("excerpt", e.target.value)} />
+      </Field>
+      <Field label="Mã căn cứ (kho căn cứ pháp lý)" hint={PROVISION_CODES_HINT} className="md:col-span-2">
+        <ProvisionCodesInput className={field} value={value.provisions} onChange={(codes) => set("provisions", codes)} />
       </Field>
       <Field label="Đường dẫn văn bản (https://)">
         <input className={field} type="url" value={value.url ?? ""} onChange={(e) => set("url", e.target.value.trim())} />

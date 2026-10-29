@@ -1,7 +1,7 @@
 // Quyền của người đang mở trang quản trị (super admin có tất cả; admin chỉ có các mục super admin bật).
 // SECURITY: chỉ để ẩn/hiện giao diện – mọi hàm SQL tự kiểm tra lại quyền.
 import { createContext, useContext } from "react";
-import { Bike, ChartColumn, FilePenLine, Palette, TrafficCone, ChartLine, IdCard, LayoutDashboard, Library, School, ScrollText, ShieldCheck, UserCog, Users, type LucideIcon } from "lucide-react";
+import { Bike, ChartColumn, FilePenLine, Palette, TrafficCone, ChartLine, IdCard, LayoutDashboard, Library, Scale, School, ScrollText, ShieldCheck, UserCog, Users, type LucideIcon } from "lucide-react";
 import type { AdminPerm, Role } from "@/lib/api";
 
 export interface AdminAccess {
@@ -38,6 +38,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { to: "/admin/noi-dung-tinh-huong", label: "Nội dung tình huống", icon: FilePenLine, any: ["contest_bank"] },
   { to: "/admin/giao-dien-xe", label: "Giao diện xe", icon: Palette, any: ["skins"] },
   { to: "/admin/kho-de", label: "Kho đề thi đấu", icon: Library, any: ["contest_bank", "contest_review"] },
+  { to: "/admin/kho-can-cu", label: "Kho căn cứ pháp lý", icon: Scale, any: ["legal", "contest_bank", "contest_review"] },
   { to: "/admin/nguoi-dung", label: "Người dùng", icon: Users, any: ["users"] },
   { to: "/admin/thong-ke", label: "Thống kê Chơi nhanh", icon: ChartLine, any: ["stats"] },
   { to: "/admin/nhat-ky", label: "Nhật ký hệ thống", icon: ScrollText, any: ["audit_log"] },

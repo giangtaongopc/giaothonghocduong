@@ -2,6 +2,8 @@
 // vite.config.ts) và chạy riêng được: npm run check:content
 //  1) Lời giải thích lỗi chế độ lái (src/content/feedback.json) – đặc tả GĐ5, mục 9.2.
 //  2) Dữ liệu xe ưu tiên Điều 27 cho chế độ thi đấu (src/content/dieu27.ts – tự sinh từ tệp luật).
+//  3) (037) Mã căn cứ basis.provisions = ["CC-…"] trong các tệp nội dung trên: đối chiếu bản chụp KHO CĂN CỨ PHÁP LÝ
+//     src/content/legal/khoCanCu.json (tạo bằng: npm run legal:snapshot -- "<tệp Kho_can_cu_phap_ly.xlsx>").
 // Kho câu hỏi / biển báo của chế độ thi đấu nằm trong database: database tự chặn duyệt khi thiếu căn cứ
 // (migration 012) và dashboard có trang "Kiểm tra căn cứ" quét toàn bộ kho.
 //
@@ -12,15 +14,18 @@
 //  - type 'safety_skill' có chữ "luật", "quy định", "phạt";
 //  - còn chữ "TODO" ở bất kỳ đâu trong mục;
 //  - có mức phạt tiền (game không đưa mức phạt tiền);
+//  - trỏ tới mã căn cứ không có trong kho, CHƯA ĐỐI CHIẾU (hoặc "Cần xem lại"), HẾT HIỆU LỰC hôm nay, sai loại căn cứ,
+//    hoặc chỉ dựa trên căn cứ "kỹ năng an toàn" mà lời giải thích có chữ "luật", "quy định", "phạt";
 //  - mã trùng, thiếu tiêu đề / lời giải thích, url không phải https, ngày đối chiếu sai dạng YYYY-MM-DD.
 // Chỉ CẢNH BÁO (không chặn build): chưa có ngày đối chiếu / người đối chiếu, mục 'law' chưa có trích đoạn.
 //
 // Chỉ dùng thư viện có sẵn của Node, viết TypeScript thuần (chạy được bằng node --experimental-strip-types).
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DIEU27_ARTICLE, DIEU27_CLAUSES, DIEU27_DOCUMENT, PRIORITY_LEVELS, PRIORITY_SIGNALS } from "../src/content/dieu27.ts";
+import { indexLegalKho, LEGAL_CODE_PROBLEM_LABELS, legalCodesProblems, vnToday, type LegalIndex, type LegalKho } from "../src/lib/legal.ts";
 
 export type IssueLevel = "error" | "warn";
 
@@ -47,6 +52,38 @@ function allStrings(x: unknown, out: string[] = []): string[] {
   else if (Array.isArray(x)) for (const v of x) allStrings(v, out);
   else if (x && typeof x === "object") for (const v of Object.values(x)) allStrings(v, out);
   return out;
+}
+
+export const LEGAL_SNAPSHOT_PATH = fileURLToPath(new URL("../src/content/legal/khoCanCu.json", import.meta.url));
+
+/** Bản chụp kho căn cứ trong mã nguồn (null = chưa có tệp). */
+export function loadLegalSnapshot(path: string = LEGAL_SNAPSHOT_PATH): LegalKho | null {
+  if (!existsSync(path)) return null;
+  const data = JSON.parse(readFileSync(path, "utf8")) as Partial<LegalKho>;
+  return { documents: data.documents ?? [], provisions: data.provisions ?? [] };
+}
+
+let legalIndexCache: LegalIndex | null | undefined;
+function legalIndex(): LegalIndex | null {
+  if (legalIndexCache === undefined) {
+    const kho = loadLegalSnapshot();
+    legalIndexCache = kho ? indexLegalKho(kho) : null;
+  }
+  return legalIndexCache;
+}
+
+/** Lỗi mã căn cứ của một mục (rỗng nếu mục không trỏ mã nào). `idx` = null: chưa có bản chụp kho. */
+export function checkProvisionCodes(
+  code: string,
+  basis: Record<string, unknown>,
+  texts: string[],
+  idx: LegalIndex | null = legalIndex(),
+  at: string = vnToday(),
+): ContentIssue[] {
+  if (!("provisions" in basis) || basis.provisions === null || (Array.isArray(basis.provisions) && basis.provisions.length === 0)) return [];
+  if (!idx) return [{ level: "error", code, message: "Có mã căn cứ nhưng chưa có bản chụp kho căn cứ (src/content/legal/khoCanCu.json)." }];
+  const type = typeof basis.type === "string" ? basis.type : null;
+  return legalCodesProblems(basis.provisions, type, texts, idx, at).map((p) => ({ level: "error" as const, code, message: LEGAL_CODE_PROBLEM_LABELS[p] }));
 }
 
 export function checkFeedback(data: unknown): ContentIssue[] {
@@ -96,6 +133,8 @@ export function checkFeedback(data: unknown): ContentIssue[] {
         if (s && SAFETY_BANNED.test(s)) err(code, `Mục 'safety_skill' không được dùng chữ "luật", "quy định", "phạt" (ở ${field}).`);
       }
     }
+    const shown = [str(it.title), str(it.text)].filter((x): x is string => x !== null);
+    issues.push(...checkProvisionCodes(code, b, shown));
     const date = str(b.checked_date);
     if (date && !DATE.test(date)) err(code, "basis.checked_date phải dạng YYYY-MM-DD.");
     if (!date) warn(code, "Chưa có ngày đối chiếu (checked_date).");

@@ -65,6 +65,7 @@ const AdminSaResults = lazy(() => import("@/pages/Admin/SaResults"));
 const AdminSituationStats = lazy(() => import("@/pages/Admin/SituationStats"));
 const AdminSituationContent = lazy(() => import("@/pages/Admin/SituationContent"));
 const AdminVehicleSkins = lazy(() => import("@/pages/Admin/VehicleSkins"));
+const AdminLegalBank = lazy(() => import("@/pages/Admin/LegalBank"));
 // cổng đăng nhập 2 lớp – chỉ tải khi vào trang quản trị (không nằm trong gói code chung)
 const Aal2Gate = lazy(() => import("@/pages/Admin/Aal2Gate").then((m) => ({ default: m.Aal2Gate })));
 const AdminStudents = lazy(() => import("@/pages/Admin/Students"));
@@ -144,6 +145,14 @@ export const router = createBrowserRouter([
             element: (
               <Aal2Gate title="Giao diện xe">
                 <AdminVehicleSkins />
+              </Aal2Gate>
+            ),
+          },
+          {
+            path: "kho-can-cu",
+            element: (
+              <Aal2Gate title="Kho căn cứ pháp lý">
+                <AdminLegalBank />
               </Aal2Gate>
             ),
           },

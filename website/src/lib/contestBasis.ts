@@ -4,6 +4,9 @@
 // supabase/tests/contestBasis.test.ts – sửa quy tắc ở đây thì sửa cả SQL (và ngược lại).
 //
 // Viết TypeScript thuần, không phụ thuộc thư viện (chạy được cả trong trình duyệt lẫn script Node).
+// (037) basis.provisions = ["CC-…"]: mã trong KHO CĂN CỨ PHÁP LÝ – kiểm bằng legalCodesProblems (src/lib/legal.ts).
+
+import { LEGAL_CODE_PROBLEMS, LEGAL_CODE_PROBLEM_LABELS, legalCodesFormatProblem, legalCodesProblems, type LegalIndex } from "./legal.ts";
 
 export const CONTEST_BASIS_TYPES = ["law", "official_advice", "safety_skill"] as const;
 export type ContestBasisType = (typeof CONTEST_BASIS_TYPES)[number];
@@ -26,6 +29,8 @@ export interface ContestBasis {
   /** Ngày thầy cô đối chiếu văn bản gốc, YYYY-MM-DD. */
   checked_date?: string;
   reviewer?: string;
+  /** Mã căn cứ trong kho căn cứ pháp lý (CC-…), tối đa 12 – phải ĐÃ ĐỐI CHIẾU và còn hiệu lực mới duyệt được. */
+  provisions?: string[];
 }
 
 export const CONTEST_BASIS_PROBLEMS = [
@@ -45,6 +50,7 @@ export const CONTEST_BASIS_PROBLEMS = [
   "checked_date_missing",
   "checked_date_invalid",
   "reviewer_missing",
+  ...LEGAL_CODE_PROBLEMS,
 ] as const;
 export type ContestBasisProblem = (typeof CONTEST_BASIS_PROBLEMS)[number];
 
@@ -65,6 +71,7 @@ export const CONTEST_BASIS_PROBLEM_LABELS: Record<ContestBasisProblem, string> =
   checked_date_missing: "Chưa có ngày đối chiếu văn bản gốc.",
   checked_date_invalid: "Ngày đối chiếu phải dạng YYYY-MM-DD, có thật trên lịch (năm 2000–2099).",
   reviewer_missing: "Chưa có người đối chiếu.",
+  ...LEGAL_CODE_PROBLEM_LABELS,
 };
 
 /** Chữ cái tiếng Việt viết thường – thay \p{L} để khớp đúng hàm SQL (không phụ thuộc locale máy chủ). */
@@ -107,11 +114,19 @@ export function isIsoDate(s: string): boolean {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }
 
+/** Kho căn cứ đã tải (trang quản trị) + ngày áp dụng – để kiểm mã căn cứ ngay trên máy như máy chủ. */
+export interface LegalContext {
+  idx: LegalIndex;
+  /** YYYY-MM-DD (thường là hôm nay theo giờ Việt Nam – vnToday()). */
+  at: string;
+}
+
 /**
  * Danh sách lỗi căn cứ của một mục (rỗng = đủ điều kiện duyệt về mặt căn cứ).
  * @param texts chữ học sinh thấy: đề, các lựa chọn, giải thích (dò "TODO", mức phạt tiền, chữ cấm của safety_skill).
+ * @param legal kho căn cứ (nếu đã tải) – không có thì chỉ kiểm DẠNG danh sách mã căn cứ, phần còn lại máy chủ kiểm.
  */
-export function contestBasisProblems(basis: unknown, texts: readonly (string | null | undefined)[] = []): ContestBasisProblem[] {
+export function contestBasisProblems(basis: unknown, texts: readonly (string | null | undefined)[] = [], legal?: LegalContext): ContestBasisProblem[] {
   const probs: ContestBasisProblem[] = [];
   const shown = texts
     .filter((t): t is string => typeof t === "string")
@@ -154,5 +169,14 @@ export function contestBasisProblems(basis: unknown, texts: readonly (string | n
   if (date === null) probs.push("checked_date_missing");
   else if (!isIsoDate(date)) probs.push("checked_date_invalid");
   if (str(basis, "reviewer") === null) probs.push("reviewer_missing");
+  // (037) mã căn cứ trong kho – khớp public.legal_codes_problems
+  if ("provisions" in basis) {
+    const shownTexts = texts.filter((t): t is string => typeof t === "string");
+    if (legal) probs.push(...legalCodesProblems(basis.provisions, type, shownTexts, legal.idx, legal.at));
+    else {
+      const f = legalCodesFormatProblem(basis.provisions);
+      if (f) probs.push(f);
+    }
+  }
   return probs;
 }

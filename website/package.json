@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "check:content": "node --experimental-strip-types scripts/check_content_basis.ts",
+    "legal:snapshot": "node --experimental-strip-types scripts/legal_snapshot.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "email:templates": "node --experimental-strip-types scripts/build_email_templates.ts",

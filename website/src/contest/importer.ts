@@ -2,6 +2,7 @@
 // từng dòng phía trình duyệt (báo lỗi theo đúng số dòng trong Excel). Server kiểm tra lại toàn bộ và chỉ ghi khi
 // mọi dòng hợp lệ (hàm SQL admin_contest_import). Hàm thuần – có test (importer.test.ts).
 
+import { legalCodesFormatProblem, LEGAL_MAX_CODES } from "@/lib/legal";
 import { foldVi } from "@/lib/text";
 import type { BankStatus, ContestKind, ContestPart } from "./types";
 
@@ -33,6 +34,7 @@ export const SIGN_COLUMNS: ColumnSpec[] = [
   { key: "checked_date", header: "Ngày đối chiếu", hint: "Ngày thầy cô đối chiếu văn bản gốc (12/10/2026)", width: 14 },
   { key: "reviewer", header: "Người đối chiếu", hint: "Họ tên thầy cô đối chiếu", width: 18 },
   { key: "status", header: "Trạng thái", hint: "nháp / chờ duyệt (bỏ trống = chờ duyệt)", width: 12 },
+  { key: "provisions", header: "Mã căn cứ", hint: "Mã CC-… trong Kho căn cứ, cách nhau dấu phẩy (đã đối chiếu mới duyệt được)", width: 16 },
 ];
 
 export const QUESTION_COLUMNS: ColumnSpec[] = [
@@ -68,6 +70,7 @@ export const QUESTION_COLUMNS: ColumnSpec[] = [
   { key: "checked_date", header: "Ngày đối chiếu", hint: "12/10/2026", width: 12 },
   { key: "reviewer", header: "Người đối chiếu", hint: "Họ tên thầy cô đối chiếu", width: 16 },
   { key: "status", header: "Trạng thái", hint: "nháp / chờ duyệt (bỏ trống = chờ duyệt)", width: 12 },
+  { key: "provisions", header: "Mã căn cứ", hint: "Mã CC-… trong Kho căn cứ, cách nhau dấu phẩy (đã đối chiếu mới duyệt được)", width: 16 },
 ];
 
 export const columnsFor = (e: ImportEntity) => (e === "sign" ? SIGN_COLUMNS : QUESTION_COLUMNS);
@@ -245,6 +248,15 @@ export function prepareImport(entity: ImportEntity, table: readonly (readonly st
     }
     const url = get("url");
     if (url && !/^https:\/\/\S+$/.test(url)) errors.push("Đường dẫn văn bản phải bắt đầu bằng https://");
+    /** Ô "Mã căn cứ": CC-… cách nhau dấu phẩy / chấm phẩy / khoảng trắng → mảng (bỏ trùng); sai dạng → báo lỗi dòng. */
+    const provisionCodes = (): string[] | undefined => {
+      const raw = get("provisions");
+      if (!raw) return undefined;
+      const parts = raw.split(/[,;\s]+/).map((c) => c.trim().toUpperCase());
+      const codes = [...new Set(parts.filter(Boolean))];
+      if (legalCodesFormatProblem(codes)) errors.push(`Mã căn cứ phải dạng CC-… (tối đa ${LEGAL_MAX_CODES} mã).`);
+      return codes;
+    };
 
     /** Ô hình / video: tên tệp đã chọn → tải lên; đường dẫn media đã có → dùng luôn. */
     const mediaRef = (value: string, field: "image_media_id" | "media_id", pathKey: "image_path" | "media_path") => {
@@ -284,6 +296,7 @@ export function prepareImport(entity: ImportEntity, table: readonly (readonly st
           url,
           checked_date: checkedDate,
           reviewer: get("reviewer"),
+          provisions: provisionCodes(),
         }),
       };
       rows.push(row);
@@ -344,7 +357,7 @@ export function prepareImport(entity: ImportEntity, table: readonly (readonly st
     mediaRef(get("media"), "media_id", "media_path");
 
     // Căn cứ: bỏ trống hết (câu biển báo) → dùng căn cứ của biển
-    const basisCells = ["basis_type", "document", "article", "clause", "q600", "excerpt", "url", "issuer", "checked_date", "reviewer"];
+    const basisCells = ["basis_type", "document", "article", "clause", "q600", "excerpt", "url", "issuer", "checked_date", "reviewer", "provisions"];
     let basis: Record<string, unknown> = {};
     if (basisCells.some((k) => get(k))) {
       const type = parseBasisType(get("basis_type"));
@@ -362,6 +375,7 @@ export function prepareImport(entity: ImportEntity, table: readonly (readonly st
         issuer: get("issuer"),
         checked_date: checkedDate,
         reviewer: get("reviewer"),
+        provisions: provisionCodes(),
       });
     }
 
