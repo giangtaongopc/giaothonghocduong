@@ -9,7 +9,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { contestBasisProblems } from "@/lib/contestBasis";
 import { indexLegalKho, provisionAt, validateLegalRows, vnToday, type LegalDocRow, type LegalKho, type LegalProvRow, type LegalRowError } from "@/lib/legal";
-import { TestDb } from "./harness";
+import { readMigration, TestDb } from "./harness";
 
 let db: TestDb;
 let admin: string;
@@ -404,5 +404,21 @@ describe("quyền", () => {
       "point",
       "version",
     ]);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 6) Chạy lại 037: database thật đang có bản nháp đầu (tên văn bản ≤ 300 ký tự) → chạy lại thì khớp tệp
+// ---------------------------------------------------------------------------------------------------------------------
+describe("chạy lại migration 037", () => {
+  it("đang có bản nháp đầu → chạy lại không lỗi, không mất dữ liệu, tên văn bản dài 500 ký tự nhập được", async () => {
+    const count = "select (select count(*)::int from public.legal_documents) d, (select count(*)::int from public.legal_provisions) p";
+    const before = await db.su(count);
+    await db.pg.exec(`alter table public.legal_documents drop constraint legal_documents_title_check;
+      alter table public.legal_documents add constraint legal_documents_title_check check (char_length(title) between 3 and 300);`);
+    await db.pg.exec(readMigration("037_legal_basis.sql"));
+    expect(await db.su(count)).toEqual(before);
+    const long = await importSql([GOOD_DOC(2, "VB-DAI", { title: "Văn bản thử có tên rất dài ".padEnd(500, "x") })], [], false);
+    expect(long).toMatchObject({ ok: true, counts: { docs_new: 1 } });
   });
 });

@@ -94,6 +94,9 @@ create table if not exists public.legal_provisions (
 );
 create index if not exists legal_provisions_doc_idx on public.legal_provisions (doc_code);
 create index if not exists legal_provisions_legacy_idx on public.legal_provisions (legacy_key) where legacy_key is not null;
+-- Bản nháp đầu của 037 (lỡ áp dụng lên database thật 30/10/2026) giới hạn tên văn bản 300 ký tự → chạy lại thì khớp tệp
+alter table public.legal_documents drop constraint if exists legal_documents_title_check;
+alter table public.legal_documents add constraint legal_documents_title_check check (char_length(title) between 3 and 500);
 
 alter table public.legal_documents enable row level security;
 alter table public.legal_provisions enable row level security;
