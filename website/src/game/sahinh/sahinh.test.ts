@@ -3,7 +3,7 @@ import { CommandRecorder, NEUTRAL, type ControlCommand, expandRuns, pack, quanti
 import { type AssistLevel, CONTROL, EXAM_COURSE, PHYSICS, STEP_DT } from "./config";
 import { DRILLS, type DrillId, buildCourse, buildExamCourse, distToLines, lineClearance, onBumps, sectionAt, wheelOnLine } from "./course";
 import { PI, fatan2, fcos, fsin, wrapAngle } from "./fmath";
-import { GamepadAdapter } from "./gamepad";
+import { detectBinding, GamepadAdapter, snapOf, type PadLike } from "./gamepad";
 import { HoldAdapter, KEY_COMBOS, actionOfCode, comboMissing, looksLikeImeKey, toggleSignal } from "./keyboard";
 import { frontWheel, integrateMotion, maxLeanAt, predictPath, turnRadius } from "./physics";
 import { OneHandMonitor, SaSession } from "./session";
@@ -574,6 +574,46 @@ describe("tay cầm game", () => {
   });
 });
 
+describe("tay cầm KHÔNG chuẩn (DirectInput): cài nút", () => {
+  // tay cầm rẻ có dây: cò là trục (thả = −1, bóp hết = 1), mũi tên là "hat" ở trục 9 (thả ≈ 1,2857)
+  const pad = (axes: number[], pressed: number[] = []): PadLike => ({
+    axes,
+    buttons: Array.from({ length: 12 }, (_, i) => ({ pressed: pressed.includes(i), value: pressed.includes(i) ? 1 : 0 })),
+    mapping: "",
+  });
+  const REST = [0, 0, 0, -1, -1, 0, 0, 0, 0, 1.2857];
+  it("nhận đúng trục lái, cò ga dạng trục, mũi tên dạng hat, nút thường; bỏ qua điều khiển đã gán", () => {
+    const rest = snapOf(pad(REST));
+    const steer = detectBinding(rest, snapOf(pad([1, ...REST.slice(1)])));
+    expect(steer).toEqual({ k: "axis", i: 0, rest: 0, full: 1 });
+    const gas = detectBinding(rest, snapOf(pad([0, 0, 0, -1, 1, 0, 0, 0, 0, 1.2857])));
+    expect(gas).toEqual({ k: "axis", i: 4, rest: -1, full: 1 });
+    const left = detectBinding(rest, snapOf(pad([...REST.slice(0, 9), 0.7143])));
+    expect(left).toEqual({ k: "hat", i: 9, v: 0.7143 });
+    expect(detectBinding(rest, snapOf(pad(REST, [5])))).toEqual({ k: "btn", i: 5 });
+    expect(detectBinding(rest, snapOf(pad(REST, [5])), [{ k: "btn", i: 5 }])).toBeNull();
+    expect(detectBinding(rest, snapOf(pad(REST)))).toBeNull();
+  });
+  it("chơi theo bảng gán: cò trục bóp nửa = ga 0,5; hat ◀ bật xi nhan trái; nút nổ máy bật / tắt", () => {
+    const g = new GamepadAdapter();
+    g.map = {
+      steer: { k: "axis", i: 0, rest: 0, full: 1 },
+      throttle: { k: "axis", i: 4, rest: -1, full: 1 },
+      sigLeft: { k: "hat", i: 9, v: 0.7143 },
+      engine: { k: "btn", i: 9 },
+    };
+    const c = g.sample(pad([-0.5, 0, 0, -1, 0, 0, 0, 0, 0, 0.7143], [9]));
+    expect(c.throttle).toBeCloseTo(0.5, 2);
+    expect(c.steer).toBeLessThan(0);
+    expect(c.signal).toBe("left");
+    expect(c.engine).toBe(true);
+    // thả cò → ga 0; hat thả → giữ xi nhan
+    const d = g.sample(pad(REST));
+    expect(d.throttle).toBe(0);
+    expect(d.signal).toBe("left");
+  });
+});
+
 describe("quy trình trước xuất phát (đặc tả nâng cấp mục 6)", () => {
   const wait = (c: StartCheck, cmd: Partial<ControlCommand>, sec: number) => {
     for (let i = 0; i < Math.round(sec / STEP_DT); i++) c.observe(both(cmd), STEP_DT);
@@ -616,7 +656,10 @@ describe("quy trình trước xuất phát (đặc tả nâng cấp mục 6)", (
     const noLook = go({ lookedRight: false });
     expect(noLook.stats).toMatchObject({ failed: true, failReason: "KHONG_NGOAI_DAU" });
     expect(go({}, "left").faults.map((f) => f.code)).toEqual(["XI_NHAN_SAI_VI_TRI"]); // không tắt xi nhan, ra khỏi ô xuất phát
-    const offLate = new SaSession(buildCourse("thang"), "keyboard", { assist: "thi", preStart: { enforce: true, mirrors: true, lookedLeft: true, lookedRight: true, signalAtGo: "left" } });
+    const offLate = new SaSession(buildCourse("thang"), "keyboard", {
+      assist: "thi",
+      preStart: { enforce: true, mirrors: true, lookedLeft: true, lookedRight: true, signalAtGo: "left" },
+    });
     run(offLate, both({ throttle: 0.6, signal: "left" }), 0.8); // vừa lăn bánh còn bật xi nhan
     run(offLate, both({ throttle: 0.6 }), 3); // tắt trước khi ra khỏi ô: không lỗi
     expect(offLate.faults).toEqual([]);
