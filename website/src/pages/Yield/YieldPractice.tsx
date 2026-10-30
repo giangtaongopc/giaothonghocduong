@@ -10,6 +10,7 @@ import { Button, Container, PageHeader, Spinner } from "@/components/ui";
 import { LAW36, type LawKey } from "@/content/law36";
 import { QCVN41, type SignCode } from "@/signs/qcvn41";
 import { YieldDiagram } from "@/yield/YieldDiagram";
+import { YieldRanked } from "@/yield/YieldRanked";
 
 function randomSeed(): number {
   const a = new Uint32Array(1);
@@ -50,6 +51,7 @@ export default function YieldPractice() {
   const [q, setQ] = useState<YieldQuestion | null>(null);
   const [pick, setPick] = useState<number | null>(null);
   const [score, setScore] = useState({ right: 0, total: 0 });
+  const [mode, setMode] = useState<"luyen-tap" | "xep-hang">("luyen-tap");
 
   useEffect(() => setSeed(randomSeed()), []);
   useEffect(() => {
@@ -73,7 +75,28 @@ export default function YieldPractice() {
         intro="Mỗi lần là một nút giao mới do máy sinh. Máy giải theo Luật Trật tự, an toàn giao thông đường bộ 2024 và QCVN 41:2024 – chỉ đưa ra những cảnh luật xác định được đáp án."
       />
       <Container className="py-6">
-        {!q ? (
+        <div role="tablist" aria-label="Chế độ" className="mb-4 flex gap-2">
+          {(
+            [
+              ["luyen-tap", "Luyện tập"],
+              ["xep-hang", "Xếp hạng"],
+            ] as const
+          ).map(([k, t]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={mode === k}
+              onClick={() => setMode(k)}
+              className={`min-h-11 rounded-full border-2 px-4 font-bold ${mode === k ? "border-ink bg-ink text-white" : "border-line bg-white"}`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+        {mode === "xep-hang" ? (
+          <YieldRanked />
+        ) : !q ? (
           <Spinner label="Đang dựng nút giao…" />
         ) : (
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">

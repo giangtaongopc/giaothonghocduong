@@ -1,0 +1,166 @@
+// "Xe nào đi trước?" – chế độ XẾP HẠNG: máy chủ chọn câu từ kho đã duyệt, chỉ gửi cảnh + chữ phương án; máy chủ chấm
+// (Edge Function yield-play). Đáp án, lời giải, căn cứ chỉ hiện SAU khi trả lời. Đăng nhập + đủ điều kiện thì điểm vào
+// bảng xếp hạng.
+import { useEffect, useState } from "react";
+import { CheckCircle2, Timer, Trophy, XCircle } from "lucide-react";
+import { Button, Notice, Spinner } from "@/components/ui";
+import { deviceId } from "@/lib/contestRoomsApi";
+import { yieldRankAnswer, yieldRankItem, yieldRankStart, type YieldRankItem, type YieldRankResult, type YieldRankStart } from "@/lib/yieldApi";
+import { YieldDiagram } from "./YieldDiagram";
+
+export function YieldRanked() {
+  const [session, setSession] = useState<YieldRankStart | null>(null);
+  const [item, setItem] = useState<YieldRankItem | null>(null);
+  const [result, setResult] = useState<YieldRankResult | null>(null);
+  const [pick, setPick] = useState<number | null>(null);
+  const [total, setTotal] = useState({ points: 0, right: 0 });
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [left, setLeft] = useState(0);
+  const [done, setDone] = useState(false);
+
+  // đồng hồ theo giờ máy chủ (lệch giờ máy học sinh không ảnh hưởng)
+  useEffect(() => {
+    if (!item || result) return;
+    const skew = Date.parse(item.server_now) - Date.now();
+    const tick = () => setLeft(Math.max(0, Math.ceil((Date.parse(item.deadline_at) - (Date.now() + skew)) / 1000)));
+    tick();
+    const id = window.setInterval(tick, 500);
+    return () => window.clearInterval(id);
+  }, [item, result]);
+
+  const run = async <T,>(f: () => Promise<T>): Promise<T | null> => {
+    setBusy(true);
+    setErr("");
+    try {
+      return await f();
+    } catch (e) {
+      setErr((e as Error).message);
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const start = async (count: 5 | 10) => {
+    const s = await run(() => yieldRankStart(deviceId(), count));
+    if (!s) return;
+    setSession(s);
+    setTotal({ points: 0, right: 0 });
+    setDone(false);
+    await load(s, 0);
+  };
+  const load = async (s: YieldRankStart, idx: number) => {
+    const it = await run(() => yieldRankItem(s, idx));
+    if (!it) return;
+    setItem(it);
+    setPick(it.result?.choice ?? null);
+    setResult(it.result ?? null);
+  };
+  const answer = async (i: number) => {
+    if (!session || !item || pick !== null) return;
+    setPick(i);
+    const r = await run(() => yieldRankAnswer(session, item.idx, i));
+    if (!r) return setPick(null);
+    setResult(r);
+    setTotal((t) => ({ points: t.points + r.points, right: t.right + (r.is_correct ? 1 : 0) }));
+  };
+  const next = () => {
+    if (!session || !item) return;
+    if (item.idx + 1 >= item.total) setDone(true);
+    else void load(session, item.idx + 1);
+  };
+
+  if (!session || done)
+    return (
+      <div className="grid gap-3">
+        {done && (
+          <Notice tone="safe">
+            <Trophy className="mr-1 inline size-5" aria-hidden /> Xong lượt: đúng {total.right}/{item?.total} câu, {total.points.toLocaleString("vi-VN")} điểm.
+          </Notice>
+        )}
+        <p>Máy chủ chọn câu từ kho đã được thầy cô duyệt và chấm điểm; trả lời nhanh được nhiều điểm hơn. Đăng nhập để điểm vào bảng xếp hạng.</p>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => start(5)} disabled={busy}>
+            Chơi 5 câu
+          </Button>
+          <Button variant="secondary" onClick={() => start(10)} disabled={busy}>
+            Chơi 10 câu
+          </Button>
+        </div>
+        {err && <Notice tone="warn">{err}</Notice>}
+      </div>
+    );
+  if (!item) return err ? <Notice tone="warn">{err}</Notice> : <Spinner label="Đang lấy câu…" />;
+  const q = item.question;
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="mx-auto w-full max-w-lg self-start overflow-hidden rounded-2xl border border-line bg-white">
+        <YieldDiagram scene={q.scene} className="aspect-square w-full" />
+      </div>
+      <div className="grid min-w-0 content-start gap-3">
+        <p className="flex items-center justify-between text-sm font-bold">
+          <span>
+            Câu {item.idx + 1}/{item.total} · {total.points.toLocaleString("vi-VN")} điểm
+          </span>
+          {!result && (
+            <span className={left <= 10 ? "text-danger-ink" : ""}>
+              <Timer className="mr-1 inline size-4" aria-hidden />
+              {left} giây
+            </span>
+          )}
+        </p>
+        <p className="text-lg font-bold">{q.question}</p>
+        <div className="grid gap-2">
+          {q.options.map((text, i) => {
+            const state = !result ? "" : i === result.answer ? "border-safe bg-safe-soft" : i === pick ? "border-danger bg-danger-soft" : "opacity-60";
+            return (
+              <button
+                key={i}
+                type="button"
+                disabled={pick !== null || busy || left === 0}
+                onClick={() => answer(i)}
+                className={`min-h-11 rounded-2xl border-2 border-line bg-white p-3 text-left font-semibold ${state}`}
+              >
+                <span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-ink text-xs text-white">{String.fromCharCode(65 + i)}</span>
+                {text}
+              </button>
+            );
+          })}
+        </div>
+        {!result && left === 0 && (
+          <Button variant="secondary" onClick={() => load(session, item.idx)}>
+            Hết giờ – xem đáp án
+          </Button>
+        )}
+        {result && (
+          <section className="grid gap-2 rounded-2xl border border-line bg-cream p-3 text-sm" aria-live="polite">
+            {result.is_correct ? (
+              <p className="flex items-center gap-2 text-base font-extrabold text-safe-ink">
+                <CheckCircle2 className="size-5" aria-hidden /> Chính xác! +{result.points} điểm
+              </p>
+            ) : (
+              <>
+                <p className="flex items-center gap-2 text-base font-extrabold text-danger-ink">
+                  <XCircle className="size-5" aria-hidden /> Chưa đúng{result.misconception ? ` – hiểu sai: "${result.misconception.name}"` : ""}.
+                </p>
+                {result.misconception && <p>{result.misconception.fix}</p>}
+              </>
+            )}
+            <ol className="list-decimal pl-5">
+              {result.proof.map((p, i) => (
+                <li key={i}>{p}</li>
+              ))}
+            </ol>
+            <p className="text-xs text-muted">Căn cứ: {result.basis.map((b) => b.label).join("; ")}</p>
+            {result.saved && !result.saved.logged_in && <p className="text-xs text-muted">Đăng nhập để điểm được lưu vào bảng xếp hạng.</p>}
+            <Button onClick={next} disabled={busy}>
+              {item.idx + 1 >= item.total ? "Xem kết quả" : "Câu tiếp"}
+            </Button>
+          </section>
+        )}
+        {err && <Notice tone="warn">{err}</Notice>}
+      </div>
+    </div>
+  );
+}

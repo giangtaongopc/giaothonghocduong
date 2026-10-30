@@ -2,7 +2,8 @@
 // đáp án duy nhất, có ít nhất một xung đột thật → phương án nhiễu theo hiểu sai (E7) → xáo phương án → độ khó.
 // Tất định: cùng hạt giống ra cùng câu (Node, Deno, trình duyệt). Không Math.random.
 
-import { rngFor, type Seed } from "../prng.ts";
+import { hashHex, rngFor, type Seed } from "../prng.ts";
+import { canonicalJson } from "../scenario.ts";
 import { sampleYieldScene, type GenOptions } from "./generate.ts";
 import { MISCONCEPTIONS } from "./misconceptions.ts";
 import { RULESET_VERSION, type Basis } from "./rules.ts";
@@ -171,4 +172,21 @@ export function generateYieldQuestion(seed: Seed, opt: QuestionOptions = {}): Yi
 // SECURITY: đáp án đúng KHÔNG gửi xuống client trước khi câu đóng – máy chủ dựng lại câu từ hạt giống để chấm.
 export function publicYieldQuestion(q: YieldQuestion) {
   return { engine: q.engine, ruleset: q.ruleset, scene: q.scene, ask: q.ask, question: q.question, options: q.options.map((o) => o.text) };
+}
+
+/** Mã băm toàn bộ câu (cảnh, phương án, đáp án, lời giải) – kho câu lưu để máy chủ đối chiếu khi dựng lại từ hạt giống. */
+export function yieldDigest(q: YieldQuestion): string {
+  return hashHex(canonicalJson(q));
+}
+
+/** Một dòng kho câu sinh sẵn (migration 041): mã hiểu sai "nhiễu thường" / đáp án đúng ghi rỗng (không đưa vào ôn tập). */
+export function yieldBankItem(q: YieldQuestion) {
+  return {
+    seed: Number(q.seed),
+    digest: yieldDigest(q),
+    ask: q.ask,
+    answer: q.answer,
+    misconceptions: q.options.map((o) => (o.misconception && o.misconception !== "nhieu-thuong" ? o.misconception : "")),
+    difficulty: Math.max(-3, Math.min(3, q.difficulty.b)),
+  };
 }
