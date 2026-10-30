@@ -2,13 +2,14 @@
 // đường đến trường. Thầy cô chọn tình huống hợp với khu vực quanh trường (vd. gần trường có vòng xoay) → in thẻ mã QR
 // → học sinh quét ở lớp / ở nhà. KHÔNG quét, không dùng điện thoại khi đang đi trên đường.
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
-import { CircleCheck, Play, Printer, QrCode, Smartphone } from "lucide-react";
+import { Link, useNavigate } from "react-router";
+import { CircleCheck, Play, Printer, QrCode, Shuffle, Smartphone } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { mySituationResults, type SitMine } from "@/lib/situationApi";
-import { Container, LinkButton, Notice, PageHeader } from "@/components/ui";
+import { Button, Container, LinkButton, Notice, PageHeader } from "@/components/ui";
 import { stagesOf, useSituations } from "@/situations/content";
 import { STAGES, type StageId } from "@/situations/types";
+import { randomVariantSeed } from "@/situations/variants";
 
 export default function SituationsHome() {
   const groups = stagesOf(useSituations().list);
@@ -22,6 +23,14 @@ export default function SituationsHome() {
     void mySituationResults().then((rows) => setMine(new Map((rows ?? []).map((r) => [r.situation_id, r]))));
   }, [user]);
   const total = groups.reduce((n, g) => n + g.items.length, 0);
+  const navigate = useNavigate();
+  // Tình huống ngẫu nhiên: chọn một tình huống + một biến thể máy sinh (hàng nghìn cảnh khác nhau, cùng bài học)
+  const all = groups.flatMap((g) => g.items);
+  const random = () => {
+    if (all.length === 0) return;
+    const seed = randomVariantSeed();
+    navigate(`/tinh-huong/${all[seed % all.length].id}?bt=${seed}`);
+  };
   const done = groups.reduce((n, g) => n + g.items.filter((s) => mine.get(s.id)?.ever_safe).length, 0);
   return (
     <>
@@ -37,6 +46,18 @@ export default function SituationsHome() {
             Quét mã và xem tình huống ở lớp, ở nhà hoặc khi đã dừng xe an toàn. Cầm điện thoại khi lái xe rất dễ gây tai nạn.
           </span>
         </Notice>
+        <section className="card flex flex-wrap items-center justify-between gap-3 p-5" aria-label="Tình huống ngẫu nhiên">
+          <div>
+            <h2 className="text-xl">Tình huống ngẫu nhiên</h2>
+            <p className="text-muted">
+              Máy dựng lại một tình huống với xe, tốc độ, vị trí, màu sắc khác – hàng nghìn cảnh không trùng, cùng bài học. Mỗi cảnh đều được mô phỏng kiểm
+              chứng: chọn đúng thì an toàn, chọn sai thì nguy hiểm.
+            </p>
+          </div>
+          <Button onClick={random}>
+            <Shuffle className="size-5" aria-hidden /> Chơi cảnh ngẫu nhiên
+          </Button>
+        </section>
         {user && mine.size > 0 && (
           <p className="rounded-2xl bg-safe-soft px-4 py-3 font-bold text-safe-ink">
             Em đã xử lý đúng {done}/{total} tình huống. Làm lại những tình huống chưa có dấu ✓ nhé!

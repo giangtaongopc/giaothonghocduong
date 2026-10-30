@@ -1,9 +1,9 @@
 // /tinh-huong/:id – một TÌNH HUỐNG TRÊN ĐƯỜNG (~60 giây): Xem → Dừng → Chọn (3 cách) → Thấy hậu quả + giải thích + căn
 // cứ. Quét mã QR thầy cô in ra (ở lớp, ở nhà) là vào thẳng trang này – không cần đăng nhập.
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
-import { Link, Navigate, useParams } from "react-router";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { useFrame } from "@react-three/fiber";
-import { ArrowLeft, ArrowRight, Eye, Map as MapIcon, Play, QrCode, RotateCcw, Scale, ShieldCheck, TriangleAlert, Video } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, Map as MapIcon, Play, QrCode, RotateCcw, Scale, ShieldCheck, Shuffle, TriangleAlert, Video } from "lucide-react";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { prefersReducedMotion } from "@/lib/webgl";
 import { LAW36 } from "@/content/law36";
@@ -12,6 +12,7 @@ import { Spinner } from "@/components/ui";
 import { replay, type Replay } from "@/situations/sim";
 import { SituationScene, type CamMode, type SceneClock } from "@/situations/SituationScene";
 import { STAGES, type Choice, type Outcome, type Situation } from "@/situations/types";
+import { generateSituation, randomVariantSeed } from "@/situations/variants";
 import { useAuth } from "@/lib/auth";
 import { saveSituationResult, type SitSaveState } from "@/lib/situationApi";
 
@@ -115,11 +116,19 @@ export default function SituationPage() {
   const { id } = useParams();
   const { list, loaded } = useSituations();
   const situation = list.find((s) => s.id === id);
+  // ?bt=<hạt giống>: BIẾN THỂ do máy sinh (Thuật toán A) – cảnh khác, cùng câu hỏi / đáp án / căn cứ, đã mô phỏng kiểm chứng
+  const [params] = useSearchParams();
+  const bt = params.get("bt");
+  const seed = bt !== null && /^[0-9]{1,10}$/.test(bt) && Number(bt) < 2 ** 32 ? Number(bt) : null;
+  const variant = useMemo(() => (situation && seed !== null ? generateSituation(situation, seed) : null), [situation, seed]);
   if (!situation) return loaded ? <Navigate to="/tinh-huong" replace /> : <Spinner label="Đang tải tình huống…" />;
+  if (variant?.ok)
+    return <Player key={`${situation.id}:${variant.variant.seed}`} s={variant.situation} order={variant.variant.order} variantSeed={variant.variant.seed} />;
   return <Player key={situation.id} s={situation} />;
 }
 
-function Player({ s }: { s: Situation }) {
+function Player({ s, order, variantSeed }: { s: Situation; order?: readonly number[]; variantSeed?: number }) {
+  const navigate = useNavigate();
   const [phase, setPhase] = useState<Phase>("intro");
   const [choice, setChoice] = useState<Choice | null>(null);
   const [ended, setEnded] = useState(false);
@@ -129,7 +138,7 @@ function Player({ s }: { s: Situation }) {
   const camRef = useRef<CamMode>("follow");
   camRef.current = cam;
   const mark = useRef<"none" | "near" | "crash">("none");
-  const choices = useMemo(() => shuffled(s.choices, s.id), [s]);
+  const choices = useMemo(() => (order ? order.map((i) => s.choices[i]) : shuffled(s.choices, s.id)), [s, order]);
   const result = useMemo(() => (choice ? replay(s, choice) : null), [s, choice]);
   const next = nextIn(useSituations().list, s.id);
   const stage = STAGES[s.stage];
@@ -298,6 +307,15 @@ function Player({ s }: { s: Situation }) {
             >
               {cam === "follow" ? <MapIcon className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
               {cam === "follow" ? "Trên cao" : "Sau lưng"}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate(`/tinh-huong/${s.id}?bt=${randomVariantSeed()}`)}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white/90 px-3 font-bold text-ink"
+              title={variantSeed !== undefined ? `Biến thể số ${variantSeed}` : "Tình huống gốc"}
+              aria-label="Cảnh khác: máy dựng lại tình huống này với xe, tốc độ, vị trí khác"
+            >
+              <Shuffle className="size-4" aria-hidden /> Cảnh khác
             </button>
             <Link
               to={`/tinh-huong/in?id=${s.id}`}
