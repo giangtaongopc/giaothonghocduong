@@ -13,6 +13,7 @@
     "algo:golden": "node --experimental-strip-types --no-warnings scripts/algo_golden.ts",
     "scenario:validate": "node scripts/scenario_tool.mjs validate",
     "scenario:bank": "node scripts/scenario_tool.mjs bank",
+    "algo:yield": "node --experimental-strip-types --no-warnings scripts/yield_report.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "email:templates": "node --experimental-strip-types scripts/build_email_templates.ts",
