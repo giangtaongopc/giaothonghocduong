@@ -1,0 +1,299 @@
+// CẢNH 3D của một câu "Xe nào đi trước?" (Thuật toán E): dựng trên các cảnh có sẵn – ngã tư có 4 cột đèn (World),
+// ngã ba (NgaBaWorld), vòng xoay (RoundaboutWorld) – kèm xe (chữ cái tên xe nổi trên nóc), biển QCVN 41 tự đặt ở góc
+// đường bên phải chiều đi vào, mũi tên hướng đi đỏ trên mặt đường, đồng hồ đếm lùi của đèn. Không vẽ được 3D → sơ đồ 2D.
+import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { MapControls } from "@react-three/drei";
+import * as THREE from "three";
+import { cosD, exitOf, sinD, type Scene, type Vehicle } from "../../supabase/functions/_shared/algo/yield/scene.ts";
+import { SafeCanvas } from "@/game/components/SafeCanvas";
+import { World, type LightState } from "@/game/components/World";
+import { Scooter } from "@/game/components/Scooter";
+import { SimpleCar } from "@/game/components/StreetProps";
+import { RigidVehicle } from "@/game/components/BigVehicles";
+import { TagSprite, useScreenScale } from "@/game/components/Sprites";
+import { headingToRotY } from "@/game/components/three-utils";
+import type { Pose } from "@/game/logic/geometry";
+import { NgaBaWorld } from "@/situations/RoadWorlds";
+import { RoundaboutWorld } from "@/situations/RoundaboutWorld";
+import { Emergency } from "@/situations/SituationScene";
+import { NB } from "@/situations/roads";
+import { RB } from "@/situations/roundabout";
+import { Signs3D } from "@/signs/Signs3D";
+import type { SignSpot } from "@/signs/place";
+import { QCVN41, type SignCode } from "@/signs/qcvn41";
+import { drawSign } from "@/signs/draw";
+import { YieldDiagram } from "./YieldDiagram";
+import type { Axis, CycleState } from "./lightCycle";
+
+const SMALL = ["mo-to", "xe-gan-may", "xe-dap", "xe-dap-dien"];
+const LEN: Record<string, number> = { "xe-tai": 8.6, "xe-khach": 10, "xe-buyt": 10, "xe-quan-su": 8.6, "xe-chua-chay": 7.8, "xe-cuu-thuong": 5.4 };
+
+interface Geo {
+  /** Khoảng cách vạch dừng tới tâm theo từng nhánh. */
+  stop: (angle: number) => number;
+  /** Lệch ngang của tâm làn (xe nhỏ / xe lớn) theo nhánh. */
+  lane: (angle: number, small: boolean) => number;
+  /** Bề rộng nửa mặt đường của nhánh (đặt biển). */
+  half: (angle: number) => number;
+}
+
+function geoOf(kind: Scene["kind"]): Geo {
+  if (kind === "nga-ba") {
+    const branch = (a: number) => Math.round(((a % 360) + 360) % 360) === 270;
+    return {
+      stop: (a) => (branch(a) ? -NB.stopY : NB.branchHalf + 3),
+      lane: (a, small) => (branch(a) ? (small ? 2.6 : 1.75) : small ? 4.5 : 1.5),
+      half: (a) => (branch(a) ? NB.branchHalf : NB.half),
+    };
+  }
+  if (kind === "vong-xuyen") return { stop: () => RB.outer + 1.5, lane: (_a, small) => (small ? 5.25 : 1.75), half: () => RB.half };
+  return { stop: () => 11, lane: (_a, small) => (small ? 5.25 : 1.75), half: () => 7 };
+}
+
+const pt = (d: number, a: number, lat: number, latA: number) => ({ x: d * cosD(a) + lat * cosD(latA), y: d * sinD(a) + lat * sinD(latA) });
+
+/** Đường đi của xe (toạ độ bản đồ) – để vẽ mũi tên. */
+function pathOf(scene: Scene, v: Vehicle, g: Geo): { x: number; y: number }[] {
+  const a = scene.arms.find((x) => x.id === v.arm)!.angle;
+  const b = exitOf(scene, v).angle;
+  const small = SMALL.includes(v.kind);
+  const p0 = pt(g.stop(a) - 0.5, a, g.lane(a, small), a + 90);
+  const p2 = pt(g.stop(b) + 3, b, g.lane(b, small), b - 90);
+  if (scene.kind === "vong-xuyen") {
+    const r = small ? 15.2 : 11.5;
+    const span = (((b - a) % 360) + 360) % 360 || 360;
+    const out = [p0];
+    for (let d = 18; d <= span - 18; d += 6) out.push({ x: r * cosD(a + d), y: r * sinD(a + d) });
+    out.push(p2);
+    return out;
+  }
+  const d0 = { x: cosD(a + 180), y: sinD(a + 180) };
+  const d1 = { x: cosD(b), y: sinD(b) };
+  const den = d0.x * d1.y - d0.y * d1.x;
+  let c = { x: (p0.x + p2.x) / 2, y: (p0.y + p2.y) / 2 };
+  if (Math.abs(den) > 1e-6) {
+    const t = ((p2.x - p0.x) * d1.y - (p2.y - p0.y) * d1.x) / den;
+    c = { x: p0.x + d0.x * t, y: p0.y + d0.y * t };
+  } else if (Math.abs(((b - a + 360) % 360) - 0) < 1) c = { x: 0, y: 0 };
+  const out = [];
+  for (let i = 0; i <= 24; i++) {
+    const t = i / 24;
+    const u = 1 - t;
+    out.push({ x: u * u * p0.x + 2 * u * t * c.x + t * t * p2.x, y: u * u * p0.y + 2 * u * t * c.y + t * t * p2.y });
+  }
+  return out;
+}
+
+/** Mũi tên đỏ phẳng trên mặt đường (dải + đầu tam giác). */
+function Arrow({ pts, dim }: { pts: { x: number; y: number }[]; dim: boolean }) {
+  const geo = useMemo(() => {
+    const w = 0.35;
+    const pos: number[] = [];
+    const idx: number[] = [];
+    const body = pts.slice(0, -1);
+    for (let i = 0; i < body.length - 1; i++) {
+      const a = body[i];
+      const b = body[i + 1];
+      const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      const nx = (-(b.y - a.y) / l) * w;
+      const ny = ((b.x - a.x) / l) * w;
+      const k = pos.length / 3;
+      pos.push(a.x + nx, 0.07, -(a.y + ny), a.x - nx, 0.07, -(a.y - ny), b.x + nx, 0.07, -(b.y + ny), b.x - nx, 0.07, -(b.y - ny));
+      idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+    }
+    // đầu mũi tên
+    const a = pts[pts.length - 2];
+    const b = pts[pts.length - 1];
+    const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const ux = (b.x - a.x) / l;
+    const uy = (b.y - a.y) / l;
+    const base = { x: b.x - ux * 2.2, y: b.y - uy * 2.2 };
+    const k = pos.length / 3;
+    pos.push(b.x, 0.07, -b.y, base.x - uy * 1.1, 0.07, -(base.y + ux * 1.1), base.x + uy * 1.1, 0.07, -(base.y - ux * 1.1));
+    idx.push(k, k + 1, k + 2);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    return g;
+  }, [pts]);
+  return (
+    <mesh geometry={geo}>
+      <meshBasicMaterial color="#E5383B" transparent opacity={dim ? 0.35 : 0.9} side={THREE.DoubleSide} depthWrite={false} />
+    </mesh>
+  );
+}
+
+/** Xe ưu tiên: đèn đỏ hai bóng thay nhau nhấp nháy. */
+function Flashing({ kind }: { kind: "ambulance" | "firetruck" }) {
+  const lights = useRef<[THREE.Mesh | null, THREE.Mesh | null]>([null, null]) as MutableRefObject<[THREE.Mesh | null, THREE.Mesh | null]>;
+  useFrame(({ clock }) => {
+    const f = Math.floor(clock.elapsedTime / 0.18) % 2;
+    if (lights.current[0]) lights.current[0].visible = f === 0;
+    if (lights.current[1]) lights.current[1].visible = f === 1;
+  });
+  return <Emergency kind={kind} lights={lights} />;
+}
+
+function VehicleView({ scene, v, g, highlight }: { scene: Scene; v: Vehicle; g: Geo; highlight: boolean }) {
+  const a = scene.arms.find((x) => x.id === v.arm)!.angle;
+  const small = SMALL.includes(v.kind);
+  const front = g.stop(a) + 1.2 + (v.queue ?? 0) * 9;
+  const sameRow = scene.vehicles.filter((o) => o.arm === v.arm && (o.queue ?? 0) === (v.queue ?? 0));
+  const lat = sameRow.length > 1 ? g.lane(a, sameRow.indexOf(v) % 2 === 1) : g.lane(a, small);
+  const p = pt(front, a, lat, a + 90);
+  const heading = ((a + 180) * Math.PI) / 180;
+  const pose = useMemo<Pose>(() => ({ x: p.x, y: p.y, theta: heading }), [p.x, p.y, heading]);
+  const poseRef = useRef(pose);
+  poseRef.current = pose;
+  const rot = headingToRotY(heading);
+  const letter = v.label.match(/\(([A-Z])\)/)?.[1] ?? v.label.slice(0, 1);
+  const len = LEN[v.kind] ?? (small ? 1.9 : 4.4);
+  // tâm xe (đặt nhãn): lùi nửa thân xe từ cản trước
+  const cx = p.x - Math.cos(heading) * (small ? 0 : len / 2);
+  const cy = p.y - Math.sin(heading) * (small ? 0 : len / 2);
+  return (
+    <>
+      {v.kind === "xe-tai" || v.kind === "xe-quan-su" || v.kind === "xe-khach" || v.kind === "xe-buyt" ? (
+        <RigidVehicle id={v.kind === "xe-khach" || v.kind === "xe-buyt" ? "xe-buyt" : "xe-tai"} poseRef={poseRef} signal="none" />
+      ) : (
+        <group position={[small ? cx : p.x, 0, -(small ? cy : p.y)]} rotation={[0, rot, 0]}>
+          {small && <Scooter bodyColor={v.kind === "xe-dap" ? "#8E44AD" : "#C0392B"} helmetColor="#FFC20E" />}
+          {(v.kind === "xe-con" || v.kind === "xe-cong-an") && <SimpleCar color={v.kind === "xe-cong-an" ? "#2B3140" : "#1E6FD9"} />}
+          {v.kind === "xe-cuu-thuong" && <Flashing kind="ambulance" />}
+          {v.kind === "xe-chua-chay" && <Flashing kind="firetruck" />}
+        </group>
+      )}
+      <TagSprite text={letter} tone={v.emergency ? "danger" : highlight ? "safe" : "info"} position={[cx, small ? 2.8 : 4.4, -cy]} px={34} />
+    </>
+  );
+}
+
+/** Biển tự đặt theo dữ liệu nhánh: góc đường bên phải chiều đi vào, trước vạch dừng. */
+function signSpots(scene: Scene, g: Geo): SignSpot[] {
+  const out: SignSpot[] = [];
+  for (const arm of scene.arms) {
+    const codes = (arm.signs ?? []).filter((c): c is SignCode => c in QCVN41);
+    if (!codes.length) continue;
+    const a = arm.angle;
+    const p = pt(g.stop(a) + 5, a, g.half(a) + 2, a + 90);
+    out.push({ codes, x: p.x, y: p.y, face: (a * Math.PI) / 180 });
+  }
+  return out;
+}
+
+const signTex = new Map<string, THREE.CanvasTexture>();
+function signTexture(code: SignCode): THREE.CanvasTexture {
+  let t = signTex.get(code);
+  if (!t) {
+    const c = document.createElement("canvas");
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext("2d");
+    if (ctx) drawSign(ctx, code, 128);
+    t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    signTex.set(code, t);
+  }
+  return t;
+}
+
+/** Biển nổi cỡ cố định trên màn hình, ngay trên cột biển thật – nhìn từ trên cao vẫn đọc được (cột biển 3D giữ cỡ quy chuẩn). */
+function SignBillboards({ spots }: { spots: readonly SignSpot[] }) {
+  const s = useScreenScale(46);
+  return (
+    <>
+      {spots.flatMap((p) =>
+        p.codes.map((code, i) => (
+          <sprite
+            key={`${p.x}:${p.y}:${code}`}
+            position={[p.x, 5.2 + i * 0.1, -p.y]}
+            center={new THREE.Vector2(0.5 - i * 1.05, 0)}
+            scale={[s, s, 1]}
+            renderOrder={9}
+          >
+            <spriteMaterial map={signTexture(code)} sizeAttenuation={false} depthTest={false} transparent />
+          </sprite>
+        )),
+      )}
+    </>
+  );
+}
+
+const toState = (l: string | undefined): LightState => (l === "xanh" ? "green" : l === "vang" ? "yellow" : l === "do" ? "red" : "off");
+
+function Lights({ scene }: { scene: Scene }) {
+  const bn = useRef<LightState>("off");
+  const dt = useRef<LightState>("off");
+  bn.current = toState(scene.arms.find((a) => a.angle === 90 || a.angle === 270)?.light);
+  dt.current = toState(scene.arms.find((a) => a.angle === 0 || a.angle === 180)?.light);
+  const has = scene.arms.some((a) => a.light && a.light !== "tat");
+  return <World lightRef={bn} crossRef={dt} showLights={has} showSigns={false} />;
+}
+
+function Cam() {
+  const { camera } = useThree();
+  useEffect(() => {
+    camera.position.set(26, 52, 46);
+    camera.lookAt(0, 0, 0);
+  }, [camera]);
+  return null;
+}
+
+const DOT: Record<string, string> = { xanh: "bg-safe", vang: "bg-primary", do: "bg-danger" };
+const AXIS_NAME: Record<Axis, string> = { bn: "Bắc – Nam", dt: "Đông – Tây" };
+
+export function YieldScene3D({
+  scene,
+  highlight,
+  countdown,
+  className = "",
+}: {
+  scene: Scene;
+  highlight?: string | null;
+  /** Đồng hồ đếm lùi của đèn (ngã tư có chu kỳ đèn). */
+  countdown?: CycleState | null;
+  className?: string;
+}) {
+  const g = useMemo(() => geoOf(scene.kind), [scene.kind]);
+  const paths = useMemo(() => scene.vehicles.map((v) => ({ id: v.id, pts: pathOf(scene, v, g) })), [scene, g]);
+  const signs = useMemo(() => signSpots(scene, g), [scene, g]);
+  return (
+    <div className={`relative ${className}`}>
+      <SafeCanvas
+        className="absolute inset-0"
+        fov={45}
+        allowShadows={false}
+        label="Cảnh 3D nút giao: các xe, biển báo, đèn tín hiệu và hướng đi"
+        fallback={<YieldDiagram scene={scene} highlight={highlight} className="h-full w-full" />}
+      >
+        <color attach="background" args={["#CFE8F5"]} />
+        <hemisphereLight args={["#FFFFFF", "#7A8C6A", 0.95]} />
+        <directionalLight position={[30, 60, 20]} intensity={1.5} />
+        <Cam />
+        <MapControls makeDefault target={[0, 0, 0]} maxPolarAngle={1.2} minDistance={18} maxDistance={140} enableDamping />
+        {scene.kind === "nga-tu" && <Lights scene={scene} />}
+        {scene.kind === "nga-ba" && <NgaBaWorld />}
+        {scene.kind === "vong-xuyen" && <RoundaboutWorld showSigns={!!scene.ringSigned} busStop={{ x: 200, y: 200 }} />}
+        <Signs3D spots={signs} />
+        <SignBillboards spots={signs} />
+        {paths.map((p) => (
+          <Arrow key={p.id} pts={p.pts} dim={!!highlight && highlight !== p.id} />
+        ))}
+        {scene.vehicles.map((v) => (
+          <VehicleView key={v.id} scene={scene} v={v} g={g} highlight={highlight === v.id} />
+        ))}
+      </SafeCanvas>
+      {countdown && (
+        <div className="pointer-events-none absolute left-2 top-2 grid gap-1 text-sm font-extrabold">
+          {(["bn", "dt"] as const).map((ax) => (
+            <span key={ax} className="flex items-center gap-2 rounded-full bg-ink/85 px-3 py-1 text-white">
+              <span className={`inline-block size-3 rounded-full ${DOT[countdown.light[ax]] ?? "bg-muted"}`} aria-hidden />
+              {AXIS_NAME[ax]}: {countdown.light[ax] === "xanh" ? "xanh" : countdown.light[ax] === "vang" ? "vàng" : "đỏ"} · {countdown.left[ax]} s
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,34 +1,48 @@
-// "TỰ DỰNG NGÃ TƯ" (đặc tả mục 7): chọn loại nút giao, biển / đèn từng nhánh, người điều khiển giao thông, thêm xe (kể
-// cả xe ưu tiên) + hướng đi → bấm "Giải": thứ tự đi + giải thích từng bước kèm căn cứ, hoặc "Luật không đủ xác định".
+// "TỰ DỰNG NGÃ TƯ" (đặc tả mục 7): chọn loại nút giao + CÁCH ĐIỀU KHIỂN (máy tự đặt biển / đèn theo QCVN 41), thêm xe
+// (kể cả xe ưu tiên) + hướng đi → "Giải": thứ tự đi + giải thích từng bước kèm căn cứ, hoặc "Luật không đủ xác định".
+//  - Đèn: hệ thống 4 cột đèn chạy theo CHU KỲ (hai trục ngược pha, xanh → vàng → đỏ, đồng hồ đếm lùi) – không chọn đèn
+//    từng nhánh lẻ (tránh cảnh vô lý hai trục cùng xanh). Lời giải cập nhật theo màu đèn đang sáng.
+//  - Biển tự sinh: đường ưu tiên → I.401 (ngã tư) / W.207 (ngã ba) trên đường chính, W.208 hoặc R.122 trên đường nhánh;
+//    vòng xuyến có / không có biển R.303.
 // Dùng chung cho trang công khai (trình diễn) và trang quản trị (lưu thành câu chờ duyệt – onSave).
-import { useMemo, useState } from "react";
-import { Play, Plus, Save, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Box, Map as MapIcon, Pause, Play, Plus, Save, Trash2 } from "lucide-react";
 import { RULESET_VERSION } from "../../supabase/functions/_shared/algo/yield/rules.ts";
-import type { EmergencyClass, Light, Officer, Scene, Vehicle, VehicleKind } from "../../supabase/functions/_shared/algo/yield/scene.ts";
+import type { Arm, EmergencyClass, Officer, Scene, Vehicle, VehicleKind } from "../../supabase/functions/_shared/algo/yield/scene.ts";
 import { solve, type Solution } from "../../supabase/functions/_shared/algo/yield/solve.ts";
 import { Button } from "@/components/ui";
+import { axisOfAngle, cycleAt, type Axis } from "./lightCycle";
 import { YieldDiagram } from "./YieldDiagram";
+import { YieldScene3D } from "./YieldScene3D";
 
 type Kind = "nga-ba" | "nga-tu" | "vong-xuyen";
+type Control = "khong" | "uu-tien" | "dung-lai" | "den" | "nguoi" | "co-bien" | "khong-bien";
+
 const ARMS = [
-  { id: "bac", name: "Bắc (trên)", short: "Bắc", angle: 90 },
-  { id: "dong", name: "Đông (phải)", short: "Đông", angle: 0 },
-  { id: "nam", name: "Nam (dưới)", short: "Nam", angle: 270 },
-  { id: "tay", name: "Tây (trái)", short: "Tây", angle: 180 },
+  { id: "bac", name: "Bắc", angle: 90 },
+  { id: "dong", name: "Đông", angle: 0 },
+  { id: "nam", name: "Nam", angle: 270 },
+  { id: "tay", name: "Tây", angle: 180 },
 ] as const;
-const SIGNS = [
-  { v: "", t: "Không có biển" },
-  { v: "I.401", t: "I.401 Bắt đầu đường ưu tiên" },
-  { v: "W.207b", t: "W.207 Giao nhau với đường không ưu tiên" },
-  { v: "W.208", t: "W.208 Giao nhau với đường ưu tiên" },
-  { v: "R.122", t: "R.122 Dừng lại" },
-];
-const LIGHTS: { v: Light | ""; t: string }[] = [
-  { v: "", t: "Không có đèn" },
-  { v: "xanh", t: "Đèn xanh" },
-  { v: "vang", t: "Đèn vàng" },
-  { v: "do", t: "Đèn đỏ" },
-];
+const CONTROLS: Record<Kind, { v: Control; t: string }[]> = {
+  "nga-tu": [
+    { v: "den", t: "Đèn tín hiệu (chu kỳ, đếm lùi)" },
+    { v: "uu-tien", t: "Đường ưu tiên – biển W.208 ở đường nhánh" },
+    { v: "dung-lai", t: "Đường ưu tiên – biển R.122 STOP ở đường nhánh" },
+    { v: "nguoi", t: "Người điều khiển giao thông" },
+    { v: "khong", t: "Không có báo hiệu" },
+  ],
+  "nga-ba": [
+    { v: "uu-tien", t: "Đường ưu tiên – biển W.208 ở đường nhánh" },
+    { v: "dung-lai", t: "Đường ưu tiên – biển R.122 STOP ở đường nhánh" },
+    { v: "nguoi", t: "Người điều khiển giao thông" },
+    { v: "khong", t: "Không có báo hiệu" },
+  ],
+  "vong-xuyen": [
+    { v: "co-bien", t: "Có biển R.303 (vòng xuyến có báo hiệu)" },
+    { v: "khong-bien", t: "Không có biển vòng xuyến" },
+  ],
+};
 const KINDS: { v: VehicleKind; t: string; e?: EmergencyClass }[] = [
   { v: "xe-con", t: "Xe con" },
   { v: "xe-tai", t: "Xe tải" },
@@ -42,11 +56,8 @@ const KINDS: { v: VehicleKind; t: string; e?: EmergencyClass }[] = [
   { v: "xe-cuu-thuong", t: "Xe cứu thương đi làm nhiệm vụ cấp cứu", e: "c" },
 ];
 const LETTERS = "ABCDEFGH";
+const COLOR_NAME: Record<string, string> = { xanh: "xanh", vang: "vàng", do: "đỏ" };
 
-interface ArmCfg {
-  sign: string;
-  light: Light | "";
-}
 interface VehCfg {
   kind: VehicleKind;
   arm: string;
@@ -55,23 +66,42 @@ interface VehCfg {
 
 const sel = "min-h-11 w-full min-w-0 rounded-xl border border-line bg-white px-2";
 
+/** Biển tự đặt cho xe đi vào từ nhánh `arm` theo cách điều khiển. */
+function autoSigns(kind: Kind, control: Control, main: Axis, arm: (typeof ARMS)[number]): string[] {
+  if (kind === "vong-xuyen") return control === "co-bien" ? ["R.303"] : [];
+  if (control !== "uu-tien" && control !== "dung-lai") return [];
+  const isMain = kind === "nga-ba" ? arm.id !== "nam" : axisOfAngle(arm.angle) === main;
+  if (!isMain) return [control === "dung-lai" ? "R.122" : "W.208"];
+  if (kind === "nga-tu") return ["I.401"];
+  // ngã ba: đường nhánh (Nam) ở bên phải xe đi từ Tây sang, bên trái xe đi từ Đông sang
+  return [arm.id === "tay" ? "W.207b" : "W.207c"];
+}
+
 export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene, solution: Solution) => Promise<void> }) {
   const [kind, setKind] = useState<Kind>("nga-tu");
-  const [ringSigned, setRingSigned] = useState(true);
-  const [arms, setArms] = useState<Record<string, ArmCfg>>({
-    bac: { sign: "", light: "" },
-    dong: { sign: "", light: "" },
-    nam: { sign: "", light: "" },
-    tay: { sign: "", light: "" },
-  });
-  const [officer, setOfficer] = useState<{ pose: "" | Officer["pose"]; facing: string }>({ pose: "", facing: "nam" });
+  const [control, setControl] = useState<Control>("den");
+  const [main, setMain] = useState<Axis>("bn");
+  const [officer, setOfficer] = useState<{ pose: Officer["pose"]; facing: string }>({ pose: "b", facing: "nam" });
   const [veh, setVeh] = useState<VehCfg[]>([
     { kind: "xe-con", arm: "nam", exit: "bac" },
     { kind: "mo-to", arm: "tay", exit: "dong" },
+    { kind: "xe-tai", arm: "bac", exit: "dong" },
   ]);
-  const [result, setResult] = useState<Solution | null>(null);
+  const [shown, setShown] = useState(false);
+  const [view, setView] = useState<"3d" | "2d">("3d");
   const [title, setTitle] = useState("");
   const [msg, setMsg] = useState("");
+  // đồng hồ chu kỳ đèn (giây)
+  const [t, setT] = useState(0);
+  const [running, setRunning] = useState(true);
+  useEffect(() => {
+    if (control !== "den" || !running) return;
+    const id = window.setInterval(() => setT((x) => x + 0.5), 500);
+    return () => window.clearInterval(id);
+  }, [control, running]);
+  const cyc = control === "den" && kind === "nga-tu" ? cycleAt(t, "bn") : null;
+  // cảnh chỉ dựng lại khi màu đèn đổi (không phải mỗi nửa giây)
+  const lightKey = cyc ? `${cyc.light.bn}|${cyc.light.dt}` : "";
 
   const armList = useMemo(() => ARMS.filter((a) => kind !== "nga-ba" || a.id !== "bac"), [kind]);
   const scene: Scene = useMemo(() => {
@@ -84,23 +114,29 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
       count.set(v.arm, q + 1);
       vs.push({ id: `x${i + 1}`, kind: v.kind, label: `${k.t} (${LETTERS[i]})`, arm: v.arm, exit: v.exit, queue: q, ...(k.e ? { emergency: k.e } : {}) });
     });
+    const [bnLight, dtLight] = lightKey ? lightKey.split("|") : ["", ""];
+    const arms: Arm[] = armList.map((a) => {
+      const signs = autoSigns(kind, control, main, a);
+      const light = lightKey ? ((axisOfAngle(a.angle) === "bn" ? bnLight : dtLight) as Arm["light"]) : undefined;
+      return { id: a.id, angle: a.angle, ...(signs.length ? { signs } : {}), ...(light ? { light } : {}) };
+    });
     return {
       kind,
-      ...(kind === "vong-xuyen" ? { ringSigned } : {}),
-      arms: armList.map((a) => ({
-        id: a.id,
-        angle: a.angle,
-        ...(kind !== "vong-xuyen" && arms[a.id].sign ? { signs: [arms[a.id].sign] } : kind === "vong-xuyen" && ringSigned ? { signs: ["R.303"] } : {}),
-        ...(kind === "nga-tu" && arms[a.id].light ? { light: arms[a.id].light as Light } : {}),
-      })),
+      ...(kind === "vong-xuyen" ? { ringSigned: control === "co-bien" } : {}),
+      arms,
       vehicles: vs,
-      ...(officer.pose && kind !== "vong-xuyen" ? { officer: { pose: officer.pose, facing: ARMS.find((a) => a.id === officer.facing)!.angle } } : {}),
+      ...(control === "nguoi" ? { officer: { pose: officer.pose, facing: ARMS.find((a) => a.id === officer.facing)!.angle } } : {}),
     };
-  }, [kind, ringSigned, arms, officer, veh, armList]);
+  }, [kind, control, main, officer, veh, armList, lightKey]);
 
-  const run = () => {
-    setMsg("");
-    setResult(solve(scene));
+  // lời giải cập nhật theo cảnh (đèn đổi màu → giải lại)
+  const result = useMemo(() => (shown ? solve(scene) : null), [shown, scene]);
+  const changed = () => setShown(false);
+
+  const setKindAndControl = (k: Kind) => {
+    setKind(k);
+    setControl(CONTROLS[k][0].v);
+    changed();
   };
   const save = async () => {
     if (!onSave || !result || result.status !== "ok") return;
@@ -115,84 +151,93 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_26rem]">
-      <div className="mx-auto w-full max-w-lg self-start overflow-hidden rounded-2xl border border-line bg-white">
-        <YieldDiagram scene={scene} className="aspect-square w-full" />
+      <div className="grid min-w-0 content-start gap-2">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Cách xem">
+          {(
+            [
+              ["3d", "3D", Box],
+              ["2d", "Sơ đồ", MapIcon],
+            ] as const
+          ).map(([k, label, Icon]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={view === k}
+              onClick={() => setView(k)}
+              className={`inline-flex min-h-11 items-center gap-1 rounded-full border-2 px-4 font-bold ${view === k ? "border-ink bg-ink text-white" : "border-line bg-white"}`}
+            >
+              <Icon className="size-4" aria-hidden /> {label}
+            </button>
+          ))}
+          {cyc && (
+            <Button variant="secondary" onClick={() => setRunning((r) => !r)}>
+              {running ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />} {running ? "Dừng đèn" : "Chạy đèn"}
+            </Button>
+          )}
+        </div>
+        {view === "3d" ? (
+          <YieldScene3D scene={scene} countdown={cyc} className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-line" />
+        ) : (
+          <div className="mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-white">
+            <YieldDiagram scene={scene} className="aspect-square w-full" />
+          </div>
+        )}
+        <p className="text-xs text-muted">Kéo để dời cảnh, cuộn hoặc chụm hai ngón để phóng to. Biển và đèn do máy tự đặt theo cách điều khiển đã chọn.</p>
       </div>
       <div className="grid min-w-0 content-start gap-3">
         <label className="grid gap-1 font-bold">
           Loại nút giao
-          <select className={sel} value={kind} onChange={(e) => (setKind(e.target.value as Kind), setResult(null))}>
+          <select className={sel} value={kind} onChange={(e) => setKindAndControl(e.target.value as Kind)}>
             <option value="nga-tu">Ngã tư</option>
-            <option value="nga-ba">Ngã ba (không có nhánh Bắc)</option>
+            <option value="nga-ba">Ngã ba (đường chính Đông – Tây, đường nhánh phía Nam)</option>
             <option value="vong-xuyen">Vòng xuyến</option>
           </select>
         </label>
-        {kind === "vong-xuyen" ? (
-          <label className="flex items-center gap-2">
-            <input type="checkbox" className="size-5" checked={ringSigned} onChange={(e) => (setRingSigned(e.target.checked), setResult(null))} />
-            Có biển R.303 "Nơi giao nhau chạy theo vòng xuyến"
-          </label>
-        ) : (
-          <fieldset className="grid gap-2 rounded-2xl border border-line p-3">
-            <legend className="px-1 font-bold">Biển, đèn cho xe đi vào từ từng nhánh</legend>
-            {armList.map((a) => (
-              <div key={a.id} className="grid grid-cols-[5.5rem_1fr_1fr] items-center gap-2 text-sm">
-                <span>{a.name}</span>
-                <select
-                  aria-label={`Biển nhánh ${a.name}`}
-                  className={sel}
-                  value={arms[a.id].sign}
-                  onChange={(e) => (setArms({ ...arms, [a.id]: { ...arms[a.id], sign: e.target.value } }), setResult(null))}
-                >
-                  {SIGNS.map((s) => (
-                    <option key={s.v} value={s.v}>
-                      {s.t}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  aria-label={`Đèn nhánh ${a.name}`}
-                  className={sel}
-                  disabled={kind !== "nga-tu"}
-                  value={arms[a.id].light}
-                  onChange={(e) => (setArms({ ...arms, [a.id]: { ...arms[a.id], light: e.target.value as Light | "" } }), setResult(null))}
-                >
-                  {LIGHTS.map((l) => (
-                    <option key={l.v} value={l.v}>
-                      {l.t}
-                    </option>
-                  ))}
-                </select>
-              </div>
+        <label className="grid gap-1 font-bold">
+          Cách điều khiển
+          <select className={sel} value={control} onChange={(e) => (setControl(e.target.value as Control), changed())}>
+            {CONTROLS[kind].map((c) => (
+              <option key={c.v} value={c.v}>
+                {c.t}
+              </option>
             ))}
-            <div className="grid grid-cols-[5.5rem_1fr_1fr] items-center gap-2 text-sm">
-              <span>Người điều khiển</span>
-              <select
-                aria-label="Hiệu lệnh người điều khiển"
-                className={sel}
-                value={officer.pose}
-                onChange={(e) => (setOfficer({ ...officer, pose: e.target.value as Officer["pose"] | "" }), setResult(null))}
-              >
-                <option value="">Không có</option>
-                <option value="a">Tay phải giơ thẳng đứng</option>
-                <option value="b">Hai tay / một tay dang ngang</option>
-                <option value="c">Tay phải giơ về phía trước</option>
-              </select>
-              <select
-                aria-label="Người điều khiển quay mặt về"
-                className={sel}
-                disabled={!officer.pose}
-                value={officer.facing}
-                onChange={(e) => (setOfficer({ ...officer, facing: e.target.value }), setResult(null))}
-              >
-                {armList.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    Nhìn về {a.short}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </fieldset>
+          </select>
+        </label>
+        {kind === "nga-tu" && (control === "uu-tien" || control === "dung-lai") && (
+          <label className="grid gap-1 font-bold">
+            Đường ưu tiên
+            <select className={sel} value={main} onChange={(e) => (setMain(e.target.value as Axis), changed())}>
+              <option value="bn">Trục Bắc – Nam (biển I.401)</option>
+              <option value="dt">Trục Đông – Tây (biển I.401)</option>
+            </select>
+          </label>
+        )}
+        {control === "nguoi" && (
+          <div className="grid grid-cols-2 gap-2">
+            <select
+              aria-label="Hiệu lệnh người điều khiển"
+              className={sel}
+              value={officer.pose}
+              onChange={(e) => (setOfficer({ ...officer, pose: e.target.value as Officer["pose"] }), changed())}
+            >
+              <option value="a">Tay phải giơ thẳng đứng</option>
+              <option value="b">Hai tay / một tay dang ngang</option>
+              <option value="c">Tay phải giơ về phía trước</option>
+            </select>
+            <select
+              aria-label="Người điều khiển quay mặt về"
+              className={sel}
+              value={officer.facing}
+              onChange={(e) => (setOfficer({ ...officer, facing: e.target.value }), changed())}
+            >
+              {armList.map((a) => (
+                <option key={a.id} value={a.id}>
+                  Mặt nhìn về {a.name}
+                </option>
+              ))}
+            </select>
+          </div>
         )}
         <fieldset className="grid gap-2 rounded-2xl border border-line p-3">
           <legend className="px-1 font-bold">Xe (tối đa 6)</legend>
@@ -203,7 +248,7 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
                 aria-label={`Loại xe ${LETTERS[i]}`}
                 className={sel}
                 value={v.kind}
-                onChange={(e) => (setVeh(veh.map((x, j) => (j === i ? { ...x, kind: e.target.value as VehicleKind } : x))), setResult(null))}
+                onChange={(e) => (setVeh(veh.map((x, j) => (j === i ? { ...x, kind: e.target.value as VehicleKind } : x))), changed())}
               >
                 {KINDS.map((k) => (
                   <option key={k.v} value={k.v}>
@@ -215,11 +260,11 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
                 aria-label={`Xe ${LETTERS[i]} đến từ`}
                 className={sel}
                 value={v.arm}
-                onChange={(e) => (setVeh(veh.map((x, j) => (j === i ? { ...x, arm: e.target.value } : x))), setResult(null))}
+                onChange={(e) => (setVeh(veh.map((x, j) => (j === i ? { ...x, arm: e.target.value } : x))), changed())}
               >
                 {armList.map((a) => (
                   <option key={a.id} value={a.id}>
-                    Từ {a.short}
+                    Từ {a.name}
                   </option>
                 ))}
               </select>
@@ -227,11 +272,11 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
                 aria-label={`Xe ${LETTERS[i]} đi tới`}
                 className={sel}
                 value={v.exit}
-                onChange={(e) => (setVeh(veh.map((x, j) => (j === i ? { ...x, exit: e.target.value } : x))), setResult(null))}
+                onChange={(e) => (setVeh(veh.map((x, j) => (j === i ? { ...x, exit: e.target.value } : x))), changed())}
               >
                 {armList.map((a) => (
                   <option key={a.id} value={a.id} disabled={a.id === v.arm}>
-                    Ra {a.short}
+                    Ra {a.name}
                   </option>
                 ))}
               </select>
@@ -239,7 +284,7 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
                 type="button"
                 aria-label={`Bỏ xe ${LETTERS[i]}`}
                 className="grid min-h-11 place-items-center rounded-xl border border-line"
-                onClick={() => (setVeh(veh.filter((_, j) => j !== i)), setResult(null))}
+                onClick={() => (setVeh(veh.filter((_, j) => j !== i)), changed())}
               >
                 <Trash2 className="size-4" aria-hidden />
               </button>
@@ -248,23 +293,30 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
           {veh.length < 6 && (
             <Button
               variant="secondary"
-              onClick={() => (setVeh([...veh, { kind: "xe-con", arm: armList[0].id, exit: armList[2 % armList.length].id }]), setResult(null))}
+              onClick={() => (setVeh([...veh, { kind: "xe-con", arm: armList[0].id, exit: armList[2 % armList.length].id }]), changed())}
             >
               <Plus className="size-4" aria-hidden /> Thêm xe
             </Button>
           )}
         </fieldset>
-        <Button onClick={run}>
+        <Button onClick={() => (setMsg(""), setShown(true))}>
           <Play className="size-4" aria-hidden /> Giải
         </Button>
         {result && (
           <section className="grid gap-2 rounded-2xl border border-line bg-cream p-3 text-sm" aria-live="polite">
+            {cyc && (
+              <p className="text-xs text-muted">
+                Lời giải theo màu đèn đang sáng (Bắc – Nam {COLOR_NAME[cyc.light.bn]}, Đông – Tây {COLOR_NAME[cyc.light.dt]}) – tự cập nhật khi đèn đổi.
+              </p>
+            )}
             {result.status === "khong-hop-le" ? (
               <p className="font-bold text-danger-ink">Cảnh chưa hợp lệ: {result.errors.join("; ")}.</p>
             ) : result.status === "khong-du-xac-dinh" ? (
               <p className="font-bold text-danger-ink">LUẬT KHÔNG ĐỦ XÁC ĐỊNH – máy không đoán.</p>
-            ) : (
+            ) : result.layers.length ? (
               <p className="text-base font-extrabold">Thứ tự đi: {result.layers.map((l) => l.map(nameOf).join(" + ")).join(" → ")}</p>
+            ) : (
+              <p className="text-base font-extrabold">Chưa xe nào được đi.</p>
             )}
             {result.waiting.length > 0 && <p>Phải chờ: {result.waiting.map((w) => nameOf(w.id)).join(", ")}.</p>}
             <ol className="list-decimal pl-5">

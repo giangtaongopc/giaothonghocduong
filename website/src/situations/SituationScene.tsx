@@ -283,7 +283,7 @@ function ActorView({
 }
 
 /** Xe cứu thương (trắng, sọc đỏ) / xe chữa cháy (đỏ): thân hộp + cabin + giàn đèn nóc 2 bóng đỏ thay nhau nhấp nháy. */
-function Emergency({ kind, lights }: { kind: "ambulance" | "firetruck"; lights: MutableRefObject<[THREE.Mesh | null, THREE.Mesh | null]> }) {
+export function Emergency({ kind, lights }: { kind: "ambulance" | "firetruck"; lights: MutableRefObject<[THREE.Mesh | null, THREE.Mesh | null]> }) {
   const b = BODY[kind];
   const fire = kind === "firetruck";
   const h = fire ? 2.9 : 2.4;

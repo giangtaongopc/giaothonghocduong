@@ -73,7 +73,11 @@ function Arm3D({ arm, m }: { arm: Arm; m: ReturnType<typeof useMats> }) {
   const len = RB.armLength;
   const mid = start + len / 2;
   const rotY = a; // trục nhánh dọc theo hướng a
-  const along = (d: number, side: number, h = 0.01): [number, number, number] => [Math.cos(a) * d - Math.sin(a) * side, h, -(Math.sin(a) * d + Math.cos(a) * side)];
+  const along = (d: number, side: number, h = 0.01): [number, number, number] => [
+    Math.cos(a) * d - Math.sin(a) * side,
+    h,
+    -(Math.sin(a) * d + Math.cos(a) * side),
+  ];
   const zebra = Array.from({ length: 7 }, (_, i) => -RB.half + 1 + i * 2);
   return (
     <group>
@@ -138,7 +142,7 @@ const BUILDINGS: { x: number; y: number; w: number; d: number; h: number; c: str
   { x: -58, y: -30, w: 14, d: 12, h: 11, c: "#EAD9C2" },
 ];
 
-export function RoundaboutWorld({ busStop = { x: RB.half + 2.2, y: 44 } }: { busStop?: { x: number; y: number } }) {
+export function RoundaboutWorld({ busStop = { x: RB.half + 2.2, y: 44 }, showSigns = true }: { busStop?: { x: number; y: number }; showSigns?: boolean }) {
   const m = useMats();
   const flowers = useMemo(() => Array.from({ length: 28 }, (_, i) => (i / 28) * Math.PI * 2), []);
   return (
@@ -196,7 +200,7 @@ export function RoundaboutWorld({ busStop = { x: RB.half + 2.2, y: 44 } }: { bus
       ].map(([x, y]) => (
         <Tree key={`${x}:${y}`} x={x} y={y} m={m} />
       ))}
-      <RoadSigns spots={SIGNS} />
+      {showSigns && <RoadSigns spots={SIGNS} />}
       {/* trạm xe buýt ở lối ra phía Bắc, vỉa hè phía Đông (tình huống xe buýt tấp trạm) */}
       <BusStop at={busStop} sign={{ x: busStop.x - 1.4, y: busStop.y - 4 }} />
     </group>

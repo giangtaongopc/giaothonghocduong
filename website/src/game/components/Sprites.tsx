@@ -84,7 +84,7 @@ function tagTexture(text: string, bg: string, fg: string): { tex: THREE.CanvasTe
 }
 
 /** Đổi kích thước pixel mong muốn sang scale của sprite (sizeAttenuation = false, fov 45°). */
-function useScreenScale(px: number): number {
+export function useScreenScale(px: number): number {
   const { size, camera } = useThree();
   const fov = (camera as THREE.PerspectiveCamera).fov ?? 45;
   const k = 1 / Math.tan(THREE.MathUtils.degToRad(fov / 2)) / 2; // phần chiều cao màn hình trên 1 đơn vị scale
@@ -128,17 +128,7 @@ export function NumberBadge({ text, variant, position, px = 40, onClick }: Badge
 const TAG_BG = { safe: "#1B7A35", danger: "#B42318", info: "#1F2A44" } as const;
 
 /** Nhãn chữ nổi trong cảnh: an toàn (xanh), nguy hiểm (đỏ), thông tin (xanh than). */
-export function TagSprite({
-  text,
-  tone,
-  position,
-  px = 30,
-}: {
-  text: string;
-  tone: keyof typeof TAG_BG;
-  position: [number, number, number];
-  px?: number;
-}) {
+export function TagSprite({ text, tone, position, px = 30 }: { text: string; tone: keyof typeof TAG_BG; position: [number, number, number]; px?: number }) {
   const { tex, aspect } = useMemo(() => tagTexture(text, TAG_BG[tone], "#FFFFFF"), [text, tone]);
   const s = useScreenScale(px);
   return (

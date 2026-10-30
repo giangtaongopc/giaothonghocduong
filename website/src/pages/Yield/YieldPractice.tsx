@@ -9,7 +9,7 @@ import { misconceptionByCode } from "../../../supabase/functions/_shared/algo/yi
 import { Button, Container, PageHeader, Spinner } from "@/components/ui";
 import { LAW36, type LawKey } from "@/content/law36";
 import { QCVN41, type SignCode } from "@/signs/qcvn41";
-import { YieldDiagram } from "@/yield/YieldDiagram";
+import { YieldScene3D } from "@/yield/YieldScene3D";
 import { YieldRanked } from "@/yield/YieldRanked";
 
 function randomSeed(): number {
@@ -100,8 +100,8 @@ export default function YieldPractice() {
           <Spinner label="Đang dựng nút giao…" />
         ) : (
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
-            <div className="mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-white">
-              <YieldDiagram scene={q.scene} className="aspect-square w-full" />
+            <div className="w-full min-w-0 overflow-hidden rounded-2xl border border-line bg-white">
+              <YieldScene3D scene={q.scene} className="aspect-[4/3] w-full" />
             </div>
             <div className="grid content-start gap-3">
               <p className="text-sm text-muted">

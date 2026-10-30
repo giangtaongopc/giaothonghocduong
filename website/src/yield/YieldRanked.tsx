@@ -6,7 +6,7 @@ import { CheckCircle2, Timer, Trophy, XCircle } from "lucide-react";
 import { Button, Notice, Spinner } from "@/components/ui";
 import { deviceId } from "@/lib/contestRoomsApi";
 import { yieldRankAnswer, yieldRankItem, yieldRankStart, type YieldRankItem, type YieldRankResult, type YieldRankStart } from "@/lib/yieldApi";
-import { YieldDiagram } from "./YieldDiagram";
+import { YieldScene3D } from "./YieldScene3D";
 
 export function YieldRanked() {
   const [session, setSession] = useState<YieldRankStart | null>(null);
@@ -95,8 +95,8 @@ export function YieldRanked() {
   const q = item.question;
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
-      <div className="mx-auto w-full max-w-lg self-start overflow-hidden rounded-2xl border border-line bg-white">
-        <YieldDiagram scene={q.scene} className="aspect-square w-full" />
+      <div className="w-full min-w-0 self-start overflow-hidden rounded-2xl border border-line bg-white">
+        <YieldScene3D scene={q.scene} className="aspect-[4/3] w-full" />
       </div>
       <div className="grid min-w-0 content-start gap-3">
         <p className="flex items-center justify-between text-sm font-bold">

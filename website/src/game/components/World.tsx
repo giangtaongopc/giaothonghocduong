@@ -279,7 +279,7 @@ function TrafficLightPole({ k, mats }: { k: number; mats: LampMats }) {
   );
 }
 
-function TrafficLights({ state, stateRef }: { state: LightState; stateRef?: { current: LightState } }) {
+function TrafficLights({ state, stateRef, crossRef }: { state: LightState; stateRef?: { current: LightState }; crossRef?: { current: LightState } }) {
   const main = useMemo(lampMats, []);
   const cross = useMemo(lampMats, []);
   useFrame(({ clock }) => {
@@ -287,7 +287,7 @@ function TrafficLights({ state, stateRef }: { state: LightState; stateRef?: { cu
     const blink = Math.floor(clock.elapsedTime / 0.6) % 2 === 0;
     for (const [mats, st] of [
       [main, s],
-      [cross, crossOf(s)],
+      [cross, crossRef?.current ?? crossOf(s)],
     ] as const) {
       mats.red.emissiveIntensity = st === "red" ? 2.4 : 0;
       mats.green.emissiveIntensity = st === "green" ? 2.4 : 0;
@@ -304,7 +304,22 @@ function TrafficLights({ state, stateRef }: { state: LightState; stateRef?: { cu
 }
 
 /** lightRef (nếu có) được đọc mỗi khung hình – đổi màu đèn giữa chừng mà không render lại cả ngã tư. */
-export function World({ light = "off", lightRef }: { light?: LightState; lightRef?: { current: LightState } }) {
+export function World({
+  light = "off",
+  lightRef,
+  crossRef,
+  showLights = true,
+  showSigns = true,
+}: {
+  light?: LightState;
+  lightRef?: { current: LightState };
+  /** Đèn trục Đông – Tây (mặc định ngược pha trục Bắc – Nam). */
+  crossRef?: { current: LightState };
+  /** false: ngã tư không có đèn (vd. nút giao điều khiển bằng biển). */
+  showLights?: boolean;
+  /** false: bỏ biển có sẵn của ngã tư (khi cảnh tự đặt biển riêng). */
+  showSigns?: boolean;
+}) {
   const mk = useMarkings();
   return (
     <group>
@@ -330,8 +345,8 @@ export function World({ light = "off", lightRef }: { light?: LightState; lightRe
       <Trees />
       <Buildings />
       <School />
-      <TrafficLights state={light} stateRef={lightRef} />
-      <RoadSigns spots={JUNCTION_SIGNS} />
+      {showLights && <TrafficLights state={light} stateRef={lightRef} crossRef={crossRef} />}
+      {showSigns && <RoadSigns spots={JUNCTION_SIGNS} />}
     </group>
   );
 }
