@@ -51,6 +51,7 @@ const Transparency = lazy(() => import("@/pages/Transparency"));
 const SituationsHome = lazy(() => import("@/pages/Situations/SituationsHome"));
 const SituationPage = lazy(() => import("@/pages/Situations/SituationPage"));
 const SituationsPrint = lazy(() => import("@/pages/Situations/SituationsPrint"));
+const ScenarioPlay = lazy(() => import("@/pages/Scenario/ScenarioPlay"));
 function SituationShortLink() {
   const { id } = useParams();
   return <Navigate to={`/tinh-huong/${id ?? ""}`} replace />;
@@ -66,6 +67,7 @@ const AdminSituationStats = lazy(() => import("@/pages/Admin/SituationStats"));
 const AdminSituationContent = lazy(() => import("@/pages/Admin/SituationContent"));
 const AdminVehicleSkins = lazy(() => import("@/pages/Admin/VehicleSkins"));
 const AdminLegalBank = lazy(() => import("@/pages/Admin/LegalBank"));
+const AdminScenarioTemplates = lazy(() => import("@/pages/Admin/ScenarioTemplates"));
 // cổng đăng nhập 2 lớp – chỉ tải khi vào trang quản trị (không nằm trong gói code chung)
 const Aal2Gate = lazy(() => import("@/pages/Admin/Aal2Gate").then((m) => ({ default: m.Aal2Gate })));
 const AdminStudents = lazy(() => import("@/pages/Admin/Students"));
@@ -156,6 +158,14 @@ export const router = createBrowserRouter([
               </Aal2Gate>
             ),
           },
+          {
+            path: "mau-tinh-huong",
+            element: (
+              <Aal2Gate title="Mẫu tình huống">
+                <AdminScenarioTemplates />
+              </Aal2Gate>
+            ),
+          },
           { path: "quan-tri-vien", element: <AdminAdmins /> },
           { path: "nguoi-dung", element: <AdminUsers /> },
           { path: "thong-ke", element: <AdminQuickStats /> },
@@ -241,6 +251,8 @@ export const router = createBrowserRouter([
           { path: "tinh-huong/in", element: <SituationsPrint /> },
           { path: "tinh-huong/:id", element: <SituationPage /> },
           { path: "th/:id", element: <SituationShortLink /> },
+          // Tình huống biến đổi (Thuật toán A): máy sinh cảnh mới từ mẫu đã duyệt – luyện tập + xếp hạng
+          { path: "tinh-huong-bien-doi", element: <ScenarioPlay /> },
           { path: "*", element: <NotFound /> },
         ],
       },

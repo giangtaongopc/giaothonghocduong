@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kiểm tra hạt giống</title>
+  </head>
+  <body>
+    <!-- Nghiệm thu GĐ2: cùng hạt giống ra cùng tình huống trên trình duyệt (chỉ dùng khi chạy npm run dev) -->
+    <pre id="ket-qua">đang tính…</pre>
+    <script type="module">
+      import { compareGolden, goldenDigests } from "../supabase/functions/_shared/algo/golden.ts";
+      import golden from "../supabase/functions/_shared/algo/golden.json";
+      const got = goldenDigests();
+      const bad = compareGolden(golden, got);
+      const n = Object.keys(got).length;
+      document.getElementById("ket-qua").textContent =
+        `TRINH-DUYET ${navigator.userAgent.match(/(Chrome|Firefox|Safari|Edg)\/[\d.]+/)?.[0] ?? navigator.userAgent}: ${n - bad.length}/${n} mã băm khớp bảng chuẩn` +
+        (bad.length ? ` | Lệch: ${bad.join(", ")}` : "");
+    </script>
+  </body>
+</html>
