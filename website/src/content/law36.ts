@@ -21,7 +21,10 @@ export const LAW36 = {
   D11_K4_C: {
     article: "Điều 11",
     clause: "khoản 4, điểm c",
-    lines: ["Tín hiệu đèn giao thông có 03 màu, gồm: màu xanh, màu vàng, màu đỏ; có hiển thị thời gian hoặc không hiển thị thời gian. Người tham gia giao thông đường bộ phải chấp hành như sau:", "c) Tín hiệu đèn màu đỏ là cấm đi."],
+    lines: [
+      "Tín hiệu đèn giao thông có 03 màu, gồm: màu xanh, màu vàng, màu đỏ; có hiển thị thời gian hoặc không hiển thị thời gian. Người tham gia giao thông đường bộ phải chấp hành như sau:",
+      "c) Tín hiệu đèn màu đỏ là cấm đi.",
+    ],
   },
   D11_K5_A: {
     article: "Điều 11",
@@ -38,7 +41,10 @@ export const LAW36 = {
   D12_K3_B: {
     article: "Điều 12",
     clause: "khoản 3, điểm b",
-    lines: ["Người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ hoặc dừng lại để bảo đảm an toàn trong các trường hợp sau đây:", "b) Có báo hiệu cảnh báo nguy hiểm hoặc có chướng ngại vật trên đường;"],
+    lines: [
+      "Người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ hoặc dừng lại để bảo đảm an toàn trong các trường hợp sau đây:",
+      "b) Có báo hiệu cảnh báo nguy hiểm hoặc có chướng ngại vật trên đường;",
+    ],
   },
   D17_K1: {
     article: "Điều 17",
@@ -72,20 +78,22 @@ export const LAW36 = {
   D33_K3_A: {
     article: "Điều 33",
     clause: "khoản 3, điểm a",
-    lines: [
-      "Người lái xe mô tô hai bánh, xe mô tô ba bánh, xe gắn máy không được thực hiện các hành vi sau đây:",
-      "a) Đi xe dàn hàng ngang;",
-    ],
+    lines: ["Người lái xe mô tô hai bánh, xe mô tô ba bánh, xe gắn máy không được thực hiện các hành vi sau đây:", "a) Đi xe dàn hàng ngang;"],
   },
   D9_K5: {
     article: "Điều 9",
     clause: "khoản 5",
-    lines: ["Đua xe, tổ chức đua xe, xúi giục, giúp sức, cổ vũ đua xe trái phép; điều khiển phương tiện tham gia giao thông đường bộ lạng lách, đánh võng, rú ga liên tục."],
+    lines: [
+      "Đua xe, tổ chức đua xe, xúi giục, giúp sức, cổ vũ đua xe trái phép; điều khiển phương tiện tham gia giao thông đường bộ lạng lách, đánh võng, rú ga liên tục.",
+    ],
   },
   D11_K2_A: {
     article: "Điều 11",
     clause: "khoản 2, điểm a",
-    lines: ["Người tham gia giao thông đường bộ phải chấp hành báo hiệu đường bộ theo thứ tự ưu tiên từ trên xuống dưới như sau:", "a) Hiệu lệnh của người điều khiển giao thông;"],
+    lines: [
+      "Người tham gia giao thông đường bộ phải chấp hành báo hiệu đường bộ theo thứ tự ưu tiên từ trên xuống dưới như sau:",
+      "a) Hiệu lệnh của người điều khiển giao thông;",
+    ],
   },
   D12_K3_A: {
     article: "Điều 12",
@@ -98,7 +106,10 @@ export const LAW36 = {
   D12_K3_C: {
     article: "Điều 12",
     clause: "khoản 3, điểm c",
-    lines: ["Người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ hoặc dừng lại để bảo đảm an toàn trong các trường hợp sau đây:", "c) Chuyển hướng xe chạy hoặc tầm nhìn bị hạn chế;"],
+    lines: [
+      "Người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ hoặc dừng lại để bảo đảm an toàn trong các trường hợp sau đây:",
+      "c) Chuyển hướng xe chạy hoặc tầm nhìn bị hạn chế;",
+    ],
   },
   D12_K3_H: {
     article: "Điều 12",
@@ -270,8 +281,37 @@ export const LAW36 = {
   D51_K3: {
     article: "Điều 51",
     clause: "khoản 3",
+    lines: ["Xe ô tô vận chuyển hàng hoá nguy hiểm phải dán biểu trưng nhận diện hàng hóa nguy hiểm; lắp đèn, tín hiệu cảnh báo."],
+  },
+  D22_K1: {
+    article: "Điều 22",
+    clause: "khoản 1",
     lines: [
-      "Xe ô tô vận chuyển hàng hoá nguy hiểm phải dán biểu trưng nhận diện hàng hóa nguy hiểm; lắp đèn, tín hiệu cảnh báo.",
+      "Tại nơi đường giao nhau giữa đường không ưu tiên với đường ưu tiên hoặc giữa đường nhánh với đường chính thì xe đi từ đường không ưu tiên hoặc đường nhánh phải nhường đường cho xe đi trên đường ưu tiên hoặc đường chính từ bất kỳ hướng nào tới;",
+    ],
+  },
+  D14_K6_C: {
+    article: "Điều 14",
+    clause: "khoản 6, điểm c",
+    lines: ["Không được vượt xe trong trường hợp sau đây:", "c) Đường cong có tầm nhìn bị hạn chế;"],
+  },
+  D14_K6_G: {
+    article: "Điều 14",
+    clause: "khoản 6, điểm g",
+    lines: ["Không được vượt xe trong trường hợp sau đây:", "g) Khi gặp xe ưu tiên;"],
+  },
+  D27_K4: {
+    article: "Điều 27",
+    clause: "khoản 4",
+    lines: [
+      "Xe ưu tiên quy định tại các điểm a, b, c và d khoản 2 Điều này không bị hạn chế tốc độ; được phép đi không phụ thuộc vào tín hiệu đèn giao thông, đi vào đường ngược chiều, các đường khác có thể đi được; riêng đối với đường cao tốc, chỉ được đi ngược chiều trên làn dừng xe khẩn cấp; phải tuân theo hiệu lệnh của người điều khiển giao thông, biển báo hiệu tạm thời.",
+    ],
+  },
+  D27_K5: {
+    article: "Điều 27",
+    clause: "khoản 5",
+    lines: [
+      "Khi có tín hiệu của xe ưu tiên, người và phương tiện tham gia giao thông đường bộ phải giảm tốc độ, đi sát lề đường bên phải hoặc dừng lại để nhường đường, trạm thu phí phải ưu tiên cho xe ưu tiên qua trạm trong mọi tình huống, không được gây cản trở.",
     ],
   },
 } as const satisfies Record<string, LawExcerpt>;

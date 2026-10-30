@@ -7,12 +7,14 @@ import { ArrowLeft, ArrowRight, Eye, Map as MapIcon, Play, QrCode, RotateCcw, Sc
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { prefersReducedMotion } from "@/lib/webgl";
 import { LAW36 } from "@/content/law36";
+import { APPENDIX, QCVN41, SIGN_SOURCE } from "@/signs/qcvn41";
+import { SignIcon } from "@/signs/SignIcon";
 import { nextIn, useSituations } from "@/situations/content";
 import { Spinner } from "@/components/ui";
 import { replay, type Replay } from "@/situations/sim";
 import { SituationScene, type CamMode, type SceneClock } from "@/situations/SituationScene";
 import { STAGES, type Choice, type Outcome, type Situation } from "@/situations/types";
-import { generateSituation, randomVariantSeed } from "@/situations/variants";
+import { generateSituation, randomVariantSeed, signsOf } from "@/situations/variants";
 import { useAuth } from "@/lib/auth";
 import { saveSituationResult, type SitSaveState } from "@/lib/situationApi";
 
@@ -294,6 +296,7 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
             onEnd={() => setEnded(true)}
           />
         </SafeCanvas>
+        {s.sound && phase !== "intro" && <SoundCue clock={clock} sound={s.sound} />}
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-3">
           <Link to="/tinh-huong" className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full bg-white/90 px-3 font-bold text-ink">
             <ArrowLeft className="size-4" aria-hidden /> Tình huống
@@ -332,10 +335,59 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
   );
 }
 
+/** Dòng nhắc âm thanh (còi xe ưu tiên…) hiện từ lúc `from` của cảnh – đọc đồng hồ cảnh 4 lần / giây. */
+function SoundCue({ clock, sound }: { clock: MutableRefObject<SceneClock>; sound: NonNullable<Situation["sound"]> }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const id = window.setInterval(() => setOn(clock.current.t >= sound.from), 250);
+    return () => window.clearInterval(id);
+  }, [clock, sound.from]);
+  if (!on) return null;
+  return (
+    <p
+      role="status"
+      className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit animate-pulse rounded-full bg-danger-ink px-4 py-2 font-extrabold text-white motion-reduce:animate-none"
+    >
+      🔊 {sound.text}
+    </p>
+  );
+}
+
+/** Biển báo QCVN 41 có trong cảnh (theo cách bố trí của biến thể đang xem). */
+function SignsInScene({ s }: { s: Situation }) {
+  const codes = [...new Set(signsOf(s).flatMap((p) => p.codes))];
+  if (codes.length === 0) return null;
+  return (
+    <div className="grid gap-2">
+      <p className="font-bold">Biển báo trong cảnh</p>
+      {codes.map((code) => {
+        const sign = QCVN41[code];
+        return (
+          <details key={code} className="rounded-xl bg-cream p-2">
+            <summary className="flex cursor-pointer items-center gap-2">
+              <SignIcon code={code} size={40} />
+              <span>
+                <span className="font-bold">Biển số {code}</span> – {sign.name}
+              </span>
+            </summary>
+            {"meaning" in sign && sign.meaning && (
+              <blockquote className="mt-1 border-l-4 border-primary pl-2 italic text-muted">{sign.meaning.join(" ")}</blockquote>
+            )}
+            <p className="mt-1 text-xs text-muted">
+              {SIGN_SOURCE}, {APPENDIX[sign.group]} (trang {sign.page}). Hình vẽ đơn giản hoá theo quy cách Điều 11, Bảng 1.
+            </p>
+          </details>
+        );
+      })}
+    </div>
+  );
+}
+
 function Basis({ s }: { s: Situation }) {
   const laws = s.basis.laws ?? [];
   return (
     <section className="grid gap-2 rounded-2xl border border-line bg-white p-3 text-sm" aria-label="Căn cứ">
+      <SignsInScene s={s} />
       {laws.map((l) => {
         const law = LAW36[l.key];
         return (

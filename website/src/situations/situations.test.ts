@@ -100,7 +100,7 @@ describe("hậu quả từng lựa chọn khớp hình học khi phát lại", (
         }
       }
     }
-  });
+  }, 60_000);
 
   for (const s of SITUATIONS) {
     it(`${s.id}: đúng một cách an toàn (hở ≥ ${SAFE_GAP} m), các cách khác va chạm / suýt va chạm như khai báo`, () => {

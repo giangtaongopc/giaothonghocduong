@@ -28,6 +28,7 @@ const PREFIX: Record<StageId, string> = {
   "cong-truong-tieu-hoc": "th",
   "vong-xoay": "vx",
   "nga-tu-den": "nt",
+  "nga-ba-khuc-cua": "nb",
   "cau-duong-ray": "cr",
   "cong-truong": "ct",
 };

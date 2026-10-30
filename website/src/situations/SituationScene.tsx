@@ -16,6 +16,9 @@ import { OverpassWorld } from "./OverpassWorld";
 import { RailWorld } from "./RailWorld";
 import { RoundaboutWorld } from "./RoundaboutWorld";
 import { SchoolStreetWorld } from "./SchoolStreetWorld";
+import { KhucCuaWorld, NgaBaWorld } from "./RoadWorlds";
+import { Signs3D } from "@/signs/Signs3D";
+import { signsOf } from "./variants";
 import { groundAt } from "./street";
 import { useSkin } from "@/game/skins/store";
 import { actorsFor, movingPose, type Moving } from "./sim";
@@ -60,6 +63,7 @@ function ActorView({
   const rider = useRef<THREE.Group>(null);
   const held = useRef<THREE.Mesh>(null);
   const meTag = useRef<THREE.Group>(null);
+  const lights = useRef<[THREE.Mesh | null, THREE.Mesh | null]>([null, null]);
   const k = m.a.kind;
   const body = BODY[k];
   useFrame(({ clock: c }) => {
@@ -85,6 +89,10 @@ function ActorView({
     if (held.current && m.a.passenger) held.current.visible = t < (m.a.passenger.dropAt ?? Infinity);
     // máy quay bám sau lưng: không cần nhãn "Em" (dễ lẫn sang xe phía trước); nhìn trên cao thì hiện
     if (meTag.current) meTag.current.visible = camMode.current === "top";
+    // đèn ưu tiên nhấp nháy màu đỏ, hai bóng thay nhau (Luật 36 Điều 27 khoản 3 điểm a)
+    const f = Math.floor(c.elapsedTime / 0.18) % 2;
+    if (lights.current[0]) lights.current[0].visible = f === 0;
+    if (lights.current[1]) lights.current[1].visible = f === 1;
     if (k === "helmet" && g.current) {
       // mũ rơi từ tay em nhỏ (cao ~1 m) xuống mặt đường trong 0,35 s
       const f = Math.min(1, Math.max(0, (t - (m.a.from ?? 0)) / 0.35));
@@ -107,11 +115,15 @@ function ActorView({
             ? 1.4
             : k === "me"
               ? 1.05
-              : k === "train"
-                ? 4.4
-                : k === "ball" || k === "obstacle"
-                  ? 0.6
-                  : 1.9;
+              : k === "ambulance"
+                ? 2.6
+                : k === "firetruck"
+                  ? 3.2
+                  : k === "train"
+                    ? 4.4
+                    : k === "ball" || k === "obstacle"
+                      ? 0.6
+                      : 1.9;
   // đèn xi nhan to, dễ thấy từ trên cao: đặt trên nóc hai bên (toạ độ của nhóm: −Z là phía trước)
   const zMid = k === "me" || k === "moto" ? 0 : body.length / 2;
   // xe em ở sát máy quay (nhìn sau lưng): đèn nhỏ, thấp ngang tay lái – không che màn hình
@@ -200,6 +212,7 @@ function ActorView({
             </mesh>
           </>
         )}
+        {(k === "ambulance" || k === "firetruck") && <Emergency kind={k} lights={lights} />}
         {k === "train" && (
           // đầu máy + 2 toa (gốc ở mũi đầu máy, thân lùi về phía +Z)
           <>
@@ -266,6 +279,71 @@ function ActorView({
       </group>
       {(k === "truck" || k === "bus") && <RigidVehicle id={k === "truck" ? "xe-tai" : "xe-buyt"} poseRef={poseRef} signal="none" />}
     </>
+  );
+}
+
+/** Xe cứu thương (trắng, sọc đỏ) / xe chữa cháy (đỏ): thân hộp + cabin + giàn đèn nóc 2 bóng đỏ thay nhau nhấp nháy. */
+function Emergency({ kind, lights }: { kind: "ambulance" | "firetruck"; lights: MutableRefObject<[THREE.Mesh | null, THREE.Mesh | null]> }) {
+  const b = BODY[kind];
+  const fire = kind === "firetruck";
+  const h = fire ? 2.9 : 2.4;
+  const body = fire ? "#C62828" : "#F5F6F8";
+  return (
+    // gốc ở cản trước, thân lùi về phía +Z
+    <group>
+      <mesh position={[0, 0.45, b.length / 2]}>
+        <boxGeometry args={[b.width, 0.5, b.length]} />
+        <meshStandardMaterial color="#2B2B2B" />
+      </mesh>
+      <mesh position={[0, 0.7 + (h - 0.7) / 2, b.length / 2 + (fire ? 0.6 : 0.4)]}>
+        <boxGeometry args={[b.width, h - 0.7, b.length - (fire ? 1.2 : 0.8)]} />
+        <meshStandardMaterial color={body} />
+      </mesh>
+      <mesh position={[0, 0.7 + (h - 1.1) / 2, fire ? 0.55 : 0.4]}>
+        <boxGeometry args={[b.width - 0.05, h - 1.1, fire ? 1.1 : 0.8]} />
+        <meshStandardMaterial color={body} />
+      </mesh>
+      {/* kính lái */}
+      <mesh position={[0, h - 0.75, 0.02]}>
+        <boxGeometry args={[b.width - 0.3, 0.55, 0.06]} />
+        <meshStandardMaterial color="#22304A" />
+      </mesh>
+      {fire ? (
+        // thang trên nóc
+        <mesh position={[0, h + 0.15, b.length / 2 + 0.4]}>
+          <boxGeometry args={[0.8, 0.15, b.length - 1.8]} />
+          <meshStandardMaterial color="#CFD3D8" metalness={0.5} />
+        </mesh>
+      ) : (
+        <>
+          <mesh position={[b.width / 2 + 0.01, 1.35, b.length / 2 + 0.4]}>
+            <boxGeometry args={[0.02, 0.28, b.length - 0.9]} />
+            <meshBasicMaterial color="#D7262B" />
+          </mesh>
+          <mesh position={[-b.width / 2 - 0.01, 1.35, b.length / 2 + 0.4]}>
+            <boxGeometry args={[0.02, 0.28, b.length - 0.9]} />
+            <meshBasicMaterial color="#D7262B" />
+          </mesh>
+        </>
+      )}
+      {/* giàn đèn ưu tiên */}
+      <mesh position={[0, h + 0.05, fire ? 0.6 : 0.45]}>
+        <boxGeometry args={[1.2, 0.12, 0.3]} />
+        <meshStandardMaterial color="#3A3F48" />
+      </mesh>
+      {[-0.35, 0.35].map((x, i) => (
+        <mesh
+          key={x}
+          ref={(el) => {
+            lights.current[i] = el;
+          }}
+          position={[x, h + 0.2, fire ? 0.6 : 0.45]}
+        >
+          <boxGeometry args={[0.45, 0.2, 0.32]} />
+          <meshBasicMaterial color="#FF1E1E" toneMapped={false} />
+        </mesh>
+      ))}
+    </group>
   );
 }
 
@@ -393,6 +471,9 @@ export function SituationScene({
         <RailWorld clock={clock} warnFrom={situation.crossing?.warnFrom ?? 0} barrierFrom={situation.crossing?.barrierFrom ?? 0} />
       )}
       {situation.scene === "cau-vuot" && <OverpassWorld />}
+      {situation.scene === "nga-ba" && <NgaBaWorld />}
+      {situation.scene === "khuc-cua" && <KhucCuaWorld />}
+      <Signs3D spots={signsOf(situation)} />
       {/* vệt nước đọng / cát trên mặt đường */}
       {situation.decals?.map((d) => (
         <mesh key={`${d.x}:${d.y}`} position={[d.x, 0.035, -d.y]} rotation={[-Math.PI / 2, 0, 0]} scale={[d.w, d.d, 1]}>

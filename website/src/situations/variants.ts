@@ -8,38 +8,56 @@
 import { sampleSituationVariant, type SitAmp, type SitSpec, type SitVariant } from "../../supabase/functions/_shared/algo/situationVariant.ts";
 import { actorsFor, gapBetween, movingPose, replay, SAFE_GAP } from "./sim";
 import { distanceAt, type Speed } from "./timeline";
-import type { Choice, Situation } from "./types";
+import type { Actor, Choice, Situation } from "./types";
+
+const isMoving = (a: Actor) => a.speed.some(([, v]) => v > 0);
 
 export function specOf(s: Situation): SitSpec {
   return {
     id: s.id,
-    actors: s.actors.map((a) => ({ id: a.id, kind: a.kind, me: a.kind === "me", moving: a.speed.some(([, v]) => v > 0) })),
+    actors: s.actors.map((a) => ({ id: a.id, kind: a.kind, me: a.kind === "me", moving: isMoving(a), ...(a.fixed ? { fixed: true } : {}) })),
     hazard: s.hazard,
     choices: s.choices.map((c) => c.id),
     safe: s.choices.findIndex((c) => c.outcome === "safe"),
+    ...(s.extras?.length ? { extras: s.extras.map((a) => ({ id: a.id, kind: a.kind, moving: isMoving(a) })) } : {}),
+    ...(s.signAlts && s.signAlts.length > 1 ? { signAlts: s.signAlts.length } : {}),
   };
+}
+
+/** Tình huống với mọi xe phụ có mặt (để test: xe phụ không được làm đổi đáp án). */
+export function withAllExtras(s: Situation): Situation {
+  return { ...s, actors: [...s.actors, ...(s.extras ?? [])] };
+}
+
+/** Biển trong cảnh: biển chung + cách bố trí đầu tiên (tình huống gốc) – biến thể đã gộp sẵn vào `signs`. */
+export function signsOf(s: Situation) {
+  return [...(s.signs ?? []), ...(s.signAlts?.[0] ?? [])];
 }
 
 const scale = (sp: Speed, k: number): Speed => sp.map(([t, v]) => [t, v * k] as const) as unknown as Speed;
 
-const anchors = new WeakMap<Situation, number>();
-/** Lúc hai xe gặp nhau trong tình huống gốc: lúc nguy hiểm nhất của lựa chọn sai nguy hiểm nhất. */
-function meetTime(s: Situation): number {
-  let t = anchors.get(s);
-  if (t === undefined) {
-    let best = Infinity;
-    t = s.decisionAt;
+const anchors = new WeakMap<Situation, Map<string, number>>();
+/**
+ * Lúc neo của từng xe gây nguy hiểm: lúc nguy hiểm nhất của lựa chọn sai nguy hiểm nhất VỚI XE ĐÓ (tình huống nhiều xe:
+ * mỗi lựa chọn sai có thể nguy hiểm với một xe khác – Choice.hazard).
+ */
+function meetTimes(s: Situation): Map<string, number> {
+  let m = anchors.get(s);
+  if (!m) {
+    const best = new Map<string, number>();
+    m = new Map();
     for (const c of s.choices) {
       if (c.outcome === "safe") continue;
+      const id = c.hazard ?? s.hazard;
       const r = replay(s, c);
-      if (r.minGap < best) {
-        best = r.minGap;
-        t = r.minAt;
+      if (r.minGap < (best.get(id) ?? Infinity)) {
+        best.set(id, r.minGap);
+        m.set(id, r.minAt);
       }
     }
-    anchors.set(s, t);
+    anchors.set(s, m);
   }
-  return t;
+  return m;
 }
 
 /**
@@ -51,13 +69,18 @@ function meetTime(s: Situation): number {
 export function applyVariant(s: Situation, v: SitVariant): Situation {
   const ch = new Map(v.changes.map((c) => [c.id, c]));
   const meK = s.actors.filter((a) => a.kind === "me").map((a) => ch.get(a.id)?.speed ?? 1)[0] ?? 1;
-  const tMeet = meetTime(s);
+  const meet = meetTimes(s);
+  const extras = (s.extras ?? []).filter((a) => v.extras.includes(a.id));
   return {
     ...s,
-    actors: s.actors.map((a) => {
+    // biến thể: biển đã chọn gộp vào `signs`; xe phụ có mặt nằm trong `actors` (và ghi lại ở `extras` để kiểm)
+    signs: [...(s.signs ?? []), ...(s.signAlts?.[v.signAlt ?? 0] ?? [])],
+    signAlts: undefined,
+    extras,
+    actors: [...s.actors, ...extras].map((a) => {
       const c = ch.get(a.id);
       if (!c) return a;
-      const tA = a.id === s.hazard ? tMeet : s.decisionAt;
+      const tA = meet.get(a.id) ?? (extras.includes(a) ? 0 : s.decisionAt);
       const d = distanceAt(a.speed, tA) - distanceAt(a.speed, a.from ?? 0);
       return {
         ...a,
@@ -87,6 +110,18 @@ export function verifySituation(s: Situation): SitCheck {
     for (let t = o.a.from ?? 0; t <= s.decisionAt; t += 0.05)
       if (gapBetween("me", movingPose(me0, t), o.a.kind, movingPose(o, t)) <= 0) return { ok: false, why: `chạm ${o.a.id} trước lúc chọn` };
   }
+  // xe phụ: không lựa chọn nào được chạm / sát xe phụ (hậu quả chỉ do xe gây nguy hiểm đã nêu)
+  const extraIds = new Set((s.extras ?? []).map((a) => a.id));
+  if (extraIds.size)
+    for (const c of s.choices) {
+      const list = actorsFor(s, c);
+      const me = list.find((x) => x.a.kind === "me")!;
+      for (const o of list) {
+        if (!extraIds.has(o.a.id)) continue;
+        for (let t = o.a.from ?? 0; t <= s.duration; t += 0.05)
+          if (gapBetween("me", movingPose(me, t), o.a.kind, movingPose(o, t)) <= 0.3) return { ok: false, why: `${c.id}: sát xe phụ ${o.a.id}` };
+      }
+    }
   for (const c of s.choices) {
     const r = replay(s, c);
     if (c.outcome === "safe") {
@@ -132,6 +167,7 @@ export const SIT_AMP: Readonly<Record<string, SitAmp>> = {
   "ct-lang-lach": { speed: 0.22, shift: 0.22 },
   "ct-re-trai": { speed: 0.22, shift: 0.22 },
   "ct-via-he": { speed: 0.22, shift: 0.22 },
+  "nb-xe-tai-om-cua": { speed: 0.45, shift: 0.45 },
 };
 
 export type SitGenerated = { ok: true; situation: Situation; variant: SitVariant; tries: number } | { ok: false; tries: number; last: string };

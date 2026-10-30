@@ -99,7 +99,7 @@ export function classify(gap: number): Outcome {
 export function replay(s: Situation, choice: Choice, dt = 0.02): Replay {
   const list = actorsFor(s, choice);
   const me = list.find((x) => x.a.kind === "me")!;
-  const hz = list.find((x) => x.a.id === s.hazard)!;
+  const hz = list.find((x) => x.a.id === (choice.hazard ?? s.hazard))!;
   let minGap = Infinity;
   let minAt = s.decisionAt;
   let crashAt: number | null = null;

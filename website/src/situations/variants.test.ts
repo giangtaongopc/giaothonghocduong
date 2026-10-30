@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 import { sampleSituationVariant } from "../../supabase/functions/_shared/algo/situationVariant.ts";
 import { SITUATIONS } from "./catalog";
 import { replay, SAFE_GAP } from "./sim";
-import { applyVariant, generateSituation, SIT_AMP, specOf, verifySituation } from "./variants";
+import { applyVariant, generateSituation, signsOf, SIT_AMP, specOf, verifySituation, withAllExtras } from "./variants";
+import { QCVN41 } from "@/signs/qcvn41";
 
 describe("biến thể tình huống (Thuật toán A)", () => {
   it("tình huống gốc qua kiểm chứng (cùng điều kiện với situations.test)", () => {
@@ -29,6 +30,40 @@ describe("biến thể tình huống (Thuật toán A)", () => {
       const r = replay(v, c);
       if (c.outcome === "safe") expect(r.minGap).toBeGreaterThanOrEqual(SAFE_GAP);
       else expect(r.outcome).not.toBe("safe");
+    }
+  });
+
+  it("xe phụ: có mặt tất cả cùng lúc vẫn đúng an toàn / sai nguy hiểm, không lựa chọn nào chạm xe phụ", () => {
+    for (const s of SITUATIONS.filter((x) => x.extras?.length)) expect(verifySituation(withAllExtras(s)), s.id).toEqual({ ok: true });
+  });
+
+  it("thành phần cảnh đổi theo hạt giống: xe phụ có / không, cách bố trí biển – mọi cách đều xuất hiện", () => {
+    for (const s of SITUATIONS.filter((x) => x.extras?.length || (x.signAlts?.length ?? 0) > 1)) {
+      const seen = new Set<string>();
+      const alts = new Set<number | null>();
+      for (let seed = 1; seed <= 200; seed++) {
+        const v = sampleSituationVariant(specOf(s), seed, SIT_AMP[s.id]);
+        for (const id of v.extras) seen.add(id);
+        alts.add(v.signAlt);
+        const sv = applyVariant(s, v);
+        expect(sv.actors.length).toBe(s.actors.length + v.extras.length);
+        expect(sv.signs?.length).toBe((s.signs?.length ?? 0) + (s.signAlts?.[v.signAlt ?? 0]?.length ?? 0));
+      }
+      expect([...seen].sort(), s.id).toEqual((s.extras ?? []).map((a) => a.id).sort());
+      if ((s.signAlts?.length ?? 0) > 1) expect(alts.size, s.id).toBe(s.signAlts!.length);
+    }
+  });
+
+  it("biển trong cảnh: có trong danh mục QCVN 41 của web, tối đa 3 biển một cột", () => {
+    for (const s of SITUATIONS) {
+      for (const alt of [undefined, ...(s.signAlts ?? [])]) {
+        const spots = alt ? [...(s.signs ?? []), ...alt] : signsOf(s);
+        for (const p of spots) {
+          expect(p.codes.length, s.id).toBeGreaterThanOrEqual(1);
+          expect(p.codes.length, s.id).toBeLessThanOrEqual(3);
+          for (const c of p.codes) expect(QCVN41[c], `${s.id}: ${c}`).toBeDefined();
+        }
+      }
     }
   });
 
