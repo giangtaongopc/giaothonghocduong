@@ -2,7 +2,7 @@
 // biến (độ phủ quy tắc), kiểm tra ngẫu nhiên diện rộng, căn cứ mọi quy tắc đang hiệu lực có nguyên văn.
 import { describe, expect, it } from "vitest";
 import { LAW36 } from "../../src/content/law36";
-import { QCVN41 } from "../../src/signs/qcvn41";
+import { QCVN41, QCVN41_ARTICLES } from "../../src/signs/qcvn41";
 import { CHUONG6 } from "../functions/_shared/algo/yield/chuong6";
 import { evaluateAll, evaluateCase } from "../functions/_shared/algo/yield/evaluate";
 import { rotateScene, sampleYieldScene } from "../functions/_shared/algo/yield/generate";
@@ -78,6 +78,7 @@ describe("Thuật toán E – bảng quy tắc có căn cứ", () => {
         expect(r.basis.length, r.code).toBeGreaterThan(0);
         for (const b of r.basis) {
           if (b.doc === "LUAT36") expect(LAW36[b.ref as keyof typeof LAW36], `${r.code}: ${b.ref}`).toBeDefined();
+          if (b.doc === "QCVN41-DIEU") expect(QCVN41_ARTICLES[b.ref], `${r.code}: mục ${b.ref}`).toBeDefined();
           if (b.doc === "QCVN41") expect(QCVN41[b.ref as keyof typeof QCVN41], `${r.code}: ${b.ref}`).toBeDefined();
         }
       } else {
@@ -91,9 +92,9 @@ describe("Thuật toán E – bảng quy tắc có căn cứ", () => {
 describe("Thuật toán E – bộ kiểm tra chính thức Chương VI (bộ 600 câu, Cục CSGT 2025)", () => {
   const results = evaluateAll(CHUONG6);
 
-  it("đủ 26 câu, mỗi câu có số câu gốc, hình, người mô tả; cảnh hợp lệ", () => {
-    expect(CHUONG6).toHaveLength(26);
-    expect(new Set(CHUONG6.map((c) => c.so)).size).toBe(26);
+  it("đủ 28 câu, mỗi câu có số câu gốc, hình, người mô tả; cảnh hợp lệ", () => {
+    expect(CHUONG6).toHaveLength(28);
+    expect(new Set(CHUONG6.map((c) => c.so)).size).toBe(28);
     for (const c of CHUONG6) {
       expect(c.describedBy).toBeTruthy();
       expect(validateScene(c.scene), `câu ${c.so}`).toEqual([]);
@@ -101,19 +102,19 @@ describe("Thuật toán E – bộ kiểm tra chính thức Chương VI (bộ 60
     }
   });
 
-  it("khớp 21/26 với bảng quy tắc có căn cứ; 5 câu lệch đúng nguyên nhân đã ghi (không chỉnh quy tắc cho khớp)", () => {
+  it("khớp 23/28 với bảng quy tắc có căn cứ; 5 câu lệch đúng nguyên nhân đã ghi (không chỉnh quy tắc cho khớp)", () => {
     for (const r of results) {
       if (KNOWN_MISMATCH[r.so]) expect(r.cause, `câu ${r.so}`).toBe(KNOWN_MISMATCH[r.so]);
       else expect(r.match, `câu ${r.so}: chọn ${r.pick} – đáp án ${r.answer}`).toBe(true);
     }
-    expect(results.filter((r) => r.match)).toHaveLength(21);
+    expect(results.filter((r) => r.match)).toHaveLength(23);
   });
 
   it("đo quy tắc ĐỀ XUẤT (chưa có căn cứ): bật thêm thì khớp bao nhiêu – để người dùng quyết", () => {
     const rePhai = evaluateAll(CHUONG6, { enable: ["DX-RE-PHAI-TRUOC-RE-TRAI"] });
-    expect(rePhai.filter((r) => r.match)).toHaveLength(25);
+    expect(rePhai.filter((r) => r.match)).toHaveLength(27);
     const ca2 = evaluateAll(CHUONG6, { enable: ["DX-RE-PHAI-TRUOC-RE-TRAI", "DX-DA-VAO-NUT"] });
-    expect(ca2.filter((r) => r.match)).toHaveLength(26);
+    expect(ca2.filter((r) => r.match)).toHaveLength(28);
   });
 
   it("lời giải có giải thích từng bước kèm căn cứ", () => {
@@ -190,7 +191,8 @@ describe("Thuật toán E – kiểm tra đột biến (độ phủ quy tắc)",
       if (mut.every((p, i) => p === base[i])) unverified.push(r.code);
     }
     // ghi nhận (báo cáo): 30/10/2026 bộ 20 câu chưa có câu dùng quy tắc vòng xuyến có báo hiệu ngoài câu 491…
-    expect(unverified).toEqual([]);
+    // 6.4.3 (mũi tên xanh khi đèn chính đỏ / vàng) chưa có câu chính thức → "cần thẩm định"; có test riêng bên dưới
+    expect(unverified).toEqual(["MUI-TEN-XANH-NHUONG"]);
   });
 });
 
@@ -312,5 +314,61 @@ describe("Thuật toán E – hiệu lệnh người điều khiển giao thông
     const s: Scene = { kind: "nga-tu", arms: lit, officer: { pose: "b", facing: 0 }, vehicles: all };
     // mặt nhìn về Đông: Đông + Tây dừng; Bắc, Nam được đi dù đèn đỏ
     expect(waitIds(s)).toEqual(["e", "w"]);
+  });
+});
+
+describe("Thuật toán E – đèn mũi tên theo từng hướng (QCVN 41 mục 6.4)", () => {
+  const arms = (main: "xanh" | "do" | undefined, arrows?: Record<string, "xanh" | "do">): Scene["arms"] => [
+    { id: "E", angle: 0 },
+    { id: "N", angle: 90 },
+    { id: "W", angle: 180 },
+    { id: "S", angle: 270, ...(main ? { light: main } : {}), ...(arrows ? { arrows } : {}) },
+  ];
+  it("6.4.1: nhánh chỉ có đèn mũi tên – hướng không có mũi tên xanh thì không được đi; quay đầu theo mũi tên rẽ trái", () => {
+    const s: Scene = {
+      kind: "nga-tu",
+      arms: arms(undefined, { trai: "xanh", thang: "do" }),
+      vehicles: [
+        { id: "a", kind: "xe-con", label: "a", arm: "S", exit: "N" },
+        { id: "b", kind: "xe-con", label: "b", arm: "S", exit: "E", queue: 1 },
+        { id: "c", kind: "xe-con", label: "c", arm: "S", exit: "W", queue: 2 },
+        { id: "d", kind: "xe-con", label: "d", arm: "S", exit: "S", queue: 3 },
+      ],
+    };
+    expect(
+      solve(s)
+        .waiting.map((w) => w.id)
+        .sort(),
+    ).toEqual(["a", "b"]);
+  });
+  it("6.4.3: mũi tên xanh khi đèn chính đỏ – đi được nhưng nhường xe hướng khác đang được phép đi", () => {
+    const s: Scene = {
+      kind: "nga-tu",
+      arms: [
+        { id: "E", angle: 0, light: "xanh" },
+        { id: "N", angle: 90, light: "do" },
+        { id: "W", angle: 180, light: "xanh" },
+        { id: "S", angle: 270, light: "do", arrows: { phai: "xanh" } },
+      ],
+      vehicles: [
+        { id: "re", kind: "xe-con", label: "re", arm: "S", exit: "E" },
+        { id: "thang", kind: "xe-con", label: "thang", arm: "W", exit: "E" },
+      ],
+    };
+    const r = solve(s);
+    expect(r.waiting).toEqual([]);
+    expect(r.edges.find((e) => e.yield === "re")?.rule).toBe("MUI-TEN-XANH-NHUONG");
+    expect(r.layers).toEqual([["thang"], ["re"]]);
+  });
+  it("6.4.4: mũi tên đỏ cùng đèn chính xanh – không được đi theo hướng mũi tên", () => {
+    const s: Scene = {
+      kind: "nga-tu",
+      arms: arms("xanh", { trai: "do" }),
+      vehicles: [
+        { id: "a", kind: "xe-con", label: "a", arm: "S", exit: "W" },
+        { id: "b", kind: "xe-con", label: "b", arm: "S", exit: "N", queue: 1 },
+      ],
+    };
+    expect(solve(s).waiting.map((w) => w.id)).toEqual(["a"]);
   });
 });

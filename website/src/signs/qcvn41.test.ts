@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { QCVN41, type Qcvn41Sign } from "./qcvn41";
+import { QCVN41, QCVN41_ARTICLES, type Qcvn41Sign } from "./qcvn41";
 import { drawSign, SHAPE_OF } from "./draw";
 
 /** Trang OCR nhòe hẳn (chữ rác) – chỉ kiểm có mã biển; câu chữ PHẢI đối chiếu ảnh trang. */
@@ -76,6 +76,18 @@ describe.skipIf(!existsSync(OCR))("biển QCVN 41 – tên và ý nghĩa khớp 
       if (OCR_UNREADABLE.has(s.page)) return;
       expect(coverage(s.name, p), s.name).toBeGreaterThanOrEqual(0.85);
       for (const m of s.meaning ?? []) expect(coverage(m, p), m.slice(0, 50)).toBeGreaterThanOrEqual(0.85);
+    });
+  }
+});
+
+describe.skipIf(!existsSync(OCR))("mục QCVN 41 dùng làm căn cứ (đèn mũi tên…) – khớp chữ OCR của đúng trang", () => {
+  const text = existsSync(OCR) ? readFileSync(OCR, "utf8") : "";
+  const parts = text.split(/=== \[trang (\d+)\] ===/);
+  const pages = new Map<number, string>();
+  for (let i = 1; i < parts.length; i += 2) pages.set(Number(parts[i]), parts[i + 1]);
+  for (const [ref, a] of Object.entries(QCVN41_ARTICLES)) {
+    it(`mục ${ref} (trang ${a.page})`, () => {
+      for (const l of a.lines) expect(coverage(l, pages.get(a.page) ?? ""), l.slice(0, 50)).toBeGreaterThanOrEqual(0.85);
     });
   }
 });

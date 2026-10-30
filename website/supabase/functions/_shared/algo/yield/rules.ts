@@ -7,7 +7,20 @@
 // Quy tắc trạng thái "de-xuat" là quy tắc CHƯA có nguyên văn trong bộ văn bản được cung cấp (hay gặp trong lời giải sa
 // hình) – TẮT mặc định, chỉ dùng để đo / hỏi người dùng; không được bật khi chưa có căn cứ.
 
-import { armOf, exitOf, isOnRight, moveOf, NON_MOTOR, norm180, passesEntry, type EmergencyClass, type Light, type Scene, type Vehicle } from "./scene.ts";
+import {
+  armOf,
+  exitOf,
+  isOnRight,
+  moveOf,
+  NON_MOTOR,
+  norm180,
+  passesEntry,
+  type ArrowDir,
+  type EmergencyClass,
+  type Light,
+  type Scene,
+  type Vehicle,
+} from "./scene.ts";
 
 export const RULESET_VERSION = "E-2026.10.30";
 
@@ -37,6 +50,7 @@ export interface YieldRule {
 
 const L36 = (ref: string, label: string): Basis => ({ doc: "LUAT36", ref, label: `Luật 36/2024/QH15 ${label}` });
 const SIGN = (ref: string): Basis => ({ doc: "QCVN41", ref, label: `QCVN 41:2024/BGTVT biển số ${ref}` });
+const Q41 = (ref: string): Basis => ({ doc: "QCVN41-DIEU", ref, label: `QCVN 41:2024/BGTVT mục ${ref}` });
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Phân loại nhánh theo biển (QCVN 41)
@@ -71,8 +85,21 @@ export function pairClasses(s: Scene, a: Vehicle, b: Vehicle): [ArmClass, ArmCla
 }
 
 /** Nút giao đang điều khiển bằng đèn (có nhánh xanh / vàng / đỏ) – QCVN 41 Điều 8: theo đèn, không theo biển. */
+const LIT = (l: Light | undefined) => l === "xanh" || l === "vang" || l === "do";
 export function lightsOn(s: Scene): boolean {
-  return s.arms.some((a) => a.light === "xanh" || a.light === "vang" || a.light === "do");
+  return s.arms.some((a) => LIT(a.light) || Object.values(a.arrows ?? {}).some(LIT));
+}
+
+/** Hướng mũi tên của xe (quay đầu theo mũi tên rẽ trái – QCVN 41 mục 6.4.1). */
+export const arrowDirOf = (s: Scene, v: Vehicle): ArrowDir => {
+  const m = moveOf(s, v);
+  return m === "quay-dau" ? "trai" : m;
+};
+
+/** Xe đang được đi nhờ mũi tên xanh trong khi đèn chính của nhánh đang đỏ / vàng – mục 6.4.3 (nhánh chỉ có đèn mũi tên: không áp). */
+export function goesByArrowOnly(s: Scene, v: Vehicle): boolean {
+  const arm = armOf(s, v.arm);
+  return arm.arrows?.[arrowDirOf(s, v)] === "xanh" && (arm.light === "do" || arm.light === "vang");
 }
 
 const EMERGENCY_ORDER: readonly EmergencyClass[] = ["a", "b", "c", "d", "dd"];
@@ -109,6 +136,21 @@ export const RULES: readonly YieldRule[] = [
       if (!a.emergency || !b.emergency) return null;
       const d = EMERGENCY_ORDER.indexOf(a.emergency) - EMERGENCY_ORDER.indexOf(b.emergency);
       return d < 0 ? "A" : d > 0 ? "B" : null;
+    },
+  },
+  {
+    code: "MUI-TEN-XANH-NHUONG",
+    tier: 3,
+    name: "Đi theo mũi tên xanh khi đèn chính đỏ / vàng: nhường xe các hướng khác đang được phép đi",
+    status: "hieu-luc",
+    basis: [Q41("6.4.3")],
+    text: "{nhuong} đi theo mũi tên xanh trong khi đèn chính không xanh nên phải nhường {di} đang được phép đi từ hướng khác.",
+    decide: (s, a, b) => {
+      const ga = goesByArrowOnly(s, a);
+      const gb = goesByArrowOnly(s, b);
+      if (ga && !gb) return "B";
+      if (gb && !ga) return "A";
+      return null;
     },
   },
   {
@@ -240,12 +282,14 @@ export function activeRules(opts: { enable?: readonly string[]; disable?: readon
 // ---------------------------------------------------------------------------------------------------------------------
 export interface Wait {
   id: string;
-  code: "NGUOI-DIEU-KHIEN" | "DEN-DO" | "DEN-VANG";
+  code: "NGUOI-DIEU-KHIEN" | "DEN-DO" | "DEN-VANG" | "DEN-MUI-TEN";
   text: string;
   basis: readonly Basis[];
 }
 
 const OFFICER_BASIS = [L36("D11_K3", "Điều 11 khoản 3")];
+const ARROW_BASIS = [Q41("6.4.1"), Q41("6.4.4")];
+const DIR_NAME: Record<ArrowDir, string> = { trai: "rẽ trái", thang: "đi thẳng", phai: "rẽ phải" };
 const LIGHT_BASIS = [L36("D11_K4_B", "Điều 11 khoản 4 điểm b"), L36("D11_K4_C", "Điều 11 khoản 4 điểm c")];
 
 /** Hướng (so với mặt người điều khiển) của nhánh: "truoc" | "sau" | "trai" | "phai". */
@@ -270,9 +314,29 @@ export function waiting(s: Scene, v: Vehicle, mis: { ignoreLights?: boolean; eme
     if (stop) return { id: v.id, code: "NGUOI-DIEU-KHIEN", text: `${v.label} phải dừng theo hiệu lệnh của người điều khiển giao thông.`, basis: OFFICER_BASIS };
     return null; // có người điều khiển: theo hiệu lệnh, không xét đèn (Điều 11 khoản 2)
   }
-  const light: Light | undefined = armOf(s, v.arm).light;
+  const arm = armOf(s, v.arm);
   if (mis.ignoreLights) return null;
   if (exemptFromLights(v) && !mis.emergencyObeysLights) return null;
+  if (arm.arrows) {
+    const dir = arrowDirOf(s, v);
+    const arrow = arm.arrows[dir];
+    if (arrow === "xanh") return null;
+    if (arrow === "do" || arrow === "vang")
+      return {
+        id: v.id,
+        code: "DEN-MUI-TEN",
+        text: `${v.label} gặp đèn mũi tên ${arrow === "do" ? "đỏ" : "vàng"} hướng ${DIR_NAME[dir]} – không được đi theo hướng đó.`,
+        basis: ARROW_BASIS,
+      };
+    if (!LIT(arm.light))
+      return {
+        id: v.id,
+        code: "DEN-MUI-TEN",
+        text: `${v.label} đi hướng ${DIR_NAME[dir]} nhưng không có mũi tên xanh cho hướng đó – chưa được đi.`,
+        basis: ARROW_BASIS,
+      };
+  }
+  const light: Light | undefined = arm.light;
   if (light === "do") return { id: v.id, code: "DEN-DO", text: `${v.label} gặp đèn đỏ – cấm đi, phải dừng trước vạch dừng.`, basis: LIGHT_BASIS };
   if (light === "vang") return { id: v.id, code: "DEN-VANG", text: `${v.label} gặp đèn vàng – phải dừng lại trước vạch dừng.`, basis: LIGHT_BASIS };
   return null;

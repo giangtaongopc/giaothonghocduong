@@ -23,6 +23,7 @@ import { Signs3D } from "@/signs/Signs3D";
 import type { SignSpot } from "@/signs/place";
 import { QCVN41, type SignCode } from "@/signs/qcvn41";
 import { drawSign } from "@/signs/draw";
+import { ArrowLights } from "./ArrowLights";
 import { YieldDiagram } from "./YieldDiagram";
 import type { Axis, CycleState } from "./lightCycle";
 
@@ -225,9 +226,11 @@ const toState = (l: string | undefined): LightState => (l === "xanh" ? "green" :
 function Lights({ scene }: { scene: Scene }) {
   const bn = useRef<LightState>("off");
   const dt = useRef<LightState>("off");
-  bn.current = toState(scene.arms.find((a) => a.angle === 90 || a.angle === 270)?.light);
-  dt.current = toState(scene.arms.find((a) => a.angle === 0 || a.angle === 180)?.light);
-  const has = scene.arms.some((a) => a.light && a.light !== "tat");
+  // nhánh chỉ có đèn mũi tên: cột đèn 3D hiện màu mũi tên đi thẳng (bảng mũi tên đầy đủ ở góc cảnh)
+  const lit = (a: Scene["arms"][number] | undefined) => a?.light ?? a?.arrows?.thang;
+  bn.current = toState(lit(scene.arms.find((a) => (a.angle === 90 || a.angle === 270) && lit(a))));
+  dt.current = toState(lit(scene.arms.find((a) => (a.angle === 0 || a.angle === 180) && lit(a))));
+  const has = scene.arms.some((a) => (a.light && a.light !== "tat") || a.arrows);
   return <World lightRef={bn} crossRef={dt} showLights={has} showSigns={false} />;
 }
 
@@ -284,6 +287,7 @@ export function YieldScene3D({
           <VehicleView key={v.id} scene={scene} v={v} g={g} highlight={highlight === v.id} />
         ))}
       </SafeCanvas>
+      <ArrowLights scene={scene} className="pointer-events-none absolute bottom-2 left-2" />
       {countdown && (
         <div className="pointer-events-none absolute left-2 top-2 grid gap-1 text-sm font-extrabold">
           {(["bn", "dt"] as const).map((ax) => (

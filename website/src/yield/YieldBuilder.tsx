@@ -11,12 +11,12 @@ import { RULESET_VERSION } from "../../supabase/functions/_shared/algo/yield/rul
 import type { Arm, EmergencyClass, Officer, Scene, Vehicle, VehicleKind } from "../../supabase/functions/_shared/algo/yield/scene.ts";
 import { solve, type Solution } from "../../supabase/functions/_shared/algo/yield/solve.ts";
 import { Button } from "@/components/ui";
-import { axisOfAngle, cycleAt, type Axis } from "./lightCycle";
+import { arrowCycleAt, axisOfAngle, cycleAt, type Axis } from "./lightCycle";
 import { YieldDiagram } from "./YieldDiagram";
 import { YieldScene3D } from "./YieldScene3D";
 
 type Kind = "nga-ba" | "nga-tu" | "vong-xuyen";
-type Control = "khong" | "uu-tien" | "dung-lai" | "den" | "nguoi" | "co-bien" | "khong-bien";
+type Control = "khong" | "uu-tien" | "dung-lai" | "den" | "den-mui-ten" | "nguoi" | "co-bien" | "khong-bien";
 
 const ARMS = [
   { id: "bac", name: "Bắc", angle: 90 },
@@ -27,6 +27,7 @@ const ARMS = [
 const CONTROLS: Record<Kind, { v: Control; t: string }[]> = {
   "nga-tu": [
     { v: "den", t: "Đèn tín hiệu (chu kỳ, đếm lùi)" },
+    { v: "den-mui-ten", t: "Đèn mũi tên – pha rẽ trái riêng" },
     { v: "uu-tien", t: "Đường ưu tiên – biển W.208 ở đường nhánh" },
     { v: "dung-lai", t: "Đường ưu tiên – biển R.122 STOP ở đường nhánh" },
     { v: "nguoi", t: "Người điều khiển giao thông" },
@@ -95,13 +96,15 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
   const [t, setT] = useState(0);
   const [running, setRunning] = useState(true);
   useEffect(() => {
-    if (control !== "den" || !running) return;
+    if ((control !== "den" && control !== "den-mui-ten") || !running) return;
     const id = window.setInterval(() => setT((x) => x + 0.5), 500);
     return () => window.clearInterval(id);
   }, [control, running]);
   const cyc = control === "den" && kind === "nga-tu" ? cycleAt(t, "bn") : null;
   // cảnh chỉ dựng lại khi màu đèn đổi (không phải mỗi nửa giây)
+  const arr = control === "den-mui-ten" && kind === "nga-tu" ? arrowCycleAt(t) : null;
   const lightKey = cyc ? `${cyc.light.bn}|${cyc.light.dt}` : "";
+  const arrowKey = arr ? JSON.stringify(arr.arrows) : "";
 
   const armList = useMemo(() => ARMS.filter((a) => kind !== "nga-ba" || a.id !== "bac"), [kind]);
   const scene: Scene = useMemo(() => {
@@ -118,7 +121,8 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
     const arms: Arm[] = armList.map((a) => {
       const signs = autoSigns(kind, control, main, a);
       const light = lightKey ? ((axisOfAngle(a.angle) === "bn" ? bnLight : dtLight) as Arm["light"]) : undefined;
-      return { id: a.id, angle: a.angle, ...(signs.length ? { signs } : {}), ...(light ? { light } : {}) };
+      const arrows = arrowKey ? (JSON.parse(arrowKey) as NonNullable<typeof arr>["arrows"])[axisOfAngle(a.angle)] : undefined;
+      return { id: a.id, angle: a.angle, ...(signs.length ? { signs } : {}), ...(light ? { light } : {}), ...(arrows ? { arrows } : {}) };
     });
     return {
       kind,
@@ -127,7 +131,7 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
       vehicles: vs,
       ...(control === "nguoi" ? { officer: { pose: officer.pose, facing: ARMS.find((a) => a.id === officer.facing)!.angle } } : {}),
     };
-  }, [kind, control, main, officer, veh, armList, lightKey]);
+  }, [kind, control, main, officer, veh, armList, lightKey, arrowKey]);
 
   // lời giải cập nhật theo cảnh (đèn đổi màu → giải lại)
   const result = useMemo(() => (shown ? solve(scene) : null), [shown, scene]);
@@ -170,12 +174,17 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
               <Icon className="size-4" aria-hidden /> {label}
             </button>
           ))}
-          {cyc && (
+          {(cyc || arr) && (
             <Button variant="secondary" onClick={() => setRunning((r) => !r)}>
               {running ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />} {running ? "Dừng đèn" : "Chạy đèn"}
             </Button>
           )}
         </div>
+        {arr && (
+          <p className="text-sm font-bold">
+            Pha đèn mũi tên: trục {arr.active === "bn" ? "Bắc – Nam" : "Đông – Tây"} · còn {arr.left} s
+          </p>
+        )}
         {view === "3d" ? (
           <YieldScene3D scene={scene} countdown={cyc} className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-line" />
         ) : (

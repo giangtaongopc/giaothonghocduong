@@ -8,7 +8,7 @@ import { generateYieldQuestion, type YieldQuestion } from "../../../supabase/fun
 import { misconceptionByCode } from "../../../supabase/functions/_shared/algo/yield/misconceptions.ts";
 import { Button, Container, PageHeader, Spinner } from "@/components/ui";
 import { LAW36, type LawKey } from "@/content/law36";
-import { QCVN41, type SignCode } from "@/signs/qcvn41";
+import { QCVN41, QCVN41_ARTICLES, type SignCode } from "@/signs/qcvn41";
 import { YieldScene3D } from "@/yield/YieldScene3D";
 import { YieldRanked } from "@/yield/YieldRanked";
 
@@ -24,6 +24,7 @@ function BasisList({ q }: { q: YieldQuestion }) {
       {q.basis.map((b) => {
         const law = b.doc === "LUAT36" ? LAW36[b.ref as LawKey] : null;
         const sign = b.doc === "QCVN41" ? QCVN41[b.ref as SignCode] : null;
+        const article = b.doc === "QCVN41-DIEU" ? QCVN41_ARTICLES[b.ref] : null;
         return (
           <li key={`${b.doc}:${b.ref}`}>
             <details>
@@ -32,6 +33,7 @@ function BasisList({ q }: { q: YieldQuestion }) {
                 {b.label}
               </summary>
               {law && <blockquote className="mt-1 border-l-4 border-primary pl-2 italic text-muted">{law.lines.join(" ")}</blockquote>}
+              {article && <blockquote className="mt-1 border-l-4 border-primary pl-2 italic text-muted">{article.lines.join(" ")}</blockquote>}
               {sign && (
                 <blockquote className="mt-1 border-l-4 border-primary pl-2 italic text-muted">
                   {sign.name}

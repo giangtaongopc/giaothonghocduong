@@ -39,3 +39,39 @@ export function cycleAt(t: number, first: Axis = "bn"): CycleState {
 
 /** Trục của một nhánh theo góc (Bắc / Nam: 90°, 270°). */
 export const axisOfAngle = (deg: number): Axis => (Math.round(((deg % 180) + 180) % 180) === 90 ? "bn" : "dt");
+
+// ---------------------------------------------------------------------------------------------------------------------
+// ĐÈN MŨI TÊN có pha rẽ trái riêng (QCVN 41 Phụ lục A Dạng 2): mỗi trục lần lượt
+//   đi thẳng + rẽ phải xanh (rẽ trái đỏ) 12 s → rẽ trái xanh (thẳng, phải đỏ) 8 s → vàng 3 s; trục kia đỏ cả ba hướng.
+// ---------------------------------------------------------------------------------------------------------------------
+export const ARROW_CYCLE = { straight: 12, left: 8, yellow: 3 } as const;
+const AXIS_T = ARROW_CYCLE.straight + ARROW_CYCLE.left + ARROW_CYCLE.yellow;
+export const ARROW_PERIOD = 2 * AXIS_T;
+
+export interface ArrowState {
+  arrows: Record<Axis, { trai: Light; thang: Light; phai: Light }>;
+  /** Giây còn lại của pha hiện tại. */
+  left: number;
+  /** Trục đang được đi. */
+  active: Axis;
+}
+
+export function arrowCycleAt(t: number): ArrowState {
+  const x = ((t % ARROW_PERIOD) + ARROW_PERIOD) % ARROW_PERIOD;
+  const active: Axis = x < AXIS_T ? "bn" : "dt";
+  const a = x % AXIS_T;
+  const red = { trai: "do", thang: "do", phai: "do" } as const;
+  let on: { trai: Light; thang: Light; phai: Light };
+  let left: number;
+  if (a < ARROW_CYCLE.straight) {
+    on = { trai: "do", thang: "xanh", phai: "xanh" };
+    left = ARROW_CYCLE.straight - a;
+  } else if (a < ARROW_CYCLE.straight + ARROW_CYCLE.left) {
+    on = { trai: "xanh", thang: "do", phai: "do" };
+    left = ARROW_CYCLE.straight + ARROW_CYCLE.left - a;
+  } else {
+    on = { trai: "vang", thang: "vang", phai: "vang" };
+    left = AXIS_T - a;
+  }
+  return { arrows: { bn: active === "bn" ? on : { ...red }, dt: active === "dt" ? on : { ...red } }, left: Math.ceil(left), active };
+}

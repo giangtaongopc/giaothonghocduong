@@ -39,7 +39,15 @@ export interface Arm {
   signs?: readonly string[];
   /** Đèn tín hiệu cho xe đi vào từ nhánh này (không có: không có đèn). */
   light?: Light;
+  /**
+   * Đèn hình mũi tên theo từng hướng (QCVN 41 mục 6.4, Phụ lục A Dạng 1 kiểu 2–4 / Dạng 2). Có mũi tên cho hướng của xe →
+   * theo mũi tên; quay đầu theo mũi tên rẽ trái (6.4.1). Nhánh chỉ có đèn mũi tên (không có đèn tròn) mà hướng của xe
+   * không có mũi tên → không được đi.
+   */
+  arrows?: Partial<Record<ArrowDir, Light>>;
 }
+
+export type ArrowDir = "trai" | "thang" | "phai";
 
 export interface Vehicle {
   id: string;
@@ -254,5 +262,7 @@ export function validateScene(scene: Scene): string[] {
       const d = Math.abs(norm180(lit[i].angle - lit[j].angle));
       if (d > 45 && d < 135) errs.push(`đèn mâu thuẫn: nhánh ${lit[i].id} và ${lit[j].id} cùng được đi`);
     }
+  for (const a of scene.arms)
+    for (const k of Object.keys(a.arrows ?? {})) if (!["trai", "thang", "phai"].includes(k)) errs.push(`nhánh ${a.id}: mũi tên lạ ${k}`);
   return errs;
 }

@@ -8,13 +8,13 @@
 // Người mô tả: Claude, 30/10/2026, đọc ảnh _text/2262_media/imageN.jpeg phóng to. Người soát: CHƯA (cần thầy cô soát lại
 // từng hình – "mô tả sai" là một nguyên nhân lệch phải loại trừ trước khi kết luận "quy tắc sai").
 // Không sửa mô tả cho khớp đáp án: chỗ nào đọc hình không chắc ghi ở `note`.
-// Đợt 2 (GĐ4, 30/10/2026): thêm 6 câu (499, 536, 540, 549, 551, 575). Chưa mô tả: 500, 553 (đèn mũi tên theo từng hướng –
-// mô hình chưa có), 529 (hướng mặt người điều khiển không đọc chắc), các câu ảnh góc nhìn người lái "xe của bạn" có mũi
+// Đợt 2 (GĐ4, 30/10/2026): thêm 6 câu (499, 536, 540, 549, 551, 575); đợt 3: 500, 553 (đèn mũi tên theo từng hướng).
+// Chưa mô tả: 529 (hướng mặt người điều khiển không đọc chắc), các câu ảnh góc nhìn người lái "xe của bạn" có mũi
 // tên khó đọc (567, 568, 583–593), 576 (không phải nơi giao nhau).
 
 import type { Scene } from "./scene.ts";
 
-export type Ask = "thu-tu" | "di-truoc" | "nhuong" | "cuoi" | "duoc-di";
+export type Ask = "thu-tu" | "di-truoc" | "nhuong" | "cuoi" | "duoc-di" | "phai-dung";
 
 export interface OfficialCase {
   so: number;
@@ -680,5 +680,70 @@ export const CHUONG6: readonly OfficialCase[] = [
     describedBy: BY2,
     reviewedBy: null,
     note: "Ảnh góc nhìn người lái: biển W.207 (đường nhánh bên trái) trước mặt; xe tải ở đường nhánh có biển W.208.",
+  },
+  // ── Đợt 3: đèn mũi tên theo từng hướng ─────────────────────────────────────────────────────────────────────────
+  {
+    so: 500,
+    image: "image184.jpeg",
+    question: "Theo tín hiệu đèn, xe nào đi là đúng quy tắc giao thông?",
+    ask: "duoc-di",
+    options: [
+      { text: "Xe khách, xe mô tô.", set: ["khach", "moto"] },
+      { text: "Xe con, xe tải.", set: ["con", "tai", "con2", "tai2"] },
+      { text: "Xe tải, xe mô tô.", set: ["tai", "tai2", "moto"] },
+    ],
+    answer: 1,
+    scene: {
+      kind: "nga-tu",
+      arms: [
+        { id: "N", angle: N },
+        { id: "E", angle: E, arrows: { trai: "xanh", thang: "xanh", phai: "do" } },
+        { id: "S", angle: S },
+        { id: "W", angle: W, arrows: { trai: "do", thang: "xanh", phai: "xanh" } },
+      ],
+      vehicles: [
+        { id: "khach", kind: "xe-khach", label: "Xe khách", arm: "W", move: "trai" },
+        { id: "tai", kind: "xe-tai", label: "Xe tải", arm: "W", move: "thang" },
+        { id: "con", kind: "xe-con", label: "Xe con", arm: "W", move: "phai" },
+        { id: "tai2", kind: "xe-tai", label: "Xe tải (phía trước)", arm: "E", move: "trai" },
+        { id: "con2", kind: "xe-con", label: "Xe con (phía trước)", arm: "E", move: "thang" },
+        { id: "moto", kind: "mo-to", label: "Xe mô tô", arm: "E", move: "phai" },
+      ],
+    },
+    describedBy: "Claude 30/10/2026 (đợt 3)",
+    reviewedBy: null,
+    note: 'Hình không có mũi tên hướng đi: đọc hướng theo làn (làn trái – rẽ trái, giữa – đi thẳng, phải – rẽ phải) ứng với 3 đèn mũi tên trên giá long môn. Đáp án "xe con, xe tải" hiểu là mọi xe con, xe tải ở cả hai nhánh.',
+  },
+  {
+    so: 553,
+    image: "image236.jpeg",
+    question: "Theo tín hiệu đèn, xe nào phải dừng lại là đúng quy tắc giao thông?",
+    ask: "phai-dung",
+    options: [
+      { text: "Xe khách, xe mô tô.", set: ["khach", "moto"] },
+      { text: "Xe tải, xe mô tô.", set: ["tai", "tai2", "moto"] },
+      { text: "Xe con, xe tải.", set: ["con", "tai", "con2", "tai2"] },
+    ],
+    answer: 2,
+    scene: {
+      kind: "nga-tu",
+      arms: [
+        { id: "N", angle: N },
+        { id: "E", angle: E, arrows: { trai: "do", thang: "do", phai: "xanh" } },
+        { id: "S", angle: S },
+        { id: "W", angle: W, arrows: { trai: "xanh", thang: "do", phai: "do" } },
+      ],
+      vehicles: [
+        { id: "khach", kind: "xe-khach", label: "Xe khách", arm: "W", move: "trai" },
+        { id: "tai", kind: "xe-tai", label: "Xe tải", arm: "W", move: "thang" },
+        { id: "con", kind: "xe-con", label: "Xe con", arm: "W", move: "phai" },
+        { id: "tai2", kind: "xe-tai", label: "Xe tải (phía trước)", arm: "E", move: "trai" },
+        { id: "con2", kind: "xe-con", label: "Xe con (phía trước)", arm: "E", move: "thang" },
+        { id: "moto", kind: "mo-to", label: "Xe mô tô", arm: "E", move: "phai" },
+      ],
+    },
+    describedBy: "Claude 30/10/2026 (đợt 3)",
+    reviewedBy: null,
+    note: "Như câu 500: hướng đọc theo làn; đèn nhánh phía trước (trên – phải) đọc là đỏ, đỏ, mũi tên rẽ phải xanh (hình nhỏ, chưa chắc màu mũi tên rẽ phải).",
   },
 ];

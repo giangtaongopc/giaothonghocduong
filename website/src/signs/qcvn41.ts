@@ -167,3 +167,25 @@ export function signLabel(code: SignCode): string {
 
 /** Phụ lục chứa ý nghĩa của nhóm biển. */
 export const APPENDIX: Record<SignGroup, string> = { cam: "Phụ lục B", "nguy-hiem": "Phụ lục C", "hieu-lenh": "Phụ lục D", "chi-dan": "Phụ lục E" };
+
+/** Các mục (không phải biển) của QCVN 41:2024 được dùng làm căn cứ – nguyên văn chép từ ảnh trang PDF (chờ đối chiếu). */
+export const QCVN41_ARTICLES: Record<string, { page: number; lines: readonly string[] }> = {
+  "6.4.1": {
+    page: 9,
+    lines: [
+      "Nếu đèn có lắp đèn hình mũi tên màu xanh thì các loại phương tiện giao thông chỉ được đi khi tín hiệu mũi tên bật sáng cho phép. Tín hiệu mũi tên cho phép rẽ trái thì đồng thời cho phép quay đầu nếu không có báo hiệu cấm quay đầu khác.",
+    ],
+  },
+  "6.4.3": {
+    page: 9,
+    lines: [
+      "Khi tín hiệu mũi tên màu xanh được bật sáng cùng một lúc với tín hiệu đỏ hoặc vàng thì các phương tiện đi theo hướng mũi tên nhưng phải nhường đường cho các loại phương tiện đi từ các hướng khác đang được phép đi.",
+    ],
+  },
+  "6.4.4": {
+    page: 9,
+    lines: [
+      "Khi tín hiệu mũi tên màu đỏ được bật sáng cùng lúc với tín hiệu đèn chính màu xanh thì phương tiện không được đi theo hướng mũi tên. Những nơi bố trí mũi tên màu đỏ cần bố trí làn chờ cho các xe đi hướng đang có đèn màu đỏ.",
+    ],
+  },
+};

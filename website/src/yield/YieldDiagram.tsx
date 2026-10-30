@@ -129,6 +129,28 @@ export function YieldDiagram({ scene, highlight, className }: { scene: Scene; hi
                 <circle r={0.9} fill={LIGHT[a.light]} />
               </g>
             )}
+            {a.arrows && (
+              // đèn mũi tên: ← ↑ → theo hướng nhìn của xe đi vào (xoay theo nhánh)
+              <g transform={`translate(${sx(px) + (signs.length || a.light ? 5 : 0)} ${sy(py)}) rotate(${-(a.angle + 90)})`}>
+                {(["trai", "thang", "phai"] as const).map((d, i) =>
+                  a.arrows?.[d] ? (
+                    <g key={d} transform={`translate(${(i - 1) * 2.6} 0)`}>
+                      <rect x={-1.2} y={-1.2} width={2.4} height={2.4} rx={0.4} fill="#111" />
+                      <path
+                        d={
+                          d === "thang"
+                            ? "M0,-0.8 L0.7,0 L0.25,0 L0.25,0.8 L-0.25,0.8 L-0.25,0 L-0.7,0 z"
+                            : d === "trai"
+                              ? "M-0.8,0 L0,-0.7 L0,-0.25 L0.8,-0.25 L0.8,0.25 L0,0.25 L0,0.7 z"
+                              : "M0.8,0 L0,-0.7 L0,-0.25 L-0.8,-0.25 L-0.8,0.25 L0,0.25 L0,0.7 z"
+                        }
+                        fill={LIGHT[a.arrows[d]!]}
+                      />
+                    </g>
+                  ) : null,
+                )}
+              </g>
+            )}
           </g>
         );
       })}

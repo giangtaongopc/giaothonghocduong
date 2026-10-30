@@ -20,11 +20,18 @@ const sameLayers = (sol: Solution, groups: readonly (readonly string[])[]) =>
   sol.layers.length === groups.length && sol.layers.every((l, i) => l.length === groups[i].length && l.every((id) => groups[i].includes(id)));
 
 export function pickOption(c: OfficialCase, sol: Solution): number | null | "nhieu" {
-  if (sol.status !== "ok") return null;
+  // câu "được đi / phải dừng" chỉ hỏi pha tín hiệu (ai được phép đi) – không cần xếp được thứ tự giữa các xe được đi
+  const phaseOnly = c.ask === "duoc-di" || c.ask === "phai-dung";
+  if (sol.status === "khong-hop-le" || (sol.status !== "ok" && !phaseOnly)) return null;
   let ok: number[] = [];
   c.options.forEach((o, i) => {
     if (c.ask === "thu-tu") {
       if (o.groups && orderConsistent(sol, o.groups)) ok.push(i);
+      return;
+    }
+    if (c.ask === "phai-dung") {
+      const stop = sol.waiting.map((w) => w.id).sort();
+      if (JSON.stringify([...(o.set ?? [])].sort()) === JSON.stringify(stop)) ok.push(i);
       return;
     }
     if (c.ask === "duoc-di") {
