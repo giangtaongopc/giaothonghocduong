@@ -18,6 +18,7 @@ const KNOWN_MISMATCH: Record<number, string> = {
   496: "khong-du-xac-dinh", // cần "rẽ phải trước rẽ trái" – chưa có nguyên văn
   517: "khong-du-xac-dinh",
   534: "khong-du-xac-dinh",
+  551: "khong-du-xac-dinh", // xe con rẽ phải – xe tải rẽ trái ngược chiều cùng vào một nhánh: luật không phân định
 };
 
 describe("Thuật toán E – hình học nút giao", () => {
@@ -90,9 +91,9 @@ describe("Thuật toán E – bảng quy tắc có căn cứ", () => {
 describe("Thuật toán E – bộ kiểm tra chính thức Chương VI (bộ 600 câu, Cục CSGT 2025)", () => {
   const results = evaluateAll(CHUONG6);
 
-  it("đủ 20 câu, mỗi câu có số câu gốc, hình, người mô tả; cảnh hợp lệ", () => {
-    expect(CHUONG6).toHaveLength(20);
-    expect(new Set(CHUONG6.map((c) => c.so)).size).toBe(20);
+  it("đủ 26 câu, mỗi câu có số câu gốc, hình, người mô tả; cảnh hợp lệ", () => {
+    expect(CHUONG6).toHaveLength(26);
+    expect(new Set(CHUONG6.map((c) => c.so)).size).toBe(26);
     for (const c of CHUONG6) {
       expect(c.describedBy).toBeTruthy();
       expect(validateScene(c.scene), `câu ${c.so}`).toEqual([]);
@@ -100,19 +101,19 @@ describe("Thuật toán E – bộ kiểm tra chính thức Chương VI (bộ 60
     }
   });
 
-  it("khớp 16/20 với bảng quy tắc có căn cứ; 4 câu lệch đúng nguyên nhân đã ghi (không chỉnh quy tắc cho khớp)", () => {
+  it("khớp 21/26 với bảng quy tắc có căn cứ; 5 câu lệch đúng nguyên nhân đã ghi (không chỉnh quy tắc cho khớp)", () => {
     for (const r of results) {
       if (KNOWN_MISMATCH[r.so]) expect(r.cause, `câu ${r.so}`).toBe(KNOWN_MISMATCH[r.so]);
       else expect(r.match, `câu ${r.so}: chọn ${r.pick} – đáp án ${r.answer}`).toBe(true);
     }
-    expect(results.filter((r) => r.match)).toHaveLength(16);
+    expect(results.filter((r) => r.match)).toHaveLength(21);
   });
 
   it("đo quy tắc ĐỀ XUẤT (chưa có căn cứ): bật thêm thì khớp bao nhiêu – để người dùng quyết", () => {
     const rePhai = evaluateAll(CHUONG6, { enable: ["DX-RE-PHAI-TRUOC-RE-TRAI"] });
-    expect(rePhai.filter((r) => r.match)).toHaveLength(19);
+    expect(rePhai.filter((r) => r.match)).toHaveLength(25);
     const ca2 = evaluateAll(CHUONG6, { enable: ["DX-RE-PHAI-TRUOC-RE-TRAI", "DX-DA-VAO-NUT"] });
-    expect(ca2.filter((r) => r.match)).toHaveLength(20);
+    expect(ca2.filter((r) => r.match)).toHaveLength(26);
   });
 
   it("lời giải có giải thích từng bước kèm căn cứ", () => {
@@ -262,5 +263,54 @@ describe("Thuật toán E – sinh câu hỏi + đáp án nhiễu theo hiểu sa
       });
       expect(differs, m.code).toBe(true);
     }
+  });
+});
+
+describe("Thuật toán E – hiệu lệnh người điều khiển giao thông (Luật 36 Điều 11 khoản 3)", () => {
+  const arms = [
+    { id: "E", angle: 0 },
+    { id: "N", angle: 90 },
+    { id: "W", angle: 180 },
+    { id: "S", angle: 270 },
+  ];
+  const all = [
+    { id: "n", kind: "xe-con" as const, label: "n", arm: "N", exit: "S" },
+    { id: "e", kind: "xe-con" as const, label: "e", arm: "E", exit: "W" },
+    { id: "s", kind: "xe-con" as const, label: "s", arm: "S", exit: "E" },
+    { id: "w", kind: "xe-con" as const, label: "w", arm: "W", exit: "N" },
+  ];
+  const waitIds = (s: Scene) =>
+    solve(s)
+      .waiting.map((w) => w.id)
+      .sort();
+
+  it("a) tay phải giơ thẳng đứng: mọi hướng phải dừng – kể cả xe ưu tiên (Điều 27 khoản 4)", () => {
+    const s: Scene = {
+      kind: "nga-tu",
+      arms,
+      officer: { pose: "a" },
+      vehicles: [...all, { id: "ct", kind: "xe-cuu-thuong", label: "ct", arm: "E", exit: "N", emergency: "c", queue: 1 }],
+    };
+    expect(waitIds(s)).toEqual(["ct", "e", "n", "s", "w"]);
+  });
+
+  it("b) dang ngang, mặt nhìn về nhánh Bắc: phía trước (Bắc) và phía sau (Nam) dừng; bên trái, bên phải được đi", () => {
+    const s: Scene = { kind: "nga-tu", arms, officer: { pose: "b", facing: 90 }, vehicles: all };
+    expect(waitIds(s)).toEqual(["n", "s"]);
+  });
+
+  it("c) tay phải giơ về phía trước, mặt nhìn về Bắc: phía sau + bên phải dừng; phía trước chỉ được rẽ phải; bên trái đi mọi hướng", () => {
+    // mặt nhìn về Bắc: bên phải người điều khiển là Đông, bên trái là Tây
+    const s: Scene = { kind: "nga-tu", arms, officer: { pose: "c", facing: 90 }, vehicles: all };
+    expect(waitIds(s)).toEqual(["e", "n", "s"]);
+    const right: Scene = { ...s, vehicles: [{ id: "n", kind: "xe-con", label: "n", arm: "N", exit: "W" }] };
+    expect(waitIds(right)).toEqual([]);
+  });
+
+  it("có người điều khiển thì không xét đèn (hiệu lệnh đứng trên đèn – Điều 11 khoản 2)", () => {
+    const lit = arms.map((a) => ({ ...a, light: (a.id === "N" || a.id === "S" ? "do" : "xanh") as "do" | "xanh" }));
+    const s: Scene = { kind: "nga-tu", arms: lit, officer: { pose: "b", facing: 0 }, vehicles: all };
+    // mặt nhìn về Đông: Đông + Tây dừng; Bắc, Nam được đi dù đèn đỏ
+    expect(waitIds(s)).toEqual(["e", "w"]);
   });
 });

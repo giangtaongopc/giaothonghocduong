@@ -7,6 +7,7 @@ import { evaluateAll } from "../supabase/functions/_shared/algo/yield/evaluate.t
 import { sampleYieldScene } from "../supabase/functions/_shared/algo/yield/generate.ts";
 import { activeRules, RULES, RULESET_VERSION } from "../supabase/functions/_shared/algo/yield/rules.ts";
 import { solve } from "../supabase/functions/_shared/algo/yield/solve.ts";
+import { generateYieldQuestion } from "../supabase/functions/_shared/algo/yield/question.ts";
 
 const N = Number(process.argv[2] ?? 100000);
 const ASK: Record<string, string> = { "thu-tu": "thứ tự", "di-truoc": "đi trước", nhuong: "phải nhường", cuoi: "đi cuối" };
@@ -45,7 +46,10 @@ const msPer = (performance.now() - t0) / N;
 
 const L: string[] = [];
 L.push(`# Kiểm định Thuật toán E – máy suy luận nhường đường (GĐ3)`, "");
-L.push(`Bảng quy tắc ${RULESET_VERSION}, sinh ${new Date().toISOString().slice(0, 10)}. Mô tả 20 câu: Claude 30/10/2026 – CHƯA có người soát.`, "");
+L.push(
+  `Bảng quy tắc ${RULESET_VERSION}, sinh ${new Date().toISOString().slice(0, 10)}. Mô tả ${CHUONG6.length} câu: Claude 30/10/2026 – CHƯA có người soát.`,
+  "",
+);
 L.push(`## 1. Bộ kiểm tra chính thức Chương VI (bộ 600 câu, Cục CSGT 2025)`, "");
 L.push(`- Chỉ quy tắc CÓ CĂN CỨ: **khớp ${ok(base)}/${base.length}**`);
 L.push(`- Bật thêm đề xuất "rẽ phải trước rẽ trái" (chưa có căn cứ): khớp ${ok(withRePhai)}/${base.length}`);
@@ -88,7 +92,39 @@ L.push(
 );
 for (const [k, v] of Object.entries(stat)) L.push(`| ${k} | ${v.n} | ${(v.xe / v.n).toFixed(1)} | ${((100 * v.khong) / v.n).toFixed(1)}% |`);
 L.push("", `Thời gian giải trung bình: ${(msPer * 1000).toFixed(0)} µs / cảnh (Node, máy phát triển). Không lỗi, không treo.`, "");
-L.push(`## 5. Căn cứ còn thiếu`, "");
+
+// ── Sinh câu hỏi (GĐ4) ───────────────────────────────────────────────────────────────────────────────────────────
+const NQ = 10000;
+let made = 0;
+let tries = 0;
+const asks: Record<string, number> = {};
+const mis: Record<string, number> = {};
+const bs: number[] = [];
+const tq = performance.now();
+for (let i = 1; i <= NQ; i++) {
+  const q = generateYieldQuestion(i);
+  if (!q) continue;
+  made++;
+  tries += q.tries;
+  asks[q.ask] = (asks[q.ask] ?? 0) + 1;
+  bs.push(q.difficulty.b);
+  for (const o of q.options) if (o.misconception) mis[o.misconception] = (mis[o.misconception] ?? 0) + 1;
+}
+const qMs = (performance.now() - tq) / NQ;
+const nDis = Object.values(mis).reduce((a, b) => a + b, 0);
+bs.sort((a, b) => a - b);
+L.push(`## 5. Sinh câu hỏi bằng E (${NQ.toLocaleString("vi-VN")} hạt giống)`, "");
+L.push(`- Sinh được ${made}/${NQ} câu (${((100 * made) / NQ).toFixed(1)}%), trung bình ${(tries / made).toFixed(2)} lần thử, ${qMs.toFixed(2)} ms / câu.`);
+L.push(
+  `- Dạng câu: ${Object.entries(asks)
+    .map(([k, v]) => `${k} ${v}`)
+    .join(", ")}.`,
+);
+L.push(`- Độ khó tiên nghiệm b: thấp nhất ${bs[0]}, trung vị ${bs[Math.floor(bs.length / 2)]}, cao nhất ${bs[bs.length - 1]}.`, "");
+L.push(`| Phương án nhiễu | Số lần | Tỉ lệ |`, `|---|---|---|`);
+for (const [k, v] of Object.entries(mis).sort((a, b) => b[1] - a[1])) L.push(`| ${k} | ${v} | ${((100 * v) / nDis).toFixed(1)}% |`);
+L.push("");
+L.push(`## 6. Căn cứ còn thiếu`, "");
 L.push(
   `- "Rẽ phải trước rẽ trái" khi hai xe ngược chiều cùng chuyển hướng (câu 496, 517, 534): Luật 36 Điều 15 khoản 3 buộc xe chuyển hướng nhường xe đi ngược chiều – khi CẢ HAI cùng chuyển hướng thì văn bản không phân định.`,
 );

@@ -27,6 +27,14 @@ export function pickOption(c: OfficialCase, sol: Solution): number | null | "nhi
       if (o.groups && orderConsistent(sol, o.groups)) ok.push(i);
       return;
     }
+    if (c.ask === "duoc-di") {
+      const go = c.scene.vehicles
+        .filter((v) => !sol.waiting.some((w) => w.id === v.id))
+        .map((v) => v.id)
+        .sort();
+      if (JSON.stringify([...(o.set ?? [])].sort()) === JSON.stringify(go)) ok.push(i);
+      return;
+    }
     const id = o.vehicle!;
     const hit = c.ask === "di-truoc" ? goesFirst(sol, id) && sol.layers[0].length === 1 : c.ask === "nhuong" ? mustYield(sol, id) : goesLast(sol, id);
     if (hit) ok.push(i);

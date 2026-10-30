@@ -52,6 +52,24 @@ export function armClass(s: Scene, armId: string): ArmClass {
   return null;
 }
 
+/**
+ * Phân loại hai nhánh của một cặp xe. Nhánh KHÔNG có biển mà cắt NGANG (vuông góc) một nhánh có biển thì suy theo ý nghĩa
+ * biển đó: W.208 "Giao nhau với đường ưu tiên" báo đường cắt ngang là đường ưu tiên (QCVN 41 Phụ lục C mục C.8); W.207 /
+ * I.401 trên đường ưu tiên báo đường cắt ngang là đường không ưu tiên (đường nhánh – mục C.7, E.1). Nhánh đối diện (cùng
+ * một con đường) không suy.
+ */
+export function pairClasses(s: Scene, a: Vehicle, b: Vehicle): [ArmClass, ArmClass] {
+  let ca = armClass(s, a.arm);
+  let cb = armClass(s, b.arm);
+  const d = Math.abs(norm180(armOf(s, a.arm).angle - armOf(s, b.arm).angle));
+  if (d >= 45 && d <= 135) {
+    const flip = (c: ArmClass): ArmClass => (c === "uu-tien" ? "khong-uu-tien" : c === "khong-uu-tien" ? "uu-tien" : null);
+    if (ca === null && cb !== "dung-lai") ca = flip(cb);
+    else if (cb === null && ca !== "dung-lai") cb = flip(ca);
+  }
+  return [ca, cb];
+}
+
 /** Nút giao đang điều khiển bằng đèn (có nhánh xanh / vàng / đỏ) – QCVN 41 Điều 8: theo đèn, không theo biển. */
 export function lightsOn(s: Scene): boolean {
   return s.arms.some((a) => a.light === "xanh" || a.light === "vang" || a.light === "do");
@@ -102,8 +120,7 @@ export const RULES: readonly YieldRule[] = [
     text: "{nhuong} đi từ đường không ưu tiên (đường nhánh) nên phải nhường {di} đang đi trên đường ưu tiên (đường chính).",
     decide: (s, a, b) => {
       if (lightsOn(s)) return null;
-      const ca = armClass(s, a.arm);
-      const cb = armClass(s, b.arm);
+      const [ca, cb] = pairClasses(s, a, b);
       const low = (c: ArmClass) => c === "khong-uu-tien" || c === "dung-lai";
       if (ca === "uu-tien" && low(cb)) return "A";
       if (cb === "uu-tien" && low(ca)) return "B";

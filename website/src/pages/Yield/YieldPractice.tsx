@@ -130,7 +130,10 @@ export default function YieldPractice() {
                 </section>
               )}
               <p className="text-xs text-muted">
-                Hình sơ đồ minh hoạ, biển vẽ đơn giản hoá theo QCVN 41:2024. Mã câu: {q.seed} ·{" "}
+                <Link to="/tu-dung-nga-tu" className="underline">
+                  Tự dựng ngã tư
+                </Link>
+                {" · "}Hình sơ đồ minh hoạ, biển vẽ đơn giản hoá theo QCVN 41:2024. Mã câu: {q.seed} ·{" "}
                 <Link to="/minh-bach" className="underline">
                   Tính minh bạch
                 </Link>

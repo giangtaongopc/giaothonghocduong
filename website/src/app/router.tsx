@@ -53,6 +53,8 @@ const SituationPage = lazy(() => import("@/pages/Situations/SituationPage"));
 const SituationsPrint = lazy(() => import("@/pages/Situations/SituationsPrint"));
 const ScenarioPlay = lazy(() => import("@/pages/Scenario/ScenarioPlay"));
 const YieldPractice = lazy(() => import("@/pages/Yield/YieldPractice"));
+const YieldBuilderPage = lazy(() => import("@/pages/Yield/YieldBuilderPage"));
+const AdminYieldScenes = lazy(() => import("@/pages/Admin/YieldScenes"));
 function SituationShortLink() {
   const { id } = useParams();
   return <Navigate to={`/tinh-huong/${id ?? ""}`} replace />;
@@ -160,6 +162,14 @@ export const router = createBrowserRouter([
             ),
           },
           {
+            path: "nga-tu-tu-dung",
+            element: (
+              <Aal2Gate title="Tự dựng ngã tư">
+                <AdminYieldScenes />
+              </Aal2Gate>
+            ),
+          },
+          {
             path: "mau-tinh-huong",
             element: (
               <Aal2Gate title="Mẫu tình huống">
@@ -256,6 +266,7 @@ export const router = createBrowserRouter([
           { path: "tinh-huong-bien-doi", element: <ScenarioPlay /> },
           // Xe nào đi trước (Thuật toán E): máy sinh nút giao, máy suy luận theo luật – luyện tập
           { path: "nhuong-duong", element: <YieldPractice /> },
+          { path: "tu-dung-nga-tu", element: <YieldBuilderPage /> },
           { path: "*", element: <NotFound /> },
         ],
       },

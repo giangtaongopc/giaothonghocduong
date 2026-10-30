@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   UserCog,
   Users,
+  Waypoints,
   type LucideIcon,
 } from "lucide-react";
 import type { AdminPerm, Role } from "@/lib/api";
@@ -58,6 +59,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { to: "/admin/kho-de", label: "Kho đề thi đấu", icon: Library, any: ["contest_bank", "contest_review"] },
   { to: "/admin/kho-can-cu", label: "Kho căn cứ pháp lý", icon: Scale, any: ["legal", "contest_bank", "contest_review"] },
   { to: "/admin/mau-tinh-huong", label: "Mẫu tình huống", icon: Shuffle, any: ["contest_bank", "contest_review"] },
+  { to: "/admin/nga-tu-tu-dung", label: "Tự dựng ngã tư", icon: Waypoints, any: ["contest_bank"] },
   { to: "/admin/nguoi-dung", label: "Người dùng", icon: Users, any: ["users"] },
   { to: "/admin/thong-ke", label: "Thống kê Chơi nhanh", icon: ChartLine, any: ["stats"] },
   { to: "/admin/nhat-ky", label: "Nhật ký hệ thống", icon: ScrollText, any: ["audit_log"] },
