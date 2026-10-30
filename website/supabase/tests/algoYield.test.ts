@@ -8,7 +8,9 @@ import { evaluateAll, evaluateCase } from "../functions/_shared/algo/yield/evalu
 import { rotateScene, sampleYieldScene } from "../functions/_shared/algo/yield/generate";
 import { activeRules, RULES } from "../functions/_shared/algo/yield/rules";
 import { conflict, isOnRight, moveOf, validateScene, type Scene } from "../functions/_shared/algo/yield/scene";
-import { solve } from "../functions/_shared/algo/yield/solve";
+import { orderConsistent, solve } from "../functions/_shared/algo/yield/solve";
+import { generateYieldQuestion, publicYieldQuestion } from "../functions/_shared/algo/yield/question";
+import { misconceptionByCode, MISCONCEPTIONS } from "../functions/_shared/algo/yield/misconceptions";
 
 /** Kết quả đã chốt với bảng quy tắc CÓ CĂN CỨ (30/10/2026) – đổi quy tắc / mô tả mà kết quả đổi thì test đỏ để xem lại. */
 const KNOWN_MISMATCH: Record<number, string> = {
@@ -210,4 +212,55 @@ describe("Thuật toán E – kiểm tra ngẫu nhiên diện rộng", () => {
     expect(solve(sampleYieldScene(123))).toEqual(again);
     for (const k of Object.keys(stat)) expect(stat[k].n).toBeGreaterThan(100);
   }, 120_000);
+});
+
+describe("Thuật toán E – sinh câu hỏi + đáp án nhiễu theo hiểu sai (GĐ4)", () => {
+  it("cùng hạt giống ra cùng câu; đáp án đúng = lời giải của E; mỗi phương án nhiễu khác đáp án và KHÔNG vô tình cũng đúng", () => {
+    let made = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      const q = generateYieldQuestion(seed);
+      if (!q) continue;
+      made++;
+      expect(JSON.stringify(generateYieldQuestion(seed))).toBe(JSON.stringify(q));
+      const sol = solve(q.scene);
+      expect(sol.status).toBe("ok");
+      expect(q.options.filter((o) => o.misconception === null)).toHaveLength(1);
+      expect(q.options[q.answer].misconception).toBeNull();
+      expect(new Set(q.options.map((o) => o.text)).size).toBe(q.options.length);
+      for (const o of q.options) {
+        if (o.misconception === null) continue;
+        if (q.ask === "thu-tu") expect(orderConsistent(sol, o.groups!)).toBe(false);
+        if (q.ask === "di-truoc") expect(o.vehicle).not.toBe(q.options[q.answer].vehicle);
+      }
+      // phương án nhiễu gắn mã hiểu sai thì đúng là kết quả của bảng lỗi đó
+      for (const o of q.options) {
+        const m = o.misconception && o.misconception !== "nhieu-thuong" ? misconceptionByCode(o.misconception) : null;
+        if (!m || q.ask !== "thu-tu") continue;
+        expect(solve(q.scene, m.options()).layers).toEqual(o.groups);
+      }
+      expect(q.basis.length).toBeGreaterThan(0);
+    }
+    expect(made).toBeGreaterThanOrEqual(396);
+  }, 120_000);
+
+  it("bản gửi xuống máy học sinh (xếp hạng) không có đáp án, mã hiểu sai, lời giải", () => {
+    const q = generateYieldQuestion(42)!;
+    const pub = JSON.stringify(publicYieldQuestion(q));
+    expect(pub).not.toContain("misconception");
+    expect(pub).not.toContain("answer");
+    expect(pub).not.toContain("proof");
+    expect(pub).not.toContain("HS-");
+  });
+
+  it("mọi bảng hiểu sai chạy được và cho ra thứ tự KHÁC lời giải đúng ở ít nhất một câu chính thức hoặc cảnh ngẫu nhiên", () => {
+    const scenes = [...CHUONG6.map((c) => c.scene), ...Array.from({ length: 300 }, (_, i) => sampleYieldScene(i + 9000))];
+    for (const m of MISCONCEPTIONS) {
+      const differs = scenes.some((s) => {
+        const a = solve(s);
+        const b = solve(s, m.options());
+        return a.status === "ok" && b.status === "ok" && JSON.stringify(a.layers) !== JSON.stringify(b.layers);
+      });
+      expect(differs, m.code).toBe(true);
+    }
+  });
 });

@@ -238,7 +238,8 @@ function sideOfOfficer(facing: number, armAngle: number): "truoc" | "sau" | "tra
   return d > 0 ? "trai" : "phai";
 }
 
-export function waiting(s: Scene, v: Vehicle): Wait | null {
+/** `ignoreLights`: hiểu sai "bỏ qua đèn"; `emergencyObeysLights`: hiểu sai "xe ưu tiên cũng phải chờ đèn" (đáp án nhiễu). */
+export function waiting(s: Scene, v: Vehicle, mis: { ignoreLights?: boolean; emergencyObeysLights?: boolean } = {}): Wait | null {
   if (s.officer) {
     const o = s.officer;
     let stop = false;
@@ -252,7 +253,8 @@ export function waiting(s: Scene, v: Vehicle): Wait | null {
     return null; // có người điều khiển: theo hiệu lệnh, không xét đèn (Điều 11 khoản 2)
   }
   const light: Light | undefined = armOf(s, v.arm).light;
-  if (exemptFromLights(v)) return null;
+  if (mis.ignoreLights) return null;
+  if (exemptFromLights(v) && !mis.emergencyObeysLights) return null;
   if (light === "do") return { id: v.id, code: "DEN-DO", text: `${v.label} gặp đèn đỏ – cấm đi, phải dừng trước vạch dừng.`, basis: LIGHT_BASIS };
   if (light === "vang") return { id: v.id, code: "DEN-VANG", text: `${v.label} gặp đèn vàng – phải dừng lại trước vạch dừng.`, basis: LIGHT_BASIS };
   return null;

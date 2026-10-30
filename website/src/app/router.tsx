@@ -52,6 +52,7 @@ const SituationsHome = lazy(() => import("@/pages/Situations/SituationsHome"));
 const SituationPage = lazy(() => import("@/pages/Situations/SituationPage"));
 const SituationsPrint = lazy(() => import("@/pages/Situations/SituationsPrint"));
 const ScenarioPlay = lazy(() => import("@/pages/Scenario/ScenarioPlay"));
+const YieldPractice = lazy(() => import("@/pages/Yield/YieldPractice"));
 function SituationShortLink() {
   const { id } = useParams();
   return <Navigate to={`/tinh-huong/${id ?? ""}`} replace />;
@@ -253,6 +254,8 @@ export const router = createBrowserRouter([
           { path: "th/:id", element: <SituationShortLink /> },
           // Tình huống biến đổi (Thuật toán A): máy sinh cảnh mới từ mẫu đã duyệt – luyện tập + xếp hạng
           { path: "tinh-huong-bien-doi", element: <ScenarioPlay /> },
+          // Xe nào đi trước (Thuật toán E): máy sinh nút giao, máy suy luận theo luật – luyện tập
+          { path: "nhuong-duong", element: <YieldPractice /> },
           { path: "*", element: <NotFound /> },
         ],
       },

@@ -5,6 +5,8 @@
 import { hashHex, rngFor, sequenceDigest } from "./prng.ts";
 import { canonicalJson, publicScene, sampleVariant } from "./scenario.ts";
 import { TEMPLATES } from "./templates/index.ts";
+import { generateYieldQuestion, YIELD_QUESTION_VERSION } from "./yield/question.ts";
+import { RULESET_VERSION } from "./yield/rules.ts";
 
 export const GOLDEN_SEEDS = 200;
 
@@ -33,6 +35,10 @@ export function goldenDigests(): Record<string, string> {
     out[`mau:${t.id}@${t.version}`] = hashHex(all.join("\n"));
     out[`canh:${t.id}@${t.version}`] = hashHex(scenes.join("\n"));
   }
+  // Thuật toán E: câu hỏi nhường đường (cảnh, đáp án, phương án nhiễu, lời giải), hạt giống 1…GOLDEN_SEEDS
+  const qs: string[] = [];
+  for (let seed = 1; seed <= GOLDEN_SEEDS; seed++) qs.push(canonicalJson(generateYieldQuestion(seed)));
+  out[`nhuong-duong@${YIELD_QUESTION_VERSION}/${RULESET_VERSION}`] = hashHex(qs.join(String.fromCharCode(10)));
   return out;
 }
 

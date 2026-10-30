@@ -1,0 +1,144 @@
+// Trang "Xe nào đi trước?" (Thuật toán E – luyện tập): máy sinh nút giao + xe từ hạt giống, máy suy luận theo Luật 36 và
+// QCVN 41 (chỉ giữ cảnh luật xác định được đáp án), phương án nhiễu theo hiểu sai phổ biến. Chọn xong: đúng / sai, chỗ hiểu
+// sai, lời giải từng bước kèm căn cứ. Luyện tập: trình duyệt tự sinh, tự chấm (chấp nhận đáp án nằm ở máy học sinh).
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { CheckCircle2, Scale, Shuffle, XCircle } from "lucide-react";
+import { generateYieldQuestion, type YieldQuestion } from "../../../supabase/functions/_shared/algo/yield/question.ts";
+import { misconceptionByCode } from "../../../supabase/functions/_shared/algo/yield/misconceptions.ts";
+import { Button, Container, PageHeader, Spinner } from "@/components/ui";
+import { LAW36, type LawKey } from "@/content/law36";
+import { QCVN41, type SignCode } from "@/signs/qcvn41";
+import { YieldDiagram } from "@/yield/YieldDiagram";
+
+function randomSeed(): number {
+  const a = new Uint32Array(1);
+  crypto.getRandomValues(a);
+  return a[0];
+}
+
+function BasisList({ q }: { q: YieldQuestion }) {
+  return (
+    <ul className="grid gap-2 text-sm">
+      {q.basis.map((b) => {
+        const law = b.doc === "LUAT36" ? LAW36[b.ref as LawKey] : null;
+        const sign = b.doc === "QCVN41" ? QCVN41[b.ref as SignCode] : null;
+        return (
+          <li key={`${b.doc}:${b.ref}`}>
+            <details>
+              <summary className="cursor-pointer font-bold">
+                <Scale className="mr-1 inline size-4" aria-hidden />
+                {b.label}
+              </summary>
+              {law && <blockquote className="mt-1 border-l-4 border-primary pl-2 italic text-muted">{law.lines.join(" ")}</blockquote>}
+              {sign && (
+                <blockquote className="mt-1 border-l-4 border-primary pl-2 italic text-muted">
+                  {sign.name}
+                  {"meaning" in sign && sign.meaning ? ` – ${sign.meaning.join(" ")}` : ""}
+                </blockquote>
+              )}
+            </details>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export default function YieldPractice() {
+  const [seed, setSeed] = useState<number | null>(null);
+  const [q, setQ] = useState<YieldQuestion | null>(null);
+  const [pick, setPick] = useState<number | null>(null);
+  const [score, setScore] = useState({ right: 0, total: 0 });
+
+  useEffect(() => setSeed(randomSeed()), []);
+  useEffect(() => {
+    if (seed === null) return;
+    setPick(null);
+    setQ(generateYieldQuestion(seed));
+  }, [seed]);
+
+  const choose = (i: number) => {
+    if (pick !== null || !q) return;
+    setPick(i);
+    setScore((s) => ({ right: s.right + (i === q.answer ? 1 : 0), total: s.total + 1 }));
+  };
+
+  const wrong = q && pick !== null && pick !== q.answer ? misconceptionByCode(q.options[pick].misconception ?? "") : undefined;
+  return (
+    <>
+      <PageHeader
+        eyebrow="Luyện tập nhường đường"
+        title="Xe nào đi trước?"
+        intro="Mỗi lần là một nút giao mới do máy sinh. Máy giải theo Luật Trật tự, an toàn giao thông đường bộ 2024 và QCVN 41:2024 – chỉ đưa ra những cảnh luật xác định được đáp án."
+      />
+      <Container className="py-6">
+        {!q ? (
+          <Spinner label="Đang dựng nút giao…" />
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
+            <div className="mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-white">
+              <YieldDiagram scene={q.scene} className="aspect-square w-full" />
+            </div>
+            <div className="grid content-start gap-3">
+              <p className="text-sm text-muted">
+                Đã làm {score.total} câu · đúng {score.right}
+              </p>
+              <p className="text-lg font-bold">{q.question}</p>
+              <div className="grid gap-2">
+                {q.options.map((o, i) => {
+                  const state = pick === null ? "" : i === q.answer ? "border-safe bg-safe-soft" : i === pick ? "border-danger bg-danger-soft" : "opacity-60";
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      disabled={pick !== null}
+                      onClick={() => choose(i)}
+                      className={`min-h-11 rounded-2xl border-2 border-line bg-white p-3 text-left font-semibold ${state}`}
+                    >
+                      <span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-ink text-xs text-white">{String.fromCharCode(65 + i)}</span>
+                      {o.text}
+                    </button>
+                  );
+                })}
+              </div>
+              {pick !== null && (
+                <section className="grid gap-2 rounded-2xl border border-line bg-cream p-3" aria-live="polite">
+                  {pick === q.answer ? (
+                    <p className="flex items-center gap-2 font-extrabold text-safe-ink">
+                      <CheckCircle2 className="size-5" aria-hidden /> Chính xác!
+                    </p>
+                  ) : (
+                    <>
+                      <p className="flex items-center gap-2 font-extrabold text-danger-ink">
+                        <XCircle className="size-5" aria-hidden /> Chưa đúng{wrong ? ` – hiểu sai: "${wrong.name}"` : ""}.
+                      </p>
+                      {wrong && <p>{wrong.fix}</p>}
+                    </>
+                  )}
+                  <p className="font-bold">Lời giải từng bước</p>
+                  <ol className="list-decimal pl-5 text-sm">
+                    {q.proof.map((p, i) => (
+                      <li key={i}>{p}</li>
+                    ))}
+                  </ol>
+                  <p className="font-bold">Căn cứ</p>
+                  <BasisList q={q} />
+                  <Button onClick={() => setSeed(randomSeed())}>
+                    <Shuffle className="size-4" aria-hidden /> Câu khác
+                  </Button>
+                </section>
+              )}
+              <p className="text-xs text-muted">
+                Hình sơ đồ minh hoạ, biển vẽ đơn giản hoá theo QCVN 41:2024. Mã câu: {q.seed} ·{" "}
+                <Link to="/minh-bach" className="underline">
+                  Tính minh bạch
+                </Link>
+              </p>
+            </div>
+          </div>
+        )}
+      </Container>
+    </>
+  );
+}

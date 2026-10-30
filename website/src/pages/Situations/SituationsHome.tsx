@@ -58,6 +58,18 @@ export default function SituationsHome() {
             <Shuffle className="size-5" aria-hidden /> Chơi cảnh ngẫu nhiên
           </Button>
         </section>
+        <section className="card flex flex-wrap items-center justify-between gap-3 p-5" aria-label="Xe nào đi trước">
+          <div>
+            <h2 className="text-xl">Xe nào đi trước?</h2>
+            <p className="text-muted">
+              Ngã ba, ngã tư, vòng xuyến có biển, đèn, xe ưu tiên – máy sinh nút giao mới và giải theo Luật 36/2024 + QCVN 41:2024, có lời giải từng bước kèm
+              căn cứ.
+            </p>
+          </div>
+          <LinkButton to="/nhuong-duong">
+            <Play className="size-5" aria-hidden /> Luyện nhường đường
+          </LinkButton>
+        </section>
         {user && mine.size > 0 && (
           <p className="rounded-2xl bg-safe-soft px-4 py-3 font-bold text-safe-ink">
             Em đã xử lý đúng {done}/{total} tình huống. Làm lại những tình huống chưa có dấu ✓ nhé!

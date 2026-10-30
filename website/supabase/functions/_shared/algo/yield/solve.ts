@@ -45,6 +45,9 @@ export interface Solution {
 export interface SolveOptions {
   enable?: readonly string[];
   disable?: readonly string[];
+  /** Hiểu sai ở pha tín hiệu (chỉ dùng sinh đáp án nhiễu). */
+  ignoreLights?: boolean;
+  emergencyObeysLights?: boolean;
   /** Thay bảng quy tắc (kiểm tra đột biến / đáp án nhiễu theo hiểu sai). */
   rules?: readonly YieldRule[];
 }
@@ -71,7 +74,7 @@ export function solve(scene: Scene, opts: SolveOptions = {}): Solution {
   const waits: Wait[] = [];
   const moving: Vehicle[] = [];
   for (const v of scene.vehicles) {
-    const w = waiting(scene, v);
+    const w = waiting(scene, v, opts);
     if (w) waits.push(w);
     else moving.push(v);
   }

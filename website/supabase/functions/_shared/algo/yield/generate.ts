@@ -65,8 +65,10 @@ export function sampleYieldScene(seed: Seed, opt: GenOptions = {}): Scene {
   const n = (opt.minVehicles ?? 2) + rv.int((opt.maxVehicles ?? 5) - (opt.minVehicles ?? 2) + 1);
   const vehicles: Vehicle[] = [];
   const usedArms = new Map<string, number>();
+  // chia xe ra các nhánh khác nhau trước (câu hỏi có nhiều hướng), hết nhánh mới xếp hàng chờ
+  const armOrder = rv.shuffle(arms);
   for (let i = 0; i < n; i++) {
-    const arm = rv.pick(arms);
+    const arm = armOrder[i % armOrder.length];
     const q = usedArms.get(arm.id) ?? 0;
     usedArms.set(arm.id, q + 1);
     let k: VehicleKind;
