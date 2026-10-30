@@ -4,7 +4,7 @@
 // Các bảng lỗi chỉ dùng để SINH NHIỄU – không bao giờ dùng để chấm đúng.
 
 import { activeRules, type YieldRule } from "./rules.ts";
-import type { VehicleKind } from "./scene.ts";
+import { moveOf, type VehicleKind } from "./scene.ts";
 import type { SolveOptions } from "./solve.ts";
 
 export interface Misconception {
@@ -47,6 +47,26 @@ const bigFirst: YieldRule = {
     return d > 0 ? "A" : d < 0 ? "B" : null;
   },
 };
+
+/** Hiểu sai "xe nhỏ đi trước" (xe máy, xe đạp luồn lách đi trước). */
+const smallFirst: YieldRule = { ...bigFirst, code: "HS-XE-NHO", name: "(Hiểu sai) Xe nhỏ đi trước", decide: (s, a, b) => bigFirst.decide(s, b, a) };
+
+/** Hiểu sai theo hướng đi, đặt ngay dưới xe ưu tiên: hướng có hạng thấp hơn đi trước. */
+const byMove = (code: string, name: string, rank: Record<string, number>): YieldRule => ({
+  code,
+  tier: 3,
+  name,
+  status: "de-xuat",
+  basis: [],
+  text: "",
+  decide: (s, a, b) => {
+    const d = (rank[moveOf(s, a)] ?? 9) - (rank[moveOf(s, b)] ?? 9);
+    return d < 0 ? "A" : d > 0 ? "B" : null;
+  },
+});
+const straightFirst = byMove("HS-DI-THANG", "(Hiểu sai) Xe đi thẳng luôn đi trước", { thang: 0, phai: 1, trai: 1, "quay-dau": 1 });
+const rightFirst = byMove("HS-RE-PHAI", "(Hiểu sai) Xe rẽ phải luôn đi trước", { phai: 0, thang: 1, trai: 1, "quay-dau": 1 });
+const withTier3 = (r: YieldRule) => [...activeRules().filter((x) => x.tier <= 2), r, ...activeRules().filter((x) => x.tier > 2)];
 
 export const MISCONCEPTIONS: readonly Misconception[] = [
   {
@@ -101,7 +121,25 @@ export const MISCONCEPTIONS: readonly Misconception[] = [
     code: "HS-XE-TO",
     name: "Xe to đi trước",
     fix: "Luật không cho xe to hơn quyền đi trước: thứ tự do xe ưu tiên, đèn, biển, đường ưu tiên, bên phải, hướng đi quyết định.",
-    options: () => ({ rules: [...activeRules().filter((r) => r.tier <= 2), bigFirst, ...activeRules().filter((r) => r.tier > 2)] }),
+    options: () => ({ rules: withTier3(bigFirst) }),
+  },
+  {
+    code: "HS-XE-NHO",
+    name: "Xe nhỏ (xe máy, xe đạp) đi trước",
+    fix: "Xe máy, xe đạp không được ưu tiên vì xe nhỏ, dễ luồn lách: vẫn theo thứ tự xe ưu tiên, đèn, biển, đường ưu tiên, bên phải, hướng đi.",
+    options: () => ({ rules: withTier3(smallFirst) }),
+  },
+  {
+    code: "HS-DI-THANG",
+    name: "Xe đi thẳng luôn đi trước",
+    fix: "Đi thẳng chỉ được trước xe CHUYỂN HƯỚNG đi ngược chiều. Với xe ở nhánh khác, xét biển, đường ưu tiên, bên phải trước – xe đi thẳng vẫn có thể phải nhường.",
+    options: () => ({ rules: withTier3(straightFirst) }),
+  },
+  {
+    code: "HS-RE-PHAI",
+    name: "Xe rẽ phải luôn đi trước",
+    fix: "Luật không cho xe rẽ phải quyền đi trước: khi chuyển hướng phải nhường xe đi ngược chiều, người đi bộ, xe thô sơ; vẫn phải theo biển, đường ưu tiên, bên phải.",
+    options: () => ({ rules: withTier3(rightFirst) }),
   },
 ];
 

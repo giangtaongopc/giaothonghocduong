@@ -121,7 +121,8 @@ export const RULES: readonly YieldRule[] = [
     decide: (s, a, b) => {
       if (lightsOn(s)) return null;
       const [ca, cb] = pairClasses(s, a, b);
-      const low = (c: ArmClass) => c === "khong-uu-tien" || c === "dung-lai";
+      // nhánh có biển R.122 do quy tắc BIEN-DUNG-LAI phân định (căn cứ đúng biển R.122, không ghi W.208)
+      const low = (c: ArmClass) => c === "khong-uu-tien";
       if (ca === "uu-tien" && low(cb)) return "A";
       if (cb === "uu-tien" && low(ca)) return "B";
       return null;

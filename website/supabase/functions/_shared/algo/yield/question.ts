@@ -11,7 +11,8 @@ import type { Scene } from "./scene.ts";
 import { orderConsistent, solve, type Solution } from "./solve.ts";
 
 /** Phiên bản cách sinh câu E (đổi cách lấy mẫu / phương án thì tăng). */
-export const YIELD_QUESTION_VERSION = 1;
+// v2 (30/10/2026): biển R.122 ghi đúng căn cứ, thêm 3 hiểu sai – câu v1 trong kho không còn dựng lại khớp mã băm.
+export const YIELD_QUESTION_VERSION = 2;
 
 export type YieldAsk = "thu-tu" | "di-truoc" | "duoc-di";
 
