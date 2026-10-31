@@ -107,11 +107,7 @@ function NavGroup({ label, items }: { label: string; items: NavItem[] }) {
 function Logo() {
   return (
     <Link to="/" className="flex shrink-0 items-center gap-2 rounded-lg font-extrabold" aria-label={`${SITE.name} – Trang chủ`}>
-      <svg viewBox="0 0 64 64" className="size-9" aria-hidden>
-        <path d="M32 5 60 55H4Z" fill="#fff" stroke="#1F2A44" strokeWidth="5" strokeLinejoin="round" />
-        <circle cx="32" cy="38" r="9" fill="#FFC20E" stroke="#1F2A44" strokeWidth="4" />
-        <circle cx="32" cy="38" r="3.5" fill="#1F2A44" />
-      </svg>
+      <img src="/logo-96.png" alt="" width={36} height={36} className="size-9" />
       <span className="max-w-[5rem] text-sm leading-tight sm:max-w-none sm:whitespace-nowrap sm:text-lg sm:leading-none">{SITE.name}</span>
     </Link>
   );
@@ -178,6 +174,17 @@ export function Layout() {
 
   useEffect(() => {
     setMenuOpen(false);
+  }, [pathname]);
+
+  // Mỗi trang một địa chỉ chuẩn (canonical) để Google lập chỉ mục riêng, không gộp hết về trang chủ
+  useEffect(() => {
+    let link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!link) {
+      link = document.createElement("link");
+      link.rel = "canonical";
+      document.head.appendChild(link);
+    }
+    link.href = `https://giaothonghocduong.com${pathname === "/" ? "/" : pathname.replace(/\/+$/, "")}`;
   }, [pathname]);
 
   // Học sinh mới được cấp tài khoản: phải đổi mật khẩu + đặt biệt danh trước khi dùng web
