@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useMatch } from "react-router";
 import {
   Bike,
@@ -19,6 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { SITE } from "@/lib/site";
+import { DEFAULT_META, normPath, setDocumentMeta, STATIC_META } from "@/seo/meta";
 import { isDemoMode } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { isStaffRole } from "@/lib/api";
@@ -174,6 +175,12 @@ export function Layout() {
 
   useEffect(() => {
     setMenuOpen(false);
+  }, [pathname]);
+
+  // Tiêu đề + mô tả mặc định theo đường dẫn; trang có nội dung riêng (bài học, điểm mù, tình huống) đặt lại trong
+  // useEffect của trang – chạy sau useLayoutEffect này nên không bị ghi đè.
+  useLayoutEffect(() => {
+    setDocumentMeta(STATIC_META[normPath(pathname)] ?? DEFAULT_META);
   }, [pathname]);
 
   // Mỗi trang một địa chỉ chuẩn (canonical) để Google lập chỉ mục riêng, không gộp hết về trang chủ
@@ -373,6 +380,11 @@ function Footer() {
             <li>
               <Link className="underline-offset-4 hover:underline" to="/dieu-khoan">
                 Điều khoản sử dụng
+              </Link>
+            </li>
+            <li>
+              <Link className="underline-offset-4 hover:underline" to="/hoi-dap">
+                Hỏi – đáp an toàn giao thông
               </Link>
             </li>
             <li>

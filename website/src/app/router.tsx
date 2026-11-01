@@ -48,6 +48,7 @@ const QuickHost = lazy(() => import("@/pages/Quick/QuickHost"));
 const ParentConsent = lazy(() => import("@/pages/ParentConsent"));
 const Credits = lazy(() => import("@/pages/Credits"));
 const Transparency = lazy(() => import("@/pages/Transparency"));
+const Faq = lazy(() => import("@/pages/Faq"));
 const SituationsHome = lazy(() => import("@/pages/Situations/SituationsHome"));
 const SituationPage = lazy(() => import("@/pages/Situations/SituationPage"));
 const SituationsPrint = lazy(() => import("@/pages/Situations/SituationsPrint"));
@@ -257,6 +258,7 @@ export const router = createBrowserRouter([
           { path: "phu-huynh", element: <ParentConsent /> },
           { path: "nguon", element: <Credits /> },
           { path: "minh-bach", element: <Transparency /> },
+          { path: "hoi-dap", element: <Faq /> },
           // Tình huống trên đường đến trường (cuộc thi "Học đường – Học từ đường"): danh mục, in thẻ QR, từng tình huống
           { path: "tinh-huong", element: <SituationsHome /> },
           { path: "tinh-huong/in", element: <SituationsPrint /> },

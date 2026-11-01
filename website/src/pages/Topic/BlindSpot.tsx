@@ -8,6 +8,7 @@ import { BIG_VEHICLE_IDS, isBigVehicleId, type BigVehicleId } from "@/game/logic
 import type { ZoneId } from "@/game/logic/blindZone";
 import { GOLDEN_RULES, RULES_SOURCE } from "@/content/goldenRules";
 import { LAW36 } from "@/content/law36";
+import { setDocumentMeta, vehicleMeta } from "@/seo/meta";
 import { GENERAL_LAWS, storyPath, TOPIC_SOURCES, VEHICLE_CONTENT, type LawPoint, type VehicleContent } from "@/content/vehicleBlindSpots";
 import { FlipCard } from "@/components/FlipCard";
 import { FrontZoneExplainer } from "@/components/FrontZoneExplainer";
@@ -45,7 +46,19 @@ function storyTexts(c: VehicleContent): StepText[] {
   ];
 }
 
-function StepCard({ text, className = "", action, collapsed = false, id }: { text: StepText; className?: string; action?: ReactNode; collapsed?: boolean; id?: string }) {
+function StepCard({
+  text,
+  className = "",
+  action,
+  collapsed = false,
+  id,
+}: {
+  text: StepText;
+  className?: string;
+  action?: ReactNode;
+  collapsed?: boolean;
+  id?: string;
+}) {
   return (
     <article
       id={id}
@@ -54,7 +67,12 @@ function StepCard({ text, className = "", action, collapsed = false, id }: { tex
       } ${collapsed ? "max-h-12 rounded-full p-0" : "rounded-[var(--radius-card)] p-4 sm:p-5 md:p-6"} ${className}`}
     >
       <div className="flex items-center justify-between gap-2">
-        <p aria-hidden={collapsed} className={`text-xs font-bold uppercase tracking-wide text-muted transition-opacity sm:text-sm ${collapsed ? "opacity-0" : ""}`}>{text.eyebrow}</p>
+        <p
+          aria-hidden={collapsed}
+          className={`text-xs font-bold uppercase tracking-wide text-muted transition-opacity sm:text-sm ${collapsed ? "opacity-0" : ""}`}
+        >
+          {text.eyebrow}
+        </p>
         {action}
       </div>
       <div aria-hidden={collapsed} className={`transition-opacity ${collapsed ? "pointer-events-none opacity-0" : ""}`}>
@@ -91,6 +109,10 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
   const refs = useRef<(HTMLDivElement | null)[]>([]);
   const story = useRef<HTMLElement>(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    setDocumentMeta(vehicleMeta(content));
+  }, [content]);
 
   // Đổi xe → bắt đầu lại từ bước đầu
   if (shown !== id) {
@@ -142,7 +164,8 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
           <p className="mb-2 text-sm font-bold uppercase tracking-wide text-muted">Phần 3 · Chuyên đề</p>
           <h1 className="text-3xl md:text-5xl">Điểm mù là gì?</h1>
           <p className="mt-3 max-w-2xl text-lg text-muted">
-            Điểm mù là vùng quanh xe mà tài xế không nhìn thấy, kể cả khi đã nhìn gương. Chọn một loại xe, rồi cuộn xuống để camera bay quanh xe và lần lượt bật từng vùng mù.
+            Điểm mù là vùng quanh xe mà tài xế không nhìn thấy, kể cả khi đã nhìn gương. Chọn một loại xe, rồi cuộn xuống để camera bay quanh xe và lần lượt bật
+            từng vùng mù.
           </p>
           <nav aria-label="Chọn loại xe" className="mt-6">
             <ul className="grid grid-cols-3 gap-2 lg:grid-cols-6">

@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Eye, Map as MapIcon, Play, QrCode, RotateCcw, Sc
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { prefersReducedMotion } from "@/lib/webgl";
 import { LAW36 } from "@/content/law36";
+import { setDocumentMeta, situationMeta } from "@/seo/meta";
 import { APPENDIX, QCVN41, SIGN_SOURCE } from "@/signs/qcvn41";
 import { SignIcon } from "@/signs/SignIcon";
 import { nextIn, useSituations } from "@/situations/content";
@@ -150,8 +151,8 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
   const [save, setSave] = useState<SitSaveState | null>(null);
 
   useEffect(() => {
-    document.title = `${s.title} – Tình huống trên đường`;
-  }, [s.title]);
+    setDocumentMeta(situationMeta(s));
+  }, [s]);
 
   function start() {
     clock.current.t = 0;

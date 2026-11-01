@@ -1,0 +1,97 @@
+// Tiêu đề + mô tả từng trang: dùng chung cho trình duyệt (đổi document.title khi chuyển trang) và bước build xuất sẵn
+// HTML cho máy tìm kiếm / công cụ AI (scripts/prerender.mjs). Tên "Thoát Điểm Mù" đứng đầu để AI không nhầm với trang
+// khác có tên miền gần giống.
+
+export const SITE_URL = "https://giaothonghocduong.com";
+const BRAND = "Thoát Điểm Mù";
+
+export interface PageMeta {
+  title: string;
+  description: string;
+}
+
+export const DEFAULT_META: PageMeta = {
+  title: `${BRAND} – Đi học an toàn`,
+  description: `${BRAND} (giaothonghocduong.com) – website miễn phí giúp học sinh hiểu luật giao thông và điểm mù của xe lớn qua bài học ngắn, tình huống 3D và trò chơi.`,
+};
+
+const t = (s: string) => `${s} | ${BRAND}`;
+
+/** Trang có đường dẫn cố định. */
+export const STATIC_META: Readonly<Record<string, PageMeta>> = {
+  "/": DEFAULT_META,
+  "/kien-thuc": {
+    title: t("6 bài kiến thức an toàn giao thông cho học sinh"),
+    description:
+      "Biển báo quanh trường, xe đạp điện, mũ bảo hiểm, đi đúng làn, qua giao lộ, điểm mù xe lớn – mỗi bài khoảng 3 phút, có câu hỏi ôn tập và căn cứ luật.",
+  },
+  "/hoi-dap": {
+    title: t("Hỏi – đáp an toàn giao thông, điểm mù xe lớn"),
+    description:
+      "Điểm mù xe tải ở đâu, dừng đèn đỏ cạnh xe lớn đứng chỗ nào, xe đạp điện đi làn nào, nhường đường ở vòng xuyến… – trả lời ngắn, kèm nguyên văn Luật 36/2024/QH15.",
+  },
+  "/tinh-huong": {
+    title: t("Tình huống trên đường đến trường – luyện xử lý 60 giây"),
+    description: "Các tình huống 3D trên đường đến trường: xem cảnh, dừng đúng lúc nguy hiểm, chọn cách xử lý và thấy hậu quả, kèm giải thích và căn cứ luật.",
+  },
+  "/tinh-huong-bien-doi": {
+    title: t("Tình huống biến đổi – mỗi lần chơi một cảnh mới"),
+    description: "Máy tự sinh cảnh mới từ các tình huống đã duyệt: đổi xe, tốc độ, vị trí nhưng giữ nguyên bài học, có bảng xếp hạng.",
+  },
+  "/nhuong-duong": {
+    title: t("Xe nào đi trước? Luyện nhường đường theo luật"),
+    description: "Máy tự sinh ngã ba, ngã tư, vòng xuyến có biển, đèn, xe ưu tiên và tự giải theo Luật 36/2024/QH15, lời giải từng bước có căn cứ.",
+  },
+  "/tu-dung-nga-tu": {
+    title: t("Tự dựng ngã tư – đặt xe, chọn đèn, xem lời giải"),
+    description: "Tự đặt xe vào ngã tư, chọn đèn tín hiệu chạy theo chu kỳ, đèn mũi tên hoặc biển ưu tiên; lời giải xe nào đi trước tự cập nhật theo màu đèn.",
+  },
+  "/sa-hinh-a1": {
+    title: t("Thi thử sa hình A1 mô phỏng 3D"),
+    description: "Chạy thử 4 bài sa hình hạng A1 (hình số 8, đường thẳng, vạch cản, gồ ghề) trên điện thoại, bàn phím hoặc tay cầm game, chấm 100 điểm.",
+  },
+  "/choi": { title: t("Bản đồ màn chơi 3D"), description: "Các màn chơi 3D trên đường đến trường: nhận ra điểm mù, chọn chỗ dừng an toàn, nhận huy hiệu." },
+  "/choi-nhanh": {
+    title: t("Chơi nhanh – thi cả lớp bằng mã 6 số"),
+    description: "Thầy cô tạo phòng, học sinh vào bằng mã 6 chữ số, chơi câu hỏi an toàn giao thông theo đội, chiếu kết quả lên máy chiếu.",
+  },
+  "/xep-hang": { title: t("Bảng xếp hạng"), description: "Bảng xếp hạng theo ngày, tuần, tháng, theo trường và lớp của người chơi Thoát Điểm Mù." },
+  "/tra-cuu": { title: t("Tra cứu chứng nhận"), description: "Tra cứu chứng nhận hoàn thành do Thoát Điểm Mù cấp bằng mã chứng nhận." },
+  "/minh-bach": {
+    title: t("Tính minh bạch – nguồn và độ chính xác"),
+    description: "Nội dung luật trên Thoát Điểm Mù lấy từ đâu, đối chiếu thế nào, phần nào là lời khuyên an toàn chứ không phải câu chữ của luật.",
+  },
+  "/nguon": {
+    title: t("Nguồn tài liệu và tài nguyên"),
+    description: "Danh sách văn bản, tài liệu, phông chữ, thư viện và tài nguyên dùng trong Thoát Điểm Mù.",
+  },
+  "/quyen-rieng-tu": { title: t("Chính sách dữ liệu"), description: "Thoát Điểm Mù thu những dữ liệu gì của học sinh, dùng để làm gì và cách xoá." },
+  "/dieu-khoan": { title: t("Điều khoản sử dụng"), description: "Điều khoản sử dụng website Thoát Điểm Mù (giaothonghocduong.com)." },
+};
+
+/** Trang bài học. */
+export const lessonMeta = (l: { title: string; summary: string }): PageMeta => ({
+  title: t(`${l.title} – bài học an toàn giao thông`),
+  description: `${l.summary} Bài học ngắn khoảng 3 phút cho học sinh, có thẻ ghi nhớ và câu hỏi ôn tập.`,
+});
+
+/** Trang điểm mù của một loại xe lớn. */
+export const vehicleMeta = (v: { name: string; summary: string }): PageMeta => ({
+  title: t(`Điểm mù ${v.name.toLowerCase()} – mô phỏng 3D`),
+  description: v.summary,
+});
+
+/** Trang một tình huống trên đường đến trường. */
+export const situationMeta = (s: { title: string; brief: string; lesson: string }): PageMeta => ({
+  title: t(`${s.title} – tình huống trên đường đến trường`),
+  description: `${s.brief} ${s.lesson}`,
+});
+
+/** Đường dẫn chuẩn (bỏ dấu / cuối). */
+export const normPath = (p: string) => (p === "/" ? "/" : p.replace(/\/+$/, ""));
+
+/** Đặt tiêu đề + mô tả cho trang đang xem (trình duyệt). */
+export function setDocumentMeta(m: PageMeta) {
+  document.title = m.title;
+  document.querySelector('meta[name="description"]')?.setAttribute("content", m.description);
+}

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { ArrowLeft, ArrowRight, CircleCheck, EyeOff } from "lucide-react";
 import { getLesson, LESSONS } from "@/content/lessons";
@@ -8,12 +9,17 @@ import { LESSON_ICONS, LessonVisual } from "@/components/LessonVisual";
 import { TrafficSign } from "@/components/TrafficSign";
 import { Container, HazardBar, LinkButton } from "@/components/ui";
 import { useProgress } from "@/lib/progress";
+import { lessonMeta, setDocumentMeta } from "@/seo/meta";
 
 export default function Lesson() {
   const { slug } = useParams();
   const lesson = getLesson(slug);
   const markLesson = useProgress((s) => s.markLesson);
   const done = useProgress((s) => (lesson ? s.lessonsDone.includes(lesson.slug) : false));
+
+  useEffect(() => {
+    if (lesson) setDocumentMeta(lessonMeta(lesson));
+  }, [lesson]);
 
   if (!lesson) return <Navigate to="/kien-thuc" replace />;
 
@@ -112,7 +118,10 @@ export default function Lesson() {
               <EyeOff className="size-12 shrink-0 text-primary" aria-hidden />
               <div className="flex-1">
                 <h2 className="text-2xl">Xem tận mắt vùng mù của 6 loại xe lớn trong 3D</h2>
-                <p className="mt-1 text-white/80">Chọn xe container, xe tải, xe trộn bê tông, xe bồn, xe buýt hay xe giường nằm – cuộn trang, camera bay quanh xe và lần lượt bật từng vùng mù. Sau đó vào chơi thử!</p>
+                <p className="mt-1 text-white/80">
+                  Chọn xe container, xe tải, xe trộn bê tông, xe bồn, xe buýt hay xe giường nằm – cuộn trang, camera bay quanh xe và lần lượt bật từng vùng mù.
+                  Sau đó vào chơi thử!
+                </p>
               </div>
               <LinkButton to="/chuyen-de/diem-mu" size="lg">
                 Vào chuyên đề <ArrowRight className="size-5" aria-hidden />
