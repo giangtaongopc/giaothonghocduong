@@ -9,6 +9,7 @@ import { misconceptionByCode } from "../../../supabase/functions/_shared/algo/yi
 import { Button, Container, PageHeader, Spinner } from "@/components/ui";
 import { LAW36, type LawKey } from "@/content/law36";
 import { QCVN41, QCVN41_ARTICLES, type SignCode } from "@/signs/qcvn41";
+import { RingNote } from "@/yield/RingNote";
 import { YieldScene3D } from "@/yield/YieldScene3D";
 import { YieldRanked } from "@/yield/YieldRanked";
 
@@ -147,6 +148,7 @@ export default function YieldPractice() {
                       <li key={i}>{p}</li>
                     ))}
                   </ol>
+                  <RingNote scene={q.scene} basis={q.basis} />
                   <p className="font-bold">Căn cứ</p>
                   <BasisList q={q} />
                   <Button onClick={() => setSeed(randomSeed())}>

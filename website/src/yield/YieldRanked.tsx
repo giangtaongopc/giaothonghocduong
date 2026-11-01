@@ -6,6 +6,7 @@ import { CheckCircle2, Timer, Trophy, XCircle } from "lucide-react";
 import { Button, Notice, Spinner } from "@/components/ui";
 import { deviceId } from "@/lib/contestRoomsApi";
 import { yieldRankAnswer, yieldRankItem, yieldRankStart, type YieldRankItem, type YieldRankResult, type YieldRankStart } from "@/lib/yieldApi";
+import { RingNote } from "./RingNote";
 import { YieldScene3D } from "./YieldScene3D";
 
 export function YieldRanked() {
@@ -152,6 +153,7 @@ export function YieldRanked() {
                 <li key={i}>{p}</li>
               ))}
             </ol>
+            <RingNote scene={q.scene} basis={result.basis} />
             <p className="text-xs text-muted">Căn cứ: {result.basis.map((b) => b.label).join("; ")}</p>
             {result.saved && !result.saved.logged_in && <p className="text-xs text-muted">Đăng nhập để điểm được lưu vào bảng xếp hạng.</p>}
             <Button onClick={next} disabled={busy}>

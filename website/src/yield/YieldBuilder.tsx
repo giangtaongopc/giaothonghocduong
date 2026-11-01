@@ -12,6 +12,7 @@ import type { Arm, EmergencyClass, Officer, Scene, Vehicle, VehicleKind } from "
 import { solve, type Solution } from "../../supabase/functions/_shared/algo/yield/solve.ts";
 import { Button } from "@/components/ui";
 import { arrowCycleAt, axisOfAngle, cycleAt, type Axis } from "./lightCycle";
+import { RingNote } from "./RingNote";
 import { YieldDiagram } from "./YieldDiagram";
 import { YieldScene3D } from "./YieldScene3D";
 
@@ -333,6 +334,7 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
                 <li key={i}>{p}</li>
               ))}
             </ol>
+            <RingNote scene={scene} basis={result.edges.flatMap((e) => e.basis)} />
             <p className="text-xs text-muted">
               Căn cứ: {[...new Set([...result.edges, ...result.waiting].flatMap((e) => e.basis.map((b) => b.label)))].join("; ") || "–"} · Bảng quy tắc{" "}
               {RULESET_VERSION}
