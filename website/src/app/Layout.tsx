@@ -8,8 +8,11 @@ import {
   Gamepad2,
   House,
   LogIn,
+  Grid2x2,
+  Merge,
   Menu,
   ShieldCheck,
+  Signpost,
   Swords,
   TrafficCone,
   Trophy,
@@ -29,7 +32,7 @@ type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean };
 /** Mục menu: một link, hoặc một nhóm – di chuột / tab vào thì xổ ra các link con (mỗi link con vẫn là trang riêng). */
 type NavEntry = NavItem | { label: string; icon: LucideIcon; children: NavItem[] };
 
-/** Menu: nhóm "Chơi" (Chơi nhanh + các màn chơi), nhóm "Thành tích" (xếp hạng + Thi đấu – giáo viên / quản trị tới
+/** Menu: nhóm "Nhường đường" (Xe nào đi trước? + Tự dựng ngã tư), nhóm "Chơi" (Chơi nhanh + các màn chơi), nhóm "Thành tích" (xếp hạng + Thi đấu – giáo viên / quản trị tới
  * danh sách phòng thi, học sinh tới trang vào phòng). */
 function useNav(): NavEntry[] {
   const { profile } = useAuth();
@@ -38,6 +41,14 @@ function useNav(): NavEntry[] {
     { to: "/kien-thuc", label: "Kiến thức", icon: BookOpen },
     { to: "/chuyen-de/diem-mu", label: "Điểm mù", icon: EyeOff },
     { to: "/tinh-huong", label: "Tình huống", icon: TrafficCone },
+    {
+      label: "Nhường đường",
+      icon: Signpost,
+      children: [
+        { to: "/nhuong-duong", label: "Xe nào đi trước?", icon: Merge },
+        { to: "/tu-dung-nga-tu", label: "Tự dựng ngã tư", icon: Grid2x2 },
+      ],
+    },
     {
       label: "Chơi",
       icon: Gamepad2,
@@ -227,7 +238,8 @@ export function Layout() {
                     <NavGroup label={n.label} items={n.children} />
                   </li>
                 ) : (
-                  <li key={n.to}>
+                  // "Trang chủ": logo đã dẫn về trang chủ – ẩn trên thanh ngang khi màn hình chưa đủ rộng (≥1536px mới hiện)
+                  <li key={n.to} className={n.to === "/" ? "max-2xl:hidden" : undefined}>
                     <NavLink
                       to={n.to}
                       end={n.end}
