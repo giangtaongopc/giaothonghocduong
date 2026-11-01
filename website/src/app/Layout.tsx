@@ -322,6 +322,17 @@ function Footer() {
           <p className="text-lg font-extrabold">{SITE.name}</p>
           <p className="mt-2 text-white/80">{SITE.tagline}</p>
           <p className="mt-4 text-sm text-white/70">{SITE.owner}. Không phải trang thông tin của cơ quan nhà nước.</p>
+          <a
+            href={SITE.facebook}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-white/10 px-4 font-bold hover:bg-white/20"
+          >
+            <svg viewBox="0 0 24 24" className="size-5" aria-hidden fill="currentColor">
+              <path d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.96.93-1.96 1.89v2.25h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07Z" />
+            </svg>
+            Facebook Giao thông học đường
+          </a>
         </div>
         <nav aria-label="Liên kết cuối trang">
           <ul className="grid gap-2">

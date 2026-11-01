@@ -4,6 +4,7 @@ export const SITE = {
   mascot: "Bảo",
   /** Dự án do học sinh / nhà trường thực hiện – không phải trang của cơ quan nhà nước. */
   owner: "Dự án học sinh",
+  facebook: "https://www.facebook.com/giaothonghocduongofficial/",
 } as const;
 
 /** Phiên bản Chính sách dữ liệu + Điều khoản đang áp dụng – khớp app_settings.privacy_version (migration 022),
