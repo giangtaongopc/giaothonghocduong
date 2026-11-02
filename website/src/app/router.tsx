@@ -56,6 +56,8 @@ const ScenarioPlay = lazy(() => import("@/pages/Scenario/ScenarioPlay"));
 const YieldPractice = lazy(() => import("@/pages/Yield/YieldPractice"));
 const YieldBuilderPage = lazy(() => import("@/pages/Yield/YieldBuilderPage"));
 const RouteHome = lazy(() => import("@/pages/Route/RouteHome"));
+const Helmet = lazy(() => import("@/pages/Topic/Helmet"));
+const Vehicles = lazy(() => import("@/pages/Topic/Vehicles"));
 const RouteStation = lazy(() => import("@/pages/Route/RouteStation"));
 const AdminYieldScenes = lazy(() => import("@/pages/Admin/YieldScenes"));
 function SituationShortLink() {
@@ -211,6 +213,8 @@ export const router = createBrowserRouter([
           // Điểm mù từng loại xe lớn: /chuyen-de/diem-mu (xe container), /chuyen-de/diem-mu/xe-tai, …/xe-tron-be-tong,
           // …/xe-bon-xang-dau, …/xe-buyt, …/xe-giuong-nam. Một route (tham số tuỳ chọn) để đổi xe không dựng lại cảnh 3D.
           { path: "chuyen-de/diem-mu/:xe?", element: <BlindSpot /> },
+          { path: "chuyen-de/mu-bao-hiem", element: <Helmet /> },
+          { path: "chuyen-de/cau-tao-xe", element: <Vehicles /> },
           // Chơi nhanh (GĐ-C) – cách chơi mặc định
           { path: "choi-nhanh", element: <QuickHome /> },
           { path: "choi-nhanh/mot-minh/:id", element: <QuickSolo /> },

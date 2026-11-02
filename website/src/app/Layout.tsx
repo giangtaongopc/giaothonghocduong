@@ -10,6 +10,7 @@ import {
   House,
   LogIn,
   Grid2x2,
+  HardHat,
   Merge,
   Mountain,
   Menu,
@@ -43,7 +44,15 @@ function useNav(): NavEntry[] {
   return [
     { to: "/", label: "Trang chủ", icon: House, end: true },
     { to: "/kien-thuc", label: "Kiến thức", icon: BookOpen },
-    { to: "/chuyen-de/diem-mu", label: "Điểm mù", icon: EyeOff },
+    {
+      label: "Chuyên đề",
+      icon: EyeOff,
+      children: [
+        { to: "/chuyen-de/diem-mu", label: "Điểm mù xe lớn", icon: EyeOff },
+        { to: "/chuyen-de/mu-bao-hiem", label: "Mũ bảo hiểm", icon: HardHat },
+        { to: "/chuyen-de/cau-tao-xe", label: "Cấu tạo xe (bóc tách 3D)", icon: Bike },
+      ],
+    },
     { to: "/tinh-huong", label: "Tình huống", icon: TrafficCone },
     {
       label: "Nhường đường",

@@ -410,6 +410,47 @@ export const LAW36 = {
       "c) Không được vượt qua dải phân cách, đu, bám vào phương tiện giao thông đường bộ đang di chuyển; khi mang, vác vật cồng kềnh phải bảo đảm an toàn và không gây trở ngại cho người và phương tiện tham gia giao thông đường bộ.",
     ],
   },
+  // ── Thêm cho chuyên đề "Mũ bảo hiểm" (02/11/2026) ────────────────────────────────────────────────────────────
+  D33_K2: {
+    article: "Điều 33",
+    clause: "khoản 2",
+    lines: [
+      "Người lái xe, người được chở trên xe mô tô hai bánh, xe mô tô ba bánh, xe gắn máy phải đội mũ bảo hiểm theo đúng quy chuẩn kỹ thuật quốc gia và cài quai đúng quy cách.",
+    ],
+  },
+  D34_K2_A: {
+    article: "Điều 34",
+    clause: "khoản 2, điểm a",
+    lines: ["Xe thô sơ bao gồm:", "a) Xe đạp là xe có ít nhất hai bánh và vận hành do sức người thông qua bàn đạp hoặc tay quay;"],
+  },
+  D35_K1_A: {
+    article: "Điều 35",
+    clause: "khoản 1, điểm a",
+    lines: [
+      "Xe cơ giới, xe máy chuyên dùng tham gia giao thông đường bộ phải đáp ứng các điều kiện sau đây:",
+      "a) Được cấp chứng nhận đăng ký xe và gắn biển số xe theo quy định của pháp luật;",
+    ],
+  },
+  D33_K1_C: {
+    article: "Điều 33",
+    clause: "khoản 1, điểm c",
+    lines: [
+      "Người lái xe mô tô hai bánh, xe gắn máy chỉ được chở một người, trừ những trường hợp sau thì được chở tối đa hai người:",
+      "c) Trẻ em dưới 12 tuổi;",
+    ],
+  },
+  D33_K4: {
+    article: "Điều 33",
+    clause: "khoản 4",
+    lines: [
+      "Người được chở trên xe mô tô hai bánh, xe mô tô ba bánh, xe gắn máy khi tham gia giao thông đường bộ không được thực hiện các hành vi sau đây:",
+      "a) Mang, vác vật cồng kềnh;",
+      "b) Sử dụng ô;",
+      "c) Bám, kéo hoặc đẩy các phương tiện khác;",
+      "d) Đứng trên yên, giá đèo hàng hoặc ngồi trên tay lái;",
+      "đ) Hành vi khác gây mất trật tự, an toàn giao thông đường bộ.",
+    ],
+  },
   D32_K3: {
     article: "Điều 32",
     clause: "khoản 3",
