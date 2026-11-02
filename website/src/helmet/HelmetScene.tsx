@@ -222,18 +222,20 @@ function useTextures() {
   }, []);
 }
 
-// ── Bóc tách: vectơ bay ra + chỗ đặt nhãn ─────────────────────────────────────────────────────────────────────
-const EXPLODE: Record<HelmetPart, { off: V3; anchor: V3; label: V3 }> = {
-  vo: { off: [0, 0.95, 0], anchor: [0.62, 0.62, 0.5], label: [2.0, 1.9, 0.5] },
-  "thong-gio": { off: [0, 0.95, 0], anchor: [0, 0.96, 0.4], label: [-1.0, 2.25, 0.4] },
-  "tem-cr": { off: [0, 0.95, 0], anchor: [0, 0.2, -1.12], label: [-2.2, 1.4, -1.1] },
-  dem: { off: [0, 0.45, 0], anchor: [-0.82, 0.25, 0.3], label: [-2.4, 0.7, 0.3] },
-  lot: { off: [0, 0, 0], anchor: [0.72, -0.05, 0.35], label: [2.3, 0.2, 0.35] },
-  quai: { off: [0, -0.45, 0.2], anchor: [0.62, -0.75, 0.3], label: [2.2, -1.0, 0.3] },
-  khoa: { off: [0, -0.6, 0.75], anchor: [0, -1.02, 0.66], label: [1.6, -1.45, 0.8] },
-  "luoi-trai": { off: [0, 0.6, 1.0], anchor: [0, 0.05, 1.45], label: [1.6, 1.3, 1.4] },
-  kinh: { off: [0, 0.25, 1.25], anchor: [-0.35, 0.05, 1.22], label: [-2.3, -0.3, 1.4] },
-  cam: { off: [0, -0.4, 1.2], anchor: [0, -0.72, 1.05], label: [-1.8, -1.6, 1.2] },
+// ── Bóc tách: vectơ bay ra + chỗ đặt nhãn ────────────────────────────────────────────────────────────────────
+// Bóc tách kiểu "xoè ngang": vỏ sang trái, xốp ở giữa, lớp lót sang phải; quai, khóa, kính, lưỡi trai, che cằm xuống dưới –
+// mỗi bộ phận đứng riêng, thấy trọn hình. lbl = độ lệch của nhãn so với điểm neo (đã bóc tách).
+const EXPLODE: Record<HelmetPart, { off: V3; anchor: V3; lbl: V3 }> = {
+  vo: { off: [-2.5, 0.8, 0], anchor: [0.6, 0.6, 0.5], lbl: [-1.2, 0.6, 0] },
+  "thong-gio": { off: [-2.5, 0.8, 0], anchor: [0, 0.96, 0.4], lbl: [0.7, 0.7, 0] },
+  "tem-cr": { off: [-2.5, 0.8, 0], anchor: [0, 0.2, -1.12], lbl: [-1.1, -0.5, 0] },
+  dem: { off: [0, 0.8, 0], anchor: [0.8, 0.3, 0.3], lbl: [0.4, 1.1, 0] },
+  lot: { off: [2.5, 0.8, 0], anchor: [0.72, -0.05, 0.35], lbl: [0.5, -0.9, 0] },
+  quai: { off: [0, -1.1, 0.2], anchor: [0.62, -0.75, 0.3], lbl: [1.2, -0.5, 0] },
+  khoa: { off: [-1.4, -1.5, 0.6], anchor: [0, -1.02, 0.66], lbl: [-1.0, -0.45, 0] },
+  "luoi-trai": { off: [-2.5, -0.6, 1.0], anchor: [0, 0.05, 1.45], lbl: [-0.5, -0.7, 0] },
+  kinh: { off: [2.3, -0.75, 0.6], anchor: [0.35, 0.05, 1.22], lbl: [-0.3, -0.95, 0] },
+  cam: { off: [0.2, -1.65, 0.8], anchor: [0.5, -0.72, 1.05], lbl: [1.3, 0.05, 0] },
 };
 
 function Part({ id, explode, onPick, children }: { id: HelmetPart; explode: { current: number }; onPick: (p: HelmetPart) => void; children: ReactNode }) {
@@ -277,7 +279,7 @@ export function HelmetModel({ type, exploded, cut, unbuckled, color, picked, onP
   useFrame((_, dt) => {
     explode.current = THREE.MathUtils.damp(explode.current, exploded ? 1 : 0, 4.5, dt);
     slide.current = THREE.MathUtils.damp(slide.current, unbuckled || exploded ? 1 : 0, 6, dt);
-    male.current?.position.set(0.3 * slide.current, -0.04 * slide.current, 0);
+    male.current?.position.set((exploded ? 0.45 : 0.3) * slide.current, -0.04 * slide.current, 0);
   });
 
   const geo = useMemo(() => {
@@ -456,14 +458,15 @@ export function HelmetModel({ type, exploded, cut, unbuckled, color, picked, onP
         parts.map((p) => {
           const e = EXPLODE[p];
           const a: V3 = [e.anchor[0] + e.off[0], e.anchor[1] + e.off[1], e.anchor[2] + e.off[2]];
+          const label: V3 = [a[0] + e.lbl[0], a[1] + e.lbl[1], a[2] + e.lbl[2]];
           return (
             <group key={`l-${p}`}>
-              <Line points={[a, e.label]} color={INK} lineWidth={1.4} dashed dashSize={0.08} gapSize={0.05} />
+              <Line points={[a, label]} color={INK} lineWidth={1.4} dashed dashSize={0.08} gapSize={0.05} />
               <mesh position={a}>
                 <sphereGeometry args={[0.04, 12, 8]} />
                 <meshBasicMaterial color={INK} />
               </mesh>
-              <Html position={e.label} center zIndexRange={[20, 0]}>
+              <Html position={label} center zIndexRange={[20, 0]}>
                 <button
                   type="button"
                   onClick={() => onPick(p)}
@@ -479,20 +482,22 @@ export function HelmetModel({ type, exploded, cut, unbuckled, color, picked, onP
   );
 }
 
-/** Lùi máy quay ra khi bóc tách, lại gần khi ráp (giữ hướng nhìn người dùng đang xoay). */
+/** Máy quay: khi bóc tách tự bay ra nhìn chính diện (các bộ phận dàn ngang), khi ráp lại về góc nhìn chéo ban đầu. */
+const VIEW_ASSEMBLED = new THREE.Vector3(3.2, 1.4, 4.0);
+const VIEW_EXPLODED = new THREE.Vector3(0.6, 1.3, 10.5);
 function CamDistance({ exploded }: { exploded: boolean }) {
-  const target = useMemo(() => new THREE.Vector3(0, 0, 0), []);
   const left = useRef(0);
   const last = useRef(exploded);
   useFrame(({ camera }, dt) => {
     if (last.current !== exploded) {
       last.current = exploded;
-      left.current = 1.2;
+      left.current = 1.4;
     }
     if (left.current <= 0) return;
     left.current -= dt;
-    const dir = camera.position.clone().sub(target);
-    camera.position.copy(target).add(dir.setLength(THREE.MathUtils.damp(dir.length(), exploded ? 8.4 : 5.4, 4, dt)));
+    const goal = exploded ? VIEW_EXPLODED : VIEW_ASSEMBLED;
+    camera.position.lerp(goal, 1 - Math.exp(-4 * dt));
+    camera.lookAt(0, 0, 0);
   });
   return null;
 }
@@ -501,7 +506,7 @@ export function HelmetStage(props: HelmetViewProps) {
   return (
     <>
       <PerspectiveCamera makeDefault position={[3.2, 1.4, 4.0]} fov={38} near={0.1} far={100} />
-      <OrbitControls enablePan={false} minDistance={3} maxDistance={11} target={[0, 0, 0]} />
+      <OrbitControls enablePan={false} minDistance={3} maxDistance={15} target={[0, 0, 0]} />
       <CamDistance exploded={props.exploded} />
       <ambientLight intensity={0.35} />
       <directionalLight position={[3, 6, 4]} intensity={1.4} />
@@ -513,7 +518,8 @@ export function HelmetStage(props: HelmetViewProps) {
         <Lightformer form="ring" intensity={1} position={[0, 2, -5]} scale={3} />
       </Environment>
       <HelmetModel {...props} />
-      <ContactShadows position={[0, -1.25, 0]} opacity={0.35} scale={8} blur={2.5} far={3} />
+      {/* bóng đổ chỉ khi mũ đang ráp – lúc bóc tách các bộ phận lơ lửng nên bỏ bóng */}
+      {!props.exploded && <ContactShadows position={[0, -1.25, 0]} opacity={0.35} scale={8} blur={2.5} far={3} />}
     </>
   );
 }
