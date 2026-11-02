@@ -78,7 +78,7 @@ export default function Vehicles() {
               className="h-[420px] overflow-hidden rounded-2xl border border-line bg-[#FFF8E7] md:h-[540px]"
               allowShadows={false}
             >
-              <ExplodeStage key={v.id} camera={v.camera} target={v.target} exploded={exploded}>
+              <ExplodeStage key={v.id} camera={v.camera} target={v.target} exploded={exploded} explodedCamera={v.explodedCamera} realistic={v.realistic}>
                 <ExplodeModel parts={v.parts} exploded={exploded} picked={picked} onPick={setPicked} />
               </ExplodeStage>
             </SafeCanvas>

@@ -2,7 +2,7 @@
 // hai điểm, bánh xe, và mô hình bóc tách theo danh sách bộ phận (mỗi bộ phận bay ra theo vectơ riêng, có nhãn + đường chỉ dẫn).
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Html, Line, OrbitControls, Outlines, PerspectiveCamera } from "@react-three/drei";
+import { ContactShadows, Environment, Html, Lightformer, Line, OrbitControls, Outlines, PerspectiveCamera } from "@react-three/drei";
 import * as THREE from "three";
 
 export const INK = "#3B3340";
@@ -195,16 +195,63 @@ function CameraRig({ exploded, near, far, target }: { exploded: boolean; near: n
   return null;
 }
 
-export function ExplodeStage({ camera, target, exploded, children }: { camera: V3; target: V3; exploded: boolean; children: ReactNode }) {
+/** Máy quay bay tới góc nhìn chính diện khi bóc tách (các bộ phận dàn ngang), về góc ban đầu khi ráp. */
+function CameraFly({ exploded, from, to, target }: { exploded: boolean; from: V3; to: V3; target: V3 }) {
+  const left = useRef(0);
+  const last = useRef(exploded);
+  const a = useMemo(() => new THREE.Vector3(...from), [from]);
+  const b = useMemo(() => new THREE.Vector3(...to), [to]);
+  useFrame(({ camera }, dt) => {
+    if (last.current !== exploded) {
+      last.current = exploded;
+      left.current = 1.4;
+    }
+    if (left.current <= 0) return;
+    left.current -= dt;
+    camera.position.lerp(exploded ? b : a, 1 - Math.exp(-4 * dt));
+    camera.lookAt(target[0], exploded ? target[1] : target[1], target[2]);
+  });
+  return null;
+}
+
+export function ExplodeStage({
+  camera,
+  target,
+  exploded,
+  explodedCamera,
+  realistic,
+  children,
+}: {
+  camera: V3;
+  target: V3;
+  exploded: boolean;
+  /** Góc nhìn khi bóc tách (có thì máy quay bay tới đó). */
+  explodedCamera?: V3;
+  /** Vật liệu thật (kim loại, sơn bóng): thêm ánh sáng phản chiếu + bóng đổ. */
+  realistic?: boolean;
+  children: ReactNode;
+}) {
   const near = new THREE.Vector3(...camera).distanceTo(new THREE.Vector3(...target));
   return (
     <>
       <PerspectiveCamera makeDefault position={camera} fov={40} near={0.1} far={200} />
-      <OrbitControls enablePan={false} minDistance={3} maxDistance={20} target={target} />
-      <CameraRig exploded={exploded} near={near} far={near * 1.5} target={target} />
-      <ambientLight intensity={0.8} />
-      <directionalLight position={[4, 8, 6]} intensity={1.5} />
+      <OrbitControls enablePan={false} minDistance={3} maxDistance={24} target={target} />
+      {explodedCamera ? (
+        <CameraFly exploded={exploded} from={camera} to={explodedCamera} target={target} />
+      ) : (
+        <CameraRig exploded={exploded} near={near} far={near * 1.5} target={target} />
+      )}
+      <ambientLight intensity={realistic ? 0.35 : 0.8} />
+      <directionalLight position={[4, 8, 6]} intensity={realistic ? 1.3 : 1.5} />
       <directionalLight position={[-6, 3, -4]} intensity={0.4} />
+      {realistic && (
+        <Environment resolution={256} frames={1}>
+          <Lightformer form="rect" intensity={3} position={[0, 6, 3]} scale={[10, 3, 1]} />
+          <Lightformer form="rect" intensity={1.5} position={[-6, 2, 3]} rotation-y={Math.PI / 2} scale={[8, 2, 1]} />
+          <Lightformer form="rect" intensity={1.2} position={[6, 2, -2]} rotation-y={-Math.PI / 2} scale={[8, 2, 1]} />
+        </Environment>
+      )}
+      {realistic && !exploded && <ContactShadows position={[0, 0, 0]} opacity={0.35} scale={9} blur={2.4} far={2} />}
       {children}
     </>
   );

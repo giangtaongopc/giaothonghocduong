@@ -418,6 +418,11 @@ export const LAW36 = {
       "Người lái xe, người được chở trên xe mô tô hai bánh, xe mô tô ba bánh, xe gắn máy phải đội mũ bảo hiểm theo đúng quy chuẩn kỹ thuật quốc gia và cài quai đúng quy cách.",
     ],
   },
+  D31_K1: {
+    article: "Điều 31",
+    clause: "khoản 1",
+    lines: ["Người điều khiển xe đạp, xe đạp máy chỉ được chở một người, trừ trường hợp chở thêm một trẻ em dưới 07 tuổi thì được chở tối đa hai người."],
+  },
   D34_K2_A: {
     article: "Điều 34",
     clause: "khoản 2, điểm a",
