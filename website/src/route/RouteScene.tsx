@@ -457,10 +457,14 @@ export function RouteScene({ art, sign, label }: { art: SceneArt; sign?: SignCod
 
   // ── Hai bên đường ──
   const sideX = (side: -1 | 1, z: number, off: number) => side * (g.half(z) + off);
+  // khoảng đường cắt ngang (ngã tư, vòng xuyến): không đặt nhà, cây vào đây
+  const cross: [number, number] | null = props.has("vong-xuyen") ? [15.5, 33.5] : props.has("nga-tu") ? [12.5, 21.5] : null;
+  const inCross = (z: number) => cross !== null && z > cross[0] && z < cross[1];
   if (art.backdrop === "pho" || art.backdrop === "ngo") {
     const ngo = art.backdrop === "ngo";
     for (let z = 4; z < 70; z += ngo ? 5 : 9) {
       for (const side of [-1, 1] as const) {
+        if (inCross(z)) continue;
         if (props.has("truong-hoc") && side === 1 && z > 12 && z < 40) continue;
         if (props.has("ben-xe-buyt") && side === 1 && z > 7 && z < 16) continue;
         const p = R(sideX(side, z, ngo ? 3.2 : 7), z);
@@ -476,8 +480,12 @@ export function RouteScene({ art, sign, label }: { art: SceneArt; sign?: SignCod
       }
     }
     if (art.backdrop === "pho")
-      for (let z = 6; z < 60; z += 9)
-        for (const side of [-1, 1] as const) add(z - 0.1, at(R(sideX(side, z, 1.4), z), `t${side}${z}`, <Tree h={4.5} color="#4E9F45" />));
+      for (let z = 9; z < 60; z += 9)
+        for (const side of [-1, 1] as const) {
+          // cây vỉa hè: tránh đường cắt ngang và không che cột biển bên phải
+          if (inCross(z) || (side === 1 && z < 13)) continue;
+          add(z - 0.1, at(R(sideX(side, z, 2.0), z), `t${side}${z}`, <Tree h={3.6} color="#4E9F45" />));
+        }
   } else if (art.backdrop === "vao-pho" || art.backdrop === "ra-pho") {
     const town = (z: number) => (art.backdrop === "vao-pho" ? z > 18 : z < 15);
     for (let z = 7; z < 80; z += 4.5)
@@ -683,13 +691,12 @@ export function RouteScene({ art, sign, label }: { art: SceneArt; sign?: SignCod
       const ry = (near.y - far.y) / 2;
       roadBits.push(<ellipse key="isl" cx={ctr.x} cy={(near.y + far.y) / 2} rx={rx} ry={ry} fill="#fff" />);
       roadBits.push(<ellipse key="isl2" cx={ctr.x} cy={(near.y + far.y) / 2} rx={rx * 0.9} ry={ry * 0.82} fill={C.grassDark} />);
-      add(zc, at(R(0, zc), "isltree", <Tree h={5} color="#4E9F45" />));
       add(zc + 4, at(project(-14, zc + 4, 0), "carA", <CarRear color="#1E6FD9" />));
     }
     if (props.has("den-tin-hieu")) {
       add(z1 - 0.5, at(R(g.half(z1) + 0.8, z1 - 0.5), "lp1", <LightPole />));
       add(z2 + 0.5, at(R(-g.half(z2) - 0.8, z2 + 0.5), "lp2", <LightPole />));
-      add(z1 - 2, at(R(g.half(z1) + 0.6, z1 - 2), "tree-cover", <Tree h={6} color="#3F8F4A" />));
+      add(z1 - 1, at(R(g.half(z1) + 1.7, z1 - 1), "tree-cover", <Tree h={4.6} color="#3F8F4A" />));
     }
   }
   if (props.has("ben-xe-buyt")) {
