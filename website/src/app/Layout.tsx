@@ -2,6 +2,7 @@ import { Suspense, useEffect, useLayoutEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useMatch } from "react-router";
 import {
   Bike,
+  CarFront,
   Building2,
   BookOpen,
   ChevronDown,
@@ -12,6 +13,7 @@ import {
   Grid2x2,
   HardHat,
   Merge,
+  Puzzle,
   Mountain,
   Menu,
   School,
@@ -51,6 +53,7 @@ function useNav(): NavEntry[] {
         { to: "/chuyen-de/diem-mu", label: "Điểm mù xe lớn", icon: EyeOff },
         { to: "/chuyen-de/mu-bao-hiem", label: "Mũ bảo hiểm", icon: HardHat },
         { to: "/chuyen-de/cau-tao-xe", label: "Cấu tạo xe (bóc tách 3D)", icon: Bike },
+        { to: "/chuyen-de/nhan-biet-xe", label: "Nhận biết các loại xe", icon: CarFront },
       ],
     },
     { to: "/tinh-huong", label: "Tình huống", icon: TrafficCone },
@@ -69,6 +72,7 @@ function useNav(): NavEntry[] {
         { to: "/choi-nhanh", label: "Chơi nhanh", icon: Zap },
         { to: "/choi", label: "Các màn chơi", icon: Gamepad2 },
         { to: "/duong-den-truong", label: "Con đường đến trường", icon: School },
+        { to: "/chuyen-de/nhan-biet-xe#ghep", label: "Ghép biển – ghép xe", icon: Puzzle },
         { to: "/duong-den-truong?tuyen=thanh-pho", label: "Tuyến thành phố", icon: Building2 },
         { to: "/duong-den-truong?tuyen=song-nuoc", label: "Tuyến đồng bằng, sông nước", icon: Wheat },
         { to: "/duong-den-truong?tuyen=mien-nui", label: "Tuyến miền núi", icon: Mountain },

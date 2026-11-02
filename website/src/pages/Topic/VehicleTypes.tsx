@@ -1,0 +1,398 @@
+// Chuyên đề "Nhận biết các loại xe": 17 loại xe phổ thông, xem 3D (xoay, đèn ưu tiên nhấp nháy) hoặc 2D vẽ tay; mỗi xe: dấu
+// hiệu nhận biết, thuộc loại gì theo Luật 36 (nguyên văn), gặp xe này em làm gì, biển báo liên quan. Cuối trang: trò
+// "Ghép biển – ghép xe" (2D / 3D).
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { ArrowRight, Box, CheckCircle2, Image, RotateCcw, Scale, XCircle } from "lucide-react";
+import { Button, Container, Notice, PageHeader } from "@/components/ui";
+import { SafeCanvas } from "@/game/components/SafeCanvas";
+import { LAW36, type LawKey } from "@/content/law36";
+import { GROUPS, ROAD_VEHICLES, vehicleById, type RoadVehicleId } from "@/content/roadVehicles";
+import { SignIcon } from "@/signs/SignIcon";
+import { QCVN41 } from "@/signs/qcvn41";
+import { VehicleStage3D } from "@/vehicles3d/VehicleView3D";
+import { VehicleSvg } from "@/vehicles3d/VehicleSvg";
+import { makeQuiz, type QuizRound } from "@/vehicles3d/quiz";
+
+type Mode = "3d" | "2d";
+
+function useMode(): [Mode, (m: Mode) => void] {
+  const [mode, setMode] = useState<Mode>(() => {
+    try {
+      return (localStorage.getItem("nhan-biet-xe:mode") as Mode) || "3d";
+    } catch {
+      return "3d";
+    }
+  });
+  const set = (m: Mode) => {
+    setMode(m);
+    try {
+      localStorage.setItem("nhan-biet-xe:mode", m);
+    } catch {
+      // bỏ qua
+    }
+  };
+  return [mode, set];
+}
+
+function ModeSwitch({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void }) {
+  return (
+    <div className="inline-flex rounded-full border-2 border-ink bg-white p-0.5" role="radiogroup" aria-label="Cách xem">
+      {(
+        [
+          ["3d", "3D", Box],
+          ["2d", "2D", Image],
+        ] as const
+      ).map(([m, label, Icon]) => (
+        <button
+          key={m}
+          role="radio"
+          aria-checked={mode === m}
+          onClick={() => setMode(m)}
+          className={`inline-flex min-h-10 items-center gap-1 rounded-full px-4 font-bold ${mode === m ? "bg-primary" : "text-muted"}`}
+        >
+          <Icon className="size-4" aria-hidden /> {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function LawQuote({ k }: { k: LawKey }) {
+  const l = LAW36[k];
+  return (
+    <details className="text-sm">
+      <summary className="cursor-pointer font-semibold text-info">
+        <Scale className="mr-1 inline size-4" aria-hidden />
+        Luật Trật tự, an toàn giao thông đường bộ 36/2024/QH15 – {l.article}, {l.clause}
+      </summary>
+      <blockquote className="mt-1 grid gap-0.5 border-l-4 border-primary pl-2 italic text-muted">
+        {l.lines.map((x) => (
+          <span key={x}>“{x}”</span>
+        ))}
+      </blockquote>
+    </details>
+  );
+}
+
+/** Ô xem một xe: 3D (xoay) hoặc 2D. */
+function Viewer({ id, mode, className = "h-[340px] md:h-[440px]" }: { id: RoadVehicleId; mode: Mode; className?: string }) {
+  const v = vehicleById(id);
+  const svg = <VehicleSvg id={id} label={`Hình 2D: ${v.name}`} className="h-full w-full" />;
+  if (mode === "2d") return <div className={`grid place-items-center rounded-2xl border border-line bg-[#FFF8E7] p-4 ${className}`}>{svg}</div>;
+  return (
+    <SafeCanvas
+      label={`${v.name} 3D – kéo để xoay`}
+      fallback={<div className={`grid place-items-center rounded-2xl border border-line bg-[#FFF8E7] p-4 ${className}`}>{svg}</div>}
+      className={`overflow-hidden rounded-2xl border border-line bg-[#FFF8E7] ${className}`}
+      allowShadows={false}
+    >
+      <VehicleStage3D id={id} />
+    </SafeCanvas>
+  );
+}
+
+// ── Trò chơi ghép biển – ghép xe ─────────────────────────────────────────────────────────────────────────────
+const LIGHT_TEXT = { do: "đèn nhấp nháy màu ĐỎ", "xanh-do": "đèn nhấp nháy màu XANH và ĐỎ" } as const;
+
+function question(q: QuizRound): string {
+  if (q.kind === "sign-to-vehicle")
+    return q.ask === "cam"
+      ? "Biển này CẤM xe nào đi vào?"
+      : q.ask === "khong-cam"
+        ? "Biển này KHÔNG cấm xe nào?"
+        : "Xe nào dừng đón, trả khách ở chỗ có biển này?";
+  if (q.kind === "vehicle-to-sign") return `Biển nào cấm ${vehicleById(q.vehicle).name.toLowerCase()} đi vào?`;
+  return `Xe ưu tiên nào có ${LIGHT_TEXT[q.light]} khi đi làm nhiệm vụ?`;
+}
+
+function explain(q: QuizRound): { sign?: (typeof QCVN41)[keyof typeof QCVN41]; law?: LawKey } {
+  if (q.kind === "sign-to-vehicle") return { sign: QCVN41[q.sign] };
+  if (q.kind === "vehicle-to-sign") return { sign: QCVN41[q.answer] };
+  return { law: q.light === "do" ? "D27_K3_A" : "D27_K3_B" };
+}
+
+function LightShow({ light }: { light: "do" | "xanh-do" }) {
+  return (
+    <div className="grid place-items-center gap-3 rounded-2xl border border-line bg-[#1F2A44] p-8">
+      <div className="flex gap-1">
+        <span className={`size-16 animate-blink rounded-full motion-reduce:animate-none ${light === "do" ? "bg-[#FF2A2A]" : "bg-[#1E6FF0]"}`} />
+        <span className="size-16 animate-blink rounded-full bg-[#FF2A2A] motion-reduce:animate-none" style={{ animationDelay: "0.4s" }} />
+      </div>
+      <p className="font-bold text-white">{LIGHT_TEXT[light]}</p>
+    </div>
+  );
+}
+
+function Game({ mode }: { mode: Mode }) {
+  const N = 8;
+  const [rounds, setRounds] = useState<QuizRound[]>(() => makeQuiz(N));
+  const [i, setI] = useState(0);
+  const [trial, setTrial] = useState<string | null>(null);
+  const [pick, setPick] = useState<string | null>(null);
+  const [right, setRight] = useState(0);
+  const q = rounds[i];
+  const done = i >= N;
+
+  const restart = () => {
+    setRounds(makeQuiz(N));
+    setI(0);
+    setPick(null);
+    setTrial(null);
+    setRight(0);
+  };
+  const choose = (o: string) => {
+    if (pick) return;
+    setPick(o);
+    if (o === q.answer) setRight((r) => r + 1);
+  };
+
+  if (done)
+    return (
+      <div className="grid justify-items-center gap-3 rounded-2xl border border-line bg-white p-6 text-center">
+        <p className="text-4xl" aria-hidden>
+          {right === N ? "🏆" : "👍"}
+        </p>
+        <p className="text-xl font-bold">
+          Em ghép đúng {right}/{N} câu.
+        </p>
+        <Button onClick={restart}>
+          <RotateCcw className="size-5" aria-hidden /> Chơi lượt mới
+        </Button>
+      </div>
+    );
+
+  const vehicleOptions = q.kind !== "vehicle-to-sign";
+  // ô lớn bên trái: biển (câu biển → xe), xe (câu xe → biển), đèn (câu đèn → xe); khi đang chọn thử một xe thì hiện xe đó
+  const shownVehicle = (vehicleOptions ? (pick ?? trial) : q.kind === "vehicle-to-sign" ? q.vehicle : null) as RoadVehicleId | null;
+  const ex = explain(q);
+
+  return (
+    <div className="grid gap-4">
+      <p className="text-sm font-bold text-muted">
+        Câu {i + 1}/{N} · đúng {right}
+      </p>
+      <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
+        <div className="grid content-start gap-3">
+          {q.kind === "sign-to-vehicle" && (
+            <div className="flex items-center gap-4 rounded-2xl border border-line bg-white p-4">
+              <SignIcon code={q.sign} size={110} className="shrink-0" />
+              <p className="font-bold">
+                Biển số {q.sign}
+                {pick && <span className="block font-normal text-muted">“{QCVN41[q.sign].name}”</span>}
+              </p>
+            </div>
+          )}
+          {q.kind === "light-to-vehicle" && !shownVehicle && <LightShow light={q.light} />}
+          {shownVehicle ? (
+            <Viewer key={`${shownVehicle}-${mode}`} id={shownVehicle} mode={mode} className="h-[300px] md:h-[360px]" />
+          ) : (
+            q.kind === "sign-to-vehicle" && (
+              <p className="rounded-2xl bg-cream p-4 text-sm text-muted">Bấm một xe bên phải để xem thử {mode === "3d" ? "3D" : "2D"}, rồi bấm “Chốt”.</p>
+            )
+          )}
+        </div>
+        <div className="grid content-start gap-3">
+          <p className="text-lg font-bold">{question(q)}</p>
+          <div className="grid grid-cols-3 gap-2">
+            {(q.options as string[]).map((o) => {
+              const state = !pick
+                ? o === trial
+                  ? "-translate-y-1 border-ink bg-primary-soft shadow-pop"
+                  : "border-line bg-white"
+                : o === q.answer
+                  ? "border-safe bg-safe-soft"
+                  : o === pick
+                    ? "border-danger bg-danger-soft"
+                    : "border-line bg-white opacity-50";
+              return (
+                <button
+                  key={o}
+                  onClick={() => (pick ? undefined : setTrial(o))}
+                  disabled={!!pick}
+                  aria-pressed={!pick ? o === trial : undefined}
+                  className={`grid place-items-center gap-1 rounded-2xl border-[3px] p-2 text-xs font-bold transition ${state}`}
+                >
+                  {vehicleOptions ? (
+                    <>
+                      <VehicleSvg id={o as RoadVehicleId} label={vehicleById(o as RoadVehicleId).name} className="w-full" />
+                      {vehicleById(o as RoadVehicleId).name}
+                    </>
+                  ) : (
+                    <>
+                      <SignIcon code={o as keyof typeof QCVN41} size={140} fluid />
+                      {pick && o}
+                    </>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          {!pick && trial && (
+            <Button onClick={() => choose(trial)}>
+              <CheckCircle2 className="size-5" aria-hidden /> Chốt
+            </Button>
+          )}
+          {pick && (
+            <div
+              className={`grid gap-2 rounded-2xl border p-3 text-sm ${pick === q.answer ? "border-safe/40 bg-safe-soft" : "border-danger/40 bg-danger-soft"}`}
+              aria-live="polite"
+            >
+              <p className="flex items-center gap-2 font-bold">
+                {pick === q.answer ? <CheckCircle2 className="size-5 text-safe" aria-hidden /> : <XCircle className="size-5 text-danger" aria-hidden />}
+                {pick === q.answer
+                  ? "Đúng rồi!"
+                  : `Chưa đúng – đáp án: ${q.kind === "vehicle-to-sign" ? `biển số ${q.answer}` : vehicleById(q.answer as RoadVehicleId).name}.`}
+              </p>
+              {ex.sign && (
+                <div className="flex gap-2">
+                  <SignIcon code={ex.sign.code as keyof typeof QCVN41} size={48} className="shrink-0" />
+                  <p>
+                    <b>
+                      Biển số {ex.sign.code} “{ex.sign.name}”
+                    </b>
+                    {"meaning" in ex.sign && ex.sign.meaning && <span className="block italic text-muted">“{ex.sign.meaning.join(" ")}”</span>}
+                    <span className="block text-xs text-muted">QCVN 41:2024/BGTVT</span>
+                  </p>
+                </div>
+              )}
+              {ex.law && <LawQuote k={ex.law} />}
+              <Button
+                onClick={() => {
+                  setPick(null);
+                  setTrial(null);
+                  setI(i + 1);
+                }}
+              >
+                {i + 1 < N ? "Câu tiếp" : "Xem kết quả"} <ArrowRight className="size-5" aria-hidden />
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function VehicleTypes() {
+  const [mode, setMode] = useMode();
+  const [id, setId] = useState<RoadVehicleId>("xe-buyt");
+  const v = vehicleById(id);
+  useEffect(() => {
+    if (location.hash === "#ghep") document.getElementById("ghep")?.scrollIntoView();
+  }, []);
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="Chuyên đề · 3D & 2D"
+        title="Nhận biết các loại xe"
+        intro="17 loại xe em hay gặp trên đường đi học: xe này thuộc loại gì theo luật, nhận ra bằng dấu hiệu nào, gặp nó em cần làm gì."
+      >
+        <a href="#ghep" className="mt-3 inline-flex items-center gap-1 font-bold text-info">
+          Chơi “Ghép biển – ghép xe” <ArrowRight className="size-4" aria-hidden />
+        </a>
+      </PageHeader>
+      <Container className="grid gap-8 py-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-bold">Cách xem:</p>
+          <ModeSwitch mode={mode} setMode={setMode} />
+        </div>
+
+        <section className="grid gap-4 lg:grid-cols-[3fr_2fr]">
+          <Viewer key={`${id}-${mode}`} id={id} mode={mode} />
+          <div className="grid content-start gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase text-muted">{GROUPS.find((g) => g.id === v.group)!.name}</p>
+              <h2 className="text-2xl">{v.name}</h2>
+            </div>
+            <div className="rounded-2xl border border-line bg-white p-3">
+              <p className="font-bold">Nhận biết</p>
+              <ul className="list-disc pl-5 text-sm">
+                {v.recognize.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+              <p className="mt-1 text-xs text-muted">Màu sơn, hình dáng là minh hoạ.</p>
+            </div>
+            <div className="rounded-2xl border border-line bg-white p-3">
+              <p className="font-bold">Thuộc loại xe gì theo luật</p>
+              {v.law.map((k) => (
+                <LawQuote key={k} k={k} />
+              ))}
+            </div>
+            <div className="rounded-2xl border-2 border-primary bg-primary-soft p-3">
+              <p className="font-bold">Gặp xe này em cần</p>
+              <ul className="grid gap-1 text-sm">
+                {v.todo.map((t) => (
+                  <li key={t.text}>
+                    {t.text}
+                    {t.law && <LawQuote k={t.law} />}
+                  </li>
+                ))}
+              </ul>
+              {v.blindSpot !== undefined && (
+                <Link
+                  to={`/chuyen-de/diem-mu${v.blindSpot ? `/${v.blindSpot}` : ""}`}
+                  className="mt-1 inline-flex items-center gap-1 text-sm font-bold text-info"
+                >
+                  Xem điểm mù của xe này <ArrowRight className="size-4" aria-hidden />
+                </Link>
+              )}
+            </div>
+            {v.signs && (
+              <div className="flex flex-wrap gap-3 rounded-2xl border border-line bg-white p-3">
+                {v.signs.map((s) => (
+                  <div key={s} className="flex items-center gap-2 text-sm">
+                    <SignIcon code={s} size={44} />
+                    <span>
+                      <b>{s}</b> {QCVN41[s].name}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {GROUPS.map((g) => (
+          <section key={g.id} aria-labelledby={`g-${g.id}`}>
+            <h2 id={`g-${g.id}`} className="mb-2 text-xl">
+              {g.emoji} {g.name}
+            </h2>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+              {ROAD_VEHICLES.filter((x) => x.group === g.id).map((x) => (
+                <button
+                  key={x.id}
+                  onClick={() => {
+                    setId(x.id);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  aria-pressed={id === x.id}
+                  className={`grid justify-items-center gap-1 rounded-2xl border-[3px] p-2 text-sm font-bold ${id === x.id ? "border-ink bg-primary-soft" : "border-line bg-white"}`}
+                >
+                  <VehicleSvg id={x.id} label={x.name} className="w-full" />
+                  {x.name}
+                </button>
+              ))}
+            </div>
+          </section>
+        ))}
+
+        <section id="ghep" className="grid scroll-mt-24 gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-2xl">🧩 Ghép biển – ghép xe</h2>
+            <ModeSwitch mode={mode} setMode={setMode} />
+          </div>
+          <p className="text-sm text-muted">Biển cấm loại xe nào? Xe nào bị biển này cấm? Đèn nhấp nháy màu gì là xe nào? Bấm chọn để xem thử, rồi “Chốt”.</p>
+          <Game mode={mode} />
+        </section>
+
+        <Notice title="Nguồn và giới hạn">
+          Loại xe theo Luật Trật tự, an toàn giao thông đường bộ 36/2024/QH15 Điều 34; xe ưu tiên và màu đèn theo Điều 27. Biển báo theo QCVN 41:2024/BGTVT
+          (tên, ý nghĩa chép từ ảnh trang, đang chờ thầy cô đối chiếu). Hình 3D, 2D, màu sơn, chữ trên xe là minh hoạ – không theo kiểu xe thật nào.
+        </Notice>
+      </Container>
+    </>
+  );
+}

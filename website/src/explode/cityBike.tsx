@@ -9,10 +9,10 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import type { V3 } from "./kit";
 import type { VehiclePart } from "./vehicles";
 
-const R = 0.66; // bán kính bánh (lốp ngoài)
-const REAR: V3 = [-1.05, R, 0];
-const FRONT: V3 = [1.05, R, 0];
-const BB: V3 = [-0.2, 0.54, 0]; // trục giữa (đùi đĩa)
+export const R = 0.66; // bán kính bánh (lốp ngoài)
+export const REAR: V3 = [-1.05, R, 0];
+export const FRONT: V3 = [1.05, R, 0];
+export const BB: V3 = [-0.2, 0.54, 0]; // trục giữa (đùi đĩa)
 const HB: V3 = [0.98, 1.42, 0]; // cổ phuộc dưới
 const HT: V3 = [0.93, 1.66, 0]; // cổ phuộc trên
 const ST: V3 = [-0.45, 1.45, 0]; // đầu ống yên
@@ -22,12 +22,12 @@ const v = (p: V3) => new THREE.Vector3(...p);
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 
 // ── Vật liệu ─────────────────────────────────────────────────────────────────────────────────────────────────
-const Paint = ({ color = PAINT }: { color?: string }) => (
+export const Paint = ({ color = PAINT }: { color?: string }) => (
   <meshPhysicalMaterial color={color} roughness={0.28} metalness={0.1} clearcoat={1} clearcoatRoughness={0.08} />
 );
-const Chrome = () => <meshStandardMaterial color="#D9DDE2" roughness={0.18} metalness={1} />;
-const Steel = () => <meshStandardMaterial color="#8E949C" roughness={0.4} metalness={0.9} />;
-const Rubber = () => <meshStandardMaterial color="#1D1F22" roughness={0.9} />;
+export const Chrome = () => <meshStandardMaterial color="#D9DDE2" roughness={0.18} metalness={1} />;
+export const Steel = () => <meshStandardMaterial color="#8E949C" roughness={0.4} metalness={0.9} />;
+export const Rubber = () => <meshStandardMaterial color="#1D1F22" roughness={0.9} />;
 const Plastic = ({ color }: { color: string }) => <meshStandardMaterial color={color} roughness={0.45} />;
 
 // ── Hình học ghép ────────────────────────────────────────────────────────────────────────────────────────────
@@ -41,7 +41,7 @@ function segGeo(a: THREE.Vector3, b: THREE.Vector3, r: number, seg = 8): THREE.B
 }
 const merge = (gs: THREE.BufferGeometry[]) => mergeGeometries(gs.map((g) => (g.index ? g.toNonIndexed() : g)))!;
 
-function Pipe({ pts, r, children, closed = false }: { pts: V3[]; r: number; children: ReactNode; closed?: boolean }) {
+export function Pipe({ pts, r, children, closed = false }: { pts: V3[]; r: number; children: ReactNode; closed?: boolean }) {
   const geo = useMemo(
     () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(v), closed), Math.max(24, pts.length * 16), r, 14, closed),
     [pts, r, closed],
@@ -49,13 +49,13 @@ function Pipe({ pts, r, children, closed = false }: { pts: V3[]; r: number; chil
   return <mesh geometry={geo}>{children}</mesh>;
 }
 
-function Seg({ a, b, r, children }: { a: V3; b: V3; r: number; children: ReactNode }) {
+export function Seg({ a, b, r, children }: { a: V3; b: V3; r: number; children: ReactNode }) {
   const geo = useMemo(() => segGeo(v(a), v(b), r, 16), [a, b, r]);
   return <mesh geometry={geo}>{children}</mesh>;
 }
 
 /** Đĩa / trụ tròn có trục theo Z (moay-ơ, đĩa xích, phản quang nan). */
-function DiscZ({ at, r, h, children }: { at: V3; r: number; h: number; children: ReactNode }) {
+export function DiscZ({ at, r, h, children }: { at: V3; r: number; h: number; children: ReactNode }) {
   return (
     <mesh position={at} rotation={[Math.PI / 2, 0, 0]}>
       <cylinderGeometry args={[r, r, h, 32]} />
@@ -65,7 +65,7 @@ function DiscZ({ at, r, h, children }: { at: V3; r: number; h: number; children:
 }
 
 // ── Bánh xe: lốp / vành + nan hoa + may-ơ ───────────────────────────────────────────────────────────────────
-function Tyre({ at }: { at: V3 }) {
+export function Tyre({ at }: { at: V3 }) {
   return (
     <group position={at}>
       <mesh>
@@ -83,7 +83,7 @@ function Tyre({ at }: { at: V3 }) {
   );
 }
 
-function RimSpokes({ at, reflector = true }: { at: V3; reflector?: boolean }) {
+export function RimSpokes({ at, reflector = true }: { at: V3; reflector?: boolean }) {
   const spokes = useMemo(() => {
     const gs: THREE.BufferGeometry[] = [];
     const n = 36;
@@ -132,7 +132,7 @@ function RimSpokes({ at, reflector = true }: { at: V3; reflector?: boolean }) {
 }
 
 /** Chắn bùn: dải cong ôm bánh từ góc a0 tới a1 (radian, tính từ +X ngược kim đồng hồ). */
-function Fender({ at, a0, a1, color = "#E8ECEF" }: { at: V3; a0: number; a1: number; color?: string }) {
+export function Fender({ at, a0, a1, color = "#E8ECEF" }: { at: V3; a0: number; a1: number; color?: string }) {
   const geo = useMemo(() => {
     const nu = 64;
     const nv = 6;
@@ -165,7 +165,7 @@ function Fender({ at, a0, a1, color = "#E8ECEF" }: { at: V3; a0: number; a1: num
 
 // ── Giỏ lưới ─────────────────────────────────────────────────────────────────────────────────────────────────
 const BASKET_C: V3 = [1.33, 1.7, 0];
-function Basket() {
+export function Basket() {
   const geo = useMemo(() => {
     const [cx, cy, cz] = BASKET_C;
     const [w, h, d] = [0.6, 0.4, 0.62];
@@ -227,7 +227,7 @@ function Basket() {
 }
 
 // ── Ba-ga + đệm ngồi sau ─────────────────────────────────────────────────────────────────────────────────────
-function Rack() {
+export function Rack() {
   const geo = useMemo(() => {
     const gs: THREE.BufferGeometry[] = [];
     const s = (a: V3, b: V3, r = 0.012) => gs.push(segGeo(v(a), v(b), r, 8));
@@ -253,7 +253,7 @@ function Rack() {
 }
 
 // ── Truyền động ──────────────────────────────────────────────────────────────────────────────────────────────
-function Crankset() {
+export function Crankset() {
   const pedal = (z: number, a: number) => {
     const p: V3 = [BB[0] + 0.17 * Math.cos(a), BB[1] + 0.17 * Math.sin(a), z];
     return (
@@ -285,7 +285,7 @@ function Crankset() {
   );
 }
 
-function Chain() {
+export function Chain() {
   const pts: V3[] = [];
   const r1 = 0.2,
     r2 = 0.075;
@@ -309,7 +309,7 @@ function Chain() {
   );
 }
 
-function ChainGuard() {
+export function ChainGuard() {
   const geo = useMemo(() => {
     const s = new THREE.Shape();
     const [bx, by] = BB;
@@ -331,7 +331,7 @@ function ChainGuard() {
 }
 
 // ── Khung, phuộc, ghi đông, yên ──────────────────────────────────────────────────────────────────────────────
-function Frame() {
+export function Frame() {
   return (
     <>
       <Pipe pts={[add(HT, [0.01, -0.1, 0]), [0.6, 1.3, 0], [0.18, 0.86, 0], [-0.08, 0.62, 0], BB]} r={0.04}>
@@ -365,7 +365,7 @@ function Frame() {
   );
 }
 
-function Fork() {
+export function Fork() {
   return (
     <>
       {[0.06, -0.06].map((z) => (
@@ -384,7 +384,7 @@ function Fork() {
 const BAR: V3 = [0.86, 1.96, 0];
 const GRIP_L: V3 = [0.5, 1.98, 0.36];
 const GRIP_R: V3 = [0.5, 1.98, -0.36];
-function Handlebar() {
+export function Handlebar() {
   return (
     <>
       <Seg a={HT} b={BAR} r={0.022}>
@@ -402,7 +402,7 @@ function Handlebar() {
   );
 }
 
-function Saddle() {
+export function Saddle() {
   return (
     <>
       <Seg a={ST} b={[-0.49, 1.72, 0]} r={0.016}>
@@ -422,7 +422,7 @@ function Saddle() {
   );
 }
 
-function Brakes() {
+export function Brakes() {
   const lever = (g: V3, s: 1 | -1) => (
     <Seg key={s} a={[g[0] + 0.02, g[1] - 0.01, g[2] - s * 0.04]} b={[g[0] - 0.12, g[1] - 0.05, g[2] + s * 0.02]} r={0.01}>
       <Chrome />
@@ -476,7 +476,7 @@ function Brakes() {
   );
 }
 
-function Kickstand() {
+export function Kickstand() {
   return (
     <>
       <Seg a={[-0.82, 0.6, -0.09]} b={[-0.66, 0.03, -0.34]} r={0.016}>
@@ -702,6 +702,123 @@ export const CITY_BIKE: readonly VehiclePart[] = [
       <RoundedBox args={[0.02, 0.07, 0.14]} radius={0.008} position={[-1.55, 1.36, 0]}>
         <meshStandardMaterial color="#E5383B" roughness={0.25} emissive="#5A0A0A" />
       </RoundedBox>
+    ),
+  }),
+];
+
+// ── Xe đạp điện: cùng khung xe đạp mini, bỏ giỏ + chuông, thêm ắc quy, động cơ may-ơ, bộ điều khiển, đồng hồ, còi ──────
+/** Ghi đè căn cứ / ghi chú của bộ phận xe đạp cho xe đạp điện (QCVN 68:2013 + Sửa đổi 1:2015, Luật 36 Điều 34 khoản 2 điểm b). */
+const EBIKE_OVERRIDE: Partial<Record<string, Pick<VehiclePart, "note" | "basis">>> = {
+  khung: { note: "Xe đạp điện là xe đạp máy – xe đạp có trợ lực từ động cơ.", basis: [{ law36: "D34_K2_B" }] },
+  phanh: { note: "Hai hệ thống phanh độc lập: một phanh bánh trước, một phanh bánh sau.", basis: [{ std: "Q68_2_1_10_1" }] },
+  "dui-dia": {
+    note: "Dấu hiệu nhận biết xe đạp điện: có bàn đạp và đạp chạy được. Không có thì là mô tô điện / xe máy điện.",
+    basis: [{ std: "SD1_1_4" }, { law36: "D34_K2_B" }],
+  },
+  "den-phan-quang-truoc": {
+    note: "Bắt buộc có đèn chiếu sáng phía trước.",
+    basis: [{ std: "Q68_2_1_1_4" }],
+  },
+  "phan-quang-sau": { note: "Bắt buộc có tấm phản quang phía sau.", basis: [{ std: "Q68_2_1_1_4" }] },
+};
+
+function HeadLamp() {
+  return (
+    <>
+      <mesh position={[1.17, 1.42, 0]} rotation={[0, 0, -Math.PI / 2]}>
+        <cylinderGeometry args={[0.045, 0.055, 0.1, 24]} />
+        <Plastic color="#2B2E35" />
+      </mesh>
+      <mesh position={[1.225, 1.42, 0]} rotation={[0, 0, -Math.PI / 2]}>
+        <cylinderGeometry args={[0.042, 0.042, 0.01, 24]} />
+        <meshStandardMaterial color="#FFF3B0" emissive="#FFE07A" emissiveIntensity={0.6} />
+      </mesh>
+      <Seg a={[1.0, 1.42, 0]} b={[1.12, 1.42, 0]} r={0.012}>
+        <Chrome />
+      </Seg>
+    </>
+  );
+}
+
+export const EBIKE_REAL: readonly VehiclePart[] = [
+  ...CITY_BIKE.filter((p) => p.id !== "gio" && p.id !== "chuong").map((p) =>
+    p.id === "den-phan-quang-truoc" ? { ...p, ...EBIKE_OVERRIDE[p.id], node: <HeadLamp /> } : { ...p, ...EBIKE_OVERRIDE[p.id] },
+  ),
+  part({
+    id: "ac-quy",
+    name: "Ắc quy (pin)",
+    note: "Nguồn điện cho động cơ – tổng điện áp danh định không lớn hơn 48 V.",
+    basis: [{ std: "SD1_2_1_8_2" }],
+    off: [0.2, 0.85, 0],
+    anchor: [-0.95, 1.4, 0.11],
+    lbl: [0.55, 0.35, 0],
+    node: (
+      <RoundedBox args={[0.72, 0.2, 0.22]} radius={0.04} position={[-0.95, 1.31, 0]}>
+        <meshPhysicalMaterial color="#1E3A8A" roughness={0.3} clearcoat={1} />
+      </RoundedBox>
+    ),
+  }),
+  part({
+    id: "dong-co",
+    name: "Động cơ điện (may-ơ sau)",
+    note: "Công suất không lớn hơn 250 W; chạy bằng động cơ không quá 25 km/h.",
+    basis: [{ std: "SD1_2_1_3_2" }, { std: "SD1_2_1_4" }],
+    off: [-1.2, -1.5, 0.3],
+    anchor: [REAR[0] + 0.17, REAR[1], 0.1],
+    lbl: [0.55, -0.35, 0],
+    node: (
+      <DiscZ at={REAR} r={0.17} h={0.2}>
+        <meshStandardMaterial color="#555B66" metalness={0.8} roughness={0.35} />
+      </DiscZ>
+    ),
+  }),
+  part({
+    id: "bo-dieu-khien",
+    name: "Bộ điều khiển điện",
+    note: "Xe trợ lực điện: tự ngắt trợ lực khi ngừng đạp hoặc khi chạy quá 25 km/h.",
+    basis: [{ std: "Q68_2_1_9_4_B" }],
+    off: [1.15, -2.4, 0.4],
+    anchor: [-0.22, 1.0, 0.07],
+    lbl: [0.55, -0.35, 0],
+    node: (
+      <RoundedBox args={[0.16, 0.24, 0.1]} radius={0.02} position={[-0.25, 1.0, 0.07]} rotation={[0, 0, -0.45]}>
+        <meshStandardMaterial color="#2B2E35" roughness={0.5} />
+      </RoundedBox>
+    ),
+  }),
+  part({
+    id: "dong-ho",
+    name: "Đồng hồ báo mức điện",
+    note: "Thiết bị hiển thị mức năng lượng điện.",
+    basis: [{ std: "Q68_2_1_1_4" }],
+    off: [1.1, 2.55, 0.3],
+    anchor: [BAR[0] - 0.02, BAR[1] + 0.09, 0],
+    lbl: [0.6, 0.25, 0],
+    node: (
+      <group position={[BAR[0] - 0.02, BAR[1] + 0.07, 0]}>
+        <RoundedBox args={[0.07, 0.08, 0.18]} radius={0.015}>
+          <meshStandardMaterial color="#202226" roughness={0.5} />
+        </RoundedBox>
+        <mesh position={[0.036, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <planeGeometry args={[0.14, 0.05]} />
+          <meshStandardMaterial color="#34C759" emissive="#34C759" emissiveIntensity={0.6} />
+        </mesh>
+      </group>
+    ),
+  }),
+  part({
+    id: "coi",
+    name: "Còi",
+    note: "Thiết bị cảnh báo bằng âm thanh.",
+    basis: [{ std: "Q68_2_1_1_4" }],
+    off: [-1.6, 1.6, 0.5],
+    anchor: [0.62, 1.96, 0.27],
+    lbl: [0.45, -0.5, 0],
+    node: (
+      <mesh position={[0.62, 1.96, 0.27]} rotation={[0, 0, -Math.PI / 2]}>
+        <coneGeometry args={[0.05, 0.1, 18]} />
+        <meshStandardMaterial color="#FFC20E" roughness={0.4} />
+      </mesh>
     ),
   }),
 ];

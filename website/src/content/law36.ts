@@ -461,6 +461,71 @@ export const LAW36 = {
     clause: "khoản 3",
     lines: ["Không được thả vật nuôi trên đường bộ."],
   },
+  // ── Thêm cho chuyên đề "Nhận biết các loại xe" (03/11/2026) ──
+  D34_K1_A: {
+    article: "Điều 34",
+    clause: "khoản 1, điểm a",
+    lines: [
+      "Xe cơ giới bao gồm:",
+      "a) Xe ô tô gồm: xe có từ bốn bánh trở lên chạy bằng động cơ, được thiết kế, sản xuất để hoạt động trên đường bộ, không chạy trên đường ray, dùng để chở người, hàng hóa, kéo rơ moóc, kéo sơ mi rơ moóc hoặc được kết cấu để thực hiện chức năng, công dụng đặc biệt, có thể được nối với đường dây dẫn điện; xe ba bánh có khối lượng bản thân lớn hơn 400 kg; xe ô tô không bao gồm xe chở người bốn bánh có gắn động cơ và xe chở hàng bốn bánh có gắn động cơ;",
+    ],
+  },
+  D34_K1_C: {
+    article: "Điều 34",
+    clause: "khoản 1, điểm c",
+    lines: [
+      "Xe cơ giới bao gồm:",
+      "c) Sơ mi rơ moóc là xe không có động cơ để di chuyển, được thiết kế, sản xuất để hoạt động trên đường bộ; được kéo bởi xe ô tô đầu kéo và có một phần đáng kể khối lượng toàn bộ đặt lên xe ô tô đầu kéo;",
+    ],
+  },
+  D34_K1_E: {
+    article: "Điều 34",
+    clause: "khoản 1, điểm e",
+    lines: [
+      "Xe cơ giới bao gồm:",
+      "e) Xe mô tô gồm: xe có hai hoặc ba bánh chạy bằng động cơ, được thiết kế, sản xuất để hoạt động trên đường bộ, trừ xe gắn máy; đối với xe ba bánh thì khối lượng bản thân không lớn hơn 400 kg;",
+    ],
+  },
+  D34_K1_G: {
+    article: "Điều 34",
+    clause: "khoản 1, điểm g",
+    lines: [
+      "Xe cơ giới bao gồm:",
+      "g) Xe gắn máy là xe có hai hoặc ba bánh chạy bằng động cơ, được thiết kế, sản xuất để hoạt động trên đường bộ, có vận tốc thiết kế không lớn hơn 50 km/h; nếu động cơ dẫn động là động cơ nhiệt thì dung tích làm việc hoặc dung tích tương đương không lớn hơn 50 cm3; nếu động cơ dẫn động là động cơ điện thì công suất của động cơ không lớn hơn 04 kW; xe gắn máy không bao gồm xe đạp máy;",
+    ],
+  },
+  D34_K2_C: { article: "Điều 34", clause: "khoản 2, điểm c", lines: ["Xe thô sơ bao gồm:", "c) Xe xích lô;"] },
+  D27_K1: {
+    article: "Điều 27",
+    clause: "khoản 1",
+    lines: [
+      "Xe ưu tiên gồm xe chữa cháy của Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ và xe chữa cháy của các lực lượng khác được huy động đi làm nhiệm vụ chữa cháy; xe của lực lượng quân sự, công an và kiểm sát đi làm nhiệm vụ khẩn cấp; đoàn xe có xe Cảnh sát giao thông dẫn đường; xe cứu thương đi làm nhiệm vụ cấp cứu; xe hộ đê đi làm nhiệm vụ; xe đi làm nhiệm vụ cứu nạn, cứu hộ, khắc phục sự cố thiên tai, dịch bệnh hoặc xe đi làm nhiệm vụ trong tình trạng khẩn cấp theo quy định của pháp luật; đoàn xe tang.",
+    ],
+  },
+  D27_K3_A: {
+    article: "Điều 27",
+    clause: "khoản 3, điểm a",
+    lines: [
+      "Xe ưu tiên quy định tại các điểm a, b, c và d khoản 2 Điều này phải có tín hiệu ưu tiên theo quy định của pháp luật. Màu của tín hiệu đèn ưu tiên được quy định như sau:",
+      "a) Xe chữa cháy của Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ và xe chữa cháy của các lực lượng khác được huy động đi làm nhiệm vụ chữa cháy, xe của lực lượng quân sự đi làm nhiệm vụ khẩn cấp, xe cứu thương đang làm nhiệm vụ cấp cứu có đèn nhấp nháy màu đỏ;",
+    ],
+  },
+  D27_K3_B: {
+    article: "Điều 27",
+    clause: "khoản 3, điểm b",
+    lines: [
+      "Xe ưu tiên quy định tại các điểm a, b, c và d khoản 2 Điều này phải có tín hiệu ưu tiên theo quy định của pháp luật. Màu của tín hiệu đèn ưu tiên được quy định như sau:",
+      "b) Xe của lực lượng công an, kiểm sát đi làm nhiệm vụ khẩn cấp, xe Cảnh sát giao thông dẫn đường có đèn nhấp nháy màu xanh và đỏ;",
+    ],
+  },
+  D27_K3_C: {
+    article: "Điều 27",
+    clause: "khoản 3, điểm c",
+    lines: [
+      "Xe ưu tiên quy định tại các điểm a, b, c và d khoản 2 Điều này phải có tín hiệu ưu tiên theo quy định của pháp luật. Màu của tín hiệu đèn ưu tiên được quy định như sau:",
+      "c) Xe hộ đê đi làm nhiệm vụ; xe đi làm nhiệm vụ cứu nạn, cứu hộ, khắc phục sự cố thiên tai, dịch bệnh hoặc xe đi làm nhiệm vụ trong tình trạng khẩn cấp theo quy định của pháp luật có đèn nhấp nháy màu xanh.",
+    ],
+  },
 } as const satisfies Record<string, LawExcerpt>;
 
 export type LawKey = keyof typeof LAW36;

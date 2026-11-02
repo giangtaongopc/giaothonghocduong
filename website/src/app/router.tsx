@@ -58,6 +58,7 @@ const YieldBuilderPage = lazy(() => import("@/pages/Yield/YieldBuilderPage"));
 const RouteHome = lazy(() => import("@/pages/Route/RouteHome"));
 const Helmet = lazy(() => import("@/pages/Topic/Helmet"));
 const Vehicles = lazy(() => import("@/pages/Topic/Vehicles"));
+const VehicleTypes = lazy(() => import("@/pages/Topic/VehicleTypes"));
 const RouteStation = lazy(() => import("@/pages/Route/RouteStation"));
 const AdminYieldScenes = lazy(() => import("@/pages/Admin/YieldScenes"));
 function SituationShortLink() {
@@ -215,6 +216,7 @@ export const router = createBrowserRouter([
           { path: "chuyen-de/diem-mu/:xe?", element: <BlindSpot /> },
           { path: "chuyen-de/mu-bao-hiem", element: <Helmet /> },
           { path: "chuyen-de/cau-tao-xe", element: <Vehicles /> },
+          { path: "chuyen-de/nhan-biet-xe", element: <VehicleTypes /> },
           // Chơi nhanh (GĐ-C) – cách chơi mặc định
           { path: "choi-nhanh", element: <QuickHome /> },
           { path: "choi-nhanh/mot-minh/:id", element: <QuickSolo /> },

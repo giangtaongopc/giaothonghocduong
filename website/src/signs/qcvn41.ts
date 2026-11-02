@@ -163,6 +163,82 @@ export const QCVN41 = {
     page: 83,
     meaning: ['Để báo đường cấm xe đạp đi qua, đặt biển số P.110a "Cấm xe đạp". Biển không có giá trị cấm những người dắt xe đạp.'],
   }),
+  // ── Biển cấm theo loại xe (chế độ "Nhận biết các loại xe") – Claude chép từ ảnh trang 80–84, 03/11/2026, chờ đối chiếu ──
+  "P.103a": S({
+    code: "P.103a",
+    name: "Cấm xe ô tô",
+    group: "cam",
+    page: 80,
+    meaning: [
+      'Để báo đường cấm các loại xe cơ giới kể cả xe máy 3 bánh có thùng đi qua, trừ xe máy 2 bánh, xe gắn máy và các xe được ưu tiên theo quy định, đặt biển số P.103a "Cấm xe ô tô".',
+    ],
+  }),
+  "P.104": S({
+    code: "P.104",
+    name: "Cấm xe máy",
+    group: "cam",
+    page: 81,
+    meaning: [
+      'Để báo đường cấm các loại xe máy, trừ các xe được ưu tiên theo quy định, đặt biển số P.104 "Cấm xe máy". Biển không có giá trị cấm những người dắt xe máy.',
+    ],
+  }),
+  "P.105": S({
+    code: "P.105",
+    name: "Cấm xe ô tô và xe máy",
+    group: "cam",
+    page: 81,
+    meaning: ['Để báo đường cấm các loại xe cơ giới và xe máy đi qua trừ các xe được ưu tiên theo quy định, đặt biển số P.105 "Cấm xe ô tô và xe máy".'],
+  }),
+  "P.106a": S({
+    code: "P.106a",
+    name: "Cấm xe ô tô tải",
+    group: "cam",
+    page: 81,
+    meaning: [
+      'Để báo đường cấm các loại xe ô tô tải trừ các xe được ưu tiên theo quy định, đặt biển số P.106a "Cấm xe ô tô tải". Biển có hiệu lực cấm đối với cả máy kéo và các xe máy chuyên dùng đi vào đoạn đường đặt biển số P.106a.',
+    ],
+  }),
+  "P.107": S({
+    code: "P.107",
+    name: "Cấm xe ô tô khách và xe ô tô tải",
+    group: "cam",
+    page: 82,
+    meaning: [
+      'Để báo đường cấm xe ô tô chở khách và các loại xe ô tô tải kể cả các loại máy kéo và xe máy chuyên dùng đi qua trừ các xe được ưu tiên theo quy định, đặt biển số P.107 "Cấm xe ô tô khách và xe ô tô tải".',
+    ],
+  }),
+  "P.107a": S({
+    code: "P.107a",
+    name: "Cấm xe ô tô khách",
+    group: "cam",
+    page: 82,
+    meaning: ["Để báo đường cấm ô tô chở khách đi qua trừ các xe ưu tiên theo quy định, đặt biển số P.107a “Cấm xe ô tô khách”. Biển này không cấm xe buýt."],
+  }),
+  "P.108a": S({
+    code: "P.108a",
+    name: "Cấm xe sơ-mi rơ-moóc",
+    group: "cam",
+    page: 83,
+    meaning: [
+      'Để báo đường cấm các loại xe sơ-mi rơ-moóc và các xe kéo rơ- moóc trừ các xe được ưu tiên (có dạng xe sơ-mi rơ-moóc hoặc có kéo theo rơ-moóc) theo quy định, đặt biển số P.108a "Cấm xe sơ-mi rơ-moóc".',
+    ],
+  }),
+  "P.111a": S({
+    code: "P.111a",
+    name: "Cấm xe gắn máy",
+    group: "cam",
+    page: 84,
+    meaning: ['Để báo đường cấm xe gắn máy đi qua, đặt biển số P.111a "Cấm xe gắn máy". Biển không có giá trị đối với xe đạp.'],
+  }),
+  "P.111d": S({
+    code: "P.111d",
+    name: "Cấm xe ba bánh loại không có động cơ",
+    group: "cam",
+    page: 84,
+    meaning: [
+      'Để báo đường cấm xe ba bánh loại không có động cơ như xe xích lô, xe lôi đạp, v.v... đặt biển số P.111d "Cấm xe ba bánh loại không có động cơ".',
+    ],
+  }),
   "P.112": S({
     code: "P.112",
     name: "Cấm người đi bộ",

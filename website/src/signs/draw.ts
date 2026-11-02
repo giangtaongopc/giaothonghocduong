@@ -52,6 +52,15 @@ export const SHAPE_OF: Record<SignCode, SignShape> = {
   "I.407a": "square",
   "P.110a": "circle",
   "P.112": "circle",
+  "P.103a": "circle",
+  "P.104": "circle",
+  "P.105": "circle",
+  "P.106a": "circle",
+  "P.107": "circle",
+  "P.107a": "circle",
+  "P.108a": "circle",
+  "P.111a": "circle",
+  "P.111d": "circle",
   "W.206": "triangle",
   "W.210": "triangle",
   "W.211": "triangle",
@@ -307,6 +316,183 @@ function walker(ctx: CanvasRenderingContext2D, n: number, x: number, y: number, 
   ctx.moveTo(s * 0.02, -s * 0.38);
   ctx.lineTo(s * 0.2, -s * 0.2);
   ctx.stroke();
+  ctx.restore();
+}
+
+/** Hình xe màu đen trong biển cấm theo loại xe (Hình B.3–B.11), toạ độ theo tỉ lệ ô 0…1 quanh (cx, cy), cỡ k. */
+type VehIcon = "car-front" | "car" | "motorbike" | "truck" | "bus" | "semi" | "moped" | "cyclo";
+function vehIcon(ctx: CanvasRenderingContext2D, n: number, kind: VehIcon, cx: number, cy: number, k: number) {
+  const X = (x: number) => (cx + x * k) * n;
+  const Y = (y: number) => (cy + y * k) * n;
+  const wheel = (x: number, y: number, r: number, hollow = false) => {
+    ctx.beginPath();
+    ctx.arc(X(x), Y(y), r * k * n, 0, Math.PI * 2);
+    if (hollow) {
+      ctx.lineWidth = r * 0.35 * k * n;
+      ctx.stroke();
+    } else ctx.fill();
+  };
+  const rect = (x: number, y: number, w: number, h: number) => ctx.fillRect(X(x), Y(y), w * k * n, h * k * n);
+  ctx.save();
+  ctx.fillStyle = BLACK;
+  ctx.strokeStyle = BLACK;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  switch (kind) {
+    case "car-front": {
+      // ô tô nhìn chính diện (Hình B.3a)
+      ctx.beginPath();
+      ctx.moveTo(X(-0.32), Y(-0.05));
+      ctx.lineTo(X(-0.24), Y(-0.32));
+      ctx.lineTo(X(0.24), Y(-0.32));
+      ctx.lineTo(X(0.32), Y(-0.05));
+      ctx.closePath();
+      ctx.fill();
+      rect(-0.42, -0.08, 0.84, 0.3);
+      rect(-0.38, 0.2, 0.16, 0.14);
+      rect(0.22, 0.2, 0.16, 0.14);
+      ctx.fillStyle = WHITE;
+      ctx.fillRect(X(-0.2), Y(-0.27), 0.4 * k * n, 0.17 * k * n);
+      wheel(-0.28, 0.06, 0.06);
+      wheel(0.28, 0.06, 0.06);
+      break;
+    }
+    case "car": {
+      ctx.beginPath();
+      ctx.moveTo(X(-0.45), Y(0.08));
+      ctx.lineTo(X(-0.45), Y(-0.08));
+      ctx.lineTo(X(-0.25), Y(-0.1));
+      ctx.lineTo(X(-0.14), Y(-0.28));
+      ctx.lineTo(X(0.16), Y(-0.28));
+      ctx.lineTo(X(0.3), Y(-0.1));
+      ctx.lineTo(X(0.45), Y(-0.06));
+      ctx.lineTo(X(0.45), Y(0.08));
+      ctx.closePath();
+      ctx.fill();
+      wheel(-0.26, 0.1, 0.1);
+      wheel(0.26, 0.1, 0.1);
+      break;
+    }
+    case "truck": {
+      rect(-0.5, -0.32, 0.66, 0.38); // thùng
+      ctx.beginPath(); // cabin phía trước (phải)
+      ctx.moveTo(X(0.2), Y(0.06));
+      ctx.lineTo(X(0.2), Y(-0.22));
+      ctx.lineTo(X(0.38), Y(-0.22));
+      ctx.lineTo(X(0.5), Y(-0.06));
+      ctx.lineTo(X(0.5), Y(0.06));
+      ctx.closePath();
+      ctx.fill();
+      rect(-0.5, 0.04, 1.0, 0.07);
+      wheel(-0.32, 0.14, 0.1);
+      wheel(0.32, 0.14, 0.1);
+      break;
+    }
+    case "semi": {
+      rect(-0.55, -0.3, 0.72, 0.34); // sơ-mi rơ-moóc
+      ctx.beginPath(); // đầu kéo
+      ctx.moveTo(X(0.22), Y(0.08));
+      ctx.lineTo(X(0.22), Y(-0.22));
+      ctx.lineTo(X(0.42), Y(-0.22));
+      ctx.lineTo(X(0.55), Y(-0.06));
+      ctx.lineTo(X(0.55), Y(0.08));
+      ctx.closePath();
+      ctx.fill();
+      rect(-0.55, 0.04, 1.1, 0.06);
+      wheel(-0.4, 0.13, 0.09);
+      wheel(-0.2, 0.13, 0.09);
+      wheel(0.4, 0.13, 0.09);
+      break;
+    }
+    case "bus": {
+      ctx.beginPath();
+      ctx.moveTo(X(-0.55), Y(0.08));
+      ctx.lineTo(X(-0.55), Y(-0.24));
+      ctx.lineTo(X(0.48), Y(-0.24));
+      ctx.lineTo(X(0.55), Y(-0.12));
+      ctx.lineTo(X(0.55), Y(0.08));
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = WHITE;
+      for (let i = 0; i < 6; i++) ctx.fillRect(X(-0.48 + i * 0.16), Y(-0.19), 0.12 * k * n, 0.1 * k * n);
+      ctx.fillStyle = BLACK;
+      wheel(-0.32, 0.1, 0.09);
+      wheel(0.32, 0.1, 0.09);
+      break;
+    }
+    case "motorbike":
+    case "moped": {
+      const big = kind === "motorbike";
+      ctx.lineWidth = 0.06 * k * n;
+      // xe máy (Hình B.4): bánh đặc, thân dày; xe gắn máy (Hình B.11a): bánh rỗng, nhỏ
+      wheel(-0.32, 0.12, big ? 0.16 : 0.15, !big);
+      wheel(0.32, 0.12, big ? 0.16 : 0.15, !big);
+      if (big) {
+        ctx.fillStyle = WHITE;
+        ctx.beginPath();
+        ctx.arc(X(-0.32), Y(0.12), 0.05 * k * n, 0, Math.PI * 2);
+        ctx.arc(X(0.32), Y(0.12), 0.05 * k * n, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = BLACK;
+        ctx.beginPath(); // bình xăng + thân máy
+        ctx.moveTo(X(-0.2), Y(0.06));
+        ctx.lineTo(X(-0.1), Y(-0.12));
+        ctx.lineTo(X(0.18), Y(-0.14));
+        ctx.lineTo(X(0.22), Y(0.0));
+        ctx.lineTo(X(0.06), Y(0.12));
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.beginPath(); // thân xe
+      ctx.moveTo(X(-0.32), Y(0.12));
+      ctx.lineTo(X(-0.12), Y(-0.06));
+      ctx.lineTo(X(0.16), Y(-0.06));
+      ctx.lineTo(X(0.32), Y(0.12));
+      ctx.moveTo(X(0.16), Y(-0.06));
+      ctx.lineTo(X(0.24), Y(-0.24));
+      ctx.stroke();
+      if (big) {
+        // người lái (Hình B.4)
+        ctx.beginPath();
+        ctx.arc(X(0.02), Y(-0.42), 0.07 * k * n, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 0.1 * k * n;
+        ctx.beginPath();
+        ctx.moveTo(X(-0.02), Y(-0.32));
+        ctx.lineTo(X(-0.06), Y(-0.08));
+        ctx.lineTo(X(0.08), Y(0.0));
+        ctx.moveTo(X(0.0), Y(-0.28));
+        ctx.lineTo(X(0.2), Y(-0.22));
+        ctx.stroke();
+      } else {
+        rect(-0.2, -0.16, 0.24, 0.08); // yên + bàn đạp (Hình B.11a)
+        ctx.beginPath();
+        ctx.arc(X(-0.04), Y(0.1), 0.05 * k * n, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+    case "cyclo": {
+      // xích lô: ghế phía trước + người đạp phía sau (Hình B.11d)
+      ctx.lineWidth = 0.05 * k * n;
+      wheel(-0.36, 0.12, 0.12, true);
+      wheel(0.34, 0.12, 0.17, true);
+      ctx.beginPath();
+      ctx.moveTo(X(-0.5), Y(-0.24));
+      ctx.quadraticCurveTo(X(-0.3), Y(-0.36), X(-0.12), Y(-0.08));
+      ctx.lineTo(X(-0.38), Y(-0.02));
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(X(-0.12), Y(-0.04));
+      ctx.lineTo(X(0.34), Y(0.12));
+      ctx.moveTo(X(0.16), Y(0.04));
+      ctx.lineTo(X(0.22), Y(-0.2));
+      ctx.lineTo(X(0.12), Y(-0.24));
+      ctx.stroke();
+      break;
+    }
+  }
   ctx.restore();
 }
 
@@ -817,6 +1003,44 @@ export function drawSign(ctx: CanvasRenderingContext2D, code: SignCode, n: numbe
         return;
       case "P.110a":
         bicycle(ctx, n, 0.5, 0.58, 0.11);
+        slash();
+        return;
+      case "P.103a":
+        vehIcon(ctx, n, "car-front", 0.5, 0.52, 0.62);
+        slash();
+        return;
+      case "P.104":
+        vehIcon(ctx, n, "motorbike", 0.5, 0.6, 0.6);
+        slash();
+        return;
+      case "P.105":
+        vehIcon(ctx, n, "car", 0.56, 0.38, 0.34);
+        vehIcon(ctx, n, "motorbike", 0.44, 0.68, 0.36);
+        slash();
+        return;
+      case "P.106a":
+        vehIcon(ctx, n, "truck", 0.5, 0.54, 0.6);
+        slash();
+        return;
+      case "P.107":
+        vehIcon(ctx, n, "bus", 0.58, 0.36, 0.36);
+        vehIcon(ctx, n, "truck", 0.42, 0.66, 0.34);
+        slash();
+        return;
+      case "P.107a":
+        vehIcon(ctx, n, "bus", 0.5, 0.54, 0.58);
+        slash();
+        return;
+      case "P.108a":
+        vehIcon(ctx, n, "semi", 0.5, 0.55, 0.55);
+        slash();
+        return;
+      case "P.111a":
+        vehIcon(ctx, n, "moped", 0.5, 0.56, 0.62);
+        slash();
+        return;
+      case "P.111d":
+        vehIcon(ctx, n, "cyclo", 0.5, 0.56, 0.6);
         slash();
         return;
       case "P.112":
