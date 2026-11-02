@@ -1,0 +1,90 @@
+// Trang "Con đường đến trường": chọn tuyến (thành phố / đồng bằng, sông nước / miền núi), đi lần lượt qua các trạm – mỗi trạm
+// là một loại đường: nhận diện, cách đi an toàn, ghép biển báo vào cảnh 2D.
+import { Link, useSearchParams } from "react-router";
+import { CheckCircle2 } from "lucide-react";
+import { Container, Notice, PageHeader } from "@/components/ui";
+import { RouteScene } from "@/route/RouteScene";
+import { readDone } from "@/route/progress";
+import { ROUTES, STATIONS, stationById } from "@/route/stations";
+
+export default function RouteHome() {
+  // tuyến lấy từ đường dẫn (?tuyen=…) để menu trỏ thẳng tới từng tuyến
+  const [params, setParams] = useSearchParams();
+  const route = ROUTES.find((r) => r.id === params.get("tuyen"))?.id ?? "thanh-pho";
+  const setRoute = (id: string) => setParams({ tuyen: id }, { replace: true });
+  const done = readDone();
+  const current = ROUTES.find((r) => r.id === route) ?? ROUTES[0];
+  const stations = current.stations.map((id) => stationById(id)).filter((s) => s !== undefined);
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="Ghép biển báo · 13 loại đường"
+        title="Con đường đến trường"
+        intro="Mỗi trạm là một đoạn đường em hay đi qua: nhận ra đó là loại đường gì, biết cách đi an toàn, rồi ghép đúng biển báo vào cảnh."
+      />
+      <Container className="grid gap-8 py-6">
+        <section aria-labelledby="chon-tuyen">
+          <h2 id="chon-tuyen" className="mb-3 text-2xl">
+            Chọn tuyến giống đường em đi học
+          </h2>
+          <div className="flex flex-wrap gap-2" role="tablist">
+            {ROUTES.map((r) => (
+              <button
+                key={r.id}
+                role="tab"
+                aria-selected={r.id === route}
+                onClick={() => setRoute(r.id)}
+                className={`min-h-11 rounded-full border-2 px-4 py-2 font-bold ${r.id === route ? "border-ink bg-primary text-ink" : "border-line bg-white text-muted"}`}
+              >
+                {r.emoji} {r.name}
+              </button>
+            ))}
+          </div>
+          <ol className="relative mt-5 grid gap-3 border-l-4 border-dashed border-primary pl-5 md:grid-cols-2 md:border-l-0 md:pl-0">
+            {stations.map((s, i) => (
+              <li key={s.id}>
+                <Link
+                  to={`/duong-den-truong/${s.id}`}
+                  className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3 shadow-card transition hover:-translate-y-0.5 hover:shadow-pop"
+                >
+                  <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary-soft text-2xl" aria-hidden>
+                    {s.emoji}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs font-bold uppercase text-muted">Trạm {i + 1}</span>
+                    <span className="block font-bold">{s.name}</span>
+                    <span className="block text-sm text-muted">{s.short}</span>
+                  </span>
+                  {done.has(s.id) && <CheckCircle2 className="size-6 shrink-0 text-safe" aria-label="Đã hoàn thành" />}
+                </Link>
+              </li>
+            ))}
+            <li className="flex items-center gap-3 rounded-2xl bg-safe-soft p-3 font-bold text-safe-ink">🎒 Tới trường an toàn!</li>
+          </ol>
+        </section>
+
+        <section aria-labelledby="tat-ca">
+          <h2 id="tat-ca" className="mb-3 text-2xl">
+            Tất cả 13 loại đường
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {STATIONS.map((s) => (
+              <Link key={s.id} to={`/duong-den-truong/${s.id}`} className="group block">
+                <RouteScene art={s.questions[0].art} label={`Cảnh minh hoạ: ${s.name}`} />
+                <p className="mt-2 font-bold group-hover:underline">
+                  {s.emoji} {s.no}. {s.name} {done.has(s.id) && <CheckCircle2 className="inline size-4 text-safe" aria-label="Đã hoàn thành" />}
+                </p>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        <Notice title="Nguồn và giới hạn">
+          Tên, ý nghĩa biển báo theo QCVN 41:2024/BGTVT; cách đi an toàn trích nguyên văn Luật Trật tự, an toàn giao thông đường bộ 2024, Luật Đường bộ 2024
+          (Điều 8 đã sửa đổi năm 2025) và Luật Đường sắt 2025. Cảnh vẽ là minh hoạ, không theo tỉ lệ thật. Nội dung đang chờ thầy cô đối chiếu.
+        </Notice>
+      </Container>
+    </>
+  );
+}

@@ -341,6 +341,80 @@ export const LAW36 = {
       "đ) Đoàn xe tang.",
     ],
   },
+  // ── Thêm cho chế độ "Con đường đến trường" (02/11/2026) ──────────────────────────────────────────────────────
+  D12_K3_DD: {
+    article: "Điều 12",
+    clause: "khoản 3, điểm đ",
+    lines: [
+      "Người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ hoặc dừng lại để bảo đảm an toàn trong các trường hợp sau đây:",
+      "đ) Nơi cầu, cống hẹp, đập tràn, đường ngầm, hầm chui, hầm đường bộ;",
+    ],
+  },
+  D12_K3_G: {
+    article: "Điều 12",
+    clause: "khoản 3, điểm g",
+    lines: [
+      "Người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ hoặc dừng lại để bảo đảm an toàn trong các trường hợp sau đây:",
+      "g) Có vật nuôi đi trên đường hoặc chăn thả ở ven đường;",
+    ],
+  },
+  D12_K3_M: {
+    article: "Điều 12",
+    clause: "khoản 3, điểm m",
+    lines: [
+      "Người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ hoặc dừng lại để bảo đảm an toàn trong các trường hợp sau đây:",
+      "m) Điều kiện trời mưa, gió, sương, khói, bụi, mặt đường trơn trượt, lầy lội, có nhiều đất đá, vật liệu rơi vãi ảnh hưởng đến an toàn giao thông đường bộ;",
+    ],
+  },
+  D23_K1: {
+    article: "Điều 23",
+    clause: "khoản 1",
+    lines: ["Khi đến bến phà, cầu phao, các xe phải xếp hàng theo quy định, không làm cản trở giao thông."],
+  },
+  D23_K3_A: {
+    article: "Điều 23",
+    clause: "khoản 3, điểm a",
+    lines: [
+      "Khi qua phà, phải chấp hành quy định sau đây:",
+      "a) Khi xe xuống phà, đang ở trên phà và khi lên bến, mọi người không được ở trên xe, trừ người lái xe, người điều khiển xe máy chuyên dùng, trẻ em, phụ nữ mang thai, người già yếu, người khuyết tật, người bệnh;",
+    ],
+  },
+  D23_K3_B: {
+    article: "Điều 23",
+    clause: "khoản 3, điểm b",
+    lines: [
+      "Khi qua phà, phải chấp hành quy định sau đây:",
+      "b) Khi xuống phà, xe cơ giới, xe máy chuyên dùng xuống trước, xe thô sơ, người đi bộ xuống sau; khi lên bến, người đi bộ lên trước, các phương tiện giao thông đường bộ lên sau theo hướng dẫn của người điều khiển giao thông.",
+    ],
+  },
+  D24_K2: {
+    article: "Điều 24",
+    clause: "khoản 2",
+    lines: [
+      "Khi tới đường ngang không có người gác, chắn đường bộ, chuông, đèn tín hiệu, người tham gia giao thông đường bộ phải dừng lại về bên phải đường của mình, trước vạch dừng xe và quan sát hai phía, khi không có phương tiện giao thông đường sắt tới mới được đi qua.",
+    ],
+  },
+  D30_K1_A: {
+    article: "Điều 30",
+    clause: "khoản 1, điểm a",
+    lines: [
+      "Người đi bộ phải tuân thủ các quy định sau đây:",
+      "a) Phải đi trên vỉa hè, lề đường, đường dành riêng cho người đi bộ; trường hợp đường không có vỉa hè, lề đường, đường dành riêng cho người đi bộ thì người đi bộ phải đi sát mép đường bên phải theo chiều đi của mình;",
+    ],
+  },
+  D30_K1_C: {
+    article: "Điều 30",
+    clause: "khoản 1, điểm c",
+    lines: [
+      "Người đi bộ phải tuân thủ các quy định sau đây:",
+      "c) Không được vượt qua dải phân cách, đu, bám vào phương tiện giao thông đường bộ đang di chuyển; khi mang, vác vật cồng kềnh phải bảo đảm an toàn và không gây trở ngại cho người và phương tiện tham gia giao thông đường bộ.",
+    ],
+  },
+  D32_K3: {
+    article: "Điều 32",
+    clause: "khoản 3",
+    lines: ["Không được thả vật nuôi trên đường bộ."],
+  },
 } as const satisfies Record<string, LawExcerpt>;
 
 export type LawKey = keyof typeof LAW36;

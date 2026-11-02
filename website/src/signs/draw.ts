@@ -50,6 +50,33 @@ export const SHAPE_OF: Record<SignCode, SignShape> = {
   "I.402": "diamond",
   "I.406": "square",
   "I.407a": "square",
+  "P.110a": "circle",
+  "P.112": "circle",
+  "W.206": "triangle",
+  "W.210": "triangle",
+  "W.211": "triangle",
+  "W.212": "triangle",
+  "W.216a": "triangle",
+  "W.216b": "triangle",
+  "W.217": "triangle",
+  "W.219": "triangle",
+  "W.220": "triangle",
+  "W.221a": "triangle",
+  "W.222a": "triangle",
+  "W.226": "triangle",
+  "W.227": "triangle",
+  "W.228a": "triangle",
+  "W.230": "triangle",
+  "R.302a": "circle",
+  "R.303": "circle",
+  "R.305": "circle",
+  // R.420 / R.421 là biển chữ nhật nằm ngang – vẽ trong ô vuông (minh hoạ)
+  "R.420": "square",
+  "R.421": "square",
+  "I.423a": "square",
+  "I.424a": "square",
+  "I.424c": "square",
+  "I.434a": "square",
 };
 
 /** Cạnh / đường kính của biển hệ số 1 (m) theo Bảng 1 – để đặt biển 3D đúng cỡ. */
@@ -189,13 +216,79 @@ function disc(ctx: CanvasRenderingContext2D, n: number, x: number, y: number, r:
   ctx.fill();
 }
 
+/** Đa giác tô kín (toạ độ theo tỉ lệ ô 0…1). */
+function fillPoly(ctx: CanvasRenderingContext2D, n: number, pts: Pt[], color: string) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x * n, y * n) : ctx.lineTo(x * n, y * n)));
+  ctx.closePath();
+  ctx.fill();
+}
+
+/** Xe đạp nhìn ngang, giữa hai trục bánh tại (x, y), bán kính bánh r. */
+function bicycle(ctx: CanvasRenderingContext2D, n: number, x: number, y: number, r: number, color: string = BLACK) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = n * r * 0.28;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  const d = r * 1.35;
+  for (const cx of [x - d, x + d]) {
+    ctx.beginPath();
+    ctx.arc(cx * n, y * n, r * n, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.moveTo((x - d) * n, y * n);
+  ctx.lineTo((x - 0.1 * r) * n, y * n);
+  ctx.lineTo((x + d * 0.75) * n, (y - r * 1.05) * n);
+  ctx.lineTo((x - d * 0.35) * n, (y - r * 1.05) * n);
+  ctx.lineTo((x - d) * n, y * n);
+  ctx.moveTo((x - 0.1 * r) * n, y * n);
+  ctx.lineTo((x - d * 0.45) * n, (y - r * 1.35) * n);
+  ctx.moveTo((x + d) * n, y * n);
+  ctx.lineTo((x + d * 0.7) * n, (y - r * 1.45) * n);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Ba mũi tên cong quanh tâm (x, y), chạy ngược chiều kim đồng hồ (vòng xuyến). */
+function ringArrows(ctx: CanvasRenderingContext2D, n: number, x: number, y: number, r: number, w: number, color: string) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = w * n;
+  ctx.lineCap = "butt";
+  for (let i = 0; i < 3; i++) {
+    const a0 = (i * 2 * Math.PI) / 3 + 0.35;
+    const a1 = a0 + 1.35;
+    ctx.beginPath();
+    ctx.arc(x * n, y * n, r * n, -a0, -a1, true);
+    ctx.stroke();
+    // đầu mũi tên ở cuối cung, hướng theo tiếp tuyến
+    const cx = Math.cos(-a1);
+    const sy = Math.sin(-a1);
+    const hx = x + r * cx;
+    const hy = y + r * sy;
+    const L = w * 1.1;
+    fillPoly(
+      ctx,
+      n,
+      [
+        [hx + cx * L, hy + sy * L],
+        [hx - cx * L, hy - sy * L],
+        [hx + sy * L * 1.6, hy - cx * L * 1.6],
+      ],
+      color,
+    );
+  }
+}
+
 /** Người đi bộ (hình đen), hông tại (x, y), cao ~ k ô. */
-function walker(ctx: CanvasRenderingContext2D, n: number, x: number, y: number, k: number, stride = 1) {
+function walker(ctx: CanvasRenderingContext2D, n: number, x: number, y: number, k: number, stride = 1, color: string = BLACK) {
   const s = k * n;
   ctx.save();
   ctx.translate(x * n, y * n);
-  ctx.fillStyle = BLACK;
-  ctx.strokeStyle = BLACK;
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.lineWidth = s * 0.13;
@@ -290,451 +383,869 @@ export function drawSign(ctx: CanvasRenderingContext2D, code: SignCode, n: numbe
     ctx.stroke();
   };
   const T = 0.075; // độ dày nét hình vẽ (tỉ lệ ô)
-  switch (code) {
-    case "P.101":
-      return;
-    case "P.123a":
-      arrow(
-        ctx,
-        n,
-        [
-          [0.56, 0.78],
-          [0.56, 0.44],
-          [0.3, 0.44],
-        ],
-        T,
-        BLACK,
-      );
-      return slash();
-    case "P.123b":
-      arrow(
-        ctx,
-        n,
-        [
-          [0.44, 0.78],
-          [0.44, 0.44],
-          [0.7, 0.44],
-        ],
-        T,
-        BLACK,
-      );
-      return slash();
-    case "P.124a": {
-      // chữ U: lên ở bên phải, vòng qua trái, mũi tên chúc xuống
-      ctx.strokeStyle = BLACK;
-      ctx.lineWidth = T * n;
-      ctx.beginPath();
-      ctx.moveTo(0.62 * n, 0.76 * n);
-      ctx.lineTo(0.62 * n, 0.44 * n);
-      ctx.arc(0.5 * n, 0.44 * n, 0.12 * n, 0, Math.PI, true);
-      ctx.lineTo(0.38 * n, 0.52 * n);
-      ctx.stroke();
-      arrow(
-        ctx,
-        n,
-        [
-          [0.38, 0.5],
-          [0.38, 0.7],
-        ],
-        T,
-        BLACK,
-      );
-      return slash();
+  const inner = () => {
+    switch (code) {
+      case "P.101":
+        return;
+      case "P.123a":
+        arrow(
+          ctx,
+          n,
+          [
+            [0.56, 0.78],
+            [0.56, 0.44],
+            [0.3, 0.44],
+          ],
+          T,
+          BLACK,
+        );
+        return slash();
+      case "P.123b":
+        arrow(
+          ctx,
+          n,
+          [
+            [0.44, 0.78],
+            [0.44, 0.44],
+            [0.7, 0.44],
+          ],
+          T,
+          BLACK,
+        );
+        return slash();
+      case "P.124a": {
+        // chữ U: lên ở bên phải, vòng qua trái, mũi tên chúc xuống
+        ctx.strokeStyle = BLACK;
+        ctx.lineWidth = T * n;
+        ctx.beginPath();
+        ctx.moveTo(0.62 * n, 0.76 * n);
+        ctx.lineTo(0.62 * n, 0.44 * n);
+        ctx.arc(0.5 * n, 0.44 * n, 0.12 * n, 0, Math.PI, true);
+        ctx.lineTo(0.38 * n, 0.52 * n);
+        ctx.stroke();
+        arrow(
+          ctx,
+          n,
+          [
+            [0.38, 0.5],
+            [0.38, 0.7],
+          ],
+          T,
+          BLACK,
+        );
+        return slash();
+      }
+      case "P.130": {
+        const r = R * (250 / 350);
+        const k = Math.SQRT1_2 * r;
+        ctx.strokeStyle = RED;
+        ctx.lineWidth = n * (50 / 700) * 0.98;
+        ctx.beginPath();
+        ctx.moveTo(c - k, c - k);
+        ctx.lineTo(c + k, c + k);
+        ctx.moveTo(c + k, c - k);
+        ctx.lineTo(c - k, c + k);
+        ctx.stroke();
+        return;
+      }
+      case "P.131a":
+        return slash();
+      case "P.132":
+        // mũi tên đen chúc xuống bên trái, mũi tên đỏ đi lên bên phải (Hình B.32)
+        arrow(
+          ctx,
+          n,
+          [
+            [0.4, 0.24],
+            [0.4, 0.78],
+          ],
+          0.07,
+          BLACK,
+        );
+        arrow(
+          ctx,
+          n,
+          [
+            [0.6, 0.76],
+            [0.6, 0.22],
+          ],
+          0.07,
+          RED,
+        );
+        return;
+      case "W.201a":
+        // đường vòng sang trái
+        poly(
+          ctx,
+          n,
+          [
+            [0.56, 0.8],
+            [0.56, 0.6],
+            [0.44, 0.5],
+            [0.44, 0.38],
+          ],
+          T,
+          BLACK,
+        );
+        return;
+      case "W.201b":
+        poly(
+          ctx,
+          n,
+          [
+            [0.44, 0.8],
+            [0.44, 0.6],
+            [0.56, 0.5],
+            [0.56, 0.38],
+          ],
+          T,
+          BLACK,
+        );
+        return;
+      case "W.203b":
+        // phía trái thu hẹp: mép trái lấn vào
+        poly(
+          ctx,
+          n,
+          [
+            [0.38, 0.82],
+            [0.38, 0.64],
+            [0.46, 0.56],
+            [0.46, 0.4],
+          ],
+          0.06,
+          BLACK,
+        );
+        poly(
+          ctx,
+          n,
+          [
+            [0.62, 0.82],
+            [0.62, 0.4],
+          ],
+          0.06,
+          BLACK,
+        );
+        return;
+      case "W.203c":
+        poly(
+          ctx,
+          n,
+          [
+            [0.38, 0.82],
+            [0.38, 0.4],
+          ],
+          0.06,
+          BLACK,
+        );
+        poly(
+          ctx,
+          n,
+          [
+            [0.62, 0.82],
+            [0.62, 0.64],
+            [0.54, 0.56],
+            [0.54, 0.4],
+          ],
+          0.06,
+          BLACK,
+        );
+        return;
+      case "W.204":
+        arrow(
+          ctx,
+          n,
+          [
+            [0.42, 0.38],
+            [0.42, 0.82],
+          ],
+          0.055,
+          BLACK,
+        );
+        arrow(
+          ctx,
+          n,
+          [
+            [0.58, 0.82],
+            [0.58, 0.38],
+          ],
+          0.055,
+          BLACK,
+        );
+        return;
+      case "W.205a":
+        poly(
+          ctx,
+          n,
+          [
+            [0.5, 0.82],
+            [0.5, 0.38],
+          ],
+          0.09,
+          BLACK,
+        );
+        poly(
+          ctx,
+          n,
+          [
+            [0.3, 0.62],
+            [0.7, 0.62],
+          ],
+          0.09,
+          BLACK,
+        );
+        return;
+      case "W.205b":
+        poly(
+          ctx,
+          n,
+          [
+            [0.44, 0.82],
+            [0.44, 0.38],
+          ],
+          0.09,
+          BLACK,
+        );
+        poly(
+          ctx,
+          n,
+          [
+            [0.44, 0.62],
+            [0.7, 0.62],
+          ],
+          0.09,
+          BLACK,
+        );
+        return;
+      case "W.205c":
+        poly(
+          ctx,
+          n,
+          [
+            [0.56, 0.82],
+            [0.56, 0.38],
+          ],
+          0.09,
+          BLACK,
+        );
+        poly(
+          ctx,
+          n,
+          [
+            [0.3, 0.62],
+            [0.56, 0.62],
+          ],
+          0.09,
+          BLACK,
+        );
+        return;
+      case "W.205d":
+        poly(
+          ctx,
+          n,
+          [
+            [0.5, 0.82],
+            [0.5, 0.5],
+          ],
+          0.09,
+          BLACK,
+        );
+        poly(
+          ctx,
+          n,
+          [
+            [0.28, 0.5],
+            [0.72, 0.5],
+          ],
+          0.09,
+          BLACK,
+        );
+        return;
+      case "W.207b":
+        // đường chính nét đậm (đi thẳng), đường nhánh nét mảnh bên phải
+        poly(
+          ctx,
+          n,
+          [
+            [0.47, 0.82],
+            [0.47, 0.36],
+          ],
+          0.11,
+          BLACK,
+        );
+        poly(
+          ctx,
+          n,
+          [
+            [0.47, 0.62],
+            [0.68, 0.62],
+          ],
+          0.05,
+          BLACK,
+        );
+        return;
+      case "W.207c":
+        poly(
+          ctx,
+          n,
+          [
+            [0.53, 0.82],
+            [0.53, 0.36],
+          ],
+          0.11,
+          BLACK,
+        );
+        poly(
+          ctx,
+          n,
+          [
+            [0.32, 0.62],
+            [0.53, 0.62],
+          ],
+          0.05,
+          BLACK,
+        );
+        return;
+      case "W.208":
+        return;
+      case "W.209":
+        ctx.fillStyle = BLACK;
+        ctx.beginPath();
+        roundRect(ctx, 0.43 * n, 0.4 * n, 0.14 * n, 0.4 * n, 0.03 * n);
+        ctx.fill();
+        disc(ctx, n, 0.5, 0.47, 0.042, RED);
+        disc(ctx, n, 0.5, 0.6, 0.042, YELLOW);
+        disc(ctx, n, 0.5, 0.73, 0.042, "#1FA34A");
+        return;
+      case "W.224":
+        // người đi bộ trên vạch qua đường
+        ctx.fillStyle = BLACK;
+        for (let i = 0; i < 4; i++) ctx.fillRect((0.3 + i * 0.11) * n, 0.75 * n, 0.07 * n, 0.06 * n);
+        walker(ctx, n, 0.5, 0.58, 0.28);
+        return;
+      case "W.225":
+        walker(ctx, n, 0.42, 0.62, 0.24);
+        walker(ctx, n, 0.6, 0.66, 0.2);
+        return;
+      case "R.122": {
+        ctx.fillStyle = WHITE;
+        ctx.font = `bold ${Math.round(n * 0.27)}px Arial, Helvetica, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("STOP", c, c + n * 0.01);
+        return;
+      }
+      case "R.301a":
+        arrow(
+          ctx,
+          n,
+          [
+            [0.5, 0.8],
+            [0.5, 0.2],
+          ],
+          0.09,
+          WHITE,
+          2.2,
+        );
+        return;
+      case "R.301d":
+        arrow(
+          ctx,
+          n,
+          [
+            [0.4, 0.8],
+            [0.4, 0.38],
+            [0.76, 0.38],
+          ],
+          0.09,
+          WHITE,
+          2.2,
+        );
+        return;
+      case "R.301e":
+        arrow(
+          ctx,
+          n,
+          [
+            [0.6, 0.8],
+            [0.6, 0.38],
+            [0.24, 0.38],
+          ],
+          0.09,
+          WHITE,
+          2.2,
+        );
+        return;
+      case "I.401":
+        return;
+      case "I.402": {
+        // dải đen chéo cắt ngang (Hình E.2)
+        ctx.save();
+        outlinePath(ctx, "diamond", n);
+        ctx.clip();
+        ctx.strokeStyle = BLACK;
+        ctx.lineWidth = n * 0.13;
+        ctx.beginPath();
+        ctx.moveTo(n * 0.15, n * 0.85);
+        ctx.lineTo(n * 0.85, n * 0.15);
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+      case "I.406":
+        // mũi tên đỏ chúc xuống bên trái (nhỏ), mũi tên trắng đi lên bên phải (Hình E.6)
+        arrow(
+          ctx,
+          n,
+          [
+            [0.38, 0.22],
+            [0.38, 0.8],
+          ],
+          0.07,
+          RED,
+        );
+        arrow(
+          ctx,
+          n,
+          [
+            [0.62, 0.8],
+            [0.62, 0.2],
+          ],
+          0.07,
+          WHITE,
+        );
+        return;
+      case "P.110a":
+        bicycle(ctx, n, 0.5, 0.58, 0.11);
+        slash();
+        return;
+      case "P.112":
+        walker(ctx, n, 0.5, 0.55, 0.42);
+        slash();
+        return;
+      case "W.206":
+        ringArrows(ctx, n, 0.5, 0.62, 0.13, 0.045, BLACK);
+        return;
+      case "W.210":
+        // hàng rào chắn (Hình C.12)
+        ctx.fillStyle = BLACK;
+        ctx.fillRect(0.3 * n, 0.6 * n, 0.4 * n, 0.04 * n);
+        ctx.fillRect(0.3 * n, 0.7 * n, 0.4 * n, 0.04 * n);
+        for (let i = 0; i < 6; i++) ctx.fillRect((0.31 + i * 0.07) * n, 0.55 * n, 0.035 * n, 0.25 * n);
+        return;
+      case "W.211":
+        // đầu máy hơi nước (Hình C.13)
+        fillPoly(
+          ctx,
+          n,
+          [
+            [0.27, 0.74],
+            [0.27, 0.62],
+            [0.33, 0.62],
+            [0.33, 0.54],
+            [0.37, 0.54],
+            [0.37, 0.62],
+            [0.56, 0.62],
+            [0.56, 0.52],
+            [0.71, 0.52],
+            [0.71, 0.74],
+          ],
+          BLACK,
+        );
+        fillPoly(
+          ctx,
+          n,
+          [
+            [0.59, 0.55],
+            [0.68, 0.55],
+            [0.68, 0.6],
+            [0.59, 0.6],
+          ],
+          YELLOW,
+        );
+        for (const x of [0.33, 0.45, 0.6]) disc(ctx, n, x, 0.77, 0.045, BLACK);
+        disc(ctx, n, 0.36, 0.47, 0.035, BLACK);
+        disc(ctx, n, 0.41, 0.42, 0.028, BLACK);
+        return;
+      case "W.212":
+        // hai mép cầu thắt vào giữa ")(" (Hình C.14)
+        ctx.strokeStyle = BLACK;
+        ctx.lineWidth = n * 0.055;
+        ctx.lineCap = "butt";
+        for (const sgn of [-1, 1]) {
+          ctx.beginPath();
+          ctx.moveTo((0.5 + sgn * 0.14) * n, 0.45 * n);
+          ctx.quadraticCurveTo((0.5 + sgn * 0.02) * n, 0.62 * n, (0.5 + sgn * 0.14) * n, 0.8 * n);
+          ctx.stroke();
+        }
+        return;
+      case "W.216a":
+      case "W.216b":
+        // mặt đường trũng xuống (Hình C.18); W.216b thêm dấu "!"
+        ctx.fillStyle = BLACK;
+        ctx.beginPath();
+        ctx.moveTo(0.26 * n, 0.66 * n);
+        ctx.lineTo(0.34 * n, 0.66 * n);
+        ctx.quadraticCurveTo(0.5 * n, 0.76 * n, 0.66 * n, 0.66 * n);
+        ctx.lineTo(0.74 * n, 0.66 * n);
+        ctx.lineTo(0.74 * n, 0.79 * n);
+        ctx.lineTo(0.26 * n, 0.79 * n);
+        ctx.closePath();
+        ctx.fill();
+        if (code === "W.216b") {
+          ctx.fillRect(0.48 * n, 0.44 * n, 0.04 * n, 0.12 * n);
+          disc(ctx, n, 0.5, 0.61, 0.022, BLACK);
+        }
+        return;
+      case "W.217":
+        // ô tô trên phà, dưới là sóng nước (Hình C.19)
+        fillPoly(
+          ctx,
+          n,
+          [
+            [0.34, 0.62],
+            [0.39, 0.53],
+            [0.6, 0.53],
+            [0.65, 0.62],
+          ],
+          BLACK,
+        );
+        ctx.fillStyle = BLACK;
+        ctx.fillRect(0.3 * n, 0.61 * n, 0.4 * n, 0.06 * n);
+        fillPoly(
+          ctx,
+          n,
+          [
+            [0.24, 0.68],
+            [0.76, 0.68],
+            [0.72, 0.73],
+            [0.28, 0.73],
+          ],
+          BLACK,
+        );
+        for (const y of [0.77, 0.82])
+          poly(
+            ctx,
+            n,
+            Array.from({ length: 9 }, (_, i) => [0.27 + i * 0.058, y + (i % 2 ? 0.015 : -0.015)] as const),
+            0.022,
+            BLACK,
+          );
+        return;
+      case "W.219":
+      case "W.220": {
+        // mặt dốc đen + độ dốc (Hình C.21, C.22): W.219 cao bên trái, W.220 cao bên phải
+        const down = code === "W.219";
+        fillPoly(
+          ctx,
+          n,
+          // vẽ rộng ra ngoài, phần thừa bị cắt theo nền vàng → mặt dốc chạm sát hai cạnh nền (Hình C.21, C.22)
+          down
+            ? [
+                [0, 0.42],
+                [1, 0.92],
+                [1, 1],
+                [0, 1],
+              ]
+            : [
+                [0, 0.92],
+                [1, 0.42],
+                [1, 1],
+                [0, 1],
+              ],
+          BLACK,
+        );
+        ctx.save();
+        ctx.translate(n * (down ? 0.57 : 0.43), n * 0.56);
+        ctx.rotate(down ? 0.46 : -0.46);
+        ctx.fillStyle = BLACK;
+        ctx.font = `bold ${Math.round(n * 0.1)}px Arial, Helvetica, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("10%", 0, 0);
+        ctx.restore();
+        return;
+      }
+      case "W.221a":
+        // hai mô lồi trên mặt đường (Hình C.23a)
+        ctx.fillStyle = BLACK;
+        ctx.beginPath();
+        ctx.moveTo(0.26 * n, 0.77 * n);
+        ctx.quadraticCurveTo(0.34 * n, 0.6 * n, 0.42 * n, 0.72 * n);
+        ctx.lineTo(0.58 * n, 0.72 * n);
+        ctx.quadraticCurveTo(0.66 * n, 0.6 * n, 0.74 * n, 0.77 * n);
+        ctx.lineTo(0.74 * n, 0.8 * n);
+        ctx.lineTo(0.26 * n, 0.8 * n);
+        ctx.closePath();
+        ctx.fill();
+        return;
+      case "W.222a":
+        // xe trượt, hai vệt bánh ngoằn ngoèo (Hình C.24a)
+        fillPoly(
+          ctx,
+          n,
+          [
+            [0.4, 0.42],
+            [0.6, 0.42],
+            [0.64, 0.5],
+            [0.66, 0.6],
+            [0.34, 0.6],
+            [0.36, 0.5],
+          ],
+          BLACK,
+        );
+        ctx.strokeStyle = BLACK;
+        ctx.lineWidth = n * 0.022;
+        for (const x0 of [0.4, 0.58]) {
+          ctx.beginPath();
+          ctx.moveTo(x0 * n, 0.62 * n);
+          ctx.bezierCurveTo((x0 - 0.08) * n, 0.68 * n, (x0 + 0.08) * n, 0.72 * n, (x0 - 0.02) * n, 0.8 * n);
+          ctx.stroke();
+        }
+        return;
+      case "W.226":
+        // người đi xe đạp (Hình C.28)
+        bicycle(ctx, n, 0.5, 0.74, 0.07);
+        disc(ctx, n, 0.52, 0.45, 0.04, BLACK);
+        poly(
+          ctx,
+          n,
+          [
+            [0.5, 0.5],
+            [0.46, 0.62],
+            [0.52, 0.7],
+          ],
+          0.04,
+          BLACK,
+          "round",
+        );
+        poly(
+          ctx,
+          n,
+          [
+            [0.5, 0.52],
+            [0.58, 0.6],
+          ],
+          0.035,
+          BLACK,
+          "round",
+        );
+        return;
+      case "W.227":
+        // người làm việc cầm xẻng bên đống vật liệu (Hình C.29)
+        walker(ctx, n, 0.42, 0.66, 0.28);
+        poly(
+          ctx,
+          n,
+          [
+            [0.47, 0.58],
+            [0.6, 0.76],
+          ],
+          0.025,
+          BLACK,
+        );
+        fillPoly(
+          ctx,
+          n,
+          [
+            [0.56, 0.8],
+            [0.66, 0.62],
+            [0.76, 0.8],
+          ],
+          BLACK,
+        );
+        return;
+      case "W.228a":
+        // vách đá bên trái, đá rơi xuống (Hình C.30a)
+        fillPoly(
+          ctx,
+          n,
+          [
+            [0.22, 0.8],
+            [0.36, 0.42],
+            [0.42, 0.55],
+            [0.48, 0.8],
+          ],
+          BLACK,
+        );
+        for (const [x, y, r] of [
+          [0.54, 0.6, 0.03],
+          [0.6, 0.7, 0.035],
+          [0.56, 0.76, 0.025],
+          [0.66, 0.78, 0.03],
+          [0.5, 0.5, 0.022],
+        ] as const)
+          disc(ctx, n, x, y, r, BLACK);
+        return;
+      case "W.230":
+        // con bò nhìn ngang (Hình C.32) – hạ thấp xuống phần nền vàng rộng, không chạm viền
+        ctx.save();
+        ctx.translate(0, n * 0.04);
+        ctx.fillStyle = BLACK;
+        ctx.beginPath();
+        roundRect(ctx, 0.3 * n, 0.55 * n, 0.32 * n, 0.14 * n, 0.04 * n);
+        ctx.fill();
+        fillPoly(
+          ctx,
+          n,
+          [
+            [0.6, 0.57],
+            [0.7, 0.55],
+            [0.73, 0.62],
+            [0.66, 0.65],
+            [0.6, 0.63],
+          ],
+          BLACK,
+        );
+        ctx.fillStyle = BLACK;
+        for (const x of [0.32, 0.37, 0.53, 0.58]) ctx.fillRect(x * n, 0.66 * n, 0.03 * n, 0.13 * n);
+        poly(
+          ctx,
+          n,
+          [
+            [0.3, 0.57],
+            [0.27, 0.67],
+          ],
+          0.015,
+          BLACK,
+        );
+        ctx.restore();
+        return;
+      case "R.302a":
+        arrow(
+          ctx,
+          n,
+          [
+            [0.27, 0.27],
+            [0.73, 0.73],
+          ],
+          0.09,
+          WHITE,
+          2.2,
+        );
+        return;
+      case "R.303":
+        ringArrows(ctx, n, 0.5, 0.5, 0.25, 0.08, WHITE);
+        return;
+      case "R.305":
+        walker(ctx, n, 0.5, 0.55, 0.42, 1, WHITE);
+        return;
+      case "R.420":
+      case "R.421":
+        // hình bóng nhà cửa, cao ốc màu trắng (Hình D.19); R.421 thêm vạch chéo (Hình D.20 – ảnh trang là bản xám, vẽ vạch đỏ)
+        fillPoly(
+          ctx,
+          n,
+          [
+            [0.14, 0.74],
+            [0.14, 0.56],
+            [0.22, 0.48],
+            [0.3, 0.56],
+            [0.36, 0.56],
+            [0.36, 0.3],
+            [0.42, 0.22],
+            [0.48, 0.3],
+            [0.48, 0.42],
+            [0.56, 0.42],
+            [0.56, 0.26],
+            [0.66, 0.26],
+            [0.66, 0.5],
+            [0.74, 0.44],
+            [0.82, 0.52],
+            [0.86, 0.52],
+            [0.86, 0.74],
+          ],
+          WHITE,
+        );
+        if (code === "R.421")
+          poly(
+            ctx,
+            n,
+            [
+              [0.12, 0.86],
+              [0.88, 0.14],
+            ],
+            0.05,
+            RED,
+          );
+        return;
+      case "I.423a":
+        // tam giác trắng, người đi bộ trên vạch (Hình E.23a)
+        fillPoly(
+          ctx,
+          n,
+          [
+            [0.5, 0.14],
+            [0.86, 0.8],
+            [0.14, 0.8],
+          ],
+          WHITE,
+        );
+        ctx.fillStyle = BLACK;
+        for (let i = 0; i < 6; i++) ctx.fillRect((0.27 + i * 0.08) * n, 0.7 * n, 0.05 * n, 0.03 * n);
+        walker(ctx, n, 0.5, 0.56, 0.24);
+        return;
+      case "I.424a":
+      case "I.424c": {
+        // người đi trên bậc thang: cầu vượt đi lên, hầm chui đi xuống (Hình E.24, E.25 – đơn giản hoá)
+        const up = code === "I.424a";
+        const steps: Pt[] = [];
+        for (let i = 0; i < 5; i++) {
+          const x = 0.2 + i * 0.12;
+          const y = up ? 0.8 - i * 0.08 : 0.48 + i * 0.08;
+          steps.push([x, y], [x + 0.12, y]);
+        }
+        poly(ctx, n, steps, 0.035, WHITE);
+        walker(ctx, n, up ? 0.55 : 0.4, up ? 0.44 : 0.36, 0.28, 1, WHITE);
+        return;
+      }
+      case "I.434a":
+        // ô trắng có hình xe buýt, dải xanh bên dưới ghi "BẾN XE BUÝT" (Hình E.36)
+        ctx.fillStyle = WHITE;
+        ctx.fillRect(0.14 * n, 0.12 * n, 0.72 * n, 0.5 * n);
+        ctx.fillStyle = BLACK;
+        ctx.beginPath();
+        roundRect(ctx, 0.22 * n, 0.3 * n, 0.56 * n, 0.17 * n, 0.03 * n);
+        ctx.fill();
+        ctx.fillStyle = WHITE;
+        for (let i = 0; i < 4; i++) ctx.fillRect((0.3 + i * 0.11) * n, 0.33 * n, 0.08 * n, 0.05 * n);
+        disc(ctx, n, 0.32, 0.48, 0.035, BLACK);
+        disc(ctx, n, 0.66, 0.48, 0.035, BLACK);
+        ctx.fillStyle = WHITE;
+        ctx.font = `bold ${Math.round(n * 0.085)}px Arial, Helvetica, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("BẾN XE BUÝT", c, 0.75 * n);
+        return;
+      case "I.407a":
+        arrow(
+          ctx,
+          n,
+          [
+            [0.5, 0.82],
+            [0.5, 0.18],
+          ],
+          0.12,
+          WHITE,
+          2,
+        );
+        return;
     }
-    case "P.130": {
-      const r = R * (250 / 350);
-      const k = Math.SQRT1_2 * r;
-      ctx.strokeStyle = RED;
-      ctx.lineWidth = n * (50 / 700) * 0.98;
-      ctx.beginPath();
-      ctx.moveTo(c - k, c - k);
-      ctx.lineTo(c + k, c + k);
-      ctx.moveTo(c + k, c - k);
-      ctx.lineTo(c - k, c + k);
-      ctx.stroke();
-      return;
-    }
-    case "P.131a":
-      return slash();
-    case "P.132":
-      // mũi tên đen chúc xuống bên trái, mũi tên đỏ đi lên bên phải (Hình B.32)
-      arrow(
-        ctx,
-        n,
-        [
-          [0.4, 0.24],
-          [0.4, 0.78],
-        ],
-        0.07,
-        BLACK,
-      );
-      arrow(
-        ctx,
-        n,
-        [
-          [0.6, 0.76],
-          [0.6, 0.22],
-        ],
-        0.07,
-        RED,
-      );
-      return;
-    case "W.201a":
-      // đường vòng sang trái
-      poly(
-        ctx,
-        n,
-        [
-          [0.56, 0.8],
-          [0.56, 0.6],
-          [0.44, 0.5],
-          [0.44, 0.38],
-        ],
-        T,
-        BLACK,
-      );
-      return;
-    case "W.201b":
-      poly(
-        ctx,
-        n,
-        [
-          [0.44, 0.8],
-          [0.44, 0.6],
-          [0.56, 0.5],
-          [0.56, 0.38],
-        ],
-        T,
-        BLACK,
-      );
-      return;
-    case "W.203b":
-      // phía trái thu hẹp: mép trái lấn vào
-      poly(
-        ctx,
-        n,
-        [
-          [0.38, 0.82],
-          [0.38, 0.64],
-          [0.46, 0.56],
-          [0.46, 0.4],
-        ],
-        0.06,
-        BLACK,
-      );
-      poly(
-        ctx,
-        n,
-        [
-          [0.62, 0.82],
-          [0.62, 0.4],
-        ],
-        0.06,
-        BLACK,
-      );
-      return;
-    case "W.203c":
-      poly(
-        ctx,
-        n,
-        [
-          [0.38, 0.82],
-          [0.38, 0.4],
-        ],
-        0.06,
-        BLACK,
-      );
-      poly(
-        ctx,
-        n,
-        [
-          [0.62, 0.82],
-          [0.62, 0.64],
-          [0.54, 0.56],
-          [0.54, 0.4],
-        ],
-        0.06,
-        BLACK,
-      );
-      return;
-    case "W.204":
-      arrow(
-        ctx,
-        n,
-        [
-          [0.42, 0.38],
-          [0.42, 0.82],
-        ],
-        0.055,
-        BLACK,
-      );
-      arrow(
-        ctx,
-        n,
-        [
-          [0.58, 0.82],
-          [0.58, 0.38],
-        ],
-        0.055,
-        BLACK,
-      );
-      return;
-    case "W.205a":
-      poly(
-        ctx,
-        n,
-        [
-          [0.5, 0.82],
-          [0.5, 0.38],
-        ],
-        0.09,
-        BLACK,
-      );
-      poly(
-        ctx,
-        n,
-        [
-          [0.3, 0.62],
-          [0.7, 0.62],
-        ],
-        0.09,
-        BLACK,
-      );
-      return;
-    case "W.205b":
-      poly(
-        ctx,
-        n,
-        [
-          [0.44, 0.82],
-          [0.44, 0.38],
-        ],
-        0.09,
-        BLACK,
-      );
-      poly(
-        ctx,
-        n,
-        [
-          [0.44, 0.62],
-          [0.7, 0.62],
-        ],
-        0.09,
-        BLACK,
-      );
-      return;
-    case "W.205c":
-      poly(
-        ctx,
-        n,
-        [
-          [0.56, 0.82],
-          [0.56, 0.38],
-        ],
-        0.09,
-        BLACK,
-      );
-      poly(
-        ctx,
-        n,
-        [
-          [0.3, 0.62],
-          [0.56, 0.62],
-        ],
-        0.09,
-        BLACK,
-      );
-      return;
-    case "W.205d":
-      poly(
-        ctx,
-        n,
-        [
-          [0.5, 0.82],
-          [0.5, 0.5],
-        ],
-        0.09,
-        BLACK,
-      );
-      poly(
-        ctx,
-        n,
-        [
-          [0.28, 0.5],
-          [0.72, 0.5],
-        ],
-        0.09,
-        BLACK,
-      );
-      return;
-    case "W.207b":
-      // đường chính nét đậm (đi thẳng), đường nhánh nét mảnh bên phải
-      poly(
-        ctx,
-        n,
-        [
-          [0.47, 0.82],
-          [0.47, 0.36],
-        ],
-        0.11,
-        BLACK,
-      );
-      poly(
-        ctx,
-        n,
-        [
-          [0.47, 0.62],
-          [0.68, 0.62],
-        ],
-        0.05,
-        BLACK,
-      );
-      return;
-    case "W.207c":
-      poly(
-        ctx,
-        n,
-        [
-          [0.53, 0.82],
-          [0.53, 0.36],
-        ],
-        0.11,
-        BLACK,
-      );
-      poly(
-        ctx,
-        n,
-        [
-          [0.32, 0.62],
-          [0.53, 0.62],
-        ],
-        0.05,
-        BLACK,
-      );
-      return;
-    case "W.208":
-      return;
-    case "W.209":
-      ctx.fillStyle = BLACK;
-      ctx.beginPath();
-      roundRect(ctx, 0.43 * n, 0.4 * n, 0.14 * n, 0.4 * n, 0.03 * n);
-      ctx.fill();
-      disc(ctx, n, 0.5, 0.47, 0.042, RED);
-      disc(ctx, n, 0.5, 0.6, 0.042, YELLOW);
-      disc(ctx, n, 0.5, 0.73, 0.042, "#1FA34A");
-      return;
-    case "W.224":
-      // người đi bộ trên vạch qua đường
-      ctx.fillStyle = BLACK;
-      for (let i = 0; i < 4; i++) ctx.fillRect((0.3 + i * 0.11) * n, 0.75 * n, 0.07 * n, 0.06 * n);
-      walker(ctx, n, 0.5, 0.58, 0.28);
-      return;
-    case "W.225":
-      walker(ctx, n, 0.42, 0.62, 0.24);
-      walker(ctx, n, 0.6, 0.66, 0.2);
-      return;
-    case "R.122": {
-      ctx.fillStyle = WHITE;
-      ctx.font = `bold ${Math.round(n * 0.27)}px Arial, Helvetica, sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("STOP", c, c + n * 0.01);
-      return;
-    }
-    case "R.301a":
-      arrow(
-        ctx,
-        n,
-        [
-          [0.5, 0.8],
-          [0.5, 0.2],
-        ],
-        0.09,
-        WHITE,
-        2.2,
-      );
-      return;
-    case "R.301d":
-      arrow(
-        ctx,
-        n,
-        [
-          [0.4, 0.8],
-          [0.4, 0.38],
-          [0.76, 0.38],
-        ],
-        0.09,
-        WHITE,
-        2.2,
-      );
-      return;
-    case "R.301e":
-      arrow(
-        ctx,
-        n,
-        [
-          [0.6, 0.8],
-          [0.6, 0.38],
-          [0.24, 0.38],
-        ],
-        0.09,
-        WHITE,
-        2.2,
-      );
-      return;
-    case "I.401":
-      return;
-    case "I.402": {
-      // dải đen chéo cắt ngang (Hình E.2)
-      ctx.save();
-      outlinePath(ctx, "diamond", n);
-      ctx.clip();
-      ctx.strokeStyle = BLACK;
-      ctx.lineWidth = n * 0.13;
-      ctx.beginPath();
-      ctx.moveTo(n * 0.15, n * 0.85);
-      ctx.lineTo(n * 0.85, n * 0.15);
-      ctx.stroke();
-      ctx.restore();
-      return;
-    }
-    case "I.406":
-      // mũi tên đỏ chúc xuống bên trái (nhỏ), mũi tên trắng đi lên bên phải (Hình E.6)
-      arrow(
-        ctx,
-        n,
-        [
-          [0.38, 0.22],
-          [0.38, 0.8],
-        ],
-        0.07,
-        RED,
-      );
-      arrow(
-        ctx,
-        n,
-        [
-          [0.62, 0.8],
-          [0.62, 0.2],
-        ],
-        0.07,
-        WHITE,
-      );
-      return;
-    case "I.407a":
-      arrow(
-        ctx,
-        n,
-        [
-          [0.5, 0.82],
-          [0.5, 0.18],
-        ],
-        0.12,
-        WHITE,
-        2,
-      );
-      return;
-  }
+  };
+  // Hình vẽ nằm gọn trong phần nền (vàng / trắng / xanh), không tràn lên viền – như hình biển trong bộ 600 câu.
+  const insetOf: Record<SignShape, number> = {
+    circle: code.startsWith("P.") ? n * 0.14 : n * 0.015,
+    triangle: n * 0.98 * (50 / 700),
+    "triangle-down": n * 0.98 * (50 / 700),
+    octagon: n * 0.98 * (30 / 600),
+    diamond: n * 0.11,
+    square: n * 0.025,
+  };
+  ctx.save();
+  outlinePath(ctx, shape, n, insetOf[shape]);
+  ctx.clip();
+  inner();
+  ctx.restore();
 }
 
 /** Mặt sau (tôn xám) đúng hình biển. */

@@ -154,6 +154,218 @@ export const QCVN41 = {
   "I.402": S({ code: "I.402", name: "Hết đoạn đường ưu tiên", group: "chi-dan", page: 130 }),
   "I.406": S({ code: "I.406", name: "Được ưu tiên qua đường hẹp", group: "chi-dan", page: 131 }),
   "I.407a": S({ code: "I.407a", name: "Đường một chiều", group: "chi-dan", page: 131 }),
+
+  // ── Thêm cho chế độ "Con đường đến trường" – Claude chép từ ảnh trang 02/11/2026, CHỜ thầy cô đối chiếu ─────────
+  "P.110a": S({
+    code: "P.110a",
+    name: "Cấm xe đạp",
+    group: "cam",
+    page: 83,
+    meaning: ['Để báo đường cấm xe đạp đi qua, đặt biển số P.110a "Cấm xe đạp". Biển không có giá trị cấm những người dắt xe đạp.'],
+  }),
+  "P.112": S({
+    code: "P.112",
+    name: "Cấm người đi bộ",
+    group: "cam",
+    page: 84,
+    meaning: ['Để báo đường cấm người đi bộ qua lại, đặt biển số P.112 "Cấm người đi bộ".'],
+  }),
+  "W.206": S({
+    code: "W.206",
+    name: "Giao nhau chạy theo vòng xuyến",
+    group: "nguy-hiem",
+    page: 100,
+    meaning: [
+      'Để báo trước nơi giao nhau có bố trí đảo an toàn ở giữa nút giao, các loại xe qua nút giao phải đi vòng xuyến quanh đảo an toàn theo chiều mũi tên, đặt biển số W.206 "Giao nhau chạy theo vòng xuyến".',
+    ],
+  }),
+  "W.210": S({
+    code: "W.210",
+    name: "Giao nhau với đường sắt có rào chắn",
+    group: "nguy-hiem",
+    page: 102,
+    meaning: [
+      'Để báo trước sắp đến chỗ giao nhau giữa đường bộ và đường sắt có rào chắn (cần chắn hoặc giàn chắn), đặt biển số W.210 "Giao nhau với đường sắt có rào chắn".',
+    ],
+  }),
+  "W.211": S({
+    code: "W.211",
+    name: "Giao nhau với đường sắt không có rào chắn",
+    group: "nguy-hiem",
+    page: 103,
+    meaning: [
+      'Để báo trước sắp đến chỗ giao nhau giữa đường bộ và đường sắt không có rào chắn, không có người điều khiển giao thông, đặt biển số W.211 "Giao nhau với đường sắt không có rào chắn".',
+    ],
+  }),
+  "W.212": S({
+    code: "W.212",
+    name: "Cầu hẹp",
+    group: "nguy-hiem",
+    page: 103,
+    meaning: [
+      'Để báo trước sắp đến cầu hẹp là loại cầu có chiều rộng phần xe chạy nhỏ hơn hoặc bằng 4,50 m, đặt biển số W.212 "Cầu hẹp". Khi qua các cầu này lái xe phải đi chậm, quan sát, nhường nhau và dừng lại chờ ở hai đầu cầu.',
+    ],
+  }),
+  "W.216a": S({
+    code: "W.216a",
+    name: "Đường ngầm",
+    group: "nguy-hiem",
+    page: 104,
+    meaning: [
+      'Để báo trước những vị trí có đường ngầm (đường tràn) phải đặt biển số W.216a "Đường ngầm".',
+      "Đường ngầm là những đoạn đường vượt qua sông, suối, khe cạn mà nước có thể chảy tràn qua thường xuyên hoặc khi có lũ.",
+    ],
+  }),
+  "W.216b": S({
+    code: "W.216b",
+    name: "Đường ngầm có nguy cơ lũ quét",
+    group: "nguy-hiem",
+    page: 104,
+    meaning: ["Trường hợp đường ngầm thường xuyên có lũ quét phải đặt biển số W.216b “Đường ngầm có nguy cơ lũ quét”."],
+  }),
+  "W.217": S({
+    code: "W.217",
+    name: "Bến phà",
+    group: "nguy-hiem",
+    page: 104,
+    meaning: ['Để báo trước sắp đến bến phà, phải đặt biển số W.217 "Bến phà". Người tham gia giao thông phải tuân theo nội quy bến phà.'],
+  }),
+  "W.219": S({
+    code: "W.219",
+    name: "Dốc xuống nguy hiểm",
+    group: "nguy-hiem",
+    page: 105,
+    meaning: ['Để báo trước sắp tới đoạn đường xuống dốc nguy hiểm, đặt biển số W.219 "Dốc xuống nguy hiểm".'],
+  }),
+  "W.220": S({
+    code: "W.220",
+    name: "Dốc lên nguy hiểm",
+    group: "nguy-hiem",
+    page: 105,
+    meaning: ['Để báo trước sắp tới đoạn đường lên dốc nguy hiểm, đặt biển số W.220 "Dốc lên nguy hiểm".'],
+  }),
+  "W.221a": S({
+    code: "W.221a",
+    name: "Đường lồi lõm",
+    group: "nguy-hiem",
+    page: 106,
+    meaning: [
+      '- Biển số W.221a "Đường lồi lõm" đặt trong trường hợp đường đang tốt, xe chạy nhanh lại đột ngột chuyển sang những đoạn lồi lõm, gập ghềnh, ổ gà, lượn sóng;',
+    ],
+  }),
+  "W.222a": S({
+    code: "W.222a",
+    name: "Đường trơn",
+    group: "nguy-hiem",
+    page: 106,
+    meaning: [
+      'Để báo trước sắp tới đoạn đường có thể xảy ra trơn trượt đặc biệt là khi thời tiết xấu, mưa phùn, đặt biển số W.222a báo hiệu "Đường trơn". Khi gặp biển này, tốc độ xe chạy phải giảm phù hợp và người tham gia giao thông phải thận trọng.',
+    ],
+  }),
+  "W.226": S({
+    code: "W.226",
+    name: "Đường người đi xe đạp cắt ngang",
+    group: "nguy-hiem",
+    page: 108,
+    meaning: [
+      'Để báo trước là gần tới vị trí thường có người đi xe đạp từ những đường nhỏ cắt ngang qua hoặc từ đường dành cho xe đạp đi nhập vào đường ô tô, đặt biển số W.226 "Đường người đi xe đạp cắt ngang".',
+    ],
+  }),
+  "W.227": S({
+    code: "W.227",
+    name: "Công trường",
+    group: "nguy-hiem",
+    page: 108,
+    meaning: [
+      'Để báo trước gần tới đoạn đường đang tiến hành thi công sửa chữa, cải tạo, nâng cấp có người và máy móc đang làm việc trên mặt đường, đặt biển số W.227 báo hiệu "Công trường". Khi gặp biển báo này tốc độ xe chạy phải giảm cho thích hợp, không gây nguy hiểm cho người và máy móc trên đoạn đường đó.',
+    ],
+  }),
+  "W.228a": S({
+    code: "W.228a",
+    name: "Đá lở",
+    group: "nguy-hiem",
+    page: 108,
+    meaning: [
+      "Gặp biển này, người tham gia giao thông phải chú ý; đặc biệt khi thời tiết xấu, hạn chế tầm nhìn, không dừng hay đỗ xe trong khu vực đá lở sau những trận mưa lớn.",
+    ],
+  }),
+  "W.230": S({
+    code: "W.230",
+    name: "Gia súc",
+    group: "nguy-hiem",
+    page: 109,
+    meaning: [
+      'Để báo trước gần tới đoạn đường thường có gia súc thả rông hoặc lùa qua ngang đường, đường ở vùng đồng cỏ của nông trường chăn nuôi, vùng thảo nguyên ..., đặt biển số W.230 "Gia súc". Người tham gia giao thông có trách nhiệm đi chậm, quan sát và dừng lại bảo đảm cho gia súc có thể qua đường không bị nguy hiểm.',
+    ],
+  }),
+  "R.302a": S({
+    code: "R.302a",
+    name: "Hướng phải đi vòng chướng ngại vật",
+    group: "hieu-lenh",
+    page: 117,
+    meaning: ["Biển có hiệu lực bắt buộc các loại xe phải đi vòng chướng ngại vật theo hướng mũi tên chỉ."],
+  }),
+  "R.303": S({
+    code: "R.303",
+    name: "Nơi giao nhau chạy theo vòng xuyến",
+    group: "hieu-lenh",
+    page: 117,
+    meaning: ["Biển có hiệu lực bắt buộc các loại xe muốn chuyển hướng phải chạy vòng theo đảo an toàn theo hướng mũi tên."],
+  }),
+  "R.305": S({
+    code: "R.305",
+    name: "Đường dành cho người đi bộ",
+    group: "hieu-lenh",
+    page: 118,
+    meaning: [
+      'Để báo đường dành cho người đi bộ, đặt biển số R.305 "Đường dành cho người đi bộ".',
+      "Các loại xe cơ giới và thô sơ (trừ xe đạp và xe lăn dành cho người khuyết tật), kể cả các xe được ưu tiên theo quy định không được phép đi vào trên đường đã đặt biển này, trừ trường hợp đi cắt ngang qua nhưng phải đảm bảo tuyệt đối an toàn cho người đi bộ.",
+    ],
+  }),
+  "R.420": S({
+    code: "R.420",
+    name: "Bắt đầu khu đông dân cư",
+    group: "hieu-lenh",
+    page: 127,
+    meaning: ["Biển có tác dụng báo cho người tham gia giao thông biết phạm vi phải tuân theo những quy định đi đường được áp dụng ở khu đông dân cư."],
+  }),
+  "R.421": S({
+    code: "R.421",
+    name: "Hết khu đông dân cư",
+    group: "hieu-lenh",
+    page: 127,
+    meaning: [
+      "Biển có tác dụng báo cho người tham gia giao thông biết phạm vi phải tuân theo những quy định đi đường được áp dụng ở khu đông dân cư đã hết hiệu lực.",
+    ],
+  }),
+  "I.423a": S({
+    code: "I.423a",
+    name: "Vị trí người đi bộ sang ngang",
+    group: "chi-dan",
+    page: 137,
+    meaning: ["Gặp biển này người tham gia giao thông phải điều khiển xe chạy chậm, chú ý quan sát, ưu tiên cho người đi bộ sang ngang."],
+  }),
+  "I.424a": S({
+    code: "I.424a",
+    name: "Cầu vượt qua đường cho người đi bộ",
+    group: "chi-dan",
+    page: 138,
+    meaning: ['Để chỉ dẫn cho người đi bộ sử dụng cầu vượt qua đường, đặt biển số I.424(a,b) "Cầu vượt qua đường cho người đi bộ".'],
+  }),
+  "I.424c": S({
+    code: "I.424c",
+    name: "Hầm chui qua đường cho người đi bộ",
+    group: "chi-dan",
+    page: 138,
+    meaning: ['Để chỉ dẫn cho người đi bộ sử dụng hầm chui qua đường, đặt biển số I.424 (c,d) "Hầm chui qua đường cho người đi bộ".'],
+  }),
+  "I.434a": S({
+    code: "I.434a",
+    name: "Bến xe buýt",
+    group: "chi-dan",
+    page: 142,
+    meaning: ['Để chỉ dẫn chỗ dừng đỗ xe buýt cho khách lên xuống, đặt biển số I.434a "Bến xe buýt".'],
+  }),
 } as const satisfies Record<string, Qcvn41Sign>;
 
 export type SignCode = keyof typeof QCVN41;

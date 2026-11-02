@@ -9,7 +9,7 @@ import { QCVN41, QCVN41_ARTICLES, type Qcvn41Sign } from "./qcvn41";
 import { drawSign, SHAPE_OF } from "./draw";
 
 /** Trang OCR nhòe hẳn (chữ rác) – chỉ kiểm có mã biển; câu chữ PHẢI đối chiếu ảnh trang. */
-const OCR_UNREADABLE = new Set([102, 107]);
+const OCR_UNREADABLE = new Set([102, 106, 107, 108, 137, 142]);
 
 const OCR = fileURLToPath(new URL("../../../Doc/Văn Bản luật/_text/QCVN41_2024_BGTVT_921296.txt", import.meta.url));
 

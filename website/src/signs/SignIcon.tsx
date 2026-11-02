@@ -3,7 +3,8 @@ import { useEffect, useRef } from "react";
 import { drawSign } from "./draw";
 import { signLabel, type SignCode } from "./qcvn41";
 
-export function SignIcon({ code, size = 56, className }: { code: SignCode; size?: number; className?: string }) {
+/** `fluid`: hình co giãn theo khung chứa (size chỉ quyết định độ nét). */
+export function SignIcon({ code, size = 56, className, fluid }: { code: SignCode; size?: number; className?: string; fluid?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current;
@@ -15,5 +16,13 @@ export function SignIcon({ code, size = 56, className }: { code: SignCode; size?
     c.height = n;
     drawSign(ctx, code, n);
   }, [code, size]);
-  return <canvas ref={ref} role="img" aria-label={signLabel(code)} style={{ width: size, height: size }} className={className} />;
+  return (
+    <canvas
+      ref={ref}
+      role="img"
+      aria-label={signLabel(code)}
+      style={fluid ? { width: "100%", height: "auto", aspectRatio: "1" } : { width: size, height: size }}
+      className={className}
+    />
+  );
 }

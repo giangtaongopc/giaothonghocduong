@@ -2,6 +2,7 @@ import { Suspense, useEffect, useLayoutEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useMatch } from "react-router";
 import {
   Bike,
+  Building2,
   BookOpen,
   ChevronDown,
   EyeOff,
@@ -10,13 +11,16 @@ import {
   LogIn,
   Grid2x2,
   Merge,
+  Mountain,
   Menu,
+  School,
   ShieldCheck,
   Signpost,
   Swords,
   TrafficCone,
   Trophy,
   UserRound,
+  Wheat,
   X,
   Zap,
   type LucideIcon,
@@ -55,6 +59,10 @@ function useNav(): NavEntry[] {
       children: [
         { to: "/choi-nhanh", label: "Chơi nhanh", icon: Zap },
         { to: "/choi", label: "Các màn chơi", icon: Gamepad2 },
+        { to: "/duong-den-truong", label: "Con đường đến trường", icon: School },
+        { to: "/duong-den-truong?tuyen=thanh-pho", label: "Tuyến thành phố", icon: Building2 },
+        { to: "/duong-den-truong?tuyen=song-nuoc", label: "Tuyến đồng bằng, sông nước", icon: Wheat },
+        { to: "/duong-den-truong?tuyen=mien-nui", label: "Tuyến miền núi", icon: Mountain },
       ],
     },
     { to: "/sa-hinh-a1", label: "Sa hình", icon: Bike },
@@ -75,11 +83,13 @@ function useNav(): NavEntry[] {
 }
 
 const isGroup = (e: NavEntry): e is Extract<NavEntry, { children: NavItem[] }> => "children" in e;
+/** Link có ?tham-số (ví dụ từng tuyến của Con đường đến trường) chỉ sáng khi tham số cũng khớp. */
+const linkActive = (to: string, isActive: boolean, search: string) => isActive && (!to.includes("?") || search === to.slice(to.indexOf("?")));
 const flatNav = (nav: NavEntry[]): NavItem[] => nav.flatMap((e) => (isGroup(e) ? e.children : [e]));
 
 /** Nhóm trên thanh menu máy tính: di chuột hoặc tab vào → xổ danh sách link con. */
 function NavGroup({ label, items }: { label: string; items: NavItem[] }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const active = items.some((i) => (i.end ? pathname === i.to : pathname === i.to || pathname.startsWith(`${i.to}/`)));
   return (
     <div className="group relative">
@@ -102,7 +112,7 @@ function NavGroup({ label, items }: { label: string; items: NavItem[] }) {
                 // bỏ focus sau khi bấm – danh sách không còn mở (focus-within) khi đã sang trang mới
                 onClick={(e) => e.currentTarget.blur()}
                 className={({ isActive }) =>
-                  `flex min-h-11 items-center gap-2 rounded-xl px-3 text-[15px] font-bold whitespace-nowrap ${isActive ? "bg-primary text-ink" : "hover:bg-primary-soft"}`
+                  `flex min-h-11 items-center gap-2 rounded-xl px-3 text-[15px] font-bold whitespace-nowrap ${linkActive(n.to, isActive, search) ? "bg-primary text-ink" : "hover:bg-primary-soft"}`
                 }
               >
                 <n.icon className="size-5 shrink-0" aria-hidden />
@@ -174,7 +184,7 @@ export function Layout() {
     saRoomHost !== null ||
     saRoomPlayer !== null ||
     situation !== null;
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
 
   const { profile, account, lockedNotice, dismissLockedNotice } = useAuth();
   const nav = useNav();
@@ -282,7 +292,7 @@ export function Layout() {
                       onClick={() => setMenuOpen(false)}
                       className={({ isActive }) =>
                         `flex min-h-12 items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold ${
-                          isActive ? "bg-primary text-ink" : "bg-cream/70 text-ink hover:bg-primary-soft"
+                          linkActive(n.to, isActive, search) ? "bg-primary text-ink" : "bg-cream/70 text-ink hover:bg-primary-soft"
                         }`
                       }
                     >
