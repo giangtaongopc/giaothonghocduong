@@ -148,6 +148,12 @@ export const HELMET_STD = {
     page: 6,
     lines: ["Mũ được chế tạo theo 09 cỡ. Các cỡ này phù hợp với 09 cỡ mô hình dạng đầu người (hoặc gọi là đầu giả) dùng để thử nghiệm (gọi là dạng đầu)."],
   },
+  TCVN_5_12: {
+    doc: "TCVN5756",
+    ref: "mục 5.12",
+    page: 12,
+    lines: ["Mũ có thể có các lỗ thông gió cho đầu người đội mũ. Phần che tai của mũ có thể có các lỗ để nghe."],
+  },
   // ── Thông tư 04/2021/TT-BKHCN (chép từ ảnh trang) ───────────────────────────────────────────────────────────
   TT04_D2_K1: {
     doc: "TT04",
@@ -191,23 +197,26 @@ export const HELMET_TYPES: readonly { id: HelmetType; name: string; line: number
 ];
 
 /** Bộ phận trong cảnh bóc tách 3D – tên theo TCVN 5756:2017 (mục 2, Hình 2), mỗi bộ phận trỏ tới định nghĩa nguyên văn. */
-export type HelmetPart = "vo" | "dem" | "lot" | "quai" | "luoi-trai" | "kinh" | "cam";
+export type HelmetPart = "vo" | "dem" | "lot" | "quai" | "khoa" | "luoi-trai" | "kinh" | "cam" | "thong-gio" | "tem-cr";
 export const HELMET_PARTS: Record<HelmetPart, { name: string; basis: HelmetStdKey; optional?: boolean }> = {
   vo: { name: "Vỏ mũ", basis: "TCVN_2_2" },
   dem: { name: "Đệm hấp thụ xung động", basis: "TCVN_2_3" },
   lot: { name: "Lớp lót trong", basis: "TCVN_2_4" },
-  quai: { name: "Quai đeo (dây, khóa)", basis: "TCVN_2_5" },
+  quai: { name: "Dây quai", basis: "TCVN_2_5" },
+  khoa: { name: "Khóa quai (chốt gài 2 nửa)", basis: "TCVN_2_5" },
+  "thong-gio": { name: "Khe thông gió", basis: "TCVN_5_12" },
+  "tem-cr": { name: "Tem hợp quy CR", basis: "QCVN2_2_3_2" },
   "luoi-trai": { name: "Lưỡi trai", basis: "TCVN_2_7", optional: true },
   kinh: { name: "Kính bảo vệ", basis: "TCVN_2_8", optional: true },
-  cam: { name: "Bảo vệ cằm", basis: "TCVN_2_6", optional: true },
+  cam: { name: "Bảo vệ cằm", basis: "TCVN_2_6" },
 };
 
 /** Bộ phận có trên từng loại mũ (theo Hình 1, Hình 2 TCVN 5756:2017 – minh hoạ). */
 export const PARTS_OF: Record<HelmetType, readonly HelmetPart[]> = {
-  "nua-dau": ["vo", "dem", "lot", "quai", "luoi-trai"],
-  "ba-phan-tu": ["vo", "dem", "lot", "quai"],
-  "ca-dau-tai": ["vo", "dem", "lot", "quai", "kinh"],
-  "ca-dau-tai-ham": ["vo", "dem", "lot", "quai", "kinh", "cam"],
+  "nua-dau": ["vo", "dem", "lot", "quai", "khoa", "luoi-trai", "thong-gio", "tem-cr"],
+  "ba-phan-tu": ["vo", "dem", "lot", "quai", "khoa", "kinh", "thong-gio", "tem-cr"],
+  "ca-dau-tai": ["vo", "dem", "lot", "quai", "khoa", "kinh", "thong-gio", "tem-cr"],
+  "ca-dau-tai-ham": ["vo", "dem", "lot", "quai", "khoa", "kinh", "cam", "thong-gio", "tem-cr"],
 };
 
 export function stdLabel(k: HelmetStdKey): string {

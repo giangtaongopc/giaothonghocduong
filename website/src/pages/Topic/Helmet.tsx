@@ -2,7 +2,7 @@
 // → mũ đạt chuẩn nhận biết qua nhãn và dấu CR (QCVN 2:2021/BKHCN) → chọn cỡ → người ngồi sau. Mọi câu luật / quy chuẩn hiển
 // thị NGUYÊN VĂN kèm nguồn; phần còn lại là lời giản dị.
 import { useState } from "react";
-import { Boxes, Eye, Scale, ScanSearch, UserRound } from "lucide-react";
+import { Boxes, Eye, Link2, Scale, ScanSearch, Scissors, UserRound } from "lucide-react";
 import { Container, Notice, PageHeader } from "@/components/ui";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { LAW36, type LawKey } from "@/content/law36";
@@ -54,10 +54,20 @@ function Section({ icon: Icon, title, children }: { icon: typeof Eye; title: str
   );
 }
 
+const COLORS = [
+  { name: "đỏ", hex: "#D62828" },
+  { name: "trắng", hex: "#F2F2F0" },
+  { name: "xám", hex: "#7D8590" },
+  { name: "xanh", hex: "#1E6FD9" },
+  { name: "đen", hex: "#26282E" },
+];
+
 function Explorer() {
   const [type, setType] = useState<HelmetType>("ba-phan-tu");
   const [exploded, setExploded] = useState(false);
-  const [head, setHead] = useState(true);
+  const [cut, setCut] = useState(false);
+  const [unbuckled, setUnbuckled] = useState(false);
+  const [color, setColor] = useState(COLORS[0].hex);
   const [picked, setPicked] = useState<HelmetPart | null>(null);
   const t = HELMET_TYPES.find((x) => x.id === type)!;
   const part = picked && PARTS_OF[type].includes(picked) ? picked : null;
@@ -92,7 +102,7 @@ function Explorer() {
           className="h-[420px] overflow-hidden rounded-2xl border border-line bg-[#FFF8E7] md:h-[520px]"
           allowShadows={false}
         >
-          <HelmetStage type={type} exploded={exploded} showHead={head && !exploded} picked={part} onPick={setPicked} />
+          <HelmetStage type={type} exploded={exploded} cut={cut} unbuckled={unbuckled} color={color} picked={part} onPick={setPicked} />
         </SafeCanvas>
         <div className="flex flex-wrap gap-2">
           <button onClick={() => setExploded((v) => !v)} className="min-h-11 rounded-full border-2 border-ink bg-primary px-4 font-bold">
@@ -100,14 +110,34 @@ function Explorer() {
             {exploded ? "Ghép lại" : "Bóc tách các lớp"}
           </button>
           <button
-            onClick={() => setHead((v) => !v)}
-            disabled={exploded}
-            className="min-h-11 rounded-full border-2 border-line bg-white px-4 font-bold text-muted disabled:opacity-50"
+            onClick={() => setCut((v) => !v)}
+            className={`min-h-11 rounded-full border-2 px-4 font-bold ${cut ? "border-ink bg-primary-soft" : "border-line bg-white"}`}
           >
-            <UserRound className="mr-1 inline size-5" aria-hidden />
-            {head ? "Ẩn đầu" : "Đội lên đầu"}
+            <Scissors className="mr-1 inline size-5" aria-hidden />
+            {cut ? "Ghép nửa còn lại" : "Cắt đôi xem bên trong"}
           </button>
-          <p className="self-center text-xs text-muted">Kéo để xoay · cuộn / chụm hai ngón để phóng to</p>
+          <button
+            onClick={() => setUnbuckled((v) => !v)}
+            disabled={exploded}
+            className={`min-h-11 rounded-full border-2 px-4 font-bold disabled:opacity-50 ${unbuckled ? "border-ink bg-primary-soft" : "border-line bg-white"}`}
+          >
+            <Link2 className="mr-1 inline size-5" aria-hidden />
+            {unbuckled ? "Gài khóa quai" : "Mở khóa quai"}
+          </button>
+          <div className="flex items-center gap-1" role="radiogroup" aria-label="Màu vỏ mũ">
+            {COLORS.map((c) => (
+              <button
+                key={c.hex}
+                role="radio"
+                aria-checked={color === c.hex}
+                aria-label={`Vỏ màu ${c.name}`}
+                onClick={() => setColor(c.hex)}
+                className={`size-9 rounded-full border-2 ${color === c.hex ? "border-ink ring-2 ring-primary" : "border-line"}`}
+                style={{ background: c.hex }}
+              />
+            ))}
+          </div>
+          <p className="w-full text-xs text-muted">Kéo để xoay · cuộn / chụm hai ngón để phóng to · bấm vào bộ phận để xem định nghĩa</p>
         </div>
       </div>
       <div className="grid content-start gap-3">
