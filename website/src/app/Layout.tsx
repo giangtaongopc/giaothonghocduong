@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useLayoutEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useMatch } from "react-router";
 import {
+  Award,
   Bike,
   CarFront,
   BookOpen,
@@ -80,6 +81,7 @@ function useNav(): NavEntry[] {
       icon: Trophy,
       children: [
         { to: "/xep-hang", label: "Bảng thành tích", icon: Trophy },
+        { to: "/huy-hieu", label: "Huy hiệu", icon: Award },
         {
           to: isStaffRole(profile?.role) ? "/giao-vien/phong" : "/thi",
           label: "Thi đấu",

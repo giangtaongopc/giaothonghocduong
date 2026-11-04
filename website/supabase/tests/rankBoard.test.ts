@@ -81,7 +81,7 @@ describe("điểm xếp hạng cộng dồn (luật 025)", () => {
     }
     await event("chi", Q[2], 20);
     await refresh();
-    expect((await board("day")).rows.find((r: Json) => r.nickname === "Chi Không Tỉnh").points).toBe(70 + 20);
+    expect((await board("day")).rows.find((r: Json) => r.nickname === "Chi Không Tỉnh").points).toBe(70 * 10 + 20); // migration 048: điểm màn 3D × 10
   });
 
   it("trần điểm ngày 3.000 (cấu hình) + ghi nhận bất thường cho quản trị", async () => {

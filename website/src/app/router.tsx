@@ -23,6 +23,7 @@ const SaRoomPlayer = lazy(() => import("@/pages/SaHinh/SaRoomPlayer"));
 const DriveMotorbike = lazy(() => import("@/pages/Drive/DriveMotorbike"));
 const DriveContainer = lazy(() => import("@/pages/Drive/DriveContainer"));
 const Leaderboard = lazy(() => import("@/pages/Leaderboard"));
+const Badges = lazy(() => import("@/pages/Badges"));
 const Certificates = lazy(() => import("@/pages/Certificates"));
 const Verify = lazy(() => import("@/pages/Verify"));
 const Teacher = lazy(() => import("@/pages/Teacher/Teacher"));
@@ -75,6 +76,7 @@ const AdminSaResults = lazy(() => import("@/pages/Admin/SaResults"));
 const AdminSituationStats = lazy(() => import("@/pages/Admin/SituationStats"));
 const AdminSituationContent = lazy(() => import("@/pages/Admin/SituationContent"));
 const AdminLearnContent = lazy(() => import("@/pages/Admin/LearnContent"));
+const AdminBadges = lazy(() => import("@/pages/Admin/Badges"));
 const AdminVehicleSkins = lazy(() => import("@/pages/Admin/VehicleSkins"));
 const AdminLegalBank = lazy(() => import("@/pages/Admin/LegalBank"));
 const AdminScenarioTemplates = lazy(() => import("@/pages/Admin/ScenarioTemplates"));
@@ -149,6 +151,14 @@ export const router = createBrowserRouter([
             element: (
               <Aal2Gate title="Nội dung tình huống">
                 <AdminSituationContent />
+              </Aal2Gate>
+            ),
+          },
+          {
+            path: "huy-hieu",
+            element: (
+              <Aal2Gate title="Huy hiệu">
+                <AdminBadges />
               </Aal2Gate>
             ),
           },
@@ -253,6 +263,7 @@ export const router = createBrowserRouter([
           { path: "choi/lai-xe/container", element: <DriveContainer /> },
           { path: "choi/lai-xe/demo", element: <TrafficDemo /> },
           { path: "xep-hang", element: <Leaderboard /> },
+          { path: "huy-hieu", element: <Badges /> },
           { path: "chung-nhan", element: <Certificates /> },
           { path: "tra-cuu", element: <Verify /> },
           { path: "verify/:code", element: <Verify /> },

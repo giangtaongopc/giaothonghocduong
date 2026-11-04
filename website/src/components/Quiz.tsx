@@ -7,7 +7,8 @@ import { Mascot } from "./Mascot";
 interface Props {
   questions: QuizQuestion[];
   title?: string;
-  onComplete?: (correct: number, total: number) => void;
+  /** `picks`: phương án em chọn cho từng câu (theo thứ tự câu) – để máy chủ chấm lại khi lưu bài học đã xong. */
+  onComplete?: (correct: number, total: number, picks: number[]) => void;
 }
 
 export function Quiz({ questions, title = "Câu hỏi nhanh", onComplete }: Props) {
@@ -15,19 +16,21 @@ export function Quiz({ questions, title = "Câu hỏi nhanh", onComplete }: Prop
   const [picked, setPicked] = useState<number | null>(null);
   const [correct, setCorrect] = useState(0);
   const [finished, setFinished] = useState(false);
+  const [picks, setPicks] = useState<number[]>([]);
 
   const q = questions[index];
 
   function pick(i: number) {
     if (picked !== null) return;
     setPicked(i);
+    setPicks((p) => [...p.slice(0, index), i]);
     if (i === q.answer) setCorrect((c) => c + 1);
   }
 
   function next() {
     if (index + 1 >= questions.length) {
       setFinished(true);
-      onComplete?.(correct, questions.length);
+      onComplete?.(correct, questions.length, picks);
       return;
     }
     setIndex(index + 1);
@@ -38,6 +41,7 @@ export function Quiz({ questions, title = "Câu hỏi nhanh", onComplete }: Prop
     setIndex(0);
     setPicked(null);
     setCorrect(0);
+    setPicks([]);
     setFinished(false);
   }
 
@@ -84,9 +88,7 @@ export function Quiz({ questions, title = "Câu hỏi nhanh", onComplete }: Prop
               disabled={picked !== null}
               className={`flex min-h-14 items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left text-base font-medium transition-colors disabled:cursor-default ${cls}`}
             >
-              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-cream font-bold">
-                {String.fromCharCode(65 + i)}
-              </span>
+              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-cream font-bold">{String.fromCharCode(65 + i)}</span>
               <span className="flex-1">{opt}</span>
               {picked !== null && isAnswer && <CircleCheck className="size-6 shrink-0 text-safe-ink" aria-label="Đáp án đúng" />}
               {picked !== null && isPicked && !isAnswer && <CircleX className="size-6 shrink-0 text-danger-ink" aria-label="Chưa đúng" />}

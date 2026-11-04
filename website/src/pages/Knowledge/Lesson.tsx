@@ -10,12 +10,15 @@ import { LessonPracticeList, LessonSituations } from "@/components/LessonPractic
 import { TrafficSign } from "@/components/TrafficSign";
 import { Container, HazardBar, LinkButton } from "@/components/ui";
 import { useProgress } from "@/lib/progress";
+import { useAuth } from "@/lib/auth";
+import { lessonSubmit } from "@/lib/badgeApi";
 import { lessonMeta, setDocumentMeta } from "@/seo/meta";
 
 export default function Lesson() {
   const { slug } = useParams();
   const lesson = getLesson(slug);
   const markLesson = useProgress((s) => s.markLesson);
+  const { user } = useAuth();
   const done = useProgress((s) => (lesson ? s.lessonsDone.includes(lesson.slug) : false));
 
   useEffect(() => {
@@ -110,8 +113,10 @@ export default function Lesson() {
             key={lesson.slug}
             questions={lesson.quiz}
             title="Câu hỏi nhanh – tự kiểm tra"
-            onComplete={(correct, total) => {
+            onComplete={(correct, total, picks) => {
               if (correct >= Math.ceil(total / 2)) markLesson(lesson.slug);
+              // đã đăng nhập: máy chủ chấm lại + ghi "đã học xong" (điều kiện huy hiệu Vàng – migration 048)
+              if (user) void lessonSubmit(lesson.slug, picks);
             }}
           />
         </section>

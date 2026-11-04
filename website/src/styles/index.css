@@ -180,3 +180,138 @@
   body:has(.print-area) .print-area * { visibility: visible; }
   .print-area { page: cert; position: fixed; inset: 0; margin: 0; max-width: none; border-radius: 0; box-shadow: none !important; }
 }
+
+/* ---------- Huy hiệu hình khiên (src/badges/BadgeShield.tsx) ---------- */
+.badge3d {
+  perspective: 900px;
+  cursor: pointer;
+  border-radius: 1.5rem;
+}
+.badge3d:focus-visible {
+  outline: 3px solid var(--color-ink, #1f2a44);
+  outline-offset: 4px;
+}
+.badge3d-card {
+  transform-style: preserve-3d;
+  animation: badge3d-spin 1.6s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+  filter: drop-shadow(0 14px 14px rgb(0 0 0 / 0.28)) drop-shadow(0 0 18px color-mix(in srgb, var(--glow) 70%, transparent));
+}
+.badge3d-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.badge3d-back {
+  transform: rotateY(180deg);
+}
+.badge3d-float {
+  transform-style: preserve-3d;
+  animation: badge3d-float 5s ease-in-out 1.6s infinite;
+}
+.badge3d-glow {
+  position: absolute;
+  inset: 12% 8% 10%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 75%, transparent), transparent);
+  filter: blur(18px);
+  animation: badge3d-pulse 3.2s ease-in-out 1.4s infinite;
+}
+.badge3d-floor {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: -6%;
+  height: 7%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.28), transparent);
+  animation: badge3d-floor 5s ease-in-out 1.6s infinite;
+}
+.badge3d-sweep {
+  animation: badge3d-sweep 1.2s ease-in-out 1.35s both;
+}
+.badge3d:hover .badge3d-sweep {
+  animation: badge3d-sweep 1.2s ease-in-out both;
+}
+.badge3d-spark {
+  position: absolute;
+  font-size: 18px;
+  line-height: 1;
+  opacity: 0;
+  text-shadow: 0 0 6px #fff;
+  animation: badge3d-spark 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes badge3d-spin {
+  0% {
+    transform: rotateY(-360deg) scale(0.55);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotateY(0deg) scale(1);
+    opacity: 1;
+  }
+}
+@keyframes badge3d-float {
+  0%,
+  100% {
+    transform: translateY(0) rotateY(-7deg);
+  }
+  50% {
+    transform: translateY(-6px) rotateY(7deg);
+  }
+}
+@keyframes badge3d-floor {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scaleX(0.85);
+    opacity: 0.7;
+  }
+}
+@keyframes badge3d-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+@keyframes badge3d-sweep {
+  from {
+    transform: skewX(-18deg) translateX(0);
+  }
+  to {
+    transform: skewX(-18deg) translateX(400px);
+  }
+}
+@keyframes badge3d-spark {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .badge3d-card,
+  .badge3d-float,
+  .badge3d-glow,
+  .badge3d-floor,
+  .badge3d-sweep,
+  .badge3d-spark {
+    animation: none !important;
+  }
+}
