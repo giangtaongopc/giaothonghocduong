@@ -49,12 +49,12 @@ function BasisList({ q }: { q: YieldQuestion }) {
   );
 }
 
-export default function YieldPractice() {
+/** Một nút giao do máy sinh + chọn + lời giải từng bước – dùng cả trong bài học "Qua giao lộ an toàn". */
+export function YieldQuiz() {
   const [seed, setSeed] = useState<number | null>(null);
   const [q, setQ] = useState<YieldQuestion | null>(null);
   const [pick, setPick] = useState<number | null>(null);
   const [score, setScore] = useState({ right: 0, total: 0 });
-  const [mode, setMode] = useState<"luyen-tap" | "xep-hang">("luyen-tap");
 
   useEffect(() => setSeed(randomSeed()), []);
   useEffect(() => {
@@ -70,6 +70,79 @@ export default function YieldPractice() {
   };
 
   const wrong = q && pick !== null && pick !== q.answer ? misconceptionByCode(q.options[pick].misconception ?? "") : undefined;
+  return !q ? (
+    <Spinner label="Đang dựng nút giao…" />
+  ) : (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="w-full min-w-0 overflow-hidden rounded-2xl border border-line bg-white">
+        <YieldScene3D scene={q.scene} className="aspect-[4/3] w-full" />
+      </div>
+      <div className="grid content-start gap-3">
+        <p className="text-sm text-muted">
+          Đã làm {score.total} câu · đúng {score.right}
+        </p>
+        <p className="text-lg font-bold">{q.question}</p>
+        <div className="grid gap-2">
+          {q.options.map((o, i) => {
+            const state = pick === null ? "" : i === q.answer ? "border-safe bg-safe-soft" : i === pick ? "border-danger bg-danger-soft" : "opacity-60";
+            return (
+              <button
+                key={i}
+                type="button"
+                disabled={pick !== null}
+                onClick={() => choose(i)}
+                className={`min-h-11 rounded-2xl border-2 border-line bg-white p-3 text-left font-semibold ${state}`}
+              >
+                <span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-ink text-xs text-white">{String.fromCharCode(65 + i)}</span>
+                {o.text}
+              </button>
+            );
+          })}
+        </div>
+        {pick !== null && (
+          <section className="grid gap-2 rounded-2xl border border-line bg-cream p-3" aria-live="polite">
+            {pick === q.answer ? (
+              <p className="flex items-center gap-2 font-extrabold text-safe-ink">
+                <CheckCircle2 className="size-5" aria-hidden /> Chính xác!
+              </p>
+            ) : (
+              <>
+                <p className="flex items-center gap-2 font-extrabold text-danger-ink">
+                  <XCircle className="size-5" aria-hidden /> Chưa đúng{wrong ? ` – hiểu sai: "${wrong.name}"` : ""}.
+                </p>
+                {wrong && <p>{wrong.fix}</p>}
+              </>
+            )}
+            <p className="font-bold">Lời giải từng bước</p>
+            <ol className="list-decimal pl-5 text-sm">
+              {q.proof.map((p, i) => (
+                <li key={i}>{p}</li>
+              ))}
+            </ol>
+            <RingNote scene={q.scene} basis={q.basis} />
+            <p className="font-bold">Căn cứ</p>
+            <BasisList q={q} />
+            <Button onClick={() => setSeed(randomSeed())}>
+              <Shuffle className="size-4" aria-hidden /> Câu khác
+            </Button>
+          </section>
+        )}
+        <p className="text-xs text-muted">
+          <Link to="/tu-dung-nga-tu" className="underline">
+            Tự dựng ngã tư
+          </Link>
+          {" · "}Hình sơ đồ minh hoạ, biển vẽ đơn giản hoá theo QCVN 41:2024. Mã câu: {q.seed} ·{" "}
+          <Link to="/minh-bach" className="underline">
+            Tính minh bạch
+          </Link>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export default function YieldPractice() {
+  const [mode, setMode] = useState<"luyen-tap" | "xep-hang">("luyen-tap");
   return (
     <>
       <PageHeader
@@ -97,77 +170,7 @@ export default function YieldPractice() {
             </button>
           ))}
         </div>
-        {mode === "xep-hang" ? (
-          <YieldRanked />
-        ) : !q ? (
-          <Spinner label="Đang dựng nút giao…" />
-        ) : (
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
-            <div className="w-full min-w-0 overflow-hidden rounded-2xl border border-line bg-white">
-              <YieldScene3D scene={q.scene} className="aspect-[4/3] w-full" />
-            </div>
-            <div className="grid content-start gap-3">
-              <p className="text-sm text-muted">
-                Đã làm {score.total} câu · đúng {score.right}
-              </p>
-              <p className="text-lg font-bold">{q.question}</p>
-              <div className="grid gap-2">
-                {q.options.map((o, i) => {
-                  const state = pick === null ? "" : i === q.answer ? "border-safe bg-safe-soft" : i === pick ? "border-danger bg-danger-soft" : "opacity-60";
-                  return (
-                    <button
-                      key={i}
-                      type="button"
-                      disabled={pick !== null}
-                      onClick={() => choose(i)}
-                      className={`min-h-11 rounded-2xl border-2 border-line bg-white p-3 text-left font-semibold ${state}`}
-                    >
-                      <span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-ink text-xs text-white">{String.fromCharCode(65 + i)}</span>
-                      {o.text}
-                    </button>
-                  );
-                })}
-              </div>
-              {pick !== null && (
-                <section className="grid gap-2 rounded-2xl border border-line bg-cream p-3" aria-live="polite">
-                  {pick === q.answer ? (
-                    <p className="flex items-center gap-2 font-extrabold text-safe-ink">
-                      <CheckCircle2 className="size-5" aria-hidden /> Chính xác!
-                    </p>
-                  ) : (
-                    <>
-                      <p className="flex items-center gap-2 font-extrabold text-danger-ink">
-                        <XCircle className="size-5" aria-hidden /> Chưa đúng{wrong ? ` – hiểu sai: "${wrong.name}"` : ""}.
-                      </p>
-                      {wrong && <p>{wrong.fix}</p>}
-                    </>
-                  )}
-                  <p className="font-bold">Lời giải từng bước</p>
-                  <ol className="list-decimal pl-5 text-sm">
-                    {q.proof.map((p, i) => (
-                      <li key={i}>{p}</li>
-                    ))}
-                  </ol>
-                  <RingNote scene={q.scene} basis={q.basis} />
-                  <p className="font-bold">Căn cứ</p>
-                  <BasisList q={q} />
-                  <Button onClick={() => setSeed(randomSeed())}>
-                    <Shuffle className="size-4" aria-hidden /> Câu khác
-                  </Button>
-                </section>
-              )}
-              <p className="text-xs text-muted">
-                <Link to="/tu-dung-nga-tu" className="underline">
-                  Tự dựng ngã tư
-                </Link>
-                {" · "}Hình sơ đồ minh hoạ, biển vẽ đơn giản hoá theo QCVN 41:2024. Mã câu: {q.seed} ·{" "}
-                <Link to="/minh-bach" className="underline">
-                  Tính minh bạch
-                </Link>
-              </p>
-            </div>
-          </div>
-        )}
+        {mode === "xep-hang" ? <YieldRanked /> : <YieldQuiz />}
       </Container>
     </>
   );

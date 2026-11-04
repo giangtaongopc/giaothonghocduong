@@ -62,7 +62,8 @@ const COLORS = [
   { name: "đen", hex: "#26282E" },
 ];
 
-function Explorer() {
+/** Mũ 3D: chọn loại, bóc tách, cắt đôi, mở quai, bấm bộ phận xem định nghĩa – dùng cả trong bài học "Đội mũ bảo hiểm đúng cách". */
+export function HelmetExplorer() {
   const [type, setType] = useState<HelmetType>("ba-phan-tu");
   const [exploded, setExploded] = useState(false);
   const [cut, setCut] = useState(false);
@@ -204,7 +205,7 @@ export default function Helmet() {
         </Section>
 
         <Section icon={Boxes} title="Mũ có mấy loại, gồm những bộ phận gì?">
-          <Explorer />
+          <HelmetExplorer />
         </Section>
 
         <Section icon={ScanSearch} title="Mũ thật hay “mũ thời trang”? Soi nhãn và dấu CR">

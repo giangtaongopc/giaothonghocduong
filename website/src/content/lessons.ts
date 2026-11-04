@@ -37,8 +37,7 @@ export const LESSONS: Lesson[] = [
     title: "Biển báo quanh trường",
     summary: "Nhận ra 4 nhóm biển báo chính nhờ hình dạng và màu sắc.",
     icon: "signpost",
-    intro:
-      "Biển báo là “lời nhắn” của con đường. Chỉ cần nhớ hình dạng và màu sắc, bạn đã đoán được biển đó muốn nói gì – kể cả khi chưa đọc kịp chữ.",
+    intro: "Biển báo là “lời nhắn” của con đường. Chỉ cần nhớ hình dạng và màu sắc, bạn đã đoán được biển đó muốn nói gì – kể cả khi chưa đọc kịp chữ.",
     visual: "sign-groups",
     points: [
       "Biển báo cấm: hình tròn, viền đỏ, nền trắng – cho biết điều KHÔNG được làm.",
@@ -91,6 +90,8 @@ export const LESSONS: Lesson[] = [
         explain: "Biển hiệu lệnh (tròn, xanh lam) cho biết điều bắt buộc phải làm.",
       },
     ],
+    situations: ["cr-cau-vuot", "cr-duong-ray"],
+    practice: ["sign-vehicle"],
     sources: [QCVN_41],
   },
   {
@@ -99,8 +100,7 @@ export const LESSONS: Lesson[] = [
     title: "Đi xe đạp điện, xe máy điện an toàn",
     summary: "Những quy tắc cần nhớ mỗi ngày trên đường đến trường.",
     icon: "bike",
-    intro:
-      "Nhiều bạn tự đi xe đạp điện đến trường. Xe chạy êm và nhanh hơn xe đạp nên càng cần quan sát kỹ và đi đúng quy tắc.",
+    intro: "Nhiều bạn tự đi xe đạp điện đến trường. Xe chạy êm và nhanh hơn xe đạp nên càng cần quan sát kỹ và đi đúng quy tắc.",
     visual: "e-bike-rules",
     points: [
       "Luôn đội mũ bảo hiểm và cài quai đúng quy cách khi đi xe đạp điện, xe máy điện.",
@@ -146,6 +146,8 @@ export const LESSONS: Lesson[] = [
         explain: "Dừng xe ở nơi an toàn rồi mới dùng điện thoại.",
       },
     ],
+    situations: ["ct-via-he", "ct-lang-lach"],
+    practice: ["e-bike-3d"],
     sources: [LUAT_TTATGT],
   },
   {
@@ -154,8 +156,7 @@ export const LESSONS: Lesson[] = [
     title: "Đội mũ bảo hiểm đúng cách",
     summary: "Chọn mũ đạt chuẩn, đội ngay ngắn, cài quai vừa chặt.",
     icon: "hard-hat",
-    intro:
-      "Mũ bảo hiểm chỉ bảo vệ được bạn khi là mũ đạt chuẩn và được đội đúng cách. Đội lệch hoặc không cài quai, mũ có thể văng ra khi va chạm.",
+    intro: "Mũ bảo hiểm chỉ bảo vệ được bạn khi là mũ đạt chuẩn và được đội đúng cách. Đội lệch hoặc không cài quai, mũ có thể văng ra khi va chạm.",
     visual: "helmet-steps",
     points: [
       "Chọn mũ có dấu hợp quy (CR), vừa với đầu – không quá rộng, không quá chật.",
@@ -194,6 +195,8 @@ export const LESSONS: Lesson[] = [
         explain: "Mũ đạt chuẩn có dấu hợp quy CR.",
       },
     ],
+    situations: ["th-roi-mu"],
+    practice: ["helmet-3d", "helmet-label"],
     sources: [QCVN_MU, LUAT_TTATGT],
   },
   {
@@ -202,8 +205,7 @@ export const LESSONS: Lesson[] = [
     title: "Đi đúng làn, đúng phần đường",
     summary: "Đi bên phải, đúng làn của mình, chuyển làn phải quan sát.",
     icon: "route",
-    intro:
-      "Mỗi loại xe có phần đường riêng. Đi đúng làn giúp xe khác đoán được bạn sẽ đi đâu – và giữ bạn tránh xa xe lớn.",
+    intro: "Mỗi loại xe có phần đường riêng. Đi đúng làn giúp xe khác đoán được bạn sẽ đi đâu – và giữ bạn tránh xa xe lớn.",
     visual: "lanes",
     points: [
       "Đi bên phải theo chiều đi của mình.",
@@ -242,6 +244,7 @@ export const LESSONS: Lesson[] = [
         explain: "Quan sát – ra tín hiệu – chỉ chuyển khi an toàn.",
       },
     ],
+    situations: ["nt-dan-hang-ngang", "kd-xe-do-chiem", "kd-nguoc-chieu"],
     sources: [LUAT_TTATGT],
   },
   {
@@ -250,8 +253,7 @@ export const LESSONS: Lesson[] = [
     title: "Qua giao lộ an toàn",
     summary: "Hiểu đúng đèn tín hiệu, giảm tốc và quan sát ở ngã tư.",
     icon: "traffic-cone",
-    intro:
-      "Giao lộ là nơi nhiều hướng xe gặp nhau. Phần lớn tình huống nguy hiểm xảy ra khi ai đó vội vàng hoặc không quan sát.",
+    intro: "Giao lộ là nơi nhiều hướng xe gặp nhau. Phần lớn tình huống nguy hiểm xảy ra khi ai đó vội vàng hoặc không quan sát.",
     visual: "traffic-light",
     points: [
       "Đèn đỏ: dừng lại trước vạch dừng.",
@@ -290,6 +292,8 @@ export const LESSONS: Lesson[] = [
         explain: "Đèn vàng nhấp nháy: được đi nhưng phải giảm tốc, quan sát và nhường đường.",
       },
     ],
+    situations: ["nt-den-vang", "nt-re-phai-do", "nb-ra-duong-chinh"],
+    practice: ["yield"],
     sources: [LUAT_TTATGT, QCVN_41],
   },
   {
@@ -298,8 +302,7 @@ export const LESSONS: Lesson[] = [
     title: "Điểm mù của xe lớn",
     summary: "Nơi tài xế không thể nhìn thấy bạn – và cách tránh xa.",
     icon: "eye-off",
-    intro:
-      "Điểm mù là những vùng quanh xe mà tài xế không nhìn thấy, kể cả khi đã nhìn gương. Xe càng lớn, cabin càng cao thì vùng mù càng rộng.",
+    intro: "Điểm mù là những vùng quanh xe mà tài xế không nhìn thấy, kể cả khi đã nhìn gương. Xe càng lớn, cabin càng cao thì vùng mù càng rộng.",
     visual: "blind-zones",
     points: [
       "Xe lớn nào cũng có 4 vùng mù: phía trước, hai bên hông, phía sau – xe container, xe tải, xe trộn bê tông, xe bồn chở xăng dầu, xe buýt, xe khách giường nằm.",
@@ -375,7 +378,12 @@ export const LESSONS: Lesson[] = [
       },
       {
         q: "Xe tải phía trước bật đèn lùi màu trắng, kêu “tít tít”. Bạn nên làm gì?",
-        options: ["Đi vòng ra sau xe cho nhanh", "Tránh xa phía sau xe, đứng ở chỗ nhìn thấy mặt tài xế", "Đứng yên ngay sau xe để tài xế thấy", "Bấm chuông rồi đi qua"],
+        options: [
+          "Đi vòng ra sau xe cho nhanh",
+          "Tránh xa phía sau xe, đứng ở chỗ nhìn thấy mặt tài xế",
+          "Đứng yên ngay sau xe để tài xế thấy",
+          "Bấm chuông rồi đi qua",
+        ],
         answer: 1,
         explain: "Thùng kín che hết phía sau – bạn đứng sau xe đang lùi là tài xế không thấy bạn.",
       },
@@ -392,6 +400,8 @@ export const LESSONS: Lesson[] = [
         explain: "Xe chở hàng nguy hiểm, dễ cháy nổ, lại có vùng mù lớn. Giữ khoảng cách là an toàn nhất.",
       },
     ],
+    situations: ["nt-container", "nb-xe-tai-om-cua"],
+    practice: ["blind-spot"],
     sources: [CSGT_DIEM_MU, LUAT_TTATGT],
   },
 ];

@@ -124,7 +124,8 @@ function LightShow({ light }: { light: "do" | "xanh-do" }) {
   );
 }
 
-function Game({ mode }: { mode: Mode }) {
+/** Trò "Ghép biển – ghép xe" – dùng cả trong bài học "Biển báo quanh trường" (bản 2D cho nhẹ máy). */
+export function SignVehicleGame({ mode = "3d" }: { mode?: Mode }) {
   const { vehicles, rules } = useLearn();
   const byId = (id: string) => vehicles.find((v) => v.id === id);
   const name = (id: string) => byId(id)?.name ?? id;
@@ -396,7 +397,7 @@ export default function VehicleTypes() {
             <ModeSwitch mode={mode} setMode={setMode} />
           </div>
           <p className="text-sm text-muted">Biển cấm loại xe nào? Xe nào bị biển này cấm? Đèn nhấp nháy màu gì là xe nào? Bấm chọn để xem thử, rồi “Chốt”.</p>
-          <Game mode={mode} />
+          <SignVehicleGame mode={mode} />
         </section>
 
         <Notice title="Nguồn và giới hạn">

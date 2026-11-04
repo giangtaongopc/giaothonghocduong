@@ -6,6 +6,7 @@ import { FlipCard } from "@/components/FlipCard";
 import { Quiz } from "@/components/Quiz";
 import { Sources } from "@/components/Sources";
 import { LESSON_ICONS, LessonVisual } from "@/components/LessonVisual";
+import { LessonPracticeList, LessonSituations } from "@/components/LessonPractice";
 import { TrafficSign } from "@/components/TrafficSign";
 import { Container, HazardBar, LinkButton } from "@/components/ui";
 import { useProgress } from "@/lib/progress";
@@ -76,6 +77,10 @@ export default function Lesson() {
             <LessonVisual kind={lesson.visual} />
           </section>
         )}
+
+        {lesson.situations && lesson.situations.length > 0 && <LessonSituations ids={lesson.situations} />}
+
+        {lesson.practice && <LessonPracticeList kinds={lesson.practice} />}
 
         <section aria-labelledby="cards">
           <h2 id="cards" className="mb-1 text-2xl">

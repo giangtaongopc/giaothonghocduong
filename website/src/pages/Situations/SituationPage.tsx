@@ -417,3 +417,179 @@ function Basis({ s }: { s: Situation }) {
     </section>
   );
 }
+
+/** Tình huống 3D GỌN nằm trong bài học (/kien-thuc/:slug): cùng cảnh, cùng chấm hậu quả + căn cứ như trang tình huống,
+ *  nhưng không chiếm toàn màn hình; nhiều tình huống thì chọn bằng thẻ. Tải riêng (lazy) khi cuộn tới. */
+export function InlineSituations({ ids }: { ids: readonly string[] }) {
+  const { list, loaded } = useSituations();
+  const items = ids.map((id) => list.find((s) => s.id === id)).filter((s): s is Situation => !!s);
+  const [cur, setCur] = useState(0);
+  if (items.length === 0) return loaded ? null : <Spinner label="Đang tải tình huống…" />;
+  const s = items[Math.min(cur, items.length - 1)];
+  return (
+    <div className="grid gap-3">
+      {items.length > 1 && (
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Chọn tình huống">
+          {items.map((x, i) => (
+            <button
+              key={x.id}
+              type="button"
+              role="tab"
+              aria-selected={x === s}
+              onClick={() => setCur(i)}
+              className={`min-h-11 rounded-full border-2 px-4 text-sm font-bold ${x === s ? "border-ink bg-primary" : "border-line bg-white text-muted"}`}
+            >
+              {x.title}
+            </button>
+          ))}
+        </div>
+      )}
+      <InlinePlayer key={s.id} s={s} />
+    </div>
+  );
+}
+
+function InlinePlayer({ s }: { s: Situation }) {
+  const [phase, setPhase] = useState<Phase>("intro");
+  const [choice, setChoice] = useState<Choice | null>(null);
+  const [ended, setEnded] = useState(false);
+  const [cam, setCam] = useState<CamMode>("follow");
+  const [reduced] = useState(prefersReducedMotion);
+  const clock = useRef<SceneClock>({ t: 0 });
+  const camRef = useRef<CamMode>("follow");
+  camRef.current = cam;
+  const mark = useRef<"none" | "near" | "crash">("none");
+  const choices = useMemo(() => shuffled(s.choices, s.id), [s]);
+  const result = useMemo(() => (choice ? replay(s, choice) : null), [s, choice]);
+  const { user } = useAuth();
+  const attempt = useRef(0);
+  const [save, setSave] = useState<SitSaveState | null>(null);
+
+  function start() {
+    clock.current.t = reduced ? s.decisionAt : 0;
+    mark.current = "none";
+    setChoice(null);
+    setEnded(false);
+    setPhase(reduced ? "choose" : "play");
+  }
+  function pick(c: Choice) {
+    clock.current.t = s.decisionAt;
+    mark.current = "none";
+    setEnded(false);
+    setChoice(c);
+    setPhase("result");
+    attempt.current += 1;
+    if (!user) return setSave("guest");
+    setSave(null);
+    void saveSituationResult(crypto.randomUUID(), s.id, c.id, attempt.current).then(setSave);
+  }
+
+  return (
+    <div className="grid overflow-hidden rounded-[var(--radius-card)] border border-line bg-cream lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="relative aspect-[16/10] w-full bg-ink lg:aspect-auto lg:min-h-[420px]">
+        <SafeCanvas
+          className="absolute inset-0"
+          fov={55}
+          allowShadows={false}
+          label={`Cảnh 3D tình huống: ${s.title}`}
+          fallback={<p className="p-6 text-white">Máy không hiển thị được 3D – vẫn đọc và chọn được ở bên cạnh.</p>}
+        >
+          <SituationScene situation={s} choice={phase === "result" ? choice : null} clock={clock} camMode={camRef} mark={mark} />
+          <Driver
+            clock={clock}
+            phase={phase}
+            situation={s}
+            result={result}
+            slow={!reduced}
+            mark={mark}
+            onDecision={() => setPhase("choose")}
+            onEnd={() => setEnded(true)}
+          />
+        </SafeCanvas>
+        {s.sound && phase !== "intro" && <SoundCue clock={clock} sound={s.sound} />}
+        <button
+          type="button"
+          onClick={() => setCam(cam === "follow" ? "top" : "follow")}
+          className="absolute right-2 top-2 inline-flex min-h-11 items-center gap-2 rounded-full bg-white/90 px-3 text-sm font-bold text-ink"
+          aria-label={cam === "follow" ? "Nhìn từ trên cao" : "Nhìn sau lưng xe em"}
+        >
+          {cam === "follow" ? <MapIcon className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+          {cam === "follow" ? "Trên cao" : "Sau lưng"}
+        </button>
+      </div>
+      <div className="grid content-start gap-3 p-4">
+        <h3 className="text-xl">{s.title}</h3>
+        {phase === "intro" && (
+          <>
+            <p>{s.brief}</p>
+            <button
+              type="button"
+              onClick={start}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-lg font-extrabold text-ink"
+            >
+              <Play className="size-5" aria-hidden /> Xem tình huống
+            </button>
+          </>
+        )}
+        {phase === "play" && (
+          <p className="flex items-center gap-2 font-bold text-muted">
+            <Eye className="size-5" aria-hidden /> Quan sát kỹ…
+          </p>
+        )}
+        {phase === "choose" && (
+          <>
+            <p className="text-lg font-bold">{s.question}</p>
+            <div className="grid gap-2">
+              {choices.map((c, i) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => pick(c)}
+                  className="rounded-2xl border-2 border-line bg-white p-3 text-left font-bold hover:border-ink"
+                >
+                  <span className="mr-2 inline-grid size-7 place-items-center rounded-full bg-ink text-sm text-white">{String.fromCharCode(65 + i)}</span>
+                  {c.text}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {phase === "result" && choice && result && (
+          <>
+            <p className={`rounded-2xl p-3 text-xl font-black ${OUTCOME[result.outcome].cls}`} aria-live="polite">
+              {OUTCOME[result.outcome].text}
+              {result.outcome === "crash" ? "!" : result.outcome === "near" ? ` – thân xe chỉ cách ${result.minGap.toFixed(1).replace(".", ",")} m` : ""}
+            </p>
+            <p className="text-sm text-muted">Em chọn: {choice.text}</p>
+            <SaveNote state={save} />
+            {ended || reduced ? (
+              <>
+                <p>{choice.explain}</p>
+                <p className="rounded-2xl bg-primary-soft p-3 font-bold">💡 {s.lesson}</p>
+                <Basis s={s} />
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clock.current.t = s.decisionAt;
+                      mark.current = "none";
+                      setPhase("choose");
+                    }}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-2xl border-2 border-ink px-3 font-bold"
+                  >
+                    <RotateCcw className="size-4" aria-hidden /> Chọn cách khác
+                  </button>
+                  <Link to={`/tinh-huong/${s.id}`} className="inline-flex min-h-11 items-center gap-2 rounded-2xl border-2 border-line bg-white px-3 font-bold">
+                    Mở toàn màn hình <ArrowRight className="size-4" aria-hidden />
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <p className="font-bold text-muted">Xem chuyện gì xảy ra…</p>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

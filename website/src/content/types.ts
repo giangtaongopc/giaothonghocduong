@@ -13,6 +13,9 @@ export interface Source {
 export type LessonIcon = "signpost" | "bike" | "hard-hat" | "route" | "traffic-cone" | "eye-off";
 export type LessonVisual = "sign-groups" | "helmet-steps" | "lanes" | "traffic-light" | "blind-zones" | "e-bike-rules";
 
+/** Phần mô phỏng dùng lại từ chuyên đề / luyện tập (tải riêng khi cuộn tới). */
+export type LessonPractice = "sign-vehicle" | "e-bike-3d" | "helmet-3d" | "helmet-label" | "yield" | "blind-spot";
+
 export interface Lesson {
   slug: string;
   order: number;
@@ -24,5 +27,8 @@ export interface Lesson {
   points: string[];
   cards: { front: string; back: string; sign?: SignKind; tone?: "safe" | "warn" | "danger" }[];
   quiz: QuizQuestion[];
+  /** Mã tình huống 3D (/tinh-huong/:id) làm ví dụ thực tế ngay trong bài – nội dung + căn cứ lấy từ kho tình huống. */
+  situations?: string[];
+  practice?: LessonPractice[];
   sources: Source[];
 }
