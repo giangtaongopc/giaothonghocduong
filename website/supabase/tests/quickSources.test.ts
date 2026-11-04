@@ -67,7 +67,8 @@ describe("Ghép biển (nội dung học tập)", () => {
     const [{ n }] = await db.su<{ n: number }>("select count(*)::int n from public.quick_match_candidates()");
     expect(n).toBeGreaterThan(40);
     expect(m.match).toMatchObject({ count: n, enabled: true });
-    expect(m.mixed.count).toBe(12 + n);
+    const [{ s }] = await db.su<{ s: number }>("select count(*)::int s from public.quick_sit_candidates()");
+    expect(m.mixed.count).toBe(12 + n + s);
     expect(m.yield).toMatchObject({ count: null, generated: true, enabled: true });
   });
 
@@ -158,11 +159,14 @@ describe("Xe nào đi trước (tự sinh)", () => {
     ]);
     expect(s.total).toBe(5);
     const rounds = await playAll(s);
-    rounds.forEach((r, k) => {
+    rounds.forEach((r) => {
+      // thứ tự câu được xáo – tìm câu đã gửi theo chữ các phương án
+      const key = (o: { text: string }[]) => o.map((x) => x.text).join("|");
+      const sent = items.find((x) => key(x.content.options) === key(r.options))!;
       expect(r.kind).toBe("yield_scene");
       expect(r.scene.type).toBe("yield");
-      expect(r.answer.choice).toBe(items[k].answer.choice);
-      expect(r.result.is_correct).toBe(items[k].answer.choice === "a");
+      expect(r.answer.choice).toBe(sent.answer.choice);
+      expect(r.result.is_correct).toBe(sent.answer.choice === "a");
       expect(r.basis.codes.length).toBeGreaterThan(0);
     });
   });
@@ -231,7 +235,8 @@ describe("Tình huống 3D cảnh tự sinh (044)", () => {
       (await db.su<{ s: string }>("select content -> 'scene' ->> 'seed' s from public.quick_items where session_id = $1", [id])).map((r) => r.s);
     expect(await seeds(s.session_id)).not.toEqual(await seeds(s2.session_id));
     const rounds = await playAll(s);
-    expect(rounds.every((r) => r.kind === "situation_3d" && r.basis.codes.length > 0 && r.explanation.length > 10)).toBe(true);
+    // tình huống chỉ có lời khuyên kỹ năng (không điều luật trực tiếp) → danh sách căn cứ rỗng
+    expect(rounds.every((r) => r.kind === "situation_3d" && Array.isArray(r.basis.codes) && r.explanation.length > 10)).toBe(true);
   });
 
   it("tình huống đang ẩn không ra; phòng nhiều người", async () => {
@@ -245,5 +250,55 @@ describe("Tình huống 3D cảnh tự sinh (044)", () => {
     ]);
     const [{ n }] = await db.su<{ n: number }>("select count(*)::int n from public.quick_items where room_id = $1 and kind = 'situation_3d'", [r.room_id]);
     expect(n).toBe(5);
+  });
+});
+
+describe("Tổng hợp trộn tất cả (046)", () => {
+  it("qua Edge Function: có câu tự sinh E; các nhóm nguồn chia đều (không bị kho đề lấn hết)", async () => {
+    const gen = generateYieldItems(4, null, rnd);
+    const s = await call("service", "select public.quick_solo_start_gen($1::jsonb)", [
+      JSON.stringify({ mode: "mixed", count: 20, device_id: randomUUID(), gen }),
+    ]);
+    expect(s.total).toBe(20);
+    const kinds = (await db.su<{ kind: string }>("select kind from public.quick_items where session_id = $1", [s.session_id])).map((r) => r.kind);
+    const groups = new Set(
+      kinds.map((k) =>
+        k === "sign_full"
+          ? "bank"
+          : k.startsWith("priority")
+            ? "prio"
+            : k === "route_sign" || k === "sign_vehicle"
+              ? "match"
+              : k === "situation_3d"
+                ? "sit"
+                : k,
+      ),
+    );
+    expect(groups.size).toBeGreaterThanOrEqual(4);
+    expect(kinds.filter((k) => k === "sign_full").length).toBeLessThan(12);
+  });
+
+  it("nhiều lượt: câu tự sinh E thường có mặt; gọi thẳng (không có câu E) vẫn chơi được", async () => {
+    let withYield = 0;
+    for (let k = 0; k < 5; k++) {
+      const s = await call("service", "select public.quick_solo_start_gen($1::jsonb)", [
+        JSON.stringify({ mode: "mixed", count: 10, device_id: randomUUID(), gen: generateYieldItems(2, null, rnd) }),
+      ]);
+      const [{ n }] = await db.su<{ n: number }>("select count(*)::int n from public.quick_items where session_id = $1 and kind = 'yield_scene'", [
+        s.session_id,
+      ]);
+      if (n > 0) withYield++;
+    }
+    expect(withYield).toBeGreaterThanOrEqual(3);
+    const d = await call("anon", "select public.quick_solo_start('mixed', 10, $1)", [randomUUID()]);
+    expect(d.total).toBe(10);
+  });
+
+  it("câu tự sinh sai dạng / quá số câu → từ chối", async () => {
+    const [a] = generateYieldItems(1, null, rnd);
+    const bad = JSON.stringify({ mode: "mixed", count: 5, device_id: randomUUID(), gen: [{ ...a, answer: { choice: "z" } }] });
+    expect(await fail("service", "select public.quick_solo_start_gen($1::jsonb)", [bad])).toMatch(/quick_invalid/);
+    const many = JSON.stringify({ mode: "mixed", count: 5, device_id: randomUUID(), gen: generateYieldItems(6, null, rnd) });
+    expect(await fail("service", "select public.quick_solo_start_gen($1::jsonb)", [many])).toMatch(/quick_invalid/);
   });
 });

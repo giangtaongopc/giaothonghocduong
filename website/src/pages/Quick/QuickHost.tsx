@@ -5,7 +5,7 @@
 // → Câu tiếp → bục 1–2–3. Chủ phòng không cần đăng nhập ("vé chủ phòng" trên máy này).
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { Check, Copy, Eye, EyeOff, FastForward, Flag, Lock, LockOpen, Play, Square, UserPlus, Users, X } from "lucide-react";
+import { Check, Copy, Expand, Eye, EyeOff, FastForward, Flag, Lock, LockOpen, Minimize, Play, Square, UserPlus, Users, X } from "lucide-react";
 import QRCode from "qrcode";
 import { Button, Container, Notice, Spinner } from "@/components/ui";
 import { ApiError } from "@/lib/api";
@@ -23,15 +23,36 @@ import {
   type HostState,
   type PlayerState,
 } from "@/lib/quickApi";
-import { QuestionView, BlockShape, type SendState } from "@/contest/ui/QuestionView";
+import { QuestionView, BlockShape, OptionPicture, type SendState } from "@/contest/ui/QuestionView";
 import { useServerClock } from "@/contest/clock";
-import type { ContestResponse } from "@/contest/types";
+import type { ContestResponse, OptionItem } from "@/contest/types";
 import { idemFor, useNow, useQuickLive, useQuickMediaUrl, useRoundTimers } from "@/quick/hooks";
 import { modeTitle } from "@/quick/modes";
 import { Podium } from "@/quick/Podium";
 import { JoinForm } from "@/quick/JoinForm";
 
 const BAR = ["bg-[#c62828]", "bg-[#1565c0]", "bg-primary", "bg-[#2e7d32]"];
+const MEDAL = ["🥇", "🥈", "🥉"];
+
+/** Nút toàn màn hình cho máy chiếu (trình duyệt không hỗ trợ thì ẩn). */
+function FullscreenButton() {
+  const [on, setOn] = useState(() => typeof document !== "undefined" && !!document.fullscreenElement);
+  useEffect(() => {
+    const f = () => setOn(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", f);
+    return () => document.removeEventListener("fullscreenchange", f);
+  }, []);
+  if (typeof document === "undefined" || !document.fullscreenEnabled) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => void (on ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined)}
+      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 border-line bg-white px-3 text-sm font-bold hover:bg-cream"
+    >
+      {on ? <Minimize className="size-4" aria-hidden /> : <Expand className="size-4" aria-hidden />} {on ? "Thoát toàn màn hình" : "Toàn màn hình"}
+    </button>
+  );
+}
 
 export default function QuickHost() {
   const { id = "" } = useParams();
@@ -135,7 +156,12 @@ export default function QuickHost() {
       </Container>
     );
   }
-  if (error) return <Container className="max-w-xl py-10"><Notice tone="warn">{error}</Notice></Container>;
+  if (error)
+    return (
+      <Container className="max-w-xl py-10">
+        <Notice tone="warn">{error}</Notice>
+      </Container>
+    );
   if (!st) return <Spinner />;
 
   const room = st.room;
@@ -147,14 +173,25 @@ export default function QuickHost() {
       <Container className="grid gap-6 py-6 lg:grid-cols-[1fr_1fr]">
         <section className="card grid place-items-center gap-3 p-6 text-center">
           <p className="font-bold text-muted">Vào giaothonghocduong.com → Chơi nhanh → nhập mã</p>
-          <p className="font-mono text-6xl font-black tracking-[0.2em] sm:text-7xl" aria-label={hideCode ? "Mã phòng đang ẩn" : `Mã phòng ${room.code.split("").join(" ")}`}>
+          <p
+            className="font-mono text-6xl font-black tracking-[0.2em] sm:text-7xl"
+            aria-label={hideCode ? "Mã phòng đang ẩn" : `Mã phòng ${room.code.split("").join(" ")}`}
+          >
             {hideCode ? "••••••" : room.code}
           </p>
           <div className="flex flex-wrap justify-center gap-2">
-            <button type="button" onClick={() => void copyLink()} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-cream px-4 font-bold hover:bg-primary-soft">
+            <button
+              type="button"
+              onClick={() => void copyLink()}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-cream px-4 font-bold hover:bg-primary-soft"
+            >
               {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />} {copied ? "Đã chép link" : "Sao chép link mời"}
             </button>
-            <button type="button" onClick={() => setHideCode((h) => !h)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-cream px-4 font-bold hover:bg-primary-soft">
+            <button
+              type="button"
+              onClick={() => setHideCode((h) => !h)}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-cream px-4 font-bold hover:bg-primary-soft"
+            >
               {hideCode ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />} {hideCode ? "Hiện mã" : "Ẩn mã"}
             </button>
           </div>
@@ -187,7 +224,10 @@ export default function QuickHost() {
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => window.confirm(`Mời "${p.nickname}" ra khỏi phòng? Máy đó sẽ không vào lại được phòng này.`) && void act(() => roomKick(id, ticket, p.id))}
+                      onClick={() =>
+                        window.confirm(`Mời "${p.nickname}" ra khỏi phòng? Máy đó sẽ không vào lại được phòng này.`) &&
+                        void act(() => roomKick(id, ticket, p.id))
+                      }
                       className="inline-flex min-h-11 items-center gap-1 rounded-full bg-cream px-4 font-bold hover:bg-danger-soft"
                       aria-label={`Mời ${p.nickname} ra`}
                     >
@@ -253,7 +293,7 @@ export default function QuickHost() {
   // ---------------- Đang chơi ----------------
   const counting = r && now < Date.parse(r.read_at);
   const closed = r?.phase === "closed";
-  const opts = (r?.options ?? []) as { id: string; text: string }[];
+  const opts = (r?.options ?? []) as OptionItem[];
   const totalChoices = st.stats ? Object.values(st.stats.choices).reduce((a, b) => a + b, 0) : 0;
   // Chủ phòng đã tham gia: dùng màn hình câu của NGƯỜI CHƠI (có câu trả lời / kết quả của mình) để bấm trả lời
   const myView = me?.round && r && me.round.round_id === r.round_id ? me.round : null;
@@ -263,9 +303,10 @@ export default function QuickHost() {
         <span>
           Mã {room.code} · {modeTitle(room.mode)} · Câu {room.current_idx}/{room.total}
         </span>
-        <span className="tabular-nums">
+        <span className="flex flex-wrap items-center gap-3 tabular-nums">
           {me && `${me.me.nickname}: ${me.me.score} điểm${me.me.rank ? ` · hạng ${me.me.rank}` : ""} · `}
           Đã trả lời {st.answered}/{st.players.length}
+          <FullscreenButton />
         </span>
       </div>
       {!r || counting ? (
@@ -274,36 +315,70 @@ export default function QuickHost() {
           {r && <p className="text-8xl font-black tabular-nums motion-safe:animate-pulse">{Math.max(1, Math.ceil((Date.parse(r.read_at) - now) / 1000))}</p>}
         </section>
       ) : myView ? (
-        <QuestionView key={r.round_id} view={myView} nowMs={now} mediaUrl={mediaUrl} watermark={me?.me.nickname} sendState={send} onAnswer={(x) => void answer(x)} />
+        <QuestionView
+          key={r.round_id}
+          view={myView}
+          nowMs={now}
+          mediaUrl={mediaUrl}
+          watermark={me?.me.nickname}
+          sendState={send}
+          onAnswer={(x) => void answer(x)}
+        />
       ) : (
         <QuestionView key={r.round_id} view={r} nowMs={now} mediaUrl={mediaUrl} />
       )}
-      {closed && st.stats && opts.length > 0 && (
-        <section className="card grid gap-2 p-5" aria-label="Số người chọn từng phương án">
-          {opts.map((o, i) => {
-            const n = st.stats!.choices[o.id] ?? 0;
-            const right = (r?.answer as { choice?: string } | undefined)?.choice === o.id;
-            return (
-              <div key={o.id} className="grid grid-cols-[auto_1fr_auto] items-center gap-3">
-                <BlockShape index={i} className="size-6" />
-                <div className="h-8 overflow-hidden rounded-full bg-cream">
-                  <div className={`h-full ${BAR[i % 4]} ${right ? "" : "opacity-50"}`} style={{ width: `${totalChoices ? (n / totalChoices) * 100 : 0}%` }} />
-                </div>
-                <span className="w-16 text-right font-black tabular-nums">
-                  {n} {right && "✓"}
-                </span>
-              </div>
-            );
-          })}
+      {closed && st.stats && (
+        <section className="card grid gap-3 p-5" aria-label="Kết quả câu này">
+          <p className="flex flex-wrap items-baseline gap-2 text-lg font-bold">
+            <span className="text-4xl font-black tabular-nums text-safe-ink">
+              {st.stats.correct}/{st.stats.answered}
+            </span>
+            bạn trả lời đúng
+            {st.stats.answered > 0 && <span className="text-muted">({Math.round((st.stats.correct / st.stats.answered) * 100)}%)</span>}
+          </p>
+          {/* câu chọn một: số người chọn từng phương án (câu xếp thứ tự / ghép cặp chỉ có tỉ lệ đúng) */}
+          {totalChoices > 0 &&
+            opts
+              .filter((o) => !o.side)
+              .map((o, i) => {
+                const n = st.stats!.choices[o.id] ?? 0;
+                const right = (r?.answer as { choice?: string } | undefined)?.choice === o.id;
+                return (
+                  <div key={o.id} className="grid grid-cols-[auto_minmax(0,16rem)_1fr_auto] items-center gap-3">
+                    <BlockShape index={i} className="size-6" />
+                    <span className={`flex min-w-0 items-center gap-2 text-sm font-bold ${right ? "" : "text-muted"}`}>
+                      <OptionPicture o={o} />
+                      <span className="truncate">{o.text}</span>
+                    </span>
+                    <div className="h-8 overflow-hidden rounded-full bg-cream">
+                      <div
+                        className={`h-full ${BAR[i % 4]} ${right ? "" : "opacity-50"} transition-[width] duration-700 motion-reduce:transition-none`}
+                        style={{ width: `${(n / totalChoices) * 100}%` }}
+                      />
+                    </div>
+                    <span className="w-16 text-right font-black tabular-nums">
+                      {n} {right && "✓"}
+                    </span>
+                  </div>
+                );
+              })}
         </section>
       )}
       {closed && (
-        <ol className="card grid gap-1 p-5" aria-label="Top 5">
-          {st.ranking.slice(0, 5).map((x) => (
-            <li key={`${x.rank}-${x.nickname}`} className={`flex justify-between text-lg ${x.nickname === me?.me.nickname ? "font-black" : ""}`}>
-              <span>
-                <b className="inline-block w-8 tabular-nums">{x.rank}.</b> {x.nickname}
-              </span>
+        <ol className="card grid gap-2 p-5" aria-label="Top 5">
+          {st.ranking.slice(0, 5).map((x, i, top) => (
+            <li
+              key={`${x.rank}-${x.nickname}`}
+              className={`grid grid-cols-[2.5rem_minmax(0,12rem)_1fr_auto] items-center gap-3 text-lg ${x.nickname === me?.me.nickname ? "font-black" : ""}`}
+            >
+              <b className="text-center tabular-nums">{MEDAL[x.rank - 1] ?? `${x.rank}.`}</b>
+              <span className="truncate">{x.nickname}</span>
+              <div className="h-4 overflow-hidden rounded-full bg-cream">
+                <div
+                  className={`h-full rounded-full ${i === 0 ? "bg-primary" : "bg-ink/30"} transition-[width] duration-700 motion-reduce:transition-none`}
+                  style={{ width: `${top[0].score ? (x.score / top[0].score) * 100 : 0}%` }}
+                />
+              </div>
               <b className="tabular-nums">{x.score}</b>
             </li>
           ))}

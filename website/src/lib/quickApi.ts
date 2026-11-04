@@ -107,7 +107,7 @@ export const ANSWER_ERRORS: Record<AnswerError, string> = {
 
 export const quickCatalog = () => rpc<QuickCatalog>("quick_catalog");
 /** Chế độ có câu máy tự sinh (Thuật toán E) – bắt đầu qua Edge Function quick-room (hạt giống, đáp án ở máy chủ). */
-export const GENERATED_MODES: readonly QuickMode[] = ["yield"];
+export const GENERATED_MODES: readonly QuickMode[] = ["yield", "mixed"];
 
 export const soloStart = (mode: QuickMode, count: QuickCount, device: string, difficulty: number | null, tag: string | null) =>
   GENERATED_MODES.includes(mode)

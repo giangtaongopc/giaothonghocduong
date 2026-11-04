@@ -11,7 +11,7 @@ export const QUICK_MODES: { mode: QuickMode; title: string; desc: string; icon: 
   { mode: "scene3d", title: "Tình huống 3D", desc: "Cảnh 3D máy tự sinh mỗi lượt – xe, tốc độ, vị trí đổi; em xử lý thế nào cho an toàn?", icon: Box },
   { mode: "yield", title: "Xe nào đi trước", desc: "Máy tự sinh ngã tư mới mỗi lượt – xe nào được đi trước theo luật?", icon: Merge },
   { mode: "priority", title: "Sắp xếp xe", desc: "Thứ tự và chức năng xe ưu tiên – đúng hoàn toàn mới có điểm.", icon: Siren },
-  { mode: "mixed", title: "Tổng hợp", desc: "Trộn câu kho đề và Ghép biển.", icon: Layers },
+  { mode: "mixed", title: "Tổng hợp", desc: "Trộn tất cả: kho đề, Ghép biển, Tình huống 3D, Sắp xếp xe, Xe nào đi trước.", icon: Layers },
 ];
 
 export const modeTitle = (m: QuickMode) => QUICK_MODES.find((x) => x.mode === m)?.title ?? m;

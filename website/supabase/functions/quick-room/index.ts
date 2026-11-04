@@ -1,9 +1,9 @@
 // supabase/functions/quick-room/index.ts
 // Tạo phòng Chơi nhanh (GĐ-C, đặc tả 3.1): AI CŨNG TẠO ĐƯỢC, không cần đăng nhập.
 //   POST { mode, count, difficulty?, tag?, device_id, captcha_token? } → { room_id, code, host_ticket, channel }
-// Chế độ "yield" (Xe nào đi trước – tự sinh, migration 043): máy chủ sinh câu bằng Thuật toán E với hạt giống NGẪU NHIÊN
-// rồi chụp vào lượt chơi. Chơi một mình chế độ này cũng đi qua đây:
-//   POST { action: "solo", mode: "yield", count, difficulty?, device_id } → { session_id, ticket, total }
+// Chế độ "yield" (Xe nào đi trước – tự sinh, migration 043) và "mixed" (Tổng hợp – 046): máy chủ sinh câu bằng Thuật toán E
+// với hạt giống NGẪU NHIÊN rồi chụp vào lượt chơi. Chơi một mình hai chế độ này cũng đi qua đây:
+//   POST { action: "solo", mode: "yield" | "mixed", count, difficulty?, device_id } → { session_id, ticket, total }
 //
 // SECURITY:
 // - Cloudflare Turnstile chế độ ẩn: có secret TURNSTILE_SECRET_KEY thì BẮT BUỘC token hợp lệ (kiểm ở máy chủ Cloudflare).
@@ -95,9 +95,16 @@ Deno.serve(
     }
     const ip = clientIp(req);
     // Chơi một mình chỉ cần qua đây khi có câu tự sinh (không hỏi Turnstile – như chơi một mình gọi thẳng SQL)
-    if (body.action === "solo" && body.mode !== "yield") return json(400, { error: "quick_invalid" });
+    if (body.action === "solo" && body.mode !== "yield" && body.mode !== "mixed") return json(400, { error: "quick_invalid" });
     if (body.action === "room" && !(await turnstileOk(body.captcha_token, ip))) return json(403, { error: "captcha_failed" });
-    const gen = body.mode === "yield" ? generateYieldItems(body.count, (body.difficulty ?? null) as 1 | 2 | 3 | null, randomSeed) : null;
+    // Tổng hợp (migration 046): khoảng 1/5 số câu là "Xe nào đi trước" tự sinh; SQL trộn chia đều theo nhóm
+    const level = (body.difficulty ?? null) as 1 | 2 | 3 | null;
+    const gen =
+      body.mode === "yield"
+        ? generateYieldItems(body.count, level, randomSeed)
+        : body.mode === "mixed" && !body.tag
+          ? generateYieldItems(Math.ceil(body.count / 5), level, randomSeed)
+          : null;
     if (gen && gen.length === 0) return json(503, { error: "quick_busy" });
 
     // Tài khoản (nếu có) – không đăng nhập vẫn tạo được

@@ -105,7 +105,7 @@ const QUICK_LABEL: Record<string, string> = {
 // cảnh 3D tải riêng – câu khác không phải tải three.js
 const QuickClip = lazy(() => import("@/situations/QuickClip"));
 
-function OptionPicture({ o }: { o: OptionItem }) {
+export function OptionPicture({ o }: { o: OptionItem }) {
   if (isSign(o.sign))
     return (
       <span className="grid shrink-0 place-items-center rounded-xl bg-white p-1">

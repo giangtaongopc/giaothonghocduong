@@ -5,7 +5,7 @@ import type { ContestBasis } from "@/lib/contestBasis";
 export type ContestPart = 1 | 2 | 3 | 4;
 export type ContestKind = "sign_full" | "sign_puzzle" | "situation" | "priority_order" | "priority_match" | "safety_image";
 /** Câu chỉ có ở Chơi nhanh (migration 043): ghép biển (nội dung học tập) + xe nào đi trước (máy tự sinh). */
-export type QuickKind = "route_sign" | "sign_vehicle" | "yield_scene" | "situation_3d";
+export type QuickKind = "route_sign" | "sign_vehicle" | "yield_scene" | "situation_3d" | "priority_choice";
 export type BankStatus = "draft" | "pending" | "approved" | "retired";
 export type MediaSource = "engine" | "drawn" | "qcvn" | "self_recorded" | "official" | "bo600";
 

@@ -91,9 +91,11 @@ export interface AdminAction {
 export const adminMyAccess = () => rpc<{ aal2: boolean; users: boolean; stats: boolean }>("admin_my_access");
 export const searchUsers = (q: string) => rpc<AdminUserRow[]>("admin_users_search", { p_q: q, p_limit: 50 });
 export const userDetail = (id: string) => rpc<AdminUserDetail>("admin_user_detail", { p_user: id });
-export const lockUser = (id: string, locked: boolean, reason: string) => rpc<AdminUserRow>("admin_user_lock", { p_user: id, p_locked: locked, p_reason: reason });
+export const lockUser = (id: string, locked: boolean, reason: string) =>
+  rpc<AdminUserRow>("admin_user_lock", { p_user: id, p_locked: locked, p_reason: reason });
 export const renameUser = (id: string, name: string, reason: string) => rpc<AdminUserRow>("admin_user_rename", { p_user: id, p_name: name, p_reason: reason });
-export const hideFromRank = (id: string, hidden: boolean, reason: string) => rpc<AdminUserRow>("admin_user_rank_hide", { p_user: id, p_hidden: hidden, p_reason: reason });
+export const hideFromRank = (id: string, hidden: boolean, reason: string) =>
+  rpc<AdminUserRow>("admin_user_rank_hide", { p_user: id, p_hidden: hidden, p_reason: reason });
 export const listReports = (status: "open" | "dismissed" | "actioned") => rpc<AdminReport[]>("admin_reports", { p_status: status });
 export const decideReport = (id: string, status: "dismissed" | "actioned", note: string | null) =>
   rpc<void>("admin_report_decide", { p_report: id, p_status: status, p_note: note });
@@ -145,8 +147,16 @@ export interface HardRow {
   wrong: number;
   wrong_rate: number;
 }
-export const statsOverview = (from: string, to: string, grain: Grain) =>
-  rpc<StatsOverview>("admin_stats_overview", { p_from: from, p_to: to, p_grain: grain });
-export const statsCorrect = (from: string, to: string, dim: "mode" | "part" | "tag") => rpc<CorrectRow[]>("admin_stats_correct", { p_from: from, p_to: to, p_dim: dim });
+export const statsOverview = (from: string, to: string, grain: Grain) => rpc<StatsOverview>("admin_stats_overview", { p_from: from, p_to: to, p_grain: grain });
+export const statsCorrect = (from: string, to: string, dim: "mode" | "part" | "tag") =>
+  rpc<CorrectRow[]>("admin_stats_correct", { p_from: from, p_to: to, p_dim: dim });
 export const statsProgress = (weeks = 8) => rpc<Progress>("admin_stats_progress", { p_weeks: weeks });
 export const statsHardest = (from: string, to: string) => rpc<HardRow[]>("admin_stats_hardest", { p_from: from, p_to: to, p_limit: 50, p_min_answers: 3 });
+
+/** Thống kê câu ngoài kho đề của Chơi nhanh (migration 047). */
+export interface GeneratedStats {
+  kinds: { kind: string; answers: number; correct: number }[];
+  topics: { kind: string; topic: string; label: string | null; answers: number; wrong: number; wrong_rate: number }[];
+  misses: { kind: string; miss: string; n: number }[];
+}
+export const statsGenerated = (from: string, to: string) => rpc<GeneratedStats>("admin_stats_generated", { p_from: from, p_to: to, p_min_answers: 3 });

@@ -21,6 +21,7 @@ import { formatNumber } from "@/lib/chart";
 import { downloadXlsxBook } from "@/lib/xlsx";
 import { AdminHeader } from "./AdminLayout";
 import { QuickAdminGate } from "./QuickAdminGate";
+import { QuickGenStats } from "./QuickGenStats";
 import { SaTrials } from "./SaTrials";
 
 const PERIODS = [
@@ -61,7 +62,17 @@ export default function QuickStats() {
   );
 }
 
-function Seg<T extends string | number>({ items, value, onChange, legend }: { items: { id: T; label: string }[]; value: T; onChange: (v: T) => void; legend: string }) {
+function Seg<T extends string | number>({
+  items,
+  value,
+  onChange,
+  legend,
+}: {
+  items: { id: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  legend: string;
+}) {
   return (
     <fieldset>
       <legend className="mb-1 font-bold">{legend}</legend>
@@ -152,7 +163,11 @@ function StatsBody() {
             <section aria-label="Tổng" className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <Kpi label="Người chơi" value={t.players} hint={`${formatNumber(t.accounts)} tài khoản`} />
               <Kpi label="Lượt chơi" value={t.plays} />
-              <Kpi label="Câu trả lời" value={t.answers} hint={pct(t.correct, t.answers) === null ? undefined : `${formatNumber(pct(t.correct, t.answers) ?? 0)}% đúng`} />
+              <Kpi
+                label="Câu trả lời"
+                value={t.answers}
+                hint={pct(t.correct, t.answers) === null ? undefined : `${formatNumber(pct(t.correct, t.answers) ?? 0)}% đúng`}
+              />
               <Kpi label="Tỉnh / trường" value={t.provinces} hint={`${formatNumber(t.schools)} trường`} />
             </section>
           )}
@@ -203,6 +218,8 @@ function StatsBody() {
             head={["Mã", "Phần", "Nội dung", "Lượt", "% sai"]}
             rows={data.hardest.map((h) => [h.ref ?? "—", h.part, h.prompt, h.answers, `${formatNumber(Math.round(h.wrong_rate * 1000) / 10)}%`])}
           />
+
+          <QuickGenStats from={from} to={to} />
         </div>
       )}
     </>

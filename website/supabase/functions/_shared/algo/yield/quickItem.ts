@@ -30,7 +30,11 @@ export function yieldQuickItem(q: YieldQuestion) {
     },
     answer: { choice: IDS[q.answer] },
     explanation: q.proof.join(" "),
-    basis: { codes: q.basis.map((b) => ({ doc: b.doc, ref: b.ref, label: b.label })) },
+    // miss: mã hiểu sai của từng phương án (chỉ ở máy chủ – thống kê 047; quick_view không gửi xuống máy học sinh)
+    basis: {
+      codes: q.basis.map((b) => ({ doc: b.doc, ref: b.ref, label: b.label })),
+      miss: q.options.map((o) => (o.misconception && o.misconception !== "nhieu-thuong" ? o.misconception : "")),
+    },
     read_sec: 8,
     answer_sec: 45,
   };

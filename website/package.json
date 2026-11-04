@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "seo:sync-vercel": "node scripts/prerender.mjs --sync-vercel",
     "learn:seed": "npx --yes vite-node scripts/gen_learn_seed.ts",
+    "quick:priority": "npx --yes vite-node scripts/gen_quick_priority.ts",
     "typecheck": "tsc -b",
     "check:content": "node --experimental-strip-types scripts/check_content_basis.ts",
     "legal:snapshot": "node --experimental-strip-types scripts/legal_snapshot.ts",
