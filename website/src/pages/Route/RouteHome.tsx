@@ -5,21 +5,22 @@ import { CheckCircle2 } from "lucide-react";
 import { Container, Notice, PageHeader } from "@/components/ui";
 import { RouteScene } from "@/route/RouteScene";
 import { readDone } from "@/route/progress";
-import { ROUTES, STATIONS, stationById } from "@/route/stations";
+import { stationArt, useLearn } from "@/learn/store";
 
 export default function RouteHome() {
   // tuyến lấy từ đường dẫn (?tuyen=…) để menu trỏ thẳng tới từng tuyến
   const [params, setParams] = useSearchParams();
-  const route = ROUTES.find((r) => r.id === params.get("tuyen"))?.id ?? "thanh-pho";
+  const { stations: STATIONS, routes: ROUTES } = useLearn();
+  const route = ROUTES.find((r) => r.id === params.get("tuyen"))?.id ?? ROUTES[0]?.id;
   const setRoute = (id: string) => setParams({ tuyen: id }, { replace: true });
   const done = readDone();
   const current = ROUTES.find((r) => r.id === route) ?? ROUTES[0];
-  const stations = current.stations.map((id) => stationById(id)).filter((s) => s !== undefined);
+  const stations = (current?.stations ?? []).map((id) => STATIONS.find((s) => s.id === id)).filter((s) => s !== undefined);
 
   return (
     <>
       <PageHeader
-        eyebrow="Ghép biển báo · 13 loại đường"
+        eyebrow={`Ghép biển báo · ${STATIONS.length} loại đường`}
         title="Con đường đến trường"
         intro="Mỗi trạm là một đoạn đường em hay đi qua: nhận ra đó là loại đường gì, biết cách đi an toàn, rồi ghép đúng biển báo vào cảnh."
       />
@@ -66,12 +67,12 @@ export default function RouteHome() {
 
         <section aria-labelledby="tat-ca">
           <h2 id="tat-ca" className="mb-3 text-2xl">
-            Tất cả 13 loại đường
+            Tất cả {STATIONS.length} loại đường
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {STATIONS.map((s) => (
               <Link key={s.id} to={`/duong-den-truong/${s.id}`} className="group block">
-                <RouteScene art={s.questions[0].art} label={`Cảnh minh hoạ: ${s.name}`} />
+                <RouteScene art={stationArt(s)} label={`Cảnh minh hoạ: ${s.name}`} />
                 <p className="mt-2 font-bold group-hover:underline">
                   {s.emoji} {s.no}. {s.name} {done.has(s.id) && <CheckCircle2 className="inline size-4 text-safe" aria-label="Đã hoàn thành" />}
                 </p>

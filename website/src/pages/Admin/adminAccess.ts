@@ -3,6 +3,7 @@
 import { createContext, useContext } from "react";
 import {
   Bike,
+  BookOpenText,
   ChartColumn,
   FilePenLine,
   Palette,
@@ -55,6 +56,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { to: "/admin/sa-hinh", label: "Sa hình A1", icon: Bike, any: ["scores"] },
   { to: "/admin/tinh-huong", label: "Thống kê tình huống", icon: TrafficCone, any: ["scores"] },
   { to: "/admin/noi-dung-tinh-huong", label: "Nội dung tình huống", icon: FilePenLine, any: ["contest_bank"] },
+  { to: "/admin/noi-dung-hoc-tap", label: "Nội dung học tập", icon: BookOpenText, any: ["contest_bank"] },
   { to: "/admin/giao-dien-xe", label: "Giao diện xe", icon: Palette, any: ["skins"] },
   { to: "/admin/kho-de", label: "Kho đề thi đấu", icon: Library, any: ["contest_bank", "contest_review"] },
   { to: "/admin/kho-can-cu", label: "Kho căn cứ pháp lý", icon: Scale, any: ["legal", "contest_bank", "contest_review"] },

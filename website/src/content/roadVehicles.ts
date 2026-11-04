@@ -38,7 +38,10 @@ export type RoadVehicleId =
   | "xe-csgt";
 
 export interface RoadVehicle {
-  id: RoadVehicleId;
+  /** Mã xe (xe có sẵn: trùng mã mẫu hình; xe quản trị thêm mới: mã riêng). */
+  id: string;
+  /** Mẫu hình 3D / 2D dùng để vẽ xe (một trong các xe có sẵn). */
+  model: RoadVehicleId;
   name: string;
   group: VehicleGroup;
   /** Dấu hiệu nhận biết (lời giản dị, minh hoạ). */
@@ -60,6 +63,7 @@ const YIELD = { text: "Nghe còi, thấy đèn ưu tiên: giảm tốc độ, đ
 export const ROAD_VEHICLES: readonly RoadVehicle[] = [
   {
     id: "xe-dap",
+    model: "xe-dap",
     name: "Xe đạp",
     group: "tho-so",
     recognize: ["Có bàn đạp, chạy bằng sức người.", "Có phanh, chuông, đèn hoặc tấm phản quang."],
@@ -69,6 +73,7 @@ export const ROAD_VEHICLES: readonly RoadVehicle[] = [
   },
   {
     id: "xe-dap-dien",
+    model: "xe-dap-dien",
     name: "Xe đạp điện",
     group: "tho-so",
     recognize: ["Có bàn đạp và đạp chạy được; có ắc quy, động cơ trợ lực.", "Trợ lực ngắt khi dừng đạp hoặc khi đạt 25 km/h."],
@@ -77,6 +82,7 @@ export const ROAD_VEHICLES: readonly RoadVehicle[] = [
   },
   {
     id: "xich-lo",
+    model: "xich-lo",
     name: "Xích lô",
     group: "tho-so",
     recognize: ["Ba bánh, ghế ngồi khách phía trước, người đạp ngồi phía sau."],
@@ -86,6 +92,7 @@ export const ROAD_VEHICLES: readonly RoadVehicle[] = [
   },
   {
     id: "xe-gan-may",
+    model: "xe-gan-may",
     name: "Xe gắn máy (50 cm³)",
     group: "hai-banh",
     recognize: ["Xe hai bánh nhỏ, chạy không quá 50 km/h.", "Động cơ xăng không quá 50 cm³ (hoặc động cơ điện không quá 4 kW)."],
@@ -95,6 +102,7 @@ export const ROAD_VEHICLES: readonly RoadVehicle[] = [
   },
   {
     id: "xe-mo-to",
+    model: "xe-mo-to",
     name: "Xe mô tô (xe máy)",
     group: "hai-banh",
     recognize: ["Xe hai bánh chạy bằng động cơ, lớn hơn xe gắn máy (ví dụ xe số, xe tay ga thường gặp)."],
@@ -104,6 +112,7 @@ export const ROAD_VEHICLES: readonly RoadVehicle[] = [
   },
   {
     id: "xe-may-dien",
+    model: "xe-may-dien",
     name: "Xe máy điện",
     group: "hai-banh",
     recognize: ["Xe hai bánh chạy bằng động cơ điện, KHÔNG có bàn đạp – khác xe đạp điện.", "Không có ống xả, chạy êm."],
@@ -112,6 +121,7 @@ export const ROAD_VEHICLES: readonly RoadVehicle[] = [
   },
   {
     id: "xe-con",
+    model: "xe-con",
     name: "Xe ô tô con",
     group: "o-to",
     recognize: ["Ô tô bốn bánh, chở ít người (thường 4–7 chỗ)."],
@@ -121,6 +131,7 @@ export const ROAD_VEHICLES: readonly RoadVehicle[] = [
   },
   {
     id: "xe-buyt",
+    model: "xe-buyt",
     name: "Xe buýt",
     group: "o-to",
     recognize: ["Xe dài, nhiều cửa sổ, có biển số tuyến phía trước; dừng ở bến xe buýt đón trả khách."],
@@ -131,6 +142,7 @@ export const ROAD_VEHICLES: readonly RoadVehicle[] = [
   },
   {
     id: "xe-khach",
+    model: "xe-khach",
     name: "Xe ô tô khách",
     group: "o-to",
     recognize: ["Xe chở khách đường dài, thân cao, cửa kính lớn, khoang hành lý dưới gầm."],
@@ -141,6 +153,7 @@ export const ROAD_VEHICLES: readonly RoadVehicle[] = [
   },
   {
     id: "xe-tai",
+    model: "xe-tai",
     name: "Xe ô tô tải",
     group: "o-to",
     recognize: ["Có cabin phía trước và thùng chở hàng phía sau."],
@@ -151,6 +164,7 @@ export const ROAD_VEHICLES: readonly RoadVehicle[] = [
   },
   {
     id: "xe-container",
+    model: "xe-container",
     name: "Xe đầu kéo sơ mi rơ moóc (container)",
     group: "o-to",
     recognize: ["Đầu kéo phía trước kéo một sơ mi rơ moóc chở thùng container rất dài.", "Khi rẽ, phần thùng phía sau cắt vào phía trong khúc cua."],
@@ -161,15 +175,17 @@ export const ROAD_VEHICLES: readonly RoadVehicle[] = [
   },
   {
     id: "xe-bon",
+    model: "xe-bon",
     name: "Xe bồn (xe xi téc)",
     group: "o-to",
     recognize: ["Phía sau là bồn hình trụ chở chất lỏng như xăng dầu, nước."],
     law: ["D34_K1_A"],
     todo: [{ text: BIG }],
-    blindSpot: "xe-bon",
+    blindSpot: "xe-bon-xang-dau",
   },
   {
     id: "xe-chua-chay",
+    model: "xe-chua-chay",
     name: "Xe chữa cháy",
     group: "uu-tien",
     recognize: ["Thân xe màu đỏ, có thang, vòi; đi làm nhiệm vụ có còi và đèn nhấp nháy màu đỏ."],
@@ -179,6 +195,7 @@ export const ROAD_VEHICLES: readonly RoadVehicle[] = [
   },
   {
     id: "xe-cuu-thuong",
+    model: "xe-cuu-thuong",
     name: "Xe cứu thương",
     group: "uu-tien",
     recognize: ["Xe màu trắng, chữ CẤP CỨU; đi cấp cứu có còi và đèn nhấp nháy màu đỏ."],
@@ -188,6 +205,7 @@ export const ROAD_VEHICLES: readonly RoadVehicle[] = [
   },
   {
     id: "xe-quan-su",
+    model: "xe-quan-su",
     name: "Xe quân sự",
     group: "uu-tien",
     recognize: ["Xe màu xanh quân đội; đi làm nhiệm vụ khẩn cấp có đèn nhấp nháy màu đỏ."],
@@ -197,6 +215,7 @@ export const ROAD_VEHICLES: readonly RoadVehicle[] = [
   },
   {
     id: "xe-cong-an",
+    model: "xe-cong-an",
     name: "Xe công an",
     group: "uu-tien",
     recognize: ["Xe chữ CÔNG AN; đi làm nhiệm vụ khẩn cấp có đèn nhấp nháy màu xanh và đỏ."],
@@ -206,6 +225,7 @@ export const ROAD_VEHICLES: readonly RoadVehicle[] = [
   },
   {
     id: "xe-csgt",
+    model: "xe-csgt",
     name: "Xe Cảnh sát giao thông dẫn đường",
     group: "uu-tien",
     recognize: ["Xe mô tô hoặc ô tô Cảnh sát giao thông đi đầu đoàn xe; có đèn nhấp nháy màu xanh và đỏ."],
@@ -215,13 +235,24 @@ export const ROAD_VEHICLES: readonly RoadVehicle[] = [
   },
 ];
 
-export const vehicleById = (id: RoadVehicleId) => ROAD_VEHICLES.find((v) => v.id === id)!;
+export const vehicleById = (id: string, list: readonly RoadVehicle[] = ROAD_VEHICLES) => list.find((v) => v.id === id)!;
+
+/** Trang Điểm mù có các xe lớn này (mã trong đường dẫn /chuyen-de/diem-mu/<mã>; "" = trang chung – xe container). */
+export const BLIND_SPOT_PAGES = ["", "xe-tai", "xe-tron-be-tong", "xe-bon-xang-dau", "xe-buyt", "xe-giuong-nam"] as const;
+
+export interface SignRule {
+  sign: SignCode;
+  /** true: biển cấm; false: biển chỉ dẫn (xe dùng chỗ này). */
+  ban: boolean;
+  yes: readonly string[];
+  no: readonly string[];
+}
 
 /**
  * Biển cấm / chỉ dẫn và xe – theo ý nghĩa biển trong QCVN 41 (qcvn41.ts). `yes` = biển cấm xe này (biển chỉ dẫn: xe dùng chỗ
  * này); `no` = biển KHÔNG cấm xe này (ý nghĩa biển nói rõ, hoặc xe hiển nhiên không thuộc loại bị cấm).
  */
-export const SIGN_RULES: readonly { sign: SignCode; ban: boolean; yes: readonly RoadVehicleId[]; no: readonly RoadVehicleId[] }[] = [
+export const SIGN_RULES: readonly SignRule[] = [
   // "Cấm ... xe cơ giới kể cả xe máy 3 bánh có thùng ..., trừ xe máy 2 bánh, xe gắn máy và các xe được ưu tiên"
   { sign: "P.103a", ban: true, yes: ["xe-con", "xe-buyt", "xe-khach", "xe-tai", "xe-bon"], no: ["xe-mo-to", "xe-gan-may", "xe-dap"] },
   { sign: "P.104", ban: true, yes: ["xe-mo-to"], no: ["xe-dap", "xe-con", "xe-buyt"] },

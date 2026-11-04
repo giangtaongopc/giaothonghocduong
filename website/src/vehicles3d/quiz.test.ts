@@ -41,10 +41,20 @@ describe("Nhận biết các loại xe – dữ liệu", () => {
 });
 
 describe("Nhận biết các loại xe – câu hỏi", () => {
+  it("xe bị ẩn: câu hỏi không dùng xe đó; thiếu dữ liệu → không sinh câu", () => {
+    const vehicles = ROAD_VEHICLES.filter((v) => v.id !== "xe-tai" && v.light === undefined);
+    for (const q of makeQuiz(16, { vehicles, rules: SIGN_RULES }, seeded(3))) {
+      expect(q.kind).not.toBe("light-to-vehicle");
+      if (q.kind !== "vehicle-to-sign") expect(q.options).not.toContain("xe-tai");
+      else expect(q.vehicle).not.toBe("xe-tai");
+    }
+    expect(makeQuiz(5, { vehicles: [], rules: SIGN_RULES })).toEqual([]);
+  });
+
   it("1000 câu ngẫu nhiên: 3 phương án khác nhau, đúng một đáp án", () => {
     const rnd = seeded(7);
     for (let k = 0; k < 125; k++)
-      for (const q of makeQuiz(8, rnd)) {
+      for (const q of makeQuiz(8, undefined, rnd)) {
         expect(new Set(q.options as string[]).size).toBe(3);
         expect(q.options as string[]).toContain(q.answer);
         if (q.kind === "sign-to-vehicle") {

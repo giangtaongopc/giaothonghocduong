@@ -8,7 +8,8 @@ import { Button, Container, LinkButton, Notice, PageHeader } from "@/components/
 import { BasisBlock } from "@/route/BasisBlock";
 import { markDone } from "@/route/progress";
 import { RouteScene } from "@/route/RouteScene";
-import { STATIONS, stationById, type SignQuestion, type Tip } from "@/route/stations";
+import { stationArt, useLearn } from "@/learn/store";
+import type { SignQuestion, Tip } from "@/route/stations";
 import { SignIcon } from "@/signs/SignIcon";
 import { QCVN41, type SignCode } from "@/signs/qcvn41";
 import NotFound from "@/pages/NotFound";
@@ -209,14 +210,15 @@ function Quiz({ questions, onFinish }: { questions: readonly SignQuestion[]; onF
 
 export default function RouteStation() {
   const { id = "" } = useParams();
-  const station = stationById(id);
+  const { stations } = useLearn();
+  const station = stations.find((s) => s.id === id);
   const [step, setStep] = useState<Step>("nhan-dien");
   if (!station) return <NotFound />;
-  const nextStation = STATIONS[station.no] as (typeof STATIONS)[number] | undefined;
+  const nextStation = stations[stations.indexOf(station) + 1] as (typeof stations)[number] | undefined;
 
   return (
     <>
-      <PageHeader eyebrow={`Con đường đến trường · Trạm ${station.no}/13`} title={`${station.emoji} ${station.name}`} intro={station.short}>
+      <PageHeader eyebrow={`Con đường đến trường · Trạm ${station.no}/${stations.length}`} title={`${station.emoji} ${station.name}`} intro={station.short}>
         <Link to="/duong-den-truong" className="mt-3 inline-flex items-center gap-1 font-bold text-info">
           <ArrowLeft className="size-4" aria-hidden /> Bản đồ các trạm
         </Link>
@@ -237,7 +239,7 @@ export default function RouteStation() {
 
         {step === "nhan-dien" && (
           <section className="grid gap-4 lg:grid-cols-[3fr_2fr]">
-            <RouteScene art={station.questions[0].art} label={`Cảnh minh hoạ: ${station.name}`} />
+            <RouteScene art={stationArt(station)} label={`Cảnh minh hoạ: ${station.name}`} />
             <div className="grid content-start gap-3">
               <h2 className="text-2xl">Đây là đường gì?</h2>
               <TipList tips={station.recognize} />
@@ -262,7 +264,11 @@ export default function RouteStation() {
         {step === "ghep-bien" && (
           <section className="grid gap-4">
             <h2 className="text-2xl">Ghép đúng biển vào cột “?”</h2>
-            <Quiz key={station.id} questions={station.questions} onFinish={() => markDone(station.id)} />
+            {station.questions.length > 0 ? (
+              <Quiz key={station.id} questions={station.questions} onFinish={() => markDone(station.id)} />
+            ) : (
+              <Notice title="Chưa có câu hỏi">Trạm này đang được thầy cô soạn câu ghép biển – em xem trạm khác nhé.</Notice>
+            )}
             {nextStation && (
               <LinkButton variant="secondary" className="justify-self-start" to={`/duong-den-truong/${nextStation.id}`} onClick={() => setStep("nhan-dien")}>
                 Trạm tiếp: {nextStation.emoji} {nextStation.name} <ArrowRight className="size-5" aria-hidden />

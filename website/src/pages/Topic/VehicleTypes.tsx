@@ -7,7 +7,8 @@ import { ArrowRight, Box, CheckCircle2, Image, RotateCcw, Scale, XCircle } from 
 import { Button, Container, Notice, PageHeader } from "@/components/ui";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { LAW36, type LawKey } from "@/content/law36";
-import { GROUPS, ROAD_VEHICLES, vehicleById, type RoadVehicleId } from "@/content/roadVehicles";
+import { GROUPS, type RoadVehicle } from "@/content/roadVehicles";
+import { useLearn } from "@/learn/store";
 import { SignIcon } from "@/signs/SignIcon";
 import { QCVN41 } from "@/signs/qcvn41";
 import { VehicleStage3D } from "@/vehicles3d/VehicleView3D";
@@ -76,9 +77,8 @@ function LawQuote({ k }: { k: LawKey }) {
 }
 
 /** Ô xem một xe: 3D (xoay) hoặc 2D. */
-function Viewer({ id, mode, className = "h-[340px] md:h-[440px]" }: { id: RoadVehicleId; mode: Mode; className?: string }) {
-  const v = vehicleById(id);
-  const svg = <VehicleSvg id={id} label={`Hình 2D: ${v.name}`} className="h-full w-full" />;
+function Viewer({ v, mode, className = "h-[340px] md:h-[440px]" }: { v: RoadVehicle; mode: Mode; className?: string }) {
+  const svg = <VehicleSvg id={v.model} label={`Hình 2D: ${v.name}`} className="h-full w-full" />;
   if (mode === "2d") return <div className={`grid place-items-center rounded-2xl border border-line bg-[#FFF8E7] p-4 ${className}`}>{svg}</div>;
   return (
     <SafeCanvas
@@ -87,7 +87,7 @@ function Viewer({ id, mode, className = "h-[340px] md:h-[440px]" }: { id: RoadVe
       className={`overflow-hidden rounded-2xl border border-line bg-[#FFF8E7] ${className}`}
       allowShadows={false}
     >
-      <VehicleStage3D id={id} />
+      <VehicleStage3D id={v.model} />
     </SafeCanvas>
   );
 }
@@ -95,14 +95,14 @@ function Viewer({ id, mode, className = "h-[340px] md:h-[440px]" }: { id: RoadVe
 // ── Trò chơi ghép biển – ghép xe ─────────────────────────────────────────────────────────────────────────────
 const LIGHT_TEXT = { do: "đèn nhấp nháy màu ĐỎ", "xanh-do": "đèn nhấp nháy màu XANH và ĐỎ" } as const;
 
-function question(q: QuizRound): string {
+function question(q: QuizRound, name: (id: string) => string): string {
   if (q.kind === "sign-to-vehicle")
     return q.ask === "cam"
       ? "Biển này CẤM xe nào đi vào?"
       : q.ask === "khong-cam"
         ? "Biển này KHÔNG cấm xe nào?"
         : "Xe nào dừng đón, trả khách ở chỗ có biển này?";
-  if (q.kind === "vehicle-to-sign") return `Biển nào cấm ${vehicleById(q.vehicle).name.toLowerCase()} đi vào?`;
+  if (q.kind === "vehicle-to-sign") return `Biển nào cấm ${name(q.vehicle).toLowerCase()} đi vào?`;
   return `Xe ưu tiên nào có ${LIGHT_TEXT[q.light]} khi đi làm nhiệm vụ?`;
 }
 
@@ -125,28 +125,38 @@ function LightShow({ light }: { light: "do" | "xanh-do" }) {
 }
 
 function Game({ mode }: { mode: Mode }) {
-  const N = 8;
-  const [rounds, setRounds] = useState<QuizRound[]>(() => makeQuiz(N));
+  const { vehicles, rules } = useLearn();
+  const byId = (id: string) => vehicles.find((v) => v.id === id);
+  const name = (id: string) => byId(id)?.name ?? id;
+  const [rounds, setRounds] = useState<QuizRound[]>(() => makeQuiz(8, { vehicles, rules }));
   const [i, setI] = useState(0);
   const [trial, setTrial] = useState<string | null>(null);
   const [pick, setPick] = useState<string | null>(null);
   const [right, setRight] = useState(0);
+  const N = rounds.length;
   const q = rounds[i];
   const done = i >= N;
 
   const restart = () => {
-    setRounds(makeQuiz(N));
+    setRounds(makeQuiz(8, { vehicles, rules }));
     setI(0);
     setPick(null);
     setTrial(null);
     setRight(0);
   };
+  // nội dung database về sau khi đã sinh lượt chơi từ bản trong code: em chưa chọn câu nào thì sinh lại theo bản mới
+  const started = i > 0 || pick !== null || trial !== null;
+  useEffect(() => {
+    if (!started) setRounds(makeQuiz(8, { vehicles, rules }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vehicles, rules]);
   const choose = (o: string) => {
     if (pick) return;
     setPick(o);
     if (o === q.answer) setRight((r) => r + 1);
   };
 
+  if (N === 0) return <Notice title="Chưa có câu hỏi">Bảng biển – xe đang được thầy cô soạn lại – em quay lại sau nhé.</Notice>;
   if (done)
     return (
       <div className="grid justify-items-center gap-3 rounded-2xl border border-line bg-white p-6 text-center">
@@ -164,7 +174,7 @@ function Game({ mode }: { mode: Mode }) {
 
   const vehicleOptions = q.kind !== "vehicle-to-sign";
   // ô lớn bên trái: biển (câu biển → xe), xe (câu xe → biển), đèn (câu đèn → xe); khi đang chọn thử một xe thì hiện xe đó
-  const shownVehicle = (vehicleOptions ? (pick ?? trial) : q.kind === "vehicle-to-sign" ? q.vehicle : null) as RoadVehicleId | null;
+  const shownVehicle = byId((vehicleOptions ? (pick ?? trial) : q.kind === "vehicle-to-sign" ? q.vehicle : null) ?? "");
   const ex = explain(q);
 
   return (
@@ -185,7 +195,7 @@ function Game({ mode }: { mode: Mode }) {
           )}
           {q.kind === "light-to-vehicle" && !shownVehicle && <LightShow light={q.light} />}
           {shownVehicle ? (
-            <Viewer key={`${shownVehicle}-${mode}`} id={shownVehicle} mode={mode} className="h-[300px] md:h-[360px]" />
+            <Viewer key={`${shownVehicle.id}-${mode}`} v={shownVehicle} mode={mode} className="h-[300px] md:h-[360px]" />
           ) : (
             q.kind === "sign-to-vehicle" && (
               <p className="rounded-2xl bg-cream p-4 text-sm text-muted">Bấm một xe bên phải để xem thử {mode === "3d" ? "3D" : "2D"}, rồi bấm “Chốt”.</p>
@@ -193,7 +203,7 @@ function Game({ mode }: { mode: Mode }) {
           )}
         </div>
         <div className="grid content-start gap-3">
-          <p className="text-lg font-bold">{question(q)}</p>
+          <p className="text-lg font-bold">{question(q, name)}</p>
           <div className="grid grid-cols-3 gap-2">
             {(q.options as string[]).map((o) => {
               const state = !pick
@@ -215,8 +225,8 @@ function Game({ mode }: { mode: Mode }) {
                 >
                   {vehicleOptions ? (
                     <>
-                      <VehicleSvg id={o as RoadVehicleId} label={vehicleById(o as RoadVehicleId).name} className="w-full" />
-                      {vehicleById(o as RoadVehicleId).name}
+                      {byId(o) && <VehicleSvg id={byId(o)!.model} label={name(o)} className="w-full" />}
+                      {name(o)}
                     </>
                   ) : (
                     <>
@@ -240,9 +250,7 @@ function Game({ mode }: { mode: Mode }) {
             >
               <p className="flex items-center gap-2 font-bold">
                 {pick === q.answer ? <CheckCircle2 className="size-5 text-safe" aria-hidden /> : <XCircle className="size-5 text-danger" aria-hidden />}
-                {pick === q.answer
-                  ? "Đúng rồi!"
-                  : `Chưa đúng – đáp án: ${q.kind === "vehicle-to-sign" ? `biển số ${q.answer}` : vehicleById(q.answer as RoadVehicleId).name}.`}
+                {pick === q.answer ? "Đúng rồi!" : `Chưa đúng – đáp án: ${q.kind === "vehicle-to-sign" ? `biển số ${q.answer}` : name(q.answer)}.`}
               </p>
               {ex.sign && (
                 <div className="flex gap-2">
@@ -276,8 +284,9 @@ function Game({ mode }: { mode: Mode }) {
 
 export default function VehicleTypes() {
   const [mode, setMode] = useMode();
-  const [id, setId] = useState<RoadVehicleId>("xe-buyt");
-  const v = vehicleById(id);
+  const { vehicles } = useLearn();
+  const [id, setId] = useState("xe-buyt");
+  const v = vehicles.find((x) => x.id === id) ?? vehicles[0];
   useEffect(() => {
     if (location.hash === "#ghep") document.getElementById("ghep")?.scrollIntoView();
   }, []);
@@ -287,7 +296,7 @@ export default function VehicleTypes() {
       <PageHeader
         eyebrow="Chuyên đề · 3D & 2D"
         title="Nhận biết các loại xe"
-        intro="17 loại xe em hay gặp trên đường đi học: xe này thuộc loại gì theo luật, nhận ra bằng dấu hiệu nào, gặp nó em cần làm gì."
+        intro={`${vehicles.length} loại xe em hay gặp trên đường đi học: xe này thuộc loại gì theo luật, nhận ra bằng dấu hiệu nào, gặp nó em cần làm gì.`}
       >
         <a href="#ghep" className="mt-3 inline-flex items-center gap-1 font-bold text-info">
           Chơi “Ghép biển – ghép xe” <ArrowRight className="size-4" aria-hidden />
@@ -300,7 +309,7 @@ export default function VehicleTypes() {
         </div>
 
         <section className="grid gap-4 lg:grid-cols-[3fr_2fr]">
-          <Viewer key={`${id}-${mode}`} id={id} mode={mode} />
+          <Viewer key={`${v.id}-${mode}`} v={v} mode={mode} />
           <div className="grid content-start gap-3">
             <div>
               <p className="text-xs font-bold uppercase text-muted">{GROUPS.find((g) => g.id === v.group)!.name}</p>
@@ -361,20 +370,22 @@ export default function VehicleTypes() {
               {g.emoji} {g.name}
             </h2>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-              {ROAD_VEHICLES.filter((x) => x.group === g.id).map((x) => (
-                <button
-                  key={x.id}
-                  onClick={() => {
-                    setId(x.id);
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                  aria-pressed={id === x.id}
-                  className={`grid justify-items-center gap-1 rounded-2xl border-[3px] p-2 text-sm font-bold ${id === x.id ? "border-ink bg-primary-soft" : "border-line bg-white"}`}
-                >
-                  <VehicleSvg id={x.id} label={x.name} className="w-full" />
-                  {x.name}
-                </button>
-              ))}
+              {vehicles
+                .filter((x) => x.group === g.id)
+                .map((x) => (
+                  <button
+                    key={x.id}
+                    onClick={() => {
+                      setId(x.id);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    aria-pressed={v.id === x.id}
+                    className={`grid justify-items-center gap-1 rounded-2xl border-[3px] p-2 text-sm font-bold ${v.id === x.id ? "border-ink bg-primary-soft" : "border-line bg-white"}`}
+                  >
+                    <VehicleSvg id={x.model} label={x.name} className="w-full" />
+                    {x.name}
+                  </button>
+                ))}
             </div>
           </section>
         ))}

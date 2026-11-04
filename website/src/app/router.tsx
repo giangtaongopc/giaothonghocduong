@@ -74,6 +74,7 @@ const AdminScores = lazy(() => import("@/pages/Admin/Scores"));
 const AdminSaResults = lazy(() => import("@/pages/Admin/SaResults"));
 const AdminSituationStats = lazy(() => import("@/pages/Admin/SituationStats"));
 const AdminSituationContent = lazy(() => import("@/pages/Admin/SituationContent"));
+const AdminLearnContent = lazy(() => import("@/pages/Admin/LearnContent"));
 const AdminVehicleSkins = lazy(() => import("@/pages/Admin/VehicleSkins"));
 const AdminLegalBank = lazy(() => import("@/pages/Admin/LegalBank"));
 const AdminScenarioTemplates = lazy(() => import("@/pages/Admin/ScenarioTemplates"));
@@ -148,6 +149,14 @@ export const router = createBrowserRouter([
             element: (
               <Aal2Gate title="Nội dung tình huống">
                 <AdminSituationContent />
+              </Aal2Gate>
+            ),
+          },
+          {
+            path: "noi-dung-hoc-tap",
+            element: (
+              <Aal2Gate title="Nội dung học tập">
+                <AdminLearnContent />
               </Aal2Gate>
             ),
           },

@@ -3,7 +3,6 @@ import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useMat
 import {
   Bike,
   CarFront,
-  Building2,
   BookOpen,
   ChevronDown,
   EyeOff,
@@ -14,7 +13,6 @@ import {
   HardHat,
   Merge,
   Puzzle,
-  Mountain,
   Menu,
   School,
   ShieldCheck,
@@ -23,7 +21,6 @@ import {
   TrafficCone,
   Trophy,
   UserRound,
-  Wheat,
   X,
   Zap,
   type LucideIcon,
@@ -39,8 +36,10 @@ type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean };
 /** Mục menu: một link, hoặc một nhóm – di chuột / tab vào thì xổ ra các link con (mỗi link con vẫn là trang riêng). */
 type NavEntry = NavItem | { label: string; icon: LucideIcon; children: NavItem[] };
 
-/** Menu: nhóm "Nhường đường" (Xe nào đi trước? + Tự dựng ngã tư), nhóm "Chơi" (Chơi nhanh + các màn chơi), nhóm "Thành tích" (xếp hạng + Thi đấu – giáo viên / quản trị tới
- * danh sách phòng thi, học sinh tới trang vào phòng). */
+/** Menu theo lộ trình "học trước, chơi sau": Kiến thức → Chuyên đề (học sâu từng chủ đề) → Luyện tập (xử lý tình huống, nhường
+ * đường, sa hình) → Chơi (trò chơi, có tính điểm) → Thành tích (xếp hạng + Thi đấu – giáo viên / quản trị tới danh sách phòng
+ * thi, học sinh tới trang vào phòng) → Minh bạch. Mỗi trang chỉ có MỘT chỗ trên menu (các tuyến Con đường đến trường chọn
+ * ngay trong trang). */
 function useNav(): NavEntry[] {
   const { profile } = useAuth();
   return [
@@ -51,18 +50,19 @@ function useNav(): NavEntry[] {
       icon: EyeOff,
       children: [
         { to: "/chuyen-de/diem-mu", label: "Điểm mù xe lớn", icon: EyeOff },
-        { to: "/chuyen-de/mu-bao-hiem", label: "Mũ bảo hiểm", icon: HardHat },
-        { to: "/chuyen-de/cau-tao-xe", label: "Cấu tạo xe (bóc tách 3D)", icon: Bike },
         { to: "/chuyen-de/nhan-biet-xe", label: "Nhận biết các loại xe", icon: CarFront },
+        { to: "/chuyen-de/cau-tao-xe", label: "Cấu tạo xe (bóc tách 3D)", icon: Bike },
+        { to: "/chuyen-de/mu-bao-hiem", label: "Mũ bảo hiểm", icon: HardHat },
       ],
     },
-    { to: "/tinh-huong", label: "Tình huống", icon: TrafficCone },
     {
-      label: "Nhường đường",
-      icon: Signpost,
+      label: "Luyện tập",
+      icon: TrafficCone,
       children: [
+        { to: "/tinh-huong", label: "Tình huống trên đường", icon: TrafficCone },
         { to: "/nhuong-duong", label: "Xe nào đi trước?", icon: Merge },
         { to: "/tu-dung-nga-tu", label: "Tự dựng ngã tư", icon: Grid2x2 },
+        { to: "/sa-hinh-a1", label: "Sa hình A1", icon: Signpost },
       ],
     },
     {
@@ -73,12 +73,8 @@ function useNav(): NavEntry[] {
         { to: "/choi", label: "Các màn chơi", icon: Gamepad2 },
         { to: "/duong-den-truong", label: "Con đường đến trường", icon: School },
         { to: "/chuyen-de/nhan-biet-xe#ghep", label: "Ghép biển – ghép xe", icon: Puzzle },
-        { to: "/duong-den-truong?tuyen=thanh-pho", label: "Tuyến thành phố", icon: Building2 },
-        { to: "/duong-den-truong?tuyen=song-nuoc", label: "Tuyến đồng bằng, sông nước", icon: Wheat },
-        { to: "/duong-den-truong?tuyen=mien-nui", label: "Tuyến miền núi", icon: Mountain },
       ],
     },
-    { to: "/sa-hinh-a1", label: "Sa hình", icon: Bike },
     {
       label: "Thành tích",
       icon: Trophy,
@@ -98,7 +94,6 @@ function useNav(): NavEntry[] {
 const isGroup = (e: NavEntry): e is Extract<NavEntry, { children: NavItem[] }> => "children" in e;
 /** Link có ?tham-số (ví dụ từng tuyến của Con đường đến trường) chỉ sáng khi tham số cũng khớp. */
 const linkActive = (to: string, isActive: boolean, search: string) => isActive && (!to.includes("?") || search === to.slice(to.indexOf("?")));
-const flatNav = (nav: NavEntry[]): NavItem[] => nav.flatMap((e) => (isGroup(e) ? e.children : [e]));
 
 /** Nhóm trên thanh menu máy tính: di chuột hoặc tab vào → xổ danh sách link con. */
 function NavGroup({ label, items }: { label: string; items: NavItem[] }) {
@@ -296,25 +291,40 @@ export function Layout() {
               aria-label="Điều hướng chính"
               className="absolute inset-x-4 top-full z-50 mt-2 rounded-2xl border border-line bg-white p-3 shadow-[var(--shadow-pop)] xl:hidden"
             >
-              <ul className="grid grid-cols-2 gap-2">
-                {flatNav(nav).map((n) => (
-                  <li key={n.to}>
-                    <NavLink
-                      to={n.to}
-                      end={n.end}
-                      onClick={() => setMenuOpen(false)}
-                      className={({ isActive }) =>
-                        `flex min-h-12 items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold ${
-                          linkActive(n.to, isActive, search) ? "bg-primary text-ink" : "bg-cream/70 text-ink hover:bg-primary-soft"
-                        }`
-                      }
-                    >
-                      <n.icon className="size-5 shrink-0" aria-hidden />
-                      <span>{n.label}</span>
-                    </NavLink>
-                  </li>
-                ))}
-              </ul>
+              <div className="grid max-h-[calc(100dvh-6rem)] gap-3 overflow-y-auto">
+                {nav
+                  .reduce<{ label: string; items: NavItem[] }[]>((out, n) => {
+                    // giữ thứ tự menu: link lẻ liền nhau gộp một khối không tiêu đề, mỗi nhóm một khối có tiêu đề
+                    if (isGroup(n)) out.push({ label: n.label, items: n.children });
+                    else if (out.length && !out[out.length - 1].label) out[out.length - 1].items.push(n);
+                    else out.push({ label: "", items: [n] });
+                    return out;
+                  }, [])
+                  .map((g, gi) => (
+                    <section key={g.label || `chung-${gi}`} aria-label={g.label || "Trang chính"}>
+                      {g.label && <p className="mb-1 px-1 text-xs font-bold uppercase text-muted">{g.label}</p>}
+                      <ul className="grid grid-cols-2 gap-2">
+                        {g.items.map((n) => (
+                          <li key={n.to}>
+                            <NavLink
+                              to={n.to}
+                              end={n.end}
+                              onClick={() => setMenuOpen(false)}
+                              className={({ isActive }) =>
+                                `flex min-h-12 items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold ${
+                                  linkActive(n.to, isActive, search) ? "bg-primary text-ink" : "bg-cream/70 text-ink hover:bg-primary-soft"
+                                }`
+                              }
+                            >
+                              <n.icon className="size-5 shrink-0" aria-hidden />
+                              <span>{n.label}</span>
+                            </NavLink>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+              </div>
             </nav>
           )}
         </Container>

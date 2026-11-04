@@ -1,6 +1,6 @@
 // Chuyên đề "Cấu tạo xe": xe đạp, xe đạp điện, xe máy dựng 3D kiểu hoạt hình – bấm một nút là bóc tách từng bộ phận, bấm vào
 // bộ phận để xem nó làm gì và căn cứ (nguyên văn Luật 36, Nghị định 151, QCVN 68). Bộ phận chưa có văn bản quy định thì ghi rõ.
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { Boxes, HardHat, Scale } from "lucide-react";
 import { Container, Notice, PageHeader } from "@/components/ui";
@@ -9,6 +9,7 @@ import { LAW36 } from "@/content/law36";
 import { VEHICLE_DOCS, VEHICLE_STD, vehicleStdLabel, type PartBasis } from "@/content/vehicleParts";
 import { ExplodeModel, ExplodeStage } from "@/explode/kit";
 import { VEHICLES, type VehicleId } from "@/explode/vehicles";
+import { useLearn } from "@/learn/store";
 
 function BasisQuote({ b }: { b: PartBasis }) {
   const { label, lines } =
@@ -34,7 +35,10 @@ export default function Vehicles() {
   const [vid, setVid] = useState<VehicleId>("xe-dap");
   const [exploded, setExploded] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
-  const v = VEHICLES.find((x) => x.id === vid)!;
+  const base = VEHICLES.find((x) => x.id === vid)!;
+  // tên + ghi chú bộ phận: quản trị sửa được trên database (migration 042); hình 3D, căn cứ giữ trong code
+  const texts = useLearn().parts;
+  const v = useMemo(() => ({ ...base, parts: base.parts.map((p) => ({ ...p, ...texts.get(`${base.id}:${p.id}`) })) }), [base, texts]);
   const part = v.parts.find((p) => p.id === picked) ?? null;
   const fallback = (
     <div className="grid h-full place-items-center rounded-2xl bg-cream p-4 text-center text-muted">
