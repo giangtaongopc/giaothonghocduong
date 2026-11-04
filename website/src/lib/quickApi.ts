@@ -8,7 +8,7 @@ import type { ContestResponse, RoundView } from "@/contest/types";
 
 export { deviceId } from "./contestRoomsApi";
 
-export type QuickMode = "sign" | "knowledge" | "situation" | "priority" | "mixed" | "match" | "yield";
+export type QuickMode = "sign" | "knowledge" | "situation" | "priority" | "mixed" | "match" | "yield" | "scene3d";
 export type QuickCount = 5 | 10 | 20;
 
 export interface QuickCatalog {

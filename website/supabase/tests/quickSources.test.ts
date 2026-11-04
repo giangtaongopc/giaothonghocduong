@@ -199,3 +199,51 @@ describe("Xe nào đi trước (tự sinh)", () => {
     for (const lv of [1, 2, 3] as const) expect(gen(10, lv)).toHaveLength(10);
   });
 });
+
+describe("Tình huống 3D cảnh tự sinh (044)", () => {
+  it("danh mục: đếm tình huống đang hiện, là chế độ máy tự sinh", async () => {
+    const c = await call("anon", "select public.quick_catalog()");
+    const m = c.modes.find((x: Json) => x.mode === "scene3d");
+    const [{ n }] = await db.su<{ n: number }>("select count(*)::int n from public.sit_items where published");
+    expect(m).toMatchObject({ count: n, generated: true, enabled: true });
+  });
+
+  it("chơi trọn lượt: hạt giống ngẫu nhiên do máy chủ chọn, đáp án = lựa chọn an toàn, căn cứ Luật 36 khi đóng câu", async () => {
+    const s = await call("anon", "select public.quick_solo_start('scene3d', 10, $1)", [randomUUID()]);
+    const items = await db.su<{ content: Json; answer: Json }>("select content, answer from public.quick_items where session_id = $1 order by idx", [
+      s.session_id,
+    ]);
+    expect(items).toHaveLength(10);
+    for (const it of items) {
+      const sc = it.content.scene;
+      expect(sc.type).toBe("situation");
+      expect(Number.isInteger(sc.seed) && sc.seed >= 0 && sc.seed < 2 ** 32).toBe(true);
+      const right = it.content.options.find((o: Json) => o.id === it.answer.choice);
+      const [safe] = await db.su<{ text: string }>(
+        "select x ->> 'text' as text from public.sit_items i, jsonb_array_elements(i.choices) x join public.sit_choices c on c.choice_id = x ->> 'id' where i.base_id = $1 and c.situation_id = i.base_id and c.outcome = 'safe' and i.id = i.base_id",
+        [sc.situation],
+      );
+      expect(right.text).toBe(safe.text);
+    }
+    // hai lượt khác nhau → hạt giống khác nhau
+    const s2 = await call("anon", "select public.quick_solo_start('scene3d', 10, $1)", [randomUUID()]);
+    const seeds = async (id: string) =>
+      (await db.su<{ s: string }>("select content -> 'scene' ->> 'seed' s from public.quick_items where session_id = $1", [id])).map((r) => r.s);
+    expect(await seeds(s.session_id)).not.toEqual(await seeds(s2.session_id));
+    const rounds = await playAll(s);
+    expect(rounds.every((r) => r.kind === "situation_3d" && r.basis.codes.length > 0 && r.explanation.length > 10)).toBe(true);
+  });
+
+  it("tình huống đang ẩn không ra; phòng nhiều người", async () => {
+    await db.su("update public.sit_items set published = false where id = 'kd-hem-lao-ra'");
+    const s = await call("anon", "select public.quick_solo_start('scene3d', 20, $1)", [randomUUID()]);
+    const ids = await db.su<{ id: string }>("select content -> 'scene' ->> 'situation' id from public.quick_items where session_id = $1", [s.session_id]);
+    expect(ids.some((r) => r.id === "kd-hem-lao-ra")).toBe(false);
+    await db.su("update public.sit_items set published = true where id = 'kd-hem-lao-ra'");
+    const r = await call("service", "select public.quick_room_create($1::jsonb)", [
+      JSON.stringify({ mode: "scene3d", count: 5, device_id: randomUUID(), ip: "203.0.113.9" }),
+    ]);
+    const [{ n }] = await db.su<{ n: number }>("select count(*)::int n from public.quick_items where room_id = $1 and kind = 'situation_3d'", [r.room_id]);
+    expect(n).toBe(5);
+  });
+});

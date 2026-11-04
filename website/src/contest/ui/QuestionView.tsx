@@ -6,7 +6,7 @@
 // - Bố cục theo bề rộng KHUNG (container query) → xem trước khung điện thoại trên máy tính vẫn đúng như điện thoại.
 // SECURITY: chỉ hiển thị những gì RoundView có (máy chủ đã ẩn đáp án trước khi câu đóng); chữ hiển thị dạng text.
 
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Check, CircleCheck, CircleX, GripVertical, LoaderCircle, Play, X } from "lucide-react";
 import type { ContestResponse, MediaRef, OptionItem, RoundView } from "../types";
 import { PART_LABELS, type ContestPart } from "../types";
@@ -96,7 +96,14 @@ function ChoiceBlocks({ view, onAnswer, sendState }: { view: RoundView; onAnswer
 const isSign = (c: string | undefined): c is SignCode => !!c && c in QCVN41;
 const MODELS = new Set<string>(ROAD_VEHICLES.map((v) => v.model));
 const isModel = (m: string | undefined): m is RoadVehicleId => !!m && MODELS.has(m);
-const QUICK_LABEL: Record<string, string> = { route_sign: "Ghép biển", sign_vehicle: "Ghép biển – ghép xe", yield_scene: "Xe nào đi trước" };
+const QUICK_LABEL: Record<string, string> = {
+  route_sign: "Ghép biển",
+  sign_vehicle: "Ghép biển – ghép xe",
+  yield_scene: "Xe nào đi trước",
+  situation_3d: "Tình huống 3D",
+};
+// cảnh 3D tải riêng – câu khác không phải tải three.js
+const QuickClip = lazy(() => import("@/situations/QuickClip"));
 
 function OptionPicture({ o }: { o: OptionItem }) {
   if (isSign(o.sign))
@@ -123,6 +130,20 @@ function QuestionScene({ view }: { view: RoundView }) {
     return (
       <div className="mx-auto w-full max-w-2xl">
         <RouteScene art={sc.art as SceneArt} sign={isSign(right) ? right : null} label="Cảnh đường – cột biển “?” bên phải đường" />
+      </div>
+    );
+  }
+  if (sc.type === "situation") {
+    const closed = view.phase === "closed";
+    const safeText = closed ? view.options?.find((o) => o.id === view.answer?.choice)?.text : undefined;
+    return (
+      <div className="mx-auto grid w-full max-w-3xl gap-2">
+        <Suspense
+          fallback={<div className="grid aspect-[16/10] w-full place-items-center rounded-2xl bg-[#1F2A44] font-bold text-white">Đang dựng cảnh 3D…</div>}
+        >
+          <QuickClip situation={sc.situation} seed={sc.seed} closed={closed} title={sc.title} safeText={safeText} />
+        </Suspense>
+        <p className="rounded-2xl bg-cream p-3 text-sm @md:text-base">{sc.brief}</p>
       </div>
     );
   }

@@ -71,7 +71,7 @@ describe("danh mục chế độ", () => {
   it("chế độ đủ câu thì mở; Sắp xếp xe (2 câu) → Sắp ra mắt; không cần đăng nhập", async () => {
     const c = await call("anon", "select public.quick_catalog()");
     const m = Object.fromEntries(c.modes.map((x: Json) => [x.mode, x.enabled]));
-    expect(m).toEqual({ sign: true, knowledge: true, situation: true, priority: false, mixed: true, match: true, yield: true });
+    expect(m).toEqual({ sign: true, knowledge: true, situation: true, priority: false, mixed: true, match: true, yield: true, scene3d: true });
     expect(await fail("anon", "select public.quick_solo_start('priority', 5, $1)", [randomUUID()])).toMatch(/quick_mode_unavailable/);
   });
 });

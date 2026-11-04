@@ -34,7 +34,7 @@ const cors = {
 const Body = z
   .object({
     action: z.enum(["room", "solo"]).default("room"),
-    mode: z.enum(["sign", "knowledge", "situation", "priority", "mixed", "match", "yield"]),
+    mode: z.enum(["sign", "knowledge", "situation", "priority", "mixed", "match", "yield", "scene3d"]),
     count: z.union([z.literal(5), z.literal(10), z.literal(20)]),
     difficulty: z.number().int().min(1).max(3).nullish(),
     tag: z
