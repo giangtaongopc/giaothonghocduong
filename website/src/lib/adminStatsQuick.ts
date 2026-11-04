@@ -3,7 +3,15 @@
 import type { CorrectRow, HardRow, Progress, StatsOverview } from "./adminUsersApi";
 import type { XlsxSheet } from "./xlsx";
 
-const MODE: Record<string, string> = { sign: "Biển báo", knowledge: "Câu hỏi", situation: "Tình huống", priority: "Sắp xếp xe", mixed: "Tổng hợp" };
+const MODE: Record<string, string> = {
+  sign: "Biển báo",
+  knowledge: "Câu hỏi",
+  situation: "Tình huống",
+  priority: "Sắp xếp xe",
+  mixed: "Tổng hợp",
+  match: "Ghép biển",
+  yield: "Xe nào đi trước",
+};
 const PART: Record<string, string> = { "1": "Phần 1 – Biển báo", "2": "Phần 2 – Tình huống", "3": "Phần 3 – Xe ưu tiên", "4": "Phần 4 – Quy tắc an toàn" };
 
 /** Tỉ lệ % làm tròn 1 chữ số (null khi chưa có câu trả lời). */
@@ -47,8 +55,17 @@ export function statsSheets(p: {
       header: ["Kỳ", "Người chơi", "Tài khoản", "Lượt chơi", "Câu trả lời", "Câu đúng", "Tỉ lệ đúng (%)", "Số tỉnh", "Số trường"],
       rows: [
         ...p.overview.rows.map((r) => [r.period, r.players, r.accounts, r.plays, r.answers, r.correct, pct(r.correct, r.answers), r.provinces, r.schools]),
-        [`Tổng ${p.from} → ${p.to}`, p.overview.totals.players, p.overview.totals.accounts, p.overview.totals.plays, p.overview.totals.answers,
-          p.overview.totals.correct, pct(p.overview.totals.correct, p.overview.totals.answers), p.overview.totals.provinces, p.overview.totals.schools],
+        [
+          `Tổng ${p.from} → ${p.to}`,
+          p.overview.totals.players,
+          p.overview.totals.accounts,
+          p.overview.totals.plays,
+          p.overview.totals.answers,
+          p.overview.totals.correct,
+          pct(p.overview.totals.correct, p.overview.totals.answers),
+          p.overview.totals.provinces,
+          p.overview.totals.schools,
+        ],
       ],
       widths: [24, 12, 12, 12, 14, 12, 14, 10, 10],
     },

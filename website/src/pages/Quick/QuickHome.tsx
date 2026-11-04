@@ -30,7 +30,10 @@ export default function QuickHome() {
   }, []);
 
   const enabled = (m: QuickMode) => cat?.modes.find((x) => x.mode === m)?.enabled ?? false;
-  const countOf = (m: QuickMode) => cat?.modes.find((x) => x.mode === m)?.count ?? 0;
+  const countOf = (m: QuickMode) => {
+    const x = cat?.modes.find((y) => y.mode === m);
+    return x ? x.count : 0;
+  };
 
   async function solo() {
     setBusy("solo");
@@ -117,7 +120,11 @@ export default function QuickHome() {
                       {cat && !ok && <span className="ml-2 rounded-full bg-cream px-2 py-0.5 text-xs font-bold">Sắp ra mắt</span>}
                     </span>
                     <span className="text-sm text-muted">{m.desc}</span>
-                    {cat && ok && <span className="text-xs font-bold text-muted">{countOf(m.mode)} câu trong kho</span>}
+                    {cat && ok && (
+                      <span className="text-xs font-bold text-muted">
+                        {countOf(m.mode) === null ? "Máy tự sinh – mỗi lượt một bộ mới" : `${countOf(m.mode)} câu trong kho`}
+                      </span>
+                    )}
                   </span>
                 </button>
               );

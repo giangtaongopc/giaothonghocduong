@@ -8,11 +8,12 @@ import type { ContestResponse, RoundView } from "@/contest/types";
 
 export { deviceId } from "./contestRoomsApi";
 
-export type QuickMode = "sign" | "knowledge" | "situation" | "priority" | "mixed";
+export type QuickMode = "sign" | "knowledge" | "situation" | "priority" | "mixed" | "match" | "yield";
 export type QuickCount = 5 | 10 | 20;
 
 export interface QuickCatalog {
-  modes: { mode: QuickMode; count: number; enabled: boolean }[];
+  /** count null + generated: máy tự sinh câu mỗi lượt (không có kho). */
+  modes: { mode: QuickMode; count: number | null; enabled: boolean; generated?: boolean }[];
   tags: { slug: string; label: string; count: number }[];
 }
 
@@ -105,14 +106,19 @@ export const ANSWER_ERRORS: Record<AnswerError, string> = {
 };
 
 export const quickCatalog = () => rpc<QuickCatalog>("quick_catalog");
+/** Chế độ có câu máy tự sinh (Thuật toán E) – bắt đầu qua Edge Function quick-room (hạt giống, đáp án ở máy chủ). */
+export const GENERATED_MODES: readonly QuickMode[] = ["yield"];
+
 export const soloStart = (mode: QuickMode, count: QuickCount, device: string, difficulty: number | null, tag: string | null) =>
-  rpc<{ session_id: string; ticket: string; total: number }>("quick_solo_start", {
-    p_mode: mode,
-    p_count: count,
-    p_device: device,
-    p_difficulty: difficulty,
-    p_tag: tag,
-  });
+  GENERATED_MODES.includes(mode)
+    ? invoke<{ session_id: string; ticket: string; total: number }>("quick-room", { action: "solo", mode, count, difficulty, device_id: device })
+    : rpc<{ session_id: string; ticket: string; total: number }>("quick_solo_start", {
+        p_mode: mode,
+        p_count: count,
+        p_device: device,
+        p_difficulty: difficulty,
+        p_tag: tag,
+      });
 export const soloState = (id: string, ticket: string) => rpc<SoloState>("quick_solo_state", { p_session: id, p_ticket: ticket });
 export const soloNext = (id: string, ticket: string) => rpc<SoloState>("quick_solo_next", { p_session: id, p_ticket: ticket });
 export const soloAnswer = (id: string, ticket: string, item: string, idem: string, response: ContestResponse) =>
@@ -136,7 +142,16 @@ export interface RankRow {
 }
 export interface HostState {
   server_now: string;
-  room: { id: string; code: string; mode: QuickMode; total: number; status: "lobby" | "running" | "finished"; locked: boolean; current_idx: number; channel: string };
+  room: {
+    id: string;
+    code: string;
+    mode: QuickMode;
+    total: number;
+    status: "lobby" | "running" | "finished";
+    locked: boolean;
+    current_idx: number;
+    channel: string;
+  };
   players: { id: string; nickname: string; online: boolean; answered: boolean }[];
   round: RoundView | null;
   stats: { answered: number; correct: number; choices: Record<string, number> } | null;
@@ -165,13 +180,20 @@ export const JOIN_ERRORS: Record<JoinError, string> = {
   nickname_taken: "Biệt danh này đã có người dùng trong phòng – chọn tên khác nhé.",
 };
 
-export const roomCreate = (p: { mode: QuickMode; count: QuickCount; difficulty: number | null; tag: string | null; device_id: string; captcha_token: string | null }) =>
-  invoke<{ room_id: string; code: string; host_ticket: string; channel: string }>("quick-room", p);
+export const roomCreate = (p: {
+  mode: QuickMode;
+  count: QuickCount;
+  difficulty: number | null;
+  tag: string | null;
+  device_id: string;
+  captcha_token: string | null;
+}) => invoke<{ room_id: string; code: string; host_ticket: string; channel: string }>("quick-room", p);
 export const roomJoin = (code: string, nickname: string, device: string) =>
-  rpc<{ ok: boolean; error?: JoinError; room_id?: string; player_id?: string; nickname?: string; ticket?: string; rejoined?: boolean }>(
-    "quick_room_join",
-    { p_code: code, p_nickname: nickname, p_device: device },
-  );
+  rpc<{ ok: boolean; error?: JoinError; room_id?: string; player_id?: string; nickname?: string; ticket?: string; rejoined?: boolean }>("quick_room_join", {
+    p_code: code,
+    p_nickname: nickname,
+    p_device: device,
+  });
 export const hostState = (room: string, ticket: string) => rpc<HostState>("quick_room_host_state", { p_room: room, p_ticket: ticket });
 export const playerState = (room: string, ticket: string) => rpc<PlayerState>("quick_room_player_state", { p_room: room, p_ticket: ticket });
 export const roomPing = (room: string, ticket: string) => rpc<void>("quick_room_ping", { p_room: room, p_ticket: ticket });

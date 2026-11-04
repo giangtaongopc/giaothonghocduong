@@ -1,6 +1,9 @@
 // supabase/functions/quick-room/index.ts
 // Tạo phòng Chơi nhanh (GĐ-C, đặc tả 3.1): AI CŨNG TẠO ĐƯỢC, không cần đăng nhập.
 //   POST { mode, count, difficulty?, tag?, device_id, captcha_token? } → { room_id, code, host_ticket, channel }
+// Chế độ "yield" (Xe nào đi trước – tự sinh, migration 043): máy chủ sinh câu bằng Thuật toán E với hạt giống NGẪU NHIÊN
+// rồi chụp vào lượt chơi. Chơi một mình chế độ này cũng đi qua đây:
+//   POST { action: "solo", mode: "yield", count, difficulty?, device_id } → { session_id, ticket, total }
 //
 // SECURITY:
 // - Cloudflare Turnstile chế độ ẩn: có secret TURNSTILE_SECRET_KEY thì BẮT BUỘC token hợp lệ (kiểm ở máy chủ Cloudflare).
@@ -12,6 +15,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3";
 import { originAllowed, parseOrigins, withCors } from "../_shared/cors.ts";
+import { generateYieldItems } from "../_shared/algo/yield/quickItem.ts";
 
 const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "";
 const ALLOWED_ORIGINS = parseOrigins(ALLOWED_ORIGIN);
@@ -24,17 +28,24 @@ const cors = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGINS[0] ?? "",
   "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Vary": "Origin",
+  Vary: "Origin",
 };
 
-const Body = z.object({
-  mode: z.enum(["sign", "knowledge", "situation", "priority", "mixed"]),
-  count: z.union([z.literal(5), z.literal(10), z.literal(20)]),
-  difficulty: z.number().int().min(1).max(3).nullish(),
-  tag: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(40).nullish(),
-  device_id: z.string().uuid(),
-  captcha_token: z.string().max(4096).nullish(),
-}).strict();
+const Body = z
+  .object({
+    action: z.enum(["room", "solo"]).default("room"),
+    mode: z.enum(["sign", "knowledge", "situation", "priority", "mixed", "match", "yield"]),
+    count: z.union([z.literal(5), z.literal(10), z.literal(20)]),
+    difficulty: z.number().int().min(1).max(3).nullish(),
+    tag: z
+      .string()
+      .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/)
+      .max(40)
+      .nullish(),
+    device_id: z.string().uuid(),
+    captcha_token: z.string().max(4096).nullish(),
+  })
+  .strict();
 
 const KNOWN: Record<string, number> = {
   quick_room_limit: 429,
@@ -44,6 +55,9 @@ const KNOWN: Record<string, number> = {
   quick_invalid: 400,
   quick_busy: 503,
 };
+
+/** Hạt giống ngẫu nhiên 32 bit (crypto) – SECURITY: không nhận hạt giống từ client. */
+const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
@@ -67,42 +81,58 @@ async function turnstileOk(token: string | null | undefined, ip: string | null):
   return j.success === true;
 }
 
-Deno.serve(withCors(ALLOWED_ORIGINS, async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
-  if (!originAllowed(req.headers.get("origin"), ALLOWED_ORIGINS)) return json(403, { error: "forbidden_origin" });
+Deno.serve(
+  withCors(ALLOWED_ORIGINS, async (req) => {
+    if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+    if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
+    if (!originAllowed(req.headers.get("origin"), ALLOWED_ORIGINS)) return json(403, { error: "forbidden_origin" });
 
-  let body: z.infer<typeof Body>;
-  try {
-    body = Body.parse(await req.json());
-  } catch {
-    return json(400, { error: "quick_invalid" });
-  }
-  const ip = clientIp(req);
-  if (!(await turnstileOk(body.captcha_token, ip))) return json(403, { error: "captcha_failed" });
+    let body: z.infer<typeof Body>;
+    try {
+      body = Body.parse(await req.json());
+    } catch {
+      return json(400, { error: "quick_invalid" });
+    }
+    const ip = clientIp(req);
+    // Chơi một mình chỉ cần qua đây khi có câu tự sinh (không hỏi Turnstile – như chơi một mình gọi thẳng SQL)
+    if (body.action === "solo" && body.mode !== "yield") return json(400, { error: "quick_invalid" });
+    if (body.action === "room" && !(await turnstileOk(body.captcha_token, ip))) return json(403, { error: "captcha_failed" });
+    const gen = body.mode === "yield" ? generateYieldItems(body.count, (body.difficulty ?? null) as 1 | 2 | 3 | null, randomSeed) : null;
+    if (gen && gen.length === 0) return json(503, { error: "quick_busy" });
 
-  // Tài khoản (nếu có) – không đăng nhập vẫn tạo được
-  let userId: string | null = null;
-  const auth = req.headers.get("Authorization") ?? "";
-  if (/^Bearer\s+ey/.test(auth)) {
-    const userClient = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: auth } } });
-    const { data } = await userClient.auth.getUser();
-    if (data.user && !data.user.is_anonymous) userId = data.user.id;
-  }
+    // Tài khoản (nếu có) – không đăng nhập vẫn tạo được
+    let userId: string | null = null;
+    const auth = req.headers.get("Authorization") ?? "";
+    if (/^Bearer\s+ey/.test(auth)) {
+      const userClient = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: auth } } });
+      const { data } = await userClient.auth.getUser();
+      if (data.user && !data.user.is_anonymous) userId = data.user.id;
+    }
 
-  const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
-  // Chỉ gắn tài khoản khi đã có hồ sơ (khoá ngoại tới profiles)
-  if (userId) {
-    const { data: prof } = await admin.from("profiles").select("id").eq("id", userId).maybeSingle();
-    if (!prof) userId = null;
-  }
-  const { data, error } = await admin.rpc("quick_room_create", {
-    p: { mode: body.mode, count: body.count, difficulty: body.difficulty ?? null, tag: body.tag ?? null, device_id: body.device_id, user_id: userId, ip },
-  });
-  if (error) {
-    const code = Object.keys(KNOWN).find((k) => error.message.includes(k));
-    if (!code) console.error("quick_room_create failed", error.code);
-    return json(code ? KNOWN[code] : 500, { error: code ?? "server_error" });
-  }
-  return json(200, data);
-}));
+    const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+    // Chỉ gắn tài khoản khi đã có hồ sơ (khoá ngoại tới profiles)
+    if (userId) {
+      const { data: prof } = await admin.from("profiles").select("id").eq("id", userId).maybeSingle();
+      if (!prof) userId = null;
+    }
+    const fn = body.action === "solo" ? "quick_solo_start_gen" : "quick_room_create";
+    const { data, error } = await admin.rpc(fn, {
+      p: {
+        mode: body.mode,
+        count: body.count,
+        difficulty: body.difficulty ?? null,
+        tag: body.tag ?? null,
+        device_id: body.device_id,
+        user_id: userId,
+        ip,
+        gen,
+      },
+    });
+    if (error) {
+      const code = Object.keys(KNOWN).find((k) => error.message.includes(k));
+      if (!code) console.error(`${fn} failed`, error.code);
+      return json(code ? KNOWN[code] : 500, { error: code ?? "server_error" });
+    }
+    return json(200, data);
+  }),
+);

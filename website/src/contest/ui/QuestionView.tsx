@@ -10,6 +10,14 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, typ
 import { ArrowDown, ArrowUp, Check, CircleCheck, CircleX, GripVertical, LoaderCircle, Play, X } from "lucide-react";
 import type { ContestResponse, MediaRef, OptionItem, RoundView } from "../types";
 import { PART_LABELS, type ContestPart } from "../types";
+import { ROAD_VEHICLES, type RoadVehicleId } from "@/content/roadVehicles";
+import { RouteScene } from "@/route/RouteScene";
+import type { SceneArt } from "@/route/scene";
+import { SignIcon } from "@/signs/SignIcon";
+import { QCVN41, type SignCode } from "@/signs/qcvn41";
+import { VehicleSvg } from "@/vehicles3d/VehicleSvg";
+import { YieldDiagram } from "@/yield/YieldDiagram";
+import type { Scene as YieldSceneData } from "../../../supabase/functions/_shared/algo/yield/scene.ts";
 
 export type SendState = "idle" | "sending" | "sent";
 
@@ -71,12 +79,68 @@ function ChoiceBlocks({ view, onAnswer, sendState }: { view: RoundView; onAnswer
             } ${dim ? "opacity-40" : ""} ${!locked ? "motion-safe:active:translate-y-0.5" : ""} disabled:cursor-default`}
           >
             <BlockShape index={i} />
+            <OptionPicture o={o} />
             <span className="min-w-0 flex-1 break-words">{o.text}</span>
             {closed && isRight && <CircleCheck className="size-7 shrink-0 rounded-full bg-white text-safe-ink" aria-hidden />}
             {graded && isMine && !isRight && <CircleX className="size-7 shrink-0 rounded-full bg-white text-danger-ink" aria-hidden />}
           </button>
         );
       })}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Chơi nhanh: phương án là biển / xe, cảnh vẽ bằng code (migration 043)
+// ---------------------------------------------------------------------------------------------------------------
+const isSign = (c: string | undefined): c is SignCode => !!c && c in QCVN41;
+const MODELS = new Set<string>(ROAD_VEHICLES.map((v) => v.model));
+const isModel = (m: string | undefined): m is RoadVehicleId => !!m && MODELS.has(m);
+const QUICK_LABEL: Record<string, string> = { route_sign: "Ghép biển", sign_vehicle: "Ghép biển – ghép xe", yield_scene: "Xe nào đi trước" };
+
+function OptionPicture({ o }: { o: OptionItem }) {
+  if (isSign(o.sign))
+    return (
+      <span className="grid shrink-0 place-items-center rounded-xl bg-white p-1">
+        <SignIcon code={o.sign} size={56} />
+      </span>
+    );
+  if (isModel(o.vehicle))
+    return (
+      <span className="grid w-24 shrink-0 place-items-center rounded-xl bg-white p-1 @md:w-28">
+        <VehicleSvg id={o.vehicle} label={o.text} className="w-full" />
+      </span>
+    );
+  return null;
+}
+
+function QuestionScene({ view }: { view: RoundView }) {
+  const sc = view.scene;
+  if (!sc) return null;
+  if (sc.type === "route") {
+    // câu đã đóng: cắm biển đúng lên cột "?"
+    const right = view.phase === "closed" ? view.options?.find((o) => o.id === view.answer?.choice)?.sign : undefined;
+    return (
+      <div className="mx-auto w-full max-w-2xl">
+        <RouteScene art={sc.art as SceneArt} sign={isSign(right) ? right : null} label="Cảnh đường – cột biển “?” bên phải đường" />
+      </div>
+    );
+  }
+  if (sc.type === "sign")
+    return isSign(sc.sign) ? (
+      <div className="grid place-items-center rounded-2xl bg-cream p-4">
+        <SignIcon code={sc.sign} size={170} />
+      </div>
+    ) : null;
+  if (sc.type === "vehicle")
+    return isModel(sc.vehicle) ? (
+      <div className="mx-auto grid w-full max-w-md place-items-center rounded-2xl bg-cream p-4">
+        <VehicleSvg id={sc.vehicle} label={sc.label} className="w-full" />
+      </div>
+    ) : null;
+  return (
+    <div className="mx-auto w-full max-w-xl">
+      <YieldDiagram scene={sc.scene as YieldSceneData} className="w-full rounded-2xl" />
     </div>
   );
 }
@@ -149,10 +213,22 @@ function OrderInput({ view, onAnswer, sendState }: { view: RoundView; onAnswer?:
               {levels && <span className="shrink-0 rounded-full bg-cream px-2 py-1 text-xs font-bold">Mức {levels[id]}</span>}
               {!locked && (
                 <span className="flex shrink-0 gap-1">
-                  <button type="button" className="grid size-11 place-items-center rounded-xl border-2 border-line disabled:opacity-30" disabled={i === 0} onClick={() => move(i, i - 1)} aria-label={`Đưa “${o?.text}” lên`}>
+                  <button
+                    type="button"
+                    className="grid size-11 place-items-center rounded-xl border-2 border-line disabled:opacity-30"
+                    disabled={i === 0}
+                    onClick={() => move(i, i - 1)}
+                    aria-label={`Đưa “${o?.text}” lên`}
+                  >
                     <ArrowUp className="size-5" aria-hidden />
                   </button>
-                  <button type="button" className="grid size-11 place-items-center rounded-xl border-2 border-line disabled:opacity-30" disabled={i === shown.length - 1} onClick={() => move(i, i + 1)} aria-label={`Đưa “${o?.text}” xuống`}>
+                  <button
+                    type="button"
+                    className="grid size-11 place-items-center rounded-xl border-2 border-line disabled:opacity-30"
+                    disabled={i === shown.length - 1}
+                    onClick={() => move(i, i + 1)}
+                    aria-label={`Đưa “${o?.text}” xuống`}
+                  >
                     <ArrowDown className="size-5" aria-hidden />
                   </button>
                 </span>
@@ -189,7 +265,10 @@ function MatchInput({ view, onAnswer, sendState }: { view: RoundView; onAnswer?:
         {left.map((l, i) => {
           const ok = truth ? truth[l.id] === shown[l.id] : null;
           return (
-            <li key={l.id} className={`grid gap-2 rounded-2xl border-2 bg-white p-3 @lg:grid-cols-[1fr_1fr] @lg:items-center ${ok === false ? "border-danger" : ok ? "border-safe" : "border-line"}`}>
+            <li
+              key={l.id}
+              className={`grid gap-2 rounded-2xl border-2 bg-white p-3 @lg:grid-cols-[1fr_1fr] @lg:items-center ${ok === false ? "border-danger" : ok ? "border-safe" : "border-line"}`}
+            >
               <span className="flex items-center gap-2 font-bold">
                 <BlockShape index={i} className="size-5 text-muted" />
                 {l.text}
@@ -222,7 +301,12 @@ function MatchInput({ view, onAnswer, sendState }: { view: RoundView; onAnswer?:
         })}
       </ul>
       {!locked && (
-        <button type="button" disabled={!complete} onClick={() => onAnswer?.({ pairs })} className="min-h-14 rounded-full bg-ink px-6 text-lg font-bold text-white disabled:opacity-40">
+        <button
+          type="button"
+          disabled={!complete}
+          onClick={() => onAnswer?.({ pairs })}
+          className="min-h-14 rounded-full bg-ink px-6 text-lg font-bold text-white disabled:opacity-40"
+        >
           Chốt cách ghép
         </button>
       )}
@@ -257,7 +341,9 @@ function MediaBox({ media, url, phase }: { media: MediaRef; url?: string; phase:
       </div>
     );
   }
-  return <img src={url} alt="Hình của câu hỏi" className="mx-auto max-h-[42vh] w-full rounded-2xl bg-white object-contain @3xl:max-h-[50vh]" draggable={false} />;
+  return (
+    <img src={url} alt="Hình của câu hỏi" className="mx-auto max-h-[42vh] w-full rounded-2xl bg-white object-contain @3xl:max-h-[50vh]" draggable={false} />
+  );
 }
 
 function PuzzleBox({ view, mediaUrl }: { view: RoundView; mediaUrl: (m: MediaRef) => string | undefined }) {
@@ -266,7 +352,10 @@ function PuzzleBox({ view, mediaUrl }: { view: RoundView; mediaUrl: (m: MediaRef
   }
   const open = new Map((view.tiles ?? []).map((t) => [t.pos, t.media]));
   return (
-    <div className="mx-auto grid aspect-square w-full max-w-sm grid-cols-2 gap-1 rounded-2xl bg-ink p-1" aria-label={`Biển 4 mảnh – đã mở ${view.pieces_open ?? 0}/4 mảnh`}>
+    <div
+      className="mx-auto grid aspect-square w-full max-w-sm grid-cols-2 gap-1 rounded-2xl bg-ink p-1"
+      aria-label={`Biển 4 mảnh – đã mở ${view.pieces_open ?? 0}/4 mảnh`}
+    >
       {[1, 2, 3, 4].map((pos) => {
         const m = open.get(pos);
         return m ? (
@@ -296,7 +385,9 @@ function Timer({ view, nowMs }: { view: RoundView; nowMs: number }) {
     <div className="grid gap-1" role="timer" aria-live="off" aria-label={reading ? `Đọc đề, còn ${left} giây` : `Còn ${left} giây để trả lời`}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-bold text-muted">{reading ? "Đọc đề – đáp án hiện sau" : view.paused ? "Đang tạm dừng" : "Thời gian trả lời"}</span>
-        <span className={`grid min-w-16 place-items-center rounded-2xl px-3 py-1 text-3xl font-black tabular-nums @md:text-4xl ${urgent ? "bg-danger text-white" : "bg-primary text-ink"}`}>
+        <span
+          className={`grid min-w-16 place-items-center rounded-2xl px-3 py-1 text-3xl font-black tabular-nums @md:text-4xl ${urgent ? "bg-danger text-white" : "bg-primary text-ink"}`}
+        >
           {left}
         </span>
       </div>
@@ -317,6 +408,12 @@ function BasisLine({ view }: { view: RoundView }) {
     b.question_no_600 ? `câu ${b.question_no_600} bộ 600 câu` : null,
     b.sign_code ? `biển ${b.sign_code}` : null,
   ].filter(Boolean);
+  if (b.codes?.length)
+    return (
+      <p className="text-sm">
+        <span className="font-bold">Căn cứ:</span> {b.codes.map((c) => c.label).join("; ")}
+      </p>
+    );
   if (parts.length === 0 && !b.excerpt) return null;
   return (
     <div className="text-sm">
@@ -386,7 +483,9 @@ export function QuestionView({ view, nowMs, mediaUrl, watermark, sendState = "id
     <article className="@container relative isolate grid gap-3 overflow-hidden rounded-3xl bg-white p-3 @md:gap-4 @md:p-5" aria-label="Câu hỏi thi đấu">
       {watermark && <Watermark text={watermark} />}
       <header className="flex flex-wrap items-center gap-2 text-sm font-bold">
-        <span className="rounded-full bg-ink px-3 py-1 text-white">{PART_LABELS[view.part as ContestPart] ?? `Phần ${view.part}`}</span>
+        <span className="rounded-full bg-ink px-3 py-1 text-white">
+          {QUICK_LABEL[view.kind] ?? PART_LABELS[view.part as ContestPart] ?? `Phần ${view.part}`}
+        </span>
         <span className="rounded-full bg-cream px-3 py-1">Câu {view.position}</span>
         {view.attempt > 1 && <span className="rounded-full bg-primary-soft px-3 py-1">Làm lại lần {view.attempt}</span>}
       </header>
@@ -396,7 +495,13 @@ export function QuestionView({ view, nowMs, mediaUrl, watermark, sendState = "id
         <>
           <Timer view={view} nowMs={nowMs} />
           <h2 className="text-xl leading-snug font-extrabold @md:text-2xl @3xl:text-3xl">{view.prompt}</h2>
-          {view.kind === "sign_puzzle" ? <PuzzleBox view={view} mediaUrl={mediaUrl} /> : view.media ? <MediaBox media={view.media} url={mediaUrl(view.media)} phase={view.phase} /> : null}
+          {view.kind === "sign_puzzle" ? (
+            <PuzzleBox view={view} mediaUrl={mediaUrl} />
+          ) : view.scene ? (
+            <QuestionScene view={view} />
+          ) : view.media ? (
+            <MediaBox media={view.media} url={mediaUrl(view.media)} phase={view.phase} />
+          ) : null}
           {answerArea}
           {view.my_answer && view.phase !== "closed" && (
             <p className="flex items-center justify-center gap-2 rounded-full bg-safe-soft px-4 py-3 font-bold text-safe-ink" aria-live="polite">

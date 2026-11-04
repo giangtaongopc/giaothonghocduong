@@ -4,6 +4,8 @@ import type { ContestBasis } from "@/lib/contestBasis";
 
 export type ContestPart = 1 | 2 | 3 | 4;
 export type ContestKind = "sign_full" | "sign_puzzle" | "situation" | "priority_order" | "priority_match" | "safety_image";
+/** Câu chỉ có ở Chơi nhanh (migration 043): ghép biển (nội dung học tập) + xe nào đi trước (máy tự sinh). */
+export type QuickKind = "route_sign" | "sign_vehicle" | "yield_scene";
 export type BankStatus = "draft" | "pending" | "approved" | "retired";
 export type MediaSource = "engine" | "drawn" | "qcvn" | "self_recorded" | "official" | "bo600";
 
@@ -66,6 +68,9 @@ export interface OptionItem {
   text: string;
   /** Câu ghép: cột trái (loại xe) / cột phải (nhiệm vụ, điều kiện). */
   side?: "left" | "right";
+  /** Chơi nhanh – Ghép biển: phương án là một biển (mã QCVN 41) / một xe (mẫu hình). */
+  sign?: string;
+  vehicle?: string;
 }
 
 export type ChoiceAnswer = { choice: string };
@@ -116,7 +121,7 @@ export interface RoundView {
   item_id: string;
   part: number;
   position: number;
-  kind: ContestKind;
+  kind: ContestKind | QuickKind;
   scoring: "speed" | "rank";
   attempt: number;
   phase: RoundPhase;
@@ -135,7 +140,13 @@ export interface RoundView {
   my_answer?: { response: ContestResponse; received_at: string; elapsed_ms: number };
   answer?: ContestAnswer;
   explanation?: string | null;
-  basis?: Partial<ContestBasis>;
+  basis?: Partial<ContestBasis> & { codes?: { doc: string; ref: string; label: string }[] };
+  /** Chơi nhanh: cảnh vẽ ở máy (không phải ảnh) – xem QuestionScene. */
+  scene?: QuickScene | null;
   full_image?: MediaRef | null;
   result?: { answered: false; points: 0 } | { answered: true; is_correct: boolean; points: number | null; rank: number | null };
 }
+
+/** Cảnh của câu Chơi nhanh vẽ bằng code: cảnh 2D Con đường đến trường, một biển, một xe, ngã tư Thuật toán E. */
+export type QuickScene =
+  { type: "route"; art: unknown } | { type: "sign"; sign: string } | { type: "vehicle"; vehicle: string; label: string } | { type: "yield"; scene: unknown };

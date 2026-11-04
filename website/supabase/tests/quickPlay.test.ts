@@ -20,9 +20,15 @@ async function fail(who: Who | "anon", sql: string, params: unknown[] = [], ip =
 }
 /** Dời mốc giờ của câu về quá khứ (giả lập thời gian trôi). */
 const shiftSolo = (item: string, sec: number) =>
-  db.su("update public.quick_items set read_at = read_at - make_interval(secs => $2), revealed_at = revealed_at - make_interval(secs => $2), deadline_at = deadline_at - make_interval(secs => $2) where id = $1", [item, sec]);
+  db.su(
+    "update public.quick_items set read_at = read_at - make_interval(secs => $2), revealed_at = revealed_at - make_interval(secs => $2), deadline_at = deadline_at - make_interval(secs => $2) where id = $1",
+    [item, sec],
+  );
 const shiftRound = (round: string, sec: number) =>
-  db.su("update public.quick_rounds set read_at = read_at - make_interval(secs => $2), revealed_at = revealed_at - make_interval(secs => $2), deadline_at = deadline_at - make_interval(secs => $2) where id = $1", [round, sec]);
+  db.su(
+    "update public.quick_rounds set read_at = read_at - make_interval(secs => $2), revealed_at = revealed_at - make_interval(secs => $2), deadline_at = deadline_at - make_interval(secs => $2) where id = $1",
+    [round, sec],
+  );
 const createRoom = (device: string, ip = "203.0.113.7", extra: Json = {}) =>
   call("service", "select public.quick_room_create($1::jsonb)", [JSON.stringify({ mode: "sign", count: 5, device_id: device, ip, ...extra })]);
 
@@ -30,9 +36,16 @@ beforeAll(async () => {
   db = await TestDb.create();
   await db.su("set session_replication_role = replica");
   try {
-    const opts = JSON.stringify([{ id: "a", text: "Sai" }, { id: "b", text: "Đúng" }]);
+    const opts = JSON.stringify([
+      { id: "a", text: "Sai" },
+      { id: "b", text: "Đúng" },
+    ]);
     const basis = '{"type":"law","document":"Văn bản","article":"Điều 1","excerpt":"Trích","checked_date":"2026-10-18","reviewer":"Cô"}';
-    for (const [part, kind, n] of [[1, "sign_full", 12], [2, "situation", 12], [4, "safety_image", 12]] as const) {
+    for (const [part, kind, n] of [
+      [1, "sign_full", 12],
+      [2, "situation", 12],
+      [4, "safety_image", 12],
+    ] as const) {
       for (let k = 1; k <= n; k++) {
         await db.su(
           `insert into public.contest_questions (part, kind, prompt, options, answer, explanation, basis, status, read_sec, answer_sec)
@@ -58,7 +71,7 @@ describe("danh mục chế độ", () => {
   it("chế độ đủ câu thì mở; Sắp xếp xe (2 câu) → Sắp ra mắt; không cần đăng nhập", async () => {
     const c = await call("anon", "select public.quick_catalog()");
     const m = Object.fromEntries(c.modes.map((x: Json) => [x.mode, x.enabled]));
-    expect(m).toEqual({ sign: true, knowledge: true, situation: true, priority: false, mixed: true });
+    expect(m).toEqual({ sign: true, knowledge: true, situation: true, priority: false, mixed: true, match: true, yield: true });
     expect(await fail("anon", "select public.quick_solo_start('priority', 5, $1)", [randomUUID()])).toMatch(/quick_mode_unavailable/);
   });
 });
@@ -75,7 +88,10 @@ describe("chơi một mình", () => {
     expect(r1.options).toBeUndefined();
     expect(JSON.stringify(st)).not.toMatch(/BÍ MẬT|"answer"/);
     // Trả lời trước khi hiện lựa chọn → chưa nhận
-    expect((await call("anon", "select public.quick_solo_answer($1, $2, $3, $4, $5::jsonb)", [s.session_id, s.ticket, r1.item_id, randomUUID(), '{"choice":"b"}'])).error).toBe("not_open");
+    expect(
+      (await call("anon", "select public.quick_solo_answer($1, $2, $3, $4, $5::jsonb)", [s.session_id, s.ticket, r1.item_id, randomUUID(), '{"choice":"b"}']))
+        .error,
+    ).toBe("not_open");
     await shiftSolo(r1.item_id, 2 + 3); // đọc đề 2 giây + trả lời sau 3 giây
     st = await call("anon", "select public.quick_solo_state($1, $2)", [s.session_id, s.ticket]);
     expect(st.round.phase).toBe("answering");
@@ -83,22 +99,41 @@ describe("chơi một mình", () => {
     expect(JSON.stringify(st)).not.toMatch(/BÍ MẬT|"answer"/);
     const idem = randomUUID();
     const a = await call("anon", "select public.quick_solo_answer($1, $2, $3, $4, $5::jsonb)", [s.session_id, s.ticket, r1.item_id, idem, '{"choice":"b"}']);
-    expect(a.state.round).toMatchObject({ phase: "closed", answer: { choice: "b" }, explanation: "Giải thích BÍ MẬT", result: { answered: true, is_correct: true } });
+    expect(a.state.round).toMatchObject({
+      phase: "closed",
+      answer: { choice: "b" },
+      explanation: "Giải thích BÍ MẬT",
+      result: { answered: true, is_correct: true },
+    });
     const pts = a.state.round.result.points;
     expect(pts).toBeGreaterThan(0);
     expect(pts).toBeLessThan(1000); // trả lời sau 3 giây → ít hơn điểm tối đa
     // Gửi lại (mất mạng) → không ghi trùng, điểm không đổi
-    expect((await call("anon", "select public.quick_solo_answer($1, $2, $3, $4, $5::jsonb)", [s.session_id, s.ticket, r1.item_id, idem, '{"choice":"a"}'])).status).toBe("duplicate");
+    expect(
+      (await call("anon", "select public.quick_solo_answer($1, $2, $3, $4, $5::jsonb)", [s.session_id, s.ticket, r1.item_id, idem, '{"choice":"a"}'])).status,
+    ).toBe("duplicate");
     // 4 câu còn lại: 1 câu để hết giờ
     for (let k = 2; k <= 5; k++) {
       st = await call("anon", "select public.quick_solo_next($1, $2)", [s.session_id, s.ticket]);
       expect(st.round.position).toBe(k);
       await shiftSolo(st.round.item_id, k === 3 ? 2 + 10 + 2 : 2 + 1);
       if (k === 3) {
-        const late = await call("anon", "select public.quick_solo_answer($1, $2, $3, $4, $5::jsonb)", [s.session_id, s.ticket, st.round.item_id, randomUUID(), '{"choice":"b"}']);
+        const late = await call("anon", "select public.quick_solo_answer($1, $2, $3, $4, $5::jsonb)", [
+          s.session_id,
+          s.ticket,
+          st.round.item_id,
+          randomUUID(),
+          '{"choice":"b"}',
+        ]);
         expect(late.error).toBe("too_late");
       } else {
-        await call("anon", "select public.quick_solo_answer($1, $2, $3, $4, $5::jsonb)", [s.session_id, s.ticket, st.round.item_id, randomUUID(), '{"choice":"a"}']);
+        await call("anon", "select public.quick_solo_answer($1, $2, $3, $4, $5::jsonb)", [
+          s.session_id,
+          s.ticket,
+          st.round.item_id,
+          randomUUID(),
+          '{"choice":"a"}',
+        ]);
       }
     }
     st = await call("anon", "select public.quick_solo_next($1, $2)", [s.session_id, s.ticket]);
@@ -114,11 +149,20 @@ describe("chơi một mình", () => {
     await db.su("insert into public.profiles (id, display_name, birth_year, province_id, avatar_id) values ($1, 'Người lớn', 1990, 1, 'o-to')", [U.ok]);
     const [v] = await db.su<{ id: string }>("insert into auth.users (email) values ('chua@vidu.vn') returning id");
     U.no = v.id; // chưa có hồ sơ
-    for (const [k, expected] of [["ok", 1], ["no", 0]] as const) {
+    for (const [k, expected] of [
+      ["ok", 1],
+      ["no", 0],
+    ] as const) {
       const s = await call({ id: U[k] }, "select public.quick_solo_start('knowledge', 5, $1)", [randomUUID()]);
       const st = await call({ id: U[k] }, "select public.quick_solo_next($1, $2)", [s.session_id, s.ticket]);
       await shiftSolo(st.round.item_id, 3);
-      await call({ id: U[k] }, "select public.quick_solo_answer($1, $2, $3, $4, $5::jsonb)", [s.session_id, s.ticket, st.round.item_id, randomUUID(), '{"choice":"b"}']);
+      await call({ id: U[k] }, "select public.quick_solo_answer($1, $2, $3, $4, $5::jsonb)", [
+        s.session_id,
+        s.ticket,
+        st.round.item_id,
+        randomUUID(),
+        '{"choice":"b"}',
+      ]);
       const [n] = await db.su<Json>("select count(*)::int n from public.quick_score_events where user_id = $1", [U[k]]);
       expect([k, n.n]).toEqual([k, expected]);
     }
@@ -144,13 +188,17 @@ describe("phòng mã 6 số – chống phá (nghiệm thu)", () => {
   it("script tạo phòng hàng loạt bị chặn: 1 thiết bị tối đa 3 phòng mở; nhiều thiết bị giả cùng IP → chặn ở ngưỡng rộng", async () => {
     const dev = randomUUID();
     for (let k = 0; k < 3; k++) expect((await createRoom(dev)).code).toMatch(/^\d{6}$/);
-    expect(await fail("service", "select public.quick_room_create($1::jsonb)", [JSON.stringify({ mode: "sign", count: 5, device_id: dev, ip: "203.0.113.7" })])).toMatch(/quick_room_limit/);
+    expect(
+      await fail("service", "select public.quick_room_create($1::jsonb)", [JSON.stringify({ mode: "sign", count: 5, device_id: dev, ip: "203.0.113.7" })]),
+    ).toMatch(/quick_room_limit/);
     // Bot đổi mã thiết bị liên tục từ 1 IP: tới ngưỡng IP / giờ thì chặn
     await db.su("update public.app_settings set value = '6' where key = 'quick_rooms_per_ip_hour'");
     const bot = "198.51.100.9";
     let blocked = 0;
     for (let k = 0; k < 10; k++) {
-      const e = await fail("service", "select public.quick_room_create($1::jsonb)", [JSON.stringify({ mode: "sign", count: 5, device_id: randomUUID(), ip: bot })]);
+      const e = await fail("service", "select public.quick_room_create($1::jsonb)", [
+        JSON.stringify({ mode: "sign", count: 5, device_id: randomUUID(), ip: bot }),
+      ]);
       if (/quick_rate_limited/.test(e)) blocked++;
     }
     expect(blocked).toBe(4);
@@ -207,9 +255,11 @@ describe("phòng mã 6 số – trận đấu", () => {
     const p = await call("anon", "select public.quick_room_player_state($1, $2)", [R.room_id, P.binh.ticket]);
     expect(JSON.stringify(p)).not.toMatch(/BÍ MẬT|"answer"|player_id/);
     expect(await fail("anon", "select public.quick_room_next($1, $2)", [R.room_id, R.host_ticket])).toMatch(/quick_round_open/);
-    await call({ id: U.ok }, "select public.quick_room_answer($1, $2, $3, $4, '{\"choice\":\"b\"}'::jsonb)", [R.room_id, P.an.ticket, rid, randomUUID()]);
-    expect(await fail("anon", "select public.quick_room_answer($1, $2, $3, $4, '{\"choice\":\"b\"}'::jsonb)", [R.room_id, "ve-gia", rid, randomUUID()])).toMatch(/not allowed/);
-    await call("anon", "select public.quick_room_answer($1, $2, $3, $4, '{\"choice\":\"a\"}'::jsonb)", [R.room_id, P.binh.ticket, rid, randomUUID()]);
+    await call({ id: U.ok }, 'select public.quick_room_answer($1, $2, $3, $4, \'{"choice":"b"}\'::jsonb)', [R.room_id, P.an.ticket, rid, randomUUID()]);
+    expect(await fail("anon", 'select public.quick_room_answer($1, $2, $3, $4, \'{"choice":"b"}\'::jsonb)', [R.room_id, "ve-gia", rid, randomUUID()])).toMatch(
+      /not allowed/,
+    );
+    await call("anon", 'select public.quick_room_answer($1, $2, $3, $4, \'{"choice":"a"}\'::jsonb)', [R.room_id, P.binh.ticket, rid, randomUUID()]);
     h = await call("anon", "select public.quick_room_host_state($1, $2)", [R.room_id, R.host_ticket]);
     expect(h.round).toMatchObject({ phase: "closed", answer: { choice: "b" } });
     expect(h.stats).toMatchObject({ answered: 2, correct: 1, choices: { a: 1, b: 1 } });
@@ -245,8 +295,12 @@ describe("chủ phòng chơi trên chính máy tạo phòng (như 'Join on this 
     await call("anon", "select public.quick_room_start($1, $2)", [r.room_id, r.host_ticket]);
     const rid = (await call("anon", "select public.quick_room_host_state($1, $2)", [r.room_id, r.host_ticket])).round.round_id;
     await shiftRound(rid, 3 + 2 + 1);
-    expect((await call("anon", "select public.quick_room_answer($1, $2, $3, $4, '{\"choice\":\"b\"}'::jsonb)", [r.room_id, j.ticket, rid, randomUUID()])).ok).toBe(true);
-    expect((await call("anon", "select public.quick_room_answer($1, $2, $3, $4, '{\"choice\":\"b\"}'::jsonb)", [r.room_id, other.ticket, rid, randomUUID()])).ok).toBe(true);
+    expect(
+      (await call("anon", 'select public.quick_room_answer($1, $2, $3, $4, \'{"choice":"b"}\'::jsonb)', [r.room_id, j.ticket, rid, randomUUID()])).ok,
+    ).toBe(true);
+    expect(
+      (await call("anon", 'select public.quick_room_answer($1, $2, $3, $4, \'{"choice":"b"}\'::jsonb)', [r.room_id, other.ticket, rid, randomUUID()])).ok,
+    ).toBe(true);
     const h = await call("anon", "select public.quick_room_host_state($1, $2)", [r.room_id, r.host_ticket]);
     expect(h.stats).toMatchObject({ answered: 2, correct: 2 });
   });
@@ -267,15 +321,30 @@ describe("dọn dẹp + quyền", () => {
 
   it("client không đọc / ghi bảng nào; chỉ mở đúng các hàm chơi", async () => {
     for (const t of ["quick_sessions", "quick_rooms", "quick_items", "quick_players", "quick_rounds", "quick_answers", "quick_score_events"]) {
-      const [r] = await db.su<Json>("select has_table_privilege('anon', $1, 'select') a, has_table_privilege('authenticated', $1, 'select') b", [`public.${t}`]);
+      const [r] = await db.su<Json>("select has_table_privilege('anon', $1, 'select') a, has_table_privilege('authenticated', $1, 'select') b", [
+        `public.${t}`,
+      ]);
       expect([t, r.a, r.b]).toEqual([t, false, false]);
     }
     const fns = await db.su<{ f: string }>(`select p.proname f from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname = 'public' and p.proname like 'quick\\_%' and has_function_privilege('anon', p.oid, 'execute') order by 1`);
     expect(fns.map((x) => x.f)).toEqual([
-      "quick_catalog", "quick_media_ids", "quick_room_answer", "quick_room_close", "quick_room_host_state", "quick_room_join",
-      "quick_room_kick", "quick_room_lock", "quick_room_next", "quick_room_ping", "quick_room_player_state", "quick_room_start",
-      "quick_solo_answer", "quick_solo_next", "quick_solo_start", "quick_solo_state",
+      "quick_catalog",
+      "quick_media_ids",
+      "quick_room_answer",
+      "quick_room_close",
+      "quick_room_host_state",
+      "quick_room_join",
+      "quick_room_kick",
+      "quick_room_lock",
+      "quick_room_next",
+      "quick_room_ping",
+      "quick_room_player_state",
+      "quick_room_start",
+      "quick_solo_answer",
+      "quick_solo_next",
+      "quick_solo_start",
+      "quick_solo_state",
     ]);
   });
 });
