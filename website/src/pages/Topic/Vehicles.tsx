@@ -99,7 +99,7 @@ export function VehicleExplorer({ initial = "xe-dap" }: { initial?: VehicleId })
           ) : (
             <p className="rounded-2xl bg-cream p-3 text-sm text-muted">Bấm “Bóc tách”, rồi bấm vào một bộ phận (trên xe hoặc trên nhãn) để xem.</p>
           )}
-          <ul className="grid gap-1">
+          <ul className="grid grid-cols-2 gap-1 lg:grid-cols-1">
             {v.parts.map((p) => (
               <li key={p.id}>
                 <button

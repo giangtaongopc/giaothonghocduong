@@ -486,7 +486,7 @@ function InlinePlayer({ s }: { s: Situation }) {
 
   return (
     <div className="grid overflow-hidden rounded-[var(--radius-card)] border border-line bg-cream lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <div className="relative aspect-[16/10] w-full bg-ink lg:aspect-auto lg:min-h-[420px]">
+      <div className="relative aspect-[4/3] w-full sm:aspect-[16/10] bg-ink lg:aspect-auto lg:min-h-[420px]">
         <SafeCanvas
           className="absolute inset-0"
           fov={55}
