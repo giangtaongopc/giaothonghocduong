@@ -339,11 +339,11 @@ export default function AdminBadges() {
           <aside className="grid content-start gap-3 xl:sticky xl:top-4">
             <div className="card grid justify-items-center gap-3 p-5">
               <p className="justify-self-start text-sm font-bold">Xem trước</p>
-              <BadgeShield key={replay} tier={form} step={Math.min(step, form.steps)} player={sample} size={240} />
+              <BadgeShield key={replay} tier={form} step={Math.min(step, form.steps)} player={sample} size={280} />
               <p className="text-xs text-muted">Bấm vào huy hiệu để xem lại hiệu ứng.</p>
             </div>
             <Field label="Tên mẫu trên huy hiệu">
-              <input className={input} value={sample} maxLength={26} onChange={(e) => setSample(e.target.value)} />
+              <input className={input} value={sample} maxLength={40} onChange={(e) => setSample(e.target.value)} />
             </Field>
             {form.steps > 1 && (
               <Field label="Xem bậc">

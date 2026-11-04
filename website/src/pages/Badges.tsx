@@ -107,9 +107,9 @@ export default function Badges() {
             {!cat ? (
               <Spinner />
             ) : tier ? (
-              <BadgeShield tier={tier} step={tier.step} player={me!.name} size={260} />
+              <BadgeShield tier={tier} step={tier.step} player={me!.name} size={300} />
             ) : (
-              cat[0] && <BadgeShield tier={cat[0]} player={me?.name ?? "Tên của em"} size={260} locked />
+              cat[0] && <BadgeShield tier={cat[0]} player={me?.name ?? "Tên của em"} size={300} locked />
             )}
           </div>
           <div className="grid content-start gap-4">

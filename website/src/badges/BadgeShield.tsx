@@ -1,8 +1,9 @@
 // HUY HIỆU HÌNH KHIÊN: vẽ SVG theo bộ màu của hạng (quản trị sửa ở /admin/huy-hieu) – viền kim loại, thân khiên đổ dốc
-// sáng → tối, ruy băng tên hạng + bậc, tên người chơi, dòng chứng nhận. Hiện lên: xoay 360° (mặt sau là biểu tượng lớn) →
-// một vệt sáng loé qua → lơ lửng nhẹ, đổ bóng + hào quang theo màu hạng. Bấm vào để xem lại. Giảm chuyển động: đứng yên.
+// sáng → tối, ruy băng tên hạng + bậc, tên người chơi, dòng chứng nhận. Hiện lên: xoay 360° lần lượt theo trục Y → X → Z
+// (mặt sau là biểu tượng lớn) → một vệt sáng loé qua → lơ lửng nhẹ, đổ bóng + hào quang theo màu hạng. Bấm vào để xem lại.
+// Giảm chuyển động: đứng yên.
 // SECURITY: tên / chữ in bằng phần tử <text> (React tự thoát ký tự) – không chèn HTML.
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { BookOpen, Crown, Gem, HardHat, Route, Shield, Star, Trophy, type LucideIcon } from "lucide-react";
 import { stepLabel, type BadgeColors, type BadgeIcon } from "@/lib/badgeApi";
 
@@ -17,9 +18,9 @@ const ICONS: Record<BadgeIcon, LucideIcon> = {
   crown: Crown,
 };
 
-// khiên bo góc: viền ngoài + thân trong (cùng dáng, thu vào ~14 đơn vị)
-const OUTER = "M120 6 C146 20 178 26 212 26 Q228 26 228 42 L228 138 C228 214 178 262 120 293 C62 262 12 214 12 138 L12 42 Q12 26 28 26 C62 26 94 20 120 6 Z";
-const INNER = "M120 22 C143 34 172 40 202 40 Q214 40 214 52 L214 138 C214 205 170 248 120 277 C70 248 26 205 26 138 L26 52 Q26 40 38 40 C68 40 97 34 120 22 Z";
+// khiên bo góc: viền ngoài + thân trong (cùng dáng, thu vào ~14 đơn vị); phần dưới đầy đặn để có chỗ cho chữ
+const OUTER = "M120 6 C146 20 178 26 212 26 Q228 26 228 42 L228 150 C228 222 182 264 120 293 C58 264 12 222 12 150 L12 42 Q12 26 28 26 C62 26 94 20 120 6 Z";
+const INNER = "M120 22 C143 34 172 40 202 40 Q214 40 214 52 L214 150 C214 214 172 250 120 277 C68 250 26 214 26 150 L26 52 Q26 40 38 40 C68 40 97 34 120 22 Z";
 
 export interface BadgeView {
   name: string;
@@ -29,33 +30,133 @@ export interface BadgeView {
   steps: number;
 }
 
-/** Tách dòng chứng nhận thành tối đa 3 dòng – dòng dưới ngắn dần theo mũi khiên. */
-const LINE_WIDTH = [27, 23, 16];
-function wrap(text: string): string[] {
-  const max = LINE_WIDTH.length;
-  const out: string[] = [];
-  let line = "";
-  for (const w of text.trim().split(/\s+/)) {
-    if (line && (line + " " + w).length > LINE_WIDTH[Math.min(out.length, max - 1)]) {
-      out.push(line);
-      line = w;
-    } else line = line ? `${line} ${w}` : w;
+/** Nửa bề rộng thân khiên ở độ cao y (đường cong dưới của INNER: (214,150) (214,214) (172,250) (120,277)). */
+function halfWidth(y: number): number {
+  if (y <= 150) return 94;
+  let best = 0;
+  let bestDy = Infinity;
+  for (let i = 0; i <= 100; i++) {
+    const t = i / 100;
+    const u = 1 - t;
+    const py = u * u * u * 150 + 3 * u * u * t * 214 + 3 * u * t * t * 250 + t * t * t * 277;
+    const px = u * u * u * 214 + 3 * u * u * t * 214 + 3 * u * t * t * 172 + t * t * t * 120;
+    if (Math.abs(py - y) < bestDy) {
+      bestDy = Math.abs(py - y);
+      best = px - 120;
+    }
   }
-  if (line) out.push(line);
-  if (out.length > max) {
-    out.length = max;
-    out[max - 1] = out[max - 1].replace(/\s*\S*$/, "") + "…";
+  return best;
+}
+/** Bề rộng dùng được cho một dòng chữ có chân chữ ở y (lấy chỗ hẹp nhất của dòng, chừa lề 9 mỗi bên). */
+const room = (y: number, size: number) => 2 * (Math.min(halfWidth(y), halfWidth(y - size * 0.8)) - 9);
+
+// đo bề rộng chữ thật bằng canvas với font của trang (Be Vietnam Pro); không có canvas → ước lượng dư
+let ctx: CanvasRenderingContext2D | null | undefined;
+function measure(text: string, size: number, weight: number, spacing = 0): number {
+  if (ctx === undefined) ctx = typeof document !== "undefined" ? document.createElement("canvas").getContext("2d") : null;
+  const extra = spacing * Math.max(text.length - 1, 0);
+  if (!ctx) return text.length * size * (weight >= 800 ? 0.66 : 0.6) + extra;
+  ctx.font = `${weight} ${size}px "Be Vietnam Pro", system-ui, sans-serif`;
+  return ctx.measureText(text).width + extra;
+}
+
+/** Một dòng: cỡ chữ lớn nhất (≤ max, ≥ min) vừa bề rộng; vẫn không vừa thì ép khít bằng textLength. */
+function fitLine(text: string, width: number, max: number, min: number, weight: number, spacing = 0): { size: number; squeeze?: number } {
+  for (let size = max; size >= min; size -= 0.5) if (measure(text, size, weight, spacing) <= width) return { size };
+  return { size: min, squeeze: width };
+}
+
+type Line = { text: string; y: number; squeeze?: number };
+
+/** Tên người chơi: 1 dòng nếu vừa ở cỡ ≥ 15; tên dài xuống 2 dòng (chia đều theo từ) cỡ 16 → 12; không vừa thì ép khít. */
+const NAME_Y = 185;
+function fitName(text: string): { size: number; lines: Line[]; bottom: number } {
+  const one = fitLine(text, room(NAME_Y, 21), 21, 15, 800);
+  if (!one.squeeze) return { size: one.size, lines: [{ text, y: NAME_Y }], bottom: NAME_Y };
+  const words = text.split(/\s+/);
+  if (words.length > 1) {
+    // chỗ ngắt cho 2 dòng dài gần bằng nhau
+    let cut = 1;
+    for (let k = 1; k < words.length; k++) {
+      const d = (a: number) => Math.abs(words.slice(0, a).join(" ").length - words.slice(a).join(" ").length);
+      if (d(k) < d(cut)) cut = k;
+    }
+    const parts = [words.slice(0, cut).join(" "), words.slice(cut).join(" ")];
+    for (let size = 16; size >= 12; size -= 0.5) {
+      const ys = [NAME_Y - size * 0.15, NAME_Y - size * 0.15 + size * 1.12];
+      if (parts.every((t, i) => measure(t, size, 800) <= room(ys[i], size)))
+        return { size, lines: parts.map((t, i) => ({ text: t, y: ys[i] })), bottom: ys[1] };
+    }
+    const size = 12;
+    const ys = [NAME_Y - 2, NAME_Y - 2 + size * 1.12];
+    return {
+      size,
+      lines: parts.map((t, i) => ({ text: t, y: ys[i], squeeze: measure(t, size, 800) > room(ys[i], size) ? room(ys[i], size) : undefined })),
+      bottom: ys[1],
+    };
   }
-  return out;
+  const f = fitLine(text, room(NAME_Y, 21), 21, 11, 800);
+  return { size: f.size, lines: [{ text, y: NAME_Y, squeeze: f.squeeze }], bottom: NAME_Y };
+}
+
+/** Dòng chứng nhận: bắt đầu dưới tên, tối đa 4 dòng (chân chữ không quá y 258), mỗi dòng theo bề rộng khiên ở độ cao đó;
+ *  dài quá thì nhỏ chữ dần, cuối cùng cắt "…". */
+const CERT_LH = 1.25;
+const CERT_MAX_Y = 258;
+function fitCert(text: string, y0: number): { size: number; lines: Line[] } {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  const place = (size: number, cut: boolean): Line[] | null => {
+    const lines: Line[] = [];
+    let i = 0;
+    const maxLines = Math.min(4, Math.floor((CERT_MAX_Y - y0) / (size * CERT_LH)) + 1);
+    for (let n = 0; n < maxLines && i < words.length; n++) {
+      const y = y0 + n * size * CERT_LH;
+      const width = room(y, size);
+      let line = words[i++];
+      while (i < words.length && measure(`${line} ${words[i]}`, size, 600) <= width) line += ` ${words[i++]}`;
+      if (n === maxLines - 1 && i < words.length) {
+        if (!cut) return null;
+        while (line.includes(" ") && measure(`${line}…`, size, 600) > width) line = line.replace(/\s+\S+$/, "");
+        line += "…";
+        i = words.length;
+      }
+      lines.push({ text: line, y, squeeze: measure(line, size, 600) > width ? width : undefined });
+    }
+    return i >= words.length ? lines : null;
+  };
+  for (let size = 10.5; size >= 7; size -= 0.5) {
+    const lines = place(size, false);
+    if (lines) return { size, lines };
+  }
+  return { size: 7, lines: place(7, true) ?? [] };
+}
+
+function FitText({
+  x = 120,
+  y,
+  text,
+  size,
+  squeeze,
+  ...rest
+}: { x?: number; y: number; text: string; size: number; squeeze?: number } & Omit<React.SVGProps<SVGTextElement>, "ref">) {
+  return (
+    <text x={x} y={y} textAnchor="middle" fontSize={size} textLength={squeeze} lengthAdjust={squeeze ? "spacingAndGlyphs" : undefined} {...rest}>
+      {text}
+    </text>
+  );
 }
 
 function Face({ tier, step, player, ids, back }: { tier: BadgeView; step: number; player: string; ids: Record<string, string>; back?: boolean }) {
   const c = tier.colors;
   const Icon = ICONS[tier.icon] ?? Shield;
   const label = `${tier.name}${stepLabel(step, tier.steps) ? ` ${stepLabel(step, tier.steps)}` : ""}`.toUpperCase();
-  const nm = player.trim().slice(0, 26) || "Tên của em";
-  const nameSize = nm.length <= 12 ? 21 : nm.length <= 18 ? 17 : 14;
-  const cert = wrap(tier.cert_text);
+  const nm = player.trim().slice(0, 40) || "Tên của em";
+  const ribbon = fitLine(label, 184, 18, 10, 900, 1.2);
+  const name = fitName(nm);
+  const ruleY = name.bottom + 7;
+  const cert = fitCert(tier.cert_text, ruleY + 13);
+  const brand = fitLine("THOÁT ĐIỂM MÙ", room(204, 14), 14, 9, 900, 2);
+  const motto = fitLine("AN TOÀN GIAO THÔNG HỌC ĐƯỜNG", room(222, 9), 9, 6, 700, 0.6);
   return (
     <svg viewBox="0 0 240 300" className="block h-full w-full overflow-visible" aria-hidden>
       {/* viền kim loại */}
@@ -68,21 +169,17 @@ function Face({ tier, step, player, ids, back }: { tier: BadgeView; step: number
       <path d={INNER} fill="none" stroke={c.light} strokeOpacity=".7" strokeWidth="1" transform="translate(0 1.5)" />
       {back ? (
         <>
-          <circle cx="120" cy="128" r="58" fill={c.dark} fillOpacity=".35" stroke={c.rim} strokeWidth="3" />
-          <Icon x={84} y={92} width={72} height={72} color={c.rim} strokeWidth={1.6} />
-          <text x="120" y="226" textAnchor="middle" fontSize="13" fontWeight="900" letterSpacing="2" fill={c.text} opacity=".9">
-            THOÁT ĐIỂM MÙ
-          </text>
-          <text x="120" y="244" textAnchor="middle" fontSize="10" fontWeight="700" letterSpacing="1" fill={c.text} opacity=".75">
-            AN TOÀN GIAO THÔNG HỌC ĐƯỜNG
-          </text>
+          <circle cx="120" cy="118" r="54" fill={c.dark} fillOpacity=".35" stroke={c.rim} strokeWidth="3" />
+          <Icon x={86} y={84} width={68} height={68} color={c.rim} strokeWidth={1.6} />
+          <FitText y={204} text="THOÁT ĐIỂM MÙ" {...brand} fontWeight="900" letterSpacing="2" fill={c.text} opacity=".9" />
+          <FitText y={222} text="AN TOÀN GIAO THÔNG HỌC ĐƯỜNG" {...motto} fontWeight="700" letterSpacing="0.6" fill={c.text} opacity=".75" />
         </>
       ) : (
         <>
           {/* huy chương biểu tượng */}
-          <circle cx="120" cy="84" r="31" fill={`url(#${ids.medal})`} stroke={c.rim} strokeWidth="3" />
-          <circle cx="120" cy="84" r="25" fill="none" stroke={c.light} strokeOpacity=".5" strokeWidth="1" />
-          <Icon x={101} y={65} width={38} height={38} color={c.rim} strokeWidth={2} />
+          <circle cx="120" cy="74" r="28" fill={`url(#${ids.medal})`} stroke={c.rim} strokeWidth="3" />
+          <circle cx="120" cy="74" r="22.5" fill="none" stroke={c.light} strokeOpacity=".5" strokeWidth="1" />
+          <Icon x={103} y={57} width={34} height={34} color={c.rim} strokeWidth={2} />
           {/* bậc: số sao nhỏ */}
           {tier.steps > 1 && (
             <g>
@@ -92,7 +189,7 @@ function Face({ tier, step, player, ids, back }: { tier: BadgeView; step: number
                   <path
                     key={i}
                     d="M0 -5 L1.5 -1.5 L5 -1.2 L2.3 1.1 L3.1 4.7 L0 2.8 L-3.1 4.7 L-2.3 1.1 L-5 -1.2 L-1.5 -1.5 Z"
-                    transform={`translate(${x} 129)`}
+                    transform={`translate(${x} 115)`}
                     fill={i < step ? c.rim : c.dark}
                     fillOpacity={i < step ? 1 : 0.45}
                   />
@@ -101,32 +198,36 @@ function Face({ tier, step, player, ids, back }: { tier: BadgeView; step: number
             </g>
           )}
           {/* ruy băng tên hạng */}
-          <path d="M0 150 L22 146 L22 182 L0 186 L9 168 Z" fill={c.dark} />
-          <path d="M240 150 L218 146 L218 182 L240 186 L231 168 Z" fill={c.dark} />
-          <path d="M16 142 L224 142 L224 178 L16 178 Z" fill={`url(#${ids.ribbon})`} stroke={c.rim} strokeOpacity=".8" strokeWidth="1.5" />
-          <text
-            x="120"
-            y="167"
-            textAnchor="middle"
-            fontSize={label.length > 14 ? 15 : 18}
+          <path d="M0 134 L22 130 L22 166 L0 170 L9 152 Z" fill={c.dark} />
+          <path d="M240 134 L218 130 L218 166 L240 170 L231 152 Z" fill={c.dark} />
+          <path d="M16 126 L224 126 L224 162 L16 162 Z" fill={`url(#${ids.ribbon})`} stroke={c.rim} strokeOpacity=".8" strokeWidth="1.5" />
+          <FitText
+            y={144 + ribbon.size * 0.36}
+            text={label}
+            {...ribbon}
             fontWeight="900"
-            letterSpacing="1.5"
+            letterSpacing="1.2"
             fill="#FFFFFF"
             stroke={c.dark}
             strokeWidth="3"
             paintOrder="stroke"
-          >
-            {label}
-          </text>
+          />
           {/* tên người chơi */}
-          <text x="120" y="205" textAnchor="middle" fontSize={nameSize} fontWeight="800" fill={c.text} style={{ filter: `drop-shadow(0 1px 0 ${c.dark}55)` }}>
-            {nm}
-          </text>
-          <line x1="64" x2="176" y1="213" y2="213" stroke={c.text} strokeOpacity=".35" strokeWidth="1" />
-          {cert.map((l, i) => (
-            <text key={i} x="120" y={227 + i * 11} textAnchor="middle" fontSize="9.4" fontWeight="600" fill={c.text} opacity=".9">
-              {l}
-            </text>
+          {name.lines.map((l, i) => (
+            <FitText
+              key={i}
+              y={l.y}
+              text={l.text}
+              size={name.size}
+              squeeze={l.squeeze}
+              fontWeight="800"
+              fill={c.text}
+              style={{ filter: `drop-shadow(0 1px 0 ${c.dark}55)` }}
+            />
+          ))}
+          <line x1="70" x2="170" y1={ruleY} y2={ruleY} stroke={c.text} strokeOpacity=".35" strokeWidth="1" />
+          {cert.lines.map((l, i) => (
+            <FitText key={i} y={l.y} text={l.text} size={cert.size} squeeze={l.squeeze} fontWeight="600" fill={c.text} opacity=".92" />
           ))}
         </>
       )}
@@ -201,6 +302,15 @@ export function BadgeShield({
   const ids = Object.fromEntries(["rim", "body", "shine", "medal", "ribbon", "sweep", "clip"].map((k) => [k, `bd${uid}${k}`]));
   // bấm vào huy hiệu → đổi key → chạy lại hiệu ứng xoay + vệt sáng
   const [play, setPlay] = useState(0);
+  // font tải xong → vẽ lại để đo bề rộng chữ đúng font thật
+  const [, setFontReady] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    void document.fonts?.ready.then(() => alive && setFontReady((n) => n + 1));
+    return () => {
+      alive = false;
+    };
+  }, []);
   const c = tier.colors;
   const label = `Huy hiệu ${tier.name}${stepLabel(step, tier.steps) ? ` ${stepLabel(step, tier.steps)}` : ""} của ${player}: ${tier.cert_text}`;
   return (
@@ -231,7 +341,7 @@ export function BadgeShield({
             [92, 62, 1.6],
             [6, 70, 2.3],
           ].map(([x, y, d], i) => (
-            <span key={i} className="badge3d-spark" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${1.6 + d}s`, color: c.rim }} aria-hidden>
+            <span key={i} className="badge3d-spark" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${2.6 + d}s`, color: c.rim }} aria-hidden>
               ✦
             </span>
           ))}
