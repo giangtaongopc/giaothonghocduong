@@ -36,7 +36,7 @@ type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean };
 /** Mục menu: một link, hoặc một nhóm – di chuột / tab vào thì xổ ra các link con (mỗi link con vẫn là trang riêng). */
 type NavEntry = NavItem | { label: string; icon: LucideIcon; children: NavItem[] };
 
-/** Menu theo lộ trình "học trước, chơi sau": Kiến thức → Chuyên đề (học sâu từng chủ đề) → Luyện tập (xử lý tình huống, nhường
+/** Menu theo lộ trình "học trước, chơi sau": Kiến thức (6 bài học cơ bản + học sâu từng chủ đề) → Luyện tập (xử lý tình huống, nhường
  * đường, sa hình) → Chơi (trò chơi, có tính điểm) → Thành tích (xếp hạng + Thi đấu – giáo viên / quản trị tới danh sách phòng
  * thi, học sinh tới trang vào phòng) → Minh bạch. Mỗi trang chỉ có MỘT chỗ trên menu (các tuyến Con đường đến trường chọn
  * ngay trong trang). */
@@ -44,11 +44,11 @@ function useNav(): NavEntry[] {
   const { profile } = useAuth();
   return [
     { to: "/", label: "Trang chủ", icon: House, end: true },
-    { to: "/kien-thuc", label: "Kiến thức", icon: BookOpen },
     {
-      label: "Chuyên đề",
-      icon: EyeOff,
+      label: "Kiến thức",
+      icon: BookOpen,
       children: [
+        { to: "/kien-thuc", label: "Bài học cơ bản", icon: BookOpen },
         { to: "/chuyen-de/diem-mu", label: "Điểm mù xe lớn", icon: EyeOff },
         { to: "/chuyen-de/nhan-biet-xe", label: "Nhận biết các loại xe", icon: CarFront },
         { to: "/chuyen-de/cau-tao-xe", label: "Cấu tạo xe (bóc tách 3D)", icon: Bike },
