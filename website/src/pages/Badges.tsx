@@ -6,8 +6,22 @@ import { Link } from "react-router";
 import { CircleCheck, CircleDashed, PartyPopper } from "lucide-react";
 import { Container, LinkButton, Notice, PageHeader, Spinner } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
-import { badgeCatalog, badgeMe, badgeRules, REQ_LABEL, stepLabel, type BadgeMe, type BadgeRules, type BadgeTier, type ReqKey } from "@/lib/badgeApi";
+import {
+  badgeCatalog,
+  badgeMe,
+  badgeRules,
+  badgeTopicCatalog,
+  badgeTopicsMe,
+  REQ_LABEL,
+  stepLabel,
+  type BadgeMe,
+  type BadgeRules,
+  type BadgeTier,
+  type ReqKey,
+  type TopicBadges,
+} from "@/lib/badgeApi";
 import { BadgeShield } from "@/badges/BadgeShield";
+import { TopicCollection } from "@/badges/TopicCollection";
 
 const fmt = (n: number) => n.toLocaleString("vi-VN");
 const LAST_KEY = "huy-hieu:da-xem";
@@ -62,6 +76,12 @@ export default function Badges() {
   const [error, setError] = useState<string | null>(null);
   const [cheer, setCheer] = useState<string | null>(null);
   const [rules, setRules] = useState<BadgeRules | null>(null);
+  const [topics, setTopics] = useState<TopicBadges | null>(null);
+  // huy hiệu chủ đề: đã đăng nhập → của em; chưa → danh mục (tất cả chưa mở)
+  useEffect(() => {
+    if (loading) return;
+    void (user ? badgeTopicsMe() : badgeTopicCatalog()).then(setTopics);
+  }, [user, loading]);
 
   useEffect(() => {
     document.title = "Huy hiệu – Thoát Điểm Mù";
@@ -174,6 +194,19 @@ export default function Badges() {
               </>
             )}
           </div>
+        </section>
+
+        <section aria-labelledby="collection" className="grid gap-4">
+          <div>
+            <h2 id="collection" className="text-2xl">
+              Bộ sưu tập huy hiệu chủ đề
+            </h2>
+            <p className="text-muted">
+              Mỗi chủ đề em học – biển báo, nhường đường, từng chặng tình huống, từng màn chơi, từng bài Sa hình – là một huy hiệu 3 bậc: bậc 1 đồng, bậc 2 bạc,
+              bậc 3 vàng. Chủ đề mới được thêm vào trang web sẽ tự có huy hiệu mới.
+            </p>
+          </div>
+          {topics ? <TopicCollection data={topics} player={me?.name ?? "Tên của em"} /> : <Spinner label="Đang tải bộ sưu tập…" />}
         </section>
 
         <section aria-labelledby="ladder" className="grid gap-4">

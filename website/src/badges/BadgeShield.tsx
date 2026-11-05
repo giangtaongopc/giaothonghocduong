@@ -1,10 +1,11 @@
 // HUY HIỆU HÌNH KHIÊN: vẽ SVG theo bộ màu của hạng (quản trị sửa ở /admin/huy-hieu) – viền kim loại, thân khiên đổ dốc
 // sáng → tối, ruy băng tên hạng + bậc, tên người chơi, dòng chứng nhận. Hiện lên: xoay 360° lần lượt theo trục Y → X → Z
-// (mặt sau là biểu tượng lớn) → một vệt sáng loé qua → lơ lửng nhẹ, đổ bóng + hào quang theo màu hạng. Bấm vào để xem lại.
+// (mặt sau là biểu tượng lớn) → một vệt sáng loé qua → lơ lửng nhẹ, đổ bóng + hào quang theo màu hạng. Kéo để xoay tự do,
+// bấm để xem lại.
 // Giảm chuyển động: đứng yên.
 // SECURITY: tên / chữ in bằng phần tử <text> (React tự thoát ký tự) – không chèn HTML.
-import { useEffect, useId, useState } from "react";
-import { BookOpen, Crown, Gem, HardHat, Route, Shield, Star, Trophy, type LucideIcon } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { Bike, BookOpen, Crown, Gamepad2, Gem, HardHat, Route, Shield, Signpost, Star, Trophy, type LucideIcon } from "lucide-react";
 import { stepLabel, type BadgeColors, type BadgeIcon } from "@/lib/badgeApi";
 
 const ICONS: Record<BadgeIcon, LucideIcon> = {
@@ -16,6 +17,9 @@ const ICONS: Record<BadgeIcon, LucideIcon> = {
   trophy: Trophy,
   diamond: Gem,
   crown: Crown,
+  bike: Bike,
+  signpost: Signpost,
+  gamepad: Gamepad2,
 };
 
 // khiên bo góc: viền ngoài + thân trong (cùng dáng, thu vào ~14 đơn vị); phần dưới đầy đặn để có chỗ cho chữ
@@ -28,6 +32,8 @@ export interface BadgeView {
   colors: BadgeColors;
   cert_text: string;
   steps: number;
+  /** Chữ trên ruy băng thay cho "tên hạng + bậc La Mã" (huy hiệu chủ đề: "BIỂN BÁO 2"). */
+  label?: string;
 }
 
 /** Nửa bề rộng thân khiên ở độ cao y (đường cong dưới của INNER: (214,150) (214,214) (172,250) (120,277)). */
@@ -149,7 +155,7 @@ function FitText({
 function Face({ tier, step, player, ids, back }: { tier: BadgeView; step: number; player: string; ids: Record<string, string>; back?: boolean }) {
   const c = tier.colors;
   const Icon = ICONS[tier.icon] ?? Shield;
-  const label = `${tier.name}${stepLabel(step, tier.steps) ? ` ${stepLabel(step, tier.steps)}` : ""}`.toUpperCase();
+  const label = (tier.label ?? `${tier.name}${stepLabel(step, tier.steps) ? ` ${stepLabel(step, tier.steps)}` : ""}`).toUpperCase();
   const nm = player.trim().slice(0, 40) || "Tên của em";
   const ribbon = fitLine(label, 184, 18, 10, 900, 1.2);
   const name = fitName(nm);
@@ -281,12 +287,115 @@ function Defs({ c, ids }: { c: BadgeColors; ids: Record<string, string> }) {
   );
 }
 
+/** Kéo để xoay tự do (chuột / ngón tay, mọi hướng, 360°): buông tay khiên trôi theo đà rồi chậm dần; để yên ~2,5 giây thì từ
+ *  từ quay về mặt trước và lơ lửng lại. Ghi thẳng transform vào lớp xoay (không render lại React mỗi khung hình). Bấm (không
+ *  kéo) → chạy lại hiệu ứng mở đầu. Phím mũi tên: xoay 30°. */
+function useDragSpin(onTap: () => void) {
+  const host = useRef<HTMLButtonElement>(null);
+  const layer = useRef<HTMLSpanElement>(null);
+  const s = useRef({ rx: 0, ry: 0, vx: 0, vy: 0, down: false, moved: 0, lx: 0, ly: 0, idleAt: 0, raf: 0 });
+
+  const apply = useCallback(() => {
+    const v = s.current;
+    if (layer.current) layer.current.style.transform = `rotateX(${v.rx}deg) rotateY(${v.ry}deg)`;
+  }, []);
+  const tick = useCallback(() => {
+    const v = s.current;
+    v.raf = 0;
+    if (v.down) return;
+    if (Math.abs(v.vx) + Math.abs(v.vy) > 0.05) {
+      // trôi theo đà
+      v.rx += v.vx;
+      v.ry += v.vy;
+      v.vx *= 0.94;
+      v.vy *= 0.94;
+      v.idleAt = performance.now();
+    } else if (performance.now() - v.idleAt > 2500) {
+      // để yên → quay về mặt trước gần nhất (bội số của 360°)
+      const tx = Math.round(v.rx / 360) * 360;
+      const ty = Math.round(v.ry / 360) * 360;
+      v.rx += (tx - v.rx) * 0.08;
+      v.ry += (ty - v.ry) * 0.08;
+      if (Math.abs(tx - v.rx) + Math.abs(ty - v.ry) < 0.3) {
+        v.rx = 0;
+        v.ry = 0;
+        apply();
+        host.current?.classList.remove("is-drag");
+        return;
+      }
+    }
+    apply();
+    v.raf = requestAnimationFrame(tick);
+  }, [apply]);
+  const run = useCallback(() => {
+    if (!s.current.raf) s.current.raf = requestAnimationFrame(tick);
+  }, [tick]);
+  useEffect(() => () => cancelAnimationFrame(s.current.raf), []);
+
+  const reset = useCallback(() => {
+    Object.assign(s.current, { rx: 0, ry: 0, vx: 0, vy: 0 });
+    apply();
+    host.current?.classList.remove("is-drag");
+  }, [apply]);
+
+  const handlers = {
+    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
+      if (e.button !== 0) return;
+      const v = s.current;
+      Object.assign(v, { down: true, moved: 0, lx: e.clientX, ly: e.clientY, vx: 0, vy: 0 });
+      e.currentTarget.setPointerCapture(e.pointerId);
+      host.current?.classList.add("is-drag");
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLButtonElement>) => {
+      const v = s.current;
+      if (!v.down) return;
+      const dx = e.clientX - v.lx;
+      const dy = e.clientY - v.ly;
+      v.lx = e.clientX;
+      v.ly = e.clientY;
+      v.moved += Math.abs(dx) + Math.abs(dy);
+      // kéo ngang → quay quanh trục dọc; kéo dọc → lật quanh trục ngang (kéo xuống: mép trên ngả về phía em)
+      v.ry += dx * 0.6;
+      v.rx -= dy * 0.6;
+      v.vx = v.vx * 0.5 + -dy * 0.6 * 0.5;
+      v.vy = v.vy * 0.5 + dx * 0.6 * 0.5;
+      apply();
+    },
+    onPointerUp: () => {
+      const v = s.current;
+      if (!v.down) return;
+      v.down = false;
+      v.idleAt = performance.now();
+      run();
+    },
+    onClick: () => {
+      if (s.current.moved > 6) return; // vừa kéo xoay – không tính là bấm
+      reset();
+      onTap();
+    },
+    onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => {
+      const d = { ArrowLeft: [0, -30], ArrowRight: [0, 30], ArrowUp: [30, 0], ArrowDown: [-30, 0] }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      const v = s.current;
+      v.rx += d[0];
+      v.ry += d[1];
+      v.idleAt = performance.now();
+      host.current?.classList.add("is-drag");
+      apply();
+      run();
+    },
+  };
+  return { host, layer, handlers };
+}
+
 export function BadgeShield({
   tier,
   step = 1,
   player,
   size = 240,
   locked = false,
+  quiet = false,
   className = "",
 }: {
   tier: BadgeView;
@@ -296,12 +405,15 @@ export function BadgeShield({
   size?: number;
   /** Chưa mở khoá: khiên xám, không hào quang. */
   locked?: boolean;
+  /** Huy hiệu nhỏ trong bộ sưu tập: không xoay mở đầu, không lơ lửng / lấp lánh (vẫn kéo xoay được, vệt sáng khi rê chuột). */
+  quiet?: boolean;
   className?: string;
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const ids = Object.fromEntries(["rim", "body", "shine", "medal", "ribbon", "sweep", "clip"].map((k) => [k, `bd${uid}${k}`]));
   // bấm vào huy hiệu → đổi key → chạy lại hiệu ứng xoay + vệt sáng
   const [play, setPlay] = useState(0);
+  const { host, layer, handlers } = useDragSpin(() => setPlay((p) => p + 1));
   // font tải xong → vẽ lại để đo bề rộng chữ đúng font thật
   const [, setFontReady] = useState(0);
   useEffect(() => {
@@ -315,26 +427,31 @@ export function BadgeShield({
   const label = `Huy hiệu ${tier.name}${stepLabel(step, tier.steps) ? ` ${stepLabel(step, tier.steps)}` : ""} của ${player}: ${tier.cert_text}`;
   return (
     <button
+      ref={host}
       type="button"
-      onClick={() => setPlay((p) => p + 1)}
-      className={`badge3d relative inline-block max-w-full ${locked ? "grayscale opacity-60" : ""} ${className}`}
+      {...handlers}
+      onPointerCancel={handlers.onPointerUp}
+      className={`badge3d relative inline-block max-w-full ${quiet ? "badge3d-quiet" : ""} ${locked ? "grayscale opacity-60" : ""} ${className}`}
       style={{ width: size, aspectRatio: "240 / 300", ["--glow" as string]: c.glow }}
-      aria-label={locked ? `Chưa mở khoá: ${label}` : label}
-      title="Bấm để xem lại hiệu ứng"
+      aria-label={`${locked ? `Chưa mở khoá: ${label}` : label}. Kéo hoặc dùng phím mũi tên để xoay, bấm để xem lại hiệu ứng.`}
+      title="Kéo để xoay · bấm để xem lại hiệu ứng"
     >
       <Defs c={c} ids={ids} />
-      {!locked && <span className="badge3d-glow" aria-hidden />}
+      {!locked && !quiet && <span className="badge3d-glow" aria-hidden />}
       <span className="badge3d-floor" aria-hidden />
       <span key={play} className="badge3d-float absolute inset-0">
-        <span className="badge3d-card absolute inset-0">
-          <span className="badge3d-face">
-            <Face tier={tier} step={step} player={player} ids={ids} />
-          </span>
-          <span className="badge3d-face badge3d-back">
-            <Face tier={tier} step={step} player={player} ids={ids} back />
+        <span ref={layer} className="badge3d-user absolute inset-0">
+          <span className="badge3d-card absolute inset-0">
+            <span className="badge3d-face">
+              <Face tier={tier} step={step} player={player} ids={ids} />
+            </span>
+            <span className="badge3d-face badge3d-back">
+              <Face tier={tier} step={step} player={player} ids={ids} back />
+            </span>
           </span>
         </span>
         {!locked &&
+          !quiet &&
           [
             [12, 18, 0],
             [86, 12, 0.8],

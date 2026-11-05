@@ -184,8 +184,26 @@
 /* ---------- Huy hiệu hình khiên (src/badges/BadgeShield.tsx) ---------- */
 .badge3d {
   perspective: 900px;
-  cursor: pointer;
+  cursor: grab;
   border-radius: 1.5rem;
+  /* kéo xoay bằng ngón tay: không cuộn trang khi chạm vào huy hiệu */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.badge3d:focus:not(:focus-visible) {
+  outline: none;
+}
+.badge3d.is-drag {
+  cursor: grabbing;
+}
+/* đang kéo / đang trôi theo đà: dừng lơ lửng để không giật */
+.badge3d.is-drag .badge3d-float {
+  animation-play-state: paused;
+}
+/* lớp người dùng kéo xoay (transform ghi từ JS) */
+.badge3d-user {
+  transform-style: preserve-3d;
 }
 .badge3d:focus-visible {
   outline: 3px solid var(--color-ink, #1f2a44);
@@ -209,7 +227,9 @@
   animation:
     badge3d-fade 0.4s ease-out both,
     badge3d-float 6s ease-in-out 2.6s infinite;
-  /* bóng đặt ở lớp ngoài: filter trên lớp đang xoay sẽ ép phẳng 3D (mất mặt sau, mặt trước bị lộn gương) */
+  /* bóng đặt ở lớp ngoài: filter trên lớp đang xoay sẽ ép phẳng 3D (mất mặt sau, mặt trước bị lộn gương); lớp này bị ép
+     phẳng nên tự đặt phối cảnh cho các lớp xoay bên trong */
+  perspective: 900px;
   filter: drop-shadow(0 14px 14px rgb(0 0 0 / 0.28)) drop-shadow(0 0 18px color-mix(in srgb, var(--glow) 70%, transparent));
 }
 .badge3d-glow {
@@ -318,6 +338,16 @@
     opacity: 1;
     transform: scale(1) rotate(45deg);
   }
+}
+/* huy hiệu nhỏ trong bộ sưu tập: đứng yên, chỉ loé sáng khi rê chuột */
+.badge3d-quiet .badge3d-card,
+.badge3d-quiet .badge3d-float,
+.badge3d-quiet .badge3d-floor,
+.badge3d-quiet .badge3d-sweep {
+  animation: none;
+}
+.badge3d-quiet:hover .badge3d-sweep {
+  animation: badge3d-sweep 1.2s ease-in-out both;
 }
 @media (prefers-reduced-motion: reduce) {
   .badge3d-card,

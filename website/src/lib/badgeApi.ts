@@ -2,7 +2,7 @@
 // hạng ở /admin/huy-hieu (quyền "scores" + đăng nhập 2 lớp). Máy chủ kiểm lại mọi trường.
 import { ApiError, client } from "./api";
 
-export type BadgeIcon = "shield" | "star" | "book" | "road" | "diamond" | "crown" | "helmet" | "trophy";
+export type BadgeIcon = "shield" | "star" | "book" | "road" | "diamond" | "crown" | "helmet" | "trophy" | "bike" | "signpost" | "gamepad";
 export type ReqKey = "lessons" | "situations" | "sa_pass" | "sa_score";
 export interface BadgeColors {
   base: string;
@@ -53,6 +53,9 @@ export const BADGE_ICONS: { id: BadgeIcon; name: string }[] = [
   { id: "trophy", name: "Cúp" },
   { id: "diamond", name: "Kim cương" },
   { id: "crown", name: "Vương miện" },
+  { id: "bike", name: "Xe máy" },
+  { id: "signpost", name: "Biển báo" },
+  { id: "gamepad", name: "Trò chơi" },
 ];
 
 export const REQ_LABEL: Record<ReqKey, (n: number) => string> = {
@@ -81,12 +84,16 @@ const FIELD: Record<string, string> = {
   too_many: "đã đủ 20 hạng",
   sa_points: "điểm Sa hình",
   level_points_mult: "hệ số điểm màn 3D",
+  thresholds: "ngưỡng 3 bậc (bậc sau không thấp hơn bậc trước; % và điểm tối đa 100)",
+  certs: "mẫu câu chứng nhận (1–120 ký tự mỗi bậc)",
+  topic: "chủ đề",
+  source: "nhóm",
 };
 
 function badgeError(error: { code?: string; message: string }, fallback: string): ApiError {
   const m = error.message;
   if (error.code === "PGRST202" || error.code === "42883" || error.code === "42P01")
-    return new ApiError("Máy chủ chưa được cập nhật (cần chạy migration 048).", "needs_migration");
+    return new ApiError("Máy chủ chưa được cập nhật (cần chạy migration 048, 049).", "needs_migration");
   if (m.includes("mfa_required")) return new ApiError("Cần đăng nhập 2 lớp.", "mfa_required");
   if (m.includes("not admin")) return new ApiError("Tài khoản chưa có quyền “Điểm số” để sửa huy hiệu.", "forbidden");
   if (m.includes("badge_builtin")) return new ApiError("6 hạng gốc không xoá được – bỏ chọn “Đang dùng” để tắt.", "invalid");
@@ -140,6 +147,87 @@ export async function lessonMyDone(): Promise<string[]> {
   const { data, error } = await client().rpc("lesson_my_done");
   if (error) return [];
   return (data ?? []) as string[];
+}
+
+// ---------- Huy hiệu chủ đề (migration 049) ----------
+export type TopicSource = "tag" | "level" | "stage" | "kind" | "drill";
+export interface TopicBadge {
+  source: TopicSource;
+  ref: string;
+  name: string;
+  family: string;
+  icon: BadgeIcon;
+  /** Bậc đã đạt 0–3 */
+  level: number;
+  /** Ngưỡng thật của bậc 1, 2, 3 (chặng tình huống: đã đổi % ra số tình huống) */
+  need: [number, number, number];
+  /** Số đo so với từng bậc (Sa hình bậc 3: điểm thi thật cao nhất) */
+  have: [number, number, number];
+  total: number | null;
+  /** Câu chứng nhận bậc 1, 2, 3 đã ghép tên chủ đề + số */
+  certs: [string, string, string];
+}
+export interface TopicBadges {
+  colors: [BadgeColors, BadgeColors, BadgeColors];
+  topics: TopicBadge[];
+}
+export interface BadgeFamily {
+  source: TopicSource;
+  sort: number;
+  name: string;
+  icon: BadgeIcon;
+  thresholds: [number, number, number];
+  certs: [string, string, string];
+  enabled: boolean;
+  topics?: number;
+}
+export interface TopicAdmin {
+  families: BadgeFamily[];
+  defaults: BadgeFamily[];
+  colors: [BadgeColors, BadgeColors, BadgeColors];
+  topics: { source: TopicSource; ref: string; name: string; base_name: string; total: number | null; hidden: boolean }[];
+}
+
+/** Đơn vị ngưỡng của từng nhóm (hiện cho quản trị + học sinh). */
+export const TOPIC_UNIT: Record<TopicSource, [string, string, string]> = {
+  tag: ["câu đúng", "câu đúng", "câu đúng"],
+  kind: ["câu đúng", "câu đúng", "câu đúng"],
+  level: ["điểm", "điểm", "điểm"],
+  stage: ["% tình huống", "% tình huống", "% tình huống"],
+  drill: ["lần đạt", "lần đạt", "điểm thi thật"],
+};
+
+export async function badgeTopicCatalog(): Promise<TopicBadges | null> {
+  const { data, error } = await client().rpc("badge_topic_catalog");
+  if (error) return null;
+  return data as TopicBadges;
+}
+
+export async function badgeTopicsMe(): Promise<TopicBadges | null> {
+  const { data, error } = await client().rpc("badge_topics_me");
+  if (error) return null;
+  return (data ?? null) as TopicBadges | null;
+}
+
+export async function adminBadgeTopics(): Promise<TopicAdmin> {
+  const { data, error } = await client().rpc("admin_badge_topics");
+  if (error) throw badgeError(error, "Không tải được huy hiệu chủ đề.");
+  return data as TopicAdmin;
+}
+
+export async function adminBadgeFamilySave(f: Omit<BadgeFamily, "sort" | "topics">): Promise<void> {
+  const { error } = await client().rpc("admin_badge_family_save", { p: f });
+  if (error) throw badgeError(error, "Không lưu được nhóm huy hiệu.");
+}
+
+export async function adminBadgeTopicSave(t: { source: TopicSource; ref: string; name: string | null; hidden: boolean }): Promise<void> {
+  const { error } = await client().rpc("admin_badge_topic_save", { p: t });
+  if (error) throw badgeError(error, "Không lưu được chủ đề.");
+}
+
+export async function adminBadgeLevelColors(colors: [BadgeColors, BadgeColors, BadgeColors]): Promise<void> {
+  const { error } = await client().rpc("admin_badge_level_colors", { p: colors });
+  if (error) throw badgeError(error, "Không lưu được màu 3 bậc.");
 }
 
 export async function adminBadgeList(): Promise<BadgeAdmin> {

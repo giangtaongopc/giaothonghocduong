@@ -21,6 +21,7 @@ import {
 } from "@/lib/badgeApi";
 import { BadgeShield } from "@/badges/BadgeShield";
 import { AdminHeader } from "./AdminLayout";
+import { BadgeTopicsAdmin } from "./BadgeTopicsAdmin";
 
 const COLOR_LABEL: Record<keyof BadgeColors, string> = {
   base: "Thân khiên",
@@ -412,6 +413,8 @@ export default function AdminBadges() {
           </Button>
         </section>
       )}
+
+      <BadgeTopicsAdmin player={sample} />
     </>
   );
 }
