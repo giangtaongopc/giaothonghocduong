@@ -154,6 +154,41 @@ describe("049 – bậc theo số đo", () => {
   });
 });
 
+describe("050 – gắn vào hạng tổng", () => {
+  it("Kim cương cần 5, Huyền thoại cần 10 huy hiệu chủ đề bậc 3; badge_me đếm đúng số chủ đề đạt bậc 3", async () => {
+    const cat = (await call({ id: U }, "select public.badge_catalog()")) as Json[];
+    expect(cat.find((t) => t.code === "kim-cuong").req.topics3).toBe(5);
+    expect(cat.find((t) => t.code === "huyen-thoai").req.topics3).toBe(10);
+    const gold = (await mine()).filter((t) => t.level === 3).length;
+    expect((await call({ id: U }, "select public.badge_me()")).have.topics3).toBe(gold);
+    // thêm 1 thẻ chủ đề lên bậc 3 → tăng 1
+    for (const q of QS.slice(30, 35)) await correct(q);
+    await db.su("update public.badge_families set thresholds = '{5,20,35}' where source = 'tag'");
+    expect((await topic("tag", "bien-bao")).level).toBe(3);
+    expect((await call({ id: U }, "select public.badge_me()")).have.topics3).toBe(gold + 1);
+    await db.su("update public.badge_families set thresholds = '{10,30,60}' where source = 'tag'");
+  });
+
+  it("quản trị đặt / kiểm topics3 như các điều kiện khác", async () => {
+    const A = { id: admin, aal: "aal2" as const };
+    const tier = (req: Json) =>
+      JSON.stringify({
+        code: "kim-cuong",
+        name: "Kim cương",
+        min_points: 300000,
+        steps: 3,
+        icon: "diamond",
+        cert_text: "x",
+        req,
+        colors: { base: "#3F6FF2", light: "#B9D3FF", dark: "#1A2A85", rim: "#E5F0FF", text: "#FFFFFF", glow: "#8FB8FF" },
+      });
+    expect((await db.as(A, "select public.admin_badge_save($1::jsonb)", [tier({ topics3: 2000 })])).error).toMatch(/badge_invalid:req_topics3/);
+    expect((await db.as(A, "select public.admin_badge_save($1::jsonb)", [tier({ lessons: 6, topics3: 8 })])).error).toBeUndefined();
+    const cat = (await call({ id: U }, "select public.badge_catalog()")) as Json[];
+    expect(cat.find((t) => t.code === "kim-cuong").req).toEqual({ lessons: 6, topics3: 8 });
+  });
+});
+
 describe("049 – quản trị", () => {
   let A: Who;
   beforeAll(() => {

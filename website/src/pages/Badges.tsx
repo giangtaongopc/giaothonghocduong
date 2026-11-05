@@ -187,6 +187,11 @@ export default function Badges() {
                         Thi mô phỏng Sa hình A1
                       </Link>
                     )}
+                    {next.missing.some((m) => m.key === "topics3") && (
+                      <a href="#collection" className="text-sm font-bold text-info underline">
+                        Xem bộ sưu tập huy hiệu chủ đề bên dưới
+                      </a>
+                    )}
                   </div>
                 ) : (
                   <p className="rounded-2xl bg-primary-soft p-4 font-bold">Em đã ở hạng cao nhất. Tuyệt vời!</p>

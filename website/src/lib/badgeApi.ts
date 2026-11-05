@@ -3,7 +3,7 @@
 import { ApiError, client } from "./api";
 
 export type BadgeIcon = "shield" | "star" | "book" | "road" | "diamond" | "crown" | "helmet" | "trophy" | "bike" | "signpost" | "gamepad";
-export type ReqKey = "lessons" | "situations" | "sa_pass" | "sa_score";
+export type ReqKey = "lessons" | "situations" | "sa_pass" | "sa_score" | "topics3";
 export interface BadgeColors {
   base: string;
   light: string;
@@ -63,6 +63,7 @@ export const REQ_LABEL: Record<ReqKey, (n: number) => string> = {
   situations: (n) => `Xử lý an toàn ${n} tình huống 3D khác nhau`,
   sa_pass: (n) => (n <= 1 ? "Đạt thi mô phỏng Sa hình A1" : `Đạt thi mô phỏng Sa hình A1 ${n} lần`),
   sa_score: (n) => `Thi mô phỏng Sa hình A1 đạt ${n} điểm`,
+  topics3: (n) => `Có ${n} huy hiệu chủ đề đạt bậc 3 (vàng)`,
 };
 
 /** Bậc trong hạng: bậc 1 hiện "III", bậc cuối hiện "I" (hạng 1 bậc thì không hiện). */

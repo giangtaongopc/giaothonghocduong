@@ -31,12 +31,13 @@ const COLOR_LABEL: Record<keyof BadgeColors, string> = {
   text: "Chữ (tên, chứng nhận)",
   glow: "Hào quang, bóng",
 };
-const REQ_KEYS: ReqKey[] = ["lessons", "situations", "sa_pass", "sa_score"];
+const REQ_KEYS: ReqKey[] = ["lessons", "situations", "sa_pass", "sa_score", "topics3"];
 const REQ_SHORT: Record<ReqKey, string> = {
   lessons: "Số bài Kiến thức đã học xong",
   situations: "Số tình huống 3D xử lý an toàn",
   sa_pass: "Số lần đạt thi mô phỏng Sa hình",
   sa_score: "Điểm thi Sa hình cao nhất (0–100)",
+  topics3: "Số huy hiệu chủ đề đạt bậc 3",
 };
 const fmt = (n: number) => n.toLocaleString("vi-VN");
 const blank = (): BadgeTier => ({
