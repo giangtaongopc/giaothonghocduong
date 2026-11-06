@@ -229,6 +229,86 @@
 .badge3d-edge {
   position: absolute;
 }
+/* chưa mở khoá: mặt khiên mờ xám, phần màu dâng lên theo tiến độ */
+.badge3d-locked .badge3d-float {
+  filter: drop-shadow(0 10px 10px rgb(0 0 0 / 0.2));
+}
+.badge3d-dim {
+  filter: grayscale(1) brightness(0.72) contrast(0.85);
+  opacity: 0.85;
+}
+.badge3d-level {
+  position: absolute;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 2px;
+  background: currentColor;
+  box-shadow: 0 0 10px 3px currentColor;
+  animation: badge3d-level 1.6s ease-in-out infinite;
+}
+@keyframes badge3d-level {
+  50% {
+    opacity: 0.45;
+  }
+}
+/* vừa mở khoá: từ xám tối loé sáng → màu thật, vòng sáng toả ra */
+.badge3d-unlock .badge3d-float {
+  animation:
+    badge3d-unlock 1.8s ease-out both,
+    badge3d-float 6s ease-in-out 2.6s infinite;
+}
+@keyframes badge3d-unlock {
+  0% {
+    opacity: 0;
+    filter: grayscale(1) brightness(0.5);
+    transform: scale(0.85);
+  }
+  20% {
+    opacity: 1;
+    filter: grayscale(1) brightness(0.6);
+  }
+  50% {
+    filter: grayscale(0) brightness(2.4) drop-shadow(0 0 30px #fff);
+    transform: scale(1.08);
+  }
+  100% {
+    filter: drop-shadow(0 14px 14px rgb(0 0 0 / 0.28)) drop-shadow(0 0 18px color-mix(in srgb, var(--glow) 70%, transparent));
+    transform: scale(1);
+  }
+}
+.badge3d-burst {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 40%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 6px solid currentColor;
+  box-shadow:
+    0 0 30px 10px currentColor,
+    inset 0 0 30px 6px currentColor;
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+  pointer-events: none;
+  animation: badge3d-burst 1.4s ease-out 0.75s both;
+}
+@keyframes badge3d-burst {
+  0% {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(3.2);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .badge3d-unlock .badge3d-float,
+  .badge3d-burst,
+  .badge3d-level {
+    animation: none;
+  }
+}
 .badge3d-float {
   transform-style: preserve-3d;
   animation:

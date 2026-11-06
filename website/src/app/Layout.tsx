@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useLayoutEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useMatch } from "react-router";
 import {
   Award,
@@ -32,6 +32,8 @@ import { isDemoMode } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { isStaffRole } from "@/lib/api";
 import { Container, HazardBar, Spinner } from "@/components/ui";
+// khung "mở khoá huy hiệu" sau khi chơi – tải riêng, chỉ khi đã đăng nhập
+const BadgeUnlockWatcher = lazy(() => import("@/badges/BadgeUnlock").then((m) => ({ default: m.BadgeUnlockWatcher })));
 
 type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean };
 /** Mục menu: một link, hoặc một nhóm – di chuột / tab vào thì xổ ra các link con (mỗi link con vẫn là trang riêng). */
@@ -196,7 +198,7 @@ export function Layout() {
     situation !== null;
   const { pathname, search } = useLocation();
 
-  const { profile, account, lockedNotice, dismissLockedNotice } = useAuth();
+  const { user, profile, account, lockedNotice, dismissLockedNotice } = useAuth();
   const nav = useNav();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -362,6 +364,11 @@ export function Layout() {
         </Suspense>
       </main>
 
+      {user && !isDemoMode && (
+        <Suspense fallback={null}>
+          <BadgeUnlockWatcher />
+        </Suspense>
+      )}
       <Footer />
     </div>
   );

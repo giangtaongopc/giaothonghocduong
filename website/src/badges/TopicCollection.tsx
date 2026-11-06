@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { TOPIC_UNIT, type TopicBadge, type TopicBadges } from "@/lib/badgeApi";
 import { BadgeShield } from "./BadgeShield";
 import { TopicDetail } from "./TopicDetail";
-import { nextStep, topicView } from "./topicView";
+import { nextRatio, nextStep, topicView } from "./topicView";
 
 export function TopicCollection({ data, player }: { data: TopicBadges; player: string }) {
   const groups = useMemo(() => {
@@ -36,10 +36,24 @@ export function TopicCollection({ data, player }: { data: TopicBadges; player: s
               const next = nextStep(t, TOPIC_UNIT[t.source]);
               return (
                 <li key={`${t.source}:${t.ref}`} className="grid justify-items-center gap-1 rounded-2xl border border-line bg-white p-3 text-center">
-                  <BadgeShield tier={v.tier} step={v.step} player={player} size={108} locked={v.locked} quiet onSelect={() => setPick(t)} />
+                  <BadgeShield
+                    tier={v.tier}
+                    step={v.step}
+                    player={player}
+                    size={108}
+                    locked={v.locked}
+                    progress={v.progress}
+                    quiet
+                    onSelect={() => setPick(t)}
+                  />
                   <button type="button" onClick={() => setPick(t)} className="text-sm leading-tight font-bold hover:underline">
                     {t.name}
                   </button>
+                  {t.level < 3 && (
+                    <span className="h-1.5 w-full max-w-28 overflow-hidden rounded-full bg-line" aria-hidden>
+                      <span className="block h-full rounded-full" style={{ width: `${nextRatio(t) * 100}%`, background: data.colors[t.level].base }} />
+                    </span>
+                  )}
                   <p className="text-xs text-muted">
                     {t.level > 0 ? `Bậc ${t.level}/3` : "Chưa mở"}
                     {next ? ` · ${next}` : " · Hoàn thành!"}

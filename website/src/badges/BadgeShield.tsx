@@ -537,6 +537,8 @@ export function BadgeShield({
   size = 240,
   locked = false,
   quiet = false,
+  progress,
+  unlock = false,
   onSelect,
   className = "",
 }: {
@@ -549,6 +551,10 @@ export function BadgeShield({
   locked?: boolean;
   /** Huy hiệu nhỏ trong bộ sưu tập: không xoay mở đầu, không lơ lửng / lấp lánh (vẫn kéo xoay được, vệt sáng khi rê chuột). */
   quiet?: boolean;
+  /** Chưa mở khoá: tiến độ 0–1 → phần màu dâng lên từ đáy khiên (phần còn lại mờ xám). */
+  progress?: number;
+  /** Vừa mở khoá: chạy hiệu ứng từ mờ xám loé sáng lên màu thật + vòng sáng toả ra. */
+  unlock?: boolean;
   /** Bấm (không kéo) → gọi hàm này thay vì chạy lại hiệu ứng (vd. mở xem lớn trong bộ sưu tập). */
   onSelect?: () => void;
   className?: string;
@@ -568,6 +574,9 @@ export function BadgeShield({
     };
   }, []);
   const c = tier.colors;
+  const fill = locked ? Math.min(1, Math.max(0, progress ?? 0)) : 1;
+  // cạnh khiên: chưa mở khoá → xám
+  const ec = locked ? { light: "#C9CED6", base: "#8C939E", dark: "#4A505A", rim: "#E3E6EA" } : c;
   // độ dày khiên: thành bên liền mạch – các dải nhỏ chạy dọc viền khiên, dựng vuông góc với mặt; sáng / tối theo hướng
   // của từng đoạn viền so với nguồn sáng phía trên bên trái (như cạnh huy chương kim loại)
   const thick = Math.max(6, Math.round(size * 0.11));
@@ -576,9 +585,9 @@ export function BadgeShield({
     () =>
       outline(size >= 150 ? 96 : 56).map((e) => ({
         ...e,
-        tone: mixHex(mixHex(c.light, c.base, 0.35), c.dark, Math.min(0.9, Math.max(0.05, 0.5 - (e.nx * -0.45 + e.ny * -0.9) * 0.5))),
+        tone: mixHex(mixHex(ec.light, ec.base, 0.35), ec.dark, Math.min(0.9, Math.max(0.05, 0.5 - (e.nx * -0.45 + e.ny * -0.9) * 0.5))),
       })),
-    [size, c.light, c.base, c.dark],
+    [size, ec.light, ec.base, ec.dark],
   );
   const label = `Huy hiệu ${tier.name}${stepLabel(step, tier.steps) ? ` ${stepLabel(step, tier.steps)}` : ""} của ${player}: ${tier.cert_text}`;
   return (
@@ -587,14 +596,15 @@ export function BadgeShield({
       type="button"
       {...handlers}
       onPointerCancel={handlers.onPointerUp}
-      className={`badge3d relative inline-block max-w-full ${quiet ? "badge3d-quiet" : ""} ${locked ? "grayscale opacity-60" : ""} ${className}`}
+      className={`badge3d relative inline-block max-w-full ${quiet ? "badge3d-quiet" : ""} ${locked ? "badge3d-locked" : ""} ${unlock ? "badge3d-unlock" : ""} ${className}`}
       style={{ width: size, aspectRatio: "240 / 300", ["--glow" as string]: c.glow, ["--thick" as string]: `${thick}px` }}
-      aria-label={`${locked ? `Chưa mở khoá: ${label}` : label}. Kéo hoặc dùng phím mũi tên để xoay, bấm để xem lại hiệu ứng.`}
+      aria-label={`${locked ? `Chưa mở khoá (${Math.round(fill * 100)}%): ${label}` : label}. Kéo hoặc dùng phím mũi tên để xoay, bấm để xem lại hiệu ứng.`}
       title="Kéo để xoay · bấm để xem lại hiệu ứng"
     >
       <Defs c={c} ids={ids} />
       {!locked && !quiet && <span className="badge3d-glow" aria-hidden />}
       <span className="badge3d-floor" aria-hidden />
+      {unlock && <span className="badge3d-burst" style={{ color: c.glow }} aria-hidden />}
       <span key={play} className="badge3d-float absolute inset-0">
         <span ref={layer} className="badge3d-user absolute inset-0">
           <span className="badge3d-card absolute inset-0">
@@ -610,15 +620,35 @@ export function BadgeShield({
                   marginLeft: -(e.len * k + 1) / 2,
                   marginTop: -thick / 2,
                   transform: `rotateZ(${e.deg}deg) rotateX(90deg)`,
-                  background: `linear-gradient(${mixHex(c.rim, e.tone, 0.45)}, ${e.tone} 22%, ${mixHex(e.tone, c.dark, 0.35)} 50%, ${e.tone} 78%, ${mixHex(c.rim, e.tone, 0.45)})`,
+                  background: `linear-gradient(${mixHex(ec.rim, e.tone, 0.45)}, ${e.tone} 22%, ${mixHex(e.tone, ec.dark, 0.35)} 50%, ${e.tone} 78%, ${mixHex(ec.rim, e.tone, 0.45)})`,
                 }}
                 aria-hidden
               />
             ))}
             <span className="badge3d-face">
-              <Face tier={tier} step={step} player={player} ids={ids} />
+              {/* chưa mở khoá: bản xám mờ + bản màu thật cắt từ đáy lên theo tiến độ, chung MỘT mặt (hai mặt 3D sát nhau làm
+                  trình duyệt xếp lẫn trước / sau) */}
+              <span className={`absolute inset-0 ${locked ? "badge3d-dim" : ""}`}>
+                <Face tier={tier} step={step} player={player} ids={ids} />
+              </span>
+              {locked && fill > 0 && (
+                <span className="absolute inset-0" style={{ clipPath: `inset(${((1 - fill) * 100).toFixed(1)}% 0 0 0)` }}>
+                  <Face tier={tier} step={step} player={player} ids={ids} />
+                  <span
+                    className="badge3d-level"
+                    style={{
+                      top: `${((1 - fill) * 100).toFixed(1)}%`,
+                      // vạch sáng vừa bề rộng khiên ở độ cao đó (viền ngoài ≈ thân trong + 12)
+                      left: `${(((120 - (halfWidth((1 - fill) * 300) + 12)) / 240) * 100).toFixed(1)}%`,
+                      right: `${(((120 - (halfWidth((1 - fill) * 300) + 12)) / 240) * 100).toFixed(1)}%`,
+                      color: c.glow,
+                    }}
+                    aria-hidden
+                  />
+                </span>
+              )}
             </span>
-            <span className="badge3d-face badge3d-back">
+            <span className={`badge3d-face badge3d-back ${locked ? "badge3d-dim" : ""}`}>
               <Face tier={tier} step={step} player={player} ids={ids} back />
             </span>
           </span>

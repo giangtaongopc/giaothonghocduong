@@ -3,7 +3,7 @@
 // Lên hạng mới so với lần xem trước (nhớ trong trình duyệt) → lời chúc mừng.
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { CircleCheck, CircleDashed, PartyPopper } from "lucide-react";
+import { CircleCheck, CircleDashed } from "lucide-react";
 import { Container, LinkButton, Notice, PageHeader, Spinner } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import {
@@ -24,23 +24,6 @@ import { BadgeShield } from "@/badges/BadgeShield";
 import { TopicCollection } from "@/badges/TopicCollection";
 
 const fmt = (n: number) => n.toLocaleString("vi-VN");
-const LAST_KEY = "huy-hieu:da-xem";
-
-/** Hạng + bậc đã xem lần trước (để chúc mừng khi lên hạng). */
-function seenBefore(): string | null {
-  try {
-    return localStorage.getItem(LAST_KEY);
-  } catch {
-    return null;
-  }
-}
-function remember(v: string) {
-  try {
-    localStorage.setItem(LAST_KEY, v);
-  } catch {
-    // bỏ qua
-  }
-}
 
 function ReqList({ tier, have }: { tier: BadgeTier; have: Record<ReqKey, number> | null }) {
   const reqs = Object.entries(tier.req) as [ReqKey, number][];
@@ -74,7 +57,6 @@ export default function Badges() {
   const [cat, setCat] = useState<BadgeTier[] | null>(null);
   const [me, setMe] = useState<BadgeMe | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [cheer, setCheer] = useState<string | null>(null);
   const [rules, setRules] = useState<BadgeRules | null>(null);
   const [topics, setTopics] = useState<TopicBadges | null>(null);
   // huy hiệu chủ đề: đã đăng nhập → của em; chưa → danh mục (tất cả chưa mở)
@@ -93,14 +75,7 @@ export default function Badges() {
   useEffect(() => {
     if (loading || !user) return;
     badgeMe()
-      .then((m) => {
-        setMe(m);
-        if (!m?.tier) return;
-        const now = `${m.tier.code}:${m.tier.step}`;
-        const before = seenBefore();
-        if (before && before !== now) setCheer(`${m.tier.name}${stepLabel(m.tier.step, m.tier.steps) ? ` ${stepLabel(m.tier.step, m.tier.steps)}` : ""}`);
-        remember(now);
-      })
+      .then(setMe)
       .catch((e) => setError(e.message));
   }, [user, loading]);
 
@@ -129,15 +104,12 @@ export default function Badges() {
             ) : tier ? (
               <BadgeShield tier={tier} step={tier.step} player={me!.name} size={300} />
             ) : (
-              cat[0] && <BadgeShield tier={cat[0]} player={me?.name ?? "Tên của em"} size={300} locked />
+              cat[0] && (
+                <BadgeShield tier={cat[0]} player={me?.name ?? "Tên của em"} size={300} locked progress={(me?.total ?? 0) / Math.max(1, cat[0].min_points)} />
+              )
             )}
           </div>
           <div className="grid content-start gap-4">
-            {cheer && (
-              <p className="flex items-center gap-2 rounded-2xl bg-primary p-4 text-lg font-extrabold" role="status">
-                <PartyPopper className="size-6 shrink-0" aria-hidden /> Chúc mừng! Em vừa lên hạng {cheer}.
-              </p>
-            )}
             {!loading && !user ? (
               <>
                 <p className="text-lg">Đăng nhập để tích điểm và nhận huy hiệu mang tên em.</p>
@@ -223,7 +195,14 @@ export default function Badges() {
               const got = !!tier && (t.min_points < tier.min_points || t.code === tier.code);
               return (
                 <li key={t.code} className="grid grid-cols-[auto_1fr] items-center gap-4 rounded-2xl border border-line bg-white p-4">
-                  <BadgeShield tier={t} step={t.steps} player={me?.name ?? "Tên của em"} size={92} locked={!got} />
+                  <BadgeShield
+                    tier={t}
+                    step={t.steps}
+                    player={me?.name ?? "Tên của em"}
+                    size={92}
+                    locked={!got}
+                    progress={(me?.total ?? 0) / Math.max(1, t.min_points)}
+                  />
                   <div className="grid gap-1">
                     <p className="text-lg font-black">{t.name}</p>
                     <p className="text-sm font-bold tabular-nums">Từ {fmt(t.min_points)} điểm</p>

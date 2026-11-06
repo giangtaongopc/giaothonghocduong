@@ -53,7 +53,7 @@ export function TopicDetail({
           <X className="size-6" aria-hidden />
         </button>
         <div className="grid justify-items-center pt-2 pb-4">
-          <BadgeShield key={`${topic.source}:${topic.ref}`} tier={v.tier} step={v.step} player={player} size={220} locked={v.locked} />
+          <BadgeShield key={`${topic.source}:${topic.ref}`} tier={v.tier} step={v.step} player={player} size={220} locked={v.locked} progress={v.progress} />
         </div>
         <div className="grid gap-2">
           <p className="text-sm font-bold tracking-wide text-muted uppercase">{topic.family}</p>
