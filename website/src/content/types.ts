@@ -14,7 +14,7 @@ export type LessonIcon = "signpost" | "bike" | "hard-hat" | "route" | "traffic-c
 export type LessonVisual = "sign-groups" | "helmet-steps" | "lanes" | "traffic-light" | "blind-zones" | "e-bike-rules";
 
 /** Phần mô phỏng dùng lại từ chuyên đề / luyện tập (tải riêng khi cuộn tới). */
-export type LessonPractice = "sign-vehicle" | "e-bike-3d" | "helmet-3d" | "helmet-label" | "yield" | "blind-spot";
+export type LessonPractice = "sign-vehicle" | "e-bike-3d" | "helmet-fit" | "helmet-3d" | "helmet-label" | "yield" | "blind-spot";
 
 export interface Lesson {
   slug: string;

@@ -9,6 +9,7 @@ import type { LessonPractice as PracticeKind } from "@/content/types";
 
 const InlineSituations = lazy(() => import("@/pages/Situations/SituationPage").then((m) => ({ default: m.InlineSituations })));
 const HelmetExplorer = lazy(() => import("@/pages/Topic/Helmet").then((m) => ({ default: m.HelmetExplorer })));
+const HelmetFit = lazy(() => import("@/helmet/HelmetFit").then((m) => ({ default: m.HelmetFit })));
 const LabelCheck = lazy(() => import("@/helmet/LabelCheck").then((m) => ({ default: m.LabelCheck })));
 const VehicleExplorer = lazy(() => import("@/pages/Topic/Vehicles").then((m) => ({ default: m.VehicleExplorer })));
 const SignVehicleGame = lazy(() => import("@/pages/Topic/VehicleTypes").then((m) => ({ default: m.SignVehicleGame })));
@@ -29,6 +30,13 @@ const PRACTICE: Record<PracticeKind, { title: string; hint: string; to: string; 
     to: "/chuyen-de/cau-tao-xe",
     more: "Mở chuyên đề Cấu tạo xe",
     view: () => <VehicleExplorer initial="xe-dap-dien" />,
+  },
+  "helmet-fit": {
+    title: "Tự tay đội mũ cho đúng",
+    hint: "Chỉnh vành mũ, dây quai chữ V và độ chặt quai cằm, rồi bấm “Thử va chạm” xem mũ có nằm yên trên đầu không.",
+    to: "/chuyen-de/mu-bao-hiem",
+    more: "Mở chuyên đề Mũ bảo hiểm",
+    view: () => <HelmetFit />,
   },
   "helmet-3d": {
     title: "Mũ bảo hiểm 3D – bóc tách từng lớp",

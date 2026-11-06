@@ -196,7 +196,7 @@ export const LESSONS: Lesson[] = [
       },
     ],
     situations: ["th-roi-mu"],
-    practice: ["helmet-3d", "helmet-label"],
+    practice: ["helmet-fit", "helmet-label", "helmet-3d"],
     sources: [QCVN_MU, LUAT_TTATGT],
   },
   {
