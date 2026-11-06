@@ -518,8 +518,8 @@ export function HelmetStage(props: HelmetViewProps) {
         <Lightformer form="ring" intensity={1} position={[0, 2, -5]} scale={3} />
       </Environment>
       <HelmetModel {...props} />
-      {/* bóng đổ chỉ khi mũ đang ráp – lúc bóc tách các bộ phận lơ lửng nên bỏ bóng */}
-      {!props.exploded && <ContactShadows position={[0, -1.25, 0]} opacity={0.35} scale={8} blur={2.5} far={3} />}
+      {/* bóng đổ chỉ khi mũ đang ráp – lúc bóc tách các bộ phận lơ lửng nên bỏ bóng; chỉ vẽ ~1,5 giây đầu cho nhẹ máy */}
+      {!props.exploded && <ContactShadows frames={90} position={[0, -1.25, 0]} opacity={0.35} scale={8} blur={2.5} far={3} />}
     </>
   );
 }

@@ -28,9 +28,9 @@ import {
 } from "lucide-react";
 import { SITE } from "@/lib/site";
 import { DEFAULT_META, normPath, setDocumentMeta, STATIC_META } from "@/seo/meta";
-import { isDemoMode } from "@/lib/supabase";
+import { isDemoMode } from "@/lib/supabaseConfig";
 import { useAuth } from "@/lib/auth";
-import { isStaffRole } from "@/lib/api";
+import { isStaffRole } from "@/lib/roles";
 import { Container, HazardBar, Spinner } from "@/components/ui";
 // khung "mở khoá huy hiệu" sau khi chơi – tải riêng, chỉ khi đã đăng nhập
 const BadgeUnlockWatcher = lazy(() => import("@/badges/BadgeUnlock").then((m) => ({ default: m.BadgeUnlockWatcher })));

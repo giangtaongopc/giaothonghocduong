@@ -7,6 +7,7 @@ import { supabase } from "./supabase";
 import type { Mistake } from "@/game/logic/scoring";
 import type { Province, Ward } from "./adminUnits";
 import { compareVi } from "./text";
+import { isAdminRole, isStaffRole, type Role } from "./roles";
 
 export class ApiError extends Error {
   constructor(
@@ -174,7 +175,8 @@ export function listWards(provinceId: number): Promise<Ward[]> {
 // Hồ sơ
 // ---------------------------------------------------------------------------
 
-export type Role = "student" | "teacher" | "admin" | "super_admin";
+// Vai trò: định nghĩa ở roles.ts (khung trang dùng không cần kéo Supabase), xuất lại cho các trang đang nhập từ đây.
+export { isAdminRole, isStaffRole, type Role };
 
 export interface Profile {
   id: string;
@@ -197,9 +199,6 @@ export interface Profile {
   locked_at: string | null;
   locked_reason: string | null;
 }
-
-export const isAdminRole = (r: Role | null | undefined) => r === "admin" || r === "super_admin";
-export const isStaffRole = (r: Role | null | undefined) => r === "teacher" || isAdminRole(r);
 
 export async function getMyProfile(userId: string): Promise<Profile | null> {
   // "*" để chạy được cả khi máy chủ chưa có cột mới của migration 008 (thiếu cột → giá trị mặc định)

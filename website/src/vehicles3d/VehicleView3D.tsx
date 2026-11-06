@@ -108,7 +108,8 @@ export function VehicleStage3D({ id }: { id: RoadVehicleId }) {
         <VehicleModel id={id} />
         <Refit />
       </Bounds>
-      <ContactShadows position={[0, 0.005, 0]} opacity={0.4} scale={30} blur={2.2} far={6} />
+      {/* bóng tiếp đất chỉ vẽ ~1,5 giây đầu (vật đã đứng yên) – vẽ mỗi khung hình tốn gấp 3 lần sức máy, điện thoại khựng */}
+      <ContactShadows key={id} frames={90} position={[0, 0.005, 0]} opacity={0.4} scale={30} blur={2.2} far={6} />
     </>
   );
 }

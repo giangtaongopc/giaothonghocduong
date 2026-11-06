@@ -1,8 +1,14 @@
 @import "tailwindcss";
-@import "@fontsource/be-vietnam-pro/400.css";
-@import "@fontsource/be-vietnam-pro/500.css";
-@import "@fontsource/be-vietnam-pro/700.css";
-@import "@fontsource/be-vietnam-pro/800.css";
+/* Font: chỉ 2 bộ ký tự latin + vietnamese (đủ tiếng Việt). Bỏ latin-ext – trùng chữ Đ/đ với bộ vietnamese nên trình duyệt
+   tải thêm 4 tệp vô ích. 400 + 800 được tải sớm (preload, vite.config.ts). */
+@import "@fontsource/be-vietnam-pro/latin-400.css";
+@import "@fontsource/be-vietnam-pro/vietnamese-400.css";
+@import "@fontsource/be-vietnam-pro/latin-500.css";
+@import "@fontsource/be-vietnam-pro/vietnamese-500.css";
+@import "@fontsource/be-vietnam-pro/latin-700.css";
+@import "@fontsource/be-vietnam-pro/vietnamese-700.css";
+@import "@fontsource/be-vietnam-pro/latin-800.css";
+@import "@fontsource/be-vietnam-pro/vietnamese-800.css";
 
 /* Design tokens – tông vàng trắng giao thông, thân thiện học sinh.
    Quy tắc: chữ xanh than trên nền vàng (KHÔNG chữ trắng trên vàng);

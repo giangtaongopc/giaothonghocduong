@@ -18,16 +18,40 @@ function contentBasis(): Plugin {
       const issues = checkAllContent();
       const errors = issues.filter((i) => i.level === "error");
       const warns = issues.filter((i) => i.level === "warn");
-      if (warns.length > 0) this.warn(`check_content_basis: ${warns.length} nhắc nhở (chưa đối chiếu)
+      if (warns.length > 0)
+        this.warn(`check_content_basis: ${warns.length} nhắc nhở (chưa đối chiếu)
 ${formatIssues(warns)}`);
-      if (errors.length > 0) this.error(`check_content_basis: ${errors.length} lỗi căn cứ pháp lý – chưa được build
+      if (errors.length > 0)
+        this.error(`check_content_basis: ${errors.length} lỗi căn cứ pháp lý – chưa được build
 ${formatIssues(errors)}`);
     },
   };
 }
 
+/**
+ * Tải sớm font chữ thường (400) + chữ tiêu đề (800): không chờ tải xong CSS mới biết cần font – rút ngắn chuỗi
+ * "HTML → CSS → font" (Lighthouse: cây phụ thuộc mạng) trên điện thoại.
+ */
+function preloadFonts(): Plugin {
+  return {
+    name: "preload-fonts",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler(_html, ctx) {
+        const files = Object.keys(ctx.bundle ?? {}).filter((f) => /be-vietnam-pro-(latin|vietnamese)-(400|800)-normal-[^/]*\.woff2$/.test(f));
+        return files.map((f) => ({
+          tag: "link",
+          attrs: { rel: "preload", as: "font", type: "font/woff2", href: `/${f}`, crossorigin: "" },
+          injectTo: "head" as const,
+        }));
+      },
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [contentBasis(), react(), tailwindcss()],
+  plugins: [contentBasis(), react(), tailwindcss(), preloadFonts()],
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },

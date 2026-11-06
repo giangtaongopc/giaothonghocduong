@@ -7,10 +7,7 @@ import { AdaptiveDpr, PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import { hasWebGL } from "@/lib/webgl";
 
-export class CanvasBoundary extends Component<
-  { fallback: ReactNode; children: ReactNode; onError?: () => void },
-  { failed: boolean }
-> {
+export class CanvasBoundary extends Component<{ fallback: ReactNode; children: ReactNode; onError?: () => void }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
@@ -38,10 +35,24 @@ interface Props {
    * ý 2D – khung hình thưa lúc đứng yên sẽ bị đo nhầm là máy chậm.
    */
   frameloop?: "always" | "demand";
-  /** Mật độ điểm ảnh ban đầu (mặc định 1,5; không vượt devicePixelRatio) */
+  /** Mật độ điểm ảnh ban đầu (mặc định 1,5; điện thoại tối đa 1,25; không vượt devicePixelRatio) */
   maxDpr?: number;
   /** Cho phép bóng đổ (mặc định có) */
   allowShadows?: boolean;
+}
+
+/**
+ * Điện thoại / máy tính bảng (màn cảm ứng): mật độ điểm ảnh tối đa 1,25 (màn nhỏ nhìn vẫn nét, số điểm ảnh phải vẽ ít
+ * hơn ~30% so với 1,5). Máy cảm ứng ít nhân / ít RAM: tắt bóng đổ ngay từ đầu thay vì chờ FPS tụt mới hạ.
+ */
+function deviceHint(): { touch: boolean; weak: boolean } {
+  try {
+    const nav = navigator as Navigator & { deviceMemory?: number };
+    const touch = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+    return { touch, weak: touch && ((nav.hardwareConcurrency ?? 8) <= 4 || (nav.deviceMemory ?? 8) <= 3) };
+  } catch {
+    return { touch: false, weak: false };
+  }
 }
 
 export function SafeCanvas({
@@ -56,8 +67,9 @@ export function SafeCanvas({
   maxDpr = 1.5,
   allowShadows = true,
 }: Props) {
-  const [dpr, setDpr] = useState(() => Math.min(maxDpr, typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1));
-  const [shadows, setShadows] = useState(allowShadows);
+  const [hint] = useState(deviceHint);
+  const [dpr, setDpr] = useState(() => Math.min(maxDpr, hint.touch ? 1.25 : Infinity, typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1));
+  const [shadows, setShadows] = useState(allowShadows && !hint.weak);
 
   if (!hasWebGL()) return <>{fallback}</>;
 
@@ -91,11 +103,7 @@ export function SafeCanvas({
 }
 
 /** Ánh sáng + bầu trời dùng chung. Đèn mặt trời bám theo vùng đang xem để bóng đổ sắc nét. */
-export function SceneLights({
-  target = [0, 0, 0] as [number, number, number],
-}: {
-  target?: [number, number, number];
-}) {
+export function SceneLights({ target = [0, 0, 0] as [number, number, number] }: { target?: [number, number, number] }) {
   const [tgt] = useState(() => new THREE.Object3D());
   return (
     <>

@@ -6,10 +6,9 @@ import { AuthProvider } from "./lib/auth";
 import { router } from "./app/router";
 import { reloadOnce } from "./app/staleChunk";
 import { registerSkinLoader } from "./game/skins/store";
-import { fetchPublishedSkins } from "./lib/skinsApi";
 
 // Giao diện xe do quản trị xuất bản: tải khi lần đầu có cảnh 3D cần vẽ xe
-registerSkinLoader(fetchPublishedSkins);
+registerSkinLoader(() => import("./lib/skinsApi").then((m) => m.fetchPublishedSkins()));
 
 // Tab còn bản web cũ (vừa cập nhật): tệp code cũ không còn trên máy chủ → tải lại một lần để lấy bản mới
 window.addEventListener("vite:preloadError", (e) => {

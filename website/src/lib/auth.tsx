@@ -1,8 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
-import { supabase } from "./supabase";
-import { getMyProfile, getMySchool, type MySchool, type Profile } from "./api";
-import { myAccountStatus, type AccountStatus } from "./accountApi";
+import { isDemoMode } from "./supabaseConfig";
+import type { MySchool, Profile } from "./api";
+import type { AccountStatus } from "./accountApi";
+
+// Thư viện Supabase + hàm hồ sơ tải SAU khi trang đã vẽ (không nằm trong lượt tải đầu) – trang chủ hiện nhanh hơn trên
+// điện thoại; trạng thái đăng nhập về ngay sau đó.
+const deps = () => import("./authDeps");
 
 interface AuthState {
   session: Session | null;
@@ -29,12 +33,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [school, setSchool] = useState<MySchool | null>(null);
   const [account, setAccount] = useState<AccountStatus | null>(null);
-  const [loading, setLoading] = useState(supabase !== null);
+  const [loading, setLoading] = useState(!isDemoMode);
   const [lockedNotice, setLockedNotice] = useState<string | null>(null);
 
   const user = session?.user ?? null;
 
   const loadProfile = useCallback(async (u: User | null) => {
+    const { supabase, getMyProfile, getMySchool, myAccountStatus } = await deps();
     if (!u || !supabase) {
       setProfile(null);
       setSchool(null);
@@ -59,10 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAccount(null);
         return;
       }
-      const [s, a] = await Promise.all([
-        p?.school_id ? getMySchool(p.school_id) : Promise.resolve(null),
-        myAccountStatus().catch(() => null),
-      ]);
+      const [s, a] = await Promise.all([p?.school_id ? getMySchool(p.school_id) : Promise.resolve(null), myAccountStatus().catch(() => null)]);
       setProfile(p);
       setSchool(s);
       setAccount(a);
@@ -72,22 +74,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!supabase) return;
+    if (isDemoMode) return;
     let active = true;
-    supabase.auth.getSession().then(async ({ data }) => {
-      if (!active) return;
-      setSession(data.session);
-      await loadProfile(data.session?.user ?? null);
-      if (active) setLoading(false);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
-      setSession(s);
-      // Không await trong callback (tránh deadlock của supabase-js) – tải hồ sơ ở lượt sau.
-      setTimeout(() => void loadProfile(s?.user ?? null), 0);
+    let unsubscribe = () => {};
+    void deps().then(({ supabase }) => {
+      if (!active || !supabase) return;
+      supabase.auth.getSession().then(async ({ data }) => {
+        if (!active) return;
+        setSession(data.session);
+        await loadProfile(data.session?.user ?? null);
+        if (active) setLoading(false);
+      });
+      const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+        setSession(s);
+        // Không await trong callback (tránh deadlock của supabase-js) – tải hồ sơ ở lượt sau.
+        setTimeout(() => void loadProfile(s?.user ?? null), 0);
+      });
+      unsubscribe = () => sub.subscription.unsubscribe();
     });
     return () => {
       active = false;
-      sub.subscription.unsubscribe();
+      unsubscribe();
     };
   }, [loadProfile]);
 
@@ -104,7 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       dismissLockedNotice: () => setLockedNotice(null),
       refreshProfile: () => loadProfile(user),
       signOut: async () => {
-        await supabase?.auth.signOut();
+        await (await deps()).supabase?.auth.signOut();
         setProfile(null);
         setSchool(null);
         setAccount(null);

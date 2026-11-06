@@ -251,7 +251,8 @@ export function ExplodeStage({
           <Lightformer form="rect" intensity={1.2} position={[6, 2, -2]} rotation-y={-Math.PI / 2} scale={[8, 2, 1]} />
         </Environment>
       )}
-      {realistic && !exploded && <ContactShadows position={[0, 0, 0]} opacity={0.35} scale={9} blur={2.4} far={2} />}
+      {/* bóng tiếp đất chỉ vẽ ~1,5 giây đầu (vật đã đứng yên) – vẽ mỗi khung hình tốn gấp 3 lần sức máy, điện thoại khựng */}
+      {realistic && !exploded && <ContactShadows frames={90} position={[0, 0, 0]} opacity={0.35} scale={9} blur={2.4} far={2} />}
       {children}
     </>
   );
