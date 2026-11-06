@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Award } from "lucide-react";
 import { Spinner } from "@/components/ui";
-import { badgeMe, badgeTopicsMe, stepLabel, type BadgeMe, type TopicBadges } from "@/lib/badgeApi";
+import { badgeMe, badgeTopicsMe, stepLabel, type BadgeMe, type TopicBadge, type TopicBadges } from "@/lib/badgeApi";
 import { BadgeShield } from "./BadgeShield";
+import { TopicDetail } from "./TopicDetail";
 import { topicView } from "./topicView";
 
 const fmt = (n: number) => n.toLocaleString("vi-VN");
@@ -14,6 +15,7 @@ export function ProfileBadges() {
   const [me, setMe] = useState<BadgeMe | null>(null);
   const [topics, setTopics] = useState<TopicBadges | null>(null);
   const [done, setDone] = useState(false);
+  const [pick, setPick] = useState<TopicBadge | null>(null);
   useEffect(() => {
     let alive = true;
     Promise.all([badgeMe(), badgeTopicsMe()])
@@ -82,13 +84,14 @@ export function ProfileBadges() {
               {best.map((t) => {
                 const v = topicView(t, topics.colors);
                 return (
-                  <li key={`${t.source}:${t.ref}`} title={`${t.name} – bậc ${t.level}`}>
-                    <BadgeShield tier={v.tier} step={v.step} player={me.name} size={76} quiet />
+                  <li key={`${t.source}:${t.ref}`} title={`${t.name} – bậc ${t.level} (bấm để xem lớn)`}>
+                    <BadgeShield tier={v.tier} step={v.step} player={me.name} size={76} quiet onSelect={() => setPick(t)} />
                   </li>
                 );
               })}
             </ul>
           )}
+          {pick && topics && <TopicDetail topic={pick} colors={topics.colors} player={me.name} onClose={() => setPick(null)} />}
           <Link to="/huy-hieu" className="justify-self-start font-bold text-info underline underline-offset-4">
             Xem tất cả huy hiệu →
           </Link>

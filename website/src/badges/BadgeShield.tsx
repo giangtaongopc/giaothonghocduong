@@ -23,6 +23,17 @@ const ICONS: Record<BadgeIcon, LucideIcon> = {
 };
 
 // khiên bo góc: viền ngoài + thân trong (cùng dáng, thu vào ~14 đơn vị); phần dưới đầy đặn để có chỗ cho chữ
+/** Trộn 2 màu #RRGGBB: t = 0 → a, t = 1 → b. */
+function mixHex(a: string, b: string, t: number): string {
+  const p = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  return `#${[0, 1, 2]
+    .map((i) =>
+      Math.round(p(a, i) + (p(b, i) - p(a, i)) * t)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+}
 const OUTER = "M120 6 C146 20 178 26 212 26 Q228 26 228 42 L228 150 C228 222 182 264 120 293 C58 264 12 222 12 150 L12 42 Q12 26 28 26 C62 26 94 20 120 6 Z";
 const INNER = "M120 22 C143 34 172 40 202 40 Q214 40 214 52 L214 150 C214 214 172 250 120 277 C68 250 26 214 26 150 L26 52 Q26 40 38 40 C68 40 97 34 120 22 Z";
 
@@ -396,6 +407,7 @@ export function BadgeShield({
   size = 240,
   locked = false,
   quiet = false,
+  onSelect,
   className = "",
 }: {
   tier: BadgeView;
@@ -407,13 +419,15 @@ export function BadgeShield({
   locked?: boolean;
   /** Huy hiệu nhỏ trong bộ sưu tập: không xoay mở đầu, không lơ lửng / lấp lánh (vẫn kéo xoay được, vệt sáng khi rê chuột). */
   quiet?: boolean;
+  /** Bấm (không kéo) → gọi hàm này thay vì chạy lại hiệu ứng (vd. mở xem lớn trong bộ sưu tập). */
+  onSelect?: () => void;
   className?: string;
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const ids = Object.fromEntries(["rim", "body", "shine", "medal", "ribbon", "sweep", "clip"].map((k) => [k, `bd${uid}${k}`]));
   // bấm vào huy hiệu → đổi key → chạy lại hiệu ứng xoay + vệt sáng
   const [play, setPlay] = useState(0);
-  const { host, layer, handlers } = useDragSpin(() => setPlay((p) => p + 1));
+  const { host, layer, handlers } = useDragSpin(() => (onSelect ? onSelect() : setPlay((p) => p + 1)));
   // font tải xong → vẽ lại để đo bề rộng chữ đúng font thật
   const [, setFontReady] = useState(0);
   useEffect(() => {
@@ -424,6 +438,9 @@ export function BadgeShield({
     };
   }, []);
   const c = tier.colors;
+  // độ dày khiên: xếp nhiều lớp hình khiên theo chiều sâu (như cạnh đồng xu), giữa tối – sát hai mặt sáng dần
+  const thick = Math.max(4, Math.round(size * 0.075));
+  const slices = Math.max(6, Math.min(20, Math.round(thick / 0.9)));
   const label = `Huy hiệu ${tier.name}${stepLabel(step, tier.steps) ? ` ${stepLabel(step, tier.steps)}` : ""} của ${player}: ${tier.cert_text}`;
   return (
     <button
@@ -432,7 +449,7 @@ export function BadgeShield({
       {...handlers}
       onPointerCancel={handlers.onPointerUp}
       className={`badge3d relative inline-block max-w-full ${quiet ? "badge3d-quiet" : ""} ${locked ? "grayscale opacity-60" : ""} ${className}`}
-      style={{ width: size, aspectRatio: "240 / 300", ["--glow" as string]: c.glow }}
+      style={{ width: size, aspectRatio: "240 / 300", ["--glow" as string]: c.glow, ["--thick" as string]: `${thick}px` }}
       aria-label={`${locked ? `Chưa mở khoá: ${label}` : label}. Kéo hoặc dùng phím mũi tên để xoay, bấm để xem lại hiệu ứng.`}
       title="Kéo để xoay · bấm để xem lại hiệu ứng"
     >
@@ -442,6 +459,21 @@ export function BadgeShield({
       <span key={play} className="badge3d-float absolute inset-0">
         <span ref={layer} className="badge3d-user absolute inset-0">
           <span className="badge3d-card absolute inset-0">
+            {Array.from({ length: slices }, (_, i) => {
+              const k = i / (slices - 1); // 0 = sát mặt sau, 1 = sát mặt trước
+              const mid = 1 - Math.abs(k - 0.5) * 2; // 1 ở giữa cạnh
+              return (
+                <svg
+                  key={i}
+                  viewBox="0 0 240 300"
+                  className="badge3d-edge"
+                  style={{ transform: `translateZ(${((k - 0.5) * thick * 0.98).toFixed(2)}px)` }}
+                  aria-hidden
+                >
+                  <path d={OUTER} fill={mixHex(c.base, c.dark, 0.35 + mid * 0.45)} stroke={c.dark} strokeOpacity=".5" strokeWidth="1" />
+                </svg>
+              );
+            })}
             <span className="badge3d-face">
               <Face tier={tier} step={step} player={player} ids={ids} />
             </span>
