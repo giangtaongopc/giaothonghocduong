@@ -271,7 +271,7 @@
       "destination": "/dieu-khoan/index.html"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!\\.well-known/).*)",
       "destination": "/app.html"
     }
   ],

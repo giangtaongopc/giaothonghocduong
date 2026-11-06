@@ -28,10 +28,13 @@ rmSync(SSR, { recursive: true, force: true });
 const fileOf = (path) => (path === "/" ? "/index.html" : `${path}/index.html`);
 const vercelPath = join(ROOT, "vercel.json");
 const vercel = JSON.parse(readFileSync(vercelPath, "utf8"));
+// Mọi đường dẫn khác → khung SPA, TRỪ /.well-known/: tệp không có phải trả 404 thật. Nếu trả trang HTML, các trình kiểm tra
+// (Lighthouse đọc /.well-known/ai-catalog.json) tưởng có tệp kê khai rồi báo lỗi "JSON không hợp lệ".
+const CATCH_ALL = "/((?!\\.well-known/).*)";
 const wanted = pages.filter((p) => p.path !== "/").map((p) => ({ source: p.path, destination: fileOf(p.path) }));
 
 if (syncVercel) {
-  vercel.rewrites = [...wanted, { source: "/(.*)", destination: "/app.html" }];
+  vercel.rewrites = [...wanted, { source: CATCH_ALL, destination: "/app.html" }];
   writeFileSync(vercelPath, JSON.stringify(vercel, null, 2) + "\n");
   console.log(`vercel.json: ${wanted.length} rewrites + catch-all /app.html`);
   process.exit(0);
@@ -41,7 +44,7 @@ if (syncVercel) {
 const have = new Map((vercel.rewrites ?? []).map((r) => [r.source, r.destination]));
 const missing = wanted.filter((w) => have.get(w.source) !== w.destination).map((w) => w.source);
 const last = vercel.rewrites?.at(-1);
-if (missing.length || last?.source !== "/(.*)" || last?.destination !== "/app.html") {
+if (missing.length || last?.source !== CATCH_ALL || last?.destination !== "/app.html") {
   console.error(
     `prerender: vercel.json chưa khớp (${missing.slice(0, 5).join(", ")}${missing.length > 5 ? "…" : ""}). Chạy: node scripts/prerender.mjs --sync-vercel`,
   );
