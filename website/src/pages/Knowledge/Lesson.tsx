@@ -81,9 +81,10 @@ export default function Lesson() {
           </section>
         )}
 
-        {lesson.situations && lesson.situations.length > 0 && <LessonSituations ids={lesson.situations} />}
-
+        {/* Tự tay làm trước, rồi mới tới tình huống thực tế */}
         {lesson.practice && <LessonPracticeList kinds={lesson.practice} />}
+
+        {lesson.situations && lesson.situations.length > 0 && <LessonSituations ids={lesson.situations} />}
 
         <section aria-labelledby="cards">
           <h2 id="cards" className="mb-1 text-2xl">
