@@ -18,7 +18,7 @@ import {
   type TopicAdmin,
   type TopicSource,
 } from "@/lib/badgeApi";
-import { BadgeShield } from "@/badges/BadgeShield";
+import { BadgeIconGlyph, BadgeShield } from "@/badges/BadgeShield";
 
 const input = "min-h-11 rounded-xl border border-line bg-white px-3 font-normal";
 const COLOR_LABEL: Record<keyof BadgeColors, string> = {
@@ -81,20 +81,19 @@ function FamilyEditor({
         </label>
         <p className="text-sm text-muted">{fam.topics ?? 0} chủ đề tự ghép từ database</p>
       </div>
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Biểu tượng">
-        {BADGE_ICONS.map((ic) => (
-          <button
-            key={ic.id}
-            type="button"
-            role="radio"
-            aria-checked={f.icon === ic.id}
-            onClick={() => setF({ ...f, icon: ic.id as BadgeIcon })}
-            className={`min-h-10 rounded-full border-2 px-3 text-sm font-bold ${f.icon === ic.id ? "border-ink bg-primary" : "border-line bg-white"}`}
-          >
-            {ic.name}
-          </button>
-        ))}
-      </div>
+      <label className="grid gap-1 text-sm font-bold">
+        Biểu tượng của nhóm (dùng cho chủ đề chưa có biểu tượng riêng – biểu tượng từng chủ đề sửa ở bảng bên dưới)
+        <span className="flex items-center gap-2">
+          <BadgeIconGlyph icon={f.icon} size={28} />
+          <select className={input} value={f.icon} onChange={(e) => setF({ ...f, icon: e.target.value as BadgeIcon })}>
+            {BADGE_ICONS.map((ic) => (
+              <option key={ic.id} value={ic.id}>
+                {ic.name}
+              </option>
+            ))}
+          </select>
+        </span>
+      </label>
       <div className="grid gap-3 lg:grid-cols-3">
         {[0, 1, 2].map((i) => (
           <fieldset key={i} className="grid content-start gap-2 rounded-2xl border border-line p-3">
@@ -170,14 +169,15 @@ function FamilyEditor({
 function TopicRow({ t, onSaved }: { t: TopicAdmin["topics"][number]; onSaved: (msg: string) => void }) {
   const [name, setName] = useState(t.name === t.base_name ? "" : t.name);
   const [hidden, setHidden] = useState(t.hidden);
+  const [icon, setIcon] = useState<BadgeIcon>(t.icon);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const dirty = (name.trim() || null) !== (t.name === t.base_name ? null : t.name) || hidden !== t.hidden;
+  const dirty = (name.trim() || null) !== (t.name === t.base_name ? null : t.name) || hidden !== t.hidden || icon !== t.icon;
   async function save() {
     setBusy(true);
     setError(null);
     try {
-      await adminBadgeTopicSave({ source: t.source, ref: t.ref, name: name.trim() || null, hidden });
+      await adminBadgeTopicSave({ source: t.source, ref: t.ref, name: name.trim() || null, hidden, icon: icon === t.default_icon ? null : icon });
       onSaved(`Đã lưu chủ đề “${name.trim() || t.base_name}”.`);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Không lưu được.");
@@ -194,6 +194,19 @@ function TopicRow({ t, onSaved }: { t: TopicAdmin["topics"][number]; onSaved: (m
       <td className="py-2 pr-3">
         <input className={`${input} w-full`} placeholder="(giữ tên gốc)" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
         {error && <span className="text-xs text-danger-ink">{error}</span>}
+      </td>
+      <td className="py-2 pr-3">
+        <span className="flex items-center gap-2">
+          <BadgeIconGlyph icon={icon} size={28} />
+          <select className={input} value={icon} onChange={(e) => setIcon(e.target.value as BadgeIcon)} aria-label={`Biểu tượng của ${t.base_name}`}>
+            {BADGE_ICONS.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.name}
+                {i.id === t.default_icon ? " (mặc định)" : ""}
+              </option>
+            ))}
+          </select>
+        </span>
       </td>
       <td className="py-2 pr-3">
         <label className="flex min-h-11 items-center gap-2">
@@ -319,11 +332,12 @@ export function BadgeTopicsAdmin({ player }: { player: string }) {
           ))}
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[36rem] text-left text-sm">
+          <table className="w-full min-w-[48rem] text-left text-sm">
             <thead className="text-muted">
               <tr>
                 <th className="py-1 pr-3">Chủ đề (tên gốc)</th>
                 <th className="py-1 pr-3">Tên trên huy hiệu</th>
+                <th className="py-1 pr-3">Biểu tượng</th>
                 <th className="py-1 pr-3">Ẩn</th>
                 <th />
               </tr>
@@ -332,7 +346,7 @@ export function BadgeTopicsAdmin({ player }: { player: string }) {
               {data.topics
                 .filter((t) => t.source === tab)
                 .map((t) => (
-                  <TopicRow key={`${t.source}:${t.ref}:${t.name}:${t.hidden}`} t={t} onSaved={saved} />
+                  <TopicRow key={`${t.source}:${t.ref}:${t.name}:${t.hidden}:${t.icon}`} t={t} onSaved={saved} />
                 ))}
             </tbody>
           </table>

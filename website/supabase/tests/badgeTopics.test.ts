@@ -288,3 +288,29 @@ describe("051 – tài khoản demo", () => {
     await db.su("update public.profiles set role = 'admin' where id = $1", [admin]);
   });
 });
+
+describe("053 – biểu tượng riêng từng chủ đề", () => {
+  it("danh sách biểu tượng máy chủ khớp BADGE_ICONS; mọi biểu tượng mặc định hợp lệ", async () => {
+    const { BADGE_ICONS } = await import("../../src/lib/badgeApi");
+    const [r] = await db.su<{ a: string[]; m: Record<string, string> }>("select public.badge_icons() a, public.badge_topic_icons() m");
+    expect(r.a).toEqual(BADGE_ICONS.map((i) => i.id));
+    for (const v of Object.values(r.m)) expect(r.a).toContain(v);
+  });
+
+  it("chủ đề có biểu tượng riêng theo mặc định; quản trị đổi / về mặc định; biểu tượng lạ bị chặn", async () => {
+    const A = { id: admin, aal: "aal2" as const };
+    await db.su("delete from public.badge_topic_overrides");
+    const icon = async () => (await mine()).find((t) => t.source === "tag" && t.ref === "bien-bao")?.icon;
+    expect(await icon()).toBe("warning");
+    const drills = (await mine()).filter((t) => t.source === "drill").map((t) => t.icon);
+    expect(new Set(drills).size).toBe(drills.length);
+    const save = (p: Json) => db.as(A, "select public.admin_badge_topic_save($1::jsonb)", [JSON.stringify({ source: "tag", ref: "bien-bao", ...p })]);
+    expect((await save({ icon: "light" })).error).toBeUndefined();
+    expect(await icon()).toBe("light");
+    const adm = await call(A, "select public.admin_badge_topics()");
+    expect(adm.topics.find((t: Json) => t.ref === "bien-bao")).toMatchObject({ icon: "light", default_icon: "warning" });
+    expect((await save({ icon: "<svg>" })).error).toMatch(/badge_invalid:icon/);
+    expect((await save({ icon: null })).error).toBeUndefined();
+    expect(await icon()).toBe("warning");
+  });
+});

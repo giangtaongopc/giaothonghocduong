@@ -19,7 +19,7 @@ import {
   type BadgeTier,
   type ReqKey,
 } from "@/lib/badgeApi";
-import { BadgeShield } from "@/badges/BadgeShield";
+import { BadgeIconGlyph, BadgeShield } from "@/badges/BadgeShield";
 import { AdminHeader } from "./AdminLayout";
 import { BadgeTopicsAdmin } from "./BadgeTopicsAdmin";
 
@@ -255,18 +255,21 @@ export default function AdminBadges() {
             </Field>
             <fieldset className="grid gap-2">
               <legend className="mb-1 text-sm font-bold">Biểu tượng</legend>
-              <div className="flex flex-wrap gap-2">
-                {BADGE_ICONS.map((ic) => (
-                  <button
-                    key={ic.id}
-                    type="button"
-                    onClick={() => set("icon", ic.id as BadgeIcon)}
-                    className={`min-h-10 rounded-full border-2 px-3 text-sm font-bold ${form.icon === ic.id ? "border-ink bg-primary" : "border-line bg-white"}`}
-                  >
-                    {ic.name}
-                  </button>
-                ))}
-              </div>
+              <span className="flex items-center gap-2">
+                <BadgeIconGlyph icon={form.icon} size={28} />
+                <select
+                  className="min-h-11 rounded-xl border border-line bg-white px-3"
+                  value={form.icon}
+                  onChange={(e) => set("icon", e.target.value as BadgeIcon)}
+                  aria-label="Biểu tượng"
+                >
+                  {BADGE_ICONS.map((ic) => (
+                    <option key={ic.id} value={ic.id}>
+                      {ic.name}
+                    </option>
+                  ))}
+                </select>
+              </span>
             </fieldset>
             <fieldset className="grid gap-2">
               <legend className="mb-1 text-sm font-bold">Màu</legend>

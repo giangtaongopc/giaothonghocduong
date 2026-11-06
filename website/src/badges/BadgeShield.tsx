@@ -4,22 +4,88 @@
 // bấm để xem lại.
 // Giảm chuyển động: đứng yên.
 // SECURITY: tên / chữ in bằng phần tử <text> (React tự thoát ký tự) – không chèn HTML.
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { Bike, BookOpen, Crown, Gamepad2, Gem, HardHat, Route, Shield, Signpost, Star, Trophy, type LucideIcon } from "lucide-react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ComponentType } from "react";
+import {
+  ArrowLeftRight,
+  Backpack,
+  BeerOff,
+  Bike,
+  BookOpen,
+  Car,
+  Crosshair,
+  Crown,
+  Eye,
+  FireExtinguisher,
+  Footprints,
+  Gamepad2,
+  Gauge,
+  Gem,
+  HeartHandshake,
+  House,
+  Infinity,
+  ListOrdered,
+  Medal,
+  Motorbike,
+  Puzzle,
+  RotateCw,
+  Route,
+  School,
+  Shield,
+  Signpost,
+  Siren,
+  Split,
+  SquareParking,
+  Star,
+  TrafficCone,
+  TrainFront,
+  TriangleAlert,
+  Trophy,
+  Truck,
+} from "lucide-react";
+import { MotoHelmet, Roundabout, StraightLane, TrafficLight, YieldSign, type IconProps } from "./customIcons";
 import { stepLabel, type BadgeColors, type BadgeIcon } from "@/lib/badgeApi";
 
-const ICONS: Record<BadgeIcon, LucideIcon> = {
+const ICONS: Record<BadgeIcon, ComponentType<IconProps>> = {
   shield: Shield,
   star: Star,
   book: BookOpen,
   road: Route,
-  helmet: HardHat,
+  helmet: MotoHelmet,
   trophy: Trophy,
   diamond: Gem,
   crown: Crown,
   bike: Bike,
   signpost: Signpost,
   gamepad: Gamepad2,
+  motorbike: Motorbike,
+  warning: TriangleAlert,
+  yield: YieldSign,
+  cone: TrafficCone,
+  lanes: ArrowLeftRight,
+  gauge: Gauge,
+  parking: SquareParking,
+  siren: Siren,
+  fire: FireExtinguisher,
+  handshake: HeartHandshake,
+  nodrink: BeerOff,
+  truck: Truck,
+  roundabout: Roundabout,
+  house: House,
+  light: TrafficLight,
+  school: School,
+  train: TrainFront,
+  fork: Split,
+  backpack: Backpack,
+  eye: Eye,
+  target: Crosshair,
+  footprints: Footprints,
+  puzzle: Puzzle,
+  list: ListOrdered,
+  car: Car,
+  straight: StraightLane,
+  circle: RotateCw,
+  eight: Infinity,
+  medal: Medal,
 };
 
 // khiên bo góc: viền ngoài + thân trong (cùng dáng, thu vào ~14 đơn vị); phần dưới đầy đặn để có chỗ cho chữ
@@ -86,6 +152,16 @@ function outline(n: number): { x: number; y: number; len: number; deg: number; n
     // viền chạy theo chiều kim đồng hồ (y hướng xuống) → pháp tuyến ra ngoài = (dy, -dx)
     return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, len, deg: (Math.atan2(dy, dx) * 180) / Math.PI, nx: dy / len, ny: -dx / len };
   });
+}
+
+/** Một biểu tượng huy hiệu đứng riêng (danh sách chọn ở trang quản trị). */
+export function BadgeIconGlyph({ icon, size = 24 }: { icon: BadgeIcon; size?: number }) {
+  const Icon = ICONS[icon] ?? Shield;
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden className="shrink-0">
+      <Icon x={0} y={0} width={24} height={24} color="currentColor" strokeWidth={2} />
+    </svg>
+  );
 }
 
 const OUTER = "M120 6 C146 20 178 26 212 26 Q228 26 228 42 L228 150 C228 222 182 264 120 293 C58 264 12 222 12 150 L12 42 Q12 26 28 26 C62 26 94 20 120 6 Z";

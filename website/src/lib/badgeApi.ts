@@ -2,7 +2,47 @@
 // hạng ở /admin/huy-hieu (quyền "scores" + đăng nhập 2 lớp). Máy chủ kiểm lại mọi trường.
 import { ApiError, client } from "./api";
 
-export type BadgeIcon = "shield" | "star" | "book" | "road" | "diamond" | "crown" | "helmet" | "trophy" | "bike" | "signpost" | "gamepad";
+export type BadgeIcon =
+  | "shield"
+  | "star"
+  | "book"
+  | "road"
+  | "helmet"
+  | "trophy"
+  | "diamond"
+  | "crown"
+  | "bike"
+  | "signpost"
+  | "gamepad"
+  | "motorbike"
+  | "warning"
+  | "yield"
+  | "cone"
+  | "lanes"
+  | "gauge"
+  | "parking"
+  | "siren"
+  | "fire"
+  | "handshake"
+  | "nodrink"
+  | "truck"
+  | "roundabout"
+  | "house"
+  | "light"
+  | "school"
+  | "train"
+  | "fork"
+  | "backpack"
+  | "eye"
+  | "target"
+  | "footprints"
+  | "puzzle"
+  | "list"
+  | "car"
+  | "straight"
+  | "circle"
+  | "eight"
+  | "medal";
 export type ReqKey = "lessons" | "situations" | "sa_pass" | "sa_score" | "topics3";
 export interface BadgeColors {
   base: string;
@@ -53,9 +93,38 @@ export const BADGE_ICONS: { id: BadgeIcon; name: string }[] = [
   { id: "trophy", name: "Cúp" },
   { id: "diamond", name: "Kim cương" },
   { id: "crown", name: "Vương miện" },
-  { id: "bike", name: "Xe máy" },
-  { id: "signpost", name: "Biển báo" },
+  { id: "bike", name: "Xe đạp" },
+  { id: "signpost", name: "Cột biển chỉ dẫn" },
   { id: "gamepad", name: "Trò chơi" },
+  { id: "motorbike", name: "Xe máy" },
+  { id: "warning", name: "Biển cảnh báo" },
+  { id: "yield", name: "Biển nhường đường" },
+  { id: "cone", name: "Cọc tiêu, sa hình" },
+  { id: "lanes", name: "Chuyển làn" },
+  { id: "gauge", name: "Đồng hồ tốc độ" },
+  { id: "parking", name: "Nơi đỗ xe" },
+  { id: "siren", name: "Còi xe ưu tiên" },
+  { id: "fire", name: "Bình chữa cháy" },
+  { id: "handshake", name: "Văn hóa, nhường nhịn" },
+  { id: "nodrink", name: "Không rượu bia" },
+  { id: "truck", name: "Xe tải, xe lớn" },
+  { id: "roundabout", name: "Vòng xoay" },
+  { id: "house", name: "Khu dân cư" },
+  { id: "light", name: "Đèn giao thông" },
+  { id: "school", name: "Trường học" },
+  { id: "train", name: "Tàu hỏa, đường ray" },
+  { id: "fork", name: "Ngã ba" },
+  { id: "backpack", name: "Cặp sách" },
+  { id: "eye", name: "Mắt, quan sát" },
+  { id: "target", name: "Đúng vị trí" },
+  { id: "footprints", name: "Bước chân" },
+  { id: "puzzle", name: "Ghép hình" },
+  { id: "list", name: "Sắp xếp" },
+  { id: "car", name: "Ô tô" },
+  { id: "straight", name: "Đi thẳng giữa hai vạch" },
+  { id: "circle", name: "Vòng tròn" },
+  { id: "eight", name: "Hình số 8" },
+  { id: "medal", name: "Huy chương" },
 ];
 
 export const REQ_LABEL: Record<ReqKey, (n: number) => string> = {
@@ -186,7 +255,16 @@ export interface TopicAdmin {
   families: BadgeFamily[];
   defaults: BadgeFamily[];
   colors: [BadgeColors, BadgeColors, BadgeColors];
-  topics: { source: TopicSource; ref: string; name: string; base_name: string; total: number | null; hidden: boolean }[];
+  topics: {
+    source: TopicSource;
+    ref: string;
+    name: string;
+    base_name: string;
+    total: number | null;
+    hidden: boolean;
+    icon: BadgeIcon;
+    default_icon: BadgeIcon;
+  }[];
 }
 
 /** Đơn vị ngưỡng của từng nhóm (hiện cho quản trị + học sinh). */
@@ -221,7 +299,13 @@ export async function adminBadgeFamilySave(f: Omit<BadgeFamily, "sort" | "topics
   if (error) throw badgeError(error, "Không lưu được nhóm huy hiệu.");
 }
 
-export async function adminBadgeTopicSave(t: { source: TopicSource; ref: string; name: string | null; hidden: boolean }): Promise<void> {
+export async function adminBadgeTopicSave(t: {
+  source: TopicSource;
+  ref: string;
+  name: string | null;
+  hidden: boolean;
+  icon: BadgeIcon | null;
+}): Promise<void> {
   const { error } = await client().rpc("admin_badge_topic_save", { p: t });
   if (error) throw badgeError(error, "Không lưu được chủ đề.");
 }
