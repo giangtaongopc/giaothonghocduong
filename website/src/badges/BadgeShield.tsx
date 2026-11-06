@@ -22,7 +22,7 @@ import {
   Gem,
   HeartHandshake,
   House,
-  Infinity,
+  Infinity as InfinityIcon,
   ListOrdered,
   Medal,
   Motorbike,
@@ -84,7 +84,7 @@ const ICONS: Record<BadgeIcon, ComponentType<IconProps>> = {
   car: Car,
   straight: StraightLane,
   circle: RotateCw,
-  eight: Infinity,
+  eight: InfinityIcon,
   medal: Medal,
 };
 
