@@ -1,0 +1,99 @@
+// THÀNH TÍCH TRÊN TRANG HỒ SƠ (/ho-so): huy hiệu hạng hiện tại (khiên lớn, kéo xoay) + tổng điểm + hạng kế, số huy hiệu chủ
+// đề đã mở / bậc 3, vài huy hiệu chủ đề cao nhất; đường tới /huy-hieu xem đầy đủ. Dữ liệu từ badge_me + badge_topics_me.
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { Award } from "lucide-react";
+import { Spinner } from "@/components/ui";
+import { badgeMe, badgeTopicsMe, stepLabel, type BadgeMe, type TopicBadges } from "@/lib/badgeApi";
+import { BadgeShield } from "./BadgeShield";
+import { topicView } from "./topicView";
+
+const fmt = (n: number) => n.toLocaleString("vi-VN");
+
+export function ProfileBadges() {
+  const [me, setMe] = useState<BadgeMe | null>(null);
+  const [topics, setTopics] = useState<TopicBadges | null>(null);
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    Promise.all([badgeMe(), badgeTopicsMe()])
+      .then(([m, t]) => {
+        if (!alive) return;
+        setMe(m);
+        setTopics(t);
+      })
+      .catch(() => {})
+      .finally(() => alive && setDone(true));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const tier = me?.tier;
+  const got = topics?.topics.filter((t) => t.level > 0) ?? [];
+  const best = [...got].sort((a, b) => b.level - a.level).slice(0, 6);
+
+  return (
+    <section className="card grid gap-4 p-6" aria-labelledby="my-badges">
+      <h2 id="my-badges" className="flex items-center gap-2 text-xl">
+        <Award className="size-6" aria-hidden /> Thành tích của tôi
+      </h2>
+      {!done ? (
+        <Spinner label="Đang tải huy hiệu…" />
+      ) : !me ? (
+        <p className="text-muted">Chưa tải được huy hiệu. Thử tải lại trang.</p>
+      ) : (
+        <>
+          <div className="grid items-center gap-4 sm:grid-cols-[auto_1fr]">
+            <div className="grid justify-items-center px-2 pb-3">
+              {tier ? (
+                <BadgeShield tier={tier} step={tier.step} player={me.name} size={180} />
+              ) : (
+                <p className="max-w-48 rounded-2xl bg-primary-soft p-4 text-center text-sm font-bold">Chưa có hạng – tích đủ điểm để mở huy hiệu đầu tiên!</p>
+              )}
+            </div>
+            <div className="grid content-start gap-1.5">
+              {tier && (
+                <p className="text-2xl font-black">
+                  {tier.name} {stepLabel(tier.step, tier.steps)}
+                </p>
+              )}
+              <p>
+                Điểm tích lũy: <b className="tabular-nums">{fmt(me.total)}</b>
+              </p>
+              {me.next ? (
+                <p className="text-sm text-muted">
+                  Hạng kế: <b className="text-ink">{me.next.name}</b>
+                  {me.next.points_left > 0 && ` – còn ${fmt(me.next.points_left)} điểm`}
+                  {me.next.missing.length > 0 && ` và ${me.next.missing.length} điều kiện`}
+                </p>
+              ) : (
+                tier && <p className="text-sm font-bold text-safe-ink">Đã ở hạng cao nhất!</p>
+              )}
+              {topics && (
+                <p className="text-sm">
+                  Huy hiệu chủ đề: <b>{got.length}</b> / {topics.topics.length} đã mở · <b>{got.filter((t) => t.level === 3).length}</b> đạt bậc 3
+                </p>
+              )}
+            </div>
+          </div>
+          {topics && best.length > 0 && (
+            <ul className="flex flex-wrap justify-center gap-2 sm:justify-start" aria-label="Huy hiệu chủ đề cao nhất">
+              {best.map((t) => {
+                const v = topicView(t, topics.colors);
+                return (
+                  <li key={`${t.source}:${t.ref}`} title={`${t.name} – bậc ${t.level}`}>
+                    <BadgeShield tier={v.tier} step={v.step} player={me.name} size={76} quiet />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <Link to="/huy-hieu" className="justify-self-start font-bold text-info underline underline-offset-4">
+            Xem tất cả huy hiệu →
+          </Link>
+        </>
+      )}
+    </section>
+  );
+}

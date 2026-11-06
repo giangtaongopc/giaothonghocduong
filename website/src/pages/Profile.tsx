@@ -19,6 +19,7 @@ import {
   type BirthYearRequest,
 } from "@/lib/accountApi";
 import { Avatar, AvatarPicker } from "@/lib/avatars";
+import { ProfileBadges } from "@/badges/ProfileBadges";
 import {
   certificateNameSchema,
   classNameSchema,
@@ -51,6 +52,7 @@ export default function Profile() {
       <PageHeader title="Hồ sơ của tôi" intro="Hoàn tất hồ sơ để lưu điểm và lên bảng xếp hạng. Bạn đổi biệt danh, ảnh đại diện hoặc xoá tài khoản được bất cứ lúc nào." />
       <Container className="grid max-w-2xl gap-6 py-10">
         {account && <SaveStatusCard account={account} />}
+        {profile && !needsSetup && <ProfileBadges />}
         {needsSetup ? <SetupForm onDone={refreshProfile} /> : <ProfileForm key={profile!.id} />}
         {profile && account?.birth_year != null && !needsSetup && <BirthYearCard year={account.birth_year} />}
         {account?.needs_parent && profile && account.birth_year != null && <ParentCard account={account} onSent={refreshProfile} />}

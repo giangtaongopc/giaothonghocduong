@@ -264,3 +264,27 @@ describe("049 – quản trị", () => {
     expect(r.error).toBeUndefined();
   });
 });
+
+describe("051 – tài khoản demo", () => {
+  it("chỉ quản trị có trong badge_demo mới thấy đủ huy hiệu; không ghi điểm thật", async () => {
+    await db.su("insert into public.badge_demo (user_id, total) values ($1, 652847), ($2, 652847)", [admin, teacher]);
+    const me = await call({ id: admin, aal: "aal2" }, "select public.badge_me()");
+    expect(me.total).toBe(652847);
+    expect(me.tier.code).toBe("huyen-thoai");
+    expect(me.next).toBeNull();
+    const topics = (await call({ id: admin, aal: "aal2" }, "select public.badge_topics_me()")).topics as Json[];
+    expect(topics.length).toBeGreaterThan(0);
+    expect(topics.every((t) => t.level === 3)).toBe(true);
+    // giáo viên (không phải quản trị) có dòng demo cũng không được
+    const gv = await call({ id: teacher }, "select public.badge_me()");
+    expect(gv.total).toBe(0);
+    expect(gv.tier).toBeNull();
+    // không có điểm thật nào được ghi cho tài khoản demo
+    const [r] = await db.su<{ n: number }>("select count(*)::int n from public.rank_daily where user_id = $1", [admin]);
+    expect(r.n).toBe(0);
+    // 052: quản trị cao nhất cũng được
+    await db.su("update public.profiles set role = 'super_admin' where id = $1", [admin]);
+    expect((await call({ id: admin, aal: "aal2" }, "select public.badge_me()")).tier.code).toBe("huyen-thoai");
+    await db.su("update public.profiles set role = 'admin' where id = $1", [admin]);
+  });
+});
