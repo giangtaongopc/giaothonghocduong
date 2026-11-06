@@ -225,13 +225,9 @@
 .badge3d-back {
   transform: rotateY(180deg) translateZ(calc(var(--thick, 0px) / 2));
 }
-/* các lớp tạo độ dày (cạnh khiên) – thấy được cả hai phía */
+/* thành bên tạo độ dày: dải nhỏ dọc viền khiên, vị trí / góc / màu ghi từ JS */
 .badge3d-edge {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
 }
 .badge3d-float {
   transform-style: preserve-3d;

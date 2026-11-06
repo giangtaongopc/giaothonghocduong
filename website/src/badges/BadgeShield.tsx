@@ -4,7 +4,7 @@
 // bấm để xem lại.
 // Giảm chuyển động: đứng yên.
 // SECURITY: tên / chữ in bằng phần tử <text> (React tự thoát ký tự) – không chèn HTML.
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Bike, BookOpen, Crown, Gamepad2, Gem, HardHat, Route, Shield, Signpost, Star, Trophy, type LucideIcon } from "lucide-react";
 import { stepLabel, type BadgeColors, type BadgeIcon } from "@/lib/badgeApi";
 
@@ -34,6 +34,60 @@ function mixHex(a: string, b: string, t: number): string {
     )
     .join("")}`;
 }
+/** Viền ngoài khiên (đúng các đoạn của OUTER) chia đều thành n đoạn: tâm (x, y), độ dài, góc, pháp tuyến hướng ra ngoài. */
+function outline(n: number): { x: number; y: number; len: number; deg: number; nx: number; ny: number }[] {
+  type P = [number, number];
+  const cub =
+    (a: P, b: P, c: P, d: P) =>
+    (t: number): P => {
+      const u = 1 - t;
+      return [
+        u * u * u * a[0] + 3 * u * u * t * b[0] + 3 * u * t * t * c[0] + t * t * t * d[0],
+        u * u * u * a[1] + 3 * u * u * t * b[1] + 3 * u * t * t * c[1] + t * t * t * d[1],
+      ];
+    };
+  const quad =
+    (a: P, b: P, c: P) =>
+    (t: number): P => {
+      const u = 1 - t;
+      return [u * u * a[0] + 2 * u * t * b[0] + t * t * c[0], u * u * a[1] + 2 * u * t * b[1] + t * t * c[1]];
+    };
+  const line =
+    (a: P, b: P) =>
+    (t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const segs = [
+    cub([120, 6], [146, 20], [178, 26], [212, 26]),
+    quad([212, 26], [228, 26], [228, 42]),
+    line([228, 42], [228, 150]),
+    cub([228, 150], [228, 222], [182, 264], [120, 293]),
+    cub([120, 293], [58, 264], [12, 222], [12, 150]),
+    line([12, 150], [12, 42]),
+    quad([12, 42], [12, 26], [28, 26]),
+    cub([28, 26], [62, 26], [94, 20], [120, 6]),
+  ];
+  const pts: P[] = [];
+  for (const f of segs) for (let i = 0; i < 60; i++) pts.push(f(i / 60));
+  pts.push(pts[0]);
+  const acc = [0];
+  for (let i = 1; i < pts.length; i++) acc.push(acc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const total = acc[acc.length - 1];
+  const at = (d: number): P => {
+    let i = 1;
+    while (i < acc.length - 1 && acc[i] < d) i++;
+    const t = (d - acc[i - 1]) / Math.max(acc[i] - acc[i - 1], 1e-6);
+    return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t];
+  };
+  return Array.from({ length: n }, (_, i) => {
+    const a = at((total * i) / n);
+    const b = at((total * (i + 1)) / n);
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy) || 1;
+    // viền chạy theo chiều kim đồng hồ (y hướng xuống) → pháp tuyến ra ngoài = (dy, -dx)
+    return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, len, deg: (Math.atan2(dy, dx) * 180) / Math.PI, nx: dy / len, ny: -dx / len };
+  });
+}
+
 const OUTER = "M120 6 C146 20 178 26 212 26 Q228 26 228 42 L228 150 C228 222 182 264 120 293 C58 264 12 222 12 150 L12 42 Q12 26 28 26 C62 26 94 20 120 6 Z";
 const INNER = "M120 22 C143 34 172 40 202 40 Q214 40 214 52 L214 150 C214 214 172 250 120 277 C68 250 26 214 26 150 L26 52 Q26 40 38 40 C68 40 97 34 120 22 Z";
 
@@ -438,9 +492,18 @@ export function BadgeShield({
     };
   }, []);
   const c = tier.colors;
-  // độ dày khiên: xếp nhiều lớp hình khiên theo chiều sâu (như cạnh đồng xu), giữa tối – sát hai mặt sáng dần
-  const thick = Math.max(4, Math.round(size * 0.075));
-  const slices = Math.max(6, Math.min(20, Math.round(thick / 0.9)));
+  // độ dày khiên: thành bên liền mạch – các dải nhỏ chạy dọc viền khiên, dựng vuông góc với mặt; sáng / tối theo hướng
+  // của từng đoạn viền so với nguồn sáng phía trên bên trái (như cạnh huy chương kim loại)
+  const thick = Math.max(6, Math.round(size * 0.11));
+  const k = size / 240;
+  const edge = useMemo(
+    () =>
+      outline(size >= 150 ? 96 : 56).map((e) => ({
+        ...e,
+        tone: mixHex(mixHex(c.light, c.base, 0.35), c.dark, Math.min(0.9, Math.max(0.05, 0.5 - (e.nx * -0.45 + e.ny * -0.9) * 0.5))),
+      })),
+    [size, c.light, c.base, c.dark],
+  );
   const label = `Huy hiệu ${tier.name}${stepLabel(step, tier.steps) ? ` ${stepLabel(step, tier.steps)}` : ""} của ${player}: ${tier.cert_text}`;
   return (
     <button
@@ -459,21 +522,23 @@ export function BadgeShield({
       <span key={play} className="badge3d-float absolute inset-0">
         <span ref={layer} className="badge3d-user absolute inset-0">
           <span className="badge3d-card absolute inset-0">
-            {Array.from({ length: slices }, (_, i) => {
-              const k = i / (slices - 1); // 0 = sát mặt sau, 1 = sát mặt trước
-              const mid = 1 - Math.abs(k - 0.5) * 2; // 1 ở giữa cạnh
-              return (
-                <svg
-                  key={i}
-                  viewBox="0 0 240 300"
-                  className="badge3d-edge"
-                  style={{ transform: `translateZ(${((k - 0.5) * thick * 0.98).toFixed(2)}px)` }}
-                  aria-hidden
-                >
-                  <path d={OUTER} fill={mixHex(c.base, c.dark, 0.35 + mid * 0.45)} stroke={c.dark} strokeOpacity=".5" strokeWidth="1" />
-                </svg>
-              );
-            })}
+            {edge.map((e, i) => (
+              <span
+                key={i}
+                className="badge3d-edge"
+                style={{
+                  left: e.x * k,
+                  top: e.y * k,
+                  width: e.len * k + 1,
+                  height: thick,
+                  marginLeft: -(e.len * k + 1) / 2,
+                  marginTop: -thick / 2,
+                  transform: `rotateZ(${e.deg}deg) rotateX(90deg)`,
+                  background: `linear-gradient(${mixHex(c.rim, e.tone, 0.45)}, ${e.tone} 22%, ${mixHex(e.tone, c.dark, 0.35)} 50%, ${e.tone} 78%, ${mixHex(c.rim, e.tone, 0.45)})`,
+                }}
+                aria-hidden
+              />
+            ))}
             <span className="badge3d-face">
               <Face tier={tier} step={step} player={player} ids={ids} />
             </span>
