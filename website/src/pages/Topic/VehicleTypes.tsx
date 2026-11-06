@@ -3,10 +3,11 @@
 // "Ghép biển – ghép xe" (2D / 3D).
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight, Box, CheckCircle2, Image, RotateCcw, Scale, XCircle } from "lucide-react";
+import { ArrowRight, Box, CheckCircle2, Image, RotateCcw, XCircle } from "lucide-react";
+import { LawQuote } from "@/components/LawQuote";
 import { Button, Container, Notice, PageHeader } from "@/components/ui";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
-import { LAW36, type LawKey } from "@/content/law36";
+import type { LawKey } from "@/content/law36";
 import { GROUPS, type RoadVehicle } from "@/content/roadVehicles";
 import { useLearn } from "@/learn/store";
 import { SignIcon } from "@/signs/SignIcon";
@@ -56,23 +57,6 @@ function ModeSwitch({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void 
         </button>
       ))}
     </div>
-  );
-}
-
-function LawQuote({ k }: { k: LawKey }) {
-  const l = LAW36[k];
-  return (
-    <details className="text-sm">
-      <summary className="cursor-pointer font-semibold text-info">
-        <Scale className="mr-1 inline size-4" aria-hidden />
-        Luật Trật tự, an toàn giao thông đường bộ 36/2024/QH15 – {l.article}, {l.clause}
-      </summary>
-      <blockquote className="mt-1 grid gap-0.5 border-l-4 border-primary pl-2 italic text-muted">
-        {l.lines.map((x) => (
-          <span key={x}>“{x}”</span>
-        ))}
-      </blockquote>
-    </details>
   );
 }
 

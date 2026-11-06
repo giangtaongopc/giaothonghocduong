@@ -14,6 +14,7 @@ const LabelCheck = lazy(() => import("@/helmet/LabelCheck").then((m) => ({ defau
 const VehicleExplorer = lazy(() => import("@/pages/Topic/Vehicles").then((m) => ({ default: m.VehicleExplorer })));
 const SignVehicleGame = lazy(() => import("@/pages/Topic/VehicleTypes").then((m) => ({ default: m.SignVehicleGame })));
 const YieldQuiz = lazy(() => import("@/pages/Yield/YieldPractice").then((m) => ({ default: m.YieldQuiz })));
+const LaneDrill = lazy(() => import("@/components/LaneDrill").then((m) => ({ default: m.LaneDrill })));
 const BlindSpotExplorer = lazy(() => import("@/components/BlindSpotExplorer").then((m) => ({ default: m.BlindSpotExplorer })));
 
 const PRACTICE: Record<PracticeKind, { title: string; hint: string; to: string; more: string; view: () => ReactNode }> = {
@@ -58,6 +59,13 @@ const PRACTICE: Record<PracticeKind, { title: string; hint: string; to: string; 
     to: "/nhuong-duong",
     more: "Luyện thêm / xếp hạng",
     view: () => <YieldQuiz />,
+  },
+  lanes: {
+    title: "Chọn làn, chuyển làn đúng luật",
+    hint: "Bấm vào làn xe của em phải đi, rồi chọn những việc phải làm khi chuyển làn. Mỗi câu có trích luật để xem lại.",
+    to: "/chuyen-de/nhan-biet-xe",
+    more: "Xe nào là xe thô sơ?",
+    view: () => <LaneDrill />,
   },
   "blind-spot": {
     title: "Vùng mù của 6 loại xe lớn",

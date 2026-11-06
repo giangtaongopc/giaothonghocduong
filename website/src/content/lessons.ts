@@ -245,6 +245,7 @@ export const LESSONS: Lesson[] = [
       },
     ],
     situations: ["nt-dan-hang-ngang", "kd-xe-do-chiem", "kd-nguoc-chieu"],
+    practice: ["lanes"],
     sources: [LUAT_TTATGT],
   },
   {
