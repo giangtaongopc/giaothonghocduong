@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Html, Lightformer, Line, OrbitControls, Outlines, PerspectiveCamera } from "@react-three/drei";
 import * as THREE from "three";
+import { focusState, useFocusFade } from "./focus";
 
 export const INK = "#3B3340";
 export type V3 = [number, number, number];
@@ -104,8 +105,20 @@ export interface ExplodePart {
   node: ReactNode;
 }
 
-function PartGroup({ part, explode, picked, onPick }: { part: ExplodePart; explode: { current: number }; picked: boolean; onPick: (id: string) => void }) {
+function PartGroup({
+  part,
+  explode,
+  picked,
+  onPick,
+}: {
+  part: ExplodePart;
+  explode: { current: number };
+  picked: string | null;
+  onPick: (id: string) => void;
+}) {
   const ref = useRef<THREE.Group>(null);
+  // chọn một bộ phận → các bộ phận khác mờ đi, bộ phận này sáng nhấp nháy
+  useFocusFade(ref, focusState(part.id, picked));
   useFrame(() => ref.current?.position.set(part.off[0] * explode.current, part.off[1] * explode.current, part.off[2] * explode.current));
   return (
     <group
@@ -121,7 +134,7 @@ function PartGroup({ part, explode, picked, onPick }: { part: ExplodePart; explo
       onPointerOut={() => (document.body.style.cursor = "")}
     >
       {part.node}
-      {picked && (
+      {picked === part.id && (
         <mesh position={part.anchor}>
           <sphereGeometry args={[0.09, 16, 12]} />
           <meshBasicMaterial color="#FFC20E" />
@@ -140,16 +153,17 @@ export function ExplodeModel({
   parts: readonly ExplodePart[];
   exploded: boolean;
   picked: string | null;
-  onPick: (id: string) => void;
+  /** null = bỏ chọn (bấm ra chỗ trống). */
+  onPick: (id: string | null) => void;
 }) {
   const explode = useRef(0);
   useFrame((_, dt) => {
     explode.current = THREE.MathUtils.damp(explode.current, exploded ? 1 : 0, 4.5, dt);
   });
   return (
-    <group>
+    <group onPointerMissed={() => onPick(null)}>
       {parts.map((p) => (
-        <PartGroup key={p.id} part={p} explode={explode} picked={picked === p.id} onPick={onPick} />
+        <PartGroup key={p.id} part={p} explode={explode} picked={picked} onPick={onPick} />
       ))}
       {exploded &&
         parts.map((p) => {
@@ -165,7 +179,7 @@ export function ExplodeModel({
                 <button
                   type="button"
                   onClick={() => onPick(p.id)}
-                  className={`whitespace-nowrap rounded-full border-2 px-2 py-0.5 text-xs font-bold shadow-card ${picked === p.id ? "border-ink bg-primary" : "border-ink/70 bg-white"}`}
+                  className={`whitespace-nowrap rounded-full border-2 px-2 py-0.5 text-xs font-bold shadow-card transition-opacity ${picked === p.id ? "border-ink bg-primary" : "border-ink/70 bg-white"} ${picked && picked !== p.id ? "opacity-40" : ""}`}
                 >
                   {p.name}
                 </button>

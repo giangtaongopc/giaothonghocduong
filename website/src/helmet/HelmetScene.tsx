@@ -8,9 +8,9 @@ import { ContactShadows, Environment, Html, Lightformer, Line, OrbitControls, Pe
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { HELMET_PARTS, PARTS_OF, type HelmetPart, type HelmetType } from "@/content/helmet";
+import { focusState, useFocusFade } from "@/explode/focus";
 
 const INK = "#3B3340";
-const HILITE = "#5A3A00"; // phát sáng nhẹ khi bộ phận đang được chọn
 type V3 = [number, number, number];
 const P = Math.PI;
 
@@ -238,9 +238,23 @@ const EXPLODE: Record<HelmetPart, { off: V3; anchor: V3; lbl: V3 }> = {
   cam: { off: [0.2, -1.65, 0.8], anchor: [0.5, -0.72, 1.05], lbl: [1.3, 0.05, 0] },
 };
 
-function Part({ id, explode, onPick, children }: { id: HelmetPart; explode: { current: number }; onPick: (p: HelmetPart) => void; children: ReactNode }) {
+function Part({
+  id,
+  explode,
+  picked,
+  onPick,
+  children,
+}: {
+  id: HelmetPart;
+  explode: { current: number };
+  picked: HelmetPart | null;
+  onPick: (p: HelmetPart) => void;
+  children: ReactNode;
+}) {
   const ref = useRef<THREE.Group>(null);
   const o = EXPLODE[id].off;
+  // chọn một bộ phận → các bộ phận khác mờ đi, bộ phận này sáng nhấp nháy
+  useFocusFade(ref, focusState(id, picked));
   useFrame(() => ref.current?.position.set(o[0] * explode.current, o[1] * explode.current, o[2] * explode.current));
   return (
     <group
@@ -264,7 +278,8 @@ export interface HelmetViewProps {
   unbuckled: boolean;
   color: string;
   picked: HelmetPart | null;
-  onPick: (p: HelmetPart) => void;
+  /** null = bỏ chọn (bấm ra chỗ trống). */
+  onPick: (p: HelmetPart | null) => void;
 }
 
 export function HelmetModel({ type, exploded, cut, unbuckled, color, picked, onPick }: HelmetViewProps) {
@@ -272,7 +287,6 @@ export function HelmetModel({ type, exploded, cut, unbuckled, color, picked, onP
   const edge = EDGES[type];
   const parts = PARTS_OF[type];
   const has = (p: HelmetPart) => parts.includes(p);
-  const glow = (p: HelmetPart) => (picked === p ? HILITE : "#000000");
   const explode = useRef(0);
   const slide = useRef(0);
   const male = useRef<THREE.Group>(null);
@@ -333,17 +347,17 @@ export function HelmetModel({ type, exploded, cut, unbuckled, color, picked, onP
   }, [edge, type, cut]);
 
   return (
-    <group>
-      <Part id="vo" explode={explode} onPick={onPick}>
+    <group onPointerMissed={() => onPick(null)}>
+      <Part id="vo" explode={explode} picked={picked} onPick={onPick}>
         <mesh geometry={geo.shell}>
-          <meshPhysicalMaterial color={color} roughness={0.32} clearcoat={1} clearcoatRoughness={0.08} side={THREE.DoubleSide} emissive={glow("vo")} />
+          <meshPhysicalMaterial color={color} roughness={0.32} clearcoat={1} clearcoatRoughness={0.08} side={THREE.DoubleSide} />
         </mesh>
         <mesh geometry={geo.rim}>
-          <meshStandardMaterial color="#1E1E22" roughness={0.6} emissive={glow("vo")} />
+          <meshStandardMaterial color="#1E1E22" roughness={0.6} />
         </mesh>
       </Part>
       {has("thong-gio") && (
-        <Part id="thong-gio" explode={explode} onPick={onPick}>
+        <Part id="thong-gio" explode={explode} picked={picked} onPick={onPick}>
           {[-0.3, 0, 0.3].map((f) => {
             if (cut && f > 0.01) return null;
             const p = pt(0.2 * P, f, 1.004);
@@ -352,46 +366,46 @@ export function HelmetModel({ type, exploded, cut, unbuckled, color, picked, onP
             return (
               <mesh key={f} position={p} quaternion={q} scale={[1, 3.4, 1]}>
                 <sphereGeometry args={[0.045, 16, 10]} />
-                <meshStandardMaterial color="#1E1E22" roughness={0.5} emissive={glow("thong-gio")} />
+                <meshStandardMaterial color="#1E1E22" roughness={0.5} />
               </mesh>
             );
           })}
         </Part>
       )}
       {has("tem-cr") && (
-        <Part id="tem-cr" explode={explode} onPick={onPick}>
+        <Part id="tem-cr" explode={explode} picked={picked} onPick={onPick}>
           <mesh position={pt(0.6 * P, P, 1.008)} rotation={[0.2, P, 0]}>
             <planeGeometry args={[0.34, 0.21]} />
-            <meshStandardMaterial map={tex.cr} roughness={0.5} emissive={glow("tem-cr")} side={THREE.DoubleSide} />
+            <meshStandardMaterial map={tex.cr} roughness={0.5} side={THREE.DoubleSide} />
           </mesh>
         </Part>
       )}
-      <Part id="dem" explode={explode} onPick={onPick}>
+      <Part id="dem" explode={explode} picked={picked} onPick={onPick}>
         <mesh geometry={geo.eps}>
-          <meshStandardMaterial map={tex.eps} roughness={0.95} side={THREE.DoubleSide} emissive={glow("dem")} />
+          <meshStandardMaterial map={tex.eps} roughness={0.95} side={THREE.DoubleSide} />
         </mesh>
       </Part>
-      <Part id="lot" explode={explode} onPick={onPick}>
+      <Part id="lot" explode={explode} picked={picked} onPick={onPick}>
         <mesh geometry={geo.liner}>
-          <meshStandardMaterial map={tex.fabric} roughness={1} side={THREE.DoubleSide} emissive={glow("lot")} />
+          <meshStandardMaterial map={tex.fabric} roughness={1} side={THREE.DoubleSide} />
         </mesh>
       </Part>
-      <Part id="quai" explode={explode} onPick={onPick}>
+      <Part id="quai" explode={explode} picked={picked} onPick={onPick}>
         <mesh geometry={geo.strapL}>
-          <meshStandardMaterial color="#20232B" roughness={0.85} emissive={glow("quai")} />
+          <meshStandardMaterial color="#20232B" roughness={0.85} />
         </mesh>
         {!cut && (
           <mesh geometry={geo.strapR}>
-            <meshStandardMaterial color="#20232B" roughness={0.85} emissive={glow("quai")} />
+            <meshStandardMaterial color="#20232B" roughness={0.85} />
           </mesh>
         )}
       </Part>
-      <Part id="khoa" explode={explode} onPick={onPick}>
+      <Part id="khoa" explode={explode} picked={picked} onPick={onPick}>
         <group position={[-0.04, -1.03, 0.64]} rotation={[0.35, 0.25, 0.08]}>
           {/* nửa cái (ổ khóa, nút bấm đỏ) – gắn dây bên trái */}
           <mesh position={[-0.1, 0, 0]}>
             <boxGeometry args={[0.2, 0.11, 0.06]} />
-            <meshStandardMaterial color="#26282E" roughness={0.45} emissive={glow("khoa")} />
+            <meshStandardMaterial color="#26282E" roughness={0.45} />
           </mesh>
           <mesh position={[-0.12, 0, 0.032]}>
             <boxGeometry args={[0.07, 0.06, 0.012]} />
@@ -401,56 +415,47 @@ export function HelmetModel({ type, exploded, cut, unbuckled, color, picked, onP
           <group ref={male}>
             <mesh position={[0.06, 0, 0]}>
               <boxGeometry args={[0.13, 0.08, 0.035]} />
-              <meshStandardMaterial color="#3A3D45" roughness={0.45} emissive={glow("khoa")} />
+              <meshStandardMaterial color="#3A3D45" roughness={0.45} />
             </mesh>
             {[0.028, -0.028, 0].map((y) => (
               <mesh key={y} position={[-0.04, y, 0]}>
                 <boxGeometry args={[0.1, 0.016, 0.028]} />
-                <meshStandardMaterial color="#3A3D45" roughness={0.45} emissive={glow("khoa")} />
+                <meshStandardMaterial color="#3A3D45" roughness={0.45} />
               </mesh>
             ))}
             <mesh position={[0.15, 0, 0]}>
               <boxGeometry args={[0.05, 0.11, 0.03]} />
-              <meshStandardMaterial color="#3A3D45" roughness={0.45} emissive={glow("khoa")} />
+              <meshStandardMaterial color="#3A3D45" roughness={0.45} />
             </mesh>
           </group>
         </group>
       </Part>
       {has("luoi-trai") && (
-        <Part id="luoi-trai" explode={explode} onPick={onPick}>
+        <Part id="luoi-trai" explode={explode} picked={picked} onPick={onPick}>
           <mesh geometry={geo.peak}>
-            <meshPhysicalMaterial color="#2B2E36" roughness={0.25} clearcoat={1} side={THREE.DoubleSide} emissive={glow("luoi-trai")} />
+            <meshPhysicalMaterial color="#2B2E36" roughness={0.25} clearcoat={1} side={THREE.DoubleSide} />
           </mesh>
         </Part>
       )}
       {has("kinh") && (
-        <Part id="kinh" explode={explode} onPick={onPick}>
+        <Part id="kinh" explode={explode} picked={picked} onPick={onPick}>
           <mesh geometry={geo.visor} renderOrder={2}>
-            <meshPhysicalMaterial
-              color="#BFD7E6"
-              roughness={0.05}
-              transparent
-              opacity={0.38}
-              clearcoat={1}
-              side={THREE.DoubleSide}
-              emissive={glow("kinh")}
-              depthWrite={false}
-            />
+            <meshPhysicalMaterial color="#BFD7E6" roughness={0.05} transparent opacity={0.38} clearcoat={1} side={THREE.DoubleSide} depthWrite={false} />
           </mesh>
           {[-1, 1].map((sgn) =>
             cut && sgn > 0 ? null : (
               <mesh key={sgn} position={pt(0.43 * P, sgn * 1.32, 1.07)} rotation={[0, 0, (sgn * P) / 2]}>
                 <cylinderGeometry args={[0.085, 0.085, 0.04, 28]} />
-                <meshPhysicalMaterial color="#2B2E36" roughness={0.3} clearcoat={1} emissive={glow("kinh")} />
+                <meshPhysicalMaterial color="#2B2E36" roughness={0.3} clearcoat={1} />
               </mesh>
             ),
           )}
         </Part>
       )}
       {has("cam") && (
-        <Part id="cam" explode={explode} onPick={onPick}>
+        <Part id="cam" explode={explode} picked={picked} onPick={onPick}>
           <mesh geometry={geo.chin}>
-            <meshPhysicalMaterial color={color} roughness={0.32} clearcoat={1} clearcoatRoughness={0.08} side={THREE.DoubleSide} emissive={glow("cam")} />
+            <meshPhysicalMaterial color={color} roughness={0.32} clearcoat={1} clearcoatRoughness={0.08} side={THREE.DoubleSide} />
           </mesh>
         </Part>
       )}
@@ -470,7 +475,7 @@ export function HelmetModel({ type, exploded, cut, unbuckled, color, picked, onP
                 <button
                   type="button"
                   onClick={() => onPick(p)}
-                  className={`whitespace-nowrap rounded-full border-2 px-2 py-0.5 text-xs font-bold shadow-card ${picked === p ? "border-ink bg-primary" : "border-ink/70 bg-white"}`}
+                  className={`whitespace-nowrap rounded-full border-2 px-2 py-0.5 text-xs font-bold shadow-card transition-opacity ${picked === p ? "border-ink bg-primary" : "border-ink/70 bg-white"} ${picked && picked !== p ? "opacity-40" : ""}`}
                 >
                   {HELMET_PARTS[p].name}
                 </button>

@@ -72,6 +72,8 @@ export function HelmetExplorer() {
   const [picked, setPicked] = useState<HelmetPart | null>(null);
   const t = HELMET_TYPES.find((x) => x.id === type)!;
   const part = picked && PARTS_OF[type].includes(picked) ? picked : null;
+  // bấm lại bộ phận đang chọn (hoặc bấm ra chỗ trống) → bỏ chọn, mọi bộ phận hiện rõ lại
+  const pick = (p: HelmetPart | null) => setPicked((cur) => (p === cur ? null : p));
   const fallback = (
     <div className="grid h-full place-items-center rounded-2xl bg-cream p-4 text-center text-muted">
       Máy chưa hiển thị được 3D. Các bộ phận chính của mũ:{" "}
@@ -103,7 +105,7 @@ export function HelmetExplorer() {
           className="h-[420px] overflow-hidden rounded-2xl border border-line bg-[#FFF8E7] md:h-[520px]"
           allowShadows={false}
         >
-          <HelmetStage type={type} exploded={exploded} cut={cut} unbuckled={unbuckled} color={color} picked={part} onPick={setPicked} />
+          <HelmetStage type={type} exploded={exploded} cut={cut} unbuckled={unbuckled} color={color} picked={part} onPick={pick} />
         </SafeCanvas>
         <div className="flex flex-wrap gap-2">
           <button onClick={() => setExploded((v) => !v)} className="min-h-11 rounded-full border-2 border-ink bg-primary px-4 font-bold">
@@ -138,7 +140,22 @@ export function HelmetExplorer() {
               />
             ))}
           </div>
-          <p className="w-full text-xs text-muted">Kéo để xoay · cuộn / chụm hai ngón để phóng to · bấm vào bộ phận để xem định nghĩa</p>
+          <p className="w-full text-xs text-muted">
+            Kéo để xoay · cuộn / chụm hai ngón để phóng to · bấm vào bộ phận (trên mũ hoặc ở danh sách dưới) để làm nổi bật và xem định nghĩa; bấm ra chỗ trống
+            để bỏ chọn
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Chọn bộ phận để làm nổi bật">
+          {PARTS_OF[type].map((p) => (
+            <button
+              key={p}
+              aria-pressed={part === p}
+              onClick={() => pick(p)}
+              className={`min-h-10 rounded-full border-2 px-3 text-sm font-bold ${part === p ? "border-ink bg-primary" : "border-line bg-white"}`}
+            >
+              {HELMET_PARTS[p].name}
+            </button>
+          ))}
         </div>
       </div>
       <div className="grid content-start gap-3">

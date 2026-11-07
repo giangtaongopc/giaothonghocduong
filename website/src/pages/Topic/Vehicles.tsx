@@ -74,7 +74,7 @@ export function VehicleExplorer({ initial = "xe-dap" }: { initial?: VehicleId })
             allowShadows={false}
           >
             <ExplodeStage key={v.id} camera={v.camera} target={v.target} exploded={exploded} explodedCamera={v.explodedCamera} realistic={v.realistic}>
-              <ExplodeModel parts={v.parts} exploded={exploded} picked={picked} onPick={setPicked} />
+              <ExplodeModel parts={v.parts} exploded={exploded} picked={picked} onPick={(id) => setPicked((cur) => (id === cur ? null : id))} />
             </ExplodeStage>
           </SafeCanvas>
           <div className="flex flex-wrap items-center gap-2">
@@ -82,7 +82,9 @@ export function VehicleExplorer({ initial = "xe-dap" }: { initial?: VehicleId })
               <Boxes className="mr-1 inline size-5" aria-hidden />
               {exploded ? "Ghép lại" : "Bóc tách"}
             </button>
-            <p className="text-xs text-muted">Kéo để xoay · cuộn / chụm hai ngón để phóng to · bấm vào bộ phận để xem</p>
+            <p className="text-xs text-muted">
+              Kéo để xoay · cuộn / chụm hai ngón để phóng to · bấm vào bộ phận để làm nổi bật và xem · bấm ra chỗ trống để bỏ chọn
+            </p>
           </div>
         </div>
         <div className="grid content-start gap-3">
