@@ -244,7 +244,7 @@ export function LaneDrill() {
           )}
           {!locked ? (
             <Button className="justify-self-start" disabled={r.kind === "place" ? pick === null : checks.length === 0} onClick={confirm}>
-              Chốt
+              Xác nhận
             </Button>
           ) : (
             <div className="grid gap-2" aria-live="polite">

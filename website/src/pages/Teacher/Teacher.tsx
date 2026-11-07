@@ -187,7 +187,7 @@ function LessonPlans() {
             <li><strong>Khởi động (3 phút):</strong> “Em đã bao giờ dừng đèn đỏ ngay cạnh một xe container chưa?”</li>
             <li><strong>Xem (5 phút):</strong> chiếu trang <Link to="/chuyen-de/diem-mu" className="underline underline-offset-4">Điểm mù là gì?</Link>, cuộn từng vùng mù.</li>
             <li><strong>Chơi cùng lớp (5 phút):</strong> mở màn “Đặt đúng vị trí” ở chế độ 2D, cả lớp giơ tay chọn vị trí rồi bấm xem kết quả.</li>
-            <li><strong>Chốt (2 phút):</strong> đọc to câu “Nếu không thấy tài xế qua gương, tài xế cũng không thấy mình”.</li>
+            <li><strong>Tổng kết (2 phút):</strong> đọc to câu “Nếu không thấy tài xế qua gương, tài xế cũng không thấy mình”.</li>
           </ol>
         </article>
         <article className="card p-6">

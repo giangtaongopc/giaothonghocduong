@@ -298,7 +298,7 @@ export default function Projector() {
           <div className="min-w-0">
             <p className="text-[1.6cqw] font-bold text-muted">
               {STATUS_TEXT[room.status] ?? room.status}
-              {finished ? (room.finalized ? " · Kết quả đã chốt" : " · Kết quả tạm") : ""}
+              {finished ? (room.finalized ? " · Kết quả đã xác nhận" : " · Kết quả tạm") : ""}
             </p>
             <h1 className="truncate text-[3.6cqw] leading-tight">{room.title}</h1>
           </div>

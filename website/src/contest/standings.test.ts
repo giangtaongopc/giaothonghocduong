@@ -33,7 +33,7 @@ describe("kết quả trận – Excel", () => {
     expect(sh[1].rows[0]).toEqual(["Đội Cam", "Phần 1", "CT-KQ-12A1-01", "Nguyễn Văn Một", "12A1", "Bạn 1", 90, 1, 5]);
     expect(sh[2].rows[0].slice(2, 5)).toEqual(["Câu phụ", 1, "Đúng"]);
     expect(sh[3].rows.map((r) => [r[2], r[6]])).toEqual([["Câu khó", 100], ["Câu dễ", 0]]);
-    expect(sh[4].rows.find((r) => r[0] === "Mã băm SHA-256 của bản chốt")?.[1]).toBe("a".repeat(64));
+    expect(sh[4].rows.find((r) => r[0] === "Mã băm SHA-256 của bản đã xác nhận")?.[1]).toBe("a".repeat(64));
   });
 
   it("file .xlsx nhiều trang tính: đủ phần của từng trang, tên trang hợp lệ", () => {

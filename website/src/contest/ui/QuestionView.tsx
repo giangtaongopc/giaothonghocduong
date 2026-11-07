@@ -260,7 +260,7 @@ function OrderInput({ view, onAnswer, sendState }: { view: RoundView; onAnswer?:
       </ol>
       {!locked && (
         <button type="button" onClick={() => onAnswer?.({ order })} className="min-h-14 rounded-full bg-ink px-6 text-lg font-bold text-white">
-          Chốt thứ tự
+          Xác nhận thứ tự
         </button>
       )}
     </div>
@@ -328,7 +328,7 @@ function MatchInput({ view, onAnswer, sendState }: { view: RoundView; onAnswer?:
           onClick={() => onAnswer?.({ pairs })}
           className="min-h-14 rounded-full bg-ink px-6 text-lg font-bold text-white disabled:opacity-40"
         >
-          Chốt cách ghép
+          Xác nhận cách ghép
         </button>
       )}
     </div>

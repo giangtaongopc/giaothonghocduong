@@ -75,10 +75,10 @@ export function ResultsPanel({ id, status, currentPart, onChanged }: { id: strin
         </h2>
         {s.finalized ? (
           <Badge tone="safe">
-            <Lock className="size-4" aria-hidden /> Đã chốt
+            <Lock className="size-4" aria-hidden /> Đã xác nhận
           </Badge>
         ) : finished ? (
-          <Badge tone="warn">Chưa chốt</Badge>
+          <Badge tone="warn">Chưa xác nhận</Badge>
         ) : null}
       </div>
       {msg && <Notice tone="info">{msg}</Notice>}
@@ -136,7 +136,7 @@ export function ResultsPanel({ id, status, currentPart, onChanged }: { id: strin
       {finished && !s.finalized && tied.length >= 2 && (
         <Notice tone="warn">
           {tied.map((x) => x.name).join(", ")} đang bằng cả điểm lẫn thời gian.{" "}
-          {s.tiebreak_left > 0 ? `Còn ${s.tiebreak_left} câu hỏi phụ trong bộ đề.` : "Bộ đề hết câu hỏi phụ – có thể chốt kết quả đồng hạng."}
+          {s.tiebreak_left > 0 ? `Còn ${s.tiebreak_left} câu hỏi phụ trong bộ đề.` : "Bộ đề hết câu hỏi phụ – có thể xác nhận kết quả đồng hạng."}
         </Notice>
       )}
 
@@ -158,11 +158,11 @@ export function ResultsPanel({ id, status, currentPart, onChanged }: { id: strin
             disabled={busy}
             onClick={() =>
               window.confirm(
-                `CHỐT KẾT QUẢ? Sau khi chốt KHÔNG sửa được nữa (không cho làm lại câu, không câu hỏi phụ).${tied.length >= 2 ? " Lưu ý: vẫn còn đội đồng hạng." : ""}`,
-              ) && void act(() => finalizeResults(id), "Đã chốt kết quả.")
+                `XÁC NHẬN KẾT QUẢ? Sau khi xác nhận KHÔNG sửa được nữa (không cho làm lại câu, không câu hỏi phụ).${tied.length >= 2 ? " Lưu ý: vẫn còn đội đồng hạng." : ""}`,
+              ) && void act(() => finalizeResults(id), "Đã xác nhận kết quả.")
             }
           >
-            <Lock className="size-5" aria-hidden /> Chốt kết quả
+            <Lock className="size-5" aria-hidden /> Xác nhận kết quả
           </Button>
         )}
         <Button variant="secondary" disabled={busy} onClick={() => void excel()}>
@@ -173,7 +173,7 @@ export function ResultsPanel({ id, status, currentPart, onChanged }: { id: strin
       {s.finalized && (
         <div className="grid gap-1 rounded-2xl bg-cream/60 p-4 text-sm">
           <p>
-            Chốt lúc <b>{new Date(s.finalized.at).toLocaleString("vi-VN")}</b>. Mã băm SHA-256 của bản chốt (ghi vào biên bản để đối chiếu sau này):
+            Xác nhận lúc <b>{new Date(s.finalized.at).toLocaleString("vi-VN")}</b>. Mã băm SHA-256 của bản đã xác nhận (ghi vào biên bản để đối chiếu sau này):
           </p>
           <p className="font-mono text-xs break-all">{s.finalized.sha256}</p>
         </div>

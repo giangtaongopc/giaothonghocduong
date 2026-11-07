@@ -46,10 +46,10 @@ const MESSAGES: [string, string, string][] = [
   ["contest_skipped", "invalid", "Bạn được bỏ qua ở phần này."],
   ["contest_wrong_mode", "invalid", "Thao tác này không dùng cho loại phòng này."],
   ["contest_not_finished", "invalid", "Trận chưa kết thúc – bấm “Kết thúc trận” trước."],
-  ["contest_room_finalized", "locked", "Kết quả đã chốt – không sửa được nữa."],
+  ["contest_room_finalized", "locked", "Kết quả đã xác nhận – không sửa được nữa."],
   ["contest_no_tie", "invalid", "Không còn đội nào bằng hạng – không cần câu hỏi phụ."],
   ["contest_tiebreak_running", "invalid", "Đang câu hỏi phụ – bấm “Xong câu hỏi phụ” để tính lại xếp hạng."],
-  ["contest_no_tiebreak_item", "invalid", "Bộ đề hết câu hỏi phụ – thêm câu phụ vào bộ đề cho trận sau, hoặc chốt kết quả đồng hạng."],
+  ["contest_no_tiebreak_item", "invalid", "Bộ đề hết câu hỏi phụ – thêm câu phụ vào bộ đề cho trận sau, hoặc xác nhận kết quả đồng hạng."],
 ];
 
 function roomsError(error: { message: string; code?: string }): ApiError {

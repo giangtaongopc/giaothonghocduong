@@ -172,10 +172,10 @@ function Quiz({ questions, onFinish }: { questions: readonly SignQuestion[]; onF
           {!pick &&
             (trial ? (
               <Button onClick={() => choose(trial)}>
-                <CheckCircle2 className="size-5" aria-hidden /> Chốt biển này
+                <CheckCircle2 className="size-5" aria-hidden /> Xác nhận biển này
               </Button>
             ) : (
-              <p className="text-sm text-muted">Bấm một biển để gắn thử lên trụ trong tranh, ưng rồi bấm “Chốt”.</p>
+              <p className="text-sm text-muted">Bấm một biển để gắn thử lên trụ trong tranh, ưng rồi bấm “Xác nhận”.</p>
             ))}
           {pick && (
             <div

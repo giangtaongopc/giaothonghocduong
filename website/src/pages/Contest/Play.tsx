@@ -272,7 +272,7 @@ function Finished({ st, device }: { st: MyState; device: string }) {
         <p>
           Điểm của bạn: <b>{st.score?.me ?? 0}</b> · Điểm đội: <b>{st.score?.team ?? 0}</b>
         </p>
-        <p className="text-sm font-bold text-muted">{finalized ? "Kết quả đã chốt." : "Kết quả tạm – chờ thầy cô chốt."}</p>
+        <p className="text-sm font-bold text-muted">{finalized ? "Kết quả đã xác nhận." : "Kết quả tạm – chờ thầy cô xác nhận."}</p>
       </div>
       {rows && rows.length > 0 && (
         <ol className="grid gap-2 text-left">

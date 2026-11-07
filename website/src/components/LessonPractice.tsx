@@ -20,7 +20,7 @@ const BlindSpotExplorer = lazy(() => import("@/components/BlindSpotExplorer").th
 const PRACTICE: Record<PracticeKind, { title: string; hint: string; to: string; more: string; view: () => ReactNode }> = {
   "sign-vehicle": {
     title: "Ghép biển – ghép xe",
-    hint: "Biển này cấm xe nào? Xe này bị biển nào cấm? Bấm thử từng phương án, thấy đúng thì bấm Chốt.",
+    hint: "Biển này cấm xe nào? Xe này bị biển nào cấm? Bấm thử từng phương án, thấy đúng thì bấm Xác nhận.",
     to: "/chuyen-de/nhan-biet-xe#ghep",
     more: "Xem 17 loại xe 3D",
     view: () => <SignVehicleGame mode="2d" />,

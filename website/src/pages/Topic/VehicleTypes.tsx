@@ -183,7 +183,7 @@ export function SignVehicleGame({ mode = "3d" }: { mode?: Mode }) {
             <Viewer key={`${shownVehicle.id}-${mode}`} v={shownVehicle} mode={mode} className="h-[300px] md:h-[360px]" />
           ) : (
             q.kind === "sign-to-vehicle" && (
-              <p className="rounded-2xl bg-cream p-4 text-sm text-muted">Bấm một xe bên phải để xem thử {mode === "3d" ? "3D" : "2D"}, rồi bấm “Chốt”.</p>
+              <p className="rounded-2xl bg-cream p-4 text-sm text-muted">Bấm một xe bên phải để xem thử {mode === "3d" ? "3D" : "2D"}, rồi bấm “Xác nhận”.</p>
             )
           )}
         </div>
@@ -225,7 +225,7 @@ export function SignVehicleGame({ mode = "3d" }: { mode?: Mode }) {
           </div>
           {!pick && trial && (
             <Button onClick={() => choose(trial)}>
-              <CheckCircle2 className="size-5" aria-hidden /> Chốt
+              <CheckCircle2 className="size-5" aria-hidden /> Xác nhận
             </Button>
           )}
           {pick && (
@@ -380,7 +380,9 @@ export default function VehicleTypes() {
             <h2 className="text-2xl">🧩 Ghép biển – ghép xe</h2>
             <ModeSwitch mode={mode} setMode={setMode} />
           </div>
-          <p className="text-sm text-muted">Biển cấm loại xe nào? Xe nào bị biển này cấm? Đèn nhấp nháy màu gì là xe nào? Bấm chọn để xem thử, rồi “Chốt”.</p>
+          <p className="text-sm text-muted">
+            Biển cấm loại xe nào? Xe nào bị biển này cấm? Đèn nhấp nháy màu gì là xe nào? Bấm chọn để xem thử, rồi “Xác nhận”.
+          </p>
           <SignVehicleGame mode={mode} />
         </section>
 
