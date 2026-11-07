@@ -15,9 +15,9 @@ export default function PlayMap() {
   return (
     <>
       <PageHeader
-        eyebrow="Phần 3 · Trò chơi"
-        title="Con đường đến trường"
-        intro="Mỗi trạm dừng là một màn chơi. Hoàn thành các màn với từ 80% điểm trở lên trong tuần để nhận chứng nhận."
+        eyebrow="Kiến thức · Điểm mù xe lớn"
+        title="Góc nhìn tài xế"
+        intro="Ngồi vào ghế tài xế xe lớn để tự thấy vùng tài xế không nhìn thấy, rồi tìm chỗ đứng, cách đi an toàn trên đường đến trường. Mỗi trạm là một bài học có tính điểm – hoàn thành các trạm với từ 80% điểm trở lên trong tuần để nhận chứng nhận."
       />
       <Container className="max-w-3xl py-10">
         {!isDemoMode && !user && (

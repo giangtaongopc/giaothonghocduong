@@ -50,7 +50,10 @@ export const STATIC_META: Readonly<Record<string, PageMeta>> = {
     title: t("Thi thử sa hình A1 mô phỏng 3D"),
     description: "Chạy thử 4 bài sa hình hạng A1 (hình số 8, đường thẳng, vạch cản, gồ ghề) trên điện thoại, bàn phím hoặc tay cầm game, chấm 100 điểm.",
   },
-  "/choi": { title: t("Bản đồ màn chơi 3D"), description: "Các màn chơi 3D trên đường đến trường: nhận ra điểm mù, chọn chỗ dừng an toàn, nhận huy hiệu." },
+  "/choi": {
+    title: t("Góc nhìn tài xế – điểm mù xe lớn 3D"),
+    description: "Ngồi ghế tài xế xe lớn trong cảnh 3D trên đường đến trường: nhận ra điểm mù, chọn chỗ dừng an toàn, nhận huy hiệu.",
+  },
   "/choi-nhanh": {
     title: t("Chơi nhanh – thi cả lớp bằng mã 6 số"),
     description: "Thầy cô tạo phòng, học sinh vào bằng mã 6 chữ số, chơi câu hỏi an toàn giao thông theo đội, chiếu kết quả lên máy chiếu.",

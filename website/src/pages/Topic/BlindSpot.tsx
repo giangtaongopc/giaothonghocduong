@@ -405,7 +405,9 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
               <Gamepad2 className="size-14 shrink-0 text-primary" aria-hidden />
               <div className="flex-1">
                 <h2 className="text-2xl md:text-3xl">Đến lượt bạn thử!</h2>
-                <p className="mt-2 text-white/80">3 màn chơi trên con đường từ nhà đến trường: ngồi ghế tài xế, đặt đúng vị trí và đến trường an toàn.</p>
+                <p className="mt-2 text-white/80">
+                  Góc nhìn tài xế – 3 trạm trên đường từ nhà đến trường: ngồi ghế tài xế, đặt đúng vị trí và đến trường an toàn.
+                </p>
               </div>
               <div className="flex flex-wrap gap-3">
                 <LinkButton to="/choi" size="lg">

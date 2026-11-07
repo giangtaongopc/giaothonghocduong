@@ -21,6 +21,7 @@ import {
   Swords,
   TrafficCone,
   Trophy,
+  Truck,
   UserRound,
   X,
   Zap,
@@ -53,6 +54,7 @@ function useNav(): NavEntry[] {
       children: [
         { to: "/kien-thuc", label: "Bài học cơ bản", icon: BookOpen },
         { to: "/chuyen-de/diem-mu", label: "Điểm mù xe lớn", icon: EyeOff },
+        { to: "/choi", label: "Góc nhìn tài xế", icon: Truck },
         { to: "/chuyen-de/nhan-biet-xe", label: "Nhận biết các loại xe", icon: CarFront },
         { to: "/chuyen-de/cau-tao-xe", label: "Cấu tạo xe (bóc tách 3D)", icon: Bike },
         { to: "/chuyen-de/mu-bao-hiem", label: "Mũ bảo hiểm", icon: HardHat },
@@ -73,7 +75,6 @@ function useNav(): NavEntry[] {
       icon: Gamepad2,
       children: [
         { to: "/choi-nhanh", label: "Chơi nhanh", icon: Zap },
-        { to: "/choi", label: "Các màn chơi", icon: Gamepad2 },
         { to: "/duong-den-truong", label: "Con đường đến trường", icon: School },
         { to: "/chuyen-de/nhan-biet-xe#ghep", label: "Ghép biển – ghép xe", icon: Puzzle },
       ],
