@@ -226,8 +226,9 @@ describe("xoá tài khoản (nghiệm thu: xoá sạch dữ liệu)", () => {
     }
     // Các khoá ngoại "set null" chỉ áp cho cột người duyệt / người tạo / chủ phòng Chơi nhanh tạm thời (không phải dữ liệu của chính học sinh)
     // (uploaded_by / reviewed_by: người tải / người duyệt ảnh dán giao diện xe – migration 035)
+    // (author_id / edited_by / moderated_by: tác giả, người sửa bài, người duyệt bình luận Hoạt động – quản trị / giáo viên, migration 055)
     const setNull = fks.filter((f) => f.del === "n").map((f) => `${f.tbl}.${f.col}`).sort();
-    expect(setNull.filter((c) => !/(updated_by|decided_by|issued_by|owner_id|user_id|host_user|handled_by|uploaded_by|reviewed_by|created_by|approved_by|validated_by)$/.test(c))).toEqual([]);
+    expect(setNull.filter((c) => !/(updated_by|decided_by|issued_by|owner_id|user_id|host_user|handled_by|uploaded_by|reviewed_by|created_by|approved_by|validated_by|author_id|edited_by|moderated_by)$/.test(c))).toEqual([]);
   });
 });
 
