@@ -6,6 +6,7 @@
 //   POST multipart { media_id, variant: sm|md|lg|orig, file }               → làm sạch + lưu kho ảnh + ghi đường dẫn
 //   POST json { action: "finish", media_id, blurhash }                       → ảnh sẵn sàng
 //   POST json { action: "sign", media_id }                                   → link xem bản gốc 10 phút (quản trị 2 lớp)
+//   POST json { action: "delete", media_id }                                 → xoá ảnh chưa dùng (hàm SQL kiểm quyền + đang dùng) + xoá tệp
 //
 // Trình duyệt đã mã hoá lại ảnh (canvas → webp, mất hết EXIF / GPS) và tạo 3 cỡ + blurhash (src/activity/imagePipeline.ts).
 // SECURITY:
@@ -64,6 +65,7 @@ const JsonBody = z.discriminatedUnion("action", [
     .strict(),
   z.object({ action: z.literal("finish"), media_id: z.string().uuid(), blurhash: z.string().regex(/^[0-9A-Za-z#$%*+,.:;=?@[\]^_{|}~-]{6,100}$/) }).strict(),
   z.object({ action: z.literal("sign"), media_id: z.string().uuid() }).strict(),
+  z.object({ action: z.literal("delete"), media_id: z.string().uuid() }).strict(),
 ]);
 
 function json(status: number, body: unknown) {
@@ -72,7 +74,7 @@ function json(status: number, body: unknown) {
 
 /** Lỗi SQL → mã lỗi ngắn cho giao diện (không trả nguyên văn lỗi máy chủ). */
 function sqlError(message: string): Response {
-  for (const code of ["not_allowed", "consent_not_found", "rate_limited", "not_processing", "activity_media_ready_image"]) {
+  for (const code of ["not_allowed", "consent_not_found", "rate_limited", "not_processing", "activity_media_ready_image", "media_in_use", "not_found"]) {
     if (message.includes(code)) return json(code === "rate_limited" ? 429 : code === "not_allowed" ? 403 : 422, { error: code });
   }
   if (/check constraint/.test(message)) return json(422, { error: "invalid_data" });
@@ -171,6 +173,16 @@ Deno.serve(
     if (body.action === "finish") {
       const { error } = await userClient.rpc("activity_media_finish", { p_id: body.media_id, p_blurhash: body.blurhash });
       if (error) return sqlError(error.message);
+      return json(200, { ok: true });
+    }
+
+    if (body.action === "delete") {
+      // SECURITY: hàm SQL chạy bằng JWT người gọi kiểm quyền (quản trị / người tải lên) + ảnh không còn dùng ở đâu, rồi trả đường dẫn tệp
+      const { data, error } = await userClient.rpc("activity_media_delete", { p_id: body.media_id });
+      if (error) return sqlError(error.message);
+      const gone = data as { public: string[]; private: string | null };
+      if (gone.public.length) await admin.storage.from(PUBLIC_BUCKET).remove(gone.public);
+      if (gone.private) await admin.storage.from(PRIVATE_BUCKET).remove([gone.private]);
       return json(200, { ok: true });
     }
 

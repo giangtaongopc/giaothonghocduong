@@ -2,15 +2,23 @@ import { Container, PageHeader } from "@/components/ui";
 import { Sources } from "@/components/Sources";
 import { LESSONS } from "@/content/lessons";
 import { RULES_SOURCE } from "@/content/goldenRules";
+import { SAMPLE_IMAGES } from "@/activity/admin/samples";
 
 // Khớp với CREDITS.md trong repo. Thêm model/âm thanh bên thứ ba → thêm dòng ở CẢ HAI nơi.
 const ASSETS = [
-  { name: "Mô hình 3D xe container, xe tải, xe trộn bê tông, xe bồn, xe buýt, xe khách giường nằm, xe đạp điện, ngã tư, trường học, trạm xe buýt", by: "Nhóm dự án tự dựng bằng hình khối trong three.js", license: "Thuộc dự án" },
+  {
+    name: "Mô hình 3D xe container, xe tải, xe trộn bê tông, xe bồn, xe buýt, xe khách giường nằm, xe đạp điện, ngã tư, trường học, trạm xe buýt",
+    by: "Nhóm dự án tự dựng bằng hình khối trong three.js",
+    license: "Thuộc dự án",
+  },
   { name: "Linh vật “Bảo” và biển báo minh hoạ (SVG)", by: "Nhóm dự án tự vẽ", license: "Thuộc dự án" },
   { name: "Phông chữ Be Vietnam Pro", by: "Lâm Bảo, Tony Le, Viet Anh Nguyen – qua Fontsource", license: "SIL Open Font License 1.1" },
   { name: "Biểu tượng Lucide", by: "Lucide Contributors", license: "ISC" },
   { name: "three.js, React Three Fiber, drei", by: "mrdoob & cộng đồng, Poimandres", license: "MIT" },
   { name: "Cấu trúc tham khảo: pmndrs/racing-game", by: "Poimandres", license: "MIT (chỉ tham khảo cách tổ chức, không sao chép mã)" },
+  { name: "Trình soạn thảo TipTap (trang quản trị Hoạt động)", by: "Tiptap GmbH & cộng đồng", license: "MIT" },
+  // Ảnh minh hoạ phân hệ Hoạt động (Wikimedia Commons) – cùng danh sách với nút "Thêm vào thư viện"
+  ...SAMPLE_IMAGES.map((s) => ({ name: `Ảnh minh hoạ: ${s.caption}`, by: `${s.author} – Wikimedia Commons (${s.source})`, license: s.license })),
 ];
 
 export default function Credits() {

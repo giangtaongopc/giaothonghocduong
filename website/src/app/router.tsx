@@ -76,6 +76,9 @@ const AdminSaResults = lazy(() => import("@/pages/Admin/SaResults"));
 const AdminSituationStats = lazy(() => import("@/pages/Admin/SituationStats"));
 const AdminSituationContent = lazy(() => import("@/pages/Admin/SituationContent"));
 const AdminLearnContent = lazy(() => import("@/pages/Admin/LearnContent"));
+const AdminActivity = lazy(() => import("@/pages/Admin/activity/ActivityAdmin"));
+const AdminPostEditor = lazy(() => import("@/pages/Admin/activity/PostEditor"));
+const AdminAlbumEditor = lazy(() => import("@/pages/Admin/activity/AlbumEditor"));
 const AdminBadges = lazy(() => import("@/pages/Admin/Badges"));
 const AdminVehicleSkins = lazy(() => import("@/pages/Admin/VehicleSkins"));
 const AdminLegalBank = lazy(() => import("@/pages/Admin/LegalBank"));
@@ -169,6 +172,19 @@ export const router = createBrowserRouter([
                 <AdminLearnContent />
               </Aal2Gate>
             ),
+          },
+          {
+            // Hoạt động (migration 055–056): bài viết, album, banner, thư viện ảnh…; soạn bài / album ở trang con
+            path: "hoat-dong",
+            element: (
+              <Aal2Gate title="Hoạt động">
+                <AdminActivity />
+              </Aal2Gate>
+            ),
+            children: [
+              { path: "bai-viet/:id", element: <AdminPostEditor /> },
+              { path: "album/:id", element: <AdminAlbumEditor /> },
+            ],
           },
           {
             path: "giao-dien-xe",

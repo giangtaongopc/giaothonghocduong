@@ -1,4 +1,4 @@
-# Phân hệ "Hoạt động" – sơ đồ database (migration 055, GĐ1)
+# Phân hệ "Hoạt động" – sơ đồ database (migration 055 GĐ1 + 056 GĐ2)
 
 Migration: `website/supabase/migrations/055_activity.sql`. Khảo sát trước đó: [hoat-dong-gd0-khao-sat.md](hoat-dong-gd0-khao-sat.md).
 
@@ -100,6 +100,26 @@ erDiagram
   - Lưu vào kho ảnh với tên tệp = mã media ngẫu nhiên.
 - **Kho ảnh (Supabase Storage, tạo luôn trong migration 055):** `activity-public` (công khai, chỉ webp ≤ 2 MB, cache 1 năm) và `activity-private` (riêng tư: bản gốc, giấy đồng ý; quản trị xem qua link ký 10 phút). Hai kho **không có policy nào cho client**, chỉ Edge Function (service role) ghi. **Không cần cấu hình gì thêm** (không Cloudflare, không secret mới). Supabase mã hoá dữ liệu khi lưu và truyền qua HTTPS (NĐ 356/2025 Đ12 k4).
 - **Ước tính dung lượng:** 1 ảnh ≈ 1 KB–1,5 MB tuỳ ảnh (đo thử ảnh 3000×2000: 4 bản ≈ 135 KB). Gói Supabase miễn phí có 1 GB lưu trữ, tức khoảng 1.000–7.000 ảnh. Khi nào gần đầy thì nâng gói hoặc chuyển ảnh công khai sang Cloudflare R2 (chỉ đổi chỗ lưu trong Edge Function, database giữ nguyên).
+
+## GĐ2 (migration 056) – thêm
+
+- **Bảng `activity_categories`** (danh mục bài viết: thêm, sửa, xoá; xoá thì bài về "chưa phân loại"). `activity_posts` có thêm `category_id` và `thumb_id` (ảnh đại diện trên thẻ bài; `cover_id` là ảnh bìa đầu bài và ảnh chia sẻ). 3 danh mục ban đầu: Tin hoạt động, Câu chuyện học sinh, Góc thầy cô.
+- **Nội dung bài = JSON khối của trình soạn TipTap.**
+  - `activity_doc_check` chỉ nhận: đoạn văn, tiêu đề cấp 2–4 (căn lề), danh sách, trích dẫn, đường kẻ, ảnh từ thư viện, video YouTube, cụm ảnh album, câu hỏi nhanh **đã duyệt có căn cứ**, nút dẫn nội bộ.
+  - Định dạng chữ được nhận: đậm, nghiêng, gạch chân, gạch ngang, liên kết.
+  - Liên kết ngoài chỉ tới tên miền trong `app_settings.activity_link_domains`.
+- **Hàm soạn bài:**
+  - `activity_post_save` lưu mỗi lần thành một bản trong `activity_post_revisions`, báo `post_conflict` khi hai người cùng sửa.
+  - `activity_post_status` đổi trạng thái: gửi duyệt / đăng / hẹn giờ / gỡ / lưu trữ / trả lại kèm lý do.
+  - `activity_post_revision` (xem bản cũ), `activity_post_restore` (khôi phục thành bản mới), `activity_post_delete`.
+  - Hẹn giờ: pg_cron `activity-publish-due` chạy 5 phút / lần.
+- **Album:** `activity_album_*` (thứ tự ảnh, chú thích, ảnh bìa, giấy đồng ý; có ảnh học sinh thì phải có giấy đồng ý còn hiệu lực mới đăng được).
+- **Banner:** `activity_banner_*` (chỉ quản trị; đăng phải có ảnh; liên kết của nút được kiểm tra).
+- **Giấy đồng ý:** `activity_consent_save` / `_revoke` (rút lại thì album và ảnh tự ẩn).
+- **Hàng chờ:** `activity_queue` gồm bài / album chờ duyệt, bình luận, bài gửi, báo cáo, yêu cầu gỡ (yêu cầu gỡ chỉ quản trị thấy). Thao tác nhanh: `activity_comment_moderate`, `activity_submission_moderate`, `activity_report_handle`, `activity_takedown_handle`.
+- **Thư viện ảnh:** `activity_media_list` / `_update` / `_delete` (ảnh đang dùng thì không xoá được; Edge Function xoá tệp trong kho).
+- **Nhật ký:** `activity_log_list`.
+- **Quyền:** quản trị = quyền "activity" + đăng nhập 2 lớp. Giáo viên chỉ làm với nội dung trường mình, bài / album vào trạng thái chờ duyệt, không tự đăng được.
 
 ## Còn ở các giai đoạn sau
 

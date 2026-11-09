@@ -8,6 +8,12 @@ Mỗi tài nguyên bên thứ ba thêm vào dự án phải có một dòng ở 
 |---|---|---|
 | Xe container, xe đạp điện + người lái, ngã tư, cây, nhà, trường học (dựng bằng hình khối three.js) | Nhóm dự án | Thuộc dự án |
 | Linh vật “Bảo”, biển báo minh hoạ, sơ đồ vùng mù (SVG) | Nhóm dự án | Thuộc dự án |
+| Ảnh minh hoạ Hoạt động: đèn tín hiệu có đèn xe máy rẽ trái (public/activity-samples/den-tin-hieu-xe-may.jpg) | Andrew Crump – https://commons.wikimedia.org/wiki/File:Saigon_Traffic_Signal.jpg | CC BY 2.0 |
+| Ảnh minh hoạ Hoạt động: đèn tín hiệu có đồng hồ đếm ngược (den-tin-hieu-dem.jpg) | Kd289 – https://commons.wikimedia.org/wiki/File:Traffic_light_at_Pasteur%E2%80%93Dien_Bien_Phu,_HCMC,_2025.jpg | CC BY-SA 4.0 |
+| Ảnh minh hoạ Hoạt động: mũ bảo hiểm trùm đầu (mu-bao-hiem-trum-dau.jpg) | Ashley Pomeroy – https://commons.wikimedia.org/wiki/File:Full-Face_Helmet_9274.jpg | CC BY-SA 4.0 |
+| Ảnh minh hoạ Hoạt động: cổng Trường THCS Trưng Vương (cong-truong-trung-vuong.jpg) | Trần Cương Thiết – https://commons.wikimedia.org/wiki/File:Trung_Vuong_Secondary_School_-_1.jpg | Phạm vi công cộng |
+| Ảnh minh hoạ Hoạt động: vạch qua đường, đường Âu Cơ (vach-qua-duong-au-co.jpg) | David McKelvey – https://commons.wikimedia.org/wiki/File:Don%27t_be_fooled_by_the_zebra_crossing,_Au_Co_Road,_T%C3%A2y_H%E1%BB%93_(7067710607).jpg | CC BY 2.0 |
+| Ảnh minh hoạ Hoạt động: vạch qua đường, đường Lê Hữu Tựu (vach-qua-duong-le-huu-tuu.jpg) | Ltn12345 – https://commons.wikimedia.org/wiki/File:L%C3%AA_H%E1%BB%AFu_T%E1%BB%B1u_Road,_Hanoi_30.jpg | CC BY-SA 4.0 |
 
 ## Phông chữ, biểu tượng, thư viện
 
@@ -18,6 +24,8 @@ Mỗi tài nguyên bên thứ ba thêm vào dự án phải có một dòng ở 
 | three.js | mrdoob và cộng đồng | MIT |
 | @react-three/fiber, @react-three/drei, zustand | Poimandres | MIT |
 | React, React Router, Vite, Tailwind CSS, Supabase JS, zod, qrcode | các tác giả tương ứng | MIT |
+| TipTap (@tiptap/react, starter-kit, text-align, placeholder) – trình soạn bài Hoạt động | Tiptap GmbH và cộng đồng | MIT |
+| blurhash – ảnh mờ chờ tải | Wolt | MIT |
 
 ## Âm thanh
 
