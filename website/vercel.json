@@ -271,6 +271,26 @@
       "destination": "/dieu-khoan/index.html"
     },
     {
+      "source": "/hoat-dong",
+      "destination": "/api/hoat-dong?r=list"
+    },
+    {
+      "source": "/hoat-dong/bai-viet/:slug",
+      "destination": "/api/hoat-dong?r=post&slug=:slug"
+    },
+    {
+      "source": "/hoat-dong/video/:slug",
+      "destination": "/api/hoat-dong?r=video&slug=:slug"
+    },
+    {
+      "source": "/hoat-dong/album/:slug",
+      "destination": "/api/hoat-dong?r=album&slug=:slug"
+    },
+    {
+      "source": "/sitemap-hoat-dong.xml",
+      "destination": "/api/hoat-dong?r=sitemap"
+    },
+    {
       "source": "/((?!\\.well-known/).*)",
       "destination": "/app.html"
     }

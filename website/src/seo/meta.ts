@@ -58,6 +58,11 @@ export const STATIC_META: Readonly<Record<string, PageMeta>> = {
     title: t("Chơi nhanh – thi cả lớp bằng mã 6 số"),
     description: "Thầy cô tạo phòng, học sinh vào bằng mã 6 chữ số, chơi câu hỏi an toàn giao thông theo đội, chiếu kết quả lên máy chiếu.",
   },
+  "/hoat-dong": {
+    title: t("Hoạt động – album ảnh, bài viết, video"),
+    description: "Album ảnh, bài viết và video các buổi trải nghiệm an toàn giao thông, thi đấu, gian hàng của Thoát Điểm Mù cùng bài học sinh gửi.",
+  },
+  "/hoat-dong/yeu-cau-go": { title: t("Yêu cầu gỡ ảnh"), description: "Cách yêu cầu gỡ ảnh có em hoặc con em mình trên trang Hoạt động của Thoát Điểm Mù." },
   "/xep-hang": { title: t("Bảng xếp hạng"), description: "Bảng xếp hạng theo ngày, tuần, tháng, theo trường và lớp của người chơi Thoát Điểm Mù." },
   "/tra-cuu": { title: t("Tra cứu chứng nhận"), description: "Tra cứu chứng nhận hoàn thành do Thoát Điểm Mù cấp bằng mã chứng nhận." },
   "/minh-bach": {

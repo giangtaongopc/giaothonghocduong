@@ -4,6 +4,7 @@ import { Mascot, SpeechBubble } from "@/components/Mascot";
 import { Container, HazardBar, LinkButton, SectionHeading } from "@/components/ui";
 import { BlindSpotExplorer } from "@/components/BlindSpotExplorer";
 import { SITE } from "@/lib/site";
+import { BannerSlot } from "@/activity/ui/BannerCarousel";
 
 const WHY = [
   {
@@ -75,6 +76,16 @@ export default function Home() {
         </Container>
         <RoadStrip />
       </section>
+
+      {/* Banner thông báo (quản trị đặt ở Hoạt động → Banner, vị trí "Trang chủ"); chưa có thì không hiện gì */}
+      <BannerSlot
+        placement="home"
+        wrap={(node) => (
+          <section className="pt-10 md:pt-14" aria-label="Thông báo">
+            <Container>{node}</Container>
+          </section>
+        )}
+      />
 
       {/* Vì sao */}
       <section className="py-14 md:py-20">

@@ -31,7 +31,16 @@ const vercel = JSON.parse(readFileSync(vercelPath, "utf8"));
 // Mọi đường dẫn khác → khung SPA, TRỪ /.well-known/: tệp không có phải trả 404 thật. Nếu trả trang HTML, các trình kiểm tra
 // (Lighthouse đọc /.well-known/ai-catalog.json) tưởng có tệp kê khai rồi báo lỗi "JSON không hợp lệ".
 const CATCH_ALL = "/((?!\\.well-known/).*)";
-const wanted = pages.filter((p) => p.path !== "/").map((p) => ({ source: p.path, destination: fileOf(p.path) }));
+// Trang Hoạt động: nội dung đổi liên tục (đăng bài lúc nào cũng được) → không xuất sẵn lúc build mà do hàm Vercel
+// api/hoat-dong.js dựng HTML khi có người mở (có ảnh chia sẻ Zalo / Facebook đúng bài, cache CDN 5 phút).
+const DYNAMIC = [
+  { source: "/hoat-dong", destination: "/api/hoat-dong?r=list" },
+  { source: "/hoat-dong/bai-viet/:slug", destination: "/api/hoat-dong?r=post&slug=:slug" },
+  { source: "/hoat-dong/video/:slug", destination: "/api/hoat-dong?r=video&slug=:slug" },
+  { source: "/hoat-dong/album/:slug", destination: "/api/hoat-dong?r=album&slug=:slug" },
+  { source: "/sitemap-hoat-dong.xml", destination: "/api/hoat-dong?r=sitemap" },
+];
+const wanted = [...pages.filter((p) => p.path !== "/").map((p) => ({ source: p.path, destination: fileOf(p.path) })), ...DYNAMIC];
 
 if (syncVercel) {
   vercel.rewrites = [...wanted, { source: CATCH_ALL, destination: "/app.html" }];

@@ -10,3 +10,4 @@ Disallow: /sa-hinh-a1/p/
 Disallow: /sa-hinh-a1/phong/
 
 Sitemap: https://giaothonghocduong.com/sitemap.xml
+Sitemap: https://giaothonghocduong.com/sitemap-hoat-dong.xml

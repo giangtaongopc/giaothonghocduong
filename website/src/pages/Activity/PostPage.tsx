@@ -1,0 +1,139 @@
+// Trang bài viết /hoat-dong/bai-viet/:slug và video /hoat-dong/video/:slug: ảnh bìa, tiêu đề, tác giả (biệt danh tài khoản),
+// ngày, thời gian đọc → thân bài dạng khối (DocView: ảnh, cụm ảnh album, video, câu hỏi nhanh, nút dẫn) → nhãn → chia sẻ →
+// bài liên quan. Biểu cảm + bình luận có ở GĐ4.
+import { useEffect, useState } from "react";
+import { Link, Navigate, useParams } from "react-router";
+import { ArrowLeft, CalendarDays, Clock, PenLine, PlayCircle, School } from "lucide-react";
+import { Container, Notice, Spinner } from "@/components/ui";
+import { setDocumentMeta } from "@/seo/meta";
+import { DocView, Credit } from "@/activity/DocView";
+import { BlurImg } from "@/activity/ui/BlurImg";
+import { FeedCard } from "@/activity/ui/FeedCard";
+import { KindChip } from "@/activity/ui/kinds";
+import { ShareBar } from "@/activity/ui/ShareBar";
+import { ActivityFooter } from "@/activity/ui/ActivityFooter";
+import { duration, fetchPost, takeSsrData, viDate, type PubPost } from "@/activity/publicApi";
+import { postMeta, postPath } from "@/activity/meta";
+
+export default function PostPage({ video }: { video?: boolean }) {
+  const { slug = "" } = useParams();
+  const [p, setP] = useState<PubPost | null | undefined>(() => takeSsrData<PubPost>("post", slug));
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    setErr(null);
+    fetchPost(slug)
+      .then((x) => live && setP(x))
+      .catch((e: Error) => live && setErr(e.message));
+    return () => {
+      live = false;
+    };
+  }, [slug]);
+
+  useEffect(() => {
+    if (p) setDocumentMeta(postMeta(p));
+  }, [p]);
+
+  if (p === undefined && !err) return <Spinner />;
+  if (!p)
+    return (
+      <Container className="py-12">
+        <Notice tone="warn" title={err ? "Chưa tải được bài" : "Không tìm thấy bài"}>
+          {err ?? "Bài có thể đã được gỡ hoặc đường dẫn chưa đúng."}{" "}
+          <Link to="/hoat-dong" className="font-bold underline">
+            Về trang Hoạt động
+          </Link>
+        </Notice>
+      </Container>
+    );
+  // đường dẫn đúng loại (bài Video ở /video/…, bài viết ở /bai-viet/…)
+  if ((p.format === "video") !== !!video) return <Navigate to={postPath(p)} replace />;
+
+  const cover = p.cover_id ? p.media[p.cover_id] : undefined;
+  const isVideo = p.format === "video";
+  return (
+    <>
+      <article>
+        <header className="bg-cream">
+          <Container className="grid gap-3 pb-6 pt-4 md:pb-8">
+            <Link
+              to={`/hoat-dong?loai=${isVideo ? "video" : "post"}`}
+              className="inline-flex min-h-11 w-fit items-center gap-1 font-bold text-muted hover:text-ink"
+            >
+              <ArrowLeft className="size-5" aria-hidden /> Hoạt động
+            </Link>
+            <p className="flex flex-wrap items-center gap-2">
+              <KindChip kind={isVideo ? "video" : "post"} />
+              {p.category && <span className="rounded-full bg-white px-3 py-0.5 text-sm font-bold">{p.category.name}</span>}
+            </p>
+            <h1 className="max-w-4xl text-3xl leading-tight md:text-5xl">{p.title}</h1>
+            {p.summary && <p className="max-w-3xl text-lg text-muted">{p.summary}</p>}
+            <p className="flex flex-wrap gap-x-4 gap-y-1 text-[15px] text-muted">
+              {p.author && (
+                <span className="inline-flex items-center gap-1">
+                  <PenLine className="size-4" aria-hidden /> {p.author}
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1">
+                <CalendarDays className="size-4" aria-hidden /> <time dateTime={p.published_at}>{viDate(p.published_at)}</time>
+              </span>
+              {isVideo && p.video_seconds ? (
+                <span className="inline-flex items-center gap-1">
+                  <PlayCircle className="size-4" aria-hidden /> {duration(p.video_seconds)}
+                </span>
+              ) : p.reading_min ? (
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="size-4" aria-hidden /> {p.reading_min} phút đọc
+                </span>
+              ) : null}
+              {p.school && (
+                <span className="inline-flex items-center gap-1">
+                  <School className="size-4" aria-hidden /> {p.school}
+                </span>
+              )}
+            </p>
+          </Container>
+        </header>
+        {cover && !isVideo && (
+          <Container className="-mt-1">
+            <figure>
+              <BlurImg m={cover} sizes="(min-width: 1152px) 1120px, 100vw" className="aspect-[16/7] w-full rounded-b-3xl" eager />
+              <figcaption className="px-1 pt-1 text-right">
+                <Credit m={cover} />
+              </figcaption>
+            </figure>
+          </Container>
+        )}
+        <Container className="mt-6">
+          <div className="mx-auto max-w-3xl">
+            <DocView blocks={p.blocks} media={p.media} extra={{ slug: p.slug, albums: p.albums, quizzes: p.quizzes }} />
+            {p.tags.length > 0 && (
+              <p className="mt-8 flex flex-wrap gap-2">
+                {p.tags.map((t) => (
+                  <span key={t.slug} className="rounded-full bg-cream px-3 py-1 text-sm font-bold">
+                    #{t.label}
+                  </span>
+                ))}
+              </p>
+            )}
+            <div className="mt-8 border-t border-line pt-6">
+              <ShareBar path={postPath(p)} title={p.title} />
+            </div>
+          </div>
+        </Container>
+      </article>
+      {p.related.length > 0 && (
+        <Container className="mt-10">
+          <h2 className="mb-4 text-2xl">Bài liên quan</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {p.related.map((c) => (
+              <FeedCard key={c.id} c={c} />
+            ))}
+          </div>
+        </Container>
+      )}
+      <ActivityFooter />
+    </>
+  );
+}

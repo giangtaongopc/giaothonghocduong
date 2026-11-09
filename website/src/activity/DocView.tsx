@@ -2,10 +2,12 @@
 // (không chèn chuỗi HTML vào trang). Dùng cho xem trước ở trang quản trị và trang bài viết công khai.
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Images } from "lucide-react";
 import { hrefOk, type DocMark, type DocNode } from "./doc";
-import { publicUrl, srcSet } from "./mediaApi";
+import { publicUrl, srcSet } from "./mediaUrl";
 import type { Keys } from "./adminApi";
+import type { PubAlbumRef, PubQuiz } from "./publicApi";
+import { QuizBlock } from "./ui/QuizBlock";
 
 export interface DocMedia {
   keys: Keys;
@@ -101,8 +103,36 @@ export function Credit({ m }: { m: DocMedia }) {
   );
 }
 
-function Node({ n, media, k }: { n: DocNode; media: Record<string, DocMedia>; k: number }): ReactNode {
-  const kids = () => n.content?.map((c, i) => <Node key={i} n={c} media={media} k={i} />);
+/** Dữ liệu thêm cho trang công khai: album nhúng + câu hỏi nhanh (trang quản trị không có → hiện ô giữ chỗ). */
+export interface DocExtra {
+  slug: string;
+  albums: Record<string, PubAlbumRef>;
+  quizzes: Record<string, PubQuiz>;
+}
+
+function AlbumStrip({ a }: { a: PubAlbumRef }) {
+  const items = a.items.slice(0, 6);
+  return (
+    <figure className="not-prose my-8">
+      <div className="grid grid-cols-3 gap-1 overflow-hidden rounded-2xl">
+        {items.map((m) => (
+          <Link key={m.id} to={`/hoat-dong/album/${a.slug}`} className="block aspect-square bg-cream">
+            <MediaImg m={m} sizes="(min-width: 768px) 240px, 33vw" className="size-full object-cover" />
+          </Link>
+        ))}
+      </div>
+      <figcaption className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span className="font-bold">{a.title}</span>
+        <Link to={`/hoat-dong/album/${a.slug}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-info-soft px-4 font-bold text-info">
+          <Images className="size-4" aria-hidden /> Xem cả album ({a.count} ảnh)
+        </Link>
+      </figcaption>
+    </figure>
+  );
+}
+
+function Node({ n, media, k, extra }: { n: DocNode; media: Record<string, DocMedia>; k: number; extra?: DocExtra }): ReactNode {
+  const kids = () => n.content?.map((c, i) => <Node key={i} n={c} media={media} k={i} extra={extra} />);
   switch (n.type) {
     case "text":
       return (n.marks ?? []).reduce<ReactNode>((acc, m, i) => withMark(m, acc, i), n.text ?? "");
@@ -173,7 +203,9 @@ function Node({ n, media, k }: { n: DocNode; media: Record<string, DocMedia>; k:
         </p>
       );
     }
-    case "activityQuiz":
+    case "activityQuiz": {
+      const qid = String(n.attrs?.questionId ?? "");
+      if (extra) return extra.quizzes[qid] ? <QuizBlock slug={extra.slug} id={qid} q={extra.quizzes[qid]} /> : null;
       return (
         <p
           className="not-prose my-6 rounded-2xl border-2 border-dashed border-primary bg-primary-soft p-4 text-sm font-bold"
@@ -182,22 +214,36 @@ function Node({ n, media, k }: { n: DocNode; media: Record<string, DocMedia>; k:
           Câu hỏi nhanh (hiện ở trang bài viết công khai)
         </p>
       );
-    case "activityAlbum":
+    }
+    case "activityAlbum": {
+      const aid = String(n.attrs?.albumId ?? "");
+      if (extra) return extra.albums[aid] ? <AlbumStrip a={extra.albums[aid]} /> : null;
       return (
         <p className="not-prose my-6 rounded-2xl border-2 border-dashed border-line bg-cream p-4 text-sm font-bold" data-album={String(n.attrs?.albumId ?? "")}>
           Cụm ảnh từ album (hiện ở trang bài viết công khai)
         </p>
       );
+    }
     default:
       return <Fragment key={k} />;
   }
 }
 
-export function DocView({ blocks, media, className = "" }: { blocks: DocNode[]; media: Record<string, DocMedia>; className?: string }) {
+export function DocView({
+  blocks,
+  media,
+  extra,
+  className = "",
+}: {
+  blocks: DocNode[];
+  media: Record<string, DocMedia>;
+  extra?: DocExtra;
+  className?: string;
+}) {
   return (
     <div className={`activity-doc ${className}`}>
       {blocks.map((n, i) => (
-        <Node key={i} n={n} media={media} k={i} />
+        <Node key={i} n={n} media={media} k={i} extra={extra} />
       ))}
     </div>
   );

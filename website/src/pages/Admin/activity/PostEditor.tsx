@@ -37,6 +37,8 @@ const EMPTY: Form = {
   thumb_id: null,
   share_image_id: null,
   comment_mode: "preset",
+  format: "article",
+  video_seconds: null,
   school_id: null,
   show_school: false,
   seo_title: "",
@@ -104,6 +106,8 @@ export default function PostEditor() {
         thumb_id: p.thumb_id,
         share_image_id: p.share_image_id,
         comment_mode: p.comment_mode,
+        format: p.format ?? "article",
+        video_seconds: p.video_seconds ?? null,
         school_id: p.school_id,
         show_school: p.show_school,
         seo_title: p.seo_title ?? "",
@@ -151,6 +155,8 @@ export default function PostEditor() {
     if (form.title.trim().length < 3) return (setErr("Tiêu đề cần ít nhất 3 ký tự."), null);
     const slug = (form.slug || slugify(form.title)).slice(0, 90);
     if (slug.length < 3) return (setErr("Đường dẫn cần ít nhất 3 ký tự (chữ không dấu, số, gạch ngang)."), null);
+    if (form.format === "video" && !JSON.stringify(form.blocks).includes('"activityVideo"'))
+      return (setErr("Bài loại Video: chèn ít nhất một khối Video YouTube vào nội dung (nút Video trên thanh công cụ)."), null);
     setBusy(true);
     try {
       const r = await savePost({
@@ -161,6 +167,7 @@ export default function PostEditor() {
         seo_title: form.seo_title?.trim() || null,
         seo_description: form.seo_description?.trim() || null,
         blocks: cleanBlocks(form.blocks),
+        video_seconds: form.format === "video" ? form.video_seconds : null,
         note,
       });
       setDirty(false);
@@ -482,6 +489,45 @@ export default function PostEditor() {
               onPick={() => void pickInto("cover_id")}
               onClear={() => set("cover_id", null)}
             />
+
+            <section className="grid gap-2 rounded-2xl border border-line bg-white p-4 text-sm">
+              <p className="font-bold">Loại bài</p>
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    ["article", "Bài viết"],
+                    ["video", "Video"],
+                  ] as const
+                ).map(([v, label]) => (
+                  <label
+                    key={v}
+                    className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border-2 px-3 font-bold ${form.format === v ? "border-ink bg-cream" : "border-line"}`}
+                  >
+                    <input type="radio" name="post-format" className="size-4" checked={form.format === v} onChange={() => set("format", v)} />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              {form.format === "video" && (
+                <>
+                  <label className="grid gap-1">
+                    <span className="font-bold">Thời lượng video (phút:giây)</span>
+                    <input
+                      className={field}
+                      inputMode="numeric"
+                      placeholder="VD: 2:35"
+                      defaultValue={form.video_seconds ? `${Math.floor(form.video_seconds / 60)}:${String(form.video_seconds % 60).padStart(2, "0")}` : ""}
+                      onChange={(e) => {
+                        const m = /^\s*(?:(\d{1,3}):)?(\d{1,2})\s*$/.exec(e.target.value);
+                        const sec = m ? Number(m[1] ?? 0) * 60 + Number(m[2]) : 0;
+                        set("video_seconds", sec > 0 && sec <= 36000 ? sec : null);
+                      }}
+                    />
+                  </label>
+                  <p className="text-muted">Video chính của thẻ là khối Video YouTube đầu tiên trong nội dung. Ảnh đại diện nên là một khung hình của video.</p>
+                </>
+              )}
+            </section>
 
             <section className="grid gap-2 rounded-2xl border border-line bg-white p-4 text-sm">
               <p className="font-bold">Bình luận</p>

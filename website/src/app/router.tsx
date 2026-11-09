@@ -24,6 +24,11 @@ const DriveMotorbike = lazy(() => import("@/pages/Drive/DriveMotorbike"));
 const DriveContainer = lazy(() => import("@/pages/Drive/DriveContainer"));
 const Leaderboard = lazy(() => import("@/pages/Leaderboard"));
 const Badges = lazy(() => import("@/pages/Badges"));
+// Hoạt động công khai (migration 057): lưới, album, bài viết / video, yêu cầu gỡ ảnh
+const ActivityHome = lazy(() => import("@/pages/Activity/ActivityHome"));
+const ActivityAlbum = lazy(() => import("@/pages/Activity/AlbumPage"));
+const ActivityPost = lazy(() => import("@/pages/Activity/PostPage"));
+const ActivityTakedown = lazy(() => import("@/pages/Activity/Takedown"));
 const Certificates = lazy(() => import("@/pages/Certificates"));
 const Verify = lazy(() => import("@/pages/Verify"));
 const Teacher = lazy(() => import("@/pages/Teacher/Teacher"));
@@ -280,6 +285,11 @@ export const router = createBrowserRouter([
           { path: "choi/lai-xe/demo", element: <TrafficDemo /> },
           { path: "xep-hang", element: <Leaderboard /> },
           { path: "huy-hieu", element: <Badges /> },
+          { path: "hoat-dong", element: <ActivityHome /> },
+          { path: "hoat-dong/album/:slug", element: <ActivityAlbum /> },
+          { path: "hoat-dong/bai-viet/:slug", element: <ActivityPost /> },
+          { path: "hoat-dong/video/:slug", element: <ActivityPost video /> },
+          { path: "hoat-dong/yeu-cau-go", element: <ActivityTakedown /> },
           { path: "chung-nhan", element: <Certificates /> },
           { path: "tra-cuu", element: <Verify /> },
           { path: "verify/:code", element: <Verify /> },

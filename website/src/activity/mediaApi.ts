@@ -1,9 +1,8 @@
 // Tải ảnh Hoạt động (migration 055 + Edge Function activity-media): xử lý ảnh trên máy → bắt đầu → tải 4 bản → hoàn tất.
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
-import { supabaseUrl } from "@/lib/supabaseConfig";
 import { ApiError } from "@/lib/api";
-import { processImage, VARIANTS, type Variant } from "./imagePipeline";
+import { processImage, type Variant } from "./imagePipeline";
 
 export interface ActivityImageMeta {
   /** Mô tả ảnh (bắt buộc, 10–300 ký tự) – đọc cho người khiếm thị, hiện khi ảnh không tải được. */
@@ -79,15 +78,5 @@ export async function signOriginal(mediaId: string): Promise<string> {
   return (data as { url: string }).url;
 }
 
-/** Địa chỉ công khai của một bản ảnh (kho Supabase Storage "activity-public"). */
-export function publicUrl(key: string): string {
-  return `${(supabaseUrl ?? "").replace(/\/+$/, "")}/storage/v1/object/public/activity-public/${key}`;
-}
-
-/** srcset cho thẻ <img> từ các khoá sm / md / lg. */
-export function srcSet(keys: Partial<Record<Exclude<Variant, "orig">, string>>): string {
-  return (["sm", "md", "lg"] as const)
-    .filter((v) => keys[v])
-    .map((v) => `${publicUrl(keys[v]!)} ${VARIANTS[v]}w`)
-    .join(", ");
-}
+// đường dẫn ảnh công khai tách riêng (mediaUrl.ts) để trang công khai không phải tải thư viện supabase-js
+export { publicUrl, srcSet } from "./mediaUrl";

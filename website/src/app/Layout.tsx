@@ -13,6 +13,7 @@ import {
   Grid2x2,
   HardHat,
   Merge,
+  Newspaper,
   Puzzle,
   Menu,
   School,
@@ -92,6 +93,7 @@ function useNav(): NavEntry[] {
         },
       ],
     },
+    { to: "/hoat-dong", label: "Hoạt động", icon: Newspaper },
     { to: "/minh-bach", label: "Minh bạch", icon: ShieldCheck },
   ];
 }
@@ -421,6 +423,11 @@ function Footer() {
             <li>
               <Link className="underline-offset-4 hover:underline" to="/giao-vien">
                 Góc thầy cô & phụ huynh
+              </Link>
+            </li>
+            <li>
+              <Link className="underline-offset-4 hover:underline" to="/hoat-dong">
+                Hoạt động
               </Link>
             </li>
           </ul>

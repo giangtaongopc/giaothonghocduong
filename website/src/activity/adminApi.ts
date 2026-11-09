@@ -71,6 +71,9 @@ export interface Post {
   thumb_id: string | null;
   share_image_id: string | null;
   comment_mode: "preset" | "moderated" | "off";
+  /** Bài viết | Video (migration 057): thẻ Video có nút phát + thời lượng; video chính = khối video đầu tiên */
+  format: "article" | "video";
+  video_seconds: number | null;
   school_id: string | null;
   show_school: boolean;
   status: PostStatus;
@@ -97,6 +100,8 @@ export type PostInput = Omit<
 
 const ERRORS: [string, string][] = [
   ["mfa_required", "Cần đăng nhập 2 lớp để quản lý Hoạt động."],
+  ["video_missing", "Bài loại Video cần có ít nhất một khối Video YouTube trong nội dung."],
+  ["bad_format", "Loại bài không hợp lệ."],
   ["not admin", 'Tài khoản chưa được bật quyền "Hoạt động".'],
   ["not_allowed", "Không có quyền với nội dung này (giáo viên chỉ làm được với nội dung trường mình và không tự đăng)."],
   ["slug_taken", "Đường dẫn này đã có bài / album khác dùng – đổi đường dẫn khác."],
