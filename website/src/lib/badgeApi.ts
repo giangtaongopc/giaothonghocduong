@@ -220,7 +220,7 @@ export async function lessonMyDone(): Promise<string[]> {
 }
 
 // ---------- Huy hiệu chủ đề (migration 049) ----------
-export type TopicSource = "tag" | "level" | "stage" | "kind" | "drill";
+export type TopicSource = "tag" | "level" | "stage" | "kind" | "drill" | "reporter";
 export interface TopicBadge {
   source: TopicSource;
   ref: string;
@@ -274,6 +274,8 @@ export const TOPIC_UNIT: Record<TopicSource, [string, string, string]> = {
   level: ["điểm", "điểm", "điểm"],
   stage: ["% tình huống", "% tình huống", "% tình huống"],
   drill: ["lần đạt", "lần đạt", "điểm thi thật"],
+  // 062: Phóng viên nhí – số bài gửi "Điểm nguy hiểm quanh trường" được đăng
+  reporter: ["bài được đăng", "bài được đăng", "bài được đăng"],
 };
 
 export async function badgeTopicCatalog(): Promise<TopicBadges | null> {

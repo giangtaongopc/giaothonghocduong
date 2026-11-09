@@ -430,6 +430,11 @@ function Footer() {
                 Hoạt động
               </Link>
             </li>
+            <li>
+              <Link className="underline-offset-4 hover:underline" to="/diem-nguy-hiem">
+                Điểm nguy hiểm quanh trường
+              </Link>
+            </li>
           </ul>
         </nav>
         <nav aria-label="Thông tin">

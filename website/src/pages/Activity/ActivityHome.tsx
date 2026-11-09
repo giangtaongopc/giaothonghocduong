@@ -5,7 +5,7 @@
 // Bộ lọc ghi lên thanh địa chỉ (?danh-muc=tin-hoat-dong&nhan=diem-mu&thang=2026-11&q=…) để gửi link được.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
-import { ArrowDown, FolderOpen, SquarePen, Trophy, Search, Tag, X } from "lucide-react";
+import { ArrowDown, FolderOpen, MapPinned, SquarePen, Trophy, Search, Tag, X } from "lucide-react";
 import { Button, Container, LinkButton, Notice } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { isAdminRole } from "@/lib/roles";
@@ -357,6 +357,22 @@ export default function ActivityHome() {
               <p className="text-sm text-muted">Chưa có bài trong danh mục nào.</p>
             )}
           </Widget>
+
+          {/* GĐ5: bài học sinh gửi ở trang riêng */}
+          <section className="grid gap-2 rounded-3xl border-2 border-dashed border-safe bg-safe-soft p-4">
+            <p className="flex items-center gap-2 text-lg font-extrabold">
+              <MapPinned className="size-5" aria-hidden /> Điểm nguy hiểm quanh trường
+            </p>
+            <p className="text-[15px]">Học sinh chụp và kể lại chỗ nguy hiểm trên đường đến trường để các bạn cùng tránh.</p>
+            <div className="flex flex-wrap gap-2">
+              <LinkButton to="/diem-nguy-hiem" variant="safe">
+                Xem bài học sinh gửi
+              </LinkButton>
+              <LinkButton to="/diem-nguy-hiem/gui-bai" variant="secondary">
+                Gửi bài
+              </LinkButton>
+            </div>
+          </section>
 
           {!!best?.top.length && (
             <Widget title={`Bài hay nhất tháng ${Number(best.month.slice(5, 7))}/${best.month.slice(0, 4)}`} icon={<Trophy className="size-5" aria-hidden />}>

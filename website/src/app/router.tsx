@@ -29,6 +29,9 @@ const ActivityHome = lazy(() => import("@/pages/Activity/ActivityHome"));
 const ActivityAlbum = lazy(() => import("@/pages/Activity/AlbumPage"));
 const ActivityPost = lazy(() => import("@/pages/Activity/PostPage"));
 const ActivityTakedown = lazy(() => import("@/pages/Activity/Takedown"));
+// GĐ5 (062): bài học sinh gửi "Điểm nguy hiểm quanh trường"
+const DangerSpots = lazy(() => import("@/pages/Activity/DangerSpots"));
+const SubmitSpot = lazy(() => import("@/pages/Activity/SubmitSpot"));
 const Certificates = lazy(() => import("@/pages/Certificates"));
 const Verify = lazy(() => import("@/pages/Verify"));
 const Teacher = lazy(() => import("@/pages/Teacher/Teacher"));
@@ -290,6 +293,8 @@ export const router = createBrowserRouter([
           { path: "hoat-dong/bai-viet/:slug", element: <ActivityPost /> },
           { path: "hoat-dong/video/:slug", element: <ActivityPost video /> },
           { path: "hoat-dong/yeu-cau-go", element: <ActivityTakedown /> },
+          { path: "diem-nguy-hiem", element: <DangerSpots /> },
+          { path: "diem-nguy-hiem/gui-bai", element: <SubmitSpot /> },
           { path: "chung-nhan", element: <Certificates /> },
           { path: "tra-cuu", element: <Verify /> },
           { path: "verify/:code", element: <Verify /> },

@@ -9,6 +9,24 @@ import { rejectReason } from "../imagePipeline";
 import { publicUrl, uploadActivityImage, type ActivityImageMeta } from "../mediaApi";
 import { deleteMedia, listMedia, updateMedia, type Bootstrap, type MediaItem } from "../adminApi";
 import { SAMPLE_IMAGES } from "./samples";
+import { useBlurReview } from "../faces/BlurEditor";
+
+/** Số khuôn mặt dò được trên máy (-1 = chưa dò được: thư viện chưa tải được, ảnh lỗi). */
+async function facesIn(file: File): Promise<number> {
+  try {
+    const { detectFaces } = await import("../faces/detect");
+    const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const k = Math.min(1, 1100 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k);
+    c.height = Math.round(bmp.height * k);
+    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close();
+    return (await detectFaces(c)).length;
+  } catch {
+    return -1;
+  }
+}
 
 const field = "w-full rounded-xl border border-line bg-white px-3 py-2";
 const msg = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : "Có lỗi, thử lại sau.");
@@ -200,6 +218,7 @@ export function MediaLibrary({ boot, mode, onPick }: { boot: Bootstrap; mode: "m
   const [drag, setDrag] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const [sel, setSel] = useState<string | null>(null);
+  const blurReview = useBlurReview();
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -236,7 +255,15 @@ export function MediaLibrary({ boot, mode, onPick }: { boot: Bootstrap; mode: "m
       if (u.error) continue;
       const meta: ActivityImageMeta = { alt: autoAlt(list[i].name), source: "staff", has_people: false };
       try {
-        lastId = await uploadActivityImage(list[i], meta, (p) => setUps((old) => old.map((x) => (x.key === u.key ? { ...x, progress: p } : x))));
+        // GĐ5: mặc định làm mờ khuôn mặt – dò trên máy; có mặt (hoặc không dò được) → mở khung chỉnh vùng mờ
+        const faces = await facesIn(list[i]);
+        const blur = faces === 0 ? [] : await blurReview.review(list[i], "Ảnh có giấy đồng ý của phụ huynh và học sinh thì có thể bấm “Bỏ hết vùng mờ”.");
+        if (blur === null) {
+          URL.revokeObjectURL(u.url);
+          setUps((old) => old.filter((x) => x.key !== u.key));
+          continue;
+        }
+        lastId = await uploadActivityImage(list[i], meta, (p) => setUps((old) => old.map((x) => (x.key === u.key ? { ...x, progress: p } : x))), blur);
         URL.revokeObjectURL(u.url);
         setUps((old) => old.filter((x) => x.key !== u.key));
       } catch (e) {
@@ -256,6 +283,7 @@ export function MediaLibrary({ boot, mode, onPick }: { boot: Bootstrap; mode: "m
 
   return (
     <div className="grid gap-3">
+      {blurReview.node}
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative min-w-56 flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />

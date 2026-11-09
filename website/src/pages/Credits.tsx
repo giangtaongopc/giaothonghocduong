@@ -17,6 +17,7 @@ const ASSETS = [
   { name: "three.js, React Three Fiber, drei", by: "mrdoob & cộng đồng, Poimandres", license: "MIT" },
   { name: "Cấu trúc tham khảo: pmndrs/racing-game", by: "Poimandres", license: "MIT (chỉ tham khảo cách tổ chức, không sao chép mã)" },
   { name: "Trình soạn thảo TipTap (trang quản trị Hoạt động)", by: "Tiptap GmbH & cộng đồng", license: "MIT" },
+  { name: "MediaPipe + mô hình BlazeFace (dò khuôn mặt trên máy để làm mờ ảnh)", by: "Google", license: "Apache-2.0" },
   // Ảnh minh hoạ phân hệ Hoạt động (Wikimedia Commons) – cùng danh sách với nút "Thêm vào thư viện"
   ...SAMPLE_IMAGES.map((s) => ({ name: `Ảnh minh hoạ: ${s.caption}`, by: `${s.author} – Wikimedia Commons (${s.source})`, license: s.license })),
 ];

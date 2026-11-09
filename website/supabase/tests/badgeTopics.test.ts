@@ -63,11 +63,11 @@ describe("049 – danh mục chủ đề tự ghép", () => {
     expect(sql).toContain(codeTopicNamesSql());
   });
 
-  it("có đủ 5 nhóm; thẻ phân loại / khu vực không thành huy hiệu; khách xem được danh mục (chưa đạt)", async () => {
+  it("có đủ 6 nhóm (062 thêm Phóng viên nhí); thẻ phân loại / khu vực không thành huy hiệu; khách xem được danh mục (chưa đạt)", async () => {
     const cat = await call("anon", "select public.badge_topic_catalog()");
     expect(cat.colors).toHaveLength(3);
     const src = new Set(cat.topics.map((t: Json) => t.source));
-    expect([...src].sort()).toEqual(["drill", "kind", "level", "stage", "tag"]);
+    expect([...src].sort()).toEqual(["drill", "kind", "level", "reporter", "stage", "tag"]);
     const tags = cat.topics.filter((t: Json) => t.source === "tag").map((t: Json) => t.ref);
     expect(tags).toContain("bien-bao");
     for (const skip of ["bo-600", "tang-1", "thuong-gap", "cao-toc"]) expect(tags).not.toContain(skip);

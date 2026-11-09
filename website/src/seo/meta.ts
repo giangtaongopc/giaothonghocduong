@@ -62,6 +62,11 @@ export const STATIC_META: Readonly<Record<string, PageMeta>> = {
     title: t("Hoạt động – album ảnh, bài viết, video"),
     description: "Album ảnh, bài viết và video các buổi trải nghiệm an toàn giao thông, thi đấu, gian hàng của Thoát Điểm Mù cùng bài học sinh gửi.",
   },
+  "/diem-nguy-hiem": {
+    title: t("Điểm nguy hiểm quanh trường – học sinh gửi"),
+    description: "Học sinh chụp và kể lại những chỗ nguy hiểm trên đường đến trường; thầy cô duyệt trước khi đăng, khuôn mặt và biển số đã được làm mờ.",
+  },
+  "/diem-nguy-hiem/gui-bai": { title: t("Gửi bài điểm nguy hiểm quanh trường"), description: "Học sinh gửi ảnh và mô tả một chỗ nguy hiểm trên đường đến trường." },
   "/hoat-dong/yeu-cau-go": { title: t("Yêu cầu gỡ ảnh"), description: "Cách yêu cầu gỡ ảnh có em hoặc con em mình trên trang Hoạt động của Thoát Điểm Mù." },
   "/xep-hang": { title: t("Bảng xếp hạng"), description: "Bảng xếp hạng theo ngày, tuần, tháng, theo trường và lớp của người chơi Thoát Điểm Mù." },
   "/tra-cuu": { title: t("Tra cứu chứng nhận"), description: "Tra cứu chứng nhận hoàn thành do Thoát Điểm Mù cấp bằng mã chứng nhận." },

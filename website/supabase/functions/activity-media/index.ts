@@ -7,6 +7,8 @@
 //   POST json { action: "finish", media_id, blurhash }                       → ảnh sẵn sàng
 //   POST json { action: "sign", media_id }                                   → link xem bản gốc 10 phút (quản trị 2 lớp)
 //   POST json { action: "delete", media_id }                                 → xoá ảnh chưa dùng (hàm SQL kiểm quyền + đang dùng) + xoá tệp
+//   POST json { action: "takedown", content_url, name, email, relation?, reason, captcha_token } → yêu cầu gỡ ảnh (KHÔNG cần
+//     đăng nhập – migration 062; kiểm Cloudflare Turnstile + giới hạn 5 / giờ / máy theo mã băm IP)
 //
 // Trình duyệt đã mã hoá lại ảnh (canvas → webp, mất hết EXIF / GPS) và tạo 3 cỡ + blurhash (src/activity/imagePipeline.ts).
 // SECURITY:
@@ -16,6 +18,8 @@
 //   hàm này (service role) ghi được vào kho ảnh và ghi đường dẫn → không có đường nào đánh dấu ảnh "đã làm sạch" mà bỏ qua
 //   bước trên (2 kho không có policy nào cho client – migration 055 mục 7b).
 // - Tên tệp = mã media (ngẫu nhiên), không chứa tên trường / học sinh.
+// - Deploy với --no-verify-jwt (từ 062: khách chưa đăng nhập gửi được yêu cầu gỡ ảnh). Mọi thao tác khác vẫn bắt buộc đăng nhập:
+//   kiểm bằng auth.getUser() bên dưới.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3";
@@ -33,6 +37,7 @@ const PRIVATE_BUCKET = "activity-private";
 const MAX_EDGE: Record<Variant, number> = { sm: 480, md: 1024, lg: 1920, orig: 2560 };
 type Variant = "sm" | "md" | "lg" | "orig";
 const VIEW_TTL_SEC = 600;
+const TURNSTILE_SECRET = (Deno.env.get("TURNSTILE_SECRET_KEY") ?? "").trim();
 
 const cors = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGINS[0] ?? "",
@@ -48,6 +53,28 @@ const plain = (min: number, max: number) =>
     .min(min)
     .max(max)
     .regex(/^[^<>\u0000-\u001f]+$/);
+// Yêu cầu gỡ ảnh (biểu mẫu công khai)
+const TakedownBody = z
+  .object({
+    action: z.literal("takedown"),
+    content_url: z
+      .string()
+      .trim()
+      .max(500)
+      .regex(/^[^<>\u0000-\u001f]*$/),
+    name: plain(2, 80),
+    email: z.string().trim().toLowerCase().email().max(254),
+    relation: z.enum(["self", "parent", "school", "other"]).optional(),
+    reason: z
+      .string()
+      .trim()
+      .min(10)
+      .max(1500)
+      .regex(/^[^<>]+$/),
+    captcha_token: z.string().max(4096).optional(),
+  })
+  .strict();
+
 const JsonBody = z.discriminatedUnion("action", [
   z
     .object({
@@ -57,7 +84,8 @@ const JsonBody = z.discriminatedUnion("action", [
       has_people: z.boolean().optional(),
       consent_id: z.string().uuid().optional(),
       school_id: z.string().uuid().optional(),
-      source: z.enum(["staff", "sample"]).optional(),
+      source: z.enum(["staff", "sample", "student"]).optional(),
+      faces_blurred: z.boolean().optional(),
       credit_author: plain(2, 120).optional(),
       credit_source: z.string().url().startsWith("https://").max(500).optional(),
       credit_license: plain(2, 80).optional(),
@@ -74,12 +102,46 @@ function json(status: number, body: unknown) {
 
 /** Lỗi SQL → mã lỗi ngắn cho giao diện (không trả nguyên văn lỗi máy chủ). */
 function sqlError(message: string): Response {
-  for (const code of ["not_allowed", "consent_not_found", "rate_limited", "not_processing", "activity_media_ready_image", "media_in_use", "not_found"]) {
-    if (message.includes(code)) return json(code === "rate_limited" ? 429 : code === "not_allowed" ? 403 : 422, { error: code });
+  for (const code of [
+    "not_allowed",
+    "not_eligible",
+    "consent_not_found",
+    "rate_limited",
+    "not_processing",
+    "activity_media_ready_image",
+    "media_in_use",
+    "not_found",
+  ]) {
+    if (message.includes(code)) return json(code === "rate_limited" ? 429 : code === "not_allowed" || code === "not_eligible" ? 403 : 422, { error: code });
   }
   if (/check constraint/.test(message)) return json(422, { error: "invalid_data" });
   console.error("sql failed", message);
   return json(500, { error: "server_error" });
+}
+
+function clientIp(req: Request): string | null {
+  const v = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0] ?? "";
+  return v.trim().slice(0, 64) || null;
+}
+
+async function turnstileOk(token: string | null | undefined, ip: string | null): Promise<boolean> {
+  if (!TURNSTILE_SECRET) return true; // chưa bật Turnstile – vẫn còn giới hạn 5 / giờ / máy
+  if (!token) return false;
+  const form = new FormData();
+  form.append("secret", TURNSTILE_SECRET);
+  form.append("response", token);
+  if (ip) form.append("remoteip", ip);
+  const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form }).catch(() => null);
+  if (!r?.ok) return false;
+  const j = (await r.json().catch(() => ({}))) as { success?: boolean };
+  return j.success === true;
+}
+
+/** Mã băm IP (không lưu IP thật) – muối bằng khoá dịch vụ để không đoán ngược được. */
+async function ipHash(ip: string | null): Promise<string> {
+  const data = new TextEncoder().encode(`activity-takedown:${SERVICE_KEY.slice(-16)}:${ip ?? "unknown"}`);
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
+  return Array.from(d, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 Deno.serve(
@@ -87,6 +149,26 @@ Deno.serve(
     if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
     if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
     if (!originAllowed(req.headers.get("origin"), ALLOWED_ORIGINS)) return json(403, { error: "forbidden_origin" });
+
+    // ------------------------------------------------------------------ yêu cầu gỡ ảnh: ai cũng gửi được (không cần đăng nhập)
+    if ((req.headers.get("content-type") ?? "").startsWith("application/json")) {
+      const raw = (await req
+        .clone()
+        .json()
+        .catch(() => null)) as { action?: string } | null;
+      if (raw?.action === "takedown") {
+        const parsed = TakedownBody.safeParse(raw);
+        if (!parsed.success) return json(400, { error: "invalid_body" });
+        const ip = clientIp(req);
+        // SECURITY: chặn máy tự gửi (Turnstile) + giới hạn tần suất trong SQL theo mã băm IP
+        if (!(await turnstileOk(parsed.data.captcha_token, ip))) return json(403, { error: "captcha_failed" });
+        const { action: _a, captcha_token: _c, ...p } = parsed.data;
+        const svc = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+        const { data, error } = await svc.rpc("activity_takedown_create", { p, p_ip_hash: await ipHash(ip) });
+        if (error) return sqlError(error.message);
+        return json(200, { id: data });
+      }
+    }
 
     const authHeader = req.headers.get("Authorization") ?? "";
     const userClient = createClient(SUPABASE_URL, ANON_KEY, { global: { headers: { Authorization: authHeader } } });

@@ -8,6 +8,7 @@ Disallow: /choi-nhanh/phong/
 Disallow: /thi/phong/
 Disallow: /sa-hinh-a1/p/
 Disallow: /sa-hinh-a1/phong/
+Disallow: /diem-nguy-hiem/gui-bai
 
 Sitemap: https://giaothonghocduong.com/sitemap.xml
 Sitemap: https://giaothonghocduong.com/sitemap-hoat-dong.xml

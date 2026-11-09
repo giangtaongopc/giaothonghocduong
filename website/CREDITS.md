@@ -26,6 +26,7 @@ Mỗi tài nguyên bên thứ ba thêm vào dự án phải có một dòng ở 
 | React, React Router, Vite, Tailwind CSS, Supabase JS, zod, qrcode | các tác giả tương ứng | MIT |
 | TipTap (@tiptap/react, starter-kit, text-align, placeholder) – trình soạn bài Hoạt động | Tiptap GmbH và cộng đồng | MIT |
 | blurhash – ảnh mờ chờ tải | Wolt | MIT |
+| MediaPipe Tasks Vision (@mediapipe/tasks-vision) + mô hình BlazeFace tầm gần – dò khuôn mặt ngay trên máy để làm mờ trước khi tải ảnh | Google | Apache-2.0 |
 
 ## Âm thanh
 
