@@ -11,6 +11,7 @@ import { BlurImg } from "@/activity/ui/BlurImg";
 import { FeedCard } from "@/activity/ui/FeedCard";
 import { KindChip } from "@/activity/ui/kinds";
 import { ShareBar } from "@/activity/ui/ShareBar";
+import { Comments, ReactionBar, VoteBox } from "@/activity/ui/Interact";
 import { ActivityFooter } from "@/activity/ui/ActivityFooter";
 import { duration, fetchPost, takeSsrData, viDate, type PubPost } from "@/activity/publicApi";
 import { postMeta, postPath } from "@/activity/meta";
@@ -118,8 +119,14 @@ export default function PostPage({ video }: { video?: boolean }) {
                 ))}
               </p>
             )}
-            <div className="mt-8 border-t border-line pt-6">
+            {/* GĐ4: biểu cảm · bình chọn tháng · chia sẻ · bình luận */}
+            <div className="mt-8 grid gap-6 border-t border-line pt-6">
+              <ReactionBar postId={p.id} />
+              <VoteBox postId={p.id} />
               <ShareBar path={postPath(p)} title={p.title} />
+            </div>
+            <div className="mt-10 border-t border-line pt-6">
+              <Comments postId={p.id} />
             </div>
           </div>
         </Container>

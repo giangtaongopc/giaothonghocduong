@@ -177,6 +177,9 @@ export const fetchPost = (slug: string) => rpc<PubPost | null>("activity_public_
 export const fetchAlbum = (slug: string) => rpc<PubAlbum | null>("activity_public_album", { p_slug: slug });
 export const fetchBanners = (placement: "home" | "activity") => rpc<PubBanner[]>("activity_public_banners", { p_placement: placement });
 export const fetchNumbers = () => rpc<PubNumbers>("activity_public_numbers");
+/** Kết quả bình chọn "Bài viết hay nhất" tháng trước (061) – null khi máy chủ chưa cập nhật. */
+export const fetchVoteResults = () =>
+  rpc<{ month: string; top: { rank: number; votes: number; card: FeedCard }[] } | null>("activity_vote_results", {}).catch(() => null);
 export const checkQuiz = (slug: string, question: string, choice: string) =>
   rpc<{ correct: boolean; answer: string; explanation?: string }>("activity_quiz_check", { p_slug: slug, p_question: question, p_choice: choice });
 

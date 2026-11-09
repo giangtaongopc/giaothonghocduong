@@ -5,7 +5,7 @@
 // Bộ lọc ghi lên thanh địa chỉ (?danh-muc=tin-hoat-dong&nhan=diem-mu&thang=2026-11&q=…) để gửi link được.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
-import { ArrowDown, FolderOpen, SquarePen, Search, Tag, X } from "lucide-react";
+import { ArrowDown, FolderOpen, SquarePen, Trophy, Search, Tag, X } from "lucide-react";
 import { Button, Container, LinkButton, Notice } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { isAdminRole } from "@/lib/roles";
@@ -17,6 +17,7 @@ import {
   fetchFeed,
   fetchFilters,
   fetchNumbers,
+  fetchVoteResults,
   takeSsrData,
   type ContentKind,
   type FeedCard as Card,
@@ -129,6 +130,10 @@ export default function ActivityHome() {
   const [err, setErr] = useState<string | null>(null);
   const [filters, setFilters] = useState<PubFilters>({ schools: [], months: [] });
   const latest = useLatest("post", 5);
+  const [best, setBest] = useState<Awaited<ReturnType<typeof fetchVoteResults>>>(null);
+  useEffect(() => {
+    void fetchVoteResults().then(setBest);
+  }, []);
   const sentinel = useRef<HTMLDivElement>(null);
   const gen = useRef(0);
 
@@ -352,6 +357,19 @@ export default function ActivityHome() {
               <p className="text-sm text-muted">Chưa có bài trong danh mục nào.</p>
             )}
           </Widget>
+
+          {!!best?.top.length && (
+            <Widget title={`Bài hay nhất tháng ${Number(best.month.slice(5, 7))}/${best.month.slice(0, 4)}`} icon={<Trophy className="size-5" aria-hidden />}>
+              <div className="grid gap-1">
+                {best.top.map((t) => (
+                  <div key={t.card.id} className="grid grid-cols-[28px_minmax(0,1fr)] items-center gap-1">
+                    <span className="grid size-7 place-items-center rounded-full bg-primary text-sm font-extrabold">{t.rank}</span>
+                    <MiniRow c={t.card} />
+                  </div>
+                ))}
+              </div>
+            </Widget>
+          )}
 
           <Widget title="Bài mới nhất" icon={<SquarePen className="size-5" aria-hidden />}>
             {latest === null ? (

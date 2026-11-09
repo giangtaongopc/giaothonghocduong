@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { CircleCheck, CircleX, CircleHelp } from "lucide-react";
 import { checkQuiz, type PubQuiz } from "../publicApi";
+import { answerQuiz, type QuizResult } from "../interactApi";
 
 export function QuizBlock({ slug, id, q }: { slug: string; id: string; q: PubQuiz }) {
   const [picked, setPicked] = useState<string | null>(null);
-  const [res, setRes] = useState<{ correct: boolean; answer: string; explanation?: string } | null>(null);
+  const [res, setRes] = useState<(Partial<QuizResult> & { correct: boolean; answer: string; explanation?: string }) | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -16,7 +17,8 @@ export function QuizBlock({ slug, id, q }: { slug: string; id: string; q: PubQui
     setBusy(true);
     setErr(null);
     try {
-      setRes(await checkQuiz(slug, id, choice));
+      // có đăng nhập: chấm + cộng điểm (lần đầu đúng trong ngày); máy chủ chưa cập nhật (061) → chỉ chấm
+      setRes(await answerQuiz(slug, id, choice).catch(() => checkQuiz(slug, id, choice)));
     } catch {
       setErr("Chưa chấm được – kiểm tra mạng rồi bấm lại.");
       setPicked(null);
@@ -85,6 +87,14 @@ export function QuizBlock({ slug, id, q }: { slug: string; id: string; q: PubQui
       {res && (
         <div className={`mt-3 rounded-2xl p-3 ${res.correct ? "bg-safe-soft" : "bg-white"}`} role="status">
           <p className="font-extrabold">{res.correct ? "Chính xác! 🎉" : "Chưa đúng – xem đáp án được tô xanh nhé."}</p>
+          {res.correct && res.saved && <p className="font-bold text-safe-ink">+{res.points} điểm xếp hạng</p>}
+          {res.correct && res.saved === false && (
+            <p className="text-sm text-muted">
+              {res.signed_in
+                ? "Không cộng thêm điểm: câu này hôm nay đã được cộng, hoặc tài khoản chưa đủ điều kiện lưu điểm."
+                : "Đăng nhập để được cộng điểm xếp hạng khi trả lời đúng."}
+            </p>
+          )}
           {res.explanation && <p className="mt-1 text-[15px]">{res.explanation}</p>}
         </div>
       )}
