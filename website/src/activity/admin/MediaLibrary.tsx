@@ -2,7 +2,7 @@
 // sinh + gắn giấy đồng ý, ảnh minh hoạ từ mạng phải ghi tác giả / trang gốc / giấy phép; sửa thông tin, xoá ảnh chưa dùng.
 // Dùng làm trang riêng (mode "manage") hoặc cửa sổ chọn ảnh khi soạn bài / album / banner (mode "pick").
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, ImagePlus, Loader2, Search, Sparkles, Trash2, Users, X } from "lucide-react";
+import { ImagePlus, Loader2, Search, Sparkles, Trash2, Users, X } from "lucide-react";
 import { Button, Notice } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { rejectReason } from "../imagePipeline";
@@ -13,164 +13,25 @@ import { SAMPLE_IMAGES } from "./samples";
 const field = "w-full rounded-xl border border-line bg-white px-3 py-2";
 const msg = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : "Có lỗi, thử lại sau.");
 
-interface Pending {
-  file: File;
+interface Uploading {
+  key: string;
+  name: string;
   url: string;
-  alt: string;
+  progress: number;
   error?: string;
-  done?: boolean;
-  progress?: number;
 }
 
-function UploadPanel({ boot, onDone }: { boot: Bootstrap; onDone: () => void }) {
-  const [items, setItems] = useState<Pending[]>([]);
-  const [people, setPeople] = useState(false);
-  const [consent, setConsent] = useState("");
-  const [sample, setSample] = useState(false);
-  const [credit, setCredit] = useState({ author: "", source: "", license: "" });
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => () => items.forEach((i) => URL.revokeObjectURL(i.url)), [items]);
-
-  const add = (files: FileList | null) => {
-    if (!files) return;
-    const next: Pending[] = [];
-    for (const f of Array.from(files).slice(0, 30)) {
-      const why = rejectReason(f);
-      next.push({ file: f, url: URL.createObjectURL(f), alt: "", error: why ?? undefined });
-    }
-    setItems((old) => [...old, ...next]);
-  };
-
-  const upload = async () => {
-    setErr(null);
-    if (items.some((i) => !i.error && !i.done && i.alt.trim().length < 10))
-      return setErr("Mỗi ảnh cần mô tả từ 10 ký tự (ví dụ: “Học sinh đội mũ bảo hiểm đứng chờ đèn đỏ ở cổng trường”).");
-    if (people && !consent) return setErr("Ảnh có học sinh: chọn giấy đồng ý chụp & đăng ảnh của sự kiện (hoặc bỏ đánh dấu nếu ảnh không có người).");
-    if (sample && (!credit.author.trim() || !/^https:\/\//.test(credit.source.trim()) || !credit.license.trim()))
-      return setErr("Ảnh minh hoạ lấy từ mạng: ghi đủ tên tác giả, đường dẫn trang gốc (https://…) và giấy phép.");
-    setBusy(true);
-    for (let k = 0; k < items.length; k++) {
-      const it = items[k];
-      if (it.error || it.done) continue;
-      const meta: ActivityImageMeta = {
-        alt: it.alt.trim(),
-        has_people: people,
-        consent_id: people ? consent : undefined,
-        source: sample ? "sample" : "staff",
-        ...(sample ? { credit_author: credit.author.trim(), credit_source: credit.source.trim(), credit_license: credit.license.trim() } : {}),
-      };
-      try {
-        await uploadActivityImage(it.file, meta, (p) => setItems((old) => old.map((x, j) => (j === k ? { ...x, progress: p } : x))));
-        setItems((old) => old.map((x, j) => (j === k ? { ...x, done: true } : x)));
-      } catch (e) {
-        setItems((old) => old.map((x, j) => (j === k ? { ...x, error: msg(e) } : x)));
-      }
-    }
-    setBusy(false);
-    onDone();
-  };
-
-  return (
-    <div className="grid gap-3 rounded-2xl border-2 border-dashed border-primary bg-primary-soft/40 p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          multiple
-          hidden
-          onChange={(e) => (add(e.target.files), (e.target.value = ""))}
-        />
-        <Button type="button" variant="secondary" onClick={() => inputRef.current?.click()}>
-          <ImagePlus className="size-5" aria-hidden /> Chọn ảnh từ máy
-        </Button>
-        <p className="text-sm text-muted">JPG / PNG / WebP ≤ 10 MB. Ảnh được nén và xoá thông tin vị trí (GPS) ngay trên máy trước khi tải lên.</p>
-      </div>
-      {items.length > 0 && (
-        <ul className="grid gap-2">
-          {items.map((it, k) => (
-            <li key={it.url} className="grid grid-cols-[72px_minmax(0,1fr)] items-start gap-3 rounded-xl bg-white p-2">
-              <img src={it.url} alt="" className="size-[72px] rounded-lg object-cover" />
-              <div className="grid gap-1">
-                <p className="truncate text-xs text-muted">{it.file.name}</p>
-                {it.done ? (
-                  <p className="flex items-center gap-1 text-sm font-bold text-safe-ink">
-                    <CheckCircle2 className="size-4" aria-hidden /> Đã tải lên
-                  </p>
-                ) : it.error ? (
-                  <p className="text-sm font-bold text-danger-ink">{it.error}</p>
-                ) : (
-                  <input
-                    className={field}
-                    placeholder="Mô tả ảnh (bắt buộc) – ảnh có gì? VD: Cổng trường giờ tan học, xe tải đỗ sát lề"
-                    maxLength={300}
-                    value={it.alt}
-                    disabled={busy}
-                    onChange={(e) => setItems((old) => old.map((x, j) => (j === k ? { ...x, alt: e.target.value } : x)))}
-                  />
-                )}
-                {it.progress !== undefined && !it.done && !it.error && (
-                  <span className="h-1.5 overflow-hidden rounded-full bg-line">
-                    <span className="block h-full bg-primary" style={{ width: `${it.progress * 100}%` }} />
-                  </span>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" className="mt-1 size-5" checked={people} onChange={(e) => setPeople(e.target.checked)} />
-        <span>
-          <b>Ảnh có học sinh / người nhìn rõ mặt.</b> Chỉ được đăng khi có giấy đồng ý chụp & đăng ảnh còn hiệu lực (đủ phụ huynh và học sinh – Luật Bảo vệ dữ
-          liệu cá nhân 91/2025/QH15, Điều 24 khoản 2). Không ghi họ tên học sinh trong mô tả.
-        </span>
-      </label>
-      {people && (
-        <select className={field} value={consent} onChange={(e) => setConsent(e.target.value)} aria-label="Giấy đồng ý">
-          <option value="">– Chọn giấy đồng ý của sự kiện –</option>
-          {boot.consents.map((c) => (
-            <option key={c.id} value={c.id} disabled={!c.valid}>
-              {c.event_name} · {c.school_name} {c.valid ? "" : "(hết hiệu lực)"}
-            </option>
-          ))}
-        </select>
-      )}
-      {boot.is_manager && (
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" className="mt-1 size-5" checked={sample} onChange={(e) => setSample(e.target.checked)} />
-          <span>
-            <b>Ảnh minh hoạ lấy từ mạng</b> (không phải ảnh tự chụp) – phải ghi nguồn.
-          </span>
-        </label>
-      )}
-      {sample && (
-        <div className="grid gap-2 md:grid-cols-3">
-          <input className={field} placeholder="Tên tác giả" value={credit.author} onChange={(e) => setCredit({ ...credit, author: e.target.value })} />
-          <input className={field} placeholder="Trang gốc https://…" value={credit.source} onChange={(e) => setCredit({ ...credit, source: e.target.value })} />
-          <input
-            className={field}
-            placeholder="Giấy phép (VD: CC BY-SA 4.0)"
-            value={credit.license}
-            onChange={(e) => setCredit({ ...credit, license: e.target.value })}
-          />
-        </div>
-      )}
-      {err && <Notice tone="warn">{err}</Notice>}
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" onClick={() => void upload()} loading={busy} disabled={!items.some((i) => !i.done && !i.error)}>
-          Tải lên {items.filter((i) => !i.done && !i.error).length || ""} ảnh
-        </Button>
-        {items.length > 0 && !busy && (
-          <Button type="button" variant="secondary" onClick={() => setItems([])}>
-            Xoá danh sách
-          </Button>
-        )}
-      </div>
-    </div>
-  );
+/** Mô tả tạm từ tên tệp (giống WordPress: tải lên ngay, sửa mô tả sau ở phần chi tiết ảnh). Máy chủ cần ≥ 10 ký tự, không có < >. */
+export function autoAlt(name: string, now = new Date()): string {
+  const base = name
+    .replace(/\.[^.]+$/, "")
+    .replace(/[_\-.+]+/g, " ")
+    .replace(/[^\p{L}\p{N} ]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 200);
+  const alt = base ? `Ảnh ${base}` : "";
+  return alt.length >= 10 ? alt : `Ảnh hoạt động tải lên ngày ${now.toLocaleDateString("vi-VN")}`;
 }
 
 /** Nạp bộ ảnh minh hoạ có sẵn (đã chọn ảnh giấy phép tự do, không có mặt trẻ em; mỗi ảnh ghi đủ tác giả, nguồn, giấy phép). */
@@ -335,7 +196,9 @@ export function MediaLibrary({ boot, mode, onPick }: { boot: Bootstrap; mode: "m
   const [q, setQ] = useState("");
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
-  const [showUpload, setShowUpload] = useState(false);
+  const [ups, setUps] = useState<Uploading[]>([]);
+  const [drag, setDrag] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [sel, setSel] = useState<string | null>(null);
   const load = useCallback(async () => {
     setLoading(true);
@@ -354,6 +217,43 @@ export function MediaLibrary({ boot, mode, onPick }: { boot: Bootstrap; mode: "m
   }, [load]);
   const selected = useMemo(() => items.find((m) => m.id === sel) ?? null, [items, sel]);
 
+  // Chọn / kéo thả ảnh → tải lên NGAY và vào thư viện (như WordPress). Ảnh được nén + xoá GPS trên máy trước khi gửi.
+  // Mô tả tạm lấy từ tên tệp; ảnh có học sinh: bấm vào ảnh → bật "Ảnh có học sinh" + chọn giấy đồng ý (bắt buộc trước khi đăng).
+  const upload = async (files: FileList | null) => {
+    if (!files?.length) return;
+    const list = Array.from(files).slice(0, 30);
+    const queue: Uploading[] = list.map((f, i) => ({
+      key: `${Date.now()}-${i}-${f.name}`,
+      name: f.name,
+      url: URL.createObjectURL(f),
+      progress: 0,
+      error: rejectReason(f) ?? undefined,
+    }));
+    setUps((old) => [...queue, ...old]);
+    let lastId: string | null = null;
+    for (let i = 0; i < list.length; i++) {
+      const u = queue[i];
+      if (u.error) continue;
+      const meta: ActivityImageMeta = { alt: autoAlt(list[i].name), source: "staff", has_people: false };
+      try {
+        lastId = await uploadActivityImage(list[i], meta, (p) => setUps((old) => old.map((x) => (x.key === u.key ? { ...x, progress: p } : x))));
+        URL.revokeObjectURL(u.url);
+        setUps((old) => old.filter((x) => x.key !== u.key));
+      } catch (e) {
+        setUps((old) => old.map((x) => (x.key === u.key ? { ...x, error: msg(e) } : x)));
+      }
+    }
+    await load();
+    // chọn ảnh khi soạn bài: tải 1 ảnh xong là chọn luôn ảnh đó
+    if (lastId && list.length === 1) {
+      if (mode === "pick") {
+        const fresh = await listMedia().catch(() => []);
+        const m = fresh.find((x) => x.id === lastId);
+        if (m && m.status === "ready") onPick?.(m);
+      } else setSel(lastId);
+    }
+  };
+
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -361,11 +261,55 @@ export function MediaLibrary({ boot, mode, onPick }: { boot: Bootstrap; mode: "m
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
           <input className={`${field} pl-9`} placeholder="Tìm theo mô tả, chú thích…" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
-        <Button type="button" onClick={() => setShowUpload((v) => !v)}>
-          <ImagePlus className="size-5" aria-hidden /> {showUpload ? "Đóng khung tải ảnh" : "Tải ảnh lên"}
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+          hidden
+          onChange={(e) => (void upload(e.target.files), (e.target.value = ""))}
+        />
+        <Button type="button" onClick={() => inputRef.current?.click()}>
+          <ImagePlus className="size-5" aria-hidden /> Tải ảnh lên
         </Button>
       </div>
-      {showUpload && <UploadPanel boot={boot} onDone={() => void load()} />}
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDrag(true);
+        }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDrag(false);
+          void upload(e.dataTransfer.files);
+        }}
+        className={`rounded-2xl border-2 border-dashed px-4 py-3 text-center text-sm text-muted ${drag ? "border-primary bg-primary-soft" : "border-line"}`}
+      >
+        Kéo thả ảnh vào đây hoặc bấm <b>Tải ảnh lên</b> – ảnh tự vào thư viện. JPG / PNG / WebP ≤ 10 MB, tự nén và xoá vị trí GPS. Ảnh có học sinh nhìn rõ mặt:
+        bấm vào ảnh → đánh dấu <b>Ảnh có học sinh</b> và chọn giấy đồng ý trước khi đăng.
+      </div>
+      {ups.length > 0 && (
+        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-6">
+          {ups.map((u) => (
+            <li key={u.key} className="relative overflow-hidden rounded-xl border border-line bg-white" title={u.name}>
+              <img src={u.url} alt="" className={`aspect-square w-full object-cover ${u.error ? "opacity-40" : "opacity-70"}`} />
+              {u.error ? (
+                <span className="absolute inset-x-0 bottom-0 flex items-start justify-between gap-1 bg-danger-soft p-1 text-[11px] font-bold text-danger-ink">
+                  {u.error}
+                  <button type="button" aria-label="Bỏ" onClick={() => setUps((old) => old.filter((x) => x.key !== u.key))}>
+                    <X className="size-3.5" aria-hidden />
+                  </button>
+                </span>
+              ) : (
+                <span className="absolute inset-x-2 bottom-2 h-1.5 overflow-hidden rounded-full bg-white/80">
+                  <span className="block h-full bg-primary transition-all" style={{ width: `${Math.max(5, u.progress * 100)}%` }} />
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
       {boot.is_manager && !loading && <SamplePack existing={items} onDone={() => void load()} />}
       {err && <Notice tone="warn">{err}</Notice>}
       <div className={`grid gap-3 ${selected && mode === "manage" ? "lg:grid-cols-[minmax(0,1fr)_320px]" : ""}`}>
