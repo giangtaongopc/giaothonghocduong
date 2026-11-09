@@ -50,7 +50,8 @@ export default function PostPage({ video }: { video?: boolean }) {
   // đường dẫn đúng loại (bài Video ở /video/…, bài viết ở /bai-viet/…)
   if ((p.format === "video") !== !!video) return <Navigate to={postPath(p)} replace />;
 
-  const cover = p.cover_id ? p.media[p.cover_id] : undefined;
+  // ảnh đầu bài: ảnh bìa, chưa có thì dùng ảnh đại diện (như WordPress)
+  const cover = (p.cover_id && p.media[p.cover_id]) || (p.thumb_id ? p.media[p.thumb_id] : undefined);
   const isVideo = p.format === "video";
   return (
     <>

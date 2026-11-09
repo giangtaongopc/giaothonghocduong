@@ -278,6 +278,34 @@ export default function PostEditor() {
   const mgr = boot.is_manager;
   const published = status === "published";
 
+  // tiêu đề + đường dẫn: nằm trong khối đứng yên cùng thanh công cụ của trình soạn
+  const titleBlock = (
+    <>
+      <input
+        className="w-full rounded-xl border-2 border-line bg-white px-3 py-2 text-xl font-extrabold focus:border-primary md:text-2xl"
+        placeholder="Thêm tiêu đề"
+        maxLength={160}
+        value={form.title}
+        onChange={(e) => {
+          set("title", e.target.value);
+          if (!slugTouched) set("slug", slugify(e.target.value));
+        }}
+      />
+      <label className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="font-bold text-muted">Đường dẫn: /hoat-dong/bai-viet/</span>
+        <input
+          className="min-w-48 flex-1 rounded-lg border border-line bg-white px-2 py-1"
+          value={form.slug}
+          maxLength={90}
+          onChange={(e) => {
+            setSlugTouched(true);
+            set("slug", slugify(e.target.value) || e.target.value.toLowerCase());
+          }}
+        />
+      </label>
+    </>
+  );
+
   return (
     <EditorCacheContext.Provider value={cache.current}>
       <div className="grid min-w-0 grid-cols-1 gap-4">
@@ -298,30 +326,15 @@ export default function PostEditor() {
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
           {/* ---------------- cột soạn ---------------- */}
           <div className="grid min-w-0 gap-3">
-            <input
-              className="w-full rounded-2xl border-2 border-line bg-white px-4 py-3 text-2xl font-extrabold focus:border-primary"
-              placeholder="Thêm tiêu đề"
-              maxLength={160}
-              value={form.title}
-              onChange={(e) => {
-                set("title", e.target.value);
-                if (!slugTouched) set("slug", slugify(e.target.value));
-              }}
-            />
-            <label className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="font-bold text-muted">Đường dẫn: /hoat-dong/bai-viet/</span>
-              <input
-                className="min-w-48 flex-1 rounded-lg border border-line bg-white px-2 py-1"
-                value={form.slug}
-                maxLength={90}
-                onChange={(e) => {
-                  setSlugTouched(true);
-                  set("slug", slugify(e.target.value) || e.target.value.toLowerCase());
-                }}
-              />
-            </label>
-            <Suspense fallback={<Spinner label="Đang mở trình soạn thảo…" />}>
-              <RichEditor key={editorKey.current} initial={form.blocks} onChange={(b) => set("blocks", b)} handlers={handlers} />
+            <Suspense
+              fallback={
+                <>
+                  {titleBlock}
+                  <Spinner label="Đang mở trình soạn thảo…" />
+                </>
+              }
+            >
+              <RichEditor key={editorKey.current} initial={form.blocks} onChange={(b) => set("blocks", b)} handlers={handlers} header={titleBlock} />
             </Suspense>
             <section className="grid gap-2 rounded-2xl border border-line bg-white p-4">
               <p className="font-bold">Đoạn tóm tắt</p>

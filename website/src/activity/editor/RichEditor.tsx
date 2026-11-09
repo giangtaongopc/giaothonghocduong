@@ -28,7 +28,7 @@ import {
   Undo2,
   Clapperboard,
 } from "lucide-react";
-import { hrefOk, youtubeId, type DocNode } from "../doc";
+import { hrefOk, LINK_DOMAINS, youtubeId, type DocNode } from "../doc";
 import { ActivityAlbum, ActivityCta, ActivityImage, ActivityQuiz, ActivityVideo } from "./nodes";
 
 /** Bỏ khoảng trắng thừa ở thuộc tính chữ của khối (máy chủ không nhận chuỗi có khoảng trắng đầu / cuối). */
@@ -64,7 +64,7 @@ export interface InsertHandlers {
   pickAlbum: () => Promise<string | null>;
 }
 
-function Toolbar({ editor, handlers }: { editor: Editor; handlers: InsertHandlers }) {
+function Toolbar({ editor, handlers, onLink }: { editor: Editor; handlers: InsertHandlers; onLink: () => void }) {
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -93,14 +93,6 @@ function Toolbar({ editor, handlers }: { editor: Editor; handlers: InsertHandler
         .toggleHeading({ level: Number(v.slice(1)) as 2 | 3 | 4 })
         .run();
   };
-  const link = () => {
-    if (s.link) return void c().unsetLink().run();
-    const href = window.prompt("Dán đường dẫn (trang trong web bắt đầu bằng /, hoặc trang cơ quan nhà nước trong danh sách):", "/");
-    if (!href) return;
-    if (!hrefOk(href.trim()))
-      return void window.alert("Đường dẫn chưa được phép. Chỉ nhận trang trong web (/…) hoặc https:// tới vbpl.vn, chinhphu.vn, csgt.vn…");
-    c().extendMarkRange("link").setLink({ href: href.trim() }).run();
-  };
   const video = () => {
     const url = window.prompt("Dán đường dẫn video YouTube:");
     if (!url) return;
@@ -118,11 +110,7 @@ function Toolbar({ editor, handlers }: { editor: Editor; handlers: InsertHandler
         .run();
   };
   return (
-    <div
-      className="sticky top-14 z-10 flex flex-wrap items-center gap-1 border-b border-line bg-white/95 p-2 backdrop-blur md:top-0"
-      role="toolbar"
-      aria-label="Định dạng nội dung"
-    >
+    <div className="flex flex-wrap items-center gap-1 border-b border-line bg-white p-2" role="toolbar" aria-label="Định dạng nội dung">
       <select
         value={s.block}
         onChange={(e) => setBlock(e.target.value)}
@@ -174,8 +162,8 @@ function Toolbar({ editor, handlers }: { editor: Editor; handlers: InsertHandler
         <AlignJustify className="size-4" aria-hidden />
       </Btn>
       <span className="mx-1 h-6 w-px bg-line" aria-hidden />
-      <Btn title={s.link ? "Bỏ liên kết" : "Chèn liên kết"} on={s.link} onClick={link}>
-        {s.link ? <Link2Off className="size-4" aria-hidden /> : <Link2 className="size-4" aria-hidden />}
+      <Btn title={s.link ? "Sửa / bỏ liên kết" : "Gắn liên kết vào chữ đang chọn"} on={s.link} onClick={onLink}>
+        <Link2 className="size-4" aria-hidden />
       </Btn>
       <Btn title="Chèn ảnh từ thư viện" onClick={() => void insert(handlers.pickImage, "activityImage", "mediaId")}>
         <ImagePlus className="size-4" aria-hidden />
@@ -210,8 +198,85 @@ function Toolbar({ editor, handlers }: { editor: Editor; handlers: InsertHandler
   );
 }
 
-export function RichEditor({ initial, onChange, handlers }: { initial: DocNode[]; onChange: (blocks: DocNode[]) => void; handlers: InsertHandlers }) {
+/** Khung gắn liên kết (thay hộp hỏi của trình duyệt): bôi đen chữ → bấm nút liên kết → dán đường dẫn → Gắn liên kết. */
+function LinkPanel({ editor, onClose }: { editor: Editor; onClose: () => void }) {
+  const current = (editor.getAttributes("link").href as string | undefined) ?? "";
+  const empty = editor.state.selection.empty && !current;
+  const [href, setHref] = useState(current || "https://");
+  const [err, setErr] = useState<string | null>(null);
+  const apply = () => {
+    const v = href.trim();
+    if (!hrefOk(v)) return setErr(`Chưa gắn được: chỉ nhận trang trong web (bắt đầu bằng /, VD: /kien-thuc) hoặc https:// tới ${LINK_DOMAINS.join(", ")}.`);
+    editor.chain().focus().extendMarkRange("link").setLink({ href: v }).run();
+    onClose();
+  };
+  return (
+    <div className="grid gap-2 border-b border-line bg-info-soft p-3 text-sm">
+      {empty ? (
+        <p className="font-bold">Bôi đen (chọn) đoạn chữ cần gắn liên kết trước, rồi bấm lại nút liên kết.</p>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link2 className="size-4 text-info" aria-hidden />
+            <input
+              autoFocus
+              className="min-w-0 flex-1 rounded-lg border border-line bg-white px-3 py-2"
+              value={href}
+              placeholder="/kien-thuc/mu-bao-hiem hoặc https://vbpl.vn/…"
+              aria-label="Đường dẫn liên kết"
+              onChange={(e) => {
+                setHref(e.target.value);
+                setErr(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  apply();
+                }
+                if (e.key === "Escape") onClose();
+              }}
+            />
+            <button type="button" onClick={apply} className="min-h-9 rounded-lg bg-ink px-3 font-bold text-white">
+              {current ? "Cập nhật" : "Gắn liên kết"}
+            </button>
+            {current && (
+              <button
+                type="button"
+                onClick={() => {
+                  editor.chain().focus().extendMarkRange("link").unsetLink().run();
+                  onClose();
+                }}
+                className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-white px-3 font-bold"
+              >
+                <Link2Off className="size-4" aria-hidden /> Bỏ liên kết
+              </button>
+            )}
+          </div>
+          <p className="text-muted">Trang trong web: bắt đầu bằng / (VD: /kien-thuc). Trang ngoài: chỉ trang cơ quan nhà nước trong danh sách cho phép.</p>
+        </>
+      )}
+      {err && <p className="font-bold text-danger-ink">{err}</p>}
+      <button type="button" onClick={onClose} className="justify-self-start font-bold text-muted underline">
+        Đóng
+      </button>
+    </div>
+  );
+}
+
+export function RichEditor({
+  initial,
+  onChange,
+  handlers,
+  header,
+}: {
+  initial: DocNode[];
+  onChange: (blocks: DocNode[]) => void;
+  handlers: InsertHandlers;
+  /** Phần đứng yên cùng thanh công cụ khi cuộn (tiêu đề, đường dẫn) */
+  header?: ReactNode;
+}) {
   const [words, setWords] = useState(0);
+  const [linkOpen, setLinkOpen] = useState(false);
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -239,10 +304,15 @@ export function RichEditor({ initial, onChange, handlers }: { initial: DocNode[]
   useEffect(() => () => editor?.destroy(), [editor]);
   if (!editor) return null;
   return (
-    <div className="activity-editor overflow-hidden rounded-2xl border border-line bg-white">
-      <Toolbar editor={editor} handlers={handlers} />
+    <div className="activity-editor rounded-2xl border border-line bg-white">
+      {/* tiêu đề + đường dẫn + thanh công cụ đứng yên khi cuộn nội dung dài */}
+      <div className="sticky top-14 z-20 rounded-t-2xl bg-white shadow-[0_6px_10px_-8px_rgba(31,42,68,0.35)] md:top-0">
+        {header && <div className="grid gap-2 border-b border-line p-3">{header}</div>}
+        <Toolbar editor={editor} handlers={handlers} onLink={() => setLinkOpen((v) => !v)} />
+        {linkOpen && <LinkPanel editor={editor} onClose={() => setLinkOpen(false)} />}
+      </div>
       <EditorContent editor={editor} />
-      <p className="border-t border-line px-4 py-2 text-xs text-muted">Số chữ: {words}</p>
+      <p className="rounded-b-2xl border-t border-line px-4 py-2 text-xs text-muted">Số chữ: {words}</p>
     </div>
   );
 }

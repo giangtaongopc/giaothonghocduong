@@ -205,3 +205,12 @@ describe("dạng blog (058): lọc danh mục, nhãn; cột phải", () => {
     expect(f.tags[0]).toMatchObject({ slug: "diem-mu", count: 1 });
   });
 });
+
+describe("ảnh đại diện (060)", () => {
+  it("bài đã đăng chỉ có ảnh đại diện: thẻ trong lưới có ảnh", async () => {
+    const thumb = await media();
+    await post({ title: "Bài chỉ có ảnh đại diện", slug: "chi-co-anh-dai-dien", thumb_id: thumb, blocks: [P("x")] });
+    const f = await feed({ q: "chỉ có ảnh đại diện" });
+    expect(f.items[0].image?.id).toBe(thumb);
+  });
+});
