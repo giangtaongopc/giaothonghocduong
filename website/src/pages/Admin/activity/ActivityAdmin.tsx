@@ -59,7 +59,7 @@ function Tabs() {
     "nhat-ky": <LogTab />,
   };
   return (
-    <div className="grid gap-4">
+    <div className="grid min-w-0 grid-cols-1 gap-4">
       <div>
         <h1 className="text-3xl">Hoạt động</h1>
         <p className="text-muted">Bài viết, album ảnh, banner hiển thị ở trang Hoạt động và trang chủ.</p>

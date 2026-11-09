@@ -73,7 +73,7 @@ export async function GET(request) {
       if (!a) return html(tpl, 404, "public, max-age=0, s-maxage=60");
       return html(render(tpl, albumPage(a, SUPABASE_URL)));
     }
-    const feed = await rpc("activity_public_feed", { p_filter: { limit: 12 } });
+    const feed = await rpc("activity_public_feed", { p_filter: { kind: "post", limit: 10 } });
     return html(render(tpl, feedPage(feed, SUPABASE_URL)));
   } catch (e) {
     console.error("hoat-dong ssr:", e instanceof Error ? e.message : e);

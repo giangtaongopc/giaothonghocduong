@@ -1,21 +1,19 @@
 // Trang /hoat-dong dạng BLOG (kiểu WordPress – người dùng yêu cầu 09/11/2026):
 //   banner xoay vòng (chưa đặt banner → banner mặc định) → dải "Con số" →
-//   cột chính: thẻ loại nội dung · bài nổi bật cỡ lớn · danh sách bài (ảnh trái, chữ phải), tải dần khi cuộn
-//   cột phải: tìm kiếm + lọc trường / tháng · Danh mục (số bài) · Bài mới nhất · Album mới · Nhãn
-// Bộ lọc ghi lên thanh địa chỉ (?loai=post&danh-muc=tin-hoat-dong&nhan=diem-mu&thang=2026-11&q=…) để gửi link được.
+//   cột chính (CHỈ bài viết): bài nổi bật cỡ lớn · danh sách bài (ảnh trái, chữ phải), tải dần khi cuộn
+//   cột phải: tìm kiếm + lọc trường / tháng · Danh mục (số bài) · Bài mới nhất · Nhãn
+// Bộ lọc ghi lên thanh địa chỉ (?danh-muc=tin-hoat-dong&nhan=diem-mu&thang=2026-11&q=…) để gửi link được.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
-import { ArrowDown, FolderOpen, Images, LayoutGrid, SquarePen, Search, Tag, X } from "lucide-react";
+import { useSearchParams } from "react-router";
+import { ArrowDown, FolderOpen, SquarePen, Search, Tag, X } from "lucide-react";
 import { Button, Container, LinkButton, Notice } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { isAdminRole } from "@/lib/roles";
 import { BannerSlot } from "@/activity/ui/BannerCarousel";
 import { BlogRow, FeaturedCard, MiniRow, RowSkeleton } from "@/activity/ui/BlogCards";
-import { BlurImg } from "@/activity/ui/BlurImg";
-import { KIND, KindChip } from "@/activity/ui/kinds";
+import { KindChip } from "@/activity/ui/kinds";
 import { ActivityFooter } from "@/activity/ui/ActivityFooter";
 import {
-  cardHref,
   fetchFeed,
   fetchFilters,
   fetchNumbers,
@@ -28,14 +26,6 @@ import {
   type PubNumbers,
 } from "@/activity/publicApi";
 
-const TABS: { id: ContentKind | "all"; label: string }[] = [
-  { id: "all", label: "Tất cả" },
-  { id: "post", label: KIND.post.label },
-  { id: "album", label: KIND.album.label },
-  { id: "video", label: KIND.video.label },
-  { id: "submission", label: KIND.submission.label },
-];
-const KINDS = new Set(TABS.map((t) => t.id));
 const monthLabel = (m: string) => `Tháng ${Number(m.slice(5))}/${m.slice(0, 4)}`;
 const nf = new Intl.NumberFormat("vi-VN");
 const field = "min-h-12 w-full rounded-2xl border-2 border-line bg-white px-3 text-base focus:border-ink focus:outline-none";
@@ -56,7 +46,7 @@ function DefaultBanner() {
       <div className="relative grid min-h-72 content-end gap-2 p-6 sm:min-h-80 md:max-w-2xl md:p-10">
         <KindChip kind="banner" className="w-fit" />
         <p className="text-3xl font-extrabold leading-tight md:text-5xl">Hoạt động an toàn giao thông học đường</p>
-        <p className="text-white/90 md:text-lg">Tin các buổi trải nghiệm, album ảnh, video thi đấu và bài học sinh gửi về con đường đến trường.</p>
+        <p className="text-white/90 md:text-lg">Tin các buổi trải nghiệm, câu chuyện học sinh và chia sẻ của thầy cô về an toàn giao thông.</p>
         <a
           href="#bai-moi"
           className="mt-2 inline-flex min-h-12 w-fit items-center gap-2 rounded-full bg-primary px-5 font-extrabold text-ink shadow-[0_3px_0_#B88A00] hover:bg-primary-dark"
@@ -123,15 +113,15 @@ function useLatest(kind: ContentKind, limit: number) {
 export default function ActivityHome() {
   const { profile } = useAuth();
   const [sp, setSp] = useSearchParams();
-  const kindParam = sp.get("loai") ?? "all";
-  const kind = (KINDS.has(kindParam as ContentKind) ? kindParam : "all") as FeedFilter["kind"];
+  // Trang Hoạt động chỉ hiện BÀI VIẾT (người dùng yêu cầu 09/11/2026); album / video chèn vào trong bài
+  const kind: FeedFilter["kind"] = "post";
   const school = sp.get("truong") ?? "";
   const month = sp.get("thang") ?? "";
   const category = sp.get("danh-muc") ?? "";
   const tag = sp.get("nhan") ?? "";
   const q = sp.get("q") ?? "";
   const [qInput, setQInput] = useState(q);
-  const isDefault = kind === "all" && !school && !month && !q && !category && !tag;
+  const isDefault = !school && !month && !q && !category && !tag;
 
   const [items, setItems] = useState<Card[] | null>(() => (isDefault ? (takeSsrData<FeedPage>("feed", "all")?.items ?? null) : null));
   const [next, setNext] = useState<FeedPage["next"]>(null);
@@ -139,7 +129,6 @@ export default function ActivityHome() {
   const [err, setErr] = useState<string | null>(null);
   const [filters, setFilters] = useState<PubFilters>({ schools: [], months: [] });
   const latest = useLatest("post", 5);
-  const albums = useLatest("album", 6);
   const sentinel = useRef<HTMLDivElement>(null);
   const gen = useRef(0);
 
@@ -239,29 +228,6 @@ export default function ActivityHome() {
                 <SquarePen className="size-5" aria-hidden /> Viết bài
               </LinkButton>
             )}
-          </div>
-          <div
-            role="tablist"
-            aria-label="Loại nội dung"
-            className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [&::-webkit-scrollbar]:hidden"
-            style={{ scrollbarWidth: "none" }}
-          >
-            {TABS.map((t) => {
-              const on = kind === t.id;
-              const Icon = t.id === "all" ? LayoutGrid : KIND[t.id].icon;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={on}
-                  onClick={() => set("loai", t.id)}
-                  className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border-2 px-4 font-bold ${on ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-ink"}`}
-                >
-                  <Icon className="size-5" aria-hidden /> {t.label}
-                </button>
-              );
-            })}
           </div>
           {(category || tag || q || school || month) && (
             <p className="flex flex-wrap items-center gap-2 text-[15px]">
@@ -398,26 +364,6 @@ export default function ActivityHome() {
               </div>
             ) : (
               <p className="text-sm text-muted">Chưa có bài viết.</p>
-            )}
-          </Widget>
-
-          <Widget title="Album mới" icon={<Images className="size-5" aria-hidden />}>
-            {albums?.length ? (
-              <ul className="grid grid-cols-3 gap-1.5">
-                {albums.map((a) => (
-                  <li key={a.id}>
-                    <Link to={cardHref(a)} className="block overflow-hidden rounded-xl" title={a.title}>
-                      {a.image ? (
-                        <BlurImg m={a.image} sizes="100px" className="aspect-square w-full" alt={a.title} />
-                      ) : (
-                        <span className="block aspect-square bg-cream" />
-                      )}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted">{albums === null ? "Đang tải…" : "Chưa có album."}</p>
             )}
           </Widget>
 

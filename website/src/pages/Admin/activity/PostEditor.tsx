@@ -280,7 +280,7 @@ export default function PostEditor() {
 
   return (
     <EditorCacheContext.Provider value={cache.current}>
-      <div className="grid gap-4">
+      <div className="grid min-w-0 grid-cols-1 gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link to="/admin/hoat-dong?tab=bai-viet" className="inline-flex min-h-11 items-center gap-2 font-bold text-muted hover:text-ink">
             <ArrowLeft className="size-5" aria-hidden /> Tất cả bài viết
@@ -297,7 +297,7 @@ export default function PostEditor() {
 
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
           {/* ---------------- cột soạn ---------------- */}
-          <div className="grid gap-3">
+          <div className="grid min-w-0 gap-3">
             <input
               className="w-full rounded-2xl border-2 border-line bg-white px-4 py-3 text-2xl font-extrabold focus:border-primary"
               placeholder="Thêm tiêu đề"
@@ -358,7 +358,7 @@ export default function PostEditor() {
           </div>
 
           {/* ---------------- cột phải ---------------- */}
-          <aside className="grid gap-3 lg:sticky lg:top-4">
+          <aside className="grid min-w-0 grid-cols-1 gap-3 lg:sticky lg:top-4">
             <section className="grid gap-3 rounded-2xl border border-line bg-white p-4">
               <div className="flex items-center justify-between">
                 <p className="font-bold">Xuất bản</p>
@@ -391,7 +391,13 @@ export default function PostEditor() {
                         Hẹn giờ đăng
                       </label>
                       <div className="flex gap-2">
-                        <input id="post-when" type="datetime-local" className={`${field} py-1`} value={when} onChange={(e) => setWhen(e.target.value)} />
+                        <input
+                          id="post-when"
+                          type="datetime-local"
+                          className={`${field.replace("w-full ", "")} w-0 min-w-0 flex-1 py-1`}
+                          value={when}
+                          onChange={(e) => setWhen(e.target.value)}
+                        />
                         <Button type="button" variant="secondary" disabled={busy || !when} onClick={() => void act("schedule")} title="Hẹn giờ">
                           <CalendarClock className="size-5" aria-hidden />
                         </Button>
@@ -446,7 +452,13 @@ export default function PostEditor() {
               </div>
               {mgr && (
                 <div className="flex gap-2">
-                  <input className={`${field} py-1`} placeholder="Danh mục mới" maxLength={60} value={newCat} onChange={(e) => setNewCat(e.target.value)} />
+                  <input
+                    className={`${field.replace("w-full ", "")} w-0 min-w-0 flex-1 py-1`}
+                    placeholder="Danh mục mới"
+                    maxLength={60}
+                    value={newCat}
+                    onChange={(e) => setNewCat(e.target.value)}
+                  />
                   <Button type="button" variant="secondary" onClick={() => void addCategory()} disabled={newCat.trim().length < 2} title="Thêm danh mục">
                     <Plus className="size-5" aria-hidden />
                   </Button>
@@ -489,45 +501,6 @@ export default function PostEditor() {
               onPick={() => void pickInto("cover_id")}
               onClear={() => set("cover_id", null)}
             />
-
-            <section className="grid gap-2 rounded-2xl border border-line bg-white p-4 text-sm">
-              <p className="font-bold">Loại bài</p>
-              <div className="grid grid-cols-2 gap-2">
-                {(
-                  [
-                    ["article", "Bài viết"],
-                    ["video", "Video"],
-                  ] as const
-                ).map(([v, label]) => (
-                  <label
-                    key={v}
-                    className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border-2 px-3 font-bold ${form.format === v ? "border-ink bg-cream" : "border-line"}`}
-                  >
-                    <input type="radio" name="post-format" className="size-4" checked={form.format === v} onChange={() => set("format", v)} />
-                    {label}
-                  </label>
-                ))}
-              </div>
-              {form.format === "video" && (
-                <>
-                  <label className="grid gap-1">
-                    <span className="font-bold">Thời lượng video (phút:giây)</span>
-                    <input
-                      className={field}
-                      inputMode="numeric"
-                      placeholder="VD: 2:35"
-                      defaultValue={form.video_seconds ? `${Math.floor(form.video_seconds / 60)}:${String(form.video_seconds % 60).padStart(2, "0")}` : ""}
-                      onChange={(e) => {
-                        const m = /^\s*(?:(\d{1,3}):)?(\d{1,2})\s*$/.exec(e.target.value);
-                        const sec = m ? Number(m[1] ?? 0) * 60 + Number(m[2]) : 0;
-                        set("video_seconds", sec > 0 && sec <= 36000 ? sec : null);
-                      }}
-                    />
-                  </label>
-                  <p className="text-muted">Video chính của thẻ là khối Video YouTube đầu tiên trong nội dung. Ảnh đại diện nên là một khung hình của video.</p>
-                </>
-              )}
-            </section>
 
             <section className="grid gap-2 rounded-2xl border border-line bg-white p-4 text-sm">
               <p className="font-bold">Bình luận</p>
