@@ -192,3 +192,16 @@ describe("banner", () => {
     expect(JSON.stringify(home)).not.toMatch(/orig/);
   });
 });
+
+describe("dạng blog (058): lọc danh mục, nhãn; cột phải", () => {
+  it("lọc theo danh mục / nhãn; bộ lọc trả danh mục có bài kèm số bài + nhãn đang dùng", async () => {
+    const [cat] = await db.su<{ id: string }>("select id from public.activity_categories where slug = 'tin-hoat-dong'");
+    await post({ title: "Tin có danh mục", slug: "tin-co-danh-muc", category_id: cat.id, tags: ["diem-mu"], blocks: [P("x")] });
+    expect((await feed({ category: "tin-hoat-dong" })).items.map((i: Json) => i.slug)).toEqual(["tin-co-danh-muc"]);
+    expect((await feed({ tag: "diem-mu" })).items.map((i: Json) => i.slug)).toEqual(["tin-co-danh-muc"]);
+    expect((await feed({ category: "khong-co" })).items).toHaveLength(0);
+    const f = await call("anon", "select public.activity_public_filters()");
+    expect(f.categories).toEqual([{ slug: "tin-hoat-dong", name: "Tin hoạt động", count: 1 }]);
+    expect(f.tags[0]).toMatchObject({ slug: "diem-mu", count: 1 });
+  });
+});

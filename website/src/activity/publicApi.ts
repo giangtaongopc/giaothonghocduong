@@ -46,6 +46,10 @@ export interface FeedFilter {
   school?: string;
   month?: string;
   q?: string;
+  /** slug danh mục (058) */
+  category?: string;
+  /** slug nhãn (058) */
+  tag?: string;
   before_at?: string;
   before_id?: string;
   limit?: number;
@@ -137,12 +141,18 @@ export class PublicApiError extends Error {
 
 async function rpc<T>(fn: string, args: Record<string, unknown> = {}, signal?: AbortSignal): Promise<T> {
   if (isDemoMode) throw new PublicApiError("Bản chạy thử chưa nối máy chủ – chưa có nội dung Hoạt động.", "demo");
-  const res = await fetch(`${supabaseUrl!.replace(/\/+$/, "")}/rest/v1/rpc/${fn}`, {
-    method: "POST",
-    headers: { apikey: supabaseAnonKey!, Authorization: `Bearer ${supabaseAnonKey!}`, "Content-Type": "application/json" },
-    body: JSON.stringify(args),
-    signal,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${supabaseUrl!.replace(/\/+$/, "")}/rest/v1/rpc/${fn}`, {
+      method: "POST",
+      headers: { apikey: supabaseAnonKey!, Authorization: `Bearer ${supabaseAnonKey!}`, "Content-Type": "application/json" },
+      body: JSON.stringify(args),
+      signal,
+    });
+  } catch (e) {
+    if ((e as Error).name === "AbortError") throw e;
+    throw new PublicApiError("Chưa tải được nội dung – kiểm tra kết nối mạng rồi thử lại.", "network");
+  }
   if (!res.ok) {
     let code = String(res.status);
     try {
@@ -156,7 +166,13 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}, signal?: A
 }
 
 export const fetchFeed = (f: FeedFilter, signal?: AbortSignal) => rpc<FeedPage>("activity_public_feed", { p_filter: f }, signal);
-export const fetchFilters = () => rpc<{ schools: { id: string; name: string }[]; months: string[] }>("activity_public_filters");
+export interface PubFilters {
+  schools: { id: string; name: string }[];
+  months: string[];
+  categories?: { slug: string; name: string; count: number }[];
+  tags?: { slug: string; label: string; count: number }[];
+}
+export const fetchFilters = () => rpc<PubFilters>("activity_public_filters");
 export const fetchPost = (slug: string) => rpc<PubPost | null>("activity_public_post", { p_slug: slug });
 export const fetchAlbum = (slug: string) => rpc<PubAlbum | null>("activity_public_album", { p_slug: slug });
 export const fetchBanners = (placement: "home" | "activity") => rpc<PubBanner[]>("activity_public_banners", { p_placement: placement });

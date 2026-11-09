@@ -161,8 +161,18 @@ export function BannerCarousel({ banners, className = "" }: { banners: PubBanner
   );
 }
 
-/** Banner tự tải theo vị trí; chưa có banner (hoặc lỗi mạng) thì không hiện gì – kể cả khung bọc ngoài. */
-export function BannerSlot({ placement, className, wrap }: { placement: "home" | "activity"; className?: string; wrap?: (node: ReactNode) => ReactNode }) {
+/** Banner tự tải theo vị trí. Chưa có banner (hoặc lỗi mạng): hiện `fallback` nếu có, không thì không hiện gì. */
+export function BannerSlot({
+  placement,
+  className,
+  wrap,
+  fallback,
+}: {
+  placement: "home" | "activity";
+  className?: string;
+  wrap?: (node: ReactNode) => ReactNode;
+  fallback?: ReactNode;
+}) {
   const [list, setList] = useState<PubBanner[]>([]);
   useEffect(() => {
     let live = true;
@@ -173,7 +183,7 @@ export function BannerSlot({ placement, className, wrap }: { placement: "home" |
       live = false;
     };
   }, [placement]);
-  if (!list.some((b) => b.desktop)) return null;
-  const node = <BannerCarousel banners={list} className={className} />;
+  const node = list.some((b) => b.desktop) ? <BannerCarousel banners={list} className={className} /> : fallback;
+  if (!node) return null;
   return wrap ? wrap(node) : node;
 }
