@@ -132,7 +132,7 @@ const rows: [string, (id: (typeof VISION_VEHICLE_IDS)[number]) => string][] = [
       return `${p(r.lateral)}, ${p(r.vertical)}, ${p(r.foreAft)}`;
     },
   ],
-  ["Quay đầu tối đa (°)", (id) => p(VISION_VEHICLES[id].eye.headYawMaxDeg)],
+  ["Quay đầu tối đa / nửa góc nhìn (°)", (id) => `${p(VISION_VEHICLES[id].eye.headYawMaxDeg)} / ${p(VISION_VEHICLES[id].eye.fieldHalfDeg)}`],
   [
     "Nhô trước, chiều dài cơ sở, nhô sau",
     (id) => {

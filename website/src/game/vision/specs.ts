@@ -40,7 +40,7 @@ export const SOURCES = {
     kind: "gia-dinh",
     title: "Vùng mắt tài xế (tâm + bán kính) và biên độ quay đầu",
     detail:
-      "Tâm lấy theo ghế lái bên trái của mô hình cabin; bán kính ±0,10 m ngang, ±0,05 m dọc, ±0,10 m trước–sau để bao người cao / thấp và tư thế ngồi; quay đầu ±60° khi nhìn trực tiếp. Cần nguồn nhân trắc học người lái Việt Nam.",
+      "Tâm lấy theo ghế lái bên trái của mô hình cabin; bán kính ±0,10 m ngang, ±0,05 m dọc, ±0,10 m trước–sau để bao người cao / thấp và tư thế ngồi; quay đầu ±60° khi nhìn trực tiếp, mắt thấy thêm ±60° quanh hướng nhìn (tầm nhìn ngoại vi). Cần nguồn nhân trắc học người lái Việt Nam.",
   },
   "gd-guong": {
     kind: "gia-dinh",
@@ -141,7 +141,8 @@ export interface VehicleSpec {
     /** cửa kính hai bên: bệ cửa (z) trái / phải, mép trên, mép sau (v âm) */
     sideWindow: { sillLeft: P; sillRight: P; top: P; back: P };
   };
-  eye: { center: [P, P, P]; radius: { lateral: P; vertical: P; foreAft: P }; headYawMaxDeg: P };
+  /** headYawMaxDeg: quay đầu tối đa; fieldHalfDeg: nửa góc nhìn quanh hướng đầu (thấy được nếu lệch ≤ quay + nửa góc) */
+  eye: { center: [P, P, P]; radius: { lateral: P; vertical: P; foreAft: P }; headYawMaxDeg: P; fieldHalfDeg: P };
   mirrors: MirrorSpec[];
   camera: CameraSpec;
   kinematics: {
@@ -234,6 +235,7 @@ function camera(halfWidth: number, frontV: number, z: number): CameraSpec {
 
 const eyeR = { lateral: g(0.1, "gd-mat"), vertical: g(0.05, "gd-mat"), foreAft: g(0.1, "gd-mat") };
 const yaw = g(60, "gd-mat");
+const field = g(60, "gd-mat");
 
 /** Dựng thông số một xe từ các số chính (tất cả đã gắn nguồn ở chỗ gọi). */
 function vehicle(x: {
@@ -275,7 +277,7 @@ function vehicle(x: {
       pillarB: { back: cab(Math.min(c.back - 0.1, 1.9)), width: cab(0.15) },
       sideWindow: { sillLeft: cab(x.sill[0]), sillRight: cab(x.sill[1]), top: cab(c.windshieldTop - 0.05), back: cab(Math.min(c.back - 0.15, 1.75)) },
     },
-    eye: { center: [g(x.eye[0]), g(-x.eye[1]), g(x.eye[2])], radius: eyeR, headYawMaxDeg: yaw },
+    eye: { center: [g(x.eye[0]), g(-x.eye[1]), g(x.eye[2])], radius: eyeR, headYawMaxDeg: yaw, fieldHalfDeg: field },
     mirrors: mirrors({ halfWidth: c.halfWidth, eyeZ: x.eye[2], frontV: -c.front, roof: c.roof }),
     camera: camera(c.halfWidth, -c.front, Math.min(c.roof, 2.6)),
     kinematics: {
