@@ -17,6 +17,8 @@
 import type { Rect } from "./geometry";
 import type { ZonePart } from "./blindZone";
 import type { TruckCabinConfig } from "../drive/truckCabin";
+import { VISION_VEHICLES } from "../vision/specs";
+import { cabinFromVision, type DriverViewParams } from "../vision/cabin";
 
 export type HeavyId = "xe-tai" | "container";
 
@@ -60,48 +62,76 @@ const CONTAINER_DIMS: Dims = {
 // Ghi chú toạ độ: đầu kéo: cản trước v = 0, đuôi đầu kéo v = -6. Rơ-moóc: chốt kéo v = 0, đầu thùng +1.2, đuôi -11.
 const CONTAINER_BLIND: ZonePart[] = [
   // Phía trước: cabin cao, tài xế không thấy người/xe nhỏ sát mũi xe
-  { zone: "FRONT", body: "tractor", polygon: [{ u: -1.4, v: 0 }, { u: 1.9, v: 0 }, { u: 1.9, v: 2.4 }, { u: -1.4, v: 2.4 }] },
+  {
+    zone: "FRONT",
+    body: "tractor",
+    polygon: [
+      { u: -1.4, v: 0 },
+      { u: 1.9, v: 0 },
+      { u: 1.9, v: 2.4 },
+      { u: -1.4, v: 2.4 },
+    ],
+  },
   // Bên phải: vùng mù lớn nhất (tài xế ngồi bên trái, xa gương phải)
-  { zone: "RIGHT", body: "tractor", polygon: [{ u: 1.25, v: 0.6 }, { u: 4.8, v: 0.6 }, { u: 4.8, v: -3.8 }, { u: 1.25, v: -3.8 }] },
+  {
+    zone: "RIGHT",
+    body: "tractor",
+    polygon: [
+      { u: 1.25, v: 0.6 },
+      { u: 4.8, v: 0.6 },
+      { u: 4.8, v: -3.8 },
+      { u: 1.25, v: -3.8 },
+    ],
+  },
   {
     zone: "RIGHT",
     body: "trailer",
-    polygon: [{ u: 1.25, v: 1.2 }, { u: 4.8, v: 1.2 }, { u: 4.8, v: -1.0 }, { u: 2.9, v: -11.0 }, { u: 1.25, v: -11.0 }],
+    polygon: [
+      { u: 1.25, v: 1.2 },
+      { u: 4.8, v: 1.2 },
+      { u: 4.8, v: -1.0 },
+      { u: 2.9, v: -11.0 },
+      { u: 1.25, v: -11.0 },
+    ],
   },
   // Bên trái: hẹp hơn, bắt đầu ngay sau cửa tài xế
-  { zone: "LEFT", body: "tractor", polygon: [{ u: -1.25, v: -2.2 }, { u: -2.4, v: -2.6 }, { u: -2.5, v: -3.8 }, { u: -1.25, v: -3.8 }] },
-  { zone: "LEFT", body: "trailer", polygon: [{ u: -1.25, v: 1.2 }, { u: -2.5, v: 1.2 }, { u: -2.7, v: -4.5 }, { u: -1.25, v: -4.5 }] },
+  {
+    zone: "LEFT",
+    body: "tractor",
+    polygon: [
+      { u: -1.25, v: -2.2 },
+      { u: -2.4, v: -2.6 },
+      { u: -2.5, v: -3.8 },
+      { u: -1.25, v: -3.8 },
+    ],
+  },
+  {
+    zone: "LEFT",
+    body: "trailer",
+    polygon: [
+      { u: -1.25, v: 1.2 },
+      { u: -2.5, v: 1.2 },
+      { u: -2.7, v: -4.5 },
+      { u: -1.25, v: -4.5 },
+    ],
+  },
   // Phía sau: thùng xe che kín, gương không nhìn thấy
-  { zone: "REAR", body: "trailer", polygon: [{ u: -1.5, v: -11.0 }, { u: 1.5, v: -11.0 }, { u: 1.5, v: -19.0 }, { u: -1.5, v: -19.0 }] },
+  {
+    zone: "REAR",
+    body: "trailer",
+    polygon: [
+      { u: -1.5, v: -11.0 },
+      { u: 1.5, v: -11.0 },
+      { u: 1.5, v: -19.0 },
+      { u: -1.5, v: -19.0 },
+    ],
+  },
 ];
 
-const MAIN_FOV = 28;
-const FAR = 75;
-
-const CONTAINER_CABIN: TruckCabinConfig = {
-  eye: [-0.55, 2.4, 1.5],
-  pitch: -7,
-  yaw: 5,
-  fov: 62,
-  minHFov: 90,
-  portraitBack: 0.6,
-  portraitYaw: 16,
-  refAspect: 16 / 9,
-  cab: { halfWidth: 1.18, front: 0.12, back: 2.35, floor: 1.45, roof: 3.45 },
-  dashY: 2.1,
-  windshieldTop: 3.2,
-  pillar: { width: 0.13, depth: 0.12 },
-  sideWindow: { sillLeft: 1.85, sillRight: 1.9, top: 3.15, rearZ: 1.55 },
-  body: { bottom: 0.35, tractorTop: 3.75, trailerTop: 3.95 },
-  mirrors: [
-    // Gương trái: cần vươn ra ngoài vách trái, tài xế nhìn qua cửa kính bên trái
-    { id: "left", center: [-1.75, 2.35, -0.2], radius: 0, size: [0.24, 0.42], look: [-0.1, -0.05, 1], fov: MAIN_FOV, far: FAR, near: 1 },
-    // Gương phải: cần vươn ra phía trước góc phải, nhìn qua kính chắn gió (không nấp sau cột A phải)
-    { id: "right", center: [1.5, 2.3, -0.6], radius: 0, size: [0.24, 0.42], look: [0.09, -0.05, 1], fov: MAIN_FOV, far: FAR, near: 1 },
-    // Gương cầu lồi nhỏ phía phải: góc nhìn rộng, chúc xuống để thấy sát hông phải – vật hiện nhỏ hơn
-    { id: "convex", center: [1.55, 2.75, -0.6], radius: 0, size: [0.22, 0.22], look: [0.4, -0.38, 1], fov: 56, far: 40, near: 1 },
-  ],
-};
+// GĐ4 vùng mù hình học: cabin, táp-lô, cột, kính, gương của chế độ lái sinh TỪ bảng thông số src/game/vision/specs.ts
+// (cùng nguồn với phép tính tầm nhìn) – chỉ giữ ở đây tham số camera ghế lái (giao diện).
+const DRIVER_VIEW: DriverViewParams = { pitch: -7, yaw: 5, fov: 62, minHFov: 90, portraitBack: 0.6, portraitYaw: 16, refAspect: 16 / 9 };
+const CONTAINER_CABIN: TruckCabinConfig = cabinFromVision(VISION_VEHICLES.container, DRIVER_VIEW);
 
 // ---------------------------------------------------------------------------------------------------------------
 // Xe tải thùng hạng trung (5–8 tấn hàng, dài ~8,6 m – loại hay gặp chở hàng / vật liệu trong thành phố): cabin đầu
@@ -118,39 +148,70 @@ const XE_TAI_DIMS: Dims = {
 
 // Thùng: gốc trục sau (v = 0), đầu thùng +3,65, đuôi thùng −2,6.
 const XE_TAI_BLIND: ZonePart[] = [
-  { zone: "FRONT", body: "tractor", polygon: [{ u: -1.35, v: 0 }, { u: 1.75, v: 0 }, { u: 1.75, v: 1.9 }, { u: -1.35, v: 1.9 }] },
-  { zone: "RIGHT", body: "tractor", polygon: [{ u: 1.2, v: 0.5 }, { u: 4.3, v: 0.5 }, { u: 4.3, v: -2.2 }, { u: 1.2, v: -2.2 }] },
+  {
+    zone: "FRONT",
+    body: "tractor",
+    polygon: [
+      { u: -1.35, v: 0 },
+      { u: 1.75, v: 0 },
+      { u: 1.75, v: 1.9 },
+      { u: -1.35, v: 1.9 },
+    ],
+  },
+  {
+    zone: "RIGHT",
+    body: "tractor",
+    polygon: [
+      { u: 1.2, v: 0.5 },
+      { u: 4.3, v: 0.5 },
+      { u: 4.3, v: -2.2 },
+      { u: 1.2, v: -2.2 },
+    ],
+  },
   {
     zone: "RIGHT",
     body: "trailer",
-    polygon: [{ u: 1.2, v: 3.8 }, { u: 4.3, v: 3.8 }, { u: 4.3, v: 1.4 }, { u: 2.5, v: -2.6 }, { u: 1.2, v: -2.6 }],
+    polygon: [
+      { u: 1.2, v: 3.8 },
+      { u: 4.3, v: 3.8 },
+      { u: 4.3, v: 1.4 },
+      { u: 2.5, v: -2.6 },
+      { u: 1.2, v: -2.6 },
+    ],
   },
-  { zone: "LEFT", body: "tractor", polygon: [{ u: -1.2, v: -1.9 }, { u: -2.3, v: -2.1 }, { u: -2.3, v: -2.2 }, { u: -1.2, v: -2.2 }] },
-  { zone: "LEFT", body: "trailer", polygon: [{ u: -1.2, v: 3.8 }, { u: -2.4, v: 3.8 }, { u: -2.6, v: -0.6 }, { u: -1.2, v: -0.6 }] },
-  { zone: "REAR", body: "trailer", polygon: [{ u: -1.45, v: -2.6 }, { u: 1.45, v: -2.6 }, { u: 1.45, v: -9.6 }, { u: -1.45, v: -9.6 }] },
+  {
+    zone: "LEFT",
+    body: "tractor",
+    polygon: [
+      { u: -1.2, v: -1.9 },
+      { u: -2.3, v: -2.1 },
+      { u: -2.3, v: -2.2 },
+      { u: -1.2, v: -2.2 },
+    ],
+  },
+  {
+    zone: "LEFT",
+    body: "trailer",
+    polygon: [
+      { u: -1.2, v: 3.8 },
+      { u: -2.4, v: 3.8 },
+      { u: -2.6, v: -0.6 },
+      { u: -1.2, v: -0.6 },
+    ],
+  },
+  {
+    zone: "REAR",
+    body: "trailer",
+    polygon: [
+      { u: -1.45, v: -2.6 },
+      { u: 1.45, v: -2.6 },
+      { u: 1.45, v: -9.6 },
+      { u: -1.45, v: -9.6 },
+    ],
+  },
 ];
 
-const XE_TAI_CABIN: TruckCabinConfig = {
-  eye: [-0.5, 2.3, 1.5],
-  pitch: -7,
-  yaw: 5,
-  fov: 62,
-  minHFov: 90,
-  portraitBack: 0.55,
-  portraitYaw: 16,
-  refAspect: 16 / 9,
-  cab: { halfWidth: 1.12, front: 0.1, back: 2.1, floor: 1.35, roof: 3.15 },
-  dashY: 2.05,
-  windshieldTop: 2.95,
-  pillar: { width: 0.12, depth: 0.12 },
-  sideWindow: { sillLeft: 1.8, sillRight: 1.85, top: 2.9, rearZ: 1.5 },
-  body: { bottom: 0.35, tractorTop: 3.15, trailerTop: 3.45 },
-  mirrors: [
-    { id: "left", center: [-1.62, 2.2, -0.2], radius: 0, size: [0.22, 0.4], look: [-0.1, -0.05, 1], fov: MAIN_FOV, far: FAR, near: 1 },
-    { id: "right", center: [1.45, 2.15, -0.55], radius: 0, size: [0.22, 0.4], look: [0.09, -0.05, 1], fov: MAIN_FOV, far: FAR, near: 1 },
-    { id: "convex", center: [1.5, 2.55, -0.55], radius: 0, size: [0.2, 0.2], look: [0.4, -0.38, 1], fov: 56, far: 40, near: 1 },
-  ],
-};
+const XE_TAI_CABIN: TruckCabinConfig = cabinFromVision(VISION_VEHICLES["xe-tai"], { ...DRIVER_VIEW, portraitBack: 0.55 });
 
 export const HEAVY: Record<HeavyId, HeavySpec> = {
   "xe-tai": {

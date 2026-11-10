@@ -1,4 +1,8 @@
 // isVisibleToDriver – tài xế xe lớn (xe đang chọn – heavy.ts) có nhìn thấy một điểm không, tính THUẦN bằng hình học (đặc tả mục 5).
+// GĐ4 vùng mù hình học (Doc/promptvungmumoi.md): phép thử dùng CHUNG bộ tính src/game/vision (query.ts – dò tia qua ô kính,
+// phản xạ gương phẳng / cầu lồi, thân xe + rơ moóc gập che khuất) với bản đồ tính sẵn của trang chuyên đề → một cách tính
+// vùng mù duy nhất. 3 gương của chế độ lái = left-main / right-main / right-wide trong specs (vision/cabin.ts).
+// Thời gian thực: chỉ thử TÂM vùng mắt (bản đồ tính sẵn dùng đủ 7 điểm vùng mắt).
 // Không vẽ tay vùng mù: vùng mù là phần còn lại sau khi trừ mọi cách nhìn thấy:
 //  1. Nhìn trực tiếp: điểm nằm trong khung nhìn (frustum) camera chính VÀ tia mắt → điểm ra khỏi cabin qua
 //     phần kính: kính chắn gió phía trên mép táp-lô (nắp đầu xe che phía dưới), không trúng cột A; hoặc kính
@@ -10,9 +14,12 @@
 
 import * as THREE from "three";
 import { TRACTOR_RECT, TRAILER_RECT, TRUCK } from "../logic/truck";
-import { heavyVersion } from "../logic/heavy";
+import { ACTIVE, heavyVersion } from "../logic/heavy";
+import { VISION_VEHICLES } from "../vision/specs";
+import { buildScene, setTrailerYaw, type Scene, type V3 } from "../vision/scene";
+import { pointChannels, pointVisibility } from "../vision/query";
+import { DRIVE_MIRRORS } from "../vision/cabin";
 import type { Vehicle, VehiclePose } from "../traffic/vehicle";
-import { insideMirror, makeMirrorCamera, type MirrorSpec } from "./mirrorRig";
 import { cabinFov, TRUCK_CABIN, type TruckCabinConfig } from "./truckCabin";
 
 export type ViewChannel = "direct" | "left" | "right" | "convex";
@@ -30,13 +37,6 @@ export interface WorldPoint {
   z: number;
 }
 
-interface Rig {
-  main: THREE.PerspectiveCamera;
-  mirrors: { spec: MirrorSpec; cam: THREE.PerspectiveCamera }[];
-}
-
-const RIGS = new WeakMap<TruckCabinConfig, Rig & { ver: number }>();
-
 /** Camera chính (khung xe) ở tỉ lệ màn hình tham chiếu – cùng cách đặt camera với cảnh 3D. */
 export function cabinCamera(cfg: TruckCabinConfig, aspect: number, back = 0): THREE.PerspectiveCamera {
   const cam = new THREE.PerspectiveCamera(cabinFov(cfg, aspect), aspect, 0.05, 320);
@@ -46,24 +46,6 @@ export function cabinCamera(cfg: TruckCabinConfig, aspect: number, back = 0): TH
   return cam;
 }
 
-function rigOf(cfg: TruckCabinConfig): Rig {
-  let r = RIGS.get(cfg);
-  // cabin của xe đang chọn được sửa tại chỗ khi đổi xe → so phiên bản để dựng lại camera
-  if (!r || r.ver !== heavyVersion()) {
-    r = {
-      ver: heavyVersion(),
-      main: cabinCamera(cfg, cfg.refAspect),
-      mirrors: cfg.mirrors.map((spec) => ({ spec, cam: makeMirrorCamera(spec, cfg.eye) })),
-    };
-    RIGS.set(cfg, r);
-  }
-  return r;
-}
-
-const P = new THREE.Vector3();
-const L = new THREE.Vector3();
-const N = new THREE.Vector3();
-
 /** Điểm thế giới → khung xe (gốc cản trước, −Z phía trước, +X bên phải, +Y lên). */
 export function toTruckFrame(p: WorldPoint, pose: VehiclePose, out = new THREE.Vector3()): THREE.Vector3 {
   const dx = p.x - pose.x;
@@ -71,14 +53,6 @@ export function toTruckFrame(p: WorldPoint, pose: VehiclePose, out = new THREE.V
   const fx = Math.cos(pose.h);
   const fy = Math.sin(pose.h);
   return out.set(dx * fy - dy * fx, p.z, -(dx * fx + dy * fy));
-}
-
-/** Điểm (khung xe) nằm trong khung ảnh của camera (và trong khoảng gần–xa). */
-function inView(cam: THREE.PerspectiveCamera, p: THREE.Vector3, spec?: MirrorSpec): boolean {
-  L.copy(p).applyMatrix4(cam.matrixWorldInverse);
-  if (L.z > -cam.near || L.z < -cam.far) return false;
-  N.copy(p).project(cam);
-  return spec ? insideMirror(spec, N.x, N.y) : Math.abs(N.x) <= 1 && Math.abs(N.y) <= 1;
 }
 
 /** Tia mắt → điểm ra khỏi lòng cabin qua phần kính (không trúng táp-lô, cột A, vách, trần, sàn). */
@@ -125,103 +99,53 @@ export function throughGlass(cfg: TruckCabinConfig, p: THREE.Vector3, eye = cfg.
 // Hộp thân xe (mặt bằng): đầu kéo gốc cản trước, rơ-moóc gốc chốt kéo – giống OBB của mô phỏng
 // (xe đang chọn – đọc mỗi lần tính vì đổi được xe)
 const tractorHL = () => (TRACTOR_RECT.vMax - TRACTOR_RECT.vMin) / 2;
-const trailerHL = () => (TRAILER_RECT.vMax - TRAILER_RECT.vMin) / 2;
-const trailerCenter = () => (TRAILER_RECT.vMax + TRAILER_RECT.vMin) / 2;
-
-/**
- * Đoạn thẳng (ax, ay, az) → (bx, by, bz) (thế giới) có xuyên qua hộp đứng tâm (cx, cy), hướng h, nửa dài hl,
- * nửa rộng hw, cao từ bottom tới top không.
- */
-function segmentHitsBox(
-  ax: number,
-  ay: number,
-  az: number,
-  bx: number,
-  by: number,
-  bz: number,
-  cx: number,
-  cy: number,
-  h: number,
-  hl: number,
-  hw: number,
-  bottom: number,
-  top: number,
-): boolean {
-  const fx = Math.cos(h);
-  const fy = Math.sin(h);
-  // Sang khung hộp: trục dọc (fx, fy), trục ngang (fy, −fx)
-  const a0 = (ax - cx) * fx + (ay - cy) * fy;
-  const a1 = (ax - cx) * fy - (ay - cy) * fx;
-  const d0 = (bx - ax) * fx + (by - ay) * fy;
-  const d1 = (bx - ax) * fy - (by - ay) * fx;
-  let t0 = 0;
-  let t1 = 1;
-  for (const [a, d, half] of [
-    [a0, d0, hl],
-    [a1, d1, hw],
-  ] as const) {
-    if (Math.abs(d) < 1e-12) {
-      if (Math.abs(a) > half) return false;
-      continue;
-    }
-    let lo = (-half - a) / d;
-    let hi = (half - a) / d;
-    if (lo > hi) [lo, hi] = [hi, lo];
-    t0 = Math.max(t0, lo);
-    t1 = Math.min(t1, hi);
-    if (t0 > t1) return false;
-  }
-  // Trong khoảng [t0, t1] đoạn thẳng nằm trên mặt bằng của hộp: có chạm khoảng chiều cao không
-  const z0 = az + (bz - az) * t0;
-  const z1 = az + (bz - az) * t1;
-  return Math.max(z0, z1) >= bottom && Math.min(z0, z1) <= top;
+// ---------------------------------------------------------------------------------------------------------------
+// Cảnh hình học của xe đang chọn (dựng lại khi đổi xe)
+// ---------------------------------------------------------------------------------------------------------------
+let sceneCache: { ver: number; id: string; scene: Scene } | null = null;
+function activeScene(): Scene {
+  const id = ACTIVE.id;
+  if (!sceneCache || sceneCache.ver !== heavyVersion() || sceneCache.id !== id)
+    sceneCache = { ver: heavyVersion(), id, scene: buildScene(VISION_VEHICLES[id]) };
+  return sceneCache.scene;
 }
+const CHANNEL_OF: Record<string, ViewChannel> = {
+  direct: "direct",
+  [DRIVE_MIRRORS.left]: "left",
+  [DRIVE_MIRRORS.right]: "right",
+  [DRIVE_MIRRORS.convex]: "convex",
+};
+const DRIVE_IDS = [DRIVE_MIRRORS.left, DRIVE_MIRRORS.right, DRIVE_MIRRORS.convex];
+const LP = new THREE.Vector3();
 
-/** Tia từ gương (khung xe) tới điểm có bị chính đầu kéo / rơ-moóc che không. */
-function bodyBlocks(cfg: TruckCabinConfig, mirror: MirrorSpec, p: WorldPoint, pose: VehiclePose): boolean {
-  const fx = Math.cos(pose.h);
-  const fy = Math.sin(pose.h);
-  // Gương (khung xe) → thế giới: +X bên phải = (fy, −fx), −Z phía trước = (fx, fy)
-  const [mx, my, mz] = mirror.center;
-  const ax = pose.x + fy * mx - fx * mz;
-  const ay = pose.y - fx * mx - fy * mz;
-  const hw = TRUCK.width / 2;
-  const TRACTOR_HL = tractorHL();
-  const tcx = pose.x - fx * TRACTOR_HL;
-  const tcy = pose.y - fy * TRACTOR_HL;
-  if (segmentHitsBox(ax, ay, my, p.x, p.y, p.z, tcx, tcy, pose.h, TRACTOR_HL, hw, cfg.body.bottom, cfg.body.tractorTop)) return true;
-  const rcx = pose.kx + Math.cos(pose.th) * trailerCenter();
-  const rcy = pose.ky + Math.sin(pose.th) * trailerCenter();
-  return segmentHitsBox(ax, ay, my, p.x, p.y, p.z, rcx, rcy, pose.th, trailerHL(), hw, cfg.body.bottom, cfg.body.trailerTop);
+/** Điểm thế giới → khung xe của bộ tính vùng mù [u phải, v trước, z lên] + đặt góc gập rơ moóc theo tư thế. */
+function localQuery(p: WorldPoint, pose: VehiclePose): { sc: Scene; P: V3 } {
+  const sc = activeScene();
+  let yaw = pose.th - pose.h;
+  while (yaw > Math.PI) yaw -= 2 * Math.PI;
+  while (yaw < -Math.PI) yaw += 2 * Math.PI;
+  setTrailerYaw(sc, yaw);
+  toTruckFrame(p, pose, LP);
+  return { sc, P: [LP.x, -LP.z, LP.y] };
 }
 
 /**
- * Tài xế xe container (tư thế `pose` – cùng dạng VehiclePose của mô phỏng) có nhìn thấy điểm p không.
- * Thử nhìn trực tiếp trước, rồi lần lượt từng gương.
+ * Tài xế xe lớn (tư thế `pose` – cùng dạng VehiclePose của mô phỏng) có nhìn thấy điểm p không.
+ * Thử nhìn trực tiếp trước, rồi lần lượt gương trái, gương phải, gương cầu lồi.
  */
-export function isVisibleToDriver(p: WorldPoint, pose: VehiclePose, cfg: TruckCabinConfig = TRUCK_CABIN): Visibility {
-  const rig = rigOf(cfg);
-  toTruckFrame(p, pose, P);
-  if (inView(rig.main, P) && throughGlass(cfg, P)) return { visible: true, via: "direct" };
-  for (const m of rig.mirrors) {
-    if (inView(m.cam, P, m.spec) && !bodyBlocks(cfg, m.spec, p, pose)) return { visible: true, via: m.spec.id };
-  }
-  return { visible: false, via: null };
+export function isVisibleToDriver(p: WorldPoint, pose: VehiclePose, _cfg: TruckCabinConfig = TRUCK_CABIN): Visibility {
+  const { sc, P } = localQuery(p, pose);
+  const ch = pointVisibility(sc, P, { mirrors: DRIVE_IDS, eyeCenterOnly: true });
+  return ch ? { visible: true, via: CHANNEL_OF[ch] } : { visible: false, via: null };
 }
 
 /**
  * MỌI cách tài xế thấy điểm p (cùng phép thử với isVisibleToDriver, nhưng không dừng ở cách đầu tiên): một điểm có thể
  * vừa ở trong gương phải vừa ở trong gương cầu lồi. Dùng khi người chơi chạm vào ảnh xe máy trong một gương cụ thể.
  */
-export function visibleChannels(p: WorldPoint, pose: VehiclePose, cfg: TruckCabinConfig = TRUCK_CABIN): ViewChannel[] {
-  const rig = rigOf(cfg);
-  toTruckFrame(p, pose, P);
-  const out: ViewChannel[] = [];
-  if (inView(rig.main, P) && throughGlass(cfg, P)) out.push("direct");
-  for (const m of rig.mirrors) {
-    if (inView(m.cam, P, m.spec) && !bodyBlocks(cfg, m.spec, p, pose)) out.push(m.spec.id);
-  }
-  return out;
+export function visibleChannels(p: WorldPoint, pose: VehiclePose, _cfg: TruckCabinConfig = TRUCK_CABIN): ViewChannel[] {
+  const { sc, P } = localQuery(p, pose);
+  return pointChannels(sc, P, { mirrors: DRIVE_IDS, eyeCenterOnly: true }).map((c) => CHANNEL_OF[c]);
 }
 
 /**
@@ -280,13 +204,7 @@ export interface BikeNear {
  * mét, hoặc ngay trước đầu xe trong khoảng `ahead` mét. Kèm mức tài xế thấy xe máy đó. Dùng cho nút "CÓ XE!",
  * chấm điểm (GĐ5) và lớp hiển thị vùng tài xế không thấy khi phát lại.
  */
-export function motorbikesNear(
-  vehicles: readonly Vehicle[],
-  truck: Vehicle,
-  near = NEAR_BODY,
-  ahead = AHEAD,
-  cfg: TruckCabinConfig = TRUCK_CABIN,
-): BikeNear[] {
+export function motorbikesNear(vehicles: readonly Vehicle[], truck: Vehicle, near = NEAR_BODY, ahead = AHEAD, cfg: TruckCabinConfig = TRUCK_CABIN): BikeNear[] {
   const out: BikeNear[] = [];
   const hf = Math.cos(truck.pose.h);
   const hs = Math.sin(truck.pose.h);

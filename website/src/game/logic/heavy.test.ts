@@ -66,6 +66,7 @@ describe("xe tải thân liền", () => {
     expect(motorbikeVisibility(0.2, 0.95, NORTH, p)).toBe("hidden"); // chen sát mũi xe
     expect(motorbikeVisibility(0, TRUCK.trailer.rear - 2.7, NORTH, p)).toBe("hidden"); // bám sát đuôi
     expect(motorbikeVisibility(0, 9, NORTH, p)).toBe("seen"); // xa phía trước – qua kính
-    expect(motorbikeVisibility(3.2, -8, NORTH, p)).toBe("seen"); // làn bên phải, ngang đuôi – gương phải
+    // làn bên phải, ngang đuôi: thấy qua gương (GĐ4 hình học: gương cầu lồi phải bao vùng này, gương phẳng phải hẹp hơn)
+    expect(motorbikeVisibility(3.2, -8, NORTH, p)).not.toBe("hidden");
   });
 });

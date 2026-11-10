@@ -25,6 +25,9 @@ export interface Box {
   min: V3;
   max: V3;
   name: string;
+  /** hộp xoay quanh trục đứng qua `pivot` (rơ moóc gập khi rẽ – GĐ4): góc yaw (rad, dương = quay ngược chiều kim đồng hồ) */
+  yaw?: number;
+  pivot?: [number, number];
 }
 
 /**
@@ -32,6 +35,16 @@ export interface Box {
  * ra khỏi cabin.
  */
 export function rayBox(o: V3, d: V3, b: Box): [number, number] | null {
+  if (b.yaw) {
+    // đưa tia về khung của hộp (xoay ngược −yaw quanh pivot) rồi giao như hộp thẳng
+    const [px, py] = b.pivot ?? [0, 0];
+    const c = Math.cos(-b.yaw);
+    const s = Math.sin(-b.yaw);
+    const ox = o[0] - px;
+    const oy = o[1] - py;
+    o = [px + ox * c - oy * s, py + ox * s + oy * c, o[2]];
+    d = [d[0] * c - d[1] * s, d[0] * s + d[1] * c, d[2]];
+  }
   let t0 = -Infinity;
   let t1 = Infinity;
   for (let i = 0; i < 3; i++) {
@@ -129,7 +142,7 @@ export function buildScene(spec: VehicleSpec, opt: SceneOptions = {}): Scene {
   if (spec.articulated && k.kingpinBack) {
     // GIẢ ĐỊNH hình học: đầu thùng rơ moóc nhô 1,2 m trước chốt kéo (như mô hình cũ heavy.ts); khung gầm đầu kéo cao 1,3 m
     const trailerFront = k.kingpinBack.v - 1.2;
-    occluders.push({ name: "ro-mooc", min: [-bw, -L, b.bottom.v], max: [bw, -trailerFront, b.top.v] });
+    occluders.push({ name: "ro-mooc", min: [-bw, -L, b.bottom.v], max: [bw, -trailerFront, b.top.v], yaw: 0, pivot: [0, -k.kingpinBack.v] });
     const tractorRear = k.frontOverhang.v + k.wheelbase.v + k.rearOverhang.v;
     occluders.push({ name: "khung-dau-keo", min: [-hw, -tractorRear, 0.35], max: [hw, -c.back.v, 1.3] });
   } else {
@@ -225,6 +238,11 @@ export function blocked(sc: Scene, o: V3, d: V3, tMin: number, tMax: number, ski
     if (h && h[1] > tMin && h[0] < tMax) return true;
   }
   return false;
+}
+
+/** Đặt góc gập rơ moóc so với đầu kéo (rad; dương = quay ngược chiều kim đồng hồ quanh chốt kéo → đuôi rơ moóc văng sang PHẢI). Xe thân liền: không tác dụng. */
+export function setTrailerYaw(sc: Scene, yaw: number) {
+  for (const b of sc.occluders) if (b.name === "ro-mooc") b.yaw = yaw;
 }
 
 /** Các nhóm gương / camera được dùng trong một cấu hình. */

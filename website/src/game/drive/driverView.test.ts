@@ -25,18 +25,22 @@ describe("isVisibleToDriver – vùng tài xế container không thấy tự suy
     }
   });
 
-  it("xe máy nép sát góc trước bên phải (phía xa tài xế): cột A phải và táp-lô che, gương không với tới", () => {
-    for (const y of [1.6, 1.0, 0.5]) {
-      expect(motorbikeVisible(1.95, y, NORTH, pose), `y=${y}`).toBe(false);
-    }
+  it("xe máy nép sát góc trước bên phải (phía xa tài xế): cột A phải và táp-lô che; sát cabin chỉ đỉnh mũ lọt qua mép kính cửa phụ", () => {
+    // GĐ4 vùng mù hình học: tài xế quay đầu nhìn qua kính cửa phụ (bệ kính 1,9 m – giả định) thấy được đỉnh mũ, thân xe máy vẫn khuất
+    for (const y of [1.6, 1.0]) expect(motorbikeVisible(1.95, y, NORTH, pose), `y=${y}`).toBe(false);
+    const seen = motorbikePoints(1.95, 0.5, NORTH).filter((pt) => isVisibleToDriver(pt, pose).visible);
+    expect(seen.every((pt) => pt.z >= 1.7)).toBe(true);
   });
 
   it("cùng chỗ đó nhưng ở góc trước bên TRÁI (phía tài xế ngồi): thấy qua cửa kính trái", () => {
     expect(motorbikeVisible(-1.95, 1.0, NORTH, pose)).toBe(true);
   });
 
-  it("xe máy chạy song song ngang cửa phụ bên phải: chỉ hiện trong gương cầu lồi nhỏ (dễ bỏ sót)", () => {
-    const vis = motorbikePoints(2.65, -1.2, NORTH).map((pt) => isVisibleToDriver(pt, pose));
+  it("xe máy chạy song song ngang cửa phụ bên phải: phần dưới vai chỉ hiện trong gương cầu lồi nhỏ (dễ bỏ sót)", () => {
+    // đầu, vai người lái (≥ 1,45 m) có thể lọt qua kính cửa phụ khi tài xế quay đầu – GĐ4 hình học; thân xe + người phía dưới thì không
+    const vis = motorbikePoints(2.65, -1.2, NORTH)
+      .filter((pt) => pt.z <= 1.2)
+      .map((pt) => isVisibleToDriver(pt, pose));
     expect(vis.some((v) => v.via === "direct" || v.via === "right" || v.via === "left")).toBe(false);
     expect(vis.some((v) => v.via === "convex")).toBe(true);
   });
@@ -90,13 +94,14 @@ describe("lưới vùng tài xế không thấy (lớp hiển thị khi phát l�
 
   it("có ô ngay trước mũi xe và góc trước bên phải; không có ô ở xa phía trước hay bên trái cabin", () => {
     expect(at(1.5, 0.5)?.vis).toBe("hidden");
-    expect(at(1.5, 3.5)?.vis).toBe("hidden");
+    expect(at(1.5, 2.5)?.vis).toBe("hidden");
     expect(at(7.5, 0.5)).toBeUndefined();
     expect(at(0.5, -2.5)).toBeUndefined();
   });
 
-  it("sát cửa phụ bên phải: chỉ thấy qua gương cầu lồi; ngay sau đuôi rơ-moóc: không thấy", () => {
-    expect(at(-1.5, 2.5)?.vis).toBe("convex");
+  it("dọc rơ-moóc bên phải: chỉ thấy qua gương cầu lồi; ngay sau đuôi rơ-moóc: không thấy", () => {
+    expect(at(-4.5, 3.5)?.vis).toBe("convex");
+    expect(at(-10.5, 3.5)?.vis).toBe("convex");
     expect(at(-18.5, 0.5)?.vis).toBe("hidden");
   });
 
