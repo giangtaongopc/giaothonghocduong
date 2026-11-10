@@ -12,6 +12,7 @@
     "quick:priority": "npx --yes vite-node scripts/gen_quick_priority.ts",
     "badge:lessons": "npx --yes vite-node scripts/gen_lesson_keys.ts",
     "badge:topics": "npx --yes vite-node scripts/gen_badge_topics.ts",
+    "vision:specs-doc": "node --experimental-strip-types --no-warnings scripts/gen_vision_specs_doc.ts",
     "typecheck": "tsc -b",
     "check:content": "node --experimental-strip-types scripts/check_content_basis.ts",
     "legal:snapshot": "node --experimental-strip-types scripts/legal_snapshot.ts",
