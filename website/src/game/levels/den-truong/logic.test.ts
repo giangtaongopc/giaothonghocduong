@@ -5,7 +5,8 @@
 //  - lái ẩu (luôn giữ ga): bị trừ điểm.
 // Kèm: bộ chấm công bằng (xe lớn tự tới cạnh lúc bạn đứng chờ thì không bị trừ), cách tính điểm, cổng trường.
 
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
+import { DEFAULT_HEAVY, LEVEL_HEAVY_IDS, setHeavy } from "../../logic/heavy";
 import { Rng } from "../../logic/random";
 import { TRAILER_RECT, TRUCK } from "../../logic/truck";
 import { DriveRun, LEG_EXIT, type DriveRunResult } from "../../scenario/run";
@@ -276,4 +277,18 @@ describe("hình học", () => {
     expect(at.s).toBeCloseTo(LEG_EXIT, 1);
     expect(at.u).toBeGreaterThan(out.width / 2 + 1);
   });
+});
+
+// GĐ5 vùng mù hình học: màn chọn được cả 6 loại xe lớn – xe lớn trong dòng xe là xe đang chọn (heavy.ts).
+describe("cả 6 loại xe lớn", () => {
+  afterAll(() => setHeavy(DEFAULT_HEAVY));
+  for (const id of LEVEL_HEAVY_IDS)
+    it(`${id}: lái cẩn thận tới trường đủ 100 điểm; chạy theo dòng xe bị trừ điểm vì vùng mù / chạy song song`, () => {
+      setHeavy(id);
+      const careful = play(RIDE_SEED, "careful");
+      expect(careful.tracker.arrived).toBe(true);
+      expect(careful.score.score, JSON.stringify(careful.score.deductions)).toBe(100);
+      const pilot = play(RIDE_SEED, "pilot");
+      expect(pilot.score.score, JSON.stringify(pilot.score.deductions)).toBeLessThan(100);
+    }, 120_000);
 });

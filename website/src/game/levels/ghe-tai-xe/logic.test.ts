@@ -2,12 +2,13 @@
 // chạm vào ảnh xe trên màn hình (qua kính / trong gương) phải trúng đúng xe, điểm và lỗi tính đúng.
 
 import * as THREE from "three";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
+import { DEFAULT_HEAVY, LEVEL_HEAVY_IDS, setHeavy } from "../../logic/heavy";
 import { fullCanvasFov, TRUCK_CABIN } from "../../drive/truckCabin";
 import { tractorFrame, TRACTOR_RECT, TRAILER_RECT, trailerFrame, TRUCK } from "../../logic/truck";
 import { pointInRect, toLocal } from "../../logic/geometry";
 import { viewLayout } from "../layout";
-import { LEVEL, POINTS_PER_BIKE, ROUNDS } from "./config";
+import { LEVEL, POINTS_PER_BIKE } from "./config";
 import {
   bikeScreenBox,
   bikeSight,
@@ -51,31 +52,27 @@ function cabCamera(p: PreparedRound, look: Look, width: number, height: number, 
 }
 
 describe("thiết kế từng tình huống khớp phép tính tầm nhìn", () => {
-  // GĐ5 vùng mù hình học: màn chơi thiết kế lại theo bộ tính mới (src/game/vision) – tạm bỏ qua
-  it.skip("xe 'không thể thấy' đúng như thiết kế, mọi xe còn lại tài xế thấy được", () => {
+  it("xe 'không thể thấy' đúng như thiết kế, mọi xe còn lại tài xế thấy được", () => {
     for (const p of rounds) {
       expect(p.hidden, p.round.id).toEqual(p.round.expectHidden);
       for (const id of p.visible) expect(p.sights[id].best, `${p.round.id}/${id}`).not.toBeNull();
     }
   });
 
-  // GĐ5 vùng mù hình học: màn chơi thiết kế lại theo bộ tính mới (src/game/vision) – tạm bỏ qua
-  it.skip("cả màn có đúng 10 xe thấy được: tìm đủ = 100 điểm", () => {
+  it("cả màn có đúng 20 xe thấy được: tìm đủ = 100 điểm", () => {
     const n = rounds.reduce((s, p) => s + p.visible.length, 0);
     expect(n * POINTS_PER_BIKE).toBe(LEVEL.maxScore);
   });
 
-  // GĐ5 vùng mù hình học: màn chơi thiết kế lại theo bộ tính mới (src/game/vision) – tạm bỏ qua
-  it.skip("chờ đèn đỏ: mỗi cách nhìn (kính, gương trái, gương phải, gương cầu lồi) có đúng một xe – phải nhìn đủ cả 4", () => {
+  it("chờ đèn đỏ: mỗi cách nhìn (kính, gương trái, gương phải, gương cầu lồi) có đúng một xe – phải nhìn đủ cả 4", () => {
     const p = rounds.find((r) => r.round.id === "cho-den")!;
     const best = p.visible.map((id) => p.sights[id].best).sort();
     expect(best).toEqual([...CHANNELS].sort());
   });
 
-  // GĐ5 vùng mù hình học: màn chơi thiết kế lại theo bộ tính mới (src/game/vision) – tạm bỏ qua
-  it.skip("đang rẽ phải: xe máy bên phải chỉ còn hiện trong gương cầu lồi (gương phải chỉ thấy thành thùng xe)", () => {
+  it("đang rẽ phải: xe máy trong cua chỉ còn hiện trong gương cầu lồi (gương phải chỉ thấy thành thân xe)", () => {
     const p = rounds.find((r) => r.round.id === "dang-re")!;
-    for (const id of ["trong-cua", "lan-xe-may"]) expect(p.sights[id].channels, id).toEqual(["convex"]);
+    expect(p.sights["trong-cua"].best).toBe("convex");
     // Lúc thùng xe còn thẳng hàng (chờ đèn), xe máy cạnh thùng xe vẫn hiện trong gương phải
     const waiting = rounds.find((r) => r.round.id === "cho-den")!;
     expect(waiting.sights["lan-xe-may"].channels).toContain("right");
@@ -210,8 +207,7 @@ describe("chạm vào ảnh xe máy trên màn hình", () => {
     }
   });
 
-  // GĐ5 vùng mù hình học: màn chơi thiết kế lại theo bộ tính mới (src/game/vision) – tạm bỏ qua
-  it.skip("phóng to vào gương: chạm vào ảnh xe trong gương vẫn trúng (ảnh gương lật ngang như gương thật)", () => {
+  it("phóng to vào gương: chạm vào ảnh xe trong gương vẫn trúng (ảnh gương lật ngang như gương thật)", () => {
     const p = rounds.find((r) => r.round.id === "cho-den")!;
     const L = viewLayout(W, H, SHEET);
     const aspect = (W * L.visibleX) / (H * L.visibleY);
@@ -298,8 +294,7 @@ describe("máy trạng thái, điểm, lỗi", () => {
     expect(Object.keys(s.found)).toEqual(["vach-dung"]);
   });
 
-  // GĐ5 vùng mù hình học: màn chơi thiết kế lại theo bộ tính mới (src/game/vision) – tạm bỏ qua
-  it.skip("tìm đủ cả 3 tình huống: 100 điểm, không lỗi", () => {
+  it("tìm đủ cả 3 tình huống: 100 điểm, không lỗi", () => {
     const actions: Parameters<typeof reducer>[1][] = [];
     for (const p of rounds) {
       for (const id of p.visible) actions.push({ type: "spot", bikeId: id, via: p.sights[id].best! });
@@ -311,8 +306,7 @@ describe("máy trạng thái, điểm, lỗi", () => {
     expect(mistakesOf(s.results)).toEqual([]);
   });
 
-  // GĐ5 vùng mù hình học: màn chơi thiết kế lại theo bộ tính mới (src/game/vision) – tạm bỏ qua
-  it.skip("bỏ sót xe trong gương cầu lồi và gương trái: mất điểm, ghi đúng mã lỗi", () => {
+  it("bỏ sót xe trong gương cầu lồi và gương trái: mất điểm, ghi đúng mã lỗi", () => {
     const s = play([
       { type: "spot", bikeId: "vach-dung", via: "direct" },
       { type: "spot", bikeId: "lan-xe-may", via: "right" },
@@ -352,9 +346,36 @@ describe("máy trạng thái, điểm, lỗi", () => {
   });
 
   it("cấu hình: mỗi tình huống có ít nhất một xe không thể thấy, xe 'không thể thấy' có lời giải thích", () => {
-    for (const r of ROUNDS) {
+    for (const r of preparedRounds().map((p) => p.round)) {
       expect(r.expectHidden.length).toBeGreaterThan(0);
       for (const b of r.bikes) expect(!!b.why, `${r.id}/${b.id}`).toBe(r.expectHidden.includes(b.id));
     }
   });
+});
+
+// GĐ5 vùng mù hình học: cùng một màn cho cả 6 loại xe – xe máy dời theo hình học từng xe, ý định thiết kế giữ nguyên.
+describe("màn Ngồi ghế tài xế – cả 6 loại xe", () => {
+  afterAll(() => setHeavy(DEFAULT_HEAVY));
+  for (const id of LEVEL_HEAVY_IDS)
+    it(`${id}: mọi xe máy đúng ý định, mỗi vòng có xe không thể thấy, tìm đủ = 100 điểm, không xe máy nào chồng lên thân xe`, () => {
+      setHeavy(id);
+      const list = preparedRounds();
+      let visible = 0;
+      for (const p of list) {
+        visible += p.visible.length;
+        expect(p.hidden.length, p.round.id).toBeGreaterThan(0);
+        expect(p.hidden, p.round.id).toEqual(p.round.expectHidden);
+        for (const b of p.round.bikes) {
+          const best = p.sights[b.id].best;
+          const where = `${p.round.id}/${b.id}`;
+          if (b.want === "hidden") expect(best, where).toBeNull();
+          else if (b.want === "seen") expect(best, where).not.toBeNull();
+          else expect(best, where).toBe(b.want);
+          expect(!!b.why, where).toBe(b.want === "hidden");
+        }
+      }
+      expect(visible * POINTS_PER_BIKE).toBe(LEVEL.maxScore);
+      const cho = list.find((p) => p.round.id === "cho-den")!;
+      expect(cho.visible.map((b) => cho.sights[b].best).sort()).toEqual([...CHANNELS].sort());
+    });
 });

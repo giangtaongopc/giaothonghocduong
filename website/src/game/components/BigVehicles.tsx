@@ -643,3 +643,22 @@ export function RigidVehicle({ id, poseRef, signal = "none", spin = true, childr
     </group>
   );
 }
+
+/**
+ * Chỉ THÂN xe (không tự đặt vị trí) – để gắn vào nhóm đầu xe của Truck.tsx ở màn chơi (GĐ5 vùng mù hình học: màn chơi
+ * chọn được cả 6 xe). Gốc cản trước, đầu xe hướng −Z như RigidVehicle.
+ */
+export function RigidVehicleBody({ id, signal = "none", spin = true }: { id: RigidVehicleId; signal?: Signal; spin?: boolean }) {
+  const m = useMats();
+  const t = useTextures();
+  const k = useSkinMats(useSkin(id));
+  const [steady] = useState(prefersReducedMotion);
+  useFrame(({ clock }) => {
+    const on = steady || Math.floor(clock.elapsedTime / 0.4) % 2 === 0;
+    m.signalL.emissiveIntensity = (signal === "left" || signal === "reverse") && on ? 2.2 : 0.05;
+    m.signalR.emissiveIntensity = (signal === "right" || signal === "reverse") && on ? 2.2 : 0.05;
+    m.reverse.emissiveIntensity = signal === "reverse" ? 1.8 : 0;
+  });
+  const Model = MODELS[id];
+  return <Model m={m} t={t} k={k} spin={spin && !steady} />;
+}

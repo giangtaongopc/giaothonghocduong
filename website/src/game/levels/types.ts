@@ -22,6 +22,8 @@ export interface LevelConfig {
   minDurationSec: number;
   maxDurationSec: number;
   status: "open" | "soon";
+  /** Cho chọn xe lớn (6 loại – GĐ5 vùng mù hình học) ở màn hình giới thiệu; xe chọn nằm trên đường dẫn ?xe=… */
+  chooseVehicle?: boolean;
   /** Hướng dẫn ngắn trước khi chơi. */
   howTo: string[];
   /** Câu hỏi củng cố sau màn chơi. */

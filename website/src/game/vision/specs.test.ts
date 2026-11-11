@@ -58,7 +58,8 @@ describe("người bị khuất", () => {
     for (const z of zs) expect(z).toBeGreaterThanOrEqual(p.hMin.v);
   });
   it("trẻ đi bộ thấp nhất (vùng mù phía trước lớn nhất – đặc tả mục 8.4)", () => {
+    // đặc tả 8.4 chỉ yêu cầu người đi bộ thấp nhất; xe đạp (tạm 1,70 m – người dùng chọn 11/11) và xe máy đều là GIẢ ĐỊNH
     expect(PERSONS["di-bo"].hMax.v).toBeLessThan(PERSONS["xe-dap"].hMax.v);
-    expect(PERSONS["xe-dap"].hMax.v).toBeLessThanOrEqual(PERSONS["xe-may"].hMax.v);
+    expect(PERSONS["di-bo"].hMax.v).toBeLessThan(PERSONS["xe-may"].hMax.v);
   });
 });

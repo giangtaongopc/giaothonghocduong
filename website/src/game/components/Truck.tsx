@@ -8,6 +8,8 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { prefersReducedMotion } from "@/lib/webgl";
 import { TRAILER_RECT, TRUCK, tractorFrame, trailerFrame, type TruckState } from "../logic/truck";
+import { ACTIVE } from "../logic/heavy";
+import { RigidVehicleBody } from "./BigVehicles";
 import { useSkin } from "../skins/store";
 import { SideDecals } from "./SkinDecal";
 import type { SkinValue } from "../skins/specs";
@@ -135,6 +137,17 @@ export function Truck({ stateRef, signal = "none", tractorChildren, trailerChild
     tractor.current?.traverse((o) => o.layers.set(insideLayer ?? 0));
   }, [insideLayer]);
 
+  // 4 xe thân liền còn lại (GĐ5): thân xe là mô hình của trang chuyên đề (BigVehicles.tsx – cùng kích thước bảng thông số)
+  if (ACTIVE.id !== "xe-tai" && ACTIVE.id !== "container")
+    return (
+      <>
+        <group ref={tractor}>
+          <RigidVehicleBody id={ACTIVE.id} signal={signal} />
+          {tractorChildren}
+        </group>
+        <group ref={trailer}>{trailerChildren}</group>
+      </>
+    );
   if (!TRUCK.articulated) return <RigidTruck tractor={tractor} trailer={trailer} m={m} tractorChildren={tractorChildren} trailerChildren={trailerChildren} />;
 
   return (

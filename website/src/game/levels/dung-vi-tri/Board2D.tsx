@@ -74,17 +74,17 @@ export function DungViTriBoard({ prepared, phase, selected, onSelect, onPlayback
       <RoadBase2D light={lightColor} />
 
       {/* Vùng mù */}
-      {showZones &&
-        BLIND_ZONE_PARTS.map((p, i) => (
-          <polygon
-            key={i}
-            points={pts(p.polygon.map((q) => toWorld(q, p.body === "tractor" ? tf : rf)))}
-            fill="#E5383B"
-            fillOpacity={0.45}
-            stroke="#FF8F90"
-            strokeWidth={0.12}
-          />
-        ))}
+      {/* một đường nhiều vòng, tô chẵn-lẻ: lỗ thủng (chỗ thấy được lọt trong vùng mù) tự để trống */}
+      {showZones && (
+        <path
+          d={BLIND_ZONE_PARTS.map((p) => `M${pts(p.polygon.map((q) => toWorld(q, p.body === "tractor" ? tf : rf)))}Z`).join("")}
+          fillRule="evenodd"
+          fill="#E5383B"
+          fillOpacity={0.45}
+          stroke="#FF8F90"
+          strokeWidth={0.12}
+        />
+      )}
 
       {/* Vệt quét khi rẽ */}
       {traces && (

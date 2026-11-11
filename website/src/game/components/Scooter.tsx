@@ -3,6 +3,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, type Ref } from "react";
 import * as THREE from "three";
+import { RIDER_PIVOT, RIDER_SCALE } from "../drive/rider";
 
 type V3 = [number, number, number];
 
@@ -83,37 +84,43 @@ export function Scooter({ position = [0, 0, 0], rotationY = 0, bodyColor = "#21A
         <mesh position={[0, 0.72, 0.25]} material={m.dark}>
           <boxGeometry args={[0.3, 0.1, 0.55]} />
         </mesh>
-        {/* Người lái */}
-        <mesh position={[0, 0.9, 0.05]} rotation={[0.6, 0, 0]} material={m.pants}>
-          <boxGeometry args={[0.32, 0.18, 0.5]} />
-        </mesh>
-        <mesh position={[0, 1.28, 0.2]} rotation={[-0.15, 0, 0]} material={m.shirt} castShadow>
-          <capsuleGeometry args={[0.17, 0.32, 4, 8]} />
-        </mesh>
-        <mesh position={[0, 1.3, 0.42]} material={m.bag}>
-          <boxGeometry args={[0.32, 0.36, 0.16]} />
-        </mesh>
-        {[-0.2, 0.2].map((x) => (
-          <mesh key={x} position={[x, 1.25, -0.2]} rotation={[1.1, 0, 0]} material={m.shirt}>
-            <capsuleGeometry args={[0.05, 0.38, 3, 6]} />
-          </mesh>
-        ))}
-        <mesh position={[0, 1.66, 0.12]} material={m.skin}>
-          <sphereGeometry args={[0.14, 12, 10]} />
-        </mesh>
-        <mesh position={[0, 1.7, 0.12]} material={m.helmet} castShadow>
-          <sphereGeometry args={[0.17, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        </mesh>
-        <mesh position={[0, 1.7, 0.02]} rotation={[-0.3, 0, 0]} material={m.helmet}>
-          <boxGeometry args={[0.26, 0.03, 0.14]} />
-        </mesh>
-        {/* quai mũ cài dưới cằm: vòng từ mép mũ hai bên tai, cong xuống dưới cằm (nửa dưới vòng xuyến, mặt phẳng ngang thân người) */}
-        <mesh position={[0, 1.7, 0.1]} rotation={[0.25, 0, Math.PI]} material={m.dark}>
-          <torusGeometry args={[0.152, 0.014, 6, 20, Math.PI]} />
-        </mesh>
-        <mesh position={[0, 1.553, 0.065]} material={m.dark}>
-          <boxGeometry args={[0.05, 0.03, 0.03]} />
-        </mesh>
+        {/* Người lái: vẽ ở cỡ gốc (đỉnh mũ 1,87 m) rồi thu nhỏ đều quanh điểm ngồi theo RIDER_SCALE (drive/rider.ts) – đỉnh
+            mũ đúng chiều cao "học sinh đi xe đạp / xe đạp điện" của bảng thông số vùng mù */}
+        <group position={RIDER_PIVOT as [number, number, number]} scale={RIDER_SCALE}>
+          <group position={[-RIDER_PIVOT[0], -RIDER_PIVOT[1], -RIDER_PIVOT[2]]}>
+            {/* Người lái */}
+            <mesh position={[0, 0.9, 0.05]} rotation={[0.6, 0, 0]} material={m.pants}>
+              <boxGeometry args={[0.32, 0.18, 0.5]} />
+            </mesh>
+            <mesh position={[0, 1.28, 0.2]} rotation={[-0.15, 0, 0]} material={m.shirt} castShadow>
+              <capsuleGeometry args={[0.17, 0.32, 4, 8]} />
+            </mesh>
+            <mesh position={[0, 1.3, 0.42]} material={m.bag}>
+              <boxGeometry args={[0.32, 0.36, 0.16]} />
+            </mesh>
+            {[-0.2, 0.2].map((x) => (
+              <mesh key={x} position={[x, 1.25, -0.2]} rotation={[1.1, 0, 0]} material={m.shirt}>
+                <capsuleGeometry args={[0.05, 0.38, 3, 6]} />
+              </mesh>
+            ))}
+            <mesh position={[0, 1.66, 0.12]} material={m.skin}>
+              <sphereGeometry args={[0.14, 12, 10]} />
+            </mesh>
+            <mesh position={[0, 1.7, 0.12]} material={m.helmet} castShadow>
+              <sphereGeometry args={[0.17, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            </mesh>
+            <mesh position={[0, 1.7, 0.02]} rotation={[-0.3, 0, 0]} material={m.helmet}>
+              <boxGeometry args={[0.26, 0.03, 0.14]} />
+            </mesh>
+            {/* quai mũ cài dưới cằm: vòng từ mép mũ hai bên tai, cong xuống dưới cằm (nửa dưới vòng xuyến, mặt phẳng ngang thân người) */}
+            <mesh position={[0, 1.7, 0.1]} rotation={[0.25, 0, Math.PI]} material={m.dark}>
+              <torusGeometry args={[0.152, 0.014, 6, 20, Math.PI]} />
+            </mesh>
+            <mesh position={[0, 1.553, 0.065]} material={m.dark}>
+              <boxGeometry args={[0.05, 0.03, 0.03]} />
+            </mesh>
+          </group>
+        </group>
       </group>
     </group>
   );

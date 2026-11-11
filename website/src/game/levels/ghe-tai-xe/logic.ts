@@ -11,11 +11,12 @@ import { visibleChannels, type ViewChannel, type WorldPoint } from "../../drive/
 import { riderPoints } from "../../drive/rider";
 import { makeMirrorCamera, mirrorFrame, type MirrorSpec } from "../../drive/mirrorRig";
 import { cabinFov, TRUCK_CABIN, type TruckCabinConfig } from "../../drive/truckCabin";
-import { rectCorners, toWorld } from "../../logic/geometry";
+import { rectCorners, toLocal, toWorld } from "../../logic/geometry";
 import { simulate, stateAt, tractorFrame, trailerFrame, truckFromFront, TRACTOR_RECT, TRAILER_RECT, TRUCK, type TruckState } from "../../logic/truck";
 import type { Mistake } from "../../logic/scoring";
 import type { VehiclePose } from "../../traffic/vehicle";
-import { LEVEL, POINTS_PER_BIKE, ROUNDS, type BikeSpec, type RoundSpec } from "./config";
+import { LEVEL, POINTS_PER_BIKE, roundDrafts, type BikeSpec, type RoundSpec } from "./config";
+import { heavyVersion } from "../../logic/heavy";
 
 // ---------------------------------------------------------------------------
 // Điểm mẫu trên xe đạp điện + bạn ngồi trên xe: drive/rider.ts (dùng chung với màn "Đặt đúng vị trí")
@@ -98,11 +99,81 @@ export function prepareRound(r: RoundSpec): PreparedRound {
   };
 }
 
-let cache: PreparedRound[] | null = null;
-/** Tính một lần rồi dùng lại (tư thế xe, xe máy đều đứng yên). */
+/** Xe máy thoả ý định thiết kế chưa. */
+function meetsWant(sight: BikeSight, want: BikeSpec["want"]): boolean {
+  if (want === "hidden") return !sight.best;
+  if (want === "seen") return !!sight.best;
+  // thấy qua đúng kênh, và hiện đủ rõ (≥ 30% số điểm mẫu) để phóng to vào gương là chạm trúng
+  return sight.best === want && sight.points[want].length >= Math.max(3, 0.3 * RIDER_POINT_COUNT);
+}
+
+/** Số điểm mẫu trên hình bạn + xe đạp điện (drive/rider.ts). */
+const RIDER_POINT_COUNT = riderPoints(0, 0, 0).length;
+
+/** Xe máy (dài 1,8 m, rộng 0,7 m) không chồng lên thân xe lớn (cách ≥ 0,3 m). */
+function clearOfTruck(b: Pick<BikeSpec, "x" | "y" | "theta">, state: TruckState): boolean {
+  const fx = Math.cos(b.theta);
+  const fy = Math.sin(b.theta);
+  const frames = [
+    { f: tractorFrame(state), r: TRACTOR_RECT },
+    { f: trailerFrame(state), r: TRAILER_RECT },
+  ];
+  for (const a of [-0.9, 0, 0.9])
+    for (const sd of [-0.35, 0, 0.35]) {
+      const p = { x: b.x + fx * a + fy * sd, y: b.y + fy * a - fx * sd };
+      for (const { f, r } of frames) {
+        const l = toLocal(p, f);
+        if (l.u > r.uMin - 0.3 && l.u < r.uMax + 0.3 && l.v > r.vMin - 0.3 && l.v < r.vMax + 0.3) return false;
+      }
+    }
+  return true;
+}
+
+/**
+ * Dời từng xe máy tới chỗ gần chỗ mong muốn nhất (vòng xoắn bước 0,5 m, tối đa 4 m) thoả ý định: không chồng lên thân
+ * xe lớn, cách các xe máy khác ≥ 1,6 m; xe "không thể thấy" phải khuất hẳn cả khi nhích sang hai bên / lùi 15 cm.
+ * Không tìm được thì giữ chỗ cũ – test sẽ báo.
+ */
+export function placeRound(r: RoundSpec): RoundSpec {
+  const state = truckStateOf(r);
+  const pose = poseOf(state);
+  const placed: BikeSpec[] = [];
+  for (const b of r.bikes) {
+    const ok = (c: BikeSpec) => {
+      if (!clearOfTruck(c, state) || !placed.every((q) => Math.hypot(q.x - c.x, q.y - c.y) >= 1.6)) return false;
+      if (!meetsWant(bikeSight(c, pose), c.want)) return false;
+      if (c.want !== "hidden") return true;
+      const fx = Math.cos(c.theta);
+      const fy = Math.sin(c.theta);
+      return [
+        [0.15, 0],
+        [-0.15, 0],
+        [0, -0.15],
+      ].every(([sd, a]) => !bikeSight({ ...c, x: c.x + fy * sd + fx * a, y: c.y - fx * sd + fy * a }, pose).best);
+    };
+    let at: BikeSpec | null = null;
+    search: for (let rad = 0; rad <= 4; rad += 0.5) {
+      const n = Math.max(1, Math.ceil((2 * Math.PI * rad) / 0.5));
+      for (let k = 0; k < n; k++) {
+        const ang = (2 * Math.PI * k) / n;
+        const c = { ...b, x: Math.round((b.x + rad * Math.cos(ang)) * 100) / 100, y: Math.round((b.y + rad * Math.sin(ang)) * 100) / 100 };
+        if (ok(c)) {
+          at = c;
+          break search;
+        }
+      }
+    }
+    if (at) placed.push(at);
+    else if (!b.optional) placed.push(b); // không tìm được: giữ chỗ cũ – test sẽ báo
+  }
+  return { ...r, bikes: placed, expectHidden: placed.filter((b) => b.want === "hidden").map((b) => b.id) };
+}
+
+let cache: { ver: number; list: PreparedRound[] } | null = null;
+/** Tính một lần cho mỗi xe rồi dùng lại (tư thế xe, xe máy đều đứng yên); đổi xe → đặt lại xe máy, tính lại. */
 export function preparedRounds(): PreparedRound[] {
-  cache ??= ROUNDS.map(prepareRound);
-  return cache;
+  if (!cache || cache.ver !== heavyVersion()) cache = { ver: heavyVersion(), list: roundDrafts().map(placeRound).map(prepareRound) };
+  return cache.list;
 }
 
 // ---------------------------------------------------------------------------
@@ -259,15 +330,7 @@ const MIRROR_PAD = 6;
  * trận): trúng ảnh xe máy nào – qua kính hay trong gương nào. Chỉ những điểm THẤY ĐƯỢC của xe (theo đúng phép tính
  * tầm nhìn) mới tạo thành ảnh để chạm, cộng thêm `tolerance` px cho dễ chạm bằng ngón tay.
  */
-export function pickBike(
-  tap: ScreenPoint,
-  p: PreparedRound,
-  rig: CabinRig,
-  cam: THREE.Camera,
-  width: number,
-  height: number,
-  tolerance: number,
-): PickResult {
+export function pickBike(tap: ScreenPoint, p: PreparedRound, rig: CabinRig, cam: THREE.Camera, width: number, height: number, tolerance: number): PickResult {
   // Chạm vào gương nào (gương ở trước kính – che khuất phần cảnh phía sau nó)
   let mirror: MirrorRig | null = null;
   let mirrorDist = Infinity;

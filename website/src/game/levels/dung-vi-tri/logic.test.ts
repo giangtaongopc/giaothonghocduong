@@ -1,21 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
+import { DEFAULT_HEAVY, HEAVY, LEVEL_HEAVY_IDS, setHeavy } from "../../logic/heavy";
 import { pointInPolygon, rectCorners, toWorld } from "../../logic/geometry";
 import { TRACTOR_RECT, TRAILER_RECT, tractorFrame, trailerFrame } from "../../logic/truck";
 import { zonesAt } from "../../logic/blindZone";
 import { BIKE_LENGTH, NB_WAIT, QUADRANTS, quadrantPolygon, STOP_LINE, STOP_LINE_WIDTH } from "../../logic/world";
 import { LEVEL, POINTS_PER_ROUND, SCENARIOS } from "./config";
-import {
-  BIKE_HALF_LENGTH,
-  frameFor,
-  initialState,
-  mistakesOf,
-  playbackAt,
-  preparedScenarios,
-  reducer,
-  scoreOf,
-  tracesFor,
-  type GameState,
-} from "./logic";
+import { BIKE_HALF_LENGTH, frameFor, initialState, mistakesOf, playbackAt, preparedScenarios, reducer, scoreOf, tracesFor, type GameState } from "./logic";
 
 /** Màn chơi mặc định XE TẢI (heavy.ts): rẽ phải, chỗ bị thân xe quét là phía trước bên phải sát đầu xe. */
 const SWEPT = "truoc-phai-sat";
@@ -39,10 +29,10 @@ describe("màn Đặt đúng vị trí – nội dung khớp hình học", () =>
     });
   }
 
-  it("rẽ phải: xe tải ôm cua quét trúng bạn chen lên phía trước bên phải; sát đầu thùng là vùng mù bên phải", () => {
+  it("rẽ phải: xe tải ôm cua quét trúng bạn chen lên phía trước bên phải (và chỗ sát thân xe nếu có)", () => {
     const p = prepared.find((x) => x.scenario.id === "re-phai")!;
     expect(p.evaluations[SWEPT].code).toBe("IN_TRUCK_PATH");
-    expect(p.evaluations["cho-noi"].code).toBe("IN_RIGHT_BLIND_ZONE");
+    if (p.evaluations["cho-noi"]) expect(p.evaluations["cho-noi"].code).toBe("IN_TRUCK_PATH");
   });
 
   it("chờ đèn: xe đạp điện dừng trước vạch dừng (không đè, không vượt), xe container dừng phía sau – không sát vạch", () => {
@@ -60,7 +50,10 @@ describe("màn Đặt đúng vị trí – nội dung khớp hình học", () =>
       expect(p.scenario.front.y, p.scenario.id).toBeCloseTo(NB_WAIT.bigFrontY);
       const x = p.scenario.front.x;
       const atLine = [0, BIKE_HALF_LENGTH, -BIKE_HALF_LENGTH].map((d) => ({ x, y: NB_WAIT.bikeY + d }));
-      expect(atLine.flatMap((q) => zonesAt(q, p.start)), p.scenario.id).toEqual([]);
+      expect(
+        atLine.flatMap((q) => zonesAt(q, p.start)),
+        p.scenario.id,
+      ).toEqual([]);
       // Khung camera / sơ đồ 2D lấy cả vạch dừng: thấy được khoảng cách xe container chừa lại
       expect(frameFor(p).maxY, p.scenario.id).toBeGreaterThan(-STOP_LINE);
     }
@@ -166,4 +159,30 @@ describe("xe không leo vỉa hè khi rẽ", () => {
       }
     }
   });
+});
+
+// GĐ5 vùng mù hình học: cùng một màn cho cả 6 loại xe – vị trí các ô dời theo hình học từng xe, ý định thiết kế giữ nguyên.
+describe("màn Đặt đúng vị trí – cả 6 loại xe", () => {
+  afterAll(() => setHeavy(DEFAULT_HEAVY));
+  for (const id of LEVEL_HEAVY_IDS)
+    it(`${id}: mọi ô đúng ý định (an toàn / vùng mù / đường xe quét), có ô an toàn và ô nguy hiểm, các ô không chồng nhau`, () => {
+      setHeavy(id);
+      for (const p of preparedScenarios()) {
+        const s = p.scenario;
+        for (const slot of s.slots) {
+          const ev = p.evaluations[slot.id];
+          const where = `${s.id}/${slot.id} (${slot.at.u}, ${slot.at.v})`;
+          if (slot.want === "safe") expect(ev.safe, where).toBe(true);
+          else if (slot.want === "path") expect([ev.code, ev.contactIndex > 0], where).toEqual(["IN_TRUCK_PATH", true]);
+          else expect([ev.contactIndex, ev.zones], where).toEqual([-1, [slot.want]]);
+        }
+        expect(s.expectSafe.length, s.id).toBeGreaterThanOrEqual(1);
+        expect(s.slots.filter((x) => !p.evaluations[x.id].safe).length, s.id).toBeGreaterThanOrEqual(2);
+        for (const a of s.slots)
+          for (const b of s.slots) if (a !== b) expect(Math.hypot(a.at.u - b.at.u, a.at.v - b.at.v), `${s.id} ${a.id}/${b.id}`).toBeGreaterThanOrEqual(1.6);
+        for (const ev of Object.values(p.evaluations)) if (ev.code) expect(LEVEL.mistakeInfo[ev.code]).toBeDefined();
+        // tên tình huống gọi đúng loại xe đang chọn
+        expect(s.title.toLowerCase(), s.id).toContain(HEAVY[id].name);
+      }
+    });
 });

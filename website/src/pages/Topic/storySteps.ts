@@ -8,6 +8,7 @@ import { BIG_VEHICLES, frontHiddenDistance, zoneBounds, type BigVehicle, type Bi
 import type { ZoneId } from "@/game/logic/blindZone";
 import { NORTH, pointInPolygon, type Pose } from "@/game/logic/geometry";
 import { BIKE_LENGTH, NB_WAIT, NORTHBOUND } from "@/game/logic/world";
+import { RIDER_TOP } from "@/game/drive/rider";
 import type { CameraPose } from "@/game/components/CameraRig";
 import type { LightState } from "@/game/components/World";
 
@@ -57,8 +58,8 @@ export const FRONT_BIKE = { u: 0.2, v: NB_WAIT.bikeY - STORY_FRONT.y };
 /** Bạn đi xe đạp điện chen vào khoảng trống ngay sát mũi xe lớn – đuôi xe đạp điện cách cản trước 0,6 m. */
 export const SQUEEZED_BIKE = { u: 0.2, v: 1.5 };
 
-/** Đỉnh mũ bảo hiểm của bạn ngồi trên xe đạp điện (m) – như xe máy của chế độ lái (driverView.motorbikePoints). */
-export const BIKE_HELMET_TOP = 1.72;
+/** Đỉnh mũ bảo hiểm của bạn ngồi trên xe đạp điện (m) – đúng hình đang vẽ và bảng thông số vùng mù (drive/rider.ts). */
+export const BIKE_HELMET_TOP = RIDER_TOP;
 /** Ngang mặt bạn ngồi trên xe (m): tia nhìn của tài xế cao hơn mức này thì chỉ thấy được đỉnh mũ bảo hiểm. */
 export const BIKE_FACE = 1.5;
 /** Người lái ngồi lùi sau tâm xe đạp điện khoảng 0,12 m (mô hình Scooter). */
@@ -67,14 +68,16 @@ const RIDER_BACK = 0.12;
 export type FrontView = "hidden" | "helmet" | "seen";
 
 /**
- * Tài xế thấy bạn ngồi trên xe đạp điện dừng trước mũi xe (tâm xe đạp điện cách cản trước `ahead` m) tới đâu – cùng
- * phép tính tam giác đồng dạng với phần "Thử tính" trên trang (frontHiddenDistance): khuất cả đỉnh mũ → không thấy;
- * chỉ lộ đỉnh mũ → khó thấy; cabin thấp, kính chắn gió thấp → tài xế vẫn thấy đầu bạn.
+ * Tài xế thấy bạn ngồi trên xe đạp điện dừng trước mũi xe (tâm xe đạp điện cách cản trước `ahead` m) tới đâu:
+ *  - "hidden": nằm trong vùng mù phía trước TÔ ĐỎ (phép dò tia – cả vùng mắt tài xế, đúng sơ đồ);
+ *  - "helmet": ngoài vùng đỏ nhưng phép tính tam giác đồng dạng của phần "Thử tính" (từ tâm mắt) cho thấy mặt bạn khuất
+ *    dưới mép kính → tài xế chỉ có thể thấy đỉnh mũ: khó thấy;
+ *  - "seen": tài xế thấy đầu bạn.
  */
 export function frontBikeView(v: BigVehicle, ahead: number): FrontView {
   const head = ahead - RIDER_BACK;
-  if (frontHiddenDistance(v, BIKE_HELMET_TOP) >= head) return "hidden";
-  if (frontHiddenDistance(v, BIKE_FACE) >= head) return "helmet";
+  if (insideZone(v, "FRONT", { u: 0.2, v: ahead })) return "hidden";
+  if (frontHiddenDistance(v, BIKE_FACE) >= head || frontHiddenDistance(v, BIKE_HELMET_TOP) >= head) return "helmet";
   return "seen";
 }
 

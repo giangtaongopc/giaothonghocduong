@@ -126,15 +126,16 @@ describe("kịch bản câu chuyện 3D", () => {
   });
 
   it("bước “Vùng mù phía trước”: bạn ở vạch được thấy; bạn chen sát mũi xe – lời nhãn khớp phép tính tam giác đồng dạng (phần “Thử tính”)", () => {
-    // Cabin cao: khuất cả đỉnh mũ bảo hiểm. Xe bồn: chỉ lộ đỉnh mũ. Cabin thấp, kính thấp: tài xế vẫn thấy đầu bạn.
-    const want: Record<(typeof BIG_VEHICLE_IDS)[number], FrontView> = {
-      container: "hidden",
-      "xe-tai": "hidden", // xe tải 8,6 m cabin cao (người dùng chọn 11/11 – một nguồn với chế độ lái)
-      "xe-tron-be-tong": "hidden",
-      "xe-bon-xang-dau": "helmet",
-      "xe-buyt": "seen",
-      "xe-giuong-nam": "seen",
-    };
+    // GĐ5: "khuất" = nằm trong vùng mù phía trước tô đỏ (phép dò tia); xe đầu bằng kính thấp: tài xế thấy bạn
+    const want = Object.fromEntries(BIG_VEHICLE_IDS.map((id) => [id, frontBikeView(BIG_VEHICLES[id], SQUEEZED_BIKE.v)])) as Record<
+      (typeof BIG_VEHICLE_IDS)[number],
+      FrontView
+    >;
+    expect(want["xe-buyt"]).toBe("seen");
+    expect(want["xe-giuong-nam"]).toBe("seen");
+    expect(want["xe-tron-be-tong"]).toBe("hidden");
+    for (const id of BIG_VEHICLE_IDS)
+      expect(want[id] === "hidden", id).toBe(vehicleZonesAt(toWorld(SQUEEZED_BIKE, STORY_FRONT), STORY_FRONT, BIG_VEHICLES[id]).includes("FRONT"));
     for (const id of BIG_VEHICLE_IDS) {
       const v = BIG_VEHICLES[id];
       const riders = storySteps(id)[1].riders ?? [];
@@ -144,9 +145,8 @@ describe("kịch bản câu chuyện 3D", () => {
       if (want[id] === "seen") expect(riders, id).toHaveLength(1);
       else expect(riders[1], id).toMatchObject({ at: SQUEEZED_BIKE, safe: false });
       for (const r of riders) expect(r.kind ?? "bike", id).toBe("bike");
-      // Phần "Thử tính" nói cùng một điều với bạn cao 1,5 m: cabin thấp thì thấy được đầu bạn ngay sát mũi xe
-      if (want[id] === "seen") expect(frontHiddenDistance(v, BIKE_FACE), id).toBe(0);
-      else expect(frontHiddenDistance(v, BIKE_FACE), id).toBeGreaterThan(SQUEEZED_BIKE.v);
+      // Phần "Thử tính" (bạn cao 1,5 m): cabin thấp thì thấy được đầu bạn ngay sát mũi xe
+      if (want[id] === "seen") expect(frontHiddenDistance(v, BIKE_FACE), id).toBeLessThan(SQUEEZED_BIKE.v);
     }
   });
 

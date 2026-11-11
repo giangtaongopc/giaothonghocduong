@@ -56,9 +56,9 @@ export function ZoneMeshes({
 }) {
   const parts = useMemo(
     () =>
-      (polygons ?? BLIND_ZONE_PARTS.filter((p) => p.body === body)).map((p) => {
+      (polygons ?? BLIND_ZONE_PARTS.filter((p) => p.body === body && !p.hole)).map((p) => {
         const shape = new THREE.Shape(p.polygon.map((pt) => new THREE.Vector2(pt.u, pt.v)));
-        for (const h of holes ?? [])
+        for (const h of holes ?? (polygons ? [] : BLIND_ZONE_PARTS.filter((q) => q.body === body && q.hole)))
           if (h.zone === p.zone && pointInPolygon(h.polygon[0], p.polygon))
             shape.holes.push(new THREE.Path(h.polygon.map((pt) => new THREE.Vector2(pt.u, pt.v))));
         const fill = new THREE.ShapeGeometry(shape);

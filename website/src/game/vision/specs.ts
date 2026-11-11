@@ -9,7 +9,7 @@
 // Toạ độ cục bộ của xe (giống src/game/logic/geometry.ts): u sang PHẢI, v về PHÍA TRƯỚC, z lên trên; gốc tại tâm
 // cản trước trên mặt đường. Đằng sau cản trước: v âm. Tài xế ngồi BÊN TRÁI (u âm).
 
-export const SPEC_VERSION = "2026-11-10.1";
+export const SPEC_VERSION = "2026-11-11.1";
 
 export type SourceKind = "catalogue" | "quy-chuan" | "van-ban" | "nghien-cuu" | "gia-dinh";
 export interface Source {
@@ -62,7 +62,8 @@ export const SOURCES = {
   "gd-nguoi": {
     kind: "gia-dinh",
     title: "Chiều cao người bị khuất (trẻ đi bộ, đi xe đạp, đi xe máy)",
-    detail: "Ước lượng cho học sinh tiểu học – THCS; cần số liệu nhân trắc học trẻ em Việt Nam và chiều cao yên xe phổ biến (catalogue) để thay.",
+    detail:
+      "Ước lượng cho học sinh tiểu học – THCS; cần số liệu nhân trắc học trẻ em Việt Nam và chiều cao yên xe phổ biến (catalogue) để thay. Người đi xe đạp / xe đạp điện: đỉnh mũ tạm 1,70 m (người dùng chọn 11/11/2026, trùng hình 3D trong màn chơi – drive/rider.ts RIDER_SCALE).",
   },
 } as const satisfies Record<string, Source>;
 export type SourceId = keyof typeof SOURCES;
@@ -439,10 +440,10 @@ export const PERSONS: Record<PersonId, PersonSpec> = {
     id: "xe-dap",
     name: "Học sinh đi xe đạp / xe đạp điện",
     hMin: n(0),
-    hMax: n(1.55),
+    hMax: n(1.7),
     points: [
-      { id: "head", label: "Đỉnh mũ bảo hiểm", z: n(1.55) },
-      { id: "shoulder", label: "Vai", z: n(1.25) },
+      { id: "head", label: "Đỉnh mũ bảo hiểm", z: n(1.7) },
+      { id: "shoulder", label: "Vai", z: n(1.35) },
       { id: "saddle", label: "Yên xe", z: n(0.85) },
       { id: "wheel", label: "Bánh xe", z: n(0.35) },
     ],

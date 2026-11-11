@@ -21,9 +21,10 @@ export const LEVEL: LevelConfig = {
   minDurationSec: 40,
   maxDurationSec: 900,
   status: "open",
+  chooseVehicle: true,
   howTo: [
     "Lái xe đạp điện trong làn xe máy qua 3 chặng phố tới cổng trường.",
-    "Vùng đỏ quanh xe tải là chỗ tài xế không thấy bạn: đừng vào, đừng chạy song song, đừng chen lên đầu xe.",
+    "Vùng đỏ quanh xe lớn là chỗ tài xế không thấy bạn: đừng vào, đừng chạy song song, đừng chen lên đầu xe.",
     "Tới cổng trường mà không vào vùng mù nào để đạt 3 sao – đi chậm mà chắc, không cần vội.",
   ],
   starMessages: [

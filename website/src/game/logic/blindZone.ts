@@ -1,6 +1,6 @@
 // Vùng mù của xe lớn đang chọn (heavy.ts: mặc định xe tải), tay lái bên trái, lưu thông bên phải (như ở Việt Nam).
-// Hình dạng là MINH HOẠ cho mục đích giáo dục: kích thước thật phụ thuộc loại xe,
-// chiều cao cabin, cách chỉnh gương và chiều cao người/xe ở vùng đó.
+// GĐ5 vùng mù hình học: đa giác sinh từ phép dò tia (src/game/vision) cho học sinh đi xe đạp / xe đạp điện, cấu hình
+// gương chuẩn – thông số xe vẫn là GIẢ ĐỊNH tới khi có catalogue.
 
 import { pointInPolygon, toLocal, type Polygon, type Vec2 } from "./geometry";
 import { tractorFrame, trailerFrame, type TruckState } from "./truck";
@@ -15,6 +15,8 @@ export interface ZonePart {
   /** Gắn với thân nào: đầu kéo (gốc = cản trước) hay rơ-moóc (gốc = chốt kéo). */
   body: "tractor" | "trailer";
   polygon: Polygon;
+  /** lỗ thủng: chỗ thấy được nằm lọt trong vùng mù cùng tên (trừ khỏi vùng) */
+  hole?: boolean;
 }
 
 /** Vùng mù của xe đang chọn (đầu xe gốc cản trước, thùng / rơ-moóc gốc chốt kéo – xem heavy.ts). */
@@ -25,10 +27,12 @@ export function zonesAt(p: Vec2, state: TruckState): ZoneId[] {
   const tf = tractorFrame(state);
   const rf = trailerFrame(state);
   const found = new Set<ZoneId>();
+  const holed = new Set<ZoneId>();
   for (const part of BLIND_ZONE_PARTS) {
     const local = toLocal(p, part.body === "tractor" ? tf : rf);
-    if (pointInPolygon(local, part.polygon)) found.add(part.zone);
+    if (pointInPolygon(local, part.polygon)) (part.hole ? holed : found).add(part.zone);
   }
+  for (const z of holed) found.delete(z);
   return ZONE_IDS.filter((z) => found.has(z));
 }
 
@@ -39,13 +43,11 @@ export function isInBlindZone(p: Vec2, state: TruckState): boolean {
 export const ZONE_INFO: Record<ZoneId, { name: string; explain: string }> = {
   FRONT: {
     name: "Vùng mù phía trước",
-    explain:
-      "Cabin xe tải, xe container rất cao. Tài xế không nhìn thấy người và xe nhỏ đứng sát ngay trước mũi xe.",
+    explain: "Cabin xe tải, xe container rất cao. Tài xế không nhìn thấy người và xe nhỏ đứng sát ngay trước mũi xe.",
   },
   RIGHT: {
     name: "Vùng mù bên phải",
-    explain:
-      "Đây là vùng mù lớn nhất. Tài xế ngồi bên trái nên rất khó thấy bạn ở sát bên phải xe, kể cả khi nhìn gương.",
+    explain: "Đây là vùng mù lớn nhất. Tài xế ngồi bên trái nên rất khó thấy bạn ở sát bên phải xe, kể cả khi nhìn gương.",
   },
   LEFT: {
     name: "Vùng mù bên trái",

@@ -69,7 +69,7 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
     zones: {
       FRONT: {
         title: ZONE_INFO.FRONT.name,
-        text: `${ZONE_INFO.FRONT.explain} Xe dừng cách xa vạch nên tài xế thấy bạn đang dừng ở vạch; bạn chen vào khoảng trống sát mũi xe thì tài xế không thấy.`,
+        text: `${ZONE_INFO.FRONT.explain} Xe dừng cách xa vạch nên tài xế thấy bạn đang dừng ở vạch; bạn chen vào khoảng trống sát mũi xe thì tài xế không thấy, hoặc cùng lắm chỉ thấy đỉnh mũ của bạn.`,
         tip: "Khi dừng đèn đỏ, đừng chen lên đứng sát trước mũi xe lớn.",
       },
       RIGHT: {
@@ -110,7 +110,7 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
     zones: {
       FRONT: {
         title: "Vùng mù phía trước",
-        text: "Cabin cao, mép kính chắn gió cao hơn 2 mét: bạn đi xe đạp điện dừng ở vạch, xe tải dừng cách phía sau nên tài xế thấy bạn. Nhưng nếu bạn chen lên sát mũi xe, cả người bạn thấp hơn tia nhìn qua mép kính – tài xế không thấy bạn.",
+        text: "Cabin cao, mép kính chắn gió cao hơn 2 mét: bạn đi xe đạp điện dừng ở vạch, xe tải dừng cách phía sau nên tài xế thấy bạn. Nhưng nếu bạn chen lên sát mũi xe, người bạn thấp hơn tia nhìn qua mép kính – tài xế cùng lắm chỉ thấy đỉnh mũ, rất dễ bỏ sót bạn.",
         tip: "Đừng chen lên, đừng đứng hay cúi xuống ngay trước đầu xe tải.",
       },
       RIGHT: {

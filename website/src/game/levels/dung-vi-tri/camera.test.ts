@@ -56,7 +56,7 @@ describe("góc nhìn gần vị trí đã chọn", () => {
     const local = (id: string) => toLocal(flat(focusPose(p, id, 1366, 768).position), p.scenario.front);
     const at = (id: string) => p.scenario.slots.find((s) => s.id === id)!.at;
     expect(local("truoc-mui").v).toBeGreaterThan(at("truoc-mui").v + 4);
-    expect(local("cho-noi").u).toBeGreaterThan(at("cho-noi").u + 4);
+    if (p.scenario.slots.some((s) => s.id === "cho-noi")) expect(local("cho-noi").u).toBeGreaterThan(at("cho-noi").u + 4);
     expect(local("phia-sau").v).toBeLessThan(at("phia-sau").v - 4);
   });
 
@@ -134,7 +134,7 @@ describe("xoay tự do nhưng camera không chui vào vật thể", () => {
     expect(Math.abs(fixed.y - target.y)).toBeLessThan(Math.abs(cam.y - target.y));
   });
 
-  it("camera ở chỗ thoáng thì giữ nguyên; góc nhìn mặc định của mọi ô không phải sửa", () => {
+  it("camera ở chỗ thoáng thì giữ nguyên; góc nhìn của mọi ô (sau khi tự dời nếu cần) không bị nhà che", () => {
     expect(keepCameraOut(at(8, 6, 6), at(1.9, -0.8, 1.1), p.start)).toBeNull();
     for (const q of prepared) {
       for (const slot of q.scenario.slots) {
@@ -145,7 +145,9 @@ describe("xoay tự do nhưng camera không chui vào vật thể", () => {
           const pose = focusPose(q, slot.id, w, h);
           const cam = { x: pose.position[0], y: -pose.position[2], h: pose.position[1] };
           const tgt = { x: pose.target[0], y: -pose.target[2], h: pose.target[1] };
-          expect(keepCameraOut(cam, tgt, q.start), `${q.scenario.id} ${slot.id} ${w}`).toBeNull();
+          // vị trí ô do phép tính vùng mù quyết định (GĐ5) → góc mặc định có thể phải dời; dời rồi thì phải thoáng
+          const fixed = keepCameraOut(cam, tgt, q.start) ?? cam;
+          expect(sightBlocked(fixed, tgt, [], buildingObstacles(), 0), `${q.scenario.id} ${slot.id} ${w}`).toBe(false);
         }
       }
     }

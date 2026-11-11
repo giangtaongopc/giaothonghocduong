@@ -17,13 +17,17 @@
 import type { Rect } from "./geometry";
 import type { ZonePart } from "./blindZone";
 import type { TruckCabinConfig } from "../drive/truckCabin";
-import { VISION_VEHICLES } from "../vision/specs";
+import { VISION_VEHICLES, type VisionVehicleId } from "../vision/specs";
+import ZONES_JSON from "../vision/data/zones.json";
+import type { ZonesFile } from "../vision/visionData";
 import { cabinFromVision, type DriverViewParams } from "../vision/cabin";
 
-export type HeavyId = "xe-tai" | "container";
+export type HeavyId = "xe-tai" | "container" | "xe-tron-be-tong" | "xe-bon-xang-dau" | "xe-buyt" | "xe-giuong-nam";
 
-/** Thứ tự hiển thị khi chọn xe: xe tải trước, container cuối. */
+/** Xe chọn được ở CHẾ ĐỘ LÁI (cabin + mô hình 3D chế độ lái chỉ có 2 xe này): xe tải trước, container cuối. */
 export const HEAVY_IDS: readonly HeavyId[] = ["xe-tai", "container"];
+/** Xe chọn được ở MÀN CHƠI (GĐ5 vùng mù hình học: cả 6 xe lớn, cùng thứ tự trang chuyên đề). */
+export const LEVEL_HEAVY_IDS: readonly HeavyId[] = ["xe-tai", "container", "xe-tron-be-tong", "xe-bon-xang-dau", "xe-buyt", "xe-giuong-nam"];
 
 interface Dims {
   width: number;
@@ -59,75 +63,6 @@ const CONTAINER_DIMS: Dims = {
   trailer: { front: -3.8, rear: -16.0, axle: -14.4 },
 };
 
-// Ghi chú toạ độ: đầu kéo: cản trước v = 0, đuôi đầu kéo v = -6. Rơ-moóc: chốt kéo v = 0, đầu thùng +1.2, đuôi -11.
-const CONTAINER_BLIND: ZonePart[] = [
-  // Phía trước: cabin cao, tài xế không thấy người/xe nhỏ sát mũi xe
-  {
-    zone: "FRONT",
-    body: "tractor",
-    polygon: [
-      { u: -1.4, v: 0 },
-      { u: 1.9, v: 0 },
-      { u: 1.9, v: 2.4 },
-      { u: -1.4, v: 2.4 },
-    ],
-  },
-  // Bên phải: vùng mù lớn nhất (tài xế ngồi bên trái, xa gương phải)
-  {
-    zone: "RIGHT",
-    body: "tractor",
-    polygon: [
-      { u: 1.25, v: 0.6 },
-      { u: 4.8, v: 0.6 },
-      { u: 4.8, v: -3.8 },
-      { u: 1.25, v: -3.8 },
-    ],
-  },
-  {
-    zone: "RIGHT",
-    body: "trailer",
-    polygon: [
-      { u: 1.25, v: 1.2 },
-      { u: 4.8, v: 1.2 },
-      { u: 4.8, v: -1.0 },
-      { u: 2.9, v: -11.0 },
-      { u: 1.25, v: -11.0 },
-    ],
-  },
-  // Bên trái: hẹp hơn, bắt đầu ngay sau cửa tài xế
-  {
-    zone: "LEFT",
-    body: "tractor",
-    polygon: [
-      { u: -1.25, v: -2.2 },
-      { u: -2.4, v: -2.6 },
-      { u: -2.5, v: -3.8 },
-      { u: -1.25, v: -3.8 },
-    ],
-  },
-  {
-    zone: "LEFT",
-    body: "trailer",
-    polygon: [
-      { u: -1.25, v: 1.2 },
-      { u: -2.5, v: 1.2 },
-      { u: -2.7, v: -4.5 },
-      { u: -1.25, v: -4.5 },
-    ],
-  },
-  // Phía sau: thùng xe che kín, gương không nhìn thấy
-  {
-    zone: "REAR",
-    body: "trailer",
-    polygon: [
-      { u: -1.5, v: -11.0 },
-      { u: 1.5, v: -11.0 },
-      { u: 1.5, v: -19.0 },
-      { u: -1.5, v: -19.0 },
-    ],
-  },
-];
-
 // GĐ4 vùng mù hình học: cabin, táp-lô, cột, kính, gương của chế độ lái sinh TỪ bảng thông số src/game/vision/specs.ts
 // (cùng nguồn với phép tính tầm nhìn) – chỉ giữ ở đây tham số camera ghế lái (giao diện).
 const DRIVER_VIEW: DriverViewParams = { pitch: -7, yaw: 5, fov: 62, minHFov: 90, portraitBack: 0.6, portraitYaw: 16, refAspect: 16 / 9 };
@@ -146,92 +81,95 @@ const XE_TAI_DIMS: Dims = {
   trailer: { front: -2.35, rear: -8.6, axle: -6.0 },
 };
 
-// Thùng: gốc trục sau (v = 0), đầu thùng +3,65, đuôi thùng −2,6.
-const XE_TAI_BLIND: ZonePart[] = [
-  {
-    zone: "FRONT",
-    body: "tractor",
-    polygon: [
-      { u: -1.35, v: 0 },
-      { u: 1.75, v: 0 },
-      { u: 1.75, v: 1.9 },
-      { u: -1.35, v: 1.9 },
-    ],
-  },
-  {
-    zone: "RIGHT",
-    body: "tractor",
-    polygon: [
-      { u: 1.2, v: 0.5 },
-      { u: 4.3, v: 0.5 },
-      { u: 4.3, v: -2.2 },
-      { u: 1.2, v: -2.2 },
-    ],
-  },
-  {
-    zone: "RIGHT",
-    body: "trailer",
-    polygon: [
-      { u: 1.2, v: 3.8 },
-      { u: 4.3, v: 3.8 },
-      { u: 4.3, v: 1.4 },
-      { u: 2.5, v: -2.6 },
-      { u: 1.2, v: -2.6 },
-    ],
-  },
-  {
-    zone: "LEFT",
-    body: "tractor",
-    polygon: [
-      { u: -1.2, v: -1.9 },
-      { u: -2.3, v: -2.1 },
-      { u: -2.3, v: -2.2 },
-      { u: -1.2, v: -2.2 },
-    ],
-  },
-  {
-    zone: "LEFT",
-    body: "trailer",
-    polygon: [
-      { u: -1.2, v: 3.8 },
-      { u: -2.4, v: 3.8 },
-      { u: -2.6, v: -0.6 },
-      { u: -1.2, v: -0.6 },
-    ],
-  },
-  {
-    zone: "REAR",
-    body: "trailer",
-    polygon: [
-      { u: -1.45, v: -2.6 },
-      { u: 1.45, v: -2.6 },
-      { u: 1.45, v: -9.6 },
-      { u: -1.45, v: -9.6 },
-    ],
-  },
-];
-
 const XE_TAI_CABIN: TruckCabinConfig = cabinFromVision(VISION_VEHICLES["xe-tai"], { ...DRIVER_VIEW, portraitBack: 0.55 });
 
-export const HEAVY: Record<HeavyId, HeavySpec> = {
-  "xe-tai": {
-    id: "xe-tai",
-    name: "xe tải",
+/** Kích thước khung "đầu xe + thùng" của xe thân liền từ bảng thông số hình học (thùng gắn cứng tại trục sau). */
+function rigidDims(id: VisionVehicleId): Dims {
+  const s = VISION_VEHICLES[id];
+  const k = s.kinematics;
+  const rearAxle = -(k.frontOverhang.v + k.wheelbase.v);
+  return {
+    width: s.dims.width.v,
+    halfWidth: s.dims.width.v / 2,
+    length: s.dims.length.v,
+    tractor: { frontAxle: -k.frontOverhang.v, rearAxle, cabBack: -s.cab.back.v, rear: -s.cab.back.v },
+    // thân sau cách vách cabin 0,15 m – như vật che của phép dò tia (vision/scene.ts)
+    trailer: { front: -(s.cab.back.v + 0.15), rear: -s.dims.length.v, axle: rearAxle },
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// VÙNG MÙ (GĐ5 hình học): đa giác 4 vùng từ phép dò tia (vision/data/zones.json – học sinh đi xe đạp / xe đạp điện, cấu
+// hình gương chuẩn). Xe thân liền: mọi đa giác gắn đầu xe. Container: cắt tại chốt kéo – phần phía trước gắn đầu kéo,
+// phần phía sau gắn rơ-moóc (gốc chốt kéo) để vùng mù gập theo rơ-moóc khi rẽ. Lỗ thủng (chỗ thấy được lọt giữa vùng
+// mù) là ZonePart hole = true.
+// ---------------------------------------------------------------------------------------------------------------
+const ZONES = ZONES_JSON as unknown as ZonesFile;
+
+/** Cắt đa giác theo nửa mặt phẳng v ≥ c (above) hoặc v ≤ c (Sutherland–Hodgman). */
+function clipV(poly: { u: number; v: number }[], c: number, above: boolean) {
+  const inside = (p: { v: number }) => (above ? p.v >= c : p.v <= c);
+  const out: { u: number; v: number }[] = [];
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    if (inside(a)) out.push(a);
+    if (inside(a) !== inside(b)) {
+      const t = (c - a.v) / (b.v - a.v);
+      out.push({ u: a.u + t * (b.u - a.u), v: c });
+    }
+  }
+  return out;
+}
+
+function blindPartsOf(id: VisionVehicleId, dims: Dims, articulated: boolean): ZonePart[] {
+  const parts: ZonePart[] = [];
+  const pivot = dims.tractor.rearAxle;
+  for (const z of ZONES.vehicles[id]) {
+    const loops = [...z.outer.map((l) => ({ l, hole: false })), ...z.holes.map((l) => ({ l, hole: true }))];
+    for (const { l, hole } of loops) {
+      if (!articulated) {
+        parts.push({ zone: z.zone, body: "tractor", polygon: l, ...(hole ? { hole } : {}) });
+        continue;
+      }
+      const front = clipV(l, pivot, true);
+      const back = clipV(l, pivot, false).map((p) => ({ u: p.u, v: p.v - pivot }));
+      if (front.length >= 3) parts.push({ zone: z.zone, body: "tractor", polygon: front, ...(hole ? { hole } : {}) });
+      if (back.length >= 3) parts.push({ zone: z.zone, body: "trailer", polygon: back, ...(hole ? { hole } : {}) });
+    }
+  }
+  return parts;
+}
+
+function rigidSpec(id: Exclude<HeavyId, "container">, name: string): HeavySpec {
+  const s = VISION_VEHICLES[id];
+  const dims = id === "xe-tai" ? XE_TAI_DIMS : rigidDims(id);
+  return {
+    id,
+    name,
     articulated: false,
-    dims: XE_TAI_DIMS,
-    height: { cab: 3.15, body: 3.45 },
-    blindParts: XE_TAI_BLIND,
-    cabin: XE_TAI_CABIN,
-  },
+    dims,
+    height: { cab: s.cab.roof.v, body: s.body.top.v },
+    blindParts: blindPartsOf(id, dims, false),
+    cabin: id === "xe-tai" ? XE_TAI_CABIN : cabinFromVision(s, DRIVER_VIEW),
+  };
+}
+
+export const HEAVY: Record<HeavyId, HeavySpec> = {
+  "xe-tai": rigidSpec("xe-tai", "xe tải"),
   container: {
     id: "container",
     name: "xe container",
     articulated: true,
     dims: CONTAINER_DIMS,
     height: { cab: 3.75, body: 3.95 },
-    blindParts: CONTAINER_BLIND,
+    blindParts: blindPartsOf("container", CONTAINER_DIMS, true),
     cabin: CONTAINER_CABIN,
   },
+  "xe-tron-be-tong": rigidSpec("xe-tron-be-tong", "xe trộn bê tông"),
+  "xe-bon-xang-dau": rigidSpec("xe-bon-xang-dau", "xe bồn chở xăng dầu"),
+  "xe-buyt": rigidSpec("xe-buyt", "xe buýt"),
+  "xe-giuong-nam": rigidSpec("xe-giuong-nam", "xe khách giường nằm"),
 };
 
 export const DEFAULT_HEAVY: HeavyId = "xe-tai";

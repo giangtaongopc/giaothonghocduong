@@ -2,11 +2,9 @@
 // Không phụ thuộc React/three.js → test bằng Vitest, có thể chạy lại phía server nếu cần.
 
 import { rectCorners, toWorld, type Vec2 } from "../../logic/geometry";
-import { ZONE_IDS, zonesAt, type ZoneId } from "../../logic/blindZone";
 import {
   cornerTrace,
   distanceAtTime,
-  firstContact,
   simulate,
   stateAt,
   TRACTOR_RECT,
@@ -21,27 +19,8 @@ import {
 } from "../../logic/truck";
 import type { Mistake } from "../../logic/scoring";
 import { STOP_LINE } from "../../logic/world";
-import { POINTS_PER_ROUND, SCENARIOS, type Scenario, type Slot } from "./config";
-
-/** Nửa bề ngang xe đạp điện + người lái (m) – biên an toàn khi xét va chạm. */
-export const BIKE_MARGIN = 0.35;
-/** Nửa chiều dài xe đạp điện (m). */
-export const BIKE_HALF_LENGTH = 0.8;
-
-export type MistakeCode =
-  | "IN_TRUCK_PATH"
-  | "IN_FRONT_BLIND_ZONE"
-  | "IN_RIGHT_BLIND_ZONE"
-  | "IN_LEFT_BLIND_ZONE"
-  | "IN_REAR_BLIND_ZONE";
-
-export interface Evaluation {
-  safe: boolean;
-  zones: ZoneId[];
-  /** Chỉ số mẫu mô phỏng mà xe chạm xe đạp điện, -1 nếu không chạm. */
-  contactIndex: number;
-  code: MistakeCode | null;
-}
+import { ensureScenarios, POINTS_PER_ROUND, type Scenario } from "./config";
+import { heavyVersion } from "../../logic/heavy";
 
 export interface PreparedScenario {
   scenario: Scenario;
@@ -51,31 +30,8 @@ export interface PreparedScenario {
   evaluations: Record<string, Evaluation>;
 }
 
-export function slotWorld(scenario: Scenario, slot: Slot): Vec2 {
-  return toWorld(slot.at, scenario.front);
-}
-
-/** Các điểm đại diện cho xe đạp điện: giữa, đầu, đuôi (xe hướng cùng chiều xe container). */
-export function bikePoints(scenario: Scenario, slot: Slot): Vec2[] {
-  const { u, v } = slot.at;
-  return [
-    toWorld({ u, v }, scenario.front),
-    toWorld({ u, v: v + BIKE_HALF_LENGTH }, scenario.front),
-    toWorld({ u, v: v - BIKE_HALF_LENGTH }, scenario.front),
-  ];
-}
-
-export function evaluateSlot(scenario: Scenario, slot: Slot, start: TruckState, sim: Simulation): Evaluation {
-  const pts = bikePoints(scenario, slot);
-  const found = new Set<ZoneId>();
-  for (const p of pts) for (const z of zonesAt(p, start)) found.add(z);
-  const zones = ZONE_IDS.filter((z) => found.has(z));
-  const contactIndex = firstContact(sim, pts, BIKE_MARGIN);
-  let code: MistakeCode | null = null;
-  if (contactIndex >= 0) code = "IN_TRUCK_PATH";
-  else if (zones.length > 0) code = `IN_${zones[0]}_BLIND_ZONE` as MistakeCode;
-  return { safe: code === null, zones, contactIndex, code };
-}
+export { BIKE_HALF_LENGTH, BIKE_MARGIN, bikePoints, evaluateSlot, slotWorld, type Evaluation, type MistakeCode } from "./evaluate";
+import { evaluateSlot, slotWorld, type Evaluation, type MistakeCode } from "./evaluate";
 
 export function prepareScenario(scenario: Scenario): PreparedScenario {
   const start = truckFromFront(scenario.front);
@@ -89,11 +45,11 @@ export function prepareScenario(scenario: Scenario): PreparedScenario {
   return { scenario, start, sim, slotWorld: slotPos, evaluations };
 }
 
-let cache: PreparedScenario[] | null = null;
-/** Mô phỏng là tất định → tính một lần rồi dùng lại. */
+let cache: { ver: number; list: PreparedScenario[] } | null = null;
+/** Mô phỏng là tất định → tính một lần cho mỗi xe rồi dùng lại (đổi xe → tính lại). */
 export function preparedScenarios(): PreparedScenario[] {
-  cache ??= SCENARIOS.map(prepareScenario);
-  return cache;
+  if (!cache || cache.ver !== heavyVersion()) cache = { ver: heavyVersion(), list: ensureScenarios().map(prepareScenario) };
+  return cache.list;
 }
 
 // ---------------------------------------------------------------------------
@@ -118,12 +74,7 @@ export interface GameState {
   results: RoundResult[];
 }
 
-export type GameAction =
-  | { type: "select"; slotId: string }
-  | { type: "confirm"; t: number }
-  | { type: "animationDone" }
-  | { type: "next" }
-  | { type: "reset" };
+export type GameAction = { type: "select"; slotId: string } | { type: "confirm"; t: number } | { type: "animationDone" } | { type: "next" } | { type: "reset" };
 
 export const initialState: GameState = { round: 0, phase: "choose", selected: null, results: [] };
 

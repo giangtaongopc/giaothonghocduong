@@ -1,6 +1,6 @@
 # Vùng mù hình học – bảng thông số xe và người bị khuất
 
-> Tự sinh từ `src/game/vision/specs.ts` (phiên bản **2026-11-10.1**) bằng `npm run vision:specs-doc` – sửa số ở file .ts rồi chạy lại, **không sửa tay file này**.
+> Tự sinh từ `src/game/vision/specs.ts` (phiên bản **2026-11-11.1**) bằng `npm run vision:specs-doc` – sửa số ở file .ts rồi chạy lại, **không sửa tay file này**.
 > Đặc tả: `Doc/promptvungmumoi.md`, giai đoạn 1 (chưa tính vùng mù). Đơn vị: mét, độ. Toạ độ cục bộ: u sang phải, v về phía trước (âm = sau cản trước), z lên trên; gốc tại tâm cản trước trên mặt đường; tài xế ngồi bên trái.
 
 ## Tóm tắt
@@ -23,7 +23,7 @@ Kiểm tra tự động (`checkVehicle`): container ✓ · xe-tai ✓ · xe-tron
 | `gd-guong` | **GIẢ ĐỊNH** | Gương chiếu hậu: vị trí, cỡ mặt gương, hướng chỉnh, bán kính cong | Phân loại theo chức năng (gương chính, góc rộng, sát thân, trước đầu xe) tham khảo cách chia của quy định quốc tế UN ECE R46 – CHƯA có văn bản trong kho căn cứ, chưa có quy chuẩn Việt Nam về gương ô tô; mọi kích thước, bán kính, góc chỉnh là giả định. |
 | `gd-camera` | **GIẢ ĐỊNH** | Camera điểm mù (cấu hình d) | Một camera phía phải thân xe, góc nhìn rộng – cấu hình minh hoạ cho công nghệ hỗ trợ, không theo sản phẩm cụ thể. |
 | `gd-dong-hoc` | **GIẢ ĐỊNH** | Thông số động học (góc lái tối đa, góc gập tối đa, vị trí chốt kéo) | Giá trị điển hình cho mô phỏng rẽ; mô hình hiện có đặt chốt kéo trùng trục sau đầu kéo. Cần catalogue (bán kính quay vòng nhỏ nhất) để hiệu chỉnh. |
-| `gd-nguoi` | **GIẢ ĐỊNH** | Chiều cao người bị khuất (trẻ đi bộ, đi xe đạp, đi xe máy) | Ước lượng cho học sinh tiểu học – THCS; cần số liệu nhân trắc học trẻ em Việt Nam và chiều cao yên xe phổ biến (catalogue) để thay. |
+| `gd-nguoi` | **GIẢ ĐỊNH** | Chiều cao người bị khuất (trẻ đi bộ, đi xe đạp, đi xe máy) | Ước lượng cho học sinh tiểu học – THCS; cần số liệu nhân trắc học trẻ em Việt Nam và chiều cao yên xe phổ biến (catalogue) để thay. Người đi xe đạp / xe đạp điện: đỉnh mũ tạm 1,70 m (người dùng chọn 11/11/2026, trùng hình 3D trong màn chơi – drive/rider.ts RIDER_SCALE). |
 
 ## Kích thước, cabin, mắt tài xế, động học
 
@@ -129,7 +129,7 @@ Cấu hình so sánh (đặc tả 3.5): **(a)** Chỉ gương chính; **(b)** + 
 | Loại | Khoảng cao | Điểm đặc trưng |
 |---|---|---|
 | Học sinh đi bộ | 0 <sub>gd-nguoi</sub> – 1,3 <sub>gd-nguoi</sub> | Đỉnh đầu 1,3 <sub>gd-nguoi</sub>; Vai 1,05 <sub>gd-nguoi</sub>; Hông 0,7 <sub>gd-nguoi</sub>; Đầu gối 0,35 <sub>gd-nguoi</sub> |
-| Học sinh đi xe đạp / xe đạp điện | 0 <sub>gd-nguoi</sub> – 1,55 <sub>gd-nguoi</sub> | Đỉnh mũ bảo hiểm 1,55 <sub>gd-nguoi</sub>; Vai 1,25 <sub>gd-nguoi</sub>; Yên xe 0,85 <sub>gd-nguoi</sub>; Bánh xe 0,35 <sub>gd-nguoi</sub> |
+| Học sinh đi xe đạp / xe đạp điện | 0 <sub>gd-nguoi</sub> – 1,7 <sub>gd-nguoi</sub> | Đỉnh mũ bảo hiểm 1,7 <sub>gd-nguoi</sub>; Vai 1,35 <sub>gd-nguoi</sub>; Yên xe 0,85 <sub>gd-nguoi</sub>; Bánh xe 0,35 <sub>gd-nguoi</sub> |
 | Người đi xe máy | 0 <sub>gd-nguoi</sub> – 1,6 <sub>gd-nguoi</sub> | Đỉnh mũ bảo hiểm 1,6 <sub>gd-nguoi</sub>; Vai 1,3 <sub>gd-nguoi</sub>; Yên xe 0,78 <sub>gd-nguoi</sub>; Bánh xe 0,3 <sub>gd-nguoi</sub> |
 
 **Tiêu chí "tài xế nhìn thấy"** (cấu hình): mặc định thấy đỉnh đầu / mũ HOẶC ≥ 30% điểm đặc trưng; tiêu chí chặt: thấy đỉnh đầu VÀ ≥ 50% điểm – GĐ2 báo cả hai để chọn.

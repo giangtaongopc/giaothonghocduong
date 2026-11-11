@@ -2,7 +2,7 @@
 // SECURITY: phiên chơi do SERVER mở (start_session) để thời gian tính ở server; điểm nộp qua Edge Function.
 
 import { Suspense, useCallback, useRef, useState, type ComponentType } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { ArrowLeft, ArrowRight, BookOpen, Hand, MousePointerClick, Play, RotateCcw, Eye } from "lucide-react";
 import type { LevelConfig } from "./levels/types";
 import { clampScore, starsFor, type Mistake } from "./logic/scoring";
@@ -13,6 +13,8 @@ import { useAuth } from "@/lib/auth";
 import { isDemoMode } from "@/lib/supabase";
 import { ApiError, startSession, submitScore } from "@/lib/api";
 import { useProgress } from "@/lib/progress";
+import { ACTIVE, HEAVY, LEVEL_HEAVY_IDS } from "./logic/heavy";
+import { VehicleIcon } from "./components/VehicleIcon";
 
 export interface GameProps {
   /** Số giây kể từ khi bấm "Bắt đầu" (đồng hồ phía client, chỉ để ghi thời điểm lỗi). */
@@ -21,7 +23,8 @@ export interface GameProps {
   onExit: () => void;
 }
 
-type SaveState = { kind: "idle" } | { kind: "saving" } | { kind: "saved" } | { kind: "unsaved" } | { kind: "error"; message: string } | { kind: "guest" } | { kind: "demo" };
+type SaveState =
+  { kind: "idle" } | { kind: "saving" } | { kind: "saved" } | { kind: "unsaved" } | { kind: "error"; message: string } | { kind: "guest" } | { kind: "demo" };
 
 const STAR_MESSAGES = [
   "Không sao – ai cũng cần luyện tập. Đọc phần giải thích rồi thử lại nhé!",
@@ -34,6 +37,7 @@ const HOWTO_ICONS = [Eye, MousePointerClick, Hand];
 
 export function LevelShell({ config, Game }: { config: LevelConfig; Game: ComponentType<GameProps> }) {
   const navigate = useNavigate();
+  const [, setParams] = useSearchParams();
   const { user, profile } = useAuth();
   const recordLevel = useProgress((s) => s.recordLevel);
   const [phase, setPhase] = useState<"intro" | "playing" | "result">("intro");
@@ -138,6 +142,31 @@ export function LevelShell({ config, Game }: { config: LevelConfig; Game: Compon
                 );
               })}
             </ol>
+            {config.chooseVehicle && (
+              <fieldset className="mt-6">
+                <legend className="text-lg font-extrabold">Chọn xe lớn</legend>
+                <p className="mt-1 text-sm text-muted">Mỗi loại xe có vùng mù khác nhau – tính từ kích thước cabin, vị trí ghế lái và gương của xe đó.</p>
+                <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
+                  {LEVEL_HEAVY_IDS.map((id) => {
+                    const on = ACTIVE.id === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => setParams((p) => (p.set("xe", id), p), { replace: true })}
+                        className={`flex min-h-11 flex-col items-center gap-1 rounded-2xl border-2 p-2 text-xs font-bold leading-tight transition-colors ${
+                          on ? "border-ink bg-primary-soft" : "border-line bg-white hover:border-primary"
+                        }`}
+                      >
+                        <VehicleIcon id={id} className="h-8 w-auto" />
+                        <span className="first-letter:uppercase">{HEAVY[id].name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            )}
             <div className="mt-6 grid gap-3">
               {isDemoMode ? (
                 <Notice tone="info">Chế độ demo: bạn chơi được đầy đủ, nhưng điểm không lưu lên bảng xếp hạng.</Notice>

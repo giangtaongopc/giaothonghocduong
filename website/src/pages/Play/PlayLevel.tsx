@@ -1,16 +1,18 @@
-import { Navigate, useParams } from "react-router";
+import { Navigate, useParams, useSearchParams } from "react-router";
 import { ArrowLeft, Hammer } from "lucide-react";
 import { getLevel, LEVEL_GAMES } from "@/game/levels";
 import { LevelShell } from "@/game/LevelShell";
 import { Mascot } from "@/components/Mascot";
 import { HazardBar, LinkButton } from "@/components/ui";
-import { DEFAULT_HEAVY, useHeavy } from "@/game/logic/heavy";
+import { DEFAULT_HEAVY, LEVEL_HEAVY_IDS, useHeavy, type HeavyId } from "@/game/logic/heavy";
 
 export default function PlayLevel() {
   const { levelId } = useParams();
   const level = getLevel(levelId);
-  // Xe lớn của màn chơi: xe tải (mặc định)
-  useHeavy(DEFAULT_HEAVY);
+  const [params] = useSearchParams();
+  // Xe lớn của màn chơi: chọn ở màn hình giới thiệu (?xe=…, 6 loại – GĐ5), mặc định xe tải
+  const xe = params.get("xe");
+  useHeavy(level?.chooseVehicle && xe && (LEVEL_HEAVY_IDS as readonly string[]).includes(xe) ? (xe as HeavyId) : DEFAULT_HEAVY);
   if (!level) return <Navigate to="/choi" replace />;
 
   const Game = LEVEL_GAMES[level.id];
@@ -31,5 +33,6 @@ export default function PlayLevel() {
     );
   }
 
-  return <LevelShell config={level} Game={Game} />;
+  // đổi xe → dựng lại màn (vị trí, đáp án tính theo hình học xe mới)
+  return <LevelShell key={xe ?? DEFAULT_HEAVY} config={level} Game={Game} />;
 }
