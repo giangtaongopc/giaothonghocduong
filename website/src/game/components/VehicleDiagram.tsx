@@ -116,6 +116,24 @@ export function VehicleDiagram({ vehicle, highlight = "all", labels = true, scal
           );
         })}
 
+      {/* Xe kính chắn gió thấp (xe buýt, xe khách): phép dò tia không còn vùng mù phía trước với học sinh – ghi rõ thay vì để trống */}
+      {labels && !v.zones.some((p) => p.zone === "FRONT") && (
+        <text
+          x={0}
+          y={-2.3}
+          fontSize="0.8"
+          fontWeight="800"
+          textAnchor="middle"
+          fill="#7EE2A0"
+          opacity={active("FRONT") ? 1 : 0.6}
+          style={{ paintOrder: "stroke" }}
+          stroke={INK}
+          strokeWidth="0.25"
+        >
+          Trước: tài xế thấy bạn
+        </text>
+      )}
+
       {scaleBar && (
         <g aria-hidden>
           <line x1={-5.8} x2={-0.8} y1={24.4} y2={24.4} stroke="#fff" strokeWidth="0.18" />
