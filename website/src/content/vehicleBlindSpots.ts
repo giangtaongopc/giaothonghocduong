@@ -118,7 +118,11 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
         text: "Tài xế ngồi bên trái nên khó thấy sát bên phải, nhất là cạnh cửa phụ và đoạn đầu thùng hàng.",
         tip: "Không đi song song bên phải, không vượt bên phải xe tải.",
       },
-      LEFT: { title: "Vùng mù bên trái", text: "Ngay sau cửa tài xế có một khoảng hẹp mà gương trái không bao quát hết.", tip: SAME_SIDE_TIP },
+      LEFT: {
+        title: "Vùng mù bên trái",
+        text: "Gương trái chỉ thấy một dải sát thân xe. Cách thân xe hơn một mét, ngang thùng hàng, là chỗ cả gương trái lẫn mắt tài xế không với tới.",
+        tip: SAME_SIDE_TIP,
+      },
       REAR: {
         title: "Vùng mù phía sau – rất lớn",
         text: "Thùng kín che hết phía sau. Tài xế không thể nhìn thẳng ra sau – bạn đứng sát đuôi xe là hoàn toàn bị khuất.",
@@ -155,11 +159,15 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
         tip: "Khi chờ đèn đỏ, dừng phía sau xe, đừng chen lên trước mũi xe.",
       },
       RIGHT: {
-        title: "Vùng mù bên phải – lớn nhất",
+        title: "Vùng mù bên phải",
         text: "Kéo dài từ cửa phụ dọc theo thùng trộn. Tài xế ngồi bên trái nên rất khó thấy bạn ở sát bên phải.",
         tip: "Không đi song song, không vượt bên phải.",
       },
-      LEFT: { title: "Vùng mù bên trái", text: "Một khoảng hẹp sau cửa tài xế mà gương trái không bao quát hết.", tip: SAME_SIDE_TIP },
+      LEFT: {
+        title: "Vùng mù bên trái",
+        text: "Gương trái chỉ thấy một dải sát thân xe. Cách thân xe hơn một mét, ngang thân xe phía sau cửa tài xế, là chỗ cả gương trái lẫn mắt tài xế không với tới.",
+        tip: SAME_SIDE_TIP,
+      },
       REAR: {
         title: "Vùng mù phía sau",
         text: "Thùng trộn và máng đổ bê tông che kín phía sau. Ở công trường, xe hay phải lùi.",
@@ -204,11 +212,15 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
         tip: "Không chen lên trước mũi xe khi chờ đèn.",
       },
       RIGHT: {
-        title: "Vùng mù bên phải – lớn nhất",
+        title: "Vùng mù bên phải",
         text: "Kéo dài dọc theo cửa phụ và bồn chứa. Tài xế ngồi bên trái nên khó thấy bạn ở sát bên phải.",
         tip: "Không đi song song, không vượt bên phải.",
       },
-      LEFT: { title: "Vùng mù bên trái", text: "Một khoảng hẹp sau cửa tài xế mà gương trái không bao quát hết.", tip: SAME_SIDE_TIP },
+      LEFT: {
+        title: "Vùng mù bên trái",
+        text: "Gương trái chỉ thấy một dải sát thân xe. Cách thân xe hơn một mét, ngang thân xe phía sau cửa tài xế, là chỗ cả gương trái lẫn mắt tài xế không với tới.",
+        tip: SAME_SIDE_TIP,
+      },
       REAR: {
         title: "Vùng mù phía sau",
         text: "Bồn chứa che kín phía sau. Bám đuôi xe bồn vừa bị khuất, vừa nguy hiểm nếu xe phanh gấp.",
@@ -245,11 +257,15 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
         tip: "Đừng đứng hay cúi nhặt đồ sát đầu xe buýt.",
       },
       RIGHT: {
-        title: "Vùng mù bên phải – lớn nhất",
+        title: "Vùng mù bên phải",
         text: "Bên phải là phía cửa lên xuống. Từ sau cửa tới bánh sau là chỗ tài xế khó thấy nhất.",
         tip: "Không chạy theo xe, không đứng sát bánh sau khi xe sắp chạy.",
       },
-      LEFT: { title: "Vùng mù bên trái", text: "Một khoảng hẹp sau ghế tài xế mà gương trái không bao quát hết.", tip: SAME_SIDE_TIP },
+      LEFT: {
+        title: "Vùng mù bên trái",
+        text: "Gương trái chỉ thấy một dải sát thân xe. Cách thân xe hơn một mét, ngang thân xe phía sau ghế tài xế, là chỗ cả gương trái lẫn mắt tài xế không với tới.",
+        tip: SAME_SIDE_TIP,
+      },
       REAR: {
         title: "Vùng mù phía sau",
         text: "Tài xế khó thấy sát phía sau xe, nhất là khi xe đông người che mất kính sau.",
@@ -262,7 +278,7 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
       text: "Chờ xe trên vỉa hè, đứng lùi xa mép đường; chỉ lên xe khi xe đã dừng hẳn. Xuống xe rồi, đừng băng qua đường ngay trước đầu hay sau đuôi xe: xe đang dừng che khuất bạn, xe phía sau vượt lên không thấy bạn. Chờ xe đi khỏi, quan sát hai phía rồi qua đường ở nơi có vạch kẻ đường.",
       zone: "FRONT",
     },
-    summary: "Xe buýt có 4 vùng mù, bên phải – phía cửa lên xuống – là lớn nhất. Lên, xuống xe đúng cách và đừng băng qua đầu xe buýt.",
+    summary: "Xe buýt có 4 vùng mù; bên phải – phía cửa lên xuống – rộng hơn bên trái. Lên, xuống xe đúng cách và đừng băng qua đầu xe buýt.",
     facts: [
       {
         text: "Xe ô tô kinh doanh vận tải chuyên chở học sinh phải sơn màu vàng đậm và có dấu hiệu nhận biết – nhờ vậy xe đưa đón học sinh dễ nhận ra từ xa.",
@@ -303,7 +319,11 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
         text: "Kéo dài theo thân xe 12 mét. Khi xe chuyển làn sang phải hay tấp vào lề đón khách, người đi xe máy, xe đạp điện ở bên phải rất dễ bị khuất.",
         tip: "Thấy xe khách bật xi nhan phải: giảm tốc, dừng lại phía sau.",
       },
-      LEFT: { title: "Vùng mù bên trái", text: "Một khoảng sau ghế tài xế mà gương trái không bao quát hết.", tip: SAME_SIDE_TIP },
+      LEFT: {
+        title: "Vùng mù bên trái",
+        text: "Gương trái chỉ thấy một dải sát thân xe. Cách thân xe hơn một mét, dọc thân xe phía sau ghế tài xế, là chỗ cả gương trái lẫn mắt tài xế không với tới.",
+        tip: SAME_SIDE_TIP,
+      },
       REAR: {
         title: "Vùng mù phía sau",
         text: "Hai tầng giường che kín bên trong, tài xế không nhìn được ra phía sau qua kính sau. Sát đuôi xe là vùng khuất.",
@@ -332,7 +352,7 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
 export const GENERAL_LAWS: readonly LawPoint[] = [
   {
     key: "D13_K3",
-    gist: "Trên đường có vạch kẻ phân làn, xe thô sơ đi làn bên phải trong cùng. Vì vậy khi đi xe đạp điện, bạn thường ở ngay cạnh vùng mù lớn nhất của xe lớn: bên phải.",
+    gist: "Trên đường có vạch kẻ phân làn, xe thô sơ đi làn bên phải trong cùng. Vì vậy khi đi xe đạp điện, bạn thường ở ngay cạnh vùng mù bên phải của xe lớn – rộng hơn hẳn bên trái.",
   },
   { key: "D34_K2_B", gist: "Xe đạp điện thuộc nhóm xe thô sơ." },
   {

@@ -6,7 +6,7 @@
 //   - Vùng mắt: tâm + 6 điểm biên của elipxoit (đặc tả 3.6). Gương: lưới điểm trên mặt gương phẳng / cầu lồi.
 // Toạ độ [u, v, z]: u phải, v trước (âm = sau cản trước), z lên. Xe đi thẳng (rơ moóc thẳng hàng).
 
-import { MIRROR_SETUPS, type MirrorClass, type MirrorSetup, type VehicleSpec } from "./specs";
+import { MIRROR_SETUPS, type MirrorClass, type MirrorSetup, type MirrorSpec, type Vec3, type VehicleSpec } from "./specs";
 
 export type V3 = [number, number, number];
 export const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -118,6 +118,27 @@ export interface SceneOptions {
   mirrorYawDeg?: number;
 }
 
+/**
+ * Đặt một gương theo hướng chỉnh `aim` (tia phản xạ ở tâm gương): pháp tuyến n ∝ aim − d0 (d0: mắt → tâm gương), hướng
+ * về phía tài xế. Dùng khi dựng cảnh và khi hiệu chỉnh gương theo QCVN 33:2024 Phụ lục A (calibrate.ts).
+ */
+export function resolveMirror(m: MirrorSpec, eyeCenter: V3, aimIn: Vec3, yawDeg = 0): ResolvedMirror {
+  const yawRot = (yawDeg * Math.PI) / 180;
+  const rotZ = (a: V3): V3 => [a[0] * Math.cos(yawRot) - a[1] * Math.sin(yawRot), a[0] * Math.sin(yawRot) + a[1] * Math.cos(yawRot), a[2]];
+  const center: V3 = [m.center[0].v, m.center[1].v, m.center[2].v];
+  const d0 = norm(sub(center, eyeCenter)); // mắt → tâm gương
+  const aim = norm(rotZ(aimIn));
+  const normal = norm(sub(aim, d0));
+  // trục mặt gương: t2 gần phương thẳng đứng, t1 nằm ngang
+  let t1 = cross([0, 0, 1], normal);
+  if (Math.hypot(...t1) < 1e-6) t1 = [1, 0, 0];
+  t1 = norm(t1);
+  const t2 = norm(cross(normal, t1));
+  const out: ResolvedMirror = { id: m.id, cls: m.cls, center, normal, t1, t2, half: [m.size[0].v / 2, m.size[1].v / 2] };
+  if (m.shape === "convex" && m.radius) out.sphere = { c: sub(center, mul(normal, m.radius.v)), r: m.radius.v };
+  return out;
+}
+
 /** Dựng cảnh từ thông số xe. */
 export function buildScene(spec: VehicleSpec, opt: SceneOptions = {}): Scene {
   const c = spec.cab;
@@ -165,23 +186,7 @@ export function buildScene(spec: VehicleSpec, opt: SceneOptions = {}): Scene {
         add(eyeCenter, [0, 0, -r.vertical.v]),
       ];
 
-  const yawRot = ((opt.mirrorYawDeg ?? 0) * Math.PI) / 180;
-  const rotZ = (a: V3): V3 => [a[0] * Math.cos(yawRot) - a[1] * Math.sin(yawRot), a[0] * Math.sin(yawRot) + a[1] * Math.cos(yawRot), a[2]];
-  const mirrors: ResolvedMirror[] = spec.mirrors.map((m) => {
-    const center: V3 = [m.center[0].v, m.center[1].v, m.center[2].v];
-    const d0 = norm(sub(center, eyeCenter)); // mắt → tâm gương
-    const aim = norm(rotZ(m.aim));
-    // pháp tuyến để tia d0 phản xạ thành aim, hướng về phía tài xế: n ∝ aim − d0
-    const normal = norm(sub(aim, d0));
-    // trục mặt gương: t2 gần phương thẳng đứng, t1 nằm ngang
-    let t1 = cross([0, 0, 1], normal);
-    if (Math.hypot(...t1) < 1e-6) t1 = [1, 0, 0];
-    t1 = norm(t1);
-    const t2 = norm(cross(normal, t1));
-    const out: ResolvedMirror = { id: m.id, cls: m.cls, center, normal, t1, t2, half: [m.size[0].v / 2, m.size[1].v / 2] };
-    if (m.shape === "convex" && m.radius) out.sphere = { c: sub(center, mul(normal, m.radius.v)), r: m.radius.v };
-    return out;
-  });
+  const mirrors: ResolvedMirror[] = spec.mirrors.map((m) => resolveMirror(m, eyeCenter, m.aim, opt.mirrorYawDeg ?? 0));
 
   const cam = spec.camera;
   const camera: ResolvedCamera = {

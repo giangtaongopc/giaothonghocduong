@@ -99,9 +99,9 @@ describe("lưới vùng tài xế không thấy (lớp hiển thị khi phát l�
     expect(at(0.5, -2.5)).toBeUndefined();
   });
 
-  it("dọc rơ-moóc bên phải: chỉ thấy qua gương cầu lồi; ngay sau đuôi rơ-moóc: không thấy", () => {
-    expect(at(-4.5, 3.5)?.vis).toBe("convex");
-    expect(at(-10.5, 3.5)?.vis).toBe("convex");
+  it("dọc rơ-moóc bên phải sát thân xe: thấy qua gương (gương chính đạt QCVN 33:2024 Phụ lục A); ngay sau đuôi rơ-moóc: không thấy", () => {
+    expect(at(-4.5, 3.5)?.vis ?? "seen").not.toBe("hidden");
+    expect(at(-10.5, 3.5)?.vis ?? "seen").not.toBe("hidden");
     expect(at(-18.5, 0.5)?.vis).toBe("hidden");
   });
 

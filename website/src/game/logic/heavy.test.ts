@@ -54,7 +54,8 @@ describe("xe tải thân liền", () => {
 
   it("vùng mù: sát hông phải, sát đuôi xe, sát mũi xe; bên phải lớn hơn bên trái", () => {
     const st = truckFromFront({ x: 0, y: 0, theta: NORTH });
-    expect(zonesAt({ x: 2.5, y: -4 }, st)).toContain("RIGHT");
+    // gương chính đạt QCVN 33:2024 Phụ lục A thấy dải sát thân xe; vùng mù bên phải bắt đầu xa hơn một chút
+    expect(zonesAt({ x: 3.5, y: -4 }, st)).toContain("RIGHT");
     expect(zonesAt({ x: 0, y: -10 }, st)).toContain("REAR");
     expect(zonesAt({ x: 0, y: 1 }, st)).toContain("FRONT");
     expect(zonesAt({ x: 3.8, y: -3 }, st)).toContain("RIGHT");

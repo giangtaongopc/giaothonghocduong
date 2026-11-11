@@ -9,7 +9,9 @@
 // Toạ độ cục bộ của xe (giống src/game/logic/geometry.ts): u sang PHẢI, v về PHÍA TRƯỚC, z lên trên; gốc tại tâm
 // cản trước trên mặt đường. Đằng sau cản trước: v âm. Tài xế ngồi BÊN TRÁI (u âm).
 
-export const SPEC_VERSION = "2026-11-11.1";
+export const SPEC_VERSION = "2026-11-11.2";
+
+import { MIRROR_CALIBRATION } from "./data/mirrorCalibration";
 
 export type SourceKind = "catalogue" | "quy-chuan" | "van-ban" | "nghien-cuu" | "gia-dinh";
 export interface Source {
@@ -25,6 +27,30 @@ export const SOURCES = {
     title: "Thông tư 12/2025/TT-BXD (Bộ Xây dựng), Điều 10 khoản 1 – ngưỡng hàng siêu trường",
     detail:
       "Trang 7 (ảnh gốc đã đối chiếu – Doc/Văn Bản luật/GHI-CHU): xe / tổ hợp xe có kích thước bao ngoài dài > 20,0 m, rộng > 2,5 m, cao > 4,2 m (xe chở công te nơ > 4,35 m) là chở hàng siêu trường. Dùng làm TRẦN KIỂM TRA, không phải kích thước của từng xe.",
+  },
+  "qcvn09-2024-pl-c": {
+    kind: "quy-chuan",
+    title: "QCVN 09:2024/BGTVT (ban hành theo Thông tư 48/2024/TT-BGTVT), Phụ lục C mục C.1 – số lượng, loại thiết bị quan sát gián tiếp",
+    detail:
+      'Nguyên văn (Doc/QCVN09_2024_BGTVT_921409.docx): "Xe phải được lắp ít nhất 02 thiết bị quan sát gián tiếp chính loại II hoặc loại III, mỗi thiết bị quan sát gián tiếp được lắp ở một bên phía ngoài xe. Ngoài ra, xe có thể lắp thêm thiết bị quan sát gián tiếp loại I, IV, V, VI và thiết bị quan sát loại khác theo thiết kế của nhà sản xuất". → cấu hình gương chuẩn (a) = mức bắt buộc tối thiểu (người dùng chốt 11/11/2026).',
+  },
+  "qcvn09-2024-2111": {
+    kind: "quy-chuan",
+    title: "QCVN 09:2024/BGTVT mục 2.1.1.1 – kích thước giới hạn cho phép của xe",
+    detail:
+      "Bảng 1: các loại xe khác (ngoài xe tự đổ, xe khách nối toa) dài lớn nhất 12,2 m; 2.1.1.1.2 rộng không lớn hơn 2,5 m; 2.1.1.1.3 cao không lớn hơn 4,0 m (xe khách hai tầng 4,2 m); 2.1.1.1.4 chiều dài đuôi xe tính toán không lớn hơn 65% chiều dài cơ sở tính toán với xe khách, 60% với xe chở hàng. Dùng làm TRẦN KIỂM TRA (checkVehicle).",
+  },
+  "qcvn33-2024-2132": {
+    kind: "quy-chuan",
+    title: "QCVN 33:2024/BGTVT (gương dùng cho xe ô tô, tham khảo UNECE R46 Rev.7) mục 2.1.3.1–2.1.3.2 – gương phẳng hoặc lồi, bán kính cong tối thiểu",
+    detail:
+      "Doc/QCVN33_2024_BGTVT_921415.docx: bề mặt phản xạ dạng phẳng hoặc lồi; gương cầu lồi r không nhỏ hơn 1200 mm (loại I, II, III), 300 mm (loại IV, V), 200 mm (loại VI). Bán kính dùng ở đây là gương ÍT CONG NHẤT trong khoảng cho phép mà vẫn đạt phạm vi quan sát bắt buộc (calibrate.ts) – giá trị cụ thể của xe thật vẫn cần catalogue.",
+  },
+  "qcvn33-2024-pl-a": {
+    kind: "quy-chuan",
+    title: "QCVN 33:2024/BGTVT Phụ lục A – phạm vi quan sát (QCVN 09:2024 Phụ lục C mục C.3 áp cho gương lắp trên xe)",
+    detail:
+      "Hướng chỉnh gương được HIỆU CHỈNH để người lái thấy trọn phần mặt đường bắt buộc: loại II dải 1 m sát mép xe từ 4 m sau điểm mắt và dải 5 m từ 30 m sau điểm mắt tới đường chân trời; loại IV dải 15 m từ 10–25 m và dải 4,5 m từ 1,5 m sau điểm mắt; loại V từ mép phải cabin ra 2 m, từ 1,75 m sau tới 1 m trước điểm mắt; loại VI từ cản trước ra 2 m, từ mép xe bên người lái tới 2 m quá mép phải. Cách lấy mẫu (tới 60 m, dải 4,5 m tới 10 m) là giả định – xem docs/vung-mu/hieu-chinh-guong.md.",
   },
   "mo-hinh-2026-10": {
     kind: "gia-dinh",
@@ -46,7 +72,7 @@ export const SOURCES = {
     kind: "gia-dinh",
     title: "Gương chiếu hậu: vị trí, cỡ mặt gương, hướng chỉnh, bán kính cong",
     detail:
-      "Phân loại theo chức năng (gương chính, góc rộng, sát thân, trước đầu xe) tham khảo cách chia của quy định quốc tế UN ECE R46 – CHƯA có văn bản trong kho căn cứ, chưa có quy chuẩn Việt Nam về gương ô tô; mọi kích thước, bán kính, góc chỉnh là giả định.",
+      "Phân loại theo QCVN 33:2024/BGTVT (loại II chính, IV góc rộng, V quan sát gần, VI phía trước). VỊ TRÍ lắp và CỠ mặt gương vẫn là giả định (cỡ giả định lớn hơn cỡ tối thiểu Bảng 1 QCVN 33: loại II a = 170/(1+1000/r) mm, b = 200 mm); hướng chỉnh + bán kính cong lấy theo QCVN 33 (qcvn33-2024-pl-a, qcvn33-2024-2132).",
   },
   "gd-camera": {
     kind: "gia-dinh",
@@ -95,6 +121,10 @@ export interface MirrorSpec {
    * Pháp tuyến tâm gương do code tính: n = chuẩn hoá(aim − d), d = hướng mắt → tâm gương (GĐ2).
    */
   aim: Vec3;
+  /** hướng chỉnh giả định ban đầu (gd-guong) – điểm xuất phát của phép hiệu chỉnh theo QCVN 33 (calibrate.ts) */
+  defaultAim: Vec3;
+  /** nguồn của hướng chỉnh: giả định, hoặc đã hiệu chỉnh theo QCVN 33:2024 Phụ lục A */
+  aimSource: SourceId;
 }
 export interface CameraSpec {
   id: string;
@@ -164,7 +194,7 @@ export interface VehicleSpec {
 // ------------------------------------------------------------------------------------------------------------
 // Bộ gương chuẩn dựng theo cabin (giả định): gương chính 2 bên, góc rộng 2 bên, sát thân phải, trước đầu xe.
 // ------------------------------------------------------------------------------------------------------------
-function mirrors(c: { halfWidth: number; eyeZ: number; frontV: number; roof: number }): MirrorSpec[] {
+function mirrors(c: { halfWidth: number; eyeZ: number; frontV: number; roof: number }): Omit<MirrorSpec, "defaultAim" | "aimSource">[] {
   const hw = c.halfWidth;
   const m = (v: number) => g(v, "gd-guong");
   return [
@@ -239,6 +269,25 @@ const yaw = g(60, "gd-mat");
 const field = g(60, "gd-mat");
 
 /** Dựng thông số một xe từ các số chính (tất cả đã gắn nguồn ở chỗ gọi). */
+/**
+ * Áp kết quả hiệu chỉnh gương theo QCVN 33:2024 (data/mirrorCalibration.ts – sinh bằng npm run vision:calibrate): hướng
+ * chỉnh + bán kính cong. Gương chưa có kết quả giữ giá trị giả định.
+ */
+function calibrated(id: VisionVehicleId, list: Omit<MirrorSpec, "defaultAim" | "aimSource">[]): MirrorSpec[] {
+  return list.map((m) => {
+    const c = MIRROR_CALIBRATION[id]?.[m.id];
+    const base: MirrorSpec = { ...m, defaultAim: m.aim, aimSource: "gd-guong" };
+    if (!c || c.coverage < 1) return base; // không đạt quy chuẩn → giữ giả định (báo cáo ghi rõ)
+    return {
+      ...base,
+      aim: c.aim,
+      aimSource: "qcvn33-2024-pl-a",
+      shape: c.radius === null ? "flat" : "convex",
+      radius: c.radius === null ? undefined : g(c.radius, "qcvn33-2024-2132"),
+    };
+  });
+}
+
 function vehicle(x: {
   id: VisionVehicleId;
   name: string;
@@ -279,7 +328,7 @@ function vehicle(x: {
       sideWindow: { sillLeft: cab(x.sill[0]), sillRight: cab(x.sill[1]), top: cab(c.windshieldTop - 0.05), back: cab(Math.min(c.back - 0.15, 1.75)) },
     },
     eye: { center: [g(x.eye[0]), g(-x.eye[1]), g(x.eye[2])], radius: eyeR, headYawMaxDeg: yaw, fieldHalfDeg: field },
-    mirrors: mirrors({ halfWidth: c.halfWidth, eyeZ: x.eye[2], frontV: -c.front, roof: c.roof }),
+    mirrors: calibrated(x.id, mirrors({ halfWidth: c.halfWidth, eyeZ: x.eye[2], frontV: -c.front, roof: c.roof })),
     camera: camera(c.halfWidth, -c.front, Math.min(c.roof, 2.6)),
     kinematics: {
       wheelbase: g(x.wheelbase),
@@ -475,6 +524,11 @@ export const VISIBLE_RULES = {
 // Kiểm tra thông số (dùng trong test + script): trần kích thước theo TT 12/2025, hình học cabin hợp lý.
 // ------------------------------------------------------------------------------------------------------------
 export const LIMITS = { length: 20.0, width: 2.5, height: 4.2, heightContainer: 4.35 } as const; // tt12-d10k1
+/** QCVN 09:2024/BGTVT mục 2.1.1.1 (qcvn09-2024-2111) – xe thân liền (ngoài xe tự đổ, xe khách nối toa). */
+export const QCVN09 = { length: 12.2, width: 2.5, height: 4.0, rohBus: 0.65, rohTruck: 0.6 } as const;
+/** QCVN 33:2024/BGTVT mục 2.1.3.2 (qcvn33-2024-2132) – bán kính cong tối thiểu của gương cầu lồi (m). */
+export const MIN_RADIUS: Record<MirrorClass, number> = { main: 1.2, wide: 0.3, close: 0.3, front: 0.2 };
+const BUSES: readonly VisionVehicleId[] = ["xe-buyt", "xe-giuong-nam"];
 
 export function checkVehicle(s: VehicleSpec): string[] {
   const e: string[] = [];
@@ -494,8 +548,19 @@ export function checkVehicle(s: VehicleSpec): string[] {
   const sum = k.frontOverhang.v + k.wheelbase.v + k.rearOverhang.v;
   if (!s.articulated && Math.abs(sum - s.dims.length.v) > 0.05) e.push(`${s.id}: nhô trước + chiều dài cơ sở + nhô sau = ${sum} ≠ dài ${s.dims.length.v}`);
   if (s.articulated && !(k.kingpinBack && k.trailerLength && k.kingpinToTrailerAxle && k.maxArticulationDeg)) e.push(`${s.id}: thiếu thông số rơ moóc`);
+  if (!s.articulated) {
+    // QCVN 09:2024 mục 2.1.1.1: dài / rộng / cao; đuôi xe tính toán ≤ 65% (xe khách) / 60% (xe chở hàng) chiều dài cơ sở
+    if (s.dims.length.v > QCVN09.length + 1e-9) e.push(`${s.id}: dài ${s.dims.length.v} m > ${QCVN09.length} m (QCVN 09:2024)`);
+    if (s.dims.height.v > QCVN09.height + 1e-9) e.push(`${s.id}: cao ${s.dims.height.v} m > ${QCVN09.height} m (QCVN 09:2024)`);
+    const roh = k.rearOverhang.v / k.wheelbase.v;
+    const rohMax = BUSES.includes(s.id) ? QCVN09.rohBus : QCVN09.rohTruck;
+    if (roh > rohMax + 1e-9) e.push(`${s.id}: đuôi xe ${Math.round(roh * 100)}% chiều dài cơ sở > ${rohMax * 100}% (QCVN 09:2024)`);
+  }
+  if (s.dims.width.v > QCVN09.width + 1e-9) e.push(`${s.id}: rộng ${s.dims.width.v} m > ${QCVN09.width} m (QCVN 09:2024)`);
   for (const m of s.mirrors) {
     if (m.shape === "convex" && !m.radius) e.push(`${s.id}/${m.id}: gương cầu lồi thiếu bán kính`);
+    if (m.shape === "convex" && m.radius && m.radius.v < MIN_RADIUS[m.cls] - 1e-9)
+      e.push(`${s.id}/${m.id}: bán kính ${m.radius.v} m < ${MIN_RADIUS[m.cls]} m (QCVN 33:2024)`);
     if (m.side === "left" && m.center[0].v >= 0) e.push(`${s.id}/${m.id}: gương trái phải ở u < 0`);
     if (m.side === "right" && m.center[0].v <= 0) e.push(`${s.id}/${m.id}: gương phải phải ở u > 0`);
   }

@@ -11,8 +11,9 @@ import { VISION_VEHICLES, type MirrorSetup, type PersonId, type VisionVehicleId 
 import { STATE, type GridSpec } from "./trace";
 
 /**
- * Cấu hình gương dùng làm "vùng mù chuẩn" (vẽ trên trang, chấm điểm màn chơi).
- * TẠM "a" (chỉ gương chính) – người dùng 11/11/2026: CHỜ VĂN BẢN QUY ĐỊNH GƯƠNG rồi mới chọn. Đổi ở đây là đổi toàn web.
+ * Cấu hình gương dùng làm "vùng mù chuẩn" (vẽ trên trang, chấm điểm màn chơi): "a" = chỉ 2 gương chính – MỨC BẮT BUỘC
+ * TỐI THIỂU theo QCVN 09:2024/BGTVT Phụ lục C mục C.1 (xe phải lắp ít nhất 02 gương chính loại II hoặc III; loại IV, V,
+ * VI tuỳ chọn). Người dùng chốt 11/11/2026. Đổi ở đây là đổi toàn web (rồi npm run vision:export -- zones).
  */
 export const STANDARD_SETUP: MirrorSetup = "a";
 

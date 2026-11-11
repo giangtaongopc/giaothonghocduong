@@ -194,7 +194,12 @@ export default function BlindSpotLab({ id }: { id: VisionVehicleId }) {
 
       <div className="flex flex-col gap-4">
         <Choice label="Người ở quanh xe" value={person} options={PERSON_IDS.map((p) => ({ id: p, label: PERSONS[p].name }))} onChange={setPerson} />
-        <Choice label="Xe có những gương nào" value={setup} options={SETUP_IDS.map((s) => ({ id: s, label: MIRROR_SETUPS[s].label }))} onChange={setSetup} />
+        <Choice
+          label="Xe có những gương nào"
+          value={setup}
+          options={SETUP_IDS.map((s) => ({ id: s, label: s === "a" ? `${MIRROR_SETUPS[s].label} (bắt buộc)` : MIRROR_SETUPS[s].label }))}
+          onChange={setSetup}
+        />
         <Choice label="Góc xem" value={view} options={VIEWS} onChange={setView} />
 
         {areas && (
@@ -225,9 +230,10 @@ export default function BlindSpotLab({ id }: { id: VisionVehicleId }) {
           </p>
         )}
         <p className="rounded-lg bg-cream p-3 text-xs leading-relaxed text-muted">
-          Bản đồ tính bằng cách dò từng tia nhìn từ mắt tài xế qua kính, qua từng gương, có tính phần thân xe che khuất. Kích thước xe, vị trí ghế và gương hiện
-          là <strong>số giả định</strong> (chưa đối chiếu catalogue xe và quy định về gương) – hình dạng vùng mù đúng về nguyên lý, con số cụ thể có thể khác
-          trên xe thật.
+          Bản đồ tính bằng cách dò từng tia nhìn từ mắt tài xế qua kính, qua từng gương, có tính phần thân xe che khuất. Theo QCVN 09:2024/BGTVT (Phụ lục C), xe
+          ô tô bắt buộc có ít nhất 2 gương chính, mỗi bên một gương – gương góc rộng, gương sát thân, gương trước đầu xe là tuỳ chọn. Hướng chỉnh và độ cong
+          gương lấy theo phạm vi quan sát bắt buộc của QCVN 33:2024/BGTVT. Kích thước xe, vị trí ghế lái và chỗ lắp gương vẫn là <strong>số giả định</strong>{" "}
+          (chưa đối chiếu catalogue xe) – hình dạng vùng mù đúng về nguyên lý, con số cụ thể có thể khác trên xe thật.
         </p>
       </div>
     </div>
