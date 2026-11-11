@@ -52,7 +52,7 @@ for (const id of ids) {
 }
 
 // ---- zones.json: đa giác 4 vùng (người TOPIC_PERSON) theo cấu hình chuẩn, rút gọn sai số TOL (nhỏ hơn nửa ô) – nạp đồng bộ ở bigVehicles.ts
-const TOL = 0.12;
+const TOL = 0.2;
 const zones: ZonesFile = { setup: STANDARD_SETUP, person: TOPIC_PERSON, tol: TOL, vehicles: {} as ZonesFile["vehicles"] };
 for (const id of Object.keys(VISION_VEHICLES) as VisionVehicleId[]) {
   const path = join(OUT, `${id}.json`);

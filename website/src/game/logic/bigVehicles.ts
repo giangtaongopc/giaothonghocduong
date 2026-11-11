@@ -131,6 +131,14 @@ export function zoneArea(v: BigVehicle, zone: ZoneId): number {
 /** Khung chữ nhật bao các đa giác của một vùng. */
 export function zoneBounds(v: BigVehicle, zone: ZoneId): { uMin: number; uMax: number; vMin: number; vMax: number } {
   const pts = zoneParts(v, zone).flatMap((z) => z.polygon);
+  if (pts.length === 0) {
+    // vùng trống (vd. xe đầu bằng kính thấp: phía trước gần như không mù) – khung suy biến sát thân xe ở phía đó
+    const hw = v.width / 2;
+    if (zone === "FRONT") return { uMin: -hw, uMax: hw, vMin: 0, vMax: 0 };
+    if (zone === "REAR") return { uMin: -hw, uMax: hw, vMin: -v.length, vMax: -v.length };
+    const u = zone === "RIGHT" ? hw : -hw;
+    return { uMin: u, uMax: u, vMin: -v.length, vMax: 0 };
+  }
   return {
     uMin: Math.min(...pts.map((p) => p.u)),
     uMax: Math.max(...pts.map((p) => p.u)),

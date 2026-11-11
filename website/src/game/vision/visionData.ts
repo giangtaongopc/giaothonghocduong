@@ -260,12 +260,133 @@ export interface ZonesFile {
   vehicles: Record<VisionVehicleId, { zone: ZoneId; outer: Pt[][]; holes: Pt[][] }[]>;
 }
 
+/**
+ * Mặt nạ ô mù đã LÀM SẠCH để vẽ: phép "mở" hình thái học THEO CHIỀU NGANG (co rồi nở 1 ô sang hai bên) bỏ các đường chéo
+ * rộng một ô (bóng cột kính kéo xa phía trước – không đủ chỗ cho người / xe đạp) mà vẫn giữ dải nằm ngang dù nông (dải mù
+ * sát mũi xe); rồi bỏ mảnh vụn nhỏ hơn minArea m².
+ */
+export function cleanZoneMask(g: GridSpec, inside: (i: number, j: number) => boolean, minArea = 0.5): Uint8Array {
+  const n = g.nu * g.nv;
+  const src = new Uint8Array(n);
+  for (let j = 0; j < g.nv; j++) for (let i = 0; i < g.nu; i++) src[j * g.nu + i] = inside(i, j) ? 1 : 0;
+  const at = (m: Uint8Array, i: number, j: number) => (i >= 0 && j >= 0 && i < g.nu && j < g.nv ? m[j * g.nu + i] : 0);
+  const er = new Uint8Array(n);
+  for (let j = 0; j < g.nv; j++)
+    for (let i = 0; i < g.nu; i++) {
+      er[j * g.nu + i] = at(src, i - 1, j) && at(src, i, j) && at(src, i + 1, j) ? 1 : 0;
+    }
+  const op = new Uint8Array(n);
+  for (let j = 0; j < g.nv; j++)
+    for (let i = 0; i < g.nu; i++) {
+      if (!src[j * g.nu + i]) continue; // nở không vượt ra ngoài vùng gốc
+      op[j * g.nu + i] = at(er, i - 1, j) || at(er, i, j) || at(er, i + 1, j) ? 1 : 0;
+    }
+  // bỏ mảnh vụn
+  const seen = new Uint8Array(n);
+  const minCells = minArea / (g.cell * g.cell);
+  for (let k = 0; k < n; k++) {
+    if (!op[k] || seen[k]) continue;
+    const comp: number[] = [];
+    const stack = [k];
+    seen[k] = 1;
+    while (stack.length) {
+      const c = stack.pop()!;
+      comp.push(c);
+      const i = c % g.nu;
+      const j = (c - i) / g.nu;
+      for (const [di, dj] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        const ii = i + di;
+        const jj = j + dj;
+        if (ii < 0 || jj < 0 || ii >= g.nu || jj >= g.nv) continue;
+        const q = jj * g.nu + ii;
+        if (op[q] && !seen[q]) {
+          seen[q] = 1;
+          stack.push(q);
+        }
+      }
+    }
+    if (comp.length < minCells) for (const c of comp) op[c] = 0;
+  }
+  return op;
+}
+
+/** Bo tròn góc vòng kín (Chaikin – cắt góc 1/4, 3/4), `iter` lần; làm tròn 2 chữ số. */
+export function chaikin(loop: Pt[], iter = 2): Pt[] {
+  let pts = loop;
+  for (let k = 0; k < iter; k++) {
+    const out: Pt[] = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      out.push({ u: 0.75 * a.u + 0.25 * b.u, v: 0.75 * a.v + 0.25 * b.v }, { u: 0.25 * a.u + 0.75 * b.u, v: 0.25 * a.v + 0.75 * b.v });
+    }
+    pts = out;
+  }
+  return pts.map((p) => ({ u: Math.round(p.u * 100) / 100, v: Math.round(p.v * 100) / 100 }));
+}
+
+/** Cắt đa giác theo nửa mặt phẳng trục u hoặc v (Sutherland–Hodgman): giữ phần p[axis] ≥ c (ge) hoặc ≤ c. */
+function clipAxis(poly: Pt[], axis: "u" | "v", c: number, ge: boolean): Pt[] {
+  const inside = (p: Pt) => (ge ? p[axis] >= c - 1e-9 : p[axis] <= c + 1e-9);
+  const out: Pt[] = [];
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    if (inside(a)) out.push(a);
+    if (inside(a) !== inside(b)) {
+      const t = (c - a[axis]) / (b[axis] - a[axis]);
+      out.push({ u: a.u + t * (b.u - a.u), v: a.v + t * (b.v - a.v) });
+    }
+  }
+  return out;
+}
+
+/** Giữ phần đa giác thuộc một vùng (ranh giới như zoneOf: v = 0 mũi xe, v = −dài đuôi xe, u = 0 trục xe). */
+function clipToZone(poly: Pt[], zone: ZoneId, L: number): Pt[] {
+  switch (zone) {
+    case "FRONT":
+      return clipAxis(poly, "v", 0, true);
+    case "REAR":
+      return clipAxis(poly, "v", -L, false);
+    case "RIGHT":
+      return clipAxis(clipAxis(clipAxis(poly, "v", 0, false), "v", -L, true), "u", 0, true);
+    case "LEFT":
+      return clipAxis(clipAxis(clipAxis(poly, "v", 0, false), "v", -L, true), "u", 0, false);
+  }
+}
+
+/**
+ * Đa giác 4 vùng để VẼ (zones.json → trang chuyên đề, trang chủ, màn chơi): làm sạch CẢ KHỐI ô mù (cleanZoneMask – bỏ
+ * dải một ô và mảnh vụn), dò viền, rút gọn bậc thang thành đường chéo (sai số tol), bo tròn (Chaikin), RỒI MỚI cắt theo
+ * ranh giới 4 vùng – các vùng khít nhau, không hở ở chỗ nối. Lệch viền dưới nửa ô; bảng tra chi tiết (VisionTable) giữ
+ * nguyên từng ô.
+ */
 export function zonesForFile(t: VisionTable, person: PersonId, setup: MirrorSetup, tol: number) {
-  return t.zoneLoops(person, setup).map(({ zone, loops }) => ({
-    zone,
-    outer: loops.filter((l) => signedArea(l) > 0).map((l) => simplifyLoop(l, tol)),
-    holes: loops.filter((l) => signedArea(l) < 0).map((l) => simplifyLoop(l, tol)),
-  }));
+  const g = t.grid;
+  const st = t.states(person, setup);
+  const L = VISION_VEHICLES[t.id].dims.length.v;
+  const mask = cleanZoneMask(g, (i, j) => st[j * g.nu + i] === STATE.BLIND);
+  const loops = traceLoops(g, (i, j) => mask[j * g.nu + i] === 1).map((l) => ({ l: chaikin(simplifyLoop(l, tol)), a: signedArea(l) }));
+  const ids: ZoneId[] = ["FRONT", "RIGHT", "LEFT", "REAR"];
+  const keep = (p: Pt[]) => p.length >= 3 && Math.abs(signedArea(p)) >= 0.25;
+  return ids
+    .map((zone) => ({
+      zone,
+      outer: loops
+        .filter((x) => x.a > 0)
+        .map((x) => clipToZone(x.l, zone, L))
+        .filter(keep),
+      holes: loops
+        .filter((x) => x.a <= -1)
+        .map((x) => clipToZone(x.l, zone, L))
+        .filter(keep),
+    }))
+    .filter((z) => z.outer.length > 0);
 }
 
 // ---------------------------------------------------------------- tải dữ liệu (tách gói theo xe)

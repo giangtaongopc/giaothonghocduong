@@ -45,14 +45,20 @@ export default function Home() {
         <HazardBar />
         <Container className="grid items-center gap-8 py-10 md:grid-cols-[1.15fr_1fr] md:py-16">
           <div>
-            <p className="mb-3 inline-block rounded-full bg-primary px-3 py-1 text-sm font-bold uppercase tracking-wide">
-              An toàn giao thông cho học sinh
-            </p>
+            <p className="mb-3 inline-block rounded-full bg-primary px-3 py-1 text-sm font-bold uppercase tracking-wide">An toàn giao thông cho học sinh</p>
             <h1 className="text-[clamp(2.1rem,6vw,3.6rem)] leading-[1.18]">
-              Nhìn thấy – và <span className="relative whitespace-nowrap">được nhìn thấy<svg viewBox="0 0 200 12" className="absolute -bottom-1.5 left-0 h-2.5 w-full" aria-hidden preserveAspectRatio="none"><path d="M2 9 Q100 -2 198 7" stroke="#FFC20E" strokeWidth="6" fill="none" strokeLinecap="round" /></svg></span> trên đường đến trường
+              Nhìn thấy – và{" "}
+              <span className="relative whitespace-nowrap">
+                được nhìn thấy
+                <svg viewBox="0 0 200 12" className="absolute -bottom-1.5 left-0 h-2.5 w-full" aria-hidden preserveAspectRatio="none">
+                  <path d="M2 9 Q100 -2 198 7" stroke="#FFC20E" strokeWidth="6" fill="none" strokeLinecap="round" />
+                </svg>
+              </span>{" "}
+              trên đường đến trường
             </h1>
             <p className="mt-5 max-w-xl text-lg text-muted">
-              {SITE.name} giúp bạn hiểu luật giao thông qua bài học ngắn, rồi tự trải nghiệm <strong className="text-ink">điểm mù của xe lớn</strong> qua các trò chơi 3D.
+              {SITE.name} giúp bạn hiểu luật giao thông qua bài học ngắn, rồi tự trải nghiệm <strong className="text-ink">điểm mù của xe lớn</strong> qua các
+              trò chơi 3D.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <LinkButton to="/choi-nhanh" size="lg">
@@ -116,7 +122,8 @@ export default function Home() {
             <p className="mb-3 inline-block rounded-full bg-primary px-3 py-1 text-sm font-bold uppercase tracking-wide text-ink">Bạn có biết?</p>
             <h2 className="text-3xl md:text-4xl">Xe lớn nào cũng có điểm mù – mỗi loại một kiểu</h2>
             <p className="mt-4 text-lg text-white/85">
-              Phía trước mũi xe, hai bên hông và phía sau. Ở nước ta, tài xế ngồi bên trái nên <strong className="text-primary">vùng mù bên phải là lớn nhất</strong>. Chọn một loại xe để xem:
+              Phía trước mũi xe, hai bên hông và phía sau. Ở nước ta, tài xế ngồi bên trái nên{" "}
+              <strong className="text-primary">vùng mù bên phải rộng hơn bên trái</strong>. Chọn một loại xe để xem:
             </p>
           </div>
           <BlindSpotExplorer theme="dark" />
@@ -145,7 +152,11 @@ export default function Home() {
       {/* Hành trình */}
       <section className="bg-cream py-14 md:py-20">
         <Container>
-          <SectionHeading eyebrow="Hành trình của bạn" title="Đi từ tổng quan đến chuyên sâu" intro="Bạn không cần vội vào game ngay – học trước, chơi sau sẽ hiểu sâu hơn nhiều." />
+          <SectionHeading
+            eyebrow="Hành trình của bạn"
+            title="Đi từ tổng quan đến chuyên sâu"
+            intro="Bạn không cần vội vào game ngay – học trước, chơi sau sẽ hiểu sâu hơn nhiều."
+          />
           <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {JOURNEY.map((j) => (
               <li key={j.n}>

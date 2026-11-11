@@ -95,7 +95,7 @@ export function VehicleDiagram({ vehicle, highlight = "all", labels = true, scal
       {vehicle === "container" ? <ContainerArt /> : <RigidArt v={v} />}
 
       {labels &&
-        ZONE_IDS.map((z) => {
+        ZONE_IDS.filter((z) => v.zones.some((p) => p.zone === z)).map((z) => {
           const at = labelPos(v, z);
           return (
             <text

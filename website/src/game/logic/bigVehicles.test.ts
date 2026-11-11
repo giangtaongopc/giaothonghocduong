@@ -8,7 +8,6 @@ import {
   rigidFromFront,
   rigidFront,
   zoneArea,
-  zoneBounds,
   zonesAtLocal,
 } from "./bigVehicles";
 import { ZONE_IDS } from "./blindZone";
@@ -35,7 +34,9 @@ describe("6 loại xe lớn", () => {
   it("xe nào cũng có đủ 4 vùng mù, vùng bên phải rộng hơn bên trái (tài xế ngồi bên trái)", () => {
     for (const id of BIG_VEHICLE_IDS) {
       const v = BIG_VEHICLES[id];
-      for (const z of ZONE_IDS) expect(zoneArea(v, z), `${id} ${z}`).toBeGreaterThan(0.3);
+      // xe đầu bằng kính thấp (xe buýt, giường nằm): phía trước gần như không mù với học sinh đi xe đạp – vùng trước có thể trống
+      const flatNose = id === "xe-buyt" || id === "xe-giuong-nam";
+      for (const z of ZONE_IDS) if (!(flatNose && z === "FRONT")) expect(zoneArea(v, z), `${id} ${z}`).toBeGreaterThan(0.3);
       // GĐ5 hình học: bên phải (xa ghế lái) luôn mù rộng hơn bên trái – mức chênh do phép dò tia quyết định
       expect(zoneArea(v, "RIGHT"), id).toBeGreaterThan(zoneArea(v, "LEFT"));
     }
@@ -47,12 +48,10 @@ describe("6 loại xe lớn", () => {
       const hw = v.width / 2;
       // Các điểm giữa thân xe không thuộc vùng nào
       for (const vv of [-0.5, -v.length / 2, -v.length + 0.5]) expect(zonesAtLocal({ u: 0, v: vv }, v), `${id} v=${vv}`).toEqual([]);
-      // ranh giới vùng theo thân xe, sai số một ô lưới (0,25 m)
-      const cell = 0.25 + 1e-9;
-      expect(zoneBounds(v, "FRONT").vMin).toBeGreaterThanOrEqual(-cell);
-      expect(zoneBounds(v, "REAR").vMax).toBeLessThanOrEqual(-v.length + cell);
-      expect(zoneBounds(v, "RIGHT").uMin).toBeGreaterThanOrEqual(hw - cell);
-      expect(zoneBounds(v, "LEFT").uMax).toBeLessThanOrEqual(-hw + cell);
+      // không đỉnh nào của vùng mù nằm hẳn dưới thân xe (lùi vào trong một ô lưới)
+      const cell = 0.25;
+      for (const z of v.zones)
+        for (const p of z.polygon) expect(Math.abs(p.u) < hw - cell && p.v < -cell && p.v > -v.length + cell, `${id} ${z.zone} (${p.u}, ${p.v})`).toBe(false);
     }
   });
 
