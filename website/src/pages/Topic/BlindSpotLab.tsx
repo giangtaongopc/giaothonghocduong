@@ -14,14 +14,16 @@ import { VisionVehicle3D } from "@/game/vision/VisionVehicle3D";
 import { MIRROR_SETUPS, PERSON_IDS, PERSONS, VISION_VEHICLES, type MirrorSetup, type PersonId, type VisionVehicleId } from "@/game/vision/specs";
 import { STATE, traceVision, type GridSpec } from "@/game/vision/trace";
 import { debugSvg } from "@/game/vision/debugSvg";
+import { figureSvg } from "@/game/vision/figure";
 import { loadVisionTable, STANDARD_SETUP, type VisionTable } from "@/game/vision/visionData";
 import type { ZoneId } from "@/game/logic/blindZone";
 import { Spinner } from "@/components/ui";
 
 const SETUP_IDS: MirrorSetup[] = ["a", "b", "c", "d"];
 const ZONE_NAME: Record<ZoneId, string> = { FRONT: "Trước mũi xe", RIGHT: "Bên phải", LEFT: "Bên trái", REAR: "Sau đuôi xe" };
-type View = "tren" | "nghieng" | "ghe-lai";
+type View = "ban-ve" | "tren" | "nghieng" | "ghe-lai";
 const VIEWS: { id: View; label: string }[] = [
+  { id: "ban-ve", label: "Bản vẽ chính xác" },
   { id: "tren", label: "Từ trên cao" },
   { id: "nghieng", label: "Góc nghiêng" },
   { id: "ghe-lai", label: "Ghế tài xế" },
@@ -160,7 +162,9 @@ export default function BlindSpotLab({ id }: { id: VisionVehicleId }) {
   const spec = VISION_VEHICLES[id];
   const [person, setPerson] = useState<PersonId>("xe-dap");
   const [setup, setSetup] = useState<MirrorSetup>(STANDARD_SETUP);
-  const [view, setView] = useState<View>("tren");
+  const [view, setView] = useState<View>("ban-ve");
+  const [mirrorLayer, setMirrorLayer] = useState(true);
+  const [zoom, setZoom] = useState(false);
   const [debug] = useState(() => {
     try {
       return new URLSearchParams(window.location.search).get("debug") === "1";
@@ -187,6 +191,14 @@ export default function BlindSpotLab({ id }: { id: VisionVehicleId }) {
   const areas = useMemo(() => table?.zoneAreas(person, setup) ?? null, [table, person, setup]);
   const total = areas ? Object.values(areas).reduce((a, b) => a + b, 0) : 0;
   const base = table ? table.area(person, "a") : 0;
+  // Bản vẽ từ trên xuống: đường viền chính xác theo từng ô của CÙNG bảng tính (data/<xe>.json), thước 1 m / 5 m
+  const drawing = useMemo(
+    () =>
+      table && view === "ban-ve"
+        ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(figureSvg(id, table, { person, setup, exact: true, mirrorLayer, px: 26 }))}`
+        : null,
+    [table, view, id, person, setup, mirrorLayer],
+  );
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -196,6 +208,22 @@ export default function BlindSpotLab({ id }: { id: VisionVehicleId }) {
         ) : !table || !states ? (
           <div className="absolute inset-0 grid place-items-center">
             <Spinner label="Đang tải bản đồ vùng mù…" />
+          </div>
+        ) : drawing ? (
+          <div className="absolute inset-0 overflow-auto bg-white">
+            <img
+              src={drawing}
+              alt={`Bản vẽ vùng mù ${spec.name.toLowerCase()} nhìn từ trên xuống, ${PERSONS[person].name.toLowerCase()}, đường viền chính xác theo ô lưới`}
+              className={zoom ? "block w-[960px] max-w-none p-2" : "h-full w-full object-contain p-2"}
+            />
+            <button
+              type="button"
+              aria-pressed={zoom}
+              onClick={() => setZoom((z) => !z)}
+              className="sticky bottom-3 left-3 ml-3 min-h-11 rounded-full border-2 border-ink bg-white px-4 text-sm font-bold shadow"
+            >
+              {zoom ? "Thu nhỏ" : "Phóng to bản vẽ"}
+            </button>
           </div>
         ) : (
           <SafeCanvas
@@ -214,7 +242,7 @@ export default function BlindSpotLab({ id }: { id: VisionVehicleId }) {
             <CameraPreset view={view} length={spec.dims.length.v} eye={model.eye} grid={table.grid} />
           </SafeCanvas>
         )}
-        <ul className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-2 text-xs font-bold">
+        <ul className={`pointer-events-none absolute left-3 top-3 flex flex-wrap gap-2 text-xs font-bold ${drawing ? "hidden" : ""}`}>
           <li className="rounded-full bg-white/90 px-2.5 py-1">
             <span className="mr-1.5 inline-block size-2.5 rounded-sm bg-[#DC2626] align-middle" aria-hidden /> Tài xế không thấy
           </li>
@@ -238,6 +266,17 @@ export default function BlindSpotLab({ id }: { id: VisionVehicleId }) {
           onChange={setSetup}
         />
         <Choice label="Góc xem" value={view} options={VIEWS} onChange={setView} />
+        {view === "ban-ve" && (
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold">
+            <input
+              type="checkbox"
+              className="size-5 accent-[var(--color-ink,#1F2A44)]"
+              checked={mirrorLayer}
+              onChange={(e) => setMirrorLayer(e.target.checked)}
+            />
+            Hiện vùng chỉ thấy qua gương
+          </label>
+        )}
 
         {areas && (
           <table className="w-full text-sm">

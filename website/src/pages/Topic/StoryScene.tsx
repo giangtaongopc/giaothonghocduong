@@ -2,36 +2,23 @@
 // Kịch bản từng bước (camera, vùng mù, các bạn minh hoạ, tình huống) ở storySteps.ts; file này chỉ dựng cảnh và
 // cho xe chuyển động. Xe container dùng Truck.tsx (đầu kéo + rơ-moóc), 5 xe còn lại dùng BigVehicles.tsx.
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import type { Group } from "three";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Line } from "@react-three/drei";
+import { Line, OrbitControls } from "@react-three/drei";
 import { World, type LightState } from "@/game/components/World";
 import { Truck } from "@/game/components/Truck";
 import { RigidVehicle, type RigidVehicleId } from "@/game/components/BigVehicles";
 import { Scooter } from "@/game/components/Scooter";
 import { BusStop, Pedestrian, SimpleCar } from "@/game/components/StreetProps";
 import { ZoneMeshes, useZoneFade, useZoneMaterials } from "@/game/components/BlindZoneMeshes";
-import { CameraRig } from "@/game/components/CameraRig";
+import { CameraRig, type CameraPose } from "@/game/components/CameraRig";
 import { SceneLights } from "@/game/components/SafeCanvas";
 import { headingToRotY } from "@/game/components/three-utils";
 import { TagSprite } from "@/game/components/Sprites";
 import { forward, toWorld, type Pose } from "@/game/logic/geometry";
-import { BIG_VEHICLES, rigidFromFront, rigidFront, rigidTrace, type BigVehicleId } from "@/game/logic/bigVehicles";
-import { NB_TURN_FROM_Y } from "@/game/logic/world";
-import {
-  arc,
-  cornerTrace,
-  distanceAtTime,
-  profileDuration,
-  simulate,
-  stateAt,
-  straight,
-  truckFromFront,
-  turnCorners,
-  type SpeedProfile,
-  type TruckState,
-} from "@/game/logic/truck";
+import { BIG_VEHICLES, rigidFront, rigidTrace, type BigVehicleId } from "@/game/logic/bigVehicles";
+import { cornerTrace, distanceAtTime, profileDuration, stateAt, truckFromFront, turnCorners, type SpeedProfile, type TruckState } from "@/game/logic/truck";
 import {
   BUS_SHELTER,
   BUS_SIGN,
@@ -48,15 +35,36 @@ import {
   type StoryStep,
 } from "./storySteps";
 import { useHeavy } from "@/game/logic/heavy";
+import { containerTurnSim, rigidTurnSim } from "./storyTurn";
 
 interface Props {
   vehicle: BigVehicleId;
   step: number;
   reducedMotion: boolean;
+  /** Kịch bản riêng (chế độ "Dễ hiểu" của phần Thí nghiệm) thay cho câu chuyện cuộn. */
+  steps?: StoryStep[];
+  /** Cho kéo xoay / thu phóng: camera đặt theo bước rồi để người xem điều khiển (không bay mượt). */
+  interactive?: boolean;
+  /** Vật vẽ thêm trong cảnh (vùng quét, nhãn…). */
+  children?: ReactNode;
 }
 
-export function StoryScene({ vehicle, step, reducedMotion }: Props) {
-  const steps = storySteps(vehicle);
+/** Đặt camera + tâm xoay một lần mỗi khi đổi tư thế (người xem tự xoay sau đó). */
+function OrbitStart({ pose }: { pose: CameraPose }) {
+  const { camera, invalidate } = useThree();
+  const controls = useThree((st) => st.controls) as unknown as { target: { set(x: number, y: number, z: number): void }; update(): void } | null;
+  useEffect(() => {
+    camera.position.set(...pose.position);
+    camera.lookAt(...pose.target);
+    controls?.target.set(...pose.target);
+    controls?.update();
+    invalidate();
+  }, [pose, camera, controls, invalidate]);
+  return null;
+}
+
+export function StoryScene({ vehicle, step, reducedMotion, steps: custom, interactive = false, children }: Props) {
+  const steps = custom ?? storySteps(vehicle);
   const s = steps[step] ?? steps[0];
   const { size } = useThree();
   const portrait = size.width / size.height < 0.9;
@@ -70,13 +78,23 @@ export function StoryScene({ vehicle, step, reducedMotion }: Props) {
   return (
     <>
       <SceneLights target={sun} />
-      <CameraRig pose={pose} instant={reducedMotion} lambda={2.2} offset={portrait ? { x: 0, y: 0.22 } : { x: 0.17, y: 0 }} />
+      {interactive ? (
+        <>
+          <OrbitControls makeDefault enablePan={false} maxPolarAngle={Math.PI / 2 - 0.08} minDistance={6} maxDistance={90} />
+          <OrbitStart pose={pose} />
+        </>
+      ) : (
+        <CameraRig pose={pose} instant={reducedMotion} lambda={2.2} offset={portrait ? { x: 0, y: 0.22 } : { x: 0.17, y: 0 }} />
+      )}
       {vehicle === "container" ? (
         <ContainerStory s={s} reducedMotion={reducedMotion} />
       ) : (
         <RigidStory key={vehicle} id={vehicle} s={s} reducedMotion={reducedMotion} />
       )}
-      {s.riders?.map((r, i) => <Rider key={`${step}:${i}`} r={r} base={stepBasePose(s)} />)}
+      {s.riders?.map((r, i) => (
+        <Rider key={`${step}:${i}`} r={r} base={stepBasePose(s)} />
+      ))}
+      {children}
     </>
   );
 }
@@ -91,7 +109,7 @@ function Rider({ r, base }: { r: StoryRider; base: Pose }) {
         <ringGeometry args={[0.9, 1.15, 32]} />
         <meshBasicMaterial color={r.safe ? "#2BA84A" : "#E5383B"} />
       </mesh>
-      <TagSprite text={r.label} tone={r.safe ? "safe" : "danger"} position={[0, 2.8, 0]} />
+      {r.label && <TagSprite text={r.label} tone={r.safe ? "safe" : "danger"} position={[0, 2.8, 0]} />}
     </group>
   );
 }
@@ -104,8 +122,8 @@ const to3 = (pts: { x: number; y: number }[]) => pts.map((p) => [p.x, 0.08, -p.y
 function useContainerTurn() {
   return useMemo(() => {
     const start = truckFromFront(STORY_FRONT);
-    // Xe dừng chờ sau vạch: đi thẳng tới sát vạch dừng rồi mới đánh lái theo khúc cua đã thử không leo lề
-    const sim = simulate(start, [straight(NB_TURN_FROM_Y - STORY_FRONT.y), arc("right", 14.75, 90), straight(8)]);
+    // Xe dừng chờ sau vạch: đi thẳng tới sát vạch dừng rồi mới đánh lái theo khúc cua đã thử không leo lề (storyTurn.ts)
+    const sim = containerTurnSim();
     const c = turnCorners("right");
     return {
       start,
@@ -174,11 +192,8 @@ const CREEP: SpeedProfile = { accel: 0.45, vmax: 0.6 };
 function useRigidTurn(id: RigidVehicleId) {
   return useMemo(() => {
     const v = BIG_VEHICLES[id];
-    const start = rigidFromFront(STORY_FRONT, v.rearAxle);
-    // Trục sau đi thẳng tới khi còn cách làn hướng Đông đúng một bán kính, rồi rẽ phải 90°
-    const R = 13.5;
-    const lead = Math.max(0, -1.75 - R - start.y);
-    const sim = simulate(start, [straight(lead), arc("right", R, 90), straight(8)]);
+    // Trục sau đi thẳng tới khi còn cách làn hướng Đông đúng một bán kính, rồi rẽ phải 90° (storyTurn.ts)
+    const sim = rigidTurnSim(id);
     const hw = v.width / 2;
     return {
       sim,
@@ -267,7 +282,9 @@ function RigidStory({ id, s, reducedMotion }: { id: RigidVehicleId; s: StoryStep
           <Line points={turn.inner} color="#E5383B" lineWidth={5} />
         </>
       )}
-      {s.scene === "reverse-gate" && <TagSprite text="Đèn lùi · tít tít" tone="danger" position={[GATE_FRONT.x - 1.6, 3.2, -(GATE_FRONT.y + v.length + 1)]} px={24} />}
+      {s.scene === "reverse-gate" && (
+        <TagSprite text="Đèn lùi · tít tít" tone="danger" position={[GATE_FRONT.x - 1.6, 3.2, -(GATE_FRONT.y + v.length + 1)]} px={24} />
+      )}
       {s.scene === "bus-stop" && <BusStopScene />}
       {s.scene === "move-off" && (
         <>

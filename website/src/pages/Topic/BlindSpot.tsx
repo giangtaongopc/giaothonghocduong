@@ -19,6 +19,9 @@ import { StoryScene } from "./StoryScene";
 import { storySteps } from "./storySteps";
 
 const BlindSpotLab = lazy(() => import("./BlindSpotLab"));
+const BlindSpotEasy = lazy(() => import("./BlindSpotEasy"));
+
+type LabMode = "de-hieu" | "chi-tiet";
 
 interface StepText {
   eyebrow: string;
@@ -105,6 +108,7 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
   const texts = useMemo(() => storyTexts(content), [content]);
   const stepCount = storySteps(id).length;
   const [step, setStep] = useState(0);
+  const [labMode, setLabMode] = useState<LabMode>("de-hieu");
   const [detailsCollapsed, setDetailsCollapsed] = useState(false);
   const [shown, setShown] = useState(id);
   const [reduced] = useState(prefersReducedMotion);
@@ -330,8 +334,30 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
           <SectionHeading
             eyebrow="Thí nghiệm"
             title={`Vùng mù của ${content.phrase} thay đổi thế nào?`}
-            intro="Đổi người đứng quanh xe và bộ gương của xe: vùng đỏ là chỗ tài xế không thể thấy, tính bằng cách dò từng tia nhìn qua kính và qua từng gương. Kéo để xoay xe."
+            intro={
+              labMode === "de-hieu"
+                ? "Vùng đỏ trên mặt đường là chỗ tài xế không thể thấy bạn. Kéo để xoay xe, bấm “Xem khi xe rẽ phải” để thấy thân xe quét qua đâu."
+                : "Đổi người đứng quanh xe và bộ gương của xe: vùng đỏ là chỗ tài xế không thể thấy, tính bằng cách dò từng tia nhìn qua kính và qua từng gương."
+            }
           />
+          <div role="group" aria-label="Chế độ xem" className="mb-5 inline-flex rounded-full border-2 border-ink bg-white p-1">
+            {(
+              [
+                ["de-hieu", "Dễ hiểu"],
+                ["chi-tiet", "Chi tiết"],
+              ] as const
+            ).map(([m, label]) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={labMode === m}
+                onClick={() => setLabMode(m)}
+                className={`min-h-11 rounded-full px-5 text-sm font-extrabold ${labMode === m ? "bg-ink text-white" : "text-ink"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <h2 id="thi-nghiem" className="sr-only">
             Thí nghiệm vùng mù {content.phrase}
           </h2>
@@ -342,7 +368,7 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
               </div>
             }
           >
-            <BlindSpotLab id={id} />
+            {labMode === "de-hieu" ? <BlindSpotEasy id={id} /> : <BlindSpotLab id={id} />}
           </Suspense>
         </Container>
       </section>

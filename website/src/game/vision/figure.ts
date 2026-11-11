@@ -16,6 +16,10 @@ export interface FigureOptions {
   setup?: MirrorSetup;
   /** điểm ảnh mỗi mét */
   px?: number;
+  /** Đường viền CHÍNH XÁC theo từng ô lưới (chế độ "Chi tiết") thay cho đa giác đã làm mượt (mặc định). */
+  exact?: boolean;
+  /** Tô lớp "chỉ thấy qua gương / camera" (mặc định có). */
+  mirrorLayer?: boolean;
 }
 
 export function figureSvg(id: VisionVehicleId, t: VisionTable, opt: FigureOptions = {}): string {
@@ -45,7 +49,7 @@ export function figureSvg(id: VisionVehicleId, t: VisionTable, opt: FigureOption
 
   // ô chỉ thấy qua gương (xanh nhạt) – gộp theo hàng
   const cw = g.cell * px;
-  for (let j = 0; j < g.nv; j++) {
+  for (let j = 0; j < g.nv && opt.mirrorLayer !== false; j++) {
     let i = 0;
     while (i < g.nu) {
       const s = st[j * g.nu + i];
@@ -62,8 +66,10 @@ export function figureSvg(id: VisionVehicleId, t: VisionTable, opt: FigureOption
   // vùng mù: đường viền ô (không rút gọn), tô chẵn-lẻ
   const areas = t.zoneAreas(person, setup);
   // cùng đa giác đã làm mượt như trên trang web (zonesForFile: bỏ bóng cột kính phía trước, bo viền lệch diện tích < 1%)
-  for (const { zone, outer, holes } of zonesForFile(t, person, setup, 0.12)) {
-    const loops = [...outer, ...holes];
+  const zoneShapes = opt.exact
+    ? t.zoneLoops(person, setup).map((z) => ({ zone: z.zone, loops: z.loops }))
+    : zonesForFile(t, person, setup, 0.12).map((z) => ({ zone: z.zone, loops: [...z.outer, ...z.holes] }));
+  for (const { zone, loops } of zoneShapes) {
     const d = loops.map((l) => `M${l.map((p) => `${X(p.u).toFixed(1)},${Y(p.v).toFixed(1)}`).join("L")}Z`).join("");
     parts.push(`<path d="${d}" fill="#E5383B" fill-opacity="0.62" fill-rule="evenodd" stroke="#B42318" stroke-width="1.2" data-zone="${zone}"/>`);
   }
@@ -113,8 +119,8 @@ export function figureSvg(id: VisionVehicleId, t: VisionTable, opt: FigureOption
   const ly = top + H + 26;
   const legend = [
     ["#E5383B", "Tài xế không thấy (vùng mù)"],
-    ["#CFE0FF", "Chỉ thấy qua gương"],
-    ["#FFFFFF", "Thấy trực tiếp qua kính"],
+    ...(opt.mirrorLayer === false ? [] : [["#CFE0FF", "Chỉ thấy qua gương"]]),
+    ["#FFFFFF", opt.mirrorLayer === false ? "Thấy được (trực tiếp hoặc qua gương)" : "Thấy trực tiếp qua kính"],
   ]
     .map(
       ([fill, text], k) =>
@@ -129,7 +135,11 @@ export function figureSvg(id: VisionVehicleId, t: VisionTable, opt: FigureOption
 <rect x="${ox}" y="${top}" width="${W}" height="${H}" fill="#fff" stroke="#CBD5E1"/>
 ${parts.join("\n")}
 <g font-size="12" fill="#1F2A44">${legend}</g>
-<g font-size="12" fill="#1F2A44"><rect x="${pad}" y="${ly + 34}" width="${5 * px}" height="5" fill="#1F2A44"/><text x="${pad + 5 * px + 8}" y="${ly + 40}">5 m</text></g>
+<g font-size="12" fill="#1F2A44"><rect x="${pad}" y="${ly + 34}" width="${5 * px}" height="5" fill="#1F2A44"/>${[1, 2, 3, 4]
+    .map((k) => `<rect x="${pad + k * px - 0.5}" y="${ly + 30}" width="1" height="9" fill="#1F2A44"/>`)
+    .join(
+      "",
+    )}<text x="${pad}" y="${ly + 30}" font-size="10">0</text><text x="${pad + px - 3}" y="${ly + 28}" font-size="10">1 m</text><text x="${pad + 5 * px + 8}" y="${ly + 40}">5 m${opt.exact ? " · viền theo ô lưới " + g.cell + " m (chính xác)" : ""}</text></g>
 <text x="${pad}" y="${ly + 66}" font-size="11" fill="#64748B">Hướng chỉnh + độ cong gương theo phạm vi quan sát bắt buộc của QCVN 33:2024/BGTVT. Đầu xe hướng lên trên; chấm xanh lá: mắt tài xế.</text>
 <text x="${pad}" y="${ly + 82}" font-size="11" fill="#64748B">Vùng mù tính theo mô hình hình học (vị trí mắt tài xế, cabin, gương), mang tính minh họa; thực tế khác nhau theo từng mẫu xe.</text>
 <text x="${pad}" y="${ly + 98}" font-size="11" fill="#64748B">Kích thước xe, vị trí ghế lái, chỗ lắp gương là số giả định (chưa đối chiếu catalogue). Dữ liệu ${esc(t.file.specVersion)} · ${esc(t.file.algoVersion)}.</text>

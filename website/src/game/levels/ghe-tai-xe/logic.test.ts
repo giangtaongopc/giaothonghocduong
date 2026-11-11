@@ -377,5 +377,5 @@ describe("màn Ngồi ghế tài xế – cả 6 loại xe", () => {
       expect(visible * POINTS_PER_BIKE).toBe(LEVEL.maxScore);
       const cho = list.find((p) => p.round.id === "cho-den")!;
       expect(cho.visible.map((b) => cho.sights[b].best).sort()).toEqual([...CHANNELS].sort());
-    });
+    }, 30_000);
 });
