@@ -30,6 +30,8 @@ interface Props {
   sendState?: SendState;
   /** Không truyền → chỉ xem (không bấm được). */
   onAnswer?: (r: ContestResponse) => void;
+  /** Màn hình người điều khiển (chủ phòng không tham gia chơi): không hiện kết quả cá nhân, chỉ đáp án đúng. */
+  spectator?: boolean;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -451,6 +453,21 @@ function BasisLine({ view }: { view: RoundView }) {
   );
 }
 
+/** Màn hình người điều khiển / máy chiếu (không chơi): chỉ báo đáp án đúng + giải thích – không có "bạn chưa trả lời". */
+function AnswerPanel({ view }: { view: RoundView }) {
+  const right = view.options?.find((o) => o.id === view.answer?.choice);
+  return (
+    <section className="grid gap-2 rounded-2xl border-2 border-safe bg-safe-soft p-4" aria-live="polite">
+      <p className="flex items-center gap-2 text-lg font-extrabold">
+        <CircleCheck className="size-6 text-safe-ink" aria-hidden />
+        {right ? `Đáp án đúng: ${right.text}` : "Đã đóng câu"}
+      </p>
+      {view.explanation && <p className="leading-relaxed">{view.explanation}</p>}
+      <BasisLine view={view} />
+    </section>
+  );
+}
+
 function ResultPanel({ view }: { view: RoundView }) {
   const r = view.result;
   if (!r) return null;
@@ -485,7 +502,7 @@ function Watermark({ text }: { text: string }) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-export function QuestionView({ view, nowMs, mediaUrl, watermark, sendState = "idle", onAnswer }: Props) {
+export function QuestionView({ view, nowMs, mediaUrl, watermark, sendState = "idle", onAnswer, spectator = false }: Props) {
   let answerArea: ReactNode = null;
   if (view.phase === "reading") {
     answerArea = <p className="rounded-2xl bg-cream p-4 text-center font-bold text-muted">Đọc kỹ đề – các đáp án sắp hiện.</p>;
@@ -534,7 +551,7 @@ export function QuestionView({ view, nowMs, mediaUrl, watermark, sendState = "id
               <LoaderCircle className="size-5 animate-spin" aria-hidden /> Đang gửi…
             </p>
           )}
-          {view.phase === "closed" && <ResultPanel view={view} />}
+          {view.phase === "closed" && (spectator ? <AnswerPanel view={view} /> : <ResultPanel view={view} />)}
           {view.phase === "closed" && options.length === 0 && view.kind !== "priority_order" && view.kind !== "priority_match" && (
             <p className="flex items-center gap-2 text-muted">
               <X className="size-4" aria-hidden /> Câu này chưa có lựa chọn.

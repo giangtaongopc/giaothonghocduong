@@ -266,7 +266,9 @@ export default function QuickHost() {
           <Button size="lg" disabled={busy || st.players.length === 0} onClick={() => void act(() => roomStart(id, ticket))}>
             <Play className="size-5" aria-hidden /> Bắt đầu
           </Button>
-          <p className="text-sm text-muted">Bắt đầu thì phòng tự khoá. Phòng không ai vào trong 30 phút sẽ tự xoá.</p>
+          <p className="text-sm text-muted">
+            Bắt đầu thì phòng tự khoá. Muốn chơi cùng, bấm “Tham gia chơi trên máy này” TRƯỚC khi bắt đầu. Phòng không ai vào trong 30 phút sẽ tự xoá.
+          </p>
         </section>
       </Container>
     );
@@ -325,7 +327,15 @@ export default function QuickHost() {
           onAnswer={(x) => void answer(x)}
         />
       ) : (
-        <QuestionView key={r.round_id} view={r} nowMs={now} mediaUrl={mediaUrl} />
+        <>
+          {/* Chủ phòng KHÔNG tham gia chơi: nói rõ để khỏi tưởng mình đang trả lời (bấm ô đáp án không có tác dụng) */}
+          {!closed && (
+            <Notice tone="info">
+              Bạn đang điều khiển phòng, không trả lời trên màn hình này. Câu tự đóng khi cả {st.players.length} người chơi đã trả lời hoặc hết giờ.
+            </Notice>
+          )}
+          <QuestionView key={r.round_id} view={r} nowMs={now} mediaUrl={mediaUrl} spectator />
+        </>
       )}
       {closed && st.stats && (
         <section className="card grid gap-3 p-5" aria-label="Kết quả câu này">
@@ -387,7 +397,16 @@ export default function QuickHost() {
       {msg && <Notice tone="warn">{msg}</Notice>}
       <div className="flex flex-wrap gap-2">
         {!closed ? (
-          <Button variant="secondary" disabled={busy || !r || !!counting} onClick={() => void act(() => roomClose(id, ticket))}>
+          <Button
+            variant="secondary"
+            disabled={busy || !r || !!counting}
+            onClick={() => {
+              // Đóng câu khi còn người chưa trả lời → hỏi lại (tránh bấm nhầm làm mất lượt của người chơi)
+              const left = st.players.length - st.answered;
+              if (left > 0 && !window.confirm(`Còn ${left} người chưa trả lời. Đóng câu ngay? Những người này sẽ không được điểm câu này.`)) return;
+              void act(() => roomClose(id, ticket));
+            }}
+          >
             <Square className="size-5" aria-hidden /> Đóng câu
           </Button>
         ) : (
