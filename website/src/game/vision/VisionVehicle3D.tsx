@@ -28,7 +28,7 @@ const MIRROR_COLOR: Record<MirrorPart["cls"], string> = { main: "#CFE8FF", wide:
 
 /** Màu sơn riêng từng xe (cabin, thân sau) – chỉ để nhìn, giúp học sinh nhận ra loại xe. */
 const PAINT: Record<string, { cabin: string; body: string }> = {
-  container: { cabin: "#F2B705", body: "#2D6CDF" },
+  container: { cabin: "#F2B705", body: "#B8C0CC" }, // không dùng xanh dương – trùng màu "thấy qua gương" của bản đồ
   "xe-tai": { cabin: "#F2B705", body: "#8A939E" },
   "xe-tron-be-tong": { cabin: "#F28C28", body: "#C9CED6" },
   "xe-bon-xang-dau": { cabin: "#D7263D", body: "#D9DEE5" },

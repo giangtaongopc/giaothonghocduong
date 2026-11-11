@@ -64,6 +64,8 @@ describe("kịch bản câu chuyện 3D", () => {
             const zones = vehicleZonesAt(p, pose, v);
             const where = `${id} bước ${i + 1} (${r.label})`;
             if (r.safe) expect(zones, where).toEqual([]);
+            // lộ đỉnh mũ: phép dò tia coi là thấy được (không tô đỏ) – câu chuyện gọi là "khó thấy"
+            else if (r.partial) expect(zones, where).toEqual([]);
             else if (r.hiddenFrom !== "others") {
               expect(zones.length, where).toBeGreaterThan(0);
               const want = STEP_ZONE[i];
@@ -127,7 +129,7 @@ describe("kịch bản câu chuyện 3D", () => {
     // Cabin cao: khuất cả đỉnh mũ bảo hiểm. Xe bồn: chỉ lộ đỉnh mũ. Cabin thấp, kính thấp: tài xế vẫn thấy đầu bạn.
     const want: Record<(typeof BIG_VEHICLE_IDS)[number], FrontView> = {
       container: "hidden",
-      "xe-tai": "seen",
+      "xe-tai": "hidden", // xe tải 8,6 m cabin cao (người dùng chọn 11/11 – một nguồn với chế độ lái)
       "xe-tron-be-tong": "hidden",
       "xe-bon-xang-dau": "helmet",
       "xe-buyt": "seen",

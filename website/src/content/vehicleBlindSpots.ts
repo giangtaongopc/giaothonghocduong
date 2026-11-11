@@ -90,8 +90,7 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
         { color: "danger", label: "Đuôi thùng" },
       ],
     },
-    summary:
-      "4 vùng mù: phía trước, bên phải (lớn nhất), bên trái, phía sau. Chờ ở nơi tài xế nhìn thấy bạn, giữ khoảng cách và nhường đường cho xe lớn.",
+    summary: "4 vùng mù: phía trước, bên phải (lớn nhất), bên trái, phía sau. Chờ ở nơi tài xế nhìn thấy bạn, giữ khoảng cách và nhường đường cho xe lớn.",
     laws: [
       { key: "D15_K2", gist: "Trước khi rẽ, tài xế phải quan sát, giảm tốc độ, bật tín hiệu báo rẽ và chỉ rẽ khi bảo đảm an toàn." },
       { key: "D15_K3", gist: "Khi rẽ, người lái xe phải nhường đường cho người đi bộ, xe thô sơ (xe đạp điện là xe thô sơ – Điều 34) và xe đi ngược chiều." },
@@ -105,14 +104,14 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
     phrase: "xe tải",
     introTitle: "Đây là một xe tải thùng",
     intro:
-      "Xe tải nhỏ chở hàng trong phố, dài khoảng 6 mét. Cabin thấp hơn xe container, nhưng thùng hàng kín che hết phía sau: tài xế chỉ nhìn được ra sau qua hai gương hai bên.",
+      "Xe tải chở hàng trong phố, dài khoảng 8,6 mét. Cabin cao gần bằng xe container, thùng hàng kín che hết phía sau: tài xế chỉ nhìn được ra sau qua hai gương hai bên.",
     highlight: "Nhỏ hơn container nhưng thùng kín che hết phía sau – nguy hiểm nhất là lúc xe lùi.",
     tips: ["Xe lùi: tránh xa phía sau", "Không đứng, không cúi nhặt đồ sát đầu xe", "Không đi song song bên phải"],
     zones: {
       FRONT: {
-        title: "Vùng mù phía trước – nhỏ",
-        text: "Cabin thấp nên vùng mù phía trước nhỏ hơn xe container: bạn đi xe đạp điện dừng ở vạch, xe tải dừng cách phía sau nên tài xế thấy rõ bạn. Chỗ khuất chỉ là dải sát cản trước (tô đỏ) – một bạn nhỏ, hay một bạn cúi nhặt đồ ở đó, vẫn có thể bị khuất.",
-        tip: "Đừng đứng hay cúi xuống ngay trước đầu xe tải.",
+        title: "Vùng mù phía trước",
+        text: "Cabin cao, mép kính chắn gió cao hơn 2 mét: bạn đi xe đạp điện dừng ở vạch, xe tải dừng cách phía sau nên tài xế thấy bạn. Nhưng nếu bạn chen lên sát mũi xe, cả người bạn thấp hơn tia nhìn qua mép kính – tài xế không thấy bạn.",
+        tip: "Đừng chen lên, đừng đứng hay cúi xuống ngay trước đầu xe tải.",
       },
       RIGHT: {
         title: "Vùng mù bên phải",
@@ -129,10 +128,10 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
     special: {
       eyebrow: "Khi xe lùi",
       title: "Xe tải lùi vào cổng, vào ngõ",
-      text: "Xe tải nhỏ hay lùi vào ngõ, vào cổng để giao hàng. Thấy đèn lùi màu trắng sáng, có thể nghe tiếng “tít tít”: tránh xa phía sau xe, đứng ở chỗ nhìn thấy mặt tài xế. Luật yêu cầu tài xế khi lùi phải quan sát hai bên và phía sau – nhưng bạn đừng trông chờ tài xế nhìn thấy mình.",
+      text: "Xe tải chở hàng hay lùi vào ngõ, vào cổng để giao hàng. Thấy đèn lùi màu trắng sáng, có thể nghe tiếng “tít tít”: tránh xa phía sau xe, đứng ở chỗ nhìn thấy mặt tài xế. Luật yêu cầu tài xế khi lùi phải quan sát hai bên và phía sau – nhưng bạn đừng trông chờ tài xế nhìn thấy mình.",
       zone: "REAR",
     },
-    summary: "Xe tải nhỏ cũng có đủ 4 vùng mù. Phía sau gần như không nhìn thấy gì – khi xe lùi, hãy tránh thật xa phía sau.",
+    summary: "Xe tải cũng có đủ 4 vùng mù. Phía sau gần như không nhìn thấy gì – khi xe lùi, hãy tránh thật xa phía sau.",
     laws: [
       { key: "D16_K1", gist: "Khi lùi, tài xế phải quan sát hai bên và phía sau, có tín hiệu lùi và chỉ lùi khi bảo đảm an toàn." },
       { key: "D16_K2", gist: "Không được lùi xe ở nơi đường giao nhau, trên phần đường dành cho người đi bộ qua đường, nơi tầm nhìn bị che khuất…" },
@@ -173,8 +172,7 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
       text: "Bạn chen vào khoảng trống ngay sát mũi xe trộn bê tông đang chờ đèn. Đèn chuyển xanh, xe bắt đầu lăn bánh – nhưng tài xế không nhìn thấy bạn! Xe chở đầy bê tông rất nặng nên cũng khó dừng gấp. Đừng chen lên trước mũi xe lớn: dừng phía sau, chờ xe đi rồi mới đi.",
       zone: "FRONT",
     },
-    summary:
-      "Cabin càng cao, vùng mù phía trước càng dài. Với xe trộn bê tông: không chen lên trước mũi xe, không đi sát bên phải, tránh xa phía sau.",
+    summary: "Cabin càng cao, vùng mù phía trước càng dài. Với xe trộn bê tông: không chen lên trước mũi xe, không đi sát bên phải, tránh xa phía sau.",
     facts: [
       {
         text: "Nghiên cứu ở Anh cho thấy chiều cao cabin là yếu tố chính quyết định vùng mù lớn hay nhỏ. Với xe công trình, người đứng trước đầu xe có thể bị khuất ở khoảng cách trung bình gần gấp 3 lần so với xe tải giao hàng.",
@@ -182,7 +180,10 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
       },
     ],
     laws: [
-      { key: "D12_K3_E", gist: "Ở khu vực trường học, khu vực đang thi công…, người điều khiển phương tiện phải quan sát, giảm tốc độ hoặc dừng lại để bảo đảm an toàn." },
+      {
+        key: "D12_K3_E",
+        gist: "Ở khu vực trường học, khu vực đang thi công…, người điều khiển phương tiện phải quan sát, giảm tốc độ hoặc dừng lại để bảo đảm an toàn.",
+      },
     ],
   },
 
@@ -261,8 +262,7 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
       text: "Chờ xe trên vỉa hè, đứng lùi xa mép đường; chỉ lên xe khi xe đã dừng hẳn. Xuống xe rồi, đừng băng qua đường ngay trước đầu hay sau đuôi xe: xe đang dừng che khuất bạn, xe phía sau vượt lên không thấy bạn. Chờ xe đi khỏi, quan sát hai phía rồi qua đường ở nơi có vạch kẻ đường.",
       zone: "FRONT",
     },
-    summary:
-      "Xe buýt có 4 vùng mù, bên phải – phía cửa lên xuống – là lớn nhất. Lên, xuống xe đúng cách và đừng băng qua đầu xe buýt.",
+    summary: "Xe buýt có 4 vùng mù, bên phải – phía cửa lên xuống – là lớn nhất. Lên, xuống xe đúng cách và đừng băng qua đầu xe buýt.",
     facts: [
       {
         text: "Xe ô tô kinh doanh vận tải chuyên chở học sinh phải sơn màu vàng đậm và có dấu hiệu nhận biết – nhờ vậy xe đưa đón học sinh dễ nhận ra từ xa.",
@@ -271,8 +271,14 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
     ],
     laws: [
       { key: "D12_K3_I", gist: "Ở điểm dừng có khách đang lên, xuống xe, các xe khác phải quan sát, giảm tốc độ hoặc dừng lại." },
-      { key: "D30_K1_B", gist: "Người đi bộ chỉ qua đường ở nơi có đèn tín hiệu, vạch kẻ đường, cầu vượt hoặc hầm; nơi không có thì quan sát kỹ và ra tín hiệu bằng tay." },
-      { key: "D46_K1_A", gist: "Xe ô tô kinh doanh vận tải chở học sinh phải có thiết bị ghi nhận hình ảnh học sinh, thiết bị cảnh báo chống bỏ quên trẻ em trên xe và màu sơn theo quy định của Chính phủ." },
+      {
+        key: "D30_K1_B",
+        gist: "Người đi bộ chỉ qua đường ở nơi có đèn tín hiệu, vạch kẻ đường, cầu vượt hoặc hầm; nơi không có thì quan sát kỹ và ra tín hiệu bằng tay.",
+      },
+      {
+        key: "D46_K1_A",
+        gist: "Xe ô tô kinh doanh vận tải chở học sinh phải có thiết bị ghi nhận hình ảnh học sinh, thiết bị cảnh báo chống bỏ quên trẻ em trên xe và màu sơn theo quy định của Chính phủ.",
+      },
     ],
   },
 

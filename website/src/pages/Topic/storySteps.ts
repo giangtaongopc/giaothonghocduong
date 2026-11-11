@@ -6,8 +6,8 @@
 
 import { BIG_VEHICLES, frontHiddenDistance, zoneBounds, type BigVehicle, type BigVehicleId } from "@/game/logic/bigVehicles";
 import type { ZoneId } from "@/game/logic/blindZone";
-import { NORTH, type Pose } from "@/game/logic/geometry";
-import { NB_WAIT, NORTHBOUND } from "@/game/logic/world";
+import { NORTH, pointInPolygon, type Pose } from "@/game/logic/geometry";
+import { BIKE_LENGTH, NB_WAIT, NORTHBOUND } from "@/game/logic/world";
 import type { CameraPose } from "@/game/components/CameraRig";
 import type { LightState } from "@/game/components/World";
 
@@ -27,6 +27,11 @@ export interface StoryRider {
    * (xe buýt đang dừng che khuất – không kiểm tra theo vùng mù).
    */
   hiddenFrom?: "driver" | "others";
+  /**
+   * Chỉ LỘ MỘT PHẦN (đỉnh mũ) trước mũi xe: phép dò tia xếp vào chỗ thấy được (tiêu chí mặc định – thấy đỉnh đầu), nhưng
+   * hình rất nhỏ ở mép kính nên "khó thấy" – không nằm trong vùng mù tô đỏ.
+   */
+  partial?: boolean;
 }
 
 export interface StoryStep {
@@ -73,6 +78,28 @@ export function frontBikeView(v: BigVehicle, ahead: number): FrontView {
   return "seen";
 }
 
+function insideZone(v: BigVehicle, zone: ZoneId, p: { u: number; v: number }): boolean {
+  return v.zones.some((z) => z.zone === zone && pointInPolygon(p, z.polygon)) && !v.holes.some((h) => pointInPolygon(p, h.polygon));
+}
+
+/**
+ * Chỗ đặt một bạn đi xe đạp điện (dài BIKE_LENGTH, rộng 0,7 m, đi dọc theo xe) nằm TRỌN trong vùng mù `zone`, gần chỗ
+ * mong muốn nhất. Vùng mù sinh từ phép dò tia nên hình dạng khác nhau theo xe – không đặt cứng toạ độ.
+ */
+export function zoneSpot(v: BigVehicle, zone: ZoneId, prefer: { u: number; v: number }): { u: number; v: number } {
+  const fits = (p: { u: number; v: number }) =>
+    [p, ...[-1, 1].flatMap((a) => [-1, 1].map((b) => ({ u: p.u + a * 0.35, v: p.v + (b * BIKE_LENGTH) / 2 })))].every((q) => insideZone(v, zone, q));
+  for (let r = 0; r <= 10; r += 0.25) {
+    const n = Math.max(1, Math.ceil((2 * Math.PI * r) / 0.25));
+    for (let k = 0; k < n; k++) {
+      const a = (2 * Math.PI * k) / n;
+      const p = { u: Math.round((prefer.u + r * Math.cos(a)) * 100) / 100, v: Math.round((prefer.v + r * Math.sin(a)) * 100) / 100 };
+      if (fits(p)) return p;
+    }
+  }
+  return prefer;
+}
+
 const FRONT_LABEL: Record<FrontView, string> = {
   hidden: "Tài xế không thấy bạn!",
   helmet: "Tài xế khó thấy bạn!",
@@ -81,7 +108,7 @@ const FRONT_LABEL: Record<FrontView, string> = {
 
 function bikeRider(v: BigVehicle, at: { u: number; v: number }): StoryRider {
   const view = frontBikeView(v, at.v);
-  return { at, safe: view === "seen", label: FRONT_LABEL[view] };
+  return { at, safe: view === "seen", label: FRONT_LABEL[view], ...(view === "helmet" ? { partial: true } : {}) };
 }
 
 /**
@@ -148,19 +175,19 @@ const CONTAINER_STEPS: StoryStep[] = [
     // Camera phải nằm trên vỉa hè (x < 13), dãy nhà bên phải bắt đầu từ x ≈ 13 sẽ che mất xe
     camera: { position: [10.5, 17, Z0 + 28.5], target: [3.5, 0.5, Z0 + 5.5] },
     cameraPortrait: { position: [9.5, 19, Z0 + 30.5], target: [4, 0.5, Z0 + 4.5] },
-    riders: [{ at: { u: 3.2, v: -1.5 }, safe: false, label: "Tài xế không thấy bạn!" }],
+    riders: [{ at: zoneSpot(BIG_VEHICLES.container, "RIGHT", { u: 3.2, v: -1.5 }), safe: false, label: "Tài xế không thấy bạn!" }],
   },
   {
     zones: ["LEFT"],
     camera: { position: [-13, 8, Z0 + 1.5], target: [0, 0.5, Z0 + 6.5] },
     cameraPortrait: { position: [-9, 12, Z0 + 26.5], target: [0, 0.5, Z0 + 5.5] },
-    riders: [{ at: { u: -1.9, v: -6.5 }, safe: false, label: "Gương trái không thấy!" }],
+    riders: [{ at: zoneSpot(BIG_VEHICLES.container, "LEFT", { u: -1.9, v: -6.5 }), safe: false, label: "Gương trái không thấy!" }],
   },
   {
     zones: ["REAR"],
     camera: { position: [5, 8, Z0 + 33.5], target: [1.75, 0.5, Z0 + 18.5] },
     cameraPortrait: { position: [5, 11, Z0 + 38.5], target: [1.75, 0.5, Z0 + 19.5] },
-    riders: [{ at: { u: 0, v: -18 }, safe: false, label: "Thùng xe che kín!" }],
+    riders: [{ at: zoneSpot(BIG_VEHICLES.container, "REAR", { u: 0, v: -18 }), safe: false, label: "Thùng xe che kín!" }],
   },
   {
     zones: [],
@@ -205,8 +232,10 @@ function specialStep(id: Exclude<BigVehicleId, "container">): StoryStep {
         camera: { position: [39.5, 16, 1], target: [30.8, 0.5, -9.5] },
         cameraPortrait: { position: [40, 24, 6], target: [30.8, 0, -9] },
         riders: [
-          { at: { x: 30.2, y: 11.9 }, heading: -Math.PI / 2, kind: "walk", safe: false, label: "Tài xế không thấy bạn!" },
-          { at: { x: 34.2, y: 8.6 }, heading: Math.PI, kind: "walk", safe: true, label: "Đứng ở chỗ tài xế thấy bạn" },
+          // sau đuôi xe CẢ KHI xe đã lùi hết GATE_REVERSE (đuôi xe không đè lên bạn)
+          { at: { x: 30.2, y: GATE_FRONT.y + L + GATE_REVERSE + 1.2 }, heading: -Math.PI / 2, kind: "walk", safe: false, label: "Tài xế không thấy bạn!" },
+          // cạnh cabin phía ghế lái, cách xa: tài xế nhìn thẳng qua kính cửa thấy bạn suốt lúc lùi (phép dò tia)
+          { at: { x: 35.6, y: 4.2 }, heading: Math.PI, kind: "walk", safe: true, label: "Đứng ở chỗ tài xế thấy bạn" },
         ],
       };
     case "xe-tron-be-tong":
@@ -224,7 +253,7 @@ function specialStep(id: Exclude<BigVehicleId, "container">): StoryStep {
         camera: { position: [-6, 15, Z0 + L + 21], target: [4.5, 0.5, Z0 + L + 1.5] },
         cameraPortrait: { position: [-4, 24, Z0 + L + 27], target: [4, 0, Z0 + L + 3] },
         riders: [
-          { at: { u: hw + 1.5, v: right.vMax - 1.6 }, safe: false, label: "Đi sát xe bồn – nguy hiểm!" },
+          { at: zoneSpot(v, "RIGHT", { u: hw + 1.5, v: right.vMax - 1.6 }), safe: false, label: "Đi sát xe bồn – nguy hiểm!" },
           { at: { u: hw + 2.25, v: -L - 9.5 }, safe: true, label: "Giữ khoảng cách – an toàn" },
         ],
       };
@@ -291,19 +320,19 @@ function rigidSteps(id: Exclude<BigVehicleId, "container">): StoryStep[] {
       zones: ["RIGHT"],
       camera: { position: [10.5, 6 + 11 * s, tRight[2] + 23 * s], target: tRight },
       cameraPortrait: { position: [9.5, 7 + 12 * s, tRight[2] + 26 * s], target: [tRight[0] + 0.5, 0.5, tRight[2] - 1] },
-      riders: [{ at: { u: hw + 1.5, v: rightV }, safe: false, label: "Tài xế không thấy bạn!" }],
+      riders: [{ at: zoneSpot(v, "RIGHT", { u: hw + 1.5, v: rightV }), safe: false, label: "Tài xế không thấy bạn!" }],
     },
     {
       zones: ["LEFT"],
       camera: { position: add(tLeft, [-13, 7.5, -5], s), target: tLeft },
       cameraPortrait: { position: add(tLeft, [-9, 11.5, 21], s), target: [0, 0.5, tLeft[2] - 1] },
-      riders: [{ at: { u: -hw - 0.7, v: leftV }, safe: false, label: "Gương trái không thấy!" }],
+      riders: [{ at: zoneSpot(v, "LEFT", { u: -hw - 0.7, v: leftV }), safe: false, label: "Gương trái không thấy!" }],
     },
     {
       zones: ["REAR"],
       camera: { position: add(tRear, [3.25, 7.5, 15], s), target: tRear },
       cameraPortrait: { position: add([1.75, 0.5, tRear[2] + 1], [3.25, 10.5, 19], s), target: [1.75, 0.5, tRear[2] + 1] },
-      riders: [{ at: { u: 0, v: -L - (rear.vMax - rear.vMin) * 0.45 }, safe: false, label: REAR_LABEL[id] }],
+      riders: [{ at: zoneSpot(v, "REAR", { u: 0, v: -L - 3 }), safe: false, label: REAR_LABEL[id] }],
     },
     specialStep(id),
     {

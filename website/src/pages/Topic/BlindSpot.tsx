@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { ArrowDown, ArrowRight, ArrowUp, BookOpen, ChevronDown, ChevronLeft, ChevronRight, Gamepad2, Lightbulb, Scale } from "lucide-react";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
@@ -13,10 +13,12 @@ import { GENERAL_LAWS, storyPath, TOPIC_SOURCES, VEHICLE_CONTENT, type LawPoint,
 import { FlipCard } from "@/components/FlipCard";
 import { FrontZoneExplainer } from "@/components/FrontZoneExplainer";
 import { Sources } from "@/components/Sources";
-import { Container, HazardBar, LinkButton, SectionHeading } from "@/components/ui";
+import { Container, HazardBar, LinkButton, SectionHeading, Spinner } from "@/components/ui";
 import { prefersReducedMotion } from "@/lib/webgl";
 import { StoryScene } from "./StoryScene";
 import { storySteps } from "./storySteps";
+
+const BlindSpotLab = lazy(() => import("./BlindSpotLab"));
 
 interface StepText {
   eyebrow: string;
@@ -320,6 +322,28 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
               );
             })}
           </ul>
+        </Container>
+      </section>
+
+      <section className="py-14 md:py-20" aria-labelledby="thi-nghiem">
+        <Container>
+          <SectionHeading
+            eyebrow="Thí nghiệm"
+            title={`Vùng mù của ${content.phrase} thay đổi thế nào?`}
+            intro="Đổi người đứng quanh xe và bộ gương của xe: vùng đỏ là chỗ tài xế không thể thấy, tính bằng cách dò từng tia nhìn qua kính và qua từng gương. Kéo để xoay xe."
+          />
+          <h2 id="thi-nghiem" className="sr-only">
+            Thí nghiệm vùng mù {content.phrase}
+          </h2>
+          <Suspense
+            fallback={
+              <div className="grid h-[420px] place-items-center">
+                <Spinner label="Đang tải thí nghiệm…" />
+              </div>
+            }
+          >
+            <BlindSpotLab id={id} />
+          </Suspense>
         </Container>
       </section>
 

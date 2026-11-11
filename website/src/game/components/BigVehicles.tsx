@@ -8,6 +8,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { prefersReducedMotion } from "@/lib/webgl";
 import type { BigVehicleId } from "../logic/bigVehicles";
+import { VISION_VEHICLES } from "../vision/specs";
 import type { Pose } from "../logic/geometry";
 import type { Banner, SkinValue } from "../skins/specs";
 import { useSkin } from "../skins/store";
@@ -288,40 +289,83 @@ interface ModelProps {
 }
 
 // ---------------------------------------------------------------------------
-// Xe tải thùng kín (dài 6,2 m, rộng 2,0 m)
+// Xe tải thùng kín – kích thước LẤY TỪ bảng thông số hình học (src/game/vision/specs.ts, xe tải 8,6 m của chế độ lái;
+// người dùng chọn 11/11/2026) để thân xe 3D trùng vùng mù tính bằng phép dò tia. Chi tiết trang trí (đèn, thanh chắn
+// hông, bình dầu) chỉ để nhìn.
 // ---------------------------------------------------------------------------
+const XT = VISION_VEHICLES["xe-tai"];
+const XT_HW = XT.cab.halfWidth.v;
+const XT_BW = XT.body.width.v / 2;
+const XT_L = XT.dims.length.v;
+const XT_BACK = XT.cab.back.v;
+const XT_FRONT = XT.cab.front.v;
+const XT_ROOF = XT.cab.roof.v;
+const XT_FRONT_AXLE = XT.kinematics.frontOverhang.v;
+const XT_REAR_AXLE = XT.kinematics.frontOverhang.v + XT.kinematics.wheelbase.v;
+/** đáy thùng hàng (trên khung gầm) – chỉ để nhìn; vật che dò tia dùng body.bottom */
+const XT_BOX_BOTTOM = 1.1;
+const XT_BOX_START = XT_BACK + 0.15;
+
 function BoxTruckModel({ m, k }: ModelProps) {
+  const c = XT.cab;
+  const pw = c.pillarA.width.v;
+  const pd = c.pillarA.depth.v;
+  const sw = c.sideWindow;
+  const boxLen = XT_L - XT_BOX_START;
+  const boxMid = XT_BOX_START + boxLen / 2;
+  const boxH = XT.body.top.v - XT_BOX_BOTTOM;
   return (
     <>
-      <Box p={[0, 1.55, 0.88]} s={[1.96, 1.6, 1.66]} m={k.cab} />
-      <Box p={[0, 2.4, 0.95]} s={[1.86, 0.1, 1.4]} m={k.cab} />
-      <Box p={[0, 1.92, 0.035]} s={[1.78, 0.72, 0.04]} m={m.glass} cast={false} />
-      <Box p={[-0.985, 1.95, 0.55]} s={[0.03, 0.62, 0.78]} m={m.glass} cast={false} />
-      <Box p={[0.985, 1.95, 0.55]} s={[0.03, 0.62, 0.78]} m={m.glass} cast={false} />
-      <Box p={[0, 1.2, 0.03]} s={[1.4, 0.4, 0.04]} m={m.grey} cast={false} />
-      <Box p={[0, 0.72, 0.13]} s={[2.0, 0.28, 0.26]} m={m.dark} />
-      <FrontLamps y={0.98} x={0.6} m={m} />
-      <TruckMirrors hw={0.98} y={1.95} z={0.3} m={m} />
-      {[-1, 1].map((s) => (
-        <Box key={s} p={[s * 0.9, 0.6, 1.1]} s={[0.16, 0.08, 0.5]} m={m.dark} cast={false} />
+      {/* Cabin: từ mặt cản tới nóc, giữa mặt trước và vách sau (đúng hộp cabin của phép dò tia) */}
+      <Box p={[0, (0.75 + XT_ROOF) / 2, (XT_FRONT + XT_BACK) / 2]} s={[2 * XT_HW, XT_ROOF - 0.75, XT_BACK - XT_FRONT]} m={k.cab} />
+      <Box p={[0, XT_ROOF + 0.05, (XT_FRONT + XT_BACK) / 2 + 0.05]} s={[2 * XT_HW - 0.1, 0.1, XT_BACK - XT_FRONT - 0.3]} m={k.cab} />
+      {/* Kính chắn gió: trên mép táp-lô, giữa hai cột A; kính cửa: giữa bệ cửa và mép trên */}
+      <Box
+        p={[0, (c.dash.z.v + c.windshieldTop.v) / 2, XT_FRONT - 0.015]}
+        s={[2 * (XT_HW - pw), c.windshieldTop.v - c.dash.z.v, 0.04]}
+        m={m.glass}
+        cast={false}
+      />
+      {[-1, 1].map((sd) => (
+        <Box
+          key={sd}
+          p={[sd * (XT_HW + 0.005), ((sd < 0 ? sw.sillLeft.v : sw.sillRight.v) + sw.top.v) / 2, (XT_FRONT + pd + sw.back.v) / 2]}
+          s={[0.03, sw.top.v - (sd < 0 ? sw.sillLeft.v : sw.sillRight.v), sw.back.v - XT_FRONT - pd]}
+          m={m.glass}
+          cast={false}
+        />
       ))}
+      <Box p={[0, 1.25, XT_FRONT - 0.02]} s={[1.5, 0.55, 0.04]} m={m.grey} cast={false} />
+      <Box p={[0, 0.55, XT_FRONT + 0.03]} s={[2 * XT_HW + 0.04, 0.3, 0.26]} m={m.dark} />
+      <FrontLamps y={0.95} x={XT_HW - 0.4} m={m} />
+      <TruckMirrors hw={XT_HW} y={2.2} z={0.3} m={m} />
       {/* Gầm, thùng hàng */}
-      <Box p={[0, 0.66, 3.9]} s={[0.85, 0.22, 4.6]} m={m.dark} />
-      <Box p={[0, 1.95, 4.05]} s={[2.0, 2.1, 4.3]} m={k.cargoBox} />
-      <SideDecals skin="xe-tai" x={1.006} y={1.95} z={4.3} w={3.2} h={1.3} />
-      <Box p={[0, 1.95, 6.205]} s={[0.03, 1.95, 0.012]} m={m.dark} cast={false} />
-      <Box p={[-0.75, 0.62, 2.4]} s={[0.32, 0.3, 0.7]} m={m.chrome} />
-      {/* Thanh chắn hông vàng – đen */}
-      {[-1, 1].map((s) => (
-        <group key={s}>
-          <Box p={[s * 0.97, 0.66, 2.95]} s={[0.04, 0.12, 1.7]} m={k.guard} cast={false} />
-          <Box p={[s * 0.97, 0.5, 2.95]} s={[0.04, 0.1, 1.7]} m={m.dark} cast={false} />
+      <Box p={[0, 0.7, (XT_BACK + XT_L) / 2]} s={[0.9, 0.24, XT_L - XT_BACK]} m={m.dark} />
+      <Box p={[0, XT_BOX_BOTTOM + boxH / 2, boxMid]} s={[2 * XT_BW, boxH, boxLen]} m={k.cargoBox} />
+      <SideDecals skin="xe-tai" x={XT_BW + 0.006} y={XT_BOX_BOTTOM + boxH / 2} z={boxMid} w={3.2} h={1.3} />
+      <Box p={[0, XT_BOX_BOTTOM + boxH / 2, XT_L + 0.005]} s={[0.03, boxH - 0.1, 0.012]} m={m.dark} cast={false} />
+      <Box p={[-0.8, 0.62, XT_BACK + 0.7]} s={[0.32, 0.3, 0.7]} m={m.chrome} />
+      {/* Thanh chắn hông vàng – đen giữa hai trục */}
+      {[-1, 1].map((sd) => (
+        <group key={sd}>
+          <Box
+            p={[sd * (XT_BW - 0.03), 0.66, (XT_FRONT_AXLE + XT_REAR_AXLE) / 2 + 0.3]}
+            s={[0.04, 0.12, XT_REAR_AXLE - XT_FRONT_AXLE - 1.8]}
+            m={k.guard}
+            cast={false}
+          />
+          <Box
+            p={[sd * (XT_BW - 0.03), 0.5, (XT_FRONT_AXLE + XT_REAR_AXLE) / 2 + 0.3]}
+            s={[0.04, 0.1, XT_REAR_AXLE - XT_FRONT_AXLE - 1.8]}
+            m={m.dark}
+            cast={false}
+          />
         </group>
       ))}
-      <Box p={[0, 0.66, 6.12]} s={[1.9, 0.14, 0.12]} m={m.dark} />
-      <RearLamps y={0.8} x={0.66} z={6.19} m={m} />
-      <Axle z={1.15} r={0.4} track={0.82} w={0.25} m={m} />
-      <Axle z={4.55} r={0.4} track={0.78} w={0.45} m={m} />
+      <Box p={[0, 0.66, XT_L - 0.08]} s={[2 * XT_BW - 0.1, 0.14, 0.12]} m={m.dark} />
+      <RearLamps y={0.8} x={XT_BW - 0.35} z={XT_L - 0.01} m={m} />
+      <Axle z={XT_FRONT_AXLE} r={0.5} track={XT_HW - 0.2} w={0.3} m={m} />
+      <Axle z={XT_REAR_AXLE} r={0.5} track={XT_BW - 0.3} w={0.5} m={m} />
     </>
   );
 }

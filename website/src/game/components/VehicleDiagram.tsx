@@ -37,7 +37,13 @@ const CONTAINER_LABELS: Record<ZoneId, { x: number; y: number }> = {
   REAR: { x: 0, y: 20.5 },
 };
 
+/** Nhãn luôn nằm trong khung sơ đồ (vùng mù hình học có thể trải quá khung – phần ngoài khung bị cắt). */
 function labelPos(v: BigVehicle, z: ZoneId): { x: number; y: number } {
+  const p = rawLabelPos(v, z);
+  return { x: Math.max(VIEW.x + 1, Math.min(VIEW.x + VIEW.w - 1, p.x)), y: Math.max(VIEW.y + 1, Math.min(VIEW.y + VIEW.h - 0.6, p.y)) };
+}
+
+function rawLabelPos(v: BigVehicle, z: ZoneId): { x: number; y: number } {
   if (v.id === "container") return CONTAINER_LABELS[z];
   const b = zoneBounds(v, z);
   switch (z) {
@@ -47,7 +53,7 @@ function labelPos(v: BigVehicle, z: ZoneId): { x: number; y: number } {
     case "RIGHT":
       return { x: (b.uMin + b.uMax) / 2 + 0.15, y: -(b.vMax - (b.vMax - b.vMin) * 0.3) + 0.35 };
     case "LEFT":
-      return { x: b.uMin - 0.85, y: -(b.vMax + b.vMin) / 2 + 0.35 };
+      return { x: -v.width / 2 - 2, y: -(b.vMax + b.vMin) / 2 + 0.35 };
     case "REAR":
       return { x: 0, y: -(b.vMax + b.vMin) / 2 + 0.35 };
   }
@@ -80,6 +86,10 @@ export function VehicleDiagram({ vehicle, highlight = "all", labels = true, scal
           stroke={active(p.zone) ? "#FFB3B4" : "none"}
           strokeWidth="0.12"
         />
+      ))}
+      {/* Lỗ thủng: chỗ thấy được lọt giữa vùng mù – tô lại màu mặt đường */}
+      {v.holes.map((p, i) => (
+        <polygon key={`h${i}`} points={pts(p.polygon)} fill="#4A5160" />
       ))}
 
       {vehicle === "container" ? <ContainerArt /> : <RigidArt v={v} />}

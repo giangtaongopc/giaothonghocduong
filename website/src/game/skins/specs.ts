@@ -90,7 +90,12 @@ export const SKIN_SPECS: readonly SkinSpec[] = [
     name: "Xe container",
     group: "xe-lon",
     where: "Trang Điểm mù, các màn chơi khi chọn container, chế độ lái",
-    colors: [c("cab", "Đầu kéo (cabin)", "#FFC20E"), c("cabTop", "Mui cabin", "#E0A800"), c("box", "Thùng container", "#2D6CDF"), c("boxRib", "Gân thùng (đậm hơn)", "#2459BC")],
+    colors: [
+      c("cab", "Đầu kéo (cabin)", "#FFC20E"),
+      c("cabTop", "Mui cabin", "#E0A800"),
+      c("box", "Thùng container", "#2D6CDF"),
+      c("boxRib", "Gân thùng (đậm hơn)", "#2459BC"),
+    ],
     texts: [{ key: "banner", label: "Biểu ngữ trên thùng", default: { text: "CHÚ Ý ĐIỂM MÙ", bg: "#FFC20E", fg: "#1F2A44" }, max: 40 }],
     decals: [{ key: "side", label: "Ảnh dán hai bên thùng container", w: 6, h: 1.8 }],
   },
@@ -99,16 +104,26 @@ export const SKIN_SPECS: readonly SkinSpec[] = [
     name: "Xe tải 8,6 m (màn chơi)",
     group: "xe-lon",
     where: "Màn Đặt đúng vị trí, Ghế tài xế, Đến trường an toàn, chế độ lái (khi chọn xe tải)",
-    colors: [c("cab", "Cabin", "#FFC20E"), c("cabTop", "Mui cabin", "#E0A800"), c("box", "Thùng hàng", "#2D6CDF"), c("boxRib", "Gân thùng (đậm hơn)", "#2459BC")],
+    colors: [
+      c("cab", "Cabin", "#FFC20E"),
+      c("cabTop", "Mui cabin", "#E0A800"),
+      c("box", "Thùng hàng", "#2D6CDF"),
+      c("boxRib", "Gân thùng (đậm hơn)", "#2459BC"),
+    ],
     texts: [{ key: "banner", label: "Biểu ngữ trên thùng", default: { text: "CHÚ Ý ĐIỂM MÙ", bg: "#FFC20E", fg: "#1F2A44" }, max: 40 }],
     decals: [{ key: "side", label: "Ảnh dán hai bên thùng hàng", w: 3.6, h: 1.4 }],
   },
   {
     id: "xe-tai",
-    name: "Xe tải thùng 6,2 m",
+    name: "Xe tải thùng 8,6 m",
     group: "xe-lon",
     where: "Trang Điểm mù (Xe tải), tình huống trên đường",
-    colors: [c("cab", "Cabin", "#F4F5F2"), c("box", "Thùng hàng", "#C9CED8"), c("boxRib", "Gân thùng (đậm hơn)", "#AEB5C2"), c("guard", "Thanh chắn hông", "#FFC20E")],
+    colors: [
+      c("cab", "Cabin", "#F4F5F2"),
+      c("box", "Thùng hàng", "#C9CED8"),
+      c("boxRib", "Gân thùng (đậm hơn)", "#AEB5C2"),
+      c("guard", "Thanh chắn hông", "#FFC20E"),
+    ],
     texts: [],
     decals: [{ key: "side", label: "Ảnh dán hai bên thùng hàng", w: 3.2, h: 1.3 }],
   },
@@ -125,7 +140,13 @@ export const SKIN_SPECS: readonly SkinSpec[] = [
     name: "Xe bồn xăng dầu",
     group: "xe-lon",
     where: "Trang Điểm mù (Bồn xăng dầu). Biểu trưng hàng nguy hiểm giữ cố định (bắt buộc theo luật).",
-    colors: [c("cab", "Cabin", "#F4F5F2"), c("tankTop", "Nửa trên bồn", "#F4F5F2"), c("tankBottom", "Nửa dưới bồn", "#1E5AA8"), c("stripe", "Sọc hông bồn", "#F28C28"), c("guard", "Thanh chắn hông", "#FFC20E")],
+    colors: [
+      c("cab", "Cabin", "#F4F5F2"),
+      c("tankTop", "Nửa trên bồn", "#F4F5F2"),
+      c("tankBottom", "Nửa dưới bồn", "#1E5AA8"),
+      c("stripe", "Sọc hông bồn", "#F28C28"),
+      c("guard", "Thanh chắn hông", "#FFC20E"),
+    ],
     texts: [{ key: "noFire", label: "Chữ hai bên bồn", default: { text: "CẤM LỬA", bg: "#FFFFFF", fg: "#D62828" }, max: 24 }],
   },
   {
@@ -169,8 +190,18 @@ export const SKIN_SPECS: readonly SkinSpec[] = [
     where: "Sa hình A1 – cổng chào, nhà điều hành, bảng LED của trung tâm",
     colors: [],
     texts: [
-      { key: "arch", label: "Tên trên cổng chào (chữ phát sáng) và bảng LED", default: { text: "TRUNG TÂM SÁT HẠCH MÔ PHỎNG – THOÁT ĐIỂM MÙ", bg: "#141B26", fg: "#FF5A36" }, max: 60 },
-      { key: "building", label: "Biển trên nhà điều hành", default: { text: "TRUNG TÂM SÁT HẠCH MÔ PHỎNG – THOÁT ĐIỂM MÙ", bg: "#1E4FB8", fg: "#FFFFFF" }, max: 60 },
+      {
+        key: "arch",
+        label: "Tên trên cổng chào (chữ phát sáng) và bảng LED",
+        default: { text: "TRUNG TÂM SÁT HẠCH MÔ PHỎNG – THOÁT ĐIỂM MÙ", bg: "#141B26", fg: "#FF5A36" },
+        max: 60,
+      },
+      {
+        key: "building",
+        label: "Biển trên nhà điều hành",
+        default: { text: "TRUNG TÂM SÁT HẠCH MÔ PHỎNG – THOÁT ĐIỂM MÙ", bg: "#1E4FB8", fg: "#FFFFFF" },
+        max: 60,
+      },
     ],
   },
   {
@@ -180,7 +211,10 @@ export const SKIN_SPECS: readonly SkinSpec[] = [
     where: "Chế độ lái, Đến trường an toàn, nhà xe Sa hình",
     colors: [],
     texts: [],
-    palette: { label: "Màu xe (mỗi xe lấy ngẫu nhiên một màu)", default: ["#E63946", "#1D3557", "#F1FAEE", "#457B9D", "#2A9D8F", "#E9C46A", "#F4A261", "#6D597A", "#B8BCC6", "#30343F"] },
+    palette: {
+      label: "Màu xe (mỗi xe lấy ngẫu nhiên một màu)",
+      default: ["#E63946", "#1D3557", "#F1FAEE", "#457B9D", "#2A9D8F", "#E9C46A", "#F4A261", "#6D597A", "#B8BCC6", "#30343F"],
+    },
     styles: {
       label: "Kiểu xe máy trên đường",
       options: [

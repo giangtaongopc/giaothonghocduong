@@ -258,7 +258,7 @@ function RigidStory({ id, s, reducedMotion }: { id: RigidVehicleId; s: StoryStep
       <RigidVehicle id={id} poseRef={pose} signal={signal} spin={!reducedMotion}>
         {/* Lùi vào cổng: vùng mù phía sau nằm trên vỉa hè (cao 0,15 m) – nâng lên để không bị vỉa hè che */}
         <group position={[0, s.scene === "reverse-gate" ? 0.14 : 0, 0]}>
-          <ZoneMeshes polygons={v.zones} mats={mats} />
+          <ZoneMeshes polygons={v.zones} holes={v.holes} mats={mats} />
         </group>
       </RigidVehicle>
       {s.scene === "turn" && (

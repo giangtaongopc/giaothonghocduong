@@ -7,14 +7,12 @@ import {
   isBigVehicleId,
   rigidFromFront,
   rigidFront,
-  vehicleZonesAt,
   zoneArea,
   zoneBounds,
   zonesAtLocal,
 } from "./bigVehicles";
-import { BLIND_ZONE_PARTS, ZONE_IDS, zonesAt } from "./blindZone";
-import { NORTH, toWorld, type Pose } from "./geometry";
-import { truckFromFront } from "./truck";
+import { ZONE_IDS } from "./blindZone";
+import { NORTH, type Pose } from "./geometry";
 import { setHeavy } from "./heavy";
 
 // Các test này kiểm mô hình XE CONTAINER (vẫn là một lựa chọn; màn chơi mặc định xe tải – heavy.test.ts)
@@ -38,7 +36,8 @@ describe("6 loại xe lớn", () => {
     for (const id of BIG_VEHICLE_IDS) {
       const v = BIG_VEHICLES[id];
       for (const z of ZONE_IDS) expect(zoneArea(v, z), `${id} ${z}`).toBeGreaterThan(0.3);
-      expect(zoneArea(v, "RIGHT"), id).toBeGreaterThan(zoneArea(v, "LEFT") * 1.5);
+      // GĐ5 hình học: bên phải (xa ghế lái) luôn mù rộng hơn bên trái – mức chênh do phép dò tia quyết định
+      expect(zoneArea(v, "RIGHT"), id).toBeGreaterThan(zoneArea(v, "LEFT"));
     }
   });
 
@@ -48,44 +47,32 @@ describe("6 loại xe lớn", () => {
       const hw = v.width / 2;
       // Các điểm giữa thân xe không thuộc vùng nào
       for (const vv of [-0.5, -v.length / 2, -v.length + 0.5]) expect(zonesAtLocal({ u: 0, v: vv }, v), `${id} v=${vv}`).toEqual([]);
-      expect(zoneBounds(v, "FRONT").vMin).toBeCloseTo(0);
-      expect(zoneBounds(v, "REAR").vMax).toBeCloseTo(-v.length);
-      expect(zoneBounds(v, "RIGHT").uMin).toBeCloseTo(hw, 1);
-      expect(zoneBounds(v, "LEFT").uMax).toBeCloseTo(-hw, 1);
+      // ranh giới vùng theo thân xe, sai số một ô lưới (0,25 m)
+      const cell = 0.25 + 1e-9;
+      expect(zoneBounds(v, "FRONT").vMin).toBeGreaterThanOrEqual(-cell);
+      expect(zoneBounds(v, "REAR").vMax).toBeLessThanOrEqual(-v.length + cell);
+      expect(zoneBounds(v, "RIGHT").uMin).toBeGreaterThanOrEqual(hw - cell);
+      expect(zoneBounds(v, "LEFT").uMax).toBeLessThanOrEqual(-hw + cell);
     }
   });
 
-  it("xe container dùng đúng đa giác của màn Đặt đúng vị trí (blindZone.ts)", () => {
-    const v = BIG_VEHICLES.container;
-    expect(v.zones).toHaveLength(BLIND_ZONE_PARTS.length);
-    const truck = truckFromFront(FRONT);
-    // Cùng một điểm → cùng vùng theo cả hai cách tính (xe thẳng hàng)
-    for (const [u, vv] of [
-      [0.2, 1.2],
-      [3.2, -1.5],
-      [3.0, -10],
-      [-1.9, -6.5],
-      [0, -18],
-      [6, -5],
-      [0, 5],
-    ]) {
-      const p = toWorld({ u, v: vv }, FRONT);
-      expect(vehicleZonesAt(p, FRONT, v), `(${u}, ${vv})`).toEqual(zonesAt(p, truck));
-    }
-  });
+  // (GĐ5: đa giác vùng mù sinh từ phép dò tia – khớp bảng tra kiểm ở src/game/vision/visionData.test.ts; màn "Đặt đúng
+  // vị trí" chuyển sang bảng tra ở GĐ5b, không còn so với đa giác vẽ tay của blindZone.ts.)
 
   it("cabin càng cao, vùng mù phía trước càng dài (cả trên sơ đồ lẫn phép tính tam giác đồng dạng)", () => {
     const d = (id: (typeof BIG_VEHICLE_IDS)[number]) => frontHiddenDistance(BIG_VEHICLES[id], 1.5);
-    // Xe trộn bê tông (cabin công trình) > container > xe bồn > xe đầu bằng / xe tải nhẹ
+    // Xe trộn bê tông (cabin công trình) > container > xe bồn > xe đầu bằng (thông số GIẢ ĐỊNH – specs.ts)
     expect(d("xe-tron-be-tong")).toBeGreaterThan(d("container"));
     expect(d("container")).toBeGreaterThan(d("xe-bon-xang-dau"));
-    expect(d("xe-bon-xang-dau")).toBeGreaterThan(d("xe-tai"));
+    expect(d("xe-bon-xang-dau")).toBeGreaterThan(d("xe-buyt"));
     expect(d("xe-buyt")).toBe(0);
-    const front = (id: (typeof BIG_VEHICLE_IDS)[number]) => zoneBounds(BIG_VEHICLES[id], "FRONT").vMax;
+    expect(d("xe-giuong-nam")).toBe(0);
+    // diện tích vùng mù phía trước (phép dò tia) theo cùng thứ tự; xe đầu bằng chỉ còn bóng cột A
+    const front = (id: (typeof BIG_VEHICLE_IDS)[number]) => zoneArea(BIG_VEHICLES[id], "FRONT");
     expect(front("xe-tron-be-tong")).toBeGreaterThan(front("container"));
     expect(front("container")).toBeGreaterThan(front("xe-bon-xang-dau"));
     expect(front("xe-bon-xang-dau")).toBeGreaterThan(front("xe-giuong-nam"));
-    expect(front("xe-giuong-nam")).toBeGreaterThan(front("xe-buyt"));
+    expect(front("xe-bon-xang-dau")).toBeGreaterThan(front("xe-buyt"));
   });
 
   it("phép tính vùng khuất phía trước của xe container khớp chế độ lái (mặt đường khuất tới ~9,5 m)", () => {

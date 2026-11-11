@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { BLIND_ZONE_PARTS, ZONE_IDS, type ZoneId } from "../logic/blindZone";
-import type { Polygon } from "../logic/geometry";
+import { pointInPolygon, type Polygon } from "../logic/geometry";
 
 export type ZoneMaterials = Record<ZoneId, { fill: THREE.MeshBasicMaterial; edge: THREE.LineBasicMaterial }>;
 
@@ -45,23 +45,29 @@ export function useZoneFade(mats: ZoneMaterials, target: (z: ZoneId) => number, 
 export function ZoneMeshes({
   body,
   polygons,
+  holes,
   mats,
 }: {
   body?: "tractor" | "trailer";
   polygons?: readonly { zone: ZoneId; polygon: Polygon }[];
+  /** lỗ thủng (chỗ thấy được lọt trong vùng mù) – khoét khỏi đa giác ngoài chứa nó */
+  holes?: readonly { zone: ZoneId; polygon: Polygon }[];
   mats: ZoneMaterials;
 }) {
   const parts = useMemo(
     () =>
       (polygons ?? BLIND_ZONE_PARTS.filter((p) => p.body === body)).map((p) => {
         const shape = new THREE.Shape(p.polygon.map((pt) => new THREE.Vector2(pt.u, pt.v)));
+        for (const h of holes ?? [])
+          if (h.zone === p.zone && pointInPolygon(h.polygon[0], p.polygon))
+            shape.holes.push(new THREE.Path(h.polygon.map((pt) => new THREE.Vector2(pt.u, pt.v))));
         const fill = new THREE.ShapeGeometry(shape);
         fill.rotateX(-Math.PI / 2); // (u, v) → (u, 0, -v)
         const pts = p.polygon.map((pt) => new THREE.Vector3(pt.u, 0, -pt.v));
         const edge = new THREE.BufferGeometry().setFromPoints(pts);
         return { zone: p.zone, fill, edge };
       }),
-    [body, polygons],
+    [body, polygons, holes],
   );
   return (
     <group position={[0, 0.05, 0]}>
