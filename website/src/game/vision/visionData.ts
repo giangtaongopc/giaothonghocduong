@@ -377,7 +377,7 @@ function clipToZone(poly: Pt[], zone: ZoneId, L: number): Pt[] {
  * ranh giới 4 vùng – các vùng khít nhau, không hở ở chỗ nối. Lệch viền dưới nửa ô; bảng tra chi tiết (VisionTable) giữ
  * nguyên từng ô.
  */
-export function zonesForFile(t: VisionTable, person: PersonId, setup: MirrorSetup, tol: number) {
+export function zonesForFile(t: VisionTable, person: PersonId, setup: MirrorSetup, tol: number, round = 2) {
   const g = t.grid;
   const st = t.states(person, setup);
   const L = VISION_VEHICLES[t.id].dims.length.v;
@@ -391,7 +391,7 @@ export function zonesForFile(t: VisionTable, person: PersonId, setup: MirrorSetu
   const eps = 1e-6;
   const onEdge = (p: Pt) =>
     Math.abs(p.u - g.u0) < eps || Math.abs(p.u - (g.u0 + g.nu * g.cell)) < eps || Math.abs(p.v - g.v0) < eps || Math.abs(p.v - (g.v0 + g.nv * g.cell)) < eps;
-  const loops = traceLoops(g, (i, j) => mask[j * g.nu + i] === 1).map((l) => ({ l: chaikin(simplifyLoop(l, tol), 2, onEdge), a: signedArea(l) }));
+  const loops = traceLoops(g, (i, j) => mask[j * g.nu + i] === 1).map((l) => ({ l: chaikin(simplifyLoop(l, tol), round, onEdge), a: signedArea(l) }));
   const ids: ZoneId[] = ["FRONT", "RIGHT", "LEFT", "REAR"];
   const keep = (p: Pt[]) => p.length >= 3 && Math.abs(signedArea(p)) >= 0.25;
   return ids

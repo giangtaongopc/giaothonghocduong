@@ -51,15 +51,18 @@ for (const id of ids) {
   console.log(`→ ${path} (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 }
 
-// ---- zones.json: đa giác 4 vùng (người TOPIC_PERSON) theo cấu hình chuẩn, rút gọn sai số TOL (nhỏ hơn nửa ô) – nạp đồng bộ ở bigVehicles.ts
-const TOL = 0.12;
+// ---- zones.json: đa giác 4 vùng (người TOPIC_PERSON) theo cấu hình chuẩn – nạp đồng bộ ở bigVehicles.ts. Hình minh hoạ CẠNH THẲNG
+// (kiểu tam giác, người dùng duyệt 11/11): rút gọn sai số TOL = 0,45 m, không bo góc (ROUND = 0 lần Chaikin). Test twoModes.test.ts
+// bảo đảm mọi điểm lệch so với bảng tra chính xác đều nằm sát viền (≤ 0,5 m).
+const TOL = Number(process.env.ZTOL ?? 0.45);
+const ROUND = Number(process.env.ZROUND ?? 0);
 const zones: ZonesFile = { setup: STANDARD_SETUP, person: TOPIC_PERSON, tol: TOL, vehicles: {} as ZonesFile["vehicles"] };
 for (const id of Object.keys(VISION_VEHICLES) as VisionVehicleId[]) {
   const path = join(OUT, `${id}.json`);
   if (!existsSync(path)) throw new Error(`Thiếu ${path} – chạy npm run vision:export`);
   const t = new VisionTable(JSON.parse(readFileSync(path, "utf8")) as VisionDataFile);
   if (t.file.specVersion !== SPEC_VERSION || t.file.algoVersion !== ALGO_VERSION) throw new Error(`${id}.json đã cũ (thông số / thuật toán đổi) – xuất lại`);
-  zones.vehicles[id] = zonesForFile(t, TOPIC_PERSON, STANDARD_SETUP, TOL);
+  zones.vehicles[id] = zonesForFile(t, TOPIC_PERSON, STANDARD_SETUP, TOL, ROUND);
 }
 writeFileSync(join(OUT, "zones.json"), JSON.stringify(zones) + "\n");
 console.log(`→ zones.json (cấu hình ${STANDARD_SETUP})`);
