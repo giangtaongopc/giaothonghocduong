@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildScene } from "../src/game/vision/scene";
 import { pointChannels } from "../src/game/vision/query";
-import { classify, FEATURE_TOL, meets, personHeights, STATE, traceVision, ALGO_VERSION } from "../src/game/vision/trace";
+import { classify, FEATURE_TOL, featureSamples, meets, meetsIndirect, personHeights, STATE, traceVision, ALGO_VERSION } from "../src/game/vision/trace";
 import {
   MIRROR_SETUPS,
   PERSONS,
@@ -83,13 +83,13 @@ function consistency(id: VisionVehicleId, seed: number) {
     let direct = 0;
     let all = 0;
     heights.forEach((z, k) => {
-      for (const dz of [0, FEATURE_TOL, -FEATURE_TOL]) {
-        const ch = pointChannels(sc, [u, v, z + dz], { mirrors: ids });
+      for (const zk of featureSamples(k, z)) {
+        const ch = pointChannels(sc, [u, v, zk], { mirrors: ids });
         if (ch.includes("direct")) direct |= 1 << k;
         if (ch.length) all |= 1 << k;
       }
     });
-    const q = meets(direct, heights.length, "macDinh") || meets(all, heights.length, "macDinh") ? 1 : 0;
+    const q = meets(direct, heights.length, "macDinh") || meetsIndirect(all, heights.length, "macDinh") ? 1 : 0;
     if (q !== vis(v0)) bad++;
   }
   return { tested, boundary, bad };
@@ -194,7 +194,7 @@ ${setupRows.join("\n")}
 
 \`\`\`
 với mỗi loại người, mỗi ô lưới 0,25 m quanh xe:
-  NHÌN TRỰC TIẾP – dò ngược: với mỗi điểm đặc trưng (± ${FEATURE_TOL} m), với mỗi điểm mắt:
+  NHÌN TRỰC TIẾP – dò ngược: với mỗi điểm đặc trưng (dải dày ${2 * FEATURE_TOL} m – đỉnh đầu chỉ tính xuống dưới), với mỗi điểm mắt:
       tia mắt → điểm: ra khỏi cabin qua ô kính? lệch hướng ≤ quay đầu + nửa góc nhìn? không bị vật che chắn?
   QUA GƯƠNG – dò thuận: lấy mẫu N×N điểm trên mặt gương (N = 256), với mỗi điểm mắt:
       tia mắt → điểm gương (ra qua ô kính) → phản xạ r = d − 2(d·n)n → đi tới độ cao từng điểm đặc trưng,

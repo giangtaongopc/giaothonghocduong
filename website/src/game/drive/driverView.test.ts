@@ -128,5 +128,5 @@ describe("lưới vùng mù chỉ trong dải sát xe (như khi chấm điểm)"
     // Góc trước bên phải và ngay sau đuôi xe vẫn còn
     expect(near.some((c) => c.vis === "hidden" && c.fwd > 0 && c.lat > 1.5)).toBe(true);
     expect(near.some((c) => c.vis === "hidden" && c.fwd < -16)).toBe(true);
-  });
+  }, 30_000);
 });

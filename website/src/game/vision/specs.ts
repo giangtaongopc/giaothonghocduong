@@ -9,7 +9,7 @@
 // Toạ độ cục bộ của xe (giống src/game/logic/geometry.ts): u sang PHẢI, v về PHÍA TRƯỚC, z lên trên; gốc tại tâm
 // cản trước trên mặt đường. Đằng sau cản trước: v âm. Tài xế ngồi BÊN TRÁI (u âm).
 
-export const SPEC_VERSION = "2026-11-11.2";
+export const SPEC_VERSION = "2026-11-12.1";
 
 import { MIRROR_CALIBRATION } from "./data/mirrorCalibration";
 
@@ -194,8 +194,11 @@ export interface VehicleSpec {
 // ------------------------------------------------------------------------------------------------------------
 // Bộ gương chuẩn dựng theo cabin (giả định): gương chính 2 bên, góc rộng 2 bên, sát thân phải, trước đầu xe.
 // ------------------------------------------------------------------------------------------------------------
-function mirrors(c: { halfWidth: number; eyeZ: number; frontV: number; roof: number }): Omit<MirrorSpec, "defaultAim" | "aimSource">[] {
+function mirrors(c: { halfWidth: number; eyeZ: number; frontV: number; roof: number; pillarV?: number }): Omit<MirrorSpec, "defaultAim" | "aimSource">[] {
   const hw = c.halfWidth;
+  // vị trí dọc của cụm gương chính + góc rộng: ngang cột A (pillarV) nếu có, không thì phía trước mặt cabin (giả định cũ)
+  const vL = c.pillarV ?? c.frontV + 0.2;
+  const vR = c.pillarV ?? c.frontV + 0.55;
   const m = (v: number) => g(v, "gd-guong");
   return [
     {
@@ -203,7 +206,7 @@ function mirrors(c: { halfWidth: number; eyeZ: number; frontV: number; roof: num
       cls: "main",
       side: "left",
       shape: "flat",
-      center: [m(-hw - 0.55), m(c.frontV + 0.2), m(c.eyeZ - 0.05)],
+      center: [m(-hw - 0.55), m(vL), m(c.eyeZ - 0.05)],
       size: [m(0.24), m(0.42)],
       aim: [-0.1, -1, -0.05],
     },
@@ -212,7 +215,7 @@ function mirrors(c: { halfWidth: number; eyeZ: number; frontV: number; roof: num
       cls: "main",
       side: "right",
       shape: "flat",
-      center: [m(hw + 0.35), m(c.frontV + 0.55), m(c.eyeZ - 0.1)],
+      center: [m(hw + 0.35), m(vR), m(c.eyeZ - 0.1)],
       size: [m(0.24), m(0.42)],
       aim: [0.09, -1, -0.05],
     },
@@ -222,7 +225,7 @@ function mirrors(c: { halfWidth: number; eyeZ: number; frontV: number; roof: num
       side: "left",
       shape: "convex",
       radius: m(0.4),
-      center: [m(-hw - 0.55), m(c.frontV + 0.2), m(c.eyeZ - 0.42)],
+      center: [m(-hw - 0.55), m(vL), m(c.eyeZ - 0.42)],
       size: [m(0.22), m(0.2)],
       aim: [-0.35, -1, -0.25],
     },
@@ -232,7 +235,7 @@ function mirrors(c: { halfWidth: number; eyeZ: number; frontV: number; roof: num
       side: "right",
       shape: "convex",
       radius: m(0.4),
-      center: [m(hw + 0.4), m(c.frontV + 0.55), m(c.eyeZ + 0.35)],
+      center: [m(hw + 0.4), m(vR), m(c.eyeZ + 0.35)],
       size: [m(0.22), m(0.22)],
       aim: [0.4, -1, -0.38],
     },
@@ -298,6 +301,8 @@ function vehicle(x: {
   body: { width: number; top: number; bottom: number };
   cab: { front: number; back: number; halfWidth: number; floor: number; roof: number; dashZ: number; dashBack: number; windshieldTop: number };
   sill: [number, number];
+  /** gương chính + góc rộng lắp ngang cột A (mặc định – người dùng chọn 11/11/2026, duyệt trên container rồi áp cho cả 6 xe); false = phía trước mặt cabin (giả định cũ) */
+  mirrorAtPillar?: boolean;
   eye: [number, number, number];
   wheelbase: number;
   frontOverhang: number;
@@ -328,7 +333,10 @@ function vehicle(x: {
       sideWindow: { sillLeft: cab(x.sill[0]), sillRight: cab(x.sill[1]), top: cab(c.windshieldTop - 0.05), back: cab(Math.min(c.back - 0.15, 1.75)) },
     },
     eye: { center: [g(x.eye[0]), g(-x.eye[1]), g(x.eye[2])], radius: eyeR, headYawMaxDeg: yaw, fieldHalfDeg: field },
-    mirrors: calibrated(x.id, mirrors({ halfWidth: c.halfWidth, eyeZ: x.eye[2], frontV: -c.front, roof: c.roof })),
+    mirrors: calibrated(
+      x.id,
+      mirrors({ halfWidth: c.halfWidth, eyeZ: x.eye[2], frontV: -c.front, roof: c.roof, pillarV: x.mirrorAtPillar === false ? undefined : -c.front - 0.06 }),
+    ),
     camera: camera(c.halfWidth, -c.front, Math.min(c.roof, 2.6)),
     kinematics: {
       wheelbase: g(x.wheelbase),
@@ -363,7 +371,9 @@ export const VISION_VEHICLES: Record<VisionVehicleId, VehicleSpec> = {
     height: 3.95,
     body: { width: 2.5, top: 3.95, bottom: 0.35 },
     cab: { front: 0.12, back: 2.35, halfWidth: 1.18, floor: 1.45, roof: 3.45, dashZ: 2.1, dashBack: 0.12, windshieldTop: 3.2 },
-    sill: [1.85, 1.9],
+    // bậu cửa phải 2,00 m (người dùng chọn 11/11/2026 – GIẢ ĐỊNH: sát cửa phải là vùng mù như hình minh hoạ Cục CSGT; thay khi có catalogue)
+    sill: [1.85, 2.0],
+    mirrorAtPillar: true,
     eye: [-0.55, 1.5, 2.4],
     wheelbase: 3.6,
     frontOverhang: 1.4,

@@ -10,7 +10,7 @@
 import { add, blocked, buildScene, exitsThroughGlass, mirrorPoint, mul, norm, rayBox, reflect, sub, type Scene, type SceneOptions, type V3 } from "./scene";
 import { MIRROR_SETUPS, PERSONS, VISIBLE_RULES, type MirrorClass, type MirrorSetup, type PersonId, type VehicleSpec } from "./specs";
 
-export const ALGO_VERSION = "2026-11-10.gd2";
+export const ALGO_VERSION = "2026-11-11.guong-30";
 
 /** Kênh nhìn: bit trong mặt nạ theo kênh. */
 export const CHANNELS = ["direct", "main", "wide", "close", "front", "camera"] as const;
@@ -111,8 +111,8 @@ export function traceVision(spec: VehicleSpec, person: PersonId, opt: TraceOptio
       let m = 0;
       for (let k = 0; k < heights.length; k++) {
         // cùng kích thước điểm đặc trưng như khi dò gương: giữa, mép trên, mép dưới của đoạn ±FEATURE_TOL
-        outer: for (const dz of [0, FEATURE_TOL, -FEATURE_TOL]) {
-          const P: V3 = [u, v, heights[k] + dz];
+        outer: for (const zk of featureSamples(k, heights[k])) {
+          const P: V3 = [u, v, zk];
           if (P[2] < 0) continue;
           for (const e of sc.eyes) {
             if (directSees(sc, e, P)) {
@@ -202,6 +202,20 @@ export function directSees(sc: Scene, e: V3, P: V3): boolean {
  */
 export const FEATURE_TOL = 0.1;
 
+/**
+ * Dải độ cao của điểm đặc trưng k (k = 0 là đỉnh đầu / mũ): đỉnh đầu là điểm CAO NHẤT của người nên dải chỉ đi XUỐNG
+ * [z − 2·tol, z] – không được coi "thấy khoảng không phía trên đầu" là thấy người (lỗi trước 11/11/2026: dải ±tol đẩy
+ * đỉnh mũ lên 10 cm, làm vùng mù phía trước / sát cửa cabin bị co nhỏ). Điểm khác: [z − tol, z + tol].
+ */
+export function featureBand(k: number, z: number): [number, number] {
+  return k === 0 ? [z - 2 * FEATURE_TOL, z] : [z - FEATURE_TOL, z + FEATURE_TOL];
+}
+/** Ba độ cao đại diện của dải (giữa, mép trên, mép dưới) – dùng cho phép thử từng điểm (nhìn trực tiếp, truy vấn). */
+export function featureSamples(k: number, z: number): number[] {
+  const [lo, hi] = featureBand(k, z);
+  return [(lo + hi) / 2, hi, lo];
+}
+
 /** Điểm đầu tiên tia o + t·r chạm vật che (t > 0), Infinity nếu không chạm. */
 function firstHit(sc: Scene, o: V3, r: V3): number {
   let best = Infinity;
@@ -227,12 +241,14 @@ function castToHeights(sc: Scene, g: GridSpec, mask: Uint8Array, o: V3, r: V3, h
     let tA: number;
     let tB: number;
     if (Math.abs(r[2]) < 1e-9) {
-      if (Math.abs(o[2] - heights[k]) > FEATURE_TOL) continue;
+      const [lo0, hi0] = featureBand(k, heights[k]);
+      if (o[2] < lo0 || o[2] > hi0) continue;
       tA = 1e-6;
       tB = tEnd;
     } else {
-      const a = (heights[k] - FEATURE_TOL - o[2]) / r[2];
-      const c = (heights[k] + FEATURE_TOL - o[2]) / r[2];
+      const [lo, hi] = featureBand(k, heights[k]);
+      const a = (lo - o[2]) / r[2];
+      const c = (hi - o[2]) / r[2];
       tA = Math.max(1e-6, Math.min(a, c));
       tB = Math.min(tEnd, Math.max(a, c));
     }
@@ -270,6 +286,17 @@ export function meets(mask: number, nPoints: number, rule: Rule): boolean {
   return share >= r.minShare - 1e-9;
 }
 
+/**
+ * Thấy GIÁN TIẾP (qua gương / camera – mặt nạ gộp cả điểm thấy trực tiếp): tiêu chí mặc định KHÔNG cho "chỉ thấy đỉnh
+ * mũ" là đủ – phải thấy ≥ minShare số điểm đặc trưng (người dùng chốt 11/11/2026: một vệt mũ ở mép gương lồi, hình rất
+ * nhỏ, tài xế rất dễ bỏ sót). Tiêu chí "chat" giữ nguyên.
+ */
+export function meetsIndirect(mask: number, nPoints: number, rule: Rule): boolean {
+  const r = VISIBLE_RULES[rule];
+  if (r.needHead && (mask & 1) !== 1) return false;
+  return bits(mask) / nPoints >= r.minShare - 1e-9;
+}
+
 /** Trạng thái từng ô (STATE) cho một cấu hình gương. */
 export function classify(map: VisionMap, setup: MirrorSetup, rule: Rule = "macDinh"): Uint8Array {
   const s = MIRROR_SETUPS[setup];
@@ -287,11 +314,11 @@ export function classify(map: VisionMap, setup: MirrorSetup, rule: Rule = "macDi
     }
     let m = direct;
     for (const c of mirrorCls) m |= map.masks[c][i];
-    if (meets(m, map.nPoints, rule)) {
+    if (meetsIndirect(m, map.nPoints, rule)) {
       out[i] = STATE.MIRROR;
       continue;
     }
-    if (s.camera && meets(m | map.masks.camera[i], map.nPoints, rule)) {
+    if (s.camera && meetsIndirect(m | map.masks.camera[i], map.nPoints, rule)) {
       out[i] = STATE.CAMERA;
       continue;
     }

@@ -12,7 +12,8 @@ import { buildScene } from "@/game/vision/scene";
 import { visionModel } from "@/game/vision/model3d";
 import { VisionVehicle3D } from "@/game/vision/VisionVehicle3D";
 import { MIRROR_SETUPS, PERSON_IDS, PERSONS, VISION_VEHICLES, type MirrorSetup, type PersonId, type VisionVehicleId } from "@/game/vision/specs";
-import { STATE, type GridSpec } from "@/game/vision/trace";
+import { STATE, traceVision, type GridSpec } from "@/game/vision/trace";
+import { debugSvg } from "@/game/vision/debugSvg";
 import { loadVisionTable, STANDARD_SETUP, type VisionTable } from "@/game/vision/visionData";
 import type { ZoneId } from "@/game/logic/blindZone";
 import { Spinner } from "@/components/ui";
@@ -126,11 +127,47 @@ function Choice<T extends string>({
   );
 }
 
+/**
+ * Lớp chẩn đoán (chỉ hiện khi đường dẫn có ?debug=1): tính lại bản đồ đầy đủ kênh ngay trên máy (mẫu thưa hơn bản tính
+ * sẵn – để soát lỗi, không dùng chấm điểm) rồi vẽ từng lớp + mắt, táp-lô, bậu cửa, gương, khung lưới.
+ */
+function DebugLayer({ id, person }: { id: VisionVehicleId; person: PersonId }) {
+  const [src, setSrc] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setSrc(null), [id, person]);
+  const run = () => {
+    setBusy(true);
+    // nhường một khung hình để hiện chữ "đang tính" trước khi tính nặng
+    setTimeout(() => {
+      const map = traceVision(VISION_VEHICLES[id], person, { cell: 0.25, mirrorSamples: 96 });
+      const { svg } = debugSvg(VISION_VEHICLES[id], person, map, "Lớp chẩn đoán (?debug=1)");
+      setSrc(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+      setBusy(false);
+    }, 30);
+  };
+  return (
+    <div className="mt-6 rounded-[var(--radius-card)] border-2 border-dashed border-line p-4 lg:col-span-2">
+      <p className="text-sm font-bold">Chẩn đoán (chỉ hiện với ?debug=1)</p>
+      <button type="button" onClick={run} disabled={busy} className="mt-2 min-h-11 rounded-full border-2 border-ink px-4 text-sm font-bold">
+        {busy ? "Đang tính…" : "Tính lớp chẩn đoán"}
+      </button>
+      {src && <img src={src} alt="Lớp chẩn đoán vùng mù nhìn từ trên xuống" className="mt-3 h-auto max-w-full" />}
+    </div>
+  );
+}
+
 export default function BlindSpotLab({ id }: { id: VisionVehicleId }) {
   const spec = VISION_VEHICLES[id];
   const [person, setPerson] = useState<PersonId>("xe-dap");
   const [setup, setSetup] = useState<MirrorSetup>(STANDARD_SETUP);
   const [view, setView] = useState<View>("tren");
+  const [debug] = useState(() => {
+    try {
+      return new URLSearchParams(window.location.search).get("debug") === "1";
+    } catch {
+      return false;
+    }
+  });
   const [table, setTable] = useState<VisionTable | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -237,6 +274,7 @@ export default function BlindSpotLab({ id }: { id: VisionVehicleId }) {
           – hình dạng vùng mù đúng về nguyên lý, con số cụ thể có thể khác trên xe thật.
         </p>
       </div>
+      {debug && <DebugLayer id={id} person={person} />}
     </div>
   );
 }

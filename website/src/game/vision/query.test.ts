@@ -1,9 +1,9 @@
 // GĐ4 – truy vấn từng điểm (thời gian thực) + đồng nhất 2D–3D (đặc tả 8.7): bản đồ tính sẵn và hàm truy vấn phải cho
 // cùng kết quả ở 1.000 điểm ngẫu nhiên, chỉ được lệch ở ô biên.
 import { describe, expect, it } from "vitest";
-import { buildScene, dot, norm, reflect, setTrailerYaw, sub, type V3 } from "./scene";
+import { buildScene, dot, mirrorPoint, norm, reflect, setTrailerYaw, sub, type V3 } from "./scene";
 import { mirrorReflectPoint, pointChannels, pointVisibility } from "./query";
-import { classify, FEATURE_TOL, meets, personHeights, STATE, traceVision } from "./trace";
+import { classify, featureSamples, meets, meetsIndirect, personHeights, STATE, traceVision } from "./trace";
 import { MIRROR_SETUPS, VISION_VEHICLES, type MirrorClass, type VisionVehicleId } from "./specs";
 
 /** Số giả ngẫu nhiên có hạt giống (kết quả test cố định). */
@@ -55,14 +55,14 @@ function queryState(id: VisionVehicleId, u: number, v: number, setup: "a" | "b" 
   let direct = 0;
   let all = 0;
   heights.forEach((z, k) => {
-    for (const dz of [0, FEATURE_TOL, -FEATURE_TOL]) {
-      const ch = pointChannels(sc, [u, v, z + dz], { mirrors: ids, camera: MIRROR_SETUPS[setup].camera });
+    for (const zk of featureSamples(k, z)) {
+      const ch = pointChannels(sc, [u, v, zk], { mirrors: ids, camera: MIRROR_SETUPS[setup].camera });
       if (ch.includes("direct")) direct |= 1 << k;
       if (ch.length) all |= 1 << k;
     }
   });
   if (meets(direct, heights.length, "macDinh")) return STATE.DIRECT;
-  if (meets(all, heights.length, "macDinh")) return STATE.MIRROR;
+  if (meetsIndirect(all, heights.length, "macDinh")) return STATE.MIRROR;
   return STATE.BLIND;
 }
 
@@ -83,7 +83,8 @@ describe("8.7 đồng nhất 2D–3D: 1.000 điểm ngẫu nhiên", () => {
         const s = st[j * g.nu + i];
         if (s === STATE.BODY) continue;
         let edge = false;
-        for (let dj = -1; dj <= 1 && !edge; dj++) for (let di = -1; di <= 1; di++) if (vis(st[(j + dj) * g.nu + i + di]) !== vis(s) || st[(j + dj) * g.nu + i + di] === STATE.BODY) edge = true;
+        for (let dj = -1; dj <= 1 && !edge; dj++)
+          for (let di = -1; di <= 1; di++) if (vis(st[(j + dj) * g.nu + i + di]) !== vis(s) || st[(j + dj) * g.nu + i + di] === STATE.BODY) edge = true;
         if (edge) {
           boundary++;
           continue;
@@ -102,5 +103,26 @@ describe("8.7 đồng nhất 2D–3D: 1.000 điểm ngẫu nhiên", () => {
     const t = performance.now();
     for (let i = 0; i < 2000; i++) pointVisibility(sc, [((i % 40) - 20) * 0.4, -((i / 40) | 0) * 0.4, 1.4], { eyeCenterOnly: true });
     expect((performance.now() - t) / 2000).toBeLessThan(0.2);
+  });
+});
+
+describe("dò ngược gương lồi khớp dò thuận (lỗi cũ: phép lặp không hội tụ khi đường nhìn dốc)", () => {
+  it("container: điểm chạm của tia dò thuận từ mọi gương lồi đều được dò ngược tìm thấy", () => {
+    const sc = buildScene(VISION_VEHICLES.container, { eyeCenterOnly: true });
+    const e = sc.eyeCenter;
+    let n = 0;
+    let found = 0;
+    for (const m of sc.mirrors.filter((x) => x.sphere))
+      for (let a = -0.9; a <= 0.9; a += 0.3)
+        for (let b = -0.9; b <= 0.9; b += 0.3) {
+          const { p, n: nn } = mirrorPoint(m, a, b);
+          const d = norm(sub(p, e));
+          const r = reflect(d, nn);
+          const P: V3 = [p[0] + r[0] * 4, p[1] + r[1] * 4, p[2] + r[2] * 4];
+          n++;
+          const q = mirrorReflectPoint(m, e, P);
+          if (q && Math.hypot(...sub(q, p)) < 0.01) found++;
+        }
+    expect(found).toBe(n);
   });
 });

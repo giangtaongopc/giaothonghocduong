@@ -1,24 +1,24 @@
 # Vùng mù hình học – Xe khách giường nằm (GĐ2)
 
-> Sinh tự động bởi `npm run vision:compute -- xe-giuong-nam` · thông số 2026-11-11.2 · thuật toán 2026-11-10.gd2 · ô lưới 0,20 m · 256×256 điểm mẫu / gương · 7 điểm vùng mắt · thời gian 128 giây (gồm cả lần kiểm hội tụ 512×512).
+> Sinh tự động bởi `npm run vision:compute -- xe-giuong-nam` · thông số 2026-11-12.1 · thuật toán 2026-11-11.guong-30 · ô lưới 0,20 m · 256×256 điểm mẫu / gương · 7 điểm vùng mắt · thời gian 116 giây (gồm cả lần kiểm hội tụ 512×512).
 > **Mô hình hình học gần đúng, mang tính minh hoạ giáo dục; mọi thông số còn là giả định (docs/vung-mu-thong-so.md).** Diện tích tính trong lưới ±8 m ngang, 8 m trước mũi xe, 10 m sau đuôi.
 
 ## Diện tích vùng mù (m²)
 
 | Người | Cấu hình gương | Tổng | Trước mũi xe | Bên trái | Bên phải | Sau đuôi | Tổng – tiêu chí chặt |
 |---|---|---|---|---|---|---|---|
-| Học sinh đi bộ | (a) Chỉ gương chính | 180,6 | 2,9 | 40,6 | 48,5 | 88,6 | 183,0 |
-| Học sinh đi bộ | (b) + gương cầu lồi / góc rộng | 23,0 | 2,9 | 0,2 | 0,0 | 19,9 | 23,3 |
-| Học sinh đi bộ | (c) + gương sát thân & gương trước đầu xe | 22,4 | 2,4 | 0,1 | 0,0 | 19,9 | 22,8 |
-| Học sinh đi bộ | (d) + camera điểm mù | 21,6 | 1,6 | 0,1 | 0,0 | 19,9 | 21,9 |
-| Học sinh đi xe đạp / xe đạp điện | (a) Chỉ gương chính | 180,8 | 2,8 | 40,5 | 48,6 | 88,8 | 182,8 |
-| Học sinh đi xe đạp / xe đạp điện | (b) + gương cầu lồi / góc rộng | 22,8 | 2,8 | 0,0 | 0,0 | 19,9 | 23,0 |
-| Học sinh đi xe đạp / xe đạp điện | (c) + gương sát thân & gương trước đầu xe | 22,4 | 2,5 | 0,0 | 0,0 | 19,9 | 22,8 |
-| Học sinh đi xe đạp / xe đạp điện | (d) + camera điểm mù | 21,6 | 1,7 | 0,0 | 0,0 | 19,9 | 21,9 |
-| Người đi xe máy | (a) Chỉ gương chính | 180,5 | 2,8 | 40,4 | 48,6 | 88,6 | 182,8 |
-| Người đi xe máy | (b) + gương cầu lồi / góc rộng | 22,8 | 2,8 | 0,0 | 0,0 | 19,9 | 23,0 |
-| Người đi xe máy | (c) + gương sát thân & gương trước đầu xe | 22,4 | 2,5 | 0,0 | 0,0 | 19,9 | 22,8 |
-| Người đi xe máy | (d) + camera điểm mù | 21,6 | 1,6 | 0,0 | 0,0 | 19,9 | 21,9 |
+| Học sinh đi bộ | (a) Chỉ gương chính | 189,1 | 2,9 | 43,4 | 49,1 | 93,8 | 191,6 |
+| Học sinh đi bộ | (b) + gương cầu lồi / góc rộng | 22,8 | 2,9 | 0,1 | 0,1 | 19,7 | 23,2 |
+| Học sinh đi bộ | (c) + gương sát thân & gương trước đầu xe | 22,0 | 2,2 | 0,1 | 0,0 | 19,7 | 22,5 |
+| Học sinh đi bộ | (d) + camera điểm mù | 21,2 | 1,4 | 0,1 | 0,0 | 19,7 | 21,7 |
+| Học sinh đi xe đạp / xe đạp điện | (a) Chỉ gương chính | 189,2 | 2,9 | 43,2 | 49,2 | 93,9 | 191,6 |
+| Học sinh đi xe đạp / xe đạp điện | (b) + gương cầu lồi / góc rộng | 22,6 | 2,9 | 0,0 | 0,0 | 19,6 | 22,8 |
+| Học sinh đi xe đạp / xe đạp điện | (c) + gương sát thân & gương trước đầu xe | 22,0 | 2,3 | 0,0 | 0,0 | 19,6 | 22,6 |
+| Học sinh đi xe đạp / xe đạp điện | (d) + camera điểm mù | 21,2 | 1,5 | 0,0 | 0,0 | 19,6 | 21,7 |
+| Người đi xe máy | (a) Chỉ gương chính | 189,0 | 2,9 | 43,2 | 49,0 | 93,9 | 191,4 |
+| Người đi xe máy | (b) + gương cầu lồi / góc rộng | 22,6 | 2,9 | 0,0 | 0,0 | 19,7 | 22,8 |
+| Người đi xe máy | (c) + gương sát thân & gương trước đầu xe | 21,9 | 2,2 | 0,0 | 0,0 | 19,7 | 22,5 |
+| Người đi xe máy | (d) + camera điểm mù | 21,1 | 1,4 | 0,0 | 0,0 | 19,7 | 21,6 |
 
 Tiêu chí mặc định: thấy đỉnh đầu / mũ HOẶC ≥ 30% điểm đặc trưng. Tiêu chí chặt: thấy đỉnh đầu VÀ ≥ 50% điểm.
 
@@ -26,18 +26,18 @@ Tiêu chí mặc định: thấy đỉnh đầu / mũ HOẶC ≥ 30% điểm đ�
 
 | Người | Cấu hình | N = 256 | N = 512 | Chênh lệch |
 |---|---|---|---|---|
-| Học sinh đi bộ | (a) | 180,6 | 180,2 | 0,20% ✓ |
-| Học sinh đi bộ | (b) | 23,0 | 23,0 | 0,00% ✓ |
-| Học sinh đi bộ | (c) | 22,4 | 22,4 | 0,00% ✓ |
-| Học sinh đi bộ | (d) | 21,6 | 21,6 | 0,00% ✓ |
-| Học sinh đi xe đạp / xe đạp điện | (a) | 180,8 | 180,5 | 0,13% ✓ |
-| Học sinh đi xe đạp / xe đạp điện | (b) | 22,8 | 22,7 | 0,35% ✓ |
-| Học sinh đi xe đạp / xe đạp điện | (c) | 22,4 | 22,4 | 0,36% ✓ |
-| Học sinh đi xe đạp / xe đạp điện | (d) | 21,6 | 21,5 | 0,37% ✓ |
-| Người đi xe máy | (a) | 180,5 | 180,2 | 0,18% ✓ |
-| Người đi xe máy | (b) | 22,8 | 22,8 | 0,18% ✓ |
-| Người đi xe máy | (c) | 22,4 | 22,4 | 0,18% ✓ |
-| Người đi xe máy | (d) | 21,6 | 21,5 | 0,19% ✓ |
+| Học sinh đi bộ | (a) | 189,1 | 188,8 | 0,17% ✓ |
+| Học sinh đi bộ | (b) | 22,8 | 22,8 | 0,18% ✓ |
+| Học sinh đi bộ | (c) | 22,0 | 21,9 | 0,18% ✓ |
+| Học sinh đi bộ | (d) | 21,2 | 21,2 | 0,19% ✓ |
+| Học sinh đi xe đạp / xe đạp điện | (a) | 189,2 | 188,8 | 0,21% ✓ |
+| Học sinh đi xe đạp / xe đạp điện | (b) | 22,6 | 22,6 | 0,00% ✓ |
+| Học sinh đi xe đạp / xe đạp điện | (c) | 22,0 | 22,0 | 0,00% ✓ |
+| Học sinh đi xe đạp / xe đạp điện | (d) | 21,2 | 21,2 | 0,00% ✓ |
+| Người đi xe máy | (a) | 189,0 | 188,5 | 0,23% ✓ |
+| Người đi xe máy | (b) | 22,6 | 22,5 | 0,36% ✓ |
+| Người đi xe máy | (c) | 21,9 | 21,8 | 0,37% ✓ |
+| Người đi xe máy | (d) | 21,1 | 21,0 | 0,38% ✓ |
 
 Kết luận: **ĐẠT** ở mọi tổ hợp.
 

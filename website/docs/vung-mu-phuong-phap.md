@@ -1,6 +1,6 @@
 # Phương pháp tính vùng mù hình học – Thoát Điểm Mù
 
-> Sinh tự động bằng `npm run vision:method` (scripts/vision_method.ts) – không sửa tay. Phiên bản thông số **2026-11-11.2**, thuật toán **2026-11-10.gd2**.
+> Sinh tự động bằng `npm run vision:method` (scripts/vision_method.ts) – không sửa tay. Phiên bản thông số **2026-11-12.1**, thuật toán **2026-11-11.guong-30**.
 > Hình minh hoạ: `docs/vung-mu/hinh/<xe>.png` (6 xe). Bảng thông số đầy đủ: `docs/vung-mu-thong-so.md`.
 
 Vùng mù tính theo mô hình hình học (vị trí mắt tài xế, cabin, gương), mang tính minh họa; thực tế khác nhau theo từng mẫu xe.
@@ -39,12 +39,12 @@ Mỗi người được biểu diễn bằng vài điểm đặc trưng theo chi
 
 | Xe | Phía trước (m²) | Bên phải | Bên trái | Phía sau | Tổng | Tổng – xe đạp | Tổng – đi bộ | Tổng nếu có gương góc rộng (b) |
 |---|---|---|---|---|---|---|---|---|
-| Xe container (đầu kéo + sơ mi rơ moóc) | 8,6 | 73,5 | 49,7 | 66,9 | **198,7** | 196,7 | 208,8 | 28,5 |
-| Xe tải thùng | 9,4 | 33,7 | 21,5 | 90,8 | **155,3** | 153,2 | 164,4 | 27,1 |
-| Xe trộn bê tông | 11,6 | 41,8 | 27,4 | 99,3 | **180,0** | 178,2 | 192,4 | 28,9 |
-| Xe bồn chở xăng dầu | 5,4 | 39,9 | 25,4 | 95,1 | **165,8** | 164,9 | 174,1 | 23,6 |
-| Xe buýt, xe đưa đón học sinh | 2,6 | 19,1 | 18,5 | 98,5 | **138,6** | 138,8 | 138,5 | 18,2 |
-| Xe khách giường nằm | 2,5 | 47,3 | 39,3 | 84,3 | **173,3** | 173,4 | 173,1 | 21,6 |
+| Xe container (đầu kéo + sơ mi rơ moóc) | 10,7 | 76,4 | 59,6 | 81,8 | **228,4** | 225,3 | 240,8 | 32,5 |
+| Xe tải thùng | 11,0 | 37,8 | 23,1 | 105,1 | **176,9** | 174,9 | 190,9 | 29,7 |
+| Xe trộn bê tông | 15,2 | 44,2 | 29,5 | 103,7 | **192,6** | 188,3 | 204,4 | 34,4 |
+| Xe bồn chở xăng dầu | 7,7 | 41,6 | 28,9 | 105,1 | **183,3** | 179,9 | 191,5 | 26,9 |
+| Xe buýt, xe đưa đón học sinh | 2,6 | 20,3 | 19,6 | 106,7 | **149,2** | 149,3 | 148,9 | 17,9 |
+| Xe khách giường nằm | 2,6 | 47,8 | 41,9 | 89,5 | **181,8** | 181,9 | 181,6 | 21,4 |
 
 "Phía sau" tính tới hết khung lưới phía sau đuôi xe (10 m), hai bên tính tới 8 m ngoài thân xe – vùng mù thật còn kéo dài hơn khung tính.
 
@@ -52,12 +52,12 @@ Mỗi người được biểu diễn bằng vài điểm đặc trưng theo chi
 
 | Xe | (a) 2 gương chính | (b) + góc rộng | (c) + quan sát gần, phía trước | (d) + camera |
 |---|---|---|---|---|
-| Xe container (đầu kéo + sơ mi rơ moóc) | 198,7 | 28,5 | 27,0 | 26,1 |
-| Xe tải thùng | 155,3 | 27,1 | 23,0 | 22,8 |
-| Xe trộn bê tông | 180,0 | 28,9 | 26,8 | 25,4 |
-| Xe bồn chở xăng dầu | 165,8 | 23,6 | 21,6 | 21,3 |
-| Xe buýt, xe đưa đón học sinh | 138,6 | 18,2 | 18,1 | 17,2 |
-| Xe khách giường nằm | 173,3 | 21,6 | 21,3 | 20,5 |
+| Xe container (đầu kéo + sơ mi rơ moóc) | 228,4 | 32,5 | 29,5 | 27,0 |
+| Xe tải thùng | 176,9 | 29,7 | 24,1 | 23,3 |
+| Xe trộn bê tông | 192,6 | 34,4 | 30,3 | 27,7 |
+| Xe bồn chở xăng dầu | 183,3 | 26,9 | 22,7 | 21,9 |
+| Xe buýt, xe đưa đón học sinh | 149,2 | 17,9 | 17,8 | 16,8 |
+| Xe khách giường nằm | 181,8 | 21,4 | 20,9 | 20,1 |
 
 ### 5. Mô hình cho thấy gì?
 
@@ -91,7 +91,7 @@ Mỗi người được biểu diễn bằng vài điểm đặc trưng theo chi
 
 ```
 với mỗi loại người, mỗi ô lưới 0,25 m quanh xe:
-  NHÌN TRỰC TIẾP – dò ngược: với mỗi điểm đặc trưng (± 0.1 m), với mỗi điểm mắt:
+  NHÌN TRỰC TIẾP – dò ngược: với mỗi điểm đặc trưng (dải dày 0.2 m – đỉnh đầu chỉ tính xuống dưới), với mỗi điểm mắt:
       tia mắt → điểm: ra khỏi cabin qua ô kính? lệch hướng ≤ quay đầu + nửa góc nhìn? không bị vật che chắn?
   QUA GƯƠNG – dò thuận: lấy mẫu N×N điểm trên mặt gương (N = 256), với mỗi điểm mắt:
       tia mắt → điểm gương (ra qua ô kính) → phản xạ r = d − 2(d·n)n → đi tới độ cao từng điểm đặc trưng,
@@ -108,42 +108,42 @@ với mỗi loại người, mỗi ô lưới 0,25 m quanh xe:
 
 | Xe | Gương |Loại (QCVN 33) | Bán kính cong | Thấy vùng bắt buộc – hướng giả định | Sau hiệu chỉnh | Xoay ngang / dọc | Số điểm |
 |---|---|---|---|---|---|---|---|
-| Xe container (đầu kéo + sơ mi rơ moóc) | left-main | II (chính) | 2 m | 98% | 100% ✓ | 2° / -10° | 129 |
-| Xe container (đầu kéo + sơ mi rơ moóc) | right-main | II (chính) | 3 m | 95% | 100% ✓ | -2° / -8° | 129 |
-| Xe container (đầu kéo + sơ mi rơ moóc) | left-wide | IV (góc rộng) | 0,4 m | 100% | 100% ✓ | -4° / -4° | 112 |
-| Xe container (đầu kéo + sơ mi rơ moóc) | right-wide | IV (góc rộng) | 0,4 m | 99% | 100% ✓ | 6° / 4° | 112 |
+| Xe container (đầu kéo + sơ mi rơ moóc) | left-main | II (chính) | 3 m | 97% | 100% ✓ | 4° / -10° | 129 |
+| Xe container (đầu kéo + sơ mi rơ moóc) | right-main | II (chính) | 3 m | 95% | 100% ✓ | -2° / -10° | 129 |
+| Xe container (đầu kéo + sơ mi rơ moóc) | left-wide | IV (góc rộng) | 0,4 m | 99% | 100% ✓ | -4° / -4° | 112 |
+| Xe container (đầu kéo + sơ mi rơ moóc) | right-wide | IV (góc rộng) | 0,4 m | 100% | 100% ✓ | 4° / -4° | 112 |
 | Xe container (đầu kéo + sơ mi rơ moóc) | right-close | V (quan sát gần) | 0,6 m | 28% | 100% ✓ | -26° / 18° | 60 |
-| Xe container (đầu kéo + sơ mi rơ moóc) | front | VI (phía trước) | 0,2 m | 2% | 55% ✗ KHÔNG ĐẠT | 30° / 14° | 42 |
-| Xe tải thùng | left-main | II (chính) | 2 m | 100% | 100% ✓ | 2° / -8° | 129 |
-| Xe tải thùng | right-main | II (chính) | 2 m | 98% | 100% ✓ | 0° / -8° | 129 |
-| Xe tải thùng | left-wide | IV (góc rộng) | 0,4 m | 100% | 100% ✓ | -4° / -2° | 112 |
-| Xe tải thùng | right-wide | IV (góc rộng) | 0,3 m | 95% | 100% ✓ | 16° / 10° | 112 |
-| Xe tải thùng | right-close | V (quan sát gần) | 0,5 m | 20% | 95% ✗ KHÔNG ĐẠT | -14° / 20° | 60 |
-| Xe tải thùng | front | VI (phía trước) | 0,2 m | 43% | 85% ✗ KHÔNG ĐẠT | 28° / -2° | 40 |
-| Xe trộn bê tông | left-main | II (chính) | 2 m | 98% | 100% ✓ | 4° / -10° | 129 |
+| Xe container (đầu kéo + sơ mi rơ moóc) | front | VI (phía trước) | 0,3 m | 2% | 50% ✗ KHÔNG ĐẠT | 30° / -30° | 42 |
+| Xe tải thùng | left-main | II (chính) | 3 m | 97% | 100% ✓ | 2° / -10° | 129 |
+| Xe tải thùng | right-main | II (chính) | 3 m | 96% | 100% ✓ | -2° / -8° | 129 |
+| Xe tải thùng | left-wide | IV (góc rộng) | 0,4 m | 99% | 100% ✓ | -4° / -4° | 112 |
+| Xe tải thùng | right-wide | IV (góc rộng) | 0,4 m | 100% | 100% ✓ | 4° / -2° | 112 |
+| Xe tải thùng | right-close | V (quan sát gần) | 0,5 m | 20% | 95% ✗ KHÔNG ĐẠT | -20° / 22° | 60 |
+| Xe tải thùng | front | VI (phía trước) | 0,2 m | 38% | 83% ✗ KHÔNG ĐẠT | 28° / -16° | 40 |
+| Xe trộn bê tông | left-main | II (chính) | 3 m | 95% | 100% ✓ | 4° / -10° | 129 |
 | Xe trộn bê tông | right-main | II (chính) | 3 m | 95% | 100% ✓ | -2° / -10° | 129 |
-| Xe trộn bê tông | left-wide | IV (góc rộng) | 0,4 m | 100% | 100% ✓ | -4° / -4° | 112 |
-| Xe trộn bê tông | right-wide | IV (góc rộng) | 0,4 m | 100% | 100% ✓ | 4° / 0° | 112 |
+| Xe trộn bê tông | left-wide | IV (góc rộng) | 0,4 m | 99% | 100% ✓ | -4° / -6° | 112 |
+| Xe trộn bê tông | right-wide | IV (góc rộng) | 0,4 m | 100% | 100% ✓ | 2° / -4° | 112 |
 | Xe trộn bê tông | right-close | V (quan sát gần) | 0,6 m | 37% | 100% ✓ | -26° / 16° | 60 |
-| Xe trộn bê tông | front | VI (phía trước) | 0,2 m | 0% | 43% ✗ KHÔNG ĐẠT | 30° / 16° | 42 |
-| Xe bồn chở xăng dầu | left-main | II (chính) | 2 m | 98% | 100% ✓ | 2° / -10° | 129 |
-| Xe bồn chở xăng dầu | right-main | II (chính) | 3 m | 95% | 100% ✓ | -2° / -8° | 129 |
-| Xe bồn chở xăng dầu | left-wide | IV (góc rộng) | 0,4 m | 100% | 100% ✓ | -4° / -4° | 112 |
-| Xe bồn chở xăng dầu | right-wide | IV (góc rộng) | 0,4 m | 100% | 100% ✓ | 4° / 0° | 112 |
-| Xe bồn chở xăng dầu | right-close | V (quan sát gần) | 0,6 m | 28% | 97% ✗ KHÔNG ĐẠT | -26° / 18° | 60 |
-| Xe bồn chở xăng dầu | front | VI (phía trước) | 0,2 m | 43% | 86% ✗ KHÔNG ĐẠT | 24° / -6° | 42 |
-| Xe buýt, xe đưa đón học sinh | left-main | II (chính) | 2 m | 100% | 100% ✓ | 4° / -6° | 129 |
-| Xe buýt, xe đưa đón học sinh | right-main | II (chính) | 3 m | 98% | 100% ✓ | 0° / -8° | 129 |
-| Xe buýt, xe đưa đón học sinh | left-wide | IV (góc rộng) | 0,4 m | 99% | 100% ✓ | -4° / -2° | 112 |
-| Xe buýt, xe đưa đón học sinh | right-wide | IV (góc rộng) | 0,4 m | 100% | 100% ✓ | 2° / 0° | 112 |
+| Xe trộn bê tông | front | VI (phía trước) | 0,4 m | 0% | 31% ✗ KHÔNG ĐẠT | 30° / -30° | 42 |
+| Xe bồn chở xăng dầu | left-main | II (chính) | 3 m | 97% | 100% ✓ | 4° / -10° | 129 |
+| Xe bồn chở xăng dầu | right-main | II (chính) | 3 m | 95% | 100% ✓ | -2° / -10° | 129 |
+| Xe bồn chở xăng dầu | left-wide | IV (góc rộng) | 0,4 m | 99% | 100% ✓ | -4° / -6° | 112 |
+| Xe bồn chở xăng dầu | right-wide | IV (góc rộng) | 0,4 m | 100% | 100% ✓ | 2° / -2° | 112 |
+| Xe bồn chở xăng dầu | right-close | V (quan sát gần) | 0,6 m | 28% | 97% ✗ KHÔNG ĐẠT | -28° / 16° | 60 |
+| Xe bồn chở xăng dầu | front | VI (phía trước) | 0,2 m | 38% | 86% ✗ KHÔNG ĐẠT | 30° / -18° | 42 |
+| Xe buýt, xe đưa đón học sinh | left-main | II (chính) | 3 m | 98% | 100% ✓ | 4° / -8° | 129 |
+| Xe buýt, xe đưa đón học sinh | right-main | II (chính) | 2 m | 97% | 100% ✓ | -4° / -10° | 129 |
+| Xe buýt, xe đưa đón học sinh | left-wide | IV (góc rộng) | 0,3 m | 100% | 100% ✓ | -6° / -4° | 112 |
+| Xe buýt, xe đưa đón học sinh | right-wide | IV (góc rộng) | 0,3 m | 100% | 100% ✓ | 4° / -2° | 112 |
 | Xe buýt, xe đưa đón học sinh | right-close | V (quan sát gần) | 0,4 m | 73% | 100% ✓ | -30° / 10° | 55 |
-| Xe buýt, xe đưa đón học sinh | front | VI (phía trước) | 0,2 m | 63% | 98% ✗ KHÔNG ĐẠT | 30° / -24° | 40 |
-| Xe khách giường nằm | left-main | II (chính) | 2 m | 100% | 100% ✓ | 4° / -8° | 129 |
-| Xe khách giường nằm | right-main | II (chính) | 3 m | 98% | 100% ✓ | -2° / -8° | 129 |
-| Xe khách giường nằm | left-wide | IV (góc rộng) | 0,4 m | 100% | 100% ✓ | -4° / -4° | 112 |
-| Xe khách giường nằm | right-wide | IV (góc rộng) | 0,4 m | 100% | 100% ✓ | 4° / 0° | 112 |
-| Xe khách giường nằm | right-close | V (quan sát gần) | 0,4 m | 80% | 100% ✓ | -24° / 12° | 60 |
-| Xe khách giường nằm | front | VI (phía trước) | 0,3 m | 62% | 100% ✓ | 20° / -30° | 42 |
+| Xe buýt, xe đưa đón học sinh | front | VI (phía trước) | 0,2 m | 55% | 98% ✗ KHÔNG ĐẠT | 30° / -24° | 40 |
+| Xe khách giường nằm | left-main | II (chính) | 3 m | 97% | 100% ✓ | 4° / -10° | 129 |
+| Xe khách giường nằm | right-main | II (chính) | 2 m | 96% | 100% ✓ | -4° / -10° | 129 |
+| Xe khách giường nằm | left-wide | IV (góc rộng) | 0,3 m | 100% | 100% ✓ | -4° / -6° | 112 |
+| Xe khách giường nằm | right-wide | IV (góc rộng) | 0,3 m | 100% | 100% ✓ | 2° / -4° | 112 |
+| Xe khách giường nằm | right-close | V (quan sát gần) | 0,4 m | 75% | 100% ✓ | -24° / 12° | 60 |
+| Xe khách giường nằm | front | VI (phía trước) | 0,25 m | 71% | 100% ✓ | 8° / -28° | 42 |
 
 ### B4. Kiểm chứng (đặc tả mục 8)
 
@@ -153,10 +153,10 @@ với mỗi loại người, mỗi ô lưới 0,25 m quanh xe:
 
 | Xe | Chênh lệch diện tích lớn nhất | Số phép so | Kết quả |
 |---|---|---|---|
-| Xe container (đầu kéo + sơ mi rơ moóc) | 0,2% | 12 | ĐẠT |
-| Xe tải thùng | 0,4% | 12 | ĐẠT |
-| Xe trộn bê tông | 0,5% | 12 | ĐẠT |
-| Xe bồn chở xăng dầu | 0,7% | 12 | ĐẠT |
+| Xe container (đầu kéo + sơ mi rơ moóc) | 0,5% | 12 | ĐẠT |
+| Xe tải thùng | 0,7% | 12 | ĐẠT |
+| Xe trộn bê tông | 0,6% | 12 | ĐẠT |
+| Xe bồn chở xăng dầu | 0,8% | 12 | ĐẠT |
 | Xe buýt, xe đưa đón học sinh | 0,5% | 12 | ĐẠT |
 | Xe khách giường nằm | 0,4% | 12 | ĐẠT |
 
@@ -164,8 +164,8 @@ với mỗi loại người, mỗi ô lưới 0,25 m quanh xe:
 
 | Xe | Ô đem so (không ở biên) | Ô biên bỏ qua | Ô lệch | Tỉ lệ lệch |
 |---|---|---|---|---|
-| Xe container (đầu kéo + sơ mi rơ moóc) | 937 | 63 | 0 | 0,0% |
-| Xe buýt, xe đưa đón học sinh | 938 | 62 | 0 | 0,0% |
+| Xe container (đầu kéo + sơ mi rơ moóc) | 939 | 61 | 0 | 0,0% |
+| Xe buýt, xe đưa đón học sinh | 936 | 64 | 0 | 0,0% |
 
 **8.5 Độ nhạy** (đổi chiều cao mắt ±10 cm, góc gương ±5°, vị trí ghế ±10 cm – docs/vung-mu/gd3-bao-cao.md):
 
@@ -173,14 +173,14 @@ với mỗi loại người, mỗi ô lưới 0,25 m quanh xe:
 
 | Thay đổi | Trung bình | Lớn nhất |
 |---|---|---|
-| Gương xoay −5° | 31,0% | 500,0% |
-| Mắt thấp −10 cm | 13,6% | 66,7% |
-| Ghế dịch ra sau −10 cm | 11,6% | 100,0% |
-| Ghế dịch lên trước +10 cm | 6,5% | 100,0% |
-| Ghế lệch sang phải +10 cm | 6,2% | 100,0% |
-| Gương xoay +5° | 5,2% | 23,1% |
-| Ghế lệch sang trái −10 cm | 4,7% | 66,7% |
-| Mắt cao +10 cm | 4,7% | 33,3% |
+| Gương xoay −5° | 16,6% | 130,0% |
+| Mắt thấp −10 cm | 13,0% | 76,1% |
+| Ghế dịch lên trước +10 cm | 10,1% | 100,0% |
+| Ghế dịch ra sau −10 cm | 9,9% | 65,0% |
+| Gương xoay +5° | 9,2% | 55,0% |
+| Ghế lệch sang phải +10 cm | 7,1% | 100,0% |
+| Mắt cao +10 cm | 5,8% | 26,3% |
+| Ghế lệch sang trái −10 cm | 3,7% | 33,3% |
 
 **8.6 So sánh định tính với hình minh hoạ chính thống:**
 
@@ -188,16 +188,16 @@ với hình minh hoạ chính thống (đặc tả 8.6) – cấu hình (a) ch�
 
 | Xe | Bên phải mù rộng hơn bên trái (phải / trái m²) | Sát mũi xe (0,3 m, cao 1 m) mù | Sát cửa phụ bên phải mù | Sát cửa tài xế bên trái | Sau đuôi mù | Dài vùng mù trước mũi xe |
 |---|---|---|---|---|---|---|
-| Xe container (đầu kéo + sơ mi rơ moóc) | ✓ (73,6 / 49,9) | ✓ | ✗ thấy | thấy | ✓ | 1,50 m |
-| Xe tải thùng | ✓ (33,7 / 21,4) | ✓ | ✗ thấy | thấy | ✓ | 1,65 m |
-| Xe trộn bê tông | ✓ (41,8 / 27,4) | ✓ | ✗ thấy | thấy | ✓ | 1,90 m |
-| Xe bồn chở xăng dầu | ✓ (39,9 / 25,4) | ✓ | ✗ thấy | thấy | ✓ | 0,75 m |
-| Xe buýt, xe đưa đón học sinh | ✓ (19,1 / 18,6) | ✗ | ✗ thấy | thấy | ✓ | 0,25 m |
-| Xe khách giường nằm | ✓ (47,3 / 39,4) | ✗ | ✗ thấy | thấy | ✓ | 0,00 m |
+| Xe container (đầu kéo + sơ mi rơ moóc) | ✓ (76,6 / 59,6) | ✓ | ✓ | thấy | ✓ | 1,75 m |
+| Xe tải thùng | ✓ (37,8 / 23,1) | ✓ | ✓ | thấy | ✓ | 1,90 m |
+| Xe trộn bê tông | ✓ (44,3 / 29,6) | ✓ | ✓ | thấy | ✓ | 2,40 m |
+| Xe bồn chở xăng dầu | ✓ (41,7 / 29,0) | ✓ | ✓ | thấy | ✓ | 1,25 m |
+| Xe buýt, xe đưa đón học sinh | ✓ (20,3 / 19,6) | ✗ | ✗ thấy | thấy | ✓ | 0,25 m |
+| Xe khách giường nằm | ✓ (47,8 / 42,1) | ✗ | ✗ thấy | thấy | ✓ | 0,00 m |
 
 Ghi chú: hình minh hoạ chính thống (khuyến cáo của Cục CSGT – chờ người dùng gửi bản gốc để đối chiếu nguyên văn) vẽ 4 vùng: trước mũi xe, hai bên (bên phải lớn hơn), sau đuôi. Mô hình cho đúng các đặc điểm này ở cấu hình chỉ có gương chính; khi thêm gương cầu lồi (giả định bán kính 0,4 m) vùng mù hai bên gần như biến mất – điểm khác lớn nhất, phụ thuộc thông số gương chưa có nguồn.
 
-Thời gian chạy: 121 giây.
+Thời gian chạy: 81 giây.
 
 Câu khuyến cáo của Cục Cảnh sát giao thông ("Không thấy gương chiếu hậu của xe lớn – Tuyệt đối không đi gần!") **chưa có văn bản gốc trong kho** – chưa đưa lên trang.
 

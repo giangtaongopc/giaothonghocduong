@@ -7,7 +7,7 @@
 //   - Camera: điểm nằm trong hình chóp góc nhìn và không bị chắn.
 // Đồng nhất 2D–3D (đặc tả 8.7): test so 1.000 điểm ngẫu nhiên giữa bản đồ và hàm này.
 
-import { add, blocked, dot, exitsThroughGlass, mul, norm, rayBox, sub, type ResolvedMirror, type Scene, type V3 } from "./scene";
+import { add, blocked, dot, exitsThroughGlass, mirrorPoint, mul, norm, rayBox, reflect, sub, type ResolvedMirror, type Scene, type V3 } from "./scene";
 import { directSees } from "./trace";
 
 export type QueryChannel = "direct" | "camera" | string; // string = mã gương
@@ -45,26 +45,85 @@ export function mirrorReflectPoint(m: ResolvedMirror, e: V3, P: V3): V3 | null {
     const rel = sub(hit, m.center);
     return Math.abs(dot(rel, m.t1)) <= m.half[0] && Math.abs(dot(rel, m.t2)) <= m.half[1] ? hit : null;
   }
-  const { c, r } = m.sphere;
-  let n = m.normal;
-  for (let i = 0; i < 40; i++) {
-    const pt = add(c, mul(n, r));
-    const n2 = norm(add(norm(sub(e, pt)), norm(sub(P, pt))));
-    if (Math.abs(n2[0] - n[0]) + Math.abs(n2[1] - n[1]) + Math.abs(n2[2] - n[2]) < 1e-10) {
-      n = n2;
-      break;
+  // GƯƠNG LỒI: tìm (s, t) trên mặt gương sao cho tia mắt → điểm gương, phản xạ, đi qua P. (Bản cũ lặp "pháp tuyến = phân
+  // giác" không hội tụ khi đường nhìn dốc – trả null dù gương thấy P: sửa 11/11/2026.) Dò thô lưới 13×13 rồi tinh chỉnh
+  // bằng tìm kiếm mẫu (bước co dần); nhận nghiệm khi tia phản xạ cách P < 1 mm.
+  const miss = (s: number, t: number) => {
+    const { p, n } = mirrorPoint(m, s, t);
+    const d = norm(sub(p, e));
+    const rr = reflect(d, n);
+    const w = sub(P, p);
+    const along = dot(w, rr);
+    if (along <= 0) return Infinity;
+    const perp = sub(w, mul(rr, along));
+    return Math.hypot(perp[0], perp[1], perp[2]);
+  };
+  // ĐƯỜNG NHANH: lặp "pháp tuyến = phân giác" CÓ GIẢM CHẤN (đi nửa đường mỗi bước) – hội tụ cả khi đường nhìn dốc
+  {
+    const { c, r } = m.sphere;
+    let n = m.normal;
+    for (let i = 0; i < 80; i++) {
+      const pt = add(c, mul(n, r));
+      const bis = norm(add(norm(sub(e, pt)), norm(sub(P, pt))));
+      const nn = norm(add(n, bis));
+      const dn = Math.abs(nn[0] - n[0]) + Math.abs(nn[1] - n[1]) + Math.abs(nn[2] - n[2]);
+      n = nn;
+      if (dn < 1e-12) break;
     }
-    n = n2;
+    const pt = add(c, mul(n, r));
+    // ngược của mirrorPoint: chiếu từ tâm cầu lên mặt phẳng tiếp xúc tại tâm gương
+    const cos0 = dot(n, m.normal);
+    if (cos0 <= 1e-6) return null;
+    const x = add(c, mul(n, r / cos0));
+    const q = sub(x, m.center);
+    const s0 = dot(q, m.t1) / m.half[0];
+    const t0 = dot(q, m.t2) / m.half[1];
+    if (Math.abs(s0) <= 1 && Math.abs(t0) <= 1 && miss(s0, t0) < 1e-3) {
+      if (dot(sub(e, pt), n) <= 0 || dot(sub(P, pt), n) <= 0) return null;
+      return pt;
+    }
+    // nghiệm của mặt cầu nằm ngoài viền gương → P không hiện trong gương (không cần dò lưới)
+    if (miss(Math.max(-1, Math.min(1, s0)), Math.max(-1, Math.min(1, t0))) > 0.5 && (Math.abs(s0) > 1.5 || Math.abs(t0) > 1.5)) return null;
   }
-  const pt = add(c, mul(n, r));
-  // trong viền gương: chiếu lên mặt phẳng tiếp xúc tại tâm gương
-  const q = sub(pt, m.center);
-  const s = dot(q, m.t1) / m.half[0];
-  const t = dot(q, m.t2) / m.half[1];
-  if (Math.abs(s) > 1 || Math.abs(t) > 1) return null;
-  // nghiệm phải là phản xạ thật (P và mắt cùng phía ngoài mặt cầu)
-  if (dot(sub(e, pt), n) <= 0 || dot(sub(P, pt), n) <= 0) return null;
-  return pt;
+  // ĐƯỜNG DỰ PHÒNG: dò lưới rồi tinh chỉnh
+  let bs = 0;
+  let bt = 0;
+  let best = Infinity;
+  const N = 12;
+  for (let i = 0; i <= N; i++)
+    for (let j = 0; j <= N; j++) {
+      const s = -1 + (2 * i) / N;
+      const t = -1 + (2 * j) / N;
+      const f = miss(s, t);
+      if (f < best) [best, bs, bt] = [f, s, t];
+    }
+  for (let step = 2 / N; step > 1e-7;) {
+    let moved = false;
+    for (const [ds, dt] of [
+      [step, 0],
+      [-step, 0],
+      [0, step],
+      [0, -step],
+      [step, step],
+      [-step, -step],
+      [step, -step],
+      [-step, step],
+    ]) {
+      const s = Math.max(-1, Math.min(1, bs + ds));
+      const t = Math.max(-1, Math.min(1, bt + dt));
+      const f = miss(s, t);
+      if (f < best) {
+        [best, bs, bt] = [f, s, t];
+        moved = true;
+      }
+    }
+    if (!moved) step /= 2;
+  }
+  if (best > 1e-3) return null; // điểm phản xạ nằm ngoài viền gương
+  const pt = mirrorPoint(m, bs, bt);
+  // nghiệm phải là phản xạ thật (mắt và P cùng phía ngoài mặt gương)
+  if (dot(sub(e, pt.p), pt.n) <= 0 || dot(sub(P, pt.p), pt.n) <= 0) return null;
+  return pt.p;
 }
 
 /** Mắt e thấy P qua gương m không: tia mắt → gương ra qua ô kính, gương → P không bị chắn. */

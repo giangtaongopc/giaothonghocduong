@@ -8,14 +8,19 @@ import { fileURLToPath } from "node:url";
 import { buildScene } from "../src/game/vision/scene";
 import { calibrateMirrorRadius, HORIZON, type Calibration } from "../src/game/vision/calibrate";
 import { VISION_VEHICLES, type VisionVehicleId } from "../src/game/vision/specs";
+import { MIRROR_CALIBRATION } from "../src/game/vision/data/mirrorCalibration";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CLS: Record<string, string> = { main: "II (chính)", wide: "IV (góc rộng)", close: "V (quan sát gần)", front: "VI (phía trước)" };
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-const result: Record<string, Record<string, { aim: number[]; radius: number | null; coverage: number }>> = {};
+// "-- <xe>": chỉ hiệu chỉnh một xe, giữ nguyên kết quả các xe khác
+const only = process.argv[2] as VisionVehicleId | undefined;
+const result: Record<string, Record<string, { aim: number[]; radius: number | null; coverage: number }>> = only
+  ? (JSON.parse(JSON.stringify(MIRROR_CALIBRATION)) as typeof result)
+  : {};
 const rows: string[] = [];
-for (const id of Object.keys(VISION_VEHICLES) as VisionVehicleId[]) {
+for (const id of (only ? [only] : Object.keys(VISION_VEHICLES)) as VisionVehicleId[]) {
   const spec = VISION_VEHICLES[id];
   const sc = buildScene(spec, { eyeCenterOnly: true });
   result[id] = {};

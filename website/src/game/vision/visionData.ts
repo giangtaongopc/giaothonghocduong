@@ -265,7 +265,12 @@ export interface ZonesFile {
  * rộng một ô (bóng cột kính kéo xa phía trước – không đủ chỗ cho người / xe đạp) mà vẫn giữ dải nằm ngang dù nông (dải mù
  * sát mũi xe); rồi bỏ mảnh vụn nhỏ hơn minArea m².
  */
-export function cleanZoneMask(g: GridSpec, inside: (i: number, j: number) => boolean, minArea = 0.5): Uint8Array {
+export function cleanZoneMask(
+  g: GridSpec,
+  inside: (i: number, j: number) => boolean,
+  minArea = 0.5,
+  openWhere: (i: number, j: number) => boolean = () => true,
+): Uint8Array {
   const n = g.nu * g.nv;
   const src = new Uint8Array(n);
   for (let j = 0; j < g.nv; j++) for (let i = 0; i < g.nu; i++) src[j * g.nu + i] = inside(i, j) ? 1 : 0;
@@ -279,7 +284,8 @@ export function cleanZoneMask(g: GridSpec, inside: (i: number, j: number) => boo
   for (let j = 0; j < g.nv; j++)
     for (let i = 0; i < g.nu; i++) {
       if (!src[j * g.nu + i]) continue; // nở không vượt ra ngoài vùng gốc
-      op[j * g.nu + i] = at(er, i - 1, j) || at(er, i, j) || at(er, i + 1, j) ? 1 : 0;
+      // chỉ "mở" ở chỗ được phép (phía trước mũi xe – bóng cột kính); nơi khác giữ nguyên (dải mù hẹp sát cửa cabin)
+      op[j * g.nu + i] = !openWhere(i, j) || at(er, i - 1, j) || at(er, i, j) || at(er, i + 1, j) ? 1 : 0;
     }
   // bỏ mảnh vụn
   const seen = new Uint8Array(n);
@@ -315,15 +321,20 @@ export function cleanZoneMask(g: GridSpec, inside: (i: number, j: number) => boo
   return op;
 }
 
-/** Bo tròn góc vòng kín (Chaikin – cắt góc 1/4, 3/4), `iter` lần; làm tròn 2 chữ số. */
-export function chaikin(loop: Pt[], iter = 2): Pt[] {
-  let pts = loop;
+/**
+ * Bo tròn góc vòng kín (Chaikin – cắt góc 1/4, 3/4), `iter` lần; đỉnh `fixed` (nằm trên biên lưới) giữ nguyên, không bo –
+ * vùng mù chạm biên lưới không bị hụt ở góc. Làm tròn 2 chữ số.
+ */
+export function chaikin(loop: Pt[], iter = 2, fixed: (p: Pt) => boolean = () => false): Pt[] {
+  let pts = loop.map((p) => ({ ...p, f: fixed(p) }));
   for (let k = 0; k < iter; k++) {
-    const out: Pt[] = [];
+    const out: (Pt & { f: boolean })[] = [];
     for (let i = 0; i < pts.length; i++) {
       const a = pts[i];
       const b = pts[(i + 1) % pts.length];
-      out.push({ u: 0.75 * a.u + 0.25 * b.u, v: 0.75 * a.v + 0.25 * b.v }, { u: 0.25 * a.u + 0.75 * b.u, v: 0.25 * a.v + 0.75 * b.v });
+      if (a.f) out.push(a);
+      else out.push({ u: 0.75 * a.u + 0.25 * b.u, v: 0.75 * a.v + 0.25 * b.v, f: false });
+      if (!b.f) out.push({ u: 0.25 * a.u + 0.75 * b.u, v: 0.25 * a.v + 0.75 * b.v, f: false });
     }
     pts = out;
   }
@@ -370,8 +381,17 @@ export function zonesForFile(t: VisionTable, person: PersonId, setup: MirrorSetu
   const g = t.grid;
   const st = t.states(person, setup);
   const L = VISION_VEHICLES[t.id].dims.length.v;
-  const mask = cleanZoneMask(g, (i, j) => st[j * g.nu + i] === STATE.BLIND);
-  const loops = traceLoops(g, (i, j) => mask[j * g.nu + i] === 1).map((l) => ({ l: chaikin(simplifyLoop(l, tol)), a: signedArea(l) }));
+  // bóng cột kính chỉ có ở phía trước mũi xe → chỉ lọc ở đó (v > 0); hai bên thân giữ nguyên dải mù hẹp sát cửa cabin
+  const mask = cleanZoneMask(
+    g,
+    (i, j) => st[j * g.nu + i] === STATE.BLIND,
+    0.5,
+    (_i, j) => g.v0 + (j + 0.5) * g.cell > 0,
+  );
+  const eps = 1e-6;
+  const onEdge = (p: Pt) =>
+    Math.abs(p.u - g.u0) < eps || Math.abs(p.u - (g.u0 + g.nu * g.cell)) < eps || Math.abs(p.v - g.v0) < eps || Math.abs(p.v - (g.v0 + g.nv * g.cell)) < eps;
+  const loops = traceLoops(g, (i, j) => mask[j * g.nu + i] === 1).map((l) => ({ l: chaikin(simplifyLoop(l, tol), 2, onEdge), a: signedArea(l) }));
   const ids: ZoneId[] = ["FRONT", "RIGHT", "LEFT", "REAR"];
   const keep = (p: Pt[]) => p.length >= 3 && Math.abs(signedArea(p)) >= 0.25;
   return ids

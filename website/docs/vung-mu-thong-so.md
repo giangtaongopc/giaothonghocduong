@@ -1,6 +1,6 @@
 # Vùng mù hình học – bảng thông số xe và người bị khuất
 
-> Tự sinh từ `src/game/vision/specs.ts` (phiên bản **2026-11-11.2**) bằng `npm run vision:specs-doc` – sửa số ở file .ts rồi chạy lại, **không sửa tay file này**.
+> Tự sinh từ `src/game/vision/specs.ts` (phiên bản **2026-11-12.1**) bằng `npm run vision:specs-doc` – sửa số ở file .ts rồi chạy lại, **không sửa tay file này**.
 > Đặc tả: `Doc/promptvungmumoi.md`, giai đoạn 1 (chưa tính vùng mù). Đơn vị: mét, độ. Toạ độ cục bộ: u sang phải, v về phía trước (âm = sau cản trước), z lên trên; gốc tại tâm cản trước trên mặt đường; tài xế ngồi bên trái.
 
 ## Tóm tắt
@@ -41,7 +41,7 @@ Kiểm tra tự động (`checkVehicle`): container ✓ · xe-tai ✓ · xe-tron
 | Mép trên kính chắn gió | 3,2 <sub>mo-hinh-2026-10</sub> | 2,95 <sub>mo-hinh-2026-10</sub> | 3,25 <sub>mo-hinh-2026-10</sub> | 2,95 <sub>mo-hinh-2026-10</sub> | 2,55 <sub>mo-hinh-2026-10</sub> | 2,8 <sub>mo-hinh-2026-10</sub> |
 | Cột A (rộng, sâu) | 0,13 <sub>gd-cabin</sub>, 0,12 <sub>gd-cabin</sub> | 0,13 <sub>gd-cabin</sub>, 0,12 <sub>gd-cabin</sub> | 0,13 <sub>gd-cabin</sub>, 0,12 <sub>gd-cabin</sub> | 0,13 <sub>gd-cabin</sub>, 0,12 <sub>gd-cabin</sub> | 0,13 <sub>gd-cabin</sub>, 0,12 <sub>gd-cabin</sub> | 0,13 <sub>gd-cabin</sub>, 0,12 <sub>gd-cabin</sub> |
 | Cột B (lùi, rộng) | 1,9 <sub>gd-cabin</sub>, 0,15 <sub>gd-cabin</sub> | 1,9 <sub>gd-cabin</sub>, 0,15 <sub>gd-cabin</sub> | 1,9 <sub>gd-cabin</sub>, 0,15 <sub>gd-cabin</sub> | 1,9 <sub>gd-cabin</sub>, 0,15 <sub>gd-cabin</sub> | 1,9 <sub>gd-cabin</sub>, 0,15 <sub>gd-cabin</sub> | 1,9 <sub>gd-cabin</sub>, 0,15 <sub>gd-cabin</sub> |
-| Kính cửa: bệ trái / phải, mép trên, mép sau | 1,85 <sub>gd-cabin</sub> / 1,9 <sub>gd-cabin</sub>, 3,15 <sub>gd-cabin</sub>, 1,75 <sub>gd-cabin</sub> | 1,8 <sub>gd-cabin</sub> / 1,85 <sub>gd-cabin</sub>, 2,9 <sub>gd-cabin</sub>, 1,75 <sub>gd-cabin</sub> | 2 <sub>gd-cabin</sub> / 2,05 <sub>gd-cabin</sub>, 3,2 <sub>gd-cabin</sub>, 1,75 <sub>gd-cabin</sub> | 1,85 <sub>gd-cabin</sub> / 1,9 <sub>gd-cabin</sub>, 2,9 <sub>gd-cabin</sub>, 1,75 <sub>gd-cabin</sub> | 1,35 <sub>gd-cabin</sub> / 1,2 <sub>gd-cabin</sub>, 2,5 <sub>gd-cabin</sub>, 1,75 <sub>gd-cabin</sub> | 1,6 <sub>gd-cabin</sub> / 1,4 <sub>gd-cabin</sub>, 2,75 <sub>gd-cabin</sub>, 1,75 <sub>gd-cabin</sub> |
+| Kính cửa: bệ trái / phải, mép trên, mép sau | 1,85 <sub>gd-cabin</sub> / 2 <sub>gd-cabin</sub>, 3,15 <sub>gd-cabin</sub>, 1,75 <sub>gd-cabin</sub> | 1,8 <sub>gd-cabin</sub> / 1,85 <sub>gd-cabin</sub>, 2,9 <sub>gd-cabin</sub>, 1,75 <sub>gd-cabin</sub> | 2 <sub>gd-cabin</sub> / 2,05 <sub>gd-cabin</sub>, 3,2 <sub>gd-cabin</sub>, 1,75 <sub>gd-cabin</sub> | 1,85 <sub>gd-cabin</sub> / 1,9 <sub>gd-cabin</sub>, 2,9 <sub>gd-cabin</sub>, 1,75 <sub>gd-cabin</sub> | 1,35 <sub>gd-cabin</sub> / 1,2 <sub>gd-cabin</sub>, 2,5 <sub>gd-cabin</sub>, 1,75 <sub>gd-cabin</sub> | 1,6 <sub>gd-cabin</sub> / 1,4 <sub>gd-cabin</sub>, 2,75 <sub>gd-cabin</sub>, 1,75 <sub>gd-cabin</sub> |
 | Tâm vùng mắt (u, v, z) | -0,55 <sub>mo-hinh-2026-10</sub>, -1,5 <sub>mo-hinh-2026-10</sub>, 2,4 <sub>mo-hinh-2026-10</sub> | -0,5 <sub>mo-hinh-2026-10</sub>, -1,5 <sub>mo-hinh-2026-10</sub>, 2,3 <sub>mo-hinh-2026-10</sub> | -0,55 <sub>mo-hinh-2026-10</sub>, -1,45 <sub>mo-hinh-2026-10</sub>, 2,55 <sub>mo-hinh-2026-10</sub> | -0,55 <sub>mo-hinh-2026-10</sub>, -1,4 <sub>mo-hinh-2026-10</sub>, 2,35 <sub>mo-hinh-2026-10</sub> | -0,6 <sub>mo-hinh-2026-10</sub>, -0,95 <sub>mo-hinh-2026-10</sub>, 1,9 <sub>mo-hinh-2026-10</sub> | -0,65 <sub>mo-hinh-2026-10</sub>, -1 <sub>mo-hinh-2026-10</sub>, 2,15 <sub>mo-hinh-2026-10</sub> |
 | Bán kính vùng mắt (ngang, dọc, trước–sau) | 0,1 <sub>gd-mat</sub>, 0,05 <sub>gd-mat</sub>, 0,1 <sub>gd-mat</sub> | 0,1 <sub>gd-mat</sub>, 0,05 <sub>gd-mat</sub>, 0,1 <sub>gd-mat</sub> | 0,1 <sub>gd-mat</sub>, 0,05 <sub>gd-mat</sub>, 0,1 <sub>gd-mat</sub> | 0,1 <sub>gd-mat</sub>, 0,05 <sub>gd-mat</sub>, 0,1 <sub>gd-mat</sub> | 0,1 <sub>gd-mat</sub>, 0,05 <sub>gd-mat</sub>, 0,1 <sub>gd-mat</sub> | 0,1 <sub>gd-mat</sub>, 0,05 <sub>gd-mat</sub>, 0,1 <sub>gd-mat</sub> |
 | Quay đầu tối đa / nửa góc nhìn (°) | 60 <sub>gd-mat</sub> / 60 <sub>gd-mat</sub> | 60 <sub>gd-mat</sub> / 60 <sub>gd-mat</sub> | 60 <sub>gd-mat</sub> / 60 <sub>gd-mat</sub> | 60 <sub>gd-mat</sub> / 60 <sub>gd-mat</sub> | 60 <sub>gd-mat</sub> / 60 <sub>gd-mat</sub> | 60 <sub>gd-mat</sub> / 60 <sub>gd-mat</sub> |
@@ -60,10 +60,10 @@ Cấu hình so sánh (đặc tả 3.5): **(a)** Chỉ gương chính; **(b)** + 
 
 | Gương | Nhóm | Hình | Bán kính cong | Tâm (u, v, z) | Rộng × cao | Hướng chỉnh (aim) |
 |---|---|---|---|---|---|---|
-| left-main | main | cầu lồi | 2 <sub>qcvn33-2024-2132</sub> | -1,73 <sub>gd-guong</sub>, 0,08 <sub>gd-guong</sub>, 2,35 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (-0.0631, -0.9729, -0.2224) |
-| right-main | main | cầu lồi | 3 <sub>qcvn33-2024-2132</sub> | 1,53 <sub>gd-guong</sub>, 0,43 <sub>gd-guong</sub>, 2,3 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (0.0538, -0.9806, -0.1883) |
-| left-wide | wide | cầu lồi | 0,4 <sub>qcvn33-2024-2132</sub> | -1,73 <sub>gd-guong</sub>, 0,08 <sub>gd-guong</sub>, 1,98 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (-0.3775, -0.8771, -0.297) |
-| right-wide | wide | cầu lồi | 0,4 <sub>qcvn33-2024-2132</sub> | 1,58 <sub>gd-guong</sub>, 0,43 <sub>gd-guong</sub>, 2,75 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,22 <sub>gd-guong</sub> | (0.4496, -0.8527, -0.2661) |
+| left-main | main | cầu lồi | 3 <sub>qcvn33-2024-2132</sub> | -1,73 <sub>gd-guong</sub>, -0,18 <sub>gd-guong</sub>, 2,35 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (-0.0291, -0.9745, -0.2224) |
+| right-main | main | cầu lồi | 3 <sub>qcvn33-2024-2132</sub> | 1,53 <sub>gd-guong</sub>, -0,18 <sub>gd-guong</sub>, 2,3 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (0.0535, -0.9735, -0.2224) |
+| left-wide | wide | cầu lồi | 0,4 <sub>qcvn33-2024-2132</sub> | -1,73 <sub>gd-guong</sub>, -0,18 <sub>gd-guong</sub>, 1,98 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (-0.3775, -0.8771, -0.297) |
+| right-wide | wide | cầu lồi | 0,4 <sub>qcvn33-2024-2132</sub> | 1,58 <sub>gd-guong</sub>, -0,18 <sub>gd-guong</sub>, 2,75 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,22 <sub>gd-guong</sub> | (0.3994, -0.8261, -0.3977) |
 | right-close | close | cầu lồi | 0,6 <sub>qcvn33-2024-2132</sub> | 1,48 <sub>gd-guong</sub>, 0,33 <sub>gd-guong</sub>, 3,2 <sub>gd-guong</sub> | 0,25 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (0.2501, -0.5281, -0.8115) |
 | front | front | cầu lồi | 0,3 <sub>gd-guong</sub> | 0,98 <sub>gd-guong</sub>, 0,13 <sub>gd-guong</sub>, 3,35 <sub>gd-guong</sub> | 0,25 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (-0.3, 1, -1) |
 | right-cam (camera) | camera | – | – | 1,23 <sub>gd-camera</sub>, -0,42 <sub>gd-camera</sub>, 2,6 <sub>gd-camera</sub> | góc nhìn 120 <sub>gd-camera</sub>° × 90 <sub>gd-camera</sub>° | (1, -0.6, -0.9) |
@@ -72,10 +72,10 @@ Cấu hình so sánh (đặc tả 3.5): **(a)** Chỉ gương chính; **(b)** + 
 
 | Gương | Nhóm | Hình | Bán kính cong | Tâm (u, v, z) | Rộng × cao | Hướng chỉnh (aim) |
 |---|---|---|---|---|---|---|
-| left-main | main | cầu lồi | 2 <sub>qcvn33-2024-2132</sub> | -1,67 <sub>gd-guong</sub>, 0,1 <sub>gd-guong</sub>, 2,25 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (-0.0636, -0.9801, -0.1882) |
-| right-main | main | cầu lồi | 2 <sub>qcvn33-2024-2132</sub> | 1,47 <sub>gd-guong</sub>, 0,45 <sub>gd-guong</sub>, 2,2 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (0.088, -0.9782, -0.1883) |
-| left-wide | wide | cầu lồi | 0,4 <sub>qcvn33-2024-2132</sub> | -1,67 <sub>gd-guong</sub>, 0,1 <sub>gd-guong</sub>, 1,88 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (-0.3814, -0.8861, -0.2635) |
-| right-wide | wide | cầu lồi | 0,3 <sub>qcvn33-2024-2132</sub> | 1,52 <sub>gd-guong</sub>, 0,45 <sub>gd-guong</sub>, 2,65 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,22 <sub>gd-guong</sub> | (0.6046, -0.7795, -0.1639) |
+| left-main | main | cầu lồi | 3 <sub>qcvn33-2024-2132</sub> | -1,67 <sub>gd-guong</sub>, -0,16 <sub>gd-guong</sub>, 2,25 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (-0.0631, -0.9729, -0.2224) |
+| right-main | main | cầu lồi | 3 <sub>qcvn33-2024-2132</sub> | 1,47 <sub>gd-guong</sub>, -0,16 <sub>gd-guong</sub>, 2,2 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (0.0538, -0.9806, -0.1883) |
+| left-wide | wide | cầu lồi | 0,4 <sub>qcvn33-2024-2132</sub> | -1,67 <sub>gd-guong</sub>, -0,16 <sub>gd-guong</sub>, 1,88 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (-0.3775, -0.8771, -0.297) |
+| right-wide | wide | cầu lồi | 0,4 <sub>qcvn33-2024-2132</sub> | 1,52 <sub>gd-guong</sub>, -0,16 <sub>gd-guong</sub>, 2,65 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,22 <sub>gd-guong</sub> | (0.4052, -0.838, -0.3654) |
 | right-close | close | cầu lồi | 0,3 <sub>gd-guong</sub> | 1,42 <sub>gd-guong</sub>, 0,35 <sub>gd-guong</sub>, 2,9 <sub>gd-guong</sub> | 0,25 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (0.25, -0.2, -1) |
 | front | front | cầu lồi | 0,3 <sub>gd-guong</sub> | 0,92 <sub>gd-guong</sub>, 0,15 <sub>gd-guong</sub>, 3,05 <sub>gd-guong</sub> | 0,25 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (-0.3, 1, -1) |
 | right-cam (camera) | camera | – | – | 1,17 <sub>gd-camera</sub>, -0,4 <sub>gd-camera</sub>, 2,6 <sub>gd-camera</sub> | góc nhìn 120 <sub>gd-camera</sub>° × 90 <sub>gd-camera</sub>° | (1, -0.6, -0.9) |
@@ -84,10 +84,10 @@ Cấu hình so sánh (đặc tả 3.5): **(a)** Chỉ gương chính; **(b)** + 
 
 | Gương | Nhóm | Hình | Bán kính cong | Tâm (u, v, z) | Rộng × cao | Hướng chỉnh (aim) |
 |---|---|---|---|---|---|---|
-| left-main | main | cầu lồi | 2 <sub>qcvn33-2024-2132</sub> | -1,75 <sub>gd-guong</sub>, 0,08 <sub>gd-guong</sub>, 2,5 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (-0.0291, -0.9745, -0.2224) |
-| right-main | main | cầu lồi | 3 <sub>qcvn33-2024-2132</sub> | 1,55 <sub>gd-guong</sub>, 0,43 <sub>gd-guong</sub>, 2,45 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (0.0535, -0.9735, -0.2224) |
-| left-wide | wide | cầu lồi | 0,4 <sub>qcvn33-2024-2132</sub> | -1,75 <sub>gd-guong</sub>, 0,08 <sub>gd-guong</sub>, 2,13 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (-0.3775, -0.8771, -0.297) |
-| right-wide | wide | cầu lồi | 0,4 <sub>qcvn33-2024-2132</sub> | 1,6 <sub>gd-guong</sub>, 0,43 <sub>gd-guong</sub>, 2,9 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,22 <sub>gd-guong</sub> | (0.4105, -0.849, -0.3327) |
+| left-main | main | cầu lồi | 3 <sub>qcvn33-2024-2132</sub> | -1,75 <sub>gd-guong</sub>, -0,18 <sub>gd-guong</sub>, 2,5 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (-0.0291, -0.9745, -0.2224) |
+| right-main | main | cầu lồi | 3 <sub>qcvn33-2024-2132</sub> | 1,55 <sub>gd-guong</sub>, -0,18 <sub>gd-guong</sub>, 2,45 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (0.0535, -0.9735, -0.2224) |
+| left-wide | wide | cầu lồi | 0,4 <sub>qcvn33-2024-2132</sub> | -1,75 <sub>gd-guong</sub>, -0,18 <sub>gd-guong</sub>, 2,13 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (-0.3732, -0.867, -0.3301) |
+| right-wide | wide | cầu lồi | 0,4 <sub>qcvn33-2024-2132</sub> | 1,6 <sub>gd-guong</sub>, -0,18 <sub>gd-guong</sub>, 2,9 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,22 <sub>gd-guong</sub> | (0.3703, -0.8395, -0.3977) |
 | right-close | close | cầu lồi | 0,6 <sub>qcvn33-2024-2132</sub> | 1,5 <sub>gd-guong</sub>, 0,33 <sub>gd-guong</sub>, 3,25 <sub>gd-guong</sub> | 0,25 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (0.2378, -0.5022, -0.8314) |
 | front | front | cầu lồi | 0,3 <sub>gd-guong</sub> | 1 <sub>gd-guong</sub>, 0,13 <sub>gd-guong</sub>, 3,4 <sub>gd-guong</sub> | 0,25 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (-0.3, 1, -1) |
 | right-cam (camera) | camera | – | – | 1,25 <sub>gd-camera</sub>, -0,42 <sub>gd-camera</sub>, 2,6 <sub>gd-camera</sub> | góc nhìn 120 <sub>gd-camera</sub>° × 90 <sub>gd-camera</sub>° | (1, -0.6, -0.9) |
@@ -96,10 +96,10 @@ Cấu hình so sánh (đặc tả 3.5): **(a)** Chỉ gương chính; **(b)** + 
 
 | Gương | Nhóm | Hình | Bán kính cong | Tâm (u, v, z) | Rộng × cao | Hướng chỉnh (aim) |
 |---|---|---|---|---|---|---|
-| left-main | main | cầu lồi | 2 <sub>qcvn33-2024-2132</sub> | -1,73 <sub>gd-guong</sub>, 0,08 <sub>gd-guong</sub>, 2,3 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (-0.0631, -0.9729, -0.2224) |
-| right-main | main | cầu lồi | 3 <sub>qcvn33-2024-2132</sub> | 1,53 <sub>gd-guong</sub>, 0,43 <sub>gd-guong</sub>, 2,25 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (0.0538, -0.9806, -0.1883) |
-| left-wide | wide | cầu lồi | 0,4 <sub>qcvn33-2024-2132</sub> | -1,73 <sub>gd-guong</sub>, 0,08 <sub>gd-guong</sub>, 1,93 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (-0.3775, -0.8771, -0.297) |
-| right-wide | wide | cầu lồi | 0,4 <sub>qcvn33-2024-2132</sub> | 1,58 <sub>gd-guong</sub>, 0,43 <sub>gd-guong</sub>, 2,7 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,22 <sub>gd-guong</sub> | (0.4105, -0.849, -0.3327) |
+| left-main | main | cầu lồi | 3 <sub>qcvn33-2024-2132</sub> | -1,73 <sub>gd-guong</sub>, -0,18 <sub>gd-guong</sub>, 2,3 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (-0.0291, -0.9745, -0.2224) |
+| right-main | main | cầu lồi | 3 <sub>qcvn33-2024-2132</sub> | 1,53 <sub>gd-guong</sub>, -0,18 <sub>gd-guong</sub>, 2,25 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (0.0535, -0.9735, -0.2224) |
+| left-wide | wide | cầu lồi | 0,4 <sub>qcvn33-2024-2132</sub> | -1,73 <sub>gd-guong</sub>, -0,18 <sub>gd-guong</sub>, 1,93 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (-0.3732, -0.867, -0.3301) |
+| right-wide | wide | cầu lồi | 0,4 <sub>qcvn33-2024-2132</sub> | 1,58 <sub>gd-guong</sub>, -0,18 <sub>gd-guong</sub>, 2,7 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,22 <sub>gd-guong</sub> | (0.3757, -0.8517, -0.3654) |
 | right-close | close | cầu lồi | 0,3 <sub>gd-guong</sub> | 1,48 <sub>gd-guong</sub>, 0,33 <sub>gd-guong</sub>, 2,9 <sub>gd-guong</sub> | 0,25 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (0.25, -0.2, -1) |
 | front | front | cầu lồi | 0,3 <sub>gd-guong</sub> | 0,98 <sub>gd-guong</sub>, 0,13 <sub>gd-guong</sub>, 3,05 <sub>gd-guong</sub> | 0,25 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (-0.3, 1, -1) |
 | right-cam (camera) | camera | – | – | 1,23 <sub>gd-camera</sub>, -0,42 <sub>gd-camera</sub>, 2,6 <sub>gd-camera</sub> | góc nhìn 120 <sub>gd-camera</sub>° × 90 <sub>gd-camera</sub>° | (1, -0.6, -0.9) |
@@ -108,10 +108,10 @@ Cấu hình so sánh (đặc tả 3.5): **(a)** Chỉ gương chính; **(b)** + 
 
 | Gương | Nhóm | Hình | Bán kính cong | Tâm (u, v, z) | Rộng × cao | Hướng chỉnh (aim) |
 |---|---|---|---|---|---|---|
-| left-main | main | cầu lồi | 2 <sub>qcvn33-2024-2132</sub> | -1,67 <sub>gd-guong</sub>, 0,1 <sub>gd-guong</sub>, 1,85 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (-0.0295, -0.9877, -0.1538) |
-| right-main | main | cầu lồi | 3 <sub>qcvn33-2024-2132</sub> | 1,47 <sub>gd-guong</sub>, 0,45 <sub>gd-guong</sub>, 1,8 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (0.088, -0.9782, -0.1883) |
-| left-wide | wide | cầu lồi | 0,4 <sub>qcvn33-2024-2132</sub> | -1,67 <sub>gd-guong</sub>, 0,1 <sub>gd-guong</sub>, 1,48 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (-0.3814, -0.8861, -0.2635) |
-| right-wide | wide | cầu lồi | 0,4 <sub>qcvn33-2024-2132</sub> | 1,52 <sub>gd-guong</sub>, 0,45 <sub>gd-guong</sub>, 2,25 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,22 <sub>gd-guong</sub> | (0.3806, -0.8628, -0.3327) |
+| left-main | main | cầu lồi | 3 <sub>qcvn33-2024-2132</sub> | -1,67 <sub>gd-guong</sub>, -0,16 <sub>gd-guong</sub>, 1,85 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (-0.0293, -0.9817, -0.1882) |
+| right-main | main | cầu lồi | 2 <sub>qcvn33-2024-2132</sub> | 1,47 <sub>gd-guong</sub>, -0,16 <sub>gd-guong</sub>, 1,8 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (0.0194, -0.9748, -0.2224) |
+| left-wide | wide | cầu lồi | 0,3 <sub>qcvn33-2024-2132</sub> | -1,67 <sub>gd-guong</sub>, -0,16 <sub>gd-guong</sub>, 1,48 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (-0.4079, -0.8634, -0.297) |
+| right-wide | wide | cầu lồi | 0,3 <sub>qcvn33-2024-2132</sub> | 1,52 <sub>gd-guong</sub>, -0,16 <sub>gd-guong</sub>, 2,25 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,22 <sub>gd-guong</sub> | (0.4052, -0.838, -0.3654) |
 | right-close | close | cầu lồi | 0,4 <sub>qcvn33-2024-2132</sub> | 1,42 <sub>gd-guong</sub>, 0,35 <sub>gd-guong</sub>, 2,55 <sub>gd-guong</sub> | 0,25 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (0.1695, -0.4337, -0.885) |
 | front | front | cầu lồi | 0,3 <sub>gd-guong</sub> | 0,92 <sub>gd-guong</sub>, 0,15 <sub>gd-guong</sub>, 2,7 <sub>gd-guong</sub> | 0,25 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (-0.3, 1, -1) |
 | right-cam (camera) | camera | – | – | 1,17 <sub>gd-camera</sub>, -0,4 <sub>gd-camera</sub>, 2,6 <sub>gd-camera</sub> | góc nhìn 120 <sub>gd-camera</sub>° × 90 <sub>gd-camera</sub>° | (1, -0.6, -0.9) |
@@ -120,12 +120,12 @@ Cấu hình so sánh (đặc tả 3.5): **(a)** Chỉ gương chính; **(b)** + 
 
 | Gương | Nhóm | Hình | Bán kính cong | Tâm (u, v, z) | Rộng × cao | Hướng chỉnh (aim) |
 |---|---|---|---|---|---|---|
-| left-main | main | cầu lồi | 2 <sub>qcvn33-2024-2132</sub> | -1,77 <sub>gd-guong</sub>, 0,1 <sub>gd-guong</sub>, 2,1 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (-0.0293, -0.9817, -0.1882) |
-| right-main | main | cầu lồi | 3 <sub>qcvn33-2024-2132</sub> | 1,57 <sub>gd-guong</sub>, 0,45 <sub>gd-guong</sub>, 2,05 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (0.0538, -0.9806, -0.1883) |
-| left-wide | wide | cầu lồi | 0,4 <sub>qcvn33-2024-2132</sub> | -1,77 <sub>gd-guong</sub>, 0,1 <sub>gd-guong</sub>, 1,73 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (-0.3775, -0.8771, -0.297) |
-| right-wide | wide | cầu lồi | 0,4 <sub>qcvn33-2024-2132</sub> | 1,62 <sub>gd-guong</sub>, 0,45 <sub>gd-guong</sub>, 2,5 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,22 <sub>gd-guong</sub> | (0.4105, -0.849, -0.3327) |
+| left-main | main | cầu lồi | 3 <sub>qcvn33-2024-2132</sub> | -1,77 <sub>gd-guong</sub>, -0,16 <sub>gd-guong</sub>, 2,1 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (-0.0291, -0.9745, -0.2224) |
+| right-main | main | cầu lồi | 2 <sub>qcvn33-2024-2132</sub> | 1,57 <sub>gd-guong</sub>, -0,16 <sub>gd-guong</sub>, 2,05 <sub>gd-guong</sub> | 0,24 <sub>gd-guong</sub> × 0,42 <sub>gd-guong</sub> | (0.0194, -0.9748, -0.2224) |
+| left-wide | wide | cầu lồi | 0,3 <sub>qcvn33-2024-2132</sub> | -1,77 <sub>gd-guong</sub>, -0,16 <sub>gd-guong</sub>, 1,73 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (-0.3732, -0.867, -0.3301) |
+| right-wide | wide | cầu lồi | 0,3 <sub>qcvn33-2024-2132</sub> | 1,62 <sub>gd-guong</sub>, -0,16 <sub>gd-guong</sub>, 2,5 <sub>gd-guong</sub> | 0,22 <sub>gd-guong</sub> × 0,22 <sub>gd-guong</sub> | (0.3703, -0.8395, -0.3977) |
 | right-close | close | cầu lồi | 0,4 <sub>qcvn33-2024-2132</sub> | 1,52 <sub>gd-guong</sub>, 0,35 <sub>gd-guong</sub>, 2,75 <sub>gd-guong</sub> | 0,25 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (0.2279, -0.4408, -0.8682) |
-| front | front | cầu lồi | 0,3 <sub>qcvn33-2024-2132</sub> | 1,02 <sub>gd-guong</sub>, 0,15 <sub>gd-guong</sub>, 2,9 <sub>gd-guong</sub> | 0,25 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (-0.1671, 0.2241, -0.9601) |
+| front | front | cầu lồi | 0,25 <sub>qcvn33-2024-2132</sub> | 1,02 <sub>gd-guong</sub>, 0,15 <sub>gd-guong</sub>, 2,9 <sub>gd-guong</sub> | 0,25 <sub>gd-guong</sub> × 0,2 <sub>gd-guong</sub> | (-0.1307, 0.2843, -0.9498) |
 | right-cam (camera) | camera | – | – | 1,27 <sub>gd-camera</sub>, -0,4 <sub>gd-camera</sub>, 2,6 <sub>gd-camera</sub> | góc nhìn 120 <sub>gd-camera</sub>° × 90 <sub>gd-camera</sub>° | (1, -0.6, -0.9) |
 
 ## Người bị khuất (cột đứng tại mỗi ô lưới)

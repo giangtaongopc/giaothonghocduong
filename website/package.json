@@ -19,6 +19,7 @@
     "vision:calibrate": "npx --yes vite-node scripts/vision_calibrate.ts",
     "vision:figures": "npx --yes vite-node scripts/vision_figures.ts",
     "vision:method": "npx --yes vite-node scripts/vision_method.ts",
+    "vision:diagnose": "npx --yes vite-node scripts/vision_diagnose.ts",
     "typecheck": "tsc -b",
     "check:content": "node --experimental-strip-types scripts/check_content_basis.ts",
     "legal:snapshot": "node --experimental-strip-types scripts/legal_snapshot.ts",

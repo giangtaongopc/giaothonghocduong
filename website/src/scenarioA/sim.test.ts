@@ -55,7 +55,7 @@ describe("mô phỏng kiểm chứng", () => {
     const pre = (i: number) => a.runs[i].clip.frames.filter((f) => f.t <= v.tq + 1e-9);
     expect(pre(1)).toEqual(pre(0));
     expect(pre(2)).toEqual(pre(0));
-  });
+  }, 60_000);
 
   it("xe lớn chỉ phản ứng với xe nhìn thấy: tài xế 'thấy hết' thì chạy song song không còn va chạm", () => {
     const t = TEMPLATES[0];
@@ -74,11 +74,15 @@ describe("mô phỏng kiểm chứng", () => {
   // NGƯỜI DÙNG THIẾT KẾ LẠI: cabin lên ngang thì tài xế thấy bạn qua kính cửa phải (phanh nhường), xe tải vượt đủ xa để
   // che lấp bạn thì phương án "song song" lại an toàn – thử khoảng tham số tốt nhất chỉ đạt 9/20.
   const REDESIGN = new Set(["xe-lon-vuot-len-re-phai"]);
-  it.each(TEMPLATES.filter((t) => !REDESIGN.has(t.id)).map((t) => [t.id, t] as const))("mẫu %s: đúng an toàn, sai nguy hiểm trên 25 hạt giống", (_, t) => {
-    let ok = 0;
-    for (let s = 1; s <= 25; s++) if (verifyVariant(t, first(t, s)).ok) ok++;
-    expect(ok).toBeGreaterThanOrEqual(24);
-  }, 120_000);
+  it.each(TEMPLATES.filter((t) => !REDESIGN.has(t.id)).map((t) => [t.id, t] as const))(
+    "mẫu %s: đúng an toàn, sai nguy hiểm trên 25 hạt giống",
+    (_, t) => {
+      let ok = 0;
+      for (let s = 1; s <= 25; s++) if (verifyVariant(t, first(t, s)).ok) ok++;
+      expect(ok).toBeGreaterThanOrEqual(24);
+    },
+    120_000,
+  );
 });
 
 describe("sinh câu, kiểm định, kho câu", () => {

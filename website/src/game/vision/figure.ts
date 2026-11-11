@@ -5,7 +5,7 @@
 import type { ZoneId } from "../logic/blindZone";
 import { PERSONS, VISION_VEHICLES, type MirrorSetup, type PersonId, type VisionVehicleId } from "./specs";
 import { STATE } from "./trace";
-import { STANDARD_SETUP, type VisionTable } from "./visionData";
+import { STANDARD_SETUP, zonesForFile, type VisionTable } from "./visionData";
 
 const ZONE_NAME: Record<ZoneId, string> = { FRONT: "Phía trước", RIGHT: "Bên phải", LEFT: "Bên trái", REAR: "Phía sau" };
 const fmt = (x: number) => x.toLocaleString("vi-VN", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
@@ -61,7 +61,9 @@ export function figureSvg(id: VisionVehicleId, t: VisionTable, opt: FigureOption
 
   // vùng mù: đường viền ô (không rút gọn), tô chẵn-lẻ
   const areas = t.zoneAreas(person, setup);
-  for (const { zone, loops } of t.zoneLoops(person, setup)) {
+  // cùng đa giác đã làm mượt như trên trang web (zonesForFile: bỏ bóng cột kính phía trước, bo viền lệch diện tích < 1%)
+  for (const { zone, outer, holes } of zonesForFile(t, person, setup, 0.12)) {
+    const loops = [...outer, ...holes];
     const d = loops.map((l) => `M${l.map((p) => `${X(p.u).toFixed(1)},${Y(p.v).toFixed(1)}`).join("L")}Z`).join("");
     parts.push(`<path d="${d}" fill="#E5383B" fill-opacity="0.62" fill-rule="evenodd" stroke="#B42318" stroke-width="1.2" data-zone="${zone}"/>`);
   }
