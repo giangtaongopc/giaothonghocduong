@@ -17,6 +17,8 @@
     "vision:gd3": "npx --yes vite-node scripts/vision_gd3.ts",
     "vision:export": "npx --yes vite-node scripts/vision_export.ts",
     "vision:calibrate": "npx --yes vite-node scripts/vision_calibrate.ts",
+    "vision:figures": "npx --yes vite-node scripts/vision_figures.ts",
+    "vision:method": "npx --yes vite-node scripts/vision_method.ts",
     "typecheck": "tsc -b",
     "check:content": "node --experimental-strip-types scripts/check_content_basis.ts",
     "legal:snapshot": "node --experimental-strip-types scripts/legal_snapshot.ts",
