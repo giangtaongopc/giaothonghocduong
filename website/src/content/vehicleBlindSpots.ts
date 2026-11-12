@@ -387,6 +387,20 @@ export const CSGT_SOURCE: Source = {
   checked: null,
 };
 
+/**
+ * VB-11 trong kho căn cứ (Doc/Văn Bản luật/GHI-CHU/VB11_CSGT-HCM_diem-mu-xe-tai.md): bài khuyến cáo của Phòng CSGT
+ * Công an TP.HCM. Câu trích trên trang chủ lấy NGUYÊN VĂN từ bài (tr. 4 bản PDF) – đã đối chiếu ảnh trang 12/11/2026.
+ */
+export const CSGT_HCM_SOURCE: Source = {
+  name: "Phòng Cảnh sát giao thông Công an TP. Hồ Chí Minh – Nhận biết nguy hiểm và phòng tránh tai nạn giao thông đối với các “Điểm mù” của xe tải, xe container (12/05/2025)",
+  note: "Bài khuyến cáo của Lực lượng CSGT Cát Lái: điểm mù phía trước, phía sau, hai bên hông, khi xe chuyển hướng, trên gương chiếu hậu và cột chữ A; cách nhận biết: nhìn vào kính chiếu hậu thấy tài xế thì tài xế cũng thấy bạn.",
+  url: "https://csgt-congan.hochiminhcity.gov.vn/wps/portal/Home/trang-chu/noi-dung-chi-tiet/tin-giao-thong/catlai_nhanbietcacdiemmu2025",
+  checked: "2026-11-12",
+};
+
+/** Câu trích nguyên văn VB-11 (tr. 4) dùng trên trang chủ. */
+export const CSGT_HCM_QUOTE = "nếu bạn nhìn vào kính chiếu hậu và thấy tài xế thì tài xế cũng sẽ thấy bạn, còn ngoài khu vực đó sẽ được gọi là điểm mù.";
+
 export const LOUGHBOROUGH_SOURCE: Source = {
   name: "Summerskill, Marshall – Understanding direct and indirect driver vision from heavy goods vehicles (Đại học Loughborough, Anh, 2016)",
   note: "Nghiên cứu do Giao thông London (TfL) đặt hàng: chiều cao cabin là yếu tố chính quyết định độ lớn vùng mù; xe công trình có vùng khuất phía trước lớn nhất.",
@@ -395,4 +409,4 @@ export const LOUGHBOROUGH_SOURCE: Source = {
 };
 
 /** Nguồn của trang chuyên đề. */
-export const TOPIC_SOURCES: readonly Source[] = [LAW36_SOURCE, ND151_SOURCE, CSGT_SOURCE, LOUGHBOROUGH_SOURCE];
+export const TOPIC_SOURCES: readonly Source[] = [LAW36_SOURCE, ND151_SOURCE, CSGT_HCM_SOURCE, CSGT_SOURCE, LOUGHBOROUGH_SOURCE];

@@ -6,7 +6,7 @@ import { ArrowRight, CircleCheck } from "lucide-react";
 import { BIG_VEHICLE_IDS, type BigVehicleId } from "@/game/logic/bigVehicles";
 import { VehicleDiagram } from "@/game/components/VehicleDiagram";
 import { VehicleIcon } from "@/game/components/VehicleIcon";
-import { storyPath, VEHICLE_CONTENT } from "@/content/vehicleBlindSpots";
+import { CSGT_HCM_QUOTE, CSGT_HCM_SOURCE, storyPath, VEHICLE_CONTENT } from "@/content/vehicleBlindSpots";
 import { LinkButton } from "./ui";
 
 interface Props {
@@ -96,9 +96,16 @@ export function BlindSpotExplorer({ theme = "light", showLink = true }: Props) {
               </li>
             ))}
           </ul>
-          <p className={`mt-5 rounded-2xl border p-4 text-lg font-bold ${dark ? "border-white/20 bg-white/5" : "border-line bg-cream"}`}>
-            “Nếu bạn không nhìn thấy tài xế qua gương, tài xế cũng không nhìn thấy bạn.”
-          </p>
+          {/* Trích NGUYÊN VĂN khuyến cáo của Phòng CSGT Công an TP.HCM (kho căn cứ VB-11, tr. 4) */}
+          <figure className={`mt-5 rounded-2xl border p-4 ${dark ? "border-white/20 bg-white/5" : "border-line bg-cream"}`}>
+            <blockquote className="text-lg font-bold">“…{CSGT_HCM_QUOTE}”</blockquote>
+            <figcaption className={`mt-2 text-sm ${dark ? "text-white/70" : "text-muted"}`}>
+              Phòng CSGT Công an TP.HCM –{" "}
+              <a href={CSGT_HCM_SOURCE.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+                khuyến cáo về điểm mù xe tải, xe container
+              </a>
+            </figcaption>
+          </figure>
           {showLink && (
             <div className="mt-6 flex flex-wrap gap-3">
               <LinkButton to={storyPath(id)} size="lg">
