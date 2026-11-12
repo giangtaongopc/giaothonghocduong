@@ -227,7 +227,15 @@
 }
 .badge3d-face {
   transform: translateZ(calc(var(--thick, 0px) / 2));
+  /* bóng + hào quang đặt trên TỪNG MẶT khiên (mặt phẳng, nội dung không đổi khi xoay → trình duyệt vẽ một lần rồi chỉ xoay
+     ảnh đã vẽ). Trước đây đặt ở lớp ngoài .badge3d-float bao cả khối đang xoay → mỗi khung hình phải vẽ lại cả khiên + bóng,
+     kéo / bấm bị khựng (đo 12/11/2026: thời gian vẽ giảm ~2 lần khi bỏ bóng ở lớp ngoài). */
+  filter: var(--badge-shadow, none);
 }
+.badge3d {
+  --badge-shadow: drop-shadow(0 14px 14px rgb(0 0 0 / 0.28)) drop-shadow(0 0 18px color-mix(in srgb, var(--glow) 70%, transparent));
+}
+
 .badge3d-back {
   transform: rotateY(180deg) translateZ(calc(var(--thick, 0px) / 2));
 }
@@ -236,8 +244,8 @@
   position: absolute;
 }
 /* chưa mở khoá: mặt khiên mờ xám, phần màu dâng lên theo tiến độ */
-.badge3d-locked .badge3d-float {
-  filter: drop-shadow(0 10px 10px rgb(0 0 0 / 0.2));
+.badge3d-locked {
+  --badge-shadow: drop-shadow(0 10px 10px rgb(0 0 0 / 0.2));
 }
 .badge3d-dim {
   filter: grayscale(1) brightness(0.72) contrast(0.85);
@@ -323,7 +331,6 @@
   /* bóng đặt ở lớp ngoài: filter trên lớp đang xoay sẽ ép phẳng 3D (mất mặt sau, mặt trước bị lộn gương); lớp này bị ép
      phẳng nên tự đặt phối cảnh cho các lớp xoay bên trong */
   perspective: 900px;
-  filter: drop-shadow(0 14px 14px rgb(0 0 0 / 0.28)) drop-shadow(0 0 18px color-mix(in srgb, var(--glow) 70%, transparent));
 }
 .badge3d-glow {
   position: absolute;

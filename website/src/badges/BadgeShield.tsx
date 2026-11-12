@@ -561,9 +561,18 @@ export function BadgeShield({
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const ids = Object.fromEntries(["rim", "body", "shine", "medal", "ribbon", "sweep", "clip"].map((k) => [k, `bd${uid}${k}`]));
-  // bấm vào huy hiệu → đổi key → chạy lại hiệu ứng xoay + vệt sáng
-  const [play, setPlay] = useState(0);
-  const { host, layer, handlers } = useDragSpin(() => (onSelect ? onSelect() : setPlay((p) => p + 1)));
+  // bấm vào huy hiệu → chạy lại hiệu ứng xoay + vệt sáng: khởi động lại các animation CSS sẵn có (Web Animations API) thay vì
+  // đổi key dựng lại cả khiên (~100 dải viền + 2 mặt SVG) – dựng lại làm khựng ngay lúc thả chuột
+  const floatRef = useRef<HTMLSpanElement>(null);
+  const replay = useCallback(() => {
+    const root = floatRef.current;
+    if (!root) return;
+    for (const a of root.getAnimations({ subtree: true })) {
+      a.cancel();
+      a.play();
+    }
+  }, []);
+  const { host, layer, handlers } = useDragSpin(() => (onSelect ? onSelect() : replay()));
   // font tải xong → vẽ lại để đo bề rộng chữ đúng font thật
   const [, setFontReady] = useState(0);
   useEffect(() => {
@@ -583,7 +592,7 @@ export function BadgeShield({
   const k = size / 240;
   const edge = useMemo(
     () =>
-      outline(size >= 150 ? 96 : 56).map((e) => ({
+      outline(size >= 150 ? 48 : 32).map((e) => ({
         ...e,
         tone: mixHex(mixHex(ec.light, ec.base, 0.35), ec.dark, Math.min(0.9, Math.max(0.05, 0.5 - (e.nx * -0.45 + e.ny * -0.9) * 0.5))),
       })),
@@ -605,7 +614,7 @@ export function BadgeShield({
       {!locked && !quiet && <span className="badge3d-glow" aria-hidden />}
       <span className="badge3d-floor" aria-hidden />
       {unlock && <span className="badge3d-burst" style={{ color: c.glow }} aria-hidden />}
-      <span key={play} className="badge3d-float absolute inset-0">
+      <span ref={floatRef} className="badge3d-float absolute inset-0">
         <span ref={layer} className="badge3d-user absolute inset-0">
           <span className="badge3d-card absolute inset-0">
             {edge.map((e, i) => (
