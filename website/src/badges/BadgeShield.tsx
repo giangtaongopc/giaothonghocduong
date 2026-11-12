@@ -428,53 +428,28 @@ function Defs({ c, ids }: { c: BadgeColors; ids: Record<string, string> }) {
   );
 }
 
-/** Kéo để xoay tự do (chuột / ngón tay, mọi hướng, 360°): buông tay khiên trôi theo đà rồi chậm dần; để yên ~2,5 giây thì từ
- *  từ quay về mặt trước và lơ lửng lại. Ghi thẳng transform vào lớp xoay (không render lại React mỗi khung hình). Bấm (không
- *  kéo) → chạy lại hiệu ứng mở đầu. Phím mũi tên: xoay 30°. */
+/** Kéo để xoay tự do (chuột / ngón tay, mọi hướng, 360°): khiên xoay ĐÚNG theo tay, thả ra thì ĐỨNG YÊN ở góc đó (không trôi
+ *  theo đà, không tự quay về – người dùng 12/11/2026: "nó tự động xoay"). Bấm (không kéo) → về mặt trước + chạy lại hiệu ứng
+ *  mở đầu. Phím mũi tên: xoay 30°. Ghi thẳng transform vào lớp xoay (không render lại React mỗi khung hình). */
 function useDragSpin(onTap: () => void) {
   const host = useRef<HTMLButtonElement>(null);
   const layer = useRef<HTMLSpanElement>(null);
-  const s = useRef({ rx: 0, ry: 0, vx: 0, vy: 0, down: false, moved: 0, lx: 0, ly: 0, idleAt: 0, raf: 0 });
+  const s = useRef({ rx: 0, ry: 0, down: false, moved: 0, lx: 0, ly: 0 });
 
   const apply = useCallback(() => {
     const v = s.current;
     if (layer.current) layer.current.style.transform = `rotateX(${v.rx}deg) rotateY(${v.ry}deg)`;
   }, []);
-  const tick = useCallback(() => {
-    const v = s.current;
-    v.raf = 0;
-    if (v.down) return;
-    if (Math.abs(v.vx) + Math.abs(v.vy) > 0.05) {
-      // trôi theo đà
-      v.rx += v.vx;
-      v.ry += v.vy;
-      v.vx *= 0.94;
-      v.vy *= 0.94;
-      v.idleAt = performance.now();
-    } else if (performance.now() - v.idleAt > 2500) {
-      // để yên → quay về mặt trước gần nhất (bội số của 360°)
-      const tx = Math.round(v.rx / 360) * 360;
-      const ty = Math.round(v.ry / 360) * 360;
-      v.rx += (tx - v.rx) * 0.08;
-      v.ry += (ty - v.ry) * 0.08;
-      if (Math.abs(tx - v.rx) + Math.abs(ty - v.ry) < 0.3) {
-        v.rx = 0;
-        v.ry = 0;
-        apply();
-        host.current?.classList.remove("is-drag");
-        return;
-      }
+  // đang chạy hiệu ứng mở đầu (xoay 3 trục) mà em bắt đầu kéo → cho hiệu ứng tới đích ngay, không xoay chồng lên tay kéo
+  const settleIntro = useCallback(() => {
+    for (const a of host.current?.getAnimations({ subtree: true }) ?? []) {
+      const name = (a as CSSAnimation).animationName;
+      if ((name === "badge3d-spin" || name === "badge3d-fade" || name === "badge3d-unlock") && a.playState === "running") a.finish();
     }
-    apply();
-    v.raf = requestAnimationFrame(tick);
-  }, [apply]);
-  const run = useCallback(() => {
-    if (!s.current.raf) s.current.raf = requestAnimationFrame(tick);
-  }, [tick]);
-  useEffect(() => () => cancelAnimationFrame(s.current.raf), []);
+  }, []);
 
   const reset = useCallback(() => {
-    Object.assign(s.current, { rx: 0, ry: 0, vx: 0, vy: 0 });
+    Object.assign(s.current, { rx: 0, ry: 0 });
     apply();
     host.current?.classList.remove("is-drag");
   }, [apply]);
@@ -482,10 +457,8 @@ function useDragSpin(onTap: () => void) {
   const handlers = {
     onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
       if (e.button !== 0) return;
-      const v = s.current;
-      Object.assign(v, { down: true, moved: 0, lx: e.clientX, ly: e.clientY, vx: 0, vy: 0 });
+      Object.assign(s.current, { down: true, moved: 0, lx: e.clientX, ly: e.clientY });
       e.currentTarget.setPointerCapture(e.pointerId);
-      host.current?.classList.add("is-drag");
     },
     onPointerMove: (e: React.PointerEvent<HTMLButtonElement>) => {
       const v = s.current;
@@ -495,19 +468,18 @@ function useDragSpin(onTap: () => void) {
       v.lx = e.clientX;
       v.ly = e.clientY;
       v.moved += Math.abs(dx) + Math.abs(dy);
+      if (v.moved <= 6) return; // còn trong ngưỡng "bấm" – chưa xoay
+      if (!host.current?.classList.contains("is-drag")) {
+        settleIntro();
+        host.current?.classList.add("is-drag");
+      }
       // kéo ngang → quay quanh trục dọc; kéo dọc → lật quanh trục ngang (kéo xuống: mép trên ngả về phía em)
       v.ry += dx * 0.6;
       v.rx -= dy * 0.6;
-      v.vx = v.vx * 0.5 + -dy * 0.6 * 0.5;
-      v.vy = v.vy * 0.5 + dx * 0.6 * 0.5;
       apply();
     },
     onPointerUp: () => {
-      const v = s.current;
-      if (!v.down) return;
-      v.down = false;
-      v.idleAt = performance.now();
-      run();
+      s.current.down = false;
     },
     onClick: () => {
       if (s.current.moved > 6) return; // vừa kéo xoay – không tính là bấm
@@ -518,13 +490,11 @@ function useDragSpin(onTap: () => void) {
       const d = { ArrowLeft: [0, -30], ArrowRight: [0, 30], ArrowUp: [30, 0], ArrowDown: [-30, 0] }[e.key];
       if (!d) return;
       e.preventDefault();
-      const v = s.current;
-      v.rx += d[0];
-      v.ry += d[1];
-      v.idleAt = performance.now();
+      settleIntro();
       host.current?.classList.add("is-drag");
+      s.current.rx += d[0];
+      s.current.ry += d[1];
       apply();
-      run();
     },
   };
   return { host, layer, handlers };
@@ -567,10 +537,12 @@ export function BadgeShield({
   const replay = useCallback(() => {
     const root = floatRef.current;
     if (!root) return;
-    for (const a of root.getAnimations({ subtree: true })) {
-      a.cancel();
-      a.play();
-    }
+    // tắt rồi bật lại thuộc tính animation (CSS vẫn điều khiển – vd. dừng lơ lửng khi kéo); không gọi play()/cancel() của Web
+    // Animations vì sau đó trình duyệt bỏ qua animation-play-state của CSS
+    const els = [root, ...root.querySelectorAll<HTMLElement | SVGElement>(".badge3d-card, .badge3d-sweep")];
+    for (const el of els) el.style.animation = "none";
+    void root.offsetWidth;
+    for (const el of els) el.style.animation = "";
   }, []);
   const { host, layer, handlers } = useDragSpin(() => (onSelect ? onSelect() : replay()));
   // font tải xong → vẽ lại để đo bề rộng chữ đúng font thật
