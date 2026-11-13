@@ -1,4 +1,4 @@
-// Căn cứ của một ý trong chế độ "Con đường đến trường": bấm để xem NGUYÊN VĂN (Luật 36, Luật Đường bộ, Luật Đường sắt,
+// Căn cứ của một ý trong chế độ "Con đường đến trường": bấm để xem NGUYÊN VĂN (Luật 36, Luật Đường bộ, Luật Đường sắt, Luật GT đường thủy nội địa,
 // ý nghĩa biển QCVN 41).
 import { Scale } from "lucide-react";
 import { LAW36 } from "@/content/law36";

@@ -11,10 +11,11 @@ const FILE: Record<OtherLawDoc, string> = {
   LUAT35: fileURLToPath(new URL("../../../Doc/35_2024_QH15_588811.docx", import.meta.url)),
   LUAT118: fileURLToPath(new URL("../../../Doc/118_2025_QH15_682798.docx", import.meta.url)),
   LUAT95: fileURLToPath(new URL("../../../Doc/95_2025_QH15_622480.docx", import.meta.url)),
+  LUAT_THUY: fileURLToPath(new URL("../../../Doc/56_VBHN-VPQH_698684.docx", import.meta.url)),
 };
 
-/** Bỏ ngoặc kép mở của đoạn văn bản được thay thế (“Điều 8. …) để so khớp đầu đoạn. */
-const unquote = (p: string) => p.replace(/^[“"]/, "");
+/** Bỏ ngoặc kép mở của đoạn văn bản được thay thế (“Điều 8. …) và số chú thích [n] của văn bản hợp nhất để so khớp. */
+const unquote = (p: string) => p.replace(/^[“"]/, "").replace(/\[\d+\]/g, "");
 
 describe.skipIf(!Object.values(FILE).every(existsSync))("trích đoạn Luật Đường bộ, Luật Đường sắt", () => {
   const paras = Object.fromEntries(Object.entries(FILE).map(([k, f]) => [k, existsSync(f) ? lawParagraphs(f).map(unquote) : []])) as Record<

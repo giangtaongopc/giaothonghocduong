@@ -1,6 +1,6 @@
 // Chế độ "Con đường đến trường": 13 trạm = 13 loại đường / đoạn đường học sinh hay đi qua. Mỗi trạm có 3 phần:
 //  1. Nhận diện – đường này trông thế nào (lời giản dị; định nghĩa pháp lý thì trích nguyên văn Luật Đường bộ).
-//  2. Đi an toàn – mỗi ý gắn căn cứ (Luật 36 / Luật Đường bộ / Luật Đường sắt / QCVN 41) hiển thị NGUYÊN VĂN; ý nào không có
+//  2. Đi an toàn – mỗi ý gắn căn cứ (Luật 36 / Luật Đường bộ / Luật Đường sắt / Luật GT đường thủy nội địa / QCVN 41) hiển thị NGUYÊN VĂN; ý nào không có
 //     điều luật trực tiếp thì ghi rõ là lời khuyên, không gắn căn cứ.
 //  3. Ghép biển – cảnh 2D + 2–3 biển gần giống, chỉ MỘT biển đúng theo ý nghĩa ghi trong QCVN 41.
 //     Mức dễ: các biển nhiễu cùng hình dạng với biển đúng (chỉ cần nhìn hình vẽ bên trong).
@@ -559,7 +559,18 @@ export const STATIONS: readonly Station[] = [
     name: "Bến phà, bến đò",
     emoji: "⛴️",
     short: "Qua sông: xếp hàng, xuống xe, lên xuống theo hướng dẫn.",
-    recognize: [{ text: "Nơi người và xe lên phà để sang sông; có cầu dẫn, người hướng dẫn." }, { text: "Mặt nước sâu, phà có thể chòng chành khi sóng to." }],
+    recognize: [
+      { text: "Nơi người và xe lên phà, lên đò để sang sông; có cầu dẫn, người hướng dẫn." },
+      {
+        text: "Bến đò chở khách từ bờ này sang bờ kia có tên trong luật là bến khách ngang sông – một loại bến thủy nội địa.",
+        basis: [{ other: "LTND_D13_K2" }],
+      },
+      {
+        text: "Mỗi chiếc đò, chiếc phà được chở một số người tối đa (sức chở người). Chỉ người lái, thuyền viên và em bé dưới một tuổi không tính vào số đó – em là học sinh thì em được tính là một người.",
+        basis: [{ other: "LTND_D3_K15" }],
+      },
+      { text: "Mặt nước sâu, đò có thể chòng chành khi sóng to hoặc khi người trên đò đứng dậy, dồn về một bên." },
+    ],
     safe: [
       { text: "Đến bến phà: xếp hàng theo quy định, không làm cản trở giao thông.", basis: [{ law36: "D23_K1" }] },
       {
@@ -567,9 +578,25 @@ export const STATIONS: readonly Station[] = [
         basis: [{ law36: "D23_K3_A" }],
       },
       { text: "Khi lên bến: người đi bộ lên trước, xe lên sau, theo hướng dẫn của người điều khiển giao thông.", basis: [{ law36: "D23_K3_B" }] },
+      {
+        text: "Trên đò, trên phà: làm đúng theo hướng dẫn của người lái đò, thuyền trưởng – lên, xuống, ngồi chỗ nào, để xe ở đâu.",
+        basis: [{ other: "LTND_D79_K3" }, { other: "LTND_D83_K2_C" }, { other: "LTND_D79_K2_B" }],
+      },
+      {
+        text: "Đò chở người phải có đủ áo phao hoặc dụng cụ cứu sinh cho số người được chở, và không được chở quá số người cho phép. Thấy đò đã đông kín người hoặc không có áo phao: đừng lên, chờ chuyến sau.",
+        basis: [{ other: "LTND_D24_K3_A" }, { other: "LTND_D79_K2_A" }, { other: "LTND_D8_K7" }, { other: "LTND_D79_K2_D" }],
+      },
+      {
+        text: "Đò chỉ được rời bến khi mọi người đã ngồi ổn định, xe đạp, xe máy đã xếp gọn: dắt xe lên đò thì để xe đúng chỗ người lái chỉ, rồi ngồi xuống.",
+        basis: [{ other: "LTND_D79_K2_C" }],
+      },
+      {
+        text: "Có giông, bão: đò không được rời bến. Em đừng nài người lái chở đi cho kịp giờ học – chờ trời yên hoặc báo thầy cô, bố mẹ.",
+        basis: [{ other: "LTND_D78_K3_D" }],
+      },
+      { text: "Mặc áo phao và cài chặt khóa trong suốt chuyến đi, kể cả khi em biết bơi." },
+      { text: "Ngồi yên giữa đò, không đứng dậy, không đùa nghịch, không ngồi lên mép đò, không thò tay chân xuống nước." },
     ],
-    pending:
-      "Quy định an toàn khi ở trên đò, trên phà (áo phao, số người được chở…) thuộc Luật Giao thông đường thuỷ nội địa. Tệp đang có là bản gốc năm 2004 – chờ văn bản hợp nhất mới nhất để trích đúng quy định còn hiệu lực.",
     questions: [
       {
         id: "ben-pha",
