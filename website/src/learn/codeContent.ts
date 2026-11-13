@@ -12,6 +12,7 @@ import { BICYCLE_PARTS_FOR_SEED } from "@/explode/seedParts";
 import { ROUTES, STATIONS } from "@/route/stations";
 import { BACKDROPS, PROPS, ROADS } from "@/route/scene";
 import { QCVN41, type SignCode } from "@/signs/qcvn41";
+import { QCVN39, type WaterSignCode } from "@/signs/qcvn39";
 import type { LearnItem, LearnRef } from "./types";
 
 export function codeItems(): LearnItem[] {
@@ -55,6 +56,11 @@ export function codeRefs(): LearnRef[] {
   add(
     "sign",
     (Object.keys(QCVN41) as SignCode[]).map((c) => [c, QCVN41[c].name]),
+  );
+  // báo hiệu đường thủy (QCVN 39:2020) – cùng loại mã "sign", mã không trùng biển đường bộ
+  add(
+    "sign",
+    (Object.keys(QCVN39) as WaterSignCode[]).map((c) => [c, `Đường thủy – ${QCVN39[c].name}`]),
   );
   add(
     "law36",

@@ -11,6 +11,7 @@ import { GROUPS, ROAD_VEHICLES, SIGN_RULES, type RoadVehicle, type RoadVehicleId
 import { supabase } from "@/lib/supabase";
 import { BACKDROPS, PROPS, ROADS, type SceneArt } from "@/route/scene";
 import { ROUTES, STATIONS, type BasisRef, type SignQuestion, type Station, type Tip } from "@/route/stations";
+import { isAnySign, type AnySign } from "@/signs/anySign";
 import { QCVN41, type SignCode } from "@/signs/qcvn41";
 import type { LearnItem } from "./types";
 
@@ -54,13 +55,15 @@ const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const isSign = (v: unknown): v is SignCode => typeof v === "string" && v in QCVN41;
 const isLaw = (v: unknown): v is LawKey => typeof v === "string" && v in LAW36;
 const signs = (v: unknown): SignCode[] => arr(v).filter(isSign);
+/** Biển của câu ghép biển (đường bộ QCVN 41 hoặc đường thủy QCVN 39). */
+const anySigns = (v: unknown): AnySign[] => arr(v).filter(isAnySign);
 
 function basis(v: unknown): BasisRef[] {
   return arr(v).flatMap((b): BasisRef[] => {
     const o = (b ?? {}) as Obj;
     if (isLaw(o.law36)) return [{ law36: o.law36 }];
     if (typeof o.other === "string" && o.other in OTHER_LAWS) return [{ other: o.other as keyof typeof OTHER_LAWS }];
-    if (isSign(o.sign)) return [{ sign: o.sign }];
+    if (isAnySign(o.sign)) return [{ sign: o.sign }];
     return [];
   });
 }
@@ -76,9 +79,9 @@ function tips(v: unknown): Tip[] {
 function question(it: LearnItem): SignQuestion | null {
   const d = it.data;
   const art = (d.art ?? {}) as Obj;
-  if (!isSign(d.answer) || !(str(art.backdrop) in BACKDROPS) || !(str(art.road) in ROADS)) return null;
-  const easy = signs(d.easy).filter((s) => s !== d.answer);
-  const hard = signs(d.hard).filter((s) => s !== d.answer);
+  if (!isAnySign(d.answer) || !(str(art.backdrop) in BACKDROPS) || !(str(art.road) in ROADS)) return null;
+  const easy = anySigns(d.easy).filter((s) => s !== d.answer);
+  const hard = anySigns(d.hard).filter((s) => s !== d.answer);
   if (easy.length < 1 || hard.length < 1) return null;
   const props = arr(art.props).filter((p): p is keyof typeof PROPS => typeof p === "string" && p in PROPS);
   const sceneArt = { backdrop: art.backdrop, road: art.road, ...(props.length ? { props } : {}), ...(art.rain === true ? { rain: true } : {}) } as SceneArt;

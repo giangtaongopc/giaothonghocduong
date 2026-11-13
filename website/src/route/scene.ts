@@ -22,6 +22,7 @@ export const ROADS = {
   "doc-len": "Lên dốc",
   cau: "Qua cầu hẹp",
   ngam: "Đường ngầm qua suối",
+  "mat-song": "Mặt sông (nhìn từ trên đò)",
 } as const;
 export type RoadShape = keyof typeof ROADS;
 
@@ -50,6 +51,7 @@ export const PROPS = {
   "lu-quet": "Lũ quét",
   "truong-hoc": "Trường học",
   "vach-dung": "Vạch dừng",
+  "ben-do": "Bến đò bên bờ sông",
 } as const;
 export type Prop = keyof typeof PROPS;
 

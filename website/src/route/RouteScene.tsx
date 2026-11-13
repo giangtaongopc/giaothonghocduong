@@ -4,7 +4,7 @@
 // Hình vẽ minh hoạ – không theo tỉ lệ thật, không phải sơ đồ kỹ thuật.
 import { useId, type ReactNode } from "react";
 import { SignIcon } from "@/signs/SignIcon";
-import type { SignCode } from "@/signs/qcvn41";
+import type { AnySign } from "@/signs/anySign";
 import type { Prop, SceneArt } from "./scene";
 
 const W = 800;
@@ -35,6 +35,9 @@ function geometry(art: SceneArt): Geo {
       return { half: () => 3, center: (z) => (z > 30 ? -0.01 * (z - 30) ** 2 : 0), elev: (z) => (z > 7 ? -0.16 * (z - 7) : 0) };
     case "cau":
       return { half: (z) => (z > 11 && z < 26 ? 1.9 : 3), center: () => 0, elev: () => 0 };
+    case "mat-song":
+      // mặt sông rộng 12 m, cột biển trên bờ phải
+      return { half: () => 6, center: () => 0, elev: () => 0 };
     case "ngam":
       // đường trũng xuống chỗ suối (z 10…16)
       return { half: () => 3, center: () => 0, elev: (z) => -0.7 * Math.sin(Math.PI * ramp(z, 10, 16)) };
@@ -344,7 +347,7 @@ interface Sprite {
   node: ReactNode;
 }
 
-export function RouteScene({ art, sign, label }: { art: SceneArt; sign?: SignCode | null; label: string }) {
+export function RouteScene({ art, sign, label }: { art: SceneArt; sign?: AnySign | null; label: string }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const g = geometry(art);
   const props = new Set<Prop>(art.props ?? []);
@@ -380,7 +383,10 @@ export function RouteScene({ art, sign, label }: { art: SceneArt; sign?: SignCod
   const zEnd = art.backdrop === "song" ? 22 : ZF; // đường dẫn xuống bến dừng ở mép nước
   const left = ZS.filter((z) => z <= zEnd).map((z) => edge(-1, z));
   const right = ZS.filter((z) => z <= zEnd).map((z) => edge(1, z));
-  const roadPoly = <polygon points={pts([...left, ...right.slice().reverse()])} fill={C.road} stroke={INK} strokeWidth={2} strokeLinejoin="round" />;
+  const river = art.road === "mat-song";
+  const roadPoly = (
+    <polygon points={pts([...left, ...right.slice().reverse()])} fill={river ? C.water : C.road} stroke={INK} strokeWidth={2} strokeLinejoin="round" />
+  );
   const roadBits: ReactNode[] = [];
   // vỉa hè (phố)
   if (sidewalk) {
@@ -392,6 +398,7 @@ export function RouteScene({ art, sign, label }: { art: SceneArt; sign?: SignCod
   }
   // vạch tim đường (nét đứt), vạch mép
   for (let z = 4.2; z < Math.min(70, zEnd - 1.5); z += 3.2) {
+    if (river) break;
     if (art.road === "cau" && z > 11 && z < 26) continue;
     const a1 = R(-0.08, z);
     const a2 = R(0.08, z);
@@ -400,9 +407,32 @@ export function RouteScene({ art, sign, label }: { art: SceneArt; sign?: SignCod
     roadBits.push(<polygon key={`d${z}`} points={pts([a1, a2, b2, b1])} fill={art.backdrop === "pho" ? C.line : C.yellowLine} opacity={0.95} />);
   }
   for (const side of [-1, 1] as const) {
+    if (river) break;
     const a = ZS.filter((z) => z < Math.min(80, zEnd)).map((z) => edge(side, z, -0.25));
     const b = ZS.filter((z) => z < Math.min(80, zEnd)).map((z) => edge(side, z, -0.15));
     roadBits.push(<polygon key={`e${side}`} points={pts([...a, ...b.slice().reverse()])} fill={C.line} opacity={0.85} />);
+  }
+
+  // mặt sông: gợn sóng trắng ngắn, thưa dần về phía xa
+  if (river) {
+    const rr = mulberry(41);
+    for (let k = 0; k < 46; k++) {
+      const z = 5 + rr() * 40;
+      const X = (rr() * 2 - 1) * (g.half(z) - 0.8);
+      const p = R(X, z);
+      const w = 0.9 * p.s;
+      roadBits.push(
+        <path
+          key={`rip${k}`}
+          d={`M${p.x - w},${p.y} q${w / 2},${-w / 4} ${w},0 t${w},0`}
+          fill="none"
+          stroke="#FFFFFF"
+          strokeWidth={Math.max(1, 0.06 * p.s)}
+          opacity={0.75}
+          className="rs-noink"
+        />,
+      );
+    }
   }
 
   // ── Nền ──
@@ -712,6 +742,35 @@ export function RouteScene({ art, sign, label }: { art: SceneArt; sign?: SignCod
     add(19, at(R(-1.8, 19), "guide", <Adult vest />));
     add(17.5, at(R(-2.6, 17.5), "gk", <Child />));
   }
+  if (props.has("ben-do")) {
+    // cầu bến gỗ nhô ra từ bờ phải + chiếc đò đang cập bến, người mặc áo phao
+    const zb = 17;
+    const x0 = g.half(zb);
+    const deck = [R(x0 + 0.6, zb - 1.2, 0.35), R(x0 - 2.6, zb - 1.2, 0.35), R(x0 - 2.6, zb + 1.2, 0.35), R(x0 + 0.6, zb + 1.2, 0.35)];
+    roadBits.push(<polygon key="jetty" points={pts(deck)} fill="#B07A45" />);
+    for (const dz of [-1.1, 1.1]) {
+      const top = R(x0 - 2.5, zb + dz, 0.35);
+      const bot = R(x0 - 2.5, zb + dz, -0.4);
+      roadBits.push(<line key={`jp${dz}`} x1={top.x} y1={top.y} x2={bot.x} y2={bot.y} stroke="#7A5230" strokeWidth={0.15 * top.s} />);
+    }
+    const zd = 19;
+    const c0 = R(x0 - 5, zd);
+    const L = 2.2 * c0.s;
+    roadBits.push(
+      <g key="do" transform={`translate(${c0.x},${c0.y})`}>
+        <path
+          d={`M${-L},${-0.25 * c0.s} L${L},${-0.25 * c0.s} Q${L * 0.85},${0.2 * c0.s} ${L * 0.6},${0.25 * c0.s} L${-L * 0.6},${0.25 * c0.s} Q${-L * 0.85},${0.2 * c0.s} ${-L},${-0.25 * c0.s} Z`}
+          fill="#8B5A2B"
+        />
+        {[-0.9, -0.3, 0.3, 0.9].map((k, i) => (
+          <g key={i} transform={`translate(${k * c0.s},${-0.3 * c0.s})`}>
+            <rect x={-0.17 * c0.s} y={-0.55 * c0.s} width={0.34 * c0.s} height={0.5 * c0.s} rx={0.08 * c0.s} fill="#FF8A1F" />
+            <circle cx={0} cy={-0.7 * c0.s} r={0.14 * c0.s} fill="#F2C9A0" />
+          </g>
+        ))}
+      </g>,
+    );
+  }
   if (props.has("da-lo")) {
     for (let i = 0; i < 10; i++) {
       const z = 9 + i * 1.6;
@@ -921,6 +980,13 @@ export function RouteScene({ art, sign, label }: { art: SceneArt; sign?: SignCod
           {roadPoly}
           {roadBits}
           {sprites.map((s) => s.node)}
+          {river && (
+            // mũi đò em đang ngồi (tiền cảnh)
+            <path
+              d={`M${W / 2 - 150},${H + 4} Q${W / 2 - 60},${H - 70} ${W / 2},${H - 92} Q${W / 2 + 60},${H - 70} ${W / 2 + 150},${H + 4} Z`}
+              fill="#8B5A2B"
+            />
+          )}
         </g>
         <rect width={W} height={H} filter={`url(#paper${uid})`} pointerEvents="none" />
         {art.rain && (

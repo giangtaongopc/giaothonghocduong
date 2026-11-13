@@ -3,8 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { LAW36 } from "@/content/law36";
 import { OTHER_LAWS } from "@/content/otherLaws";
-import { SHAPE_OF } from "@/signs/draw";
-import { QCVN41 } from "@/signs/qcvn41";
+import { isAnySign, isRoadSign, signInfo } from "@/signs/anySign";
 import { ROUTES, STATIONS } from "./stations";
 
 /** Biển "anh em": cùng số hiệu gốc (W.216a / W.216b, I.424a / I.424c…) hoặc cùng hình vẽ khác nhóm đã biết. */
@@ -23,13 +22,21 @@ describe("Con đường đến trường – dữ liệu trạm", () => {
           expect(set.length).toBe(2);
           expect(set).not.toContain(q.answer);
           expect(new Set(set).size).toBe(2);
-          for (const c of set) expect(QCVN41[c], c).toBeDefined();
+          for (const c of set) expect(isAnySign(c), c).toBe(true);
+          // không trộn biển đường bộ (QCVN 41) với báo hiệu đường thủy (QCVN 39) trong một câu
+          for (const c of set) expect(isRoadSign(c), `${c} cùng bộ quy chuẩn với ${q.answer}`).toBe(isRoadSign(q.answer));
         }
         // Dễ: cùng hình dạng (trừ biển bát giác R.122 – không có biển nào khác cùng hình)
-        if (SHAPE_OF[q.answer] !== "octagon") for (const c of q.easy) expect(SHAPE_OF[c], `${c} (dễ)`).toBe(SHAPE_OF[q.answer]);
+        const A = signInfo(q.answer);
+        if (A.shape !== "octagon") for (const c of q.easy) expect(signInfo(c).shape, `${c} (dễ)`).toBe(A.shape);
         // Khó: có biển khác hình dạng, hoặc biển anh em gần giống, hoặc biển cùng nhóm hình vẽ gần nghĩa
-        const mixed = q.hard.some((c) => SHAPE_OF[c] !== SHAPE_OF[q.answer]) || q.hard.some((c) => twin(c, q.answer));
-        expect(mixed || q.hard.every((c) => QCVN41[c].group === QCVN41[q.answer].group), "mức khó").toBe(true);
+        // báo hiệu đường thủy đều hình vuông: khác nhóm (C1 trắng – đỏ / C4 xanh lam) tính là khác hình
+        const water = !isRoadSign(q.answer);
+        const mixed =
+          q.hard.some((c) => signInfo(c).shape !== A.shape) ||
+          q.hard.some((c) => twin(c, q.answer)) ||
+          (water && q.hard.some((c) => signInfo(c).group !== A.group));
+        expect(mixed || q.hard.every((c) => signInfo(c).group === A.group), "mức khó").toBe(true);
         expect(q.prompt.length).toBeLessThan(140);
       });
 
@@ -51,7 +58,7 @@ describe("Con đường đến trường – dữ liệu trạm", () => {
         for (const b of t.basis ?? []) {
           if ("law36" in b) expect(LAW36[b.law36], b.law36).toBeDefined();
           else if ("other" in b) expect(OTHER_LAWS[b.other], b.other).toBeDefined();
-          else expect(QCVN41[b.sign], b.sign).toBeDefined();
+          else expect(isAnySign(b.sign), b.sign).toBe(true);
         }
   });
 

@@ -9,10 +9,10 @@
 
 import type { LawKey } from "@/content/law36";
 import type { OtherLawKey } from "@/content/otherLaws";
-import type { SignCode } from "@/signs/qcvn41";
+import type { AnySign } from "@/signs/anySign";
 import type { SceneArt } from "./scene";
 
-export type BasisRef = { law36: LawKey } | { other: OtherLawKey } | { sign: SignCode };
+export type BasisRef = { law36: LawKey } | { other: OtherLawKey } | { sign: AnySign };
 
 export interface Tip {
   text: string;
@@ -25,11 +25,11 @@ export interface SignQuestion {
   art: SceneArt;
   /** Câu dẫn ngắn, nói rõ ai đọc biển và biển báo điều gì. */
   prompt: string;
-  answer: SignCode;
+  answer: AnySign;
   /** Mức dễ: biển nhiễu cùng hình dạng. */
-  easy: readonly SignCode[];
+  easy: readonly AnySign[];
   /** Mức khó: biển nhiễu khác hình dạng / gần nghĩa. */
-  hard: readonly SignCode[];
+  hard: readonly AnySign[];
   /** Vì sao đúng (lời giản dị – ý nghĩa nguyên văn của biển hiển thị riêng). */
   why: string;
 }
@@ -634,6 +634,33 @@ export const STATIONS: readonly Station[] = [
         easy: ["P.131a", "P.102"],
         hard: ["P.131a", "I.434a"],
         why: "P.130 có HAI vạch chéo đỏ: cấm cả dừng lẫn đỗ. P.131a chỉ có MỘT vạch chéo: cấm đỗ, nhưng vẫn được dừng chốc lát.",
+      },
+      {
+        id: "bao-hieu-ben-khach",
+        art: { backdrop: "lang", road: "mat-song", props: ["ben-do"] },
+        prompt: "Em đang ngồi trên đò giữa sông. Báo hiệu nào trên bờ báo cho tàu thuyền: phía trước có bến khách ngang sông?",
+        answer: "C4.6",
+        easy: ["C4.2", "C4.7"],
+        hard: ["C4.2", "C1.15"],
+        why: "Báo hiệu đường thủy C4.6 nền xanh lam, vẽ con phà màu trắng trên dải nước: tàu thuyền đi qua phải thận trọng. Biển này khác biển W.217 tam giác vàng ở đường bộ.",
+      },
+      {
+        id: "cam-boi-loi",
+        art: { backdrop: "lang", road: "mat-song", props: ["ben-do"] },
+        prompt: "Gần bến đò nước sâu, tàu thuyền qua lại liên tục. Báo hiệu nào cấm mọi hình thức bơi lội?",
+        answer: "C1.15",
+        easy: ["C1.12", "C1.6"],
+        hard: ["C1.12", "C4.6"],
+        why: "C1.15 vẽ người bơi trên sóng nước, có viền và gạch chéo đỏ: cấm bơi lội. Thấy báo hiệu này, em tuyệt đối không xuống tắm, bơi, kể cả khi đi cùng bạn bè.",
+      },
+      {
+        id: "han-che-tao-song",
+        art: { backdrop: "lang", road: "mat-song", props: ["ben-do"] },
+        prompt: "Đò nhỏ đang đón khách ở bến. Báo hiệu nào bắt tàu thuyền chạy qua phải hạn chế tạo sóng?",
+        answer: "C1.6",
+        easy: ["C1.15", "C1.3"],
+        hard: ["C1.4", "C4.7"],
+        why: "C1.6 vẽ hai làn sóng: người lái tàu phải điều khiển để hạn chế tạo sóng, không gây nguy hiểm cho đò nhỏ và người đang lên xuống bến.",
       },
     ],
   },

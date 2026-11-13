@@ -3,7 +3,7 @@
 import { Scale } from "lucide-react";
 import { LAW36 } from "@/content/law36";
 import { OTHER_LAWS } from "@/content/otherLaws";
-import { QCVN41, SIGN_SOURCE, type Qcvn41Sign } from "@/signs/qcvn41";
+import { signInfo } from "@/signs/anySign";
 import type { BasisRef } from "./stations";
 
 function resolve(b: BasisRef): { label: string; text: string } {
@@ -15,8 +15,8 @@ function resolve(b: BasisRef): { label: string; text: string } {
     const l = OTHER_LAWS[b.other];
     return { label: `${l.law} – ${l.article}, ${l.clause}`, text: l.lines.join(" ") };
   }
-  const s: Qcvn41Sign = QCVN41[b.sign];
-  return { label: `${SIGN_SOURCE} – biển số ${s.code} "${s.name}"`, text: s.meaning?.join(" ") ?? s.name };
+  const s = signInfo(b.sign);
+  return { label: `${s.source} – ${s.source.startsWith("QCVN 39") ? "báo hiệu" : "biển"} số ${b.sign} "${s.name}"`, text: s.meaning?.join(" ") ?? s.name };
 }
 
 export function BasisBlock({ basis }: { basis: readonly BasisRef[] }) {

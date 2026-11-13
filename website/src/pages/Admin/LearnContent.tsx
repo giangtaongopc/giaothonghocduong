@@ -27,7 +27,7 @@ import { LEARN_KINDS, type LearnItem, type LearnKind, type LearnRef, type RefKin
 import { RouteScene } from "@/route/RouteScene";
 import type { SceneArt } from "@/route/scene";
 import { SignIcon } from "@/signs/SignIcon";
-import { QCVN41, type SignCode } from "@/signs/qcvn41";
+import { isAnySign } from "@/signs/anySign";
 import { area, errText, Field, field, smallBtn } from "./contest/shared";
 import { AdminHeader } from "./AdminLayout";
 
@@ -482,7 +482,7 @@ function RefSelect({ refs, value, onChange, empty, label }: { refs: LearnRef[]; 
 function SignPick({ refs, value, onChange, label }: { refs: LearnRef[]; value: string; onChange: (v: string) => void; label: string }) {
   return (
     <div className="flex items-center gap-2">
-      <div className="grid size-12 shrink-0 place-items-center">{value in QCVN41 && <SignIcon code={value as SignCode} size={44} />}</div>
+      <div className="grid size-12 shrink-0 place-items-center">{isAnySign(value) && <SignIcon code={value} size={44} />}</div>
       <RefSelect refs={refs} value={value} onChange={onChange} label={label} />
     </div>
   );
@@ -510,7 +510,7 @@ function RefList({
     <div className="grid gap-1">
       {value.map((k, n) => (
         <div key={k} className="flex items-center gap-2 rounded-xl bg-cream px-2 py-1 text-sm">
-          {sign && k in QCVN41 && <SignIcon code={k as SignCode} size={32} />}
+          {sign && isAnySign(k) && <SignIcon code={k} size={32} />}
           <span className="flex-1">
             <b>{k}</b> {name(k)}
           </span>
@@ -1083,7 +1083,7 @@ function RuleFields({
           <SignPick refs={refs.sign.filter((r) => !taken.has(r.key))} value={idPart} onChange={setIdPart} label="Biển" />
         ) : (
           <div className="flex items-center gap-2">
-            {sign in QCVN41 && <SignIcon code={sign as SignCode} size={44} />}
+            {isAnySign(sign) && <SignIcon code={sign} size={44} />}
             <b>{sign}</b> {refs.sign.find((r) => r.key === sign)?.label}
           </div>
         )}

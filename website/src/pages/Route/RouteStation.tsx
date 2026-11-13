@@ -11,7 +11,7 @@ import { RouteScene } from "@/route/RouteScene";
 import { stationArt, useLearn } from "@/learn/store";
 import type { SignQuestion, Tip } from "@/route/stations";
 import { SignIcon } from "@/signs/SignIcon";
-import { QCVN41, type SignCode } from "@/signs/qcvn41";
+import { signInfo, type AnySign } from "@/signs/anySign";
 import NotFound from "@/pages/NotFound";
 
 type Step = "nhan-dien" | "di-an-toan" | "ghep-bien";
@@ -47,16 +47,18 @@ function shuffled<T>(a: readonly T[]): T[] {
   return out;
 }
 
-function Meaning({ code }: { code: SignCode }) {
-  const s = QCVN41[code];
+function Meaning({ code }: { code: AnySign }) {
+  const s = signInfo(code);
+  const water = s.source.startsWith("QCVN 39");
   return (
     <div className="flex gap-3">
       <SignIcon code={code} size={56} className="shrink-0" />
       <div className="text-sm">
         <p className="font-bold">
-          Biển số {s.code} “{s.name}”
+          {water ? "Báo hiệu số" : "Biển số"} {code} “{s.name}”
         </p>
-        {"meaning" in s && s.meaning && <blockquote className="mt-1 border-l-4 border-primary pl-2 italic text-muted">“{s.meaning.join(" ")}”</blockquote>}
+        {water && <p className="text-xs text-muted">Báo hiệu đường thủy nội địa – {s.source}</p>}
+        {s.meaning && <blockquote className="mt-1 border-l-4 border-primary pl-2 italic text-muted">“{s.meaning.join(" ")}”</blockquote>}
       </div>
     </div>
   );
@@ -65,15 +67,15 @@ function Meaning({ code }: { code: SignCode }) {
 function Quiz({ questions, onFinish }: { questions: readonly SignQuestion[]; onFinish: () => void }) {
   const [level, setLevel] = useState<"de" | "kho">("de");
   const [i, setI] = useState(0);
-  const [pick, setPick] = useState<SignCode | null>(null);
+  const [pick, setPick] = useState<AnySign | null>(null);
   /** Biển đang gắn thử lên trụ (chưa chốt). */
-  const [trial, setTrial] = useState<SignCode | null>(null);
+  const [trial, setTrial] = useState<AnySign | null>(null);
   const [right, setRight] = useState(0);
   const [finished, setFinished] = useState(false);
   const q = questions[i];
   const options = useMemo(() => shuffled([q.answer, ...(level === "de" ? q.easy : q.hard)]), [q, level]);
 
-  const choose = (c: SignCode) => {
+  const choose = (c: AnySign) => {
     if (pick) return;
     setPick(c);
     if (c === q.answer) setRight((r) => r + 1);
@@ -160,7 +162,7 @@ function Quiz({ questions, onFinish }: { questions: readonly SignQuestion[]; onF
                   onClick={() => setTrial(c)}
                   aria-pressed={!pick ? c === trial : undefined}
                   disabled={!!pick}
-                  aria-label={pick ? `Biển số ${c} – ${QCVN41[c].name}` : `Phương án biển ${options.indexOf(c) + 1}`}
+                  aria-label={pick ? signInfo(c).label : `Phương án biển ${options.indexOf(c) + 1}`}
                   className={`grid place-items-center gap-1 rounded-2xl border-[3px] p-2 transition hover:-translate-y-0.5 ${state || "border-line bg-white"}`}
                 >
                   <SignIcon code={c} size={140} fluid />
