@@ -63,7 +63,19 @@ if (missing.length || last?.source !== CATCH_ALL || last?.destination !== "/app.
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const template = readFileSync(join(DIST, "index.html"), "utf8");
 if (!template.includes('<div id="root"></div>')) throw new Error('prerender: dist/index.html không có <div id="root"></div> (đã xuất sẵn rồi?)');
-writeFileSync(join(DIST, "app.html"), template);
+// Màn hình chờ lúc tải lần đầu: bản chữ SEO luôn ẩn trên màn hình (vẫn nằm trong HTML – bot không chạy JS đọc mã HTML,
+// không đọc CSS) và thay bằng logo + "Đang tải…" tới khi React dựng xong giao diện (createRoot thay toàn bộ #root);
+// trang không có bản SEO (app.html) cũng hiện màn hình chờ thay cho trang trắng. Trình duyệt TẮT JavaScript thì
+// <noscript> hiện lại bản chữ. Không dùng <script> viết thẳng trong HTML vì CSP chỉ cho script-src 'self'.
+const SPLASH =
+  `<style>.seo-static{display:none}` +
+  `#root:empty,#root:has(>.seo-static){min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#FFFDF5}` +
+  `#root:empty::before,#root:has(>.seo-static)::before{content:"";width:96px;height:96px;border-radius:50%;background:#fff url(/icon-192.png) center/cover;box-shadow:0 6px 20px rgba(31,42,68,.18);animation:gthd-pulse 1.2s ease-in-out infinite}` +
+  `#root:empty::after,#root:has(>.seo-static)::after{content:"Đang tải…";font:600 16px system-ui,sans-serif;color:#1F2A44}` +
+  `@keyframes gthd-pulse{50%{transform:scale(.9);opacity:.75}}@media (prefers-reduced-motion:reduce){#root::before{animation:none}}</style>` +
+  `<noscript><style>.seo-static{display:block}#root:has(>.seo-static){display:block;min-height:0}#root::before,#root::after{content:none!important}</style></noscript>`;
+const templateSplash = template.replace("</head>", `${SPLASH}</head>`);
+writeFileSync(join(DIST, "app.html"), templateSplash);
 
 const STYLE = `<style>.seo-static{max-width:860px;margin:0 auto;padding:24px 16px;font-family:system-ui,sans-serif;line-height:1.6;color:#1F2A44}.seo-static a{color:#1F2A44}.seo-static blockquote{border-left:4px solid #FFC20E;margin:8px 0;padding-left:12px;font-style:italic}</style>`;
 
@@ -75,7 +87,7 @@ function setMeta(html, attr, key, value) {
 
 for (const pg of pages) {
   const url = SITE + pg.path;
-  let html = template.replace(/<title>[^<]*<\/title>/, `<title>${esc(pg.meta.title)}</title>`);
+  let html = templateSplash.replace(/<title>[^<]*<\/title>/, `<title>${esc(pg.meta.title)}</title>`);
   html = setMeta(html, "name", "description", pg.meta.description);
   html = setMeta(html, "property", "og:title", pg.meta.title);
   html = setMeta(html, "property", "og:description", pg.meta.description);
