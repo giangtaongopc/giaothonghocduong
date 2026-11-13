@@ -83,6 +83,44 @@ describe("042 – dữ liệu gốc", () => {
   });
 });
 
+describe("064 – chạy lại dữ liệu gốc khi code đổi", () => {
+  const sql064 = () => readFileSync(`${MIGRATIONS_DIR}064_learn_reseed.sql`, "utf8").replace(/\r\n/g, "\n");
+  const st = () => items.find((i) => i.kind === "route-station" && i.id === "ben-pha")!;
+
+  it("phần seed trong 064 khớp code (sửa code → npm run learn:seed)", () => {
+    const sql = sql064();
+    const a = sql.indexOf("-- SEED:BEGIN\n") + "-- SEED:BEGIN\n".length;
+    expect(sql.slice(a, sql.indexOf("-- SEED:END"))).toBe(seedSql());
+  });
+
+  it("mục chưa sửa theo bản gốc mới, mục mới được thêm, mục đã sửa giữ nguyên", async () => {
+    // Giả lập DB chạy 042 bản cũ: trạm 13 có bản gốc cũ (chưa sửa), thiếu một câu hỏi mới; một trạm khác quản trị đã sửa tay
+    const old = { ...st().data, safe: [], pending: "Còn chờ văn bản" };
+    await db.su("update public.learn_items set data = $1::jsonb, seed = $1::jsonb where kind = 'route-station' and id = 'ben-pha'", [JSON.stringify(old)]);
+    await db.su("delete from public.learn_items where kind = 'route-question' and id = 'ben-pha.cau-dan-hep'");
+    const other = items.find((i) => i.kind === "route-station" && i.id !== "ben-pha")!;
+    await db.su("update public.learn_items set data = jsonb_set(data, '{name}', '\"Tên quản trị sửa\"') where kind = 'route-station' and id = $1", [other.id]);
+
+    const body = sql064();
+    const seed = body.slice(body.indexOf("-- SEED:BEGIN\n") + "-- SEED:BEGIN\n".length, body.indexOf("-- SEED:END"));
+    for (const stmt of seed.split(";\n\n")) await db.su(stmt);
+
+    const get = async (kind: string, id: string) =>
+      (
+        await db.su<{ data: Record<string, unknown>; edited: boolean }>(
+          "select data, seed is distinct from data as edited from public.learn_items where kind = $1 and id = $2",
+          [kind, id],
+        )
+      )[0];
+    expect((await get("route-station", "ben-pha")).data).toEqual(st().data);
+    expect((await get("route-question", "ben-pha.cau-dan-hep"))?.data).toEqual(
+      items.find((i) => i.kind === "route-question" && i.id === "ben-pha.cau-dan-hep")!.data,
+    );
+    const o = await get("route-station", other.id);
+    expect([o.data.name, o.edited]).toEqual(["Tên quản trị sửa", true]);
+  });
+});
+
 describe("042 – quyền", () => {
   it("khách đọc learn_catalog, không đọc thẳng bảng", async () => {
     expect((await catalog()).length).toBeGreaterThan(100);

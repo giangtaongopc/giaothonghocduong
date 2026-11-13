@@ -33,6 +33,18 @@ describe("Con đường đến trường – dữ liệu trạm", () => {
         expect(q.prompt.length).toBeLessThan(140);
       });
 
+  it("mỗi phần 1–8 ý, mỗi ý ≤ 400 ký tự, ≤ 4 căn cứ (giống bộ kiểm learn_check trong database)", () => {
+    for (const s of STATIONS)
+      for (const tips of [s.recognize, s.safe]) {
+        expect(tips.length, s.id).toBeGreaterThanOrEqual(1);
+        expect(tips.length, s.id).toBeLessThanOrEqual(8);
+        for (const t of tips) {
+          expect(t.text.length, t.text).toBeLessThanOrEqual(400);
+          expect((t.basis ?? []).length, t.text).toBeLessThanOrEqual(4);
+        }
+      }
+  });
+
   it("căn cứ trỏ tới đoạn trích có thật", () => {
     for (const s of STATIONS)
       for (const t of [...s.recognize, ...s.safe])
