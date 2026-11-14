@@ -2,9 +2,16 @@
 // migration 042 và trang quản trị). Hình 3D, vị trí, căn cứ của bộ phận vẫn nằm trong code.
 import { CITY_BIKE_EXPLODE, SPORT_BIKE_EXPLODE } from "./bicycleParts";
 import { EBIKE_SCOOTER_EXPLODE } from "./ebikeScooterParts";
+import { E_SCOOTER_EXPLODE } from "./eScooterParts";
 import { MOTORBIKE } from "./vehicles";
 
-export const EXPLODE_VEHICLES = { "xe-dap": "Xe đạp", "xe-dap-the-thao": "Xe đạp thể thao", "xe-dap-dien": "Xe đạp điện", "xe-may": "Xe máy" } as const;
+export const EXPLODE_VEHICLES = {
+  "xe-dap": "Xe đạp",
+  "xe-dap-the-thao": "Xe đạp thể thao",
+  "xe-dap-dien": "Xe đạp điện",
+  "xe-may-dien": "Xe máy điện",
+  "xe-may": "Xe máy",
+} as const;
 export type ExplodeVehicle = keyof typeof EXPLODE_VEHICLES;
 
 export interface PartText {
@@ -23,6 +30,7 @@ export function BICYCLE_PARTS_FOR_SEED(): PartText[] {
     ...of("xe-dap", CITY_BIKE_EXPLODE),
     ...of("xe-dap-the-thao", SPORT_BIKE_EXPLODE),
     ...of("xe-dap-dien", EBIKE_SCOOTER_EXPLODE),
+    ...of("xe-may-dien", E_SCOOTER_EXPLODE),
     ...of("xe-may", MOTORBIKE),
   ];
 }

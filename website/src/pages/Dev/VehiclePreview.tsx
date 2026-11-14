@@ -1,4 +1,4 @@
-// Trang ẩn xem thử mô hình xe mới (không có trong menu, không lập chỉ mục). /xem-mau-xe?goc=34|ngang|truoc|sau|tren|dong-ho|den|den-hau|khoa&mau=tim&yen=mo
+// Trang ẩn xem thử mô hình xe mới (không có trong menu, không lập chỉ mục). ?xe=the-thao|thong-thuong|may-dien. /xem-mau-xe?goc=34|ngang|truoc|sau|tren|dong-ho|den|den-hau|khoa&mau=tim&yen=mo
 // Góc cố định để chụp ảnh so với xe thật; không có ?goc thì kéo xoay tự do.
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -7,6 +7,7 @@ import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-
 import * as THREE from "three";
 import { EBikeScooter, EBIKE_COLORS } from "@/vehicles3d/ebikeScooter";
 import { CityBike, SportBike, SPORT_COLORS } from "@/vehicles3d/bicycles";
+import { EScooter, ESCOOTER_COLORS } from "@/vehicles3d/eScooter";
 import { ExplodeModel, ExplodeStage } from "@/explode/kit";
 import { VEHICLES } from "@/explode/vehicles";
 
@@ -25,11 +26,11 @@ const VIEWS: Record<string, [number, number, number]> = {
   "dum-sau": [-0.25, 0.5, -0.85],
 };
 
-function Cam({ goc }: { goc: string | null }) {
+function Cam({ goc, k = 1 }: { goc: string | null; k?: number }) {
   const { camera } = useThree();
   useEffect(() => {
     const p = VIEWS[goc ?? "34"] ?? VIEWS["34"];
-    camera.position.set(...p);
+    camera.position.set(p[0] * k, p[1] * k, p[2] * k);
     const look: Record<string, [number, number, number]> = {
       "dong-ho": [0.3, 1.0, 0],
       den: [0.55, 0.65, 0],
@@ -38,7 +39,7 @@ function Cam({ goc }: { goc: string | null }) {
       "dum-sau": [-0.48, 0.3, 0],
     };
     camera.lookAt(...(look[goc ?? ""] ?? [0, 0.55, 0]));
-  }, [camera, goc]);
+  }, [camera, goc, k]);
   return null;
 }
 
@@ -76,11 +77,13 @@ export default function VehiclePreview() {
           <SportBike accent={q.get("mau") === "do" ? SPORT_COLORS.do : SPORT_COLORS.xanh} />
         ) : q.get("xe") === "thong-thuong" ? (
           <CityBike />
+        ) : q.get("xe") === "may-dien" ? (
+          <EScooter color={ESCOOTER_COLORS[(q.get("mau") as keyof typeof ESCOOTER_COLORS) ?? "do"] ?? ESCOOTER_COLORS.do} seatOpen={q.get("yen") === "mo"} />
         ) : (
           <EBikeScooter color={(mau && EBIKE_COLORS[mau]) || EBIKE_COLORS.tim} seatOpen={q.get("yen") === "mo"} />
         )}
         <ContactShadows position={[0, 0.002, 0]} opacity={0.45} scale={4} blur={2} far={1.5} frames={60} />
-        {goc ? <Cam goc={goc} /> : <OrbitControls makeDefault target={[0, 0.55, 0]} enablePan={false} />}
+        {goc ? <Cam goc={goc} k={q.get("xe") === "may-dien" ? 1.2 : 1} /> : <OrbitControls makeDefault target={[0, 0.55, 0]} enablePan={false} />}
       </Canvas>
     </div>
   );

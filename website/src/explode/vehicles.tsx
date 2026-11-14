@@ -1,4 +1,4 @@
-// Ba xe bóc tách 3D: xe đạp, xe đạp điện, xe máy (xe số). Toạ độ: X về phía trước xe, Y lên trên, Z hướng về người xem.
+// Các xe bóc tách 3D: xe đạp (thường, thể thao), xe đạp điện, xe máy điện, xe máy (xe số). Toạ độ: X về phía trước xe, Y lên trên, Z hướng về người xem.
 // Hình dạng là MINH HOẠ (không theo bản vẽ kỹ thuật). Bộ phận có căn cứ thì `basis` trỏ tới đoạn trích nguyên văn
 // (Luật 36, Nghị định 151, QCVN 68); bộ phận không có căn cứ trong văn bản đang có thì để trống.
 import { useMemo } from "react";
@@ -7,9 +7,10 @@ import * as THREE from "three";
 import type { PartBasis } from "@/content/vehicleParts";
 import { CITY_BIKE_EXPLODE, SPORT_BIKE_EXPLODE } from "./bicycleParts";
 import { EBIKE_SCOOTER_EXPLODE } from "./ebikeScooterParts";
+import { E_SCOOTER_EXPLODE } from "./eScooterParts";
 import { INK, Toon, Tube, Wheel, type ExplodePart, type V3 } from "./kit";
 
-export type VehicleId = "xe-dap" | "xe-dap-the-thao" | "xe-dap-dien" | "xe-may";
+export type VehicleId = "xe-dap" | "xe-dap-the-thao" | "xe-dap-dien" | "xe-may-dien" | "xe-may";
 
 export interface VehiclePart extends ExplodePart {
   basis?: readonly PartBasis[];
@@ -652,6 +653,16 @@ export const VEHICLES: readonly {
     camera: [3.2, 2.0, 4.4],
     target: [0, 1.05, 0],
     explodedCamera: [0, 1.3, 10.5],
+    realistic: true,
+  },
+  {
+    id: "xe-may-dien",
+    name: "Xe máy điện",
+    emoji: "⚡",
+    parts: E_SCOOTER_EXPLODE,
+    camera: [3.5, 2.1, 4.9],
+    target: [0, 1.1, 0],
+    explodedCamera: [0, 1.4, 11.5],
     realistic: true,
   },
   { id: "xe-may", name: "Xe máy", emoji: "🏍️", parts: MOTORBIKE, camera: [0.9, 2.0, 6.2], target: [0, 1.15, 0] },

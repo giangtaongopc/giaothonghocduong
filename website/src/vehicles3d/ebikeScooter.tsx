@@ -839,7 +839,7 @@ function Controller() {
 }
 
 /** Mặt đồng hồ LCD vẽ bằng canvas: READY, tốc độ 00 km/h, mức pin, quãng đường, % pin (không logo). */
-function useDashTexture(): THREE.CanvasTexture {
+export function useDashTexture(): THREE.CanvasTexture {
   const tex = useMemo(() => {
     const cv = document.createElement("canvas");
     cv.width = 600;
