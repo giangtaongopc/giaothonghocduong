@@ -21,6 +21,8 @@ const VIEWS: Record<string, [number, number, number]> = {
   "den-hau": [-1.55, 0.75, 0.55],
   khoa: [-0.2, 1.0, -0.25],
   tren: [0.01, 3.2, 0.01],
+  "ben-trai": [0, 0.6, -2.9],
+  "dum-sau": [-0.25, 0.5, -0.85],
 };
 
 function Cam({ goc }: { goc: string | null }) {
@@ -28,7 +30,13 @@ function Cam({ goc }: { goc: string | null }) {
   useEffect(() => {
     const p = VIEWS[goc ?? "34"] ?? VIEWS["34"];
     camera.position.set(...p);
-    const look: Record<string, [number, number, number]> = { "dong-ho": [0.3, 1.0, 0], den: [0.55, 0.65, 0], "den-hau": [-0.8, 0.58, 0], khoa: [0.28, 0.7, 0] };
+    const look: Record<string, [number, number, number]> = {
+      "dong-ho": [0.3, 1.0, 0],
+      den: [0.55, 0.65, 0],
+      "den-hau": [-0.8, 0.58, 0],
+      khoa: [0.28, 0.7, 0],
+      "dum-sau": [-0.48, 0.3, 0],
+    };
     camera.lookAt(...(look[goc ?? ""] ?? [0, 0.55, 0]));
   }, [camera, goc]);
   return null;

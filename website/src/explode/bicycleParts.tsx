@@ -53,7 +53,7 @@ export const CITY_BIKE_EXPLODE: readonly VehiclePart[] = build(CITY_PARTS, "#C82
   {
     id: "phanh",
     name: "Phanh, tay phanh",
-    note: "Tay phanh bên phải điều khiển phanh sau, bên trái điều khiển phanh trước. Phanh phải có hiệu lực.",
+    note: "Phanh trước kẹp vành; phanh sau là phanh đùm ở trục bánh sau (có lò xo, dây phanh). Tay phanh phải điều khiển phanh sau, tay trái điều khiển phanh trước. Phanh phải có hiệu lực.",
     basis: BRAKE_LAW,
     at: [0.47, 0.64, 0.04],
     off: [0.3, -1.45, 0.4],

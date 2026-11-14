@@ -465,7 +465,7 @@ select x.kind, x.id, x.parent, x.ord, x.data, x.data, true, true
 {"kind":"explode-part","id":"xe-dap:khung","parent":"xe-dap","ord":1,"data":{"name":"Khung xe (khung nữ)","note":"Khung thấp hai ống cong – dễ lên xuống, kể cả khi mặc váy, áo dài. Xe đạp vận hành do sức người qua bàn đạp."}},
 {"kind":"explode-part","id":"xe-dap:phuoc","parent":"xe-dap","ord":2,"data":{"name":"Phuộc, cổ phuộc","note":"Giữ bánh trước, xoay theo tay lái."}},
 {"kind":"explode-part","id":"xe-dap:ghi-dong","parent":"xe-dap","ord":3,"data":{"name":"Tay lái (ghi đông)","note":"Giữ hướng xe – luôn cầm lái bằng hai tay."}},
-{"kind":"explode-part","id":"xe-dap:phanh","parent":"xe-dap","ord":4,"data":{"name":"Phanh, tay phanh","note":"Tay phanh bên phải điều khiển phanh sau, bên trái điều khiển phanh trước. Phanh phải có hiệu lực."}},
+{"kind":"explode-part","id":"xe-dap:phanh","parent":"xe-dap","ord":4,"data":{"name":"Phanh, tay phanh","note":"Phanh trước kẹp vành; phanh sau là phanh đùm ở trục bánh sau (có lò xo, dây phanh). Tay phanh phải điều khiển phanh sau, tay trái điều khiển phanh trước. Phanh phải có hiệu lực."}},
 {"kind":"explode-part","id":"xe-dap:chuong","parent":"xe-dap","ord":5,"data":{"name":"Chuông","note":"Bộ phận phát âm thanh cảnh báo – bấm chuông để báo cho người đi trước."}},
 {"kind":"explode-part","id":"xe-dap:gio","parent":"xe-dap","ord":6,"data":{"name":"Giỏ xe","note":"Đựng cặp sách – xếp gọn, không che tầm nhìn, không quá nặng làm lệch tay lái."}},
 {"kind":"explode-part","id":"xe-dap:yen","parent":"xe-dap","ord":7,"data":{"name":"Yên lò xo, cọc yên","note":"Lò xo dưới yên giảm xóc. Chỉnh độ cao yên vừa người để chân chạm đất khi dừng."}},

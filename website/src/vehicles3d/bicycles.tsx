@@ -1206,13 +1206,11 @@ function CityChainCase() {
 
 function CityBrakes() {
   // Phanh trước: phanh kẹp vành bắt trước cầu phuộc – 2 càng inox ôm lốp, má phanh đen ép vào hai bên vành phía trên bánh.
-  // Phanh sau (bên phải): giá đồng + lò xo trên chạc dưới, má phanh đen ép vào vành phía trước-dưới bánh sau.
+  // Phanh sau: phanh đùm (xem CityBandBrake).
   const rim = CITY.r - 2 * 0.018 + 0.004;
   const fa = (68 * Math.PI) / 180; // vị trí má phanh trước trên vành
   const fp: V3 = [C_FW[0] + rim * Math.cos(fa), C_FW[1] + rim * Math.sin(fa), 0];
   const pivot: V3 = [cSteer(0.66) + 0.035, 0.665, 0];
-  const ra = (-8 * Math.PI) / 180;
-  const rp: V3 = [C_RW[0] + rim * Math.cos(ra), C_RW[1] + rim * Math.sin(ra), 0];
   return (
     <group>
       {/* bu-lông bắt phanh + lò xo hồi */}
@@ -1253,35 +1251,93 @@ function CityBrakes() {
       >
         <meshStandardMaterial color="#8E9399" roughness={0.6} />
       </Pipe>
-      {/* phanh sau bên phải */}
-      <group>
-        <RoundedBox args={[0.05, 0.03, 0.012]} radius={0.004} position={[rp[0] + 0.03, rp[1] + 0.035, -0.04]}>
-          <Brass />
-        </RoundedBox>
-        <Spring a={[rp[0] + 0.05, rp[1] + 0.02, -0.048]} b={[rp[0] + 0.1, rp[1] + 0.012, -0.048]} r={0.007} turns={6} />
-        {[0.026, -0.026].map((z) => (
-          <group key={z}>
-            <Seg a={[rp[0] + 0.03, rp[1] + 0.035, -0.04]} b={[rp[0] + 0.004, rp[1], z]} r={0.004}>
-              <Brass />
-            </Seg>
-            <RoundedBox args={[0.016, 0.05, 0.016]} radius={0.004} position={[rp[0], rp[1], z]}>
-              <Pad />
-            </RoundedBox>
-          </group>
-        ))}
-        {/* dây phanh sau dọc ống dưới từ tay phanh phải */}
-        <Pipe
-          pts={[
-            [C_HT_BOT[0] - 0.02, 0.68, -0.025],
-            [0.15, 0.4, -0.025],
-            [CITY.bb[0] + 0.02, CITY.bb[1] + 0.05, -0.03],
-            [rp[0] + 0.1, rp[1] + 0.03, -0.045],
-          ]}
-          r={0.003}
-        >
-          <meshStandardMaterial color="#8E9399" roughness={0.6} />
-        </Pipe>
-      </group>
+      {/* phanh sau: phanh đùm bên trái trục sau, dây từ tay phanh phải */}
+      <CityBandBrake />
+    </group>
+  );
+}
+
+/** Hộp phanh đùm: vỏ tròn ôm trục + tai kéo dài về trước bắt vào chạc dưới. Toạ độ tương đối tâm trục, mặt cắt theo XY. */
+function useBrakeHousing(): THREE.ExtrudeGeometry {
+  return useMemo(() => {
+    const s = new THREE.Shape();
+    const R = 0.052;
+    const a0 = (22 * Math.PI) / 180;
+    s.moveTo(R * Math.cos(a0), R * Math.sin(a0));
+    s.absarc(0, 0, R, a0, Math.PI * 2 - a0, false);
+    s.lineTo(0.088, -0.022);
+    s.quadraticCurveTo(0.1, -0.012, 0.088, -0.0);
+    s.closePath();
+    const hole = new THREE.Path();
+    hole.absarc(0, 0, 0.012, 0, Math.PI * 2, true);
+    s.holes.push(hole);
+    const g = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 3, curveSegments: 28 });
+    g.computeVertexNormals();
+    return g;
+  }, []);
+}
+
+/**
+ * Phanh sau xe đạp thông thường = PHANH ĐÙM ở trục bánh sau, phía bên trái (bên phải trục đã có líp, hộp xích):
+ * vỏ nhôm tròn có gờ tròn đồng tâm, tai bắt vào chạc dưới bằng đai kẹp; cần gạt màu đồng; dây phanh từ tay phanh PHẢI
+ * đi dọc ống dưới, chạc dưới tới giá đồng (vít chỉnh), lõi dây luồn qua lò xo móc vào đầu cần gạt.
+ */
+function CityBandBrake() {
+  const housing = useBrakeHousing();
+  const hub = C_RW;
+  const z = 0.07; // mặt trong vỏ phanh, ngoài chạc dưới (±0.055)
+  const lever: V3 = [hub[0] + 0.07, hub[1] - 0.072, z + 0.02];
+  const anchor: V3 = [hub[0] + 0.15, hub[1] - 0.045, z + 0.018];
+  const alu = <meshStandardMaterial color="#C9CDD2" roughness={0.45} metalness={0.7} />;
+  return (
+    <group>
+      <mesh geometry={housing} position={[hub[0], hub[1], z]}>
+        {alu}
+      </mesh>
+      {/* gờ tròn đồng tâm trên mặt ngoài */}
+      {[0.038, 0.026].map((r) => (
+        <mesh key={r} position={[hub[0], hub[1], z + 0.0155]}>
+          <torusGeometry args={[r, 0.0022, 6, 36]} />
+          {alu}
+        </mesh>
+      ))}
+      {/* đai kẹp tai phanh vào chạc dưới */}
+      <RoundedBox args={[0.014, 0.034, 0.03]} radius={0.003} position={[hub[0] + 0.093, hub[1] - 0.006, z - 0.004]}>
+        <meshStandardMaterial color="#D5DADF" roughness={0.3} metalness={0.9} />
+      </RoundedBox>
+      {/* cần gạt màu đồng: chốt ở mép dưới vỏ, đầu cần chĩa xuống phía trước */}
+      <DiscZ at={[hub[0] + 0.035, hub[1] - 0.04, z + 0.019]} r={0.006} h={0.008} seg={6}>
+        <Brass />
+      </DiscZ>
+      <Seg a={[hub[0] + 0.035, hub[1] - 0.04, z + 0.02]} b={lever} r={0.005}>
+        <Brass />
+      </Seg>
+      {/* giá đồng giữ vỏ dây + vít chỉnh, bắt dưới chạc dưới */}
+      <RoundedBox args={[0.03, 0.022, 0.006]} radius={0.002} position={anchor}>
+        <Brass />
+      </RoundedBox>
+      <Seg a={[anchor[0] + 0.012, anchor[1] + 0.004, anchor[2]]} b={[anchor[0] + 0.032, anchor[1] + 0.006, anchor[2]]} r={0.004}>
+        <Chrome />
+      </Seg>
+      {/* lõi dây luồn qua lò xo tới đầu cần gạt */}
+      <Seg a={anchor} b={lever} r={0.0012}>
+        <Steel />
+      </Seg>
+      <Spring a={[anchor[0] - 0.012, anchor[1] - 0.004, anchor[2]]} b={[lever[0] + 0.008, lever[1] + 0.006, lever[2]]} r={0.006} turns={9} />
+      {/* vỏ dây phanh sau: từ tay phanh phải, dọc ống dưới bên phải, vòng dưới trục giữa sang trái, dọc chạc dưới tới giá đồng */}
+      <Pipe
+        pts={[
+          [C_HT_BOT[0] - 0.01, 0.72, -0.03],
+          [0.2, 0.47, -0.026],
+          [CITY.bb[0] + 0.06, CITY.bb[1] - 0.02, -0.015],
+          [CITY.bb[0] - 0.04, CITY.bb[1] - 0.03, 0.03],
+          [(CITY.bb[0] + anchor[0]) / 2, (CITY.bb[1] + anchor[1]) / 2 - 0.02, 0.05],
+          [anchor[0] + 0.035, anchor[1] + 0.006, anchor[2]],
+        ]}
+        r={0.003}
+      >
+        <meshStandardMaterial color="#8E9399" roughness={0.6} />
+      </Pipe>
     </group>
   );
 }
