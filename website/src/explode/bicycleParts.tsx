@@ -6,7 +6,8 @@ import type { V3 } from "./kit";
 import type { VehiclePart } from "./vehicles";
 
 const K = 2;
-const m = (x: number, y: number, z = 0): V3 => [x * K, y * K, z * K];
+// mô hình lật gương trái ↔ phải (xem vehicles3d/ebikeScooter.tsx) → điểm neo cũng đổi dấu z
+const m = (x: number, y: number, z = 0): V3 => [x * K, y * K, -z * K];
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 
 type Spec = Omit<VehiclePart, "label" | "node" | "anchor"> & { at: V3; lbl: V3 };
@@ -16,7 +17,7 @@ function build(parts: readonly BikePart[], accent: string, spec: readonly Spec[]
     const src = parts.find((x) => x.id === p.id);
     if (!src) throw new Error(`Không có bộ phận ${p.id} trong mô hình xe đạp`);
     const anchor = m(...at);
-    return { ...p, anchor, label: add(add(anchor, p.off), lbl), node: <group scale={K}>{src.node({ accent })}</group> };
+    return { ...p, anchor, label: add(add(anchor, p.off), lbl), node: <group scale={[K, K, -K]}>{src.node({ accent })}</group> };
   });
 }
 

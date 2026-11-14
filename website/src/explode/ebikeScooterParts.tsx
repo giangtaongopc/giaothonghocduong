@@ -6,7 +6,8 @@ import type { V3 } from "./kit";
 import type { VehiclePart } from "./vehicles";
 
 const K = 2; // mét → đơn vị cảnh bóc tách
-const m = (x: number, y: number, z = 0): V3 => [x * K, y * K, z * K];
+// mô hình lật gương trái ↔ phải (xem vehicles3d/ebikeScooter.tsx) → điểm neo cũng đổi dấu z
+const m = (x: number, y: number, z = 0): V3 => [x * K, y * K, -z * K];
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 
 /** Mô tả từng bộ phận: mã bộ phận trong mô hình, chữ, điểm neo (mét), hướng bóc (đơn vị cảnh), lệch nhãn. */
@@ -178,6 +179,6 @@ export const EBIKE_SCOOTER_EXPLODE: readonly VehiclePart[] = SPEC.map(({ model, 
     ...p,
     anchor,
     label: add(add(anchor, p.off), lbl),
-    node: <group scale={K}>{src.node({ color: COLOR, seatOpen: open })}</group>,
+    node: <group scale={[K, K, -K]}>{src.node({ color: COLOR, seatOpen: open })}</group>,
   };
 });

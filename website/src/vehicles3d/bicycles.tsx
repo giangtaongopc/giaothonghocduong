@@ -1,13 +1,17 @@
 // Hai kiểu xe đạp học sinh hay đi, dựng theo ảnh mẫu người dùng gửi (Doc/duyet-noi-dung/xe-dap-gd2):
 //  * Xe đạp thể thao (kiểu xe địa hình phổ thông): khung nhôm đen mờ sọc màu, bánh 27,5", phuộc nhún, phanh đĩa cơ, bộ đề 3×7.
 //  * Xe đạp thông thường (xe đạp nữ khung inox): khung thấp hai ống cong, bánh 24", giỏ, ba-ga, chắn bùn, hộp xích kín, yên lò xo.
-// KHÔNG logo / tên hãng / chữ trên khung, lốp, bình nước. Đơn vị mét. X về phía trước, Y lên trên, Z sang trái người lái
-// (người xem ở +Z thấy bên trái xe: phanh đĩa, chân chống; bên phải −Z: xích, líp, bộ đề). Đất y = 0.
+// KHÔNG logo / tên hãng / chữ trên khung, lốp, bình nước. Đơn vị mét. X về phía trước, Y lên trên. Đất y = 0.
+// Trong mã dựng: +Z = bên trái người lái (phanh đĩa, chân chống, tấm chắn váy), −Z = bên phải (xích, líp, bộ đề, hộp xích, phanh sau
+// xe thường); cả xe lật gương ở lớp ngoài nên trong cảnh đúng phía thực tế.
+// Lưu ý trái/phải: các bộ phận dựng với +Z = bên TRÁI người ngồi trên xe, rồi lật gương ở lớp ngoài (scale z = −1) – vì trong
+// cảnh, người xem đứng phía +Z nhìn xe chạy sang phải là thấy bên PHẢI xe (bên có xích, líp, hộp xích). Chữ trên mặt đồng hồ
+// được lật lại riêng để không bị ngược.
 import { useMemo, type ReactNode } from "react";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { Arc, Black, Chrome, DiscZ, Gloss, Leather, Pipe, Rubber, Satin, Seg, Slab, Spring, type V3 } from "./ebikeScooter";
+import { Arc, Black, Chrome, DiscZ, Gloss, Leather, MIRROR, Pipe, Rubber, Satin, Seg, Slab, Spring, type V3 } from "./ebikeScooter";
 
 // ── Vật liệu riêng ──────────────────────────────────────────────────────────────────────────────────────────
 const Matte = () => <meshStandardMaterial color="#1F2226" roughness={0.72} metalness={0.25} />;
@@ -698,7 +702,7 @@ export const SPORT_PARTS: readonly BikePart[] = [
 
 export function SportBike({ accent = SPORT_COLORS.xanh }: { accent?: string }) {
   return (
-    <group>
+    <group scale={MIRROR}>
       {SPORT_PARTS.map((p) => (
         <group key={p.id}>{p.node({ accent })}</group>
       ))}
@@ -1079,7 +1083,7 @@ function CityRack() {
 function CityFenders() {
   return (
     <group>
-      <Arc c={C_FW} ri={CITY.r + 0.012} ro={CITY.r + 0.02} a0={5} a1={172} w={0.05}>
+      <Arc c={C_FW} ri={CITY.r + 0.012} ro={CITY.r + 0.02} a0={42} a1={196} w={0.05}>
         <Inox />
       </Arc>
       <Arc c={C_RW} ri={CITY.r + 0.012} ro={CITY.r + 0.02} a0={20} a1={178} w={0.055}>
@@ -1088,7 +1092,7 @@ function CityFenders() {
       {/* thanh giằng chắn bùn xuống trục */}
       {[0.03, -0.03].map((z) => (
         <group key={z}>
-          <Seg a={[C_FW[0] + 0.3, C_FW[1] + 0.06, z]} b={[C_FW[0], C_FW[1], z * 1.6]} r={0.003}>
+          <Seg a={[C_FW[0] + 0.24, C_FW[1] + 0.22, z]} b={[C_FW[0], C_FW[1], z * 1.6]} r={0.003}>
             <Inox />
           </Seg>
           <Seg a={[C_RW[0] - 0.31, C_RW[1] + 0.03, z]} b={[C_RW[0], C_RW[1], z * 1.6]} r={0.003}>
@@ -1201,35 +1205,82 @@ function CityChainCase() {
 }
 
 function CityBrakes() {
-  // phanh trước kẹp vành dưới cầu phuộc; phanh sau (bên phải) giá đồng + lò xo + 2 má phanh đen
-  const fy = C_FW[1] + CITY.r - 0.02;
+  // Phanh trước: phanh kẹp vành bắt trước cầu phuộc – 2 càng inox ôm lốp, má phanh đen ép vào hai bên vành phía trên bánh.
+  // Phanh sau (bên phải): giá đồng + lò xo trên chạc dưới, má phanh đen ép vào vành phía trước-dưới bánh sau.
+  const rim = CITY.r - 2 * 0.018 + 0.004;
+  const fa = (68 * Math.PI) / 180; // vị trí má phanh trước trên vành
+  const fp: V3 = [C_FW[0] + rim * Math.cos(fa), C_FW[1] + rim * Math.sin(fa), 0];
+  const pivot: V3 = [cSteer(0.66) + 0.035, 0.665, 0];
+  const ra = (-8 * Math.PI) / 180;
+  const rp: V3 = [C_RW[0] + rim * Math.cos(ra), C_RW[1] + rim * Math.sin(ra), 0];
   return (
     <group>
-      <group position={[cSteer(0.68) + 0.03, 0.66, 0]}>
-        <RoundedBox args={[0.02, 0.04, 0.12]} radius={0.006}>
-          <Inox />
+      {/* bu-lông bắt phanh + lò xo hồi */}
+      <DiscZ at={pivot} r={0.009} h={0.03} seg={12}>
+        <Inox />
+      </DiscZ>
+      <mesh position={[pivot[0] + 0.012, pivot[1] + 0.008, 0]} rotation={[0, 0, 0.3]}>
+        <torusGeometry args={[0.016, 0.0025, 6, 16, Math.PI]} />
+        <Inox />
+      </mesh>
+      {[0.034, -0.034].map((z) => (
+        <group key={z}>
+          {/* càng phanh: từ bu-lông vòng qua lốp xuống má phanh */}
+          <Pipe
+            pts={[
+              [pivot[0], pivot[1], z * 0.4],
+              [pivot[0] + 0.03, pivot[1] - 0.01, z * 1.15],
+              [fp[0] - 0.005, fp[1] + 0.03, z * 1.15],
+              [fp[0], fp[1], z],
+            ]}
+            r={0.005}
+          >
+            <Inox />
+          </Pipe>
+          <RoundedBox args={[0.045, 0.016, 0.012]} radius={0.004} position={[fp[0], fp[1], z]} rotation={[0, 0, fa - Math.PI / 2]}>
+            <Pad />
+          </RoundedBox>
+        </group>
+      ))}
+      {/* dây phanh trước từ tay phanh trái xuống càng phanh */}
+      <Pipe
+        pts={[
+          [C_HT_TOP[0] + 0.05, 0.9, 0.04],
+          [pivot[0] + 0.06, pivot[1] + 0.07, 0.035],
+          [pivot[0] + 0.035, pivot[1] + 0.012, 0.03],
+        ]}
+        r={0.003}
+      >
+        <meshStandardMaterial color="#8E9399" roughness={0.6} />
+      </Pipe>
+      {/* phanh sau bên phải */}
+      <group>
+        <RoundedBox args={[0.05, 0.03, 0.012]} radius={0.004} position={[rp[0] + 0.03, rp[1] + 0.035, -0.04]}>
+          <Brass />
         </RoundedBox>
-        {[0.04, -0.04].map((z) => (
+        <Spring a={[rp[0] + 0.05, rp[1] + 0.02, -0.048]} b={[rp[0] + 0.1, rp[1] + 0.012, -0.048]} r={0.007} turns={6} />
+        {[0.026, -0.026].map((z) => (
           <group key={z}>
-            <Seg a={[0, 0, z]} b={[0.015, fy - 0.66 + 0.02, z * 0.9]} r={0.005}>
-              <Inox />
+            <Seg a={[rp[0] + 0.03, rp[1] + 0.035, -0.04]} b={[rp[0] + 0.004, rp[1], z]} r={0.004}>
+              <Brass />
             </Seg>
-            <RoundedBox args={[0.035, 0.014, 0.012]} radius={0.003} position={[0.012, fy - 0.66 + 0.02, z * 0.8]}>
+            <RoundedBox args={[0.016, 0.05, 0.016]} radius={0.004} position={[rp[0], rp[1], z]}>
               <Pad />
             </RoundedBox>
           </group>
         ))}
-      </group>
-      <group position={[C_RW[0] + 0.24, C_RW[1] - 0.02, -0.04]}>
-        <RoundedBox args={[0.04, 0.025, 0.01]} radius={0.004}>
-          <Brass />
-        </RoundedBox>
-        <Spring a={[0.02, 0.0, -0.006]} b={[0.06, 0.005, -0.006]} r={0.006} turns={6} />
-        {[0.012, -0.022].map((y) => (
-          <RoundedBox key={y} args={[0.03, 0.05, 0.016]} radius={0.004} position={[0.0, y + 0.04, 0.02]}>
-            <Pad />
-          </RoundedBox>
-        ))}
+        {/* dây phanh sau dọc ống dưới từ tay phanh phải */}
+        <Pipe
+          pts={[
+            [C_HT_BOT[0] - 0.02, 0.68, -0.025],
+            [0.15, 0.4, -0.025],
+            [CITY.bb[0] + 0.02, CITY.bb[1] + 0.05, -0.03],
+            [rp[0] + 0.1, rp[1] + 0.03, -0.045],
+          ]}
+          r={0.003}
+        >
+          <meshStandardMaterial color="#8E9399" roughness={0.6} />
+        </Pipe>
       </group>
     </group>
   );
@@ -1290,7 +1341,7 @@ export const CITY_PARTS: readonly BikePart[] = [
 
 export function CityBike({ accent = "#C8202A" }: { accent?: string }) {
   return (
-    <group>
+    <group scale={MIRROR}>
       {CITY_PARTS.map((p) => (
         <group key={p.id}>{p.node({ accent })}</group>
       ))}

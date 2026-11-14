@@ -1,6 +1,9 @@
 // Xe đạp điện kiểu tay ga (dáng phổ biến của học sinh: yếm trước cao có đèn LED chữ nhật, sàn để chân phẳng, yên hai tầng,
 // chắn bùn lớn, CÓ BÀN ĐẠP). Tỉ lệ đo từ ảnh nhìn ngang của một mẫu xe phổ thông, KHÔNG gắn logo / tên hãng, không chép
-// nguyên thiết kế của hãng nào. Đơn vị mét. X về phía trước, Y lên trên, Z sang trái người lái (người xem ở +Z). Đất y = 0.
+// nguyên thiết kế của hãng nào. Đơn vị mét. X về phía trước, Y lên trên. Đất y = 0.
+// Lưu ý trái/phải: các bộ phận dựng với +Z = bên TRÁI người ngồi trên xe, rồi lật gương ở lớp ngoài (scale z = −1) – vì trong
+// cảnh, người xem đứng phía +Z nhìn xe chạy sang phải là thấy bên PHẢI xe (bên có xích, líp, hộp xích). Chữ trên mặt đồng hồ
+// được lật lại riêng để không bị ngược.
 // Bộ phận tách riêng (EBIKE_SCOOTER_PARTS) để sau dùng cho trang bóc tách; <EBikeScooter/> ghép đủ để dùng ở mọi nơi khác.
 import { useEffect, useMemo, type ReactNode } from "react";
 import { RoundedBox } from "@react-three/drei";
@@ -8,6 +11,8 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 export type V3 = [number, number, number];
+/** Lật gương trái ↔ phải (xem ghi chú đầu tệp). */
+export const MIRROR: V3 = [1, 1, -1];
 /** Điểm mặt cắt: [x, y, bán kính bo góc tại điểm đó]. */
 export type P = [number, number, number?];
 
@@ -902,7 +907,8 @@ function Dash() {
   const topY = 0.955;
   const x = steer(topY);
   return (
-    <group position={[x, topY, 0]}>
+    // lật lại theo Z: cả xe lật gương ở lớp ngoài, đồng hồ lật thêm một lần để chữ đọc xuôi
+    <group position={[x, topY, 0]} scale={MIRROR}>
       {/* hai trụ crôm ngắn */}
       {[0.035, -0.035].map((z) => (
         <Seg key={z} a={[0, 0, z]} b={[0, 0.025, z]} r={0.006}>
@@ -1163,7 +1169,7 @@ export const EBIKE_COLORS = {
 
 export function EBikeScooter({ color = EBIKE_COLORS.tim, seatOpen = false }: { color?: string; seatOpen?: boolean }) {
   return (
-    <group>
+    <group scale={MIRROR}>
       {EBIKE_SCOOTER_PARTS.map((p) => (
         <group key={p.id}>{p.node({ color, seatOpen })}</group>
       ))}
