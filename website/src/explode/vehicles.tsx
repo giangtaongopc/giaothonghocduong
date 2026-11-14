@@ -5,11 +5,11 @@ import { useMemo } from "react";
 import { Outlines } from "@react-three/drei";
 import * as THREE from "three";
 import type { PartBasis } from "@/content/vehicleParts";
-import { CITY_BIKE } from "./cityBike";
+import { CITY_BIKE_EXPLODE, SPORT_BIKE_EXPLODE } from "./bicycleParts";
 import { EBIKE_SCOOTER_EXPLODE } from "./ebikeScooterParts";
 import { INK, Toon, Tube, Wheel, type ExplodePart, type V3 } from "./kit";
 
-export type VehicleId = "xe-dap" | "xe-dap-dien" | "xe-may";
+export type VehicleId = "xe-dap" | "xe-dap-the-thao" | "xe-dap-dien" | "xe-may";
 
 export interface VehiclePart extends ExplodePart {
   basis?: readonly PartBasis[];
@@ -624,7 +624,26 @@ export const VEHICLES: readonly {
   explodedCamera?: V3;
   realistic?: boolean;
 }[] = [
-  { id: "xe-dap", name: "Xe đạp", emoji: "🚲", parts: CITY_BIKE, camera: [1.4, 1.9, 5.6], target: [0, 1.05, 0], explodedCamera: [0, 1.3, 12], realistic: true },
+  {
+    id: "xe-dap",
+    name: "Xe đạp",
+    emoji: "🚲",
+    parts: CITY_BIKE_EXPLODE,
+    camera: [3.2, 2.0, 4.4],
+    target: [0, 1.0, 0],
+    explodedCamera: [0, 1.3, 10.5],
+    realistic: true,
+  },
+  {
+    id: "xe-dap-the-thao",
+    name: "Xe đạp thể thao",
+    emoji: "🚵",
+    parts: SPORT_BIKE_EXPLODE,
+    camera: [3.2, 2.0, 4.4],
+    target: [0, 1.0, 0],
+    explodedCamera: [0, 1.3, 10.5],
+    realistic: true,
+  },
   {
     id: "xe-dap-dien",
     name: "Xe đạp điện",

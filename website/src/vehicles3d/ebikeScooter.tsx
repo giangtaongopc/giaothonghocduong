@@ -7,9 +7,9 @@ import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-type V3 = [number, number, number];
+export type V3 = [number, number, number];
 /** Điểm mặt cắt: [x, y, bán kính bo góc tại điểm đó]. */
-type P = [number, number, number?];
+export type P = [number, number, number?];
 
 // ── Kích thước chính ────────────────────────────────────────────────────────────────────────────────────────
 export const EB = {
@@ -26,18 +26,18 @@ const RW: V3 = [EB.rear, EB.r, 0];
 const steer = (y: number): number => EB.front - 0.333 * (y - EB.r);
 
 // ── Vật liệu ────────────────────────────────────────────────────────────────────────────────────────────────
-const Paint = ({ color }: { color: string }) => (
+export const Paint = ({ color }: { color: string }) => (
   <meshPhysicalMaterial color={color} roughness={0.32} metalness={0.05} clearcoat={1} clearcoatRoughness={0.08} />
 );
-const Pearl = () => <meshPhysicalMaterial color="#F1F3F5" roughness={0.28} metalness={0.25} clearcoat={1} clearcoatRoughness={0.06} />;
-const Black = () => <meshStandardMaterial color="#1D1F23" roughness={0.62} />;
-const Satin = () => <meshStandardMaterial color="#2A2D33" roughness={0.45} metalness={0.3} />;
-const Chrome = () => <meshStandardMaterial color="#DADDE2" roughness={0.16} metalness={1} />;
-const Alu = () => <meshStandardMaterial color="#C3C8CF" roughness={0.38} metalness={0.85} />;
-const Gloss = () => <meshPhysicalMaterial color="#141518" roughness={0.2} clearcoat={1} clearcoatRoughness={0.1} />;
-const Rubber = () => <meshStandardMaterial color="#17181B" roughness={0.92} />;
-const Leather = () => <meshStandardMaterial color="#1B1C1F" roughness={0.75} />;
-const Glow = ({ color, k = 0.8 }: { color: string; k?: number }) => (
+export const Pearl = () => <meshPhysicalMaterial color="#F1F3F5" roughness={0.28} metalness={0.25} clearcoat={1} clearcoatRoughness={0.06} />;
+export const Black = () => <meshStandardMaterial color="#1D1F23" roughness={0.62} />;
+export const Satin = () => <meshStandardMaterial color="#2A2D33" roughness={0.45} metalness={0.3} />;
+export const Chrome = () => <meshStandardMaterial color="#DADDE2" roughness={0.16} metalness={1} />;
+export const Alu = () => <meshStandardMaterial color="#C3C8CF" roughness={0.38} metalness={0.85} />;
+export const Gloss = () => <meshPhysicalMaterial color="#141518" roughness={0.2} clearcoat={1} clearcoatRoughness={0.1} />;
+export const Rubber = () => <meshStandardMaterial color="#17181B" roughness={0.92} />;
+export const Leather = () => <meshStandardMaterial color="#1B1C1F" roughness={0.75} />;
+export const Glow = ({ color, k = 0.8 }: { color: string; k?: number }) => (
   <meshStandardMaterial color={color} emissive={color} emissiveIntensity={k} roughness={0.2} />
 );
 
@@ -67,10 +67,10 @@ function roundedShape(pts: readonly P[]): THREE.Shape {
 
 /** Khối ép đùn từ mặt cắt dọc (x, y) theo Z, đối xứng quanh z, bo cạnh. */
 /** Thu hẹp bề rộng theo trục: tại `from` giữ nguyên, tới `to` nhân bề rộng với `k`. */
-type Taper = { axis: "x" | "y"; from: number; to: number; k: number };
-const taperAt = (tp: Taper, v: number) => 1 + (tp.k - 1) * Math.min(1, Math.max(0, (v - tp.from) / (tp.to - tp.from)));
+export type Taper = { axis: "x" | "y"; from: number; to: number; k: number };
+export const taperAt = (tp: Taper, v: number) => 1 + (tp.k - 1) * Math.min(1, Math.max(0, (v - tp.from) / (tp.to - tp.from)));
 
-function Slab({
+export function Slab({
   pts,
   w,
   bevel = 0.02,
@@ -107,7 +107,7 @@ function Slab({
 }
 
 /** Dải cung tròn (chắn bùn): tâm c, bán kính trong ri → ngoài ro, từ góc a0 tới a1 (độ, tính từ +X ngược kim đồng hồ). */
-function Arc({ c, ri, ro, a0, a1, w, children }: { c: V3; ri: number; ro: number; a0: number; a1: number; w: number; children: ReactNode }) {
+export function Arc({ c, ri, ro, a0, a1, w, children }: { c: V3; ri: number; ro: number; a0: number; a1: number; w: number; children: ReactNode }) {
   const geo = useMemo(() => {
     const s = new THREE.Shape();
     const A0 = (a0 * Math.PI) / 180;
@@ -129,7 +129,7 @@ function Arc({ c, ri, ro, a0, a1, w, children }: { c: V3; ri: number; ro: number
 }
 
 const vec = (p: V3) => new THREE.Vector3(...p);
-function Seg({ a, b, r, children }: { a: V3; b: V3; r: number; children: ReactNode }) {
+export function Seg({ a, b, r, children }: { a: V3; b: V3; r: number; children: ReactNode }) {
   const { pos, quat, len } = useMemo(() => {
     const A = vec(a);
     const d = vec(b).sub(A);
@@ -146,12 +146,12 @@ function Seg({ a, b, r, children }: { a: V3; b: V3; r: number; children: ReactNo
     </mesh>
   );
 }
-function Pipe({ pts, r, closed = false, children }: { pts: V3[]; r: number; closed?: boolean; children: ReactNode }) {
+export function Pipe({ pts, r, closed = false, children }: { pts: V3[]; r: number; closed?: boolean; children: ReactNode }) {
   const geo = useMemo(() => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(vec), closed), pts.length * 14, r, 10, closed), [pts, r, closed]);
   return <mesh geometry={geo}>{children}</mesh>;
 }
 /** Trụ tròn trục Z. */
-function DiscZ({ at, r, h, seg = 32, children }: { at: V3; r: number; h: number; seg?: number; children: ReactNode }) {
+export function DiscZ({ at, r, h, seg = 32, children }: { at: V3; r: number; h: number; seg?: number; children: ReactNode }) {
   return (
     <mesh position={at} rotation={[Math.PI / 2, 0, 0]}>
       <cylinderGeometry args={[r, r, h, seg]} />
@@ -160,7 +160,7 @@ function DiscZ({ at, r, h, seg = 32, children }: { at: V3; r: number; h: number;
   );
 }
 /** Lò xo giảm xóc: xoắn ốc từ a tới b. */
-function Spring({ a, b, r, turns = 7, black = false }: { a: V3; b: V3; r: number; turns?: number; black?: boolean }) {
+export function Spring({ a, b, r, turns = 7, black = false }: { a: V3; b: V3; r: number; turns?: number; black?: boolean }) {
   const geo = useMemo(() => {
     const A = vec(a);
     const d = vec(b).sub(A);

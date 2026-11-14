@@ -6,6 +6,7 @@ import { Canvas, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import { EBikeScooter, EBIKE_COLORS } from "@/vehicles3d/ebikeScooter";
+import { CityBike, SportBike, SPORT_COLORS } from "@/vehicles3d/bicycles";
 import { ExplodeModel, ExplodeStage } from "@/explode/kit";
 import { VEHICLES } from "@/explode/vehicles";
 
@@ -63,7 +64,13 @@ export default function VehiclePreview() {
           <Lightformer form="rect" intensity={1.5} position={[-6, 2, 3]} rotation-y={Math.PI / 2} scale={[8, 3, 1]} />
           <Lightformer form="rect" intensity={1.3} position={[6, 2, -2]} rotation-y={-Math.PI / 2} scale={[8, 3, 1]} />
         </Environment>
-        <EBikeScooter color={(mau && EBIKE_COLORS[mau]) || EBIKE_COLORS.tim} seatOpen={q.get("yen") === "mo"} />
+        {q.get("xe") === "the-thao" ? (
+          <SportBike accent={q.get("mau") === "do" ? SPORT_COLORS.do : SPORT_COLORS.xanh} />
+        ) : q.get("xe") === "thong-thuong" ? (
+          <CityBike />
+        ) : (
+          <EBikeScooter color={(mau && EBIKE_COLORS[mau]) || EBIKE_COLORS.tim} seatOpen={q.get("yen") === "mo"} />
+        )}
         <ContactShadows position={[0, 0.002, 0]} opacity={0.45} scale={4} blur={2} far={1.5} frames={60} />
         {goc ? <Cam goc={goc} /> : <OrbitControls makeDefault target={[0, 0.55, 0]} enablePan={false} />}
       </Canvas>
