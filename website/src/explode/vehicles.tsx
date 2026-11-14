@@ -5,7 +5,8 @@ import { useMemo } from "react";
 import { Outlines } from "@react-three/drei";
 import * as THREE from "three";
 import type { PartBasis } from "@/content/vehicleParts";
-import { CITY_BIKE, EBIKE_REAL } from "./cityBike";
+import { CITY_BIKE } from "./cityBike";
+import { EBIKE_SCOOTER_EXPLODE } from "./ebikeScooterParts";
 import { INK, Toon, Tube, Wheel, type ExplodePart, type V3 } from "./kit";
 
 export type VehicleId = "xe-dap" | "xe-dap-dien" | "xe-may";
@@ -628,10 +629,10 @@ export const VEHICLES: readonly {
     id: "xe-dap-dien",
     name: "Xe đạp điện",
     emoji: "🔋",
-    parts: EBIKE_REAL,
-    camera: [1.4, 1.9, 5.6],
+    parts: EBIKE_SCOOTER_EXPLODE,
+    camera: [3.2, 2.0, 4.4],
     target: [0, 1.05, 0],
-    explodedCamera: [0, 1.3, 12],
+    explodedCamera: [0, 1.3, 10.5],
     realistic: true,
   },
   { id: "xe-may", name: "Xe máy", emoji: "🏍️", parts: MOTORBIKE, camera: [0.9, 2.0, 6.2], target: [0, 1.15, 0] },

@@ -1,6 +1,7 @@
 // Tên + ghi chú các bộ phận xe bóc tách 3D (trang Cấu tạo xe) dạng dữ liệu – không kéo theo mô hình 3D (dùng cho seed
 // migration 042 và trang quản trị). Hình 3D, vị trí, căn cứ của bộ phận vẫn nằm trong code.
-import { CITY_BIKE, EBIKE_REAL } from "./cityBike";
+import { CITY_BIKE } from "./cityBike";
+import { EBIKE_SCOOTER_EXPLODE } from "./ebikeScooterParts";
 import { MOTORBIKE } from "./vehicles";
 
 export const EXPLODE_VEHICLES = { "xe-dap": "Xe đạp", "xe-dap-dien": "Xe đạp điện", "xe-may": "Xe máy" } as const;
@@ -18,5 +19,5 @@ export interface PartText {
 export function BICYCLE_PARTS_FOR_SEED(): PartText[] {
   const of = (vehicle: ExplodeVehicle, list: readonly { id: string; name: string; note: string }[]) =>
     list.map((p) => ({ id: `${vehicle}:${p.id}`, vehicle, part: p.id, name: p.name, note: p.note }));
-  return [...of("xe-dap", CITY_BIKE), ...of("xe-dap-dien", EBIKE_REAL), ...of("xe-may", MOTORBIKE)];
+  return [...of("xe-dap", CITY_BIKE), ...of("xe-dap-dien", EBIKE_SCOOTER_EXPLODE), ...of("xe-may", MOTORBIKE)];
 }

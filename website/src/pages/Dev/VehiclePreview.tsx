@@ -1,0 +1,98 @@
+// Trang ẩn xem thử mô hình xe mới (không có trong menu, không lập chỉ mục). /xem-mau-xe?goc=34|ngang|truoc|sau|tren|dong-ho|den|den-hau|khoa&mau=tim&yen=mo
+// Góc cố định để chụp ảnh so với xe thật; không có ?goc thì kéo xoay tự do.
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
+import { Canvas, useThree } from "@react-three/fiber";
+import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
+import * as THREE from "three";
+import { EBikeScooter, EBIKE_COLORS } from "@/vehicles3d/ebikeScooter";
+import { ExplodeModel, ExplodeStage } from "@/explode/kit";
+import { VEHICLES } from "@/explode/vehicles";
+
+const VIEWS: Record<string, [number, number, number]> = {
+  "34": [1.9, 1.15, 1.75],
+  ngang: [0, 0.6, 2.9],
+  truoc: [2.9, 0.75, 0],
+  sau: [-2.0, 1.15, 1.5],
+  "34-trai": [1.7, 1.1, -1.9],
+  "dong-ho": [-0.25, 1.45, 0.0],
+  den: [1.5, 0.85, 0.7],
+  "den-hau": [-1.55, 0.75, 0.55],
+  khoa: [-0.2, 1.0, -0.25],
+  tren: [0.01, 3.2, 0.01],
+};
+
+function Cam({ goc }: { goc: string | null }) {
+  const { camera } = useThree();
+  useEffect(() => {
+    const p = VIEWS[goc ?? "34"] ?? VIEWS["34"];
+    camera.position.set(...p);
+    const look: Record<string, [number, number, number]> = { "dong-ho": [0.3, 1.0, 0], den: [0.55, 0.65, 0], "den-hau": [-0.8, 0.58, 0], khoa: [0.28, 0.7, 0] };
+    camera.lookAt(...(look[goc ?? ""] ?? [0, 0.55, 0]));
+  }, [camera, goc]);
+  return null;
+}
+
+export default function VehiclePreview() {
+  const [q] = useSearchParams();
+  const goc = q.get("goc");
+  const mau = q.get("mau") as keyof typeof EBIKE_COLORS | null;
+  useEffect(() => {
+    const m = document.createElement("meta");
+    m.name = "robots";
+    m.content = "noindex";
+    document.head.appendChild(m);
+    return () => m.remove();
+  }, []);
+  const boc = q.get("boc");
+  if (boc !== null) return <ExplodePreview boc={boc} xe={q.get("xe")} chon={q.get("chon")} />;
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "#F4F5F7", zIndex: 60 }}>
+      <Canvas
+        camera={{ fov: 32, position: VIEWS["34"] }}
+        dpr={[1, 2]}
+        gl={{ antialias: true, preserveDrawingBuffer: true, toneMapping: THREE.ACESFilmicToneMapping }}
+        aria-label="Mô hình 3D xe đạp điện"
+      >
+        <color attach="background" args={["#F4F5F7"]} />
+        <ambientLight intensity={0.45} />
+        <directionalLight position={[4, 6, 4]} intensity={1.4} />
+        <directionalLight position={[-4, 3, -3]} intensity={0.5} />
+        <Environment resolution={256} frames={1}>
+          <Lightformer form="rect" intensity={3} position={[0, 6, 3]} scale={[10, 3, 1]} />
+          <Lightformer form="rect" intensity={1.5} position={[-6, 2, 3]} rotation-y={Math.PI / 2} scale={[8, 3, 1]} />
+          <Lightformer form="rect" intensity={1.3} position={[6, 2, -2]} rotation-y={-Math.PI / 2} scale={[8, 3, 1]} />
+        </Environment>
+        <EBikeScooter color={(mau && EBIKE_COLORS[mau]) || EBIKE_COLORS.tim} seatOpen={q.get("yen") === "mo"} />
+        <ContactShadows position={[0, 0.002, 0]} opacity={0.45} scale={4} blur={2} far={1.5} frames={60} />
+        {goc ? <Cam goc={goc} /> : <OrbitControls makeDefault target={[0, 0.55, 0]} enablePan={false} />}
+      </Canvas>
+    </div>
+  );
+}
+
+/** Khung bóc tách như trang Cấu tạo xe. ?boc=0 nguyên chiếc, ?boc=1 bóc sẵn, ?boc=2 nguyên chiếc rồi 2 giây sau bóc (như bấm nút). */
+function ExplodePreview({ boc, xe, chon }: { boc: string; xe: string | null; chon: string | null }) {
+  const v = VEHICLES.find((x) => x.id === (xe ?? "xe-dap-dien"))!;
+  const [open, setOpen] = useState(boc === "1");
+  useEffect(() => {
+    if (boc !== "2") return;
+    const t = setTimeout(() => setOpen(true), 2000);
+    return () => clearTimeout(t);
+  }, [boc]);
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "#FFF8E7", zIndex: 60 }}>
+      <Canvas gl={{ preserveDrawingBuffer: true }}>
+        <ExplodeStage
+          camera={boc === "1" && v.explodedCamera ? v.explodedCamera : v.camera}
+          target={v.target}
+          exploded={open}
+          explodedCamera={v.explodedCamera}
+          realistic={v.realistic}
+        >
+          <ExplodeModel parts={v.parts} exploded={open} picked={chon} onPick={() => {}} />
+        </ExplodeStage>
+      </Canvas>
+    </div>
+  );
+}
