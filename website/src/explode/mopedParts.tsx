@@ -1,0 +1,240 @@
+// Xe gắn máy kiểu xe số (vehicles3d/moped.tsx) cho trang bóc tách "Cấu tạo xe". Mô hình dựng theo mét; cảnh bóc tách dùng
+// đơn vị của xe đạp (bánh xe bán kính 0,66) nên phóng ×2. Bộ phận có căn cứ thì `basis` trỏ tới đoạn trích nguyên văn Luật 36;
+// bộ phận không có căn cứ trong văn bản đang có thì để trống.
+import { MOPED_COLORS, MOPED_PARTS } from "@/vehicles3d/moped";
+import type { V3 } from "./kit";
+import type { VehiclePart } from "./vehicles";
+
+const K = 2; // mét → đơn vị cảnh bóc tách
+// mô hình lật gương trái ↔ phải → điểm neo cũng đổi dấu z
+const m = (x: number, y: number, z = 0): V3 => [x * K, y * K, -z * K];
+const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+
+const SPEC: readonly (Omit<VehiclePart, "label" | "node" | "anchor"> & { model: string; at: V3; lbl: V3; open?: boolean })[] = [
+  {
+    id: "than-xe",
+    model: "than-xe",
+    name: "Thân xe, yếm, ốp sườn",
+    note: "Xe gắn máy có dung tích xi-lanh không lớn hơn 50 cm³; người đủ 16 tuổi được điều khiển. Xe số cùng dáng nhưng dung tích lớn hơn 50 cm³ là xe mô tô: phải đủ 18 tuổi và có giấy phép lái xe hạng A1.",
+    basis: [{ law36: "D34_K1_G" }, { law36: "D59_K1_A" }, { law36: "D59_K1_B" }],
+    at: [0.25, 0.5, 0.15],
+    off: [0, 0, 0],
+    lbl: [0.3, -1.0, 0],
+  },
+  {
+    id: "yen",
+    model: "yen",
+    name: "Yên xe, tay dắt sau",
+    note: "Người lái chỉ được chở một người; được chở tối đa hai người trong một số trường hợp luật cho phép, như chở trẻ em dưới 12 tuổi.",
+    basis: [{ law36: "D33_K1_C" }],
+    at: [-0.45, 0.76, 0.1],
+    off: [-0.3, 1.25, 0],
+    lbl: [-0.95, 0.45, 0],
+  },
+  {
+    id: "cop",
+    model: "cop",
+    name: "Hộc đồ dưới yên",
+    note: "Hộc nhỏ để giấy tờ xe và bộ dụng cụ. Người lái và người được chở phải đội mũ bảo hiểm đúng quy chuẩn và cài quai đúng quy cách.",
+    basis: [{ law36: "D33_K2" }],
+    at: [-0.19, 0.72, 0.08],
+    off: [0.35, 0.95, 0],
+    lbl: [-0.2, 0.75, 0],
+    open: true,
+  },
+  {
+    id: "binh-xang",
+    model: "binh-xang",
+    name: "Bình xăng",
+    note: "Nằm dưới yên, nắp xăng mở khi lật yên. Chỉ đổ xăng khi đã tắt máy; không hút thuốc, không dùng lửa gần nơi đổ xăng.",
+    at: [-0.54, 0.7, 0.1],
+    off: [-0.6, 0.75, 0],
+    lbl: [-0.4, 0.6, 0],
+  },
+  {
+    id: "dong-co",
+    model: "dong-co",
+    name: "Động cơ",
+    note: "Động cơ xăng, xi-lanh nằm ngang chĩa ra trước. Nắp tròn to bên phải che bộ ly hợp, nắp nhỏ bên trái che bộ phát điện.",
+    at: [-0.05, 0.28, 0.12],
+    off: [0.2, -0.85, 1.2],
+    lbl: [1.0, -0.5, 0],
+  },
+  {
+    id: "ong-xa",
+    model: "ong-xa",
+    name: "Ống xả",
+    note: "Bên phải xe, dẫn khí thải ra phía sau. Ống xả rất nóng khi xe vừa chạy: không chạm tay, chân vào; lên xuống xe ở bên trái.",
+    at: [-0.5, 0.3, -0.2],
+    off: [-0.6, -0.75, 1.3],
+    lbl: [-0.3, -0.6, 0],
+  },
+  {
+    id: "hop-xich",
+    model: "hop-xich",
+    name: "Hộp xích",
+    note: "Bên trái xe, che xích tải truyền lực từ động cơ tới bánh sau; giữ xích sạch, tránh quấn quần áo.",
+    at: [-0.38, 0.29, 0.12],
+    off: [-0.5, -0.9, -1.0],
+    lbl: [-0.9, -0.5, 0],
+  },
+  {
+    id: "banh-truoc",
+    model: "banh-truoc",
+    name: "Bánh trước, phanh đùm",
+    note: "Vành nan hoa 17 inch. Phanh đùm (tang trống) bánh trước điều khiển bằng tay phanh phải.",
+    at: [0.62, 0.28, 0.07],
+    off: [1.5, -0.35, 0],
+    lbl: [0.6, -0.65, 0],
+  },
+  {
+    id: "banh-sau",
+    model: "banh-sau",
+    name: "Bánh sau, phanh đùm",
+    note: "Nhận lực từ động cơ qua xích. Phanh đùm bánh sau điều khiển bằng bàn đạp phanh bên phải.",
+    at: [-0.61, 0.287, -0.07],
+    off: [-1.5, -0.35, 0],
+    lbl: [-0.4, -0.85, 0],
+  },
+  {
+    id: "phuoc",
+    model: "phuoc",
+    name: "Giảm xóc trước",
+    note: "Ống lồng có lò xo và dầu giảm chấn, giúp xe êm khi đi qua chỗ xóc, ổ gà.",
+    at: [0.55, 0.45, 0.08],
+    off: [1.1, 0.65, 0.3],
+    lbl: [1.0, -0.1, 0],
+  },
+  {
+    id: "giam-xoc-sau",
+    model: "giam-xoc-sau",
+    name: "Càng sau, giảm xóc sau",
+    note: "Hai giảm xóc lò xo đỡ phần sau xe; càng sau giữ trục bánh sau.",
+    at: [-0.5, 0.5, 0.115],
+    off: [-0.55, -0.3, 1.1],
+    lbl: [-0.8, 0.6, 0],
+  },
+  {
+    id: "chan-bun",
+    model: "chan-bun",
+    name: "Chắn bùn",
+    note: "Chắn nước, bùn từ bánh xe bắn lên người đi xe và người phía sau. Biển số gắn trên chắn bùn sau.",
+    at: [0.62, 0.58, 0.06],
+    off: [0, 0.45, 1.0],
+    lbl: [0.1, 1.0, 0],
+  },
+  {
+    id: "tay-lai",
+    model: "tay-lai",
+    name: "Tay lái, tay ga, tay phanh",
+    note: "Tay phải: tay ga, tay phanh trước, nút đề. Tay trái: công tắc đèn pha/cốt, xi nhan, còi – không có tay phanh. Khi dừng, bóp phanh trước và đạp phanh sau cùng lúc.",
+    at: [0.2, 0.985, -0.3],
+    off: [0.45, 1.1, 0],
+    lbl: [1.1, 0.25, 0],
+  },
+  {
+    id: "guong",
+    model: "guong",
+    name: "Gương chiếu hậu",
+    note: "Quan sát phía sau trước khi chuyển hướng, chuyển làn hoặc dừng xe.",
+    at: [0.225, 1.175, 0.3],
+    off: [0.15, 1.65, 0],
+    lbl: [-0.9, 0.35, 0],
+  },
+  {
+    id: "dong-ho",
+    model: "dong-ho",
+    name: "Đồng hồ (tốc độ, xăng, số)",
+    note: "Báo tốc độ, mức xăng, số đang gài (N, 1–4), đèn xi nhan, đèn pha. Nhìn đồng hồ để đi đúng tốc độ cho phép.",
+    at: [0.17, 1.03, 0],
+    off: [1.1, 1.5, 0],
+    lbl: [0.9, 0.25, 0],
+  },
+  {
+    id: "o-khoa",
+    model: "o-khoa",
+    name: "Ổ khóa",
+    note: "Bật, tắt máy và khóa cổ xe; có nắp che chống bẻ khóa. Rút chìa khóa khi rời xe.",
+    at: [0.207, 0.765, -0.07],
+    off: [0.5, 0.6, 0.9],
+    lbl: [-0.55, 0.2, 0],
+  },
+  {
+    id: "den-pha",
+    model: "den-pha",
+    name: "Đèn pha, xi nhan trước",
+    note: "Đèn pha chiếu sáng phía trước khi trời tối; hai đèn xi nhan báo rẽ, chuyển làn.",
+    at: [0.386, 0.915, 0],
+    off: [1.5, 0.5, 0],
+    lbl: [0.8, 0.3, 0],
+  },
+  {
+    id: "den-hau",
+    model: "den-hau",
+    name: "Đèn hậu, xi nhan sau",
+    note: "Đèn hậu sáng hơn khi phanh; xi nhan sau báo rẽ; tấm phản quang đỏ giúp xe phía sau nhận ra xe khi trời tối.",
+    at: [-0.85, 0.73, 0],
+    off: [-1.35, 0.45, 0],
+    lbl: [-0.5, -0.4, 0],
+  },
+  {
+    id: "bien-so",
+    model: "bien-so",
+    name: "Biển số xe",
+    note: "Xe gắn máy là xe cơ giới: phải đăng ký và gắn biển số.",
+    basis: [{ law36: "D35_K1_A" }],
+    at: [-0.913, 0.497, 0],
+    off: [-1.3, 0.3, 0.4],
+    lbl: [-0.4, -0.3, 0],
+  },
+  {
+    id: "can-so",
+    model: "can-so",
+    name: "Cần số",
+    note: "Bên trái, gạt bằng chân trái để sang số: đạp mũi chân để lên số, đạp gót chân để về số. Đèn N trên đồng hồ sáng khi xe ở số 0.",
+    at: [0.0, 0.25, 0.16],
+    off: [0.6, -0.8, -0.9],
+    lbl: [0.7, 0.25, 0],
+  },
+  {
+    id: "phanh-chan",
+    model: "phanh-chan",
+    name: "Bàn đạp phanh sau",
+    note: "Bên phải, đạp bằng chân phải để phanh bánh sau.",
+    at: [0.05, 0.235, -0.16],
+    off: [0.75, -0.55, 1.0],
+    lbl: [1.25, 0.05, 0],
+  },
+  {
+    id: "can-dap",
+    model: "can-dap",
+    name: "Cần đạp khởi động",
+    note: "Bên phải. Dùng để nổ máy khi ắc quy yếu hoặc đề không nổ; gập cần lại sau khi máy đã nổ.",
+    at: [-0.24, 0.35, -0.17],
+    off: [-0.2, -0.4, 1.4],
+    lbl: [-0.7, -0.3, 0],
+  },
+  {
+    id: "chan-chong",
+    model: "chan-chong",
+    name: "Chân chống, gác chân",
+    note: "Chân chống giữa và chân chống nghiêng (bên trái) dựng xe khi đỗ; gạt chân chống lên trước khi cho xe chạy. Người ngồi sau đặt chân lên gác chân sau.",
+    at: [-0.3, 0.15, 0.15],
+    off: [0.1, -1.05, 0.8],
+    lbl: [1.0, -0.35, 0],
+  },
+];
+
+const COLOR = MOPED_COLORS.den;
+
+export const MOPED_EXPLODE: readonly VehiclePart[] = SPEC.map(({ model, at, lbl, open, ...p }) => {
+  const src = MOPED_PARTS.find((x) => x.id === model);
+  if (!src) throw new Error(`Không có bộ phận ${model} trong mô hình xe gắn máy`);
+  const anchor = m(...at);
+  return {
+    ...p,
+    anchor,
+    label: add(add(anchor, p.off), lbl),
+    node: <group scale={[K, K, -K]}>{src.node({ color: COLOR, seatOpen: open })}</group>,
+  };
+});

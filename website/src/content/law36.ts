@@ -495,6 +495,19 @@ export const LAW36 = {
     ],
   },
   D34_K2_C: { article: "Điều 34", clause: "khoản 2, điểm c", lines: ["Xe thô sơ bao gồm:", "c) Xe xích lô;"] },
+  D59_K1_A: {
+    article: "Điều 59",
+    clause: "khoản 1, điểm a",
+    lines: ["Độ tuổi của người lái xe, người điều khiển xe máy chuyên dùng được quy định như sau:", "a) Người đủ 16 tuổi trở lên được điều khiển xe gắn máy;"],
+  },
+  D59_K1_B: {
+    article: "Điều 59",
+    clause: "khoản 1, điểm b",
+    lines: [
+      "Độ tuổi của người lái xe, người điều khiển xe máy chuyên dùng được quy định như sau:",
+      "b) Người đủ 18 tuổi trở lên được cấp giấy phép lái xe hạng A1, A, B1, B, C1, được cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ để điều khiển xe máy chuyên dùng tham gia giao thông đường bộ;",
+    ],
+  },
   D27_K1: {
     article: "Điều 27",
     clause: "khoản 1",

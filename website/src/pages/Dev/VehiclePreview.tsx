@@ -1,4 +1,4 @@
-// Trang ẩn xem thử mô hình xe mới (không có trong menu, không lập chỉ mục). ?xe=the-thao|thong-thuong|may-dien. /xem-mau-xe?goc=34|ngang|truoc|sau|tren|dong-ho|den|den-hau|khoa&mau=tim&yen=mo
+// Trang ẩn xem thử mô hình xe mới (không có trong menu, không lập chỉ mục). ?xe=the-thao|thong-thuong|may-dien|gan-may. /xem-mau-xe?goc=34|ngang|truoc|sau|tren|dong-ho|den|den-hau|khoa&mau=tim&yen=mo
 // Góc cố định để chụp ảnh so với xe thật; không có ?goc thì kéo xoay tự do.
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { EBikeScooter, EBIKE_COLORS } from "@/vehicles3d/ebikeScooter";
 import { CityBike, SportBike, SPORT_COLORS } from "@/vehicles3d/bicycles";
 import { EScooter, ESCOOTER_COLORS } from "@/vehicles3d/eScooter";
+import { Moped, MOPED_COLORS } from "@/vehicles3d/moped";
 import { ExplodeModel, ExplodeStage } from "@/explode/kit";
 import { VEHICLES } from "@/explode/vehicles";
 
@@ -24,6 +25,9 @@ const VIEWS: Record<string, [number, number, number]> = {
   tren: [0.01, 3.2, 0.01],
   "ben-trai": [0, 0.6, -2.9],
   "dum-sau": [-0.25, 0.5, -0.85],
+  "sau-phai": [-0.9, 0.55, 1.1],
+  "may-trai": [0.1, 0.45, -1.1],
+  "tren-sau": [-1.0, 1.55, 0.55],
 };
 
 function Cam({ goc, k = 1 }: { goc: string | null; k?: number }) {
@@ -37,6 +41,9 @@ function Cam({ goc, k = 1 }: { goc: string | null; k?: number }) {
       "den-hau": [-0.8, 0.58, 0],
       khoa: [0.28, 0.7, 0],
       "dum-sau": [-0.48, 0.3, 0],
+      "sau-phai": [-0.4, 0.3, 0],
+      "may-trai": [-0.1, 0.3, 0],
+      "tren-sau": [-0.3, 0.62, 0],
     };
     camera.lookAt(...(look[goc ?? ""] ?? [0, 0.55, 0]));
   }, [camera, goc, k]);
@@ -77,13 +84,19 @@ export default function VehiclePreview() {
           <SportBike accent={q.get("mau") === "do" ? SPORT_COLORS.do : SPORT_COLORS.xanh} />
         ) : q.get("xe") === "thong-thuong" ? (
           <CityBike />
+        ) : q.get("xe") === "gan-may" ? (
+          <Moped color={MOPED_COLORS[(q.get("mau") as keyof typeof MOPED_COLORS) ?? "den"] ?? MOPED_COLORS.den} seatOpen={q.get("yen") === "mo"} />
         ) : q.get("xe") === "may-dien" ? (
           <EScooter color={ESCOOTER_COLORS[(q.get("mau") as keyof typeof ESCOOTER_COLORS) ?? "do"] ?? ESCOOTER_COLORS.do} seatOpen={q.get("yen") === "mo"} />
         ) : (
           <EBikeScooter color={(mau && EBIKE_COLORS[mau]) || EBIKE_COLORS.tim} seatOpen={q.get("yen") === "mo"} />
         )}
         <ContactShadows position={[0, 0.002, 0]} opacity={0.45} scale={4} blur={2} far={1.5} frames={60} />
-        {goc ? <Cam goc={goc} k={q.get("xe") === "may-dien" ? 1.2 : 1} /> : <OrbitControls makeDefault target={[0, 0.55, 0]} enablePan={false} />}
+        {goc ? (
+          <Cam goc={goc} k={q.get("xe") === "may-dien" || q.get("xe") === "gan-may" ? 1.2 : 1} />
+        ) : (
+          <OrbitControls makeDefault target={[0, 0.55, 0]} enablePan={false} />
+        )}
       </Canvas>
     </div>
   );

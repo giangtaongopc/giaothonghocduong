@@ -3,14 +3,14 @@
 import { CITY_BIKE_EXPLODE, SPORT_BIKE_EXPLODE } from "./bicycleParts";
 import { EBIKE_SCOOTER_EXPLODE } from "./ebikeScooterParts";
 import { E_SCOOTER_EXPLODE } from "./eScooterParts";
-import { MOTORBIKE } from "./vehicles";
+import { MOPED_EXPLODE } from "./mopedParts";
 
 export const EXPLODE_VEHICLES = {
   "xe-dap": "Xe đạp",
   "xe-dap-the-thao": "Xe đạp thể thao",
   "xe-dap-dien": "Xe đạp điện",
   "xe-may-dien": "Xe máy điện",
-  "xe-may": "Xe máy",
+  "xe-may": "Xe gắn máy",
 } as const;
 export type ExplodeVehicle = keyof typeof EXPLODE_VEHICLES;
 
@@ -31,6 +31,6 @@ export function BICYCLE_PARTS_FOR_SEED(): PartText[] {
     ...of("xe-dap-the-thao", SPORT_BIKE_EXPLODE),
     ...of("xe-dap-dien", EBIKE_SCOOTER_EXPLODE),
     ...of("xe-may-dien", E_SCOOTER_EXPLODE),
-    ...of("xe-may", MOTORBIKE),
+    ...of("xe-may", MOPED_EXPLODE),
   ];
 }
