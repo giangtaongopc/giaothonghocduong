@@ -43,6 +43,8 @@ const ContestRoomList = lazy(() => import("@/pages/Teacher/contest/RoomList"));
 const ContestRoomCreate = lazy(() => import("@/pages/Teacher/contest/RoomCreate"));
 const ContestRoomManage = lazy(() => import("@/pages/Teacher/contest/RoomManage"));
 const ContestJoin = lazy(() => import("@/pages/Contest/Join"));
+const EvalTeacher = lazy(() => import("@/pages/Teacher/eval/EvalTeacher"));
+const EvalTake = lazy(() => import("@/pages/Eval/EvalTake"));
 const ContestStudentRoom = lazy(() => import("@/pages/Contest/StudentRoom"));
 const ContestProjector = lazy(() => import("@/pages/Contest/Projector"));
 const Login = lazy(() => import("@/pages/Login"));
@@ -307,6 +309,10 @@ export const router = createBrowserRouter([
           { path: "giao-vien/phong", element: <ContestRoomList /> },
           { path: "giao-vien/phong/moi", element: <ContestRoomCreate /> },
           { path: "giao-vien/phong/:id", element: <ContestRoomManage /> },
+          { path: "giao-vien/khao-sat", element: <EvalTeacher /> },
+          { path: "giao-vien/khao-sat/:id", element: <EvalTeacher /> },
+          { path: "khao-sat", element: <EvalTake /> },
+          { path: "khao-sat/:ma", element: <EvalTake /> },
           { path: "thi", element: <ContestJoin /> },
           { path: "thi/phong/:id", element: <ContestStudentRoom /> },
           { path: "dang-nhap", element: <Login /> },

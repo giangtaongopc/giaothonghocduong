@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { ClipboardList, GraduationCap, HeartHandshake, IdCard, Printer, Trophy, Users } from "lucide-react";
+import { ChartNoAxesColumnIncreasing, ClipboardList, GraduationCap, HeartHandshake, IdCard, Printer, Trophy, Users } from "lucide-react";
 import { Button, Container, LinkButton, Notice, PageHeader, Spinner } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { isDemoMode } from "@/lib/supabase";
@@ -21,6 +21,7 @@ export default function Teacher() {
         <StatsSection />
         <StudentAccountsSection />
         <ContestSection />
+        <EvalSection />
         <MySchoolSection />
         <LessonPlans />
         <ParentTips />
@@ -165,6 +166,25 @@ function ContestSection() {
           Phòng thi
         </LinkButton>
       </div>
+    </section>
+  );
+}
+
+function EvalSection() {
+  const { profile } = useAuth();
+  if (!isStaffRole(profile?.role)) return null;
+  return (
+    <section aria-labelledby="eval" className="card p-6">
+      <h2 id="eval" className="mb-2 flex items-center gap-2 text-2xl">
+        <ChartNoAxesColumnIncreasing className="size-7" aria-hidden /> Đo hiệu quả trước – sau
+      </h2>
+      <p className="mb-5 text-muted">
+        Lớp làm cùng 10 câu hai lần – trước và sau khi học trên website. Học sinh không cần tài khoản, chỉ nhập số thứ tự. Kết quả so sánh
+        từng câu, từng em, xuất Excel.
+      </p>
+      <LinkButton to="/giao-vien/khao-sat" variant="secondary">
+        <ChartNoAxesColumnIncreasing className="size-5" aria-hidden /> Đợt khảo sát của tôi
+      </LinkButton>
     </section>
   );
 }
