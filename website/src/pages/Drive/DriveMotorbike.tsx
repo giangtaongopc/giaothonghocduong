@@ -1,9 +1,11 @@
-// Chế độ lái – VAI XE MÁY (GĐ3 + GĐ5): góc nhìn thứ nhất, 2 gương chiếu hậu thời gian thực, chuyển làn từng bước.
+// Chế độ lái – VAI NGƯỜI ĐI XE HAI BÁNH (GĐ3 + GĐ5; 18/11/2026 thêm chọn xe): xe đạp, xe đạp điện, xe máy điện,
+// xe gắn máy (game/drive/riders.ts) – góc nhìn thứ nhất, gương chiếu hậu thời gian thực (xe đạp: không có gương,
+// giữ R / nút "Nhìn sau" để ngoái lại), chuyển làn từng bước. Loại xe nằm trên đường dẫn ?xe=… để chơi lại giữ nguyên xe.
 // Một lượt = 3 chặng qua ngã tư có đèn, mỗi chặng một tình huống điểm mù với xe tải (scenario/missions.ts);
 // chấm điểm, màn kết quả có phát lại khoảnh khắc nguy hiểm nhất. Bản thử nghiệm: chưa gọi API lưu điểm.
 
-import { memo, useState } from "react";
-import { useNavigate } from "react-router";
+import { memo, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 import { Canvas } from "@react-three/fiber";
 import { ArrowLeft, Play } from "lucide-react";
 import { CanvasBoundary } from "@/game/components/SafeCanvas";
@@ -11,9 +13,11 @@ import { RoadView, useRoadLayout } from "@/game/drive/RoadView";
 import { TrafficView } from "@/game/drive/TrafficView";
 import { SignalsView } from "@/game/drive/SignalsView";
 import { MirrorVisible } from "@/game/drive/layers";
-import { MotorbikeRig } from "@/game/drive/MotorbikeRig";
+import { MotorbikeRig, type CockpitLook } from "@/game/drive/MotorbikeRig";
 import type { HudState } from "@/game/drive/rigShared";
-import { MOTORBIKE_COCKPIT } from "@/game/drive/cockpit";
+import { BICYCLE_COCKPIT, MOTORBIKE_COCKPIT } from "@/game/drive/cockpit";
+import { applyRider, DEFAULT_RIDER, riderById, RIDERS, signalVerb, type RiderSpec } from "@/game/drive/riders";
+import { LawQuote } from "@/components/LawQuote";
 import type { DriveInput } from "@/game/drive/input";
 import { QUALITY, type QualityTier } from "@/game/drive/quality";
 import { createMotorbikeWorld } from "@/game/scenario/worlds";
@@ -54,31 +58,73 @@ const BLOCK_TEXT: Record<LaneBlockReason, string | null> = {
 };
 const blockText = (r: LaneBlockReason) => BLOCK_TEXT[r];
 
-const SESSION: SessionOptions = {
-  role: "motorbike",
-  create: (n) => createMotorbikeWorld(n),
-  junctionHint: (touch, turn) =>
-    turn === "right"
-      ? touch
-        ? "Chặng này rẽ phải: bật xi nhan phải trước vạch dừng."
-        : "Chặng này rẽ phải: bấm E (xi nhan phải) trước vạch dừng."
-      : "Chặng này đi thẳng qua ngã tư – để ý xe lớn bật xi nhan rẽ phải.",
-  blockText,
-  keyboard: true,
-};
+const RIDER_KEY = "tdm-drive-rider";
+
+function savedRider(): RiderSpec | null {
+  try {
+    return riderById(localStorage.getItem(RIDER_KEY));
+  } catch {
+    return null;
+  }
+}
+
+function lookOf(r: RiderSpec): CockpitLook {
+  return { style: r.style, dash: r.dash, paint: r.paint };
+}
 
 export default function DriveMotorbike() {
   // Xe lớn trong mô phỏng: xe tải (mặc định) – cabin, gương, thân xe khớp mô phỏng
   useHeavy(DEFAULT_HEAVY);
+  const [params, setParams] = useSearchParams();
+  const rider = riderById(params.get("xe")) ?? savedRider() ?? (riderById(DEFAULT_RIDER) as RiderSpec);
+  const choose = (r: RiderSpec) => {
+    try {
+      localStorage.setItem(RIDER_KEY, r.id);
+    } catch {
+      // trình duyệt chặn lưu – vẫn chơi được, chỉ không nhớ lựa chọn
+    }
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p);
+        n.set("xe", r.id);
+        return n;
+      },
+      { replace: true },
+    );
+  };
   // Đổi key = chơi lại từ đầu (dựng lại mô phỏng và lượt chơi mới, không cần tải lại trang)
   const [attempt, setAttempt] = useState(0);
-  return <MotorbikeGame key={attempt} onRestart={() => setAttempt((a) => a + 1)} />;
+  return <MotorbikeGame key={attempt} rider={rider} onRider={choose} onRestart={() => setAttempt((a) => a + 1)} />;
 }
 
-function MotorbikeGame({ onRestart }: { onRestart: () => void }) {
+function MotorbikeGame({ rider, onRider, onRestart }: { rider: RiderSpec; onRider: (r: RiderSpec) => void; onRestart: () => void }) {
   const navigate = useNavigate();
-  const s = useDriveSession(SESSION);
+  const riderRef = useRef(rider);
+  riderRef.current = rider;
+  const hand = rider.signal === "hand";
+  const session = useMemo<SessionOptions>(
+    () => ({
+      role: "motorbike",
+      create: (n) => {
+        const w = createMotorbikeWorld(n);
+        applyRider(w.player, riderRef.current);
+        return w;
+      },
+      junctionHint: (touch, turn) =>
+        turn === "right"
+          ? touch || riderRef.current.signal === "hand"
+            ? `Chặng này rẽ phải: ${signalVerb(riderRef.current, "phải")} trước vạch dừng.`
+            : "Chặng này rẽ phải: bấm E (xi nhan phải) trước vạch dừng."
+          : "Chặng này đi thẳng qua ngã tư – để ý xe lớn bật xi nhan rẽ phải.",
+      blockText,
+      keyboard: true,
+      label: `Vai ${rider.name.toLowerCase()}`,
+    }),
+    [rider.name],
+  );
+  const s = useDriveSession(session);
   const [helmet, setHelmet] = useState(() => readFlag("tdm-drive-helmet", true));
+  const cockpit = rider.mirrors ? MOTORBIKE_COCKPIT : BICYCLE_COCKPIT;
 
   if (!hasWebGL() || s.failed) return <DriveFallback reason="no-webgl" role="motorbike" />;
   if (!s.world) return <LoadingScreen tip="Mẹo: Trước khi chuyển làn, nhìn gương và bật xi nhan." />;
@@ -91,10 +137,19 @@ function MotorbikeGame({ onRestart }: { onRestart: () => void }) {
         onRestart={onRestart}
         other={{ to: "/choi/lai-xe/container?tu-lai=1", label: "ghế tài xế xe tải" }}
         perfText={s.perfText()}
+        roleLabel={`Vai ${rider.name.toLowerCase()}`}
       />
     );
   }
-  if (s.fallback) return <DriveFallback reason={s.fallback} role="motorbike" onContinue={s.fallback === "slow" ? s.back3D : undefined} onRetry={s.fallback === "lost" ? s.back3D : undefined} />;
+  if (s.fallback)
+    return (
+      <DriveFallback
+        reason={s.fallback}
+        role="motorbike"
+        onContinue={s.fallback === "slow" ? s.back3D : undefined}
+        onRetry={s.fallback === "lost" ? s.back3D : undefined}
+      />
+    );
 
   const q = s.q;
   const dpr = Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, q.dpr);
@@ -103,13 +158,17 @@ function MotorbikeGame({ onRestart }: { onRestart: () => void }) {
   return (
     <div className="fixed inset-0 select-none overflow-hidden bg-[#E3F0F8]" style={{ touchAction: "none", WebkitTouchCallout: "none" }}>
       <CanvasBoundary fallback={<DriveFallback reason="no-webgl" role="motorbike" />}>
-        <div className="absolute inset-0" role="img" aria-label="Góc nhìn người lái xe máy: tay lái, đồng hồ tốc độ, hai gương chiếu hậu và dòng xe phía trước">
+        <div
+          className="absolute inset-0"
+          role="img"
+          aria-label={`Góc nhìn người đi ${rider.name.toLowerCase()}: tay lái${rider.dash === "none" ? "" : ", đồng hồ tốc độ"}${rider.mirrors ? ", hai gương chiếu hậu" : ""} và dòng xe phía trước`}
+        >
           <Canvas
             key={s.tier}
             dpr={dpr}
             shadows={q.shadows}
             frameloop={limited ? "demand" : "always"}
-            camera={{ fov: MOTORBIKE_COCKPIT.fov, near: 0.05, far: 320, position: [0, 1.5, 0] }}
+            camera={{ fov: cockpit.fov, near: 0.05, far: 320, position: [0, 1.5, 0] }}
             gl={{ antialias: true, powerPreference: "high-performance" }}
             onCreated={s.onCanvasCreated}
           >
@@ -126,6 +185,7 @@ function MotorbikeGame({ onRestart }: { onRestart: () => void }) {
               onRouteEnd={s.onRouteEnd}
               onPerf={s.onPerf}
               countCalls={s.showFps}
+              rider={rider}
             />
           </Canvas>
         </div>
@@ -145,6 +205,7 @@ function MotorbikeGame({ onRestart }: { onRestart: () => void }) {
         reduced={s.reduced}
         toast={s.toast?.text ?? null}
         perf={s.showFps ? s.perf : null}
+        hand={hand}
         extra={
           s.phase === "play" ? (
             <>
@@ -156,13 +217,35 @@ function MotorbikeGame({ onRestart }: { onRestart: () => void }) {
       />
 
       {s.phase === "play" && <PauseButton onClick={s.togglePause} />}
-      {s.phase === "play" && s.touch && <TouchControls input={s.input} signal={s.hud.signal} />}
-      {s.phase === "play" && !s.touch && <KeyLegend>W/↑ ga · S/↓ phanh · A/← D/→ chuyển làn · Q/E xi nhan · Esc tạm dừng</KeyLegend>}
+      {s.phase === "play" && s.touch && <TouchControls input={s.input} signal={s.hud.signal} hand={hand} lookBack />}
+      {s.phase === "play" && !s.touch && (
+        <KeyLegend>W/↑ ga · S/↓ phanh · A/← D/→ chuyển làn · Q/E {hand ? "giơ tay" : "xi nhan"} · giữ R ngoái lại · Esc tạm dừng</KeyLegend>
+      )}
 
-      {s.crashed && <CrashOverlay reduced={s.reduced} text="Giữ khoảng cách với các xe xung quanh và nhìn gương trước khi chuyển làn." />}
+      {s.crashed && (
+        <CrashOverlay
+          reduced={s.reduced}
+          text={
+            rider.mirrors
+              ? "Giữ khoảng cách với các xe xung quanh và nhìn gương trước khi chuyển làn."
+              : "Giữ khoảng cách với các xe xung quanh và ngoái lại nhìn trước khi chuyển làn."
+          }
+        />
+      )}
       <div aria-hidden className={`pointer-events-none absolute inset-0 bg-ink transition-opacity duration-300 ${s.fade ? "opacity-90" : "opacity-0"}`} />
 
-      {s.phase === "intro" && <Intro touch={s.touch} onStart={() => s.start()} onBack={() => navigate("/choi/lai-xe")} />}
+      {s.phase === "intro" && (
+        <Intro
+          touch={s.touch}
+          rider={rider}
+          onRider={onRider}
+          onStart={() => {
+            if (s.world) applyRider(s.world.player, rider);
+            s.start();
+          }}
+          onBack={() => navigate("/choi/lai-xe")}
+        />
+      )}
 
       {s.paused && s.phase === "play" && (
         <PauseMenu
@@ -201,6 +284,7 @@ const DriveScene = memo(function DriveScene({
   onRouteEnd,
   onPerf,
   countCalls,
+  rider,
 }: {
   world: DriveWorld;
   input: DriveInput;
@@ -212,8 +296,10 @@ const DriveScene = memo(function DriveScene({
   onRouteEnd: () => void;
   onPerf: (fps: number, calls: number) => void;
   countCalls: boolean;
+  rider: RiderSpec;
 }) {
   const layout = useRoadLayout(world.net);
+  const look = useMemo(() => lookOf(rider), [rider]);
   const q = QUALITY[quality];
   return (
     <>
@@ -228,7 +314,8 @@ const DriveScene = memo(function DriveScene({
         sim={world.sim}
         player={world.player}
         input={input}
-        cockpit={MOTORBIKE_COCKPIT}
+        cockpit={rider.mirrors ? MOTORBIKE_COCKPIT : BICYCLE_COCKPIT}
+        look={look}
         quality={q}
         paused={paused}
         reducedMotion={reduced}
@@ -242,19 +329,70 @@ const DriveScene = memo(function DriveScene({
   );
 });
 
-function Intro({ touch, onStart, onBack }: { touch: boolean; onStart: () => void; onBack: () => void }) {
+/** Chọn một trong bốn loại xe hai bánh (radio – bàn phím: Tab tới nhóm, mũi tên… do trình duyệt lo qua input). */
+function RiderPicker({ rider, onRider }: { rider: RiderSpec; onRider: (r: RiderSpec) => void }) {
+  return (
+    <fieldset className="mt-4">
+      <legend className="text-lg font-bold">Chọn xe của em</legend>
+      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {RIDERS.map((r) => {
+          const on = r.id === rider.id;
+          return (
+            <label
+              key={r.id}
+              className={`flex min-h-16 cursor-pointer flex-col justify-center rounded-2xl border-2 px-3 py-2 ${on ? "border-ink bg-primary-soft" : "border-line bg-white hover:bg-cream"}`}
+            >
+              <input type="radio" name="rider" className="sr-only" checked={on} onChange={() => onRider(r)} />
+              <span className="flex items-center gap-2 font-extrabold">
+                <span className="inline-block size-3 shrink-0 rounded-full ring-2 ring-ink/20" style={{ background: r.paint }} aria-hidden />
+                {r.name}
+              </span>
+              <span className="text-xs font-bold text-muted">
+                {r.group} · tối đa {Math.round(r.settings.maxSpeed * 3.6)} km/h
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      <p className="mt-3 text-[15px]">{rider.desc}</p>
+      <div className="mt-2 grid gap-1">
+        {rider.law.map((k) => (
+          <LawQuote key={k} k={k} />
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function Intro({
+  touch,
+  rider,
+  onRider,
+  onStart,
+  onBack,
+}: {
+  touch: boolean;
+  rider: RiderSpec;
+  onRider: (r: RiderSpec) => void;
+  onStart: () => void;
+  onBack: () => void;
+}) {
+  const hand = rider.signal === "hand";
+  const sig = hand ? "giơ tay" : "xi nhan";
   return (
     <div className="absolute inset-0 flex items-center justify-center overflow-y-auto bg-ink/45 p-4">
-      <div className="card my-auto w-full max-w-lg p-5 md:p-7">
+      <div className="card my-auto w-full max-w-2xl p-5 md:p-7">
         <p className="text-sm font-bold uppercase tracking-wide text-muted">Lái xe góc nhìn thứ nhất · Bản thử nghiệm</p>
-        <h1 className="mt-1 text-3xl">Vai xe máy</h1>
+        <h1 className="mt-1 text-3xl">Vai người đi xe hai bánh</h1>
         <p className="mt-2 text-[15px]">
-          Lượt chơi gồm <b>3 chặng</b> qua ngã tư có đèn, mỗi chặng gặp một xe tải. Cuối lượt bạn được chấm điểm và xem lại khoảnh khắc nguy hiểm nhất.
+          Lượt chơi gồm <b>3 chặng</b> qua ngã tư có đèn, mỗi chặng gặp một xe tải. Cuối lượt em được chấm điểm và xem lại khoảnh khắc nguy hiểm nhất.
         </p>
+        <RiderPicker rider={rider} onRider={onRider} />
         <ul className="mt-4 grid gap-2 rounded-2xl bg-primary-soft p-4 text-[15px] font-bold">
-          <li>🪞 Nhìn gương và bật xi nhan TRƯỚC khi chuyển làn.</li>
-          <li>🚛 Đừng chạy song song sát bên hông xe tải.</li>
-          <li>↪️ Giữ khoảng cách khi xe lớn bật xi nhan rẽ.</li>
+          {rider.tips.map((t) => (
+            <li key={t}>• {t}</li>
+          ))}
+          <li>• Đừng chạy song song sát bên hông xe tải; giữ khoảng cách khi xe lớn bật xi nhan rẽ.</li>
         </ul>
         <h2 className="mt-5 text-lg">Điều khiển</h2>
         {touch ? (
@@ -263,10 +401,13 @@ function Intro({ touch, onStart, onBack }: { touch: boolean; onStart: () => void
               Giữ nút <b className="text-safe-ink">GA</b> (phải) để chạy, giữ <b className="text-danger-ink">PHANH</b> (trái) để dừng.
             </li>
             <li>
-              Chạm <b>Sang trái / Sang phải</b>: xe tự lượn sang làn xe máy bên cạnh trong khoảng 1 giây. Nhớ bật xi nhan trước khoảng 1 giây.
+              Chạm <b>Sang trái / Sang phải</b>: xe tự lượn sang làn con bên cạnh trong khoảng 1 giây. Nhớ {sig} trước khoảng 1 giây.
             </li>
             <li>
-              Chạm <b>Xi nhan</b> để bật, chạm lần nữa để tắt. Qua vạch dừng lúc đang bật xi nhan phải thì xe rẽ phải.
+              Chạm <b>{hand ? "Giơ tay" : "Xi nhan"}</b> để báo rẽ, chạm lần nữa để thôi. Qua vạch dừng lúc đang báo rẽ phải thì xe rẽ phải.
+            </li>
+            <li>
+              Giữ nút <b>Nhìn sau</b> để ngoái lại nhìn phía sau{rider.mirrors ? "" : " – xe đạp không có gương"}.
             </li>
           </ul>
         ) : (
@@ -275,21 +416,24 @@ function Intro({ touch, onStart, onBack }: { touch: boolean; onStart: () => void
               <Key>W</Key>/<Key>↑</Key> ga · <Key>S</Key>/<Key>↓</Key> phanh
             </li>
             <li className="flex flex-wrap items-center gap-1.5">
-              <Key>A</Key>/<Key>←</Key> <Key>D</Key>/<Key>→</Key> lượn sang làn xe máy bên cạnh (khoảng 1 giây) – bật xi nhan trước khoảng 1 giây
+              <Key>A</Key>/<Key>←</Key> <Key>D</Key>/<Key>→</Key> lượn sang làn con bên cạnh (khoảng 1 giây) – {sig} trước khoảng 1 giây
             </li>
             <li className="flex flex-wrap items-center gap-1.5">
-              <Key>Q</Key>/<Key>E</Key> bật / tắt xi nhan trái, phải · <Key>Esc</Key> tạm dừng
+              <Key>Q</Key>/<Key>E</Key> {hand ? "giơ tay trái, phải / thôi giơ tay" : "bật / tắt xi nhan trái, phải"} · giữ <Key>R</Key> ngoái lại nhìn sau ·{" "}
+              <Key>Esc</Key> tạm dừng
             </li>
-            <li>Qua vạch dừng lúc đang bật xi nhan phải thì xe rẽ phải, không thì đi thẳng.</li>
+            <li>Qua vạch dừng lúc đang báo rẽ phải thì xe rẽ phải, không thì đi thẳng.</li>
           </ul>
         )}
         <p className="mt-4 text-sm text-muted">
-          Khi trên màn hình hiện <b className="text-danger-ink">“Tài xế xe tải KHÔNG thấy bạn!”</b> là bạn đang ở vùng mù – hãy lùi lại phía sau. Xe máy đi trong 2 làn xe máy sát lề (giữa có vạch đứt). Đèn vàng: dừng trước vạch nếu còn kịp. Bản thử nghiệm: điểm chưa lưu lên bảng xếp hạng.
+          Khi trên màn hình hiện <b className="text-danger-ink">“Tài xế xe tải KHÔNG thấy bạn!”</b> là em đang ở vùng mù – hãy lùi lại phía sau. Cả bốn loại xe
+          đi trong làn sát lề bên phải (giữa có vạch đứt). Đèn vàng: dừng trước vạch nếu còn kịp. Tốc độ tối đa là thông số trò chơi. Bản thử nghiệm: điểm chưa
+          lưu lên bảng xếp hạng.
           {touch && " Xoay ngang điện thoại để nhìn rộng hơn (không bắt buộc)."}
         </p>
         <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto]">
           <Button size="lg" onClick={onStart}>
-            <Play className="size-5" aria-hidden /> Bắt đầu
+            <Play className="size-5" aria-hidden /> Bắt đầu với {rider.name.toLowerCase()}
           </Button>
           <Button variant="secondary" onClick={onBack}>
             <ArrowLeft className="size-5" aria-hidden /> Chọn vai khác

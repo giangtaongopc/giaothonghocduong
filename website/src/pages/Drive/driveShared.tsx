@@ -6,8 +6,22 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { useThree, type RootState } from "@react-three/fiber";
-import { ArrowBigLeft, ArrowBigRight, ArrowLeft, ChevronsLeft, ChevronsRight, EyeOff, Flag, Gauge, Pause, Play, RotateCcw, TriangleAlert } from "lucide-react";
-import { DriveInput, useKeyboardDrive } from "@/game/drive/input";
+import {
+  ArrowBigLeft,
+  ArrowBigRight,
+  ArrowLeft,
+  ChevronsLeft,
+  ChevronsRight,
+  EyeOff,
+  Flag,
+  Gauge,
+  Pause,
+  Play,
+  RotateCcw,
+  TriangleAlert,
+  Undo2,
+} from "lucide-react";
+import { DriveInput, useKeyboardDrive, type Hold } from "@/game/drive/input";
 import type { HudState } from "@/game/drive/rigShared";
 import { AUTO_MIN_FPS, AUTO_WINDOW, loadQuality, lowerTier, QUALITY, QUALITY_TIERS, saveQuality, type QualityTier } from "@/game/drive/quality";
 import { deviceInfo, newPerfLog, perfReport, WEAK_FPS, WEAK_WINDOW, type PerfLog } from "@/game/drive/perfLog";
@@ -259,7 +273,9 @@ export function useDriveSession(o: SessionOptions) {
         let spotted = 0;
         for (const e of run.events) if (e.code === "MOTORBIKE_SPOTTED") spotted++;
         const next: RunHud = { leg: run.leg, legs: run.mission.legs.length, turn: run.legDef.turn, blind: run.blindNow, spotted };
-        setRunHud((p) => (p.leg === next.leg && p.legs === next.legs && p.turn === next.turn && p.blind === next.blind && p.spotted === next.spotted ? p : next));
+        setRunHud((p) =>
+          p.leg === next.leg && p.legs === next.legs && p.turn === next.turn && p.blind === next.blind && p.spotted === next.spotted ? p : next,
+        );
       }
       const lane = world?.player.vehicle.lane.id ?? null;
       if (h.light && lane !== lastApproach.current) {
@@ -438,13 +454,17 @@ export function Hud({
   toast,
   perf,
   extra,
+  hand = false,
 }: {
   hud: HudState;
   reduced: boolean;
   toast: string | null;
   perf: { fps: number; calls: number } | null;
   extra?: ReactNode;
+  /** Xe đạp: báo rẽ bằng tay (không có xi nhan). */
+  hand?: boolean;
 }) {
+  const sig = hand ? "giơ tay" : "xi nhan";
   const blink = !reduced;
   return (
     <div className="pointer-events-none absolute inset-x-0 top-[max(12px,env(safe-area-inset-top))] flex flex-col items-center gap-2 px-20">
@@ -460,8 +480,19 @@ export function Hud({
           className={`size-6 ${hud.signal === "right" ? `fill-[#3DFF6E] text-[#3DFF6E] ${blink ? "animate-pulse" : ""}` : "text-white/30"}`}
           aria-hidden
         />
-        <span className="sr-only">{hud.signal === "none" ? "Xi nhan tắt" : hud.signal === "left" ? "Đang bật xi nhan trái" : "Đang bật xi nhan phải"}</span>
+        <span className="sr-only">
+          {hud.signal === "none"
+            ? hand
+              ? "Không giơ tay báo rẽ"
+              : "Xi nhan tắt"
+            : `Đang ${hand ? "" : "bật "}${sig} ${hud.signal === "left" ? "trái" : "phải"}`}
+        </span>
       </div>
+      {hand && hud.signal !== "none" && (
+        <p className="rounded-full bg-[#FFC20E] px-3 py-0.5 text-sm font-extrabold text-ink shadow">
+          ✋ Đang giơ tay {hud.signal === "left" ? "trái" : "phải"} báo rẽ
+        </p>
+      )}
       {hud.light && (
         <div className="flex items-center gap-2 rounded-full bg-white/90 px-3 py-1 text-sm font-bold text-ink shadow">
           <span className={`inline-block size-4 rounded-full ring-2 ring-ink/30 ${LIGHT_BG[hud.light.color]}`} aria-hidden />
@@ -499,7 +530,10 @@ export function MissionPill({ run }: { run: RunHud }) {
 export function BlindWarning({ blind, reduced }: { blind: BikeVisibility | null; reduced: boolean }) {
   if (blind === "hidden") {
     return (
-      <p role="status" className={`flex items-center gap-2 rounded-full bg-[#E5383B] px-4 py-1.5 font-extrabold text-white shadow-lg ${reduced ? "" : "animate-pulse"}`}>
+      <p
+        role="status"
+        className={`flex items-center gap-2 rounded-full bg-[#E5383B] px-4 py-1.5 font-extrabold text-white shadow-lg ${reduced ? "" : "animate-pulse"}`}
+      >
         <EyeOff className="size-5" aria-hidden /> Tài xế container KHÔNG thấy bạn!
       </p>
     );
@@ -515,7 +549,19 @@ export function BlindWarning({ blind, reduced }: { blind: BikeVisibility | null;
 }
 
 /** Nút giữ (ga / phanh): giữ ngón tay là giữ lệnh; nhiều ngón cùng lúc vẫn đúng. */
-export function HoldButton({ input, what, label, children, className }: { input: DriveInput; what: "throttle" | "brake"; label: string; children: ReactNode; className: string }) {
+export function HoldButton({
+  input,
+  what,
+  label,
+  children,
+  className,
+}: {
+  input: DriveInput;
+  what: Hold;
+  label: string;
+  children: ReactNode;
+  className: string;
+}) {
   const [active, setActive] = useState(false);
   const end = (e: ReactPointerEvent) => {
     input.release(what, `p${e.pointerId}`);
@@ -565,7 +611,22 @@ export function TapButton({ onTap, label, children, className }: { onTap: () => 
 }
 
 /** Bộ nút cảm ứng: PHANH bên trái, GA bên phải, xi nhan + chuyển làn phía trên. */
-export function TouchControls({ input, signal, laneLabel = "làn" }: { input: DriveInput; signal: HudState["signal"]; laneLabel?: string }) {
+export function TouchControls({
+  input,
+  signal,
+  laneLabel = "làn",
+  hand = false,
+  lookBack = false,
+}: {
+  input: DriveInput;
+  signal: HudState["signal"];
+  laneLabel?: string;
+  /** Xe đạp: nút báo rẽ là "Giơ tay" thay cho "Xi nhan". */
+  hand?: boolean;
+  /** Có nút giữ để ngoái lại nhìn phía sau. */
+  lookBack?: boolean;
+}) {
+  const sig = hand ? "Giơ tay" : "Xi nhan";
   const side = "pointer-events-none absolute bottom-[max(14px,env(safe-area-inset-bottom))] flex flex-col-reverse items-center gap-2.5";
   const blinkCls = (on: boolean) => (on ? "bg-[#FFC20E] text-ink" : "bg-white/85 text-ink");
   return (
@@ -574,23 +635,32 @@ export function TouchControls({ input, signal, laneLabel = "làn" }: { input: Dr
         <HoldButton input={input} what="brake" label="Phanh" className="size-[88px] bg-danger-ink text-white">
           <span className="text-base">PHANH</span>
         </HoldButton>
-        <TapButton onTap={() => input.toggleBlinker("left")} label="Xi nhan trái" className={`size-14 ${blinkCls(signal === "left")}`}>
+        <TapButton onTap={() => input.toggleBlinker("left")} label={`${sig} trái`} className={`size-14 ${blinkCls(signal === "left")}`}>
           <ArrowBigLeft className="size-6" aria-hidden />
-          <span className="text-[10px] leading-none">Xi nhan</span>
+          <span className="text-[10px] leading-none">{sig}</span>
         </TapButton>
         <TapButton onTap={() => input.changeLane("left")} label={`Chuyển sang ${laneLabel} bên trái`} className="size-16 bg-ink/85 text-white">
           <ChevronsLeft className="size-7" aria-hidden />
           <span className="text-[10px] leading-none">Sang trái</span>
         </TapButton>
       </div>
+      {/* Ngoái lại: cạnh nút PHANH (không xếp chồng lên cột trái – màn ngang thấp sẽ đè nút tạm dừng) */}
+      {lookBack && (
+        <div className="pointer-events-none absolute bottom-[max(30px,calc(env(safe-area-inset-bottom)+16px))] left-[calc(max(14px,env(safe-area-inset-left))+100px)]">
+          <HoldButton input={input} what="look" label="Giữ để ngoái lại nhìn phía sau" className="size-14 bg-white/85 text-ink">
+            <Undo2 className="size-6" aria-hidden />
+            <span className="text-[10px] leading-none">Nhìn sau</span>
+          </HoldButton>
+        </div>
+      )}
       <div className={`${side} right-[max(14px,env(safe-area-inset-right))]`}>
         <HoldButton input={input} what="throttle" label="Ga" className="size-[88px] bg-safe-ink text-white">
           <Gauge className="size-6" aria-hidden />
           <span className="text-base">GA</span>
         </HoldButton>
-        <TapButton onTap={() => input.toggleBlinker("right")} label="Xi nhan phải" className={`size-14 ${blinkCls(signal === "right")}`}>
+        <TapButton onTap={() => input.toggleBlinker("right")} label={`${sig} phải`} className={`size-14 ${blinkCls(signal === "right")}`}>
           <ArrowBigRight className="size-6" aria-hidden />
-          <span className="text-[10px] leading-none">Xi nhan</span>
+          <span className="text-[10px] leading-none">{sig}</span>
         </TapButton>
         <TapButton onTap={() => input.changeLane("right")} label={`Chuyển sang ${laneLabel} bên phải`} className="size-16 bg-ink/85 text-white">
           <ChevronsRight className="size-7" aria-hidden />
@@ -617,7 +687,9 @@ export function PauseButton({ onClick }: { onClick: () => void }) {
 /** Dòng nhắc phím (máy tính). */
 export function KeyLegend({ children }: { children: ReactNode }) {
   return (
-    <p className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-sm font-bold text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.7)]">{children}</p>
+    <p className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-sm font-bold text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.7)]">
+      {children}
+    </p>
   );
 }
 
@@ -655,7 +727,11 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
 }
 
 export function Key({ children }: { children: ReactNode }) {
-  return <kbd className="inline-flex min-w-8 items-center justify-center rounded-lg border-2 border-ink/20 border-b-4 bg-white px-1.5 py-0.5 font-mono text-sm font-bold">{children}</kbd>;
+  return (
+    <kbd className="inline-flex min-w-8 items-center justify-center rounded-lg border-2 border-ink/20 border-b-4 bg-white px-1.5 py-0.5 font-mono text-sm font-bold">
+      {children}
+    </kbd>
+  );
 }
 
 /** Kết quả đo hiệu năng để thầy cô ghi lại / gửi đi (nghiệm thu GĐ6: đo FPS trên điện thoại thật). */

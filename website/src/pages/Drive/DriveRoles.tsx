@@ -7,7 +7,11 @@ import { Container, LinkButton, PageHeader } from "@/components/ui";
 import { DriveModeTabs } from "./DriveModes";
 
 function Key({ children }: { children: ReactNode }) {
-  return <kbd className="inline-flex min-w-9 items-center justify-center rounded-lg border-2 border-ink/20 border-b-4 bg-white px-2 py-0.5 font-mono font-bold">{children}</kbd>;
+  return (
+    <kbd className="inline-flex min-w-9 items-center justify-center rounded-lg border-2 border-ink/20 border-b-4 bg-white px-2 py-0.5 font-mono font-bold">
+      {children}
+    </kbd>
+  );
 }
 
 function Pad({ children, className, label }: { children: ReactNode; className: string; label: string }) {
@@ -27,7 +31,7 @@ export default function DriveRoles() {
       <PageHeader
         eyebrow="Lái xe góc nhìn thứ nhất · Bản thử nghiệm"
         title="Một con đường – hai vai"
-        intro="Cùng một ngã tư đông xe: chọn ngồi trên xe máy để học cách tránh vùng mù của xe lớn, hoặc ngồi ghế tài xế xe tải để tận mắt thấy tài xế không nhìn thấy những ai."
+        intro="Cùng một ngã tư đông xe: chọn đi xe đạp, xe đạp điện, xe máy điện hay xe gắn máy để học cách tránh vùng mù của xe lớn, hoặc ngồi ghế tài xế xe tải để tận mắt thấy tài xế không nhìn thấy những ai."
       >
         <DriveModeTabs current="roles" />
       </PageHeader>
@@ -37,16 +41,19 @@ export default function DriveRoles() {
             <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary md:mx-0">
               <Bike className="size-8" aria-hidden />
             </span>
-            <h2 className="mt-4 text-2xl">Vai xe máy</h2>
-            <p className="mt-2 text-muted">Nhìn qua kính mũ bảo hiểm, có tay lái, đồng hồ tốc độ và hai gương chiếu hậu thật sự phản chiếu dòng xe phía sau.</p>
+            <h2 className="mt-4 text-2xl">Vai người đi xe hai bánh</h2>
+            <p className="mt-2 text-muted">
+              Chọn 1 trong 4 xe: <b>xe đạp, xe đạp điện, xe máy điện, xe gắn máy</b>. Mỗi xe có tốc độ, tay lái, đồng hồ riêng; gương chiếu hậu thật sự phản
+              chiếu dòng xe phía sau (xe đạp không có gương – phải ngoái lại nhìn).
+            </p>
             <ul className="mt-4 grid gap-1.5 font-bold">
-              <li>🪞 Nhìn gương, bật xi nhan rồi mới chuyển làn</li>
+              <li>🪞 Nhìn gương (hoặc ngoái lại), báo rẽ rồi mới chuyển làn</li>
               <li>🚛 Không chạy song song bên hông xe tải</li>
               <li>↪️ Giữ khoảng cách khi xe lớn bật xi nhan rẽ</li>
             </ul>
             <div className="mt-6 flex-1" />
             <LinkButton to="/choi/lai-xe/xe-may" size="lg">
-              <Play className="size-5" aria-hidden /> Lái xe máy
+              <Play className="size-5" aria-hidden /> Chọn xe và lái
             </LinkButton>
           </article>
           <article className="card flex flex-col p-6">
@@ -54,7 +61,9 @@ export default function DriveRoles() {
               <Truck className="size-8" aria-hidden />
             </span>
             <h2 className="mt-4 text-2xl">Vai tài xế xe tải</h2>
-            <p className="mt-2 text-muted">Ngồi trên cabin cao, có cột kính che góc, ba gương và thùng rơ-moóc cắt vào phía trong khi rẽ. Có chế độ tự lái cho bạn nhỏ.</p>
+            <p className="mt-2 text-muted">
+              Ngồi trên cabin cao, có cột kính che góc, ba gương và thùng rơ-moóc cắt vào phía trong khi rẽ. Có chế độ tự lái cho bạn nhỏ.
+            </p>
             <ul className="mt-4 grid gap-1.5 font-bold">
               <li>🚛 Xe máy sát đầu xe khuất dưới táp-lô</li>
               <li>🪞 Bên phải xa tài xế: gần như chỉ thấy qua gương</li>
@@ -74,7 +83,7 @@ export default function DriveRoles() {
 
         <section className="card p-6" aria-labelledby="dieu-khien">
           <h2 id="dieu-khien" className="text-2xl">
-            Điều khiển (vai xe máy và container giống nhau)
+            Điều khiển (vai xe hai bánh và container giống nhau)
           </h2>
           <div className="mt-5 grid gap-8 md:grid-cols-2">
             <div>
@@ -121,9 +130,10 @@ export default function DriveRoles() {
             </div>
           </div>
           <p className="mt-6 rounded-2xl bg-primary-soft p-4">
-            Mỗi lần bấm chuyển làn, xe tự lượn mượt sang làn bên cạnh (xe máy: một trong 2 làn xe máy, khoảng 1 giây; container: làn ô tô, khoảng 4–5 giây). Nhớ bật xi nhan trước khi chuyển làn.
-            Tới ngã tư, qua vạch dừng lúc đang bật xi nhan phải thì xe rẽ phải, không bật thì đi thẳng. Chế độ tự lái của container chỉ cần
-            bấm nút <b>CÓ XE!</b> (máy tính: phím Space) mỗi khi thấy xe máy sát xe.
+            Mỗi lần bấm chuyển làn, xe tự lượn mượt sang làn bên cạnh (xe hai bánh: một trong 2 làn con sát lề, khoảng 1 giây; container: làn ô tô, khoảng 4–5
+            giây). Nhớ bật xi nhan (xe đạp: giơ tay) trước khi chuyển làn; xe hai bánh giữ phím R để ngoái lại nhìn phía sau. Tới ngã tư, qua vạch dừng lúc đang
+            bật xi nhan phải thì xe rẽ phải, không bật thì đi thẳng. Chế độ tự lái của container chỉ cần bấm nút <b>CÓ XE!</b> (máy tính: phím Space) mỗi khi
+            thấy xe máy sát xe.
           </p>
         </section>
       </Container>

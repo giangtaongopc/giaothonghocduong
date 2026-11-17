@@ -254,6 +254,7 @@ export function renderMirrors(
   perFrame: number,
   start: number,
 ): number {
+  if (mirrors.length === 0) return 0; // xe đạp: không có gương
   const n = Math.min(Math.max(perFrame, 1), mirrors.length);
   const prev = gl.getRenderTarget();
   for (let i = 0; i < n; i++) {

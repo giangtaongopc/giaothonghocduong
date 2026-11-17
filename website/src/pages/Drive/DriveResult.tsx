@@ -104,6 +104,7 @@ export function DriveResult({
   onRestart,
   other,
   perfText,
+  roleLabel,
 }: {
   result: DriveRunResult;
   world: DriveWorld;
@@ -113,13 +114,15 @@ export function DriveResult({
   other: { to: string; label: string };
   /** Bản tóm tắt hiệu năng của lượt (thầy cô ghi lại khi đo trên điện thoại thật). */
   perfText: string;
+  /** Tên vai hiện ở đầu kết quả (mặc định theo vai; vai xe hai bánh ghi rõ loại xe). */
+  roleLabel?: string;
 }) {
   const r = result;
   const stars = starsFor(r.score.score, 100, r.score.mistakeCount);
   const bike = r.role === "motorbike";
   const mistakes = group(r.events, false);
   const good = group(r.events, true);
-  const roleName = bike ? "Vai xe máy" : r.autopilot ? "Vai tài xế xe tải · Tự lái" : "Vai tài xế xe tải · Tự điều khiển";
+  const roleName = roleLabel ?? (bike ? "Vai xe máy" : r.autopilot ? "Vai tài xế xe tải · Tự lái" : "Vai tài xế xe tải · Tự điều khiển");
 
   return (
     <div className="fixed inset-0 z-10 overflow-y-auto bg-cream">
@@ -136,7 +139,9 @@ export function DriveResult({
             <Stars count={stars} size="lg" />
           </div>
           <p className="mt-3 max-w-md text-lg">{STAR_MESSAGES[stars]}</p>
-          <p className="mt-3 rounded-full bg-primary-soft px-4 py-1.5 font-bold">🔁 Đổi vai thử xem! Ngồi ở {other.label} để thấy chính tình huống này từ phía bên kia.</p>
+          <p className="mt-3 rounded-full bg-primary-soft px-4 py-1.5 font-bold">
+            🔁 Đổi vai thử xem! Ngồi ở {other.label} để thấy chính tình huống này từ phía bên kia.
+          </p>
           <Notice tone="info" className="mt-4 w-full">
             Bản thử nghiệm: điểm của chế độ lái chưa được lưu lên bảng xếp hạng.
           </Notice>

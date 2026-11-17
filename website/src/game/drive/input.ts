@@ -1,17 +1,17 @@
 // Lớp điều khiển (input) của chế độ lái – tách khỏi mô phỏng. Bàn phím và nút cảm ứng (sau này tay cầm
 // WebXR) cùng ghi vào một DriveInput; mỗi khung hình DriveInput chép sang PlayerCommand của mô phỏng.
 //
-// Bàn phím (đặc tả mục 3): W/↑ ga, S/↓ phanh, A/← và D/→ chuyển làn, Q/E xi nhan trái/phải.
+// Bàn phím (đặc tả mục 3): W/↑ ga, S/↓ phanh, A/← và D/→ chuyển làn, Q/E xi nhan trái/phải, giữ R ngoái lại nhìn sau.
 
 import { useEffect } from "react";
 import type { PlayerCommand } from "../traffic/player";
 
-type Hold = "throttle" | "brake";
+export type Hold = "throttle" | "brake" | "look";
 type Dir = "left" | "right";
 
 export class DriveInput {
   /** Nguồn đang giữ từng nút (mã phím / id ngón tay) – nhả hết mới thôi ga / phanh. */
-  private readonly held: Record<Hold, Set<string>> = { throttle: new Set(), brake: new Set() };
+  private readonly held: Record<Hold, Set<string>> = { throttle: new Set(), brake: new Set(), look: new Set() };
   private lane: Dir | null = null;
   private blinker: Dir | null = null;
   /** Gọi khi có lệnh một lần (để giao diện phản hồi, vd. nháy nút). */
@@ -43,6 +43,7 @@ export class DriveInput {
   releaseAll(): void {
     this.held.throttle.clear();
     this.held.brake.clear();
+    this.held.look.clear();
     this.lane = null;
     this.blinker = null;
   }
@@ -62,7 +63,7 @@ export class DriveInput {
   }
 }
 
-const HOLD_KEYS: Record<string, Hold> = { KeyW: "throttle", ArrowUp: "throttle", KeyS: "brake", ArrowDown: "brake" };
+const HOLD_KEYS: Record<string, Hold> = { KeyW: "throttle", ArrowUp: "throttle", KeyS: "brake", ArrowDown: "brake", KeyR: "look" };
 const LANE_KEYS: Record<string, Dir> = { KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right" };
 const BLINK_KEYS: Record<string, Dir> = { KeyQ: "left", KeyE: "right" };
 

@@ -15,7 +15,8 @@ export interface CockpitConfig {
   minHFov: number;
   /** Màn hình dọc: lùi mắt về sau chừng này (m) để gương không bị đẩy ra ngoài mép. */
   portraitBack: number;
-  mirrors: [MirrorSpec, MirrorSpec];
+  /** Gương chiếu hậu (xe đạp: không có). */
+  mirrors: readonly MirrorSpec[];
 }
 
 /** Gương xe máy: tròn, hơi lồi (góc nhìn ~28°), nhìn xa tối đa 70 m. */
@@ -33,3 +34,6 @@ export const MOTORBIKE_COCKPIT: CockpitConfig = {
     { id: "right", center: [0.34, 1.25, 0.43], radius: 0.065, look: [0.13, -0.035, 1], fov: MIRROR_FOV, far: MIRROR_FAR },
   ],
 };
+
+/** Xe đạp: cùng tầm mắt, KHÔNG có gương chiếu hậu (muốn biết phía sau phải ngoái lại nhìn). */
+export const BICYCLE_COCKPIT: CockpitConfig = { ...MOTORBIKE_COCKPIT, minHFov: 66, mirrors: [] };
