@@ -68,6 +68,9 @@ function ChoiceBlocks({ view, onAnswer, sendState }: { view: RoundView; onAnswer
         const isMine = mine === o.id;
         const isRight = correct === o.id;
         const dim = graded && !isRight && !isMine;
+        // Ô có ảnh (biển / xe): khung hẹp (điện thoại, chữ to trong trình duyệt Messenger/Zalo) → hình + ảnh ở hàng trên,
+        // chữ xuống hàng dưới đủ bề ngang; không để chữ bị ép còn vài pixel rồi bẻ từng ký tự.
+        const pic = isSign(o.sign) || isModel(o.vehicle);
         return (
           <button
             key={o.id}
@@ -76,15 +79,15 @@ function ChoiceBlocks({ view, onAnswer, sendState }: { view: RoundView; onAnswer
             onClick={() => onAnswer?.({ choice: o.id })}
             aria-pressed={isMine}
             aria-label={`Đáp án ${o.id.toUpperCase()} (${b.name}): ${o.text}${isRight ? " – đáp án đúng" : ""}`}
-            className={`relative flex min-h-20 items-center gap-3 rounded-2xl px-3 py-3 text-left font-bold shadow-[0_4px_0_rgba(0,0,0,.25)] transition-transform @md:min-h-28 @md:px-4 @md:text-lg ${b.bg} ${b.text} ${
+            className={`relative flex min-h-20 items-center rounded-2xl px-3 py-3 ${pic ? "flex-wrap gap-2 @md:flex-nowrap @md:gap-3" : "gap-3"} text-left font-bold shadow-[0_4px_0_rgba(0,0,0,.25)] transition-transform @md:min-h-28 @md:px-4 @md:text-lg ${b.bg} ${b.text} ${
               isMine ? `ring-4 ring-offset-2 ${b.ring}` : ""
             } ${dim ? "opacity-40" : ""} ${!locked ? "motion-safe:active:translate-y-0.5" : ""} disabled:cursor-default`}
           >
             <BlockShape index={i} />
             <OptionPicture o={o} />
-            <span className="min-w-0 flex-1 break-words">{o.text}</span>
-            {closed && isRight && <CircleCheck className="size-7 shrink-0 rounded-full bg-white text-safe-ink" aria-hidden />}
-            {graded && isMine && !isRight && <CircleX className="size-7 shrink-0 rounded-full bg-white text-danger-ink" aria-hidden />}
+            <span className={`min-w-0 break-words ${pic ? "order-last basis-full @md:order-none @md:basis-auto @md:flex-1" : "flex-1"}`}>{o.text}</span>
+            {closed && isRight && <CircleCheck className="ml-auto size-7 shrink-0 rounded-full bg-white text-safe-ink" aria-hidden />}
+            {graded && isMine && !isRight && <CircleX className="ml-auto size-7 shrink-0 rounded-full bg-white text-danger-ink" aria-hidden />}
           </button>
         );
       })}
@@ -116,7 +119,7 @@ export function OptionPicture({ o }: { o: OptionItem }) {
     );
   if (isModel(o.vehicle))
     return (
-      <span className="grid w-24 shrink-0 place-items-center rounded-xl bg-white p-1 @md:w-28">
+      <span className="grid w-20 shrink-0 place-items-center rounded-xl bg-white p-1 @md:w-28">
         <VehicleSvg id={o.vehicle} label={o.text} className="w-full" />
       </span>
     );

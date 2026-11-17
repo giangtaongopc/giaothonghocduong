@@ -354,13 +354,17 @@ export default function QuickHost() {
                 const n = st.stats!.choices[o.id] ?? 0;
                 const right = (r?.answer as { choice?: string } | undefined)?.choice === o.id;
                 return (
-                  <div key={o.id} className="grid grid-cols-[auto_minmax(0,16rem)_1fr_auto] items-center gap-3">
+                  <div
+                    key={o.id}
+                    className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[auto_minmax(0,16rem)_1fr_auto] sm:gap-3"
+                  >
                     <BlockShape index={i} className="size-6" />
                     <span className={`flex min-w-0 items-center gap-2 text-sm font-bold ${right ? "" : "text-muted"}`}>
                       <OptionPicture o={o} />
                       <span className="truncate">{o.text}</span>
                     </span>
-                    <div className="h-8 overflow-hidden rounded-full bg-cream">
+                    {/* điện thoại: thanh xuống hàng riêng, đủ bề ngang */}
+                    <div className="order-last col-span-3 h-8 overflow-hidden rounded-full bg-cream sm:order-none sm:col-span-1">
                       <div
                         className={`h-full ${BAR[i % 4]} ${right ? "" : "opacity-50"} transition-[width] duration-700 motion-reduce:transition-none`}
                         style={{ width: `${(n / totalChoices) * 100}%` }}
