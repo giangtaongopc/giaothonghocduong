@@ -11,6 +11,8 @@ import { LinkButton } from "./ui";
 
 interface Props {
   theme?: "dark" | "light";
+  vehicleIds?: readonly BigVehicleId[];
+  initialVehicle?: BigVehicleId;
   /** Có nút "Xem … 3D" dẫn sang trang chuyên đề không. */
   showLink?: boolean;
 }
@@ -20,24 +22,26 @@ export function VehiclePickerTabs({
   onChange,
   theme,
   idPrefix,
+  vehicleIds = BIG_VEHICLE_IDS,
 }: {
   value: BigVehicleId;
   onChange: (id: BigVehicleId) => void;
   theme: "dark" | "light";
   idPrefix: string;
+  vehicleIds?: readonly BigVehicleId[];
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const onKey = (e: KeyboardEvent, i: number) => {
-    const n = BIG_VEHICLE_IDS.length;
+    const n = vehicleIds.length;
     const next = e.key === "ArrowRight" ? (i + 1) % n : e.key === "ArrowLeft" ? (i - 1 + n) % n : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : -1;
     if (next < 0) return;
     e.preventDefault();
-    onChange(BIG_VEHICLE_IDS[next]);
+    onChange(vehicleIds[next]);
     refs.current[next]?.focus();
   };
   return (
     <div role="tablist" aria-label="Chọn loại xe" className="grid grid-cols-3 gap-2 lg:grid-cols-6">
-      {BIG_VEHICLE_IDS.map((id, i) => {
+      {vehicleIds.map((id, i) => {
         const on = id === value;
         const tone = on
           ? "border-primary bg-primary text-ink"
@@ -71,15 +75,15 @@ export function VehiclePickerTabs({
   );
 }
 
-export function BlindSpotExplorer({ theme = "light", showLink = true }: Props) {
-  const [id, setId] = useState<BigVehicleId>("container");
+export function BlindSpotExplorer({ theme = "light", showLink = true, vehicleIds = BIG_VEHICLE_IDS, initialVehicle = "container" }: Props) {
+  const [id, setId] = useState<BigVehicleId>(initialVehicle);
   const c = VEHICLE_CONTENT[id];
   const dark = theme === "dark";
   const prefix = dark ? "home-xe" : "bai-xe";
 
   return (
     <div>
-      <VehiclePickerTabs value={id} onChange={setId} theme={theme} idPrefix={prefix} />
+      <VehiclePickerTabs value={id} onChange={setId} theme={theme} idPrefix={prefix} vehicleIds={vehicleIds} />
       <div
         role="tabpanel"
         id={`${prefix}-panel`}

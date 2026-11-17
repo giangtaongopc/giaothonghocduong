@@ -1,0 +1,172 @@
+# Bản đồ mã nguồn cho AI
+
+Đối chiếu với mã nguồn ngày 17/11/2026. Đường dẫn trong bảng tính từ **gốc repository**; đường dẫn trong sơ đồ `src/` tính từ `website/`. Tìm lại bằng `rg` khi mã nguồn thay đổi. Hướng dẫn làm việc chung: [AGENTS.md](../../AGENTS.md).
+
+## Đọc nhanh
+
+Dự án giáo dục an toàn giao thông cho học sinh: bài học, mô phỏng điểm mù/xe/giao lộ, Chơi nhanh, Thi đấu, sa hình, hoạt động trường học và khảo sát trước–sau.
+
+Stack: React + TypeScript + Vite, React Router, Tailwind CSS, Zustand, Three.js/React Three Fiber/drei; Supabase Auth/Postgres/RPC/Edge Functions/Realtime; Vercel cho web và một số API SSR.
+
+```text
+repository/
+├── AGENTS.md                   Điểm bắt đầu cho AI
+├── website/                    Ứng dụng, npm và backend Supabase
+│   ├── src/main.tsx             Mount React, AuthProvider, RouterProvider
+│   ├── src/app/                 Router, layout, xử lý lỗi route/chunk
+│   ├── src/pages/               Trang theo vai trò và tính năng
+│   ├── src/components/          Thành phần giao diện dùng chung
+│   ├── src/lib/                 API client, auth, quyền, tiện ích
+│   ├── src/game/                Engine mô phỏng và cảnh game
+│   ├── src/content/             Nội dung giáo dục, tham chiếu luật, dữ liệu xe
+│   ├── src/contest/             Kiểu dữ liệu, UI và logic hỗ trợ Thi đấu
+│   ├── src/quick/               UI, hook và dữ liệu Chơi nhanh
+│   ├── src/eval/                Câu hỏi, thống kê khảo sát trước–sau
+│   ├── src/activity/            Bài viết, album, media, tương tác, biên tập
+│   ├── src/learn/               Nội dung học tập từ code + catalog database
+│   ├── src/seo/                 Metadata và danh mục trang prerender
+│   ├── public/                 Asset tĩnh: models, audio, fallback, mẫu hoạt động
+│   ├── supabase/migrations/     Schema, RPC, RLS và seed theo thứ tự số
+│   ├── supabase/functions/      Edge Functions Deno + thuật toán dùng chung
+│   ├── supabase/tests/          Kiểm thử SQL/quyền qua PGlite
+│   ├── api/                     Hàm Vercel SSR cho Hoạt động
+│   ├── scripts/                 Sinh dữ liệu, kiểm nội dung, prerender, kiểm tải
+│   └── docs/                    Bản đồ này và tài liệu phương pháp vùng mù
+├── Doc/                        Tư liệu nguồn, prompt, tài liệu và tài sản dự án
+├── tasknew.md                  Ghi chép công việc theo thời điểm
+├── taskcanlam.md               Ghi chép công việc cũ
+└── .github/workflows/          Hiện có workflow Supabase keep-alive
+```
+
+## Luồng phụ thuộc
+
+```mermaid
+flowchart TD
+  Entry[main.tsx] --> Router[app/router.tsx và Layout]
+  Router --> Pages[pages: học sinh / giáo viên / quản trị]
+  Pages --> UI[UI tính năng và component dùng chung]
+  Pages --> API[lib và API theo tính năng]
+  UI --> Engine[Logic thuần / nội dung / mô hình 3D]
+  API --> RPC[Supabase RPC: migration SQL]
+  API --> Edge[Supabase Edge Functions]
+  Edge --> Shared[_shared/algo: thuật toán dùng chung]
+  Edge --> DB[Postgres và dịch vụ media]
+  RPC --> DB
+  Engine --> Shared
+  Learn[learn/store.ts] --> Catalog[learn_catalog RPC hoặc dữ liệu code dự phòng]
+  SSR[api/hoat-dong.js] --> Activity[SSR nội dung Hoạt động]
+```
+
+Đây là sơ đồ định hướng; không phải mọi trang đều đi qua mọi lớp. API của Hoạt động nằm trong `src/activity/`, không tập trung hết ở `src/lib/`.
+
+## Sửa tính năng nào, bắt đầu ở đâu?
+
+| Tác vụ | Điểm vào giao diện | Logic / dữ liệu / backend cần đọc |
+|---|---|---|
+| Menu, route, bố cục, lỗi tải trang | `website/src/app/router.tsx`, `website/src/app/Layout.tsx`, `website/src/app/RouteError.tsx` | `website/src/main.tsx`, `website/src/app/staleChunk.ts`, `website/src/styles/index.css` |
+| Trang chủ, giao diện dùng chung | `website/src/pages/Home.tsx`, `website/src/components/` | `website/src/lib/site.ts`, `website/src/styles/index.css` |
+| Đăng nhập, hồ sơ, phụ huynh | `website/src/pages/Login.tsx`, `website/src/pages/Profile.tsx`, `website/src/pages/Account/`, `website/src/pages/ParentConsent.tsx` | `website/src/lib/auth.tsx`, `website/src/lib/accountApi.ts`, `website/src/lib/roles.ts`, `website/src/lib/mfa.ts`; Edge `parent-consent`, `delete-account`, `manage-students`; SQL 008, 022, 026 |
+| Kiến thức và nội dung học tập | `website/src/pages/Knowledge/`, `website/src/pages/Admin/LearnContent.tsx` | `website/src/content/`, `website/src/learn/`, `website/src/lib/learnApi.ts`; SQL 042, 064 |
+| Chuyên đề điểm mù | `website/src/pages/Topic/BlindSpot.tsx`, `website/src/pages/Topic/BlindSpotEasy.tsx`, `website/src/pages/Topic/BlindSpotLab.tsx` | `website/src/pages/Topic/StoryScene.tsx`, `website/src/game/vision/`, `website/src/game/logic/bigVehicles.ts`, `website/src/content/vehicleBlindSpots.ts` |
+| Ba màn chơi điểm mù | `website/src/pages/Play/`, `website/src/game/levels/index.ts` | `website/src/game/levels/ghe-tai-xe/`, `website/src/game/levels/dung-vi-tri/`, `website/src/game/levels/den-truong/`; Edge `submit-score`; SQL 001, 010, 011, 022 |
+| Lái xe và giao thông tự chạy | `website/src/pages/Drive/` | `website/src/game/drive/` vẽ và điều khiển; `website/src/game/traffic/` engine; `website/src/game/logic/` hình học, chuyển động |
+| Sa hình A1, giám khảo, phòng thi | `website/src/pages/SaHinh/` | `website/src/game/sahinh/`, `website/src/lib/saHinhApi.ts`, `website/src/lib/saRoomApi.ts`, `website/src/content/sahinhFaults.json`; SQL 027–030 |
+| Thư viện tình huống, clip 3D | `website/src/pages/Situations/` | `website/src/situations/catalog.ts`, `website/src/situations/data/`, `website/src/situations/sim.ts`, `website/src/situations/QuickClip.tsx`, `website/src/lib/situationApi.ts`; SQL 031, 032, 039, 044 |
+| Tình huống biến đổi theo seed | `website/src/pages/Scenario/`, `website/src/scenarioA/` | `website/src/lib/scenarioApi.ts`, `website/supabase/functions/_shared/algo/`, Edge `scenario-play`; SQL 038 |
+| Nhường đường, tự dựng ngã tư | `website/src/pages/Yield/`, `website/src/yield/` | `website/src/lib/yieldApi.ts`, `website/supabase/functions/_shared/algo/yield/`, Edge `yield-play`; SQL 040, 041 |
+| Chơi nhanh một mình / phòng | `website/src/pages/Quick/`, `website/src/quick/` | `website/src/lib/quickApi.ts`, `website/src/contest/ui/QuestionView.tsx`; Edge `quick-room`, `quick-media`; SQL 023, 043–047 |
+| Thi đấu, bộ đề, điều hành, máy chiếu | `website/src/pages/Contest/`, `website/src/pages/Teacher/contest/` | `website/src/contest/`, `website/src/lib/contestApi.ts`, `website/src/lib/contestRoomsApi.ts`, `website/src/lib/contestSetsApi.ts`; SQL 012–021 |
+| Kho đề, nhập câu, media thi | `website/src/pages/Admin/contest/` | `website/src/contest/importer.ts`, `website/src/contest/tiles.ts`, `website/src/lib/contestBasis.ts`; Edge `contest-media`; SQL 012, 013, 016, 019 |
+| Khảo sát trước–sau | `website/src/pages/Eval/EvalTake.tsx`, `website/src/pages/Teacher/eval/EvalTeacher.tsx` | `website/src/eval/questions.ts`, `website/src/eval/stats.ts`, `website/src/lib/evalApi.ts`; SQL 065; `website/supabase/tests/evalPrepost.test.ts` |
+| Con đường đến trường | `website/src/pages/Route/`, `website/src/route/` | `website/src/route/stations.ts`, `website/src/route/scene.ts`, `website/src/learn/store.ts` |
+| Mũ bảo hiểm, cấu tạo và nhận biết xe | `website/src/pages/Topic/Helmet.tsx`, `website/src/pages/Topic/Vehicles.tsx`, `website/src/pages/Topic/VehicleTypes.tsx` | `website/src/helmet/`, `website/src/explode/`, `website/src/vehicles3d/`, `website/src/content/roadVehicles.ts`, `website/src/learn/` |
+| Bảng xếp hạng, huy hiệu, chứng nhận | `website/src/pages/Leaderboard.tsx`, `website/src/pages/Badges.tsx`, `website/src/pages/Certificates.tsx`, `website/src/pages/Verify.tsx` | `website/src/lib/rankApi.ts`, `website/src/lib/badgeApi.ts`, `website/src/badges/`, `website/src/lib/api.ts`; SQL 024, 025, 048–054, 063 |
+| Bài viết, album, video, điểm nguy hiểm | `website/src/pages/Activity/`, `website/src/pages/Admin/activity/` | `website/src/activity/`, Edge `activity-media`; SQL 055–062; `website/api/hoat-dong.js`, `website/api/_activity-ssr.js` |
+| Skin, decal, kiểu xe xuất bản | `website/src/pages/Admin/VehicleSkins.tsx` | `website/src/game/skins/`, `website/src/lib/skinsApi.ts`, `website/src/game/components/SkinDecal.tsx`; Edge `skin-media`; SQL 033–036 |
+| Quyền, trường, giáo viên, học sinh, thống kê | `website/src/pages/Admin/`, `website/src/pages/Teacher/` | `website/src/lib/roles.ts`, `website/src/lib/adminUsersApi.ts`, `website/src/lib/adminStatsQuick.ts`, `website/src/lib/api.ts`; kiểm tra RPC SQL tương ứng |
+| SEO, chia sẻ, trang tĩnh | `website/src/seo/meta.ts`, `website/src/seo/pages.ts` | `website/scripts/prerender.mjs`, `website/vercel.json`, `website/api/`, `website/index.html` |
+
+Số SQL là mốc định hướng, không phải toàn bộ phụ thuộc. Tra lại tên hàm trong **mọi migration**, lấy định nghĩa cuối cùng theo thứ tự file.
+
+## Bản đồ riêng cho 3D và vùng mù
+
+| Cần thay đổi | Nơi đọc / sửa trước | Phần phải đối chiếu |
+|---|---|---|
+| Ngoại hình xe lớn | `website/src/game/components/BigVehicles.tsx`, `website/src/game/components/Truck.tsx` | `website/src/game/vision/VisionVehicle3D.tsx`, `website/src/game/vision/model3d.ts`, `website/src/game/skins/` tùy cảnh sử dụng |
+| Xe đạp, xe điện, xe máy và SVG | `website/src/vehicles3d/models.tsx`, các model trong `website/src/vehicles3d/`, `website/src/vehicles3d/VehicleSvg.tsx` | `website/src/content/roadVehicles.ts`, `website/src/explode/` nếu đổi cấu tạo |
+| Kích thước xe, gương, mắt tài xế | `website/src/game/vision/specs.ts` | `website/src/game/vision/scene.ts`, `website/src/game/vision/model3d.ts`, dữ liệu sinh trong `website/src/game/vision/data/` |
+| Tia nhìn, gương, che khuất | `website/src/game/vision/query.ts`, `website/src/game/vision/trace.ts` | Test trong cùng thư mục; so kết quả truy vấn thời gian thực với bản đồ tính sẵn |
+| Vùng quét khi rẽ, hình học xe | `website/src/game/vision/sweep.ts`, `website/src/game/logic/geometry.ts`, `website/src/game/logic/truck.ts`, `website/src/game/logic/bigVehicles.ts` | Cảnh game và điều kiện chấm an toàn phải khớp chuyển động |
+| Canvas, camera, hiệu năng, fallback | `website/src/game/components/SafeCanvas.tsx`, `website/src/game/components/CameraRig.tsx`, `website/src/game/components/FrameLimiter.tsx` | `website/src/lib/webgl.ts`, bản `Board2D.tsx`/`Ride2D.tsx` của màn liên quan |
+
+Toạ độ mô hình vùng mù: `u` sang phải, `v` về phía trước, `z` lên trên; gốc tại tâm cản trước ở mặt đường. Đây là hệ cục bộ của logic, **không tự áp nó làm hệ trục Three.js**; đọc phép chuyển đổi của renderer hiện tại.
+
+Tài liệu phương pháp: [vung-mu-phuong-phap.md](vung-mu-phuong-phap.md), [vung-mu-thong-so.md](vung-mu-thong-so.md). Các script `vision:*` có thể sinh lại dữ liệu/tài liệu; đọc script và nơi ghi file trước khi chạy.
+
+## Hợp đồng dữ liệu dễ ảnh hưởng nhiều màn
+
+- **Câu hỏi dùng chung:** `website/src/contest/types.ts` → `website/src/contest/roundView.ts` → `website/src/contest/ui/QuestionView.tsx`. Component này được dùng trong Thi đấu, Chơi nhanh, xem trước; phân biệt trạng thái đọc đề, trả lời, đóng câu và chế độ spectator. Chấm ở server; đồng hồ UI chỉ hiển thị.
+- **Thuật toán dùng chung:** `website/supabase/functions/_shared/algo/` được cả Edge Functions và một số module frontend import. Đổi sinh câu, seed hoặc phiên bản thuật toán cần kiểm tra cả hai phía; đọc `ENGINE_VERSION`, hash và golden tests ở nơi liên quan.
+- **Nội dung học tập:** `website/src/learn/codeContent.ts` gom dữ liệu code; `website/src/learn/store.ts` dùng dữ liệu dự phòng rồi nhận catalog database khi tải được. Nội dung admin sửa trong database có thể khác bản code; cần kiểm tra đúng lớp khi xử lý lỗi nội dung.
+- **Khảo sát:** SQL `065_eval_prepost.sql` giữ đáp án/chấm điểm, frontend có chữ và căn cứ trong `website/src/eval/questions.ts`; test đối chiếu câu và lựa chọn. Bài trước chỉ trả tổng điểm, bài sau có chi tiết. `website/src/eval/stats.ts` ghép bài bằng số thứ tự trong cùng đợt; không biến bài thiếu thành điểm 0.
+- **Cấu hình:** `website/src/lib/supabaseConfig.ts` đọc biến môi trường và xác định demo; `website/src/lib/supabase.ts` tạo client. Dùng `website/.env.example` làm tài liệu cấu hình. Không suy ra chế độ demo hỗ trợ đầy đủ mọi luồng cần server.
+
+## Dữ liệu sinh tự động và nguồn gốc
+
+| Nguồn cần sửa / đọc | Script | Đầu ra / lưu ý |
+|---|---|---|
+| Nội dung code mà `website/src/learn/codeContent.ts` tổng hợp; `website/src/learn/seedSql.ts` dựng SQL | `website/scripts/gen_learn_seed.ts` (`npm run learn:seed`) | Vùng `SEED:BEGIN`/`SEED:END` trong SQL 042 và 064. Script ghi cả hai file; kiểm diff sau khi chạy |
+| Văn bản nguồn Điều 27 theo đường dẫn trong script | `website/scripts/gen_dieu27.ts` | `website/src/content/dieu27.ts`; file có đánh dấu không sửa tay |
+| `website/src/quick/priorityData.ts`, tham chiếu Điều 27 | `website/scripts/gen_quick_priority.ts` (`npm run quick:priority`) | Dữ liệu SQL 045, có test đối chiếu |
+| `website/src/game/vision/specs.ts` và các đầu vào vision liên quan | Các script `website/scripts/vision_*.ts`; lệnh `vision:*` trong package | Bản đồ vùng mù, calibration, hình và tài liệu: xem từng script, không chạy tất cả chỉ để đổi giao diện |
+| Danh sách trang / nội dung SEO | `website/scripts/prerender.mjs` | HTML trong `website/dist/`; `--sync-vercel` cập nhật rewrite trong `website/vercel.json` |
+
+Không sửa trực tiếp `node_modules/`, `dist/` hoặc chép tài sản từ `Doc/` vào bản build mà chưa kiểm tra nơi sử dụng. Không coi file nguồn có trong máy là chắc chắn đã được Git theo dõi.
+
+## Lệnh kiểm tra theo phạm vi
+
+Chạy tại `website/`. Script chính xác và dependency nằm trong [package.json](../package.json); cấu hình test/build ở [vite.config.ts](../vite.config.ts).
+
+| Phạm vi | Lệnh |
+|---|---|
+| Chạy web cục bộ | `npm run dev` |
+| TypeScript app và cấu hình build | `npm run typecheck` |
+| Logic/UI hỗ trợ câu hỏi Thi đấu | `npm test -- src/contest` |
+| RPC và quyền Thi đấu | `npm test -- supabase/tests/contest` |
+| Khảo sát | `npm test -- src/eval supabase/tests/evalPrepost.test.ts` |
+| Vùng mù / hình học | `npm test -- src/game/vision src/game/logic` |
+| Engine giao thông | `npm test -- src/game/traffic` |
+| Nội dung học tập / seed | `npm test -- src/learn supabase/tests/learnContent.test.ts` |
+| Căn cứ nội dung | `npm run check:content` |
+| Kiểm tra tình huống | `npm run scenario:validate` |
+| Toàn bộ unit và database tests | `npm test` |
+| Build production + kiểm nội dung + prerender | `npm run build` |
+| Xem bản build | `npm run preview` |
+
+`website/supabase/tests/harness.ts` chạy các migration `NNN_*.sql` theo tên file trên PGlite. `website/supabase/tests/supabase-stubs.sql` giả lập các phần Supabase đặc thù. Test này không dùng database thật và không thay thế thử Auth/Realtime/Storage/Edge Functions trên môi trường triển khai.
+
+Vitest hiện dùng môi trường Node và nhận file `.test.ts`; không có nghĩa các tương tác React đã được kiểm thử trình duyệt. Với thay đổi UI, kiểm tra route, khung điện thoại, điều khiển bàn phím/cảm ứng và các trạng thái cần thiết. Với sửa tài liệu, chỉ cần kiểm liên kết/đường dẫn và diff.
+
+Không tự chạy `website/scripts/load/contest-load.mjs` khi chỉ cần unit test: script kiểm tải có thể thao tác trên Supabase thật. Workflow keep-alive không phải pipeline CI kiểm thử/build.
+
+## Tìm nhanh khi nhận tác vụ mới
+
+```powershell
+# Từ gốc repository: tìm route hoặc component được dùng ở đâu
+rg -n 'QuestionView|EvalTake|BlindSpot' website/src
+
+# Tìm API/RPC, định nghĩa SQL và test của một hàm
+rg -n 'eval_submit' website/src website/supabase
+
+# Tìm mọi lần ghi đè định nghĩa SQL của một hàm
+rg -n 'create or replace function public\.contest_answer' website/supabase/migrations
+
+# Tìm test theo tính năng
+rg --files website/src website/supabase/tests -g '*eval*' -g '*vision*'
+
+# Xem thay đổi trước khi kết thúc
+ git diff --check
+ git status --short
+```
+
+Khi thêm module/route hoặc thay nguồn dữ liệu, cập nhật hàng tương ứng trong bản đồ. Không ghi số test hay tuyên bố “đã triển khai” vào đây nếu không có kiểm chứng hiện tại.

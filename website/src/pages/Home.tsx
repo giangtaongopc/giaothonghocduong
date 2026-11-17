@@ -126,7 +126,11 @@ export default function Home() {
               <strong className="text-primary">vùng mù bên phải rộng hơn bên trái</strong>. Chọn một loại xe để xem:
             </p>
           </div>
-          <BlindSpotExplorer theme="dark" />
+          <BlindSpotExplorer
+            theme="dark"
+            initialVehicle="xe-tai"
+            vehicleIds={["xe-tai", "container", "xe-tron-be-tong", "xe-bon-xang-dau", "xe-buyt", "xe-giuong-nam"]}
+          />
         </Container>
       </section>
 
