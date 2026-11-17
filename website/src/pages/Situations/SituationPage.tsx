@@ -299,34 +299,38 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
         </SafeCanvas>
         {s.sound && phase !== "intro" && <SoundCue clock={clock} sound={s.sound} />}
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-3">
-          <Link to="/tinh-huong" className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full bg-white/90 px-3 font-bold text-ink">
-            <ArrowLeft className="size-4" aria-hidden /> Tình huống
+          <Link
+            to="/tinh-huong"
+            className="pointer-events-auto inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full bg-white/90 px-3 font-bold whitespace-nowrap text-ink"
+            aria-label="Về danh sách tình huống"
+          >
+            <ArrowLeft className="size-4" aria-hidden /> <span className="hidden sm:inline">Tình huống</span>
           </Link>
           <div className="pointer-events-auto flex gap-2">
             <button
               type="button"
               onClick={() => setCam(cam === "follow" ? "top" : "follow")}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white/90 px-3 font-bold text-ink"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-white/90 px-3 font-bold whitespace-nowrap text-ink"
               aria-label={cam === "follow" ? "Nhìn từ trên cao" : "Nhìn sau lưng xe em"}
             >
               {cam === "follow" ? <MapIcon className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
-              {cam === "follow" ? "Trên cao" : "Sau lưng"}
+              <span className="hidden sm:inline">{cam === "follow" ? "Trên cao" : "Sau lưng"}</span>
             </button>
             <button
               type="button"
               onClick={() => navigate(`/tinh-huong/${s.id}?bt=${randomVariantSeed()}`)}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white/90 px-3 font-bold text-ink"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-white/90 px-3 font-bold whitespace-nowrap text-ink"
               title={variantSeed !== undefined ? `Biến thể số ${variantSeed}` : "Tình huống gốc"}
               aria-label="Cảnh khác: máy dựng lại tình huống này với xe, tốc độ, vị trí khác"
             >
-              <Shuffle className="size-4" aria-hidden /> Cảnh khác
+              <Shuffle className="size-4" aria-hidden /> <span className="hidden sm:inline">Cảnh khác</span>
             </button>
             <Link
               to={`/tinh-huong/in?id=${s.id}`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white/90 px-3 font-bold text-ink"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-white/90 px-3 font-bold whitespace-nowrap text-ink"
               aria-label="In mã QR tình huống này"
             >
-              <QrCode className="size-4" aria-hidden /> QR
+              <QrCode className="size-4" aria-hidden /> <span className="hidden sm:inline">QR</span>
             </Link>
           </div>
         </div>
@@ -514,7 +518,7 @@ function InlinePlayer({ s }: { s: Situation }) {
           aria-label={cam === "follow" ? "Nhìn từ trên cao" : "Nhìn sau lưng xe em"}
         >
           {cam === "follow" ? <MapIcon className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
-          {cam === "follow" ? "Trên cao" : "Sau lưng"}
+          <span className="hidden sm:inline">{cam === "follow" ? "Trên cao" : "Sau lưng"}</span>
         </button>
       </div>
       <div className="grid content-start gap-3 p-4">

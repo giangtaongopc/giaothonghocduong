@@ -34,11 +34,9 @@ import { QUICK_POLAR, quickAzimuth, type QuickView } from "./camera";
 import { seatView, type SeatView } from "./seatView";
 import { frontSightLine } from "./sightLine";
 
-const SMALL_BTN =
-  "inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-4 text-sm font-bold hover:bg-cream disabled:opacity-40";
+const SMALL_BTN = "inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-4 text-sm font-bold hover:bg-cream disabled:opacity-40";
 
-const VIEW_BTN =
-  "inline-flex size-11 items-center justify-center rounded-full bg-white text-ink shadow-md ring-1 ring-ink/10 hover:bg-cream";
+const VIEW_BTN = "inline-flex size-11 items-center justify-center rounded-full bg-white text-ink shadow-md ring-1 ring-ink/10 hover:bg-cream";
 
 const QUICK_VIEWS: { id: QuickView; label: string }[] = [
   { id: "front", label: "Trước" },
@@ -69,7 +67,7 @@ const KEYS: Record<string, ViewCommandKind> = {
 };
 
 function viewTab(on: boolean) {
-  return `inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-bold disabled:opacity-40 ${on ? "bg-ink text-white" : "text-ink hover:bg-cream"}`;
+  return `inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-bold whitespace-nowrap disabled:opacity-40 ${on ? "bg-ink text-white" : "text-ink hover:bg-cream"}`;
 }
 
 const SIGNAL_TEXT = {
@@ -188,14 +186,7 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
   const sightShown = view === "focus" && state.selected !== null && frontSightLine(current, state.selected) !== null;
 
   const board = (
-    <DungViTriBoard
-      prepared={current}
-      phase={state.phase}
-      selected={state.selected}
-      onSelect={select}
-      onPlaybackDone={handlePlaybackDone}
-      skipRef={skipRef}
-    />
+    <DungViTriBoard prepared={current} phase={state.phase} selected={state.selected} onSelect={select} onPlaybackDone={handlePlaybackDone} skipRef={skipRef} />
   );
 
   return (
@@ -269,9 +260,7 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
               )}
               {!triedControls && (
                 <p className="absolute bottom-[4.25rem] left-3 max-w-[calc(100%-5.5rem)] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm">
-                  {touch
-                    ? "Vuốt để xoay 360° · chụm 2 ngón để lại gần, ra xa"
-                    : "Kéo chuột để xoay 360° · lăn chuột để lại gần, ra xa · phím ← → ↑ ↓ + −"}
+                  {touch ? "Vuốt để xoay 360° · chụm 2 ngón để lại gần, ra xa" : "Kéo chuột để xoay 360° · lăn chuột để lại gần, ra xa · phím ← → ↑ ↓ + −"}
                 </p>
               )}
               <div className="pointer-events-auto absolute bottom-[4.25rem] right-3 flex flex-col gap-2 md:bottom-3">
@@ -290,9 +279,13 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
               </div>
             </>
           )}
-          <div role="group" aria-label="Cách xem" className="pointer-events-auto absolute bottom-3 left-3 flex gap-1 rounded-full bg-white p-1 shadow-md ring-1 ring-ink/10">
+          <div
+            role="group"
+            aria-label="Cách xem"
+            className="pointer-events-auto absolute bottom-3 left-3 flex max-w-[calc(100%-1.5rem)] gap-1 rounded-full bg-white p-1 shadow-md ring-1 ring-ink/10"
+          >
             <button type="button" aria-pressed={view === "overview"} onClick={() => showView("overview")} className={viewTab(view === "overview")}>
-              <MapIcon className="size-4" aria-hidden /> Toàn cảnh
+              <MapIcon className="hidden size-4 min-[400px]:block" aria-hidden /> Toàn cảnh
             </button>
             <button
               type="button"
@@ -301,10 +294,10 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
               onClick={() => showView("focus")}
               className={viewTab(view === "focus")}
             >
-              <Bike className="size-4" aria-hidden /> {selectedSlot ? `Vị trí ${scenario.slots.indexOf(selectedSlot) + 1}` : "Vị trí"}
+              <Bike className="hidden size-4 min-[400px]:block" aria-hidden /> {selectedSlot ? `Vị trí ${scenario.slots.indexOf(selectedSlot) + 1}` : "Vị trí"}
             </button>
             <button type="button" aria-pressed={view === "driver"} onClick={() => showView("driver")} className={viewTab(view === "driver")}>
-              <Armchair className="size-4" aria-hidden /> <span className="md:hidden">Ghế lái</span>
+              <Armchair className="hidden size-4 min-[400px]:block" aria-hidden /> <span className="md:hidden">Ghế lái</span>
               <span className="hidden md:inline">Ghế tài xế</span>
             </button>
           </div>
@@ -313,7 +306,12 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
 
       {/* Thanh trên cùng */}
       <header className="absolute inset-x-0 top-0 flex h-16 items-center gap-2 bg-gradient-to-b from-white/95 to-white/70 px-2 backdrop-blur md:px-4">
-        <button type="button" onClick={exit} aria-label="Thoát màn chơi" className="inline-flex size-11 items-center justify-center rounded-full hover:bg-ink/10">
+        <button
+          type="button"
+          onClick={exit}
+          aria-label="Thoát màn chơi"
+          className="inline-flex size-11 items-center justify-center rounded-full hover:bg-ink/10"
+        >
           <X className="size-6" aria-hidden />
         </button>
         <div className="min-w-0 flex-1">
@@ -412,9 +410,7 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
 
         {state.phase === "feedback" && lastResult && selectedSlot && (
           <div className="mt-2 flex flex-col gap-3">
-            <div
-              className={`flex items-center gap-3 rounded-2xl p-3 ${lastResult.safe ? "bg-safe-soft text-safe-ink" : "bg-danger-soft text-danger-ink"}`}
-            >
+            <div className={`flex items-center gap-3 rounded-2xl p-3 ${lastResult.safe ? "bg-safe-soft text-safe-ink" : "bg-danger-soft text-danger-ink"}`}>
               {lastResult.safe ? <CircleCheck className="size-8 shrink-0" aria-hidden /> : <TriangleAlert className="size-8 shrink-0" aria-hidden />}
               <div>
                 <p className="text-xl font-extrabold">{lastResult.safe ? "An toàn! +25 điểm" : "Nguy hiểm!"}</p>
@@ -439,8 +435,12 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
             )}
             {turning && (
               <ul className="flex flex-wrap gap-3 text-sm font-bold">
-                <li className="inline-flex items-center gap-2"><span className="h-1.5 w-6 rounded bg-primary" aria-hidden /> Đường đi của mũi xe</li>
-                <li className="inline-flex items-center gap-2"><span className="h-1.5 w-6 rounded bg-danger" aria-hidden /> Đường đi của đuôi thùng</li>
+                <li className="inline-flex items-center gap-2">
+                  <span className="h-1.5 w-6 rounded bg-primary" aria-hidden /> Đường đi của mũi xe
+                </li>
+                <li className="inline-flex items-center gap-2">
+                  <span className="h-1.5 w-6 rounded bg-danger" aria-hidden /> Đường đi của đuôi thùng
+                </li>
               </ul>
             )}
             <p className="flex gap-2 rounded-2xl bg-primary-soft p-3 font-bold">

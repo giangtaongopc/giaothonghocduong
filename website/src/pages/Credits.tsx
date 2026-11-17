@@ -28,13 +28,14 @@ export default function Credits() {
     <>
       <PageHeader title="Nguồn tài liệu & tài nguyên" intro="Ghi nguồn đầy đủ cho mọi nội dung, hình ảnh, phông chữ và thư viện dùng trong website." />
       <Container className="grid max-w-3xl gap-6 py-10">
-        <section className="card p-6">
+        <section className="card min-w-0 p-6">
           <h2 className="text-xl">Tài nguyên</h2>
           <ul className="mt-4 grid gap-4">
             {ASSETS.map((a) => (
               <li key={a.name}>
                 <p className="font-bold">{a.name}</p>
-                <p className="text-muted">
+                {/* đường dẫn nguồn ảnh dài, không có khoảng trắng → cho phép xuống dòng giữa chừng, không đẩy trang tràn ngang */}
+                <p className="text-muted [overflow-wrap:anywhere]">
                   {a.by} · {a.license}
                 </p>
               </li>
