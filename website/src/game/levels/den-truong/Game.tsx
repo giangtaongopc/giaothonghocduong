@@ -24,6 +24,7 @@ import {
   LoadingScreen,
   Overlay,
   PauseButton,
+  SoundRow,
   TouchControls,
   useDriveSession,
   type SessionOptions,
@@ -248,6 +249,7 @@ function Ride({ onFinish, onExit, onRestart }: GameProps & { onRestart: () => vo
             <Button variant="secondary" onClick={exit}>
               <ArrowLeft className="size-5" aria-hidden /> Thoát màn chơi
             </Button>
+            <SoundRow />
           </div>
           <div className="mt-6 grid gap-2 text-left">
             <p className="text-sm font-bold text-muted">Cách xem</p>

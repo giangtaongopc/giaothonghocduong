@@ -6,21 +6,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { useThree, type RootState } from "@react-three/fiber";
-import {
-  ArrowBigLeft,
-  ArrowBigRight,
-  ArrowLeft,
-  ChevronsLeft,
-  ChevronsRight,
-  EyeOff,
-  Flag,
-  Gauge,
-  Pause,
-  Play,
-  RotateCcw,
-  TriangleAlert,
-  Undo2,
-} from "lucide-react";
+import { ArrowBigLeft, ArrowBigRight, ArrowLeft, ChevronsLeft, ChevronsRight, EyeOff, Flag, Gauge, Pause, Play, RotateCcw, Undo2 } from "lucide-react";
 import { DriveInput, useKeyboardDrive, type Hold } from "@/game/drive/input";
 import type { HudState } from "@/game/drive/rigShared";
 import { AUTO_MIN_FPS, AUTO_WINDOW, loadQuality, lowerTier, QUALITY, QUALITY_TIERS, saveQuality, type QualityTier } from "@/game/drive/quality";
@@ -34,6 +20,10 @@ import type { LaneBlockReason } from "@/game/traffic/player";
 import type { SimEvent } from "@/game/traffic/sim";
 import { hasWebGL, prefersReducedMotion } from "@/lib/webgl";
 import { Button, Spinner } from "@/components/ui";
+import { DangerAlert } from "@/components/fx/DangerAlert";
+import { fxVibrate, playSound } from "@/fx/sound";
+import { fxActivityStart, useSoundOn } from "@/fx/store";
+import { SoundToggle } from "@/components/fx/SoundToggle";
 import type { FallbackReason } from "./DriveFallback";
 
 export type { DriveWorld } from "@/game/scenario/worlds";
@@ -210,13 +200,9 @@ export function useDriveSession(o: SessionOptions) {
       if (e.kind === "collision") {
         setCrashAt(performance.now());
         input.releaseAll();
-        if (!reduced) {
-          try {
-            navigator.vibrate?.(200);
-          } catch {
-            /* không hỗ trợ rung */
-          }
-        }
+        // tiếng phanh rít + rầm, rung điện thoại (theo cài đặt quản trị – migration 066)
+        playSound("alert.crash");
+        if (!reduced) fxVibrate(200);
       } else if (e.kind === "laneChangeBlocked" && e.reason) {
         const t = opts.current.blockText(e.reason, e.dir ?? "left");
         if (t) showToast(t);
@@ -301,6 +287,7 @@ export function useDriveSession(o: SessionOptions) {
     (autopilot?: boolean) => {
       if (!run) return;
       if (autopilot !== undefined) run.setAutopilot(autopilot);
+      fxActivityStart();
       run.begin();
       setPhase("play");
     },
@@ -671,6 +658,17 @@ export function TouchControls({
   );
 }
 
+/** Dòng bật / tắt tiếng trong menu tạm dừng (màn chơi toàn màn hình không có thanh menu của web). */
+export function SoundRow() {
+  const on = useSoundOn();
+  return (
+    <div className="flex items-center justify-center gap-3 rounded-2xl bg-cream p-2">
+      <SoundToggle className="border-2 border-line" />
+      <span className="font-bold">{on ? "Đang bật tiếng" : "Đang tắt tiếng"}</span>
+    </div>
+  );
+}
+
 export function PauseButton({ onClick }: { onClick: () => void }) {
   return (
     <button
@@ -693,20 +691,10 @@ export function KeyLegend({ children }: { children: ReactNode }) {
   );
 }
 
-export function CrashOverlay({ reduced, text }: { reduced: boolean; text: string }) {
-  return (
-    <div
-      role="alert"
-      className={`pointer-events-none absolute inset-0 flex items-center justify-center ${reduced ? "" : "animate-pulse"}`}
-      style={{ background: "radial-gradient(ellipse at center, rgb(229 56 59 / 0.15) 35%, rgb(229 56 59 / 0.55) 100%)" }}
-    >
-      <div className="flex max-w-sm flex-col items-center gap-2 rounded-3xl bg-white/95 px-6 py-4 text-center shadow-xl">
-        <TriangleAlert className="size-10 text-[#E5383B]" aria-hidden />
-        <p className="text-xl font-extrabold">Va chạm!</p>
-        <p className="text-sm text-muted">{text}</p>
-      </div>
-    </div>
-  );
+/** Cảnh báo va chạm của chế độ lái – dùng chung bộ cảnh báo toàn web (viền đỏ, chữ do quản trị đặt). Tiếng + rung đã phát
+ *  lúc va chạm (listener ở trên) nên ở đây không phát lại. */
+export function CrashOverlay({ text }: { reduced?: boolean; text: string }) {
+  return <DangerAlert level="crash" detail={text} sound={false} />;
 }
 
 export function Overlay({ children }: { children: ReactNode }) {
@@ -803,6 +791,7 @@ export function PauseMenu({
         <Button variant="secondary" onClick={onExit}>
           <ArrowLeft className="size-5" aria-hidden /> Thoát về trang chọn vai
         </Button>
+        <SoundRow />
       </div>
       <fieldset className="mt-6">
         <legend className="text-sm font-bold text-muted">Chất lượng đồ hoạ (máy yếu nên chọn Thấp)</legend>

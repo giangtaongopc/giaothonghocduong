@@ -38,6 +38,7 @@ import { FrameLimiter } from "@/game/components/FrameLimiter";
 import { type FailReason, SaSession, type TrialStats } from "@/game/sahinh/session";
 import { FAULTS, type Fault, faultBasis } from "@/game/sahinh/faults";
 import { TiltReader, tiltAngle } from "@/game/sahinh/touch";
+import { fxActivityStart, setSoundOn } from "@/fx/store";
 import { SaAudio } from "@/game/sahinh/audio";
 import { hasWebGL } from "@/lib/webgl";
 import { type SaSaveState, logTrial, saveSaResult } from "@/lib/saHinhApi";
@@ -367,6 +368,10 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
 
   // ---- bắt đầu / kết thúc ----
   async function startRun() {
+    // nút loa chung của web (GĐ2 bản sắc giao thông): bắt đầu thi → tự bật tiếng, trừ khi học sinh đã tự tắt
+    const on = fxActivityStart();
+    audio.current.muted = !on;
+    setMuted(!on);
     audio.current.start();
     if (useTilt && !tilt.current.calibrate()) {
       setTiltError("Chưa đọc được cảm biến nghiêng – tắt “Lái bằng nghiêng máy” hoặc thử lại.");
@@ -1084,7 +1089,14 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
                   <PictureInPicture2 className="size-5" />
                 </IconBtn>
               )}
-              <IconBtn label={muted ? "Bật âm thanh" : "Tắt âm thanh"} onClick={() => ((audio.current.muted = !muted), setMuted(!muted))}>
+              <IconBtn
+                label={muted ? "Bật âm thanh" : "Tắt âm thanh"}
+                onClick={() => {
+                  audio.current.muted = !muted;
+                  setMuted(!muted);
+                  setSoundOn(muted); // đồng bộ với nút loa chung của web
+                }}
+              >
                 {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
               </IconBtn>
               <IconBtn label="Tạm dừng" onClick={() => pause("Đã tạm dừng.")}>

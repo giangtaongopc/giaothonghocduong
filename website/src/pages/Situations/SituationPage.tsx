@@ -18,6 +18,10 @@ import { STAGES, type Choice, type Outcome, type Situation } from "@/situations/
 import { generateSituation, randomVariantSeed, signsOf } from "@/situations/variants";
 import { useAuth } from "@/lib/auth";
 import { saveSituationResult, type SitSaveState } from "@/lib/situationApi";
+import { useDangerFx } from "@/components/fx/useDangerFx";
+import { SoundToggle } from "@/components/fx/SoundToggle";
+import { playSound } from "@/fx/sound";
+import { fxActivityStart } from "@/fx/store";
 
 type Phase = "intro" | "play" | "choose" | "result";
 
@@ -75,6 +79,7 @@ function Driver({
   onDecision,
   onEnd,
   mark,
+  onAlert,
 }: {
   clock: MutableRefObject<SceneClock>;
   phase: Phase;
@@ -84,10 +89,14 @@ function Driver({
   onDecision: () => void;
   onEnd: () => void;
   mark: MutableRefObject<"none" | "near" | "crash">;
+  /** Đúng lúc va chạm / lúc hai xe gần nhau nhất (suýt va chạm) – hiện cảnh báo đỏ / cam (GĐ2 bản sắc giao thông). */
+  onAlert?: (level: "crash" | "near") => void;
 }) {
   const fired = useRef(false);
+  const alerted = useRef(false);
   useEffect(() => {
     fired.current = false;
+    alerted.current = false;
   }, [phase, result]);
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.1);
@@ -106,6 +115,10 @@ function Driver({
       const rate = slow ? 1 - 0.65 * k * k * (3 - 2 * k) : 1;
       c.t = Math.min(end, c.t + dt * rate);
       mark.current = result.outcome !== "safe" && c.t >= result.minAt - 0.6 ? (result.outcome === "crash" ? "crash" : "near") : "none";
+      if (!alerted.current && result.outcome !== "safe" && c.t >= (result.crashAt ?? result.minAt)) {
+        alerted.current = true;
+        onAlert?.(result.outcome === "crash" ? "crash" : "near");
+      }
       if (c.t >= end && !fired.current) {
         fired.current = true;
         onEnd();
@@ -141,6 +154,7 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
   const camRef = useRef<CamMode>("follow");
   camRef.current = cam;
   const mark = useRef<"none" | "near" | "crash">("none");
+  const danger = useDangerFx();
   const choices = useMemo(() => (order ? order.map((i) => s.choices[i]) : shuffled(s.choices, s.id)), [s, order]);
   const result = useMemo(() => (choice ? replay(s, choice) : null), [s, choice]);
   const next = nextIn(useSituations().list, s.id);
@@ -155,6 +169,8 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
   }, [s]);
 
   function start() {
+    fxActivityStart();
+    danger.clear();
     clock.current.t = 0;
     mark.current = "none";
     setChoice(null);
@@ -164,6 +180,8 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
     if (reduced) clock.current.t = s.decisionAt;
   }
   function pick(c: Choice) {
+    fxActivityStart();
+    danger.clear();
     clock.current.t = s.decisionAt;
     mark.current = "none";
     setEnded(false);
@@ -178,6 +196,7 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
     void saveSituationResult(crypto.randomUUID(), s.id, c.id, attempt.current).then(setSave);
   }
   function replayAgain() {
+    danger.clear();
     clock.current.t = s.decisionAt;
     mark.current = "none";
     setEnded(false);
@@ -277,7 +296,7 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
 
   return (
     <div className="fixed inset-0 flex flex-col bg-ink lg:flex-row">
-      <div className="relative min-h-[45dvh] flex-1">
+      <div ref={danger.shakeRef} className="relative min-h-[45dvh] flex-1">
         <SafeCanvas
           className="absolute inset-0"
           fov={55}
@@ -294,10 +313,20 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
             slow={!reduced}
             mark={mark}
             onDecision={() => setPhase("choose")}
-            onEnd={() => setEnded(true)}
+            onEnd={() => {
+              setEnded(true);
+              if (result?.outcome === "safe") playSound("ui.correct");
+            }}
+            onAlert={(level) =>
+              danger.fire(
+                level,
+                level === "near" && result ? `Thân xe chỉ cách ${result.minGap.toFixed(1).replace(".", ",")} m` : "Đọc giải thích để biết vì sao",
+              )
+            }
           />
         </SafeCanvas>
         {s.sound && phase !== "intro" && <SoundCue clock={clock} sound={s.sound} />}
+        {danger.overlay}
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-3">
           <Link
             to="/tinh-huong"
@@ -307,6 +336,7 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
             <ArrowLeft className="size-4" aria-hidden /> <span className="hidden sm:inline">Tình huống</span>
           </Link>
           <div className="pointer-events-auto flex gap-2">
+            <SoundToggle className="bg-white/90" />
             <button
               type="button"
               onClick={() => setCam(cam === "follow" ? "top" : "follow")}
@@ -463,6 +493,7 @@ function InlinePlayer({ s }: { s: Situation }) {
   const camRef = useRef<CamMode>("follow");
   camRef.current = cam;
   const mark = useRef<"none" | "near" | "crash">("none");
+  const danger = useDangerFx();
   const choices = useMemo(() => shuffled(s.choices, s.id), [s]);
   const result = useMemo(() => (choice ? replay(s, choice) : null), [s, choice]);
   const { user } = useAuth();
@@ -470,6 +501,8 @@ function InlinePlayer({ s }: { s: Situation }) {
   const [save, setSave] = useState<SitSaveState | null>(null);
 
   function start() {
+    fxActivityStart();
+    danger.clear();
     clock.current.t = reduced ? s.decisionAt : 0;
     mark.current = "none";
     setChoice(null);
@@ -477,6 +510,8 @@ function InlinePlayer({ s }: { s: Situation }) {
     setPhase(reduced ? "choose" : "play");
   }
   function pick(c: Choice) {
+    fxActivityStart();
+    danger.clear();
     clock.current.t = s.decisionAt;
     mark.current = "none";
     setEnded(false);
@@ -490,7 +525,7 @@ function InlinePlayer({ s }: { s: Situation }) {
 
   return (
     <div className="grid overflow-hidden rounded-[var(--radius-card)] border border-line bg-cream lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <div className="relative aspect-[4/3] w-full sm:aspect-[16/10] bg-ink lg:aspect-auto lg:min-h-[420px]">
+      <div ref={danger.shakeRef} className="relative aspect-[4/3] w-full sm:aspect-[16/10] bg-ink lg:aspect-auto lg:min-h-[420px]">
         <SafeCanvas
           className="absolute inset-0"
           fov={55}
@@ -507,10 +542,21 @@ function InlinePlayer({ s }: { s: Situation }) {
             slow={!reduced}
             mark={mark}
             onDecision={() => setPhase("choose")}
-            onEnd={() => setEnded(true)}
+            onEnd={() => {
+              setEnded(true);
+              if (result?.outcome === "safe") playSound("ui.correct");
+            }}
+            onAlert={(level) =>
+              danger.fire(
+                level,
+                level === "near" && result ? `Thân xe chỉ cách ${result.minGap.toFixed(1).replace(".", ",")} m` : "Đọc giải thích để biết vì sao",
+              )
+            }
           />
         </SafeCanvas>
         {s.sound && phase !== "intro" && <SoundCue clock={clock} sound={s.sound} />}
+        {danger.overlay}
+        <SoundToggle className="absolute left-2 top-2 bg-white/90" />
         <button
           type="button"
           onClick={() => setCam(cam === "follow" ? "top" : "follow")}

@@ -52,6 +52,14 @@ function simText(s: OptionResult["sim"]): string {
   return "";
 }
 
+/** Mốc cảnh báo khi xem lại một lựa chọn: va chạm (đỏ) / suýt va chạm (cam) ở khoảnh khắc nguy hiểm nhất của đoạn. */
+function dangerMark(o: OptionResult, clip: ReplayClip): { at: number; level: "crash" | "near"; detail?: string } | null {
+  if (o.correct || !o.sim) return null;
+  if (o.sim.collisionAt !== null) return { at: clip.peakT, level: "crash" };
+  if (o.sim.outcome === "danger") return { at: clip.peakT, level: "near", detail: `Thân xe chỉ cách ${o.sim.minGap.toLocaleString("vi-VN")} m` };
+  return null;
+}
+
 export function QuestionView({ title, question, options, actors, layers, clip, result, busy, onAnswer, footer }: QuestionViewProps) {
   const [replay, setReplay] = useState<number | null>(null);
   const shown = result && replay !== null ? result.options[replay]?.clip : null;
@@ -63,6 +71,7 @@ export function QuestionView({ title, question, options, actors, layers, clip, r
         layers={layers}
         label={`Cảnh tình huống nhìn từ trên cao: ${title}`}
         caption={shown && result && replay !== null ? `Nếu chọn ${LETTERS[replay]}: ${result.options[replay].correct ? "an toàn" : "nguy hiểm"}` : undefined}
+        danger={shown && result && replay !== null ? dangerMark(result.options[replay], shown) : null}
       />
       <h2 className="text-xl font-extrabold text-ink">{question}</h2>
       <div className="grid gap-2" role="group" aria-label="Các lựa chọn">

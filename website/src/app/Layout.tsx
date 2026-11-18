@@ -36,6 +36,7 @@ import { isDemoMode } from "@/lib/supabaseConfig";
 import { useAuth } from "@/lib/auth";
 import { isStaffRole } from "@/lib/roles";
 import { Container, HazardBar, Spinner } from "@/components/ui";
+import { SoundToggle } from "@/components/fx/SoundToggle";
 // khung "mở khoá huy hiệu" sau khi chơi – tải riêng, chỉ khi đã đăng nhập
 const BadgeUnlockWatcher = lazy(() => import("@/badges/BadgeUnlock").then((m) => ({ default: m.BadgeUnlockWatcher })));
 
@@ -284,6 +285,7 @@ export function Layout() {
             </ul>
           </nav>
           <div className="flex shrink-0 items-center gap-2">
+            <SoundToggle />
             <AccountButton />
             <button
               type="button"

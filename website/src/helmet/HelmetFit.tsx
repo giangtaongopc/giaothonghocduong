@@ -4,6 +4,9 @@
 import { useId, useState } from "react";
 import { CheckCircle2, RotateCcw, ShieldCheck, XCircle } from "lucide-react";
 import { Button } from "@/components/ui";
+import { useDangerFx } from "@/components/fx/useDangerFx";
+import { playSound } from "@/fx/sound";
+import { fxActivityStart } from "@/fx/store";
 
 const BROW_OPTS = [
   { v: 0, label: "Sụp che mắt" },
@@ -190,18 +193,26 @@ export function HelmetFit() {
   const result = judgeFit(f);
   const allOk = result.every((r) => r.ok);
   const set = (k: keyof Fit) => (v: number) => setF((x) => ({ ...x, [k]: v }));
+  const danger = useDangerFx();
+  const test = () => {
+    fxActivityStart();
+    setCrash(allOk ? "ok" : "fail");
+    if (allOk) playSound("ui.correct");
+    else danger.fire("crash", "Mũ đội chưa đúng nên bị xô lệch / văng ra");
+  };
 
   return (
     <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-      <div className="grid place-items-center rounded-2xl border border-line bg-cream p-3">
+      <div ref={danger.shakeRef} className="relative grid place-items-center overflow-hidden rounded-2xl border border-line bg-cream p-3">
         <Figure f={f} crash={crash} />
+        {danger.overlay}
       </div>
       <div className="grid content-start gap-4">
         <Choice label="1. Vành mũ trước cách lông mày" opts={BROW_OPTS} value={f.brow} onPick={set("brow")} disabled={crash !== "idle"} />
         <Choice label="2. Hai dây quai gặp nhau ở đâu?" opts={STRAP_OPTS} value={f.strap} onPick={set("strap")} disabled={crash !== "idle"} />
         <Choice label="3. Quai cằm luồn vừa" opts={CHIN_OPTS} value={f.chin} onPick={set("chin")} disabled={crash !== "idle"} />
         {crash === "idle" ? (
-          <Button className="justify-self-start" onClick={() => setCrash(allOk ? "ok" : "fail")}>
+          <Button className="justify-self-start" onClick={test}>
             <ShieldCheck className="size-5" aria-hidden /> Thử va chạm
           </Button>
         ) : (
@@ -223,7 +234,14 @@ export function HelmetFit() {
                 </li>
               ))}
             </ul>
-            <Button variant="secondary" className="justify-self-start" onClick={() => setCrash("idle")}>
+            <Button
+              variant="secondary"
+              className="justify-self-start"
+              onClick={() => {
+                danger.clear();
+                setCrash("idle");
+              }}
+            >
               <RotateCcw className="size-5" aria-hidden /> {allOk ? "Chỉnh thử lại" : "Chỉnh lại"}
             </Button>
           </div>

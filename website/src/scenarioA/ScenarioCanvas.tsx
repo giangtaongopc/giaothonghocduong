@@ -12,6 +12,8 @@ import { roadLayout } from "../game/drive/roadLayout";
 import { setHeavy } from "../game/logic/heavy";
 import { sampleAt, type ReplayClip } from "../game/replay/recorder";
 import { scenarioNetwork } from "./sim";
+import { useDangerFx } from "../components/fx/useDangerFx";
+import type { DangerLevel } from "../components/fx/DangerAlert";
 
 export interface ScenarioCanvasProps {
   clip: ReplayClip;
@@ -23,9 +25,16 @@ export interface ScenarioCanvasProps {
   /** Tự chạy khi mở. */
   autoPlay?: boolean;
   label: string;
+  /** Mốc nguy hiểm của đoạn phát lại (lựa chọn sai): chạy qua mốc này thì hiện cảnh báo đỏ / cam. */
+  danger?: { at: number; level: DangerLevel; detail?: string } | null;
 }
 
-export function ScenarioCanvas({ clip, actors, layers, blind = true, caption, autoPlay = true, label }: ScenarioCanvasProps) {
+export function ScenarioCanvas({ clip, actors, layers, blind = true, caption, autoPlay = true, label, danger }: ScenarioCanvasProps) {
+  const fx = useDangerFx();
+  const dangerRef = useRef(danger);
+  dangerRef.current = danger;
+  const fireRef = useRef(fx.fire);
+  fireRef.current = fx.fire;
   const ref = useRef<HTMLCanvasElement>(null);
   const net = scenarioNetwork();
   const layout = useMemo(() => roadLayout(net), [net]);
@@ -65,7 +74,10 @@ export function ScenarioCanvas({ clip, actors, layers, blind = true, caption, au
       last = now;
       const L = live.current;
       if (L.playing) {
+        const before = L.t;
         L.t = Math.min(t1, L.t + dt);
+        const d = dangerRef.current;
+        if (d && before < d.at && L.t >= d.at) fireRef.current(d.level, d.detail);
         if (L.t >= t1) setPlaying(false);
         setT(L.t);
       }
@@ -194,8 +206,9 @@ export function ScenarioCanvas({ clip, actors, layers, blind = true, caption, au
 
   return (
     <div className="grid gap-2">
-      <div className="relative overflow-hidden rounded-2xl border border-line">
+      <div ref={fx.shakeRef} className="relative overflow-hidden rounded-2xl border border-line">
         <canvas ref={ref} className="block aspect-[4/3] w-full sm:aspect-[16/10]" role="img" aria-label={label} />
+        {fx.overlay}
         {caption && (
           <p className="pointer-events-none absolute inset-x-3 top-3 rounded-xl bg-ink/85 px-3 py-1.5 text-center text-sm font-bold text-white">{caption}</p>
         )}

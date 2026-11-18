@@ -536,3 +536,30 @@
   outline: 3px solid var(--color-primary);
   border-radius: 1rem;
 }
+
+/* ---- Bản sắc giao thông (src/components/fx): cảnh báo nguy hiểm, chữ bật lên ---- */
+/* viền cảnh báo: 2 nhịp mỗi giây (dưới ngưỡng 3 lần/giây của WCAG 2.3.1) */
+@keyframes fx-alert-pulse {
+  from { opacity: 1; }
+  to { opacity: 0.55; }
+}
+.fx-alert-pulse { animation: fx-alert-pulse 0.5s ease-in-out infinite alternate; }
+@keyframes fx-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.fx-pop { animation: fx-pop 0.35s cubic-bezier(.2,.8,.2,1) both; }
+/* rung khung cảnh khi va chạm (0,45 s, biên độ nhỏ dần) */
+@keyframes fx-shake {
+  0%, 100% { transform: translate(0, 0); }
+  15% { transform: translate(-7px, 3px); }
+  30% { transform: translate(6px, -4px); }
+  45% { transform: translate(-4px, 3px); }
+  60% { transform: translate(3px, -2px); }
+  80% { transform: translate(-1px, 1px); }
+}
+.fx-shake { animation: fx-shake 0.45s ease-out 1; }
+@media (prefers-reduced-motion: reduce) {
+  .fx-alert-pulse, .fx-pop, .fx-shake { animation: none; }
+}

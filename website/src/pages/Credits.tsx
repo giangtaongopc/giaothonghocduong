@@ -1,8 +1,10 @@
+import { useEffect, useState } from "react";
 import { Container, PageHeader } from "@/components/ui";
 import { Sources } from "@/components/Sources";
 import { LESSONS } from "@/content/lessons";
 import { RULES_SOURCE } from "@/content/goldenRules";
 import { SAMPLE_IMAGES } from "@/activity/admin/samples";
+import { BUILTIN_SOUNDS } from "@/fx/catalog";
 
 // Khớp với CREDITS.md trong repo. Thêm model/âm thanh bên thứ ba → thêm dòng ở CẢ HAI nơi.
 const ASSETS = [
@@ -20,7 +22,42 @@ const ASSETS = [
   { name: "MediaPipe + mô hình BlazeFace (dò khuôn mặt trên máy để làm mờ ảnh)", by: "Google", license: "Apache-2.0" },
   // Ảnh minh hoạ phân hệ Hoạt động (Wikimedia Commons) – cùng danh sách với nút "Thêm vào thư viện"
   ...SAMPLE_IMAGES.map((s) => ({ name: `Ảnh minh hoạ: ${s.caption}`, by: `${s.author} – Wikimedia Commons (${s.source})`, license: s.license })),
+  {
+    name: "Tiếng giao diện, đếm ngược, cảnh báo va chạm, tiếng máy Sa hình",
+    by: "Nhóm dự án tự tạo bằng Web Audio API (không dùng tệp)",
+    license: "Thuộc dự án",
+  },
+  // Tệp âm thanh đi kèm web – cùng danh sách với src/fx/catalog.ts
+  ...BUILTIN_SOUNDS.map((b) => ({ name: `Âm thanh: ${b.name}`, by: `${b.author} (${b.source})`, license: b.license })),
 ];
+
+/** Tệp âm thanh / nhạc quản trị tải lên đang được dùng (migration 066) – tải sau, không làm chậm trang. */
+function UploadedAudioCredits() {
+  const [list, setList] = useState<{ title: string; author: string; license: string; source_url: string | null }[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void import("@/lib/fxApi")
+      .then((m) => m.fetchFxCredits())
+      .then((c) => alive && setList(c))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return (
+    <>
+      {list.map((a) => (
+        <li key={`${a.title}-${a.author}`}>
+          <p className="font-bold">Âm thanh: {a.title}</p>
+          <p className="text-muted [overflow-wrap:anywhere]">
+            {a.author}
+            {a.source_url ? ` (${a.source_url})` : ""} · {a.license}
+          </p>
+        </li>
+      ))}
+    </>
+  );
+}
 
 export default function Credits() {
   const sources = [...new Map([...LESSONS.flatMap((l) => l.sources), RULES_SOURCE].map((s) => [s.name, s])).values()];
@@ -40,6 +77,7 @@ export default function Credits() {
                 </p>
               </li>
             ))}
+            <UploadedAudioCredits />
           </ul>
         </section>
         <Sources sources={sources} title="Nguồn nội dung bài học" />

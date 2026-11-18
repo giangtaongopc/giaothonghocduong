@@ -21,6 +21,7 @@ import {
   ShieldCheck,
   UserCog,
   Users,
+  Volume2,
   Waypoints,
   type LucideIcon,
 } from "lucide-react";
@@ -62,6 +63,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { to: "/admin/noi-dung-hoc-tap", label: "Nội dung học tập", icon: BookOpenText, any: ["contest_bank"] },
   { to: "/admin/hoat-dong", label: "Hoạt động", icon: Newspaper, any: ["activity"] },
   { to: "/admin/giao-dien-xe", label: "Giao diện xe", icon: Palette, any: ["skins"] },
+  { to: "/admin/am-thanh-hieu-ung", label: "Âm thanh & hiệu ứng", icon: Volume2, any: ["sound"] },
   { to: "/admin/kho-de", label: "Kho đề thi đấu", icon: Library, any: ["contest_bank", "contest_review"] },
   { to: "/admin/kho-can-cu", label: "Kho căn cứ pháp lý", icon: Scale, any: ["legal", "contest_bank", "contest_review"] },
   { to: "/admin/mau-tinh-huong", label: "Mẫu tình huống", icon: Shuffle, any: ["contest_bank", "contest_review"] },

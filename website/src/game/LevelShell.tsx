@@ -13,6 +13,7 @@ import { useAuth } from "@/lib/auth";
 import { isDemoMode } from "@/lib/supabase";
 import { ApiError, startSession, submitScore } from "@/lib/api";
 import { useProgress } from "@/lib/progress";
+import { fxActivityStart } from "@/fx/store";
 import { ACTIVE, HEAVY, LEVEL_HEAVY_IDS } from "./logic/heavy";
 import { VehicleIcon } from "./components/VehicleIcon";
 
@@ -52,6 +53,7 @@ export function LevelShell({ config, Game }: { config: LevelConfig; Game: Compon
   const canSave = !isDemoMode && !!user && !!profile;
 
   async function begin() {
+    fxActivityStart(); // bắt đầu chơi → tự bật tiếng (trừ khi học sinh đã tự tắt)
     setStarting(true);
     setStartNote(null);
     sessionId.current = null;

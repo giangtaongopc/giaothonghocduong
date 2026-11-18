@@ -33,6 +33,18 @@ Mỗi tài nguyên bên thứ ba thêm vào dự án phải có một dòng ở 
 - Sa hình A1 (bản thử điều khiển): tiếng máy, còi, tiếng "tít" khi phạm lỗi, tiếng tạch xi nhan, tiếng chạm đất đều
   **tự tạo bằng Web Audio API** trong trình duyệt (`src/game/sahinh/audio.ts`) – không dùng tệp âm thanh bên ngoài,
   không cần giấy phép. Chưa có giọng loa gọi thí sinh (làm ở GĐ2; nếu dùng giọng có sẵn sẽ ghi nguồn ở đây).
+- Tiếng giao diện + cảnh báo (đúng / sai / đếm ngược / huy hiệu / lên hạng / phanh rít / va chạm…): **tự tạo bằng
+  Web Audio API** (`src/fx/synth.ts`) – không dùng tệp, không cần giấy phép.
+- Tệp đi kèm web (`public/audio/`, danh sách + nguồn trong `src/fx/catalog.ts` BUILTIN_SOUNDS – trang /nguon đọc từ đó):
+
+| Tệp | Tác giả / nguồn | Giấy phép | Đã sửa |
+|---|---|---|---|
+| horn-car.mp3 – còi ô tô | 15HPanska_Ruttner_Jan – https://freesound.org/people/15HPanska_Ruttner_Jan/sounds/461679/ | CC0 1.0 | cắt 2 tiếng còi, mono, mp3 64 kbps |
+| bell-bicycle.mp3 – chuông xe đạp | marcolo91 – https://freesound.org/people/marcolo91/sounds/156064/ | CC0 1.0 | mono, mp3 64 kbps |
+| bell-school.mp3 – chuông trường | ezwa (PDSounds) – https://commons.wikimedia.org/wiki/File:Old_school_bell_4.ogg | Phạm vi công cộng | cắt khoảng lặng, mono, mp3 64 kbps |
+
+- Tệp quản trị tải lên (`/admin/am-thanh-hieu-ung`, migration 066): bắt buộc khai tác giả + giấy phép + nguồn; trang
+  /nguon tự hiện các tệp đang được dùng (hàm `fx_public`).
 
 ## Tham khảo
 
@@ -48,5 +60,6 @@ Các nguồn có `checked: null` **chưa được đối chiếu văn bản gố
 ## Sẽ thêm (khi dùng)
 
 - Kenney.nl – City Kit (Roads), Car Kit, City Kit (Commercial/Suburban): CC0
-- Âm thanh: Kenney audio packs (CC0) / Freesound (kiểm tra giấy phép từng file)
+- Âm thanh thêm: Freesound / Wikimedia Commons / OpenGameArt – chỉ CC0 hoặc phạm vi công cộng, kiểm giấy phép từng tệp
+  (Kenney.nl chặn tải tự động – nếu dùng thì tải tay)
 - Model Sketchfab / Poly Pizza: ghi rõ tác giả, link, giấy phép (CC-BY bắt buộc ghi nguồn)

@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { Link, type LinkProps } from "react-router";
 import { CircleCheck, Info, LoaderCircle, Star, TriangleAlert, CircleX } from "lucide-react";
+import { TrafficLight } from "./fx/TrafficLight";
 
 type Variant = "primary" | "secondary" | "ghost" | "safe" | "dark";
 type Size = "md" | "lg";
@@ -124,7 +125,7 @@ export function Stars({ count, max = 3, size = "md" }: { count: number; max?: nu
 export function Spinner({ label = "Đang tải…" }: { label?: string }) {
   return (
     <div className="flex items-center justify-center gap-3 py-12 text-muted" role="status">
-      <LoaderCircle className="size-6 animate-spin" aria-hidden />
+      <TrafficLight lit="cycle" horizontal className="h-6 w-auto" />
       <span>{label}</span>
     </div>
   );

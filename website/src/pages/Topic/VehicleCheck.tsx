@@ -6,6 +6,8 @@ import { Link } from "react-router";
 import { BatteryCharging, Bike, Boxes, CircleCheck, CircleX, RotateCcw, Wrench } from "lucide-react";
 import { Button, Container, LinkButton, Notice, PageHeader } from "@/components/ui";
 import { PartBasisQuote } from "@/components/PartBasisQuote";
+import { playSound } from "@/fx/sound";
+import { fxActivityStart } from "@/fx/store";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { ExplodeModel, ExplodeStage } from "@/explode/kit";
 import { VEHICLES } from "@/explode/vehicles";
@@ -34,7 +36,10 @@ export default function VehicleCheck() {
     setPicked(null);
   };
   const finish = (verdict: Verdict) => {
-    setResult({ verdict, r: gradeRound(round, answers, verdict) });
+    const r = gradeRound(round, answers, verdict);
+    fxActivityStart();
+    setResult({ verdict, r });
+    playSound(r.score === 100 ? "ui.complete" : "ui.wrong");
     setPicked(null);
   };
 

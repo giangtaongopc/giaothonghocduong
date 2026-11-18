@@ -5,6 +5,8 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { CircleCheck, CircleX, Flame, RotateCcw, ShieldCheck, Wrench } from "lucide-react";
 import { Button, Container, Notice, PageHeader } from "@/components/ui";
+import { playSound } from "@/fx/sound";
+import { fxActivityStart } from "@/fx/store";
 import { CHARGING_SOURCE, gradeScene, HAZARDS, makeScene, type ChargingResult, type HazardId } from "@/charging/charging";
 
 const newSeed = () => Date.now() % 1_000_000_007;
@@ -184,7 +186,16 @@ function Room({
             className={result ? "" : "cursor-pointer focus:outline-none [&:focus-visible>circle.ring]:stroke-[#1F2A44]"}
           >
             <circle cx={x} cy={y} r="40" fill="transparent" />
-            <circle className="ring" cx={x} cy={y} r="36" fill="none" stroke={ring} strokeWidth="6" strokeDasharray={result && !isDanger ? "8 6" : undefined} />
+            <circle
+              className={`ring ${result && isDanger && !on ? "fx-alert-pulse" : ""}`}
+              cx={x}
+              cy={y}
+              r="36"
+              fill="none"
+              stroke={ring}
+              strokeWidth="6"
+              strokeDasharray={result && !isDanger ? "8 6" : undefined}
+            />
             <circle cx={x + 30} cy={y - 30} r="14" fill={on ? "#E5383B" : "#1F2A44"} />
             <text x={x + 30} y={y - 25} textAnchor="middle" fontSize="14" fontWeight="800" fill="#fff">
               {on ? "!" : i + 1}
@@ -311,7 +322,14 @@ export default function ChargingSafety() {
                 <RotateCcw className="size-5" aria-hidden /> Lượt mới
               </Button>
             ) : (
-              <Button onClick={() => setResult(gradeScene(scene, marked))}>
+              <Button
+                onClick={() => {
+                  fxActivityStart();
+                  const g = gradeScene(scene, marked);
+                  setResult(g);
+                  playSound(g.score === 100 ? "ui.complete" : "ui.wrong");
+                }}
+              >
                 <ShieldCheck className="size-5" aria-hidden /> Kiểm tra
               </Button>
             )}

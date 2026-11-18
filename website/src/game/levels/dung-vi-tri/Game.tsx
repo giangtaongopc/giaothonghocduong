@@ -25,6 +25,7 @@ import type { ViewCommand, ViewCommandKind } from "../../components/ViewControls
 import { ZONE_INFO } from "../../logic/blindZone";
 import { hasWebGL, prefersReducedMotion } from "@/lib/webgl";
 import { Button } from "@/components/ui";
+import { fxVibrate, playSound } from "@/fx/sound";
 import { LEVEL } from "./config";
 import { mistakesOf, preparedScenarios, scoreOf } from "./logic";
 import { createDungViTriStore } from "./store";
@@ -114,14 +115,9 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
     (hit: boolean) => {
       if (hit) {
         setFlash((f) => f + 1);
-        if (!reduced) {
-          try {
-            navigator.vibrate?.(180);
-          } catch {
-            /* không hỗ trợ rung */
-          }
-        }
-      }
+        playSound("alert.crash");
+        if (!reduced) fxVibrate(180);
+      } else playSound("ui.correct");
       window.setTimeout(() => dispatch({ type: "animationDone" }), hit ? 900 : 450);
     },
     [dispatch, reduced],
