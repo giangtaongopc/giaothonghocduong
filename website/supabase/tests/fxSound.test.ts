@@ -84,6 +84,14 @@ describe("âm thanh – lưu, về mặc định, từ chối dữ liệu sai", 
     expect(logs.map((l) => l.action)).toEqual(["fx.sound", "fx.settings", "fx.sound", "fx.settings"]);
   });
 
+  it("GĐ4 (067): lưu được tiếng lặp của đường phố", async () => {
+    expect((await db.as(A2(), "select public.admin_fx_save_sound('road.engine_truck', 'synth:engine-truck', 0.4, true)")).error).toBeFalsy();
+    expect((await db.as(A2(), "select public.admin_fx_save_sound('road.ambience', 'synth:amb-city', 0.2, false)")).error).toBeFalsy();
+    expect((await pub()).sounds).toMatchObject({ "road.engine_truck": { src: "synth:engine-truck", vol: 0.4, on: true } });
+    expect((await db.as(A2(), "select public.admin_fx_save_sound('road.engine_truck', null)")).error).toBeFalsy();
+    expect((await db.as(A2(), "select public.admin_fx_save_sound('road.ambience', null)")).error).toBeFalsy();
+  });
+
   it("từ chối nguồn / mã / âm lượng / cài đặt sai", async () => {
     const bad = [
       "select public.admin_fx_save_sound('ui.khong-co', 'synth:tick', 0.5, true)",

@@ -7,6 +7,7 @@ import { BUILTIN_SOUNDS, FX_DEFAULTS, mergeMusic, mergeSettings, mergeSound, SOU
 import { countdownLamp } from "@/components/fx/Countdown";
 import { roadPos } from "@/components/fx/RoadProgress";
 import { serverLamp } from "@/components/fx/ServerCountdown";
+import { HEAR_MAX, nearest, spatial } from "./spatial";
 import { fxActivityStart, getFxSettings, getSound, isSoundOn, resetFxForTest, setFxPublished, setSoundOn } from "./store";
 
 describe("danh mục", () => {
@@ -55,6 +56,30 @@ describe("thanh tiến độ con đường + đèn đếm ngược theo máy ch�
 
   it("còn ≥ 3 giây đèn đỏ, 2 giây đèn vàng, 1 giây đèn xanh", () => {
     expect([5, 3, 2, 1, 0].map(serverLamp)).toEqual(["red", "red", "yellow", "green", "green"]);
+  });
+});
+
+describe("tiếng có hướng (GĐ4)", () => {
+  // em ở gốc, nhìn theo trục x (h = 0): bên trái là +y, bên phải là −y
+  const ear = { x: 0, y: 0, h: 0 };
+  it("xe bên phải nghe tai phải, bên trái nghe tai trái, phía trước ở giữa", () => {
+    expect(spatial(ear, 0, -10).pan).toBeGreaterThan(0.8);
+    expect(spatial(ear, 0, 10).pan).toBeLessThan(-0.8);
+    expect(Math.abs(spatial(ear, 10, 0).pan)).toBeLessThan(1e-9);
+  });
+  it("đổi hướng nhìn thì trái / phải đổi theo (quay 90° sang trái: xe phía trước cũ thành bên phải)", () => {
+    expect(spatial({ x: 0, y: 0, h: Math.PI / 2 }, 10, 0).pan).toBeGreaterThan(0.8);
+  });
+  it("xa thì nhỏ dần, quá tầm nghe thì im; sau lưng nhỏ hơn trước mặt", () => {
+    const g = [2, 10, 30, 50].map((d) => spatial(ear, d, 0).gain);
+    expect(g[0]).toBe(1);
+    for (let i = 1; i < g.length; i++) expect(g[i]).toBeLessThan(g[i - 1]);
+    expect(spatial(ear, HEAR_MAX + 1, 0).gain).toBe(0);
+    expect(spatial(ear, -10, 0).gain).toBeLessThan(spatial(ear, 10, 0).gain);
+  });
+  it("chỉ giữ các xe gần nhất trong tầm nghe", () => {
+    const list = [80, 5, 30, 12, 50, 3].map((d, i) => ({ id: i, x: d, y: 0 }));
+    expect(nearest(ear, list, 4).map((s) => s.x)).toEqual([3, 5, 12, 30]);
   });
 });
 

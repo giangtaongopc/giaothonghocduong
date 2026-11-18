@@ -126,5 +126,167 @@ export function playSynth(ctx: Ctx, out: AudioNode, id: SynthId, vol: number): v
     case "tap":
       tone(ctx, out, 600, t, 0.05, 0.15 * v, "triangle");
       return;
+    default: {
+      // tiếng lặp: nghe thử 1,5 giây (ở tốc độ ~ 30 km/h)
+      const loop = createLoop(ctx, out, (id === "engine-auto" ? "engine-moto" : id) as LoopId);
+      loop.set(8, v * 1.6, 0);
+      window.setTimeout(() => loop.stop(), 1500);
+    }
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// TIẾNG LẶP (GĐ4 – tiếng đường phố trong cảnh 3D): máy xe / phố nền / còi xe ưu tiên. Mỗi tiếng là một "giọng" phát liên
+// tục; mỗi khung cập nhật tốc độ (cao độ máy), độ to, lệch trái / phải. Dừng thì nhỏ dần rồi dọn nút.
+// ---------------------------------------------------------------------------------------------------------------------
+export type LoopId = "amb-city" | "engine-electric" | "engine-moto" | "engine-car" | "engine-truck" | "siren";
+
+export interface LoopVoice {
+  /** speed (m/s) – cao độ máy; gain 0–1 – độ to (đã nhân khoảng cách); pan −1…1. */
+  set(speed: number, gain: number, pan: number): void;
+  stop(): void;
+}
+
+function panner(ctx: Ctx, out: AudioNode): { input: AudioNode; pan: (p: number) => void } {
+  const sp = typeof ctx.createStereoPanner === "function" ? ctx.createStereoPanner() : null;
+  if (!sp) return { input: out, pan: () => undefined };
+  sp.connect(out);
+  return { input: sp, pan: (p) => sp.pan.setTargetAtTime(p, ctx.currentTime, 0.08) };
+}
+
+/** Giọng lặp tạo bằng code. */
+export function createLoop(ctx: Ctx, out: AudioNode, id: LoopId): LoopVoice {
+  const pn = panner(ctx, out);
+  const level = ctx.createGain();
+  level.gain.value = 0;
+  level.connect(pn.input);
+  const nodes: AudioScheduledSourceNode[] = [];
+  const start = (n: AudioScheduledSourceNode) => {
+    nodes.push(n);
+    n.start();
+  };
+  const osc = (type: OscillatorType, f: number, gain: number, dest: AudioNode) => {
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.value = f;
+    const g = ctx.createGain();
+    g.gain.value = gain;
+    o.connect(g).connect(dest);
+    start(o);
+    return o;
+  };
+  const noiseInto = (type: BiquadFilterType, f: number, gain: number, q = 0.7) => {
+    const n = ctx.createBufferSource();
+    n.buffer = noise(ctx);
+    n.loop = true;
+    const bq = ctx.createBiquadFilter();
+    bq.type = type;
+    bq.frequency.value = f;
+    bq.Q.value = q;
+    const g = ctx.createGain();
+    g.gain.value = gain;
+    n.connect(bq).connect(g).connect(level);
+    start(n);
+  };
+  let pitch: (v: number) => void = () => undefined;
+  let loud = (v: number) => 0.6 + 0.02 * v;
+
+  if (id === "amb-city") {
+    noiseInto("lowpass", 420, 0.5);
+    noiseInto("bandpass", 1100, 0.12, 0.6);
+    loud = () => 1;
+  } else if (id === "siren") {
+    const o = osc("triangle", 700, 0.5, level);
+    const lfo = ctx.createOscillator();
+    lfo.type = "square";
+    lfo.frequency.value = 0.8;
+    const depth = ctx.createGain();
+    depth.gain.value = 180;
+    lfo.connect(depth).connect(o.frequency);
+    start(lfo);
+    loud = () => 1;
+  } else {
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.connect(level);
+    const spec = {
+      "engine-electric": { type: "sine" as OscillatorType, f0: 170, k: 26, cut: 2400, cutK: 0, sub: 0.25 },
+      "engine-moto": { type: "sawtooth" as OscillatorType, f0: 34, k: 7, cut: 650, cutK: 35, sub: 0.5 },
+      "engine-car": { type: "sawtooth" as OscillatorType, f0: 27, k: 4, cut: 420, cutK: 18, sub: 0.4 },
+      "engine-truck": { type: "sawtooth" as OscillatorType, f0: 19, k: 2.6, cut: 300, cutK: 10, sub: 0.7 },
+    }[id];
+    lp.frequency.value = spec.cut;
+    const main = osc(spec.type, spec.f0, 0.5, lp);
+    const sub = osc(id === "engine-electric" ? "triangle" : "square", spec.f0 / 2, spec.sub * 0.4, lp);
+    if (id === "engine-truck") noiseInto("lowpass", 160, 0.35);
+    if (id === "engine-moto") noiseInto("lowpass", 380, 0.08);
+    pitch = (v) => {
+      const now = ctx.currentTime;
+      const f = id === "engine-electric" ? spec.f0 + spec.k * v : spec.f0 + spec.k * Math.min(v, 14);
+      main.frequency.setTargetAtTime(f, now, 0.12);
+      sub.frequency.setTargetAtTime(f / 2, now, 0.12);
+      lp.frequency.setTargetAtTime(spec.cut + spec.cutK * v, now, 0.15);
+    };
+    loud = id === "engine-electric" ? (v) => Math.min(1, 0.15 + 0.08 * v) : (v) => 0.55 + 0.03 * Math.min(v, 15);
+  }
+
+  let stopped = false;
+  return {
+    set(speed, gain, pan) {
+      if (stopped) return;
+      pitch(speed);
+      level.gain.setTargetAtTime(Math.max(0, Math.min(1, gain * loud(speed))) * 0.5, ctx.currentTime, 0.1);
+      pn.pan(pan);
+    },
+    stop() {
+      if (stopped) return;
+      stopped = true;
+      level.gain.setTargetAtTime(0, ctx.currentTime, 0.12);
+      window.setTimeout(() => {
+        for (const n of nodes) {
+          try {
+            n.stop();
+          } catch {
+            /* đã dừng */
+          }
+        }
+        level.disconnect();
+      }, 600);
+    },
+  };
+}
+
+/** Giọng lặp từ một tệp (CC0 / quản trị tải lên); `rate` theo tốc độ cho tiếng máy. */
+export function createBufferLoop(ctx: Ctx, out: AudioNode, buf: AudioBuffer, engine: boolean): LoopVoice {
+  const pn = panner(ctx, out);
+  const level = ctx.createGain();
+  level.gain.value = 0;
+  level.connect(pn.input);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.loop = true;
+  src.connect(level);
+  src.start();
+  let stopped = false;
+  return {
+    set(speed, gain, pan) {
+      if (stopped) return;
+      if (engine) src.playbackRate.setTargetAtTime(Math.min(2, Math.max(0.6, 0.8 + 0.035 * speed)), ctx.currentTime, 0.15);
+      level.gain.setTargetAtTime(Math.max(0, Math.min(1, gain)) * 0.6, ctx.currentTime, 0.1);
+      pn.pan(pan);
+    },
+    stop() {
+      if (stopped) return;
+      stopped = true;
+      level.gain.setTargetAtTime(0, ctx.currentTime, 0.12);
+      window.setTimeout(() => {
+        try {
+          src.stop();
+        } catch {
+          /* đã dừng */
+        }
+        level.disconnect();
+      }, 600);
+    },
+  };
 }

@@ -12,7 +12,9 @@ import { APPENDIX, QCVN41, SIGN_SOURCE } from "@/signs/qcvn41";
 import { SignIcon } from "@/signs/SignIcon";
 import { nextIn, useSituations } from "@/situations/content";
 import { Spinner } from "@/components/ui";
-import { replay, type Replay } from "@/situations/sim";
+import { actorsFor, movingPose, replay, type Moving, type Replay } from "@/situations/sim";
+import { speedAt } from "@/situations/timeline";
+import { useStreetAudio, type SourceKind, type StreetFrame } from "@/fx/street";
 import { SituationScene, type CamMode, type SceneClock } from "@/situations/SituationScene";
 import { STAGES, type Choice, type Outcome, type Situation } from "@/situations/types";
 import { generateSituation, randomVariantSeed, signsOf } from "@/situations/variants";
@@ -30,6 +32,36 @@ const OUTCOME: Record<Outcome, { text: string; cls: string }> = {
   near: { text: "Suýt va chạm", cls: "bg-[#B45309] text-white" },
   crash: { text: "Va chạm", cls: "bg-[#B91C1C] text-white" },
 };
+
+// Tiếng đường phố (GĐ4): loại máy xe của từng loại xe trong cảnh (người đi bộ, bóng, cửa xe… không có tiếng máy)
+const STREET_KIND: Partial<Record<Situation["actors"][number]["kind"], SourceKind>> = {
+  moto: "moto",
+  cargo: "moto",
+  car: "car",
+  truck: "truck",
+  bus: "truck",
+  train: "truck",
+  ambulance: "car",
+  firetruck: "truck",
+};
+
+/** Vị trí các xe lúc t → khung tiếng đường phố (tai nghe = xe em; em đi xe đạp điện / xe máy điện → máy điện). */
+function streetFrame(s: Situation, moving: readonly Moving[], t: number): StreetFrame | null {
+  const me = moving.find((m) => m.a.kind === "me");
+  if (!me) return null;
+  const p = movingPose(me, t);
+  const sources: StreetFrame["sources"][number][] = [];
+  for (const m of moving) {
+    const kind = STREET_KIND[m.a.kind];
+    if (!kind) continue;
+    const q = movingPose(m, t);
+    const v = Math.max(0, speedAt(m.speed, t));
+    sources.push({ id: m.a.id, kind, x: q.x, y: q.y, v });
+    // xe ưu tiên làm nhiệm vụ: còi từ lúc kịch bản có tiếng còi (Luật 36 Điều 27)
+    if ((m.a.kind === "ambulance" || m.a.kind === "firetruck") && t >= (s.sound?.from ?? 0)) sources.push({ id: m.a.id, kind: "siren", x: q.x, y: q.y, v });
+  }
+  return { ear: { x: p.x, y: p.y, h: p.h, v: Math.max(0, speedAt(me.speed, t)), engine: "electric" }, sources };
+}
 
 /** Đảo thứ tự lựa chọn theo mã tình huống (cố định – không để đáp án đúng luôn ở đầu). */
 function shuffled<T>(list: readonly T[], seed: string): T[] {
@@ -155,6 +187,8 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
   camRef.current = cam;
   const mark = useRef<"none" | "near" | "crash">("none");
   const danger = useDangerFx();
+  const streetMoving = useMemo(() => actorsFor(s, phase === "result" ? choice : null), [s, phase, choice]);
+  useStreetAudio(() => streetFrame(s, streetMoving, clock.current.t), phase === "play" || (phase === "result" && !ended));
   const choices = useMemo(() => (order ? order.map((i) => s.choices[i]) : shuffled(s.choices, s.id)), [s, order]);
   const result = useMemo(() => (choice ? replay(s, choice) : null), [s, choice]);
   const next = nextIn(useSituations().list, s.id);
@@ -494,6 +528,8 @@ function InlinePlayer({ s }: { s: Situation }) {
   camRef.current = cam;
   const mark = useRef<"none" | "near" | "crash">("none");
   const danger = useDangerFx();
+  const streetMoving = useMemo(() => actorsFor(s, phase === "result" ? choice : null), [s, phase, choice]);
+  useStreetAudio(() => streetFrame(s, streetMoving, clock.current.t), phase === "play" || (phase === "result" && !ended));
   const choices = useMemo(() => shuffled(s.choices, s.id), [s]);
   const result = useMemo(() => (choice ? replay(s, choice) : null), [s, choice]);
   const { user } = useAuth();

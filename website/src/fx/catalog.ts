@@ -27,7 +27,17 @@ export const SYNTH_PRESETS = [
   { id: "horn", name: "Còi (tổng hợp)" },
   { id: "bell", name: "Chuông (tổng hợp)" },
   { id: "tap", name: "Chạm nhẹ" },
+  // tiếng LẶP (GĐ4 – tiếng đường phố trong cảnh 3D): phát liên tục, cao độ theo tốc độ xe
+  { id: "amb-city", name: "(lặp) Tiếng phố nền" },
+  { id: "engine-auto", name: "(lặp) Máy xe – tự chọn theo loại xe" },
+  { id: "engine-electric", name: "(lặp) Máy xe điện rì rì" },
+  { id: "engine-moto", name: "(lặp) Máy xe máy" },
+  { id: "engine-car", name: "(lặp) Máy ô tô" },
+  { id: "engine-truck", name: "(lặp) Máy xe tải gầm" },
+  { id: "siren", name: "(lặp) Còi xe ưu tiên hai âm" },
 ] as const;
+/** Tiếng tổng hợp dạng lặp (dùng cho tiếng máy xe / phố nền); phát ở sự kiện thường thì chỉ nghe thử 1,5 giây. */
+export const LOOP_SYNTHS = new Set<string>(["amb-city", "engine-auto", "engine-electric", "engine-moto", "engine-car", "engine-truck", "siren"]);
 export type SynthId = (typeof SYNTH_PRESETS)[number]["id"];
 
 /** Tệp âm thanh đi kèm web – CHỈ CC0 / phạm vi công cộng, ghi nguồn đầy đủ (hiện ở trang /nguon). */
@@ -80,6 +90,13 @@ export const SOUND_EVENTS = [
   { id: "road.horn", group: "road", name: "Còi xe", src: "file:horn-car", vol: 0.6 },
   { id: "road.bike_bell", group: "road", name: "Chuông xe đạp", src: "file:bell-bicycle", vol: 0.6 },
   { id: "road.school_bell", group: "road", name: "Chuông trường", src: "file:bell-school", vol: 0.5 },
+  // GĐ4 – tiếng LẶP trong cảnh 3D (tình huống 60 giây, lái xe): có hướng trái / phải, to nhỏ theo khoảng cách
+  { id: "road.ambience", group: "road", name: "Tiếng phố nền (lặp)", src: "synth:amb-city", vol: 0.35 },
+  { id: "road.engine_me", group: "road", name: "Máy xe của em (lặp)", src: "synth:engine-auto", vol: 0.45 },
+  { id: "road.engine_small", group: "road", name: "Xe máy / xe đạp điện khác (lặp)", src: "synth:engine-moto", vol: 0.4 },
+  { id: "road.engine_car", group: "road", name: "Ô tô (lặp)", src: "synth:engine-car", vol: 0.45 },
+  { id: "road.engine_truck", group: "road", name: "Xe tải, xe buýt, container (lặp)", src: "synth:engine-truck", vol: 0.6 },
+  { id: "road.siren", group: "road", name: "Còi xe ưu tiên (lặp)", src: "synth:siren", vol: 0.5 },
 ] as const satisfies readonly { id: string; group: SoundGroup; name: string; src: SoundSource; vol: number }[];
 export type SoundEventId = (typeof SOUND_EVENTS)[number]["id"];
 

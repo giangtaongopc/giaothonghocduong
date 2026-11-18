@@ -52,6 +52,19 @@ function loadBuffer(c: AudioContext, url: string): Promise<AudioBuffer | null> {
   return p;
 }
 
+/** AudioContext + nút âm lượng chung (tiếng đường phố GĐ4 nối vào đây); null nếu trình duyệt không hỗ trợ. */
+export function audioOut(): { ctx: AudioContext; out: GainNode } | null {
+  const c = audio();
+  return c && master ? { ctx: c, out: master } : null;
+}
+
+/** Tải (một lần) tệp của nguồn "file:" / "asset:" thành AudioBuffer. */
+export function sourceBuffer(src: SoundSource): Promise<AudioBuffer | null> {
+  const c = audio();
+  const url = sourceUrl(src);
+  return c && url ? loadBuffer(c, url) : Promise.resolve(null);
+}
+
 /** Phát một nguồn bất kỳ (trang quản trị nghe thử dùng `force` để phát cả khi đang tắt tiếng). */
 export function playSource(src: SoundSource, vol: number, force = false): void {
   if (!force && !isSoundOn()) return;

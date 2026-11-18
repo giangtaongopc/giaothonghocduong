@@ -105,6 +105,8 @@ function MotorbikeGame({ rider, onRider, onRestart }: { rider: RiderSpec; onRide
   const session = useMemo<SessionOptions>(
     () => ({
       role: "motorbike",
+      // tiếng máy xe em theo loại xe: xe đạp không có máy, xe đạp điện / xe máy điện rì rì, xe gắn máy nổ máy
+      engine: () => (riderRef.current.id === "xe-dap" ? "none" : riderRef.current.id === "xe-gan-may" ? "moto" : "electric"),
       create: (n) => {
         const w = createMotorbikeWorld(n);
         applyRider(w.player, riderRef.current);

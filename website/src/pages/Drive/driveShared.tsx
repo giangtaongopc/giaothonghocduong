@@ -23,6 +23,8 @@ import { Button, Spinner } from "@/components/ui";
 import { DangerAlert } from "@/components/fx/DangerAlert";
 import { fxVibrate, playSound } from "@/fx/sound";
 import { fxActivityStart, useSoundOn } from "@/fx/store";
+import { useStreetAudio, type EngineKind, type SourceKind } from "@/fx/street";
+import type { VehicleType } from "@/game/traffic/types";
 import { SoundToggle } from "@/components/fx/SoundToggle";
 import type { FallbackReason } from "./DriveFallback";
 
@@ -86,7 +88,11 @@ export interface SessionOptions {
   label?: string;
   /** Có bản 2D chơi được (không cần WebGL): vẫn dựng mô phỏng khi máy không có WebGL. */
   playable2D?: boolean;
+  /** Loại máy xe của người chơi cho tiếng đường phố (mặc định: xe máy điện; vai xe tải: máy xe tải; xe đạp: "none"). */
+  engine?: () => EngineKind;
 }
+
+const STREET_KIND: Record<VehicleType, SourceKind> = { motorbike: "moto", car: "car", bus: "truck", truck: "truck", container: "truck" };
 
 /** Phiên chơi của một trang lái: trạng thái, xử lý sự kiện mô phỏng và các hàm cho giao diện. */
 export function useDriveSession(o: SessionOptions) {
@@ -163,6 +169,23 @@ export function useDriveSession(o: SessionOptions) {
 
   const crashed = crashAt > 0;
   const running = phase === "play" && !paused && !crashed && !fade && !fallback;
+
+  // Tiếng đường phố (GĐ4): máy xe em + 4 xe gần nhất (có hướng trái / phải) + phố nền; phanh gấp kêu rít
+  const brakeAt = useRef(0);
+  useStreetAudio(() => {
+    if (!world) return null;
+    const me = world.player.vehicle;
+    const now = performance.now();
+    if (me.a < -4.5 && me.v > 3 && now - brakeAt.current > 2000) {
+      brakeAt.current = now;
+      playSound("alert.brake");
+    }
+    const engine = opts.current.engine?.() ?? (opts.current.role === "container" ? "truck" : "electric");
+    return {
+      ear: { x: me.pose.x, y: me.pose.y, h: me.pose.h, v: me.v, engine },
+      sources: world.sim.vehicles.filter((v) => v !== me).map((v) => ({ id: v.id, kind: STREET_KIND[v.type], x: v.pose.x, y: v.pose.y, v: v.v })),
+    };
+  }, running);
 
   // Lượt chơi: hết chặng → mờ màn hình rồi sang nhánh mới; hết lượt → màn kết quả
   useEffect(() => {
