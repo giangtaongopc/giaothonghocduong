@@ -9,6 +9,8 @@ import { useAuth } from "@/lib/auth";
 import { badgeMe, badgeTopicsMe, stepLabel, type BadgeColors, type BadgeMe, type TopicBadge } from "@/lib/badgeApi";
 import { BadgeShield, type BadgeView } from "./BadgeShield";
 import { topicView } from "./topicView";
+import { burstConfetti } from "@/components/fx/answerFx";
+import { playSound } from "@/fx/sound";
 
 interface Snap {
   t: string;
@@ -132,6 +134,12 @@ export function BadgeUnlockWatcher() {
   }, [items.length, close]);
 
   const it = items[i];
+  // tiếng + pháo giấy khi mở khoá: lên hạng (tier:…) kêu kèn, huy hiệu chủ đề kêu lấp lánh – mỗi mục một lần
+  useEffect(() => {
+    if (!it) return;
+    playSound(it.key.startsWith("tier:") ? "ui.rankup" : "ui.badge");
+    burstConfetti(window.innerWidth / 2, window.innerHeight * 0.45, 28);
+  }, [it?.key]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!it) return null;
   const more = i < items.length - 1;
   return (

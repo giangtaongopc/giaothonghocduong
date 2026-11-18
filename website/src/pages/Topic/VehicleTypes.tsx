@@ -15,6 +15,9 @@ import { QCVN41 } from "@/signs/qcvn41";
 import { VehicleStage3D } from "@/vehicles3d/VehicleView3D";
 import { VehicleSvg } from "@/vehicles3d/VehicleSvg";
 import { makeQuiz, type QuizRound } from "@/vehicles3d/quiz";
+import { answerFx } from "@/components/fx/answerFx";
+import { RoadProgress } from "@/components/fx/RoadProgress";
+import { playSound } from "@/fx/sound";
 
 type Mode = "3d" | "2d";
 
@@ -128,6 +131,7 @@ export function SignVehicleGame({ mode = "3d" }: { mode?: Mode }) {
     setPick(null);
     setTrial(null);
     setRight(0);
+    setMarks([]);
   };
   // nội dung database về sau khi đã sinh lượt chơi từ bản trong code: em chưa chọn câu nào thì sinh lại theo bản mới
   const started = i > 0 || pick !== null || trial !== null;
@@ -135,8 +139,11 @@ export function SignVehicleGame({ mode = "3d" }: { mode?: Mode }) {
     if (!started) setRounds(makeQuiz(8, { vehicles, rules }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vehicles, rules]);
-  const choose = (o: string) => {
+  const [marks, setMarks] = useState<boolean[]>([]);
+  const choose = (o: string, el?: Element) => {
     if (pick) return;
+    answerFx(o === q.answer, el);
+    setMarks((m) => [...m.slice(0, i), o === q.answer]);
     setPick(o);
     if (o === q.answer) setRight((r) => r + 1);
   };
@@ -164,9 +171,8 @@ export function SignVehicleGame({ mode = "3d" }: { mode?: Mode }) {
 
   return (
     <div className="grid gap-4">
-      <p className="text-sm font-bold text-muted">
-        Câu {i + 1}/{N} · đúng {right}
-      </p>
+      <p className="text-sm font-bold text-muted">Đúng {right} câu</p>
+      <RoadProgress current={i + 1} total={N} marks={marks} />
       <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
         <div className="grid content-start gap-3">
           {q.kind === "sign-to-vehicle" && (
@@ -224,7 +230,7 @@ export function SignVehicleGame({ mode = "3d" }: { mode?: Mode }) {
             })}
           </div>
           {!pick && trial && (
-            <Button onClick={() => choose(trial)}>
+            <Button onClick={(e) => choose(trial, e.currentTarget)}>
               <CheckCircle2 className="size-5" aria-hidden /> Xác nhận
             </Button>
           )}
@@ -254,6 +260,7 @@ export function SignVehicleGame({ mode = "3d" }: { mode?: Mode }) {
                 onClick={() => {
                   setPick(null);
                   setTrial(null);
+                  if (i + 1 >= N) playSound("ui.complete");
                   setI(i + 1);
                 }}
               >

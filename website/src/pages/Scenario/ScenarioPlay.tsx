@@ -17,6 +17,7 @@ import { loadPractice, localResult, practiceSeed, recordPractice, savePractice, 
 import { QuestionView, type QuestionResult } from "@/scenarioA/QuestionView";
 import { questionClipOf, verifyVariant, type Verification } from "@/scenarioA/sim";
 import type { ReplayClip } from "@/game/replay/recorder";
+import { RoadProgress } from "@/components/fx/RoadProgress";
 
 interface Current {
   t: ScenTemplate;
@@ -152,9 +153,8 @@ function Ranked() {
   const last = item.idx + 1 >= item.total;
   return (
     <div className="grid gap-3">
-      <p className="font-bold">
-        Câu {item.idx + 1}/{item.total} · {score} điểm
-      </p>
+      <p className="font-bold">{score} điểm</p>
+      <RoadProgress current={item.idx + 1} total={item.total} />
       {err && <Notice tone="warn">{err}</Notice>}
       <QuestionView
         title={`Câu ${item.idx + 1}`}

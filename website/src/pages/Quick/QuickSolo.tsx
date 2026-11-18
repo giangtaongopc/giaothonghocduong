@@ -12,6 +12,8 @@ import type { ContestResponse } from "@/contest/types";
 import { idemFor, useNow, useQuickMediaUrl, useRoundTimers } from "@/quick/hooks";
 import { modeTitle } from "@/quick/modes";
 import { SaveNotice } from "@/quick/SaveNotice";
+import { RoadProgress } from "@/components/fx/RoadProgress";
+import { ServerCountdown } from "@/components/fx/ServerCountdown";
 
 export default function QuickSolo() {
   const { id = "" } = useParams();
@@ -145,13 +147,16 @@ export default function QuickSolo() {
     <Container className="grid max-w-3xl gap-3 py-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold">
         <span>{modeTitle(s.mode)} · một mình</span>
-        <span className="tabular-nums">
-          Câu {r?.position ?? 1}/{s.total} · {s.score} điểm
-        </span>
+        <span className="tabular-nums">{s.score} điểm</span>
       </div>
+      <RoadProgress current={r?.position ?? 1} total={s.total} />
       <SaveNotice compact />
       {!r || counting ? (
-        <p className="card p-6 text-center text-lg font-bold">Chuẩn bị…</p>
+        r ? (
+          <ServerCountdown untilMs={Date.parse(r.read_at)} nowMs={now} />
+        ) : (
+          <p className="card p-6 text-center text-lg font-bold">Chuẩn bị…</p>
+        )
       ) : (
         <QuestionView key={r.round_id} view={r} nowMs={now} mediaUrl={mediaUrl} sendState={send} onAnswer={(x) => void answer(x)} />
       )}

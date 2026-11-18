@@ -13,6 +13,8 @@ import { idemFor, useNow, useQuickLive, useQuickMediaUrl, useRoundTimers } from 
 import { modeTitle } from "@/quick/modes";
 import { Podium } from "@/quick/Podium";
 import { SaveNotice } from "@/quick/SaveNotice";
+import { RoadProgress } from "@/components/fx/RoadProgress";
+import { ServerCountdown } from "@/components/fx/ServerCountdown";
 
 export default function QuickPlayer() {
   const { id = "" } = useParams();
@@ -90,10 +92,12 @@ export default function QuickPlayer() {
         {st.me.nickname} · {modeTitle(st.room.mode)}
       </span>
       <span className="tabular-nums">
-        {st.room.status !== "lobby" && `Câu ${st.room.current_idx}/${st.room.total} · `}
         {st.me.score} điểm{st.me.rank ? ` · hạng ${st.me.rank}` : ""}
       </span>
     </div>
+  );
+  const road = st.room.status !== "lobby" && (
+    <RoadProgress current={Math.max(1, st.room.current_idx)} total={st.room.total} done={st.room.status === "finished"} />
   );
 
   if (st.room.status === "lobby") {
@@ -148,11 +152,13 @@ export default function QuickPlayer() {
   return (
     <Container className="grid max-w-3xl gap-3 py-4">
       {head}
-      {!r || counting ? (
+      {road}
+      {r && counting ? (
+        <ServerCountdown untilMs={Date.parse(r.read_at)} nowMs={now} caption="Câu hỏi sắp hiện…" />
+      ) : !r ? (
         <section className="card grid place-items-center gap-2 p-8 text-center">
           <Hourglass className="size-10" aria-hidden />
-          <p className="text-lg font-bold">{r ? "Câu hỏi sắp hiện…" : "Chờ chủ phòng…"}</p>
-          {r && <p className="text-7xl font-black tabular-nums motion-safe:animate-pulse">{Math.max(1, Math.ceil((Date.parse(r.read_at) - now) / 1000))}</p>}
+          <p className="text-lg font-bold">Chờ chủ phòng…</p>
         </section>
       ) : (
         <QuestionView key={r.round_id} view={r} nowMs={now} mediaUrl={mediaUrl} watermark={st.me.nickname} sendState={send} onAnswer={(x) => void answer(x)} />

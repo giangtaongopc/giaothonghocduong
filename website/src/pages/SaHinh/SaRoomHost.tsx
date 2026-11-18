@@ -14,6 +14,7 @@ import { DRILLS } from "@/game/sahinh/course";
 import { FAULTS } from "@/game/sahinh/faults";
 import { speak } from "@/game/sahinh/voice";
 import { failTitle, mmss, phaseLabel, playerPhase } from "./saRoomShared";
+import { Music } from "@/components/fx/Music";
 
 const CENTER = "TRUNG TÂM SÁT HẠCH MÔ PHỎNG – THOÁT ĐIỂM MÙ";
 /** Mời thí sinh vào vị trí xuất phát trước giờ của mình (giây) */
@@ -118,6 +119,7 @@ export default function SaRoomHost() {
 
   return (
     <div className={`${wrap} flex flex-col gap-4`}>
+      <Music slot="sahinh.lobby" active={lobby} />
       <header className="flex flex-wrap items-center gap-3 border-b border-white/15 pb-3">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold tracking-wide text-[#5EEAD4]">{CENTER}</p>

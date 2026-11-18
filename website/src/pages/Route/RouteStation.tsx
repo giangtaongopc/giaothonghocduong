@@ -13,6 +13,9 @@ import type { SignQuestion, Tip } from "@/route/stations";
 import { SignIcon } from "@/signs/SignIcon";
 import { signInfo, type AnySign } from "@/signs/anySign";
 import NotFound from "@/pages/NotFound";
+import { answerFx } from "@/components/fx/answerFx";
+import { RoadProgress } from "@/components/fx/RoadProgress";
+import { playSound } from "@/fx/sound";
 
 type Step = "nhan-dien" | "di-an-toan" | "ghep-bien";
 const STEPS: { id: Step; label: string }[] = [
@@ -75,9 +78,12 @@ function Quiz({ questions, onFinish }: { questions: readonly SignQuestion[]; onF
   const q = questions[i];
   const options = useMemo(() => shuffled([q.answer, ...(level === "de" ? q.easy : q.hard)]), [q, level]);
 
-  const choose = (c: AnySign) => {
+  const [marks, setMarks] = useState<boolean[]>([]);
+  const choose = (c: AnySign, el?: Element) => {
     if (pick) return;
+    answerFx(c === q.answer, el);
     setPick(c);
+    setMarks((m) => [...m.slice(0, i), c === q.answer]);
     if (c === q.answer) setRight((r) => r + 1);
   };
   const next = () => {
@@ -86,6 +92,7 @@ function Quiz({ questions, onFinish }: { questions: readonly SignQuestion[]; onF
     if (i + 1 < questions.length) setI(i + 1);
     else {
       setFinished(true);
+      playSound("ui.complete");
       onFinish();
     }
   };
@@ -95,6 +102,7 @@ function Quiz({ questions, onFinish }: { questions: readonly SignQuestion[]; onF
     setPick(null);
     setTrial(null);
     setRight(0);
+    setMarks([]);
     setFinished(false);
   };
 
@@ -132,10 +140,9 @@ function Quiz({ questions, onFinish }: { questions: readonly SignQuestion[]; onF
             </button>
           ))}
         </div>
-        <p className="text-sm font-bold text-muted">
-          Câu {i + 1}/{questions.length} · đúng {right}
-        </p>
+        <p className="text-sm font-bold text-muted">Đúng {right} biển</p>
       </div>
+      <RoadProgress current={i + 1} total={questions.length} marks={marks} />
       <p className="text-xs text-muted">
         {level === "de"
           ? "Mức Dễ: các biển cùng hình dạng – nhìn kỹ hình vẽ bên trong."
@@ -173,7 +180,7 @@ function Quiz({ questions, onFinish }: { questions: readonly SignQuestion[]; onF
           </div>
           {!pick &&
             (trial ? (
-              <Button onClick={() => choose(trial)}>
+              <Button onClick={(e) => choose(trial, e.currentTarget)}>
                 <CheckCircle2 className="size-5" aria-hidden /> Xác nhận biển này
               </Button>
             ) : (

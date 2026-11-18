@@ -3,6 +3,9 @@ import { ArrowRight, CircleCheck, CircleX, RotateCcw } from "lucide-react";
 import type { QuizQuestion } from "@/game/levels/types";
 import { Button } from "./ui";
 import { Mascot } from "./Mascot";
+import { answerFx } from "./fx/answerFx";
+import { RoadProgress } from "./fx/RoadProgress";
+import { playSound } from "@/fx/sound";
 
 interface Props {
   questions: QuizQuestion[];
@@ -20,8 +23,9 @@ export function Quiz({ questions, title = "Câu hỏi nhanh", onComplete }: Prop
 
   const q = questions[index];
 
-  function pick(i: number) {
+  function pick(i: number, el?: Element) {
     if (picked !== null) return;
+    answerFx(i === q.answer, el);
     setPicked(i);
     setPicks((p) => [...p.slice(0, index), i]);
     if (i === q.answer) setCorrect((c) => c + 1);
@@ -30,6 +34,7 @@ export function Quiz({ questions, title = "Câu hỏi nhanh", onComplete }: Prop
   function next() {
     if (index + 1 >= questions.length) {
       setFinished(true);
+      playSound("ui.complete");
       onComplete?.(correct, questions.length, picks);
       return;
     }
@@ -63,11 +68,9 @@ export function Quiz({ questions, title = "Câu hỏi nhanh", onComplete }: Prop
 
   return (
     <section className="card p-5 md:p-6" aria-label={title}>
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-4 grid gap-3">
         <h3 className="text-xl">{title}</h3>
-        <span className="rounded-full bg-cream px-3 py-1 text-sm font-bold text-muted">
-          Câu {index + 1}/{questions.length}
-        </span>
+        <RoadProgress current={index + 1} total={questions.length} marks={picks.map((p, k) => p === questions[k].answer)} />
       </div>
       <p className="mb-4 text-lg font-bold leading-snug">{q.q}</p>
       <div className="grid gap-3">
@@ -84,7 +87,7 @@ export function Quiz({ questions, title = "Câu hỏi nhanh", onComplete }: Prop
             <button
               key={i}
               type="button"
-              onClick={() => pick(i)}
+              onClick={(e) => pick(i, e.currentTarget)}
               disabled={picked !== null}
               className={`flex min-h-14 items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left text-base font-medium transition-colors disabled:cursor-default ${cls}`}
             >

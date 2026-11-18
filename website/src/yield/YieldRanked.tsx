@@ -8,6 +8,9 @@ import { deviceId } from "@/lib/contestRoomsApi";
 import { yieldRankAnswer, yieldRankItem, yieldRankStart, type YieldRankItem, type YieldRankResult, type YieldRankStart } from "@/lib/yieldApi";
 import { RingNote } from "./RingNote";
 import { YieldScene3D } from "./YieldScene3D";
+import { answerFx } from "@/components/fx/answerFx";
+import { RoadProgress } from "@/components/fx/RoadProgress";
+import { fxActivityStart } from "@/fx/store";
 
 export function YieldRanked() {
   const [session, setSession] = useState<YieldRankStart | null>(null);
@@ -48,6 +51,7 @@ export function YieldRanked() {
     if (!s) return;
     setSession(s);
     setTotal({ points: 0, right: 0 });
+    setMarks([]);
     setDone(false);
     await load(s, 0);
   };
@@ -58,11 +62,19 @@ export function YieldRanked() {
     setPick(it.result?.choice ?? null);
     setResult(it.result ?? null);
   };
-  const answer = async (i: number) => {
+  const [marks, setMarks] = useState<boolean[]>([]);
+  const answer = async (i: number, el?: Element) => {
     if (!session || !item || pick !== null) return;
+    fxActivityStart(); // thao tác chạm – mở tiếng trước khi máy chủ chấm xong
     setPick(i);
     const r = await run(() => yieldRankAnswer(session, item.idx, i));
     if (!r) return setPick(null);
+    answerFx(r.is_correct, el);
+    setMarks((m) => {
+      const n = [...m];
+      n[item.idx] = r.is_correct;
+      return n;
+    });
     setResult(r);
     setTotal((t) => ({ points: t.points + r.points, right: t.right + (r.is_correct ? 1 : 0) }));
   };
@@ -101,9 +113,7 @@ export function YieldRanked() {
       </div>
       <div className="grid min-w-0 content-start gap-3">
         <p className="flex items-center justify-between text-sm font-bold">
-          <span>
-            Câu {item.idx + 1}/{item.total} · {total.points.toLocaleString("vi-VN")} điểm
-          </span>
+          <span>{total.points.toLocaleString("vi-VN")} điểm</span>
           {!result && (
             <span className={left <= 10 ? "text-danger-ink" : ""}>
               <Timer className="mr-1 inline size-4" aria-hidden />
@@ -111,6 +121,7 @@ export function YieldRanked() {
             </span>
           )}
         </p>
+        <RoadProgress current={item.idx + 1} total={item.total} marks={marks} />
         <p className="text-lg font-bold">{q.question}</p>
         <div className="grid gap-2">
           {q.options.map((text, i) => {
@@ -120,7 +131,7 @@ export function YieldRanked() {
                 key={i}
                 type="button"
                 disabled={pick !== null || busy || left === 0}
-                onClick={() => answer(i)}
+                onClick={(e) => answer(i, e.currentTarget)}
                 className={`min-h-11 rounded-2xl border-2 border-line bg-white p-3 text-left font-semibold ${state}`}
               >
                 <span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-ink text-xs text-white">{String.fromCharCode(65 + i)}</span>

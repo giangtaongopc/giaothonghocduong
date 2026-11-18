@@ -12,6 +12,7 @@ import { secondsUntil, serverNow, useServerClock } from "@/contest/clock";
 import { TEAM_STYLES } from "@/contest/teamStyles";
 import { formatSeconds } from "@/contest/standings";
 import { prefersReducedMotion } from "@/lib/webgl";
+import { Music } from "@/components/fx/Music";
 
 function tokenFromHash(): string {
   return new URLSearchParams(window.location.hash.replace(/^#/, "")).get("t") ?? "";
@@ -293,6 +294,10 @@ export default function Projector() {
 
   return (
     <main className="grid min-h-dvh place-items-center bg-ink">
+      {/* nhạc nền máy chiếu: sảnh chờ / giữa các câu (bảng điểm) / công bố kết quả – không phát lúc đang hỏi */}
+      <Music slot="contest.lobby" active={room.status === "lobby"} />
+      <Music slot="projector" active={room.status === "running" && !round} />
+      <Music slot="contest.result" active={finished} />
       <div className="@container flex aspect-video w-[min(100vw,177.78dvh)] flex-col gap-[1.4cqw] bg-cream p-[2.4cqw]">
         <header className="flex items-end justify-between gap-[2cqw]">
           <div className="min-w-0">

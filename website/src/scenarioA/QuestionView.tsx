@@ -2,12 +2,14 @@
 // kết quả mô phỏng phản chứng ("nếu bạn chọn B thì…" – phát lại được), nguyên văn căn cứ (chỉ căn cứ đã đối chiếu).
 // Dùng chung cho luyện tập (chấm trên máy) và xếp hạng (máy chủ chấm).
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { VariantActor } from "../../supabase/functions/_shared/algo/scenario.ts";
 import type { ReplayClip } from "../game/replay/recorder";
 import type { PublicProvision } from "../lib/legalApi";
 import { Badge, Button, Notice } from "../components/ui";
 import { ScenarioCanvas } from "./ScenarioCanvas";
+import { answerFx } from "../components/fx/answerFx";
+import { fxActivityStart } from "../fx/store";
 
 export interface OptionResult {
   text: string;
@@ -62,6 +64,15 @@ function dangerMark(o: OptionResult, clip: ReplayClip): { at: number; level: "cr
 
 export function QuestionView({ title, question, options, actors, layers, clip, result, busy, onAnswer, footer }: QuestionViewProps) {
   const [replay, setReplay] = useState<number | null>(null);
+  // ô vừa bấm – kết quả (chấm trên máy / máy chủ) về sau thì phát hiệu ứng đúng / sai một lần
+  const clicked = useRef<Element | null>(null);
+  const fxFor = useRef<QuestionResult | null>(null);
+  useEffect(() => {
+    if (!result || fxFor.current === result) return;
+    fxFor.current = result;
+    if (clicked.current) answerFx(result.isCorrect, clicked.current);
+    clicked.current = null;
+  }, [result]);
   const shown = result && replay !== null ? result.options[replay]?.clip : null;
   return (
     <div className="grid gap-4">
@@ -83,7 +94,11 @@ export function QuestionView({ title, question, options, actors, layers, clip, r
               key={k}
               type="button"
               disabled={!!result || busy}
-              onClick={() => onAnswer(k)}
+              onClick={(e) => {
+                fxActivityStart();
+                clicked.current = e.currentTarget;
+                onAnswer(k);
+              }}
               className={`flex min-h-12 items-start gap-3 rounded-2xl border-2 border-line bg-white p-3 text-left font-semibold ${tone}`}
             >
               <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink font-extrabold text-white">{LETTERS[k]}</span>

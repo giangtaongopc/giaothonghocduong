@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BUILTIN_SOUNDS, FX_DEFAULTS, mergeMusic, mergeSettings, mergeSound, SOUND_EVENTS, validSource } from "./catalog";
 import { countdownLamp } from "@/components/fx/Countdown";
+import { roadPos } from "@/components/fx/RoadProgress";
+import { serverLamp } from "@/components/fx/ServerCountdown";
 import { fxActivityStart, getFxSettings, getSound, isSoundOn, resetFxForTest, setFxPublished, setSoundOn } from "./store";
 
 describe("danh mục", () => {
@@ -39,6 +41,20 @@ describe("danh mục", () => {
     expect([0, 1, 2].map((i) => countdownLamp(i, 3))).toEqual(["red", "yellow", "green"]);
     expect([0, 1, 2, 3, 4].map((i) => countdownLamp(i, 5))).toEqual(["red", "red", "red", "yellow", "green"]);
     expect(countdownLamp(0, 1)).toBe("green");
+  });
+});
+
+describe("thanh tiến độ con đường + đèn đếm ngược theo máy chủ", () => {
+  it("xe ở đầu đường câu 1, tới cổng trường khi xong", () => {
+    expect(roadPos(1, 5)).toBe(0);
+    expect(roadPos(3, 5)).toBeCloseTo(0.4);
+    expect(roadPos(5, 5, true)).toBe(1);
+    expect(roadPos(9, 5)).toBe(1);
+    expect(roadPos(1, 0)).toBe(0);
+  });
+
+  it("còn ≥ 3 giây đèn đỏ, 2 giây đèn vàng, 1 giây đèn xanh", () => {
+    expect([5, 3, 2, 1, 0].map(serverLamp)).toEqual(["red", "red", "yellow", "green", "green"]);
   });
 });
 

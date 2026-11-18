@@ -2,7 +2,7 @@
 // tệp chỉ tải khi cần phát lần đầu rồi giữ trong bộ nhớ. Tắt tiếng → không phát gì, nhạc nền dừng.
 import { useEffect } from "react";
 import { builtinById, type MusicSlotId, type SoundEventId, type SoundSource, type SynthId } from "./catalog";
-import { assetUrl, getFxSettings, getMusic, getSound, isSoundOn, onSoundEnabled, useFxSettings, useSoundOn } from "./store";
+import { assetUrl, ensureFxLoaded, getFxSettings, getMusic, getSound, isSoundOn, onSoundEnabled, useFxVersion, useSoundOn } from "./store";
 import { playSynth } from "./synth";
 
 let ctx: AudioContext | null = null;
@@ -108,7 +108,12 @@ export function fxVibrate(pattern: number | number[]): void {
  */
 export function useMusic(slot: MusicSlotId, active = true): void {
   const on = useSoundOn();
-  const fx = useFxSettings();
+  useFxVersion();
+  // chỉ tải cài đặt từ máy chủ khi tiếng đã bật (mở trang chủ không phải tải Supabase sớm)
+  useEffect(() => {
+    if (on && active) ensureFxLoaded();
+  }, [on, active]);
+  const fx = getFxSettings();
   const m = getMusic(slot);
   const url = m.on && active ? sourceUrl(m.src) : null;
   const volume = Math.max(0, Math.min(1, fx.master * fx.music * m.vol));

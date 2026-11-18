@@ -5,6 +5,7 @@ import { Container, HazardBar, LinkButton, SectionHeading } from "@/components/u
 import { BlindSpotExplorer } from "@/components/BlindSpotExplorer";
 import { SITE } from "@/lib/site";
 import { BannerSlot } from "@/activity/ui/BannerCarousel";
+import { Music } from "@/components/fx/Music";
 
 const WHY = [
   {
@@ -40,6 +41,8 @@ const JOURNEY = [
 export default function Home() {
   return (
     <>
+      {/* nhạc nền trang chủ: chỉ phát khi học sinh đã bật tiếng và quản trị đã chọn bài */}
+      <Music slot="home" />
       {/* Hero */}
       <section className="relative overflow-hidden bg-cream">
         <HazardBar />

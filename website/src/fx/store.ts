@@ -143,6 +143,11 @@ export function ensureFxLoaded(): void {
   if (!loading) void reloadFx();
 }
 
+/** Vẽ lại khi bản quản trị đổi, KHÔNG tự tải từ máy chủ (trang chủ – giữ trang nhẹ, chưa cần Supabase). */
+export function useFxVersion(): number {
+  return useSyncExternalStore(subscribe, fxVersion, fxVersion);
+}
+
 export function useFxSettings(): FxSettings {
   useEffect(ensureFxLoaded, []);
   useSyncExternalStore(subscribe, fxVersion, fxVersion);

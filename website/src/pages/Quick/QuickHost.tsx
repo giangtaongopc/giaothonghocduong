@@ -30,6 +30,8 @@ import { idemFor, useNow, useQuickLive, useQuickMediaUrl, useRoundTimers } from 
 import { modeTitle } from "@/quick/modes";
 import { Podium } from "@/quick/Podium";
 import { JoinForm } from "@/quick/JoinForm";
+import { ServerCountdown } from "@/components/fx/ServerCountdown";
+import { Music } from "@/components/fx/Music";
 
 const BAR = ["bg-[#c62828]", "bg-[#1565c0]", "bg-primary", "bg-[#2e7d32]"];
 const MEDAL = ["🥇", "🥈", "🥉"];
@@ -171,6 +173,7 @@ export default function QuickHost() {
   if (room.status === "lobby") {
     return (
       <Container className="grid gap-6 py-6 lg:grid-cols-[1fr_1fr]">
+        <Music slot="quick.lobby" />
         <section className="card grid place-items-center gap-3 p-6 text-center">
           <p className="font-bold text-muted">Vào giaothonghocduong.com → Chơi nhanh → nhập mã</p>
           <p
@@ -312,10 +315,13 @@ export default function QuickHost() {
         </span>
       </div>
       {!r || counting ? (
-        <section className="card grid place-items-center gap-2 p-10 text-center">
-          <p className="text-2xl font-bold">Câu {room.current_idx}</p>
-          {r && <p className="text-8xl font-black tabular-nums motion-safe:animate-pulse">{Math.max(1, Math.ceil((Date.parse(r.read_at) - now) / 1000))}</p>}
-        </section>
+        r ? (
+          <ServerCountdown untilMs={Date.parse(r.read_at)} nowMs={now} caption={`Câu ${room.current_idx}`} />
+        ) : (
+          <section className="card grid place-items-center gap-2 p-10 text-center">
+            <p className="text-2xl font-bold">Câu {room.current_idx}</p>
+          </section>
+        )
       ) : myView ? (
         <QuestionView
           key={r.round_id}

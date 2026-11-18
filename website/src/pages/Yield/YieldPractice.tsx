@@ -12,6 +12,7 @@ import { QCVN41, QCVN41_ARTICLES, type SignCode } from "@/signs/qcvn41";
 import { RingNote } from "@/yield/RingNote";
 import { YieldScene3D } from "@/yield/YieldScene3D";
 import { YieldRanked } from "@/yield/YieldRanked";
+import { answerFx } from "@/components/fx/answerFx";
 
 function randomSeed(): number {
   const a = new Uint32Array(1);
@@ -63,8 +64,9 @@ export function YieldQuiz() {
     setQ(generateYieldQuestion(seed));
   }, [seed]);
 
-  const choose = (i: number) => {
+  const choose = (i: number, el?: Element) => {
     if (pick !== null || !q) return;
+    answerFx(i === q.answer, el);
     setPick(i);
     setScore((s) => ({ right: s.right + (i === q.answer ? 1 : 0), total: s.total + 1 }));
   };
@@ -90,7 +92,7 @@ export function YieldQuiz() {
                 key={i}
                 type="button"
                 disabled={pick !== null}
-                onClick={() => choose(i)}
+                onClick={(e) => choose(i, e.currentTarget)}
                 className={`min-h-11 rounded-2xl border-2 border-line bg-white p-3 text-left font-semibold ${state}`}
               >
                 <span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-ink text-xs text-white">{String.fromCharCode(65 + i)}</span>

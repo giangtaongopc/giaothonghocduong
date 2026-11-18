@@ -17,6 +17,9 @@ import { SignIcon } from "@/signs/SignIcon";
 import { QCVN41, type SignCode } from "@/signs/qcvn41";
 import { VehicleSvg } from "@/vehicles3d/VehicleSvg";
 import { YieldDiagram } from "@/yield/YieldDiagram";
+import { answerFx } from "@/components/fx/answerFx";
+import { playSound } from "@/fx/sound";
+import { fxActivityStart } from "@/fx/store";
 import type { Scene as YieldSceneData } from "../../../supabase/functions/_shared/algo/yield/scene.ts";
 
 export type SendState = "idle" | "sending" | "sent";
@@ -406,6 +409,13 @@ function Timer({ view, nowMs }: { view: RoundView; nowMs: number }) {
   const left = Math.max(0, Math.ceil((end - nowMs) / 1000));
   const frac = Math.min(1, Math.max(0, (end - nowMs) / Math.max(1, end - start)));
   const urgent = !reading && view.phase === "answering" && left <= 10;
+  // 5 giây cuối: mỗi giây kêu "tít" một lần (tắt tiếng thì im)
+  const lastTick = useRef<number | null>(null);
+  useEffect(() => {
+    if (view.phase !== "answering" || view.paused || view.my_answer || left > 5 || left < 1 || lastTick.current === left) return;
+    lastTick.current = left;
+    playSound("ui.tick");
+  }, [left, view.phase, view.paused, view.my_answer]);
   if (view.phase === "closed" || view.phase === "voided") return null;
   return (
     <div className="grid gap-1" role="timer" aria-live="off" aria-label={reading ? `Đọc đề, còn ${left} giây` : `Còn ${left} giây để trả lời`}>
@@ -471,12 +481,26 @@ function AnswerPanel({ view }: { view: RoundView }) {
   );
 }
 
+/** Hiệu ứng khi khung kết quả hiện (máy chủ đã chấm) – mỗi câu / lần làm một lần: đúng → ting + pháo giấy, sai → bụp + rung. */
+const resultFxDone = new Set<string>();
 function ResultPanel({ view }: { view: RoundView }) {
   const r = view.result;
+  const ref = useRef<HTMLElement>(null);
+  const key = `${view.round_id}:${view.attempt}`;
+  const good = !!r && r.answered && r.is_correct;
+  useEffect(() => {
+    if (!r || resultFxDone.has(key)) return;
+    resultFxDone.add(key);
+    if (r.answered) answerFx(good, ref.current);
+    else playSound("ui.wrong");
+  }, [r, key, good]);
   if (!r) return null;
-  const good = r.answered && r.is_correct;
   return (
-    <section className={`grid gap-2 rounded-2xl border-2 p-4 ${good ? "border-safe bg-safe-soft" : "border-danger/40 bg-danger-soft"}`} aria-live="polite">
+    <section
+      ref={ref}
+      className={`grid gap-2 rounded-2xl border-2 p-4 ${good ? "border-safe bg-safe-soft" : "border-danger/40 bg-danger-soft"}`}
+      aria-live="polite"
+    >
       <p className="flex items-center gap-2 text-lg font-extrabold">
         {good ? <CircleCheck className="size-6 text-safe-ink" aria-hidden /> : <CircleX className="size-6 text-danger-ink" aria-hidden />}
         {!r.answered ? "Hết giờ – bạn chưa trả lời" : good ? "Chính xác!" : "Chưa đúng"}
@@ -505,7 +529,14 @@ function Watermark({ text }: { text: string }) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-export function QuestionView({ view, nowMs, mediaUrl, watermark, sendState = "idle", onAnswer, spectator = false }: Props) {
+export function QuestionView({ view, nowMs, mediaUrl, watermark, sendState = "idle", onAnswer: send, spectator = false }: Props) {
+  // bấm trả lời là thao tác chạm → mở tiếng ngay lúc này (tiếng kết quả phát sau, khi máy chủ chấm xong)
+  const onAnswer = send
+    ? (r: ContestResponse) => {
+        fxActivityStart();
+        send(r);
+      }
+    : undefined;
   let answerArea: ReactNode = null;
   if (view.phase === "reading") {
     answerArea = <p className="rounded-2xl bg-cream p-4 text-center font-bold text-muted">Đọc kỹ đề – các đáp án sắp hiện.</p>;

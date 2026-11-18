@@ -8,6 +8,8 @@ import { LawQuote } from "@/components/LawQuote";
 import { Button } from "@/components/ui";
 import type { LawKey } from "@/content/law36";
 import { VehicleSvg } from "@/vehicles3d/VehicleSvg";
+import { answerFx } from "./fx/answerFx";
+import { RoadProgress } from "./fx/RoadProgress";
 
 interface PlaceRound {
   kind: "place";
@@ -154,6 +156,7 @@ export function LaneDrill() {
   const [checks, setChecks] = useState<number[]>([]);
   const [locked, setLocked] = useState(false);
   const [score, setScore] = useState(0);
+  const [marks, setMarks] = useState<boolean[]>([]);
   const r = LANE_ROUNDS[i];
 
   const next = () => {
@@ -166,6 +169,7 @@ export function LaneDrill() {
     next();
     setI(0);
     setScore(0);
+    setMarks([]);
   };
 
   if (!r)
@@ -181,17 +185,17 @@ export function LaneDrill() {
     );
 
   const ok = r.kind === "place" ? pick === rightIndex(r) : r.opts.every((o, k) => o.ok === checks.includes(k));
-  const confirm = () => {
+  const confirm = (el?: Element) => {
+    answerFx(ok, el);
     setLocked(true);
+    setMarks((m) => [...m.slice(0, i), ok]);
     if (ok) setScore((s) => s + 1);
   };
   const last = i === LANE_ROUNDS.length - 1;
 
   return (
     <div className="grid gap-4">
-      <p className="text-sm font-bold text-muted">
-        Câu {i + 1}/{LANE_ROUNDS.length}
-      </p>
+      <RoadProgress current={i + 1} total={LANE_ROUNDS.length} marks={marks} />
       <div className={r.kind === "place" ? "grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]" : "grid gap-4"}>
         {r.kind === "place" && (
           <div className="order-2 grid place-items-center rounded-2xl border border-line bg-cream p-3 md:order-1">
@@ -243,7 +247,11 @@ export function LaneDrill() {
             </ul>
           )}
           {!locked ? (
-            <Button className="justify-self-start" disabled={r.kind === "place" ? pick === null : checks.length === 0} onClick={confirm}>
+            <Button
+              className="justify-self-start"
+              disabled={r.kind === "place" ? pick === null : checks.length === 0}
+              onClick={(e) => confirm(e.currentTarget)}
+            >
               Xác nhận
             </Button>
           ) : (
