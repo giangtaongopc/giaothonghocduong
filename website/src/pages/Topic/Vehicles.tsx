@@ -2,34 +2,14 @@
 // bộ phận để xem nó làm gì và căn cứ (nguyên văn Luật 36, Nghị định 151, QCVN 68). Bộ phận chưa có văn bản quy định thì ghi rõ.
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
-import { Boxes, HardHat, Scale } from "lucide-react";
+import { Boxes, HardHat, Scale, Wrench } from "lucide-react";
 import { Container, Notice, PageHeader } from "@/components/ui";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
-import { LAW36 } from "@/content/law36";
-import { VEHICLE_DOCS, VEHICLE_STD, vehicleStdLabel, type PartBasis } from "@/content/vehicleParts";
+import { PartBasisQuote } from "@/components/PartBasisQuote";
+import { VEHICLE_DOCS } from "@/content/vehicleParts";
 import { ExplodeModel, ExplodeStage } from "@/explode/kit";
 import { VEHICLES, type VehicleId } from "@/explode/vehicles";
 import { useLearn } from "@/learn/store";
-
-function BasisQuote({ b }: { b: PartBasis }) {
-  const { label, lines } =
-    "law36" in b
-      ? { label: `Luật Trật tự, an toàn giao thông đường bộ 36/2024/QH15 – ${LAW36[b.law36].article}, ${LAW36[b.law36].clause}`, lines: LAW36[b.law36].lines }
-      : { label: vehicleStdLabel(b.std), lines: VEHICLE_STD[b.std].lines };
-  return (
-    <div className="text-sm">
-      <p className="font-semibold text-info">
-        <Scale className="mr-1 inline size-4" aria-hidden />
-        {label}
-      </p>
-      <blockquote className="mt-1 grid gap-0.5 border-l-4 border-primary pl-2 italic text-muted">
-        {lines.map((l) => (
-          <span key={l}>“{l}”</span>
-        ))}
-      </blockquote>
-    </div>
-  );
-}
 
 /** Bóc tách 3D xe đạp / xe đạp điện / xe máy – dùng cả trong bài học "Xe đạp điện, xe máy điện" (mở sẵn xe đạp điện). */
 export function VehicleExplorer({ initial = "xe-dap" }: { initial?: VehicleId }) {
@@ -93,7 +73,7 @@ export function VehicleExplorer({ initial = "xe-dap" }: { initial?: VehicleId })
               <p className="text-lg font-bold">{part.name}</p>
               <p>{part.note}</p>
               {part.basis ? (
-                part.basis.map((b) => <BasisQuote key={JSON.stringify(b)} b={b} />)
+                part.basis.map((b) => <PartBasisQuote key={JSON.stringify(b)} b={b} />)
               ) : (
                 <p className="text-xs font-semibold text-muted">Tên gọi minh hoạ – các văn bản đang có chưa quy định riêng về bộ phận này.</p>
               )}
@@ -124,7 +104,7 @@ export function VehicleExplorer({ initial = "xe-dap" }: { initial?: VehicleId })
         <Notice title="Xe đạp điện hay xe máy điện?">
           Nhìn bàn đạp: xe đạp điện phải có bàn đạp và đạp chạy được. Xe điện hai bánh không có các đặc điểm đó thuộc loại mô tô điện hoặc xe máy điện.
           <div className="mt-2">
-            <BasisQuote b={{ std: "SD1_1_4" }} />
+            <PartBasisQuote b={{ std: "SD1_1_4" }} />
           </div>
         </Notice>
       )}
@@ -142,6 +122,9 @@ export default function Vehicles() {
       >
         <Link to="/chuyen-de/mu-bao-hiem" className="mt-3 inline-flex items-center gap-1 font-bold text-info">
           <HardHat className="size-4" aria-hidden /> Bóc tách mũ bảo hiểm
+        </Link>
+        <Link to="/chuyen-de/kiem-tra-xe" className="mt-3 ml-4 inline-flex items-center gap-1 font-bold text-info">
+          <Wrench className="size-4" aria-hidden /> Trò chơi: Kiểm tra xe trước khi đi
         </Link>
       </PageHeader>
       <Container className="grid gap-6 py-6">

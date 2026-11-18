@@ -1,4 +1,4 @@
-// Trích đoạn QCVN 68:2013/BGTVT và Sửa đổi 1:2015 (vehicleParts.ts) phải khớp NGUYÊN VĂN tệp do nhóm dự án cung cấp
+// Trích đoạn QCVN 68:2013/BGTVT, Sửa đổi 1:2015 và Nghị định 168/2024 (vehicleParts.ts) phải khớp NGUYÊN VĂN tệp do nhóm dự án cung cấp
 // (Doc/*.docx chuyển từ .doc). Nghị định 151 là bản scan – chỉ kiểm có số trang. Thiếu tệp thì bỏ qua.
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -9,6 +9,7 @@ import { VEHICLE_STD, type VehicleDoc, type VehicleExcerpt } from "./vehiclePart
 const FILE: Partial<Record<VehicleDoc, string>> = {
   QCVN68: fileURLToPath(new URL("../../../Doc/QCVN68_2013_BGTVT_907882.docx", import.meta.url)),
   SD1_QCVN68: fileURLToPath(new URL("../../../Doc/66_2015_TT-BGTVT_296196.docx", import.meta.url)),
+  ND168: fileURLToPath(new URL("../../../Doc/168_2024_ND-CP_619502.docx", import.meta.url)),
 };
 
 describe.skipIf(!Object.values(FILE).every((f) => existsSync(f!)))("QCVN 68 xe đạp điện – trích nguyên văn", () => {

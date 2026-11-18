@@ -1,16 +1,19 @@
 // Chuyên đề "Cấu tạo xe" (bóc tách 3D xe đạp, xe đạp điện, xe máy): căn cứ trích NGUYÊN VĂN.
 //  - QCVN 68:2013/BGTVT về xe đạp điện và Sửa đổi 1:2015 (Thông tư 66/2015/TT-BGTVT): tệp .doc → .docx, test so từng chữ.
+//  - Nghị định 168/2024/NĐ-CP Điều 14 (điều kiện của xe mô tô, xe gắn máy): tệp .doc → .docx, test so từng chữ. Chỉ trích
+//    tên điều và HÀNH VI vi phạm (dùng ở trò "Kiểm tra xe trước khi đi"), không trích mức phạt.
 //  - Nghị định 151/2024/NĐ-CP Điều 26: bản PDF scan – Claude chép từ ẢNH trang 22 (02/11/2026), chờ thầy cô đối chiếu.
 // Bộ phận không có căn cứ trong các văn bản đang có thì KHÔNG gắn căn cứ (trang ghi "tên gọi minh hoạ").
 
 import type { LawKey } from "./law36";
 
-export type VehicleDoc = "QCVN68" | "SD1_QCVN68" | "ND151";
+export type VehicleDoc = "QCVN68" | "SD1_QCVN68" | "ND151" | "ND168";
 
 export const VEHICLE_DOCS: Record<VehicleDoc, string> = {
   QCVN68: "QCVN 68:2013/BGTVT – Quy chuẩn kỹ thuật quốc gia về xe đạp điện",
   SD1_QCVN68: "Sửa đổi 1:2015 QCVN 68:2013/BGTVT (Thông tư 66/2015/TT-BGTVT)",
   ND151: "Nghị định 151/2024/NĐ-CP",
+  ND168: "Nghị định 168/2024/NĐ-CP",
 };
 
 export interface VehicleExcerpt {
@@ -75,6 +78,46 @@ export const VEHICLE_STD = {
     ref: "mục 2.1.8.2",
     lines: [
       "Tổng điện áp danh định của ắc quy không lớn hơn 48 V. Điện áp của ắc quy không được nhỏ hơn điện áp danh định và không vượt quá 15% so với điện áp danh định.",
+    ],
+  },
+  ND168_D14_K1_A: {
+    doc: "ND168",
+    ref: "Điều 14 khoản 1 điểm a",
+    lines: [
+      "Điều 14. Xử phạt, trừ điểm giấy phép lái xe của người điều khiển xe mô tô, xe gắn máy, các loại xe tương tự xe mô tô và các loại xe tương tự xe gắn máy vi phạm quy định về điều kiện của phương tiện khi tham gia giao thông",
+      "a) Điều khiển xe không có còi; đèn soi biển số; đèn báo hãm; gương chiếu hậu bên trái người điều khiển hoặc có nhưng không có tác dụng;",
+    ],
+  },
+  ND168_D14_K1_B: {
+    doc: "ND168",
+    ref: "Điều 14 khoản 1 điểm b",
+    lines: [
+      "Điều 14. Xử phạt, trừ điểm giấy phép lái xe của người điều khiển xe mô tô, xe gắn máy, các loại xe tương tự xe mô tô và các loại xe tương tự xe gắn máy vi phạm quy định về điều kiện của phương tiện khi tham gia giao thông",
+      "b) Điều khiển xe không có đèn tín hiệu hoặc có nhưng không có tác dụng;",
+    ],
+  },
+  ND168_D14_K1_C: {
+    doc: "ND168",
+    ref: "Điều 14 khoản 1 điểm c",
+    lines: [
+      "Điều 14. Xử phạt, trừ điểm giấy phép lái xe của người điều khiển xe mô tô, xe gắn máy, các loại xe tương tự xe mô tô và các loại xe tương tự xe gắn máy vi phạm quy định về điều kiện của phương tiện khi tham gia giao thông",
+      "c) Điều khiển xe không có đèn chiếu sáng gần, xa hoặc có nhưng không có tác dụng, không đúng tiêu chuẩn thiết kế;",
+    ],
+  },
+  ND168_D14_K1_D: {
+    doc: "ND168",
+    ref: "Điều 14 khoản 1 điểm d",
+    lines: [
+      "Điều 14. Xử phạt, trừ điểm giấy phép lái xe của người điều khiển xe mô tô, xe gắn máy, các loại xe tương tự xe mô tô và các loại xe tương tự xe gắn máy vi phạm quy định về điều kiện của phương tiện khi tham gia giao thông",
+      "d) Điều khiển xe không có hệ thống hãm hoặc có nhưng không có tác dụng, không bảo đảm tiêu chuẩn kỹ thuật;",
+    ],
+  },
+  ND168_D14_K3_B: {
+    doc: "ND168",
+    ref: "Điều 14 khoản 3 điểm b",
+    lines: [
+      "Điều 14. Xử phạt, trừ điểm giấy phép lái xe của người điều khiển xe mô tô, xe gắn máy, các loại xe tương tự xe mô tô và các loại xe tương tự xe gắn máy vi phạm quy định về điều kiện của phương tiện khi tham gia giao thông",
+      "b) Điều khiển xe gắn biển số không đúng vị trí, không đúng quy cách theo quy định; gắn biển số không rõ chữ, số hoặc sử dụng chất liệu khác sơn, dán lên chữ, số của biển số xe; gắn biển số bị bẻ cong, che lấp, làm thay đổi chữ, số, màu sắc (của chữ, số, nền biển số xe), hình dạng, kích thước của biển số xe.",
     ],
   },
 } as const satisfies Record<string, VehicleExcerpt>;

@@ -3,6 +3,7 @@ import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useMat
 import {
   Award,
   Bike,
+  Wrench,
   CarFront,
   BookOpen,
   ChevronDown,
@@ -58,6 +59,7 @@ function useNav(): NavEntry[] {
         { to: "/choi", label: "Góc nhìn tài xế", icon: Truck },
         { to: "/chuyen-de/nhan-biet-xe", label: "Nhận biết các loại xe", icon: CarFront },
         { to: "/chuyen-de/cau-tao-xe", label: "Cấu tạo xe (bóc tách 3D)", icon: Bike },
+        { to: "/chuyen-de/kiem-tra-xe", label: "Kiểm tra xe trước khi đi", icon: Wrench },
         { to: "/chuyen-de/mu-bao-hiem", label: "Mũ bảo hiểm", icon: HardHat },
       ],
     },

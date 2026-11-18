@@ -5,7 +5,7 @@
 // chấm điểm, màn kết quả có phát lại khoảnh khắc nguy hiểm nhất. Bản thử nghiệm: chưa gọi API lưu điểm.
 
 import { memo, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { Canvas } from "@react-three/fiber";
 import { ArrowLeft, Play } from "lucide-react";
 import { CanvasBoundary } from "@/game/components/SafeCanvas";
@@ -388,6 +388,9 @@ function Intro({
           Lượt chơi gồm <b>3 chặng</b> qua ngã tư có đèn, mỗi chặng gặp một xe tải. Cuối lượt em được chấm điểm và xem lại khoảnh khắc nguy hiểm nhất.
         </p>
         <RiderPicker rider={rider} onRider={onRider} />
+        <Link to="/chuyen-de/kiem-tra-xe" className="mt-2 inline-block text-sm font-bold text-info underline underline-offset-4">
+          Trước khi đi: chơi “Kiểm tra xe trước khi đi” (phanh, còi, đèn, gương, lốp…)
+        </Link>
         <ul className="mt-4 grid gap-2 rounded-2xl bg-primary-soft p-4 text-[15px] font-bold">
           {rider.tips.map((t) => (
             <li key={t}>• {t}</li>
