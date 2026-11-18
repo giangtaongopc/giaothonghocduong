@@ -70,6 +70,7 @@ const RouteHome = lazy(() => import("@/pages/Route/RouteHome"));
 const Helmet = lazy(() => import("@/pages/Topic/Helmet"));
 const Vehicles = lazy(() => import("@/pages/Topic/Vehicles"));
 const VehicleCheck = lazy(() => import("@/pages/Topic/VehicleCheck"));
+const ChargingSafety = lazy(() => import("@/pages/Topic/ChargingSafety"));
 const VehicleTypes = lazy(() => import("@/pages/Topic/VehicleTypes"));
 const VehiclePreview = lazy(() => import("@/pages/Dev/VehiclePreview"));
 const RouteStation = lazy(() => import("@/pages/Route/RouteStation"));
@@ -264,6 +265,7 @@ export const router = createBrowserRouter([
           { path: "chuyen-de/mu-bao-hiem", element: <Helmet /> },
           { path: "chuyen-de/cau-tao-xe", element: <Vehicles /> },
           { path: "chuyen-de/kiem-tra-xe", element: <VehicleCheck /> },
+          { path: "chuyen-de/sac-pin-an-toan", element: <ChargingSafety /> },
           { path: "chuyen-de/nhan-biet-xe", element: <VehicleTypes /> },
           // Trang ẩn xem thử mô hình xe mới (để duyệt, không có trong menu)
           { path: "xem-mau-xe", element: <VehiclePreview /> },

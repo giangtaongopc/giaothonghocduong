@@ -3,7 +3,7 @@
 // luận xe đi được hay phải sửa trước. Dữ liệu, chấm điểm: src/checkup/checkup.ts (có căn cứ Nghị định 151, 168, QCVN 68).
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
-import { Bike, Boxes, CircleCheck, CircleX, RotateCcw, Wrench } from "lucide-react";
+import { BatteryCharging, Bike, Boxes, CircleCheck, CircleX, RotateCcw, Wrench } from "lucide-react";
 import { Button, Container, LinkButton, Notice, PageHeader } from "@/components/ui";
 import { PartBasisQuote } from "@/components/PartBasisQuote";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
@@ -47,6 +47,9 @@ export default function VehicleCheck() {
       >
         <Link to="/chuyen-de/cau-tao-xe" className="mt-3 inline-flex items-center gap-1 font-bold text-info">
           <Boxes className="size-4" aria-hidden /> Xem cấu tạo xe (bóc tách 3D)
+        </Link>
+        <Link to="/chuyen-de/sac-pin-an-toan" className="mt-3 ml-4 inline-flex items-center gap-1 font-bold text-info">
+          <BatteryCharging className="size-4" aria-hidden /> Sạc pin xe điện an toàn
         </Link>
       </PageHeader>
       <Container className="grid gap-6 py-6">
