@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, CircleCheck, EyeOff } from "lucide-react";
 import { getLesson, LESSONS } from "@/content/lessons";
 import { FlipCard } from "@/components/FlipCard";
 import { Quiz } from "@/components/Quiz";
+import { ReadAloud } from "@/components/fx/ReadAloud";
 import { Sources } from "@/components/Sources";
 import { LESSON_ICONS, LessonVisual } from "@/components/LessonVisual";
 import { LessonPracticeList, LessonSituations } from "@/components/LessonPractice";
@@ -50,6 +51,7 @@ export default function Lesson() {
               </p>
               <h1 className="mt-1 text-3xl md:text-5xl">{lesson.title}</h1>
               <p className="mt-3 max-w-2xl text-lg text-muted">{lesson.intro}</p>
+              <ReadAloud label="Đọc bài" text={() => [lesson.title + ".", lesson.intro, "Ghi nhớ nhanh.", ...lesson.points].join(" ")} className="mt-3" />
               {done && (
                 <p className="mt-3 inline-flex items-center gap-1 rounded-full bg-safe-soft px-3 py-1 font-bold text-safe-ink">
                   <CircleCheck className="size-5" aria-hidden /> Bạn đã hoàn thành bài này
@@ -62,9 +64,12 @@ export default function Lesson() {
 
       <Container className="grid gap-10 py-10">
         <section aria-labelledby="key-points">
-          <h2 id="key-points" className="mb-4 text-2xl">
-            Ghi nhớ nhanh
-          </h2>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 id="key-points" className="text-2xl">
+              Ghi nhớ nhanh
+            </h2>
+            <ReadAloud label="Đọc phần ghi nhớ" text={() => lesson.points.join(" ")} />
+          </div>
           <ul className="grid gap-3">
             {lesson.points.map((p) => (
               <li key={p} className="flex gap-3 rounded-2xl bg-white p-4 shadow-[var(--shadow-card)]">

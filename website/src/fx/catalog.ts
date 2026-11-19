@@ -143,6 +143,10 @@ export interface FxSettings {
   shake: boolean;
   /** Pháo giấy khi đúng / hoàn thành. */
   confetti: boolean;
+  /** Hiện nút "Đọc to" (lời đọc tiếng Việt bằng giọng có sẵn trên máy). */
+  voice: boolean;
+  /** Tốc độ đọc 0,6–1,4 (1 = bình thường). */
+  voiceRate: number;
 }
 
 export const FX_DEFAULTS: FxSettings = {
@@ -156,9 +160,11 @@ export const FX_DEFAULTS: FxSettings = {
   vibrate: true,
   shake: true,
   confetti: true,
+  voice: true,
+  voiceRate: 0.95,
 };
 
-export const FX_LIMITS = { alertMs: [800, 4000], countdown: [0, 5], text: 40 } as const;
+export const FX_LIMITS = { alertMs: [800, 4000], countdown: [0, 5], text: 40, voiceRate: [0.6, 1.4] } as const;
 
 export const SOUND_IDS = new Set<string>(SOUND_EVENTS.map((e) => e.id));
 export const MUSIC_IDS = new Set<string>(MUSIC_SLOTS.map((m) => m.id));
@@ -239,5 +245,7 @@ export function mergeSettings(o: unknown): FxSettings {
     vibrate: bool("vibrate"),
     shake: bool("shake"),
     confetti: bool("confetti"),
+    voice: bool("voice"),
+    voiceRate: typeof r.voiceRate === "number" && r.voiceRate >= FX_LIMITS.voiceRate[0] && r.voiceRate <= FX_LIMITS.voiceRate[1] ? r.voiceRate : d.voiceRate,
   };
 }

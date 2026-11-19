@@ -4,6 +4,7 @@ import { existsSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BUILTIN_SOUNDS, FX_DEFAULTS, mergeMusic, mergeSettings, mergeSound, SOUND_EVENTS, validSource } from "./catalog";
+import { speechText, splitSpeech, withChoices } from "./voice";
 import { countdownLamp } from "@/components/fx/Countdown";
 import { roadPos } from "@/components/fx/RoadProgress";
 import { serverLamp } from "@/components/fx/ServerCountdown";
@@ -127,5 +128,40 @@ describe("bật / tắt tiếng", () => {
     });
     expect(getSound("ui.go")).toEqual({ src: "synth:bell", vol: 0.3, on: true });
     expect(getSound("ui.tick").src).toBe("synth:tick");
+  });
+});
+
+describe("lời đọc tiếng Việt (GĐ5)", () => {
+  it("cài đặt voice / voiceRate: mặc định, giới hạn 0,6–1,4", () => {
+    expect(mergeSettings(null)).toMatchObject({ voice: true, voiceRate: 0.95 });
+    expect(mergeSettings({ voice: false, voiceRate: 1.2 })).toMatchObject({ voice: false, voiceRate: 1.2 });
+    expect(mergeSettings({ voice: "co", voiceRate: 2 })).toMatchObject({ voice: true, voiceRate: 0.95 });
+    expect(mergeSettings({ voiceRate: 0.5 }).voiceRate).toBe(0.95);
+  });
+
+  it("đổi đơn vị, số thập phân, viết tắt – không đọc nhầm chữ có dấu", () => {
+    expect(speechText("Đi chậm 30 km/h, cách 3,5 m")).toBe("Đi chậm 30 ki-lô-mét một giờ, cách 3 phẩy 5 mét");
+    expect(speechText("Đội 2 mũ")).toBe("Đội 2 mũ");
+    expect(speechText("Theo Đ.9 Luật 36/2024/QH15 và NĐ 168")).toBe("Theo Điều 9 Luật 36/2024/Quốc hội khoá 15 và Nghị định 168");
+    expect(speechText("💡 **Nhớ** đội mũ → an toàn")).toBe("Nhớ đội mũ, an toàn");
+    expect(speechText("Cho biết điều KHÔNG được làm, điều BẮT BUỘC phải làm; đèn LED, GPS")).toBe(
+      "Cho biết điều không được làm, điều bắt buộc phải làm; đèn LED, GPS",
+    );
+    expect(speechText("Đi CHẬM lại – nhìn kỹ")).toBe("Đi chậm lại, nhìn kỹ");
+    expect(speechText("NĐ-CP · QCVN 41")).toBe("Nghị định Chính phủ, Quy chuẩn Việt Nam 41");
+  });
+
+  it("cắt câu dài thành đoạn ≤ 180 ký tự, không mất chữ", () => {
+    const long = Array.from({ length: 30 }, (_, i) => `câu số ${i} khá dài một chút`).join(", ") + ".";
+    const parts = splitSpeech(`Mở đầu. ${long} Kết thúc!`);
+    expect(parts[0]).toBe("Mở đầu.");
+    expect(parts.at(-1)).toBe("Kết thúc!");
+    for (const p of parts) expect(p.length).toBeLessThanOrEqual(180);
+    expect(parts.join(" ").replace(/\s+/g, " ")).toBe(`Mở đầu. ${long} Kết thúc!`);
+  });
+
+  it("đọc câu hỏi kèm đáp án A, B, C", () => {
+    expect(withChoices("Ai đi trước?", ["Xe tải", "Xe đạp."])).toBe("Ai đi trước? Đáp án A: Xe tải. Đáp án B: Xe đạp.");
+    expect(withChoices("Chọn đáp án đúng", ["Có"])).toBe("Chọn đáp án đúng. Đáp án A: Có.");
   });
 });

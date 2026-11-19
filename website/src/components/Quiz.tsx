@@ -6,6 +6,8 @@ import { Mascot } from "./Mascot";
 import { answerFx } from "./fx/answerFx";
 import { RoadProgress } from "./fx/RoadProgress";
 import { playSound } from "@/fx/sound";
+import { withChoices } from "@/fx/voice";
+import { ReadAloud } from "./fx/ReadAloud";
 
 interface Props {
   questions: QuizQuestion[];
@@ -72,7 +74,10 @@ export function Quiz({ questions, title = "Câu hỏi nhanh", onComplete }: Prop
         <h3 className="text-xl">{title}</h3>
         <RoadProgress current={index + 1} total={questions.length} marks={picks.map((p, k) => p === questions[k].answer)} />
       </div>
-      <p className="mb-4 text-lg font-bold leading-snug">{q.q}</p>
+      <div className="mb-4 flex items-start gap-2">
+        <p className="flex-1 text-lg font-bold leading-snug">{q.q}</p>
+        <ReadAloud compact text={() => withChoices(q.q, q.options)} />
+      </div>
       <div className="grid gap-3">
         {q.options.map((opt, i) => {
           const isAnswer = i === q.answer;
@@ -105,9 +110,12 @@ export function Quiz({ questions, title = "Câu hỏi nhanh", onComplete }: Prop
             <strong>{picked === q.answer ? "Đúng rồi! " : "Chưa đúng. "}</strong>
             {q.explain}
           </p>
-          <Button onClick={next} className="shrink-0">
-            {index + 1 >= questions.length ? "Xem kết quả" : "Câu tiếp"} <ArrowRight className="size-5" aria-hidden />
-          </Button>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <ReadAloud label="Đọc giải thích" text={() => (picked === q.answer ? "Đúng rồi! " : "Chưa đúng. ") + q.explain} />
+            <Button onClick={next} className="shrink-0">
+              {index + 1 >= questions.length ? "Xem kết quả" : "Câu tiếp"} <ArrowRight className="size-5" aria-hidden />
+            </Button>
+          </div>
         </div>
       )}
     </section>

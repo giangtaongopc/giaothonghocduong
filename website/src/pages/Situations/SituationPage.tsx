@@ -22,6 +22,8 @@ import { useAuth } from "@/lib/auth";
 import { saveSituationResult, type SitSaveState } from "@/lib/situationApi";
 import { useDangerFx } from "@/components/fx/useDangerFx";
 import { SoundToggle } from "@/components/fx/SoundToggle";
+import { ReadAloud } from "@/components/fx/ReadAloud";
+import { withChoices } from "@/fx/voice";
 import { playSound } from "@/fx/sound";
 import { fxActivityStart } from "@/fx/store";
 
@@ -250,6 +252,7 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
       {phase === "intro" && (
         <>
           <p>{s.brief}</p>
+          <ReadAloud text={s.brief} className="justify-self-start" />
           <button
             type="button"
             onClick={start}
@@ -268,7 +271,18 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
 
       {phase === "choose" && (
         <>
-          <p className="text-lg font-bold">{s.question}</p>
+          <div className="flex items-start gap-2">
+            <p className="flex-1 text-lg font-bold">{s.question}</p>
+            <ReadAloud
+              compact
+              text={() =>
+                withChoices(
+                  s.question,
+                  choices.map((c) => c.text),
+                )
+              }
+            />
+          </div>
           <div className="grid gap-2">
             {choices.map((c, i) => (
               <button
@@ -295,6 +309,7 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
           <SaveNote state={save} />
           {ended || reduced ? (
             <>
+              <ReadAloud label="Đọc lời giải thích" text={`${choice.explain} Ghi nhớ: ${s.lesson}`} className="justify-self-start" />
               <p>{choice.explain}</p>
               <p className="rounded-2xl bg-primary-soft p-3 font-bold">💡 {s.lesson}</p>
               <Basis s={s} />
@@ -608,6 +623,7 @@ function InlinePlayer({ s }: { s: Situation }) {
         {phase === "intro" && (
           <>
             <p>{s.brief}</p>
+            <ReadAloud text={s.brief} className="justify-self-start" />
             <button
               type="button"
               onClick={start}
@@ -624,7 +640,18 @@ function InlinePlayer({ s }: { s: Situation }) {
         )}
         {phase === "choose" && (
           <>
-            <p className="text-lg font-bold">{s.question}</p>
+            <div className="flex items-start gap-2">
+              <p className="flex-1 text-lg font-bold">{s.question}</p>
+              <ReadAloud
+                compact
+                text={() =>
+                  withChoices(
+                    s.question,
+                    choices.map((c) => c.text),
+                  )
+                }
+              />
+            </div>
             <div className="grid gap-2">
               {choices.map((c, i) => (
                 <button
@@ -650,6 +677,7 @@ function InlinePlayer({ s }: { s: Situation }) {
             <SaveNote state={save} />
             {ended || reduced ? (
               <>
+                <ReadAloud label="Đọc lời giải thích" text={`${choice.explain} Ghi nhớ: ${s.lesson}`} className="justify-self-start" />
                 <p>{choice.explain}</p>
                 <p className="rounded-2xl bg-primary-soft p-3 font-bold">💡 {s.lesson}</p>
                 <Basis s={s} />

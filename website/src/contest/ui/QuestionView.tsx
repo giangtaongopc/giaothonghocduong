@@ -20,6 +20,8 @@ import { YieldDiagram } from "@/yield/YieldDiagram";
 import { answerFx } from "@/components/fx/answerFx";
 import { playSound } from "@/fx/sound";
 import { fxActivityStart } from "@/fx/store";
+import { withChoices } from "@/fx/voice";
+import { ReadAloud } from "@/components/fx/ReadAloud";
 import type { Scene as YieldSceneData } from "../../../supabase/functions/_shared/algo/yield/scene.ts";
 
 export type SendState = "idle" | "sending" | "sent";
@@ -35,6 +37,8 @@ interface Props {
   onAnswer?: (r: ContestResponse) => void;
   /** Màn hình người điều khiển (chủ phòng không tham gia chơi): không hiện kết quả cá nhân, chỉ đáp án đúng. */
   spectator?: boolean;
+  /** Hiện nút "Đọc to" (chỉ Chơi nhanh tự luyện một mình – phòng thi / phòng nhiều máy KHÔNG bật để tránh ồn). */
+  readAloud?: boolean;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -529,7 +533,20 @@ function Watermark({ text }: { text: string }) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-export function QuestionView({ view, nowMs, mediaUrl, watermark, sendState = "idle", onAnswer: send, spectator = false }: Props) {
+/** Chữ để đọc: đề + các đáp án ĐANG HIỆN; đã đóng câu thì thêm đáp án đúng + giải thích (máy chủ đã công bố). */
+function speechOf(view: RoundView): string {
+  const opts = view.phase === "answering" || view.phase === "closed" ? (view.options ?? []).map((o) => o.text) : [];
+  const prompt = view.prompt ?? "";
+  const parts = [opts.length ? withChoices(prompt, opts) : prompt];
+  if (view.phase === "closed") {
+    const right = view.options?.find((o) => o.id === view.answer?.choice)?.text;
+    if (right) parts.push(`Đáp án đúng: ${right}.`);
+    if (view.explanation) parts.push(view.explanation);
+  }
+  return parts.join(" ");
+}
+
+export function QuestionView({ view, nowMs, mediaUrl, watermark, sendState = "idle", onAnswer: send, spectator = false, readAloud = false }: Props) {
   // bấm trả lời là thao tác chạm → mở tiếng ngay lúc này (tiếng kết quả phát sau, khi máy chủ chấm xong)
   const onAnswer = send
     ? (r: ContestResponse) => {
@@ -566,7 +583,14 @@ export function QuestionView({ view, nowMs, mediaUrl, watermark, sendState = "id
       ) : (
         <>
           <Timer view={view} nowMs={nowMs} />
-          <h2 className="text-xl leading-snug font-extrabold @md:text-2xl @3xl:text-3xl">{view.prompt}</h2>
+          {readAloud ? (
+            <div className="flex items-start gap-2">
+              <h2 className="flex-1 text-xl leading-snug font-extrabold @md:text-2xl @3xl:text-3xl">{view.prompt}</h2>
+              <ReadAloud compact text={() => speechOf(view)} />
+            </div>
+          ) : (
+            <h2 className="text-xl leading-snug font-extrabold @md:text-2xl @3xl:text-3xl">{view.prompt}</h2>
+          )}
           {view.kind === "sign_puzzle" ? (
             <PuzzleBox view={view} mediaUrl={mediaUrl} />
           ) : view.scene ? (

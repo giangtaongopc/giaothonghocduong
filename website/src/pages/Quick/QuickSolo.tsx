@@ -158,7 +158,7 @@ export default function QuickSolo() {
           <p className="card p-6 text-center text-lg font-bold">Chuẩn bị…</p>
         )
       ) : (
-        <QuestionView key={r.round_id} view={r} nowMs={now} mediaUrl={mediaUrl} sendState={send} onAnswer={(x) => void answer(x)} />
+        <QuestionView key={r.round_id} view={r} nowMs={now} mediaUrl={mediaUrl} sendState={send} onAnswer={(x) => void answer(x)} readAloud />
       )}
       {msg && <Notice tone="warn">{msg}</Notice>}
       {r?.phase === "closed" && (

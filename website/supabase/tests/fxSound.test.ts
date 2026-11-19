@@ -92,6 +92,16 @@ describe("âm thanh – lưu, về mặc định, từ chối dữ liệu sai", 
     expect((await db.as(A2(), "select public.admin_fx_save_sound('road.ambience', null)")).error).toBeFalsy();
   });
 
+  it("GĐ5 (068): lưu được cài đặt lời đọc; tốc độ ngoài 0,6–1,4 bị từ chối", async () => {
+    const ok = { voice: false, voiceRate: 1.2 };
+    expect((await db.as(A2(), "select public.admin_fx_save_settings($1::jsonb)", [JSON.stringify(ok)])).error).toBeFalsy();
+    expect((await pub()).settings).toEqual(ok);
+    for (const s of [{ voice: "co" }, { voiceRate: 0.5 }, { voiceRate: 1.5 }, { voiceRate: "1" }]) {
+      expect((await db.as(A2(), "select public.admin_fx_save_settings($1::jsonb)", [JSON.stringify(s)])).error, JSON.stringify(s)).toBeTruthy();
+    }
+    expect((await db.as(A2(), "select public.admin_fx_save_settings(null)")).error).toBeFalsy();
+  });
+
   it("từ chối nguồn / mã / âm lượng / cài đặt sai", async () => {
     const bad = [
       "select public.admin_fx_save_sound('ui.khong-co', 'synth:tick', 0.5, true)",

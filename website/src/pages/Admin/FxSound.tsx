@@ -46,6 +46,7 @@ import { reloadFx, setFxAssets, setFxPreview } from "@/fx/store";
 import { Countdown } from "@/components/fx/Countdown";
 import { DangerAlert } from "@/components/fx/DangerAlert";
 import { TrafficLight } from "@/components/fx/TrafficLight";
+import { ReadAloud } from "@/components/fx/ReadAloud";
 import { SoundToggle } from "@/components/fx/SoundToggle";
 import { errText, smallBtn } from "./contest/shared";
 import { AdminHeader } from "./AdminLayout";
@@ -538,6 +539,31 @@ function SettingsPanel({ data, onSaved }: { data: FxAdminData; onSaved: () => Pr
         <p className="text-sm text-muted">
           Viền cảnh báo nhấp nháy 2 lần mỗi giây (dưới ngưỡng 3 lần/giây của chuẩn WCAG để tránh gây co giật). Máy bật “giảm chuyển động” thì viền đứng yên,
           không rung. Không dùng hình ảnh máu me.
+        </p>
+
+        <h2 className="mt-2 text-lg">Lời đọc tiếng Việt</h2>
+        <Check checked={v.voice} onChange={(x) => set("voice", x)}>
+          Hiện nút “Đọc to” ở tình huống, câu hỏi ôn tập / chơi nhanh tự luyện và bài kiến thức
+        </Check>
+        <label className="grid gap-1 text-sm font-bold">
+          Tốc độ đọc: {v.voiceRate.toLocaleString("vi-VN")} {v.voiceRate === 1 ? "(bình thường)" : v.voiceRate < 1 ? "(chậm hơn)" : "(nhanh hơn)"}
+          <input
+            type="range"
+            min={FX_LIMITS.voiceRate[0]}
+            max={FX_LIMITS.voiceRate[1]}
+            step={0.05}
+            value={v.voiceRate}
+            onChange={(e) => set("voiceRate", Math.round(Number(e.target.value) * 100) / 100)}
+            className="max-w-sm accent-[#1F2A44]"
+          />
+        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <ReadAloud label="Nghe thử" text="Chào em, mình là bạn Bảo. Khi đi xe đạp, em nhớ đội mũ bảo hiểm và đi sát lề đường bên phải nhé." />
+        </div>
+        <p className="text-sm text-muted">
+          Dùng giọng tiếng Việt có sẵn trên máy của học sinh (không tệp âm thanh, không bản quyền) – giọng mỗi máy có thể khác nhau; máy không có giọng tiếng
+          Việt sẽ báo cho em biết. Chỉ đọc khi em bấm nút; phòng thi và phòng chơi nhiều máy không có nút này để tránh ồn. Cần đã chạy SQL 068 mới lưu được hai
+          ô này.
         </p>
 
         <h2 className="mt-2 text-lg">Hiệu ứng khác</h2>

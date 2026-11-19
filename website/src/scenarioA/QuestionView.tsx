@@ -10,6 +10,8 @@ import { Badge, Button, Notice } from "../components/ui";
 import { ScenarioCanvas } from "./ScenarioCanvas";
 import { answerFx } from "../components/fx/answerFx";
 import { fxActivityStart } from "../fx/store";
+import { withChoices } from "../fx/voice";
+import { ReadAloud } from "../components/fx/ReadAloud";
 
 export interface OptionResult {
   text: string;
@@ -84,7 +86,10 @@ export function QuestionView({ title, question, options, actors, layers, clip, r
         caption={shown && result && replay !== null ? `Nếu chọn ${LETTERS[replay]}: ${result.options[replay].correct ? "an toàn" : "nguy hiểm"}` : undefined}
         danger={shown && result && replay !== null ? dangerMark(result.options[replay], shown) : null}
       />
-      <h2 className="text-xl font-extrabold text-ink">{question}</h2>
+      <div className="flex items-start gap-2">
+        <h2 className="flex-1 text-xl font-extrabold text-ink">{question}</h2>
+        <ReadAloud compact text={() => withChoices(question, options)} />
+      </div>
       <div className="grid gap-2" role="group" aria-label="Các lựa chọn">
         {options.map((text, k) => {
           const r = result?.options[k];
@@ -109,6 +114,17 @@ export function QuestionView({ title, question, options, actors, layers, clip, r
       </div>
       {result && (
         <div className="grid gap-3">
+          <ReadAloud
+            label="Đọc giải thích"
+            className="justify-self-start"
+            text={() =>
+              [
+                result.isCorrect ? "Đúng rồi!" : "Chưa đúng.",
+                result.lesson,
+                ...result.options.map((o, k) => `Đáp án ${LETTERS[k]}: ${o.correct ? "đáp án đúng" : "nguy hiểm"}. ${o.explain}`),
+              ].join(" ")
+            }
+          />
           <Notice tone={result.isCorrect ? "safe" : "danger"} title={result.isCorrect ? "Đúng rồi!" : "Chưa đúng"}>
             {result.lesson}
             {result.points !== undefined && <span className="ml-1 font-bold">(+{result.points} điểm)</span>}
