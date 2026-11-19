@@ -47,11 +47,11 @@ export function RankBoard() {
   }, [period, scope, province, pv]);
 
   return (
-    <section className="grid gap-4" aria-labelledby="rank-head">
+    <section className="grid min-w-0 grid-cols-1 gap-4" aria-labelledby="rank-head">
       <h2 id="rank-head" className="flex items-center gap-2 text-2xl">
         <Trophy className="size-7" aria-hidden /> Bảng xếp hạng
       </h2>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div role="tablist" aria-label="Khoảng thời gian" className="grid grid-cols-3 gap-1 rounded-full bg-cream p-1">
           {PERIODS.map((p) => (
             <button key={p.value} role="tab" type="button" aria-selected={period === p.value} onClick={() => setPeriod(p.value)}
@@ -88,7 +88,7 @@ export function RankBoard() {
         </div>
       )}
       {board && board.rows.length > 0 && (
-        <ol className="grid gap-2">
+        <ol className="grid grid-cols-1 gap-2">
           {board.rows.map((r) => (
             <li key={r.report_key} className={`flex items-center gap-3 rounded-2xl bg-white p-3 shadow-[var(--shadow-card)] ${r.me ? "ring-3 ring-primary" : ""}`}>
               <span className={`inline-flex size-10 shrink-0 items-center justify-center rounded-full font-extrabold ${MEDAL[r.rank - 1] ?? "bg-cream"}`}>{r.rank}</span>
@@ -97,10 +97,10 @@ export function RankBoard() {
                 <p className="truncate font-bold">{r.nickname}{r.me && <span className="ml-1 text-sm text-muted">(bạn)</span>}</p>
                 {r.province && <p className="truncate text-sm text-muted">{r.province}</p>}
               </div>
-              <span className="text-xl font-extrabold tabular-nums">{r.points}</span>
+              <span className="shrink-0 text-xl font-extrabold tabular-nums">{r.points}</span>
               {user && !r.me && (
                 <button type="button" onClick={() => setReporting(r)} aria-label={`Báo cáo ${r.nickname}`}
-                  className="inline-flex size-11 items-center justify-center rounded-full text-muted hover:bg-cream hover:text-ink">
+                  className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-cream hover:text-ink">
                   <Flag className="size-4" aria-hidden />
                 </button>
               )}

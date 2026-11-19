@@ -94,11 +94,11 @@ export default function Badges() {
       <Container className="grid gap-10 py-8">
         {error && <Notice tone="warn">{error}</Notice>}
 
-        <section aria-labelledby="my-badge" className="grid items-center gap-8 md:grid-cols-[auto_1fr]">
+        <section aria-labelledby="my-badge" className="grid grid-cols-1 items-center gap-8 md:grid-cols-[auto_minmax(0,1fr)]">
           <h2 id="my-badge" className="sr-only">
             Huy hiệu của em
           </h2>
-          <div className="grid justify-items-center px-4 pb-6">
+          <div className="grid min-w-0 justify-items-center pb-6 sm:px-4">
             {!cat ? (
               <Spinner />
             ) : tier ? (

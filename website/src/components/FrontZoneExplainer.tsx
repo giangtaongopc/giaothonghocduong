@@ -118,7 +118,7 @@ export function FrontZoneExplainer() {
             value={h}
             onChange={(e) => setH(Number(e.target.value))}
             aria-valuetext={`${fmt(h, 2)} mét`}
-            className="mt-3 w-full accent-[#FFC20E]"
+            className="mt-1 h-11 w-full cursor-pointer accent-[#FFC20E]"
           />
           <div className="mt-5 rounded-[var(--radius-card)] border-2 border-line bg-white p-5" aria-live="polite">
             {d > 0.05 ? (

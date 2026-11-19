@@ -12,7 +12,7 @@ export function Sources({ sources, title = "Nguồn tham khảo" }: { sources: S
           <li key={s.name} className="text-[15px]">
             <p className="font-medium">
               {s.url ? (
-                <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline underline-offset-4">
+                <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 py-1 underline underline-offset-4">
                   {s.name} <ExternalLink className="size-4" aria-hidden />
                 </a>
               ) : (

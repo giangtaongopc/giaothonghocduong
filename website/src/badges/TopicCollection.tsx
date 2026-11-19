@@ -46,7 +46,7 @@ export function TopicCollection({ data, player }: { data: TopicBadges; player: s
                     quiet
                     onSelect={() => setPick(t)}
                   />
-                  <button type="button" onClick={() => setPick(t)} className="text-sm leading-tight font-bold hover:underline">
+                  <button type="button" onClick={() => setPick(t)} className="min-h-11 px-1 text-sm leading-tight font-bold hover:underline">
                     {t.name}
                   </button>
                   {t.level < 3 && (

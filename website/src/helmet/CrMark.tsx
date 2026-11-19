@@ -22,7 +22,7 @@ export function CrMark({ size = 64, org, cert, className = "" }: { size?: number
         <path d={LEG} fill="currentColor" />
       </svg>
       {(org || cert) && (
-        <figcaption className="text-center text-[10px] font-bold leading-tight">
+        <figcaption className="text-center text-xs font-bold leading-tight">
           {org && <span className="block">{org}</span>}
           {cert && <span className="block">{cert}</span>}
         </figcaption>

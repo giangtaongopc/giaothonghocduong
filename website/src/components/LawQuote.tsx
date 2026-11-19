@@ -6,7 +6,7 @@ export function LawQuote({ k }: { k: LawKey }) {
   const l = LAW36[k];
   return (
     <details className="text-sm">
-      <summary className="cursor-pointer font-semibold text-info">
+      <summary className="cursor-pointer py-2 font-semibold text-info">
         <Scale className="mr-1 inline size-4" aria-hidden />
         Luật Trật tự, an toàn giao thông đường bộ 36/2024/QH15 – {l.article}, {l.clause}
       </summary>

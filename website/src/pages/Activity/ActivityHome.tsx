@@ -44,7 +44,7 @@ function DefaultBanner() {
         className="absolute inset-0 size-full object-cover"
       />
       <div className="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/70 to-ink/10" />
-      <div className="relative grid min-h-72 content-end gap-2 p-6 sm:min-h-80 md:max-w-2xl md:p-10">
+      <div className="relative grid min-h-72 content-end gap-2 p-6 pb-12 sm:min-h-80 md:max-w-2xl md:p-10 md:pb-12">
         <KindChip kind="banner" className="w-fit" />
         <p className="text-3xl font-extrabold leading-tight md:text-5xl">Hoạt động an toàn giao thông học đường</p>
         <p className="text-white/90 md:text-lg">Tin các buổi trải nghiệm, câu chuyện học sinh và chia sẻ của thầy cô về an toàn giao thông.</p>
@@ -55,9 +55,14 @@ function DefaultBanner() {
           Xem bài mới <ArrowDown className="size-5" aria-hidden />
         </a>
       </div>
-      <p className="absolute bottom-1 right-3 text-[11px] text-white/70">
+      <p className="absolute inset-x-3 bottom-2 text-right text-xs leading-snug text-white/85 [text-shadow:0_1px_2px_rgb(0_0_0/0.8)]">
         Ảnh minh hoạ: Trần Cương Thiết · Phạm vi công cộng ·{" "}
-        <a href="https://commons.wikimedia.org/wiki/File:Trung_Vuong_Secondary_School_-_1.jpg" target="_blank" rel="noopener noreferrer" className="underline">
+        <a
+          href="https://commons.wikimedia.org/wiki/File:Trung_Vuong_Secondary_School_-_1.jpg"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-block py-1 underline underline-offset-2"
+        >
           nguồn
         </a>
       </p>

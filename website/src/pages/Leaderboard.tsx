@@ -78,8 +78,8 @@ export default function Leaderboard() {
         <RankBoard />
       </Container>
 
-      <Container className="grid gap-8 py-10 lg:grid-cols-[1fr_320px]">
-        <section aria-label="Bảng theo trường – màn chơi 3D tuần này">
+      <Container className="grid grid-cols-1 gap-8 py-10 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <section aria-label="Bảng theo trường – màn chơi 3D tuần này" className="min-w-0">
           <h2 className="mb-4 text-xl">Theo trường – màn chơi 3D tuần này</h2>
           {isDemoMode && (
             <Notice tone="info" className="mb-4" title="Dữ liệu minh hoạ">
@@ -135,7 +135,7 @@ export default function Leaderboard() {
             </div>
           )}
           {shown.length > 0 && (
-            <ol className="grid gap-2">
+            <ol className="grid grid-cols-1 gap-2">
               {shown.map((r, i) => (
                 <li
                   key={`${r.rank}-${r.display_name}-${i}`}
@@ -152,7 +152,7 @@ export default function Leaderboard() {
                       {[r.class_name && `Lớp ${r.class_name}`, r.school_name].filter(Boolean).join(" · ")}
                     </p>
                   </div>
-                  <span className="text-xl font-extrabold">{r.total_score}</span>
+                  <span className="shrink-0 text-xl font-extrabold tabular-nums">{r.total_score}</span>
                 </li>
               ))}
             </ol>

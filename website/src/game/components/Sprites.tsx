@@ -1,8 +1,8 @@
 // Nhãn trong cảnh 3D vẽ bằng Sprite (không dùng drei <Html> – tránh tạo React root lồng nhau,
 // gây lỗi khi gỡ Canvas). Kích thước giữ cố định theo pixel nhờ sizeAttenuation = false.
 
-import { useMemo } from "react";
-import { useThree, type ThreeEvent } from "@react-three/fiber";
+import { useMemo, useRef } from "react";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 
 export type BadgeVariant = "default" | "selected" | "safe" | "danger";
@@ -130,11 +130,59 @@ const TAG_BG = { safe: "#1B7A35", danger: "#B42318", info: "#1F2A44", warn: "#FF
 /** Nhãn chữ nổi trong cảnh: an toàn (xanh), nguy hiểm (đỏ), thông tin (xanh than), giải thích (vàng, chữ xanh than). */
 export function TagSprite({ text, tone, position, px = 30 }: { text: string; tone: keyof typeof TAG_BG; position: [number, number, number]; px?: number }) {
   // nhãn vàng: chữ xanh than (không dùng chữ trắng trên nền vàng)
-  const { tex, aspect } = useMemo(() => tagTexture(text, TAG_BG[tone], tone === "warn" ? "#1F2A44" : "#FFFFFF"), [text, tone]);
+  const tags = useMemo(() => {
+    const fg = tone === "warn" ? "#1F2A44" : "#FFFFFF";
+    return { [-1]: tagTexture(`◀ ${text}`, TAG_BG[tone], fg), 0: tagTexture(text, TAG_BG[tone], fg), 1: tagTexture(`${text} ▶`, TAG_BG[tone], fg) } as Record<
+      -1 | 0 | 1,
+      ReturnType<typeof tagTexture>
+    >;
+  }, [text, tone]);
   const s = useScreenScale(px);
+  const ref = useRef<THREE.Sprite>(null);
+  const mat = useRef<THREE.SpriteMaterial>(null);
+  // Màn hẹp: xe sát mép → nhãn trượt vào trong (không lẹm mép); xe đã ra ngoài khung → nhãn ghim ở mép kèm mũi tên chỉ hướng xe.
+  useFrame(({ camera }) => {
+    const sp = ref.current;
+    if (!sp || !mat.current) return;
+    sp.getWorldPosition(TMP).project(camera);
+    const unit = Math.abs(camera.projectionMatrix.elements[0]) * s; // 1 đơn vị bề rộng sprite trên màn hình (-1…1)
+    const p = TMP.z > 1 || unit <= 0 ? { side: 0 as const, c: 0.5 } : labelPlacement(TMP.x, (side) => unit * tags[side].aspect);
+    const t = tags[p.side];
+    if (mat.current.map !== t.tex) {
+      mat.current.map = t.tex;
+      mat.current.needsUpdate = true;
+    }
+    sp.scale.set(s * t.aspect, s, 1);
+    sp.center.x = p.c;
+  });
   return (
-    <sprite position={position} scale={[s * aspect, s, 1]} renderOrder={10}>
-      <spriteMaterial map={tex} sizeAttenuation={false} depthTest={false} transparent />
+    <sprite ref={ref} position={position} scale={[s * tags[0].aspect, s, 1]} renderOrder={10} frustumCulled={false}>
+      <spriteMaterial ref={mat} map={tags[0].tex} sizeAttenuation={false} depthTest={false} transparent />
     </sprite>
   );
+}
+
+const TMP = new THREE.Vector3();
+const EDGE = 0.03; // chừa mép ~1,5 % bề rộng màn hình
+/** Xe ra ngoài khung xa hơn mức này (đơn vị màn hình) thì thôi ghim nhãn ở mép. */
+const PIN_MAX = 20;
+
+/**
+ * Điểm neo ngang (0 = mép trái nhãn ở tại xe, 0,5 = giữa, 1 = mép phải) để nhãn bề rộng `w` (đơn vị màn hình -1…1)
+ * đặt tại `x` nằm trọn trong màn hình. Chỉ dời trong 0…1 – nhãn luôn còn chạm vào xe.
+ */
+export function labelAnchorX(x: number, w: number): number {
+  const maxC = (x + 1 - EDGE) / w; // mép trái ≥ -1 + EDGE
+  const minC = 1 - (1 - EDGE - x) / w; // mép phải ≤ 1 - EDGE
+  return Math.min(1, Math.max(0, Math.min(maxC, Math.max(minC, 0.5))));
+}
+
+/**
+ * Cách đặt nhãn: xe trong khung → trượt vào trong (labelAnchorX); xe vừa ra ngoài mép trái / phải → nhãn ghim sát mép đó,
+ * dùng bản có mũi tên (side −1 / 1). `width(side)` = bề rộng nhãn của từng bản.
+ */
+export function labelPlacement(x: number, width: (side: -1 | 0 | 1) => number): { side: -1 | 0 | 1; c: number } {
+  if (x < -1 && x > -PIN_MAX) return { side: -1, c: (x + 1 - EDGE) / width(-1) };
+  if (x > 1 && x < PIN_MAX) return { side: 1, c: 1 - (1 - EDGE - x) / width(1) };
+  return { side: 0, c: labelAnchorX(x, width(0)) };
 }

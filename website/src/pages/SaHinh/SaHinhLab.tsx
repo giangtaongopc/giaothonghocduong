@@ -913,12 +913,12 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
           <div className="grid max-w-md gap-2 text-left">
             <TouchGuide />
             <label className="flex items-center gap-2 rounded-xl bg-white p-3 text-sm">
-              <input type="checkbox" checked={useTilt} onChange={(e) => void toggleTilt(e.target.checked)} /> Lái bằng nghiêng máy thay cho ◀ ▶ (cầm máy thẳng
-              lúc bấm Bắt đầu)
+              <input type="checkbox" className="size-5 shrink-0" checked={useTilt} onChange={(e) => void toggleTilt(e.target.checked)} /> Lái bằng nghiêng máy
+              thay cho ◀ ▶ (cầm máy thẳng lúc bấm Bắt đầu)
             </label>
             {useTilt && (
-              <label className="flex items-center gap-2 px-3 text-sm">
-                <input type="checkbox" onChange={(e) => (tilt.current.inverted = e.target.checked)} /> Đảo chiều nghiêng
+              <label className="flex min-h-11 items-center gap-2 px-3 text-sm">
+                <input type="checkbox" className="size-5 shrink-0" onChange={(e) => (tilt.current.inverted = e.target.checked)} /> Đảo chiều nghiêng
               </label>
             )}
             {tiltError && <p className="rounded-xl bg-danger-soft p-3 text-sm font-bold text-danger-ink">{tiltError}</p>}

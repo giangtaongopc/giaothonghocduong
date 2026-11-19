@@ -70,7 +70,7 @@ export default function DriveRoles() {
               <li>↪️ Rẽ phải: đuôi rơ-moóc cắt vào phía trong cua</li>
             </ul>
             <div className="mt-6 flex-1" />
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
               <LinkButton to="/choi/lai-xe/container?tu-lai=1" size="lg">
                 <Bot className="size-5" aria-hidden /> Tự lái (bạn nhỏ)
               </LinkButton>

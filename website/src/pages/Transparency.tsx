@@ -62,8 +62,8 @@ export default function Transparency() {
         title="Nội dung này lấy từ đâu – và có thể sai ở đâu"
         intro="Thoát Điểm Mù là sản phẩm giáo dục do học sinh và thầy cô thực hiện, không phải trang của cơ quan nhà nước. Chúng tôi cố gắng dẫn đúng luật, nhưng vẫn có thể sai – vì vậy mọi nguồn, mọi đoạn trích và mọi chỗ chưa kiểm chứng đều được ghi rõ ở đây."
       />
-      <Container className="grid max-w-3xl gap-6 py-10">
-        <section className="card grid gap-3 p-6" aria-labelledby="tom-tat">
+      <Container className="grid max-w-3xl grid-cols-1 gap-6 py-10">
+        <section className="card grid min-w-0 gap-3 p-4 break-words sm:p-6" aria-labelledby="tom-tat">
           <h2 id="tom-tat" className="flex items-center gap-2 text-xl">
             <ShieldCheck className="size-6" aria-hidden /> Tóm tắt
           </h2>
@@ -84,7 +84,7 @@ export default function Transparency() {
           </ul>
         </section>
 
-        <section className="card grid gap-3 p-6" aria-labelledby="dieu-luat">
+        <section className="card grid min-w-0 gap-3 p-4 break-words sm:p-6" aria-labelledby="dieu-luat">
           <h2 id="dieu-luat" className="text-xl">
             Các điều luật đang trích – Luật 36/2024/QH15
           </h2>
@@ -126,7 +126,7 @@ export default function Transparency() {
 
         <Sources sources={allSources} title="Tất cả nguồn nội dung" />
 
-        <section className="card grid gap-3 p-6" aria-labelledby="khong-phai">
+        <section className="card grid min-w-0 gap-3 p-4 break-words sm:p-6" aria-labelledby="khong-phai">
           <h2 id="khong-phai" className="text-xl">
             Không phải quy định – chỉ là minh hoạ hoặc luật chơi
           </h2>
@@ -150,13 +150,13 @@ export default function Transparency() {
           </ul>
         </section>
 
-        <section className="card grid gap-3 p-6" aria-labelledby="bao-sai">
+        <section className="card grid min-w-0 gap-3 p-4 break-words sm:p-6" aria-labelledby="bao-sai">
           <h2 id="bao-sai" className="flex items-center gap-2 text-xl">
             <Mail className="size-6" aria-hidden /> Thấy sai? Báo cho chúng tôi
           </h2>
           <p>
             Gửi thư tới{" "}
-            <a className="font-bold underline underline-offset-4" href={`mailto:${CONTACT}?subject=${encodeURIComponent("Báo sai sót nội dung")}`}>
+            <a className="font-bold break-all underline underline-offset-4" href={`mailto:${CONTACT}?subject=${encodeURIComponent("Báo sai sót nội dung")}`}>
               {CONTACT}
             </a>{" "}
             – ghi trang (đường dẫn), câu bị sai và văn bản / nguồn đúng. Thầy cô đối chiếu xong, nguồn được đánh dấu “Đã đối chiếu” kèm ngày.

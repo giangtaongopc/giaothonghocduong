@@ -308,7 +308,7 @@ export default function ChargingSafety() {
                         </p>
                         <p className="text-sm">{h.why}</p>
                         <details className="text-sm">
-                          <summary className="cursor-pointer font-semibold text-info">Khuyến cáo của Cục Cảnh sát PCCC và CNCH</summary>
+                          <summary className="cursor-pointer py-2 font-semibold text-info">Khuyến cáo của Cục Cảnh sát PCCC và CNCH</summary>
                           <blockquote className="mt-1 border-l-4 border-primary pl-2 italic text-muted">“…{h.quote}”</blockquote>
                         </details>
                       </>

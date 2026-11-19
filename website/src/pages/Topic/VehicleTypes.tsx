@@ -335,7 +335,7 @@ export default function VehicleTypes() {
               {v.blindSpot !== undefined && (
                 <Link
                   to={`/chuyen-de/diem-mu${v.blindSpot ? `/${v.blindSpot}` : ""}`}
-                  className="mt-1 inline-flex items-center gap-1 text-sm font-bold text-info"
+                  className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-info"
                 >
                   Xem điểm mù của xe này <ArrowRight className="size-4" aria-hidden />
                 </Link>

@@ -405,68 +405,68 @@ function Footer() {
           </a>
         </div>
         <nav aria-label="Liên kết cuối trang">
-          <ul className="grid gap-2">
+          <ul className="grid">
             <li>
-              <Link className="underline-offset-4 hover:underline" to="/kien-thuc">
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/kien-thuc">
                 Khám phá kiến thức
               </Link>
             </li>
             <li>
-              <Link className="underline-offset-4 hover:underline" to="/tinh-huong">
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/tinh-huong">
                 Tình huống trên đường đến trường
               </Link>
             </li>
             <li>
-              <Link className="underline-offset-4 hover:underline" to="/chung-nhan">
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/chung-nhan">
                 Chứng nhận của tôi
               </Link>
             </li>
             <li>
-              <Link className="underline-offset-4 hover:underline" to="/tra-cuu">
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/tra-cuu">
                 Tra cứu chứng nhận
               </Link>
             </li>
             <li>
-              <Link className="underline-offset-4 hover:underline" to="/giao-vien">
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/giao-vien">
                 Góc thầy cô & phụ huynh
               </Link>
             </li>
             <li>
-              <Link className="underline-offset-4 hover:underline" to="/hoat-dong">
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/hoat-dong">
                 Hoạt động
               </Link>
             </li>
             <li>
-              <Link className="underline-offset-4 hover:underline" to="/diem-nguy-hiem">
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/diem-nguy-hiem">
                 Điểm nguy hiểm quanh trường
               </Link>
             </li>
           </ul>
         </nav>
         <nav aria-label="Thông tin">
-          <ul className="grid gap-2">
+          <ul className="grid">
             <li>
-              <Link className="underline-offset-4 hover:underline" to="/quyen-rieng-tu">
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/quyen-rieng-tu">
                 Chính sách dữ liệu
               </Link>
             </li>
             <li>
-              <Link className="underline-offset-4 hover:underline" to="/dieu-khoan">
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/dieu-khoan">
                 Điều khoản sử dụng
               </Link>
             </li>
             <li>
-              <Link className="underline-offset-4 hover:underline" to="/hoi-dap">
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/hoi-dap">
                 Hỏi – đáp an toàn giao thông
               </Link>
             </li>
             <li>
-              <Link className="underline-offset-4 hover:underline" to="/minh-bach">
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/minh-bach">
                 Tính minh bạch – nguồn & độ chính xác
               </Link>
             </li>
             <li>
-              <Link className="underline-offset-4 hover:underline" to="/nguon">
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/nguon">
                 Nguồn tài liệu & tài nguyên
               </Link>
             </li>

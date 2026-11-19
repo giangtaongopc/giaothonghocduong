@@ -242,7 +242,7 @@ function ResultPanel({
               )}
               {s.item.basis ? (
                 <details className="text-sm">
-                  <summary className="cursor-pointer font-semibold text-info">Căn cứ</summary>
+                  <summary className="cursor-pointer py-2 font-semibold text-info">Căn cứ</summary>
                   <div className="mt-1 grid gap-2">
                     {s.item.basis.map((b) => (
                       <PartBasisQuote key={JSON.stringify(b)} b={b} />

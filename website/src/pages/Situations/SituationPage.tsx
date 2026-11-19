@@ -344,8 +344,8 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
   );
 
   return (
-    <div className="fixed inset-0 flex flex-col bg-ink lg:flex-row">
-      <div ref={danger.shakeRef} className="relative min-h-[45dvh] flex-1">
+    <div className="fixed inset-0 flex flex-col bg-ink landscape-phone:flex-row lg:flex-row">
+      <div ref={danger.shakeRef} className="relative min-h-[45dvh] flex-1 landscape-phone:min-h-0">
         <SafeCanvas
           className="absolute inset-0"
           fov={55}
@@ -382,7 +382,7 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
             className="pointer-events-auto inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full bg-white/90 px-3 font-bold whitespace-nowrap text-ink"
             aria-label="Về danh sách tình huống"
           >
-            <ArrowLeft className="size-4" aria-hidden /> <span className="hidden sm:inline">Tình huống</span>
+            <ArrowLeft className="size-4" aria-hidden /> <span className="hidden sm:inline landscape-phone:hidden">Tình huống</span>
           </Link>
           <div className="pointer-events-auto flex gap-2">
             <SoundToggle className="bg-white/90" />
@@ -393,7 +393,7 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
               aria-label={cam === "follow" ? "Nhìn từ trên cao" : "Nhìn sau lưng xe em"}
             >
               {cam === "follow" ? <MapIcon className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
-              <span className="hidden sm:inline">{cam === "follow" ? "Trên cao" : "Sau lưng"}</span>
+              <span className="hidden sm:inline landscape-phone:hidden">{cam === "follow" ? "Trên cao" : "Sau lưng"}</span>
             </button>
             <button
               type="button"
@@ -402,19 +402,21 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
               title={variantSeed !== undefined ? `Biến thể số ${variantSeed}` : "Tình huống gốc"}
               aria-label="Cảnh khác: máy dựng lại tình huống này với xe, tốc độ, vị trí khác"
             >
-              <Shuffle className="size-4" aria-hidden /> <span className="hidden sm:inline">Cảnh khác</span>
+              <Shuffle className="size-4" aria-hidden /> <span className="hidden sm:inline landscape-phone:hidden">Cảnh khác</span>
             </button>
             <Link
               to={`/tinh-huong/in?id=${s.id}`}
               className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-white/90 px-3 font-bold whitespace-nowrap text-ink"
               aria-label="In mã QR tình huống này"
             >
-              <QrCode className="size-4" aria-hidden /> <span className="hidden sm:inline">QR</span>
+              <QrCode className="size-4" aria-hidden /> <span className="hidden sm:inline landscape-phone:hidden">QR</span>
             </Link>
           </div>
         </div>
       </div>
-      <aside className="max-h-[55dvh] overflow-y-auto bg-cream p-4 text-ink lg:max-h-none lg:w-[26rem]">{panel}</aside>
+      <aside className="max-h-[55dvh] overflow-y-auto bg-cream p-4 text-ink landscape-phone:max-h-none landscape-phone:w-[min(42%,22rem)] lg:max-h-none lg:w-[26rem]">
+        {panel}
+      </aside>
     </div>
   );
 }

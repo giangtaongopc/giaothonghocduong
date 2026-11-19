@@ -10,6 +10,9 @@
 @import "@fontsource/be-vietnam-pro/latin-800.css";
 @import "@fontsource/be-vietnam-pro/vietnamese-800.css";
 
+/* Điện thoại xoay ngang (màn thấp): xếp cảnh 3D và bảng chữ cạnh nhau thay vì chồng lên nhau. */
+@custom-variant landscape-phone (@media (orientation: landscape) and (max-height: 540px));
+
 /* Design tokens – tông vàng trắng giao thông, thân thiện học sinh.
    Quy tắc: chữ xanh than trên nền vàng (KHÔNG chữ trắng trên vàng);
    đỏ CHỈ cho vùng mù / cảnh báo / lỗi; xanh lá cho an toàn / đúng. */
