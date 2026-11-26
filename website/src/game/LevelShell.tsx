@@ -36,7 +36,15 @@ const STAR_MESSAGES = [
 
 const HOWTO_ICONS = [Eye, MousePointerClick, Hand];
 
-export function LevelShell({ config, Game }: { config: LevelConfig; Game: ComponentType<GameProps> }) {
+/** Nơi quay về + dòng chữ nhỏ trên tiêu đề. Mặc định: bản đồ 3 trạm /choi, "Màn {order}". */
+export interface LevelHome {
+  to: string;
+  label: string;
+  eyebrow: string;
+}
+
+export function LevelShell({ config, Game, home }: { config: LevelConfig; Game: ComponentType<GameProps>; home?: LevelHome }) {
+  const back: LevelHome = home ?? { to: "/choi", label: "Bản đồ", eyebrow: `Màn ${config.order}` };
   const navigate = useNavigate();
   const [, setParams] = useSearchParams();
   const { user, profile } = useAuth();
@@ -97,7 +105,7 @@ export function LevelShell({ config, Game }: { config: LevelConfig; Game: Compon
     [config.id, config.maxScore, recordLevel],
   );
 
-  const exit = useCallback(() => navigate("/choi"), [navigate]);
+  const exit = useCallback(() => navigate(back.to), [navigate, back.to]);
 
   if (phase === "playing") {
     return (
@@ -108,7 +116,7 @@ export function LevelShell({ config, Game }: { config: LevelConfig; Game: Compon
   }
 
   if (phase === "result" && result) {
-    return <ResultScreen config={config} result={result} save={save} onReplay={() => setPhase("intro")} />;
+    return <ResultScreen config={config} result={result} save={save} home={back} onReplay={() => setPhase("intro")} />;
   }
 
   // Giới thiệu
@@ -116,15 +124,15 @@ export function LevelShell({ config, Game }: { config: LevelConfig; Game: Compon
     <div className="fixed inset-0 overflow-y-auto bg-cream">
       <HazardBar />
       <div className="mx-auto flex min-h-[calc(100%-8px)] max-w-xl flex-col px-4 py-6">
-        <Link to="/choi" className="inline-flex min-h-11 items-center gap-2 self-start font-bold text-muted hover:text-ink">
-          <ArrowLeft className="size-5" aria-hidden /> Bản đồ
+        <Link to={back.to} className="inline-flex min-h-11 items-center gap-2 self-start font-bold text-muted hover:text-ink">
+          <ArrowLeft className="size-5" aria-hidden /> {back.label}
         </Link>
         <div className="mt-2 flex flex-1 flex-col justify-center">
           <div className="card p-6 md:p-8">
             <div className="flex items-center gap-4">
               <Mascot mood="smile" wave className="h-28 w-auto shrink-0" />
               <div>
-                <p className="text-sm font-bold uppercase tracking-wide text-muted">Màn {config.order}</p>
+                <p className="text-sm font-bold uppercase tracking-wide text-muted">{back.eyebrow}</p>
                 <h1 className="text-3xl">{config.title}</h1>
                 <p className="mt-1 text-muted">{config.tagline}</p>
               </div>
@@ -206,11 +214,13 @@ function ResultScreen({
   config,
   result,
   save,
+  home,
   onReplay,
 }: {
   config: LevelConfig;
   result: { score: number; mistakes: Mistake[]; stars: number };
   save: SaveState;
+  home: LevelHome;
   onReplay: () => void;
 }) {
   const grouped = new Map<string, number>();
@@ -286,8 +296,8 @@ function ResultScreen({
           <LinkButton to={`/kien-thuc/${config.lessonSlug}`} variant="secondary">
             <BookOpen className="size-5" aria-hidden /> Bài học
           </LinkButton>
-          <LinkButton to="/choi">
-            Màn khác <ArrowRight className="size-5" aria-hidden />
+          <LinkButton to={home.to}>
+            {home.to === "/choi" ? "Màn khác" : home.label} <ArrowRight className="size-5" aria-hidden />
           </LinkButton>
         </nav>
       </div>

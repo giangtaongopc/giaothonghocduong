@@ -1,0 +1,633 @@
+// Một tình huống động (chế độ "Ít xe"): theo dõi kính + gương khi đèn và người đi đường chạy thật, chạm vào người mình
+// thấy, tự bấm cho xe đi → xem lại từ trên cao (vệt đường đi, vùng tài xế không thể thấy, căn cứ luật). Mô phỏng tiến
+// theo đồng hồ thật bằng bước cố định (sim.ts) nên "Xem lại" chạy y hệt lượt vừa chơi.
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowRight,
+  Box,
+  Check,
+  Eye,
+  Footprints,
+  Lightbulb,
+  Map as MapIcon,
+  Monitor,
+  Armchair,
+  RotateCcw,
+  ShieldCheck,
+  TriangleAlert,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
+import { SafeCanvas } from "../../components/SafeCanvas";
+import type { ViewChannel } from "../../drive/driverView";
+import { rectCorners, toWorld, type Vec2 } from "../../logic/geometry";
+import { tractorFrame, trailerFrame, TRACTOR_RECT, TRAILER_RECT, type TruckState } from "../../logic/truck";
+import { hasWebGL, prefersReducedMotion } from "@/lib/webgl";
+import { Button } from "@/components/ui";
+import { LawQuote } from "@/components/LawQuote";
+import { blindCells, poseOf, type LookPreset, type MirrorId, type PreparedRound } from "../ghe-tai-xe/logic";
+import { CHANNEL_TEXT } from "../ghe-tai-xe/Game";
+import type { LookCommand } from "../ghe-tai-xe/Scene";
+import { SPOT_POINTS } from "./config";
+import { DynScene, type ActorLabel, type DynTap, type DynView } from "./DynScene";
+import type { ScenarioInfo } from "./scenarios";
+import { dynMax, dynScore, type DynResult } from "./score";
+import { canGo, createRun, DT, go, lightAt, stepRun, truckAt, type Run } from "./sim";
+import { sightsNow } from "./pick";
+import { TopDown2D } from "./TopDown2D";
+
+const SHEET_LOOK = 0.34;
+const SHEET_REVEAL = 0.46;
+const PAN_STEP = 6;
+const ZOOM_IN = 0.8;
+const RANK: Record<ViewChannel, number> = { direct: 3, left: 2, right: 2, convex: 1 };
+const CHIP: Record<ViewChannel, string> = { direct: "Kính chắn gió", left: "Gương trái", right: "Gương phải", convex: "Gương cầu lồi" };
+const PRESETS: { id: LookPreset; label: string }[] = [
+  { id: "left", label: "Gương trái" },
+  { id: "front", label: "Nhìn thẳng" },
+  { id: "right", label: "Gương phải" },
+];
+const MIRROR_PRESET: Record<MirrorId, LookPreset> = { left: "left", right: "right", convex: "right" };
+const LIGHT_TEXT = { red: "Đèn đỏ", yellow: "Đèn vàng", green: "Đèn xanh", off: "" } as const;
+const LIGHT_DOT = { red: "bg-danger", yellow: "bg-primary", green: "bg-safe", off: "bg-line" } as const;
+const VIEW_BTN = "inline-flex size-11 items-center justify-center rounded-full bg-white text-ink shadow-md ring-1 ring-ink/10 hover:bg-cream";
+/** Ghi vệt đường đi mỗi 0,2 s; cập nhật "đã từng thấy" mỗi 0,25 s (phép tính tầm nhìn khá nặng). */
+const TRAIL_EVERY = 12;
+const SEEN_EVERY = 15;
+
+type Toast = { id: number; text: string; tone: "safe" | "info" | "warn" };
+type LookInput = LookCommand extends infer T ? (T extends LookCommand ? Omit<T, "id"> : never) : never;
+
+function viewTab(on: boolean) {
+  return `inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-bold ${on ? "bg-ink text-white" : "text-ink hover:bg-cream"}`;
+}
+
+function truckCorners(s: TruckState): Vec2[] {
+  return [...rectCorners(TRACTOR_RECT).map((c) => toWorld(c, tractorFrame(s))), ...rectCorners(TRAILER_RECT).map((c) => toWorld(c, trailerFrame(s)))];
+}
+
+function boxOf(pts: Vec2[], pad: number) {
+  const xs = pts.map((p) => p.x);
+  const ys = pts.map((p) => p.y);
+  return { minX: Math.min(...xs) - pad, maxX: Math.max(...xs) + pad, minY: Math.min(...ys) - pad, maxY: Math.max(...ys) + pad };
+}
+
+interface Props {
+  sc: ScenarioInfo;
+  index: number;
+  total: number;
+  /** Tên phần đang chơi trên thanh trên cùng. */
+  partLabel: string;
+  elapsed: () => number;
+  onDone: (r: DynResult) => void;
+  onExit: () => void;
+}
+
+export function DynGame({ sc, index, total, partLabel, elapsed, onDone, onExit }: Props) {
+  const runRef = useRef<Run>(createRun(sc));
+  const finalRun = useRef<Run | null>(null);
+  const [mode, setMode] = useState<"3d" | "2d">(() => (hasWebGL() ? "3d" : "2d"));
+  const [phase, setPhase] = useState<"watch" | "drive" | "reveal">("watch");
+  const [view, setView] = useState<DynView>("cab");
+  const [command, setCommand] = useState<LookCommand | null>(null);
+  const [active, setActive] = useState<LookPreset | null>("front");
+  const [, setTick] = useState(0);
+  const [spotted, setSpotted] = useState<Record<string, ViewChannel>>({});
+  const [checked, setChecked] = useState(false);
+  const [checkUntil, setCheckUntil] = useState(0);
+  const [result, setResult] = useState<DynResult | null>(null);
+  const [replaying, setReplaying] = useState(false);
+  const [toast, setToast] = useState<Toast | null>(null);
+  const [miss, setMiss] = useState<{ id: number; x: number; y: number } | null>(null);
+  const [looked, setLooked] = useState(false);
+  const [reduced] = useState(prefersReducedMotion);
+  const [touch] = useState(() => typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches === true);
+  const seen = useRef<Record<string, ViewChannel | null>>(Object.fromEntries(sc.actors.map((a) => [a.id, null])));
+  const trails = useRef<Record<string, Vec2[]>>(Object.fromEntries(sc.actors.map((a) => [a.id, []])));
+  const replayGo = useRef<number | null>(null);
+  const spottedRef = useRef(spotted);
+  spottedRef.current = spotted;
+  const checkedRef = useRef(checked);
+  checkedRef.current = checked;
+
+  const say = useCallback((text: string, tone: Toast["tone"]) => setToast((t) => ({ id: (t?.id ?? 0) + 1, text, tone })), []);
+  useEffect(() => {
+    if (!toast) return;
+    const id = window.setTimeout(() => setToast((t) => (t?.id === toast.id ? null : t)), 2200);
+    return () => window.clearTimeout(id);
+  }, [toast]);
+  useEffect(() => {
+    if (!miss) return;
+    const id = window.setTimeout(() => setMiss((m) => (m?.id === miss.id ? null : m)), 1000);
+    return () => window.clearTimeout(id);
+  }, [miss]);
+
+  const finish = useCallback(
+    (run: Run) => {
+      finalRun.current = run;
+      const r: DynResult = {
+        scenarioId: sc.id,
+        outcome: run.outcome ?? "timeout",
+        spotted: spottedRef.current,
+        seen: { ...seen.current },
+        checked: checkedRef.current,
+        went: run.goStep !== null,
+        t: elapsed(),
+      };
+      setResult(r);
+      setPhase("reveal");
+      setView("top");
+      setLooked(false);
+      setToast(null);
+      setCheckUntil(0);
+    },
+    [sc.id, elapsed],
+  );
+
+  // ---- Vòng lặp mô phỏng theo đồng hồ thật (bước cố định DT) -----------------------------------------------------
+  const playing = phase !== "reveal" || replaying;
+  useEffect(() => {
+    if (!playing) return;
+    let raf = 0;
+    let last = performance.now();
+    let acc = 0;
+    let lastUi = 0;
+    const loop = (now: number) => {
+      acc += Math.min(0.1, (now - last) / 1000);
+      last = now;
+      const run = runRef.current;
+      while (acc >= DT && !run.outcome) {
+        if (replaying && replayGo.current !== null && run.step === replayGo.current) go(run);
+        stepRun(run);
+        acc -= DT;
+        if (!replaying) {
+          if (run.step % TRAIL_EVERY === 0) run.actors.forEach((a) => trails.current[a.id].push({ x: a.x, y: a.y }));
+          if (run.step % SEEN_EVERY === 0) {
+            const s = sightsNow(run);
+            for (const a of sc.actors) {
+              const b = s[a.id].best;
+              const prev = seen.current[a.id];
+              if (b && (!prev || RANK[b] > RANK[prev])) seen.current[a.id] = b;
+            }
+          }
+        }
+      }
+      if (run.outcome) {
+        if (replaying) setReplaying(false);
+        else finish(run);
+        setTick((x) => x + 1);
+        return;
+      }
+      if (now - lastUi > 100) {
+        lastUi = now;
+        setTick((x) => x + 1);
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, replaying, finish, sc.actors]);
+
+  const cmd = useCallback((c: LookInput) => setCommand((prev) => ({ ...c, id: (prev?.id ?? 0) + 1 }) as LookCommand), []);
+  const preset = useCallback(
+    (p: LookPreset) => {
+      cmd({ kind: "preset", preset: p });
+      setActive(p);
+    },
+    [cmd],
+  );
+  const onUserLook = useCallback(() => {
+    setLooked(true);
+    setActive(null);
+  }, []);
+
+  const tapEnabled = phase !== "reveal";
+  const onTap = useCallback(
+    (t: DynTap) => {
+      if (!tapEnabled) return;
+      if (t.actor) {
+        const a = sc.actors.find((x) => x.id === t.actor)!;
+        if (spottedRef.current[t.actor]) return say(`${a.label}: bạn thấy rồi.`, "info");
+        if (!t.sights[t.actor].channels.includes(t.channel)) return;
+        // Chạm trúng = tài xế đang thấy người này qua kênh đó → chắc chắn đã "từng thấy"
+        const prev = seen.current[t.actor];
+        if (!prev || RANK[t.channel] > RANK[prev]) seen.current[t.actor] = t.channel;
+        setSpotted((s) => ({ ...s, [t.actor!]: t.channel }));
+        return say(`Thấy ${a.label.toLowerCase()} ${CHANNEL_TEXT[t.channel]}! +${SPOT_POINTS}`, "safe");
+      }
+      if (t.mirror && active !== MIRROR_PRESET[t.mirror]) {
+        preset(MIRROR_PRESET[t.mirror]);
+        return say(t.mirror === "left" ? "Nhìn gần gương trái" : "Nhìn gần gương phải và gương cầu lồi", "info");
+      }
+      setMiss((m) => ({ id: (m?.id ?? 0) + 1, x: t.x, y: t.y }));
+      say("Chỗ này không có ai.", "warn");
+    },
+    [tapEnabled, sc.actors, say, active, preset],
+  );
+
+  // Phím tắt máy tính: mũi tên nhìn quanh, + − phóng to / thu nhỏ
+  useEffect(() => {
+    if (mode !== "3d" || view !== "cab") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const tg = e.target as HTMLElement | null;
+      if (tg && (tg.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(tg.tagName))) return;
+      const pan: Record<string, [number, number]> = { ArrowLeft: [-PAN_STEP, 0], ArrowRight: [PAN_STEP, 0], ArrowUp: [0, PAN_STEP], ArrowDown: [0, -PAN_STEP] };
+      if (pan[e.key]) {
+        e.preventDefault();
+        cmd({ kind: "pan", yaw: pan[e.key][0], pitch: pan[e.key][1] });
+        onUserLook();
+      } else if (e.key === "+" || e.key === "=" || e.key === "-" || e.key === "_") {
+        e.preventDefault();
+        cmd({ kind: "zoom", factor: e.key === "+" || e.key === "=" ? ZOOM_IN : 1 / ZOOM_IN });
+        onUserLook();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mode, view, cmd, onUserLook]);
+
+  function pressGo() {
+    if (go(runRef.current)) {
+      setPhase("drive");
+      setCheckUntil(0);
+    }
+  }
+  function checkBehind() {
+    setChecked(true);
+    setCheckUntil(performance.now() + 3200);
+  }
+  function replay() {
+    const f = finalRun.current;
+    if (!f) return;
+    replayGo.current = f.goStep;
+    runRef.current = createRun(sc);
+    setReplaying(true);
+  }
+  function exit() {
+    if (window.confirm("Thoát màn chơi? Lượt này sẽ không được tính điểm.")) onExit();
+  }
+
+  const run = runRef.current;
+  const light = lightAt(sc.light, run.t);
+  const showCheck = checkUntil > performance.now();
+  const can = canGo(run);
+  const lookPhase = phase !== "reveal";
+
+  // ---- Xem lại: hộp camera, vùng không thể thấy lúc đứng chờ, nhãn -------------------------------------------------
+  const startTruck = useMemo(() => truckAt(sc, 0), [sc]);
+  const blind = useMemo(() => (phase === "reveal" ? blindCells({ pose: poseOf(startTruck) } as PreparedRound) : null), [phase, startTruck]);
+  const box = useMemo(() => {
+    const f = finalRun.current;
+    // Khung quanh xe lớn (lúc chờ + lúc dừng) và đoạn đường đi của người đi đường gần xe (≤ 12 m) – vệt xa hơn vẽ ra ngoài khung
+    const truckPts: Vec2[] = [...truckCorners(startTruck), ...(f ? truckCorners(f.truck) : [])];
+    const near = (p: Vec2) => truckPts.some((q) => Math.hypot(p.x - q.x, p.y - q.y) <= 12);
+    const pts: Vec2[] = [...truckPts];
+    if (phase === "reveal") for (const a of sc.actors) pts.push(...trails.current[a.id].filter(near));
+    return boxOf(pts, 3);
+    // Hộp camera chỉ tính lại khi đổi giai đoạn
+  }, [phase, sc, startTruck]);
+  const box2d = useMemo(() => boxOf([...truckCorners(startTruck), ...truckCorners(truckAt(sc, sc.move.length))], 7), [sc, startTruck]);
+  const hitId = (finalRun.current ?? run).hit?.id ?? null;
+  const labels = useMemo<Record<string, ActorLabel> | null>(() => {
+    if (!result) return null;
+    const out: Record<string, ActorLabel> = {};
+    sc.actors.forEach((a, i) => {
+      const st = result.spotted[a.id] ? "found" : result.seen[a.id] ? "missed" : "hidden";
+      out[a.id] = {
+        n: i + 1,
+        variant: st === "found" ? "safe" : st === "missed" ? "selected" : "danger",
+        tag: a.id === hitId ? { text: "Va chạm", tone: "danger" } : st === "hidden" ? { text: "Không thể thấy", tone: "danger" } : undefined,
+      };
+    });
+    return out;
+  }, [result, sc.actors, hitId]);
+
+  const spottedSet = useMemo(() => new Set(Object.keys(spotted)), [spotted]);
+  const sheetCls = lookPhase ? "max-h-[34%]" : "max-h-[46%]";
+  const sceneArea = lookPhase ? "bottom-[34%]" : "bottom-[46%]";
+  const isLast = index === total - 1;
+  const goHint = sc.requireGreen && light.state !== "green" ? "Chờ đèn xanh" : null;
+
+  const plan2d = (
+    <div className={`absolute inset-x-0 top-16 ${sceneArea} flex items-center justify-center p-3 md:bottom-4 md:right-[432px]`}>
+      <TopDown2D run={run} sc={sc} box={phase === "reveal" ? box : box2d} className="h-full max-h-full w-full max-w-full rounded-2xl" />
+    </div>
+  );
+
+  return (
+    <div className="fixed inset-0 overflow-hidden bg-[#E3F0F8] text-ink">
+      {mode === "3d" ? (
+        <SafeCanvas
+          className="absolute inset-0"
+          label={`Cảnh 3D: ngồi ghế tài xế xe tải – ${sc.title}`}
+          frameloop="always"
+          onError={() => setMode("2d")}
+          fallback={plan2d}
+        >
+          <DynScene
+            runRef={runRef}
+            sc={sc}
+            view={view}
+            sheet={lookPhase ? SHEET_LOOK : SHEET_REVEAL}
+            command={command}
+            tapEnabled={tapEnabled}
+            onTap={onTap}
+            onUserLook={onUserLook}
+            spotted={spottedSet}
+            labels={labels}
+            trails={phase === "reveal" ? trails.current : null}
+            blind={blind}
+            blindHeading={poseOf(startTruck).h}
+            box={box}
+            hitId={phase === "reveal" ? hitId : null}
+            reducedMotion={reduced}
+            touch={touch}
+          />
+        </SafeCanvas>
+      ) : (
+        plan2d
+      )}
+
+      {miss && (
+        <span
+          key={miss.id}
+          aria-hidden
+          className="pointer-events-none absolute z-10 inline-flex size-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-danger-ink/85 text-white"
+          style={{ left: miss.x, top: miss.y }}
+        >
+          <X className="size-5" />
+        </span>
+      )}
+
+      {/* Xuống xe kiểm tra phía sau: sơ đồ quanh xe (đang diễn ra) trong 3 giây */}
+      {showCheck && (
+        <div className={`absolute inset-x-0 top-16 z-20 ${sceneArea} flex items-center justify-center bg-ink/40 p-3 md:bottom-4 md:right-[432px]`}>
+          <div className="w-full max-w-md rounded-3xl bg-white p-3 shadow-xl">
+            <p className="flex items-center gap-2 px-1 pb-2 font-extrabold">
+              <Footprints className="size-5" aria-hidden /> Bạn xuống xe nhìn quanh phía sau…
+            </p>
+            <TopDown2D run={run} sc={sc} box={boxOf(truckCorners(run.truck), 6)} className="mx-auto block h-[min(44vh,26rem)] w-full rounded-2xl" />
+            <p className="px-1 pt-2 text-sm text-muted">Nhìn từ trên xuống · đầu xe hướng lên trên · chấm tròn: người đi bộ.</p>
+          </div>
+        </div>
+      )}
+
+      {mode === "3d" && (
+        <div className={`pointer-events-none absolute inset-x-0 top-16 ${sceneArea} md:bottom-0 md:right-[432px]`}>
+          {view === "cab" && (
+            <>
+              <div role="group" aria-label="Nhìn về phía" className="pointer-events-auto absolute inset-x-3 top-3 flex justify-center gap-1.5">
+                {PRESETS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={active === p.id}
+                    onClick={() => preset(p.id)}
+                    className={`inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-bold shadow-md ring-1 ring-ink/10 ${
+                      active === p.id ? "bg-ink text-white" : "bg-white/95 text-ink hover:bg-cream"
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+              {toast && (
+                <p
+                  key={toast.id}
+                  role="status"
+                  className={`absolute inset-x-3 top-[3.75rem] mx-auto w-fit max-w-[calc(100%-1.5rem)] rounded-2xl px-4 py-2 text-center text-sm font-bold shadow-md md:text-base ${
+                    toast.tone === "safe" ? "bg-safe-ink text-white" : toast.tone === "warn" ? "bg-ink text-white" : "bg-white text-ink"
+                  }`}
+                >
+                  {toast.text}
+                </p>
+              )}
+              {!looked && lookPhase && (
+                <p className="absolute bottom-3 left-3 max-w-[calc(100%-5.5rem)] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm">
+                  {touch
+                    ? "Vuốt để nhìn quanh · chụm 2 ngón để phóng to · chạm vào người bạn thấy (cả trong gương)"
+                    : "Kéo chuột để nhìn quanh · lăn chuột để phóng to · bấm vào người bạn thấy (cả trong gương) · phím ← → ↑ ↓ + −"}
+                </p>
+              )}
+              <div className="pointer-events-auto absolute bottom-3 right-3 flex flex-col gap-2">
+                <button type="button" aria-label="Phóng to" onClick={() => cmd({ kind: "zoom", factor: ZOOM_IN })} className={VIEW_BTN}>
+                  <ZoomIn className="size-5" aria-hidden />
+                </button>
+                <button type="button" aria-label="Thu nhỏ" onClick={() => cmd({ kind: "zoom", factor: 1 / ZOOM_IN })} className={VIEW_BTN}>
+                  <ZoomOut className="size-5" aria-hidden />
+                </button>
+              </div>
+            </>
+          )}
+          {view === "top" && !looked && (
+            <p className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm">
+              Ô đỏ: chỗ tài xế không thể thấy lúc xe đứng chờ · {touch ? "vuốt để xoay, chụm 2 ngón để lại gần" : "kéo chuột để xoay, lăn chuột để lại gần"}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Thanh trên cùng */}
+      <header className="absolute inset-x-0 top-0 flex h-16 items-center gap-2 bg-gradient-to-b from-white/95 to-white/70 px-2 backdrop-blur md:px-4">
+        <button
+          type="button"
+          onClick={exit}
+          aria-label="Thoát màn chơi"
+          className="inline-flex size-11 items-center justify-center rounded-full hover:bg-ink/10"
+        >
+          <X className="size-6" aria-hidden />
+        </button>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-bold text-muted">{partLabel}</p>
+          <ol className="mt-1 flex gap-1.5" aria-label="Tiến độ các tình huống">
+            {Array.from({ length: total }, (_, i) => (
+              <li key={i} className={`h-2 w-8 rounded-full ${i < index ? "bg-safe" : i === index ? "bg-primary" : "bg-line"}`}>
+                <span className="sr-only">
+                  Tình huống {i + 1}: {i < index ? "đã chơi" : i === index ? "đang chơi" : "chưa chơi"}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+        {sc.light && lookPhase && (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-sm font-extrabold tabular-nums text-white" aria-live="off">
+            <span className={`size-3 rounded-full ${LIGHT_DOT[light.state]}`} aria-hidden />
+            {Math.ceil(light.remain)}
+            <span className="sr-only">
+              {LIGHT_TEXT[light.state]} còn {Math.ceil(light.remain)} giây
+            </span>
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={() => setMode(mode === "3d" ? "2d" : "3d")}
+          disabled={mode === "2d" && !hasWebGL()}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 border-ink bg-white px-3 text-sm font-bold disabled:opacity-40"
+          aria-label={mode === "3d" ? "Chuyển sang bản 2D nhẹ hơn" : "Chuyển sang bản 3D"}
+        >
+          {mode === "3d" ? <Monitor className="size-4" aria-hidden /> : <Box className="size-4" aria-hidden />}
+          {mode === "3d" ? "2D" : "3D"}
+        </button>
+      </header>
+
+      {/* Bảng điều khiển */}
+      <section
+        className={`absolute inset-x-0 bottom-0 ${sheetCls} overflow-y-auto rounded-t-[28px] bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgb(31_42_68/0.18)] md:inset-x-auto md:bottom-4 md:right-4 md:top-20 md:max-h-none md:w-[400px] md:rounded-[28px] md:p-6`}
+        aria-live="polite"
+      >
+        <p className="text-sm font-bold text-muted">
+          Tình huống {index + 1}/{total} · Ít xe · {sc.title}
+        </p>
+
+        {lookPhase && (
+          <>
+            <p className="mt-1 text-[15px] font-bold leading-snug md:text-[17px]">
+              {mode === "3d" ? sc.prompt : "Bản 2D: sơ đồ từ trên cao (không chạm tìm người được). Tự quyết định lúc nào cho xe đi."}
+            </p>
+            {sc.light && (
+              <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-cream px-3 py-1 text-sm font-bold">
+                <span className={`size-3 rounded-full ${LIGHT_DOT[light.state]}`} aria-hidden /> {LIGHT_TEXT[light.state]} · còn {Math.ceil(light.remain)} giây
+              </p>
+            )}
+            {mode === "3d" && (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Người đi đường bạn đã thấy">
+                <span className="text-sm font-bold">
+                  <Eye className="mr-1 inline size-4 align-[-3px]" aria-hidden />
+                  Đã thấy {Object.keys(spotted).length} người
+                </span>
+                {Object.entries(spotted).map(([id, via]) => (
+                  <span key={id} className="inline-flex items-center gap-1 rounded-full bg-safe-soft px-2 py-0.5 text-xs font-bold text-safe-ink">
+                    <Check className="size-3.5" aria-hidden /> {CHIP[via]}
+                  </span>
+                ))}
+              </div>
+            )}
+            {phase === "watch" ? (
+              <div className="sticky -bottom-4 -mx-4 mt-3 grid gap-2 bg-white px-4 pb-1 pt-2 md:static md:mx-0 md:p-0">
+                {sc.checkBehind && (
+                  <Button variant="secondary" className="w-full" onClick={checkBehind} disabled={showCheck}>
+                    <Footprints className="size-5" aria-hidden /> {checked ? "Xuống xe kiểm tra lại" : "Xuống xe kiểm tra phía sau"}
+                  </Button>
+                )}
+                <Button className="w-full" size="lg" onClick={pressGo} disabled={!can}>
+                  <ArrowRight className="size-5" aria-hidden /> {goHint ?? sc.goLabel}
+                </Button>
+              </div>
+            ) : (
+              <p className="mt-3 rounded-2xl bg-primary-soft p-3 font-bold">Xe đang {sc.move.kind === "reverse" ? "lùi" : "rẽ"}… tiếp tục theo dõi gương.</p>
+            )}
+          </>
+        )}
+
+        {phase === "reveal" && result && <Reveal sc={sc} result={result} hitId={hitId} replaying={replaying} onReplay={replay} />}
+        {phase === "reveal" && result && (
+          <div className="mt-3 flex flex-col gap-3">
+            {mode === "3d" && (
+              <div role="group" aria-label="Cách xem" className="flex w-fit gap-1 rounded-full bg-cream p-1">
+                <button type="button" aria-pressed={view === "top"} onClick={() => setView("top")} className={viewTab(view === "top")}>
+                  <MapIcon className="size-4" aria-hidden /> Từ trên cao
+                </button>
+                <button type="button" aria-pressed={view === "cab"} onClick={() => setView("cab")} className={viewTab(view === "cab")}>
+                  <Armchair className="size-4" aria-hidden /> Ghế tài xế
+                </button>
+              </div>
+            )}
+            <div className="sticky -bottom-4 -mx-4 grid gap-2 bg-white px-4 pb-1 pt-2 sm:grid-cols-2 md:static md:mx-0 md:p-0">
+              <Button variant="secondary" onClick={replay} disabled={replaying}>
+                <RotateCcw className="size-5" aria-hidden /> {replaying ? "Đang xem lại…" : "Xem lại"}
+              </Button>
+              <Button onClick={() => onDone(result)}>
+                {isLast ? "Xem kết quả" : "Tình huống tiếp"} <ArrowRight className="size-5" aria-hidden />
+              </Button>
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function Reveal({ sc, result, hitId }: { sc: ScenarioInfo; result: DynResult; hitId: string | null; replaying: boolean; onReplay: () => void }) {
+  const hit = sc.actors.find((a) => a.id === hitId);
+  const banner =
+    result.outcome === "hit"
+      ? {
+          cls: "bg-danger-soft text-danger-ink",
+          Icon: TriangleAlert,
+          title: `Va chạm! Xe đã chạm vào ${hit?.label.toLowerCase() ?? "người đi đường"}.`,
+          sub: "Người đó đang ở chỗ tài xế không thể thấy.",
+        }
+      : result.outcome === "near"
+        ? { cls: "bg-primary-soft text-ink", Icon: TriangleAlert, title: "Suýt va chạm!", sub: "Thân xe đi sượt qua người đi đường chưa tới 1 m." }
+        : result.outcome === "safe"
+          ? { cls: "bg-safe-soft text-safe-ink", Icon: ShieldCheck, title: "An toàn – bạn cho xe đi đúng lúc.", sub: "Bạn đã chờ người đi đường đi qua hết." }
+          : {
+              cls: "bg-cream text-ink",
+              Icon: Lightbulb,
+              title: "Bạn chờ quá lâu.",
+              sub: sc.requireGreen ? "Đèn đã hết xanh mà xe vẫn đứng yên." : "Hết thời gian mà xe chưa đi.",
+            };
+  const pts = dynScore(sc, result);
+  const max = dynMax(sc, result);
+  return (
+    <div className="mt-2 flex flex-col gap-3">
+      <div className={`flex items-center gap-3 rounded-2xl p-3 ${banner.cls}`}>
+        <banner.Icon className="size-8 shrink-0" aria-hidden />
+        <div>
+          <p className="text-lg font-extrabold leading-tight">{banner.title}</p>
+          <p className="text-sm font-bold text-ink">
+            {banner.sub} · {pts}/{max} điểm
+          </p>
+        </div>
+      </div>
+      <ol className="grid gap-1.5" aria-label="Từng người đi đường">
+        {sc.actors.map((a, i) => {
+          const via = result.spotted[a.id];
+          const best = result.seen[a.id];
+          const text = via
+            ? `${a.label}: bạn đã thấy ${CHANNEL_TEXT[via]}.`
+            : best
+              ? `${a.label}: bỏ sót – lúc bạn theo dõi, người này hiện ${CHANNEL_TEXT[best]}.`
+              : `${a.label}: suốt lúc chờ, tài xế không thể thấy. ${sc.why[a.id] ?? ""}`;
+          return (
+            <li key={a.id} className="flex items-start gap-2 text-[15px] leading-snug">
+              <span
+                className={`mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
+                  via ? "bg-safe-ink text-white" : best ? "bg-primary text-ink" : "bg-danger-ink text-white"
+                }`}
+              >
+                {i + 1}
+              </span>
+              <span>
+                {text}
+                {via || best ? ` ${sc.why[a.id] ?? ""}` : ""}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      {sc.checkBehind && result.went && (
+        <p className={`rounded-2xl p-3 text-sm font-bold ${result.checked ? "bg-safe-soft text-safe-ink" : "bg-danger-soft text-danger-ink"}`}>
+          {result.checked
+            ? "Bạn đã xuống xe kiểm tra phía sau trước khi lùi. +5"
+            : "Bạn lùi mà chưa xuống xe kiểm tra phía sau – gương không thấy được ngay sau đuôi xe."}
+        </p>
+      )}
+      <p className="flex gap-2 rounded-2xl bg-primary-soft p-3 font-bold">
+        <Lightbulb className="size-5 shrink-0" aria-hidden /> {sc.takeaway}
+      </p>
+      <div>
+        <p className="text-sm font-bold">Căn cứ luật</p>
+        {sc.laws.map((k) => (
+          <LawQuote key={k} k={k} />
+        ))}
+        <p className="mt-1 text-sm text-muted">
+          <strong>Kỹ năng an toàn (lời khuyên, không phải câu chữ của luật):</strong> {sc.advice}
+        </p>
+      </div>
+    </div>
+  );
+}

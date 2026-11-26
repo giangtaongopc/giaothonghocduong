@@ -318,7 +318,7 @@ const BADGE: Record<Exclude<BikeStatus, null>, BadgeVariant> = { found: "safe", 
 // Điều khiển nhìn quanh trong cabin: kéo, chụm hai ngón, lăn chuột; chạm
 // ---------------------------------------------------------------------------
 
-function CabinInput({
+export function CabinInput({
   goal,
   aspect,
   visible,

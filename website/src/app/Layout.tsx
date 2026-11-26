@@ -14,6 +14,7 @@ import {
   LogIn,
   Grid2x2,
   HardHat,
+  Layers,
   Merge,
   Newspaper,
   Puzzle,
@@ -59,6 +60,7 @@ function useNav(): NavEntry[] {
         { to: "/kien-thuc", label: "Bài học cơ bản", icon: BookOpen },
         { to: "/chuyen-de/diem-mu", label: "Điểm mù xe lớn", icon: EyeOff },
         { to: "/choi", label: "Góc nhìn tài xế", icon: Truck },
+        { to: "/goc-nhin-da-tinh-huong", label: "Góc nhìn đa tình huống", icon: Layers },
         { to: "/chuyen-de/nhan-biet-xe", label: "Nhận biết các loại xe", icon: CarFront },
         { to: "/chuyen-de/cau-tao-xe", label: "Cấu tạo xe (bóc tách 3D)", icon: Bike },
         { to: "/chuyen-de/kiem-tra-xe", label: "Kiểm tra xe trước khi đi", icon: Wrench },
@@ -187,7 +189,7 @@ function AccountButton() {
 }
 
 export function Layout() {
-  // Màn chơi toàn màn hình: /choi/<màn> và các vai của chế độ lái (/choi/lai-xe/xe-may…);
+  // Màn chơi toàn màn hình: /choi/<màn>, /goc-nhin-da-tinh-huong và các vai của chế độ lái (/choi/lai-xe/xe-may…);
   // trang chọn vai /choi/lai-xe và trang demo /choi/lai-xe/demo vẫn có thanh menu
   const level = useMatch("/choi/:levelId");
   const drive = useMatch("/choi/lai-xe/:role");
@@ -196,6 +198,7 @@ export function Layout() {
   const saRoomHost = useMatch("/sa-hinh-a1/phong/:id/giam-khao");
   const saRoomPlayer = useMatch("/sa-hinh-a1/p/:id");
   const situation = useMatch("/tinh-huong/:id");
+  const multiView = useMatch("/goc-nhin-da-tinh-huong");
   const inGame =
     (level !== null && level.params.levelId !== "lai-xe") ||
     (drive !== null && drive.params.role !== "demo") ||
@@ -203,7 +206,8 @@ export function Layout() {
     saExam !== null ||
     saRoomHost !== null ||
     saRoomPlayer !== null ||
-    situation !== null;
+    situation !== null ||
+    multiView !== null;
   const { pathname, search } = useLocation();
 
   const { user, profile, account, lockedNotice, dismissLockedNotice } = useAuth();
