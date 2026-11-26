@@ -30,7 +30,7 @@ export function FeedCard({ c }: { c: Card }) {
         {c.kind === "album" ? (
           <AlbumMosaic c={c} />
         ) : c.image ? (
-          <BlurImg m={c.image} sizes={SIZES} className="aspect-[16/9] w-full" alt="" />
+          <BlurImg m={c.image} sizes={SIZES} className="aspect-[16/9] w-full" imgClassName="object-contain" alt="" />
         ) : (
           <span className={`grid aspect-[16/9] place-items-center ${c.kind === "video" ? "bg-ink" : "bg-cream"}`}>
             <k.icon className={`size-12 ${c.kind === "video" ? "text-white/40" : "text-line"}`} aria-hidden />

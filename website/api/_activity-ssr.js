@@ -168,7 +168,7 @@ export function postPage(p, supabaseUrl) {
   const path = postPath(p);
   const title = `${p.seo_title ?? p.title} | ${BRAND}`;
   const description = cut(p.seo_description ?? p.summary ?? `${p.title} – Hoạt động của ${BRAND}.`, 170);
-  const pick = [p.share_image_id, p.cover_id, p.thumb_id].map((id) => id && p.media?.[id]).find(Boolean) ?? Object.values(p.media ?? {})[0];
+  const pick = [p.share_image_id, p.thumb_id, p.cover_id].map((id) => id && p.media?.[id]).find(Boolean) ?? Object.values(p.media ?? {})[0];
   const image = shareImage(supabaseUrl, pick);
   const isVideo = p.format === "video";
   const jsonLd = isVideo

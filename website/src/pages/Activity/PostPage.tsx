@@ -51,8 +51,10 @@ export default function PostPage({ video }: { video?: boolean }) {
   // đường dẫn đúng loại (bài Video ở /video/…, bài viết ở /bai-viet/…)
   if ((p.format === "video") !== !!video) return <Navigate to={postPath(p)} replace />;
 
-  // ảnh đầu bài: ảnh bìa, chưa có thì dùng ảnh đại diện (như WordPress)
-  const cover = (p.cover_id && p.media[p.cover_id]) || (p.thumb_id ? p.media[p.thumb_id] : undefined);
+  // ảnh đầu bài = ảnh đại diện (như WordPress: một ảnh dùng cho thẻ bài và đầu bài); bài cũ chưa có thì lấy ảnh bìa cũ
+  const cover = (p.thumb_id && p.media[p.thumb_id]) || (p.cover_id ? p.media[p.cover_id] : undefined);
+  // hiện trọn ảnh theo tỉ lệ thật; ảnh dọc giới hạn 4:5 cho khỏi quá dài (phần thừa là lớp mờ của ảnh)
+  const coverRatio = cover?.width && cover.height ? Math.max(cover.width / cover.height, 0.8) : 16 / 10;
   const isVideo = p.format === "video";
   return (
     <>
@@ -97,18 +99,18 @@ export default function PostPage({ video }: { video?: boolean }) {
             </p>
           </Container>
         </header>
-        {cover && !isVideo && (
-          <Container className="-mt-1">
-            <figure>
-              <BlurImg m={cover} sizes="(min-width: 1152px) 1120px, 100vw" className="aspect-[16/7] w-full rounded-b-3xl" eager />
-              <figcaption className="px-1 pt-1 text-right">
-                <Credit m={cover} />
-              </figcaption>
-            </figure>
-          </Container>
-        )}
         <Container className="mt-6">
           <div className="mx-auto max-w-3xl">
+            {cover && !isVideo && (
+              <figure className="mb-6">
+                <div style={{ aspectRatio: coverRatio }} className="w-full overflow-hidden rounded-2xl">
+                  <BlurImg m={cover} sizes="(min-width: 800px) 768px, 100vw" className="size-full" imgClassName="object-contain" eager />
+                </div>
+                <figcaption className="px-1 pt-1 text-right">
+                  <Credit m={cover} />
+                </figcaption>
+              </figure>
+            )}
             <DocView blocks={p.blocks} media={p.media} extra={{ slug: p.slug, albums: p.albums, quizzes: p.quizzes }} />
             {p.tags.length > 0 && (
               <p className="mt-8 flex flex-wrap gap-2">

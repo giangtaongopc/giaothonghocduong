@@ -1,24 +1,48 @@
 // Thẻ kiểu blog (WordPress) cho trang /hoat-dong: bài nổi bật cỡ lớn + dòng bài (ảnh trái, chữ phải) + thẻ nhỏ ở cột phải.
 // Vẫn giữ nhãn loại (Album / Bài viết / Video / Học sinh gửi) để nhìn là phân biệt được.
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router";
 import { ArrowRight, Clock, Images, MapPin, Play, School } from "lucide-react";
 import { BlurImg } from "./BlurImg";
+import { publicUrl } from "../mediaUrl";
 import { KIND, KindChip } from "./kinds";
 import { cardHref, duration, viDate, type FeedCard } from "../publicApi";
 
-function Thumb({ c, sizes, className, eager }: { c: FeedCard; sizes: string; className: string; eager?: boolean }) {
+// Thẻ lớn hiện trọn ảnh (object-contain) – phần trống là lớp mờ của chính ảnh đó; thẻ nhỏ vuông vẫn cắt cho gọn.
+function Thumb({
+  c,
+  sizes,
+  className,
+  eager,
+  crop,
+  style,
+}: {
+  c: FeedCard;
+  sizes: string;
+  className: string;
+  eager?: boolean;
+  crop?: boolean;
+  style?: CSSProperties;
+}) {
   const k = KIND[c.kind];
   return (
-    <span className={`relative block overflow-hidden ${className}`}>
+    <span className={`relative block overflow-hidden bg-cream ${className}`} style={style}>
+      {/* nền = chính ảnh đó phóng to + làm mờ, để phần trống quanh ảnh hiện trọn không bị loang màu */}
+      {c.image && !crop && (c.image.keys.sm ?? c.image.keys.md) && (
+        <span
+          aria-hidden
+          className="absolute inset-0 scale-125 bg-cover bg-center blur-2xl"
+          style={{ backgroundImage: `url(${publicUrl((c.image.keys.sm ?? c.image.keys.md)!)})` }}
+        />
+      )}
       {c.image ? (
         <BlurImg
           m={c.image}
           sizes={sizes}
-          className="size-full"
+          className={`size-full ${crop ? "" : "bg-transparent! bg-none!"}`}
           alt=""
           eager={eager}
-          imgClassName="object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
+          imgClassName={`${crop ? "object-cover" : "object-contain"} transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none`}
         />
       ) : (
         <span className={`grid size-full place-items-center ${c.kind === "video" ? "bg-ink" : "bg-cream"}`}>
@@ -84,14 +108,15 @@ function Wrap({ c, className, children }: { c: FeedCard; className: string; chil
 
 const readMore = (c: FeedCard) => (c.kind === "album" ? "Xem album" : c.kind === "video" ? "Xem video" : "Đọc tiếp");
 
-/** Bài nổi bật: ảnh lớn + tiêu đề lớn (bài mới nhất). */
+/** Bài nổi bật (bài mới nhất) kiểu WordPress: ảnh đại diện trọn khung theo tỉ lệ thật ở trên, chữ ở dưới. */
 export function FeaturedCard({ c }: { c: FeedCard }) {
+  // ảnh ngang giữ đúng tỉ lệ; ảnh dọc/vuông giới hạn 5:4 cho thẻ khỏi quá cao (phần thừa là nền mờ của ảnh)
+  const w = c.image?.width,
+    h = c.image?.height;
+  const ratio = w && h ? Math.min(Math.max(w / h, 1.25), 2) : 16 / 10;
   return (
-    <Wrap
-      c={c}
-      className="group grid overflow-hidden rounded-3xl border border-line bg-white shadow-sm transition-shadow hover:shadow-md md:grid-cols-[1.35fr_1fr]"
-    >
-      <Thumb c={c} sizes="(min-width: 1024px) 520px, 100vw" className="aspect-[16/10] w-full md:aspect-auto md:min-h-80" eager />
+    <Wrap c={c} className="group grid overflow-hidden rounded-3xl border border-line bg-white shadow-sm transition-shadow hover:shadow-md">
+      <Thumb c={c} sizes="(min-width: 1024px) 760px, 100vw" className="w-full" style={{ aspectRatio: ratio }} eager />
       <span className="grid content-center gap-3 p-5 md:p-7">
         <span className="flex flex-wrap items-center gap-2">
           <KindChip kind={c.kind} />
@@ -140,7 +165,7 @@ export function BlogRow({ c }: { c: FeedCard }) {
 export function MiniRow({ c }: { c: FeedCard }) {
   return (
     <Wrap c={c} className="group grid grid-cols-[88px_minmax(0,1fr)] items-center gap-3 rounded-2xl p-1.5 hover:bg-cream">
-      <Thumb c={c} sizes="88px" className="aspect-square w-full rounded-xl" />
+      <Thumb c={c} sizes="88px" className="aspect-square w-full rounded-xl" crop />
       <span className="grid gap-0.5">
         <span className="line-clamp-2 font-bold leading-snug text-ink group-hover:underline">{c.title}</span>
         <span className="text-sm text-muted">{viDate(c.published_at)}</span>
@@ -151,10 +176,8 @@ export function MiniRow({ c }: { c: FeedCard }) {
 
 export function RowSkeleton({ big }: { big?: boolean }) {
   return (
-    <div className={`grid overflow-hidden rounded-3xl border border-line bg-white ${big ? "md:grid-cols-[1.35fr_1fr]" : "sm:grid-cols-[2fr_3fr]"}`} aria-hidden>
-      <div
-        className={`animate-pulse bg-cream motion-reduce:animate-none ${big ? "aspect-[16/10] md:aspect-auto md:min-h-80" : "aspect-[16/10] sm:aspect-auto sm:min-h-48"}`}
-      />
+    <div className={`grid overflow-hidden rounded-3xl border border-line bg-white ${big ? "" : "sm:grid-cols-[2fr_3fr]"}`} aria-hidden>
+      <div className={`animate-pulse bg-cream motion-reduce:animate-none ${big ? "aspect-[4/3]" : "aspect-[16/10] sm:aspect-auto sm:min-h-48"}`} />
       <div className="grid content-start gap-2 p-5">
         <div className="h-5 w-20 rounded-full bg-cream" />
         <div className="h-6 w-4/5 rounded bg-cream" />

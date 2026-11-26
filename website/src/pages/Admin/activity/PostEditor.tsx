@@ -501,19 +501,22 @@ export default function PostEditor() {
 
             <ImageBox
               label="Ảnh đại diện"
-              hint="Hiện trên thẻ bài ở trang Hoạt động (nên chọn ảnh ngang)."
+              hint="Giống WordPress: hiện trên thẻ bài ở trang Hoạt động, ở đầu bài viết và khi chia sẻ Zalo / Facebook (ảnh hiện trọn, không bị cắt)."
               keys={keysOf(form.thumb_id)}
               onPick={() => void pickInto("thumb_id")}
               onClear={() => set("thumb_id", null)}
               ratio="aspect-[4/3]"
             />
-            <ImageBox
-              label="Ảnh bìa"
-              hint="Dải ảnh lớn đầu bài + ảnh chia sẻ Zalo / Facebook (nên chọn ảnh ngang rộng)."
-              keys={keysOf(form.cover_id)}
-              onPick={() => void pickInto("cover_id")}
-              onClear={() => set("cover_id", null)}
-            />
+            {/* bài cũ còn ảnh bìa riêng: chỉ để bỏ đi, không chọn mới nữa */}
+            {form.cover_id && (
+              <ImageBox
+                label="Ảnh bìa (cũ)"
+                hint="Không còn dùng khi bài đã có ảnh đại diện. Bấm Bỏ để xoá."
+                keys={keysOf(form.cover_id)}
+                onPick={() => void pickInto("cover_id")}
+                onClear={() => set("cover_id", null)}
+              />
+            )}
 
             <section className="grid gap-2 rounded-2xl border border-line bg-white p-4 text-sm">
               <p className="font-bold">Bình luận</p>
@@ -611,12 +614,13 @@ export default function PostEditor() {
 }
 
 function Preview({ form, media }: { form: Form; media: Record<string, DocMedia> }) {
-  const cover = form.cover_id ? media[form.cover_id] : undefined;
+  const id = form.thumb_id ?? form.cover_id;
+  const cover = id ? media[id] : undefined;
   return (
     <article className="grid gap-4">
-      {cover && <MediaImg m={cover} className="aspect-[21/9] w-full rounded-2xl object-cover" eager />}
       <h2 className="text-3xl leading-tight md:text-4xl">{form.title || "(Chưa có tiêu đề)"}</h2>
       {form.summary && <p className="text-lg text-muted">{form.summary}</p>}
+      {cover && <MediaImg m={cover} className="w-full rounded-2xl" eager />}
       <DocView blocks={cleanBlocks(form.blocks)} media={media} />
     </article>
   );
