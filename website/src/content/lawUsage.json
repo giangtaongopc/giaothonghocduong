@@ -1,0 +1,798 @@
+{
+ "law36": {
+  "D11_K4_B": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   },
+   {
+    "label": "Hỏi đáp",
+    "to": "/hoi-dap"
+   },
+   {
+    "label": "Khảo sát trước – sau",
+    "to": "/khao-sat"
+   },
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D11_K4_C": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   },
+   {
+    "label": "Hỏi đáp",
+    "to": "/hoi-dap"
+   },
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D11_K5_A": [
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D12_K2": [
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D12_K3_B": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   },
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D17_K1": [
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D17_K2_C": [
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D24_K1": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   },
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D31_K4": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   },
+   {
+    "label": "Hỏi đáp",
+    "to": "/hoi-dap"
+   },
+   {
+    "label": "Khảo sát trước – sau",
+    "to": "/khao-sat"
+   },
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D33_K3_A": [
+   {
+    "label": "Khảo sát trước – sau",
+    "to": "/khao-sat"
+   },
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D9_K5": [
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D11_K2_A": [],
+  "D12_K3_A": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   },
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D12_K3_C": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   },
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D12_K3_H": [
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D15_K4": [],
+  "D19_K2": [
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D30_K2_A": [
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D31_K2": [
+   {
+    "label": "Khảo sát trước – sau",
+    "to": "/khao-sat"
+   },
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D33_K3_B": [
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D10_K1": [
+   {
+    "label": "Chế độ Lái xe",
+    "to": "/choi/lai-xe"
+   },
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D12_K3_D": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   },
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D13_K2": [
+   {
+    "label": "Chế độ Lái xe",
+    "to": "/choi/lai-xe"
+   },
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D22_K3": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   },
+   {
+    "label": "Hỏi đáp",
+    "to": "/hoi-dap"
+   },
+   {
+    "label": "Khảo sát trước – sau",
+    "to": "/khao-sat"
+   },
+   {
+    "label": "Nhường đường – xe nào đi trước",
+    "to": "/nhuong-duong"
+   },
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D12_K3_E": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   },
+   {
+    "label": "Điểm mù xe lớn",
+    "to": "/chuyen-de/diem-mu"
+   },
+   {
+    "label": "Hỏi đáp",
+    "to": "/hoi-dap"
+   },
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D12_K3_I": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   },
+   {
+    "label": "Điểm mù xe lớn",
+    "to": "/chuyen-de/diem-mu"
+   },
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D12_K3_K": [
+   {
+    "label": "Điểm mù xe lớn",
+    "to": "/chuyen-de/diem-mu"
+   },
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D13_K3": [
+   {
+    "label": "Chế độ Lái xe",
+    "to": "/choi/lai-xe"
+   },
+   {
+    "label": "Điểm mù xe lớn",
+    "to": "/chuyen-de/diem-mu"
+   },
+   {
+    "label": "Hỏi đáp",
+    "to": "/hoi-dap"
+   },
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D14_K2": [
+   {
+    "label": "Điểm mù xe lớn",
+    "to": "/chuyen-de/diem-mu"
+   },
+   {
+    "label": "Hỏi đáp",
+    "to": "/hoi-dap"
+   },
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D15_K2": [
+   {
+    "label": "Điểm mù xe lớn",
+    "to": "/chuyen-de/diem-mu"
+   },
+   {
+    "label": "Hỏi đáp",
+    "to": "/hoi-dap"
+   },
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D15_K3": [
+   {
+    "label": "Điểm mù xe lớn",
+    "to": "/chuyen-de/diem-mu"
+   },
+   {
+    "label": "Hỏi đáp",
+    "to": "/hoi-dap"
+   }
+  ],
+  "D16_K1": [
+   {
+    "label": "Điểm mù xe lớn",
+    "to": "/chuyen-de/diem-mu"
+   }
+  ],
+  "D16_K2": [
+   {
+    "label": "Điểm mù xe lớn",
+    "to": "/chuyen-de/diem-mu"
+   }
+  ],
+  "D30_K1_B": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   },
+   {
+    "label": "Điểm mù xe lớn",
+    "to": "/chuyen-de/diem-mu"
+   }
+  ],
+  "D31_K3": [
+   {
+    "label": "Cấu tạo xe (bóc tách 3D)",
+    "to": "/chuyen-de/cau-tao-xe"
+   },
+   {
+    "label": "Điểm mù xe lớn",
+    "to": "/chuyen-de/diem-mu"
+   },
+   {
+    "label": "Hỏi đáp",
+    "to": "/hoi-dap"
+   },
+   {
+    "label": "Khảo sát trước – sau",
+    "to": "/khao-sat"
+   },
+   {
+    "label": "Mũ bảo hiểm",
+    "to": "/chuyen-de/mu-bao-hiem"
+   },
+   {
+    "label": "Nhận biết các loại xe",
+    "to": "/chuyen-de/nhan-biet-xe"
+   }
+  ],
+  "D34_K2_B": [
+   {
+    "label": "Cấu tạo xe (bóc tách 3D)",
+    "to": "/chuyen-de/cau-tao-xe"
+   },
+   {
+    "label": "Chế độ Lái xe",
+    "to": "/choi/lai-xe"
+   },
+   {
+    "label": "Điểm mù xe lớn",
+    "to": "/chuyen-de/diem-mu"
+   },
+   {
+    "label": "Hỏi đáp",
+    "to": "/hoi-dap"
+   },
+   {
+    "label": "Khảo sát trước – sau",
+    "to": "/khao-sat"
+   },
+   {
+    "label": "Mũ bảo hiểm",
+    "to": "/chuyen-de/mu-bao-hiem"
+   },
+   {
+    "label": "Nhận biết các loại xe",
+    "to": "/chuyen-de/nhan-biet-xe"
+   }
+  ],
+  "D46_K1_A": [
+   {
+    "label": "Điểm mù xe lớn",
+    "to": "/chuyen-de/diem-mu"
+   }
+  ],
+  "D51_K3": [
+   {
+    "label": "Điểm mù xe lớn",
+    "to": "/chuyen-de/diem-mu"
+   }
+  ],
+  "D22_K1": [
+   {
+    "label": "Hỏi đáp",
+    "to": "/hoi-dap"
+   },
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D14_K6_C": [
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D14_K6_G": [
+   {
+    "label": "Hỏi đáp",
+    "to": "/hoi-dap"
+   },
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D27_K4": [
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D27_K5": [
+   {
+    "label": "Hỏi đáp",
+    "to": "/hoi-dap"
+   },
+   {
+    "label": "Khảo sát trước – sau",
+    "to": "/khao-sat"
+   },
+   {
+    "label": "Nhận biết các loại xe",
+    "to": "/chuyen-de/nhan-biet-xe"
+   },
+   {
+    "label": "Tình huống 60 giây",
+    "to": "/tinh-huong"
+   }
+  ],
+  "D11_K3": [],
+  "D22_K2": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   },
+   {
+    "label": "Hỏi đáp",
+    "to": "/hoi-dap"
+   },
+   {
+    "label": "Khảo sát trước – sau",
+    "to": "/khao-sat"
+   },
+   {
+    "label": "Nhường đường – xe nào đi trước",
+    "to": "/nhuong-duong"
+   }
+  ],
+  "D27_K2": [
+   {
+    "label": "Hỏi đáp",
+    "to": "/hoi-dap"
+   }
+  ],
+  "D12_K3_DD": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "D12_K3_G": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "D12_K3_M": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "D23_K1": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "D23_K3_A": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "D23_K3_B": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "D24_K2": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "D30_K1_A": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "D30_K1_C": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "D33_K2": [
+   {
+    "label": "Cấu tạo xe (bóc tách 3D)",
+    "to": "/chuyen-de/cau-tao-xe"
+   },
+   {
+    "label": "Khảo sát trước – sau",
+    "to": "/khao-sat"
+   },
+   {
+    "label": "Mũ bảo hiểm",
+    "to": "/chuyen-de/mu-bao-hiem"
+   },
+   {
+    "label": "Nhận biết các loại xe",
+    "to": "/chuyen-de/nhan-biet-xe"
+   }
+  ],
+  "D31_K1": [
+   {
+    "label": "Cấu tạo xe (bóc tách 3D)",
+    "to": "/chuyen-de/cau-tao-xe"
+   },
+   {
+    "label": "Khảo sát trước – sau",
+    "to": "/khao-sat"
+   },
+   {
+    "label": "Nhận biết các loại xe",
+    "to": "/chuyen-de/nhan-biet-xe"
+   }
+  ],
+  "D34_K2_A": [
+   {
+    "label": "Cấu tạo xe (bóc tách 3D)",
+    "to": "/chuyen-de/cau-tao-xe"
+   },
+   {
+    "label": "Chế độ Lái xe",
+    "to": "/choi/lai-xe"
+   },
+   {
+    "label": "Nhận biết các loại xe",
+    "to": "/chuyen-de/nhan-biet-xe"
+   }
+  ],
+  "D35_K1_A": [
+   {
+    "label": "Cấu tạo xe (bóc tách 3D)",
+    "to": "/chuyen-de/cau-tao-xe"
+   },
+   {
+    "label": "Kiểm tra xe trước khi đi",
+    "to": "/chuyen-de/kiem-tra-xe"
+   }
+  ],
+  "D33_K1_C": [
+   {
+    "label": "Cấu tạo xe (bóc tách 3D)",
+    "to": "/chuyen-de/cau-tao-xe"
+   },
+   {
+    "label": "Mũ bảo hiểm",
+    "to": "/chuyen-de/mu-bao-hiem"
+   }
+  ],
+  "D33_K4": [
+   {
+    "label": "Mũ bảo hiểm",
+    "to": "/chuyen-de/mu-bao-hiem"
+   }
+  ],
+  "D32_K3": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "D34_K1_A": [
+   {
+    "label": "Nhận biết các loại xe",
+    "to": "/chuyen-de/nhan-biet-xe"
+   }
+  ],
+  "D34_K1_C": [
+   {
+    "label": "Nhận biết các loại xe",
+    "to": "/chuyen-de/nhan-biet-xe"
+   }
+  ],
+  "D34_K1_E": [
+   {
+    "label": "Cấu tạo xe (bóc tách 3D)",
+    "to": "/chuyen-de/cau-tao-xe"
+   },
+   {
+    "label": "Nhận biết các loại xe",
+    "to": "/chuyen-de/nhan-biet-xe"
+   }
+  ],
+  "D34_K1_G": [
+   {
+    "label": "Cấu tạo xe (bóc tách 3D)",
+    "to": "/chuyen-de/cau-tao-xe"
+   },
+   {
+    "label": "Chế độ Lái xe",
+    "to": "/choi/lai-xe"
+   },
+   {
+    "label": "Khảo sát trước – sau",
+    "to": "/khao-sat"
+   },
+   {
+    "label": "Nhận biết các loại xe",
+    "to": "/chuyen-de/nhan-biet-xe"
+   }
+  ],
+  "D34_K2_C": [
+   {
+    "label": "Nhận biết các loại xe",
+    "to": "/chuyen-de/nhan-biet-xe"
+   }
+  ],
+  "D59_K1_A": [
+   {
+    "label": "Cấu tạo xe (bóc tách 3D)",
+    "to": "/chuyen-de/cau-tao-xe"
+   },
+   {
+    "label": "Chế độ Lái xe",
+    "to": "/choi/lai-xe"
+   },
+   {
+    "label": "Khảo sát trước – sau",
+    "to": "/khao-sat"
+   }
+  ],
+  "D59_K1_B": [
+   {
+    "label": "Cấu tạo xe (bóc tách 3D)",
+    "to": "/chuyen-de/cau-tao-xe"
+   },
+   {
+    "label": "Khảo sát trước – sau",
+    "to": "/khao-sat"
+   }
+  ],
+  "D27_K1": [
+   {
+    "label": "Nhận biết các loại xe",
+    "to": "/chuyen-de/nhan-biet-xe"
+   }
+  ],
+  "D27_K3_A": [
+   {
+    "label": "Nhận biết các loại xe",
+    "to": "/chuyen-de/nhan-biet-xe"
+   }
+  ],
+  "D27_K3_B": [
+   {
+    "label": "Nhận biết các loại xe",
+    "to": "/chuyen-de/nhan-biet-xe"
+   }
+  ],
+  "D27_K3_C": []
+ },
+ "other": {
+  "LDB_D8_K1_D": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "LDB_D8_K1_DD": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "LDB_D32_K4": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "LDS_D6_K2": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "LTND_D3_K15": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "LTND_D13_K2": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "LTND_D8_K7": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "LTND_D24_K3_A": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "LTND_D78_K3_D": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "LTND_D79_K2_A": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "LTND_D79_K2_B": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "LTND_D79_K2_C": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "LTND_D79_K2_D": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "LTND_D79_K3": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ],
+  "LTND_D83_K2_C": [
+   {
+    "label": "Con đường đến trường",
+    "to": "/duong-den-truong"
+   }
+  ]
+ }
+}

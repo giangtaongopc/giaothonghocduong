@@ -122,6 +122,7 @@ Tài liệu phương pháp: [vung-mu-phuong-phap.md](vung-mu-phuong-phap.md), [v
 | Văn bản nguồn Điều 27 theo đường dẫn trong script | `website/scripts/gen_dieu27.ts` | `website/src/content/dieu27.ts`; file có đánh dấu không sửa tay |
 | `website/src/quick/priorityData.ts`, tham chiếu Điều 27 | `website/scripts/gen_quick_priority.ts` (`npm run quick:priority`) | Dữ liệu SQL 045, có test đối chiếu |
 | `website/src/game/vision/specs.ts` và các đầu vào vision liên quan | Các script `website/scripts/vision_*.ts`; lệnh `vision:*` trong package | Bản đồ vùng mù, calibration, hình và tài liệu: xem từng script, không chạy tất cả chỉ để đổi giao diện |
+| Khóa `LAW36` / `OTHER_LAWS` xuất hiện trong mã nguồn (tình huống, trạm, hỏi đáp…) | `website/scripts/gen_law_usage.mjs` (chạy đầu `npm run build`) | `website/src/content/lawUsage.json` – cột "nơi dùng" ở `/minh-bach` (`src/pages/Transparency.tsx`). Thêm khu vực mới có trích luật → thêm vào `AREAS` của script (script cảnh báo tệp chưa gán). Nguồn văn bản của các phần mới: `src/content/legalSources.ts` |
 | Danh sách trang / nội dung SEO | `website/scripts/prerender.mjs` | HTML trong `website/dist/`; `--sync-vercel` cập nhật rewrite trong `website/vercel.json` |
 
 Không sửa trực tiếp `node_modules/`, `dist/` hoặc chép tài sản từ `Doc/` vào bản build mà chưa kiểm tra nơi sử dụng. Không coi file nguồn có trong máy là chắc chắn đã được Git theo dõi.
