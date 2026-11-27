@@ -5,7 +5,7 @@ import { rectCorners, toWorld } from "../../logic/geometry";
 import { tractorFrame, trailerFrame, TRACTOR_RECT, TRAILER_RECT } from "../../logic/truck";
 import { ROAD_HALF, STOP_LINE } from "../../logic/world";
 import type { ScenarioInfo } from "./scenarios";
-import { ACTOR_SIZE, lightAt, type Run } from "./sim";
+import { ACTOR_SIZE, lightOn, type Run } from "./sim";
 
 const LIGHT_FILL = { red: "#E5383B", yellow: "#FFC20E", green: "#2BA84A", off: "#9AA3B2" } as const;
 
@@ -30,7 +30,9 @@ export function TopDown2D({
   const poly = (corners: { x: number; y: number }[]) => corners.map((c) => pt(c.x, c.y)).join(" ");
   const tf = tractorFrame(run.truck);
   const rf = trailerFrame(run.truck);
-  const light = lightAt(sc.light, run.t).state;
+  const light = lightOn(sc.light, sc.axis, run.t).state;
+  // Cột đèn của hướng xe lớn đang đi (hướng Tây: cột hướng Bắc xoay 90°)
+  const lp = sc.axis === "ew" ? { x: 12.2, y: 8.6 } : { x: 8.6, y: -12.2 };
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className={className} role="img" aria-label={`Sơ đồ từ trên cao: ${sc.title}`}>
       <rect x={0} y={0} width={w} height={h} fill="#D8E6C2" />
@@ -70,10 +72,13 @@ export function TopDown2D({
         ])}
         fill="#F5F5F0"
       />
+      {sc.props?.map((p, i) => (
+        <circle key={i} cx={Number(pt(p.x, p.y).split(",")[0])} cy={Number(pt(p.x, p.y).split(",")[1])} r={0.3} fill="#F28C28" />
+      ))}
       {sc.light && (
         <circle
-          cx={Number(pt(8.6, -12.2).split(",")[0])}
-          cy={Number(pt(8.6, -12.2).split(",")[1])}
+          cx={Number(pt(lp.x, lp.y).split(",")[0])}
+          cy={Number(pt(lp.x, lp.y).split(",")[1])}
           r={0.8}
           fill={LIGHT_FILL[light]}
           stroke="#1F2A44"

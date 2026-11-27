@@ -236,9 +236,40 @@ export function KidModel({ body, helmet, speed }: { body: string; helmet: string
   );
 }
 
-export function ActorModel({ kind, body, helmet, speed }: { kind: ActorKind; body: string; helmet: string; speed: () => number }) {
-  if (kind === "xe-dap") return <BicycleModel body={body} helmet={helmet} />;
-  if (kind === "xe-dap-dien") return <EBikeModel body={body} helmet={helmet} />;
-  if (kind === "xe-may") return <MotorbikeModel body={body} helmet={helmet} />;
-  return <KidModel body={body} helmet={helmet} speed={speed} />;
+export function ActorModel({ kind, body, helmet, speed, lamp }: { kind: ActorKind; body: string; helmet: string; speed: () => number; lamp?: boolean }) {
+  const model =
+    kind === "xe-dap" ? (
+      <BicycleModel body={body} helmet={helmet} />
+    ) : kind === "xe-dap-dien" ? (
+      <EBikeModel body={body} helmet={helmet} />
+    ) : kind === "xe-may" ? (
+      <MotorbikeModel body={body} helmet={helmet} />
+    ) : (
+      <KidModel body={body} helmet={helmet} speed={speed} />
+    );
+  if (!lamp || kind === "di-bo") return model;
+  return (
+    <>
+      {model}
+      <VehicleLamps />
+    </>
+  );
+}
+
+const LAMP_FRONT = new THREE.MeshBasicMaterial({ color: "#FFF7D6" });
+const LAMP_REAR = new THREE.MeshBasicMaterial({ color: "#FF3B30" });
+
+/** Đèn trước (trắng) + đèn sau (đỏ) của xe hai bánh khi trời tối – vật liệu không chịu ánh sáng nên luôn sáng rõ. */
+function VehicleLamps() {
+  return (
+    <>
+      <mesh position={[0, 0.88, -0.78]} material={LAMP_FRONT}>
+        <sphereGeometry args={[0.075, 12, 8]} />
+      </mesh>
+      <mesh position={[0, 0.72, 0.82]} material={LAMP_REAR}>
+        <sphereGeometry args={[0.055, 10, 8]} />
+      </mesh>
+      <pointLight position={[0, 0.9, -1.4]} color="#FFF3C4" intensity={6} distance={7} decay={2} />
+    </>
+  );
 }

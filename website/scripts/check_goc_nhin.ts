@@ -4,9 +4,21 @@
 //  2. Đèn đỏ: người chấp hành đèn dừng trước vạch, không vượt khi còn đỏ.
 //  3. Người "khuất" lúc đứng chờ thật sự không thể thấy từ ghế lái; người "thấy được" thì thấy (phép tính tầm nhìn chung).
 //  4. Bấm đi ngay khi được phép → va chạm; chờ người đi đường đi qua → an toàn.
+//  5. Mỗi tình huống dùng đúng loại xe lớn (xe buýt, container, xe bồn, xe trộn bê tông, xe giường nằm…).
 import { strict as assert } from "node:assert";
-import { SCENARIOS_IT_XE, RE_PHAI, LUI_XE } from "../src/game/levels/goc-nhin-da-tinh-huong/scenarios";
-import { createRun, lightAt, replayTo, runWithGoAt, stepRun, type Run } from "../src/game/levels/goc-nhin-da-tinh-huong/sim";
+import {
+  SCENARIOS_IT_XE,
+  RE_PHAI,
+  LUI_XE,
+  XE_BUYT,
+  CONTAINER_VAO_CUA,
+  XE_BON_CHUYEN_LAN,
+  CONG_TRUONG,
+  KHOI_HANH,
+  BAN_DEM,
+} from "../src/game/levels/goc-nhin-da-tinh-huong/scenarios";
+import { createRun, lightOn, replayTo, runWithGoAt, stepRun, type Run } from "../src/game/levels/goc-nhin-da-tinh-huong/sim";
+import { ACTIVE } from "../src/game/logic/heavy";
 import { actorSight } from "../src/game/levels/goc-nhin-da-tinh-huong/sight";
 import { poseOf } from "../src/game/levels/ghe-tai-xe/logic";
 
@@ -29,7 +41,7 @@ function runUntil(sc: typeof RE_PHAI, sec: number): Run {
 
 /** Giây đầu tiên đèn xanh. */
 function firstGreen(sc: typeof RE_PHAI): number {
-  for (let t = 0; t < 200; t += 0.05) if (lightAt(sc.light, t).state === "green") return t;
+  for (let t = 0; t < 200; t += 0.05) if (lightOn(sc.light, sc.axis, t).state === "green") return t;
   return -1;
 }
 
@@ -123,6 +135,108 @@ check("chờ em nhỏ về lề rồi lùi (giây 18) → an toàn", () => {
   const r = runWithGoAt(LUI_XE, 18);
   assert.equal(r.outcome, "safe", `kết quả: ${r.outcome} ${r.near.join(",")}`);
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// 6 tình huống GĐ2 – cùng mẫu kiểm tra: loại xe đúng; người "khuất" lúc đó thật sự không thể thấy (người đứng yên: cả khi
+// lệch 15 cm); người "thấy được" thì thấy; đi sớm → va chạm đúng người; chờ → an toàn.
+// ---------------------------------------------------------------------------------------------------------------
+type Sc = typeof RE_PHAI;
+function sightAt(sc: Sc, id: string, t: number, dx = 0, dy = 0) {
+  const r = runUntil(sc, t);
+  const i = sc.actors.findIndex((a) => a.id === id);
+  const a = r.actors[i];
+  return actorSight(sc.actors[i].kind, a.x + dx, a.y + dy, a.theta, poseOf(r.truck)).best;
+}
+const JIGGLE = [
+  [0, 0],
+  [0.15, 0],
+  [-0.15, 0],
+  [0, 0.15],
+  [0, -0.15],
+] as const;
+interface Design {
+  sc: Sc;
+  /** Người khuất và lúc kiểm tra (giây); still = đứng yên (thử lệch 15 cm). */
+  hidden: { id: string; t: number; still?: boolean }[];
+  /** Người thấy được và lúc kiểm tra. */
+  visible: { id: string; t: number }[];
+  /** Bấm đi lúc này (0 = ngay khi được phép) → va chạm người này. */
+  early: { at: number; id: string };
+  /** Bấm đi lúc này → an toàn. */
+  safeAt: number;
+}
+const DESIGNS: Design[] = [
+  {
+    sc: XE_BUYT,
+    hidden: [{ id: "hoc-sinh", t: 20, still: true }],
+    visible: [
+      { id: "hoc-sinh", t: 12 },
+      { id: "xe-may", t: 5 },
+    ],
+    early: { at: 18, id: "hoc-sinh" },
+    safeAt: 26,
+  },
+  { sc: CONTAINER_VAO_CUA, hidden: [], visible: [{ id: "xe-dap-dien", t: 16 }], early: { at: 0, id: "xe-dap-dien" }, safeAt: 21 },
+  { sc: XE_BON_CHUYEN_LAN, hidden: [{ id: "xe-may", t: 13 }], visible: [{ id: "xe-may", t: 5 }], early: { at: 12, id: "xe-may" }, safeAt: 21 },
+  {
+    sc: CONG_TRUONG,
+    hidden: [{ id: "em-nho", t: 17.5 }],
+    visible: [
+      { id: "em-nho", t: 10 },
+      { id: "ban-1", t: 8 },
+    ],
+    early: { at: 0, id: "em-nho" },
+    safeAt: 23,
+  },
+  {
+    sc: KHOI_HANH,
+    hidden: [{ id: "em-nho", t: 16, still: true }],
+    visible: [
+      { id: "em-nho", t: 6 },
+      { id: "xe-dap-dien", t: 12 },
+    ],
+    early: { at: 0, id: "em-nho" },
+    safeAt: 25,
+  },
+  {
+    sc: BAN_DEM,
+    hidden: [],
+    visible: [
+      { id: "xe-dap", t: 16 },
+      { id: "di-bo", t: 20 },
+    ],
+    early: { at: 0, id: "di-bo" },
+    safeAt: 21,
+  },
+];
+for (const d of DESIGNS) {
+  const sc = d.sc;
+  console.log(`\n${sc.title} – chi tiết (${sc.heavy})`);
+  check(`dùng đúng loại xe lớn: ${sc.heavy}`, () => {
+    createRun(sc);
+    assert.equal(ACTIVE.id, sc.heavy);
+  });
+  for (const h of d.hidden)
+    check(`${h.id} lúc ${h.t} s: KHÔNG THỂ thấy${h.still ? " (cả khi lệch 15 cm)" : ""}`, () => {
+      for (const [dx, dy] of h.still ? JIGGLE : JIGGLE.slice(0, 1)) {
+        const b = sightAt(sc, h.id, h.t, dx, dy);
+        assert.equal(b, null, `thấy được qua ${b} (lệch ${dx}, ${dy})`);
+      }
+    });
+  for (const v of d.visible)
+    check(`${v.id} lúc ${v.t} s: thấy được`, () => {
+      assert.ok(sightAt(sc, v.id, v.t), "không thấy");
+    });
+  check(`đi ${d.early.at === 0 ? "ngay khi được phép" : `lúc ${d.early.at} s`} → va chạm ${d.early.id}`, () => {
+    const r = runWithGoAt(sc, d.early.at);
+    assert.equal(r.outcome, "hit", `kết quả: ${r.outcome}`);
+    assert.equal(r.hit?.id, d.early.id);
+  });
+  check(`chờ, đi lúc ${d.safeAt} s → an toàn`, () => {
+    const r = runWithGoAt(sc, d.safeAt);
+    assert.equal(r.outcome, "safe", `kết quả: ${r.outcome} ${r.near.join(",")}`);
+  });
+}
 
 console.log(fails ? `\n${fails} phép thử SAI` : "\nTất cả phép thử đúng");
 process.exit(fails ? 1 : 0);

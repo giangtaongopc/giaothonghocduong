@@ -1,17 +1,18 @@
 // Mô phỏng một tình huống động của màn "Góc nhìn đa tình huống" – TypeScript thuần (không React / three), tái lập được:
 // cùng tình huống + cùng bước bấm "đi" thì ra đúng cùng kết quả (bước thời gian cố định, không ngẫu nhiên) – nên xem
 // lại được y hệt lượt vừa chơi.
-//  - Đèn tín hiệu chạy theo chu kỳ đỏ → xanh → vàng (trục Bắc – Nam; trục Đông – Tây ngược pha như World.tsx).
+//  - Đèn tín hiệu chạy theo chu kỳ đỏ → xanh → vàng (trục Bắc – Nam; trục Đông – Tây ngược pha – crossAt).
 //  - Xe máy, xe đạp, người đi bộ đi theo đường vẽ sẵn: tăng tốc / phanh êm, dừng trước vạch khi đèn đỏ (đèn vàng mà
 //    còn đủ xa để dừng thì cũng dừng), giữ khoảng cách với người đi trước, dừng lại một lúc ở chỗ đã định.
 //  - Người đi đường KHÔNG biết tài xế có thấy mình không: họ không né xe tải – đúng điều bài học muốn nói.
-//  - Xe lớn đứng chờ cho tới khi người chơi bấm "đi", rồi rẽ phải / lùi theo đường đi định sẵn (cùng mô hình xe tải +
+//  - Xe lớn (loại xe theo tình huống) đứng chờ cho tới khi người chơi bấm "đi", rồi rẽ / chuyển làn / đi thẳng / lùi theo đường định sẵn (cùng mô hình xe tải +
 //    rơ-moóc của các màn khác – logic/truck.ts). Thân xe chạm người đi đường → va chạm; sượt qua trong 1 m → suýt va.
 // Thông số tốc độ, thời gian đèn là THÔNG SỐ TRÒ CHƠI cho tình huống dễ quan sát – không trích quy định pháp luật.
 
 import type { LightState } from "../../components/World";
 import { forward, type Pose, type Vec2 } from "../../logic/geometry";
-import { simulate, stateAt, truckFromFront, truckTouches, type Segment, type Simulation, type TruckState } from "../../logic/truck";
+import { setHeavy, type HeavyId } from "../../logic/heavy";
+import { simulate, stateAt, tractorFrame, truckFromFront, truckTouches, type Segment, type Simulation, type TruckState } from "../../logic/truck";
 
 /** Bước mô phỏng cố định (s). */
 export const DT = 1 / 60;
@@ -41,6 +42,27 @@ export function lightAt(c: LightCycle | null, t: number): LightNow {
   if (k < c.red) return { state: "red", remain: c.red - k };
   if (k < c.red + c.green) return { state: "green", remain: c.red + c.green - k };
   return { state: "yellow", remain: period - k };
+}
+
+/** Trục đèn: "ns" = hướng Bắc – Nam (chu kỳ `LightCycle`), "ew" = hướng Đông – Tây (ngược pha). */
+export type Axis = "ns" | "ew";
+
+/**
+ * Đèn hướng Đông – Tây: xanh trong lúc Bắc – Nam đỏ, chuyển vàng `yellow` giây cuối của pha đỏ đó, rồi đỏ suốt lúc
+ * Bắc – Nam xanh / vàng (World.tsx vẽ cột đèn cắt ngang theo đúng màu này qua crossRef).
+ */
+export function crossAt(c: LightCycle | null, t: number): LightNow {
+  if (!c) return { state: "off", remain: 0 };
+  const period = c.red + c.green + c.yellow;
+  const k = (((t + c.offset) % period) + period) % period;
+  const g = c.red - c.yellow;
+  if (k < g) return { state: "green", remain: g - k };
+  if (k < c.red) return { state: "yellow", remain: c.red - k };
+  return { state: "red", remain: period - k + g };
+}
+
+export function lightOn(c: LightCycle | null, axis: Axis | undefined, t: number): LightNow {
+  return axis === "ew" ? crossAt(c, t) : lightAt(c, t);
 }
 
 // ---------------------------------------------------------------------------
@@ -78,6 +100,15 @@ export interface ActorDef {
   dwell?: { s: number; sec: number };
   /** Khi đèn chuyển xanh, chờ thêm chừng này giây mới đi (phản xạ). */
   react?: number;
+  /** Theo đèn hướng nào (mặc định Bắc – Nam). Người đi bộ qua nhánh Đông đi theo đèn Bắc – Nam. */
+  axis?: Axis;
+  /** Ban đêm: có bật đèn xe (xe đạp không đèn = false) – chỉ ảnh hưởng hình vẽ, không đổi phép tính tầm nhìn. */
+  lamp?: boolean;
+  /**
+   * Chạy song song với xe lớn đang chạy (chưa bấm đi): giữ tâm xe ở cách mũi xe lớn chừng này mét theo chiều dọc
+   * (âm = phía sau mũi). Xe lớn dừng hẳn hoặc đã bấm đi thì thôi bám, chạy theo tốc độ v0 như thường.
+   */
+  alongside?: number;
 }
 
 export interface ActorState {
@@ -131,14 +162,18 @@ const GAP_STOP = 1.2;
 // ---------------------------------------------------------------------------
 
 export interface TruckMove {
-  /** Rẽ phải (đi tới theo `path`) hoặc lùi thẳng. */
-  kind: "turn-right" | "reverse";
+  /** Đi tới theo `path` (rẽ, chuyển làn, đi thẳng) hoặc lùi thẳng. */
+  kind: "drive" | "reverse";
+  /** Chữ ngắn khi xe đang chạy: "rẽ", "lùi", "chuyển làn"… */
+  verb: string;
   /** Cản trước + hướng xe lúc đứng chờ. */
   front: Pose;
-  /** Đường đi khi rẽ (trục sau đầu kéo, như các màn khác). */
+  /** Đường đi (trục sau đầu kéo, như các màn khác). */
   path?: readonly Segment[];
-  /** Quãng đường phải đi (m). */
+  /** Quãng đường phải đi sau khi bấm "đi" (m). */
   length: number;
+  /** Xe lớn đang chạy chậm thẳng phía trước lúc bắt đầu (tốc độ v), tự phanh dừng sau quãng stopS nếu chưa bấm đi. */
+  cruise?: { v: number; stopS: number };
   vmax: number;
   accel: number;
 }
@@ -147,11 +182,17 @@ export interface Scenario {
   id: string;
   title: string;
   prompt: string;
+  /** Loại xe lớn của tình huống (kích thước, cabin, gương – logic/heavy.ts). */
+  heavy: HeavyId;
   /** Đèn xi nhan / đèn lùi của xe lớn. */
-  signal: "right" | "reverse";
+  signal: "right" | "left" | "reverse" | "none";
   light: LightCycle | null;
+  /** Xe lớn theo đèn hướng nào (mặc định Bắc – Nam). */
+  axis?: Axis;
   /** Chỉ được đi khi đèn xanh (rẽ ở ngã tư có đèn). */
   requireGreen: boolean;
+  /** Ban đêm: cảnh tối, đèn đường, đèn xe (phép tính tầm nhìn giữ nguyên – chỉ khó nhìn hơn). */
+  night?: boolean;
   actors: readonly ActorDef[];
   move: TruckMove;
   /** Hết chừng này giây mà chưa đi thì tình huống kết thúc ("chờ quá lâu"). Rẽ ở ngã tư: hết đèn xanh là hết lượt. */
@@ -167,6 +208,8 @@ export interface Run {
   actors: ActorState[];
   truckS: number;
   truckV: number;
+  /** Quãng đường xe lớn đã đi lúc bấm "đi" (xe đứng chờ: 0). */
+  goS: number;
   truck: TruckState;
   /** Bước mô phỏng lúc bấm "đi" (null = còn đang chờ). */
   goStep: number | null;
@@ -179,7 +222,7 @@ export interface Run {
   sawGreen: boolean;
 }
 
-const sims = new WeakMap<Scenario, Simulation>();
+const sims = new WeakMap<Scenario, Map<number, Simulation>>();
 const paths = new WeakMap<ActorDef, PathInfo>();
 
 function pathOf(a: ActorDef): PathInfo {
@@ -188,35 +231,52 @@ function pathOf(a: ActorDef): PathInfo {
   return p;
 }
 
-/** Tư thế xe lớn sau khi đã đi quãng đường s. */
-export function truckAt(sc: Scenario, s: number): TruckState {
+/** Tư thế xe lớn sau khi đã đi quãng đường s; goS = quãng đường lúc bấm "đi" (xe đang chạy chậm thẳng tới chỗ đó). */
+export function truckAt(sc: Scenario, s: number, goS = 0): TruckState {
   const m = sc.move;
   if (m.kind === "reverse") {
     const f = forward(m.front.theta);
     return truckFromFront({ x: m.front.x - f.x * s, y: m.front.y - f.y * s, theta: m.front.theta });
   }
-  let sim = sims.get(sc);
-  if (!sim) sims.set(sc, (sim = simulate(truckFromFront(m.front), m.path ?? [])));
-  return stateAt(sim, s);
+  const f = forward(m.front.theta);
+  if (s <= goS) return truckFromFront({ x: m.front.x + f.x * s, y: m.front.y + f.y * s, theta: m.front.theta });
+  let bySc = sims.get(sc);
+  if (!bySc) sims.set(sc, (bySc = new Map()));
+  const key = Math.round(goS * 1000);
+  let sim = bySc.get(key);
+  if (!sim) {
+    if (bySc.size > 8) bySc.clear();
+    bySc.set(key, (sim = simulate(truckFromFront({ x: m.front.x + f.x * goS, y: m.front.y + f.y * goS, theta: m.front.theta }), m.path ?? [])));
+  }
+  return stateAt(sim, s - goS);
+}
+
+/** Tư thế xe lớn lúc bấm "đi" (hoặc lúc hiện tại nếu chưa bấm) – để vẽ vùng không thể thấy khi xem lại. */
+export function truckAtGo(run: Run): TruckState {
+  return truckAt(run.sc, run.goStep === null ? run.truckS : run.goS, run.goS);
 }
 
 export function createRun(sc: Scenario): Run {
+  // Kích thước, cabin, gương của xe lớn dùng chung toàn web (heavy.ts) – đặt đúng xe của tình huống trước khi tính
+  setHeavy(sc.heavy);
   const actors = sc.actors.map((a) => {
     const p = pointAt(pathOf(a), 0);
     return { id: a.id, s: 0, v: 0, x: p.x, y: p.y, theta: p.theta, dwellLeft: 0, dwellDone: false, reactLeft: 0 };
   });
-  return { sc, step: 0, t: 0, actors, truckS: 0, truckV: 0, truck: truckAt(sc, 0), goStep: null, hit: null, near: [], outcome: null, sawGreen: false };
+  const v = sc.move.cruise?.v ?? 0;
+  return { sc, step: 0, t: 0, actors, truckS: 0, truckV: v, goS: 0, truck: truckAt(sc, 0), goStep: null, hit: null, near: [], outcome: null, sawGreen: false };
 }
 
 /** Có được bấm "đi" lúc này không. */
 export function canGo(run: Run): boolean {
   if (run.goStep !== null || run.outcome) return false;
-  return !run.sc.requireGreen || lightAt(run.sc.light, run.t).state === "green";
+  return !run.sc.requireGreen || lightOn(run.sc.light, run.sc.axis, run.t).state === "green";
 }
 
 export function go(run: Run): boolean {
   if (!canGo(run)) return false;
   run.goStep = run.step;
+  run.goS = run.truckS;
   return true;
 }
 
@@ -234,7 +294,9 @@ export function actorFootprint(a: ActorDef, st: Pick<ActorState, "x" | "y" | "th
 
 const NEAR_M = 1.0;
 
-function stepActor(run: Run, def: ActorDef, st: ActorState, light: LightNow, prevLight: LightState) {
+function stepActor(run: Run, def: ActorDef, st: ActorState) {
+  const light = lightOn(run.sc.light, def.axis, run.t);
+  const prevLight = lightOn(run.sc.light, def.axis, run.t - DT).state;
   const path = pathOf(def);
   const half = ACTOR_SIZE[def.kind].length / 2;
   if (run.t < (def.t0 ?? 0)) return;
@@ -259,6 +321,13 @@ function stepActor(run: Run, def: ActorDef, st: ActorState, light: LightNow, pre
   }
   // Chỗ dừng định sẵn
   if (def.dwell && !st.dwellDone) vAllow = Math.min(vAllow, brakeTo(def.dwell.s - st.s));
+  // Chạy song song với xe lớn đang chạy chậm
+  if (def.alongside !== undefined && run.goStep === null && run.truckV > 0.3) {
+    const fr = tractorFrame(run.truck);
+    const fw = forward(fr.theta);
+    const along = (st.x - fr.x) * fw.x + (st.y - fr.y) * fw.y;
+    vAllow = Math.min(vAllow, Math.max(0, run.truckV + 0.8 * (def.alongside - along)));
+  }
   // Giữ khoảng cách với người đi trước
   if (def.leader) {
     const li = run.sc.actors.findIndex((a) => a.id === def.leader);
@@ -287,34 +356,47 @@ function stepActor(run: Run, def: ActorDef, st: ActorState, light: LightNow, pre
 /** Tiến mô phỏng một bước DT. */
 export function stepRun(run: Run): void {
   if (run.outcome) return;
-  const prev = lightAt(run.sc.light, run.t).state;
   run.step++;
   run.t = run.step * DT;
-  const light = lightAt(run.sc.light, run.t);
+  const light = lightOn(run.sc.light, run.sc.axis, run.t);
   if (light.state === "green") run.sawGreen = true;
-  run.sc.actors.forEach((def, i) => stepActor(run, def, run.actors[i], light, prev));
+  run.sc.actors.forEach((def, i) => stepActor(run, def, run.actors[i]));
 
   const m = run.sc.move;
   if (run.goStep === null) {
     // Chờ quá lâu: rẽ ở ngã tư → hết đèn xanh mà chưa đi; còn lại → hết thời gian chờ
     const expired = run.sc.requireGreen ? run.sawGreen && light.state !== "green" : run.t >= run.sc.watchMax;
     if (expired || run.t >= run.sc.watchMax) run.outcome = "timeout";
+    if (!m.cruise || run.outcome) return;
+    // Xe lớn đang chạy chậm thẳng phía trước, phanh êm để dừng trước chỗ phải dừng
+    const vStop = Math.sqrt(2 * m.accel * Math.max(0, m.cruise.stopS - run.truckS));
+    run.truckV = Math.min(m.cruise.v, vStop);
+    run.truckS = Math.min(m.cruise.stopS, run.truckS + run.truckV * DT);
+    if (run.truckS >= m.cruise.stopS - 1e-6) run.truckV = 0;
+    run.truck = truckAt(run.sc, run.truckS, run.truckS);
+    checkContact(run, false);
+    if (run.hit) run.outcome = "hit";
     return;
   }
   // Xe lớn đi: tăng tốc đều tới vmax, phanh để dừng đúng cuối quãng đường
-  const left = m.length - run.truckS;
-  const vStop = Math.sqrt(2 * m.accel * Math.max(0, left));
+  const end = run.goS + m.length;
+  const vStop = Math.sqrt(2 * m.accel * Math.max(0, end - run.truckS));
   run.truckV = Math.min(m.vmax, vStop, run.truckV + m.accel * DT);
-  run.truckS = Math.min(m.length, run.truckS + run.truckV * DT);
-  run.truck = truckAt(run.sc, run.truckS);
-  // Va chạm / suýt va
+  run.truckS = Math.min(end, run.truckS + run.truckV * DT);
+  run.truck = truckAt(run.sc, run.truckS, run.goS);
+  checkContact(run);
+  if (run.hit) run.outcome = "hit";
+  else if (run.truckS >= end - 1e-6) run.outcome = run.near.length ? "near" : "safe";
+}
+
+/** Va chạm / suýt va giữa thân xe lớn và người đi đường (chỉ khi xe lớn đang chạy). */
+function checkContact(run: Run, countNear = true) {
+  if (run.truckV <= 0) return;
   run.sc.actors.forEach((def, i) => {
     const pts = actorFootprint(def, run.actors[i]);
     if (!run.hit && pts.some((p) => truckTouches(run.truck, p, 0.05))) run.hit = { id: def.id, t: run.t };
-    else if (!run.near.includes(def.id) && pts.some((p) => truckTouches(run.truck, p, NEAR_M))) run.near.push(def.id);
+    else if (countNear && !run.near.includes(def.id) && pts.some((p) => truckTouches(run.truck, p, NEAR_M))) run.near.push(def.id);
   });
-  if (run.hit) run.outcome = "hit";
-  else if (run.truckS >= m.length - 1e-6) run.outcome = run.near.length ? "near" : "safe";
 }
 
 /** Chạy lại y hệt một lượt (cùng bước bấm "đi") tới bước `until`. */

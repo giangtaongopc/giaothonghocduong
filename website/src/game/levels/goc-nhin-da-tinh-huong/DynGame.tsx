@@ -34,7 +34,8 @@ import { SPOT_POINTS } from "./config";
 import { DynScene, type ActorLabel, type DynTap, type DynView } from "./DynScene";
 import type { ScenarioInfo } from "./scenarios";
 import { dynMax, dynScore, type DynResult } from "./score";
-import { canGo, createRun, DT, go, lightAt, stepRun, truckAt, type Run } from "./sim";
+import { canGo, createRun, DT, go, lightOn, stepRun, truckAt, truckAtGo, type Run } from "./sim";
+import { setHeavy } from "../../logic/heavy";
 import { sightsNow } from "./pick";
 import { TopDown2D } from "./TopDown2D";
 
@@ -84,6 +85,8 @@ interface Props {
 }
 
 export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
+  // Mỗi tình huống một loại xe lớn (kích thước, cabin, gương dùng chung toàn web) – đặt trước khi cảnh đọc thông số
+  setHeavy(sc.heavy);
   const runRef = useRef<Run>(createRun(sc));
   const finalRun = useRef<Run | null>(null);
   const [mode, setMode] = useState<"3d" | "2d">(() => (hasWebGL() ? "3d" : "2d"));
@@ -270,13 +273,14 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
   }
 
   const run = runRef.current;
-  const light = lightAt(sc.light, run.t);
+  const light = lightOn(sc.light, sc.axis, run.t);
   const showCheck = checkUntil > performance.now();
   const can = canGo(run);
   const lookPhase = phase !== "reveal";
 
   // ---- Xem lại: hộp camera, vùng không thể thấy lúc đứng chờ, nhãn -------------------------------------------------
-  const startTruck = useMemo(() => truckAt(sc, 0), [sc]);
+  // Xe đứng chờ: tư thế lúc đầu; xe đang chạy chậm (chuyển làn): tư thế lúc bấm đi – để vẽ vùng không thể thấy khi xem lại
+  const startTruck = useMemo(() => (phase === "reveal" && finalRun.current ? truckAtGo(finalRun.current) : truckAt(sc, 0)), [sc, phase]);
   const blind = useMemo(() => (phase === "reveal" ? blindCells({ pose: poseOf(startTruck) } as PreparedRound) : null), [phase, startTruck]);
   const box = useMemo(() => {
     const f = finalRun.current;
@@ -288,7 +292,10 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
     return boxOf(pts, 3);
     // Hộp camera chỉ tính lại khi đổi giai đoạn
   }, [phase, sc, startTruck]);
-  const box2d = useMemo(() => boxOf([...truckCorners(startTruck), ...truckCorners(truckAt(sc, sc.move.length))], 7), [sc, startTruck]);
+  const box2d = useMemo(() => {
+    const c = sc.move.cruise?.stopS ?? 0;
+    return boxOf([...truckCorners(truckAt(sc, 0)), ...truckCorners(truckAt(sc, c + sc.move.length, c))], 7);
+  }, [sc]);
   const hitId = (finalRun.current ?? run).hit?.id ?? null;
   const labels = useMemo<Record<string, ActorLabel> | null>(() => {
     if (!result) return null;
@@ -505,7 +512,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
                 </Button>
               </div>
             ) : (
-              <p className="mt-3 rounded-2xl bg-primary-soft p-3 font-bold">Xe đang {sc.move.kind === "reverse" ? "lùi" : "rẽ"}… tiếp tục theo dõi gương.</p>
+              <p className="mt-3 rounded-2xl bg-primary-soft p-3 font-bold">Xe đang {sc.move.verb}… tiếp tục theo dõi gương.</p>
             )}
           </>
         )}

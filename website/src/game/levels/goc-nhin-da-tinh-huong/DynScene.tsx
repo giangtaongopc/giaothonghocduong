@@ -4,7 +4,7 @@
 //    trong gương như thật; kéo để nhìn quanh, phóng to vào gương, chạm vào người mình thấy.
 //  - Từ trên cao (xem lại): vệt đường đi của từng người, vùng tài xế không thể thấy quanh xe lúc đứng chờ, số thứ tự.
 
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { World, type LightState } from "../../components/World";
@@ -16,7 +16,7 @@ import { NumberBadge, TagSprite, type BadgeVariant } from "../../components/Spri
 import { headingToRotY } from "../../components/three-utils";
 import { DriverSeat, type SeatLook } from "../../drive/DriverSeat";
 import { LAYER_MIRROR_ONLY } from "../../drive/layers";
-import type { TruckState } from "../../logic/truck";
+import { tractorFrame, type TruckState } from "../../logic/truck";
 import type { Vec2 } from "../../logic/geometry";
 import { viewLayout } from "../layout";
 import { boxPose } from "../dung-vi-tri/camera";
@@ -24,7 +24,7 @@ import { bikeScreenBox, cabinRig, clampLook, poseOf, presetLook, type BlindCell 
 import { CabinInput, type LookCommand } from "../ghe-tai-xe/Scene";
 import { ActorModel } from "./ActorModels";
 import type { ScenarioInfo } from "./scenarios";
-import { lightAt, type Run } from "./sim";
+import { crossAt, lightAt, type Run } from "./sim";
 import { pickActor, sightsNow, type ActorPick } from "./pick";
 
 export type DynView = "cab" | "top";
@@ -77,11 +77,13 @@ export function DynScene(props: Props) {
   // ---- Tư thế xe lớn, màu đèn, chỗ đứng người đi đường: đọc từ mô phỏng mỗi khung hình (trước ghế lái vẽ gương) ----
   const truckRef = useRef<TruckState>(runRef.current.truck);
   const lightRef = useRef<LightState>("off");
+  const crossRef = useRef<LightState>("off");
   const groups = useRef<(THREE.Group | null)[]>([]);
   useFrame(() => {
     const run = runRef.current;
     truckRef.current = run.truck;
     lightRef.current = lightAt(sc.light, run.t).state;
+    crossRef.current = crossAt(sc.light, run.t).state;
     run.actors.forEach((st, i) => {
       const g = groups.current[i];
       if (!g) return;
@@ -157,7 +159,7 @@ export function DynScene(props: Props) {
 
   return (
     <>
-      <SceneLights target={[center.x, 0, center.z]} />
+      {sc.night ? <NightLights truckRef={truckRef} /> : <SceneLights target={[center.x, 0, center.z]} />}
       {view === "cab" ? (
         <>
           <DriverSeat stateRef={truckRef} visible={visible} lookRef={look} mirrorRes={touch ? 512 : 640} />
@@ -172,7 +174,10 @@ export function DynScene(props: Props) {
           onUserControl={onUserLook}
         />
       )}
-      <World lightRef={lightRef} />
+      <World lightRef={lightRef} crossRef={crossRef} />
+      {sc.props?.map((p, i) => (
+        <Cone key={i} x={p.x} y={p.y} />
+      ))}
       <Truck stateRef={truckRef} signal={sc.signal} insideLayer={view === "cab" ? LAYER_MIRROR_ONLY : undefined} />
 
       {sc.actors.map((a, i) => {
@@ -185,7 +190,7 @@ export function DynScene(props: Props) {
               groups.current[i] = g;
             }}
           >
-            <ActorModel kind={a.kind} body={a.color} helmet={a.helmet} speed={() => runRef.current.actors[i]?.v ?? 0} />
+            <ActorModel kind={a.kind} body={a.color} helmet={a.helmet} speed={() => runRef.current.actors[i]?.v ?? 0} lamp={!!sc.night && a.lamp !== false} />
             {ring && (
               <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
                 <ringGeometry args={[1.0, 1.25, 40]} />
@@ -254,4 +259,84 @@ function BlindCellsMesh({ cells, heading }: { cells: BlindCell[]; heading: numbe
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }, [cells, heading]);
   return <instancedMesh ref={ref} args={[geo, mat, Math.max(1, cells.length)]} frustumCulled={false} />;
+}
+
+/** Cọc tiêu công trường (cam, vạch trắng phản quang). */
+function Cone({ x, y }: { x: number; y: number }) {
+  return (
+    <group position={[x, 0, -y]}>
+      <mesh position={[0, 0.03, 0]}>
+        <boxGeometry args={[0.42, 0.06, 0.42]} />
+        <meshStandardMaterial color="#1F2A44" />
+      </mesh>
+      <mesh position={[0, 0.4, 0]} castShadow>
+        <coneGeometry args={[0.17, 0.72, 16]} />
+        <meshStandardMaterial color="#F28C28" />
+      </mesh>
+      <mesh position={[0, 0.46, 0]}>
+        <cylinderGeometry args={[0.105, 0.125, 0.12, 16, 1, true]} />
+        <meshStandardMaterial color="#FFFFFF" emissive="#FFFFFF" emissiveIntensity={0.25} />
+      </mesh>
+    </group>
+  );
+}
+
+/** 4 cột đèn đường ở 4 góc ngã tư (toạ độ thế giới x, y). */
+const STREET_LAMPS: readonly [number, number][] = [
+  [9.5, -14],
+  [-9.5, 14],
+  [14, 9.5],
+  [-14, -9.5],
+];
+
+/**
+ * Ánh sáng ban đêm: trời tối, sương mờ xa, ánh trăng yếu, đèn đường ở 4 góc ngã tư và đèn pha xe lớn (bám theo đầu xe
+ * mỗi khung hình). Gương vẽ lại cùng cảnh này nên trong gương cũng tối – người không có đèn rất khó nhận ra.
+ */
+function NightLights({ truckRef }: { truckRef: { current: TruckState } }) {
+  const spotL = useRef<THREE.SpotLight>(null);
+  const spotR = useRef<THREE.SpotLight>(null);
+  const [tgtL] = useState(() => new THREE.Object3D());
+  const [tgtR] = useState(() => new THREE.Object3D());
+  useFrame(() => {
+    const f = tractorFrame(truckRef.current);
+    const fx = Math.cos(f.theta);
+    const fy = Math.sin(f.theta);
+    for (const [ref, tgt, side] of [
+      [spotL, tgtL, -0.85],
+      [spotR, tgtR, 0.85],
+    ] as const) {
+      // bên trái/phải xe: vuông góc hướng đi (x, y) → (fy, −fx) là bên phải
+      const sx = f.x + fy * side;
+      const sy = f.y - fx * side;
+      ref.current?.position.set(sx + fx * 0.1, 1.0, -(sy + fy * 0.1));
+      tgt.position.set(sx + fx * 18, 0, -(sy + fy * 18));
+      tgt.updateMatrixWorld();
+    }
+  }, -2);
+  return (
+    <>
+      <color attach="background" args={["#18233D"]} />
+      <fog attach="fog" args={["#18233D", 35, 120]} />
+      <hemisphereLight args={["#9AAEDB", "#2A3244", 0.95]} />
+      <directionalLight position={[-30, 40, 20]} intensity={0.45} color="#A9BEEB" />
+      {STREET_LAMPS.map(([x, y]) => (
+        <group key={`${x}:${y}`}>
+          <mesh position={[x, 3.4, -y]}>
+            <cylinderGeometry args={[0.07, 0.09, 6.8, 8]} />
+            <meshStandardMaterial color="#3A4150" />
+          </mesh>
+          <mesh position={[x, 6.85, -y]}>
+            <sphereGeometry args={[0.22, 12, 8]} />
+            <meshBasicMaterial color="#FFE7A8" />
+          </mesh>
+          <pointLight position={[x, 6.6, -y]} color="#FFD98A" intensity={70} distance={26} decay={1.5} />
+        </group>
+      ))}
+      <primitive object={tgtL} />
+      <primitive object={tgtR} />
+      <spotLight ref={spotL} target={tgtL} color="#FFF4D8" intensity={110} distance={45} angle={0.45} penumbra={0.6} decay={1.3} />
+      <spotLight ref={spotR} target={tgtR} color="#FFF4D8" intensity={110} distance={45} angle={0.45} penumbra={0.6} decay={1.3} />
+    </>
+  );
 }

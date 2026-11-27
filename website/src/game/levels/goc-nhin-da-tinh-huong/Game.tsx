@@ -3,11 +3,29 @@
 // để nộp: điểm = trung bình điểm cao nhất của mọi mục đang có (chưa chơi tính 0) – score.ts.
 
 import { lazy, Suspense, useCallback, useState, type ComponentType } from "react";
-import { Armchair, CircleCheck, CornerUpRight, Flag, Play, RotateCcw, TrafficCone, Undo2, Users, X } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Armchair,
+  Bus,
+  CircleCheck,
+  CornerUpRight,
+  Flag,
+  Footprints,
+  Moon,
+  Play,
+  RotateCcw,
+  School,
+  TrafficCone,
+  Truck,
+  Undo2,
+  Users,
+  X,
+} from "lucide-react";
 import type { GameProps } from "../../LevelShell";
 import type { Mistake } from "../../logic/scoring";
 import { Button, HazardBar, Spinner } from "@/components/ui";
 import { Mascot } from "@/components/Mascot";
+import { DEFAULT_HEAVY, HEAVY, setHeavy } from "../../logic/heavy";
 import { DynGame } from "./DynGame";
 import { SCENARIOS_IT_XE, type ScenarioInfo } from "./scenarios";
 import { dynMistakes, dynPercent, hubScore } from "./score";
@@ -24,6 +42,12 @@ type Best = Record<string, { score: number; mistakes: Mistake[]; plays: number }
 const ICONS: Record<string, ComponentType<{ className?: string; "aria-hidden"?: boolean }>> = {
   "re-phai-xe-dap": CornerUpRight,
   "lui-xe-em-nho": Undo2,
+  "xe-buyt-don-hoc-sinh": Bus,
+  "container-vao-cua": Truck,
+  "xe-bon-chuyen-lan": ArrowLeftRight,
+  "cong-truong-tan-hoc": School,
+  "khoi-hanh-den-do": Footprints,
+  "ban-dem-re-phai": Moon,
 };
 
 export default function GocNhinGame({ elapsed, onFinish, onExit }: GameProps) {
@@ -58,6 +82,8 @@ export default function GocNhinGame({ elapsed, onFinish, onExit }: GameProps) {
     if (played.length === 0 || window.confirm("Thoát? Các tình huống đã chơi trong lượt này sẽ không được lưu điểm.")) onExit();
   }
 
+  // Danh sách + khởi động dùng xe tải (như màn "Ngồi ghế tài xế"); tình huống động tự đặt xe của mình (DynGame)
+  if (stage.kind !== "dyn") setHeavy(DEFAULT_HEAVY);
   if (stage.kind === "warm") {
     return (
       <Suspense fallback={<Spinner />}>
@@ -122,7 +148,7 @@ export default function GocNhinGame({ elapsed, onFinish, onExit }: GameProps) {
               key={sc.id}
               id={sc.id}
               Icon={ICONS[sc.id] ?? TrafficCone}
-              tag="Ít xe · đèn chạy thật"
+              tag={`Ít xe · ${HEAVY[sc.heavy].name}${sc.night ? " · ban đêm" : ""}`}
               title={sc.title}
               blurb={sc.blurb}
               best={best[sc.id]}

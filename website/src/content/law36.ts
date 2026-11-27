@@ -539,6 +539,21 @@ export const LAW36 = {
       "c) Xe hộ đê đi làm nhiệm vụ; xe đi làm nhiệm vụ cứu nạn, cứu hộ, khắc phục sự cố thiên tai, dịch bệnh hoặc xe đi làm nhiệm vụ trong tình trạng khẩn cấp theo quy định của pháp luật có đèn nhấp nháy màu xanh.",
     ],
   },
+  D20_K1: {
+    article: "Điều 20",
+    clause: "khoản 1",
+    lines: [
+      "Người lái xe, người điều khiển xe máy chuyên dùng tham gia giao thông đường bộ phải bật đèn chiếu sáng phía trước trong thời gian từ 18 giờ ngày hôm trước đến 06 giờ ngày hôm sau hoặc khi có sương mù, khói, bụi, trời mưa, thời tiết xấu làm hạn chế tầm nhìn.",
+    ],
+  },
+  D20_K2_A: {
+    article: "Điều 20",
+    clause: "khoản 2, điểm a",
+    lines: [
+      "Người lái xe, người điều khiển xe máy chuyên dùng phải tắt đèn chiếu xa, bật đèn chiếu gần trong các trường hợp sau đây:",
+      "a) Khi gặp người đi bộ qua đường;",
+    ],
+  },
 } as const satisfies Record<string, LawExcerpt>;
 
 export type LawKey = keyof typeof LAW36;

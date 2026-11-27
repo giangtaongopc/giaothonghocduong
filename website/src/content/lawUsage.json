@@ -24,6 +24,10 @@
     "to": "/duong-den-truong"
    },
    {
+    "label": "Góc nhìn đa tình huống",
+    "to": "/goc-nhin-da-tinh-huong"
+   },
+   {
     "label": "Hỏi đáp",
     "to": "/hoi-dap"
    },
@@ -48,6 +52,10 @@
    {
     "label": "Con đường đến trường",
     "to": "/duong-den-truong"
+   },
+   {
+    "label": "Góc nhìn đa tình huống",
+    "to": "/goc-nhin-da-tinh-huong"
    },
    {
     "label": "Tình huống 60 giây",
@@ -80,6 +88,10 @@
    {
     "label": "Con đường đến trường",
     "to": "/duong-den-truong"
+   },
+   {
+    "label": "Góc nhìn đa tình huống",
+    "to": "/goc-nhin-da-tinh-huong"
    },
    {
     "label": "Hỏi đáp",
@@ -117,6 +129,10 @@
     "to": "/duong-den-truong"
    },
    {
+    "label": "Góc nhìn đa tình huống",
+    "to": "/goc-nhin-da-tinh-huong"
+   },
+   {
     "label": "Tình huống 60 giây",
     "to": "/tinh-huong"
    }
@@ -125,6 +141,10 @@
    {
     "label": "Con đường đến trường",
     "to": "/duong-den-truong"
+   },
+   {
+    "label": "Góc nhìn đa tình huống",
+    "to": "/goc-nhin-da-tinh-huong"
    },
    {
     "label": "Tình huống 60 giây",
@@ -192,6 +212,10 @@
     "to": "/choi/lai-xe"
    },
    {
+    "label": "Góc nhìn đa tình huống",
+    "to": "/goc-nhin-da-tinh-huong"
+   },
+   {
     "label": "Tình huống 60 giây",
     "to": "/tinh-huong"
    }
@@ -228,6 +252,10 @@
     "to": "/chuyen-de/diem-mu"
    },
    {
+    "label": "Góc nhìn đa tình huống",
+    "to": "/goc-nhin-da-tinh-huong"
+   },
+   {
     "label": "Hỏi đáp",
     "to": "/hoi-dap"
    },
@@ -244,6 +272,10 @@
    {
     "label": "Điểm mù xe lớn",
     "to": "/chuyen-de/diem-mu"
+   },
+   {
+    "label": "Góc nhìn đa tình huống",
+    "to": "/goc-nhin-da-tinh-huong"
    },
    {
     "label": "Tình huống 60 giây",
@@ -352,6 +384,10 @@
    {
     "label": "Điểm mù xe lớn",
     "to": "/chuyen-de/diem-mu"
+   },
+   {
+    "label": "Góc nhìn đa tình huống",
+    "to": "/goc-nhin-da-tinh-huong"
    }
   ],
   "D31_K3": [
@@ -717,7 +753,19 @@
     "to": "/chuyen-de/nhan-biet-xe"
    }
   ],
-  "D27_K3_C": []
+  "D27_K3_C": [],
+  "D20_K1": [
+   {
+    "label": "Góc nhìn đa tình huống",
+    "to": "/goc-nhin-da-tinh-huong"
+   }
+  ],
+  "D20_K2_A": [
+   {
+    "label": "Góc nhìn đa tình huống",
+    "to": "/goc-nhin-da-tinh-huong"
+   }
+  ]
  },
  "other": {
   "LDB_D8_K1_D": [
