@@ -396,7 +396,8 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
   const driving = phase === "drive";
   const sheetCls = driving ? "max-h-[22%]" : "max-h-[34%]";
   const sceneArea = sheetMin ? "bottom-0" : driving ? "bottom-[22%]" : "bottom-[34%]";
-  const rightCls = sheetMin ? "md:right-0" : "md:right-[432px]";
+  // Màn thấp (điện thoại xoay ngang): bảng hẹp 296 px – khớp SHORT_PANEL_PX bên DynScene
+  const rightCls = sheetMin ? "md:right-0" : "md:right-[432px] md:[@media(max-height:500px)]:right-[316px]";
   const goHint = sc.requireGreen && light.state !== "green" ? "Chờ đèn xanh" : null;
 
   const plan2d = (
@@ -645,7 +646,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
       )}
       <section
         id="dyn-sheet"
-        className={`absolute inset-x-0 bottom-0 ${sheetMin ? "hidden" : ""} ${sheetCls} overflow-y-auto rounded-t-[28px] bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgb(31_42_68/0.18)] md:inset-x-auto md:bottom-4 md:right-4 md:top-20 md:max-h-none md:w-[400px] md:rounded-[28px] md:p-6`}
+        className={`absolute inset-x-0 bottom-0 ${sheetMin ? "hidden" : ""} ${sheetCls} overflow-y-auto rounded-t-[28px] bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgb(31_42_68/0.18)] md:inset-x-auto md:bottom-4 md:right-4 md:top-20 md:max-h-none md:w-[400px] md:rounded-[28px] md:p-6 md:[@media(max-height:500px)]:top-[4.25rem] md:[@media(max-height:500px)]:right-3 md:[@media(max-height:500px)]:bottom-3 md:[@media(max-height:500px)]:w-[296px] md:[@media(max-height:500px)]:rounded-3xl md:[@media(max-height:500px)]:p-4`}
         aria-live="polite"
       >
         <div className="flex items-start justify-between gap-2">
@@ -671,7 +672,9 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
 
         {lookPhase && (
           <>
-            <p className={`mt-1 text-[15px] font-bold leading-snug md:block md:text-[17px] ${driving ? "hidden" : ""}`}>
+            <p
+              className={`mt-1 text-[15px] font-bold leading-snug md:block md:text-[17px] md:[@media(max-height:500px)]:text-sm ${driving ? "hidden md:[@media(max-height:500px)]:hidden" : ""}`}
+            >
               {mode === "3d" ? sc.prompt : "Bản 2D: sơ đồ từ trên cao (không chạm tìm người được). Tự quyết định lúc nào cho xe đi."}
             </p>
             {sc.light && (

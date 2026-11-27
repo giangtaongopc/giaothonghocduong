@@ -120,7 +120,8 @@ export function DynScene(props: Props) {
   });
   const seatPose = useRef<SeatPose>({ x: 0, y: 0, theta: 0 });
   const { camera, size, invalidate, scene } = useThree();
-  const layout = viewLayout(size.width, size.height, sheet, props.panel ?? true);
+  // Điện thoại xoay ngang (màn thấp ≤ 500 px): bảng bên phải hẹp hơn (DynGame – SHORT_PANEL_PX)
+  const layout = viewLayout(size.width, size.height, sheet, props.panel === false ? false : size.height <= 500 ? SHORT_PANEL_PX : true);
   useViewOffset(layout.offset);
   const aspect = (size.width * layout.visibleX) / Math.max(1, size.height * layout.visibleY);
   const visible = useMemo(() => ({ x: layout.visibleX, y: layout.visibleY }), [layout.visibleX, layout.visibleY]);
@@ -527,6 +528,8 @@ function NightLights({ truckRef, top }: { truckRef: { current: TruckState }; top
 
 /** Thời gian "xuống xe kiểm tra phía sau" (giây) – DynGame giữ chế độ xem này đúng chừng ấy. */
 export const WALK_SEC = 4;
+/** Bảng bên phải trên màn thấp (điện thoại xoay ngang, cao ≤ 500 px): rộng 296 px + lề phải 12 + khe 8. */
+export const SHORT_PANEL_PX = 316;
 
 /**
  * "Xuống xe kiểm tra phía sau" ở cảnh 3D: camera ở tầm mắt người đứng (1,6 m), đi dọc hông trái (phía cửa tài xế) ra

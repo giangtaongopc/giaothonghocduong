@@ -16,19 +16,21 @@ export interface ViewLayout {
 
 /**
  * `sheet`: phần chiều cao bảng dưới chiếm trên điện thoại (mặc định SHEET_FRACTION; 0 = bảng đã thu gọn).
- * `panel` = false: bảng bên phải đã thu gọn (máy tính bảng / máy tính) – cảnh dùng hết bề ngang.
+ * `panel` = false: bảng bên phải đã thu gọn (máy tính bảng / máy tính) – cảnh dùng hết bề ngang; một số = bề rộng bảng
+ * bên phải (px, kể cả lề) khi khác mặc định SIDE_PANEL_PX (vd. bảng hẹp trên điện thoại xoay ngang).
  */
-export function viewLayout(width: number, height: number, sheet = SHEET_FRACTION, panel = true): ViewLayout {
+export function viewLayout(width: number, height: number, sheet = SHEET_FRACTION, panel: boolean | number = true): ViewLayout {
   const wide = width >= 768;
   if (wide && !panel) {
     const visibleY = 1 - TOP_BAR_PX / height;
     return { wide, visibleX: 1, visibleY, offset: { x: 0, y: -TOP_BAR_PX / 2 / height } };
   }
   if (wide) {
-    const visibleX = Math.max(0.3, (width - SIDE_PANEL_PX) / width);
+    const side = typeof panel === "number" ? panel : SIDE_PANEL_PX;
+    const visibleX = Math.max(0.3, (width - side) / width);
     const visibleY = 1 - TOP_BAR_PX / height;
     // Nội dung dịch sang trái (nhường chỗ bảng bên phải) và xuống dưới (nhường thanh trên)
-    return { wide, visibleX, visibleY, offset: { x: -SIDE_PANEL_PX / 2 / width, y: -TOP_BAR_PX / 2 / height } };
+    return { wide, visibleX, visibleY, offset: { x: -side / 2 / width, y: -TOP_BAR_PX / 2 / height } };
   }
   const top = TOP_BAR_PX / height;
   const visibleY = Math.max(0.3, 1 - sheet - top);
