@@ -223,6 +223,10 @@
       "destination": "/hoi-dap/index.html"
     },
     {
+      "source": "/goc-nhin-da-tinh-huong",
+      "destination": "/goc-nhin-da-tinh-huong/index.html"
+    },
+    {
       "source": "/nhuong-duong",
       "destination": "/nhuong-duong/index.html"
     },

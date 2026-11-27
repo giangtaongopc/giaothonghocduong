@@ -549,6 +549,10 @@
    {
     "label": "Con đường đến trường",
     "to": "/duong-den-truong"
+   },
+   {
+    "label": "Góc nhìn đa tình huống",
+    "to": "/goc-nhin-da-tinh-huong"
    }
   ],
   "D23_K1": [

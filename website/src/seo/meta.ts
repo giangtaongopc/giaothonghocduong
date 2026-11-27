@@ -54,6 +54,11 @@ export const STATIC_META: Readonly<Record<string, PageMeta>> = {
     title: t("Góc nhìn tài xế – điểm mù xe lớn 3D"),
     description: "Ngồi ghế tài xế xe lớn trong cảnh 3D trên đường đến trường: nhận ra điểm mù, chọn chỗ dừng an toàn, nhận huy hiệu.",
   },
+  "/goc-nhin-da-tinh-huong": {
+    title: t("Góc nhìn đa tình huống – điểm mù xe lớn qua 8 tình huống"),
+    description:
+      "Ngồi ghế tài xế xe tải, xe buýt, container, xe bồn, xe trộn bê tông trong 8 tình huống có đèn tín hiệu thật: rẽ phải, lùi, chuyển làn, cổng trường, ban đêm. Gương chiếu hậu thật trên mọi xe.",
+  },
   "/choi-nhanh": {
     title: t("Chơi nhanh – thi cả lớp bằng mã 6 số"),
     description: "Thầy cô tạo phòng, học sinh vào bằng mã 6 chữ số, chơi câu hỏi an toàn giao thông theo đội, chiếu kết quả lên máy chiếu.",

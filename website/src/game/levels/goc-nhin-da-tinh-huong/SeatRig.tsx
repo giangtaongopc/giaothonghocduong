@@ -50,6 +50,8 @@ interface Props {
   poseRef: { current: SeatPose };
   layout: ViewLayout;
   mirrorRes: number;
+  /** Số gương vẽ lại mỗi khung hình (máy yếu: 1 – các gương thay phiên). */
+  perFrame?: number;
 }
 
 export function SeatRig(props: Props) {
@@ -68,7 +70,7 @@ const RIDER: Record<"xe-may" | "xe-dap-dien" | "xe-dap", { cockpit: CockpitConfi
   "xe-dap": { cockpit: { ...BICYCLE_COCKPIT, mirrors: [MOTORBIKE_COCKPIT.mirrors[0]] }, style: "bicycle", dash: "none" },
 };
 
-function RiderSeat({ kind, poseRef, mirrorRes }: Props) {
+function RiderSeat({ kind, poseRef, mirrorRes, perFrame }: Props) {
   const r = RIDER[kind as keyof typeof RIDER];
   const { gl, scene, camera, size } = useThree();
   const ck = useMotorbikeCockpit(r.cockpit, mirrorRes, { style: r.style, dash: r.dash });
@@ -100,7 +102,7 @@ function RiderSeat({ kind, poseRef, mirrorRes }: Props) {
     g.updateMatrixWorld(true);
     a.matrixWorld.decompose(camera.position, camera.quaternion, tmpScale);
     camera.updateMatrixWorld(true);
-    next.current = renderMirrors(gl, scene, g, ck.views, ck.views.length, next.current);
+    next.current = renderMirrors(gl, scene, g, ck.views, perFrame ?? ck.views.length, next.current);
   });
   return (
     <group ref={group}>
@@ -114,7 +116,7 @@ function RiderSeat({ kind, poseRef, mirrorRes }: Props) {
 // Ô tô, xe lớn: mắt người lái + khung ảnh gương ở mép dưới màn hình
 // ---------------------------------------------------------------------------------------------------------------
 
-function CabinSeat({ kind, heavy, poseRef, layout, mirrorRes }: Props) {
+function CabinSeat({ kind, heavy, poseRef, layout, mirrorRes, perFrame }: Props) {
   const { gl, scene, camera } = useThree();
   const cfg = useMemo(() => {
     if (kind === "xe-lon" && heavy) {
@@ -210,7 +212,7 @@ function CabinSeat({ kind, heavy, poseRef, layout, mirrorRes }: Props) {
     g.updateMatrixWorld(true);
     an.matrixWorld.decompose(camera.position, camera.quaternion, tmp.s);
     camera.updateMatrixWorld(true);
-    next.current = renderMirrors(gl, scene, g, views, views.length, next.current);
+    next.current = renderMirrors(gl, scene, g, views, perFrame ?? views.length, next.current);
 
     // Đặt khung gương trong vùng màn hình còn trống (toạ độ chuẩn hoá NDC), cách camera 1 m
     const wide = layout.wide;

@@ -29,6 +29,8 @@ import { DEFAULT_HEAVY, HEAVY, setHeavy } from "../../logic/heavy";
 import { DynGame } from "./DynGame";
 import { SCENARIOS_IT_XE, type ScenarioInfo } from "./scenarios";
 import { withTraffic } from "./traffic";
+import type { LawKey } from "@/content/law36";
+import { CloudRain } from "lucide-react";
 import { dynMistakes, dynPercent, hubScore } from "./score";
 
 const GheTaiXeGame = lazy(() => import("../ghe-tai-xe/Game"));
@@ -59,6 +61,20 @@ export default function GocNhinGame({ elapsed, onFinish, onExit }: GameProps) {
   // Chế độ: Ít xe (chỉ người, xe của tình huống) / Nhiều xe (thêm dòng xe nền theo đèn – traffic.ts)
   const [busy, setBusy] = useState(false);
   const busyScenarios = useMemo(() => (busy ? scenarios.map(withTraffic) : null), [busy, scenarios]);
+  // Trời mưa: chỉ đổi hình vẽ (mưa, trời u ám) + lời nhắc + căn cứ luật về trời mưa – mô phỏng, điểm giữ nguyên
+  const [rain, setRain] = useState(false);
+  const withRain = useCallback(
+    (sc: ScenarioInfo): ScenarioInfo =>
+      rain
+        ? {
+            ...sc,
+            rain: true,
+            prompt: `${sc.prompt} Trời đang mưa: kính và gương khó nhìn hơn – quan sát chậm và kỹ hơn.`,
+            laws: [...new Set<LawKey>([...sc.laws, "D12_K3_M", "D20_K1"])],
+          }
+        : sc,
+    [rain],
+  );
 
   const record = useCallback((id: string, score: number, mistakes: Mistake[]) => {
     setBest((b) => {
@@ -96,11 +112,12 @@ export default function GocNhinGame({ elapsed, onFinish, onExit }: GameProps) {
     );
   }
   if (stage.kind === "dyn") {
-    const sc = (busyScenarios ?? scenarios).find((s) => s.id === stage.id);
+    const base = (busyScenarios ?? scenarios).find((s) => s.id === stage.id);
+    const sc = base && withRain(base);
     if (sc) {
       return (
         <DynGame
-          key={`${busy ? "nhieu" : "it"}:${sc.id}`}
+          key={`${busy ? "nhieu" : "it"}:${rain ? "mua" : "quang"}:${sc.id}`}
           sc={sc}
           partLabel={PAGE_LABEL}
           elapsed={elapsed}
@@ -156,6 +173,14 @@ export default function GocNhinGame({ elapsed, onFinish, onExit }: GameProps) {
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            aria-pressed={rain}
+            onClick={() => setRain((r) => !r)}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 px-4 text-sm font-extrabold ${rain ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-primary"}`}
+          >
+            <CloudRain className="size-4" aria-hidden /> Trời mưa
+          </button>
           <p className="min-w-0 text-sm text-muted sm:flex-1">
             {busy
               ? "Nhiều xe: thêm dòng xe ô tô, xe máy, xe buýt, xe bồn… dừng đèn đỏ, xếp hàng, chờ người qua đường – khó quan sát hơn. Xem lại có thể ngồi vào xe khác để xem gương của họ."
@@ -178,7 +203,7 @@ export default function GocNhinGame({ elapsed, onFinish, onExit }: GameProps) {
               key={sc.id}
               id={sc.id}
               Icon={ICONS[sc.id] ?? TrafficCone}
-              tag={`${busy ? "Nhiều xe" : "Ít xe"} · ${HEAVY[sc.heavy].name}${sc.night ? " · ban đêm" : ""}`}
+              tag={`${busy ? "Nhiều xe" : "Ít xe"} · ${HEAVY[sc.heavy].name}${sc.night ? " · ban đêm" : ""}${rain ? " · mưa" : ""}`}
               title={sc.title}
               blurb={sc.blurb}
               best={best[sc.id]}

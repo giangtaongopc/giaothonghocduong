@@ -24,6 +24,8 @@ import { bikeScreenBox, cabinRig, clampLook, poseOf, presetLook, type BlindCell 
 import { CabinInput, type LookCommand } from "../ghe-tai-xe/Scene";
 import { ActorModel, TrafficModel } from "./ActorModels";
 import { SeatRig, type SeatKind, type SeatPose } from "./SeatRig";
+import { Rain, RainLights } from "./Weather";
+import { Baked } from "./Baked";
 import { ACTOR_SIZE } from "./sim";
 import type { RigidVehicleId } from "../../components/BigVehicles";
 import type { ScenarioInfo } from "./scenarios";
@@ -67,6 +69,10 @@ interface Props {
   hitId: string | null;
   /** view = "seat": đang ngồi xe nào. */
   seat?: SeatTarget | null;
+  /** Máy yếu: gương nhỏ hơn, vẽ thay phiên, ẩn xe nền ở xa, ít hạt mưa. */
+  lowGfx?: boolean;
+  /** Gọi một lần khi khung hình trung bình dưới 30 FPS suốt 2 giây (để chuyển sang đồ hoạ nhẹ). */
+  onSlow?: () => void;
   reducedMotion: boolean;
   touch: boolean;
 }
@@ -77,8 +83,28 @@ export function DynScene(props: Props) {
   const { runRef, sc, view, sheet, command, tapEnabled, onTap, onUserLook, spotted, labels, trails, blind, blindHeading, box, hitId, reducedMotion, touch } =
     props;
   const seat = view === "seat" ? (props.seat ?? null) : null;
+  const low = !!props.lowGfx;
+  // Đo khung hình: 2 giây liền dưới 30 FPS → báo một lần (bỏ qua 2 giây đầu lúc đang dựng cảnh)
+  const perf = useRef({ t: 0, n: 0, warm: 0, slow: 0, told: false });
+  useFrame((_, dt) => {
+    const pf = perf.current;
+    if (pf.told || !props.onSlow) return;
+    pf.warm += dt;
+    if (pf.warm < 2) return;
+    pf.t += dt;
+    pf.n++;
+    if (pf.t < 1) return;
+    const fps = pf.n / pf.t;
+    pf.t = 0;
+    pf.n = 0;
+    pf.slow = fps < 30 ? pf.slow + 1 : 0;
+    if (pf.slow >= 2) {
+      pf.told = true;
+      props.onSlow();
+    }
+  });
   const seatPose = useRef<SeatPose>({ x: 0, y: 0, theta: 0 });
-  const { camera, size, invalidate } = useThree();
+  const { camera, size, invalidate, scene } = useThree();
   const layout = viewLayout(size.width, size.height, sheet);
   useViewOffset(layout.offset);
   const aspect = (size.width * layout.visibleX) / Math.max(1, size.height * layout.visibleY);
@@ -106,7 +132,9 @@ export function DynScene(props: Props) {
     run.traffic.forEach((st, i) => {
       const g = tgroups.current[i];
       if (!g) return;
-      g.visible = st.on && !(seat?.source === "traffic" && seat.index === i);
+      // Máy yếu: không vẽ xe nền ở xa (> 55 m) – mô phỏng vẫn chạy đủ
+      const far = low && Math.hypot(st.x - run.truck.x, st.y - run.truck.y) > 55;
+      g.visible = st.on && !far && !(seat?.source === "traffic" && seat.index === i);
       g.position.set(st.x, 0, -st.y);
       g.rotation.set(0, headingToRotY(st.theta), 0);
     });
@@ -166,6 +194,25 @@ export function DynScene(props: Props) {
     if (!import.meta.env.DEV || !new URLSearchParams(window.location.search).has("debug")) return;
     const w = window as unknown as { __gn?: unknown };
     w.__gn = {
+      // Đếm khối hình đang hiện theo nhóm cha cấp 1 (kiểm tra hiệu năng)
+      meshes: () => {
+        const out: Record<string, number> = {};
+        let total = 0;
+        scene.traverseVisible((o) => {
+          if (!(o as THREE.Mesh).isMesh && !(o as THREE.InstancedMesh).isInstancedMesh) return;
+          total++;
+          let top: THREE.Object3D = o;
+          while (top.parent && top.parent !== scene) top = top.parent;
+          const k = top.type + ":" + (top.name || top.children.length);
+          out[k] = (out[k] ?? 0) + 1;
+        });
+        return {
+          total,
+          top: Object.entries(out)
+            .sort((x, y) => y[1] - x[1])
+            .slice(0, 12),
+        };
+      },
       boxes: () => {
         const run = runRef.current;
         const rig = cabinRig(poseOf(run.truck));
@@ -183,18 +230,38 @@ export function DynScene(props: Props) {
     return () => {
       delete w.__gn;
     };
-  }, [runRef, sc, camera, size.width, size.height]);
+  }, [runRef, sc, camera, scene, size.width, size.height]);
 
+  // Phần cảnh không đổi giữa các lần giao diện cập nhật (4 lần/giây): giữ nguyên phần tử để React bỏ qua, không dựng lại
+  const worldEl = useMemo(() => <World lightRef={lightRef} crossRef={crossRef} />, []);
+  const trafficEls = useMemo(
+    () =>
+      (sc.traffic ?? []).map((d, i) => (
+        <group
+          key={d.id}
+          visible={false}
+          ref={(g) => {
+            tgroups.current[i] = g;
+          }}
+        >
+          <Baked bakeKey={`${d.kind}:${d.heavy ?? ""}:${d.color}:${d.helmet}:${sc.night ? 1 : 0}`}>
+            <TrafficModel kind={d.kind} heavy={d.heavy as RigidVehicleId | undefined} length={d.length} body={d.color} helmet={d.helmet} lamp={!!sc.night} />
+          </Baked>
+        </group>
+      )),
+    [sc.traffic, sc.night],
+  );
   const pose = useMemo(() => boxPose(box, size.width, size.height, layout), [box, size.width, size.height, layout]);
   useEffect(() => invalidate(), [view, invalidate]);
   const center = useMemo(() => new THREE.Vector3(...pose.target), [pose]);
 
   return (
     <>
-      {sc.night ? <NightLights truckRef={truckRef} /> : <SceneLights target={[center.x, 0, center.z]} />}
+      {sc.night ? <NightLights truckRef={truckRef} /> : sc.rain ? <RainLights /> : <SceneLights target={[center.x, 0, center.z]} />}
+      {sc.rain && view !== "top" && <Rain count={low ? 600 : 1400} />}
       {view === "cab" ? (
         <>
-          <DriverSeat stateRef={truckRef} visible={visible} lookRef={look} mirrorRes={touch ? 512 : 640} />
+          <DriverSeat stateRef={truckRef} visible={visible} lookRef={look} mirrorRes={low ? 256 : touch ? 512 : 640} mirrorsPerFrame={low ? 1 : undefined} />
           <CabinInput goal={goal} aspect={aspect} visible={visible} tapEnabled={tapEnabled} onTap={handleTap} onUserLook={onUserLook} />
         </>
       ) : seat ? (
@@ -204,7 +271,8 @@ export function DynScene(props: Props) {
           heavy={seat.source === "traffic" ? sc.traffic![seat.index].heavy : undefined}
           poseRef={seatPose}
           layout={layout}
-          mirrorRes={touch ? 384 : 512}
+          mirrorRes={low ? 256 : touch ? 384 : 512}
+          perFrame={low ? 1 : undefined}
         />
       ) : (
         <ViewControls
@@ -215,7 +283,7 @@ export function DynScene(props: Props) {
           onUserControl={onUserLook}
         />
       )}
-      <World lightRef={lightRef} crossRef={crossRef} />
+      {worldEl}
       {sc.props?.map((p, i) => (
         <Cone key={i} x={p.x} y={p.y} />
       ))}
@@ -248,17 +316,7 @@ export function DynScene(props: Props) {
         );
       })}
 
-      {(sc.traffic ?? []).map((d, i) => (
-        <group
-          key={d.id}
-          visible={false}
-          ref={(g) => {
-            tgroups.current[i] = g;
-          }}
-        >
-          <TrafficModel kind={d.kind} heavy={d.heavy as RigidVehicleId | undefined} length={d.length} body={d.color} helmet={d.helmet} lamp={!!sc.night} />
-        </group>
-      ))}
+      {trafficEls}
 
       {trails && view === "top" && sc.actors.map((a) => trails[a.id] && <Trail key={a.id} pts={trails[a.id]} color={a.color} />)}
       {blind && view === "top" && <BlindCellsMesh cells={blind} heading={blindHeading} />}

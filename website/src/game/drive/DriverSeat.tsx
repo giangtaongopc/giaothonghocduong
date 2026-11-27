@@ -47,10 +47,13 @@ interface Props {
   lookRef?: { current: SeatLook };
   /** Độ phân giải ảnh gương (px theo cạnh dài). */
   mirrorRes?: number;
+  /** Số gương vẽ lại mỗi khung hình (các gương thay phiên – máy yếu). Mặc định: cả 3 gương mỗi khung hình. */
+  mirrorsPerFrame?: number;
 }
 
-export function DriverSeat({ stateRef, visible, lookRef, mirrorRes = MIRROR_RES }: Props) {
+export function DriverSeat({ stateRef, visible, lookRef, mirrorRes = MIRROR_RES, mirrorsPerFrame }: Props) {
   const { gl, scene, camera, size } = useThree();
+  const nextMirror = useRef(0);
   const cab = useRef<THREE.Group>(null);
   const eye = useRef<THREE.Object3D>(null);
 
@@ -151,7 +154,7 @@ export function DriverSeat({ stateRef, visible, lookRef, mirrorRes = MIRROR_RES 
     // Gương dùng lại bóng đổ của khung hình chính – không tính lại bóng cho từng gương
     const auto = gl.shadowMap.autoUpdate;
     gl.shadowMap.autoUpdate = false;
-    renderMirrors(gl, scene, g, views, views.length, 0);
+    nextMirror.current = renderMirrors(gl, scene, g, views, mirrorsPerFrame ?? views.length, mirrorsPerFrame ? nextMirror.current : 0);
     gl.shadowMap.autoUpdate = auto;
   });
 

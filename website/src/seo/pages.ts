@@ -10,6 +10,8 @@ import { GENERAL_LAWS, storyPath, VEHICLE_CONTENT } from "@/content/vehicleBlind
 import { SITUATIONS } from "@/situations/catalog";
 import { byRoute } from "@/situations/content";
 import { STAGES } from "@/situations/types";
+import { SCENARIOS_IT_XE } from "@/game/levels/goc-nhin-da-tinh-huong/scenarios";
+import { HEAVY } from "@/game/logic/heavy";
 import { DEFAULT_META, lessonMeta, situationMeta, SITE_URL, STATIC_META, vehicleMeta, type PageMeta } from "./meta";
 
 export interface SeoPage {
@@ -260,8 +262,49 @@ function appPages(): SeoPage[] {
   });
 }
 
+/** /goc-nhin-da-tinh-huong: màn chơi, nhưng xuất sẵn nội dung 8 tình huống (bài học, lời khuyên, căn cứ luật) cho máy tìm kiếm. */
+function gocNhinPage(): SeoPage {
+  const path = "/goc-nhin-da-tinh-huong";
+  const meta = STATIC_META[path];
+  const law = (k: LawKey) => `Luật 36/2024/QH15 – ${LAW36[k].article}, ${LAW36[k].clause}`;
+  const items = SCENARIOS_IT_XE.map(
+    (sc) =>
+      `<h3>${esc(sc.title)}</h3>` +
+      p(`Xe lớn: ${HEAVY[sc.heavy].name}${sc.night ? " · ban đêm" : ""}. ${sc.blurb}`) +
+      p(`Bài học: ${sc.takeaway}`) +
+      p(`Lời khuyên an toàn: ${sc.advice}`) +
+      p(`Căn cứ: ${sc.laws.map(law).join("; ")}.`),
+  );
+  const main =
+    `<h1>Góc nhìn đa tình huống – điểm mù xe lớn</h1>` +
+    p(meta.description) +
+    p(
+      "Người chơi tự chọn tình huống, không cần theo thứ tự. Mỗi tình huống: đèn tín hiệu đổi màu thật, người đi đường và xe cộ chạy thật; theo dõi kính chắn gió và gương chiếu hậu, chạm vào người mình thấy, tự quyết định lúc nào cho xe đi – rồi xem lại từ trên cao, kèm căn cứ luật trích nguyên văn.",
+    ) +
+    p(
+      "Hai chế độ: Ít xe (chỉ người, xe thuộc tình huống) và Nhiều xe (thêm dòng ô tô, xe máy, xe buýt… dừng đèn đỏ, xếp hàng). Khi xem lại có thể ngồi vào xe khác – xe máy, xe đạp điện, ô tô, xe buýt – để thấy gương chiếu hậu của chính xe đó.",
+    ) +
+    `<h2>Khởi động – Ngồi ghế tài xế</h2>` +
+    p("5 tình huống xe tải đứng yên: nhìn kính và cả 3 gương, chạm vào mọi xe máy thấy được, rồi xem từ trên cao xe nào tài xế không thể thấy.") +
+    `<h2>${SCENARIOS_IT_XE.length} tình huống động</h2>` +
+    items.join("") +
+    p(
+      "Vị trí người đi đường bị khuất được tính bằng cùng phép tính tầm nhìn từ ghế lái (cabin, gương) với các trang Điểm mù xe lớn; tốc độ, thời gian đèn là thông số trò chơi, không phải số liệu quy định.",
+    ) +
+    `<p>${a("/choi", "Góc nhìn tài xế")} · ${a("/chuyen-de/diem-mu", "Điểm mù xe lớn 3D")} · ${a("/minh-bach", "Nguồn và độ chính xác")}</p>`;
+  return page(
+    path,
+    meta,
+    main,
+    breadcrumb([
+      ["Trang chủ", "/"],
+      ["Góc nhìn đa tình huống", path],
+    ]),
+  );
+}
+
 export function seoPages(): SeoPage[] {
-  return [home(), knowledgeList(), ...lessonPages(), ...vehiclePages(), situationList(), ...situationPages(), faqPage(), ...appPages()];
+  return [home(), knowledgeList(), ...lessonPages(), ...vehiclePages(), situationList(), ...situationPages(), faqPage(), gocNhinPage(), ...appPages()];
 }
 
 /** llms.txt – tóm tắt website cho công cụ AI (định dạng llmstxt.org). */
@@ -285,6 +328,6 @@ ${group((pg) => pg.path.startsWith("/chuyen-de/diem-mu"))}
 ${group((pg) => pg.path.startsWith("/tinh-huong/") || pg.path === "/tinh-huong")}
 
 ## Công cụ luyện tập
-${group((pg) => (APP_PAGES as readonly string[]).includes(pg.path))}
+${group((pg) => (APP_PAGES as readonly string[]).includes(pg.path) || pg.path === "/goc-nhin-da-tinh-huong")}
 `;
 }

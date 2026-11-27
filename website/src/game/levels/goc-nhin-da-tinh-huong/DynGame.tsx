@@ -37,6 +37,7 @@ import type { ScenarioInfo } from "./scenarios";
 import { dynMax, dynScore, type DynResult } from "./score";
 import { canGo, createRun, DT, go, lightOn, stepRun, truckAt, truckAtGo, type Run } from "./sim";
 import { HEAVY, setHeavy } from "../../logic/heavy";
+import { guessQuality } from "../../drive/quality";
 import { sightsNow } from "./pick";
 import { TopDown2D } from "./TopDown2D";
 
@@ -92,6 +93,9 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
   const runRef = useRef<Run>(null as unknown as Run);
   if (!runRef.current) runRef.current = createRun(sc);
   const [seat, setSeat] = useState<SeatTarget | null>(null);
+  // Đồ hoạ nhẹ: máy cảm ứng yếu ngay từ đầu, hoặc khi khung hình tụt kéo dài (SafeCanvas báo)
+  const [lowGfx, setLowGfx] = useState(() => guessQuality() === "low");
+  const lowRef = useRef(lowGfx);
   const finalRun = useRef<Run | null>(null);
   const [mode, setMode] = useState<"3d" | "2d">(() => (hasWebGL() ? "3d" : "2d"));
   const [phase, setPhase] = useState<"watch" | "drive" | "reveal">("watch");
@@ -118,6 +122,12 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
   checkedRef.current = checked;
 
   const say = useCallback((text: string, tone: Toast["tone"]) => setToast((t) => ({ id: (t?.id ?? 0) + 1, text, tone })), []);
+  const goLow = useCallback(() => {
+    if (lowRef.current) return;
+    lowRef.current = true;
+    setLowGfx(true);
+    say("Máy hơi chậm – đã giảm độ nét gương cho mượt hơn.", "info");
+  }, [say]);
   useEffect(() => {
     if (!toast) return;
     const id = window.setTimeout(() => setToast((t) => (t?.id === toast.id ? null : t)), 2200);
@@ -185,7 +195,8 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
         setTick((x) => x + 1);
         return;
       }
-      if (now - lastUi > 100) {
+      // Cập nhật giao diện (đồng hồ đèn, nút) 4 lần/giây – cảnh 3D tự đọc mô phỏng mỗi khung hình, không cần vẽ lại React
+      if (now - lastUi > 250) {
         lastUi = now;
         setTick((x) => x + 1);
       }
@@ -353,6 +364,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
           label={`Cảnh 3D: ngồi ghế tài xế ${HEAVY[sc.heavy].name} – ${sc.title}`}
           frameloop="always"
           onError={() => setMode("2d")}
+          onLowPerformance={goLow}
           fallback={plan2d}
         >
           <DynScene
@@ -372,6 +384,8 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
             box={box}
             hitId={phase === "reveal" ? hitId : null}
             seat={seat}
+            lowGfx={lowGfx}
+            onSlow={lowGfx ? undefined : goLow}
             reducedMotion={reduced}
             touch={touch}
           />
@@ -506,7 +520,8 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
         aria-live="polite"
       >
         <p className="text-sm font-bold text-muted">
-          {sc.traffic ? "Nhiều xe" : "Ít xe"} · {sc.title}
+          {sc.traffic ? "Nhiều xe" : "Ít xe"}
+          {sc.rain ? " · trời mưa" : ""} · {sc.title}
         </p>
 
         {lookPhase && (

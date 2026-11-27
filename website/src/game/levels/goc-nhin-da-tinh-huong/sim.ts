@@ -205,6 +205,8 @@ export interface Scenario {
   requireGreen: boolean;
   /** Ban đêm: cảnh tối, đèn đường, đèn xe (phép tính tầm nhìn giữ nguyên – chỉ khó nhìn hơn). */
   night?: boolean;
+  /** Trời mưa: hạt mưa, trời u ám, tầm nhìn ngắn (chỉ là hình vẽ – phép tính tầm nhìn giữ nguyên). */
+  rain?: boolean;
   actors: readonly ActorDef[];
   move: TruckMove;
   /** Hết chừng này giây mà chưa đi thì tình huống kết thúc ("chờ quá lâu"). Rẽ ở ngã tư: hết đèn xanh là hết lượt. */
