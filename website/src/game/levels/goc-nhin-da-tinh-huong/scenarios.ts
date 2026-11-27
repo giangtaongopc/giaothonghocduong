@@ -15,6 +15,8 @@ import type { Scenario } from "./sim";
 export interface ScenarioInfo extends Scenario {
   /** Tiêu đề ngắn trên thanh tiến độ. */
   short: string;
+  /** Mô tả 1–2 câu trên thẻ ở danh sách chọn tình huống. */
+  blurb: string;
   /** Chữ trên nút "đi". */
   goLabel: string;
   /** Có nút "Xuống xe kiểm tra phía sau" (khi lùi – Luật 36 Điều 16 khoản 1: quan sát phía sau). */
@@ -58,6 +60,7 @@ export const RE_PHAI: ScenarioInfo = {
   id: "re-phai-xe-dap",
   title: "Rẽ phải ở ngã tư – xe đạp sát bên phải",
   short: "Rẽ phải",
+  blurb: "Xe tải chờ đèn đỏ để rẽ phải. Bạn đi xe đạp chạy lên sát bên phải rồi dừng – vừa thấy trong gương, giờ ở đâu?",
   prompt:
     "Xe tải của bạn đang chờ đèn đỏ, bật xi nhan phải. Theo dõi kính chắn gió và cả 3 gương, chạm vào người đi đường bạn thấy. Đèn xanh: tự quyết định lúc nào rẽ.",
   goLabel: "Cho xe rẽ phải",
@@ -126,6 +129,7 @@ export const LUI_XE: ScenarioInfo = {
   id: "lui-xe-em-nho",
   title: "Lùi xe sát lề – em nhỏ sau đuôi xe",
   short: "Lùi xe",
+  blurb: "Xe tải đỗ sát lề cần lùi 9 m. Em nhỏ chạy ra nhặt đồ ngay sau đuôi xe – chỗ không gương nào thấy.",
   prompt:
     "Xe tải của bạn đỗ sát lề, cần lùi lại khoảng 9 m. Theo dõi gương, chạm vào người đi đường bạn thấy. Bạn có thể xuống xe kiểm tra phía sau trước khi lùi.",
   goLabel: "Bắt đầu lùi",

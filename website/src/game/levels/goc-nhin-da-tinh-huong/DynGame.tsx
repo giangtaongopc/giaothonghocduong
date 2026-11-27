@@ -76,16 +76,14 @@ function boxOf(pts: Vec2[], pad: number) {
 
 interface Props {
   sc: ScenarioInfo;
-  index: number;
-  total: number;
-  /** Tên phần đang chơi trên thanh trên cùng. */
+  /** Chữ nhỏ trên thanh trên cùng (tên trang / nhóm tình huống). */
   partLabel: string;
   elapsed: () => number;
   onDone: (r: DynResult) => void;
   onExit: () => void;
 }
 
-export function DynGame({ sc, index, total, partLabel, elapsed, onDone, onExit }: Props) {
+export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
   const runRef = useRef<Run>(createRun(sc));
   const finalRun = useRef<Run | null>(null);
   const [mode, setMode] = useState<"3d" | "2d">(() => (hasWebGL() ? "3d" : "2d"));
@@ -267,7 +265,8 @@ export function DynGame({ sc, index, total, partLabel, elapsed, onDone, onExit }
     setReplaying(true);
   }
   function exit() {
-    if (window.confirm("Thoát màn chơi? Lượt này sẽ không được tính điểm.")) onExit();
+    if (result) onDone(result);
+    else if (window.confirm("Bỏ tình huống này và quay về danh sách tình huống?")) onExit();
   }
 
   const run = runRef.current;
@@ -308,7 +307,6 @@ export function DynGame({ sc, index, total, partLabel, elapsed, onDone, onExit }
   const spottedSet = useMemo(() => new Set(Object.keys(spotted)), [spotted]);
   const sheetCls = lookPhase ? "max-h-[34%]" : "max-h-[46%]";
   const sceneArea = lookPhase ? "bottom-[34%]" : "bottom-[46%]";
-  const isLast = index === total - 1;
   const goHint = sc.requireGreen && light.state !== "green" ? "Chờ đèn xanh" : null;
 
   const plan2d = (
@@ -435,22 +433,14 @@ export function DynGame({ sc, index, total, partLabel, elapsed, onDone, onExit }
         <button
           type="button"
           onClick={exit}
-          aria-label="Thoát màn chơi"
+          aria-label="Về danh sách tình huống"
           className="inline-flex size-11 items-center justify-center rounded-full hover:bg-ink/10"
         >
           <X className="size-6" aria-hidden />
         </button>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold text-muted">{partLabel}</p>
-          <ol className="mt-1 flex gap-1.5" aria-label="Tiến độ các tình huống">
-            {Array.from({ length: total }, (_, i) => (
-              <li key={i} className={`h-2 w-8 rounded-full ${i < index ? "bg-safe" : i === index ? "bg-primary" : "bg-line"}`}>
-                <span className="sr-only">
-                  Tình huống {i + 1}: {i < index ? "đã chơi" : i === index ? "đang chơi" : "chưa chơi"}
-                </span>
-              </li>
-            ))}
-          </ol>
+          <p className="truncate font-extrabold">{sc.short}</p>
         </div>
         {sc.light && lookPhase && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-sm font-extrabold tabular-nums text-white" aria-live="off">
@@ -478,9 +468,7 @@ export function DynGame({ sc, index, total, partLabel, elapsed, onDone, onExit }
         className={`absolute inset-x-0 bottom-0 ${sheetCls} overflow-y-auto rounded-t-[28px] bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgb(31_42_68/0.18)] md:inset-x-auto md:bottom-4 md:right-4 md:top-20 md:max-h-none md:w-[400px] md:rounded-[28px] md:p-6`}
         aria-live="polite"
       >
-        <p className="text-sm font-bold text-muted">
-          Tình huống {index + 1}/{total} · Ít xe · {sc.title}
-        </p>
+        <p className="text-sm font-bold text-muted">Ít xe · {sc.title}</p>
 
         {lookPhase && (
           <>
@@ -540,7 +528,7 @@ export function DynGame({ sc, index, total, partLabel, elapsed, onDone, onExit }
                 <RotateCcw className="size-5" aria-hidden /> {replaying ? "Đang xem lại…" : "Xem lại"}
               </Button>
               <Button onClick={() => onDone(result)}>
-                {isLast ? "Xem kết quả" : "Tình huống tiếp"} <ArrowRight className="size-5" aria-hidden />
+                Về danh sách tình huống <ArrowRight className="size-5" aria-hidden />
               </Button>
             </div>
           </div>

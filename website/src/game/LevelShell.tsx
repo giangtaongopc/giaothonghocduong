@@ -183,7 +183,7 @@ export function LevelShell({ config, Game, home }: { config: LevelConfig; Game: 
               ) : !user || !profile ? (
                 <Notice tone="warn">
                   Bạn đang chơi thử – điểm sẽ không được lưu.{" "}
-                  <Link to={`/dang-nhap?from=/choi/${config.id}`} className="font-bold underline underline-offset-4">
+                  <Link to={`/dang-nhap?from=${encodeURIComponent(window.location.pathname)}`} className="font-bold underline underline-offset-4">
                     Đăng nhập để lưu điểm
                   </Link>
                 </Notice>
@@ -257,7 +257,7 @@ function ResultScreen({
             {save.kind === "guest" && (
               <Notice tone="warn">
                 Điểm chưa được lưu.{" "}
-                <Link to={`/dang-nhap?from=/choi/${config.id}`} className="font-bold underline underline-offset-4">
+                <Link to={`/dang-nhap?from=${encodeURIComponent(window.location.pathname)}`} className="font-bold underline underline-offset-4">
                   Đăng nhập
                 </Link>{" "}
                 để lưu điểm và nhận chứng nhận.

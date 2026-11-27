@@ -1,12 +1,13 @@
 // Điểm và lỗi của màn "Góc nhìn đa tình huống" – hàm thuần.
-//  Phần 1 (khởi động = màn "Ngồi ghế tài xế", thang 100) quy về 50 điểm.
-//  Phần 2 (tình huống động) quy về 50 điểm theo tỉ lệ điểm đạt / điểm tối đa của các tình huống đã chơi:
+//  Người chơi tự chọn tình huống trong danh sách (không theo thứ tự). Mỗi mục (khởi động = màn "Ngồi ghế tài xế" và từng
+//  tình huống động) có điểm 0–100; điểm lượt = trung bình điểm cao nhất của MỌI mục đang có, mục chưa chơi tính 0.
+//  Điểm một tình huống động = điểm đạt / điểm tối đa:
 //    mỗi người đi đường tài xế CÓ THỂ thấy (lúc người chơi đang theo dõi) mà người chơi chạm trúng: +5;
 //    quyết định cho xe đi: an toàn +20, suýt va +8, va chạm 0, chờ quá lâu +10; lùi xe có xuống kiểm tra phía sau: +5.
 
 import type { ViewChannel } from "../../drive/driverView";
 import type { Mistake } from "../../logic/scoring";
-import { CHECK_POINTS, DECISION_POINTS, PART_WEIGHT, SPOT_POINTS } from "./config";
+import { CHECK_POINTS, DECISION_POINTS, SPOT_POINTS } from "./config";
 import type { ScenarioInfo } from "./scenarios";
 import type { Outcome } from "./sim";
 
@@ -42,13 +43,17 @@ export function dynScore(sc: ScenarioInfo, r: DynResult): number {
   return spotted * SPOT_POINTS + DECISION_POINTS[r.outcome] + (sc.checkBehind && r.checked && r.went ? CHECK_POINTS : 0);
 }
 
-/** Điểm cả màn (thang 100). Phần 2 chưa chơi tình huống nào (vd. máy không có 3D) thì chỉ tính theo Phần 1. */
-export function totalScore(warm: number, list: readonly { sc: ScenarioInfo; r: DynResult }[]): number {
-  const w = Math.max(0, Math.min(100, warm)) / 100;
-  const max = list.reduce((s, x) => s + dynMax(x.sc, x.r), 0);
-  if (max === 0) return Math.round(w * 100);
-  const got = list.reduce((s, x) => s + dynScore(x.sc, x.r), 0);
-  return Math.round(w * PART_WEIGHT + (got / max) * PART_WEIGHT);
+/** Điểm một tình huống động, thang 100. */
+export function dynPercent(sc: ScenarioInfo, r: DynResult): number {
+  const max = dynMax(sc, r);
+  return max > 0 ? Math.round((100 * dynScore(sc, r)) / max) : 0;
+}
+
+/** Điểm lượt (thang 100): trung bình điểm các mục đã chơi trên tổng số mục đang có – mục chưa chơi tính 0. */
+export function hubScore(played: readonly number[], itemCount: number): number {
+  if (itemCount <= 0) return 0;
+  const sum = played.reduce((s, x) => s + Math.max(0, Math.min(100, x)), 0);
+  return Math.round(sum / itemCount);
 }
 
 export function dynMistakes(sc: ScenarioInfo, r: DynResult): Mistake[] {

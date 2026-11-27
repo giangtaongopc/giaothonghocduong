@@ -20,9 +20,9 @@ export const LEVEL: LevelConfig = {
   maxDurationSec: 1800,
   status: "open",
   howTo: [
-    "Phần 1 – Khởi động: 5 tình huống đứng yên, nhìn kính và 3 gương, chạm vào mọi xe máy bạn thấy.",
-    "Phần 2 – Tình huống động: đèn đổi màu thật, người đi đường chạy thật. Theo dõi gương, chạm vào người bạn thấy.",
-    "Tự bấm nút cho xe rẽ / lùi khi chắc chắn an toàn – rồi xem lại từ trên cao.",
+    "Chọn bất kỳ tình huống nào để học – không cần theo thứ tự, chơi lại bao nhiêu lần cũng được.",
+    "Đèn đổi màu thật, người đi đường chạy thật. Theo dõi kính và gương, chạm vào người bạn thấy; tự bấm cho xe đi khi chắc chắn an toàn.",
+    "Xem lại từ trên cao, rồi bấm “Kết thúc và lưu điểm” – điểm là trung bình các tình huống (chưa chơi tính 0).",
   ],
   starMessages: [
     "Không sao – chơi lại và nhớ: người vừa hiện trong gương có thể đang đứng ở chỗ tài xế không thấy.",
@@ -89,8 +89,6 @@ export const LEVEL: LevelConfig = {
   },
 };
 
-/** Phần 1 (khởi động) và Phần 2 (tình huống động) mỗi phần tối đa 50 điểm. */
-export const PART_WEIGHT = 50;
 /** Mỗi người đi đường tài xế CÓ THỂ thấy mà người chơi chạm trúng: +5. */
 export const SPOT_POINTS = 5;
 /** Điểm quyết định cho xe đi. */
