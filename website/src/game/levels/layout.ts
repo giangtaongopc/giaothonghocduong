@@ -14,9 +14,16 @@ export interface ViewLayout {
   offset: { x: number; y: number };
 }
 
-/** `sheet`: phần chiều cao bảng dưới chiếm trên điện thoại (mặc định SHEET_FRACTION). */
-export function viewLayout(width: number, height: number, sheet = SHEET_FRACTION): ViewLayout {
+/**
+ * `sheet`: phần chiều cao bảng dưới chiếm trên điện thoại (mặc định SHEET_FRACTION; 0 = bảng đã thu gọn).
+ * `panel` = false: bảng bên phải đã thu gọn (máy tính bảng / máy tính) – cảnh dùng hết bề ngang.
+ */
+export function viewLayout(width: number, height: number, sheet = SHEET_FRACTION, panel = true): ViewLayout {
   const wide = width >= 768;
+  if (wide && !panel) {
+    const visibleY = 1 - TOP_BAR_PX / height;
+    return { wide, visibleX: 1, visibleY, offset: { x: 0, y: -TOP_BAR_PX / 2 / height } };
+  }
   if (wide) {
     const visibleX = Math.max(0.3, (width - SIDE_PANEL_PX) / width);
     const visibleY = 1 - TOP_BAR_PX / height;

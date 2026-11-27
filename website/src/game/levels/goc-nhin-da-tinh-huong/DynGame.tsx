@@ -4,6 +4,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
   ArrowRight,
   Box,
   Check,
@@ -93,6 +97,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
   const runRef = useRef<Run>(null as unknown as Run);
   if (!runRef.current) runRef.current = createRun(sc);
   const [seat, setSeat] = useState<SeatTarget | null>(null);
+  const [sheetCollapsed, setSheetCollapsed] = useState(false);
   // Đồ hoạ nhẹ: máy cảm ứng yếu ngay từ đầu, hoặc khi khung hình tụt kéo dài (SafeCanvas báo)
   const [lowGfx, setLowGfx] = useState(() => guessQuality() === "low");
   const lowRef = useRef(lowGfx);
@@ -346,12 +351,15 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
   }, [result, sc.actors, hitId]);
 
   const spottedSet = useMemo(() => new Set(Object.keys(spotted)), [spotted]);
+  // Xem lại: bảng giải thích thu gọn được (như trang Điểm mù xe lớn) – cảnh 3D dùng cả màn hình
+  const sheetMin = phase === "reveal" && sheetCollapsed;
   const sheetCls = lookPhase ? "max-h-[34%]" : "max-h-[46%]";
-  const sceneArea = lookPhase ? "bottom-[34%]" : "bottom-[46%]";
+  const sceneArea = sheetMin ? "bottom-0" : lookPhase ? "bottom-[34%]" : "bottom-[46%]";
+  const rightCls = sheetMin ? "md:right-0" : "md:right-[432px]";
   const goHint = sc.requireGreen && light.state !== "green" ? "Chờ đèn xanh" : null;
 
   const plan2d = (
-    <div className={`absolute inset-x-0 top-16 ${sceneArea} flex items-center justify-center p-3 md:bottom-4 md:right-[432px]`}>
+    <div className={`absolute inset-x-0 top-16 ${sceneArea} flex items-center justify-center p-3 md:bottom-4 ${rightCls}`}>
       <TopDown2D run={run} sc={sc} box={phase === "reveal" ? box : box2d} className="h-full max-h-full w-full max-w-full rounded-2xl" />
     </div>
   );
@@ -371,7 +379,8 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
             runRef={runRef}
             sc={sc}
             view={showCheck ? "walk" : view}
-            sheet={lookPhase ? SHEET_LOOK : SHEET_REVEAL}
+            sheet={sheetMin ? 0 : lookPhase ? SHEET_LOOK : SHEET_REVEAL}
+            panel={!sheetMin}
             command={command}
             tapEnabled={tapEnabled}
             onTap={onTap}
@@ -412,7 +421,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
         </p>
       )}
       {showCheck && mode === "2d" && (
-        <div className={`absolute inset-x-0 top-16 z-20 ${sceneArea} flex items-center justify-center bg-ink/40 p-3 md:bottom-4 md:right-[432px]`}>
+        <div className={`absolute inset-x-0 top-16 z-20 ${sceneArea} flex items-center justify-center bg-ink/40 p-3 md:bottom-4 ${rightCls}`}>
           <div className="w-full max-w-md rounded-3xl bg-white p-3 shadow-xl">
             <p className="flex items-center gap-2 px-1 pb-2 font-extrabold">
               <Footprints className="size-5" aria-hidden /> Bạn xuống xe nhìn quanh phía sau…
@@ -424,7 +433,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
       )}
 
       {mode === "3d" && (
-        <div className={`pointer-events-none absolute inset-x-0 top-16 ${sceneArea} md:bottom-0 md:right-[432px]`}>
+        <div className={`pointer-events-none absolute inset-x-0 top-16 ${sceneArea} md:bottom-0 ${rightCls}`}>
           {view === "cab" && !showCheck && (
             <>
               <div role="group" aria-label="Nhìn về phía" className="pointer-events-auto absolute inset-x-3 top-3 flex justify-center gap-1.5">
@@ -471,13 +480,17 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
             </>
           )}
           {view === "seat" && seat && (
-            <p className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm">
+            <p
+              className={`absolute ${sheetMin ? "bottom-20" : "bottom-3"} left-3 max-w-[calc(100%-1.5rem)] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm`}
+            >
               Đang ngồi trên {seatOptions.find((o) => o.target.source === seat.source && o.target.index === seat.index)?.label.toLowerCase() ?? "xe khác"} – ảnh
               trong gương là ảnh thật từ vị trí gương của xe này
             </p>
           )}
           {view === "top" && !looked && (
-            <p className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm">
+            <p
+              className={`absolute ${sheetMin ? "bottom-20" : "bottom-3"} left-3 max-w-[calc(100%-1.5rem)] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm`}
+            >
               Ô đỏ: chỗ tài xế không thể thấy lúc xe đứng chờ · {touch ? "vuốt để xoay, chụm 2 ngón để lại gần" : "kéo chuột để xoay, lăn chuột để lại gần"}
             </p>
           )}
@@ -520,14 +533,45 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
       </header>
 
       {/* Bảng điều khiển */}
+      {sheetMin && (
+        <button
+          type="button"
+          onClick={() => setSheetCollapsed(false)}
+          aria-label="Mở phần giải thích"
+          aria-controls="dyn-sheet"
+          aria-expanded={false}
+          title="Mở phần giải thích"
+          className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] right-3 z-20 inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-4 font-extrabold text-ink shadow-[var(--shadow-card)] hover:bg-cream md:right-4"
+        >
+          <ChevronUp className="size-5 md:hidden" aria-hidden />
+          <ChevronLeft className="hidden size-5 md:block" aria-hidden /> Xem giải thích
+        </button>
+      )}
       <section
-        className={`absolute inset-x-0 bottom-0 ${sheetCls} overflow-y-auto rounded-t-[28px] bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgb(31_42_68/0.18)] md:inset-x-auto md:bottom-4 md:right-4 md:top-20 md:max-h-none md:w-[400px] md:rounded-[28px] md:p-6`}
+        id="dyn-sheet"
+        className={`absolute inset-x-0 bottom-0 ${sheetMin ? "hidden" : ""} ${sheetCls} overflow-y-auto rounded-t-[28px] bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgb(31_42_68/0.18)] md:inset-x-auto md:bottom-4 md:right-4 md:top-20 md:max-h-none md:w-[400px] md:rounded-[28px] md:p-6`}
         aria-live="polite"
       >
-        <p className="text-sm font-bold text-muted">
-          {sc.traffic ? "Nhiều xe" : "Ít xe"}
-          {sc.rain ? " · trời mưa" : ""} · {sc.title}
-        </p>
+        <div className="flex items-start justify-between gap-2">
+          <p className="text-sm font-bold text-muted">
+            {sc.traffic ? "Nhiều xe" : "Ít xe"}
+            {sc.rain ? " · trời mưa" : ""} · {sc.title}
+          </p>
+          {phase === "reveal" && (
+            <button
+              type="button"
+              onClick={() => setSheetCollapsed(true)}
+              aria-label="Thu gọn phần giải thích"
+              aria-controls="dyn-sheet"
+              aria-expanded
+              title="Thu gọn phần giải thích – xem cảnh 3D cả màn hình"
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-cream text-ink hover:bg-primary focus-visible:outline-info"
+            >
+              <ChevronDown className="size-5 md:hidden" aria-hidden />
+              <ChevronRight className="hidden size-5 md:block" aria-hidden />
+            </button>
+          )}
+        </div>
 
         {lookPhase && (
           <>

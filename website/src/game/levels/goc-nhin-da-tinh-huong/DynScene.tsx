@@ -70,6 +70,8 @@ interface Props {
   hitId: string | null;
   /** view = "seat": đang ngồi xe nào. */
   seat?: SeatTarget | null;
+  /** Bảng giải thích bên phải / phía dưới đang mở (false = đã thu gọn – cảnh dùng cả màn hình). */
+  panel?: boolean;
   /** Máy yếu: gương nhỏ hơn, vẽ thay phiên, ẩn xe nền ở xa, ít hạt mưa. */
   lowGfx?: boolean;
   /** Gọi một lần khi khung hình trung bình dưới 30 FPS suốt 2 giây (để chuyển sang đồ hoạ nhẹ). */
@@ -106,7 +108,7 @@ export function DynScene(props: Props) {
   });
   const seatPose = useRef<SeatPose>({ x: 0, y: 0, theta: 0 });
   const { camera, size, invalidate, scene } = useThree();
-  const layout = viewLayout(size.width, size.height, sheet);
+  const layout = viewLayout(size.width, size.height, sheet, props.panel ?? true);
   useViewOffset(layout.offset);
   const aspect = (size.width * layout.visibleX) / Math.max(1, size.height * layout.visibleY);
   const visible = useMemo(() => ({ x: layout.visibleX, y: layout.visibleY }), [layout.visibleX, layout.visibleY]);
