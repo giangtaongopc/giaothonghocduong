@@ -16,7 +16,8 @@ import { NumberBadge, TagSprite, type BadgeVariant } from "../../components/Spri
 import { headingToRotY } from "../../components/three-utils";
 import { DriverSeat, type SeatLook } from "../../drive/DriverSeat";
 import { LAYER_MIRROR_ONLY } from "../../drive/layers";
-import { tractorFrame, type TruckState } from "../../logic/truck";
+import { tractorFrame, trailerFrame, TRACTOR_RECT, TRAILER_RECT, type TruckState } from "../../logic/truck";
+import { toWorld } from "../../logic/geometry";
 import type { Vec2 } from "../../logic/geometry";
 import { viewLayout } from "../layout";
 import { boxPose } from "../dung-vi-tri/camera";
@@ -32,7 +33,7 @@ import type { ScenarioInfo } from "./scenarios";
 import { crossAt, lightAt, type Run } from "./sim";
 import { pickActor, sightsNow, type ActorPick } from "./pick";
 
-export type DynView = "cab" | "top" | "seat";
+export type DynView = "cab" | "top" | "seat" | "walk";
 
 /** Ngồi vào xe nào khi xem lại: người đi đường của tình huống (xe hai bánh) hoặc xe nền. */
 export type SeatTarget = { source: "actor"; index: number } | { source: "traffic"; index: number };
@@ -264,6 +265,8 @@ export function DynScene(props: Props) {
           <DriverSeat stateRef={truckRef} visible={visible} lookRef={look} mirrorRes={low ? 256 : touch ? 512 : 640} mirrorsPerFrame={low ? 1 : undefined} />
           <CabinInput goal={goal} aspect={aspect} visible={visible} tapEnabled={tapEnabled} onTap={handleTap} onUserLook={onUserLook} />
         </>
+      ) : view === "walk" ? (
+        <WalkAround truckRef={truckRef} />
       ) : seat ? (
         <SeatRig
           key={`${seat.source}:${seat.index}`}
@@ -450,4 +453,63 @@ function NightLights({ truckRef }: { truckRef: { current: TruckState } }) {
       <spotLight ref={spotR} target={tgtR} color="#FFF4D8" intensity={110} distance={45} angle={0.45} penumbra={0.6} decay={1.3} />
     </>
   );
+}
+
+/** Thời gian "xuống xe kiểm tra phía sau" (giây) – DynGame giữ chế độ xem này đúng chừng ấy. */
+export const WALK_SEC = 4;
+
+/**
+ * "Xuống xe kiểm tra phía sau" ở cảnh 3D: camera ở tầm mắt người đứng (1,6 m), đi dọc hông trái (phía cửa tài xế) ra
+ * tới góc sau rồi quay nhìn vào khoảng ngay sau đuôi xe – chỗ không gương nào thấy. Mô phỏng vẫn chạy (em nhỏ vẫn đi).
+ */
+function WalkAround({ truckRef }: { truckRef: { current: TruckState } }) {
+  const { camera } = useThree();
+  const t0 = useRef<number | null>(null);
+  useEffect(() => {
+    const cam = camera as THREE.PerspectiveCamera;
+    const prev = cam.fov;
+    cam.fov = 72;
+    cam.updateProjectionMatrix();
+    return () => {
+      cam.fov = prev;
+      cam.updateProjectionMatrix();
+    };
+  }, [camera]);
+  const tmp = useMemo(() => ({ p: new THREE.Vector3(), l: new THREE.Vector3() }), []);
+  useFrame(({ clock }) => {
+    if (t0.current === null) t0.current = clock.elapsedTime;
+    const k = Math.min(1, (clock.elapsedTime - t0.current) / WALK_SEC);
+    const st = truckRef.current;
+    const tf = tractorFrame(st);
+    const rf = trailerFrame(st);
+    const u = TRACTOR_RECT.uMin - 0.75; // bên trái thân xe, cách ~0,75 m
+    // Điểm trong khung đầu xe (cửa tài xế) và khung thùng xe (đuôi)
+    const door = toWorld({ u, v: -1.3 }, tf);
+    const rearSide = toWorld({ u, v: TRAILER_RECT.vMin + 0.9 }, rf);
+    const corner = toWorld({ u: u + 0.15, v: TRAILER_RECT.vMin - 1.1 }, rf);
+    const behind = toWorld({ u: 0.4, v: TRAILER_RECT.vMin - 3.0 }, rf);
+    const alongBack = toWorld({ u, v: TRAILER_RECT.vMin - 2 }, rf);
+    const ease = (x: number) => x * x * (3 - 2 * x);
+    let pos: { x: number; y: number };
+    let look: { x: number; y: number };
+    let lookY = 1.3;
+    if (k < 0.6) {
+      // Đi dọc hông xe về phía sau, mắt nhìn dọc theo thân xe
+      const a = ease(k / 0.6);
+      pos = { x: door.x + (rearSide.x - door.x) * a, y: door.y + (rearSide.y - door.y) * a };
+      look = alongBack;
+    } else {
+      // Bước ra góc sau, quay nhìn vào khoảng ngay sau đuôi xe (thấp xuống – trẻ nhỏ)
+      const a = ease((k - 0.6) / 0.4);
+      pos = { x: rearSide.x + (corner.x - rearSide.x) * a, y: rearSide.y + (corner.y - rearSide.y) * a };
+      look = { x: alongBack.x + (behind.x - alongBack.x) * a, y: alongBack.y + (behind.y - alongBack.y) * a };
+      lookY = 1.3 - 0.9 * a;
+    }
+    tmp.p.set(pos.x, 1.6, -pos.y);
+    tmp.l.set(look.x, lookY, -look.y);
+    camera.position.copy(tmp.p);
+    camera.lookAt(tmp.l);
+    camera.updateMatrixWorld(true);
+  });
+  return null;
 }

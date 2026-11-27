@@ -31,7 +31,7 @@ import { blindCells, poseOf, type LookPreset, type MirrorId, type PreparedRound 
 import { CHANNEL_TEXT } from "../ghe-tai-xe/Game";
 import type { LookCommand } from "../ghe-tai-xe/Scene";
 import { SPOT_POINTS } from "./config";
-import { DynScene, type ActorLabel, type DynTap, type DynView, type SeatTarget } from "./DynScene";
+import { DynScene, WALK_SEC, type ActorLabel, type DynTap, type DynView, type SeatTarget } from "./DynScene";
 import { seatName, type SeatKind } from "./SeatRig";
 import type { ScenarioInfo } from "./scenarios";
 import { dynMax, dynScore, type DynResult } from "./score";
@@ -273,7 +273,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
   }
   function checkBehind() {
     setChecked(true);
-    setCheckUntil(performance.now() + 3200);
+    setCheckUntil(performance.now() + (mode === "3d" ? WALK_SEC * 1000 + 300 : 3200));
   }
   function replay() {
     const f = finalRun.current;
@@ -370,7 +370,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
           <DynScene
             runRef={runRef}
             sc={sc}
-            view={view}
+            view={showCheck ? "walk" : view}
             sheet={lookPhase ? SHEET_LOOK : SHEET_REVEAL}
             command={command}
             tapEnabled={tapEnabled}
@@ -406,7 +406,12 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
       )}
 
       {/* Xuống xe kiểm tra phía sau: sơ đồ quanh xe (đang diễn ra) trong 3 giây */}
-      {showCheck && (
+      {showCheck && mode === "3d" && (
+        <p className="pointer-events-none absolute inset-x-3 top-[4.5rem] z-20 mx-auto flex w-fit items-center gap-2 rounded-2xl bg-ink/85 px-4 py-2 text-sm font-extrabold text-white md:text-base">
+          <Footprints className="size-5" aria-hidden /> Bạn xuống xe, đi ra sau đuôi xe nhìn…
+        </p>
+      )}
+      {showCheck && mode === "2d" && (
         <div className={`absolute inset-x-0 top-16 z-20 ${sceneArea} flex items-center justify-center bg-ink/40 p-3 md:bottom-4 md:right-[432px]`}>
           <div className="w-full max-w-md rounded-3xl bg-white p-3 shadow-xl">
             <p className="flex items-center gap-2 px-1 pb-2 font-extrabold">
@@ -420,7 +425,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
 
       {mode === "3d" && (
         <div className={`pointer-events-none absolute inset-x-0 top-16 ${sceneArea} md:bottom-0 md:right-[432px]`}>
-          {view === "cab" && (
+          {view === "cab" && !showCheck && (
             <>
               <div role="group" aria-label="Nhìn về phía" className="pointer-events-auto absolute inset-x-3 top-3 flex justify-center gap-1.5">
                 {PRESETS.map((p) => (
