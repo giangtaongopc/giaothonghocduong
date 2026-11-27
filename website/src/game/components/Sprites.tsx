@@ -91,7 +91,15 @@ export function useScreenScale(px: number): number {
   return px / (size.height * k);
 }
 
-interface BadgeProps {
+/** Dời nhãn theo pixel màn hình (không theo độ cao trong cảnh – nhìn từ trên xuống, độ cao gần như không tách nhãn ra). */
+export interface ScreenNudge {
+  /** Dời sang phải theo toạ độ màn hình chuẩn hoá (NDC, -1…1; âm = sang trái) – đọc mỗi khung hình. */
+  shift?: { current: number };
+  /** Nâng lên trên điểm neo, tính theo cùng thang `px` của nhãn (vd. px 20, lift 30 → cao 1,5 lần nhãn). */
+  lift?: number;
+}
+
+interface BadgeProps extends ScreenNudge {
   text: string;
   variant: BadgeVariant;
   position: [number, number, number];
@@ -99,11 +107,21 @@ interface BadgeProps {
   onClick?: () => void;
 }
 
-export function NumberBadge({ text, variant, position, px = 40, onClick }: BadgeProps) {
+export function NumberBadge({ text, variant, position, px = 40, onClick, shift, lift }: BadgeProps) {
   const map = useMemo(() => badgeTexture(text, variant), [text, variant]);
   const s = useScreenScale(px);
+  const ref = useRef<THREE.Sprite>(null);
+  useFrame(({ camera, size }) => {
+    const sp = ref.current;
+    if (!sp || (!shift && !lift)) return;
+    // Có dời theo màn hình: giữ đúng `px` theo góc nhìn hiện tại (camera đổi góc / phóng to sau khi vẽ nhãn)
+    const sNow = liveScale(px, camera, size.height) || s;
+    sp.scale.set(sNow, sNow, 1);
+    sp.center.set(0.5 - (shift?.current ?? 0) / (Math.abs(camera.projectionMatrix.elements[0]) * sNow || 1), 0.5 - (lift ?? 0) / px);
+  });
   return (
     <sprite
+      ref={ref}
       position={position}
       scale={[s, s, 1]}
       renderOrder={10}
@@ -128,7 +146,14 @@ export function NumberBadge({ text, variant, position, px = 40, onClick }: Badge
 const TAG_BG = { safe: "#1B7A35", danger: "#B42318", info: "#1F2A44", warn: "#FFC20E" } as const;
 
 /** Nhãn chữ nổi trong cảnh: an toàn (xanh), nguy hiểm (đỏ), thông tin (xanh than), giải thích (vàng, chữ xanh than). */
-export function TagSprite({ text, tone, position, px = 30 }: { text: string; tone: keyof typeof TAG_BG; position: [number, number, number]; px?: number }) {
+export function TagSprite({
+  text,
+  tone,
+  position,
+  px = 30,
+  shift,
+  lift,
+}: { text: string; tone: keyof typeof TAG_BG; position: [number, number, number]; px?: number } & ScreenNudge) {
   // nhãn vàng: chữ xanh than (không dùng chữ trắng trên nền vàng)
   const tags = useMemo(() => {
     const fg = tone === "warn" ? "#1F2A44" : "#FFFFFF";
@@ -141,19 +166,23 @@ export function TagSprite({ text, tone, position, px = 30 }: { text: string; ton
   const ref = useRef<THREE.Sprite>(null);
   const mat = useRef<THREE.SpriteMaterial>(null);
   // Màn hẹp: xe sát mép → nhãn trượt vào trong (không lẹm mép); xe đã ra ngoài khung → nhãn ghim ở mép kèm mũi tên chỉ hướng xe.
-  useFrame(({ camera }) => {
+  useFrame(({ camera, size }) => {
     const sp = ref.current;
     if (!sp || !mat.current) return;
     sp.getWorldPosition(TMP).project(camera);
-    const unit = Math.abs(camera.projectionMatrix.elements[0]) * s; // 1 đơn vị bề rộng sprite trên màn hình (-1…1)
-    const p = TMP.z > 1 || unit <= 0 ? { side: 0 as const, c: 0.5 } : labelPlacement(TMP.x, (side) => unit * tags[side].aspect);
+    // Có dời theo màn hình (shift / lift): giữ đúng `px` theo góc nhìn hiện tại; nhãn thường giữ cách cũ
+    const sNow = shift || lift ? liveScale(px, camera, size.height) || s : s;
+    const unit = Math.abs(camera.projectionMatrix.elements[0]) * sNow; // 1 đơn vị bề rộng sprite trên màn hình (-1…1)
+    const dx = shift?.current ?? 0;
+    const p = TMP.z > 1 || unit <= 0 ? { side: 0 as const, c: 0.5 } : labelPlacement(TMP.x + dx, (side) => unit * tags[side].aspect);
     const t = tags[p.side];
     if (mat.current.map !== t.tex) {
       mat.current.map = t.tex;
       mat.current.needsUpdate = true;
     }
-    sp.scale.set(s * t.aspect, s, 1);
-    sp.center.x = p.c;
+    sp.scale.set(sNow * t.aspect, sNow, 1);
+    sp.center.x = p.c - (p.side === 0 ? dx / (unit * t.aspect || 1) : 0);
+    if (lift) sp.center.y = 0.5 - lift / px;
   });
   return (
     <sprite ref={ref} position={position} scale={[s * tags[0].aspect, s, 1]} renderOrder={10} frustumCulled={false}>
@@ -163,6 +192,11 @@ export function TagSprite({ text, tone, position, px = 30 }: { text: string; ton
 }
 
 const TMP = new THREE.Vector3();
+/** Scale để sprite (sizeAttenuation = false) cao đúng `px` pixel với ma trận chiếu hiện tại. */
+function liveScale(px: number, camera: THREE.Camera, height: number): number {
+  const p5 = Math.abs(camera.projectionMatrix.elements[5]);
+  return p5 > 0 && height > 0 ? (2 * px) / (height * p5) : 0;
+}
 const EDGE = 0.03; // chừa mép ~1,5 % bề rộng màn hình
 /** Xe ra ngoài khung xa hơn mức này (đơn vị màn hình) thì thôi ghim nhãn ở mép. */
 const PIN_MAX = 20;

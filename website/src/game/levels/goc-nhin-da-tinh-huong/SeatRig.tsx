@@ -70,7 +70,10 @@ const RIDER: Record<"xe-may" | "xe-dap-dien" | "xe-dap", { cockpit: CockpitConfi
   "xe-dap": { cockpit: { ...BICYCLE_COCKPIT, mirrors: [MOTORBIKE_COCKPIT.mirrors[0]] }, style: "bicycle", dash: "none" },
 };
 
-function RiderSeat({ kind, poseRef, mirrorRes, perFrame }: Props) {
+/** Bề ngang tối thiểu nhìn thấy khi ngồi xe hai bánh (độ): đủ rộng cho cả gương trên tay lái, kể cả màn hình dọc. */
+const RIDER_MIN_HFOV = 80;
+
+function RiderSeat({ kind, poseRef, layout, mirrorRes, perFrame }: Props) {
   const r = RIDER[kind as keyof typeof RIDER];
   const { gl, scene, camera, size } = useThree();
   const ck = useMotorbikeCockpit(r.cockpit, mirrorRes, { style: r.style, dash: r.dash });
@@ -82,14 +85,17 @@ function RiderSeat({ kind, poseRef, mirrorRes, perFrame }: Props) {
     const cam = camera as THREE.PerspectiveCamera;
     const prev = cam.fov;
     const aspect = size.width / Math.max(size.height, 1);
-    const needV = (2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(r.cockpit.minHFov) / 2) / aspect) * 180) / Math.PI;
+    // Chỉ phần màn hình không bị bảng che (layout.visibleX) mới nhìn thấy được → cần góc ngang lớn hơn tương ứng
+    const minH = Math.max(r.cockpit.minHFov, RIDER_MIN_HFOV);
+    const tanH = Math.tan(THREE.MathUtils.degToRad(minH) / 2) / Math.max(0.3, layout.visibleX);
+    const needV = (2 * Math.atan(tanH / aspect) * 180) / Math.PI;
     cam.fov = Math.min(Math.max(r.cockpit.fov, needV), 100);
     cam.updateProjectionMatrix();
     return () => {
       cam.fov = prev;
       cam.updateProjectionMatrix();
     };
-  }, [camera, size.width, size.height, r.cockpit]);
+  }, [camera, size.width, size.height, r.cockpit, layout.visibleX]);
   useFrame(() => {
     const g = group.current;
     const a = anchor.current;

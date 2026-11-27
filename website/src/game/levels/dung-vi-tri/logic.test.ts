@@ -4,8 +4,10 @@ import { pointInPolygon, rectCorners, toWorld } from "../../logic/geometry";
 import { TRACTOR_RECT, TRAILER_RECT, tractorFrame, trailerFrame } from "../../logic/truck";
 import { zonesAt } from "../../logic/blindZone";
 import { BIKE_LENGTH, NB_WAIT, QUADRANTS, quadrantPolygon, STOP_LINE, STOP_LINE_WIDTH } from "../../logic/world";
-import { LEVEL, POINTS_PER_ROUND, SCENARIOS } from "./config";
+import { ensureScenarios, LEVEL, POINTS_PER_ROUND, SCENARIOS } from "./config";
 import { BIKE_HALF_LENGTH, frameFor, initialState, mistakesOf, playbackAt, preparedScenarios, reducer, scoreOf, tracesFor, type GameState } from "./logic";
+
+ensureScenarios();
 
 /** Màn chơi mặc định XE TẢI (heavy.ts): rẽ phải, chỗ bị thân xe quét là phía trước bên phải sát đầu xe. */
 const SWEPT = "truoc-phai-sat";

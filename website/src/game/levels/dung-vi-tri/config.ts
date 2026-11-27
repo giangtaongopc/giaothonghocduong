@@ -406,7 +406,8 @@ export function ensureScenarios(): Scenario[] {
   }
   return SCENARIOS;
 }
-ensureScenarios();
+// Không dựng sẵn lúc nạp module: placeSlots tốn hàng nghìn phép tính vùng mù (~0,6 s máy tính, >2 s điện thoại) mà nhiều
+// trang chỉ mượn camera.ts (Trạm 1, Góc nhìn đa tình huống). Ai đọc SCENARIOS phải gọi ensureScenarios() trước.
 
-/** Điểm mỗi tình huống: 4 tình huống × 25 = 100 = LEVEL.maxScore. */
-export const POINTS_PER_ROUND = LEVEL.maxScore / SCENARIOS.length;
+/** Điểm mỗi tình huống: 4 tình huống × 25 = 100 = LEVEL.maxScore (drafts() chỉ tạo khung, chưa đặt vị trí – rẻ). */
+export const POINTS_PER_ROUND = LEVEL.maxScore / drafts().length;

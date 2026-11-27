@@ -83,6 +83,16 @@ interface Props {
 }
 
 const RING = { found: "#2BA84A", hit: "#E5383B" };
+/** Độ cao điểm neo vòng số (m) và khoảng cách tối thiểu giữa hai vòng số trên màn hình (px, vòng 30 px + khe). */
+const BADGE_Y = 3.0;
+const BADGE_PX = 34;
+const TAG_PX = 22;
+/** Nhãn chữ nằm trên vòng số: nửa vòng (17) + khe 4 + nửa nhãn (11), cùng thang px. */
+const TAG_LIFT = 32;
+const DECL = new THREE.Vector3();
+/** Lề (px) quanh khung nhìn từ trên cao: ngang – nhãn chữ rộng; dọc – vòng số + nhãn nổi cao ~60 px trên người đi đường. */
+const FRAME_PAD_X = 56;
+const FRAME_PAD_Y = 64;
 
 export function DynScene(props: Props) {
   const { runRef, sc, view, sheet, command, tapEnabled, onTap, onUserLook, spotted, labels, trails, blind, blindHeading, box, hitId, reducedMotion, touch } =
@@ -121,6 +131,43 @@ export function DynScene(props: Props) {
   const crossRef = useRef<LightState>("off");
   const groups = useRef<(THREE.Group | null)[]>([]);
   const tgroups = useRef<(THREE.Group | null)[]>([]);
+  const labelShift = useMemo(() => sc.actors.map(() => ({ current: 0 })), [sc]);
+  // Vòng số / nhãn có dời theo màn hình luôn đúng px (Sprites.liveScale) → tính chồng lấn bằng px đổi sang toạ độ chuẩn hoá
+  const declutter = () => {
+    const W = Math.max(1, size.width);
+    const H = Math.max(1, size.height);
+    const bw = (2 * BADGE_PX * 1.12) / W;
+    const bh = (2 * BADGE_PX * 1.12) / H;
+    const th = (2 * TAG_PX) / H;
+    // Mỗi người: một "cột nhãn" = vòng số (+ nhãn chữ phía trên nếu có); hai cột chồng nhau → đẩy sang hai bên
+    const pts: { i: number; x: number; lo: number; hi: number; w: number }[] = [];
+    groups.current.forEach((g, i) => {
+      const lb = labels?.[sc.actors[i].id];
+      if (!g || !lb) return;
+      DECL.set(g.position.x, BADGE_Y, g.position.z).project(camera);
+      if (DECL.z > 1) return;
+      const tagW = lb.tag ? (2 * TAG_PX * (0.55 * lb.tag.text.length + 1.4)) / W : 0;
+      const hi = lb.tag ? DECL.y + (TAG_LIFT / TAG_PX) * th + th / 2 : DECL.y + bh / 2;
+      pts.push({ i, x: DECL.x, lo: DECL.y - bh / 2, hi, w: Math.max(bw, tagW) });
+    });
+    const off = pts.map(() => 0);
+    for (let it = 0; it < 4; it++)
+      for (let a = 0; a < pts.length; a++)
+        for (let b = a + 1; b < pts.length; b++) {
+          const A = pts[a];
+          const B = pts[b];
+          if (A.hi <= B.lo || B.hi <= A.lo) continue;
+          const need = (A.w + B.w) / 2;
+          const dx = B.x + off[b] - (A.x + off[a]);
+          if (Math.abs(dx) >= need) continue;
+          const push = (need - Math.abs(dx)) / 2;
+          const dir = dx > 0 || (dx === 0 && B.i > A.i) ? 1 : -1;
+          off[a] -= push * dir;
+          off[b] += push * dir;
+        }
+    labelShift.forEach((r) => (r.current = 0));
+    pts.forEach((p, k) => (labelShift[p.i].current = off[k]));
+  };
   useFrame(() => {
     const run = runRef.current;
     truckRef.current = run.truck;
@@ -143,6 +190,8 @@ export function DynScene(props: Props) {
       g.position.set(st.x, 0, -st.y);
       g.rotation.set(0, headingToRotY(st.theta), 0);
     });
+    // Xem lại từ trên cao: vòng số của những người đứng sát nhau (trên màn hình) đẩy sang hai bên cho khỏi chồng lên nhau
+    if (labels && view === "top") declutter();
     if (seat) {
       // Tư thế cản trước của xe đang ngồi
       if (seat.source === "actor") {
@@ -256,7 +305,16 @@ export function DynScene(props: Props) {
       )),
     [sc.traffic, sc.night],
   );
-  const pose = useMemo(() => boxPose(box, size.width, size.height, layout), [box, size.width, size.height, layout]);
+  // Chừa lề theo pixel quanh khung (vòng số + nhãn nổi phía trên người đi đường, nút điều khiển): vùng cảnh hẹp như iPad dọc
+  // (bảng bên phải chiếm 432 px) hay điện thoại xoay ngang thì camera tự lùi xa hơn, không để nhãn lẹm dưới bảng.
+  const pose = useMemo(() => {
+    const fit = {
+      ...layout,
+      visibleX: Math.max(0.2, layout.visibleX - (2 * FRAME_PAD_X) / size.width),
+      visibleY: Math.max(0.2, layout.visibleY - (2 * FRAME_PAD_Y) / size.height),
+    };
+    return boxPose(box, size.width, size.height, fit);
+  }, [box, size.width, size.height, layout]);
   useEffect(() => invalidate(), [view, invalidate]);
   const center = useMemo(() => new THREE.Vector3(...pose.target), [pose]);
 
@@ -322,8 +380,9 @@ export function DynScene(props: Props) {
             )}
             {lb && view === "top" && (
               <>
-                <NumberBadge text={String(lb.n)} variant={lb.variant} position={[0, 3.0, 0]} px={30} />
-                {lb.tag && <TagSprite text={lb.tag.text} tone={lb.tag.tone} position={[0, 5.3, 0]} px={20} />}
+                <NumberBadge text={String(lb.n)} variant={lb.variant} position={[0, BADGE_Y, 0]} px={BADGE_PX} shift={labelShift[i]} />
+                {/* Nhãn chữ luôn nằm ngay trên vòng số (dời theo pixel màn hình – nhìn từ trên xuống vẫn không đè) */}
+                {lb.tag && <TagSprite text={lb.tag.text} tone={lb.tag.tone} position={[0, BADGE_Y, 0]} px={TAG_PX} shift={labelShift[i]} lift={TAG_LIFT} />}
               </>
             )}
           </group>

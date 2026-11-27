@@ -312,7 +312,8 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
       setCheckUntil(0);
       // Bắt đầu thực hiện: góc nhìn trở về mặc định (nhìn thẳng ra kính chắn gió, bỏ phóng to / xoay của lúc quan sát)
       preset("front");
-      setLooked(false);
+      // Xe đã chạy: ẩn dòng gợi ý thao tác cho đỡ che cảnh (người chơi đã biết cách nhìn quanh)
+      setLooked(true);
     }
   }
   function checkBehind() {
@@ -505,9 +506,15 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
               )}
               {!looked && lookPhase && (
                 <p className="absolute bottom-3 left-3 max-w-[calc(100%-5.5rem)] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm">
-                  {touch
-                    ? "Vuốt để nhìn quanh · chụm 2 ngón để phóng to · chạm vào người bạn thấy (cả trong gương)"
-                    : "Kéo chuột để nhìn quanh · lăn chuột để phóng to · bấm vào người bạn thấy (cả trong gương) · phím ← → ↑ ↓ + −"}
+                  {/* Màn thấp (điện thoại xoay ngang): gợi ý một dòng ngắn cho đỡ che cảnh */}
+                  <span className="[@media(max-height:500px)]:hidden">
+                    {touch
+                      ? "Vuốt để nhìn quanh · chụm 2 ngón để phóng to · chạm vào người bạn thấy (cả trong gương)"
+                      : "Kéo chuột để nhìn quanh · lăn chuột để phóng to · bấm vào người bạn thấy (cả trong gương) · phím ← → ↑ ↓ + −"}
+                  </span>
+                  <span className="hidden [@media(max-height:500px)]:inline">
+                    {touch ? "Vuốt để nhìn quanh · chạm vào người bạn thấy" : "Kéo để nhìn quanh · bấm vào người bạn thấy"}
+                  </span>
                 </p>
               )}
               <div className="pointer-events-auto absolute bottom-3 right-3 flex flex-col gap-2">
@@ -524,23 +531,26 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
             <p
               className={`absolute ${sheetMin ? "bottom-20" : "bottom-3"} left-3 max-w-[calc(100%-1.5rem)] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm`}
             >
-              Đang ngồi trên {seatOptions.find((o) => o.target.source === seat.source && o.target.index === seat.index)?.label.toLowerCase() ?? "xe khác"} – ảnh
-              trong gương là ảnh thật từ vị trí gương của xe này
+              Đang ngồi trên {seatOptions.find((o) => o.target.source === seat.source && o.target.index === seat.index)?.label.toLowerCase() ?? "xe khác"}
+              <span className="[@media(max-height:500px)]:hidden"> – ảnh trong gương là ảnh thật từ vị trí gương của xe này</span>
             </p>
           )}
           {view === "top" && !looked && (
             <p
-              className={`absolute ${sheetMin ? "bottom-20" : "bottom-3"} left-3 max-w-[calc(100%-7.5rem)] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm`}
+              className={`absolute ${sheetMin ? "bottom-20" : "bottom-3"} left-3 max-w-[calc(100%-7.5rem)] rounded-2xl [@media(max-height:500px)]:max-w-[calc(100%-14rem)] bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm`}
             >
-              Ô đỏ: chỗ tài xế không thể thấy lúc xe đứng chờ ·{" "}
-              {touch ? "vuốt để xoay 360°, chụm 2 ngón để lại gần" : "kéo chuột để xoay 360°, lăn chuột để lại gần · phím ← → ↑ ↓ + −"}
+              Ô đỏ: chỗ tài xế không thể thấy lúc xe đứng chờ
+              <span className="[@media(max-height:500px)]:hidden">
+                {" "}
+                · {touch ? "vuốt để xoay 360°, chụm 2 ngón để lại gần" : "kéo chuột để xoay 360°, lăn chuột để lại gần · phím ← → ↑ ↓ + −"}
+              </span>
             </p>
           )}
           {view === "top" && (
             <div
               role="group"
               aria-label="Điều khiển góc nhìn"
-              className={`pointer-events-auto absolute right-3 ${sheetMin ? "bottom-20" : "bottom-3"} grid grid-cols-2 gap-2`}
+              className={`pointer-events-auto absolute right-3 ${sheetMin ? "bottom-20" : "bottom-3"} grid grid-cols-2 gap-2 [@media(max-height:500px)]:grid-cols-4`}
             >
               {(
                 [
