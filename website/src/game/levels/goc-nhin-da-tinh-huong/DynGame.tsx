@@ -31,11 +31,12 @@ import { blindCells, poseOf, type LookPreset, type MirrorId, type PreparedRound 
 import { CHANNEL_TEXT } from "../ghe-tai-xe/Game";
 import type { LookCommand } from "../ghe-tai-xe/Scene";
 import { SPOT_POINTS } from "./config";
-import { DynScene, type ActorLabel, type DynTap, type DynView } from "./DynScene";
+import { DynScene, type ActorLabel, type DynTap, type DynView, type SeatTarget } from "./DynScene";
+import { seatName, type SeatKind } from "./SeatRig";
 import type { ScenarioInfo } from "./scenarios";
 import { dynMax, dynScore, type DynResult } from "./score";
 import { canGo, createRun, DT, go, lightOn, stepRun, truckAt, truckAtGo, type Run } from "./sim";
-import { setHeavy } from "../../logic/heavy";
+import { HEAVY, setHeavy } from "../../logic/heavy";
 import { sightsNow } from "./pick";
 import { TopDown2D } from "./TopDown2D";
 
@@ -87,7 +88,10 @@ interface Props {
 export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
   // Mỗi tình huống một loại xe lớn (kích thước, cabin, gương dùng chung toàn web) – đặt trước khi cảnh đọc thông số
   setHeavy(sc.heavy);
-  const runRef = useRef<Run>(createRun(sc));
+  // Tạo lượt một lần (chế độ Nhiều xe: tạo lượt có chạy trước dòng xe nền – không làm lại mỗi lần vẽ)
+  const runRef = useRef<Run>(null as unknown as Run);
+  if (!runRef.current) runRef.current = createRun(sc);
+  const [seat, setSeat] = useState<SeatTarget | null>(null);
   const finalRun = useRef<Run | null>(null);
   const [mode, setMode] = useState<"3d" | "2d">(() => (hasWebGL() ? "3d" : "2d"));
   const [phase, setPhase] = useState<"watch" | "drive" | "reveal">("watch");
@@ -296,6 +300,25 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
     const c = sc.move.cruise?.stopS ?? 0;
     return boxOf([...truckCorners(truckAt(sc, 0)), ...truckCorners(truckAt(sc, c + sc.move.length, c))], 7);
   }, [sc]);
+  // Ngồi vào xe khác: xe hai bánh của tình huống + tối đa 6 xe nền gần xe lớn nhất lúc kết thúc
+  const seatOptions = useMemo(() => {
+    if (phase !== "reveal") return [];
+    const f = finalRun.current ?? runRef.current;
+    const out: { target: SeatTarget; label: string }[] = [];
+    sc.actors.forEach((a, i) => {
+      if (a.kind !== "di-bo") out.push({ target: { source: "actor", index: i }, label: a.label });
+    });
+    const fr = tractorFrame(f.truck);
+    (sc.traffic ?? [])
+      .map((d, i) => ({ d, i, st: f.traffic[i] }))
+      .filter((x) => x.st.on)
+      .sort((a, b) => Math.hypot(a.st.x - fr.x, a.st.y - fr.y) - Math.hypot(b.st.x - fr.x, b.st.y - fr.y))
+      .slice(0, 6)
+      .forEach((x) =>
+        out.push({ target: { source: "traffic", index: x.i }, label: seatName(x.d.kind as SeatKind, x.d.heavy).replace(/^./, (c) => c.toUpperCase()) }),
+      );
+    return out;
+  }, [phase, sc, result]);
   const hitId = (finalRun.current ?? run).hit?.id ?? null;
   const labels = useMemo<Record<string, ActorLabel> | null>(() => {
     if (!result) return null;
@@ -327,7 +350,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
       {mode === "3d" ? (
         <SafeCanvas
           className="absolute inset-0"
-          label={`Cảnh 3D: ngồi ghế tài xế xe tải – ${sc.title}`}
+          label={`Cảnh 3D: ngồi ghế tài xế ${HEAVY[sc.heavy].name} – ${sc.title}`}
           frameloop="always"
           onError={() => setMode("2d")}
           fallback={plan2d}
@@ -348,6 +371,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
             blindHeading={poseOf(startTruck).h}
             box={box}
             hitId={phase === "reveal" ? hitId : null}
+            seat={seat}
             reducedMotion={reduced}
             touch={touch}
           />
@@ -427,6 +451,12 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
               </div>
             </>
           )}
+          {view === "seat" && seat && (
+            <p className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm">
+              Đang ngồi trên {seatOptions.find((o) => o.target.source === seat.source && o.target.index === seat.index)?.label.toLowerCase() ?? "xe khác"} – ảnh
+              trong gương là ảnh thật từ vị trí gương của xe này
+            </p>
+          )}
           {view === "top" && !looked && (
             <p className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm">
               Ô đỏ: chỗ tài xế không thể thấy lúc xe đứng chờ · {touch ? "vuốt để xoay, chụm 2 ngón để lại gần" : "kéo chuột để xoay, lăn chuột để lại gần"}
@@ -475,7 +505,9 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
         className={`absolute inset-x-0 bottom-0 ${sheetCls} overflow-y-auto rounded-t-[28px] bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_rgb(31_42_68/0.18)] md:inset-x-auto md:bottom-4 md:right-4 md:top-20 md:max-h-none md:w-[400px] md:rounded-[28px] md:p-6`}
         aria-live="polite"
       >
-        <p className="text-sm font-bold text-muted">Ít xe · {sc.title}</p>
+        <p className="text-sm font-bold text-muted">
+          {sc.traffic ? "Nhiều xe" : "Ít xe"} · {sc.title}
+        </p>
 
         {lookPhase && (
           <>
@@ -518,6 +550,34 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
         )}
 
         {phase === "reveal" && result && <Reveal sc={sc} result={result} hitId={hitId} replaying={replaying} onReplay={replay} />}
+        {phase === "reveal" && result && mode === "3d" && seatOptions.length > 0 && (
+          <div className="mt-3 rounded-2xl border-2 border-line p-3">
+            <p className="font-extrabold">Ngồi vào xe khác – xem gương của họ</p>
+            <p className="mt-0.5 text-sm text-muted">
+              Chọn một xe rồi bấm “Xem lại”: thấy lại cả tình huống từ chỗ ngồi đó, qua gương chiếu hậu của chính xe đó.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {seatOptions.map((o) => {
+                const on = view === "seat" && seat?.source === o.target.source && seat.index === o.target.index;
+                return (
+                  <button
+                    key={`${o.target.source}:${o.target.index}`}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      setSeat(o.target);
+                      setView("seat");
+                      setLooked(false);
+                    }}
+                    className={`min-h-11 rounded-full border-2 px-3 text-sm font-bold ${on ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-primary"}`}
+                  >
+                    {o.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
         {phase === "reveal" && result && (
           <div className="mt-3 flex flex-col gap-3">
             {mode === "3d" && (
@@ -528,6 +588,11 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
                 <button type="button" aria-pressed={view === "cab"} onClick={() => setView("cab")} className={viewTab(view === "cab")}>
                   <Armchair className="size-4" aria-hidden /> Ghế tài xế
                 </button>
+                {view === "seat" && (
+                  <span className={viewTab(true)}>
+                    <Armchair className="size-4" aria-hidden /> Xe khác
+                  </span>
+                )}
               </div>
             )}
             <div className="sticky -bottom-4 -mx-4 grid gap-2 bg-white px-4 pb-1 pt-2 sm:grid-cols-2 md:static md:mx-0 md:p-0">
@@ -547,24 +612,32 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
 
 function Reveal({ sc, result, hitId }: { sc: ScenarioInfo; result: DynResult; hitId: string | null; replaying: boolean; onReplay: () => void }) {
   const hit = sc.actors.find((a) => a.id === hitId);
+  const hitTraffic = sc.traffic?.find((d) => d.id === hitId);
   const banner =
-    result.outcome === "hit"
+    result.outcome === "hit" && hitTraffic
       ? {
           cls: "bg-danger-soft text-danger-ink",
           Icon: TriangleAlert,
-          title: `Va chạm! Xe đã chạm vào ${hit?.label.toLowerCase() ?? "người đi đường"}.`,
-          sub: "Người đó đang ở chỗ tài xế không thể thấy.",
+          title: `Va chạm! Xe đã chạm vào ${seatName(hitTraffic.kind as SeatKind, hitTraffic.heavy)} trong dòng xe.`,
+          sub: "Đông xe: ngoài người trong tình huống, còn phải để ý cả dòng xe xung quanh qua kính và gương.",
         }
-      : result.outcome === "near"
-        ? { cls: "bg-primary-soft text-ink", Icon: TriangleAlert, title: "Suýt va chạm!", sub: "Thân xe đi sượt qua người đi đường chưa tới 1 m." }
-        : result.outcome === "safe"
-          ? { cls: "bg-safe-soft text-safe-ink", Icon: ShieldCheck, title: "An toàn – bạn cho xe đi đúng lúc.", sub: "Bạn đã chờ người đi đường đi qua hết." }
-          : {
-              cls: "bg-cream text-ink",
-              Icon: Lightbulb,
-              title: "Bạn chờ quá lâu.",
-              sub: sc.requireGreen ? "Đèn đã hết xanh mà xe vẫn đứng yên." : "Hết thời gian mà xe chưa đi.",
-            };
+      : result.outcome === "hit"
+        ? {
+            cls: "bg-danger-soft text-danger-ink",
+            Icon: TriangleAlert,
+            title: `Va chạm! Xe đã chạm vào ${hit?.label.toLowerCase() ?? "người đi đường"}.`,
+            sub: "Người đó đang ở chỗ tài xế không thể thấy.",
+          }
+        : result.outcome === "near"
+          ? { cls: "bg-primary-soft text-ink", Icon: TriangleAlert, title: "Suýt va chạm!", sub: "Thân xe đi sượt qua người đi đường chưa tới 1 m." }
+          : result.outcome === "safe"
+            ? { cls: "bg-safe-soft text-safe-ink", Icon: ShieldCheck, title: "An toàn – bạn cho xe đi đúng lúc.", sub: "Bạn đã chờ người đi đường đi qua hết." }
+            : {
+                cls: "bg-cream text-ink",
+                Icon: Lightbulb,
+                title: "Bạn chờ quá lâu.",
+                sub: sc.requireGreen ? "Đèn đã hết xanh mà xe vẫn đứng yên." : "Hết thời gian mà xe chưa đi.",
+              };
   const pts = dynScore(sc, result);
   const max = dynMax(sc, result);
   return (

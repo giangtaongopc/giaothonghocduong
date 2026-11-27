@@ -19,12 +19,15 @@ export const STEERING_RATIO = 16;
 /** Cụm đồng hồ trước mặt tài xế: nghiêng mặt về phía mắt. */
 export const CLUSTER_TILT = -0.38;
 
+// Vô-lăng ngay dưới mép táp-lô, cụm đồng hồ nhô lên trên táp-lô, cả hai phía trước mắt tài xế (như cabin xe tải:
+// −0,08 m / +0,06 m so với táp-lô; −0,45 m / −0,7 m so với mắt) – nhưng không cao hơn / xa hơn chỗ cũ: xe tải, container
+// giữ nguyên từng cm; xe buýt, xe khách (táp-lô thấp, mắt gần kính) không còn vô-lăng chắn ngay trước mắt.
 export function wheelCenter(cfg: TruckCabinConfig): V3 {
-  return [cfg.eye[0], 1.97, 1.05];
+  return [cfg.eye[0], Math.min(1.97, cfg.dashY - 0.08), Math.min(1.05, cfg.eye[2] - 0.45)];
 }
 
 export function clusterPos(cfg: TruckCabinConfig): V3 {
-  return [cfg.eye[0], 2.11, 0.8];
+  return [cfg.eye[0], Math.min(2.11, cfg.dashY + 0.06), Math.min(0.8, cfg.eye[2] - 0.7)];
 }
 
 /** Lòng cabin nhìn từ ghế lái (gộp một hình học, màu theo đỉnh). */

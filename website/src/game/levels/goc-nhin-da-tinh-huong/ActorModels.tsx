@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { Scooter } from "../../components/Scooter";
+import { RigidVehicleBody, type RigidVehicleId } from "../../components/BigVehicles";
 import type { ActorKind } from "./sim";
 
 type V3 = [number, number, number];
@@ -272,4 +273,83 @@ function VehicleLamps() {
       <pointLight position={[0, 0.9, -1.4]} color="#FFF3C4" intensity={6} distance={7} decay={2} />
     </>
   );
+}
+
+/**
+ * Ô tô con của dòng xe nền (dài 4,5 m, rộng 1,8 m): thân thấp + khoang kính, 4 bánh, GƯƠNG CHIẾU HẬU hai bên cửa (cần
+ * gương + vỏ + mặt gương quay về sau), đèn trước / đèn hậu (ban đêm sáng hẳn).
+ */
+export function CarModel({ body, lamp }: { body: string; lamp?: boolean }) {
+  const m = useMats(body, "#2B3140");
+  const glass = useMemo(() => new THREE.MeshStandardMaterial({ color: "#26344A", metalness: 0.4, roughness: 0.25 }), []);
+  useEffect(() => () => glass.dispose(), [glass]);
+  return (
+    <group>
+      <Box p={[0, 0.58, 0]} s={[1.8, 0.62, 4.5]} m={m.body} />
+      <Box p={[0, 1.12, 0.25]} s={[1.6, 0.5, 2.3]} m={glass} />
+      <Box p={[0, 1.39, 0.3]} s={[1.56, 0.06, 2.0]} m={m.body} />
+      {(
+        [
+          [-0.86, -1.45],
+          [0.86, -1.45],
+          [-0.86, 1.4],
+          [0.86, 1.4],
+        ] as const
+      ).map(([x, z]) => (
+        <mesh key={`${x}:${z}`} position={[x, 0.32, z]} rotation={[0, 0, Math.PI / 2]} castShadow>
+          <cylinderGeometry args={[0.32, 0.32, 0.22, 14]} />
+          <primitive object={m.tyre} attach="material" />
+        </mesh>
+      ))}
+      {/* Gương chiếu hậu hai bên cửa trước */}
+      {([-1, 1] as const).map((s) => (
+        <group key={s}>
+          <Box p={[s * 0.98, 0.98, -0.82]} s={[0.18, 0.05, 0.06]} m={m.dark} />
+          <Box p={[s * 1.1, 1.0, -0.8]} s={[0.1, 0.16, 0.22]} m={m.body} />
+          <Box p={[s * 1.1, 1.0, -0.68]} s={[0.08, 0.13, 0.01]} m={m.glass} />
+        </group>
+      ))}
+      {/* Đèn trước, đèn hậu */}
+      {([-1, 1] as const).map((s) => (
+        <group key={`l${s}`}>
+          <mesh position={[s * 0.62, 0.68, -2.26]} material={lamp ? LAMP_FRONT : m.light}>
+            <boxGeometry args={[0.38, 0.14, 0.04]} />
+          </mesh>
+          <mesh position={[s * 0.66, 0.74, 2.26]} material={lamp ? LAMP_REAR : TAIL}>
+            <boxGeometry args={[0.34, 0.14, 0.04]} />
+          </mesh>
+        </group>
+      ))}
+      {lamp && <pointLight position={[0, 0.8, -3.6]} color="#FFF3C4" intensity={10} distance={12} decay={2} />}
+    </group>
+  );
+}
+
+const TAIL = new THREE.MeshStandardMaterial({ color: "#8A1C1C", emissive: "#E5383B", emissiveIntensity: 0.25 });
+
+/** Xe nền: ô tô / xe lớn thân liền (mô hình chuyên đề, có gương) / xe hai bánh (có gương). */
+export function TrafficModel({
+  kind,
+  heavy,
+  length,
+  body,
+  helmet,
+  lamp,
+}: {
+  kind: "o-to" | "xe-lon" | "xe-may" | "xe-dap-dien" | "xe-dap";
+  heavy?: RigidVehicleId;
+  length: number;
+  body: string;
+  helmet: string;
+  lamp?: boolean;
+}) {
+  if (kind === "o-to") return <CarModel body={body} lamp={lamp} />;
+  if (kind === "xe-lon" && heavy)
+    return (
+      // Mô hình xe lớn: gốc tại cản trước, thân kéo dài về +Z → dời về giữa xe
+      <group position={[0, 0, -length / 2]}>
+        <RigidVehicleBody id={heavy} spin={false} />
+      </group>
+    );
+  return <ActorModel kind={kind === "xe-lon" ? "xe-may" : kind} body={body} helmet={helmet} speed={() => 0} lamp={lamp} />;
 }

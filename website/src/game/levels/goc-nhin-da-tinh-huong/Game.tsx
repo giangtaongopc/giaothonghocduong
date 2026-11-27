@@ -2,7 +2,7 @@
 // (khởi động "Ngồi ghế tài xế" và các tình huống động), không đi theo thứ tự, chơi lại tuỳ ý. Bấm "Kết thúc và lưu điểm"
 // để nộp: điểm = trung bình điểm cao nhất của mọi mục đang có (chưa chơi tính 0) – score.ts.
 
-import { lazy, Suspense, useCallback, useState, type ComponentType } from "react";
+import { lazy, Suspense, useCallback, useMemo, useState, type ComponentType } from "react";
 import {
   ArrowLeftRight,
   Armchair,
@@ -28,6 +28,7 @@ import { Mascot } from "@/components/Mascot";
 import { DEFAULT_HEAVY, HEAVY, setHeavy } from "../../logic/heavy";
 import { DynGame } from "./DynGame";
 import { SCENARIOS_IT_XE, type ScenarioInfo } from "./scenarios";
+import { withTraffic } from "./traffic";
 import { dynMistakes, dynPercent, hubScore } from "./score";
 
 const GheTaiXeGame = lazy(() => import("../ghe-tai-xe/Game"));
@@ -55,6 +56,9 @@ export default function GocNhinGame({ elapsed, onFinish, onExit }: GameProps) {
   const itemCount = 1 + scenarios.length;
   const [stage, setStage] = useState<Stage>({ kind: "hub" });
   const [best, setBest] = useState<Best>({});
+  // Chế độ: Ít xe (chỉ người, xe của tình huống) / Nhiều xe (thêm dòng xe nền theo đèn – traffic.ts)
+  const [busy, setBusy] = useState(false);
+  const busyScenarios = useMemo(() => (busy ? scenarios.map(withTraffic) : null), [busy, scenarios]);
 
   const record = useCallback((id: string, score: number, mistakes: Mistake[]) => {
     setBest((b) => {
@@ -92,11 +96,11 @@ export default function GocNhinGame({ elapsed, onFinish, onExit }: GameProps) {
     );
   }
   if (stage.kind === "dyn") {
-    const sc = scenarios.find((s) => s.id === stage.id);
+    const sc = (busyScenarios ?? scenarios).find((s) => s.id === stage.id);
     if (sc) {
       return (
         <DynGame
-          key={sc.id}
+          key={`${busy ? "nhieu" : "it"}:${sc.id}`}
           sc={sc}
           partLabel={PAGE_LABEL}
           elapsed={elapsed}
@@ -133,7 +137,33 @@ export default function GocNhinGame({ elapsed, onFinish, onExit }: GameProps) {
           </div>
         </div>
 
-        <ul className="mt-6 grid gap-4 sm:grid-cols-2">
+        <div className="mt-6 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
+          <div role="group" aria-label="Chế độ tình huống" className="flex gap-1 rounded-full bg-white p-1 shadow-sm">
+            {(
+              [
+                [false, "Ít xe"],
+                [true, "Nhiều xe"],
+              ] as const
+            ).map(([v, label]) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={busy === v}
+                onClick={() => setBusy(v)}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-extrabold ${busy === v ? "bg-ink text-white" : "text-ink hover:bg-cream"}`}
+              >
+                <Users className="size-4" aria-hidden /> {label}
+              </button>
+            ))}
+          </div>
+          <p className="min-w-0 text-sm text-muted sm:flex-1">
+            {busy
+              ? "Nhiều xe: thêm dòng xe ô tô, xe máy, xe buýt, xe bồn… dừng đèn đỏ, xếp hàng, chờ người qua đường – khó quan sát hơn. Xem lại có thể ngồi vào xe khác để xem gương của họ."
+              : "Ít xe: chỉ những người, xe thuộc tình huống – dễ tập trung quan sát gương. Xe nào cũng có gương chiếu hậu."}
+          </p>
+        </div>
+
+        <ul className="mt-4 grid gap-4 sm:grid-cols-2">
           <Card
             id={WARM_ID}
             Icon={Armchair}
@@ -148,7 +178,7 @@ export default function GocNhinGame({ elapsed, onFinish, onExit }: GameProps) {
               key={sc.id}
               id={sc.id}
               Icon={ICONS[sc.id] ?? TrafficCone}
-              tag={`Ít xe · ${HEAVY[sc.heavy].name}${sc.night ? " · ban đêm" : ""}`}
+              tag={`${busy ? "Nhiều xe" : "Ít xe"} · ${HEAVY[sc.heavy].name}${sc.night ? " · ban đêm" : ""}`}
               title={sc.title}
               blurb={sc.blurb}
               best={best[sc.id]}
@@ -156,10 +186,6 @@ export default function GocNhinGame({ elapsed, onFinish, onExit }: GameProps) {
             />
           ))}
         </ul>
-
-        <p className="mt-5 inline-flex items-center gap-2 text-sm text-muted">
-          <Users className="size-4" aria-hidden /> Chế độ hiện có: Ít xe – chỉ những người, xe thuộc tình huống. Mọi xe hai bánh đều có gương chiếu hậu.
-        </p>
       </div>
 
       {/* Thanh dưới: điểm lượt + nộp điểm */}

@@ -22,12 +22,18 @@ import { viewLayout } from "../layout";
 import { boxPose } from "../dung-vi-tri/camera";
 import { bikeScreenBox, cabinRig, clampLook, poseOf, presetLook, type BlindCell } from "../ghe-tai-xe/logic";
 import { CabinInput, type LookCommand } from "../ghe-tai-xe/Scene";
-import { ActorModel } from "./ActorModels";
+import { ActorModel, TrafficModel } from "./ActorModels";
+import { SeatRig, type SeatKind, type SeatPose } from "./SeatRig";
+import { ACTOR_SIZE } from "./sim";
+import type { RigidVehicleId } from "../../components/BigVehicles";
 import type { ScenarioInfo } from "./scenarios";
 import { crossAt, lightAt, type Run } from "./sim";
 import { pickActor, sightsNow, type ActorPick } from "./pick";
 
-export type DynView = "cab" | "top";
+export type DynView = "cab" | "top" | "seat";
+
+/** Ngồi vào xe nào khi xem lại: người đi đường của tình huống (xe hai bánh) hoặc xe nền. */
+export type SeatTarget = { source: "actor"; index: number } | { source: "traffic"; index: number };
 
 export interface DynTap extends ActorPick {
   x: number;
@@ -59,6 +65,8 @@ interface Props {
   blindHeading: number;
   box: { minX: number; maxX: number; minY: number; maxY: number };
   hitId: string | null;
+  /** view = "seat": đang ngồi xe nào. */
+  seat?: SeatTarget | null;
   reducedMotion: boolean;
   touch: boolean;
 }
@@ -68,6 +76,8 @@ const RING = { found: "#2BA84A", hit: "#E5383B" };
 export function DynScene(props: Props) {
   const { runRef, sc, view, sheet, command, tapEnabled, onTap, onUserLook, spotted, labels, trails, blind, blindHeading, box, hitId, reducedMotion, touch } =
     props;
+  const seat = view === "seat" ? (props.seat ?? null) : null;
+  const seatPose = useRef<SeatPose>({ x: 0, y: 0, theta: 0 });
   const { camera, size, invalidate } = useThree();
   const layout = viewLayout(size.width, size.height, sheet);
   useViewOffset(layout.offset);
@@ -79,6 +89,7 @@ export function DynScene(props: Props) {
   const lightRef = useRef<LightState>("off");
   const crossRef = useRef<LightState>("off");
   const groups = useRef<(THREE.Group | null)[]>([]);
+  const tgroups = useRef<(THREE.Group | null)[]>([]);
   useFrame(() => {
     const run = runRef.current;
     truckRef.current = run.truck;
@@ -89,7 +100,28 @@ export function DynScene(props: Props) {
       if (!g) return;
       g.position.set(st.x, 0, -st.y);
       g.rotation.set(0, headingToRotY(st.theta), 0);
+      // Xe đang ngồi: ẩn thân xe + người lái (buồng lái / mắt người lái thay thế)
+      g.visible = !(seat?.source === "actor" && seat.index === i);
     });
+    run.traffic.forEach((st, i) => {
+      const g = tgroups.current[i];
+      if (!g) return;
+      g.visible = st.on && !(seat?.source === "traffic" && seat.index === i);
+      g.position.set(st.x, 0, -st.y);
+      g.rotation.set(0, headingToRotY(st.theta), 0);
+    });
+    if (seat) {
+      // Tư thế cản trước của xe đang ngồi
+      if (seat.source === "actor") {
+        const st = run.actors[seat.index];
+        const half = ACTOR_SIZE[sc.actors[seat.index].kind].length / 2;
+        seatPose.current = { x: st.x + Math.cos(st.theta) * half, y: st.y + Math.sin(st.theta) * half, theta: st.theta };
+      } else {
+        const st = run.traffic[seat.index];
+        const d = sc.traffic![seat.index];
+        seatPose.current = { x: st.x + d.dir.x * (d.length / 2), y: st.y + d.dir.y * (d.length / 2), theta: st.theta };
+      }
+    }
   }, -2);
 
   // ---- Hướng nhìn trong cabin: `goal` do người chơi / nút đặt, `look` bám theo cho mượt (như màn "Ngồi ghế tài xế") ----
@@ -165,6 +197,15 @@ export function DynScene(props: Props) {
           <DriverSeat stateRef={truckRef} visible={visible} lookRef={look} mirrorRes={touch ? 512 : 640} />
           <CabinInput goal={goal} aspect={aspect} visible={visible} tapEnabled={tapEnabled} onTap={handleTap} onUserLook={onUserLook} />
         </>
+      ) : seat ? (
+        <SeatRig
+          key={`${seat.source}:${seat.index}`}
+          kind={(seat.source === "actor" ? sc.actors[seat.index].kind : sc.traffic![seat.index].kind) as SeatKind}
+          heavy={seat.source === "traffic" ? sc.traffic![seat.index].heavy : undefined}
+          poseRef={seatPose}
+          layout={layout}
+          mirrorRes={touch ? 384 : 512}
+        />
       ) : (
         <ViewControls
           pose={pose}
@@ -206,6 +247,18 @@ export function DynScene(props: Props) {
           </group>
         );
       })}
+
+      {(sc.traffic ?? []).map((d, i) => (
+        <group
+          key={d.id}
+          visible={false}
+          ref={(g) => {
+            tgroups.current[i] = g;
+          }}
+        >
+          <TrafficModel kind={d.kind} heavy={d.heavy as RigidVehicleId | undefined} length={d.length} body={d.color} helmet={d.helmet} lamp={!!sc.night} />
+        </group>
+      ))}
 
       {trails && view === "top" && sc.actors.map((a) => trails[a.id] && <Trail key={a.id} pts={trails[a.id]} color={a.color} />)}
       {blind && view === "top" && <BlindCellsMesh cells={blind} heading={blindHeading} />}

@@ -10,9 +10,21 @@
 // Thông số tốc độ, thời gian đèn là THÔNG SỐ TRÒ CHƠI cho tình huống dễ quan sát – không trích quy định pháp luật.
 
 import type { LightState } from "../../components/World";
-import { forward, type Pose, type Vec2 } from "../../logic/geometry";
+import { forward, toWorld, type Pose, type Vec2 } from "../../logic/geometry";
 import { setHeavy, type HeavyId } from "../../logic/heavy";
-import { simulate, stateAt, tractorFrame, truckFromFront, truckTouches, type Segment, type Simulation, type TruckState } from "../../logic/truck";
+import {
+  simulate,
+  stateAt,
+  tractorFrame,
+  trailerFrame,
+  truckFromFront,
+  truckTouches,
+  TRACTOR_RECT,
+  TRAILER_RECT,
+  type Segment,
+  type Simulation,
+  type TruckState,
+} from "../../logic/truck";
 
 /** Bước mô phỏng cố định (s). */
 export const DT = 1 / 60;
@@ -197,6 +209,139 @@ export interface Scenario {
   move: TruckMove;
   /** Hết chừng này giây mà chưa đi thì tình huống kết thúc ("chờ quá lâu"). Rẽ ở ngã tư: hết đèn xanh là hết lượt. */
   watchMax: number;
+  /** Chế độ "Nhiều xe": dòng xe nền (traffic.ts sinh ra) – không tính điểm "đã thấy", nhưng va vào vẫn là va chạm. */
+  traffic?: readonly TrafficDef[];
+}
+
+// ---------------------------------------------------------------------------
+// Dòng xe nền (chế độ "Nhiều xe")
+// ---------------------------------------------------------------------------
+
+export type TrafficKind = "o-to" | "xe-lon" | "xe-may" | "xe-dap-dien" | "xe-dap";
+
+/** Một xe nền chạy thẳng hết một làn (từ đầu nhánh tới cuối nhánh đối diện), hết đường thì quay lại đầu làn. */
+export interface TrafficDef {
+  id: string;
+  kind: TrafficKind;
+  /** Xe lớn nền: loại xe thân liền (mô hình + gương + buồng lái theo heavy.ts). */
+  heavy?: HeavyId;
+  label: string;
+  color: string;
+  helmet: string;
+  /** Đầu làn và hướng đi (vectơ đơn vị). */
+  start: Vec2;
+  dir: Vec2;
+  /** Chiều dài làn (m). */
+  total: number;
+  length: number;
+  width: number;
+  v0: number;
+  /** Lúc vào làn lần đầu (giây, có thể âm – xe đã chạy sẵn khi tình huống bắt đầu). */
+  t0: number;
+  /** Quãng đường (tâm xe) phải dừng khi đèn đỏ. */
+  stopS: number;
+  axis: Axis;
+  /** Mã làn – xe cùng làn bám nhau. */
+  lane: string;
+}
+
+export interface TrafficState {
+  id: string;
+  s: number;
+  v: number;
+  x: number;
+  y: number;
+  theta: number;
+  /** Đang ở trên đường (đã vào làn). */
+  on: boolean;
+}
+
+/** Thời gian chạy trước cho dòng xe nền lúc tạo lượt (đường đã có xe khi tình huống bắt đầu). */
+const TRAFFIC_WARMUP = 30;
+
+/** Điểm mẫu thân xe lớn (góc + giữa cạnh đầu kéo và thùng/rơ-moóc) – để xe nền biết phía trước có xe lớn. */
+function truckSamples(st: TruckState): Vec2[] {
+  const out: Vec2[] = [];
+  for (const [fr, r] of [
+    [tractorFrame(st), TRACTOR_RECT],
+    [trailerFrame(st), TRAILER_RECT],
+  ] as const) {
+    for (const v of [r.vMin, (r.vMin + r.vMax) / 2, r.vMax]) for (const u of [r.uMin, 0, r.uMax]) out.push(toWorld({ u, v }, fr));
+  }
+  return out;
+}
+
+/** Thân xe nền: 4 góc + tâm + giữa hai cạnh dài. */
+export function trafficFootprint(d: TrafficDef, st: Pick<TrafficState, "x" | "y">): Vec2[] {
+  const out: Vec2[] = [];
+  const fx = d.dir.x;
+  const fy = d.dir.y;
+  for (const al of [-d.length / 2, 0, d.length / 2])
+    for (const sd of [-d.width / 2, d.width / 2]) out.push({ x: st.x + fx * al + fy * sd, y: st.y + fy * al - fx * sd });
+  out.push({ x: st.x, y: st.y });
+  return out;
+}
+
+/**
+ * Tiến dòng xe nền một bước tại giờ t: mỗi xe chạy theo làn, dừng trước vạch khi đèn đỏ (vàng mà còn đủ xa thì cũng
+ * dừng), giữ khoảng cách với BẤT CỨ thứ gì phía trước trong làn của mình – xe cùng làn, xe lớn của người chơi, người đi
+ * đường (người đi bộ đang qua đường, xe đạp…). Hết đường thì quay lại đầu làn.
+ */
+function stepTraffic(run: Run, t: number) {
+  const defs = run.sc.traffic ?? [];
+  if (!defs.length) return;
+  const obstacles: Vec2[] = truckSamples(run.truck);
+  run.sc.actors.forEach((a, i) => {
+    if (t >= (a.t0 ?? 0) || run.actors[i].s > 0) obstacles.push(...actorFootprint(a, run.actors[i]));
+  });
+  const brakeTo = (dist: number) => Math.sqrt(2 * B_COMFORT * Math.max(0, dist));
+  defs.forEach((d, i) => {
+    const st = run.traffic[i];
+    const half = d.length / 2;
+    const band = d.width / 2 + 0.45;
+    const gapAt = (s0: number) => {
+      let gap = Infinity;
+      for (const p of obstacles) {
+        const rx = p.x - d.start.x;
+        const ry = p.y - d.start.y;
+        const along = rx * d.dir.x + ry * d.dir.y;
+        const lat = rx * d.dir.y - ry * d.dir.x;
+        if (Math.abs(lat) < band && along > s0 - half + 0.1) gap = Math.min(gap, along - s0 - half);
+      }
+      defs.forEach((o, j) => {
+        if (j === i || o.lane !== d.lane) return;
+        const so = run.traffic[j];
+        if (!so.on || so.s < s0) return;
+        gap = Math.min(gap, so.s - o.length / 2 - s0 - half);
+      });
+      return gap;
+    };
+    if (!st.on) {
+      // Vào đầu làn khi tới giờ và đầu làn đủ trống (không đè lên xe đang xếp hàng / xe lớn)
+      if (t < d.t0 || gapAt(0) < d.length + 4) return;
+      st.on = true;
+      st.s = 0;
+      st.v = d.v0;
+    }
+    const gap = gapAt(st.s);
+    let vAllow = Math.min(d.v0, brakeTo(gap - GAP_STOP - 0.6));
+    if (run.sc.light && st.s < d.stopS + 0.05) {
+      const light = lightOn(run.sc.light, d.axis, t);
+      const dist = d.stopS - st.s;
+      if (light.state === "red" || (light.state === "yellow" && dist > (st.v * st.v) / (2 * B_COMFORT))) vAllow = Math.min(vAllow, brakeTo(dist - 0.05));
+    }
+    const dv = vAllow - st.v;
+    st.v = Math.max(0, st.v + Math.max(-B_HARD * 1.6 * DT, Math.min(A_MAX * DT, dv)));
+    st.s += st.v * DT;
+    if (st.s > d.total) {
+      // Hết đường: quay lại đầu làn (vào lại khi đầu làn trống)
+      st.on = false;
+      st.s = 0;
+      st.v = 0;
+    }
+    st.x = d.start.x + d.dir.x * st.s;
+    st.y = d.start.y + d.dir.y * st.s;
+  });
 }
 
 export type Outcome = "hit" | "near" | "safe" | "timeout";
@@ -220,6 +365,8 @@ export interface Run {
   outcome: Outcome | null;
   /** Đèn đã từng xanh (để biết "hết đèn xanh" ở ngã tư). */
   sawGreen: boolean;
+  /** Dòng xe nền (cùng thứ tự sc.traffic). */
+  traffic: TrafficState[];
 }
 
 const sims = new WeakMap<Scenario, Map<number, Simulation>>();
@@ -264,7 +411,26 @@ export function createRun(sc: Scenario): Run {
     return { id: a.id, s: 0, v: 0, x: p.x, y: p.y, theta: p.theta, dwellLeft: 0, dwellDone: false, reactLeft: 0 };
   });
   const v = sc.move.cruise?.v ?? 0;
-  return { sc, step: 0, t: 0, actors, truckS: 0, truckV: v, goS: 0, truck: truckAt(sc, 0), goStep: null, hit: null, near: [], outcome: null, sawGreen: false };
+  const traffic = (sc.traffic ?? []).map((d) => ({ id: d.id, s: 0, v: 0, x: d.start.x, y: d.start.y, theta: Math.atan2(d.dir.y, d.dir.x), on: false }));
+  const run: Run = {
+    sc,
+    step: 0,
+    t: 0,
+    actors,
+    truckS: 0,
+    truckV: v,
+    goS: 0,
+    truck: truckAt(sc, 0),
+    goStep: null,
+    hit: null,
+    near: [],
+    outcome: null,
+    sawGreen: false,
+    traffic,
+  };
+  // Cho dòng xe nền chạy trước (đèn chạy theo giờ âm; xe lớn và người đi đường đứng yên ở chỗ ban đầu)
+  if (traffic.length) for (let k = -Math.round(TRAFFIC_WARMUP / DT); k < 0; k++) stepTraffic(run, k * DT);
+  return run;
 }
 
 /** Có được bấm "đi" lúc này không. */
@@ -361,6 +527,7 @@ export function stepRun(run: Run): void {
   const light = lightOn(run.sc.light, run.sc.axis, run.t);
   if (light.state === "green") run.sawGreen = true;
   run.sc.actors.forEach((def, i) => stepActor(run, def, run.actors[i]));
+  stepTraffic(run, run.t);
 
   const m = run.sc.move;
   if (run.goStep === null) {
@@ -392,10 +559,13 @@ export function stepRun(run: Run): void {
 /** Va chạm / suýt va giữa thân xe lớn và người đi đường (chỉ khi xe lớn đang chạy). */
 function checkContact(run: Run, countNear = true) {
   if (run.truckV <= 0) return;
-  run.sc.actors.forEach((def, i) => {
-    const pts = actorFootprint(def, run.actors[i]);
-    if (!run.hit && pts.some((p) => truckTouches(run.truck, p, 0.05))) run.hit = { id: def.id, t: run.t };
-    else if (countNear && !run.near.includes(def.id) && pts.some((p) => truckTouches(run.truck, p, NEAR_M))) run.near.push(def.id);
+  const test = (id: string, pts: Vec2[]) => {
+    if (!run.hit && pts.some((p) => truckTouches(run.truck, p, 0.05))) run.hit = { id, t: run.t };
+    else if (countNear && !run.near.includes(id) && pts.some((p) => truckTouches(run.truck, p, NEAR_M))) run.near.push(id);
+  };
+  run.sc.actors.forEach((def, i) => test(def.id, actorFootprint(def, run.actors[i])));
+  (run.sc.traffic ?? []).forEach((d, i) => {
+    if (run.traffic[i].on) test(d.id, trafficFootprint(d, run.traffic[i]));
   });
 }
 

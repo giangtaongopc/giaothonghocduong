@@ -88,6 +88,18 @@ export function TopDown2D({
       {/* xe lớn */}
       <polygon points={poly(rectCorners(TRAILER_RECT).map((c) => toWorld(c, rf)))} fill="#E9EDF3" stroke="#1F2A44" strokeWidth={0.15} />
       <polygon points={poly(rectCorners(TRACTOR_RECT).map((c) => toWorld(c, tf)))} fill="#FFC20E" stroke="#1F2A44" strokeWidth={0.15} />
+      {/* dòng xe nền (chế độ Nhiều xe) */}
+      {(sc.traffic ?? []).map((d, i) => {
+        const st = run.traffic[i];
+        if (!st?.on) return null;
+        const c = [
+          [d.length / 2, -d.width / 2],
+          [d.length / 2, d.width / 2],
+          [-d.length / 2, d.width / 2],
+          [-d.length / 2, -d.width / 2],
+        ].map(([al, sd]) => ({ x: st.x + d.dir.x * al + d.dir.y * sd, y: st.y + d.dir.y * al - d.dir.x * sd }));
+        return <polygon key={d.id} points={poly(c)} fill={d.color} stroke="#1F2A44" strokeWidth={0.08} opacity={0.85} />;
+      })}
       {/* người đi đường */}
       {sc.actors.map((a, i) => {
         if (hideIds.includes(a.id)) return null;

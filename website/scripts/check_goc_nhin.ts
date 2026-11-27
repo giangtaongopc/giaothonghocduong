@@ -4,6 +4,7 @@
 //  2. Đèn đỏ: người chấp hành đèn dừng trước vạch, không vượt khi còn đỏ.
 //  3. Người "khuất" lúc đứng chờ thật sự không thể thấy từ ghế lái; người "thấy được" thì thấy (phép tính tầm nhìn chung).
 //  4. Bấm đi ngay khi được phép → va chạm; chờ người đi đường đi qua → an toàn.
+//  6. Chế độ Nhiều xe: bài học giữ nguyên, xe nền dừng đèn đỏ, không chồng lên xe lớn.
 //  5. Mỗi tình huống dùng đúng loại xe lớn (xe buýt, container, xe bồn, xe trộn bê tông, xe giường nằm…).
 import { strict as assert } from "node:assert";
 import {
@@ -17,7 +18,9 @@ import {
   KHOI_HANH,
   BAN_DEM,
 } from "../src/game/levels/goc-nhin-da-tinh-huong/scenarios";
-import { createRun, lightOn, replayTo, runWithGoAt, stepRun, type Run } from "../src/game/levels/goc-nhin-da-tinh-huong/sim";
+import { createRun, lightOn, replayTo, runWithGoAt, stepRun, trafficFootprint, type Run } from "../src/game/levels/goc-nhin-da-tinh-huong/sim";
+import { withTraffic } from "../src/game/levels/goc-nhin-da-tinh-huong/traffic";
+import { truckTouches } from "../src/game/logic/truck";
 import { ACTIVE } from "../src/game/logic/heavy";
 import { actorSight } from "../src/game/levels/goc-nhin-da-tinh-huong/sight";
 import { poseOf } from "../src/game/levels/ghe-tai-xe/logic";
@@ -235,6 +238,52 @@ for (const d of DESIGNS) {
   check(`chờ, đi lúc ${d.safeAt} s → an toàn`, () => {
     const r = runWithGoAt(sc, d.safeAt);
     assert.equal(r.outcome, "safe", `kết quả: ${r.outcome} ${r.near.join(",")}`);
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// GĐ3 – chế độ "Nhiều xe" (dòng xe nền traffic.ts): bài học giữ nguyên + xe nền chấp hành đèn, không chồng lên xe lớn.
+// ---------------------------------------------------------------------------------------------------------------
+const BUSY: { sc: Sc; early: { at: number; id: string }; safeAt: number }[] = [
+  { sc: RE_PHAI, early: { at: 0, id: "xe-dap" }, safeAt: 20 },
+  { sc: LUI_XE, early: { at: 2, id: "em-nho" }, safeAt: 18 },
+  ...DESIGNS.map((d) => ({ sc: d.sc, early: d.early, safeAt: d.safeAt })),
+];
+for (const b of BUSY) {
+  const sc = withTraffic(b.sc);
+  console.log(`\n${b.sc.title} – chế độ Nhiều xe (${sc.traffic?.length ?? 0} xe nền)`);
+  check("có dòng xe nền", () => assert.ok((sc.traffic?.length ?? 0) >= 5, `chỉ ${sc.traffic?.length} xe`));
+  check("tái lập: cùng bước bấm đi → cùng kết quả (cả dòng xe nền)", () => {
+    const a = runWithGoAt(sc, b.safeAt);
+    const r = replayTo(sc, a.goStep, a.step);
+    assert.equal(r.outcome, a.outcome);
+    assert.deepEqual(r.traffic, a.traffic);
+  });
+  check(`đi ${b.early.at === 0 ? "ngay khi được phép" : `lúc ${b.early.at} s`} → vẫn va chạm ${b.early.id}`, () => {
+    const r = runWithGoAt(sc, b.early.at);
+    assert.equal(r.outcome, "hit", `kết quả: ${r.outcome}`);
+    assert.equal(r.hit?.id, b.early.id);
+  });
+  check(`chờ, đi lúc ${b.safeAt} s → vẫn an toàn (không sượt xe nền)`, () => {
+    const r = runWithGoAt(sc, b.safeAt);
+    assert.equal(r.outcome, "safe", `kết quả: ${r.outcome} ${r.near.join(",")} ${r.hit?.id ?? ""}`);
+  });
+  check("xe nền không vượt vạch dừng khi đèn đỏ, không chồng lên xe lớn đang chờ", () => {
+    const r = createRun(sc);
+    const defs = sc.traffic ?? [];
+    const before = r.traffic.map((t) => t.s);
+    while (r.t < Math.min(sc.watchMax, 40) && !r.outcome) {
+      stepRun(r);
+      defs.forEach((d, i) => {
+        const st = r.traffic[i];
+        if (!st.on) return;
+        const red = lightOn(sc.light, d.axis, r.t).state === "red";
+        if (red && before[i] <= d.stopS + 0.06 && st.s > d.stopS + 0.06) assert.fail(`${d.id} vượt vạch lúc đèn đỏ (t = ${r.t.toFixed(1)})`);
+        const pts = trafficFootprint(d, st);
+        if (pts.some((p) => truckTouches(r.truck, p, 0))) assert.fail(`${d.id} chồng lên xe lớn (t = ${r.t.toFixed(1)})`);
+        before[i] = st.s;
+      });
+    }
   });
 }
 
