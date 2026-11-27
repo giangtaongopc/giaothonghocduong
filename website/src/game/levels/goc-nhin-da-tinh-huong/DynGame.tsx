@@ -310,6 +310,9 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
     if (go(runRef.current)) {
       setPhase("drive");
       setCheckUntil(0);
+      // Bắt đầu thực hiện: góc nhìn trở về mặc định (nhìn thẳng ra kính chắn gió, bỏ phóng to / xoay của lúc quan sát)
+      preset("front");
+      setLooked(false);
     }
   }
   function checkBehind() {
