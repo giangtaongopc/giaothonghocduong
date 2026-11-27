@@ -46,7 +46,10 @@ import { sightsNow } from "./pick";
 import { TopDown2D } from "./TopDown2D";
 
 const SHEET_LOOK = 0.34;
-const SHEET_REVEAL = 0.46;
+/** Kết quả: bảng thấp như lúc theo dõi (chữ dài thì cuộn trong bảng, có nút thu gọn). */
+const SHEET_REVEAL = 0.34;
+/** Xe đang chạy: bảng gọn (đèn, số người đã thấy) – cảnh nhìn theo xe rộng hơn trên điện thoại. */
+const SHEET_DRIVE = 0.22;
 const PAN_STEP = 6;
 const ZOOM_IN = 0.8;
 const RANK: Record<ViewChannel, number> = { direct: 3, left: 2, right: 2, convex: 1 };
@@ -353,8 +356,9 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
   const spottedSet = useMemo(() => new Set(Object.keys(spotted)), [spotted]);
   // Xem lại: bảng giải thích thu gọn được (như trang Điểm mù xe lớn) – cảnh 3D dùng cả màn hình
   const sheetMin = phase === "reveal" && sheetCollapsed;
-  const sheetCls = lookPhase ? "max-h-[34%]" : "max-h-[46%]";
-  const sceneArea = sheetMin ? "bottom-0" : lookPhase ? "bottom-[34%]" : "bottom-[46%]";
+  const driving = phase === "drive";
+  const sheetCls = driving ? "max-h-[22%]" : "max-h-[34%]";
+  const sceneArea = sheetMin ? "bottom-0" : driving ? "bottom-[22%]" : "bottom-[34%]";
   const rightCls = sheetMin ? "md:right-0" : "md:right-[432px]";
   const goHint = sc.requireGreen && light.state !== "green" ? "Chờ đèn xanh" : null;
 
@@ -379,7 +383,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
             runRef={runRef}
             sc={sc}
             view={showCheck ? "walk" : view}
-            sheet={sheetMin ? 0 : lookPhase ? SHEET_LOOK : SHEET_REVEAL}
+            sheet={sheetMin ? 0 : driving ? SHEET_DRIVE : lookPhase ? SHEET_LOOK : SHEET_REVEAL}
             panel={!sheetMin}
             command={command}
             tapEnabled={tapEnabled}
@@ -575,7 +579,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
 
         {lookPhase && (
           <>
-            <p className="mt-1 text-[15px] font-bold leading-snug md:text-[17px]">
+            <p className={`mt-1 text-[15px] font-bold leading-snug md:block md:text-[17px] ${driving ? "hidden" : ""}`}>
               {mode === "3d" ? sc.prompt : "Bản 2D: sơ đồ từ trên cao (không chạm tìm người được). Tự quyết định lúc nào cho xe đi."}
             </p>
             {sc.light && (

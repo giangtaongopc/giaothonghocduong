@@ -260,7 +260,13 @@ export function DynScene(props: Props) {
 
   return (
     <>
-      {sc.night ? <NightLights truckRef={truckRef} /> : sc.rain ? <RainLights /> : <SceneLights target={[center.x, 0, center.z]} />}
+      {sc.night ? (
+        <NightLights truckRef={truckRef} top={view === "top"} />
+      ) : sc.rain ? (
+        <RainLights top={view === "top"} />
+      ) : (
+        <SceneLights target={[center.x, 0, center.z]} />
+      )}
       {sc.rain && view !== "top" && <Rain count={low ? 600 : 1400} />}
       {view === "cab" ? (
         <>
@@ -409,7 +415,7 @@ const STREET_LAMPS: readonly [number, number][] = [
  * Ánh sáng ban đêm: trời tối, sương mờ xa, ánh trăng yếu, đèn đường ở 4 góc ngã tư và đèn pha xe lớn (bám theo đầu xe
  * mỗi khung hình). Gương vẽ lại cùng cảnh này nên trong gương cũng tối – người không có đèn rất khó nhận ra.
  */
-function NightLights({ truckRef }: { truckRef: { current: TruckState } }) {
+function NightLights({ truckRef, top }: { truckRef: { current: TruckState }; top?: boolean }) {
   const spotL = useRef<THREE.SpotLight>(null);
   const spotR = useRef<THREE.SpotLight>(null);
   const [tgtL] = useState(() => new THREE.Object3D());
@@ -433,7 +439,7 @@ function NightLights({ truckRef }: { truckRef: { current: TruckState } }) {
   return (
     <>
       <color attach="background" args={["#18233D"]} />
-      <fog attach="fog" args={["#18233D", 35, 120]} />
+      <fog attach="fog" args={["#18233D", top ? 140 : 35, top ? 420 : 120]} />
       <hemisphereLight args={["#9AAEDB", "#2A3244", 0.95]} />
       <directionalLight position={[-30, 40, 20]} intensity={0.45} color="#A9BEEB" />
       {STREET_LAMPS.map(([x, y]) => (

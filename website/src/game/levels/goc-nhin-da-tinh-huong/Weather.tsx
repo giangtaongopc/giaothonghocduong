@@ -71,14 +71,18 @@ export function Rain({ count = DROPS }: { count?: number }) {
   return <primitive object={lines} />;
 }
 
-/** Ánh sáng trời mưa ban ngày: trời xám, sương mờ gần hơn, không có nắng gắt (không đổ bóng). */
-export function RainLights() {
+/**
+ * Ánh sáng trời mưa ban ngày: trời xám, sương mờ gần hơn, không có nắng gắt (không đổ bóng) – vẫn đủ sáng để lòng cabin
+ * và đường không tối sầm. Nhìn từ trên cao (top): camera ở xa hơn tầm sương → đẩy sương ra xa.
+ */
+export function RainLights({ top }: { top?: boolean }) {
   return (
     <>
-      <color attach="background" args={["#8E9AA7"]} />
-      <fog attach="fog" args={["#8E9AA7", 22, 95]} />
-      <hemisphereLight args={["#C9D2DC", "#59616C", 1.0]} />
-      <directionalLight position={[20, 40, 15]} intensity={0.6} color="#E1E7EE" />
+      <color attach="background" args={["#A3AEBA"]} />
+      <fog attach="fog" args={["#A3AEBA", top ? 140 : 26, top ? 420 : 110]} />
+      <hemisphereLight args={["#E1E7EE", "#7A838E", 1.6]} />
+      <ambientLight intensity={0.35} color="#DDE4EC" />
+      <directionalLight position={[20, 40, 15]} intensity={1.05} color="#EEF2F6" />
     </>
   );
 }
