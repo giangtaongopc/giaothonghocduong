@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { World, type LightState } from "../../components/World";
 import { Truck } from "../../components/Truck";
 import { SceneLights } from "../../components/SafeCanvas";
-import { ViewControls } from "../../components/ViewControls";
+import { ViewControls, type ViewCommand } from "../../components/ViewControls";
 import { useViewOffset } from "../../components/CameraRig";
 import { NumberBadge, TagSprite, type BadgeVariant } from "../../components/Sprites";
 import { headingToRotY } from "../../components/three-utils";
@@ -70,6 +70,8 @@ interface Props {
   hitId: string | null;
   /** view = "seat": đang ngồi xe nào. */
   seat?: SeatTarget | null;
+  /** Nút xoay / ngẩng / lại gần / quay một vòng khi nhìn từ trên cao. */
+  viewCommand?: ViewCommand | null;
   /** Bảng giải thích bên phải / phía dưới đang mở (false = đã thu gọn – cảnh dùng cả màn hình). */
   panel?: boolean;
   /** Máy yếu: gương nhỏ hơn, vẽ thay phiên, ẩn xe nền ở xa, ít hạt mưa. */
@@ -292,6 +294,7 @@ export function DynScene(props: Props) {
           instant={reducedMotion}
           offset={layout.offset}
           onUserControl={onUserLook}
+          command={props.viewCommand ?? null}
         />
       )}
       {worldEl}

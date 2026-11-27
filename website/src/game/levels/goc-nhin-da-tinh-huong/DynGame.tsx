@@ -4,6 +4,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Orbit,
+  RotateCw,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -35,6 +37,7 @@ import { blindCells, poseOf, type LookPreset, type MirrorId, type PreparedRound 
 import { CHANNEL_TEXT } from "../ghe-tai-xe/Game";
 import type { LookCommand } from "../ghe-tai-xe/Scene";
 import { SPOT_POINTS } from "./config";
+import type { ViewCommand, ViewCommandKind } from "../../components/ViewControls";
 import { DynScene, WALK_SEC, type ActorLabel, type DynTap, type DynView, type SeatTarget } from "./DynScene";
 import { seatName, type SeatKind } from "./SeatRig";
 import type { ScenarioInfo } from "./scenarios";
@@ -101,6 +104,9 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
   if (!runRef.current) runRef.current = createRun(sc);
   const [seat, setSeat] = useState<SeatTarget | null>(null);
   const [sheetCollapsed, setSheetCollapsed] = useState(false);
+  // Nhìn từ trên cao: nút xoay 360°, ngẩng / cúi, lại gần / ra xa, quay một vòng (như màn "Đứng đúng vị trí")
+  const [viewCommand, setViewCommand] = useState<ViewCommand | null>(null);
+  const viewCmd = useCallback((kind: ViewCommandKind) => setViewCommand((c) => ({ id: (c?.id ?? 0) + 1, kind })), []);
   // Đồ hoạ nhẹ: máy cảm ứng yếu ngay từ đầu, hoặc khi khung hình tụt kéo dài (SafeCanvas báo)
   const [lowGfx, setLowGfx] = useState(() => guessQuality() === "low");
   const lowRef = useRef(lowGfx);
@@ -251,6 +257,33 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
     [tapEnabled, sc.actors, say, active, preset],
   );
 
+  // Phím tắt khi nhìn từ trên cao: ← → xoay, ↑ ↓ ngẩng / cúi, + − lại gần / ra xa
+  useEffect(() => {
+    if (mode !== "3d" || view !== "top") return;
+    const KEYS: Record<string, ViewCommandKind> = {
+      ArrowLeft: "left",
+      ArrowRight: "right",
+      ArrowUp: "up",
+      ArrowDown: "down",
+      "+": "in",
+      "=": "in",
+      "-": "out",
+      _: "out",
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const tg = e.target as HTMLElement | null;
+      if (tg && (tg.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(tg.tagName))) return;
+      const kind = KEYS[e.key];
+      if (!kind) return;
+      e.preventDefault();
+      viewCmd(kind);
+      setLooked(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mode, view, viewCmd]);
+
   // Phím tắt máy tính: mũi tên nhìn quanh, + − phóng to / thu nhỏ
   useEffect(() => {
     if (mode !== "3d" || view !== "cab") return;
@@ -397,6 +430,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
             box={box}
             hitId={phase === "reveal" ? hitId : null}
             seat={seat}
+            viewCommand={viewCommand}
             lowGfx={lowGfx}
             onSlow={lowGfx ? undefined : goLow}
             reducedMotion={reduced}
@@ -493,10 +527,55 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
           )}
           {view === "top" && !looked && (
             <p
-              className={`absolute ${sheetMin ? "bottom-20" : "bottom-3"} left-3 max-w-[calc(100%-1.5rem)] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm`}
+              className={`absolute ${sheetMin ? "bottom-20" : "bottom-3"} left-3 max-w-[calc(100%-7.5rem)] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm`}
             >
-              Ô đỏ: chỗ tài xế không thể thấy lúc xe đứng chờ · {touch ? "vuốt để xoay, chụm 2 ngón để lại gần" : "kéo chuột để xoay, lăn chuột để lại gần"}
+              Ô đỏ: chỗ tài xế không thể thấy lúc xe đứng chờ ·{" "}
+              {touch ? "vuốt để xoay 360°, chụm 2 ngón để lại gần" : "kéo chuột để xoay 360°, lăn chuột để lại gần · phím ← → ↑ ↓ + −"}
             </p>
+          )}
+          {view === "top" && (
+            <div
+              role="group"
+              aria-label="Điều khiển góc nhìn"
+              className={`pointer-events-auto absolute right-3 ${sheetMin ? "bottom-20" : "bottom-3"} grid grid-cols-2 gap-2`}
+            >
+              {(
+                [
+                  ["in", "Lại gần", ZoomIn],
+                  ["out", "Ra xa", ZoomOut],
+                  ["left", "Xoay sang trái", RotateCcw],
+                  ["right", "Xoay sang phải", RotateCw],
+                  ["up", "Ngẩng lên", ChevronUp],
+                  ["down", "Cúi xuống", ChevronDown],
+                ] as const
+              ).map(([k, label, Icon]) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-label={label}
+                  title={label}
+                  onClick={() => {
+                    viewCmd(k);
+                    setLooked(true);
+                  }}
+                  className={VIEW_BTN}
+                >
+                  <Icon className="size-5" aria-hidden />
+                </button>
+              ))}
+              <button
+                type="button"
+                aria-label="Quay một vòng 360 độ"
+                title="Quay một vòng 360°"
+                onClick={() => {
+                  viewCmd("orbit");
+                  setLooked(true);
+                }}
+                className="col-span-2 inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-white px-3 text-sm font-bold text-ink shadow-md ring-1 ring-ink/10 hover:bg-cream"
+              >
+                <Orbit className="size-5" aria-hidden /> 360°
+              </button>
+            </div>
           )}
         </div>
       )}
