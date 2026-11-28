@@ -225,6 +225,9 @@ export class JunctionGeom {
     const margin = follower === "pursuit" ? SWEEP_MARGIN + PURSUIT_MARGIN : SWEEP_MARGIN;
     const visit = () => {
       let leftAt = -1;
+      // Chỉ tính "đã ra khỏi lưới" sau khi đã vào lưới: vạch dừng có thể nằm trước mép vùng nút vài mét (đường xiên
+      // trên bản đồ thật) – bản đồ vẽ tay có vạch dừng trùng mép vùng nên không đổi gì.
+      let entered = false;
       return (v: Vehicle, progress: number) => {
         if (progress < 0) return true;
         let touched = false;
@@ -235,8 +238,10 @@ export class JunctionGeom {
             release.set(c, Math.max(progress, release.get(c) ?? -Infinity));
           });
         }
-        if (touched) leftAt = -1;
-        else if (leftAt < 0) leftAt = progress;
+        if (touched) {
+          entered = true;
+          leftAt = -1;
+        } else if (entered && leftAt < 0) leftAt = progress;
         // Đã ra khỏi lưới được một quãng dài hơn thân xe → xong
         return !(leftAt >= 0 && progress - leftAt > v.length + 2);
       };
@@ -320,7 +325,8 @@ export function walkPath(conn: Lane, type: VehicleType, u: number, step: number,
   updateGeometry(v, 0, true);
   for (;;) {
     v.s += step;
-    while (v.s >= v.lane.length && v.lane.next.length > 0) {
+    // Dừng ở làn ra: làn ra có thể nối tiếp vào nút giao khác (bản đồ đường phố thật) – không quấn vòng mãi
+    while (v.s >= v.lane.length && v.lane !== exit && v.lane.next.length > 0) {
       v.s -= v.lane.length;
       v.trail.unshift(v.lane);
       v.lane = v.lane === approach ? conn : exit;
@@ -357,7 +363,8 @@ export function walkPursuit(conn: Lane, type: VehicleType, speed: number, step: 
   for (;;) {
     driveTruck(v, k, kp, step, dt);
     syncTruckLane(v, k, kp);
-    while (v.s >= v.lane.length && v.lane.next.length > 0) {
+    // Dừng ở làn ra: làn ra có thể nối tiếp vào nút giao khác (bản đồ đường phố thật) – không quấn vòng mãi
+    while (v.s >= v.lane.length && v.lane !== exit && v.lane.next.length > 0) {
       v.s -= v.lane.length;
       v.trail.unshift(v.lane);
       v.lane = v.lane === approach ? conn : exit;
@@ -485,7 +492,8 @@ export class JunctionState {
       }
       let k = r.next;
       while (k < r.path.cells.length && r.path.release[k] + RELEASE_SLACK < prog) k++;
-      if (k > r.next) this.release(v, k);
+      // Đường đi không chạm ô nào (rẽ ôm sát góc nằm ngoài lưới – bản đồ thật): qua vạch là trả, không giữ mãi
+      if (k > r.next || (r.path.cells.length === 0 && prog >= 0)) this.release(v, k);
     }
     // 2. Gom xe đang xin ô
     const cands = this.cands;
@@ -524,10 +532,7 @@ export class JunctionState {
       const path = this.g.path(conn, v.type, this.g.slotNear(conn, v.type, v.u), v.follower);
       const priority = c.rank > 0;
       const ok =
-        this.exitHasSpace(v, path, ctx.occ) &&
-        (priority || !this.mustYield(v, conn, ctx.occ)) &&
-        this.cellsFree(path) &&
-        !this.blockedByPriority(path);
+        this.exitHasSpace(v, path, ctx.occ) && (priority || !this.mustYield(v, conn, ctx.occ)) && this.cellsFree(path) && !this.blockedByPriority(path);
       if (ok) {
         this.grant(v, path);
         if (priority) this.stats.priorityGrants++;

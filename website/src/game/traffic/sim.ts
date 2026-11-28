@@ -224,6 +224,11 @@ export class TrafficSim {
   onBeforeStep: (() => void) | null = null;
   /** Gọi cuối mỗi bước cố định – lớp kịch bản / chấm điểm đọc trạng thái mới ở đây (GĐ5). */
   onAfterStep: (() => void) | null = null;
+  /**
+   * Vật cản ngoài mô phỏng (người đi bộ, người chơi đi bộ / đạp xe – game Hành trình đến trường): trả về khoảng cách
+   * (m) từ cản trước tới vật cản đứng yên phía trước mà tài xế thấy, Infinity nếu không có. null: không dùng (mặc định).
+   */
+  obstacleGap: ((v: Vehicle) => number) | null = null;
 
   private readonly rng: Rng;
   private readonly occ: Occupancy;
@@ -675,6 +680,17 @@ export class TrafficSim {
       }
     }
     if (gapMin < this.stats.minGap) this.stats.minGap = gapMin;
+    // Vật cản ngoài mô phỏng (người đi bộ…) – coi như một xe đứng yên phía trước
+    if (this.obstacleGap) {
+      const g = this.obstacleGap(v);
+      if (g < Infinity) {
+        a = Math.min(a, idmAccel(v.v, v0, Math.max(g, 0.01), v.v, p));
+        if (g < gapMin) {
+          gapMin = g;
+          leadV = 0;
+        }
+      }
+    }
     // Vạch dừng: chưa được cấp ô qua nút giao → coi vạch như một xe đứng yên
     const jn = this.approachJn[v.lane.index];
     if (jn && jn.mustStop(v)) {

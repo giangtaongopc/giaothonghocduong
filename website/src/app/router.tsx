@@ -12,6 +12,7 @@ const BlindSpot = lazy(() => import("@/pages/Topic/BlindSpot"));
 const PlayMap = lazy(() => import("@/pages/Play/PlayMap"));
 const PlayLevel = lazy(() => import("@/pages/Play/PlayLevel"));
 const GocNhinDaTinhHuong = lazy(() => import("@/pages/Play/GocNhinDaTinhHuong"));
+const HanhTrinhDenTruong = lazy(() => import("@/pages/Play/HanhTrinhDenTruong"));
 const TrafficDemo = lazy(() => import("@/pages/Drive/TrafficDemo"));
 const DriveRoles = lazy(() => import("@/pages/Drive/DriveRoles"));
 const SaHinhHome = lazy(() => import("@/pages/SaHinh/SaHinhHome"));
@@ -291,6 +292,8 @@ export const router = createBrowserRouter([
           { path: "choi/:levelId", element: <PlayLevel /> },
           // Góc nhìn đa tình huống (27/11/2026): Trạm 1 + tình huống động – trang riêng, menu Kiến thức
           { path: "goc-nhin-da-tinh-huong", element: <GocNhinDaTinhHuong /> },
+          // My journey to school – Hành trình đến trường (28/11/2026, GĐ1 bản thử quanh Trường Trần Đại Nghĩa, chưa có trên menu)
+          { path: "hanh-trinh-den-truong", element: <HanhTrinhDenTruong /> },
           // Chế độ lái xe góc nhìn thứ nhất (bản thử nghiệm, chưa có trên menu):
           // chọn vai → vai xe máy (GĐ3), vai tài xế container (GĐ4); trang demo giao thông nhìn từ trên cao (GĐ1–2)
           { path: "choi/lai-xe", element: <DriveRoles /> },

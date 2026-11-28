@@ -1,0 +1,139 @@
+// Nhân vật học sinh: đi bộ hoặc đạp xe. Thuần TypeScript, bước cố định. Va chạm với tòa nhà (đẩy ra ngoài đa giác).
+// Tốc độ, gia tốc, góc lái là THÔNG SỐ TRÒ CHƠI cho cảm giác điều khiển, không phải số đo.
+
+import type { Vec2 } from "@/game/logic/geometry";
+import { angleDiff } from "@/game/logic/geometry";
+
+export type TravelMode = "walk" | "bike";
+
+export interface PlayerState {
+  mode: TravelMode;
+  x: number;
+  y: number;
+  /** Hướng (rad, ngược chiều kim đồng hồ từ hướng Đông). */
+  h: number;
+  v: number;
+  /** Góc lái hiện tại (xe đạp). */
+  steer: number;
+  /** Pha bước chân / đạp (để vẽ). */
+  phase: number;
+}
+
+export interface PlayerInput {
+  /** -1 … 1: tiến / lùi (xe đạp: đạp / phanh). */
+  fwd: number;
+  /** -1 … 1: rẽ trái (âm) / phải (dương). */
+  turn: number;
+  /** Đi bộ nhanh. */
+  run?: boolean;
+}
+
+export const WALK = { speed: 1.5, run: 3.0, back: 0.8, turnRate: 2.4, accel: 6, radius: 0.32 };
+export const BIKE = { vmax: 5.5, accel: 1.3, brake: 3.8, drag: 0.35, wheelbase: 1.05, maxSteer: 0.55, steerRate: 2.2, radius: 0.55 };
+
+export function makePlayer(mode: TravelMode, p: Vec2, h: number): PlayerState {
+  return { mode, x: p.x, y: p.y, h, v: 0, steer: 0, phase: 0 };
+}
+
+export function stepPlayer(s: PlayerState, inp: PlayerInput, dt: number): void {
+  const fwd = Math.max(-1, Math.min(1, inp.fwd));
+  const turn = Math.max(-1, Math.min(1, inp.turn));
+  if (s.mode === "walk") {
+    const target = fwd > 0 ? fwd * (inp.run ? WALK.run : WALK.speed) : fwd * WALK.back;
+    const dv = target - s.v;
+    s.v += Math.sign(dv) * Math.min(Math.abs(dv), WALK.accel * dt);
+    s.h -= turn * WALK.turnRate * dt * (Math.abs(s.v) > 0.05 || fwd === 0 ? 1 : 1);
+    s.phase += Math.abs(s.v) * dt * 4.2;
+  } else {
+    // Xe đạp: đạp tăng tốc, kéo lùi = phanh; góc lái giảm dần khi nhanh để dễ giữ thăng bằng
+    if (fwd > 0) s.v += fwd * BIKE.accel * dt * (1 - s.v / BIKE.vmax);
+    else if (fwd < 0) s.v = Math.max(0, s.v + fwd * BIKE.brake * dt);
+    s.v = Math.max(0, s.v - BIKE.drag * dt * (fwd === 0 ? 1 : 0.3));
+    const maxSteer = BIKE.maxSteer / (1 + s.v * 0.25);
+    const targetSteer = -turn * maxSteer;
+    const ds = targetSteer - s.steer;
+    s.steer += Math.sign(ds) * Math.min(Math.abs(ds), BIKE.steerRate * dt);
+    s.h += (s.v / BIKE.wheelbase) * Math.tan(s.steer) * dt;
+    s.phase += s.v * dt * 1.6;
+  }
+  s.h = angleDiff(s.h, 0);
+  s.x += Math.cos(s.h) * s.v * dt;
+  s.y += Math.sin(s.h) * s.v * dt;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Va chạm tòa nhà: lưới ô 20 m chứa các cạnh đa giác
+// ---------------------------------------------------------------------------------------------------------------
+
+const CELL = 20;
+
+export interface Colliders {
+  /** Đẩy hình tròn (p, r) ra khỏi tòa nhà; trả về true nếu có chạm. */
+  resolve(p: { x: number; y: number }, r: number): boolean;
+}
+
+export function buildColliders(polys: readonly Vec2[][]): Colliders {
+  const grid = new Map<string, number[]>();
+  const key = (i: number, j: number) => `${i},${j}`;
+  polys.forEach((poly, idx) => {
+    const xs = poly.map((p) => p.x);
+    const ys = poly.map((p) => p.y);
+    for (let i = Math.floor((Math.min(...xs) - 1) / CELL); i <= Math.floor((Math.max(...xs) + 1) / CELL); i++)
+      for (let j = Math.floor((Math.min(...ys) - 1) / CELL); j <= Math.floor((Math.max(...ys) + 1) / CELL); j++) {
+        const k = key(i, j);
+        const list = grid.get(k) ?? grid.set(k, []).get(k)!;
+        list.push(idx);
+      }
+  });
+  const inside = (p: Vec2, poly: readonly Vec2[]) => {
+    let r = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const a = poly[i];
+      const b = poly[j];
+      if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) r = !r;
+    }
+    return r;
+  };
+  return {
+    resolve(p, r) {
+      const list = grid.get(key(Math.floor(p.x / CELL), Math.floor(p.y / CELL)));
+      if (!list) return false;
+      let hit = false;
+      for (let pass = 0; pass < 2; pass++) {
+        for (const idx of list) {
+          const poly = polys[idx];
+          // điểm gần nhất trên viền
+          let best = Infinity;
+          let qx = 0;
+          let qy = 0;
+          for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+            const a = poly[j];
+            const b = poly[i];
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const L2 = dx * dx + dy * dy || 1;
+            const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / L2));
+            const cx = a.x + dx * t;
+            const cy = a.y + dy * t;
+            const d = Math.hypot(p.x - cx, p.y - cy);
+            if (d < best) {
+              best = d;
+              qx = cx;
+              qy = cy;
+            }
+          }
+          const isIn = inside(p, poly);
+          if (!isIn && best >= r) continue;
+          hit = true;
+          const nx = (p.x - qx) / (best || 1);
+          const ny = (p.y - qy) / (best || 1);
+          // trong đa giác: đẩy ra ngoài qua cạnh gần nhất (ngược hướng điểm → viền)
+          const push = isIn ? -(best + r) : r - best;
+          p.x += nx * push;
+          p.y += ny * push;
+        }
+      }
+      return hit;
+    },
+  };
+}
