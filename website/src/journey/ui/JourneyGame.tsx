@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Bike, BookOpen, Camera, Footprints, Map as MapIcon, RotateCcw, School, X } from "lucide-react";
+import { Bike, BookOpen, Camera, FastForward, Footprints, Map as MapIcon, RotateCcw, School, X } from "lucide-react";
 import { Button } from "@/components/ui";
 import { LawQuote } from "@/components/LawQuote";
 import type { LawKey } from "@/content/law36";
@@ -13,7 +13,7 @@ import { hasWebGL } from "@/lib/webgl";
 import { MISTAKES, type MistakeEvent } from "../mistakes";
 import { OSM_ATTRIBUTION } from "../osm";
 import type { PlayerInput, TravelMode } from "../player";
-import { JourneyWorld, type MapWindow } from "../session";
+import { BELL_MIN, JourneyWorld, type MapWindow } from "../session";
 import { JourneyRun } from "../world";
 import { dist } from "../geom";
 import { JourneyScene, type CameraView } from "./JourneyScene";
@@ -24,7 +24,6 @@ type Phase = "loading" | "choose" | "play" | "done" | "error";
 
 /** Giờ vào lớp trong game và giờ xuất phát (phút tính từ 0 giờ). */
 const START_MIN = 6 * 60 + 52;
-const BELL_MIN = 7 * 60;
 
 function newSeed(): number {
   const a = new Uint32Array(1);
@@ -32,8 +31,13 @@ function newSeed(): number {
   return a[0] || 1;
 }
 
-function clock(t: number): string {
-  const m = START_MIN + t / 60;
+/** Giờ xuất phát của lượt (tính theo độ dài đường đi). */
+const startOf = (run: JourneyRun) => run.trip?.startMin ?? START_MIN;
+
+const km = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(1).replace(".", ",")} km` : `${Math.round(m)} m`);
+
+function clock(t: number, startMin = START_MIN): string {
+  const m = startMin + t / 60;
   const h = Math.floor(m / 60);
   const mm = Math.floor(m % 60);
   const ss = Math.floor((t % 60) as number);
@@ -46,7 +50,10 @@ export default function JourneyGame() {
   // cửa sổ bản đồ đang chơi (bản đồ 10 km chỉ dựng quanh học sinh) và cửa sổ quanh trường (để bắt đầu lượt mới)
   const [win, setWin] = useState<MapWindow | null>(null);
   const home = useRef<MapWindow | null>(null);
-  const [shifting, setShifting] = useState(false);
+  // đang tải đoạn đường mới: false hoặc dòng chữ hiện cho học sinh
+  const [shifting, setShifting] = useState<string | false>(false);
+  const busyRef = useRef(false);
+  const [intro, setIntro] = useState<string | null>(null);
   const [run, setRun] = useState<JourneyRun | null>(null);
   const [view, setView] = useState<CameraView>("third");
   const [toast, setToast] = useState<MistakeEvent | null>(null);
@@ -68,6 +75,8 @@ export default function JourneyGame() {
         setWorld(world);
         home.current = first;
         setWin(first);
+        // tải sẵn mạng đường cả vùng (tìm đường nhà → trường)
+        void world.loadGraph().catch(() => undefined);
         setPhase("choose");
       })
       .catch(() => alive && setPhase("error"));
@@ -87,15 +96,16 @@ export default function JourneyGame() {
 
   const start = useCallback(
     (mode: TravelMode) => {
-      const w0 = home.current;
-      if (!world || !w0) return;
+      if (!world) return;
       setPhase("loading");
       // nhường một khung hình để màn "Đang chuẩn bị" kịp hiện (dựng xe chạy sẵn mất ~1 s)
       setTimeout(() => {
         world
-          .startRun(w0, mode, newSeed())
+          .startRun(mode, newSeed())
           .then(({ run: r, win: w }) => {
             attach(r);
+            const t = r.trip;
+            setIntro(t ? `Nhà em cách trường ${km(t.total)} theo đường đi. Xuất phát lúc ${clock(0, t.startMin).slice(0, -3)}, vào lớp lúc 7:00.` : null);
             input.current = { fwd: 0, turn: 0 };
             setWin(w);
             setRun(r);
@@ -120,19 +130,21 @@ export default function JourneyGame() {
   useEffect(() => {
     if (phase !== "play" || !run || !world) return;
     let alive = true;
-    let busy = false;
+    busyRef.current = false;
+    let n = 0;
     const id = setInterval(() => {
       setTick((x) => x + 1);
-      if (busy) return;
+      if (busyRef.current) return;
       if (run.arrived) {
         setPhase("done");
         return;
       }
+      if (n++ % 4 === 0) void world.updateProgress(run);
       world.prefetch(run);
       const o = world.nextOrigin(run);
       if (!o) return;
-      busy = true;
-      setShifting(true);
+      busyRef.current = true;
+      setShifting("Đang tải đoạn đường phía trước…");
       world
         .buildWindow(o)
         .then((w) => {
@@ -143,7 +155,10 @@ export default function JourneyGame() {
           setRun(r);
         })
         .catch(() => mounted.current && setPhase("error"))
-        .finally(() => mounted.current && setShifting(false));
+        .finally(() => {
+          busyRef.current = false;
+          if (mounted.current) setShifting(false);
+        });
     }, 250);
     return () => {
       alive = false;
@@ -151,13 +166,43 @@ export default function JourneyGame() {
     };
   }, [phase, run, world, attach]);
 
+  // Tua nhanh qua đoạn đường dài tới chỗ dừng kế tiếp (trước ngã tư có đèn, tối đa 1,5 km; 350 m cuối phải tự đi)
+  const ffTarget = run && world ? world.fastForwardTarget(run) : null;
+  const fastForward = useCallback(() => {
+    if (!run || !world || busyRef.current || world.fastForwardTarget(run) === null) return;
+    const jump = (world.fastForwardTarget(run) ?? 0) - (run.trip?.progress ?? 0);
+    busyRef.current = true;
+    setShifting(`Đang tua nhanh qua ${km(jump)} đường…`);
+    world
+      .fastForward(run)
+      .then((res) => {
+        if (!res || !mounted.current) return;
+        attach(res.run);
+        setWin(res.win);
+        setRun(res.run);
+      })
+      .catch(() => mounted.current && setPhase("error"))
+      .finally(() => {
+        busyRef.current = false;
+        if (mounted.current) setShifting(false);
+      });
+  }, [run, world, attach]);
+
+  useEffect(() => {
+    if (!intro) return;
+    const id = setTimeout(() => setIntro(null), 7000);
+    return () => clearTimeout(id);
+  }, [intro]);
+
   useEffect(() => {
     if (!toast) return;
     const id = setTimeout(() => setToast(null), 3800);
     return () => clearTimeout(id);
   }, [toast]);
 
-  // Bàn phím: mũi tên / WASD, Shift đi nhanh, C đổi góc nhìn
+  const ffRef = useRef(fastForward);
+  ffRef.current = fastForward;
+  // Bàn phím: mũi tên / WASD, Shift đi nhanh, C đổi góc nhìn, F tua nhanh
   useEffect(() => {
     if (phase !== "play") return;
     const keys = new Set<string>();
@@ -171,6 +216,10 @@ export default function JourneyGame() {
     const down = (e: KeyboardEvent) => {
       if (e.code === "KeyC") {
         setView((v) => (v === "third" ? "first" : "third"));
+        return;
+      }
+      if (e.code === "KeyF") {
+        ffRef.current();
         return;
       }
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
@@ -190,8 +239,9 @@ export default function JourneyGame() {
   }, [phase]);
 
   const webgl = useMemo(() => hasWebGL(), []);
-  const distLeft = run && run.gate ? Math.round(dist(run.player, run.gate)) : 0;
-  const late = run ? START_MIN + run.time / 60 > BELL_MIN : false;
+  const distLeft =
+    run && world && run.trip ? Math.max(world.remaining(run), run.gate ? dist(run.player, run.gate) : 0) : run && run.gate ? dist(run.player, run.gate) : 0;
+  const late = run ? startOf(run) + run.time / 60 > BELL_MIN : false;
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-[#BFD7EA] text-ink">
@@ -215,7 +265,7 @@ export default function JourneyGame() {
             view={view}
             input={input}
             highlight={highlight}
-            paused={phase !== "play" || showLog || shifting}
+            paused={phase !== "play" || showLog || !!shifting}
           />
         </SafeCanvas>
       )}
@@ -237,12 +287,23 @@ export default function JourneyGame() {
               className={`rounded-full px-3 py-1.5 text-sm font-extrabold shadow-md ${late ? "bg-danger text-white" : "bg-white/90"}`}
               title="Giờ trong trò chơi – vào lớp lúc 7:00"
             >
-              {clock(run.time)}
+              {clock(run.time, startOf(run))}
             </span>
             <span className="rounded-full bg-white/90 px-3 py-1.5 text-sm font-bold shadow-md">
               <School className="mr-1 inline size-4" aria-hidden />
-              {distLeft} m
+              {km(distLeft)}
             </span>
+            {ffTarget !== null && (
+              <button
+                type="button"
+                onClick={fastForward}
+                disabled={!!shifting}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-3 text-sm font-bold text-ink shadow-md hover:opacity-90 disabled:opacity-60"
+                title="Tua nhanh tới ngã tư có đèn kế tiếp (phím F)"
+              >
+                <FastForward className="size-4" aria-hidden /> Tua nhanh {km(ffTarget - (run.trip?.progress ?? 0))}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setView((v) => (v === "third" ? "first" : "third"))}
@@ -286,7 +347,7 @@ export default function JourneyGame() {
           ) : (
             <p className="pointer-events-none absolute bottom-4 left-4 max-w-sm rounded-2xl bg-ink/80 px-3 py-2 text-xs font-medium text-white">
               Mũi tên hoặc W A S D để {run.player.mode === "walk" ? "đi" : "đạp xe"} ·{" "}
-              {run.player.mode === "walk" ? "Shift đi nhanh · " : "mũi tên xuống để phanh · "}C đổi góc nhìn
+              {run.player.mode === "walk" ? "Shift đi nhanh · " : "mũi tên xuống để phanh · "}C đổi góc nhìn · F tua nhanh
             </p>
           )}
         </>
@@ -297,7 +358,15 @@ export default function JourneyGame() {
           role="status"
           className="pointer-events-none absolute inset-x-0 top-1/3 mx-auto w-fit rounded-full bg-ink/85 px-4 py-2 text-sm font-bold text-white shadow-lg"
         >
-          Đang tải đoạn đường phía trước…
+          {shifting}
+        </div>
+      )}
+      {phase === "play" && intro && !shifting && (
+        <div
+          role="status"
+          className="pointer-events-none absolute inset-x-3 bottom-28 mx-auto max-w-md rounded-2xl bg-white/95 px-4 py-3 text-center text-sm font-bold shadow-xl"
+        >
+          {intro}
         </div>
       )}
 
@@ -320,8 +389,9 @@ export default function JourneyGame() {
           <p className="text-sm font-bold uppercase tracking-wide text-muted">My journey to school</p>
           <h1 className="text-2xl font-extrabold md:text-3xl">Hành trình đến trường</h1>
           <p className="mt-2 text-[15px]">
-            Sáng nay em tự đến <b>{world.schoolName}</b> trên đường phố thật của phường Sài Gòn. Mỗi lần chơi, nhà em ở một chỗ khác và xe cộ cũng khác. Đến
-            cổng trường <b>an toàn</b> và <b>trước 7:00</b>.
+            Sáng nay em tự đến <b>{world.schoolName}</b> trên đường phố thật của Thành phố Hồ Chí Minh. Mỗi lần chơi, nhà em ở một chỗ khác (trong vòng 10 km)
+            và xe cộ cũng khác. Đoạn đường dài có thể tua nhanh, nhưng các ngã tư có đèn và đoạn gần cổng trường em phải tự đi. Đến cổng trường <b>an toàn</b>{" "}
+            và <b>trước 7:00</b>.
           </p>
           <p className="mt-2 text-sm text-muted">
             Đi sai (vào vùng mù xe lớn, qua đường sai chỗ…) sẽ có cảnh báo ngay; các lỗi được ghi vào <b>Sổ lỗi</b> để em xem lại khi muốn.
@@ -330,13 +400,13 @@ export default function JourneyGame() {
             <ModeCard
               icon={<Footprints className="size-6" aria-hidden />}
               title="Đi bộ"
-              text="Đi trên vỉa hè, qua đường ở vạch kẻ hoặc chỗ có đèn."
+              text="Nhà cách trường 0,4–2 km. Đi trên vỉa hè, qua đường ở vạch kẻ hoặc chỗ có đèn."
               onClick={() => start("walk")}
             />
             <ModeCard
               icon={<Bike className="size-6" aria-hidden />}
               title="Xe đạp"
-              text="Đạp sát mép đường bên phải, cẩn thận xe lớn khi rẽ."
+              text="Nhà cách trường 1–10 km. Đạp sát mép đường bên phải, cẩn thận xe lớn khi rẽ."
               onClick={() => start("bike")}
             />
           </div>
@@ -394,7 +464,7 @@ function MistakeList({ run }: { run: JourneyRun }) {
         return (
           <li key={i} className="rounded-2xl bg-cream p-3">
             <p className="font-extrabold">
-              {i + 1}. {d.title} <span className="text-sm font-semibold text-muted">· {clock(m.t)}</span>
+              {i + 1}. {d.title} <span className="text-sm font-semibold text-muted">· {clock(m.t, startOf(run))}</span>
             </p>
             <p className="mt-1 text-sm">{d.explain}</p>
             <p className="mt-1 text-sm">
@@ -428,7 +498,7 @@ function MistakeLog({ run, onClose }: { run: JourneyRun; onClose: () => void }) 
 }
 
 function Summary({ run, onAgain }: { run: JourneyRun; onAgain: () => void }) {
-  const late = START_MIN + run.time / 60 > BELL_MIN;
+  const late = startOf(run) + run.time / 60 > BELL_MIN;
   return (
     <div className="absolute inset-0 flex items-center justify-center overflow-y-auto bg-ink/40 p-4">
       <div className="max-h-[92%] w-full max-w-xl overflow-y-auto rounded-[28px] bg-white p-6 shadow-xl">
@@ -436,9 +506,20 @@ function Summary({ run, onAgain }: { run: JourneyRun; onAgain: () => void }) {
         <h2 className="text-2xl font-extrabold">{late ? "Đến nơi nhưng hơi muộn" : "Đến trường đúng giờ!"}</h2>
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
           <Stat label="Điểm an toàn" value={`${run.safetyScore}/100`} />
-          <Stat label="Giờ đến" value={clock(run.time)} />
+          <Stat label="Giờ đến" value={clock(run.time, startOf(run))} />
           <Stat label="Số lỗi" value={String(run.mistakes.length)} />
         </div>
+        {run.trip && (
+          <p className="mt-3 text-sm">
+            Quãng đường từ nhà: <b>{km(run.trip.total)}</b>
+            {run.trip.skipped > 0 && (
+              <>
+                {" "}
+                · em tự đi <b>{km(Math.max(0, run.trip.total - run.trip.skipped))}</b>, tua nhanh {km(run.trip.skipped)}
+              </>
+            )}
+          </p>
+        )}
         <h3 className="mt-4 text-lg font-extrabold">Những gì em gặp trên đường</h3>
         <div className="mt-2">
           <MistakeList run={run} />
@@ -451,7 +532,7 @@ function Summary({ run, onAgain }: { run: JourneyRun; onAgain: () => void }) {
             <MapIcon className="size-5" aria-hidden /> Về trang chủ
           </Link>
         </div>
-        <p className="mt-3 text-xs text-muted">Bản thử GĐ1 chưa lưu điểm. Dữ liệu đường {OSM_ATTRIBUTION}.</p>
+        <p className="mt-3 text-xs text-muted">Bản thử chưa lưu điểm. Dữ liệu đường {OSM_ATTRIBUTION}.</p>
       </div>
     </div>
   );

@@ -1,0 +1,278 @@
+// Tìm đường nhà → trường trên mạng đường gọn của cả vùng 10 km (scripts/journey/osm_graph.py), chọn nhà ngẫu nhiên theo
+// hạt giống, đo tiến độ dọc tuyến và tìm điểm dừng khi tua nhanh. Thuần TypeScript. Toạ độ: mét so với trường.
+
+import type { Vec2 } from "@/game/logic/geometry";
+import { Rng } from "@/game/logic/random";
+
+export interface RawGraph {
+  unit: number;
+  classes: string[];
+  n: number[];
+  e: number[];
+  g: number[][];
+  s: number[];
+}
+
+export interface RoadGraph {
+  /** Toạ độ nút (m): x = xs[i], y = ys[i]. */
+  xs: Float64Array;
+  ys: Float64Array;
+  /** Danh sách kề: với nút i, các cạnh adj[off[i]..off[i+1]) – chỉ số cạnh. */
+  off: Int32Array;
+  adj: Int32Array;
+  eu: Int32Array;
+  ev: Int32Array;
+  elen: Float32Array;
+  ecls: Uint8Array;
+  eoneway: Uint8Array;
+  /** Hình dạng đoạn (điểm giữa, m) theo chiều u → v. */
+  egeo: Vec2[][];
+  classes: string[];
+  signal: Uint8Array;
+  /** Lưới 200 m để tìm nút gần nhất. */
+  grid: Map<string, number[]>;
+}
+
+const CELL = 200;
+const cellKey = (x: number, y: number) => `${Math.floor(x / CELL)},${Math.floor(y / CELL)}`;
+
+export function decodeGraph(raw: RawGraph): RoadGraph {
+  const N = raw.n.length / 2;
+  const xs = new Float64Array(N);
+  const ys = new Float64Array(N);
+  let x = 0;
+  let y = 0;
+  for (let i = 0; i < N; i++) {
+    x += raw.n[2 * i];
+    y += raw.n[2 * i + 1];
+    xs[i] = x * raw.unit;
+    ys[i] = y * raw.unit;
+  }
+  const E = raw.e.length / 5;
+  const eu = new Int32Array(E);
+  const ev = new Int32Array(E);
+  const elen = new Float32Array(E);
+  const ecls = new Uint8Array(E);
+  const eoneway = new Uint8Array(E);
+  const deg = new Int32Array(N + 1);
+  const egeo: Vec2[][] = [];
+  for (let k = 0; k < E; k++) {
+    eu[k] = raw.e[5 * k];
+    ev[k] = raw.e[5 * k + 1];
+    elen[k] = raw.e[5 * k + 2] * raw.unit;
+    ecls[k] = raw.e[5 * k + 3];
+    eoneway[k] = raw.e[5 * k + 4];
+    deg[eu[k]]++;
+    deg[ev[k]]++;
+    const g = raw.g[k] ?? [];
+    const pts: Vec2[] = [];
+    let gx = xs[eu[k]] / raw.unit;
+    let gy = ys[eu[k]] / raw.unit;
+    for (let i = 0; i + 1 < g.length; i += 2) {
+      gx += g[i];
+      gy += g[i + 1];
+      pts.push({ x: gx * raw.unit, y: gy * raw.unit });
+    }
+    egeo.push(pts);
+  }
+  const off = new Int32Array(N + 1);
+  for (let i = 0; i < N; i++) off[i + 1] = off[i] + deg[i];
+  const fill = off.slice(0, N);
+  const adj = new Int32Array(off[N]);
+  for (let k = 0; k < E; k++) {
+    adj[fill[eu[k]]++] = k;
+    adj[fill[ev[k]]++] = k;
+  }
+  const signal = new Uint8Array(N);
+  for (const i of raw.s) signal[i] = 1;
+  const grid = new Map<string, number[]>();
+  for (let i = 0; i < N; i++) {
+    const kk = cellKey(xs[i], ys[i]);
+    (grid.get(kk) ?? grid.set(kk, []).get(kk)!).push(i);
+  }
+  return { xs, ys, off, adj, eu, ev, elen, ecls, eoneway, egeo, classes: raw.classes, signal, grid };
+}
+
+/** Nút gần điểm p nhất (bán kính tìm tối đa ~600 m), -1 nếu không có. */
+export function nearestNode(g: RoadGraph, p: Vec2, filter?: (i: number) => boolean): number {
+  const cx = Math.floor(p.x / CELL);
+  const cy = Math.floor(p.y / CELL);
+  let best = -1;
+  let bd = Infinity;
+  for (let r = 0; r <= 3; r++) {
+    for (let i = cx - r; i <= cx + r; i++)
+      for (let j = cy - r; j <= cy + r; j++) {
+        if (Math.max(Math.abs(i - cx), Math.abs(j - cy)) !== r) continue;
+        for (const n of g.grid.get(`${i},${j}`) ?? []) {
+          if (filter && !filter(n)) continue;
+          const d = Math.hypot(g.xs[n] - p.x, g.ys[n] - p.y);
+          if (d < bd) {
+            bd = d;
+            best = n;
+          }
+        }
+      }
+    if (best >= 0 && bd < r * CELL) break;
+  }
+  return best;
+}
+
+export type RouteMode = "walk" | "bike";
+
+export interface Route {
+  /** Đường gấp khúc từ nhà tới trường (m). */
+  pts: Vec2[];
+  /** Quãng tích luỹ tại từng điểm. */
+  cum: number[];
+  length: number;
+  /** Quãng (dọc tuyến) của các nút giao có đèn – chỗ dừng khi tua nhanh. */
+  signals: number[];
+}
+
+/** Hệ số chi phí theo loại đường: xe đạp tránh đường trục lớn, đi bộ như nhau. */
+function costFactor(mode: RouteMode, cls: string): number {
+  if (mode === "walk") return 1;
+  return cls === "trunk" ? 1.6 : cls === "primary" ? 1.15 : 1;
+}
+
+/** A* từ nút a tới nút b. Xe đạp đi đúng chiều đường một chiều; đi bộ thì không cần. */
+export function findRoute(g: RoadGraph, a: number, b: number, mode: RouteMode): Route | null {
+  const N = g.xs.length;
+  const gs = new Float64Array(N).fill(Infinity);
+  const via = new Int32Array(N).fill(-1);
+  const done = new Uint8Array(N);
+  const heap: [number, number][] = [];
+  const push = (f: number, n: number) => {
+    heap.push([f, n]);
+    let i = heap.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (heap[p][0] <= heap[i][0]) break;
+      [heap[p], heap[i]] = [heap[i], heap[p]];
+      i = p;
+    }
+  };
+  const pop = (): [number, number] => {
+    const top = heap[0];
+    const last = heap.pop()!;
+    if (heap.length) {
+      heap[0] = last;
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1;
+        const r = l + 1;
+        let m = i;
+        if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+        if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+        if (m === i) break;
+        [heap[m], heap[i]] = [heap[i], heap[m]];
+        i = m;
+      }
+    }
+    return top;
+  };
+  const h = (n: number) => Math.hypot(g.xs[n] - g.xs[b], g.ys[n] - g.ys[b]);
+  gs[a] = 0;
+  push(h(a), a);
+  while (heap.length) {
+    const [, n] = pop();
+    if (done[n]) continue;
+    done[n] = 1;
+    if (n === b) break;
+    for (let k = g.off[n]; k < g.off[n + 1]; k++) {
+      const e = g.adj[k];
+      const fwd = g.eu[e] === n;
+      if (!fwd && mode === "bike" && g.eoneway[e]) continue;
+      const m = fwd ? g.ev[e] : g.eu[e];
+      const c = gs[n] + g.elen[e] * costFactor(mode, g.classes[g.ecls[e]]);
+      if (c < gs[m]) {
+        gs[m] = c;
+        via[m] = e;
+        push(c + h(m), m);
+      }
+    }
+  }
+  if (!done[b]) return null;
+  // dựng lại đường gấp khúc
+  const chain: { n: number; e: number }[] = [];
+  for (let n = b; n !== a;) {
+    const e = via[n];
+    chain.push({ n, e });
+    n = g.eu[e] === n ? g.ev[e] : g.eu[e];
+  }
+  chain.reverse();
+  const pts: Vec2[] = [{ x: g.xs[a], y: g.ys[a] }];
+  const sigNodes: number[] = [];
+  for (const { n, e } of chain) {
+    const geo = g.eu[e] === n ? [...g.egeo[e]].reverse() : g.egeo[e];
+    pts.push(...geo, { x: g.xs[n], y: g.ys[n] });
+    if (g.signal[n]) sigNodes.push(pts.length - 1);
+  }
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+  return { pts, cum, length: cum[cum.length - 1], signals: sigNodes.map((i) => cum[i]) };
+}
+
+/** Điểm và hướng trên tuyến tại quãng s. */
+export function routePoint(r: Route, s: number): Vec2 & { h: number } {
+  const t = Math.max(0, Math.min(r.length, s));
+  let i = 1;
+  while (i < r.cum.length - 1 && r.cum[i] < t) i++;
+  const a = r.pts[i - 1];
+  const b = r.pts[i];
+  const L = r.cum[i] - r.cum[i - 1] || 1;
+  const k = (t - r.cum[i - 1]) / L;
+  return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, h: Math.atan2(b.y - a.y, b.x - a.x) };
+}
+
+/** Chiếu điểm p lên tuyến, chỉ xét quãng [s0 − back, s0 + ahead]: trả quãng và khoảng cách lệch tuyến. */
+export function projectRoute(r: Route, p: Vec2, s0 = 0, back = 150, ahead = 600): { s: number; d: number } {
+  let best = { s: s0, d: Infinity };
+  for (let i = 1; i < r.pts.length; i++) {
+    if (r.cum[i] < s0 - back || r.cum[i - 1] > s0 + ahead) continue;
+    const a = r.pts[i - 1];
+    const b = r.pts[i];
+    const L = r.cum[i] - r.cum[i - 1];
+    if (L <= 0) continue;
+    const t = Math.max(0, Math.min(L, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / L));
+    const qx = a.x + ((b.x - a.x) * t) / L;
+    const qy = a.y + ((b.y - a.y) * t) / L;
+    const d = Math.hypot(p.x - qx, p.y - qy);
+    if (d < best.d) best = { s: r.cum[i - 1] + t, d };
+  }
+  return best;
+}
+
+/** Khoảng cách nhà – trường (đường chim bay, m) theo cách đi. */
+export const HOME_RANGE: Record<RouteMode, [number, number]> = { walk: [400, 2000], bike: [1000, 10000] };
+/** Tối thiểu (m) của tuyến được chọn so với vùng dữ liệu (để nhà không nằm sát mép vùng). */
+const EDGE_MARGIN = 500;
+
+/**
+ * Nhà ngẫu nhiên theo hạt giống: một nút giao trong khoảng HOME_RANGE quanh cổng trường, nằm trên đường nhỏ (đi bộ / xe đạp
+ * đều vào được), có tuyến tới trường. Trả nhà + tuyến.
+ */
+export function pickHome(g: RoadGraph, gate: Vec2, mode: RouteMode, seed: number, regionRadius: number): { home: number; route: Route } | null {
+  const rng = new Rng(seed ^ 0x6a09e667);
+  const [lo, hi] = HOME_RANGE[mode];
+  const school = nearestNode(g, gate);
+  if (school < 0) return null;
+  for (let tries = 0; tries < 40; tries++) {
+    // phân bố đều theo diện tích trong vành khăn [lo, hi]
+    const r = Math.sqrt(rng.range(lo * lo, hi * hi));
+    const a = rng.range(0, Math.PI * 2);
+    const p = { x: gate.x + Math.cos(a) * r, y: gate.y + Math.sin(a) * r };
+    if (Math.hypot(p.x, p.y) > regionRadius - EDGE_MARGIN) continue;
+    const n = nearestNode(g, p, (i) => {
+      for (let k = g.off[i]; k < g.off[i + 1]; k++) {
+        const c = g.classes[g.ecls[g.adj[k]]];
+        if (c === "residential" || c === "living_street" || c === "unclassified" || c === "tertiary") return true;
+      }
+      return false;
+    });
+    if (n < 0 || Math.hypot(g.xs[n] - p.x, g.ys[n] - p.y) > 250) continue;
+    const route = findRoute(g, n, school, mode);
+    if (route && route.length > lo * 0.8) return { home: n, route };
+  }
+  return null;
+}

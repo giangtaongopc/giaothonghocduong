@@ -54,6 +54,27 @@ export function MiniMap({ run }: { run: JourneyRun }) {
         j.polygon.forEach((q, i) => (i ? ctx.lineTo(tx(q.x), ty(q.y)) : ctx.moveTo(tx(q.x), ty(q.y))));
         ctx.fill();
       }
+      // đường đi tới trường (phần còn lại của tuyến)
+      const trip = run.trip;
+      if (trip) {
+        const o = run.origin;
+        ctx.strokeStyle = "rgba(37, 99, 235, 0.85)";
+        ctx.lineWidth = 3.5;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        let started = false;
+        for (let i = 0; i < trip.route.pts.length; i++) {
+          if (trip.route.cum[i] < trip.progress - 20) continue;
+          const q = trip.route.pts[i];
+          const x = tx(q.x - o.x);
+          const y = ty(q.y - o.y);
+          if (!started) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+          started = true;
+          if (Math.abs(x) > SIZE * 2 && Math.abs(y) > SIZE * 2) break;
+        }
+        ctx.stroke();
+      }
       // trạm xe buýt: ô vuông xanh chữ B
       for (const b of run.map.busStops) {
         const x = tx(b.px);
@@ -117,7 +138,7 @@ export function MiniMap({ run }: { run: JourneyRun }) {
   return (
     <canvas
       ref={ref}
-      aria-label="Bản đồ nhỏ: chấm vàng là cổng trường, ô xanh chữ B là trạm xe buýt"
+      aria-label="Bản đồ nhỏ: đường xanh là đường đi tới trường, chấm vàng là cổng trường, ô xanh chữ B là trạm xe buýt"
       className="pointer-events-none rounded-full shadow-lg ring-2 ring-white"
       style={{ width: SIZE, height: SIZE }}
     />

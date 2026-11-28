@@ -7,8 +7,9 @@ import { buildStreetKit, type StreetKit } from "./kit/frontage";
 import { buildLayout, type MapLayout } from "./layout";
 import type { OsmData } from "./osm";
 import type { TravelMode } from "./player";
+import { decodeGraph, findRoute, nearestNode, pickHome, projectRoute, routePoint, type RawGraph, type RoadGraph } from "./route";
 import { TileStore } from "./tiles";
-import { buildJourneyMap, JourneyRun, NET_RADIUS, type JourneyMap } from "./world";
+import { buildJourneyMap, JourneyRun, NET_RADIUS, placePlayer, type JourneyMap, type Trip } from "./world";
 
 /** Bán kính dữ liệu một cửa sổ (m) – mạng làn NET_RADIUS nằm trong, phần còn lại để nhà / đường ở mép vẫn trọn. */
 export const WIN_R = 420;
@@ -20,6 +21,18 @@ export const PREFETCH_AT = 110;
 export const AHEAD = 100;
 /** Giây xe chạy sẵn khi chuyển cửa sổ (ngắn hơn lúc bắt đầu cho đỡ chờ). */
 export const SHIFT_PREWARM = 18;
+
+/** Giờ vào lớp (phút tính từ 0 giờ). */
+export const BELL_MIN = 7 * 60;
+/** Tốc độ trung bình tính giờ xuất phát và thời gian tua nhanh (m/s, có tính chờ đèn). */
+export const TRIP_SPEED: Record<TravelMode, number> = { walk: 1.25, bike: 3.6 };
+/** Đoạn cuối luôn phải tự đi (không tua nhanh) – quanh cổng trường (m). */
+export const FINAL_PLAY = 350;
+/** Mỗi lần tua nhanh tối đa (m) và tối thiểu phải còn để tua (m). */
+export const FF_MAX = 1500;
+export const FF_MIN = 250;
+/** Lệch tuyến quá mức này (m) thì tìm lại đường từ chỗ đang đứng. */
+const REROUTE_AT = 90;
 
 export interface MapWindow {
   /** Tâm cửa sổ (toạ độ toàn cục). */
@@ -37,6 +50,7 @@ export class JourneyWorld {
   /** Cổng trường (toạ độ toàn cục) – tìm một lần ở cửa sổ quanh trường. */
   readonly gate: Vec2;
   readonly schoolName: string;
+  private graph: Promise<RoadGraph> | null = null;
 
   private constructor(store: TileStore, gate: Vec2, schoolName: string) {
     this.store = store;
@@ -95,25 +109,111 @@ export class JourneyWorld {
     if (o) this.store.prefetch(o.x, o.y, WIN_R);
   }
 
-  /**
-   * Bắt đầu lượt: chọn nhà trong cửa sổ quanh trường; nhà xa tâm thì dựng cửa sổ quanh nhà (lệch về phía trường) để học sinh
-   * không phải chuyển cửa sổ ngay khi vừa xuất phát.
-   */
-  async startRun(home: MapWindow, mode: TravelMode, seed: number): Promise<{ run: JourneyRun; win: MapWindow }> {
-    const pick = new JourneyRun(home.map, { seed, mode, origin: home.origin, gate: this.gateLocal(home.origin), prewarm: 0 });
-    const p = pick.player;
-    if (Math.hypot(p.x, p.y) < SHIFT_AT - 40) {
-      return { run: new JourneyRun(home.map, { seed, mode, origin: home.origin, gate: this.gateLocal(home.origin) }), win: home };
+  /** Mạng đường gọn của cả vùng (tải một lần). */
+  loadGraph(): Promise<RoadGraph> {
+    if (!this.graph) {
+      const base = this.store.base;
+      this.graph = fetch(`${base}/graph.json`)
+        .then((r) => {
+          if (!r.ok) throw new Error(`Không tải được mạng đường (${r.status})`);
+          return r.json() as Promise<RawGraph>;
+        })
+        .then(decodeGraph);
+      this.graph.catch(() => (this.graph = null));
     }
-    const g = this.gateLocal(home.origin);
-    const d = Math.hypot(g.x - p.x, g.y - p.y) || 1;
-    const k = Math.min(AHEAD, d / 2) / d;
-    const origin = { x: home.origin.x + p.x + (g.x - p.x) * k, y: home.origin.y + p.y + (g.y - p.y) * k };
-    const win = await this.buildWindow(origin);
-    p.x += home.origin.x - origin.x;
-    p.y += home.origin.y - origin.y;
-    const run = new JourneyRun(win.map, { seed, mode, origin, gate: this.gateLocal(origin), carry: { player: p, time: 0, mistakes: [] } });
+    return this.graph;
+  }
+
+  /**
+   * Bắt đầu lượt: nhà ngẫu nhiên theo hạt giống trong vành khăn quanh trường (đi bộ 0,4–2 km, xe đạp 1–10 km), tìm tuyến tới
+   * trường, dựng cửa sổ quanh nhà (lệch về phía tuyến) và đặt học sinh trên vỉa hè / mép làn. Giờ xuất phát tính theo độ dài tuyến.
+   */
+  async startRun(mode: TravelMode, seed: number): Promise<{ run: JourneyRun; win: MapWindow }> {
+    const g = await this.loadGraph();
+    const picked = pickHome(g, this.gate, mode, seed, this.radius);
+    if (!picked) throw new Error("Không tìm được nhà và đường tới trường");
+    const { route } = picked;
+    const origin = routePoint(route, Math.min(AHEAD, route.length / 2));
+    const win = await this.buildWindow({ x: origin.x, y: origin.y });
+    const h0 = routePoint(route, 1).h;
+    const at = placePlayer(win.map, mode, { x: route.pts[0].x - origin.x, y: route.pts[0].y - origin.y }, h0);
+    const travel = route.length / TRIP_SPEED[mode] / 60;
+    const trip: Trip = { route, startMin: Math.min(6 * 60 + 52, Math.floor(BELL_MIN - travel - 3)), progress: 0, skipped: 0, total: route.length };
+    const run = new JourneyRun(win.map, { seed, mode, origin: win.origin, gate: this.gateLocal(win.origin), trip });
+    run.player.x = at.x;
+    run.player.y = at.y;
+    run.player.h = at.h;
     return { run, win };
+  }
+
+  /** Cập nhật tiến độ dọc tuyến; lệch tuyến xa thì tìm lại đường từ chỗ đang đứng (trả true nếu đã tìm lại). */
+  async updateProgress(run: JourneyRun): Promise<boolean> {
+    const t = run.trip;
+    if (!t) return false;
+    const p = { x: run.player.x + run.origin.x, y: run.player.y + run.origin.y };
+    const pr = projectRoute(t.route, p, t.progress);
+    if (pr.d < REROUTE_AT) {
+      // cho lùi một chút (đi vòng lại) nhưng không nhảy xa
+      t.progress = Math.max(t.progress - 30, pr.s);
+      return false;
+    }
+    const g = await this.loadGraph();
+    const a = nearestNode(g, p);
+    const b = nearestNode(g, this.gate);
+    const r = a >= 0 && b >= 0 ? findRoute(g, a, b, run.player.mode) : null;
+    if (!r) return false;
+    t.route = r;
+    t.progress = 0;
+    return true;
+  }
+
+  /** Quãng còn lại tới trường dọc tuyến (m). */
+  remaining(run: JourneyRun): number {
+    return run.trip ? Math.max(0, run.trip.route.length - run.trip.progress) : 0;
+  }
+
+  /**
+   * Chỗ dừng nếu tua nhanh bây giờ: trước nút giao có đèn kế tiếp (≥ FF_MIN phía trước) hoặc tối đa FF_MAX; luôn chừa
+   * FINAL_PLAY cuối tuyến. null: không tua được (gần trường / đoạn còn lại quá ngắn).
+   */
+  fastForwardTarget(run: JourneyRun): number | null {
+    const t = run.trip;
+    if (!t) return null;
+    const end = t.route.length - FINAL_PLAY;
+    const from = t.progress;
+    if (end - from < FF_MIN) return null;
+    let target = Math.min(end, from + FF_MAX);
+    const sig = t.route.signals.find((x) => x - 40 >= from + FF_MIN && x - 40 <= target);
+    if (sig !== undefined) target = sig - 40;
+    return target;
+  }
+
+  /** Tua nhanh tới chỗ dừng: dựng cửa sổ ở đó, đặt học sinh trên vỉa hè / mép làn, cộng giờ theo quãng đã tua. */
+  async fastForward(run: JourneyRun): Promise<{ run: JourneyRun; win: MapWindow } | null> {
+    const t = run.trip;
+    const target = this.fastForwardTarget(run);
+    if (!t || target === null) return null;
+    const dest = routePoint(t.route, target);
+    const c = routePoint(t.route, Math.min(t.route.length, target + AHEAD * 0.8));
+    const win = await this.buildWindow({ x: c.x, y: c.y });
+    const at = placePlayer(win.map, run.player.mode, { x: dest.x - c.x, y: dest.y - c.y }, dest.h);
+    const p = run.player;
+    p.x = at.x;
+    p.y = at.y;
+    p.h = at.h;
+    p.v = 0;
+    const jumped = target - t.progress;
+    t.skipped += jumped;
+    t.progress = target;
+    const next = new JourneyRun(win.map, {
+      seed: (run.seed * 1664525 + 1013904223) >>> 0 || 1,
+      mode: p.mode,
+      origin: win.origin,
+      gate: this.gateLocal(win.origin),
+      carry: { player: p, time: run.time + jumped / TRIP_SPEED[p.mode], mistakes: run.mistakes, trip: t },
+      prewarm: SHIFT_PREWARM,
+    });
+    return { run: next, win };
   }
 
   /** Lượt chơi trong cửa sổ mới, tiếp tục từ lượt cũ (người chơi, giờ, sổ lỗi). */
@@ -126,7 +226,7 @@ export class JourneyWorld {
       mode: p.mode,
       origin: win.origin,
       gate: this.gateLocal(win.origin),
-      carry: { player: p, time: prev.time, mistakes: prev.mistakes },
+      carry: { player: p, time: prev.time, mistakes: prev.mistakes, trip: prev.trip },
       prewarm: SHIFT_PREWARM,
     });
   }

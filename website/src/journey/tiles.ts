@@ -114,7 +114,7 @@ export function assembleWindow(index: TileIndex, tiles: Tile[], cx: number, cy: 
 /** Tải ô qua mạng (có bộ nhớ đệm). */
 export class TileStore {
   readonly index: TileIndex;
-  private readonly base: string;
+  readonly base: string;
   private readonly cache = new Map<string, Promise<Tile>>();
   constructor(index: TileIndex, base: string) {
     this.index = index;

@@ -12,6 +12,7 @@ import { dist, projectPolyline } from "./geom";
 import { heavyOf, inBlindZone, type MistakeCode, type MistakeEvent } from "./mistakes";
 import type { OsmData } from "./osm";
 import { PedSim } from "./peds";
+import type { Route } from "./route";
 import { buildColliders, makePlayer, stepPlayer, type Colliders, type PlayerInput, type PlayerState, type TravelMode } from "./player";
 import { buildRoadNet, type RoadNet } from "./roadnet";
 import { buildWalkNet, buildWhereIndex, type WalkEdge, type WalkNet, type WhereIndex } from "./walknet";
@@ -102,13 +103,28 @@ export interface RunOptions {
   /** Cổng trường theo toạ độ cục bộ (null: ngoài cửa sổ); mặc định lấy từ bản đồ. */
   gate?: Vec2 | null;
   /** Đi tiếp từ cửa sổ trước: vị trí người chơi (đã đổi sang toạ độ cục bộ), đồng hồ, sổ lỗi. */
-  carry?: { player: PlayerState; time: number; mistakes: MistakeEvent[] };
+  carry?: { player: PlayerState; time: number; mistakes: MistakeEvent[]; trip?: Trip | null };
+  /** Hành trình nhà → trường (tuyến, giờ xuất phát) – lượt bản đồ 10 km. */
+  trip?: Trip | null;
   /** Số giây cho xe / người chạy sẵn trước khi vào chơi (mặc định 40). */
   prewarm?: number;
 }
 
 /** Xe đứng yên lâu hơn mức này (s) ở xa học sinh thì gỡ khỏi đường (tránh kẹt cứng ở nút giao dày). */
 const STUCK_REMOVE = 40;
+
+/** Hành trình một lượt trên bản đồ 10 km. Quãng tính dọc tuyến (m), toạ độ tuyến so với trường. */
+export interface Trip {
+  route: Route;
+  /** Giờ xuất phát (phút tính từ 0 giờ). */
+  startMin: number;
+  /** Đã đi được bao nhiêu dọc tuyến (m). */
+  progress: number;
+  /** Tổng quãng đã tua nhanh (m). */
+  skipped: number;
+  /** Khoảng cách nhà – trường theo tuyến lúc xuất phát (m). */
+  total: number;
+}
 
 interface Obstacle {
   x: number;
@@ -129,6 +145,7 @@ export class JourneyRun {
   readonly origin: Vec2;
   private readonly gateLocal: Vec2 | null;
   readonly mistakes: MistakeEvent[] = [];
+  readonly trip: Trip | null;
   onMistake: ((m: MistakeEvent) => void) | null = null;
   /** Thời gian lượt chơi (s, thời gian trong game). */
   time = 0;
@@ -172,7 +189,9 @@ export class JourneyRun {
       this.start = { x: this.player.x, y: this.player.y };
       this.time = opts.carry.time;
       this.mistakes = opts.carry.mistakes;
+      this.trip = opts.carry.trip ?? null;
     } else {
+      this.trip = opts.trip ?? null;
       const start = pickStart(map, opts.mode, this.gateLocal ?? { x: 0, y: 0 }, rng);
       this.start = { x: start.x, y: start.y };
       this.player = makePlayer(opts.mode, start, start.h);
@@ -437,6 +456,59 @@ export class JourneyRun {
 }
 
 /** Chọn nhà ngẫu nhiên (theo hạt giống) cách cổng trường trong khoảng START_RANGE. */
+/**
+ * Đặt học sinh gần điểm p (toạ độ cục bộ), hướng gần h: đi bộ → trên vỉa hè (không ở lòng đường, không trên vạch qua đường);
+ * xe đạp → sát mép phải làn đi cùng chiều. Không tìm được thì đứng đúng p.
+ */
+export function placePlayer(map: JourneyMap, mode: TravelMode, p: Vec2, h: number): Vec2 & { h: number } {
+  let best: (Vec2 & { h: number; d: number }) | null = null;
+  if (mode === "walk") {
+    for (const e of map.walk.edges) {
+      if (e.crossing) continue;
+      for (let i = 1; i < e.pts.length; i++) {
+        const a = e.pts[i - 1];
+        const b = e.pts[i];
+        const L = dist(a, b);
+        if (L < 0.5) continue;
+        const t = Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (L * L)));
+        const q = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+        const d = dist(p, q);
+        if (best && d >= best.d) continue;
+        if (map.where.roadAt(q) || map.colliders.inside(q)) continue;
+        let eh = Math.atan2(b.y - a.y, b.x - a.x);
+        if (Math.cos(eh - h) < 0) eh += Math.PI;
+        best = { ...q, h: eh, d };
+      }
+    }
+  } else {
+    for (const l of map.net.lanes) {
+      if (l.junction || !l.allowed.has("motorbike") || l.subLanes.length === 0 || l.length < 10) continue;
+      for (let i = 1; i < l.points.length; i++) {
+        const a = l.points[i - 1];
+        const b = l.points[i];
+        const L = dist(a, b);
+        if (L < 0.5) continue;
+        const lh = Math.atan2(b.y - a.y, b.x - a.x);
+        if (Math.cos(lh - h) < 0.3) continue;
+        const t = Math.max(0.1, Math.min(0.9, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (L * L)));
+        const off = l.width / 2 - 0.9;
+        const q = { x: a.x + (b.x - a.x) * t + Math.sin(lh) * off, y: a.y + (b.y - a.y) * t - Math.cos(lh) * off };
+        const d = dist(p, q);
+        if (!best || d < best.d) best = { ...q, h: lh, d };
+      }
+    }
+  }
+  if (best && best.d < 40) return { x: best.x, y: best.y, h: best.h };
+  // hẻm nhỏ không có vỉa hè / làn trong mạng: tìm chỗ đứng gần nhất không ở lòng đường, không trong nhà
+  for (let r = 0; r <= 40; r += 1.5)
+    for (let k = 0; k < 16; k++) {
+      const q = { x: p.x + Math.cos((k * Math.PI) / 8) * r, y: p.y + Math.sin((k * Math.PI) / 8) * r };
+      if (!map.where.roadAt(q) && !map.colliders.inside(q)) return { ...q, h };
+      if (r === 0) break;
+    }
+  return best ? { x: best.x, y: best.y, h: best.h } : { x: p.x, y: p.y, h };
+}
+
 function pickStart(map: JourneyMap, mode: TravelMode, gate: Vec2, rng: Rng): Vec2 & { h: number } {
   const [lo, hi] = START_RANGE;
   if (mode === "walk") {
