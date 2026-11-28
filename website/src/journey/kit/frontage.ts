@@ -1,0 +1,297 @@
+// "Bộ đồ họa phố Việt" – phần dữ liệu (thuần TypeScript, có hạt giống): từ đường viền nhà OSM sinh dãy nhà ống mặt
+// phố (mỗi căn 4–5,5 m, 2–6 tầng, màu, cửa hàng, ban công), nhà lớn (văn phòng, trường…), cột điện + dây, đèn đường,
+// xe máy dựng trên vỉa hè, băng rôn. Mọi thông số là GIẢ ĐỊNH để dựng cảnh (OSM không có chiều cao, mặt tiền).
+
+import type { Vec2 } from "@/game/logic/geometry";
+import { Rng } from "@/game/logic/random";
+import { dist, insidePolygon, pointAt, polylineLength, projectPolyline } from "../geom";
+import type { OsmData } from "../osm";
+import type { RoadNet } from "../roadnet";
+
+export const FLOOR_H = 3.4;
+/** Biển hiệu cửa hàng (tên chung – không dùng thương hiệu thật). */
+export const SHOP_SIGNS = ["PHỞ", "CÀ PHÊ", "TẠP HÓA", "BÁNH MÌ", "NHÀ THUỐC", "SỬA XE", "VĂN PHÒNG PHẨM", "TIỆM TÓC", "CƠM TẤM", "ĐIỆN THOẠI"] as const;
+export const FACADE_COLORS = ["#F2C14E", "#F4D58D", "#EBC77A", "#F3E6C9", "#CFE5D3", "#F5C2A0", "#BBD7EE", "#F0D9A8", "#E8B4B8", "#FFFFFF"];
+export const SHUTTER_COLORS = ["#2F7D5B", "#3E6C8F", "#7A4E2D", "#2F5F4A", "#5B7F2A"];
+export const AWNING_COLORS = ["#C8102E", "#1F6FB2", "#2E8B57", "#E07A1F", "#7A3E9D", "#D4A017"];
+export const BIG_COLORS = ["#D9D4CA", "#C9D3DA", "#E4DCCD", "#BFC8C2", "#D8CBB8"];
+
+export interface Lot {
+  /** Tâm cạnh mặt tiền (trên đường viền nhà). */
+  x: number;
+  y: number;
+  /** Hướng pháp tuyến mặt tiền nhìn ra đường (rad). */
+  n: number;
+  width: number;
+  depth: number;
+  floors: number;
+  color: number;
+  shutter: number;
+  /** Chỉ số biển hiệu (−1: nhà ở, không mở cửa hàng). */
+  shop: number;
+  awning: number;
+  /** Các tầng có ban công (bit). */
+  balconies: number;
+  /** Có bồn nước inox trên mái. */
+  tank: boolean;
+  /** Cục nóng máy lạnh ở tầng nào (−1: không). */
+  ac: number;
+}
+
+export interface BigBuilding {
+  pts: Vec2[];
+  h: number;
+  color: number;
+}
+
+export interface Pole {
+  x: number;
+  y: number;
+  /** Hướng ra lòng đường (để gắn cần đèn). */
+  toRoad: number;
+  lamp: boolean;
+}
+
+export interface Wire {
+  a: { x: number; y: number; z: number };
+  b: { x: number; y: number; z: number };
+  sag: number;
+}
+
+export interface ParkedBike {
+  x: number;
+  y: number;
+  h: number;
+  color: number;
+}
+
+export interface Banner {
+  a: Vec2;
+  b: Vec2;
+  text: string;
+}
+
+export interface StreetKit {
+  lots: Lot[];
+  /** Khối nhà phía sau dãy mặt tiền (đường viền OSM, thấp hơn mặt tiền). */
+  backs: BigBuilding[];
+  bigs: BigBuilding[];
+  poles: Pole[];
+  wires: Wire[];
+  bikes: ParkedBike[];
+  banners: Banner[];
+}
+
+const BIG_TAGS = new Set([
+  "office",
+  "commercial",
+  "school",
+  "church",
+  "cathedral",
+  "government",
+  "hotel",
+  "hospital",
+  "public",
+  "civic",
+  "university",
+  "apartments",
+  "retail",
+  "train_station",
+]);
+
+function area(poly: readonly Vec2[]): number {
+  let s = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    s += a.x * b.y - b.x * a.y;
+  }
+  return s / 2;
+}
+
+export function buildStreetKit(data: OsmData, rn: RoadNet, seed = 11): StreetKit {
+  const rng = new Rng(seed);
+  const kit: StreetKit = { lots: [], backs: [], bigs: [], poles: [], wires: [], bikes: [], banners: [] };
+  const roads = [
+    ...rn.edges.map((e) => ({ pts: e.pts, half: Math.max(e.left, e.right), main: true })),
+    ...rn.alleys.map((a) => ({ pts: a.pts, half: a.width / 2, main: false })),
+  ];
+  /** Cạnh đường gần nhất với điểm p: khoảng cách tới MÉP đường và hướng từ p tới tim đường. */
+  const nearRoad = (p: Vec2) => {
+    let best = { d: Infinity, dir: 0, main: false };
+    for (const r of roads) {
+      const pr = projectPolyline(r.pts, p);
+      const d = pr.d - r.half;
+      if (d < best.d) {
+        const q = pointAt(r.pts, pr.s).p;
+        best = { d, dir: Math.atan2(q.y - p.y, q.x - p.x), main: r.main };
+      }
+    }
+    return best;
+  };
+
+  /** Điểm nằm trong lòng đường xe chạy (cạnh đường hoặc mặt nút giao). */
+  const onRoadway = (p: Vec2) => {
+    for (const j of rn.junctions) if (j.polygon.length >= 3 && insidePolygon(p, j.polygon)) return true;
+    for (const e of rn.edges) {
+      const pr = projectPolyline(e.pts, p);
+      if (pr.s > 0.01 && pr.s < polylineLength(e.pts) - 0.01 && pr.side >= -e.left - 0.2 && pr.side <= e.right + 0.2) return true;
+    }
+    return false;
+  };
+
+  for (const b of data.buildings) {
+    if (b.pts.length < 3) continue;
+    let poly = b.pts.map((p) => ({ x: p[0], y: p[1] }));
+    let A = area(poly);
+    if (A < 0) {
+      poly = poly.reverse();
+      A = -A;
+    }
+    const lv = Number.parseFloat(b.building_levels ?? "");
+    const hh = Number.parseFloat(b.height ?? "");
+    const tagH = Number.isFinite(hh) ? hh : Number.isFinite(lv) ? lv * FLOOR_H : NaN;
+    // nhà lớn: diện tích lớn hoặc loại công trình (văn phòng, trường…); nhà có tên trên OSM vẫn có thể là nhà ống mặt phố
+    const big = A > 2200 || BIG_TAGS.has(b.building ?? "");
+    if (big) {
+      kit.bigs.push({ pts: poly, h: Number.isFinite(tagH) ? tagH : rng.range(12, 28), color: rng.int(BIG_COLORS.length) });
+      continue;
+    }
+    // Dãy nhà ống: cạnh nào nhìn ra đường (pháp tuyến ngoài hướng về đường, cách mép đường ≤ 9 m) thì chia căn
+    let minFloors = 9;
+    const before = kit.lots.length;
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i];
+      const c = poly[(i + 1) % poly.length];
+      const L = dist(a, c);
+      if (L < 3.5) continue;
+      // đa giác ngược chiều kim đồng hồ: bên ngoài nằm bên phải cạnh
+      const nx = (c.y - a.y) / L;
+      const ny = -(c.x - a.x) / L;
+      const mid = { x: (a.x + c.x) / 2, y: (a.y + c.y) / 2 };
+      const nr = nearRoad({ x: mid.x + nx * 0.5, y: mid.y + ny * 0.5 });
+      if (nr.d > 9) continue;
+      const nAng = Math.atan2(ny, nx);
+      if (Math.cos(nr.dir - nAng) < 0.5) continue;
+      // mỗi căn rộng 4–5,5 m
+      const k = Math.max(1, Math.round(L / rng.range(4.2, 5.4)), Math.ceil(L / 5.5));
+      const w = L / k;
+      for (let j = 0; j < k; j++) {
+        const t = (j + 0.5) / k;
+        const floors = Number.isFinite(tagH)
+          ? Math.max(1, Math.round(tagH / FLOOR_H))
+          : rng.weighted([
+              [2, 1],
+              [3, 3],
+              [4, 3.5],
+              [5, 2],
+              [6, 1],
+            ] as const);
+        minFloors = Math.min(minFloors, floors);
+        let balconies = 0;
+        for (let f = 1; f < floors; f++) if (rng.next() < 0.55) balconies |= 1 << f;
+        kit.lots.push({
+          x: a.x + (c.x - a.x) * t,
+          y: a.y + (c.y - a.y) * t,
+          n: nAng,
+          width: w,
+          depth: Math.min(12, Math.max(6, Math.sqrt(A) * 0.8)),
+          floors,
+          color: rng.int(FACADE_COLORS.length),
+          shutter: rng.int(SHUTTER_COLORS.length),
+          // cửa hàng chỉ ở mặt đường chính (hẻm / đường nội bộ: nhà ở)
+          shop: nr.main && nr.d < 8 && rng.next() < 0.8 ? rng.int(SHOP_SIGNS.length) : -1,
+          awning: rng.int(AWNING_COLORS.length),
+          balconies,
+          tank: rng.next() < 0.5,
+          ac: floors > 1 && rng.next() < 0.6 ? 1 + rng.int(floors - 1) : -1,
+        });
+      }
+    }
+    const hasLots = kit.lots.length > before;
+    kit.backs.push({
+      pts: poly,
+      h: hasLots ? Math.max(1, minFloors - 1) * FLOOR_H : Number.isFinite(tagH) ? tagH : rng.range(3, 6) * FLOOR_H,
+      color: rng.int(BIG_COLORS.length),
+    });
+  }
+
+  // Cột điện dọc vỉa hè hai bên đường (cách bó vỉa 0,6 m), dây điện võng giữa các cột, đèn đường cách cột
+  for (const e of rn.edges) {
+    const L = polylineLength(e.pts);
+    if (L < 20) continue;
+    for (const side of [-1, 1] as const) {
+      const off = side < 0 ? -(e.left + 0.6) : e.right + 0.6;
+      let prev: Pole | null = null;
+      const step = rng.range(28, 36);
+      for (let s = 6 + rng.range(0, 6); s < L - 4; s += step) {
+        const a = pointAt(e.pts, s);
+        const rx = Math.sin(a.h);
+        const ry = -Math.cos(a.h);
+        const pp = { x: a.p.x + rx * off, y: a.p.y + ry * off };
+        // không trồng cột xuống lòng đường của đường khác / mặt nút giao (chỗ hai đường gặp nhau)
+        if (onRoadway(pp)) continue;
+        const pole: Pole = { x: a.p.x + rx * off, y: a.p.y + ry * off, toRoad: Math.atan2(-ry * side, -rx * side), lamp: kit.poles.length % 2 === 0 };
+        kit.poles.push(pole);
+        if (prev) {
+          const nW = 3 + rng.int(4);
+          for (let k = 0; k < nW; k++) {
+            const z0 = 6.2 + k * 0.32 + rng.range(-0.1, 0.1);
+            const z1 = 6.2 + k * 0.32 + rng.range(-0.1, 0.1);
+            kit.wires.push({ a: { x: prev.x, y: prev.y, z: z0 }, b: { x: pole.x, y: pole.y, z: z1 }, sag: rng.range(0.35, 1.0) });
+          }
+        }
+        prev = pole;
+      }
+    }
+  }
+  // Dây vắt ngang đường giữa các cột hai bên (chằng chịt kiểu phố Việt)
+  for (let i = 0; i < kit.poles.length; i++) {
+    if (rng.next() > 0.18) continue;
+    const p = kit.poles[i];
+    let best: Pole | null = null;
+    let bd = Infinity;
+    for (const q of kit.poles) {
+      const d = dist(p, q);
+      if (q !== p && d > 8 && d < 26 && d < bd && Math.cos(Math.atan2(q.y - p.y, q.x - p.x) - p.toRoad) > 0.7) {
+        bd = d;
+        best = q;
+      }
+    }
+    if (best) kit.wires.push({ a: { x: p.x, y: p.y, z: 6.6 }, b: { x: best.x, y: best.y, z: 6.9 }, sag: rng.range(0.5, 1.2) });
+  }
+
+  // Xe máy dựng trên vỉa hè trước cửa hàng (song song mặt tiền, cách tường 1,2–2 m)
+  for (const lot of kit.lots) {
+    if (lot.shop < 0 || rng.next() < 0.35) continue;
+    const n = 1 + rng.int(3);
+    const tx = -Math.sin(lot.n);
+    const ty = Math.cos(lot.n);
+    for (let k = 0; k < n; k++) {
+      const along = (k - (n - 1) / 2) * 0.85;
+      const out = rng.range(1.2, 2.0);
+      const bp = { x: lot.x + Math.cos(lot.n) * out + tx * along, y: lot.y + Math.sin(lot.n) * out + ty * along };
+      // nhà sát mép đường (không có vỉa hè trong dữ liệu): không dựng xe xuống lòng đường
+      if (nearRoad(bp).d < 0.4 || onRoadway(bp)) continue;
+      kit.bikes.push({ ...bp, h: lot.n + Math.PI / 2 + rng.range(-0.15, 0.15), color: rng.int(1 << 12) });
+    }
+  }
+
+  // Băng rôn ngang đường gần trường (khẩu hiệu tuyên truyền an toàn giao thông)
+  const SLOGANS = ["AN TOÀN GIAO THÔNG LÀ HẠNH PHÚC CỦA MỌI NHÀ", "ĐỘI MŨ BẢO HIỂM – BẢO VỆ CHÍNH MÌNH", "CHẬM LẠI – KHU VỰC TRƯỜNG HỌC"];
+  const nearSchool = [...rn.edges].sort(
+    (a, b) => dist(pointAt(a.pts, polylineLength(a.pts) / 2).p, { x: 0, y: 0 }) - dist(pointAt(b.pts, polylineLength(b.pts) / 2).p, { x: 0, y: 0 }),
+  );
+  for (const e of nearSchool.slice(0, 3)) {
+    const L = polylineLength(e.pts);
+    const m = pointAt(e.pts, L * 0.35);
+    const rx = Math.sin(m.h);
+    const ry = -Math.cos(m.h);
+    kit.banners.push({
+      a: { x: m.p.x - rx * (e.left + 0.6), y: m.p.y - ry * (e.left + 0.6) },
+      b: { x: m.p.x + rx * (e.right + 0.6), y: m.p.y + ry * (e.right + 0.6) },
+      text: SLOGANS[kit.banners.length % SLOGANS.length],
+    });
+  }
+  return kit;
+}

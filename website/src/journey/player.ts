@@ -70,6 +70,8 @@ const CELL = 20;
 export interface Colliders {
   /** Đẩy hình tròn (p, r) ra khỏi tòa nhà; trả về true nếu có chạm. */
   resolve(p: { x: number; y: number }, r: number): boolean;
+  /** Điểm nằm trong tòa nhà nào không (camera không chui vào tường). */
+  inside(p: Vec2): boolean;
 }
 
 export function buildColliders(polys: readonly Vec2[][]): Colliders {
@@ -95,6 +97,10 @@ export function buildColliders(polys: readonly Vec2[][]): Colliders {
     return r;
   };
   return {
+    inside(p) {
+      const list = grid.get(key(Math.floor(p.x / CELL), Math.floor(p.y / CELL)));
+      return !!list && list.some((idx) => inside(p, polys[idx]));
+    },
     resolve(p, r) {
       const list = grid.get(key(Math.floor(p.x / CELL), Math.floor(p.y / CELL)));
       if (!list) return false;

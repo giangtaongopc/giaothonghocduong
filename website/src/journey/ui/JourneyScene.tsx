@@ -4,22 +4,29 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { headingToRotY, makeLabelTexture } from "@/game/components/three-utils";
+import { headingToRotY } from "@/game/components/three-utils";
 import { TrafficView } from "@/game/drive/TrafficView";
 import { SignalsView } from "@/game/drive/SignalsView";
-import { BicycleModel, KidModel } from "@/game/levels/goc-nhin-da-tinh-huong/ActorModels";
+import { BicycleModel } from "@/game/levels/goc-nhin-da-tinh-huong/ActorModels";
 import { HEAVY } from "@/game/logic/heavy";
+import type { StreetKit } from "../kit/frontage";
+import { asphaltTexture, concreteTexture, pavingTexture } from "../kit/textures";
 import type { MapLayout, Tris } from "../layout";
 import { heavyOf } from "../mistakes";
 import type { PlayerInput } from "../player";
 import type { JourneyRun } from "../world";
+import { lookFromSeed, Person } from "./Person";
+import { SchoolGate } from "./SchoolGate";
+import { StreetKitView } from "./StreetKitView";
 
 export type CameraView = "third" | "first";
 
 interface Props {
   run: JourneyRun;
   layout: MapLayout;
+  kit: StreetKit;
+  /** Bóng đổ (máy đủ mạnh). */
+  shadows: boolean;
   view: CameraView;
   input: { current: PlayerInput };
   /** Xe lớn cần tô vùng mù (lỗi vùng mù vừa xảy ra) – id xe và hạn hiển thị (giây thật, performance.now()/1000). */
@@ -27,10 +34,10 @@ interface Props {
   paused: boolean;
 }
 
-const BUILDING_COLORS = ["#E9DFC9", "#D9C9A8", "#CBD2D9", "#E6D3C3", "#C9C2B5", "#DCD6CC"];
-const PED_SHIRTS = ["#2E86AB", "#E07A5F", "#81B29A", "#F2CC8F", "#6D597A", "#3D405B", "#B56576", "#E5E5E5"];
+const STUDENT = { shirt: "#F7F7F2", pants: "#1F2F5C", hair: "#1C1C1C", bag: "#1F4E8C", hat: "none" as const };
 
-function flatGeometry(tris: Tris, y: number): THREE.BufferGeometry {
+/** Mặt phẳng từ tam giác; uv = toạ độ thế giới / uvScale (ảnh vật liệu lặp theo mét). */
+function flatGeometry(tris: Tris, y: number, uvScale = 0): THREE.BufferGeometry {
   const n = tris.length / 2;
   const pos = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
@@ -44,72 +51,45 @@ function flatGeometry(tris: Tris, y: number): THREE.BufferGeometry {
   const nor = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) nor[i * 3 + 1] = 1;
   g.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+  if (uvScale > 0) {
+    const uv = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) {
+      uv[i * 2] = tris[i * 2] / uvScale;
+      uv[i * 2 + 1] = tris[i * 2 + 1] / uvScale;
+    }
+    g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  }
   return g;
 }
 
-function buildingGeometry(list: MapLayout["buildings"]): THREE.BufferGeometry | null {
-  const parts: THREE.BufferGeometry[] = [];
-  const col = new THREE.Color();
-  for (const b of list) {
-    const shape = new THREE.Shape(b.pts.map((p) => new THREE.Vector2(p.x, p.y)));
-    const g = new THREE.ExtrudeGeometry(shape, { depth: b.h, bevelEnabled: false });
-    g.rotateX(-Math.PI / 2);
-    const n = g.attributes.position.count;
-    const c = new Float32Array(n * 3);
-    col.set(BUILDING_COLORS[b.color % BUILDING_COLORS.length]);
-    for (let i = 0; i < n; i++) {
-      // mái tối hơn một chút
-      const top = g.attributes.position.getY(i) > b.h - 0.01 ? 0.86 : 1;
-      c[i * 3] = col.r * top;
-      c[i * 3 + 1] = col.g * top;
-      c[i * 3 + 2] = col.b * top;
-    }
-    g.setAttribute("color", new THREE.BufferAttribute(c, 3));
-    const ng = g.index ? g.toNonIndexed() : g;
-    for (const k of Object.keys(ng.attributes)) if (!["position", "normal", "color"].includes(k)) ng.deleteAttribute(k);
-    parts.push(ng);
-  }
-  if (!parts.length) return null;
-  return mergeGeometries(parts, false);
-}
-
-export function JourneyScene({ run, layout, view, input, highlight, paused }: Props) {
+export function JourneyScene({ run, layout, kit, shadows, view, input, highlight, paused }: Props) {
   const { camera } = useThree();
   const geo = useMemo(
     () => ({
-      asphalt: flatGeometry(layout.asphalt, 0.02),
-      sidewalk: flatGeometry(layout.sidewalk, 0.1),
-      footway: flatGeometry(layout.footway, 0.11),
+      asphalt: flatGeometry(layout.asphalt, 0.02, 8),
+      sidewalk: flatGeometry(layout.sidewalk, 0.16, 2),
+      footway: flatGeometry(layout.footway, 0.165, 2),
       white: flatGeometry(layout.white, 0.035),
       yellow: flatGeometry(layout.yellow, 0.035),
       zebra: flatGeometry(layout.zebra, 0.04),
       park: flatGeometry(layout.park, 0.06),
       yard: flatGeometry(layout.schoolYard, 0.07),
-      buildings: buildingGeometry(layout.buildings),
     }),
     [layout],
   );
   useEffect(() => () => Object.values(geo).forEach((g) => g?.dispose()), [geo]);
 
-  // Cây trên vỉa hè (instanced: thân + tán)
-  const trunks = useRef<THREE.InstancedMesh>(null);
-  const crowns = useRef<THREE.InstancedMesh>(null);
-  useEffect(() => {
-    const m = new THREE.Matrix4();
-    layout.trees.forEach((t, i) => {
-      m.makeScale(t.s, t.s, t.s).setPosition(t.x, 1.1 * t.s, -t.y);
-      trunks.current?.setMatrixAt(i, m);
-      m.makeScale(t.s, t.s, t.s).setPosition(t.x, 3.0 * t.s, -t.y);
-      crowns.current?.setMatrixAt(i, m);
-    });
-    if (trunks.current) trunks.current.instanceMatrix.needsUpdate = true;
-    if (crowns.current) crowns.current.instanceMatrix.needsUpdate = true;
-  }, [layout]);
+  const tex = useMemo(() => {
+    const ground = concreteTexture();
+    ground.repeat.set(350, 350);
+    return { asphalt: asphaltTexture(), paving: pavingTexture(), ground };
+  }, []);
+  useEffect(() => () => Object.values(tex).forEach((t) => t.dispose()), [tex]);
+  const sun = useRef<THREE.DirectionalLight>(null);
+  const looks = useMemo(() => run.peds.peds.map((q) => lookFromSeed(q.variant)), [run]);
 
   // Cổng trường: vòng sáng + biển chữ
   const gate = run.gate;
-  const gateTex = useMemo(() => makeLabelTexture("CỔNG TRƯỜNG", { bg: "#1F2A44", fg: "#FFC20E" }), []);
-  useEffect(() => () => gateTex.dispose(), [gateTex]);
 
   const playerRef = useRef<THREE.Group>(null);
   const pedRefs = useRef<(THREE.Group | null)[]>([]);
@@ -148,7 +128,8 @@ export function JourneyScene({ run, layout, view, input, highlight, paused }: Pr
     // người chơi
     const g = playerRef.current;
     if (g) {
-      g.position.set(p.x, 0, -p.y);
+      // trên vỉa hè (cao hơn lòng đường 16 cm) / dưới lòng đường
+      g.position.set(p.x, run.map.where.roadAt(p) ? 0.02 : 0.16, -p.y);
       g.rotation.y = headingToRotY(p.h);
       g.visible = view === "third";
     }
@@ -159,7 +140,7 @@ export function JourneyScene({ run, layout, view, input, highlight, paused }: Pr
       const far = Math.abs(q.x - p.x) > 140 || Math.abs(q.y - p.y) > 140;
       pg.visible = !far;
       if (far) return;
-      pg.position.set(q.x, q.onRoad ? 0.03 : 0.11, -q.y);
+      pg.position.set(q.x, q.onRoad ? 0.03 : 0.16, -q.y);
       pg.rotation.y = headingToRotY(q.h);
     });
     // vùng mù xe lớn (khi vừa mắc lỗi vùng mù)
@@ -181,6 +162,13 @@ export function JourneyScene({ run, layout, view, input, highlight, paused }: Pr
       }
     }
     if (ring.current) ring.current.rotation.z += dt * 0.8;
+    // nắng sáng sớm từ phía Đông – khung bóng đổ đi theo học sinh
+    const L = sun.current;
+    if (L) {
+      L.position.set(p.x + 45, 70, -p.y + 25);
+      L.target.position.set(p.x, 0, -p.y);
+      L.target.updateMatrixWorld();
+    }
     // camera
     const eye = p.mode === "walk" ? 1.45 : 1.65;
     const fx = Math.cos(p.h);
@@ -191,8 +179,18 @@ export function JourneyScene({ run, layout, view, input, highlight, paused }: Pr
       wantPos.set(p.x + fx * 0.15, eye, -(p.y + fy * 0.15));
       wantLook.set(p.x + fx * 10, eye - 0.6, -(p.y + fy * 10));
     } else {
-      const back = p.mode === "walk" ? 5.2 : 6.5;
-      const up = p.mode === "walk" ? 2.6 : 3.0;
+      let back = p.mode === "walk" ? 5.2 : 6.5;
+      let up = p.mode === "walk" ? 2.6 : 3.0;
+      // tường nhà chắn giữa nhân vật và camera → kéo camera lại gần (không chui vào tường)
+      for (let i = 1; i <= 12; i++) {
+        const d = (back * i) / 12;
+        if (run.map.colliders.inside({ x: p.x - fx * d, y: p.y - fy * d })) {
+          const nb = Math.max(1.2, d - 0.6);
+          up += (back - nb) * 0.25;
+          back = nb;
+          break;
+        }
+      }
       wantPos.set(p.x - fx * back, up, -(p.y - fy * back));
       wantLook.set(p.x + fx * 3, 1.2, -(p.y + fy * 3));
     }
@@ -211,17 +209,31 @@ export function JourneyScene({ run, layout, view, input, highlight, paused }: Pr
     camera.lookAt(camLook.current);
   });
 
-  const studentShirt = "#F4F4EE";
   return (
     <>
-      <color attach="background" args={["#BFD7EA"]} />
-      <fog attach="fog" args={["#BFD7EA", 90, 330]} />
-      <hemisphereLight args={["#FFFFFF", "#7A8A70", 1.15]} />
-      <directionalLight position={[60, 120, 40]} intensity={1.35} />
+      <color attach="background" args={["#BCD9EE"]} />
+      <fog attach="fog" args={["#D8E4E8", 70, 300]} />
+      <hemisphereLight args={["#DCEBFF", "#9A8466", 1.05]} />
+      <ambientLight intensity={0.18} color="#FFE8C8" />
+      <directionalLight
+        ref={sun}
+        intensity={2.1}
+        color="#FFE7C4"
+        castShadow={shadows}
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-70}
+        shadow-camera-right={70}
+        shadow-camera-top={70}
+        shadow-camera-bottom={-70}
+        shadow-camera-near={10}
+        shadow-camera-far={220}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.04}
+      />
       {/* nền */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
         <planeGeometry args={[1400, 1400]} />
-        <meshStandardMaterial color="#C9CCC3" roughness={1} />
+        <meshStandardMaterial map={tex.ground} roughness={1} />
       </mesh>
       <mesh geometry={geo.park}>
         <meshStandardMaterial color="#8DBF6A" roughness={1} />
@@ -229,39 +241,27 @@ export function JourneyScene({ run, layout, view, input, highlight, paused }: Pr
       <mesh geometry={geo.yard}>
         <meshStandardMaterial color="#E8D7B0" roughness={1} />
       </mesh>
-      <mesh geometry={geo.sidewalk}>
-        <meshStandardMaterial color="#D8D2C4" roughness={0.95} />
+      <mesh geometry={geo.sidewalk} receiveShadow>
+        <meshStandardMaterial map={tex.paving} roughness={0.95} />
       </mesh>
-      <mesh geometry={geo.footway}>
-        <meshStandardMaterial color="#CFC6B4" roughness={0.95} />
+      <mesh geometry={geo.footway} receiveShadow>
+        <meshStandardMaterial map={tex.paving} roughness={0.95} />
       </mesh>
-      <mesh geometry={geo.asphalt}>
-        <meshStandardMaterial color="#4A505C" roughness={0.9} />
+      <mesh geometry={geo.asphalt} receiveShadow>
+        <meshStandardMaterial map={tex.asphalt} roughness={0.92} />
       </mesh>
-      <mesh geometry={geo.white}>
-        <meshBasicMaterial color="#F4F4F4" />
+      <mesh geometry={geo.white} receiveShadow>
+        <meshStandardMaterial color="#EDEDE8" roughness={0.7} />
       </mesh>
-      <mesh geometry={geo.yellow}>
-        <meshBasicMaterial color="#F2C94C" />
+      <mesh geometry={geo.yellow} receiveShadow>
+        <meshStandardMaterial color="#E8BE3E" roughness={0.7} />
       </mesh>
-      <mesh geometry={geo.zebra}>
-        <meshBasicMaterial color="#F7F7F7" />
+      <mesh geometry={geo.zebra} receiveShadow>
+        <meshStandardMaterial color="#F2F2EE" roughness={0.7} />
       </mesh>
-      {geo.buildings && (
-        <mesh geometry={geo.buildings}>
-          <meshStandardMaterial vertexColors roughness={0.85} />
-        </mesh>
-      )}
-      <instancedMesh ref={trunks} args={[undefined, undefined, layout.trees.length]} frustumCulled={false}>
-        <cylinderGeometry args={[0.13, 0.18, 2.2, 6]} />
-        <meshStandardMaterial color="#7A5235" />
-      </instancedMesh>
-      <instancedMesh ref={crowns} args={[undefined, undefined, layout.trees.length]} frustumCulled={false}>
-        <icosahedronGeometry args={[1.6, 0]} />
-        <meshStandardMaterial color="#4F8F3A" flatShading />
-      </instancedMesh>
+      <StreetKitView kit={kit} layout={layout} rn={run.map.rn} shadows={shadows} />
 
-      <TrafficView sim={run.sim} capacity={80} />
+      <TrafficView sim={run.sim} capacity={80} shadows={shadows} />
       <SignalsView sim={run.sim} spots={run.map.rn.signals} />
 
       {run.peds.peds.map((q, i) => (
@@ -270,20 +270,15 @@ export function JourneyScene({ run, layout, view, input, highlight, paused }: Pr
           ref={(g) => {
             pedRefs.current[i] = g;
           }}
-          scale={1.22}
         >
-          <KidModel
-            body={PED_SHIRTS[q.variant % PED_SHIRTS.length]}
-            helmet={(q.variant >> 4) % 3 === 0 ? "#3B2F2F" : "#1C1C1C"}
-            speed={() => (q.waiting ? 0 : q.speed)}
-          />
+          <Person look={looks[i]} speed={() => (q.waiting ? 0 : q.speed)} />
         </group>
       ))}
 
       <group ref={playerRef}>
         {run.player.mode === "walk" ? (
-          <group scale={1.12}>
-            <KidModel body={studentShirt} helmet="#1C1C1C" speed={() => Math.abs(run.player.v)} />
+          <group scale={0.92}>
+            <Person look={STUDENT} speed={() => Math.abs(run.player.v)} shadows={shadows} />
           </group>
         ) : (
           <BicycleModel body="#2E86AB" helmet="#F2C94C" />
@@ -296,20 +291,12 @@ export function JourneyScene({ run, layout, view, input, highlight, paused }: Pr
         ))}
       </group>
 
+      {run.map.school && <SchoolGate polygon={run.map.school.polygon} gate={run.map.school.gate} name={run.map.school.name} shadows={shadows} />}
       {gate && (
-        <group position={[gate.x, 0, -gate.y]}>
-          <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.15, 0]}>
-            <torusGeometry args={[3.2, 0.18, 8, 40]} />
-            <meshBasicMaterial color="#FFC20E" />
-          </mesh>
-          <mesh position={[0, 4.2, 0]}>
-            <boxGeometry args={[0.15, 8.4, 0.15]} />
-            <meshStandardMaterial color="#1F2A44" />
-          </mesh>
-          <sprite position={[0, 8.6, 0]} scale={[6, 1.5, 1]}>
-            <spriteMaterial map={gateTex} depthTest={false} />
-          </sprite>
-        </group>
+        <mesh ref={ring} position={[gate.x, 0.2, -gate.y]} rotation={[-Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[3.2, 0.16, 8, 40]} />
+          <meshBasicMaterial color="#FFC20E" />
+        </mesh>
       )}
     </>
   );

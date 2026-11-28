@@ -10,6 +10,7 @@ import { LawQuote } from "@/components/LawQuote";
 import type { LawKey } from "@/content/law36";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { hasWebGL } from "@/lib/webgl";
+import { buildStreetKit, type StreetKit } from "../kit/frontage";
 import { buildLayout, type MapLayout } from "../layout";
 import { MISTAKES, type MistakeEvent } from "../mistakes";
 import { OSM_ATTRIBUTION, type OsmData } from "../osm";
@@ -44,6 +45,7 @@ export default function JourneyGame() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [map, setMap] = useState<JourneyMap | null>(null);
   const [layout, setLayout] = useState<MapLayout | null>(null);
+  const [kit, setKit] = useState<StreetKit | null>(null);
   const [run, setRun] = useState<JourneyRun | null>(null);
   const [view, setView] = useState<CameraView>("third");
   const [toast, setToast] = useState<MistakeEvent | null>(null);
@@ -66,6 +68,7 @@ export default function JourneyGame() {
         const m = buildJourneyMap(data);
         setMap(m);
         setLayout(buildLayout(data, m.rn, m.walk));
+        setKit(buildStreetKit(data, m.rn));
         setPhase("choose");
       })
       .catch(() => alive && setPhase("error"));
@@ -86,6 +89,8 @@ export default function JourneyGame() {
           if (m.code === "vung-mu-xe-lon" && m.vehicle !== undefined) highlight.current = { vehicle: m.vehicle, until: performance.now() / 1000 + 4 };
         };
         input.current = { fwd: 0, turn: 0 };
+        // Bản dev: cho script chụp ảnh đặt nhân vật vào chỗ cần xem
+        if (import.meta.env.DEV) (window as unknown as { __journeyRun?: JourneyRun }).__journeyRun = r;
         setRun(r);
         setShowLog(false);
         setToast(null);
@@ -149,16 +154,25 @@ export default function JourneyGame() {
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-[#BFD7EA] text-ink">
-      {run && layout && webgl && (phase === "play" || phase === "done") && (
+      {run && layout && kit && webgl && (phase === "play" || phase === "done") && (
         <SafeCanvas
           label="Đường phố quanh trường – học sinh đang đi học"
           fallback={<NoWebGL />}
           className="absolute inset-0"
           fov={60}
-          allowShadows={false}
+          allowShadows={!touch}
           maxDpr={1.5}
         >
-          <JourneyScene run={run} layout={layout} view={view} input={input} highlight={highlight} paused={phase !== "play" || showLog} />
+          <JourneyScene
+            run={run}
+            layout={layout}
+            kit={kit}
+            shadows={!touch}
+            view={view}
+            input={input}
+            highlight={highlight}
+            paused={phase !== "play" || showLog}
+          />
         </SafeCanvas>
       )}
 
