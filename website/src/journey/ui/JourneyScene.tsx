@@ -16,8 +16,9 @@ import type { MapLayout, Tris } from "../layout";
 import { heavyOf } from "../mistakes";
 import type { PlayerInput, TravelMode } from "../player";
 import type { JourneyRun } from "../world";
-import { lookFromSeed, Person } from "./Person";
-import { Crowd } from "./Crowd";
+import { ToyCrowd } from "./ToyCrowd";
+import { makeToy } from "../chars/toy";
+import { studentLook } from "../chars/looks";
 import { SchoolGate } from "./SchoolGate";
 import { LandmarkLabels, StreetKitView } from "./StreetKitView";
 import { PodiumView } from "./PodiumView";
@@ -56,8 +57,6 @@ const CAM: Record<string, { eye: number; back: number; up: number; seat: [number
 
 /** Mũ của học sinh trên mô hình: đúng chuẩn / không cài quai (vẫn đội) – vàng; không đội – tóc. */
 const helmetColor = (h: "ok" | "loose" | "none") => (h === "none" ? "#1C1C1C" : "#F2C94C");
-
-const STUDENT = { shirt: "#F7F7F2", pants: "#1F2F5C", hair: "#1C1C1C", bag: "#1F4E8C", hat: "none" as const };
 
 /** Mặt phẳng từ tam giác; uv = toạ độ thế giới / uvScale (ảnh vật liệu lặp theo mét). */
 function flatGeometry(tris: Tris, y: number, uvScale = 0): THREE.BufferGeometry {
@@ -126,7 +125,6 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
     return new THREE.ShapeGeometry(sq);
   }, [kit]);
   useEffect(() => () => groundGeo.dispose(), [groundGeo]);
-  const looks = useMemo(() => run.peds.peds.map((q) => lookFromSeed(q.variant)), [run]);
 
   // Cổng trường: vòng sáng + biển chữ
   const gate = run.gate;
@@ -334,13 +332,11 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
       <TrafficView sim={run.sim} capacity={80} shadows={shadows} />
       <SignalsView sim={run.sim} spots={run.map.rn.signals} />
 
-      <Crowd peds={run.peds.peds} looks={looks} player={run.player} shadows={shadows} />
+      <ToyCrowd peds={run.peds.peds} player={run.player} shadows={shadows} />
 
       <group ref={playerRef}>
         {mode === "walk" || mode === "ride" ? (
-          <group scale={0.92}>
-            <Person look={STUDENT} speed={() => Math.abs(run.player.v)} shadows={shadows} />
-          </group>
+          <ToyStudent player={run.player} shadows={shadows} />
         ) : mode === "ebike" ? (
           <EBikeModel body="#4F6D7A" helmet={helmetColor(run.trip?.helmet ?? "ok")} />
         ) : (
@@ -349,7 +345,7 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
       </group>
       {/* học sinh ngồi sau xe máy của người thân / xe công nghệ (xe vẽ bởi TrafficView) */}
       <group ref={pillion} visible={false}>
-        <Pillion helmet={run.carrier?.helmet ?? "ok"} />
+        <ToyPillion helmet={run.carrier?.helmet ?? "ok"} shadows={shadows} />
       </group>
 
       <group ref={blind} visible={false}>
@@ -369,42 +365,27 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
   );
 });
 
-/** Học sinh ngồi sau xe máy: thân, đầu, mũ (không đội: tóc), hai tay ôm người lái. Gốc = tâm xe, −z là phía trước. */
-function Pillion({ helmet }: { helmet: "ok" | "loose" | "none" }) {
-  return (
-    <group position={[0, 0, 0.42]}>
-      <mesh position={[0, 1.12, 0]} castShadow>
-        <capsuleGeometry args={[0.15, 0.3, 4, 8]} />
-        <meshStandardMaterial color={STUDENT.shirt} />
-      </mesh>
-      <mesh position={[0.1, 0.82, -0.16]} rotation={[1.2, 0, 0]}>
-        <capsuleGeometry args={[0.06, 0.32, 3, 6]} />
-        <meshStandardMaterial color={STUDENT.pants} />
-      </mesh>
-      <mesh position={[-0.1, 0.82, -0.16]} rotation={[1.2, 0, 0]}>
-        <capsuleGeometry args={[0.06, 0.32, 3, 6]} />
-        <meshStandardMaterial color={STUDENT.pants} />
-      </mesh>
-      <mesh position={[0.17, 1.12, -0.16]} rotation={[1.1, 0, 0]}>
-        <capsuleGeometry args={[0.04, 0.26, 3, 6]} />
-        <meshStandardMaterial color={STUDENT.shirt} />
-      </mesh>
-      <mesh position={[-0.17, 1.12, -0.16]} rotation={[1.1, 0, 0]}>
-        <capsuleGeometry args={[0.04, 0.26, 3, 6]} />
-        <meshStandardMaterial color={STUDENT.shirt} />
-      </mesh>
-      <mesh position={[0, 1.5, 0.02]} castShadow>
-        <sphereGeometry args={[0.11, 14, 10]} />
-        <meshStandardMaterial color="#F2C49B" />
-      </mesh>
-      <mesh position={[0, 1.54, 0.03]}>
-        <sphereGeometry args={[helmet === "none" ? 0.115 : 0.15, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <meshStandardMaterial color={helmetColor(helmet)} />
-      </mesh>
-      <mesh position={[0, 1.18, 0.17]}>
-        <boxGeometry args={[0.26, 0.3, 0.12]} />
-        <meshStandardMaterial color={STUDENT.bag} />
-      </mesh>
-    </group>
-  );
+/** Học sinh đi bộ (người chơi) – nhân vật đồ chơi bản chi tiết, bước chân theo tốc độ. */
+function ToyStudent({ player, shadows }: { player: { v: number; phase: number }; shadows: boolean }) {
+  const toy = useMemo(() => {
+    const t = makeToy(studentLook(), "high");
+    t.root.rotation.y = Math.PI; // dựng hướng +z → quy ước −z của game
+    t.root.traverse((o) => ((o as THREE.Mesh).castShadow = shadows));
+    return t;
+  }, [shadows]);
+  useFrame(() => toy.pose(player.phase * 1.5, Math.min(1, Math.abs(player.v) / 1.4)));
+  return <primitive object={toy.root} />;
+}
+
+/** Học sinh ngồi sau xe máy (xe vẽ bởi TrafficView). Gốc = tâm xe, −z là phía trước; mặt yên sau ~0,8 m. */
+function ToyPillion({ helmet, shadows }: { helmet: "ok" | "loose" | "none"; shadows: boolean }) {
+  const toy = useMemo(() => {
+    const t = makeToy(studentLook({ helmet: helmet === "none" ? null : "#F5C431" }), "high");
+    t.pose(0, 0, 1);
+    t.root.rotation.y = Math.PI;
+    t.root.position.set(0, 0.82 - t.hipSit, 0.42);
+    t.root.traverse((o) => ((o as THREE.Mesh).castShadow = shadows));
+    return t;
+  }, [helmet, shadows]);
+  return <primitive object={toy.root} />;
 }
