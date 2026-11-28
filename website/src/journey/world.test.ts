@@ -133,5 +133,6 @@ describe("vùng mù xe lớn", () => {
     }
     expect(seen.size).toBeGreaterThan(0);
     expect(left.size).toBeGreaterThan(0);
-  });
+    // 4 phút mô phỏng: chạy song song với các test hành trình nặng có thể quá 5 s mặc định
+  }, 30000);
 });

@@ -117,7 +117,15 @@ export function nearestNode(g: RoadGraph, p: Vec2, filter?: (i: number) => boole
   return best;
 }
 
-export type RouteMode = "walk" | "bike";
+/**
+ * walk: không cần theo chiều đường; bike: đúng chiều, tránh đường trục lớn; drive (xe máy, ô tô): đúng chiều;
+ * bus: đúng chiều, chỉ đường từ cấp tertiary trở lên (đường mô phỏng cho phép xe buýt chạy – roadnet.ts).
+ */
+export type RouteMode = "walk" | "bike" | "drive" | "bus";
+
+/** Loại đường xe buýt được chạy trong mô phỏng (khớp ROAD_CLASS.heavy của roadnet.ts). */
+const BUS_CLASSES = new Set(["trunk", "primary", "secondary", "tertiary", "trunk_link", "primary_link", "secondary_link", "tertiary_link"]);
+export const busRoad = (cls: string) => BUS_CLASSES.has(cls);
 
 export interface Route {
   /** Đường gấp khúc từ nhà tới trường (m). */
@@ -131,7 +139,7 @@ export interface Route {
 
 /** Hệ số chi phí theo loại đường: xe đạp tránh đường trục lớn, đi bộ như nhau. */
 function costFactor(mode: RouteMode, cls: string): number {
-  if (mode === "walk") return 1;
+  if (mode !== "bike") return 1;
   return cls === "trunk" ? 1.6 : cls === "primary" ? 1.15 : 1;
 }
 
@@ -182,7 +190,8 @@ export function findRoute(g: RoadGraph, a: number, b: number, mode: RouteMode): 
     for (let k = g.off[n]; k < g.off[n + 1]; k++) {
       const e = g.adj[k];
       const fwd = g.eu[e] === n;
-      if (!fwd && mode === "bike" && g.eoneway[e]) continue;
+      if (!fwd && mode !== "walk" && g.eoneway[e]) continue;
+      if (mode === "bus" && !BUS_CLASSES.has(g.classes[g.ecls[e]])) continue;
       const m = fwd ? g.ev[e] : g.eu[e];
       const c = gs[n] + g.elen[e] * costFactor(mode, g.classes[g.ecls[e]]);
       if (c < gs[m]) {
@@ -244,7 +253,7 @@ export function projectRoute(r: Route, p: Vec2, s0 = 0, back = 150, ahead = 600)
 }
 
 /** Khoảng cách nhà – trường (đường chim bay, m) theo cách đi. */
-export const HOME_RANGE: Record<RouteMode, [number, number]> = { walk: [400, 2000], bike: [1000, 10000] };
+export const HOME_RANGE: Record<RouteMode, [number, number]> = { walk: [400, 2000], bike: [1000, 10000], drive: [1000, 10000], bus: [1500, 9500] };
 /** Tối thiểu (m) của tuyến được chọn so với vùng dữ liệu (để nhà không nằm sát mép vùng). */
 const EDGE_MARGIN = 500;
 
@@ -252,9 +261,16 @@ const EDGE_MARGIN = 500;
  * Nhà ngẫu nhiên theo hạt giống: một nút giao trong khoảng HOME_RANGE quanh cổng trường, nằm trên đường nhỏ (đi bộ / xe đạp
  * đều vào được), có tuyến tới trường. Trả nhà + tuyến.
  */
-export function pickHome(g: RoadGraph, gate: Vec2, mode: RouteMode, seed: number, regionRadius: number): { home: number; route: Route } | null {
+export function pickHome(
+  g: RoadGraph,
+  gate: Vec2,
+  mode: RouteMode,
+  seed: number,
+  regionRadius: number,
+  range: [number, number] = HOME_RANGE[mode],
+): { home: number; route: Route } | null {
   const rng = new Rng(seed ^ 0x6a09e667);
-  const [lo, hi] = HOME_RANGE[mode];
+  const [lo, hi] = range;
   const school = nearestNode(g, gate);
   if (school < 0) return null;
   for (let tries = 0; tries < 40; tries++) {
@@ -275,4 +291,69 @@ export function pickHome(g: RoadGraph, gate: Vec2, mode: RouteMode, seed: number
     if (route && route.length > lo * 0.8) return { home: n, route };
   }
   return null;
+}
+
+/** Nối các đoạn đường gấp khúc thành một tuyến (bỏ điểm trùng). */
+export function makeRoute(pts: Vec2[], signals: Vec2[] = []): Route {
+  const out: Vec2[] = [];
+  for (const p of pts) if (!out.length || Math.hypot(p.x - out[out.length - 1].x, p.y - out[out.length - 1].y) > 0.3) out.push(p);
+  if (out.length === 1) out.push({ x: out[0].x + 0.5, y: out[0].y });
+  const cum = [0];
+  for (let i = 1; i < out.length; i++) cum.push(cum[i - 1] + Math.hypot(out[i].x - out[i - 1].x, out[i].y - out[i - 1].y));
+  const sig = signals.map((q) => projectRoute({ pts: out, cum, length: cum[cum.length - 1], signals: [] }, q, 0, 0, Infinity).s);
+  return { pts: out, cum, length: cum[cum.length - 1], signals: sig.sort((a, b) => a - b) };
+}
+
+/** Tuyến từ điểm a tới điểm b (toạ độ bất kỳ): đi từ a tới nút gần nhất, theo mạng đường, rồi tới b. */
+export function routeBetween(g: RoadGraph, a: Vec2, b: Vec2, mode: RouteMode, aNode = nearestNode(g, a), bNode = nearestNode(g, b)): Route | null {
+  if (aNode < 0 || bNode < 0) return null;
+  const mid = aNode === bNode ? { pts: [{ x: g.xs[aNode], y: g.ys[aNode] }], cum: [0], length: 0, signals: [] } : findRoute(g, aNode, bNode, mode);
+  if (!mid) return null;
+  return makeRoute(
+    [a, ...mid.pts, b],
+    mid.signals.map((s) => routePoint(mid, s)),
+  );
+}
+
+/**
+ * Hướng chạy xe tại điểm p bên đường (trạm xe buýt): đoạn đường gần nhất, quay sao cho p nằm bên PHẢI chiều chạy
+ * (xe đi bên phải, trạm ở lề phải). Đường một chiều chỉ có một hướng.
+ */
+export function curbHeading(g: RoadGraph, p: Vec2, busOnly = false): { h: number; d: number } | null {
+  const n = nearestNode(g, p);
+  if (n < 0) return null;
+  let best: { d: number; h: number } | null = null;
+  const seen = new Set<number>();
+  const visit = (node: number) => {
+    for (let k = g.off[node]; k < g.off[node + 1]; k++) {
+      const e = g.adj[k];
+      if (seen.has(e)) continue;
+      seen.add(e);
+      if (busOnly && !BUS_CLASSES.has(g.classes[g.ecls[e]])) continue;
+      const pts = [{ x: g.xs[g.eu[e]], y: g.ys[g.eu[e]] }, ...g.egeo[e], { x: g.xs[g.ev[e]], y: g.ys[g.ev[e]] }];
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1];
+        const b = pts[i];
+        const L = Math.hypot(b.x - a.x, b.y - a.y);
+        if (L < 0.5) continue;
+        const t = Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (L * L)));
+        const d = Math.hypot(p.x - a.x - (b.x - a.x) * t, p.y - a.y - (b.y - a.y) * t);
+        if (best && d >= best.d) continue;
+        let h = Math.atan2(b.y - a.y, b.x - a.x);
+        // p bên trái chiều a→b (tích có hướng dương) → xe phải đi chiều ngược lại (b→a) để trạm ở bên phải
+        const cross = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+        if (cross > 0) {
+          if (g.eoneway[e]) continue;
+          h += Math.PI;
+        }
+        best = { d, h };
+      }
+    }
+  };
+  visit(n);
+  for (let k = g.off[n]; k < g.off[n + 1]; k++) {
+    const e = g.adj[k];
+    visit(g.eu[e] === n ? g.ev[e] : g.eu[e]);
+  }
+  return best;
 }

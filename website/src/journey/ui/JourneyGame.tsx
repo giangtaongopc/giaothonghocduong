@@ -1,10 +1,10 @@
-// Màn chơi "My journey to school – Hành trình đến trường" (GĐ1 – bản thử quanh Trường Trần Đại Nghĩa).
-// Chọn cách đi → đi từ nhà (ngẫu nhiên theo hạt giống) tới cổng trường → tổng kết; sổ lỗi chỉ mở khi học sinh muốn xem.
-// GĐ1 chưa lưu điểm lên máy chủ.
+// Màn chơi "My journey to school – Hành trình đến trường" (bản thử, bản đồ 10 km quanh Trường Trần Đại Nghĩa).
+// Chọn cách đi (đi bộ, xe đạp, xe đạp điện, người thân đưa, xe buýt, xe công nghệ) → chuẩn bị → đi từ nhà (ngẫu nhiên theo
+// hạt giống) tới cổng trường → tổng kết; sổ lỗi chỉ mở khi học sinh muốn xem. Bản thử chưa lưu điểm lên máy chủ.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Bike, BookOpen, Camera, FastForward, Footprints, Map as MapIcon, RotateCcw, School, X } from "lucide-react";
+import { Bike, BookOpen, Bus, Camera, CarFront, FastForward, Footprints, Map as MapIcon, RotateCcw, School, Smartphone, Users, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui";
 import { LawQuote } from "@/components/LawQuote";
 import type { LawKey } from "@/content/law36";
@@ -12,15 +12,25 @@ import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { hasWebGL } from "@/lib/webgl";
 import { MISTAKES, type MistakeEvent } from "../mistakes";
 import { OSM_ATTRIBUTION } from "../osm";
-import type { PlayerInput, TravelMode } from "../player";
-import { BELL_MIN, JourneyWorld, type MapWindow } from "../session";
-import { JourneyRun } from "../world";
+import type { PlayerInput } from "../player";
+import { BELL_MIN, JourneyWorld, type MapWindow, type TripChoice } from "../session";
+import { JourneyRun, type TripKind } from "../world";
 import { dist } from "../geom";
 import { JourneyScene, type CameraView } from "./JourneyScene";
 import { Joystick } from "./Joystick";
 import { MiniMap } from "./MiniMap";
 
-type Phase = "loading" | "choose" | "play" | "done" | "error";
+type Phase = "loading" | "choose" | "prepare" | "play" | "done" | "error";
+
+/** Tên cách đi (tổng kết, thanh trên). */
+const KIND_LABEL: Record<TripKind, string> = {
+  walk: "Đi bộ",
+  bike: "Xe đạp",
+  ebike: "Xe đạp điện",
+  parent: "Người thân đưa",
+  bus: "Xe buýt",
+  ride: "Xe công nghệ",
+};
 
 /** Giờ vào lớp trong game và giờ xuất phát (phút tính từ 0 giờ). */
 const START_MIN = 6 * 60 + 52;
@@ -58,6 +68,9 @@ export default function JourneyGame() {
   const [view, setView] = useState<CameraView>("third");
   const [toast, setToast] = useState<MistakeEvent | null>(null);
   const [showLog, setShowLog] = useState(false);
+  // cách đi đang chuẩn bị (màn câu hỏi trước khi đi) và hộp chọn cách xuống xe
+  const [prep, setPrep] = useState<TripKind | null>(null);
+  const [alighting, setAlighting] = useState(false);
   // Đồ họa nhẹ: tự bật khi FPS thấp kéo dài (bóng đổ tắt, tầm vẽ ngắn)
   const [low, setLow] = useState(false);
   const goLow = useCallback(() => setLow(true), []);
@@ -95,22 +108,23 @@ export default function JourneyGame() {
   }, []);
 
   const start = useCallback(
-    (mode: TravelMode) => {
+    (choice: TripChoice) => {
       if (!world) return;
       setPhase("loading");
       // nhường một khung hình để màn "Đang chuẩn bị" kịp hiện (dựng xe chạy sẵn mất ~1 s)
       setTimeout(() => {
         world
-          .startRun(mode, newSeed())
+          .startRun(choice, newSeed())
           .then(({ run: r, win: w }) => {
             attach(r);
-            const t = r.trip;
-            setIntro(t ? `Nhà em cách trường ${km(t.total)} theo đường đi. Xuất phát lúc ${clock(0, t.startMin).slice(0, -3)}, vào lớp lúc 7:00.` : null);
+            setIntro(introText(r, choice));
             input.current = { fwd: 0, turn: 0 };
             setWin(w);
             setRun(r);
             setShowLog(false);
-            setToast(null);
+            setAlighting(false);
+            // lỗi lúc chuẩn bị (mũ, dây đai…) báo ngay khi xuất phát
+            setToast(r.mistakes[r.mistakes.length - 1] ?? null);
             setPhase("play");
           })
           .catch(() => setPhase("error"));
@@ -118,6 +132,32 @@ export default function JourneyGame() {
     },
     [world, attach],
   );
+
+  // Chọn cách đi: đi bộ / xe đạp đi luôn; cách khác qua màn chuẩn bị
+  const choose = useCallback(
+    (kind: TripKind) => {
+      if (kind === "walk" || kind === "bike" || kind === "bus") start({ kind });
+      else {
+        setPrep(kind);
+        setPhase("prepare");
+      }
+    },
+    [start],
+  );
+
+  // Lên / xuống xe (nút trên màn hình hoặc phím E)
+  const act = useCallback(() => {
+    if (!run || busyRef.current) return;
+    const a = run.carrierAction;
+    if (a === "board") run.board();
+    else if (a === "alight") {
+      if (run.carrier?.type === "bus") run.alight();
+      else setAlighting(true);
+    }
+    setTick((x) => x + 1);
+  }, [run]);
+  const actRef = useRef(act);
+  actRef.current = act;
 
   // Giao diện cập nhật 4 lần / giây (cảnh 3D tự đọc mô phỏng mỗi khung hình); đi xa tâm cửa sổ → dựng cửa sổ mới phía trước
   const mounted = useRef(true);
@@ -140,6 +180,25 @@ export default function JourneyGame() {
         return;
       }
       if (n++ % 4 === 0) void world.updateProgress(run);
+      // xe chở lệch xa tuyến (mạng làn thiếu chỗ rẽ): coi như đi đường vòng, tua về lại tuyến
+      if (world.shouldRecover(run)) {
+        busyRef.current = true;
+        setShifting("Xe đi đường vòng – đang về lại đường tới trường…");
+        world
+          .recover(run)
+          .then((res) => {
+            if (!alive || !res) return;
+            attach(res.run);
+            setWin(res.win);
+            setRun(res.run);
+          })
+          .catch(() => mounted.current && setPhase("error"))
+          .finally(() => {
+            busyRef.current = false;
+            if (mounted.current) setShifting(false);
+          });
+        return;
+      }
       world.prefetch(run);
       const o = world.nextOrigin(run);
       if (!o) return;
@@ -222,6 +281,10 @@ export default function JourneyGame() {
         ffRef.current();
         return;
       }
+      if (e.code === "KeyE") {
+        actRef.current();
+        return;
+      }
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
       keys.add(e.code);
       sync();
@@ -242,6 +305,10 @@ export default function JourneyGame() {
   const distLeft =
     run && world && run.trip ? Math.max(world.remaining(run), run.gate ? dist(run.player, run.gate) : 0) : run && run.gate ? dist(run.player, run.gate) : 0;
   const late = run ? startOf(run) + run.time / 60 > BELL_MIN : false;
+  const riding = run?.player.mode === "ride";
+  const action = phase === "play" && run && !shifting && !alighting ? run.carrierAction : null;
+  const waiting = phase === "play" && run && !action && run.carrier?.waitStop !== undefined && !run.carrier.aboard;
+  const leg = run?.trip?.legs[run.trip.leg];
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-[#BFD7EA] text-ink">
@@ -265,7 +332,8 @@ export default function JourneyGame() {
             view={view}
             input={input}
             highlight={highlight}
-            paused={phase !== "play" || showLog || !!shifting}
+            paused={phase !== "play" || showLog || !!shifting || alighting}
+            mode={run.player.mode}
           />
         </SafeCanvas>
       )}
@@ -293,6 +361,11 @@ export default function JourneyGame() {
               <School className="mr-1 inline size-4" aria-hidden />
               {km(distLeft)}
             </span>
+            {riding && run.carrier && (
+              <span className="hidden rounded-full bg-white/90 px-3 py-1.5 text-sm font-bold shadow-md sm:inline">
+                {run.carrier.type === "bus" ? `Trên xe buýt${leg?.stopName ? ` · xuống ở ${leg.stopName}` : ""}` : `${run.carrier.driver} chở em`}
+              </span>
+            )}
             {ffTarget !== null && (
               <button
                 type="button"
@@ -340,14 +413,19 @@ export default function JourneyGame() {
             <MiniMap run={run} />
             <p className="rounded bg-white/70 px-1.5 text-[10px] font-medium">{OSM_ATTRIBUTION}</p>
           </div>
-          {touch ? (
+          {riding ? (
+            <p className="pointer-events-none absolute bottom-4 left-4 max-w-[55%] rounded-2xl bg-ink/80 px-3 py-2 text-xs font-medium text-white">
+              Em đang ngồi trên xe – ngồi yên, bám chắc.{touch ? "" : " C đổi góc nhìn · F tua nhanh"}
+            </p>
+          ) : touch ? (
             <div className="absolute bottom-6 left-6">
               <Joystick input={input} />
             </div>
           ) : (
             <p className="pointer-events-none absolute bottom-4 left-4 max-w-sm rounded-2xl bg-ink/80 px-3 py-2 text-xs font-medium text-white">
-              Mũi tên hoặc W A S D để {run.player.mode === "walk" ? "đi" : "đạp xe"} ·{" "}
+              Mũi tên hoặc W A S D để {run.player.mode === "walk" ? "đi" : "đi xe"} ·{" "}
               {run.player.mode === "walk" ? "Shift đi nhanh · " : "mũi tên xuống để phanh · "}C đổi góc nhìn · F tua nhanh
+              {run.carrier && !run.carrier.released ? " · E lên xe" : ""}
             </p>
           )}
         </>
@@ -360,6 +438,37 @@ export default function JourneyGame() {
         >
           {shifting}
         </div>
+      )}
+      {action && (
+        <div className="absolute inset-x-0 bottom-36 flex justify-center md:bottom-24">
+          <button
+            type="button"
+            onClick={act}
+            className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-base font-extrabold text-ink shadow-xl ring-2 ring-white hover:opacity-90"
+          >
+            {action === "board" ? <Bus className="size-5" aria-hidden /> : <Footprints className="size-5" aria-hidden />}
+            {action === "board" ? "Lên xe buýt" : "Xuống xe"}
+            {!touch && <span className="rounded bg-ink/10 px-1.5 text-xs">E</span>}
+          </button>
+        </div>
+      )}
+      {waiting && (
+        <div
+          role="status"
+          className="pointer-events-none absolute inset-x-0 bottom-36 mx-auto w-fit max-w-[90%] rounded-full bg-white/95 px-4 py-2 text-center text-sm font-bold shadow-lg md:bottom-24"
+        >
+          Đứng chờ trên vỉa hè ở trạm – xe buýt sắp tới. Chờ xe dừng hẳn rồi đến cửa xe để lên.
+        </div>
+      )}
+      {alighting && run && run.carrier && (
+        <AlightChoice
+          type={run.carrier.type}
+          onPick={(good) => {
+            const t = run.carrier!.type;
+            if (run.alight() && !good) run.flag(t === "car" ? "mo-cua-phia-duong" : "xuong-xe-phia-duong");
+            setAlighting(false);
+          }}
+        />
       )}
       {phase === "play" && intro && !shifting && (
         <div
@@ -396,30 +505,238 @@ export default function JourneyGame() {
           <p className="mt-2 text-sm text-muted">
             Đi sai (vào vùng mù xe lớn, qua đường sai chỗ…) sẽ có cảnh báo ngay; các lỗi được ghi vào <b>Sổ lỗi</b> để em xem lại khi muốn.
           </p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <ModeCard
               icon={<Footprints className="size-6" aria-hidden />}
               title="Đi bộ"
               text="Nhà cách trường 0,4–2 km. Đi trên vỉa hè, qua đường ở vạch kẻ hoặc chỗ có đèn."
-              onClick={() => start("walk")}
+              onClick={() => choose("walk")}
             />
             <ModeCard
               icon={<Bike className="size-6" aria-hidden />}
               title="Xe đạp"
               text="Nhà cách trường 1–10 km. Đạp sát mép đường bên phải, cẩn thận xe lớn khi rẽ."
-              onClick={() => start("bike")}
+              onClick={() => choose("bike")}
+            />
+            <ModeCard
+              icon={<Zap className="size-6" aria-hidden />}
+              title="Xe đạp điện"
+              text="Nhà cách trường 1–10 km. Đội mũ bảo hiểm, cài quai; xe chạy tối đa 25 km/h."
+              onClick={() => choose("ebike")}
+            />
+            <ModeCard
+              icon={<Users className="size-6" aria-hidden />}
+              title="Người thân đưa"
+              text="Bố mẹ, ông bà chở bằng xe máy hoặc ô tô. Ngồi đúng cách, xuống xe an toàn."
+              onClick={() => choose("parent")}
+            />
+            <ModeCard
+              icon={<Bus className="size-6" aria-hidden />}
+              title="Xe buýt"
+              text="Đi bộ ra trạm gần nhà, chờ xe, lên xe và xuống ở trạm gần trường."
+              onClick={() => choose("bus")}
+            />
+            <ModeCard
+              icon={<Smartphone className="size-6" aria-hidden />}
+              title="Xe công nghệ"
+              text="Dành cho học sinh lớn: phụ huynh đặt xe ôm hoặc taxi công nghệ đưa em đi."
+              onClick={() => choose("ride")}
             />
           </div>
           <p className="mt-4 text-xs text-muted">
             Bản thử: bản đồ thật bán kính 10 km quanh trường, đường phía trước được tải dần khi em đi. Đường, ngã tư, đèn tín hiệu, vạch qua đường, vị trí các
             tòa nhà và trạm xe buýt (tên, mái che) lấy từ dữ liệu {OSM_ATTRIBUTION}. Chiều cao, mặt tiền, cửa hàng, cây, cột đèn chiếu sáng, số làn đường và
-            biển trạm xe buýt (chưa theo mẫu QCVN 41:2024) là cảnh minh họa.
+            biển trạm xe buýt (chưa theo mẫu QCVN 41:2024) là cảnh minh họa. Xe buýt chạy theo đường ngắn nhất giữa hai trạm thật, không theo lộ trình của tuyến
+            xe buýt thật.
           </p>
         </Center>
+      )}
+      {phase === "prepare" && prep && (
+        <Prepare
+          kind={prep}
+          onBack={() => setPhase("choose")}
+          onDone={(c) => {
+            setPrep(null);
+            start(c);
+          }}
+        />
       )}
 
       {phase === "done" && run && <Summary run={run} onAgain={() => setPhase("choose")} />}
       {showLog && run && phase === "play" && <MistakeLog run={run} onClose={() => setShowLog(false)} />}
+    </div>
+  );
+}
+
+/** Lời mở đầu lượt theo cách đi. */
+function introText(r: JourneyRun, c: TripChoice): string | null {
+  const t = r.trip;
+  if (!t) return null;
+  const go = `Xuất phát lúc ${clock(0, t.startMin).slice(0, -3)}, vào lớp lúc 7:00.`;
+  if (c.kind === "bus") {
+    const [a, b, w] = t.legs;
+    return `Đi bộ ${km(a.route.length)} ra trạm ${a.stopName ?? "xe buýt"}, chờ xe buýt, xuống ở trạm ${b.stopName ?? "gần trường"} rồi đi bộ ${km(w.route.length)} vào trường. ${go}`;
+  }
+  if (c.kind === "parent" || c.kind === "ride") {
+    const who = c.kind === "parent" ? `${c.driver ?? "Bố"} chở em` : "Xe công nghệ đưa em";
+    return `${who} bằng ${c.vehicle === "car" ? "ô tô" : "xe máy"}, nhà cách trường ${km(t.total)}. ${go} Gần trường, xe dừng sát lề phải để em xuống.`;
+  }
+  return `Nhà em cách trường ${km(t.total)} theo đường đi. ${go}`;
+}
+
+interface Question {
+  id: "driver" | "vehicle" | "helmet" | "belt" | "checked";
+  title: string;
+  options: { value: string; label: string }[];
+}
+
+const HELMET_Q: Question = {
+  id: "helmet",
+  title: "Em đội mũ thế nào?",
+  options: [
+    { value: "ok", label: "Mũ bảo hiểm có dấu hợp quy CR, vừa đầu, cài quai vừa khít" },
+    { value: "loose", label: "Mũ bảo hiểm nhưng không cài quai cho thoải mái" },
+    { value: "none", label: "Đội mũ lưỡi trai cho mát, đường gần mà" },
+  ],
+};
+const BELT_Q: Question = {
+  id: "belt",
+  title: "Lên xe rồi, em làm gì?",
+  options: [
+    { value: "yes", label: "Ngồi ghế sau, thắt dây đai an toàn ngay" },
+    { value: "no", label: "Ngồi ghế sau, không cần thắt dây vì đi gần" },
+  ],
+};
+
+/** Câu hỏi chuẩn bị theo cách đi (và câu trả lời đã có – ví dụ chọn ô tô thì hỏi dây đai thay vì mũ). */
+function questions(kind: TripKind, a: Record<string, string>): Question[] {
+  if (kind === "ebike") return [HELMET_Q];
+  const vehicle: Question =
+    kind === "parent"
+      ? {
+          id: "vehicle",
+          title: "Đi bằng xe gì?",
+          options: [
+            { value: "motorbike", label: "Xe máy" },
+            { value: "car", label: "Ô tô" },
+          ],
+        }
+      : {
+          id: "vehicle",
+          title: "Phụ huynh đặt loại xe nào cho em?",
+          options: [
+            { value: "motorbike", label: "Xe ôm công nghệ (xe máy)" },
+            { value: "car", label: "Taxi công nghệ (ô tô)" },
+          ],
+        };
+  const safety = a.vehicle === "car" ? BELT_Q : HELMET_Q;
+  if (kind === "parent")
+    return [
+      {
+        id: "driver",
+        title: "Hôm nay ai đưa em đi học?",
+        options: ["Bố", "Mẹ", "Ông", "Bà", "Anh / chị"].map((x) => ({ value: x, label: x })),
+      },
+      vehicle,
+      ...(a.vehicle ? [safety] : []),
+    ];
+  return [
+    vehicle,
+    {
+      id: "checked",
+      title: "Xe tới đón trước cửa nhà. Em làm gì trước khi lên xe?",
+      options: [
+        { value: "yes", label: "Đối chiếu biển số, loại xe, tên và ảnh tài xế với ứng dụng rồi mới lên" },
+        { value: "no", label: "Thấy xe dừng trước nhà là lên ngay cho kịp giờ" },
+      ],
+    },
+    ...(a.vehicle ? [safety] : []),
+  ];
+}
+
+/** Màn chuẩn bị trước khi đi: chọn người đưa, loại xe, mũ / dây đai… – lựa chọn sai được ghi vào sổ lỗi khi xuất phát. */
+function Prepare({ kind, onBack, onDone }: { kind: TripKind; onBack: () => void; onDone: (c: TripChoice) => void }) {
+  const [a, setA] = useState<Record<string, string>>({});
+  const qs = questions(kind, a);
+  const ready = qs.every((q) => a[q.id]) && (kind === "ebike" || !!a.vehicle);
+  const submit = () => {
+    const c: TripChoice = { kind };
+    if (a.vehicle) c.vehicle = a.vehicle as "motorbike" | "car";
+    c.driver = kind === "parent" ? a.driver : "Tài xế";
+    if (a.helmet) c.helmet = a.helmet as "ok" | "loose" | "none";
+    if (a.belt) c.belt = a.belt === "yes";
+    if (a.checked) c.checked = a.checked === "yes";
+    onDone(c);
+  };
+  return (
+    <Center wide>
+      <p className="text-sm font-bold uppercase tracking-wide text-muted">Chuẩn bị · {KIND_LABEL[kind]}</p>
+      <h2 className="text-2xl font-extrabold">Trước khi lên đường</h2>
+      <div className="mt-3 space-y-4 text-left">
+        {qs.map((q) => (
+          <fieldset key={q.id}>
+            <legend className="mb-2 font-extrabold">{q.title}</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {q.options.map((o) => {
+                const on = a[q.id] === o.value;
+                return (
+                  <button
+                    key={o.value}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setA((x) => ({ ...x, [q.id]: o.value }))}
+                    className={`rounded-2xl px-3 py-2.5 text-left text-sm font-semibold ring-1 ${on ? "bg-primary-soft ring-2 ring-primary" : "bg-cream ring-ink/10 hover:bg-primary-soft"}`}
+                  >
+                    {o.label}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        ))}
+      </div>
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <button type="button" onClick={onBack} className="rounded-full bg-cream px-4 py-2 font-bold">
+          Quay lại
+        </button>
+        <Button onClick={submit} disabled={!ready}>
+          {kind === "ebike" ? <Zap className="size-5" aria-hidden /> : <CarFront className="size-5" aria-hidden />} Xác nhận – lên đường
+        </Button>
+      </div>
+    </Center>
+  );
+}
+
+/** Xe đã dừng sát lề phải: chọn cách xuống xe (sai thì ghi lỗi). */
+function AlightChoice({ type, onPick }: { type: "motorbike" | "car" | "bus"; onPick: (good: boolean) => void }) {
+  const opts =
+    type === "car"
+      ? [
+          { good: true, label: "Nhìn ra phía sau và hai bên, mở cửa bên phải (phía vỉa hè) rồi xuống" },
+          { good: false, label: "Mở luôn cửa bên trái (phía lòng đường) cho nhanh" },
+        ]
+      : [
+          { good: true, label: "Chờ xe dừng hẳn, xuống phía vỉa hè, lên hẳn vỉa hè rồi mới tháo mũ" },
+          { good: false, label: "Bước xuống phía lòng đường rồi vòng qua đầu xe" },
+        ];
+  return (
+    <div className="absolute inset-0 z-10 flex items-end justify-center bg-ink/40 p-3 md:items-center">
+      <div className="w-full max-w-md rounded-[28px] bg-white p-5 text-center shadow-xl">
+        <p className="text-sm font-bold uppercase text-muted">Đã tới gần trường</p>
+        <h2 className="text-xl font-extrabold">Xe đã dừng sát lề phải. Em xuống xe thế nào?</h2>
+        <div className="mt-3 grid gap-2 text-left">
+          {opts.map((o) => (
+            <button
+              key={o.label}
+              type="button"
+              onClick={() => onPick(o.good)}
+              className="rounded-2xl bg-cream px-3 py-2.5 text-sm font-semibold ring-1 ring-ink/10 hover:bg-primary-soft"
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
@@ -470,9 +787,12 @@ function MistakeList({ run }: { run: JourneyRun }) {
             <p className="mt-1 text-sm">
               <b>Cách làm đúng:</b> {d.fix}
             </p>
-            {d.law.map((k) => (
+            {(m.law ?? d.law).map((k) => (
               <LawQuote key={k} k={k as LawKey} />
             ))}
+            {(m.law ?? d.law).length === 0 && m.code !== "va-cham" && (
+              <p className="mt-1 text-xs text-muted">Đây là kỹ năng an toàn (lời khuyên), không phải câu chữ của luật.</p>
+            )}
           </li>
         );
       })}
@@ -502,7 +822,7 @@ function Summary({ run, onAgain }: { run: JourneyRun; onAgain: () => void }) {
   return (
     <div className="absolute inset-0 flex items-center justify-center overflow-y-auto bg-ink/40 p-4">
       <div className="max-h-[92%] w-full max-w-xl overflow-y-auto rounded-[28px] bg-white p-6 shadow-xl">
-        <p className="text-sm font-bold uppercase text-muted">Đã đến cổng trường</p>
+        <p className="text-sm font-bold uppercase text-muted">Đã đến cổng trường{run.trip ? ` · ${KIND_LABEL[run.trip.kind]}` : ""}</p>
         <h2 className="text-2xl font-extrabold">{late ? "Đến nơi nhưng hơi muộn" : "Đến trường đúng giờ!"}</h2>
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
           <Stat label="Điểm an toàn" value={`${run.safetyScore}/100`} />
@@ -515,7 +835,7 @@ function Summary({ run, onAgain }: { run: JourneyRun; onAgain: () => void }) {
             {run.trip.skipped > 0 && (
               <>
                 {" "}
-                · em tự đi <b>{km(Math.max(0, run.trip.total - run.trip.skipped))}</b>, tua nhanh {km(run.trip.skipped)}
+                · em trải nghiệm <b>{km(Math.max(0, run.trip.total - run.trip.skipped))}</b>, tua nhanh {km(run.trip.skipped)}
               </>
             )}
           </p>

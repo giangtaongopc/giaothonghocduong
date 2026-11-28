@@ -6,10 +6,38 @@ import type { Vec2 } from "@/game/logic/geometry";
 import { buildStreetKit, type StreetKit } from "./kit/frontage";
 import { buildLayout, type MapLayout } from "./layout";
 import type { OsmData } from "./osm";
+import type { BusStop } from "./busstops";
 import type { TravelMode } from "./player";
-import { decodeGraph, findRoute, nearestNode, pickHome, projectRoute, routePoint, type RawGraph, type RoadGraph } from "./route";
+import {
+  busRoad,
+  curbHeading,
+  decodeGraph,
+  makeRoute,
+  nearestNode,
+  pickHome,
+  projectRoute,
+  routeBetween,
+  routePoint,
+  type RawGraph,
+  type RoadGraph,
+  type Route,
+  type RouteMode,
+} from "./route";
 import { TileStore } from "./tiles";
-import { buildJourneyMap, JourneyRun, NET_RADIUS, placePlayer, type JourneyMap, type Trip } from "./world";
+import {
+  buildJourneyMap,
+  JourneyRun,
+  laneSpot,
+  NET_RADIUS,
+  placePlayer,
+  tripRemaining,
+  type Carrier,
+  type CarrierType,
+  type JourneyMap,
+  type Leg,
+  type Trip,
+  type TripKind,
+} from "./world";
 
 /** Bán kính dữ liệu một cửa sổ (m) – mạng làn NET_RADIUS nằm trong, phần còn lại để nhà / đường ở mép vẫn trọn. */
 export const WIN_R = 420;
@@ -24,8 +52,42 @@ export const SHIFT_PREWARM = 18;
 
 /** Giờ vào lớp (phút tính từ 0 giờ). */
 export const BELL_MIN = 7 * 60;
-/** Tốc độ trung bình tính giờ xuất phát và thời gian tua nhanh (m/s, có tính chờ đèn). */
-export const TRIP_SPEED: Record<TravelMode, number> = { walk: 1.25, bike: 3.6 };
+/** Tốc độ trung bình tính giờ xuất phát và thời gian tua nhanh (m/s, có tính chờ đèn) – thông số trò chơi. */
+export const TRIP_SPEED: Record<Exclude<TravelMode, "ride"> | CarrierType, number> = { walk: 1.25, bike: 3.6, ebike: 5, motorbike: 6.5, car: 6, bus: 4.5 };
+/** Khoảng cách nhà – trường (đường chim bay, m) theo cách đi. */
+export const KIND_RANGE: Record<TripKind, [number, number]> = {
+  walk: [400, 2000],
+  bike: [1000, 10000],
+  ebike: [1000, 10000],
+  parent: [1000, 10000],
+  ride: [1500, 10000],
+  bus: [1500, 9500],
+};
+/** Xe buýt: trạm lên cách nhà tối đa (m), trạm xuống cách cổng trường tối đa (m). */
+const BUS_HOME_STOP = 550;
+const BUS_SCHOOL_STOP = 650;
+/** Chỗ người thân / xe công nghệ dừng cho xuống cách tâm nút giao cuối tuyến ít nhất (m). */
+const DROP_CLEAR = 25;
+
+/** Lựa chọn của học sinh trước khi đi. */
+export interface TripChoice {
+  kind: TripKind;
+  /** Người thân / xe công nghệ: xe máy hay ô tô. */
+  vehicle?: "motorbike" | "car";
+  /** Người lái hiện trên màn hình ("Bố", "Mẹ", "Tài xế"…). */
+  driver?: string;
+  /** Mũ của học sinh (xe đạp điện, ngồi sau xe máy). */
+  helmet?: "ok" | "loose" | "none";
+  /** Ô tô: thắt dây đai an toàn. */
+  belt?: boolean;
+  /** Xe công nghệ: đã đối chiếu biển số, tài xế với ứng dụng trước khi lên xe. */
+  checked?: boolean;
+}
+
+/** Tốc độ trung bình của chặng (m/s). */
+function legSpeed(leg: Leg, carrier: Carrier | null): number {
+  return leg.mode === "ride" ? TRIP_SPEED[carrier?.type ?? "car"] : TRIP_SPEED[leg.mode];
+}
 /** Đoạn cuối luôn phải tự đi (không tua nhanh) – quanh cổng trường (m). */
 export const FINAL_PLAY = 350;
 /** Mỗi lần tua nhanh tối đa (m) và tối thiểu phải còn để tua (m). */
@@ -33,6 +95,10 @@ export const FF_MAX = 1500;
 export const FF_MIN = 250;
 /** Lệch tuyến quá mức này (m) thì tìm lại đường từ chỗ đang đứng. */
 const REROUTE_AT = 90;
+/** Ngồi xe lệch tuyến quá mức này (m) → coi như xe đi đường vòng, tua về lại tuyến. */
+const RECOVER_AT = 45;
+/** Thời gian cộng thêm mỗi lần xe đi đường vòng (s). */
+const DETOUR_TIME = 40;
 
 export interface MapWindow {
   /** Tâm cửa sổ (toạ độ toàn cục). */
@@ -50,12 +116,17 @@ export class JourneyWorld {
   /** Cổng trường (toạ độ toàn cục) – tìm một lần ở cửa sổ quanh trường. */
   readonly gate: Vec2;
   readonly schoolName: string;
+  /** Trạm xe buýt quanh trường (toạ độ toàn cục) – trạm xuống của học sinh đi xe buýt. */
+  readonly schoolStops: BusStop[];
   private graph: Promise<RoadGraph> | null = null;
+  /** Số lần đã tìm lại đường (kiểm thử / đo). */
+  reroutes = 0;
 
-  private constructor(store: TileStore, gate: Vec2, schoolName: string) {
+  private constructor(store: TileStore, gate: Vec2, schoolName: string, schoolStops: BusStop[]) {
     this.store = store;
     this.gate = gate;
     this.schoolName = schoolName;
+    this.schoolStops = schoolStops;
   }
 
   /** Mở dữ liệu và dựng cửa sổ đầu tiên quanh trường. */
@@ -64,7 +135,7 @@ export class JourneyWorld {
     const origin = { x: 0, y: 0 };
     const data = await store.window(0, 0, WIN_R, SCHOOL_NAME);
     const map = buildJourneyMap(data, NET_RADIUS);
-    const world = new JourneyWorld(store, map.school?.gate ?? { x: 0, y: 0 }, map.school?.name ?? SCHOOL_NAME);
+    const world = new JourneyWorld(store, map.school?.gate ?? { x: 0, y: 0 }, map.school?.name ?? SCHOOL_NAME, map.busStops);
     return { world, first: { origin, data, map, layout: buildLayout(data, map.rn, map.walk), kit: buildStreetKit(data, map.rn) } };
   }
 
@@ -125,24 +196,163 @@ export class JourneyWorld {
   }
 
   /**
-   * Bắt đầu lượt: nhà ngẫu nhiên theo hạt giống trong vành khăn quanh trường (đi bộ 0,4–2 km, xe đạp 1–10 km), tìm tuyến tới
-   * trường, dựng cửa sổ quanh nhà (lệch về phía tuyến) và đặt học sinh trên vỉa hè / mép làn. Giờ xuất phát tính theo độ dài tuyến.
+   * Lập hành trình: nhà ngẫu nhiên theo hạt giống trong vành khăn quanh trường (KIND_RANGE), các chặng và tuyến từng chặng.
+   * Xe buýt: trạm lên gần nhà, trạm xuống gần trường (trạm thật theo OSM; tuyến xe buýt minh họa – đi theo đường ngắn nhất,
+   * không theo lộ trình tuyến thật). Người thân / xe công nghệ: dừng sát lề phải chỗ gần cổng trường nhất rồi đi bộ vào.
    */
-  async startRun(mode: TravelMode, seed: number): Promise<{ run: JourneyRun; win: MapWindow }> {
+  async planTrip(choice: TripChoice, seed: number): Promise<{ legs: Leg[]; carrier: Carrier | null } | null> {
     const g = await this.loadGraph();
-    const picked = pickHome(g, this.gate, mode, seed, this.radius);
-    if (!picked) throw new Error("Không tìm được nhà và đường tới trường");
-    const { route } = picked;
+    const range = KIND_RANGE[choice.kind];
+    const gate = this.gate;
+    const walkLeg = (route: Route, to: Vec2, reserve = FINAL_PLAY, stopId?: number): Leg => ({ mode: "walk", route, to, routeMode: "walk", reserve, stopId });
+    if (choice.kind === "walk" || choice.kind === "bike" || choice.kind === "ebike") {
+      const mode: RouteMode = choice.kind === "walk" ? "walk" : "bike";
+      const picked = pickHome(g, gate, mode, seed, this.radius, range);
+      if (!picked) return null;
+      return { legs: [{ mode: choice.kind, route: picked.route, to: gate, routeMode: mode, reserve: FINAL_PLAY }], carrier: null };
+    }
+    if (choice.kind === "parent" || choice.kind === "ride") {
+      const picked = pickHome(g, gate, "drive", seed, this.radius, range);
+      if (!picked) return null;
+      const r = picked.route;
+      // chỗ dừng: điểm trên tuyến gần cổng trường nhất trong 150 m cuối, cách điểm cuối (thường là tâm nút giao) ít nhất
+      // DROP_CLEAR – không dừng xe ở nơi đường giao nhau và trong phạm vi 5 m tính từ mép đường giao nhau
+      let sBest = Math.max(0, r.length - DROP_CLEAR);
+      let dBest = Infinity;
+      for (let x = Math.max(0, r.length - 150); x <= r.length - DROP_CLEAR; x += 2) {
+        const q = routePoint(r, x);
+        const d = Math.hypot(q.x - gate.x, q.y - gate.y);
+        if (d < dBest - 0.5) {
+          dBest = d;
+          sBest = x;
+        }
+      }
+      const drop = routePoint(r, sBest);
+      const cutPts = r.pts.filter((_, i) => r.cum[i] < sBest);
+      const ride = makeRoute(
+        [...cutPts, drop],
+        r.signals.filter((x) => x < sBest - 5).map((x) => routePoint(r, x)),
+      );
+      const walk = routeBetween(g, drop, gate, "walk") ?? makeRoute([drop, gate]);
+      const type: CarrierType = choice.vehicle === "car" ? "car" : "motorbike";
+      return {
+        legs: [
+          { mode: "ride", route: ride, to: { x: drop.x, y: drop.y }, routeMode: "drive", reserve: FINAL_PLAY },
+          walkLeg(walk.length < Math.hypot(drop.x - gate.x, drop.y - gate.y) * 3 ? walk : makeRoute([drop, gate]), gate),
+        ],
+        carrier: this.makeCarrier(type, choice, true),
+      };
+    }
+    // xe buýt: thử vài nhà tới khi có trạm lên gần nhà và tuyến tới trạm xuống gần trường
+    const dests = this.schoolStops
+      .filter((b) => b.laneId && Math.hypot(b.x - gate.x, b.y - gate.y) < BUS_SCHOOL_STOP)
+      .sort((a, b) => Math.hypot(a.x - gate.x, a.y - gate.y) - Math.hypot(b.x - gate.x, b.y - gate.y))
+      .slice(0, 6);
+    if (dests.length === 0) return null;
+    for (let k = 0; k < 8; k++) {
+      const picked = pickHome(g, gate, "walk", (seed + k * 7919) >>> 0, this.radius, range);
+      if (!picked) continue;
+      const home = { x: g.xs[picked.home], y: g.ys[picked.home] };
+      const data = await this.store.window(home.x, home.y, BUS_HOME_STOP + 50, SCHOOL_NAME);
+      const stops = data.nodes
+        .filter((n) => n.kind === "bus_stop")
+        .map((n) => ({ id: n.id, name: n.name, x: n.p[0] + home.x, y: n.p[1] + home.y }))
+        .filter((b) => Math.hypot(b.x - home.x, b.y - home.y) < BUS_HOME_STOP && Math.hypot(b.x - home.x, b.y - home.y) > 60)
+        .sort((a, b) => Math.hypot(a.x - home.x, a.y - home.y) - Math.hypot(b.x - home.x, b.y - home.y))
+        .slice(0, 4);
+      for (const st of stops) {
+        // trạm phải sát đường xe buýt chạy được (không thì xe buýt mô phỏng không tới đón)
+        const curb = curbHeading(g, st, true);
+        if (!curb || curb.d > 22) continue;
+        // trạm sát nút giao (mạng làn gộp thành vùng nút giao, xe buýt không dừng được) → bỏ
+        const jn = nearestNode(g, st, (i) => g.off[i + 1] - g.off[i] >= 3);
+        if (jn >= 0 && Math.hypot(g.xs[jn] - st.x, g.ys[jn] - st.y) < 30) continue;
+        const h = curb.h;
+        for (const d of dests) {
+          const dh = d.face - Math.PI / 2;
+          const onBus = (i: number) => {
+            for (let k = g.off[i]; k < g.off[i + 1]; k++) if (busRoad(g.classes[g.ecls[g.adj[k]]])) return true;
+            return false;
+          };
+          const a = nearestNode(g, { x: st.x + Math.cos(h) * 35, y: st.y + Math.sin(h) * 35 }, onBus);
+          const b = nearestNode(g, { x: d.x - Math.cos(dh) * 35, y: d.y - Math.sin(dh) * 35 }, onBus);
+          const bus = routeBetween(g, st, { x: d.x, y: d.y }, "bus", a, b);
+          const straight = Math.hypot(st.x - d.x, st.y - d.y);
+          if (!bus || bus.length < 700 || bus.length > straight * 2.2 + 600) continue;
+          const toStop = routeBetween(g, home, st, "walk");
+          const fromStop = routeBetween(g, { x: d.px, y: d.py }, gate, "walk");
+          if (!toStop || !fromStop) continue;
+          return {
+            legs: [
+              { ...walkLeg(toStop, { x: st.x, y: st.y }, 40, st.id), stopH: h, stopName: st.name },
+              { mode: "ride", route: bus, to: { x: d.x, y: d.y }, routeMode: "bus", reserve: 300, stopId: d.id, stopH: dh, stopName: d.name },
+              walkLeg(fromStop, gate),
+            ],
+            carrier: this.makeCarrier("bus", choice, false),
+          };
+        }
+      }
+    }
+    return null;
+  }
+
+  private makeCarrier(type: CarrierType, choice: TripChoice, aboard: boolean): Carrier {
+    return {
+      type,
+      driver: choice.driver ?? (type === "bus" ? "" : "Tài xế"),
+      helmet: type === "motorbike" ? (choice.helmet ?? "ok") : "ok",
+      vid: -1,
+      aboard,
+      speed: 0,
+      stopAt: null,
+      stopped: false,
+      released: false,
+    };
+  }
+
+  /**
+   * Bắt đầu lượt theo lựa chọn: lập hành trình, dựng cửa sổ quanh nhà (lệch về phía tuyến), đặt học sinh trên vỉa hè /
+   * mép làn / trên xe. Giờ xuất phát tính theo độ dài và tốc độ từng chặng.
+   */
+  async startRun(choice: TripChoice, seed: number): Promise<{ run: JourneyRun; win: MapWindow }> {
+    const plan = await this.planTrip(choice, seed);
+    if (!plan) throw new Error("Không tìm được nhà và đường tới trường");
+    const { legs, carrier } = plan;
+    const route = legs[0].route;
     const origin = routePoint(route, Math.min(AHEAD, route.length / 2));
     const win = await this.buildWindow({ x: origin.x, y: origin.y });
     const h0 = routePoint(route, 1).h;
-    const at = placePlayer(win.map, mode, { x: route.pts[0].x - origin.x, y: route.pts[0].y - origin.y }, h0);
-    const travel = route.length / TRIP_SPEED[mode] / 60;
-    const trip: Trip = { route, startMin: Math.min(6 * 60 + 52, Math.floor(BELL_MIN - travel - 3)), progress: 0, skipped: 0, total: route.length };
-    const run = new JourneyRun(win.map, { seed, mode, origin: win.origin, gate: this.gateLocal(win.origin), trip });
-    run.player.x = at.x;
-    run.player.y = at.y;
-    run.player.h = at.h;
+    const mode = legs[0].mode;
+    const at = placePlayer(win.map, mode === "ride" ? "bike" : mode, { x: route.pts[0].x - origin.x, y: route.pts[0].y - origin.y }, h0);
+    let minutes = legs.reduce((t, l) => t + l.route.length / legSpeed(l, carrier) / 60, 0);
+    if (choice.kind === "bus") minutes += 5;
+    const total = legs.reduce((t, l) => t + l.route.length, 0);
+    const trip: Trip = {
+      kind: choice.kind,
+      helmet: choice.kind === "ebike" ? (choice.helmet ?? "ok") : undefined,
+      legs,
+      leg: 0,
+      route,
+      startMin: Math.min(6 * 60 + 52, Math.floor(BELL_MIN - minutes - 3)),
+      progress: 0,
+      skipped: 0,
+      total,
+    };
+    const run = new JourneyRun(win.map, {
+      seed,
+      mode: mode,
+      origin: win.origin,
+      gate: this.gateLocal(win.origin),
+      trip,
+      carrier,
+      start: at,
+    });
+    // lỗi lúc chuẩn bị (mũ bảo hiểm, dây đai, kiểm tra xe công nghệ) – ghi ngay khi xuất phát
+    if (choice.kind === "ride" && choice.checked === false) run.flag("khong-kiem-tra-xe");
+    if (choice.helmet && choice.helmet !== "ok" && (choice.kind === "ebike" || (carrier && carrier.type === "motorbike"))) {
+      run.flag(choice.helmet === "none" ? "khong-doi-mu" : "khong-cai-quai", choice.kind === "ebike" ? ["D31_K3"] : ["D33_K2"]);
+    }
+    if (carrier?.type === "car" && choice.belt === false) run.flag("khong-that-day");
     return { run, win };
   }
 
@@ -152,24 +362,45 @@ export class JourneyWorld {
     if (!t) return false;
     const p = { x: run.player.x + run.origin.x, y: run.player.y + run.origin.y };
     const pr = projectRoute(t.route, p, t.progress);
+    if (run.player.mode === "ride") {
+      // ngồi xe: mạng làn đôi khi thiếu đúng chỗ rẽ của tuyến → xe lệch xa thì tua về lại tuyến (recover), không tìm đường mới
+      // đi ngược tuyến (làn ngược chiều) cũng coi là lệch tuyến
+      run.back = pr.s < t.progress - 3 ? run.back + 1 : 0;
+      run.offRoute = pr.d >= RECOVER_AT || run.back >= 4;
+      if (!run.offRoute) t.progress = Math.max(t.progress - 15, pr.s);
+      t.reach = Math.max(t.reach ?? 0, t.progress);
+      return false;
+    }
     if (pr.d < REROUTE_AT) {
       // cho lùi một chút (đi vòng lại) nhưng không nhảy xa
       t.progress = Math.max(t.progress - 30, pr.s);
       return false;
     }
     const g = await this.loadGraph();
-    const a = nearestNode(g, p);
-    const b = nearestNode(g, this.gate);
-    const r = a >= 0 && b >= 0 ? findRoute(g, a, b, run.player.mode) : null;
+    const leg = t.legs[t.leg];
+    // đang đi xe: tìm lại đường từ nút giao PHÍA TRƯỚC (xe không quay đầu được), như máy chỉ đường tính lại tuyến
+    const h = run.player.h;
+    const ahead =
+      leg.mode === "walk"
+        ? undefined
+        : nearestNode(g, { x: p.x + Math.cos(h) * 40, y: p.y + Math.sin(h) * 40 }, (i) => {
+            const dx = g.xs[i] - p.x;
+            const dy = g.ys[i] - p.y;
+            const d = Math.hypot(dx, dy);
+            return d > 12 && d < 300 && (dx * Math.cos(h) + dy * Math.sin(h)) / d > 0.6;
+          });
+    const r = routeBetween(g, p, leg.to, leg.routeMode, ahead !== undefined && ahead >= 0 ? ahead : undefined);
     if (!r) return false;
+    this.reroutes++;
     t.route = r;
     t.progress = 0;
+    t.reach = 0;
     return true;
   }
 
   /** Quãng còn lại tới trường dọc tuyến (m). */
   remaining(run: JourneyRun): number {
-    return run.trip ? Math.max(0, run.trip.route.length - run.trip.progress) : 0;
+    return run.trip ? tripRemaining(run.trip) : 0;
   }
 
   /**
@@ -179,7 +410,9 @@ export class JourneyWorld {
   fastForwardTarget(run: JourneyRun): number | null {
     const t = run.trip;
     if (!t) return null;
-    const end = t.route.length - FINAL_PLAY;
+    const c = run.carrier;
+    if (c && !c.released && (c.stopped || c.stopAt)) return null;
+    const end = t.route.length - (t.legs[t.leg]?.reserve ?? FINAL_PLAY);
     const from = t.progress;
     if (end - from < FF_MIN) return null;
     let target = Math.min(end, from + FF_MAX);
@@ -190,27 +423,64 @@ export class JourneyWorld {
 
   /** Tua nhanh tới chỗ dừng: dựng cửa sổ ở đó, đặt học sinh trên vỉa hè / mép làn, cộng giờ theo quãng đã tua. */
   async fastForward(run: JourneyRun): Promise<{ run: JourneyRun; win: MapWindow } | null> {
-    const t = run.trip;
     const target = this.fastForwardTarget(run);
-    if (!t || target === null) return null;
-    const dest = routePoint(t.route, target);
+    if (!run.trip || target === null) return null;
+    return this.jumpTo(run, target, 0, true);
+  }
+
+  /** Xe chở đã lệch tuyến xa (đường vòng) – cần tua về lại tuyến. */
+  shouldRecover(run: JourneyRun): boolean {
+    const c = run.carrier;
+    return run.player.mode === "ride" && !!c && !c.stopped && ((run.offRoute && !c.stopAt) || run.carrierLost);
+  }
+
+  /** Tua về lại tuyến phía trước chỗ đã đi được (cộng thời gian đi đường vòng). */
+  async recover(run: JourneyRun): Promise<{ run: JourneyRun; win: MapWindow } | null> {
+    const t = run.trip;
+    if (!t) return null;
+    // qua khỏi chỗ xa nhất đã tới (nút giao xe vừa rẽ sai) để không lặp lại đúng chỗ đó
+    const target = Math.max(t.progress, Math.min(t.route.length - 160, Math.max(t.progress, t.reach ?? 0) + 60));
+    t.detours = (t.detours ?? 0) + 1;
+    return this.jumpTo(run, target, DETOUR_TIME, false);
+  }
+
+  /** Dựng cửa sổ ở quãng target dọc tuyến, đặt học sinh (và xe chở) ở đó, cộng giờ theo quãng nhảy. */
+  private async jumpTo(run: JourneyRun, target0: number, extra: number, skip: boolean): Promise<{ run: JourneyRun; win: MapWindow }> {
+    const t = run.trip!;
+    let target = target0;
     const c = routePoint(t.route, Math.min(t.route.length, target + AHEAD * 0.8));
     const win = await this.buildWindow({ x: c.x, y: c.y });
-    const at = placePlayer(win.map, run.player.mode, { x: dest.x - c.x, y: dest.y - c.y }, dest.h);
+    // ngồi xe: dò tiếp dọc tuyến tới chỗ có làn cùng chiều tuyến (mạng làn có thể khác hướng một chiều của mạng đường)
+    const car = run.player.mode === "ride" ? run.carrier : null;
+    if (car) {
+      for (let k = 0; k <= 10; k++) {
+        const s = Math.min(t.route.length - 20, target + k * 25);
+        const q = routePoint(t.route, s);
+        if (laneSpot(win.map.net, { x: q.x - c.x, y: q.y - c.y }, q.h, car.type, 12)) {
+          target = Math.max(target, s);
+          break;
+        }
+      }
+    }
+    const dest = routePoint(t.route, target);
+    const at = placePlayer(win.map, run.player.mode === "ride" ? "bike" : run.player.mode, { x: dest.x - c.x, y: dest.y - c.y }, dest.h);
     const p = run.player;
     p.x = at.x;
     p.y = at.y;
     p.h = at.h;
     p.v = 0;
     const jumped = target - t.progress;
-    t.skipped += jumped;
+    if (skip) t.skipped += jumped;
     t.progress = target;
+    t.reach = Math.max(t.reach ?? 0, target);
+    run.offRoute = false;
+    run.back = 0;
     const next = new JourneyRun(win.map, {
       seed: (run.seed * 1664525 + 1013904223) >>> 0 || 1,
       mode: p.mode,
       origin: win.origin,
       gate: this.gateLocal(win.origin),
-      carry: { player: p, time: run.time + jumped / TRIP_SPEED[p.mode], mistakes: run.mistakes, trip: t },
+      carry: { player: p, time: run.time + jumped / legSpeed(t.legs[t.leg], run.carrier) + extra, mistakes: run.mistakes, trip: t, carrier: run.carrier },
       prewarm: SHIFT_PREWARM,
     });
     return { run: next, win };
@@ -226,7 +496,7 @@ export class JourneyWorld {
       mode: p.mode,
       origin: win.origin,
       gate: this.gateLocal(win.origin),
-      carry: { player: p, time: prev.time, mistakes: prev.mistakes, trip: prev.trip },
+      carry: { player: p, time: prev.time, mistakes: prev.mistakes, trip: prev.trip, carrier: prev.carrier },
       prewarm: SHIFT_PREWARM,
     });
   }

@@ -554,6 +554,14 @@ export const LAW36 = {
       "a) Khi gặp người đi bộ qua đường;",
     ],
   },
+  // ── Thêm cho "Hành trình đến trường" – đi ô tô (28/11/2026) ──
+  D10_K2: {
+    article: "Điều 10",
+    clause: "khoản 2",
+    lines: [
+      "Người lái xe và người được chở trên xe ô tô phải thắt dây đai an toàn tại những chỗ có trang bị dây đai an toàn khi tham gia giao thông đường bộ.",
+    ],
+  },
 } as const satisfies Record<string, LawExcerpt>;
 
 export type LawKey = keyof typeof LAW36;

@@ -1,10 +1,11 @@
-// Nhân vật học sinh: đi bộ hoặc đạp xe. Thuần TypeScript, bước cố định. Va chạm với tòa nhà (đẩy ra ngoài đa giác).
+// Nhân vật học sinh: đi bộ, đạp xe, đi xe đạp điện hoặc ngồi trên xe người khác lái (vị trí do thế giới đặt theo xe). Thuần TypeScript, bước cố định. Va chạm với tòa nhà (đẩy ra ngoài đa giác).
 // Tốc độ, gia tốc, góc lái là THÔNG SỐ TRÒ CHƠI cho cảm giác điều khiển, không phải số đo.
 
 import type { Vec2 } from "@/game/logic/geometry";
 import { angleDiff } from "@/game/logic/geometry";
 
-export type TravelMode = "walk" | "bike";
+/** walk / bike / ebike: học sinh tự điều khiển; ride: ngồi trên xe máy, ô tô, xe buýt (không tự điều khiển). */
+export type TravelMode = "walk" | "bike" | "ebike" | "ride";
 
 export interface PlayerState {
   mode: TravelMode;
@@ -30,6 +31,11 @@ export interface PlayerInput {
 
 export const WALK = { speed: 1.5, run: 3.0, back: 0.8, turnRate: 2.4, accel: 6, radius: 0.32 };
 export const BIKE = { vmax: 5.5, accel: 1.3, brake: 3.8, drag: 0.35, wheelbase: 1.05, maxSteer: 0.55, steerRate: 2.2, radius: 0.55 };
+/**
+ * Xe đạp điện: động cơ trợ lực ngắt khi đạt 25 km/h (Luật 36/2024, Điều 34 khoản 2 điểm b) → tốc độ tối đa 6,9 m/s;
+ * tăng tốc nhanh hơn xe đạp thường (thông số trò chơi).
+ */
+export const EBIKE = { ...BIKE, vmax: 25 / 3.6, accel: 2.1, brake: 4.2, wheelbase: 1.2 };
 
 export function makePlayer(mode: TravelMode, p: Vec2, h: number): PlayerState {
   return { mode, x: p.x, y: p.y, h, v: 0, steer: 0, phase: 0 };
@@ -44,16 +50,20 @@ export function stepPlayer(s: PlayerState, inp: PlayerInput, dt: number): void {
     s.v += Math.sign(dv) * Math.min(Math.abs(dv), WALK.accel * dt);
     s.h -= turn * WALK.turnRate * dt * (Math.abs(s.v) > 0.05 || fwd === 0 ? 1 : 1);
     s.phase += Math.abs(s.v) * dt * 4.2;
+  } else if (s.mode === "ride") {
+    // ngồi trên xe: thế giới đặt vị trí theo xe
+    return;
   } else {
+    const B = s.mode === "ebike" ? EBIKE : BIKE;
     // Xe đạp: đạp tăng tốc, kéo lùi = phanh; góc lái giảm dần khi nhanh để dễ giữ thăng bằng
-    if (fwd > 0) s.v += fwd * BIKE.accel * dt * (1 - s.v / BIKE.vmax);
-    else if (fwd < 0) s.v = Math.max(0, s.v + fwd * BIKE.brake * dt);
-    s.v = Math.max(0, s.v - BIKE.drag * dt * (fwd === 0 ? 1 : 0.3));
-    const maxSteer = BIKE.maxSteer / (1 + s.v * 0.25);
+    if (fwd > 0) s.v += fwd * B.accel * dt * (1 - s.v / B.vmax);
+    else if (fwd < 0) s.v = Math.max(0, s.v + fwd * B.brake * dt);
+    s.v = Math.max(0, s.v - B.drag * dt * (fwd === 0 ? 1 : 0.3));
+    const maxSteer = B.maxSteer / (1 + s.v * 0.25);
     const targetSteer = -turn * maxSteer;
     const ds = targetSteer - s.steer;
-    s.steer += Math.sign(ds) * Math.min(Math.abs(ds), BIKE.steerRate * dt);
-    s.h += (s.v / BIKE.wheelbase) * Math.tan(s.steer) * dt;
+    s.steer += Math.sign(ds) * Math.min(Math.abs(ds), B.steerRate * dt);
+    s.h += (s.v / B.wheelbase) * Math.tan(s.steer) * dt;
     s.phase += s.v * dt * 1.6;
   }
   s.h = angleDiff(s.h, 0);

@@ -61,7 +61,7 @@ describe("Bản đồ 10 km chia ô", () => {
     expect(Math.hypot(world.gate.x, world.gate.y)).toBeLessThan(120);
     // nhà xa tâm → cửa sổ đầu dựng quanh nhà, chưa cần chuyển ngay
     for (const seed of [1, 2, 3]) {
-      const st = await world.startRun("walk", seed);
+      const st = await world.startRun({ kind: "walk" }, seed);
       expect(world.nextOrigin(st.run)).toBeNull();
       expect(st.win.map.where.roadAt(st.run.player)).toBeNull();
     }
@@ -92,7 +92,7 @@ describe("Bản đồ 10 km chia ô", () => {
       ["bike", 22],
       ["walk", 23],
     ] as const) {
-      const { run, win } = await world.startRun(mode, seed);
+      const { run, win } = await world.startRun({ kind: mode }, seed);
       const t = run.trip!;
       const home = t.route.pts[0];
       const crow = Math.hypot(home.x - world.gate.x, home.y - world.gate.y);
