@@ -54,19 +54,19 @@ export function asphaltTexture(): THREE.CanvasTexture {
   return tex(c);
 }
 
-/** Gạch lát vỉa hè 40 cm (mỗi ô ảnh = 2 m): hai tông đỏ cam / kem, mạch vữa sáng. */
+/** Gạch lát vỉa hè 40 cm (mỗi ô ảnh = 2 m): hai tông xám (người dùng chốt 28/11/2026: gạch xám, không cam), mạch vữa. */
 export function pavingTexture(): THREE.CanvasTexture {
   const [c, g] = canvas(256, 256);
   const r = new Rng(5);
   const n = 5;
   const s = 256 / n;
-  g.fillStyle = "#D9CBB4";
+  g.fillStyle = "#9E9E9A";
   g.fillRect(0, 0, 256, 256);
   for (let i = 0; i < n; i++)
     for (let j = 0; j < n; j++) {
       const warm = (i + j) % 2 === 0;
       const k = r.range(-10, 10);
-      g.fillStyle = warm ? `rgb(${196 + k},${128 + k},${98 + k})` : `rgb(${214 + k},${200 + k},${176 + k})`;
+      g.fillStyle = warm ? `rgb(${168 + k},${168 + k},${164 + k})` : `rgb(${188 + k},${188 + k},${184 + k})`;
       g.fillRect(i * s + 2, j * s + 2, s - 4, s - 4);
       // hoa văn chìm trên viên gạch
       g.strokeStyle = "rgba(0,0,0,0.08)";

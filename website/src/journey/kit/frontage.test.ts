@@ -40,8 +40,7 @@ describe("bộ đồ họa phố Việt – phần dữ liệu", () => {
     expect(again.lots.map((l) => [l.x, l.floors, l.shop])).toEqual(kit.lots.map((l) => [l.x, l.floors, l.shop]));
   });
 
-  it("xe máy dựng không nằm dưới lòng đường, cột điện không đứng giữa lòng đường", () => {
-    for (const b of kit.bikes) expect(where.roadAt(b)).toBeNull();
+  it("cột đèn không đứng giữa lòng đường", () => {
     const onRoad = kit.poles.filter((p) => {
       const r = where.roadAt(p);
       return r !== null && r.junction === null;

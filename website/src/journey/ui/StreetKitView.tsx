@@ -1,12 +1,10 @@
 // Vẽ "Bộ đồ họa phố Việt": dãy nhà ống (mặt tiền, cửa sổ, cửa chớp, ban công, mái hiên, biển hiệu, bồn nước, máy lạnh),
 // nhà lớn có cửa sổ, cột đèn chiếu sáng (lưới điện ngầm) hoặc cột điện + dây (lưới điện nổi), cây tán tròn, bó vỉa,
-// xe máy dựng, băng rôn.
+// băng rôn.
 // Mỗi loại chi tiết là MỘT InstancedMesh (vài chục lệnh vẽ cho cả khu phố) – nhẹ cho điện thoại.
 
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { headingToRotY } from "@/game/components/three-utils";
-import { PALETTES } from "@/game/drive/vehicleModels";
 import { offsetPolyline } from "@/game/traffic/network";
 import { Rng } from "@/game/logic/random";
 import { AWNING_COLORS, BIG_COLORS, FACADE_COLORS, FLOOR_H, SHOP_SIGNS, SHUTTER_COLORS, type BigBuilding, type StreetKit } from "../kit/frontage";
@@ -307,22 +305,20 @@ export function StreetKitView({ kit, layout, rn, shadows }: Props) {
       meshes.push(new THREE.LineSegments(g, m));
     }
 
-    // ---- Cây tán tròn nhiều tầng (vài cây phượng / bông giấy đỏ cam) ----
+    // ---- Cây tán tròn nhiều tầng: lá xanh, thân xám ----
     const T = { trunk: new Batch(), crown: new Batch() };
     const GREENS = ["#4E9A3F", "#5DAA45", "#3F8735", "#6BB04A", "#47913C"];
-    const FLOWERS = ["#F26A2E", "#EE5A36", "#F59A2A"];
     layout.trees.forEach((t, i) => {
       const tr = new Rng(1000 + i);
       const s = t.s * 1.15;
       base.makeTranslation(t.x, 0, -t.y);
-      T.trunk.add(place(base, 0, 2.4 * s, 0, 0.34 * s, 4.8 * s, 0.34 * s), col.set("#7A5235"));
-      const flower = tr.next() < 0.12;
+      T.trunk.add(place(base, 0, 2.4 * s, 0, 0.34 * s, 4.8 * s, 0.34 * s), col.set(tr.next() < 0.5 ? "#8C8A84" : "#7D7B76"));
       const nBall = 3 + tr.int(3);
       for (let k = 0; k < nBall; k++) {
         const a = (k / nBall) * Math.PI * 2 + tr.range(0, 1);
         const rr = k === 0 ? 0 : tr.range(0.7, 1.3) * s;
         const sz = (k === 0 ? 1.7 : tr.range(1.0, 1.4)) * s;
-        col.set(flower && tr.next() < 0.7 ? FLOWERS[tr.int(FLOWERS.length)] : GREENS[tr.int(GREENS.length)]);
+        col.set(GREENS[tr.int(GREENS.length)]);
         T.crown.add(place(base, Math.cos(a) * rr, (k === 0 ? 5.6 : tr.range(4.9, 6.1)) * s, Math.sin(a) * rr, sz, sz * 0.85, sz), col);
       }
     });
@@ -346,31 +342,6 @@ export function StreetKitView({ kit, layout, rn, shadows }: Props) {
       }
     }
     push(C.build(box, std({ color: "#C9C2B3" })));
-
-    // ---- Xe máy dựng trên vỉa hè (không người lái): thân sơn, yên, 2 bánh, tay lái, đèn ----
-    const BK = { body: new Batch(), seat: new Batch(), wheel: new Batch(), bar: new Batch(), lamp: new Batch() };
-    const pal = PALETTES.motorbike;
-    const wheelGeo = new THREE.CylinderGeometry(0.29, 0.29, 0.1, 14);
-    wheelGeo.rotateZ(Math.PI / 2);
-    disposables.push(wheelGeo);
-    for (const b of kit.bikes) {
-      // mô hình quay mặt về −Z (đầu xe), trục dọc xe = Z
-      base.makeRotationY(headingToRotY(b.h));
-      base.setPosition(b.x, 0.16, -b.y);
-      col.set(pal[b.color % pal.length]);
-      BK.body.add(place(base, 0, 0.55, 0.05, 0.34, 0.42, 1.25), col);
-      BK.body.add(place(base, 0, 0.82, -0.55, 0.3, 0.5, 0.22), col);
-      BK.seat.add(place(base, 0, 0.84, 0.25, 0.3, 0.1, 0.62));
-      BK.wheel.add(place(base, 0, 0.29, -0.68, 1, 1, 1));
-      BK.wheel.add(place(base, 0, 0.29, 0.66, 1, 1, 1));
-      BK.bar.add(place(base, 0, 1.08, -0.62, 0.62, 0.05, 0.05));
-      BK.lamp.add(place(base, 0, 0.98, -0.7, 0.16, 0.12, 0.06));
-    }
-    push(BK.body.build(box, std({ color: "#FFFFFF", roughness: 0.45 })));
-    push(BK.seat.build(box, std({ color: "#1E1E1E" })));
-    push(BK.wheel.build(wheelGeo, std({ color: "#1A1A1A" })));
-    push(BK.bar.build(box, std({ color: "#3A3A3A", metalness: 0.4 })));
-    push(BK.lamp.build(box, std({ color: "#F2F2F2", emissive: "#FFFFFF", emissiveIntensity: 0.2 })));
 
     // ---- Băng rôn ngang đường ----
     for (const bn of kit.banners) {

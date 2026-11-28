@@ -1,6 +1,6 @@
 // "Bộ đồ họa phố Việt" – phần dữ liệu (thuần TypeScript, có hạt giống): từ đường viền nhà OSM sinh dãy nhà ống mặt
-// phố (mỗi căn 4–5,5 m, 2–6 tầng, màu, cửa hàng, ban công), nhà lớn (văn phòng, trường…), cột điện + dây, đèn đường,
-// xe máy dựng trên vỉa hè, băng rôn. Mọi thông số là GIẢ ĐỊNH để dựng cảnh (OSM không có chiều cao, mặt tiền).
+// phố (mỗi căn 4–5,5 m, 2–6 tầng, màu, cửa hàng, ban công), nhà lớn (văn phòng, trường…), cột đèn chiếu sáng (hoặc cột
+// điện + dây ở bản đồ có lưới điện nổi), băng rôn. Không đặt xe dựng trên vỉa hè (người dùng bỏ 28/11/2026). Mọi thông số là GIẢ ĐỊNH để dựng cảnh (OSM không có chiều cao, mặt tiền).
 
 import type { Vec2 } from "@/game/logic/geometry";
 import { Rng } from "@/game/logic/random";
@@ -58,13 +58,6 @@ export interface Wire {
   sag: number;
 }
 
-export interface ParkedBike {
-  x: number;
-  y: number;
-  h: number;
-  color: number;
-}
-
 export interface Banner {
   a: Vec2;
   b: Vec2;
@@ -84,7 +77,6 @@ export interface StreetKit {
   /** Cột đèn chiếu sáng (underground) hoặc cột điện (overhead). Vị trí là ƯỚC LƯỢNG ~30 m một cột – OSM gần như không ghi. */
   poles: Pole[];
   wires: Wire[];
-  bikes: ParkedBike[];
   banners: Banner[];
 }
 
@@ -124,7 +116,7 @@ export interface KitOptions {
 export function buildStreetKit(data: OsmData, rn: RoadNet, opts: KitOptions = {}): StreetKit {
   const rng = new Rng(opts.seed ?? 11);
   const power = opts.power ?? "underground";
-  const kit: StreetKit = { lots: [], backs: [], bigs: [], power, poles: [], wires: [], bikes: [], banners: [] };
+  const kit: StreetKit = { lots: [], backs: [], bigs: [], power, poles: [], wires: [], banners: [] };
   const roads = [
     ...rn.edges.map((e) => ({ pts: e.pts, half: Math.max(e.left, e.right), main: true })),
     ...rn.alleys.map((a) => ({ pts: a.pts, half: a.width / 2, main: false })),
@@ -278,22 +270,6 @@ export function buildStreetKit(data: OsmData, rn: RoadNet, opts: KitOptions = {}
       }
     }
     if (best) kit.wires.push({ a: { x: p.x, y: p.y, z: 6.6 }, b: { x: best.x, y: best.y, z: 6.9 }, sag: rng.range(0.5, 1.2) });
-  }
-
-  // Xe máy dựng trên vỉa hè trước cửa hàng (song song mặt tiền, cách tường 1,2–2 m)
-  for (const lot of kit.lots) {
-    if (lot.shop < 0 || rng.next() < 0.35) continue;
-    const n = 1 + rng.int(3);
-    const tx = -Math.sin(lot.n);
-    const ty = Math.cos(lot.n);
-    for (let k = 0; k < n; k++) {
-      const along = (k - (n - 1) / 2) * 0.85;
-      const out = rng.range(1.2, 2.0);
-      const bp = { x: lot.x + Math.cos(lot.n) * out + tx * along, y: lot.y + Math.sin(lot.n) * out + ty * along };
-      // nhà sát mép đường (không có vỉa hè trong dữ liệu): không dựng xe xuống lòng đường
-      if (nearRoad(bp).d < 0.4 || onRoadway(bp)) continue;
-      kit.bikes.push({ ...bp, h: lot.n + Math.PI / 2 + rng.range(-0.15, 0.15), color: rng.int(1 << 12) });
-    }
   }
 
   // Băng rôn ngang đường gần trường (khẩu hiệu tuyên truyền an toàn giao thông)
