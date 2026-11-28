@@ -56,6 +56,8 @@ const SETBACK = 3.5;
 const CLUSTER_R = 12;
 /** Đoạn đường còn lại tối thiểu giữa hai nút giao (m): ngắn hơn thì gộp hai nút – tránh xe xếp hàng tràn ngược vào nút trước gây kẹt chéo. */
 const MIN_EDGE = 24;
+/** Nửa cạnh tối đa của một cụm nút giao sau khi gộp (m) – chặn gộp dây chuyền ở khu nhiều hẻm (cả khu thành một nút). */
+const MAX_CLUSTER_HALF = 30;
 const TURN_SPEED_A = 1.8;
 
 export const SIGNAL_TIMING = { green: 20, yellow: 3, allRed: 2 };
@@ -345,6 +347,13 @@ export function buildRoadNet(data: OsmData, opts: BuildOptions): RoadNet {
   };
 
   let clusters = new Map<number, { members: number[]; center: Vec2; half: number }>();
+  /** Nửa cạnh (theo các đỉnh) nếu gộp hai cụm. */
+  const mergedHalf = (a: { members: number[] }, b: { members: number[] }): number => {
+    if (a === b) return 0;
+    const m = [...a.members, ...b.members].map((v) => pos.get(v)!);
+    const c = { x: m.reduce((t, p) => t + p.x, 0) / m.length, y: m.reduce((t, p) => t + p.y, 0) / m.length };
+    return Math.max(...m.map((p) => cheb(p, c)));
+  };
   const trims = new Map<Raw, [number, number]>();
   const dropped = new Set<Raw>();
   for (let iter = 0; iter < 16; iter++) {
@@ -381,9 +390,12 @@ export function buildRoadNet(data: OsmData, opts: BuildOptions): RoadNet {
       const ta = ca !== null ? trimFrom(e.pts, clusters.get(ca)!.center, clusters.get(ca)!.half, hw) : 0;
       const tb = cb !== null ? trimFrom([...e.pts].reverse(), clusters.get(cb)!.center, clusters.get(cb)!.half, hw) : 0;
       if (L - ta - tb < MIN_EDGE) {
-        if (ca !== null && cb !== null) {
+        if (ca !== null && cb !== null && mergedHalf(clusters.get(ca)!, clusters.get(cb)!) <= MAX_CLUSTER_HALF) {
           union(ca, cb);
           changed = true;
+        } else if (ca !== null && cb !== null && (classInfo(e.highway)?.rank ?? 0) > 2 && L - ta - tb >= 6) {
+          // đường lớn giữa hai cụm đã to: giữ đoạn ngắn thay vì gộp cả khu
+          trims.set(e, [ta, tb]);
         } else dropped.add(e);
         continue;
       }

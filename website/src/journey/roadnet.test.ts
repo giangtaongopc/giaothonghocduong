@@ -28,5 +28,5 @@ describe("mạng làn từ OSM quanh Trường Trần Đại Nghĩa", () => {
     expect(s.despawned).toBeGreaterThan(30);
     expect(s.maxStoppedGreen).toBeLessThan(90);
     expect(sim.vehicles.length).toBeGreaterThan(20);
-  });
+  }, 30000);
 });

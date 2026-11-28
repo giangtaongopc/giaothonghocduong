@@ -41,10 +41,14 @@ export interface JourneyMap {
   stopsByLane: Map<string, BusStop[]>;
 }
 
-export function buildJourneyMap(data: OsmData): JourneyMap {
-  const rn = buildRoadNet(data, { radius: NET_RADIUS });
+/**
+ * Dựng phần cố định của một cửa sổ bản đồ (toạ độ cục bộ, gốc = tâm cửa sổ).
+ * gateHint: cổng trường đã biết (toạ độ cục bộ của cửa sổ này) – giữ cổng đúng một chỗ khi cửa sổ dời đi.
+ */
+export function buildJourneyMap(data: OsmData, netRadius = NET_RADIUS, gateHint?: Vec2): JourneyMap {
+  const rn = buildRoadNet(data, { radius: netRadius });
   const net = buildNetwork(rn.config);
-  const walk = buildWalkNet(data, rn, NET_RADIUS + 40);
+  const walk = buildWalkNet(data, rn, netRadius + 40);
   const where = buildWhereIndex(rn, walk);
   const buildings = data.buildings.filter((b) => b.pts.length >= 3).map((b) => b.pts.map((p) => ({ x: p[0], y: p[1] })));
   const colliders = buildColliders(buildings);
@@ -74,7 +78,7 @@ export function buildJourneyMap(data: OsmData): JourneyMap {
     const cy = front.reduce((t, x) => t + x.p.y, 0) / Math.max(1, front.length);
     let best = front[0] ?? samples[0];
     for (const x of front) if (Math.hypot(x.p.x - cx, x.p.y - cy) < Math.hypot(best.p.x - cx, best.p.y - cy)) best = x;
-    school = { name: area.name ?? data.name, polygon: poly, gate: best.p, gateHeading: best.h };
+    school = { name: area.name ?? data.name, polygon: poly, gate: gateHint ?? best.p, gateHeading: best.h };
   }
   const busStops = buildBusStops(data, net, (p) => where.roadAt(p) !== null);
   const stopsByLane = new Map<string, BusStop[]>();
@@ -93,7 +97,18 @@ export interface RunOptions {
   /** Số xe nền duy trì. */
   traffic?: number;
   peds?: number;
+  /** Toạ độ (so với trường) của tâm cửa sổ bản đồ này – mọi toạ độ trong lượt là cục bộ quanh tâm đó. */
+  origin?: Vec2;
+  /** Cổng trường theo toạ độ cục bộ (null: ngoài cửa sổ); mặc định lấy từ bản đồ. */
+  gate?: Vec2 | null;
+  /** Đi tiếp từ cửa sổ trước: vị trí người chơi (đã đổi sang toạ độ cục bộ), đồng hồ, sổ lỗi. */
+  carry?: { player: PlayerState; time: number; mistakes: MistakeEvent[] };
+  /** Số giây cho xe / người chạy sẵn trước khi vào chơi (mặc định 40). */
+  prewarm?: number;
 }
+
+/** Xe đứng yên lâu hơn mức này (s) ở xa học sinh thì gỡ khỏi đường (tránh kẹt cứng ở nút giao dày). */
+const STUCK_REMOVE = 40;
 
 interface Obstacle {
   x: number;
@@ -110,6 +125,9 @@ export class JourneyRun {
   readonly player: PlayerState;
   readonly seed: number;
   readonly start: Vec2;
+  /** Tâm cửa sổ (toạ độ so với trường). */
+  readonly origin: Vec2;
+  private readonly gateLocal: Vec2 | null;
   readonly mistakes: MistakeEvent[] = [];
   onMistake: ((m: MistakeEvent) => void) | null = null;
   /** Thời gian lượt chơi (s, thời gian trong game). */
@@ -132,6 +150,8 @@ export class JourneyRun {
   private readonly dwell = new Map<number, { stop: number; until: number }>();
   /** Trạm xe buýt vừa đón xong (không dừng lại lần nữa). */
   private readonly served = new Map<number, number>();
+  /** Số giây xe đã đứng yên (đếm mỗi giây). */
+  private readonly still = new Map<number, number>();
 
   constructor(map: JourneyMap, opts: RunOptions) {
     this.map = map;
@@ -145,19 +165,27 @@ export class JourneyRun {
     for (const j of this.sim.junctions) this.jstate.set(j.g.id, j);
     this.sim.obstacleGap = (v) => this.obstacleGap(v);
     this.peds = new PedSim(map.walk, opts.seed ^ 0x51ed27, opts.peds ?? 26);
-    const gate = map.school?.gate ?? { x: 0, y: 0 };
-    const start = pickStart(map, opts.mode, gate, rng);
-    this.start = { x: start.x, y: start.y };
-    this.player = makePlayer(opts.mode, start, start.h);
+    this.origin = opts.origin ?? { x: 0, y: 0 };
+    this.gateLocal = opts.gate !== undefined ? opts.gate : (map.school?.gate ?? null);
+    if (opts.carry) {
+      this.player = opts.carry.player;
+      this.start = { x: this.player.x, y: this.player.y };
+      this.time = opts.carry.time;
+      this.mistakes = opts.carry.mistakes;
+    } else {
+      const start = pickStart(map, opts.mode, this.gateLocal ?? { x: 0, y: 0 }, rng);
+      this.start = { x: start.x, y: start.y };
+      this.player = makePlayer(opts.mode, start, start.h);
+    }
     // Đường có sẵn xe và người khi bắt đầu
-    for (let i = 0; i < 40 * 60; i++) {
+    for (let i = 0; i < (opts.prewarm ?? 40) * 60; i++) {
       this.sim.step();
       if (i % 2 === 0) this.peds.step(DT * 2, this.canCross);
     }
   }
 
   get gate(): Vec2 | null {
-    return this.map.school?.gate ?? null;
+    return this.gateLocal;
   }
 
   /** Tiến theo thời gian thật của khung hình. */
@@ -193,7 +221,22 @@ export class JourneyRun {
     for (const [id, t] of this.contact) if (this.time > t) this.contact.delete(id);
     this.detect(onRoadNow);
     if (this.sim.tick % 30 === 0) this.direct();
+    if (this.sim.tick % 60 === 0) this.clearStuck();
     if (!this.arrived && this.gate && dist(p, this.gate) < ARRIVE_RADIUS) this.arrived = true;
+  }
+
+  /** Gỡ xe kẹt cứng lâu ở xa học sinh (học sinh không thấy) – mạng làn suy từ OSM đôi khi có nút giao quá sát nhau. */
+  private clearStuck(): void {
+    const p = this.player;
+    for (const v of [...this.sim.vehicles]) {
+      const t = v.v < 0.1 && !this.isDwelling(v) ? (this.still.get(v.id) ?? 0) + 1 : 0;
+      this.still.set(v.id, t);
+      if (t > STUCK_REMOVE && Math.hypot(v.pose.x - p.x, v.pose.y - p.y) > 60) {
+        this.sim.removeVehicle(v);
+        this.still.delete(v.id);
+      }
+    }
+    if (this.still.size > 400) for (const id of [...this.still.keys()]) if (!this.sim.vehicles.some((v) => v.id === id)) this.still.delete(id);
   }
 
   // ---- Đạo diễn tình huống: học sinh ở gần nút giao → xe lớn đang tới nút đó rẽ phải (tình huống vùng mù tự sinh) ----
@@ -359,7 +402,7 @@ export class JourneyRun {
     const key = `${code}:${vehicle ?? ""}`;
     if ((this.cooldown.get(key) ?? -Infinity) > this.time) return;
     this.cooldown.set(key, this.time + (code === "vung-mu-xe-lon" ? 8 : 4));
-    const m: MistakeEvent = { code, t: this.time, x: this.player.x, y: this.player.y, vehicle, vehicleType: v?.type };
+    const m: MistakeEvent = { code, t: this.time, x: this.player.x + this.origin.x, y: this.player.y + this.origin.y, vehicle, vehicleType: v?.type };
     this.mistakes.push(m);
     this.slow = SLOW_SECONDS;
     this.onMistake?.(m);

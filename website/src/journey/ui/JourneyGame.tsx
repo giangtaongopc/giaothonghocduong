@@ -10,12 +10,11 @@ import { LawQuote } from "@/components/LawQuote";
 import type { LawKey } from "@/content/law36";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { hasWebGL } from "@/lib/webgl";
-import { buildStreetKit, type StreetKit } from "../kit/frontage";
-import { buildLayout, type MapLayout } from "../layout";
 import { MISTAKES, type MistakeEvent } from "../mistakes";
-import { OSM_ATTRIBUTION, type OsmData } from "../osm";
+import { OSM_ATTRIBUTION } from "../osm";
 import type { PlayerInput, TravelMode } from "../player";
-import { buildJourneyMap, JourneyRun, type JourneyMap } from "../world";
+import { JourneyWorld, type MapWindow } from "../session";
+import { JourneyRun } from "../world";
 import { dist } from "../geom";
 import { JourneyScene, type CameraView } from "./JourneyScene";
 import { Joystick } from "./Joystick";
@@ -43,9 +42,11 @@ function clock(t: number): string {
 
 export default function JourneyGame() {
   const [phase, setPhase] = useState<Phase>("loading");
-  const [map, setMap] = useState<JourneyMap | null>(null);
-  const [layout, setLayout] = useState<MapLayout | null>(null);
-  const [kit, setKit] = useState<StreetKit | null>(null);
+  const [world, setWorld] = useState<JourneyWorld | null>(null);
+  // cửa sổ bản đồ đang chơi (bản đồ 10 km chỉ dựng quanh học sinh) và cửa sổ quanh trường (để bắt đầu lượt mới)
+  const [win, setWin] = useState<MapWindow | null>(null);
+  const home = useRef<MapWindow | null>(null);
+  const [shifting, setShifting] = useState(false);
   const [run, setRun] = useState<JourneyRun | null>(null);
   const [view, setView] = useState<CameraView>("third");
   const [toast, setToast] = useState<MistakeEvent | null>(null);
@@ -58,20 +59,15 @@ export default function JourneyGame() {
   const highlight = useRef<{ vehicle: number; until: number } | null>(null);
   const touch = useMemo(() => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches, []);
 
-  // Tải dữ liệu bản đồ (tệp tĩnh – © OpenStreetMap contributors)
+  // Tải chỉ mục bản đồ chia ô + dựng cửa sổ quanh trường (tệp tĩnh – © OpenStreetMap contributors)
   useEffect(() => {
     let alive = true;
-    fetch("/journey/tdn-core.json")
-      .then((r) => {
-        if (!r.ok) throw new Error(String(r.status));
-        return r.json() as Promise<OsmData>;
-      })
-      .then((data) => {
+    JourneyWorld.open("/journey/tdn")
+      .then(({ world, first }) => {
         if (!alive) return;
-        const m = buildJourneyMap(data);
-        setMap(m);
-        setLayout(buildLayout(data, m.rn, m.walk));
-        setKit(buildStreetKit(data, m.rn));
+        setWorld(world);
+        home.current = first;
+        setWin(first);
         setPhase("choose");
       })
       .catch(() => alive && setPhase("error"));
@@ -80,38 +76,80 @@ export default function JourneyGame() {
     };
   }, []);
 
+  const attach = useCallback((r: JourneyRun) => {
+    r.onMistake = (m) => {
+      setToast(m);
+      if (m.code === "vung-mu-xe-lon" && m.vehicle !== undefined) highlight.current = { vehicle: m.vehicle, until: performance.now() / 1000 + 4 };
+    };
+    // Bản dev: cho script chụp ảnh đặt nhân vật vào chỗ cần xem
+    if (import.meta.env.DEV) (window as unknown as { __journeyRun?: JourneyRun }).__journeyRun = r;
+  }, []);
+
   const start = useCallback(
     (mode: TravelMode) => {
-      if (!map) return;
+      const w0 = home.current;
+      if (!world || !w0) return;
       setPhase("loading");
       // nhường một khung hình để màn "Đang chuẩn bị" kịp hiện (dựng xe chạy sẵn mất ~1 s)
       setTimeout(() => {
-        const r = new JourneyRun(map, { seed: newSeed(), mode });
-        r.onMistake = (m) => {
-          setToast(m);
-          if (m.code === "vung-mu-xe-lon" && m.vehicle !== undefined) highlight.current = { vehicle: m.vehicle, until: performance.now() / 1000 + 4 };
-        };
-        input.current = { fwd: 0, turn: 0 };
-        // Bản dev: cho script chụp ảnh đặt nhân vật vào chỗ cần xem
-        if (import.meta.env.DEV) (window as unknown as { __journeyRun?: JourneyRun }).__journeyRun = r;
-        setRun(r);
-        setShowLog(false);
-        setToast(null);
-        setPhase("play");
+        world
+          .startRun(w0, mode, newSeed())
+          .then(({ run: r, win: w }) => {
+            attach(r);
+            input.current = { fwd: 0, turn: 0 };
+            setWin(w);
+            setRun(r);
+            setShowLog(false);
+            setToast(null);
+            setPhase("play");
+          })
+          .catch(() => setPhase("error"));
       }, 30);
     },
-    [map],
+    [world, attach],
   );
 
-  // Giao diện cập nhật 4 lần / giây (cảnh 3D tự đọc mô phỏng mỗi khung hình)
+  // Giao diện cập nhật 4 lần / giây (cảnh 3D tự đọc mô phỏng mỗi khung hình); đi xa tâm cửa sổ → dựng cửa sổ mới phía trước
+  const mounted = useRef(true);
   useEffect(() => {
-    if (phase !== "play" || !run) return;
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (phase !== "play" || !run || !world) return;
+    let alive = true;
+    let busy = false;
     const id = setInterval(() => {
       setTick((x) => x + 1);
-      if (run.arrived) setPhase("done");
+      if (busy) return;
+      if (run.arrived) {
+        setPhase("done");
+        return;
+      }
+      world.prefetch(run);
+      const o = world.nextOrigin(run);
+      if (!o) return;
+      busy = true;
+      setShifting(true);
+      world
+        .buildWindow(o)
+        .then((w) => {
+          if (!alive) return;
+          const r = world.continueRun(run, w);
+          attach(r);
+          setWin(w);
+          setRun(r);
+        })
+        .catch(() => mounted.current && setPhase("error"))
+        .finally(() => mounted.current && setShifting(false));
     }, 250);
-    return () => clearInterval(id);
-  }, [phase, run]);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [phase, run, world, attach]);
 
   useEffect(() => {
     if (!toast) return;
@@ -157,7 +195,7 @@ export default function JourneyGame() {
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-[#BFD7EA] text-ink">
-      {run && layout && kit && webgl && (phase === "play" || phase === "done") && (
+      {run && win && webgl && (phase === "play" || phase === "done") && (
         <SafeCanvas
           label="Đường phố quanh trường – học sinh đang đi học"
           fallback={<NoWebGL />}
@@ -167,16 +205,17 @@ export default function JourneyGame() {
           maxDpr={1.5}
         >
           <JourneyScene
+            key={`${win.origin.x},${win.origin.y}`}
             run={run}
-            layout={layout}
-            kit={kit}
+            layout={win.layout}
+            kit={win.kit}
             shadows={!touch && !low}
             low={low}
             onSlow={goLow}
             view={view}
             input={input}
             highlight={highlight}
-            paused={phase !== "play" || showLog}
+            paused={phase !== "play" || showLog || shifting}
           />
         </SafeCanvas>
       )}
@@ -253,6 +292,15 @@ export default function JourneyGame() {
         </>
       )}
 
+      {phase === "play" && shifting && (
+        <div
+          role="status"
+          className="pointer-events-none absolute inset-x-0 top-1/3 mx-auto w-fit rounded-full bg-ink/85 px-4 py-2 text-sm font-bold text-white shadow-lg"
+        >
+          Đang tải đoạn đường phía trước…
+        </div>
+      )}
+
       {phase === "loading" && (
         <Center>
           <p className="text-lg font-extrabold">Đang chuẩn bị đường phố…</p>
@@ -267,13 +315,13 @@ export default function JourneyGame() {
       )}
       {!webgl && phase !== "loading" && <NoWebGL />}
 
-      {phase === "choose" && map && (
+      {phase === "choose" && world && (
         <Center wide>
           <p className="text-sm font-bold uppercase tracking-wide text-muted">My journey to school</p>
           <h1 className="text-2xl font-extrabold md:text-3xl">Hành trình đến trường</h1>
           <p className="mt-2 text-[15px]">
-            Sáng nay em tự đến <b>{map.school?.name ?? "trường"}</b> trên đường phố thật của phường Sài Gòn. Mỗi lần chơi, nhà em ở một chỗ khác và xe cộ cũng
-            khác. Đến cổng trường <b>an toàn</b> và <b>trước 7:00</b>.
+            Sáng nay em tự đến <b>{world.schoolName}</b> trên đường phố thật của phường Sài Gòn. Mỗi lần chơi, nhà em ở một chỗ khác và xe cộ cũng khác. Đến
+            cổng trường <b>an toàn</b> và <b>trước 7:00</b>.
           </p>
           <p className="mt-2 text-sm text-muted">
             Đi sai (vào vùng mù xe lớn, qua đường sai chỗ…) sẽ có cảnh báo ngay; các lỗi được ghi vào <b>Sổ lỗi</b> để em xem lại khi muốn.
@@ -293,9 +341,9 @@ export default function JourneyGame() {
             />
           </div>
           <p className="mt-4 text-xs text-muted">
-            Bản thử: khoảng 300 m quanh trường. Đường, ngã tư, đèn tín hiệu, vạch qua đường, vị trí các tòa nhà và trạm xe buýt (tên, mái che) lấy từ dữ liệu{" "}
-            {OSM_ATTRIBUTION}. Chiều cao, mặt tiền, cửa hàng, cây, cột đèn chiếu sáng, số làn đường và biển trạm xe buýt (chưa theo mẫu QCVN 41:2024) là cảnh
-            minh họa.
+            Bản thử: bản đồ thật bán kính 10 km quanh trường, đường phía trước được tải dần khi em đi. Đường, ngã tư, đèn tín hiệu, vạch qua đường, vị trí các
+            tòa nhà và trạm xe buýt (tên, mái che) lấy từ dữ liệu {OSM_ATTRIBUTION}. Chiều cao, mặt tiền, cửa hàng, cây, cột đèn chiếu sáng, số làn đường và
+            biển trạm xe buýt (chưa theo mẫu QCVN 41:2024) là cảnh minh họa.
           </p>
         </Center>
       )}
