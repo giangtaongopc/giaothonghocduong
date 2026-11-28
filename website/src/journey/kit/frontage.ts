@@ -76,6 +76,12 @@ export interface StreetKit {
   /** Khối nhà phía sau dãy mặt tiền (đường viền OSM, thấp hơn mặt tiền). */
   backs: BigBuilding[];
   bigs: BigBuilding[];
+  /**
+   * "underground": lưới điện đã ngầm hoá (trung tâm thành phố, vd. Quận 1) – chỉ có cột đèn chiếu sáng đứng riêng, không dây;
+   * "overhead": cột điện + dây điện nổi (bản đồ nông thôn / miền núi, hoặc nơi OSM có ghi đường dây).
+   */
+  power: "underground" | "overhead";
+  /** Cột đèn chiếu sáng (underground) hoặc cột điện (overhead). Vị trí là ƯỚC LƯỢNG ~30 m một cột – OSM gần như không ghi. */
   poles: Pole[];
   wires: Wire[];
   bikes: ParkedBike[];
@@ -109,9 +115,16 @@ function area(poly: readonly Vec2[]): number {
   return s / 2;
 }
 
-export function buildStreetKit(data: OsmData, rn: RoadNet, seed = 11): StreetKit {
-  const rng = new Rng(seed);
-  const kit: StreetKit = { lots: [], backs: [], bigs: [], poles: [], wires: [], bikes: [], banners: [] };
+export interface KitOptions {
+  seed?: number;
+  /** Mặc định "underground" (bản đồ thành phố trung tâm – OSM không có cột / đường dây điện nổi quanh trường). */
+  power?: "underground" | "overhead";
+}
+
+export function buildStreetKit(data: OsmData, rn: RoadNet, opts: KitOptions = {}): StreetKit {
+  const rng = new Rng(opts.seed ?? 11);
+  const power = opts.power ?? "underground";
+  const kit: StreetKit = { lots: [], backs: [], bigs: [], power, poles: [], wires: [], bikes: [], banners: [] };
   const roads = [
     ...rn.edges.map((e) => ({ pts: e.pts, half: Math.max(e.left, e.right), main: true })),
     ...rn.alleys.map((a) => ({ pts: a.pts, half: a.width / 2, main: false })),
@@ -216,7 +229,8 @@ export function buildStreetKit(data: OsmData, rn: RoadNet, seed = 11): StreetKit
     });
   }
 
-  // Cột điện dọc vỉa hè hai bên đường (cách bó vỉa 0,6 m), dây điện võng giữa các cột, đèn đường cách cột
+  // Cột dọc vỉa hè hai bên đường (cách bó vỉa 0,6 m): lưới điện ngầm → cột đèn chiếu sáng, không dây;
+  // lưới điện nổi → cột điện, dây võng giữa các cột, đèn cách cột
   for (const e of rn.edges) {
     const L = polylineLength(e.pts);
     if (L < 20) continue;
@@ -231,9 +245,14 @@ export function buildStreetKit(data: OsmData, rn: RoadNet, seed = 11): StreetKit
         const pp = { x: a.p.x + rx * off, y: a.p.y + ry * off };
         // không trồng cột xuống lòng đường của đường khác / mặt nút giao (chỗ hai đường gặp nhau)
         if (onRoadway(pp)) continue;
-        const pole: Pole = { x: a.p.x + rx * off, y: a.p.y + ry * off, toRoad: Math.atan2(-ry * side, -rx * side), lamp: kit.poles.length % 2 === 0 };
+        const pole: Pole = {
+          x: a.p.x + rx * off,
+          y: a.p.y + ry * off,
+          toRoad: Math.atan2(-ry * side, -rx * side),
+          lamp: power === "underground" || kit.poles.length % 2 === 0,
+        };
         kit.poles.push(pole);
-        if (prev) {
+        if (prev && power === "overhead") {
           const nW = 3 + rng.int(4);
           for (let k = 0; k < nW; k++) {
             const z0 = 6.2 + k * 0.32 + rng.range(-0.1, 0.1);
@@ -246,7 +265,7 @@ export function buildStreetKit(data: OsmData, rn: RoadNet, seed = 11): StreetKit
     }
   }
   // Dây vắt ngang đường giữa các cột hai bên (chằng chịt kiểu phố Việt)
-  for (let i = 0; i < kit.poles.length; i++) {
+  for (let i = 0; i < kit.poles.length && power === "overhead"; i++) {
     if (rng.next() > 0.18) continue;
     const p = kit.poles[i];
     let best: Pole | null = null;

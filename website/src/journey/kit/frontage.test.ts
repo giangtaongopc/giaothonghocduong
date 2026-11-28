@@ -12,11 +12,22 @@ const where = buildWhereIndex(rn, buildWalkNet(data, rn, 370));
 describe("bộ đồ họa phố Việt – phần dữ liệu", () => {
   const kit = buildStreetKit(data, rn);
 
-  it("sinh dãy nhà ống mặt phố, cửa hàng, cột điện, dây điện", () => {
+  it("sinh dãy nhà ống mặt phố, cửa hàng, cột đèn chiếu sáng", () => {
     expect(kit.lots.length).toBeGreaterThan(300);
     expect(kit.lots.filter((l) => l.shop >= 0).length).toBeGreaterThan(50);
     expect(kit.poles.length).toBeGreaterThan(100);
-    expect(kit.wires.length).toBeGreaterThan(kit.poles.length);
+  });
+
+  it("thành phố trung tâm: lưới điện ngầm – không có dây điện nổi (OSM không ghi cột / đường dây điện quanh trường)", () => {
+    expect(kit.power).toBe("underground");
+    expect(kit.wires.length).toBe(0);
+    expect(kit.poles.every((p) => p.lamp)).toBe(true);
+    // bản đồ nông thôn / miền núi bật lưới điện nổi
+    const rural = buildStreetKit(data, rn, { power: "overhead" });
+    expect(rural.wires.length).toBeGreaterThan(rural.poles.length);
+  });
+
+  it("kích thước căn nhà hợp lý", () => {
     for (const l of kit.lots) {
       expect(l.width).toBeGreaterThan(2.5);
       expect(l.width).toBeLessThan(7);

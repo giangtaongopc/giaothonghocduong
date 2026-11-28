@@ -288,7 +288,8 @@ export default function JourneyGame() {
             />
           </div>
           <p className="mt-4 text-xs text-muted">
-            Bản thử GĐ1: khoảng 300 m quanh trường. Dữ liệu đường {OSM_ATTRIBUTION}; chiều cao nhà, số làn đường là giả định để dựng cảnh.
+            Bản thử: khoảng 300 m quanh trường. Đường, ngã tư, đèn tín hiệu, vạch qua đường và vị trí các tòa nhà lấy từ dữ liệu {OSM_ATTRIBUTION}. Chiều cao,
+            mặt tiền, cửa hàng, cây, cột đèn chiếu sáng, xe dựng và số làn đường là cảnh minh họa (dữ liệu không có).
           </p>
         </Center>
       )}

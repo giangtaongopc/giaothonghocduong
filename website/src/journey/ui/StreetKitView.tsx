@@ -1,5 +1,6 @@
 // Vẽ "Bộ đồ họa phố Việt": dãy nhà ống (mặt tiền, cửa sổ, cửa chớp, ban công, mái hiên, biển hiệu, bồn nước, máy lạnh),
-// nhà lớn có cửa sổ, cột điện + dây điện chằng chịt + đèn đường, cây tán tròn, bó vỉa, xe máy dựng, băng rôn.
+// nhà lớn có cửa sổ, cột đèn chiếu sáng (lưới điện ngầm) hoặc cột điện + dây (lưới điện nổi), cây tán tròn, bó vỉa,
+// xe máy dựng, băng rôn.
 // Mỗi loại chi tiết là MỘT InstancedMesh (vài chục lệnh vẽ cho cả khu phố) – nhẹ cho điện thoại.
 
 import { useEffect, useMemo } from "react";
@@ -250,20 +251,29 @@ export function StreetKitView({ kit, layout, rn, shadows }: Props) {
       meshes.push(m);
     }
 
-    // ---- Cột điện, xà, đèn đường, cuộn cáp ----
+    // ---- Cột: lưới điện ngầm → cột đèn chiếu sáng bằng thép (không xà, không dây); lưới điện nổi → cột điện bê tông,
+    //      xà, cuộn cáp, đèn cách cột ----
     const P = { pole: new Batch(), arm: new Batch(), lampArm: new Batch(), lamp: new Batch(), coil: new Batch() };
+    const overhead = kit.power === "overhead";
     for (const p of kit.poles) {
       lotBase(p.x, p.y, p.toRoad, base);
-      P.pole.add(place(base, 0, 4.25, 0, 1, 8.5, 1));
-      P.arm.add(place(base, 0, 6.9, 0, 1.6, 0.12, 0.12));
-      P.arm.add(place(base, 0, 6.3, 0, 1.2, 0.1, 0.1));
-      if (p.lamp) {
-        P.lampArm.add(place(base, 0, 7.4, 1.1, 0.07, 0.07, 2.2));
-        P.lamp.add(place(base, 0, 7.32, 2.2, 0.32, 0.12, 0.55));
+      if (overhead) {
+        P.pole.add(place(base, 0, 4.25, 0, 1, 8.5, 1));
+        P.arm.add(place(base, 0, 6.9, 0, 1.6, 0.12, 0.12));
+        P.arm.add(place(base, 0, 6.3, 0, 1.2, 0.1, 0.1));
+        if (r.next() < 0.55) P.coil.add(place(base, 0.05, 5.6, 0.25, 0.55, 0.55, 0.55));
+        if (p.lamp) {
+          P.lampArm.add(place(base, 0, 7.4, 1.1, 0.07, 0.07, 2.2));
+          P.lamp.add(place(base, 0, 7.32, 2.2, 0.32, 0.12, 0.55));
+        }
+      } else {
+        // cột đèn thép thon: thân 8 m, cần vươn ra lòng đường 1,8 m
+        P.pole.add(place(base, 0, 4.0, 0, 0.62, 8.0, 0.62));
+        P.lampArm.add(place(base, 0, 7.95, 0.9, 0.07, 0.07, 1.8));
+        P.lamp.add(place(base, 0, 7.88, 1.85, 0.3, 0.12, 0.62));
       }
-      if (r.next() < 0.55) P.coil.add(place(base, 0.05, 5.6, 0.25, 0.55, 0.55, 0.55));
     }
-    push(P.pole.build(pole, std({ color: "#A7A49C" }), shadows));
+    push(P.pole.build(pole, std(overhead ? { color: "#A7A49C" } : { color: "#5E6B66", metalness: 0.35, roughness: 0.55 }), shadows));
     push(P.arm.build(box, std({ color: "#6E6A62" })));
     push(P.lampArm.build(box, std({ color: "#5C6066", metalness: 0.4 })));
     push(P.lamp.build(box, std({ color: "#F5F1E0", emissive: "#FFF4C2", emissiveIntensity: 0.25 })));
