@@ -6,7 +6,7 @@ import { offsetPolyline } from "@/game/traffic/network";
 import { Rng } from "@/game/logic/random";
 import { dedupe, polylineLength, pointAt } from "./geom";
 import type { OsmData } from "./osm";
-import { LANE_W, type RoadNet } from "./roadnet";
+import { classInfo, LANE_W, type RoadNet } from "./roadnet";
 import type { WalkNet } from "./walknet";
 
 /** Tam giác phẳng: x0,y0,x1,y1,x2,y2,… */
@@ -131,6 +131,21 @@ export function buildLayout(data: OsmData, rn: RoadNet, walk: WalkNet, seed = 7)
     }
   }
   for (const a of rn.alleys) stripTris(a.pts, a.width / 2, a.width / 2, L.asphalt);
+  // Đường ngoài vòng mạng làn (bản thử chỉ dựng xe trong bán kính rn.radius): vẫn vẽ mặt đường nhựa theo đường OSM để xe
+  // ra / vào bản đồ trên mặt đường, không chạy trên nền gạch. Bề rộng ước lượng theo loại đường.
+  for (const w of data.roads) {
+    const ci = classInfo(w.highway);
+    if (!ci || w.area === "yes" || w.pts.length < 2) continue;
+    const pts = w.pts.map((p) => ({ x: p[0], y: p[1] }));
+    const oneway = w.oneway === "yes" || w.oneway === "-1" || w.junction === "roundabout";
+    const perDir = oneway ? ci.oneWay : ci.twoWay;
+    const half = ((oneway ? 1 : 2) * perDir * LANE_W.car) / 2;
+    for (let i = 1; i < pts.length; i++) {
+      const m = { x: (pts[i - 1].x + pts[i].x) / 2, y: (pts[i - 1].y + pts[i].y) / 2 };
+      if (Math.hypot(m.x, m.y) < rn.radius - 3) continue;
+      stripTris([pts[i - 1], pts[i]], half, half, L.asphalt);
+    }
+  }
   // vỉa hè / lối đi riêng của OSM và vạch người đi bộ
   for (const e of walk.edges) {
     if (!e.crossing) {

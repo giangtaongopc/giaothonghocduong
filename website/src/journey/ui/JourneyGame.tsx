@@ -50,6 +50,9 @@ export default function JourneyGame() {
   const [view, setView] = useState<CameraView>("third");
   const [toast, setToast] = useState<MistakeEvent | null>(null);
   const [showLog, setShowLog] = useState(false);
+  // Đồ họa nhẹ: tự bật khi FPS thấp kéo dài (bóng đổ tắt, tầm vẽ ngắn)
+  const [low, setLow] = useState(false);
+  const goLow = useCallback(() => setLow(true), []);
   const [, setTick] = useState(0);
   const input = useRef<PlayerInput>({ fwd: 0, turn: 0 });
   const highlight = useRef<{ vehicle: number; until: number } | null>(null);
@@ -167,7 +170,9 @@ export default function JourneyGame() {
             run={run}
             layout={layout}
             kit={kit}
-            shadows={!touch}
+            shadows={!touch && !low}
+            low={low}
+            onSlow={goLow}
             view={view}
             input={input}
             highlight={highlight}
@@ -288,8 +293,9 @@ export default function JourneyGame() {
             />
           </div>
           <p className="mt-4 text-xs text-muted">
-            Bản thử: khoảng 300 m quanh trường. Đường, ngã tư, đèn tín hiệu, vạch qua đường và vị trí các tòa nhà lấy từ dữ liệu {OSM_ATTRIBUTION}. Chiều cao,
-            mặt tiền, cửa hàng, cây, cột đèn chiếu sáng, xe dựng và số làn đường là cảnh minh họa (dữ liệu không có).
+            Bản thử: khoảng 300 m quanh trường. Đường, ngã tư, đèn tín hiệu, vạch qua đường, vị trí các tòa nhà và trạm xe buýt (tên, mái che) lấy từ dữ liệu{" "}
+            {OSM_ATTRIBUTION}. Chiều cao, mặt tiền, cửa hàng, cây, cột đèn chiếu sáng, số làn đường và biển trạm xe buýt (chưa theo mẫu QCVN 41:2024) là cảnh
+            minh họa.
           </p>
         </Center>
       )}

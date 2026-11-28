@@ -59,6 +59,9 @@ export interface OsmNode {
   name?: string;
   /** Cửa ra vào (entrance=yes/main/service…). */
   entrance?: string;
+  /** Trạm xe buýt: có mái che / ghế ngồi (shelter=yes, bench=yes). */
+  shelter?: string;
+  bench?: string;
 }
 
 export interface OsmData {

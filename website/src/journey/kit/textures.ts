@@ -263,3 +263,36 @@ export function stripeTexture(a: string, b: string): THREE.CanvasTexture {
   }
   return tex(c);
 }
+
+/** Biển trạm xe buýt (MINH HỌA – chưa theo mẫu QCVN 41:2024): nền xanh, hình xe buýt, chữ "TRẠM XE BUÝT" + tên trạm theo OSM. */
+export function busStopSignTexture(name: string): THREE.CanvasTexture {
+  const [c, g] = canvas(512, 256);
+  g.fillStyle = "#1F5FAD";
+  g.fillRect(0, 0, 512, 256);
+  g.strokeStyle = "#FFFFFF";
+  g.lineWidth = 8;
+  g.strokeRect(8, 8, 496, 240);
+  // hình xe buýt đơn giản
+  g.fillStyle = "#FFFFFF";
+  g.fillRect(34, 40, 120, 72);
+  g.fillStyle = "#1F5FAD";
+  for (let i = 0; i < 3; i++) g.fillRect(42 + i * 37, 48, 30, 26);
+  g.beginPath();
+  g.arc(60, 114, 12, 0, Math.PI * 2);
+  g.arc(128, 114, 12, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#FFFFFF";
+  g.textBaseline = "middle";
+  g.font = "800 50px system-ui, sans-serif";
+  g.fillText("TRẠM", 178, 60);
+  g.fillText("XE BUÝT", 178, 112);
+  g.textAlign = "center";
+  let size = 34;
+  g.font = `700 ${size}px system-ui, sans-serif`;
+  while (g.measureText(name).width > 470 && size > 16) {
+    size -= 2;
+    g.font = `700 ${size}px system-ui, sans-serif`;
+  }
+  g.fillText(name, 256, 192);
+  return tex(c, false);
+}

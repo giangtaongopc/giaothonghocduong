@@ -103,4 +103,35 @@ describe("vùng mù xe lớn", () => {
     run.step({ fwd: 0, turn: 0 });
     expect(run.mistakes.some((m) => m.code === "vung-mu-xe-lon" && m.vehicle === truck.id)).toBe(true);
   });
+
+  it("trạm xe buýt theo OSM: đủ trạm, đặt trên vỉa hè, phần lớn gắn được vào làn xe buýt", () => {
+    const osmStops = data.nodes.filter((n) => n.kind === "bus_stop");
+    expect(map.busStops.length).toBe(osmStops.length);
+    expect(map.busStops.length).toBeGreaterThan(10);
+    const attached = map.busStops.filter((b) => b.laneId);
+    expect(attached.length).toBeGreaterThanOrEqual(map.busStops.length * 0.6);
+    for (const b of attached) expect(map.where.roadAt({ x: b.px, y: b.py })).toBeNull();
+    // mái che chỉ có ở trạm OSM ghi shelter=yes
+    for (const b of map.busStops) expect(b.shelter).toBe(osmStops.find((n) => n.id === b.id)!.shelter === "yes");
+    expect(map.busStops.some((b) => b.name.includes("Vincom"))).toBe(true);
+  });
+
+  it("xe buýt dừng đón ở trạm rồi chạy tiếp", () => {
+    const run = new JourneyRun(map, { seed: 9, mode: "walk" });
+    const seen = new Set<number>();
+    const left = new Set<number>();
+    for (let i = 0; i < 60 * 240; i++) {
+      run.step({ fwd: 0, turn: 0 });
+      if (i % 30) continue;
+      for (const v of run.sim.vehicles) {
+        if (v.type !== "bus") continue;
+        if (run.isDwelling(v)) {
+          seen.add(v.id);
+          expect(v.v).toBeLessThan(0.7);
+        } else if (seen.has(v.id) && v.v > 2) left.add(v.id);
+      }
+    }
+    expect(seen.size).toBeGreaterThan(0);
+    expect(left.size).toBeGreaterThan(0);
+  });
 });

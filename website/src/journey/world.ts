@@ -7,6 +7,7 @@ import { buildNetwork, lanePoint, type Network } from "@/game/traffic/network";
 import { DT, TrafficSim } from "@/game/traffic/sim";
 import type { JunctionState } from "@/game/traffic/junction";
 import type { Vehicle } from "@/game/traffic/vehicle";
+import { buildBusStops, type BusStop } from "./busstops";
 import { dist, projectPolyline } from "./geom";
 import { heavyOf, inBlindZone, type MistakeCode, type MistakeEvent } from "./mistakes";
 import type { OsmData } from "./osm";
@@ -21,6 +22,8 @@ export const START_RANGE: [number, number] = [170, 320];
 export const ARRIVE_RADIUS = 8;
 const SLOW_SECONDS = 1.3;
 const SLOW_SCALE = 0.25;
+/** Xe buýt dừng đón trả khách ở trạm (s, thời gian trong game). */
+export const BUS_DWELL = 8;
 
 /** Phần dựng sẵn (không đổi theo lượt) – dùng chung cho mọi lượt trên cùng dữ liệu. */
 export interface JourneyMap {
@@ -32,6 +35,10 @@ export interface JourneyMap {
   colliders: Colliders;
   buildings: Vec2[][];
   school: { name: string; polygon: Vec2[]; gate: Vec2; gateHeading: number } | null;
+  /** Trạm xe buýt theo OSM. */
+  busStops: BusStop[];
+  /** Trạm theo làn (sắp theo s) – xe buýt trên làn đó dừng đón. */
+  stopsByLane: Map<string, BusStop[]>;
 }
 
 export function buildJourneyMap(data: OsmData): JourneyMap {
@@ -69,7 +76,15 @@ export function buildJourneyMap(data: OsmData): JourneyMap {
     for (const x of front) if (Math.hypot(x.p.x - cx, x.p.y - cy) < Math.hypot(best.p.x - cx, best.p.y - cy)) best = x;
     school = { name: area.name ?? data.name, polygon: poly, gate: best.p, gateHeading: best.h };
   }
-  return { data, rn, net, walk, where, colliders, buildings, school };
+  const busStops = buildBusStops(data, net, (p) => where.roadAt(p) !== null);
+  const stopsByLane = new Map<string, BusStop[]>();
+  for (const b of busStops)
+    if (b.laneId)
+      stopsByLane.set(
+        b.laneId,
+        [...(stopsByLane.get(b.laneId) ?? []), b].sort((x, y) => x.s - y.s),
+      );
+  return { data, rn, net, walk, where, colliders, buildings, school, busStops, stopsByLane };
 }
 
 export interface RunOptions {
@@ -113,6 +128,10 @@ export class JourneyRun {
   private walkFlag = false;
   private sidewalkT = 0;
   private redFlag = -1;
+  /** Xe buýt đang dừng ở trạm: id xe → { trạm, hết giờ dừng }. */
+  private readonly dwell = new Map<number, { stop: number; until: number }>();
+  /** Trạm xe buýt vừa đón xong (không dừng lại lần nữa). */
+  private readonly served = new Map<number, number>();
 
   constructor(map: JourneyMap, opts: RunOptions) {
     this.map = map;
@@ -196,10 +215,11 @@ export class JourneyRun {
   // ---- Tài xế thấy vật cản phía trước thì phanh (trừ khi người chơi đứng trong vùng mù xe lớn) ----
   private obstacleGap(v: Vehicle): number {
     if (this.contact.has(v.id)) return 0;
-    if (this.obstacles.length === 0) return Infinity;
+    const stop = v.type === "bus" ? this.busStopGap(v) : Infinity;
+    if (stop === 0 || this.obstacles.length === 0) return stop;
     const fx = Math.cos(v.pose.h);
     const fy = Math.sin(v.pose.h);
-    let best = Infinity;
+    let best = stop;
     for (const o of this.obstacles) {
       const dx = o.x - v.pose.x;
       const dy = o.y - v.pose.y;
@@ -211,6 +231,37 @@ export class JourneyRun {
       best = Math.min(best, Math.max(0, along - o.r));
     }
     return best;
+  }
+
+  /** Xe buýt tới trạm trên làn của mình thì giảm tốc, dừng BUS_DWELL giây rồi chạy tiếp. */
+  private busStopGap(v: Vehicle): number {
+    const d = this.dwell.get(v.id);
+    if (d) {
+      if (this.time < d.until) return 0;
+      this.dwell.delete(v.id);
+      this.served.set(v.id, d.stop);
+    }
+    const stops = this.map.stopsByLane.get(v.lane.id);
+    if (!stops) return Infinity;
+    for (const b of stops) {
+      if (this.served.get(v.id) === b.id) continue;
+      // v.s là đầu xe; dừng khi giữa xe ngang trạm (cửa giữa ngay trước trạm)
+      const gap = b.s + v.spec.length / 2 - v.s;
+      if (gap < -1.5) continue;
+      // IDM luôn chừa khoảng s0 trước vật cản → cộng s0 để xe dừng đúng chỗ
+      if (gap < 1 && v.v < 0.6) {
+        this.dwell.set(v.id, { stop: b.id, until: this.time + BUS_DWELL });
+        return 0;
+      }
+      return Math.max(0, gap) + v.spec.idm.s0;
+    }
+    return Infinity;
+  }
+
+  /** Xe buýt đang dừng ở trạm (cho hiển thị / kiểm thử). */
+  isDwelling(v: Vehicle): boolean {
+    const d = this.dwell.get(v.id);
+    return !!d && this.time < d.until;
   }
 
   private collideVehicles(): void {

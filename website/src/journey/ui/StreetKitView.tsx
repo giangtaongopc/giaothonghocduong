@@ -18,28 +18,39 @@ const UV_SCALE: Record<WallMaterial, [number, number]> = { glass: [3, FLOOR_H], 
 
 const SIGN_BG = ["#C8102E", "#1F4E8C", "#0B7A45", "#B5651D", "#5A2A82", "#D4A017", "#2C3E50", "#AD1457", "#00796B", "#E65100"];
 
+/** Cạnh ô chia khu phố (m): mỗi ô một InstancedMesh riêng → máy bỏ qua ô ngoài khung nhìn / ở quá xa. 140 m: cân bằng số lệnh vẽ và phần cắt bỏ. */
+const TILE = 140;
+/** Tầm vẽ (m) – xa hơn thì sương mù đã che gần hết. */
+const VIEW_DIST = 240;
+/** Tầm vẽ khi máy yếu (tự hạ đồ họa). */
+const VIEW_DIST_LOW = 150;
+
+/** Gom các khối cùng loại theo ô 100 m (tâm khối) – mỗi ô dựng một InstancedMesh có khối bao để cắt bỏ khi ngoài tầm nhìn. */
 class Batch {
-  readonly mats: number[] = [];
-  readonly cols: number[] = [];
+  private readonly tiles = new Map<string, { mats: number[]; cols: number[] }>();
   add(m: THREE.Matrix4, c?: THREE.Color): void {
-    for (let i = 0; i < 16; i++) this.mats.push(m.elements[i]);
-    if (c) this.cols.push(c.r, c.g, c.b);
+    const k = `${Math.floor(m.elements[12] / TILE)},${Math.floor(m.elements[14] / TILE)}`;
+    let t = this.tiles.get(k);
+    if (!t) this.tiles.set(k, (t = { mats: [], cols: [] }));
+    for (let i = 0; i < 16; i++) t.mats.push(m.elements[i]);
+    if (c) t.cols.push(c.r, c.g, c.b);
   }
-  get count(): number {
-    return this.mats.length / 16;
-  }
-  build(geo: THREE.BufferGeometry, mat: THREE.Material, cast = false): THREE.InstancedMesh | null {
-    if (this.count === 0) return null;
-    const m = new THREE.InstancedMesh(geo, mat, this.count);
-    m.instanceMatrix.array.set(this.mats);
-    m.instanceMatrix.needsUpdate = true;
-    if (this.cols.length) {
-      m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.cols), 3);
+  build(geo: THREE.BufferGeometry, mat: THREE.Material, cast = false): THREE.Group | null {
+    if (this.tiles.size === 0) return null;
+    const g = new THREE.Group();
+    for (const t of this.tiles.values()) {
+      const n = t.mats.length / 16;
+      const m = new THREE.InstancedMesh(geo, mat, n);
+      m.instanceMatrix.array.set(t.mats);
+      m.instanceMatrix.needsUpdate = true;
+      if (t.cols.length) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(t.cols), 3);
+      m.castShadow = cast;
+      m.receiveShadow = true;
+      m.computeBoundingSphere();
+      m.frustumCulled = true;
+      g.add(m);
     }
-    m.castShadow = cast;
-    m.receiveShadow = true;
-    m.frustumCulled = false;
-    return m;
+    return g;
   }
 }
 
@@ -131,9 +142,11 @@ interface Props {
   rn: RoadNet;
   /** Bóng đổ (máy đủ mạnh). */
   shadows: boolean;
+  /** Máy yếu: tầm vẽ ngắn hơn. */
+  low?: boolean;
 }
 
-export function StreetKitView({ kit, layout, rn, shadows }: Props) {
+export function StreetKitView({ kit, layout, rn, shadows, low = false }: Props) {
   const built = useMemo(() => {
     const disposables: { dispose(): void }[] = [];
     const meshes: THREE.Object3D[] = [];
@@ -146,7 +159,8 @@ export function StreetKitView({ kit, layout, rn, shadows }: Props) {
     const plane = new THREE.PlaneGeometry(1, 1);
     const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 10);
     const pole = new THREE.CylinderGeometry(0.11, 0.17, 1, 8);
-    const ball = new THREE.IcosahedronGeometry(1, 1);
+    // tán cây: khối 20 mặt (đủ tròn khi nhìn kiểu hoạt hình, nhẹ hơn 4 lần khối 80 mặt)
+    const ball = new THREE.IcosahedronGeometry(1, 0);
     disposables.push(box, plane, cyl, pole, ball);
     const push = (m: THREE.Object3D | null) => {
       if (m) meshes.push(m);
@@ -241,21 +255,37 @@ export function StreetKitView({ kit, layout, rn, shadows }: Props) {
     const glassTex = glassTexture();
     const stoneTex = stoneTexture();
     disposables.push(wallTex, glassTex, stoneTex);
-    const ext = extrudeSplit([...kit.bigs, ...kit.backs]);
     const capMat = std({ vertexColors: true, color: "#E8E2D6" });
-    for (const [list, mat] of [
-      [ext.caps, capMat],
-      [ext.sides.plaster, std({ vertexColors: true, map: wallTex })],
-      [ext.sides.glass, std({ vertexColors: true, map: glassTex, roughness: 0.25, metalness: 0.15 })],
-      [ext.sides.stone, std({ vertexColors: true, map: stoneTex, roughness: 0.7 })],
-    ] as const) {
-      const g = merge([...list]);
-      if (!g) continue;
-      disposables.push(g);
-      const m = new THREE.Mesh(g, mat);
-      m.castShadow = shadows;
-      m.receiveShadow = true;
-      meshes.push(m);
+    const sideMats: Record<WallMaterial, THREE.Material> = {
+      plaster: std({ vertexColors: true, map: wallTex }),
+      glass: std({ vertexColors: true, map: glassTex, roughness: 0.25, metalness: 0.15 }),
+      stone: std({ vertexColors: true, map: stoneTex, roughness: 0.7 }),
+    };
+    // gom nhà theo ô 100 m (tâm đường viền) – mỗi ô một khối gộp riêng để cắt bỏ khi ngoài tầm nhìn
+    const byTile = new Map<string, BigBuilding[]>();
+    for (const b of [...kit.bigs, ...kit.backs]) {
+      const cx = b.pts.reduce((t, p) => t + p.x, 0) / b.pts.length;
+      const cy = -b.pts.reduce((t, p) => t + p.y, 0) / b.pts.length;
+      const k = `${Math.floor(cx / TILE)},${Math.floor(cy / TILE)}`;
+      (byTile.get(k) ?? byTile.set(k, []).get(k)!).push(b);
+    }
+    for (const list of byTile.values()) {
+      const ext = extrudeSplit(list);
+      for (const [geos, mat] of [
+        [ext.caps, capMat],
+        [ext.sides.plaster, sideMats.plaster],
+        [ext.sides.glass, sideMats.glass],
+        [ext.sides.stone, sideMats.stone],
+      ] as const) {
+        const g = merge([...geos]);
+        if (!g) continue;
+        g.computeBoundingSphere();
+        disposables.push(g);
+        const m = new THREE.Mesh(g, mat);
+        m.castShadow = shadows;
+        m.receiveShadow = true;
+        meshes.push(m);
+      }
     }
 
     // ---- Cột: lưới điện ngầm → cột đèn chiếu sáng bằng thép (không xà, không dây); lưới điện nổi → cột điện bê tông,
@@ -368,6 +398,22 @@ export function StreetKitView({ kit, layout, rn, shadows }: Props) {
   }, [kit, layout, rn, shadows]);
 
   useEffect(() => () => built.disposables.forEach((d) => d.dispose()), [built]);
+  // Cắt bỏ theo khoảng cách: khối / ô ở xa hơn tầm nhìn (sương mù che từ ~260 m) thì không vẽ
+  const cull = useMemo(() => {
+    const list: { o: THREE.Object3D; c: THREE.Vector3; r: number }[] = [];
+    for (const m of built.meshes)
+      m.traverse((o) => {
+        const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
+        const im = o as THREE.InstancedMesh;
+        const sphere = im.isInstancedMesh ? im.boundingSphere : g?.boundingSphere;
+        if (sphere) list.push({ o, c: sphere.center.clone(), r: sphere.radius });
+      });
+    return list;
+  }, [built]);
+  useFrame(({ camera }) => {
+    const far = low ? VIEW_DIST_LOW : VIEW_DIST;
+    for (const it of cull) it.o.visible = camera.position.distanceTo(it.c) - it.r < far;
+  });
   return (
     <>
       {built.meshes.map((m, i) => (

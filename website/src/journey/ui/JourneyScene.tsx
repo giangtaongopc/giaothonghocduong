@@ -1,7 +1,7 @@
 // Cảnh 3D "Hành trình đến trường": bản đồ từ OSM, dòng xe (TrafficView), đèn tín hiệu (SignalsView), người đi bộ,
 // học sinh (đi bộ / xe đạp), camera góc nhìn thứ ba / thứ nhất. Cảnh tự tiến mô phỏng mỗi khung hình (useFrame).
 
-import { useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { headingToRotY } from "@/game/components/three-utils";
@@ -16,9 +16,11 @@ import { heavyOf } from "../mistakes";
 import type { PlayerInput } from "../player";
 import type { JourneyRun } from "../world";
 import { lookFromSeed, Person } from "./Person";
+import { Crowd } from "./Crowd";
 import { SchoolGate } from "./SchoolGate";
 import { LandmarkLabels, StreetKitView } from "./StreetKitView";
 import { PodiumView } from "./PodiumView";
+import { BusStopsView } from "./BusStopsView";
 
 export type CameraView = "third" | "first";
 
@@ -33,6 +35,10 @@ interface Props {
   /** Xe lớn cần tô vùng mù (lỗi vùng mù vừa xảy ra) – id xe và hạn hiển thị (giây thật, performance.now()/1000). */
   highlight: { current: { vehicle: number; until: number } | null };
   paused: boolean;
+  /** Đồ họa nhẹ (máy yếu): tầm vẽ ngắn, sương gần hơn. */
+  low?: boolean;
+  /** Gọi một lần khi FPS dưới 30 kéo dài 2 giây – trang tự chuyển đồ họa nhẹ. */
+  onSlow?: () => void;
 }
 
 const STUDENT = { shirt: "#F7F7F2", pants: "#1F2F5C", hair: "#1C1C1C", bag: "#1F4E8C", hat: "none" as const };
@@ -63,8 +69,17 @@ function flatGeometry(tris: Tris, y: number, uvScale = 0): THREE.BufferGeometry 
   return g;
 }
 
-export function JourneyScene({ run, layout, kit, shadows, view, input, highlight, paused }: Props) {
-  const { camera } = useThree();
+/**
+ * memo: giao diện (đồng hồ, khoảng cách) cập nhật 4 lần/giây không được kéo cảnh 3D dựng lại cây React – cảnh tự đọc mô phỏng
+ * mỗi khung hình trong useFrame.
+ */
+export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shadows, view, input, highlight, paused, low = false, onSlow }: Props) {
+  const slow = useRef({ acc: 0, frames: 0, bad: 0, fired: false });
+  const { camera, gl } = useThree();
+  // Bản dev: script đo hiệu năng đọc số lệnh vẽ / tam giác mỗi khung hình
+  useEffect(() => {
+    if (import.meta.env.DEV) (window as unknown as { __journeyGl?: THREE.WebGLRenderer }).__journeyGl = gl;
+  }, [gl]);
   const geo = useMemo(
     () => ({
       asphalt: flatGeometry(layout.asphalt, 0.02, 8),
@@ -101,7 +116,6 @@ export function JourneyScene({ run, layout, kit, shadows, view, input, highlight
   const gate = run.gate;
 
   const playerRef = useRef<THREE.Group>(null);
-  const pedRefs = useRef<(THREE.Group | null)[]>([]);
   const blind = useRef<THREE.Group>(null);
   const ring = useRef<THREE.Mesh>(null);
   const camPos = useRef(new THREE.Vector3());
@@ -132,6 +146,22 @@ export function JourneyScene({ run, layout, kit, shadows, view, input, highlight
 
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.1);
+    // theo dõi FPS: dưới 30 suốt 2 giây → báo trang chuyển đồ họa nhẹ (một lần)
+    const sm = slow.current;
+    if (!sm.fired && !low && onSlow) {
+      sm.acc += dtRaw;
+      sm.frames++;
+      if (sm.acc >= 0.5) {
+        const fps = sm.frames / sm.acc;
+        sm.bad = fps < 30 ? sm.bad + sm.acc : 0;
+        sm.acc = 0;
+        sm.frames = 0;
+        if (sm.bad >= 2) {
+          sm.fired = true;
+          onSlow();
+        }
+      }
+    }
     if (!paused) run.advance(dt, input.current);
     const p = run.player;
     // người chơi
@@ -143,16 +173,6 @@ export function JourneyScene({ run, layout, kit, shadows, view, input, highlight
       g.rotation.y = headingToRotY(p.h);
       g.visible = view === "third";
     }
-    // người đi bộ
-    run.peds.peds.forEach((q, i) => {
-      const pg = pedRefs.current[i];
-      if (!pg) return;
-      const far = Math.abs(q.x - p.x) > 140 || Math.abs(q.y - p.y) > 140;
-      pg.visible = !far;
-      if (far) return;
-      pg.position.set(q.x, q.onRoad ? 0.03 : 0.16, -q.y);
-      pg.rotation.y = headingToRotY(q.h);
-    });
     // vùng mù xe lớn (khi vừa mắc lỗi vùng mù)
     const hl = highlight.current;
     const bg = blind.current;
@@ -222,7 +242,7 @@ export function JourneyScene({ run, layout, kit, shadows, view, input, highlight
   return (
     <>
       <color attach="background" args={["#BCD9EE"]} />
-      <fog attach="fog" args={["#D8E4E8", 70, 300]} />
+      <fog attach="fog" args={["#D8E4E8", low ? 50 : 70, low ? 170 : 300]} />
       <hemisphereLight args={["#DCEBFF", "#9A8466", 1.05]} />
       <ambientLight intensity={0.18} color="#FFE8C8" />
       <directionalLight
@@ -268,23 +288,15 @@ export function JourneyScene({ run, layout, kit, shadows, view, input, highlight
       <mesh geometry={geo.zebra} receiveShadow>
         <meshStandardMaterial color="#F2F2EE" roughness={0.7} />
       </mesh>
-      <StreetKitView kit={kit} layout={layout} rn={run.map.rn} shadows={shadows} />
+      <StreetKitView kit={kit} layout={layout} rn={run.map.rn} shadows={shadows} low={low} />
       <LandmarkLabels kit={kit} player={run.player} />
       <PodiumView kit={kit} shadows={shadows} />
+      <BusStopsView stops={run.map.busStops} player={run.player} shadows={shadows} />
 
       <TrafficView sim={run.sim} capacity={80} shadows={shadows} />
       <SignalsView sim={run.sim} spots={run.map.rn.signals} />
 
-      {run.peds.peds.map((q, i) => (
-        <group
-          key={q.id}
-          ref={(g) => {
-            pedRefs.current[i] = g;
-          }}
-        >
-          <Person look={looks[i]} speed={() => (q.waiting ? 0 : q.speed)} />
-        </group>
-      ))}
+      <Crowd peds={run.peds.peds} looks={looks} player={run.player} shadows={shadows} />
 
       <group ref={playerRef}>
         {run.player.mode === "walk" ? (
@@ -311,4 +323,4 @@ export function JourneyScene({ run, layout, kit, shadows, view, input, highlight
       )}
     </>
   );
-}
+});
