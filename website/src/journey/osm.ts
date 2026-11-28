@@ -27,10 +27,21 @@ export interface OsmBuilding {
   id: number;
   pts: XY[];
   building?: string;
+  /** Khối 3D của nhà (tháp, khối nhô) – Simple 3D Buildings. */
+  building_part?: string;
   building_levels?: string;
+  building_min_level?: string;
   height?: string;
+  min_height?: string;
+  building_colour?: string;
+  building_material?: string;
+  roof_colour?: string;
+  roof_shape?: string;
   name?: string;
   amenity?: string;
+  shop?: string;
+  tourism?: string;
+  historic?: string;
 }
 
 export interface OsmArea {
@@ -55,6 +66,8 @@ export interface OsmData {
   radius: number;
   roads: OsmRoad[];
   buildings: OsmBuilding[];
+  /** Khối 3D (building:part) – có thể không có ở dữ liệu cũ. */
+  parts?: OsmBuilding[];
   areas: OsmArea[];
   nodes: OsmNode[];
 }

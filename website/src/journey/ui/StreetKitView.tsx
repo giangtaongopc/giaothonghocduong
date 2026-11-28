@@ -3,14 +3,18 @@
 // băng rôn.
 // Mỗi loại chi tiết là MỘT InstancedMesh (vài chục lệnh vẽ cho cả khu phố) – nhẹ cho điện thoại.
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { offsetPolyline } from "@/game/traffic/network";
 import { Rng } from "@/game/logic/random";
-import { AWNING_COLORS, BIG_COLORS, FACADE_COLORS, FLOOR_H, SHOP_SIGNS, SHUTTER_COLORS, type BigBuilding, type StreetKit } from "../kit/frontage";
-import { bannerTexture, signTexture, windowWallTexture } from "../kit/textures";
+import { AWNING_COLORS, FACADE_COLORS, FLOOR_H, SHOP_SIGNS, SHUTTER_COLORS, type BigBuilding, type StreetKit, type WallMaterial } from "../kit/frontage";
+import { bannerTexture, glassTexture, labelTexture, signTexture, stoneTexture, windowWallTexture } from "../kit/textures";
 import type { MapLayout } from "../layout";
 import type { RoadNet } from "../roadnet";
+
+/** Một ô ảnh vật liệu tương ứng bao nhiêu mét (ngang, cao). */
+const UV_SCALE: Record<WallMaterial, [number, number]> = { glass: [3, FLOOR_H], stone: [3, FLOOR_H], plaster: [4, FLOOR_H] };
 
 const SIGN_BG = ["#C8102E", "#1F4E8C", "#0B7A45", "#B5651D", "#5A2A82", "#D4A017", "#2C3E50", "#AD1457", "#00796B", "#E65100"];
 
@@ -59,16 +63,19 @@ function place(base: THREE.Matrix4, lx: number, ly: number, lz: number, sx: numb
   return tmp.multiplyMatrices(base, loc);
 }
 
-function extrudeSplit(list: readonly BigBuilding[], palette: readonly string[], uvScale: [number, number]) {
+/** Khối nhà đùn từ đường viền: mái (caps) và tường tách theo vật liệu (mỗi vật liệu một ảnh lặp theo mét). */
+function extrudeSplit(list: readonly BigBuilding[]) {
   const caps: THREE.BufferGeometry[] = [];
-  const sides: THREE.BufferGeometry[] = [];
+  const sides: Record<WallMaterial, THREE.BufferGeometry[]> = { glass: [], stone: [], plaster: [] };
   for (const b of list) {
-    if (b.pts.length < 3) continue;
+    if (b.pts.length < 3 || b.h - b.minH < 0.5) continue;
     const shape = new THREE.Shape(b.pts.map((p) => new THREE.Vector2(p.x, p.y)));
-    let g: THREE.BufferGeometry = new THREE.ExtrudeGeometry(shape, { depth: b.h, bevelEnabled: false });
+    let g: THREE.BufferGeometry = new THREE.ExtrudeGeometry(shape, { depth: b.h - b.minH, bevelEnabled: false });
     if (g.index) g = g.toNonIndexed();
     g.rotateX(-Math.PI / 2);
-    col.set(palette[b.color % palette.length]);
+    if (b.minH > 0) g.translate(0, b.minH, 0);
+    const uvScale = UV_SCALE[b.material];
+    col.set(b.color);
     const n = g.attributes.position.count;
     const c = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
@@ -88,8 +95,8 @@ function extrudeSplit(list: readonly BigBuilding[], palette: readonly string[], 
       }
       if (grp.materialIndex === 1) {
         const uv = part.getAttribute("uv") as THREE.BufferAttribute;
-        for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / uvScale[0], uv.getY(i) / uvScale[1]);
-        sides.push(part);
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / uvScale[0], (uv.getY(i) + b.minH) / uvScale[1]);
+        sides[b.material].push(part);
       } else caps.push(part);
     }
     g.dispose();
@@ -229,16 +236,18 @@ export function StreetKitView({ kit, layout, rn, shadows }: Props) {
       push(B.signs[i].build(plane, std({ map: t, roughness: 0.6 })));
     });
 
-    // ---- Nhà lớn (tường có cửa sổ) + khối phía sau dãy mặt tiền ----
+    // ---- Nhà lớn, khối 3D (theo màu / vật liệu / độ cao OSM nếu có) + khối phía sau dãy mặt tiền ----
     const wallTex = windowWallTexture();
-    disposables.push(wallTex);
-    const bigs = extrudeSplit(kit.bigs, BIG_COLORS, [4, FLOOR_H]);
-    const backs = extrudeSplit(kit.backs, FACADE_COLORS.slice(0, 6), [4, FLOOR_H]);
+    const glassTex = glassTexture();
+    const stoneTex = stoneTexture();
+    disposables.push(wallTex, glassTex, stoneTex);
+    const ext = extrudeSplit([...kit.bigs, ...kit.backs]);
     const capMat = std({ vertexColors: true, color: "#E8E2D6" });
-    const wallMat = std({ vertexColors: true, map: wallTex });
     for (const [list, mat] of [
-      [[...bigs.caps, ...backs.caps], capMat],
-      [[...bigs.sides, ...backs.sides], wallMat],
+      [ext.caps, capMat],
+      [ext.sides.plaster, std({ vertexColors: true, map: wallTex })],
+      [ext.sides.glass, std({ vertexColors: true, map: glassTex, roughness: 0.25, metalness: 0.15 })],
+      [ext.sides.stone, std({ vertexColors: true, map: stoneTex, roughness: 0.7 })],
     ] as const) {
       const g = merge([...list]);
       if (!g) continue;
@@ -365,5 +374,39 @@ export function StreetKitView({ kit, layout, rn, shadows }: Props) {
         <primitive key={i} object={m} />
       ))}
     </>
+  );
+}
+
+/**
+ * Nhãn tên công trình (tên lấy từ OSM) trên nóc nhà – luôn vẽ đè lên trên, chỉ hiện khi học sinh ở gần (≤ 110 m) cho đỡ
+ * rối mắt. Giúp học sinh nhận ra chỗ quen (vd. "Vincom Center Đồng Khởi").
+ */
+export function LandmarkLabels({ kit, player }: { kit: StreetKit; player: { x: number; y: number } }) {
+  const group = useRef<THREE.Group>(null);
+  const built = useMemo(() => {
+    const items = kit.landmarks.map((lm) => {
+      const t = labelTexture(lm.name);
+      // cỡ chữ cố định trên màn hình (không nhỏ dần theo khoảng cách): cao ~3,5 % chiều cao khung hình
+      const m = new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, fog: false, sizeAttenuation: false });
+      const sp = new THREE.Sprite(m);
+      const img = t.image as HTMLCanvasElement;
+      const hgt = 0.04;
+      sp.scale.set((hgt * img.width) / img.height, hgt, 1);
+      sp.position.set(lm.x, lm.z, -lm.y);
+      sp.renderOrder = 20;
+      return { sp, t, m, lm };
+    });
+    return items;
+  }, [kit]);
+  useEffect(() => () => built.forEach((b) => (b.t.dispose(), b.m.dispose())), [built]);
+  useFrame(() => {
+    for (const b of built) b.sp.visible = Math.hypot(b.lm.x - player.x, b.lm.y - player.y) < 110;
+  });
+  return (
+    <group ref={group}>
+      {built.map((b, i) => (
+        <primitive key={i} object={b.sp} />
+      ))}
+    </group>
   );
 }

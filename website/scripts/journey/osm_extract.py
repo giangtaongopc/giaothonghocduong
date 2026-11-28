@@ -28,7 +28,8 @@ def xy(lat, lon):
 
 
 ROAD_TAGS = ("highway", "name", "oneway", "lanes", "lanes:forward", "lanes:backward", "maxspeed", "sidewalk", "junction", "surface", "bridge", "tunnel", "layer", "service", "footway", "crossing", "area")
-roads, buildings, areas, nodes = [], [], [], []
+roads, buildings, parts, areas, nodes = [], [], [], [], []
+BUILDING_TAGS = ("building", "building:part", "building:levels", "building:min_level", "height", "min_height", "building:colour", "building:material", "roof:colour", "roof:shape", "name", "amenity", "shop", "tourism", "historic")
 
 
 class H(osmium.SimpleHandler):
@@ -71,12 +72,13 @@ class H(osmium.SimpleHandler):
                 if t.get(k):
                     rec[k.replace(":", "_")] = t.get(k)
             roads.append(rec)
-        elif t.get("building") and pts[0][0] == pts[-1][0]:
+        elif (t.get("building") or t.get("building:part")) and pts[0][0] == pts[-1][0]:
+            # nhà (building) và khối 3D của nhà (building:part – tháp, khối nhô; theo Simple 3D Buildings của OSM)
             rec = {"id": w.id, "pts": loc[:-1]}
-            for k in ("building", "building:levels", "height", "name", "amenity"):
+            for k in BUILDING_TAGS:
                 if t.get(k):
                     rec[k.replace(":", "_")] = t.get(k)
-            buildings.append(rec)
+            (buildings if t.get("building") else parts).append(rec)
         elif pts[0][0] == pts[-1][0] and (t.get("amenity") in ("school", "kindergarten", "marketplace", "parking") or t.get("leisure") in ("park", "pitch", "playground") or t.get("landuse") in ("grass", "recreation_ground", "retail", "commercial")):
             rec = {"id": w.id, "pts": loc[:-1], "kind": t.get("amenity") or t.get("leisure") or t.get("landuse")}
             if t.get("name"):
@@ -92,9 +94,10 @@ out = {
     "radius": R,
     "roads": roads,
     "buildings": buildings,
+    "parts": parts,
     "areas": areas,
     "nodes": nodes,
 }
 with open(a.out, "w", encoding="utf-8") as f:
     json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-print(f"roads {len(roads)} buildings {len(buildings)} areas {len(areas)} nodes {len(nodes)} → {a.out}")
+print(f"roads {len(roads)} buildings {len(buildings)} parts {len(parts)} areas {len(areas)} nodes {len(nodes)} → {a.out}")

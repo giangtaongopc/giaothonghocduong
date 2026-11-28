@@ -17,7 +17,7 @@ import type { PlayerInput } from "../player";
 import type { JourneyRun } from "../world";
 import { lookFromSeed, Person } from "./Person";
 import { SchoolGate } from "./SchoolGate";
-import { StreetKitView } from "./StreetKitView";
+import { LandmarkLabels, StreetKitView } from "./StreetKitView";
 
 export type CameraView = "third" | "first";
 
@@ -260,6 +260,7 @@ export function JourneyScene({ run, layout, kit, shadows, view, input, highlight
         <meshStandardMaterial color="#F2F2EE" roughness={0.7} />
       </mesh>
       <StreetKitView kit={kit} layout={layout} rn={run.map.rn} shadows={shadows} />
+      <LandmarkLabels kit={kit} player={run.player} />
 
       <TrafficView sim={run.sim} capacity={80} shadows={shadows} />
       <SignalsView sim={run.sim} spots={run.map.rn.signals} />

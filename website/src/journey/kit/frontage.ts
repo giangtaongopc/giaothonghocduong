@@ -38,10 +38,25 @@ export interface Lot {
   ac: number;
 }
 
+export type WallMaterial = "glass" | "stone" | "plaster";
+
 export interface BigBuilding {
   pts: Vec2[];
+  /** Độ cao đỉnh và đáy khối (m) – đáy > 0 cho khối 3D nằm trên phần đế (building:part). */
   h: number;
-  color: number;
+  minH: number;
+  /** Màu tường: theo building:colour của OSM nếu có, không thì bảng màu minh hoạ. Chuỗi màu CSS. */
+  color: string;
+  /** Vật liệu: theo building:material của OSM (kính / đá); không ghi → tường trát có cửa sổ (minh hoạ). */
+  material: WallMaterial;
+}
+
+/** Nhãn tên công trình (tên lấy từ OSM) để học sinh nhận ra chỗ quen. */
+export interface Landmark {
+  x: number;
+  y: number;
+  z: number;
+  name: string;
 }
 
 export interface Pole {
@@ -78,6 +93,7 @@ export interface StreetKit {
   poles: Pole[];
   wires: Wire[];
   banners: Banner[];
+  landmarks: Landmark[];
 }
 
 const BIG_TAGS = new Set([
@@ -96,6 +112,16 @@ const BIG_TAGS = new Set([
   "retail",
   "train_station",
 ]);
+
+function materialOf(m?: string): WallMaterial {
+  if (m === "glass") return "glass";
+  if (m && ["granite", "stone", "marble", "sandstone", "limestone"].includes(m)) return "stone";
+  return "plaster";
+}
+
+function centroid(poly: readonly Vec2[]): Vec2 {
+  return { x: poly.reduce((s, p) => s + p.x, 0) / poly.length, y: poly.reduce((s, p) => s + p.y, 0) / poly.length };
+}
 
 function area(poly: readonly Vec2[]): number {
   let s = 0;
@@ -116,7 +142,7 @@ export interface KitOptions {
 export function buildStreetKit(data: OsmData, rn: RoadNet, opts: KitOptions = {}): StreetKit {
   const rng = new Rng(opts.seed ?? 11);
   const power = opts.power ?? "underground";
-  const kit: StreetKit = { lots: [], backs: [], bigs: [], power, poles: [], wires: [], banners: [] };
+  const kit: StreetKit = { lots: [], backs: [], bigs: [], power, poles: [], wires: [], banners: [], landmarks: [] };
   const roads = [
     ...rn.edges.map((e) => ({ pts: e.pts, half: Math.max(e.left, e.right), main: true })),
     ...rn.alleys.map((a) => ({ pts: a.pts, half: a.width / 2, main: false })),
@@ -156,10 +182,16 @@ export function buildStreetKit(data: OsmData, rn: RoadNet, opts: KitOptions = {}
     const lv = Number.parseFloat(b.building_levels ?? "");
     const hh = Number.parseFloat(b.height ?? "");
     const tagH = Number.isFinite(hh) ? hh : Number.isFinite(lv) ? lv * FLOOR_H : NaN;
-    // nhà lớn: diện tích lớn hoặc loại công trình (văn phòng, trường…); nhà có tên trên OSM vẫn có thể là nhà ống mặt phố
-    const big = A > 2200 || BIG_TAGS.has(b.building ?? "");
+    // nhà lớn: diện tích lớn, loại công trình (văn phòng, thương mại, trường…) hoặc OSM ghi màu / vật liệu riêng
+    // (công trình có thật – vẽ theo dữ liệu, không chia thành nhà ống minh hoạ)
+    const big = A > 2200 || BIG_TAGS.has(b.building ?? "") || !!b.building_colour || !!b.building_material;
     if (big) {
-      kit.bigs.push({ pts: poly, h: Number.isFinite(tagH) ? tagH : rng.range(12, 28), color: rng.int(BIG_COLORS.length) });
+      const h = Number.isFinite(tagH) ? tagH : rng.range(12, 28);
+      kit.bigs.push({ pts: poly, h, minH: 0, color: b.building_colour ?? BIG_COLORS[rng.int(BIG_COLORS.length)], material: materialOf(b.building_material) });
+      if (b.name && (BIG_TAGS.has(b.building ?? "") || b.shop || b.tourism || b.historic)) {
+        const c = centroid(poly);
+        kit.landmarks.push({ x: c.x, y: c.y, z: Math.min(h, 40) + 5, name: b.name });
+      }
       continue;
     }
     // Dãy nhà ống: cạnh nào nhìn ra đường (pháp tuyến ngoài hướng về đường, cách mép đường ≤ 9 m) thì chia căn
@@ -217,8 +249,25 @@ export function buildStreetKit(data: OsmData, rn: RoadNet, opts: KitOptions = {}
     kit.backs.push({
       pts: poly,
       h: hasLots ? Math.max(1, minFloors - 1) * FLOOR_H : Number.isFinite(tagH) ? tagH : rng.range(3, 6) * FLOOR_H,
-      color: rng.int(BIG_COLORS.length),
+      color: FACADE_COLORS[rng.int(6)],
+      minH: 0,
+      material: "plaster",
     });
+  }
+
+  // Khối 3D (building:part): tháp, khối nhô – đúng độ cao, màu, vật liệu OSM ghi (vd. hai tháp kính Vincom Center 115 m)
+  for (const p of data.parts ?? []) {
+    if (p.pts.length < 3 || p.building_part === "roof") continue;
+    const lv = Number.parseFloat(p.building_levels ?? "");
+    const hh = Number.parseFloat(p.height ?? "");
+    const h = Number.isFinite(hh) ? hh : Number.isFinite(lv) ? lv * FLOOR_H : NaN;
+    if (!Number.isFinite(h)) continue;
+    const mh = Number.parseFloat(p.min_height ?? "");
+    const ml = Number.parseFloat(p.building_min_level ?? "");
+    const minH = Number.isFinite(mh) ? mh : Number.isFinite(ml) ? ml * FLOOR_H : 0;
+    let poly = p.pts.map((q) => ({ x: q[0], y: q[1] }));
+    if (area(poly) < 0) poly = poly.reverse();
+    kit.bigs.push({ pts: poly, h, minH, color: p.building_colour ?? BIG_COLORS[rng.int(BIG_COLORS.length)], material: materialOf(p.building_material) });
   }
 
   // Cột dọc vỉa hè hai bên đường (cách bó vỉa 0,6 m): lưới điện ngầm → cột đèn chiếu sáng, không dây;

@@ -35,6 +35,14 @@ describe("bộ đồ họa phố Việt – phần dữ liệu", () => {
     }
   });
 
+  it("công trình có thật vẽ theo dữ liệu OSM: Vincom Center Đồng Khởi – đế đá granite 12 m, hai tháp kính 115 m, nhãn tên", () => {
+    const towers = kit.bigs.filter((b) => b.material === "glass" && b.h >= 100);
+    expect(towers.length).toBeGreaterThanOrEqual(2);
+    expect(towers.every((b) => b.color === "#42a9c5")).toBe(true);
+    expect(kit.bigs.some((b) => b.material === "stone" && Math.abs(b.h - 12) < 0.01 && b.color === "#9c8677")).toBe(true);
+    expect(kit.landmarks.some((l) => l.name === "Vincom Center Đồng Khởi")).toBe(true);
+  });
+
   it("tất định: cùng dữ liệu, cùng hạt giống → giống hệt", () => {
     const again = buildStreetKit(data, rn);
     expect(again.lots.map((l) => [l.x, l.floors, l.shop])).toEqual(kit.lots.map((l) => [l.x, l.floors, l.shop]));

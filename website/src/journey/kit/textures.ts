@@ -184,3 +184,65 @@ export function gateSignTexture(text: string): THREE.CanvasTexture {
   g.fillText(text, 512, 84);
   return tex(c, false);
 }
+
+/** Vách kính (mỗi ô ảnh = 3 m ngang × 3,4 m cao): khung nhôm, ô kính sáng dần lên trên. Màu kính nhân với màu tòa nhà. */
+export function glassTexture(): THREE.CanvasTexture {
+  const [c, g] = canvas(128, 128);
+  const grad = g.createLinearGradient(0, 128, 0, 0);
+  grad.addColorStop(0, "#C9D6DE");
+  grad.addColorStop(1, "#F4F8FA");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 128, 128);
+  // phản chiếu xiên nhẹ
+  g.fillStyle = "rgba(255,255,255,0.35)";
+  g.beginPath();
+  g.moveTo(10, 128);
+  g.lineTo(50, 0);
+  g.lineTo(70, 0);
+  g.lineTo(30, 128);
+  g.fill();
+  // khung nhôm: sàn tầng (ngang) và đố kính (dọc)
+  g.fillStyle = "#6E7A84";
+  g.fillRect(0, 120, 128, 8);
+  g.fillRect(0, 0, 4, 128);
+  g.fillRect(62, 0, 3, 128);
+  return tex(c);
+}
+
+/** Tấm đá ốp (granite, mỗi ô ảnh = 3 m × 3,4 m): tấm lớn, ron mảnh, hạt lốm đốm – không vẽ cửa (dữ liệu không có). Màu đá nhân với màu tòa nhà. */
+export function stoneTexture(): THREE.CanvasTexture {
+  const [c, g] = canvas(128, 128);
+  const r = new Rng(13);
+  g.fillStyle = "#F2EEEA";
+  g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 1800; i++) {
+    g.fillStyle = r.next() < 0.5 ? "rgba(90,80,72,0.18)" : "rgba(255,255,255,0.4)";
+    g.fillRect(r.range(0, 128), r.range(0, 128), 1, 1);
+  }
+  g.fillStyle = "rgba(70,60,52,0.35)";
+  for (const y of [0, 42, 85]) g.fillRect(0, y, 128, 2);
+  for (const x of [0, 64]) g.fillRect(x, 0, 2, 128);
+  return tex(c);
+}
+
+/** Nhãn tên công trình: nền trắng bo góc, chữ xanh than (độ rộng theo chữ). */
+export function labelTexture(text: string): THREE.CanvasTexture {
+  const font = "700 44px system-ui, sans-serif";
+  const [, mg] = canvas(4, 4);
+  mg.font = font;
+  const w = Math.min(1024, Math.ceil(mg.measureText(text).width) + 48);
+  const [c, g] = canvas(w, 72);
+  g.fillStyle = "rgba(255,255,255,0.92)";
+  g.beginPath();
+  g.roundRect(2, 2, w - 4, 68, 30);
+  g.fill();
+  g.strokeStyle = "#1F2A44";
+  g.lineWidth = 3;
+  g.stroke();
+  g.fillStyle = "#1F2A44";
+  g.font = font;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(text, w / 2, 38);
+  return tex(c, false);
+}
