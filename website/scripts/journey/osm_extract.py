@@ -48,9 +48,11 @@ class H(osmium.SimpleHandler):
             kind = "bus_stop"
         elif t.get("amenity") in ("school", "kindergarten", "marketplace", "police", "fire_station", "fuel"):
             kind = t.get("amenity")
+        elif t.get("entrance") or t.get("amenity") == "parking_entrance":
+            kind = "parking_entrance" if t.get("amenity") == "parking_entrance" else "entrance"
         if kind:
             rec = {"id": n.id, "kind": kind, "p": p}
-            for k in ("crossing", "name", "crossing:signals"):
+            for k in ("crossing", "name", "crossing:signals", "entrance"):
                 if t.get(k):
                     rec[k.replace(":", "_")] = t.get(k)
             nodes.append(rec)

@@ -57,6 +57,8 @@ export interface OsmNode {
   p: XY;
   crossing?: string;
   name?: string;
+  /** Cửa ra vào (entrance=yes/main/service…). */
+  entrance?: string;
 }
 
 export interface OsmData {

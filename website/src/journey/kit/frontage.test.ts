@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { OsmData } from "../osm";
 import { buildRoadNet } from "../roadnet";
 import { buildWalkNet, buildWhereIndex } from "../walknet";
-import { buildStreetKit, FLOOR_H } from "./frontage";
+import { buildStreetKit, FLOOR_H, rampHeightAt } from "./frontage";
 
 const data = JSON.parse(readFileSync("public/journey/tdn-core.json", "utf8")) as OsmData;
 const rn = buildRoadNet(data, { radius: 330 });
@@ -41,6 +41,18 @@ describe("bộ đồ họa phố Việt – phần dữ liệu", () => {
     expect(towers.every((b) => b.color === "#42a9c5")).toBe(true);
     expect(kit.bigs.some((b) => b.material === "stone" && Math.abs(b.h - 12) < 0.01 && b.color === "#9c8677")).toBe(true);
     expect(kit.landmarks.some((l) => l.name === "Vincom Center Đồng Khởi")).toBe(true);
+  });
+
+  it("Vincom: lối vào đúng điểm cửa OSM (3 cửa có bảng chữ), dốc hầm bên trái cửa đi xuống dưới mặt đất", () => {
+    const e = kit.entrances.find((x) => x.signs.length === 3);
+    expect(e).toBeDefined();
+    expect(Math.hypot(e!.x - 94.37, e!.y + 98.38)).toBeLessThan(5);
+    expect(kit.ramps.length).toBe(1);
+    const r = kit.ramps[0];
+    // đầu dốc ngang mặt đất, cuối dốc sâu 3,6 m
+    expect(rampHeightAt(kit, r.a)).toBeCloseTo(0, 5);
+    expect(rampHeightAt(kit, r.b)).toBeCloseTo(-3.6, 5);
+    expect(rampHeightAt(kit, { x: 0, y: 0 })).toBeNull();
   });
 
   it("tất định: cùng dữ liệu, cùng hạt giống → giống hệt", () => {

@@ -7,6 +7,7 @@ import { Rng } from "@/game/logic/random";
 import { dist, insidePolygon, pointAt, polylineLength, projectPolyline } from "../geom";
 import type { OsmData } from "../osm";
 import type { RoadNet } from "../roadnet";
+import { LANDMARK_OVERRIDES } from "./overrides";
 
 export const FLOOR_H = 3.4;
 /** Biển hiệu cửa hàng (tên chung – không dùng thương hiệu thật). */
@@ -49,6 +50,47 @@ export interface BigBuilding {
   color: string;
   /** Vật liệu: theo building:material của OSM (kính / đá); không ghi → tường trát có cửa sổ (minh hoạ). */
   material: WallMaterial;
+}
+
+/** Mặt tiền tòa nhà thương mại ốp đá / kính: trụ đá chia ô, mỗi ô có kính trưng bày tầng trệt và hộp kính tầng trên. */
+export interface PodiumBay {
+  x: number;
+  y: number;
+  /** Pháp tuyến mặt tiền nhìn ra ngoài (rad). */
+  n: number;
+  width: number;
+  /** Độ cao phần đế (m). */
+  h: number;
+  color: string;
+}
+
+export interface PodiumPillar {
+  x: number;
+  y: number;
+  n: number;
+  h: number;
+  color: string;
+}
+
+/** Lối vào chính (vị trí cửa theo OSM entrance=*): mái che, bậc tam cấp, cửa kính, chậu cây. */
+export interface EntranceSpot {
+  x: number;
+  y: number;
+  n: number;
+  width: number;
+  signs: string[];
+  color: string;
+}
+
+/** Dốc xuống hầm xe (bổ sung từ người dùng – xem overrides.ts): trục a → b đi xuống, sâu dần tới depth ở b. */
+export interface Ramp {
+  a: Vec2;
+  b: Vec2;
+  width: number;
+  depth: number;
+  /** Phía tòa nhà (pháp tuyến hướng VÀO tòa nhà, rad) – miệng hầm ở cuối dốc quay vào tòa nhà. */
+  inward: number;
+  color: string;
 }
 
 /** Nhãn tên công trình (tên lấy từ OSM) để học sinh nhận ra chỗ quen. */
@@ -94,6 +136,10 @@ export interface StreetKit {
   wires: Wire[];
   banners: Banner[];
   landmarks: Landmark[];
+  bays: PodiumBay[];
+  pillars: PodiumPillar[];
+  entrances: EntranceSpot[];
+  ramps: Ramp[];
 }
 
 const BIG_TAGS = new Set([
@@ -142,7 +188,20 @@ export interface KitOptions {
 export function buildStreetKit(data: OsmData, rn: RoadNet, opts: KitOptions = {}): StreetKit {
   const rng = new Rng(opts.seed ?? 11);
   const power = opts.power ?? "underground";
-  const kit: StreetKit = { lots: [], backs: [], bigs: [], power, poles: [], wires: [], banners: [], landmarks: [] };
+  const kit: StreetKit = {
+    lots: [],
+    backs: [],
+    bigs: [],
+    power,
+    poles: [],
+    wires: [],
+    banners: [],
+    landmarks: [],
+    bays: [],
+    pillars: [],
+    entrances: [],
+    ramps: [],
+  };
   const roads = [
     ...rn.edges.map((e) => ({ pts: e.pts, half: Math.max(e.left, e.right), main: true })),
     ...rn.alleys.map((a) => ({ pts: a.pts, half: a.width / 2, main: false })),
@@ -171,6 +230,54 @@ export function buildStreetKit(data: OsmData, rn: RoadNet, opts: KitOptions = {}
     return false;
   };
 
+  const entranceNodes = data.nodes.filter((n) => n.kind === "entrance").map((n) => ({ x: n.p[0], y: n.p[1] }));
+  /** Mặt tiền trung tâm thương mại: các cạnh nhìn ra đường / lối đi → trụ đá cách ~7,5 m + ô kính; cửa vào theo OSM. */
+  const podium = (poly: Vec2[], h: number, color: string, osmId: number) => {
+    const ov = LANDMARK_OVERRIDES[osmId];
+    const ents: EntranceSpot[] = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i];
+      const c = poly[(i + 1) % poly.length];
+      const L = dist(a, c);
+      if (L < 6) continue;
+      const nx = (c.y - a.y) / L;
+      const ny = -(c.x - a.x) / L;
+      const nAng = Math.atan2(ny, nx);
+      // cửa vào OSM nằm trên / sát cạnh này (điểm cửa có thể ở mép mái che, cách tường vài mét)
+      for (const e of entranceNodes) {
+        const pr = projectPolyline([a, c], e);
+        if (pr.d < 5)
+          ents.push({ x: a.x + ((c.x - a.x) * pr.s) / L, y: a.y + ((c.y - a.y) * pr.s) / L, n: nAng, width: 11, signs: ov?.entranceSigns ?? [], color });
+      }
+      const mid = { x: (a.x + c.x) / 2, y: (a.y + c.y) / 2 };
+      const nr = nearRoad({ x: mid.x + nx * 0.5, y: mid.y + ny * 0.5 });
+      if (nr.d > 16 || Math.cos(nr.dir - nAng) < 0.3) continue;
+      const k = Math.max(1, Math.round(L / 7.5));
+      for (let j = 0; j <= k; j++) kit.pillars.push({ x: a.x + ((c.x - a.x) * j) / k, y: a.y + ((c.y - a.y) * j) / k, n: nAng, h, color });
+      for (let j = 0; j < k; j++) {
+        const t = (j + 0.5) / k;
+        const bx = a.x + (c.x - a.x) * t;
+        const by = a.y + (c.y - a.y) * t;
+        // ô trùng lối vào thì để trống (lối vào thay thế)
+        if (ents.some((e) => Math.hypot(e.x - bx, e.y - by) < 6)) continue;
+        kit.bays.push({ x: bx, y: by, n: nAng, width: L / k, h, color });
+      }
+    }
+    kit.entrances.push(...ents);
+    // dốc xuống hầm (bổ sung từ người dùng): dọc mặt tiền, bắt đầu cách cửa vào `offset` m về phía đã mô tả
+    const r = ov?.basementRamp;
+    const e0 = ents[0];
+    if (r && e0) {
+      // đứng ngoài nhìn vào cửa: hướng nhìn = n + π; bên trái = hướng nhìn + π/2
+      const d = r.side === "left" ? e0.n - Math.PI / 2 : e0.n + Math.PI / 2;
+      const ox = Math.cos(e0.n) * (0.4 + r.width / 2);
+      const oy = Math.sin(e0.n) * (0.4 + r.width / 2);
+      const a = { x: e0.x + Math.cos(d) * r.offset + ox, y: e0.y + Math.sin(d) * r.offset + oy };
+      const b = { x: a.x + Math.cos(d) * r.length, y: a.y + Math.sin(d) * r.length };
+      kit.ramps.push({ a, b, width: r.width, depth: r.depth, inward: e0.n + Math.PI, color });
+    }
+  };
+
   for (const b of data.buildings) {
     if (b.pts.length < 3) continue;
     let poly = b.pts.map((p) => ({ x: p[0], y: p[1] }));
@@ -188,6 +295,9 @@ export function buildStreetKit(data: OsmData, rn: RoadNet, opts: KitOptions = {}
     if (big) {
       const h = Number.isFinite(tagH) ? tagH : rng.range(12, 28);
       kit.bigs.push({ pts: poly, h, minH: 0, color: b.building_colour ?? BIG_COLORS[rng.int(BIG_COLORS.length)], material: materialOf(b.building_material) });
+      const mat = materialOf(b.building_material);
+      if ((mat === "stone" || mat === "glass") && (b.building === "commercial" || b.building === "retail"))
+        podium(poly, h, b.building_colour ?? "#9c8677", b.id);
       if (b.name && (BIG_TAGS.has(b.building ?? "") || b.shop || b.tourism || b.historic)) {
         const c = centroid(poly);
         kit.landmarks.push({ x: c.x, y: c.y, z: Math.min(h, 40) + 5, name: b.name });
@@ -338,4 +448,30 @@ export function buildStreetKit(data: OsmData, rn: RoadNet, opts: KitOptions = {}
     });
   }
   return kit;
+}
+
+/** Độ cao mặt dốc hầm tại điểm p (âm = dưới mặt đất), null nếu không nằm trên dốc nào. */
+export function rampHeightAt(kit: StreetKit, p: Vec2): number | null {
+  for (const r of kit.ramps) {
+    const L = dist(r.a, r.b);
+    const fx = (r.b.x - r.a.x) / L;
+    const fy = (r.b.y - r.a.y) / L;
+    const t = (p.x - r.a.x) * fx + (p.y - r.a.y) * fy;
+    const u = -(p.x - r.a.x) * fy + (p.y - r.a.y) * fx;
+    if (t >= -1e-6 && t <= L + 1e-6 && Math.abs(u) <= r.width / 2 + 1e-6) return (-r.depth * Math.min(L, Math.max(0, t))) / L;
+  }
+  return null;
+}
+
+/** Đa giác (4 góc) của dốc hầm – để khoét lỗ trên mặt đất. */
+export function rampPolygon(r: Ramp): Vec2[] {
+  const L = dist(r.a, r.b);
+  const rx = ((r.b.y - r.a.y) / L) * (r.width / 2);
+  const ry = (-(r.b.x - r.a.x) / L) * (r.width / 2);
+  return [
+    { x: r.a.x - rx, y: r.a.y - ry },
+    { x: r.b.x - rx, y: r.b.y - ry },
+    { x: r.b.x + rx, y: r.b.y + ry },
+    { x: r.a.x + rx, y: r.a.y + ry },
+  ];
 }

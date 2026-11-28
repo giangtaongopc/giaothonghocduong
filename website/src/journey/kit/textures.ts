@@ -246,3 +246,20 @@ export function labelTexture(text: string): THREE.CanvasTexture {
   g.fillText(text, w / 2, 38);
   return tex(c, false);
 }
+
+/** Sọc xiên hai màu (vạch vàng đen cảnh báo, thanh chắn đỏ trắng). Lặp theo chiều ngang. */
+export function stripeTexture(a: string, b: string): THREE.CanvasTexture {
+  const [c, g] = canvas(64, 16);
+  g.fillStyle = a;
+  g.fillRect(0, 0, 64, 16);
+  g.fillStyle = b;
+  for (let x = -16; x < 64; x += 16) {
+    g.beginPath();
+    g.moveTo(x, 16);
+    g.lineTo(x + 8, 16);
+    g.lineTo(x + 16, 0);
+    g.lineTo(x + 8, 0);
+    g.fill();
+  }
+  return tex(c);
+}

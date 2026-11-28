@@ -9,7 +9,7 @@ import { TrafficView } from "@/game/drive/TrafficView";
 import { SignalsView } from "@/game/drive/SignalsView";
 import { BicycleModel } from "@/game/levels/goc-nhin-da-tinh-huong/ActorModels";
 import { HEAVY } from "@/game/logic/heavy";
-import type { StreetKit } from "../kit/frontage";
+import { rampHeightAt, rampPolygon, type StreetKit } from "../kit/frontage";
 import { asphaltTexture, concreteTexture, pavingTexture } from "../kit/textures";
 import type { MapLayout, Tris } from "../layout";
 import { heavyOf } from "../mistakes";
@@ -18,6 +18,7 @@ import type { JourneyRun } from "../world";
 import { lookFromSeed, Person } from "./Person";
 import { SchoolGate } from "./SchoolGate";
 import { LandmarkLabels, StreetKitView } from "./StreetKitView";
+import { PodiumView } from "./PodiumView";
 
 export type CameraView = "third" | "first";
 
@@ -81,11 +82,19 @@ export function JourneyScene({ run, layout, kit, shadows, view, input, highlight
 
   const tex = useMemo(() => {
     const ground = concreteTexture();
-    ground.repeat.set(350, 350);
+    // mặt đất là hình phẳng toạ độ mét (có khoét lỗ dốc hầm) → ảnh lặp mỗi 4 m
+    ground.repeat.set(0.25, 0.25);
     return { asphalt: asphaltTexture(), paving: pavingTexture(), ground };
   }, []);
   useEffect(() => () => Object.values(tex).forEach((t) => t.dispose()), [tex]);
   const sun = useRef<THREE.DirectionalLight>(null);
+  // Mặt đất: hình vuông 1,4 km, khoét lỗ ở dốc xuống hầm (để thấy dốc đi xuống dưới mặt đất)
+  const groundGeo = useMemo(() => {
+    const sq = new THREE.Shape([new THREE.Vector2(-700, -700), new THREE.Vector2(700, -700), new THREE.Vector2(700, 700), new THREE.Vector2(-700, 700)]);
+    for (const r of kit.ramps) sq.holes.push(new THREE.Path(rampPolygon(r).map((q) => new THREE.Vector2(q.x, q.y))));
+    return new THREE.ShapeGeometry(sq);
+  }, [kit]);
+  useEffect(() => () => groundGeo.dispose(), [groundGeo]);
   const looks = useMemo(() => run.peds.peds.map((q) => lookFromSeed(q.variant)), [run]);
 
   // Cổng trường: vòng sáng + biển chữ
@@ -129,7 +138,8 @@ export function JourneyScene({ run, layout, kit, shadows, view, input, highlight
     const g = playerRef.current;
     if (g) {
       // trên vỉa hè (cao hơn lòng đường 16 cm) / dưới lòng đường
-      g.position.set(p.x, run.map.where.roadAt(p) ? 0.02 : 0.16, -p.y);
+      const ramp = rampHeightAt(kit, p);
+      g.position.set(p.x, ramp !== null ? ramp : run.map.where.roadAt(p) ? 0.02 : 0.16, -p.y);
       g.rotation.y = headingToRotY(p.h);
       g.visible = view === "third";
     }
@@ -231,8 +241,7 @@ export function JourneyScene({ run, layout, kit, shadows, view, input, highlight
         shadow-normalBias={0.04}
       />
       {/* nền */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-        <planeGeometry args={[1400, 1400]} />
+      <mesh geometry={groundGeo} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
         <meshStandardMaterial map={tex.ground} roughness={1} />
       </mesh>
       <mesh geometry={geo.park}>
@@ -261,6 +270,7 @@ export function JourneyScene({ run, layout, kit, shadows, view, input, highlight
       </mesh>
       <StreetKitView kit={kit} layout={layout} rn={run.map.rn} shadows={shadows} />
       <LandmarkLabels kit={kit} player={run.player} />
+      <PodiumView kit={kit} shadows={shadows} />
 
       <TrafficView sim={run.sim} capacity={80} shadows={shadows} />
       <SignalsView sim={run.sim} spots={run.map.rn.signals} />
