@@ -22,6 +22,7 @@ ap.add_argument("--src", default=r"D:\Dosm-data\overture-tdn-10km.parquet")
 ap.add_argument("--tiles", default="public/journey/tdn")
 ap.add_argument("--min-area", type=float, default=12.0, help="m² – bỏ chòi / mái che nhỏ")
 ap.add_argument("--overlap", type=float, default=0.3)
+ap.add_argument("--base", default=r"D:\Dosm-data\overture-base-tdn-10km.parquet", help="mặt nước (overture_base.py) – bỏ nhà dò từ ảnh nằm trên sông / hồ")
 a = ap.parse_args()
 
 index_path = os.path.join(a.tiles, "index.json")
@@ -81,6 +82,17 @@ for path in glob.glob(os.path.join(a.tiles, "*_*.json")):
 tree = STRtree(osm_polys)
 print(f"{len(tiles)} ô, {len(osm_polys)} nhà / khối OSM")
 
+# mặt nước: nhà dò từ ảnh vệ tinh (Google / Microsoft) có tâm trên sông / hồ thường là tàu thuyền, bè → bỏ
+water = []
+if os.path.exists(a.base):
+    from shapely.ops import transform as _tf
+
+    for (g,) in duckdb.connect().execute(f"SELECT wkb FROM read_parquet('{a.base}') WHERE layer = 'water'").fetchall():
+        w = _tf(lambda x, y, z=None: ((x - LON) * KX * 10, (y - LAT) * KY * 10), wkb.loads(bytes(g)))
+        water.append(w if w.is_valid else w.buffer(0))
+wtree = STRtree(water) if water else None
+print(f"{len(water)} vùng nước")
+
 con = duckdb.connect()
 rows = con.execute(
     f"SELECT wkb, height, num_floors, roof_shape, roof_color, facade_color, class, name, dataset, record_id FROM read_parquet('{a.src}')"
@@ -109,6 +121,9 @@ for g, height, floors, roof_shape, roof_color, facade_color, cls, name, dataset,
         c = p.centroid
         if math.hypot(c.x / 10, c.y / 10) > LIM:
             stats["bỏ: ngoài vòng"] += 1
+            continue
+        if wtree is not None and dataset != "OpenStreetMap" and any(water[k].contains(c) for k in wtree.query(c)):
+            stats["bỏ: trên mặt nước"] += 1
             continue
         # chồng lên nhà OSM sẵn có → bỏ
         hit = False

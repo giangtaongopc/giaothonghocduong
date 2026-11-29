@@ -18,7 +18,7 @@ export interface TileIndex {
 }
 
 /** Ô thô như trong tệp: q = toạ độ mã hoá chênh lệch, n = id nút mã hoá chênh lệch. */
-type RawRec = { id: number; q?: number[]; n?: number[]; p?: [number, number]; [k: string]: unknown };
+type RawRec = { id: number; q?: number[]; n?: number[]; p?: [number, number]; h?: number[][]; [k: string]: unknown };
 export interface RawTile {
   r?: RawRec[];
   b?: RawRec[];
@@ -56,7 +56,7 @@ function undelta(n: number[]): number[] {
 }
 
 function strip(r: RawRec): Record<string, unknown> {
-  const { q: _q, n: _n, p: _p, ...rest } = r;
+  const { q: _q, n: _n, p: _p, h: _h, src: _src, ...rest } = r;
   return rest;
 }
 
@@ -65,7 +65,11 @@ export function decodeTile(raw: RawTile, unit: number): Tile {
     roads: (raw.r ?? []).map((r) => ({ ...(strip(r) as Omit<OsmRoad, "nodes" | "pts">), nodes: undelta(r.n ?? []), pts: points(r.q ?? [], unit) })),
     buildings: (raw.b ?? []).map((r) => ({ ...(strip(r) as Omit<OsmBuilding, "pts">), pts: points(r.q ?? [], unit) })),
     parts: (raw.p ?? []).map((r) => ({ ...(strip(r) as Omit<OsmBuilding, "pts">), pts: points(r.q ?? [], unit) })),
-    areas: (raw.a ?? []).map((r) => ({ ...(strip(r) as Omit<OsmArea, "pts">), pts: points(r.q ?? [], unit) })),
+    areas: (raw.a ?? []).map((r) => ({
+      ...(strip(r) as Omit<OsmArea, "pts">),
+      pts: points(r.q ?? [], unit),
+      ...(r.h ? { holes: r.h.map((h) => points(h, unit)) } : {}),
+    })),
     nodes: (raw.n ?? []).map((r) => ({ ...(strip(r) as Omit<OsmNode, "p">), p: [(r.p?.[0] ?? 0) * unit, (r.p?.[1] ?? 0) * unit] as XY })),
   };
 }
@@ -105,7 +109,9 @@ export function assembleWindow(index: TileIndex, tiles: Tile[], cx: number, cy: 
     for (const w of t.roads) if (near(w.pts, cx, cy, r) && once(w.id)) out.roads.push({ ...w, pts: shift(w.pts, cx, cy) });
     for (const b of t.buildings) if (near(b.pts, cx, cy, r) && once(b.id)) out.buildings.push({ ...b, pts: shift(b.pts, cx, cy) });
     for (const b of t.parts) if (near(b.pts, cx, cy, r) && once(b.id)) out.parts!.push({ ...b, pts: shift(b.pts, cx, cy) });
-    for (const a of t.areas) if (near(a.pts, cx, cy, r) && once(-a.id)) out.areas.push({ ...a, pts: shift(a.pts, cx, cy) });
+    for (const a of t.areas)
+      if (near(a.pts, cx, cy, r) && once(-a.id))
+        out.areas.push({ ...a, pts: shift(a.pts, cx, cy), ...(a.holes ? { holes: a.holes.map((h) => shift(h, cx, cy)) } : {}) });
     for (const n of t.nodes) if (Math.hypot(n.p[0] - cx, n.p[1] - cy) <= r && once(n.id * 4 + 1)) out.nodes.push({ ...n, p: [n.p[0] - cx, n.p[1] - cy] });
   }
   return out;

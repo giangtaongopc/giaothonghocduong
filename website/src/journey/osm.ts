@@ -47,6 +47,12 @@ export interface OsmBuilding {
 export interface OsmArea {
   id: number;
   pts: XY[];
+  /** Các lỗ trong vùng (vd. cù lao giữa sông) – vùng từ lớp base của Overture (overture_base.py). */
+  holes?: XY[][];
+  /**
+   * OSM: school, kindergarten, marketplace, parking, park, pitch, playground, grass, recreation_ground, retail, commercial;
+   * lớp base Overture: water, park, grass, cemetery, residential, civic, commercial, industrial, farm, wood.
+   */
   kind: string;
   name?: string;
 }

@@ -419,16 +419,19 @@ export function StreetKitView({ kit, layout, rn, shadows, low = false }: Props) 
     layout.trees.forEach((t, i) => {
       const tr = new Rng(1000 + i);
       const s = t.s * 1.1;
-      // bồn cây 1,2 m quanh gốc
-      base.makeRotationY(t.r);
-      base.setPosition(t.x, 0.16, -t.y);
-      T.pit.add(place(base, 0, 0, 0, 1.2, 1, 1.2));
-      T.soil.add(place(base, 0, 0.01, 0, 1.0, 1, 1.0));
+      // bồn cây 1,2 m quanh gốc (cây vỉa hè; cây công viên mọc thẳng trên cỏ)
+      if (t.pit) {
+        base.makeRotationY(t.r);
+        base.setPosition(t.x, 0.16, -t.y);
+        T.pit.add(place(base, 0, 0, 0, 1.2, 1, 1.2));
+        T.soil.add(place(base, 0, 0.01, 0, 1.0, 1, 1.0));
+      }
       base.makeTranslation(t.x, 0, -t.y);
       T.trunk.add(place(base, 0, 0, 0, s, 4.6 * s, s), col.set(tr.next() < 0.5 ? "#8C8A84" : "#7D7B76"));
       // tán: khối chính + 4–6 khối vây quanh, tâm tán lệch 0,7 m về phía lòng đường
-      const lx = Math.cos(t.r) * 0.7 * s;
-      const lz = -Math.sin(t.r) * 0.7 * s;
+      const lean = t.pit ? 0.7 : 0.2;
+      const lx = Math.cos(t.r) * lean * s;
+      const lz = -Math.sin(t.r) * lean * s;
       const top = 5.4 * s;
       col.set(GREENS[tr.int(GREENS.length)]);
       T.crown.add(place(base, lx, top + 0.6 * s, lz, 2.3 * s, 1.9 * s, 2.3 * s), col);

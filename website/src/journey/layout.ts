@@ -1,6 +1,7 @@
 // Hình học để vẽ bản đồ (thuần TypeScript, không phụ thuộc three.js): mặt đường, vạch kẻ, vỉa hè, vạch qua đường,
 // đế tòa nhà. Đầu ra là danh sách tam giác trên mặt phẳng (x Đông, y Bắc) – cảnh 3D chỉ việc nâng lên độ cao.
 
+import earcut from "earcut";
 import type { Vec2 } from "@/game/logic/geometry";
 import { offsetPolyline } from "@/game/traffic/network";
 import { Rng } from "@/game/logic/random";
@@ -21,13 +22,78 @@ export interface MapLayout {
   zebra: Tris;
   park: Tris;
   schoolYard: Tris;
+  /** Nền theo loại đất (lớp base Overture / OSM): mặt nước, cây cỏ, khu dân cư, khu công trình công cộng / thương mại. */
+  water: Tris;
+  green: Tris;
+  residential: Tris;
+  civic: Tris;
   buildings: { pts: Vec2[]; h: number; color: number }[];
   /** Cây trên vỉa hè. */
   /** Cây vỉa hè (minh họa – OSM không ghi từng cây): r = hướng ra lòng đường (rad), tán hơi vươn về phía đó. */
-  trees: { x: number; y: number; s: number; r: number }[];
+  trees: { x: number; y: number; s: number; r: number; pit?: boolean }[];
 }
 
 const SIDEWALK = 3;
+/** Số cây minh họa tối đa rải trong công viên / rừng của một cửa sổ (giữ nhẹ cho điện thoại). */
+const PARK_TREES = 300;
+
+type XY = readonly [number, number];
+
+/** Tam giác hoá đa giác (vòng ngoài + lỗ) bằng earcut. */
+function polyTris(outer: readonly XY[], holes: readonly (readonly XY[])[], out: Tris): void {
+  if (outer.length < 3) return;
+  const flat: number[] = [];
+  const hi: number[] = [];
+  for (const p of outer) flat.push(p[0], p[1]);
+  for (const h of holes) {
+    if (h.length < 3) continue;
+    hi.push(flat.length / 2);
+    for (const p of h) flat.push(p[0], p[1]);
+  }
+  const idx = earcut(flat, hi.length ? hi : null);
+  // mọi tam giác ngược chiều kim đồng hồ (mặt trước hướng lên trời khi vẽ)
+  for (let t = 0; t < idx.length; t += 3) {
+    const [a, b, c] = [idx[t] * 2, idx[t + 1] * 2, idx[t + 2] * 2];
+    const cross = (flat[b] - flat[a]) * (flat[c + 1] - flat[a + 1]) - (flat[b + 1] - flat[a + 1]) * (flat[c] - flat[a]);
+    if (cross >= 0) out.push(flat[a], flat[a + 1], flat[b], flat[b + 1], flat[c], flat[c + 1]);
+    else out.push(flat[a], flat[a + 1], flat[c], flat[c + 1], flat[b], flat[b + 1]);
+  }
+}
+
+function inside(p: XY, poly: readonly XY[]): boolean {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i];
+    const b = poly[j];
+    if (a[1] > p[1] !== b[1] > p[1] && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
+  }
+  return c;
+}
+
+/** Rải cây minh họa trong vùng (lưới ~13 m có lệch ngẫu nhiên theo hạt giống), bỏ chỗ nằm trong lỗ. Trả số cây đã thêm. */
+function scatterTrees(outer: readonly XY[], holes: readonly (readonly XY[])[], rng: Rng, out: MapLayout["trees"], max: number): number {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const p of outer) {
+    x0 = Math.min(x0, p[0]);
+    y0 = Math.min(y0, p[1]);
+    x1 = Math.max(x1, p[0]);
+    y1 = Math.max(y1, p[1]);
+  }
+  const STEP = 13;
+  let n = 0;
+  for (let x = x0 + STEP / 2; x < x1; x += STEP)
+    for (let y = y0 + STEP / 2; y < y1; y += STEP) {
+      if (n >= max) return n;
+      const p: XY = [x + rng.range(-4, 4), y + rng.range(-4, 4)];
+      if (rng.next() < 0.3 || !inside(p, outer) || holes.some((h) => inside(p, h))) continue;
+      out.push({ x: p[0], y: p[1], s: rng.range(0.9, 1.35), r: rng.range(0, Math.PI * 2) });
+      n++;
+    }
+  return n;
+}
 
 function stripTris(pts: readonly Vec2[], left: number, right: number, out: Tris): void {
   if (pts.length < 2) return;
@@ -78,7 +144,22 @@ function fanTris(poly: readonly Vec2[], out: Tris): void {
 }
 
 export function buildLayout(data: OsmData, rn: RoadNet, walk: WalkNet, seed = 7): MapLayout {
-  const L: MapLayout = { asphalt: [], sidewalk: [], footway: [], white: [], yellow: [], zebra: [], park: [], schoolYard: [], buildings: [], trees: [] };
+  const L: MapLayout = {
+    asphalt: [],
+    sidewalk: [],
+    footway: [],
+    white: [],
+    yellow: [],
+    zebra: [],
+    park: [],
+    schoolYard: [],
+    water: [],
+    green: [],
+    residential: [],
+    civic: [],
+    buildings: [],
+    trees: [],
+  };
   const rng = new Rng(seed);
   for (const e of rn.edges) {
     stripTris(e.pts, e.left, e.right, L.asphalt);
@@ -166,10 +247,27 @@ export function buildLayout(data: OsmData, rn: RoadNet, walk: WalkNet, seed = 7)
       rectTris(a.p, a.h, 0.45, 3.2, L.zebra);
     }
   }
+  // Vùng: tam giác hoá đúng cả đa giác lõm / có lỗ (earcut). Công viên, rừng: thêm cây minh họa rải đều (≤ PARK_TREES).
+  let parkTrees = 0;
   for (const a of data.areas) {
-    const poly = a.pts.map((p) => ({ x: p[0], y: p[1] }));
-    if (a.kind === "school") fanTris(poly, L.schoolYard);
-    else if (["park", "grass", "recreation_ground", "playground", "pitch"].includes(a.kind)) fanTris(poly, L.park);
+    const target =
+      a.kind === "school"
+        ? L.schoolYard
+        : ["park", "grass", "recreation_ground", "playground", "pitch"].includes(a.kind) && !a.holes && a.id < 3e9
+          ? L.park
+          : a.kind === "water"
+            ? L.water
+            : ["park", "grass", "cemetery", "farm", "wood"].includes(a.kind)
+              ? L.green
+              : a.kind === "residential"
+                ? L.residential
+                : ["civic", "commercial", "industrial"].includes(a.kind)
+                  ? L.civic
+                  : null;
+    if (!target) continue;
+    polyTris(a.pts, a.holes ?? [], target);
+    if ((a.kind === "park" || a.kind === "wood") && parkTrees < PARK_TREES)
+      parkTrees += scatterTrees(a.pts, a.holes ?? [], rng, L.trees, PARK_TREES - parkTrees);
   }
   for (const b of data.buildings) {
     if (b.pts.length < 3) continue;

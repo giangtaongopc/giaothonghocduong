@@ -102,6 +102,10 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
       zebra: flatGeometry(layout.zebra, 0.04),
       park: flatGeometry(layout.park, 0.06),
       yard: flatGeometry(layout.schoolYard, 0.07),
+      residential: flatGeometry(layout.residential, 0.006),
+      civic: flatGeometry(layout.civic, 0.006),
+      green: flatGeometry(layout.green, 0.01),
+      water: flatGeometry(layout.water, 0.014),
     }),
     [layout],
   );
@@ -309,6 +313,19 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
       {/* nền */}
       <mesh geometry={groundGeo} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
         <meshStandardMaterial map={tex.ground} roughness={1} />
+      </mesh>
+      {/* nền theo loại đất (lớp base Overture / OSM) – nằm dưới mặt đường; đẩy lớp sau lên trước bằng polygonOffset cho khỏi nhấp nháy */}
+      <mesh geometry={geo.residential} receiveShadow>
+        <meshStandardMaterial color="#E7DECC" roughness={1} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
+      </mesh>
+      <mesh geometry={geo.civic} receiveShadow>
+        <meshStandardMaterial color="#E3DCD2" roughness={1} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
+      </mesh>
+      <mesh geometry={geo.green} receiveShadow>
+        <meshStandardMaterial color="#92C871" roughness={1} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
+      </mesh>
+      <mesh geometry={geo.water}>
+        <meshStandardMaterial color="#56BFD6" roughness={0.18} metalness={0.05} polygonOffset polygonOffsetFactor={-3} polygonOffsetUnits={-3} />
       </mesh>
       <mesh geometry={geo.park}>
         <meshStandardMaterial color="#8DBF6A" roughness={1} />
