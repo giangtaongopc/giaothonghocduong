@@ -546,8 +546,9 @@ export default function JourneyGame() {
           <p className="mt-4 text-xs text-muted">
             Bản thử: bản đồ thật bán kính 10 km quanh trường, đường phía trước được tải dần khi em đi. Đường, ngã tư, đèn tín hiệu, vạch qua đường, vị trí các
             tòa nhà và trạm xe buýt (tên, mái che) lấy từ dữ liệu {OSM_ATTRIBUTION}; chỗ OSM chưa vẽ nhà thì lấy đường viền nhà từ Overture Maps (dò từ ảnh vệ
-            tinh: Google Open Buildings, Microsoft ML Buildings). Chiều cao, mặt tiền, cửa hàng, cây, cột đèn chiếu sáng, số làn đường và biển trạm xe buýt
-            (chưa theo mẫu QCVN 41:2024) là cảnh minh họa. Xe buýt chạy theo đường ngắn nhất giữa hai trạm thật, không theo lộ trình của tuyến xe buýt thật.
+            tinh: Google Open Buildings, Microsoft ML Buildings). Chiều cao (phần lớn ước theo diện tích nền), mặt tiền, cửa hàng, tum cầu thang và bồn nước
+            trên sân thượng, cây, cột đèn chiếu sáng, số làn đường và biển trạm xe buýt (chưa theo mẫu QCVN 41:2024) là cảnh minh họa. Xe buýt chạy theo đường
+            ngắn nhất giữa hai trạm thật, không theo lộ trình của tuyến xe buýt thật. Mái dốc chỉ vẽ ở nhà có ghi kiểu mái trong dữ liệu.
           </p>
         </Center>
       )}

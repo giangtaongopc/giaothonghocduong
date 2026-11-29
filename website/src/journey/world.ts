@@ -40,6 +40,8 @@ export interface JourneyMap {
   walk: WalkNet;
   where: WhereIndex;
   colliders: Colliders;
+  /** Mặt nước (sông, kênh, hồ – lớp base Overture): học sinh không bước xuống được, trừ trên đường (cầu). */
+  water: WaterIndex;
   buildings: Vec2[][];
   school: { name: string; polygon: Vec2[]; gate: Vec2; gateHeading: number } | null;
   /** Trạm xe buýt theo OSM. */
@@ -59,6 +61,7 @@ export function buildJourneyMap(data: OsmData, netRadius = NET_RADIUS, gateHint?
   const where = buildWhereIndex(rn, walk);
   const buildings = data.buildings.filter((b) => b.pts.length >= 3).map((b) => b.pts.map((p) => ({ x: p[0], y: p[1] })));
   const colliders = buildColliders(buildings);
+  const water = buildWaterIndex(data);
   // Trường: khuôn viên mang tên trong dữ liệu; cổng = điểm trên tường rào gần đường Lý Tự Trọng nhất
   const area = data.areas.find((a) => a.kind === "school" && data.name && a.name && data.name.includes("Trần Đại Nghĩa") && a.name.includes("Trần Đại Nghĩa"));
   let school: JourneyMap["school"] = null;
@@ -95,7 +98,50 @@ export function buildJourneyMap(data: OsmData, netRadius = NET_RADIUS, gateHint?
         b.laneId,
         [...(stopsByLane.get(b.laneId) ?? []), b].sort((x, y) => x.s - y.s),
       );
-  return { data, rn, net, walk, where, colliders, buildings, school, busStops, stopsByLane };
+  return { data, rn, net, walk, where, colliders, water, buildings, school, busStops, stopsByLane };
+}
+
+export interface WaterIndex {
+  at(p: Vec2): boolean;
+}
+
+/** Chỉ mục lưới 20 m các vùng nước (vòng ngoài trừ các lỗ – cù lao). */
+export function buildWaterIndex(data: OsmData): WaterIndex {
+  const CELL = 20;
+  const polys = data.areas.filter((a) => a.kind === "water" && a.pts.length >= 3);
+  const grid = new Map<string, number[]>();
+  polys.forEach((a, idx) => {
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const [x, y] of a.pts) {
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
+    }
+    for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++)
+      for (let j = Math.floor(y0 / CELL); j <= Math.floor(y1 / CELL); j++) {
+        const k = `${i},${j}`;
+        (grid.get(k) ?? grid.set(k, []).get(k)!).push(idx);
+      }
+  });
+  const inRing = (p: Vec2, ring: readonly (readonly [number, number])[]) => {
+    let c = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const a = ring[i];
+      const b = ring[j];
+      if (a[1] > p.y !== b[1] > p.y && p.x < ((b[0] - a[0]) * (p.y - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
+    }
+    return c;
+  };
+  return {
+    at(p) {
+      const list = grid.get(`${Math.floor(p.x / CELL)},${Math.floor(p.y / CELL)}`);
+      return !!list && list.some((i) => inRing(p, polys[i].pts) && !(polys[i].holes ?? []).some((h) => inRing(p, h)));
+    },
+  };
 }
 
 export interface RunOptions {
@@ -662,11 +708,20 @@ export class JourneyRun {
   step(input: PlayerInput): void {
     const p = this.player;
     const riding = p.mode === "ride";
+    const px = p.x;
+    const py = p.y;
     if (!this.arrived) stepPlayer(p, input, DT);
     else p.v = 0;
     const r = p.mode === "walk" ? 0.32 : 0.55;
     if (!riding) {
       if (this.map.colliders.resolve(p, r) && p.mode !== "walk") p.v *= 0.5;
+      // bờ sông / hồ: không bước xuống nước (trên cầu – mặt đường – vẫn đi được); đã lỡ ở dưới nước thì cho đi ra
+      const w = this.map.water;
+      if (w.at(p) && !this.map.where.roadAt(p) && !w.at({ x: px, y: py })) {
+        p.x = px;
+        p.y = py;
+        p.v = 0;
+      }
       this.collideVehicles();
     }
     this.carrierStep();
@@ -959,7 +1014,7 @@ export function placePlayer(map: JourneyMap, mode: TravelMode, p: Vec2, h: numbe
         const q = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
         const d = dist(p, q);
         if (best && d >= best.d) continue;
-        if (map.where.roadAt(q) || map.colliders.inside(q)) continue;
+        if (map.where.roadAt(q) || map.colliders.inside(q) || map.water.at(q)) continue;
         let eh = Math.atan2(b.y - a.y, b.x - a.x);
         if (Math.cos(eh - h) < 0) eh += Math.PI;
         best = { ...q, h: eh, d };
@@ -988,7 +1043,7 @@ export function placePlayer(map: JourneyMap, mode: TravelMode, p: Vec2, h: numbe
   for (let r = 0; r <= 40; r += 1.5)
     for (let k = 0; k < 16; k++) {
       const q = { x: p.x + Math.cos((k * Math.PI) / 8) * r, y: p.y + Math.sin((k * Math.PI) / 8) * r };
-      if (!map.where.roadAt(q) && !map.colliders.inside(q)) return { ...q, h };
+      if (!map.where.roadAt(q) && !map.colliders.inside(q) && !map.water.at(q)) return { ...q, h };
       if (r === 0) break;
     }
   return best ? { x: best.x, y: best.y, h: best.h } : { x: p.x, y: p.y, h };

@@ -50,6 +50,33 @@ export interface BigBuilding {
   color: string;
   /** Vật liệu: theo building:material của OSM (kính / đá); không ghi → tường trát có cửa sổ (minh hoạ). */
   material: WallMaterial;
+  /** Màu mặt mái (sân thượng bê tông / roof:colour) – không ghi thì cùng màu tường. */
+  roof?: string;
+}
+
+/** Đồ trên sân thượng nhà mái bằng kiểu nhà phố TP.HCM (minh họa): tum cầu thang, bồn nước inox. */
+export interface Rooftop {
+  x: number;
+  y: number;
+  /** Hướng cạnh dài của nhà (rad). */
+  a: number;
+  /** Độ cao mặt sân thượng (m). */
+  z: number;
+  kind: "tum" | "tank";
+  color: string;
+}
+
+/** Mái dốc – CHỈ khi dữ liệu ghi roof:shape (gabled / hipped / pyramidal…): khung chữ nhật xoay theo nhà. */
+export interface PitchedRoof {
+  cx: number;
+  cy: number;
+  a: number;
+  len: number;
+  wid: number;
+  /** Độ cao chân mái. */
+  z: number;
+  shape: "gabled" | "hipped" | "pyramidal";
+  color: string;
 }
 
 /** Mặt tiền tòa nhà thương mại ốp đá / kính: trụ đá chia ô, mỗi ô có kính trưng bày tầng trệt và hộp kính tầng trên. */
@@ -140,6 +167,69 @@ export interface StreetKit {
   pillars: PodiumPillar[];
   entrances: EntranceSpot[];
   ramps: Ramp[];
+  rooftops: Rooftop[];
+  pitched: PitchedRoof[];
+}
+
+/** Màu sân thượng bê tông (minh họa) và mái ngói. */
+const ROOF_CONCRETE = ["#CBC6BC", "#D6D0C4", "#BFBAB0", "#C9C1B2", "#D2CEC6"];
+const ROOF_TILE = "#B5543C";
+const CSS_ROOF: Record<string, string> = { orange: "#D9783F", brown: "#8A5A3C", red: "#B5543C", grey: "#9A9A9A", gray: "#9A9A9A", blue: "#4F6D8C" };
+
+/**
+ * Số tầng GIẢ ĐỊNH theo diện tích nền khi dữ liệu không ghi chiều cao / số tầng (gần như mọi nhà ở TP.HCM trong OSM / Overture):
+ * nhà rất nhỏ 1–2 tầng, nhà phố 2–5, nhà lớn 3–7, khối rất lớn 4–9. Không phải số đo.
+ */
+function guessFloors(A: number, rng: Rng): number {
+  if (A < 35) return 1 + rng.int(2);
+  if (A < 130)
+    return rng.weighted([
+      [2, 2],
+      [3, 3.5],
+      [4, 3],
+      [5, 1.5],
+    ] as const);
+  if (A < 450) return 3 + rng.int(5);
+  return 4 + rng.int(6);
+}
+
+/** Khung chữ nhật nhỏ nhất bao đa giác (thử theo hướng từng cạnh): tâm, hướng cạnh dài, dài, rộng. */
+function orientedBox(poly: readonly Vec2[]) {
+  let best = { area: Infinity, cx: 0, cy: 0, a: 0, len: 0, wid: 0 };
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i];
+    const q = poly[(i + 1) % poly.length];
+    const ang = Math.atan2(q.y - p.y, q.x - p.x);
+    const c = Math.cos(ang);
+    const sn = Math.sin(ang);
+    let u0 = Infinity;
+    let u1 = -Infinity;
+    let v0 = Infinity;
+    let v1 = -Infinity;
+    for (const r of poly) {
+      const u = r.x * c + r.y * sn;
+      const v = -r.x * sn + r.y * c;
+      u0 = Math.min(u0, u);
+      u1 = Math.max(u1, u);
+      v0 = Math.min(v0, v);
+      v1 = Math.max(v1, v);
+    }
+    const area = (u1 - u0) * (v1 - v0);
+    if (area < best.area) {
+      const um = (u0 + u1) / 2;
+      const vm = (v0 + v1) / 2;
+      const long = u1 - u0 >= v1 - v0;
+      best = {
+        area,
+        cx: um * c - vm * sn,
+        cy: um * sn + vm * c,
+        a: long ? ang : ang + Math.PI / 2,
+        len: Math.max(u1 - u0, v1 - v0),
+        wid: Math.min(u1 - u0, v1 - v0),
+      };
+    }
+  }
+  return best;
 }
 
 const BIG_TAGS = new Set([
@@ -201,6 +291,8 @@ export function buildStreetKit(data: OsmData, rn: RoadNet, opts: KitOptions = {}
     pillars: [],
     entrances: [],
     ramps: [],
+    rooftops: [],
+    pitched: [],
   };
   const roads = [
     ...rn.edges.map((e) => ({ pts: e.pts, half: Math.max(e.left, e.right), main: true })),
@@ -292,9 +384,25 @@ export function buildStreetKit(data: OsmData, rn: RoadNet, opts: KitOptions = {}
     // nhà lớn: diện tích lớn, loại công trình (văn phòng, thương mại, trường…) hoặc OSM ghi màu / vật liệu riêng
     // (công trình có thật – vẽ theo dữ liệu, không chia thành nhà ống minh hoạ)
     const big = A > 2200 || BIG_TAGS.has(b.building ?? "") || !!b.building_colour || !!b.building_material;
+    const shape = b.roof_shape;
+    const pitchedShape = shape === "gabled" || shape === "hipped" || shape === "pyramidal" ? shape : shape === "hipped-and-gabled" ? "hipped" : null;
+    const roofCol = b.roof_colour ? (CSS_ROOF[b.roof_colour] ?? (b.roof_colour.startsWith("#") ? b.roof_colour : undefined)) : undefined;
+    const addPitched = (h: number) => {
+      if (!pitchedShape) return;
+      const ob = orientedBox(poly);
+      kit.pitched.push({ cx: ob.cx, cy: ob.cy, a: ob.a, len: ob.len, wid: ob.wid, z: h, shape: pitchedShape, color: roofCol ?? ROOF_TILE });
+    };
     if (big) {
       const h = Number.isFinite(tagH) ? tagH : rng.range(12, 28);
-      kit.bigs.push({ pts: poly, h, minH: 0, color: b.building_colour ?? BIG_COLORS[rng.int(BIG_COLORS.length)], material: materialOf(b.building_material) });
+      kit.bigs.push({
+        pts: poly,
+        h,
+        minH: 0,
+        color: b.building_colour ?? BIG_COLORS[rng.int(BIG_COLORS.length)],
+        material: materialOf(b.building_material),
+        ...(pitchedShape || roofCol ? { roof: roofCol ?? ROOF_TILE } : {}),
+      });
+      addPitched(h);
       const mat = materialOf(b.building_material);
       if ((mat === "stone" || mat === "glass") && (b.building === "commercial" || b.building === "retail"))
         podium(poly, h, b.building_colour ?? "#9c8677", b.id);
@@ -356,13 +464,27 @@ export function buildStreetKit(data: OsmData, rn: RoadNet, opts: KitOptions = {}
       }
     }
     const hasLots = kit.lots.length > before;
+    const h = hasLots ? Math.max(1, minFloors - 1) * FLOOR_H : Number.isFinite(tagH) ? tagH : guessFloors(A, rng) * FLOOR_H;
+    const color = FACADE_COLORS[rng.int(6)];
     kit.backs.push({
       pts: poly,
-      h: hasLots ? Math.max(1, minFloors - 1) * FLOOR_H : Number.isFinite(tagH) ? tagH : rng.range(3, 6) * FLOOR_H,
-      color: FACADE_COLORS[rng.int(6)],
+      h,
+      color,
       minH: 0,
       material: "plaster",
+      roof: pitchedShape ? (roofCol ?? ROOF_TILE) : (roofCol ?? ROOF_CONCRETE[rng.int(ROOF_CONCRETE.length)]),
     });
+    if (pitchedShape) addPitched(h);
+    else if (h >= 2 * FLOOR_H && A > 30 && A < 700) {
+      // sân thượng: tum cầu thang + bồn nước inox (minh họa) – chỉ đặt khi điểm nằm trong nền nhà
+      const ob = orientedBox(poly);
+      const ca = Math.cos(ob.a);
+      const sa = Math.sin(ob.a);
+      const tum = { x: ob.cx - ca * ob.len * 0.15, y: ob.cy - sa * ob.len * 0.15 };
+      if (ob.wid > 3.2 && insidePolygon(tum, poly) && rng.next() < 0.75) kit.rooftops.push({ ...tum, a: ob.a, z: h, kind: "tum", color });
+      const tank = { x: ob.cx + ca * ob.len * 0.25, y: ob.cy + sa * ob.len * 0.25 };
+      if (insidePolygon(tank, poly) && rng.next() < 0.65) kit.rooftops.push({ ...tank, a: ob.a, z: h, kind: "tank", color });
+    }
   }
 
   // Khối 3D (building:part): tháp, khối nhô – đúng độ cao, màu, vật liệu OSM ghi (vd. hai tháp kính Vincom Center 115 m)

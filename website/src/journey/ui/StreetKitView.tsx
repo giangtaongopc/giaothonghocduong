@@ -9,7 +9,17 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { offsetPolyline } from "@/game/traffic/network";
 import { Rng } from "@/game/logic/random";
-import { AWNING_COLORS, FACADE_COLORS, FLOOR_H, SHOP_SIGNS, SHUTTER_COLORS, type BigBuilding, type StreetKit, type WallMaterial } from "../kit/frontage";
+import {
+  AWNING_COLORS,
+  FACADE_COLORS,
+  FLOOR_H,
+  SHOP_SIGNS,
+  SHUTTER_COLORS,
+  type BigBuilding,
+  type PitchedRoof,
+  type StreetKit,
+  type WallMaterial,
+} from "../kit/frontage";
 import { bannerTexture, glassTexture, labelTexture, signTexture, stoneTexture, windowWallTexture } from "../kit/textures";
 import type { MapLayout } from "../layout";
 import type { RoadNet } from "../roadnet";
@@ -55,6 +65,9 @@ class Batch {
   }
 }
 
+const ROOF_TINT = new THREE.Color("#E8E2D6");
+/** Màu sân thượng bê tông của dãy nhà phố (minh họa). */
+const LOT_ROOF = ["#CBC6BC", "#D6D0C4", "#BFBAB0", "#C9C1B2", "#D2CEC6"];
 const tmp = new THREE.Matrix4();
 const loc = new THREE.Matrix4();
 const rx = new THREE.Matrix4();
@@ -109,7 +122,14 @@ function extrudeSplit(list: readonly BigBuilding[]) {
         const uv = part.getAttribute("uv") as THREE.BufferAttribute;
         for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / uvScale[0], (uv.getY(i) + b.minH) / uvScale[1]);
         sides[b.material].push(part);
-      } else caps.push(part);
+      } else {
+        // mặt mái: màu sân thượng / mái nếu có, không thì màu tường hơi sẫm
+        const rc = new THREE.Color(b.roof ?? b.color);
+        if (!b.roof) rc.multiply(ROOF_TINT);
+        const ca = part.getAttribute("color") as THREE.BufferAttribute;
+        for (let i = 0; i < ca.count; i++) ca.setXYZ(i, rc.r, rc.g, rc.b);
+        caps.push(part);
+      }
     }
     g.dispose();
   }
@@ -135,6 +155,61 @@ function merge(list: THREE.BufferGeometry[]): THREE.BufferGeometry | null {
   }
   for (const g of list) g.dispose();
   return out;
+}
+
+/** Lưới các mái dốc (hai mái / bốn mái / chóp) theo khung chữ nhật xoay; màu theo đỉnh. Toạ độ three: (x, z, −y). */
+function pitchedRoofs(list: readonly PitchedRoof[]): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const colr: number[] = [];
+  const c = new THREE.Color();
+  for (const r of list) {
+    const L = r.len / 2;
+    const W = r.wid / 2;
+    const rh = Math.min(4, r.wid * 0.38);
+    const ridge = r.shape === "gabled" ? L : r.shape === "hipped" ? Math.max(0, L - W) : 0;
+    const ca = Math.cos(r.a);
+    const sa = Math.sin(r.a);
+    const P = (u: number, v: number, z: number) => [r.cx + u * ca - v * sa, z, -(r.cy + u * sa + v * ca)];
+    const A = P(-L, -W, r.z);
+    const B = P(L, -W, r.z);
+    const C = P(L, W, r.z);
+    const D = P(-L, W, r.z);
+    const R1 = P(-ridge, 0, r.z + rh);
+    const R2 = P(ridge, 0, r.z + rh);
+    // tam giác hướng ra ngoài: pháp tuyến cùng phía với (tâm tam giác − tâm khối mái)
+    const mid = P(0, 0, r.z + rh * 0.3);
+    const tri = (...v: number[][]) => {
+      for (let k = 0; k < v.length; k += 3) {
+        const [a, b, cc] = [v[k], v[k + 1], v[k + 2]];
+        const ux = b[0] - a[0];
+        const uy = b[1] - a[1];
+        const uz = b[2] - a[2];
+        const wx = cc[0] - a[0];
+        const wy = cc[1] - a[1];
+        const wz = cc[2] - a[2];
+        const nx = uy * wz - uz * wy;
+        const ny = uz * wx - ux * wz;
+        const nz = ux * wy - uy * wx;
+        const dx = (a[0] + b[0] + cc[0]) / 3 - mid[0];
+        const dy = (a[1] + b[1] + cc[1]) / 3 - mid[1];
+        const dz = (a[2] + b[2] + cc[2]) / 3 - mid[2];
+        const out = nx * dx + ny * dy + nz * dz >= 0;
+        for (const p of out ? [a, b, cc] : [a, cc, b]) pos.push(p[0], p[1], p[2]);
+      }
+    };
+    tri(A, B, R2, A, R2, R1); // mái phía −v
+    tri(C, D, R1, C, R1, R2); // mái phía +v
+    tri(D, A, R1); // đầu hồi / mái đầu −u
+    tri(B, C, R2); // đầu hồi / mái đầu +u
+    c.set(r.color);
+    for (let k = 0; k < 18; k++) colr.push(c.r, c.g, c.b);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(colr, 3));
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  return g;
 }
 
 /** Gộp các hộp [x, y, z, sx, sy, sz] thành một khối. */
@@ -247,6 +322,7 @@ export function StreetKitView({ kit, layout, rn, shadows, low = false }: Props) 
       awning: new Batch(),
       door: new Batch(),
       tank: new Batch(),
+      roof: new Batch(),
       ac: new Batch(),
       signs: SHOP_SIGNS.map(() => new Batch()),
       signBack: new Batch(),
@@ -259,6 +335,8 @@ export function StreetKitView({ kit, layout, rn, shadows, low = false }: Props) 
       const W = l.width;
       B.body.add(place(base, 0, H / 2, -l.depth / 2, W - 0.06, H, l.depth), col.set(FACADE_COLORS[l.color]));
       const facade = col.clone();
+      // sân thượng bê tông (minh họa): tấm mỏng phủ mặt mái, lùi 0,15 m để còn gờ tường
+      B.roof.add(place(base, 0, H + 0.02, -l.depth / 2, W - 0.36, 0.06, l.depth - 0.3), col.set(LOT_ROOF[(l.color + l.shutter) % LOT_ROOF.length]));
       // gờ chia tầng + gờ mái
       for (let f = 1; f <= l.floors; f++) B.band.add(place(base, 0, f * FLOOR_H - 0.09, 0.06, W - 0.06, 0.18, 0.14), facade.clone().offsetHSL(0, -0.05, 0.08));
       // tầng trên: cửa sổ + cửa chớp, ban công, chậu cây
@@ -309,6 +387,7 @@ export function StreetKitView({ kit, layout, rn, shadows, low = false }: Props) 
     push(B.awning.build(box, std({ color: "#FFFFFF" })));
     push(B.door.build(box, std({ color: "#7A4E2D" })));
     push(B.tank.build(cyl, std({ color: "#D5DCE2", metalness: 0.6, roughness: 0.35 }), shadows));
+    push(B.roof.build(box, std({ color: "#FFFFFF", roughness: 0.95 })));
     push(B.ac.build(box, std({ color: "#E6E6E6" })));
     push(B.signBack.build(box, std({ color: "#3A3A3A" })));
     SHOP_SIGNS.forEach((text, i) => {
@@ -322,7 +401,7 @@ export function StreetKitView({ kit, layout, rn, shadows, low = false }: Props) 
     const glassTex = glassTexture();
     const stoneTex = stoneTexture();
     disposables.push(wallTex, glassTex, stoneTex);
-    const capMat = std({ vertexColors: true, color: "#E8E2D6" });
+    const capMat = std({ vertexColors: true, color: "#FFFFFF" });
     const sideMats: Record<WallMaterial, THREE.Material> = {
       plaster: std({ vertexColors: true, map: wallTex }),
       glass: std({ vertexColors: true, map: glassTex, roughness: 0.25, metalness: 0.15 }),
@@ -353,6 +432,31 @@ export function StreetKitView({ kit, layout, rn, shadows, low = false }: Props) 
         m.receiveShadow = true;
         meshes.push(m);
       }
+    }
+
+    // ---- Sân thượng nhà mái bằng (minh họa): tum cầu thang + bồn nước inox trên chân đỡ ----
+    const RT = { tum: new Batch(), tank: new Batch(), stand: new Batch() };
+    for (const t of kit.rooftops) {
+      base.makeRotationY(t.a);
+      base.setPosition(t.x, t.z, -t.y);
+      if (t.kind === "tum") RT.tum.add(place(base, 0, 1.3, 0, 3.0, 2.6, 2.6), col.set(t.color));
+      else {
+        RT.stand.add(place(base, 0, 0.25, 0, 1.3, 0.5, 1.1));
+        RT.tank.add(place(base, 0, 1.15, 0, 1.0, 1.3, 1.0));
+      }
+    }
+    push(RT.tum.build(box, std({ color: "#FFFFFF" }), shadows));
+    push(RT.stand.build(box, std({ color: "#6E6A62", roughness: 0.7 })));
+    push(RT.tank.build(cyl, std({ color: "#D5DCE2", metalness: 0.6, roughness: 0.35 }), shadows));
+
+    // ---- Mái dốc: chỉ nhà có roof:shape trong dữ liệu ----
+    if (kit.pitched.length) {
+      const g = pitchedRoofs(kit.pitched);
+      disposables.push(g);
+      const m = new THREE.Mesh(g, std({ vertexColors: true, roughness: 0.8 }));
+      m.castShadow = shadows;
+      m.receiveShadow = true;
+      meshes.push(m);
     }
 
     // ---- Cột: lưới điện ngầm → cột đèn chiếu sáng bằng thép (không xà, không dây); lưới điện nổi → cột điện bê tông,
