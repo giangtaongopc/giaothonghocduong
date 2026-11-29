@@ -16,14 +16,15 @@ import { myJourneyRuns, saveJourneyRun, type JourneyMyRuns, type JourneySaveStat
 import { MISTAKES, type MistakeEvent } from "../mistakes";
 import { MAP_ATTRIBUTION, OSM_ATTRIBUTION } from "../osm";
 import type { PlayerInput } from "../player";
-import { BELL_MIN, JourneyWorld, type MapWindow, type TripChoice } from "../session";
+import { BELL_MIN, JourneyWorld, type HomeSpot, type MapWindow, type TripChoice, type TripOptions } from "../session";
 import { JourneyRun, type TripKind } from "../world";
 import { dist } from "../geom";
 import { JourneyScene, type CameraView } from "./JourneyScene";
 import { Joystick } from "./Joystick";
 import { MiniMap } from "./MiniMap";
+import { IntroSatellite } from "./IntroSatellite";
 
-type Phase = "loading" | "choose" | "prepare" | "play" | "done" | "error";
+type Phase = "loading" | "intro" | "choose" | "prepare" | "play" | "done" | "error";
 
 /** Tên cách đi (tổng kết, thanh trên). */
 const KIND_LABEL: Record<TripKind, string> = {
@@ -59,6 +60,10 @@ function clock(t: number, startMin = START_MIN): string {
 
 export default function JourneyGame() {
   const [phase, setPhase] = useState<Phase>("loading");
+  // màn mở đầu "vệ tinh": hạt giống chọn nhà, bản ngắn (chơi lại), nhà đã chọn, cách đi hợp với nhà đó
+  const [introRun, setIntroRun] = useState<{ seed: number; short: boolean }>(() => ({ seed: newSeed(), short: false }));
+  const [startHome, setStartHome] = useState<HomeSpot | null>(null);
+  const [options, setOptions] = useState<TripOptions | null>(null);
   const [world, setWorld] = useState<JourneyWorld | null>(null);
   // cửa sổ bản đồ đang chơi (bản đồ 10 km chỉ dựng quanh học sinh) và cửa sổ quanh trường (để bắt đầu lượt mới)
   const [win, setWin] = useState<MapWindow | null>(null);
@@ -93,7 +98,7 @@ export default function JourneyGame() {
         setWin(first);
         // tải sẵn mạng đường cả vùng (tìm đường nhà → trường)
         void world.loadGraph().catch(() => undefined);
-        setPhase("choose");
+        setPhase("intro");
       })
       .catch(() => alive && setPhase("error"));
     return () => {
@@ -117,7 +122,7 @@ export default function JourneyGame() {
       // nhường một khung hình để màn "Đang chuẩn bị" kịp hiện (dựng xe chạy sẵn mất ~1 s)
       setTimeout(() => {
         world
-          .startRun(choice, newSeed())
+          .startRun({ ...choice, home: choice.home ?? startHome?.node }, newSeed())
           .then(({ run: r, win: w }) => {
             attach(r);
             setIntro(introText(r, choice));
@@ -133,8 +138,16 @@ export default function JourneyGame() {
           .catch(() => setPhase("error"));
       }, 30);
     },
-    [world, attach],
+    [world, attach, startHome],
   );
+
+  /** Chọn nhà khác / đi lại: chạy lại màn vệ tinh bản ngắn với hạt giống mới. */
+  const newHome = useCallback(() => {
+    setStartHome(null);
+    setOptions(null);
+    setIntroRun({ seed: newSeed(), short: true });
+    setPhase("intro");
+  }, []);
 
   // Chọn cách đi: đi bộ / xe đạp đi luôn; cách khác qua màn chuẩn bị
   const choose = useCallback(
@@ -496,56 +509,80 @@ export default function JourneyGame() {
       )}
       {!webgl && phase !== "loading" && <NoWebGL />}
 
+      {world && (phase === "intro" || phase === "choose" || phase === "prepare") && (
+        <IntroSatellite
+          key={introRun.seed}
+          world={world}
+          seed={introRun.seed}
+          short={introRun.short}
+          onDone={(h) => {
+            setStartHome(h);
+            setPhase((p) => (p === "intro" ? "choose" : p));
+            void world.tripOptions(h).then(setOptions);
+          }}
+          onError={() => setPhase("error")}
+        />
+      )}
       {phase === "choose" && world && (
         <Center wide>
-          <p className="text-sm font-bold uppercase tracking-wide text-muted">My journey to school</p>
-          <h1 className="text-2xl font-extrabold md:text-3xl">Hành trình đến trường</h1>
+          <p className="text-sm font-bold uppercase tracking-wide text-muted">Điểm xuất phát</p>
+          <h1 className="text-2xl font-extrabold md:text-3xl">{startHome ? `Nhà em cách trường ${km(startHome.walkM)}` : "Hành trình đến trường"}</h1>
           <p className="mt-2 text-[15px]">
-            Sáng nay em tự đến <b>{world.schoolName}</b> trên đường phố thật của Thành phố Hồ Chí Minh. Mỗi lần chơi, nhà em ở một chỗ khác (trong vòng 10 km)
-            và xe cộ cũng khác. Đoạn đường dài có thể tua nhanh, nhưng các ngã tư có đèn và đoạn gần cổng trường em phải tự đi. Đến cổng trường <b>an toàn</b>{" "}
-            và <b>trước 7:00</b>.
+            Sáng nay em tự đến <b>{world.schoolName}</b> trên đường phố thật của Thành phố Hồ Chí Minh. Đến cổng trường <b>an toàn</b> và <b>trước 7:00</b>.
+            Đoạn đường dài có thể tua nhanh, nhưng các ngã tư có đèn và đoạn gần cổng trường em phải tự đi.
           </p>
-          <p className="mt-2 text-sm text-muted">
-            Đi sai (vào vùng mù xe lớn, qua đường sai chỗ…) sẽ có cảnh báo ngay; các lỗi được ghi vào <b>Sổ lỗi</b> để em xem lại khi muốn.
+          <p className="mt-1 text-sm text-muted">
+            Đi sai sẽ có cảnh báo ngay; các lỗi được ghi vào <b>Sổ lỗi</b> để em xem lại.
           </p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <h2 className="mt-4 text-lg font-extrabold">Hôm nay em đi học bằng gì?</h2>
+          {!options && <p className="mt-2 text-sm text-muted">Đang xem quanh nhà em có những cách đi nào…</p>}
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
             <ModeCard
               icon={<Footprints className="size-6" aria-hidden />}
               title="Đi bộ"
-              text="Nhà cách trường 0,4–2 km. Đi trên vỉa hè, qua đường ở vạch kẻ hoặc chỗ có đèn."
+              text="Đi trên vỉa hè, qua đường ở vạch kẻ hoặc chỗ có đèn."
+              opt={options?.walk}
               onClick={() => choose("walk")}
             />
             <ModeCard
               icon={<Bike className="size-6" aria-hidden />}
               title="Xe đạp"
-              text="Nhà cách trường 1–10 km. Đạp sát mép đường bên phải, cẩn thận xe lớn khi rẽ."
+              text="Đạp sát mép đường bên phải, cẩn thận xe lớn khi rẽ."
+              opt={options?.bike}
               onClick={() => choose("bike")}
             />
             <ModeCard
               icon={<Zap className="size-6" aria-hidden />}
               title="Xe đạp điện"
-              text="Nhà cách trường 1–10 km. Đội mũ bảo hiểm, cài quai; xe chạy tối đa 25 km/h."
+              text="Đội mũ bảo hiểm, cài quai; xe chạy tối đa 25 km/h."
+              opt={options?.ebike}
               onClick={() => choose("ebike")}
             />
             <ModeCard
               icon={<Users className="size-6" aria-hidden />}
               title="Người thân đưa"
               text="Bố mẹ, ông bà chở bằng xe máy hoặc ô tô. Ngồi đúng cách, xuống xe an toàn."
+              opt={options?.parent}
               onClick={() => choose("parent")}
             />
             <ModeCard
               icon={<Bus className="size-6" aria-hidden />}
               title="Xe buýt"
               text="Đi bộ ra trạm gần nhà, chờ xe, lên xe và xuống ở trạm gần trường."
+              opt={options?.bus}
               onClick={() => choose("bus")}
             />
             <ModeCard
               icon={<Smartphone className="size-6" aria-hidden />}
               title="Xe công nghệ"
               text="Dành cho học sinh lớn: phụ huynh đặt xe ôm hoặc taxi công nghệ đưa em đi."
+              opt={options?.ride}
               onClick={() => choose("ride")}
             />
           </div>
+          <button type="button" onClick={newHome} className="mt-3 inline-flex items-center gap-2 rounded-full bg-cream px-4 py-2 text-sm font-bold">
+            <RotateCcw className="size-4" aria-hidden /> Chọn nhà khác
+          </button>
           <MyHistory />
           <p className="mt-4 text-xs text-muted">
             Bản thử: bản đồ thật bán kính 10 km quanh trường, đường phía trước được tải dần khi em đi. Đường, ngã tư, đèn tín hiệu, vạch qua đường, vị trí các
@@ -567,7 +604,7 @@ export default function JourneyGame() {
         />
       )}
 
-      {phase === "done" && run && <Summary run={run} onAgain={() => setPhase("choose")} />}
+      {phase === "done" && run && <Summary run={run} onAgain={newHome} />}
       {showLog && run && phase === "play" && <MistakeLog run={run} onClose={() => setShowLog(false)} />}
     </div>
   );
@@ -748,22 +785,37 @@ function AlightChoice({ type, onPick }: { type: "motorbike" | "car" | "bus"; onP
 
 function Center({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
   return (
-    <div className="absolute inset-0 flex items-center justify-center overflow-y-auto bg-ink/30 p-4">
-      <div className={`w-full ${wide ? "max-w-2xl" : "max-w-sm"} rounded-[28px] bg-white p-6 text-center shadow-xl`}>{children}</div>
+    <div className="absolute inset-0 flex justify-center overflow-y-auto bg-ink/30 p-4">
+      <div className={`my-auto w-full ${wide ? "max-w-2xl" : "max-w-sm"} rounded-[28px] bg-white p-6 text-center shadow-xl`}>{children}</div>
     </div>
   );
 }
 
-function ModeCard({ icon, title, text, onClick }: { icon: React.ReactNode; title: string; text: string; onClick: () => void }) {
+function ModeCard({
+  icon,
+  title,
+  text,
+  opt,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  text: string;
+  /** Cách đi có hợp với nhà em không (chưa tính xong → tạm khoá). */
+  opt?: { ok: boolean; reason?: string };
+  onClick: () => void;
+}) {
+  const ok = opt?.ok === true;
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex flex-col items-center gap-2 rounded-2xl bg-cream p-4 text-center ring-1 ring-ink/10 hover:bg-primary-soft focus-visible:outline-info"
+      disabled={!ok}
+      className="flex flex-col items-center gap-1.5 rounded-2xl bg-cream p-3 text-center ring-1 ring-ink/10 enabled:hover:bg-primary-soft focus-visible:outline-info disabled:opacity-55 sm:gap-2 sm:p-4"
     >
-      <span className="inline-flex size-12 items-center justify-center rounded-full bg-primary text-ink">{icon}</span>
-      <span className="text-lg font-extrabold">{title}</span>
-      <span className="text-sm">{text}</span>
+      <span className={`inline-flex size-10 items-center justify-center rounded-full sm:size-12 ${ok ? "bg-primary" : "bg-ink/10"} text-ink`}>{icon}</span>
+      <span className="text-base font-extrabold sm:text-lg">{title}</span>
+      <span className="text-xs sm:text-sm">{ok || !opt ? text : opt.reason}</span>
     </button>
   );
 }

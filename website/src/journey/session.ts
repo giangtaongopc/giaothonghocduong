@@ -14,7 +14,9 @@ import {
   decodeGraph,
   makeRoute,
   nearestNode,
+  findRoute,
   pickHome,
+  pickHomeSpot,
   projectRoute,
   routeBetween,
   routePoint,
@@ -82,7 +84,20 @@ export interface TripChoice {
   belt?: boolean;
   /** Xe công nghệ: đã đối chiếu biển số, tài xế với ứng dụng trước khi lên xe. */
   checked?: boolean;
+  /** Nhà xuất phát đã chọn ở màn mở đầu (số nút của graph.json); không có → chọn ngẫu nhiên theo cách đi. */
+  home?: number;
 }
+
+/** Nhà xuất phát (màn mở đầu): nút graph, toạ độ (m so với trường), khoảng cách đi bộ theo đường tới cổng trường. */
+export interface HomeSpot {
+  node: number;
+  x: number;
+  y: number;
+  walkM: number;
+}
+
+/** Cách đi có hợp với nhà này không (lý do khi không hợp). */
+export type TripOptions = Record<TripKind, { ok: boolean; reason?: string }>;
 
 /** Tốc độ trung bình của chặng (m/s). */
 function legSpeed(leg: Leg, carrier: Carrier | null): number {
@@ -205,14 +220,21 @@ export class JourneyWorld {
     const range = KIND_RANGE[choice.kind];
     const gate = this.gate;
     const walkLeg = (route: Route, to: Vec2, reserve = FINAL_PLAY, stopId?: number): Leg => ({ mode: "walk", route, to, routeMode: "walk", reserve, stopId });
+    // nhà đã chọn ở màn mở đầu → tuyến từ nhà đó; không thì chọn nhà ngẫu nhiên theo cách đi
+    const school = nearestNode(g, gate);
+    const fixed = (mode: RouteMode) => {
+      if (choice.home === undefined) return pickHome(g, gate, mode, seed, this.radius, range);
+      const route = findRoute(g, choice.home, school, mode);
+      return route ? { home: choice.home, route } : null;
+    };
     if (choice.kind === "walk" || choice.kind === "bike" || choice.kind === "ebike") {
       const mode: RouteMode = choice.kind === "walk" ? "walk" : "bike";
-      const picked = pickHome(g, gate, mode, seed, this.radius, range);
+      const picked = fixed(mode);
       if (!picked) return null;
       return { legs: [{ mode: choice.kind, route: picked.route, to: gate, routeMode: mode, reserve: FINAL_PLAY }], carrier: null };
     }
     if (choice.kind === "parent" || choice.kind === "ride") {
-      const picked = pickHome(g, gate, "drive", seed, this.radius, range);
+      const picked = fixed("drive");
       if (!picked) return null;
       const r = picked.route;
       // chỗ dừng: điểm trên tuyến gần cổng trường nhất trong 150 m cuối, cách điểm cuối (thường là tâm nút giao) ít nhất
@@ -249,8 +271,8 @@ export class JourneyWorld {
       .sort((a, b) => Math.hypot(a.x - gate.x, a.y - gate.y) - Math.hypot(b.x - gate.x, b.y - gate.y))
       .slice(0, 6);
     if (dests.length === 0) return null;
-    for (let k = 0; k < 8; k++) {
-      const picked = pickHome(g, gate, "walk", (seed + k * 7919) >>> 0, this.radius, range);
+    for (let k = 0; k < (choice.home === undefined ? 8 : 1); k++) {
+      const picked = choice.home === undefined ? pickHome(g, gate, "walk", (seed + k * 7919) >>> 0, this.radius, range) : fixed("walk");
       if (!picked) continue;
       const home = { x: g.xs[picked.home], y: g.ys[picked.home] };
       const data = await this.store.window(home.x, home.y, BUS_HOME_STOP + 50, SCHOOL_NAME);
@@ -294,6 +316,35 @@ export class JourneyWorld {
       }
     }
     return null;
+  }
+
+  /** Màn mở đầu: chọn ngẫu nhiên nhà xuất phát (theo hạt giống). */
+  async pickStartHome(seed: number): Promise<HomeSpot | null> {
+    const g = await this.loadGraph();
+    const n = pickHomeSpot(g, this.gate, seed, this.radius);
+    if (n === null) return null;
+    const r = findRoute(g, n, nearestNode(g, this.gate), "walk");
+    return { node: n, x: g.xs[n], y: g.ys[n], walkM: r ? r.length : Math.hypot(g.xs[n] - this.gate.x, g.ys[n] - this.gate.y) };
+  }
+
+  /** Cách đi nào hợp với nhà này: đi bộ ≤ 2,4 km; xe đạp / xe đạp điện ≥ 700 m; người thân ≥ 800 m; xe công nghệ ≥ 1,2 km; xe buýt khi có trạm hợp. */
+  async tripOptions(home: HomeSpot): Promise<TripOptions> {
+    const d = home.walkM;
+    const near = { ok: false, reason: d < 700 ? "Nhà rất gần trường – em đi bộ là đủ." : "Nhà gần trường – em đi bộ hoặc đạp xe là đủ." };
+    const bus =
+      d < 1300
+        ? near
+        : (await this.planTrip({ kind: "bus", home: home.node }, 1))
+          ? { ok: true }
+          : { ok: false, reason: "Gần nhà em không có trạm xe buýt đi tới trường." };
+    return {
+      walk: d <= 2400 ? { ok: true } : { ok: false, reason: "Nhà xa quá 2 km – đi bộ sẽ mệt và trễ giờ học." },
+      bike: d >= 700 ? { ok: true } : near,
+      ebike: d >= 700 ? { ok: true } : near,
+      parent: d >= 800 ? { ok: true } : near,
+      ride: d >= 1200 ? { ok: true } : near,
+      bus,
+    };
   }
 
   private makeCarrier(type: CarrierType, choice: TripChoice, aboard: boolean): Carrier {

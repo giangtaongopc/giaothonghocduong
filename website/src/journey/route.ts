@@ -293,6 +293,34 @@ export function pickHome(
   return null;
 }
 
+/**
+ * Nhà xuất phát cho màn mở đầu (chọn trước cách đi): nút đường khu dân cư ngẫu nhiên theo hạt giống trong vòng
+ * [400 m, 9 km] quanh cổng trường – khoảng 1/3 số lần ở gần (≤ 1,9 km, đi bộ được), còn lại xa hơn. Trả số nút graph.
+ */
+export function pickHomeSpot(g: RoadGraph, gate: Vec2, seed: number, regionRadius: number): number | null {
+  const rng = new Rng(seed ^ 0x3c6ef372);
+  const school = nearestNode(g, gate);
+  if (school < 0) return null;
+  for (let tries = 0; tries < 60; tries++) {
+    const [lo, hi] = rng.next() < 0.35 ? [400, 1900] : [1500, 9000];
+    const r = Math.sqrt(rng.range(lo * lo, hi * hi));
+    const a = rng.range(0, Math.PI * 2);
+    const p = { x: gate.x + Math.cos(a) * r, y: gate.y + Math.sin(a) * r };
+    if (Math.hypot(p.x, p.y) > regionRadius - EDGE_MARGIN) continue;
+    const n = nearestNode(g, p, (i) => {
+      for (let k = g.off[i]; k < g.off[i + 1]; k++) {
+        const c = g.classes[g.ecls[g.adj[k]]];
+        if (c === "residential" || c === "living_street" || c === "unclassified" || c === "tertiary") return true;
+      }
+      return false;
+    });
+    if (n < 0 || Math.hypot(g.xs[n] - p.x, g.ys[n] - p.y) > 250) continue;
+    // phải có đường đi bộ tới trường
+    if (findRoute(g, n, school, "walk")) return n;
+  }
+  return null;
+}
+
 /** Nối các đoạn đường gấp khúc thành một tuyến (bỏ điểm trùng). */
 export function makeRoute(pts: Vec2[], signals: Vec2[] = []): Route {
   const out: Vec2[] = [];

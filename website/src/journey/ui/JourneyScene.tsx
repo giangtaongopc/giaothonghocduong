@@ -5,6 +5,7 @@ import { memo, useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { headingToRotY } from "@/game/components/three-utils";
+import { prefersReducedMotion } from "@/lib/webgl";
 import { SignalsView } from "@/game/drive/SignalsView";
 import { angleDiff } from "@/game/logic/geometry";
 import { HEAVY } from "@/game/logic/heavy";
@@ -46,6 +47,10 @@ interface Props {
 }
 
 /** Camera theo cách đi: độ cao mắt (góc nhìn 1), lùi sau / cao (góc nhìn 3), mắt lệch khỏi tâm xe (m, dọc xe – sang phải). */
+/** Đáp xuống điểm xuất phát: tổng thời gian camera hạ xuống (s), lúc nhân vật bắt đầu rơi (s). */
+const LAND_TIME = 2.6;
+const LAND_DROP = 1.3;
+
 const CAM: Record<string, { eye: number; back: number; up: number; seat: [number, number] }> = {
   walk: { eye: 1.45, back: 5.2, up: 2.6, seat: [0, 0] },
   bike: { eye: 1.65, back: 6.5, up: 3.0, seat: [0, 0] },
@@ -138,6 +143,12 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
   const camLook = useRef(new THREE.Vector3());
   const first = useRef(true);
   const fovBase = useRef<number | null>(null);
+  // Đáp xuống điểm xuất phát (chỉ khi lượt vừa bắt đầu – đổi đoạn bản đồ giữa đường thì không): camera từ trên cao sà
+  // xuống sau lưng nhân vật, nhân vật rơi từ trên xuống đứng vào chỗ
+  const land = useRef({ t: 0, on: false });
+  useEffect(() => {
+    land.current = { t: 0, on: run.time < 0.5 && !prefersReducedMotion() };
+  }, [run]);
 
   const blindGeo = useMemo(() => {
     const out = new Map<string, THREE.ShapeGeometry[]>();
@@ -223,6 +234,12 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
       g.position.set(p.x, ramp !== null ? ramp : run.map.where.roadAt(p) ? 0.02 : 0.16, -p.y);
       g.rotation.y = headingToRotY(p.h);
       g.visible = view === "third" && run.player.mode !== "ride";
+      if (land.current.on) {
+        // rơi từ 9 m xuống (giây 1,3 → 2,1), trước đó chưa hiện
+        const u = Math.min(1, Math.max(0, (land.current.t - LAND_DROP) / 0.8));
+        g.visible = g.visible && land.current.t >= LAND_DROP;
+        g.position.y += 9 * (1 - u) * (1 - u);
+      }
     }
     // vùng mù xe lớn (khi vừa mắc lỗi vùng mù)
     const hl = highlight.current;
@@ -287,6 +304,19 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
     const k = first.current ? 1 : 1 - Math.exp(-(view === "first" ? 18 : 6) * dt);
     camPos.current.lerp(wantPos, k);
     camLook.current.lerp(wantLook, k);
+    if (land.current.on) {
+      land.current.t += dt;
+      const lt = land.current.t;
+      if (lt >= LAND_TIME) land.current.on = false;
+      else {
+        // từ độ cao 180 m nhìn thẳng xuống nhà → hạ dần về chỗ camera bình thường
+        const e = lt / LAND_TIME;
+        const kk = e * e * (3 - 2 * e);
+        const high = new THREE.Vector3(p.x - fx * 20, 180, -(p.y - fy * 20));
+        camPos.current.copy(high.lerp(wantPos, kk));
+        camLook.current.set(p.x, 0.8, -p.y).lerp(wantLook, kk);
+      }
+    }
     first.current = false;
     camera.position.copy(camPos.current);
     camera.lookAt(camLook.current);
