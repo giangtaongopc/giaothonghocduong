@@ -79,3 +79,5 @@ export interface OsmData {
 
 /** Ghi nguồn bắt buộc khi hiển thị dữ liệu OSM (giấy phép ODbL). */
 export const OSM_ATTRIBUTION = "© OpenStreetMap contributors";
+/** Nguồn nhà bổ sung (chỗ OSM chưa vẽ): Overture Maps – lớp buildings theo ODbL, gồm Google Open Buildings, Microsoft ML Buildings. */
+export const MAP_ATTRIBUTION = "© OpenStreetMap contributors · Overture Maps Foundation";

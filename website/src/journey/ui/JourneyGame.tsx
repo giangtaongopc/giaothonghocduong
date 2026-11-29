@@ -11,7 +11,7 @@ import type { LawKey } from "@/content/law36";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { hasWebGL } from "@/lib/webgl";
 import { MISTAKES, type MistakeEvent } from "../mistakes";
-import { OSM_ATTRIBUTION } from "../osm";
+import { MAP_ATTRIBUTION, OSM_ATTRIBUTION } from "../osm";
 import type { PlayerInput } from "../player";
 import { BELL_MIN, JourneyWorld, type MapWindow, type TripChoice } from "../session";
 import { JourneyRun, type TripKind } from "../world";
@@ -411,7 +411,7 @@ export default function JourneyGame() {
         <>
           <div className="pointer-events-none absolute bottom-4 right-4 flex flex-col items-end gap-2">
             <MiniMap run={run} />
-            <p className="rounded bg-white/70 px-1.5 text-[10px] font-medium">{OSM_ATTRIBUTION}</p>
+            <p className="rounded bg-white/70 px-1.5 text-[10px] font-medium">{MAP_ATTRIBUTION}</p>
           </div>
           {riding ? (
             <p className="pointer-events-none absolute bottom-4 left-4 max-w-[55%] rounded-2xl bg-ink/80 px-3 py-2 text-xs font-medium text-white">
@@ -482,7 +482,7 @@ export default function JourneyGame() {
       {phase === "loading" && (
         <Center>
           <p className="text-lg font-extrabold">Đang chuẩn bị đường phố…</p>
-          <p className="text-sm text-muted">Dữ liệu bản đồ {OSM_ATTRIBUTION}</p>
+          <p className="text-sm text-muted">Dữ liệu bản đồ {MAP_ATTRIBUTION}</p>
         </Center>
       )}
       {phase === "error" && (
@@ -545,9 +545,9 @@ export default function JourneyGame() {
           </div>
           <p className="mt-4 text-xs text-muted">
             Bản thử: bản đồ thật bán kính 10 km quanh trường, đường phía trước được tải dần khi em đi. Đường, ngã tư, đèn tín hiệu, vạch qua đường, vị trí các
-            tòa nhà và trạm xe buýt (tên, mái che) lấy từ dữ liệu {OSM_ATTRIBUTION}. Chiều cao, mặt tiền, cửa hàng, cây, cột đèn chiếu sáng, số làn đường và
-            biển trạm xe buýt (chưa theo mẫu QCVN 41:2024) là cảnh minh họa. Xe buýt chạy theo đường ngắn nhất giữa hai trạm thật, không theo lộ trình của tuyến
-            xe buýt thật.
+            tòa nhà và trạm xe buýt (tên, mái che) lấy từ dữ liệu {OSM_ATTRIBUTION}; chỗ OSM chưa vẽ nhà thì lấy đường viền nhà từ Overture Maps (dò từ ảnh vệ
+            tinh: Google Open Buildings, Microsoft ML Buildings). Chiều cao, mặt tiền, cửa hàng, cây, cột đèn chiếu sáng, số làn đường và biển trạm xe buýt
+            (chưa theo mẫu QCVN 41:2024) là cảnh minh họa. Xe buýt chạy theo đường ngắn nhất giữa hai trạm thật, không theo lộ trình của tuyến xe buýt thật.
           </p>
         </Center>
       )}
