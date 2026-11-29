@@ -29,7 +29,15 @@ export interface PlayerInput {
   run?: boolean;
 }
 
-export const WALK = { speed: 1.5, run: 3.0, back: 0.8, turnRate: 2.4, accel: 6, radius: 0.32 };
+export const WALK = { speed: 1.5, run: 3.6, back: 0.8, turnRate: 2.4, accel: 6, radius: 0.32 };
+/** Sải bước (m / hai bước) của nhân vật đồ chơi: đi bộ 1,2 m, chạy 2,0 m – pha bước tính theo quãng đã đi nên chân không trượt. */
+export function strideLen(v: number): number {
+  return 1.2 + 0.8 * runBlend(v);
+}
+/** Mức chạy 0 (đi bộ) … 1 (chạy) theo tốc độ. */
+export function runBlend(v: number): number {
+  return Math.max(0, Math.min(1, (Math.abs(v) - WALK.speed - 0.2) / (WALK.run - WALK.speed - 0.4)));
+}
 export const BIKE = { vmax: 5.5, accel: 1.3, brake: 3.8, drag: 0.35, wheelbase: 1.05, maxSteer: 0.55, steerRate: 2.2, radius: 0.55 };
 /**
  * Xe đạp điện: động cơ trợ lực ngắt khi đạt 25 km/h (Luật 36/2024, Điều 34 khoản 2 điểm b) → tốc độ tối đa 6,9 m/s;
@@ -49,7 +57,7 @@ export function stepPlayer(s: PlayerState, inp: PlayerInput, dt: number): void {
     const dv = target - s.v;
     s.v += Math.sign(dv) * Math.min(Math.abs(dv), WALK.accel * dt);
     s.h -= turn * WALK.turnRate * dt * (Math.abs(s.v) > 0.05 || fwd === 0 ? 1 : 1);
-    s.phase += Math.abs(s.v) * dt * 4.2;
+    s.phase += ((Math.abs(s.v) * dt) / strideLen(s.v)) * Math.PI * 2;
   } else if (s.mode === "ride") {
     // ngồi trên xe: thế giới đặt vị trí theo xe
     return;

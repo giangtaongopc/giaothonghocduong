@@ -12,7 +12,7 @@ import { rampHeightAt, rampPolygon, type StreetKit } from "../kit/frontage";
 import { asphaltTexture, concreteTexture, pavingTexture } from "../kit/textures";
 import type { MapLayout, Tris } from "../layout";
 import { heavyOf } from "../mistakes";
-import type { PlayerInput, TravelMode } from "../player";
+import { runBlend, type PlayerInput, type TravelMode } from "../player";
 import type { JourneyRun } from "../world";
 import { ToyCrowd } from "./ToyCrowd";
 import { ToyTraffic } from "./ToyTraffic";
@@ -137,6 +137,7 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
   const camPos = useRef(new THREE.Vector3());
   const camLook = useRef(new THREE.Vector3());
   const first = useRef(true);
+  const fovBase = useRef<number | null>(null);
 
   const blindGeo = useMemo(() => {
     const out = new Map<string, THREE.ShapeGeometry[]>();
@@ -259,8 +260,10 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
       wantPos.set(p.x + fx * 0.15, eye, -(p.y + fy * 0.15));
       wantLook.set(p.x + fx * 10, eye - 0.6, -(p.y + fy * 10));
     } else {
-      let back = cam.back;
-      let up = cam.up;
+      // chạy: camera lùi xa + nâng nhẹ để thấy rõ đang lao đi
+      const rb = run.player.mode === "walk" ? runBlend(run.player.v) : 0;
+      let back = cam.back + rb * 1.4;
+      let up = cam.up + rb * 0.3;
       // tường nhà chắn giữa nhân vật và camera → kéo camera lại gần (không chui vào tường)
       for (let i = 1; i <= 12; i++) {
         const d = (back * i) / 12;
@@ -287,6 +290,16 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
     first.current = false;
     camera.position.copy(camPos.current);
     camera.lookAt(camLook.current);
+    // góc nhìn mở rộng nhẹ khi chạy (cảm giác tốc độ), trở lại từ từ khi đi chậm
+    const pc = camera as THREE.PerspectiveCamera;
+    if (pc.isPerspectiveCamera) {
+      const baseFov = fovBase.current ?? (fovBase.current = pc.fov);
+      const wantFov = baseFov + (run.player.mode === "walk" ? runBlend(run.player.v) * 7 : 0);
+      if (Math.abs(pc.fov - wantFov) > 0.05) {
+        pc.fov += (wantFov - pc.fov) * (1 - Math.exp(-4 * dt));
+        pc.updateProjectionMatrix();
+      }
+    }
   });
 
   return (
@@ -411,6 +424,6 @@ function ToyStudent({ player, shadows }: { player: { v: number; phase: number };
     t.root.traverse((o) => ((o as THREE.Mesh).castShadow = shadows));
     return t;
   }, [shadows]);
-  useFrame(() => toy.pose(player.phase * 1.5, Math.min(1, Math.abs(player.v) / 1.4)));
+  useFrame(() => toy.pose(player.phase, Math.min(1, Math.abs(player.v) / 1.1), 0, runBlend(player.v)));
   return <primitive object={toy.root} />;
 }

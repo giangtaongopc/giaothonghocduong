@@ -188,6 +188,25 @@ if (scene === "baked") {
   });
   cam.position.set(0, 1.4, N * 0.7 * 1.1 + 1);
   cam.lookAt(0, 0.75, 0);
+} else if (scene === "gait") {
+  // dải khung hình chu kỳ bước: hàng trên đi bộ, hàng dưới chạy; nhìn ngang (ry = −π/2)
+  const N = 8;
+  const only = q.get("run");
+  for (const [row, run] of (only !== null
+    ? [[0, Number(only)]]
+    : [
+        [0, 0],
+        [1, 1],
+      ]) as [number, number][])
+    for (let i = 0; i < N; i++) {
+      const t = makeToy(TOY_ROLES[0].look);
+      t.pose((i / N) * Math.PI * 2, 1, 0, run);
+      t.root.position.set((i - (N - 1) / 2) * 0.9, 0, row * -2.5);
+      t.root.rotation.y = Number(q.get("ry") ?? -Math.PI / 2);
+      s.add(t.root);
+    }
+  cam.position.set(0, 0.9, only !== null ? 9 : 11);
+  cam.lookAt(0, 0.6, only !== null ? 0 : -1.2);
 } else if (scene === "traffic") {
   // dòng xe đã nướng (như trong game): màu sơn nhân vào, kính trong suốt
   const models = buildToyTraffic();

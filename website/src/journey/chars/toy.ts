@@ -36,8 +36,8 @@ export interface ToyLook {
 
 export interface Toy {
   root: THREE.Group;
-  /** Đặt tư thế: phase (rad) của bước chân, speed 0…1 (biên độ vung), sit (0 đứng … 1 ngồi xe). */
-  pose(phase: number, speed: number, sit?: number): void;
+  /** Đặt tư thế: phase (rad, 2π / sải) của bước chân, speed 0…1 (biên độ), sit (0 đứng … 1 ngồi xe), run (0 đi … 1 chạy). */
+  pose(phase: number, speed: number, sit?: number, run?: number): void;
   /** Độ cao đáy mông (so với gốc) khi ngồi (sit = 1) – đặt root.y = mặt yên − hipSit. */
   hipSit: number;
   /** Các khớp (nhóm xoay) – để "nướng" thành lưới có khung xương. */
@@ -56,16 +56,30 @@ export interface ToyJoints {
 }
 
 /** Tư thế đi / ngồi cho bộ khớp (dùng chung cho nhân vật dựng khối và bản đã nướng). */
-export function applyPose(j: ToyJoints, legLen: number, phase: number, speed: number, sit = 0): void {
-  const a = Math.sin(phase) * 0.6 * speed * (1 - sit);
+export function applyPose(j: ToyJoints, legLen: number, phase: number, speed: number, sit = 0, run = 0): void {
+  // Chu kỳ bước: phase tăng 2π mỗi sải (hai bước). run 0 = đi bộ, 1 = chạy (pha trộn theo tốc độ).
+  const k = speed * (1 - sit);
+  const L = (w: number, r: number) => w + (r - w) * run;
   for (let i = 0; i < 2; i++) {
-    const sd = i === 0 ? -1 : 1;
-    j.hp[i].rotation.x = -sd * a - sit * 1.45;
-    j.kn[i].rotation.x = Math.max(0, sd * Math.sin(phase + 0.6) * 0.7 * speed) * (1 - sit) + sit * 1.4;
-    j.sh[i].rotation.x = sd * a * 0.9 - sit * 0.95;
-    j.el[i].rotation.x = -0.25 * speed * (1 - sit) - sit * 0.35;
+    const ph = phase + (i === 0 ? 0 : Math.PI);
+    const sn = Math.sin(ph);
+    const cs = Math.cos(ph);
+    // đùi: dương = đưa ra trước; chạy vung rộng hơn và lệch ra trước
+    const thigh = L(0.5, 0.78) * sn + L(0, 0.14);
+    j.hp[i].rotation.x = -thigh * k - sit * 1.45;
+    // gối: co nhiều khi chân đang vung ra trước (cs > 0), duỗi gần thẳng lúc chạm đất; chạy co rất cao
+    const swing = Math.max(0, cs);
+    j.kn[i].rotation.x = (L(0.06, 0.3) + L(0.7, 1.75) * swing * swing) * k + sit * 1.4;
+    // tay đánh ngược chân cùng bên; chạy: khuỷu co ~80°, đánh mạnh
+    const arm = -L(0.46, 0.85) * sn;
+    j.sh[i].rotation.x = -arm * k - sit * 0.95;
+    j.el[i].rotation.x = -(L(0.28, 1.4) + L(0.12, 0.3) * Math.max(0, arm)) * k - sit * 0.35;
   }
-  j.body.position.y = Math.abs(Math.sin(phase)) * 0.03 * speed * (1 - sit) - sit * (legLen - 0.02) * 0.62;
+  // người: đi bộ thấp nhất lúc chạm gót, chạy cao nhất ở pha bật khỏi đất; chạy nghiêng người tới, đầu ngẩng bù
+  const c2 = Math.cos(2 * phase);
+  j.body.position.y = L(0.022, -0.05) * c2 * k + L(0, 0.02) * k - sit * (legLen - 0.02) * 0.62;
+  j.body.rotation.x = L(0.035, 0.2) * k;
+  j.head.rotation.x = -L(0.02, 0.12) * k;
 }
 
 /** Mức chi tiết: high (nhân vật chính, xem thử), low (người đi bộ – ít đỉnh), tiny (người lái trong dòng xe). */
@@ -345,7 +359,7 @@ export function makeToy(look: ToyLook, detail: Detail = "high"): Toy {
 
   root.scale.setScalar(1);
   const joints: ToyJoints = { body, head, sh: arms.map((x) => x.sh), el: arms.map((x) => x.el), hp: legs.map((x) => x.hp), kn: legs.map((x) => x.kn) };
-  const pose = (phase: number, speed: number, sit = 0) => applyPose(joints, legLen, phase, speed, sit);
+  const pose = (phase: number, speed: number, sit = 0, run = 0) => applyPose(joints, legLen, phase, speed, sit, run);
   pose(0, 0, 0);
   const hipSit = hipY - (legLen - 0.02) * 0.62 - torsoW * 0.5;
   return { root, pose, hipSit, joints, legLen };

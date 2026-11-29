@@ -75,7 +75,7 @@ export class PedSim {
         else continue;
       }
       p.s += p.dir * p.speed * dt;
-      p.phase += p.speed * dt * 4.2;
+      p.phase += ((p.speed * dt) / 1.1) * Math.PI * 2;
       const over = p.dir > 0 ? p.s - e.length : -p.s;
       if (over > 0) {
         const node = p.dir > 0 ? e.b : e.a;

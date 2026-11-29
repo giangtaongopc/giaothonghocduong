@@ -102,7 +102,7 @@ export interface BakedToy {
   /** Gốc: đặt vị trí / hướng (mặt nhân vật quay về −z như các mô hình khác của game). */
   root: THREE.Group;
   mesh: THREE.SkinnedMesh;
-  pose(phase: number, speed: number, sit?: number): void;
+  pose(phase: number, speed: number, sit?: number, run?: number): void;
   hipSit: number;
 }
 
@@ -137,8 +137,8 @@ export function bakedToy(look: ToyLook, detail: Detail = "low"): BakedToy {
     root,
     mesh,
     hipSit: b.hipSit,
-    pose(phase, speed, sit = 0) {
-      applyPose(joints, b.legLen, phase, speed, sit);
+    pose(phase, speed, sit = 0, run = 0) {
+      applyPose(joints, b.legLen, phase, speed, sit, run);
       bones[1].position.y = body0 + bones[1].position.y;
     },
   };
