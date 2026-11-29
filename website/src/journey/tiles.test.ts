@@ -35,7 +35,9 @@ describe("Bản đồ 10 km chia ô", () => {
     const w = load(0, 0, 420);
     const ids = (a: { id: number }[]) => a.map((x) => x.id).sort((x, y) => x - y);
     expect(ids(w.roads)).toEqual(ids(core.roads));
-    expect(ids(w.buildings)).toEqual(ids(core.buildings));
+    // nhà OSM giữ nguyên; nhà Overture ghép thêm (overture_merge.py) mang id âm
+    expect(ids(w.buildings.filter((b) => b.id > 0))).toEqual(ids(core.buildings));
+    expect(w.buildings.filter((b) => b.id < 0).length).toBeGreaterThan(50);
     expect(ids(w.nodes)).toEqual(ids(core.nodes));
     // toạ độ giải mã sai lệch không quá 0,1 m
     const a = core.roads[0].pts[3];
