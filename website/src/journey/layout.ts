@@ -23,7 +23,8 @@ export interface MapLayout {
   schoolYard: Tris;
   buildings: { pts: Vec2[]; h: number; color: number }[];
   /** Cây trên vỉa hè. */
-  trees: { x: number; y: number; s: number }[];
+  /** Cây vỉa hè (minh họa – OSM không ghi từng cây): r = hướng ra lòng đường (rad), tán hơi vươn về phía đó. */
+  trees: { x: number; y: number; s: number; r: number }[];
 }
 
 const SIDEWALK = 3;
@@ -113,7 +114,12 @@ export function buildLayout(data: OsmData, rn: RoadNet, walk: WalkNet, seed = 7)
       for (const side of [-1, 1]) {
         if (rng.next() < 0.35) continue;
         const o = side < 0 ? -(e.left + SIDEWALK * 0.75) : e.right + SIDEWALK * 0.75;
-        L.trees.push({ x: a.p.x + Math.sin(a.h) * o, y: a.p.y - Math.cos(a.h) * o, s: rng.range(0.8, 1.25) });
+        L.trees.push({
+          x: a.p.x + Math.sin(a.h) * o,
+          y: a.p.y - Math.cos(a.h) * o,
+          s: rng.range(0.85, 1.25),
+          r: Math.atan2(Math.cos(a.h) * side, -Math.sin(a.h) * side),
+        });
       }
     }
   }

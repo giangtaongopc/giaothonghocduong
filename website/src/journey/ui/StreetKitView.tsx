@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { offsetPolyline } from "@/game/traffic/network";
 import { Rng } from "@/game/logic/random";
 import { AWNING_COLORS, FACADE_COLORS, FLOOR_H, SHOP_SIGNS, SHUTTER_COLORS, type BigBuilding, type StreetKit, type WallMaterial } from "../kit/frontage";
@@ -136,6 +137,43 @@ function merge(list: THREE.BufferGeometry[]): THREE.BufferGeometry | null {
   return out;
 }
 
+/** Gộp các hộp [x, y, z, sx, sy, sz] thành một khối. */
+function mergeBoxes(list: number[][]): THREE.BufferGeometry {
+  const parts = list.map(([x, y, z, sx, sy, sz]) => {
+    const g = new THREE.BoxGeometry(sx, sy, sz).toNonIndexed();
+    g.translate(x, y, z);
+    g.deleteAttribute("uv");
+    return g;
+  });
+  const out = mergeGeometries(parts)!;
+  parts.forEach((p) => p.dispose());
+  return out;
+}
+
+/** Thân cột đèn kiểu bo tròn (gốc ở chân cột, cần đèn hướng +Z): đế loe, thân thon, khoanh trang trí, cần cong. */
+function lampBodyGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const add = (g: THREE.BufferGeometry, x = 0, y = 0, z = 0) => {
+    const n = g.index ? g.toNonIndexed() : g;
+    n.deleteAttribute("uv");
+    n.translate(x, y, z);
+    parts.push(n);
+  };
+  add(new THREE.CylinderGeometry(0.16, 0.26, 0.7, 10), 0, 0.35);
+  add(new THREE.CylinderGeometry(0.075, 0.12, 7.2, 10), 0, 0.7 + 3.6);
+  add(new THREE.TorusGeometry(0.13, 0.035, 6, 12).rotateX(Math.PI / 2), 0, 0.78);
+  add(new THREE.TorusGeometry(0.1, 0.03, 6, 12).rotateX(Math.PI / 2), 0, 3.2);
+  // cần cong: cung 1/4 vòng bán kính 0,6 m từ đỉnh cột rồi đoạn thẳng vươn ra
+  const curve = new THREE.CurvePath<THREE.Vector3>();
+  curve.add(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 7.6, 0), new THREE.Vector3(0, 8.1, 0), new THREE.Vector3(0, 8.05, 0.6)));
+  curve.add(new THREE.LineCurve3(new THREE.Vector3(0, 8.05, 0.6), new THREE.Vector3(0, 7.9, 1.8)));
+  add(new THREE.TubeGeometry(curve, 10, 0.055, 7));
+  add(new THREE.SphereGeometry(0.09, 8, 6), 0, 7.62);
+  const out = mergeGeometries(parts)!;
+  parts.forEach((p) => p.dispose());
+  return out;
+}
+
 interface Props {
   kit: StreetKit;
   layout: MapLayout;
@@ -162,6 +200,35 @@ export function StreetKitView({ kit, layout, rn, shadows, low = false }: Props) 
     // tán cây: khối 20 mặt (đủ tròn khi nhìn kiểu hoạt hình, nhẹ hơn 4 lần khối 80 mặt)
     const ball = new THREE.IcosahedronGeometry(1, 0);
     disposables.push(box, plane, cyl, pole, ball);
+    // tán cây tròn mượt: khối cầu 12 × 9 pháp tuyến mượt, màu đỉnh sáng ở trên – tối ở dưới (nhân với màu từng khối)
+    const crown = new THREE.SphereGeometry(1, 12, 9);
+    {
+      const p = crown.getAttribute("position");
+      const c = new Float32Array(p.count * 3);
+      for (let i = 0; i < p.count; i++) {
+        const k = 0.72 + 0.28 * ((p.getY(i) + 1) / 2);
+        c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = k;
+      }
+      crown.setAttribute("color", new THREE.BufferAttribute(c, 3));
+    }
+    // thân cây thon, loe nhẹ ở gốc (gốc toạ độ ở chân, cao 1)
+    const trunk = new THREE.CylinderGeometry(0.11, 0.2, 1, 9);
+    trunk.translate(0, 0.5, 0);
+    // bồn cây: viền bê tông vuông (khung 4 cạnh) + đất bên trong
+    const treePit = mergeBoxes([
+      [0, 0.04, 0.46, 1, 0.08, 0.08],
+      [0, 0.04, -0.46, 1, 0.08, 0.08],
+      [0.46, 0.04, 0, 0.08, 0.08, 1],
+      [-0.46, 0.04, 0, 0.08, 0.08, 1],
+    ]);
+    const soil = new THREE.BoxGeometry(1, 0.03, 1);
+    soil.translate(0, 0.015, 0);
+    // cột đèn kiểu đồ chơi: đế loe, thân thon có khoanh, cần cong vươn ra lòng đường (+Z), chụp đèn bầu dục
+    const lampBody = lampBodyGeometry();
+    const lampHead = new THREE.SphereGeometry(1, 14, 8);
+    lampHead.scale(0.26, 0.1, 0.48);
+    lampHead.translate(0, 7.82, 1.95);
+    disposables.push(crown, trunk, treePit, soil, lampBody, lampHead);
     const push = (m: THREE.Object3D | null) => {
       if (m) meshes.push(m);
     };
@@ -290,7 +357,7 @@ export function StreetKitView({ kit, layout, rn, shadows, low = false }: Props) 
 
     // ---- Cột: lưới điện ngầm → cột đèn chiếu sáng bằng thép (không xà, không dây); lưới điện nổi → cột điện bê tông,
     //      xà, cuộn cáp, đèn cách cột ----
-    const P = { pole: new Batch(), arm: new Batch(), lampArm: new Batch(), lamp: new Batch(), coil: new Batch() };
+    const P = { pole: new Batch(), arm: new Batch(), lampArm: new Batch(), lamp: new Batch(), coil: new Batch(), body: new Batch(), head: new Batch() };
     const overhead = kit.power === "overhead";
     for (const p of kit.poles) {
       lotBase(p.x, p.y, p.toRoad, base);
@@ -304,16 +371,17 @@ export function StreetKitView({ kit, layout, rn, shadows, low = false }: Props) 
           P.lamp.add(place(base, 0, 7.32, 2.2, 0.32, 0.12, 0.55));
         }
       } else {
-        // cột đèn thép thon: thân 8 m, cần vươn ra lòng đường 1,8 m
-        P.pole.add(place(base, 0, 4.0, 0, 0.62, 8.0, 0.62));
-        P.lampArm.add(place(base, 0, 7.95, 0.9, 0.07, 0.07, 1.8));
-        P.lamp.add(place(base, 0, 7.88, 1.85, 0.3, 0.12, 0.62));
+        // cột đèn thép thon: thân 8 m, cần cong vươn ra lòng đường ~2 m (một khối gộp sẵn)
+        P.body.add(place(base, 0, 0, 0, 1, 1, 1));
+        P.head.add(place(base, 0, 0, 0, 1, 1, 1));
       }
     }
     push(P.pole.build(pole, std(overhead ? { color: "#A7A49C" } : { color: "#5E6B66", metalness: 0.35, roughness: 0.55 }), shadows));
     push(P.arm.build(box, std({ color: "#6E6A62" })));
     push(P.lampArm.build(box, std({ color: "#5C6066", metalness: 0.4 })));
     push(P.lamp.build(box, std({ color: "#F5F1E0", emissive: "#FFF4C2", emissiveIntensity: 0.25 })));
+    push(P.body.build(lampBody, std({ color: "#5E6B66", metalness: 0.3, roughness: 0.5 }), shadows));
+    push(P.head.build(lampHead, std({ color: "#F5F1E0", emissive: "#FFF4C2", emissiveIntensity: 0.3, roughness: 0.3 })));
     const torus = new THREE.TorusGeometry(0.35, 0.09, 6, 14);
     disposables.push(torus);
     push(P.coil.build(torus, std({ color: "#1C1C1C" })));
@@ -344,25 +412,39 @@ export function StreetKitView({ kit, layout, rn, shadows, low = false }: Props) 
       meshes.push(new THREE.LineSegments(g, m));
     }
 
-    // ---- Cây tán tròn nhiều tầng: lá xanh, thân xám ----
-    const T = { trunk: new Batch(), crown: new Batch() };
-    const GREENS = ["#4E9A3F", "#5DAA45", "#3F8735", "#6BB04A", "#47913C"];
+    // ---- Cây vỉa hè kiểu đồ chơi: thân xám thon, tán tròn mượt nhiều khối (sáng trên – tối dưới), tán rộng hơi vươn ra
+    //      lòng đường; bồn cây vuông có viền bê tông ----
+    const T = { trunk: new Batch(), crown: new Batch(), pit: new Batch(), soil: new Batch() };
+    const GREENS = ["#5DAA45", "#4E9A3F", "#6BB04A", "#47913C", "#79B84E"];
     layout.trees.forEach((t, i) => {
       const tr = new Rng(1000 + i);
-      const s = t.s * 1.15;
+      const s = t.s * 1.1;
+      // bồn cây 1,2 m quanh gốc
+      base.makeRotationY(t.r);
+      base.setPosition(t.x, 0.16, -t.y);
+      T.pit.add(place(base, 0, 0, 0, 1.2, 1, 1.2));
+      T.soil.add(place(base, 0, 0.01, 0, 1.0, 1, 1.0));
       base.makeTranslation(t.x, 0, -t.y);
-      T.trunk.add(place(base, 0, 2.4 * s, 0, 0.34 * s, 4.8 * s, 0.34 * s), col.set(tr.next() < 0.5 ? "#8C8A84" : "#7D7B76"));
-      const nBall = 3 + tr.int(3);
+      T.trunk.add(place(base, 0, 0, 0, s, 4.6 * s, s), col.set(tr.next() < 0.5 ? "#8C8A84" : "#7D7B76"));
+      // tán: khối chính + 4–6 khối vây quanh, tâm tán lệch 0,7 m về phía lòng đường
+      const lx = Math.cos(t.r) * 0.7 * s;
+      const lz = -Math.sin(t.r) * 0.7 * s;
+      const top = 5.4 * s;
+      col.set(GREENS[tr.int(GREENS.length)]);
+      T.crown.add(place(base, lx, top + 0.6 * s, lz, 2.3 * s, 1.9 * s, 2.3 * s), col);
+      const nBall = 4 + tr.int(3);
       for (let k = 0; k < nBall; k++) {
-        const a = (k / nBall) * Math.PI * 2 + tr.range(0, 1);
-        const rr = k === 0 ? 0 : tr.range(0.7, 1.3) * s;
-        const sz = (k === 0 ? 1.7 : tr.range(1.0, 1.4)) * s;
+        const ang = (k / nBall) * Math.PI * 2 + tr.range(0, 1);
+        const rr = tr.range(1.5, 2.1) * s;
+        const sz = tr.range(1.25, 1.65) * s;
         col.set(GREENS[tr.int(GREENS.length)]);
-        T.crown.add(place(base, Math.cos(a) * rr, (k === 0 ? 5.6 : tr.range(4.9, 6.1)) * s, Math.sin(a) * rr, sz, sz * 0.85, sz), col);
+        T.crown.add(place(base, lx + Math.cos(ang) * rr, top + tr.range(-0.3, 0.7) * s, lz + Math.sin(ang) * rr, sz, sz * 0.85, sz), col);
       }
     });
-    push(T.trunk.build(cyl, std({ color: "#FFFFFF" }), shadows));
-    push(T.crown.build(ball, std({ color: "#FFFFFF", flatShading: true, roughness: 0.9 }), shadows));
+    push(T.pit.build(treePit, std({ color: "#BDB7AA" })));
+    push(T.soil.build(soil, std({ color: "#6E5843", roughness: 1 })));
+    push(T.trunk.build(trunk, std({ color: "#FFFFFF" }), shadows));
+    push(T.crown.build(crown, std({ color: "#FFFFFF", vertexColors: true, roughness: 0.85 }), shadows));
 
     // ---- Bó vỉa (mép vỉa hè cao 15 cm) ----
     const C = new Batch();
