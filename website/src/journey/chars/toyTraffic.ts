@@ -20,6 +20,13 @@ export function seatToy(v: ToyVehicle, look: ToyLook, seat: number, detail: Deta
   const t = makeToy(look, detail);
   t.pose(0, 0, 1);
   t.joints.body.rotation.x = lean;
+  // tư thế chân theo xe (đùi / gối, rad): xe đạp – chân duỗi xuống bàn đạp; xe tay ga – gối co sau ốp trước
+  const legs = v.legs?.[seat];
+  if (legs)
+    for (let i = 0; i < 2; i++) {
+      t.joints.hp[i].rotation.x = legs[0];
+      t.joints.kn[i].rotation.x = legs[1];
+    }
   t.root.traverse((o) => (o.userData.skin = look.skin));
   const s = v.seats[seat];
   t.root.position.set(s.x, s.y - t.hipSit, s.z);

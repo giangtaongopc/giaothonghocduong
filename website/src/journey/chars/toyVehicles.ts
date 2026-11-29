@@ -16,6 +16,8 @@ export interface ToyVehicle {
   /** Bánh xe (để quay khi lăn) và giò đạp (xe đạp). */
   wheels: THREE.Object3D[];
   crank?: THREE.Object3D;
+  /** Tư thế chân [đùi, gối] (rad) theo chỗ ngồi – thiếu thì ngồi kiểu ghế. */
+  legs?: ([number, number] | undefined)[];
 }
 
 /** Mức chi tiết khi dựng: 1 = đầy đủ (xe người chơi / xem thử), 0 = gọn (dòng xe nền vẽ hàng loạt). */
@@ -205,7 +207,7 @@ export function toyScooter(color: string, ebike = false): ToyVehicle {
   const top = V(0, ebike ? 1.06 : 1.16, zF - 0.17);
   for (const sd of [-1, 1]) tube(V(sd * 0.075, R, zF), V(sd * 0.075, top.y - 0.08, top.z), 0.024, mat("#B8BEC6", 0.3, 0.5));
   // ốp trước (khiên chắn chân) – nằm sau bánh trước, nối từ sàn lên đầu xe
-  const shield = rbox(0.42, top.y - 0.38, 0.22, 0.1, pm(color), 0, (top.y + 0.38) / 2, zF - 0.4, 4);
+  const shield = rbox(0.42, top.y - 0.38, 0.16, 0.07, pm(color), 0, (top.y + 0.38) / 2, zF - R - 0.11, 4);
   shield.rotation.x = -0.22;
   // cổ lái + đầu xe + tay lái
   rbox(0.34, 0.15, 0.2, 0.06, pm(color), 0, top.y + 0.06, zF - 0.12);
@@ -256,11 +258,15 @@ export function toyScooter(color: string, ebike = false): ToyVehicle {
   }
   return {
     root: g,
-    seats: [V(0, seatY + 0.05, zR + 0.48), V(0, seatY + 0.05, zR + 0.06)],
+    seats: [V(0, seatY + 0.05, zR + 0.42), V(0, seatY + 0.05, zR + 0.04)],
     bar: V(0, top.y + 0.08, zF - 0.16),
     length: 1.9,
     wheels: [wf, wr],
     crank,
+    legs: [
+      [-0.7, 0.75],
+      [-0.85, 0.95],
+    ],
   };
 }
 
@@ -327,6 +333,10 @@ export function toyUnderbone(color: string): ToyVehicle {
     bar: V(0, head.y + 0.12, head.z - 0.02),
     length: 1.9,
     wheels: [wf, wr],
+    legs: [
+      [-1.0, 1.35],
+      [-1.0, 1.35],
+    ],
   };
 }
 
@@ -392,7 +402,7 @@ export function toyBicycle(color: string): ToyVehicle {
   }
   crank.traverse((o) => ((o as THREE.Mesh).castShadow = true));
   g.add(crank);
-  return { root: g, seats: [V(0, 0.97, -0.28)], bar, length: 1.75, wheels: [wf, wr], crank };
+  return { root: g, seats: [V(0, 0.97, -0.28)], bar, length: 1.75, wheels: [wf, wr], crank, legs: [[-0.75, 1.05]] };
 }
 
 /** Ô tô con 4,5 × 1,8 m: thân bo tròn, khoang kính trong suốt có mui + trụ màu xe; sedan (có cốp) / suv (đuôi vuông). */
