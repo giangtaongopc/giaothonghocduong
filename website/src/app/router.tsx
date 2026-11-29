@@ -88,6 +88,7 @@ const AdminSchools = lazy(() => import("@/pages/Admin/Schools"));
 const AdminTeachers = lazy(() => import("@/pages/Admin/Teachers"));
 const AdminScores = lazy(() => import("@/pages/Admin/Scores"));
 const AdminSaResults = lazy(() => import("@/pages/Admin/SaResults"));
+const AdminJourneyResults = lazy(() => import("@/pages/Admin/JourneyResults"));
 const AdminSituationStats = lazy(() => import("@/pages/Admin/SituationStats"));
 const AdminSituationContent = lazy(() => import("@/pages/Admin/SituationContent"));
 const AdminLearnContent = lazy(() => import("@/pages/Admin/LearnContent"));
@@ -154,6 +155,15 @@ export const router = createBrowserRouter([
             element: (
               <Aal2Gate title="Sa hình A1">
                 <AdminSaResults />
+              </Aal2Gate>
+            ),
+          },
+          {
+            // Sổ lỗi Hành trình đến trường (migration 070)
+            path: "hanh-trinh",
+            element: (
+              <Aal2Gate title="Hành trình đến trường">
+                <AdminJourneyResults />
               </Aal2Gate>
             ),
           },

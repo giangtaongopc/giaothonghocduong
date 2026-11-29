@@ -1,6 +1,7 @@
 // Màn chơi "My journey to school – Hành trình đến trường" (bản thử, bản đồ 10 km quanh Trường Trần Đại Nghĩa).
 // Chọn cách đi (đi bộ, xe đạp, xe đạp điện, người thân đưa, xe buýt, xe công nghệ) → chuẩn bị → đi từ nhà (ngẫu nhiên theo
-// hạt giống) tới cổng trường → tổng kết; sổ lỗi chỉ mở khi học sinh muốn xem. Bản thử chưa lưu điểm lên máy chủ.
+// hạt giống) tới cổng trường → tổng kết; sổ lỗi chỉ mở khi học sinh muốn xem. Đã đăng nhập (được lưu điểm) → lượt về tới
+// trường lưu vào sổ lỗi của tài khoản (migration 070, src/lib/journeyApi.ts); khách chỉ xem trên máy.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -10,6 +11,8 @@ import { LawQuote } from "@/components/LawQuote";
 import type { LawKey } from "@/content/law36";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { hasWebGL } from "@/lib/webgl";
+import { useAuth } from "@/lib/auth";
+import { myJourneyRuns, saveJourneyRun, type JourneyMyRuns, type JourneySaveState } from "@/lib/journeyApi";
 import { MISTAKES, type MistakeEvent } from "../mistakes";
 import { MAP_ATTRIBUTION, OSM_ATTRIBUTION } from "../osm";
 import type { PlayerInput } from "../player";
@@ -543,6 +546,7 @@ export default function JourneyGame() {
               onClick={() => choose("ride")}
             />
           </div>
+          <MyHistory />
           <p className="mt-4 text-xs text-muted">
             Bản thử: bản đồ thật bán kính 10 km quanh trường, đường phía trước được tải dần khi em đi. Đường, ngã tư, đèn tín hiệu, vạch qua đường, vị trí các
             tòa nhà và trạm xe buýt (tên, mái che) lấy từ dữ liệu {OSM_ATTRIBUTION}; chỗ OSM chưa vẽ nhà thì lấy đường viền nhà từ Overture Maps (dò từ ảnh vệ
@@ -820,6 +824,35 @@ function MistakeLog({ run, onClose }: { run: JourneyRun; onClose: () => void }) 
 
 function Summary({ run, onAgain }: { run: JourneyRun; onAgain: () => void }) {
   const late = startOf(run) + run.time / 60 > BELL_MIN;
+  const { user, loading } = useAuth();
+  const [saveId] = useState(() => crypto.randomUUID());
+  const [account, setAccount] = useState<JourneySaveState | null>(null);
+  useEffect(() => {
+    if (loading) return;
+    if (!user) {
+      setAccount("guest");
+      return;
+    }
+    let alive = true;
+    const t = run.trip;
+    void saveJourneyRun(saveId, {
+      map: "tdn",
+      kind: t?.kind ?? "walk",
+      vehicle: run.carrier?.type ?? null,
+      arrived: run.arrived,
+      startMin: startOf(run),
+      arriveMin: startOf(run) + run.time / 60,
+      playSec: run.time,
+      routeM: t ? t.total : null,
+      selfM: t ? Math.max(0, t.total - t.skipped) : null,
+      ffM: t ? t.skipped : null,
+      detours: t?.detours ?? 0,
+      mistakes: run.mistakes.map((m) => ({ code: m.code, t: m.t, x: m.x, y: m.y, vehicleType: m.vehicleType })),
+    }).then((r) => alive && setAccount(r));
+    return () => {
+      alive = false;
+    };
+  }, [loading, user, run, saveId]);
   return (
     <div className="absolute inset-0 flex items-center justify-center overflow-y-auto bg-ink/40 p-4">
       <div className="max-h-[92%] w-full max-w-xl overflow-y-auto rounded-[28px] bg-white p-6 shadow-xl">
@@ -853,9 +886,77 @@ function Summary({ run, onAgain }: { run: JourneyRun; onAgain: () => void }) {
             <MapIcon className="size-5" aria-hidden /> Về trang chủ
           </Link>
         </div>
-        <p className="mt-3 text-xs text-muted">Bản thử chưa lưu điểm. Dữ liệu đường {OSM_ATTRIBUTION}.</p>
+        <p className="mt-3 text-sm font-bold">
+          {account === null ? (
+            "Đang lưu vào sổ lỗi của em…"
+          ) : account === "saved" ? (
+            "Đã lưu vào sổ lỗi của em – xem lại ở màn chọn cách đi."
+          ) : account === "guest" ? (
+            <>
+              <Link to="/dang-nhap?from=/hanh-trinh-den-truong" className="underline underline-offset-4">
+                Đăng nhập
+              </Link>{" "}
+              để lưu sổ lỗi vào tài khoản.
+            </>
+          ) : account === "not_allowed" ? (
+            <>
+              Tài khoản chưa được lưu điểm –{" "}
+              <Link to="/ho-so" className="underline underline-offset-4">
+                hoàn tất hồ sơ
+              </Link>{" "}
+              để lưu.
+            </>
+          ) : (
+            "Chưa lưu được vào tài khoản (mất mạng hoặc máy chủ chưa cập nhật)."
+          )}
+        </p>
+        <p className="mt-1 text-xs text-muted">Dữ liệu bản đồ {MAP_ATTRIBUTION}.</p>
       </div>
     </div>
+  );
+}
+
+/** Sổ lỗi của em (đã đăng nhập): số lượt, đúng giờ, điểm an toàn cao nhất, lỗi hay mắc, vài lượt gần nhất. */
+function MyHistory() {
+  const { user } = useAuth();
+  const [data, setData] = useState<JourneyMyRuns | null>(null);
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    void myJourneyRuns(5).then((d) => alive && setData(d));
+    return () => {
+      alive = false;
+    };
+  }, [user]);
+  if (!user || !data || data.total === 0) return null;
+  return (
+    <section className="mt-4 rounded-2xl bg-cream p-4" aria-labelledby="journey-history">
+      <h2 id="journey-history" className="flex items-center gap-2 text-lg font-extrabold">
+        <BookOpen className="size-5" aria-hidden /> Sổ lỗi của em
+      </h2>
+      <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+        <Stat label="Số lượt" value={String(data.total)} />
+        <Stat label="Đúng giờ" value={String(data.on_time)} />
+        <Stat label="An toàn cao nhất" value={data.best === null ? "—" : `${data.best}/100`} />
+      </div>
+      {data.top_mistakes.length > 0 && (
+        <p className="mt-3 text-sm">
+          <b>Em hay mắc:</b> {data.top_mistakes.map((m) => `${MISTAKES[m.code]?.title ?? m.code} (${m.times})`).join(" · ")}
+        </p>
+      )}
+      <ul className="mt-2 grid gap-1 text-sm">
+        {data.runs.map((r) => (
+          <li key={r.id} className="flex flex-wrap justify-between gap-2 rounded-xl bg-white px-3 py-1.5">
+            <span>
+              {new Date(r.created_at).toLocaleDateString("vi-VN")} · {KIND_LABEL[r.kind] ?? r.kind}
+            </span>
+            <span className="font-bold">
+              {r.safety_score}/100 · {r.mistakes.length} lỗi · {r.late ? "muộn" : "đúng giờ"}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

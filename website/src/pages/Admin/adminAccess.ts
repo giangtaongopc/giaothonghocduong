@@ -2,6 +2,7 @@
 // SECURITY: chỉ để ẩn/hiện giao diện – mọi hàm SQL tự kiểm tra lại quyền.
 import { createContext, useContext } from "react";
 import {
+  Footprints,
   Award,
   Bike,
   BookOpenText,
@@ -57,6 +58,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { to: "/admin/hoc-sinh", label: "Tài khoản học sinh", icon: IdCard, any: ["students"] },
   { to: "/admin/diem-so", label: "Điểm số", icon: ChartColumn, any: ["scores"] },
   { to: "/admin/sa-hinh", label: "Sa hình A1", icon: Bike, any: ["scores"] },
+  { to: "/admin/hanh-trinh", label: "Hành trình đến trường", icon: Footprints, any: ["scores"] },
   { to: "/admin/tinh-huong", label: "Thống kê tình huống", icon: TrafficCone, any: ["scores"] },
   { to: "/admin/huy-hieu", label: "Huy hiệu", icon: Award, any: ["scores"] },
   { to: "/admin/noi-dung-tinh-huong", label: "Nội dung tình huống", icon: FilePenLine, any: ["contest_bank"] },
