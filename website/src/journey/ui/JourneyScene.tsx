@@ -1,13 +1,11 @@
-// Cảnh 3D "Hành trình đến trường": bản đồ từ OSM, dòng xe (TrafficView), đèn tín hiệu (SignalsView), người đi bộ,
+// Cảnh 3D "Hành trình đến trường": bản đồ từ OSM, dòng xe kiểu đồ chơi (ToyTraffic), đèn tín hiệu (SignalsView), người đi bộ,
 // học sinh (đi bộ / xe đạp / xe đạp điện / ngồi trên xe máy, ô tô, xe buýt), camera góc nhìn thứ ba / thứ nhất. Cảnh tự tiến mô phỏng mỗi khung hình (useFrame).
 
 import { memo, useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { headingToRotY } from "@/game/components/three-utils";
-import { TrafficView } from "@/game/drive/TrafficView";
 import { SignalsView } from "@/game/drive/SignalsView";
-import { BicycleModel, EBikeModel } from "@/game/levels/goc-nhin-da-tinh-huong/ActorModels";
 import { angleDiff } from "@/game/logic/geometry";
 import { HEAVY } from "@/game/logic/heavy";
 import { rampHeightAt, rampPolygon, type StreetKit } from "../kit/frontage";
@@ -17,6 +15,8 @@ import { heavyOf } from "../mistakes";
 import type { PlayerInput, TravelMode } from "../player";
 import type { JourneyRun } from "../world";
 import { ToyCrowd } from "./ToyCrowd";
+import { ToyTraffic } from "./ToyTraffic";
+import { CarrierToy, PlayerBike } from "./ToyRiders";
 import { makeToy } from "../chars/toy";
 import { studentLook } from "../chars/looks";
 import { SchoolGate } from "./SchoolGate";
@@ -50,13 +50,10 @@ const CAM: Record<string, { eye: number; back: number; up: number; seat: [number
   walk: { eye: 1.45, back: 5.2, up: 2.6, seat: [0, 0] },
   bike: { eye: 1.65, back: 6.5, up: 3.0, seat: [0, 0] },
   ebike: { eye: 1.7, back: 6.5, up: 3.0, seat: [0, 0] },
-  motorbike: { eye: 1.62, back: 6, up: 3, seat: [-0.35, 0] },
-  car: { eye: 1.15, back: 8, up: 3.4, seat: [-0.6, 0.38] },
+  motorbike: { eye: 1.62, back: 6, up: 3, seat: [-0.66, 0.24] },
+  car: { eye: 1.28, back: 8, up: 3.4, seat: [-0.6, 0.38] },
   bus: { eye: 2.35, back: 15, up: 6, seat: [0.5, 0.6] },
 };
-
-/** Mũ của học sinh trên mô hình: đúng chuẩn / không cài quai (vẫn đội) – vàng; không đội – tóc. */
-const helmetColor = (h: "ok" | "loose" | "none") => (h === "none" ? "#1C1C1C" : "#F2C94C");
 
 /** Mặt phẳng từ tam giác; uv = toạ độ thế giới / uvScale (ảnh vật liệu lặp theo mét). */
 function flatGeometry(tris: Tris, y: number, uvScale = 0): THREE.BufferGeometry {
@@ -178,7 +175,7 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
       }
     }
     if (!paused) run.advance(dt, input.current);
-    // ngồi trên xe: lấy tư thế xe đã nội suy (khớp với hình xe của TrafficView) thay cho vị trí theo bước mô phỏng
+    // ngồi trên xe: lấy tư thế xe đã nội suy (khớp với hình xe của ToyTraffic) thay cho vị trí theo bước mô phỏng
     const cv = run.player.mode === "ride" ? run.carrierVehicle() : null;
     const cam = CAM[cv ? cv.type : run.player.mode] ?? CAM.walk;
     let p: { x: number; y: number; h: number } = run.player;
@@ -193,13 +190,26 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
       const fwd = cv.type === "bus" && view === "first" ? cv.spec.length * 0.5 + 0.15 : cam.seat[0];
       const side = cv.type === "bus" && view === "first" ? 0 : cam.seat[1];
       p = { x: cx + fx * fwd + fy * side, y: cy + fy * fwd - fx * side, h };
-      const pg = pillion.current;
-      if (pg) {
-        pg.visible = cv.type === "motorbike" && view === "third";
-        pg.position.set(cx, 0.02, -cy);
+    }
+    // xe chở (xe máy / ô tô của người thân, xe công nghệ): luôn vẽ theo xe mô phỏng; học sinh chỉ hiện khi đã lên xe, góc nhìn 3
+    const pg = pillion.current;
+    const carV = run.carrier && run.carrier.type !== "bus" ? (cv ?? run.carrierVehicle()) : null;
+    if (pg) {
+      pg.visible = !!carV;
+      if (carV) {
+        const a = run.sim.alpha;
+        const h = carV.prev.h + angleDiff(carV.pose.h, carV.prev.h) * a;
+        const half = carV.spec.length * 0.5;
+        pg.position.set(
+          carV.prev.x + (carV.pose.x - carV.prev.x) * a - Math.cos(h) * half,
+          0.02,
+          -(carV.prev.y + (carV.pose.y - carV.prev.y) * a - Math.sin(h) * half),
+        );
         pg.rotation.y = headingToRotY(h);
+        const show = !!cv && view === "third";
+        pg.traverse((o) => o.userData.student && (o.visible = show));
       }
-    } else if (pillion.current) pillion.current.visible = false;
+    }
     // người chơi
     const g = playerRef.current;
     if (g) {
@@ -329,7 +339,13 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
       <PodiumView kit={kit} shadows={shadows} />
       <BusStopsView stops={run.map.busStops} player={run.player} shadows={shadows} />
 
-      <TrafficView sim={run.sim} capacity={80} shadows={shadows} />
+      <ToyTraffic
+        sim={run.sim}
+        player={run.player}
+        capacity={60}
+        shadows={shadows}
+        hide={() => (run.carrier && run.carrier.type !== "bus" ? run.carrierVehicle() : null)}
+      />
       <SignalsView sim={run.sim} spots={run.map.rn.signals} />
 
       <ToyCrowd peds={run.peds.peds} player={run.player} shadows={shadows} />
@@ -337,15 +353,20 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
       <group ref={playerRef}>
         {mode === "walk" || mode === "ride" ? (
           <ToyStudent player={run.player} shadows={shadows} />
-        ) : mode === "ebike" ? (
-          <EBikeModel body="#4F6D7A" helmet={helmetColor(run.trip?.helmet ?? "ok")} />
         ) : (
-          <BicycleModel body="#2E86AB" helmet="#F2C94C" />
+          <PlayerBike
+            mode={mode === "ebike" ? "ebike" : "bike"}
+            helmet={mode === "ebike" ? (run.trip?.helmet ?? "ok") : "ok"}
+            player={run.player}
+            shadows={shadows}
+          />
         )}
       </group>
-      {/* học sinh ngồi sau xe máy của người thân / xe công nghệ (xe vẽ bởi TrafficView) */}
+      {/* xe chở học sinh (xe máy / ô tô của người thân, xe công nghệ) – vẽ riêng để đúng người lái đã chọn */}
       <group ref={pillion} visible={false}>
-        <ToyPillion helmet={run.carrier?.helmet ?? "ok"} shadows={shadows} />
+        {run.carrier && run.carrier.type !== "bus" && (
+          <CarrierToy type={run.carrier.type} driver={run.carrier.driver} helmet={run.carrier.helmet} shadows={shadows} />
+        )}
       </group>
 
       <group ref={blind} visible={false}>
@@ -374,18 +395,5 @@ function ToyStudent({ player, shadows }: { player: { v: number; phase: number };
     return t;
   }, [shadows]);
   useFrame(() => toy.pose(player.phase * 1.5, Math.min(1, Math.abs(player.v) / 1.4)));
-  return <primitive object={toy.root} />;
-}
-
-/** Học sinh ngồi sau xe máy (xe vẽ bởi TrafficView). Gốc = tâm xe, −z là phía trước; mặt yên sau ~0,8 m. */
-function ToyPillion({ helmet, shadows }: { helmet: "ok" | "loose" | "none"; shadows: boolean }) {
-  const toy = useMemo(() => {
-    const t = makeToy(studentLook({ helmet: helmet === "none" ? null : "#F5C431" }), "high");
-    t.pose(0, 0, 1);
-    t.root.rotation.y = Math.PI;
-    t.root.position.set(0, 0.82 - t.hipSit, 0.42);
-    t.root.traverse((o) => ((o as THREE.Mesh).castShadow = shadows));
-    return t;
-  }, [helmet, shadows]);
   return <primitive object={toy.root} />;
 }

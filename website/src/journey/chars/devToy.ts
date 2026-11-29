@@ -2,7 +2,8 @@
 
 import * as THREE from "three";
 import { makeToy, type ToyLook } from "./toy";
-import { toyScooter } from "./toyVehicles";
+import { toyScooter, toyBicycle } from "./toyVehicles";
+import { buildToyTraffic, seatToy } from "./toyTraffic";
 import { bakedToy } from "./bake";
 import { PED_LOOKS } from "./looks";
 
@@ -187,6 +188,49 @@ if (scene === "baked") {
   });
   cam.position.set(0, 1.4, N * 0.7 * 1.1 + 1);
   cam.lookAt(0, 0.75, 0);
+} else if (scene === "traffic") {
+  // dòng xe đã nướng (như trong game): màu sơn nhân vào, kính trong suốt
+  const models = buildToyTraffic();
+  const body = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 });
+  const glass = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false, roughness: 0.1 });
+  const COLORS = ["#E85D4A", "#3F7FBF", "#F2C14E", "#3BAA6E", "#8A5AC8", "#F28FB0", "#E9ECEF", "#2F5D8C", "#2FA37A", "#D94A3A", "#5A6B7E"];
+  const only = q.get("only");
+  const keys = Object.keys(models).filter((k) => !only || only.split(",").some((o) => k.startsWith(o)));
+  let x = 0;
+  keys.forEach((k, i) => {
+    const m = models[k];
+    const g = new THREE.Group();
+    const paint = body.clone();
+    paint.color.set(COLORS[i % COLORS.length]);
+    g.add(new THREE.Mesh(m.paint, paint), new THREE.Mesh(m.fixed, body));
+    if (m.glass) g.add(new THREE.Mesh(m.glass, glass));
+    g.children.forEach((c) => (c.castShadow = true));
+    const w = k.startsWith("motorbike") ? 1.1 : k.startsWith("car") ? 5 : 11.5;
+    g.position.x = x + w / 2;
+    x += w;
+    g.rotation.y = Number(q.get("ry") || 0.5);
+    s.add(g);
+  });
+  s.children.filter((c) => c instanceof THREE.Group).forEach((c) => (c.position.x -= x / 2));
+  ground.scale.set(4, 4, 1);
+  Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 15, bottom: -10 });
+  sun.shadow.camera.updateProjectionMatrix();
+  const d = Number(q.get("dist") || x * 0.9 + 3);
+  cam.position.set(0, d * 0.35, d);
+  cam.lookAt(0, 1, 0);
+} else if (scene === "bike") {
+  const bike = toyBicycle("#2E86AB");
+  seatToy(bike, { ...TOY_ROLES[0].look, helmet: "#F5C431" }, 0, "high", 0.15);
+  const bike2 = toyScooter("#4F6D7A", true);
+  seatToy(bike2, { ...TOY_ROLES[1].look, helmet: "#F28FB0" }, 0, "high", 0.08);
+  bike.root.position.x = -0.8;
+  bike2.root.position.x = 0.8;
+  for (const b of [bike, bike2]) {
+    b.root.rotation.y = Number(q.get("ry") || 0.9);
+    s.add(b.root);
+  }
+  cam.position.set(0, 1.5, 5);
+  cam.lookAt(0, 0.8, 0);
 } else if (scene === "ride") {
   const bike = toyScooter("#E85D4A");
   const grp = new THREE.Group();

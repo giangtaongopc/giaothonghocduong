@@ -68,8 +68,8 @@ export function applyPose(j: ToyJoints, legLen: number, phase: number, speed: nu
   j.body.position.y = Math.abs(Math.sin(phase)) * 0.03 * speed * (1 - sit) - sit * (legLen - 0.02) * 0.62;
 }
 
-/** Mức chi tiết: high (nhân vật chính, xem thử), low (người đi bộ – ít đỉnh). */
-export type Detail = "high" | "low";
+/** Mức chi tiết: high (nhân vật chính, xem thử), low (người đi bộ – ít đỉnh), tiny (người lái trong dòng xe). */
+export type Detail = "high" | "low" | "tiny";
 function makeGeo(k: number) {
   const n = (v: number) => Math.max(4, Math.round(v * k));
   return {
@@ -79,7 +79,7 @@ function makeGeo(k: number) {
     cyl: new THREE.CylinderGeometry(1, 1, 1, n(24)),
   };
 }
-const GEO: Record<Detail, ReturnType<typeof makeGeo>> = { high: makeGeo(1), low: makeGeo(0.42) };
+const GEO: Record<Detail, ReturnType<typeof makeGeo>> = { high: makeGeo(1), low: makeGeo(0.42), tiny: makeGeo(0.3) };
 let geo = GEO.high;
 /** Hệ số số đoạn của các hình dựng riêng (xuyến, nón, ống…) theo mức chi tiết hiện tại. */
 let SEG = 1;
@@ -134,7 +134,7 @@ function torsoGeometry(w: number, h: number): THREE.LatheGeometry {
 
 export function makeToy(look: ToyLook, detail: Detail = "high"): Toy {
   geo = GEO[detail];
-  SEG = detail === "high" ? 1 : 0.42;
+  SEG = detail === "high" ? 1 : detail === "low" ? 0.42 : 0.3;
   const root = new THREE.Group();
   // tỉ lệ đồ chơi: đầu ~ 0,27 chiều cao
   const H = look.height;
