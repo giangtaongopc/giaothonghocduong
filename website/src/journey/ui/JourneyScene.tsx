@@ -92,11 +92,11 @@ function flatGeometry(tris: Tris, y: number, uvScale = 0): THREE.BufferGeometry 
  */
 export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shadows, view, input, highlight, paused, low = false, onSlow, mode }: Props) {
   const slow = useRef({ acc: 0, frames: 0, bad: 0, fired: false });
-  const { camera, gl } = useThree();
+  const { camera, gl, scene } = useThree();
   // Bản dev: script đo hiệu năng đọc số lệnh vẽ / tam giác mỗi khung hình
   useEffect(() => {
-    if (import.meta.env.DEV) (window as unknown as { __journeyGl?: THREE.WebGLRenderer }).__journeyGl = gl;
-  }, [gl]);
+    if (import.meta.env.DEV) Object.assign(window, { __journeyGl: gl, __journeyScene: scene });
+  }, [gl, scene]);
   const geo = useMemo(
     () => ({
       asphalt: flatGeometry(layout.asphalt, 0.02, 8),

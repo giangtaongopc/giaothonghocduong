@@ -27,6 +27,9 @@ import type { RoadNet } from "../roadnet";
 /** Một ô ảnh vật liệu tương ứng bao nhiêu mét (ngang, cao). */
 const UV_SCALE: Record<WallMaterial, [number, number]> = { glass: [3, FLOOR_H], stone: [3, FLOOR_H], plaster: [4, FLOOR_H] };
 
+/** Màu hàng hoá trên kệ trong cửa hàng (minh họa). */
+const GOODS = ["#E8604C", "#F2C14E", "#4FA3D9", "#6BBE5C", "#F29AB8", "#FFFFFF", "#9C6ADE", "#F28C28"];
+
 const SIGN_BG = ["#C8102E", "#1F4E8C", "#0B7A45", "#B5651D", "#5A2A82", "#D4A017", "#2C3E50", "#AD1457", "#00796B", "#E65100"];
 
 /** Cạnh ô chia khu phố (m): mỗi ô một InstancedMesh riêng → máy bỏ qua ô ngoài khung nhìn / ở quá xa. 140 m: cân bằng số lệnh vẽ và phần cắt bỏ. */
@@ -35,6 +38,10 @@ const TILE = 140;
 const VIEW_DIST = 240;
 /** Tầm vẽ khi máy yếu (tự hạ đồ họa). */
 const VIEW_DIST_LOW = 150;
+/** Ô chi tiết (tán cây) cách camera dưới mức này (m, tính tới mép ô) vẽ bản chi tiết, xa hơn vẽ bản ít mặt. */
+const LOD_NEAR = 30;
+/** Chi tiết nhỏ của mặt tiền chỉ vẽ ở ô cách camera dưới mức này (m, tới mép ô). */
+const LOD_DETAIL = 90;
 
 /** Gom các khối cùng loại theo ô 100 m (tâm khối) – mỗi ô dựng một InstancedMesh có khối bao để cắt bỏ khi ngoài tầm nhìn. */
 class Batch {
@@ -212,6 +219,26 @@ function pitchedRoofs(list: readonly PitchedRoof[]): THREE.BufferGeometry {
   return g;
 }
 
+/** Màu đỉnh tán cây: sáng ở trên, tối dần xuống dưới (nhân với màu từng khối). */
+function shadedCrown(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const p = g.getAttribute("position");
+  const c = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    const k = 0.72 + 0.28 * ((p.getY(i) + 1) / 2);
+    c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = k;
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+  return g;
+}
+
+/** near / far: bản gần (chi tiết) và bản xa (ít mặt) – đổi ở LOD_NEAR; detail: chi tiết nhỏ chỉ vẽ trong LOD_DETAIL. */
+type Lod = "near" | "far" | "detail";
+/** Gắn nhãn mức chi tiết cho các khối của một nhóm (cắt bỏ theo khoảng cách). */
+function tagLod(g: THREE.Group | null, lod: Lod): THREE.Group | null {
+  g?.traverse((o) => (o.userData.lod = lod));
+  return g;
+}
+
 /** Gộp các hộp [x, y, z, sx, sy, sz] thành một khối. */
 function mergeBoxes(list: number[][]): THREE.BufferGeometry {
   const parts = list.map(([x, y, z, sx, sy, sz]) => {
@@ -234,16 +261,17 @@ function lampBodyGeometry(): THREE.BufferGeometry {
     n.translate(x, y, z);
     parts.push(n);
   };
-  add(new THREE.CylinderGeometry(0.16, 0.26, 0.7, 10), 0, 0.35);
-  add(new THREE.CylinderGeometry(0.075, 0.12, 7.2, 10), 0, 0.7 + 3.6);
-  add(new THREE.TorusGeometry(0.13, 0.035, 6, 12).rotateX(Math.PI / 2), 0, 0.78);
-  add(new THREE.TorusGeometry(0.1, 0.03, 6, 12).rotateX(Math.PI / 2), 0, 3.2);
+  // ít mặt (cột đèn có hàng trăm cái mỗi đoạn bản đồ): trụ 7 cạnh, khoanh 4 × 8
+  add(new THREE.CylinderGeometry(0.16, 0.26, 0.7, 7, 1, true), 0, 0.35);
+  add(new THREE.CylinderGeometry(0.075, 0.12, 7.2, 7, 1, true), 0, 0.7 + 3.6);
+  add(new THREE.TorusGeometry(0.13, 0.035, 4, 8).rotateX(Math.PI / 2), 0, 0.78);
+  add(new THREE.TorusGeometry(0.1, 0.03, 4, 8).rotateX(Math.PI / 2), 0, 3.2);
   // cần cong: cung 1/4 vòng bán kính 0,6 m từ đỉnh cột rồi đoạn thẳng vươn ra
   const curve = new THREE.CurvePath<THREE.Vector3>();
   curve.add(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 7.6, 0), new THREE.Vector3(0, 8.1, 0), new THREE.Vector3(0, 8.05, 0.6)));
   curve.add(new THREE.LineCurve3(new THREE.Vector3(0, 8.05, 0.6), new THREE.Vector3(0, 7.9, 1.8)));
-  add(new THREE.TubeGeometry(curve, 10, 0.055, 7));
-  add(new THREE.SphereGeometry(0.09, 8, 6), 0, 7.62);
+  add(new THREE.TubeGeometry(curve, 6, 0.055, 5));
+  add(new THREE.SphereGeometry(0.09, 6, 4), 0, 7.62);
   const out = mergeGeometries(parts)!;
   parts.forEach((p) => p.dispose());
   return out;
@@ -276,16 +304,10 @@ export function StreetKitView({ kit, layout, rn, shadows, low = false }: Props) 
     const ball = new THREE.IcosahedronGeometry(1, 0);
     disposables.push(box, plane, cyl, pole, ball);
     // tán cây tròn mượt: khối cầu 12 × 9 pháp tuyến mượt, màu đỉnh sáng ở trên – tối ở dưới (nhân với màu từng khối)
-    const crown = new THREE.SphereGeometry(1, 12, 9);
-    {
-      const p = crown.getAttribute("position");
-      const c = new Float32Array(p.count * 3);
-      for (let i = 0; i < p.count; i++) {
-        const k = 0.72 + 0.28 * ((p.getY(i) + 1) / 2);
-        c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = k;
-      }
-      crown.setAttribute("color", new THREE.BufferAttribute(c, 3));
-    }
+    // tán ở gần: cầu 12 × 9 (192 tam giác); ở xa: cầu 7 × 5 (~60 tam giác) – đổi theo khoảng cách (LOD_NEAR)
+    const crown = shadedCrown(new THREE.SphereGeometry(1, 12, 9));
+    const crownFar = shadedCrown(new THREE.SphereGeometry(1, 7, 5));
+    disposables.push(crownFar);
     // thân cây thon, loe nhẹ ở gốc (gốc toạ độ ở chân, cao 1)
     const trunk = new THREE.CylinderGeometry(0.11, 0.2, 1, 9);
     trunk.translate(0, 0.5, 0);
@@ -300,7 +322,7 @@ export function StreetKitView({ kit, layout, rn, shadows, low = false }: Props) 
     soil.translate(0, 0.015, 0);
     // cột đèn kiểu đồ chơi: đế loe, thân thon có khoanh, cần cong vươn ra lòng đường (+Z), chụp đèn bầu dục
     const lampBody = lampBodyGeometry();
-    const lampHead = new THREE.SphereGeometry(1, 14, 8);
+    const lampHead = new THREE.SphereGeometry(1, 9, 5);
     lampHead.scale(0.26, 0.1, 0.48);
     lampHead.translate(0, 7.82, 1.95);
     disposables.push(crown, trunk, treePit, soil, lampBody, lampHead);
@@ -318,6 +340,7 @@ export function StreetKitView({ kit, layout, rn, shadows, low = false }: Props) 
       rail: new Batch(),
       plant: new Batch(),
       shop: new Batch(),
+      goods: new Batch(),
       grille: new Batch(),
       awning: new Batch(),
       door: new Batch(),
@@ -363,7 +386,11 @@ export function StreetKitView({ kit, layout, rn, shadows, low = false }: Props) 
       }
       // tầng trệt: cửa hàng (lòng cửa tối, cửa cuốn kéo nửa, mái hiên, biển hiệu) hoặc nhà ở (cửa gỗ)
       if (l.shop >= 0) {
+        // lòng cửa hàng sáng màu ấm (cửa hàng đang mở) + quầy + 2 kệ hàng nhiều màu
         B.shop.add(place(base, 0, 1.4, 0.02, W - 0.6, 2.8, 0.04));
+        B.goods.add(place(base, -W / 4, 0.5, 0.08, W / 2 - 0.5, 1.0, 0.12), col.set("#D9C7A8"));
+        B.goods.add(place(base, W / 4, 1.35, 0.07, W / 2 - 0.7, 0.34, 0.1), col.set(GOODS[l.shop % GOODS.length]));
+        B.goods.add(place(base, W / 4, 1.95, 0.07, W / 2 - 0.7, 0.34, 0.1), col.set(GOODS[(l.shop + 3) % GOODS.length]));
         B.grille.add(place(base, 0, 2.55, 0.05, W - 0.6, 0.5, 0.05));
         B.awning.add(place(base, 0, 2.95, 0.62, W - 0.1, 0.06, 1.3, 0.28), col.set(AWNING_COLORS[l.awning]));
         B.signBack.add(place(base, 0, 3.6, 0.07, W - 0.3, 0.8, 0.1));
@@ -376,19 +403,23 @@ export function StreetKitView({ kit, layout, rn, shadows, low = false }: Props) 
     }
     const facadeMat = std({ color: "#FFFFFF" });
     push(B.body.build(box, facadeMat, shadows));
-    push(B.band.build(box, facadeMat));
+    // chi tiết nhỏ của mặt tiền (gờ tầng, cửa chớp, ban công, lan can, khung sắt, cửa, bồn nước, máy lạnh): chỉ vẽ trong
+    // LOD_DETAIL m quanh camera – xa hơn vẫn còn thân nhà, cửa sổ, mái hiên, biển hiệu
+    push(tagLod(B.band.build(box, facadeMat), "detail"));
     push(B.glass.build(box, std({ color: "#5C7184", roughness: 0.25, metalness: 0.3 })));
-    push(B.shutter.build(box, std({ color: "#FFFFFF" })));
-    push(B.slab.build(box, facadeMat));
-    push(B.rail.build(box, std({ color: "#FFFFFF", roughness: 0.5 })));
+    push(tagLod(B.shutter.build(box, std({ color: "#FFFFFF" })), "detail"));
+    push(tagLod(B.slab.build(box, facadeMat), "detail"));
+    push(tagLod(B.rail.build(box, std({ color: "#FFFFFF", roughness: 0.5 })), "detail"));
     push(B.plant.build(box, std({ color: "#FFFFFF" })));
-    push(B.shop.build(box, std({ color: "#2A2622", roughness: 1 })));
-    push(B.grille.build(box, std({ color: "#9AA0A6", metalness: 0.4, roughness: 0.5 })));
+    push(B.shop.build(box, std({ color: "#8E7A63", roughness: 1 })));
+    // quầy + kệ hàng: chỉ vẽ ở các ô gần camera (xa không nhìn rõ)
+    push(tagLod(B.goods.build(box, std({ color: "#FFFFFF", roughness: 0.8 })), "near"));
+    push(tagLod(B.grille.build(box, std({ color: "#9AA0A6", metalness: 0.4, roughness: 0.5 })), "detail"));
     push(B.awning.build(box, std({ color: "#FFFFFF" })));
-    push(B.door.build(box, std({ color: "#7A4E2D" })));
-    push(B.tank.build(cyl, std({ color: "#D5DCE2", metalness: 0.6, roughness: 0.35 }), shadows));
+    push(tagLod(B.door.build(box, std({ color: "#7A4E2D" })), "detail"));
+    push(tagLod(B.tank.build(cyl, std({ color: "#D5DCE2", metalness: 0.6, roughness: 0.35 }), shadows), "detail"));
     push(B.roof.build(box, std({ color: "#FFFFFF", roughness: 0.95 })));
-    push(B.ac.build(box, std({ color: "#E6E6E6" })));
+    push(tagLod(B.ac.build(box, std({ color: "#E6E6E6" })), "detail"));
     push(B.signBack.build(box, std({ color: "#3A3A3A" })));
     SHOP_SIGNS.forEach((text, i) => {
       const t = signTexture(text, SIGN_BG[i % SIGN_BG.length]);
@@ -551,7 +582,9 @@ export function StreetKitView({ kit, layout, rn, shadows, low = false }: Props) 
     push(T.pit.build(treePit, std({ color: "#BDB7AA" })));
     push(T.soil.build(soil, std({ color: "#6E5843", roughness: 1 })));
     push(T.trunk.build(trunk, std({ color: "#FFFFFF" }), shadows));
-    push(T.crown.build(crown, std({ color: "#FFFFFF", vertexColors: true, roughness: 0.85 }), shadows));
+    const crownMat = std({ color: "#FFFFFF", vertexColors: true, roughness: 0.85 });
+    push(tagLod(T.crown.build(crown, crownMat, shadows), "near"));
+    push(tagLod(T.crown.build(crownFar, crownMat, shadows), "far"));
 
     // ---- Bó vỉa (mép vỉa hè cao 15 cm) ----
     const C = new Batch();
@@ -575,13 +608,17 @@ export function StreetKitView({ kit, layout, rn, shadows, low = false }: Props) 
     for (const bn of kit.banners) {
       const len = Math.hypot(bn.b.x - bn.a.x, bn.b.y - bn.a.y);
       const t = bannerTexture(bn.text);
-      const m = std({ map: t, side: THREE.DoubleSide, roughness: 0.8 });
+      // hai mặt quay lưng vào nhau, mỗi mặt chỉ vẽ phía trước → nhìn từ hướng nào chữ cũng đúng chiều (không bị ngược)
+      const m = std({ map: t, roughness: 0.8 });
       disposables.push(t);
-      const mesh = new THREE.Mesh(plane, m);
-      mesh.position.set((bn.a.x + bn.b.x) / 2, 5.6, -(bn.a.y + bn.b.y) / 2);
-      mesh.rotation.y = Math.atan2(bn.b.y - bn.a.y, bn.b.x - bn.a.x);
-      mesh.scale.set(len * 0.82, 0.9, 1);
-      meshes.push(mesh);
+      for (const flip of [0, Math.PI]) {
+        const mesh = new THREE.Mesh(plane, m);
+        mesh.position.set((bn.a.x + bn.b.x) / 2, 5.6, -(bn.a.y + bn.b.y) / 2);
+        mesh.rotation.y = Math.atan2(bn.b.y - bn.a.y, bn.b.x - bn.a.x) + flip;
+        mesh.scale.set(len * 0.82, 0.9, 1);
+        mesh.translateZ(flip ? 0.01 : -0.01);
+        meshes.push(mesh);
+      }
     }
     return { meshes, disposables };
   }, [kit, layout, rn, shadows]);
@@ -589,19 +626,22 @@ export function StreetKitView({ kit, layout, rn, shadows, low = false }: Props) 
   useEffect(() => () => built.disposables.forEach((d) => d.dispose()), [built]);
   // Cắt bỏ theo khoảng cách: khối / ô ở xa hơn tầm nhìn (sương mù che từ ~260 m) thì không vẽ
   const cull = useMemo(() => {
-    const list: { o: THREE.Object3D; c: THREE.Vector3; r: number }[] = [];
+    const list: { o: THREE.Object3D; c: THREE.Vector3; r: number; lod?: Lod }[] = [];
     for (const m of built.meshes)
       m.traverse((o) => {
         const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
         const im = o as THREE.InstancedMesh;
         const sphere = im.isInstancedMesh ? im.boundingSphere : g?.boundingSphere;
-        if (sphere) list.push({ o, c: sphere.center.clone(), r: sphere.radius });
+        if (sphere) list.push({ o, c: sphere.center.clone(), r: sphere.radius, lod: o.userData.lod });
       });
     return list;
   }, [built]);
   useFrame(({ camera }) => {
     const far = low ? VIEW_DIST_LOW : VIEW_DIST;
-    for (const it of cull) it.o.visible = camera.position.distanceTo(it.c) - it.r < far;
+    for (const it of cull) {
+      const d = camera.position.distanceTo(it.c) - it.r;
+      it.o.visible = d < far && (it.lod === undefined || (it.lod === "detail" ? d < LOD_DETAIL : (it.lod === "near") === d < LOD_NEAR));
+    }
   });
   return (
     <>
