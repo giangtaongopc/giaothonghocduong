@@ -18,6 +18,7 @@ import {
   Merge,
   Newspaper,
   Puzzle,
+  Route,
   Menu,
   School,
   ShieldCheck,
@@ -84,6 +85,7 @@ function useNav(): NavEntry[] {
       children: [
         { to: "/choi-nhanh", label: "Chơi nhanh", icon: Zap },
         { to: "/duong-den-truong", label: "Con đường đến trường", icon: School },
+        { to: "/hanh-trinh-den-truong", label: "Hành trình đến trường", icon: Route },
         { to: "/chuyen-de/nhan-biet-xe#ghep", label: "Ghép biển – ghép xe", icon: Puzzle },
       ],
     },

@@ -1,4 +1,4 @@
-// /hanh-trinh-den-truong – "My journey to school – Hành trình đến trường" (GĐ1 bản thử, chưa có trên menu).
+// /hanh-trinh-den-truong – "My journey to school – Hành trình đến trường" (bản thử, menu Chơi).
 // Tải chậm: Three.js và dữ liệu bản đồ chỉ tải khi vào trang này.
 
 import { lazy, Suspense } from "react";
