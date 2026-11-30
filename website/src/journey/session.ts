@@ -72,6 +72,36 @@ const BUS_SCHOOL_STOP = 650;
 const DROP_CLEAR = 25;
 
 /** Lựa chọn của học sinh trước khi đi. */
+/** Tải JSON có báo tiến trình theo byte (Content-Length; máy chủ nén không báo → nhảy 0 → 1 khi xong). */
+export async function fetchJsonProgress<T>(url: string, onProgress?: (p: number) => void): Promise<T> {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`Không tải được ${url} (${r.status})`);
+  const total = Number(r.headers?.get?.("content-length") || 0);
+  if (!onProgress || !r.body || !total || r.headers?.get?.("content-encoding")) {
+    const out = (await r.json()) as T;
+    onProgress?.(1);
+    return out;
+  }
+  const reader = r.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    got += value.length;
+    onProgress(Math.min(1, got / total));
+  }
+  const buf = new Uint8Array(got);
+  let o = 0;
+  for (const c of chunks) {
+    buf.set(c, o);
+    o += c.length;
+  }
+  onProgress(1);
+  return JSON.parse(new TextDecoder().decode(buf)) as T;
+}
+
 export interface TripChoice {
   kind: TripKind;
   /** Người thân / xe công nghệ: xe máy hay ô tô. */
@@ -196,15 +226,11 @@ export class JourneyWorld {
   }
 
   /** Mạng đường gọn của cả vùng (tải một lần). */
-  loadGraph(): Promise<RoadGraph> {
+  /** Mạng đường cả vùng (tải một lần). onProgress: 0…1 theo số byte đã tải (màn tải có thanh tiến trình). */
+  loadGraph(onProgress?: (p: number) => void): Promise<RoadGraph> {
     if (!this.graph) {
       const base = this.store.base;
-      this.graph = fetch(`${base}/graph.json`)
-        .then((r) => {
-          if (!r.ok) throw new Error(`Không tải được mạng đường (${r.status})`);
-          return r.json() as Promise<RawGraph>;
-        })
-        .then(decodeGraph);
+      this.graph = fetchJsonProgress<RawGraph>(`${base}/graph.json`, onProgress).then(decodeGraph);
       this.graph.catch(() => (this.graph = null));
     }
     return this.graph;

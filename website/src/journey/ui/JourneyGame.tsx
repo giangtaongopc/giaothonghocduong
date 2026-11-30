@@ -23,8 +23,11 @@ import { JourneyScene, type CameraView } from "./JourneyScene";
 import { Joystick } from "./Joystick";
 import { MiniMap } from "./MiniMap";
 import { IntroSatellite } from "./IntroSatellite";
+import { LoadingScreen } from "./LoadingScreen";
+import { JourneyCredits } from "./JourneyCredits";
+import { fxActivityStart } from "@/fx/store";
 
-type Phase = "loading" | "intro" | "choose" | "prepare" | "play" | "done" | "error";
+type Phase = "boot" | "loading" | "intro" | "choose" | "prepare" | "play" | "done" | "error";
 
 /** Tên cách đi (tổng kết, thanh trên). */
 const KIND_LABEL: Record<TripKind, string> = {
@@ -59,7 +62,11 @@ function clock(t: number, startMin = START_MIN): string {
 }
 
 export default function JourneyGame() {
-  const [phase, setPhase] = useState<Phase>("loading");
+  const [phase, setPhase] = useState<Phase>("boot");
+  // màn tải: tiến trình thật (0…1), đã sẵn sàng (nút Bắt đầu hành trình), hộp bản quyền & nguồn
+  const [bootProgress, setBootProgress] = useState(0);
+  const [bootReady, setBootReady] = useState(false);
+  const [showCredits, setShowCredits] = useState(false);
   // màn mở đầu "vệ tinh": hạt giống chọn nhà, bản ngắn (chơi lại), nhà đã chọn, cách đi hợp với nhà đó
   const [introRun, setIntroRun] = useState<{ seed: number; short: boolean }>(() => ({ seed: newSeed(), short: false }));
   const [startHome, setStartHome] = useState<HomeSpot | null>(null);
@@ -90,15 +97,21 @@ export default function JourneyGame() {
   // Tải chỉ mục bản đồ chia ô + dựng cửa sổ quanh trường (tệp tĩnh – © OpenStreetMap contributors)
   useEffect(() => {
     let alive = true;
+    setBootProgress(0.05);
     JourneyWorld.open("/journey/tdn")
-      .then(({ world, first }) => {
+      .then(async ({ world, first }) => {
+        if (!alive) return;
+        setBootProgress(0.3);
+        // mạng đường cả vùng (tìm đường nhà → trường) – tiến trình theo byte; rồi bản đồ toàn cảnh cho màn vệ tinh
+        await world.loadGraph((p) => alive && setBootProgress(0.3 + 0.55 * p));
+        await fetch("/journey/tdn/overview.json").then((r) => r.arrayBuffer());
         if (!alive) return;
         setWorld(world);
         home.current = first;
         setWin(first);
-        // tải sẵn mạng đường cả vùng (tìm đường nhà → trường)
-        void world.loadGraph().catch(() => undefined);
-        setPhase("intro");
+        setBootProgress(1);
+        // chờ thêm 300 ms rồi mới hiện nút (trình duyệt kịp xử lý xong dữ liệu)
+        setTimeout(() => alive && setBootReady(true), 300);
       })
       .catch(() => alive && setPhase("error"));
     return () => {
@@ -112,7 +125,7 @@ export default function JourneyGame() {
       if (m.code === "vung-mu-xe-lon" && m.vehicle !== undefined) highlight.current = { vehicle: m.vehicle, until: performance.now() / 1000 + 4 };
     };
     // Bản dev: cho script chụp ảnh đặt nhân vật vào chỗ cần xem
-    if (import.meta.env.DEV) (window as unknown as { __journeyRun?: JourneyRun }).__journeyRun = r;
+    if (import.meta.env.DEV || import.meta.env.VITE_JOURNEY_DEBUG === "1") (window as unknown as { __journeyRun?: JourneyRun }).__journeyRun = r;
   }, []);
 
   const start = useCallback(
@@ -495,6 +508,19 @@ export default function JourneyGame() {
         </div>
       )}
 
+      {phase === "boot" && (
+        <LoadingScreen
+          progress={bootProgress}
+          ready={bootReady}
+          onCredits={() => setShowCredits(true)}
+          onStart={() => {
+            // bấm nút → mở khoá âm thanh ngay trong thao tác bấm (trình duyệt chặn tự phát tiếng)
+            fxActivityStart();
+            setPhase("intro");
+          }}
+        />
+      )}
+      {showCredits && <JourneyCredits onClose={() => setShowCredits(false)} />}
       {phase === "loading" && (
         <Center>
           <p className="text-lg font-extrabold">Đang chuẩn bị đường phố…</p>
@@ -507,7 +533,7 @@ export default function JourneyGame() {
           <Button onClick={() => window.location.reload()}>Tải lại</Button>
         </Center>
       )}
-      {!webgl && phase !== "loading" && <NoWebGL />}
+      {!webgl && phase !== "loading" && phase !== "boot" && <NoWebGL />}
 
       {world && (phase === "intro" || phase === "choose" || phase === "prepare") && (
         <IntroSatellite
@@ -582,6 +608,13 @@ export default function JourneyGame() {
           </div>
           <button type="button" onClick={newHome} className="mt-3 inline-flex items-center gap-2 rounded-full bg-cream px-4 py-2 text-sm font-bold">
             <RotateCcw className="size-4" aria-hidden /> Chọn nhà khác
+          </button>{" "}
+          <button
+            type="button"
+            onClick={() => setShowCredits(true)}
+            className="mt-3 inline-flex items-center gap-2 rounded-full bg-cream px-4 py-2 text-sm font-bold"
+          >
+            Bản quyền & Nguồn tài nguyên
           </button>
           <MyHistory />
           <p className="mt-4 text-xs text-muted">

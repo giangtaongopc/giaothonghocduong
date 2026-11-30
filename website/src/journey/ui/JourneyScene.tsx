@@ -3,6 +3,7 @@
 
 import { memo, useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
+import { Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
 import { headingToRotY } from "@/game/components/three-utils";
 import { prefersReducedMotion } from "@/lib/webgl";
@@ -17,6 +18,7 @@ import { runBlend, type PlayerInput, type TravelMode } from "../player";
 import type { JourneyRun } from "../world";
 import { ToyCrowd } from "./ToyCrowd";
 import { ToyTraffic } from "./ToyTraffic";
+import { makeBlobMesh, setBlob } from "./blobShadow";
 import { CarrierToy, PlayerBike } from "./ToyRiders";
 import { makeToy } from "../chars/toy";
 import { studentLook } from "../chars/looks";
@@ -95,7 +97,7 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
   const { camera, gl, scene } = useThree();
   // Bản dev: script đo hiệu năng đọc số lệnh vẽ / tam giác mỗi khung hình
   useEffect(() => {
-    if (import.meta.env.DEV) Object.assign(window, { __journeyGl: gl, __journeyScene: scene });
+    if (import.meta.env.DEV || import.meta.env.VITE_JOURNEY_DEBUG === "1") Object.assign(window, { __journeyGl: gl, __journeyScene: scene });
   }, [gl, scene]);
   const geo = useMemo(
     () => ({
@@ -120,8 +122,12 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
     const ground = concreteTexture();
     // mặt đất là hình phẳng toạ độ mét (có khoét lỗ dốc hầm) → ảnh lặp mỗi 4 m
     ground.repeat.set(0.25, 0.25);
-    return { asphalt: asphaltTexture(), paving: pavingTexture(), ground };
-  }, []);
+    const out = { asphalt: asphaltTexture(), paving: pavingTexture(), ground };
+    // lọc bất đẳng hướng: mặt đường, vạch, gạch vỉa hè không nhoè ở tầm xa (máy yếu: 4)
+    const aniso = Math.min(low ? 4 : 16, gl.capabilities.getMaxAnisotropy());
+    for (const t of Object.values(out)) t.anisotropy = aniso;
+    return out;
+  }, [gl, low]);
   useEffect(() => () => Object.values(tex).forEach((t) => t.dispose()), [tex]);
   const sun = useRef<THREE.DirectionalLight>(null);
   // Mặt đất: hình vuông 1,4 km, khoét lỗ ở dốc xuống hầm (để thấy dốc đi xuống dưới mặt đất)
@@ -336,20 +342,29 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
     <>
       <color attach="background" args={["#BCD9EE"]} />
       <fog attach="fog" args={["#D8E4E8", low ? 50 : 70, low ? 170 : 300]} />
-      <hemisphereLight args={["#DCEBFF", "#9A8466", 1.05]} />
+      {/* ánh sáng môi trường tự tạo (không tải ảnh HDR từ mạng): trời xanh nhạt phía trên, đất ấm phía dưới – kính, kim loại
+          có phản chiếu tự nhiên hơn */}
+      <Environment resolution={32} frames={1}>
+        <Lightformer form="rect" intensity={1.2} color="#DCEBFF" scale={[60, 60, 1]} position={[0, 30, 0]} rotation={[Math.PI / 2, 0, 0]} />
+        <Lightformer form="rect" intensity={0.5} color="#B49A76" scale={[60, 60, 1]} position={[0, -10, 0]} rotation={[-Math.PI / 2, 0, 0]} />
+        <Lightformer form="rect" intensity={1.6} color="#FFE7C4" scale={[20, 20, 1]} position={[40, 20, 20]} rotation={[0, -Math.PI / 2, 0]} />
+      </Environment>
+      <hemisphereLight args={["#DCEBFF", "#9A8466", 0.85]} />
       <ambientLight intensity={0.18} color="#FFE8C8" />
       <directionalLight
         ref={sun}
         intensity={2.1}
         color="#FFE7C4"
         castShadow={shadows}
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-70}
-        shadow-camera-right={70}
-        shadow-camera-top={70}
-        shadow-camera-bottom={-70}
+        // bóng đổ chỉ tính trong ±30 m quanh học sinh (đèn mặt trời bám theo) – bản đồ bóng 1024 vẫn sắc; nhà, cây, xe ở xa
+        // không tự đổ bóng (dùng bóng mờ giả dưới gầm xe / chân người)
+        shadow-mapSize={[1024, 1024]}
+        shadow-camera-left={-30}
+        shadow-camera-right={30}
+        shadow-camera-top={30}
+        shadow-camera-bottom={-30}
         shadow-camera-near={10}
-        shadow-camera-far={220}
+        shadow-camera-far={160}
         shadow-bias={-0.0004}
         shadow-normalBias={0.04}
       />
@@ -394,23 +409,24 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
       <mesh geometry={geo.zebra} receiveShadow>
         <meshStandardMaterial color="#F2F2EE" roughness={0.7} />
       </mesh>
-      <StreetKitView kit={kit} layout={layout} rn={run.map.rn} shadows={shadows} low={low} />
+      <StreetKitView kit={kit} layout={layout} rn={run.map.rn} shadows={false} low={low} />
       <LandmarkLabels kit={kit} player={run.player} />
-      <PodiumView kit={kit} shadows={shadows} />
-      <BusStopsView stops={run.map.busStops} player={run.player} shadows={shadows} />
+      <PodiumView kit={kit} shadows={false} />
+      <BusStopsView stops={run.map.busStops} player={run.player} shadows={false} />
 
       <ToyTraffic
         sim={run.sim}
         player={run.player}
         capacity={60}
-        shadows={shadows}
+        shadows={false}
         hide={() => (run.carrier && run.carrier.type !== "bus" ? run.carrierVehicle() : null)}
       />
       <SignalsView sim={run.sim} spots={run.map.rn.signals} />
 
-      <ToyCrowd peds={run.peds.peds} player={run.player} shadows={shadows} />
+      <ToyCrowd peds={run.peds.peds} player={run.player} shadows={false} />
 
       <group ref={playerRef}>
+        <BlobUnder width={mode === "walk" || mode === "ride" ? 0.75 : 0.8} length={mode === "walk" || mode === "ride" ? 0.75 : 1.9} />
         {mode === "walk" || mode === "ride" ? (
           <ToyStudent player={run.player} shadows={shadows} />
         ) : (
@@ -424,6 +440,9 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
       </group>
       {/* xe chở học sinh (xe máy / ô tô của người thân, xe công nghệ) – vẽ riêng để đúng người lái đã chọn */}
       <group ref={pillion} visible={false}>
+        {run.carrier && run.carrier.type !== "bus" && (
+          <BlobUnder width={run.carrier.type === "car" ? 2.2 : 0.9} length={run.carrier.type === "car" ? 5 : 2.1} />
+        )}
         {run.carrier && run.carrier.type !== "bus" && (
           <CarrierToy type={run.carrier.type} driver={run.carrier.driver} helmet={run.carrier.helmet} shadows={shadows} />
         )}
@@ -456,4 +475,17 @@ function ToyStudent({ player, shadows }: { player: { v: number; phase: number };
   }, [shadows]);
   useFrame(() => toy.pose(player.phase, Math.min(1, Math.abs(player.v) / 1.1), 0, runBlend(player.v)));
   return <primitive object={toy.root} />;
+}
+
+/** Bóng mờ giả dưới chân / gầm xe của học sinh (máy không bật đổ bóng thật vẫn thấy nhân vật đứng trên mặt đường). */
+function BlobUnder({ width, length }: { width: number; length: number }) {
+  const mesh = useMemo(() => {
+    const m = makeBlobMesh(1, 0.5);
+    setBlob(m, 0, 0, 0, 0, width, length, 0.03);
+    m.count = 1;
+    m.instanceMatrix.needsUpdate = true;
+    return m;
+  }, [width, length]);
+  useEffect(() => () => mesh.geometry.dispose(), [mesh]);
+  return <primitive object={mesh} />;
 }

@@ -10,6 +10,7 @@ import { angleDiff } from "@/game/logic/geometry";
 import { useSkinVersion } from "@/game/skins/store";
 import type { TrafficSim } from "@/game/traffic/sim";
 import type { Vehicle } from "@/game/traffic/vehicle";
+import { makeBlobMesh, setBlob } from "./blobShadow";
 import { buildToyTraffic, disposeToyTraffic, MOTO_VARIANTS, type ToyKey } from "../chars/toyTraffic";
 
 /** Xe xa người chơi hơn mức này (m, theo từng trục) thì không vẽ. */
@@ -56,6 +57,9 @@ export function ToyTraffic({ sim, player, capacity = 60, shadows = false, hide }
     [],
   );
   const lampGeo = useMemo(() => new THREE.SphereGeometry(0.1, 8, 6), []);
+  // bóng mờ giả dưới gầm từng xe (xe không tự đổ bóng thật – nhẹ máy, có cả trên điện thoại)
+  const blobs = useMemo(() => makeBlobMesh(capacity * 8, 0.55), [capacity]);
+  useEffect(() => () => blobs.geometry.dispose(), [blobs]);
   useEffect(
     () => () => {
       disposeToyTraffic(models);
@@ -108,6 +112,7 @@ export function ToyTraffic({ sim, player, capacity = 60, shadows = false, hide }
       lamp.compose(pos, quat, one);
       mesh.setMatrixAt(i, lamp);
     };
+    let nBlob = 0;
     for (const v of sim.vehicles) {
       if (v === hidden) continue;
       if (Math.abs(v.pose.x - player.x) > VIEW || Math.abs(v.pose.y - player.y) > VIEW) continue;
@@ -116,7 +121,12 @@ export function ToyTraffic({ sim, player, capacity = 60, shadows = false, hide }
       if (i === undefined || i >= capacity) continue;
       counts[k] = i + 1;
       const h = v.prev.h + angleDiff(v.pose.h, v.prev.h) * alpha;
-      setPose(m4, lerp(v.prev.x, v.pose.x, alpha), lerp(v.prev.y, v.pose.y, alpha), h);
+      const vx = lerp(v.prev.x, v.pose.x, alpha);
+      const vy = lerp(v.prev.y, v.pose.y, alpha);
+      setPose(m4, vx, vy, h);
+      // gốc xe ở cản trước → tâm bóng lùi nửa thân xe
+      const half = (v.type === "container" ? Math.min(v.spec.length, 6) : v.spec.length) / 2;
+      setBlob(blobs, nBlob++, vx - Math.cos(h) * half, vy - Math.sin(h) * half, headingToRotY(h), v.spec.width * 1.25, half * 2 * 1.1);
       paint.current[k]?.setMatrixAt(i, m4);
       fixed.current[k]?.setMatrixAt(i, m4);
       glass.current[k]?.setMatrixAt(i, m4);
@@ -151,6 +161,8 @@ export function ToyTraffic({ sim, player, capacity = 60, shadows = false, hide }
         if (m.instanceColor) m.instanceColor.needsUpdate = true;
       }
     }
+    blobs.count = nBlob;
+    blobs.instanceMatrix.needsUpdate = true;
     if (sig) {
       sig.count = Math.min(nSig, maxLamps);
       sig.instanceMatrix.needsUpdate = true;
@@ -174,6 +186,7 @@ export function ToyTraffic({ sim, player, capacity = 60, shadows = false, hide }
       ))}
       <instancedMesh ref={signals} args={[lampGeo, mats.signal, capacity * 4]} frustumCulled={false} />
       <instancedMesh ref={brakes} args={[lampGeo, mats.brake, capacity * 4]} frustumCulled={false} />
+      <primitive object={blobs} />
     </group>
   );
 }
