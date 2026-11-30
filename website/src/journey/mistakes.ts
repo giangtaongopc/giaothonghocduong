@@ -13,6 +13,7 @@ export type MistakeCode =
   | "vung-mu-xe-lon"
   | "va-cham"
   | "xe-dap-tren-via-he"
+  | "xe-may-tren-via-he"
   | "khong-doi-mu"
   | "khong-cai-quai"
   | "khong-that-day"
@@ -68,6 +69,13 @@ export const MISTAKES: Record<MistakeCode, MistakeDef> = {
     fix: "Đạp xe sát mép đường bên phải theo chiều đi của mình.",
     law: ["D31_K2", "D33_K3_B"],
   },
+  "xe-may-tren-via-he": {
+    title: "Đi xe máy trên vỉa hè",
+    short: "Vỉa hè dành cho người đi bộ – em đang chạy xe máy trên vỉa hè.",
+    explain: "Người lái xe gắn máy không được đi xe vào phần đường dành cho người đi bộ.",
+    fix: "Chạy xe dưới lòng đường, sát bên phải theo chiều đi của mình; dắt xe khi phải đi qua vỉa hè.",
+    law: ["D33_K3_B"],
+  },
   "khong-doi-mu": {
     title: "Không đội mũ bảo hiểm",
     short: "Em chưa đội mũ bảo hiểm đạt chuẩn!",
@@ -119,6 +127,7 @@ export const MISTAKE_WEIGHT: Record<MistakeCode, number> = {
   "qua-duong-den-do": 15,
   "di-duoi-long-duong": 10,
   "xe-dap-tren-via-he": 10,
+  "xe-may-tren-via-he": 10,
   "khong-doi-mu": 15,
   "khong-cai-quai": 10,
   "khong-that-day": 15,

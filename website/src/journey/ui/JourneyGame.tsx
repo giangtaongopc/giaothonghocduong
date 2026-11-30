@@ -5,7 +5,23 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Bike, BookOpen, Bus, Camera, CarFront, FastForward, Footprints, Map as MapIcon, RotateCcw, School, Smartphone, Users, X, Zap } from "lucide-react";
+import {
+  Motorbike,
+  Bike,
+  BookOpen,
+  Bus,
+  Camera,
+  CarFront,
+  FastForward,
+  Footprints,
+  Map as MapIcon,
+  RotateCcw,
+  School,
+  Smartphone,
+  Users,
+  X,
+  Zap,
+} from "lucide-react";
 import { Button } from "@/components/ui";
 import { LawQuote } from "@/components/LawQuote";
 import type { LawKey } from "@/content/law36";
@@ -34,6 +50,7 @@ const KIND_LABEL: Record<TripKind, string> = {
   walk: "Đi bộ",
   bike: "Xe đạp",
   ebike: "Xe đạp điện",
+  moto: "Xe máy 50cc",
   parent: "Người thân đưa",
   bus: "Xe buýt",
   ride: "Xe công nghệ",
@@ -166,6 +183,7 @@ export default function JourneyGame() {
   const choose = useCallback(
     (kind: TripKind) => {
       if (kind === "walk" || kind === "bike" || kind === "bus") start({ kind });
+      // xe máy 50cc, xe đạp điện, người thân, xe công nghệ: qua màn chuẩn bị (tuổi, mũ, dây đai…)
       else {
         setPrep(kind);
         setPhase("prepare");
@@ -585,6 +603,13 @@ export default function JourneyGame() {
               onClick={() => choose("ebike")}
             />
             <ModeCard
+              icon={<Motorbike className="size-6" aria-hidden />}
+              title="Xe máy 50cc"
+              text="Chỉ dành cho học sinh đủ 16 tuổi. Đội mũ bảo hiểm, cài quai; đi đúng làn, không lên vỉa hè."
+              opt={options?.moto}
+              onClick={() => choose("moto")}
+            />
+            <ModeCard
               icon={<Users className="size-6" aria-hidden />}
               title="Người thân đưa"
               text="Bố mẹ, ông bà chở bằng xe máy hoặc ô tô. Ngồi đúng cách, xuống xe an toàn."
@@ -660,7 +685,7 @@ function introText(r: JourneyRun, c: TripChoice): string | null {
 }
 
 interface Question {
-  id: "driver" | "vehicle" | "helmet" | "belt" | "checked";
+  id: "driver" | "vehicle" | "helmet" | "belt" | "checked" | "age";
   title: string;
   options: { value: string; label: string }[];
 }
@@ -683,9 +708,20 @@ const BELT_Q: Question = {
   ],
 };
 
+/** Xe gắn máy: hỏi tuổi trước (Luật 36, Điều 59 khoản 1 điểm a: đủ 16 tuổi mới được điều khiển xe gắn máy). */
+const AGE_Q: Question = {
+  id: "age",
+  title: "Em đã đủ 16 tuổi chưa?",
+  options: [
+    { value: "16", label: "Em đã đủ 16 tuổi (học sinh THPT)" },
+    { value: "under", label: "Em chưa đủ 16 tuổi" },
+  ],
+};
+
 /** Câu hỏi chuẩn bị theo cách đi (và câu trả lời đã có – ví dụ chọn ô tô thì hỏi dây đai thay vì mũ). */
 function questions(kind: TripKind, a: Record<string, string>): Question[] {
   if (kind === "ebike") return [HELMET_Q];
+  if (kind === "moto") return [AGE_Q, ...(a.age === "16" ? [HELMET_Q] : [])];
   const vehicle: Question =
     kind === "parent"
       ? {
@@ -733,7 +769,8 @@ function questions(kind: TripKind, a: Record<string, string>): Question[] {
 function Prepare({ kind, onBack, onDone }: { kind: TripKind; onBack: () => void; onDone: (c: TripChoice) => void }) {
   const [a, setA] = useState<Record<string, string>>({});
   const qs = questions(kind, a);
-  const ready = qs.every((q) => a[q.id]) && (kind === "ebike" || !!a.vehicle);
+  const underAge = kind === "moto" && a.age === "under";
+  const ready = !underAge && qs.every((q) => a[q.id]) && (kind === "ebike" || kind === "moto" || !!a.vehicle);
   const submit = () => {
     const c: TripChoice = { kind };
     if (a.vehicle) c.vehicle = a.vehicle as "motorbike" | "car";
@@ -770,12 +807,26 @@ function Prepare({ kind, onBack, onDone }: { kind: TripKind; onBack: () => void;
           </fieldset>
         ))}
       </div>
+      {underAge && (
+        <div className="mt-4 rounded-2xl bg-danger-soft p-3 text-left text-sm">
+          <p className="font-extrabold">Chưa đủ 16 tuổi thì chưa được lái xe gắn máy.</p>
+          <LawQuote k={"D59_K1_A" as LawKey} />
+          <p className="mt-1">Em quay lại chọn đi bộ, xe đạp, xe đạp điện hoặc nhờ người thân đưa nhé.</p>
+        </div>
+      )}
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         <button type="button" onClick={onBack} className="rounded-full bg-cream px-4 py-2 font-bold">
-          Quay lại
+          {underAge ? "Chọn cách đi khác" : "Quay lại"}
         </button>
         <Button onClick={submit} disabled={!ready}>
-          {kind === "ebike" ? <Zap className="size-5" aria-hidden /> : <CarFront className="size-5" aria-hidden />} Xác nhận – lên đường
+          {kind === "ebike" ? (
+            <Zap className="size-5" aria-hidden />
+          ) : kind === "moto" ? (
+            <Motorbike className="size-5" aria-hidden />
+          ) : (
+            <CarFront className="size-5" aria-hidden />
+          )}{" "}
+          Xác nhận – lên đường
         </Button>
       </div>
     </Center>

@@ -55,12 +55,21 @@ export const SHIFT_PREWARM = 18;
 /** Giờ vào lớp (phút tính từ 0 giờ). */
 export const BELL_MIN = 7 * 60;
 /** Tốc độ trung bình tính giờ xuất phát và thời gian tua nhanh (m/s, có tính chờ đèn) – thông số trò chơi. */
-export const TRIP_SPEED: Record<Exclude<TravelMode, "ride"> | CarrierType, number> = { walk: 1.25, bike: 3.6, ebike: 5, motorbike: 6.5, car: 6, bus: 4.5 };
+export const TRIP_SPEED: Record<Exclude<TravelMode, "ride"> | CarrierType, number> = {
+  walk: 1.25,
+  bike: 3.6,
+  ebike: 5,
+  moto: 7,
+  motorbike: 6.5,
+  car: 6,
+  bus: 4.5,
+};
 /** Khoảng cách nhà – trường (đường chim bay, m) theo cách đi. */
 export const KIND_RANGE: Record<TripKind, [number, number]> = {
   walk: [400, 2000],
   bike: [1000, 10000],
   ebike: [1000, 10000],
+  moto: [1000, 10000],
   parent: [1000, 10000],
   ride: [1500, 10000],
   bus: [1500, 9500],
@@ -253,8 +262,9 @@ export class JourneyWorld {
       const route = findRoute(g, choice.home, school, mode);
       return route ? { home: choice.home, route } : null;
     };
-    if (choice.kind === "walk" || choice.kind === "bike" || choice.kind === "ebike") {
-      const mode: RouteMode = choice.kind === "walk" ? "walk" : "bike";
+    if (choice.kind === "walk" || choice.kind === "bike" || choice.kind === "ebike" || choice.kind === "moto") {
+      // xe gắn máy: tuyến như xe cơ giới (theo chiều đường một chiều, không đi lối dành cho xe đạp)
+      const mode: RouteMode = choice.kind === "walk" ? "walk" : choice.kind === "moto" ? "drive" : "bike";
       const picked = fixed(mode);
       if (!picked) return null;
       return { legs: [{ mode: choice.kind, route: picked.route, to: gate, routeMode: mode, reserve: FINAL_PLAY }], carrier: null };
@@ -367,6 +377,7 @@ export class JourneyWorld {
       walk: d <= 2400 ? { ok: true } : { ok: false, reason: "Nhà xa quá 2 km – đi bộ sẽ mệt và trễ giờ học." },
       bike: d >= 700 ? { ok: true } : near,
       ebike: d >= 700 ? { ok: true } : near,
+      moto: d >= 700 ? { ok: true } : near,
       parent: d >= 800 ? { ok: true } : near,
       ride: d >= 1200 ? { ok: true } : near,
       bus,
@@ -406,7 +417,7 @@ export class JourneyWorld {
     const total = legs.reduce((t, l) => t + l.route.length, 0);
     const trip: Trip = {
       kind: choice.kind,
-      helmet: choice.kind === "ebike" ? (choice.helmet ?? "ok") : undefined,
+      helmet: choice.kind === "ebike" || choice.kind === "moto" ? (choice.helmet ?? "ok") : undefined,
       legs,
       leg: 0,
       route,
@@ -426,7 +437,7 @@ export class JourneyWorld {
     });
     // lỗi lúc chuẩn bị (mũ bảo hiểm, dây đai, kiểm tra xe công nghệ) – ghi ngay khi xuất phát
     if (choice.kind === "ride" && choice.checked === false) run.flag("khong-kiem-tra-xe");
-    if (choice.helmet && choice.helmet !== "ok" && (choice.kind === "ebike" || (carrier && carrier.type === "motorbike"))) {
+    if (choice.helmet && choice.helmet !== "ok" && (choice.kind === "ebike" || choice.kind === "moto" || (carrier && carrier.type === "motorbike"))) {
       run.flag(choice.helmet === "none" ? "khong-doi-mu" : "khong-cai-quai", choice.kind === "ebike" ? ["D31_K3"] : ["D33_K2"]);
     }
     if (carrier?.type === "car" && choice.belt === false) run.flag("khong-that-day");

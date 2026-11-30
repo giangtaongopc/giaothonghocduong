@@ -57,6 +57,7 @@ const CAM: Record<string, { eye: number; back: number; up: number; seat: [number
   walk: { eye: 1.45, back: 5.2, up: 2.6, seat: [0, 0] },
   bike: { eye: 1.65, back: 6.5, up: 3.0, seat: [0, 0] },
   ebike: { eye: 1.7, back: 6.5, up: 3.0, seat: [0, 0] },
+  moto: { eye: 1.65, back: 6.8, up: 3.0, seat: [0, 0] },
   motorbike: { eye: 1.62, back: 6, up: 3, seat: [-0.66, 0.24] },
   car: { eye: 1.28, back: 8, up: 3.4, seat: [-0.6, 0.38] },
   bus: { eye: 2.35, back: 15, up: 6, seat: [0.5, 0.6] },
@@ -431,8 +432,8 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
           <ToyStudent player={run.player} shadows={shadows} />
         ) : (
           <PlayerBike
-            mode={mode === "ebike" ? "ebike" : "bike"}
-            helmet={mode === "ebike" ? (run.trip?.helmet ?? "ok") : "ok"}
+            mode={mode === "ebike" ? "ebike" : mode === "moto" ? "moto" : "bike"}
+            helmet={mode === "ebike" || mode === "moto" ? (run.trip?.helmet ?? "ok") : "ok"}
             player={run.player}
             shadows={shadows}
           />

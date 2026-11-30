@@ -9,7 +9,7 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 
 export interface JourneyRunInput {
   map: string;
-  kind: "walk" | "bike" | "ebike" | "parent" | "bus" | "ride";
+  kind: "walk" | "bike" | "ebike" | "moto" | "parent" | "bus" | "ride";
   vehicle: "motorbike" | "car" | "bus" | null;
   arrived: boolean;
   startMin: number;

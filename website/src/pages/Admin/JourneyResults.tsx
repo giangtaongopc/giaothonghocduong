@@ -22,6 +22,7 @@ const KIND: Record<string, string> = {
   walk: "Đi bộ",
   bike: "Xe đạp",
   ebike: "Xe đạp điện",
+  moto: "Xe máy 50cc",
   parent: "Người thân đưa",
   bus: "Xe buýt",
   ride: "Xe công nghệ",

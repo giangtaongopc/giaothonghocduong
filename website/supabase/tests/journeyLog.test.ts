@@ -100,6 +100,13 @@ describe("sổ lỗi hành trình – lưu", () => {
     for (const [i, d] of bad.entries()) expect(await saveErr(as("hs"), ID(100 + i), d), String(i)).toMatch(/journey_invalid/);
   });
 
+  it("071: cách đi xe máy 50cc + lỗi đi xe máy trên vỉa hè", async () => {
+    const moto = { ...RUN, kind: "moto", vehicle: null, mistakes: [{ code: "xe-may-tren-via-he", t: 20, x: 10, y: 5 }] };
+    expect(await save(as("ban"), ID(30), moto)).toEqual({ saved: true, score: 90 });
+    const [row] = await db.su<Json>("select kind, safety_score from public.journey_runs where id = $1", [ID(30)]);
+    expect(row).toEqual({ kind: "moto", safety_score: 90 });
+  });
+
   it("điểm không âm khi nhiều lỗi; đúng giờ khi tới trước 7:00", async () => {
     const many = { ...RUN, arriveMin: 415, mistakes: Array.from({ length: 5 }, (_, i) => ({ code: "va-cham", t: i, x: 0, y: 0 })) };
     expect(await save(as("hs"), ID(11), many)).toEqual({ saved: true, score: 0 });
@@ -114,7 +121,7 @@ describe("sổ lỗi hành trình – xem", () => {
     expect(mine.total).toBe(2);
     expect(mine.runs.every((r: Json) => !("user_id" in r))).toBe(true);
     expect(mine.top_mistakes[0]).toEqual({ code: "va-cham", times: 5 });
-    expect((await one(as("ban"), "select public.journey_my_runs(10)")).total).toBe(0);
+    expect((await one(as("ban"), "select public.journey_my_runs(10)")).total).toBe(1);
     expect(await err("anon", "select public.journey_my_runs(10)")).toMatch(/permission denied/);
     expect(await err(as("hs"), "select * from public.journey_runs")).toBeTruthy();
     expect(await err("anon", "select * from public.journey_runs")).toBeTruthy();
@@ -126,7 +133,7 @@ describe("sổ lỗi hành trình – xem", () => {
     expect(await err({ id: U.qt2, aal: "aal2" }, q)).toBeTruthy();
     expect(await err({ id: U.qt, aal: "aal1" }, q)).toMatch(/mfa_required/);
     const rows = await one({ id: U.qt, aal: "aal2" }, q);
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(3);
     expect(rows[0]).toMatchObject({ display_name: "Bạn hs" });
   });
 });

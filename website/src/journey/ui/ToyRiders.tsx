@@ -1,4 +1,4 @@
-// Xe của người chơi kiểu đồ chơi: xe đạp / xe đạp điện (học sinh tự đi) và xe chở học sinh (người thân / tài xế lái).
+// Xe của người chơi kiểu đồ chơi: xe đạp / xe đạp điện / xe máy 50cc (học sinh tự đi) và xe chở học sinh (người thân / tài xế lái).
 // Gốc = tâm xe trên mặt đất, đầu xe hướng −z (quy ước của game).
 
 import { useMemo } from "react";
@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { PED_LOOKS, studentLook } from "../chars/looks";
 import type { ToyLook } from "../chars/toy";
 import { bakedGroup, seatToy } from "../chars/toyTraffic";
-import { toyBicycle, toyCar, toyScooter, type ToyVehicle } from "../chars/toyVehicles";
+import { toyBicycle, toyCar, toyScooter, toyUnderbone, type ToyVehicle } from "../chars/toyVehicles";
 
 type Helmet = "ok" | "loose" | "none";
 const STUDENT_HELMET = "#F5C431";
@@ -18,21 +18,73 @@ function finish(v: ToyVehicle, shadows: boolean): ToyVehicle {
   return v;
 }
 
-/** Học sinh đi xe đạp / xe đạp điện: bánh lăn + giò đạp quay theo quãng đã đi. */
-export function PlayerBike({ mode, helmet, player, shadows }: { mode: "bike" | "ebike"; helmet: Helmet; player: { phase: number }; shadows: boolean }) {
-  const bike = useMemo(() => {
-    const v = mode === "bike" ? toyBicycle("#2E86AB") : toyScooter("#4F6D7A", true);
-    seatToy(v, studentLook({ helmet: helmet === "none" ? null : STUDENT_HELMET }), 0, "high", mode === "bike" ? 0.15 : 0.08);
-    return finish(v, shadows);
+/**
+ * Gom các bộ phận phía trước (bánh trước, phuộc, dè, tay lái, gương, đèn, giỏ) vào một khớp lái quay quanh trục đứng tại
+ * pivotZ – mọi khối có tâm từ cutZ trở ra trước (toạ độ xe dựng: +z là đầu xe).
+ */
+function makeSteerable(v: ToyVehicle, cutZ: number, pivotZ: number): THREE.Group {
+  const pivot = new THREE.Group();
+  pivot.position.set(0, 0, pivotZ);
+  const box = new THREE.Box3();
+  const c = new THREE.Vector3();
+  for (const o of [...v.root.children]) {
+    if (o.userData.rider) continue;
+    box.setFromObject(o).getCenter(c);
+    if (c.z < cutZ) continue;
+    v.root.remove(o);
+    o.position.z -= pivotZ;
+    pivot.add(o);
+  }
+  v.root.add(pivot);
+  return pivot;
+}
+
+/** Thông số hình của từng xe hai bánh người chơi: bán kính bánh (lăn), ranh giới phần lái, trục lái. */
+const TWO_WHEEL = {
+  bike: { r: 0.34, cutZ: 0.28, pivotZ: 0.38, lean: 0.15 },
+  ebike: { r: 0.24, cutZ: 0.6 - 0.32, pivotZ: 0.6 - 0.15, lean: 0.08 },
+  moto: { r: 0.29, cutZ: 0.63 - 0.32, pivotZ: 0.63 - 0.2, lean: 0.12 },
+} as const;
+
+/**
+ * Học sinh đi xe đạp / xe đạp điện / xe máy 50cc: bánh lăn + giò đạp quay theo quãng đã đi, cụm tay lái + bánh trước xoay
+ * theo góc lái, cả xe nghiêng vào cua (player.lean).
+ */
+export function PlayerBike({
+  mode,
+  helmet,
+  player,
+  shadows,
+}: {
+  mode: "bike" | "ebike" | "moto";
+  helmet: Helmet;
+  player: { phase: number; steer: number; lean: number };
+  shadows: boolean;
+}) {
+  const rig = useMemo(() => {
+    const P = TWO_WHEEL[mode];
+    const v = mode === "bike" ? toyBicycle("#2E86AB") : mode === "ebike" ? toyScooter("#4F6D7A", true) : toyUnderbone("#C8102E");
+    const kid = seatToy(v, studentLook({ helmet: helmet === "none" ? null : STUDENT_HELMET }), 0, "high", P.lean);
+    kid.root.userData.rider = true;
+    const steer = makeSteerable(v, P.cutZ, P.pivotZ);
+    finish(v, shadows);
+    // nghiêng quanh trục dọc xe sát mặt đường
+    const roll = new THREE.Group();
+    roll.add(v.root);
+    return { v, steer, roll };
   }, [mode, helmet, shadows]);
   useFrame(() => {
-    // pha bước của xe đạp tăng 1,6 / m (player.ts)
+    // pha bước của xe hai bánh tăng 1,6 / m (player.ts)
     const dist = player.phase / 1.6;
-    const r = mode === "bike" ? 0.34 : 0.24;
-    for (const w of bike.wheels) w.rotation.x = dist / r;
-    if (bike.crank) bike.crank.rotation.x = mode === "bike" ? dist * 2.2 : 0;
+    const P = TWO_WHEEL[mode];
+    for (const w of rig.v.wheels) w.rotation.x = dist / P.r;
+    if (rig.v.crank) rig.v.crank.rotation.x = mode === "bike" ? dist * 2.2 : 0;
+    // xe dựng hướng +z rồi quay π: góc lái dương (rẽ trái) → quay khớp lái theo chiều dương quanh trục đứng
+    rig.steer.rotation.y = player.steer;
+    // đầu xe hướng −z: nghiêng trái (lean > 0) = quay dương quanh trục z
+    rig.roll.rotation.z = player.lean;
   });
-  return <primitive object={bike.root} />;
+  return <primitive object={rig.roll} />;
 }
 
 /** Vai người lái theo lựa chọn "Hôm nay ai đưa em đi học?" (minh họa). */

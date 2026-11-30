@@ -170,7 +170,7 @@ export interface RunOptions {
 const STUCK_REMOVE = 40;
 
 /** Cách đến trường học sinh chọn. */
-export type TripKind = "walk" | "bike" | "ebike" | "parent" | "bus" | "ride";
+export type TripKind = "walk" | "bike" | "ebike" | "moto" | "parent" | "bus" | "ride";
 /** Loại xe chở học sinh. */
 export type CarrierType = "motorbike" | "car" | "bus";
 
@@ -871,7 +871,11 @@ export class JourneyRun {
         }
         p.x += (nu * o.fx + nw * o.fy) * push;
         p.y += (nu * o.fy - nw * o.fx) * push;
-        p.v *= 0.3;
+        // va chạm: bật lùi theo phía bị đẩy (xe đang chạy đâm vào → bật mạnh hơn), rồi mới đứng lại
+        const kick = Math.min(3, 0.6 + Math.abs(p.v) * 0.4 + Math.max(0, v.v) * 0.25);
+        p.x += (nu * o.fx + nw * o.fy) * kick * 0.15;
+        p.y += (nu * o.fy - nw * o.fx) * kick * 0.15;
+        p.v = p.mode === "walk" ? 0 : -Math.min(1.5, Math.abs(p.v) * 0.35);
         this.contact.set(v.id, this.time + 2.5);
         if (v.v > 0.6) this.emit("va-cham", v.id, v);
       }
@@ -905,7 +909,7 @@ export class JourneyRun {
         this.sidewalkT += DT;
         if (this.sidewalkT > 2 && !this.walkFlag) {
           this.walkFlag = true;
-          this.emit("xe-dap-tren-via-he");
+          this.emit(p.mode === "moto" ? "xe-may-tren-via-he" : "xe-dap-tren-via-he");
         }
       } else {
         this.sidewalkT = 0;

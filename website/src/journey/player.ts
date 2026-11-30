@@ -4,8 +4,8 @@
 import type { Vec2 } from "@/game/logic/geometry";
 import { angleDiff } from "@/game/logic/geometry";
 
-/** walk / bike / ebike: học sinh tự điều khiển; ride: ngồi trên xe máy, ô tô, xe buýt (không tự điều khiển). */
-export type TravelMode = "walk" | "bike" | "ebike" | "ride";
+/** walk / bike / ebike / moto (xe gắn máy 50 cm³ – học sinh đủ 16 tuổi): học sinh tự điều khiển; ride: ngồi trên xe máy, ô tô, xe buýt. */
+export type TravelMode = "walk" | "bike" | "ebike" | "moto" | "ride";
 
 export interface PlayerState {
   mode: TravelMode;
@@ -14,8 +14,10 @@ export interface PlayerState {
   /** Hướng (rad, ngược chiều kim đồng hồ từ hướng Đông). */
   h: number;
   v: number;
-  /** Góc lái hiện tại (xe đạp). */
+  /** Góc lái hiện tại (xe hai bánh) – bánh trước, tay lái xoay theo. */
   steer: number;
+  /** Độ nghiêng thân xe khi vào cua (rad, dương = nghiêng sang trái) – chỉ để vẽ. */
+  lean: number;
   /** Pha bước chân / đạp (để vẽ). */
   phase: number;
 }
@@ -44,9 +46,23 @@ export const BIKE = { vmax: 5.5, accel: 1.3, brake: 3.8, drag: 0.35, wheelbase: 
  * tăng tốc nhanh hơn xe đạp thường (thông số trò chơi).
  */
 export const EBIKE = { ...BIKE, vmax: 25 / 3.6, accel: 2.1, brake: 4.2, wheelbase: 1.2 };
+/**
+ * Xe gắn máy 50 cm³: tăng tốc, phanh mạnh hơn xe đạp, lực cản lớn hơn khi nhả ga (phanh động cơ). Thông số trò chơi; tốc độ
+ * tối đa trong trò chơi 40 km/h.
+ */
+export const MOTO50 = { ...BIKE, vmax: 40 / 3.6, accel: 2.6, brake: 5.5, drag: 0.6, wheelbase: 1.22, maxSteer: 0.5, steerRate: 2.4, radius: 0.6 };
+
+/** Thông số lái theo loại xe hai bánh. */
+export function twoWheelSpec(mode: TravelMode): typeof BIKE {
+  return mode === "ebike" ? EBIKE : mode === "moto" ? MOTO50 : BIKE;
+}
+/** Quãng đường phanh gấp từ tốc độ v (m/s) tới khi dừng (m): v² / (2 · gia tốc phanh). */
+export function brakeDistance(mode: TravelMode, v: number): number {
+  return (v * v) / (2 * twoWheelSpec(mode).brake);
+}
 
 export function makePlayer(mode: TravelMode, p: Vec2, h: number): PlayerState {
-  return { mode, x: p.x, y: p.y, h, v: 0, steer: 0, phase: 0 };
+  return { mode, x: p.x, y: p.y, h, v: 0, steer: 0, lean: 0, phase: 0 };
 }
 
 export function stepPlayer(s: PlayerState, inp: PlayerInput, dt: number): void {
@@ -62,7 +78,7 @@ export function stepPlayer(s: PlayerState, inp: PlayerInput, dt: number): void {
     // ngồi trên xe: thế giới đặt vị trí theo xe
     return;
   } else {
-    const B = s.mode === "ebike" ? EBIKE : BIKE;
+    const B = twoWheelSpec(s.mode);
     // Xe đạp: đạp tăng tốc, kéo lùi = phanh; góc lái giảm dần khi nhanh để dễ giữ thăng bằng
     if (fwd > 0) s.v += fwd * B.accel * dt * (1 - s.v / B.vmax);
     else if (fwd < 0) s.v = Math.max(0, s.v + fwd * B.brake * dt);
@@ -73,6 +89,9 @@ export function stepPlayer(s: PlayerState, inp: PlayerInput, dt: number): void {
     s.steer += Math.sign(ds) * Math.min(Math.abs(ds), B.steerRate * dt);
     s.h += (s.v / B.wheelbase) * Math.tan(s.steer) * dt;
     s.phase += s.v * dt * 1.6;
+    // nghiêng vào cua: tanθ = v² · κ / g với κ = tan(góc lái) / chiều dài cơ sở; làm mượt, giới hạn ±0,5 rad
+    const want = Math.max(-0.5, Math.min(0.5, Math.atan((s.v * s.v * Math.tan(s.steer)) / (B.wheelbase * 9.81))));
+    s.lean += (want - s.lean) * Math.min(1, dt * 6);
   }
   s.h = angleDiff(s.h, 0);
   s.x += Math.cos(s.h) * s.v * dt;
