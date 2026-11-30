@@ -136,4 +136,12 @@ describe("sổ lỗi hành trình – xem", () => {
     expect(rows).toHaveLength(3);
     expect(rows[0]).toMatchObject({ display_name: "Bạn hs" });
   });
+
+  it("072: lượt thua (chưa tới trường) vẫn lưu, nhưng không tính vào đúng giờ / an toàn cao nhất", async () => {
+    const fail = { ...RUN, kind: "walk", vehicle: null, arrived: false, arriveMin: 410, mistakes: [] };
+    expect(await save(as("ban"), ID(31), fail)).toEqual({ saved: true, score: 100 });
+    const mine = await one(as("ban"), "select public.journey_my_runs(10)");
+    expect(mine).toMatchObject({ total: 2, failed: 1, on_time: 0, best: 90 });
+    expect(mine.runs[0]).toMatchObject({ arrived: false, safety_score: 100 });
+  });
 });

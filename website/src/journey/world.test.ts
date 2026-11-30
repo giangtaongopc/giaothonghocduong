@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { lanePoint } from "@/game/traffic/network";
 import type { OsmData } from "./osm";
-import { buildJourneyMap, JourneyRun, START_RANGE } from "./world";
+import { BLIND_FAIL_S, buildJourneyMap, JourneyRun, START_RANGE } from "./world";
 import { dist } from "./geom";
 
 const data = JSON.parse(readFileSync("public/journey/tdn-core.json", "utf8")) as OsmData;
@@ -102,6 +102,18 @@ describe("vùng mù xe lớn", () => {
     run.player.y = side.y;
     run.step({ fwd: 0, turn: 0 });
     expect(run.mistakes.some((m) => m.code === "vung-mu-xe-lon" && m.vehicle === truck.id)).toBe(true);
+    expect(run.blind).toMatchObject({ vid: truck.id, danger: true });
+    expect(run.failed).toBeNull();
+    // cứ đứng bám hông xe đang rẽ quá BLIND_FAIL_S giây → thua lượt, học sinh dừng lại
+    for (let i = 0; i < 120 && !run.failed; i++) {
+      const hh = truck.pose.h;
+      run.player.x = truck.pose.x + Math.sin(hh) * U - Math.cos(hh) * V;
+      run.player.y = truck.pose.y - Math.cos(hh) * U - Math.sin(hh) * V;
+      run.step({ fwd: 0, turn: 0 });
+    }
+    expect(run.failed).toMatchObject({ reason: "vung-mu", vehicleType: truck.type });
+    expect(run.time).toBeGreaterThan(BLIND_FAIL_S);
+    expect(run.blindTotal).toBeGreaterThanOrEqual(BLIND_FAIL_S - 0.05);
   });
 
   it("trạm xe buýt theo OSM: đủ trạm, đặt trên vỉa hè, phần lớn gắn được vào làn xe buýt", () => {

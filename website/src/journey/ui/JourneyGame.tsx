@@ -18,6 +18,7 @@ import {
   RotateCcw,
   School,
   Smartphone,
+  Truck,
   Users,
   X,
   Zap,
@@ -33,7 +34,8 @@ import { MISTAKES, type MistakeEvent } from "../mistakes";
 import { MAP_ATTRIBUTION, OSM_ATTRIBUTION } from "../osm";
 import type { PlayerInput } from "../player";
 import { BELL_MIN, JourneyWorld, type HomeSpot, type MapWindow, type TripChoice, type TripOptions } from "../session";
-import { JourneyRun, type TripKind } from "../world";
+import { BLIND_FAIL_S, JourneyRun, type TripKind } from "../world";
+import { heavyOf } from "../mistakes";
 import { dist } from "../geom";
 import { JourneyScene, type CameraView } from "./JourneyScene";
 import { Joystick } from "./Joystick";
@@ -42,6 +44,7 @@ import { IntroSatellite } from "./IntroSatellite";
 import { LoadingScreen } from "./LoadingScreen";
 import { JourneyCredits } from "./JourneyCredits";
 import { fxActivityStart } from "@/fx/store";
+import { fxVibrate, playSound } from "@/fx/sound";
 
 type Phase = "boot" | "loading" | "intro" | "choose" | "prepare" | "play" | "done" | "error";
 
@@ -67,6 +70,38 @@ function newSeed(): number {
 
 /** Giờ xuất phát của lượt (tính theo độ dài đường đi). */
 const startOf = (run: JourneyRun) => run.trip?.startMin ?? START_MIN;
+
+/** Tên xe lớn hiện trong cảnh báo vùng mù. */
+const HEAVY_NAME: Record<string, string> = { truck: "xe tải", bus: "xe buýt", container: "xe container" };
+/** Ngồi được vào cabin xe lớn trong bán kính này (m). */
+const CAB_NEAR = 30;
+
+/** Xe lớn gần học sinh nhất trong CAB_NEAR (để ngồi vào cabin xem tài xế thấy gì). */
+function nearHeavy(run: JourneyRun): number | null {
+  if (run.player.mode === "ride") return null;
+  let best: number | null = null;
+  let bd = CAB_NEAR;
+  for (const v of run.sim.vehicles) {
+    if (!heavyOf(v.type)) continue;
+    const d = Math.hypot(v.pose.x - run.player.x, v.pose.y - run.player.y);
+    if (d < bd) {
+      bd = d;
+      best = v.id;
+    }
+  }
+  return best;
+}
+
+/**
+ * Điểm kỹ năng (chỉ hiện ở màn tổng kết, không lưu – máy chủ chỉ lưu điểm an toàn tự tính lại): an toàn 60 + đúng giờ 20
+ * (muộn mỗi phút trừ 2) + tránh vùng mù xe lớn 20 (mỗi giây ở trong vùng mù trừ 2).
+ */
+function skillScore(run: JourneyRun): number {
+  const lateMin = Math.max(0, startOf(run) + run.time / 60 - BELL_MIN);
+  const onTime = Math.max(0, 20 - 2 * lateMin);
+  const blind = Math.max(0, 20 - 2 * run.blindTotal);
+  return Math.round(run.safetyScore * 0.6 + onTime + blind);
+}
 
 const km = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(1).replace(".", ",")} km` : `${Math.round(m)} m`);
 
@@ -98,6 +133,10 @@ export default function JourneyGame() {
   const [intro, setIntro] = useState<string | null>(null);
   const [run, setRun] = useState<JourneyRun | null>(null);
   const [view, setView] = useState<CameraView>("third");
+  // đang ngồi ở ghế lái xe lớn (id xe) – xem tài xế thấy gì qua kính và gương
+  const [cab, setCab] = useState<number | null>(null);
+  const leaveCab = useCallback(() => setCab(null), []);
+  const blindWas = useRef<{ vid: number; danger: boolean } | null>(null);
   const [toast, setToast] = useState<MistakeEvent | null>(null);
   const [showLog, setShowLog] = useState(false);
   // cách đi đang chuẩn bị (màn câu hỏi trước khi đi) và hộp chọn cách xuống xe
@@ -222,7 +261,24 @@ export default function JourneyGame() {
     const id = setInterval(() => {
       setTick((x) => x + 1);
       if (busyRef.current) return;
+      // âm thanh + rung theo vùng mù: vào vùng mù một tiếng; xe đang rẽ thì kêu dồn dập
+      const bl = run.blind;
+      const was = blindWas.current;
+      if (bl && (!was || was.vid !== bl.vid || (bl.danger && !was.danger))) {
+        playSound(bl.danger ? "alert.near" : "ui.tick");
+        fxVibrate(bl.danger ? [120, 60, 120] : 80);
+      } else if (bl?.danger) playSound("ui.tick");
+      blindWas.current = bl ? { vid: bl.vid, danger: bl.danger } : null;
+      if (run.failed) {
+        playSound("alert.crash");
+        fxVibrate(400);
+        setCab(null);
+        setPhase("done");
+        return;
+      }
       if (run.arrived) {
+        playSound("ui.complete");
+        setCab(null);
         setPhase("done");
         return;
       }
@@ -306,6 +362,8 @@ export default function JourneyGame() {
     return () => clearTimeout(id);
   }, [toast]);
 
+  useEffect(() => setCab(null), [run]);
+
   const ffRef = useRef(fastForward);
   ffRef.current = fastForward;
   // Bàn phím: mũi tên / WASD, Shift đi nhanh, C đổi góc nhìn, F tua nhanh
@@ -332,6 +390,10 @@ export default function JourneyGame() {
         actRef.current();
         return;
       }
+      if (e.code === "KeyV") {
+        setCab((c) => (c !== null ? null : nearCabRef.current));
+        return;
+      }
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
       keys.add(e.code);
       sync();
@@ -348,6 +410,9 @@ export default function JourneyGame() {
     };
   }, [phase]);
 
+  const nearCab = phase === "play" && run && !shifting ? nearHeavy(run) : null;
+  const nearCabRef = useRef(nearCab);
+  nearCabRef.current = nearCab;
   const webgl = useMemo(() => hasWebGL(), []);
   const distLeft =
     run && world && run.trip ? Math.max(world.remaining(run), run.gate ? dist(run.player, run.gate) : 0) : run && run.gate ? dist(run.player, run.gate) : 0;
@@ -381,6 +446,8 @@ export default function JourneyGame() {
             highlight={highlight}
             paused={phase !== "play" || showLog || !!shifting || alighting}
             mode={run.player.mode}
+            cab={phase === "play" ? cab : null}
+            onCabGone={leaveCab}
           />
         </SafeCanvas>
       )}
@@ -424,6 +491,17 @@ export default function JourneyGame() {
                 <FastForward className="size-4" aria-hidden /> Tua nhanh {km(ffTarget - (run.trip?.progress ?? 0))}
               </button>
             )}
+            {(cab !== null || nearCab !== null) && (
+              <button
+                type="button"
+                onClick={() => setCab((c) => (c !== null ? null : nearCab))}
+                aria-pressed={cab !== null}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-bold shadow-md ${cab !== null ? "bg-ink text-white" : "bg-primary text-ink hover:opacity-90"}`}
+                title="Ngồi vào ghế lái xe lớn gần em – xem tài xế thấy gì qua kính và gương (phím V)"
+              >
+                <Truck className="size-4" aria-hidden /> {cab !== null ? "Rời cabin" : "Ngồi vào cabin tài xế"}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setView((v) => (v === "third" ? "first" : "third"))}
@@ -444,14 +522,39 @@ export default function JourneyGame() {
       </div>
 
       {/* thông báo lỗi tức thì */}
-      {phase === "play" && toast && (
-        <div
-          role="status"
-          className="pointer-events-none absolute inset-x-3 top-28 mx-auto max-w-md md:top-20 rounded-2xl bg-danger/95 px-4 py-3 text-white shadow-xl"
-        >
-          <p className="text-base font-extrabold">{MISTAKES[toast.code].title}</p>
-          <p className="text-sm font-semibold">{MISTAKES[toast.code].short}</p>
-        </div>
+      <div className="pointer-events-none absolute inset-x-3 top-28 mx-auto flex max-w-md flex-col gap-2 md:top-20">
+        {phase === "play" && toast && (
+          <div role="status" className="rounded-2xl bg-danger/95 px-4 py-3 text-white shadow-xl">
+            <p className="text-base font-extrabold">{MISTAKES[toast.code].title}</p>
+            <p className="text-sm font-semibold">{MISTAKES[toast.code].short}</p>
+          </div>
+        )}
+
+        {/* vùng mù xe lớn: cảnh báo thường trực khi em đang ở trong (đỏ + đếm ngược khi xe đang rẽ) */}
+        {phase === "play" && run?.blind && (
+          <div role="alert" className={`rounded-2xl px-4 py-3 shadow-xl ${run.blind.danger ? "bg-danger/95 text-white" : "bg-primary/95 text-ink"}`}>
+            <p className="text-base font-extrabold">
+              {run.blind.danger
+                ? `${HEAVY_NAME[run.blind.type] ?? "Xe lớn"} đang rẽ – ra khỏi vùng mù ngay!`
+                : `Em đang ở trong vùng mù của ${HEAVY_NAME[run.blind.type] ?? "xe lớn"}`}
+            </p>
+            <p className="text-sm font-semibold">
+              {run.blind.danger
+                ? "Tài xế không nhìn thấy em. Dừng lại, lùi ra phía sau xe, chờ xe rẽ xong."
+                : "Tài xế không nhìn thấy em – đừng đi sát, đừng dừng cạnh đầu xe. Tránh xa vùng tô vàng."}
+            </p>
+            {run.blind.danger && (
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/30" aria-hidden>
+                <div className="h-full bg-white" style={{ width: `${Math.max(0, 100 - (run.blind.t / BLIND_FAIL_S) * 100)}%` }} />
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      {phase === "play" && cab !== null && (
+        <p className="pointer-events-none absolute inset-x-0 bottom-24 mx-auto max-w-[44%] rounded-2xl bg-ink/85 px-3 py-2 text-center text-xs font-semibold text-white md:max-w-sm md:text-sm">
+          Em đang ngồi ở ghế lái xe lớn: nhìn qua kính và 3 khung gương – em có thấy chính mình không? Vùng tô vàng trên đường là chỗ tài xế không thấy.
+        </p>
       )}
 
       {phase === "play" && run && (
@@ -471,7 +574,7 @@ export default function JourneyGame() {
           ) : (
             <p className="pointer-events-none absolute bottom-4 left-4 max-w-sm rounded-2xl bg-ink/80 px-3 py-2 text-xs font-medium text-white">
               Mũi tên hoặc W A S D để {run.player.mode === "walk" ? "đi" : "đi xe"} ·{" "}
-              {run.player.mode === "walk" ? "Shift đi nhanh · " : "mũi tên xuống để phanh · "}C đổi góc nhìn · F tua nhanh
+              {run.player.mode === "walk" ? "Shift đi nhanh · " : "mũi tên xuống để phanh · "}C đổi góc nhìn · F tua nhanh · V cabin xe lớn
               {run.carrier && !run.carrier.released ? " · E lên xe" : ""}
             </p>
           )}
@@ -960,6 +1063,8 @@ function MistakeLog({ run, onClose }: { run: JourneyRun; onClose: () => void }) 
 
 function Summary({ run, onAgain }: { run: JourneyRun; onAgain: () => void }) {
   const late = startOf(run) + run.time / 60 > BELL_MIN;
+  const fail = run.failed;
+  const who = fail?.vehicleType ? (HEAVY_NAME[fail.vehicleType] ?? "xe") : "xe";
   const { user, loading } = useAuth();
   const [saveId] = useState(() => crypto.randomUUID());
   const [account, setAccount] = useState<JourneySaveState | null>(null);
@@ -992,13 +1097,38 @@ function Summary({ run, onAgain }: { run: JourneyRun; onAgain: () => void }) {
   return (
     <div className="absolute inset-0 flex items-center justify-center overflow-y-auto bg-ink/40 p-4">
       <div className="max-h-[92%] w-full max-w-xl overflow-y-auto rounded-[28px] bg-white p-6 shadow-xl">
-        <p className="text-sm font-bold uppercase text-muted">Đã đến cổng trường{run.trip ? ` · ${KIND_LABEL[run.trip.kind]}` : ""}</p>
-        <h2 className="text-2xl font-extrabold">{late ? "Đến nơi nhưng hơi muộn" : "Đến trường đúng giờ!"}</h2>
-        <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+        <p className="text-sm font-bold uppercase text-muted">
+          {fail ? "Chưa tới trường" : "Đã đến cổng trường"}
+          {run.trip ? ` · ${KIND_LABEL[run.trip.kind]}` : ""}
+        </p>
+        <h2 className="text-2xl font-extrabold">
+          {fail
+            ? fail.reason === "vung-mu"
+              ? `Em đứng quá lâu trong vùng mù khi ${who} đang rẽ`
+              : `Em đã va chạm với ${who}`
+            : late
+              ? "Đến nơi nhưng hơi muộn"
+              : "Đến trường đúng giờ!"}
+        </h2>
+        {fail && (
+          <p className="mt-2 rounded-2xl bg-danger-soft p-3 text-sm font-semibold text-danger-ink">
+            {fail.reason === "vung-mu"
+              ? "Ngoài đời, xe lớn rẽ có thể cuốn người đứng sát thân xe vào gầm – tài xế không thấy em trong gương. Thấy xe lớn bật xi nhan hoặc bắt đầu rẽ: dừng lại, lùi ra xa, chờ xe rẽ xong rồi mới đi."
+              : "Hãy giữ khoảng cách, quan sát kỹ trước khi sang đường hoặc chuyển hướng. Lượt này dừng lại – thử lại để đến trường an toàn nhé."}
+          </p>
+        )}
+        <div className={`mt-3 grid gap-2 text-center ${fail ? "grid-cols-3" : "grid-cols-2 sm:grid-cols-4"}`}>
+          {!fail && <Stat label="Điểm kỹ năng" value={`${skillScore(run)}/100`} />}
           <Stat label="Điểm an toàn" value={`${run.safetyScore}/100`} />
-          <Stat label="Giờ đến" value={clock(run.time, startOf(run))} />
+          <Stat label={fail ? "Dừng lúc" : "Giờ đến"} value={clock(run.time, startOf(run))} />
           <Stat label="Số lỗi" value={String(run.mistakes.length)} />
         </div>
+        {!fail && (
+          <p className="mt-2 text-xs text-muted">
+            Điểm kỹ năng = an toàn × 0,6 + đúng giờ (20, muộn mỗi phút trừ 2) + tránh vùng mù xe lớn (20, mỗi giây ở trong vùng mù trừ 2; lượt này:{" "}
+            {run.blindTotal.toFixed(1).replace(".", ",")} giây).
+          </p>
+        )}
         {run.trip && (
           <p className="mt-3 text-sm">
             Quãng đường từ nhà: <b>{km(run.trip.total)}</b>
@@ -1016,7 +1146,7 @@ function Summary({ run, onAgain }: { run: JourneyRun; onAgain: () => void }) {
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           <Button onClick={onAgain}>
-            <RotateCcw className="size-5" aria-hidden /> Đi lại – nhà mới
+            <RotateCcw className="size-5" aria-hidden /> {fail ? "Thử lại – nhà mới" : "Đi lại – nhà mới"}
           </Button>
           <Link to="/" className="inline-flex items-center gap-2 rounded-full bg-cream px-4 py-2 font-bold">
             <MapIcon className="size-5" aria-hidden /> Về trang chủ
@@ -1071,7 +1201,7 @@ function MyHistory() {
         <BookOpen className="size-5" aria-hidden /> Sổ lỗi của em
       </h2>
       <div className="mt-2 grid grid-cols-3 gap-2 text-center">
-        <Stat label="Số lượt" value={String(data.total)} />
+        <Stat label="Số lượt" value={data.failed ? `${data.total} (${data.failed} chưa tới)` : String(data.total)} />
         <Stat label="Đúng giờ" value={String(data.on_time)} />
         <Stat label="An toàn cao nhất" value={data.best === null ? "—" : `${data.best}/100`} />
       </div>
@@ -1087,7 +1217,7 @@ function MyHistory() {
               {new Date(r.created_at).toLocaleDateString("vi-VN")} · {KIND_LABEL[r.kind] ?? r.kind}
             </span>
             <span className="font-bold">
-              {r.safety_score}/100 · {r.mistakes.length} lỗi · {r.late ? "muộn" : "đúng giờ"}
+              {r.safety_score}/100 · {r.mistakes.length} lỗi · {!r.arrived ? "chưa tới trường" : r.late ? "muộn" : "đúng giờ"}
             </span>
           </li>
         ))}

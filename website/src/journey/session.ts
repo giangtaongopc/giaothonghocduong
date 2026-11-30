@@ -568,7 +568,14 @@ export class JourneyWorld {
       mode: p.mode,
       origin: win.origin,
       gate: this.gateLocal(win.origin),
-      carry: { player: p, time: run.time + jumped / legSpeed(t.legs[t.leg], run.carrier) + extra, mistakes: run.mistakes, trip: t, carrier: run.carrier },
+      carry: {
+        player: p,
+        time: run.time + jumped / legSpeed(t.legs[t.leg], run.carrier) + extra,
+        mistakes: run.mistakes,
+        trip: t,
+        carrier: run.carrier,
+        blindTotal: run.blindTotal,
+      },
       prewarm: SHIFT_PREWARM,
     });
     return { run: next, win };
@@ -584,7 +591,7 @@ export class JourneyWorld {
       mode: p.mode,
       origin: win.origin,
       gate: this.gateLocal(win.origin),
-      carry: { player: p, time: prev.time, mistakes: prev.mistakes, trip: prev.trip, carrier: prev.carrier },
+      carry: { player: p, time: prev.time, mistakes: prev.mistakes, trip: prev.trip, carrier: prev.carrier, blindTotal: prev.blindTotal },
       prewarm: SHIFT_PREWARM,
     });
   }

@@ -50,6 +50,8 @@ export interface JourneyRunRow {
 export type JourneyAdminRow = JourneyRunRow & { user_id: string; display_name: string; class_name: string | null; school_name: string | null };
 export interface JourneyMyRuns {
   total: number;
+  /** Lượt chưa tới trường (thua: va chạm / vùng mù) – có từ migration 072. */
+  failed?: number;
   on_time: number;
   best: number | null;
   top_mistakes: { code: MistakeCode; times: number }[];
@@ -58,7 +60,7 @@ export interface JourneyMyRuns {
 /** saved: đã lưu; guest: chưa đăng nhập; not_allowed: tài khoản chưa được lưu điểm; error: mất mạng / máy chủ chưa cập nhật */
 export type JourneySaveState = "saved" | "guest" | "not_allowed" | "error";
 
-/** Lưu một lượt đã về tới trường (gửi lại cùng mã lượt = máy chủ bỏ qua). */
+/** Lưu một lượt (đã tới trường, hoặc thua giữa đường: arrived = false). Gửi lại cùng mã lượt = máy chủ bỏ qua. */
 export async function saveJourneyRun(id: string, run: JourneyRunInput): Promise<JourneySaveState> {
   if (!supabase) return "error";
   const n = (v: number | null) => (v === null ? null : r1(v));

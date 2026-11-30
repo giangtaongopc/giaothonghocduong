@@ -1,7 +1,7 @@
 // Cảnh 3D "Hành trình đến trường": bản đồ từ OSM, dòng xe kiểu đồ chơi (ToyTraffic), đèn tín hiệu (SignalsView), người đi bộ,
 // học sinh (đi bộ / xe đạp / xe đạp điện / ngồi trên xe máy, ô tô, xe buýt), camera góc nhìn thứ ba / thứ nhất. Cảnh tự tiến mô phỏng mỗi khung hình (useFrame).
 
-import { memo, useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
@@ -10,6 +10,8 @@ import { prefersReducedMotion } from "@/lib/webgl";
 import { SignalsView } from "@/game/drive/SignalsView";
 import { angleDiff } from "@/game/logic/geometry";
 import { HEAVY } from "@/game/logic/heavy";
+import { SeatRig, type SeatPose } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
+import type { ViewLayout } from "@/game/levels/layout";
 import { rampHeightAt, rampPolygon, type StreetKit } from "../kit/frontage";
 import { asphaltTexture, concreteTexture, pavingTexture } from "../kit/textures";
 import type { MapLayout, Tris } from "../layout";
@@ -46,7 +48,18 @@ interface Props {
   onSlow?: () => void;
   /** Cách đi hiện tại (đổi khi lên / xuống xe) – để dựng lại mô hình học sinh. */
   mode: TravelMode;
+  /** Đang ngồi ở ghế lái xe lớn này (id xe mô phỏng) – camera ở mắt tài xế, gương chiếu hậu của xe đó. */
+  cab?: number | null;
+  /** Xe lớn đang ngồi không còn trong cảnh (đã đi xa / bị gỡ). */
+  onCabGone?: () => void;
 }
+
+/** Vùng mù xe lớn vẽ thường trực trên mặt đường: tối đa bấy nhiêu xe gần học sinh nhất, trong bán kính (m). */
+const ZONE_POOL = 4;
+const ZONE_RANGE = 50;
+const ZONE_PARTS = 6;
+/** Toàn màn hình nhìn thấy (trò chơi không có bảng che) – khung gương cabin đặt ở mép dưới. */
+const FULL_VIEW: ViewLayout = { wide: true, visibleX: 1, visibleY: 1, offset: { x: 0, y: 0 } };
 
 /** Camera theo cách đi: độ cao mắt (góc nhìn 1), lùi sau / cao (góc nhìn 3), mắt lệch khỏi tâm xe (m, dọc xe – sang phải). */
 /** Đáp xuống điểm xuất phát: tổng thời gian camera hạ xuống (s), lúc nhân vật bắt đầu rơi (s). */
@@ -93,7 +106,21 @@ function flatGeometry(tris: Tris, y: number, uvScale = 0): THREE.BufferGeometry 
  * memo: giao diện (đồng hồ, khoảng cách) cập nhật 4 lần/giây không được kéo cảnh 3D dựng lại cây React – cảnh tự đọc mô phỏng
  * mỗi khung hình trong useFrame.
  */
-export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shadows, view, input, highlight, paused, low = false, onSlow, mode }: Props) {
+export const JourneyScene = memo(function JourneyScene({
+  run,
+  layout,
+  kit,
+  shadows,
+  view,
+  input,
+  highlight,
+  paused,
+  low = false,
+  onSlow,
+  mode,
+  cab = null,
+  onCabGone,
+}: Props) {
   const slow = useRef({ acc: 0, frames: 0, bad: 0, fired: false });
   const { camera, gl, scene } = useThree();
   // Bản dev: script đo hiệu năng đọc số lệnh vẽ / tam giác mỗi khung hình
@@ -144,7 +171,8 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
 
   const playerRef = useRef<THREE.Group>(null);
   const pillion = useRef<THREE.Group>(null);
-  const blind = useRef<THREE.Group>(null);
+  const zones = useRef<THREE.Group>(null);
+  const reduced = useMemo(() => prefersReducedMotion(), []);
   const ring = useRef<THREE.Mesh>(null);
   const camPos = useRef(new THREE.Vector3());
   const camLook = useRef(new THREE.Vector3());
@@ -174,10 +202,22 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
     return out;
   }, []);
   useEffect(() => () => blindGeo.forEach((list) => list.forEach((g) => g.dispose())), [blindGeo]);
-  const blindMat = useMemo(
-    () => new THREE.MeshBasicMaterial({ color: "#E5383B", transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide }),
+  // mỗi xe trong bể một vật liệu (màu riêng: vàng = vùng mù, đỏ nhấp nháy = em đang ở trong)
+  const zoneMats = useMemo(
+    () =>
+      Array.from(
+        { length: ZONE_POOL },
+        () => new THREE.MeshBasicMaterial({ color: "#F2B705", transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }),
+      ),
     [],
   );
+  useEffect(() => () => zoneMats.forEach((m) => m.dispose()), [zoneMats]);
+  const zoneList = useMemo(() => [] as { v: JourneyRun["sim"]["vehicles"][number]; d: number }[], []);
+  // ghế lái xe lớn: tư thế cản trước (nội suy như hình xe) cập nhật trước khi SeatRig đặt camera
+  const cabPose = useRef<SeatPose>({ x: 0, y: 0, theta: 0 });
+  const cabV = cab !== null ? run.sim.vehicles.find((x) => x.id === cab) : undefined;
+  const cabHeavy = cabV ? heavyOf(cabV.type) : null;
+  const wasCab = useRef(false);
 
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.1);
@@ -248,23 +288,51 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
         g.position.y += 9 * (1 - u) * (1 - u);
       }
     }
-    // vùng mù xe lớn (khi vừa mắc lỗi vùng mù)
-    const hl = highlight.current;
-    const bg = blind.current;
-    if (bg) {
-      const v = hl && performance.now() / 1000 < hl.until ? run.sim.vehicles.find((x) => x.id === hl.vehicle) : undefined;
-      const hid = v ? heavyOf(v.type) : null;
-      bg.visible = !!(v && hid);
-      if (v && hid) {
-        bg.position.set(v.pose.x, 0.08, -v.pose.y);
-        // hệ cục bộ (u phải, v trước) → thế giới: quay theo hướng xe
-        bg.rotation.set(-Math.PI / 2, 0, v.pose.h - Math.PI / 2);
-        bg.children.forEach((c, i) => (c.visible = i < (blindGeo.get(hid)?.length ?? 0)));
-        bg.children.forEach((c, i) => {
-          const list = blindGeo.get(hid)!;
-          if (i < list.length) (c as THREE.Mesh).geometry = list[i];
-        });
+    // vùng mù xe lớn – thường trực quanh các xe lớn gần học sinh (không vẽ khi em đang ngồi trên xe); xe em đang ở trong vùng
+    // mù / xe vừa bắt lỗi vùng mù: đỏ nhấp nháy (nhanh hơn khi xe đang rẽ)
+    const zg = zones.current;
+    if (zg) {
+      const list = zoneList;
+      list.length = 0;
+      if (run.player.mode !== "ride") {
+        for (const v of run.sim.vehicles) {
+          if (!heavyOf(v.type)) continue;
+          const d = Math.hypot(v.pose.x - run.player.x, v.pose.y - run.player.y);
+          if (d < ZONE_RANGE) list.push({ v, d });
+        }
+        list.sort((x, y) => x.d - y.d);
       }
+      const hl = highlight.current;
+      const now = performance.now() / 1000;
+      const hlId = hl && now < hl.until ? hl.vehicle : -1;
+      const al = run.sim.alpha;
+      zg.children.forEach((child, k) => {
+        const it = list[k];
+        const hid = it ? heavyOf(it.v.type) : null;
+        child.visible = !!(it && hid);
+        if (!it || !hid) return;
+        const v = it.v;
+        const h = v.prev.h + angleDiff(v.pose.h, v.prev.h) * al;
+        child.position.set(v.prev.x + (v.pose.x - v.prev.x) * al, 0.07, -(v.prev.y + (v.pose.y - v.prev.y) * al));
+        // hệ cục bộ (u phải, v trước) → thế giới: quay theo hướng xe
+        child.rotation.set(-Math.PI / 2, 0, h - Math.PI / 2);
+        const geos = blindGeo.get(hid)!;
+        child.children.forEach((c, i) => {
+          c.visible = i < geos.length;
+          if (i < geos.length) (c as THREE.Mesh).geometry = geos[i];
+        });
+        const mat = zoneMats[k];
+        const inside = run.blind?.vid === v.id;
+        if (inside || v.id === hlId) {
+          const fast = inside && run.blind!.danger;
+          const pulse = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(now * (fast ? 16 : 8));
+          mat.color.set("#E5383B");
+          mat.opacity = 0.35 + 0.25 * pulse;
+        } else {
+          mat.color.set("#F2B705");
+          mat.opacity = 0.22;
+        }
+      });
     }
     if (ring.current) ring.current.rotation.z += dt * 0.8;
     // nắng sáng sớm từ phía Đông – khung bóng đổ đi theo học sinh
@@ -273,6 +341,16 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
       L.position.set(p.x + 45, 70, -p.y + 25);
       L.target.position.set(p.x, 0, -p.y);
       L.target.updateMatrixWorld();
+    }
+    // ghế lái xe lớn: SeatRig đặt camera ở mắt tài xế (tư thế xe cập nhật ở useFrame ưu tiên trước) – học sinh vẫn hiện
+    if (cabV && cabHeavy) {
+      if (g) g.visible = run.player.mode !== "ride";
+      wasCab.current = true;
+      return;
+    }
+    if (wasCab.current) {
+      wasCab.current = false;
+      first.current = true;
     }
     // camera
     const eye = cam.eye;
@@ -327,6 +405,15 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
     first.current = false;
     camera.position.copy(camPos.current);
     camera.lookAt(camLook.current);
+    // rung camera khi em ở trong vùng mù xe lớn (mạnh hơn khi xe đang rẽ); tắt nếu máy đặt giảm chuyển động
+    const bl = run.blind;
+    if (bl && !reduced && !paused) {
+      const amp = bl.danger ? 0.08 : 0.025;
+      const t = performance.now() / 1000;
+      camera.position.x += Math.sin(t * 41) * amp;
+      camera.position.y += Math.sin(t * 53 + 1.3) * amp * 0.7;
+      camera.position.z += Math.sin(t * 37 + 2.1) * amp;
+    }
     // góc nhìn mở rộng nhẹ khi chạy (cảm giác tốc độ), trở lại từ từ khi đi chậm
     const pc = camera as THREE.PerspectiveCamera;
     if (pc.isPerspectiveCamera) {
@@ -449,11 +536,29 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
         )}
       </group>
 
-      <group ref={blind} visible={false}>
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <mesh key={i} material={blindMat} />
+      <group ref={zones}>
+        {zoneMats.map((mat, k) => (
+          <group key={k} visible={false}>
+            {Array.from({ length: ZONE_PARTS }, (_, i) => (
+              <mesh key={i} material={mat} renderOrder={2} />
+            ))}
+          </group>
         ))}
       </group>
+      {cabV && cabHeavy && (
+        <>
+          <CabPose run={run} vid={cabV.id} pose={cabPose} onGone={onCabGone} />
+          <SeatRig
+            key={cabV.id}
+            kind="xe-lon"
+            heavy={cabHeavy}
+            poseRef={cabPose}
+            layout={FULL_VIEW}
+            mirrorRes={low ? 256 : 384}
+            perFrame={low ? 1 : undefined}
+          />
+        </>
+      )}
 
       {run.map.school && <SchoolGate polygon={run.map.school.polygon} gate={run.map.school.gate} name={run.map.school.name} shadows={shadows} />}
       {gate && (
@@ -465,6 +570,40 @@ export const JourneyScene = memo(function JourneyScene({ run, layout, kit, shado
     </>
   );
 });
+
+/** Tư thế cản trước của xe lớn đang ngồi (nội suy giữa hai bước mô phỏng như hình xe) – chạy trước SeatRig (ưu tiên −1). */
+function CabPose({ run, vid, pose, onGone }: { run: JourneyRun; vid: number; pose: { current: SeatPose }; onGone?: () => void }) {
+  const gone = useRef(false);
+  // mô hình đồ chơi có tài xế ngồi ngay trước mắt camera: cắt bỏ mọi thứ gần hơn 0,7 m (đầu tài xế đồ chơi), kính chắn
+  // gió, cột A, cửa – xa hơn – vẫn vẽ nên vẫn thấy phần thân xe che tầm nhìn như ngoài đời
+  const camera = useThree((st) => st.camera);
+  useLayoutEffect(() => {
+    const prev = camera.near;
+    camera.near = 0.7;
+    camera.updateProjectionMatrix();
+    return () => {
+      camera.near = prev;
+      camera.updateProjectionMatrix();
+    };
+  }, [camera]);
+  useFrame(() => {
+    const v = run.sim.vehicles.find((x) => x.id === vid);
+    if (!v || Math.hypot(v.pose.x - run.player.x, v.pose.y - run.player.y) > 120) {
+      if (!gone.current) {
+        gone.current = true;
+        onGone?.();
+      }
+      return;
+    }
+    const a = run.sim.alpha;
+    pose.current = {
+      x: v.prev.x + (v.pose.x - v.prev.x) * a,
+      y: v.prev.y + (v.pose.y - v.prev.y) * a,
+      theta: v.prev.h + angleDiff(v.pose.h, v.prev.h) * a,
+    };
+  }, -1);
+  return null;
+}
 
 /** Học sinh đi bộ (người chơi) – nhân vật đồ chơi bản chi tiết, bước chân theo tốc độ. */
 function ToyStudent({ player, shadows }: { player: { v: number; phase: number }; shadows: boolean }) {

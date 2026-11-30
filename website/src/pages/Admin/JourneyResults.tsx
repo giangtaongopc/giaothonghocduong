@@ -51,11 +51,13 @@ export default function JourneyResults() {
   const shown = useMemo(() => (rows ?? []).filter((r) => !kind || r.kind === kind), [rows, kind]);
   const stats = useMemo(() => {
     const top = new Map<string, number>();
+    const arrived = shown.filter((r) => r.arrived);
     for (const r of shown) for (const m of r.mistakes) top.set(m.code, (top.get(m.code) ?? 0) + 1);
     return {
       runs: shown.length,
       people: new Set(shown.map((r) => r.user_id)).size,
-      onTime: shown.length ? Math.round((shown.filter((r) => !r.late).length / shown.length) * 100) : null,
+      onTime: arrived.length ? Math.round((arrived.filter((r) => !r.late).length / arrived.length) * 100) : null,
+      failed: shown.length - arrived.length,
       avg: shown.length ? Math.round(shown.reduce((a, r) => a + r.safety_score, 0) / shown.length) : null,
       clean: shown.filter((r) => r.mistakes.length === 0).length,
       top: [...top.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8),
@@ -90,7 +92,7 @@ export default function JourneyResults() {
           kindText(r),
           hhmm(r.start_min),
           hhmm(r.arrive_min),
-          r.late ? "Muộn" : "Đúng giờ",
+          !r.arrived ? "Chưa tới trường" : r.late ? "Muộn" : "Đúng giờ",
           km(r.route_m),
           km(r.self_m),
           km(r.ff_m),
@@ -113,7 +115,7 @@ export default function JourneyResults() {
     <>
       <AdminHeader
         title="Hành trình đến trường"
-        intro="Sổ lỗi các lượt về tới cổng trường của người chơi đã đăng nhập (khách không lưu). Lỗi do trình duyệt phát hiện, máy chủ kiểm tra lại mã lỗi và tính lại điểm an toàn – dùng để học và theo dõi, không xếp hạng có thưởng. Điểm xuất phát do trò chơi chọn ngẫu nhiên, không phải nhà thật của học sinh."
+        intro="Sổ lỗi các lượt chơi của người chơi đã đăng nhập (khách không lưu), gồm cả lượt chưa tới trường (va chạm, hoặc đứng quá lâu trong vùng mù xe lớn đang rẽ). Lỗi do trình duyệt phát hiện, máy chủ kiểm tra lại mã lỗi và tính lại điểm an toàn – dùng để học và theo dõi, không xếp hạng có thưởng. Điểm xuất phát do trò chơi chọn ngẫu nhiên, không phải nhà thật của học sinh."
         actions={
           canExport && (
             <Button variant="secondary" onClick={exportXlsx} disabled={shown.length === 0}>
@@ -147,8 +149,12 @@ export default function JourneyResults() {
       ) : (
         <div className="grid gap-5">
           <section aria-label="Tổng hợp" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Tile label="Lượt về tới trường" value={formatNumber(stats.runs)} sub={`${formatNumber(stats.people)} người chơi`} />
-            <Tile label="Đúng giờ" value={stats.onTime === null ? "—" : `${stats.onTime}%`} />
+            <Tile
+              label="Lượt chơi"
+              value={formatNumber(stats.runs)}
+              sub={`${formatNumber(stats.people)} người chơi · ${formatNumber(stats.failed)} chưa tới trường`}
+            />
+            <Tile label="Đúng giờ" value={stats.onTime === null ? "—" : `${stats.onTime}%`} sub="trong các lượt tới trường" />
             <Tile label="Điểm an toàn TB" value={stats.avg === null ? "—" : `${stats.avg}`} />
             <Tile label="Lượt không lỗi" value={formatNumber(stats.clean)} />
           </section>
@@ -201,9 +207,9 @@ export default function JourneyResults() {
                         <td className="py-2 pr-3 text-sm whitespace-nowrap">
                           {hhmm(r.start_min)} → {hhmm(r.arrive_min)}
                           <span
-                            className={`ml-1 rounded-lg px-2 py-0.5 text-xs font-bold ${r.late ? "bg-danger-soft text-danger-ink" : "bg-safe-soft text-safe-ink"}`}
+                            className={`ml-1 rounded-lg px-2 py-0.5 text-xs font-bold ${!r.arrived || r.late ? "bg-danger-soft text-danger-ink" : "bg-safe-soft text-safe-ink"}`}
                           >
-                            {r.late ? "Muộn" : "Đúng giờ"}
+                            {!r.arrived ? "Chưa tới trường" : r.late ? "Muộn" : "Đúng giờ"}
                           </span>
                         </td>
                         <td className="py-2 pr-3 text-right font-bold tabular-nums">{r.safety_score}</td>

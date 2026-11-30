@@ -29,6 +29,23 @@ export const START_RANGE: [number, number] = [170, 320];
 export const ARRIVE_RADIUS = 8;
 const SLOW_SECONDS = 1.3;
 const SLOW_SCALE = 0.25;
+/** Ở liên tục trong vùng mù của xe lớn đang rẽ / bật xi nhan quá số giây này → thua (xe lớn cán qua chỗ em đứng). */
+export const BLIND_FAIL_S = 1.5;
+
+/** Xe lớn mà em đang ở trong vùng mù (gần nhất, ưu tiên xe đang rẽ). */
+export interface BlindHit {
+  vid: number;
+  type: Vehicle["type"];
+  /** Xe đang rẽ / bật xi nhan – nguy hiểm thật sự. */
+  danger: boolean;
+  /** Số giây liên tục ở vùng mù của xe đang rẽ. */
+  t: number;
+}
+/** Thua lượt: va chạm với xe đang chạy / ở lâu trong vùng mù xe lớn đang rẽ. */
+export interface RunFail {
+  reason: "va-cham" | "vung-mu";
+  vehicleType?: Vehicle["type"];
+}
 /** Xe buýt dừng đón trả khách ở trạm (s, thời gian trong game). */
 export const BUS_DWELL = 8;
 
@@ -155,7 +172,7 @@ export interface RunOptions {
   /** Cổng trường theo toạ độ cục bộ (null: ngoài cửa sổ); mặc định lấy từ bản đồ. */
   gate?: Vec2 | null;
   /** Đi tiếp từ cửa sổ trước: vị trí người chơi (đã đổi sang toạ độ cục bộ), đồng hồ, sổ lỗi. */
-  carry?: { player: PlayerState; time: number; mistakes: MistakeEvent[]; trip?: Trip | null; carrier?: Carrier | null };
+  carry?: { player: PlayerState; time: number; mistakes: MistakeEvent[]; trip?: Trip | null; carrier?: Carrier | null; blindTotal?: number };
   /** Xe chở học sinh (lượt mới). */
   carrier?: Carrier | null;
   /** Chỗ đứng / hướng lúc xuất phát (lượt mới); không có thì chọn ngẫu nhiên quanh trường (bản thử GĐ1). */
@@ -294,6 +311,12 @@ export class JourneyRun {
   /** Còn bao nhiêu giây thật chạy chậm (hiệu ứng khi sai). */
   slow = 0;
   arrived = false;
+  /** Thua lượt (dừng lại, không đi tiếp). */
+  failed: RunFail | null = null;
+  /** Đang ở trong vùng mù xe lớn nào (mỗi bước mô phỏng). */
+  blind: BlindHit | null = null;
+  /** Tổng số giây đã ở trong vùng mù xe lớn cả lượt (điểm kỹ năng). */
+  blindTotal = 0;
   /** Xe đang chạm người chơi (đứng lại). */
   private readonly contact = new Map<number, number>();
   private readonly cooldown = new Map<string, number>();
@@ -335,6 +358,7 @@ export class JourneyRun {
       this.start = { x: this.player.x, y: this.player.y };
       this.time = opts.carry.time;
       this.mistakes = opts.carry.mistakes;
+      this.blindTotal = opts.carry.blindTotal ?? 0;
       this.trip = opts.carry.trip ?? null;
       this.carrier = opts.carry.carrier ?? null;
     } else {
@@ -710,7 +734,7 @@ export class JourneyRun {
     const riding = p.mode === "ride";
     const px = p.x;
     const py = p.y;
-    if (!this.arrived) stepPlayer(p, input, DT);
+    if (!this.arrived && !this.failed) stepPlayer(p, input, DT);
     else p.v = 0;
     const r = p.mode === "walk" ? 0.32 : 0.55;
     if (!riding) {
@@ -740,6 +764,7 @@ export class JourneyRun {
     this.time += DT;
     for (const [id, t] of this.contact) if (this.time > t) this.contact.delete(id);
     if (!riding) this.detect(onRoadNow);
+    else this.blind = null;
     if (this.sim.tick % 30 === 0) this.direct();
     if (this.sim.tick % 60 === 0) this.clearStuck();
     if (!this.arrived && !riding && this.gate && dist(p, this.gate) < ARRIVE_RADIUS) this.arrived = true;
@@ -877,7 +902,10 @@ export class JourneyRun {
         p.y += (nu * o.fy - nw * o.fx) * kick * 0.15;
         p.v = p.mode === "walk" ? 0 : -Math.min(1.5, Math.abs(p.v) * 0.35);
         this.contact.set(v.id, this.time + 2.5);
-        if (v.v > 0.6) this.emit("va-cham", v.id, v);
+        if (v.v > 0.6) {
+          this.emit("va-cham", v.id, v);
+          if (!this.arrived) this.failed ??= { reason: "va-cham", vehicleType: v.type };
+        }
       }
     }
   }
@@ -916,14 +944,24 @@ export class JourneyRun {
         if (onRoad) this.walkFlag = false;
       }
     }
-    // Vùng mù xe lớn: khi xe đang rẽ / bật xi nhan / em đang ở lòng đường
+    // Vùng mù xe lớn (thường trực): ghi lỗi khi xe đang rẽ / bật xi nhan / em đang ở lòng đường; ở lâu trong vùng mù
+    // của xe đang rẽ → thua
+    const prev = this.blind;
+    let hit: BlindHit | null = null;
     for (const v of this.sim.vehicles) {
       if (!heavyOf(v.type)) continue;
       if (Math.abs(v.pose.x - p.x) > 25 || Math.abs(v.pose.y - p.y) > 25) continue;
+      if (!inBlindZone(p, v)) continue;
       const turning = (v.lane.junction !== null && v.lane.turn !== "straight") || v.signal !== "none";
-      if (!turning && !onRoad) continue;
-      if (inBlindZone(p, v)) this.emit("vung-mu-xe-lon", v.id, v);
+      if (!hit || (turning && !hit.danger)) hit = { vid: v.id, type: v.type, danger: turning, t: 0 };
+      if (turning || onRoad) this.emit("vung-mu-xe-lon", v.id, v);
     }
+    if (hit) {
+      this.blindTotal += DT;
+      if (hit.danger) hit.t = prev && prev.danger && prev.vid === hit.vid ? prev.t + DT : DT;
+      if (hit.t >= BLIND_FAIL_S && !this.arrived) this.failed ??= { reason: "vung-mu", vehicleType: hit.type };
+    }
+    this.blind = this.arrived || this.failed?.reason === "va-cham" ? null : hit;
   }
 
   private emit(code: MistakeCode, vehicle?: number, v?: Vehicle, law?: string[]): void {
