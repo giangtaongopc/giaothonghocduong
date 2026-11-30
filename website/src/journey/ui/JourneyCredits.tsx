@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import { X } from "lucide-react";
 import { BUILTIN_SOUNDS } from "@/fx/catalog";
 import { SITE } from "@/lib/site";
+import type { ShellEntry, ShellMode } from "../shells";
 
 const ITEMS: { group: string; rows: { name: string; by: string; license: string }[] }[] = [
   {
@@ -42,12 +43,22 @@ const ITEMS: { group: string; rows: { name: string; by: string; license: string 
       { name: "Phông chữ Be Vietnam Pro", by: "Lâm Bảo, Tony Le, Viet Anh Nguyen – qua Fontsource", license: "SIL Open Font License 1.1" },
       { name: "three.js, React Three Fiber, drei", by: "mrdoob & cộng đồng, Poimandres", license: "MIT" },
       { name: "earcut (tam giác hoá vùng)", by: "Mapbox", license: "ISC" },
+      { name: "Bộ giải mã Draco (mở mô hình .glb nén) – đặt ngay trên web", by: "Google (qua three.js)", license: "Apache 2.0" },
       { name: "Biểu tượng Lucide", by: "Lucide Contributors", license: "ISC" },
     ],
   },
 ];
 
-export function JourneyCredits({ onClose }: { onClose: () => void }) {
+const SHELL_NAME: Record<ShellMode, string> = { bike: "xe đạp", ebike: "xe đạp điện", moto: "xe máy 50cc" };
+
+export function JourneyCredits({ onClose, shells = {} }: { onClose: () => void; shells?: Partial<Record<ShellMode, ShellEntry>> }) {
+  // vỏ .glb nhóm dự án thêm (models.json): mỗi tệp đều phải ghi tác giả, nguồn, giấy phép
+  const extra = Object.values(shells).map((e) => ({
+    name: `Mô hình 3D ${SHELL_NAME[e!.mode]}: ${e!.name}`,
+    by: `${e!.author} (${e!.source})`,
+    license: e!.license,
+  }));
+  const items = extra.length ? ITEMS.map((g, i) => (i === 1 ? { ...g, rows: [...extra, ...g.rows] } : g)) : ITEMS;
   return (
     <div className="absolute inset-0 z-30 flex justify-center overflow-y-auto bg-ink/50 p-4" role="dialog" aria-modal="true" aria-labelledby="journey-credits">
       <div className="my-auto w-full max-w-2xl rounded-[28px] bg-white p-6 text-ink shadow-xl">
@@ -64,7 +75,7 @@ export function JourneyCredits({ onClose }: { onClose: () => void }) {
           Kịch bản, cách chơi, nhân vật và mô hình 3D do nhóm dự án thực hiện. Mã nguồn được viết với sự hỗ trợ của công cụ AI, nhóm dự án kiểm tra và chịu
           trách nhiệm nội dung.
         </p>
-        {ITEMS.map((g) => (
+        {items.map((g) => (
           <section key={g.group} className="mt-4">
             <h3 className="text-lg font-extrabold">{g.group}</h3>
             <ul className="mt-1 grid gap-2 text-sm">

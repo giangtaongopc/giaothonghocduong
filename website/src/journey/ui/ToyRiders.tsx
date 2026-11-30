@@ -1,13 +1,15 @@
 // Xe của người chơi kiểu đồ chơi: xe đạp / xe đạp điện / xe máy 50cc (học sinh tự đi) và xe chở học sinh (người thân / tài xế lái).
 // Gốc = tâm xe trên mặt đất, đầu xe hướng −z (quy ước của game).
 
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { PED_LOOKS, studentLook } from "../chars/looks";
 import type { ToyLook } from "../chars/toy";
 import { bakedGroup, seatToy } from "../chars/toyTraffic";
 import { toyBicycle, toyCar, toyScooter, toyUnderbone, type ToyVehicle } from "../chars/toyVehicles";
+import type { ShellEntry } from "../shells";
+import { GlbShell } from "./GlbShell";
 
 type Helmet = "ok" | "loose" | "none";
 const STUDENT_HELMET = "#F5C431";
@@ -55,11 +57,14 @@ export function PlayerBike({
   helmet,
   player,
   shadows,
+  shell,
 }: {
   mode: "bike" | "ebike" | "moto";
   helmet: Helmet;
   player: { phase: number; steer: number; lean: number };
   shadows: boolean;
+  /** Vỏ .glb thay thân xe đồ chơi (học sinh đồ chơi vẫn ngồi trên xe; xe vẫn nghiêng, nhưng không quay bánh / tay lái). */
+  shell?: ShellEntry;
 }) {
   const rig = useMemo(() => {
     const P = TWO_WHEEL[mode];
@@ -73,6 +78,13 @@ export function PlayerBike({
     roll.add(v.root);
     return { v, steer, roll };
   }, [mode, helmet, shadows]);
+  // vỏ .glb đã tải xong: ẩn thân xe đồ chơi (giữ học sinh); đang tải / lỗi: hiện lại xe đồ chơi
+  const onShell = useCallback(
+    (ok: boolean) => {
+      for (const o of rig.v.root.children) if (!o.userData.rider) o.visible = !ok;
+    },
+    [rig],
+  );
   useFrame(() => {
     // pha bước của xe hai bánh tăng 1,6 / m (player.ts)
     const dist = player.phase / 1.6;
@@ -84,7 +96,7 @@ export function PlayerBike({
     // đầu xe hướng −z: nghiêng trái (lean > 0) = quay dương quanh trục z
     rig.roll.rotation.z = player.lean;
   });
-  return <primitive object={rig.roll} />;
+  return <primitive object={rig.roll}>{shell && <GlbShell entry={shell} length={rig.v.length} shadows={shadows} onReady={onShell} />}</primitive>;
 }
 
 /** Vai người lái theo lựa chọn "Hôm nay ai đưa em đi học?" (minh họa). */

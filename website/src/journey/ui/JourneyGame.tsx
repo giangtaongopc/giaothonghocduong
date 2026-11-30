@@ -14,6 +14,7 @@ import {
   CarFront,
   FastForward,
   Footprints,
+  Gauge,
   Map as MapIcon,
   RotateCcw,
   School,
@@ -43,6 +44,10 @@ import { MiniMap } from "./MiniMap";
 import { IntroSatellite } from "./IntroSatellite";
 import { LoadingScreen } from "./LoadingScreen";
 import { JourneyCredits } from "./JourneyCredits";
+import { VehicleSpecs } from "./VehicleSpecs";
+import { loadVisionTable } from "@/game/vision/visionData";
+import { loadShells, type ShellEntry, type ShellMode } from "../shells";
+import { specLine, type SelfMode } from "../vehicles";
 import { fxActivityStart } from "@/fx/store";
 import { fxVibrate, playSound } from "@/fx/sound";
 
@@ -119,6 +124,9 @@ export default function JourneyGame() {
   const [bootProgress, setBootProgress] = useState(0);
   const [bootReady, setBootReady] = useState(false);
   const [showCredits, setShowCredits] = useState(false);
+  // bảng thông số phương tiện; vỏ .glb của xe học sinh (public/journey/models/models.json – không có thì xe đồ chơi)
+  const [showSpecs, setShowSpecs] = useState(false);
+  const [shells, setShells] = useState<Partial<Record<ShellMode, ShellEntry>>>({});
   // màn mở đầu "vệ tinh": hạt giống chọn nhà, bản ngắn (chơi lại), nhà đã chọn, cách đi hợp với nhà đó
   const [introRun, setIntroRun] = useState<{ seed: number; short: boolean }>(() => ({ seed: newSeed(), short: false }));
   const [startHome, setStartHome] = useState<HomeSpot | null>(null);
@@ -160,7 +168,14 @@ export default function JourneyGame() {
         setBootProgress(0.3);
         // mạng đường cả vùng (tìm đường nhà → trường) – tiến trình theo byte; rồi bản đồ toàn cảnh cho màn vệ tinh
         await world.loadGraph((p) => alive && setBootProgress(0.3 + 0.55 * p));
-        await fetch("/journey/tdn/overview.json").then((r) => r.arrayBuffer());
+        // bản đồ toàn cảnh + bảng vùng mù tính sẵn của xe tải / xe buýt (tra đúng loại người: đi bộ / xe đạp / xe máy –
+        // lỗi tải thì dùng đa giác vùng mù chung) + danh sách vỏ .glb
+        await Promise.all([
+          fetch("/journey/tdn/overview.json").then((r) => r.arrayBuffer()),
+          loadVisionTable("xe-tai").catch(() => null),
+          loadVisionTable("xe-buyt").catch(() => null),
+          loadShells().then((sh) => alive && setShells(sh)),
+        ]);
         if (!alive) return;
         setWorld(world);
         home.current = first;
@@ -446,6 +461,7 @@ export default function JourneyGame() {
             highlight={highlight}
             paused={phase !== "play" || showLog || !!shifting || alighting}
             mode={run.player.mode}
+            shells={shells}
             cab={phase === "play" ? cab : null}
             onCabGone={leaveCab}
           />
@@ -641,7 +657,8 @@ export default function JourneyGame() {
           }}
         />
       )}
-      {showCredits && <JourneyCredits onClose={() => setShowCredits(false)} />}
+      {showCredits && <JourneyCredits shells={shells} onClose={() => setShowCredits(false)} />}
+      {showSpecs && <VehicleSpecs shells={shells} onClose={() => setShowSpecs(false)} />}
       {phase === "loading" && (
         <Center>
           <p className="text-lg font-extrabold">Đang chuẩn bị đường phố…</p>
@@ -689,6 +706,7 @@ export default function JourneyGame() {
               title="Đi bộ"
               text="Đi trên vỉa hè, qua đường ở vạch kẻ hoặc chỗ có đèn."
               opt={options?.walk}
+              spec="walk"
               onClick={() => choose("walk")}
             />
             <ModeCard
@@ -696,6 +714,7 @@ export default function JourneyGame() {
               title="Xe đạp"
               text="Đạp sát mép đường bên phải, cẩn thận xe lớn khi rẽ."
               opt={options?.bike}
+              spec="bike"
               onClick={() => choose("bike")}
             />
             <ModeCard
@@ -703,6 +722,7 @@ export default function JourneyGame() {
               title="Xe đạp điện"
               text="Đội mũ bảo hiểm, cài quai; xe chạy tối đa 25 km/h."
               opt={options?.ebike}
+              spec="ebike"
               onClick={() => choose("ebike")}
             />
             <ModeCard
@@ -710,6 +730,7 @@ export default function JourneyGame() {
               title="Xe máy 50cc"
               text="Chỉ dành cho học sinh đủ 16 tuổi. Đội mũ bảo hiểm, cài quai; đi đúng làn, không lên vỉa hè."
               opt={options?.moto}
+              spec="moto"
               onClick={() => choose("moto")}
             />
             <ModeCard
@@ -734,6 +755,13 @@ export default function JourneyGame() {
               onClick={() => choose("ride")}
             />
           </div>
+          <button
+            type="button"
+            onClick={() => setShowSpecs(true)}
+            className="mr-2 mt-3 inline-flex items-center gap-2 rounded-full bg-cream px-4 py-2 text-sm font-bold"
+          >
+            <Gauge className="size-4" aria-hidden /> Bảng thông số phương tiện
+          </button>
           <button type="button" onClick={newHome} className="mt-3 inline-flex items-center gap-2 rounded-full bg-cream px-4 py-2 text-sm font-bold">
             <RotateCcw className="size-4" aria-hidden /> Chọn nhà khác
           </button>{" "}
@@ -984,10 +1012,13 @@ function ModeCard({
   text,
   opt,
   onClick,
+  spec,
 }: {
   icon: React.ReactNode;
   title: string;
   text: string;
+  /** Cách đi tự điều khiển: dòng thông số ngắn (vehicles.ts). */
+  spec?: SelfMode;
   /** Cách đi có hợp với nhà em không (chưa tính xong → tạm khoá). */
   opt?: { ok: boolean; reason?: string };
   onClick: () => void;
@@ -1003,6 +1034,7 @@ function ModeCard({
       <span className={`inline-flex size-10 items-center justify-center rounded-full sm:size-12 ${ok ? "bg-primary" : "bg-ink/10"} text-ink`}>{icon}</span>
       <span className="text-base font-extrabold sm:text-lg">{title}</span>
       <span className="text-xs sm:text-sm">{ok || !opt ? text : opt.reason}</span>
+      {spec && <span className="text-[11px] font-bold text-muted sm:text-xs">{specLine(spec)}</span>}
     </button>
   );
 }

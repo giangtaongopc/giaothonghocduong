@@ -6,6 +6,8 @@ import { pointInPolygon, toLocal, type Vec2 } from "@/game/logic/geometry";
 import { HEAVY, type HeavyId } from "@/game/logic/heavy";
 import type { VehicleType } from "@/game/traffic/types";
 import type { Vehicle } from "@/game/traffic/vehicle";
+import type { PersonId } from "@/game/vision/specs";
+import { visionTable } from "@/game/vision/visionData";
 
 export type MistakeCode =
   | "di-duoi-long-duong"
@@ -156,12 +158,19 @@ export function heavyOf(type: VehicleType): HeavyId | null {
   return HEAVY_OF[type] ?? null;
 }
 
-/** Điểm p có nằm trong vùng mù của xe lớn (thân liền) không. Gốc vùng mù = cản trước, như tư thế xe của mô phỏng. */
-export function inBlindZone(p: Vec2, v: Vehicle): boolean {
+/**
+ * Điểm p có nằm trong vùng mù của xe lớn không. Gốc vùng mù = cản trước, như tư thế xe của mô phỏng.
+ * Có loại người (person) + bảng vùng mù tính sẵn của xe đã tải (loadVisionTable): tra đúng ô của loại người đó – trẻ đi bộ
+ * thấp hơn nên vùng mù rộng hơn người đi xe đạp. Không thì dùng đa giác vùng mù chung (người đi xe đạp) của heavy.ts.
+ * Container (thân khớp nối): luôn dùng đa giác của đầu kéo.
+ */
+export function inBlindZone(p: Vec2, v: Vehicle, person?: PersonId | null): boolean {
   const id = HEAVY_OF[v.type];
   if (!id) return false;
   const pose = { x: v.pose.x, y: v.pose.y, theta: v.pose.h };
   const local = toLocal(p, pose);
+  const table = person && !HEAVY[id].articulated ? visionTable(id) : null;
+  if (table) return table.isBlind(person!, local.u, local.v);
   let found = false;
   let holed = false;
   for (const part of HEAVY[id].blindParts) {

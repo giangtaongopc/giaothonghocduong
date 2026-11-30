@@ -11,6 +11,7 @@ import type { Vehicle } from "@/game/traffic/vehicle";
 import { buildBusStops, type BusStop } from "./busstops";
 import { dist, projectPolyline } from "./geom";
 import { heavyOf, inBlindZone, MISTAKE_WEIGHT, type MistakeCode, type MistakeEvent } from "./mistakes";
+import { bodyPoints, personOf } from "./vehicles";
 import type { OsmData } from "./osm";
 import { PedSim } from "./peds";
 import { projectRoute, routePoint, type Route, type RouteMode } from "./route";
@@ -819,7 +820,7 @@ export class JourneyRun {
       if (along < -0.3 || along > 28) continue;
       const lat = -dx * fy + dy * fx;
       if (Math.abs(lat) > v.spec.width / 2 + o.r + 0.35) continue;
-      if (o.player && heavyOf(v.type) && inBlindZone(o, v)) continue;
+      if (o.player && heavyOf(v.type) && this.playerHidden(v)) continue;
       best = Math.min(best, Math.max(0, along - o.r));
     }
     return best;
@@ -951,7 +952,7 @@ export class JourneyRun {
     for (const v of this.sim.vehicles) {
       if (!heavyOf(v.type)) continue;
       if (Math.abs(v.pose.x - p.x) > 25 || Math.abs(v.pose.y - p.y) > 25) continue;
-      if (!inBlindZone(p, v)) continue;
+      if (!this.playerHidden(v)) continue;
       const turning = (v.lane.junction !== null && v.lane.turn !== "straight") || v.signal !== "none";
       if (!hit || (turning && !hit.danger)) hit = { vid: v.id, type: v.type, danger: turning, t: 0 };
       if (turning || onRoad) this.emit("vung-mu-xe-lon", v.id, v);
@@ -962,6 +963,14 @@ export class JourneyRun {
       if (hit.t >= BLIND_FAIL_S && !this.arrived) this.failed ??= { reason: "vung-mu", vehicleType: hit.type };
     }
     this.blind = this.arrived || this.failed?.reason === "va-cham" ? null : hit;
+  }
+
+  /** Tài xế xe lớn v không thấy em: tâm người, hoặc đầu / đuôi xe hai bánh, nằm trong vùng mù của đúng loại người em. */
+  playerHidden(v: Vehicle): boolean {
+    const p = this.player;
+    const person = personOf(p.mode);
+    for (const q of bodyPoints(p.mode, p)) if (inBlindZone(q, v, person)) return true;
+    return false;
   }
 
   private emit(code: MistakeCode, vehicle?: number, v?: Vehicle, law?: string[]): void {

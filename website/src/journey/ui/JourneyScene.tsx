@@ -12,6 +12,9 @@ import { angleDiff } from "@/game/logic/geometry";
 import { HEAVY } from "@/game/logic/heavy";
 import { SeatRig, type SeatPose } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
 import type { ViewLayout } from "@/game/levels/layout";
+import { STANDARD_SETUP, visionTable, zonesForFile } from "@/game/vision/visionData";
+import { MODE_SPECS, personOf } from "../vehicles";
+import type { ShellEntry, ShellMode } from "../shells";
 import { rampHeightAt, rampPolygon, type StreetKit } from "../kit/frontage";
 import { asphaltTexture, concreteTexture, pavingTexture } from "../kit/textures";
 import type { MapLayout, Tris } from "../layout";
@@ -52,12 +55,15 @@ interface Props {
   cab?: number | null;
   /** Xe lớn đang ngồi không còn trong cảnh (đã đi xa / bị gỡ). */
   onCabGone?: () => void;
+  /** Vỏ .glb của xe học sinh (models.json) – không có thì dùng xe đồ chơi. */
+  shells?: Partial<Record<ShellMode, ShellEntry>>;
 }
 
 /** Vùng mù xe lớn vẽ thường trực trên mặt đường: tối đa bấy nhiêu xe gần học sinh nhất, trong bán kính (m). */
 const ZONE_POOL = 4;
 const ZONE_RANGE = 50;
-const ZONE_PARTS = 6;
+/** Mỗi xe một lưới (gộp mọi mảnh vùng mù) → 1 lệnh vẽ / xe. */
+const ZONE_PARTS = 1;
 /** Toàn màn hình nhìn thấy (trò chơi không có bảng che) – khung gương cabin đặt ở mép dưới. */
 const FULL_VIEW: ViewLayout = { wide: true, visibleX: 1, visibleY: 1, offset: { x: 0, y: 0 } };
 
@@ -67,10 +73,8 @@ const LAND_TIME = 2.6;
 const LAND_DROP = 1.3;
 
 const CAM: Record<string, { eye: number; back: number; up: number; seat: [number, number] }> = {
-  walk: { eye: 1.45, back: 5.2, up: 2.6, seat: [0, 0] },
-  bike: { eye: 1.65, back: 6.5, up: 3.0, seat: [0, 0] },
-  ebike: { eye: 1.7, back: 6.5, up: 3.0, seat: [0, 0] },
-  moto: { eye: 1.65, back: 6.8, up: 3.0, seat: [0, 0] },
+  // tự đi: tầm mắt, camera góc nhìn 3 theo bảng thông số phương tiện (vehicles.ts)
+  ...Object.fromEntries(Object.values(MODE_SPECS).map((m) => [m.mode, { eye: m.eye, back: m.back, up: m.up, seat: [0, 0] as [number, number] }])),
   motorbike: { eye: 1.62, back: 6, up: 3, seat: [-0.66, 0.24] },
   car: { eye: 1.28, back: 8, up: 3.4, seat: [-0.6, 0.38] },
   bus: { eye: 2.35, back: 15, up: 6, seat: [0.5, 0.6] },
@@ -120,6 +124,7 @@ export const JourneyScene = memo(function JourneyScene({
   mode,
   cab = null,
   onCabGone,
+  shells,
 }: Props) {
   const slow = useRef({ acc: 0, frames: 0, bad: 0, fired: false });
   const { camera, gl, scene } = useThree();
@@ -185,22 +190,26 @@ export const JourneyScene = memo(function JourneyScene({
     land.current = { t: 0, on: run.time < 0.5 && !prefersReducedMotion() };
   }, [run]);
 
+  // vùng mù vẽ theo đúng loại người của cách đi (trẻ đi bộ / xe đạp / xe máy) khi bảng tính sẵn đã tải – khớp phép tra
+  // world.playerHidden; container (thân khớp nối) và lúc chưa tải bảng: đa giác chung của heavy.ts
+  const person = personOf(mode);
   const blindGeo = useMemo(() => {
     const out = new Map<string, THREE.ShapeGeometry[]>();
     for (const id of ["xe-tai", "xe-buyt", "container"] as const) {
-      out.set(
-        id,
-        HEAVY[id].blindParts
-          .filter((p) => p.body === "tractor" && !p.hole)
-          .map((p) => {
-            // đa giác cục bộ (u phải, v trước) → mặt phẳng x/y của Shape: x = u, y = v; xoay khi đặt theo xe
-            const g = new THREE.ShapeGeometry(new THREE.Shape(p.polygon.map((q) => new THREE.Vector2(q.u, q.v))));
-            return g;
-          }),
-      );
+      const table = person && !HEAVY[id].articulated ? visionTable(id) : null;
+      if (table) {
+        const loops = zonesForFile(table, person!, STANDARD_SETUP, 0.12).flatMap((z) => z.outer);
+        out.set(id, [new THREE.ShapeGeometry(loops.map((l) => new THREE.Shape(l.map((q) => new THREE.Vector2(q.u, q.v)))))]);
+        continue;
+      }
+      // đa giác cục bộ (u phải, v trước) → mặt phẳng x/y của Shape: x = u, y = v; xoay khi đặt theo xe – gộp mọi mảnh vào một lưới
+      const shapes = HEAVY[id].blindParts
+        .filter((p) => p.body === "tractor" && !p.hole)
+        .map((p) => new THREE.Shape(p.polygon.map((q) => new THREE.Vector2(q.u, q.v))));
+      out.set(id, [new THREE.ShapeGeometry(shapes)]);
     }
     return out;
-  }, []);
+  }, [person]);
   useEffect(() => () => blindGeo.forEach((list) => list.forEach((g) => g.dispose())), [blindGeo]);
   // mỗi xe trong bể một vật liệu (màu riêng: vàng = vùng mù, đỏ nhấp nháy = em đang ở trong)
   const zoneMats = useMemo(
@@ -523,6 +532,7 @@ export const JourneyScene = memo(function JourneyScene({
             helmet={mode === "ebike" || mode === "moto" ? (run.trip?.helmet ?? "ok") : "ok"}
             player={run.player}
             shadows={shadows}
+            shell={shells?.[mode === "ebike" ? "ebike" : mode === "moto" ? "moto" : "bike"]}
           />
         )}
       </group>
