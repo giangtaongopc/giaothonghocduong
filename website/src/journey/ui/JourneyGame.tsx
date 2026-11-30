@@ -15,6 +15,13 @@ import {
   FastForward,
   Footprints,
   Gauge,
+  ArrowUp,
+  CornerUpLeft,
+  CornerUpRight,
+  Flag,
+  MoveUpLeft,
+  MoveUpRight,
+  Undo2,
   Map as MapIcon,
   RotateCcw,
   School,
@@ -48,6 +55,7 @@ import { VehicleSpecs } from "./VehicleSpecs";
 import { loadVisionTable } from "@/game/vision/visionData";
 import { loadShells, type ShellEntry, type ShellMode } from "../shells";
 import { specLine, type SelfMode } from "../vehicles";
+import { maneuverText, nextManeuver, type Turn } from "../nav";
 import { fxActivityStart } from "@/fx/store";
 import { fxVibrate, playSound } from "@/fx/sound";
 
@@ -143,6 +151,8 @@ export default function JourneyGame() {
   const [view, setView] = useState<CameraView>("third");
   // đang ngồi ở ghế lái xe lớn (id xe) – xem tài xế thấy gì qua kính và gương
   const [cab, setCab] = useState<number | null>(null);
+  // cảnh 3D của cửa sổ bản đồ hiện tại đã biên dịch shader xong (trước đó hiện màn chờ)
+  const [readyKey, setReadyKey] = useState("");
   const leaveCab = useCallback(() => setCab(null), []);
   const blindWas = useRef<{ vid: number; danger: boolean } | null>(null);
   const [toast, setToast] = useState<MistakeEvent | null>(null);
@@ -464,9 +474,20 @@ export default function JourneyGame() {
             shells={shells}
             cab={phase === "play" ? cab : null}
             onCabGone={leaveCab}
+            onReady={() => setReadyKey(`${win.origin.x},${win.origin.y}`)}
           />
         </SafeCanvas>
       )}
+
+      {/* màn chờ: cảnh đang biên dịch shader (lần đầu vào / sau khi dựng đoạn bản đồ mới) */}
+      {run && win && phase === "play" && readyKey !== `${win.origin.x},${win.origin.y}` && !shifting && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#BFD7EA]">
+          <p className="rounded-2xl bg-white/90 px-4 py-3 font-bold shadow-md">Đang dựng đường phố quanh em…</p>
+        </div>
+      )}
+
+      {/* chỉ đường: hướng rẽ kế tiếp dọc tuyến (học sinh tự đi) */}
+      {phase === "play" && run?.trip && run.player.mode !== "ride" && !run.failed && <NavCard run={run} />}
 
       {/* thanh trên */}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
@@ -1002,6 +1023,35 @@ function Center({ children, wide = false }: { children: React.ReactNode; wide?: 
   return (
     <div className="absolute inset-0 flex justify-center overflow-y-auto bg-ink/30 p-4">
       <div className={`my-auto w-full ${wide ? "max-w-2xl" : "max-w-sm"} rounded-[28px] bg-white p-6 text-center shadow-xl`}>{children}</div>
+    </div>
+  );
+}
+
+const TURN_ICON: Record<Turn, typeof ArrowUp> = {
+  left: CornerUpLeft,
+  right: CornerUpRight,
+  "slight-left": MoveUpLeft,
+  "slight-right": MoveUpRight,
+  straight: ArrowUp,
+  uturn: Undo2,
+  arrive: Flag,
+};
+
+/** Khung chỉ đường góc trái: mũi tên + "Rẽ phải sau 80 m"; theo vạch xanh trên đường. */
+function NavCard({ run }: { run: JourneyRun }) {
+  const t = run.trip!;
+  const m = nextManeuver(t.route, t.progress);
+  const Icon = TURN_ICON[m.turn];
+  const leg = t.legs[t.leg];
+  return (
+    <div className="pointer-events-none absolute left-3 top-[4.5rem] flex max-w-[60%] items-center gap-3 rounded-2xl bg-info px-3 py-2 text-white shadow-lg md:top-16">
+      <Icon className="size-9 shrink-0" aria-hidden strokeWidth={2.6} />
+      <div className="leading-tight">
+        <p className="text-base font-extrabold md:text-lg">{maneuverText(m)}</p>
+        <p className="text-xs font-semibold opacity-90">
+          {t.kind === "bus" && leg?.stopName && t.leg === 0 ? `Ra trạm ${leg.stopName} · ` : ""}Theo vạch xanh trên đường
+        </p>
+      </div>
     </div>
   );
 }

@@ -256,6 +256,8 @@ export interface Trip {
   detours?: number;
   /** Quãng xa nhất đã tới trên chặng hiện tại (m). */
   reach?: number;
+  /** Nhà xuất phát (toạ độ so với trường): cửa + đường viền căn nhà – để vẽ biển "Nhà em". Nhà ngẫu nhiên, không phải nhà thật. */
+  home?: { door: Vec2; polygon: Vec2[] };
 }
 
 /** Quãng còn lại của cả hành trình (m). */
@@ -934,7 +936,9 @@ export class JourneyRun {
         }
       } else if (!xing) this.redFlag = -1;
     } else {
-      if (!onRoad && !xing && p.v > 0.5) {
+      // vừa ra khỏi nhà (15 giây đầu, trong 20 m quanh cửa): đang dắt / đi xe ra lòng đường, chưa tính lỗi đi trên vỉa hè
+      const leaving = this.time < 15 && dist(p, this.start) < 20;
+      if (!onRoad && !xing && p.v > 0.5 && !leaving) {
         this.sidewalkT += DT;
         if (this.sidewalkT > 2 && !this.walkFlag) {
           this.walkFlag = true;

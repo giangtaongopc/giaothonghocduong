@@ -26,6 +26,7 @@ import {
   type RouteMode,
 } from "./route";
 import { TileStore } from "./tiles";
+import { pickHomeDoor } from "./home";
 import {
   buildJourneyMap,
   JourneyRun,
@@ -406,12 +407,52 @@ export class JourneyWorld {
     const plan = await this.planTrip(choice, seed);
     if (!plan) throw new Error("Không tìm được nhà và đường tới trường");
     const { legs, carrier } = plan;
-    const route = legs[0].route;
+    let route = legs[0].route;
     const origin = routePoint(route, Math.min(AHEAD, route.length / 2));
     const win = await this.buildWindow({ x: origin.x, y: origin.y });
     const h0 = routePoint(route, 1).h;
     const mode = legs[0].mode;
-    const at = placePlayer(win.map, mode === "ride" ? "bike" : mode, { x: route.pts[0].x - origin.x, y: route.pts[0].y - origin.y }, h0);
+    let at = placePlayer(win.map, mode === "ride" ? "bike" : mode, { x: route.pts[0].x - origin.x, y: route.pts[0].y - origin.y }, h0);
+    // tự đi (đi bộ, xe đạp, xe đạp điện, xe máy, đi bộ ra trạm xe buýt): xuất phát ở cửa một căn nhà ở gần điểm nhà, quay mặt ra
+    // đường; tuyến nối thêm đoạn từ cửa nhà
+    let home: { door: { x: number; y: number }; polygon: { x: number; y: number }[] } | undefined;
+    if (mode !== "ride") {
+      const o = win.origin;
+      const m = win.map;
+      const door = pickHomeDoor(
+        {
+          buildings: m.data.buildings,
+          onRoad: (q) => m.where.roadAt(q) !== null,
+          blocked: (q) => m.colliders.inside(q) || m.water.at(q),
+        },
+        { x: route.pts[0].x - o.x, y: route.pts[0].y - o.y },
+        h0,
+      );
+      if (door) {
+        at = door.at;
+        const g = (q: { x: number; y: number }) => ({ x: q.x + o.x, y: q.y + o.y });
+        // nối cửa nhà vào chỗ gần nhất trên 150 m đầu tuyến (không quay về điểm đầu tuyến nằm phía sau)
+        const old = route;
+        const pr = projectRoute(old, g(door.at), 0, 0, 150);
+        route = makeRoute(
+          [g(door.at), routePoint(old, pr.s), ...old.pts.filter((_, i) => old.cum[i] > pr.s + 0.5)],
+          old.signals.filter((sg) => sg > pr.s).map((sg) => routePoint(old, sg)),
+        );
+        legs[0] = { ...legs[0], route };
+        // bước từ cửa ra mép vỉa hè trước nhà (dừng cách lòng đường ~1 m), quay theo hướng sẽ đi dọc phố – nhà ở phía sau
+        // bên cạnh, camera không bị tường nhà / nhà hàng xóm che
+        const join = { x: route.pts[1].x - o.x, y: route.pts[1].y - o.y };
+        const dl = Math.hypot(join.x - door.at.x, join.y - door.at.y);
+        let stand = { x: door.at.x, y: door.at.y };
+        for (let d = 0.5; d < dl; d += 0.5) {
+          const q = { x: door.at.x + ((join.x - door.at.x) * d) / dl, y: door.at.y + ((join.y - door.at.y) * d) / dl };
+          if (m.where.roadAt(q) || m.colliders.inside(q) || m.water.at(q)) break;
+          if (d >= 1) stand = { x: door.at.x + ((join.x - door.at.x) * (d - 0.5)) / dl, y: door.at.y + ((join.y - door.at.y) * (d - 0.5)) / dl };
+        }
+        at = { ...stand, h: routePoint(route, Math.min(route.length, route.cum[1] + 3)).h };
+        home = { door: g(door.door), polygon: door.polygon.map(g) };
+      }
+    }
     let minutes = legs.reduce((t, l) => t + l.route.length / legSpeed(l, carrier) / 60, 0);
     if (choice.kind === "bus") minutes += 5;
     const total = legs.reduce((t, l) => t + l.route.length, 0);
@@ -425,6 +466,7 @@ export class JourneyWorld {
       progress: 0,
       skipped: 0,
       total,
+      ...(home ? { home } : {}),
     };
     const run = new JourneyRun(win.map, {
       seed,

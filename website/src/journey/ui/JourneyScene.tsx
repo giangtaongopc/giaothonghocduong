@@ -31,6 +31,7 @@ import { SchoolGate } from "./SchoolGate";
 import { LandmarkLabels, StreetKitView } from "./StreetKitView";
 import { PodiumView } from "./PodiumView";
 import { BusStopsView } from "./BusStopsView";
+import { GuideRibbon, HomeMarker } from "./GuideView";
 
 export type CameraView = "third" | "first";
 
@@ -57,6 +58,8 @@ interface Props {
   onCabGone?: () => void;
   /** Vỏ .glb của xe học sinh (models.json) – không có thì dùng xe đồ chơi. */
   shells?: Partial<Record<ShellMode, ShellEntry>>;
+  /** Cảnh đã biên dịch xong shader và bắt đầu vẽ (trang ẩn màn chờ). */
+  onReady?: () => void;
 }
 
 /** Vùng mù xe lớn vẽ thường trực trên mặt đường: tối đa bấy nhiêu xe gần học sinh nhất, trong bán kính (m). */
@@ -125,9 +128,32 @@ export const JourneyScene = memo(function JourneyScene({
   cab = null,
   onCabGone,
   shells,
+  onReady,
 }: Props) {
   const slow = useRef({ acc: 0, frames: 0, bad: 0, fired: false });
   const { camera, gl, scene } = useThree();
+  // Biên dịch trước mọi shader của cảnh (song song, không chặn trình duyệt) rồi mới bắt đầu vẽ – tránh khung hình đầu đứng
+  // hình vài giây; trong lúc đó trang vẫn hiện màn chờ
+  const setFrameloop = useThree((st) => st.setFrameloop);
+  const readyRef = useRef(onReady);
+  readyRef.current = onReady;
+  useLayoutEffect(() => {
+    let alive = true;
+    setFrameloop("never");
+    const t0 = performance.now();
+    gl.compileAsync(scene, camera)
+      .catch(() => undefined)
+      .finally(() => {
+        if (!alive) return;
+        if (import.meta.env.DEV) console.info(`journey: biên dịch shader ${Math.round(performance.now() - t0)} ms`);
+        setFrameloop("always");
+        readyRef.current?.();
+      });
+    return () => {
+      alive = false;
+      setFrameloop("always");
+    };
+  }, [gl, scene, camera, setFrameloop]);
   // Bản dev: script đo hiệu năng đọc số lệnh vẽ / tam giác mỗi khung hình
   useEffect(() => {
     if (import.meta.env.DEV || import.meta.env.VITE_JOURNEY_DEBUG === "1") Object.assign(window, { __journeyGl: gl, __journeyScene: scene });
@@ -570,6 +596,8 @@ export const JourneyScene = memo(function JourneyScene({
         </>
       )}
 
+      <GuideRibbon run={run} kit={kit} />
+      <HomeMarker run={run} kit={kit} />
       {run.map.school && <SchoolGate polygon={run.map.school.polygon} gate={run.map.school.gate} name={run.map.school.name} shadows={shadows} />}
       {gate && (
         <mesh ref={ring} position={[gate.x, 0.2, -gate.y]} rotation={[-Math.PI / 2, 0, 0]}>

@@ -11,7 +11,7 @@ import { useSkinVersion } from "@/game/skins/store";
 import type { TrafficSim } from "@/game/traffic/sim";
 import type { Vehicle } from "@/game/traffic/vehicle";
 import { makeBlobMesh, setBlob } from "./blobShadow";
-import { buildToyTraffic, disposeToyTraffic, MOTO_VARIANTS, type ToyKey } from "../chars/toyTraffic";
+import { buildToyTraffic, MOTO_VARIANTS, type ToyKey } from "../chars/toyTraffic";
 
 /** Xe xa người chơi hơn mức này (m, theo từng trục) thì không vẽ. */
 const VIEW = 150;
@@ -44,8 +44,14 @@ interface Props {
   hide?: () => Vehicle | null;
 }
 
+/**
+ * Bộ mô hình xe đồ chơi dựng MỘT lần cho cả phiên (dựng tốn ~1 giây JavaScript: gộp đỉnh, gộp lưới) – mỗi lần dựng lại cảnh
+ * (vào màn, chuyển đoạn bản đồ) dùng lại, không dựng / giải phóng lại.
+ */
+let sharedModels: Record<ToyKey, ReturnType<typeof buildToyTraffic>[ToyKey]> | null = null;
+
 export function ToyTraffic({ sim, player, capacity = 60, shadows = false, hide }: Props) {
-  const models = useMemo(() => buildToyTraffic(), []);
+  const models = useMemo(() => (sharedModels ??= buildToyTraffic()), []);
   const keys = useMemo(() => Object.keys(models), [models]);
   const mats = useMemo(
     () => ({
@@ -62,11 +68,10 @@ export function ToyTraffic({ sim, player, capacity = 60, shadows = false, hide }
   useEffect(() => () => blobs.geometry.dispose(), [blobs]);
   useEffect(
     () => () => {
-      disposeToyTraffic(models);
       Object.values(mats).forEach((m) => m.dispose());
       lampGeo.dispose();
     },
-    [models, mats, lampGeo],
+    [mats, lampGeo],
   );
   const skinV = useSkinVersion();
   const palette = useMemo(() => {
