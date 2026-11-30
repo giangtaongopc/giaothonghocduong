@@ -10,6 +10,7 @@ import { bakedGroup, seatToy } from "../chars/toyTraffic";
 import { toyBicycle, toyCar, toyScooter, toyUnderbone, type ToyVehicle } from "../chars/toyVehicles";
 import type { ShellEntry } from "../shells";
 import { GlbShell } from "./GlbShell";
+import { pedalLegs } from "../chars/pedal";
 
 type Helmet = "ok" | "loose" | "none";
 const STUDENT_HELMET = "#F5C431";
@@ -76,7 +77,9 @@ export function PlayerBike({
     // nghiêng quanh trục dọc xe sát mặt đường
     const roll = new THREE.Group();
     roll.add(v.root);
-    return { v, steer, roll };
+    // bàn đạp hai bên (khối dẹt rộng ≥ 8 cm trong cụm giò đạp) – chân trái / phải bám theo bằng IK
+    const pedals = (v.crank?.children ?? []).filter((o) => (((o as THREE.Mesh).geometry as THREE.BoxGeometry | undefined)?.parameters?.width ?? 0) >= 0.08);
+    return { v, steer, roll, kid, pedals };
   }, [mode, helmet, shadows]);
   // vỏ .glb đã tải xong: ẩn thân xe đồ chơi (giữ học sinh); đang tải / lỗi: hiện lại xe đồ chơi
   const onShell = useCallback(
@@ -95,6 +98,11 @@ export function PlayerBike({
     rig.steer.rotation.y = player.steer;
     // đầu xe hướng −z: nghiêng trái (lean > 0) = quay dương quanh trục z
     rig.roll.rotation.z = player.lean;
+    // chân đạp theo bàn đạp (chars/pedal.ts) – bàn chân luôn đặt trên bàn đạp
+    if (rig.pedals.length === 2) {
+      rig.roll.updateMatrixWorld(true);
+      pedalLegs(rig.kid, rig.pedals);
+    }
   });
   return <primitive object={rig.roll}>{shell && <GlbShell entry={shell} length={rig.v.length} shadows={shadows} onReady={onShell} />}</primitive>;
 }

@@ -105,7 +105,7 @@ describe("vùng mù xe lớn", () => {
     expect(run.blind).toMatchObject({ vid: truck.id, danger: true });
     expect(run.failed).toBeNull();
     // cứ đứng bám hông xe đang rẽ quá BLIND_FAIL_S giây → thua lượt, học sinh dừng lại
-    for (let i = 0; i < 120 && !run.failed; i++) {
+    for (let i = 0; i < 300 && !run.failed; i++) {
       const hh = truck.pose.h;
       run.player.x = truck.pose.x + Math.sin(hh) * U - Math.cos(hh) * V;
       run.player.y = truck.pose.y - Math.cos(hh) * U - Math.sin(hh) * V;

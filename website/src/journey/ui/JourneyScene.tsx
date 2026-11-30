@@ -506,45 +506,48 @@ export const JourneyScene = memo(function JourneyScene({
         shadow-normalBias={0.04}
       />
       {/* nền */}
-      <mesh geometry={groundGeo} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
+      {/* Mặt đất vẽ theo THỨ TỰ như sơn từng lớp (renderOrder âm – trước mọi khối khác), các lớp phẳng không ghi chiều sâu:
+          nền → khu dân cư / công trình công cộng → cỏ, công viên, sân trường → nước → mặt nhựa → vạch kẻ. Không dựa vào chênh cao
+          vài cm hay polygonOffset (điện thoại có bộ đệm chiều sâu kém chính xác: lớp cỏ từng đè lên mặt đường). Vỉa hè (cao
+          16 cm) vẫn ghi chiều sâu như khối thường. */}
+      <mesh geometry={groundGeo} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow renderOrder={-10}>
         <meshStandardMaterial map={tex.ground} roughness={1} />
       </mesh>
-      {/* nền theo loại đất (lớp base Overture / OSM) – nằm dưới mặt đường; đẩy lớp sau lên trước bằng polygonOffset cho khỏi nhấp nháy */}
-      <mesh geometry={geo.residential} receiveShadow>
-        <meshStandardMaterial color="#E7DECC" roughness={1} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
+      <mesh geometry={geo.residential} receiveShadow renderOrder={-9}>
+        <meshStandardMaterial color="#E7DECC" roughness={1} depthWrite={false} />
       </mesh>
-      <mesh geometry={geo.civic} receiveShadow>
-        <meshStandardMaterial color="#E3DCD2" roughness={1} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
+      <mesh geometry={geo.civic} receiveShadow renderOrder={-9}>
+        <meshStandardMaterial color="#E3DCD2" roughness={1} depthWrite={false} />
       </mesh>
-      <mesh geometry={geo.green} receiveShadow>
-        <meshStandardMaterial color="#92C871" roughness={1} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
+      <mesh geometry={geo.green} receiveShadow renderOrder={-8}>
+        <meshStandardMaterial color="#92C871" roughness={1} depthWrite={false} />
       </mesh>
-      <mesh geometry={geo.water}>
-        <meshStandardMaterial color="#56BFD6" roughness={0.18} metalness={0.05} polygonOffset polygonOffsetFactor={-3} polygonOffsetUnits={-3} />
+      <mesh geometry={geo.park} renderOrder={-8}>
+        <meshStandardMaterial color="#8DBF6A" roughness={1} depthWrite={false} />
       </mesh>
-      <mesh geometry={geo.park}>
-        <meshStandardMaterial color="#8DBF6A" roughness={1} />
+      <mesh geometry={geo.yard} renderOrder={-8}>
+        <meshStandardMaterial color="#E8D7B0" roughness={1} depthWrite={false} />
       </mesh>
-      <mesh geometry={geo.yard}>
-        <meshStandardMaterial color="#E8D7B0" roughness={1} />
+      <mesh geometry={geo.water} renderOrder={-7}>
+        <meshStandardMaterial color="#56BFD6" roughness={0.18} metalness={0.05} depthWrite={false} />
+      </mesh>
+      <mesh geometry={geo.asphalt} receiveShadow renderOrder={-6}>
+        <meshStandardMaterial map={tex.asphalt} roughness={0.92} depthWrite={false} />
+      </mesh>
+      <mesh geometry={geo.white} receiveShadow renderOrder={-5}>
+        <meshStandardMaterial color="#EDEDE8" roughness={0.7} depthWrite={false} />
+      </mesh>
+      <mesh geometry={geo.yellow} receiveShadow renderOrder={-5}>
+        <meshStandardMaterial color="#E8BE3E" roughness={0.7} depthWrite={false} />
+      </mesh>
+      <mesh geometry={geo.zebra} receiveShadow renderOrder={-5}>
+        <meshStandardMaterial color="#F2F2EE" roughness={0.7} depthWrite={false} />
       </mesh>
       <mesh geometry={geo.sidewalk} receiveShadow>
         <meshStandardMaterial map={tex.paving} roughness={0.95} />
       </mesh>
       <mesh geometry={geo.footway} receiveShadow>
         <meshStandardMaterial map={tex.paving} roughness={0.95} />
-      </mesh>
-      <mesh geometry={geo.asphalt} receiveShadow>
-        <meshStandardMaterial map={tex.asphalt} roughness={0.92} />
-      </mesh>
-      <mesh geometry={geo.white} receiveShadow>
-        <meshStandardMaterial color="#EDEDE8" roughness={0.7} />
-      </mesh>
-      <mesh geometry={geo.yellow} receiveShadow>
-        <meshStandardMaterial color="#E8BE3E" roughness={0.7} />
-      </mesh>
-      <mesh geometry={geo.zebra} receiveShadow>
-        <meshStandardMaterial color="#F2F2EE" roughness={0.7} />
       </mesh>
       <StreetKitView kit={kit} layout={layout} rn={run.map.rn} shadows={false} low={low} onBuilt={onKitBuilt} />
       <LandmarkLabels kit={kit} player={run.player} />

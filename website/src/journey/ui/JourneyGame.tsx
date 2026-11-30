@@ -164,7 +164,8 @@ export default function JourneyGame() {
   const [prep, setPrep] = useState<TripKind | null>(null);
   const [alighting, setAlighting] = useState(false);
   // Đồ họa nhẹ: tự bật khi FPS thấp kéo dài (bóng đổ tắt, tầm vẽ ngắn)
-  const [low, setLow] = useState(false);
+  // điện thoại / máy bảng: bật sẵn đồ họa nhẹ (tầm vẽ ngắn, sương gần) – đỡ giật ngay từ đầu, không đợi FPS tụt mới hạ
+  const [low, setLow] = useState(() => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches);
   const goLow = useCallback(() => setLow(true), []);
   const [, setTick] = useState(0);
   const input = useRef<PlayerInput>({ fwd: 0, turn: 0 });

@@ -28,10 +28,12 @@ export const NET_RADIUS = 330;
 /** Khoảng cách nhà (điểm xuất phát) tới cổng trường trong bản thử GĐ1 (m). */
 export const START_RANGE: [number, number] = [170, 320];
 export const ARRIVE_RADIUS = 8;
-const SLOW_SECONDS = 1.3;
-const SLOW_SCALE = 0.25;
+const SLOW_SECONDS = 0.6;
+const SLOW_SCALE = 0.6;
 /** Ở liên tục trong vùng mù của xe lớn đang rẽ / bật xi nhan quá số giây này → thua (xe lớn cán qua chỗ em đứng). */
-export const BLIND_FAIL_S = 1.5;
+export const BLIND_FAIL_S = 2.5;
+/** Mấy giây đầu của lượt chỉ cảnh báo vùng mù, chưa tính thua (em vừa xuất phát, chưa kịp phản ứng). */
+export const BLIND_GRACE_S = 10;
 
 /** Xe lớn mà em đang ở trong vùng mù (gần nhất, ưu tiên xe đang rẽ). */
 export interface BlindHit {
@@ -964,7 +966,7 @@ export class JourneyRun {
     if (hit) {
       this.blindTotal += DT;
       if (hit.danger) hit.t = prev && prev.danger && prev.vid === hit.vid ? prev.t + DT : DT;
-      if (hit.t >= BLIND_FAIL_S && !this.arrived) this.failed ??= { reason: "vung-mu", vehicleType: hit.type };
+      if (hit.t >= BLIND_FAIL_S && !this.arrived && this.time > BLIND_GRACE_S) this.failed ??= { reason: "vung-mu", vehicleType: hit.type };
     }
     this.blind = this.arrived || this.failed?.reason === "va-cham" ? null : hit;
   }
