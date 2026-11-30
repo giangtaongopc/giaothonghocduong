@@ -269,6 +269,25 @@ function area(poly: readonly Vec2[]): number {
   return s / 2;
 }
 
+/** Lưới tìm đường gần (m): cạnh ô, và khoảng tìm tối đa tính từ mép đường (nơi dùng chỉ cần ≤ 16 m). */
+const NEAR_CELL = 24;
+const NEAR_MAX = 20;
+
+/** Khung bao [x0, y0, x1, y1] của các điểm, nới thêm m mét. */
+function bbox(pts: readonly Vec2[], m: number): number[] {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const p of pts) {
+    x0 = Math.min(x0, p.x);
+    y0 = Math.min(y0, p.y);
+    x1 = Math.max(x1, p.x);
+    y1 = Math.max(y1, p.y);
+  }
+  return [x0 - m, y0 - m, x1 + m, y1 + m];
+}
+
 export interface KitOptions {
   seed?: number;
   /** Mặc định "underground" (bản đồ thành phố trung tâm – OSM không có cột / đường dây điện nổi quanh trường). */
@@ -298,26 +317,60 @@ export function buildStreetKit(data: OsmData, rn: RoadNet, opts: KitOptions = {}
     ...rn.edges.map((e) => ({ pts: e.pts, half: Math.max(e.left, e.right), main: true })),
     ...rn.alleys.map((a) => ({ pts: a.pts, half: a.width / 2, main: false })),
   ];
-  /** Cạnh đường gần nhất với điểm p: khoảng cách tới MÉP đường và hướng từ p tới tim đường. */
+  // Lưới ô NEAR_CELL m chứa từng đoạn thẳng của tim đường: mỗi lần hỏi chỉ xét các đoạn ở gần (trước đây xét mọi con
+  // đường cho mỗi cạnh nhà → khu nhiều nhà dựng mất gần 1 giây, khựng khi đổi đoạn bản đồ).
+  const segGrid = new Map<string, number[]>();
+  const segs: { ax: number; ay: number; bx: number; by: number; half: number; main: boolean }[] = [];
+  const cellOf = (x: number, y: number) => `${Math.floor(x / NEAR_CELL)},${Math.floor(y / NEAR_CELL)}`;
+  for (const r of roads)
+    for (let i = 1; i < r.pts.length; i++) {
+      const a = r.pts[i - 1];
+      const b = r.pts[i];
+      const k = segs.push({ ax: a.x, ay: a.y, bx: b.x, by: b.y, half: r.half, main: r.main }) - 1;
+      const m = r.half + NEAR_MAX;
+      for (let cx = Math.floor((Math.min(a.x, b.x) - m) / NEAR_CELL); cx <= Math.floor((Math.max(a.x, b.x) + m) / NEAR_CELL); cx++)
+        for (let cy = Math.floor((Math.min(a.y, b.y) - m) / NEAR_CELL); cy <= Math.floor((Math.max(a.y, b.y) + m) / NEAR_CELL); cy++) {
+          const key = `${cx},${cy}`;
+          const list = segGrid.get(key);
+          if (list) list.push(k);
+          else segGrid.set(key, [k]);
+        }
+    }
+  /**
+   * Cạnh đường gần nhất với điểm p: khoảng cách tới MÉP đường và hướng từ p tới tim đường. Chỉ tìm trong NEAR_MAX m quanh
+   * mép đường (nơi dùng chỉ cần ≤ 16 m) – xa hơn trả d = Infinity.
+   */
   const nearRoad = (p: Vec2) => {
     let best = { d: Infinity, dir: 0, main: false };
-    for (const r of roads) {
-      const pr = projectPolyline(r.pts, p);
-      const d = pr.d - r.half;
-      if (d < best.d) {
-        const q = pointAt(r.pts, pr.s).p;
-        best = { d, dir: Math.atan2(q.y - p.y, q.x - p.x), main: r.main };
-      }
+    for (const k of segGrid.get(cellOf(p.x, p.y)) ?? []) {
+      const s = segs[k];
+      const dx = s.bx - s.ax;
+      const dy = s.by - s.ay;
+      const L2 = dx * dx + dy * dy;
+      const t = L2 < 1e-12 ? 0 : Math.max(0, Math.min(1, ((p.x - s.ax) * dx + (p.y - s.ay) * dy) / L2));
+      const qx = s.ax + dx * t;
+      const qy = s.ay + dy * t;
+      const d = Math.hypot(p.x - qx, p.y - qy) - s.half;
+      if (d < best.d) best = { d, dir: Math.atan2(qy - p.y, qx - p.x), main: s.main };
     }
     return best;
   };
 
-  /** Điểm nằm trong lòng đường xe chạy (cạnh đường hoặc mặt nút giao). */
+  /** Điểm nằm trong lòng đường xe chạy (cạnh đường hoặc mặt nút giao). Lọc nhanh theo khung bao trước. */
+  const jBox = rn.junctions.map((j) => bbox(j.polygon, 0.5));
+  const eBox = rn.edges.map((e) => bbox(e.pts, Math.max(e.left, e.right) + 0.5));
+  const eLen = rn.edges.map((e) => polylineLength(e.pts));
+  const inBox = (p: Vec2, b: number[]) => p.x >= b[0] && p.x <= b[2] && p.y >= b[1] && p.y <= b[3];
   const onRoadway = (p: Vec2) => {
-    for (const j of rn.junctions) if (j.polygon.length >= 3 && insidePolygon(p, j.polygon)) return true;
-    for (const e of rn.edges) {
+    for (let i = 0; i < rn.junctions.length; i++) {
+      const j = rn.junctions[i];
+      if (j.polygon.length >= 3 && inBox(p, jBox[i]) && insidePolygon(p, j.polygon)) return true;
+    }
+    for (let i = 0; i < rn.edges.length; i++) {
+      if (!inBox(p, eBox[i])) continue;
+      const e = rn.edges[i];
       const pr = projectPolyline(e.pts, p);
-      if (pr.s > 0.01 && pr.s < polylineLength(e.pts) - 0.01 && pr.side >= -e.left - 0.2 && pr.side <= e.right + 0.2) return true;
+      if (pr.s > 0.01 && pr.s < eLen[i] - 0.01 && pr.side >= -e.left - 0.2 && pr.side <= e.right + 0.2) return true;
     }
     return false;
   };

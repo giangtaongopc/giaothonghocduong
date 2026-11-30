@@ -36,7 +36,11 @@ describe("Bản đồ 10 km chia ô", () => {
     const ids = (a: { id: number }[]) => a.map((x) => x.id).sort((x, y) => x - y);
     expect(ids(w.roads)).toEqual(ids(core.roads));
     // nhà OSM giữ nguyên; nhà Overture ghép thêm (overture_merge.py) mang id âm
-    expect(ids(w.buildings.filter((b) => b.id > 0))).toEqual(ids(core.buildings));
+    // road_clearance.py bỏ nhà OSM nằm hẳn trên đường game vẽ (vd. công trình trên cao) → chỉ còn tập con, giữ phần lớn
+    const coreIds = new Set(core.buildings.map((b) => b.id));
+    const osm = w.buildings.filter((b) => b.id > 0);
+    expect(osm.every((b) => coreIds.has(b.id))).toBe(true);
+    expect(osm.length).toBeGreaterThan(core.buildings.length * 0.85);
     expect(w.buildings.filter((b) => b.id < 0).length).toBeGreaterThan(50);
     expect(ids(w.nodes)).toEqual(ids(core.nodes));
     // toạ độ giải mã sai lệch không quá 0,1 m
@@ -124,4 +128,18 @@ describe("Bản đồ 10 km chia ô", () => {
       expect(r.mistakes).toBe(run.mistakes);
     }
   }, 180000);
+});
+
+describe("Nhà không đè lên lòng đường (road_clearance.py)", () => {
+  it("cửa sổ quanh trường: không nhà nào có tâm nằm trong lòng đường game vẽ", () => {
+    const d = load(0, 0, 420);
+    const m = buildJourneyMap(d);
+    let bad = 0;
+    for (const b of d.buildings) {
+      if (b.pts.length < 3) continue;
+      const c = { x: b.pts.reduce((s, p) => s + p[0], 0) / b.pts.length, y: b.pts.reduce((s, p) => s + p[1], 0) / b.pts.length };
+      if (Math.hypot(c.x, c.y) < 300 && m.where.roadAt(c)) bad++;
+    }
+    expect(bad).toBe(0);
+  });
 });
