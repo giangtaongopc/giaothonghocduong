@@ -106,6 +106,23 @@ export interface BakedToy {
   hipSit: number;
 }
 
+/**
+ * Nướng trước các vai lúc trình duyệt rảnh (mỗi lần một vai, nhường luồng giữa các vai) – vd. khi học sinh đang xem màn mở
+ * đầu – để lúc vào màn chơi không phải nướng ~25 vai liền một lúc.
+ */
+export function prebakeLooks(looks: readonly ToyLook[], detail: Detail = "low"): Promise<void> {
+  const idle = (cb: () => void) => (typeof requestIdleCallback === "function" ? requestIdleCallback(cb, { timeout: 500 }) : setTimeout(cb, 16));
+  return new Promise((resolve) => {
+    let i = 0;
+    const step = () => {
+      if (i >= looks.length) return resolve();
+      bake(looks[i++], detail);
+      idle(step);
+    };
+    idle(step);
+  });
+}
+
 export function bakedToy(look: ToyLook, detail: Detail = "low"): BakedToy {
   const b = bake(look, detail);
   const bones = b.rest.map((p) => {
@@ -119,6 +136,10 @@ export function bakedToy(look: ToyLook, detail: Detail = "low"): BakedToy {
   mesh.bind(new THREE.Skeleton(bones));
   mesh.castShadow = true;
   mesh.frustumCulled = false;
+  // khối cầu bao đặt sẵn (người cao ≤ 2 m): không để three.js tự tính – với lưới có xương nó duyệt từng đỉnh qua từng xương,
+  // ~100 người mất cả giây ở lần vẽ đầu
+  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.3);
+  mesh.boundingBox = new THREE.Box3(new THREE.Vector3(-0.8, 0, -0.8), new THREE.Vector3(0.8, 2.1, 0.8));
   // nhân vật dựng hướng +z → quay nửa vòng cho khớp quy ước −z của game
   mesh.rotation.y = Math.PI;
   const root = new THREE.Group();

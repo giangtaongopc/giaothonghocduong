@@ -4,7 +4,6 @@
 
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { createModel } from "@/game/drive/vehicleModels";
 import { makeToy, type Detail, type Toy, type ToyLook } from "./toy";
 import { PED_LOOKS } from "./looks";
 import { toyBus, toyCar, toyScooter, toyTruck, toyUnderbone, withLod, type ToyVehicle } from "./toyVehicles";
@@ -145,8 +144,12 @@ export function bakedGroup(v: ToyVehicle, shadows: boolean): THREE.Group {
   return g;
 }
 
-/** Dựng cả bộ mô hình dòng xe (một lần mỗi cảnh). Màu sơn để trắng – màu từng xe nhân vào khi vẽ. */
-export function buildToyTraffic(): Record<ToyKey, ToyPair> {
+/**
+ * Phần xe kiểu đồ chơi (xe máy + người, ô tô, xe buýt, xe tải) – chỉ dùng three.js thuần, không đụng DOM / kho dữ liệu nên
+ * chạy được trong Web Worker (chars/toyWorker.ts). Đây là phần nặng (gộp lưới, gộp đỉnh – vài giây trên điện thoại). Cả bộ
+ * (kèm container / rơ-moóc của web): chars/toyLibrary.ts.
+ */
+export function buildToyOnly(): Record<ToyKey, ToyPair> {
   return withLod(0, buildAll);
 }
 
@@ -174,11 +177,6 @@ function buildAll(): Record<ToyKey, ToyPair> {
     const v = toyTruck(W);
     seatToy(v, DRIVERS[2], 0, "tiny");
     out.truck = flattenVehicle(v);
-  }
-  // xe lớn (container / xe tải lớn đang chọn) giữ mô hình chuẩn của web – kích thước gắn với vùng mù
-  for (const k of ["container", "trailer"] as const) {
-    const p = createModel(k);
-    out[k] = { paint: p.paint, fixed: p.fixed, glass: null };
   }
   return out;
 }

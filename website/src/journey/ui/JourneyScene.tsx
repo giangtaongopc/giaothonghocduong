@@ -1,7 +1,7 @@
 // Cảnh 3D "Hành trình đến trường": bản đồ từ OSM, dòng xe kiểu đồ chơi (ToyTraffic), đèn tín hiệu (SignalsView), người đi bộ,
 // học sinh (đi bộ / xe đạp / xe đạp điện / ngồi trên xe máy, ô tô, xe buýt), camera góc nhìn thứ ba / thứ nhất. Cảnh tự tiến mô phỏng mỗi khung hình (useFrame).
 
-import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
@@ -32,6 +32,7 @@ import { LandmarkLabels, StreetKitView } from "./StreetKitView";
 import { PodiumView } from "./PodiumView";
 import { BusStopsView } from "./BusStopsView";
 import { GuideRibbon, HomeMarker } from "./GuideView";
+import { createWarmup, type Warmup } from "./warmup";
 
 export type CameraView = "third" | "first";
 
@@ -132,28 +133,41 @@ export const JourneyScene = memo(function JourneyScene({
 }: Props) {
   const slow = useRef({ acc: 0, frames: 0, bad: 0, fired: false });
   const { camera, gl, scene } = useThree();
-  // Biên dịch trước mọi shader của cảnh (song song, không chặn trình duyệt) rồi mới bắt đầu vẽ – tránh khung hình đầu đứng
-  // hình vài giây; trong lúc đó trang vẫn hiện màn chờ
-  const setFrameloop = useThree((st) => st.setFrameloop);
+  // Khởi động không đứng hình (cảnh ẩn, trang hiện màn chờ – onReady): (1) dựng dần bộ đồ họa phố (StreetKitView, nhiều
+  // khung hình); (2) vẽ nháp dần từng nhóm khối vào ảnh ẩn (warmup.ts) – shader được biên dịch, hình được tải lên GPU từng ít
+  // một; (3) xong mới hiện cảnh, cho mô phỏng chạy và camera sà xuống.
   const readyRef = useRef(onReady);
   readyRef.current = onReady;
+  const sceneReady = useRef(false);
+  const alive = useRef(true);
   useLayoutEffect(() => {
-    let alive = true;
-    setFrameloop("never");
-    const t0 = performance.now();
-    gl.compileAsync(scene, camera)
-      .catch(() => undefined)
-      .finally(() => {
-        if (!alive) return;
-        if (import.meta.env.DEV) console.info(`journey: biên dịch shader ${Math.round(performance.now() - t0)} ms`);
-        setFrameloop("always");
-        readyRef.current?.();
-      });
+    alive.current = true;
+    sceneReady.current = false;
+    scene.visible = false;
     return () => {
-      alive = false;
-      setFrameloop("always");
+      alive.current = false;
+      scene.visible = true;
     };
-  }, [gl, scene, camera, setFrameloop]);
+  }, [scene]);
+  const warm = useRef<{ w: Warmup; t0: number } | null>(null);
+  const onKitBuilt = useCallback(() => {
+    warm.current = { w: createWarmup(scene), t0: performance.now() };
+  }, [scene]);
+  useEffect(() => () => warm.current?.w.dispose(), []);
+  useFrame(() => {
+    const q = warm.current;
+    if (!q || sceneReady.current) return;
+    // cảnh đang ẩn: bật tạm để vẽ nháp (đèn, sương mù, môi trường của cảnh), rồi ẩn lại
+    scene.visible = true;
+    const finished = q.w.step(gl, scene, camera);
+    if (!finished || !alive.current) {
+      scene.visible = false;
+      return;
+    }
+    if (import.meta.env.DEV) console.info(`journey: vẽ nháp ${q.w.total} khối trong ${Math.round(performance.now() - q.t0)} ms`);
+    sceneReady.current = true;
+    readyRef.current?.();
+  });
   // Bản dev: script đo hiệu năng đọc số lệnh vẽ / tam giác mỗi khung hình
   useEffect(() => {
     if (import.meta.env.DEV || import.meta.env.VITE_JOURNEY_DEBUG === "1") Object.assign(window, { __journeyGl: gl, __journeyScene: scene });
@@ -272,7 +286,7 @@ export const JourneyScene = memo(function JourneyScene({
         }
       }
     }
-    if (!paused) run.advance(dt, input.current);
+    if (!paused && sceneReady.current) run.advance(dt, input.current);
     // ngồi trên xe: lấy tư thế xe đã nội suy (khớp với hình xe của ToyTraffic) thay cho vị trí theo bước mô phỏng
     const cv = run.player.mode === "ride" ? run.carrierVehicle() : null;
     const cam = CAM[cv ? cv.type : run.player.mode] ?? CAM.walk;
@@ -425,7 +439,7 @@ export const JourneyScene = memo(function JourneyScene({
     camPos.current.lerp(wantPos, k);
     camLook.current.lerp(wantLook, k);
     if (land.current.on) {
-      land.current.t += dt;
+      if (sceneReady.current) land.current.t += dt;
       const lt = land.current.t;
       if (lt >= LAND_TIME) land.current.on = false;
       else {
@@ -532,7 +546,7 @@ export const JourneyScene = memo(function JourneyScene({
       <mesh geometry={geo.zebra} receiveShadow>
         <meshStandardMaterial color="#F2F2EE" roughness={0.7} />
       </mesh>
-      <StreetKitView kit={kit} layout={layout} rn={run.map.rn} shadows={false} low={low} />
+      <StreetKitView kit={kit} layout={layout} rn={run.map.rn} shadows={false} low={low} onBuilt={onKitBuilt} />
       <LandmarkLabels kit={kit} player={run.player} />
       <PodiumView kit={kit} shadows={false} />
       <BusStopsView stops={run.map.busStops} player={run.player} shadows={false} />

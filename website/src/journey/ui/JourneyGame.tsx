@@ -53,6 +53,9 @@ import { LoadingScreen } from "./LoadingScreen";
 import { JourneyCredits } from "./JourneyCredits";
 import { VehicleSpecs } from "./VehicleSpecs";
 import { loadVisionTable } from "@/game/vision/visionData";
+import { preloadToyTraffic } from "../chars/toyLibrary";
+import { prebakeLooks } from "../chars/bake";
+import { PED_LOOKS } from "../chars/looks";
 import { loadShells, type ShellEntry, type ShellMode } from "../shells";
 import { specLine, type SelfMode } from "../vehicles";
 import { maneuverText, nextManeuver, type Turn } from "../nav";
@@ -172,6 +175,8 @@ export default function JourneyGame() {
   useEffect(() => {
     let alive = true;
     setBootProgress(0.05);
+    // bộ mô hình xe đồ chơi dựng trong Web Worker song song với tải bản đồ (luồng chính không đứng hình)
+    void preloadToyTraffic().catch(() => undefined);
     JourneyWorld.open("/journey/tdn")
       .then(async ({ world, first }) => {
         if (!alive) return;
@@ -191,6 +196,8 @@ export default function JourneyGame() {
         home.current = first;
         setWin(first);
         setBootProgress(1);
+        // người đi bộ kiểu đồ chơi: nướng trước từng vai lúc rảnh (trong màn vệ tinh / chọn cách đi)
+        void prebakeLooks(PED_LOOKS, "low");
         // chờ thêm 300 ms rồi mới hiện nút (trình duyệt kịp xử lý xong dữ liệu)
         setTimeout(() => alive && setBootReady(true), 300);
       })
@@ -215,9 +222,9 @@ export default function JourneyGame() {
       setPhase("loading");
       // nhường một khung hình để màn "Đang chuẩn bị" kịp hiện (dựng xe chạy sẵn mất ~1 s)
       setTimeout(() => {
-        world
-          .startRun({ ...choice, home: choice.home ?? startHome?.node }, newSeed())
-          .then(({ run: r, win: w }) => {
+        // chờ bộ mô hình xe (Worker) xong – thường đã xong từ lúc xem màn vệ tinh
+        Promise.all([world.startRun({ ...choice, home: choice.home ?? startHome?.node }, newSeed()), preloadToyTraffic()])
+          .then(([{ run: r, win: w }]) => {
             attach(r);
             setIntro(introText(r, choice));
             input.current = { fwd: 0, turn: 0 };

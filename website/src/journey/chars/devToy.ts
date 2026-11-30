@@ -3,7 +3,8 @@
 import * as THREE from "three";
 import { makeToy, type ToyLook } from "./toy";
 import { toyScooter, toyBicycle } from "./toyVehicles";
-import { buildToyTraffic, seatToy } from "./toyTraffic";
+import { seatToy } from "./toyTraffic";
+import { buildToyTraffic } from "./toyLibrary";
 import { bakedToy } from "./bake";
 import { PED_LOOKS } from "./looks";
 

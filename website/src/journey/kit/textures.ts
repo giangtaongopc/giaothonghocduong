@@ -103,8 +103,23 @@ export function windowWallTexture(): THREE.CanvasTexture {
   return tex(c);
 }
 
+/**
+ * Ảnh chữ (biển hiệu, băng rôn) vẽ một lần cho cả phiên rồi dùng lại – đo / vẽ chữ trên canvas tốn thời gian mỗi lần dựng cảnh.
+ * Bên gọi vẫn dispose() khi rời cảnh: chỉ giải phóng bộ nhớ GPU, ảnh canvas giữ nguyên, lần sau three.js tự tải lại.
+ */
+const textCache = new Map<string, THREE.CanvasTexture>();
+function cached(key: string, make: () => THREE.CanvasTexture): THREE.CanvasTexture {
+  let t = textCache.get(key);
+  if (!t) textCache.set(key, (t = make()));
+  return t;
+}
+
 /** Biển hiệu cửa hàng: nền màu, chữ đậm. */
 export function signTexture(text: string, bg: string, fg = "#FFFFFF"): THREE.CanvasTexture {
+  return cached(`s|${text}|${bg}|${fg}`, () => drawSign(text, bg, fg));
+}
+
+function drawSign(text: string, bg: string, fg: string): THREE.CanvasTexture {
   const [c, g] = canvas(512, 96);
   g.fillStyle = bg;
   g.fillRect(0, 0, 512, 96);
@@ -126,6 +141,10 @@ export function signTexture(text: string, bg: string, fg = "#FFFFFF"): THREE.Can
 
 /** Băng rôn đỏ chữ vàng. */
 export function bannerTexture(text: string): THREE.CanvasTexture {
+  return cached(`b|${text}`, () => drawBanner(text));
+}
+
+function drawBanner(text: string): THREE.CanvasTexture {
   const [c, g] = canvas(1024, 96);
   g.fillStyle = "#C8102E";
   g.fillRect(0, 0, 1024, 96);
@@ -266,6 +285,10 @@ export function stripeTexture(a: string, b: string): THREE.CanvasTexture {
 
 /** Biển trạm xe buýt (MINH HỌA – chưa theo mẫu QCVN 41:2024): nền xanh, hình xe buýt, chữ "TRẠM XE BUÝT" + tên trạm theo OSM. */
 export function busStopSignTexture(name: string): THREE.CanvasTexture {
+  return cached(`bus|${name}`, () => drawBusStopSign(name));
+}
+
+function drawBusStopSign(name: string): THREE.CanvasTexture {
   const [c, g] = canvas(512, 256);
   g.fillStyle = "#1F5FAD";
   g.fillRect(0, 0, 512, 256);

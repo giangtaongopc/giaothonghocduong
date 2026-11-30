@@ -11,7 +11,8 @@ import { useSkinVersion } from "@/game/skins/store";
 import type { TrafficSim } from "@/game/traffic/sim";
 import type { Vehicle } from "@/game/traffic/vehicle";
 import { makeBlobMesh, setBlob } from "./blobShadow";
-import { buildToyTraffic, MOTO_VARIANTS, type ToyKey } from "../chars/toyTraffic";
+import { MOTO_VARIANTS, type ToyKey } from "../chars/toyTraffic";
+import { toyTrafficNow } from "../chars/toyLibrary";
 
 /** Xe xa người chơi hơn mức này (m, theo từng trục) thì không vẽ. */
 const VIEW = 150;
@@ -44,14 +45,10 @@ interface Props {
   hide?: () => Vehicle | null;
 }
 
-/**
- * Bộ mô hình xe đồ chơi dựng MỘT lần cho cả phiên (dựng tốn ~1 giây JavaScript: gộp đỉnh, gộp lưới) – mỗi lần dựng lại cảnh
- * (vào màn, chuyển đoạn bản đồ) dùng lại, không dựng / giải phóng lại.
- */
-let sharedModels: Record<ToyKey, ReturnType<typeof buildToyTraffic>[ToyKey]> | null = null;
-
 export function ToyTraffic({ sim, player, capacity = 60, shadows = false, hide }: Props) {
-  const models = useMemo(() => (sharedModels ??= buildToyTraffic()), []);
+  // bộ mô hình dựng MỘT lần cho cả phiên, trong Web Worker từ lúc màn tải (chars/toyLibrary.ts) – không dựng / giải phóng lại
+  // mỗi lần vào màn, chuyển đoạn bản đồ
+  const models = useMemo(() => toyTrafficNow(), []);
   const keys = useMemo(() => Object.keys(models), [models]);
   const mats = useMemo(
     () => ({
