@@ -20,10 +20,14 @@ function StudentAvatar({ actor, input, shirt, hair, helmet, option }: { actor: M
   const armR = useRef<THREE.Group>(null);
   const legL = useRef<THREE.Group>(null);
   const legR = useRef<THREE.Group>(null);
+  const baseHeight = option === "walk" ? 0.29 : 0.795;
   useFrame(({ clock }, dt) => {
     stepActor(actor.current, input.current, dt, movementSpeed(option));
     const t = clock.getElapsedTime();
-    if (root.current) { root.current.position.set(actor.current.x, 0.95 + Math.sin(t * 1.7) * 0.035, actor.current.z); root.current.rotation.y = actor.current.heading; }
+    if (root.current) {
+      root.current.position.set(actor.current.x, baseHeight, actor.current.z);
+      root.current.rotation.y = actor.current.heading;
+    }
     const gait = Math.sin(t * (3 + Math.abs(actor.current.speed) * 5)) * Math.min(0.65, Math.abs(actor.current.speed) * 0.35);
     if (armL.current) armL.current.rotation.x = gait;
     if (armR.current) armR.current.rotation.x = -gait;
@@ -31,9 +35,24 @@ function StudentAvatar({ actor, input, shirt, hair, helmet, option }: { actor: M
     if (legR.current) legR.current.rotation.x = gait;
   });
   return (
-    <group ref={root} position={[0, 0.95, 0]}>
+    <group ref={root} position={[actor.current.x, baseHeight, actor.current.z]}>
       <mesh castShadow position={[0, 0.94, 0]}><sphereGeometry args={[0.31, 28, 20]} /><meshStandardMaterial color="#F2B792" roughness={0.72} /></mesh>
-      <mesh castShadow position={[0, 1.2, -0.02]}><sphereGeometry args={[0.33, 28, 12, 0, Math.PI * 2, 0, 0.72]} /><meshStandardMaterial color={hair} roughness={0.8} /></mesh>
+      <mesh castShadow position={[0, 0.94, 0]} rotation-x={-0.26}>
+        <sphereGeometry args={[0.334, 32, 20, 0, Math.PI * 2, 0, 1.48]} />
+        <meshStandardMaterial color={hair} roughness={0.8} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          <mesh position={[side * 0.295, 0.91, 0.035]} scale={[0.62, 1, 0.82]}>
+            <sphereGeometry args={[0.075, 16, 12]} />
+            <meshStandardMaterial color="#EBA984" />
+          </mesh>
+          <mesh castShadow position={[side * 0.135, 0.49, 0.19]} rotation-z={side * 0.12}>
+            <capsuleGeometry args={[0.025, 0.31, 4, 8]} />
+            <meshStandardMaterial color="#6F3040" />
+          </mesh>
+        </group>
+      ))}
       {[-0.105, 0.105].map((x) => <mesh key={x} position={[x, 0.98, 0.285]}><sphereGeometry args={[0.038, 12, 10]} /><meshStandardMaterial color="#1B263B" /></mesh>)}
       <mesh position={[0, 0.845, 0.292]}><torusGeometry args={[0.075, 0.012, 8, 16, Math.PI]} /><meshStandardMaterial color="#C86459" /></mesh>
       <mesh castShadow position={[0, 0.66, 0.04]}><boxGeometry args={[0.38, 0.11, 0.1]} /><meshStandardMaterial color="#FFFFFF" roughness={0.85} /></mesh>
@@ -57,7 +76,7 @@ function BikeVisual({ electric }: { electric: boolean }) {
 function LobbyCamera() {
   const { camera } = useThree();
   useEffect(() => {
-    camera.position.set(6.4, 4.15, 12.2);
+    camera.position.set(5.5, 3.65, 10.9);
     camera.lookAt(0, 1.05, 1.25);
     camera.updateProjectionMatrix();
   }, [camera]);
@@ -70,7 +89,7 @@ function PlazaPaving() {
 }
 
 function Fountain() {
-  return <group position={[0, 0, -2.8]}><mesh receiveShadow rotation-x={-Math.PI / 2}><cylinderGeometry args={[1.65, 1.65, 0.1, 40]} /><meshStandardMaterial color="#D9EEF0" roughness={0.44} /></mesh><mesh rotation-x={-Math.PI / 2} position={[0, 0.07, 0]}><torusGeometry args={[1.28, 0.08, 10, 40]} /><meshStandardMaterial color="#F7F5ED" roughness={0.66} /></mesh><mesh castShadow position={[0, 0.42, 0]}><cylinderGeometry args={[0.45, 0.64, 0.72, 20]} /><meshStandardMaterial color="#F4F0E7" /></mesh><mesh position={[0, 0.88, 0]}><coneGeometry args={[0.34, 0.72, 18]} /><meshStandardMaterial color="#7ECDE1" emissive="#3DA5C5" emissiveIntensity={0.3} /></mesh>{[0, Math.PI / 2, Math.PI, Math.PI * 1.5].map((angle) => <mesh key={angle} position={[Math.cos(angle) * 0.76, 0.36, Math.sin(angle) * 0.76]}><sphereGeometry args={[0.1, 12, 10]} /><meshStandardMaterial color="#B9F3FA" emissive="#65CADD" emissiveIntensity={0.4} /></mesh>)}</group>;
+  return <group position={[0, 0, -2.8]}><mesh receiveShadow position={[0, 0.05, 0]}><cylinderGeometry args={[1.65, 1.65, 0.1, 40]} /><meshStandardMaterial color="#D9EEF0" roughness={0.44} /></mesh><mesh rotation-x={-Math.PI / 2} position={[0, 0.07, 0]}><torusGeometry args={[1.28, 0.08, 10, 40]} /><meshStandardMaterial color="#F7F5ED" roughness={0.66} /></mesh><mesh castShadow position={[0, 0.42, 0]}><cylinderGeometry args={[0.45, 0.64, 0.72, 20]} /><meshStandardMaterial color="#F4F0E7" /></mesh><mesh position={[0, 0.88, 0]}><coneGeometry args={[0.34, 0.72, 18]} /><meshStandardMaterial color="#7ECDE1" emissive="#3DA5C5" emissiveIntensity={0.3} /></mesh>{[0, Math.PI / 2, Math.PI, Math.PI * 1.5].map((angle) => <mesh key={angle} position={[Math.cos(angle) * 0.76, 0.36, Math.sin(angle) * 0.76]}><sphereGeometry args={[0.1, 12, 10]} /><meshStandardMaterial color="#B9F3FA" emissive="#65CADD" emissiveIntensity={0.4} /></mesh>)}</group>;
 }
 
 function PlazaBench({ position, rotation = 0 }: { position: [number, number, number]; rotation?: number }) {
