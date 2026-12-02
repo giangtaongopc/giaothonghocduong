@@ -9,6 +9,7 @@ import { OBSERVATION_POINT, reachedObservation } from "./objectives";
 import { createTraffic, stepTraffic } from "./trafficSim";
 import { trafficSafety } from "./safety";
 import { createPedestrians, stepPedestrians } from "./pedSim";
+import { pedestrianSignalAt } from "./signalSim";
 
 function StudentAvatar({ actor, input, shirt, hair, helmet }: { actor: MutableRefObject<V2Actor>; input: MutableRefObject<V2Input>; shirt: string; hair: string; helmet: boolean }) {
   const root = useRef<THREE.Group>(null);
@@ -85,8 +86,15 @@ function ObjectiveWatch({ actor, onReached }: { actor: MutableRefObject<V2Actor>
 
 function PedestrianSignal() {
   const lamp = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => { if (lamp.current) lamp.current.rotation.y = Math.sin(clock.getElapsedTime() * 0.45) * 0.12; });
-  return <group ref={lamp} position={[1.65, 0, OBSERVATION_POINT.z - 0.8]}><mesh castShadow position={[0, 1.5, 0]}><cylinderGeometry args={[0.055, 0.08, 3, 10]} /><meshStandardMaterial color="#46536A" /></mesh><mesh castShadow position={[0, 2.5, 0]}><boxGeometry args={[0.45, 0.8, 0.24]} /><meshStandardMaterial color="#243247" /></mesh><mesh position={[0, 2.7, 0.13]}><circleGeometry args={[0.1, 16]} /><meshStandardMaterial color="#EF6257" emissive="#EF6257" emissiveIntensity={0.55} /></mesh><mesh position={[0, 2.4, 0.13]}><circleGeometry args={[0.1, 16]} /><meshStandardMaterial color="#62C878" emissive="#62C878" emissiveIntensity={0.35} /></mesh></group>;
+  const waitMaterial = useRef<THREE.MeshStandardMaterial>(null);
+  const walkMaterial = useRef<THREE.MeshStandardMaterial>(null);
+  useFrame(({ clock }) => {
+    if (lamp.current) lamp.current.rotation.y = Math.sin(clock.getElapsedTime() * 0.45) * 0.12;
+    const state = pedestrianSignalAt(clock.getElapsedTime());
+    if (waitMaterial.current) waitMaterial.current.emissiveIntensity = state.pedestrian === "wait" ? 1.1 : 0.1;
+    if (walkMaterial.current) walkMaterial.current.emissiveIntensity = state.pedestrian === "walk" ? 1.1 : 0.1;
+  });
+  return <group ref={lamp} position={[1.65, 0, OBSERVATION_POINT.z - 0.8]}><mesh castShadow position={[0, 1.5, 0]}><cylinderGeometry args={[0.055, 0.08, 3, 10]} /><meshStandardMaterial color="#46536A" /></mesh><mesh castShadow position={[0, 2.5, 0]}><boxGeometry args={[0.45, 0.8, 0.24]} /><meshStandardMaterial color="#243247" /></mesh><mesh position={[0, 2.7, 0.13]}><circleGeometry args={[0.1, 16]} /><meshStandardMaterial ref={waitMaterial} color="#EF6257" emissive="#EF6257" emissiveIntensity={0.1} /></mesh><mesh position={[0, 2.4, 0.13]}><circleGeometry args={[0.1, 16]} /><meshStandardMaterial ref={walkMaterial} color="#62C878" emissive="#62C878" emissiveIntensity={1.1} /></mesh></group>;
 }
 
 function TrafficCars({ actor, onSafety }: { actor: MutableRefObject<V2Actor>; onSafety: (kind: "near_vehicle" | "collision" | null) => void }) {
