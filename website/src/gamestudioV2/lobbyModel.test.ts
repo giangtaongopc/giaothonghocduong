@@ -10,6 +10,7 @@ describe("GameStudio V2 lobby", () => {
   it("khởi tạo chuẩn bị tất định với avatar, phương tiện và mũ bảo hiểm hợp lệ", () => {
     const prep = initialPreparation();
     expect(AVATARS.some((x) => x.id === prep.avatar)).toBe(true);
+    expect(AVATARS.map((x) => x.model)).toEqual(["male", "female"]);
     expect(START_OPTIONS.some((x) => x.id === prep.option)).toBe(true);
     expect(prep.helmet).toBe(false);
     expect(prep.helmetStrapped).toBe(false);

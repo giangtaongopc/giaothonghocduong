@@ -1,0 +1,866 @@
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { bakedToy, type BakedToy } from "@/journey/chars/bake";
+import { pedLook } from "@/journey/chars/looks";
+import { toyBus, toyCar, toyScooter, withLod, type ToyVehicle } from "@/journey/chars/toyVehicles";
+import {
+  FACADE_VARIANTS,
+  MAP_URL,
+  VEHICLE_ROADS,
+  buildingHeight,
+  centroid,
+  facadeVariant,
+  inView,
+  isClosed,
+  nearestSegment,
+  polygonArea,
+  roadWidth,
+  type MapFeature,
+  type NguyenHueMap,
+  type P2,
+} from "../world/mapData";
+import { SLICE } from "../world/slice";
+import { carLightAt, type StreetTraffic, type StreetVehicle } from "../world/streetTraffic";
+import type { CrowdPerson } from "../world/crowdSim";
+import { pedestrianSignalAt } from "../signalSim";
+import { asphaltTexture, cityHallFacade, facadeTexture, grassTexture, plazaTexture, sidewalkTexture } from "./textures";
+
+/* ------------------------------------------------------------------ nạp dữ liệu */
+let mapCache: Promise<NguyenHueMap> | null = null;
+function loadMap(): Promise<NguyenHueMap> {
+  mapCache ??= fetch(MAP_URL).then((r) => {
+    if (!r.ok) throw new Error(`Không tải được bản đồ (${r.status})`);
+    return r.json() as Promise<NguyenHueMap>;
+  });
+  return mapCache;
+}
+
+export function useNguyenHueMap(): NguyenHueMap | null {
+  const [map, setMap] = useState<NguyenHueMap | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadMap()
+      .then((m) => alive && setMap(m))
+      .catch(() => alive && setMap(null));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return map;
+}
+
+/* ------------------------------------------------------------------ hình học */
+const Y = { ground: 0, sidewalk: 0.0, plaza: 0.012, road: 0.02, mark: 0.032, area: 0.026 };
+
+/** Toạ độ bản đồ (x, z) → điểm shape (x, −z) để sau khi xoay −90° quanh X thì z giữ nguyên. */
+function shapeOf(pts: readonly P2[]): THREE.Shape {
+  const ring = isClosed(pts) ? pts.slice(0, -1) : pts;
+  return new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)));
+}
+
+function flatPolygon(pts: readonly P2[], y: number): THREE.BufferGeometry {
+  const g = new THREE.ShapeGeometry(shapeOf(pts));
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, y, 0);
+  // UV theo mét (texture tự đặt repeat theo kích thước ô)
+  const pos = g.getAttribute("position");
+  const uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    uv[i * 2] = pos.getX(i);
+    uv[i * 2 + 1] = pos.getZ(i);
+  }
+  g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  return g.toNonIndexed();
+}
+
+function rect(cx: number, cz: number, along: P2, len: number, wid: number, y: number): THREE.BufferGeometry {
+  const n: P2 = [-along[1], along[0]];
+  const hl = len / 2;
+  const hw = wid / 2;
+  const c = (a: number, b: number): [number, number, number] => [cx + along[0] * a + n[0] * b, y, cz + along[1] * a + n[1] * b];
+  const p = [c(-hl, -hw), c(hl, -hw), c(hl, hw), c(-hl, -hw), c(hl, hw), c(-hl, hw)];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(p.flat(), 3));
+  g.setAttribute(
+    "uv",
+    new THREE.Float32BufferAttribute(
+      p.flatMap((q) => [q[0], q[2]]),
+      2,
+    ),
+  );
+  g.computeVertexNormals();
+  if (g.getAttribute("normal").getY(0) < 0) {
+    const idx = [0, 2, 1, 3, 5, 4];
+    const pp = idx.map((i) => p[i]);
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pp.flat(), 3));
+    g.setAttribute(
+      "uv",
+      new THREE.Float32BufferAttribute(
+        pp.flatMap((q) => [q[0], q[2]]),
+        2,
+      ),
+    );
+    g.computeVertexNormals();
+  }
+  return g;
+}
+
+/** Dải đường theo polyline (nối góc kiểu miter có giới hạn), UV theo mét. */
+function ribbon(pts: readonly P2[], width: number, y: number, offset = 0): THREE.BufferGeometry | null {
+  if (pts.length < 2) return null;
+  const L: number[] = [];
+  const R: number[] = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)];
+    const b = pts[Math.min(pts.length - 1, i + 1)];
+    let dx = b[0] - a[0];
+    let dz = b[1] - a[1];
+    const l = Math.hypot(dx, dz) || 1;
+    dx /= l;
+    dz /= l;
+    const nx = -dz;
+    const nz = dx;
+    const p = pts[i];
+    L.push(p[0] + nx * (offset + width / 2), p[1] + nz * (offset + width / 2));
+    R.push(p[0] + nx * (offset - width / 2), p[1] + nz * (offset - width / 2));
+  }
+  const pos: number[] = [];
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const a = [L[i * 2], L[i * 2 + 1]];
+    const b = [R[i * 2], R[i * 2 + 1]];
+    const c = [L[i * 2 + 2], L[i * 2 + 3]];
+    const d = [R[i * 2 + 2], R[i * 2 + 3]];
+    pos.push(a[0], y, a[1], b[0], y, b[1], c[0], y, c[1], b[0], y, b[1], d[0], y, d[1], c[0], y, c[1]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  const uv: number[] = [];
+  for (let i = 0; i < pos.length; i += 3) uv.push(pos[i], pos[i + 2]);
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  // bảo đảm mặt hướng lên
+  const ny = g.getAttribute("normal").getY(0);
+  if (ny < 0) {
+    for (let i = 0; i < pos.length; i += 9) {
+      for (let k = 0; k < 3; k++) {
+        const t = pos[i + 3 + k];
+        pos[i + 3 + k] = pos[i + 6 + k];
+        pos[i + 6 + k] = t;
+      }
+    }
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    const uv2: number[] = [];
+    for (let i = 0; i < pos.length; i += 3) uv2.push(pos[i], pos[i + 2]);
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(uv2, 2));
+    g.computeVertexNormals();
+  }
+  return g;
+}
+
+/** Vạch đứt quãng dọc polyline. */
+function dashes(pts: readonly P2[], offset: number, dash: number, gap: number, w: number, y: number): THREE.BufferGeometry[] {
+  const out: THREE.BufferGeometry[] = [];
+  let carry = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1];
+    const b = pts[i];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    if (len < 0.01) continue;
+    const d: P2 = [dx / len, dz / len];
+    const n: P2 = [-d[1], d[0]];
+    for (let s = carry; s < len; s += dash + gap) {
+      const e = Math.min(len, s + dash);
+      const mid = (s + e) / 2;
+      out.push(rect(a[0] + d[0] * mid + n[0] * offset, a[1] + d[1] * mid + n[1] * offset, d, e - s, w, y));
+      carry = s + dash + gap - len;
+    }
+  }
+  return out;
+}
+
+/** Tách nhóm vật liệu của ExtrudeGeometry (0 = mái/đáy, 1 = tường) thành hai hình riêng để gộp theo vật liệu. */
+function splitGroups(g: THREE.BufferGeometry): [THREE.BufferGeometry, THREE.BufferGeometry] {
+  const src = g.index ? g.toNonIndexed() : g;
+  const parts: THREE.BufferGeometry[] = [new THREE.BufferGeometry(), new THREE.BufferGeometry()];
+  for (const k of [0, 1]) {
+    const groups = src.groups.filter((gr) => gr.materialIndex === k);
+    for (const name of ["position", "normal", "uv"] as const) {
+      const attr = src.getAttribute(name) as THREE.BufferAttribute;
+      const out: number[] = [];
+      for (const gr of groups)
+        for (let i = gr.start; i < gr.start + gr.count; i++) for (let c = 0; c < attr.itemSize; c++) out.push(attr.array[i * attr.itemSize + c]);
+      parts[k].setAttribute(name, new THREE.Float32BufferAttribute(out, attr.itemSize));
+    }
+  }
+  return [parts[0], parts[1]];
+}
+
+function pointInPolygon(p: P2, poly: readonly P2[]): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, zi] = poly[i];
+    const [xj, zj] = poly[j];
+    if (zi > p[1] !== zj > p[1] && p[0] < ((xj - xi) * (p[1] - zi)) / (zj - zi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function lcg(s: number) {
+  return (Math.imul(s >>> 0, 1664525) + 1013904223) >>> 0;
+}
+
+const isCityHall = (f: MapFeature) => /Trụ sở Ủy ban nhân dân Thành phố Hồ Chí Minh/.test(f.name ?? "");
+
+/* ------------------------------------------------------------------ dựng thành phố tĩnh */
+interface City {
+  group: THREE.Group;
+  dispose: () => void;
+  stats: { buildings: number; inferredHeights: number; trees: number; drawGroups: number };
+}
+
+function buildCity(map: NguyenHueMap): City {
+  const group = new THREE.Group();
+  const disposables: { dispose: () => void }[] = [];
+  const keep = <T extends { dispose: () => void }>(x: T) => (disposables.push(x), x);
+  const add = (geoms: THREE.BufferGeometry[], material: THREE.Material, opts: { shadow?: boolean; receive?: boolean } = {}) => {
+    const list = geoms.filter((g) => g.getAttribute("position")?.count);
+    if (!list.length) return;
+    const merged = mergeGeometries(list, false);
+    list.forEach((g) => g.dispose());
+    if (!merged) return;
+    keep(merged);
+    const m = new THREE.Mesh(merged, material);
+    m.castShadow = !!opts.shadow;
+    m.receiveShadow = opts.receive ?? true;
+    group.add(m);
+  };
+
+  // nền vỉa hè chung
+  const swTex = keep(sidewalkTexture());
+  const sidewalk = keep(new THREE.MeshStandardMaterial({ map: swTex, color: "#ffffff", roughness: 0.95 }));
+  const ground = new THREE.PlaneGeometry(VIEWW, VIEWH);
+  ground.rotateX(-Math.PI / 2);
+  ground.translate(VIEWCX, Y.ground, VIEWCZ);
+  const uvg = ground.getAttribute("uv") as THREE.BufferAttribute;
+  const pg = ground.getAttribute("position");
+  for (let i = 0; i < pg.count; i++) uvg.setXY(i, pg.getX(i), pg.getZ(i));
+  add([ground], sidewalk);
+
+  // phố đi bộ Nguyễn Huệ (giữa hai làn xe) + khu nút Lê Lợi (mặt đá lát)
+  const plaza = keep(new THREE.MeshStandardMaterial({ map: keep(plazaTexture()), roughness: 0.82 }));
+  add(
+    [
+      flatPolygon(
+        [
+          [-13.1, 30],
+          [16.6, 30],
+          [16.6, 248],
+          [-13.1, 248],
+        ],
+        Y.plaza,
+      ),
+    ],
+    plaza,
+  );
+  const pedAreas = map.roads.filter((r) => r.highway === "pedestrian" && isClosed(r.pts) && inView(r.pts)).map((r) => flatPolygon(r.pts, Y.plaza + 0.004));
+  add(pedAreas, plaza);
+
+  // vùng công viên / cỏ / nước / khuôn viên
+  const grassMat = keep(new THREE.MeshStandardMaterial({ map: keep(grassTexture()), roughness: 0.95 }));
+  const civicMat = keep(new THREE.MeshStandardMaterial({ map: keep(plazaTexture()), color: "#F3EEE6", roughness: 0.85 }));
+  const grass: THREE.BufferGeometry[] = [];
+  const civic: THREE.BufferGeometry[] = [];
+  for (const a of map.areas) {
+    if (!inView(a.pts) || a.pts.length < 3) continue;
+    if (a.kind === "park" || a.kind === "grass" || a.kind === "farm") grass.push(flatPolygon(a.pts, Y.area + (a.kind === "park" ? 0 : 0.003)));
+    else if (a.kind === "commercial" || a.kind === "civic") civic.push(flatPolygon(a.pts, Y.plaza + 0.002));
+  }
+  add(civic, civicMat);
+  add(grass, grassMat);
+
+  // đường cho xe
+  const asphalt = keep(new THREE.MeshStandardMaterial({ map: keep(asphaltTexture(false)), roughness: 0.9 }));
+  const paved = keep(new THREE.MeshStandardMaterial({ map: keep(asphaltTexture(true)), roughness: 0.88 }));
+  const roadsA: THREE.BufferGeometry[] = [];
+  const roadsP: THREE.BufferGeometry[] = [];
+  const marks: THREE.BufferGeometry[] = [];
+  const vehicleRoads = map.roads.filter((r) => VEHICLE_ROADS.has(r.highway ?? "") && inView(r.pts));
+  for (const r of vehicleRoads) {
+    const w = roadWidth(r);
+    const g = ribbon(r.pts, w, Y.road);
+    if (!g) continue;
+    (r.surface === "paving_stones" ? roadsP : roadsA).push(g);
+    const lanes = Number.parseInt(r.lanes ?? "", 10);
+    if (r.highway === "service" || !Number.isFinite(lanes) || lanes < 2) continue;
+    for (let k = 1; k < lanes; k++) marks.push(...dashes(r.pts, -w / 2 + (k * w) / lanes, 3, 3.5, 0.12, Y.mark));
+    for (const s of [-1, 1]) {
+      const e = ribbon(r.pts, 0.14, Y.mark, s * (w / 2 - 0.3));
+      if (e) marks.push(e);
+    }
+  }
+  add(roadsA, asphalt);
+  add(roadsP, paved);
+
+  // vạch người đi bộ tại nút "crossing" của OSM (sọc song song chiều xe chạy, trải hết bề ngang đường)
+  for (const n of map.nodes) {
+    if (n.kind !== "crossing" || !inView(n.pts)) continue;
+    const p = n.pts[0];
+    let best: { d: number; dir: P2; w: number } | null = null;
+    for (const r of vehicleRoads) {
+      const s = nearestSegment(p, r.pts);
+      if (s.d < 3 && (!best || s.d < best.d)) best = { ...s, w: roadWidth(r) };
+    }
+    if (!best) continue;
+    const across: P2 = [-best.dir[1], best.dir[0]];
+    for (let k = -best.w / 2 + 0.45; k <= best.w / 2 - 0.3; k += 1.0)
+      marks.push(rect(p[0] + across[0] * k, p[1] + across[1] * k, best.dir, 3.6, 0.5, Y.mark + 0.002));
+  }
+  // vạch dừng trước lối qua đường của nhiệm vụ
+  marks.push(rect(SLICE.westLanes[1], SLICE.stopLineZ, [1, 0], 10, 0.4, Y.mark + 0.002));
+  const markMat = keep(new THREE.MeshStandardMaterial({ color: "#F7F7F2", roughness: 0.6 }));
+  add(marks, markMat);
+
+  // nhà: tường + mái gộp theo biến thể màu; trụ sở UBND riêng (minh họa)
+  const roofMat = keep(new THREE.MeshStandardMaterial({ color: "#B7B2AA", roughness: 0.9 }));
+  const facades = Array.from({ length: FACADE_VARIANTS }, (_, v) => keep(new THREE.MeshStandardMaterial({ map: keep(facadeTexture(v)), roughness: 0.85 })));
+  const walls: THREE.BufferGeometry[][] = Array.from({ length: FACADE_VARIANTS }, () => []);
+  const roofs: THREE.BufferGeometry[] = [];
+  const hallWalls: THREE.BufferGeometry[] = [];
+  const hallRoofs: THREE.BufferGeometry[] = [];
+  let count = 0;
+  let inferred = 0;
+  const footprints: P2[][] = [];
+  for (const b of map.buildings) {
+    if (!inView(b.pts) || b.pts.length < 4) continue;
+    const area = polygonArea(b.pts);
+    if (area < 12) continue;
+    const hall = isCityHall(b);
+    const { h, inferred: inf } = hall ? { h: 15.5, inferred: true } : buildingHeight(b, map.levelHeightInferred);
+    const g = new THREE.ExtrudeGeometry(shapeOf(b.pts), { depth: h, bevelEnabled: false });
+    g.rotateX(-Math.PI / 2);
+    const [caps, sides] = splitGroups(g);
+    g.dispose();
+    if (hall) {
+      hallWalls.push(sides);
+      hallRoofs.push(caps);
+    } else {
+      walls[facadeVariant(b.id)].push(sides);
+      roofs.push(caps);
+    }
+    footprints.push(b.pts);
+    count++;
+    if (inf) inferred++;
+  }
+  walls.forEach((list, v) => add(list, facades[v], { shadow: true }));
+  add(roofs, roofMat, { shadow: true });
+  const hallMat = keep(new THREE.MeshStandardMaterial({ map: keep(cityHallFacade()), roughness: 0.75 }));
+  const hallRoof = keep(new THREE.MeshStandardMaterial({ color: "#5D6B7A", roughness: 0.6 }));
+  add(hallWalls, hallMat, { shadow: true });
+  add(hallRoofs, hallRoof, { shadow: true });
+
+  // cây: hàng cây vỉa hè hai bên (vị trí SUY ĐOÁN, tránh nút giao + nền nhà) + cây trong công viên
+  const treeSpots: [number, number, number][] = [];
+  let s = 20261202;
+  const blocked = (p: P2) => footprints.some((f) => pointInPolygon(p, f));
+  for (const x of [-27.2, 30.8]) {
+    for (let z = 36; z < 466; z += 10.5) {
+      if ((z > 190 && z < 254) || (z > 356 && z < 390)) continue;
+      s = lcg(s);
+      const p: P2 = [x + ((s % 100) / 100 - 0.5) * 0.8, z];
+      if (!blocked(p)) treeSpots.push([p[0], p[1], s]);
+    }
+  }
+  for (const a of map.areas) {
+    if (a.kind !== "park" || !inView(a.pts)) continue;
+    const xs = a.pts.map((q) => q[0]);
+    const zs = a.pts.map((q) => q[1]);
+    for (let x = Math.min(...xs) + 3; x < Math.max(...xs); x += 7.5) {
+      for (let z = Math.min(...zs) + 3; z < Math.max(...zs); z += 7.5) {
+        s = lcg(s);
+        const p: P2 = [x + ((s % 100) / 100 - 0.5) * 3, z + (((s >>> 8) % 100) / 100 - 0.5) * 3];
+        // vườn hoa tượng đài: chỉ trồng cây ở hai mép, giữ trục giữa trống như thực tế (inferred)
+        if (/Tượng đài/.test(a.name ?? "") && Math.abs(p[0] - 1.5) < 11) continue;
+        if (pointInPolygon(p, a.pts) && !blocked(p)) treeSpots.push([p[0], p[1], s]);
+      }
+    }
+  }
+  group.add(...buildTrees(treeSpots, keep));
+
+  // đèn chiếu sáng: nút street_lamp của OSM + hàng đèn hai mép phố đi bộ (SUY ĐOÁN)
+  const lamps: P2[] = map.nodes.filter((n) => n.kind === "street_lamp" && inView(n.pts)).map((n) => n.pts[0]);
+  for (let z = 40; z < 196; z += 19) lamps.push([-12.4, z], [15.9, z]);
+  group.add(buildLamps(lamps, keep));
+  // ghế đá dọc phố đi bộ (SUY ĐOÁN)
+  const benches: [number, number, number][] = [];
+  for (let z = 46; z < 190; z += 24) benches.push([-10.2, z, Math.PI / 2], [13.6, z + 8, -Math.PI / 2]);
+  group.add(buildBenches(benches, keep));
+  // trụ đèn tín hiệu tại nút traffic_signals của OSM (tĩnh, trừ cặp đèn của nhiệm vụ)
+  const signals = map.nodes.filter((n) => n.kind === "traffic_signals" && inView(n.pts)).map((n) => n.pts[0]);
+  group.add(buildSignalPoles(signals, keep));
+
+  return {
+    group,
+    dispose: () => disposables.forEach((d) => d.dispose()),
+    stats: { buildings: count, inferredHeights: inferred, trees: treeSpots.length, drawGroups: group.children.length },
+  };
+}
+
+const VIEWCX = 5;
+const VIEWCZ = 250;
+const VIEWW = 520;
+const VIEWH = 560;
+
+function buildTrees(spots: [number, number, number][], keep: <T extends { dispose: () => void }>(x: T) => T): THREE.Object3D[] {
+  const trunkGeo = keep(new THREE.CylinderGeometry(0.16, 0.26, 3.2, 7));
+  trunkGeo.translate(0, 1.6, 0);
+  const crowns: THREE.BufferGeometry[] = [];
+  for (let v = 0; v < 3; v++) {
+    const parts: THREE.BufferGeometry[] = [];
+    const blobs =
+      v === 0
+        ? [
+            [0, 4.6, 0, 1.9],
+            [1.1, 4.1, 0.4, 1.35],
+            [-1.0, 4.2, -0.3, 1.4],
+            [0.2, 5.5, -0.5, 1.2],
+          ]
+        : v === 1
+          ? [
+              [0, 5.2, 0, 1.6],
+              [0, 4.1, 0, 1.75],
+              [0.7, 4.6, 0.8, 1.1],
+            ]
+          : [
+              [0, 4.3, 0, 2.2],
+              [1.3, 4.6, -0.6, 1.3],
+              [-1.2, 4.7, 0.7, 1.3],
+            ];
+    for (const [x, y, z, r] of blobs) {
+      const g = new THREE.IcosahedronGeometry(r, 2);
+      g.translate(x, y, z);
+      parts.push(g);
+    }
+    const m = mergeGeometries(parts, false)!;
+    parts.forEach((p) => p.dispose());
+    crowns.push(keep(m));
+  }
+  const trunkMat = keep(new THREE.MeshStandardMaterial({ color: "#7A5A43", roughness: 0.9 }));
+  const crownMat = keep(new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.85 }));
+  const out: THREE.Object3D[] = [];
+  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, spots.length);
+  trunks.castShadow = true;
+  const byVar: [number, number, number][][] = [[], [], []];
+  spots.forEach((p) => byVar[p[2] % 3].push(p));
+  const m4 = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const sc = new THREE.Vector3();
+  spots.forEach(([x, z, seed], i) => {
+    const k = 0.85 + ((seed >>> 10) % 40) / 100;
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), ((seed >>> 3) % 628) / 100);
+    m4.compose(new THREE.Vector3(x, 0, z), q, sc.set(k, k, k));
+    trunks.setMatrixAt(i, m4);
+  });
+  out.push(trunks);
+  const greens = ["#5FA35A", "#4E9150", "#74B65F", "#6AA84F", "#57A06B"];
+  byVar.forEach((list, v) => {
+    if (!list.length) return;
+    const crown = new THREE.InstancedMesh(crowns[v], crownMat, list.length);
+    crown.castShadow = true;
+    list.forEach(([x, z, seed], i) => {
+      const k = 0.85 + ((seed >>> 10) % 40) / 100;
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), ((seed >>> 3) % 628) / 100);
+      m4.compose(new THREE.Vector3(x, 0, z), q, sc.set(k, k, k));
+      crown.setMatrixAt(i, m4);
+      crown.setColorAt(i, new THREE.Color(greens[(seed >>> 5) % greens.length]));
+    });
+    out.push(crown);
+  });
+  return out;
+}
+
+function buildLamps(spots: P2[], keep: <T extends { dispose: () => void }>(x: T) => T): THREE.Object3D {
+  const pole = new THREE.CylinderGeometry(0.06, 0.1, 5, 8);
+  pole.translate(0, 2.5, 0);
+  const arm = new THREE.CylinderGeometry(0.04, 0.04, 1.1, 6);
+  arm.rotateZ(Math.PI / 2);
+  arm.translate(0.5, 4.95, 0);
+  const head = new THREE.SphereGeometry(0.22, 12, 8);
+  head.scale(1.3, 0.6, 1);
+  head.translate(1.05, 4.85, 0);
+  const base = new THREE.CylinderGeometry(0.16, 0.2, 0.5, 8);
+  base.translate(0, 0.25, 0);
+  const geo = keep(
+    mergeGeometries(
+      [pole, arm, head, base].map((g) => g.toNonIndexed()),
+      false,
+    )!,
+  );
+  const mat = keep(new THREE.MeshStandardMaterial({ color: "#3B4654", roughness: 0.45, metalness: 0.4 }));
+  const inst = new THREE.InstancedMesh(geo, mat, spots.length);
+  inst.castShadow = true;
+  const m4 = new THREE.Matrix4();
+  spots.forEach(([x, z], i) => {
+    m4.makeRotationY(x < 0 ? 0 : Math.PI);
+    m4.setPosition(x, 0, z);
+    inst.setMatrixAt(i, m4);
+  });
+  return inst;
+}
+
+function buildBenches(spots: [number, number, number][], keep: <T extends { dispose: () => void }>(x: T) => T): THREE.Object3D {
+  const seat = new THREE.BoxGeometry(1.8, 0.1, 0.5);
+  seat.translate(0, 0.46, 0);
+  const back = new THREE.BoxGeometry(1.8, 0.4, 0.08);
+  back.rotateX(-0.15);
+  back.translate(0, 0.75, 0.24);
+  const legs = [-0.75, 0.75].map((x) => {
+    const g = new THREE.BoxGeometry(0.12, 0.44, 0.44);
+    g.translate(x, 0.22, 0);
+    return g;
+  });
+  const geo = keep(
+    mergeGeometries(
+      [seat, back, ...legs].map((g) => g.toNonIndexed()),
+      false,
+    )!,
+  );
+  const mat = keep(new THREE.MeshStandardMaterial({ color: "#B98455", roughness: 0.75 }));
+  const inst = new THREE.InstancedMesh(geo, mat, spots.length);
+  inst.castShadow = true;
+  const m4 = new THREE.Matrix4();
+  spots.forEach(([x, z, r], i) => {
+    m4.makeRotationY(r);
+    m4.setPosition(x, 0, z);
+    inst.setMatrixAt(i, m4);
+  });
+  return inst;
+}
+
+function buildSignalPoles(spots: P2[], keep: <T extends { dispose: () => void }>(x: T) => T): THREE.Object3D {
+  const pole = new THREE.CylinderGeometry(0.08, 0.1, 3.4, 8);
+  pole.translate(0, 1.7, 0);
+  const head = new THREE.BoxGeometry(0.34, 0.95, 0.3);
+  head.translate(0, 3.3, 0);
+  const geo = keep(
+    mergeGeometries(
+      [pole, head].map((g) => g.toNonIndexed()),
+      false,
+    )!,
+  );
+  const mat = keep(new THREE.MeshStandardMaterial({ color: "#2D3542", roughness: 0.5 }));
+  const inst = new THREE.InstancedMesh(geo, mat, Math.max(1, spots.length));
+  inst.count = spots.length;
+  const m4 = new THREE.Matrix4();
+  spots.forEach(([x, z], i) => {
+    m4.makeTranslation(x, 0, z);
+    inst.setMatrixAt(i, m4);
+  });
+  return inst;
+}
+
+/* ------------------------------------------------------------------ địa danh */
+function CityHallTower({ map }: { map: NguyenHueMap }) {
+  // tháp đồng hồ đặt giữa mặt tiền khối chính (khối lớn nhất), hướng ra phố đi bộ (−Z) – MINH HỌA, chưa đối chiếu ảnh
+  const spec = useMemo(() => {
+    const halls = map.buildings.filter(isCityHall).sort((a, b) => polygonArea(b.pts) - polygonArea(a.pts));
+    if (!halls.length) return null;
+    const main = halls[0];
+    const c = centroid(main.pts);
+    const minZ = Math.min(...main.pts.map((p) => p[1]));
+    return { x: c[0], z: minZ + 5.5 };
+  }, [map]);
+  if (!spec) return null;
+  return (
+    <group position={[spec.x, 0, spec.z]}>
+      <mesh castShadow position={[0, 10.5, 0]}>
+        <boxGeometry args={[9, 21, 9]} />
+        <meshStandardMaterial color="#F0CF73" roughness={0.75} />
+      </mesh>
+      <mesh castShadow position={[0, 21.4, 0]}>
+        <boxGeometry args={[9.8, 0.8, 9.8]} />
+        <meshStandardMaterial color="#FFF8E6" />
+      </mesh>
+      <mesh castShadow position={[0, 24.5, 0]}>
+        <boxGeometry args={[6.4, 5.6, 6.4]} />
+        <meshStandardMaterial color="#F0CF73" roughness={0.75} />
+      </mesh>
+      <mesh position={[0, 24.6, -3.25]}>
+        <circleGeometry args={[1.7, 32]} />
+        <meshStandardMaterial color="#FFFDF4" />
+      </mesh>
+      <mesh position={[0, 24.6, -3.27]}>
+        <ringGeometry args={[1.55, 1.75, 32]} />
+        <meshStandardMaterial color="#3B3A36" side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[0, 24.6, -3.28]} rotation-z={0.6}>
+        <boxGeometry args={[0.12, 1.1, 0.02]} />
+        <meshStandardMaterial color="#2B2A27" />
+      </mesh>
+      <mesh position={[0, 24.6, -3.28]} rotation-z={-1.9}>
+        <boxGeometry args={[0.1, 0.8, 0.02]} />
+        <meshStandardMaterial color="#2B2A27" />
+      </mesh>
+      <mesh castShadow position={[0, 29.8, 0]}>
+        <sphereGeometry args={[3.4, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <meshStandardMaterial color="#5D6B7A" roughness={0.5} />
+      </mesh>
+      <mesh castShadow position={[0, 34.2, 0]}>
+        <coneGeometry args={[0.35, 2.6, 10]} />
+        <meshStandardMaterial color="#C9A44C" metalness={0.5} roughness={0.35} />
+      </mesh>
+    </group>
+  );
+}
+
+function Fountain({ map }: { map: NguyenHueMap }) {
+  const spec = useMemo(() => {
+    const w = map.areas.find((a) => a.name === "Bùng binh Cây Liễu");
+    if (!w) return null;
+    const c = centroid(isClosed(w.pts) ? w.pts.slice(0, -1) : w.pts);
+    const r = Math.sqrt(polygonArea(w.pts) / Math.PI);
+    return { x: c[0], z: c[1], r };
+  }, [map]);
+  const jets = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime();
+    jets.current?.children.forEach((m, i) => {
+      m.scale.y = 0.8 + 0.25 * Math.sin(t * 2.2 + i * 0.9);
+    });
+  });
+  if (!spec) return null;
+  const n = 10;
+  return (
+    <group position={[spec.x, 0, spec.z]}>
+      <mesh receiveShadow position={[0, 0.3, 0]}>
+        <cylinderGeometry args={[spec.r, spec.r + 0.25, 0.6, 48]} />
+        <meshStandardMaterial color="#E9E4DA" roughness={0.7} />
+      </mesh>
+      <mesh position={[0, 0.58, 0]} rotation-x={-Math.PI / 2}>
+        <circleGeometry args={[spec.r - 0.45, 48]} />
+        <meshStandardMaterial color="#5FB6CF" roughness={0.12} metalness={0.1} transparent opacity={0.92} />
+      </mesh>
+      <group ref={jets}>
+        {Array.from({ length: n }, (_, i) => {
+          const a = (i / n) * Math.PI * 2;
+          const rr = spec.r * 0.55;
+          return (
+            <mesh key={i} position={[Math.cos(a) * rr, 0.6, Math.sin(a) * rr]}>
+              <coneGeometry args={[0.18, 2.4, 10, 1, true]} />
+              <meshStandardMaterial color="#DDF6FF" transparent opacity={0.55} roughness={0.1} />
+            </mesh>
+          );
+        })}
+        <mesh position={[0, 0.6, 0]}>
+          <coneGeometry args={[0.35, 4.2, 12, 1, true]} />
+          <meshStandardMaterial color="#E8FAFF" transparent opacity={0.6} roughness={0.1} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+/* ------------------------------------------------------------------ đèn của nhiệm vụ (sống theo mô phỏng) */
+function CrossingSignals({ traffic }: { traffic: MutableRefObject<StreetTraffic> }) {
+  const ped = useRef<THREE.MeshStandardMaterial[]>([]);
+  const car = useRef<THREE.MeshStandardMaterial[]>([]);
+  useFrame(() => {
+    const t = traffic.current.time;
+    const p = pedestrianSignalAt(t).pedestrian;
+    const c = carLightAt(t);
+    ped.current.forEach((m, i) => (m.emissiveIntensity = (i % 2 === 0 ? p === "wait" : p === "walk") ? 1.6 : 0.05));
+    car.current.forEach((m, i) => (m.emissiveIntensity = ["red", "yellow", "green"][i % 3] === c ? 1.8 : 0.05));
+  });
+  const reg = (arr: MutableRefObject<THREE.MeshStandardMaterial[]>, i: number) => (m: THREE.MeshStandardMaterial | null) => {
+    if (m) arr.current[i] = m;
+  };
+  const { from, to } = SLICE.crosswalk;
+  // đặt ở mép phía Bắc lối qua đường (không chắn camera đứng sau người chơi)
+  const pedPoles: [number, number, number][] = [
+    [from.x + 0.4, from.z + 2.7, -Math.PI / 2],
+    [to.x - 0.4, to.z + 2.7, Math.PI / 2],
+  ];
+  return (
+    <>
+      {pedPoles.map(([x, z, r], k) => (
+        <group key={k} position={[x, 0, z]} rotation-y={r}>
+          <mesh castShadow position={[0, 1.6, 0]}>
+            <cylinderGeometry args={[0.07, 0.09, 3.2, 8]} />
+            <meshStandardMaterial color="#2D3542" />
+          </mesh>
+          <mesh castShadow position={[0, 2.75, 0.12]}>
+            <boxGeometry args={[0.42, 0.82, 0.22]} />
+            <meshStandardMaterial color="#1E242E" />
+          </mesh>
+          <mesh position={[0, 2.95, 0.24]}>
+            <circleGeometry args={[0.13, 20]} />
+            <meshStandardMaterial ref={reg(ped, k * 2)} color="#FF5A4E" emissive="#FF3B2F" emissiveIntensity={0.05} />
+          </mesh>
+          <mesh position={[0, 2.57, 0.24]}>
+            <circleGeometry args={[0.13, 20]} />
+            <meshStandardMaterial ref={reg(ped, k * 2 + 1)} color="#4EE07A" emissive="#2BD15C" emissiveIntensity={0.05} />
+          </mesh>
+        </group>
+      ))}
+      {/* đèn cho xe, đặt bên phải chiều xe chạy (xe đi −Z), trước vạch dừng */}
+      <group position={[SLICE.westLanes[0] - 2.4, 0, SLICE.stopLineZ + 1.2]}>
+        <mesh castShadow position={[0, 2.1, 0]}>
+          <cylinderGeometry args={[0.08, 0.1, 4.2, 8]} />
+          <meshStandardMaterial color="#2D3542" />
+        </mesh>
+        <mesh castShadow position={[0, 3.9, 0]}>
+          <boxGeometry args={[0.38, 1.05, 0.3]} />
+          <meshStandardMaterial color="#1E242E" />
+        </mesh>
+        {["#FF4B3E", "#FFC23A", "#41DB6E"].map((c, i) => (
+          <mesh key={c} position={[0, 4.22 - i * 0.32, -0.16]} rotation-y={Math.PI}>
+            <circleGeometry args={[0.11, 18]} />
+            <meshStandardMaterial ref={reg(car, i)} color={c} emissive={c} emissiveIntensity={0.05} side={THREE.DoubleSide} />
+          </mesh>
+        ))}
+      </group>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ dòng xe (đồ chơi Hành trình, LOD gọn) */
+const CAR_COLORS = ["#E85D4A", "#4B81C4", "#F2F2EE", "#2F3640", "#F6C945", "#7AC27A", "#C0C6CF", "#8E5CC2"];
+
+function TrafficLayer({ traffic }: { traffic: MutableRefObject<StreetTraffic> }) {
+  const root = useRef<THREE.Group>(null);
+  const live = useRef(new Map<number, { obj: ToyVehicle; rider?: BakedToy; roll: number }>());
+  useEffect(() => {
+    const map = live.current;
+    return () => {
+      map.forEach((v) => v.obj.root.removeFromParent());
+      map.clear();
+    };
+  }, []);
+  useFrame(() => {
+    const g = root.current;
+    if (!g) return;
+    const seen = new Set<number>();
+    for (const v of traffic.current.vehicles) {
+      seen.add(v.id);
+      let e = live.current.get(v.id);
+      if (!e) {
+        e = makeVehicle(v);
+        live.current.set(v.id, e);
+        g.add(e.obj.root);
+      }
+      e.obj.root.position.set(v.x, 0, v.z);
+      const dz = e.roll - v.z || 0;
+      e.roll = v.z;
+      for (const w of e.obj.wheels) w.rotation.x -= dz / 0.3;
+    }
+    live.current.forEach((e, id) => {
+      if (!seen.has(id)) {
+        e.obj.root.removeFromParent();
+        live.current.delete(id);
+      }
+    });
+  });
+  return <group ref={root} />;
+}
+
+function makeVehicle(v: StreetVehicle): { obj: ToyVehicle; rider?: BakedToy; roll: number } {
+  const color = CAR_COLORS[v.color % CAR_COLORS.length];
+  const obj = withLod(0, () =>
+    v.kind === "bus" ? toyBus("#2E7D4F") : v.kind === "car" ? toyCar(color, v.color % 3 === 0 ? "suv" : "sedan") : toyScooter(color, v.color % 4 === 0),
+  );
+  obj.root.traverse((n) => {
+    const m = n as THREE.Mesh;
+    if (m.isMesh) m.castShadow = true;
+  });
+  let rider: BakedToy | undefined;
+  if (v.kind === "motorbike") {
+    rider = bakedToy({ ...pedLook(v.id), helmet: ["#F2F2EE", "#E85D4A", "#2F3640", "#4B81C4"][v.id % 4] }, "low");
+    rider.pose(0, 0, 1, 0);
+    const seat = obj.seats[0];
+    rider.root.position.set(seat.x, seat.y - rider.hipSit, seat.z);
+    obj.root.add(rider.root);
+  }
+  return { obj, rider, roll: v.z };
+}
+
+/* ------------------------------------------------------------------ đám đông */
+function CrowdLayer({ crowd }: { crowd: MutableRefObject<CrowdPerson[]> }) {
+  const root = useRef<THREE.Group>(null);
+  const people = useMemo(() => crowd.current.map((p) => bakedToy(pedLook(p.look + 3), "low")), [crowd]);
+  const phase = useRef<number[]>([]);
+  useEffect(() => {
+    const g = root.current;
+    people.forEach((p) => g?.add(p.root));
+    return () => people.forEach((p) => p.root.removeFromParent());
+  }, [people]);
+  useFrame((_, dt) => {
+    crowd.current.forEach((c, i) => {
+      const t = people[i];
+      if (!t) return;
+      t.root.position.set(c.x, 0, c.z);
+      t.root.rotation.y = c.heading + Math.PI; // toy nhìn −Z, heading 0 = +Z
+      const sp = c.moving ? c.speed : 0;
+      phase.current[i] = (phase.current[i] ?? i) + dt * sp * 4.2;
+      t.pose(phase.current[i], c.moving ? Math.min(1, sp / 1.3) : 0, 0, 0);
+    });
+  });
+  return <group ref={root} />;
+}
+
+/* ------------------------------------------------------------------ bầu trời */
+function SkyDome() {
+  const mat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false,
+        uniforms: { top: { value: new THREE.Color("#5EA8E8") }, mid: { value: new THREE.Color("#A9D6F5") }, bottom: { value: new THREE.Color("#EAF4F8") } },
+        vertexShader: "varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+        fragmentShader:
+          "uniform vec3 top; uniform vec3 mid; uniform vec3 bottom; varying vec3 vP; void main(){ float h = vP.y; vec3 c = h > 0.18 ? mix(mid, top, smoothstep(0.18, 0.75, h)) : mix(bottom, mid, smoothstep(-0.05, 0.18, h)); gl_FragColor = vec4(c, 1.0); }",
+      }),
+    [],
+  );
+  useEffect(() => () => mat.dispose(), [mat]);
+  const ref = useRef<THREE.Mesh>(null);
+  useFrame(({ camera }) => ref.current?.position.copy(camera.position));
+  return (
+    <mesh ref={ref} material={mat} renderOrder={-1}>
+      <sphereGeometry args={[380, 32, 16]} />
+    </mesh>
+  );
+}
+
+/* ------------------------------------------------------------------ cảnh tổng */
+export function NguyenHueScene({
+  traffic,
+  crowd,
+  onStats,
+}: {
+  traffic: MutableRefObject<StreetTraffic>;
+  crowd: MutableRefObject<CrowdPerson[]>;
+  onStats?: (s: City["stats"]) => void;
+}) {
+  const map = useNguyenHueMap();
+  const city = useMemo(() => (map ? buildCity(map) : null), [map]);
+  useEffect(() => {
+    if (city) onStats?.(city.stats);
+    return () => city?.dispose();
+  }, [city, onStats]);
+  return (
+    <>
+      <SkyDome />
+      <fog attach="fog" args={["#DCEBF3", 70, 360]} />
+      {city && <primitive object={city.group} />}
+      {map && <CityHallTower map={map} />}
+      {map && <Fountain map={map} />}
+      <CrossingSignals traffic={traffic} />
+      <TrafficLayer traffic={traffic} />
+      <CrowdLayer crowd={crowd} />
+    </>
+  );
+}

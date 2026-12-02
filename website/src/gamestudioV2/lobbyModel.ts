@@ -5,10 +5,10 @@ export const V2_LOBBY = {
   missions: ["Chuẩn bị an toàn", "Đi đến trường", "Quan sát giao thông"],
 } as const;
 
+/** Avatar trỏ tới mô hình GLB trong sổ asset (V8.8 ART-01); đồng phục học sinh nên không đổi màu áo tự do. */
 export const AVATARS = [
-  { id: "minh", name: "Minh", shirt: "#F6D953", hair: "#273B75" },
-  { id: "an", name: "An", shirt: "#F58A7D", hair: "#542E23" },
-  { id: "linh", name: "Linh", shirt: "#63B7AF", hair: "#241A42" },
+  { id: "minh", name: "Minh", label: "Nam sinh", model: "male" },
+  { id: "linh", name: "Linh", label: "Nữ sinh", model: "female" },
 ] as const;
 
 export const START_OPTIONS = [

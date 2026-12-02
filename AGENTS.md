@@ -8,6 +8,7 @@
 - Đọc mục tính năng liên quan trong bản đồ, rồi đọc code thật và test trước khi sửa. Bản đồ là chỉ dẫn, code hiện tại là căn cứ cuối cùng.
 - Kiểm tra `git status --short`; giữ nguyên các thay đổi và file chưa được theo dõi của người dùng. Không tự dọn file hoặc khôi phục hàng loạt.
 - `tasknew.md`, `taskcanlam.md` và các prompt trong `Doc/` là ghi chép theo thời điểm; đối chiếu với yêu cầu hiện tại. Các dòng công việc cũ không tự tạo thêm phạm vi hoặc quyền triển khai.
+- GameStudio V2 (`/game-3d`, `website/src/gamestudioV2/`): đọc thêm `GameStudio-V2/AGENTS.md` (V8.6, V8.7, Art Direction V8.8 tại `GameStudio-V2/V8.8-art-direction/`) trước khi sửa.
 - Viết giao diện, thông báo và giải thích cho người dùng bằng tiếng Việt. Giữ đúng dấu tiếng Việt và encoding UTF-8.
 
 ## Các ràng buộc kiến trúc cần giữ
