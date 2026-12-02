@@ -14,6 +14,6 @@
 | Rig_Medium_Simulation.glb | 3fadbea6b1de627c1052ce005857f928b00c70d4ca1fcd7ece352e5d049ce0ba |
 | Rig_Medium_Tools.glb | c66ad83f46ab8e1550b7c58d7fafc59005d1683daba79fcb5d103f4c1339721c |
 
-Cách dùng: `website/art-src/characters/retarget_kaykit.py` (gọi từ `build_students.py`) chuyển clip sang bộ xương 26 xương của
+Cách dùng: `website/art-src/characters/retarget_library.py` (gọi từ `build_students.py`, nguồn `kaykit`) chuyển clip sang bộ xương 26 xương của
 CHAR-STUDENT-MALE/FEMALE-001 theo hướng xương (có hiệu chỉnh tư thế nghỉ chữ T → chữ A), giữ nguyên ngoại hình nhân vật.
 Không dùng lưới/nhân vật mẫu của KayKit.

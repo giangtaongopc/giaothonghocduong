@@ -38,7 +38,7 @@ export const CHARACTER_CLIPS = [
   "BikeSit",
   "BikeFootDown",
   "BikeWalkPush",
-  // thư viện KayKit Character Animations 1.1 (CC0, Kay Lousberg) retarget bằng art-src/characters/retarget_kaykit.py
+  // thư viện KayKit Character Animations 1.1 (CC0, Kay Lousberg) retarget bằng art-src/characters/retarget_library.py
   "WalkBack",
   "Crouch",
   "DodgeBack",
@@ -51,6 +51,13 @@ export const CHARACTER_CLIPS = [
   "StandUp",
   "Cheer",
   "Hold",
+  // Quaternius Universal Animation Library Standard (CC0) – retarget cùng script
+  "DriveCar",
+  "SitTalk",
+  "TalkIdle",
+  "KneelCheck",
+  "CrouchIdle",
+  "Jog",
 ] as const;
 export type CharacterClip = (typeof CHARACTER_CLIPS)[number];
 
@@ -74,22 +81,27 @@ export const ONCE_CLIPS: ReadonlySet<CharacterClip> = new Set<CharacterClip>([
 export const CLIP_SOURCES = {
   own: { clips: CHARACTER_CLIPS.slice(0, 14), source: "build_students.py (FK + IK Blender bake)", license: "Tự dựng cho dự án" },
   kaykit: {
-    clips: CHARACTER_CLIPS.slice(14),
+    clips: CHARACTER_CLIPS.slice(14, 26),
     source: "KayKit Character Animations 1.1 – Kay Lousberg; bản GLB từ github.com/NoLimitNexus/game-models@d188ebf (library/animations)",
     license: "CC0 1.0 – xem website/art-src/vendor/kaykit/SOURCE.md",
+  },
+  quaternius: {
+    clips: CHARACTER_CLIPS.slice(26),
+    source: "Quaternius Universal Animation Library (Standard) – quaternius.itch.io/universal-animation-library",
+    license: "CC0 1.0 – xem website/art-src/vendor/quaternius/SOURCE.md",
   },
 } as const;
 
 const SOCKETS = ["socket_head", "socket_back", "socket_hand_L", "socket_hand_R", "socket_foot_L", "socket_foot_R"] as const;
 const SOURCE = "website/art-src/characters/build_students.py (Blender 4.5.17 LTS)";
-const LICENSE = "Lưới + rig tự dựng cho dự án Giao thông học đường; 12 clip retarget từ KayKit (CC0) – xem CLIP_SOURCES";
+const LICENSE = "Lưới + rig tự dựng cho dự án Giao thông học đường; 18 clip retarget từ KayKit + Quaternius (CC0) – xem CLIP_SOURCES";
 
 export const CHARACTER_ASSETS = {
   male: {
     id: "CHAR-STUDENT-MALE-001",
     name: "Nam sinh – áo sơ mi trắng, quần xanh than, khăn quàng đỏ, balo",
     kind: "character",
-    version: "0.3.0",
+    version: "0.4.0",
     url: "/gs2/assets/CHAR-STUDENT-MALE-001.glb",
     source: SOURCE,
     tris: 10338,
@@ -104,7 +116,7 @@ export const CHARACTER_ASSETS = {
     id: "CHAR-STUDENT-FEMALE-001",
     name: "Nữ sinh – áo sơ mi trắng có nơ, váy xếp ly xanh than, tóc búi, balo",
     kind: "character",
-    version: "0.3.0",
+    version: "0.4.0",
     url: "/gs2/assets/CHAR-STUDENT-FEMALE-001.glb",
     source: SOURCE,
     tris: 11160,

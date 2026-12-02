@@ -11,3 +11,6 @@ dist/
 
 # Tài liệu, văn bản luật, hồ sơ, ảnh làm việc (2,3 GB) – chỉ giữ trên máy; các tệp Doc đã có trong git vẫn được theo dõi
 Doc/
+
+# Gói asset bên thứ ba tải về để chọn lọc (≈ 640 MB) – chỉ đưa phần đã chọn vào website/art-src/vendor/
+kill-game-3d/

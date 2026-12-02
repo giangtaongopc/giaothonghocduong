@@ -717,11 +717,11 @@ def build_character(kind):
         mod.object = rig
     add_animations(rig)
     add_bike_clips(rig)
-    # thư viện clip CC0 KayKit (đi lùi, ngồi ghế, đứng dậy, nhặt đồ, cầm đồ…) retarget sang bộ xương này – xem retarget_kaykit.py
+    # thư viện clip CC0 (KayKit + Quaternius UAL: đi lùi, ngồi ghế, lái ô tô, quỳ kiểm tra xe…) retarget sang bộ xương này
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from retarget_kaykit import add_kaykit_clips
+    from retarget_library import add_library_clips
 
-    add_kaykit_clips(rig)
+    add_library_clips(rig)
     tris = sum(len(p.vertices) - 2 for p in body.data.polygons)
     return rig, [body] + acc, tris
 

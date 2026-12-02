@@ -22,7 +22,7 @@ describe("GLB nhân vật khớp sổ asset (Central Asset Library)", () => {
     });
   }
   it("mỗi clip có đúng một nguồn ghi giấy phép; clip một lần nằm trong danh sách", () => {
-    const all = [...CLIP_SOURCES.own.clips, ...CLIP_SOURCES.kaykit.clips];
+    const all = Object.values(CLIP_SOURCES).flatMap((x) => [...x.clips]);
     expect(all.sort()).toEqual([...CHARACTER_CLIPS].sort());
     for (const c of ONCE_CLIPS) expect(CHARACTER_CLIPS).toContain(c);
   });
