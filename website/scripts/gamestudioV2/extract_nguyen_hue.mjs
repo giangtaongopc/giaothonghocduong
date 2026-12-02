@@ -26,9 +26,17 @@ function pts(q) {
   return out;
 }
 
-// Vùng lấy (toạ độ gốc trường, mét): bao trục Nguyễn Huệ từ Lê Thánh Tôn tới Tôn Đức Thắng + hai dãy nhà.
-const BOX = { x0: -260, x1: 520, y0: -820, y1: -200 };
-const inBox = ([x, y]) => x >= BOX.x0 && x <= BOX.x1 && y >= BOX.y0 && y <= BOX.y1;
+// Vùng lấy (toạ độ gốc trường, mét): trục Nguyễn Huệ từ Lê Thánh Tôn tới Tôn Đức Thắng + hai dãy nhà (CORE),
+// v2 (THÀNH PHỐ GĐ2): mở lên phía bắc tới quá trường Trần Đại Nghĩa (gốc toạ độ) 150 m.
+// Hệ toạ độ địa phương vẫn tính chỉ từ CORE để mọi toạ độ nhiệm vụ cũ (world/slice.ts) giữ nguyên.
+const CORE = { x0: -260, x1: 520, y0: -820, y1: -200 };
+const BOX = { x0: -260, x1: 520, y0: -820, y1: 150 };
+const inRect =
+  (R) =>
+  ([x, y]) =>
+    x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1;
+const inBox = inRect(BOX);
+const inCore = inRect(CORE);
 
 const roads = new Map(),
   buildings = new Map(),
@@ -55,7 +63,7 @@ for (const f of fs.readdirSync(TDN)) {
 }
 
 // Trục phố: các đoạn "Nguyễn Huệ" → hồi quy hướng chính (PCA).
-const nh = [...roads.values()].filter((r) => r.name === "Nguyễn Huệ").flatMap((r) => r.pts);
+const nh = [...roads.values()].filter((r) => r.name === "Nguyễn Huệ" && r.pts.some(inCore)).flatMap((r) => r.pts);
 if (!nh.length) throw new Error("Không thấy đường Nguyễn Huệ trong dữ liệu");
 const cx = nh.reduce((s, p) => s + p[0], 0) / nh.length,
   cy = nh.reduce((s, p) => s + p[1], 0) / nh.length;
@@ -87,11 +95,13 @@ const conv = (o) => ({ ...o, pts: o.pts.map(toLocal), ...(o.holes ? { holes: o.h
 const LEVEL_H = 3.4;
 const out = {
   source: "© OpenStreetMap contributors (ODbL) – trích từ public/journey/tdn; nhà bổ sung Overture Maps (CDLA-Permissive-2.0) nếu có trong ô",
-  generator: "scripts/gamestudioV2/extract_nguyen_hue.mjs v1",
+  generator: "scripts/gamestudioV2/extract_nguyen_hue.mjs v2",
   frame: {
     note: "Gốc = trung điểm các điểm đường Nguyễn Huệ; +Z dọc phố về Trụ sở UBND TP.HCM; +X bên phải khi nhìn về UBND; mét",
     originFromSchool: [+cx.toFixed(2), +cy.toFixed(2)],
     axisEastNorth: [+dir[0].toFixed(5), +dir[1].toFixed(5)],
+    // Trường THPT chuyên Trần Đại Nghĩa = gốc toạ độ của dữ liệu public/journey/tdn (10.77926, 106.70127)
+    schoolLocal: toLocal([0, 0]),
   },
   levelHeightInferred: LEVEL_H,
   roads: [...roads.values()].map(conv),

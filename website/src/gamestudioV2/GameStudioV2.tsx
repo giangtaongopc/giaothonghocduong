@@ -22,6 +22,7 @@ import { SLICE, crosswalkPoint } from "./world/slice";
 import { createStreetTraffic, crosswalkThreat, stepStreetTraffic, streetSafety, type StreetSafety, type StreetTraffic } from "./world/streetTraffic";
 import { createCrowd, stepCrowd, type CrowdPerson } from "./world/crowdSim";
 import { CityShowroom } from "./city/CityShowroom";
+import { CityPreview } from "./city/CityPreview";
 
 type Screen = "lobby" | "prepare" | "play" | "crossing" | "crossing_go" | "complete";
 
@@ -438,6 +439,19 @@ const TITLES: Record<Screen, string> = {
 
 export default function GameStudioV2() {
   const [view] = useState(() => (typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("xem") : null));
+  if (view === "thanhpho") {
+    return (
+      <main className="relative min-h-[calc(100dvh-4rem)] overflow-hidden bg-[#cfe6f3]">
+        <SafeCanvas className="absolute inset-0" fallback={<Fallback />} label="Xem thành phố GameStudio V2 – Nguyễn Huệ đến Trần Đại Nghĩa" fov={50}>
+          <CityPreview />
+        </SafeCanvas>
+        <p className="pointer-events-none absolute left-4 top-4 max-w-[90vw] rounded-2xl bg-white/85 px-4 py-2 text-sm font-bold text-slate-800 shadow">
+          Thành phố GĐ2 · mạng đường + mặt bằng nhà thật (© OpenStreetMap contributors, ODbL; Overture) · nhà vẽ bằng thư viện hoạt hình (Quaternius CC0) · nhà
+          cao/méo là khối minh họa · kéo để xoay, cuộn để phóng
+        </p>
+      </main>
+    );
+  }
   if (view === "nha") {
     return (
       <main className="relative min-h-[calc(100dvh-4rem)] overflow-hidden bg-[#cfe6f3]">

@@ -12,7 +12,7 @@ import {
   buildingHeight,
   centroid,
   facadeVariant,
-  inView,
+  inView as inViewRect,
   isClosed,
   nearestSegment,
   polygonArea,
@@ -20,7 +20,11 @@ import {
   type MapFeature,
   type NguyenHueMap,
   type P2,
+  type ViewRect,
+  VIEW,
 } from "../world/mapData";
+import { planCity, streetTreeSpots, type CityPlan } from "../city/worldGen";
+import { CityLayer } from "../city/CityLayer";
 import { SLICE } from "../world/slice";
 import { carLightAt, type StreetTraffic, type StreetVehicle } from "../world/streetTraffic";
 import type { CrowdPerson } from "../world/crowdSim";
@@ -222,7 +226,17 @@ interface City {
   stats: { buildings: number; inferredHeights: number; trees: number; drawGroups: number };
 }
 
-function buildCity(map: NguyenHueMap): City {
+export interface CityOptions {
+  /** Vùng dựng (mặc định cửa sổ nhiệm vụ VIEW). */
+  view?: ViewRect;
+  /** Kế hoạch thành phố GĐ2: mặt bằng nào đã thay bằng dãy nhà phố thì không ép khối nữa. */
+  plan?: CityPlan | null;
+}
+
+function buildCity(map: NguyenHueMap, opts: CityOptions = {}): City {
+  const view = opts.view ?? VIEW;
+  const inView = (pts: readonly P2[]) => inViewRect(pts, view);
+  const skip = new Set(opts.plan ? opts.plan.plans.filter((p) => p.role === "rowhouse").map((p) => p.id) : []);
   const group = new THREE.Group();
   const disposables: { dispose: () => void }[] = [];
   const keep = <T extends { dispose: () => void }>(x: T) => (disposables.push(x), x);
@@ -242,9 +256,9 @@ function buildCity(map: NguyenHueMap): City {
   // nền vỉa hè chung
   const swTex = keep(sidewalkTexture());
   const sidewalk = keep(new THREE.MeshStandardMaterial({ map: swTex, color: "#ffffff", roughness: 0.95 }));
-  const ground = new THREE.PlaneGeometry(VIEWW, VIEWH);
+  const ground = new THREE.PlaneGeometry(view.x1 - view.x0 + 160, view.z1 - view.z0 + 120);
   ground.rotateX(-Math.PI / 2);
-  ground.translate(VIEWCX, Y.ground, VIEWCZ);
+  ground.translate((view.x0 + view.x1) / 2, Y.ground, (view.z0 + view.z1) / 2);
   const uvg = ground.getAttribute("uv") as THREE.BufferAttribute;
   const pg = ground.getAttribute("position");
   for (let i = 0; i < pg.count; i++) uvg.setXY(i, pg.getX(i), pg.getZ(i));
@@ -338,6 +352,10 @@ function buildCity(map: NguyenHueMap): City {
     if (!inView(b.pts) || b.pts.length < 4) continue;
     const area = polygonArea(b.pts);
     if (area < 12) continue;
+    if (skip.has(b.id)) {
+      footprints.push(b.pts); // vẫn chặn cây trồng đè nền nhà
+      continue;
+    }
     const hall = isCityHall(b);
     const { h, inferred: inf } = hall ? { h: 15.5, inferred: true } : buildingHeight(b, map.levelHeightInferred);
     const g = new THREE.ExtrudeGeometry(shapeOf(b.pts), { depth: h, bevelEnabled: false });
@@ -388,6 +406,11 @@ function buildCity(map: NguyenHueMap): City {
       }
     }
   }
+  // cây vỉa hè dọc các đường xe chạy khác (GĐ2, vị trí SUY ĐOÁN) – trừ hành lang Nguyễn Huệ đã có hàng cây riêng
+  if (opts.plan) {
+    const roadsIn = map.roads.filter((r) => inView(r.pts));
+    for (const t of streetTreeSpots(roadsIn, blocked)) if (!(t[0] > -36 && t[0] < 40 && t[1] > 25 && t[1] < 475) && inView([[t[0], t[1]]])) treeSpots.push(t);
+  }
   group.add(...buildTrees(treeSpots, keep));
 
   // đèn chiếu sáng: nút street_lamp của OSM + hàng đèn hai mép phố đi bộ (SUY ĐOÁN)
@@ -408,11 +431,6 @@ function buildCity(map: NguyenHueMap): City {
     stats: { buildings: count, inferredHeights: inferred, trees: treeSpots.length, drawGroups: group.children.length },
   };
 }
-
-const VIEWCX = 5;
-const VIEWCZ = 250;
-const VIEWW = 520;
-const VIEWH = 560;
 
 function buildTrees(spots: [number, number, number][], keep: <T extends { dispose: () => void }>(x: T) => T): THREE.Object3D[] {
   const trunkGeo = keep(new THREE.CylinderGeometry(0.16, 0.26, 3.2, 7));
@@ -563,7 +581,7 @@ function buildSignalPoles(spots: P2[], keep: <T extends { dispose: () => void }>
 }
 
 /* ------------------------------------------------------------------ địa danh */
-function CityHallTower({ map }: { map: NguyenHueMap }) {
+export function CityHallTower({ map }: { map: NguyenHueMap }) {
   // tháp đồng hồ đặt giữa mặt tiền khối chính (khối lớn nhất), hướng ra phố đi bộ (−Z) – MINH HỌA, chưa đối chiếu ảnh
   const spec = useMemo(() => {
     const halls = map.buildings.filter(isCityHall).sort((a, b) => polygonArea(b.pts) - polygonArea(a.pts));
@@ -616,7 +634,7 @@ function CityHallTower({ map }: { map: NguyenHueMap }) {
   );
 }
 
-function Fountain({ map }: { map: NguyenHueMap }) {
+export function Fountain({ map }: { map: NguyenHueMap }) {
   const spec = useMemo(() => {
     const w = map.areas.find((a) => a.name === "Bùng binh Cây Liễu");
     if (!w) return null;
@@ -815,7 +833,7 @@ function CrowdLayer({ crowd }: { crowd: MutableRefObject<CrowdPerson[]> }) {
 }
 
 /* ------------------------------------------------------------------ bầu trời */
-function SkyDome() {
+export function SkyDome() {
   const mat = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -840,6 +858,40 @@ function SkyDome() {
 }
 
 /* ------------------------------------------------------------------ cảnh tổng */
+/** Kế hoạch thành phố GĐ2 cho một vùng (tất định; tính một lần mỗi bản đồ). */
+export function useCityPlan(map: NguyenHueMap | null, view: ViewRect): CityPlan | null {
+  return useMemo(
+    () => (map ? planCity(map.buildings, map.roads, map.levelHeightInferred, (b) => inViewRect(b.pts, view)) : null),
+    [map, view], // view: hằng VIEW hoặc giá trị đã ghi nhớ ở nơi gọi
+  );
+}
+
+/** Phần tĩnh của thành phố (mặt đất, đường, vạch, công viên, nhà, cây, đèn) + dãy nhà phố GĐ2. */
+export function CityStatic({
+  map,
+  view,
+  onStats,
+  detailRadius,
+}: {
+  map: NguyenHueMap;
+  view: ViewRect;
+  onStats?: (s: City["stats"]) => void;
+  detailRadius?: number;
+}) {
+  const plan = useCityPlan(map, view);
+  const city = useMemo(() => buildCity(map, { view, plan }), [map, view, plan]);
+  useEffect(() => {
+    onStats?.(city.stats);
+    return () => city.dispose();
+  }, [city, onStats]);
+  return (
+    <>
+      <primitive object={city.group} />
+      {plan && <CityLayer houses={plan.houses} backs={plan.backs} detailRadius={detailRadius} />}
+    </>
+  );
+}
+
 export function NguyenHueScene({
   traffic,
   crowd,
@@ -850,16 +902,11 @@ export function NguyenHueScene({
   onStats?: (s: City["stats"]) => void;
 }) {
   const map = useNguyenHueMap();
-  const city = useMemo(() => (map ? buildCity(map) : null), [map]);
-  useEffect(() => {
-    if (city) onStats?.(city.stats);
-    return () => city?.dispose();
-  }, [city, onStats]);
   return (
     <>
       <SkyDome />
       <fog attach="fog" args={["#DCEBF3", 70, 360]} />
-      {city && <primitive object={city.group} />}
+      {map && <CityStatic map={map} view={VIEW} onStats={onStats} />}
       {map && <CityHallTower map={map} />}
       {map && <Fountain map={map} />}
       <CrossingSignals traffic={traffic} />

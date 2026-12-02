@@ -127,7 +127,25 @@ export function nearestSegment(p: P2, line: readonly P2[]): { d: number; dir: P2
 }
 
 /** Cửa sổ hiển thị của slice (lọc bớt dữ liệu ngoài tầm nhìn để nhẹ máy). */
-export const VIEW = { x0: -175, x1: 185, z0: 30, z1: 470 } as const;
-export function inView(pts: readonly P2[]): boolean {
-  return pts.some(([x, z]) => x >= VIEW.x0 && x <= VIEW.x1 && z >= VIEW.z0 && z <= VIEW.z1);
+export interface ViewRect {
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+}
+export const VIEW: ViewRect = { x0: -175, x1: 185, z0: 30, z1: 470 };
+export function inView(pts: readonly P2[], view: ViewRect = VIEW): boolean {
+  return pts.some(([x, z]) => x >= view.x0 && x <= view.x1 && z >= view.z0 && z <= view.z1);
+}
+/** Khung bao toàn bộ dữ liệu bản đồ (cho trang xem thành phố). */
+export function mapBounds(map: Pick<NguyenHueMap, "buildings" | "roads">): ViewRect {
+  const r: ViewRect = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
+  for (const f of [...map.buildings, ...map.roads])
+    for (const [x, z] of f.pts) {
+      r.x0 = Math.min(r.x0, x);
+      r.x1 = Math.max(r.x1, x);
+      r.z0 = Math.min(r.z0, z);
+      r.z1 = Math.max(r.z1, z);
+    }
+  return r;
 }
