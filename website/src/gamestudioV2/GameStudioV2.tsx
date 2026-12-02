@@ -3,6 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { SafeCanvas, SceneLights } from "@/game/components/SafeCanvas";
 import { AVATARS, START_OPTIONS, V2_LOBBY, initialPreparation } from "./lobbyModel";
+import type { StartOptionId } from "./lobbyModel";
 import { createActor, stepActor, type V2Actor, type V2Input } from "./walkSim";
 import { checkPreparation } from "./prepareMission";
 import { OBSERVATION_POINT, reachedObservation } from "./objectives";
@@ -11,15 +12,16 @@ import { trafficSafety } from "./safety";
 import { createPedestrians, stepPedestrians } from "./pedSim";
 import { pedestrianSignalAt, type SignalState } from "./signalSim";
 import { assessCrossing, type CrossingChoice } from "./crossingDecision";
+import { movementSpeed } from "./movementProfile";
 
-function StudentAvatar({ actor, input, shirt, hair, helmet }: { actor: MutableRefObject<V2Actor>; input: MutableRefObject<V2Input>; shirt: string; hair: string; helmet: boolean }) {
+function StudentAvatar({ actor, input, shirt, hair, helmet, option }: { actor: MutableRefObject<V2Actor>; input: MutableRefObject<V2Input>; shirt: string; hair: string; helmet: boolean; option: StartOptionId }) {
   const root = useRef<THREE.Group>(null);
   const armL = useRef<THREE.Group>(null);
   const armR = useRef<THREE.Group>(null);
   const legL = useRef<THREE.Group>(null);
   const legR = useRef<THREE.Group>(null);
   useFrame(({ clock }, dt) => {
-    stepActor(actor.current, input.current, dt);
+    stepActor(actor.current, input.current, dt, movementSpeed(option));
     const t = clock.getElapsedTime();
     if (root.current) { root.current.position.set(actor.current.x, 0.95 + Math.sin(t * 1.7) * 0.035, actor.current.z); root.current.rotation.y = actor.current.heading; }
     const gait = Math.sin(t * (3 + Math.abs(actor.current.speed) * 5)) * Math.min(0.65, Math.abs(actor.current.speed) * 0.35);
@@ -36,6 +38,7 @@ function StudentAvatar({ actor, input, shirt, hair, helmet }: { actor: MutableRe
       <mesh position={[0, 0.845, 0.292]}><torusGeometry args={[0.075, 0.012, 8, 16, Math.PI]} /><meshStandardMaterial color="#C86459" /></mesh>
       <mesh castShadow position={[0, 0.66, 0.04]}><boxGeometry args={[0.38, 0.11, 0.1]} /><meshStandardMaterial color="#FFFFFF" roughness={0.85} /></mesh>
       {helmet && <group position={[0, 1.17, 0]}><mesh castShadow><sphereGeometry args={[0.34, 24, 16, 0, Math.PI * 2, 0, 1.55]} /><meshStandardMaterial color="#F6C945" roughness={0.55} /></mesh><mesh position={[0, 0.02, 0.31]}><boxGeometry args={[0.12, 0.035, 0.16]} /><meshStandardMaterial color="#E2A521" /></mesh></group>}
+      {option !== "walk" && <BikeVisual electric={option === "ebike"} />}
       <mesh castShadow position={[0, 0.49, -0.2]}><boxGeometry args={[0.31, 0.42, 0.12]} /><meshStandardMaterial color="#E85D4A" roughness={0.72} /></mesh>
       <mesh castShadow position={[0, 0.45, 0]}><capsuleGeometry args={[0.22, 0.46, 8, 20]} /><meshStandardMaterial color={shirt} roughness={0.75} /></mesh>
       <group ref={armL} position={[-0.27, 0.69, 0]} rotation={[0, 0, 0.18]}><mesh castShadow position={[0, -0.22, 0]}><capsuleGeometry args={[0.065, 0.34, 6, 12]} /><meshStandardMaterial color="#F2B792" /></mesh></group>
@@ -44,6 +47,11 @@ function StudentAvatar({ actor, input, shirt, hair, helmet }: { actor: MutableRe
       <group ref={legR} position={[0.12, 0.27, 0]}><mesh castShadow position={[0, -0.24, 0]}><capsuleGeometry args={[0.09, 0.45, 6, 12]} /><meshStandardMaterial color="#304968" roughness={0.85} /></mesh><mesh castShadow position={[0, -0.51, 0.08]}><boxGeometry args={[0.17, 0.1, 0.28]} /><meshStandardMaterial color="#FFFFFF" /></mesh></group>
     </group>
   );
+}
+
+function BikeVisual({ electric }: { electric: boolean }) {
+  const frame = electric ? "#3E73C4" : "#E85D4A";
+  return <group position={[0, -0.54, 0]}><mesh castShadow rotation={[0, Math.PI / 2, 0]} position={[0, 0, -0.38]}><torusGeometry args={[0.22, 0.035, 8, 16]} /><meshStandardMaterial color="#243247" /></mesh><mesh castShadow rotation={[0, Math.PI / 2, 0]} position={[0, 0, 0.38]}><torusGeometry args={[0.22, 0.035, 8, 16]} /><meshStandardMaterial color="#243247" /></mesh><mesh castShadow rotation={[Math.PI / 2.5, 0, 0]} position={[0, 0.15, 0]}><cylinderGeometry args={[0.04, 0.04, 0.75, 8]} /><meshStandardMaterial color={frame} /></mesh><mesh castShadow rotation={[0.9, 0, 0]} position={[0, 0.13, -0.14]}><cylinderGeometry args={[0.04, 0.04, 0.48, 8]} /><meshStandardMaterial color={frame} /></mesh><mesh castShadow rotation={[-0.9, 0, 0]} position={[0, 0.13, 0.14]}><cylinderGeometry args={[0.04, 0.04, 0.48, 8]} /><meshStandardMaterial color={frame} /></mesh><mesh castShadow position={[0, 0.22, -0.02]}><boxGeometry args={[0.28, 0.07, 0.12]} /><meshStandardMaterial color="#243247" /></mesh>{electric && <mesh castShadow position={[0, 0.03, 0]}><boxGeometry args={[0.12, 0.2, 0.28]} /><meshStandardMaterial color="#62C878" emissive="#285B35" emissiveIntensity={0.25} /></mesh>}</group>;
 }
 
 function LobbyCamera() {
@@ -56,7 +64,7 @@ function LobbyCamera() {
   return null;
 }
 
-function NguyenHueLobby({ actor, input, shirt, hair, helmet, playing, onReached, onSafety, onSignal }: { actor: MutableRefObject<V2Actor>; input: MutableRefObject<V2Input>; shirt: string; hair: string; helmet: boolean; playing: boolean; onReached: () => void; onSafety: (kind: "near_vehicle" | "collision" | null) => void; onSignal: (state: SignalState) => void }) {
+function NguyenHueLobby({ actor, input, shirt, hair, helmet, option, playing, onReached, onSafety, onSignal }: { actor: MutableRefObject<V2Actor>; input: MutableRefObject<V2Input>; shirt: string; hair: string; helmet: boolean; option: StartOptionId; playing: boolean; onReached: () => void; onSafety: (kind: "near_vehicle" | "collision" | null) => void; onSignal: (state: SignalState) => void }) {
   return <>
     <LobbyCamera />
     <color attach="background" args={["#BFE7F5"]} />
@@ -72,7 +80,7 @@ function NguyenHueLobby({ actor, input, shirt, hair, helmet, playing, onReached,
     <TrafficCars actor={actor} onSafety={onSafety} />
     <Pedestrians />
     {[-1.5, -0.75, 0, 0.75, 1.5].map((x) => <mesh key={x} rotation-x={-Math.PI / 2} position={[x, 0.025, 5.8]}><planeGeometry args={[0.42, 1.25]} /><meshStandardMaterial color="#FFFFFF" /></mesh>)}
-    <StudentAvatar actor={actor} input={input} shirt={shirt} hair={hair} helmet={helmet} />
+    <StudentAvatar actor={actor} input={input} shirt={shirt} hair={hair} helmet={helmet} option={option} />
     <PedestrianSignal onSignal={onSignal} />
     {playing && <mesh position={[OBSERVATION_POINT.x, 0.08, OBSERVATION_POINT.z]} rotation-x={-Math.PI / 2}><ringGeometry args={[0.75, 1.05, 32]} /><meshBasicMaterial color="#F6C945" transparent opacity={0.9} /></mesh>}
     {playing && <ObjectiveWatch actor={actor} onReached={onReached} />}
@@ -143,7 +151,7 @@ export default function GameStudioV2() {
   const setTouchInput = (forward: number, turn: number) => { input.current = { forward, turn }; };
   return <main className="relative min-h-[100dvh] overflow-hidden bg-[#bfe7f5] text-slate-900">
     <SafeCanvas className="absolute inset-0" fallback={<Fallback />} label="Sảnh Game 3D tại phố đi bộ Nguyễn Huệ" fov={42}>
-      <NguyenHueLobby actor={actor} input={input} shirt={avatar.shirt} hair={avatar.hair} helmet={prep.helmet} playing={screen === "play"} onReached={() => setScreen("crossing")} onSafety={(kind) => { if (kind !== safetyRef.current) { safetyRef.current = kind; setSafety(kind); } }} onSignal={setSignal} />
+      <NguyenHueLobby actor={actor} input={input} shirt={avatar.shirt} hair={avatar.hair} helmet={prep.helmet} option={prep.option} playing={screen === "play"} onReached={() => setScreen("crossing")} onSafety={(kind) => { if (kind !== safetyRef.current) { safetyRef.current = kind; setSafety(kind); } }} onSignal={setSignal} />
     </SafeCanvas>
     <section className="pointer-events-none relative z-10 mx-auto flex min-h-[100dvh] max-w-6xl flex-col justify-between p-5 sm:p-8">
       {screen === "crossing" && <div className="pointer-events-auto mb-4 grid max-w-xl gap-3 rounded-3xl bg-slate-950/85 p-4 text-white shadow-2xl backdrop-blur"><p className="font-bold text-amber-300">Đèn người đi bộ: {signal.pedestrian === "walk" ? "XANH — được phép qua" : "ĐỎ — chờ"}</p><p className="text-sm text-slate-200">Pha hiện tại còn khoảng {signal.remainingSeconds} giây.</p>{notice && <p className="rounded-2xl bg-white/12 p-3 font-bold" role="status">{notice}</p>}<div className="grid gap-2 sm:grid-cols-2"><button onClick={() => decideCrossing("wait_for_walk")} className="min-h-12 rounded-2xl bg-white/15 px-4 py-3 text-left font-bold">Chờ tín hiệu cho phép</button><button onClick={() => decideCrossing("cross_now")} className="min-h-12 rounded-2xl bg-amber-300 px-4 py-3 text-left font-black text-slate-950">Qua vạch khi an toàn</button></div></div>}
