@@ -15,7 +15,11 @@ describe("chọn animation di chuyển V8.8", () => {
     expect(r.timeScale).toBeGreaterThan(0.9);
     expect(r.timeScale).toBeLessThan(1.2);
   });
-  it("lùi phát ngược clip", () => expect(chooseLocomotion(-0.9, 1.25).timeScale).toBeLessThan(0));
+  it("lùi dùng clip WalkBack (phát xuôi, tốc độ khớp vận tốc)", () => {
+    const r = chooseLocomotion(-CLIP_SPEED.WalkBack * 1.25, 1.25);
+    expect(r.clip).toBe("WalkBack");
+    expect(r.timeScale).toBeCloseTo(1, 5);
+  });
   it("mọi nhân vật trong sổ asset khai báo đủ clip nền và phụ kiện mũ", () => {
     for (const a of Object.values(CHARACTER_ASSETS)) {
       expect(a.clips).toEqual(CHARACTER_CLIPS);

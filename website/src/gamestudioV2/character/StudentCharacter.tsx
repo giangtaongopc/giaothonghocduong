@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { CHARACTER_ASSETS, type CharacterClip, type CharacterModel } from "../assets/registry";
+import { CHARACTER_ASSETS, ONCE_CLIPS, type CharacterClip, type CharacterModel } from "../assets/registry";
 import { CLIP_SPEED, chooseLocomotion } from "./locomotion";
 
 /** Trạng thái vị trí tối thiểu mà nhân vật đọc mỗi khung hình (không gây render lại React). */
@@ -14,7 +14,6 @@ export interface CharacterPose {
   speed: number;
 }
 
-const ONCE: ReadonlySet<CharacterClip> = new Set(["LookLeft", "LookRight", "LookBehind", "TurnLeft", "TurnRight"]);
 const FADE = 0.25;
 
 /**
@@ -67,7 +66,7 @@ export function StudentCharacter({
     const map = new Map<string, THREE.AnimationAction>();
     for (const c of gltf.animations) {
       const a = mixer.clipAction(c);
-      if (ONCE.has(c.name as CharacterClip)) {
+      if (ONCE_CLIPS.has(c.name as CharacterClip)) {
         a.setLoop(THREE.LoopOnce, 1);
         a.clampWhenFinished = true;
       }

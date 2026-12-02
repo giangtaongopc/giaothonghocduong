@@ -388,7 +388,7 @@ function GameWorld(props: {
               : screen === "prepare" || screen === "complete"
                 ? option === "walk"
                   ? screen === "complete"
-                    ? "Wave"
+                    ? "Cheer"
                     : "IdleBreathing"
                   : "BikeFootDown"
                 : null

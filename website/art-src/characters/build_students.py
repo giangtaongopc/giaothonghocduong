@@ -717,6 +717,11 @@ def build_character(kind):
         mod.object = rig
     add_animations(rig)
     add_bike_clips(rig)
+    # thư viện clip CC0 KayKit (đi lùi, ngồi ghế, đứng dậy, nhặt đồ, cầm đồ…) retarget sang bộ xương này – xem retarget_kaykit.py
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from retarget_kaykit import add_kaykit_clips
+
+    add_kaykit_clips(rig)
     tris = sum(len(p.vertices) - 2 for p in body.data.polygons)
     return rig, [body] + acc, tris
 
@@ -1261,7 +1266,7 @@ def main():
         path = os.path.join(OUT_DIR, LOOKS[kind]["id"] + ".glb")
         export(rig, meshes, path)
         acc_tris = sum(len(p.vertices) - 2 for m in meshes[1:] for p in m.data.polygons)
-        report.append(f"{LOOKS[kind]['id']}: tris={tris} (+mũ {acc_tris}) materials={len(meshes[0].data.materials)} bones={len(rig.data.bones)} clips={len(CLIPS)} -> {path}")
+        report.append(f"{LOOKS[kind]['id']}: tris={tris} (+mũ {acc_tris}) materials={len(meshes[0].data.materials)} bones={len(rig.data.bones)} clips={len(rig.animation_data.nla_tracks)} -> {path}")
         if PREVIEW_DIR:
             os.makedirs(PREVIEW_DIR, exist_ok=True)
             preview(rig, kind, PREVIEW_DIR, meshes)
