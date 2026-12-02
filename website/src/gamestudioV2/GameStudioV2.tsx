@@ -124,6 +124,7 @@ function WorldDriver({
   input,
   option,
   screen,
+  riding,
   traffic,
   crowd,
   threat,
@@ -136,6 +137,7 @@ function WorldDriver({
   input: MutableRefObject<V2Input>;
   option: StartOptionId;
   screen: Screen;
+  riding: boolean;
   traffic: MutableRefObject<StreetTraffic>;
   crowd: MutableRefObject<CrowdPerson[]>;
   threat: MutableRefObject<StreetSafety>;
@@ -167,7 +169,12 @@ function WorldDriver({
     }
     threat.current = crosswalkThreat(traffic.current.vehicles);
     if (screen === "play") {
-      stepActor(a, input.current, dt, option === "walk" ? movementSpeed(option) : PUSH_SPEED, SLICE.bounds);
+      if (option !== "walk" && riding) {
+        // xe không lùi: S/↓ = bóp phanh (giảm tốc về 0)
+        stepActor(a, { forward: Math.max(0, input.current.forward), turn: input.current.turn }, dt, RIDE_SPEED[option], SLICE.bounds);
+      } else {
+        stepActor(a, input.current, dt, option === "walk" ? movementSpeed(option) : PUSH_SPEED, SLICE.bounds);
+      }
       if (!reached.current && reachedObservation(a)) {
         reached.current = true;
         onReached();
@@ -232,6 +239,8 @@ const LOOK_BOTH_WAYS: readonly CharacterClip[] = ["LookLeft", "LookRight", "Look
 
 /** Dắt xe trong phố đi bộ: tốc độ đi bộ chậm (m/s, nhịp gameplay – không phải số đo). */
 const PUSH_SPEED = 1.4;
+/** Đạp xe chậm trong phố đi bộ (m/s, nhịp gameplay – không phải giới hạn tốc độ theo luật). */
+const RIDE_SPEED: Record<"bike" | "ebike", number> = { bike: 3.2, ebike: 3.8 };
 const CHAR_SCALE = 1.3;
 type BikeMode = "parked" | "push" | "ride";
 
@@ -239,10 +248,24 @@ type BikeMode = "parked" | "push" | "ride";
  * Xe GLB đi cùng nhân vật (cùng gốc, cùng tỉ lệ): đậu bên cạnh (chân chống hạ), dắt bên phải người, hoặc ngồi + chống chân.
  * Bánh lăn theo quãng đường thật của nhân vật; đèn phanh sáng khi đứng yên.
  */
-function RiderVehicle({ actor, model, mode }: { actor: MutableRefObject<V2Actor>; model: VehicleModel; mode: BikeMode }) {
+function RiderVehicle({
+  actor,
+  model,
+  mode,
+  input,
+  crank,
+}: {
+  actor: MutableRefObject<V2Actor>;
+  model: VehicleModel;
+  mode: BikeMode;
+  input?: MutableRefObject<V2Input>;
+  /** Pha đùi đĩa ghi ra cho nhân vật (clip BikePedal). */
+  crank?: MutableRefObject<number>;
+}) {
   const g = useRef<THREE.Group>(null);
   const drive = useRef(createBikeDrive(createBikeState()));
   const last = useRef<{ x: number; z: number } | null>(null);
+  const prevSpeed = useRef(0);
   useFrame(() => {
     const a = actor.current;
     if (g.current) {
@@ -253,12 +276,17 @@ function RiderVehicle({ actor, model, mode }: { actor: MutableRefObject<V2Actor>
     const dist = Math.hypot(a.x - prev.x, a.z - prev.z) * (a.speed < 0 ? -1 : 1);
     last.current = { x: a.x, z: a.z };
     const d = drive.current;
-    advanceBike(d.state, dist, CHAR_SCALE, false);
+    const moving = Math.abs(a.speed) > 0.05;
+    advanceBike(d.state, dist, CHAR_SCALE, mode === "ride" && model === "bike" && moving);
+    if (crank) crank.current = d.state.crank;
+    const slowing = a.speed < prevSpeed.current - 0.02;
+    prevSpeed.current = a.speed;
     d.kickstandDown = mode === "parked";
-    d.lean = mode === "ride" ? (BIKE_SPEC.footdownLeanDeg * Math.PI) / 180 : mode === "parked" ? 0.08 : 0;
-    d.braking = mode !== "push" || Math.abs(a.speed) < 0.05;
+    d.lean = mode === "ride" && !moving ? (BIKE_SPEC.footdownLeanDeg * Math.PI) / 180 : mode === "parked" ? 0.08 : 0;
+    d.braking = mode === "parked" || !moving || slowing;
     d.headlight = model === "ebike";
-    d.steer = 0;
+    const turn = mode === "ride" && input ? Math.max(-1, Math.min(1, input.current.turn)) : 0;
+    d.steer += (turn * 0.3 - d.steer) * 0.15;
   });
   const offset = mode === "push" ? BIKE_SPEC.walkBikeOffset : mode === "parked" ? ([-0.78, 0, 0.12] as const) : ([0, 0, 0] as const);
   return (
@@ -325,6 +353,7 @@ function GameWorld(props: {
   strapped: boolean;
   option: StartOptionId;
   screen: Screen;
+  riding: boolean;
   traffic: MutableRefObject<StreetTraffic>;
   crowd: MutableRefObject<CrowdPerson[]>;
   threat: MutableRefObject<StreetSafety>;
@@ -335,6 +364,8 @@ function GameWorld(props: {
   fpsOut: MutableRefObject<HTMLSpanElement | null> | null;
 }) {
   const { actor, model, helmet, strapped, option, screen, fpsOut } = props;
+  const crank = useRef(0);
+  const riding = props.riding && option !== "walk" && screen === "play";
   return (
     <>
       {fpsOut && <FpsProbe out={fpsOut} />}
@@ -362,14 +393,18 @@ function GameWorld(props: {
                   : "BikeFootDown"
                 : null
           }
-          pushing={option !== "walk" && (screen === "play" || screen === "crossing_go")}
+          pushing={option !== "walk" && ((screen === "play" && !riding) || screen === "crossing_go")}
+          riding={riding ? (option === "bike" ? "BikePedal" : "BikeSit") : null}
+          phase={riding && option === "bike" ? crank : null}
           sequence={screen === "crossing" ? LOOK_BOTH_WAYS : null}
         />
         {option !== "walk" && (
           <RiderVehicle
             actor={actor}
             model={option === "ebike" ? "ebike" : "bike"}
-            mode={screen === "lobby" ? "parked" : screen === "prepare" || screen === "complete" ? "ride" : "push"}
+            mode={screen === "lobby" ? "parked" : screen === "prepare" || screen === "complete" || riding ? "ride" : "push"}
+            input={props.input}
+            crank={crank}
           />
         )}
       </Suspense>
@@ -423,6 +458,7 @@ function GameStudioPlay() {
   const [notice, setNotice] = useState<string | null>(null);
   const [safety, setSafety] = useState<StreetSafety>(null);
   const [signal, setSignal] = useState<SignalState>(() => pedestrianSignalAt(0));
+  const [riding, setRiding] = useState(false);
   const safetyRef = useRef<StreetSafety>(null);
   const actor = useRef(createSliceActor());
   const input = useRef<V2Input>({ forward: 0, turn: 0 });
@@ -458,6 +494,15 @@ function GameStudioPlay() {
       window.removeEventListener("keyup", up);
     };
   }, []);
+  // E: lên / xuống xe khi đang chơi bằng xe đạp hoặc xe đạp điện
+  useEffect(() => {
+    if (screen !== "play" || prep.option === "walk") return;
+    const key = (e: KeyboardEvent) => {
+      if (e.code === "KeyE" && !e.repeat) setRiding((r) => !r);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [screen, prep.option]);
   const avatar = AVATARS.find((x) => x.id === prep.avatar) ?? AVATARS[0];
   const decideCrossing = (choice: CrossingChoice) => {
     const result = assessCrossing(choice, signal, threat.current);
@@ -470,6 +515,7 @@ function GameStudioPlay() {
     safetyRef.current = null;
     setSafety(null);
     setNotice(null);
+    setRiding(false);
     setScreen(next);
   };
   const onSafety = useCallback((kind: StreetSafety) => {
@@ -480,6 +526,7 @@ function GameStudioPlay() {
   }, []);
   const onReached = useCallback(() => {
     setNotice(null);
+    setRiding(false); // tới mép lối qua đường: xuống xe, dắt xe qua vạch
     actor.current.heading = -Math.PI / 2;
     setScreen("crossing");
   }, []);
@@ -509,6 +556,7 @@ function GameStudioPlay() {
           strapped={prep.helmetStrapped}
           option={prep.option}
           screen={screen}
+          riding={riding}
           traffic={traffic}
           crowd={crowd}
           threat={threat}
@@ -709,12 +757,26 @@ function GameStudioPlay() {
                 : safety === "near_vehicle"
                   ? "Xe đang ở gần – quan sát và giữ khoảng cách."
                   : screen === "play"
-                    ? "Đi tới vòng vàng ở mép lối qua đường"
+                    ? riding
+                      ? touch
+                        ? "Đi chậm, nhường người đi bộ · thả cần để phanh"
+                        : "Đi chậm, nhường người đi bộ · S / ↓ để phanh"
+                      : "Đi tới vòng vàng ở mép lối qua đường"
                     : screen === "crossing_go"
                       ? "Đi thẳng theo vạch, không chạy, không dừng giữa đường"
                       : "Nhìn trái – nhìn phải"}
             </b>
           </div>
+        )}
+        {screen === "play" && prep.option !== "walk" && (
+          <button
+            data-gsv2-mount
+            onClick={() => setRiding((r) => !r)}
+            className={`pointer-events-auto absolute min-h-12 rounded-2xl bg-amber-300 px-5 py-2 font-black text-slate-950 shadow-2xl ${touch ? "right-3 top-3" : "bottom-6 left-1/2 -translate-x-1/2"}`}
+          >
+            {riding ? "Xuống xe, dắt xe" : `Lên ${prep.option === "ebike" ? "xe đạp điện" : "xe đạp"}`}
+            {!touch && " (E)"}
+          </button>
         )}
         {screen === "play" && touch && <TouchJoystick input={input} />}
         <p className="pointer-events-none fixed bottom-1 left-2 text-[10px] text-slate-700/80">

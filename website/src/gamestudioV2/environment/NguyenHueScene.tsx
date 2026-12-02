@@ -754,7 +754,7 @@ function TrafficLayer({ traffic }: { traffic: MutableRefObject<StreetTraffic> })
       e.obj.root.position.set(v.x, 0, v.z);
       const dz = e.roll - v.z || 0;
       e.roll = v.z;
-      for (const w of e.obj.wheels) w.rotation.x -= dz / 0.3;
+      for (const w of e.obj.wheels) w.rotation.x += dz / 0.3; // xe quay 180°: tiến theo +Z cục bộ
     }
     live.current.forEach((e, id) => {
       if (!seen.has(id)) {
@@ -775,6 +775,8 @@ function makeVehicle(v: StreetVehicle): { obj: ToyVehicle; rider?: BakedToy; rol
     const m = n as THREE.Mesh;
     if (m.isMesh) m.castShadow = true;
   });
+  // xe đồ chơi dựng đầu xe hướng +Z (như flattenVehicle của Hành trình) – làn phía Tây chạy −Z nên quay 180°
+  obj.root.rotation.y = Math.PI;
   let rider: BakedToy | undefined;
   if (v.kind === "motorbike") {
     rider = bakedToy({ ...pedLook(v.id), helmet: ["#F2F2EE", "#E85D4A", "#2F3640", "#4B81C4"][v.id % 4] }, "low");

@@ -31,6 +31,7 @@ export function StudentCharacter({
   strapped = false,
   phase = null,
   pushing = false,
+  riding = null,
 }: {
   model: CharacterModel;
   pose: MutableRefObject<CharacterPose>;
@@ -43,6 +44,8 @@ export function StudentCharacter({
   phase?: MutableRefObject<number> | null;
   /** Đang dắt xe: dùng BikeWalkPush theo vận tốc (dừng thì giữ khung, tay vẫn trên tay lái). */
   pushing?: boolean;
+  /** Đang ngồi trên xe khi chơi: chạy thì phát clip này (BikePedal khớp pha đùi đĩa / BikeSit cho xe điện), dừng thì chống chân. */
+  riding?: CharacterClip | null;
 }) {
   const asset = CHARACTER_ASSETS[model];
   const gltf = useGLTF(asset.url);
@@ -132,6 +135,9 @@ export function StudentCharacter({
           seq.current = null;
         }
       }
+    } else if (riding) {
+      if (Math.abs(p.speed) > 0.05) play(riding, riding === "BikePedal" && phase ? 0 : 1);
+      else play("BikeFootDown");
     } else if (clip) {
       play(clip, phase ? 0 : 1);
     } else if (pushing) {
@@ -140,7 +146,7 @@ export function StudentCharacter({
       const loco = chooseLocomotion(p.speed, scale);
       play(loco.clip, loco.timeScale);
     }
-    if (phase && current.current && !s) {
+    if (phase && current.current && !s && (!riding || current.current === "BikePedal")) {
       const a = actions.get(current.current);
       if (a) a.time = (((phase.current % 1) + 1) % 1) * a.getClip().duration;
     }

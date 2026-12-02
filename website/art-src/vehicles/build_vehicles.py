@@ -136,9 +136,12 @@ def build(kind):
     fender = [V((0, RA.y + math.cos(a) * (B.WHEEL_R + 0.02), RA.z + math.sin(a) * (B.WHEEL_R + 0.02))) for a in [math.radians(d) for d in range(30, 170, 10)]]
     F.append(S.tube("fender_rear", [(p, 0.04 if ebike else 0.03, 0.006) for p in fender], M["acc"], seg=8, ref=V((1, 0, 0))))
     if ebike:
-        # pin dưới yên + baga sau
-        F.append(S.blob("battery", (0, 0.19, 0.33), (0.055, 0.11, 0.07), M["battery"], n=3.2, cuts=3, rot=Euler((-0.25, 0, 0))))
-        F.append(S.blob("battery_cap", (0, 0.27, 0.36), (0.058, 0.025, 0.06), M["acc"], n=3.0, cuts=2))
+        # pin ôm dọc ống yên (trục ống yên nghiêng ~26,6°), cách lốp + chắn bùn sau ≥ 1 cm; nắp kem ở đầu trên
+        st_dir = (seat_tube_top - BB).normalized()
+        st_rot = Euler((-math.asin(st_dir.y), 0, 0))
+        bat_c = BB + st_dir * 0.155
+        F.append(S.blob("battery", tuple(bat_c), (0.055, 0.045, 0.085), M["battery"], n=3.2, cuts=3, rot=st_rot))
+        F.append(S.blob("battery_cap", tuple(bat_c + st_dir * 0.09), (0.058, 0.05, 0.016), M["acc"], n=3.0, cuts=2, rot=st_rot))
         rack = [V((0.06, 0.2, 0.45)), V((0.06, 0.48, 0.45)), V((-0.06, 0.48, 0.45)), V((-0.06, 0.2, 0.45))]
         F.append(S.tube("rack", [(p, 0.008, 0.008) for p in rack], M["metal"], seg=6, closed=True, ref=V((0, 0, 1))))
         F.append(S.blob("rack_plate", (0, 0.34, 0.455), (0.055, 0.13, 0.006), M["dark"], n=3.0, cuts=2))

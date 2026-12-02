@@ -951,10 +951,17 @@ def add_bike_clips(rig):
     scn = bpy.context.scene
     pbs = rig.pose.bones
     rest = {pb.name: pb.bone.matrix_local.to_quaternion() for pb in pbs}
+    # tâm nắm tay (khớp blob hand_* trong build_character) và độ nâng tâm nắm trên tâm tay nắm (bán kính tay nắm ~1,5 cm)
+    HAND_CENTER = {"L": Vector((0.239, -0.004, 0.445)), "R": Vector((-0.239, -0.004, 0.445))}
+    GRIP_WRAP = 0.012
+
+    def hand_grip_rot(s_):
+        """Bàn tay chúc xuống, ngả 25° về phía trước (−Y) để ngón tay ôm qua tay nắm."""
+        return Quaternion(Vector(X), math.radians(-25)) @ rest[f"hand_{s_}"]
     lean = link(bpy.data.objects.new("bike_lean", None))
     lean.rotation_mode = "XYZ"
     T = {}
-    for n in ("t_ankle_L", "t_ankle_R", "t_hand_L", "t_hand_R", "p_knee_L", "p_knee_R", "p_elbow_L", "p_elbow_R", "r_foot_L", "r_foot_R"):
+    for n in ("t_ankle_L", "t_ankle_R", "t_hand_L", "t_hand_R", "p_knee_L", "p_knee_R", "p_elbow_L", "p_elbow_R", "r_foot_L", "r_foot_R", "r_hand_L", "r_hand_R"):
         e = link(bpy.data.objects.new(n, None))
         e.parent = lean
         e.rotation_mode = "QUATERNION"
@@ -963,6 +970,7 @@ def add_bike_clips(rig):
         T[f"p_knee_{s_}"].location = (0.12 * sx, -0.7, 0.7)
         T[f"p_elbow_{s_}"].location = (0.55 * sx, 0.35, 0.45)
         T[f"r_foot_{s_}"].rotation_quaternion = rest[f"foot_{s_}"]
+        T[f"r_hand_{s_}"].rotation_quaternion = hand_grip_rot(s_)
     C = {}
     for s_ in ("L", "R"):
         c = pbs[f"shin_{s_}"].constraints.new("IK")
@@ -974,9 +982,16 @@ def add_bike_clips(rig):
         c = pbs[f"foot_{s_}"].constraints.new("COPY_ROTATION")
         c.target = T[f"r_foot_{s_}"]
         C[f"footrot_{s_}"] = c
+        c = pbs[f"hand_{s_}"].constraints.new("COPY_ROTATION")
+        c.target = T[f"r_hand_{s_}"]
+        C[f"handrot_{s_}"] = c
 
-    def wrist_for(grip):
-        return Vector(grip) + Vector((0, 0.03, 0.028))
+    def wrist_for(grip, s_):
+        """Cổ tay sao cho TÂM nắm tay nằm ngay trên tâm tay nắm (nắm ôm tay nắm), theo hướng bàn tay cố định hand_grip_rot."""
+        b = rig.data.bones[f"hand_{s_}"]
+        palm = HAND_CENTER[s_] - b.head_local  # tâm nắm tay so với cổ tay, tư thế nghỉ
+        q = hand_grip_rot(s_) @ rest[f"hand_{s_}"].inverted()
+        return Vector(grip) + Vector((0, 0, GRIP_WRAP)) - q @ palm
 
     def ankle_for(pedal):
         return Vector(pedal) + Vector((0, 0.045, 0.072))
@@ -1030,10 +1045,10 @@ def add_bike_clips(rig):
     def place(pedal_theta, lean_deg=0.0, foot_down=False, walk_push=False):
         lean.rotation_euler = (0, math.radians(lean_deg), 0)
         if walk_push:
-            T["t_hand_R"].location = wrist_for(BS.WALK_HAND_R)
+            T["t_hand_R"].location = wrist_for(BS.WALK_HAND_R, "R")
             return
         for s_, sx in (("L", 1), ("R", -1)):
-            T[f"t_hand_{s_}"].location = wrist_for(BS.GRIP_L if sx > 0 else BS.GRIP_R)
+            T[f"t_hand_{s_}"].location = wrist_for(BS.GRIP_L if sx > 0 else BS.GRIP_R, s_)
             T[f"t_ankle_{s_}"].location = ankle_for(BS.pedal_pos(pedal_theta, sx))
             T[f"r_foot_{s_}"].rotation_quaternion = rest[f"foot_{s_}"]
         if foot_down:
@@ -1046,6 +1061,7 @@ def add_bike_clips(rig):
             C[f"leg_{s_}"].influence = 1.0 if legs else 0.0
             C[f"footrot_{s_}"].influence = 1.0 if feet else 0.0
             C[f"arm_{s_}"].influence = 1.0 if (arms and (not arm_r_only or s_ == "R")) else 0.0
+            C[f"handrot_{s_}"].influence = C[f"arm_{s_}"].influence
 
     rig.animation_data.action = None
     for tr in rig.animation_data.nla_tracks:
