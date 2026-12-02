@@ -21,6 +21,7 @@ import { BIKE_SPEC, type VehicleModel } from "./assets/registry";
 import { SLICE, crosswalkPoint } from "./world/slice";
 import { createStreetTraffic, crosswalkThreat, stepStreetTraffic, streetSafety, type StreetSafety, type StreetTraffic } from "./world/streetTraffic";
 import { createCrowd, stepCrowd, type CrowdPerson } from "./world/crowdSim";
+import { CityShowroom } from "./city/CityShowroom";
 
 type Screen = "lobby" | "prepare" | "play" | "crossing" | "crossing_go" | "complete";
 
@@ -436,8 +437,20 @@ const TITLES: Record<Screen, string> = {
 };
 
 export default function GameStudioV2() {
-  const [showroom] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("xem") === "xe");
-  if (showroom) {
+  const [view] = useState(() => (typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("xem") : null));
+  if (view === "nha") {
+    return (
+      <main className="relative min-h-[calc(100dvh-4rem)] overflow-hidden bg-[#cfe6f3]">
+        <SafeCanvas className="absolute inset-0" fallback={<Fallback />} label="Xem thư viện nhà phố GameStudio V2" fov={45}>
+          <CityShowroom />
+        </SafeCanvas>
+        <p className="pointer-events-none absolute left-4 top-4 max-w-[90vw] rounded-2xl bg-white/85 px-4 py-2 text-sm font-bold text-slate-800 shadow">
+          Thư viện nhà phố GĐ1 · CITY-BLD-QUAT-001 (Quaternius, CC0) · 24 mẫu × 3 màu tường · kéo để xoay · bản chờ duyệt
+        </p>
+      </main>
+    );
+  }
+  if (view === "xe") {
     return (
       <main className="relative min-h-[calc(100dvh-4rem)] overflow-hidden bg-[#cfe6f3]">
         <SafeCanvas className="absolute inset-0" fallback={<Fallback />} label="Xem mẫu xe đạp và xe đạp điện GameStudio V2" fov={40}>
