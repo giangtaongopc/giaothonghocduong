@@ -7,6 +7,7 @@ import { createActor, stepActor, type V2Actor, type V2Input } from "./walkSim";
 import { checkPreparation } from "./prepareMission";
 import { OBSERVATION_POINT, reachedObservation } from "./objectives";
 import { createTraffic, stepTraffic } from "./trafficSim";
+import { trafficSafety } from "./safety";
 
 function StudentAvatar({ actor, input, shirt, hair, helmet }: { actor: MutableRefObject<V2Actor>; input: MutableRefObject<V2Input>; shirt: string; hair: string; helmet: boolean }) {
   const root = useRef<THREE.Group>(null);
@@ -52,7 +53,7 @@ function LobbyCamera() {
   return null;
 }
 
-function NguyenHueLobby({ actor, input, shirt, hair, helmet, playing, onReached }: { actor: MutableRefObject<V2Actor>; input: MutableRefObject<V2Input>; shirt: string; hair: string; helmet: boolean; playing: boolean; onReached: () => void }) {
+function NguyenHueLobby({ actor, input, shirt, hair, helmet, playing, onReached, onSafety }: { actor: MutableRefObject<V2Actor>; input: MutableRefObject<V2Input>; shirt: string; hair: string; helmet: boolean; playing: boolean; onReached: () => void; onSafety: (kind: "near_vehicle" | "collision" | null) => void }) {
   return <>
     <LobbyCamera />
     <color attach="background" args={["#BFE7F5"]} />
@@ -65,7 +66,7 @@ function NguyenHueLobby({ actor, input, shirt, hair, helmet, playing, onReached 
     <group position={[0, 0.04, -2.8]}><mesh receiveShadow rotation-x={-Math.PI / 2}><cylinderGeometry args={[1.45, 1.45, 0.08, 32]} /><meshStandardMaterial color="#EAF5F4" /></mesh><mesh castShadow position={[0, 0.42, 0]}><cylinderGeometry args={[0.48, 0.7, 0.75, 16]} /><meshStandardMaterial color="#F4F0E7" /></mesh><mesh position={[0, 0.86, 0]}><coneGeometry args={[0.35, 0.8, 14]} /><meshStandardMaterial color="#7ECDE1" emissive="#3DA5C5" emissiveIntensity={0.3} /></mesh></group>
     {[-4.8, 4.8].map((x) => [-8, -3, 3, 8].map((z) => <group key={`${x}-${z}`} position={[x, 0, z]}><mesh castShadow position={[0, 1.15, 0]}><cylinderGeometry args={[0.18, 0.24, 2.3, 10]} /><meshStandardMaterial color="#5C4A3E" /></mesh><mesh castShadow position={[0, 2.55, 0]}><dodecahedronGeometry args={[0.72, 1]} /><meshStandardMaterial color="#5BA56A" roughness={0.88} /></mesh></group>))}
     <group position={[0, 0, -8]}><mesh castShadow position={[0, 1.6, 0]}><boxGeometry args={[5.8, 3.2, 0.55]} /><meshStandardMaterial color="#F7EAD3" /></mesh><mesh position={[0, 2.1, 0.3]}><boxGeometry args={[3.8, 1.1, 0.05]} /><meshStandardMaterial color="#31527C" /></mesh></group>
-    <TrafficCars />
+    <TrafficCars actor={actor} onSafety={onSafety} />
     <StudentAvatar actor={actor} input={input} shirt={shirt} hair={hair} helmet={helmet} />
     <PedestrianSignal />
     {playing && <mesh position={[OBSERVATION_POINT.x, 0.08, OBSERVATION_POINT.z]} rotation-x={-Math.PI / 2}><ringGeometry args={[0.75, 1.05, 32]} /><meshBasicMaterial color="#F6C945" transparent opacity={0.9} /></mesh>}
@@ -85,10 +86,10 @@ function PedestrianSignal() {
   return <group ref={lamp} position={[1.65, 0, OBSERVATION_POINT.z - 0.8]}><mesh castShadow position={[0, 1.5, 0]}><cylinderGeometry args={[0.055, 0.08, 3, 10]} /><meshStandardMaterial color="#46536A" /></mesh><mesh castShadow position={[0, 2.5, 0]}><boxGeometry args={[0.45, 0.8, 0.24]} /><meshStandardMaterial color="#243247" /></mesh><mesh position={[0, 2.7, 0.13]}><circleGeometry args={[0.1, 16]} /><meshStandardMaterial color="#EF6257" emissive="#EF6257" emissiveIntensity={0.55} /></mesh><mesh position={[0, 2.4, 0.13]}><circleGeometry args={[0.1, 16]} /><meshStandardMaterial color="#62C878" emissive="#62C878" emissiveIntensity={0.35} /></mesh></group>;
 }
 
-function TrafficCars() {
+function TrafficCars({ actor, onSafety }: { actor: MutableRefObject<V2Actor>; onSafety: (kind: "near_vehicle" | "collision" | null) => void }) {
   const sim = useRef(createTraffic(20261202));
   const refs = useRef<(THREE.Group | null)[]>([]);
-  useFrame((_, dt) => { stepTraffic(sim.current, dt); sim.current.vehicles.forEach((v, i) => { const car = refs.current[i]; if (car) { car.position.set(v.x, 0.28, v.z); car.rotation.y = v.direction > 0 ? Math.PI : 0; } }); });
+  useFrame((_, dt) => { stepTraffic(sim.current, dt); onSafety(trafficSafety(actor.current, sim.current.vehicles)); sim.current.vehicles.forEach((v, i) => { const car = refs.current[i]; if (car) { car.position.set(v.x, 0.28, v.z); car.rotation.y = v.direction > 0 ? Math.PI : 0; } }); });
   return <>{sim.current.vehicles.map((v, i) => <group key={v.id} ref={(node) => { refs.current[i] = node; }}><mesh castShadow><boxGeometry args={[0.72, 0.28, 1.35]} /><meshStandardMaterial color={i % 2 ? "#E85D4A" : "#4B81C4"} roughness={0.62} /></mesh><mesh position={[0, 0.24, -0.02]}><boxGeometry args={[0.55, 0.22, 0.58]} /><meshStandardMaterial color="#A8D6E5" roughness={0.25} /></mesh></group>)}</>;
 }
 
@@ -100,6 +101,8 @@ export default function GameStudioV2() {
   const [screen, setScreen] = useState<"lobby" | "prepare" | "play" | "complete">("lobby");
   const [prep, setPrep] = useState(initialPreparation);
   const [notice, setNotice] = useState<string | null>(null);
+  const [safety, setSafety] = useState<"near_vehicle" | "collision" | null>(null);
+  const safetyRef = useRef<typeof safety>(null);
   const actor = useRef(createActor());
   const input = useRef<V2Input>({ forward: 0, turn: 0 });
   useEffect(() => {
@@ -113,11 +116,11 @@ export default function GameStudioV2() {
   const avatar = AVATARS.find((x) => x.id === prep.avatar) ?? AVATARS[0];
   return <main className="relative min-h-[100dvh] overflow-hidden bg-[#bfe7f5] text-slate-900">
     <SafeCanvas className="absolute inset-0" fallback={<Fallback />} label="Sảnh Game 3D tại phố đi bộ Nguyễn Huệ" fov={42}>
-      <NguyenHueLobby actor={actor} input={input} shirt={avatar.shirt} hair={avatar.hair} helmet={prep.helmet} playing={screen === "play"} onReached={() => setScreen("complete")} />
+      <NguyenHueLobby actor={actor} input={input} shirt={avatar.shirt} hair={avatar.hair} helmet={prep.helmet} playing={screen === "play"} onReached={() => setScreen("complete")} onSafety={(kind) => { if (kind !== safetyRef.current) { safetyRef.current = kind; setSafety(kind); } }} />
     </SafeCanvas>
     <section className="pointer-events-none relative z-10 mx-auto flex min-h-[100dvh] max-w-6xl flex-col justify-between p-5 sm:p-8">
       <header className="max-w-xl rounded-3xl border border-white/60 bg-white/75 p-5 shadow-xl backdrop-blur"><p className="text-sm font-bold uppercase tracking-[0.18em] text-blue-700">GameStudio V2 · bản xây dựng mới</p><h1 className="mt-2 text-3xl font-black sm:text-5xl">{screen === "lobby" ? V2_LOBBY.title : screen === "prepare" ? "Chuẩn bị hành trình" : screen === "play" ? "Nhiệm vụ: Quan sát trước khi đi" : "Hoàn thành bước quan sát"}</h1><p className="mt-3 text-slate-700">{screen === "lobby" ? `Bắt đầu tại ${V2_LOBBY.place}. Cùng chuẩn bị, quan sát và chọn cách đi an toàn.` : screen === "prepare" ? `Bạn đang chọn ${avatar.name}. Hãy kiểm tra trang phục và phương tiện trước khi xuất phát.` : screen === "play" ? "Dùng WASD hoặc phím mũi tên đến vòng vàng để quan sát không gian xung quanh." : "Em đã đến điểm quan sát an toàn. Bước tiếp theo sẽ là kiểm tra giao thông."}</p></header>
-      {screen === "lobby" ? <div className="pointer-events-auto grid gap-3 rounded-3xl bg-slate-950/80 p-4 text-white shadow-2xl backdrop-blur sm:grid-cols-3"><div className="sm:col-span-3 text-sm font-bold text-amber-300">Chọn hành trình đầu tiên</div>{V2_LOBBY.missions.map((mission, i) => <button onClick={() => setScreen("prepare")} key={mission} className="min-h-12 rounded-2xl bg-white/12 px-4 py-3 text-left font-bold transition hover:bg-amber-300 hover:text-slate-950 focus-visible:outline focus-visible:outline-4 focus-visible:outline-white">{i + 1}. {mission}</button>)}</div> : screen === "prepare" ? <div className="pointer-events-auto grid gap-3 rounded-3xl bg-slate-950/85 p-4 text-white shadow-2xl backdrop-blur"><div className="grid gap-2 sm:grid-cols-3">{AVATARS.map((x) => <button onClick={() => setPrep((p) => ({ ...p, avatar: x.id }))} key={x.id} className={`min-h-12 rounded-2xl px-4 py-3 text-left font-bold ${prep.avatar === x.id ? "bg-amber-300 text-slate-950" : "bg-white/12"}`}>Avatar: {x.name}</button>)}</div><div className="grid gap-2 sm:grid-cols-3">{START_OPTIONS.map((x) => <button onClick={() => setPrep((p) => ({ ...p, option: x.id }))} key={x.id} className={`rounded-2xl px-4 py-3 text-left ${prep.option === x.id ? "bg-sky-300 text-slate-950" : "bg-white/12"}`}><b>{x.name}</b><span className="mt-1 block text-sm opacity-80">{x.note}</span></button>)}</div><label className="flex min-h-12 items-center gap-3 rounded-2xl bg-white/12 px-4 font-bold"><input checked={prep.helmet} onChange={(e) => setPrep((p) => ({ ...p, helmet: e.target.checked }))} type="checkbox" className="h-5 w-5" />Đã đội mũ bảo hiểm</label>{notice && <p className="rounded-2xl bg-white/12 p-3 font-bold text-amber-200" role="status">{notice}</p>}<div className="flex gap-3"><button onClick={() => setScreen("lobby")} className="min-h-12 rounded-2xl bg-white/15 px-5 font-bold">Quay lại</button><button onClick={() => { const result = checkPreparation(prep); setNotice(result.message); if (result.ready) setScreen("play"); }} className="min-h-12 rounded-2xl bg-amber-300 px-5 font-black text-slate-950">Kiểm tra trước khi đi</button></div></div> : <div className="pointer-events-auto rounded-3xl bg-slate-950/85 p-4 text-white shadow-2xl backdrop-blur"><b>{screen === "play" ? "Đi tới vòng vàng" : "Nhiệm vụ đầu tiên đã xong"}</b></div>}
+      {screen === "lobby" ? <div className="pointer-events-auto grid gap-3 rounded-3xl bg-slate-950/80 p-4 text-white shadow-2xl backdrop-blur sm:grid-cols-3"><div className="sm:col-span-3 text-sm font-bold text-amber-300">Chọn hành trình đầu tiên</div>{V2_LOBBY.missions.map((mission, i) => <button onClick={() => setScreen("prepare")} key={mission} className="min-h-12 rounded-2xl bg-white/12 px-4 py-3 text-left font-bold transition hover:bg-amber-300 hover:text-slate-950 focus-visible:outline focus-visible:outline-4 focus-visible:outline-white">{i + 1}. {mission}</button>)}</div> : screen === "prepare" ? <div className="pointer-events-auto grid gap-3 rounded-3xl bg-slate-950/85 p-4 text-white shadow-2xl backdrop-blur"><div className="grid gap-2 sm:grid-cols-3">{AVATARS.map((x) => <button onClick={() => setPrep((p) => ({ ...p, avatar: x.id }))} key={x.id} className={`min-h-12 rounded-2xl px-4 py-3 text-left font-bold ${prep.avatar === x.id ? "bg-amber-300 text-slate-950" : "bg-white/12"}`}>Avatar: {x.name}</button>)}</div><div className="grid gap-2 sm:grid-cols-3">{START_OPTIONS.map((x) => <button onClick={() => setPrep((p) => ({ ...p, option: x.id }))} key={x.id} className={`rounded-2xl px-4 py-3 text-left ${prep.option === x.id ? "bg-sky-300 text-slate-950" : "bg-white/12"}`}><b>{x.name}</b><span className="mt-1 block text-sm opacity-80">{x.note}</span></button>)}</div><label className="flex min-h-12 items-center gap-3 rounded-2xl bg-white/12 px-4 font-bold"><input checked={prep.helmet} onChange={(e) => setPrep((p) => ({ ...p, helmet: e.target.checked }))} type="checkbox" className="h-5 w-5" />Đã đội mũ bảo hiểm</label>{notice && <p className="rounded-2xl bg-white/12 p-3 font-bold text-amber-200" role="status">{notice}</p>}<div className="flex gap-3"><button onClick={() => setScreen("lobby")} className="min-h-12 rounded-2xl bg-white/15 px-5 font-bold">Quay lại</button><button onClick={() => { const result = checkPreparation(prep); setNotice(result.message); if (result.ready) setScreen("play"); }} className="min-h-12 rounded-2xl bg-amber-300 px-5 font-black text-slate-950">Kiểm tra trước khi đi</button></div></div> : <div className={`pointer-events-auto rounded-3xl p-4 text-white shadow-2xl backdrop-blur ${safety === "collision" ? "bg-red-800/90" : safety === "near_vehicle" ? "bg-amber-700/90" : "bg-slate-950/85"}`}><b>{safety === "collision" ? "Dừng lại! Em đã va chạm xe." : safety === "near_vehicle" ? "Xe đang ở gần — quan sát và giữ khoảng cách." : screen === "play" ? "Đi tới vòng vàng" : "Nhiệm vụ đầu tiên đã xong"}</b></div>}
     </section>
   </main>;
 }
