@@ -12,7 +12,7 @@ export const WALK = { maxSpeed: 2.4, accel: 7, turnRate: 2.8, plazaLimit: 10 } a
 
 export function createActor(): V2Actor { return { x: 0, z: 2.2, heading: 0, speed: 0 }; }
 
-export function stepActor(actor: V2Actor, input: V2Input, dt: number, maxSpeed = WALK.maxSpeed): void {
+export function stepActor(actor: V2Actor, input: V2Input, dt: number, maxSpeed: number = WALK.maxSpeed): void {
   const step = Math.max(0, Math.min(dt, 0.1));
   const forward = Math.max(-1, Math.min(1, input.forward));
   actor.heading += Math.max(-1, Math.min(1, input.turn)) * WALK.turnRate * step;

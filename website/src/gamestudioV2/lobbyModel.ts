@@ -21,5 +21,13 @@ export type AvatarId = (typeof AVATARS)[number]["id"];
 export type StartOptionId = (typeof START_OPTIONS)[number]["id"];
 
 export function initialPreparation() {
-  return { avatar: AVATARS[0].id as AvatarId, option: START_OPTIONS[0].id as StartOptionId, helmet: true };
+  return {
+    avatar: AVATARS[0].id as AvatarId,
+    option: START_OPTIONS[0].id as StartOptionId,
+    helmet: false,
+    helmetStrapped: false,
+    tiresChecked: false,
+    brakesChecked: false,
+    bellOrLightsChecked: false,
+  };
 }

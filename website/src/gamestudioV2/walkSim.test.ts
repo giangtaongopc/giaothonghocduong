@@ -12,4 +12,12 @@ describe("mô phỏng đi bộ GameStudio V2", () => {
     for (let i = 0; i < 900; i++) stepActor(a, { forward: 1, turn: 0 }, 1 / 60);
     expect(Math.abs(a.z)).toBeLessThanOrEqual(WALK.plazaLimit);
   });
+  it("nhận profile tốc độ gameplay thay vì bị khoá ở tốc độ đi bộ", () => {
+    const walk = createActor(), ebike = createActor();
+    for (let i = 0; i < 60; i++) {
+      stepActor(walk, { forward: 1, turn: 0 }, 1 / 60, WALK.maxSpeed);
+      stepActor(ebike, { forward: 1, turn: 0 }, 1 / 60, 4.2);
+    }
+    expect(ebike.speed).toBeGreaterThan(walk.speed);
+  });
 });

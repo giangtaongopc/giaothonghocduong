@@ -11,6 +11,10 @@ describe("GameStudio V2 lobby", () => {
     const prep = initialPreparation();
     expect(AVATARS.some((x) => x.id === prep.avatar)).toBe(true);
     expect(START_OPTIONS.some((x) => x.id === prep.option)).toBe(true);
-    expect(prep.helmet).toBe(true);
+    expect(prep.helmet).toBe(false);
+    expect(prep.helmetStrapped).toBe(false);
+    expect(prep.tiresChecked).toBe(false);
+    expect(prep.brakesChecked).toBe(false);
+    expect(prep.bellOrLightsChecked).toBe(false);
   });
 });
