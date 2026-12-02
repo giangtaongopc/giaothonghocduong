@@ -10,7 +10,7 @@ export interface V2Input { forward: number; turn: number }
 
 export const WALK = { maxSpeed: 2.4, accel: 7, turnRate: 2.8, plazaLimit: 10 } as const;
 
-export function createActor(): V2Actor { return { x: 0, z: 2.2, heading: Math.PI, speed: 0 }; }
+export function createActor(): V2Actor { return { x: 0, z: 2.2, heading: 0, speed: 0 }; }
 
 export function stepActor(actor: V2Actor, input: V2Input, dt: number): void {
   const step = Math.max(0, Math.min(dt, 0.1));
