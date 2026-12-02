@@ -106,7 +106,7 @@ function TrafficCars({ actor, onSafety }: { actor: MutableRefObject<V2Actor>; on
 
 function Pedestrians() {
   const sim = useRef(createPedestrians()); const refs = useRef<(THREE.Group | null)[]>([]);
-  useFrame((_, dt) => { stepPedestrians(sim.current, dt); sim.current.forEach((p, i) => refs.current[i]?.position.set(p.x, 0.38, p.z)); });
+  useFrame(({ clock }, dt) => { stepPedestrians(sim.current, dt, pedestrianSignalAt(clock.getElapsedTime()).pedestrian === "walk"); sim.current.forEach((p, i) => refs.current[i]?.position.set(p.x, 0.38, p.z)); });
   return <>{sim.current.map((p, i) => <group key={p.id} ref={(node) => { refs.current[i] = node; }}><mesh castShadow position={[0, 0.42, 0]}><sphereGeometry args={[0.15, 12, 10]} /><meshStandardMaterial color="#F1B78E" /></mesh><mesh castShadow position={[0, 0.15, 0]}><capsuleGeometry args={[0.12, 0.26, 5, 10]} /><meshStandardMaterial color={i ? "#7A74C9" : "#F28B72"} /></mesh></group>)}</>;
 }
 

@@ -8,4 +8,11 @@ describe("người đi bộ V2", () => {
     expect(a).toEqual(b);
     expect(a.every((x) => Math.abs(x.x) <= 2.2)).toBe(true);
   });
+
+  it("đứng chờ khi đèn chưa cho qua", () => {
+    const pedestrians = createPedestrians();
+    const before = structuredClone(pedestrians);
+    stepPedestrians(pedestrians, 1, false);
+    expect(pedestrians).toEqual(before);
+  });
 });
