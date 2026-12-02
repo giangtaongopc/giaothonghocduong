@@ -14,6 +14,7 @@ GRIP_R = (-0.19, -0.19, 0.665)
 HEAD_TOP = (0.0, -0.265, 0.585)    # trục lái (ống cổ) – trên
 HEAD_BOTTOM = (0.0, -0.31, 0.43)   # trục lái – dưới
 KICKSTAND_HINGE = (0.055, 0.12, 0.19)
+KICKSTAND_FOOT = (0.13, 0.2, 0.004)
 
 # tư thế chống chân: xe + người nghiêng về bên trái (+X) quanh trục dọc xe trên mặt đất
 FOOTDOWN_LEAN_DEG = 10.0

@@ -212,7 +212,7 @@ def build(kind):
 
     # ---------------- chân chống (bên trái, nghỉ = đang hạ)
     hinge = V(B.KICKSTAND_HINGE)
-    foot = V((0.13, 0.2, 0.004))
+    foot = V(B.KICKSTAND_FOOT)
     ks = S.join_objects([t("kick_leg", [hinge, foot], 0.01, "dark"), S.blob("kick_foot", foot, (0.018, 0.012, 0.006), M["dark"], cuts=1)], "kickstand")
     node(ks, hinge)
 

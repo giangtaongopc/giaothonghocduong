@@ -139,8 +139,10 @@ export const BIKE_SPEC = {
   footdownLeanDeg: 10,
   /** Gốc xe so với gốc nhân vật khi dắt xe (xe bên phải người). */
   walkBikeOffset: [-0.46, 0, -0.06] as const,
-  /** Góc nâng chân chống quanh trục X (rad) – 0 = đang hạ. */
-  kickstandUp: 1.16,
+  /** Thanh chân chống khi hạ (chân − bản lề, toạ độ three) – khớp KICKSTAND_HINGE/KICKSTAND_FOOT trong bike_spec.py. */
+  kickstandLeg: [0.075, -0.186, -0.08] as const,
+  /** Hướng thanh chống khi gập: dọc càng sau về phía đuôi xe, hơi chếch lên (thiết kế). */
+  kickstandFolded: [0.01, 0.15, -0.98] as const,
   /** Tỉ số truyền đĩa/líp (thiết kế) – 1 vòng đùi đĩa = 2,25 vòng bánh. */
   gearRatio: 2.25,
 } as const;

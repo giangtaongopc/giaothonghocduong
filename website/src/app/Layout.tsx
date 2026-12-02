@@ -384,7 +384,8 @@ export function Layout() {
           <BadgeUnlockWatcher />
         </Suspense>
       )}
-      <Footer />
+      {/* Game 3D toàn màn hình: không kèm chân trang (trang chỉ có khung chơi) */}
+      {normPath(pathname) !== "/game-3d" && <Footer />}
     </div>
   );
 }

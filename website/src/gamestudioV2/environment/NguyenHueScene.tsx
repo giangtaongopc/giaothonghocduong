@@ -777,14 +777,16 @@ function makeVehicle(v: StreetVehicle): { obj: ToyVehicle; rider?: BakedToy; rol
   });
   // xe đồ chơi dựng đầu xe hướng +Z (như flattenVehicle của Hành trình) – làn phía Tây chạy −Z nên quay 180°
   obj.root.rotation.y = Math.PI;
-  let rider: BakedToy | undefined;
-  if (v.kind === "motorbike") {
-    rider = bakedToy({ ...pedLook(v.id), helmet: ["#F2F2EE", "#E85D4A", "#2F3640", "#4B81C4"][v.id % 4] }, "low");
-    rider.pose(0, 0, 1, 0);
-    const seat = obj.seats[0];
-    rider.root.position.set(seat.x, seat.y - rider.hipSit, seat.z);
-    obj.root.add(rider.root);
-  }
+  // người lái xe máy đội mũ bảo hiểm; tài xế ô tô / xe buýt ngồi ghế lái (ghế 0: bên trái xe – xe chạy bên phải)
+  const rider =
+    v.kind === "motorbike"
+      ? bakedToy({ ...pedLook(v.id), helmet: ["#F2F2EE", "#E85D4A", "#2F3640", "#4B81C4"][v.id % 4] }, "low")
+      : bakedToy({ ...pedLook(v.id + 7), helmet: undefined, nonla: false }, "low");
+  rider.pose(0, 0, 1, 0);
+  const seat = obj.seats[0];
+  rider.root.position.set(seat.x, seat.y - rider.hipSit, seat.z);
+  rider.root.rotation.y = Math.PI; // người đồ chơi nhìn −Z, xe (cục bộ) hướng +Z → quay mặt về đầu xe
+  obj.root.add(rider.root);
   return { obj, rider, roll: v.z };
 }
 

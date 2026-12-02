@@ -22,6 +22,12 @@ export function createBikeDrive(state: BikeState): BikeDrive {
 }
 
 const AXIS = new THREE.Vector3(...steerAxis());
+/** Chân chống gập: xoay thanh chống (bản lề → chân, theo build_vehicles.py) về nằm dọc càng sau, hơi chếch lên, sát bánh. */
+const KICK_UP = new THREE.Quaternion().setFromUnitVectors(
+  new THREE.Vector3(...BIKE_SPEC.kickstandLeg).normalize(),
+  new THREE.Vector3(...BIKE_SPEC.kickstandFolded).normalize(),
+);
+const KICK_DOWN = new THREE.Quaternion();
 
 /**
  * Xe đạp / xe đạp điện GLB (V8.8 ART-03). Đặt trong nhóm cùng gốc với nhân vật (cùng tỉ lệ),
@@ -84,7 +90,7 @@ export function BikeModel({
     if (parts.pedalL) parts.pedalL.rotation.x = -theta;
     if (parts.pedalR) parts.pedalR.rotation.x = -theta;
     if (parts.steer) parts.steer.quaternion.setFromAxisAngle(AXIS, d.steer);
-    if (parts.kick) parts.kick.rotation.x = d.kickstandDown ? 0 : BIKE_SPEC.kickstandUp;
+    if (parts.kick) parts.kick.quaternion.copy(d.kickstandDown ? KICK_DOWN : KICK_UP);
     parts.lamps.forEach((m) => (m.emissiveIntensity = d.headlight ? 1.4 : 0));
     parts.brakes.forEach((m) => (m.emissiveIntensity = d.braking ? 2.2 : 0.25));
     parts.root.rotation.z = -d.lean;

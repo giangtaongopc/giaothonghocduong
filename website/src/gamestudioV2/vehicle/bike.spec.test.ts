@@ -22,6 +22,15 @@ describe("kích thước xe khớp giữa Blender (bike_spec.py) và game", () =
     toThree(vec("HEAD_TOP")).forEach((v, i) => expect(BIKE_SPEC.headTop[i]).toBeCloseTo(v, 6));
   });
 
+  it("thanh chân chống khớp bản lề → chân trong bike_spec.py", () => {
+    const h = vec("KICKSTAND_HINGE");
+    const f = vec("KICKSTAND_FOOT");
+    toThree([f[0] - h[0], f[1] - h[1], f[2] - h[2]]).forEach((v, i) => expect(BIKE_SPEC.kickstandLeg[i]).toBeCloseTo(v, 6));
+    // gập: hướng về đuôi xe (−Z), không chúc xuống
+    expect(BIKE_SPEC.kickstandFolded[2]).toBeLessThan(-0.9);
+    expect(BIKE_SPEC.kickstandFolded[1]).toBeGreaterThanOrEqual(0);
+  });
+
   it("vị trí xe khi dắt = tay phải người − tay nắm trái của xe", () => {
     const hand = [-0.27, -0.13];
     const grip = vec("GRIP_L");
