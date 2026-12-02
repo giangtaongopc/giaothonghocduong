@@ -1,16 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { SafeCanvas, SceneLights } from "@/game/components/SafeCanvas";
 import { AVATARS, START_OPTIONS, V2_LOBBY, initialPreparation } from "./lobbyModel";
+import { createActor, stepActor, type V2Actor, type V2Input } from "./walkSim";
 
-function StudentAvatar() {
+function StudentAvatar({ actor, input }: { actor: MutableRefObject<V2Actor>; input: MutableRefObject<V2Input> }) {
   const root = useRef<THREE.Group>(null);
   const armL = useRef<THREE.Group>(null);
   const armR = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, dt) => {
+    stepActor(actor.current, input.current, dt);
     const t = clock.getElapsedTime();
-    if (root.current) root.current.position.y = Math.sin(t * 1.7) * 0.035;
+    if (root.current) { root.current.position.set(actor.current.x, 0.95 + Math.sin(t * 1.7) * 0.035, actor.current.z); root.current.rotation.y = actor.current.heading; }
     if (armL.current) armL.current.rotation.x = Math.sin(t * 1.7) * 0.12;
     if (armR.current) armR.current.rotation.x = -Math.sin(t * 1.7) * 0.12;
   });
@@ -29,14 +31,14 @@ function StudentAvatar() {
 function LobbyCamera() {
   const { camera } = useThree();
   useEffect(() => {
-    camera.position.set(6.8, 4.4, 8.2);
-    camera.lookAt(0, 1, 0);
+    camera.position.set(5.4, 3.1, 7.4);
+    camera.lookAt(0, 1.1, 1.4);
     camera.updateProjectionMatrix();
   }, [camera]);
   return null;
 }
 
-function NguyenHueLobby() {
+function NguyenHueLobby({ actor, input }: { actor: MutableRefObject<V2Actor>; input: MutableRefObject<V2Input> }) {
   return <>
     <LobbyCamera />
     <color attach="background" args={["#BFE7F5"]} />
@@ -45,9 +47,11 @@ function NguyenHueLobby() {
     <ambientLight intensity={1.35} />
     <directionalLight castShadow position={[5, 9, 4]} intensity={2.1} shadow-mapSize={[1024, 1024]} />
     <mesh receiveShadow rotation-x={-Math.PI / 2}><planeGeometry args={[46, 46]} /><meshStandardMaterial color="#E7D6B9" roughness={0.96} /></mesh>
-    <mesh receiveShadow rotation-x={-Math.PI / 2} position={[0, 0.012, 0]}><planeGeometry args={[5.6, 34]} /><meshStandardMaterial color="#D9C19A" roughness={0.9} /></mesh>
-    {[-2.6, 2.6].map((x) => [-8, -3, 3, 8].map((z) => <group key={`${x}-${z}`} position={[x, 0, z]}><mesh castShadow position={[0, 1.15, 0]}><cylinderGeometry args={[0.18, 0.24, 2.3, 10]} /><meshStandardMaterial color="#5C4A3E" /></mesh><mesh castShadow position={[0, 2.55, 0]}><dodecahedronGeometry args={[0.72, 1]} /><meshStandardMaterial color="#5BA56A" roughness={0.88} /></mesh></group>))}
-    <StudentAvatar />
+    <mesh receiveShadow rotation-x={-Math.PI / 2} position={[0, 0.012, 0]}><planeGeometry args={[7.2, 34]} /><meshStandardMaterial color="#E6D3AE" roughness={0.9} /></mesh>
+    <group position={[0, 0.04, -2.8]}><mesh receiveShadow rotation-x={-Math.PI / 2}><cylinderGeometry args={[1.45, 1.45, 0.08, 32]} /><meshStandardMaterial color="#EAF5F4" /></mesh><mesh castShadow position={[0, 0.42, 0]}><cylinderGeometry args={[0.48, 0.7, 0.75, 16]} /><meshStandardMaterial color="#F4F0E7" /></mesh><mesh position={[0, 0.86, 0]}><coneGeometry args={[0.35, 0.8, 14]} /><meshStandardMaterial color="#7ECDE1" emissive="#3DA5C5" emissiveIntensity={0.3} /></mesh></group>
+    {[-4.8, 4.8].map((x) => [-8, -3, 3, 8].map((z) => <group key={`${x}-${z}`} position={[x, 0, z]}><mesh castShadow position={[0, 1.15, 0]}><cylinderGeometry args={[0.18, 0.24, 2.3, 10]} /><meshStandardMaterial color="#5C4A3E" /></mesh><mesh castShadow position={[0, 2.55, 0]}><dodecahedronGeometry args={[0.72, 1]} /><meshStandardMaterial color="#5BA56A" roughness={0.88} /></mesh></group>))}
+    <group position={[0, 0, -8]}><mesh castShadow position={[0, 1.6, 0]}><boxGeometry args={[5.8, 3.2, 0.55]} /><meshStandardMaterial color="#F7EAD3" /></mesh><mesh position={[0, 2.1, 0.3]}><boxGeometry args={[3.8, 1.1, 0.05]} /><meshStandardMaterial color="#31527C" /></mesh></group>
+    <StudentAvatar actor={actor} input={input} />
   </>;
 }
 
@@ -58,10 +62,20 @@ function Fallback() {
 export default function GameStudioV2() {
   const [screen, setScreen] = useState<"lobby" | "prepare">("lobby");
   const [prep, setPrep] = useState(initialPreparation);
+  const actor = useRef(createActor());
+  const input = useRef<V2Input>({ forward: 0, turn: 0 });
+  useEffect(() => {
+    const keys = new Set<string>();
+    const sync = () => { input.current = { forward: (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) - (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0), turn: (keys.has("KeyD") || keys.has("ArrowRight") ? -1 : 0) - (keys.has("KeyA") || keys.has("ArrowLeft") ? -1 : 0) }; };
+    const down = (e: KeyboardEvent) => { if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) { keys.add(e.code); sync(); e.preventDefault(); } };
+    const up = (e: KeyboardEvent) => { keys.delete(e.code); sync(); };
+    window.addEventListener("keydown", down); window.addEventListener("keyup", up);
+    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); };
+  }, []);
   const avatar = AVATARS.find((x) => x.id === prep.avatar) ?? AVATARS[0];
   return <main className="relative min-h-[100dvh] overflow-hidden bg-[#bfe7f5] text-slate-900">
     <SafeCanvas className="absolute inset-0" fallback={<Fallback />} label="Sảnh Game 3D tại phố đi bộ Nguyễn Huệ" fov={42}>
-      <NguyenHueLobby />
+      <NguyenHueLobby actor={actor} input={input} />
     </SafeCanvas>
     <section className="pointer-events-none relative z-10 mx-auto flex min-h-[100dvh] max-w-6xl flex-col justify-between p-5 sm:p-8">
       <header className="max-w-xl rounded-3xl border border-white/60 bg-white/75 p-5 shadow-xl backdrop-blur"><p className="text-sm font-bold uppercase tracking-[0.18em] text-blue-700">GameStudio V2 · bản xây dựng mới</p><h1 className="mt-2 text-3xl font-black sm:text-5xl">{screen === "lobby" ? V2_LOBBY.title : "Chuẩn bị hành trình"}</h1><p className="mt-3 text-slate-700">{screen === "lobby" ? `Bắt đầu tại ${V2_LOBBY.place}. Cùng chuẩn bị, quan sát và chọn cách đi an toàn.` : `Bạn đang chọn ${avatar.name}. Hãy kiểm tra trang phục và phương tiện trước khi xuất phát.`}</p></header>
