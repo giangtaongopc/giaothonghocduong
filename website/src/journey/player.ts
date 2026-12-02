@@ -13,6 +13,9 @@ export interface PlayerState {
   y: number;
   /** Hướng (rad, ngược chiều kim đồng hồ từ hướng Đông). */
   h: number;
+  // Codex — bắt đầu: giữ tư thế tick trước để lớp vẽ nội suy, không can thiệp mô phỏng.
+  prev: { x: number; y: number; h: number; phase: number };
+  // Codex — kết thúc.
   v: number;
   /** Góc lái hiện tại (xe hai bánh) – bánh trước, tay lái xoay theo. */
   steer: number;
@@ -20,6 +23,12 @@ export interface PlayerState {
   lean: number;
   /** Pha bước chân / đạp (để vẽ). */
   phase: number;
+  // Codex — bắt đầu: quãng lăn có dấu và mức chân chống đất cho chuyển động dắt lùi xe hai bánh.
+  /** Quãng bánh xe đã lăn, có dấu để bánh quay ngược khi lùi. */
+  travel: number;
+  /** 0: chân trên xe; 1: một chân đã hạ xuống đất để giữ/dắt xe. */
+  support: number;
+  // Codex — kết thúc.
 }
 
 export interface PlayerInput {
@@ -52,6 +61,10 @@ export const EBIKE = { ...BIKE, vmax: 25 / 3.6, accel: 2.1, brake: 4.2, wheelbas
  */
 export const MOTO50 = { ...BIKE, vmax: 40 / 3.6, accel: 2.6, brake: 5.5, drag: 0.6, wheelbase: 1.22, maxSteer: 0.5, steerRate: 2.4, radius: 0.6 };
 
+// Codex — bắt đầu: lùi xe hai bánh bằng chân, không mô phỏng như xe có số lùi.
+export const PUSH_BACK = { vmax: 0.9, accel: 1.8, supportRate: 7 };
+// Codex — kết thúc.
+
 /** Thông số lái theo loại xe hai bánh. */
 export function twoWheelSpec(mode: TravelMode): typeof BIKE {
   return mode === "ebike" ? EBIKE : mode === "moto" ? MOTO50 : BIKE;
@@ -62,8 +75,43 @@ export function brakeDistance(mode: TravelMode, v: number): number {
 }
 
 export function makePlayer(mode: TravelMode, p: Vec2, h: number): PlayerState {
-  return { mode, x: p.x, y: p.y, h, v: 0, steer: 0, lean: 0, phase: 0 };
+  return {
+    mode,
+    x: p.x,
+    y: p.y,
+    h,
+    prev: { x: p.x, y: p.y, h, phase: 0 },
+    v: 0,
+    steer: 0,
+    lean: 0,
+    phase: 0,
+    travel: 0,
+    support: mode === "walk" || mode === "ride" ? 0 : 1,
+  };
 }
+
+// Codex — bắt đầu: phản ứng hữu hình khi đầu/đuôi xe hai bánh chạm vật thể tĩnh.
+export function reactStaticCollision(s: PlayerState): void {
+  if (s.mode === "walk" || s.mode === "ride") {
+    s.v = 0;
+    return;
+  }
+  if (s.v > 0.02) s.v = -Math.min(0.75, Math.max(0.28, s.v * 0.22));
+  else if (s.v < -0.02) s.v = Math.min(0.25, Math.abs(s.v) * 0.2);
+  else s.v = 0;
+  s.lean = 0;
+  s.support = 1;
+}
+// Codex — kết thúc: chạm tường không còn đứng dính im lặng.
+
+/** Codex — bắt đầu: chụp state trước tick cho lớp vẽ, kể cả khi người chơi đã tới nơi. */
+export function capturePlayerPrevious(s: PlayerState): void {
+  s.prev.x = s.x;
+  s.prev.y = s.y;
+  s.prev.h = s.h;
+  s.prev.phase = s.phase;
+}
+/** Codex — kết thúc. */
 
 export function stepPlayer(s: PlayerState, inp: PlayerInput, dt: number): void {
   const fwd = Math.max(-1, Math.min(1, inp.fwd));
@@ -79,19 +127,37 @@ export function stepPlayer(s: PlayerState, inp: PlayerInput, dt: number): void {
     return;
   } else {
     const B = twoWheelSpec(s.mode);
-    // Xe đạp: đạp tăng tốc, kéo lùi = phanh; góc lái giảm dần khi nhanh để dễ giữ thăng bằng
-    if (fwd > 0) s.v += fwd * B.accel * dt * (1 - s.v / B.vmax);
-    else if (fwd < 0) s.v = Math.max(0, s.v + fwd * B.brake * dt);
-    s.v = Math.max(0, s.v - B.drag * dt * (fwd === 0 ? 1 : 0.3));
+    // Codex — bắt đầu: mũi tên xuống/S phanh trước; khi đã dừng thì học sinh chống chân dắt xe lùi.
+    if (fwd > 0) {
+      if (s.v < 0) s.v = Math.min(0, s.v + B.brake * dt);
+      else s.v += fwd * B.accel * dt * (1 - s.v / B.vmax);
+    } else if (fwd < 0) {
+      if (s.v > 0) s.v = Math.max(0, s.v + fwd * B.brake * dt);
+      else s.v = Math.max(-PUSH_BACK.vmax, s.v - PUSH_BACK.accel * Math.abs(fwd) * dt);
+    } else {
+      const drag = B.drag * dt;
+      s.v = Math.abs(s.v) <= drag ? 0 : s.v - Math.sign(s.v) * drag;
+    }
+    // Codex — kết thúc: chuyển tiếp phanh → dừng → dắt lùi.
     const maxSteer = B.maxSteer / (1 + s.v * 0.25);
     const targetSteer = -turn * maxSteer;
     const ds = targetSteer - s.steer;
     s.steer += Math.sign(ds) * Math.min(Math.abs(ds), B.steerRate * dt);
     s.h += (s.v / B.wheelbase) * Math.tan(s.steer) * dt;
-    s.phase += s.v * dt * 1.6;
+    // Codex — bắt đầu: bánh lăn theo quãng thật, kể cả xe máy và lúc lùi.
+    s.travel += s.v * dt;
+    // Codex — kết thúc.
+    // Codex — bắt đầu: giò đạp chỉ quay khi người chơi đang đạp, không quay theo bánh xe lúc thả trôi hoặc phanh.
+    if (fwd > 0 && s.mode !== "moto") s.phase += s.v * dt * 1.6;
+    // Codex — kết thúc: tách nhịp đạp khỏi quãng đường bánh xe lăn.
     // nghiêng vào cua: tanθ = v² · κ / g với κ = tan(góc lái) / chiều dài cơ sở; làm mượt, giới hạn ±0,5 rad
     const want = Math.max(-0.5, Math.min(0.5, Math.atan((s.v * s.v * Math.tan(s.steer)) / (B.wheelbase * 9.81))));
     s.lean += (want - s.lean) * Math.min(1, dt * 6);
+    // Codex — bắt đầu: hạ chân khi đứng/lùi, thu chân lại khi xe chạy tới.
+    const wantSupport = s.v < -0.02 || (Math.abs(s.v) < 0.16 && fwd <= 0) ? 1 : 0;
+    const supportStep = PUSH_BACK.supportRate * dt;
+    s.support += Math.sign(wantSupport - s.support) * Math.min(Math.abs(wantSupport - s.support), supportStep);
+    // Codex — kết thúc.
   }
   s.h = angleDiff(s.h, 0);
   s.x += Math.cos(s.h) * s.v * dt;

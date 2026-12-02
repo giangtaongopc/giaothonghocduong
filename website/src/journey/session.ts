@@ -427,6 +427,9 @@ export class JourneyWorld {
         },
         { x: route.pts[0].x - o.x, y: route.pts[0].y - o.y },
         h0,
+        // Codex — bắt đầu: xe hai bánh cần lối rộng cho cả thân xe và camera theo sau; đi bộ dùng khoảng hở nhỏ hơn.
+        mode === "walk" ? 1.1 : 2.2,
+        // Codex — kết thúc.
       );
       if (door) {
         at = door.at;

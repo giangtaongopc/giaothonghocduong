@@ -4,6 +4,7 @@ import { lanePoint } from "@/game/traffic/network";
 import type { OsmData } from "./osm";
 import { BLIND_FAIL_S, buildJourneyMap, JourneyRun, START_RANGE } from "./world";
 import { dist } from "./geom";
+import { MODE_SPECS } from "./vehicles";
 
 const data = JSON.parse(readFileSync("public/journey/tdn-core.json", "utf8")) as OsmData;
 const map = buildJourneyMap(data);
@@ -55,6 +56,103 @@ describe("Hành trình đến trường – thế giới bản thử", () => {
     expect(car.v).toBeLessThan(0.3);
     expect(run.mistakes.some((m) => m.code === "va-cham")).toBe(false);
   });
+
+  // Codex — bắt đầu: đầu xe hai bánh chạm ô tô đứng yên vẫn phải được nhận diện và cảnh báo.
+  it("cảnh báo khi đầu xe máy chạm ô tô đứng yên dù tâm hai xe chưa chạm", () => {
+    const run = new JourneyRun(map, { seed: 28, mode: "moto" });
+    const car = run.sim.vehicles.find((v) => v.type === "car")!;
+    const o = car.obbs[0];
+    const motoHalfLength = MODE_SPECS.moto.length / 2;
+    const rearX = o.cx - o.fx * o.hl;
+    const rearY = o.cy - o.fy * o.hl;
+    car.v = 0;
+    run.player.x = rearX - o.fx * (motoHalfLength + 0.1);
+    run.player.y = rearY - o.fy * (motoHalfLength + 0.1);
+    run.player.h = Math.atan2(o.fy, o.fx);
+    run.player.v = 0;
+
+    run.step({ fwd: 0, turn: 0 });
+
+    expect(run.mistakes.some((m) => m.code === "va-cham" && m.vehicle === car.id)).toBe(true);
+    expect(run.failed).toBeNull();
+  });
+  // Codex — kết thúc: hồi quy va chạm với xe đứng yên.
+
+  // Codex — bắt đầu: bánh trước phải chạm mặt tiền trước khi tâm xe lọt vào tòa nhà.
+  it("đầu xe hai bánh chạm tòa nhà thì bật lùi và hạ chân", () => {
+    const run = new JourneyRun(map, { seed: 29, mode: "bike", traffic: 0 });
+    let edge: { mx: number; my: number; nx: number; ny: number } | null = null;
+    for (const poly of map.buildings) {
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const a = poly[j];
+        const b = poly[i];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const length = Math.hypot(dx, dy);
+        if (length < 5) continue;
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2;
+        let nx = -dy / length;
+        let ny = dx / length;
+        if (!map.colliders.inside({ x: mx + nx * 0.3, y: my + ny * 0.3 })) {
+          nx = -nx;
+          ny = -ny;
+        }
+        if (!map.colliders.inside({ x: mx + nx * 0.3, y: my + ny * 0.3 })) continue;
+        edge = { mx, my, nx: -nx, ny: -ny };
+        break;
+      }
+      if (edge) break;
+    }
+    expect(edge).not.toBeNull();
+    const e = edge!;
+    const half = MODE_SPECS.bike.length / 2;
+    run.player.x = e.mx + e.nx * (half + 0.1);
+    run.player.y = e.my + e.ny * (half + 0.1);
+    run.player.h = Math.atan2(-e.ny, -e.nx);
+    run.player.v = 2;
+    run.player.support = 0;
+
+    run.step({ fwd: 0, turn: 0 });
+
+    expect(run.player.v).toBeLessThan(0);
+    expect(run.player.support).toBe(1);
+  });
+  // Codex — kết thúc: hồi quy phản lực khi chạm mặt tiền.
+
+  // Codex — bắt đầu: xe người chơi phải chịu pha đèn như dòng xe mô phỏng.
+  it("xe đạp dừng trước vạch khi đèn đỏ và chỉ được qua khi xanh", () => {
+    const run = new JourneyRun(map, { seed: 18, mode: "bike", traffic: 0 });
+    const junction = map.rn.junctions.find((j) => j.signalized && j.arms.some((a) => a.group && a.inWidth > 0))!;
+    const arm = junction.arms.find((a) => a.group && a.inWidth > 0)!;
+    const state = run.sim.junctions.find((j) => j.g.id === junction.id)!;
+    while (state.lightOfGroup(arm.group!).color !== "red" || state.lightOfGroup(arm.group!).remaining < 3) run.step({ fwd: 0, turn: 0 });
+    const dx = junction.center.x - arm.at.x;
+    const dy = junction.center.y - arm.at.y;
+    const length = Math.hypot(dx, dy);
+    const ux = dx / length;
+    const uy = dy / length;
+    // Codex — bắt đầu: dải chỉ dẫn nhìn thấy đèn trong toàn bộ tầm vẽ, không đợi tới sát vạch.
+    run.player.x = arm.at.x - ux * 110;
+    run.player.y = arm.at.y - uy * 110;
+    run.player.h = Math.atan2(uy, ux);
+    expect(run.signalStop()?.color).toBe("red");
+    expect(run.signalStop()?.distance).toBeGreaterThan(100);
+    // Codex — kết thúc: nhận pha đèn từ xa.
+    run.player.x = arm.at.x - ux * 1.05;
+    run.player.y = arm.at.y - uy * 1.05;
+    run.player.h = Math.atan2(uy, ux);
+    run.player.v = 5;
+    for (let i = 0; i < 12; i++) run.step({ fwd: 1, turn: 0 });
+    const redAlong = (run.player.x - arm.at.x) * ux + (run.player.y - arm.at.y) * uy;
+    expect(redAlong).toBeLessThanOrEqual(-0.9);
+    expect(run.player.v).toBeLessThan(0.3);
+    while (state.lightOfGroup(arm.group!).color !== "green") run.step({ fwd: 0, turn: 0 });
+    for (let i = 0; i < 120; i++) run.step({ fwd: 1, turn: 0 });
+    const greenAlong = (run.player.x - arm.at.x) * ux + (run.player.y - arm.at.y) * uy;
+    expect(greenAlong).toBeGreaterThan(0);
+  });
+  // Codex — kết thúc: hồi quy dừng đèn đỏ cho xe người chơi.
 
   it("người đi bộ có qua đường ở vạch kẻ", () => {
     const run = new JourneyRun(map, { seed: 2, mode: "walk" });

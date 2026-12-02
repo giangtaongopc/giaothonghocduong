@@ -43,6 +43,9 @@ export interface Toy {
   /** Các khớp (nhóm xoay) – để "nướng" thành lưới có khung xương. */
   joints: ToyJoints;
   legLen: number;
+  // Codex — bắt đầu: chiều dài hai đoạn tay để lớp xe giải IK bám ghi-đông.
+  armLen: readonly [upper: number, lowerToHand: number];
+  // Codex — kết thúc.
 }
 
 export interface ToyJoints {
@@ -53,6 +56,10 @@ export interface ToyJoints {
   el: THREE.Object3D[];
   hp: THREE.Object3D[];
   kn: THREE.Object3D[];
+  // Codex — bắt đầu: khớp bàn chân riêng để giày không dựng đứng theo cẳng chân.
+  /** [trái, phải]; bản nhân vật nướng cũ có thể không giữ khớp riêng này. */
+  ft?: THREE.Object3D[];
+  // Codex — kết thúc.
 }
 
 /** Tư thế đi / ngồi cho bộ khớp (dùng chung cho nhân vật dựng khối và bản đã nướng). */
@@ -146,14 +153,16 @@ function torsoGeometry(w: number, h: number): THREE.LatheGeometry {
   return new THREE.LatheGeometry(pts, sg(32));
 }
 
-export function makeToy(look: ToyLook, detail: Detail = "high"): Toy {
+// Codex — bắt đầu: cho phép vai đặc biệt dùng tỷ lệ chân thật hơn mà không đổi tỷ lệ chung của nhân vật đồ chơi.
+export function makeToy(look: ToyLook, detail: Detail = "high", legRatio = 0.3): Toy {
   geo = GEO[detail];
   SEG = detail === "high" ? 1 : detail === "low" ? 0.42 : 0.3;
   const root = new THREE.Group();
   // tỉ lệ đồ chơi: đầu ~ 0,27 chiều cao
   const H = look.height;
   const headR = H * 0.135;
-  const legLen = H * 0.3;
+  const legLen = H * legRatio;
+// Codex — kết thúc: cho phép vai đặc biệt dùng tỷ lệ chân thật hơn.
   const torsoH = H * 0.27;
   const torsoW = H * 0.115;
   const hipY = legLen + 0.03 * H;
@@ -274,7 +283,7 @@ export function makeToy(look: ToyLook, detail: Detail = "high"): Toy {
   const legR = H * 0.045;
   const thighLen = legLen * 0.5;
   const shinLen = legLen * 0.5;
-  const legs: { hp: THREE.Group; kn: THREE.Group }[] = [];
+  const legs: { hp: THREE.Group; kn: THREE.Group; ft: THREE.Group }[] = [];
   for (const sd of [-1, 1]) {
     const hp = new THREE.Group();
     hp.position.set(sd * torsoW * 0.45, hipY, 0);
@@ -285,10 +294,20 @@ export function makeToy(look: ToyLook, detail: Detail = "high"): Toy {
     kn.position.y = -thighLen;
     hp.add(kn);
     kn.add(limb(look.bottom === "pants" ? look.pants : look.skin, legR * (look.bottom === "pants" ? 1.0 : 0.82), shinLen));
-    // giày tròn
-    const shoe = part(geo.sphere, look.shoes, legR * 1.15, legR * 0.75, legR * 1.75, 0, -shinLen + legR * 0.1, legR * 0.55, 0.45);
-    kn.add(shoe);
-    legs.push({ hp, kn });
+    // Codex — bắt đầu: giày có mũi, thân và đế rõ ràng; đặt trong khớp cổ chân riêng.
+    const ft = new THREE.Group();
+    ft.position.y = -shinLen;
+    kn.add(ft);
+    const shoe = new THREE.Mesh(new RoundedBoxGeometry(legR * 2.35, legR * 1.15, legR * 3.25, 3, legR * 0.32), mat(look.shoes, 0.72));
+    shoe.position.set(0, legR * 0.56, legR * 0.78);
+    shoe.castShadow = true;
+    ft.add(shoe);
+    const sole = new THREE.Mesh(new RoundedBoxGeometry(legR * 2.42, legR * 0.28, legR * 3.35, 2, legR * 0.12), mat("#EEE8DC", 0.85));
+    sole.position.set(0, legR * 0.08, legR * 0.78);
+    sole.castShadow = true;
+    ft.add(sole);
+    // Codex — kết thúc: không còn khối nhọn giống gai ở cuối chân.
+    legs.push({ hp, kn, ft });
   }
 
   // ---- chi tiết áo, phụ kiện ----
@@ -358,11 +377,24 @@ export function makeToy(look: ToyLook, detail: Detail = "high"): Toy {
   }
 
   root.scale.setScalar(1);
-  const joints: ToyJoints = { body, head, sh: arms.map((x) => x.sh), el: arms.map((x) => x.el), hp: legs.map((x) => x.hp), kn: legs.map((x) => x.kn) };
+  const joints: ToyJoints = {
+    body,
+    head,
+    sh: arms.map((x) => x.sh),
+    el: arms.map((x) => x.el),
+    hp: legs.map((x) => x.hp),
+    kn: legs.map((x) => x.kn),
+    // Codex — bắt đầu: xuất khớp cổ chân cho hoạt ảnh chống chân/dắt lùi.
+    ft: legs.map((x) => x.ft),
+    // Codex — kết thúc.
+  };
   const pose = (phase: number, speed: number, sit = 0, run = 0) => applyPose(joints, legLen, phase, speed, sit, run);
   pose(0, 0, 0);
   const hipSit = hipY - (legLen - 0.02) * 0.62 - torsoW * 0.5;
-  return { root, pose, hipSit, joints, legLen };
+  // Codex — bắt đầu: đoạn dưới tính tới tâm bàn tay, không chỉ hết cẳng tay.
+  const armLen = [upLen, loLen + armR * 0.6] as const;
+  // Codex — kết thúc.
+  return { root, pose, hipSit, joints, legLen, armLen };
 }
 
 function shade(c: string, l: number): string {

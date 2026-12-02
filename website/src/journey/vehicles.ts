@@ -113,6 +113,27 @@ export function bodyPoints(mode: TravelMode, p: { x: number; y: number; h: numbe
   ];
 }
 
+// Codex — bắt đầu: hình va chạm phủ toàn thân người/xe thay vì một điểm tròn ở tâm.
+export interface CollisionBody {
+  radius: number;
+  points: { x: number; y: number }[];
+}
+
+export function collisionBody(mode: TravelMode, p: { x: number; y: number; h: number }): CollisionBody {
+  const spec = isSelfMode(mode) ? MODE_SPECS[mode] : null;
+  if (!spec || spec.length === 0) return { radius: 0.32, points: [{ x: p.x, y: p.y }] };
+  const radius = mode === "moto" ? 0.38 : 0.35;
+  const fx = Math.cos(p.h);
+  const fy = Math.sin(p.h);
+  const points: { x: number; y: number }[] = [];
+  for (let i = 0; i < 5; i++) {
+    const offset = spec.length * (i / 4 - 0.5);
+    points.push({ x: p.x + fx * offset, y: p.y + fy * offset });
+  }
+  return { radius, points };
+}
+// Codex — kết thúc: hình va chạm theo chiều dài xe hai bánh.
+
 /** Loại người tra vùng mù theo cách đi (ngồi trên xe người khác lái: không tra). */
 export function personOf(mode: TravelMode): PersonId | null {
   return isSelfMode(mode) ? MODE_SPECS[mode].person : null;

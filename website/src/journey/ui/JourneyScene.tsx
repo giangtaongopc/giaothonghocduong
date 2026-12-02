@@ -221,6 +221,11 @@ export const JourneyScene = memo(function JourneyScene({
   const ring = useRef<THREE.Mesh>(null);
   const camPos = useRef(new THREE.Vector3());
   const camLook = useRef(new THREE.Vector3());
+  // Codex — bắt đầu: bộ nhớ raycast camera dùng lại mỗi khung hình.
+  const cameraRay = useRef(new THREE.Raycaster());
+  const cameraRayOrigin = useRef(new THREE.Vector3());
+  const cameraRayDirection = useRef(new THREE.Vector3());
+  // Codex — kết thúc: bộ nhớ raycast camera.
   const first = useRef(true);
   const fovBase = useRef<number | null>(null);
   // Đáp xuống điểm xuất phát (chỉ khi lượt vừa bắt đầu – đổi đoạn bản đồ giữa đường thì không): camera từ trên cao sà
@@ -228,6 +233,9 @@ export const JourneyScene = memo(function JourneyScene({
   const land = useRef({ t: 0, on: false });
   useEffect(() => {
     land.current = { t: 0, on: run.time < 0.5 && !prefersReducedMotion() };
+    // Codex — bắt đầu: JourneyRun mới dùng gốc tọa độ cửa sổ bản đồ mới; không nội suy từ vị trí camera của cửa sổ cũ.
+    first.current = true;
+    // Codex — kết thúc: reset camera khi chuyển cửa sổ bản đồ.
   }, [run]);
 
   // vùng mù vẽ theo đúng loại người của cách đi (trẻ đi bộ / xe đạp / xe máy) khi bảng tính sẵn đã tải – khớp phép tra
@@ -290,7 +298,14 @@ export const JourneyScene = memo(function JourneyScene({
     // ngồi trên xe: lấy tư thế xe đã nội suy (khớp với hình xe của ToyTraffic) thay cho vị trí theo bước mô phỏng
     const cv = run.player.mode === "ride" ? run.carrierVehicle() : null;
     const cam = CAM[cv ? cv.type : run.player.mode] ?? CAM.walk;
-    let p: { x: number; y: number; h: number } = run.player;
+    // Codex — bắt đầu: người chơi dùng cùng alpha với dòng xe; luật, va chạm và điểm vẫn dùng state mô phỏng hiện tại.
+    const playerAlpha = run.sim.alpha;
+    let p: { x: number; y: number; h: number } = {
+      x: run.player.prev.x + (run.player.x - run.player.prev.x) * playerAlpha,
+      y: run.player.prev.y + (run.player.y - run.player.prev.y) * playerAlpha,
+      h: run.player.prev.h + angleDiff(run.player.h, run.player.prev.h) * playerAlpha,
+    };
+    // Codex — kết thúc.
     if (cv) {
       const a = run.sim.alpha;
       const h = cv.prev.h + angleDiff(cv.pose.h, cv.prev.h) * a;
@@ -416,8 +431,10 @@ export const JourneyScene = memo(function JourneyScene({
       let back = cam.back + rb * 1.4;
       let up = cam.up + rb * 0.3;
       // tường nhà chắn giữa nhân vật và camera → kéo camera lại gần (không chui vào tường)
-      for (let i = 1; i <= 12; i++) {
-        const d = (back * i) / 12;
+      // Codex — bắt đầu: lấy mẫu dày để không lọt qua nhà mỏng/biển hiệu nằm giữa hai mẫu cũ.
+      const cameraSamples = Math.max(12, Math.ceil(back / 0.2));
+      for (let i = 1; i <= cameraSamples; i++) {
+        const d = (back * i) / cameraSamples;
         if (run.map.colliders.inside({ x: p.x - fx * d, y: p.y - fy * d })) {
           const nb = Math.max(1.2, d - 0.6);
           up += (back - nb) * 0.25;
@@ -425,8 +442,30 @@ export const JourneyScene = memo(function JourneyScene({
           break;
         }
       }
+      // Codex — kết thúc: lấy mẫu dày trên tia camera.
       wantPos.set(p.x - fx * back, up, -(p.y - fy * back));
       wantLook.set(p.x + fx * 3, 1.2, -(p.y + fy * 3));
+      // Codex — bắt đầu: dò mesh 3D thật (mặt tiền, mái hiên, cây, cột), không chỉ footprint tòa nhà 2D.
+      const streetKit = scene.getObjectByName("journey-street-kit");
+      if (streetKit) {
+        const origin3 = cameraRayOrigin.current.set(p.x, Math.max(1.15, eye * 0.75), -p.y);
+        const direction3 = cameraRayDirection.current.subVectors(wantPos, origin3);
+        const desiredDistance = direction3.length();
+        if (desiredDistance > 0.1) {
+          direction3.multiplyScalar(1 / desiredDistance);
+          const ray = cameraRay.current;
+          ray.set(origin3, direction3);
+          ray.near = 0.35;
+          ray.far = desiredDistance;
+          const hit = ray.intersectObject(streetKit, true).find((x) => x.object.visible);
+          if (hit) {
+            const safeDistance = Math.max(0.45, hit.distance - 0.45);
+            wantPos.copy(origin3).addScaledVector(direction3, safeDistance);
+            wantPos.y += Math.min(1.2, (desiredDistance - safeDistance) * 0.22);
+          }
+        }
+      }
+      // Codex — kết thúc: kéo camera lên trước vật thể 3D đang che nhân vật.
     }
     // Bản dev: camera nhìn từ trên cao để kiểm hình học (window.__journeyTop = { x, y, height })
     const top = import.meta.env.DEV ? (window as unknown as { __journeyTop?: { x: number; y: number; height: number } }).__journeyTop : undefined;
@@ -451,6 +490,21 @@ export const JourneyScene = memo(function JourneyScene({
         camLook.current.set(p.x, 0.8, -p.y).lerp(wantLook, kk);
       }
     }
+    // Codex — bắt đầu: vị trí nội suy cũng phải nằm ngoài công trình, nhất là ngay sau khi map đổi gốc tọa độ.
+    if (view === "third" && run.map.colliders.inside({ x: camPos.current.x, y: -camPos.current.z })) {
+      if (!run.map.colliders.inside({ x: wantPos.x, y: -wantPos.z })) camPos.current.copy(wantPos);
+      else camPos.current.set(p.x - fx * 0.45, Math.max(wantPos.y, eye + 1.8), -(p.y - fy * 0.45));
+    }
+    // Codex — bắt đầu: giữ một bán kính an toàn quanh camera để mặt phẳng gần không cắt vào tường.
+    if (view === "third") {
+      const cameraFootprint = { x: camPos.current.x, y: -camPos.current.z };
+      if (run.map.colliders.resolve(cameraFootprint, 0.55)) {
+        camPos.current.x = cameraFootprint.x;
+        camPos.current.z = -cameraFootprint.y;
+      }
+    }
+    // Codex — kết thúc: khoảng hở camera–tường.
+    // Codex — kết thúc: không để camera nội suy xuyên vào mesh công trình.
     first.current = false;
     camera.position.copy(camPos.current);
     camera.lookAt(camLook.current);
@@ -563,12 +617,12 @@ export const JourneyScene = memo(function JourneyScene({
       />
       <SignalsView sim={run.sim} spots={run.map.rn.signals} />
 
-      <ToyCrowd peds={run.peds.peds} player={run.player} shadows={false} />
+      <ToyCrowd peds={run.peds.peds} player={run.player} timing={run.sim} shadows={false} />
 
       <group ref={playerRef}>
         <BlobUnder width={mode === "walk" || mode === "ride" ? 0.75 : 0.8} length={mode === "walk" || mode === "ride" ? 0.75 : 1.9} />
         {mode === "walk" || mode === "ride" ? (
-          <ToyStudent player={run.player} shadows={shadows} />
+          <ToyStudent player={run.player} timing={run.sim} shadows={shadows} />
         ) : (
           <PlayerBike
             mode={mode === "ebike" ? "ebike" : mode === "moto" ? "moto" : "bike"}
@@ -661,14 +715,38 @@ function CabPose({ run, vid, pose, onGone }: { run: JourneyRun; vid: number; pos
 }
 
 /** Học sinh đi bộ (người chơi) – nhân vật đồ chơi bản chi tiết, bước chân theo tốc độ. */
-function ToyStudent({ player, shadows }: { player: { v: number; phase: number }; shadows: boolean }) {
+function ToyStudent({
+  player,
+  timing,
+  shadows,
+}: {
+  player: { v: number; phase: number; prev: { phase: number } };
+  timing: { alpha: number };
+  shadows: boolean;
+}) {
   const toy = useMemo(() => {
     const t = makeToy(studentLook(), "high");
     t.root.rotation.y = Math.PI; // dựng hướng +z → quy ước −z của game
     t.root.traverse((o) => ((o as THREE.Mesh).castShadow = shadows));
     return t;
   }, [shadows]);
-  useFrame(() => toy.pose(player.phase, Math.min(1, Math.abs(player.v) / 1.1), 0, runBlend(player.v)));
+  // Codex — bắt đầu: blend đứng–đi–chạy ở lớp hình ảnh; không làm thay đổi vận tốc hay pha mô phỏng.
+  const blend = useRef({ motion: 0, run: 0, idleTime: 0 });
+  useFrame((_, dtRaw) => {
+    const dt = Math.min(dtRaw, 0.1);
+    const b = blend.current;
+    const targetMotion = Math.min(1, Math.abs(player.v) / 1.1);
+    const targetRun = runBlend(player.v);
+    b.motion += (targetMotion - b.motion) * (1 - Math.exp(-(targetMotion > b.motion ? 12 : 8) * dt));
+    b.run += (targetRun - b.run) * (1 - Math.exp(-7 * dt));
+    b.idleTime += dt;
+    const phase = player.prev.phase + (player.phase - player.prev.phase) * timing.alpha;
+    toy.pose(phase, b.motion, 0, b.run);
+    const idle = 1 - b.motion;
+    toy.joints.body.position.y += Math.sin(b.idleTime * 2.2) * 0.006 * idle;
+    toy.joints.head.rotation.y = Math.sin(b.idleTime * 0.65) * 0.12 * idle;
+  });
+  // Codex — kết thúc.
   return <primitive object={toy.root} />;
 }
 

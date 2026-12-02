@@ -29,6 +29,7 @@ const AREAS = [
   [/^(charging|pages\/Topic\/Charging)/, ["Sạc pin an toàn", "/chuyen-de/sac-pin-an-toan"]],
   [/^game\/levels\/goc-nhin-da-tinh-huong\//, ["Góc nhìn đa tình huống", "/goc-nhin-da-tinh-huong"]],
   [/^(game\/drive|pages\/Drive|components\/LaneDrill)/, ["Chế độ Lái xe", "/choi/lai-xe"]],
+  [/^journey\//, ["Hành trình đến trường", "/hanh-trinh-den-truong"]],
   [/^(content\/lessons|pages\/Learn)/, ["Bài học Kiến thức", "/kien-thuc"]],
   [/^(contest|content\/dieu27)/, ["Thi đấu", "/thi"]],
   [/^(game\/sahinh|pages\/Sahinh|content\/sahinh)/, ["Sa hình A1", "/sa-hinh-a1"]],

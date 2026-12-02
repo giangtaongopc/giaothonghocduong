@@ -4,7 +4,7 @@ import { registerVisionTable, type VisionDataFile } from "@/game/vision/visionDa
 import { PERSONS } from "@/game/vision/specs";
 import { BIKE, EBIKE, MOTO50, WALK, brakeDistance } from "./player";
 import { parseShells } from "./shells";
-import { blindAreas, bodyPoints, MODE_SPECS, SELF_MODES, specLine, stopDistance } from "./vehicles";
+import { blindAreas, bodyPoints, collisionBody, MODE_SPECS, SELF_MODES, specLine, stopDistance } from "./vehicles";
 
 const truck = registerVisionTable(JSON.parse(readFileSync("src/game/vision/data/xe-tai.json", "utf8")) as VisionDataFile);
 
@@ -41,6 +41,16 @@ describe("bảng thông số phương tiện (vehicles.ts)", () => {
     expect(pts).toHaveLength(3);
     expect(pts[1].x - pts[2].x).toBeCloseTo(MODE_SPECS.moto.length, 6);
   });
+
+  // Codex — bắt đầu: hình va chạm phải phủ từ đuôi tới đầu xe hai bánh.
+  it("thân va chạm xe máy phủ đủ chiều dài bằng các vòng tròn liên tục", () => {
+    const body = collisionBody("moto", { x: 0, y: 0, h: 0 });
+    expect(body.points).toHaveLength(5);
+    expect(body.points[0].x).toBeCloseTo(-MODE_SPECS.moto.length / 2, 6);
+    expect(body.points[4].x).toBeCloseTo(MODE_SPECS.moto.length / 2, 6);
+    for (let i = 1; i < body.points.length; i++) expect(body.points[i].x - body.points[i - 1].x).toBeLessThan(body.radius * 2);
+  });
+  // Codex — kết thúc: hồi quy thân va chạm xe hai bánh.
 });
 
 describe("vỏ .glb (models.json)", () => {

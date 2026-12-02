@@ -15,6 +15,9 @@ export interface Ped {
   x: number;
   y: number;
   h: number;
+  // Codex — bắt đầu: trạng thái hình ảnh của tick trước, chỉ phục vụ nội suy khi vẽ.
+  prev: { x: number; y: number; h: number; phase: number };
+  // Codex — kết thúc.
   /** Pha bước chân (để vẽ chân đung đưa). */
   phase: number;
   variant: number;
@@ -47,11 +50,15 @@ export class PedSim {
         x: 0,
         y: 0,
         h: 0,
+        prev: { x: 0, y: 0, h: 0, phase: 0 },
         phase: this.rng.range(0, 6.28),
         variant: this.rng.int(1 << 16),
         onRoad: false,
       };
       this.place(p);
+      // Codex — bắt đầu: tick đầu tiên không được nội suy từ gốc tọa độ.
+      p.prev = { x: p.x, y: p.y, h: p.h, phase: p.phase };
+      // Codex — kết thúc.
       this.peds.push(p);
     }
   }
@@ -67,6 +74,12 @@ export class PedSim {
 
   step(dt: number, canCross: CrossCheck): void {
     for (const p of this.peds) {
+      // Codex — bắt đầu: lưu tick trước trước mọi nhánh chờ/đổi vạch.
+      p.prev.x = p.x;
+      p.prev.y = p.y;
+      p.prev.h = p.h;
+      p.prev.phase = p.phase;
+      // Codex — kết thúc.
       let e = this.walk.edges[p.edge];
       if (p.waiting) {
         // đang đứng ở đầu vạch qua đường: thử lại

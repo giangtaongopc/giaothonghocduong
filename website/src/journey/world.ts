@@ -7,11 +7,12 @@ import { buildNetwork, lanePoint, projectToLane, type Lane, type Network } from 
 import { laneTargets } from "@/game/traffic/laneChange";
 import { DT, TrafficSim } from "@/game/traffic/sim";
 import type { JunctionState } from "@/game/traffic/junction";
+import type { LightColor } from "@/game/traffic/signals";
 import type { Vehicle } from "@/game/traffic/vehicle";
 import { buildBusStops, type BusStop } from "./busstops";
 import { dist, projectPolyline } from "./geom";
 import { heavyOf, inBlindZone, MISTAKE_WEIGHT, type MistakeCode, type MistakeEvent } from "./mistakes";
-import { bodyPoints, personOf } from "./vehicles";
+import { bodyPoints, collisionBody, personOf } from "./vehicles";
 import type { OsmData } from "./osm";
 import { PedSim } from "./peds";
 import { projectRoute, routePoint, type Route, type RouteMode } from "./route";
@@ -20,7 +21,17 @@ import { projectRoute, routePoint, type Route, type RouteMode } from "./route";
 function projectRouteHeading(r: Route, p: Vec2, s0: number): number {
   return routePoint(r, projectRoute(r, p, s0, 60, 300).s + 10).h;
 }
-import { buildColliders, makePlayer, stepPlayer, type Colliders, type PlayerInput, type PlayerState, type TravelMode } from "./player";
+import {
+  buildColliders,
+  capturePlayerPrevious,
+  makePlayer,
+  reactStaticCollision,
+  stepPlayer,
+  type Colliders,
+  type PlayerInput,
+  type PlayerState,
+  type TravelMode,
+} from "./player";
 import { buildRoadNet, type RoadNet } from "./roadnet";
 import { buildWalkNet, buildWhereIndex, type WalkEdge, type WalkNet, type WhereIndex } from "./walknet";
 
@@ -43,6 +54,13 @@ export interface BlindHit {
   danger: boolean;
   /** Số giây liên tục ở vùng mù của xe đang rẽ. */
   t: number;
+}
+
+export interface PlayerSignalStop {
+  junction: string;
+  color: LightColor;
+  point: Vec2;
+  distance: number;
 }
 /** Thua lượt: va chạm với xe đang chạy / ở lâu trong vùng mù xe lớn đang rẽ. */
 export interface RunFail {
@@ -719,6 +737,61 @@ export class JourneyRun {
     return this.gateLocal;
   }
 
+  // Codex — bắt đầu: nối xe người chơi với pha đèn và vạch dừng của mạng giao thông.
+  /** Đèn của nhánh xe người chơi đang tiến tới; null nếu không ở đúng hướng/làn tiếp cận nút giao. */
+  signalStop(): PlayerSignalStop | null {
+    const p = this.player;
+    if (p.mode === "walk" || p.mode === "ride") return null;
+    let best: PlayerSignalStop | null = null;
+    for (const j of this.map.rn.junctions) {
+      if (!j.signalized) continue;
+      for (const arm of j.arms) {
+        if (!arm.group) continue;
+        const dx = j.center.x - arm.at.x;
+        const dy = j.center.y - arm.at.y;
+        const length = Math.hypot(dx, dy) || 1;
+        const ux = dx / length;
+        const uy = dy / length;
+        if (Math.cos(p.h) * ux + Math.sin(p.h) * uy < 0.55) continue;
+        const rx = p.x - arm.at.x;
+        const ry = p.y - arm.at.y;
+        const along = rx * ux + ry * uy;
+        const lateral = Math.abs(rx * -uy + ry * ux);
+        // Codex — bắt đầu: cùng tầm 150 m với dải chỉ dẫn, không chỉ vùng phanh 35 m sát đèn.
+        if (along < -150 || along > 3 || lateral > arm.inWidth + 2.5) continue;
+        // Codex — kết thúc: dải xanh biết pha đèn trước khi nó vẽ xuyên nút giao.
+        const light = this.jstate.get(j.id)?.lightOfGroup(arm.group);
+        if (!light) continue;
+        const distance = Math.max(0, -along - 0.9);
+        if (!best || distance < best.distance) best = { junction: j.id, color: light.color, point: arm.at, distance };
+      }
+    }
+    return best;
+  }
+
+  private enforcePlayerSignal(previous: Vec2): void {
+    const stop = this.signalStop();
+    if (!stop || stop.color === "green") return;
+    const j = this.map.rn.junctions.find((x) => x.id === stop.junction);
+    const arm = j?.arms.find((a) => a.group && Math.hypot(a.at.x - stop.point.x, a.at.y - stop.point.y) < 0.1);
+    if (!j || !arm) return;
+    const dx = j.center.x - arm.at.x;
+    const dy = j.center.y - arm.at.y;
+    const length = Math.hypot(dx, dy) || 1;
+    const ux = dx / length;
+    const uy = dy / length;
+    const oldAlong = (previous.x - arm.at.x) * ux + (previous.y - arm.at.y) * uy;
+    const newAlong = (this.player.x - arm.at.x) * ux + (this.player.y - arm.at.y) * uy;
+    const line = -0.9;
+    if (oldAlong < 0 && newAlong > line) {
+      const lateral = (previous.x - arm.at.x) * -uy + (previous.y - arm.at.y) * ux;
+      this.player.x = arm.at.x + ux * (line - 0.05) - uy * lateral;
+      this.player.y = arm.at.y + uy * (line - 0.05) + ux * lateral;
+      this.player.v = 0;
+    }
+  }
+  // Codex — kết thúc: xe người chơi dừng trước vạch khi đèn chưa xanh.
+
   /** Tiến theo thời gian thật của khung hình. */
   advance(dtReal: number, input: PlayerInput): void {
     const scale = this.slow > 0 ? SLOW_SCALE : 1;
@@ -739,11 +812,17 @@ export class JourneyRun {
     const riding = p.mode === "ride";
     const px = p.x;
     const py = p.y;
+    // Codex — bắt đầu: lưu tư thế trước mọi tick, kể cả lúc đã dừng/tới đích, để ảnh không rung theo alpha.
+    capturePlayerPrevious(p);
+    // Codex — kết thúc.
     if (!this.arrived && !this.failed) stepPlayer(p, input, DT);
     else p.v = 0;
+    if (!riding) this.enforcePlayerSignal({ x: px, y: py });
     const r = p.mode === "walk" ? 0.32 : 0.55;
     if (!riding) {
-      if (this.map.colliders.resolve(p, r) && p.mode !== "walk") p.v *= 0.5;
+      // Codex — bắt đầu: va chạm vật thể tĩnh dùng đủ chiều dài xe và tạo phản lực nhìn thấy được.
+      if (this.resolveStaticCollision()) reactStaticCollision(p);
+      // Codex — kết thúc.
       // bờ sông / hồ: không bước xuống nước (trên cầu – mặt đường – vẫn đi được); đã lỡ ở dưới nước thì cho đi ra
       const w = this.map.water;
       if (w.at(p) && !this.map.where.roadAt(p) && !w.at({ x: px, y: py })) {
@@ -863,57 +942,84 @@ export class JourneyRun {
 
   private collideVehicles(): void {
     const p = this.player;
-    const r = p.mode === "walk" ? 0.32 : 0.55;
+    const body = collisionBody(p.mode, p);
     for (const v of this.sim.vehicles) {
       if (Math.abs(v.pose.x - p.x) > 20 || Math.abs(v.pose.y - p.y) > 20) continue;
+      let best: { o: Vehicle["obbs"][number]; nu: number; nw: number; push: number } | null = null;
       for (let i = 0; i < v.obbCount; i++) {
         const o = v.obbs[i];
-        const dx = p.x - o.cx;
-        const dy = p.y - o.cy;
-        const lu = dx * o.fx + dy * o.fy;
-        const lw = dx * o.fy - dy * o.fx;
-        const cu = Math.max(-o.hl, Math.min(o.hl, lu));
-        const cw = Math.max(-o.hw, Math.min(o.hw, lw));
-        const ex = lu - cu;
-        const ew = lw - cw;
-        const d = Math.hypot(ex, ew);
-        if (d >= r) continue;
-        // đẩy người chơi ra khỏi thân xe
-        let nu = ex;
-        let nw = ew;
-        let push = r - d;
-        if (d < 1e-6) {
-          // tâm nằm trong thân xe: đẩy ra cạnh gần nhất
-          const du = o.hl - Math.abs(lu);
-          const dw = o.hw - Math.abs(lw);
-          if (du < dw) {
-            nu = Math.sign(lu) || 1;
-            nw = 0;
-            push = du + r;
+        for (const point of body.points) {
+          const dx = point.x - o.cx;
+          const dy = point.y - o.cy;
+          const lu = dx * o.fx + dy * o.fy;
+          const lw = dx * o.fy - dy * o.fx;
+          const cu = Math.max(-o.hl, Math.min(o.hl, lu));
+          const cw = Math.max(-o.hw, Math.min(o.hw, lw));
+          const ex = lu - cu;
+          const ew = lw - cw;
+          const d = Math.hypot(ex, ew);
+          if (d >= body.radius) continue;
+          let nu = ex;
+          let nw = ew;
+          let push = body.radius - d;
+          if (d < 1e-6) {
+            const du = o.hl - Math.abs(lu);
+            const dw = o.hw - Math.abs(lw);
+            if (du < dw) {
+              nu = Math.sign(lu) || 1;
+              nw = 0;
+              push = du + body.radius;
+            } else {
+              nu = 0;
+              nw = Math.sign(lw) || 1;
+              push = dw + body.radius;
+            }
           } else {
-            nu = 0;
-            nw = Math.sign(lw) || 1;
-            push = dw + r;
+            nu /= d;
+            nw /= d;
           }
-        } else {
-          nu /= d;
-          nw /= d;
-        }
-        p.x += (nu * o.fx + nw * o.fy) * push;
-        p.y += (nu * o.fy - nw * o.fx) * push;
-        // va chạm: bật lùi theo phía bị đẩy (xe đang chạy đâm vào → bật mạnh hơn), rồi mới đứng lại
-        const kick = Math.min(3, 0.6 + Math.abs(p.v) * 0.4 + Math.max(0, v.v) * 0.25);
-        p.x += (nu * o.fx + nw * o.fy) * kick * 0.15;
-        p.y += (nu * o.fy - nw * o.fx) * kick * 0.15;
-        p.v = p.mode === "walk" ? 0 : -Math.min(1.5, Math.abs(p.v) * 0.35);
-        this.contact.set(v.id, this.time + 2.5);
-        if (v.v > 0.6) {
-          this.emit("va-cham", v.id, v);
-          if (!this.arrived) this.failed ??= { reason: "va-cham", vehicleType: v.type };
+          if (!best || push > best.push) best = { o, nu, nw, push };
         }
       }
+      if (!best) continue;
+      const { o, nu, nw, push } = best;
+      const impact = Math.max(Math.abs(p.v), Math.max(0, v.v));
+      const freshContact = !this.contact.has(v.id);
+      p.x += (nu * o.fx + nw * o.fy) * push;
+      p.y += (nu * o.fy - nw * o.fx) * push;
+      const kick = Math.min(3, 0.6 + Math.abs(p.v) * 0.4 + Math.max(0, v.v) * 0.25);
+      p.x += (nu * o.fx + nw * o.fy) * kick * 0.15;
+      p.y += (nu * o.fy - nw * o.fx) * kick * 0.15;
+      p.v = p.mode === "walk" ? 0 : -Math.min(1.5, Math.abs(p.v) * 0.35);
+      this.contact.set(v.id, this.time + 2.5);
+      // Codex — bắt đầu: mọi lần tiếp xúc mới đều báo; chỉ va đủ mạnh mới kết thúc lượt.
+      if (freshContact) this.emit("va-cham", v.id, v);
+      if (impact > 0.6 && !this.arrived) this.failed ??= { reason: "va-cham", vehicleType: v.type };
+      // Codex — kết thúc: cảnh báo không phụ thuộc riêng tốc độ xe AI.
     }
   }
+
+  // Codex — bắt đầu: kiểm tra nhiều vòng tròn từ đuôi tới đầu xe, không đợi tâm xe chui vào tường.
+  private resolveStaticCollision(): boolean {
+    const p = this.player;
+    let hit = false;
+    for (let pass = 0; pass < 2; pass++) {
+      const body = collisionBody(p.mode, p);
+      let moved = false;
+      for (const point of body.points) {
+        const x = point.x;
+        const y = point.y;
+        if (!this.map.colliders.resolve(point, body.radius)) continue;
+        p.x += point.x - x;
+        p.y += point.y - y;
+        hit = true;
+        moved = true;
+      }
+      if (!moved) break;
+    }
+    return hit;
+  }
+  // Codex — kết thúc: bánh trước/đuôi xe chạm mặt tiền đúng lúc.
 
   // ---- Phát hiện lỗi ----
   private detect(onRoad: boolean): void {
@@ -982,7 +1088,7 @@ export class JourneyRun {
   private emit(code: MistakeCode, vehicle?: number, v?: Vehicle, law?: string[]): void {
     const key = `${code}:${vehicle ?? ""}`;
     if ((this.cooldown.get(key) ?? -Infinity) > this.time) return;
-    this.cooldown.set(key, this.time + (code === "vung-mu-xe-lon" ? 8 : 4));
+    this.cooldown.set(key, this.time + (code === "vung-mu-xe-lon" ? 8 : code === "va-cham" ? 0.75 : 4));
     const m: MistakeEvent = { code, t: this.time, x: this.player.x + this.origin.x, y: this.player.y + this.origin.y, vehicle, vehicleType: v?.type };
     if (law) m.law = law;
     this.mistakes.push(m);

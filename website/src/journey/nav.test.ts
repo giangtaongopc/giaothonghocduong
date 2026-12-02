@@ -92,4 +92,27 @@ describe("nhà xuất phát (home.ts)", () => {
     const shops = [sq(10, 6, 5, 15, { shop: "convenience" }), sq(20, 6, 5, 15, { name: "Nhà văn hoá" }), sq(30, 6, 40, 40)];
     expect(pickHomeDoor(w(shops), { x: 12, y: 0 })).toBeNull();
   });
+  // Codex — bắt đầu: hồi quy nhà bị công trình khác chắn lối ra đường.
+  it("không chọn nhà có đoạn nối ra đường bị chắn", () => {
+    const buildings = [sq(10, 12, 5, 15), sq(9, 5, 7, 4, { shop: "convenience" })];
+    expect(pickHomeDoor(w(buildings), { x: 12, y: 0 })).toBeNull();
+  });
+  // Codex — kết thúc: hồi quy nhà bị công trình khác chắn lối ra đường.
+  // Codex — bắt đầu: hồi quy đường tâm trống nhưng hẻm hai bên quá hẹp cho xe và camera.
+  it("không chọn nhà cho xe hai bánh nếu lối ra bị kẹp giữa hai dãy nhà", () => {
+    const buildings = [
+      sq(10, 12, 5, 15),
+      sq(7.5, 3, 3, 7, { shop: "left" }),
+      sq(13.5, 3, 3, 7, { shop: "right" }),
+    ];
+    expect(pickHomeDoor(w(buildings), { x: 12, y: 0 }, -Math.PI / 2, 2.2)).toBeNull();
+  });
+  // Codex — kết thúc: không sinh xe trong khe nhà dù đường nối ở giữa chưa đâm vật cản.
+  // Codex — bắt đầu: không đặt học sinh ngay trên lòng đường và không nối nhà quá xa tuyến.
+  it("không chọn cửa nhà nằm trên lòng đường hoặc cách tuyến quá xa", () => {
+    const roadDoor = w([sq(10, 2, 5, 15)]);
+    expect(pickHomeDoor(roadDoor, { x: 12, y: 0 })).toBeNull();
+    expect(pickHomeDoor(w([sq(10, 20, 5, 15)]), { x: 12, y: 0 })).toBeNull();
+  });
+  // Codex — kết thúc: hồi quy vị trí xuất phát hợp lệ.
 });

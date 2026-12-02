@@ -15,8 +15,10 @@ export interface ToyPair {
 }
 
 /** Đặt một nhân vật ngồi vào chỗ ngồi `seat` của xe (nhân vật dựng hướng +z như xe). */
-export function seatToy(v: ToyVehicle, look: ToyLook, seat: number, detail: Detail, lean = 0): Toy {
-  const t = makeToy(look, detail);
+// Codex — bắt đầu: legRatio chỉ dùng khi phương tiện cần chân chạm đúng bộ phận thật, như bàn đạp xe đạp.
+export function seatToy(v: ToyVehicle, look: ToyLook, seat: number, detail: Detail, lean = 0, legRatio = 0.3): Toy {
+  const t = makeToy(look, detail, legRatio);
+// Codex — kết thúc: legRatio riêng cho người ngồi phương tiện.
   t.pose(0, 0, 1);
   t.joints.body.rotation.x = lean;
   // tư thế chân theo xe (đùi / gối, rad): xe đạp – chân duỗi xuống bàn đạp; xe tay ga – gối co sau ốp trước

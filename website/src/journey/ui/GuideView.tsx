@@ -91,8 +91,23 @@ export function GuideRibbon({ run, kit }: { run: JourneyRun; kit: StreetKit }) {
     }
     // chặng đầu xuất phát từ cửa nhà: tuyến bắt đầu bằng đoạn cửa nhà → tim đường, không vẽ đoạn đó
     const fromDoor = !!t.home && t.leg === 0 && Math.hypot(t.route.pts[0].x - t.home.door.x, t.route.pts[0].y - t.home.door.y) < 3;
-    const from = fromDoor && t.route.cum.length > 2 && t.route.cum[1] < 25 ? t.route.cum[1] : 0;
-    const pts = guidePath(t.route, run.origin, t.progress, run.player.mode === "walk", world, 130, 4, 1.5, from).slice(0, MAX_PTS);
+    // Codex — bắt đầu: đoạn nối kỹ thuật từ cửa nhà không phải đường giao thông nên luôn ẩn khỏi dải chỉ dẫn.
+    const from = fromDoor && t.route.cum.length > 1 ? t.route.cum[1] : 0;
+    // Codex — kết thúc: đoạn nối kỹ thuật từ cửa nhà không phải đường giao thông nên luôn ẩn khỏi dải chỉ dẫn.
+    let pts = guidePath(t.route, run.origin, t.progress, run.player.mode === "walk", world, 130, 4, 1.5, from).slice(0, MAX_PTS);
+    // Codex — bắt đầu: đèn đỏ/vàng thì dải chỉ dẫn dừng ở vạch, không vẽ lời mời chạy xuyên nút giao.
+    const signalStop = run.signalStop();
+    if (signalStop && signalStop.color !== "green") {
+      const limit = signalStop.distance + 4;
+      let length = 0;
+      let count = 1;
+      for (; count < pts.length; count++) {
+        length += Math.hypot(pts[count].x - pts[count - 1].x, pts[count].y - pts[count - 1].y);
+        if (length > limit) break;
+      }
+      pts = pts.slice(0, Math.max(2, count));
+    }
+    // Codex — kết thúc: dải chỉ dẫn tuân theo pha đèn hiện tại.
     mesh.visible = pts.length >= 2;
     if (pts.length < 2) return;
     const pos = mesh.geometry.getAttribute("position") as THREE.BufferAttribute;

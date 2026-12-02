@@ -619,7 +619,9 @@ export default function JourneyGame() {
           ) : (
             <p className="pointer-events-none absolute bottom-4 left-4 max-w-sm rounded-2xl bg-ink/80 px-3 py-2 text-xs font-medium text-white">
               Mũi tên hoặc W A S D để {run.player.mode === "walk" ? "đi" : "đi xe"} ·{" "}
-              {run.player.mode === "walk" ? "Shift đi nhanh · " : "mũi tên xuống để phanh · "}C đổi góc nhìn · F tua nhanh · V cabin xe lớn
+              {/* Codex — bắt đầu: hướng dẫn đủ thao tác phanh rồi dắt lùi xe hai bánh. */}
+              {run.player.mode === "walk" ? "Shift đi nhanh · " : "giữ mũi tên xuống/S để phanh rồi dắt lùi · "}C đổi góc nhìn · F tua nhanh · V cabin xe lớn
+              {/* Codex — kết thúc. */}
               {run.carrier && !run.carrier.released ? " · E lên xe" : ""}
             </p>
           )}

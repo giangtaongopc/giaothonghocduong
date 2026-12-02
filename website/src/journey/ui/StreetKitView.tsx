@@ -690,7 +690,9 @@ export function StreetKitView({ kit, layout, rn, shadows, low = false, onBuilt }
       it.o.visible = d < far && (it.lod === undefined || (it.lod === "detail" ? d < LOD_DETAIL : (it.lod === "near") === d < LOD_NEAR));
     }
   });
-  return <group ref={group} />;
+  // Codex — bắt đầu: tên ổn định để camera dò đúng các vật thể phố thật đang được render.
+  return <group ref={group} name="journey-street-kit" />;
+  // Codex — kết thúc: mốc raycast cho camera góc nhìn ba.
 }
 
 /**
