@@ -8,6 +8,7 @@ import { checkPreparation } from "./prepareMission";
 import { OBSERVATION_POINT, reachedObservation } from "./objectives";
 import { createTraffic, stepTraffic } from "./trafficSim";
 import { trafficSafety } from "./safety";
+import { createPedestrians, stepPedestrians } from "./pedSim";
 
 function StudentAvatar({ actor, input, shirt, hair, helmet }: { actor: MutableRefObject<V2Actor>; input: MutableRefObject<V2Input>; shirt: string; hair: string; helmet: boolean }) {
   const root = useRef<THREE.Group>(null);
@@ -67,6 +68,8 @@ function NguyenHueLobby({ actor, input, shirt, hair, helmet, playing, onReached,
     {[-4.8, 4.8].map((x) => [-8, -3, 3, 8].map((z) => <group key={`${x}-${z}`} position={[x, 0, z]}><mesh castShadow position={[0, 1.15, 0]}><cylinderGeometry args={[0.18, 0.24, 2.3, 10]} /><meshStandardMaterial color="#5C4A3E" /></mesh><mesh castShadow position={[0, 2.55, 0]}><dodecahedronGeometry args={[0.72, 1]} /><meshStandardMaterial color="#5BA56A" roughness={0.88} /></mesh></group>))}
     <group position={[0, 0, -8]}><mesh castShadow position={[0, 1.6, 0]}><boxGeometry args={[5.8, 3.2, 0.55]} /><meshStandardMaterial color="#F7EAD3" /></mesh><mesh position={[0, 2.1, 0.3]}><boxGeometry args={[3.8, 1.1, 0.05]} /><meshStandardMaterial color="#31527C" /></mesh></group>
     <TrafficCars actor={actor} onSafety={onSafety} />
+    <Pedestrians />
+    {[-1.5, -0.75, 0, 0.75, 1.5].map((x) => <mesh key={x} rotation-x={-Math.PI / 2} position={[x, 0.025, 5.8]}><planeGeometry args={[0.42, 1.25]} /><meshStandardMaterial color="#FFFFFF" /></mesh>)}
     <StudentAvatar actor={actor} input={input} shirt={shirt} hair={hair} helmet={helmet} />
     <PedestrianSignal />
     {playing && <mesh position={[OBSERVATION_POINT.x, 0.08, OBSERVATION_POINT.z]} rotation-x={-Math.PI / 2}><ringGeometry args={[0.75, 1.05, 32]} /><meshBasicMaterial color="#F6C945" transparent opacity={0.9} /></mesh>}
@@ -91,6 +94,12 @@ function TrafficCars({ actor, onSafety }: { actor: MutableRefObject<V2Actor>; on
   const refs = useRef<(THREE.Group | null)[]>([]);
   useFrame((_, dt) => { stepTraffic(sim.current, dt); onSafety(trafficSafety(actor.current, sim.current.vehicles)); sim.current.vehicles.forEach((v, i) => { const car = refs.current[i]; if (car) { car.position.set(v.x, 0.28, v.z); car.rotation.y = v.direction > 0 ? Math.PI : 0; } }); });
   return <>{sim.current.vehicles.map((v, i) => <group key={v.id} ref={(node) => { refs.current[i] = node; }}><mesh castShadow><boxGeometry args={[0.72, 0.28, 1.35]} /><meshStandardMaterial color={i % 2 ? "#E85D4A" : "#4B81C4"} roughness={0.62} /></mesh><mesh position={[0, 0.24, -0.02]}><boxGeometry args={[0.55, 0.22, 0.58]} /><meshStandardMaterial color="#A8D6E5" roughness={0.25} /></mesh></group>)}</>;
+}
+
+function Pedestrians() {
+  const sim = useRef(createPedestrians()); const refs = useRef<(THREE.Group | null)[]>([]);
+  useFrame((_, dt) => { stepPedestrians(sim.current, dt); sim.current.forEach((p, i) => refs.current[i]?.position.set(p.x, 0.38, p.z)); });
+  return <>{sim.current.map((p, i) => <group key={p.id} ref={(node) => { refs.current[i] = node; }}><mesh castShadow position={[0, 0.42, 0]}><sphereGeometry args={[0.15, 12, 10]} /><meshStandardMaterial color="#F1B78E" /></mesh><mesh castShadow position={[0, 0.15, 0]}><capsuleGeometry args={[0.12, 0.26, 5, 10]} /><meshStandardMaterial color={i ? "#7A74C9" : "#F28B72"} /></mesh></group>)}</>;
 }
 
 function Fallback() {
