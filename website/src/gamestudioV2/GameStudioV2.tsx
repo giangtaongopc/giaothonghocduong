@@ -9,7 +9,8 @@ import { OBSERVATION_POINT, reachedObservation } from "./objectives";
 import { createTraffic, stepTraffic } from "./trafficSim";
 import { trafficSafety } from "./safety";
 import { createPedestrians, stepPedestrians } from "./pedSim";
-import { pedestrianSignalAt } from "./signalSim";
+import { pedestrianSignalAt, type SignalState } from "./signalSim";
+import { assessCrossing, type CrossingChoice } from "./crossingDecision";
 
 function StudentAvatar({ actor, input, shirt, hair, helmet }: { actor: MutableRefObject<V2Actor>; input: MutableRefObject<V2Input>; shirt: string; hair: string; helmet: boolean }) {
   const root = useRef<THREE.Group>(null);
@@ -55,7 +56,7 @@ function LobbyCamera() {
   return null;
 }
 
-function NguyenHueLobby({ actor, input, shirt, hair, helmet, playing, onReached, onSafety }: { actor: MutableRefObject<V2Actor>; input: MutableRefObject<V2Input>; shirt: string; hair: string; helmet: boolean; playing: boolean; onReached: () => void; onSafety: (kind: "near_vehicle" | "collision" | null) => void }) {
+function NguyenHueLobby({ actor, input, shirt, hair, helmet, playing, onReached, onSafety, onSignal }: { actor: MutableRefObject<V2Actor>; input: MutableRefObject<V2Input>; shirt: string; hair: string; helmet: boolean; playing: boolean; onReached: () => void; onSafety: (kind: "near_vehicle" | "collision" | null) => void; onSignal: (state: SignalState) => void }) {
   return <>
     <LobbyCamera />
     <color attach="background" args={["#BFE7F5"]} />
@@ -72,7 +73,7 @@ function NguyenHueLobby({ actor, input, shirt, hair, helmet, playing, onReached,
     <Pedestrians />
     {[-1.5, -0.75, 0, 0.75, 1.5].map((x) => <mesh key={x} rotation-x={-Math.PI / 2} position={[x, 0.025, 5.8]}><planeGeometry args={[0.42, 1.25]} /><meshStandardMaterial color="#FFFFFF" /></mesh>)}
     <StudentAvatar actor={actor} input={input} shirt={shirt} hair={hair} helmet={helmet} />
-    <PedestrianSignal />
+    <PedestrianSignal onSignal={onSignal} />
     {playing && <mesh position={[OBSERVATION_POINT.x, 0.08, OBSERVATION_POINT.z]} rotation-x={-Math.PI / 2}><ringGeometry args={[0.75, 1.05, 32]} /><meshBasicMaterial color="#F6C945" transparent opacity={0.9} /></mesh>}
     {playing && <ObjectiveWatch actor={actor} onReached={onReached} />}
   </>;
@@ -84,13 +85,15 @@ function ObjectiveWatch({ actor, onReached }: { actor: MutableRefObject<V2Actor>
   return null;
 }
 
-function PedestrianSignal() {
+function PedestrianSignal({ onSignal }: { onSignal: (state: SignalState) => void }) {
   const lamp = useRef<THREE.Group>(null);
   const waitMaterial = useRef<THREE.MeshStandardMaterial>(null);
   const walkMaterial = useRef<THREE.MeshStandardMaterial>(null);
+  const lastPedestrian = useRef<SignalState["pedestrian"] | null>(null);
   useFrame(({ clock }) => {
     if (lamp.current) lamp.current.rotation.y = Math.sin(clock.getElapsedTime() * 0.45) * 0.12;
     const state = pedestrianSignalAt(clock.getElapsedTime());
+    if (state.pedestrian !== lastPedestrian.current) { lastPedestrian.current = state.pedestrian; onSignal(state); }
     if (waitMaterial.current) waitMaterial.current.emissiveIntensity = state.pedestrian === "wait" ? 1.1 : 0.1;
     if (walkMaterial.current) walkMaterial.current.emissiveIntensity = state.pedestrian === "walk" ? 1.1 : 0.1;
   });
@@ -115,10 +118,11 @@ function Fallback() {
 }
 
 export default function GameStudioV2() {
-  const [screen, setScreen] = useState<"lobby" | "prepare" | "play" | "complete">("lobby");
+  const [screen, setScreen] = useState<"lobby" | "prepare" | "play" | "crossing" | "complete">("lobby");
   const [prep, setPrep] = useState(initialPreparation);
   const [notice, setNotice] = useState<string | null>(null);
   const [safety, setSafety] = useState<"near_vehicle" | "collision" | null>(null);
+  const [signal, setSignal] = useState<SignalState>(() => pedestrianSignalAt(0));
   const safetyRef = useRef<typeof safety>(null);
   const actor = useRef(createActor());
   const input = useRef<V2Input>({ forward: 0, turn: 0 });
@@ -131,11 +135,17 @@ export default function GameStudioV2() {
     return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); };
   }, []);
   const avatar = AVATARS.find((x) => x.id === prep.avatar) ?? AVATARS[0];
+  const decideCrossing = (choice: CrossingChoice) => {
+    const result = assessCrossing(choice, signal, safety);
+    setNotice(result.message);
+    if (result.safe) setScreen("complete");
+  };
   return <main className="relative min-h-[100dvh] overflow-hidden bg-[#bfe7f5] text-slate-900">
     <SafeCanvas className="absolute inset-0" fallback={<Fallback />} label="Sảnh Game 3D tại phố đi bộ Nguyễn Huệ" fov={42}>
-      <NguyenHueLobby actor={actor} input={input} shirt={avatar.shirt} hair={avatar.hair} helmet={prep.helmet} playing={screen === "play"} onReached={() => setScreen("complete")} onSafety={(kind) => { if (kind !== safetyRef.current) { safetyRef.current = kind; setSafety(kind); } }} />
+      <NguyenHueLobby actor={actor} input={input} shirt={avatar.shirt} hair={avatar.hair} helmet={prep.helmet} playing={screen === "play"} onReached={() => setScreen("crossing")} onSafety={(kind) => { if (kind !== safetyRef.current) { safetyRef.current = kind; setSafety(kind); } }} onSignal={setSignal} />
     </SafeCanvas>
     <section className="pointer-events-none relative z-10 mx-auto flex min-h-[100dvh] max-w-6xl flex-col justify-between p-5 sm:p-8">
+      {screen === "crossing" && <div className="pointer-events-auto mb-4 grid max-w-xl gap-3 rounded-3xl bg-slate-950/85 p-4 text-white shadow-2xl backdrop-blur"><p className="font-bold text-amber-300">Đèn người đi bộ: {signal.pedestrian === "walk" ? "XANH — được phép qua" : "ĐỎ — chờ"}</p><p className="text-sm text-slate-200">Pha hiện tại còn khoảng {signal.remainingSeconds} giây.</p>{notice && <p className="rounded-2xl bg-white/12 p-3 font-bold" role="status">{notice}</p>}<div className="grid gap-2 sm:grid-cols-2"><button onClick={() => decideCrossing("wait_for_walk")} className="min-h-12 rounded-2xl bg-white/15 px-4 py-3 text-left font-bold">Chờ tín hiệu cho phép</button><button onClick={() => decideCrossing("cross_now")} className="min-h-12 rounded-2xl bg-amber-300 px-4 py-3 text-left font-black text-slate-950">Qua vạch khi an toàn</button></div></div>}
       <header className="max-w-xl rounded-3xl border border-white/60 bg-white/75 p-5 shadow-xl backdrop-blur"><p className="text-sm font-bold uppercase tracking-[0.18em] text-blue-700">GameStudio V2 · bản xây dựng mới</p><h1 className="mt-2 text-3xl font-black sm:text-5xl">{screen === "lobby" ? V2_LOBBY.title : screen === "prepare" ? "Chuẩn bị hành trình" : screen === "play" ? "Nhiệm vụ: Quan sát trước khi đi" : "Hoàn thành bước quan sát"}</h1><p className="mt-3 text-slate-700">{screen === "lobby" ? `Bắt đầu tại ${V2_LOBBY.place}. Cùng chuẩn bị, quan sát và chọn cách đi an toàn.` : screen === "prepare" ? `Bạn đang chọn ${avatar.name}. Hãy kiểm tra trang phục và phương tiện trước khi xuất phát.` : screen === "play" ? "Dùng WASD hoặc phím mũi tên đến vòng vàng để quan sát không gian xung quanh." : "Em đã đến điểm quan sát an toàn. Bước tiếp theo sẽ là kiểm tra giao thông."}</p></header>
       {screen === "lobby" ? <div className="pointer-events-auto grid gap-3 rounded-3xl bg-slate-950/80 p-4 text-white shadow-2xl backdrop-blur sm:grid-cols-3"><div className="sm:col-span-3 text-sm font-bold text-amber-300">Chọn hành trình đầu tiên</div>{V2_LOBBY.missions.map((mission, i) => <button onClick={() => setScreen("prepare")} key={mission} className="min-h-12 rounded-2xl bg-white/12 px-4 py-3 text-left font-bold transition hover:bg-amber-300 hover:text-slate-950 focus-visible:outline focus-visible:outline-4 focus-visible:outline-white">{i + 1}. {mission}</button>)}</div> : screen === "prepare" ? <div className="pointer-events-auto grid gap-3 rounded-3xl bg-slate-950/85 p-4 text-white shadow-2xl backdrop-blur"><div className="grid gap-2 sm:grid-cols-3">{AVATARS.map((x) => <button onClick={() => setPrep((p) => ({ ...p, avatar: x.id }))} key={x.id} className={`min-h-12 rounded-2xl px-4 py-3 text-left font-bold ${prep.avatar === x.id ? "bg-amber-300 text-slate-950" : "bg-white/12"}`}>Avatar: {x.name}</button>)}</div><div className="grid gap-2 sm:grid-cols-3">{START_OPTIONS.map((x) => <button onClick={() => setPrep((p) => ({ ...p, option: x.id }))} key={x.id} className={`rounded-2xl px-4 py-3 text-left ${prep.option === x.id ? "bg-sky-300 text-slate-950" : "bg-white/12"}`}><b>{x.name}</b><span className="mt-1 block text-sm opacity-80">{x.note}</span></button>)}</div><label className="flex min-h-12 items-center gap-3 rounded-2xl bg-white/12 px-4 font-bold"><input checked={prep.helmet} onChange={(e) => setPrep((p) => ({ ...p, helmet: e.target.checked }))} type="checkbox" className="h-5 w-5" />Đã đội mũ bảo hiểm</label>{notice && <p className="rounded-2xl bg-white/12 p-3 font-bold text-amber-200" role="status">{notice}</p>}<div className="flex gap-3"><button onClick={() => setScreen("lobby")} className="min-h-12 rounded-2xl bg-white/15 px-5 font-bold">Quay lại</button><button onClick={() => { const result = checkPreparation(prep); setNotice(result.message); if (result.ready) setScreen("play"); }} className="min-h-12 rounded-2xl bg-amber-300 px-5 font-black text-slate-950">Kiểm tra trước khi đi</button></div></div> : <div className={`pointer-events-auto rounded-3xl p-4 text-white shadow-2xl backdrop-blur ${safety === "collision" ? "bg-red-800/90" : safety === "near_vehicle" ? "bg-amber-700/90" : "bg-slate-950/85"}`}><b>{safety === "collision" ? "Dừng lại! Em đã va chạm xe." : safety === "near_vehicle" ? "Xe đang ở gần — quan sát và giữ khoảng cách." : screen === "play" ? "Đi tới vòng vàng" : "Nhiệm vụ đầu tiên đã xong"}</b></div>}
     </section>
