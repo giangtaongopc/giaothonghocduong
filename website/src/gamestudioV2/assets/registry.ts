@@ -23,7 +23,22 @@ export interface CharacterAsset {
   status: AssetStatus;
 }
 
-export const CHARACTER_CLIPS = ["Idle", "IdleBreathing", "Walk", "Run", "LookLeft", "LookRight", "LookBehind", "TurnLeft", "TurnRight", "Wave"] as const;
+export const CHARACTER_CLIPS = [
+  "Idle",
+  "IdleBreathing",
+  "Walk",
+  "Run",
+  "LookLeft",
+  "LookRight",
+  "LookBehind",
+  "TurnLeft",
+  "TurnRight",
+  "Wave",
+  "BikePedal",
+  "BikeSit",
+  "BikeFootDown",
+  "BikeWalkPush",
+] as const;
 export type CharacterClip = (typeof CHARACTER_CLIPS)[number];
 
 const SOCKETS = ["socket_head", "socket_back", "socket_hand_L", "socket_hand_R", "socket_foot_L", "socket_foot_R"] as const;
@@ -35,7 +50,7 @@ export const CHARACTER_ASSETS = {
     id: "CHAR-STUDENT-MALE-001",
     name: "Nam sinh – áo sơ mi trắng, quần xanh than, khăn quàng đỏ, balo",
     kind: "character",
-    version: "0.1.0",
+    version: "0.2.0",
     url: "/gs2/assets/CHAR-STUDENT-MALE-001.glb",
     source: SOURCE,
     tris: 10338,
@@ -50,7 +65,7 @@ export const CHARACTER_ASSETS = {
     id: "CHAR-STUDENT-FEMALE-001",
     name: "Nữ sinh – áo sơ mi trắng có nơ, váy xếp ly xanh than, tóc búi, balo",
     kind: "character",
-    version: "0.1.0",
+    version: "0.2.0",
     url: "/gs2/assets/CHAR-STUDENT-FEMALE-001.glb",
     source: SOURCE,
     tris: 11160,
@@ -64,3 +79,68 @@ export const CHARACTER_ASSETS = {
 } as const satisfies Record<string, CharacterAsset>;
 
 export type CharacterModel = keyof typeof CHARACTER_ASSETS;
+
+/* ------------------------------------------------------------------ phương tiện (V8.8 ART-03) */
+export interface VehicleAsset {
+  id: string;
+  name: string;
+  kind: "bicycle" | "ebike";
+  version: string;
+  url: string;
+  source: string;
+  tris: number;
+  /** Node điều khiển được trong GLB. */
+  nodes: readonly string[];
+  license: string;
+  status: AssetStatus;
+}
+
+const VEH_NODES = ["frame", "wheel_front", "wheel_rear", "steer", "crank", "pedal_L", "pedal_R", "kickstand", "light_head", "light_brake"] as const;
+const VEH_SOURCE = "website/art-src/vehicles/build_vehicles.py (Blender 4.5.17 LTS) + bike_spec.py";
+
+export const VEHICLE_ASSETS = {
+  bike: {
+    id: "VEH-BICYCLE-001",
+    name: "Xe đạp học sinh – khung xanh, chắn bùn, chuông, phản quang",
+    kind: "bicycle",
+    version: "0.1.0",
+    url: "/gs2/assets/VEH-BICYCLE-001.glb",
+    source: VEH_SOURCE,
+    tris: 4876,
+    nodes: VEH_NODES,
+    license: LICENSE,
+    status: "CANDIDATE",
+  },
+  ebike: {
+    id: "VEH-EBIKE-001",
+    name: "Xe đạp điện – khung bước qua, giỏ trước, đèn pha, pin dưới yên, baga, đèn hậu",
+    kind: "ebike",
+    version: "0.1.0",
+    url: "/gs2/assets/VEH-EBIKE-001.glb",
+    source: VEH_SOURCE,
+    tris: 6116,
+    nodes: VEH_NODES,
+    license: LICENSE,
+    status: "CANDIDATE",
+  },
+} as const satisfies Record<string, VehicleAsset>;
+
+export type VehicleModel = keyof typeof VEHICLE_ASSETS;
+
+/**
+ * Bản sao các kích thước trong website/art-src/vehicles/bike_spec.py, đổi sang hệ toạ độ three (x, z_blender, −y_blender),
+ * trong không gian mô hình (chưa nhân tỉ lệ hiển thị). Test bike.spec.test.ts đối chiếu với tệp Python.
+ */
+export const BIKE_SPEC = {
+  wheelR: 0.22,
+  /** Trục lái (từ dưới lên) – dùng để xoay cụm "steer". */
+  headBottom: [0, 0.43, 0.31] as const,
+  headTop: [0, 0.585, 0.265] as const,
+  footdownLeanDeg: 10,
+  /** Gốc xe so với gốc nhân vật khi dắt xe (xe bên phải người). */
+  walkBikeOffset: [-0.46, 0, -0.06] as const,
+  /** Góc nâng chân chống quanh trục X (rad) – 0 = đang hạ. */
+  kickstandUp: 1.16,
+  /** Tỉ số truyền đĩa/líp (thiết kế) – 1 vòng đùi đĩa = 2,25 vòng bánh. */
+  gearRatio: 2.25,
+} as const;

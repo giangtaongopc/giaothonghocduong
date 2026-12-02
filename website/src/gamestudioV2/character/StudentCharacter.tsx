@@ -4,7 +4,7 @@ import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { CHARACTER_ASSETS, type CharacterClip, type CharacterModel } from "../assets/registry";
-import { chooseLocomotion } from "./locomotion";
+import { CLIP_SPEED, chooseLocomotion } from "./locomotion";
 
 /** Trạng thái vị trí tối thiểu mà nhân vật đọc mỗi khung hình (không gây render lại React). */
 export interface CharacterPose {
@@ -29,6 +29,8 @@ export function StudentCharacter({
   sequence,
   helmet = false,
   strapped = false,
+  phase = null,
+  pushing = false,
 }: {
   model: CharacterModel;
   pose: MutableRefObject<CharacterPose>;
@@ -37,6 +39,10 @@ export function StudentCharacter({
   sequence?: readonly CharacterClip[] | null;
   helmet?: boolean;
   strapped?: boolean;
+  /** Pha 0…1 điều khiển trực tiếp clip đang phát (vd. BikePedal khớp đùi đĩa xe). */
+  phase?: MutableRefObject<number> | null;
+  /** Đang dắt xe: dùng BikeWalkPush theo vận tốc (dừng thì giữ khung, tay vẫn trên tay lái). */
+  pushing?: boolean;
 }) {
   const asset = CHARACTER_ASSETS[model];
   const gltf = useGLTF(asset.url);
@@ -127,10 +133,16 @@ export function StudentCharacter({
         }
       }
     } else if (clip) {
-      play(clip);
+      play(clip, phase ? 0 : 1);
+    } else if (pushing) {
+      play("BikeWalkPush", Math.min(1.8, Math.abs(p.speed) / (CLIP_SPEED.Walk * scale)) * Math.sign(p.speed || 1));
     } else {
       const loco = chooseLocomotion(p.speed, scale);
       play(loco.clip, loco.timeScale);
+    }
+    if (phase && current.current && !s) {
+      const a = actions.get(current.current);
+      if (a) a.time = (((phase.current % 1) + 1) % 1) * a.getClip().duration;
     }
     mixer.update(Math.min(dt, 0.1));
   });

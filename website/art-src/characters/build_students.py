@@ -716,6 +716,7 @@ def build_character(kind):
         mod = ob.modifiers.new("Armature", "ARMATURE")
         mod.object = rig
     add_animations(rig)
+    add_bike_clips(rig)
     tris = sum(len(p.vertices) - 2 for p in body.data.polygons)
     return rig, [body] + acc, tris
 
@@ -917,7 +918,7 @@ def add_animations(rig):
             pose = fn((f % n) / n)
             locs = pose.get("_loc", {})
             for pb in pbs:
-                if not pb.bone.use_deform:
+                if not pb.bone.use_deform and pb.name != "root":
                     continue
                 q = Quaternion()
                 for axis, deg in pose.get(pb.name, []):
@@ -933,6 +934,198 @@ def add_animations(rig):
         track.name = name
         track.strips.new(name, 0, act)
         rig.animation_data.action = None
+    for pb in pbs:
+        pb.rotation_quaternion = Quaternion()
+        pb.location = Vector()
+
+
+# ---------------------------------------------------------------- clip đi xe (IK bám xe, bake thành keyframe)
+def add_bike_clips(rig):
+    """BikeSit / BikePedal / BikeFootDown / BikeWalkPush: chân bám bàn đạp, tay bám tay nắm theo kích thước chung
+    website/art-src/vehicles/bike_spec.py. Dùng ràng buộc IK của Blender rồi bake (visual keying) – game không cần IK lúc chạy."""
+    from mathutils import Matrix
+
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "vehicles"))
+    import bike_spec as BS
+
+    scn = bpy.context.scene
+    pbs = rig.pose.bones
+    rest = {pb.name: pb.bone.matrix_local.to_quaternion() for pb in pbs}
+    lean = link(bpy.data.objects.new("bike_lean", None))
+    lean.rotation_mode = "XYZ"
+    T = {}
+    for n in ("t_ankle_L", "t_ankle_R", "t_hand_L", "t_hand_R", "p_knee_L", "p_knee_R", "p_elbow_L", "p_elbow_R", "r_foot_L", "r_foot_R"):
+        e = link(bpy.data.objects.new(n, None))
+        e.parent = lean
+        e.rotation_mode = "QUATERNION"
+        T[n] = e
+    for s_, sx in (("L", 1), ("R", -1)):
+        T[f"p_knee_{s_}"].location = (0.12 * sx, -0.7, 0.7)
+        T[f"p_elbow_{s_}"].location = (0.55 * sx, 0.35, 0.45)
+        T[f"r_foot_{s_}"].rotation_quaternion = rest[f"foot_{s_}"]
+    C = {}
+    for s_ in ("L", "R"):
+        c = pbs[f"shin_{s_}"].constraints.new("IK")
+        c.target, c.pole_target, c.chain_count, c.use_tail = T[f"t_ankle_{s_}"], T[f"p_knee_{s_}"], 2, True
+        C[f"leg_{s_}"] = c
+        c = pbs[f"forearm_{s_}"].constraints.new("IK")
+        c.target, c.pole_target, c.chain_count, c.use_tail = T[f"t_hand_{s_}"], T[f"p_elbow_{s_}"], 2, True
+        C[f"arm_{s_}"] = c
+        c = pbs[f"foot_{s_}"].constraints.new("COPY_ROTATION")
+        c.target = T[f"r_foot_{s_}"]
+        C[f"footrot_{s_}"] = c
+
+    def wrist_for(grip):
+        return Vector(grip) + Vector((0, 0.03, 0.028))
+
+    def ankle_for(pedal):
+        return Vector(pedal) + Vector((0, 0.045, 0.072))
+
+    def set_fk(pose, f=None):
+        locs = pose.get("_loc", {})
+        for pb in pbs:
+            if not pb.bone.use_deform and pb.name != "root":
+                continue
+            q = Quaternion()
+            for axis, deg in pose.get(pb.name, []):
+                q = Quaternion(Vector(axis), math.radians(deg)) @ q
+            r = rest[pb.name]
+            pb.rotation_quaternion = r.inverted() @ q @ r
+            lv = locs.get(pb.name)
+            pb.location = (r.inverted() @ Vector(lv)) if lv else Vector()
+            if f is not None:
+                pb.keyframe_insert("rotation_quaternion", frame=f)
+                pb.keyframe_insert("location", frame=f)
+
+    def seated(p, upright=0.0):
+        sway = math.sin(2 * math.pi * p)
+        return {
+            "_loc": {"hips": (0, BS.SEAT[1], BS.SEAT[2] + 0.035 - 0.53)},
+            "hips": [(X, 14 - 6 * upright), (Z, 2 * sway)],
+            "spine": [(X, 7 - 3 * upright)],
+            "chest": [(X, 4)],
+            "neck": [(X, -10 + 3 * upright)],
+            "head": [(X, -9 + 3 * upright)],
+            "thigh_L": [(X, -70)],
+            "thigh_R": [(X, -70)],
+            "shin_L": [(X, 85)],
+            "shin_R": [(X, 85)],
+            "upperarm_L": [(X, -45), (Y, 6)],
+            "upperarm_R": [(X, -45), (Y, -6)],
+            "forearm_L": [(X, -25)],
+            "forearm_R": [(X, -25)],
+        }
+
+    def choose_pole(con, bone, score):
+        best = None
+        for ang in (-90.0, 0.0, 90.0, 180.0):
+            con.pole_angle = math.radians(ang)
+            bpy.context.view_layer.update()
+            v = score(rig.matrix_world @ pbs[bone].head)
+            if best is None or v > best[0]:
+                best = (v, ang)
+        con.pole_angle = math.radians(best[1])
+        return best[1]
+
+    def place(pedal_theta, lean_deg=0.0, foot_down=False, walk_push=False):
+        lean.rotation_euler = (0, math.radians(lean_deg), 0)
+        if walk_push:
+            T["t_hand_R"].location = wrist_for(BS.WALK_HAND_R)
+            return
+        for s_, sx in (("L", 1), ("R", -1)):
+            T[f"t_hand_{s_}"].location = wrist_for(BS.GRIP_L if sx > 0 else BS.GRIP_R)
+            T[f"t_ankle_{s_}"].location = ankle_for(BS.pedal_pos(pedal_theta, sx))
+            T[f"r_foot_{s_}"].rotation_quaternion = rest[f"foot_{s_}"]
+        if foot_down:
+            inv = Matrix.Rotation(math.radians(lean_deg), 3, "Y").inverted()
+            T["t_ankle_L"].location = inv @ Vector(BS.FOOTDOWN_ANKLE_L)
+            T["r_foot_L"].rotation_quaternion = inv.to_quaternion() @ Quaternion(Vector(X), math.radians(28)) @ rest["foot_L"]
+
+    def influences(legs, arms, feet, arm_r_only=False):
+        for s_ in ("L", "R"):
+            C[f"leg_{s_}"].influence = 1.0 if legs else 0.0
+            C[f"footrot_{s_}"].influence = 1.0 if feet else 0.0
+            C[f"arm_{s_}"].influence = 1.0 if (arms and (not arm_r_only or s_ == "R")) else 0.0
+
+    rig.animation_data.action = None
+    for tr in rig.animation_data.nla_tracks:
+        tr.mute = True
+    set_fk(seated(0))
+    place(math.pi / 2)
+    influences(True, True, True)
+    poles = {}
+    for s_, sx in (("L", 1), ("R", -1)):
+        poles["leg_" + s_] = choose_pole(C[f"leg_{s_}"], f"shin_{s_}", lambda p: -p.y)
+        poles["arm_" + s_] = choose_pole(C[f"arm_{s_}"], f"forearm_{s_}", lambda p, sx=sx: p.x * sx + 0.5 * p.y)
+    print("BIKE poles", poles)
+
+    def bake(name, n, frame_fn, infl):
+        act = bpy.data.actions.new("tmp_" + name)
+        rig.animation_data.action = act
+        for e in list(T.values()) + [lean]:
+            e.animation_data_clear()
+        for f in range(n + 1):
+            frame_fn(f / n, f)
+            for e in T.values():
+                e.keyframe_insert("location", frame=f)
+                e.keyframe_insert("rotation_quaternion", frame=f)
+            lean.keyframe_insert("rotation_euler", frame=f)
+        influences(*infl)
+        for o in scn.objects:
+            o.select_set(False)
+        rig.select_set(True)
+        bpy.context.view_layer.objects.active = rig
+        bpy.ops.object.mode_set(mode="POSE")
+        bpy.ops.pose.select_all(action="SELECT")
+        bpy.ops.nla.bake(frame_start=0, frame_end=n, only_selected=True, visual_keying=True, clear_constraints=False, use_current_action=False, bake_types={"POSE"})
+        bpy.ops.object.mode_set(mode="OBJECT")
+        baked = rig.animation_data.action
+        baked.name = name
+        baked.use_fake_user = True
+        rig.animation_data.action = None
+        bpy.data.actions.remove(act)
+        return baked
+
+    def pedal_frame(p, f):
+        set_fk(seated(p), f)
+        place(2 * math.pi * p)
+
+    def sit_frame(p, f):
+        set_fk(seated(p * 0.25), f)
+        place(math.pi / 2)
+
+    def footdown_frame(p, f):
+        pose = seated(0, upright=1.0)
+        pose["root"] = [(Y, BS.FOOTDOWN_LEAN_DEG)]
+        pose["thigh_L"] = [(X, -30), (Y, 18)]
+        pose["shin_L"] = [(X, 25)]
+        set_fk(pose, f)
+        place(-3 * math.pi / 4, BS.FOOTDOWN_LEAN_DEG, foot_down=True)
+
+    def walkpush_frame(p, f):
+        pose = walk_pose(p)
+        pose["upperarm_R"] = [(X, -30), (Y, -20)]
+        pose["forearm_R"] = [(X, -30)]
+        set_fk(pose, f)
+        place(0, walk_push=True)
+
+    baked = [
+        bake("BikePedal", 30, pedal_frame, (True, True, True)),
+        bake("BikeSit", 60, sit_frame, (True, True, True)),
+        bake("BikeFootDown", 60, footdown_frame, (True, True, True)),
+        bake("BikeWalkPush", 30, walkpush_frame, (False, True, False, True)),
+    ]
+    for pb in pbs:
+        for c in list(pb.constraints):
+            pb.constraints.remove(c)
+    for e in list(T.values()) + [lean]:
+        bpy.data.objects.remove(e)
+    for tr in rig.animation_data.nla_tracks:
+        tr.mute = False
+    for act in baked:
+        tr = rig.animation_data.nla_tracks.new()
+        tr.name = act.name
+        tr.strips.new(act.name, 0, act)
     for pb in pbs:
         pb.rotation_quaternion = Quaternion()
         pb.location = Vector()
@@ -1008,6 +1201,39 @@ def preview(rig, kind, out_dir, meshes=()):
     cam.rotation_euler = (Vector((0, 0, 0.85)) - cam.location).to_track_quat("-Z", "Y").to_euler()
     scn.render.filepath = os.path.join(out_dir, f"{kind}-helmet.png")
     bpy.ops.render.render(write_still=True)
+    preview_ride(rig, kind, out_dir, accs)
+
+
+def preview_ride(rig, kind, out_dir, accs):
+    """Ảnh kiểm tra clip xe: nạp GLB xe đạp (nếu đã dựng) và đặt đúng như trong game."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "vehicles"))
+    import bike_spec as BS
+
+    glb = os.path.join(OUT_DIR, "VEH-BICYCLE-001.glb" if kind == "male" else "VEH-EBIKE-001.glb")
+    if not os.path.exists(glb):
+        return
+    before = set(bpy.context.scene.objects)
+    bpy.ops.import_scene.gltf(filepath=glb)
+    bike = [o for o in bpy.context.scene.objects if o not in before and o.parent is None][0]
+    scn = bpy.context.scene
+    cam = scn.camera
+    for a in accs:
+        a.hide_render = False
+    shots = [("BikePedal", 8, 0.0, (0, 0, 0), 78), ("BikeFootDown", 0, BS.FOOTDOWN_LEAN_DEG, (0, 0, 0), 20), ("BikeWalkPush", 6, 0.0, BS.WALK_BIKE_OFFSET, 60)]
+    for clip, frame, lean_deg, off, ang in shots:
+        rig.animation_data.action = bpy.data.actions[clip]
+        scn.frame_set(frame)
+        bike.location = Vector(off)
+        bike.rotation_mode = "XYZ"
+        bike.rotation_euler = (0, math.radians(lean_deg), 0)
+        a = math.radians(ang)
+        t = Vector((0, 0, 0.5))
+        cam.data.lens = 60
+        cam.location = t + Vector((math.sin(a) * 2.8, -math.cos(a) * 2.8, 0.45))
+        cam.rotation_euler = (t - cam.location).to_track_quat("-Z", "Y").to_euler()
+        scn.render.filepath = os.path.join(out_dir, f"{kind}-{clip}.png")
+        bpy.ops.render.render(write_still=True)
+    rig.animation_data.action = None
 
 
 def main():
@@ -1027,4 +1253,5 @@ def main():
         print("BUILD", r)
 
 
-main()
+if __name__ == "__main__":
+    main()

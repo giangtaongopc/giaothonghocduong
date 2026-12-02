@@ -15,6 +15,9 @@ import { StudentCharacter, preloadCharacters } from "./character/StudentCharacte
 import type { CharacterClip, CharacterModel } from "./assets/registry";
 import { NguyenHueScene } from "./environment/NguyenHueScene";
 import { TouchJoystick, useTouchDevice } from "./hud/TouchJoystick";
+import { BikeModel, createBikeDrive, preloadVehicles } from "./vehicle/BikeModel";
+import { advanceBike, createBikeState } from "./vehicle/bikeKinematics";
+import { BIKE_SPEC, type VehicleModel } from "./assets/registry";
 import { SLICE, crosswalkPoint } from "./world/slice";
 import { createStreetTraffic, crosswalkThreat, stepStreetTraffic, streetSafety, type StreetSafety, type StreetTraffic } from "./world/streetTraffic";
 import { createCrowd, stepCrowd, type CrowdPerson } from "./world/crowdSim";
@@ -25,73 +28,26 @@ function createSliceActor(): V2Actor {
   return { x: SLICE.start.x, z: SLICE.start.z, heading: SLICE.start.heading, speed: 0 };
 }
 
-/** Xe procedural L1 (GS2-VEH-001) – chờ ART-03 thay bằng GLB. Trong phố đi bộ: dắt xe. */
-function BikeVisual({ electric }: { electric: boolean }) {
-  const frame = electric ? "#3E73C4" : "#E85D4A";
-  return (
-    <group position={[0, -0.54, 0]}>
-      <mesh castShadow rotation={[0, Math.PI / 2, 0]} position={[0, 0, -0.38]}>
-        <torusGeometry args={[0.22, 0.035, 8, 16]} />
-        <meshStandardMaterial color="#243247" />
-      </mesh>
-      <mesh castShadow rotation={[0, Math.PI / 2, 0]} position={[0, 0, 0.38]}>
-        <torusGeometry args={[0.22, 0.035, 8, 16]} />
-        <meshStandardMaterial color="#243247" />
-      </mesh>
-      <mesh castShadow rotation={[Math.PI / 2.5, 0, 0]} position={[0, 0.15, 0]}>
-        <cylinderGeometry args={[0.04, 0.04, 0.75, 8]} />
-        <meshStandardMaterial color={frame} />
-      </mesh>
-      <mesh castShadow rotation={[0.9, 0, 0]} position={[0, 0.13, -0.14]}>
-        <cylinderGeometry args={[0.04, 0.04, 0.48, 8]} />
-        <meshStandardMaterial color={frame} />
-      </mesh>
-      <mesh castShadow rotation={[-0.9, 0, 0]} position={[0, 0.13, 0.14]}>
-        <cylinderGeometry args={[0.04, 0.04, 0.48, 8]} />
-        <meshStandardMaterial color={frame} />
-      </mesh>
-      <mesh castShadow position={[0, 0.22, -0.02]}>
-        <boxGeometry args={[0.28, 0.07, 0.12]} />
-        <meshStandardMaterial color="#243247" />
-      </mesh>
-      {electric && (
-        <mesh castShadow position={[0, 0.03, 0]}>
-          <boxGeometry args={[0.12, 0.2, 0.28]} />
-          <meshStandardMaterial color="#62C878" emissive="#285B35" emissiveIntensity={0.25} />
-        </mesh>
-      )}
-    </group>
-  );
-}
-
-function BikeBeside({ actor, electric }: { actor: MutableRefObject<V2Actor>; electric: boolean }) {
-  const g = useRef<THREE.Group>(null);
-  useFrame(() => {
-    const a = actor.current;
-    if (!g.current) return;
-    g.current.position.set(a.x - Math.cos(a.heading) * 0.62, 0.795, a.z + Math.sin(a.heading) * 0.62);
-    g.current.rotation.y = a.heading;
-  });
-  return (
-    <group ref={g} scale={0.92}>
-      <BikeVisual electric={electric} />
-    </group>
-  );
-}
-
 /** Camera: sảnh/chuẩn bị = khung giới thiệu nhân vật nhìn về phía UBND; khi chơi = bám sau lưng (TPS), nội suy mượt. */
 function CameraRig({ actor, screen }: { actor: MutableRefObject<V2Actor>; screen: Screen }) {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const look = useRef<THREE.Vector3 | null>(null);
   const tmp = useRef(new THREE.Vector3());
   const goal = useRef(new THREE.Vector3());
   useFrame(({ clock }, dt) => {
     const a = actor.current;
     const k = 1 - Math.exp(-Math.min(dt, 0.1) * 3);
+    const wide = size.width / Math.max(1, size.height) > 1.2;
     if (screen === "lobby" || screen === "prepare") {
       const sway = Math.sin(clock.getElapsedTime() * 0.22) * 0.45;
       goal.current.set(a.x + 1.9 + sway, 1.6, a.z + 4.4);
-      tmp.current.set(a.x - 0.45, 1.05, a.z);
+      // màn rộng: bảng điều khiển nằm bên trái → đẩy nhân vật sang phải khung hình
+      tmp.current.set(a.x - (screen === "prepare" && wide ? 1.7 : 0.45), 1.05, a.z);
+    } else if (screen === "complete") {
+      // đứng trước mặt nhân vật (phía vỉa hè/công viên), không đặt camera giữa làn xe
+      const h = a.heading;
+      goal.current.set(a.x + Math.sin(h) * 3.6 + Math.cos(h) * 0.8, 1.7, a.z + Math.cos(h) * 3.6 - Math.sin(h) * 0.8);
+      tmp.current.set(a.x, 1.0, a.z);
     } else {
       const back = screen === "play" ? 4.6 : 3.6;
       const h = screen === "crossing" || screen === "crossing_go" ? -Math.PI / 2 : a.heading;
@@ -211,7 +167,7 @@ function WorldDriver({
     }
     threat.current = crosswalkThreat(traffic.current.vehicles);
     if (screen === "play") {
-      stepActor(a, input.current, dt, movementSpeed(option), SLICE.bounds);
+      stepActor(a, input.current, dt, option === "walk" ? movementSpeed(option) : PUSH_SPEED, SLICE.bounds);
       if (!reached.current && reachedObservation(a)) {
         reached.current = true;
         onReached();
@@ -274,6 +230,93 @@ function ObservationMarker() {
 
 const LOOK_BOTH_WAYS: readonly CharacterClip[] = ["LookLeft", "LookRight", "LookLeft"];
 
+/** Dắt xe trong phố đi bộ: tốc độ đi bộ chậm (m/s, nhịp gameplay – không phải số đo). */
+const PUSH_SPEED = 1.4;
+const CHAR_SCALE = 1.3;
+type BikeMode = "parked" | "push" | "ride";
+
+/**
+ * Xe GLB đi cùng nhân vật (cùng gốc, cùng tỉ lệ): đậu bên cạnh (chân chống hạ), dắt bên phải người, hoặc ngồi + chống chân.
+ * Bánh lăn theo quãng đường thật của nhân vật; đèn phanh sáng khi đứng yên.
+ */
+function RiderVehicle({ actor, model, mode }: { actor: MutableRefObject<V2Actor>; model: VehicleModel; mode: BikeMode }) {
+  const g = useRef<THREE.Group>(null);
+  const drive = useRef(createBikeDrive(createBikeState()));
+  const last = useRef<{ x: number; z: number } | null>(null);
+  useFrame(() => {
+    const a = actor.current;
+    if (g.current) {
+      g.current.position.set(a.x, 0, a.z);
+      g.current.rotation.y = a.heading;
+    }
+    const prev = last.current ?? { x: a.x, z: a.z };
+    const dist = Math.hypot(a.x - prev.x, a.z - prev.z) * (a.speed < 0 ? -1 : 1);
+    last.current = { x: a.x, z: a.z };
+    const d = drive.current;
+    advanceBike(d.state, dist, CHAR_SCALE, false);
+    d.kickstandDown = mode === "parked";
+    d.lean = mode === "ride" ? (BIKE_SPEC.footdownLeanDeg * Math.PI) / 180 : mode === "parked" ? 0.08 : 0;
+    d.braking = mode !== "push" || Math.abs(a.speed) < 0.05;
+    d.headlight = model === "ebike";
+    d.steer = 0;
+  });
+  const offset = mode === "push" ? BIKE_SPEC.walkBikeOffset : mode === "parked" ? ([-0.78, 0, 0.12] as const) : ([0, 0, 0] as const);
+  return (
+    <group ref={g} scale={CHAR_SCALE}>
+      <BikeModel model={model} drive={drive} offset={offset} />
+    </group>
+  );
+}
+
+/** Phòng xem asset (?xem=xe): hai học sinh đạp xe tại chỗ, bánh/đùi đĩa/bàn đạp khớp nhịp chân; camera quay quanh. */
+function ShowroomRider({ x, heading, model, vehicle, speed }: { x: number; heading: number; model: CharacterModel; vehicle: VehicleModel; speed: number }) {
+  const pose = useRef<V2Actor>({ x, z: 0, heading, speed: 0 });
+  const drive = useRef(createBikeDrive(createBikeState()));
+  const phase = useRef(0);
+  useFrame((_, dt) => {
+    const d = drive.current;
+    advanceBike(d.state, speed * Math.min(dt, 0.1), CHAR_SCALE, true);
+    phase.current = d.state.crank;
+    d.kickstandDown = false;
+    d.braking = false;
+    d.headlight = vehicle === "ebike";
+    d.steer = Math.sin(performance.now() / 900) * 0.12;
+  });
+  return (
+    <>
+      <group position={[x, 0, 0]} rotation-y={heading} scale={CHAR_SCALE}>
+        <BikeModel model={vehicle} drive={drive} />
+      </group>
+      <StudentCharacter model={model} pose={pose} helmet strapped clip="BikePedal" phase={phase} />
+    </>
+  );
+}
+
+function Showroom() {
+  const { camera } = useThree();
+  const center = useRef({ x: 0, z: 0, heading: 0, speed: 0 } as V2Actor);
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime() * 0.25;
+    camera.position.set(Math.sin(t) * 4.6, 1.9, Math.cos(t) * 4.6);
+    camera.lookAt(0, 0.85, 0);
+  });
+  return (
+    <>
+      <EnvLight />
+      <DaylightRig actor={center} />
+      <color attach="background" args={["#CFE6F3"]} />
+      <mesh rotation-x={-Math.PI / 2} receiveShadow>
+        <circleGeometry args={[7, 64]} />
+        <meshStandardMaterial color="#E6E1D7" roughness={0.9} />
+      </mesh>
+      <Suspense fallback={null}>
+        <ShowroomRider x={-1} heading={0.5} model="male" vehicle="bike" speed={2.6} />
+        <ShowroomRider x={1} heading={-0.5} model="female" vehicle="ebike" speed={3.1} />
+      </Suspense>
+    </>
+  );
+}
+
 function GameWorld(props: {
   actor: MutableRefObject<V2Actor>;
   input: MutableRefObject<V2Input>;
@@ -308,11 +351,28 @@ function GameWorld(props: {
           pose={actor}
           helmet={helmet}
           strapped={strapped}
-          clip={screen === "lobby" || screen === "complete" ? "Wave" : screen === "prepare" ? "IdleBreathing" : null}
+          clip={
+            screen === "lobby"
+              ? "Wave"
+              : screen === "prepare" || screen === "complete"
+                ? option === "walk"
+                  ? screen === "complete"
+                    ? "Wave"
+                    : "IdleBreathing"
+                  : "BikeFootDown"
+                : null
+          }
+          pushing={option !== "walk" && (screen === "play" || screen === "crossing_go")}
           sequence={screen === "crossing" ? LOOK_BOTH_WAYS : null}
         />
+        {option !== "walk" && (
+          <RiderVehicle
+            actor={actor}
+            model={option === "ebike" ? "ebike" : "bike"}
+            mode={screen === "lobby" ? "parked" : screen === "prepare" || screen === "complete" ? "ride" : "push"}
+          />
+        )}
       </Suspense>
-      {option !== "walk" && <BikeBeside actor={actor} electric={option === "ebike"} />}
     </>
   );
 }
@@ -329,6 +389,7 @@ function Fallback() {
 }
 
 preloadCharacters();
+preloadVehicles();
 
 const TITLES: Record<Screen, string> = {
   lobby: V2_LOBBY.title,
@@ -340,6 +401,23 @@ const TITLES: Record<Screen, string> = {
 };
 
 export default function GameStudioV2() {
+  const [showroom] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("xem") === "xe");
+  if (showroom) {
+    return (
+      <main className="relative min-h-[calc(100dvh-4rem)] overflow-hidden bg-[#cfe6f3]">
+        <SafeCanvas className="absolute inset-0" fallback={<Fallback />} label="Xem mẫu xe đạp và xe đạp điện GameStudio V2" fov={40}>
+          <Showroom />
+        </SafeCanvas>
+        <p className="pointer-events-none absolute left-4 top-4 rounded-2xl bg-white/85 px-4 py-2 text-sm font-bold text-slate-800 shadow">
+          Xem mẫu V8.8 · VEH-BICYCLE-001 + VEH-EBIKE-001 · clip BikePedal khớp đùi đĩa · bản chờ duyệt
+        </p>
+      </main>
+    );
+  }
+  return <GameStudioPlay />;
+}
+
+function GameStudioPlay() {
   const [screen, setScreen] = useState<Screen>("lobby");
   const [prep, setPrep] = useState(initialPreparation);
   const [notice, setNotice] = useState<string | null>(null);
@@ -506,7 +584,7 @@ export default function GameStudioV2() {
             ))}
           </div>
         ) : screen === "prepare" ? (
-          <div className="pointer-events-auto grid gap-3 rounded-3xl bg-slate-950/85 p-4 text-white shadow-2xl backdrop-blur">
+          <div className="pointer-events-auto grid gap-3 rounded-3xl bg-slate-950/85 p-4 text-white shadow-2xl backdrop-blur sm:max-w-[38rem]">
             <div className="grid gap-2 sm:grid-cols-3">
               {AVATARS.map((x) => (
                 <button
