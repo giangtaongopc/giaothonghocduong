@@ -194,7 +194,16 @@ export const SCHOOL_STREET = "Lý Tự Trọng";
 export const SCHOOL_MAX_INFERRED_FLOORS = 4;
 
 /** Khuôn viên trường TĐN: vùng "school" của OSM + các mặt bằng nhà có tâm nằm trong vùng. */
+const SCHOOL_MEMO = new WeakMap<object, SchoolLayout | null>();
+/** Khuôn viên trường (ghi nhớ theo bản đồ – cảnh gọi nhiều lần khi dựng, kết quả không đổi). */
 export function schoolLayout(map: Pick<NguyenHueMap, "areas" | "buildings" | "roads" | "levelHeightInferred">): SchoolLayout | null {
+  if (SCHOOL_MEMO.has(map)) return SCHOOL_MEMO.get(map)!;
+  const r = computeSchoolLayout(map);
+  SCHOOL_MEMO.set(map, r);
+  return r;
+}
+
+function computeSchoolLayout(map: Pick<NguyenHueMap, "areas" | "buildings" | "roads" | "levelHeightInferred">): SchoolLayout | null {
   const area = map.areas.find((a) => a.kind === "school" && SCHOOL_RE.test(a.name ?? ""));
   if (!area || area.pts.length < 4) return null;
   const buildings: SchoolBuilding[] = [];

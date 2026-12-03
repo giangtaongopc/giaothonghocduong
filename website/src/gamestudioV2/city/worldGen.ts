@@ -271,10 +271,43 @@ export function streetTreeSpots(roads: readonly MapRoad[], blocked: (p: P2) => b
  * Đảo giữa đường (vòng xuyến, dải phân cách, bùng binh): vùng cây mà phần lớn mép (≥ 55 % điểm lấy mẫu mỗi 4 m) nằm sát
  * mép đường xe chạy (≤ 5 m). Chủ dự án yêu cầu 03/12: không trồng cây trên các đảo này.
  */
+const ROAD_BOX = new WeakMap<object, [number, number, number, number]>();
+function roadBox(r: MapRoad): [number, number, number, number] {
+  let b = ROAD_BOX.get(r);
+  if (!b) {
+    b = [Infinity, -Infinity, Infinity, -Infinity];
+    for (const [x, z] of r.pts) {
+      b[0] = Math.min(b[0], x);
+      b[1] = Math.max(b[1], x);
+      b[2] = Math.min(b[2], z);
+      b[3] = Math.max(b[3], z);
+    }
+    ROAD_BOX.set(r, b);
+  }
+  return b;
+}
+
 export const ROUNDABOUT_RE = /^(Công trường|Bùng binh|Vòng xoay|Vòng xuyến)/i;
 export function isTrafficIsland(pts: readonly P2[], roads: readonly MapRoad[], name?: string): boolean {
   if (name && ROUNDABOUT_RE.test(name)) return true;
-  const veh = roads.filter((r) => VEHICLE_ROADS.has(r.highway ?? ""));
+  // chỉ xét đường có khung bao chạm khung bao vùng (nới thêm 5 m + nửa bề rộng đường) – kết quả như cũ, nhanh hơn nhiều
+  let x0 = Infinity,
+    x1 = -Infinity,
+    z0 = Infinity,
+    z1 = -Infinity;
+  for (const [x, z] of pts) {
+    x0 = Math.min(x0, x);
+    x1 = Math.max(x1, x);
+    z0 = Math.min(z0, z);
+    z1 = Math.max(z1, z);
+  }
+  const veh = roads.filter((r) => {
+    if (!VEHICLE_ROADS.has(r.highway ?? "")) return false;
+    const b = roadBox(r);
+    const m = 5 + roadWidth(r) / 2;
+    return b[0] - m <= x1 && b[1] + m >= x0 && b[2] - m <= z1 && b[3] + m >= z0;
+  });
+  if (!veh.length) return false;
   const samples: P2[] = [];
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1];

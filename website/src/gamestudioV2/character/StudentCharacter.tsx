@@ -4,7 +4,7 @@ import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { elbowPosition } from "./armIk";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { CHARACTER_ASSETS, ONCE_CLIPS, type CharacterClip, type CharacterModel } from "../assets/registry";
+import { CHARACTER_ASSETS, DEFAULT_CHARACTER, ONCE_CLIPS, type CharacterClip, type CharacterModel } from "../assets/registry";
 import { CLIP_SPEED, chooseLocomotion } from "./locomotion";
 import { BRAKE_LEAN_DEG, signalArmDirection, type RiderGestures } from "./riderGestures";
 
@@ -305,6 +305,7 @@ export function StudentCharacter({
   );
 }
 
-export function preloadCharacters() {
-  for (const a of Object.values(CHARACTER_ASSETS)) useGLTF.preload(a.url);
+/** Tải trước nhân vật: mặc định chỉ nhân vật ở sảnh; `all` = cả nhân vật còn lại (gọi sau khi đã vào sảnh). */
+export function preloadCharacters(all = false) {
+  for (const [k, a] of Object.entries(CHARACTER_ASSETS)) if (all || k === DEFAULT_CHARACTER) useGLTF.preload(a.url);
 }

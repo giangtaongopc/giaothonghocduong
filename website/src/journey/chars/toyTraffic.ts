@@ -18,7 +18,7 @@ export interface ToyPair {
 // Codex — bắt đầu: legRatio chỉ dùng khi phương tiện cần chân chạm đúng bộ phận thật, như bàn đạp xe đạp.
 export function seatToy(v: ToyVehicle, look: ToyLook, seat: number, detail: Detail, lean = 0, legRatio = 0.3): Toy {
   const t = makeToy(look, detail, legRatio);
-// Codex — kết thúc: legRatio riêng cho người ngồi phương tiện.
+  // Codex — kết thúc: legRatio riêng cho người ngồi phương tiện.
   t.pose(0, 0, 1);
   t.joints.body.rotation.x = lean;
   // tư thế chân theo xe (đùi / gối, rad): xe đạp – chân duỗi xuống bàn đạp; xe tay ga – gối co sau ốp trước
@@ -55,7 +55,7 @@ function backFaces(g: THREE.BufferGeometry): THREE.BufferGeometry {
  * Gộp mọi khối của xe (kèm người) thành 3 hình học theo quy ước dòng xe nền. `front` = true: dời gốc ra cản trước
  * (xe nền); false: giữ gốc ở tâm xe.
  */
-export function flattenVehicle(v: ToyVehicle, front = true): ToyPair {
+export function flattenVehicle(v: ToyVehicle, front = true, weld = true): ToyPair {
   const t = new THREE.Matrix4().makeRotationY(Math.PI);
   if (front) t.premultiply(new THREE.Matrix4().makeTranslation(0, 0, v.length / 2));
   v.root.updateMatrixWorld(true);
@@ -89,6 +89,11 @@ export function flattenVehicle(v: ToyVehicle, front = true): ToyPair {
     if (list.length === 0) return null;
     const merged = mergeGeometries(list, false)!;
     list.forEach((x) => x.dispose());
+    // weld = false (GameStudio V2): bỏ hàn đỉnh – nhanh hơn nhiều, chỉ thêm ít đỉnh; Hành trình (V1) giữ mặc định hàn đỉnh
+    if (!weld) {
+      merged.computeBoundingSphere();
+      return merged;
+    }
     const out = mergeVertices(merged, 1e-4);
     merged.dispose();
     out.computeBoundingSphere();

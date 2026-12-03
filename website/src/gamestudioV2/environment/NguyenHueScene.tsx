@@ -4,7 +4,8 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { bakedToy, type BakedToy } from "@/journey/chars/bake";
 import { pedLook } from "@/journey/chars/looks";
-import { toyBus, toyCar, toyScooter, withLod, type ToyVehicle } from "@/journey/chars/toyVehicles";
+import { toyBus, toyCar, toyScooter, withLod } from "@/journey/chars/toyVehicles";
+import { flattenVehicle } from "@/journey/chars/toyTraffic";
 import {
   VEHICLE_ROADS,
   buildingHeight,
@@ -917,11 +918,16 @@ const CAR_COLORS = ["#E85D4A", "#4B81C4", "#F2F2EE", "#2F3640", "#F6C945", "#7AC
 
 function TrafficLayer({ traffic }: { traffic: MutableRefObject<StreetTraffic> }) {
   const root = useRef<THREE.Group>(null);
-  const live = useRef(new Map<number, { obj: ToyVehicle; rider?: BakedToy; roll: number }>());
+  const live = useRef(new Map<number, LiveVehicle>());
+  // kho xe đã dựng (theo loại): xe ra khỏi đường thì cất lại, xe mới lấy ra dùng – không dựng người lái / gộp thân xe giữa
+  // lúc đang chạy (trước đây gây khựng 100–190 ms trên máy yếu mỗi khi có xe mới)
+  const pool = useRef(new Map<StreetVehicle["kind"], LiveVehicle[]>());
   useEffect(() => {
     const map = live.current;
+    const cancel = prewarmVehicles(pool.current);
     return () => {
-      map.forEach((v) => v.obj.root.removeFromParent());
+      cancel();
+      map.forEach((v) => v.root.removeFromParent());
       map.clear();
     };
   }, []);
@@ -933,24 +939,35 @@ function TrafficLayer({ traffic }: { traffic: MutableRefObject<StreetTraffic> })
       seen.add(v.id);
       let e = live.current.get(v.id);
       if (!e) {
-        e = makeVehicle(v);
+        e = pool.current.get(v.kind)?.pop() ?? makeVehicleShell(v.kind, v.id);
+        dressVehicle(e, v);
         live.current.set(v.id, e);
-        g.add(e.obj.root);
+        g.add(e.root);
       }
-      e.obj.root.position.set(v.x, 0, v.z);
-      const dz = e.roll - v.z || 0;
-      e.roll = v.z;
-      for (const w of e.obj.wheels) w.rotation.x += dz / 0.3; // xe quay 180°: tiến theo +Z cục bộ
+      e.root.position.set(v.x, 0, v.z);
     }
     live.current.forEach((e, id) => {
       if (!seen.has(id)) {
-        e.obj.root.removeFromParent();
+        e.root.removeFromParent();
         live.current.delete(id);
+        const list = pool.current.get(e.kind) ?? pool.current.set(e.kind, []).get(e.kind)!;
+        list.push(e);
       }
     });
   });
-  return <group ref={root} />;
+  return (
+    <group ref={root}>
+      {/* "làm nóng" vật liệu thân xe + kính: có sẵn trong cảnh để compileAsync biên dịch trước (nằm sâu dưới đất, không thấy) */}
+      <mesh geometry={WARM_TRI} material={VEHICLE_BODY} position={[0, -200, 0]} />
+      <mesh geometry={WARM_TRI} material={TINTED_GLASS} position={[0, -200, 0]} />
+    </group>
+  );
 }
+
+const WARM_TRI = new THREE.BufferGeometry()
+  .setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, 0.01, 0, 0, 0, 0.01, 0], 3))
+  .setAttribute("normal", new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3))
+  .setAttribute("color", new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1], 3));
 
 /** Kính xe cho GameStudio V2 – chỉ đổi ở đây, không sửa vật liệu dùng chung của Hành trình (V1). */
 const TINTED_GLASS = (() => {
@@ -959,31 +976,107 @@ const TINTED_GLASS = (() => {
   return m;
 })();
 
-function makeVehicle(v: StreetVehicle): { obj: ToyVehicle; rider?: BakedToy; roll: number } {
+interface LiveVehicle {
+  kind: StreetVehicle["kind"];
+  root: THREE.Group;
+  body: THREE.Mesh;
+  glass: THREE.Mesh;
+  rider: BakedToy;
+}
+
+/** Vật liệu thân xe gộp: màu từng khối đã nướng vào màu đỉnh (flattenVehicle). */
+const VEHICLE_BODY = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.05 });
+
+/**
+ * Thân xe đã gộp theo kiểu xe + màu (ART-06, 04/12/2026): mỗi xe đồ chơi gồm hàng chục khối (bánh, đèn, ghế…) → trước đây
+ * ~25 lệnh vẽ / xe, dòng xe ~30 xe ≈ 700 lệnh vẽ mỗi khung. Gộp thành 1 khối thân (+ 1 khối kính) và dùng chung giữa các xe
+ * cùng kiểu, cùng màu. Bánh xe không quay nữa (khó thấy khi xe chạy) – đổi lấy khung hình mượt trên máy yếu.
+ */
+const BODY_CACHE = new Map<string, { body: THREE.BufferGeometry; glass: THREE.BufferGeometry | null; seat: THREE.Vector3 }>();
+function vehicleBody(v: StreetVehicle) {
   const color = CAR_COLORS[v.color % CAR_COLORS.length];
-  const obj = withLod(0, () =>
-    v.kind === "bus" ? toyBus("#2E7D4F") : v.kind === "car" ? toyCar(color, v.color % 3 === 0 ? "suv" : "sedan") : toyScooter(color, v.color % 4 === 0),
-  );
-  obj.root.traverse((n) => {
-    const m = n as THREE.Mesh;
-    if (!m.isMesh) return;
-    m.castShadow = true;
+  const variant = v.kind === "car" ? (v.color % 3 === 0 ? "suv" : "sedan") : v.kind === "motorbike" ? String(v.color % 4 === 0) : "";
+  const key = v.kind === "bus" ? "bus" : `${v.kind}:${color}:${variant}`;
+  let c = BODY_CACHE.get(key);
+  if (!c) {
+    const obj = withLod(0, () =>
+      v.kind === "bus" ? toyBus("#2E7D4F") : v.kind === "car" ? toyCar(color, variant as "suv" | "sedan") : toyScooter(color, variant === "true"),
+    );
     // kính ô tô / xe buýt: màu xanh đậm, ít trong hơn (kính trong suốt của Hành trình làm xe trông như xe mui trần)
-    if ((m.material as THREE.Material).userData?.glass) m.material = TINTED_GLASS;
-  });
-  // xe đồ chơi dựng đầu xe hướng +Z (như flattenVehicle của Hành trình) – làn phía Tây chạy −Z nên quay 180°
-  obj.root.rotation.y = Math.PI;
+    obj.root.traverse((n) => {
+      const m = n as THREE.Mesh;
+      if (m.isMesh && (m.material as THREE.Material).userData?.glass) m.material = TINTED_GLASS;
+    });
+    // xe đồ chơi dựng đầu xe hướng +Z; flattenVehicle (gốc ở tâm xe) nướng sẵn phép quay 180° – làn phía Tây chạy −Z
+    const flat = flattenVehicle(obj, false, false);
+    const body = mergeGeometries([flat.paint, flat.fixed], false)!;
+    flat.paint.dispose();
+    flat.fixed.dispose();
+    body.computeBoundingSphere();
+    const s0 = obj.seats[0];
+    c = { body, glass: flat.glass, seat: new THREE.Vector3(-s0.x, s0.y, -s0.z) };
+    BODY_CACHE.set(key, c);
+  }
+  return c;
+}
+
+const NO_GEOMETRY = new THREE.BufferGeometry();
+
+/** Vỏ xe (thân + kính + người lái) – hình thân xe gắn sau bằng dressVehicle. */
+function makeVehicleShell(kind: StreetVehicle["kind"], id: number): LiveVehicle {
+  const root = new THREE.Group();
+  const body = new THREE.Mesh(NO_GEOMETRY, VEHICLE_BODY);
+  body.castShadow = true;
+  const glass = new THREE.Mesh(NO_GEOMETRY, TINTED_GLASS);
   // người lái xe máy đội mũ bảo hiểm; tài xế ô tô / xe buýt ngồi ghế lái (ghế 0: bên trái xe – xe chạy bên phải)
   const rider =
-    v.kind === "motorbike"
-      ? bakedToy({ ...pedLook(v.id), helmet: ["#F2F2EE", "#E85D4A", "#2F3640", "#4B81C4"][v.id % 4] }, "low")
-      : bakedToy({ ...pedLook(v.id + 7), helmet: undefined, nonla: false }, "low");
+    kind === "motorbike"
+      ? bakedToy({ ...pedLook(id), helmet: ["#F2F2EE", "#E85D4A", "#2F3640", "#4B81C4"][id % 4] }, "low")
+      : bakedToy({ ...pedLook(id + 7), helmet: undefined, nonla: false }, "low");
   rider.pose(0, 0, 1, 0);
-  const seat = obj.seats[0];
-  rider.root.position.set(seat.x, seat.y - rider.hipSit, seat.z);
-  rider.root.rotation.y = Math.PI; // người đồ chơi nhìn −Z, xe (cục bộ) hướng +Z → quay mặt về đầu xe
-  obj.root.add(rider.root);
-  return { obj, rider, roll: v.z };
+  root.add(body, glass, rider.root);
+  return { kind, root, body, glass, rider };
+}
+
+/** Gắn thân xe (đã gộp, dùng chung) theo kiểu + màu của xe `v`, đặt người lái vào ghế. */
+function dressVehicle(e: LiveVehicle, v: StreetVehicle): void {
+  const c = vehicleBody(v);
+  e.body.geometry = c.body;
+  e.glass.geometry = c.glass ?? NO_GEOMETRY;
+  e.glass.visible = !!c.glass;
+  e.rider.root.position.set(c.seat.x, c.seat.y - e.rider.hipSit, c.seat.z);
+}
+
+/** Dựng sẵn thân xe mọi kiểu / màu + vài chục vỏ xe lúc trình duyệt rảnh (vd. khi đang xem phần mở đầu). */
+function prewarmVehicles(pool: Map<StreetVehicle["kind"], LiveVehicle[]>): () => void {
+  const jobs: (() => void)[] = [];
+  const kinds: [StreetVehicle["kind"], number][] = [
+    ["motorbike", 16],
+    ["car", 12],
+    ["bus", 3],
+  ];
+  for (const [kind] of kinds) for (let color = 0; color < CAR_COLORS.length; color++) jobs.push(() => void vehicleBody({ kind, color } as StreetVehicle));
+  let id = 1000;
+  for (const [kind, n] of kinds)
+    for (let i = 0; i < n; i++) {
+      const vid = id++;
+      jobs.push(() => {
+        const list = pool.get(kind) ?? pool.set(kind, []).get(kind)!;
+        list.push(makeVehicleShell(kind, vid));
+      });
+    }
+  let stopped = false;
+  const idle = (cb: () => void) => (typeof requestIdleCallback === "function" ? requestIdleCallback(cb, { timeout: 400 }) : window.setTimeout(cb, 16));
+  const step = () => {
+    if (stopped) return;
+    const t0 = performance.now();
+    while (jobs.length && performance.now() - t0 < 8) jobs.shift()!();
+    if (jobs.length) idle(step);
+  };
+  idle(step);
+  return () => {
+    stopped = true;
+  };
 }
 
 /* ------------------------------------------------------------------ đám đông */
@@ -1034,6 +1127,20 @@ export function SkyDome() {
     </mesh>
   );
 }
+
+/**
+ * Máy cảm ứng yếu (≤ 4 nhân hoặc ≤ 3 GB RAM – cùng tiêu chí tắt bóng đổ của SafeCanvas): thu vùng nhà chi tiết 210 → 130 m,
+ * ngoài vùng đó là khối hộp (ART-06: bớt tam giác cho điện thoại).
+ */
+const WEAK_DEVICE = (() => {
+  try {
+    const nav = navigator as Navigator & { deviceMemory?: number };
+    const touch = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+    return touch && ((nav.hardwareConcurrency ?? 8) <= 4 || (nav.deviceMemory ?? 8) <= 3);
+  } catch {
+    return false;
+  }
+})();
 
 /* ------------------------------------------------------------------ cảnh tổng */
 /** Kế hoạch thành phố GĐ2 cho một vùng (tất định; tính một lần mỗi bản đồ). */
@@ -1089,7 +1196,7 @@ export function NguyenHueScene({
     <>
       <SkyDome />
       <fog attach="fog" args={["#DCEBF3", 70, 360]} />
-      {map && <CityStatic map={map} view={VIEW} onStats={onStats} />}
+      {map && <CityStatic map={map} view={VIEW} onStats={onStats} detailRadius={WEAK_DEVICE ? 130 : undefined} />}
       {map && <CityHallTower map={map} />}
       {map && <Fountain map={map} />}
       <CrossingSignals traffic={traffic} />

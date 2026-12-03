@@ -5,7 +5,7 @@
  */
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { hasWebGL, prefersReducedMotion } from "@/lib/webgl";
-import { CHARACTER_ASSETS } from "./assets/registry";
+import { CHARACTER_ASSETS, DEFAULT_CHARACTER } from "./assets/registry";
 import { IntroCinematic, type IntroMode } from "./intro/IntroCinematic";
 import { assetKey, assetLabel, gs2Boot } from "./intro/bootStore";
 import { fetchNguyenHueJson } from "./intro/sharedData";
@@ -46,7 +46,9 @@ export default function GameStudioV2Entry() {
     if (!show) return;
     gs2Boot.covering = true;
     gs2Boot.add("engine", "Bộ máy game 3D");
-    for (const c of Object.values(CHARACTER_ASSETS)) gs2Boot.add(assetKey(c.url), assetLabel(c.url));
+    // chỉ nhân vật mặc định ở sảnh là thiết yếu; nhân vật còn lại tải sau khi vào sảnh
+    const c = CHARACTER_ASSETS[DEFAULT_CHARACTER];
+    gs2Boot.add(assetKey(c.url), assetLabel(c.url));
     gs2Boot.add("scene", "Dựng cảnh 3D + biên dịch shader");
     void fetchNguyenHueJson().catch(() => undefined);
     if (!hasWebGL()) gs2Boot.done("scene", "Chế độ 2D (máy không hỗ trợ 3D)");

@@ -96,6 +96,12 @@ const SOCKETS = ["socket_head", "socket_back", "socket_hand_L", "socket_hand_R",
 const SOURCE = "website/art-src/characters/build_students.py (Blender 4.5.17 LTS)";
 const LICENSE = "Lưới + rig tự dựng cho dự án Giao thông học đường; 18 clip retarget từ KayKit + Quaternius (CC0) – xem CLIP_SOURCES";
 
+/**
+ * Nhân vật mặc định ở sảnh (AVATARS[0] – Nam sinh). Chỉ tệp này tải trước trong lúc chiếu phần mở đầu; nhân vật còn lại
+ * (~1,2 MB) tải sau khi vào sảnh (ART-06: mạng chậm 1,6 Mbps tiết kiệm ~6 giây chờ).
+ */
+export const DEFAULT_CHARACTER = "male" as const;
+
 export const CHARACTER_ASSETS = {
   male: {
     id: "CHAR-STUDENT-MALE-001",

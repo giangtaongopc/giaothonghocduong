@@ -4,6 +4,15 @@
  */
 import * as THREE from "three";
 import { assetKey, assetLabel, gs2Boot } from "./bootStore";
+import { CHARACTER_ASSETS, DEFAULT_CHARACTER } from "../assets/registry";
+
+/** Tải sau, không chặn vào game: xe (VEH-*) và nhân vật không phải mặc định. */
+const LATE = new Set(
+  Object.entries(CHARACTER_ASSETS)
+    .filter(([k]) => k !== DEFAULT_CHARACTER)
+    .map(([, a]) => a.url),
+);
+const essential = (url: string) => !/VEH-/.test(url) && ![...LATE].some((u) => url.endsWith(u));
 
 const m = THREE.DefaultLoadingManager as THREE.LoadingManager & { __gs2?: boolean };
 if (!m.__gs2) {
@@ -14,7 +23,7 @@ if (!m.__gs2) {
   // ảnh nhúng trong GLB (blob:/data:) là một phần của tệp GLB – không đếm riêng
   const tracked = (url: string) => !/^(blob|data):/.test(url);
   m.itemStart = (url: string) => {
-    if (tracked(url)) gs2Boot.add(assetKey(url), assetLabel(url), !/VEH-/.test(url));
+    if (tracked(url)) gs2Boot.add(assetKey(url), assetLabel(url), essential(url));
     start(url);
   };
   m.itemEnd = (url: string) => {

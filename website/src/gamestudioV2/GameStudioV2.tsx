@@ -365,15 +365,23 @@ function WorldDriver({
 }
 
 /** Đồng hồ FPS (bật bằng ?fps=1) – để đo trên thiết bị thật; số trong trình duyệt giả lập không phải benchmark. */
+/** ?fps: đo FPS, khung chậm nhất, số lệnh vẽ + tam giác mỗi khung (kiểm tra hiệu năng ART-06; script đọc window.__gsv2perf). */
 function FpsProbe({ out }: { out: MutableRefObject<HTMLSpanElement | null> }) {
   const acc = useRef({ t: 0, n: 0, worst: 0 });
+  const gl = useThree((st) => st.gl);
+  const scene = useThree((st) => st.scene);
+  (window as unknown as { __gsv2scene?: unknown }).__gsv2scene = scene;
   useFrame((_, dt) => {
     const a = acc.current;
     a.t += dt;
     a.n += 1;
     a.worst = Math.max(a.worst, dt);
     if (a.t >= 1 && out.current) {
-      out.current.textContent = `${Math.round(a.n / a.t)} FPS · khung chậm nhất ${Math.round(a.worst * 1000)} ms`;
+      const fps = Math.round(a.n / a.t);
+      const { calls, triangles } = gl.info.render;
+      const dpr = gl.getPixelRatio();
+      out.current.textContent = `${fps} FPS · khung chậm nhất ${Math.round(a.worst * 1000)} ms · ${calls} lệnh vẽ · ${Math.round(triangles / 1000)}k tam giác · dpr ${dpr.toFixed(2)}`;
+      (window as unknown as { __gsv2perf?: unknown }).__gsv2perf = { fps, worstMs: Math.round(a.worst * 1000), calls, triangles, dpr };
       acc.current = { t: 0, n: 0, worst: 0 };
     }
   });
@@ -423,20 +431,57 @@ function DestinationMarker() {
  * Báo "Dựng cảnh 3D" xong cho thanh tải: khi bản đồ + nhân vật đã có (Suspense đã qua), biên dịch sẵn shader của cả cảnh rồi
  * chờ vài khung hình thật mới đánh dấu – vào sảnh không khựng vì biên dịch shader lần đầu.
  */
+/** Ngoài Suspense: phần mở đầu còn che thì tạm dừng vẽ ngay từ đầu (ReadyProbe bật lại sau khi biên dịch xong). */
+function PauseWhileCovered() {
+  const setFrameloop = useThree((st) => st.setFrameloop);
+  useEffect(() => {
+    if (gs2Boot.covering) setFrameloop("never");
+  }, [setFrameloop]);
+  return null;
+}
+
+/**
+ * Báo "cảnh sẵn sàng" cho phần mở đầu (ART-06, 04/12/2026): trong lúc phần mở đầu còn che, KHÔNG vẽ khung nào (frameloop
+ * "never") – vẽ khi bị che chỉ tốn sức và bắt GPU biên dịch shader đồng bộ ngay giữa khung (máy yếu đứng hình nhiều giây,
+ * phần mở đầu cũng đứng theo). Khi tài nguyên thiết yếu đã về: compileAsync (biên dịch song song, không chặn luồng chính) rồi
+ * mới vẽ lại và báo xong sau vài khung.
+ */
 function ReadyProbe() {
-  const { gl, scene, camera } = useThree();
-  const n = useRef(0);
-  useFrame(() => {
-    if (n.current < 0) return;
-    const others = gs2Boot.snapshot().items.filter((i) => i.essential && i.id !== "scene");
-    if (!others.every((i) => i.state === "done")) return;
-    n.current += 1;
-    if (n.current === 2) gl.compile(scene, camera);
-    if (n.current >= 4) {
-      gs2Boot.done("scene");
-      n.current = -1;
-    }
-  });
+  const { gl, scene, camera, setFrameloop } = useThree();
+  useEffect(() => {
+    let alive = true;
+    let started = false;
+    const check = () => {
+      if (started) return;
+      const others = gs2Boot.snapshot().items.filter((i) => i.essential && i.id !== "scene");
+      if (!others.every((i) => i.state === "done")) return;
+      started = true;
+      // chờ React gắn xong các khối vừa tải (Suspense) rồi mới biên dịch
+      window.setTimeout(() => {
+        if (!alive) return;
+        gl.compileAsync(scene, camera)
+          .catch(() => undefined)
+          .then(() => {
+            if (!alive) return;
+            setFrameloop("always");
+            let n = 0;
+            const tick = () => {
+              if (!alive) return;
+              if (++n >= 3) gs2Boot.done("scene");
+              else requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+          });
+      }, 50);
+    };
+    const unsub = gs2Boot.subscribe(check);
+    check();
+    return () => {
+      alive = false;
+      unsub();
+      setFrameloop("always");
+    };
+  }, [gl, scene, camera, setFrameloop]);
   return null;
 }
 
@@ -634,6 +679,7 @@ function GameWorld(props: {
       <CameraRig actor={actor} screen={screen} traffic={props.traffic} />
       <EnvLight />
       <DaylightRig actor={actor} />
+      <PauseWhileCovered />
       <WorldDriver {...props} />
       <NguyenHueScene traffic={props.traffic} crowd={props.crowd} />
       <Signs3D spots={SIGN_SPOTS} />
@@ -838,6 +884,12 @@ export default function GameStudioV2({ musicReady = true }: { musicReady?: boole
 
 function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
   const [screen, setScreen] = useState<Screen>("lobby");
+  // nhân vật còn lại (~1,2 MB) tải sau khi đã vào sảnh – không làm chậm phần mở đầu
+  useEffect(() => {
+    if (!musicReady) return;
+    const id = window.setTimeout(() => preloadCharacters(true), 1500);
+    return () => window.clearTimeout(id);
+  }, [musicReady]);
   // nhạc nền (Âm thanh & hiệu ứng): sảnh – chọn nhân vật, chọn xe – rồi nhạc nhỏ trong lúc chơi; tắt tiếng (nút 🔊) thì im
   const inLobby = screen === "lobby" || screen === "prepare";
   useMusic("game3d.lobby", musicReady && inLobby);
@@ -897,9 +949,9 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
     optionRef.current = prep.option;
     screenRef.current = screen;
   }, [prep.option, screen]);
-  // chỉ bản dev: cho script Playwright đọc vị trí / trạng thái để lái vòng kín khi kiểm thử
+  // bản dev hoặc ?fps (đo hiệu năng): cho script Playwright đọc vị trí / trạng thái để lái vòng kín khi kiểm thử
   useEffect(() => {
-    if (!import.meta.env.DEV) return;
+    if (!import.meta.env.DEV && !showFps) return;
     (window as unknown as { __gsv2?: unknown }).__gsv2 = { actor, ride, traffic };
   });
   const mirrorTimer = useRef<number | null>(null);
