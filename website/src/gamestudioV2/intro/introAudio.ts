@@ -1,6 +1,6 @@
 /**
- * Nhạc nền tự tổng hợp cho màn mở đầu (WebAudio – không dùng tệp nhạc có bản quyền). Mặc định TẮT; chỉ bật khi người chơi bấm
- * (trình duyệt chặn tự phát âm thanh, và quy ước của web là mới vào thì tắt tiếng).
+ * Nhạc nền tự tổng hợp cho màn mở đầu (WebAudio – không dùng tệp nhạc có bản quyền) – dùng khi không phát được bài đã chọn.
+ * Tiếng theo nút 🔊 chung của web (mặc định BẬT từ 04/12); trình duyệt chặn thì phát ở lần chạm / bấm đầu tiên.
  */
 export interface IntroAudio {
   setVolume(v: number): void;
@@ -13,6 +13,14 @@ export function startIntroAudio(volume: number): IntroAudio | null {
   const AC = (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext) as typeof AudioContext | undefined;
   if (!AC) return null;
   const ctx = new AC();
+  if (ctx.state === "suspended") {
+    // chưa có thao tác của người dùng: đánh thức ở lần chạm / bấm đầu tiên
+    const wake = () => {
+      for (const ev of ["pointerdown", "keydown", "touchend"]) window.removeEventListener(ev, wake, true);
+      void ctx.resume().catch(() => undefined);
+    };
+    for (const ev of ["pointerdown", "keydown", "touchend"]) window.addEventListener(ev, wake, true);
+  }
   const master = ctx.createGain();
   master.gain.value = 0;
   master.gain.linearRampToValueAtTime(volume * 0.5, ctx.currentTime + 1.5);
@@ -92,7 +100,9 @@ export async function startAdminMusic(volume: number, offset: () => number = () 
     const el = new Audio(url);
     el.loop = m.loop;
     el.volume = clamp(volume);
-    if (offset() > 0.5) {
+    const seek = async () => {
+      const at = offset();
+      if (at <= 0.5) return;
       // chờ biết độ dài rồi mới nhảy (quá độ dài thì phát từ đầu)
       await new Promise<void>((res) => {
         if (el.readyState >= 1) res();
@@ -101,16 +111,25 @@ export async function startAdminMusic(volume: number, offset: () => number = () 
           el.addEventListener("error", () => res(), { once: true });
         }
       });
-      const at = offset();
       if (Number.isFinite(el.duration) && at < el.duration - 2) el.currentTime = at;
+    };
+    await seek();
+    // tiếng bật sẵn khi mới vào web: trình duyệt chặn thì phát ngay ở lần chạm / bấm đầu tiên (nhảy tới đúng đoạn lúc đó)
+    if (!(await snd.playWhenAllowed(el))) {
+      const go = () => {
+        for (const ev of ["pointerdown", "keydown", "touchend"]) window.removeEventListener(ev, go, true);
+        snd.forgetBlocked(el);
+        if (el.src) void seek().then(() => el.play().catch(() => undefined));
+      };
+      for (const ev of ["pointerdown", "keydown", "touchend"]) window.addEventListener(ev, go, true);
     }
-    await el.play();
     return {
       setVolume(v) {
         el.volume = clamp(v);
       },
       whoosh() {},
       stop() {
+        snd.forgetBlocked(el);
         const v0 = el.volume;
         let k = 0;
         const id = window.setInterval(() => {

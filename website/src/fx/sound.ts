@@ -30,6 +30,45 @@ function audio(): AudioContext | null {
 // bật tiếng (luôn trong thao tác chạm) → mở / đánh thức AudioContext ngay lúc đó
 onSoundEnabled(() => void audio());
 
+/**
+ * Tiếng bật sẵn khi mới vào web, nhưng trình duyệt chặn phát trước thao tác đầu tiên của người dùng: nhạc bị chặn được giữ lại
+ * và phát ngay ở lần chạm / bấm / gõ phím kế tiếp (đồng thời đánh thức AudioContext).
+ */
+const blocked = new Set<HTMLAudioElement>();
+function unlockAudio() {
+  if (!isSoundOn()) return;
+  audio();
+  for (const el of [...blocked]) {
+    if (!el.src) {
+      blocked.delete(el);
+      continue;
+    }
+    void el.play().then(
+      () => blocked.delete(el),
+      () => undefined,
+    );
+  }
+}
+if (typeof window !== "undefined") {
+  for (const ev of ["pointerdown", "keydown", "touchend"]) window.addEventListener(ev, unlockAudio, { capture: true, passive: true });
+}
+
+/** Phát thẻ audio; trình duyệt chặn (chưa có thao tác) thì tự phát ở lần chạm / bấm đầu tiên. */
+export function playWhenAllowed(el: HTMLAudioElement): Promise<boolean> {
+  return el.play().then(
+    () => true,
+    () => {
+      blocked.add(el);
+      return false;
+    },
+  );
+}
+
+/** Thôi chờ phát (rời trang / tắt tiếng). */
+export function forgetBlocked(el: HTMLAudioElement): void {
+  blocked.delete(el);
+}
+
 /** Đường dẫn tệp của một nguồn "file:" / "asset:" (null: tiếng tổng hợp / im lặng / tệp đã bị gỡ). */
 export function sourceUrl(src: SoundSource): string | null {
   if (src.startsWith("file:")) return builtinById(src.slice(5))?.file ?? null;
@@ -136,8 +175,9 @@ export function useMusic(slot: MusicSlotId, active = true): void {
     el.loop = m.loop;
     el.volume = volume;
     el.preload = "auto";
-    void el.play().catch(() => undefined);
+    void playWhenAllowed(el);
     return () => {
+      forgetBlocked(el);
       el.pause();
       el.src = "";
     };

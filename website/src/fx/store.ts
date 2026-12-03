@@ -1,9 +1,9 @@
 // Kho ÂM THANH & HIỆU ỨNG đang dùng: mặc định (catalog.ts) ← bản quản trị đã lưu (tải từ máy chủ, migration 066)
 // ← bản XEM TRƯỚC (chỉ trên máy quản trị đang sửa). Cùng kiểu với kho giao diện xe (game/skins/store.ts).
 //
-// BẬT / TẮT TIẾNG (người dùng chốt 19/11): mới vào web luôn IM LẶNG (máy yếu, giờ học trên lớp). Học sinh bấm bắt đầu
-// chơi / học → tự bật tiếng (fxActivityStart), TRỪ KHI chính học sinh đã bấm tắt (nhớ trên máy, khoá "tdm-sound").
-// Nút 🔊 / 🔇 luôn có để bật / tắt.
+// BẬT / TẮT TIẾNG (người dùng đổi 04/12/2026, thay quy ước "mới vào im lặng" ngày 19/11): mới vào web tiếng BẬT SẴN – kể cả
+// phần mở đầu và trò chơi; chỉ khi học sinh bấm tắt thì mới tắt (nhớ trên máy, khoá "tdm-sound"). Trình duyệt chỉ cho phát
+// tiếng sau thao tác đầu tiên của người dùng → sound.ts phát ngay ở lần chạm / bấm / gõ phím đầu tiên. Nút 🔊 / 🔇 luôn có.
 import { useEffect, useSyncExternalStore } from "react";
 import {
   mergeMusic,
@@ -174,7 +174,8 @@ function writePref(v: "on" | "off") {
   }
 }
 
-let soundOn = false;
+/** Mặc định bật; chỉ tắt khi học sinh đã tự bấm tắt trên máy này. */
+let soundOn = readPref() !== "off";
 const soundListeners = new Set<() => void>();
 const enableHooks = new Set<() => void>();
 
@@ -222,9 +223,9 @@ export function useSoundOn(): boolean {
   );
 }
 
-/** Chỉ để test: về trạng thái mới vào web. */
+/** Chỉ để test: về trạng thái mới vào web (theo lựa chọn đã nhớ trên máy). */
 export function resetFxForTest(): void {
-  soundOn = false;
+  soundOn = readPref() !== "off";
   published = { sounds: {}, music: {}, settings: null };
   preview = null;
   assetUrls = {};

@@ -31,6 +31,7 @@ import {
   X,
   Zap,
   type LucideIcon,
+  Footprints,
 } from "lucide-react";
 import { SITE } from "@/lib/site";
 import { DEFAULT_META, normPath, setDocumentMeta, STATIC_META } from "@/seo/meta";
@@ -86,6 +87,7 @@ function useNav(): NavEntry[] {
         { to: "/choi-nhanh", label: "Chơi nhanh", icon: Zap },
         { to: "/duong-den-truong", label: "Con đường đến trường", icon: School },
         { to: "/hanh-trinh-den-truong", label: "Hành trình đến trường", icon: Route },
+        { to: "/game-3d", label: "Phố đi bộ Nguyễn Huệ 3D", icon: Footprints },
         { to: "/chuyen-de/nhan-biet-xe#ghep", label: "Ghép biển – ghép xe", icon: Puzzle },
       ],
     },

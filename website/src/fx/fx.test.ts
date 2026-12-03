@@ -1,5 +1,5 @@
 // Âm thanh & hiệu ứng: dữ liệu máy chủ sai dạng bị bỏ qua (dùng mặc định), đếm ngược đúng thứ tự đèn, bật / tắt tiếng
-// đúng quyết định của người dùng (mới vào im lặng; bắt đầu chơi / học thì tự bật trừ khi học sinh đã tự tắt).
+// đúng quyết định của người dùng (04/12: mới vào tiếng bật sẵn; học sinh tự tắt thì nhớ trên máy, bắt đầu chơi không tự bật lại).
 import { existsSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -112,8 +112,8 @@ describe("bật / tắt tiếng", () => {
     delete (globalThis as { localStorage?: unknown }).localStorage;
   });
 
-  it("mới vào web luôn im lặng; bắt đầu chơi / học thì tự bật", () => {
-    expect(isSoundOn()).toBe(false);
+  it("mới vào web tiếng bật sẵn (người dùng đổi 04/12); bắt đầu chơi / học vẫn bật", () => {
+    expect(isSoundOn()).toBe(true);
     expect(fxActivityStart()).toBe(true);
     expect(isSoundOn()).toBe(true);
   });
@@ -127,7 +127,8 @@ describe("bật / tắt tiếng", () => {
     expect(isSoundOn()).toBe(true);
   });
 
-  it("quản trị tắt 'tự bật tiếng' → bắt đầu chơi vẫn im lặng", () => {
+  it("học sinh đã tắt + quản trị tắt 'tự bật tiếng' → bắt đầu chơi vẫn im lặng", () => {
+    setSoundOn(false);
     setFxPublished({ sounds: {}, music: {}, settings: { autoSoundOnActivity: false }, assets: {} });
     expect(getFxSettings().autoSoundOnActivity).toBe(false);
     expect(fxActivityStart()).toBe(false);
