@@ -17,8 +17,16 @@ describe("danh mục", () => {
     for (const b of BUILTIN_SOUNDS) {
       const f = fileURLToPath(new URL(`../../public${b.file}`, import.meta.url));
       expect(existsSync(f), b.file).toBe(true);
-      expect(statSync(f).size, b.file).toBeLessThan(100_000);
-      expect(b.license).toMatch(/CC0|Public domain/);
+      if ("music" in b) {
+        // nhạc nền Game 3D: nén nhỏ, giấy phép cho phép dùng trong web (CC BY 4.0 phải ghi tên tác giả)
+        expect(b.file, b.id).toMatch(/^\/audio\/music\//);
+        expect(statSync(f).size, b.file).toBeLessThan(2_000_000);
+        expect(b.license).toMatch(/^(CC0 1\.0|CC BY 4\.0|Pixabay Content License)$/);
+        if (b.license === "CC BY 4.0") expect(b.author).toMatch(/CC-BY 4\.0/);
+      } else {
+        expect(statSync(f).size, b.file).toBeLessThan(100_000);
+        expect(b.license).toMatch(/CC0|Public domain/);
+      }
       expect(b.source).toMatch(/^https:\/\//);
     }
   });
@@ -37,6 +45,12 @@ describe("danh mục", () => {
     expect(m).toEqual({ ...FX_DEFAULTS, alertMs: 2000, crashText: "Cẩn thận!", confetti: false });
     expect(mergeSound("ui.go", { src: "synth:x", vol: 2, on: false })).toEqual({ src: "synth:go", vol: 0.7, on: false });
     expect(mergeMusic({ src: "file:bell-school", loop: "co" })).toEqual({ src: "file:bell-school", vol: 0.6, loop: true, on: false });
+    // Game 3D có bài mặc định đi kèm web; quản trị lưu tắt thì tắt; nơi khác mặc định im lặng
+    expect(mergeMusic(undefined, "game3d.play")).toEqual({ src: "file:music-summer-vibes", vol: 0.45, loop: true, on: true });
+    expect(mergeMusic(undefined, "game3d.lobby").src).toBe("file:music-happy-ukulele");
+    expect(mergeMusic(undefined, "game3d.intro")).toMatchObject({ src: "file:music-age-of-wonder", loop: false, on: true });
+    expect(mergeMusic({ on: false }, "game3d.play").on).toBe(false);
+    expect(mergeMusic(undefined, "home")).toEqual({ src: "none", vol: 0.6, loop: true, on: false });
   });
 
   it("đếm ngược: nhịp cuối xanh, áp chót vàng, còn lại đỏ", () => {

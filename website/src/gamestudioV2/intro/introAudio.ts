@@ -75,13 +75,16 @@ export function startIntroAudio(volume: number): IntroAudio | null {
 }
 
 /**
- * Nhạc do admin chọn cho nơi phát "game3d.intro" (Âm thanh & hiệu ứng, migration 074). Tải lười kho âm thanh của web (không kéo
- * vào gói màn mở đầu). Chưa chọn bài / lỗi / trình duyệt chặn → null (dùng nhạc tự tổng hợp).
+ * Nhạc của nơi phát "game3d.intro" (Âm thanh & hiệu ứng, migration 074/075; mặc định: đoạn 18 giây của "Age of Wonder" – Scott
+ * Buckley, CC BY 4.0). Tải lười kho âm thanh của web (không kéo vào gói màn mở đầu). `offset`: số giây phần mở đầu đã chạy – bật
+ * tiếng giữa chừng thì nhạc nhảy tới đúng đoạn đó để cao trào vẫn rơi vào lúc lao xuống phố. Quản trị tắt / lỗi / trình duyệt
+ * chặn → null (dùng nhạc tự tổng hợp).
  */
-export async function startAdminMusic(volume: number): Promise<IntroAudio | null> {
+export async function startAdminMusic(volume: number, offset: () => number = () => 0): Promise<IntroAudio | null> {
   try {
     const [store, snd] = await Promise.all([import("@/fx/store"), import("@/fx/sound")]);
-    await store.reloadFx();
+    // cài đặt quản trị về chậm thì không chờ – dùng bài mặc định, nhạc phát ngay sau khi bấm
+    await Promise.race([store.reloadFx(), new Promise((r) => window.setTimeout(r, 700))]);
     const m = store.getMusic("game3d.intro");
     const url = m.on ? snd.sourceUrl(m.src) : null;
     if (!url) return null;
@@ -89,6 +92,18 @@ export async function startAdminMusic(volume: number): Promise<IntroAudio | null
     const el = new Audio(url);
     el.loop = m.loop;
     el.volume = clamp(volume);
+    if (offset() > 0.5) {
+      // chờ biết độ dài rồi mới nhảy (quá độ dài thì phát từ đầu)
+      await new Promise<void>((res) => {
+        if (el.readyState >= 1) res();
+        else {
+          el.addEventListener("loadedmetadata", () => res(), { once: true });
+          el.addEventListener("error", () => res(), { once: true });
+        }
+      });
+      const at = offset();
+      if (Number.isFinite(el.duration) && at < el.duration - 2) el.currentTime = at;
+    }
     await el.play();
     return {
       setVolume(v) {

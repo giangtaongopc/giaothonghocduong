@@ -156,8 +156,8 @@ function SourceSelect({
           ))}
         </optgroup>
       )}
-      <optgroup label="Tệp CC0 đi kèm web">
-        {BUILTIN_SOUNDS.map((b) => (
+      <optgroup label={music ? "Tệp đi kèm web (có giấy phép, ghi nguồn ở /nguon)" : "Tệp CC0 đi kèm web"}>
+        {BUILTIN_SOUNDS.filter((b) => music || !("music" in b)).map((b) => (
           <option key={b.id} value={`file:${b.id}`}>
             {b.name}
           </option>
@@ -334,7 +334,8 @@ function MusicPanel({ data, onSaved }: { data: FxAdminData; onSaved: () => Promi
     <div className="grid gap-4">
       <Notice>
         Nhạc chỉ phát ở sảnh chờ / trang chủ / màn kết quả – <b>không phát trong lúc đang lái hay đang làm bài</b> để học sinh tập lắng nghe tiếng xe như ngoài
-        đường. Học sinh tắt tiếng thì nhạc cũng tắt. Chưa có bài nào: tải bài (CC0 / tự sáng tác / có giấy phép) ở thẻ <b>Thư viện tệp</b> rồi chọn ở đây.
+        đường. Riêng Game 3D (thế giới mở) có nhạc nhỏ trong lúc chơi – có thể tắt ở mục “Game 3D – trong lúc chơi”. Ba mục Game 3D đã có bài mặc định đi kèm
+        web. Học sinh tắt tiếng thì nhạc cũng tắt. Chưa có bài nào: tải bài (CC0 / tự sáng tác / có giấy phép) ở thẻ <b>Thư viện tệp</b> rồi chọn ở đây.
       </Notice>
       <ul className="grid gap-3">
         {MUSIC_SLOTS.map((s) => (
@@ -371,7 +372,7 @@ function MusicRow({
   playing: boolean;
   onToggle: (slot: MusicSlotId, src: SoundSource, vol: number) => void;
 }) {
-  const start = useMemo(() => mergeMusic(row ? { src: row.src, vol: row.vol, loop: row.loop, on: row.enabled } : null), [row]);
+  const start = useMemo(() => mergeMusic(row ? { src: row.src, vol: row.vol, loop: row.loop, on: row.enabled } : null, id), [row, id]);
   const [v, setV] = useState(start);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);

@@ -73,7 +73,7 @@ export function getSound(id: SoundEventId): SoundSetting {
 
 export function getMusic(id: MusicSlotId): MusicSetting {
   const p = preview?.music;
-  return mergeMusic(p && id in p ? p[id] : published.music[id]);
+  return mergeMusic(p && id in p ? p[id] : published.music[id], id);
 }
 
 /** Đường dẫn công khai của tệp tải lên (null: chưa có / đã bị gỡ). */

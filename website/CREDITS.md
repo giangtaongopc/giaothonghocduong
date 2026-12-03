@@ -42,6 +42,9 @@ Mỗi tài nguyên bên thứ ba thêm vào dự án phải có một dòng ở 
 | horn-car.mp3 – còi ô tô | 15HPanska_Ruttner_Jan – https://freesound.org/people/15HPanska_Ruttner_Jan/sounds/461679/ | CC0 1.0 | cắt 2 tiếng còi, mono, mp3 64 kbps |
 | bell-bicycle.mp3 – chuông xe đạp | marcolo91 – https://freesound.org/people/marcolo91/sounds/156064/ | CC0 1.0 | mono, mp3 64 kbps |
 | bell-school.mp3 – chuông trường | ezwa (PDSounds) – https://commons.wikimedia.org/wiki/File:Old_school_bell_4.ogg | Phạm vi công cộng | cắt khoảng lặng, mono, mp3 64 kbps |
+| music/age-of-wonder-intro.mp3 – nhạc phần mở đầu Game 3D | 'Age of Wonder' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au – https://www.scottbuckley.com.au/library/age-of-wonder/ | CC BY 4.0 | cắt đoạn 4:04–4:22 (18 giây), chuẩn hoá âm lượng, mờ dần, mp3 128 kbps |
+| music/happy-ukulele.mp3 – nhạc sảnh Game 3D | atlasaudio – Pixabay (mã 617574) | Pixabay Content License | chuẩn hoá âm lượng, mp3 96 kbps; chỉ dùng trong web, không phát tán riêng |
+| music/summer-vibes.mp3 – nhạc lúc chơi Game 3D | The_Mountain – Pixabay (mã 640138) | Pixabay Content License | chuẩn hoá âm lượng, mp3 96 kbps; chỉ dùng trong web, không phát tán riêng |
 
 - Tệp quản trị tải lên (`/admin/am-thanh-hieu-ung`, migration 066): bắt buộc khai tác giả + giấy phép + nguồn; trang
   /nguon tự hiện các tệp đang được dùng (hàm `fx_public`).

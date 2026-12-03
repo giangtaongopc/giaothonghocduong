@@ -40,7 +40,11 @@ export const SYNTH_PRESETS = [
 export const LOOP_SYNTHS = new Set<string>(["amb-city", "engine-auto", "engine-electric", "engine-moto", "engine-car", "engine-truck", "siren"]);
 export type SynthId = (typeof SYNTH_PRESETS)[number]["id"];
 
-/** Tệp âm thanh đi kèm web – CHỈ CC0 / phạm vi công cộng, ghi nguồn đầy đủ (hiện ở trang /nguon). */
+/**
+ * Tệp âm thanh đi kèm web, ghi nguồn đầy đủ (hiện ở trang /nguon). Tiếng hiệu ứng: CHỈ CC0 / phạm vi công cộng. Nhạc nền
+ * (`music: true`, public/audio/music/): giấy phép cho phép dùng trong web/game – CC BY 4.0 (bắt buộc ghi tên) hoặc Pixabay
+ * Content License (chỉ dùng trong sản phẩm, không bán / phát tán riêng tệp nhạc).
+ */
 export const BUILTIN_SOUNDS = [
   {
     id: "horn-car",
@@ -65,6 +69,33 @@ export const BUILTIN_SOUNDS = [
     author: "ezwa – PDSounds, qua Wikimedia Commons (cắt khoảng lặng, nén mp3)",
     license: "Phạm vi công cộng (Public domain)",
     source: "https://commons.wikimedia.org/wiki/File:Old_school_bell_4.ogg",
+  },
+  {
+    id: "music-age-of-wonder",
+    name: "Nhạc: Age of Wonder (đoạn 18 giây cho phần mở đầu Game 3D)",
+    file: "/audio/music/age-of-wonder-intro.mp3",
+    author: "'Age of Wonder' by Scott Buckley – released under CC-BY 4.0. www.scottbuckley.com.au (cắt đoạn 4:04–4:22, mờ dần, nén mp3)",
+    license: "CC BY 4.0",
+    source: "https://www.scottbuckley.com.au/library/age-of-wonder/",
+    music: true,
+  },
+  {
+    id: "music-happy-ukulele",
+    name: "Nhạc: Happy Ukulele (sảnh Game 3D – chọn nhân vật, chọn xe)",
+    file: "/audio/music/happy-ukulele.mp3",
+    author: "atlasaudio – Pixabay (mã 617574; nén mp3)",
+    license: "Pixabay Content License",
+    source: "https://pixabay.com/music/search/atlasaudio%20happy%20ukulele/",
+    music: true,
+  },
+  {
+    id: "music-summer-vibes",
+    name: "Nhạc: Summer Vibes (Game 3D – trong lúc chơi)",
+    file: "/audio/music/summer-vibes.mp3",
+    author: "The_Mountain – Pixabay (mã 640138; nén mp3)",
+    license: "Pixabay Content License",
+    source: "https://pixabay.com/music/search/the_mountain%20summer%20vibes/",
+    music: true,
   },
 ] as const;
 export type BuiltinId = (typeof BUILTIN_SOUNDS)[number]["id"];
@@ -100,7 +131,10 @@ export const SOUND_EVENTS = [
 ] as const satisfies readonly { id: string; group: SoundGroup; name: string; src: SoundSource; vol: number }[];
 export type SoundEventId = (typeof SOUND_EVENTS)[number]["id"];
 
-/** Nơi phát nhạc nền. KHÔNG có chỗ nào trong lúc đang lái / đang làm bài – lúc đó chỉ nghe tiếng xe như ngoài đường. */
+/**
+ * Nơi phát nhạc nền. KHÔNG có chỗ nào trong lúc đang lái / đang làm bài – lúc đó chỉ nghe tiếng xe như ngoài đường. Ngoại lệ
+ * duy nhất (người dùng yêu cầu 04/12): "game3d.play" – Game 3D thế giới mở, nhạc nhỏ (mặc định 0,45), quản trị tắt được.
+ */
 export const MUSIC_SLOTS = [
   { id: "home", name: "Trang chủ" },
   { id: "contest.lobby", name: "Thi đấu – sảnh chờ" },
@@ -109,6 +143,8 @@ export const MUSIC_SLOTS = [
   { id: "sahinh.lobby", name: "Sa hình A1 – sảnh chờ, phòng thi" },
   { id: "projector", name: "Màn hình máy chiếu" },
   { id: "game3d.intro", name: "Game 3D – phần mở đầu (Trái Đất → phố đi bộ Nguyễn Huệ)" },
+  { id: "game3d.lobby", name: "Game 3D – sảnh: chọn nhân vật, chọn xe, chuẩn bị" },
+  { id: "game3d.play", name: "Game 3D – trong lúc chơi (nên để nhỏ, dưới tiếng xe)" },
 ] as const;
 export type MusicSlotId = (typeof MUSIC_SLOTS)[number]["id"];
 
@@ -204,12 +240,20 @@ export function mergeSound(id: SoundEventId, o: unknown): SoundSetting {
   return { src: validSource(r.src) ? r.src : d.src, vol: clamp01(r.vol, d.vol), on: typeof r.on === "boolean" ? r.on : d.on };
 }
 
-export function defaultMusic(): MusicSetting {
-  return { src: "none", vol: 0.6, loop: true, on: false };
+/** Bài mặc định có sẵn (khi quản trị chưa lưu gì cho nơi đó). Các nơi khác mặc định im lặng. */
+const MUSIC_DEFAULTS: Partial<Record<MusicSlotId, MusicSetting>> = {
+  "game3d.intro": { src: "file:music-age-of-wonder", vol: 0.9, loop: false, on: true },
+  "game3d.lobby": { src: "file:music-happy-ukulele", vol: 0.7, loop: true, on: true },
+  "game3d.play": { src: "file:music-summer-vibes", vol: 0.45, loop: true, on: true },
+};
+
+export function defaultMusic(id?: MusicSlotId): MusicSetting {
+  const d = id && MUSIC_DEFAULTS[id];
+  return d ? { ...d } : { src: "none", vol: 0.6, loop: true, on: false };
 }
 
-export function mergeMusic(o: unknown): MusicSetting {
-  const d = defaultMusic();
+export function mergeMusic(o: unknown, id?: MusicSlotId): MusicSetting {
+  const d = defaultMusic(id);
   if (!o || typeof o !== "object") return d;
   const r = o as Partial<MusicSetting>;
   return {

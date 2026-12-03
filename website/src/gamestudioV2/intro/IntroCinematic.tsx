@@ -177,18 +177,22 @@ export function IntroCinematic({
     setPhase((p) => (p === "play" ? "wait" : p));
   }, []);
 
-  const toggleSound = () => {
-    const on = !soundOn;
-    setSoundOn(on);
-    if (videoRef.current) {
-      videoRef.current.muted = !on;
-      videoRef.current.volume = volume;
-    }
-    if (mode !== "video") {
+  const tRef = useRef(0);
+  tRef.current = t;
+  const applySound = useCallback(
+    (on: boolean, syncSite: boolean) => {
+      setSoundOn(on);
+      // bật / tắt tiếng chung của web (nút 🔊 trên thanh menu) – nhạc sảnh + lúc chơi đi theo lựa chọn này
+      if (syncSite) void import("@/fx/store").then((s) => s.setSoundOn(on));
+      if (videoRef.current) {
+        videoRef.current.muted = !on;
+        videoRef.current.volume = volumeRef.current;
+      }
+      if (mode === "video") return;
       const tk = ++soundToken.current;
       if (on && !audio.current) {
-        // nhạc admin chọn (nếu có) – không có thì nhạc tự tổng hợp
-        void startAdminMusic(volumeRef.current).then((a) => {
+        // nhạc của nơi phát "game3d.intro" (mặc định Age of Wonder) – lỗi / quản trị tắt thì nhạc tự tổng hợp
+        void startAdminMusic(volumeRef.current, () => (mode === "cinematic" ? tRef.current : 0)).then((a) => {
           if (tk !== soundToken.current || audio.current) {
             a?.stop();
             return;
@@ -200,8 +204,22 @@ export function IntroCinematic({
         audio.current.stop();
         audio.current = null;
       }
-    }
-  };
+    },
+    [mode],
+  );
+  const toggleSound = () => applySound(!soundOn, true);
+  // học sinh đã bật tiếng trên web từ trước (nút 🔊 trên thanh menu) → phần mở đầu phát nhạc luôn
+  useEffect(() => {
+    let alive = true;
+    void import("@/fx/store").then((s) => {
+      if (alive && s.isSoundOn()) applySound(true, false);
+    });
+    // nạp sẵn bộ phát (nhỏ) để bấm "Âm thanh: bật" là nhạc vào gần như ngay
+    void import("@/fx/sound").catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [applySound]);
   const changeVolume = (v: number) => {
     setVolume(v);
     volumeRef.current = v;

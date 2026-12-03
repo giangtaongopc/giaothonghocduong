@@ -80,7 +80,7 @@ export default function GameStudioV2Entry() {
   return (
     <div className="relative min-h-[calc(100dvh-4rem)] bg-[#050813]">
       <Suspense fallback={null}>
-        <GameStudioV2 />
+        <GameStudioV2 musicReady={!show} />
       </Suspense>
       {show && (
         // video admin (nếu có) về trong ≤ 1,5 s thì đổi sang video; chưa có thì phần mở đầu tự vẽ chạy ngay, không chờ

@@ -63,6 +63,8 @@ import {
 } from "./character/riderGestures";
 import { LANDMARKS, type LandmarkKey } from "./city/landmarks";
 import { gs2Boot } from "./intro/bootStore";
+import { useMusic } from "@/fx/sound";
+import { fxActivityStart } from "@/fx/store";
 import { FLY_SECONDS, handoffHeight } from "./intro/introPath";
 
 type Screen = "lobby" | "prepare" | "play" | "crossing" | "crossing_go" | "ride" | "complete";
@@ -742,7 +744,8 @@ function LandmarkPage() {
   );
 }
 
-export default function GameStudioV2() {
+/** `musicReady`: phần mở đầu đã xong (nhạc sảnh không chồng lên nhạc mở đầu). */
+export default function GameStudioV2({ musicReady = true }: { musicReady?: boolean }) {
   const [view] = useState(() => (typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("xem") : null));
   if (view === "thanhpho") return <CityPage />;
   if (view === "diadanh") return <LandmarkPage />;
@@ -770,11 +773,15 @@ export default function GameStudioV2() {
       </main>
     );
   }
-  return <GameStudioPlay />;
+  return <GameStudioPlay musicReady={musicReady} />;
 }
 
-function GameStudioPlay() {
+function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
   const [screen, setScreen] = useState<Screen>("lobby");
+  // nhạc nền (Âm thanh & hiệu ứng): sảnh – chọn nhân vật, chọn xe – rồi nhạc nhỏ trong lúc chơi; tắt tiếng (nút 🔊) thì im
+  const inLobby = screen === "lobby" || screen === "prepare";
+  useMusic("game3d.lobby", musicReady && inLobby);
+  useMusic("game3d.play", musicReady && !inLobby);
   const [prep, setPrep] = useState(initialPreparation);
   const [notice, setNotice] = useState<string | null>(null);
   const [safety, setSafety] = useState<StreetSafety>(null);
@@ -1251,6 +1258,8 @@ function GameStudioPlay() {
                   setNotice(result.message);
                   if (result.ready) {
                     setNotice(null);
+                    // bắt đầu chơi → tự bật tiếng theo quy ước của web (trừ khi học sinh đã tự tắt)
+                    fxActivityStart();
                     setScreen("play");
                   }
                 }}
