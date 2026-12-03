@@ -660,47 +660,62 @@ function GameStudioPlay() {
         data-screen={screen}
         className="pointer-events-none relative z-10 mx-auto flex min-h-[calc(100dvh-4rem)] max-w-6xl flex-col justify-between p-4 sm:p-6"
       >
-        <header
-          className={
-            compactHeader
-              ? "self-start rounded-2xl border border-white/60 bg-white/80 px-4 py-2 shadow-lg backdrop-blur"
-              : "max-w-lg rounded-3xl border border-white/60 bg-white/78 p-4 shadow-xl backdrop-blur sm:p-5"
-          }
-        >
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700">
-            {compactHeader ? `Nhiệm vụ · ${V2_LOBBY.place}` : "GameStudio V2 · bản xây dựng mới"}
-          </p>
-          <h1 className={compactHeader ? "text-lg font-black sm:text-xl" : "mt-1 text-2xl font-black sm:text-4xl"}>{TITLES[screen]}</h1>
-          {!compactHeader && (
-            <p className="mt-2 text-sm text-slate-700 sm:text-base">Bắt đầu tại {V2_LOBBY.place}. Cùng chuẩn bị, quan sát và chọn cách đi an toàn.</p>
-          )}
-          {screen === "play" && (
-            <p className="text-sm text-slate-700">{touch ? "Kéo cần điều khiển bên phải" : "Dùng WASD / phím mũi tên"} để tới vòng vàng ở mép lối qua đường.</p>
-          )}
-        </header>
-        {(screen === "crossing" || screen === "crossing_go") && (
-          <div className="pointer-events-auto mb-2 grid max-w-xl gap-2 self-start rounded-3xl bg-slate-950/85 p-4 text-white shadow-2xl backdrop-blur">
-            <p className={`font-black ${signal.pedestrian === "walk" ? "text-emerald-300" : "text-red-300"}`}>
-              Đèn người đi bộ: {signal.pedestrian === "walk" ? "XANH – được phép qua" : "ĐỎ – phải chờ"} · còn {signal.remainingSeconds} giây
+        {/* khung trên: tiêu đề nhiệm vụ + bảng đèn/quyết định (đặt trên cùng để không che nhân vật – góp ý trên điện thoại 03/12) */}
+        <div className="flex flex-col items-start gap-2">
+          <header
+            className={
+              compactHeader
+                ? "self-start rounded-xl border border-white/60 bg-white/80 px-3 py-1.5 shadow-lg backdrop-blur sm:rounded-2xl sm:px-4 sm:py-2"
+                : "max-w-lg rounded-3xl border border-white/60 bg-white/78 p-4 shadow-xl backdrop-blur sm:p-5"
+            }
+          >
+            <p
+              className={`font-bold uppercase text-blue-700 ${compactHeader ? "text-[10px] tracking-[0.12em] sm:text-xs sm:tracking-[0.16em]" : "text-xs tracking-[0.16em]"}`}
+            >
+              {compactHeader ? `Nhiệm vụ · ${V2_LOBBY.place}` : "GameStudio V2 · bản xây dựng mới"}
             </p>
-            {screen === "crossing" && <p className="text-sm text-slate-200">Xe trên làn này chạy từ phía UBND xuống. Nhìn trái, nhìn phải, rồi chọn:</p>}
-            {notice && (
-              <p className="rounded-2xl bg-white/12 p-3 font-bold" role="status">
-                {notice}
+            <h1 className={compactHeader ? "text-base font-black leading-tight sm:text-xl" : "mt-1 text-2xl font-black sm:text-4xl"}>{TITLES[screen]}</h1>
+            {!compactHeader && (
+              <p className="mt-2 text-sm text-slate-700 sm:text-base">Bắt đầu tại {V2_LOBBY.place}. Cùng chuẩn bị, quan sát và chọn cách đi an toàn.</p>
+            )}
+            {screen === "play" && (
+              <p className="text-xs text-slate-700 sm:text-sm">
+                {touch ? "Kéo cần điều khiển bên phải" : "Dùng WASD / phím mũi tên"} để tới vòng vàng ở mép lối qua đường.
               </p>
             )}
-            {screen === "crossing" && (
-              <div className="grid gap-2 sm:grid-cols-2">
-                <button onClick={() => decideCrossing("wait_for_walk")} className="min-h-12 rounded-2xl bg-white/15 px-4 py-3 text-left font-bold">
-                  Chờ tín hiệu cho phép
-                </button>
-                <button onClick={() => decideCrossing("cross_now")} className="min-h-12 rounded-2xl bg-amber-300 px-4 py-3 text-left font-black text-slate-950">
-                  Qua vạch khi an toàn
-                </button>
-              </div>
-            )}
-          </div>
-        )}
+          </header>
+          {(screen === "crossing" || screen === "crossing_go") && (
+            <div className="pointer-events-auto grid max-w-xl gap-1.5 rounded-2xl bg-slate-950/85 p-3 text-sm text-white shadow-2xl backdrop-blur sm:gap-2 sm:rounded-3xl sm:p-4 sm:text-base">
+              <p className={`font-black ${signal.pedestrian === "walk" ? "text-emerald-300" : "text-red-300"}`}>
+                Đèn người đi bộ: {signal.pedestrian === "walk" ? "XANH – được phép qua" : "ĐỎ – phải chờ"} · còn {signal.remainingSeconds} giây
+              </p>
+              {screen === "crossing" && (
+                <p className="text-xs text-slate-200 sm:text-sm">Xe trên làn này chạy từ phía UBND xuống. Nhìn trái, nhìn phải, rồi chọn:</p>
+              )}
+              {notice && (
+                <p className="rounded-xl bg-white/12 px-3 py-2 font-bold sm:rounded-2xl sm:p-3" role="status">
+                  {notice}
+                </p>
+              )}
+              {screen === "crossing" && (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => decideCrossing("wait_for_walk")}
+                    className="min-h-11 rounded-xl bg-white/15 px-3 py-2 text-left font-bold sm:min-h-12 sm:rounded-2xl sm:px-4 sm:py-3"
+                  >
+                    Chờ tín hiệu cho phép
+                  </button>
+                  <button
+                    onClick={() => decideCrossing("cross_now")}
+                    className="min-h-11 rounded-xl bg-amber-300 px-3 py-2 text-left font-black text-slate-950 sm:min-h-12 sm:rounded-2xl sm:px-4 sm:py-3"
+                  >
+                    Qua vạch khi an toàn
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
         {screen === "lobby" ? (
           <div className="pointer-events-auto grid gap-3 rounded-3xl bg-slate-950/80 p-4 text-white shadow-2xl backdrop-blur sm:grid-cols-3">
             <div className="sm:col-span-3 text-sm font-bold text-amber-300">Chọn hành trình đầu tiên</div>
@@ -817,21 +832,27 @@ function GameStudioPlay() {
             </div>
           </div>
         ) : screen === "complete" ? (
-          <div className="pointer-events-auto grid max-w-md gap-3 self-end rounded-3xl bg-emerald-800/90 p-4 text-white shadow-2xl backdrop-blur">
-            <b>Hoàn thành vòng nhiệm vụ an toàn</b>
-            <p className="text-sm text-emerald-50">Em đã quan sát, chờ đèn dành cho người đi bộ và qua đường đúng vạch.</p>
+          <div className="pointer-events-auto grid max-w-md gap-2 self-end rounded-2xl bg-emerald-800/90 p-3 text-white shadow-2xl backdrop-blur sm:gap-3 sm:rounded-3xl sm:p-4">
+            <b className="text-sm sm:text-base">Hoàn thành vòng nhiệm vụ an toàn</b>
+            <p className="text-xs text-emerald-50 sm:text-sm">Em đã quan sát, chờ đèn dành cho người đi bộ và qua đường đúng vạch.</p>
             <div className="flex gap-2">
-              <button onClick={() => restartMission("prepare")} className="min-h-11 rounded-2xl bg-white px-4 font-bold text-emerald-900">
+              <button
+                onClick={() => restartMission("prepare")}
+                className="min-h-10 rounded-xl bg-white px-4 text-sm font-bold text-emerald-900 sm:min-h-11 sm:rounded-2xl sm:text-base"
+              >
                 Chơi lại
               </button>
-              <button onClick={() => restartMission("lobby")} className="min-h-11 rounded-2xl bg-white/15 px-4 font-bold">
+              <button
+                onClick={() => restartMission("lobby")}
+                className="min-h-10 rounded-xl bg-white/15 px-4 text-sm font-bold sm:min-h-11 sm:rounded-2xl sm:text-base"
+              >
                 Về sảnh
               </button>
             </div>
           </div>
         ) : (
           <div
-            className={`pointer-events-auto self-start rounded-2xl px-4 py-3 text-white shadow-2xl backdrop-blur ${safety === "collision" ? "bg-red-800/90" : safety === "near_vehicle" ? "bg-amber-700/90" : "bg-slate-950/80"}`}
+            className={`pointer-events-auto self-start rounded-xl px-3 py-2 text-sm text-white shadow-2xl backdrop-blur sm:rounded-2xl sm:px-4 sm:py-3 sm:text-base ${safety === "collision" ? "bg-red-800/90" : safety === "near_vehicle" ? "bg-amber-700/90" : "bg-slate-950/80"}`}
             role="status"
           >
             <b>
