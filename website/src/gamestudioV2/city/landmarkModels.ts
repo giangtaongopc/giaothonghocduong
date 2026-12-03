@@ -449,9 +449,14 @@ function museum(k: Kit, w: number, d: number, H: number) {
 }
 
 function landmark81(k: Kit, w: number, d: number, H: number) {
-  k.box(w * 1.5, 12, d * 1.5, 0, 0, 0, "#E6E2DA");
-  k.box(w * 1.5 + 0.4, 2.6, d * 1.5 + 0.4, 0, 4.5, 0, "#8FB3CB", { mat: "glass" });
-  const s = (w / 3) * 0.96;
+  // mặt bằng OSM là cả khối đế (≈ 120 m) – khối đế phủ mặt bằng, thân tháp giữ bề ngang ~52 m
+  const pw = Math.max(w * 0.95, 60);
+  const pd = Math.max(d * 0.95, 60);
+  k.box(pw, 18, pd, 0, 0, 0, "#E6E2DA");
+  k.box(pw + 0.4, 2.6, pd + 0.4, 0, 6, 0, "#8FB3CB", { mat: "glass" });
+  k.box(pw + 0.8, 0.8, pd + 0.8, 0, 18, 0, C.white);
+  const tw = Math.min(w, d, 52);
+  const s = (tw / 3) * 0.96;
   // 9 ống vuông tầng bậc (cao nhất ở giữa-sau), chừa phần ngọn
   const frac = [
     [0.6, 0.76, 0.66],
@@ -460,8 +465,8 @@ function landmark81(k: Kit, w: number, d: number, H: number) {
   ];
   for (let i = 0; i < 3; i++)
     for (let j = 0; j < 3; j++) {
-      const x = (i - 1) * (w / 3);
-      const z = (1 - j) * (d / 3);
+      const x = (i - 1) * (tw / 3);
+      const z = (1 - j) * (tw / 3);
       const h = H * frac[j][i];
       k.box(s, h, s, x, 0, z, "#A9C9DD", { mat: "glass" });
       for (let y = 40; y < h - 6; y += 46) k.box(s + 0.5, 1.2, s + 0.5, x, y, z, "#DCE3E8");

@@ -22,7 +22,7 @@ import { SLICE, crosswalkPoint } from "./world/slice";
 import { createStreetTraffic, crosswalkThreat, stepStreetTraffic, streetSafety, type StreetSafety, type StreetTraffic } from "./world/streetTraffic";
 import { createCrowd, stepCrowd, type CrowdPerson } from "./world/crowdSim";
 import { CityShowroom } from "./city/CityShowroom";
-import { CityPreview } from "./city/CityPreview";
+import { CityPreview, type CityHud } from "./city/CityPreview";
 import { LandmarkShowroom } from "./city/LandmarkShowroom";
 import { LANDMARKS, type LandmarkKey } from "./city/landmarks";
 
@@ -439,6 +439,32 @@ const TITLES: Record<Screen, string> = {
   complete: "Hoàn thành",
 };
 
+/** Trang xem thành phố (?xem=thanhpho): lõi chi tiết Nguyễn Huệ → TĐN + vùng xa tải theo ô (GĐ3, R 10 km) + ô số đo. */
+function CityPage() {
+  const [hud, setHud] = useState<CityHud | null>(null);
+  return (
+    <main className="relative min-h-[calc(100dvh-4rem)] overflow-hidden bg-[#cfe6f3]">
+      <SafeCanvas
+        className="absolute inset-0"
+        fallback={<Fallback />}
+        label="Xem thành phố GameStudio V2 – bán kính 10 km quanh trường Trần Đại Nghĩa"
+        fov={50}
+      >
+        <CityPreview onHud={setHud} />
+      </SafeCanvas>
+      <p className="pointer-events-none absolute left-4 top-4 max-w-[90vw] rounded-2xl bg-white/85 px-4 py-2 text-sm font-bold text-slate-800 shadow">
+        Thành phố GĐ3 · mạng đường + mặt bằng nhà thật (© OpenStreetMap contributors, ODbL; Overture) · lõi Nguyễn Huệ → TĐN vẽ chi tiết, vùng xa tải theo ô
+        quanh điểm nhìn · toà biểu tượng + trường TĐN là mô hình minh họa · kéo để xoay, chuột phải / hai ngón để di chuyển, cuộn để phóng
+      </p>
+      {hud && (
+        <p className="pointer-events-none absolute bottom-3 right-3 rounded-xl bg-slate-900/80 px-3 py-1.5 font-mono text-xs text-white" data-gsv2-cityhud>
+          {hud.fps} FPS · {hud.tiles} ô ({hud.pending} đang tải) · {hud.buildings.toLocaleString("vi-VN")} nhà · bán kính {hud.radius} m
+        </p>
+      )}
+    </main>
+  );
+}
+
 /** Trang xem toà biểu tượng GĐ4 (?xem=diadanh): nút chọn từng toà, camera bay tới. */
 function LandmarkPage() {
   const [focus, setFocus] = useState<LandmarkKey | null>(() => {
@@ -480,19 +506,7 @@ function LandmarkPage() {
 
 export default function GameStudioV2() {
   const [view] = useState(() => (typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("xem") : null));
-  if (view === "thanhpho") {
-    return (
-      <main className="relative min-h-[calc(100dvh-4rem)] overflow-hidden bg-[#cfe6f3]">
-        <SafeCanvas className="absolute inset-0" fallback={<Fallback />} label="Xem thành phố GameStudio V2 – Nguyễn Huệ đến Trần Đại Nghĩa" fov={50}>
-          <CityPreview />
-        </SafeCanvas>
-        <p className="pointer-events-none absolute left-4 top-4 max-w-[90vw] rounded-2xl bg-white/85 px-4 py-2 text-sm font-bold text-slate-800 shadow">
-          Thành phố GĐ4 · mạng đường + mặt bằng nhà thật (© OpenStreetMap contributors, ODbL; Overture) · nhà vẽ bằng thư viện hoạt hình (Quaternius CC0) · nhà
-          cao/méo là khối minh họa · toà biểu tượng + trường TĐN là mô hình minh họa · kéo để xoay, cuộn để phóng
-        </p>
-      </main>
-    );
-  }
+  if (view === "thanhpho") return <CityPage />;
   if (view === "diadanh") return <LandmarkPage />;
   if (view === "nha") {
     return (

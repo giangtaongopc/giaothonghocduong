@@ -26,6 +26,10 @@ export interface LandmarkSpec {
   heightSource: "osm" | "public" | "inferred";
   /** Mặt bằng mặc định (m) khi không có mặt bằng thật (trang xem trước) */
   defaultSize: [number, number];
+  /** id OSM của mặt bằng chính khi tên OSM không đặc trưng (Landmark 81 được ghi là "Vincom Center") – dùng ở vùng xa GĐ3 */
+  osmIds?: number[];
+  /** vị trí gần đúng (đông/bắc từ trường, m – tâm mặt bằng OSM) cho toà nằm ngoài vùng lõi */
+  approxAt?: P2;
 }
 
 export const LANDMARKS: readonly LandmarkSpec[] = [
@@ -66,8 +70,19 @@ export const LANDMARKS: readonly LandmarkSpec[] = [
     heightSource: "inferred",
     defaultSize: [68, 37],
   },
-  // Landmark 81 (Bình Thạnh) nằm ngoài vùng bản đồ hiện tại – chỉ xem ở ?xem=diadanh, đặt vào thành phố khi mở rộng R 10 km (GĐ3)
-  { key: "landmark81", label: "Landmark 81", nameRe: null, frontHint: [0, -1], height: 461.2, heightSource: "public", defaultSize: [52, 52] },
+  // Landmark 81 (Bình Thạnh) ngoài vùng lõi – GĐ3 đặt bằng lớp vùng xa khi ô của nó được tải. OSM ghi tên "Vincom Center",
+  // height 461.2, building:levels 81 (way 622296615) → nguồn chiều cao "osm"
+  {
+    key: "landmark81",
+    label: "Landmark 81",
+    nameRe: null,
+    frontHint: [0, -1],
+    height: 461.2,
+    heightSource: "osm",
+    defaultSize: [52, 52],
+    osmIds: [622296615],
+    approxAt: [2250, 1728],
+  },
 ];
 
 export function landmarkFor(name: string | undefined): LandmarkSpec | null {

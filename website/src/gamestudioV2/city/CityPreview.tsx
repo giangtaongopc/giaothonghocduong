@@ -5,7 +5,39 @@ import * as THREE from "three";
 import type { OrbitControls as OrbitImpl } from "three-stdlib";
 import { mapBounds, type P2 } from "../world/mapData";
 import { CityHallTower, CityStatic, Fountain, SkyDome, useNguyenHueMap } from "../environment/NguyenHueScene";
-import { landmarkPlacements } from "./landmarks";
+import { LANDMARKS, landmarkPlacements } from "./landmarks";
+import { FarCityLayer, type FarCityStats } from "./FarCityLayer";
+import { STREAM_DESKTOP, STREAM_PHONE, journeyToLocal, type MapFrame, type StreamConfig } from "./farCity";
+
+/** Cấu hình tải vùng xa: điện thoại (con trỏ thô hoặc màn hẹp) dùng bán kính nhỏ; ?bankinh=m để thử. */
+export function streamConfig(): StreamConfig {
+  if (typeof window === "undefined") return STREAM_DESKTOP;
+  const q = Number(new URLSearchParams(window.location.search).get("bankinh"));
+  const phone = window.matchMedia?.("(pointer: coarse)").matches || window.innerWidth < 900;
+  const base = phone ? STREAM_PHONE : STREAM_DESKTOP;
+  if (Number.isFinite(q) && q >= 300 && q <= 10000) return { load: q, unload: q + 450, near: Math.min(base.near, q * 0.5) };
+  return base;
+}
+
+export interface CityHud extends FarCityStats {
+  fps: number;
+  radius: number;
+}
+
+/** Đếm FPS mỗi giây và gửi kèm thống kê vùng xa ra giao diện trang. */
+function HudProbe({ stats, radius, onHud }: { stats: React.RefObject<FarCityStats | null>; radius: number; onHud: (h: CityHud) => void }) {
+  const acc = useRef({ n: 0, t: 0 });
+  useFrame((_, dt) => {
+    acc.current.n++;
+    acc.current.t += dt;
+    if (acc.current.t >= 1) {
+      const s = stats.current ?? { tiles: 0, pending: 0, buildings: 0, vertices: 0 };
+      onHud({ ...s, fps: Math.round(acc.current.n / acc.current.t), radius });
+      acc.current = { n: 0, t: 0 };
+    }
+  });
+  return null;
+}
 
 /**
  * Trang xem thành phố GĐ2 (?xem=thanhpho): khu phố đi bộ Nguyễn Huệ → trường THPT chuyên Trần Đại Nghĩa dựng bằng bộ sinh thế giới
@@ -90,7 +122,7 @@ function FollowSun({ target }: { target: React.RefObject<OrbitImpl | null> }) {
   );
 }
 
-export function CityPreview() {
+export function CityPreview({ onHud }: { onHud?: (h: CityHud) => void } = {}) {
   const map = useNguyenHueMap();
   const camera = useThree((s) => s.camera);
   const controls = useRef<OrbitImpl | null>(null);
@@ -101,7 +133,23 @@ export function CityPreview() {
   const xy = diem && /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(diem) ? diem.split(",").map(Number) : null;
   const atSchool = diem === "truong";
   const landmarks = useMemo(() => (map ? landmarkPlacements(map.buildings) : []), [map]);
-  const lm = landmarks.find((l) => l.spec.key === diem);
+  const frame = (map as unknown as { frame?: MapFrame } | null)?.frame ?? null;
+  const cfg = useMemo(streamConfig, []);
+  const farStats = useRef<FarCityStats | null>(null);
+  // toà ngoài lõi (Landmark 81): vị trí gần đúng từ OSM, mô hình do lớp vùng xa đặt khi ô được tải
+  const outer = useMemo(
+    () =>
+      frame
+        ? LANDMARKS.filter((l) => l.approxAt).map((l) => {
+            const [x, z] = journeyToLocal(frame)(l.approxAt!);
+            return { spec: l, x, z };
+          })
+        : [],
+    [frame],
+  );
+  const lmCore = landmarks.find((l) => l.spec.key === diem);
+  const lmOuter = outer.find((l) => l.spec.key === diem);
+  const lm = lmCore ?? (lmOuter ? { x: lmOuter.x, z: lmOuter.z, w: 120, d: 120, height: lmOuter.spec.height, rotY: Math.PI } : undefined);
   const target: [number, number, number] = lm ? [lm.x, Math.min(lm.height * 0.35, 80), lm.z] : xy ? [xy[0], 0, xy[1]] : atSchool ? [205, 0, 540] : [90, 0, 330];
   useEffect(() => {
     // ?diem=opera|postoffice|cathedral|bitexco|museum: bay tới toà biểu tượng (camera nhìn vào mặt tiền)
@@ -113,19 +161,38 @@ export function CityPreview() {
     } else if (xy) camera.position.set(xy[0] - 45, 40, xy[1] - 60);
     else if (atSchool) camera.position.set(150, 75, 450);
     else camera.position.set(-150, 230, 120);
-    camera.far = 1600;
+    camera.far = cfg.load + 900;
     (camera as THREE.PerspectiveCamera).updateProjectionMatrix();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ đặt camera một lần khi mở trang (và khi bản đồ vừa tải xong cho ?diem=toà)
   }, [camera, !!lm]);
   return (
     <>
       <SkyDome />
-      <fog attach="fog" args={["#DCEBF3", 260, 900]} />
+      <fog attach="fog" args={["#DCEBF3", Math.min(700, cfg.load * 0.45), cfg.load * 0.97]} />
       <hemisphereLight args={["#DCEBFF", "#C9B48E", 0.9]} />
       <FollowSun target={controls} />
       {map && view && <CityStatic map={map} view={view} detailRadius={230} />}
       {map && <CityHallTower map={map} />}
       {map && <Fountain map={map} />}
+      {frame && (
+        <FarCityLayer
+          frame={frame}
+          cfg={cfg}
+          focus={() => (controls.current ? [controls.current.target.x, controls.current.target.z] : null)}
+          onStats={(s) => (farStats.current = s)}
+        />
+      )}
+      {/* nền ngoài vùng lõi (24 km) – thấp hơn nền lõi để không chồng */}
+      <mesh rotation-x={-Math.PI / 2} position={[0, -0.03, 0]} receiveShadow>
+        <planeGeometry args={[24000, 24000]} />
+        <meshStandardMaterial color="#D6CFC2" roughness={1} />
+      </mesh>
+      {onHud && <HudProbe stats={farStats} radius={cfg.load} onHud={onHud} />}
+      {outer.map((l) => (
+        <group key={l.spec.key} position={[l.x, 0, l.z]}>
+          <Label text={l.spec.label} y={l.spec.height + 14} size={20} />
+        </group>
+      ))}
       <Pin at={[1.5, 120]} label="Phố đi bộ Nguyễn Huệ" color="#E8613C" />
       {landmarks.map((l) => (
         <group key={l.spec.key} position={[l.x, 0, l.z]}>
@@ -133,7 +200,7 @@ export function CityPreview() {
         </group>
       ))}
       {school && <Pin at={school} label="Trường THPT chuyên Trần Đại Nghĩa (vị trí)" color="#2F6FE4" />}
-      <OrbitControls ref={controls} target={target} maxPolarAngle={Math.PI / 2.15} minDistance={15} maxDistance={900} enableDamping />
+      <OrbitControls ref={controls} target={target} maxPolarAngle={Math.PI / 2.15} minDistance={15} maxDistance={Math.max(900, cfg.load * 1.1)} enableDamping />
     </>
   );
 }
