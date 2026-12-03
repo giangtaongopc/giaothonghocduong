@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { signalArmDirection } from "../character/riderGestures";
+import { createGestures, holdSignal, signalArmDirection, stepGestures } from "../character/riderGestures";
 import {
   MOTO,
   RIDE_HEADING,
+  RIDE_PROFILES,
+  rearViewText,
   checkMirror,
   createMotoRide,
   inDestination,
@@ -202,5 +204,87 @@ describe("đoạn chạy xe gắn máy – làn xe phía Tây Nguyễn Huệ", (
     }
     // có xe xếp hàng sau người chơi
     expect(sim.vehicles.some((v) => Math.abs(v.x - player.x) < 0.9 && v.z > player.z && v.z < player.z + 12)).toBe(true);
+  });
+});
+
+describe("đoạn chạy xe đạp / xe đạp điện (xe thô sơ) trên làn phía Tây", () => {
+  it("vào làn bên phải trong cùng có ngoái nhìn sau + giơ tay trái → không lỗi; lời nhắc nói về tay báo rẽ", () => {
+    const s = createMotoRide("bike");
+    const a = rideStartActor();
+    checkMirror(s, a, []);
+    s.blinker = "left";
+    const ev = steerTo(s, a, 2.6);
+    expect(s.faults).toEqual([]);
+    expect(s.stage).toBe("ride");
+    expect(ev.map((e) => e.text).join(" ")).toMatch(/Hạ tay/);
+  });
+
+  it("chưa giơ tay + chưa ngoái nhìn → lỗi dẫn Điều 15 khoản 2, lời lỗi nói về tín hiệu bằng tay (không nói xi nhan)", () => {
+    const s = createMotoRide("ebike");
+    const a = rideStartActor();
+    const ev = steerTo(s, a, 2.6);
+    expect(s.faults).toContain("merge_no_signal");
+    expect(s.faults).toContain("merge_no_mirror");
+    const txt = ev
+      .filter((e) => e.kind === "fault")
+      .map((e) => e.text)
+      .join(" ");
+    expect(txt).toMatch(/bằng tay/);
+    expect(txt).toMatch(/Điều 15 khoản 2/);
+    expect(txt).not.toMatch(/xi nhan/);
+  });
+
+  it("xe thô sơ vào làn giữa → lỗi phải đi làn bên phải trong cùng (Điều 13 khoản 3), dù có báo rẽ", () => {
+    const s = createMotoRide("bike");
+    const a = rideStartActor();
+    checkMirror(s, a, []);
+    s.blinker = "left";
+    steerTo(s, a, 2.6);
+    expect(s.faults).toEqual([]);
+    steerTo(s, a, 0);
+    expect(s.faults).toContain("primitive_lane");
+    expect(s.faults).not.toContain("lane_no_signal");
+  });
+
+  it("xe gắn máy đổi sang làn giữa có xi nhan thì không lỗi (quy định làn bên phải chỉ áp cho xe thô sơ)", () => {
+    const s = createMotoRide("moto");
+    const a = rideStartActor();
+    checkMirror(s, a, []);
+    s.blinker = "left";
+    steerTo(s, a, 2.6);
+    steerTo(s, a, 0);
+    expect(s.faults).not.toContain("primitive_lane");
+  });
+
+  it("xe đạp chạy chậm hơn xe đạp điện, xe đạp điện chậm hơn xe gắn máy (nhịp gameplay)", () => {
+    const top = (v: "bike" | "ebike" | "moto") => {
+      const a = rideStartActor();
+      for (let i = 0; i < 200; i++) stepMoto(a, { forward: 1, turn: 0 }, 0.05, rideBounds(), RIDE_PROFILES[v]);
+      return a.speed;
+    };
+    expect(top("bike")).toBeLessThan(top("ebike"));
+    expect(top("ebike")).toBeLessThan(top("moto"));
+    expect(top("moto")).toBeCloseTo(MOTO.maxSpeed, 5);
+  });
+
+  it("ngoái nhìn sau: lời mô tả không nói 'gương'", () => {
+    expect(rearViewText(rearView(rideStartActor(), [], "left"), "bike")).toMatch(/^Ngoái nhìn sau/);
+    expect(rearViewText(rearView(rideStartActor(), [], "left"), "moto")).toMatch(/^Gương/);
+  });
+});
+
+describe("tay báo rẽ giữ liên tục khi chuyển hướng (xe thô sơ)", () => {
+  it("holdSignal giữ tay quá 3 giây, hạ khi bỏ", () => {
+    const g = createGestures();
+    for (let t = 0; t < 6; t += 0.05) {
+      holdSignal(g, "left");
+      stepGestures(g, 0.05, true);
+    }
+    expect(g.signal).toBe("left");
+    expect(g.signalWeight).toBe(1);
+    holdSignal(g, null);
+    for (let t = 0; t < 1; t += 0.05) stepGestures(g, 0.05, true);
+    expect(g.signal).toBeNull();
+    expect(g.signalWeight).toBe(0);
   });
 });

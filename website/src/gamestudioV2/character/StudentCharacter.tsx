@@ -88,6 +88,7 @@ export function StudentCharacter({
   riding = null,
   gestures = null,
   lookAround = false,
+  lookBack = false,
   grips = null,
 }: {
   model: CharacterModel;
@@ -107,6 +108,8 @@ export function StudentCharacter({
   gestures?: MutableRefObject<RiderGestures> | null;
   /** Đang dắt xe đứng chờ: tay vẫn giữ tay lái, chỉ quay đầu nhìn trái – phải – trái (thay cho clip LookLeft/LookRight cả người). */
   lookAround?: boolean;
+  /** Ngoái nhìn phía sau qua vai trái (xe đạp không có gương) – quay đầu + vặn nhẹ thân. */
+  lookBack?: boolean;
   /**
    * Dắt xe nặng: điểm hai tay phải nắm (toạ độ cục bộ nhân vật, chưa nhân `scale`; +X = bên trái nhân vật, +Z = phía trước).
    * Có thì hai cánh tay được kéo tới tay nắm (IK hai đoạn) sau clip – không dắt một tay như xe đạp.
@@ -157,6 +160,7 @@ export function StudentCharacter({
   const seq = useRef<{ list: readonly CharacterClip[]; index: number; until: number } | null>(null);
   const look = useRef({ t: 0, w: 0 });
   const gripW = useRef(0);
+  const backW = useRef(0);
 
   useEffect(() => {
     for (const name of asset.accessories) {
@@ -243,6 +247,19 @@ export function StudentCharacter({
       const yaw = lk.t < 5.25 ? Math.sin((lk.t / 3) * Math.PI * 2) : -1; // +: quay sang trái nhân vật
       _q.setFromAxisAngle(_dir.set(0, 1, 0), HEAD_YAW * yaw * lk.w);
       addWorldRotation(bones.head, _q, 1, saved.current);
+    }
+    // ngoái nhìn sau qua vai trái (xe đạp / xe đạp điện không có gương)
+    backW.current += ((lookBack ? 1 : 0) - backW.current) * Math.min(1, dt * 7);
+    if (backW.current > 0.01 && root.current) {
+      root.current.updateMatrixWorld(true);
+      if (bones.spine) {
+        _q.setFromAxisAngle(_dir.set(0, 1, 0), 0.45 * backW.current);
+        addWorldRotation(bones.spine, _q, 1, saved.current);
+      }
+      if (bones.head) {
+        _q.setFromAxisAngle(_dir.set(0, 1, 0), 1.25 * backW.current);
+        addWorldRotation(bones.head, _q, 1, saved.current);
+      }
     }
     // hai tay nắm tay lái xe nặng (xe gắn máy, xe đạp điện)
     gripW.current += ((grips ? 1 : 0) - gripW.current) * Math.min(1, dt * 6);

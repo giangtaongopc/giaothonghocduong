@@ -44,6 +44,26 @@ export function toggleSignal(g: RiderGestures, side: SignalSide): void {
   g.armSide = side;
 }
 
+/**
+ * Giữ tay báo rẽ LIÊN TỤC theo `side` (xe thô sơ trên làn xe: "tín hiệu bằng tay phải sử dụng liên tục trong quá trình chuyển
+ * hướng" – Luật TTATGTĐB 2024 Điều 15 khoản 2); null = hạ tay. Gọi mỗi khung hình.
+ */
+export function holdSignal(g: RiderGestures, side: SignalSide | null): void {
+  if (!side) {
+    if (g.signal) {
+      g.signal = null;
+      g.signalLeft = 0;
+    }
+    return;
+  }
+  if (g.signal !== side) {
+    if (g.armSide !== side) g.signalWeight = g.armSide ? 0 : g.signalWeight;
+    g.signal = side;
+    g.armSide = side;
+  }
+  g.signalLeft = Number.POSITIVE_INFINITY;
+}
+
 /** Tiến dần tới đích với bước tối đa `step` (không vượt, đứng yên khi đã tới). */
 const approach = (v: number, target: number, step: number) => (v < target ? Math.min(target, v + step) : Math.max(target, v - step));
 

@@ -9,12 +9,22 @@
  *  - đường một chiều: không quay đầu, không đi ngược chiều (Điều 15 khoản 4);
  *  - tấp vào lề tại điểm dừng: nhìn gương, bật xi nhan PHẢI.
  * Tốc độ, gia tốc là nhịp gameplay, không phải số đo hay giới hạn theo luật.
+ *
+ * Xe đạp / xe đạp điện (04/12/2026, chủ dự án "việc B"): cùng đoạn đường, cùng bài học, khác ở chỗ là XE THÔ SƠ
+ * (Điều 34 khoản 2 điểm a, b – xe đạp máy gồm cả xe đạp điện):
+ *  - không có đèn báo rẽ → báo rẽ BẰNG TAY, giữ liên tục trong quá trình chuyển hướng (Điều 15 khoản 2);
+ *  - không có gương → ngoái lại quan sát phía sau trước khi chuyển hướng (Điều 15 khoản 2: "phải quan sát");
+ *  - đường một chiều có vạch phân làn: xe thô sơ phải đi làn bên phải trong cùng (Điều 13 khoản 3) – vào làn giữa là lỗi.
  */
 import { LAW36 } from "@/content/law36";
 import type { V2Actor, V2Input } from "../walkSim";
 import type { SignalSide } from "../character/riderGestures";
 import { RIDE, laneU, rideBounds, xFromU, type Bounds } from "./slice";
 import { streetSafety, type CarLight, type StreetVehicle } from "./streetTraffic";
+
+/** Loại xe của đoạn chạy trên làn. */
+export type RideVehicle = "moto" | "bike" | "ebike";
+export const isPrimitive = (v: RideVehicle) => v !== "moto";
 
 export const MOTO = {
   /** m/s (~25 km/h) – nhịp gameplay */
@@ -27,6 +37,21 @@ export const MOTO = {
   selfAlign: 1.6,
 } as const;
 
+export interface RideProfile {
+  maxSpeed: number;
+  accel: number;
+  brake: number;
+  turnRate: number;
+  selfAlign: number;
+}
+
+/** Nhịp gameplay từng loại xe (m/s). Xe đạp điện: động cơ trợ lực ngắt ở 25 km/h (Điều 34 khoản 2 điểm b) – ở đây chạy chậm hơn. */
+export const RIDE_PROFILES: Record<RideVehicle, RideProfile> = {
+  moto: MOTO,
+  bike: { maxSpeed: 4.2, accel: 1.5, brake: 5, turnRate: 1.35, selfAlign: 1.6 },
+  ebike: { maxSpeed: 5.4, accel: 2, brake: 5.5, turnRate: 1.3, selfAlign: 1.6 },
+};
+
 /** Hướng chạy đúng chiều của làn (−Z). Nhân vật nhìn (sin heading, cos heading). */
 export const RIDE_HEADING = Math.PI;
 
@@ -37,7 +62,7 @@ const HYST = 0.3;
 export const CURB_DONE_U = 3.6;
 
 export type MotoFault =
-  "merge_no_signal" | "merge_no_mirror" | "merge_unsafe" | "lane_no_signal" | "red_light" | "wrong_way" | "collision" | "pullover_no_signal";
+  "merge_no_signal" | "merge_no_mirror" | "merge_unsafe" | "lane_no_signal" | "red_light" | "wrong_way" | "collision" | "pullover_no_signal" | "primitive_lane";
 
 const cite = (k: keyof typeof LAW36) => `Luật TTATGTĐB 2024, ${LAW36[k].article} ${LAW36[k].clause}`;
 
@@ -50,11 +75,27 @@ export const FAULT_TEXT: Record<MotoFault, string> = {
   wrong_way: `Đường một chiều: không quay đầu, không đi ngược chiều (${cite("D15_K4")}).`,
   collision: `Va chạm xe khác – giảm tốc độ, giữ khoảng cách phù hợp mật độ giao thông (${cite("D12_K2")}).`,
   pullover_no_signal: `Tấp vào lề mà chưa bật xi nhan phải – phải có tín hiệu báo hướng (${cite("D15_K2")}).`,
+  primitive_lane: `Xe thô sơ phải đi trên làn đường bên phải trong cùng (${cite("D13_K3")}).`,
 };
+
+/** Lời giải thích lỗi cho xe thô sơ (xe đạp, xe đạp điện): báo rẽ bằng tay, ngoái nhìn phía sau – không có xi nhan, gương. */
+const FAULT_TEXT_PRIMITIVE: Record<MotoFault, string> = {
+  ...FAULT_TEXT,
+  merge_no_signal: `Rời lề vào làn mà chưa giơ tay trái báo rẽ – xe thô sơ không có đèn báo rẽ phải có tín hiệu bằng tay theo hướng rẽ (${cite("D15_K2")}).`,
+  merge_no_mirror: `Vào làn mà chưa ngoái lại quan sát phía sau – phải quan sát, bảo đảm khoảng cách với xe phía sau (${cite("D15_K2")}).`,
+  lane_no_signal: `Chuyển làn phải có tín hiệu báo trước – xe thô sơ báo bằng tay (${cite("D13_K2")}).`,
+  collision: `Va chạm xe khác – đi chậm, giữ khoảng cách, đi sát làn bên phải (${cite("D12_K2")}).`,
+  pullover_no_signal: `Tấp vào lề mà chưa giơ tay phải báo rẽ – tín hiệu bằng tay phải giữ liên tục khi chuyển hướng (${cite("D15_K2")}).`,
+};
+
+export function faultText(f: MotoFault, vehicle: RideVehicle): string {
+  return (isPrimitive(vehicle) ? FAULT_TEXT_PRIMITIVE : FAULT_TEXT)[f];
+}
 
 export type RideStage = "merge" | "ride" | "pullover" | "done";
 
 export interface MotoRideState {
+  vehicle: RideVehicle;
   stage: RideStage;
   time: number;
   /** xi nhan đang bật (người chơi bật/tắt; không tự tắt – như xe thật) */
@@ -86,8 +127,9 @@ export function sideForZoneChange(from: number, to: number): SignalSide {
   return to > from ? "left" : "right";
 }
 
-export function createMotoRide(): MotoRideState {
+export function createMotoRide(vehicle: RideVehicle = "moto"): MotoRideState {
   return {
+    vehicle,
     stage: "merge",
     time: 0,
     blinker: null,
@@ -108,20 +150,20 @@ export function rideStartActor(): V2Actor {
 }
 
 /** Di chuyển xe gắn máy: tăng/giảm tốc mượt, không lùi; đánh lái theo tốc độ. */
-export function stepMoto(actor: V2Actor, input: V2Input, dt: number, bounds: Bounds = rideBounds()): void {
+export function stepMoto(actor: V2Actor, input: V2Input, dt: number, bounds: Bounds = rideBounds(), P: RideProfile = MOTO): void {
   const step = Math.max(0, Math.min(dt, 0.1));
   const fwd = Math.max(-1, Math.min(1, input.forward));
-  const target = Math.max(0, fwd) * MOTO.maxSpeed;
-  if (fwd < 0) actor.speed = Math.max(0, actor.speed - MOTO.brake * step);
-  else if (target > actor.speed) actor.speed = Math.min(target, actor.speed + MOTO.accel * step);
-  else actor.speed = Math.max(target, actor.speed - MOTO.accel * 0.8 * step); // thả ga: giảm dần
+  const target = Math.max(0, fwd) * P.maxSpeed;
+  if (fwd < 0) actor.speed = Math.max(0, actor.speed - P.brake * step);
+  else if (target > actor.speed) actor.speed = Math.min(target, actor.speed + P.accel * step);
+  else actor.speed = Math.max(target, actor.speed - P.accel * 0.8 * step); // thả ga: giảm dần
   const k = Math.min(1, 0.35 + actor.speed / 3);
   const turn = Math.max(-1, Math.min(1, input.turn));
-  actor.heading += turn * MOTO.turnRate * k * step;
+  actor.heading += turn * P.turnRate * k * step;
   // tay lái tự trả: thả phím rẽ khi đang chạy thì hướng xe dần về dọc làn (chỉ khi lệch < ~30°; quay đầu vẫn được)
   if (Math.abs(turn) < 0.1 && actor.speed > 0.8) {
     const off = Math.atan2(Math.sin(actor.heading - RIDE_HEADING), Math.cos(actor.heading - RIDE_HEADING));
-    if (Math.abs(off) < 0.55) actor.heading -= off * Math.min(1, MOTO.selfAlign * step);
+    if (Math.abs(off) < 0.55) actor.heading -= off * Math.min(1, P.selfAlign * step);
   }
   const nx = actor.x + Math.sin(actor.heading) * actor.speed * step;
   const nz = actor.z + Math.cos(actor.heading) * actor.speed * step;
@@ -163,12 +205,13 @@ export function rearView(actor: V2Actor, vehicles: readonly StreetVehicle[], bli
   return { vehicle: best, distance: Math.max(0, bestD), danger };
 }
 
-export function rearViewText(r: RearView): string {
-  if (!r.vehicle) return "Gương: phía sau thông thoáng.";
+export function rearViewText(r: RearView, vehicle: RideVehicle = "moto"): string {
+  const how = isPrimitive(vehicle) ? "Ngoái nhìn sau" : "Gương";
+  if (!r.vehicle) return `${how}: phía sau thông thoáng.`;
   const d = Math.round(r.distance);
   return r.danger
-    ? `Gương: có ${KIND_VI[r.vehicle.kind]} cách khoảng ${d} m phía sau đang tới – chờ xe qua.`
-    : `Gương: có ${KIND_VI[r.vehicle.kind]} cách khoảng ${d} m phía sau – còn đủ khoảng cách.`;
+    ? `${how}: có ${KIND_VI[r.vehicle.kind]} cách khoảng ${d} m phía sau đang tới – chờ xe qua.`
+    : `${how}: có ${KIND_VI[r.vehicle.kind]} cách khoảng ${d} m phía sau – còn đủ khoảng cách.`;
 }
 
 /** Nhìn gương (nút / phím G): ghi lại thời điểm quan sát. */
@@ -192,7 +235,21 @@ export interface RideEvent {
 
 function addFault(s: MotoRideState, f: MotoFault, out: RideEvent[]): void {
   if (!s.faults.includes(f)) s.faults.push(f);
-  out.push({ kind: "fault", fault: f, text: FAULT_TEXT[f] });
+  out.push({ kind: "fault", fault: f, text: faultText(f, s.vehicle) });
+}
+
+/** Lời nhắc theo loại xe (xe gắn máy: xi nhan, gương · xe thô sơ: tay báo rẽ, ngoái nhìn sau). */
+function hint(s: MotoRideState, key: "merged" | "signal_off" | "pullover"): string {
+  const prim = isPrimitive(s.vehicle);
+  if (key === "merged")
+    return prim
+      ? "Đã vào làn. Hạ tay, giữ hai tay lái, đi làn bên phải trong cùng; quan sát đèn tín hiệu phía trước."
+      : "Đã vào làn. Tắt xi nhan, giữ làn, quan sát đèn tín hiệu phía trước.";
+  if (key === "signal_off")
+    return prim ? "Đã chuyển hướng xong – hạ tay báo rẽ, giữ hai tay lái." : "Đã chuyển hướng xong – tắt xi nhan để người khác không hiểu nhầm.";
+  return prim
+    ? "Phía trước là điểm dừng (vòng vàng sát lề phải): ngoái nhìn sau, giơ tay phải báo rẽ rồi tấp vào."
+    : "Phía trước là điểm dừng (vòng vàng sát lề phải): nhìn gương, bật xi nhan phải rồi tấp vào.";
 }
 
 /**
@@ -221,10 +278,13 @@ export function stepMotoRide(
       if (rearView({ ...actor, x: xFromU(RIDE.start.u) }, vehicles, "left").danger) addFault(s, "merge_unsafe", out);
       if (s.stage === "merge") {
         s.stage = "ride";
-        out.push({ kind: "hint", text: "Đã vào làn. Tắt xi nhan, giữ làn, quan sát đèn tín hiệu phía trước." });
+        out.push({ kind: "hint", text: hint(s, "merged") });
       }
     } else if (zone === 0) {
       if (s.blinker !== "right") addFault(s, "pullover_no_signal", out);
+    } else if (isPrimitive(s.vehicle) && zone >= 2) {
+      // xe thô sơ: phải đi làn bên phải trong cùng (Điều 13 khoản 3) – vào làn giữa là lỗi dù có báo rẽ
+      addFault(s, "primitive_lane", out);
     } else if (s.blinker !== need) addFault(s, "lane_no_signal", out);
     s.zone = zone;
     s.zoneChangedAt = s.time;
@@ -233,7 +293,7 @@ export function stepMotoRide(
   // xi nhan còn bật sau khi đã chuyển xong (4 s) – nhắc tắt
   if (s.blinker && s.zone !== 0 && s.time - s.zoneChangedAt > 4 && !s.blinkerReminded && s.stage !== "merge") {
     s.blinkerReminded = true;
-    out.push({ kind: "hint", text: "Đã chuyển hướng xong – tắt xi nhan để người khác không hiểu nhầm." });
+    out.push({ kind: "hint", text: hint(s, "signal_off") });
   }
   // vạch dừng đèn thứ hai
   if (!s.passedStop && prev.z > RIDE.stopLineZ && actor.z <= RIDE.stopLineZ) {
@@ -252,7 +312,7 @@ export function stepMotoRide(
   // qua đèn thì chuyển sang phần tấp vào lề
   if (s.stage === "ride" && actor.z < RIDE.stopLineZ - 6) {
     s.stage = "pullover";
-    out.push({ kind: "hint", text: "Phía trước là điểm dừng (vòng vàng sát lề phải): nhìn gương, bật xi nhan phải rồi tấp vào." });
+    out.push({ kind: "hint", text: hint(s, "pullover") });
   }
   if (s.stage === "pullover" && actor.speed < 0.3 && inDestination(actor)) {
     const u = laneU(actor.x);

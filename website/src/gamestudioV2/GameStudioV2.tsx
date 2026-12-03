@@ -20,9 +20,11 @@ import { TouchJoystick, useTouchDevice } from "./hud/TouchJoystick";
 import { BikeModel, createBikeDrive, preloadVehicles } from "./vehicle/BikeModel";
 import { advanceBike, createBikeState } from "./vehicle/bikeKinematics";
 import { BIKE_SPEC, type VehicleModel } from "./assets/registry";
-import { CROSS_HEADING, RIDE, SLICE, crossingPath, laneU, xFromU } from "./world/slice";
+import { CROSS_HEADING, RIDE, SLICE, crossingPath, laneU, rideBounds, xFromU } from "./world/slice";
 import {
-  FAULT_TEXT,
+  faultText,
+  RIDE_PROFILES,
+  isPrimitive,
   checkMirror,
   createMotoRide,
   rearViewText,
@@ -57,6 +59,7 @@ import {
   lerpOffset,
   mountProgress,
   stepGestures,
+  holdSignal,
   toggleSignal,
   type RiderGestures,
   type SignalSide,
@@ -315,9 +318,11 @@ function WorldDriver({
     if (screen === "ride") {
       const prev = { x: a.x, z: a.z };
       if (performance.now() / 1000 - mountAt.current < MOUNT_SECONDS) a.speed = 0;
-      else stepMoto(a, input.current, dt);
+      else stepMoto(a, input.current, dt, rideBounds(), RIDE_PROFILES[ride.current.vehicle]);
       const ev = stepMotoRide(ride.current, prev, a, traffic.current.vehicles, dt, routeLightAt(traffic.current.time));
       if (ev.length) onRideEvent(ev);
+      // xe đạp / xe đạp điện: tay báo rẽ giữ liên tục theo nút báo rẽ (Điều 15 khoản 2)
+      if (isPrimitive(ride.current.vehicle)) holdSignal(gestures.current, ride.current.blinker);
     } else if (screen === "play" && performance.now() / 1000 - mountAt.current < MOUNT_SECONDS) {
       // đang lên / xuống xe: đứng yên cho xe trượt vào dưới yên (hoặc ra bên cạnh)
       a.speed = 0;
@@ -612,6 +617,8 @@ function GameWorld(props: {
   onSignal: (s: SignalState) => void;
   fpsOut: MutableRefObject<HTMLSpanElement | null> | null;
   gestures: MutableRefObject<RiderGestures>;
+  /** xe đạp / xe đạp điện trên làn: đang ngoái nhìn phía sau (không có gương) */
+  lookBack?: boolean;
   mountAt: MutableRefObject<number>;
   ride: MutableRefObject<MotoRideState>;
   onRideEvent: (ev: RideEvent[]) => void;
@@ -656,6 +663,7 @@ function GameWorld(props: {
           riding={riding ? (option === "bike" ? "BikePedal" : "BikeSit") : null}
           phase={riding && option === "bike" ? crank : null}
           gestures={props.gestures}
+          lookBack={!!props.lookBack}
           sequence={screen === "crossing" && option === "walk" ? LOOK_BOTH_WAYS : null}
         />
         {option !== "walk" && (
@@ -900,15 +908,24 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
     r.blinker = r.blinker === side ? null : side;
     setBlinkerUi(r.blinker);
   }, []);
+  const [lookBack, setLookBack] = useState(false);
+  const lookTimer = useRef<number | null>(null);
   const lookMirror = useCallback(() => {
-    setMirrorText(rearViewText(checkMirror(ride.current, actor.current, traffic.current.vehicles)));
+    const v = ride.current.vehicle;
+    setMirrorText(rearViewText(checkMirror(ride.current, actor.current, traffic.current.vehicles), v));
+    if (isPrimitive(v)) {
+      // xe thô sơ không có gương: quay đầu ngoái nhìn phía sau
+      setLookBack(true);
+      if (lookTimer.current) window.clearTimeout(lookTimer.current);
+      lookTimer.current = window.setTimeout(() => setLookBack(false), 1300);
+    }
     if (mirrorTimer.current) window.clearTimeout(mirrorTimer.current);
     mirrorTimer.current = window.setTimeout(() => setMirrorText(null), 4500);
   }, []);
   const onRideEvent = useCallback((ev: RideEvent[]) => {
     for (const e of ev) {
       if (e.kind === "done") {
-        setRideFaults(ride.current.faults.map((f) => FAULT_TEXT[f]));
+        setRideFaults(ride.current.faults.map((f) => faultText(f, ride.current.vehicle)));
         setScreen("complete");
       } else setRideNote({ kind: e.kind, text: e.text });
     }
@@ -1010,6 +1027,7 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
     setNotice(null);
     setRiding(false);
     ride.current = createMotoRide();
+    setLookBack(false);
     setRideStage("merge");
     setRideNote(null);
     setMirrorText(null);
@@ -1031,22 +1049,31 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
     setScreen("crossing");
   }, []);
   const onCrossed = useCallback(() => {
-    if (optionRef.current !== "moto") {
+    const opt = optionRef.current;
+    if (opt === "walk") {
       setScreen("complete");
       return;
     }
-    // xe gắn máy: đã dắt xe qua lối qua đường → ra mép làn xe (ngoài phố đi bộ), nổ máy, lên xe
+    // xe gắn máy / xe đạp / xe đạp điện: đã dắt xe qua lối qua đường → ra mép làn xe (ngoài phố đi bộ), lên xe
     actor.current = rideStartActor();
-    ride.current = createMotoRide();
+    ride.current = createMotoRide(opt);
     setRideStage("merge");
     setBlinkerUi(null);
     setMirrorText(null);
     setRideFaults([]);
-    setRideNote({ kind: "hint", text: "Đã dắt xe ra mép làn xe – ngoài phố đi bộ. Nổ máy, lên xe; quan sát kỹ trước khi vào làn." });
+    setRideNote({
+      kind: "hint",
+      text:
+        opt === "moto"
+          ? "Đã dắt xe ra mép làn xe – ngoài phố đi bộ. Nổ máy, lên xe; quan sát kỹ trước khi vào làn."
+          : "Đã dắt xe ra mép làn xe. Lên xe; ngoái nhìn sau, giơ tay trái báo rẽ rồi vào làn bên phải trong cùng.",
+    });
     setRiding(true);
     setScreen("ride");
   }, []);
   const compactHeader = screen !== "lobby";
+  /** đoạn chạy trên làn bằng xe thô sơ (xe đạp, xe đạp điện): tay báo rẽ, ngoái nhìn sau, làn bên phải trong cùng */
+  const primRide = prep.option === "bike" || prep.option === "ebike";
   return (
     <main className="relative min-h-[calc(100dvh-4rem)] overflow-hidden bg-[#bfe7f5] text-slate-900">
       <style>{`@media (max-height: 500px) and (orientation: landscape) {
@@ -1094,6 +1121,7 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
           mountAt={mountAt}
           ride={ride}
           onRideEvent={onRideEvent}
+          lookBack={lookBack}
         />
       </SafeCanvas>
       {showFps && (
@@ -1131,15 +1159,25 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
             )}
             {screen === "ride" && (
               <p className="text-xs font-bold text-slate-800 sm:text-sm" data-gsv2-ridegoal>
-                {rideStage === "merge"
-                  ? touch
-                    ? "Nhìn gương, bật xi nhan trái rồi vào làn khi phía sau thông thoáng"
-                    : "G nhìn gương · Q xi nhan trái · W / ↑ vào làn khi phía sau thông thoáng"
-                  : rideStage === "ride"
-                    ? "Giữ làn, chạy chậm, giữ khoảng cách · dừng trước vạch khi đèn đỏ"
-                    : touch
-                      ? "Nhìn gương, bật xi nhan phải, tấp vào vòng vàng sát lề rồi dừng hẳn"
-                      : "G nhìn gương · R xi nhan phải · tấp vào vòng vàng sát lề, S / ↓ phanh dừng hẳn"}
+                {primRide
+                  ? rideStage === "merge"
+                    ? touch
+                      ? "Ngoái nhìn sau, giơ tay trái báo rẽ rồi vào làn bên phải trong cùng"
+                      : "G ngoái nhìn sau · Q giơ tay trái · W / ↑ vào làn bên phải trong cùng"
+                    : rideStage === "ride"
+                      ? "Đi làn bên phải trong cùng, chạy chậm, giữ khoảng cách · dừng trước vạch khi đèn đỏ"
+                      : touch
+                        ? "Ngoái nhìn sau, giơ tay phải, tấp vào vòng vàng sát lề rồi dừng hẳn"
+                        : "G ngoái nhìn sau · R giơ tay phải · tấp vào vòng vàng sát lề, S / ↓ phanh dừng hẳn"
+                  : rideStage === "merge"
+                    ? touch
+                      ? "Nhìn gương, bật xi nhan trái rồi vào làn khi phía sau thông thoáng"
+                      : "G nhìn gương · Q xi nhan trái · W / ↑ vào làn khi phía sau thông thoáng"
+                    : rideStage === "ride"
+                      ? "Giữ làn, chạy chậm, giữ khoảng cách · dừng trước vạch khi đèn đỏ"
+                      : touch
+                        ? "Nhìn gương, bật xi nhan phải, tấp vào vòng vàng sát lề rồi dừng hẳn"
+                        : "G nhìn gương · R xi nhan phải · tấp vào vòng vàng sát lề, S / ↓ phanh dừng hẳn"}
               </p>
             )}
             {screen === "ride" && lightAhead && (
@@ -1328,12 +1366,20 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
           </div>
         ) : screen === "complete" ? (
           <div className="pointer-events-auto grid max-w-md gap-2 self-end rounded-2xl bg-emerald-800/90 p-3 text-white shadow-2xl backdrop-blur sm:gap-3 sm:rounded-3xl sm:p-4">
-            <b className="text-sm sm:text-base">{prep.option === "moto" ? "Hoàn thành chặng xe gắn máy" : "Hoàn thành vòng nhiệm vụ an toàn"}</b>
-            {prep.option !== "moto" ? (
+            <b className="text-sm sm:text-base">
+              {prep.option === "moto"
+                ? "Hoàn thành chặng xe gắn máy"
+                : prep.option === "walk"
+                  ? "Hoàn thành vòng nhiệm vụ an toàn"
+                  : `Hoàn thành chặng ${prep.option === "ebike" ? "xe đạp điện" : "xe đạp"}`}
+            </b>
+            {prep.option === "walk" ? (
               <p className="text-xs text-emerald-50 sm:text-sm">Em đã quan sát, chờ đèn dành cho người đi bộ và qua đường đúng vạch.</p>
             ) : rideFaults.length === 0 ? (
               <p className="text-xs text-emerald-50 sm:text-sm">
-                Em đã dắt xe qua phố đi bộ, qua đường đúng vạch, vào làn có nhìn gương và xi nhan, chấp hành đèn tín hiệu và tấp vào lề an toàn.
+                {prep.option === "moto"
+                  ? "Em đã dắt xe qua phố đi bộ, qua đường đúng vạch, vào làn có nhìn gương và xi nhan, chấp hành đèn tín hiệu và tấp vào lề an toàn."
+                  : "Em đã qua đường đúng vạch, vào làn có ngoái nhìn sau và báo rẽ bằng tay, đi đúng làn bên phải trong cùng, chấp hành đèn tín hiệu và tấp vào lề an toàn."}
               </p>
             ) : (
               <div className="grid max-h-[40dvh] gap-1 overflow-y-auto text-xs text-emerald-50 sm:text-sm" data-gsv2-faults>
@@ -1370,7 +1416,13 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
               {safety === "collision"
                 ? "Dừng lại! Em đã va chạm xe."
                 : (rideNote?.text ??
-                  (blinkerUi ? `Xi nhan ${blinkerUi === "left" ? "trái" : "phải"} đang bật` : "Chạy chậm, quan sát gương trước khi chuyển hướng"))}
+                  (blinkerUi
+                    ? primRide
+                      ? `Đang giơ tay ${blinkerUi === "left" ? "trái" : "phải"} báo rẽ – giữ đến khi chuyển hướng xong`
+                      : `Xi nhan ${blinkerUi === "left" ? "trái" : "phải"} đang bật`
+                    : primRide
+                      ? "Đi chậm, sát làn bên phải; ngoái nhìn sau trước khi chuyển hướng"
+                      : "Chạy chậm, quan sát gương trước khi chuyển hướng"))}
             </b>
             {mirrorText && <span className="font-bold text-sky-200">{mirrorText}</span>}
           </div>
@@ -1416,26 +1468,26 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
           >
             <button
               onClick={() => toggleBlinker("left")}
-              aria-label="Xi nhan trái"
+              aria-label={primRide ? "Giơ tay trái báo rẽ" : "Xi nhan trái"}
               aria-pressed={blinkerUi === "left"}
               className={`min-h-11 rounded-xl px-3 text-sm font-black shadow-xl ${blinkerUi === "left" ? "bg-amber-300 text-slate-950" : "bg-slate-950/80 text-white"}`}
             >
-              {touch ? "⬅ Xi nhan" : "⬅ Xi nhan trái (Q)"}
+              {primRide ? (touch ? "⬅ Tay trái" : "⬅ Tay báo rẽ trái (Q)") : touch ? "⬅ Xi nhan" : "⬅ Xi nhan trái (Q)"}
             </button>
             <button
               onClick={lookMirror}
-              aria-label="Nhìn gương chiếu hậu"
+              aria-label={primRide ? "Ngoái nhìn phía sau" : "Nhìn gương chiếu hậu"}
               className="min-h-11 rounded-xl bg-sky-300 px-3 text-sm font-black text-slate-950 shadow-xl"
             >
-              {touch ? "Gương" : "Nhìn gương (G)"}
+              {primRide ? (touch ? "Nhìn sau" : "Ngoái nhìn sau (G)") : touch ? "Gương" : "Nhìn gương (G)"}
             </button>
             <button
               onClick={() => toggleBlinker("right")}
-              aria-label="Xi nhan phải"
+              aria-label={primRide ? "Giơ tay phải báo rẽ" : "Xi nhan phải"}
               aria-pressed={blinkerUi === "right"}
               className={`min-h-11 rounded-xl px-3 text-sm font-black shadow-xl ${blinkerUi === "right" ? "bg-amber-300 text-slate-950" : "bg-slate-950/80 text-white"}`}
             >
-              {touch ? "Xi nhan ➡" : "Xi nhan phải (R) ➡"}
+              {primRide ? (touch ? "Tay phải ➡" : "Tay báo rẽ phải (R) ➡") : touch ? "Xi nhan ➡" : "Xi nhan phải (R) ➡"}
             </button>
           </div>
         )}
