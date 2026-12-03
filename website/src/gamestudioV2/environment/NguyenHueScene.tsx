@@ -914,7 +914,7 @@ function CrossingSignals({ traffic }: { traffic: MutableRefObject<StreetTraffic>
 }
 
 /* ------------------------------------------------------------------ dòng xe (đồ chơi Hành trình, LOD gọn) */
-const CAR_COLORS = ["#E85D4A", "#4B81C4", "#F2F2EE", "#2F3640", "#F6C945", "#7AC27A", "#C0C6CF", "#8E5CC2"];
+export const CAR_COLORS = ["#E85D4A", "#4B81C4", "#F2F2EE", "#2F3640", "#F6C945", "#7AC27A", "#C0C6CF", "#8E5CC2"];
 
 function TrafficLayer({ traffic }: { traffic: MutableRefObject<StreetTraffic> }) {
   const root = useRef<THREE.Group>(null);
@@ -964,19 +964,19 @@ function TrafficLayer({ traffic }: { traffic: MutableRefObject<StreetTraffic> })
   );
 }
 
-const WARM_TRI = new THREE.BufferGeometry()
+export const WARM_TRI = new THREE.BufferGeometry()
   .setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, 0.01, 0, 0, 0, 0.01, 0], 3))
   .setAttribute("normal", new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3))
   .setAttribute("color", new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1], 3));
 
 /** Kính xe cho GameStudio V2 – chỉ đổi ở đây, không sửa vật liệu dùng chung của Hành trình (V1). */
-const TINTED_GLASS = (() => {
+export const TINTED_GLASS = (() => {
   const m = new THREE.MeshStandardMaterial({ color: "#3E5F78", roughness: 0.06, metalness: 0.35, transparent: true, opacity: 0.8, depthWrite: false });
   m.userData.glass = true;
   return m;
 })();
 
-interface LiveVehicle {
+export interface LiveVehicle {
   kind: StreetVehicle["kind"];
   root: THREE.Group;
   body: THREE.Mesh;
@@ -985,7 +985,7 @@ interface LiveVehicle {
 }
 
 /** Vật liệu thân xe gộp: màu từng khối đã nướng vào màu đỉnh (flattenVehicle). */
-const VEHICLE_BODY = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.05 });
+export const VEHICLE_BODY = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.05 });
 
 /**
  * Thân xe đã gộp theo kiểu xe + màu (ART-06, 04/12/2026): mỗi xe đồ chơi gồm hàng chục khối (bánh, đèn, ghế…) → trước đây
@@ -1023,7 +1023,7 @@ function vehicleBody(v: StreetVehicle) {
 const NO_GEOMETRY = new THREE.BufferGeometry();
 
 /** Vỏ xe (thân + kính + người lái) – hình thân xe gắn sau bằng dressVehicle. */
-function makeVehicleShell(kind: StreetVehicle["kind"], id: number): LiveVehicle {
+export function makeVehicleShell(kind: StreetVehicle["kind"], id: number): LiveVehicle {
   const root = new THREE.Group();
   const body = new THREE.Mesh(NO_GEOMETRY, VEHICLE_BODY);
   body.castShadow = true;
@@ -1039,7 +1039,7 @@ function makeVehicleShell(kind: StreetVehicle["kind"], id: number): LiveVehicle 
 }
 
 /** Gắn thân xe (đã gộp, dùng chung) theo kiểu + màu của xe `v`, đặt người lái vào ghế. */
-function dressVehicle(e: LiveVehicle, v: StreetVehicle): void {
+export function dressVehicle(e: LiveVehicle, v: StreetVehicle): void {
   const c = vehicleBody(v);
   e.body.geometry = c.body;
   e.glass.geometry = c.glass ?? NO_GEOMETRY;
@@ -1048,7 +1048,7 @@ function dressVehicle(e: LiveVehicle, v: StreetVehicle): void {
 }
 
 /** Dựng sẵn thân xe mọi kiểu / màu + vài chục vỏ xe lúc trình duyệt rảnh (vd. khi đang xem phần mở đầu). */
-function prewarmVehicles(pool: Map<StreetVehicle["kind"], LiveVehicle[]>): () => void {
+export function prewarmVehicles(pool: Map<StreetVehicle["kind"], LiveVehicle[]>): () => void {
   const jobs: (() => void)[] = [];
   const kinds: [StreetVehicle["kind"], number][] = [
     ["motorbike", 16],

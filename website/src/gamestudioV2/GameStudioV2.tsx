@@ -68,7 +68,8 @@ import { LANDMARKS, type LandmarkKey } from "./city/landmarks";
 import { gs2Boot } from "./intro/bootStore";
 import { MISSIONS, planMission, type MissionKind, type MissionPlan } from "./world/missionPlan";
 import { createMissionRun, fastForwardTarget, guidance, stepMissionRun, type MissionRun } from "./world/missionRun";
-import { loadMissionData } from "./world/missionData";
+import { loadMissionData, type MissionData } from "./world/missionData";
+import { MissionSim, type MissionLightInfo } from "./environment/MissionSim";
 import { MissionWorld } from "./environment/MissionWorld";
 import { journeyToLocal, localToJourney, type MapFrame } from "./city/farCity";
 import { SoundToggle } from "@/components/fx/SoundToggle";
@@ -502,6 +503,13 @@ const LOOK_BOTH_WAYS: readonly CharacterClip[] = ["LookLeft", "LookRight", "Look
 /** Dắt xe trong phố đi bộ: tốc độ đi bộ chậm (m/s, nhịp gameplay – không phải số đo). */
 const PUSH_SPEED = 1.4;
 /** Nhiệm vụ từ nhà: tốc độ tối đa (m/s, nhịp gameplay – không phải giới hạn tốc độ theo luật). */
+interface MissionState {
+  frame: MapFrame;
+  plan: MissionPlan;
+  leg: number;
+  data: MissionData;
+}
+
 const TURN_ICON: Record<string, string> = {
   left: "↰",
   right: "↱",
@@ -693,7 +701,9 @@ function GameWorld(props: {
   ride: MutableRefObject<MotoRideState>;
   onRideEvent: (ev: RideEvent[]) => void;
   /** nhiệm vụ từ nhà đang chạy (khung toạ độ + kế hoạch + chặng) */
-  mission?: { frame: MapFrame; plan: MissionPlan; leg: number } | null;
+  mission?: MissionState | null;
+  onMissionFault?: (text: string, all: string[]) => void;
+  onMissionLight?: (l: MissionLightInfo | null) => void;
 }) {
   const { actor, model, helmet, strapped, option, screen, fpsOut, ride } = props;
   const crank = useRef(0);
@@ -713,6 +723,18 @@ function GameWorld(props: {
       {screen === "play" && <ObservationMarker />}
       {screen === "ride" && <DestinationMarker />}
       {props.mission && <MissionWorld frame={props.mission.frame} plan={props.mission.plan} leg={props.mission.leg} actor={actor} />}
+      {props.mission && screen === "mission" && (
+        <MissionSim
+          frame={props.mission.frame}
+          data={props.mission.data}
+          actor={actor}
+          option={option}
+          seed={props.mission.plan.seed}
+          exempt={[props.mission.plan.home, ...props.mission.plan.legs.map((l) => l.to)]}
+          onFault={props.onMissionFault ?? (() => undefined)}
+          onLight={props.onMissionLight ?? (() => undefined)}
+        />
+      )}
       <Suspense fallback={null}>
         <StudentCharacter
           key={model}
@@ -1020,7 +1042,13 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
   const [signNear, setSignNear] = useState<V2RoadSign | null>(null);
   // ---- nhiệm vụ từ nhà (M1): chọn ở sảnh, bắt đầu từ một nhà ngẫu nhiên cách trường 0,5–2 km
   const [missionKind, setMissionKind] = useState<MissionKind | null>(null);
-  const [mission, setMission] = useState<{ frame: MapFrame; plan: MissionPlan; leg: number } | null>(null);
+  const [mission, setMission] = useState<MissionState | null>(null);
+  const [missionFaults, setMissionFaults] = useState<string[]>([]);
+  const [missionLight, setMissionLight] = useState<MissionLightInfo | null>(null);
+  const onMissionFault = useCallback((text: string, all: string[]) => {
+    setMissionFaults(all);
+    setRideNote({ kind: "fault", text });
+  }, []);
   const [missionBusy, setMissionBusy] = useState<string | null>(null);
   const [missionHud, setMissionHud] = useState<{ text: string; left: number; turn: string } | null>(null);
   const [missionDone, setMissionDone] = useState<{ name: string; km: number; routeKm: number; seconds: number } | null>(null);
@@ -1042,7 +1070,9 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
       actor.current = { x, z, heading: Math.atan2(x2 - x, z2 - z), speed: 0 };
       input.current = { forward: 0, turn: 0 };
       run.current = createMissionRun(plan);
-      setMission({ frame: d.frame, plan, leg: 0 });
+      setMission({ frame: d.frame, plan, leg: 0, data: d });
+      setMissionFaults([]);
+      setMissionLight(null);
       setMissionDone(null);
       setMissionHud(null);
       setRiding(optionRef.current !== "walk");
@@ -1229,6 +1259,8 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
     setRiding(false);
     ride.current = createMotoRide();
     run.current = null;
+    setMissionFaults([]);
+    setMissionLight(null);
     setMission(null);
     setMissionHud(null);
     setMissionDone(null);
@@ -1339,6 +1371,8 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
           onRideEvent={onRideEvent}
           lookBack={lookBack}
           mission={screen === "mission" || (screen === "complete" && missionDone) ? mission : null}
+          onMissionFault={onMissionFault}
+          onMissionLight={setMissionLight}
         />
       </SafeCanvas>
       {showFps && (
@@ -1612,7 +1646,18 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
                   : `Hoàn thành chặng ${prep.option === "ebike" ? "xe đạp điện" : "xe đạp"}`}
             </b>
             {missionDone ? (
-              <p className="text-xs text-emerald-50 sm:text-sm">Lượt sau sẽ bắt đầu từ một nhà khác. (Chấm lỗi trên đường thật: giai đoạn M2.)</p>
+              missionFaults.length === 0 ? (
+                <p className="text-xs text-emerald-50 sm:text-sm">Em đi đúng luật trên cả tuyến. Lượt sau sẽ bắt đầu từ một nhà khác.</p>
+              ) : (
+                <div className="grid max-h-[40dvh] gap-1 overflow-y-auto text-xs text-emerald-50 sm:text-sm" data-gsv2-mfaults>
+                  <p>Cần rút kinh nghiệm {missionFaults.length} điều:</p>
+                  <ul className="list-disc space-y-1 pl-4">
+                    {missionFaults.map((f) => (
+                      <li key={f}>{f}</li>
+                    ))}
+                  </ul>
+                </div>
+              )
             ) : prep.option === "walk" ? (
               <p className="text-xs text-emerald-50 sm:text-sm">Em đã quan sát, chờ đèn dành cho người đi bộ và qua đường đúng vạch.</p>
             ) : rideFaults.length === 0 ? (
@@ -1665,7 +1710,20 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
                 )}
               </div>
             </div>
-            {rideNote && <span className="font-bold text-amber-200">{rideNote.text}</span>}
+            {missionLight && (
+              <span
+                data-gsv2-mlight
+                className={`text-sm font-black ${missionLight.light === "red" ? "text-red-300" : missionLight.light === "yellow" ? "text-amber-300" : "text-emerald-300"}`}
+              >
+                Đèn phía trước ({Math.round(missionLight.dist)} m):{" "}
+                {missionLight.light === "red"
+                  ? "ĐỎ – dừng trước nút giao"
+                  : missionLight.light === "yellow"
+                    ? "VÀNG – chuẩn bị dừng"
+                    : "XANH – được đi, vẫn quan sát"}
+              </span>
+            )}
+            {rideNote && <span className={`font-bold ${rideNote.kind === "fault" ? "text-red-300" : "text-amber-200"}`}>{rideNote.text}</span>}
             <div className="flex flex-wrap gap-2">
               <button onClick={fastForward} className="min-h-10 rounded-xl bg-amber-300 px-3 text-sm font-black text-slate-950" data-gsv2-ff>
                 Tua nhanh tới ngã rẽ ⏩
