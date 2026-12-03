@@ -33,69 +33,119 @@ function speckle(g: CanvasRenderingContext2D, w: number, h: number, n: number, a
   }
 }
 
-export const FACADE_COLORS = ["#F3E6CC", "#EFCB7A", "#F7F4EE", "#D9DDE2", "#F1D2C4"];
-export const FACADE_TRIM = ["#FFFFFF", "#FFF6E0", "#E7E1D6", "#B9C2CC", "#FFFFFF"];
+/** Hình chữ nhật bo góc (nét hoạt hình). */
+function rr(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  g.beginPath();
+  g.roundRect(x, y, w, h, r);
+  g.fill();
+}
 
-/** Mặt tiền: 1 ô = 1 gian 3,6 m × 1 tầng 3,4 m; cửa sổ kính, khung, bậu; biến thể có lam che/ban công. */
-export function facadeTexture(variant: number): THREE.CanvasTexture {
-  const wall = FACADE_COLORS[variant % FACADE_COLORS.length];
-  const trim = FACADE_TRIM[variant % FACADE_TRIM.length];
+/** Ô kính hoạt hình: khung trắng dày bo góc, kính xanh sáng, vệt bóng chéo, bậu cửa đổ bóng. */
+function cartoonWindow(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, frame: string) {
+  g.fillStyle = "rgba(0,0,0,0.10)";
+  rr(g, x - 7, y - 5, w + 14, h + 14, 10);
+  g.fillStyle = frame;
+  rr(g, x - 9, y - 9, w + 18, h + 18, 10);
+  const grad = g.createLinearGradient(0, y, 0, y + h);
+  grad.addColorStop(0, "#BFE4F5");
+  grad.addColorStop(1, "#78B4D6");
+  g.fillStyle = grad;
+  rr(g, x, y, w, h, 6);
+  g.fillStyle = "rgba(255,255,255,0.45)";
+  g.beginPath();
+  g.moveTo(x + w * 0.12, y + h);
+  g.lineTo(x + w * 0.52, y);
+  g.lineTo(x + w * 0.7, y);
+  g.lineTo(x + w * 0.3, y + h);
+  g.fill();
+  g.fillStyle = frame;
+  g.fillRect(x + w / 2 - 4, y, 8, h);
+  // bậu cửa
+  g.fillStyle = frame;
+  rr(g, x - 14, y + h + 6, w + 28, 10, 4);
+  g.fillStyle = "rgba(0,0,0,0.13)";
+  g.fillRect(x - 12, y + h + 16, w + 24, 4);
+}
+
+/**
+ * Mặt tiền nhà cao phong cách hoạt hình (GĐ2.5) – cùng tông pastel với dãy nhà phố Quaternius.
+ * 1 ô = 1 gian 3,6 m × 1 tầng 3,4 m; gờ tầng sáng ở chân mỗi tầng. Kiểu 0: hai cửa sổ đứng; kiểu 1: cửa sổ rộng + ban công.
+ */
+export function cartoonFacadeTexture(wall: string, style: number): THREE.CanvasTexture {
   return canvas(
     256,
     256,
     (g) => {
       g.fillStyle = wall;
       g.fillRect(0, 0, 256, 256);
-      speckle(g, 256, 256, 900, 0.035, variant + 3);
-      // gờ tầng
-      g.fillStyle = trim;
-      g.fillRect(0, 238, 256, 18);
-      g.fillStyle = "rgba(0,0,0,0.08)";
-      g.fillRect(0, 236, 256, 3);
-      // cửa sổ
-      const wx = 52,
-        wy = 52,
-        ww = 152,
-        wh = 150;
-      g.fillStyle = trim;
-      g.fillRect(wx - 10, wy - 10, ww + 20, wh + 22);
-      const grad = g.createLinearGradient(0, wy, 0, wy + wh);
-      grad.addColorStop(0, "#9FC4DA");
-      grad.addColorStop(0.55, "#6E93AE");
-      grad.addColorStop(1, "#4D6C86");
-      g.fillStyle = grad;
-      g.fillRect(wx, wy, ww, wh);
-      g.fillStyle = "rgba(255,255,255,0.28)";
-      g.beginPath();
-      g.moveTo(wx, wy + wh * 0.55);
-      g.lineTo(wx + ww * 0.45, wy);
-      g.lineTo(wx + ww * 0.62, wy);
-      g.lineTo(wx, wy + wh * 0.8);
-      g.fill();
-      g.fillStyle = trim;
-      g.fillRect(wx + ww / 2 - 5, wy, 10, wh);
-      g.fillRect(wx, wy + wh * 0.38, ww, 8);
-      // bậu cửa
-      g.fillStyle = "rgba(0,0,0,0.12)";
-      g.fillRect(wx - 12, wy + wh + 10, ww + 24, 6);
-      if (variant % 2 === 1) {
-        // lam che nắng kiểu Sài Gòn
-        g.fillStyle = "#7C9A6B";
-        for (const sx of [wx - 34, wx + ww + 10]) {
-          g.fillRect(sx, wy - 4, 24, wh + 8);
-          g.fillStyle = "rgba(0,0,0,0.18)";
-          for (let y = wy; y < wy + wh; y += 12) g.fillRect(sx + 2, y, 20, 3);
-          g.fillStyle = "#7C9A6B";
-        }
-      }
-      if (variant % 3 === 0) {
-        // lan can ban công
-        g.fillStyle = "rgba(60,60,70,0.85)";
-        g.fillRect(wx - 16, wy + wh - 30, ww + 32, 5);
-        for (let x = wx - 14; x < wx + ww + 16; x += 14) g.fillRect(x, wy + wh - 30, 3, 40);
+      speckle(g, 256, 256, 500, 0.025, style + 5);
+      // mép gian: vệt tối rất nhẹ để tường cao không phẳng lì
+      g.fillStyle = "rgba(0,0,0,0.05)";
+      g.fillRect(0, 0, 6, 256);
+      // gờ tầng (chân ô = chân tầng)
+      g.fillStyle = "#FFFDF7";
+      g.fillRect(0, 236, 256, 20);
+      g.fillStyle = "rgba(0,0,0,0.10)";
+      g.fillRect(0, 232, 256, 4);
+      if (style === 0) {
+        cartoonWindow(g, 40, 58, 64, 132, "#FFFFFF");
+        cartoonWindow(g, 152, 58, 64, 132, "#FFFFFF");
+      } else {
+        cartoonWindow(g, 46, 54, 164, 118, "#FFFFFF");
+        // ban công: sàn + lan can trắng
+        g.fillStyle = "rgba(0,0,0,0.12)";
+        g.fillRect(26, 214, 204, 8);
+        g.fillStyle = "#FFFFFF";
+        rr(g, 24, 196, 208, 18, 5);
+        for (let x = 30; x <= 222; x += 16) g.fillRect(x, 168, 6, 30);
+        rr(g, 24, 160, 208, 10, 4);
       }
     },
     [3.6, 3.4],
+  );
+}
+
+/** Tầng trệt cửa hàng (minh họa, không tên hiệu): tường kem, kính lớn, mái hiên sọc màu. 1 ô = 3,6 m × 3,6 m. */
+export function shopfrontTexture(awning: string): THREE.CanvasTexture {
+  return canvas(
+    256,
+    256,
+    (g) => {
+      g.fillStyle = "#EFE7DA";
+      g.fillRect(0, 0, 256, 256);
+      speckle(g, 256, 256, 400, 0.03, 31);
+      // chân tường
+      g.fillStyle = "#B9AF9F";
+      g.fillRect(0, 238, 256, 18);
+      // kính cửa hàng
+      g.fillStyle = "#FFFFFF";
+      rr(g, 22, 82, 212, 160, 8);
+      const grad = g.createLinearGradient(0, 92, 0, 238);
+      grad.addColorStop(0, "#A9D3E8");
+      grad.addColorStop(1, "#6B9FBE");
+      g.fillStyle = grad;
+      g.fillRect(32, 92, 192, 146);
+      g.fillStyle = "#FFFFFF";
+      g.fillRect(124, 92, 8, 146);
+      g.fillStyle = "rgba(255,255,255,0.35)";
+      g.beginPath();
+      g.moveTo(40, 238);
+      g.lineTo(96, 92);
+      g.lineTo(120, 92);
+      g.lineTo(64, 238);
+      g.fill();
+      // mái hiên sọc + diềm lượn
+      for (let x = 0; x < 256; x += 32) {
+        g.fillStyle = (x / 32) % 2 ? "#FFFFFF" : awning;
+        g.fillRect(x, 30, 32, 40);
+        g.beginPath();
+        g.arc(x + 16, 70, 16, 0, Math.PI);
+        g.fill();
+      }
+      g.fillStyle = "rgba(0,0,0,0.12)";
+      g.fillRect(0, 26, 256, 5);
+    },
+    [3.6, 3.6],
   );
 }
 

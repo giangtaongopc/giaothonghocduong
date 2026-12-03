@@ -6,12 +6,10 @@ import { bakedToy, type BakedToy } from "@/journey/chars/bake";
 import { pedLook } from "@/journey/chars/looks";
 import { toyBus, toyCar, toyScooter, withLod, type ToyVehicle } from "@/journey/chars/toyVehicles";
 import {
-  FACADE_VARIANTS,
   MAP_URL,
   VEHICLE_ROADS,
   buildingHeight,
   centroid,
-  facadeVariant,
   inView as inViewRect,
   isClosed,
   nearestSegment,
@@ -23,13 +21,20 @@ import {
   type ViewRect,
   VIEW,
 } from "../world/mapData";
-import { planCity, streetTreeSpots, type CityPlan } from "../city/worldGen";
+import { planCity, streetLampSpots, streetTreeSpots, type CityPlan } from "../city/worldGen";
 import { CityLayer } from "../city/CityLayer";
+import { WALL_PALETTE } from "../city/buildingLibrary";
 import { SLICE } from "../world/slice";
 import { carLightAt, type StreetTraffic, type StreetVehicle } from "../world/streetTraffic";
 import type { CrowdPerson } from "../world/crowdSim";
 import { pedestrianSignalAt } from "../signalSim";
-import { asphaltTexture, cityHallFacade, facadeTexture, grassTexture, plazaTexture, sidewalkTexture } from "./textures";
+import { asphaltTexture, cartoonFacadeTexture, cityHallFacade, grassTexture, plazaTexture, shopfrontTexture, sidewalkTexture } from "./textures";
+
+/** Nhà khối GĐ2.5: tầng trệt 3,6 m, tầng trên 3,4 m (khớp ô texture), gờ mái 0,6 m; màu mái hiên tầng trệt. */
+const GROUND_H = 3.6;
+const FLOOR_H = 3.4;
+const CORNICE_H = 0.6;
+const AWNINGS = ["#E8613C", "#2F8F6B", "#3E7CC9", "#E2A43A"];
 
 /* ------------------------------------------------------------------ nạp dữ liệu */
 let mapCache: Promise<NguyenHueMap> | null = null;
@@ -338,16 +343,38 @@ function buildCity(map: NguyenHueMap, opts: CityOptions = {}): City {
   const markMat = keep(new THREE.MeshStandardMaterial({ color: "#F7F7F2", roughness: 0.6 }));
   add(marks, markMat);
 
-  // nhà: tường + mái gộp theo biến thể màu; trụ sở UBND riêng (minh họa)
-  const roofMat = keep(new THREE.MeshStandardMaterial({ color: "#B7B2AA", roughness: 0.9 }));
-  const facades = Array.from({ length: FACADE_VARIANTS }, (_, v) => keep(new THREE.MeshStandardMaterial({ map: keep(facadeTexture(v)), roughness: 0.85 })));
-  const walls: THREE.BufferGeometry[][] = Array.from({ length: FACADE_VARIANTS }, () => []);
+  // nhà khối (cao > 6 tầng, mặt bằng méo, địa danh chờ GĐ4) – phong cách hoạt hình GĐ2.5:
+  // tầng trệt cửa hàng có mái hiên sọc, các tầng trên tường pastel (cùng bảng màu dãy nhà phố) + cửa sổ khung trắng,
+  // gờ mái trắng trên đỉnh, chòi thang/bồn nước trên sân thượng. Chiều cao làm tròn theo tầng để gờ mái khớp gờ tầng.
+  const roofMat = keep(new THREE.MeshStandardMaterial({ color: "#C9C3B8", roughness: 0.9 }));
+  const corniceMat = keep(new THREE.MeshStandardMaterial({ color: "#FBF7EE", roughness: 0.8 }));
+  const upperMats = new Map<string, THREE.MeshStandardMaterial>();
+  const upperMat = (ci: number, style: number) => {
+    const k = `${ci}:${style}`;
+    let m = upperMats.get(k);
+    if (!m) upperMats.set(k, (m = keep(new THREE.MeshStandardMaterial({ map: keep(cartoonFacadeTexture(WALL_PALETTE[ci], style)), roughness: 0.85 }))));
+    return m;
+  };
+  const shopMats = AWNINGS.map((c) => keep(new THREE.MeshStandardMaterial({ map: keep(shopfrontTexture(c)), roughness: 0.85 })));
+  const uppers = new Map<string, THREE.BufferGeometry[]>();
+  const shops: THREE.BufferGeometry[][] = AWNINGS.map(() => []);
+  const cornices: THREE.BufferGeometry[] = [];
   const roofs: THREE.BufferGeometry[] = [];
+  const rooftop: [number, number, number, number][] = [];
   const hallWalls: THREE.BufferGeometry[] = [];
   const hallRoofs: THREE.BufferGeometry[] = [];
   let count = 0;
   let inferred = 0;
   const footprints: P2[][] = [];
+  /** Đùn mặt bằng từ y0 lên thêm `depth` m: trả [nắp, tường] (UV tường: v = độ cao tính từ y0). */
+  const extrude = (pts: readonly P2[], y0: number, depth: number) => {
+    const g = new THREE.ExtrudeGeometry(shapeOf(pts), { depth, bevelEnabled: false });
+    g.rotateX(-Math.PI / 2);
+    g.translate(0, y0, 0);
+    const parts = splitGroups(g);
+    g.dispose();
+    return parts;
+  };
   for (const b of map.buildings) {
     if (!inView(b.pts) || b.pts.length < 4) continue;
     const area = polygonArea(b.pts);
@@ -358,23 +385,42 @@ function buildCity(map: NguyenHueMap, opts: CityOptions = {}): City {
     }
     const hall = isCityHall(b);
     const { h, inferred: inf } = hall ? { h: 15.5, inferred: true } : buildingHeight(b, map.levelHeightInferred);
-    const g = new THREE.ExtrudeGeometry(shapeOf(b.pts), { depth: h, bevelEnabled: false });
-    g.rotateX(-Math.PI / 2);
-    const [caps, sides] = splitGroups(g);
-    g.dispose();
     if (hall) {
+      const [caps, sides] = extrude(b.pts, 0, h);
       hallWalls.push(sides);
       hallRoofs.push(caps);
     } else {
-      walls[facadeVariant(b.id)].push(sides);
-      roofs.push(caps);
+      const seed = lcg(lcg(b.id * 31 + 7));
+      const upperFloors = Math.max(0, Math.round((h - GROUND_H - CORNICE_H) / FLOOR_H));
+      const top = GROUND_H + upperFloors * FLOOR_H;
+      const [gc, gs] = extrude(b.pts, 0, GROUND_H);
+      gc.dispose();
+      shops[(seed >>> 4) % AWNINGS.length].push(gs);
+      if (upperFloors > 0) {
+        const [uc, us] = extrude(b.pts, GROUND_H, upperFloors * FLOOR_H);
+        uc.dispose();
+        const k = `${seed % WALL_PALETTE.length}:${(seed >>> 9) % 2}`;
+        (uppers.get(k) ?? uppers.set(k, []).get(k)!).push(us);
+      }
+      const [cc, cs] = extrude(b.pts, top, CORNICE_H);
+      cornices.push(cs);
+      roofs.push(cc);
+      // chòi thang + bồn nước trên sân thượng nhà từ 3 tầng, mặt bằng đủ rộng
+      const c = centroid(b.pts);
+      if (upperFloors >= 2 && area > 120 && pointInPolygon(c, b.pts)) rooftop.push([c[0], top + CORNICE_H, c[1], ((seed >>> 13) % 628) / 100]);
     }
     footprints.push(b.pts);
     count++;
     if (inf) inferred++;
   }
-  walls.forEach((list, v) => add(list, facades[v], { shadow: true }));
+  for (const [k, list] of uppers) {
+    const [ci, style] = k.split(":").map(Number);
+    add(list, upperMat(ci, style), { shadow: true });
+  }
+  shops.forEach((list, i) => add(list, shopMats[i], { shadow: true }));
+  add(cornices, corniceMat, { shadow: true });
   add(roofs, roofMat, { shadow: true });
+  if (rooftop.length) group.add(buildRooftops(rooftop, keep));
   const hallMat = keep(new THREE.MeshStandardMaterial({ map: keep(cityHallFacade()), roughness: 0.75 }));
   const hallRoof = keep(new THREE.MeshStandardMaterial({ color: "#5D6B7A", roughness: 0.6 }));
   add(hallWalls, hallMat, { shadow: true });
@@ -414,8 +460,15 @@ function buildCity(map: NguyenHueMap, opts: CityOptions = {}): City {
   group.add(...buildTrees(treeSpots, keep));
 
   // đèn chiếu sáng: nút street_lamp của OSM + hàng đèn hai mép phố đi bộ (SUY ĐOÁN)
-  const lamps: P2[] = map.nodes.filter((n) => n.kind === "street_lamp" && inView(n.pts)).map((n) => n.pts[0]);
-  for (let z = 40; z < 196; z += 19) lamps.push([-12.4, z], [15.9, z]);
+  const lamps: [number, number, number][] = map.nodes
+    .filter((n) => n.kind === "street_lamp" && inView(n.pts))
+    .map((n) => [n.pts[0][0], n.pts[0][1], n.pts[0][0] < 0 ? 0 : Math.PI]);
+  for (let z = 40; z < 196; z += 19) lamps.push([-12.4, z, 0], [15.9, z, Math.PI]);
+  // GĐ2.5: cột đèn so le dọc các đường xe chạy khác (SUY ĐOÁN) – trừ hành lang Nguyễn Huệ
+  if (opts.plan) {
+    const roadsIn = map.roads.filter((r) => inView(r.pts));
+    for (const l of streetLampSpots(roadsIn, blocked)) if (!(l[0] > -36 && l[0] < 40 && l[1] > 25 && l[1] < 475) && inView([[l[0], l[1]]])) lamps.push(l);
+  }
   group.add(buildLamps(lamps, keep));
   // ghế đá dọc phố đi bộ (SUY ĐOÁN)
   const benches: [number, number, number][] = [];
@@ -500,7 +553,41 @@ function buildTrees(spots: [number, number, number][], keep: <T extends { dispos
   return out;
 }
 
-function buildLamps(spots: P2[], keep: <T extends { dispose: () => void }>(x: T) => T): THREE.Object3D {
+/** Chòi thang (hộp kem) + bồn nước inox trên sân thượng nhà khối – [x, yMái, z, rotY]. */
+function buildRooftops(spots: [number, number, number, number][], keep: <T extends { dispose: () => void }>(x: T) => T): THREE.Object3D {
+  const hut = new THREE.BoxGeometry(2.8, 2.5, 3.2);
+  hut.translate(0, 1.25, 0);
+  const hutRoof = new THREE.BoxGeometry(3.1, 0.2, 3.5);
+  hutRoof.translate(0, 2.6, 0);
+  const tank = new THREE.CylinderGeometry(0.55, 0.55, 1.5, 12);
+  tank.rotateZ(Math.PI / 2);
+  tank.translate(0.1, 3.45, 0);
+  const legs = new THREE.BoxGeometry(1.2, 0.2, 0.9);
+  legs.translate(0.1, 2.75, 0);
+  const color = (g: THREE.BufferGeometry, hex: string) => {
+    const n = g.toNonIndexed();
+    const c = new THREE.Color(hex);
+    n.setAttribute("color", new THREE.Float32BufferAttribute(Array.from({ length: n.getAttribute("position").count }, () => [c.r, c.g, c.b]).flat(), 3));
+    g.dispose();
+    return n;
+  };
+  const parts = [color(hut, "#F3EBDD"), color(hutRoof, "#8E949B"), color(tank, "#D7DEE4"), color(legs, "#6F7780")];
+  const geo = keep(mergeGeometries(parts, false)!);
+  parts.forEach((p) => p.dispose());
+  const mat = keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.1 }));
+  const inst = new THREE.InstancedMesh(geo, mat, spots.length);
+  inst.castShadow = true;
+  inst.receiveShadow = true;
+  const m4 = new THREE.Matrix4();
+  spots.forEach(([x, y, z, r], i) => {
+    m4.makeRotationY(r);
+    m4.setPosition(x, y, z);
+    inst.setMatrixAt(i, m4);
+  });
+  return inst;
+}
+
+function buildLamps(spots: [number, number, number][], keep: <T extends { dispose: () => void }>(x: T) => T): THREE.Object3D {
   const pole = new THREE.CylinderGeometry(0.06, 0.1, 5, 8);
   pole.translate(0, 2.5, 0);
   const arm = new THREE.CylinderGeometry(0.04, 0.04, 1.1, 6);
@@ -521,8 +608,8 @@ function buildLamps(spots: P2[], keep: <T extends { dispose: () => void }>(x: T)
   const inst = new THREE.InstancedMesh(geo, mat, spots.length);
   inst.castShadow = true;
   const m4 = new THREE.Matrix4();
-  spots.forEach(([x, z], i) => {
-    m4.makeRotationY(x < 0 ? 0 : Math.PI);
+  spots.forEach(([x, z, r], i) => {
+    m4.makeRotationY(r);
     m4.setPosition(x, 0, z);
     inst.setMatrixAt(i, m4);
   });

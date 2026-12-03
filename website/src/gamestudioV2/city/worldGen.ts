@@ -266,6 +266,39 @@ export function streetTreeSpots(roads: readonly MapRoad[], blocked: (p: P2) => b
   return out;
 }
 
+/**
+ * Cột đèn chiếu sáng dọc đường xe chạy (vị trí SUY ĐOÁN, OSM khu này gần như không có nút street_lamp):
+ * so le hai bên, mỗi ~32 m, sát mép đường 0,6 m, cần đèn vươn ra lòng đường. Trả [x, z, rotY]
+ * (rotY xoay cần đèn – trục +X cục bộ – về phía tim đường).
+ */
+export function streetLampSpots(roads: readonly MapRoad[], blocked: (p: P2) => boolean, step = 32): [number, number, number][] {
+  const out: [number, number, number][] = [];
+  const ends: P2[] = roads.flatMap((r) => [r.pts[0], r.pts[r.pts.length - 1]]);
+  for (const r of roads) {
+    if (!["primary", "secondary", "tertiary", "residential"].includes(r.highway ?? "")) continue;
+    const off = roadWidth(r) / 2 + 0.6;
+    let carry = step / 4;
+    let side = r.id % 2 ? 1 : -1;
+    for (let i = 1; i < r.pts.length; i++) {
+      const a = r.pts[i - 1];
+      const b = r.pts[i];
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (L < 0.01) continue;
+      const d: P2 = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+      const n: P2 = [-d[1], d[0]];
+      let t = carry;
+      for (; t < L; t += step) {
+        side = -side;
+        const p: P2 = [a[0] + d[0] * t + n[0] * off * side, a[1] + d[1] * t + n[1] * off * side];
+        if (ends.some((e) => Math.hypot(e[0] - p[0], e[1] - p[1]) < 12)) continue;
+        if (!blocked(p)) out.push([p[0], p[1], Math.atan2(side * n[1], -side * n[0])]);
+      }
+      carry = t - L;
+    }
+  }
+  return out;
+}
+
 export interface CityPlan {
   plans: BuildingPlan[];
   houses: HousePlacement[];

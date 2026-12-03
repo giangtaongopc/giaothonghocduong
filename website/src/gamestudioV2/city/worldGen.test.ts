@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { MapBuilding, MapRoad, NguyenHueMap, P2 } from "../world/mapData";
 import { CITY_BUILDINGS } from "./buildingLibrary";
-import { RoadIndex, minAreaRect, planBuilding, planCity, streetTreeSpots } from "./worldGen";
+import { RoadIndex, minAreaRect, planBuilding, planCity, streetLampSpots, streetTreeSpots } from "./worldGen";
 
 const rectPts = (x0: number, z0: number, x1: number, z1: number): P2[] => [
   [x0, z0],
@@ -72,6 +72,20 @@ describe("THÀNH PHỐ GĐ2 – bộ sinh thế giới", () => {
       expect(x).toBeLessThanOrEqual(50);
       expect(Math.abs(x)).toBeLessThan(91);
     }
+  });
+
+  it("cột đèn so le hai bên sát mép đường, cần đèn quay vào lòng đường", () => {
+    const spots = streetLampSpots([road], () => false);
+    expect(spots.length).toBeGreaterThan(3);
+    const sides = new Set<number>();
+    for (const [x, z, rotY] of spots) {
+      expect(Math.abs(Math.abs(z) - 4.1)).toBeLessThan(1e-6); // 3,5 + 0,6 m
+      expect(Math.abs(x)).toBeLessThan(89);
+      // trục +X cục bộ sau khi xoay rotY: (cos, −sin) – phải chỉ về tim đường z = 0
+      expect(Math.sign(-Math.sin(rotY))).toBe(-Math.sign(z));
+      sides.add(Math.sign(z));
+    }
+    expect(sides.size).toBe(2);
   });
 
   it("bản đồ thật Nguyễn Huệ + Trần Đại Nghĩa: đa số nhà là dãy nhà phố, tất định", () => {
