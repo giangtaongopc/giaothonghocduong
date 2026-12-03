@@ -24,6 +24,8 @@ import {
 import { planCity, streetLampSpots, streetTreeSpots, type CityPlan } from "../city/worldGen";
 import { CityLayer } from "../city/CityLayer";
 import { WALL_PALETTE } from "../city/buildingLibrary";
+import { landmarkPlacements, schoolLayout } from "../city/landmarks";
+import { buildLandmarkModel, buildSchool, makeLandmarkMaterials } from "../city/landmarkModels";
 import { SLICE } from "../world/slice";
 import { carLightAt, type StreetTraffic, type StreetVehicle } from "../world/streetTraffic";
 import type { CrowdPerson } from "../world/crowdSim";
@@ -245,6 +247,28 @@ function buildCity(map: NguyenHueMap, opts: CityOptions = {}): City {
   const group = new THREE.Group();
   const disposables: { dispose: () => void }[] = [];
   const keep = <T extends { dispose: () => void }>(x: T) => (disposables.push(x), x);
+
+  // GĐ4: toà biểu tượng + khuôn viên trường TĐN dựng riêng (mô hình hoạt hình đặt theo mặt bằng thật) – thay khối ép
+  const lmMats = keep(makeLandmarkMaterials());
+  for (const l of landmarkPlacements(map.buildings)) {
+    if (!inView([[l.x, l.z]])) continue;
+    l.buildingIds.forEach((id) => skip.add(id));
+    const m = buildLandmarkModel(l.spec.key, l.w, l.d, l.height, lmMats);
+    m.position.set(l.x, 0, l.z);
+    m.rotation.y = l.rotY;
+    m.userData.landmark = l.spec.key;
+    m.traverse((o) => o instanceof THREE.Mesh && keep(o.geometry));
+    group.add(m);
+  }
+  const school = schoolLayout(map);
+  if (school && inView(school.area)) {
+    school.buildings.forEach((b) => skip.add(b.id));
+    const sc = buildSchool(school, lmMats);
+    keep(sc);
+    sc.group.traverse((o) => o instanceof THREE.Mesh && o.geometry.type === "BufferGeometry" && keep(o.geometry));
+    sc.group.userData.landmark = "school";
+    group.add(sc.group);
+  }
   const add = (geoms: THREE.BufferGeometry[], material: THREE.Material, opts: { shadow?: boolean; receive?: boolean } = {}) => {
     const list = geoms.filter((g) => g.getAttribute("position")?.count);
     if (!list.length) return;
@@ -948,7 +972,12 @@ export function SkyDome() {
 /** Kế hoạch thành phố GĐ2 cho một vùng (tất định; tính một lần mỗi bản đồ). */
 export function useCityPlan(map: NguyenHueMap | null, view: ViewRect): CityPlan | null {
   return useMemo(
-    () => (map ? planCity(map.buildings, map.roads, map.levelHeightInferred, (b) => inViewRect(b.pts, view)) : null),
+    () => {
+      if (!map) return null;
+      // nhà trong khuôn viên trường TĐN dựng riêng (GĐ4) – không thay bằng nhà phố
+      const school = new Set(schoolLayout(map)?.buildings.map((x) => x.id) ?? []);
+      return planCity(map.buildings, map.roads, map.levelHeightInferred, (b) => inViewRect(b.pts, view), school);
+    },
     [map, view], // view: hằng VIEW hoặc giá trị đã ghi nhớ ở nơi gọi
   );
 }

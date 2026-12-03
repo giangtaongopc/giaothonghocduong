@@ -23,6 +23,8 @@ import { createStreetTraffic, crosswalkThreat, stepStreetTraffic, streetSafety, 
 import { createCrowd, stepCrowd, type CrowdPerson } from "./world/crowdSim";
 import { CityShowroom } from "./city/CityShowroom";
 import { CityPreview } from "./city/CityPreview";
+import { LandmarkShowroom } from "./city/LandmarkShowroom";
+import { LANDMARKS, type LandmarkKey } from "./city/landmarks";
 
 type Screen = "lobby" | "prepare" | "play" | "crossing" | "crossing_go" | "complete";
 
@@ -437,6 +439,45 @@ const TITLES: Record<Screen, string> = {
   complete: "Hoàn thành",
 };
 
+/** Trang xem toà biểu tượng GĐ4 (?xem=diadanh): nút chọn từng toà, camera bay tới. */
+function LandmarkPage() {
+  const [focus, setFocus] = useState<LandmarkKey | null>(() => {
+    const k = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("muc") : null;
+    return LANDMARKS.some((l) => l.key === k) ? (k as LandmarkKey) : null;
+  });
+  return (
+    <main className="relative min-h-[calc(100dvh-4rem)] overflow-hidden bg-[#cfe6f3]">
+      <SafeCanvas className="absolute inset-0" fallback={<Fallback />} label="Xem toà nhà biểu tượng GameStudio V2" fov={45}>
+        <LandmarkShowroom focus={focus} />
+      </SafeCanvas>
+      <div className="absolute left-4 top-4 flex max-w-[92vw] flex-col gap-2">
+        <p className="pointer-events-none rounded-2xl bg-white/85 px-4 py-2 text-sm font-bold text-slate-800 shadow">
+          Toà nhà biểu tượng GĐ4 · mô hình hoạt hình MINH HỌA, giữ nét nhận diện, đúng tỉ lệ chiều cao · kéo để xoay, cuộn để phóng
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setFocus(null)}
+            className={`rounded-full px-3 py-1.5 text-sm font-bold shadow ${focus === null ? "bg-slate-900 text-white" : "bg-white/90 text-slate-800"}`}
+          >
+            Tất cả
+          </button>
+          {LANDMARKS.map((l) => (
+            <button
+              key={l.key}
+              type="button"
+              onClick={() => setFocus(l.key)}
+              className={`rounded-full px-3 py-1.5 text-sm font-bold shadow ${focus === l.key ? "bg-slate-900 text-white" : "bg-white/90 text-slate-800"}`}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </main>
+  );
+}
+
 export default function GameStudioV2() {
   const [view] = useState(() => (typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("xem") : null));
   if (view === "thanhpho") {
@@ -446,12 +487,13 @@ export default function GameStudioV2() {
           <CityPreview />
         </SafeCanvas>
         <p className="pointer-events-none absolute left-4 top-4 max-w-[90vw] rounded-2xl bg-white/85 px-4 py-2 text-sm font-bold text-slate-800 shadow">
-          Thành phố GĐ2 · mạng đường + mặt bằng nhà thật (© OpenStreetMap contributors, ODbL; Overture) · nhà vẽ bằng thư viện hoạt hình (Quaternius CC0) · nhà
-          cao/méo là khối minh họa · kéo để xoay, cuộn để phóng
+          Thành phố GĐ4 · mạng đường + mặt bằng nhà thật (© OpenStreetMap contributors, ODbL; Overture) · nhà vẽ bằng thư viện hoạt hình (Quaternius CC0) · nhà
+          cao/méo là khối minh họa · toà biểu tượng + trường TĐN là mô hình minh họa · kéo để xoay, cuộn để phóng
         </p>
       </main>
     );
   }
+  if (view === "diadanh") return <LandmarkPage />;
   if (view === "nha") {
     return (
       <main className="relative min-h-[calc(100dvh-4rem)] overflow-hidden bg-[#cfe6f3]">

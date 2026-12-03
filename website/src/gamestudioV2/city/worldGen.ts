@@ -153,7 +153,8 @@ export const MAX_LIBRARY_FLOORS = 6;
 /** Bề ngang một căn nhà phố mục tiêu (m) – nhà ống Sài Gòn thường 4–6 m. */
 export const ROW_UNIT = 5.2;
 /** Toà/địa danh dựng riêng ở GĐ4 – không thay bằng mẫu nhà phố. */
-export const LANDMARK_RE = /Ủy ban nhân dân Thành phố|Nhà hát Thành phố|Bưu điện Trung tâm|Nhà thờ Đức Bà|Bitexco|Landmark|Vinhomes|Bảo tàng Thành phố/;
+export const LANDMARK_RE =
+  /Ủy ban nhân dân Thành phố|Nhà hát Thành phố|Bưu điện Trung tâm|Nhà thờ Đức Bà|Bitexco Financial|Landmark 81|Vinhomes|Bảo tàng Thành phố/;
 
 function lcg(s: number): number {
   return (Math.imul(s >>> 0, 1664525) + 1013904223) >>> 0;
@@ -314,13 +315,18 @@ export function planCity(
   roads: readonly MapRoad[],
   levelH: number,
   filter: (b: MapBuilding) => boolean = () => true,
+  /** mặt bằng dựng riêng (GĐ4: nhà trong khuôn viên trường TĐN) – không thay bằng nhà phố/khối */
+  specialIds: ReadonlySet<number> = new Set(),
 ): CityPlan {
   const idx = new RoadIndex(roads.filter((r) => VEHICLE_ROADS.has(r.highway ?? "") || r.highway === "pedestrian" || r.highway === "footway"));
   const plans: BuildingPlan[] = [];
   for (const b of buildings) {
     if (b.pts.length < 4 || !filter(b)) continue;
     if (polygonArea(b.pts) < 12) continue;
-    plans.push(planBuilding(b, idx, levelH));
+    if (specialIds.has(b.id)) {
+      const { h, inferred } = buildingHeight(b, levelH);
+      plans.push({ id: b.id, role: "landmark", floors: Math.max(1, Math.round((h - 1.2) / levelH)), floorsInferred: inferred, houses: [], backs: [] });
+    } else plans.push(planBuilding(b, idx, levelH));
   }
   const houses = plans.flatMap((p) => p.houses);
   const backs = plans.flatMap((p) => p.backs);
