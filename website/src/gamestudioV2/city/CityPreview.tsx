@@ -109,7 +109,7 @@ export function CityPreview() {
       const r = Math.max(lm.w, lm.d, lm.height * 0.8) * 1.5;
       const fx = Math.sin(lm.rotY);
       const fz = Math.cos(lm.rotY);
-      camera.position.set(lm.x + fx * r + fz * r * 0.45, Math.min(lm.height * 0.45, 160) + r * 0.3, lm.z + fz * r - fx * r * 0.45);
+      camera.position.set(lm.x + fx * r + fz * r * 0.45, Math.max(lm.height * 0.6, 40) + r * 0.5, lm.z + fz * r - fx * r * 0.45);
     } else if (xy) camera.position.set(xy[0] - 45, 40, xy[1] - 60);
     else if (atSchool) camera.position.set(150, 75, 450);
     else camera.position.set(-150, 230, 120);

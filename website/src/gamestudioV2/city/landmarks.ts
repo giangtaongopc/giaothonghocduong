@@ -7,7 +7,7 @@
  * hệ toạ độ bản đồ (+Z về phía UBND, Nguyễn Huệ chạy dọc Z): Nhà hát nhìn xuống Lê Lợi (−X), Bưu điện và Nhà thờ quay ra
  * Công xã Paris / Đồng Khởi (−X / −Z), Bảo tàng nhìn ra Lý Tự Trọng (+Z), sân đỗ trực thăng Bitexco hướng ra sông (−Z).
  */
-import { buildingHeight, type MapBuilding, type MapRoad, type NguyenHueMap, type P2 } from "../world/mapData";
+import { buildingHeight, polygonArea, type MapBuilding, type MapRoad, type NguyenHueMap, type P2 } from "../world/mapData";
 import { RoadIndex, minAreaRect, type OrientedRect } from "./worldGen";
 
 export type LandmarkKey = "opera" | "postoffice" | "cathedral" | "bitexco" | "museum" | "landmark81";
@@ -118,7 +118,18 @@ export function landmarkPlacements(buildings: readonly MapBuilding[]): LandmarkP
     const { b, r } = rects[0];
     // cùng tên + mọi mặt bằng (thường là phần nhà Overture không tên) có tâm nằm trong mặt bằng chính
     const ids = new Set(list.map((x) => x.id));
-    for (const o of buildings) if (o.pts.length >= 3 && pointInPolygon(centroidOf(o.pts), b.pts)) ids.add(o.id);
+    // + phần nhỏ sát mép (sảnh, mái hiên < 1/4 diện tích) có tâm trong hình chữ nhật bao nới 3 m – mô hình nhô ra che chúng
+    const big = 4 * r.hu * r.hv;
+    for (const o of buildings) {
+      if (o.pts.length < 3) continue;
+      const c = centroidOf(o.pts);
+      if (pointInPolygon(c, b.pts)) ids.add(o.id);
+      else if (polygonArea(o.pts) < big / 4) {
+        const dx = c[0] - r.center[0];
+        const dz = c[1] - r.center[1];
+        if (Math.abs(dx * r.u[0] + dz * r.u[1]) <= r.hu + 3 && Math.abs(dx * r.v[0] + dz * r.v[1]) <= r.hv + 3) ids.add(o.id);
+      }
+    }
     out.push({ ...frameFromRect(r, spec.frontHint), spec, buildingId: b.id, buildingIds: [...ids], height: spec.height });
   }
   return out;

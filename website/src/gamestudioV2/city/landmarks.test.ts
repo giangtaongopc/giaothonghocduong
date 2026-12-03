@@ -45,6 +45,7 @@ describe("THÀNH PHỐ GĐ4 – toà biểu tượng + trường TĐN", () => {
       const b = map.buildings.find((x) => x.id === p.buildingId)!;
       expect(pointInPolygon([p.x, p.z], b.pts)).toBe(true);
     }
+    expect(by.postoffice.buildingIds).toContain(1221511607); // sảnh nhỏ sát mặt tiền Bưu điện (tâm nằm ngoài mặt bằng chính)
     // Landmark 81 chưa có trong vùng bản đồ (Bình Thạnh) – chỉ có ở trang xem
     expect(LANDMARKS.find((l) => l.key === "landmark81")?.nameRe).toBeNull();
   });
