@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { CHARACTER_ASSETS, CHARACTER_CLIPS, CLIP_SOURCES, ONCE_CLIPS } from "./registry";
+import { CHARACTER_ASSETS, CHARACTER_CLIPS, CLIP_SOURCES, ONCE_CLIPS, VEHICLE_ASSETS } from "./registry";
 
 /** Đọc khối JSON của tệp GLB (không cần Three). */
 function glbJson(url: string): { animations?: { name: string }[]; nodes?: { name?: string }[]; skins?: unknown[] } {
@@ -26,4 +26,13 @@ describe("GLB nhân vật khớp sổ asset (Central Asset Library)", () => {
     expect(all.sort()).toEqual([...CHARACTER_CLIPS].sort());
     for (const c of ONCE_CLIPS) expect(CHARACTER_CLIPS).toContain(c);
   });
+});
+
+describe("GLB xe khớp sổ asset", () => {
+  for (const v of Object.values(VEHICLE_ASSETS)) {
+    it(`${v.id}: có đủ node điều khiển khai báo`, () => {
+      const j = glbJson(v.url);
+      for (const n of v.nodes) expect(j.nodes?.some((x) => x.name === n)).toBe(true);
+    });
+  }
 });

@@ -55,9 +55,15 @@ describe("kích thước xe khớp giữa Blender (bike_spec.py) và game", () =
     expect(z).toBeLessThan(0);
   });
 
-  it("sổ asset: hai xe đủ node điều khiển, nhân vật có clip xe", () => {
-    for (const v of Object.values(VEHICLE_ASSETS))
-      for (const n of ["wheel_front", "wheel_rear", "steer", "crank", "pedal_L", "pedal_R", "kickstand", "light_brake"]) expect(v.nodes).toContain(n);
+  it("sổ asset: các xe đủ node điều khiển (xe đạp có đùi đĩa/bàn đạp, xe gắn máy có 4 xi nhan), nhân vật có clip xe", () => {
+    for (const v of Object.values(VEHICLE_ASSETS)) {
+      for (const n of ["wheel_front", "wheel_rear", "steer", "kickstand", "light_brake"]) expect(v.nodes).toContain(n);
+      const extra =
+        v.kind === "moto"
+          ? ["light_head", "light_turn_L_front", "light_turn_R_front", "light_turn_L_rear", "light_turn_R_rear"]
+          : ["crank", "pedal_L", "pedal_R"];
+      for (const n of extra) expect(v.nodes).toContain(n);
+    }
     for (const c of Object.values(CHARACTER_ASSETS)) for (const n of ["BikePedal", "BikeSit", "BikeFootDown", "BikeWalkPush"]) expect(c.clips).toContain(n);
   });
 });

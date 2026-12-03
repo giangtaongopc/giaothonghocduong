@@ -135,7 +135,7 @@ export type CharacterModel = keyof typeof CHARACTER_ASSETS;
 export interface VehicleAsset {
   id: string;
   name: string;
-  kind: "bicycle" | "ebike";
+  kind: "bicycle" | "ebike" | "moto";
   version: string;
   url: string;
   source: string;
@@ -147,6 +147,20 @@ export interface VehicleAsset {
 }
 
 const VEH_NODES = ["frame", "wheel_front", "wheel_rear", "steer", "crank", "pedal_L", "pedal_R", "kickstand", "light_head", "light_brake"] as const;
+/** Xe gắn máy: không có đùi đĩa / bàn đạp; thêm 4 xi nhan (trước – con của cụm lái, sau – gắn thân). */
+const MOTO_NODES = [
+  "frame",
+  "wheel_front",
+  "wheel_rear",
+  "steer",
+  "kickstand",
+  "light_head",
+  "light_brake",
+  "light_turn_L_front",
+  "light_turn_R_front",
+  "light_turn_L_rear",
+  "light_turn_R_rear",
+] as const;
 const VEH_SOURCE = "website/art-src/vehicles/build_vehicles.py (Blender 4.5.17 LTS) + bike_spec.py";
 
 export const VEHICLE_ASSETS = {
@@ -171,6 +185,18 @@ export const VEHICLE_ASSETS = {
     source: VEH_SOURCE,
     tris: 6116,
     nodes: VEH_NODES,
+    license: LICENSE,
+    status: "CANDIDATE",
+  },
+  moto: {
+    id: "VEH-MOTO-001",
+    name: "Xe gắn máy tay ga 50 cm³ – sàn để chân, gương hai bên, đèn pha, đèn phanh, 4 xi nhan, chân chống nghiêng",
+    kind: "moto",
+    version: "0.1.0",
+    url: "/gs2/assets/VEH-MOTO-001.glb",
+    source: VEH_SOURCE,
+    tris: 5992,
+    nodes: MOTO_NODES,
     license: LICENSE,
     status: "CANDIDATE",
   },

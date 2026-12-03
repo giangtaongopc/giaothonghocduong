@@ -279,7 +279,10 @@ const LOOK_BOTH_WAYS: readonly CharacterClip[] = ["LookLeft", "LookRight", "Look
 /** Dắt xe trong phố đi bộ: tốc độ đi bộ chậm (m/s, nhịp gameplay – không phải số đo). */
 const PUSH_SPEED = 1.4;
 /** Đạp xe chậm trong phố đi bộ (m/s, nhịp gameplay – không phải giới hạn tốc độ theo luật). */
-const RIDE_SPEED: Record<"bike" | "ebike", number> = { bike: 3.2, ebike: 3.8 };
+const RIDE_SPEED: Record<"bike" | "ebike" | "moto", number> = { bike: 3.2, ebike: 3.8, moto: 0 };
+/** Phương tiện được lên xe chạy trong phố đi bộ của nhiệm vụ. Xe gắn máy: tắt máy, dắt xe (không chạy xe máy giữa người đi bộ). */
+const RIDEABLE = (o: StartOptionId) => o === "bike" || o === "ebike";
+const vehicleOf = (o: StartOptionId): VehicleModel => (o === "ebike" ? "ebike" : o === "moto" ? "moto" : "bike");
 const CHAR_SCALE = 1.3;
 type BikeMode = "parked" | "push" | "ride";
 
@@ -325,7 +328,7 @@ function RiderVehicle({
     d.kickstandDown = mode === "parked";
     d.lean = mode === "ride" && !moving ? (BIKE_SPEC.footdownLeanDeg * Math.PI) / 180 : mode === "parked" ? 0.08 : 0;
     d.braking = mode === "parked" || !moving || slowing;
-    d.headlight = model === "ebike";
+    d.headlight = model !== "bike";
     const turn = mode === "ride" && input ? Math.max(-1, Math.min(1, input.current.turn)) : 0;
     d.steer += (turn * 0.3 - d.steer) * 0.15;
   });
@@ -361,19 +364,28 @@ function ShowroomRider({ x, heading, model, vehicle, speed }: { x: number; headi
   const phase = useRef(0);
   useFrame((_, dt) => {
     const d = drive.current;
-    advanceBike(d.state, speed * Math.min(dt, 0.1), CHAR_SCALE, true);
+    advanceBike(d.state, speed * Math.min(dt, 0.1), CHAR_SCALE, vehicle === "bike");
     phase.current = d.state.crank;
     d.kickstandDown = false;
     d.braking = false;
-    d.headlight = vehicle === "ebike";
+    d.headlight = vehicle !== "bike";
     d.steer = Math.sin(performance.now() / 900) * 0.12;
+    // xe gắn máy: xi nhan đổi trái / phải mỗi 3 s để xem đèn nhấp nháy
+    d.turn = vehicle === "moto" ? (Math.floor(performance.now() / 3000) % 2 ? "right" : "left") : null;
   });
   return (
     <>
       <group position={[x, 0, 0]} rotation-y={heading} scale={CHAR_SCALE}>
         <BikeModel model={vehicle} drive={drive} />
       </group>
-      <StudentCharacter model={model} pose={pose} helmet strapped clip="BikePedal" phase={phase} />
+      <StudentCharacter
+        model={model}
+        pose={pose}
+        helmet
+        strapped
+        clip={vehicle === "bike" ? "BikePedal" : "BikeSit"}
+        phase={vehicle === "bike" ? phase : null}
+      />
     </>
   );
 }
@@ -383,7 +395,7 @@ function Showroom() {
   const center = useRef({ x: 0, z: 0, heading: 0, speed: 0 } as V2Actor);
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime() * 0.25;
-    camera.position.set(Math.sin(t) * 4.6, 1.9, Math.cos(t) * 4.6);
+    camera.position.set(Math.sin(t) * 5.6, 2.1, Math.cos(t) * 5.6);
     camera.lookAt(0, 0.85, 0);
   });
   return (
@@ -396,8 +408,9 @@ function Showroom() {
         <meshStandardMaterial color="#E6E1D7" roughness={0.9} />
       </mesh>
       <Suspense fallback={null}>
-        <ShowroomRider x={-1} heading={0.5} model="male" vehicle="bike" speed={2.6} />
-        <ShowroomRider x={1} heading={-0.5} model="female" vehicle="ebike" speed={3.1} />
+        <ShowroomRider x={-1.7} heading={0.5} model="male" vehicle="bike" speed={2.6} />
+        <ShowroomRider x={0} heading={0} model="female" vehicle="ebike" speed={3.1} />
+        <ShowroomRider x={1.7} heading={-0.5} model="male" vehicle="moto" speed={3.6} />
       </Suspense>
     </>
   );
@@ -462,7 +475,7 @@ function GameWorld(props: {
         {option !== "walk" && (
           <RiderVehicle
             actor={actor}
-            model={option === "ebike" ? "ebike" : "bike"}
+            model={vehicleOf(option)}
             mode={screen === "lobby" ? "parked" : screen === "prepare" || screen === "complete" || riding ? "ride" : "push"}
             input={props.input}
             crank={crank}
@@ -581,11 +594,11 @@ export default function GameStudioV2() {
   if (view === "xe") {
     return (
       <main className="relative min-h-[calc(100dvh-4rem)] overflow-hidden bg-[#cfe6f3]">
-        <SafeCanvas className="absolute inset-0" fallback={<Fallback />} label="Xem mẫu xe đạp và xe đạp điện GameStudio V2" fov={40}>
+        <SafeCanvas className="absolute inset-0" fallback={<Fallback />} label="Xem mẫu xe đạp, xe đạp điện và xe gắn máy GameStudio V2" fov={40}>
           <Showroom />
         </SafeCanvas>
         <p className="pointer-events-none absolute left-4 top-4 rounded-2xl bg-white/85 px-4 py-2 text-sm font-bold text-slate-800 shadow">
-          Xem mẫu V8.8 · VEH-BICYCLE-001 + VEH-EBIKE-001 · clip BikePedal khớp đùi đĩa · bản chờ duyệt
+          Xem mẫu V8.8 · VEH-BICYCLE-001 + VEH-EBIKE-001 + VEH-MOTO-001 (xe gắn máy 50 cm³, xi nhan nhấp nháy) · bản chờ duyệt
         </p>
       </main>
     );
@@ -677,7 +690,7 @@ function GameStudioPlay() {
   }, [riding]);
   // E: lên / xuống xe khi đang chơi bằng xe đạp hoặc xe đạp điện
   useEffect(() => {
-    if (screen !== "play" || prep.option === "walk") return;
+    if (screen !== "play" || !RIDEABLE(prep.option)) return;
     const key = (e: KeyboardEvent) => {
       if (e.code === "KeyE" && !e.repeat) setRiding((r) => !r);
     };
@@ -728,6 +741,7 @@ function GameStudioPlay() {
       section[data-gsv2] > div label { min-height: 2.25rem; }
       section[data-gsv2] [data-vehicle-checks] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       section[data-gsv2][data-screen="prepare"] [data-gsv2-top] > header { display: none; }
+      section[data-gsv2] [data-gsv2-prepare] { max-height: calc(100dvh - 5.2rem); }
     }`}</style>
       <SafeCanvas className="absolute inset-0" fallback={<Fallback />} label="Phố đi bộ Nguyễn Huệ – sảnh Game 3D" fov={48}>
         <GameWorld
@@ -831,7 +845,7 @@ function GameStudioPlay() {
             ))}
           </div>
         ) : screen === "prepare" ? (
-          <div className="pointer-events-auto grid gap-3 rounded-3xl bg-slate-950/85 p-4 text-white shadow-2xl backdrop-blur sm:max-w-[38rem]">
+          <div data-gsv2-prepare className="pointer-events-auto grid max-h-[calc(100dvh-10rem)] gap-3 overflow-y-auto overscroll-contain rounded-3xl bg-slate-950/85 p-4 text-white shadow-2xl backdrop-blur sm:max-w-[38rem]">
             <div className="grid gap-2 sm:grid-cols-3">
               {AVATARS.map((x) => (
                 <button
@@ -843,7 +857,7 @@ function GameStudioPlay() {
                 </button>
               ))}
             </div>
-            <div className="grid gap-2 sm:grid-cols-3">
+            <div className="grid gap-2 sm:grid-cols-2">
               {START_OPTIONS.map((x) => (
                 <button
                   onClick={() => setPrep((p) => ({ ...p, option: x.id }))}
@@ -904,8 +918,30 @@ function GameStudioPlay() {
                     type="checkbox"
                     className="h-5 w-5"
                   />
-                  {prep.option === "bike" ? "Đã kiểm tra chuông" : "Đã kiểm tra đèn"}
+                  {prep.option === "bike" ? "Đã kiểm tra chuông" : prep.option === "moto" ? "Đã kiểm tra đèn, xi nhan" : "Đã kiểm tra đèn"}
                 </label>
+                {prep.option === "moto" && (
+                  <>
+                    <label className="flex min-h-12 items-center gap-3 rounded-2xl bg-white/12 px-4 font-bold">
+                      <input
+                        checked={!!prep.mirrorsChecked}
+                        onChange={(e) => setPrep((p) => ({ ...p, mirrorsChecked: e.target.checked }))}
+                        type="checkbox"
+                        className="h-5 w-5"
+                      />
+                      Đã chỉnh gương chiếu hậu
+                    </label>
+                    <label className="flex min-h-12 items-center gap-3 rounded-2xl bg-white/12 px-4 font-bold">
+                      <input
+                        checked={!!prep.ageConfirmed}
+                        onChange={(e) => setPrep((p) => ({ ...p, ageConfirmed: e.target.checked }))}
+                        type="checkbox"
+                        className="h-5 w-5"
+                      />
+                      Em đã đủ 16 tuổi
+                    </label>
+                  </>
+                )}
               </div>
             )}
             {notice && (
@@ -975,7 +1011,15 @@ function GameStudioPlay() {
             </b>
           </div>
         )}
-        {screen === "play" && prep.option !== "walk" && (
+        {screen === "play" && prep.option === "moto" && (
+          <p
+            data-gsv2-pushnote
+            className={`pointer-events-none absolute max-w-[16rem] rounded-2xl bg-amber-300 px-4 py-2 text-sm font-black text-slate-950 shadow-2xl ${touch ? "right-3 top-3" : "bottom-6 right-6"}`}
+          >
+            Phố đi bộ: tắt máy, dắt xe – không chạy xe máy giữa người đi bộ
+          </p>
+        )}
+        {screen === "play" && RIDEABLE(prep.option) && (
           <button
             data-gsv2-mount
             onClick={() => setRiding((r) => !r)}

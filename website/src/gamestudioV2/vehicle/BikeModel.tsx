@@ -15,6 +15,8 @@ export interface BikeDrive {
   /** Nghiêng sang trái (rad) – khi chống chân. */
   lean: number;
   headlight: boolean;
+  /** Xi nhan đang bật (xe gắn máy): nhấp nháy ~1,5 Hz. */
+  turn?: "left" | "right" | null;
 }
 
 export function createBikeDrive(state: BikeState): BikeDrive {
@@ -48,12 +50,24 @@ export function BikeModel({
     const get = (n: string) => root.getObjectByName(n) ?? null;
     const lamps: THREE.MeshStandardMaterial[] = [];
     const brakes: THREE.MeshStandardMaterial[] = [];
+    const turnL: THREE.MeshStandardMaterial[] = [];
+    const turnR: THREE.MeshStandardMaterial[] = [];
     root.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
       m.castShadow = true;
       // vật liệu đèn: tách riêng cho từng xe để bật/tắt không ảnh hưởng xe khác
       const mat = m.material as THREE.MeshStandardMaterial;
+      if (mat?.name === "turn_lamp") {
+        const own = mat.clone();
+        own.emissive = new THREE.Color("#FF9A10");
+        m.material = own;
+        // tên node: light_turn_L_front / light_turn_R_rear… (mesh có thể là con của node cùng tên)
+        let n: THREE.Object3D | null = m;
+        while (n && !/^light_turn_[LR]/.test(n.name)) n = n.parent;
+        (n?.name.startsWith("light_turn_L") ? turnL : turnR).push(own);
+        return;
+      }
       if (mat?.name === "lamp_glass" || mat?.name === "brake_lamp") {
         const own = mat.clone();
         own.emissive = new THREE.Color(mat.name === "lamp_glass" ? "#FFF1C2" : "#FF2A20");
@@ -72,12 +86,16 @@ export function BikeModel({
       kick: get("kickstand"),
       lamps,
       brakes,
+      turnL,
+      turnR,
     };
   }, [gltf.scene]);
   useEffect(
     () => () => {
       parts.lamps.forEach((m) => m.dispose());
       parts.brakes.forEach((m) => m.dispose());
+      parts.turnL.forEach((m) => m.dispose());
+      parts.turnR.forEach((m) => m.dispose());
     },
     [parts],
   );
@@ -93,6 +111,9 @@ export function BikeModel({
     if (parts.kick) parts.kick.quaternion.copy(d.kickstandDown ? KICK_DOWN : KICK_UP);
     parts.lamps.forEach((m) => (m.emissiveIntensity = d.headlight ? 1.4 : 0));
     parts.brakes.forEach((m) => (m.emissiveIntensity = d.braking ? 2.2 : 0.25));
+    const blink = Math.floor(performance.now() / 333) % 2 === 0;
+    parts.turnL.forEach((m) => (m.emissiveIntensity = d.turn === "left" && blink ? 2.4 : 0.05));
+    parts.turnR.forEach((m) => (m.emissiveIntensity = d.turn === "right" && blink ? 2.4 : 0.05));
     parts.root.rotation.z = -d.lean;
   });
   return (

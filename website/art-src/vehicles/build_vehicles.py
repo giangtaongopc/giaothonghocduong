@@ -1,4 +1,4 @@
-# GameStudio V2 – V8.8 ART-03: dựng VEH-BICYCLE-001 (xe đạp) và VEH-EBIKE-001 (xe đạp điện) bằng Blender Python.
+# GameStudio V2 – V8.8 ART-03: dựng VEH-BICYCLE-001 (xe đạp), VEH-EBIKE-001 (xe đạp điện), VEH-MOTO-001 (xe gắn máy tay ga 50 cm³) bằng Blender Python.
 #
 # Chạy:  blender -b --factory-startup --python website/art-src/vehicles/build_vehicles.py -- <thư-mục-GLB> [--preview <thư-mục-ảnh>]
 #
@@ -20,6 +20,8 @@ import build_students as S  # noqa: E402
 ARGV = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT_DIR = ARGV[0] if ARGV else os.path.join(HERE, "out")
 PREVIEW_DIR = ARGV[ARGV.index("--preview") + 1] if "--preview" in ARGV else None
+# --only moto,ebike: chỉ dựng các xe này (giữ nguyên GLB xe khác)
+ONLY = set(ARGV[ARGV.index("--only") + 1].split(",")) if "--only" in ARGV else None
 
 V = Vector
 
@@ -231,6 +233,136 @@ def build(kind):
     return root, meshes, tris
 
 
+# =============================================================================================== xe gắn máy (ART-03 phần 2)
+def moto_wheel(name, center, M, disc=False):
+    """Bánh xe tay ga: lốp béo + vành đúc (đĩa đặc) + đùm; bánh trước có đĩa phanh bên trái."""
+    c = V(center)
+    tr = 0.048
+    rr = B.WHEEL_R - tr * 1.9
+    parts = [
+        S.tube(name + "_tire", [(p, tr, tr * 0.95) for p in ring_yz(c, B.WHEEL_R - tr, 28)], M["tire"], seg=10, closed=True, ref=V((1, 0, 0))),
+        S.tube(name + "_rim", [(c + V((-0.034, 0, 0)), rr, rr), (c + V((0.034, 0, 0)), rr, rr)], M["rim"], seg=26),
+        S.tube(name + "_hub", [(c + V((-0.05, 0, 0)), 0.03, 0.03), (c + V((0.05, 0, 0)), 0.03, 0.03)], M["dark"], seg=12),
+    ]
+    for k in range(5):  # 5 nan đúc sơn tối trên mặt vành
+        a = 2 * math.pi * k / 5
+        for sx in (1, -1):
+            p0 = c + V((0.035 * sx, math.cos(a) * 0.032, math.sin(a) * 0.032))
+            p1 = c + V((0.035 * sx, math.cos(a) * (rr - 0.012), math.sin(a) * (rr - 0.012)))
+            parts.append(S.tube(f"{name}_sp{k}{sx}", [(p0, 0.009, 0.009), (p1, 0.006, 0.006)], M["dark"], seg=5))
+    if disc:
+        parts.append(S.tube(name + "_disc", [(c + V((0.052, 0, 0)), 0.085, 0.085), (c + V((0.058, 0, 0)), 0.085, 0.085)], M["metal"], seg=22))
+    return S.join_objects(parts, name)
+
+
+def build_moto():
+    """VEH-MOTO-001: xe gắn máy tay ga 50 cm³ (hoạt hình). Dùng CHUNG điểm yên / tay nắm / sàn để chân / chân chống với xe đạp điện
+    (bike_spec.py) nên clip BikeSit / BikeFootDown / BikeWalkPush khớp. Có gương hai bên, đèn pha, đèn phanh, 4 xi nhan (node riêng)."""
+    S.MATS.clear()
+    M = {
+        "body": S.mat("moto_paint", "#E2483D", 0.3, coat=0.7),
+        "acc": S.mat("accent_paint", "#FFF3DE", 0.4, coat=0.3),
+        "tire": S.mat("tire", "#24262B", 0.85),
+        "rim": S.mat("rim", "#B9C0C9", 0.28),
+        "metal": S.mat("metal", "#AEB4BD", 0.3),
+        "dark": S.mat("dark_plastic", "#2E333C", 0.55),
+        "grip": S.mat("grip", "#33363D", 0.75),
+        "seat": S.mat("saddle", "#2B2B31", 0.65),
+        "lamp": S.mat("lamp_glass", "#FFF6D8", 0.15, emit=0.0),
+        "brake_lamp": S.mat("brake_lamp", "#E8322F", 0.2, emit=0.0),
+        "turn": S.mat("turn_lamp", "#FFA51F", 0.2, emit=0.0),
+        "mirror": S.mat("mirror_glass", "#D8E6F0", 0.05),
+        "screen": S.mat("display", "#1D2A36", 0.2, emit=0.2),
+        "plate": S.mat("plate", "#F4F4F0", 0.5),
+        "refl_r": S.mat("reflector_red", "#E33B3B", 0.3, emit=0.3),
+    }
+    t = lambda name, pts, r, mat="body", seg=10, **kw: S.tube(name, [(V(p), r, r) for p in pts], M[mat], seg=seg, **kw)
+    RA, FA, HT, HB = V(B.REAR_AXLE), V(B.FRONT_AXLE), V(B.HEAD_TOP), V(B.HEAD_BOTTOM)
+
+    # ---------------- thân tĩnh: yếm trước, sàn để chân, thân sau ôm máy, yên dài, đuôi đèn
+    F = [
+        S.blob("leg_shield", (0, -0.25, 0.4), (0.15, 0.05, 0.17), M["body"], n=2.6, cuts=4, rot=Euler((0.3, 0, 0))),
+        S.blob("leg_shield_in", (0, -0.2, 0.38), (0.12, 0.02, 0.13), M["acc"], n=2.6, cuts=3, rot=Euler((0.3, 0, 0))),
+        S.blob("floor_board", (0, -0.05, 0.215), (0.09, 0.15, 0.03), M["dark"], n=3.2, cuts=3),
+        S.blob("rear_body", (0, 0.27, 0.36), (0.105, 0.25, 0.11), M["body"], n=2.4, cuts=4, rot=Euler((-0.12, 0, 0))),
+        S.blob("rear_skirt", (0, 0.24, 0.29), (0.1, 0.2, 0.05), M["acc"], n=3.0, cuts=3),
+        S.blob("seat", (0, 0.21, 0.478), (0.085, 0.215, 0.032), M["seat"], n=2.8, cuts=4),
+        S.blob("plate", (0, 0.535, 0.33), (0.045, 0.004, 0.028), M["plate"], n=3.5, cuts=1),
+        S.blob("refl_rear", (0, 0.53, 0.37), (0.02, 0.004, 0.006), M["refl_r"], cuts=1),
+        t("head_tube", [HB, HT], 0.028, "dark"),
+    ]
+    # động cơ + càng sau (bên trái) và ống xả (bên phải, −X)
+    F.append(S.blob("engine_case", (0.055, 0.2, 0.235), (0.04, 0.17, 0.05), M["dark"], n=2.6, cuts=3))
+    F.append(t("muffler", [V((-0.04, 0.05, 0.21)), V((-0.085, 0.2, 0.24)), V((-0.09, 0.42, 0.28))], 0.026, "metal", seg=12))
+    F.append(S.blob("muffler_guard", (-0.105, 0.3, 0.27), (0.012, 0.09, 0.025), M["dark"], n=3.0, cuts=2))
+    # chắn bùn sau
+    fender = [V((0, RA.y + math.cos(a) * (B.WHEEL_R + 0.03), RA.z + math.sin(a) * (B.WHEEL_R + 0.03))) for a in [math.radians(d) for d in range(40, 130, 10)]]
+    F.append(S.tube("fender_rear", [(p, 0.055, 0.008) for p in fender], M["dark"], seg=8, ref=V((1, 0, 0))))
+    frame = S.join_objects(F, "frame")
+    brake_pos = V((0, 0.52, 0.42))
+    brake = S.blob("light_brake", brake_pos, (0.05, 0.014, 0.022), M["brake_lamp"], n=2.6, cuts=2)
+    turn_rl = S.blob("light_turn_L_rear", (0.075, 0.5, 0.41), (0.016, 0.012, 0.012), M["turn"], cuts=1)
+    turn_rr = S.blob("light_turn_R_rear", (-0.075, 0.5, 0.41), (0.016, 0.012, 0.012), M["turn"], cuts=1)
+
+    wr = node(moto_wheel("wheel_rear", RA, M), RA)
+
+    # ---------------- cụm lái: phuộc, chắn bùn trước, ghi đông, ốp đầu đèn, gương, xi nhan trước
+    St = []
+    for sx in (1, -1):
+        St.append(t(f"fork_{sx}", [HB + V((0.05 * sx, 0, 0)), FA + V((0.055 * sx, 0, 0))], 0.02, "metal", seg=10))
+        St.append(t(f"fork_cover_{sx}", [HB + V((0.05 * sx, 0, -0.01)), HB + (FA - HB) * 0.45 + V((0.052 * sx, 0, 0))], 0.026, "dark", seg=10))
+    St.append(t("steerer", [HB + V((0, 0.0, -0.02)), HT + V((0, 0.0, 0.03))], 0.018, "metal"))
+    stem_top = V((0, -0.24, 0.648))
+    St.append(t("stem", [HT, stem_top], 0.018, "dark"))
+    gl, gr = V(B.GRIP_L), V(B.GRIP_R)
+    bar = [gr, V((-0.1, -0.215, 0.655)), stem_top + V((0, 0, 0.004)), V((0.1, -0.215, 0.655)), gl]
+    St.append(S.tube("handlebar", [(p, 0.013, 0.013) for p in bar], M["metal"], seg=8))
+    for sx, g in ((1, gl), (-1, gr)):
+        St.append(S.tube(f"grip_{sx}", [(g + V((-0.01 * sx, 0.005, 0)), 0.02, 0.02), (g + V((0.065 * sx, 0.02, 0)), 0.02, 0.02)], M["grip"], seg=10))
+        lever = [g + V((-0.03 * sx, -0.015, 0.006)), g + V((0.02 * sx, -0.04, -0.004)), g + V((0.06 * sx, -0.035, -0.012))]
+        St.append(S.tube(f"brake_lever_{sx}", [(p, 0.006, 0.006) for p in lever], M["dark"], seg=5))
+        # gương chiếu hậu: cần + mặt gương (lưng tối, mặt kính quay về sau)
+        base = V((0.12 * sx, -0.215, 0.675))
+        tip = V((0.175 * sx, -0.19, 0.79))
+        St.append(t(f"mirror_stalk_{sx}", [base, base + V((0.015 * sx, 0.0, 0.06)), tip], 0.007, "dark", seg=6))
+        St.append(S.blob(f"mirror_back_{sx}", tip + V((0.012 * sx, -0.006, 0.02)), (0.04, 0.012, 0.028), M["dark"], n=2.4, cuts=2))
+        St.append(S.blob(f"mirror_glass_{sx}", tip + V((0.012 * sx, 0.007, 0.02)), (0.034, 0.003, 0.023), M["mirror"], n=2.4, cuts=2))
+    # ốp đầu (tay lái) + đồng hồ
+    St.append(S.blob("handle_cover", stem_top + V((0, -0.02, 0.0)), (0.13, 0.055, 0.04), M["body"], n=2.6, cuts=3))
+    St.append(S.blob("display", stem_top + V((0, 0.012, 0.035)), (0.045, 0.02, 0.012), M["screen"], n=3.0, cuts=2, rot=Euler((-0.5, 0, 0))))
+    # chắn bùn trước
+    fender_f = [V((0, FA.y + math.cos(a) * (B.WHEEL_R + 0.025), FA.z + math.sin(a) * (B.WHEEL_R + 0.025))) for a in [math.radians(d) for d in range(25, 145, 10)]]
+    St.append(S.tube("fender_front", [(p, 0.05, 0.008) for p in fender_f], M["body"], seg=8, ref=V((1, 0, 0))))
+    steer = S.join_objects(St, "steer")
+    node(steer, HB)
+    wf = node(moto_wheel("wheel_front", FA, M, disc=True), FA, steer, HB)
+    head_pos = V((0, -0.318, 0.645))  # nhô trước ốp đầu (mặt trước ốp ở y ≈ −0,315)
+    head = S.blob("light_head", head_pos, (0.062, 0.016, 0.028), M["lamp"], n=2.4, cuts=2)
+    node(head, head_pos, steer, HB)
+    for side, sx in (("L", 1), ("R", -1)):
+        p = V((0.125 * sx, -0.27, 0.65))
+        node(S.blob(f"light_turn_{side}_front", p, (0.016, 0.012, 0.012), M["turn"], cuts=1), p, steer, HB)
+
+    # ---------------- chân chống nghiêng (bên trái, cùng bản lề với xe đạp)
+    hinge, foot = V(B.KICKSTAND_HINGE), V(B.KICKSTAND_FOOT)
+    ks = S.join_objects([t("kick_leg", [hinge, foot], 0.012, "dark"), S.blob("kick_foot", foot, (0.02, 0.014, 0.006), M["dark"], cuts=1)], "kickstand")
+    node(ks, hinge)
+    node(brake, brake_pos)
+    node(turn_rl, (0.075, 0.5, 0.41))
+    node(turn_rr, (-0.075, 0.5, 0.41))
+
+    root = bpy.data.objects.new("VEH-MOTO-001", None)
+    S.link(root)
+    for ob in (frame, wr, steer, ks, brake, turn_rl, turn_rr):
+        ob.parent = root
+    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    for ob in meshes:
+        for p in ob.data.polygons:
+            p.use_smooth = True
+    tris = sum(len(p.vertices) - 2 for o in meshes for p in o.data.polygons)
+    return root, meshes, tris
+
+
 def export(root, meshes, path):
     for o in bpy.context.scene.objects:
         o.select_set(o == root or o in meshes)
@@ -269,9 +401,11 @@ def preview(root, kind, out_dir):
 
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
-    for kind, vid in (("bicycle", "VEH-BICYCLE-001"), ("ebike", "VEH-EBIKE-001")):
+    for kind, vid in (("bicycle", "VEH-BICYCLE-001"), ("ebike", "VEH-EBIKE-001"), ("moto", "VEH-MOTO-001")):
+        if ONLY and kind not in ONLY:
+            continue
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        root, meshes, tris = build(kind)
+        root, meshes, tris = build_moto() if kind == "moto" else build(kind)
         path = os.path.join(OUT_DIR, vid + ".glb")
         export(root, meshes, path)
         print("BUILD", vid, "tris", tris, "nodes", sorted(o.name for o in meshes), "->", path)
