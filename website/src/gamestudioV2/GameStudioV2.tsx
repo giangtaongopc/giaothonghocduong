@@ -66,6 +66,11 @@ import {
 } from "./character/riderGestures";
 import { LANDMARKS, type LandmarkKey } from "./city/landmarks";
 import { gs2Boot } from "./intro/bootStore";
+import { MISSIONS, planMission, type MissionKind, type MissionPlan } from "./world/missionPlan";
+import { createMissionRun, fastForwardTarget, guidance, stepMissionRun, type MissionRun } from "./world/missionRun";
+import { loadMissionData } from "./world/missionData";
+import { MissionWorld } from "./environment/MissionWorld";
+import { journeyToLocal, localToJourney, type MapFrame } from "./city/farCity";
 import { SoundToggle } from "@/components/fx/SoundToggle";
 import { Signs3D } from "@/signs/Signs3D";
 import { SignIcon } from "@/signs/SignIcon";
@@ -75,7 +80,7 @@ import { useMusic } from "@/fx/sound";
 import { fxActivityStart } from "@/fx/store";
 import { FLY_SECONDS, handoffHeight } from "./intro/introPath";
 
-type Screen = "lobby" | "prepare" | "play" | "crossing" | "crossing_go" | "ride" | "complete";
+type Screen = "lobby" | "prepare" | "play" | "crossing" | "crossing_go" | "ride" | "mission" | "complete";
 
 function createSliceActor(): V2Actor {
   return { x: SLICE.start.x, z: SLICE.start.z, heading: SLICE.start.heading, speed: 0 };
@@ -109,7 +114,7 @@ function CameraRig({ actor, screen, traffic }: { actor: MutableRefObject<V2Actor
       goal.current.set(a.x + Math.sin(h) * 3.6 + Math.cos(h) * 0.8, 1.7, a.z + Math.cos(h) * 3.6 - Math.sin(h) * 0.8);
       tmp.current.set(a.x, 1.0, a.z);
     } else {
-      const back = screen === "ride" ? 5.4 : screen === "play" ? 4.6 : 3.6;
+      const back = screen === "ride" ? 5.4 : screen === "play" || screen === "mission" ? 4.8 : 3.6;
       const h = screen === "crossing" || screen === "crossing_go" ? CROSS_HEADING : a.heading;
       goal.current.set(a.x - Math.sin(h) * back + Math.cos(h) * 0.7, screen === "ride" ? 2.7 : 2.4, a.z - Math.cos(h) * back - Math.sin(h) * 0.7);
       tmp.current.set(a.x + Math.sin(h) * 2.2, 1.05, a.z + Math.cos(h) * 2.2);
@@ -315,7 +320,7 @@ function WorldDriver({
       onSignal(sig);
     }
     threat.current = crosswalkThreat(traffic.current.vehicles);
-    const ridingNow = (screen === "play" || screen === "ride") && option !== "walk" && riding;
+    const ridingNow = (screen === "play" || screen === "ride" || screen === "mission") && option !== "walk" && riding;
     if (screen === "ride") {
       const prev = { x: a.x, z: a.z };
       if (performance.now() / 1000 - mountAt.current < MOUNT_SECONDS) a.speed = 0;
@@ -324,6 +329,12 @@ function WorldDriver({
       if (ev.length) onRideEvent(ev);
       // xe đạp / xe đạp điện: tay báo rẽ giữ liên tục theo nút báo rẽ (Điều 15 khoản 2)
       if (isPrimitive(ride.current.vehicle)) holdSignal(gestures.current, ride.current.blinker);
+    } else if (screen === "mission") {
+      // nhiệm vụ từ nhà: đi / chạy xe tự do trên đường thật (M1 chưa có va chạm nhà, chưa chấm lỗi – M2)
+      if (performance.now() / 1000 - mountAt.current < MOUNT_SECONDS) a.speed = 0;
+      else if (option !== "walk" && riding)
+        stepActor(a, { forward: Math.max(0, input.current.forward), turn: input.current.turn }, dt, MISSION_SPEED[option], OPEN_BOUNDS);
+      else stepActor(a, input.current, dt, option === "walk" ? movementSpeed(option) : PUSH_SPEED, OPEN_BOUNDS);
     } else if (screen === "play" && performance.now() / 1000 - mountAt.current < MOUNT_SECONDS) {
       // đang lên / xuống xe: đứng yên cho xe trượt vào dưới yên (hoặc ra bên cạnh)
       a.speed = 0;
@@ -490,6 +501,19 @@ const LOOK_BOTH_WAYS: readonly CharacterClip[] = ["LookLeft", "LookRight", "Look
 
 /** Dắt xe trong phố đi bộ: tốc độ đi bộ chậm (m/s, nhịp gameplay – không phải số đo). */
 const PUSH_SPEED = 1.4;
+/** Nhiệm vụ từ nhà: tốc độ tối đa (m/s, nhịp gameplay – không phải giới hạn tốc độ theo luật). */
+const TURN_ICON: Record<string, string> = {
+  left: "↰",
+  right: "↱",
+  "slight-left": "⬉",
+  "slight-right": "⬈",
+  uturn: "⤺",
+  straight: "⬆",
+  arrive: "🏁",
+};
+const MISSION_SPEED: Record<"bike" | "ebike" | "moto", number> = { bike: 4.2, ebike: 5.4, moto: 7 };
+/** Nhiệm vụ từ nhà: không giới hạn trong khung phố đi bộ (vùng dữ liệu bán kính 10 km). */
+const OPEN_BOUNDS = { x0: -12000, x1: 12000, z0: -12000, z1: 12000 };
 /** Đạp xe chậm trong phố đi bộ (m/s, nhịp gameplay – không phải giới hạn tốc độ theo luật). */
 const RIDE_SPEED: Record<"bike" | "ebike" | "moto", number> = { bike: 3.2, ebike: 3.8, moto: 0 };
 /** Phương tiện được lên xe chạy trong phố đi bộ của nhiệm vụ. Xe gắn máy: tắt máy, dắt xe (không chạy xe máy giữa người đi bộ). */
@@ -668,10 +692,12 @@ function GameWorld(props: {
   mountAt: MutableRefObject<number>;
   ride: MutableRefObject<MotoRideState>;
   onRideEvent: (ev: RideEvent[]) => void;
+  /** nhiệm vụ từ nhà đang chạy (khung toạ độ + kế hoạch + chặng) */
+  mission?: { frame: MapFrame; plan: MissionPlan; leg: number } | null;
 }) {
   const { actor, model, helmet, strapped, option, screen, fpsOut, ride } = props;
   const crank = useRef(0);
-  const riding = props.riding && option !== "walk" && (screen === "play" || screen === "ride");
+  const riding = props.riding && option !== "walk" && (screen === "play" || screen === "ride" || screen === "mission");
   const pushingNow = option !== "walk" && ((screen === "play" && !riding) || screen === "crossing" || screen === "crossing_go");
   const blinker = useCallback(() => (screen === "ride" ? ride.current.blinker : null), [screen, ride]);
   return (
@@ -686,6 +712,7 @@ function GameWorld(props: {
       <Signs3D spots={SIGN_SPOTS} />
       {screen === "play" && <ObservationMarker />}
       {screen === "ride" && <DestinationMarker />}
+      {props.mission && <MissionWorld frame={props.mission.frame} plan={props.mission.plan} leg={props.mission.leg} actor={actor} />}
       <Suspense fallback={null}>
         <StudentCharacter
           key={model}
@@ -829,6 +856,7 @@ const TITLES: Record<Screen, string> = {
   crossing: "Quan sát trước khi qua đường",
   crossing_go: "Qua đường theo vạch",
   ride: "Chạy xe trên làn đường",
+  mission: "Nhiệm vụ từ nhà",
   complete: "Hoàn thành",
 };
 
@@ -990,6 +1018,80 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
   const [rideFaults, setRideFaults] = useState<string[]>([]);
   const [lightAhead, setLightAhead] = useState<CarLight | null>(null);
   const [signNear, setSignNear] = useState<V2RoadSign | null>(null);
+  // ---- nhiệm vụ từ nhà (M1): chọn ở sảnh, bắt đầu từ một nhà ngẫu nhiên cách trường 0,5–2 km
+  const [missionKind, setMissionKind] = useState<MissionKind | null>(null);
+  const [mission, setMission] = useState<{ frame: MapFrame; plan: MissionPlan; leg: number } | null>(null);
+  const [missionBusy, setMissionBusy] = useState<string | null>(null);
+  const [missionHud, setMissionHud] = useState<{ text: string; left: number; turn: string } | null>(null);
+  const [missionDone, setMissionDone] = useState<{ name: string; km: number; routeKm: number; seconds: number } | null>(null);
+  const run = useRef<MissionRun | null>(null);
+  const startMission = useCallback(async (kind: MissionKind) => {
+    setMissionBusy("Đang tìm nhà của em và đường đi…");
+    try {
+      const d = await loadMissionData();
+      let plan: MissionPlan | null = null;
+      for (let i = 0; i < 4 && !plan; i++)
+        plan = await planMission(d.graph, d.gate, kind, optionRef.current, (Date.now() + i * 7919) >>> 0, d.regionRadius, d.areaAt);
+      if (!plan) throw new Error("no plan");
+      const toLocal = journeyToLocal(d.frame);
+      const [x, z] = toLocal([plan.home.x, plan.home.y]);
+      // quay mặt ra đường (cửa nhà); không có cửa thì theo hướng đầu tuyến
+      const r0 = plan.legs[0].route.pts;
+      const h = plan.home.h ?? (r0.length > 1 ? Math.atan2(r0[1].y - r0[0].y, r0[1].x - r0[0].x) : 0);
+      const [x2, z2] = toLocal([plan.home.x + Math.cos(h), plan.home.y + Math.sin(h)]);
+      actor.current = { x, z, heading: Math.atan2(x2 - x, z2 - z), speed: 0 };
+      input.current = { forward: 0, turn: 0 };
+      run.current = createMissionRun(plan);
+      setMission({ frame: d.frame, plan, leg: 0 });
+      setMissionDone(null);
+      setMissionHud(null);
+      setRiding(optionRef.current !== "walk");
+      setScreen("mission");
+    } catch {
+      setNotice("Chưa tìm được nhà và đường đi phù hợp – kiểm tra kết nối mạng rồi thử lại.");
+    } finally {
+      setMissionBusy(null);
+    }
+  }, []);
+  // nhịp 5 lần / giây: tiến độ, chỉ đường, tới nơi
+  useEffect(() => {
+    if (screen !== "mission" || !mission) return;
+    const toJ = localToJourney(mission.frame);
+    const id = window.setInterval(() => {
+      const r = run.current;
+      if (!r) return;
+      const [x, y] = toJ([actor.current.x, actor.current.z]);
+      for (const e of stepMissionRun(r, { x, y }, 0.2)) {
+        if (e.kind === "leg") {
+          setMission((m) => (m ? { ...m, leg: r.leg } : m));
+          setRideNote({ kind: "hint", text: e.text });
+        } else {
+          setMissionDone({
+            name: MISSIONS.find((m) => m.kind === r.plan.kind)?.name ?? "Nhiệm vụ",
+            km: r.travelled / 1000,
+            routeKm: r.plan.legs.reduce((a, l) => a + l.route.length, 0) / 1000,
+            seconds: r.time,
+          });
+          setScreen("complete");
+        }
+      }
+      const g = guidance(r);
+      setMissionHud({ text: g.text, left: g.left, turn: g.m.turn });
+    }, 200);
+    return () => window.clearInterval(id);
+  }, [screen, mission]);
+  const fastForward = useCallback(() => {
+    const r = run.current;
+    if (!r || !mission) return;
+    const t = fastForwardTarget(r);
+    if (!t) return;
+    const toLocal = journeyToLocal(mission.frame);
+    const [x, z] = toLocal([t.x, t.y]);
+    const [x2, z2] = toLocal([t.x + Math.cos(t.h), t.y + Math.sin(t.h)]);
+    actor.current = { x, z, heading: Math.atan2(x2 - x, z2 - z), speed: 0 };
+    r.s = t.s;
+    r.last = null;
+  }, [mission]);
   const optionRef = useRef(prep.option);
   const screenRef = useRef(screen);
   useEffect(() => {
@@ -999,7 +1101,7 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
   // bản dev hoặc ?fps (đo hiệu năng): cho script Playwright đọc vị trí / trạng thái để lái vòng kín khi kiểm thử
   useEffect(() => {
     if (!import.meta.env.DEV && !showFps) return;
-    (window as unknown as { __gsv2?: unknown }).__gsv2 = { actor, ride, traffic };
+    (window as unknown as { __gsv2?: unknown }).__gsv2 = { actor, ride, traffic, run, mission };
   });
   const mirrorTimer = useRef<number | null>(null);
   const toggleBlinker = useCallback((side: SignalSide) => {
@@ -1126,6 +1228,10 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
     setNotice(null);
     setRiding(false);
     ride.current = createMotoRide();
+    run.current = null;
+    setMission(null);
+    setMissionHud(null);
+    setMissionDone(null);
     setLookBack(false);
     setRideStage("merge");
     setRideNote(null);
@@ -1232,6 +1338,7 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
           ride={ride}
           onRideEvent={onRideEvent}
           lookBack={lookBack}
+          mission={screen === "mission" || (screen === "complete" && missionDone) ? mission : null}
         />
       </SafeCanvas>
       {showFps && (
@@ -1251,8 +1358,14 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
             hidden={!showHeader}
             className="self-start rounded-xl border border-white/60 bg-white/80 px-3 py-1.5 shadow-lg backdrop-blur sm:rounded-2xl sm:px-4 sm:py-2"
           >
-            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-blue-700 sm:text-xs sm:tracking-[0.16em]">Nhiệm vụ · {V2_LOBBY.place}</p>
-            <h1 className="text-base font-black leading-tight sm:text-xl">{TITLES[screen]}</h1>
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-blue-700 sm:text-xs sm:tracking-[0.16em]">
+              {mission || missionDone ? "Nhiệm vụ từ nhà" : `Nhiệm vụ · ${V2_LOBBY.place}`}
+            </p>
+            <h1 className="text-base font-black leading-tight sm:text-xl">
+              {screen === "mission" && mission
+                ? `${MISSIONS.find((m) => m.kind === mission.plan.kind)?.name}: tới ${mission.plan.legs[mission.leg].to.name}`
+                : TITLES[screen]}
+            </h1>
             {screen === "play" && (
               <p className="text-xs text-slate-700 sm:text-sm">
                 {touch ? "Kéo cần điều khiển bên phải" : "Dùng WASD / phím mũi tên"} để tới vòng vàng ở mép lối qua đường.
@@ -1324,17 +1437,33 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
           )}
         </div>
         {screen === "lobby" ? (
-          <div className="pointer-events-auto grid gap-3 rounded-3xl bg-slate-950/80 p-4 text-white shadow-2xl backdrop-blur sm:grid-cols-3">
-            <div className="sm:col-span-3 text-sm font-bold text-amber-300">Chọn hành trình đầu tiên</div>
-            {V2_LOBBY.missions.map((mission, i) => (
+          <div className="pointer-events-auto grid gap-3 rounded-3xl bg-slate-950/80 p-4 text-white shadow-2xl backdrop-blur sm:grid-cols-4">
+            <div className="sm:col-span-4 text-sm font-bold text-amber-300">Chọn nhiệm vụ</div>
+            {MISSIONS.map((m) => (
               <button
-                onClick={() => setScreen("prepare")}
-                key={mission}
+                onClick={() => {
+                  setMissionKind(m.kind);
+                  setScreen("prepare");
+                }}
+                key={m.kind}
+                data-gsv2-mission={m.kind}
                 className="min-h-12 rounded-2xl bg-white/12 px-4 py-3 text-left font-bold transition hover:bg-amber-300 hover:text-slate-950 focus-visible:outline focus-visible:outline-4 focus-visible:outline-white"
               >
-                {i + 1}. {mission}
+                {m.name}
+                <span className="mt-0.5 block text-xs font-semibold opacity-75">{m.note}</span>
               </button>
             ))}
+            <button
+              onClick={() => {
+                setMissionKind(null);
+                setScreen("prepare");
+              }}
+              data-gsv2-mission="practice"
+              className="min-h-12 rounded-2xl bg-white/12 px-4 py-3 text-left font-bold transition hover:bg-amber-300 hover:text-slate-950 focus-visible:outline focus-visible:outline-4 focus-visible:outline-white"
+            >
+              Luyện tập qua đường
+              <span className="mt-0.5 block text-xs font-semibold opacity-75">Tại phố đi bộ Nguyễn Huệ</span>
+            </button>
           </div>
         ) : screen === "prepare" ? (
           <div
@@ -1456,7 +1585,8 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
                     setNotice(null);
                     // bắt đầu chơi → tự bật tiếng theo quy ước của web (trừ khi học sinh đã tự tắt)
                     fxActivityStart();
-                    setScreen("play");
+                    if (missionKind) void startMission(missionKind);
+                    else setScreen("play");
                   }
                 }}
                 className="min-h-12 rounded-2xl bg-amber-300 px-5 font-black text-slate-950"
@@ -1467,14 +1597,23 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
           </div>
         ) : screen === "complete" ? (
           <div className="pointer-events-auto grid max-w-md gap-2 self-end rounded-2xl bg-emerald-800/90 p-3 text-white shadow-2xl backdrop-blur sm:gap-3 sm:rounded-3xl sm:p-4">
-            <b className="text-sm sm:text-base">
+            {missionDone && (
+              <p className="text-sm font-bold text-emerald-50 sm:text-base" data-gsv2-missiondone>
+                Hoàn thành nhiệm vụ “{missionDone.name}” · tuyến dài {missionDone.routeKm.toLocaleString("vi-VN", { maximumFractionDigits: 1 })} km (em tự đi{" "}
+                {missionDone.km.toLocaleString("vi-VN", { maximumFractionDigits: 2 })} km, còn lại tua nhanh) · thời gian {Math.floor(missionDone.seconds / 60)}{" "}
+                phút {Math.round(missionDone.seconds % 60)} giây
+              </p>
+            )}
+            <b className="text-sm sm:text-base" hidden={!!missionDone}>
               {prep.option === "moto"
                 ? "Hoàn thành chặng xe gắn máy"
                 : prep.option === "walk"
                   ? "Hoàn thành vòng nhiệm vụ an toàn"
                   : `Hoàn thành chặng ${prep.option === "ebike" ? "xe đạp điện" : "xe đạp"}`}
             </b>
-            {prep.option === "walk" ? (
+            {missionDone ? (
+              <p className="text-xs text-emerald-50 sm:text-sm">Lượt sau sẽ bắt đầu từ một nhà khác. (Chấm lỗi trên đường thật: giai đoạn M2.)</p>
+            ) : prep.option === "walk" ? (
               <p className="text-xs text-emerald-50 sm:text-sm">Em đã quan sát, chờ đèn dành cho người đi bộ và qua đường đúng vạch.</p>
             ) : rideFaults.length === 0 ? (
               <p className="text-xs text-emerald-50 sm:text-sm">
@@ -1504,6 +1643,35 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
                 className="min-h-10 rounded-xl bg-white/15 px-4 text-sm font-bold sm:min-h-11 sm:rounded-2xl sm:text-base"
               >
                 Về sảnh
+              </button>
+            </div>
+          </div>
+        ) : screen === "mission" ? (
+          <div
+            data-gsv2-missionhud
+            className={`pointer-events-auto grid gap-2 self-start rounded-xl bg-slate-950/85 px-3 py-2 text-white shadow-2xl backdrop-blur sm:rounded-2xl sm:px-4 sm:py-3 ${touch ? "max-w-[calc(100%-10rem)]" : "max-w-xl"}`}
+            role="status"
+          >
+            <div className="flex items-center gap-3">
+              <span className="text-3xl leading-none sm:text-4xl" aria-hidden>
+                {TURN_ICON[missionHud?.turn ?? "straight"] ?? "⬆"}
+              </span>
+              <div className="min-w-0">
+                <b className="block text-base sm:text-lg">{missionHud?.text ?? "Đang chuẩn bị đường đi…"}</b>
+                {missionHud && (
+                  <span className="text-xs text-white/75 sm:text-sm">
+                    Còn khoảng {(missionHud.left / 1000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} km · đi theo vạch vàng
+                  </span>
+                )}
+              </div>
+            </div>
+            {rideNote && <span className="font-bold text-amber-200">{rideNote.text}</span>}
+            <div className="flex flex-wrap gap-2">
+              <button onClick={fastForward} className="min-h-10 rounded-xl bg-amber-300 px-3 text-sm font-black text-slate-950" data-gsv2-ff>
+                Tua nhanh tới ngã rẽ ⏩
+              </button>
+              <button onClick={() => restartMission("lobby")} className="min-h-10 rounded-xl bg-white/15 px-3 text-sm font-bold">
+                Bỏ nhiệm vụ
               </button>
             </div>
           </div>
@@ -1616,7 +1784,7 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
             ))}
           </div>
         )}
-        {(screen === "play" || screen === "ride") && touch && <TouchJoystick input={input} />}
+        {(screen === "play" || screen === "ride" || screen === "mission") && touch && <TouchJoystick input={input} />}
         {/* ghi nguồn đầy đủ ở trang Minh bạch (#nguon-ban-do); tại chỗ chỉ giữ ghi công tối thiểu theo giấy phép ODbL */}
         <a
           href="/minh-bach#nguon-ban-do"
@@ -1634,6 +1802,11 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
           </a>
         </div>
         {musicReady && <RotateHint />}
+        {missionBusy && (
+          <div className="pointer-events-auto fixed inset-0 z-50 grid place-items-center bg-slate-950/60 text-white" role="status" aria-live="polite">
+            <p className="rounded-2xl bg-slate-950/90 px-5 py-4 text-lg font-black">{missionBusy}</p>
+          </div>
+        )}
       </section>
     </main>
   );
