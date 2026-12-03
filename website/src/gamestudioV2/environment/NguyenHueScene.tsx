@@ -21,7 +21,7 @@ import {
   type ViewRect,
   VIEW,
 } from "../world/mapData";
-import { planCity, streetLampSpots, streetTreeSpots, type CityPlan } from "../city/worldGen";
+import { isTrafficIsland, planCity, streetLampSpots, streetTreeSpots, type CityPlan } from "../city/worldGen";
 import { CityLayer } from "../city/CityLayer";
 import { WALL_PALETTE } from "../city/buildingLibrary";
 import { landmarkPlacements, schoolLayout } from "../city/landmarks";
@@ -455,21 +455,26 @@ function buildCity(map: NguyenHueMap, opts: CityOptions = {}): City {
   let s = 20261202;
   const blocked = (p: P2) => footprints.some((f) => pointInPolygon(p, f));
   for (const x of [-27.2, 30.8]) {
-    for (let z = 36; z < 466; z += 10.5) {
+    for (let z = 36; z < 466; z += 15) {
       if ((z > 190 && z < 254) || (z > 356 && z < 390)) continue;
       s = lcg(s);
       const p: P2 = [x + ((s % 100) / 100 - 0.5) * 0.8, z];
       if (!blocked(p)) treeSpots.push([p[0], p[1], s]);
     }
   }
+  // công viên: thưa 15 m (giảm 03/12 cho nhẹ); đảo giữa đường (vòng xuyến, dải phân cách) không trồng cây
+  // (dữ liệu có công viên trùng 2 lần – OSM + nguồn khác: bỏ vùng có tâm nằm trong công viên đã trồng)
+  const planted: P2[][] = [];
   for (const a of map.areas) {
-    if (a.kind !== "park" || !inView(a.pts)) continue;
+    if (a.kind !== "park" || !inView(a.pts) || isTrafficIsland(a.pts, map.roads, a.name)) continue;
+    if (planted.some((q) => pointInPolygon(centroid(a.pts), q))) continue;
+    planted.push(a.pts);
     const xs = a.pts.map((q) => q[0]);
     const zs = a.pts.map((q) => q[1]);
-    for (let x = Math.min(...xs) + 3; x < Math.max(...xs); x += 7.5) {
-      for (let z = Math.min(...zs) + 3; z < Math.max(...zs); z += 7.5) {
+    for (let x = Math.min(...xs) + 4; x < Math.max(...xs); x += 15) {
+      for (let z = Math.min(...zs) + 4; z < Math.max(...zs); z += 15) {
         s = lcg(s);
-        const p: P2 = [x + ((s % 100) / 100 - 0.5) * 3, z + (((s >>> 8) % 100) / 100 - 0.5) * 3];
+        const p: P2 = [x + ((s % 100) / 100 - 0.5) * 5, z + (((s >>> 8) % 100) / 100 - 0.5) * 5];
         // vườn hoa tượng đài: chỉ trồng cây ở hai mép, giữ trục giữa trống như thực tế (inferred)
         if (/Tượng đài/.test(a.name ?? "") && Math.abs(p[0] - 1.5) < 11) continue;
         if (pointInPolygon(p, a.pts) && !blocked(p)) treeSpots.push([p[0], p[1], s]);

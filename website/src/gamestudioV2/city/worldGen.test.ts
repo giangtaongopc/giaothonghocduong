@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { MapBuilding, MapRoad, NguyenHueMap, P2 } from "../world/mapData";
 import { CITY_BUILDINGS } from "./buildingLibrary";
-import { RoadIndex, minAreaRect, planBuilding, planCity, streetLampSpots, streetTreeSpots } from "./worldGen";
+import { RoadIndex, isTrafficIsland, minAreaRect, planBuilding, planCity, streetLampSpots, streetTreeSpots } from "./worldGen";
 
 const rectPts = (x0: number, z0: number, x1: number, z1: number): P2[] => [
   [x0, z0],
@@ -72,6 +72,22 @@ describe("THÀNH PHỐ GĐ2 – bộ sinh thế giới", () => {
       expect(x).toBeLessThanOrEqual(50);
       expect(Math.abs(x)).toBeLessThan(91);
     }
+  });
+
+  it("đảo giữa đường (mép sát đường xe) và vòng xuyến theo tên không trồng cây; công viên trong khối nhà thì có", () => {
+    // dải phân cách 6 m × 60 m giữa hai làn: z ∈ [4,10], hai đường ở z = 0 và z = 14
+    const road2: MapRoad = {
+      id: 2,
+      highway: "tertiary",
+      pts: [
+        [-100, 14],
+        [100, 14],
+      ],
+    };
+    expect(isTrafficIsland(rectPts(-30, 4, 30, 10), [road, road2])).toBe(true);
+    // công viên lùi sâu 30 m khỏi đường
+    expect(isTrafficIsland(rectPts(-30, 40, 30, 90), [road])).toBe(false);
+    expect(isTrafficIsland(rectPts(-30, 40, 30, 90), [road], "Công trường Mê Linh")).toBe(true);
   });
 
   it("cột đèn so le hai bên sát mép đường, cần đèn quay vào lòng đường", () => {

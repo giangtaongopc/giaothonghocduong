@@ -234,10 +234,10 @@ export function planBuilding(b: MapBuilding, roads: RoadIndex, levelH: number): 
 }
 
 /**
- * Cây vỉa hè dọc đường xe chạy (vị trí SUY ĐOÁN, khoảng cách đều ~13 m, cách mép đường 1,6 m),
+ * Cây vỉa hè dọc đường xe chạy (vị trí SUY ĐOÁN, khoảng cách đều ~26 m – giảm 03/12 cho nhẹ, cách mép đường 1,6 m),
  * bỏ chỗ trùng nền nhà hoặc quá gần nút giao. Trả [x, z, seed].
  */
-export function streetTreeSpots(roads: readonly MapRoad[], blocked: (p: P2) => boolean, step = 13): [number, number, number][] {
+export function streetTreeSpots(roads: readonly MapRoad[], blocked: (p: P2) => boolean, step = 26): [number, number, number][] {
   const out: [number, number, number][] = [];
   const ends: P2[] = roads.flatMap((r) => [r.pts[0], r.pts[r.pts.length - 1]]);
   let s = 20261203;
@@ -265,6 +265,27 @@ export function streetTreeSpots(roads: readonly MapRoad[], blocked: (p: P2) => b
     }
   }
   return out;
+}
+
+/**
+ * Đảo giữa đường (vòng xuyến, dải phân cách, bùng binh): vùng cây mà phần lớn mép (≥ 55 % điểm lấy mẫu mỗi 4 m) nằm sát
+ * mép đường xe chạy (≤ 5 m). Chủ dự án yêu cầu 03/12: không trồng cây trên các đảo này.
+ */
+export const ROUNDABOUT_RE = /^(Công trường|Bùng binh|Vòng xoay|Vòng xuyến)/i;
+export function isTrafficIsland(pts: readonly P2[], roads: readonly MapRoad[], name?: string): boolean {
+  if (name && ROUNDABOUT_RE.test(name)) return true;
+  const veh = roads.filter((r) => VEHICLE_ROADS.has(r.highway ?? ""));
+  const samples: P2[] = [];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1];
+    const b = pts[i];
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    for (let t = 0; t < L; t += 4) samples.push([a[0] + ((b[0] - a[0]) * t) / L, a[1] + ((b[1] - a[1]) * t) / L]);
+  }
+  if (!samples.length) return false;
+  let near = 0;
+  for (const p of samples) if (veh.some((r) => distToPolyline(p, r.pts) - roadWidth(r) / 2 <= 5)) near++;
+  return near / samples.length >= 0.55;
 }
 
 /**
