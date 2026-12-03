@@ -6,6 +6,11 @@ import * as THREE from "three";
 import { LANDMARKS, type LandmarkKey } from "./landmarks";
 import { buildLandmarkModel, makeLandmarkMaterials } from "./landmarkModels";
 import { Label } from "./CityPreview";
+import { buildHoChiMinhMonument } from "../environment/hoChiMinhMonument";
+
+/** Mục xem riêng: tượng đài Chủ tịch Hồ Chí Minh (đặt trước dãy toà, mặt tượng hướng −Z). */
+export const MONUMENT_FOCUS = "tuongdai";
+const MONUMENT_X = -60;
 
 /**
  * Phòng xem toà biểu tượng GĐ4 (?xem=diadanh): các mô hình đứng cạnh nhau theo đúng tỉ lệ (kích thước mặt bằng mặc định),
@@ -23,7 +28,7 @@ export function landmarkShowroomLayout() {
   });
 }
 
-export function LandmarkShowroom({ focus }: { focus: LandmarkKey | null }) {
+export function LandmarkShowroom({ focus }: { focus: LandmarkKey | typeof MONUMENT_FOCUS | null }) {
   const camera = useThree((s) => s.camera);
   const controls = useRef<OrbitImpl | null>(null);
   const layout = useMemo(landmarkShowroomLayout, []);
@@ -37,7 +42,10 @@ export function LandmarkShowroom({ focus }: { focus: LandmarkKey | null }) {
       g.traverse((o) => o instanceof THREE.Mesh && geos.push(o.geometry));
       root.add(g);
     }
-    return { root, dispose: () => (geos.forEach((g) => g.dispose()), mats.dispose()) };
+    const mon = buildHoChiMinhMonument();
+    mon.group.position.x = MONUMENT_X;
+    root.add(mon.group);
+    return { root, dispose: () => (geos.forEach((g) => g.dispose()), mats.dispose(), mon.dispose()) };
   }, [layout]);
   useEffect(() => () => built.dispose(), [built]);
 
@@ -48,7 +56,11 @@ export function LandmarkShowroom({ focus }: { focus: LandmarkKey | null }) {
     camera.far = 4000;
     const it = layout.find((l) => l.spec.key === focus);
     let target: THREE.Vector3;
-    if (it) {
+    if (focus === MONUMENT_FOCUS) {
+      // nhìn chính diện, hơi chếch: thấy trọn tượng 4,5 m + bệ 2,7 m và dòng chữ trên bệ
+      target = new THREE.Vector3(MONUMENT_X, 4.2, 0);
+      camera.position.set(MONUMENT_X + 5, 4.6, -14);
+    } else if (it) {
       const H = it.spec.height;
       // khoảng cách đủ thấy trọn chiều cao (fov 45°) và bề ngang mặt bằng
       const r = Math.max(it.w, it.d) * 1.5 + H * 1.15;

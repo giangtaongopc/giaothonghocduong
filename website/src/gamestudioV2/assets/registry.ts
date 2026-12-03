@@ -216,6 +216,16 @@ export const BIKE_SPEC = {
   footdownLeanDeg: 10,
   /** Gốc xe so với gốc nhân vật khi dắt xe (xe bên phải người). */
   walkBikeOffset: [-0.46, 0, -0.06] as const,
+  /**
+   * Dắt XE NẶNG (xe gắn máy, xe đạp điện): người đứng sát bên TRÁI xe, HAI tay trên ghi-đông – tay trái nắm tay nắm trái, tay
+   * phải giữ ghi-đông phía trong gần cổ lái (tay nhân vật hoạt hình ngắn ~0,3, không với tới tay nắm phải cách 0,44).
+   * Gốc xe so với gốc nhân vật (thiết kế, chưa nhân tỉ lệ hiển thị).
+   */
+  walkHeavyOffset: [-0.26, 0, 0] as const,
+  /** Tay nắm trái của xe (toạ độ three, khớp GRIP_L trong bike_spec.py; giữa ống tay nắm). */
+  gripL: [0.22, 0.675, 0.19] as const,
+  /** Điểm trên ghi-đông phía trong, bên phải cổ lái – chỗ tay phải giữ khi dắt xe nặng (thiết kế). */
+  barInnerR: [-0.09, 0.65, 0.2] as const,
   /** Thanh chân chống khi hạ (chân − bản lề, toạ độ three) – khớp KICKSTAND_HINGE/KICKSTAND_FOOT trong bike_spec.py. */
   kickstandLeg: [0.075, -0.186, -0.08] as const,
   /** Hướng thanh chống khi gập: dọc càng sau về phía đuôi xe, hơi chếch lên (thiết kế). */

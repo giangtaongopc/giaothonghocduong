@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
+import { elbowPosition } from "./armIk";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { CHARACTER_ASSETS, ONCE_CLIPS, type CharacterClip, type CharacterModel } from "../assets/registry";
 import { CLIP_SPEED, chooseLocomotion } from "./locomotion";
@@ -39,6 +40,25 @@ function aimBone(bone: THREE.Object3D, child: THREE.Object3D, dir: THREE.Vector3
   addWorldRotation(bone, _q, w, saved);
 }
 
+const _t = new THREE.Vector3();
+const _pole = new THREE.Vector3();
+const _s = new THREE.Vector3();
+const _e = new THREE.Vector3();
+const _h = new THREE.Vector3();
+const _d = new THREE.Vector3();
+
+function reachTwoBone(up: THREE.Object3D, fore: THREE.Object3D, hand: THREE.Object3D, target: THREE.Vector3, poleDir: THREE.Vector3, w: number, saved: Saved) {
+  up.getWorldPosition(_s);
+  fore.getWorldPosition(_e);
+  hand.getWorldPosition(_h);
+  const l1 = _s.distanceTo(_e);
+  const l2 = _e.distanceTo(_h);
+  const elbow = elbowPosition(_s, target, l1, l2, poleDir, new THREE.Vector3());
+  aimBone(up, fore, elbow.sub(_s).normalize(), w, saved);
+  fore.getWorldPosition(_e);
+  aimBone(fore, hand, _d.copy(target).sub(_e).normalize(), w, saved);
+}
+
 /** Trạng thái vị trí tối thiểu mà nhân vật đọc mỗi khung hình (không gây render lại React). */
 export interface CharacterPose {
   x: number;
@@ -68,6 +88,7 @@ export function StudentCharacter({
   riding = null,
   gestures = null,
   lookAround = false,
+  grips = null,
 }: {
   model: CharacterModel;
   pose: MutableRefObject<CharacterPose>;
@@ -86,6 +107,11 @@ export function StudentCharacter({
   gestures?: MutableRefObject<RiderGestures> | null;
   /** Đang dắt xe đứng chờ: tay vẫn giữ tay lái, chỉ quay đầu nhìn trái – phải – trái (thay cho clip LookLeft/LookRight cả người). */
   lookAround?: boolean;
+  /**
+   * Dắt xe nặng: điểm hai tay phải nắm (toạ độ cục bộ nhân vật, chưa nhân `scale`; +X = bên trái nhân vật, +Z = phía trước).
+   * Có thì hai cánh tay được kéo tới tay nắm (IK hai đoạn) sau clip – không dắt một tay như xe đạp.
+   */
+  grips?: { left: readonly [number, number, number]; right: readonly [number, number, number] } | null;
 }) {
   const asset = CHARACTER_ASSETS[model];
   const gltf = useGLTF(asset.url);
@@ -130,6 +156,7 @@ export function StudentCharacter({
   const current = useRef<string | null>(null);
   const seq = useRef<{ list: readonly CharacterClip[]; index: number; until: number } | null>(null);
   const look = useRef({ t: 0, w: 0 });
+  const gripW = useRef(0);
 
   useEffect(() => {
     for (const name of asset.accessories) {
@@ -216,6 +243,20 @@ export function StudentCharacter({
       const yaw = lk.t < 5.25 ? Math.sin((lk.t / 3) * Math.PI * 2) : -1; // +: quay sang trái nhân vật
       _q.setFromAxisAngle(_dir.set(0, 1, 0), HEAD_YAW * yaw * lk.w);
       addWorldRotation(bones.head, _q, 1, saved.current);
+    }
+    // hai tay nắm tay lái xe nặng (xe gắn máy, xe đạp điện)
+    gripW.current += ((grips ? 1 : 0) - gripW.current) * Math.min(1, dt * 6);
+    if (grips && gripW.current > 0.01 && root.current) {
+      root.current.updateMatrixWorld(true);
+      for (const side of ["left", "right"] as const) {
+        const [up, fore, hand] = bones.arm[side];
+        if (!up || !fore || !hand) continue;
+        const [gx, gy, gz] = grips[side];
+        root.current.localToWorld(_t.set(gx * scale, gy * scale, gz * scale));
+        // khuỷu tay chỉ xuống dưới, hơi ra ngoài và ra sau
+        root.current.localToWorld(_pole.set((side === "left" ? 0.6 : -0.6) * scale, -1.2 * scale, -0.6 * scale)).sub(root.current.position);
+        reachTwoBone(up, fore, hand, _t, _pole, gripW.current, saved.current);
+      }
     }
     const g = gestures?.current;
     if (g && root.current && (g.brakeWeight > 0 || g.signalWeight > 0)) {

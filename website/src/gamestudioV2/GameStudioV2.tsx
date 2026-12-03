@@ -48,7 +48,7 @@ import {
 import { createCrowd, stepCrowd, type CrowdPerson } from "./world/crowdSim";
 import { CityShowroom } from "./city/CityShowroom";
 import { CityPreview, type CityHud } from "./city/CityPreview";
-import { LandmarkShowroom } from "./city/LandmarkShowroom";
+import { LandmarkShowroom, MONUMENT_FOCUS } from "./city/LandmarkShowroom";
 import { avoidCamera, cameraObstacles, type Obstacle } from "./world/cameraAvoid";
 import {
   MOUNT_SECONDS,
@@ -441,6 +441,10 @@ const RIDE_SPEED: Record<"bike" | "ebike" | "moto", number> = { bike: 3.2, ebike
 const RIDEABLE = (o: StartOptionId) => o === "bike" || o === "ebike";
 const vehicleOf = (o: StartOptionId): VehicleModel => (o === "ebike" ? "ebike" : o === "moto" ? "moto" : "bike");
 const CHAR_SCALE = 1.3;
+/** Xe nặng (xe gắn máy ~80–100 kg, xe đạp điện): dắt bằng HAI tay trên ghi-đông, người đứng sát bên trái xe – không dắt một tay như xe đạp. */
+const HEAVY = (o: StartOptionId) => o === "moto" || o === "ebike";
+const addV = (a: readonly number[], b: readonly number[]) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]] as const;
+const HEAVY_GRIPS = { left: addV(BIKE_SPEC.walkHeavyOffset, BIKE_SPEC.gripL), right: addV(BIKE_SPEC.walkHeavyOffset, BIKE_SPEC.barInnerR) };
 type BikeMode = "parked" | "push" | "ride";
 
 /**
@@ -493,7 +497,14 @@ function RiderVehicle({
     const turn = mode === "ride" && input ? Math.max(-1, Math.min(1, input.current.turn)) : 0;
     d.steer += (turn * 0.3 - d.steer) * 0.15;
   });
-  const offset = mode === "push" ? BIKE_SPEC.walkBikeOffset : mode === "parked" ? ([-0.78, 0, 0.12] as const) : ([0, 0, 0] as const);
+  const offset =
+    mode === "push"
+      ? model === "bike"
+        ? BIKE_SPEC.walkBikeOffset
+        : BIKE_SPEC.walkHeavyOffset
+      : mode === "parked"
+        ? ([-0.78, 0, 0.12] as const)
+        : ([0, 0, 0] as const);
   // lên / xuống xe: xe trượt mượt giữa vị trí dắt (bên cạnh) và dưới yên trong MOUNT_SECONDS
   const off = useRef<THREE.Group>(null);
   const from = useRef<{ mode: BikeMode; offset: readonly [number, number, number] }>({ mode, offset });
@@ -602,6 +613,7 @@ function GameWorld(props: {
   const { actor, model, helmet, strapped, option, screen, fpsOut, ride } = props;
   const crank = useRef(0);
   const riding = props.riding && option !== "walk" && (screen === "play" || screen === "ride");
+  const pushingNow = option !== "walk" && ((screen === "play" && !riding) || screen === "crossing" || screen === "crossing_go");
   const blinker = useCallback(() => (screen === "ride" ? ride.current.blinker : null), [screen, ride]);
   return (
     <>
@@ -631,7 +643,8 @@ function GameWorld(props: {
                   : "BikeFootDown"
                 : null
           }
-          pushing={option !== "walk" && ((screen === "play" && !riding) || screen === "crossing" || screen === "crossing_go")}
+          pushing={pushingNow}
+          grips={pushingNow && HEAVY(option) ? HEAVY_GRIPS : null}
           lookAround={screen === "crossing" && option !== "walk"}
           riding={riding ? (option === "bike" ? "BikePedal" : "BikeSit") : null}
           phase={riding && option === "bike" ? crank : null}
@@ -707,8 +720,9 @@ function CityPage() {
 
 /** Trang xem toà biểu tượng GĐ4 (?xem=diadanh): nút chọn từng toà, camera bay tới. */
 function LandmarkPage() {
-  const [focus, setFocus] = useState<LandmarkKey | null>(() => {
+  const [focus, setFocus] = useState<LandmarkKey | typeof MONUMENT_FOCUS | null>(() => {
     const k = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("muc") : null;
+    if (k === MONUMENT_FOCUS) return MONUMENT_FOCUS;
     return LANDMARKS.some((l) => l.key === k) ? (k as LandmarkKey) : null;
   });
   return (
@@ -727,6 +741,13 @@ function LandmarkPage() {
             className={`rounded-full px-3 py-1.5 text-sm font-bold shadow ${focus === null ? "bg-slate-900 text-white" : "bg-white/90 text-slate-800"}`}
           >
             Tất cả
+          </button>
+          <button
+            type="button"
+            onClick={() => setFocus(MONUMENT_FOCUS)}
+            className={`rounded-full px-3 py-1.5 text-sm font-bold shadow ${focus === MONUMENT_FOCUS ? "bg-slate-900 text-white" : "bg-white/90 text-slate-800"}`}
+          >
+            Tượng đài Chủ tịch Hồ Chí Minh
           </button>
           {LANDMARKS.map((l) => (
             <button

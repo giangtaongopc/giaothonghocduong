@@ -31,6 +31,7 @@ import { cameraObstacles, type Obstacle } from "../world/cameraAvoid";
 import { carLightAt, routeLightAt, type CarLight, type StreetTraffic, type StreetVehicle } from "../world/streetTraffic";
 import type { CrowdPerson } from "../world/crowdSim";
 import { pedestrianSignalAt } from "../signalSim";
+import { HCM_MONUMENT, buildHoChiMinhMonument, monumentPlacement } from "./hoChiMinhMonument";
 import { asphaltTexture, cartoonFacadeTexture, cityHallFacade, grassTexture, plazaTexture, shopfrontTexture, sidewalkTexture } from "./textures";
 
 /** Nhà khối GĐ2.5: tầng trệt 3,6 m, tầng trên 3,4 m (khớp ô texture), gờ mái 0,6 m; màu mái hiên tầng trệt. */
@@ -259,6 +260,15 @@ function buildCity(map: NguyenHueMap, opts: CityOptions = {}): City {
     m.userData.landmark = l.spec.key;
     m.traverse((o) => o instanceof THREE.Mesh && keep(o.geometry));
     group.add(m);
+  }
+  // Tượng đài Chủ tịch Hồ Chí Minh trước Trụ sở HĐND – UBND TP.HCM (OSM way 695895031; cao theo thông số công bố)
+  const hcm = map.buildings.find((b) => b.id === HCM_MONUMENT.osmId);
+  if (hcm && inView(hcm.pts)) {
+    const pl = monumentPlacement(hcm.pts);
+    const mon = buildHoChiMinhMonument({ w: pl.w, d: pl.d });
+    mon.group.position.set(pl.x, 0, pl.z);
+    disposables.push({ dispose: mon.dispose });
+    group.add(mon.group);
   }
   const school = schoolLayout(map);
   if (school && inView(school.area)) {
