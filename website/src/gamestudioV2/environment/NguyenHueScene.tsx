@@ -6,7 +6,6 @@ import { bakedToy, type BakedToy } from "@/journey/chars/bake";
 import { pedLook } from "@/journey/chars/looks";
 import { toyBus, toyCar, toyScooter, withLod, type ToyVehicle } from "@/journey/chars/toyVehicles";
 import {
-  MAP_URL,
   VEHICLE_ROADS,
   buildingHeight,
   centroid,
@@ -23,6 +22,7 @@ import {
 } from "../world/mapData";
 import { isTrafficIsland, planCity, streetLampSpots, streetTreeSpots, type CityPlan } from "../city/worldGen";
 import { CityLayer } from "../city/CityLayer";
+import { fetchNguyenHueJson } from "../intro/sharedData";
 import { WALL_PALETTE } from "../city/buildingLibrary";
 import { landmarkPlacements, schoolLayout } from "../city/landmarks";
 import { buildLandmarkModel, buildSchool, makeLandmarkMaterials } from "../city/landmarkModels";
@@ -42,12 +42,9 @@ const AWNINGS = ["#E8613C", "#2F8F6B", "#3E7CC9", "#E2A43A"];
 /* ------------------------------------------------------------------ nạp dữ liệu */
 let mapCache: Promise<NguyenHueMap> | null = null;
 function loadMap(): Promise<NguyenHueMap> {
-  mapCache ??= fetch(MAP_URL)
-    .then((r) => {
-      if (!r.ok) throw new Error(`Không tải được bản đồ (${r.status})`);
-      return r.json() as Promise<NguyenHueMap>;
-    })
-    .then(alignWestCarriageway);
+  // dùng chung lượt tải với màn mở đầu (intro/sharedData – cùng MAP_URL, có trong thanh tải thật)
+  mapCache ??= fetchNguyenHueJson().then((j) => alignWestCarriageway(j as NguyenHueMap));
+  mapCache.catch(() => (mapCache = null));
   return mapCache;
 }
 

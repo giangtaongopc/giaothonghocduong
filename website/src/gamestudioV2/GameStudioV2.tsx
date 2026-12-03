@@ -1,3 +1,5 @@
+// nối loader của three vào thanh tải thật TRƯỚC mọi lệnh preload bên dưới
+import "./intro/threeLoadHook";
 import { Suspense, useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -60,6 +62,8 @@ import {
   type SignalSide,
 } from "./character/riderGestures";
 import { LANDMARKS, type LandmarkKey } from "./city/landmarks";
+import { gs2Boot } from "./intro/bootStore";
+import { FLY_SECONDS, handoffHeight } from "./intro/introPath";
 
 type Screen = "lobby" | "prepare" | "play" | "crossing" | "crossing_go" | "ride" | "complete";
 
@@ -74,6 +78,8 @@ function CameraRig({ actor, screen, traffic }: { actor: MutableRefObject<V2Actor
   const look = useRef<THREE.Vector3 | null>(null);
   const tmp = useRef(new THREE.Vector3());
   const goal = useRef(new THREE.Vector3());
+  const fogBase = useRef<[number, number] | null>(null);
+  const scene = useThree((st) => st.scene);
   useFrame(({ clock }, dt) => {
     const a = actor.current;
     const k = 1 - Math.exp(-Math.min(dt, 0.1) * 3);
@@ -106,6 +112,12 @@ function CameraRig({ actor, screen, traffic }: { actor: MutableRefObject<V2Actor
     avoidAngle.current = av.angle;
     goal.current.x = av.pos[0];
     goal.current.z = av.pos[1];
+    // màn mở đầu: đang che thì camera nhìn thẳng xuống sảnh; khi giao cảnh thì bay từ trên cao xuống khung sảnh (liền mạch với
+    // khung 2D cuối: cùng tâm, cùng tỉ lệ m/điểm ảnh, phía trên màn hình = −Z)
+    if (flyIntro(camera as THREE.PerspectiveCamera, size.height, a, goal.current, tmp.current, scene.fog as THREE.Fog | null, fogBase)) {
+      look.current = null;
+      return;
+    }
     if (!look.current) {
       look.current = tmp.current.clone();
       camera.position.copy(goal.current);
@@ -115,6 +127,64 @@ function CameraRig({ actor, screen, traffic }: { actor: MutableRefObject<V2Actor
     camera.lookAt(look.current);
   });
   return null;
+}
+
+const _up0 = new THREE.Vector3(0, 0, -1);
+const _up1 = new THREE.Vector3(0, 1, 0);
+const _fp = new THREE.Vector3();
+const _fl = new THREE.Vector3();
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+/** Đặt camera cho màn mở đầu. Trả về true nếu đã điều khiển camera khung này. */
+function flyIntro(
+  cam: THREE.PerspectiveCamera,
+  heightPx: number,
+  a: V2Actor,
+  goal: THREE.Vector3,
+  target: THREE.Vector3,
+  fog: THREE.Fog | null,
+  fogBase: { current: [number, number] | null },
+): boolean {
+  const hf = gs2Boot.handoff;
+  if (fog && !fogBase.current) fogBase.current = [fog.near, fog.far];
+  const setFog = (y: number) => {
+    if (!fog || !fogBase.current) return;
+    const [n, f] = fogBase.current;
+    fog.near = n + Math.max(0, y - 3) * 1.2;
+    fog.far = f + Math.max(0, y - 3) * 2.5;
+  };
+  if (!gs2Boot.covering && !hf) {
+    if (fog && fogBase.current && fog.near !== fogBase.current[0]) setFog(0);
+    return false;
+  }
+  if (!hf) {
+    // đang che: nhìn thẳng xuống sảnh (cảnh biên dịch shader + dựng đúng vùng sẽ hiện khi giao)
+    cam.up.copy(_up0);
+    cam.position.set(a.x, 140, a.z);
+    cam.lookAt(a.x, 0, a.z);
+    setFog(140);
+    return true;
+  }
+  const s = hf.metersPerPx > 0 ? Math.min(1, (performance.now() - hf.at) / 1000 / FLY_SECONDS) : 1;
+  if (s >= 1) {
+    gs2Boot.handoff = null;
+    cam.up.copy(_up1);
+    setFog(0);
+    return false;
+  }
+  const H = handoffHeight(hf.metersPerPx, heightPx, cam.fov);
+  const e = easeInOut(s);
+  const y = Math.exp(Math.log(H) + (Math.log(Math.max(0.5, goal.y)) - Math.log(H)) * e);
+  _fp.set(hf.x + (goal.x - hf.x) * e, y, hf.z + (goal.z - hf.z) * e);
+  _fl.set(hf.x + (target.x - hf.x) * e, target.y * e, hf.z + (target.z - hf.z) * e);
+  cam.up
+    .copy(_up0)
+    .lerp(_up1, Math.min(1, s * 1.6))
+    .normalize();
+  cam.position.copy(_fp);
+  cam.lookAt(_fl);
+  setFog(y);
+  return true;
 }
 
 /** Ánh sáng môi trường mềm (RoomEnvironment cục bộ, không tải HDR từ mạng) cho vật liệu PBR. */
@@ -338,6 +408,27 @@ function DestinationMarker() {
   );
 }
 
+/**
+ * Báo "Dựng cảnh 3D" xong cho thanh tải: khi bản đồ + nhân vật đã có (Suspense đã qua), biên dịch sẵn shader của cả cảnh rồi
+ * chờ vài khung hình thật mới đánh dấu – vào sảnh không khựng vì biên dịch shader lần đầu.
+ */
+function ReadyProbe() {
+  const { gl, scene, camera } = useThree();
+  const n = useRef(0);
+  useFrame(() => {
+    if (n.current < 0) return;
+    const others = gs2Boot.snapshot().items.filter((i) => i.essential && i.id !== "scene");
+    if (!others.every((i) => i.state === "done")) return;
+    n.current += 1;
+    if (n.current === 2) gl.compile(scene, camera);
+    if (n.current >= 4) {
+      gs2Boot.done("scene");
+      n.current = -1;
+    }
+  });
+  return null;
+}
+
 const LOOK_BOTH_WAYS: readonly CharacterClip[] = ["LookLeft", "LookRight", "LookLeft"];
 
 /** Dắt xe trong phố đi bộ: tốc độ đi bộ chậm (m/s, nhịp gameplay – không phải số đo). */
@@ -556,6 +647,7 @@ function GameWorld(props: {
             blinker={option === "moto" ? blinker : undefined}
           />
         )}
+        <ReadyProbe />
       </Suspense>
     </>
   );
@@ -910,7 +1002,13 @@ function GameStudioPlay() {
       section[data-gsv2][data-screen="prepare"] [data-gsv2-top] > header { display: none; }
       section[data-gsv2] [data-gsv2-prepare] { max-height: calc(100dvh - 5.2rem); }
     }`}</style>
-      <SafeCanvas className="absolute inset-0" fallback={<Fallback />} label="Phố đi bộ Nguyễn Huệ – sảnh Game 3D" fov={48}>
+      <SafeCanvas
+        className="absolute inset-0"
+        fallback={<Fallback />}
+        label="Phố đi bộ Nguyễn Huệ – sảnh Game 3D"
+        fov={48}
+        onError={() => gs2Boot.done("scene", "Chế độ 2D (cảnh 3D lỗi)")}
+      >
         <GameWorld
           actor={actor}
           input={input}

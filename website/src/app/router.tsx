@@ -13,7 +13,7 @@ const PlayMap = lazy(() => import("@/pages/Play/PlayMap"));
 const PlayLevel = lazy(() => import("@/pages/Play/PlayLevel"));
 const GocNhinDaTinhHuong = lazy(() => import("@/pages/Play/GocNhinDaTinhHuong"));
 const HanhTrinhDenTruong = lazy(() => import("@/pages/Play/HanhTrinhDenTruong"));
-const GameStudioV2 = lazy(() => import("@/gamestudioV2/GameStudioV2"));
+const GameStudioV2 = lazy(() => import("@/gamestudioV2/GameStudioV2Entry"));
 const TrafficDemo = lazy(() => import("@/pages/Drive/TrafficDemo"));
 const DriveRoles = lazy(() => import("@/pages/Drive/DriveRoles"));
 const SaHinhHome = lazy(() => import("@/pages/SaHinh/SaHinhHome"));
@@ -99,6 +99,7 @@ const AdminAlbumEditor = lazy(() => import("@/pages/Admin/activity/AlbumEditor")
 const AdminBadges = lazy(() => import("@/pages/Admin/Badges"));
 const AdminVehicleSkins = lazy(() => import("@/pages/Admin/VehicleSkins"));
 const AdminFxSound = lazy(() => import("@/pages/Admin/FxSound"));
+const AdminGameIntro = lazy(() => import("@/pages/Admin/GameIntro"));
 const AdminLegalBank = lazy(() => import("@/pages/Admin/LegalBank"));
 const AdminScenarioTemplates = lazy(() => import("@/pages/Admin/ScenarioTemplates"));
 // cổng đăng nhập 2 lớp – chỉ tải khi vào trang quản trị (không nằm trong gói code chung)
@@ -226,6 +227,14 @@ export const router = createBrowserRouter([
             element: (
               <Aal2Gate title="Âm thanh & hiệu ứng">
                 <AdminFxSound />
+              </Aal2Gate>
+            ),
+          },
+          {
+            path: "phan-mo-dau-game",
+            element: (
+              <Aal2Gate title="Phần mở đầu Game 3D">
+                <AdminGameIntro />
               </Aal2Gate>
             ),
           },
