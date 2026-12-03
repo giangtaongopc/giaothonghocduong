@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { carLightAt, createStreetTraffic, crosswalkThreat, stepStreetTraffic, streetSafety } from "./streetTraffic";
-import { OUTWARD, SLICE, crosswalkPoint, insideBounds } from "./slice";
+import { OUTWARD, ROAD_HALF_WIDTH, SLICE, WEST_ROAD_CENTER, crossingPath, crosswalkPoint, insideBounds } from "./slice";
 import { pedestrianSignalAt } from "../signalSim";
 
 const run = (seed: number, seconds: number) => {
@@ -46,5 +46,18 @@ describe("dòng xe làn phía Tây Nguyễn Huệ", () => {
     // đầu kia lối qua đường nằm ngoài mép ngoài làn xe (phía vỉa hè)
     expect((end.x - SLICE.westLanes[0]) * OUTWARD).toBeGreaterThan(1.6);
     expect(SLICE.stopLineZ).toBeGreaterThan(SLICE.crosswalk.from.z + SLICE.crosswalk.width / 2);
+  });
+
+  it("chỗ đứng chờ lùi sau mép đường; đường qua vạch đi từ chỗ đứng tới mép vạch rồi sang bên kia trong bề rộng vạch", () => {
+    const curb = WEST_ROAD_CENTER - OUTWARD * ROAD_HALF_WIDTH;
+    expect(Math.abs(curb - SLICE.observation.x)).toBeGreaterThan(1.4);
+    const path = crossingPath({ x: SLICE.observation.x - 0.8, z: 195.2 });
+    const end = path.at(path.length);
+    expect(end.x).toBeCloseTo(SLICE.crosswalk.to.x, 6);
+    for (let s = 0; s <= path.length; s += 0.25) {
+      const p = path.at(s);
+      if (Math.abs(p.x - SLICE.crosswalk.from.x) > 0.01 && (p.x - SLICE.crosswalk.from.x) * OUTWARD > 0)
+        expect(Math.abs(p.z - SLICE.crosswalk.from.z)).toBeLessThanOrEqual(SLICE.crosswalk.width / 2);
+    }
   });
 });

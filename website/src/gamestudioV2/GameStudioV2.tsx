@@ -18,7 +18,7 @@ import { TouchJoystick, useTouchDevice } from "./hud/TouchJoystick";
 import { BikeModel, createBikeDrive, preloadVehicles } from "./vehicle/BikeModel";
 import { advanceBike, createBikeState } from "./vehicle/bikeKinematics";
 import { BIKE_SPEC, type VehicleModel } from "./assets/registry";
-import { CROSS_HEADING, RIDE, SLICE, crosswalkPoint, laneU, xFromU } from "./world/slice";
+import { CROSS_HEADING, RIDE, SLICE, crossingPath, laneU, xFromU } from "./world/slice";
 import {
   FAULT_TEXT,
   checkMirror,
@@ -210,6 +210,7 @@ function WorldDriver({
 }) {
   const lastPed = useRef<string | null>(null);
   const crossT = useRef(0);
+  const crossPath = useRef<ReturnType<typeof crossingPath> | null>(null);
   const reached = useRef(false);
   const crossed = useRef(false);
   const prevSpeed = useRef(0);
@@ -217,6 +218,7 @@ function WorldDriver({
     if (screen === "crossing_go") {
       crossT.current = 0;
       crossed.current = false;
+      crossPath.current = crossingPath(actor.current);
     }
     if (screen === "play") reached.current = false;
   }, [screen]);
@@ -256,13 +258,14 @@ function WorldDriver({
       }
     } else if (screen === "crossing_go" && !crossed.current) {
       // (sau khi qua xong không ghi vị trí nữa: React có thể chưa kịp đổi màn hình – xe gắn máy đã được đặt sang mép làn)
-      const len = Math.hypot(SLICE.crosswalk.to.x - SLICE.crosswalk.from.x, SLICE.crosswalk.to.z - SLICE.crosswalk.from.z);
+      // từ chỗ đứng chờ bước tới mép vạch rồi đi thẳng sang bên kia
+      const path = (crossPath.current ??= crossingPath(a));
       const v = 1.25;
-      crossT.current = Math.min(1, crossT.current + (v * Math.min(dt, 0.1)) / len);
-      const p = crosswalkPoint(crossT.current);
+      crossT.current = Math.min(1, crossT.current + (v * Math.min(dt, 0.1)) / path.length);
+      const p = path.at(crossT.current * path.length);
       a.x = p.x;
       a.z = p.z;
-      a.heading = CROSS_HEADING;
+      a.heading = p.heading;
       a.speed = crossT.current < 1 ? v : 0;
       if (crossT.current >= 1 && !crossed.current) {
         crossed.current = true;
@@ -535,11 +538,12 @@ function GameWorld(props: {
                   : "BikeFootDown"
                 : null
           }
-          pushing={option !== "walk" && ((screen === "play" && !riding) || screen === "crossing_go")}
+          pushing={option !== "walk" && ((screen === "play" && !riding) || screen === "crossing" || screen === "crossing_go")}
+          lookAround={screen === "crossing" && option !== "walk"}
           riding={riding ? (option === "bike" ? "BikePedal" : "BikeSit") : null}
           phase={riding && option === "bike" ? crank : null}
           gestures={props.gestures}
-          sequence={screen === "crossing" ? LOOK_BOTH_WAYS : null}
+          sequence={screen === "crossing" && option === "walk" ? LOOK_BOTH_WAYS : null}
         />
         {option !== "walk" && (
           <RiderVehicle

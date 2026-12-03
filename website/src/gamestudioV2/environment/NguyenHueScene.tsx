@@ -955,6 +955,13 @@ function TrafficLayer({ traffic }: { traffic: MutableRefObject<StreetTraffic> })
   return <group ref={root} />;
 }
 
+/** Kính xe cho GameStudio V2 – chỉ đổi ở đây, không sửa vật liệu dùng chung của Hành trình (V1). */
+const TINTED_GLASS = (() => {
+  const m = new THREE.MeshStandardMaterial({ color: "#3E5F78", roughness: 0.06, metalness: 0.35, transparent: true, opacity: 0.8, depthWrite: false });
+  m.userData.glass = true;
+  return m;
+})();
+
 function makeVehicle(v: StreetVehicle): { obj: ToyVehicle; rider?: BakedToy; roll: number } {
   const color = CAR_COLORS[v.color % CAR_COLORS.length];
   const obj = withLod(0, () =>
@@ -962,7 +969,10 @@ function makeVehicle(v: StreetVehicle): { obj: ToyVehicle; rider?: BakedToy; rol
   );
   obj.root.traverse((n) => {
     const m = n as THREE.Mesh;
-    if (m.isMesh) m.castShadow = true;
+    if (!m.isMesh) return;
+    m.castShadow = true;
+    // kính ô tô / xe buýt: màu xanh đậm, ít trong hơn (kính trong suốt của Hành trình làm xe trông như xe mui trần)
+    if ((m.material as THREE.Material).userData?.glass) m.material = TINTED_GLASS;
   });
   // xe đồ chơi dựng đầu xe hướng +Z (như flattenVehicle của Hành trình) – làn phía Tây chạy −Z nên quay 180°
   obj.root.rotation.y = Math.PI;

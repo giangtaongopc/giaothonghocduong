@@ -33,4 +33,10 @@ describe("đám đông slice Nguyễn Huệ", () => {
     const c = tick(3, 8);
     expect(c.filter((p) => p.role === "cross").some((p) => p.a === 1 || p.x < SLICE.crosswalk.from.x - 3)).toBe(true);
   });
+
+  it("người chờ qua đường không đứng vào chỗ chờ của học sinh (và xe dắt bên cạnh)", () => {
+    for (const p of createCrowd(3).filter((x) => x.role === "cross" && x.a === 0)) {
+      expect(Math.abs(p.z - SLICE.observation.z)).toBeGreaterThan(1.5);
+    }
+  });
 });

@@ -48,6 +48,8 @@ export interface CharacterPose {
 }
 
 const FADE = 0.25;
+/** Góc quay đầu tối đa khi nhìn hai phía (rad, ~60°). */
+const HEAD_YAW = 1.05;
 
 /**
  * Nhân vật học sinh GLB (V8.8 ART-01): skeleton + AnimationMixer, chọn clip theo vận tốc thật để chân không trượt.
@@ -65,6 +67,7 @@ export function StudentCharacter({
   pushing = false,
   riding = null,
   gestures = null,
+  lookAround = false,
 }: {
   model: CharacterModel;
   pose: MutableRefObject<CharacterPose>;
@@ -81,6 +84,8 @@ export function StudentCharacter({
   riding?: CharacterClip | null;
   /** Cử chỉ người đi xe (ART-02 phần 2): tay báo rẽ, ngả người khi phanh – áp sau clip. */
   gestures?: MutableRefObject<RiderGestures> | null;
+  /** Đang dắt xe đứng chờ: tay vẫn giữ tay lái, chỉ quay đầu nhìn trái – phải – trái (thay cho clip LookLeft/LookRight cả người). */
+  lookAround?: boolean;
 }) {
   const asset = CHARACTER_ASSETS[model];
   const gltf = useGLTF(asset.url);
@@ -113,6 +118,7 @@ export function StudentCharacter({
   const bones = useMemo(() => {
     const get = (n: string) => object.getObjectByName(n) ?? null;
     return {
+      head: get("head"),
       spine: get("spine"),
       arm: {
         left: [get("upperarm_L"), get("forearm_L"), get("hand_L"), get("socket_hand_L")],
@@ -123,6 +129,7 @@ export function StudentCharacter({
   const saved = useRef<Saved>(new Map());
   const current = useRef<string | null>(null);
   const seq = useRef<{ list: readonly CharacterClip[]; index: number; until: number } | null>(null);
+  const look = useRef({ t: 0, w: 0 });
 
   useEffect(() => {
     for (const name of asset.accessories) {
@@ -200,6 +207,16 @@ export function StudentCharacter({
     for (const [b, q] of saved.current) b.quaternion.copy(q);
     saved.current.clear();
     mixer.update(Math.min(dt, 0.1));
+    // quay đầu nhìn hai phía khi đứng chờ (dắt xe): trái → phải → trái → phải rồi giữ nhìn phía xe làn gần tới (phải: xe đi −Z)
+    const lk = look.current;
+    lk.w += ((lookAround ? 1 : 0) - lk.w) * Math.min(1, dt * 4);
+    lk.t = lookAround ? lk.t + Math.min(dt, 0.1) : 0;
+    if (lk.w > 0.01 && bones.head && root.current) {
+      root.current.updateMatrixWorld(true);
+      const yaw = lk.t < 5.25 ? Math.sin((lk.t / 3) * Math.PI * 2) : -1; // +: quay sang trái nhân vật
+      _q.setFromAxisAngle(_dir.set(0, 1, 0), HEAD_YAW * yaw * lk.w);
+      addWorldRotation(bones.head, _q, 1, saved.current);
+    }
     const g = gestures?.current;
     if (g && root.current && (g.brakeWeight > 0 || g.signalWeight > 0)) {
       root.current.updateMatrixWorld(true);

@@ -16,7 +16,8 @@ export const OUTWARD = Math.sign(WEST_ROAD_CENTER);
 
 export const SLICE = {
   start: { x: 3.5, z: 172, heading: 0 },
-  observation: { x: 12.4, z: 197.4, radius: 1.5 },
+  /** Chỗ đứng chờ: lùi khoảng 1,7 m sau mép đường (mép ≈ x 13,25) để xe ở làn sát phố đi bộ không chạy sát người. */
+  observation: { x: 11.5, z: 198.3, radius: 1.1 },
   crosswalk: { from: { x: 12.6, z: 198.5 }, to: { x: 25.6, z: 198.5 }, width: 4 },
   /** Vùng nhân vật được tự đi trong nhiệm vụ: phố đi bộ, không bước xuống làn xe. */
   bounds: { x0: -15.8, x1: 12.9, z0: 120, z1: 199.6 },
@@ -43,6 +44,30 @@ export function crosswalkPoint(t: number): { x: number; z: number } {
   const k = Math.max(0, Math.min(1, t));
   const { from, to } = SLICE.crosswalk;
   return { x: from.x + (to.x - from.x) * k, z: from.z + (to.z - from.z) * k };
+}
+
+/**
+ * Đường đi khi qua đường từ chỗ đứng chờ `start`: bước tới mép lối qua đường (giữ trong bề rộng vạch) rồi đi thẳng sang bên kia.
+ * Trả về độ dài và hàm vị trí + hướng theo quãng đã đi.
+ */
+export function crossingPath(start: { x: number; z: number }) {
+  const { from, to, width } = SLICE.crosswalk;
+  const half = width / 2 - 0.6;
+  const p1 = { x: from.x, z: Math.max(from.z - half, Math.min(from.z + half, start.z)) };
+  const p2 = { x: to.x, z: p1.z };
+  const l1 = Math.hypot(p1.x - start.x, p1.z - start.z);
+  const l2 = Math.hypot(p2.x - p1.x, p2.z - p1.z);
+  const length = l1 + l2;
+  const at = (s: number): { x: number; z: number; heading: number } => {
+    const d = Math.max(0, Math.min(length, s));
+    if (d < l1 && l1 > 1e-6) {
+      const k = d / l1;
+      return { x: start.x + (p1.x - start.x) * k, z: start.z + (p1.z - start.z) * k, heading: Math.atan2(p1.x - start.x, p1.z - start.z) };
+    }
+    const k = l2 > 1e-6 ? (d - l1) / l2 : 1;
+    return { x: p1.x + (p2.x - p1.x) * k, z: p1.z + (p2.z - p1.z) * k, heading: Math.atan2(p2.x - p1.x, p2.z - p1.z) };
+  };
+  return { length, at };
 }
 
 /** Hướng nhìn khi đi theo lối qua đường (từ phố đi bộ sang vỉa hè phía Tây). Nhân vật nhìn (sin heading, cos heading). */

@@ -58,7 +58,8 @@ export function createCrowd(seed: number, strollers = 9, crossers = 3): CrowdPer
       id: 100 + i,
       look: (s >>> 12) % 7,
       x: p.x + (side === 0 ? -0.4 : 0.4) * dirX,
-      z: p.z - 1.2 + i * 1.1,
+      // phía phố đi bộ: chừa chỗ đứng chờ của học sinh (và xe dắt bên phải) ở giữa vạch – người khác đứng hai bên
+      z: side === 0 ? (Math.floor(i / 2) % 2 === 0 ? SLICE.observation.z + 2 : SLICE.observation.z - 1.7) : p.z - 1.2 + i * 1.1,
       heading: ((side === 0 ? 1 : -1) * dirX * Math.PI) / 2,
       speed: 1.15 + (s % 30) / 100,
       role: "cross",
