@@ -248,10 +248,22 @@ const out = {
   center: index.center,
   /** nhãn chữ (vị trí nhãn gần đúng, chỉ để đặt chữ – không phải toạ độ đo đạc) */
   labels: [
-    { text: "Việt Nam", lon: 105.2, lat: 15.6, level: 0 },
+    // "Việt Nam": neo ngay ngoài bờ biển miền Trung (Quảng Ngãi), chữ chạy ra Biển Đông – không đè lên lãnh thổ nước láng giềng;
+    // chật (điện thoại, nhìn xa) thì thử ngoài khơi Phú Yên / Khánh Hòa
+    {
+      text: "Việt Nam",
+      lon: 109.3,
+      lat: 15.1,
+      level: 0,
+      align: "left",
+      alts: [
+        [109.7, 13.1],
+        [109.6, 12.0],
+      ],
+    },
     { text: "Quần đảo Hoàng Sa (Việt Nam)", lon: 112.0, lat: 16.5, level: 1 },
     { text: "Quần đảo Trường Sa (Việt Nam)", lon: 114.2, lat: 10.0, level: 1 },
-    { text: "Biển Đông", lon: 113.2, lat: 13.4, level: 2 },
+    { text: "Biển Đông", lon: 113.6, lat: 12.8, level: 2 },
     { text: "TP. Hồ Chí Minh", lon: index.center.lon, lat: index.center.lat, level: 3 },
   ],
   land,

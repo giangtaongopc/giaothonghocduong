@@ -182,5 +182,13 @@ describe("ranh giới trên bản đồ mở đầu", () => {
       }
     // ranh giới TP.HCM (sau 01/7/2025) nằm trong ~75 km quanh trường
     expect(nearSchool).toBe(true);
+    // nhãn "Việt Nam" neo ngoài bờ biển miền Trung, chữ chạy ra Biển Đông (không nằm đè lên nước láng giềng)
+    const vn = json.labels.find((l: { text: string }) => l.text === "Việt Nam");
+    expect(vn.align).toBe("left");
+    for (const [lon, lat] of [[vn.lon, vn.lat], ...vn.alts]) {
+      expect(lon).toBeGreaterThan(109);
+      expect(lat).toBeGreaterThan(11.5);
+      expect(lat).toBeLessThan(16);
+    }
   });
 });

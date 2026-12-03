@@ -21,7 +21,8 @@ type P = [number, number];
 
 export interface IntroMapJson {
   center: GeoCenter;
-  labels: { text: string; lon: number; lat: number; level: number }[];
+  /** align "left": chữ bắt đầu ngay tại điểm neo (nhãn đặt ngoài bờ biển, chạy ra biển); alts: chỗ thử tiếp khi bị nhãn khác che */
+  labels: { text: string; lon: number; lat: number; level: number; align?: "left"; alts?: [number, number][] }[];
   land: P[][][];
   islands?: { hs: P[]; ts: P[] };
   /** ranh giới đất liền: kinh/vĩ độ × scale, mảng phẳng chênh lệch. intl: các nước (Natural Earth, góc nhìn VN); vn: biên giới VN (OSM); prov: 34 tỉnh/thành (OSM) */
@@ -75,6 +76,27 @@ const decodeFlat = (f: number[]): Float32Array => {
   return out;
 };
 
+const onCellLine = (v: number) => Math.abs(v / 10 - Math.round(v / 10)) < 1e-7;
+/**
+ * Cạnh nằm trên mép ô 10° (đất liền chia ô ở build_intro_map.ts): chèn điểm mỗi 1°. Hai ô kề nhau có thể chia cùng một mép
+ * thành số đoạn khác nhau (chỗ bờ biển cắt mép) – dây cung thẳng trong không gian 3D lệch nhau thành khe mảnh khi phóng to.
+ * Chia dày cả hai bên thì khe nhỏ hơn một điểm ảnh, không cần tô viền (viền làm lộ cạnh "cầu nối" dày 0).
+ */
+function densifyCellEdges(ring: P[]): P[] {
+  const out: P[] = [];
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    out.push(a);
+    const alongLon = a[0] === b[0] && onCellLine(a[0]);
+    const alongLat = a[1] === b[1] && onCellLine(a[1]);
+    if (!alongLon && !alongLat) continue;
+    const n = Math.ceil(Math.abs(alongLon ? b[1] - a[1] : b[0] - a[0]));
+    for (let k = 1; k < n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+  }
+  return out;
+}
+
 const decodeDegLine = (f: number[], scale: number): Float32Array => {
   const d = decodeFlat(f);
   const out = new Float32Array((d.length / 2) * 3);
@@ -86,8 +108,9 @@ export function prepareIntroMap(json: IntroMapJson): Pick<IntroData, "land" | "i
   const b = json.borders;
   const land = json.land.map((poly) =>
     poly.map((ring) => {
-      const a = new Float32Array(ring.length * 3);
-      ring.forEach(([lon, lat], i) => a.set(unitVec(lon, lat), i * 3));
+      const pts = densifyCellEdges(ring);
+      const a = new Float32Array(pts.length * 3);
+      pts.forEach(([lon, lat], i) => a.set(unitVec(lon, lat), i * 3));
       return a;
     }),
   );
@@ -153,6 +176,9 @@ const planar = (b: ReturnType<typeof globeBasis>, p: readonly [number, number, n
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 /** 1 khi half ≥ hi, 0 khi half ≤ lo (nội suy theo log). */
 const band = (half: number, lo: number, hi: number) => clamp01((Math.log(half) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)));
+
+/** thứ tự ưu tiên nhãn theo cấp (nhỏ = vẽ trước, không bị ẩn): 1 quần đảo, 0 tên nước, 2 tên biển, 3 TP.HCM */
+const LABEL_RANK: Record<number, number> = { 1: 0, 0: 1, 2: 2, 3: 3 };
 
 export interface DrawOpts {
   w: number;
@@ -306,9 +332,11 @@ export function drawIntro(ctx: CanvasRenderingContext2D, view: IntroView, data: 
         ctx.fill();
         ctx.stroke();
       }
-      // nhãn
+      // nhãn: ưu tiên Hoàng Sa, Trường Sa → Việt Nam → Biển Đông → TP.HCM; nhãn chồng lên nhãn đã vẽ thì ẩn (máy hẹp, nhìn xa)
       ctx.textAlign = "center";
-      for (const l of data.labels) {
+      const placed: [number, number, number, number][] = [];
+      const order = [...data.labels].sort((a, b) => LABEL_RANK[a.level] - LABEL_RANK[b.level]);
+      for (const l of order) {
         const vis =
           l.level === 0
             ? band(view.half, 220_000, 400_000) * (1 - band(view.half, 5_000_000, 7_000_000))
@@ -316,11 +344,30 @@ export function drawIntro(ctx: CanvasRenderingContext2D, view: IntroView, data: 
               ? band(view.half, 40_000, 70_000) * (1 - band(view.half, 900_000, 1_400_000))
               : band(view.half, 160_000, 300_000) * (1 - band(view.half, 3_200_000, 4_600_000));
         if (vis <= 0.01) continue;
-        const [e, nn, d] = projectGlobe(b, unitVec(l.lon, l.lat));
-        if (d <= 0) continue;
-        const [x, y] = projectEn(view, e, nn, cx, cy, mpp);
-        // điểm của nhãn đã ra ngoài khung → ẩn (không kéo chữ vào chỗ khác, dễ hiểu nhầm vị trí)
-        if (x < -w * 0.08 || x > w * 1.08 || y < -h * 0.05 || y > h * 1.05) continue;
+        ctx.font = `${l.level === 0 ? 700 : 600} ${l.level === 0 ? 22 : l.level === 2 ? 15 : 13}px system-ui, sans-serif`;
+        const tw = ctx.measureText(l.text).width;
+        const half = tw / 2 + 6;
+        const left = l.align === "left";
+        const fs = l.level === 0 ? 22 : l.level === 2 ? 15 : 13;
+        // thử điểm neo chính rồi các chỗ dự phòng: chỗ đầu tiên còn trong khung và không chồng nhãn đã vẽ
+        let spot: { x: number; y: number; tx: number; ty: number; box: [number, number, number, number] } | null = null;
+        for (const [lon, lat] of [[l.lon, l.lat] as [number, number], ...(l.alts ?? [])]) {
+          const [e, nn, d] = projectGlobe(b, unitVec(lon, lat));
+          if (d <= 0) continue;
+          const [x, y] = projectEn(view, e, nn, cx, cy, mpp);
+          // điểm neo ra ngoài khung → bỏ (không kéo chữ vào chỗ khác, dễ hiểu nhầm vị trí)
+          if (x < -w * 0.08 || x > w * 1.08 || y < -h * 0.05 || y > h * 1.05) continue;
+          const ty = l.level === 1 || l.level === 3 ? y - 9 : y;
+          // giữ chữ trong khung (điện thoại dọc hẹp)
+          const tx = left ? Math.max(6, Math.min(w - tw - 6, x)) : Math.max(half, Math.min(w - half, x));
+          const box: [number, number, number, number] = [left ? tx - 4 : tx - tw / 2 - 4, ty - fs, left ? tx + tw + 4 : tx + tw / 2 + 4, ty + 4];
+          if (placed.some((p) => box[0] < p[2] && box[2] > p[0] && box[1] < p[3] && box[3] > p[1])) continue;
+          spot = { x, y, tx, ty, box };
+          break;
+        }
+        if (!spot) continue;
+        const { x, y, tx, ty } = spot;
+        placed.push(spot.box);
         ctx.globalAlpha = vis * globeA;
         if (l.level === 1 || l.level === 3) {
           ctx.fillStyle = l.level === 3 ? "#FFD34D" : "#FFFFFF";
@@ -328,16 +375,13 @@ export function drawIntro(ctx: CanvasRenderingContext2D, view: IntroView, data: 
           ctx.arc(x, y, l.level === 3 ? 4 + Math.sin(t * 5) * 1.2 : 2.5, 0, Math.PI * 2);
           ctx.fill();
         }
-        ctx.font = `${l.level === 0 ? 700 : 600} ${l.level === 0 ? 22 : l.level === 2 ? 15 : 13}px system-ui, sans-serif`;
         ctx.lineWidth = 3;
         ctx.strokeStyle = "rgba(5,20,40,0.65)";
-        const ty = l.level === 1 || l.level === 3 ? y - 9 : y;
-        // giữ chữ trong khung (điện thoại dọc hẹp)
-        const half = ctx.measureText(l.text).width / 2 + 6;
-        const tx = Math.max(half, Math.min(w - half, x));
+        ctx.textAlign = left ? "left" : "center";
         ctx.strokeText(l.text, tx, ty);
         ctx.fillStyle = l.level === 2 ? "rgba(200,230,255,0.95)" : "#FFFFFF";
         ctx.fillText(l.text, tx, ty);
+        ctx.textAlign = "center";
         ctx.globalAlpha = 1;
       }
     }
