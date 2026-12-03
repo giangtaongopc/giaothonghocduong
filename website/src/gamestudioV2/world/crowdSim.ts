@@ -53,12 +53,13 @@ export function createCrowd(seed: number, strollers = 9, crossers = 3): CrowdPer
     s = lcg(s);
     const side = i % 2;
     const p = side === 0 ? SLICE.crosswalk.from : SLICE.crosswalk.to;
+    const dirX = Math.sign(SLICE.crosswalk.to.x - SLICE.crosswalk.from.x); // chiều from → to
     out.push({
       id: 100 + i,
       look: (s >>> 12) % 7,
-      x: p.x + (side === 0 ? 0.4 : -0.4),
+      x: p.x + (side === 0 ? -0.4 : 0.4) * dirX,
       z: p.z - 1.2 + i * 1.1,
-      heading: side === 0 ? -Math.PI / 2 : Math.PI / 2,
+      heading: ((side === 0 ? 1 : -1) * dirX * Math.PI) / 2,
       speed: 1.15 + (s % 30) / 100,
       role: "cross",
       a: side,
@@ -81,7 +82,8 @@ export function stepCrowd(crowd: CrowdPerson[], dt: number, pedestrianWalk: bool
       p.moving = true;
       continue;
     }
-    const targetX = p.a === 0 ? to.x - 0.4 : from.x + 0.4;
+    const dirX = Math.sign(to.x - from.x);
+    const targetX = p.a === 0 ? to.x + 0.4 * dirX : from.x - 0.4 * dirX;
     if (!p.moving && pedestrianWalk && phaseSeconds < WALK_SECONDS - 3) p.moving = true;
     if (p.moving) {
       const d = targetX - p.x;

@@ -33,12 +33,12 @@ export interface LandmarkSpec {
 }
 
 export const LANDMARKS: readonly LandmarkSpec[] = [
-  { key: "opera", label: "Nhà hát Thành phố", nameRe: /^Nhà hát Thành phố$/, frontHint: [-1, 0], height: 26, heightSource: "osm", defaultSize: [65, 32] },
+  { key: "opera", label: "Nhà hát Thành phố", nameRe: /^Nhà hát Thành phố$/, frontHint: [1, 0], height: 26, heightSource: "osm", defaultSize: [65, 32] },
   {
     key: "postoffice",
     label: "Bưu điện Trung tâm Sài Gòn",
     nameRe: /^Bưu điện Trung tâm Sài Gòn$/,
-    frontHint: [-1, 0],
+    frontHint: [1, 0],
     height: 13.5,
     heightSource: "osm",
     defaultSize: [70, 58],

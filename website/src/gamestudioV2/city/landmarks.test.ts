@@ -37,7 +37,7 @@ describe("THÀNH PHỐ GĐ4 – toà biểu tượng + trường TĐN", () => {
     const ps = landmarkPlacements(map.buildings);
     const by = Object.fromEntries(ps.map((p) => [p.spec.key, p]));
     expect(Object.keys(by).sort()).toEqual(["bitexco", "cathedral", "museum", "opera", "postoffice"]);
-    expect(facing(by.opera.rotY)).toEqual([-1, 0]); // nhìn xuống Lê Lợi
+    expect(facing(by.opera.rotY)).toEqual([1, 0]); // nhìn xuống Lê Lợi
     expect(facing(by.cathedral.rotY)).toEqual([0, -1]); // nhìn ra Đồng Khởi
     expect(facing(by.museum.rotY)).toEqual([0, 1]); // nhìn ra Lý Tự Trọng
     expect(by.cathedral.d).toBeGreaterThan(by.cathedral.w); // nhà thờ dài theo trục chính

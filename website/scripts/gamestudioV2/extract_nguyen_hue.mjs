@@ -83,21 +83,23 @@ if (ubnd) {
   const u = ubnd.pts.reduce((s, p) => [s[0] + p[0] / ubnd.pts.length, s[1] + p[1] / ubnd.pts.length], [0, 0]);
   if ((u[0] - cx) * dir[0] + (u[1] - cy) * dir[1] < 0) dir = [-dir[0], -dir[1]];
 }
-// toạ độ địa phương: z dọc trục (về UBND), x = phải khi nhìn +Z (nhìn từ trên: phải của hướng dir là (dir.y, -dir.x))
-const right = [dir[1], -dir[0]];
+// toạ độ địa phương: z dọc trục (về UBND), x = TRÁI khi nhìn +Z (nhìn từ trên: trái của hướng dir là (−dir.y, dir.x)).
+// three.js dùng hệ tay phải, Y lên: đứng nhìn về +Z thì +X nằm bên TRÁI màn hình. Bản v2 cũ lấy x = phải → cả phố bị lật
+// gương (xe trông như đi bên trái). Sửa 03/12/2026 (v3).
+const left = [-dir[1], dir[0]];
 const toLocal = ([x, y]) => {
   const dx = x - cx,
     dy = y - cy;
-  return [+(dx * right[0] + dy * right[1]).toFixed(2), +(dx * dir[0] + dy * dir[1]).toFixed(2)];
+  return [+(dx * left[0] + dy * left[1]).toFixed(2) || 0, +(dx * dir[0] + dy * dir[1]).toFixed(2)];
 };
 const conv = (o) => ({ ...o, pts: o.pts.map(toLocal), ...(o.holes ? { holes: o.holes.map((h) => h.map(toLocal)) } : {}) });
 
 const LEVEL_H = 3.4;
 const out = {
   source: "© OpenStreetMap contributors (ODbL) – trích từ public/journey/tdn; nhà bổ sung Overture Maps (CDLA-Permissive-2.0) nếu có trong ô",
-  generator: "scripts/gamestudioV2/extract_nguyen_hue.mjs v2",
+  generator: "scripts/gamestudioV2/extract_nguyen_hue.mjs v3",
   frame: {
-    note: "Gốc = trung điểm các điểm đường Nguyễn Huệ; +Z dọc phố về Trụ sở UBND TP.HCM; +X bên phải khi nhìn về UBND; mét",
+    note: "Gốc = trung điểm các điểm đường Nguyễn Huệ; +Z dọc phố về Trụ sở UBND TP.HCM; +X bên trái khi nhìn về UBND (hệ tay phải của three.js, Y lên – không lật gương); mét",
     originFromSchool: [+cx.toFixed(2), +cy.toFixed(2)],
     axisEastNorth: [+dir[0].toFixed(5), +dir[1].toFixed(5)],
     // Trường THPT chuyên Trần Đại Nghĩa = gốc toạ độ của dữ liệu public/journey/tdn (10.77926, 106.70127)

@@ -14,6 +14,17 @@ const tile = (k: string) => decodeTile(JSON.parse(fs.readFileSync(pub(`journey/t
 const toLocal = journeyToLocal(map.frame);
 
 describe("THÀNH PHỐ GĐ3 – vùng xa R 10 km theo ô", () => {
+  it("không lật gương: (đông, bắc, lên) → (x, z, y) của three.js giữ hệ tay phải (định thức +1)", () => {
+    // ảnh của véc-tơ đông, bắc trong mặt phẳng cảnh (x, z); trục lên → +Y
+    const o = toLocal([0, 0]);
+    const e = toLocal([1, 0]);
+    const n = toLocal([0, 1]);
+    const [ex, ez] = [e[0] - o[0], e[1] - o[1]];
+    const [nx, nz] = [n[0] - o[0], n[1] - o[1]];
+    // det [[ex, nx, 0], [0, 0, 1], [ez, nz, 0]] = nx·ez − ex·nz
+    expect(nx * ez - ex * nz).toBeCloseTo(1, 6);
+  });
+
   it("đổi hệ toạ độ khớp bản đồ lõi (trường, một điểm đường Nguyễn Huệ) và nghịch đảo đúng", () => {
     const s = toLocal([0, 0]);
     expect(s[0]).toBeCloseTo(map.frame.schoolLocal[0], 1);

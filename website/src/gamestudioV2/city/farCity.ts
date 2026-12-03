@@ -27,14 +27,14 @@ const unit = ([x, y]: P2): P2 => {
   return [x / L, y / L];
 };
 
-/** Đông/bắc (từ trường) → toạ độ cảnh (x phải khi nhìn về UBND, z về UBND). */
+/** Đông/bắc (từ trường) → toạ độ cảnh (x TRÁI khi nhìn về UBND – hệ tay phải three.js, z về UBND; cùng khung extract v3). */
 export function journeyToLocal(f: MapFrame): (p: P2) => P2 {
   const [cx, cy] = f.originFromSchool;
   const [dx, dy] = unit(f.axisEastNorth);
   return ([x, y]) => {
     const ex = x - cx;
     const ny = y - cy;
-    return [ex * dy - ny * dx, ex * dx + ny * dy];
+    return [ny * dx - ex * dy, ex * dx + ny * dy];
   };
 }
 
@@ -42,7 +42,7 @@ export function journeyToLocal(f: MapFrame): (p: P2) => P2 {
 export function localToJourney(f: MapFrame): (p: P2) => P2 {
   const [cx, cy] = f.originFromSchool;
   const [dx, dy] = unit(f.axisEastNorth);
-  return ([lx, lz]) => [cx + lx * dy + lz * dx, cy - lx * dx + lz * dy];
+  return ([lx, lz]) => [cx - lx * dy + lz * dx, cy + lx * dx + lz * dy];
 }
 
 export interface StreamConfig {

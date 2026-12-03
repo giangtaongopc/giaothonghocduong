@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { carLightAt, createStreetTraffic, crosswalkThreat, stepStreetTraffic, streetSafety } from "./streetTraffic";
-import { SLICE, crosswalkPoint, insideBounds } from "./slice";
+import { OUTWARD, SLICE, crosswalkPoint, insideBounds } from "./slice";
 import { pedestrianSignalAt } from "../signalSim";
 
 const run = (seed: number, seconds: number) => {
@@ -43,7 +43,8 @@ describe("dòng xe làn phía Tây Nguyễn Huệ", () => {
     expect(insideBounds(SLICE.bounds, SLICE.start.x, SLICE.start.z)).toBe(true);
     expect(insideBounds(SLICE.bounds, SLICE.observation.x, SLICE.observation.z)).toBe(true);
     const end = crosswalkPoint(1);
-    expect(end.x).toBeLessThan(Math.min(...SLICE.westLanes) - 1.6);
+    // đầu kia lối qua đường nằm ngoài mép ngoài làn xe (phía vỉa hè)
+    expect((end.x - SLICE.westLanes[0]) * OUTWARD).toBeGreaterThan(1.6);
     expect(SLICE.stopLineZ).toBeGreaterThan(SLICE.crosswalk.from.z + SLICE.crosswalk.width / 2);
   });
 });

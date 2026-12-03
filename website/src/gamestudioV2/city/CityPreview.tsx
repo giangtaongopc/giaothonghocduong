@@ -150,7 +150,13 @@ export function CityPreview({ onHud }: { onHud?: (h: CityHud) => void } = {}) {
   const lmCore = landmarks.find((l) => l.spec.key === diem);
   const lmOuter = outer.find((l) => l.spec.key === diem);
   const lm = lmCore ?? (lmOuter ? { x: lmOuter.x, z: lmOuter.z, w: 120, d: 120, height: lmOuter.spec.height, rotY: Math.PI } : undefined);
-  const target: [number, number, number] = lm ? [lm.x, Math.min(lm.height * 0.35, 80), lm.z] : xy ? [xy[0], 0, xy[1]] : atSchool ? [205, 0, 540] : [90, 0, 330];
+  const target: [number, number, number] = lm
+    ? [lm.x, Math.min(lm.height * 0.35, 80), lm.z]
+    : xy
+      ? [xy[0], 0, xy[1]]
+      : atSchool
+        ? [-205, 0, 540]
+        : [-90, 0, 330];
   useEffect(() => {
     // ?diem=opera|postoffice|cathedral|bitexco|museum: bay tới toà biểu tượng (camera nhìn vào mặt tiền)
     if (lm) {
@@ -159,8 +165,8 @@ export function CityPreview({ onHud }: { onHud?: (h: CityHud) => void } = {}) {
       const fz = Math.cos(lm.rotY);
       camera.position.set(lm.x + fx * r + fz * r * 0.45, Math.max(lm.height * 0.6, 40) + r * 0.5, lm.z + fz * r - fx * r * 0.45);
     } else if (xy) camera.position.set(xy[0] - 45, 40, xy[1] - 60);
-    else if (atSchool) camera.position.set(150, 75, 450);
-    else camera.position.set(-150, 230, 120);
+    else if (atSchool) camera.position.set(-150, 75, 450);
+    else camera.position.set(150, 230, 120);
     camera.far = cfg.load + 900;
     (camera as THREE.PerspectiveCamera).updateProjectionMatrix();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ đặt camera một lần khi mở trang (và khi bản đồ vừa tải xong cho ?diem=toà)

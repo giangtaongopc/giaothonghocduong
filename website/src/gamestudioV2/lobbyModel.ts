@@ -15,7 +15,7 @@ export const START_OPTIONS = [
   { id: "walk", name: "Đi bộ", note: "Quan sát – qua đường đúng nơi" },
   { id: "bike", name: "Xe đạp", note: "Mũ bảo hiểm, phanh và chuông" },
   { id: "ebike", name: "Xe đạp điện", note: "Đội mũ, đi đúng phần đường" },
-  { id: "moto", name: "Xe gắn máy 50 cm³", note: "Từ đủ 16 tuổi · mũ cài quai · dắt xe trong phố đi bộ" },
+  { id: "moto", name: "Xe gắn máy 50 cm³", note: "Từ đủ 16 tuổi · mũ cài quai · dắt xe qua phố đi bộ, chạy trên làn xe" },
 ] as const;
 
 export type AvatarId = (typeof AVATARS)[number]["id"];

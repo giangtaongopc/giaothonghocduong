@@ -1,5 +1,5 @@
 import { pedestrianSignalAt, SIGNAL_CYCLE_SECONDS, WALK_SECONDS } from "../signalSim";
-import { SLICE } from "./slice";
+import { RIDE, SLICE } from "./slice";
 
 /**
  * Dòng xe theo làn trên làn phía Tây Nguyễn Huệ (V8.8): tất định theo seed, xe theo xe, dừng trước vạch khi đèn xe đỏ/vàng.
@@ -42,6 +42,25 @@ export function carLightAt(t: number): CarLight {
   return "green";
 }
 
+/** Đèn xe tại vạch dừng thứ hai (đoạn chạy xe gắn máy) – cùng chu kỳ, lệch pha MINH HỌA. */
+export function routeLightAt(t: number): CarLight {
+  return carLightAt(t + RIDE.lightOffset);
+}
+
+/** Các vạch dừng trên làn (xe chạy −Z): vạch của lối qua đường nhiệm vụ và vạch của đèn thứ hai. */
+export const STOP_LINES: readonly { z: number; light: (t: number) => CarLight }[] = [
+  { z: SLICE.stopLineZ, light: carLightAt },
+  { z: RIDE.stopLineZ, light: routeLightAt },
+];
+
+/** Vật cản trên làn mà dòng xe phải đi sau (xe của người chơi khi đang chạy trên làn). */
+export interface TrafficObstacle {
+  x: number;
+  z: number;
+  halfW: number;
+  length: number;
+}
+
 const LEN: Record<VehicleKind, number> = { motorbike: 1.9, car: 4.4, bus: 10.5 };
 const CRUISE: Record<VehicleKind, number> = { motorbike: 8.5, car: 8.0, bus: 6.5 };
 const GAP = 2.2;
@@ -72,7 +91,8 @@ export function createStreetTraffic(seed: number): StreetTraffic {
 function spawn(sim: StreetTraffic, lane: number, z: number): void {
   sim.seed = lcg(sim.seed);
   const r = sim.seed % 100;
-  const kind: VehicleKind = lane === 0 && r < 12 ? "bus" : r < 62 ? "motorbike" : "car";
+  // xe buýt chạy làn giữa: làn sát mép ngoài để trống chỗ cho xe gắn máy của người chơi ra/vào lề (03/12)
+  const kind: VehicleKind = lane === 1 && r < 12 ? "bus" : r < 62 ? "motorbike" : "car";
   sim.vehicles.push({
     id: sim.spawned++,
     kind,
@@ -86,10 +106,10 @@ function spawn(sim: StreetTraffic, lane: number, z: number): void {
   });
 }
 
-export function stepStreetTraffic(sim: StreetTraffic, dt: number): void {
+export function stepStreetTraffic(sim: StreetTraffic, dt: number, obstacles: readonly TrafficObstacle[] = []): void {
   const step = Math.max(0, Math.min(0.1, dt));
   sim.time += step;
-  const light = carLightAt(sim.time);
+  const lights = STOP_LINES.map((s) => s.light(sim.time));
   for (let lane = 0; lane < SLICE.westLanes.length; lane++) {
     const inLane = sim.vehicles.filter((v) => v.lane === lane).sort((a, b) => a.z - b.z); // đầu hàng (z nhỏ) trước
     for (let i = 0; i < inLane.length; i++) {
@@ -100,11 +120,20 @@ export function stepStreetTraffic(sim: StreetTraffic, dt: number): void {
         const lead = inLane[i - 1];
         limit = Math.min(limit, front - (lead.z + lead.length / 2) - GAP);
       }
-      const toStop = front - SLICE.stopLineZ;
-      if (light !== "green" && toStop > -0.5) {
-        const braking = (v.speed * v.speed) / (2 * BRAKE);
-        if (light === "red" || toStop > braking + 1) limit = Math.min(limit, toStop);
+      // vạch dừng gần nhất phía trước
+      let k = -1;
+      for (let j = 0; j < STOP_LINES.length; j++) if (front - STOP_LINES[j].z > -0.5 && (k < 0 || STOP_LINES[j].z > STOP_LINES[k].z)) k = j;
+      if (k >= 0) {
+        const light = lights[k];
+        const toStop = front - STOP_LINES[k].z;
+        if (light !== "green") {
+          const braking = (v.speed * v.speed) / (2 * BRAKE);
+          if (light === "red" || toStop > braking + 1) limit = Math.min(limit, toStop);
+        }
       }
+      // xe người chơi phía trước trên cùng vệt bánh: đi sau, giữ khoảng cách
+      for (const o of obstacles)
+        if (o.z < v.z && Math.abs(v.x - o.x) < vehicleHalfWidth(v.kind) + o.halfW - 0.1) limit = Math.min(limit, front - (o.z + o.length / 2) - GAP);
       const want = Math.max(0, Math.min(v.cruise, Math.sqrt(Math.max(0, 2 * BRAKE * 0.8 * Math.max(0, limit)))));
       v.speed = want > v.speed ? Math.min(want, v.speed + ACCEL * step) : Math.max(want, v.speed - BRAKE * 1.6 * step);
       v.z -= Math.min(v.speed * step, Math.max(0, limit));
@@ -122,8 +151,12 @@ export function stepStreetTraffic(sim: StreetTraffic, dt: number): void {
 }
 
 /** Khoảng cách từ người tới thân xe (hình chữ nhật dọc làn). */
+export function vehicleHalfWidth(kind: VehicleKind): number {
+  return kind === "motorbike" ? 0.45 : kind === "bus" ? 1.3 : 0.95;
+}
+
 export function distanceToVehicle(x: number, z: number, v: StreetVehicle): number {
-  const halfW = v.kind === "motorbike" ? 0.45 : v.kind === "bus" ? 1.3 : 0.95;
+  const halfW = vehicleHalfWidth(v.kind);
   const dx = Math.max(0, Math.abs(x - v.x) - halfW);
   const dz = Math.max(0, Math.abs(z - v.z) - v.length / 2);
   return Math.hypot(dx, dz);

@@ -26,9 +26,9 @@ import { CityLayer } from "../city/CityLayer";
 import { WALL_PALETTE } from "../city/buildingLibrary";
 import { landmarkPlacements, schoolLayout } from "../city/landmarks";
 import { buildLandmarkModel, buildSchool, makeLandmarkMaterials } from "../city/landmarkModels";
-import { SLICE } from "../world/slice";
+import { OUTWARD, RIDE, SLICE, alignWestCarriageway } from "../world/slice";
 import { cameraObstacles, type Obstacle } from "../world/cameraAvoid";
-import { carLightAt, type StreetTraffic, type StreetVehicle } from "../world/streetTraffic";
+import { carLightAt, routeLightAt, type CarLight, type StreetTraffic, type StreetVehicle } from "../world/streetTraffic";
 import type { CrowdPerson } from "../world/crowdSim";
 import { pedestrianSignalAt } from "../signalSim";
 import { asphaltTexture, cartoonFacadeTexture, cityHallFacade, grassTexture, plazaTexture, shopfrontTexture, sidewalkTexture } from "./textures";
@@ -42,10 +42,12 @@ const AWNINGS = ["#E8613C", "#2F8F6B", "#3E7CC9", "#E2A43A"];
 /* ------------------------------------------------------------------ nạp dữ liệu */
 let mapCache: Promise<NguyenHueMap> | null = null;
 function loadMap(): Promise<NguyenHueMap> {
-  mapCache ??= fetch(MAP_URL).then((r) => {
-    if (!r.ok) throw new Error(`Không tải được bản đồ (${r.status})`);
-    return r.json() as Promise<NguyenHueMap>;
-  });
+  mapCache ??= fetch(MAP_URL)
+    .then((r) => {
+      if (!r.ok) throw new Error(`Không tải được bản đồ (${r.status})`);
+      return r.json() as Promise<NguyenHueMap>;
+    })
+    .then(alignWestCarriageway);
   return mapCache;
 }
 
@@ -300,10 +302,10 @@ function buildCity(map: NguyenHueMap, opts: CityOptions = {}): City {
     [
       flatPolygon(
         [
-          [-13.1, 30],
-          [16.6, 30],
-          [16.6, 248],
-          [-13.1, 248],
+          [13.1, 30],
+          [-16.6, 30],
+          [-16.6, 248],
+          [13.1, 248],
         ],
         Y.plaza,
       ),
@@ -365,6 +367,8 @@ function buildCity(map: NguyenHueMap, opts: CityOptions = {}): City {
   }
   // vạch dừng trước lối qua đường của nhiệm vụ
   marks.push(rect(SLICE.westLanes[1], SLICE.stopLineZ, [1, 0], 10, 0.4, Y.mark + 0.002));
+  // vạch dừng trước lối qua đường thứ hai (đoạn chạy xe gắn máy, z ≈ 115,7)
+  marks.push(rect(SLICE.westLanes[1], RIDE.stopLineZ, [1, 0], 10, 0.4, Y.mark + 0.002));
   const markMat = keep(new THREE.MeshStandardMaterial({ color: "#F7F7F2", roughness: 0.6 }));
   add(marks, markMat);
 
@@ -455,7 +459,7 @@ function buildCity(map: NguyenHueMap, opts: CityOptions = {}): City {
   const treeSpots: [number, number, number][] = [];
   let s = 20261202;
   const blocked = (p: P2) => footprints.some((f) => pointInPolygon(p, f));
-  for (const x of [-27.2, 30.8]) {
+  for (const x of [27.2, -30.8]) {
     for (let z = 36; z < 466; z += 15) {
       if ((z > 190 && z < 254) || (z > 356 && z < 390)) continue;
       s = lcg(s);
@@ -485,7 +489,7 @@ function buildCity(map: NguyenHueMap, opts: CityOptions = {}): City {
   // cây vỉa hè dọc các đường xe chạy khác (GĐ2, vị trí SUY ĐOÁN) – trừ hành lang Nguyễn Huệ đã có hàng cây riêng
   if (opts.plan) {
     const roadsIn = map.roads.filter((r) => inView(r.pts));
-    for (const t of streetTreeSpots(roadsIn, blocked)) if (!(t[0] > -36 && t[0] < 40 && t[1] > 25 && t[1] < 475) && inView([[t[0], t[1]]])) treeSpots.push(t);
+    for (const t of streetTreeSpots(roadsIn, blocked)) if (!(t[0] > -40 && t[0] < 36 && t[1] > 25 && t[1] < 475) && inView([[t[0], t[1]]])) treeSpots.push(t);
   }
   group.add(...buildTrees(treeSpots, keep));
 
@@ -493,26 +497,41 @@ function buildCity(map: NguyenHueMap, opts: CityOptions = {}): City {
   const lamps: [number, number, number][] = map.nodes
     .filter((n) => n.kind === "street_lamp" && inView(n.pts))
     .map((n) => [n.pts[0][0], n.pts[0][1], n.pts[0][0] < 0 ? 0 : Math.PI]);
-  for (let z = 40; z < 196; z += 19) lamps.push([-12.4, z, 0], [15.9, z, Math.PI]);
+  for (let z = 40; z < 196; z += 19) lamps.push([12.4, z, Math.PI], [-15.9, z, 0]);
   // GĐ2.5: cột đèn so le dọc các đường xe chạy khác (SUY ĐOÁN) – trừ hành lang Nguyễn Huệ
   if (opts.plan) {
     const roadsIn = map.roads.filter((r) => inView(r.pts));
-    for (const l of streetLampSpots(roadsIn, blocked)) if (!(l[0] > -36 && l[0] < 40 && l[1] > 25 && l[1] < 475) && inView([[l[0], l[1]]])) lamps.push(l);
+    for (const l of streetLampSpots(roadsIn, blocked)) if (!(l[0] > -40 && l[0] < 36 && l[1] > 25 && l[1] < 475) && inView([[l[0], l[1]]])) lamps.push(l);
   }
   group.add(buildLamps(lamps, keep));
   // ghế đá dọc phố đi bộ (SUY ĐOÁN)
   const benches: [number, number, number][] = [];
-  for (let z = 46; z < 190; z += 24) benches.push([-10.2, z, Math.PI / 2], [13.6, z + 8, -Math.PI / 2]);
+  for (let z = 46; z < 190; z += 24) benches.push([10.2, z, -Math.PI / 2], [-13.6, z + 8, Math.PI / 2]);
   group.add(buildBenches(benches, keep));
-  // trụ đèn tín hiệu tại nút traffic_signals của OSM (tĩnh, trừ cặp đèn của nhiệm vụ)
-  const signals = map.nodes.filter((n) => n.kind === "traffic_signals" && inView(n.pts)).map((n) => n.pts[0]);
+  // trụ đèn tín hiệu tại nút traffic_signals của OSM (tĩnh). Nút OSM nằm trên tim đường → dời trụ ra mép phải theo chiều
+  // vẽ đường (một chiều: bên phải chiều xe chạy), không đứng giữa lòng đường. Bỏ nút đã có trụ đèn sống của nhiệm vụ.
+  const live = sliceSignalPoles();
+  const signals: P2[] = [];
+  for (const n of map.nodes) {
+    if (n.kind !== "traffic_signals" || !inView(n.pts)) continue;
+    const p = n.pts[0];
+    let best: { d: number; dir: P2; w: number } | null = null;
+    for (const r of vehicleRoads) {
+      const sg = nearestSegment(p, r.pts);
+      if (sg.d < 4 && (!best || sg.d < best.d)) best = { ...sg, w: roadWidth(r) };
+    }
+    // bên phải khi nhìn theo hướng (dx, dz) trong hệ three.js: (−dz, dx)
+    const q: P2 = best ? [p[0] - best.dir[1] * (best.w / 2 + 0.8), p[1] + best.dir[0] * (best.w / 2 + 0.8)] : p;
+    if (live.some(([x, z]) => Math.hypot(x - q[0], z - q[1]) < 8)) continue;
+    signals.push(q);
+  }
   group.add(buildSignalPoles(signals, keep));
   // vật chắn cho camera tránh: cột đèn, trụ đèn tín hiệu (cả cặp đèn của nhiệm vụ), thân cây (tán thấp ~2,4 m)
   const obstacles: Obstacle[] = [
     ...lamps.map(([x, z]) => ({ x, z, r: 0.35 })),
     ...signals.map(([x, z]) => ({ x, z, r: 0.35 })),
     ...treeSpots.map(([x, z]) => ({ x, z, r: 0.9 })),
-    ...sliceSignalPoles().map(([x, z]) => ({ x, z, r: 0.35 })),
+    ...live.map(([x, z]) => ({ x, z, r: 0.35 })),
   ];
   cameraObstacles.list = obstacles;
 
@@ -811,21 +830,52 @@ export function Fountain({ map }: { map: NguyenHueMap }) {
 function sliceSignalPoles(): [number, number][] {
   const { from, to } = SLICE.crosswalk;
   return [
-    [from.x + 0.4, from.z + 2.7],
-    [to.x - 0.4, to.z + 2.7],
-    [SLICE.westLanes[0] - 2.4, SLICE.stopLineZ + 1.2],
+    [from.x - 0.4 * OUTWARD, from.z + 2.7],
+    [to.x + 0.4 * OUTWARD, to.z + 2.7],
+    [SLICE.westLanes[0] + 2.4 * OUTWARD, SLICE.stopLineZ + 1.2],
+    [SLICE.westLanes[0] + 2.4 * OUTWARD, RIDE.stopLineZ + 1.2],
   ];
+}
+
+function CarLightPole({ traffic, at, light }: { traffic: MutableRefObject<StreetTraffic>; at: P2; light: (t: number) => CarLight }) {
+  const mats = useRef<THREE.MeshStandardMaterial[]>([]);
+  useFrame(() => {
+    const c = light(traffic.current.time);
+    mats.current.forEach((m, i) => (m.emissiveIntensity = ["red", "yellow", "green"][i] === c ? 1.8 : 0.05));
+  });
+  return (
+    <group position={[at[0], 0, at[1]]}>
+      <mesh castShadow position={[0, 2.1, 0]}>
+        <cylinderGeometry args={[0.08, 0.1, 4.2, 8]} />
+        <meshStandardMaterial color="#2D3542" />
+      </mesh>
+      <mesh castShadow position={[0, 3.9, 0]}>
+        <boxGeometry args={[0.38, 1.05, 0.3]} />
+        <meshStandardMaterial color="#1E242E" />
+      </mesh>
+      {["#FF4B3E", "#FFC23A", "#41DB6E"].map((c, i) => (
+        <mesh key={c} position={[0, 4.22 - i * 0.32, 0.16]}>
+          <circleGeometry args={[0.11, 18]} />
+          <meshStandardMaterial
+            ref={(m: THREE.MeshStandardMaterial | null) => {
+              if (m) mats.current[i] = m;
+            }}
+            color={c}
+            emissive={c}
+            emissiveIntensity={0.05}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      ))}
+    </group>
+  );
 }
 
 function CrossingSignals({ traffic }: { traffic: MutableRefObject<StreetTraffic> }) {
   const ped = useRef<THREE.MeshStandardMaterial[]>([]);
-  const car = useRef<THREE.MeshStandardMaterial[]>([]);
   useFrame(() => {
-    const t = traffic.current.time;
-    const p = pedestrianSignalAt(t).pedestrian;
-    const c = carLightAt(t);
+    const p = pedestrianSignalAt(traffic.current.time).pedestrian;
     ped.current.forEach((m, i) => (m.emissiveIntensity = (i % 2 === 0 ? p === "wait" : p === "walk") ? 1.6 : 0.05));
-    car.current.forEach((m, i) => (m.emissiveIntensity = ["red", "yellow", "green"][i % 3] === c ? 1.8 : 0.05));
   });
   const reg = (arr: MutableRefObject<THREE.MeshStandardMaterial[]>, i: number) => (m: THREE.MeshStandardMaterial | null) => {
     if (m) arr.current[i] = m;
@@ -833,8 +883,8 @@ function CrossingSignals({ traffic }: { traffic: MutableRefObject<StreetTraffic>
   const { from, to } = SLICE.crosswalk;
   // đặt ở mép phía Bắc lối qua đường (không chắn camera đứng sau người chơi)
   const pedPoles: [number, number, number][] = [
-    [from.x + 0.4, from.z + 2.7, -Math.PI / 2],
-    [to.x - 0.4, to.z + 2.7, Math.PI / 2],
+    [from.x - 0.4 * OUTWARD, from.z + 2.7, (OUTWARD * Math.PI) / 2],
+    [to.x + 0.4 * OUTWARD, to.z + 2.7, (-OUTWARD * Math.PI) / 2],
   ];
   return (
     <>
@@ -858,23 +908,9 @@ function CrossingSignals({ traffic }: { traffic: MutableRefObject<StreetTraffic>
           </mesh>
         </group>
       ))}
-      {/* đèn cho xe, đặt bên phải chiều xe chạy (xe đi −Z), trước vạch dừng */}
-      <group position={[SLICE.westLanes[0] - 2.4, 0, SLICE.stopLineZ + 1.2]}>
-        <mesh castShadow position={[0, 2.1, 0]}>
-          <cylinderGeometry args={[0.08, 0.1, 4.2, 8]} />
-          <meshStandardMaterial color="#2D3542" />
-        </mesh>
-        <mesh castShadow position={[0, 3.9, 0]}>
-          <boxGeometry args={[0.38, 1.05, 0.3]} />
-          <meshStandardMaterial color="#1E242E" />
-        </mesh>
-        {["#FF4B3E", "#FFC23A", "#41DB6E"].map((c, i) => (
-          <mesh key={c} position={[0, 4.22 - i * 0.32, -0.16]} rotation-y={Math.PI}>
-            <circleGeometry args={[0.11, 18]} />
-            <meshStandardMaterial ref={reg(car, i)} color={c} emissive={c} emissiveIntensity={0.05} side={THREE.DoubleSide} />
-          </mesh>
-        ))}
-      </group>
+      {/* đèn cho xe, đặt bên phải chiều xe chạy (xe đi −Z), trước vạch dừng; đèn thứ hai: đoạn chạy xe gắn máy (pha MINH HỌA) */}
+      <CarLightPole traffic={traffic} at={[SLICE.westLanes[0] + 2.4 * OUTWARD, SLICE.stopLineZ + 1.2]} light={carLightAt} />
+      <CarLightPole traffic={traffic} at={[SLICE.westLanes[0] + 2.4 * OUTWARD, RIDE.stopLineZ + 1.2]} light={routeLightAt} />
     </>
   );
 }
