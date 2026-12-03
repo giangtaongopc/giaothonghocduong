@@ -63,6 +63,10 @@ import {
 } from "./character/riderGestures";
 import { LANDMARKS, type LandmarkKey } from "./city/landmarks";
 import { gs2Boot } from "./intro/bootStore";
+import { Signs3D } from "@/signs/Signs3D";
+import { SignIcon } from "@/signs/SignIcon";
+import { QCVN41, SIGN_SOURCE, GROUP_NAMES } from "@/signs/qcvn41";
+import { V2_ROAD_SIGNS, signAheadOf, type V2RoadSign } from "./world/roadSigns";
 import { useMusic } from "@/fx/sound";
 import { fxActivityStart } from "@/fx/store";
 import { FLY_SECONDS, handoffHeight } from "./intro/introPath";
@@ -441,6 +445,8 @@ const RIDE_SPEED: Record<"bike" | "ebike" | "moto", number> = { bike: 3.2, ebike
 const RIDEABLE = (o: StartOptionId) => o === "bike" || o === "ebike";
 const vehicleOf = (o: StartOptionId): VehicleModel => (o === "ebike" ? "ebike" : o === "moto" ? "moto" : "bike");
 const CHAR_SCALE = 1.3;
+/** Biển QCVN 41 của đoạn chơi → dạng cột biển dùng chung (Signs3D: x Đông, y Bắc = −Z; mặt biển quay theo face + 90°). */
+const SIGN_SPOTS = V2_ROAD_SIGNS.map((s) => ({ codes: s.codes, x: s.x, y: -s.z, face: s.rotY - Math.PI / 2, factor: 1 }));
 /** Xe nặng (xe gắn máy ~80–100 kg, xe đạp điện): dắt bằng HAI tay trên ghi-đông, người đứng sát bên trái xe – không dắt một tay như xe đạp. */
 const HEAVY = (o: StartOptionId) => o === "moto" || o === "ebike";
 const addV = (a: readonly number[], b: readonly number[]) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]] as const;
@@ -623,6 +629,7 @@ function GameWorld(props: {
       <DaylightRig actor={actor} />
       <WorldDriver {...props} />
       <NguyenHueScene traffic={props.traffic} crowd={props.crowd} />
+      <Signs3D spots={SIGN_SPOTS} />
       {screen === "play" && <ObservationMarker />}
       {screen === "ride" && <DestinationMarker />}
       <Suspense fallback={null}>
@@ -665,6 +672,38 @@ function GameWorld(props: {
         <ReadyProbe />
       </Suspense>
     </>
+  );
+}
+
+/** Thẻ giải thích biển báo phía trước (tên, nhóm, ý nghĩa nguyên văn QCVN 41:2024). */
+function SignCard({ sign, compact }: { sign: V2RoadSign; compact: boolean }) {
+  const code = sign.codes[0];
+  const s = QCVN41[code] as { name: string; group: keyof typeof GROUP_NAMES; meaning?: readonly string[] };
+  const meaning = s.meaning?.find((m) => !m.startsWith("Để báo")) ?? null;
+  // màn cảm ứng (điện thoại): thẻ gọn bên phải, dưới hàng nút – không che ô nhiệm vụ / lời nhắc / cần điều khiển
+  return (
+    <aside
+      data-gsv2-sign={code}
+      aria-live="polite"
+      title={meaning ?? undefined}
+      className={`pointer-events-none absolute flex gap-2 rounded-2xl bg-white/95 text-slate-900 shadow-2xl ${
+        compact
+          ? "right-3 top-36 max-w-[13rem] items-center p-2 landscape:top-[4.6rem] landscape:max-w-[15rem]"
+          : "left-3 top-1/3 max-w-[min(20rem,calc(100vw-1.5rem))] gap-3 p-3"
+      }`}
+    >
+      <SignIcon code={code} size={compact ? 40 : 56} className="shrink-0" />
+      <div className="min-w-0 text-xs sm:text-sm">
+        <p className={`font-black ${compact ? "line-clamp-2 leading-tight" : ""}`}>
+          Biển {code} · {s.name}
+        </p>
+        {!compact && <p className="font-bold text-slate-600">{GROUP_NAMES[s.group]}</p>}
+        {!compact && meaning && <p className="mt-1 line-clamp-6">{meaning}</p>}
+        <p className="mt-0.5 text-[10px] text-slate-500 sm:text-[11px]">
+          {compact ? "QCVN 41:2024 · vị trí minh họa" : `${SIGN_SOURCE} · vị trí cột biển minh họa`}
+        </p>
+      </div>
+    </aside>
   );
 }
 
@@ -843,6 +882,7 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
   const [blinkerUi, setBlinkerUi] = useState<SignalSide | null>(null);
   const [rideFaults, setRideFaults] = useState<string[]>([]);
   const [lightAhead, setLightAhead] = useState<CarLight | null>(null);
+  const [signNear, setSignNear] = useState<V2RoadSign | null>(null);
   const optionRef = useRef(prep.option);
   const screenRef = useRef(screen);
   useEffect(() => {
@@ -890,6 +930,10 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
     setSignal(sig);
     const toStop = actor.current.z - RIDE.stopLineZ;
     setLightAhead(screenRef.current === "ride" && toStop > 0 && toStop < 60 ? routeLightAt(traffic.current.time) : null);
+    // biển báo phía trước (đang đi / dắt xe / chạy xe): hiện thẻ giải thích
+    const sc = screenRef.current;
+    const near = sc === "play" || sc === "ride" || sc === "crossing" || sc === "crossing_go" ? signAheadOf(actor.current) : null;
+    setSignNear((prev) => (prev?.id === near?.id ? prev : near));
   }, []);
   // Q / R xi nhan, G nhìn gương khi chạy xe gắn máy trên làn
   useEffect(() => {
@@ -1353,6 +1397,9 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
                       : "Nhìn trái – nhìn phải"}
             </b>
           </div>
+        )}
+        {signNear && (screen === "play" || screen === "ride" || screen === "crossing" || screen === "crossing_go") && (
+          <SignCard sign={signNear} compact={touch} />
         )}
         {screen === "play" && prep.option === "moto" && (
           <p
