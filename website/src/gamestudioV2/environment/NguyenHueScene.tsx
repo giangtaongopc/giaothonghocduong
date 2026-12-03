@@ -27,6 +27,7 @@ import { WALL_PALETTE } from "../city/buildingLibrary";
 import { landmarkPlacements, schoolLayout } from "../city/landmarks";
 import { buildLandmarkModel, buildSchool, makeLandmarkMaterials } from "../city/landmarkModels";
 import { SLICE } from "../world/slice";
+import { cameraObstacles, type Obstacle } from "../world/cameraAvoid";
 import { carLightAt, type StreetTraffic, type StreetVehicle } from "../world/streetTraffic";
 import type { CrowdPerson } from "../world/crowdSim";
 import { pedestrianSignalAt } from "../signalSim";
@@ -506,6 +507,14 @@ function buildCity(map: NguyenHueMap, opts: CityOptions = {}): City {
   // trụ đèn tín hiệu tại nút traffic_signals của OSM (tĩnh, trừ cặp đèn của nhiệm vụ)
   const signals = map.nodes.filter((n) => n.kind === "traffic_signals" && inView(n.pts)).map((n) => n.pts[0]);
   group.add(buildSignalPoles(signals, keep));
+  // vật chắn cho camera tránh: cột đèn, trụ đèn tín hiệu (cả cặp đèn của nhiệm vụ), thân cây (tán thấp ~2,4 m)
+  const obstacles: Obstacle[] = [
+    ...lamps.map(([x, z]) => ({ x, z, r: 0.35 })),
+    ...signals.map(([x, z]) => ({ x, z, r: 0.35 })),
+    ...treeSpots.map(([x, z]) => ({ x, z, r: 0.9 })),
+    ...sliceSignalPoles().map(([x, z]) => ({ x, z, r: 0.35 })),
+  ];
+  cameraObstacles.list = obstacles;
 
   return {
     group,
@@ -798,6 +807,16 @@ export function Fountain({ map }: { map: NguyenHueMap }) {
 }
 
 /* ------------------------------------------------------------------ đèn của nhiệm vụ (sống theo mô phỏng) */
+/** Vị trí trụ đèn của nhiệm vụ (2 trụ đèn người đi bộ + 1 trụ đèn xe) – dùng chung cho cảnh và camera tránh vật chắn. */
+function sliceSignalPoles(): [number, number][] {
+  const { from, to } = SLICE.crosswalk;
+  return [
+    [from.x + 0.4, from.z + 2.7],
+    [to.x - 0.4, to.z + 2.7],
+    [SLICE.westLanes[0] - 2.4, SLICE.stopLineZ + 1.2],
+  ];
+}
+
 function CrossingSignals({ traffic }: { traffic: MutableRefObject<StreetTraffic> }) {
   const ped = useRef<THREE.MeshStandardMaterial[]>([]);
   const car = useRef<THREE.MeshStandardMaterial[]>([]);

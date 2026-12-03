@@ -24,6 +24,7 @@ import { createCrowd, stepCrowd, type CrowdPerson } from "./world/crowdSim";
 import { CityShowroom } from "./city/CityShowroom";
 import { CityPreview, type CityHud } from "./city/CityPreview";
 import { LandmarkShowroom } from "./city/LandmarkShowroom";
+import { avoidCamera, cameraObstacles, type Obstacle } from "./world/cameraAvoid";
 import { LANDMARKS, type LandmarkKey } from "./city/landmarks";
 
 type Screen = "lobby" | "prepare" | "play" | "crossing" | "crossing_go" | "complete";
@@ -33,7 +34,8 @@ function createSliceActor(): V2Actor {
 }
 
 /** Camera: sảnh/chuẩn bị = khung giới thiệu nhân vật nhìn về phía UBND; khi chơi = bám sau lưng (TPS), nội suy mượt. */
-function CameraRig({ actor, screen }: { actor: MutableRefObject<V2Actor>; screen: Screen }) {
+function CameraRig({ actor, screen, traffic }: { actor: MutableRefObject<V2Actor>; screen: Screen; traffic?: MutableRefObject<StreetTraffic> }) {
+  const avoidAngle = useRef(0);
   const { camera, size } = useThree();
   const look = useRef<THREE.Vector3 | null>(null);
   const tmp = useRef(new THREE.Vector3());
@@ -58,6 +60,14 @@ function CameraRig({ actor, screen }: { actor: MutableRefObject<V2Actor>; screen
       goal.current.set(a.x - Math.sin(h) * back + Math.cos(h) * 0.7, 2.4, a.z - Math.cos(h) * back - Math.sin(h) * 0.7);
       tmp.current.set(a.x + Math.sin(h) * 2.2, 1.05, a.z + Math.cos(h) * 2.2);
     }
+    // tránh vật chắn giữa nhân vật và camera: cột đèn, trụ đèn tín hiệu, thân cây, xe đang chạy (03/12)
+    const obs: Obstacle[] = cameraObstacles.list.slice();
+    for (const v of traffic?.current.vehicles ?? [])
+      obs.push({ x: v.x, z: v.z, r: v.kind === "bus" ? 1.5 : v.kind === "car" ? 1.15 : 0.6, len: Math.max(0, v.length - 1.5) });
+    const av = avoidCamera([a.x, a.z], [goal.current.x, goal.current.z], obs, avoidAngle.current);
+    avoidAngle.current = av.angle;
+    goal.current.x = av.pos[0];
+    goal.current.z = av.pos[1];
     if (!look.current) {
       look.current = tmp.current.clone();
       camera.position.copy(goal.current);
@@ -373,7 +383,7 @@ function GameWorld(props: {
   return (
     <>
       {fpsOut && <FpsProbe out={fpsOut} />}
-      <CameraRig actor={actor} screen={screen} />
+      <CameraRig actor={actor} screen={screen} traffic={props.traffic} />
       <EnvLight />
       <DaylightRig actor={actor} />
       <WorldDriver {...props} />
