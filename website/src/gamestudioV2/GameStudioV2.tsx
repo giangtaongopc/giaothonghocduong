@@ -48,7 +48,7 @@ import {
 import { createCrowd, stepCrowd, type CrowdPerson } from "./world/crowdSim";
 import { CityShowroom } from "./city/CityShowroom";
 import { CityPreview, type CityHud } from "./city/CityPreview";
-import { LandmarkShowroom, MONUMENT_FOCUS } from "./city/LandmarkShowroom";
+import { LandmarkShowroom } from "./city/LandmarkShowroom";
 import { avoidCamera, cameraObstacles, type Obstacle } from "./world/cameraAvoid";
 import {
   MOUNT_SECONDS,
@@ -720,9 +720,8 @@ function CityPage() {
 
 /** Trang xem toà biểu tượng GĐ4 (?xem=diadanh): nút chọn từng toà, camera bay tới. */
 function LandmarkPage() {
-  const [focus, setFocus] = useState<LandmarkKey | typeof MONUMENT_FOCUS | null>(() => {
+  const [focus, setFocus] = useState<LandmarkKey | null>(() => {
     const k = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("muc") : null;
-    if (k === MONUMENT_FOCUS) return MONUMENT_FOCUS;
     return LANDMARKS.some((l) => l.key === k) ? (k as LandmarkKey) : null;
   });
   return (
@@ -741,13 +740,6 @@ function LandmarkPage() {
             className={`rounded-full px-3 py-1.5 text-sm font-bold shadow ${focus === null ? "bg-slate-900 text-white" : "bg-white/90 text-slate-800"}`}
           >
             Tất cả
-          </button>
-          <button
-            type="button"
-            onClick={() => setFocus(MONUMENT_FOCUS)}
-            className={`rounded-full px-3 py-1.5 text-sm font-bold shadow ${focus === MONUMENT_FOCUS ? "bg-slate-900 text-white" : "bg-white/90 text-slate-800"}`}
-          >
-            Tượng đài Chủ tịch Hồ Chí Minh
           </button>
           {LANDMARKS.map((l) => (
             <button
