@@ -25,6 +25,17 @@ import { CityShowroom } from "./city/CityShowroom";
 import { CityPreview, type CityHud } from "./city/CityPreview";
 import { LandmarkShowroom } from "./city/LandmarkShowroom";
 import { avoidCamera, cameraObstacles, type Obstacle } from "./world/cameraAvoid";
+import {
+  MOUNT_SECONDS,
+  SIGNAL_SECONDS,
+  createGestures,
+  lerpOffset,
+  mountProgress,
+  stepGestures,
+  toggleSignal,
+  type RiderGestures,
+  type SignalSide,
+} from "./character/riderGestures";
 import { LANDMARKS, type LandmarkKey } from "./city/landmarks";
 
 type Screen = "lobby" | "prepare" | "play" | "crossing" | "crossing_go" | "complete";
@@ -146,9 +157,14 @@ function WorldDriver({
   onSignal,
   onCrossed,
   onReached,
+  gestures,
+  mountAt,
 }: {
   actor: MutableRefObject<V2Actor>;
   input: MutableRefObject<V2Input>;
+  gestures: MutableRefObject<RiderGestures>;
+  /** thời điểm (s, performance) bắt đầu lên/xuống xe gần nhất */
+  mountAt: MutableRefObject<number>;
   option: StartOptionId;
   screen: Screen;
   riding: boolean;
@@ -164,6 +180,7 @@ function WorldDriver({
   const crossT = useRef(0);
   const reached = useRef(false);
   const crossed = useRef(false);
+  const prevSpeed = useRef(0);
   useEffect(() => {
     if (screen === "crossing_go") {
       crossT.current = 0;
@@ -182,7 +199,11 @@ function WorldDriver({
       onSignal(sig);
     }
     threat.current = crosswalkThreat(traffic.current.vehicles);
-    if (screen === "play") {
+    const ridingNow = screen === "play" && option !== "walk" && riding;
+    if (screen === "play" && performance.now() / 1000 - mountAt.current < MOUNT_SECONDS) {
+      // đang lên / xuống xe: đứng yên cho xe trượt vào dưới yên (hoặc ra bên cạnh)
+      a.speed = 0;
+    } else if (screen === "play") {
       if (option !== "walk" && riding) {
         // xe không lùi: S/↓ = bóp phanh (giảm tốc về 0)
         stepActor(a, { forward: Math.max(0, input.current.forward), turn: input.current.turn }, dt, RIDE_SPEED[option], SLICE.bounds);
@@ -209,6 +230,10 @@ function WorldDriver({
     } else {
       a.speed = 0;
     }
+    // phanh = đang chạy xe mà tốc độ giảm (S/↓ hoặc thả cần)
+    gestures.current.braking = ridingNow && a.speed > 0.15 && a.speed < prevSpeed.current - 0.004;
+    prevSpeed.current = a.speed;
+    stepGestures(gestures.current, dt, ridingNow);
     onSafety(streetSafety(a.x, a.z, traffic.current.vehicles));
   });
   return null;
@@ -268,10 +293,12 @@ function RiderVehicle({
   mode,
   input,
   crank,
+  mountAt,
 }: {
   actor: MutableRefObject<V2Actor>;
   model: VehicleModel;
   mode: BikeMode;
+  mountAt?: MutableRefObject<number>;
   input?: MutableRefObject<V2Input>;
   /** Pha đùi đĩa ghi ra cho nhân vật (clip BikePedal). */
   crank?: MutableRefObject<number>;
@@ -303,9 +330,26 @@ function RiderVehicle({
     d.steer += (turn * 0.3 - d.steer) * 0.15;
   });
   const offset = mode === "push" ? BIKE_SPEC.walkBikeOffset : mode === "parked" ? ([-0.78, 0, 0.12] as const) : ([0, 0, 0] as const);
+  // lên / xuống xe: xe trượt mượt giữa vị trí dắt (bên cạnh) và dưới yên trong MOUNT_SECONDS
+  const off = useRef<THREE.Group>(null);
+  const from = useRef<{ mode: BikeMode; offset: readonly [number, number, number] }>({ mode, offset });
+  const startOff = useRef<readonly [number, number, number]>(offset);
+  if (from.current.mode !== mode) {
+    const swap = (from.current.mode === "push" && mode === "ride") || (from.current.mode === "ride" && mode === "push");
+    startOff.current = swap ? (off.current ? [off.current.position.x, off.current.position.y, off.current.position.z] : from.current.offset) : offset;
+    from.current = { mode, offset };
+  }
+  useFrame(() => {
+    if (!off.current) return;
+    const k = mountAt ? mountProgress(performance.now() / 1000 - mountAt.current) : 1;
+    const [x, y, z] = lerpOffset(startOff.current, offset, k);
+    off.current.position.set(x, y, z);
+  });
   return (
     <group ref={g} scale={CHAR_SCALE}>
-      <BikeModel model={model} drive={drive} offset={offset} />
+      <group ref={off}>
+        <BikeModel model={model} drive={drive} />
+      </group>
     </group>
   );
 }
@@ -376,6 +420,8 @@ function GameWorld(props: {
   onSafety: (k: StreetSafety) => void;
   onSignal: (s: SignalState) => void;
   fpsOut: MutableRefObject<HTMLSpanElement | null> | null;
+  gestures: MutableRefObject<RiderGestures>;
+  mountAt: MutableRefObject<number>;
 }) {
   const { actor, model, helmet, strapped, option, screen, fpsOut } = props;
   const crank = useRef(0);
@@ -410,6 +456,7 @@ function GameWorld(props: {
           pushing={option !== "walk" && ((screen === "play" && !riding) || screen === "crossing_go")}
           riding={riding ? (option === "bike" ? "BikePedal" : "BikeSit") : null}
           phase={riding && option === "bike" ? crank : null}
+          gestures={props.gestures}
           sequence={screen === "crossing" ? LOOK_BOTH_WAYS : null}
         />
         {option !== "walk" && (
@@ -419,6 +466,7 @@ function GameWorld(props: {
             mode={screen === "lobby" ? "parked" : screen === "prepare" || screen === "complete" || riding ? "ride" : "push"}
             input={props.input}
             crank={crank}
+            mountAt={props.mountAt}
           />
         )}
       </Suspense>
@@ -552,6 +600,32 @@ function GameStudioPlay() {
   const [safety, setSafety] = useState<StreetSafety>(null);
   const [signal, setSignal] = useState<SignalState>(() => pedestrianSignalAt(0));
   const [riding, setRiding] = useState(false);
+  // ART-02 phần 2: cử chỉ người đi xe + mốc lên/xuống xe (đọc trong vòng lặp khung hình, không render lại)
+  const gestures = useRef(createGestures());
+  const mountAt = useRef(-10);
+  const firstRiding = useRef(true);
+  useEffect(() => {
+    if (firstRiding.current) {
+      firstRiding.current = false;
+      return;
+    }
+    mountAt.current = performance.now() / 1000;
+  }, [riding]);
+  const [signalUi, setSignalUi] = useState<SignalSide | null>(null);
+  const signalTimer = useRef<number | null>(null);
+  const signalTurn = useCallback((side: SignalSide) => {
+    toggleSignal(gestures.current, side);
+    const on = gestures.current.signal;
+    setSignalUi(on);
+    if (signalTimer.current) window.clearTimeout(signalTimer.current);
+    if (on) signalTimer.current = window.setTimeout(() => setSignalUi(null), SIGNAL_SECONDS * 1000);
+  }, []);
+  useEffect(
+    () => () => {
+      if (signalTimer.current) window.clearTimeout(signalTimer.current);
+    },
+    [],
+  );
   const safetyRef = useRef<StreetSafety>(null);
   const actor = useRef(createSliceActor());
   const input = useRef<V2Input>({ forward: 0, turn: 0 });
@@ -587,6 +661,20 @@ function GameStudioPlay() {
       window.removeEventListener("keyup", up);
     };
   }, []);
+  // Q / R: báo rẽ trái / phải bằng tay khi đang ngồi trên xe
+  useEffect(() => {
+    if (screen !== "play" || !riding) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.repeat) return;
+      if (e.code === "KeyQ") signalTurn("left");
+      if (e.code === "KeyR") signalTurn("right");
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [screen, riding, signalTurn]);
+  useEffect(() => {
+    if (!riding) setSignalUi(null);
+  }, [riding]);
   // E: lên / xuống xe khi đang chơi bằng xe đạp hoặc xe đạp điện
   useEffect(() => {
     if (screen !== "play" || prep.option === "walk") return;
@@ -629,16 +717,17 @@ function GameStudioPlay() {
     <main className="relative min-h-[calc(100dvh-4rem)] overflow-hidden bg-[#bfe7f5] text-slate-900">
       <style>{`@media (max-height: 500px) and (orientation: landscape) {
       section[data-gsv2] { padding: 0.6rem 0.9rem; }
-      section[data-gsv2] > header { max-width: 30rem; padding: 0.55rem 0.9rem; }
-      section[data-gsv2] > header p:last-child { display: none; }
-      section[data-gsv2] > header h1 { margin-top: 0.1rem; font-size: 1.45rem; line-height: 1.05; }
+      section[data-gsv2] [data-gsv2-top] > header { max-width: 30rem; padding: 0.55rem 0.9rem; }
+      section[data-gsv2] [data-gsv2-top] > header p:last-child { display: none; }
+      section[data-gsv2] [data-gsv2-top] > header h1 { margin-top: 0.1rem; font-size: 1.45rem; line-height: 1.05; }
       section[data-gsv2] > div { gap: 0.45rem; padding: 0.65rem; }
+      section[data-gsv2] > div[data-gsv2-top] { padding: 0; gap: 0.4rem; }
       section[data-gsv2] > div button { min-height: 2.5rem; padding-top: 0.45rem; padding-bottom: 0.45rem; }
       section[data-gsv2] > div .grid { gap: 0.35rem; }
       section[data-gsv2] > div .grid span, section[data-gsv2] > div .text-xs { display: none; }
       section[data-gsv2] > div label { min-height: 2.25rem; }
       section[data-gsv2] [data-vehicle-checks] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      section[data-gsv2][data-screen="prepare"] > header { display: none; }
+      section[data-gsv2][data-screen="prepare"] [data-gsv2-top] > header { display: none; }
     }`}</style>
       <SafeCanvas className="absolute inset-0" fallback={<Fallback />} label="Phố đi bộ Nguyễn Huệ – sảnh Game 3D" fov={48}>
         <GameWorld
@@ -658,6 +747,8 @@ function GameStudioPlay() {
           onSafety={onSafety}
           onSignal={setSignal}
           fpsOut={showFps ? fpsOut : null}
+          gestures={gestures}
+          mountAt={mountAt}
         />
       </SafeCanvas>
       {showFps && (
@@ -671,7 +762,7 @@ function GameStudioPlay() {
         className="pointer-events-none relative z-10 mx-auto flex min-h-[calc(100dvh-4rem)] max-w-6xl flex-col justify-between p-4 sm:p-6"
       >
         {/* khung trên: tiêu đề nhiệm vụ + bảng đèn/quyết định (đặt trên cùng để không che nhân vật – góp ý trên điện thoại 03/12) */}
-        <div className="flex flex-col items-start gap-2">
+        <div data-gsv2-top className="flex flex-col items-start gap-2">
           <header
             className={
               compactHeader
@@ -872,9 +963,11 @@ function GameStudioPlay() {
                   ? "Xe đang ở gần – quan sát và giữ khoảng cách."
                   : screen === "play"
                     ? riding
-                      ? touch
-                        ? "Đi chậm, nhường người đi bộ · thả cần để phanh"
-                        : "Đi chậm, nhường người đi bộ · S / ↓ để phanh"
+                      ? signalUi
+                        ? `Đang báo rẽ ${signalUi === "left" ? "trái" : "phải"} bằng tay – quan sát phía sau trước khi rẽ`
+                        : touch
+                          ? "Đi chậm, nhường người đi bộ · thả cần để phanh"
+                          : "Đi chậm, nhường người đi bộ · S / ↓ phanh · Q / R báo rẽ trái / phải"
                       : "Đi tới vòng vàng ở mép lối qua đường"
                     : screen === "crossing_go"
                       ? "Đi thẳng theo vạch, không chạy, không dừng giữa đường"
@@ -886,11 +979,25 @@ function GameStudioPlay() {
           <button
             data-gsv2-mount
             onClick={() => setRiding((r) => !r)}
-            className={`pointer-events-auto absolute min-h-12 rounded-2xl bg-amber-300 px-5 py-2 font-black text-slate-950 shadow-2xl ${touch ? "right-3 top-3" : "bottom-6 left-1/2 -translate-x-1/2"}`}
+            className={`pointer-events-auto absolute min-h-12 rounded-2xl bg-amber-300 px-5 py-2 font-black text-slate-950 shadow-2xl ${touch ? "right-3 top-3" : "bottom-6 right-6"}`}
           >
             {riding ? "Xuống xe, dắt xe" : `Lên ${prep.option === "ebike" ? "xe đạp điện" : "xe đạp"}`}
             {!touch && " (E)"}
           </button>
+        )}
+        {screen === "play" && riding && touch && (
+          <div className="pointer-events-auto absolute bottom-16 left-3 flex gap-2" data-gsv2-turnsignal>
+            {(["left", "right"] as const).map((side) => (
+              <button
+                key={side}
+                onClick={() => signalTurn(side)}
+                aria-pressed={signalUi === side}
+                className={`min-h-11 rounded-xl px-3 text-sm font-black shadow-xl ${signalUi === side ? "bg-amber-300 text-slate-950" : "bg-slate-950/80 text-white"}`}
+              >
+                {side === "left" ? "⬅ Báo rẽ trái" : "Báo rẽ phải ➡"}
+              </button>
+            ))}
+          </div>
         )}
         {screen === "play" && touch && <TouchJoystick input={input} />}
         <p className="pointer-events-none fixed bottom-1 left-2 text-[10px] text-slate-700/80">

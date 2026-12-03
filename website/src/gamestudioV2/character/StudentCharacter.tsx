@@ -5,6 +5,39 @@ import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { CHARACTER_ASSETS, ONCE_CLIPS, type CharacterClip, type CharacterModel } from "../assets/registry";
 import { CLIP_SPEED, chooseLocomotion } from "./locomotion";
+import { BRAKE_LEAN_DEG, signalArmDirection, type RiderGestures } from "./riderGestures";
+
+const _v1 = new THREE.Vector3();
+const _v2 = new THREE.Vector3();
+const _dir = new THREE.Vector3();
+const _q = new THREE.Quaternion();
+const _qw = new THREE.Quaternion();
+const _qp = new THREE.Quaternion();
+
+/**
+ * Tư thế gốc (trước lớp cử chỉ) của các xương đã bị chỉnh – khôi phục đầu khung sau. Cần vì clip có thể không có khoá cho
+ * xương đó (vd. "spine" khi đạp xe): không khôi phục thì phép xoay cộng dồn mỗi khung (lỗi ngả người lật ngửa).
+ */
+type Saved = Map<THREE.Object3D, THREE.Quaternion>;
+
+/** Xoay xương `bone` (trong thế giới) thêm `delta`, pha trộn theo trọng số w với tư thế clip. */
+function addWorldRotation(bone: THREE.Object3D, delta: THREE.Quaternion, w: number, saved?: Saved) {
+  if (saved && !saved.has(bone)) saved.set(bone, bone.quaternion.clone());
+  bone.getWorldQuaternion(_qw);
+  bone.parent!.getWorldQuaternion(_qp);
+  const target = _qp.invert().multiply(delta.clone().multiply(_qw));
+  bone.quaternion.slerp(target, w);
+  bone.updateMatrixWorld(true);
+}
+
+/** Hướng xương `bone` → `child` về `dir` (thế giới), trọng số w. */
+function aimBone(bone: THREE.Object3D, child: THREE.Object3D, dir: THREE.Vector3, w: number, saved?: Saved) {
+  bone.getWorldPosition(_v1);
+  child.getWorldPosition(_v2);
+  const cur = _v2.sub(_v1).normalize();
+  _q.setFromUnitVectors(cur, dir);
+  addWorldRotation(bone, _q, w, saved);
+}
 
 /** Trạng thái vị trí tối thiểu mà nhân vật đọc mỗi khung hình (không gây render lại React). */
 export interface CharacterPose {
@@ -31,6 +64,7 @@ export function StudentCharacter({
   phase = null,
   pushing = false,
   riding = null,
+  gestures = null,
 }: {
   model: CharacterModel;
   pose: MutableRefObject<CharacterPose>;
@@ -45,6 +79,8 @@ export function StudentCharacter({
   pushing?: boolean;
   /** Đang ngồi trên xe khi chơi: chạy thì phát clip này (BikePedal khớp pha đùi đĩa / BikeSit cho xe điện), dừng thì chống chân. */
   riding?: CharacterClip | null;
+  /** Cử chỉ người đi xe (ART-02 phần 2): tay báo rẽ, ngả người khi phanh – áp sau clip. */
+  gestures?: MutableRefObject<RiderGestures> | null;
 }) {
   const asset = CHARACTER_ASSETS[model];
   const gltf = useGLTF(asset.url);
@@ -74,6 +110,17 @@ export function StudentCharacter({
     }
     return map;
   }, [gltf.animations, mixer]);
+  const bones = useMemo(() => {
+    const get = (n: string) => object.getObjectByName(n) ?? null;
+    return {
+      spine: get("spine"),
+      arm: {
+        left: [get("upperarm_L"), get("forearm_L"), get("hand_L"), get("socket_hand_L")],
+        right: [get("upperarm_R"), get("forearm_R"), get("hand_R"), get("socket_hand_R")],
+      },
+    };
+  }, [object]);
+  const saved = useRef<Saved>(new Map());
   const current = useRef<string | null>(null);
   const seq = useRef<{ list: readonly CharacterClip[]; index: number; until: number } | null>(null);
 
@@ -149,7 +196,31 @@ export function StudentCharacter({
       const a = actions.get(current.current);
       if (a) a.time = (((phase.current % 1) + 1) % 1) * a.getClip().duration;
     }
+    // khôi phục tư thế trước lớp cử chỉ của khung trước (rồi mixer ghi đè các xương có khoá)
+    for (const [b, q] of saved.current) b.quaternion.copy(q);
+    saved.current.clear();
     mixer.update(Math.min(dt, 0.1));
+    const g = gestures?.current;
+    if (g && root.current && (g.brakeWeight > 0 || g.signalWeight > 0)) {
+      root.current.updateMatrixWorld(true);
+      const h = p.heading;
+      if (g.brakeWeight > 0 && bones.spine) {
+        // ngả lưng ra sau quanh trục phải của nhân vật (phải = −X cục bộ)
+        _dir.set(-Math.cos(h), 0, Math.sin(h));
+        _q.setFromAxisAngle(_dir, ((BRAKE_LEAN_DEG * Math.PI) / 180) * g.brakeWeight);
+        addWorldRotation(bones.spine, _q, 1, saved.current);
+      }
+      if (g.signalWeight > 0 && g.armSide) {
+        const chain = bones.arm[g.armSide];
+        const [d0, d1, d2] = signalArmDirection(h, g.armSide);
+        _dir.set(d0, d1, d2).normalize();
+        for (let i = 0; i < 3; i++) {
+          const b = chain[i];
+          const c = chain[i + 1];
+          if (b && c) aimBone(b, c, _dir.clone(), g.signalWeight, saved.current);
+        }
+      }
+    }
   });
 
   return (
