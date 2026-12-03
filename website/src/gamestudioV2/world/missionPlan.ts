@@ -28,6 +28,8 @@ export const MISSIONS: readonly { kind: MissionKind; name: string; note: string 
 /** Khoảng cách nhà – cổng trường (đường chim bay, m) – chủ dự án chốt 0,5–2 km. */
 export const HOME_RANGE: [number, number] = [500, 2000];
 export const SHOP_RANGE: [number, number] = [200, 800];
+/** Tìm rộng khi quanh nhà không có cửa hàng phù hợp (m). */
+export const SHOP_FALLBACK = 1300;
 export const DELIVERY_RANGE: [number, number] = [400, 1500];
 /** Tới điểm đến khi cách ≤ (m). */
 export const ARRIVE_RADIUS = 9;
@@ -37,6 +39,8 @@ export const routeModeOf = (o: TravelOption): RouteMode => (o === "walk" ? "walk
 
 export interface Place extends Vec2 {
   name: string;
+  /** đường viền nhà (cửa hàng) – để đặt điểm đến trước mặt tiền */
+  poly?: readonly (readonly [number, number])[];
   /** hướng mặt (rad, hệ đông/bắc: atan2(bắc, đông)) – chỗ đứng trước cửa nhìn ra đường */
   h?: number;
 }
@@ -68,6 +72,11 @@ const SHOP_NAMES: Record<string, string> = {
   convenience: "Cửa hàng tiện lợi",
   supermarket: "Siêu thị",
   bakery: "Tiệm bánh",
+  greengrocer: "Cửa hàng rau quả",
+  kiosk: "Ki-ốt tạp hoá",
+  general: "Tạp hoá",
+  variety_store: "Tạp hoá",
+  chemist: "Cửa hàng hoá mỹ phẩm",
   books: "Nhà sách",
   stationery: "Văn phòng phẩm",
   clothes: "Cửa hàng quần áo",
@@ -80,7 +89,9 @@ const SHOP_NAMES: Record<string, string> = {
   fast_food: "Quán ăn nhanh",
   restaurant: "Quán ăn",
 };
-const SHOP_AMENITIES = new Set(["pharmacy", "marketplace", "cafe", "fast_food", "restaurant"]);
+const SHOP_AMENITIES = new Set(["pharmacy", "marketplace"]);
+/** Chỉ nơi bán đồ dùng hằng ngày học sinh hay được nhờ mua (không chọn cửa hàng nội thất, điện máy…). */
+const ERRAND_SHOPS = new Set(["convenience", "supermarket", "bakery", "books", "stationery", "greengrocer", "kiosk", "general", "variety_store", "chemist"]);
 
 const centroid = (pts: readonly (readonly [number, number])[]): Vec2 => {
   let x = 0;
@@ -97,10 +108,10 @@ export function shopsIn(area: AreaData): Place[] {
   const out: Place[] = [];
   for (const b of area.buildings) {
     if (b.pts.length < 3) continue;
-    const kind = b.shop ?? (b.amenity && SHOP_AMENITIES.has(b.amenity) ? b.amenity : undefined);
+    const kind = b.shop && ERRAND_SHOPS.has(b.shop) ? b.shop : b.amenity && SHOP_AMENITIES.has(b.amenity) ? b.amenity : undefined;
     if (!kind) continue;
     const label = SHOP_NAMES[kind] ?? "Cửa hàng";
-    out.push({ ...centroid(b.pts), name: b.name ? `${label} ${b.name}` : label });
+    out.push({ ...centroid(b.pts), name: b.name ? `${label} ${b.name}` : label, poly: b.pts });
   }
   for (const n of area.nodes) if (n.kind === "marketplace") out.push({ x: n.p[0], y: n.p[1], name: n.name ? `Chợ ${n.name}` : "Chợ" });
   return out;
@@ -151,6 +162,36 @@ export function homeWorldOf(area: AreaData): HomeWorld {
 const nodeAt = (g: RoadGraph, n: number): Vec2 => ({ x: g.xs[n], y: g.ys[n] });
 
 /**
+ * Điểm đứng trước mặt tiền nhà (cửa hàng): điểm trên cạnh nhà gần nút đường gần nhất, lùi ra ngoài 1,5 m – không đặt điểm
+ * đến ở tâm nhà (có va chạm nhà thì không tới được).
+ */
+export function frontOf(g: RoadGraph, place: Place): Place {
+  if (!place.poly || place.poly.length < 3) return place;
+  const pts = place.poly;
+  const node = nodeAt(g, nearestNode(g, place));
+  const c = centroid(pts);
+  let best: { q: Vec2; n: Vec2; d: number } | null = null;
+  for (let i = 0; i < pts.length; i++) {
+    const [ax, ay] = pts[i];
+    const [bx, by] = pts[(i + 1) % pts.length];
+    const L = Math.hypot(bx - ax, by - ay);
+    if (L < 0.5) continue;
+    const t = Math.max(0, Math.min(1, ((node.x - ax) * (bx - ax) + (node.y - ay) * (by - ay)) / (L * L)));
+    const q = { x: ax + (bx - ax) * t, y: ay + (by - ay) * t };
+    const d = Math.hypot(q.x - node.x, q.y - node.y);
+    let nx = (by - ay) / L;
+    let ny = -(bx - ax) / L;
+    if ((q.x - c.x) * nx + (q.y - c.y) * ny < 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    if (!best || d < best.d) best = { q, n: { x: nx, y: ny }, d };
+  }
+  if (!best) return place;
+  return { x: best.q.x + best.n.x * 1.5, y: best.q.y + best.n.y * 1.5, h: Math.atan2(-best.n.y, -best.n.x), name: place.name };
+}
+
+/**
  * Lập nhiệm vụ. `areaAt(p, r)` trả (bất đồng bộ) dữ liệu ô quanh p (đông/bắc) bán kính r – chỉ tải các ô cần (TileStore
  * của Hành trình). Trả null nếu không tìm được nhà / điểm đến hợp lệ với hạt giống này (gọi lại với hạt giống khác).
  */
@@ -181,15 +222,18 @@ export async function planMission(
     return l ? { kind, seed, mode, home, dest, legs: [l] } : null;
   }
   if (kind === "shop") {
-    const shops = shopsIn(await areaAt(home, SHOP_RANGE[1] + 100)).filter((s) => {
-      const d = Math.hypot(s.x - home.x, s.y - home.y);
-      return d >= SHOP_RANGE[0] && d <= SHOP_RANGE[1];
-    });
-    for (let tries = 0; tries < 8 && shops.length; tries++) {
-      const shop = shops[rng.int(shops.length)];
-      const a = leg(home, shop);
-      const b = a && leg(shop, home);
-      if (a && b) return { kind, seed, mode, home, dest: shop, legs: [a, b] };
+    // OSM ghi khá ít nơi bán đồ dùng hằng ngày → không có trong 800 m thì tìm rộng ra 1 300 m
+    for (const maxR of [SHOP_RANGE[1], SHOP_FALLBACK]) {
+      const shops = shopsIn(await areaAt(home, maxR + 100)).filter((s) => {
+        const d = Math.hypot(s.x - home.x, s.y - home.y);
+        return d >= SHOP_RANGE[0] && d <= maxR;
+      });
+      for (let tries = 0; tries < 8 && shops.length; tries++) {
+        const shop = frontOf(g, shops[rng.int(shops.length)]);
+        const a = leg(home, shop);
+        const b = a && leg(shop, home);
+        if (a && b) return { kind, seed, mode, home, dest: shop, legs: [a, b] };
+      }
     }
     return null;
   }

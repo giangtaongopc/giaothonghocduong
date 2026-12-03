@@ -69,6 +69,8 @@ import { gs2Boot } from "./intro/bootStore";
 import { MISSIONS, planMission, type MissionKind, type MissionPlan } from "./world/missionPlan";
 import { createMissionRun, fastForwardTarget, guidance, stepMissionRun, type MissionRun } from "./world/missionRun";
 import { loadMissionData, type MissionData } from "./world/missionData";
+import { fmtClock, missionScore, schoolClock, shoppingList, shoppingMistakes, skippedSeconds, type SchoolClock, type ShoppingList } from "./world/missionGoals";
+import type { MissionFault } from "./world/missionRules";
 import { MissionSim, type MissionLightInfo } from "./environment/MissionSim";
 import { MissionWorld } from "./environment/MissionWorld";
 import { journeyToLocal, localToJourney, type MapFrame } from "./city/farCity";
@@ -702,7 +704,7 @@ function GameWorld(props: {
   onRideEvent: (ev: RideEvent[]) => void;
   /** nhiệm vụ từ nhà đang chạy (khung toạ độ + kế hoạch + chặng) */
   mission?: MissionState | null;
-  onMissionFault?: (text: string, all: string[]) => void;
+  onMissionFault?: (text: string, all: string[], kinds: MissionFault[]) => void;
   onMissionLight?: (l: MissionLightInfo | null) => void;
 }) {
   const { actor, model, helmet, strapped, option, screen, fpsOut, ride } = props;
@@ -1044,14 +1046,31 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
   const [missionKind, setMissionKind] = useState<MissionKind | null>(null);
   const [mission, setMission] = useState<MissionState | null>(null);
   const [missionFaults, setMissionFaults] = useState<string[]>([]);
+  // M3: mục tiêu riêng (giờ vào lớp / danh sách mua / gói đồ) + điểm
+  const faultKinds = useRef<MissionFault[]>([]);
+  const skipped = useRef(0);
+  const [goal, setGoal] = useState<{ clock?: SchoolClock; shop?: ShoppingList; wrongItems: number } | null>(null);
+  const [modal, setModal] = useState<"shop" | "deliver" | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [clockMin, setClockMin] = useState<number | null>(null);
   const [missionLight, setMissionLight] = useState<MissionLightInfo | null>(null);
-  const onMissionFault = useCallback((text: string, all: string[]) => {
+  const onMissionFault = useCallback((text: string, all: string[], kinds: MissionFault[]) => {
     setMissionFaults(all);
+    faultKinds.current = kinds;
     setRideNote({ kind: "fault", text });
   }, []);
   const [missionBusy, setMissionBusy] = useState<string | null>(null);
   const [missionHud, setMissionHud] = useState<{ text: string; left: number; turn: string } | null>(null);
-  const [missionDone, setMissionDone] = useState<{ name: string; km: number; routeKm: number; seconds: number } | null>(null);
+  const [missionDone, setMissionDone] = useState<{
+    name: string;
+    km: number;
+    routeKm: number;
+    seconds: number;
+    score: number;
+    stars: number;
+    lateText: string | null;
+    shopText: string | null;
+  } | null>(null);
   const run = useRef<MissionRun | null>(null);
   const startMission = useCallback(async (kind: MissionKind) => {
     setMissionBusy("Đang tìm nhà của em và đường đi…");
@@ -1071,6 +1090,24 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
       input.current = { forward: 0, turn: 0 };
       run.current = createMissionRun(plan);
       setMission({ frame: d.frame, plan, leg: 0, data: d });
+      faultKinds.current = [];
+      skipped.current = 0;
+      setModal(null);
+      setPicked([]);
+      setGoal({
+        clock: kind === "school" ? schoolClock(plan, optionRef.current) : undefined,
+        shop: kind === "shop" ? shoppingList(plan, plan.seed) : undefined,
+        wrongItems: 0,
+      });
+      setRideNote({
+        kind: "hint",
+        text:
+          kind === "delivery"
+            ? "Đã nhận gói đồ – mang tới nhà người nhận, trao tận tay."
+            : kind === "shop"
+              ? `Mua giúp mẹ: ${shoppingList(plan, plan.seed).need.join(", ")}.`
+              : "Đi học: vào lớp lúc 07:00 – đi đúng luật, không cần vội.",
+      });
       setMissionFaults([]);
       setMissionLight(null);
       setMissionDone(null);
@@ -1083,6 +1120,34 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
       setMissionBusy(null);
     }
   }, []);
+  const goalRef = useRef(goal);
+  goalRef.current = goal;
+  const finishMission = useCallback(
+    (r: MissionRun, wrongItems: number) => {
+      const c = goal?.clock;
+      const now = c ? c.start + (r.time + skipped.current) / 60 : null;
+      const late = !!c && now !== null && now > c.bell;
+      const sc = missionScore(faultKinds.current, late, wrongItems);
+      setMissionDone({
+        name: MISSIONS.find((m) => m.kind === r.plan.kind)?.name ?? "Nhiệm vụ",
+        km: r.travelled / 1000,
+        routeKm: r.plan.legs.reduce((a, l) => a + l.route.length, 0) / 1000,
+        seconds: r.time,
+        score: sc.score,
+        stars: sc.stars,
+        lateText:
+          c && now !== null
+            ? late
+              ? `Tới trường lúc ${fmtClock(now)} – muộn giờ vào lớp ${fmtClock(c.bell)}. Lần sau xuất phát sớm hơn để không phải vội.`
+              : `Tới trường lúc ${fmtClock(now)} – kịp giờ vào lớp ${fmtClock(c.bell)}.`
+            : null,
+        shopText: goal?.shop ? (wrongItems ? `Mua sai / thiếu ${wrongItems} món.` : "Mua đúng đủ đồ cần mua.") : null,
+      });
+      setModal(null);
+      setScreen("complete");
+    },
+    [goal],
+  );
   // nhịp 5 lần / giây: tiến độ, chỉ đường, tới nơi
   useEffect(() => {
     if (screen !== "mission" || !mission) return;
@@ -1095,21 +1160,17 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
         if (e.kind === "leg") {
           setMission((m) => (m ? { ...m, leg: r.leg } : m));
           setRideNote({ kind: "hint", text: e.text });
-        } else {
-          setMissionDone({
-            name: MISSIONS.find((m) => m.kind === r.plan.kind)?.name ?? "Nhiệm vụ",
-            km: r.travelled / 1000,
-            routeKm: r.plan.legs.reduce((a, l) => a + l.route.length, 0) / 1000,
-            seconds: r.time,
-          });
-          setScreen("complete");
-        }
+          if (r.plan.kind === "shop") setModal("shop");
+        } else if (r.plan.kind === "delivery") setModal("deliver");
+        else finishMission(r, goalRef.current?.wrongItems ?? 0);
       }
       const g = guidance(r);
       setMissionHud({ text: g.text, left: g.left, turn: g.m.turn });
+      const c = goalRef.current?.clock;
+      if (c) setClockMin(c.start + (r.time + skipped.current) / 60);
     }, 200);
     return () => window.clearInterval(id);
-  }, [screen, mission]);
+  }, [screen, mission, finishMission]);
   const fastForward = useCallback(() => {
     const r = run.current;
     if (!r || !mission) return;
@@ -1119,6 +1180,7 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
     const [x, z] = toLocal([t.x, t.y]);
     const [x2, z2] = toLocal([t.x + Math.cos(t.h), t.y + Math.sin(t.h)]);
     actor.current = { x, z, heading: Math.atan2(x2 - x, z2 - z), speed: 0 };
+    skipped.current += skippedSeconds(t.s - r.s, optionRef.current);
     r.s = t.s;
     r.last = null;
   }, [mission]);
@@ -1259,6 +1321,9 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
     setRiding(false);
     ride.current = createMotoRide();
     run.current = null;
+    setModal(null);
+    setGoal(null);
+    setClockMin(null);
     setMissionFaults([]);
     setMissionLight(null);
     setMission(null);
@@ -1632,6 +1697,15 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
         ) : screen === "complete" ? (
           <div className="pointer-events-auto grid max-w-md gap-2 self-end rounded-2xl bg-emerald-800/90 p-3 text-white shadow-2xl backdrop-blur sm:gap-3 sm:rounded-3xl sm:p-4">
             {missionDone && (
+              <p className="text-lg font-black text-amber-200" data-gsv2-score>
+                {"★".repeat(missionDone.stars)}
+                {"☆".repeat(3 - missionDone.stars)} {missionDone.score}/100 điểm{" "}
+                <span className="text-xs font-semibold text-emerald-100">(luật chơi của trò chơi)</span>
+              </p>
+            )}
+            {missionDone?.lateText && <p className="text-xs font-bold text-emerald-50 sm:text-sm">{missionDone.lateText}</p>}
+            {missionDone?.shopText && <p className="text-xs font-bold text-emerald-50 sm:text-sm">{missionDone.shopText}</p>}
+            {missionDone && (
               <p className="text-sm font-bold text-emerald-50 sm:text-base" data-gsv2-missiondone>
                 Hoàn thành nhiệm vụ “{missionDone.name}” · tuyến dài {missionDone.routeKm.toLocaleString("vi-VN", { maximumFractionDigits: 1 })} km (em tự đi{" "}
                 {missionDone.km.toLocaleString("vi-VN", { maximumFractionDigits: 2 })} km, còn lại tua nhanh) · thời gian {Math.floor(missionDone.seconds / 60)}{" "}
@@ -1710,6 +1784,13 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
                 )}
               </div>
             </div>
+            {goal?.clock && clockMin !== null && (
+              <span data-gsv2-clock className={`text-sm font-black ${clockMin > goal.clock.bell ? "text-red-300" : "text-sky-200"}`}>
+                🕒 {fmtClock(clockMin)} · vào lớp {fmtClock(goal.clock.bell)}
+                {clockMin > goal.clock.bell ? " – đã muộn, vẫn đi đúng luật!" : ""}
+              </span>
+            )}
+            {goal?.shop && mission?.leg === 0 && <span className="text-sm font-bold text-sky-200">🛒 Cần mua: {goal.shop.need.join(", ")}</span>}
             {missionLight && (
               <span
                 data-gsv2-mlight
@@ -1860,6 +1941,67 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
           </a>
         </div>
         {musicReady && <RotateHint />}
+        {modal === "shop" && goal?.shop && (
+          <div
+            className="pointer-events-auto fixed inset-0 z-50 grid place-items-center bg-slate-950/55 p-4"
+            role="dialog"
+            aria-label="Mua đồ ở cửa hàng"
+            data-gsv2-shopmodal
+          >
+            <div className="grid w-full max-w-md gap-3 rounded-3xl bg-slate-950/95 p-5 text-white shadow-2xl">
+              <p className="text-lg font-black">🛒 {mission?.plan.dest.name}</p>
+              <p className="text-sm text-white/80">Chọn đúng những món cần mua (nhớ lại danh sách lúc ở nhà):</p>
+              <div className="grid grid-cols-2 gap-2">
+                {goal.shop.options.map((o) => (
+                  <label key={o} className="flex min-h-11 items-center gap-2 rounded-xl bg-white/12 px-3 font-bold">
+                    <input
+                      type="checkbox"
+                      className="h-5 w-5"
+                      checked={picked.includes(o)}
+                      onChange={(e) => setPicked((p) => (e.target.checked ? [...p, o] : p.filter((x) => x !== o)))}
+                    />
+                    {o}
+                  </label>
+                ))}
+              </div>
+              <button
+                className="min-h-12 rounded-2xl bg-amber-300 px-5 font-black text-slate-950"
+                onClick={() => {
+                  const wrong = shoppingMistakes(goal.shop!, picked);
+                  setGoal((g) => (g ? { ...g, wrongItems: wrong } : g));
+                  setModal(null);
+                  setRideNote({
+                    kind: "hint",
+                    text: wrong ? `Mua xong (sai / thiếu ${wrong} món). Giờ về nhà theo vạch vàng.` : "Mua đúng đủ đồ! Giờ về nhà theo vạch vàng.",
+                  });
+                }}
+              >
+                Thanh toán, về nhà
+              </button>
+            </div>
+          </div>
+        )}
+        {modal === "deliver" && (
+          <div
+            className="pointer-events-auto fixed inset-0 z-50 grid place-items-center bg-slate-950/55 p-4"
+            role="dialog"
+            aria-label="Giao gói đồ"
+            data-gsv2-delivermodal
+          >
+            <div className="grid w-full max-w-sm gap-3 rounded-3xl bg-slate-950/95 p-5 text-center text-white shadow-2xl">
+              <p className="text-4xl" aria-hidden>
+                📦
+              </p>
+              <p className="text-lg font-black">Đã tới nhà người nhận</p>
+              <p className="text-sm text-white/80">
+                {prep.option === "walk" ? "Đứng trên vỉa hè, không đứng dưới lòng đường, rồi trao gói đồ tận tay." : "Dựng xe gọn sát lề, không để xe chắn lối đi, rồi trao gói đồ tận tay."}
+              </p>
+              <button className="min-h-12 rounded-2xl bg-amber-300 px-5 font-black text-slate-950" onClick={() => run.current && finishMission(run.current, 0)}>
+                Trao gói đồ
+              </button>
+            </div>
+          </div>
+        )}
         {missionBusy && (
           <div className="pointer-events-auto fixed inset-0 z-50 grid place-items-center bg-slate-950/60 text-white" role="status" aria-live="polite">
             <p className="rounded-2xl bg-slate-950/90 px-5 py-4 text-lg font-black">{missionBusy}</p>

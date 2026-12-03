@@ -11,7 +11,7 @@ import type { MissionData } from "../world/missionData";
 import type { TravelOption } from "../world/missionPlan";
 import { StreetModel, signalAxis, signalLight, type Light } from "../world/missionStreet";
 import { createMissionTraffic, stepMissionTraffic, type TrafficKind } from "../world/missionTraffic";
-import { createRules, lightAhead, stepRules } from "../world/missionRules";
+import { createRules, lightAhead, stepRules, type MissionFault } from "../world/missionRules";
 import { dressVehicle, makeVehicleShell, type LiveVehicle } from "./NguyenHueScene";
 import type { StreetVehicle } from "../world/streetTraffic";
 
@@ -64,7 +64,7 @@ export function MissionSim({
   seed: number;
   /** cửa nhà + điểm đến (đông/bắc) – miễn chấm lỗi vỉa hè khi ra / vào */
   exempt: readonly { x: number; y: number }[];
-  onFault: (text: string, faultsSoFar: string[]) => void;
+  onFault: (text: string, faultsSoFar: string[], kinds: MissionFault[]) => void;
   onLight: (l: MissionLightInfo | null) => void;
 }) {
   const toLocal = useMemo(() => journeyToLocal(frame), [frame]);
@@ -125,7 +125,7 @@ export function MissionSim({
     if (acc.current.rules >= 0.1) {
       for (const ev of stepRules(rules.current, { g: data.graph, street, traffic: tr, p, h, speed: Math.abs(a.speed), exempt }, acc.current.rules)) {
         if (!texts.current.includes(ev.text)) texts.current.push(ev.text);
-        onFault(ev.text, texts.current.slice());
+        onFault(ev.text, texts.current.slice(), rules.current.faults.slice());
       }
       acc.current.rules = 0;
     }

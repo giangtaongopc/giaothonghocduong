@@ -7,7 +7,7 @@ import nh from "../../../public/gs2/maps/nguyen-hue.json";
 import { schoolLayout } from "../city/landmarks";
 import { localToJourney, type MapFrame } from "../city/farCity";
 import type { NguyenHueMap } from "./mapData";
-import { HOME_RANGE, DELIVERY_RANGE, SHOP_RANGE, planMission, shopsIn, type AreaData } from "./missionPlan";
+import { HOME_RANGE, DELIVERY_RANGE, SHOP_RANGE, SHOP_FALLBACK, planMission, shopsIn, type AreaData } from "./missionPlan";
 
 const DIR = path.resolve(__dirname, "../../../public/journey/tdn");
 const index = JSON.parse(fs.readFileSync(path.join(DIR, "index.json"), "utf8")) as TileIndex & { radius: number };
@@ -52,7 +52,7 @@ describe("nhiệm vụ từ nhà (M1)", () => {
     expect(a!.home).toEqual(b!.home);
   });
 
-  it("đi mua đồ: cửa hàng có thật trên OSM cách nhà 200–800 m, đi rồi về nhà (2 chặng)", async () => {
+  it("đi mua đồ: cửa hàng có thật trên OSM cách nhà 200–800 m (không có thì tới 1 300 m), đi rồi về nhà (2 chặng)", async () => {
     let ok = 0;
     for (const seed of [5, 6, 7, 8]) {
       const p = await planMission(graph, gate, "shop", "walk", seed, index.radius, areaAt);
@@ -60,10 +60,22 @@ describe("nhiệm vụ từ nhà (M1)", () => {
       ok++;
       const d = Math.hypot(p.dest.x - p.home.x, p.dest.y - p.home.y);
       expect(d).toBeGreaterThanOrEqual(SHOP_RANGE[0]);
-      expect(d).toBeLessThanOrEqual(SHOP_RANGE[1]);
+      expect(d).toBeLessThanOrEqual(SHOP_FALLBACK + 40);
       expect(p.legs).toHaveLength(2);
       expect(p.legs[1].to).toEqual(p.home);
       expect(p.dest.name.length).toBeGreaterThan(2);
+      // điểm đến ở trước mặt tiền – không nằm trong nhà
+      const area = areaSync(p.dest, 80);
+      const inside = area.buildings.some((b) => {
+        let ins = false;
+        for (let i = 0, j = b.pts.length - 1; i < b.pts.length; j = i++) {
+          const [xi, yi] = b.pts[i];
+          const [xj, yj] = b.pts[j];
+          if (yi > p.dest.y !== yj > p.dest.y && p.dest.x < ((xj - xi) * (p.dest.y - yi)) / (yj - yi) + xi) ins = !ins;
+        }
+        return ins;
+      });
+      expect(inside).toBe(false);
     }
     expect(ok).toBeGreaterThan(0);
   });
@@ -78,6 +90,6 @@ describe("nhiệm vụ từ nhà (M1)", () => {
   });
 
   it("quanh trường có cửa hàng thật để chọn", () => {
-    expect(shopsIn(areaSync(gate, 1500)).length).toBeGreaterThan(20);
+    expect(shopsIn(areaSync(gate, 1500)).length).toBeGreaterThan(5);
   });
 });
