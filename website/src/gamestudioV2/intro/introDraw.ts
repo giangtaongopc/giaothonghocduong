@@ -24,6 +24,8 @@ export interface IntroMapJson {
   labels: { text: string; lon: number; lat: number; level: number }[];
   land: P[][][];
   islands?: { hs: P[]; ts: P[] };
+  /** ranh giới đất liền: kinh/vĩ độ × scale, mảng phẳng chênh lệch. intl: các nước (Natural Earth, góc nhìn VN); vn: biên giới VN (OSM); prov: 34 tỉnh/thành (OSM) */
+  borders?: { scale: number; intl: number[][]; vn: number[][]; prov: number[][] };
   city: { radius: number; major: number[][]; mid: number[][]; water: number[][][]; green: number[][][] };
 }
 
@@ -48,6 +50,8 @@ export interface IntroData {
   /** các đảo Hoàng Sa + Trường Sa (véc-tơ đơn vị) – vẽ chấm kích thước tối thiểu */
   islands: [number, number, number][];
   labels: IntroMapJson["labels"];
+  /** ranh giới quốc gia + tỉnh/thành (véc-tơ đơn vị nối tiếp x,y,z) */
+  borders: { intl: Float32Array[]; prov: Float32Array[] } | null;
   city: { major: Float32Array[]; mid: Float32Array[]; water: Float32Array[][]; green: Float32Array[][] } | null;
   detail: { roads: { w: number; c: string; pts: Float32Array }[]; buildings: Float32Array[][]; parks: Float32Array[][]; plazas: Float32Array[][] } | null;
   /** sảnh (đông/bắc m) */
@@ -71,7 +75,15 @@ const decodeFlat = (f: number[]): Float32Array => {
   return out;
 };
 
-export function prepareIntroMap(json: IntroMapJson): Pick<IntroData, "land" | "islands" | "labels" | "city" | "cityRadius"> {
+const decodeDegLine = (f: number[], scale: number): Float32Array => {
+  const d = decodeFlat(f);
+  const out = new Float32Array((d.length / 2) * 3);
+  for (let i = 0; i < d.length / 2; i++) out.set(unitVec(d[i * 2] / scale, d[i * 2 + 1] / scale), i * 3);
+  return out;
+};
+
+export function prepareIntroMap(json: IntroMapJson): Pick<IntroData, "land" | "islands" | "labels" | "borders" | "city" | "cityRadius"> {
+  const b = json.borders;
   const land = json.land.map((poly) =>
     poly.map((ring) => {
       const a = new Float32Array(ring.length * 3);
@@ -83,6 +95,7 @@ export function prepareIntroMap(json: IntroMapJson): Pick<IntroData, "land" | "i
     land,
     labels: json.labels,
     islands: [...(json.islands?.hs ?? []), ...(json.islands?.ts ?? [])].map(([lon, lat]) => unitVec(lon, lat)),
+    borders: b ? { intl: [...b.intl, ...b.vn].map((l) => decodeDegLine(l, b.scale)), prov: b.prov.map((l) => decodeDegLine(l, b.scale)) } : null,
     cityRadius: json.city.radius,
     city: {
       major: json.city.major.map(decodeFlat),
@@ -231,14 +244,57 @@ export function drawIntro(ctx: CanvasRenderingContext2D, view: IntroView, data: 
           ctx.closePath();
         }
       }
-      ctx.fill("nonzero"); // các ô cắt sát nhau: nonzero để mép chung không thành đường kẻ
-      // nét cùng màu đất lấp khe khử răng cưa giữa các ô 10°
+      // các ô cắt sát nhau trong CÙNG một đường vẽ, nonzero → mép chung không thành khe. KHÔNG tô viền: viền làm lộ các cạnh
+      // "cầu nối" dày 0 do cắt ô (thành đường kẻ lạ giữa vịnh Thái Lan)
+      ctx.fill("nonzero");
       const outline = ctx.strokeStyle;
-      ctx.strokeStyle = land;
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-      ctx.strokeStyle = outline;
-      ctx.lineWidth = 1;
+      // ranh giới trên đất liền: tỉnh/thành (hiện khi tiến gần Việt Nam) rồi quốc gia; điểm khuất sau địa cầu / ngoài chỏm cầu thì ngắt nét
+      if (data.borders) {
+        const strokeLines = (lines: Float32Array[]) => {
+          ctx.beginPath();
+          for (const l of lines) {
+            let pen = false;
+            for (let i = 0; i < l.length; i += 3) {
+              tmp[0] = l[i];
+              tmp[1] = l[i + 1];
+              tmp[2] = l[i + 2];
+              const [e, nn, d] = planar(b, tmp);
+              if (d < cosMax) {
+                pen = false;
+                continue;
+              }
+              const [x, y] = projectEn(view, e, nn, cx, cy, mpp);
+              if (pen) ctx.lineTo(x, y);
+              else ctx.moveTo(x, y);
+              pen = true;
+            }
+          }
+        };
+        ctx.lineJoin = "round";
+        const provA = 1 - band(view.half, 1_200_000, 2_600_000);
+        if (provA > 0.01) {
+          strokeLines(data.borders.prov);
+          ctx.globalAlpha = provA;
+          ctx.setLineDash([3, 3]);
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = "rgba(255,244,196,0.8)";
+          ctx.stroke();
+        }
+        strokeLines(data.borders.intl);
+        const bw = view.half < 3_000_000 ? 1.6 : 1.1;
+        ctx.globalAlpha = 1;
+        ctx.setLineDash([]);
+        ctx.lineWidth = bw + 2;
+        ctx.strokeStyle = "rgba(30,50,25,0.45)";
+        ctx.stroke();
+        ctx.setLineDash([6, 3]);
+        ctx.lineWidth = bw;
+        ctx.strokeStyle = "rgba(255,255,255,0.92)";
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 1;
+      }
       // quần đảo Hoàng Sa, Trường Sa (Việt Nam): chấm luôn nhìn thấy (đảo thật nhỏ hơn một điểm ảnh khi thu nhỏ)
       const ir = Math.max(1.6, Math.min(5, 2500 / mpp));
       for (const p of data.islands) {
@@ -263,6 +319,8 @@ export function drawIntro(ctx: CanvasRenderingContext2D, view: IntroView, data: 
         const [e, nn, d] = projectGlobe(b, unitVec(l.lon, l.lat));
         if (d <= 0) continue;
         const [x, y] = projectEn(view, e, nn, cx, cy, mpp);
+        // điểm của nhãn đã ra ngoài khung → ẩn (không kéo chữ vào chỗ khác, dễ hiểu nhầm vị trí)
+        if (x < -w * 0.08 || x > w * 1.08 || y < -h * 0.05 || y > h * 1.05) continue;
         ctx.globalAlpha = vis * globeA;
         if (l.level === 1 || l.level === 3) {
           ctx.fillStyle = l.level === 3 ? "#FFD34D" : "#FFFFFF";

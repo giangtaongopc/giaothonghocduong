@@ -61,6 +61,7 @@ export function IntroCinematic({
       school: SCHOOL,
       land: null,
       islands: [],
+      borders: null,
       labels: [],
       city: null,
       detail: null,
@@ -356,7 +357,7 @@ export function IntroCinematic({
           <p className="mt-2 text-center text-[10px] text-white/55">
             {mode === "video"
               ? `Video phần mở đầu${video?.credit ? ` · ${video.credit}` : ""}`
-              : "Hình mở đầu tự vẽ · đất liền: Natural Earth (public domain) · đường phố: © OpenStreetMap contributors (ODbL) · không dùng ảnh vệ tinh"}
+              : "Hình mở đầu tự vẽ · đất liền, biên giới các nước: Natural Earth (public domain) · biên giới Việt Nam, ranh giới tỉnh/thành, đường phố: © OpenStreetMap contributors (ODbL) · không dùng ảnh vệ tinh"}
           </p>
         </div>
       </div>

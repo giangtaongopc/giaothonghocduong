@@ -159,3 +159,28 @@ describe("màn mở đầu – đường bay Trái Đất → Nguyễn Huệ", (
     expect(clipRingToCap(far, u, cosMax)).toEqual([]);
   });
 });
+
+describe("ranh giới trên bản đồ mở đầu", () => {
+  it("có biên giới các nước + biên giới Việt Nam + ranh giới tỉnh/thành, nằm đúng vùng", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { fileURLToPath } = await import("node:url");
+    const json = JSON.parse(readFileSync(fileURLToPath(new URL("../../../public/gs2/intro/intro-map.json", import.meta.url)), "utf-8"));
+    const { prepareIntroMap } = await import("./introDraw");
+    const b = json.borders as { scale: number; intl: number[][]; vn: number[][]; prov: number[][] };
+    expect(b.intl.length).toBeGreaterThan(100);
+    expect(b.vn.length).toBeGreaterThan(0);
+    expect(b.prov.length).toBeGreaterThan(30);
+    const d = prepareIntroMap(json).borders!;
+    // mọi điểm ranh tỉnh nằm trong khung đất liền Việt Nam (kinh 102–110, vĩ 8–23,5) – không vẽ trên biển xa / Hoàng Sa, Trường Sa
+    const geo = (l: Float32Array, i: number) => [(Math.atan2(l[i + 1], l[i]) * 180) / Math.PI, (Math.asin(l[i + 2]) * 180) / Math.PI];
+    let nearSchool = false;
+    for (const l of d.prov)
+      for (let i = 0; i < l.length; i += 3) {
+        const [lon, lat] = geo(l, i);
+        expect(lon > 102 && lon < 110 && lat > 8 && lat < 23.5, `${lon},${lat}`).toBe(true);
+        if (Math.hypot(lon - 106.70127, lat - 10.77926) < 0.7) nearSchool = true;
+      }
+    // ranh giới TP.HCM (sau 01/7/2025) nằm trong ~75 km quanh trường
+    expect(nearSchool).toBe(true);
+  });
+});

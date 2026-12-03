@@ -1,10 +1,14 @@
 /**
  * Dữ liệu cho màn mở đầu GameStudio V2 (Trái Đất → Việt Nam → TP.HCM → phố đi bộ Nguyễn Huệ) – một tệp nhỏ, vẽ bằng Canvas 2D.
  *
- *   npx --yes vite-node scripts/gamestudioV2/build_intro_map.ts -- <ne_50m_land.geojson> <ne_10m_minor_islands.geojson>
+ *   npx --yes vite-node scripts/gamestudioV2/build_intro_map.ts -- <ne_50m_land.geojson> <ne_10m_minor_islands.geojson>  *     <ne_50m_admin_0_boundary_lines_land.geojson> <vn-borders.json>
+ *   (vn-borders.json sinh bằng scripts/gamestudioV2/extract_vn_borders.py từ bản trích OSM Việt Nam)
  *
  * Nguồn:
- * - Đất liền: Natural Earth 1:50m "land" (PUBLIC DOMAIN, naturalearthdata.com) – chỉ đường bờ biển, KHÔNG vẽ biên giới quốc gia.
+ * - Đất liền: Natural Earth 1:50m "land" (PUBLIC DOMAIN, naturalearthdata.com).
+ * - Biên giới quốc gia: biên giới Việt Nam – Trung Quốc / Lào / Campuchia và ranh giới 34 tỉnh/thành (từ 01/7/2025) lấy từ OSM
+ *   (ODbL); các nước khác: Natural Earth 1:50m boundary lines land (public domain) THEO GÓC NHÌN VIỆT NAM (cột FCLASS_VN), chỉ
+ *   vẽ "International boundary" – bỏ đoạn tranh chấp / giới tuyến / chưa xác định. Chỉ ranh giới trên đất liền, không vẽ trên biển.
  *   Tệp gốc tải về ngoài repo (không commit); tệp sinh ra giản lược mạnh, vùng Đông Nam Á giữ chi tiết hơn.
  * - Thành phố: public/journey/tdn/graph.json (đường) + overview.json (mặt nước, cây xanh) – © OpenStreetMap contributors (ODbL),
  *   toạ độ đông/bắc (m) tính từ trường Trần Đại Nghĩa; chỉ giữ đường lớn, giản lược.
@@ -19,6 +23,9 @@ type P = [number, number];
 const landPath = process.argv.slice(2).find((a) => a.endsWith("land.geojson"));
 const islandsPath = process.argv.slice(2).find((a) => a.endsWith("minor_islands.geojson"));
 if (!landPath || !islandsPath) throw new Error("Cần ne_50m_land.geojson và ne_10m_minor_islands.geojson");
+const neLinesPath = process.argv.slice(2).find((a) => a.endsWith("boundary_lines_land.geojson"));
+const vnBordersPath = process.argv.slice(2).find((a) => a.endsWith("vn-borders.json"));
+if (!neLinesPath || !vnBordersPath) throw new Error("Cần ne_50m_admin_0_boundary_lines_land.geojson và vn-borders.json");
 
 /** Cắt vòng (kinh/vĩ độ) theo hình chữ nhật – Sutherland–Hodgman. */
 function clipRect(ring: P[], x0: number, y0: number, x1: number, y1: number): P[] {
@@ -132,6 +139,49 @@ for (const f of isl.features) {
   }
 }
 
+// ---------------------------------------------------------------- ranh giới đất liền (kinh/vĩ độ × 1e4, mảng phẳng chênh lệch)
+const B_SCALE = 1e4;
+const encodeDeg = (ls: P[][]) =>
+  ls
+    .filter((l) => l.length >= 2)
+    .map((l) => {
+      const r = l.map(([x, y]) => [Math.round(x * B_SCALE), Math.round(y * B_SCALE)] as P);
+      const o: number[] = [r[0][0], r[0][1]];
+      for (let i = 1; i < r.length; i++) o.push(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]);
+      return o;
+    });
+const vnB = JSON.parse(fs.readFileSync(vnBordersPath, "utf-8")) as { vn: P[][]; prov: P[][]; count: number };
+if (vnB.count !== 34) throw new Error(`vn-borders.json có ${vnB.count} tỉnh/thành (cần 34)`);
+const vnLines = vnB.vn.map((l) => simplify(l, 0.002));
+const provLines = vnB.prov.map((l) => simplify(l, 0.003));
+// lưới 0,25° các điểm biên giới VN (OSM) – bỏ đoạn Natural Earth trùng (tránh hai nét lệch nhau)
+const near = new Set<string>();
+for (const l of vnB.vn) for (const [x, y] of l) near.add(`${Math.round(x * 4)},${Math.round(y * 4)}`);
+const nearVn = ([x, y]: P) => {
+  const gx = Math.round(x * 4);
+  const gy = Math.round(y * 4);
+  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (near.has(`${gx + dx},${gy + dy}`)) return true;
+  return false;
+};
+const neB = JSON.parse(fs.readFileSync(neLinesPath, "utf-8")) as {
+  features: { properties: Record<string, string | null>; geometry: { type: string; coordinates: unknown } }[];
+};
+const intlLines: P[][] = [];
+let skippedDisputed = 0;
+for (const f of neB.features) {
+  const cls = f.properties.FCLASS_VN ?? f.properties.FEATURECLA;
+  if (cls !== "International boundary (verify)") {
+    skippedDisputed++;
+    continue;
+  }
+  const parts = (f.geometry.type === "LineString" ? [f.geometry.coordinates] : f.geometry.coordinates) as P[][];
+  for (const l of parts) {
+    if (l.filter(nearVn).length > l.length * 0.5) continue;
+    intlLines.push(simplify(l, 0.03));
+  }
+}
+const borders = { scale: B_SCALE, intl: encodeDeg(intlLines), vn: encodeDeg(vnLines), prov: encodeDeg(provLines) };
+
 // ---------------------------------------------------------------- thành phố (m, đông/bắc từ trường)
 const tdn = "public/journey/tdn";
 const raw = JSON.parse(fs.readFileSync(path.join(tdn, "graph.json"), "utf-8"));
@@ -193,7 +243,7 @@ const polys = (list: { o: P[]; h?: P[][] }[], minArea: number) =>
 
 const out = {
   source:
-    "Đất liền: Natural Earth 1:50m land + 1:10m minor islands (Hoàng Sa, Trường Sa) (public domain) – không có biên giới. Thành phố: © OpenStreetMap contributors (ODbL) qua public/journey/tdn. Sinh bởi scripts/gamestudioV2/build_intro_map.ts",
+    "Đất liền: Natural Earth 1:50m land + 1:10m minor islands (Hoàng Sa, Trường Sa) (public domain). Biên giới: Natural Earth 1:50m boundary lines land theo góc nhìn Việt Nam (public domain) + biên giới Việt Nam và ranh giới 34 tỉnh/thành © OpenStreetMap contributors (ODbL). Thành phố: © OpenStreetMap contributors (ODbL) qua public/journey/tdn. Sinh bởi scripts/gamestudioV2/build_intro_map.ts",
   generator: "gs2-intro v1",
   center: index.center,
   /** nhãn chữ (vị trí nhãn gần đúng, chỉ để đặt chữ – không phải toạ độ đo đạc) */
@@ -206,6 +256,7 @@ const out = {
   ],
   land,
   islands,
+  borders,
   city: {
     radius: index.radius,
     major: flat(stitch(lines(MAJOR, 8), 8)),
@@ -230,4 +281,12 @@ console.log(
   out.city.major.length,
   "· mid",
   out.city.mid.length,
+  "· biên giới",
+  borders.intl.length,
+  "+",
+  borders.vn.length,
+  "(bỏ",
+  skippedDisputed,
+  "đoạn tranh chấp/chưa xác định) · ranh tỉnh",
+  borders.prov.length,
 );
