@@ -265,7 +265,10 @@ export function Layout() {
       <a href="#main" className="sr-only z-50 rounded-lg bg-ink px-4 py-2 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
         Bỏ qua đến nội dung chính
       </a>
-      <header className="no-print sticky top-0 z-40 bg-primary shadow-[0_2px_0_rgb(31_42_68/0.12)]">
+      <header
+        className="no-print sticky top-0 z-40 bg-primary shadow-[0_2px_0_rgb(31_42_68/0.12)]"
+        data-game3d={normPath(pathname) === "/game-3d" ? "" : undefined}
+      >
         <Container className="relative flex min-h-16 items-center justify-between gap-2 py-2 sm:gap-4">
           <Logo />
           <nav aria-label="Điều hướng chính" className="hidden xl:block">

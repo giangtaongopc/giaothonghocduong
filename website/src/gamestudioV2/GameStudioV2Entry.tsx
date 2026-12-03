@@ -80,7 +80,7 @@ export default function GameStudioV2Entry() {
   const mode: IntroMode = light.reason ? "static" : config?.videoUrl ? "video" : "cinematic";
 
   return (
-    <div className="relative min-h-[calc(100dvh-4rem)] bg-[#050813]">
+    <div className="gs2-fill relative min-h-[calc(100dvh-4rem)] bg-[#050813]">
       <Suspense fallback={null}>
         <GameStudioV2 musicReady={!show} />
       </Suspense>

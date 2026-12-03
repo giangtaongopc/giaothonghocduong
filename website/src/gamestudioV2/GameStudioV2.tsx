@@ -66,6 +66,7 @@ import {
 } from "./character/riderGestures";
 import { LANDMARKS, type LandmarkKey } from "./city/landmarks";
 import { gs2Boot } from "./intro/bootStore";
+import { SoundToggle } from "@/components/fx/SoundToggle";
 import { Signs3D } from "@/signs/Signs3D";
 import { SignIcon } from "@/signs/SignIcon";
 import { QCVN41, SIGN_SOURCE, GROUP_NAMES } from "@/signs/qcvn41";
@@ -729,6 +730,52 @@ function GameWorld(props: {
   );
 }
 
+/**
+ * Điện thoại cầm DỌC: phủ lời nhắc xoay ngang (chơi game dọc rất chật). Android Chrome: nút vào toàn màn hình + khoá ngang;
+ * iPhone (không có API) chỉ hiện lời nhắc – tắt khoá xoay màn hình rồi xoay máy.
+ */
+function RotateHint() {
+  const [portrait, setPortrait] = useState(false);
+  useEffect(() => {
+    const touch = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+    const mq = window.matchMedia?.("(orientation: portrait)");
+    if (!touch || !mq) return;
+    const upd = () => setPortrait(mq.matches);
+    upd();
+    mq.addEventListener("change", upd);
+    return () => mq.removeEventListener("change", upd);
+  }, []);
+  if (!portrait) return null;
+  const canLock = typeof document !== "undefined" && !!document.documentElement.requestFullscreen;
+  const goLandscape = async () => {
+    try {
+      await document.documentElement.requestFullscreen();
+      await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.("landscape");
+    } catch {
+      /* trình duyệt không cho khoá hướng – vẫn hiện lời nhắc */
+    }
+  };
+  return (
+    <div
+      data-gsv2-rotate
+      role="dialog"
+      aria-label="Xoay ngang điện thoại để chơi"
+      className="pointer-events-auto fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 bg-slate-950/92 p-6 text-center text-white"
+    >
+      <div className="text-6xl" aria-hidden>
+        📱↻
+      </div>
+      <p className="text-2xl font-black">Xoay ngang điện thoại để chơi</p>
+      <p className="max-w-xs text-sm text-white/80">Nếu màn hình không tự xoay: mở bảng điều khiển nhanh và tắt khoá xoay màn hình.</p>
+      {canLock && (
+        <button type="button" onClick={() => void goLandscape()} className="min-h-12 rounded-2xl bg-amber-300 px-5 font-black text-slate-950">
+          Chơi toàn màn hình (xoay ngang)
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** Thẻ giải thích biển báo phía trước (tên, nhóm, ý nghĩa nguyên văn QCVN 41:2024). */
 function SignCard({ sign, compact }: { sign: V2RoadSign; compact: boolean }) {
   const code = sign.codes[0];
@@ -1123,12 +1170,24 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
     setRiding(true);
     setScreen("ride");
   }, []);
-  const compactHeader = screen !== "lobby";
+  const showHeader = screen !== "lobby" && screen !== "prepare";
   /** đoạn chạy trên làn bằng xe thô sơ (xe đạp, xe đạp điện): tay báo rẽ, ngoái nhìn sau, làn bên phải trong cùng */
   const primRide = prep.option === "bike" || prep.option === "ebike";
   return (
-    <main className="relative min-h-[calc(100dvh-4rem)] overflow-hidden bg-[#bfe7f5] text-slate-900">
-      <style>{`@media (max-height: 500px) and (orientation: landscape) {
+    <main className="gs2-fill relative min-h-[calc(100dvh-4rem)] overflow-hidden bg-[#bfe7f5] text-slate-900">
+      <style>{`.gs2-ls-only { display: none; }
+      @media (max-height: 500px) and (orientation: landscape) {
+      /* điện thoại ngang: game chiếm trọn màn hình – ẩn thanh menu của web, có nút loa + Thoát riêng trong game */
+      header[data-game3d] { display: none; }
+      .gs2-fill { min-height: 100dvh !important; }
+      .gs2-ls-only { display: flex; }
+      section[data-gsv2] [data-gsv2-ridebuttons] { right: 6.6rem; }
+      [data-gsv2-mount], [data-gsv2-pushnote] { top: 3.6rem !important; }
+      section[data-gsv2] [data-gsv2-prepare] { max-width: none; width: 100%; max-height: calc(100dvh - 1.2rem); }
+      [data-prep-avatars] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      [data-prep-options] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      [data-prep-helmet] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      [data-prep-actions] { position: sticky; bottom: -0.65rem; padding: 0.4rem 0 0.2rem; background: rgb(2 6 23 / 0.92); }
       section[data-gsv2] { padding: 0.6rem 0.9rem; }
       section[data-gsv2] [data-gsv2-top] > header { max-width: 30rem; padding: 0.55rem 0.9rem; }
       section[data-gsv2] [data-gsv2-top] > header p:last-child:not([data-gsv2-ridegoal]):not([data-gsv2-lightahead]) { display: none; }
@@ -1143,7 +1202,6 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
       section[data-gsv2] > div label { min-height: 2.25rem; }
       section[data-gsv2] [data-vehicle-checks] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       section[data-gsv2][data-screen="prepare"] [data-gsv2-top] > header { display: none; }
-      section[data-gsv2] [data-gsv2-prepare] { max-height: calc(100dvh - 5.2rem); }
     }`}</style>
       <SafeCanvas
         className="absolute inset-0"
@@ -1184,26 +1242,17 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
       <section
         data-gsv2
         data-screen={screen}
-        className="pointer-events-none relative z-10 mx-auto flex min-h-[calc(100dvh-4rem)] max-w-6xl flex-col justify-between p-4 sm:p-6"
+        className="gs2-fill pointer-events-none relative z-10 mx-auto flex min-h-[calc(100dvh-4rem)] max-w-6xl flex-col justify-between p-4 sm:p-6"
       >
         {/* khung trên: tiêu đề nhiệm vụ + bảng đèn/quyết định (đặt trên cùng để không che nhân vật – góp ý trên điện thoại 03/12) */}
         <div data-gsv2-top className="flex flex-col items-start gap-2">
+          {/* sảnh + chuẩn bị: không có thẻ tiêu đề (chủ dự án 04/12: bỏ "Game 3D – Đi học an toàn") – chỉ thẻ nhiệm vụ khi đang chơi */}
           <header
-            className={
-              compactHeader
-                ? "self-start rounded-xl border border-white/60 bg-white/80 px-3 py-1.5 shadow-lg backdrop-blur sm:rounded-2xl sm:px-4 sm:py-2"
-                : "max-w-lg rounded-3xl border border-white/60 bg-white/78 p-4 shadow-xl backdrop-blur sm:p-5"
-            }
+            hidden={!showHeader}
+            className="self-start rounded-xl border border-white/60 bg-white/80 px-3 py-1.5 shadow-lg backdrop-blur sm:rounded-2xl sm:px-4 sm:py-2"
           >
-            <p
-              className={`font-bold uppercase text-blue-700 ${compactHeader ? "text-[10px] tracking-[0.12em] sm:text-xs sm:tracking-[0.16em]" : "text-xs tracking-[0.16em]"}`}
-            >
-              {compactHeader ? `Nhiệm vụ · ${V2_LOBBY.place}` : "GameStudio V2 · bản xây dựng mới"}
-            </p>
-            <h1 className={compactHeader ? "text-base font-black leading-tight sm:text-xl" : "mt-1 text-2xl font-black sm:text-4xl"}>{TITLES[screen]}</h1>
-            {!compactHeader && (
-              <p className="mt-2 text-sm text-slate-700 sm:text-base">Bắt đầu tại {V2_LOBBY.place}. Cùng chuẩn bị, quan sát và chọn cách đi an toàn.</p>
-            )}
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-blue-700 sm:text-xs sm:tracking-[0.16em]">Nhiệm vụ · {V2_LOBBY.place}</p>
+            <h1 className="text-base font-black leading-tight sm:text-xl">{TITLES[screen]}</h1>
             {screen === "play" && (
               <p className="text-xs text-slate-700 sm:text-sm">
                 {touch ? "Kéo cần điều khiển bên phải" : "Dùng WASD / phím mũi tên"} để tới vòng vàng ở mép lối qua đường.
@@ -1292,7 +1341,7 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
             data-gsv2-prepare
             className="pointer-events-auto grid max-h-[calc(100dvh-10rem)] gap-3 overflow-y-auto overscroll-contain rounded-3xl bg-slate-950/85 p-4 text-white shadow-2xl backdrop-blur sm:max-w-[38rem]"
           >
-            <div className="grid gap-2 sm:grid-cols-3">
+            <div className="grid gap-2 sm:grid-cols-3" data-prep-avatars>
               {AVATARS.map((x) => (
                 <button
                   onClick={() => setPrep((p) => ({ ...p, avatar: x.id }))}
@@ -1303,7 +1352,7 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
                 </button>
               ))}
             </div>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2 sm:grid-cols-2" data-prep-options>
               {START_OPTIONS.map((x) => (
                 <button
                   onClick={() => setPrep((p) => ({ ...p, option: x.id }))}
@@ -1315,7 +1364,7 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
                 </button>
               ))}
             </div>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2 sm:grid-cols-2" data-prep-helmet>
               <label className="flex min-h-12 items-center gap-3 rounded-2xl bg-white/12 px-4 font-bold">
                 <input
                   checked={prep.helmet}
@@ -1395,7 +1444,7 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
                 {notice}
               </p>
             )}
-            <div className="flex gap-3">
+            <div className="flex gap-3" data-prep-actions>
               <button onClick={() => setScreen("lobby")} className="min-h-12 rounded-2xl bg-white/15 px-5 font-bold">
                 Quay lại
               </button>
@@ -1568,9 +1617,23 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
           </div>
         )}
         {(screen === "play" || screen === "ride") && touch && <TouchJoystick input={input} />}
-        <p className="pointer-events-none fixed bottom-1 left-2 text-[10px] text-slate-700/80">
-          Bản đồ © OpenStreetMap contributors (ODbL) · công trình, độ cao nhà và cây xanh là minh họa
-        </p>
+        {/* ghi nguồn đầy đủ ở trang Minh bạch (#nguon-ban-do); tại chỗ chỉ giữ ghi công tối thiểu theo giấy phép ODbL */}
+        <a
+          href="/minh-bach#nguon-ban-do"
+          target="_blank"
+          rel="noreferrer"
+          className="pointer-events-auto fixed bottom-0.5 left-2 z-20 text-[10px] text-slate-700/70 underline"
+        >
+          © OpenStreetMap
+        </a>
+        {/* điện thoại ngang (thanh menu web bị ẩn): nút loa + Thoát trong game */}
+        <div className="gs2-ls-only pointer-events-auto absolute right-2 top-2 z-30 items-center gap-1.5">
+          <SoundToggle tone="dark" />
+          <a href="/" className="inline-flex min-h-11 items-center rounded-full bg-ink/70 px-3 text-sm font-bold text-white backdrop-blur-sm">
+            Thoát
+          </a>
+        </div>
+        {musicReady && <RotateHint />}
       </section>
     </main>
   );

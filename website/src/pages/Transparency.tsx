@@ -237,6 +237,29 @@ export default function Transparency() {
           </ul>
         </section>
 
+        <section className="card grid min-w-0 gap-3 p-4 break-words sm:p-6" aria-labelledby="nguon-ban-do">
+          <h2 id="nguon-ban-do" className="text-xl">
+            Nguồn bản đồ và dữ liệu Game 3D (phố đi bộ Nguyễn Huệ)
+          </h2>
+          <ul className="grid list-disc gap-2 pl-5">
+            <li>
+              <strong>Đường phố, mặt bằng nhà, ranh giới tỉnh/thành, biên giới Việt Nam, lối qua đường, đường một chiều</strong>: © OpenStreetMap contributors,
+              giấy phép ODbL (
+              <a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+                openstreetmap.org/copyright
+              </a>
+              ); một phần mặt bằng nhà vùng xa: Overture Maps Foundation (ODbL).
+            </li>
+            <li>
+              <strong>Đất liền, đảo nhỏ (Hoàng Sa, Trường Sa), biên giới các nước</strong> ở phần mở đầu: Natural Earth (public domain), theo góc nhìn Việt Nam,
+              bỏ các đoạn đang tranh chấp. Phần mở đầu tự vẽ, không dùng ảnh vệ tinh.
+            </li>
+            <li>
+              <strong>Minh họa, không phải số đo</strong>: hình dáng công trình, độ cao nhà, cây xanh, vị trí cột biển báo, pha đèn tín hiệu trong game.
+            </li>
+          </ul>
+        </section>
+
         <section className="card grid min-w-0 gap-3 p-4 break-words sm:p-6" aria-labelledby="bao-sai">
           <h2 id="bao-sai" className="flex items-center gap-2 text-xl">
             <Mail className="size-6" aria-hidden /> Thấy sai? Báo cho chúng tôi

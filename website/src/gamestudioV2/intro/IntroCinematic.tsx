@@ -263,19 +263,21 @@ export function IntroCinematic({
 
       {/* chặng + lời dẫn */}
       {mode === "cinematic" && phase === "play" && (
-        <p className="pointer-events-none absolute left-4 top-4 rounded-full bg-black/35 px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-white/90 backdrop-blur">
+        <p className="gs2-ph pointer-events-none absolute left-4 top-4 rounded-full bg-black/35 px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-white/90 backdrop-blur">
           {stageAt(t)}
         </p>
       )}
       {caption && (
         <p
           key={caption}
-          className="pointer-events-none absolute inset-x-4 bottom-[max(11%,7.5rem)] mx-auto max-w-3xl animate-[gs2fade_900ms_ease-out] text-balance text-center text-xl font-extrabold leading-snug drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] sm:text-[1.7rem]"
+          className="gs2-ph pointer-events-none absolute inset-x-4 bottom-[max(11%,7.5rem)] mx-auto max-w-3xl animate-[gs2fade_900ms_ease-out] text-balance text-center text-xl font-extrabold leading-snug drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] sm:text-[1.7rem]"
         >
           {caption}
         </p>
       )}
-      <style>{`@keyframes gs2fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }`}</style>
+      {/* điện thoại (dọc hoặc ngang): chỉ giữ thanh + dòng trạng thái tải, bỏ nhãn chặng / lời dẫn (chủ dự án 04/12) */}
+      <style>{`@keyframes gs2fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+      @media (max-width: 640px), (max-height: 500px) { .gs2-ph { display: none !important; } }`}</style>
 
       {/* điều khiển */}
       <div className="absolute right-3 top-3 flex flex-wrap items-center justify-end gap-2">
@@ -354,10 +356,12 @@ export function IntroCinematic({
           {waiting && slow && !failed.length && (
             <p className="mt-1 text-center text-xs text-white/80">Mạng đang chậm – game vẫn đang tải tiếp, em chờ thêm một chút nhé.</p>
           )}
-          <p className="mt-2 text-center text-[10px] text-white/55">
-            {mode === "video"
-              ? `Video phần mở đầu${video?.credit ? ` · ${video.credit}` : ""}`
-              : "Hình mở đầu tự vẽ · đất liền, biên giới các nước: Natural Earth (public domain) · biên giới Việt Nam, ranh giới tỉnh/thành, đường phố: © OpenStreetMap contributors (ODbL) · không dùng ảnh vệ tinh"}
+          {/* ghi nguồn đầy đủ ở trang Minh bạch; tại chỗ chỉ giữ dòng ghi công tối thiểu theo giấy phép ODbL */}
+          <p className="mt-1 text-center text-[10px] text-white/55">
+            {mode === "video" && video?.credit ? `${video.credit} · ` : ""}
+            <a href="/minh-bach#nguon-ban-do" target="_blank" rel="noreferrer" className="pointer-events-auto underline">
+              © OpenStreetMap
+            </a>
           </p>
         </div>
       </div>
