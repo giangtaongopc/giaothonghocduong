@@ -73,3 +73,43 @@ export function startIntroAudio(volume: number): IntroAudio | null {
     },
   };
 }
+
+/**
+ * Nhạc do admin chọn cho nơi phát "game3d.intro" (Âm thanh & hiệu ứng, migration 074). Tải lười kho âm thanh của web (không kéo
+ * vào gói màn mở đầu). Chưa chọn bài / lỗi / trình duyệt chặn → null (dùng nhạc tự tổng hợp).
+ */
+export async function startAdminMusic(volume: number): Promise<IntroAudio | null> {
+  try {
+    const [store, snd] = await Promise.all([import("@/fx/store"), import("@/fx/sound")]);
+    await store.reloadFx();
+    const m = store.getMusic("game3d.intro");
+    const url = m.on ? snd.sourceUrl(m.src) : null;
+    if (!url) return null;
+    const clamp = (v: number) => Math.max(0, Math.min(1, v * m.vol));
+    const el = new Audio(url);
+    el.loop = m.loop;
+    el.volume = clamp(volume);
+    await el.play();
+    return {
+      setVolume(v) {
+        el.volume = clamp(v);
+      },
+      whoosh() {},
+      stop() {
+        const v0 = el.volume;
+        let k = 0;
+        const id = window.setInterval(() => {
+          k += 1;
+          el.volume = Math.max(0, v0 * (1 - k / 8));
+          if (k >= 8) {
+            window.clearInterval(id);
+            el.pause();
+            el.src = "";
+          }
+        }, 100);
+      },
+    };
+  } catch {
+    return null;
+  }
+}

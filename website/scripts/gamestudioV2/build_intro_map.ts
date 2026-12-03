@@ -1,7 +1,7 @@
 /**
  * Dữ liệu cho màn mở đầu GameStudio V2 (Trái Đất → Việt Nam → TP.HCM → phố đi bộ Nguyễn Huệ) – một tệp nhỏ, vẽ bằng Canvas 2D.
  *
- *   npx --yes vite-node scripts/gamestudioV2/build_intro_map.ts -- <ne_50m_land.geojson>
+ *   npx --yes vite-node scripts/gamestudioV2/build_intro_map.ts -- <ne_50m_land.geojson> <ne_10m_minor_islands.geojson>
  *
  * Nguồn:
  * - Đất liền: Natural Earth 1:50m "land" (PUBLIC DOMAIN, naturalearthdata.com) – chỉ đường bờ biển, KHÔNG vẽ biên giới quốc gia.
@@ -16,8 +16,34 @@ import { decodeGraph } from "../../src/journey/route";
 
 type P = [number, number];
 
-const landPath = process.argv.slice(2).find((a) => a.endsWith(".geojson"));
-if (!landPath) throw new Error("Thiếu đường dẫn ne_50m_land.geojson");
+const landPath = process.argv.slice(2).find((a) => a.endsWith("land.geojson"));
+const islandsPath = process.argv.slice(2).find((a) => a.endsWith("minor_islands.geojson"));
+if (!landPath || !islandsPath) throw new Error("Cần ne_50m_land.geojson và ne_10m_minor_islands.geojson");
+
+/** Cắt vòng (kinh/vĩ độ) theo hình chữ nhật – Sutherland–Hodgman. */
+function clipRect(ring: P[], x0: number, y0: number, x1: number, y1: number): P[] {
+  let out = ring;
+  const edges: [(p: P) => boolean, (a: P, b: P) => P][] = [
+    [(p) => p[0] >= x0, (a, b) => [x0, a[1] + ((b[1] - a[1]) * (x0 - a[0])) / (b[0] - a[0])]],
+    [(p) => p[0] <= x1, (a, b) => [x1, a[1] + ((b[1] - a[1]) * (x1 - a[0])) / (b[0] - a[0])]],
+    [(p) => p[1] >= y0, (a, b) => [a[0] + ((b[0] - a[0]) * (y0 - a[1])) / (b[1] - a[1]), y0]],
+    [(p) => p[1] <= y1, (a, b) => [a[0] + ((b[0] - a[0]) * (y1 - a[1])) / (b[1] - a[1]), y1]],
+  ];
+  for (const [inside, cut] of edges) {
+    const inp = out;
+    out = [];
+    for (let i = 0; i < inp.length; i++) {
+      const a = inp[i];
+      const b = inp[(i + 1) % inp.length];
+      if (inside(a)) out.push(a);
+      if (inside(a) !== inside(b)) out.push(cut(a, b));
+    }
+    if (!out.length) break;
+  }
+  return out;
+}
+/** Ô 10° – đa giác lớn (Á – Âu…) chia nhỏ để khi chiếu quả cầu, phần vượt qua mép chỉ sai trong một ô nhỏ sát mép. */
+const CELL = 10;
 
 /** Douglas–Peucker (vòng khép kín: bỏ điểm lặp cuối trước khi giản lược). */
 function simplify(input: P[], tol: number): P[] {
@@ -73,7 +99,36 @@ for (const f of gj.features) {
       .map((r, i) => ({ r: simplify(r, tol), i }))
       .filter(({ r, i }) => r.length >= 4 && (i > 0 || area(r) >= minArea))
       .map(({ r }) => r.map(([x, y]) => [q(x, sea ? 100 : 10), q(y, sea ? 100 : 10)] as P));
-    if (rings.length && area(rings[0]) >= minArea) land.push(rings);
+    if (!rings.length || area(rings[0]) < minArea) continue;
+    const xs = rings[0].map((p) => p[0]);
+    const ys = rings[0].map((p) => p[1]);
+    const [bx0, bx1, by0, by1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    if (bx1 - bx0 <= CELL && by1 - by0 <= CELL) {
+      land.push(rings);
+      continue;
+    }
+    for (let cx = Math.floor(bx0 / CELL) * CELL; cx < bx1; cx += CELL)
+      for (let cy = Math.floor(by0 / CELL) * CELL; cy < by1; cy += CELL) {
+        const part = rings.map((r) => clipRect(r, cx, cy, cx + CELL, cy + CELL).map(([x, y]) => [q(x, 1000), q(y, 1000)] as P)).filter((r) => r.length >= 3);
+        if (part.length && part[0].length >= 3 && area(part[0]) > 1e-6) land.push(part);
+      }
+  }
+}
+
+// ---------------------------------------------------------------- Hoàng Sa, Trường Sa (Natural Earth 10m minor islands, public domain)
+// Lấy tâm các đảo nằm trong khung hai quần đảo; vẽ thành chấm có kích thước tối thiểu để luôn nhìn thấy khi thu nhỏ.
+const HS = { x0: 111, x1: 113.2, y0: 15.6, y1: 17.3 };
+const TS = { x0: 111.5, x1: 116.5, y0: 6.5, y1: 12 };
+const isl = JSON.parse(fs.readFileSync(islandsPath, "utf-8")) as typeof gj;
+const islands: { hs: P[]; ts: P[] } = { hs: [], ts: [] };
+for (const f of isl.features) {
+  const polys = (f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates) as P[][][];
+  for (const poly of polys) {
+    const r = poly[0];
+    const c: P = [q(r.reduce((a, p) => a + p[0], 0) / r.length, 1000), q(r.reduce((a, p) => a + p[1], 0) / r.length, 1000)];
+    const inBox = (b: typeof HS) => c[0] >= b.x0 && c[0] <= b.x1 && c[1] >= b.y0 && c[1] <= b.y1;
+    if (inBox(HS)) islands.hs.push(c);
+    else if (inBox(TS)) islands.ts.push(c);
   }
 }
 
@@ -138,7 +193,7 @@ const polys = (list: { o: P[]; h?: P[][] }[], minArea: number) =>
 
 const out = {
   source:
-    "Đất liền: Natural Earth 1:50m land (public domain) – không có biên giới. Thành phố: © OpenStreetMap contributors (ODbL) qua public/journey/tdn. Sinh bởi scripts/gamestudioV2/build_intro_map.ts",
+    "Đất liền: Natural Earth 1:50m land + 1:10m minor islands (Hoàng Sa, Trường Sa) (public domain) – không có biên giới. Thành phố: © OpenStreetMap contributors (ODbL) qua public/journey/tdn. Sinh bởi scripts/gamestudioV2/build_intro_map.ts",
   generator: "gs2-intro v1",
   center: index.center,
   /** nhãn chữ (vị trí nhãn gần đúng, chỉ để đặt chữ – không phải toạ độ đo đạc) */
@@ -150,6 +205,7 @@ const out = {
     { text: "TP. Hồ Chí Minh", lon: index.center.lon, lat: index.center.lat, level: 3 },
   ],
   land,
+  islands,
   city: {
     radius: index.radius,
     major: flat(stitch(lines(MAJOR, 8), 8)),
@@ -161,4 +217,17 @@ const out = {
 fs.mkdirSync("public/gs2/intro", { recursive: true });
 const file = "public/gs2/intro/intro-map.json";
 fs.writeFileSync(file, JSON.stringify(out));
-console.log(file, (fs.statSync(file).size / 1024).toFixed(0), "KB · land", land.length, "· major", out.city.major.length, "· mid", out.city.mid.length);
+console.log(
+  file,
+  (fs.statSync(file).size / 1024).toFixed(0),
+  "KB · land",
+  land.length,
+  "· HS",
+  islands.hs.length,
+  "· TS",
+  islands.ts.length,
+  "· major",
+  out.city.major.length,
+  "· mid",
+  out.city.mid.length,
+);

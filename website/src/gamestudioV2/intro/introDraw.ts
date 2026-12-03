@@ -23,6 +23,7 @@ export interface IntroMapJson {
   center: GeoCenter;
   labels: { text: string; lon: number; lat: number; level: number }[];
   land: P[][][];
+  islands?: { hs: P[]; ts: P[] };
   city: { radius: number; major: number[][]; mid: number[][]; water: number[][][]; green: number[][][] };
 }
 
@@ -44,6 +45,8 @@ export interface NguyenHueJson {
 export interface IntroData {
   school: GeoCenter;
   land: Float32Array[][] | null;
+  /** các đảo Hoàng Sa + Trường Sa (véc-tơ đơn vị) – vẽ chấm kích thước tối thiểu */
+  islands: [number, number, number][];
   labels: IntroMapJson["labels"];
   city: { major: Float32Array[]; mid: Float32Array[]; water: Float32Array[][]; green: Float32Array[][] } | null;
   detail: { roads: { w: number; c: string; pts: Float32Array }[]; buildings: Float32Array[][]; parks: Float32Array[][]; plazas: Float32Array[][] } | null;
@@ -68,7 +71,7 @@ const decodeFlat = (f: number[]): Float32Array => {
   return out;
 };
 
-export function prepareIntroMap(json: IntroMapJson): Pick<IntroData, "land" | "labels" | "city" | "cityRadius"> {
+export function prepareIntroMap(json: IntroMapJson): Pick<IntroData, "land" | "islands" | "labels" | "city" | "cityRadius"> {
   const land = json.land.map((poly) =>
     poly.map((ring) => {
       const a = new Float32Array(ring.length * 3);
@@ -79,6 +82,7 @@ export function prepareIntroMap(json: IntroMapJson): Pick<IntroData, "land" | "l
   return {
     land,
     labels: json.labels,
+    islands: [...(json.islands?.hs ?? []), ...(json.islands?.ts ?? [])].map(([lon, lat]) => unitVec(lon, lat)),
     cityRadius: json.city.radius,
     city: {
       major: json.city.major.map(decodeFlat),
@@ -201,11 +205,12 @@ export function drawIntro(ctx: CanvasRenderingContext2D, view: IntroView, data: 
       ctx.beginPath();
       // nhìn cả quả cầu: kẹp điểm mặt sau ra mép; đã phóng to: cắt theo chỏm cầu rộng hơn khung hình (không lật màu đất/biển)
       const zoomed = R > Math.max(w, h) * 0.9;
-      const ang = Math.min(1.4, (2.5 * Math.hypot(w, h) * 0.5 * mpp) / R_EARTH);
+      // cả quả cầu: cắt theo nửa cầu nhìn thấy (đất đã chia ô 10° nên dây cung sát mép, không thấy)
+      const ang = zoomed ? Math.min(1.4, (2.5 * Math.hypot(w, h) * 0.5 * mpp) / R_EARTH) : Math.PI / 2 - 0.002;
       const cosMax = Math.cos(ang);
       for (const poly of data.land) {
         for (const ring of poly) {
-          const src: ArrayLike<number> = zoomed ? clipRingToCap(ring, b.u, cosMax) : ring;
+          const src: ArrayLike<number> = clipRingToCap(ring, b.u, cosMax);
           const n = src.length / 3;
           if (n < 3) continue;
           if (scratch.length < n * 2) scratch = new Float32Array(n * 2 + 256);
@@ -214,7 +219,7 @@ export function drawIntro(ctx: CanvasRenderingContext2D, view: IntroView, data: 
             tmp[0] = src[i * 3];
             tmp[1] = src[i * 3 + 1];
             tmp[2] = src[i * 3 + 2];
-            const [e, nn, d] = zoomed ? planar(b, tmp) : projectGlobe(b, tmp);
+            const [e, nn, d] = planar(b, tmp);
             if (d > 0) front = true;
             const [x, y] = projectEn(view, e, nn, cx, cy, mpp);
             scratch[i * 2] = x;
@@ -226,17 +231,34 @@ export function drawIntro(ctx: CanvasRenderingContext2D, view: IntroView, data: 
           ctx.closePath();
         }
       }
-      ctx.fill("evenodd");
-      if (view.half < 3_000_000) ctx.stroke();
+      ctx.fill("nonzero"); // các ô cắt sát nhau: nonzero để mép chung không thành đường kẻ
+      // nét cùng màu đất lấp khe khử răng cưa giữa các ô 10°
+      const outline = ctx.strokeStyle;
+      ctx.strokeStyle = land;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 1;
+      // quần đảo Hoàng Sa, Trường Sa (Việt Nam): chấm luôn nhìn thấy (đảo thật nhỏ hơn một điểm ảnh khi thu nhỏ)
+      const ir = Math.max(1.6, Math.min(5, 2500 / mpp));
+      for (const p of data.islands) {
+        const [e, nn, d] = projectGlobe(b, p);
+        if (d <= 0.05) continue;
+        const [x, y] = projectEn(view, e, nn, cx, cy, mpp);
+        ctx.beginPath();
+        ctx.arc(x, y, ir, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
       // nhãn
       ctx.textAlign = "center";
       for (const l of data.labels) {
         const vis =
           l.level === 0
-            ? band(view.half, 220_000, 400_000) * (1 - band(view.half, 2_600_000, 4_000_000))
+            ? band(view.half, 220_000, 400_000) * (1 - band(view.half, 5_000_000, 7_000_000))
             : l.level === 3
               ? band(view.half, 40_000, 70_000) * (1 - band(view.half, 900_000, 1_400_000))
-              : band(view.half, 160_000, 300_000) * (1 - band(view.half, 2_000_000, 3_000_000));
+              : band(view.half, 160_000, 300_000) * (1 - band(view.half, 3_200_000, 4_600_000));
         if (vis <= 0.01) continue;
         const [e, nn, d] = projectGlobe(b, unitVec(l.lon, l.lat));
         if (d <= 0) continue;

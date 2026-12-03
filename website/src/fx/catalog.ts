@@ -108,6 +108,7 @@ export const MUSIC_SLOTS = [
   { id: "quick.lobby", name: "Chơi nhanh – sảnh chờ" },
   { id: "sahinh.lobby", name: "Sa hình A1 – sảnh chờ, phòng thi" },
   { id: "projector", name: "Màn hình máy chiếu" },
+  { id: "game3d.intro", name: "Game 3D – phần mở đầu (Trái Đất → phố đi bộ Nguyễn Huệ)" },
 ] as const;
 export type MusicSlotId = (typeof MUSIC_SLOTS)[number]["id"];
 

@@ -11,7 +11,7 @@ import type { Boot } from "./bootStore";
 import { INTRO_2D_SECONDS, bearingOfMinusZ, captionAt, enToGeo, introKeys, localToEn, stageAt, viewAt } from "./introPath";
 import { drawIntro, prepareDetail, prepareIntroMap, type IntroData, type IntroMapJson, type NguyenHueJson } from "./introDraw";
 import { fetchIntroMap, fetchNguyenHueJson } from "./sharedData";
-import { startIntroAudio, type IntroAudio } from "./introAudio";
+import { startAdminMusic, startIntroAudio, type IntroAudio } from "./introAudio";
 
 export type IntroMode = "cinematic" | "video" | "static";
 
@@ -50,12 +50,24 @@ export function IntroCinematic({
   const [soundOn, setSoundOn] = useState(false);
   const [volume, setVolume] = useState(0.6);
   const audio = useRef<IntroAudio | null>(null);
+  const soundToken = useRef(0);
+  const volumeRef = useRef(0.6);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   // dữ liệu vẽ: đất liền + phố (không thiết yếu) và bản đồ Nguyễn Huệ (dùng chung với cảnh game)
   useEffect(() => {
     let alive = true;
-    const base: IntroData = { school: SCHOOL, land: null, labels: [], city: null, detail: null, lobby: [0, 0], bearing: 0, cityRadius: 10_000 };
+    const base: IntroData = {
+      school: SCHOOL,
+      land: null,
+      islands: [],
+      labels: [],
+      city: null,
+      detail: null,
+      lobby: [0, 0],
+      bearing: 0,
+      cityRadius: 10_000,
+    };
     const update = (patch: Partial<IntroData>) => {
       if (!alive) return;
       dataRef.current = { ...(dataRef.current ?? base), ...patch };
@@ -173,7 +185,17 @@ export function IntroCinematic({
       videoRef.current.volume = volume;
     }
     if (mode !== "video") {
-      if (on && !audio.current) audio.current = startIntroAudio(volume);
+      const tk = ++soundToken.current;
+      if (on && !audio.current) {
+        // nhạc admin chọn (nếu có) – không có thì nhạc tự tổng hợp
+        void startAdminMusic(volumeRef.current).then((a) => {
+          if (tk !== soundToken.current || audio.current) {
+            a?.stop();
+            return;
+          }
+          audio.current = a ?? startIntroAudio(volumeRef.current);
+        });
+      }
       if (!on && audio.current) {
         audio.current.stop();
         audio.current = null;
@@ -182,6 +204,7 @@ export function IntroCinematic({
   };
   const changeVolume = (v: number) => {
     setVolume(v);
+    volumeRef.current = v;
     if (videoRef.current) videoRef.current.volume = v;
     audio.current?.setVolume(v);
   };
