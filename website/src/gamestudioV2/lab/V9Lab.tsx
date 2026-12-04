@@ -11,10 +11,12 @@ import { StudentCharacter, type CharacterPose } from "../character/StudentCharac
 import { HAND_POSE_IDS, HAND_POSES, type HandPoseId } from "../v9/handPoses";
 import { handWorldRotation, solveArmIK } from "../v9/handRig";
 import { V9Character, type V9CharacterApi } from "../v9/V9Character";
+import { CameraNear } from "../v9/CameraNear";
 import { V9_CHARACTERS, V9_CLIPS } from "../v9/assets";
 import { SOCKETS_V2, allFingerBones } from "../v9/skeletonV2";
 
 const V9Cockpit = lazy(() => import("./V9Cockpit"));
+const V9FaceLab = lazy(() => import("./V9FaceLab"));
 
 type View = "full" | "face" | "hands";
 const VIEWS: Record<View, { label: string; target: [number, number, number]; cam: [number, number, number] }> = {
@@ -262,6 +264,7 @@ function CharacterV9() {
             <circleGeometry args={[4, 64]} />
             <meshStandardMaterial color="#E7E3DA" roughness={0.92} />
           </mesh>
+          <CameraNear near={0.03} />
           <CameraRig view={view} api={api} />
           <Suspense fallback={null}>
             <V9Character
@@ -353,13 +356,14 @@ function CharacterV9() {
 }
 
 export default function V9Lab() {
-  const [mode, setMode] = useState<"character" | "cockpit">("character");
+  const [mode, setMode] = useState<"character" | "face" | "cockpit">("character");
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         {(
           [
             ["character", "Nhân vật + bàn tay"],
+            ["face", "Khuôn mặt (Face Lab)"],
             ["cockpit", "Buồng lái góc nhìn thứ nhất"],
           ] as const
         ).map(([m, label]) => (
@@ -376,6 +380,10 @@ export default function V9Lab() {
       </div>
       {mode === "character" ? (
         <CharacterV9 />
+      ) : mode === "face" ? (
+        <Suspense fallback={<p>Đang tải Face Lab…</p>}>
+          <V9FaceLab />
+        </Suspense>
       ) : (
         <Suspense fallback={<p>Đang tải buồng lái…</p>}>
           <V9Cockpit />

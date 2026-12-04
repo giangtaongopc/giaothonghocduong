@@ -11,6 +11,8 @@ import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js
 import { HAND_POSES, HandPoseBlender, type HandPose } from "./handPoses";
 import { applyHandPose, buildHandRig, buildLegRig, type HandRig, type LegRig } from "./handRig";
 import { V9_CHARACTERS, type V9CharacterId } from "./assets";
+import { applyFace, bindFace, gazeTo, type FaceBinding } from "./face/applyFace";
+import type { FaceEngine, FaceFrame } from "./face/faceEngine";
 
 export interface V9CharacterApi {
   rest: { b: THREE.Bone; q: THREE.Quaternion; p: THREE.Vector3 }[];
@@ -22,6 +24,10 @@ export interface V9CharacterApi {
   bone: (name: string) => THREE.Bone;
   mixer: THREE.AnimationMixer;
   clips: string[];
+  /** Morph khuôn mặt ARKit đã gắn (count = số blendshape có trên mô hình). */
+  face: FaceBinding;
+  /** Khung khuôn mặt vừa áp (để Face Lab hiển thị). */
+  lastFace: FaceFrame | null;
   tris: number;
 }
 
@@ -39,6 +45,10 @@ export interface V9CharacterProps {
   apiRef?: MutableRefObject<V9CharacterApi | null>;
   afterAnimate?: (api: V9CharacterApi, dt: number) => void;
   castShadow?: boolean;
+  /** Facial Animation Engine dùng chung (null = mặt đứng yên). */
+  face?: FaceEngine | null;
+  /** Điểm cần nhìn (thế giới) – giao tiếp mắt; null = đảo mắt tự nhiên. */
+  lookAt?: () => THREE.Vector3 | null;
 }
 
 export function V9Character({
@@ -54,6 +64,8 @@ export function V9Character({
   apiRef,
   afterAnimate,
   castShadow = true,
+  face = null,
+  lookAt,
 }: V9CharacterProps) {
   const asset = V9_CHARACTERS[id];
   const gltf = useGLTF(asset.url);
@@ -98,6 +110,8 @@ export function V9Character({
       mixer,
       clips: gltf.animations.map((a) => a.name),
       tris: Math.round(tris),
+      face: bindFace(root, sk.getBoneByName("Head") ?? null),
+      lastFace: null,
     };
   }, [gltf, asset.id, castShadow]);
 
@@ -134,6 +148,10 @@ export function V9Character({
   want.current = handPose;
   const after = useRef(afterAnimate);
   after.current = afterAnimate;
+  const faceRef = useRef(face);
+  faceRef.current = face;
+  const lookRef = useRef(lookAt);
+  lookRef.current = lookAt;
 
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 1 / 20);
@@ -151,6 +169,19 @@ export function V9Character({
       applyHandPose(api.hands[side], bl.update(dt), handWeight);
     }
     after.current?.(api, dt);
+    const fe = faceRef.current;
+    if (fe && api.face.count > 0) {
+      const target = lookRef.current?.() ?? null;
+      let gaze = null;
+      if (target && api.face.head) {
+        const eye = api.face.head.getWorldPosition(new THREE.Vector3());
+        eye.y += 0.09 * api.root.getWorldScale(new THREE.Vector3()).y; // tầm mắt trên gốc xương Head
+        gaze = gazeTo(api.root, eye, target);
+      }
+      const fr = fe.update(dt, gaze);
+      applyFace(api.face, fr, api.root);
+      api.lastFace = fr;
+    }
   });
 
   return <primitive object={api.root} position={position} rotation-y={rotationY} scale={scale} />;

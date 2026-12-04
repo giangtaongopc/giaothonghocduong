@@ -13,6 +13,7 @@ import { createBikeState } from "../vehicle/bikeKinematics";
 import { HAND_POSES, blendPoses, brakePose, throttleWristAngle, type HandPose } from "../v9/handPoses";
 import { handWorldRotation, palmError, rotateBoneAboutWorldAxis, solveArmIK, solveLegIK } from "../v9/handRig";
 import { V9Character, type V9CharacterApi } from "../v9/V9Character";
+import { CameraNear } from "../v9/CameraNear";
 import { StatsProbe, type LabStats } from "./V9Lab";
 
 type View = "fps" | "tps" | "grip";
@@ -372,6 +373,7 @@ export default function V9Cockpit() {
             shadow-camera-top={6}
             shadow-camera-bottom={-6}
           />
+          <CameraNear near={0.05} />
           <Road ctl={ctl} />
           <Rider ctl={ctl} view={view} drive={drive} reach={reach} />
           <Physics ctl={ctl} keys={keys} />
