@@ -14,6 +14,7 @@ const PlayLevel = lazy(() => import("@/pages/Play/PlayLevel"));
 const GocNhinDaTinhHuong = lazy(() => import("@/pages/Play/GocNhinDaTinhHuong"));
 const HanhTrinhDenTruong = lazy(() => import("@/pages/Play/HanhTrinhDenTruong"));
 const GameStudioV2 = lazy(() => import("@/gamestudioV2/GameStudioV2Entry"));
+const GameLab = lazy(() => import("@/gamestudioV2/lab/GameLab"));
 const TrafficDemo = lazy(() => import("@/pages/Drive/TrafficDemo"));
 const DriveRoles = lazy(() => import("@/pages/Drive/DriveRoles"));
 const SaHinhHome = lazy(() => import("@/pages/SaHinh/SaHinhHome"));
@@ -316,6 +317,8 @@ export const router = createBrowserRouter([
           { path: "hanh-trinh-den-truong", element: <HanhTrinhDenTruong /> },
           // GameStudio V2 độc lập; không dùng lại UI Hành trình V1.
           { path: "game-3d", element: <GameStudioV2 /> },
+          // Phòng thử GameStudio V2 (noindex): thư viện mô hình + bản mẫu tay góc nhìn thứ nhất của Codex + bảng nghiệm thu
+          { path: "game-3d-lab", element: <GameLab /> },
           // Chế độ lái xe góc nhìn thứ nhất (bản thử nghiệm, chưa có trên menu):
           // chọn vai → vai xe máy (GĐ3), vai tài xế container (GĐ4); trang demo giao thông nhìn từ trên cao (GĐ1–2)
           { path: "choi/lai-xe", element: <DriveRoles /> },
