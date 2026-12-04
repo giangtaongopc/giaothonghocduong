@@ -191,11 +191,11 @@ export function arkitToVrmExpressions(f: FaceFrame): Record<string, number> {
     ee: clamp01(stretch * 1.1),
     ih: clamp01(stretch * 0.5 + smile * 0.3 - jaw * 0.3),
     // VRoid "happy" nhắm mắt cười – dùng mức vừa để mắt vẫn mở khi chỉ mỉm cười
-    happy: clamp01(smile * 1.05 - frown * 0.8) * 0.85,
+    happy: clamp01(smile * 0.8 - frown * 0.8) * 0.7,
     sad: clamp01((frown + v.browInnerUp * 0.5) / 1.1 - smile),
     angry: clamp01(browDown * 0.9 + avg(v, "noseSneerLeft", "noseSneerRight") * 0.3 - smile),
     surprised: clamp01(((wide + outerUp) / 2) * 1.15 - 0.1),
-    relaxed: clamp01(smile * 0.3 * (1 - jaw)),
+    relaxed: 0, // VRoid "fun" (relaxed) trông gian – không dùng cho học sinh
   };
 }
 

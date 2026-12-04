@@ -64,3 +64,19 @@ describe("Tuỳ chỉnh nhân vật VRM", () => {
     expect(mat.color.getHexString()).toBe("ffffff");
   });
 });
+
+describe("Nhân vật VRM của dự án", () => {
+  it("nam sinh + nữ sinh VRM: metadata trong tệp → dùng được cho dự án", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    for (const f of ["CHAR-STUDENT-MALE-VRM-001.vrm", "CHAR-STUDENT-FEMALE-VRM-001.vrm"]) {
+      const b = readFileSync(resolve(__dirname, "../../../../public/gs2/assets/vrm", f));
+      const n = b.readUInt32LE(12);
+      const j = JSON.parse(b.subarray(20, 20 + n).toString("utf8"));
+      const meta = j.extensions?.VRM?.meta ?? j.extensions?.VRMC_vrm?.meta;
+      const r = evaluateVrmLicense(meta);
+      expect(r.verdict, `${f}: ${r.reasons.join("; ")}`).toBe("dung-duoc");
+      expect(String(meta.title ?? meta.name)).toMatch(/sinh/);
+    }
+  });
+});

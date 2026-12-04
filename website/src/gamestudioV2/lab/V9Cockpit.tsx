@@ -15,7 +15,7 @@ import { handWorldRotation, palmError, rotateBoneAboutWorldAxis, solveArmIK, sol
 import { V9Character, type V9CharacterApi } from "../v9/V9Character";
 import { VrmCharacter } from "../v9/vrm/VrmCharacter";
 
-const VRM_SAMPLE = "/gs2/lab/vrm/VRM1_Constraint_Twist_Sample.vrm";
+const VRM_STUDENT = "/gs2/assets/vrm/CHAR-STUDENT-MALE-VRM-001.vrm";
 import { CameraNear } from "../v9/CameraNear";
 import { FaceEngine } from "../v9/face/faceEngine";
 import { StatsProbe, type LabStats } from "./V9Lab";
@@ -285,7 +285,7 @@ function Rider({
           {who === "vrm" ? (
             // VRM: người điều khiển V9 ẩn làm toàn bộ tư thế ngồi / IK; VRM được ghim tay vào tay nắm, chân vào sàn xe
             <VrmCharacter
-              url={VRM_SAMPLE}
+              url={VRM_STUDENT}
               clip="SitIdle"
               speed={0.6}
               handPose={pose}

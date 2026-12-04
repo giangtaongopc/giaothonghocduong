@@ -194,6 +194,12 @@ export function VrmCharacter({
     transferHips(src.current.s, target);
     if (pin?.hands || pin?.feet) {
       vrm.scene.updateMatrixWorld(true);
+      // ghim cả chân (ngồi xe, chống chân): hông VRM trùng ĐÚNG hông người điều khiển (điểm ngồi yên) – không theo tỉ lệ chiều cao
+      const hips = target.node("hips");
+      if (pin.feet && hips?.parent) {
+        hips.position.copy(hips.parent.worldToLocal(api.bone("pelvis").getWorldPosition(new THREE.Vector3())));
+        hips.updateMatrixWorld(true);
+      }
       const N = (n: string) => target.node(n);
       const W = (b: string) => api.bone(b).getWorldPosition(new THREE.Vector3());
       const err = { l: 0, r: 0, fl: 0, fr: 0 };
@@ -219,8 +225,8 @@ export function VrmCharacter({
       pinAll();
       // tay vẫn chưa tới (VRM thấp / tay ngắn hơn người điều khiển) → chồm thân thêm rồi ghim lại
       const spine = N("spine");
-      const miss = Math.max(err.l, err.r);
-      if (pin.hands && spine && miss > 0.008) {
+      for (let pass = 0; pass < 2 && pin.hands && spine && Math.max(err.l, err.r) > 0.008; pass++) {
+        const miss = Math.max(err.l, err.r);
         const side = new THREE.Vector3(1, 0, 0).applyQuaternion(vrm.scene.getWorldQuaternion(new THREE.Quaternion()));
         const lean = Math.min(0.25, miss / 0.38);
         const wq = spine.getWorldQuaternion(new THREE.Quaternion()).premultiply(new THREE.Quaternion().setFromAxisAngle(side, lean));

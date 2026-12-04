@@ -54,7 +54,7 @@ describe("Adapter VRM ↔ Human Skeleton V2", () => {
     for (const x of Object.values(ex)) (expect(x).toBeGreaterThanOrEqual(0), expect(x).toBeLessThanOrEqual(1));
     expect(ex.blinkLeft).toBe(1);
     expect(ex.blinkRight).toBe(0);
-    expect(ex.happy).toBeGreaterThan(0.5);
+    expect(ex.happy).toBeGreaterThan(0.35); // VRoid "joy" rất mạnh – adapter cố ý giảm (0,8 × 0,7)
     expect(ex.aa).toBeGreaterThan(0.5);
   });
 });

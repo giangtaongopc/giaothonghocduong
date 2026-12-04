@@ -23,6 +23,12 @@ import { VERDICT_LABEL } from "../v9/vrm/vrmLicense";
 import { StatsProbe, presentHands, type LabStats } from "./V9Lab";
 
 const SAMPLE_URL = "/gs2/lab/vrm/VRM1_Constraint_Twist_Sample.vrm";
+/** Nhân vật VRM của dự án (dựng từ mẫu CC0 VRoid Project – art-src/characters/build_vrm_students.py) + mẫu thử pixiv. */
+const MODELS = [
+  { id: "nam", label: "Nam sinh (dự án)", url: "/gs2/assets/vrm/CHAR-STUDENT-MALE-VRM-001.vrm" },
+  { id: "nu", label: "Nữ sinh (dự án)", url: "/gs2/assets/vrm/CHAR-STUDENT-FEMALE-VRM-001.vrm" },
+  { id: "pixiv", label: "Mẫu thử pixiv", url: SAMPLE_URL },
+] as const;
 
 type Action = "idle" | "walk" | "run" | "drive" | "phone" | "footdown";
 const ACTIONS: Record<Action, { label: string; clip: string; hands?: { l: HandPose | null; r: HandPose | null }; ik?: boolean }> = {
@@ -34,13 +40,13 @@ const ACTIONS: Record<Action, { label: string; clip: string; hands?: { l: HandPo
   footdown: { label: "Chống chân (xe đạp)", clip: "BikeFootDown", hands: { l: HAND_POSES.H04.pose, r: HAND_POSES.H04.pose }, ik: true },
 };
 
-function Cam({ face, vrm }: { face: boolean; vrm: React.MutableRefObject<VRM | null> }) {
+function Cam({ face, vrm, model }: { face: boolean; vrm: React.MutableRefObject<VRM | null>; model: unknown }) {
   const camera = useThree((s) => s.camera);
   const controls = useThree((s) => s.controls) as unknown as { target: THREE.Vector3; update: () => void } | null;
   const pending = useRef(12);
   useEffect(() => {
-    pending.current = 12; // đặt lại vài khung liền: VRM vừa dời chỗ, ma trận + lò xo tóc cần ổn định
-  }, [face]);
+    pending.current = 40; // đặt lại vài khung liền: VRM vừa dời chỗ / vừa nạp mô hình khác (chiều cao khác)
+  }, [face, model]);
   useFrame(() => {
     if (pending.current <= 0 || !controls) return;
     if (face) {
@@ -81,7 +87,7 @@ const Chip = ({ on, onClick, children, data }: { on?: boolean; onClick: () => vo
 );
 
 export default function V9VrmLab() {
-  const [url, setUrl] = useState<string | ArrayBuffer>(SAMPLE_URL);
+  const [url, setUrl] = useState<string | ArrayBuffer>(MODELS[0].url);
   const [loadId, setLoadId] = useState(0);
   const [fileName, setFileName] = useState<string | null>(null);
   const [action, setAction] = useState<Action>("idle");
@@ -140,7 +146,7 @@ export default function V9VrmLab() {
             <meshStandardMaterial color="#E9E5DC" roughness={0.95} />
           </mesh>
           <CameraNear near={0.02} />
-          <Cam face={faceView} vrm={vrm} />
+          <Cam face={faceView} vrm={vrm} model={url} />
           <CamTracker out={camPos} />
           <OrbitControls makeDefault enableDamping minDistance={0.25} maxDistance={10} />
           <Suspense fallback={null}>
@@ -201,18 +207,27 @@ export default function V9VrmLab() {
       </div>
       <div className="space-y-3">
         <Panel title="Mô hình VRM">
+          <div className="flex flex-wrap gap-1.5">
+            {MODELS.map((m) => (
+              <Chip key={m.id} on={url === m.url} onClick={() => (setUrl(m.url), setFileName(null), setStats(null), setErr(null))} data={`model-${m.id}`}>
+                {m.label}
+              </Chip>
+            ))}
+          </div>
           <p className="text-xs" data-vrm-name>
             {fileName
               ? `Tệp trên máy: ${fileName}`
-              : "Mẫu thử kỹ thuật VRM1_Constraint_Twist_Sample – © pixiv Inc., VRM Public License 1.0 (không phải nhân vật dự án)"}
+              : url === SAMPLE_URL
+                ? "Mẫu thử kỹ thuật VRM1_Constraint_Twist_Sample – © pixiv Inc., VRM Public License 1.0 (không phải nhân vật dự án)"
+                : "Nhân vật dự án: ghép từ mẫu CC0 của VRoid Project (tóc + thân đồng phục), chỉnh theo đồng phục học sinh Việt Nam"}
           </p>
           <label className="block rounded-lg border border-dashed border-slate-300 p-2 text-xs">
             Mở tệp .vrm từ máy (xuất từ VRoid Studio – chỉ nạp trong trình duyệt, không tải lên)
             <input type="file" accept=".vrm" className="mt-1 block w-full text-xs" onChange={(e) => pickFile(e.target.files?.[0])} data-vrm-file />
           </label>
           {fileName && (
-            <button type="button" className="text-xs underline" onClick={() => (setUrl(SAMPLE_URL), setFileName(null), setStats(null))}>
-              Quay lại mẫu thử
+            <button type="button" className="text-xs underline" onClick={() => (setUrl(MODELS[0].url), setFileName(null), setStats(null))}>
+              Quay lại nhân vật dự án
             </button>
           )}
           <label className="flex items-center gap-2 text-xs">
