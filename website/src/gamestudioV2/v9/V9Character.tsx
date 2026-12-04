@@ -49,6 +49,10 @@ export interface V9CharacterProps {
   face?: FaceEngine | null;
   /** Điểm cần nhìn (thế giới) – giao tiếp mắt; null = đảo mắt tự nhiên. */
   lookAt?: () => THREE.Vector3 | null;
+  /** Ẩn lưới (vẫn cập nhật xương) – dùng làm "người điều khiển" cho nhân vật VRM. */
+  hidden?: boolean;
+  /** Gọi cuối mỗi khung, sau clip + ngón + IK + khuôn mặt (vd. chép tư thế sang VRM). */
+  afterAll?: (api: V9CharacterApi, dt: number, face: FaceFrame | null) => void;
 }
 
 export function V9Character({
@@ -66,6 +70,8 @@ export function V9Character({
   castShadow = true,
   face = null,
   lookAt,
+  hidden = false,
+  afterAll,
 }: V9CharacterProps) {
   const asset = V9_CHARACTERS[id];
   const gltf = useGLTF(asset.url);
@@ -152,6 +158,8 @@ export function V9Character({
   faceRef.current = face;
   const lookRef = useRef(lookAt);
   lookRef.current = lookAt;
+  const afterAllRef = useRef(afterAll);
+  afterAllRef.current = afterAll;
 
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 1 / 20);
@@ -182,9 +190,10 @@ export function V9Character({
       applyFace(api.face, fr, api.root);
       api.lastFace = fr;
     }
+    afterAllRef.current?.(api, dt, fe && api.face.count > 0 ? api.lastFace : null);
   });
 
-  return <primitive object={api.root} position={position} rotation-y={rotationY} scale={scale} />;
+  return <primitive object={api.root} position={position} rotation-y={rotationY} scale={scale} visible={!hidden} />;
 }
 
 export function preloadV9(id: V9CharacterId = "male") {

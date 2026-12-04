@@ -17,6 +17,7 @@ import { SOCKETS_V2, allFingerBones } from "../v9/skeletonV2";
 
 const V9Cockpit = lazy(() => import("./V9Cockpit"));
 const V9FaceLab = lazy(() => import("./V9FaceLab"));
+const V9VrmLab = lazy(() => import("./V9VrmLab"));
 
 type View = "full" | "face" | "hands";
 const VIEWS: Record<View, { label: string; target: [number, number, number]; cam: [number, number, number] }> = {
@@ -206,7 +207,7 @@ const _pd = new THREE.Vector3();
 const _pn = new THREE.Vector3();
 const _pole = new THREE.Vector3();
 /** Chế độ soi bàn tay: Hand IK đưa hai bàn tay ra trước ngực, mu bàn tay hướng về người chơi – xem rõ 5 ngón khi đổi tư thế. */
-function presentHands(a: V9CharacterApi) {
+export function presentHands(a: V9CharacterApi) {
   for (const [side, sx] of [
     ["l", 1],
     ["r", -1],
@@ -356,7 +357,7 @@ function CharacterV9() {
 }
 
 export default function V9Lab() {
-  const [mode, setMode] = useState<"character" | "face" | "cockpit">("character");
+  const [mode, setMode] = useState<"character" | "face" | "vrm" | "cockpit">("character");
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -364,6 +365,7 @@ export default function V9Lab() {
           [
             ["character", "Nhân vật + bàn tay"],
             ["face", "Khuôn mặt (Face Lab)"],
+            ["vrm", "Character VRM ★"],
             ["cockpit", "Buồng lái góc nhìn thứ nhất"],
           ] as const
         ).map(([m, label]) => (
@@ -380,6 +382,10 @@ export default function V9Lab() {
       </div>
       {mode === "character" ? (
         <CharacterV9 />
+      ) : mode === "vrm" ? (
+        <Suspense fallback={<p>Đang tải Character VRM…</p>}>
+          <V9VrmLab />
+        </Suspense>
       ) : mode === "face" ? (
         <Suspense fallback={<p>Đang tải Face Lab…</p>}>
           <V9FaceLab />
