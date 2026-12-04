@@ -18,6 +18,8 @@ import { HAND_POSES, type HandPose } from "../v9/handPoses";
 import { V9Character, type V9CharacterApi } from "../v9/V9Character";
 import { solveLegIK } from "../v9/handRig";
 import { VrmCharacter, type VrmStats } from "../v9/vrm/VrmCharacter";
+import { PART_GROUPS, PART_LABEL, PRESETS, type Customization } from "../v9/vrm/vrmCustomize";
+import { VERDICT_LABEL } from "../v9/vrm/vrmLicense";
 import { StatsProbe, presentHands, type LabStats } from "./V9Lab";
 
 const SAMPLE_URL = "/gs2/lab/vrm/VRM1_Constraint_Twist_Sample.vrm";
@@ -84,6 +86,9 @@ export default function V9VrmLab() {
   const [fileName, setFileName] = useState<string | null>(null);
   const [action, setAction] = useState<Action>("idle");
   const [expr, setExpr] = useState<ExpressionId>("smile");
+  const [custom, setCustom] = useState<Customization>({});
+  const [maxTex, setMaxTex] = useState(1024);
+  const [pinErr, setPinErr] = useState<{ l: number; r: number; fl: number; fr: number } | null>(null);
   const [faceView, setFaceView] = useState(false);
   const [compare, setCompare] = useState(true);
   const [stats, setStats] = useState<VrmStats | null>(null);
@@ -151,6 +156,10 @@ export default function V9VrmLab() {
               vrmRef={vrm}
               onStats={setStats}
               onError={setErr}
+              pin={action === "footdown" ? { hands: true, feet: true } : action === "phone" || action === "drive" ? { hands: true } : undefined}
+              onPinError={setPinErr}
+              customization={custom}
+              maxTexture={maxTex}
             />
           </Suspense>
           {compare && !faceView && (
@@ -239,6 +248,51 @@ export default function V9VrmLab() {
             Nói thử (khẩu hình)
           </button>
         </Panel>
+        <Panel title="Giấy phép (đọc từ tệp)">
+          {stats ? (
+            <div data-vrm-license>
+              <p
+                className={`font-bold ${stats.license_report.verdict === "dung-duoc" ? "text-emerald-700" : stats.license_report.verdict === "can-xac-nhan" ? "text-amber-700" : "text-rose-700"}`}
+              >
+                {VERDICT_LABEL[stats.license_report.verdict]} (VRM {stats.license_report.version})
+              </p>
+              <ul className="list-disc pl-4 text-xs">
+                {stats.license_report.reasons.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="text-xs">Đang đọc…</p>
+          )}
+        </Panel>
+        <Panel title="Tuỳ chỉnh nhân vật">
+          <div className="flex flex-wrap gap-1.5">
+            {Object.entries(PRESETS).map(([k, p]) => (
+              <Chip key={k} onClick={() => setCustom({ ...p.c })} data={`preset-${k}`}>
+                {p.label}
+              </Chip>
+            ))}
+          </div>
+          <div className="grid grid-cols-3 gap-2 text-xs">
+            {PART_GROUPS.map((g) => (
+              <label key={g} className="flex items-center gap-1">
+                <input type="color" value={custom[g] ?? "#ffffff"} onChange={(e) => setCustom((c) => ({ ...c, [g]: e.target.value }))} />
+                {PART_LABEL[g]}
+              </label>
+            ))}
+          </div>
+          <p className="text-xs text-slate-500">Màu nhân với texture gốc (vải trắng nhuộm được mọi màu). Kiểu áo / váy thật phải dựng trong VRoid.</p>
+          <label className="block text-xs">
+            Chất lượng texture (điện thoại):{" "}
+            <select value={maxTex} onChange={(e) => setMaxTex(Number(e.target.value))} className="rounded border px-1" data-vrm-tex>
+              <option value={0}>Gốc</option>
+              <option value={2048}>2048</option>
+              <option value={1024}>1024 (khuyên dùng)</option>
+              <option value={512}>512 (máy yếu)</option>
+            </select>
+          </label>
+        </Panel>
         <Panel title="Số liệu">
           <table className="w-full text-xs" data-vrm-stats>
             <tbody>
@@ -248,11 +302,23 @@ export default function V9VrmLab() {
               </tr>
               <tr>
                 <td>VRM: vật liệu / texture / bộ nhớ texture</td>
-                <td className="text-right font-mono">{stats ? `${stats.materials} / ${stats.textures} / ~${stats.textureMB} MB` : "…"}</td>
+                <td className="text-right font-mono">
+                  {stats
+                    ? `${stats.materials} / ${stats.textures} / ~${stats.texAfter ?? stats.textureMB} MB${stats.texBefore ? ` (gốc ${stats.texBefore})` : ""}`
+                    : "…"}
+                </td>
               </tr>
               <tr>
                 <td>VRM: biểu cảm / khớp lò xo / cao</td>
                 <td className="text-right font-mono">{stats ? `${stats.expressions.length} / ${stats.springBones} / ${stats.height} m` : "…"}</td>
+              </tr>
+              <tr>
+                <td>Ghim tay / chân VRM (sai số)</td>
+                <td className="text-right font-mono" data-vrm-pin>
+                  {pinErr
+                    ? `${(pinErr.l * 100).toFixed(1)} / ${(pinErr.r * 100).toFixed(1)} / ${(pinErr.fl * 100).toFixed(1)} / ${(pinErr.fr * 100).toFixed(1)} cm`
+                    : "—"}
+                </td>
               </tr>
               <tr>
                 <td>V9.2: tam giác</td>

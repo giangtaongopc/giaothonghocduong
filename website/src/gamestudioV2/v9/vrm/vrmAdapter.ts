@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { elbowPosition } from "../../character/armIk";
 import type { ArkitShape } from "../face/arkit";
 import type { FaceFrame } from "../face/faceEngine";
 
@@ -196,4 +197,68 @@ export function arkitToVrmExpressions(f: FaceFrame): Record<string, number> {
     surprised: clamp01(((wide + outerUp) / 2) * 1.15 - 0.1),
     relaxed: clamp01(smile * 0.3 * (1 - jaw)),
   };
+}
+
+const _a = new THREE.Vector3();
+const _b = new THREE.Vector3();
+const _c = new THREE.Vector3();
+const _wq2 = new THREE.Quaternion();
+const _pq2 = new THREE.Quaternion();
+
+function rotateWorld(node: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3) {
+  if (from.lengthSq() < 1e-12 || to.lengthSq() < 1e-12) return;
+  const delta = new THREE.Quaternion().setFromUnitVectors(from.normalize(), to.normalize());
+  node.getWorldQuaternion(_wq2);
+  node.parent!.getWorldQuaternion(_pq2);
+  node.quaternion.copy(_pq2.invert().multiply(_wq2.premultiply(delta)));
+  node.updateMatrixWorld(true);
+}
+
+/**
+ * Ghim chi (tay / chân) của VRM vào đúng vị trí đầu chi của người điều khiển V9 (cổ tay / cổ chân thế giới) bằng IK hai đoạn
+ * trên xương chuẩn hoá VRM – bù chênh lệch tỉ lệ tay chân giữa VRM và V9 (tay nắm đúng tay lái, chân đặt đúng sàn xe / đất).
+ * Hướng cổ tay / bàn chân giữ như sau khi chép tư thế. Trả về sai số còn lại (m).
+ */
+export function pinLimb(
+  upper: THREE.Object3D,
+  lower: THREE.Object3D,
+  end: THREE.Object3D,
+  target: THREE.Vector3,
+  poleTowards: THREE.Vector3,
+  shoulder?: THREE.Object3D | null,
+): number {
+  upper.updateMatrixWorld(true);
+  const endW = end.getWorldQuaternion(new THREE.Quaternion());
+  let s = upper.getWorldPosition(new THREE.Vector3());
+  const e = lower.getWorldPosition(new THREE.Vector3());
+  const w = end.getWorldPosition(new THREE.Vector3());
+  const l1 = s.distanceTo(e);
+  const l2 = e.distanceTo(w);
+  // vươn vai: tay ngắn hơn khoảng cách tới đích → xương đòn xoay (≤ 0,45 rad) đưa khớp vai về phía đích
+  const need = s.distanceTo(target) - (l1 + l2) * 0.985;
+  if (shoulder && need > 0) {
+    const c = shoulder.getWorldPosition(new THREE.Vector3());
+    const from = s.clone().sub(c);
+    const axis = new THREE.Vector3().crossVectors(from, target.clone().sub(c));
+    if (axis.lengthSq() > 1e-12) {
+      const ang = Math.min(0.45, need / Math.max(from.length(), 1e-3));
+      shoulder.getWorldQuaternion(_wq2);
+      shoulder.parent!.getWorldQuaternion(_pq2);
+      shoulder.quaternion.copy(_pq2.invert().multiply(_wq2.premultiply(new THREE.Quaternion().setFromAxisAngle(axis.normalize(), ang))));
+      shoulder.updateMatrixWorld(true);
+      s = upper.getWorldPosition(new THREE.Vector3());
+      lower.getWorldPosition(e);
+    }
+  }
+  const mid = s.clone().add(target).multiplyScalar(0.5);
+  const pole = poleTowards.clone().sub(mid);
+  const goal = elbowPosition(s, target, l1, l2, pole, _c);
+  rotateWorld(upper, _a.copy(e).sub(s), _b.copy(goal).sub(s));
+  const e2 = lower.getWorldPosition(new THREE.Vector3());
+  rotateWorld(lower, _a.copy(end.getWorldPosition(new THREE.Vector3())).sub(e2), _b.copy(target).sub(e2));
+  // giữ hướng cổ tay / bàn chân như trước khi IK
+  end.parent!.getWorldQuaternion(_pq2);
+  end.quaternion.copy(_pq2.invert().multiply(endW));
+  end.updateMatrixWorld(true);
+  return end.getWorldPosition(new THREE.Vector3()).distanceTo(target);
 }

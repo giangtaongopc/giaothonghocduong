@@ -58,3 +58,40 @@ describe("Adapter VRM ↔ Human Skeleton V2", () => {
     expect(ex.aa).toBeGreaterThan(0.5);
   });
 });
+
+describe("Ghim chi VRM (IK hai đoạn trên xương chuẩn hoá)", () => {
+  function arm() {
+    const root = new THREE.Object3D();
+    const sh = new THREE.Object3D();
+    const up = new THREE.Object3D();
+    const lo = new THREE.Object3D();
+    const hand = new THREE.Object3D();
+    root.add(sh);
+    sh.add(up);
+    up.add(lo);
+    lo.add(hand);
+    sh.position.set(0.05, 1.4, 0);
+    up.position.set(0.12, 0, 0);
+    lo.position.set(0.26, 0, 0);
+    hand.position.set(0.24, 0, 0);
+    root.updateMatrixWorld(true);
+    return { sh, up, lo, hand };
+  }
+  it("đích trong tầm với → cổ tay tới đúng đích (< 1 mm), hướng bàn tay giữ nguyên", async () => {
+    const { pinLimb } = await import("./vrmAdapter");
+    const { up, lo, hand } = arm();
+    const q0 = hand.getWorldQuaternion(new THREE.Quaternion());
+    const t = new THREE.Vector3(0.45, 1.2, 0.25);
+    expect(pinLimb(up, lo, hand, t, new THREE.Vector3(0.3, 1.0, -0.3))).toBeLessThan(0.001);
+    expect(hand.getWorldQuaternion(new THREE.Quaternion()).angleTo(q0)).toBeLessThan(1e-5);
+  });
+  it("đích ngoài tầm với → vươn vai giảm sai số", async () => {
+    const { pinLimb } = await import("./vrmAdapter");
+    const a = arm();
+    const b = arm();
+    const t = new THREE.Vector3(0.75, 1.3, 0.2);
+    const noShoulder = pinLimb(a.up, a.lo, a.hand, t, new THREE.Vector3(0.4, 1.0, -0.3));
+    const withShoulder = pinLimb(b.up, b.lo, b.hand, t, new THREE.Vector3(0.4, 1.0, -0.3), b.sh);
+    expect(withShoulder).toBeLessThan(noShoulder);
+  });
+});

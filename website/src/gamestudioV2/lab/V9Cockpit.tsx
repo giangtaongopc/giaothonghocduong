@@ -13,6 +13,9 @@ import { createBikeState } from "../vehicle/bikeKinematics";
 import { HAND_POSES, blendPoses, brakePose, throttleWristAngle, type HandPose } from "../v9/handPoses";
 import { handWorldRotation, palmError, rotateBoneAboutWorldAxis, solveArmIK, solveLegIK } from "../v9/handRig";
 import { V9Character, type V9CharacterApi } from "../v9/V9Character";
+import { VrmCharacter } from "../v9/vrm/VrmCharacter";
+
+const VRM_SAMPLE = "/gs2/lab/vrm/VRM1_Constraint_Twist_Sample.vrm";
 import { CameraNear } from "../v9/CameraNear";
 import { FaceEngine } from "../v9/face/faceEngine";
 import { StatsProbe, type LabStats } from "./V9Lab";
@@ -126,11 +129,13 @@ function Rider({
   view,
   drive,
   reach,
+  who,
 }: {
+  who: "v9" | "vrm";
   ctl: React.MutableRefObject<Ctl>;
   view: View;
   drive: React.MutableRefObject<BikeDrive>;
-  reach: React.MutableRefObject<{ l: number; r: number }>;
+  reach: React.MutableRefObject<{ l: number; r: number; vrmL?: number; vrmR?: number }>;
 }) {
   const bike = useRef<THREE.Group>(null);
   const api = useRef<V9CharacterApi | null>(null);
@@ -277,7 +282,24 @@ function Rider({
       </Suspense>
       <group scale={1 / MOTO_SCALE}>
         <Suspense fallback={null}>
-          <V9Character clip="SitIdle" speed={0.6} handPose={pose} hideHead={view === "fps"} apiRef={api} afterAnimate={afterAnimate} face={face} />
+          {who === "vrm" ? (
+            // VRM: người điều khiển V9 ẩn làm toàn bộ tư thế ngồi / IK; VRM được ghim tay vào tay nắm, chân vào sàn xe
+            <VrmCharacter
+              url={VRM_SAMPLE}
+              clip="SitIdle"
+              speed={0.6}
+              handPose={pose}
+              face={face}
+              afterAnimate={afterAnimate}
+              pin={{ hands: true, feet: true }}
+              onPinError={(e) => ((reach.current.vrmL = e.l), (reach.current.vrmR = e.r))}
+              firstPerson={view === "fps"}
+              maxTexture={1024}
+              driverRef={api}
+            />
+          ) : (
+            <V9Character clip="SitIdle" speed={0.6} handPose={pose} hideHead={view === "fps"} apiRef={api} afterAnimate={afterAnimate} face={face} />
+          )}
         </Suspense>
       </group>
     </group>
@@ -305,11 +327,12 @@ function Physics({ ctl, keys }: { ctl: React.MutableRefObject<Ctl>; keys: React.
 
 export default function V9Cockpit() {
   const [view, setView] = useState<View>("fps");
+  const [who, setWho] = useState<"v9" | "vrm">("v9");
   const [stats, setStats] = useState<LabStats | null>(null);
-  const [hud, setHud] = useState({ speed: 0, turn: null as Ctl["turn"], reachL: 0, reachR: 0 });
+  const [hud, setHud] = useState({ speed: 0, turn: null as Ctl["turn"], reachL: 0, reachR: 0, vrmL: 0, vrmR: 0 });
   const ctl = useRef<Ctl>({ throttle: 0, brakeL: 0, brakeR: 0, steer: 0, speed: 0, dist: 0, horn: false, turn: null, look: 0, pitch: -0.58 });
   const keys = useRef(new Set<string>());
-  const reach = useRef({ l: 0, r: 0 });
+  const reach = useRef<{ l: number; r: number; vrmL?: number; vrmR?: number }>({ l: 0, r: 0 });
   const drive = useRef<BikeDrive>(createBikeDrive(createBikeState()));
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -327,7 +350,18 @@ export default function V9Cockpit() {
     const up = (e: KeyboardEvent) => keys.current.delete(e.key.toLowerCase());
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
-    const t = setInterval(() => setHud({ speed: ctl.current.speed, turn: ctl.current.turn, reachL: reach.current.l, reachR: reach.current.r }), 200);
+    const t = setInterval(
+      () =>
+        setHud({
+          speed: ctl.current.speed,
+          turn: ctl.current.turn,
+          reachL: reach.current.l,
+          reachR: reach.current.r,
+          vrmL: reach.current.vrmL ?? 0,
+          vrmR: reach.current.vrmR ?? 0,
+        }),
+      200,
+    );
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
@@ -387,7 +421,7 @@ export default function V9Cockpit() {
           />
           <CameraNear near={0.05} />
           <Road ctl={ctl} />
-          <Rider ctl={ctl} view={view} drive={drive} reach={reach} />
+          <Rider ctl={ctl} view={view} drive={drive} reach={reach} who={who} />
           <Physics ctl={ctl} keys={keys} />
           <StatsProbe onStats={setStats} />
         </SafeCanvas>
@@ -433,6 +467,14 @@ export default function V9Cockpit() {
           >
             Cận tay lái
           </button>
+          <button
+            type="button"
+            onClick={() => setWho((w) => (w === "v9" ? "vrm" : "v9"))}
+            className="rounded-xl bg-amber-300 px-3 py-2 text-sm font-bold shadow"
+            data-lab-key="who"
+          >
+            Nhân vật: {who === "v9" ? "V9.2" : "VRM"}
+          </button>
         </div>
       </div>
       <div className="space-y-3 text-sm text-slate-700">
@@ -453,6 +495,7 @@ export default function V9Cockpit() {
           </ul>
           <p className="mt-2 font-mono text-xs" data-lab-reach>
             Lòng bàn tay ↔ tay nắm: trái {(hud.reachL * 100).toFixed(1)} cm · phải {(hud.reachR * 100).toFixed(1)} cm
+            {who === "vrm" && ` · cổ tay VRM ↔ người điều khiển: ${(hud.vrmL * 100).toFixed(1)} / ${(hud.vrmR * 100).toFixed(1)} cm`}
           </p>
         </section>
         <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">

@@ -4,13 +4,16 @@
  * three-vrm (MIT, pixiv) nạp VRM, shader MToon, lò xo tóc / áo (spring bone), biểu cảm, lookAt.
  */
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin, VRMUtils, type VRM } from "@pixiv/three-vrm";
 import type { FaceEngine, FaceFrame } from "../face/faceEngine";
 import type { HandPose } from "../handPoses";
 import { V9Character, type V9CharacterApi } from "../V9Character";
-import { applyDeltas, arkitToVrmExpressions, sourceDeltas, transferHips, VRM_TO_V9, type PoseSource, type PoseTarget } from "./vrmAdapter";
+import { applyDeltas, arkitToVrmExpressions, pinLimb, sourceDeltas, transferHips, VRM_TO_V9, type PoseSource, type PoseTarget } from "./vrmAdapter";
+import { applyCustomization, downscaleTextures, type Customization } from "./vrmCustomize";
+import { evaluateVrmLicense, type LicenseReport } from "./vrmLicense";
 
 export interface VrmStats {
   name: string;
@@ -26,6 +29,16 @@ export interface VrmStats {
   expressions: string[];
   springBones: number;
   height: number;
+  license_report: LicenseReport;
+  /** Bộ nhớ texture trước / sau khi giảm độ phân giải (MB). */
+  texBefore?: number;
+  texAfter?: number;
+}
+
+/** Ghim tay / chân VRM vào đúng đầu chi của người điều khiển V9 (bù chênh tỉ lệ). */
+export interface PinOptions {
+  hands?: boolean;
+  feet?: boolean;
 }
 
 export function VrmCharacter({
@@ -40,6 +53,13 @@ export function VrmCharacter({
   onError,
   vrmRef,
   afterAnimate,
+  pin,
+  onPinError,
+  firstPerson = false,
+  customization,
+  maxTexture = 0,
+  driverRef,
+  rotationY = 0,
 }: {
   /** Đường dẫn .vrm trên web, hoặc nội dung tệp (ArrayBuffer) chọn từ máy. */
   url: string | ArrayBuffer;
@@ -54,10 +74,19 @@ export function VrmCharacter({
   vrmRef?: MutableRefObject<VRM | null>;
   /** IK / chỉnh tư thế trên người điều khiển V9 (trước khi chép sang VRM). */
   afterAnimate?: (api: V9CharacterApi, dt: number) => void;
+  pin?: PinOptions;
+  onPinError?: (e: { l: number; r: number; fl: number; fr: number }) => void;
+  /** Bật hệ First Person của VRM (ẩn đầu với camera góc nhìn thứ nhất qua layer). */
+  firstPerson?: boolean;
+  customization?: Customization;
+  /** Cạnh texture tối đa (px) – 0 = giữ nguyên. */
+  maxTexture?: number;
+  driverRef?: MutableRefObject<V9CharacterApi | null>;
+  rotationY?: number;
 }) {
   const [vrm, setVrm] = useState<VRM | null>(null);
-  const cb = useRef({ onStats, onError });
-  cb.current = { onStats, onError };
+  const cb = useRef({ onStats, onError, onPinError });
+  cb.current = { onStats, onError, onPinError };
 
   useEffect(() => {
     let alive = true;
@@ -78,6 +107,9 @@ export function VrmCharacter({
         VRMUtils.removeUnnecessaryVertices(gltf.scene);
         VRMUtils.combineSkeletons(gltf.scene);
         VRMUtils.rotateVRM0(v);
+        v.scene.userData.gs2BaseQuat = v.scene.quaternion.clone(); // VRM 0.x đã quay 180°
+        v.firstPerson?.setup();
+        const tex = maxTexture > 0 ? downscaleTextures(v.scene, maxTexture) : null;
         v.scene.traverse((o) => {
           o.frustumCulled = false;
           if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true;
@@ -85,7 +117,7 @@ export function VrmCharacter({
         if (!alive) return VRMUtils.deepDispose(v.scene);
         loaded = v;
         setVrm(v);
-        cb.current.onStats?.(statsOf(v));
+        cb.current.onStats?.({ ...statsOf(v), texBefore: tex?.before, texAfter: tex?.after });
       })
       .catch((e: unknown) => alive && cb.current.onError?.(e instanceof Error ? e.message : String(e)));
     return () => {
@@ -93,7 +125,29 @@ export function VrmCharacter({
       if (loaded) VRMUtils.deepDispose(loaded.scene);
       setVrm(null);
     };
-  }, [url]);
+  }, [url, maxTexture]);
+
+  useEffect(() => {
+    if (vrm) applyCustomization(vrm.scene, customization ?? {});
+  }, [vrm, customization]);
+
+  // góc nhìn thứ nhất: camera không thấy lớp "chỉ góc nhìn thứ ba" (đầu, tóc) của VRM
+  const camera = useThree((s) => s.camera);
+  useEffect(() => {
+    if (!vrm?.firstPerson) return;
+    const fp = vrm.firstPerson;
+    if (firstPerson) {
+      camera.layers.enable(fp.firstPersonOnlyLayer);
+      camera.layers.disable(fp.thirdPersonOnlyLayer);
+    } else {
+      camera.layers.disable(fp.firstPersonOnlyLayer);
+      camera.layers.enable(fp.thirdPersonOnlyLayer);
+    }
+    return () => {
+      camera.layers.disable(fp.firstPersonOnlyLayer);
+      camera.layers.enable(fp.thirdPersonOnlyLayer);
+    };
+  }, [vrm, firstPerson, camera]);
 
   useEffect(() => {
     if (vrmRef) vrmRef.current = vrm;
@@ -133,8 +187,49 @@ export function VrmCharacter({
       src.current = { api, s: { bind, bones, root: api.root, pelvisRest } };
       target.hipScale = target.hipsRest.y / Math.max(0.1, pelvisRest.y);
     }
+    // gốc VRM đi theo gốc người điều khiển (gameplay dời gốc để hông khớp yên xe…)
+    vrm.scene.position.copy(api.root.position);
+    vrm.scene.quaternion.copy(api.root.quaternion).multiply(vrm.scene.userData.gs2BaseQuat ?? new THREE.Quaternion());
     applyDeltas(sourceDeltas(src.current.s), target);
     transferHips(src.current.s, target);
+    if (pin?.hands || pin?.feet) {
+      vrm.scene.updateMatrixWorld(true);
+      const N = (n: string) => target.node(n);
+      const W = (b: string) => api.bone(b).getWorldPosition(new THREE.Vector3());
+      const err = { l: 0, r: 0, fl: 0, fr: 0 };
+      const pinAll = () => {
+        for (const [side, s] of [
+          ["left", "l"],
+          ["right", "r"],
+        ] as const) {
+          if (pin.hands) {
+            const u = N(`${side}UpperArm`);
+            const lo = N(`${side}LowerArm`);
+            const h = N(`${side}Hand`);
+            if (u && lo && h) err[s] = pinLimb(u, lo, h, W(`hand_${s}`), W(`lowerarm_${s}`), N(`${side}Shoulder`));
+          }
+          if (pin.feet) {
+            const u = N(`${side}UpperLeg`);
+            const lo = N(`${side}LowerLeg`);
+            const f = N(`${side}Foot`);
+            if (u && lo && f) err[s === "l" ? "fl" : "fr"] = pinLimb(u, lo, f, W(`foot_${s}`), W(`calf_${s}`));
+          }
+        }
+      };
+      pinAll();
+      // tay vẫn chưa tới (VRM thấp / tay ngắn hơn người điều khiển) → chồm thân thêm rồi ghim lại
+      const spine = N("spine");
+      const miss = Math.max(err.l, err.r);
+      if (pin.hands && spine && miss > 0.008) {
+        const side = new THREE.Vector3(1, 0, 0).applyQuaternion(vrm.scene.getWorldQuaternion(new THREE.Quaternion()));
+        const lean = Math.min(0.25, miss / 0.38);
+        const wq = spine.getWorldQuaternion(new THREE.Quaternion()).premultiply(new THREE.Quaternion().setFromAxisAngle(side, lean));
+        spine.quaternion.copy(spine.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(wq));
+        spine.updateMatrixWorld(true);
+        pinAll();
+      }
+      cb.current.onPinError?.(err);
+    }
     if (fr && vrm.expressionManager) {
       const ex = arkitToVrmExpressions(fr);
       for (const [k, val] of Object.entries(ex)) if (vrm.expressionManager.getExpression(k)) vrm.expressionManager.setValue(k, val);
@@ -148,9 +243,10 @@ export function VrmCharacter({
   };
 
   return (
-    <group position={position}>
+    <group position={position} rotation-y={rotationY}>
       <V9Character
         hidden
+        apiRef={driverRef}
         clip={clip}
         speed={speed}
         handPose={handPose}
@@ -209,5 +305,6 @@ export function statsOf(v: VRM): VrmStats {
     expressions: v.expressionManager ? v.expressionManager.expressions.map((e) => e.expressionName) : [],
     springBones: v.springBoneManager ? v.springBoneManager.joints.size : 0,
     height: Math.round((box.max.y - box.min.y) * 100) / 100,
+    license_report: evaluateVrmLicense(v.meta as unknown as Record<string, unknown>),
   };
 }
