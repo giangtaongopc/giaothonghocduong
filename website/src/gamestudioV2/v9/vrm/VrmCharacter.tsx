@@ -41,7 +41,8 @@ export function VrmCharacter({
   vrmRef,
   afterAnimate,
 }: {
-  url: string;
+  /** Đường dẫn .vrm trên web, hoặc nội dung tệp (ArrayBuffer) chọn từ máy. */
+  url: string | ArrayBuffer;
   clip?: string | null;
   speed?: number;
   handPose?: { l?: HandPose | null; r?: HandPose | null };
@@ -62,9 +63,15 @@ export function VrmCharacter({
     let alive = true;
     let loaded: VRM | null = null;
     const loader = new GLTFLoader();
+    // ảnh nhúng trong VRM: nạp bằng thẻ <img> (TextureLoader) thay vì fetch (ImageBitmapLoader) – CSP của web chỉ cho
+    // connect-src 'self' + Supabase, còn img-src có blob:
+    loader.register((parser) => {
+      (parser as unknown as { textureLoader: THREE.Loader }).textureLoader = new THREE.TextureLoader(parser.options.manager);
+      return { name: "gs2_img_texture_loader" };
+    });
     loader.register((parser) => new VRMLoaderPlugin(parser));
-    loader
-      .loadAsync(url)
+    // tệp chọn từ máy: đọc thẳng ArrayBuffer (parseAsync) – không tạo blob: URL, không fetch
+    (typeof url === "string" ? loader.loadAsync(url) : loader.parseAsync(url, ""))
       .then((gltf) => {
         const v = gltf.userData.vrm as VRM | undefined;
         if (!v) throw new Error("Tệp không phải VRM (thiếu phần mở rộng VRM / VRMC_vrm).");

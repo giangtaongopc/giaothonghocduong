@@ -79,7 +79,8 @@ const Chip = ({ on, onClick, children, data }: { on?: boolean; onClick: () => vo
 );
 
 export default function V9VrmLab() {
-  const [url, setUrl] = useState(SAMPLE_URL);
+  const [url, setUrl] = useState<string | ArrayBuffer>(SAMPLE_URL);
+  const [loadId, setLoadId] = useState(0);
   const [fileName, setFileName] = useState<string | null>(null);
   const [action, setAction] = useState<Action>("idle");
   const [expr, setExpr] = useState<ExpressionId>("smile");
@@ -110,7 +111,10 @@ export default function V9VrmLab() {
     setErr(null);
     setStats(null);
     setFileName(f.name);
-    setUrl(URL.createObjectURL(f));
+    f.arrayBuffer().then((b) => {
+      setUrl(b);
+      setLoadId((n) => n + 1);
+    });
   };
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
@@ -136,7 +140,7 @@ export default function V9VrmLab() {
           <OrbitControls makeDefault enableDamping minDistance={0.25} maxDistance={10} />
           <Suspense fallback={null}>
             <VrmCharacter
-              key={url}
+              key={typeof url === "string" ? url : `file-${loadId}`}
               url={url}
               clip={a.clip}
               handPose={a.hands}
