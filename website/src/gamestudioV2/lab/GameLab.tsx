@@ -5,7 +5,7 @@
  *  - Bảng nghiệm thu: chủ dự án chấm trên trang (lưu trong trình duyệt), Claude chấm trong lab/claudeReview.ts.
  * Game chính /game-3d không bị ảnh hưởng.
  */
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { CHARACTER_ASSETS, CHARACTER_CLIPS, VEHICLE_ASSETS, type CharacterClip, type CharacterModel, type VehicleModel } from "../assets/registry";
@@ -26,8 +26,11 @@ import { CLAUDE_REVIEW } from "./claudeReview";
 import { CODEX_PROTOTYPES } from "./codex";
 import { CharacterScene, VEHICLE_ANCHORS, VehicleScene, type VehicleControls } from "./LabScenes";
 
+const V9Lab = lazy(() => import("./V9Lab"));
+
 const TABS = [
   { id: "tong-quan", label: "Tổng quan" },
+  { id: "v9", label: "V9.0 mới ★" },
   { id: "nhan-vat", label: "Nhân vật" },
   { id: "xe", label: "Xe" },
   { id: "nha", label: "Nhà phố" },
@@ -501,6 +504,11 @@ export default function GameLab() {
           ))}
         </nav>
         {tab === "tong-quan" && <Overview go={go} />}
+        {tab === "v9" && (
+          <Suspense fallback={<p>Đang tải V9.0…</p>}>
+            <V9Lab />
+          </Suspense>
+        )}
         {tab === "nhan-vat" && <CharacterTab />}
         {tab === "xe" && <VehicleTab />}
         {tab === "nha" && (
