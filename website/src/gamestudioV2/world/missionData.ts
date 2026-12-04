@@ -12,6 +12,7 @@ import { schoolLayout } from "../city/landmarks";
 import { localToJourney, type MapFrame } from "../city/farCity";
 import type { NguyenHueMap } from "./mapData";
 import type { AreaData } from "./missionPlan";
+import { StreetModel } from "./missionStreet";
 
 const BASE = "/journey/tdn";
 
@@ -38,6 +39,8 @@ export function loadMissionData(): Promise<MissionData> {
       fetchNguyenHueJson() as Promise<NguyenHueMap & { frame: MapFrame }>,
     ]);
     const graph = decodeGraph(raw);
+    // dựng sẵn chỉ mục đoạn đường (lưới 40 m) trong lúc hiện "Đang tìm nhà…" – không khựng khi bắt đầu chạy
+    new StreetModel(graph);
     const s = schoolLayout(map);
     const [gx, gy] = s ? localToJourney(map.frame)([s.gate.x, s.gate.z]) : [0, 0];
     const areaAt = async (p: Vec2, r: number): Promise<AreaData> => {

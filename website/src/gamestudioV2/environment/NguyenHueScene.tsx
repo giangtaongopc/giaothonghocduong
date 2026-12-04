@@ -916,7 +916,7 @@ function CrossingSignals({ traffic }: { traffic: MutableRefObject<StreetTraffic>
 /* ------------------------------------------------------------------ dòng xe (đồ chơi Hành trình, LOD gọn) */
 export const CAR_COLORS = ["#E85D4A", "#4B81C4", "#F2F2EE", "#2F3640", "#F6C945", "#7AC27A", "#C0C6CF", "#8E5CC2"];
 
-function TrafficLayer({ traffic }: { traffic: MutableRefObject<StreetTraffic> }) {
+function TrafficLayer({ traffic, active = true }: { traffic: MutableRefObject<StreetTraffic>; active?: boolean }) {
   const root = useRef<THREE.Group>(null);
   const live = useRef(new Map<number, LiveVehicle>());
   // kho xe đã dựng (theo loại): xe ra khỏi đường thì cất lại, xe mới lấy ra dùng – không dựng người lái / gộp thân xe giữa
@@ -931,9 +931,9 @@ function TrafficLayer({ traffic }: { traffic: MutableRefObject<StreetTraffic> })
       map.clear();
     };
   }, []);
-  useFrame(() => {
+  useFrame(({ camera }) => {
     const g = root.current;
-    if (!g) return;
+    if (!g || !active) return;
     const seen = new Set<number>();
     for (const v of traffic.current.vehicles) {
       seen.add(v.id);
@@ -945,6 +945,8 @@ function TrafficLayer({ traffic }: { traffic: MutableRefObject<StreetTraffic> })
         g.add(e.root);
       }
       e.root.position.set(v.x, 0, v.z);
+      // người lái ở xa > 70 m: ẩn (nhỏ hơn vài điểm ảnh, đỡ ~10k tam giác / người)
+      e.rider.root.visible = Math.hypot(v.x - camera.position.x, v.z - camera.position.z) < 70;
     }
     live.current.forEach((e, id) => {
       if (!seen.has(id)) {
@@ -1034,6 +1036,8 @@ export function makeVehicleShell(kind: StreetVehicle["kind"], id: number): LiveV
       ? bakedToy({ ...pedLook(id), helmet: ["#F2F2EE", "#E85D4A", "#2F3640", "#4B81C4"][id % 4] }, "low")
       : bakedToy({ ...pedLook(id + 7), helmet: undefined, nonla: false }, "low");
   rider.pose(0, 0, 1, 0);
+  // khung bao người đồ chơi đã đặt sẵn (bake.ts) → cho phép loại khỏi khung hình (mặc định tắt cho người đi bộ đổi tư thế)
+  rider.mesh.frustumCulled = true;
   root.add(body, glass, rider.root);
   return { kind, root, body, glass, rider };
 }
@@ -1080,7 +1084,7 @@ export function prewarmVehicles(pool: Map<StreetVehicle["kind"], LiveVehicle[]>)
 }
 
 /* ------------------------------------------------------------------ đám đông */
-function CrowdLayer({ crowd }: { crowd: MutableRefObject<CrowdPerson[]> }) {
+function CrowdLayer({ crowd, active = true }: { crowd: MutableRefObject<CrowdPerson[]>; active?: boolean }) {
   const root = useRef<THREE.Group>(null);
   const people = useMemo(() => crowd.current.map((p) => bakedToy(pedLook(p.look + 3), "low")), [crowd]);
   const phase = useRef<number[]>([]);
@@ -1090,6 +1094,7 @@ function CrowdLayer({ crowd }: { crowd: MutableRefObject<CrowdPerson[]> }) {
     return () => people.forEach((p) => p.root.removeFromParent());
   }, [people]);
   useFrame((_, dt) => {
+    if (!active) return;
     crowd.current.forEach((c, i) => {
       const t = people[i];
       if (!t) return;
@@ -1186,22 +1191,27 @@ export function NguyenHueScene({
   traffic,
   crowd,
   onStats,
+  active = true,
 }: {
   traffic: MutableRefObject<StreetTraffic>;
   crowd: MutableRefObject<CrowdPerson[]>;
   onStats?: (s: City["stats"]) => void;
+  /** false: người chơi đang làm nhiệm vụ ở xa – ẩn phố đi bộ, không cập nhật dòng xe / đám đông (giữ dựng sẵn để quay lại nhanh) */
+  active?: boolean;
 }) {
   const map = useNguyenHueMap();
   return (
     <>
       <SkyDome />
       <fog attach="fog" args={["#DCEBF3", 70, 360]} />
-      {map && <CityStatic map={map} view={VIEW} onStats={onStats} detailRadius={WEAK_DEVICE ? 130 : undefined} />}
-      {map && <CityHallTower map={map} />}
-      {map && <Fountain map={map} />}
-      <CrossingSignals traffic={traffic} />
-      <TrafficLayer traffic={traffic} />
-      <CrowdLayer crowd={crowd} />
+      <group visible={active}>
+        {map && <CityStatic map={map} view={VIEW} onStats={onStats} detailRadius={WEAK_DEVICE ? 130 : undefined} />}
+        {map && <CityHallTower map={map} />}
+        {map && <Fountain map={map} />}
+        <CrossingSignals traffic={traffic} />
+        <TrafficLayer traffic={traffic} active={active} />
+        <CrowdLayer crowd={crowd} active={active} />
+      </group>
     </>
   );
 }

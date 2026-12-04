@@ -153,6 +153,7 @@ export function MissionSim({
       const [lx, lz] = toLocal([v.x, v.y]);
       const [hx, hz] = toLocal([v.x + Math.cos(v.h), v.y + Math.sin(v.h)]);
       e.root.position.set(lx, 0, lz);
+      e.rider.root.visible = Math.hypot(lx - a.x, lz - a.z) < 70;
       // thân xe đã gộp hướng −Z → quay theo hướng chạy + 180°
       e.root.rotation.y = Math.atan2(hx - lx, hz - lz) + Math.PI;
     }

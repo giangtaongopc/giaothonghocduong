@@ -73,7 +73,7 @@ import { fmtClock, missionScore, schoolClock, shoppingList, shoppingMistakes, sk
 import type { MissionFault } from "./world/missionRules";
 import { MissionSim, type MissionLightInfo } from "./environment/MissionSim";
 import { MissionWorld } from "./environment/MissionWorld";
-import { journeyToLocal, localToJourney, type MapFrame } from "./city/farCity";
+import { CORE_BOX, journeyToLocal, localToJourney, type MapFrame } from "./city/farCity";
 import { SoundToggle } from "@/components/fx/SoundToggle";
 import { Signs3D } from "@/signs/Signs3D";
 import { SignIcon } from "@/signs/SignIcon";
@@ -276,7 +276,9 @@ function WorldDriver({
   mountAt,
   ride,
   onRideEvent,
+  coreAway,
 }: {
+  coreAway?: boolean;
   actor: MutableRefObject<V2Actor>;
   /** đoạn chạy xe gắn máy trên làn xe (màn "ride") */
   ride: MutableRefObject<MotoRideState>;
@@ -314,15 +316,18 @@ function WorldDriver({
     const a = actor.current;
     // đang chạy xe gắn máy trên làn: dòng xe phía sau phải đi sau xe người chơi (khi xe đã nhô ra khỏi lề)
     const obstacles: TrafficObstacle[] = screen === "ride" && laneU(a.x) < 4.3 ? [{ x: a.x, z: a.z, halfW: 0.45, length: 1.9 }] : [];
-    stepStreetTraffic(traffic.current, dt, obstacles);
-    const sig = pedestrianSignalAt(traffic.current.time);
-    stepCrowd(crowd.current, dt, sig.pedestrian === "walk", sig.phaseSeconds);
-    const key = `${sig.pedestrian}:${sig.remainingSeconds}`;
-    if (key !== lastPed.current) {
-      lastPed.current = key;
-      onSignal(sig);
+    // làm nhiệm vụ ở xa phố đi bộ: không cập nhật dòng xe / đám đông / đèn ở đó (ART-06 / M4)
+    if (!coreAway) {
+      stepStreetTraffic(traffic.current, dt, obstacles);
+      const sig = pedestrianSignalAt(traffic.current.time);
+      stepCrowd(crowd.current, dt, sig.pedestrian === "walk", sig.phaseSeconds);
+      const key = `${sig.pedestrian}:${sig.remainingSeconds}`;
+      if (key !== lastPed.current) {
+        lastPed.current = key;
+        onSignal(sig);
+      }
+      threat.current = crosswalkThreat(traffic.current.vehicles);
     }
-    threat.current = crosswalkThreat(traffic.current.vehicles);
     const ridingNow = (screen === "play" || screen === "ride" || screen === "mission") && option !== "walk" && riding;
     if (screen === "ride") {
       const prev = { x: a.x, z: a.z };
@@ -706,6 +711,8 @@ function GameWorld(props: {
   mission?: MissionState | null;
   onMissionFault?: (text: string, all: string[], kinds: MissionFault[]) => void;
   onMissionLight?: (l: MissionLightInfo | null) => void;
+  /** đang làm nhiệm vụ ở xa phố đi bộ (> 700 m): ẩn + dừng mô phỏng phố đi bộ */
+  coreAway?: boolean;
 }) {
   const { actor, model, helmet, strapped, option, screen, fpsOut, ride } = props;
   const crank = useRef(0);
@@ -720,7 +727,7 @@ function GameWorld(props: {
       <DaylightRig actor={actor} />
       <PauseWhileCovered />
       <WorldDriver {...props} />
-      <NguyenHueScene traffic={props.traffic} crowd={props.crowd} />
+      <NguyenHueScene traffic={props.traffic} crowd={props.crowd} active={!props.coreAway} />
       <Signs3D spots={SIGN_SPOTS} />
       {screen === "play" && <ObservationMarker />}
       {screen === "ride" && <DestinationMarker />}
@@ -1054,6 +1061,7 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [clockMin, setClockMin] = useState<number | null>(null);
   const [missionLight, setMissionLight] = useState<MissionLightInfo | null>(null);
+  const [coreAway, setCoreAway] = useState(false);
   const onMissionFault = useCallback((text: string, all: string[], kinds: MissionFault[]) => {
     setMissionFaults(all);
     faultKinds.current = kinds;
@@ -1156,6 +1164,9 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
       const r = run.current;
       if (!r) return;
       const [x, y] = toJ([actor.current.x, actor.current.z]);
+      // ngoài khung lõi Nguyễn Huệ → TĐN + 400 m (xa hơn tầm sương mù 360 m): ẩn phố đi bộ, dừng mô phỏng ở đó
+      const B = CORE_BOX;
+      setCoreAway(x < B.x0 - 400 || x > B.x1 + 400 || y < B.y0 - 400 || y > B.y1 + 400);
       for (const e of stepMissionRun(r, { x, y }, 0.2)) {
         if (e.kind === "leg") {
           setMission((m) => (m ? { ...m, leg: r.leg } : m));
@@ -1322,6 +1333,7 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
     ride.current = createMotoRide();
     run.current = null;
     setModal(null);
+    setCoreAway(false);
     setGoal(null);
     setClockMin(null);
     setMissionFaults([]);
@@ -1437,6 +1449,7 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
           lookBack={lookBack}
           mission={screen === "mission" || (screen === "complete" && missionDone) ? mission : null}
           onMissionFault={onMissionFault}
+          coreAway={(screen === "mission" || screen === "complete") && !!mission && coreAway}
           onMissionLight={setMissionLight}
         />
       </SafeCanvas>
@@ -1994,7 +2007,9 @@ function GameStudioPlay({ musicReady }: { musicReady: boolean }) {
               </p>
               <p className="text-lg font-black">Đã tới nhà người nhận</p>
               <p className="text-sm text-white/80">
-                {prep.option === "walk" ? "Đứng trên vỉa hè, không đứng dưới lòng đường, rồi trao gói đồ tận tay." : "Dựng xe gọn sát lề, không để xe chắn lối đi, rồi trao gói đồ tận tay."}
+                {prep.option === "walk"
+                  ? "Đứng trên vỉa hè, không đứng dưới lòng đường, rồi trao gói đồ tận tay."
+                  : "Dựng xe gọn sát lề, không để xe chắn lối đi, rồi trao gói đồ tận tay."}
               </p>
               <button className="min-h-12 rounded-2xl bg-amber-300 px-5 font-black text-slate-950" onClick={() => run.current && finishMission(run.current, 0)}>
                 Trao gói đồ
