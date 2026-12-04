@@ -1,4 +1,4 @@
-import type { ComponentType, LazyExoticComponent } from "react";
+import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import type { LabSlotId } from "../acceptance";
 
 /**
@@ -24,4 +24,22 @@ export interface LabPrototype {
   credits?: readonly string[];
 }
 
-export const CODEX_PROTOTYPES: readonly LabPrototype[] = [];
+const RidePreview = lazy(() => import("./RidePreview"));
+
+const slots = [
+  ["fps", "Lái xe và nhận cuốc mô phỏng"],
+  ["hand-ik", "Neo tay theo tay lái"],
+  ["finger", "Chuyển động ngón tay"],
+  ["phone", "Điện thoại 3D"],
+  ["ride-hailing", "Ba cuốc mô phỏng"],
+] as const satisfies readonly (readonly [LabSlotId, string])[];
+
+export const CODEX_PROTOTYPES: readonly LabPrototype[] = slots.map(([slot, title]) => ({
+  slot,
+  title,
+  version: "0.0.2",
+  status: "NOP_THU",
+  Component: RidePreview,
+  evidence: ["GameStudio-V2/evidence/lab/fps-0.0.2/codex-0.0.2-three-jobs.webm"],
+  credits: ["VEH-MOTO-001 và nhân vật học sinh – GameStudio V2 Asset Registry"],
+}));
