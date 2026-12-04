@@ -107,3 +107,85 @@ describe("Mô hình V9 có đủ morph khuôn mặt", () => {
     expect(bodyMorph).toBe(0);
   });
 });
+
+describe("Biểu cảm chính + trạng thái gameplay (V9.2)", () => {
+  it("đủ 10 biểu cảm và 7 trạng thái, chỉ dùng blendshape có thật", async () => {
+    const { EXPRESSION_IDS, EXPRESSION_PRESETS, FACE_STATE_IDS, FACE_STATES } = await import("./faceStates");
+    expect(EXPRESSION_IDS).toEqual(["neutral", "smile", "happy", "focused", "worried", "surprised", "scared", "sad", "curious", "confident"]);
+    expect(FACE_STATE_IDS).toEqual(["idle", "walking", "riding", "watchingTraffic", "dangerDetected", "hardBrake", "missionCompleted"]);
+    const ok = new Set<string>(ARKIT_52);
+    for (const id of EXPRESSION_IDS) for (const k of Object.keys(EXPRESSION_PRESETS[id].values)) expect(ok.has(k), `${id}.${k}`).toBe(true);
+    for (const id of FACE_STATE_IDS) expect(EXPRESSION_IDS).toContain(FACE_STATES[id].sequence[0].expression);
+  });
+  it("biểu cảm chính trộn mượt và giữ lâu", () => {
+    const f = new FaceEngine({ seed: 2, autoBlink: false });
+    f.setExpression("happy");
+    let v = f.update(1 / 60).values;
+    expect(v.mouthSmileLeft).toBeLessThan(0.3);
+    for (let i = 0; i < 300; i++) v = f.update(1 / 60).values;
+    expect(v.mouthSmileLeft).toBeGreaterThan(0.7);
+    expect(v.cheekSquintLeft).toBeGreaterThan(0.5);
+  });
+  it("phát hiện nguy hiểm: mắt mở to, nhìn thẳng mối nguy, không chớp mắt", () => {
+    const f = new FaceEngine({ seed: 4 });
+    f.setState("dangerDetected", { hazard: { yaw: -0.6, pitch: 0 } });
+    let fr = f.update(1 / 60);
+    let maxBlink = 0;
+    for (let i = 0; i < 600; i++) {
+      fr = f.update(1 / 60);
+      maxBlink = Math.max(maxBlink, fr.values.eyeBlinkLeft);
+    }
+    expect(fr.values.eyeWideLeft).toBeGreaterThan(0.8);
+    expect(maxBlink).toBeLessThan(0.05);
+    expect(fr.eyes.yaw).toBeLessThan(-0.2); // mắt quay về phía phải nhân vật (mối nguy)
+    expect(fr.head.y).toBeLessThan(-0.1); // đầu quay theo một phần
+  });
+  it("quan sát giao thông: liếc trái → phải → trái", () => {
+    const f = new FaceEngine({ seed: 5, autoBlink: false });
+    f.setState("watchingTraffic");
+    const yaw: number[] = [];
+    for (let i = 0; i < 180; i++) {
+      const fr = f.update(1 / 60);
+      if (i % 45 === 40) yaw.push(fr.eyes.yaw + fr.head.y);
+    }
+    expect(yaw[0]).toBeGreaterThan(0.2);
+    expect(yaw[1]).toBeLessThan(-0.2);
+    expect(yaw[2]).toBeGreaterThan(0.2);
+  });
+  it("phanh gấp: giật mình (ngạc nhiên) rồi chuyển sang lo lắng", () => {
+    const f = new FaceEngine({ seed: 6, autoBlink: false });
+    f.setState("hardBrake");
+    let fr = f.update(1 / 60);
+    for (let i = 0; i < 30; i++) fr = f.update(1 / 60);
+    expect(fr.values.eyeWideLeft).toBeGreaterThan(0.5);
+    for (let i = 0; i < 120; i++) fr = f.update(1 / 60);
+    expect(fr.values.browInnerUp).toBeGreaterThan(0.5);
+    expect(fr.values.mouthFrownLeft).toBeGreaterThan(0.15);
+  });
+  it("hoàn thành nhiệm vụ: cười tươi + gật đầu", () => {
+    const f = new FaceEngine({ seed: 7, autoBlink: false, headMove: false });
+    f.setState("missionCompleted");
+    let maxNod = 0;
+    let fr = f.update(1 / 60);
+    for (let i = 0; i < 120; i++) {
+      fr = f.update(1 / 60);
+      maxNod = Math.max(maxNod, Math.abs(fr.head.x));
+    }
+    expect(fr.values.mouthSmileLeft).toBeGreaterThan(0.6);
+    expect(maxNod).toBeGreaterThan(0.05);
+  });
+});
+
+describe("Nhân vật V9.2 có xương mắt", () => {
+  it("bindFace tìm thấy 2 xương mắt (gaze controller)", async () => {
+    const buf = readFileSync(resolve(__dirname, "../../../../public/gs2/assets/v9/CHAR-STUDENT-MALE-V9-001.glb"));
+    const g = await new GLTFLoader().parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), "");
+    let sk: THREE.Skeleton | null = null;
+    g.scene.traverse((o) => {
+      if ((o as THREE.SkinnedMesh).isSkinnedMesh && !sk) sk = (o as THREE.SkinnedMesh).skeleton;
+    });
+    const b = bindFace(g.scene, sk!.getBoneByName("Head") ?? null, sk);
+    expect(b.eyes).toHaveLength(2);
+    expect(b.count).toBe(52);
+  });
+});

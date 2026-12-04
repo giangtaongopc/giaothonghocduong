@@ -62,6 +62,9 @@ PALETTE = {
     "skin": ("#EFC09C", 0.52),
     "lip": ("#D08A7E", 0.45),
     "nail": ("#F5D3C3", 0.3),
+    "skin_face": ("#FFFFFF", 0.5),
+    "eye": ("#FFFFFF", 0.12),
+    "eye_shine": ("#FFFFFF", 0.05),
     "teeth": ("#F6F3EA", 0.35),
     "tongue": ("#C8646A", 0.55),
     "shirt": ("#F5F6F4", 0.78),
@@ -74,12 +77,12 @@ PALETTE = {
     "shoe": ("#2A303D", 0.45),
     "sole": ("#EEEDE8", 0.7),
     "hair": ("#2A1E18", 0.58),
-    "brow": ("#33241C", 0.6),
+    "brow": ("#FFFFFF", 0.75),
     "eye_white": ("#F7F6F2", 0.25),
     "iris": ("#5B3A24", 0.2),
     "pupil": ("#120D0B", 0.15),
     "lash": ("#1E1612", 0.6),
-    "mouth": ("#4E1F22", 0.6),
+    "mouth": ("#3E1517", 0.7),
 }
 
 
@@ -89,6 +92,8 @@ def srgb_to_lin(x):
 
 
 MATS = {}
+VCOL_MATS = {"skin_face", "eye", "brow"}
+FACE_DATA = {}
 
 
 def mat(key):
@@ -104,6 +109,16 @@ def mat(key):
     b.inputs["Roughness"].default_value = rough
     if key == "eye_white":
         b.inputs["Coat Weight"].default_value = 0.6
+    if key in VCOL_MATS:
+        n = m.node_tree.nodes.new("ShaderNodeVertexColor")
+        n.layer_name = "Col"
+        m.node_tree.links.new(n.outputs["Color"], b.inputs["Base Color"])
+    if key == "eye":
+        b.inputs["Coat Weight"].default_value = 1.0
+        b.inputs["Coat Roughness"].default_value = 0.03
+    if key == "eye_shine":
+        b.inputs["Emission Color"].default_value = (1, 1, 1, 1)
+        b.inputs["Emission Strength"].default_value = 2.5
     if key == "shirt":
         b.inputs["Sheen Weight"].default_value = 0.1
     MATS[key] = m
@@ -271,6 +286,12 @@ def finish(part, rig, subsurf=1, smooth=True):
                 groups[bone] = ob.vertex_groups.new(name=bone)
             groups[bone].add([i], val / tot, "REPLACE")
     ob.vertex_groups.new(name="part:" + part.name).add(list(range(len(part.w))), 1.0, "REPLACE")
+    vcol = getattr(part, "vcol", None)
+    if vcol:
+        assert len(vcol) == len(me.vertices), f"{part.name}: vcol {len(vcol)} ≠ {len(me.vertices)} đỉnh"
+        ca = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+        for i, c in enumerate(vcol):
+            ca.data[i].color = (c[0], c[1], c[2], 1.0)
     if subsurf:
         md = ob.modifiers.new("sub", "SUBSURF")
         md.levels = subsurf
@@ -575,36 +596,13 @@ def build(rig):
         (1.824, 0.038, 0.040, 0.052, 0.008),
     ]
     HW = {"Head": 1}
-    head = Part("head", "skin")
-    st = [dict(c=Vector((0, yc, z)), a=rx * 1.06, b=rb, bn=rf, n=2.2, w=HW) for z, rx, rf, rb, yc in head_rows]
-    loft(head, st, X, seg=24, cap0=True, cap1=True, cap_len=0.55, cap_steps=3)
-    # hốc mắt, sống mũi, gò má (đẩy đỉnh mặt trước)
-    EYE_Z, EYE_X = 1.690, 0.0335
-    for v in head.bm.verts:
-        c = v.co
-        if c.y < -0.03:
-            for ex in (EYE_X, -EYE_X):
-                d = math.hypot(c.x - ex, (c.z - EYE_Z) * 1.15)
-                if d < 0.027:
-                    c.y += 0.0075 * (1 - (d / 0.027) ** 2) ** 2
-            d = math.hypot(c.x * 1.6, c.z - 1.66)  # gò má phồng nhẹ dưới mắt
-            if abs(c.x) > 0.03 and 1.62 < c.z < 1.68:
-                c.y -= 0.004 * smooth01(1 - abs(c.z - 1.65) / 0.03) * smooth01((abs(c.x) - 0.03) / 0.02)
-    tree = BVHTree.FromBMesh(head.bm)
+    # đầu + khuôn mặt V9.2: một lớp da liền điêu khắc, khe mắt / miệng thật, mắt có xương – xem head_v9.py
+    sys.path.insert(0, HERE)
+    import head_v9
 
-    def surf_y(x, z):
-        hit = tree.ray_cast(Vector((x, -0.4, z)), Vector((0, 1, 0)))
-        return hit[0].y if hit[0] is not None else -0.09
-
+    fd = head_v9.build_face(Part, loft, blob, head_rows)
+    tree = fd["skull_tree"]
     parts_head = []
-    # mũi: sống mũi + đầu mũi + cánh mũi nhỏ nằm sát mặt
-    nose = Part("nose", "skin")
-    blob(nose, Vector((0, surf_y(0, 1.676) + 0.0035, 1.673)), (0.0078, 0.0095, 0.020), HW, seg=12, rings=8)
-    tip_y = surf_y(0, 1.651) - 0.0075
-    blob(nose, Vector((0, tip_y, 1.6515)), (0.0102, 0.0095, 0.0088), HW, seg=12, rings=8)
-    for sx in (1, -1):
-        blob(nose, Vector((sx * 0.0088, tip_y + 0.0085, 1.6490)), (0.0046, 0.0046, 0.0042), HW, seg=10, rings=6)
-    parts_head.append(nose)
     # tai (đầu đã rộng × 1,06)
     ears = Part("ears", "skin")
     for sx in (1, -1):
@@ -612,59 +610,6 @@ def build(rig):
         blob(ears, Vector((sx * 0.0805, 0.010, 1.672)), (0.0095, 0.0165, 0.027), HW, rot=er, seg=12, rings=8)
         blob(ears, Vector((sx * 0.0852, 0.008, 1.674)), (0.004, 0.0105, 0.018), HW, rot=er, seg=10, rings=6)
     parts_head.append(ears)
-    # mắt: lòng trắng, mống mắt, đồng tử, ánh sáng, mí trên + đường mi liền, lông mày
-    whites, irises, pupils, lids, lashes, brows, shines = (Part(n, m) for n, m in (("eye_white", "eye_white"), ("iris", "iris"), ("pupil", "pupil"), ("eyelid", "skin"), ("lash", "lash"), ("brow", "brow"), ("shine", "eye_white")))
-    R_EYE = 0.0152
-    LID_H = 0.0088  # mép mí trên cao hơn tâm mắt: lộ gần trọn mống mắt → mắt mở, có thần (0,0046 cũ trông lờ đờ)
-    for sx in (1, -1):
-        ex = sx * EYE_X
-        fy = surf_y(ex, EYE_Z)
-        ec = Vector((ex, fy + R_EYE - 0.0040, EYE_Z))
-        blob(whites, ec, (R_EYE, R_EYE, R_EYE), HW, seg=20, rings=14)
-        front = ec + Vector((0, -R_EYE, 0))
-        blob(irises, front + Vector((0, 0.0017, -0.0006)), (0.0097, 0.0026, 0.0101), HW, seg=24, rings=10)
-        blob(pupils, front + Vector((0, 0.0005, -0.0006)), (0.0046, 0.0014, 0.0048), HW, seg=20, rings=8)
-        blob(shines, front + Vector((sx * -0.0030, -0.0009, 0.0030)), (0.0017, 0.0008, 0.0017), HW, seg=10, rings=6)
-        # mí trên: chỏm cầu phủ phần trên nhãn cầu; mép nghiêng nhẹ xuống phía đuôi mắt
-        lid_first = len(lids.w)
-        RL = R_EYE + 0.0028  # mí cách nhãn cầu 2,8 mm: mống mắt (lồi ~1,6 mm) không xuyên mí khi chớp
-        blob(lids, ec, (RL, RL, RL), HW, seg=20, rings=14)
-        lids.bm.verts.ensure_lookup_table()
-        edge_z = lambda x: ec.z + LID_H - (x - ex) * sx * 0.06  # noqa: E731
-        cut = [lids.bm.verts[i] for i in range(lid_first, len(lids.w)) if lids.bm.verts[i].co.z < edge_z(lids.bm.verts[i].co.x)]
-        bmesh.ops.delete(lids.bm, geom=cut, context="VERTS")
-        lids.w = [HW for _ in lids.bm.verts]  # mọi đỉnh mí đều gắn Head
-        # đường mi: ống liền theo mép mí, dày dần về đuôi mắt
-        arc = []
-        for k in range(11):
-            a = math.pi * (0.08 + 0.84 * k / 10)
-            x = math.cos(a) * sx
-            pz = edge_z(ex + x * RL)
-            rr = math.sqrt(max(RL ** 2 - (pz - ec.z) ** 2, 1e-8))
-            arc.append(dict(c=ec + Vector((x * rr, -math.sin(a) * rr, pz - ec.z)), a=0.0009 + 0.0006 * (1 - k / 10 if sx > 0 else k / 10), b=0.0008, w=HW))
-        loft(lashes, arc, Vector((0, 0, 1)), seg=6, cap_len=1.0, cap_steps=1)
-        # lông mày: cung nhẹ
-        by = surf_y(sx * 0.037, 1.722)
-        blob(brows, Vector((sx * 0.037, by + 0.0012, 1.722)), (0.0172, 0.0034, 0.0033), HW, rot=Euler((0, math.radians(sx * 6), 0)), seg=14, rings=6, bend=lambda q: q + Vector((0, 0, -0.003 * (q.x / 0.0172) ** 2)))
-    parts_head += [whites, irises, pupils, shines, lids, lashes, brows]
-    # miệng: đường cười nhẹ + môi dưới
-    mouth = Part("mouth", "mouth")
-    MZ = 1.617  # miệng cao hơn bản đầu 5 mm (nhân trung ngắn – mặt trẻ)
-    my = surf_y(0, MZ)
-    blob(mouth, Vector((0, my + 0.0012, MZ)), (0.0228, 0.0024, 0.0019), HW, seg=18, rings=6, bend=lambda q: q + Vector((0, 0, 0.0036 * (q.x / 0.0228) ** 2)))
-    lip = Part("lip", "lip")
-    blob(lip, Vector((0, surf_y(0, MZ - 0.0085) + 0.0018, MZ - 0.0085)), (0.0120, 0.0032, 0.0034), HW, seg=14, rings=6)
-    # răng trên + lưỡi: dựng đủ hình; face_rig_v9.py thu gọn chúng vào sau miệng ở tư thế nghỉ, chỉ hiện qua blendshape
-    teeth = Part("teeth", "teeth")
-    blob(teeth, Vector((0, my - 0.0006, MZ - 0.0002)), (0.0132, 0.0022, 0.0028), HW, seg=16, rings=6, bend=lambda q: q + Vector((0, 0.006 * (q.x / 0.0118) ** 2, 0)))
-    tongue = Part("tongue", "tongue")
-    blob(tongue, Vector((0, my + 0.002, MZ - 0.006)), (0.0095, 0.0080, 0.0028), HW, seg=14, rings=6)
-    # miệng, môi, răng bám đúng độ cong mặt da (dò tia) – khoé miệng không chìm vào má
-    y0 = {z: surf_y(0, z) for z in (MZ, MZ - 0.0085)}
-    for prt, z in ((mouth, MZ), (lip, MZ - 0.0085), (teeth, MZ)):
-        for v in prt.bm.verts:
-            v.co.y += surf_y(v.co.x, z) - y0[z]
-    parts_head += [mouth, lip, teeth, tongue]
     # tóc: vỏ ôm hộp sọ, dày dần lên đỉnh, mái trước vuốt lên; khoét vùng mặt + quanh tai
     hair = Part("hair", "hair")
     hrows = [(z, rx * 1.06, rf, rb, yc) for z, rx, rf, rb, yc in head_rows if z >= 1.62]
@@ -733,14 +678,15 @@ def build(rig):
     for ph in (2.25, 2.55, 2.85, 3.14, 3.43, 3.73, 4.03):
         strand(ph, ph + 0.03 * math.sin(ph * 5), 1.655, 0.022, lift0=0.012, th0=0.12)
     parts_head.append(strands)
-    # đầu to thêm 10 % quanh cằm (tỉ lệ ~6,8 đầu cho học sinh THPT)
+    # đầu to thêm 10 % quanh cằm (tỉ lệ ~6,8 đầu cho học sinh THPT) – phần mặt head_v9 đã tự phóng
     pivot = Vector((0, -0.01, 1.565))
-    for hp in [head] + parts_head:
+    for hp in parts_head:
         for v in hp.bm.verts:
             v.co = pivot + (v.co - pivot) * 1.10
-    parts.append(finish(head, rig))
+    for fp in fd["parts"]:
+        parts.append(finish(fp, rig, subsurf=0))
     for hp in parts_head:
-        lv = 0 if hp.name in ("iris", "pupil", "shine", "lash", "hair_strands", "teeth", "tongue") else 1
+        lv = 0 if hp.name == "hair_strands" else 1
         ob = finish(hp, rig, subsurf=lv)
         if hp.name == "hair":
             sol = ob.modifiers.new("dày", "SOLIDIFY")
@@ -749,6 +695,7 @@ def build(rig):
             with bpy.context.temp_override(object=ob, active_object=ob):
                 bpy.ops.object.modifier_apply(modifier=sol.name)
         parts.append(ob)
+    FACE_DATA.update(fd)
     return parts
 
 
@@ -760,6 +707,24 @@ def join(objs, name):
     ob.name = name
     ob.data.name = name
     return ob
+
+
+def add_eye_bones(rig, centers):
+    """Thêm xương eye_l / eye_r (con của Head) tại tâm nhãn cầu, hướng nhìn −Y – gaze controller xoay xương này."""
+    bpy.context.view_layer.objects.active = rig
+    with bpy.context.temp_override(active_object=rig, object=rig, selected_objects=[rig], selected_editable_objects=[rig]):
+        bpy.ops.object.mode_set(mode="EDIT")
+        eb = rig.data.edit_bones
+        for s, side in ((1, "l"), (-1, "r")):
+            c = centers[s]
+            b = eb.new(f"eye_{side}")
+            b.head = c
+            b.tail = c + Vector((0, -0.02, 0))
+            b.parent = eb["Head"]
+            b.use_deform = True
+        bpy.ops.object.mode_set(mode="OBJECT")
+    for side in ("l", "r"):
+        rig.pose.bones[f"eye_{side}"].rotation_mode = "QUATERNION"
 
 
 def bind(ob, rig):
@@ -882,7 +847,7 @@ def export(rig, objs, path):
         filepath=path, export_format="GLB", use_selection=True, export_apply=False, export_yup=True, export_skins=True,
         export_animations=True, export_animation_mode="NLA_TRACKS", export_def_bones=False, export_frame_range=False,
         export_force_sampling=True, export_optimize_animation_size=True, export_extras=True, export_materials="EXPORT",
-        export_morph=True, export_morph_normal=False, export_try_sparse_sk=True,
+        export_morph=True, export_morph_normal=False, export_try_sparse_sk=True, export_vertex_color="MATERIAL",
     )
 
 
@@ -980,7 +945,7 @@ def main():
     for pb in rig.pose.bones:
         pb.rotation_mode = "QUATERNION"
     parts = build(rig)
-    head_names = {"head", "nose", "ears", "eye_white", "iris", "pupil", "shine", "eyelid", "lash", "brow", "mouth", "lip", "teeth", "tongue", "hair", "hair_strands"}
+    head_names = {"head", "eye", "shine", "lash", "brow", "mouth", "teeth", "tongue", "ears", "hair", "hair_strands"}
     body_parts = [o for o in parts if o.name not in head_names]
     head_parts = [o for o in parts if o.name in head_names]
     body = join(body_parts, ASSET_ID + "_body")
@@ -988,7 +953,8 @@ def main():
     sys.path.insert(0, HERE)
     import face_rig_v9
 
-    face_keys = face_rig_v9.add_arkit_shape_keys(head)
+    face_keys = face_rig_v9.add_arkit_shape_keys(head, FACE_DATA["keys"])
+    add_eye_bones(rig, FACE_DATA["eyes"])
     for ob in (body, head):
         for vg in [g for g in ob.vertex_groups if g.name.startswith("part:")]:
             ob.vertex_groups.remove(vg)

@@ -14,6 +14,7 @@ import { HAND_POSES, blendPoses, brakePose, throttleWristAngle, type HandPose } 
 import { handWorldRotation, palmError, rotateBoneAboutWorldAxis, solveArmIK, solveLegIK } from "../v9/handRig";
 import { V9Character, type V9CharacterApi } from "../v9/V9Character";
 import { CameraNear } from "../v9/CameraNear";
+import { FaceEngine } from "../v9/face/faceEngine";
 import { StatsProbe, type LabStats } from "./V9Lab";
 
 type View = "fps" | "tps" | "grip";
@@ -138,6 +139,17 @@ function Rider({
   const gripLocal = useMemo(() => ({ l: new THREE.Vector3(), r: new THREE.Vector3() }), []);
   const [pose, setPose] = useState<{ l: HandPose; r: HandPose }>({ l: HAND_POSES.H06.pose, r: HAND_POSES.H05.pose });
   const poseKey = useRef("");
+  // khuôn mặt theo trạng thái gameplay: chạy → tập trung + liếc gương; phanh gấp → giật mình rồi lo lắng; dừng → quan sát trái–phải
+  const face = useMemo(() => new FaceEngine({ seed: 9 }), []);
+  const hardUntil = useRef(0);
+  useFrame((st) => {
+    const c = ctl.current;
+    const now = st.clock.elapsedTime;
+    if (c.brakeL > 0.6 && c.brakeR > 0.6 && c.speed > 3) hardUntil.current = now + 1.8;
+    if (now < hardUntil.current) face.setState("hardBrake");
+    else if (c.speed > 0.5) face.setState("riding");
+    else face.setState("watchingTraffic");
+  });
 
   // tư thế ngón theo điều khiển (đổi state chỉ khi khoá tư thế đổi – tránh render lại mỗi khung)
   useFrame(() => {
@@ -265,7 +277,7 @@ function Rider({
       </Suspense>
       <group scale={1 / MOTO_SCALE}>
         <Suspense fallback={null}>
-          <V9Character clip="SitIdle" speed={0.6} handPose={pose} hideHead={view === "fps"} apiRef={api} afterAnimate={afterAnimate} />
+          <V9Character clip="SitIdle" speed={0.6} handPose={pose} hideHead={view === "fps"} apiRef={api} afterAnimate={afterAnimate} face={face} />
         </Suspense>
       </group>
     </group>

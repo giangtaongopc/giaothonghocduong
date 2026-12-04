@@ -9,6 +9,7 @@ import * as THREE from "three";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { ARKIT_52, EXPRESSIONS, MOODS, MOOD_LABEL, VISEMES, VISEME_MIX, type ArkitShape, type Mood, type Viseme } from "../v9/face/arkit";
 import { FaceEngine } from "../v9/face/faceEngine";
+import { EXPRESSION_IDS, EXPRESSION_PRESETS, FACE_STATES, FACE_STATE_IDS, type ExpressionId, type FaceStateId } from "../v9/face/faceStates";
 import { V9Character, type V9CharacterApi } from "../v9/V9Character";
 import { CameraNear } from "../v9/CameraNear";
 
@@ -64,6 +65,8 @@ export default function V9FaceLab() {
   const api = useRef<V9CharacterApi | null>(null);
   const target = useRef<THREE.Vector3 | null>(null);
   const [mood, setMood] = useState<Mood>("neutral");
+  const [expr, setExpr] = useState<ExpressionId | null>("neutral");
+  const [state, setState] = useState<FaceStateId | null>(null);
   const [follow, setFollow] = useState<"camera" | "mouse" | "none">("camera");
   const [blink, setBlink] = useState(true);
   const [idleEyes, setIdleEyes] = useState(true);
@@ -170,7 +173,46 @@ export default function V9FaceLab() {
       </div>
       <div className="space-y-3 text-sm text-slate-700">
         <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-          <h2 className="mb-2 font-bold text-slate-900">Tâm trạng</h2>
+          <h2 className="mb-2 font-bold text-slate-900">Biểu cảm (10)</h2>
+          <div className="flex flex-wrap gap-1.5">
+            {EXPRESSION_IDS.map((id) => (
+              <Btn
+                key={id}
+                on={expr === id && !state}
+                onClick={() => {
+                  setState(null);
+                  setExpr(id);
+                  engine.setExpression(id);
+                }}
+                data={`ex-${id}`}
+              >
+                {EXPRESSION_PRESETS[id].label}
+              </Btn>
+            ))}
+          </div>
+          <h2 className="mb-2 mt-3 font-bold text-slate-900">Theo trạng thái gameplay (7)</h2>
+          <div className="flex flex-wrap gap-1.5">
+            {FACE_STATE_IDS.map((id) => (
+              <Btn
+                key={id}
+                on={state === id}
+                onClick={() => {
+                  setState(id);
+                  setExpr(null);
+                  engine.setState(id, id === "dangerDetected" ? { hazard: { yaw: -0.65, pitch: -0.05 } } : {});
+                }}
+                data={`st-${id}`}
+              >
+                {FACE_STATES[id].label}
+              </Btn>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-slate-500">
+            Mỗi trạng thái gồm biểu cảm + kiểu nhìn + tần suất chớp mắt (nguy hiểm: nhìn thẳng mối nguy bên phải, không chớp).
+          </p>
+        </section>
+        <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+          <h2 className="mb-2 font-bold text-slate-900">Tâm trạng (TalkingHead)</h2>
           <div className="flex flex-wrap gap-1.5">
             {MOODS.map((m) => (
               <Btn key={m} on={m === mood} onClick={() => setMood(m)} data={`mood-${m}`}>

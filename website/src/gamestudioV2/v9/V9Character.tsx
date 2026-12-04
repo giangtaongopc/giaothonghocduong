@@ -110,7 +110,7 @@ export function V9Character({
       mixer,
       clips: gltf.animations.map((a) => a.name),
       tris: Math.round(tris),
-      face: bindFace(root, sk.getBoneByName("Head") ?? null),
+      face: bindFace(root, sk.getBoneByName("Head") ?? null, sk),
       lastFace: null,
     };
   }, [gltf, asset.id, castShadow]);

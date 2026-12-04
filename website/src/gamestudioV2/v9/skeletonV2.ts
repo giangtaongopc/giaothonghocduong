@@ -50,7 +50,7 @@ export function allFingerBones(side: Side): string[] {
   return FINGERS.flatMap((f) => fingerBones(f, side));
 }
 
-/** Toàn bộ 65 tên xương theo thứ tự cha → con. */
+/** Toàn bộ 67 tên xương (65 của UAL + 2 xương mắt V9.2). */
 export const SKELETON_V2_BONES: readonly string[] = [
   ...BODY_BONES.slice(0, 11),
   ...FINGERS.flatMap((f) => [...fingerBones(f, "l"), fingerTipBone(f, "l")]),
@@ -59,6 +59,9 @@ export const SKELETON_V2_BONES: readonly string[] = [
   ...BODY_BONES.slice(15),
   "ball_leaf_l",
   "ball_leaf_r",
+  // V9.2: xương mắt (con của Head) cho gaze controller
+  "eye_l",
+  "eye_r",
 ];
 
 /**

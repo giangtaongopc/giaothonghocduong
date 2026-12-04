@@ -33,11 +33,11 @@ function resetPose() {
 }
 
 describe("CHAR-STUDENT-MALE-V9-001 trên Human Skeleton V2", () => {
-  it("có đủ 65 xương, 15 xương ngón mỗi tay và các clip giao thông", () => {
+  it("có đủ 67 xương (65 + 2 xương mắt), 15 xương ngón mỗi tay và các clip giao thông", () => {
     const names = skeleton.bones.map((b) => b.name);
-    expect(names.length).toBe(65);
+    expect(names.length).toBe(67);
     for (const n of SKELETON_V2_BONES) expect(names).toContain(n);
-    expect(new Set(SKELETON_V2_BONES).size).toBe(65);
+    expect(new Set(SKELETON_V2_BONES).size).toBe(67);
     const clipNames = clips.map((c) => c.name);
     for (const c of ["Idle", "Walk", "BikeSit", "BikePedal", "BikeFootDown", "DriveCar", "LookBehind"]) expect(clipNames).toContain(c);
   });

@@ -1,5 +1,6 @@
 import { ARKIT_52, EXPRESSIONS, MOOD_BASELINE, VISEME_MIX, type ArkitShape, type FaceValues, type Mood, type Viseme } from "./arkit";
 import { textToVisemes, type VisemeTrack } from "./lipsyncVi";
+import { EXPRESSION_PRESETS, FACE_STATES, type ExpressionId, type FaceStateId, type GazeMode } from "./faceStates";
 
 /**
  * Shared Facial Animation Engine (GameStudio V9.1) – TypeScript thuần, không Three.js, không tự chạy vòng lặp:
@@ -32,6 +33,8 @@ export interface FaceFrame {
   values: Record<ArkitShape, number>;
   /** Góc đầu cộng thêm (rad) quanh trục ngang (x, + = cúi), dọc (y, + = quay trái), trước-sau (z, nghiêng). */
   head: { x: number; y: number; z: number };
+  /** Góc nhãn cầu thật (rad) cho gaze controller xoay xương eye_l / eye_r: yaw + = trái nhân vật, pitch + = lên. */
+  eyes: Gaze;
   viseme: Viseme;
   speaking: boolean;
 }
@@ -44,7 +47,7 @@ export interface FaceOptions {
   /** Nhìn vào `gaze` (thường là camera / người đối diện) khi có. */
   eyeContact?: boolean;
   headMove?: boolean;
-  /** Góc mắt tối đa (rad) ứng với blendshape eyeLook* = 1 (khớp face_rig_v9.py: ngang 0,3, dọc 0,26). */
+  /** Góc mắt tối đa (rad) – xương mắt xoay thật; blendshape eyeLook* = góc / max (chỉ kéo mí theo hướng nhìn). */
   eyeYawMax?: number;
   eyePitchMax?: number;
 }
@@ -71,12 +74,21 @@ export class FaceEngine {
   private nextHead = 0;
   // biểu cảm nhanh
   private expr: { values: FaceValues; start: number; hold: number; head?: "yes" | "no"; wink?: boolean } | null = null;
+  // biểu cảm chính + trạng thái gameplay
+  private exprId: ExpressionId = "neutral";
+  private exprWeight = 1;
+  private exprNow: Record<string, number> = {};
+  private exprHead = { x: 0, y: 0, z: 0 };
+  private stateId: FaceStateId | null = null;
+  private stateStart = 0;
+  private hazard: Gaze = { yaw: 0, pitch: 0 };
+  private glance = { until: 0, next: 3, gaze: { yaw: 0, pitch: 0 } as Gaze };
   // lời nói
   private track: VisemeTrack | null = null;
   private trackStart = 0;
 
   constructor(opt: FaceOptions = {}) {
-    this.opt = { seed: 1, autoBlink: true, idleEyes: true, eyeContact: true, headMove: true, eyeYawMax: 0.3, eyePitchMax: 0.26, ...opt };
+    this.opt = { seed: 1, autoBlink: true, idleEyes: true, eyeContact: true, headMove: true, eyeYawMax: 0.42, eyePitchMax: 0.3, ...opt };
     this.rnd = mulberry32(this.opt.seed);
     this.setMood("neutral", true);
   }
@@ -100,6 +112,73 @@ export class FaceEngine {
   }
   clearManual() {
     this.manual = {};
+  }
+
+  /** Biểu cảm chính giữ lâu (Neutral, Smile, Happy, Focused, Worried, Surprised, Scared, Sad, Curious, Confident) – trộn mượt. */
+  setExpression(id: ExpressionId, weight = 1) {
+    this.stateId = null;
+    this.exprId = id;
+    this.exprWeight = weight;
+  }
+  get currentExpression() {
+    return this.exprId;
+  }
+
+  /** Gắn khuôn mặt theo trạng thái gameplay (biểu cảm + kiểu nhìn + tần suất chớp mắt). `hazard`: hướng mối nguy. */
+  setState(id: FaceStateId, opts: { hazard?: Gaze } = {}) {
+    if (id !== this.stateId) {
+      this.stateId = id;
+      this.stateStart = this.t;
+      const g = FACE_STATES[id].gesture;
+      if (g) this.expression(g);
+      if (FACE_STATES[id].blink === 0) this.blinkPlan = [];
+    }
+    if (opts.hazard) this.hazard = opts.hazard;
+  }
+  get currentState() {
+    return this.stateId;
+  }
+
+  private stateExpression(): { id: ExpressionId; weight: number } {
+    if (!this.stateId) return { id: this.exprId, weight: this.exprWeight };
+    const seq = FACE_STATES[this.stateId].sequence;
+    let t = this.t - this.stateStart;
+    for (const step of seq) {
+      if (step.dur === undefined || t < step.dur) return { id: step.expression, weight: step.weight };
+      t -= step.dur;
+    }
+    const last = seq[seq.length - 1];
+    return { id: last.expression, weight: last.weight };
+  }
+
+  /** Hướng nhìn theo kiểu nhìn của trạng thái (null = dùng mặc định / giao tiếp mắt). */
+  private modeGaze(mode: GazeMode): Gaze | null {
+    const t = this.t - this.stateStart;
+    if (mode === "forward") return { yaw: this.idleGaze.yaw * 0.15, pitch: -0.06 };
+    if (mode === "hazard") return this.hazard;
+    if (mode === "scan") {
+      // quan sát trái – phải – trái rồi nhìn thẳng (quy tắc qua đường), lặp mỗi 3,6 s
+      const k = Math.floor((t % 3.6) / 0.75);
+      return (
+        [
+          { yaw: 0.75, pitch: 0 },
+          { yaw: -0.75, pitch: 0 },
+          { yaw: 0.75, pitch: 0 },
+          { yaw: 0, pitch: -0.04 },
+          { yaw: 0, pitch: -0.04 },
+        ][k] ?? { yaw: 0, pitch: 0 }
+      );
+    }
+    if (mode === "mirror") {
+      // nhìn đường phía trước, thỉnh thoảng liếc gương chiếu hậu trái / phải 0,6 s
+      if (this.t >= this.glance.next) {
+        this.glance.until = this.t + 0.6;
+        this.glance.next = this.t + this.range(3, 6);
+        this.glance.gaze = { yaw: this.rnd() < 0.55 ? 0.62 : -0.62, pitch: -0.22 };
+      }
+      return this.t < this.glance.until ? this.glance.gaze : { yaw: 0, pitch: -0.08 };
+    }
+    return null;
   }
 
   expression(id: keyof typeof EXPRESSIONS) {
@@ -139,7 +218,8 @@ export class FaceEngine {
     }
     // khoảng cách lệch về phía ngắn (TalkingHead: [1000, 8000, 1, 2])
     const r = this.rnd() * this.rnd();
-    this.nextBlink = this.t + 1 + 7 * r + 0.5;
+    const rate = this.stateId ? FACE_STATES[this.stateId].blink : 1;
+    this.nextBlink = this.t + (1 + 7 * r + 0.5) / Math.max(0.05, rate);
   }
 
   private blinkValue(): number {
@@ -206,6 +286,19 @@ export class FaceEngine {
       }
     }
 
+    // biểu cảm chính / theo trạng thái: trộn mượt (~0,15 s)
+    const se = this.stateExpression();
+    const preset = EXPRESSION_PRESETS[se.id];
+    const tv = preset.values as Record<string, number>;
+    for (const k of new Set([...Object.keys(this.exprNow), ...Object.keys(tv)])) this.exprNow[k] = damp(this.exprNow[k] ?? 0, (tv[k] ?? 0) * se.weight, 7, dt);
+    for (const [n, val] of Object.entries(this.exprNow)) v[n as ArkitShape] = Math.max(v[n as ArkitShape], val);
+    this.exprHead.x = damp(this.exprHead.x, (preset.head?.x ?? 0) * se.weight, 5, dt);
+    this.exprHead.y = damp(this.exprHead.y, (preset.head?.y ?? 0) * se.weight, 5, dt);
+    this.exprHead.z = damp(this.exprHead.z, (preset.head?.z ?? 0) * se.weight, 5, dt);
+    headExtra.x += this.exprHead.x;
+    headExtra.y += this.exprHead.y;
+    headExtra.z += this.exprHead.z;
+
     // khẩu hình
     const { w, cur } = this.visemeWeights();
     for (const [vis, wt] of Object.entries(w) as [Viseme, number][]) {
@@ -213,7 +306,8 @@ export class FaceEngine {
     }
 
     // chớp mắt
-    if (this.opt.autoBlink && this.mood !== "sleep") {
+    const blinkRate = this.stateId ? FACE_STATES[this.stateId].blink : 1;
+    if (this.opt.autoBlink && this.mood !== "sleep" && blinkRate > 0) {
       if (this.t >= this.nextBlink) this.planBlink();
       const b = this.blinkValue();
       v.eyeBlinkLeft = Math.max(v.eyeBlinkLeft, b);
@@ -226,7 +320,9 @@ export class FaceEngine {
       this.idleGaze = { yaw: this.range(-0.6, 0.6) * this.opt.eyeYawMax, pitch: this.range(-0.2, 0.6) * this.opt.eyePitchMax * 0.6 };
     }
     let want: Gaze = this.opt.idleEyes ? this.idleGaze : { yaw: 0, pitch: 0 };
-    if (gaze && this.opt.eyeContact) want = gaze;
+    const mg = this.stateId ? this.modeGaze(FACE_STATES[this.stateId].gaze) : null;
+    if (mg) want = mg;
+    else if (gaze && this.opt.eyeContact) want = gaze;
     // đầu gánh một phần hướng nhìn (≤ 0,5 rad), mắt gánh phần còn lại
     const headYaw = this.opt.headMove ? Math.max(-0.5, Math.min(0.5, want.yaw * 0.45)) : 0;
     const headPitch = this.opt.headMove ? Math.max(-0.3, Math.min(0.3, want.pitch * 0.4)) : 0;
@@ -260,6 +356,7 @@ export class FaceEngine {
     return {
       values: v,
       head: { x: this.headNow.x + headExtra.x, y: this.headNow.y + headExtra.y, z: this.headNow.z + headExtra.z },
+      eyes: { yaw: this.eyeNow.yaw, pitch: this.eyeNow.pitch },
       viseme: cur,
       speaking,
     };
