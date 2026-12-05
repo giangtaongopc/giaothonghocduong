@@ -87,7 +87,10 @@ const Chip = ({ on, onClick, children, data }: { on?: boolean; onClick: () => vo
 );
 
 export default function V9VrmLab() {
-  const [url, setUrl] = useState<string | ArrayBuffer>(MODELS[0].url);
+  // ?nv=nu mở thẳng nữ sinh, ?nv=pixiv mẫu thử (link gửi Codex / chủ dự án)
+  const [url, setUrl] = useState<string | ArrayBuffer>(
+    () => (MODELS.find((m) => m.id === new URLSearchParams(window.location.search).get("nv")) ?? MODELS[0]).url,
+  );
   const [loadId, setLoadId] = useState(0);
   const [fileName, setFileName] = useState<string | null>(null);
   const [action, setAction] = useState<Action>("idle");

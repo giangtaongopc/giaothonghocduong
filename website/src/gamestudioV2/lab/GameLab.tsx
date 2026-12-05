@@ -27,10 +27,12 @@ import { CODEX_PROTOTYPES } from "./codex";
 import { CharacterScene, VEHICLE_ANCHORS, VehicleScene, type VehicleControls } from "./LabScenes";
 
 const V9Lab = lazy(() => import("./V9Lab"));
+const V9VrmLab = lazy(() => import("./V9VrmLab"));
 const VehicleModelsLab = lazy(() => import("./VehicleModelsLab"));
 
 const TABS = [
   { id: "tong-quan", label: "Tổng quan" },
+  { id: "nhan-vat-vrm", label: "Nhân vật VRM (nam + nữ sinh) ★" },
   { id: "v9", label: "V9.0 mới ★" },
   { id: "nhan-vat", label: "Nhân vật" },
   { id: "xe", label: "Xe" },
@@ -509,6 +511,11 @@ export default function GameLab() {
         {tab === "v9" && (
           <Suspense fallback={<p>Đang tải V9.0…</p>}>
             <V9Lab />
+          </Suspense>
+        )}
+        {tab === "nhan-vat-vrm" && (
+          <Suspense fallback={<p>Đang tải nhân vật VRM…</p>}>
+            <V9VrmLab />
           </Suspense>
         )}
         {tab === "nhan-vat" && <CharacterTab />}

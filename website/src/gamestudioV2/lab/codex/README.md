@@ -4,7 +4,8 @@ Trang: `https://giaothonghocduong.com/game-3d-lab` (dev: `http://localhost:5173/
 
 ## Việc mới (05/12/2026)
 
-Đưa mô hình xe tải về từ Sketchfab lên tab "Mô hình xe tải về": đọc `VEHICLE-TASKS.md`.
+- Đưa mô hình xe tải về từ Sketchfab lên tab "Mô hình xe tải về": đọc `VEHICLE-TASKS.md`.
+- Sửa nhân vật VRM nam sinh + nữ sinh (tab "Nhân vật VRM", `?muc=nhan-vat-vrm`): đọc `CHARACTER-VRM-TASKS.md`.
 
 ## Việc của Codex (5 ô)
 
