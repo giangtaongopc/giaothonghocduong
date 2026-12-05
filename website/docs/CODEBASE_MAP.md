@@ -98,6 +98,8 @@ Số SQL là mốc định hướng, không phải toàn bộ phụ thuộc. Tra
 
 Trang phòng thử riêng `/game-3d-lab?muc=nhan-vat-vrm` dùng `lab/V9VrmLab.tsx` và danh sách `lab/vrmRoster.ts` (nhóm tuổi, vai, màu theo vai, tham số `nv`). `art-src/characters/build_vrm_roster.py` sinh các bản theo nhóm tuổi từ VRM THPT CC0 vào `public/gs2/assets/vrm/`.
 
+Tủ đồ VRM trong tab này dùng `v9/vrm/vrmWardrobe.ts` (catalog, mốc bind theo avatar, quy tắc mũ/tóc), `v9/vrm/VrmWardrobeLayer.tsx` (gắn món, Spring Bone, khôi phục và giải phóng tài nguyên), `art-src/characters/build_vrm_wardrobe.py` → `public/gs2/assets/wardrobe-v1/` (nguồn trong `SOURCE.md`), test `v9/vrm/vrmWardrobe.test.ts`.
+
 ## Bản đồ riêng cho 3D và vùng mù
 
 | Cần thay đổi | Nơi đọc / sửa trước | Phần phải đối chiếu |

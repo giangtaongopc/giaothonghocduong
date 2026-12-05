@@ -20,6 +20,7 @@ import { solveLegIK } from "../v9/handRig";
 import { VrmCharacter, type VrmStats } from "../v9/vrm/VrmCharacter";
 import { PART_GROUPS, PART_LABEL, PRESETS, type Customization } from "../v9/vrm/vrmCustomize";
 import { VERDICT_LABEL } from "../v9/vrm/vrmLicense";
+import { ORIGINAL_WARDROBE, WARDROBE_HAIR, wardrobeProfile, type WardrobeChoice } from "../v9/vrm/vrmWardrobe";
 import { StatsProbe, presentHands, type LabStats } from "./V9Lab";
 import { findVrmLabModel, VRM_LAB_GROUPS, VRM_LAB_MODELS, VRM_SAMPLE_URL } from "./vrmRoster";
 
@@ -90,6 +91,13 @@ export default function V9VrmLab() {
   const [action, setAction] = useState<Action>("idle");
   const [expr, setExpr] = useState<ExpressionId>("smile");
   const [custom, setCustom] = useState<Customization>(() => model.palette);
+  const [wardrobe, setWardrobe] = useState<WardrobeChoice>(ORIGINAL_WARDROBE);
+  const [wardrobeStatus, setWardrobeStatus] = useState<"loading" | "ready" | "error">("ready");
+  const profile = wardrobeProfile(url);
+  const appearance = useMemo(
+    () => wardrobe.uniform && profile?.uniform ? { ...custom, top: "#FFFFFF", bottom: "#697B9E" } : custom,
+    [custom, wardrobe.uniform, profile],
+  );
   const [maxTex, setMaxTex] = useState(1024);
   const [pinErr, setPinErr] = useState<{ l: number; r: number; fl: number; fr: number } | null>(null);
   const [faceView, setFaceView] = useState(false);
@@ -123,6 +131,7 @@ export default function V9VrmLab() {
     f.arrayBuffer().then((b) => {
       setLocalFile(b);
       setCustom({});
+      setWardrobe(ORIGINAL_WARDROBE);
       setLoadId((n) => n + 1);
     });
   };
@@ -136,6 +145,8 @@ export default function V9VrmLab() {
     setLocalFile(null);
     setFileName(null);
     setCustom(next.palette);
+    setWardrobe(ORIGINAL_WARDROBE);
+    setWardrobeStatus("ready");
     setPinErr(null);
     if (next.child && (action === "footdown" || action === "drive")) setAction("idle");
   };
@@ -176,7 +187,9 @@ export default function V9VrmLab() {
               onError={setErr}
               pin={child ? undefined : action === "footdown" ? { hands: true, feet: true } : action === "phone" || action === "drive" ? { hands: true } : undefined}
               onPinError={setPinErr}
-              customization={custom}
+              customization={appearance}
+              wardrobe={profile ? wardrobe : undefined}
+              onWardrobeStatus={setWardrobeStatus}
               maxTexture={maxTex}
             />
           </Suspense>
@@ -250,6 +263,52 @@ export default function V9VrmLab() {
             <input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} /> So sánh với V8.8 và V9.2
           </label>
         </Panel>
+        {profile && (
+          <Panel title="Tủ đồ nhân vật Việt Nam">
+            <label className="flex items-center justify-between gap-3">
+              Kiểu tóc
+              <select
+                className="rounded-lg border border-slate-300 p-1.5"
+                data-vrm="wardrobe-hair"
+                value={wardrobe.hair}
+                onChange={(event) => {
+                  const hair = WARDROBE_HAIR.find((option) => option.id === event.target.value);
+                  if (hair) setWardrobe((previous) => ({ ...previous, hair: hair.id, helmet: false }));
+                }}
+              >
+                {WARDROBE_HAIR.map((hair) => <option key={hair.id} value={hair.id}>{hair.label}</option>)}
+              </select>
+            </label>
+            <label className="flex items-center justify-between gap-3">
+              Màu tóc
+              <input type="color" value={custom.hair ?? "#ffffff"} onChange={(e) => setCustom((previous) => ({ ...previous, hair: e.target.value }))} />
+            </label>
+            {profile.uniform && (
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={wardrobe.uniform} onChange={(e) => setWardrobe((previous) => ({ ...previous, uniform: e.target.checked }))} />
+                Phối đồng phục trắng – xanh than
+              </label>
+            )}
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={wardrobe.trousers} onChange={(e) => setWardrobe((previous) => ({ ...previous, trousers: e.target.checked }))} />
+              Quần tây xanh đen
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={wardrobe.scarf} onChange={(e) => setWardrobe((previous) => ({ ...previous, scarf: e.target.checked }))} />
+              Khăn quàng đỏ
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={wardrobe.helmet} onChange={(e) => setWardrobe((previous) => ({ ...previous, helmet: e.target.checked }))} />
+              Mũ bảo hiểm
+            </label>
+            <p role="status" className="text-xs text-slate-600" data-vrm="wardrobe-status" data-status={wardrobeStatus}>
+              {wardrobeStatus === "loading" ? "Đang tải món đã chọn…" : wardrobeStatus === "error" ? "Không tải được món mới. Đang giữ món trước." : "Có thể thử đổi món khi nhân vật đang cử động."}
+            </p>
+            <button type="button" className="text-xs underline" onClick={() => { setWardrobe(ORIGINAL_WARDROBE); setCustom(model.palette); }}>
+              Về ngoại hình gốc
+            </button>
+          </Panel>
+        )}
         <Panel title="Hành động (chạy trên hệ thống V9: clip, ngón tay, IK)">
           <div className="flex flex-wrap gap-1.5">
             {(Object.keys(ACTIONS) as Action[]).filter((k) => !child || (k !== "footdown" && k !== "drive")).map((k) => (

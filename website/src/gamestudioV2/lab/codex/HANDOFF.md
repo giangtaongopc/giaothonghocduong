@@ -1,5 +1,13 @@
 # Phòng thử góc nhìn người lái
 
+## 05/12/2026 — Tủ đồ nhân vật Việt Nam
+
+- Bản thử tại `/game-3d-lab?muc=nhan-vat-vrm&nv=pixiv`. Ba hồ sơ khớp lưới gồm mẫu thử pixiv (VRM 1.0) và nam/nữ THPT (VRM 0.x). Mẫu VRM và các clip gốc vẫn dùng chung hệ thống Three-VRM của dự án.
+- Thử tóc rẽ 7/3, bob, đuôi ngựa, màu tóc, mũ bảo hiểm, khăn quàng đỏ và quần tây xanh đen. Áo trắng trong lựa chọn đồng phục lấy từ áo hiện có của nam/nữ THPT. Mũ ưu tiên hơn tóc; bỏ mũ sẽ khôi phục kiểu tóc đã chọn. Có thể trả về ngoại hình gốc trong lab.
+- Script Blender ở `website/art-src/characters/build_vrm_wardrobe.py`; nguồn, phiên bản và giấy phép từng món ở `website/public/gs2/assets/wardrobe-v1/SOURCE.md`. Lưới quần bám xương hông và chân; đuôi ngựa thêm một khớp Spring Bone. Áo dài, áo bà ba, balo và các bộ riêng theo vai nằm ngoài bản thử này.
+- Playwright Chrome đã đổi tóc, đội mũ, mặc khăn/quần, thử đi bộ và lái xe rồi trả về ngoại hình gốc trên cả ba mẫu. Kiểm tra đổi tóc liên tiếp và chỉnh màu ở viewport 844×390. Ảnh chọn lọc ở `GameStudio-V2/evidence/lab/vrm-wardrobe/`. Chưa đo hiệu năng trên điện thoại thật hoặc rà mọi tổ hợp động tác.
+- Vitest GameStudio V2 đạt 207 test trong 40 tệp với `--pool=vmThreads --maxWorkers=2 --testTimeout=60000`.
+
 ## 05/12/2026 — Thư viện nhân vật VRM
 
 - Tab `/game-3d-lab?muc=nhan-vat-vrm` có 18 lựa chọn dự án và một mẫu kỹ thuật pixiv. Các nhóm gồm tiểu học, THCS, THPT, sinh viên, gia đình, nhà trường và đường phố. Có thể mở trực tiếp bằng `&nv=be-gai`, `&nv=nu-thcs`, `&nv=ba` hoặc mã vai trong `lab/vrmRoster.ts`.

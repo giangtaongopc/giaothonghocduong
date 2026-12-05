@@ -14,6 +14,8 @@ import { V9Character, type V9CharacterApi } from "../V9Character";
 import { applyDeltas, arkitToVrmExpressions, pinLimb, sourceDeltas, transferHips, VRM_TO_V9, type PoseSource, type PoseTarget } from "./vrmAdapter";
 import { applyCustomization, downscaleTextures, type Customization } from "./vrmCustomize";
 import { evaluateVrmLicense, type LicenseReport } from "./vrmLicense";
+import { captureWardrobeBindPose, VrmWardrobeLayer } from "./VrmWardrobeLayer";
+import { wardrobeProfile, type WardrobeChoice } from "./vrmWardrobe";
 
 export interface VrmStats {
   name: string;
@@ -57,6 +59,8 @@ export function VrmCharacter({
   onPinError,
   firstPerson = false,
   customization,
+  wardrobe,
+  onWardrobeStatus,
   maxTexture = 0,
   driverRef,
   rotationY = 0,
@@ -79,6 +83,8 @@ export function VrmCharacter({
   /** Bật hệ First Person của VRM (ẩn đầu với camera góc nhìn thứ nhất qua layer). */
   firstPerson?: boolean;
   customization?: Customization;
+  wardrobe?: WardrobeChoice;
+  onWardrobeStatus?: (status: "loading" | "ready" | "error") => void;
   /** Cạnh texture tối đa (px) – 0 = giữ nguyên. */
   maxTexture?: number;
   driverRef?: MutableRefObject<V9CharacterApi | null>;
@@ -109,6 +115,7 @@ export function VrmCharacter({
         VRMUtils.rotateVRM0(v);
         v.scene.userData.gs2BaseQuat = v.scene.quaternion.clone(); // VRM 0.x đã quay 180°
         v.firstPerson?.setup();
+        if (wardrobeProfile(url)) captureWardrobeBindPose(v);
         const tex = maxTexture > 0 ? downscaleTextures(v.scene, maxTexture) : null;
         v.scene.traverse((o) => {
           o.frustumCulled = false;
@@ -248,6 +255,7 @@ export function VrmCharacter({
     vrm.update(dt);
   };
 
+  const profile = wardrobeProfile(url);
   return (
     <group position={position} rotation-y={rotationY}>
       <V9Character
@@ -263,6 +271,9 @@ export function VrmCharacter({
         castShadow={false}
       />
       {vrm && <primitive object={vrm.scene} />}
+      {vrm && profile && wardrobe && (
+        <VrmWardrobeLayer vrm={vrm} profile={profile} choice={wardrobe} hairColor={customization?.hair} onStatus={onWardrobeStatus} />
+      )}
     </group>
   );
 }
