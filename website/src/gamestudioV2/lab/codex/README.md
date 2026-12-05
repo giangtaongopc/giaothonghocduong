@@ -2,6 +2,10 @@
 
 Trang: `https://giaothonghocduong.com/game-3d-lab` (dev: `http://localhost:5173/game-3d-lab`). Mở tab **Bản mẫu Codex** để xem bản mẫu, tab **Nghiệm thu** để xem tiêu chí chấm.
 
+## Việc mới (05/12/2026)
+
+Đưa mô hình xe tải về từ Sketchfab lên tab "Mô hình xe tải về": đọc `VEHICLE-TASKS.md`.
+
 ## Việc của Codex (5 ô)
 
 | Ô (`slot`) | Việc |

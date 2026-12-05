@@ -14,3 +14,6 @@ Doc/
 
 # Gói asset bên thứ ba tải về để chọn lọc (≈ 640 MB) – chỉ đưa phần đã chọn vào website/art-src/vendor/
 kill-game-3d/
+
+# mô hình xe tải từ Sketchfab (bản gốc 4K/1K, rất nặng) – chỉ bản đã tối ưu mới vào website/public/gs2/vehicles/
+model-vihicle/

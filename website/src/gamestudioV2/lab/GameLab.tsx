@@ -27,12 +27,14 @@ import { CODEX_PROTOTYPES } from "./codex";
 import { CharacterScene, VEHICLE_ANCHORS, VehicleScene, type VehicleControls } from "./LabScenes";
 
 const V9Lab = lazy(() => import("./V9Lab"));
+const VehicleModelsLab = lazy(() => import("./VehicleModelsLab"));
 
 const TABS = [
   { id: "tong-quan", label: "Tổng quan" },
   { id: "v9", label: "V9.0 mới ★" },
   { id: "nhan-vat", label: "Nhân vật" },
   { id: "xe", label: "Xe" },
+  { id: "xe-tai-ve", label: "Mô hình xe tải về" },
   { id: "nha", label: "Nhà phố" },
   { id: "dia-danh", label: "Toà biểu tượng" },
   { id: "codex", label: "Bản mẫu Codex" },
@@ -511,6 +513,11 @@ export default function GameLab() {
         )}
         {tab === "nhan-vat" && <CharacterTab />}
         {tab === "xe" && <VehicleTab />}
+        {tab === "xe-tai-ve" && (
+          <Suspense fallback={<p>Đang tải…</p>}>
+            <VehicleModelsLab />
+          </Suspense>
+        )}
         {tab === "nha" && (
           <Viewer label="Xem thư viện nhà phố" side={<Panel title="Nhà phố">CITY-BLD-QUAT-001 (Quaternius, CC0) · 24 mẫu × 3 màu tường, vẽ hàng loạt.</Panel>}>
             <CityShowroom />
