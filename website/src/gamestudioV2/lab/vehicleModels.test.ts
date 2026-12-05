@@ -30,7 +30,16 @@ describe("Sổ mô hình xe tải về", () => {
         expect(statSync(file).size / 1048576, `${m.id} ${tier}`).toBeLessThanOrEqual(max);
         const j = glbJson(file);
         expect(String(j.asset?.extras?.license ?? ""), `${m.id} giữ giấy phép trong tệp`).toContain(m.license);
-        expect(j.extensionsUsed ?? []).toEqual(expect.arrayContaining(["EXT_meshopt_compression", "EXT_texture_webp"]));
+        const extensions = j.extensionsUsed ?? [];
+        expect(extensions, `${m.id} ${tier}`).toContain("EXT_meshopt_compression");
+        expect(extensions, `${m.id} ${tier}`).not.toContain("KHR_materials_pbrSpecularGlossiness");
+        if (m.id === "xe-so-dream") {
+          // Mẫu gốc dùng màu vật liệu và không có ảnh để nén.
+          expect(j.textures ?? [], `${m.id} ${tier}`).toHaveLength(0);
+        } else {
+          expect(j.textures?.length ?? 0, `${m.id} ${tier}`).toBeGreaterThan(0);
+          expect(extensions, `${m.id} ${tier}`).toContain("EXT_texture_webp");
+        }
       }
     }
   });

@@ -31,8 +31,8 @@ function Model({ url, onInfo }: { url: string; onInfo: (i: { tris: number; size:
     scene.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
+      // Giữ bóng trên mặt đất, tránh vân tự đổ bóng ở các mô hình khác tỷ lệ.
       m.castShadow = true;
-      m.receiveShadow = true;
       const g = m.geometry;
       tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
       (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => mats.add(x));

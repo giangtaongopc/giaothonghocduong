@@ -1,5 +1,26 @@
 # Phòng thử góc nhìn người lái
 
+## 05/12/2026 — Mô hình xe tải về
+
+Cả 6 mẫu được giao có hai tệp GLB trong `website/public/gs2/vehicles/<id>/`. Metadata của 9 tệp nguồn và 12 tệp tối ưu đều ghi CC-BY 4.0. Tab [Mô hình xe tải về](http://localhost:5173/game-3d-lab?muc=xe-tai-ve) giữ tên tác giả, liên kết nguồn, giấy phép và thông báo đã tối ưu cho từng mẫu.
+
+| Mẫu | Máy yếu (byte) | Máy mạnh (byte) | Tam giác yếu / mạnh |
+| --- | ---: | ---: | ---: |
+| `nha-cho-xe-buyt` | 632.528 | 2.462.928 | 11.616 / 11.616 |
+| `xe-so-dream` | 330.912 | 402.352 | 35.771 / 46.871 |
+| `xe-tay-ga` | 1.212.648 | 1.306.468 | 56.482 / 56.482 |
+| `xe-tai-nho-elf` | 2.769.580 | 3.181.620 | 109.785 / 109.785 |
+| `xe-cub` | 1.067.112 | 1.450.952 | 51.337 / 51.337 |
+| `xe-buyt` | 2.968.132 | 4.258.840 | 102.792 / 102.792 |
+
+- Dùng quy trình của `scripts/gs2/optimize-vehicle.mjs` với glTF Transform 4.5.1. Khi npx chậm, gọi bản CLI trong bộ nhớ đệm hoặc chạy cùng chuỗi biến đổi qua API của gói đó. Dream máy yếu dùng mục tiêu 30.000 tam giác. Xe tải nhỏ máy yếu dùng texture tối đa 896 px. Xe buýt chạy thêm `metalrough` trước khi tối ưu, resize tối đa 768 / 1.536 px và WebP chất lượng 78 / 84.
+- Mọi tệp đều dưới 3.000.000 / 8.000.000 byte. Ngưỡng sai số hình học 0,002 được giữ nguyên, nên một số mẫu chưa xuống tới số tam giác mục tiêu. Xe buýt còn 92 vật liệu sau khi gộp.
+- Super Cub giữ cấu trúc lưới gốc (bỏ bước flatten/join) và dùng 16 bit cho UV. Gộp lưới làm đổi thứ tự vẽ vật liệu trong suốt, khiến đèn pha và yếm hiển thị sai khi so với tệp gốc.
+- Giữ bóng đổ của mô hình trên sàn phòng thử và bỏ bóng tự đổ lên mô hình để tránh vân trên bề mặt.
+- Playwright Chrome tại `localhost:5173`: đã mở cả hai bậc của từng mẫu, kiểm tra ảnh 1440×1040 và chụp thêm canvas xe buýt ở viewport ngang 844×390. Ảnh ở `GameStudio-V2/evidence/lab/xe-tai-ve/`. Không thấy lỗi console khi tải các mô hình. Cảnh báo `THREE.Clock` xuất hiện cả ở mẫu xe đạp nền. Chưa đo trên điện thoại thật.
+- `npm run typecheck` đạt (exit 0). Vitest theo lệnh mặc định gặp timeout 5 giây ở các bài mô phỏng. Chạy lại bằng `npx vitest run src/gamestudioV2 --pool=vmThreads --maxWorkers=2 --testTimeout=60000` đạt 39 tệp, 203 test.
+- `npx vitest run src/gamestudioV2/lab/vehicleModels.test.ts --pool=vmThreads` đạt 2/2 sau khi cập nhật Super Cub. `npm run build` đạt (exit 0, prerender 63 trang). Đã đối chiếu SHA-256 của cả 12 GLB trong `dist` với `public`. Build vẫn in các nhắc nhở đối chiếu nội dung. Kết quả xác minh tại máy phát triển, chưa triển khai.
+
 ## 0.0.2
 
 - Thêm điều khiển xe, hai cánh tay với IK hai đoạn, năm ngón có ba xương và trọng số da mỗi ngón, cùng điện thoại 3D dùng nội dung HTML. Neo nắm lấy từ mã dựng VEH-MOTO-001 và đổi sang tọa độ node `steer` sau khi xác nhận GLB đã gộp lưới tay nắm.
