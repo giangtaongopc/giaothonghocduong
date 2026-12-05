@@ -21,14 +21,7 @@ import { VrmCharacter, type VrmStats } from "../v9/vrm/VrmCharacter";
 import { PART_GROUPS, PART_LABEL, PRESETS, type Customization } from "../v9/vrm/vrmCustomize";
 import { VERDICT_LABEL } from "../v9/vrm/vrmLicense";
 import { StatsProbe, presentHands, type LabStats } from "./V9Lab";
-
-const SAMPLE_URL = "/gs2/lab/vrm/VRM1_Constraint_Twist_Sample.vrm";
-/** Nhân vật VRM của dự án (dựng từ mẫu CC0 VRoid Project – art-src/characters/build_vrm_students.py) + mẫu thử pixiv. */
-const MODELS = [
-  { id: "nam", label: "Nam sinh (dự án)", url: "/gs2/assets/vrm/CHAR-STUDENT-MALE-VRM-001.vrm" },
-  { id: "nu", label: "Nữ sinh (dự án)", url: "/gs2/assets/vrm/CHAR-STUDENT-FEMALE-VRM-001.vrm" },
-  { id: "pixiv", label: "Mẫu thử pixiv", url: SAMPLE_URL },
-] as const;
+import { findVrmLabModel, VRM_LAB_GROUPS, VRM_LAB_MODELS, VRM_SAMPLE_URL } from "./vrmRoster";
 
 type Action = "idle" | "walk" | "run" | "drive" | "phone" | "footdown";
 const ACTIONS: Record<Action, { label: string; clip: string; hands?: { l: HandPose | null; r: HandPose | null }; ik?: boolean }> = {
@@ -87,19 +80,20 @@ const Chip = ({ on, onClick, children, data }: { on?: boolean; onClick: () => vo
 );
 
 export default function V9VrmLab() {
-  // ?nv=nu mở thẳng nữ sinh, ?nv=pixiv mẫu thử (link gửi Codex / chủ dự án)
-  const [url, setUrl] = useState<string | ArrayBuffer>(
-    () => (MODELS.find((m) => m.id === new URLSearchParams(window.location.search).get("nv")) ?? MODELS[0]).url,
+  const [model, setModel] = useState(
+    () => findVrmLabModel(new URLSearchParams(window.location.search).get("nv")),
   );
+  const [localFile, setLocalFile] = useState<ArrayBuffer | null>(null);
+  const url = localFile ?? model.url;
   const [loadId, setLoadId] = useState(0);
   const [fileName, setFileName] = useState<string | null>(null);
   const [action, setAction] = useState<Action>("idle");
   const [expr, setExpr] = useState<ExpressionId>("smile");
-  const [custom, setCustom] = useState<Customization>({});
+  const [custom, setCustom] = useState<Customization>(() => model.palette);
   const [maxTex, setMaxTex] = useState(1024);
   const [pinErr, setPinErr] = useState<{ l: number; r: number; fl: number; fr: number } | null>(null);
   const [faceView, setFaceView] = useState(false);
-  const [compare, setCompare] = useState(true);
+  const [compare, setCompare] = useState(() => model.id === "nam" || model.id === "nu" || model.id === "pixiv");
   const [stats, setStats] = useState<VrmStats | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [render, setRender] = useState<LabStats | null>(null);
@@ -119,6 +113,7 @@ export default function V9VrmLab() {
     return () => clearInterval(t);
   }, []);
   const a = ACTIONS[action];
+  const child = !localFile && model.child;
   const ik = action === "footdown" ? footDown : a.ik ? (api: V9CharacterApi) => presentHands(api) : undefined;
   const pickFile = (f: File | undefined) => {
     if (!f) return;
@@ -126,9 +121,23 @@ export default function V9VrmLab() {
     setStats(null);
     setFileName(f.name);
     f.arrayBuffer().then((b) => {
-      setUrl(b);
+      setLocalFile(b);
+      setCustom({});
       setLoadId((n) => n + 1);
     });
+  };
+  const selectModel = (id: string) => {
+    const next = findVrmLabModel(id);
+    if (next.url !== url) {
+      setStats(null);
+      setErr(null);
+    }
+    setModel(next);
+    setLocalFile(null);
+    setFileName(null);
+    setCustom(next.palette);
+    setPinErr(null);
+    if (next.child && (action === "footdown" || action === "drive")) setAction("idle");
   };
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
@@ -165,7 +174,7 @@ export default function V9VrmLab() {
               vrmRef={vrm}
               onStats={setStats}
               onError={setErr}
-              pin={action === "footdown" ? { hands: true, feet: true } : action === "phone" || action === "drive" ? { hands: true } : undefined}
+              pin={child ? undefined : action === "footdown" ? { hands: true, feet: true } : action === "phone" || action === "drive" ? { hands: true } : undefined}
               onPinError={setPinErr}
               customization={custom}
               maxTexture={maxTex}
@@ -210,26 +219,30 @@ export default function V9VrmLab() {
       </div>
       <div className="space-y-3">
         <Panel title="Mô hình VRM">
-          <div className="flex flex-wrap gap-1.5">
-            {MODELS.map((m) => (
-              <Chip key={m.id} on={url === m.url} onClick={() => (setUrl(m.url), setFileName(null), setStats(null), setErr(null))} data={`model-${m.id}`}>
-                {m.label}
-              </Chip>
-            ))}
-          </div>
+          <label className="block">
+            <span className="sr-only">Chọn nhân vật VRM</span>
+            <select className="w-full rounded-lg border border-slate-300 p-2" value={localFile ? "" : model.id} onChange={(e) => selectModel(e.target.value)} data-vrm="model">
+              {localFile && <option value="">Tệp trên máy</option>}
+              {VRM_LAB_GROUPS.map((group) => (
+                <optgroup key={group} label={group}>
+                  {VRM_LAB_MODELS.filter((m) => m.group === group).map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                </optgroup>
+              ))}
+            </select>
+          </label>
           <p className="text-xs" data-vrm-name>
             {fileName
               ? `Tệp trên máy: ${fileName}`
-              : url === SAMPLE_URL
+              : url === VRM_SAMPLE_URL
                 ? "Mẫu thử kỹ thuật VRM1_Constraint_Twist_Sample – © pixiv Inc., VRM Public License 1.0 (không phải nhân vật dự án)"
-                : "Nhân vật dự án: ghép từ mẫu CC0 của VRoid Project (tóc + thân đồng phục), chỉnh theo đồng phục học sinh Việt Nam"}
+                : `${model.label} · dựa trên mẫu CC0 của VRoid Project`}
           </p>
           <label className="block rounded-lg border border-dashed border-slate-300 p-2 text-xs">
             Mở tệp .vrm từ máy (xuất từ VRoid Studio – chỉ nạp trong trình duyệt, không tải lên)
             <input type="file" accept=".vrm" className="mt-1 block w-full text-xs" onChange={(e) => pickFile(e.target.files?.[0])} data-vrm-file />
           </label>
           {fileName && (
-            <button type="button" className="text-xs underline" onClick={() => (setUrl(MODELS[0].url), setFileName(null), setStats(null))}>
+            <button type="button" className="text-xs underline" onClick={() => selectModel(model.id)}>
               Quay lại nhân vật dự án
             </button>
           )}
@@ -239,7 +252,7 @@ export default function V9VrmLab() {
         </Panel>
         <Panel title="Hành động (chạy trên hệ thống V9: clip, ngón tay, IK)">
           <div className="flex flex-wrap gap-1.5">
-            {(Object.keys(ACTIONS) as Action[]).map((k) => (
+            {(Object.keys(ACTIONS) as Action[]).filter((k) => !child || (k !== "footdown" && k !== "drive")).map((k) => (
               <Chip key={k} on={k === action} onClick={() => setAction(k)} data={`act-${k}`}>
                 {ACTIONS[k].label}
               </Chip>
@@ -333,7 +346,7 @@ export default function V9VrmLab() {
               <tr>
                 <td>Ghim tay / chân VRM (sai số)</td>
                 <td className="text-right font-mono" data-vrm-pin>
-                  {pinErr
+                {!child && pinErr
                     ? `${(pinErr.l * 100).toFixed(1)} / ${(pinErr.r * 100).toFixed(1)} / ${(pinErr.fl * 100).toFixed(1)} / ${(pinErr.fr * 100).toFixed(1)} cm`
                     : "—"}
                 </td>

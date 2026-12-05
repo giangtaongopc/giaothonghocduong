@@ -45,4 +45,6 @@ npm run build
 
 Chọn test đúng phần thay đổi; hai lệnh test trên là ví dụ, không phải yêu cầu chạy cho mọi tác vụ. Cấu hình Vitest hiện chạy `src/**/*.test.ts` và `supabase/tests/**/*.test.ts` trong môi trường Node. Kiểm thử trình duyệt là bước riêng nếu sửa luồng UI. Sửa tài liệu thuần túy thì kiểm tra đường dẫn và diff, không cần build.
 
+Chủ dự án cho phép thường trực commit và push phần việc đã hoàn thành, sau khi kiểm tra, lên nhánh Git đích của tác vụ. Chỉ đưa vào commit các thay đổi trong phạm vi được giao. Sau khi push, báo mã commit, nhánh và trạng thái web nếu có triển khai tự động.
+
 Khi thêm, đổi tên hoặc di chuyển module, cập nhật `website/docs/CODEBASE_MAP.md`. Khi kết thúc, báo những gì đã đổi, kiểm tra nào đã chạy và phần nào chưa xác minh; không báo test/build/triển khai thành công nếu chưa thực hiện.

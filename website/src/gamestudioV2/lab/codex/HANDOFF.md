@@ -1,5 +1,14 @@
 # Phòng thử góc nhìn người lái
 
+## 05/12/2026 — Thư viện nhân vật VRM
+
+- Tab `/game-3d-lab?muc=nhan-vat-vrm` có 18 lựa chọn dự án và một mẫu kỹ thuật pixiv. Các nhóm gồm tiểu học, THCS, THPT, sinh viên, gia đình, nhà trường và đường phố. Có thể mở trực tiếp bằng `&nv=be-gai`, `&nv=nu-thcs`, `&nv=ba` hoặc mã vai trong `lab/vrmRoster.ts`.
+- Giữ hai tệp THPT làm nguồn cho 8 VRM mới. Dùng Blender 4.5.17 + VRM Add-on 4.10.5 chạy `website/art-src/characters/build_vrm_roster.py` với hai tham số thư mục nguồn và thư mục xuất, đều là `website/public/gs2/assets/vrm` khi chạy từ gốc repo. Script biến đổi lưới, shape key và các đầu mút xương theo bảng tỷ lệ, giữ metadata CC0 và nguồn VRoid Project. Hai mẫu cao tuổi có tóc bạc. Texture các tệp mới tối đa 512 px.
+- Qua ảnh rà soát, bỏ cà vạt/nơ đồng phục trên các bản người lớn và cao tuổi, chỉnh tóc và gấu váy mẫu bà. Các vai dùng chung dáng theo nhóm tuổi và đổi màu trang phục khi chọn. Đây là bộ mẫu trong lab, chưa có bộ mặt hoặc trang phục nghề nghiệp dựng riêng cho từng vai. Chưa đo trên điện thoại thật.
+- Playwright Chrome đã nạp đủ 18 lựa chọn, kiểm tra liên kết trực tiếp nữ sinh và THCS, đổi tư thế Đứng / Đi bộ / Lái xe cho nam nữ THPT, và kiểm tra Đứng / Đi bộ cho hai cặp trẻ cùng mẫu gia đình. Có 31 ảnh trong `GameStudio-V2/evidence/lab/nhan-vat-vrm/`, gồm một ảnh ở viewport 844×390. Console 0 lỗi, có cảnh báo deprecation `THREE.Clock` của nền hiện có.
+- `npm run typecheck` đạt. `npx vitest run src/gamestudioV2 --pool=vmThreads --maxWorkers=2 --testTimeout=60000` đạt 39 tệp, 204 test. Sau lần xuất VRM cuối, kiểm lại thư mục `v9/vrm` đạt 17/17. Metadata GLB của 10 tệp có CC0 và 54 ánh xạ xương người duy nhất mỗi tệp.
+- `npm run build` đạt, prerender 63 trang. Sau lần xuất VRM cuối, chạy lại Vite build và prerender, đã đối chiếu SHA-256 cả 10 tệp VRM trong `dist`. Build có các nhắc nhở đối chiếu nội dung hiện có. Bản thử được xác minh cục bộ, chưa triển khai.
+
 ## 05/12/2026 — Mô hình xe tải về
 
 Cả 6 mẫu được giao có hai tệp GLB trong `website/public/gs2/vehicles/<id>/`. Metadata của 9 tệp nguồn và 12 tệp tối ưu đều ghi CC-BY 4.0. Tab [Mô hình xe tải về](http://localhost:5173/game-3d-lab?muc=xe-tai-ve) giữ tên tác giả, liên kết nguồn, giấy phép và thông báo đã tối ưu cho từng mẫu.

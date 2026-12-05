@@ -96,6 +96,8 @@ flowchart TD
 
 Số SQL là mốc định hướng, không phải toàn bộ phụ thuộc. Tra lại tên hàm trong **mọi migration**, lấy định nghĩa cuối cùng theo thứ tự file.
 
+Trang phòng thử riêng `/game-3d-lab?muc=nhan-vat-vrm` dùng `lab/V9VrmLab.tsx` và danh sách `lab/vrmRoster.ts` (nhóm tuổi, vai, màu theo vai, tham số `nv`). `art-src/characters/build_vrm_roster.py` sinh các bản theo nhóm tuổi từ VRM THPT CC0 vào `public/gs2/assets/vrm/`.
+
 ## Bản đồ riêng cho 3D và vùng mù
 
 | Cần thay đổi | Nơi đọc / sửa trước | Phần phải đối chiếu |

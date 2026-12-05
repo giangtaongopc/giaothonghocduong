@@ -32,7 +32,7 @@ const VehicleModelsLab = lazy(() => import("./VehicleModelsLab"));
 
 const TABS = [
   { id: "tong-quan", label: "Tổng quan" },
-  { id: "nhan-vat-vrm", label: "Nhân vật VRM (nam + nữ sinh) ★" },
+  { id: "nhan-vat-vrm", label: "Thư viện nhân vật VRM ★" },
   { id: "v9", label: "V9.0 mới ★" },
   { id: "nhan-vat", label: "Nhân vật" },
   { id: "xe", label: "Xe" },
