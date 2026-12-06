@@ -43,8 +43,8 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 ### 06/12/2026 · MT-009 · Claude · commit „Go 3 trang game…" (`git log -1 -- multitask.md`)
 - **Gỡ:** `/hanh-trinh-den-truong`, `/game-3d`, `/game-3d-lab`, nút menu Chơi, admin `/admin/hanh-trinh` và `/admin/phan-mo-dau-game`; xoá `src/journey/`, `src/gamestudioV2/`, `public/journey/` (74 MB), `public/gs2/` (104 MB), script `scripts/journey|gs2|gamestudioV2`, test `journeyLog.test.ts`. Giữ: bảng DB migration 070–075, nhạc `game3d.*` trong danh mục âm thanh, `art-src/` (không lên web).
 - **Lý do:** Vercel gói miễn phí vượt 10 GB Deployment Storage; mỗi bản triển khai từ 204 MB → 26 MB. Đã xoá 7 bản triển khai cũ bằng Vercel CLI (chủ dự án cho phép).
-- **Kiểm tra:** `tsc -b` đạt; `npm run build` đạt (prerender 63 trang, `dist` 26 MB). Bộ Vitest đầy đủ đang chạy, kết quả ghi bổ sung sau.
-- **Web:** chờ Vercel triển khai.
+- **Kiểm tra:** `tsc -b` đạt; `npm run build` đạt (prerender 63 trang, `dist` 26 MB). Vitest đầy đủ: 1.373 đạt, 17 lỗi – 14 hết thời gian chờ (mô phỏng nặng: scenarioA, traffic, vision, drive), 1 đo tốc độ (0,33 ms > 0,2 ms), 3 tệp không nạp được three.js (`learn/store`, `learnContent`, `labelAnchor`); chạy lại trên `a73ad11` (trước khi gỡ) cũng lỗi y hệt → lỗi có sẵn, không do gỡ game. Cần sửa riêng.
+- **Web:** đã kiểm trên giaothonghocduong.com: 3 đường dẫn game hiện trang „không tồn tại“, tệp 3D không còn, trang chủ chạy.
 
 ### 06/12/2026 · MT-008 · Codex · f78412a, 8ce1003
 - **Sửa:** `website/src/pages/Topic/VehicleTypes.tsx` – thêm bộ chọn nhóm xe và dải thẻ xe ngay sau nút 3D/2D; đổi xe cập nhật ngay mô hình và phần hướng dẫn. Thư viện dưới đổi thành khu “Khám phá đủ 17 loại xe”. `website/src/vehicles3d/VehicleView3D.tsx` – dùng key riêng cho khung căn camera và bóng, hết lỗi trùng key khi đổi xe 3D.
