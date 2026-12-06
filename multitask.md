@@ -32,6 +32,7 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 | MT-008 | Đổi xe ngay trong trang Nhận biết các loại xe | Codex | Chờ kiểm | f78412a | Thêm chọn nhóm và dải xe ở đầu nội dung; giữ thư viện đầy đủ phía dưới. |
 | MT-009 | Gỡ 3 trang game (`/hanh-trinh-den-truong`, `/game-3d`, `/game-3d-lab`) để giảm dung lượng Vercel – chủ dự án dừng phát triển game | Claude | Chờ kiểm | (xem nhật ký) | MT-001…MT-005, MT-007 không còn áp dụng. Codex: bỏ các thay đổi dở trong `src/gamestudioV2/` |
 | MT-010 | Chỉ nhánh `main` tự triển khai lên Vercel (`vercel.json` `git.deploymentEnabled`), cất thay đổi dở của Codex vào `git stash` | Claude | Chờ kiểm | (xem nhật ký) | Codex: làm việc rồi đẩy thẳng lên `main`; nhánh khác không còn tạo bản Preview |
+| MT-011 | Cho người dùng tải ảnh đại diện và đăng nhập bằng Facebook | Codex | Đang làm | | Cần migration Storage/RLS; Facebook OAuth còn cần cấu hình Meta + Supabase sau khi triển khai mã nguồn. |
 
 ## Nhật ký phiên bản
 

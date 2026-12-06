@@ -195,6 +195,8 @@ export interface Profile {
   birth_year: number | null;
   province_id: number | null;
   avatar_id: string | null;
+  /** Đường dẫn ảnh người dùng tự tải lên trong kho Storage. */
+  avatar_path: string | null;
   /** GĐ-E (migration 026): quản trị đã khoá tài khoản (chỉ chủ tài khoản đọc được – RLS profiles_read_own). */
   locked_at: string | null;
   locked_reason: string | null;
@@ -220,6 +222,7 @@ export async function getMyProfile(userId: string): Promise<Profile | null> {
     birth_year: d.birth_year ?? null,
     province_id: d.province_id ?? null,
     avatar_id: d.avatar_id ?? null,
+    avatar_path: d.avatar_path ?? null,
     locked_at: d.locked_at ?? null,
     locked_reason: d.locked_reason ?? null,
   };

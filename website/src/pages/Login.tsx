@@ -27,7 +27,7 @@ function safeFrom(v: string | null): string | null {
 function destinationFor(profile: Profile | null, from: string | null): string {
   if (profile?.must_change_password) return "/doi-mat-khau";
   if (from) return from;
-  if (!profile || !profile.avatar_id || !profile.birth_year) return "/ho-so";
+  if (!profile || (!profile.avatar_id && !profile.avatar_path) || !profile.birth_year) return "/ho-so";
   if (isAdminRole(profile.role)) return "/admin";
   if (profile.role === "teacher") return "/giao-vien";
   return "/choi";
@@ -63,11 +63,12 @@ export default function Login() {
           </Notice>
         ) : (
           <>
-            {/* Đăng nhập riêng bằng tài khoản Google – nhanh nhất, không cần mật khẩu */}
-            <section className="card mb-6 grid gap-3 p-6" aria-labelledby="google-head">
-              <h2 id="google-head" className="text-xl">Đăng nhập bằng Google</h2>
-              <p className="text-muted">Dùng tài khoản Google (Gmail) – không cần tạo mật khẩu. Lần đầu sẽ tạo tài khoản mới.</p>
+            {/* Đăng nhập mạng xã hội qua Supabase Auth. */}
+            <section className="card mb-6 grid gap-3 p-6" aria-labelledby="social-head">
+              <h2 id="social-head" className="text-xl">Đăng nhập nhanh</h2>
+              <p className="text-muted">Dùng Google hoặc Facebook – không cần tạo mật khẩu. Lần đầu sẽ tạo tài khoản mới.</p>
               <GoogleButton from={from} />
+              <FacebookButton from={from} />
             </section>
             <p className="mb-6 flex items-center gap-3 text-sm font-bold text-muted" aria-hidden>
               <span className="h-px flex-1 bg-line" /> hoặc <span className="h-px flex-1 bg-line" />
@@ -406,6 +407,33 @@ function GoogleButton({ from }: { from: string | null }) {
           <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
         </svg>
         Tiếp tục với Google
+      </Button>
+      {error && <Notice tone="warn">{error}</Notice>}
+    </div>
+  );
+}
+
+function FacebookButton({ from }: { from: string | null }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function go() {
+    if (!supabase) return;
+    setBusy(true);
+    setError(null);
+    const { error: err } = await supabase.auth.signInWithOAuth({
+      provider: "facebook",
+      options: { redirectTo: `${window.location.origin}/dang-nhap${from ? `?from=${encodeURIComponent(from)}` : ""}` },
+    });
+    if (err) {
+      setBusy(false);
+      setError(err.code === "provider_disabled" || /provider is not enabled/i.test(err.message) ? "Đăng nhập Facebook chưa được bật trên máy chủ." : "Chưa mở được Facebook, thử lại sau.");
+    }
+  }
+  return (
+    <div className="grid gap-2">
+      <Button type="button" variant="secondary" size="lg" loading={busy} onClick={() => void go()}>
+        <svg viewBox="0 0 24 24" className="size-5" aria-hidden><path fill="#1877F2" d="M24 12.1C24 5.4 18.6 0 12 0S0 5.4 0 12.1C0 18.1 4.4 23.1 10.1 24v-8.4H7.1v-3.5h3V9.4c0-3 1.8-4.7 4.6-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-1.9.9-1.9 1.9v2.3h3.3l-.5 3.5H14V24c5.7-.9 10-5.9 10-11.9Z" /></svg>
+        Tiếp tục với Facebook
       </Button>
       {error && <Notice tone="warn">{error}</Notice>}
     </div>

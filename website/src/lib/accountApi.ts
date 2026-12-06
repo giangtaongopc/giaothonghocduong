@@ -55,10 +55,11 @@ async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
 }
 
 export const myAccountStatus = () => rpc<AccountStatus>("my_account_status");
-export const saveProfile = (p: { display_name: string; avatar_id: string | null; province_id: number | null; class_name?: string | null; certificate_name?: string | null }) =>
+export const saveProfile = (p: { display_name: string; avatar_id: string | null; avatar_path?: string | null; province_id: number | null; class_name?: string | null; certificate_name?: string | null }) =>
   rpc<AccountStatus>("profile_save", {
     p_display_name: p.display_name,
     p_avatar: p.avatar_id,
+    p_avatar_path: p.avatar_path ?? null,
     p_province: p.province_id,
     p_class_name: p.class_name ?? null,
     p_certificate_name: p.certificate_name ?? null,

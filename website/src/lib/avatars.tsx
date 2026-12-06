@@ -1,6 +1,7 @@
 // Bộ ảnh đại diện CÓ SẴN (đặc tả 4.3: không cho tải ảnh lên). Mã khớp bảng public.avatars (migration 022) – test
 // src/lib/avatars.test.ts so khớp. Hình vẽ bằng SVG trong code: không tải tệp ngoài, không có dữ liệu cá nhân.
 import type { ReactNode } from "react";
+import { supabase } from "./supabase";
 
 export interface AvatarDef {
   id: string;
@@ -171,9 +172,19 @@ export const AVATARS: AvatarDef[] = [
 export const AVATAR_IDS = AVATARS.map((a) => a.id);
 const BY_ID = new Map(AVATARS.map((a) => [a.id, a]));
 
-export function Avatar({ id, size = 48, title }: { id: string | null | undefined; size?: number; title?: string }) {
+/** Đường dẫn ảnh tự tải trong Storage; không nhận URL bên ngoài để tránh theo dõi người dùng. */
+export function avatarImageUrl(path: string | null | undefined): string | null {
+  if (!path || !supabase) return null;
+  return supabase.storage.from("profile-avatars").getPublicUrl(path).data.publicUrl;
+}
+
+export function Avatar({ id, path, size = 48, title }: { id: string | null | undefined; path?: string | null; size?: number; title?: string }) {
   const a = id ? BY_ID.get(id) : undefined;
   const label = title ?? a?.label ?? "Chưa chọn ảnh đại diện";
+  const imageUrl = avatarImageUrl(path);
+  if (imageUrl) {
+    return <img src={imageUrl} width={size} height={size} alt={label} className="shrink-0 rounded-full object-cover" />;
+  }
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} role="img" aria-label={label} className="shrink-0 rounded-full">
       <circle cx="32" cy="32" r="32" fill={a?.bg ?? "#E7E3D4"} />

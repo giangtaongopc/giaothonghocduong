@@ -92,7 +92,7 @@ export function RankBoard() {
           {board.rows.map((r) => (
             <li key={r.report_key} className={`flex items-center gap-3 rounded-2xl bg-white p-3 shadow-[var(--shadow-card)] ${r.me ? "ring-3 ring-primary" : ""}`}>
               <span className={`inline-flex size-10 shrink-0 items-center justify-center rounded-full font-extrabold ${MEDAL[r.rank - 1] ?? "bg-cream"}`}>{r.rank}</span>
-              <Avatar id={r.avatar_id} size={40} />
+              <Avatar id={r.avatar_id} path={r.avatar_path} size={40} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold">{r.nickname}{r.me && <span className="ml-1 text-sm text-muted">(bạn)</span>}</p>
                 {r.province && <p className="truncate text-sm text-muted">{r.province}</p>}

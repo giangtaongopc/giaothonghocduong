@@ -7,6 +7,7 @@ export interface RankRow {
   rank: number;
   nickname: string;
   avatar_id: string | null;
+  avatar_path?: string | null;
   province: string | null;
   points: number;
   report_key: string;

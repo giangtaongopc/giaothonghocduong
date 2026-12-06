@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
-import { CircleCheck, IdCard, KeyRound, LogOut, Mail, School, ShieldCheck, Trash2, UserRound } from "lucide-react";
+import { CircleCheck, IdCard, ImagePlus, KeyRound, LogOut, Mail, School, ShieldCheck, Trash2, UserRound } from "lucide-react";
 import { Button, Container, Notice, PageHeader, Spinner } from "@/components/ui";
 import { SchoolLogo } from "@/components/SchoolLogo";
 import { PasswordInput } from "@/components/PasswordInput";
@@ -132,6 +132,7 @@ function SetupForm({ onDone }: { onDone: () => Promise<void> }) {
   const school = !!account?.school_account;
   const [name, setName] = useState(profile?.display_name ?? "");
   const [avatar, setAvatar] = useState<string | null>(profile?.avatar_id ?? null);
+  const [avatarPath, setAvatarPath] = useState<string | null>(profile?.avatar_path ?? null);
   const [province, setProvince] = useState<number | null>(profile?.province_id ?? null);
   const [year, setYear] = useState<string>(account?.birth_year ? String(account.birth_year) : "");
   const [cls, setCls] = useState(profile?.class_name ?? "");
@@ -144,14 +145,14 @@ function SetupForm({ onDone }: { onDone: () => Promise<void> }) {
     setError(null);
     const n = displayNameSchema.safeParse(name);
     if (!n.success) return setError(firstError(n.error));
-    if (!avatar) return setError("Chọn một ảnh đại diện nhé.");
+    if (!avatar && !avatarPath) return setError("Chọn hoặc tải một ảnh đại diện nhé.");
     if (!school && !province) return setError("Chọn tỉnh/thành của bạn.");
     if (!yearLocked && !year) return setError("Chọn năm sinh của bạn.");
     const c = classNameSchema.safeParse(school ? "" : cls);
     if (!c.success) return setError(firstError(c.error));
     setBusy(true);
     try {
-      await saveProfile({ display_name: n.data, avatar_id: avatar, province_id: school ? null : province, class_name: c.data, certificate_name: profile?.certificate_name ?? null });
+      await saveProfile({ display_name: n.data, avatar_id: avatar, avatar_path: avatarPath, province_id: school ? null : province, class_name: c.data, certificate_name: profile?.certificate_name ?? null });
       if (!yearLocked) await setBirthYear(Number(year));
       await onDone();
     } catch (err) {
@@ -171,10 +172,7 @@ function SetupForm({ onDone }: { onDone: () => Promise<void> }) {
         <input className={input} value={name} onChange={(e) => setName(e.target.value)} maxLength={24} autoComplete="nickname" />
         <span className="mt-1 block text-sm text-muted">2–24 ký tự. Đừng dùng họ tên thật.</span>
       </label>
-      <fieldset className="grid gap-2">
-        <legend className="mb-1 font-bold">Ảnh đại diện</legend>
-        <AvatarPicker value={avatar} onChange={setAvatar} />
-      </fieldset>
+      <AvatarChoices avatar={avatar} avatarPath={avatarPath} onAvatar={setAvatar} onAvatarPath={setAvatarPath} />
       {school ? (
         <SchoolProvince provinceId={account?.province_id ?? null} />
       ) : (
@@ -220,11 +218,73 @@ function SchoolProvince({ provinceId }: { provinceId: number | null }) {
   );
 }
 
+/** Ảnh do người dùng tải lên chỉ nằm trong thư mục UUID của chính họ; Storage/RLS kiểm thêm ở máy chủ. */
+function AvatarChoices({
+  avatar,
+  avatarPath,
+  onAvatar,
+  onAvatarPath,
+}: {
+  avatar: string | null;
+  avatarPath: string | null;
+  onAvatar: (value: string | null) => void;
+  onAvatarPath: (value: string | null) => void;
+}) {
+  const { user } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function upload(file: File | null) {
+    if (!file || !user || !supabase) return;
+    setError(null);
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return setError("Chỉ nhận ảnh JPG, PNG hoặc WebP.");
+    if (file.size > 2 * 1024 * 1024) return setError("Ảnh đại diện tối đa 2 MB.");
+    setBusy(true);
+    // Một tệp duy nhất/tài khoản: thay ảnh không tạo tệp rác; cache ngắn để ảnh mới hiện sớm.
+    const path = `${user.id}/avatar`;
+    const { error: uploadError } = await supabase.storage.from("profile-avatars").upload(path, file, {
+      upsert: true,
+      contentType: file.type,
+      cacheControl: "3600",
+    });
+    setBusy(false);
+    if (uploadError) return setError("Chưa tải được ảnh lên. Thử lại sau nhé.");
+    onAvatar(null);
+    onAvatarPath(path);
+  }
+
+  return (
+    <fieldset className="grid gap-3">
+      <legend className="mb-1 font-bold">Ảnh đại diện</legend>
+      {avatarPath && (
+        <div className="flex items-center gap-3 rounded-2xl bg-cream p-3">
+          <Avatar id={null} path={avatarPath} size={56} title="Ảnh đại diện đã tải lên" />
+          <p className="text-sm text-muted">Bạn đang dùng ảnh đã tải lên.</p>
+        </div>
+      )}
+      <AvatarPicker value={avatar} onChange={(id) => { onAvatar(id); onAvatarPath(null); }} />
+      <label className="inline-flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-xl border-2 border-line px-4 py-2 font-bold hover:bg-cream">
+        <ImagePlus className="size-5" aria-hidden /> {busy ? "Đang tải ảnh…" : "Tải ảnh từ máy"}
+        <input
+          type="file"
+          className="sr-only"
+          accept="image/jpeg,image/png,image/webp"
+          disabled={busy}
+          onChange={(e) => { void upload(e.target.files?.[0] ?? null); e.currentTarget.value = ""; }}
+        />
+      </label>
+      <p className="text-sm text-muted">Chỉ nhận JPG, PNG hoặc WebP, tối đa 2 MB. Ảnh có thể xuất hiện ở bảng xếp hạng, nên đừng dùng ảnh chứa thông tin riêng tư.</p>
+      {error && <Notice tone="warn">{error}</Notice>}
+    </fieldset>
+  );
+}
+
 function ProfileForm() {
   const { profile, account, refreshProfile } = useAuth();
   const school = !!account?.school_account;
   const [name, setName] = useState(profile?.display_name ?? "");
   const [avatar, setAvatar] = useState<string | null>(profile?.avatar_id ?? null);
+  const [avatarPath, setAvatarPath] = useState<string | null>(profile?.avatar_path ?? null);
   const [province, setProvince] = useState<number | null>(profile?.province_id ?? null);
   const [cls, setCls] = useState(profile?.class_name ?? "");
   const [cert, setCert] = useState(profile?.certificate_name ?? "");
@@ -243,7 +303,7 @@ function ProfileForm() {
     if (!profile) return;
     setBusy(true);
     try {
-      await saveProfile({ display_name: n.data, avatar_id: avatar, province_id: school ? null : province, class_name: c.data, certificate_name: ce.data });
+      await saveProfile({ display_name: n.data, avatar_id: avatar, avatar_path: avatarPath, province_id: school ? null : province, class_name: c.data, certificate_name: ce.data });
       await refreshProfile();
       setMsg({ tone: "safe", text: "Đã lưu!" });
     } catch (err) {
@@ -256,17 +316,14 @@ function ProfileForm() {
   return (
     <form onSubmit={submit} className="card grid gap-4 p-6" noValidate>
       <div className="flex items-center gap-3">
-        <Avatar id={avatar} size={64} />
+        <Avatar id={avatar} path={avatarPath} size={64} />
         <h2 className="text-xl">Thông tin của bạn</h2>
       </div>
       <label>
         <span className="mb-1 block font-bold">Biệt danh (hiện trên bảng xếp hạng)</span>
         <input className={input} value={name} onChange={(e) => setName(e.target.value)} maxLength={24} />
       </label>
-      <fieldset className="grid gap-2">
-        <legend className="mb-1 font-bold">Ảnh đại diện</legend>
-        <AvatarPicker value={avatar} onChange={setAvatar} />
-      </fieldset>
+      <AvatarChoices avatar={avatar} avatarPath={avatarPath} onAvatar={setAvatar} onAvatarPath={setAvatarPath} />
       {school ? (
         <SchoolProvince provinceId={account?.province_id ?? null} />
       ) : (
