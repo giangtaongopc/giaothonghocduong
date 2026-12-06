@@ -9,7 +9,7 @@
 - **Sổ giao việc chung `multitask.md` (gốc repo) – bắt buộc:** đọc trước khi làm; nhận việc thì ghi dòng `Đang làm`; làm xong phải kiểm tra, commit, push rồi ghi mục nhật ký phiên bản (commit, đã sửa/thêm gì, kiểm tra đã chạy, trạng thái web) và chuyển sang `Chờ kiểm`.
 - Kiểm tra `git status --short`; giữ nguyên các thay đổi và file chưa được theo dõi của người dùng. Không tự dọn file hoặc khôi phục hàng loạt.
 - `tasknew.md`, `taskcanlam.md` và các prompt trong `Doc/` là ghi chép theo thời điểm; đối chiếu với yêu cầu hiện tại. Các dòng công việc cũ không tự tạo thêm phạm vi hoặc quyền triển khai.
-- GameStudio V2 (`/game-3d`, `website/src/gamestudioV2/`): đọc thêm `GameStudio-V2/AGENTS.md` (V8.6, V8.7, Art Direction V8.8 tại `GameStudio-V2/V8.8-art-direction/`) trước khi sửa.
+- Game 3D (`/hanh-trinh-den-truong`, `/game-3d`, `/game-3d-lab`) đã gỡ ngày 06/12/2026 để giảm dung lượng Vercel; chủ dự án dừng phát triển game, chỉ làm nội dung. Không thêm lại game hay tệp 3D/âm thanh lớn vào `website/public/` khi chưa được chủ dự án yêu cầu.
 - Viết giao diện, thông báo và giải thích cho người dùng bằng tiếng Việt. Giữ đúng dấu tiếng Việt và encoding UTF-8.
 
 ## Các ràng buộc kiến trúc cần giữ

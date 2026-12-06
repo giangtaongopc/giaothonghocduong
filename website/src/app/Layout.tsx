@@ -18,7 +18,6 @@ import {
   Merge,
   Newspaper,
   Puzzle,
-  Route,
   Menu,
   School,
   ShieldCheck,
@@ -31,7 +30,6 @@ import {
   X,
   Zap,
   type LucideIcon,
-  Footprints,
 } from "lucide-react";
 import { SITE } from "@/lib/site";
 import { DEFAULT_META, normPath, setDocumentMeta, STATIC_META } from "@/seo/meta";
@@ -86,8 +84,6 @@ function useNav(): NavEntry[] {
       children: [
         { to: "/choi-nhanh", label: "Chơi nhanh", icon: Zap },
         { to: "/duong-den-truong", label: "Con đường đến trường", icon: School },
-        { to: "/hanh-trinh-den-truong", label: "Hành trình đến trường", icon: Route },
-        { to: "/game-3d", label: "Phố đi bộ Nguyễn Huệ 3D", icon: Footprints },
         { to: "/chuyen-de/nhan-biet-xe#ghep", label: "Ghép biển – ghép xe", icon: Puzzle },
       ],
     },
@@ -267,7 +263,6 @@ export function Layout() {
       </a>
       <header
         className="no-print sticky top-0 z-40 bg-primary shadow-[0_2px_0_rgb(31_42_68/0.12)]"
-        data-game3d={normPath(pathname) === "/game-3d" ? "" : undefined}
       >
         <Container className="relative flex min-h-16 items-center justify-between gap-2 py-2 sm:gap-4">
           <Logo />
@@ -390,7 +385,7 @@ export function Layout() {
         </Suspense>
       )}
       {/* Game 3D toàn màn hình: không kèm chân trang (trang chỉ có khung chơi) */}
-      {normPath(pathname) !== "/game-3d" && <Footer />}
+      <Footer />
     </div>
   );
 }

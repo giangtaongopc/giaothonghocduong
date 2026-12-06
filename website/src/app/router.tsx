@@ -12,9 +12,6 @@ const BlindSpot = lazy(() => import("@/pages/Topic/BlindSpot"));
 const PlayMap = lazy(() => import("@/pages/Play/PlayMap"));
 const PlayLevel = lazy(() => import("@/pages/Play/PlayLevel"));
 const GocNhinDaTinhHuong = lazy(() => import("@/pages/Play/GocNhinDaTinhHuong"));
-const HanhTrinhDenTruong = lazy(() => import("@/pages/Play/HanhTrinhDenTruong"));
-const GameStudioV2 = lazy(() => import("@/gamestudioV2/GameStudioV2Entry"));
-const GameLab = lazy(() => import("@/gamestudioV2/lab/GameLab"));
 const TrafficDemo = lazy(() => import("@/pages/Drive/TrafficDemo"));
 const DriveRoles = lazy(() => import("@/pages/Drive/DriveRoles"));
 const SaHinhHome = lazy(() => import("@/pages/SaHinh/SaHinhHome"));
@@ -90,7 +87,6 @@ const AdminSchools = lazy(() => import("@/pages/Admin/Schools"));
 const AdminTeachers = lazy(() => import("@/pages/Admin/Teachers"));
 const AdminScores = lazy(() => import("@/pages/Admin/Scores"));
 const AdminSaResults = lazy(() => import("@/pages/Admin/SaResults"));
-const AdminJourneyResults = lazy(() => import("@/pages/Admin/JourneyResults"));
 const AdminSituationStats = lazy(() => import("@/pages/Admin/SituationStats"));
 const AdminSituationContent = lazy(() => import("@/pages/Admin/SituationContent"));
 const AdminLearnContent = lazy(() => import("@/pages/Admin/LearnContent"));
@@ -100,7 +96,6 @@ const AdminAlbumEditor = lazy(() => import("@/pages/Admin/activity/AlbumEditor")
 const AdminBadges = lazy(() => import("@/pages/Admin/Badges"));
 const AdminVehicleSkins = lazy(() => import("@/pages/Admin/VehicleSkins"));
 const AdminFxSound = lazy(() => import("@/pages/Admin/FxSound"));
-const AdminGameIntro = lazy(() => import("@/pages/Admin/GameIntro"));
 const AdminLegalBank = lazy(() => import("@/pages/Admin/LegalBank"));
 const AdminScenarioTemplates = lazy(() => import("@/pages/Admin/ScenarioTemplates"));
 // cổng đăng nhập 2 lớp – chỉ tải khi vào trang quản trị (không nằm trong gói code chung)
@@ -162,15 +157,6 @@ export const router = createBrowserRouter([
             ),
           },
           {
-            // Sổ lỗi Hành trình đến trường (migration 070)
-            path: "hanh-trinh",
-            element: (
-              <Aal2Gate title="Hành trình đến trường">
-                <AdminJourneyResults />
-              </Aal2Gate>
-            ),
-          },
-          {
             path: "tinh-huong",
             element: (
               <Aal2Gate title="Thống kê tình huống">
@@ -228,14 +214,6 @@ export const router = createBrowserRouter([
             element: (
               <Aal2Gate title="Âm thanh & hiệu ứng">
                 <AdminFxSound />
-              </Aal2Gate>
-            ),
-          },
-          {
-            path: "phan-mo-dau-game",
-            element: (
-              <Aal2Gate title="Phần mở đầu Game 3D">
-                <AdminGameIntro />
               </Aal2Gate>
             ),
           },
@@ -313,12 +291,6 @@ export const router = createBrowserRouter([
           { path: "choi/:levelId", element: <PlayLevel /> },
           // Góc nhìn đa tình huống (27/11/2026): Trạm 1 + tình huống động – trang riêng, menu Kiến thức
           { path: "goc-nhin-da-tinh-huong", element: <GocNhinDaTinhHuong /> },
-          // My journey to school – Hành trình đến trường (28/11/2026, GĐ1 bản thử quanh Trường Trần Đại Nghĩa)
-          { path: "hanh-trinh-den-truong", element: <HanhTrinhDenTruong /> },
-          // GameStudio V2 độc lập; không dùng lại UI Hành trình V1.
-          { path: "game-3d", element: <GameStudioV2 /> },
-          // Phòng thử GameStudio V2 (noindex): thư viện mô hình + bản mẫu tay góc nhìn thứ nhất của Codex + bảng nghiệm thu
-          { path: "game-3d-lab", element: <GameLab /> },
           // Chế độ lái xe góc nhìn thứ nhất (bản thử nghiệm, chưa có trên menu):
           // chọn vai → vai xe máy (GĐ3), vai tài xế container (GĐ4); trang demo giao thông nhìn từ trên cao (GĐ1–2)
           { path: "choi/lai-xe", element: <DriveRoles /> },

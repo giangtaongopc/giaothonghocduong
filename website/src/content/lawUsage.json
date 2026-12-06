@@ -160,10 +160,6 @@
   "D15_K4": [],
   "D19_K2": [
    {
-    "label": "Hành trình đến trường",
-    "to": "/hanh-trinh-den-truong"
-   },
-   {
     "label": "Tình huống 60 giây",
     "to": "/tinh-huong"
    }
@@ -176,10 +172,6 @@
   ],
   "D31_K2": [
    {
-    "label": "Hành trình đến trường",
-    "to": "/hanh-trinh-den-truong"
-   },
-   {
     "label": "Khảo sát trước – sau",
     "to": "/khao-sat"
    },
@@ -189,10 +181,6 @@
    }
   ],
   "D33_K3_B": [
-   {
-    "label": "Hành trình đến trường",
-    "to": "/hanh-trinh-den-truong"
-   },
    {
     "label": "Tình huống 60 giây",
     "to": "/tinh-huong"
@@ -364,10 +352,6 @@
     "to": "/goc-nhin-da-tinh-huong"
    },
    {
-    "label": "Hành trình đến trường",
-    "to": "/hanh-trinh-den-truong"
-   },
-   {
     "label": "Hỏi đáp",
     "to": "/hoi-dap"
    }
@@ -404,10 +388,6 @@
    {
     "label": "Góc nhìn đa tình huống",
     "to": "/goc-nhin-da-tinh-huong"
-   },
-   {
-    "label": "Hành trình đến trường",
-    "to": "/hanh-trinh-den-truong"
    }
   ],
   "D31_K3": [
@@ -418,10 +398,6 @@
    {
     "label": "Điểm mù xe lớn",
     "to": "/chuyen-de/diem-mu"
-   },
-   {
-    "label": "Hành trình đến trường",
-    "to": "/hanh-trinh-den-truong"
    },
    {
     "label": "Hỏi đáp",
@@ -607,10 +583,6 @@
    {
     "label": "Con đường đến trường",
     "to": "/duong-den-truong"
-   },
-   {
-    "label": "Hành trình đến trường",
-    "to": "/hanh-trinh-den-truong"
    }
   ],
   "D30_K1_C": [
@@ -623,10 +595,6 @@
    {
     "label": "Cấu tạo xe (bóc tách 3D)",
     "to": "/chuyen-de/cau-tao-xe"
-   },
-   {
-    "label": "Hành trình đến trường",
-    "to": "/hanh-trinh-den-truong"
    },
    {
     "label": "Khảo sát trước – sau",
@@ -757,10 +725,6 @@
     "to": "/choi/lai-xe"
    },
    {
-    "label": "Hành trình đến trường",
-    "to": "/hanh-trinh-den-truong"
-   },
-   {
     "label": "Khảo sát trước – sau",
     "to": "/khao-sat"
    }
@@ -806,12 +770,7 @@
     "to": "/goc-nhin-da-tinh-huong"
    }
   ],
-  "D10_K2": [
-   {
-    "label": "Hành trình đến trường",
-    "to": "/hanh-trinh-den-truong"
-   }
-  ]
+  "D10_K2": []
  },
  "other": {
   "LDB_D8_K1_D": [
