@@ -238,7 +238,7 @@ function AvatarChoices({
     if (!file || !user || !supabase) return;
     setError(null);
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return setError("Chỉ nhận ảnh JPG, PNG hoặc WebP.");
-    if (file.size > 2 * 1024 * 1024) return setError("Ảnh đại diện tối đa 2 MB.");
+    if (file.size > 5 * 1024 * 1024) return setError("Ảnh đại diện tối đa 5 MB.");
     setBusy(true);
     // Một tệp duy nhất/tài khoản: thay ảnh không tạo tệp rác; cache ngắn để ảnh mới hiện sớm.
     const path = `${user.id}/avatar`;
@@ -273,7 +273,7 @@ function AvatarChoices({
           onChange={(e) => { void upload(e.target.files?.[0] ?? null); e.currentTarget.value = ""; }}
         />
       </label>
-      <p className="text-sm text-muted">Chỉ nhận JPG, PNG hoặc WebP, tối đa 2 MB. Ảnh có thể xuất hiện ở bảng xếp hạng, nên đừng dùng ảnh chứa thông tin riêng tư.</p>
+      <p className="text-sm text-muted">Chỉ nhận JPG, PNG hoặc WebP, tối đa 5 MB. Ảnh có thể xuất hiện ở bảng xếp hạng, nên đừng dùng ảnh chứa thông tin riêng tư.</p>
       {error && <Notice tone="warn">{error}</Notice>}
     </fieldset>
   );

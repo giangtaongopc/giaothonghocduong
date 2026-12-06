@@ -33,6 +33,7 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 | MT-009 | Gỡ 3 trang game (`/hanh-trinh-den-truong`, `/game-3d`, `/game-3d-lab`) để giảm dung lượng Vercel – chủ dự án dừng phát triển game | Claude | Chờ kiểm | (xem nhật ký) | MT-001…MT-005, MT-007 không còn áp dụng. Codex: bỏ các thay đổi dở trong `src/gamestudioV2/` |
 | MT-010 | Chỉ nhánh `main` tự triển khai lên Vercel (`vercel.json` `git.deploymentEnabled`), cất thay đổi dở của Codex vào `git stash` | Claude | Chờ kiểm | (xem nhật ký) | Codex: làm việc rồi đẩy thẳng lên `main`; nhánh khác không còn tạo bản Preview |
 | MT-011 | Cho người dùng tải ảnh đại diện và đăng nhập bằng Facebook | Codex | Chờ kiểm | 1e22c32 | Migration 076 tạo kho ảnh/RLS; Facebook OAuth còn cần cấu hình Meta + Supabase sau khi triển khai mã nguồn. |
+| MT-012 | Nâng giới hạn ảnh đại diện tự tải lên 5 MB | Codex | Đang làm | | Đồng bộ kiểm tra trình duyệt và Storage bucket Supabase. |
 
 ## Nhật ký phiên bản
 
