@@ -37,6 +37,14 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 07/12/2026 · MT-013 · Claude · commit „Chinh sach du lieu cho Facebook Login…"
+- **Sửa:** `/quyen-rieng-tu` thêm đăng nhập Facebook (chỉ giữ email + mã định danh, trigger `strip_oauth_profile` bỏ tên/ảnh), ảnh đại diện tự tải lên (công khai, ≤ 5 MB), mục mới „Hướng dẫn xoá dữ liệu“ có neo `#xoa-du-lieu`. Nội dung chuyển sang `src/content/privacy.ts` dùng chung cho trang và HTML xuất sẵn (trình kiểm tra Facebook không chạy JavaScript vẫn đọc được). `PRIVACY.md` cập nhật.
+- **Sửa lỗi:** Edge Function `delete-account` xoá tệp `profile-avatars/<uid>/` trước khi xoá người dùng (trước đây ảnh tự tải lên còn công khai sau khi xoá tài khoản).
+- **Thêm:** migration `078_privacy_version_2026_12_07.sql` (app_settings.privacy_version = 2026-12-07; không bắt phụ huynh đồng ý lại); `PRIVACY_VERSION` = 2026-12-07; test đọc phiên bản ở migration mới nhất.
+- **Kiểm tra:** `tsc -b` đạt; Vitest `src/seo` + `src/lib` 54/54 đạt; `npm run build` đạt, `dist/quyen-rieng-tu/index.html` có `id="xoa-du-lieu"` và nội dung Facebook.
+- **Chưa xác minh / việc chủ dự án:** chạy SQL 078 trên Supabase; deploy lại `delete-account`; hàm xoá ảnh chưa chạy thử trên Supabase thật.
+- **URL khai cho Meta:** chính sách `https://giaothonghocduong.com/quyen-rieng-tu`, điều khoản `https://giaothonghocduong.com/dieu-khoan`, xoá dữ liệu `https://giaothonghocduong.com/quyen-rieng-tu#xoa-du-lieu`.
+
 ### 07/12/2026 · MT-012 · Codex · e05cea9
 - **Sửa:** giới hạn ảnh đại diện JPG/PNG/WebP từ 2 MB thành 5 MB ở giao diện và Storage bucket.
 - **Thêm:** migration `077_profile_avatar_5mb.sql` cập nhật giới hạn kho `profile-avatars` lên 5 MB.
@@ -112,6 +120,7 @@ Dòng bảng việc:
 
 ```
 | MT-0xx | <việc, ngắn gọn> | Claude/Codex | Đang làm | | <đường dẫn xem, lưu ý> |
+| MT-013 | Chính sách dữ liệu cho Facebook Login: thêm Facebook, ảnh tự tải lên, mục „Hướng dẫn xoá dữ liệu“ `/quyen-rieng-tu#xoa-du-lieu`; xoá tài khoản xoá cả ảnh đại diện | Claude | Chờ kiểm | (xem nhật ký) | Cần chạy SQL 078 + deploy lại `delete-account` |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):

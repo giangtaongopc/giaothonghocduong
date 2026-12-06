@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { AVATAR_IDS } from "./avatars";
 import { PRIVACY_VERSION } from "./site";
@@ -13,8 +13,13 @@ describe("ảnh đại diện có sẵn", () => {
     expect(new Set(AVATAR_IDS).size).toBe(AVATAR_IDS.length);
   });
   it("phiên bản chính sách trên trang khớp app_settings.privacy_version (ghi vào bằng chứng phụ huynh đồng ý)", () => {
-    const sql = readFileSync(new URL("../../supabase/migrations/022_accounts.sql", import.meta.url), "utf8");
-    expect(sql).toContain(`('privacy_version', '"${PRIVACY_VERSION}"')`);
+    // phiên bản đặt ở migration mới nhất có ghi privacy_version (022 rồi 078, …)
+    const dir = new URL("../../supabase/migrations/", import.meta.url);
+    const versions = readdirSync(dir)
+      .filter((f) => f.endsWith(".sql"))
+      .sort()
+      .flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(/\('privacy_version', '"([^"]+)"'\)/g)].map((m) => m[1]));
+    expect(versions.at(-1)).toBe(PRIVACY_VERSION);
   });
 });
 

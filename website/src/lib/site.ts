@@ -9,4 +9,4 @@ export const SITE = {
 
 /** Phiên bản Chính sách dữ liệu + Điều khoản đang áp dụng – khớp app_settings.privacy_version (migration 022),
  *  ghi vào bằng chứng phụ huynh đồng ý. Đổi nội dung chính sách → tăng phiên bản ở cả hai nơi. */
-export const PRIVACY_VERSION = "2026-10-17";
+export const PRIVACY_VERSION = "2026-12-07";

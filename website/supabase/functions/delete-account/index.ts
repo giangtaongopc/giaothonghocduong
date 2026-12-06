@@ -52,6 +52,20 @@ Deno.serve(withCors(ALLOWED_ORIGINS, async (req) => {
   }
 
   const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+  // Ảnh đại diện tự tải lên (kho công khai profile-avatars/<uid>/…, migration 076) – xoá người dùng không tự xoá tệp
+  // trong Storage, nên xoá trước; lỗi thì dừng để học sinh thử lại, không để ảnh công khai sót lại sau khi xoá tài khoản.
+  const bucket = admin.storage.from("profile-avatars");
+  const { data: files, error: listErr } = await bucket.list(user.id, { limit: 100 });
+  if (!listErr && files && files.length > 0) {
+    const { error: rmErr } = await bucket.remove(files.map((f) => `${user.id}/${f.name}`));
+    if (rmErr) {
+      console.error("delete avatar failed", rmErr.message);
+      return json(500, { error: "server_error" });
+    }
+  } else if (listErr && !/not found/i.test(listErr.message)) {
+    console.error("list avatar failed", listErr.message);
+    return json(500, { error: "server_error" });
+  }
   const { error } = await admin.auth.admin.deleteUser(user.id);
   if (error) {
     console.error("delete user failed", error.message); // không log email/họ tên

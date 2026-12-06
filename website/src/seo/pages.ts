@@ -4,6 +4,7 @@
 // Chỉ ghép lại nội dung đã có trong code (bài học, điểm mù, tình huống, hỏi – đáp, đoạn luật nguyên văn) – không thêm chữ mới
 // về luật ở đây.
 import { FAQ } from "@/content/faq";
+import { PRIVACY_SECTIONS } from "@/content/privacy";
 import { LAW36, type LawKey } from "@/content/law36";
 import { LESSONS } from "@/content/lessons";
 import { GENERAL_LAWS, storyPath, VEHICLE_CONTENT } from "@/content/vehicleBlindSpots";
@@ -245,7 +246,6 @@ const APP_PAGES = [
   "/tra-cuu",
   "/minh-bach",
   "/nguon",
-  "/quyen-rieng-tu",
   "/dieu-khoan",
 ] as const;
 
@@ -303,8 +303,28 @@ function gocNhinPage(): SeoPage {
   );
 }
 
+function privacyPage(): SeoPage {
+  const path = "/quyen-rieng-tu";
+  const m = STATIC_META[path];
+  const sections = PRIVACY_SECTIONS.map(
+    (s) => `<section${s.id ? ` id="${esc(s.id)}"` : ""}><h2>${esc(s.title)}</h2><ul>${s.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></section>`,
+  ).join("");
+  return page(path, m, `<h1>Chính sách dữ liệu</h1>` + sections + p("Xem thêm Điều khoản sử dụng tại /dieu-khoan."));
+}
+
 export function seoPages(): SeoPage[] {
-  return [home(), knowledgeList(), ...lessonPages(), ...vehiclePages(), situationList(), ...situationPages(), faqPage(), gocNhinPage(), ...appPages()];
+  return [
+    home(),
+    knowledgeList(),
+    ...lessonPages(),
+    ...vehiclePages(),
+    situationList(),
+    ...situationPages(),
+    faqPage(),
+    gocNhinPage(),
+    privacyPage(),
+    ...appPages(),
+  ];
 }
 
 /** llms.txt – tóm tắt website cho công cụ AI (định dạng llmstxt.org). */

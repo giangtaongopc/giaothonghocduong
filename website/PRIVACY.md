@@ -1,15 +1,16 @@
-# Chính sách dữ liệu (bản dễ hiểu) – phiên bản 2026-10-17
+# Chính sách dữ liệu (bản dễ hiểu) – phiên bản 2026-12-07
 
 Nội dung này hiển thị cho học sinh và phụ huynh tại trang `/quyen-rieng-tu` (`src/pages/Privacy.tsx`), kèm Điều khoản
 sử dụng ở `/dieu-khoan` (`src/pages/Terms.tsx`). Sửa ở cả hai nơi và **tăng phiên bản** ở `src/lib/site.ts`
 (`PRIVACY_VERSION`) + `app_settings.privacy_version` (migration 022) – phiên bản được ghi vào bằng chứng phụ huynh đồng ý.
 
 ## Website thu những gì?
-- Biệt danh + ảnh đại diện chọn từ **bộ hình có sẵn** (không nhận ảnh tải lên).
+- Biệt danh + ảnh đại diện: chọn từ **bộ hình có sẵn** hoặc **tự tải lên** (JPG/PNG/WebP ≤ 5 MB, kho Storage công khai
+  `profile-avatars/<uid>/`, migration 076–077) – ảnh hiện công khai cạnh biệt danh; trang khuyên không dùng ảnh lộ mặt / thông tin cá nhân.
 - **Năm sinh** (chỉ năm) – để biết có cần phụ huynh xác nhận; không hiện cho ai. Khai một lần; sửa phải gửi yêu cầu, quản trị duyệt.
 - **Khu vực** (tỉnh/thành, danh mục 34 tỉnh – migration 005) – để xếp hạng theo tỉnh; đổi tối đa 2 lần / 30 ngày (cấu hình
   `app_settings.province_changes_per_month`). Tài khoản mã học sinh: khu vực theo tỉnh của trường.
-- **Email** khi đăng ký bằng email / Google. Đăng nhập Google: trigger `strip_oauth_profile` xoá họ tên, ảnh Google khỏi
+- **Email** khi đăng ký bằng email / Google / Facebook. Đăng nhập Google hoặc Facebook: trigger `strip_oauth_profile` xoá họ tên, ảnh khỏi
   `auth.users` / `auth.identities` – chỉ giữ email + mã định danh.
 - **Email phụ huynh** (khi tài khoản cần phụ huynh xác nhận), thời điểm trả lời, phiên bản chính sách (bảng
   `parent_consents`, không cấp quyền bảng cho client; mã xác nhận chỉ lưu bản băm).
@@ -19,7 +20,7 @@ sử dụng ở `/dieu-khoan` (`src/pages/Terms.tsx`). Sửa ở cả hai nơi v
 - Điểm và mã lỗi của từng lượt chơi.
 
 ## Website KHÔNG thu
-- Họ tên thật (trừ hai trường hợp ở trên), số điện thoại, ngày tháng sinh, địa chỉ, ảnh, camera, micro, vị trí.
+- Họ tên thật (trừ hai trường hợp ở trên), số điện thoại, ngày tháng sinh, địa chỉ, ảnh trong máy (trừ ảnh đại diện tự tải lên), camera, micro, vị trí.
 - Không quảng cáo, không công cụ theo dõi của bên thứ ba.
 
 ## Khi nào điểm được lưu? (luật "được lưu điểm" – hàm `can_save_scores`, migration 022)
@@ -54,3 +55,9 @@ sử dụng ở `/dieu-khoan` (`src/pages/Terms.tsx`). Sửa ở cả hai nơi v
 - Đối chiếu quy định hiện hành về bảo vệ dữ liệu cá nhân, đặc biệt với trẻ em; xin ý kiến nhà trường; duyệt nội dung
   Chính sách + Điều khoản (bản hiện tại là bản nháp của nhóm dự án).
 - Bật sao lưu cơ sở dữ liệu; quy trình sự cố: xoay khoá → tắt tính năng lỗi → điều tra log → thông báo nhà trường.
+
+## Hướng dẫn xoá dữ liệu (`/quyen-rieng-tu#xoa-du-lieu` – URL xoá dữ liệu khai cho ứng dụng Facebook)
+- Đăng nhập → Hồ sơ → "Xoá tài khoản" → Edge Function `delete-account`: xoá tệp trong `profile-avatars/<uid>/` rồi
+  `auth.admin.deleteUser` (các bảng nối `on delete cascade`).
+- Đăng nhập bằng Facebook: hướng dẫn gỡ ứng dụng "Giao Thông Học Đường" trong Cài đặt Facebook → Ứng dụng và trang web.
+- Không đăng nhập được: nhắn trang Facebook "Giao thông học đường", quản trị xác minh rồi xoá.
