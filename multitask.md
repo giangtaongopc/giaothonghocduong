@@ -28,6 +28,7 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 | MT-004 | Thư viện nhân vật VRM: 18 vai (tiểu học → cao tuổi), `lab/vrmRoster.ts`, `build_vrm_roster.py` | Codex | Chờ kiểm | bb57cc9 | Chưa đo trên điện thoại thật |
 | MT-005 | Tủ đồ nhân vật Việt Nam (tóc, mũ bảo hiểm, khăn quàng đỏ, quần tây), `build_vrm_wardrobe.py` | Codex | Chờ kiểm | 8472278 | `&nv=pixiv`. Ngày 06/12 còn sửa dở chưa commit: `VrmWardrobeLayer.tsx`, `vrmWardrobe.ts`, `V9VrmLab.tsx`, `wardrobe-v1/SOURCE.md`, `CODEBASE_MAP.md` → Codex cập nhật dòng này khi push |
 | MT-006 | Lập sổ `multitask.md` + quy tắc trong `AGENTS.md` | Claude | Chờ kiểm | 37d4b73 | |
+| MT-007 | Kiểm tra lỗi không mở được mục Chơi web Phố đi bộ (WebGL) | Codex | Chờ kiểm | | Mở được trên Chrome Windows; không tái hiện lỗi. Lỗi báo trên MacBook là nhánh không tạo được WebGL; cần kiểm tra Safari/Chrome tại máy đó. |
 
 ## Nhật ký phiên bản
 
