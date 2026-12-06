@@ -31,8 +31,14 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 | MT-007 | Kiểm tra lỗi không mở được mục Chơi web Phố đi bộ (WebGL) | Codex | Chờ kiểm | 839baf1 | Mở được trên Chrome Windows; không tái hiện lỗi. Lỗi báo trên MacBook là nhánh không tạo được WebGL; cần kiểm tra Safari/Chrome tại máy đó. |
 | MT-008 | Đổi xe ngay trong trang Nhận biết các loại xe | Codex | Chờ kiểm | f78412a | Thêm chọn nhóm và dải xe ở đầu nội dung; giữ thư viện đầy đủ phía dưới. |
 | MT-009 | Gỡ 3 trang game (`/hanh-trinh-den-truong`, `/game-3d`, `/game-3d-lab`) để giảm dung lượng Vercel – chủ dự án dừng phát triển game | Claude | Chờ kiểm | (xem nhật ký) | MT-001…MT-005, MT-007 không còn áp dụng. Codex: bỏ các thay đổi dở trong `src/gamestudioV2/` |
+| MT-010 | Chỉ nhánh `main` tự triển khai lên Vercel (`vercel.json` `git.deploymentEnabled`), cất thay đổi dở của Codex vào `git stash` | Claude | Chờ kiểm | (xem nhật ký) | Codex: làm việc rồi đẩy thẳng lên `main`; nhánh khác không còn tạo bản Preview |
 
 ## Nhật ký phiên bản
+
+### 06/12/2026 · MT-010 · Claude · commit „Chi nhanh main tu trien khai…"
+- **Sửa:** `website/vercel.json` thêm `"git": { "deploymentEnabled": { "*": false, "main": true } }` – nhánh khác `main` (vd. `vung-mu-gd4`) không còn tạo bản Preview tốn dung lượng.
+- **Dọn:** 6 tệp tủ đồ VRM Codex sửa dở (game đã dừng) cất vào `git stash` „Codex dang lam do tu do VRM…", máy chính cập nhật lên `main` mới nhất; nhánh `vung-mu-gd4` trên GitHub cập nhật trùng `main`.
+- **Kiểm tra:** `vercel.json` đọc được JSON; kiểm sau khi đẩy: nhánh `vung-mu-gd4` không tạo bản triển khai mới.
 
 ### 06/12/2026 · MT-009 · Claude · commit „Go 3 trang game…" (`git log -1 -- multitask.md`)
 - **Gỡ:** `/hanh-trinh-den-truong`, `/game-3d`, `/game-3d-lab`, nút menu Chơi, admin `/admin/hanh-trinh` và `/admin/phan-mo-dau-game`; xoá `src/journey/`, `src/gamestudioV2/`, `public/journey/` (74 MB), `public/gs2/` (104 MB), script `scripts/journey|gs2|gamestudioV2`, test `journeyLog.test.ts`. Giữ: bảng DB migration 070–075, nhạc `game3d.*` trong danh mục âm thanh, `art-src/` (không lên web).
