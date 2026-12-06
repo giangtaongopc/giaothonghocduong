@@ -27,11 +27,11 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 | MT-003 | Tab riêng "Nhân vật VRM" + giao Codex sửa nhân vật (`lab/codex/CHARACTER-VRM-TASKS.md`) | Claude | Chờ kiểm | 2ffebba | `?muc=nhan-vat-vrm`, `&nv=nu` |
 | MT-004 | Thư viện nhân vật VRM: 18 vai (tiểu học → cao tuổi), `lab/vrmRoster.ts`, `build_vrm_roster.py` | Codex | Chờ kiểm | bb57cc9 | Chưa đo trên điện thoại thật |
 | MT-005 | Tủ đồ nhân vật Việt Nam (tóc, mũ bảo hiểm, khăn quàng đỏ, quần tây), `build_vrm_wardrobe.py` | Codex | Chờ kiểm | 8472278 | `&nv=pixiv`. Ngày 06/12 còn sửa dở chưa commit: `VrmWardrobeLayer.tsx`, `vrmWardrobe.ts`, `V9VrmLab.tsx`, `wardrobe-v1/SOURCE.md`, `CODEBASE_MAP.md` → Codex cập nhật dòng này khi push |
-| MT-006 | Lập sổ `multitask.md` + quy tắc trong `AGENTS.md` | Claude | Chờ kiểm | (dòng nhật ký dưới) | |
+| MT-006 | Lập sổ `multitask.md` + quy tắc trong `AGENTS.md` | Claude | Chờ kiểm | 37d4b73 | |
 
 ## Nhật ký phiên bản
 
-### 06/12/2026 · MT-006 · Claude · commit: xem `git log -- multitask.md`
+### 06/12/2026 · MT-006 · Claude · 37d4b73
 - **Thêm:** sổ `multitask.md` (quy tắc, bảng việc, nhật ký, mẫu ghi). Thêm quy tắc đọc/ghi sổ vào `AGENTS.md` và `website/src/gamestudioV2/lab/codex/README.md`.
 - **Sửa:** không sửa code.
 - **Kiểm tra:** chỉ là tài liệu, đã kiểm đường dẫn và diff. Không cần build.
