@@ -21,6 +21,9 @@ import {
   Menu,
   School,
   ShieldCheck,
+  LockKeyhole,
+  FileText,
+  Trash2,
   Signpost,
   Swords,
   TrafficCone,
@@ -101,17 +104,31 @@ function useNav(): NavEntry[] {
       ],
     },
     { to: "/hoat-dong", label: "Hoạt động", icon: Newspaper },
-    { to: "/minh-bach", label: "Minh bạch", icon: ShieldCheck },
+    {
+      label: "Minh bạch",
+      icon: ShieldCheck,
+      children: [
+        { to: "/minh-bach", label: "Nguồn & độ chính xác", icon: ShieldCheck },
+        { to: "/quyen-rieng-tu", label: "Chính sách dữ liệu", icon: LockKeyhole },
+        { to: "/dieu-khoan", label: "Điều khoản sử dụng", icon: FileText },
+        { to: "/quyen-rieng-tu#xoa-du-lieu", label: "Hướng dẫn xoá dữ liệu", icon: Trash2 },
+      ],
+    },
   ];
 }
 
 const isGroup = (e: NavEntry): e is Extract<NavEntry, { children: NavItem[] }> => "children" in e;
 /** Link có ?tham-số (ví dụ từng tuyến của Con đường đến trường) chỉ sáng khi tham số cũng khớp. */
-const linkActive = (to: string, isActive: boolean, search: string) => isActive && (!to.includes("?") || search === to.slice(to.indexOf("?")));
+/** Link có `?` / `#` chỉ sáng khi khớp cả phần đó; link thường không sáng khi đang ở một mục `#` có link riêng trên menu. */
+const linkActive = (to: string, isActive: boolean, search: string, hash = "") =>
+  isActive &&
+  (to.includes("#") ? hash === to.slice(to.indexOf("#")) : !(hash && HASH_LINKS.has(to + hash))) &&
+  (!to.includes("?") || search === to.slice(to.indexOf("?"), to.includes("#") ? to.indexOf("#") : undefined));
+const HASH_LINKS = new Set(["/quyen-rieng-tu#xoa-du-lieu"]);
 
 /** Nhóm trên thanh menu máy tính: di chuột hoặc tab vào → xổ danh sách link con. */
 function NavGroup({ label, items }: { label: string; items: NavItem[] }) {
-  const { pathname, search } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const active = items.some((i) => (i.end ? pathname === i.to : pathname === i.to || pathname.startsWith(`${i.to}/`)));
   return (
     <div className="group relative">
@@ -134,7 +151,7 @@ function NavGroup({ label, items }: { label: string; items: NavItem[] }) {
                 // bỏ focus sau khi bấm – danh sách không còn mở (focus-within) khi đã sang trang mới
                 onClick={(e) => e.currentTarget.blur()}
                 className={({ isActive }) =>
-                  `flex min-h-11 items-center gap-2 rounded-xl px-3 text-[15px] font-bold whitespace-nowrap ${linkActive(n.to, isActive, search) ? "bg-primary text-ink" : "hover:bg-primary-soft"}`
+                  `flex min-h-11 items-center gap-2 rounded-xl px-3 text-[15px] font-bold whitespace-nowrap ${linkActive(n.to, isActive, search, hash) ? "bg-primary text-ink" : "hover:bg-primary-soft"}`
                 }
               >
                 <n.icon className="size-5 shrink-0" aria-hidden />
@@ -208,7 +225,7 @@ export function Layout() {
     saRoomPlayer !== null ||
     situation !== null ||
     multiView !== null;
-  const { pathname, search } = useLocation();
+  const { pathname, search, hash } = useLocation();
 
   const { user, profile, account, lockedNotice, dismissLockedNotice } = useAuth();
   const nav = useNav();
@@ -261,9 +278,7 @@ export function Layout() {
       <a href="#main" className="sr-only z-50 rounded-lg bg-ink px-4 py-2 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
         Bỏ qua đến nội dung chính
       </a>
-      <header
-        className="no-print sticky top-0 z-40 bg-primary shadow-[0_2px_0_rgb(31_42_68/0.12)]"
-      >
+      <header className="no-print sticky top-0 z-40 bg-primary shadow-[0_2px_0_rgb(31_42_68/0.12)]">
         <Container className="relative flex min-h-16 items-center justify-between gap-2 py-2 sm:gap-4">
           <Logo />
           <nav aria-label="Điều hướng chính" className="hidden xl:block">
@@ -331,7 +346,7 @@ export function Layout() {
                               onClick={() => setMenuOpen(false)}
                               className={({ isActive }) =>
                                 `flex min-h-12 items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold ${
-                                  linkActive(n.to, isActive, search) ? "bg-primary text-ink" : "bg-cream/70 text-ink hover:bg-primary-soft"
+                                  linkActive(n.to, isActive, search, hash) ? "bg-primary text-ink" : "bg-cream/70 text-ink hover:bg-primary-soft"
                                 }`
                               }
                             >

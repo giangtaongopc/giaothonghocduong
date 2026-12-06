@@ -1,4 +1,5 @@
-import { Link } from "react-router";
+import { useEffect } from "react";
+import { Link, useLocation } from "react-router";
 import { Container, PageHeader } from "@/components/ui";
 import { PRIVACY_SECTIONS as SECTIONS } from "@/content/privacy";
 import { PRIVACY_VERSION, SITE } from "@/lib/site";
@@ -7,6 +8,13 @@ import { PRIVACY_VERSION, SITE } from "@/lib/site";
 // Đổi nội dung → tăng PRIVACY_VERSION (src/lib/site.ts) và app_settings.privacy_version (bằng chứng phụ huynh đồng ý).
 
 export default function Privacy() {
+  const { hash } = useLocation();
+  // menu Minh bạch → "Hướng dẫn xoá dữ liệu" (/quyen-rieng-tu#xoa-du-lieu): cuộn tới mục sau khi trang vẽ xong
+  useEffect(() => {
+    if (!hash) return;
+    const t = window.setTimeout(() => document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+    return () => window.clearTimeout(t);
+  }, [hash]);
   return (
     <>
       <PageHeader title="Chính sách dữ liệu" intro={`${SITE.name} giữ thông tin của em ít nhất có thể. Đây là toàn bộ những gì em và bố mẹ cần biết.`} />

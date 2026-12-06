@@ -37,6 +37,11 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 07/12/2026 · MT-014 · Claude · commit „Menu Minh bach xo xuong…"
+- **Sửa:** `website/src/app/Layout.tsx` – mục „Minh bạch“ thành nhóm 4 link (`/minh-bach`, `/quyen-rieng-tu`, `/dieu-khoan`, `/quyen-rieng-tu#xoa-du-lieu`); link có `#` chỉ sáng khi đúng mục. `Privacy.tsx` tự cuộn tới mục theo `#`.
+- **Kiểm tra:** `tsc -b`, `npm run build` đạt; Playwright trên bản build (`vite preview`): menu xổ đủ 4 mục, bấm „Hướng dẫn xoá dữ liệu“ cuộn tới mục (cách đỉnh 176 px, dưới thanh menu), menu điện thoại 390 px có đủ link, 0 lỗi trang.
+- **Web:** kiểm sau khi Vercel triển khai.
+
 ### 07/12/2026 · MT-013 · Claude · commit „Chinh sach du lieu cho Facebook Login…"
 - **Sửa:** `/quyen-rieng-tu` thêm đăng nhập Facebook (chỉ giữ email + mã định danh, trigger `strip_oauth_profile` bỏ tên/ảnh), ảnh đại diện tự tải lên (công khai, ≤ 5 MB), mục mới „Hướng dẫn xoá dữ liệu“ có neo `#xoa-du-lieu`. Nội dung chuyển sang `src/content/privacy.ts` dùng chung cho trang và HTML xuất sẵn (trình kiểm tra Facebook không chạy JavaScript vẫn đọc được). `PRIVACY.md` cập nhật.
 - **Sửa lỗi:** Edge Function `delete-account` xoá tệp `profile-avatars/<uid>/` trước khi xoá người dùng (trước đây ảnh tự tải lên còn công khai sau khi xoá tài khoản).
@@ -121,6 +126,7 @@ Dòng bảng việc:
 ```
 | MT-0xx | <việc, ngắn gọn> | Claude/Codex | Đang làm | | <đường dẫn xem, lưu ý> |
 | MT-013 | Chính sách dữ liệu cho Facebook Login: thêm Facebook, ảnh tự tải lên, mục „Hướng dẫn xoá dữ liệu“ `/quyen-rieng-tu#xoa-du-lieu`; xoá tài khoản xoá cả ảnh đại diện | Claude | Chờ kiểm | (xem nhật ký) | Cần chạy SQL 078 + deploy lại `delete-account` |
+| MT-014 | Menu „Minh bạch“ thành menu xổ xuống: Nguồn & độ chính xác, Chính sách dữ liệu, Điều khoản sử dụng, Hướng dẫn xoá dữ liệu | Claude | Chờ kiểm | (xem nhật ký) | |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):
