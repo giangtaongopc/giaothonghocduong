@@ -6,6 +6,7 @@
 
 - Ứng dụng nằm trong `website/`; chạy các lệnh npm tại thư mục này. Alias `@/` trỏ tới `website/src/`.
 - Đọc mục tính năng liên quan trong bản đồ, rồi đọc code thật và test trước khi sửa. Bản đồ là chỉ dẫn, code hiện tại là căn cứ cuối cùng.
+- **Sổ giao việc chung `multitask.md` (gốc repo) – bắt buộc:** đọc trước khi làm; nhận việc thì ghi dòng `Đang làm`; làm xong phải kiểm tra, commit, push rồi ghi mục nhật ký phiên bản (commit, đã sửa/thêm gì, kiểm tra đã chạy, trạng thái web) và chuyển sang `Chờ kiểm`.
 - Kiểm tra `git status --short`; giữ nguyên các thay đổi và file chưa được theo dõi của người dùng. Không tự dọn file hoặc khôi phục hàng loạt.
 - `tasknew.md`, `taskcanlam.md` và các prompt trong `Doc/` là ghi chép theo thời điểm; đối chiếu với yêu cầu hiện tại. Các dòng công việc cũ không tự tạo thêm phạm vi hoặc quyền triển khai.
 - GameStudio V2 (`/game-3d`, `website/src/gamestudioV2/`): đọc thêm `GameStudio-V2/AGENTS.md` (V8.6, V8.7, Art Direction V8.8 tại `GameStudio-V2/V8.8-art-direction/`) trước khi sửa.

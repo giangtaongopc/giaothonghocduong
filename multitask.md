@@ -1,0 +1,81 @@
+# MULTITASK – Sổ giao việc chung: chủ dự án · Claude · Codex
+
+Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi vào sổ này. Chủ dự án và Claude dùng sổ để kiểm tra.
+**Claude và Codex phải đọc sổ trước khi bắt đầu làm và cập nhật sổ trước khi kết thúc phiên.**
+
+## Quy tắc bắt buộc
+
+1. **Nhận việc:** thêm một dòng vào **Bảng việc** với mã mới (`MT-` + số tiếp theo) và trạng thái `Đang làm`, ghi tên người làm. Việc chủ dự án giao trong chat mà chưa có dòng thì người nhận tự thêm.
+2. **Làm xong là phải đẩy code:** kiểm tra theo `AGENTS.md` (typecheck, test đúng phần sửa, `npm run build` nếu sửa code, kiểm thử trình duyệt nếu sửa giao diện), rồi commit và push lên `main`. Chỉ đưa vào commit các tệp mình sửa, không dùng `git add .` hay `git add src/`.
+3. **Ghi phiên bản:** mỗi lần push, thêm một mục vào **Nhật ký phiên bản**, mục mới đặt trên cùng, theo mẫu ở cuối sổ. Ghi đủ: mã commit, mã việc, đã sửa gì, đã thêm gì, kiểm tra nào đã chạy, phần nào chưa xác minh, trạng thái web.
+4. **Chuyển trạng thái:** sau khi push, chuyển việc sang `Chờ kiểm` và ghi mã commit. Chỉ chủ dự án được chuyển sang `Đã duyệt`. Claude chấm và ghi nhận xét vào cột Ghi chú. Việc bị trả lại thì ghi `Trả lại` kèm lý do, người làm sửa rồi push lại.
+5. **Báo đúng sự thật:** không ghi "đạt" cho kiểm tra chưa chạy. Phải phân biệt "đã kiểm trên máy (localhost)" với "đã kiểm trên web thật giaothonghocduong.com". Vercel tự triển khai sau khi push; chỉ ghi "đã lên web" khi đã mở web thật kiểm tra (xem ghi chú Vercel bên dưới).
+6. **Không giẫm chân nhau:** trước khi sửa, chạy `git status --short`. Tệp người kia đang sửa dở (đã sửa, chưa commit) thì không đụng vào, cũng không commit giúp. Nếu bắt buộc phải sửa cùng tệp, ghi vào Ghi chú của việc đó và chờ người kia push xong.
+7. Commit chỉ đứng tên chủ dự án: không thêm dòng `Co-Authored-By` hay tên AI.
+8. Giữ quy định chung trong `AGENTS.md`: giao diện tiếng Việt có dấu, không dùng chữ "Chốt" (dùng "Xác nhận"), không đưa key/secret vào code hay sổ, không chạy SQL trên DB thật khi chưa được cho phép, tài nguyên ngoài phải có giấy phép rõ và ghi nguồn.
+
+**Trạng thái:** `Chờ làm` · `Đang làm` · `Chờ kiểm` · `Trả lại` · `Đã duyệt` · `Tạm dừng`
+
+**Kiểm Vercel:** đường dẫn không tồn tại vẫn trả 200 (HTML), nên phải chờ tệp mới trả đúng `content-type` (JavaScript, `model/gltf-binary`…) rồi mới mở trang kiểm tra.
+
+## Bảng việc
+
+| Mã | Việc | Người làm | Trạng thái | Commit | Ghi chú |
+| --- | --- | --- | --- | --- | --- |
+| MT-001 | Tab "Mô hình xe tải về" + mẫu xe đạp cổ điển + script tối ưu `optimize-vehicle.mjs` | Claude | Chờ kiểm | 463db7d | `/game-3d-lab?muc=xe-tai-ve`. Camry (CC-BY-NC-SA) không dùng, chờ chủ dự án quyết |
+| MT-002 | Tối ưu và đưa 6 mô hình Sketchfab còn lại lên web (`lab/codex/VEHICLE-TASKS.md`) | Codex | Chờ kiểm | 91ccee4 | Super Cub bỏ bước gộp lưới vì vật liệu trong suốt hiển thị sai; xe buýt còn 92 vật liệu |
+| MT-003 | Tab riêng "Nhân vật VRM" + giao Codex sửa nhân vật (`lab/codex/CHARACTER-VRM-TASKS.md`) | Claude | Chờ kiểm | 2ffebba | `?muc=nhan-vat-vrm`, `&nv=nu` |
+| MT-004 | Thư viện nhân vật VRM: 18 vai (tiểu học → cao tuổi), `lab/vrmRoster.ts`, `build_vrm_roster.py` | Codex | Chờ kiểm | bb57cc9 | Chưa đo trên điện thoại thật |
+| MT-005 | Tủ đồ nhân vật Việt Nam (tóc, mũ bảo hiểm, khăn quàng đỏ, quần tây), `build_vrm_wardrobe.py` | Codex | Chờ kiểm | 8472278 | `&nv=pixiv`. Ngày 06/12 còn sửa dở chưa commit: `VrmWardrobeLayer.tsx`, `vrmWardrobe.ts`, `V9VrmLab.tsx`, `wardrobe-v1/SOURCE.md`, `CODEBASE_MAP.md` → Codex cập nhật dòng này khi push |
+| MT-006 | Lập sổ `multitask.md` + quy tắc trong `AGENTS.md` | Claude | Chờ kiểm | (dòng nhật ký dưới) | |
+
+## Nhật ký phiên bản
+
+### 06/12/2026 · MT-006 · Claude · commit: xem `git log -- multitask.md`
+- **Thêm:** sổ `multitask.md` (quy tắc, bảng việc, nhật ký, mẫu ghi). Thêm quy tắc đọc/ghi sổ vào `AGENTS.md` và `website/src/gamestudioV2/lab/codex/README.md`.
+- **Sửa:** không sửa code.
+- **Kiểm tra:** chỉ là tài liệu, đã kiểm đường dẫn và diff. Không cần build.
+- **Web:** không ảnh hưởng giao diện.
+
+### 05/12/2026 · MT-005 · Codex · 8472278
+- **Thêm:** tủ đồ VRM (tóc rẽ 7/3, bob, đuôi ngựa, màu tóc, mũ bảo hiểm, khăn quàng đỏ, quần tây xanh đen), `v9/vrm/VrmWardrobeLayer.tsx`, `vrmWardrobe.ts` + test, tệp `public/gs2/assets/wardrobe-v1/*.glb` kèm `SOURCE.md`.
+- **Kiểm tra (theo HANDOFF):** Vitest GameStudio V2 207 test / 40 tệp đạt; Playwright trên localhost. Chưa đo trên điện thoại thật.
+
+### 05/12/2026 · MT-004 · Codex · bb57cc9
+- **Thêm:** 8 VRM mới (tiểu học, THCS, THPT, người lớn, cao tuổi), `lab/vrmRoster.ts` (18 lựa chọn, mở thẳng bằng `&nv=<mã>`), script `build_vrm_roster.py`.
+- **Kiểm tra (theo HANDOFF):** typecheck đạt; Vitest 204 test đạt; build đạt; Playwright 31 ảnh, 0 lỗi console. Chưa đo trên điện thoại thật.
+
+### 05/12/2026 · MT-003 · Claude · 2ffebba
+- **Thêm:** tab "Nhân vật VRM (nam + nữ sinh) ★" ở hàng trên cùng, tham số `?nv=nu`; tệp giao việc `CHARACTER-VRM-TASKS.md`.
+- **Kiểm tra:** `tsc -b` và build đạt; Playwright trên localhost và trên web thật: nam + nữ hiện đúng, 0 lỗi console.
+- **Web:** đã lên giaothonghocduong.com.
+
+### 05/12/2026 · MT-002 · Codex · 91ccee4
+- **Thêm:** 6 mô hình (nhà chờ xe buýt, xe số Dream, xe tay ga, xe tải nhỏ Elf, Super Cub, xe buýt), mỗi mô hình có bản máy yếu ≤ 3 MB và máy mạnh ≤ 8 MB.
+- **Kiểm tra (theo HANDOFF):** typecheck, Vitest 203 test, build đạt; Playwright trên localhost. Chưa ghi kiểm tra trên web thật.
+
+### 05/12/2026 · MT-001 · Claude · 463db7d
+- **Thêm:** tab "Mô hình xe tải về", sổ `vehicleModels.ts` + test giấy phép, script `optimize-vehicle.mjs`, xe đạp cổ điển (0,58 MB / 1,76 MB, 3 draw call).
+- **Kiểm tra:** Vitest 203 test đạt; build đạt; Playwright trên web thật 60 FPS, 0 lỗi console.
+- **Web:** đã lên giaothonghocduong.com.
+
+---
+
+## Mẫu ghi (chép rồi điền)
+
+Dòng bảng việc:
+
+```
+| MT-0xx | <việc, ngắn gọn> | Claude/Codex | Đang làm | | <đường dẫn xem, lưu ý> |
+```
+
+Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):
+
+```
+### <dd/mm/yyyy> · MT-0xx · <Claude/Codex> · <mã commit>
+- **Sửa:** <lỗi/giao diện đã sửa – tệp chính>
+- **Thêm:** <chức năng mới – đường dẫn xem>
+- **Kiểm tra:** <lệnh đã chạy + kết quả; localhost hay web thật>
+- **Chưa xác minh:** <ví dụ điện thoại thật, DB thật>
+- **Web:** <đã lên giaothonghocduong.com / chưa kiểm / không ảnh hưởng>
+```

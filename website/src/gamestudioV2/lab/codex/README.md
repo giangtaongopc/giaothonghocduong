@@ -2,6 +2,8 @@
 
 Trang: `https://giaothonghocduong.com/game-3d-lab` (dev: `http://localhost:5173/game-3d-lab`). Mở tab **Bản mẫu Codex** để xem bản mẫu, tab **Nghiệm thu** để xem tiêu chí chấm.
 
+> **Bắt buộc:** mọi việc ghi vào `multitask.md` ở gốc repo – nhận việc ghi `Đang làm`, xong việc push code rồi ghi nhật ký phiên bản (commit, đã sửa/thêm gì, kiểm tra đã chạy).
+
 ## Việc mới (05/12/2026)
 
 - Đưa mô hình xe tải về từ Sketchfab lên tab "Mô hình xe tải về": đọc `VEHICLE-TASKS.md`.
