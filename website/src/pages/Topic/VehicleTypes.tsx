@@ -279,6 +279,12 @@ export default function VehicleTypes() {
   const { vehicles } = useLearn();
   const [id, setId] = useState("xe-buyt");
   const v = vehicles.find((x) => x.id === id) ?? vehicles[0];
+  const currentGroup = v?.group ?? GROUPS[0].id;
+  const currentVehicles = vehicles.filter((x) => x.group === currentGroup);
+  const chooseGroup = (group: (typeof GROUPS)[number]["id"]) => {
+    const firstVehicle = vehicles.find((x) => x.group === group);
+    if (firstVehicle) setId(firstVehicle.id);
+  };
   useEffect(() => {
     if (location.hash === "#ghep") document.getElementById("ghep")?.scrollIntoView();
   }, []);
@@ -299,6 +305,59 @@ export default function VehicleTypes() {
           <p className="font-bold">Cách xem:</p>
           <ModeSwitch mode={mode} setMode={setMode} />
         </div>
+
+        <section className="grid gap-3 rounded-2xl border border-line bg-cream p-3 sm:p-4" aria-labelledby="chon-xe">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-sm font-bold text-muted">Đang xem</p>
+              <h2 id="chon-xe" className="text-xl">
+                {v?.name ?? "Chọn xe"}
+              </h2>
+            </div>
+            <p className="rounded-full bg-white px-3 py-1 text-sm font-bold text-muted">
+              {currentVehicles.findIndex((x) => x.id === v?.id) + 1}/{currentVehicles.length} trong nhóm
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Nhóm xe">
+            {GROUPS.map((group) => {
+              const active = group.id === currentGroup;
+              return (
+                <button
+                  key={group.id}
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => chooseGroup(group.id)}
+                  className={`min-h-10 shrink-0 rounded-full border-2 px-3 text-sm font-bold transition ${
+                    active ? "border-ink bg-primary shadow-pop" : "border-line bg-white text-muted hover:border-ink"
+                  }`}
+                >
+                  {group.emoji} {group.name}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex gap-2 overflow-x-auto pb-1" aria-label={`Các xe thuộc nhóm ${GROUPS.find((g) => g.id === currentGroup)?.name ?? "đã chọn"}`}>
+            {currentVehicles.map((vehicle, index) => {
+              const active = vehicle.id === v?.id;
+              return (
+                <button
+                  key={`${vehicle.id}-${vehicle.model}-${index}`}
+                  onClick={() => setId(vehicle.id)}
+                  aria-pressed={active}
+                  className={`grid w-32 shrink-0 justify-items-center gap-1 rounded-2xl border-[3px] p-2 text-center text-xs font-bold transition sm:w-36 ${
+                    active ? "border-ink bg-primary-soft shadow-pop" : "border-line bg-white hover:border-ink"
+                  }`}
+                >
+                  <VehicleSvg id={vehicle.model} label={vehicle.name} className="h-16 w-full" />
+                  <span>{vehicle.name}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-xs text-muted">Chạm một xe để đổi hình xem và phần hướng dẫn ngay bên dưới.</p>
+        </section>
 
         <section className="grid gap-4 lg:grid-cols-[3fr_2fr]">
           <Viewer key={`${v.id}-${mode}`} v={v} mode={mode} />
@@ -356,31 +415,40 @@ export default function VehicleTypes() {
           </div>
         </section>
 
-        {GROUPS.map((g) => (
-          <section key={g.id} aria-labelledby={`g-${g.id}`}>
-            <h2 id={`g-${g.id}`} className="mb-2 text-xl">
-              {g.emoji} {g.name}
+        <section className="grid gap-4" aria-labelledby="thu-vien-xe">
+          <div>
+            <p className="text-sm font-bold text-muted">THƯ VIỆN ĐẦY ĐỦ</p>
+            <h2 id="thu-vien-xe" className="text-2xl">
+              Khám phá đủ {vehicles.length} loại xe
             </h2>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-              {vehicles
-                .filter((x) => x.group === g.id)
-                .map((x) => (
-                  <button
-                    key={x.id}
-                    onClick={() => {
-                      setId(x.id);
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }}
-                    aria-pressed={v.id === x.id}
-                    className={`grid justify-items-center gap-1 rounded-2xl border-[3px] p-2 text-sm font-bold ${v.id === x.id ? "border-ink bg-primary-soft" : "border-line bg-white"}`}
-                  >
-                    <VehicleSvg id={x.model} label={x.name} className="w-full" />
-                    {x.name}
-                  </button>
-                ))}
-            </div>
-          </section>
-        ))}
+            <p className="mt-1 text-sm text-muted">Em cũng có thể chọn xe tại đây để xem lại phía trên.</p>
+          </div>
+          {GROUPS.map((g) => (
+            <section key={g.id} aria-labelledby={`g-${g.id}`}>
+              <h2 id={`g-${g.id}`} className="mb-2 text-xl">
+                {g.emoji} {g.name}
+              </h2>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+                {vehicles
+                  .filter((x) => x.group === g.id)
+                  .map((x, index) => (
+                    <button
+                      key={`${x.id}-${x.model}-${index}`}
+                      onClick={() => {
+                        setId(x.id);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      aria-pressed={v.id === x.id}
+                      className={`grid justify-items-center gap-1 rounded-2xl border-[3px] p-2 text-sm font-bold ${v.id === x.id ? "border-ink bg-primary-soft" : "border-line bg-white"}`}
+                    >
+                      <VehicleSvg id={x.model} label={x.name} className="w-full" />
+                      {x.name}
+                    </button>
+                  ))}
+              </div>
+            </section>
+          ))}
+        </section>
 
         <section id="ghep" className="grid scroll-mt-24 gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
