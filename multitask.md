@@ -33,10 +33,10 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
-### 06/12/2026 · MT-008 · Codex · f78412a
-- **Sửa:** `website/src/pages/Topic/VehicleTypes.tsx` – thêm bộ chọn nhóm xe và dải thẻ xe ngay sau nút 3D/2D; đổi xe cập nhật ngay mô hình và phần hướng dẫn. Thư viện dưới đổi thành khu “Khám phá đủ 17 loại xe”.
+### 06/12/2026 · MT-008 · Codex · f78412a, 8ce1003
+- **Sửa:** `website/src/pages/Topic/VehicleTypes.tsx` – thêm bộ chọn nhóm xe và dải thẻ xe ngay sau nút 3D/2D; đổi xe cập nhật ngay mô hình và phần hướng dẫn. Thư viện dưới đổi thành khu “Khám phá đủ 17 loại xe”. `website/src/vehicles3d/VehicleView3D.tsx` – dùng key riêng cho khung căn camera và bóng, hết lỗi trùng key khi đổi xe 3D.
 - **Thêm:** nhãn trạng thái xe hiện xem, vị trí trong nhóm và điều hướng có nhãn hỗ trợ trợ năng.
-- **Kiểm tra:** `npm run typecheck`; `npm test -- src/vehicles3d/quiz.test.ts` (4 test đạt); `npm run build` đạt. Playwright localhost ở 1440×1000 và 390×844: chọn nhóm Xe ưu tiên, chọn Xe cứu thương và chuyển 2D đều hoạt động.
+- **Kiểm tra:** `npm run typecheck`; `npm test -- src/vehicles3d/quiz.test.ts` (4 test đạt); `npm run build` đạt. Playwright localhost ở 1440×1000 và 390×844: chọn nhóm Xe ưu tiên, chọn Xe cứu thương và chuyển 2D đều hoạt động; 0 lỗi console (còn cảnh báo Three.js có sẵn).
 - **Chưa xác minh:** chưa kiểm tra trên web thật sau khi Vercel triển khai.
 - **Web:** chưa kiểm tra web thật.
 
