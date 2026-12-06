@@ -29,9 +29,16 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 | MT-005 | Tủ đồ nhân vật Việt Nam (tóc, mũ bảo hiểm, khăn quàng đỏ, quần tây), `build_vrm_wardrobe.py` | Codex | Chờ kiểm | 8472278 | `&nv=pixiv`. Ngày 06/12 còn sửa dở chưa commit: `VrmWardrobeLayer.tsx`, `vrmWardrobe.ts`, `V9VrmLab.tsx`, `wardrobe-v1/SOURCE.md`, `CODEBASE_MAP.md` → Codex cập nhật dòng này khi push |
 | MT-006 | Lập sổ `multitask.md` + quy tắc trong `AGENTS.md` | Claude | Chờ kiểm | 37d4b73 | |
 | MT-007 | Kiểm tra lỗi không mở được mục Chơi web Phố đi bộ (WebGL) | Codex | Chờ kiểm | 839baf1 | Mở được trên Chrome Windows; không tái hiện lỗi. Lỗi báo trên MacBook là nhánh không tạo được WebGL; cần kiểm tra Safari/Chrome tại máy đó. |
-| MT-008 | Đổi xe ngay trong trang Nhận biết các loại xe | Codex | Chờ kiểm | | Thêm chọn nhóm và dải xe ở đầu nội dung; giữ thư viện đầy đủ phía dưới. |
+| MT-008 | Đổi xe ngay trong trang Nhận biết các loại xe | Codex | Chờ kiểm | f78412a | Thêm chọn nhóm và dải xe ở đầu nội dung; giữ thư viện đầy đủ phía dưới. |
 
 ## Nhật ký phiên bản
+
+### 06/12/2026 · MT-008 · Codex · f78412a
+- **Sửa:** `website/src/pages/Topic/VehicleTypes.tsx` – thêm bộ chọn nhóm xe và dải thẻ xe ngay sau nút 3D/2D; đổi xe cập nhật ngay mô hình và phần hướng dẫn. Thư viện dưới đổi thành khu “Khám phá đủ 17 loại xe”.
+- **Thêm:** nhãn trạng thái xe hiện xem, vị trí trong nhóm và điều hướng có nhãn hỗ trợ trợ năng.
+- **Kiểm tra:** `npm run typecheck`; `npm test -- src/vehicles3d/quiz.test.ts` (4 test đạt); `npm run build` đạt. Playwright localhost ở 1440×1000 và 390×844: chọn nhóm Xe ưu tiên, chọn Xe cứu thương và chuyển 2D đều hoạt động.
+- **Chưa xác minh:** chưa kiểm tra trên web thật sau khi Vercel triển khai.
+- **Web:** chưa kiểm tra web thật.
 
 ### 06/12/2026 · MT-007 · Codex · 839baf1
 - **Sửa:** không sửa mã nguồn; ghi nhận kết quả chẩn đoán WebGL tại `/game-3d`.
