@@ -104,12 +104,12 @@ export function VehicleStage3D({ id }: { id: RoadVehicleId }) {
         <Lightformer form="rect" intensity={1.2} position={[9, 3, -3]} rotation-y={-Math.PI / 2} scale={[10, 3, 1]} />
       </Environment>
       <OrbitControls makeDefault enablePan={false} autoRotate={!prefersReducedMotion()} autoRotateSpeed={1.1} maxPolarAngle={Math.PI / 2 - 0.05} />
-      <Bounds key={id} fit clip margin={1.25}>
+      <Bounds key={`bounds-${id}`} fit clip margin={1.25}>
         <VehicleModel id={id} />
         <Refit />
       </Bounds>
       {/* bóng tiếp đất chỉ vẽ ~1,5 giây đầu (vật đã đứng yên) – vẽ mỗi khung hình tốn gấp 3 lần sức máy, điện thoại khựng */}
-      <ContactShadows key={id} frames={90} position={[0, 0.005, 0]} opacity={0.4} scale={30} blur={2.2} far={6} />
+      <ContactShadows key={`shadows-${id}`} frames={90} position={[0, 0.005, 0]} opacity={0.4} scale={30} blur={2.2} far={6} />
     </>
   );
 }
