@@ -36,9 +36,14 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 | MT-012 | Nâng giới hạn ảnh đại diện tự tải lên 5 MB | Codex | Chờ kiểm | e05cea9 | Migration 077 cập nhật Storage bucket; cần chạy 076 rồi 077 trên Supabase thật. |
 | MT-013 | Chính sách dữ liệu cho Facebook Login: thêm Facebook, ảnh tự tải lên, mục „Hướng dẫn xoá dữ liệu“ `/quyen-rieng-tu#xoa-du-lieu`; xoá tài khoản xoá cả ảnh đại diện | Claude | Chờ kiểm | (xem nhật ký) | Cần chạy SQL 078 + deploy lại `delete-account` |
 | MT-014 | Menu „Minh bạch“ thành menu xổ xuống: Nguồn & độ chính xác, Chính sách dữ liệu, Điều khoản sử dụng, Hướng dẫn xoá dữ liệu | Claude | Chờ kiểm | (xem nhật ký) | |
-| MT-015 | Đa ngôn ngữ GĐ1: khung dịch tự viết + nút chọn ngôn ngữ (Việt, Anh, Trung, Nhật, Hàn); dịch menu, chân trang, trang chủ, đăng nhập, Chính sách dữ liệu, Điều khoản, Minh bạch | Claude | Chờ kiểm | (xem nhật ký) | GĐ1 + nút cờ + GĐ2 đợt 1 (Điểm mù xe lớn) đã lên web. Các đợt GĐ2 tiếp theo: Mũ bảo hiểm, Nhận biết xe, Cấu tạo xe, trò chơi. Bản dịch Trung/Nhật/Hàn cần người biết tiếng đọc lại |
+| MT-015 | Đa ngôn ngữ GĐ1: khung dịch tự viết + nút chọn ngôn ngữ (Việt, Anh, Trung, Nhật, Hàn); dịch menu, chân trang, trang chủ, đăng nhập, Chính sách dữ liệu, Điều khoản, Minh bạch | Claude | Chờ kiểm | (xem nhật ký) | GĐ1 + nút cờ + GĐ2 đợt 1 (Điểm mù xe lớn) + đợt 2 (Mũ bảo hiểm) đã lên web. Các đợt GĐ2 tiếp theo: Nhận biết xe, Cấu tạo xe, trò chơi. Bản dịch Trung/Nhật/Hàn cần người biết tiếng đọc lại |
 
 ## Nhật ký phiên bản
+
+### 07/12/2026 · MT-015 · Claude · commit b7f6d81 „Da ngon ngu GD2 dot 2…"
+- **Thêm:** GĐ2 đợt 2 – chuyên đề **Mũ bảo hiểm** (`/chuyen-de/mu-bao-hiem`) dịch đủ Anh/Trung/Nhật/Hàn: trang, mũ 3D bóc tách (loại mũ, bộ phận, định nghĩa), trò "Soi nhãn mũ", "Tự tay đội mũ" (dùng cả trong bài học). Từ điển `dict/<tiếng>/muBaoHiem.ts` (214 câu). Trích TCVN 5756, QCVN 2:2021, thông tư, Luật 36: thứ tiếng khác hiện **bản dịch tham khảo + nguyên văn tiếng Việt chữ nhỏ** (khoá chung `common.refShort`). `src/i18n/dictAreas.ts` gom câu cần dịch theo khu vực cho test. Tiếng Nhật đổi "――" thành " — " ở cả 2 từ điển.
+- **Kiểm tra:** `npm run build` đạt; `src/i18n` + `src/helmet` + `content/helmet.test.ts` đạt (`--pool=vmThreads`). Trình duyệt localhost + web thật: 4 thứ tiếng mở hết trích dẫn, chọn bộ phận, chơi 1 lượt soi nhãn – không còn chữ Việt ngoài tên riêng ("Hoa Sữa"), không lỗi console.
+- **Web:** đã lên giaothonghocduong.com. Chờ kiểm. Tiếp theo: Nhận biết xe, Cấu tạo xe, trò chơi.
 
 ### 07/12/2026 · MT-015 · Claude · commit 651797f „Da ngon ngu GD2 dot 1…"
 - **Thêm:** GĐ2 đợt 1 – trang **Điểm mù xe lớn** (`/chuyen-de/diem-mu/...`) dịch đủ Anh/Trung/Nhật/Hàn: câu chuyện 3D, chữ nổi trong cảnh, so sánh 6 xe, thí nghiệm (Dễ hiểu + Chi tiết, cả bản vẽ SVG), mặt cắt đầu xe, luật, nguyên tắc vàng, nguồn. Cách làm: từ điển theo câu `src/i18n/tx.ts` + `src/i18n/dict/<tiếng>/diemMu.ts` (330 câu, khoá = nguyên câu tiếng Việt, câu chưa dịch tự hiện tiếng Việt). Số thập phân theo thứ tiếng (`num()`), số hiệu điều luật dịch bằng `lawRef()`. Thẻ lật, danh sách nguồn dùng khoá chung trong `vi.ts`.
