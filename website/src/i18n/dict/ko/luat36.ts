@@ -32,6 +32,16 @@ const dict: Record<string, string> = {
     "우선 차량의 신호가 있으면 도로 교통 참가자와 차량은 속도를 줄이고 도로 오른쪽 가장자리로 붙거나 멈춰서 길을 양보해야 하며, 요금소는 어떤 상황에서도 우선 차량을 먼저 통과시켜야 하고 방해해서는 안 된다.",
   "b) Xe của lực lượng công an, kiểm sát đi làm nhiệm vụ khẩn cấp, xe Cảnh sát giao thông dẫn đường có đèn nhấp nháy màu xanh và đỏ;":
     "b) 긴급 임무 중인 공안·검찰 차량과 선도하는 교통경찰 차량은 파란색과 빨간색 점멸등을 켠다;",
+  "Người lái xe mô tô hai bánh, xe gắn máy chỉ được chở một người, trừ những trường hợp sau thì được chở tối đa hai người:":
+    "이륜 오토바이·모페드 운전자는 한 사람만 태울 수 있다. 다만 다음의 경우에는 최대 두 사람까지 태울 수 있다:",
+  "c) Trẻ em dưới 12 tuổi;": "c) 12세 미만 어린이;",
+  "Xe cơ giới, xe máy chuyên dùng tham gia giao thông đường bộ phải đáp ứng các điều kiện sau đây:":
+    "도로 교통에 참가하는 동력 차량·특수 작업 기계는 다음 조건을 충족해야 한다:",
+  "a) Được cấp chứng nhận đăng ký xe và gắn biển số xe theo quy định của pháp luật;": "a) 법에 따라 차량 등록증을 발급받고 번호판을 부착할 것;",
+  "Độ tuổi của người lái xe, người điều khiển xe máy chuyên dùng được quy định như sau:": "운전자·특수 작업 기계 조종자의 연령은 다음과 같이 정한다:",
+  "a) Người đủ 16 tuổi trở lên được điều khiển xe gắn máy;": "a) 만 16세 이상인 사람은 모페드를 운전할 수 있다;",
+  "b) Người đủ 18 tuổi trở lên được cấp giấy phép lái xe hạng A1, A, B1, B, C1, được cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ để điều khiển xe máy chuyên dùng tham gia giao thông đường bộ;":
+    "b) 만 18세 이상인 사람은 A1, A, B1, B, C1종 운전면허와 특수 작업 기계로 도로 교통에 참가하기 위한 도로교통 법령 지식 교육 수료증을 발급받을 수 있다;",
   "Điều {n}": "제{n}조",
   "điều {n}": "제{n}조",
   "khoản {n}": "제{n}항",

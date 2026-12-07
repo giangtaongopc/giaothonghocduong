@@ -1,6 +1,6 @@
 // Danh sách câu cần dịch của từng khu vực từ điển (MT-015 GĐ2) – chỉ dùng trong test (dict.test.ts) và khi sinh từ điển,
 // không nhập vào mã chạy trên web. Mỗi khu vực: các tệp giao diện (quét câu tx("…")) + nội dung lấy từ dữ liệu.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { CSGT_SOURCE, GENERAL_LAWS, TOPIC_SOURCES, VEHICLE_CONTENT } from "@/content/vehicleBlindSpots";
 import { GOLDEN_RULES, RULES_SOURCE } from "@/content/goldenRules";
 import { ZONE_INFO } from "@/game/logic/blindZone";
@@ -10,6 +10,7 @@ import { LABEL_ROUNDS, LABEL_SAMPLE } from "@/content/helmetLabels";
 import { LAW36, type LawKey } from "@/content/law36";
 import { judgeFit } from "@/helmet/HelmetFit";
 import { GROUPS, ROAD_VEHICLES, SIGN_RULES } from "@/content/roadVehicles";
+import { VEHICLE_DOCS, VEHICLE_STD } from "@/content/vehicleParts";
 import { QCVN41, type Qcvn41Sign, type SignCode } from "@/signs/qcvn41";
 import { localize, type Area, type Dict } from "./tx";
 import diemMuEn from "./dict/en/diemMu";
@@ -32,6 +33,10 @@ import nhanBietXeEn from "./dict/en/nhanBietXe";
 import nhanBietXeZh from "./dict/zh/nhanBietXe";
 import nhanBietXeJa from "./dict/ja/nhanBietXe";
 import nhanBietXeKo from "./dict/ko/nhanBietXe";
+import cauTaoXeEn from "./dict/en/cauTaoXe";
+import cauTaoXeZh from "./dict/zh/cauTaoXe";
+import cauTaoXeJa from "./dict/ja/cauTaoXe";
+import cauTaoXeKo from "./dict/ko/cauTaoXe";
 
 /** Gom mọi chuỗi mà localize() sẽ tra – cùng quy tắc bỏ qua khoá (id, source, …). */
 function strings(v: unknown): string[] {
@@ -60,6 +65,13 @@ const lawLines = (keys: readonly LawKey[]) => keys.flatMap((k) => LAW36[k].lines
 /** Điều luật hiện trên trang Nhận biết xe: luật của từng xe, việc cần làm, câu giải thích xe ưu tiên. */
 const LAW_ON_PAGES: readonly LawKey[] = [
   ...new Set<LawKey>([...ROAD_VEHICLES.flatMap((v) => [...v.law, ...v.todo.flatMap((t) => (t.law ? [t.law] : []))]), "D27_K3_A", "D27_K3_B"]),
+  // Cấu tạo xe: căn cứ của bộ phận xe bóc tách 3D
+  // (đọc chữ trong tệp: các tệp bộ phận kéo theo mô hình 3D, không nhập được trong test Node)
+  ...new Set(
+    readdirSync("src/explode")
+      .filter((f) => f.endsWith("Parts.tsx"))
+      .flatMap((f) => [...readFileSync(`src/explode/${f}`, "utf8").matchAll(/law36: "(\w+)"/g)].map((m) => m[1] as LawKey)),
+  ),
 ];
 /** Biển hiện trên trang Nhận biết xe (biển của xe + biển trong trò ghép). */
 const SIGNS_ON_PAGES: readonly SignCode[] = [...new Set<SignCode>([...ROAD_VEHICLES.flatMap((v) => v.signs ?? []), ...SIGN_RULES.map((r) => r.sign)])];
@@ -141,6 +153,20 @@ export const AREAS: Record<Area, AreaSpec> = {
       ...ROAD_VEHICLES.flatMap((v) => [v.name, ...v.recognize, ...v.todo.map((t) => t.text)]),
       "đèn nhấp nháy màu ĐỎ",
       "đèn nhấp nháy màu XANH và ĐỎ",
+    ],
+  },
+  cauTaoXe: {
+    dicts: { en: cauTaoXeEn, zh: cauTaoXeZh, ja: cauTaoXeJa, ko: cauTaoXeKo },
+    files: ["src/pages/Topic/Vehicles.tsx"],
+    content: () => [
+      ...["Xe đạp", "Xe đạp thể thao", "Xe đạp điện", "Xe máy điện", "Xe gắn máy"],
+      // tên + ghi chú bộ phận: lấy từ dữ liệu đã nạp database (064 – sinh từ code bằng npm run learn:seed)
+      ...[...readFileSync("supabase/migrations/064_learn_reseed.sql", "utf8").matchAll(/^\{"kind":"explode-part","id".*$/gm)].flatMap((m) => {
+        const d = JSON.parse(m[0].replace(/,$/, "")).data as { name: string; note: string };
+        return [d.name, d.note];
+      }),
+      ...Object.values(VEHICLE_DOCS).flatMap((d) => [d, d.split(" – ")[0]]),
+      ...Object.values(VEHICLE_STD).flatMap((e) => [e.ref, ...e.lines]),
     ],
   },
 };

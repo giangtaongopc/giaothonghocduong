@@ -127,7 +127,8 @@ export type VehicleStdKey = keyof typeof VEHICLE_STD;
 /** Căn cứ của một bộ phận: đoạn Luật 36 hoặc đoạn văn bản kỹ thuật ở trên. */
 export type PartBasis = { law36: LawKey } | { std: VehicleStdKey };
 
-export function vehicleStdLabel(k: VehicleStdKey): string {
+/** `tx`: hàm dịch (khu vực cauTaoXe) – bỏ trống thì giữ tiếng Việt. */
+export function vehicleStdLabel(k: VehicleStdKey, tx: (s: string) => string = (s) => s): string {
   const e: VehicleExcerpt = VEHICLE_STD[k];
-  return `${VEHICLE_DOCS[e.doc].split(" – ")[0]}, ${e.ref}`;
+  return `${tx(VEHICLE_DOCS[e.doc].split(" – ")[0])}, ${tx(e.ref)}`;
 }

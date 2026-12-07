@@ -32,6 +32,18 @@ const dict: Record<string, string> = {
     "When a priority vehicle gives its signal, road users and vehicles must slow down, keep close to the right-hand edge of the road or stop to give way; toll stations must let priority vehicles through in all situations and must not obstruct them.",
   "b) Xe của lực lượng công an, kiểm sát đi làm nhiệm vụ khẩn cấp, xe Cảnh sát giao thông dẫn đường có đèn nhấp nháy màu xanh và đỏ;":
     "b) Police and procuracy vehicles on emergency duty and traffic police escort vehicles have flashing blue and red lights;",
+  "Người lái xe mô tô hai bánh, xe gắn máy chỉ được chở một người, trừ những trường hợp sau thì được chở tối đa hai người:":
+    "A rider of a two-wheeled motorcycle or moped may carry only one person, except in the following cases, where at most two persons may be carried:",
+  "c) Trẻ em dưới 12 tuổi;": "c) Children under 12 years old;",
+  "Xe cơ giới, xe máy chuyên dùng tham gia giao thông đường bộ phải đáp ứng các điều kiện sau đây:":
+    "Motor vehicles and special-purpose machines participating in road traffic must meet the following conditions:",
+  "a) Được cấp chứng nhận đăng ký xe và gắn biển số xe theo quy định của pháp luật;":
+    "a) Have a vehicle registration certificate and number plates as prescribed by law;",
+  "Độ tuổi của người lái xe, người điều khiển xe máy chuyên dùng được quy định như sau:":
+    "The ages of drivers and operators of special-purpose machines are prescribed as follows:",
+  "a) Người đủ 16 tuổi trở lên được điều khiển xe gắn máy;": "a) Persons aged 16 or older may ride mopeds;",
+  "b) Người đủ 18 tuổi trở lên được cấp giấy phép lái xe hạng A1, A, B1, B, C1, được cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ để điều khiển xe máy chuyên dùng tham gia giao thông đường bộ;":
+    "b) Persons aged 18 or older may be issued driving licences of classes A1, A, B1, B and C1, and certificates of road traffic law training to operate special-purpose machines in road traffic;",
   "Điều {n}": "Article {n}",
   "điều {n}": "article {n}",
   "khoản {n}": "clause {n}",

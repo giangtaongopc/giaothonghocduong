@@ -32,6 +32,15 @@ const dict: Record<string, string> = {
     "优先车辆发出信号时，道路交通参与者和车辆必须减速，靠道路右侧边缘行驶或停车让行；收费站在任何情况下都必须优先让优先车辆通过，不得阻碍。",
   "b) Xe của lực lượng công an, kiểm sát đi làm nhiệm vụ khẩn cấp, xe Cảnh sát giao thông dẫn đường có đèn nhấp nháy màu xanh và đỏ;":
     "b) 执行紧急任务的公安、检察机关车辆和引导的交通警察车辆使用蓝红色闪烁灯；",
+  "Người lái xe mô tô hai bánh, xe gắn máy chỉ được chở một người, trừ những trường hợp sau thì được chở tối đa hai người:":
+    "两轮摩托车、轻便摩托车驾驶人只准搭载一人，但下列情形最多可搭载两人：",
+  "c) Trẻ em dưới 12 tuổi;": "c) 12岁以下儿童；",
+  "Xe cơ giới, xe máy chuyên dùng tham gia giao thông đường bộ phải đáp ứng các điều kiện sau đây:": "参加道路交通的机动车、专用机械必须满足下列条件：",
+  "a) Được cấp chứng nhận đăng ký xe và gắn biển số xe theo quy định của pháp luật;": "a) 依法取得车辆登记证并安装号牌；",
+  "Độ tuổi của người lái xe, người điều khiển xe máy chuyên dùng được quy định như sau:": "驾驶人、专用机械操作人的年龄规定如下：",
+  "a) Người đủ 16 tuổi trở lên được điều khiển xe gắn máy;": "a) 年满16岁者可以驾驶轻便摩托车；",
+  "b) Người đủ 18 tuổi trở lên được cấp giấy phép lái xe hạng A1, A, B1, B, C1, được cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ để điều khiển xe máy chuyên dùng tham gia giao thông đường bộ;":
+    "b) 年满18岁者可以取得A1、A、B1、B、C1类驾驶证，以及为驾驶专用机械参加道路交通而取得道路交通法律知识培训证书；",
   "Điều {n}": "第{n}条",
   "điều {n}": "第{n}条",
   "khoản {n}": "第{n}款",

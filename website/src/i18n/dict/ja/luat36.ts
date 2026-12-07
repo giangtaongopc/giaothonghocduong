@@ -32,6 +32,17 @@ const dict: Record<string, string> = {
     "優先車両の信号があるときは、道路交通に参加する人および車両は速度を落とし、道路の右端に寄るか停止して道を譲らなければならない。料金所はいかなる場合も優先車両を優先して通過させ、妨げてはならない。",
   "b) Xe của lực lượng công an, kiểm sát đi làm nhiệm vụ khẩn cấp, xe Cảnh sát giao thông dẫn đường có đèn nhấp nháy màu xanh và đỏ;":
     "b) 緊急任務中の警察・検察の車両、先導する交通警察車両は青と赤の点滅灯を備える；",
+  "Người lái xe mô tô hai bánh, xe gắn máy chỉ được chở một người, trừ những trường hợp sau thì được chở tối đa hai người:":
+    "二輪オートバイ・原動機付二輪車の運転者は一人のみ同乗させることができる。ただし、次の場合は最大二人まで同乗させることができる：",
+  "c) Trẻ em dưới 12 tuổi;": "c) 12歳未満の子ども；",
+  "Xe cơ giới, xe máy chuyên dùng tham gia giao thông đường bộ phải đáp ứng các điều kiện sau đây:":
+    "道路交通に参加する動力車両・特殊作業機械は、次の条件を満たさなければならない：",
+  "a) Được cấp chứng nhận đăng ký xe và gắn biển số xe theo quy định của pháp luật;":
+    "a) 法令の定めにより車両登録証の交付を受け、ナンバープレートを取り付けていること；",
+  "Độ tuổi của người lái xe, người điều khiển xe máy chuyên dùng được quy định như sau:": "運転者・特殊作業機械の操縦者の年齢は次のとおり定める：",
+  "a) Người đủ 16 tuổi trở lên được điều khiển xe gắn máy;": "a) 満16歳以上の者は原動機付二輪車を運転することができる；",
+  "b) Người đủ 18 tuổi trở lên được cấp giấy phép lái xe hạng A1, A, B1, B, C1, được cấp chứng chỉ bồi dưỡng kiến thức pháp luật về giao thông đường bộ để điều khiển xe máy chuyên dùng tham gia giao thông đường bộ;":
+    "b) 満18歳以上の者は、A1、A、B1、B、C1種の運転免許、および特殊作業機械で道路交通に参加するための道路交通法令知識講習修了証の交付を受けることができる；",
   "Điều {n}": "第{n}条",
   "điều {n}": "第{n}条",
   "khoản {n}": "第{n}項",
