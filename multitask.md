@@ -36,9 +36,14 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 | MT-012 | Nâng giới hạn ảnh đại diện tự tải lên 5 MB | Codex | Chờ kiểm | e05cea9 | Migration 077 cập nhật Storage bucket; cần chạy 076 rồi 077 trên Supabase thật. |
 | MT-013 | Chính sách dữ liệu cho Facebook Login: thêm Facebook, ảnh tự tải lên, mục „Hướng dẫn xoá dữ liệu“ `/quyen-rieng-tu#xoa-du-lieu`; xoá tài khoản xoá cả ảnh đại diện | Claude | Chờ kiểm | (xem nhật ký) | Cần chạy SQL 078 + deploy lại `delete-account` |
 | MT-014 | Menu „Minh bạch“ thành menu xổ xuống: Nguồn & độ chính xác, Chính sách dữ liệu, Điều khoản sử dụng, Hướng dẫn xoá dữ liệu | Claude | Chờ kiểm | (xem nhật ký) | |
-| MT-015 | Đa ngôn ngữ GĐ1: khung dịch tự viết + nút chọn ngôn ngữ (Việt, Anh, Trung, Nhật, Hàn); dịch menu, chân trang, trang chủ, đăng nhập, Chính sách dữ liệu, Điều khoản, Minh bạch | Claude | Chờ kiểm | (xem nhật ký) | GĐ1 + nút cờ + GĐ2 đợt 1 (Điểm mù xe lớn) + đợt 2 (Mũ bảo hiểm) + đợt 3 (Nhận biết xe) + đợt 4 (Cấu tạo xe) + đợt 5 (Kiểm tra xe) + đợt 6 (Sạc pin) đã lên web. Các đợt GĐ2 tiếp theo: các trò chơi (Ghép biển, Chơi nhanh, Con đường đến trường…). Bản dịch Trung/Nhật/Hàn cần người biết tiếng đọc lại |
+| MT-015 | Đa ngôn ngữ GĐ1: khung dịch tự viết + nút chọn ngôn ngữ (Việt, Anh, Trung, Nhật, Hàn); dịch menu, chân trang, trang chủ, đăng nhập, Chính sách dữ liệu, Điều khoản, Minh bạch | Claude | Chờ kiểm | (xem nhật ký) | GĐ1 + nút cờ + GĐ2 đợt 1 (Điểm mù xe lớn) + đợt 2 (Mũ bảo hiểm) + đợt 3 (Nhận biết xe) + đợt 4 (Cấu tạo xe) + đợt 5 (Kiểm tra xe) + đợt 6 (Sạc pin) + đợt 7 (Con đường đến trường) đã lên web. Các đợt GĐ2 tiếp theo: các trò chơi còn lại (Chơi nhanh, Nhường đường…). Bản dịch Trung/Nhật/Hàn cần người biết tiếng đọc lại |
 
 ## Nhật ký phiên bản
+
+### 07/12/2026 · MT-015 · Claude · commit 529d4fe „Da ngon ngu GD2 dot 7…"
+- Con đường đến trường (`/duong-den-truong`, 13 trạm) dịch Anh/Trung/Nhật/Hàn: khu vực mới `duongDen` (250 câu: 3 tuyến, nội dung trạm, 38 câu ghép biển + lời giải, giao diện, trích Luật Đường bộ/Đường sắt/Đường thủy nội địa); `luat36` thêm 27 đoạn, `bienBao` thêm 96 câu (gồm báo hiệu đường thủy QCVN 39). Câu trạm lấy theo dữ liệu 064 (database ghi đè code). Căn cứ (`route/BasisBlock.tsx`) hiện bản dịch tham khảo kèm nguyên văn.
+- Kiểm tra: vitest `src/i18n src/route src/signs` 150/150; typecheck; `npm run build` (chạy từ D:) sạch, React 1 bản; QA trình duyệt 4 thứ tiếng (bản đồ trạm, trạm Bến phà đủ 3 bước + trả lời 1 câu) không còn chữ Việt ngoài nguyên văn/biển "TRƯỜNG HỌC" trong tranh, không lỗi console.
+- Web: đã lên giaothonghocduong.com, QA lại trên web thật (trạm Đèo núi) đạt. Chờ kiểm; bản dịch Trung/Nhật/Hàn cần người biết tiếng đọc lại; nếu thầy cô sửa câu trạm trong /admin thì câu đó hiện tiếng Việt tới khi bổ sung bản dịch.
 
 ### 07/12/2026 · MT-015 · Claude · commit 68396bc „Da ngon ngu GD2 dot 6…"
 - Trò Sạc pin an toàn (`/chuyen-de/sac-pin-an-toan`) dịch Anh/Trung/Nhật/Hàn: khu vực từ điển `sacPin` (82 câu) – 8 mối nguy (an toàn/nguy hiểm/vì sao), nhãn trên hình, kết quả, mục Ghi nhớ, nguồn. Câu trích khuyến cáo Cục C07 Bộ Công an hiện bản dịch tham khảo kèm nguyên văn tiếng Việt.
