@@ -37,6 +37,7 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 | MT-013 | Chính sách dữ liệu cho Facebook Login: thêm Facebook, ảnh tự tải lên, mục „Hướng dẫn xoá dữ liệu“ `/quyen-rieng-tu#xoa-du-lieu`; xoá tài khoản xoá cả ảnh đại diện | Claude | Chờ kiểm | (xem nhật ký) | Cần chạy SQL 078 + deploy lại `delete-account` |
 | MT-014 | Menu „Minh bạch“ thành menu xổ xuống: Nguồn & độ chính xác, Chính sách dữ liệu, Điều khoản sử dụng, Hướng dẫn xoá dữ liệu | Claude | Chờ kiểm | (xem nhật ký) | |
 | MT-015 | Đa ngôn ngữ GĐ1: khung dịch tự viết + nút chọn ngôn ngữ (Việt, Anh, Trung, Nhật, Hàn); dịch menu, chân trang, trang chủ, đăng nhập, Chính sách dữ liệu, Điều khoản, Minh bạch | Claude | Chờ kiểm | (xem nhật ký) | GĐ1 + nút cờ + GĐ2 đợt 1 (Điểm mù xe lớn) + đợt 2 (Mũ bảo hiểm) + đợt 3 (Nhận biết xe) + đợt 4 (Cấu tạo xe) + đợt 5 (Kiểm tra xe) + đợt 6 (Sạc pin) + đợt 7 (Con đường đến trường) đã lên web. Các đợt GĐ2 tiếp theo: các trò chơi còn lại (Chơi nhanh, Nhường đường…). Bản dịch Trung/Nhật/Hàn cần người biết tiếng đọc lại |
+| MT-016 | Video mũ bảo hiểm: khởi động Remotion Studio để xem trước | Codex | Đang làm | | Chạy Studio cục bộ trước khi sản xuất video. |
 
 ## Nhật ký phiên bản
 
