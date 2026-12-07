@@ -1,6 +1,7 @@
 // Nút chọn ngôn ngữ trên thanh menu (MT-015): Tiếng Việt (mặc định), English, 中文, 日本語, 한국어. Nhớ lựa chọn trên máy này.
 import { useEffect, useId, useRef, useState } from "react";
-import { Check, Languages } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
+import { Flag } from "@/components/Flag";
 import { LANGS, setLang, useLang, useT } from "@/i18n";
 
 export function LanguageSwitcher() {
@@ -39,13 +40,17 @@ export function LanguageSwitcher() {
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-full bg-white px-2 text-sm font-extrabold text-ink hover:bg-cream focus-visible:outline-3 focus-visible:outline-info sm:px-3"
+        className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-full bg-white px-2 text-sm font-extrabold text-ink hover:bg-cream focus-visible:outline-3 focus-visible:outline-info sm:gap-1.5 sm:px-3"
       >
-        <Languages className="hidden size-5 sm:block" aria-hidden />
-        <span lang={current.html}>{current.short}</span>
+        <Flag code={current.country} className="h-4 w-6 shrink-0" />
+        <span>{current.country}</span>
+        <ChevronDown className={`hidden size-4 shrink-0 transition-transform min-[400px]:block ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
       {open && (
-        <div id={listId} className="fixed inset-x-4 top-[4.5rem] z-50 rounded-2xl border border-line bg-white p-2 shadow-[var(--shadow-pop)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-60">
+        <div
+          id={listId}
+          className="fixed inset-x-4 top-[4.5rem] z-50 rounded-2xl border border-line bg-white p-2 shadow-[var(--shadow-pop)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-60"
+        >
           <ul className="grid gap-1">
             {LANGS.map((l) => (
               <li key={l.code}>
@@ -65,7 +70,8 @@ export function LanguageSwitcher() {
                   }}
                   className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left font-bold ${l.code === lang ? "bg-primary text-ink" : "hover:bg-primary-soft"}`}
                 >
-                  <span className="w-6 text-center text-sm text-muted">{l.short}</span>
+                  <Flag code={l.country} className="h-4 w-6 shrink-0" />
+                  <span className="w-7 text-sm text-muted">{l.country}</span>
                   <span className="flex-1">{l.label}</span>
                   {l.code === lang && <Check className="size-5" aria-hidden />}
                 </button>

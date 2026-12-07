@@ -40,6 +40,11 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 07/12/2026 · MT-015 · Claude · commit „Nut ngon ngu: co + ma quoc gia…"
+- **Sửa:** nút chọn ngôn ngữ hiện **lá cờ + mã quốc gia 2 chữ + mũi tên xuống** (VN, GB, CN, JP, KR); danh sách cũng có cờ. Cờ vẽ bằng SVG (`components/Flag.tsx`) vì Windows không hiện emoji cờ; tiếng Anh dùng cờ Vương quốc Anh. Điện thoại < 400 px ẩn mũi tên, chữ logo hẹp lại để thanh menu không tràn.
+- **Kiểm tra:** `npm run build` đạt, `src/i18n` test đạt; localhost: đo thanh menu ở 360 / 412 / 768 / 1024 / 1280 / 1366 px × vi/ja/en – không tràn, không lỗi console.
+- **Web:** xem mục dưới.
+
 ### 07/12/2026 · MT-015 · Claude · commit „Da ngon ngu GD1…"
 - **Thêm:** nút chọn ngôn ngữ trên thanh menu (VI · EN · 中 · 日 · 한), nhớ lựa chọn trên máy; tiếng Việt vẫn là mặc định. Khung dịch `website/src/i18n/` (tự viết, không thêm thư viện): `vi.ts` là bản gốc, `locales/{en,zh,ja,ko}.ts` tải riêng khi chọn (~9 KB gzip mỗi thứ tiếng). Đã dịch: menu, chân trang, thông báo đầu trang, trang chủ, `/dang-nhap` (cả câu báo lỗi), `/quyen-rieng-tu` (kể cả `#xoa-du-lieu`), `/dieu-khoan`, `/minh-bach`. Ba trang chính sách / điều khoản / minh bạch có dòng "bản dịch tham khảo, bản tiếng Việt là chính thức"; đoạn trích luật giữ nguyên văn tiếng Việt.
 - **Sửa:** `authMessages.ts` thêm `authMessageKey` (câu tiếng Việt giữ nguyên); nội dung Điều khoản chuyển sang `content/terms.ts`; tiếng Hàn ngắt dòng theo khoảng trắng, tiêu đề tiếng Nhật ngắt theo cụm (`styles/index.css`); `supabase/tests/accounts.test.ts` cập nhật phiên bản chính sách 2026-12-07 (sót từ MT-013).

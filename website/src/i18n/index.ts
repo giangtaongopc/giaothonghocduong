@@ -6,13 +6,14 @@ import { VI, type Pack, type UiKey } from "./vi";
 
 export type Lang = "vi" | "en" | "zh" | "ja" | "ko";
 
-/** Thứ tự trong nút chọn ngôn ngữ; `label` viết bằng chính thứ tiếng đó để người đọc nhận ra. */
-export const LANGS: readonly { code: Lang; label: string; short: string; html: string }[] = [
-  { code: "vi", label: "Tiếng Việt", short: "VI", html: "vi" },
-  { code: "en", label: "English", short: "EN", html: "en" },
-  { code: "zh", label: "中文（简体）", short: "中", html: "zh-Hans" },
-  { code: "ja", label: "日本語", short: "日", html: "ja" },
-  { code: "ko", label: "한국어", short: "한", html: "ko" },
+/** Thứ tự trong nút chọn ngôn ngữ; `label` viết bằng chính thứ tiếng đó để người đọc nhận ra; `country` = mã quốc gia 2 chữ
+ *  + lá cờ hiện trên nút (tiếng Anh dùng cờ Vương quốc Anh – GB). */
+export const LANGS: readonly { code: Lang; label: string; country: "VN" | "GB" | "CN" | "JP" | "KR"; html: string }[] = [
+  { code: "vi", label: "Tiếng Việt", country: "VN", html: "vi" },
+  { code: "en", label: "English", country: "GB", html: "en" },
+  { code: "zh", label: "中文（简体）", country: "CN", html: "zh-Hans" },
+  { code: "ja", label: "日本語", country: "JP", html: "ja" },
+  { code: "ko", label: "한국어", country: "KR", html: "ko" },
 ];
 
 const LOADERS: Record<Exclude<Lang, "vi">, () => Promise<{ default: Pack }>> = {

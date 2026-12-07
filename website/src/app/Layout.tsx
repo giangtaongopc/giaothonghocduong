@@ -174,7 +174,7 @@ function Logo() {
   return (
     <Link to="/" className="flex shrink-0 items-center gap-2 rounded-lg font-extrabold" aria-label={t("nav.homeAria", { name: SITE.name })}>
       <img src="/logo-96.png" alt="" width={36} height={36} className="size-9" />
-      <span className="max-w-[5rem] text-sm leading-tight sm:max-w-none sm:whitespace-nowrap sm:text-lg sm:leading-none">{SITE.name}</span>
+      <span className="max-w-[4rem] text-sm leading-tight sm:max-w-none sm:whitespace-nowrap sm:text-lg sm:leading-none">{SITE.name}</span>
     </Link>
   );
 }
@@ -312,7 +312,7 @@ export function Layout() {
               )}
             </ul>
           </nav>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <LanguageSwitcher />
             <SoundToggle />
             <AccountButton />
