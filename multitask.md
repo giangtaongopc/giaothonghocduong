@@ -45,7 +45,7 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 - **Sửa:** `authMessages.ts` thêm `authMessageKey` (câu tiếng Việt giữ nguyên); nội dung Điều khoản chuyển sang `content/terms.ts`; tiếng Hàn ngắt dòng theo khoảng trắng, tiêu đề tiếng Nhật ngắt theo cụm (`styles/index.css`); `supabase/tests/accounts.test.ts` cập nhật phiên bản chính sách 2026-12-07 (sót từ MT-013).
 - **Kiểm tra:** `npm run build` đạt; `src/i18n/i18n.test.ts` (đủ khoá, giữ thẻ / chỗ điền, đúng số mục chính sách + id neo) + `authMessages.test.ts` đạt 21/21; toàn bộ vitest: 1.549 đạt, còn 2 lỗi có sẵn từ migration 076 (`accounts.test.ts` › quyền gọi hàm 022 – anon có thêm 1 hàm; `rankBoard.test.ts` – có thêm cột `avatar_path`) → **Codex xem lại cho MT-011**. Trình duyệt (localhost, bản build): đổi 5 thứ tiếng, tải lại vẫn nhớ, `/quyen-rieng-tu#xoa-du-lieu` tiếng Trung cuộn đúng mục, khung 360 px không tràn ở cả 5 thứ tiếng, không có lỗi console.
 - **Chưa xác minh:** bản dịch Trung / Nhật / Hàn chưa có người bản ngữ đọc lại; iPhone / Safari thật; các trang khác, nội dung database và HTML xuất sẵn (SEO) vẫn tiếng Việt.
-- **Web:** chưa kiểm trên giaothonghocduong.com (chờ Vercel).
+- **Web:** đã lên giaothonghocduong.com (138497c) – kiểm lại cùng bộ bước trên web thật: đạt, không lỗi console.
 
 ### 07/12/2026 · MT-014 · Claude · commit „Menu Minh bach xo xuong…"
 - **Sửa:** `website/src/app/Layout.tsx` – mục „Minh bạch“ thành nhóm 4 link (`/minh-bach`, `/quyen-rieng-tu`, `/dieu-khoan`, `/quyen-rieng-tu#xoa-du-lieu`); link có `#` chỉ sáng khi đúng mục. `Privacy.tsx` tự cuộn tới mục theo `#`.
