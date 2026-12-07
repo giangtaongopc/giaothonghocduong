@@ -47,5 +47,50 @@ const dict: Record<string, string> = {
   "khoản {n}": "제{n}항",
   "điểm {x}": "{x}목",
   "Luật Trật tự, an toàn giao thông đường bộ 36/2024/QH15 – {ref}": "도로교통 질서·안전법 36/2024/QH15 – {ref}",
+  "Người đi bộ phải tuân thủ các quy định sau đây:": "보행자는 다음 규정을 지켜야 한다:",
+  "a) Phải đi trên vỉa hè, lề đường, đường dành riêng cho người đi bộ; trường hợp đường không có vỉa hè, lề đường, đường dành riêng cho người đi bộ thì người đi bộ phải đi sát mép đường bên phải theo chiều đi của mình;":
+    "a) 보도, 갓길, 보행자 전용 도로로 다녀야 한다. 보도, 갓길, 보행자 전용 도로가 없는 도로에서는 자기가 가는 방향의 도로 오른쪽 가장자리에 붙어서 걸어야 한다;",
+  "Người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ hoặc dừng lại để bảo đảm an toàn trong các trường hợp sau đây:":
+    "도로 교통에 참여하는 차량 운전자는 다음 경우에 안전을 확보하기 위해 살피고 속도를 줄이거나 멈춰야 한다:",
+  "c) Chuyển hướng xe chạy hoặc tầm nhìn bị hạn chế;": "c) 진행 방향을 바꾸거나 시야가 제한될 때;",
+  "e) Khu vực có trường học, bệnh viện, bến xe, công trình công cộng tập trung đông người, khu vực đông dân cư, chợ, khu vực đang thi công trên đường bộ, hiện trường vụ tai nạn giao thông đường bộ;":
+    "e) 학교, 병원, 버스 터미널, 사람이 많이 모이는 공공시설이 있는 구역, 인구 밀집 지역, 시장, 도로 공사 구역, 도로 교통사고 현장;",
+  "Không được thả vật nuôi trên đường bộ.": "도로에 가축을 풀어 놓아서는 안 된다.",
+  "g) Có vật nuôi đi trên đường hoặc chăn thả ở ven đường;": "g) 가축이 도로를 다니거나 길가에 방목되어 있을 때;",
+  "b) Có báo hiệu cảnh báo nguy hiểm hoặc có chướng ngại vật trên đường;": "b) 위험 경고 신호가 있거나 도로에 장애물이 있을 때;",
+  "đ) Nơi cầu, cống hẹp, đập tràn, đường ngầm, hầm chui, hầm đường bộ;": "đ) 좁은 다리·암거, 월류 댐, 잠수로, 지하 차도, 도로 터널이 있는 곳;",
+  "Khi có hiệu lệnh của nhân viên gác chắn, đèn đỏ sáng nhấp nháy, chuông kêu, chắn đường bộ đang dịch chuyển hoặc đã đóng, người tham gia giao thông đường bộ phải dừng lại về bên phải đường của mình, trước vạch dừng xe.":
+    "건널목 관리원의 지시가 있거나, 빨간 불이 깜박이거나, 종이 울리거나, 차단기가 움직이고 있거나 닫혀 있을 때 도로 교통 참여자는 자기 쪽 도로 오른쪽, 정지선 앞에 멈춰야 한다.",
+  "Khi tới đường ngang không có người gác, chắn đường bộ, chuông, đèn tín hiệu, người tham gia giao thông đường bộ phải dừng lại về bên phải đường của mình, trước vạch dừng xe và quan sát hai phía, khi không có phương tiện giao thông đường sắt tới mới được đi qua.":
+    "관리원, 차단기, 종, 신호등이 없는 건널목에 이르면 도로 교통 참여자는 자기 쪽 도로 오른쪽, 정지선 앞에 멈춰 양쪽을 살피고, 철도 차량이 오지 않을 때만 건널 수 있다.",
+  "Người điều khiển xe thô sơ chỉ được cho xe đi hàng một, nơi có phần đường dành cho xe thô sơ thì phải đi đúng phần đường quy định; khi tham gia giao thông đường bộ trong thời gian từ 18 giờ ngày hôm trước đến 06 giờ ngày hôm sau phải sử dụng đèn hoặc có báo hiệu ở phía trước và phía sau xe.":
+    "비동력 차량 운전자는 한 줄로만 다닐 수 있고, 비동력 차량 전용 차로가 있는 곳에서는 정해진 차로로 다녀야 한다. 전날 18시부터 다음 날 06시까지 도로를 다닐 때는 등을 켜거나 차의 앞뒤에 표시를 달아야 한다.",
+  "c) Không được vượt qua dải phân cách, đu, bám vào phương tiện giao thông đường bộ đang di chuyển; khi mang, vác vật cồng kềnh phải bảo đảm an toàn và không gây trở ngại cho người và phương tiện tham gia giao thông đường bộ.":
+    "c) 중앙 분리대를 넘거나 움직이는 차량에 매달리거나 붙잡아서는 안 된다. 부피가 큰 물건을 들거나 멜 때는 안전을 확보하고 도로 교통의 사람과 차량에 방해가 되지 않게 해야 한다.",
+  "Tín hiệu đèn giao thông có 03 màu, gồm: màu xanh, màu vàng, màu đỏ; có hiển thị thời gian hoặc không hiển thị thời gian. Người tham gia giao thông đường bộ phải chấp hành như sau:":
+    "교통 신호등은 초록, 노랑, 빨강 3가지 색이며 시간 표시가 있거나 없다. 도로 교통 참여자는 다음과 같이 지켜야 한다:",
+  "c) Tín hiệu đèn màu đỏ là cấm đi.": "c) 빨간 불은 진행 금지다.",
+  "b) Tín hiệu đèn màu vàng phải dừng lại trước vạch dừng; trường hợp đang đi trên vạch dừng hoặc đã đi qua vạch dừng mà tín hiệu đèn màu vàng thì được đi tiếp; trường hợp tín hiệu đèn màu vàng nhấp nháy, người điều khiển phương tiện tham gia giao thông đường bộ được đi nhưng phải quan sát, giảm tốc độ hoặc dừng lại nhường đường cho người đi bộ, xe lăn của người khuyết tật qua đường hoặc các phương tiện khác;":
+    "b) 노란 불에는 정지선 앞에서 멈춰야 한다. 노란 불이 켜졌을 때 이미 정지선 위에 있거나 정지선을 지났다면 계속 갈 수 있다. 노란 불이 깜박이면 갈 수 있지만, 살피고 속도를 줄이거나 멈춰서 길을 건너는 보행자, 장애인 휠체어 또는 다른 차량에 길을 양보해야 한다;",
+  "b) Chỉ được qua đường ở những nơi có đèn tín hiệu, có vạch kẻ đường hoặc có cầu vượt, hầm dành cho người đi bộ và phải tuân thủ tín hiệu chỉ dẫn, báo hiệu đường bộ. Trường hợp không có đèn tín hiệu, vạch kẻ đường, cầu vượt, hầm dành cho người đi bộ thì phải quan sát các xe đang đi tới, chỉ qua đường khi bảo đảm an toàn, khi qua đường phải có tín hiệu bằng tay;":
+    "b) 신호등, 노면 표시 또는 보행자 육교·지하도가 있는 곳에서만 길을 건널 수 있고, 안내 신호와 도로 표지를 지켜야 한다. 신호등, 노면 표시, 육교, 지하도가 없으면 다가오는 차를 살피고 안전할 때만 건너며, 건널 때는 손으로 신호를 해야 한다;",
+  "Tại nơi đường giao nhau có báo hiệu đi theo vòng xuyến, phải nhường đường cho xe đi đến từ bên trái.":
+    "회전교차로 표지가 있는 교차로에서는 왼쪽에서 오는 차량에 길을 양보해야 한다.",
+  "Tại nơi đường giao nhau không có báo hiệu đi theo vòng xuyến, phải nhường đường cho xe đi đến từ bên phải;":
+    "회전교차로 표지가 없는 교차로에서는 오른쪽에서 오는 차량에 길을 양보해야 한다;",
+  "i) Điểm dừng xe, đỗ xe trên đường bộ có khách đang lên, xuống xe;": "i) 승객이 타고 내리는 도로 위 정차·주차 지점;",
+  "a) Tại nơi có vạch kẻ đường hoặc báo hiệu khác dành cho người đi bộ hoặc tại nơi mà người đi bộ, xe lăn của người khuyết tật đang qua đường;":
+    "a) 보행자를 위한 노면 표시나 다른 신호가 있는 곳, 또는 보행자나 장애인 휠체어가 길을 건너고 있는 곳;",
+  "d) Nơi đường bộ giao nhau cùng mức với đường bộ, đường bộ giao nhau cùng mức với đường sắt; đường hẹp, đường vòng, đường quanh co, đường đèo, dốc;":
+    "d) 도로와 도로가 평면 교차하는 곳, 도로와 철도가 평면 교차하는 곳; 좁은 길, 굽은 길, 구불구불한 길, 고갯길, 비탈길;",
+  "m) Điều kiện trời mưa, gió, sương, khói, bụi, mặt đường trơn trượt, lầy lội, có nhiều đất đá, vật liệu rơi vãi ảnh hưởng đến an toàn giao thông đường bộ;":
+    "m) 비, 바람, 안개, 연기, 먼지가 있거나 노면이 미끄럽고 질척하거나 흙·돌·떨어진 자재가 많아 도로 교통안전에 영향을 줄 때;",
+  "Khi đến bến phà, cầu phao, các xe phải xếp hàng theo quy định, không làm cản trở giao thông.":
+    "나루터나 부교에 도착하면 차량은 규정대로 줄을 서고 교통을 방해해서는 안 된다.",
+  "Khi qua phà, phải chấp hành quy định sau đây:": "배로 건널 때는 다음 규정을 지켜야 한다:",
+  "a) Khi xe xuống phà, đang ở trên phà và khi lên bến, mọi người không được ở trên xe, trừ người lái xe, người điều khiển xe máy chuyên dùng, trẻ em, phụ nữ mang thai, người già yếu, người khuyết tật, người bệnh;":
+    "a) 차량이 배에 오를 때, 배 위에 있을 때, 뭍에 내릴 때는 운전자, 특수 기계 조종자, 어린이, 임신부, 노약자, 장애인, 환자를 제외하고 누구도 차에 타고 있으면 안 된다;",
+  "b) Khi xuống phà, xe cơ giới, xe máy chuyên dùng xuống trước, xe thô sơ, người đi bộ xuống sau; khi lên bến, người đi bộ lên trước, các phương tiện giao thông đường bộ lên sau theo hướng dẫn của người điều khiển giao thông.":
+    "b) 배에 오를 때는 자동차·특수 기계가 먼저, 비동력 차량·보행자가 나중에 오른다. 뭍에 내릴 때는 보행자가 먼저, 도로 차량이 나중에 교통 정리원의 안내에 따라 내린다.",
 };
 export default dict;

@@ -6,9 +6,11 @@ import { Container, Notice, PageHeader } from "@/components/ui";
 import { RouteScene } from "@/route/RouteScene";
 import { readDone } from "@/route/progress";
 import { stationArt, useLearn } from "@/learn/store";
+import { useTx } from "@/i18n/tx";
 
 export default function RouteHome() {
   // tuyến lấy từ đường dẫn (?tuyen=…) để menu trỏ thẳng tới từng tuyến
+  const tx = useTx("duongDen");
   const [params, setParams] = useSearchParams();
   const { stations: STATIONS, routes: ROUTES } = useLearn();
   const route = ROUTES.find((r) => r.id === params.get("tuyen"))?.id ?? ROUTES[0]?.id;
@@ -20,14 +22,14 @@ export default function RouteHome() {
   return (
     <>
       <PageHeader
-        eyebrow={`Ghép biển báo · ${STATIONS.length} loại đường`}
-        title="Con đường đến trường"
-        intro="Mỗi trạm là một đoạn đường em hay đi qua: nhận ra đó là loại đường gì, biết cách đi an toàn, rồi ghép đúng biển báo vào cảnh."
+        eyebrow={tx("Ghép biển báo · {n} loại đường", { n: STATIONS.length })}
+        title={tx("Con đường đến trường")}
+        intro={tx("Mỗi trạm là một đoạn đường em hay đi qua: nhận ra đó là loại đường gì, biết cách đi an toàn, rồi ghép đúng biển báo vào cảnh.")}
       />
       <Container className="grid gap-8 py-6">
         <section aria-labelledby="chon-tuyen">
           <h2 id="chon-tuyen" className="mb-3 text-2xl">
-            Chọn tuyến giống đường em đi học
+            {tx("Chọn tuyến giống đường em đi học")}
           </h2>
           <div className="flex flex-wrap gap-2" role="tablist">
             {ROUTES.map((r) => (
@@ -38,7 +40,7 @@ export default function RouteHome() {
                 onClick={() => setRoute(r.id)}
                 className={`min-h-11 rounded-full border-2 px-4 py-2 font-bold ${r.id === route ? "border-ink bg-primary text-ink" : "border-line bg-white text-muted"}`}
               >
-                {r.emoji} {r.name}
+                {r.emoji} {tx(r.name)}
               </button>
             ))}
           </div>
@@ -53,37 +55,38 @@ export default function RouteHome() {
                     {s.emoji}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-bold uppercase text-muted">Trạm {i + 1}</span>
-                    <span className="block font-bold">{s.name}</span>
-                    <span className="block text-sm text-muted">{s.short}</span>
+                    <span className="block text-xs font-bold uppercase text-muted">{tx("Trạm {n}", { n: i + 1 })}</span>
+                    <span className="block font-bold">{tx(s.name)}</span>
+                    <span className="block text-sm text-muted">{tx(s.short)}</span>
                   </span>
-                  {done.has(s.id) && <CheckCircle2 className="size-6 shrink-0 text-safe" aria-label="Đã hoàn thành" />}
+                  {done.has(s.id) && <CheckCircle2 className="size-6 shrink-0 text-safe" aria-label={tx("Đã hoàn thành")} />}
                 </Link>
               </li>
             ))}
-            <li className="flex items-center gap-3 rounded-2xl bg-safe-soft p-3 font-bold text-safe-ink">🎒 Tới trường an toàn!</li>
+            <li className="flex items-center gap-3 rounded-2xl bg-safe-soft p-3 font-bold text-safe-ink">🎒 {tx("Tới trường an toàn!")}</li>
           </ol>
         </section>
 
         <section aria-labelledby="tat-ca">
           <h2 id="tat-ca" className="mb-3 text-2xl">
-            Tất cả {STATIONS.length} loại đường
+            {tx("Tất cả {n} loại đường", { n: STATIONS.length })}
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {STATIONS.map((s) => (
               <Link key={s.id} to={`/duong-den-truong/${s.id}`} className="group block">
-                <RouteScene art={stationArt(s)} label={`Cảnh minh hoạ: ${s.name}`} />
+                <RouteScene art={stationArt(s)} label={tx("Cảnh minh hoạ: {ten}", { ten: tx(s.name) })} />
                 <p className="mt-2 font-bold group-hover:underline">
-                  {s.emoji} {s.no}. {s.name} {done.has(s.id) && <CheckCircle2 className="inline size-4 text-safe" aria-label="Đã hoàn thành" />}
+                  {s.emoji} {s.no}. {tx(s.name)} {done.has(s.id) && <CheckCircle2 className="inline size-4 text-safe" aria-label={tx("Đã hoàn thành")} />}
                 </p>
               </Link>
             ))}
           </div>
         </section>
 
-        <Notice title="Nguồn và giới hạn">
-          Tên, ý nghĩa biển báo theo QCVN 41:2024/BGTVT; cách đi an toàn trích nguyên văn Luật Trật tự, an toàn giao thông đường bộ 2024, Luật Đường bộ 2024
-          (Điều 8 đã sửa đổi năm 2025) và Luật Đường sắt 2025. Cảnh vẽ là minh hoạ, không theo tỉ lệ thật. Nội dung đang chờ thầy cô đối chiếu.
+        <Notice title={tx("Nguồn và giới hạn")}>
+          {tx(
+            "Tên, ý nghĩa biển báo theo QCVN 41:2024/BGTVT; cách đi an toàn trích nguyên văn Luật Trật tự, an toàn giao thông đường bộ 2024, Luật Đường bộ 2024 (Điều 8 đã sửa đổi năm 2025) và Luật Đường sắt 2025. Cảnh vẽ là minh hoạ, không theo tỉ lệ thật. Nội dung đang chờ thầy cô đối chiếu.",
+          )}
         </Notice>
       </Container>
     </>

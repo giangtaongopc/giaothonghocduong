@@ -46,5 +46,49 @@ const dict: Record<string, string> = {
   "khoản {n}": "第{n}款",
   "điểm {x}": "第{x}点",
   "Luật Trật tự, an toàn giao thông đường bộ 36/2024/QH15 – {ref}": "《道路交通秩序与安全法》36/2024/QH15 – {ref}",
+  "Người đi bộ phải tuân thủ các quy định sau đây:": "行人必须遵守下列规定：",
+  "a) Phải đi trên vỉa hè, lề đường, đường dành riêng cho người đi bộ; trường hợp đường không có vỉa hè, lề đường, đường dành riêng cho người đi bộ thì người đi bộ phải đi sát mép đường bên phải theo chiều đi của mình;":
+    "a) 必须在人行道、路肩、行人专用道上行走；道路没有人行道、路肩、行人专用道的，行人必须沿自己行进方向靠道路右侧边缘行走；",
+  "Người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ hoặc dừng lại để bảo đảm an toàn trong các trường hợp sau đây:":
+    "驾驶车辆参与道路交通的人员在下列情况下必须观察、减速或停车，以确保安全：",
+  "c) Chuyển hướng xe chạy hoặc tầm nhìn bị hạn chế;": "c) 车辆转向或视线受限；",
+  "e) Khu vực có trường học, bệnh viện, bến xe, công trình công cộng tập trung đông người, khu vực đông dân cư, chợ, khu vực đang thi công trên đường bộ, hiện trường vụ tai nạn giao thông đường bộ;":
+    "e) 有学校、医院、车站、人员密集的公共设施的区域，人口密集区，集市，道路施工区域，道路交通事故现场；",
+  "Không được thả vật nuôi trên đường bộ.": "不得在道路上放养牲畜。",
+  "g) Có vật nuôi đi trên đường hoặc chăn thả ở ven đường;": "g) 有牲畜在道路上行走或在路边放养；",
+  "b) Có báo hiệu cảnh báo nguy hiểm hoặc có chướng ngại vật trên đường;": "b) 有危险警告标志或道路上有障碍物；",
+  "đ) Nơi cầu, cống hẹp, đập tràn, đường ngầm, hầm chui, hầm đường bộ;": "dd) 窄桥、窄涵洞、溢流坝、过水路面、下穿通道、公路隧道处；",
+  "Khi có hiệu lệnh của nhân viên gác chắn, đèn đỏ sáng nhấp nháy, chuông kêu, chắn đường bộ đang dịch chuyển hoặc đã đóng, người tham gia giao thông đường bộ phải dừng lại về bên phải đường của mình, trước vạch dừng xe.":
+    "当道口看守人员发出指令、红灯闪烁、铃声响起、道路栏杆正在移动或已经关闭时，道路交通参与者必须在本方道路右侧、停车线前停车。",
+  "Khi tới đường ngang không có người gác, chắn đường bộ, chuông, đèn tín hiệu, người tham gia giao thông đường bộ phải dừng lại về bên phải đường của mình, trước vạch dừng xe và quan sát hai phía, khi không có phương tiện giao thông đường sắt tới mới được đi qua.":
+    "到达无人看守、无栏杆、无警铃、无信号灯的道口时，道路交通参与者必须在本方道路右侧、停车线前停车并观察两侧，确认没有铁路车辆驶来时方可通过。",
+  "Người điều khiển xe thô sơ chỉ được cho xe đi hàng một, nơi có phần đường dành cho xe thô sơ thì phải đi đúng phần đường quy định; khi tham gia giao thông đường bộ trong thời gian từ 18 giờ ngày hôm trước đến 06 giờ ngày hôm sau phải sử dụng đèn hoặc có báo hiệu ở phía trước và phía sau xe.":
+    "非机动车驾驶人只准单列行驶，有非机动车道的必须在规定车道内行驶；在前一天18时至次日6时之间参与道路交通时，必须使用车灯或在车的前后设置标志。",
+  "c) Không được vượt qua dải phân cách, đu, bám vào phương tiện giao thông đường bộ đang di chuyển; khi mang, vác vật cồng kềnh phải bảo đảm an toàn và không gây trở ngại cho người và phương tiện tham gia giao thông đường bộ.":
+    "c) 不得翻越隔离带，不得攀爬、扒附行驶中的道路车辆；携带、扛运笨重物品时必须确保安全，不得妨碍道路交通参与者和车辆。",
+  "Tín hiệu đèn giao thông có 03 màu, gồm: màu xanh, màu vàng, màu đỏ; có hiển thị thời gian hoặc không hiển thị thời gian. Người tham gia giao thông đường bộ phải chấp hành như sau:":
+    "交通信号灯有3种颜色：绿色、黄色、红色；有或没有时间显示。道路交通参与者必须遵守如下规定：",
+  "c) Tín hiệu đèn màu đỏ là cấm đi.": "c) 红灯表示禁止通行。",
+  "b) Tín hiệu đèn màu vàng phải dừng lại trước vạch dừng; trường hợp đang đi trên vạch dừng hoặc đã đi qua vạch dừng mà tín hiệu đèn màu vàng thì được đi tiếp; trường hợp tín hiệu đèn màu vàng nhấp nháy, người điều khiển phương tiện tham gia giao thông đường bộ được đi nhưng phải quan sát, giảm tốc độ hoặc dừng lại nhường đường cho người đi bộ, xe lăn của người khuyết tật qua đường hoặc các phương tiện khác;":
+    "b) 黄灯时必须在停车线前停车；黄灯亮起时已在停车线上或已越过停车线的，可以继续通行；黄灯闪烁时，驾驶人可以通行，但必须观察、减速或停车，让行人、残疾人轮椅过马路或让其他车辆先行；",
+  "b) Chỉ được qua đường ở những nơi có đèn tín hiệu, có vạch kẻ đường hoặc có cầu vượt, hầm dành cho người đi bộ và phải tuân thủ tín hiệu chỉ dẫn, báo hiệu đường bộ. Trường hợp không có đèn tín hiệu, vạch kẻ đường, cầu vượt, hầm dành cho người đi bộ thì phải quan sát các xe đang đi tới, chỉ qua đường khi bảo đảm an toàn, khi qua đường phải có tín hiệu bằng tay;":
+    "b) 只能在有信号灯、有道路标线或有人行天桥、地道的地方过马路，并须遵守指示信号和道路标志。没有信号灯、道路标线、人行天桥、地道的，必须观察来往车辆，只有在确保安全时才过马路，过马路时必须用手示意；",
+  "Tại nơi đường giao nhau có báo hiệu đi theo vòng xuyến, phải nhường đường cho xe đi đến từ bên trái.":
+    "在设有环岛行驶标志的交叉口，必须让从左侧驶来的车辆先行。",
+  "Tại nơi đường giao nhau không có báo hiệu đi theo vòng xuyến, phải nhường đường cho xe đi đến từ bên phải;":
+    "在没有环岛行驶标志的交叉口，必须让从右侧驶来的车辆先行；",
+  "i) Điểm dừng xe, đỗ xe trên đường bộ có khách đang lên, xuống xe;": "i) 道路上有乘客正在上下车的停车点；",
+  "a) Tại nơi có vạch kẻ đường hoặc báo hiệu khác dành cho người đi bộ hoặc tại nơi mà người đi bộ, xe lăn của người khuyết tật đang qua đường;":
+    "a) 在有行人道路标线或其他行人标志的地方，或在行人、残疾人轮椅正在过马路的地方；",
+  "d) Nơi đường bộ giao nhau cùng mức với đường bộ, đường bộ giao nhau cùng mức với đường sắt; đường hẹp, đường vòng, đường quanh co, đường đèo, dốc;":
+    "d) 道路与道路平面交叉处、道路与铁路平面交叉处；窄路、弯道、曲折道路、山口路、坡道；",
+  "m) Điều kiện trời mưa, gió, sương, khói, bụi, mặt đường trơn trượt, lầy lội, có nhiều đất đá, vật liệu rơi vãi ảnh hưởng đến an toàn giao thông đường bộ;":
+    "m) 下雨、刮风、有雾、烟、尘的天气条件，路面湿滑、泥泞、有大量土石、散落物料影响道路交通安全时；",
+  "Khi đến bến phà, cầu phao, các xe phải xếp hàng theo quy định, không làm cản trở giao thông.": "到达渡口、浮桥时，车辆必须按规定排队，不得妨碍交通。",
+  "Khi qua phà, phải chấp hành quy định sau đây:": "乘渡轮过河时，必须遵守下列规定：",
+  "a) Khi xe xuống phà, đang ở trên phà và khi lên bến, mọi người không được ở trên xe, trừ người lái xe, người điều khiển xe máy chuyên dùng, trẻ em, phụ nữ mang thai, người già yếu, người khuyết tật, người bệnh;":
+    "a) 车辆上渡轮、在渡轮上以及上岸时，任何人不得留在车上，但驾驶人、专用机械车操作人员、儿童、孕妇、年老体弱者、残疾人、病人除外；",
+  "b) Khi xuống phà, xe cơ giới, xe máy chuyên dùng xuống trước, xe thô sơ, người đi bộ xuống sau; khi lên bến, người đi bộ lên trước, các phương tiện giao thông đường bộ lên sau theo hướng dẫn của người điều khiển giao thông.":
+    "b) 上渡轮时，机动车、专用机械车先上，非机动车、行人后上；上岸时，行人先上，道路车辆后上，并听从交通指挥人员的指引。",
 };
 export default dict;

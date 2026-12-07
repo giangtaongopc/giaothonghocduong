@@ -313,7 +313,7 @@ const School = () => (
       Array.from({ length: 8 }, (_, c) => <rect key={`${r}${c}`} x={-9 + c * 2.3} y={-6.2 + r * 3} width={1.3} height={1.6} fill="#A9D8F5" />),
     )}
     <rect x={-3} y={-9.6} width={6} height={1.1} fill="#1E6FD9" />
-    <text x={0} y={-8.8} fontSize={0.7} textAnchor="middle" fill="#fff" fontWeight={700}>
+    <text lang="vi" x={0} y={-8.8} fontSize={0.7} textAnchor="middle" fill="#fff" fontWeight={700}>
       TRƯỜNG HỌC
     </text>
     <rect x={11} y={-9} width={0.12} height={9} fill="#999" />

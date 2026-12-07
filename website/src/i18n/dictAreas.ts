@@ -13,7 +13,10 @@ import { GROUPS, ROAD_VEHICLES, SIGN_RULES } from "@/content/roadVehicles";
 import { VEHICLE_DOCS, VEHICLE_STD } from "@/content/vehicleParts";
 import { CHECK_ITEMS, CHECK_VEHICLES } from "@/checkup/checkup";
 import { CHARGING_SOURCE, HAZARDS } from "@/charging/charging";
-import { QCVN41, type Qcvn41Sign, type SignCode } from "@/signs/qcvn41";
+import { type SignCode } from "@/signs/qcvn41";
+import { signInfo, type AnySign } from "@/signs/anySign";
+import { ROUTES, STATIONS, type BasisRef } from "@/route/stations";
+import { OTHER_LAWS } from "@/content/otherLaws";
 import { localize, type Area, type Dict } from "./tx";
 import diemMuEn from "./dict/en/diemMu";
 import diemMuZh from "./dict/zh/diemMu";
@@ -47,6 +50,10 @@ import sacPinEn from "./dict/en/sacPin";
 import sacPinZh from "./dict/zh/sacPin";
 import sacPinJa from "./dict/ja/sacPin";
 import sacPinKo from "./dict/ko/sacPin";
+import duongDenEn from "./dict/en/duongDen";
+import duongDenZh from "./dict/zh/duongDen";
+import duongDenJa from "./dict/ja/duongDen";
+import duongDenKo from "./dict/ko/duongDen";
 
 /** Gom mọi chuỗi mà localize() sẽ tra – cùng quy tắc bỏ qua khoá (id, source, …). */
 function strings(v: unknown): string[] {
@@ -68,6 +75,21 @@ function literals(files: readonly string[]): string[] {
   return out;
 }
 
+/** Dữ liệu đã nạp database (064 – sinh từ code bằng npm run learn:seed; database ghi đè code). */
+function seedItems(kind: string): { id: string; data: Record<string, unknown> }[] {
+  const re = new RegExp(`^\{"kind":"${kind}",.*$`, "gm");
+  return [...readFileSync("supabase/migrations/064_learn_reseed.sql", "utf8").matchAll(re)].map((m) => JSON.parse(m[0].replace(/,$/, "")));
+}
+
+/** Con đường đến trường: trạm, câu ghép biển, tuyến – cả bản trong code lẫn bản database. */
+type TipLike = { text: string; basis?: readonly BasisRef[] };
+type StationLike = { name: string; short: string; recognize: readonly TipLike[]; safe: readonly TipLike[]; pending?: string };
+type QuestionLike = { prompt: string; why: string; answer: AnySign; easy: readonly AnySign[]; hard: readonly AnySign[] };
+const ROUTE_STATIONS: StationLike[] = [...STATIONS, ...seedItems("route-station").map((i) => i.data as unknown as StationLike)];
+const ROUTE_QUESTIONS: QuestionLike[] = [...STATIONS.flatMap((s) => s.questions), ...seedItems("route-question").map((i) => i.data as unknown as QuestionLike)];
+const ROUTE_NAMES = [...ROUTES.map((r) => r.name), ...seedItems("route-line").map((i) => String(i.data.name))];
+const ROUTE_BASIS: BasisRef[] = ROUTE_STATIONS.flatMap((s) => [...s.recognize, ...s.safe].flatMap((t) => t.basis ?? []));
+
 /** Khoá mà lawRef() tra khi đổi "Điều 15, khoản 2, điểm b". */
 const LAW_REF_KEYS = ["Điều {n}", "điều {n}", "khoản {n}", "điểm {x}"];
 const lawLines = (keys: readonly LawKey[]) => keys.flatMap((k) => LAW36[k].lines);
@@ -75,6 +97,8 @@ const lawLines = (keys: readonly LawKey[]) => keys.flatMap((k) => LAW36[k].lines
 /** Điều luật hiện trên trang Nhận biết xe: luật của từng xe, việc cần làm, câu giải thích xe ưu tiên. */
 const LAW_ON_PAGES: readonly LawKey[] = [
   ...new Set<LawKey>([...ROAD_VEHICLES.flatMap((v) => [...v.law, ...v.todo.flatMap((t) => (t.law ? [t.law] : []))]), "D27_K3_A", "D27_K3_B"]),
+  // Con đường đến trường: căn cứ Luật 36 của các trạm
+  ...new Set(ROUTE_BASIS.flatMap((b) => ("law36" in b ? [b.law36] : []))),
   // Cấu tạo xe: căn cứ của bộ phận xe bóc tách 3D
   // (đọc chữ trong tệp: các tệp bộ phận kéo theo mô hình 3D, không nhập được trong test Node)
   ...new Set(
@@ -84,7 +108,15 @@ const LAW_ON_PAGES: readonly LawKey[] = [
   ),
 ];
 /** Biển hiện trên trang Nhận biết xe (biển của xe + biển trong trò ghép). */
-const SIGNS_ON_PAGES: readonly SignCode[] = [...new Set<SignCode>([...ROAD_VEHICLES.flatMap((v) => v.signs ?? []), ...SIGN_RULES.map((r) => r.sign)])];
+const SIGNS_ON_PAGES: readonly AnySign[] = [
+  ...new Set<AnySign>([
+    ...ROAD_VEHICLES.flatMap((v): readonly SignCode[] => v.signs ?? []),
+    ...SIGN_RULES.map((r) => r.sign),
+    // Con đường đến trường: biển đúng, biển nhiễu, biển làm căn cứ (gồm báo hiệu đường thủy QCVN 39)
+    ...ROUTE_QUESTIONS.flatMap((q) => [q.answer, ...q.easy, ...q.hard]),
+    ...ROUTE_BASIS.flatMap((b) => ("sign" in b ? [b.sign] : [])),
+  ]),
+];
 
 export interface AreaSpec {
   dicts: Record<"en" | "zh" | "ja" | "ko", Dict>;
@@ -151,7 +183,7 @@ export const AREAS: Record<Area, AreaSpec> = {
     files: ["src/signs/SignIcon.tsx"],
     content: () =>
       SIGNS_ON_PAGES.flatMap((c) => {
-        const s: Qcvn41Sign = QCVN41[c];
+        const s = signInfo(c);
         return [s.name, ...(s.meaning ? [s.meaning.join(" ")] : [])];
       }),
   },
@@ -191,6 +223,17 @@ export const AREAS: Record<Area, AreaSpec> = {
     dicts: { en: sacPinEn, zh: sacPinZh, ja: sacPinJa, ko: sacPinKo },
     files: ["src/pages/Topic/ChargingSafety.tsx"],
     content: () => [CHARGING_SOURCE.title, CHARGING_SOURCE.org, ...HAZARDS.flatMap((h) => [h.name, h.safe, h.danger, h.why, h.quote])],
+  },
+  duongDen: {
+    dicts: { en: duongDenEn, zh: duongDenZh, ja: duongDenJa, ko: duongDenKo },
+    files: ["src/pages/Route/RouteHome.tsx", "src/pages/Route/RouteStation.tsx", "src/route/BasisBlock.tsx"],
+    content: () => [
+      ...ROUTE_NAMES,
+      ...ROUTE_STATIONS.flatMap((s) => [s.name, s.short, ...[...s.recognize, ...s.safe].map((t) => t.text), ...(s.pending ? [s.pending] : [])]),
+      ...ROUTE_QUESTIONS.flatMap((q) => [q.prompt, q.why]),
+      ...Object.values(OTHER_LAWS).flatMap((l) => [l.law, ...l.lines]),
+      ...LAW_REF_KEYS,
+    ],
   },
 };
 

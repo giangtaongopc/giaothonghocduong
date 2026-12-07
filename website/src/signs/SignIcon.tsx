@@ -11,7 +11,10 @@ import { drawWaterSign, isWaterSign } from "./qcvn39";
 export function SignIcon({ code, size = 56, className, fluid }: { code: AnySign; size?: number; className?: string; fluid?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const tx = useTx("bienBao");
-  const label = code in QCVN41 ? tx("Biển số {so} – {ten}", { so: code, ten: tx(QCVN41[code as keyof typeof QCVN41].name) }) : signInfo(code).label;
+  const label =
+    code in QCVN41
+      ? tx("Biển số {so} – {ten}", { so: code, ten: tx(QCVN41[code as keyof typeof QCVN41].name) })
+      : tx("Báo hiệu số {so} – {ten}", { so: code, ten: tx(signInfo(code).name) });
   useEffect(() => {
     const c = ref.current;
     const ctx = c?.getContext("2d");

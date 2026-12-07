@@ -49,5 +49,51 @@ const dict: Record<string, string> = {
   "khoản {n}": "clause {n}",
   "điểm {x}": "point {x}",
   "Luật Trật tự, an toàn giao thông đường bộ 36/2024/QH15 – {ref}": "Law on Road Traffic Order and Safety 36/2024/QH15 – {ref}",
+  "Người đi bộ phải tuân thủ các quy định sau đây:": "Pedestrians must comply with the following regulations:",
+  "a) Phải đi trên vỉa hè, lề đường, đường dành riêng cho người đi bộ; trường hợp đường không có vỉa hè, lề đường, đường dành riêng cho người đi bộ thì người đi bộ phải đi sát mép đường bên phải theo chiều đi của mình;":
+    "a) Must walk on the pavement, road shoulder or path reserved for pedestrians; where the road has no pavement, shoulder or pedestrian path, pedestrians must walk close to the right edge of the road in their direction of travel;",
+  "Người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ hoặc dừng lại để bảo đảm an toàn trong các trường hợp sau đây:":
+    "Persons operating vehicles in road traffic must observe, reduce speed or stop to ensure safety in the following cases:",
+  "c) Chuyển hướng xe chạy hoặc tầm nhìn bị hạn chế;": "c) Changing direction or where visibility is limited;",
+  "e) Khu vực có trường học, bệnh viện, bến xe, công trình công cộng tập trung đông người, khu vực đông dân cư, chợ, khu vực đang thi công trên đường bộ, hiện trường vụ tai nạn giao thông đường bộ;":
+    "e) Areas with schools, hospitals, bus stations, crowded public facilities, densely populated areas, markets, areas under construction on the road, scenes of road traffic accidents;",
+  "Không được thả vật nuôi trên đường bộ.": "Domestic animals must not be let loose on the road.",
+  "g) Có vật nuôi đi trên đường hoặc chăn thả ở ven đường;": "g) Where animals are on the road or grazing at the roadside;",
+  "b) Có báo hiệu cảnh báo nguy hiểm hoặc có chướng ngại vật trên đường;": "b) Where there are danger warning signs or obstacles on the road;",
+  "đ) Nơi cầu, cống hẹp, đập tràn, đường ngầm, hầm chui, hầm đường bộ;":
+    "dd) At narrow bridges and culverts, spillways, submersible roads, underpasses, road tunnels;",
+  "Khi có hiệu lệnh của nhân viên gác chắn, đèn đỏ sáng nhấp nháy, chuông kêu, chắn đường bộ đang dịch chuyển hoặc đã đóng, người tham gia giao thông đường bộ phải dừng lại về bên phải đường của mình, trước vạch dừng xe.":
+    "When the crossing keeper gives an order, the red light flashes, the bell rings, or the road barrier is moving or closed, road users must stop on the right side of their road, before the stop line.",
+  "Khi tới đường ngang không có người gác, chắn đường bộ, chuông, đèn tín hiệu, người tham gia giao thông đường bộ phải dừng lại về bên phải đường của mình, trước vạch dừng xe và quan sát hai phía, khi không có phương tiện giao thông đường sắt tới mới được đi qua.":
+    "On reaching a level crossing without a keeper, barrier, bell or signal light, road users must stop on the right side of their road before the stop line and look both ways, and may only cross when no railway vehicle is approaching.",
+  "Người điều khiển xe thô sơ chỉ được cho xe đi hàng một, nơi có phần đường dành cho xe thô sơ thì phải đi đúng phần đường quy định; khi tham gia giao thông đường bộ trong thời gian từ 18 giờ ngày hôm trước đến 06 giờ ngày hôm sau phải sử dụng đèn hoặc có báo hiệu ở phía trước và phía sau xe.":
+    "Riders of non-motorised vehicles may only ride in single file; where there is a lane for non-motorised vehicles they must use that lane; when on the road between 18:00 and 06:00 the next day they must use lights or have signals at the front and rear of the vehicle.",
+  "c) Không được vượt qua dải phân cách, đu, bám vào phương tiện giao thông đường bộ đang di chuyển; khi mang, vác vật cồng kềnh phải bảo đảm an toàn và không gây trở ngại cho người và phương tiện tham gia giao thông đường bộ.":
+    "c) Must not climb over the median strip, or hang on to or cling to moving road vehicles; when carrying bulky objects, must ensure safety and not obstruct people and vehicles in road traffic.",
+  "Tín hiệu đèn giao thông có 03 màu, gồm: màu xanh, màu vàng, màu đỏ; có hiển thị thời gian hoặc không hiển thị thời gian. Người tham gia giao thông đường bộ phải chấp hành như sau:":
+    "Traffic lights have 3 colours: green, yellow and red; with or without a time display. Road users must comply as follows:",
+  "c) Tín hiệu đèn màu đỏ là cấm đi.": "c) A red light means no going.",
+  "b) Tín hiệu đèn màu vàng phải dừng lại trước vạch dừng; trường hợp đang đi trên vạch dừng hoặc đã đi qua vạch dừng mà tín hiệu đèn màu vàng thì được đi tiếp; trường hợp tín hiệu đèn màu vàng nhấp nháy, người điều khiển phương tiện tham gia giao thông đường bộ được đi nhưng phải quan sát, giảm tốc độ hoặc dừng lại nhường đường cho người đi bộ, xe lăn của người khuyết tật qua đường hoặc các phương tiện khác;":
+    "b) On a yellow light, stop before the stop line; if already on or past the stop line when the light turns yellow, continue; when the yellow light flashes, drivers may go but must observe, slow down or stop to give way to pedestrians and wheelchairs of people with disabilities crossing the road, or to other vehicles;",
+  "b) Chỉ được qua đường ở những nơi có đèn tín hiệu, có vạch kẻ đường hoặc có cầu vượt, hầm dành cho người đi bộ và phải tuân thủ tín hiệu chỉ dẫn, báo hiệu đường bộ. Trường hợp không có đèn tín hiệu, vạch kẻ đường, cầu vượt, hầm dành cho người đi bộ thì phải quan sát các xe đang đi tới, chỉ qua đường khi bảo đảm an toàn, khi qua đường phải có tín hiệu bằng tay;":
+    "b) May only cross the road where there are traffic lights, road markings, or pedestrian overpasses or underpasses, and must follow the guiding signals and road signs. Where there are no traffic lights, road markings, overpasses or underpasses, must watch approaching vehicles, cross only when it is safe, and give a hand signal when crossing;",
+  "Tại nơi đường giao nhau có báo hiệu đi theo vòng xuyến, phải nhường đường cho xe đi đến từ bên trái.":
+    "At junctions signed as roundabouts, give way to vehicles coming from the left.",
+  "Tại nơi đường giao nhau không có báo hiệu đi theo vòng xuyến, phải nhường đường cho xe đi đến từ bên phải;":
+    "At junctions not signed as roundabouts, give way to vehicles coming from the right;",
+  "i) Điểm dừng xe, đỗ xe trên đường bộ có khách đang lên, xuống xe;": "i) At stopping or parking points on the road where passengers are getting on or off;",
+  "a) Tại nơi có vạch kẻ đường hoặc báo hiệu khác dành cho người đi bộ hoặc tại nơi mà người đi bộ, xe lăn của người khuyết tật đang qua đường;":
+    "a) Where there are road markings or other signals for pedestrians, or where pedestrians or wheelchairs of people with disabilities are crossing the road;",
+  "d) Nơi đường bộ giao nhau cùng mức với đường bộ, đường bộ giao nhau cùng mức với đường sắt; đường hẹp, đường vòng, đường quanh co, đường đèo, dốc;":
+    "d) At level junctions of roads with roads, level crossings of roads with railways; on narrow roads, bends, winding roads, mountain passes, slopes;",
+  "m) Điều kiện trời mưa, gió, sương, khói, bụi, mặt đường trơn trượt, lầy lội, có nhiều đất đá, vật liệu rơi vãi ảnh hưởng đến an toàn giao thông đường bộ;":
+    "m) In rain, wind, fog, smoke or dust, or when the road surface is slippery, muddy, or has a lot of soil, rocks or spilled materials affecting road traffic safety;",
+  "Khi đến bến phà, cầu phao, các xe phải xếp hàng theo quy định, không làm cản trở giao thông.":
+    "On arriving at a ferry landing or pontoon bridge, vehicles must queue as required and not obstruct traffic.",
+  "Khi qua phà, phải chấp hành quy định sau đây:": "When crossing by ferry, the following regulations must be observed:",
+  "a) Khi xe xuống phà, đang ở trên phà và khi lên bến, mọi người không được ở trên xe, trừ người lái xe, người điều khiển xe máy chuyên dùng, trẻ em, phụ nữ mang thai, người già yếu, người khuyết tật, người bệnh;":
+    "a) When vehicles board the ferry, while on the ferry and when landing, nobody may stay on the vehicle, except drivers, operators of special-use machines, children, pregnant women, elderly or frail people, people with disabilities and sick people;",
+  "b) Khi xuống phà, xe cơ giới, xe máy chuyên dùng xuống trước, xe thô sơ, người đi bộ xuống sau; khi lên bến, người đi bộ lên trước, các phương tiện giao thông đường bộ lên sau theo hướng dẫn của người điều khiển giao thông.":
+    "b) When boarding the ferry, motor vehicles and special-use machines go on first, non-motorised vehicles and pedestrians after; when landing, pedestrians get off first, road vehicles after, following the instructions of the traffic controller.",
 };
 export default dict;

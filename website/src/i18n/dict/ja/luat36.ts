@@ -48,5 +48,50 @@ const dict: Record<string, string> = {
   "khoản {n}": "第{n}項",
   "điểm {x}": "{x}号",
   "Luật Trật tự, an toàn giao thông đường bộ 36/2024/QH15 – {ref}": "道路交通秩序・安全法 36/2024/QH15 — {ref}",
+  "Người đi bộ phải tuân thủ các quy định sau đây:": "歩行者は次の規定を守らなければならない：",
+  "a) Phải đi trên vỉa hè, lề đường, đường dành riêng cho người đi bộ; trường hợp đường không có vỉa hè, lề đường, đường dành riêng cho người đi bộ thì người đi bộ phải đi sát mép đường bên phải theo chiều đi của mình;":
+    "a) 歩道、路肩、歩行者専用道路を通行しなければならない。歩道、路肩、歩行者専用道路がない道路では、歩行者は自分の進行方向に向かって道路の右端に寄って通行しなければならない；",
+  "Người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ hoặc dừng lại để bảo đảm an toàn trong các trường hợp sau đây:":
+    "道路交通に参加する車両の運転者は、次の場合に安全を確保するため、よく見て、減速し、または停止しなければならない：",
+  "c) Chuyển hướng xe chạy hoặc tầm nhìn bị hạn chế;": "c) 進行方向を変えるとき、または視界が制限されるとき；",
+  "e) Khu vực có trường học, bệnh viện, bến xe, công trình công cộng tập trung đông người, khu vực đông dân cư, chợ, khu vực đang thi công trên đường bộ, hiện trường vụ tai nạn giao thông đường bộ;":
+    "e) 学校、病院、バスターミナル、人が集まる公共施設のある区域、人口密集地域、市場、道路工事中の区域、道路交通事故の現場；",
+  "Không được thả vật nuôi trên đường bộ.": "道路に家畜を放してはならない。",
+  "g) Có vật nuôi đi trên đường hoặc chăn thả ở ven đường;": "g) 家畜が道路上を歩いている、または道路脇で放牧されているとき；",
+  "b) Có báo hiệu cảnh báo nguy hiểm hoặc có chướng ngại vật trên đường;": "b) 危険を警告する標識がある、または道路上に障害物があるとき；",
+  "đ) Nơi cầu, cống hẹp, đập tràn, đường ngầm, hầm chui, hầm đường bộ;": "đ) 狭い橋・暗渠、越流堤、洗い越し、アンダーパス、道路トンネルの場所；",
+  "Khi có hiệu lệnh của nhân viên gác chắn, đèn đỏ sáng nhấp nháy, chuông kêu, chắn đường bộ đang dịch chuyển hoặc đã đóng, người tham gia giao thông đường bộ phải dừng lại về bên phải đường của mình, trước vạch dừng xe.":
+    "踏切警手の指示があるとき、赤色灯が点滅しているとき、警報音が鳴っているとき、遮断機が動いているかまたは閉じているときは、道路利用者は自分の進む道路の右側、停止線の手前で停止しなければならない。",
+  "Khi tới đường ngang không có người gác, chắn đường bộ, chuông, đèn tín hiệu, người tham gia giao thông đường bộ phải dừng lại về bên phải đường của mình, trước vạch dừng xe và quan sát hai phía, khi không có phương tiện giao thông đường sắt tới mới được đi qua.":
+    "踏切警手・遮断機・警報機・信号灯のない踏切に来たときは、道路利用者は自分の進む道路の右側、停止線の手前で停止して両側を確認し、鉄道車両が来ていないときに限り通過できる。",
+  "Người điều khiển xe thô sơ chỉ được cho xe đi hàng một, nơi có phần đường dành cho xe thô sơ thì phải đi đúng phần đường quy định; khi tham gia giao thông đường bộ trong thời gian từ 18 giờ ngày hôm trước đến 06 giờ ngày hôm sau phải sử dụng đèn hoặc có báo hiệu ở phía trước và phía sau xe.":
+    "軽車両の運転者は一列でのみ走行でき、軽車両用の通行帯がある場所では所定の通行帯を走らなければならない。前日18時から翌日6時までの間に道路を通行するときは、ライトを使用するか、車の前後に反射材などの標示を付けなければならない。",
+  "c) Không được vượt qua dải phân cách, đu, bám vào phương tiện giao thông đường bộ đang di chuyển; khi mang, vác vật cồng kềnh phải bảo đảm an toàn và không gây trở ngại cho người và phương tiện tham gia giao thông đường bộ.":
+    "c) 中央分離帯を乗り越えたり、走行中の車両にぶら下がったりつかまったりしてはならない。かさばる物を持ったり担いだりするときは、安全を確保し、道路交通の人や車両の妨げにならないようにしなければならない。",
+  "Tín hiệu đèn giao thông có 03 màu, gồm: màu xanh, màu vàng, màu đỏ; có hiển thị thời gian hoặc không hiển thị thời gian. Người tham gia giao thông đường bộ phải chấp hành như sau:":
+    "交通信号灯は青・黄・赤の3色で、時間表示のあるものとないものがある。道路利用者は次のとおり従わなければならない：",
+  "c) Tín hiệu đèn màu đỏ là cấm đi.": "c) 赤信号は進行禁止である。",
+  "b) Tín hiệu đèn màu vàng phải dừng lại trước vạch dừng; trường hợp đang đi trên vạch dừng hoặc đã đi qua vạch dừng mà tín hiệu đèn màu vàng thì được đi tiếp; trường hợp tín hiệu đèn màu vàng nhấp nháy, người điều khiển phương tiện tham gia giao thông đường bộ được đi nhưng phải quan sát, giảm tốc độ hoặc dừng lại nhường đường cho người đi bộ, xe lăn của người khuyết tật qua đường hoặc các phương tiện khác;":
+    "b) 黄信号では停止線の手前で停止しなければならない。黄信号になったときすでに停止線上にいるか停止線を越えている場合は進行を続けられる。黄色点滅のときは進行できるが、よく見て減速するか停止し、道路を横断する歩行者や障害者の車いす、その他の車両に道を譲らなければならない；",
+  "b) Chỉ được qua đường ở những nơi có đèn tín hiệu, có vạch kẻ đường hoặc có cầu vượt, hầm dành cho người đi bộ và phải tuân thủ tín hiệu chỉ dẫn, báo hiệu đường bộ. Trường hợp không có đèn tín hiệu, vạch kẻ đường, cầu vượt, hầm dành cho người đi bộ thì phải quan sát các xe đang đi tới, chỉ qua đường khi bảo đảm an toàn, khi qua đường phải có tín hiệu bằng tay;":
+    "b) 信号機、路面標示、または歩行者用の歩道橋・地下道がある場所でのみ道路を横断でき、案内信号と道路標識に従わなければならない。信号機、路面標示、歩道橋、地下道がない場合は、近づいてくる車をよく見て、安全なときだけ横断し、横断するときは手で合図しなければならない；",
+  "Tại nơi đường giao nhau có báo hiệu đi theo vòng xuyến, phải nhường đường cho xe đi đến từ bên trái.":
+    "ラウンドアバウトの標識がある交差点では、左から来る車両に道を譲らなければならない。",
+  "Tại nơi đường giao nhau không có báo hiệu đi theo vòng xuyến, phải nhường đường cho xe đi đến từ bên phải;":
+    "ラウンドアバウトの標識がない交差点では、右から来る車両に道を譲らなければならない；",
+  "i) Điểm dừng xe, đỗ xe trên đường bộ có khách đang lên, xuống xe;": "i) 乗客が乗り降りしている道路上の停車・駐車地点；",
+  "a) Tại nơi có vạch kẻ đường hoặc báo hiệu khác dành cho người đi bộ hoặc tại nơi mà người đi bộ, xe lăn của người khuyết tật đang qua đường;":
+    "a) 歩行者用の路面標示やその他の標示がある場所、または歩行者や障害者の車いすが道路を横断している場所；",
+  "d) Nơi đường bộ giao nhau cùng mức với đường bộ, đường bộ giao nhau cùng mức với đường sắt; đường hẹp, đường vòng, đường quanh co, đường đèo, dốc;":
+    "d) 道路同士の平面交差、道路と鉄道の平面交差の場所；狭い道、カーブ、曲がりくねった道、峠道、坂道；",
+  "m) Điều kiện trời mưa, gió, sương, khói, bụi, mặt đường trơn trượt, lầy lội, có nhiều đất đá, vật liệu rơi vãi ảnh hưởng đến an toàn giao thông đường bộ;":
+    "m) 雨・風・霧・煙・ほこりのとき、路面が滑りやすい・ぬかるんでいる・土砂や落下物が多く道路交通の安全に影響するとき；",
+  "Khi đến bến phà, cầu phao, các xe phải xếp hàng theo quy định, không làm cản trở giao thông.":
+    "フェリー乗り場や浮橋に着いたら、車両は規定どおりに並び、交通の妨げになってはならない。",
+  "Khi qua phà, phải chấp hành quy định sau đây:": "フェリーで渡るときは、次の規定に従わなければならない：",
+  "a) Khi xe xuống phà, đang ở trên phà và khi lên bến, mọi người không được ở trên xe, trừ người lái xe, người điều khiển xe máy chuyên dùng, trẻ em, phụ nữ mang thai, người già yếu, người khuyết tật, người bệnh;":
+    "a) 車両がフェリーに乗るとき、フェリー上にいるとき、上陸するときは、運転者、特殊用途機械の操縦者、子ども、妊婦、高齢者や体の弱い人、障害者、病人を除き、誰も車に乗っていてはならない；",
+  "b) Khi xuống phà, xe cơ giới, xe máy chuyên dùng xuống trước, xe thô sơ, người đi bộ xuống sau; khi lên bến, người đi bộ lên trước, các phương tiện giao thông đường bộ lên sau theo hướng dẫn của người điều khiển giao thông.":
+    "b) フェリーに乗るときは自動車・特殊用途機械が先、軽車両・歩行者が後。上陸するときは歩行者が先、道路車両が後で、交通誘導員の指示に従う。",
 };
 export default dict;
