@@ -36,9 +36,14 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 | MT-012 | Nâng giới hạn ảnh đại diện tự tải lên 5 MB | Codex | Chờ kiểm | e05cea9 | Migration 077 cập nhật Storage bucket; cần chạy 076 rồi 077 trên Supabase thật. |
 | MT-013 | Chính sách dữ liệu cho Facebook Login: thêm Facebook, ảnh tự tải lên, mục „Hướng dẫn xoá dữ liệu“ `/quyen-rieng-tu#xoa-du-lieu`; xoá tài khoản xoá cả ảnh đại diện | Claude | Chờ kiểm | (xem nhật ký) | Cần chạy SQL 078 + deploy lại `delete-account` |
 | MT-014 | Menu „Minh bạch“ thành menu xổ xuống: Nguồn & độ chính xác, Chính sách dữ liệu, Điều khoản sử dụng, Hướng dẫn xoá dữ liệu | Claude | Chờ kiểm | (xem nhật ký) | |
-| MT-015 | Đa ngôn ngữ GĐ1: khung dịch tự viết + nút chọn ngôn ngữ (Việt, Anh, Trung, Nhật, Hàn); dịch menu, chân trang, trang chủ, đăng nhập, Chính sách dữ liệu, Điều khoản, Minh bạch | Claude | Chờ kiểm | (xem nhật ký) | GĐ1 + nút cờ + GĐ2 đợt 1 (Điểm mù xe lớn) + đợt 2 (Mũ bảo hiểm) + đợt 3 (Nhận biết xe) + đợt 4 (Cấu tạo xe) + đợt 5 (Kiểm tra xe) đã lên web. Các đợt GĐ2 tiếp theo: Sạc pin, trò chơi. Bản dịch Trung/Nhật/Hàn cần người biết tiếng đọc lại |
+| MT-015 | Đa ngôn ngữ GĐ1: khung dịch tự viết + nút chọn ngôn ngữ (Việt, Anh, Trung, Nhật, Hàn); dịch menu, chân trang, trang chủ, đăng nhập, Chính sách dữ liệu, Điều khoản, Minh bạch | Claude | Chờ kiểm | (xem nhật ký) | GĐ1 + nút cờ + GĐ2 đợt 1 (Điểm mù xe lớn) + đợt 2 (Mũ bảo hiểm) + đợt 3 (Nhận biết xe) + đợt 4 (Cấu tạo xe) + đợt 5 (Kiểm tra xe) + đợt 6 (Sạc pin) đã lên web. Các đợt GĐ2 tiếp theo: các trò chơi (Ghép biển, Chơi nhanh, Con đường đến trường…). Bản dịch Trung/Nhật/Hàn cần người biết tiếng đọc lại |
 
 ## Nhật ký phiên bản
+
+### 07/12/2026 · MT-015 · Claude · commit 68396bc „Da ngon ngu GD2 dot 6…"
+- Trò Sạc pin an toàn (`/chuyen-de/sac-pin-an-toan`) dịch Anh/Trung/Nhật/Hàn: khu vực từ điển `sacPin` (82 câu) – 8 mối nguy (an toàn/nguy hiểm/vì sao), nhãn trên hình, kết quả, mục Ghi nhớ, nguồn. Câu trích khuyến cáo Cục C07 Bộ Công an hiện bản dịch tham khảo kèm nguyên văn tiếng Việt.
+- Kiểm tra: vitest `src/i18n src/charging` 46/46; `npm run build` (chạy từ D:) sạch, React 1 bản; QA trình duyệt 4 thứ tiếng (đánh dấu + Kiểm tra + mở trích dẫn) không còn chữ Việt ngoài nguyên văn, không lỗi console.
+- Web: đã lên giaothonghocduong.com, QA lại trên web thật đạt. Chờ kiểm; bản dịch Trung/Nhật/Hàn cần người biết tiếng đọc lại.
 
 ### 07/12/2026 · MT-015 · Claude · commit cd464ec „Da ngon ngu GD2 dot 5…"
 - **Thêm:** GĐ2 đợt 5 – trò **Kiểm tra xe trước khi đi** (`/chuyen-de/kiem-tra-xe`) dịch đủ Anh/Trung/Nhật/Hàn: 4 xe, mọi mục kiểm (tên, cách kiểm, điều em thấy khi tốt/hỏng, cách xử lý), nút Đạt/Cần sửa, kết luận, bảng kết quả, căn cứ (dùng `PartBasisQuote` đã dịch ở đợt 4), tên bộ phận trên hình 3D. Khu vực từ điển mới `kiemTraXe` (153 câu).
