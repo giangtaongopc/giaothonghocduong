@@ -40,10 +40,10 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
-### 07/12/2026 · MT-015 · Claude · commit (đợt 5) „Da ngon ngu GD2 dot 5…"
+### 07/12/2026 · MT-015 · Claude · commit cd464ec „Da ngon ngu GD2 dot 5…"
 - **Thêm:** GĐ2 đợt 5 – trò **Kiểm tra xe trước khi đi** (`/chuyen-de/kiem-tra-xe`) dịch đủ Anh/Trung/Nhật/Hàn: 4 xe, mọi mục kiểm (tên, cách kiểm, điều em thấy khi tốt/hỏng, cách xử lý), nút Đạt/Cần sửa, kết luận, bảng kết quả, căn cứ (dùng `PartBasisQuote` đã dịch ở đợt 4), tên bộ phận trên hình 3D. Khu vực từ điển mới `kiemTraXe` (153 câu).
 - **Kiểm tra:** `npm run build` (từ D:) đạt; `src/i18n` + `src/checkup` 38 test đạt (`--pool=vmThreads`). Trình duyệt localhost: 4 thứ tiếng chơi trọn 1 lượt (chấm mọi mục, kết luận, mở căn cứ) – chỉ còn tên riêng "NĐ-CP", không lỗi console.
-- **Web:** xem dòng dưới sau khi push. Chờ kiểm.
+- **Web:** đã lên giaothonghocduong.com (kiểm trang chủ + Kiểm tra xe 4 thứ tiếng, không lỗi console). Chờ kiểm. Tiếp theo: Sạc pin, trò chơi.
 
 ### 07/12/2026 · MT-015 · Claude · commit a9622bf „Da ngon ngu GD2 dot 4…"
 - **Thêm:** GĐ2 đợt 4 – chuyên đề **Cấu tạo xe** (`/chuyen-de/cau-tao-xe`, cả khung bóc tách trong bài học "Xe đạp điện, xe máy điện") dịch đủ Anh/Trung/Nhật/Hàn: 5 xe, tên + ghi chú 70 bộ phận (cả nhãn 3D), nút Bóc tách/Ghép lại, trích QCVN 68, Sửa đổi 1, NĐ 151, NĐ 168 (bản dịch tham khảo + nguyên văn). Khu vực từ điển mới `cauTaoXe` (208 câu); `luat36` thêm 7 đoạn luật của bộ phận xe (29 câu). `PartBasisQuote` (dùng cả ở trò Kiểm tra xe) dịch nhãn + trích dẫn.
