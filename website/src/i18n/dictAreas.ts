@@ -11,6 +11,7 @@ import { LAW36, type LawKey } from "@/content/law36";
 import { judgeFit } from "@/helmet/HelmetFit";
 import { GROUPS, ROAD_VEHICLES, SIGN_RULES } from "@/content/roadVehicles";
 import { VEHICLE_DOCS, VEHICLE_STD } from "@/content/vehicleParts";
+import { CHECK_ITEMS, CHECK_VEHICLES } from "@/checkup/checkup";
 import { QCVN41, type Qcvn41Sign, type SignCode } from "@/signs/qcvn41";
 import { localize, type Area, type Dict } from "./tx";
 import diemMuEn from "./dict/en/diemMu";
@@ -37,6 +38,10 @@ import cauTaoXeEn from "./dict/en/cauTaoXe";
 import cauTaoXeZh from "./dict/zh/cauTaoXe";
 import cauTaoXeJa from "./dict/ja/cauTaoXe";
 import cauTaoXeKo from "./dict/ko/cauTaoXe";
+import kiemTraXeEn from "./dict/en/kiemTraXe";
+import kiemTraXeZh from "./dict/zh/kiemTraXe";
+import kiemTraXeJa from "./dict/ja/kiemTraXe";
+import kiemTraXeKo from "./dict/ko/kiemTraXe";
 
 /** Gom mọi chuỗi mà localize() sẽ tra – cùng quy tắc bỏ qua khoá (id, source, …). */
 function strings(v: unknown): string[] {
@@ -167,6 +172,14 @@ export const AREAS: Record<Area, AreaSpec> = {
       }),
       ...Object.values(VEHICLE_DOCS).flatMap((d) => [d, d.split(" – ")[0]]),
       ...Object.values(VEHICLE_STD).flatMap((e) => [e.ref, ...e.lines]),
+    ],
+  },
+  kiemTraXe: {
+    dicts: { en: kiemTraXeEn, zh: kiemTraXeZh, ja: kiemTraXeJa, ko: kiemTraXeKo },
+    files: ["src/pages/Topic/VehicleCheck.tsx"],
+    content: () => [
+      ...CHECK_VEHICLES.map((v) => v.name),
+      ...Object.values(CHECK_ITEMS).flatMap((list) => list.flatMap((i) => [i.name, i.how, i.ok, ...i.bad, i.fix])),
     ],
   },
 };

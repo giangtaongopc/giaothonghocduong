@@ -36,9 +36,14 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 | MT-012 | Nâng giới hạn ảnh đại diện tự tải lên 5 MB | Codex | Chờ kiểm | e05cea9 | Migration 077 cập nhật Storage bucket; cần chạy 076 rồi 077 trên Supabase thật. |
 | MT-013 | Chính sách dữ liệu cho Facebook Login: thêm Facebook, ảnh tự tải lên, mục „Hướng dẫn xoá dữ liệu“ `/quyen-rieng-tu#xoa-du-lieu`; xoá tài khoản xoá cả ảnh đại diện | Claude | Chờ kiểm | (xem nhật ký) | Cần chạy SQL 078 + deploy lại `delete-account` |
 | MT-014 | Menu „Minh bạch“ thành menu xổ xuống: Nguồn & độ chính xác, Chính sách dữ liệu, Điều khoản sử dụng, Hướng dẫn xoá dữ liệu | Claude | Chờ kiểm | (xem nhật ký) | |
-| MT-015 | Đa ngôn ngữ GĐ1: khung dịch tự viết + nút chọn ngôn ngữ (Việt, Anh, Trung, Nhật, Hàn); dịch menu, chân trang, trang chủ, đăng nhập, Chính sách dữ liệu, Điều khoản, Minh bạch | Claude | Chờ kiểm | (xem nhật ký) | GĐ1 + nút cờ + GĐ2 đợt 1 (Điểm mù xe lớn) + đợt 2 (Mũ bảo hiểm) + đợt 3 (Nhận biết xe) + đợt 4 (Cấu tạo xe) đã lên web. Các đợt GĐ2 tiếp theo: Kiểm tra xe, Sạc pin, trò chơi. Bản dịch Trung/Nhật/Hàn cần người biết tiếng đọc lại |
+| MT-015 | Đa ngôn ngữ GĐ1: khung dịch tự viết + nút chọn ngôn ngữ (Việt, Anh, Trung, Nhật, Hàn); dịch menu, chân trang, trang chủ, đăng nhập, Chính sách dữ liệu, Điều khoản, Minh bạch | Claude | Chờ kiểm | (xem nhật ký) | GĐ1 + nút cờ + GĐ2 đợt 1 (Điểm mù xe lớn) + đợt 2 (Mũ bảo hiểm) + đợt 3 (Nhận biết xe) + đợt 4 (Cấu tạo xe) + đợt 5 (Kiểm tra xe) đã lên web. Các đợt GĐ2 tiếp theo: Sạc pin, trò chơi. Bản dịch Trung/Nhật/Hàn cần người biết tiếng đọc lại |
 
 ## Nhật ký phiên bản
+
+### 07/12/2026 · MT-015 · Claude · commit (đợt 5) „Da ngon ngu GD2 dot 5…"
+- **Thêm:** GĐ2 đợt 5 – trò **Kiểm tra xe trước khi đi** (`/chuyen-de/kiem-tra-xe`) dịch đủ Anh/Trung/Nhật/Hàn: 4 xe, mọi mục kiểm (tên, cách kiểm, điều em thấy khi tốt/hỏng, cách xử lý), nút Đạt/Cần sửa, kết luận, bảng kết quả, căn cứ (dùng `PartBasisQuote` đã dịch ở đợt 4), tên bộ phận trên hình 3D. Khu vực từ điển mới `kiemTraXe` (153 câu).
+- **Kiểm tra:** `npm run build` (từ D:) đạt; `src/i18n` + `src/checkup` 38 test đạt (`--pool=vmThreads`). Trình duyệt localhost: 4 thứ tiếng chơi trọn 1 lượt (chấm mọi mục, kết luận, mở căn cứ) – chỉ còn tên riêng "NĐ-CP", không lỗi console.
+- **Web:** xem dòng dưới sau khi push. Chờ kiểm.
 
 ### 07/12/2026 · MT-015 · Claude · commit a9622bf „Da ngon ngu GD2 dot 4…"
 - **Thêm:** GĐ2 đợt 4 – chuyên đề **Cấu tạo xe** (`/chuyen-de/cau-tao-xe`, cả khung bóc tách trong bài học "Xe đạp điện, xe máy điện") dịch đủ Anh/Trung/Nhật/Hàn: 5 xe, tên + ghi chú 70 bộ phận (cả nhãn 3D), nút Bóc tách/Ghép lại, trích QCVN 68, Sửa đổi 1, NĐ 151, NĐ 168 (bản dịch tham khảo + nguyên văn). Khu vực từ điển mới `cauTaoXe` (208 câu); `luat36` thêm 7 đoạn luật của bộ phận xe (29 câu). `PartBasisQuote` (dùng cả ở trò Kiểm tra xe) dịch nhãn + trích dẫn.
