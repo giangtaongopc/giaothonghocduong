@@ -12,6 +12,7 @@ import { judgeFit } from "@/helmet/HelmetFit";
 import { GROUPS, ROAD_VEHICLES, SIGN_RULES } from "@/content/roadVehicles";
 import { VEHICLE_DOCS, VEHICLE_STD } from "@/content/vehicleParts";
 import { CHECK_ITEMS, CHECK_VEHICLES } from "@/checkup/checkup";
+import { CHARGING_SOURCE, HAZARDS } from "@/charging/charging";
 import { QCVN41, type Qcvn41Sign, type SignCode } from "@/signs/qcvn41";
 import { localize, type Area, type Dict } from "./tx";
 import diemMuEn from "./dict/en/diemMu";
@@ -42,6 +43,10 @@ import kiemTraXeEn from "./dict/en/kiemTraXe";
 import kiemTraXeZh from "./dict/zh/kiemTraXe";
 import kiemTraXeJa from "./dict/ja/kiemTraXe";
 import kiemTraXeKo from "./dict/ko/kiemTraXe";
+import sacPinEn from "./dict/en/sacPin";
+import sacPinZh from "./dict/zh/sacPin";
+import sacPinJa from "./dict/ja/sacPin";
+import sacPinKo from "./dict/ko/sacPin";
 
 /** Gom mọi chuỗi mà localize() sẽ tra – cùng quy tắc bỏ qua khoá (id, source, …). */
 function strings(v: unknown): string[] {
@@ -181,6 +186,11 @@ export const AREAS: Record<Area, AreaSpec> = {
       ...CHECK_VEHICLES.map((v) => v.name),
       ...Object.values(CHECK_ITEMS).flatMap((list) => list.flatMap((i) => [i.name, i.how, i.ok, ...i.bad, i.fix])),
     ],
+  },
+  sacPin: {
+    dicts: { en: sacPinEn, zh: sacPinZh, ja: sacPinJa, ko: sacPinKo },
+    files: ["src/pages/Topic/ChargingSafety.tsx"],
+    content: () => [CHARGING_SOURCE.title, CHARGING_SOURCE.org, ...HAZARDS.flatMap((h) => [h.name, h.safe, h.danger, h.why, h.quote])],
   },
 };
 

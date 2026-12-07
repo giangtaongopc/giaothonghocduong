@@ -7,6 +7,9 @@ import { CircleCheck, CircleX, Flame, RotateCcw, ShieldCheck, Wrench } from "luc
 import { Button, Container, Notice, PageHeader } from "@/components/ui";
 import { playSound } from "@/fx/sound";
 import { fxActivityStart } from "@/fx/store";
+import { useTx } from "@/i18n/tx";
+import { Rich } from "@/i18n/Rich";
+import { QuoteLines } from "@/i18n/RefQuote";
 import { CHARGING_SOURCE, gradeScene, HAZARDS, makeScene, type ChargingResult, type HazardId } from "@/charging/charging";
 
 const newSeed = () => Date.now() % 1_000_000_007;
@@ -34,13 +37,14 @@ function Room({
   result: ChargingResult | null;
   onToggle: (id: HazardId) => void;
 }) {
+  const tx = useTx("sacPin");
   const d = (id: HazardId) => danger.has(id);
   return (
     <svg
       viewBox="0 0 800 460"
       className="h-auto w-full select-none rounded-2xl border border-line bg-[#FFF3D6]"
       role="group"
-      aria-label="Góc sạc xe đạp điện trong nhà – chạm vào những chỗ em thấy nguy hiểm"
+      aria-label={tx("Góc sạc xe đạp điện trong nhà – chạm vào những chỗ em thấy nguy hiểm")}
     >
       {/* tường, sàn */}
       <rect x="0" y="0" width="800" height="330" fill="#FFF3D6" />
@@ -53,7 +57,7 @@ function Room({
         {d("qua-dem") ? "23:30" : "19:30"}
       </text>
       <text x="110" y="168" textAnchor="middle" fontSize="15" fontWeight="700" fill="#1F2A44">
-        {d("qua-dem") ? "🌙 Cả nhà đã ngủ" : "☀️ Bố mẹ ở nhà"}
+        {d("qua-dem") ? tx("🌙 Cả nhà đã ngủ") : tx("☀️ Bố mẹ ở nhà")}
       </text>
 
       {/* cửa sổ / kho kín */}
@@ -62,7 +66,7 @@ function Room({
           <rect x="560" y="50" width="160" height="140" fill="#6B5B4B" stroke="#3B3340" strokeWidth="5" />
           <line x1="640" y1="50" x2="640" y2="190" stroke="#3B3340" strokeWidth="4" />
           <text x="640" y="214" textAnchor="middle" fontSize="15" fontWeight="700" fill="#B42318">
-            Kho đóng kín, nóng
+            {tx("Kho đóng kín, nóng")}
           </text>
         </g>
       ) : (
@@ -71,7 +75,7 @@ function Room({
           <path d="M560 50 L520 70 L520 200 L560 190 Z M720 50 L760 70 L760 200 L720 190 Z" fill="#F7E7C6" stroke="#3B3340" strokeWidth="4" />
           <path d="M590 110 q15 -10 30 0 t30 0 M600 140 q15 -10 30 0 t30 0" stroke="#5AA9E6" strokeWidth="4" fill="none" />
           <text x="640" y="214" textAnchor="middle" fontSize="15" fontWeight="700" fill="#1F2A44">
-            Cửa sổ mở, thoáng gió
+            {tx("Cửa sổ mở, thoáng gió")}
           </text>
         </g>
       )}
@@ -102,7 +106,7 @@ function Room({
       <g>
         <rect x="490" y="246" width="54" height="26" rx="8" fill={d("khoa-dien") ? "#2BA84A" : "#9AA1AB"} stroke="#3B3340" strokeWidth="3" />
         <text x="517" y="265" textAnchor="middle" fontSize="15" fontWeight="800" fill="#fff">
-          {d("khoa-dien") ? "BẬT" : "TẮT"}
+          {d("khoa-dien") ? tx("BẬT") : tx("TẮT")}
         </text>
       </g>
 
@@ -113,12 +117,12 @@ function Room({
           <path d="M375 250 q-10 -14 0 -28 t0 -28" />
           <path d="M400 250 q-10 -14 0 -28 t0 -28" />
           <text x="236" y="190" fontSize="15" fontWeight="700" fill="#B42318" stroke="none">
-            Vừa về 2 phút
+            {tx("Vừa về 2 phút")}
           </text>
         </g>
       ) : (
         <text x="306" y="214" fontSize="15" fontWeight="700" fill="#1F2A44">
-          Đã nghỉ 25 phút
+          {tx("Đã nghỉ 25 phút")}
         </text>
       )}
 
@@ -146,7 +150,7 @@ function Room({
       <g>
         <rect x="540" y="386" width="112" height="38" rx="6" fill={d("bo-sac") ? "#9AA1AB" : "#1F2A44"} stroke="#3B3340" strokeWidth="4" />
         <text x="596" y="410" textAnchor="middle" fontSize="13" fontWeight="800" fill="#fff">
-          {d("bo-sac") ? "SẠC CHỢ ?" : "SẠC THEO XE"}
+          {d("bo-sac") ? tx("SẠC CHỢ ?") : tx("SẠC THEO XE")}
         </text>
       </g>
 
@@ -175,7 +179,7 @@ function Room({
             role="button"
             tabIndex={result ? -1 : 0}
             aria-pressed={on}
-            aria-label={`${i + 1}. ${h.name}: ${isDanger ? h.danger : h.safe}`}
+            aria-label={`${i + 1}. ${tx(h.name)}: ${tx(isDanger ? h.danger : h.safe)}`}
             onClick={() => !result && onToggle(h.id)}
             onKeyDown={(e) => {
               if (!result && (e.key === "Enter" || e.key === " ")) {
@@ -217,6 +221,7 @@ function Remember({ icon, children }: { icon: ReactNode; children: ReactNode }) 
 }
 
 export default function ChargingSafety() {
+  const tx = useTx("sacPin");
   const [seed, setSeed] = useState(newSeed);
   const scene = useMemo(() => makeScene(seed), [seed]);
   const [marked, setMarked] = useState<Set<HazardId>>(new Set());
@@ -237,19 +242,19 @@ export default function ChargingSafety() {
   return (
     <>
       <PageHeader
-        eyebrow="Chuyên đề · Xe điện"
-        title="Sạc pin xe điện an toàn"
-        intro="Nhiều vụ cháy xe điện bắt đầu từ lúc sạc pin. Tìm những điều nguy hiểm trong góc sạc này – mỗi lượt có 2 đến 4 chỗ cần sửa."
+        eyebrow={tx("Chuyên đề · Xe điện")}
+        title={tx("Sạc pin xe điện an toàn")}
+        intro={tx("Nhiều vụ cháy xe điện bắt đầu từ lúc sạc pin. Tìm những điều nguy hiểm trong góc sạc này – mỗi lượt có 2 đến 4 chỗ cần sửa.")}
       >
         <Link to="/chuyen-de/kiem-tra-xe" className="mt-3 inline-flex items-center gap-1 font-bold text-info">
-          <Wrench className="size-4" aria-hidden /> Trò chơi: Kiểm tra xe trước khi đi
+          <Wrench className="size-4" aria-hidden /> {tx("Trò chơi: Kiểm tra xe trước khi đi")}
         </Link>
       </PageHeader>
       <Container className="grid gap-6 py-6">
         <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
           <div className="grid content-start gap-2">
             <Room danger={scene.danger} marked={marked} result={result} onToggle={toggle} />
-            <p className="text-xs text-muted">Chạm vào số trên hình (hoặc nút ở danh sách) để đánh dấu chỗ nguy hiểm, chạm lần nữa để bỏ.</p>
+            <p className="text-xs text-muted">{tx("Chạm vào số trên hình (hoặc nút ở danh sách) để đánh dấu chỗ nguy hiểm, chạm lần nữa để bỏ.")}</p>
           </div>
 
           <div className="grid content-start gap-3">
@@ -260,12 +265,12 @@ export default function ChargingSafety() {
                   <span className="text-xl text-muted">/100</span>
                 </p>
                 <p className="font-bold">
-                  Tìm đúng {result.found.length}/{scene.danger.size} chỗ nguy hiểm
-                  {result.falseAlarm.length > 0 && ` · đánh dấu nhầm ${result.falseAlarm.length} chỗ an toàn`}
+                  {tx("Tìm đúng {dung}/{tong} chỗ nguy hiểm", { dung: result.found.length, tong: scene.danger.size })}
+                  {result.falseAlarm.length > 0 && " · " + tx("đánh dấu nhầm {n} chỗ an toàn", { n: result.falseAlarm.length })}
                 </p>
               </div>
             ) : (
-              <p className="rounded-2xl bg-cream p-3 text-sm font-bold">Đã đánh dấu {marked.size} chỗ nguy hiểm</p>
+              <p className="rounded-2xl bg-cream p-3 text-sm font-bold">{tx("Đã đánh dấu {n} chỗ nguy hiểm", { n: marked.size })}</p>
             )}
             <ol className="grid gap-2">
               {HAZARDS.map((h, i) => {
@@ -280,9 +285,9 @@ export default function ChargingSafety() {
                     <div className="flex items-start justify-between gap-2">
                       <p>
                         <span className="font-extrabold">
-                          {i + 1}. {h.name}:
+                          {i + 1}. {tx(h.name)}:
                         </span>{" "}
-                        {isDanger ? h.danger : h.safe}
+                        {tx(isDanger ? h.danger : h.safe)}
                       </p>
                       {!result && (
                         <button
@@ -291,7 +296,7 @@ export default function ChargingSafety() {
                           onClick={() => toggle(h.id)}
                           className={`min-h-10 shrink-0 rounded-full border-2 px-3 text-sm font-bold ${on ? "border-danger-ink bg-danger-ink text-white" : "border-line bg-white"}`}
                         >
-                          {on ? "Nguy hiểm!" : "Nguy hiểm?"}
+                          {on ? tx("Nguy hiểm!") : tx("Nguy hiểm?")}
                         </button>
                       )}
                     </div>
@@ -299,17 +304,17 @@ export default function ChargingSafety() {
                       <>
                         <p className="flex items-center gap-1 text-sm font-bold">
                           {right ? (
-                            <CircleCheck className="size-4 shrink-0 text-safe-ink" aria-label="Đúng" />
+                            <CircleCheck className="size-4 shrink-0 text-safe-ink" aria-label={tx("Đúng")} />
                           ) : (
-                            <CircleX className="size-4 shrink-0 text-danger-ink" aria-label="Sai" />
+                            <CircleX className="size-4 shrink-0 text-danger-ink" aria-label={tx("Sai")} />
                           )}
-                          {isDanger ? "NGUY HIỂM" : "An toàn"}
-                          {!right && <span className="font-normal text-danger-ink">({on ? "em đánh dấu nhầm" : "em bỏ sót"})</span>}
+                          {isDanger ? tx("NGUY HIỂM") : tx("An toàn")}
+                          {!right && <span className="font-normal text-danger-ink">({on ? tx("em đánh dấu nhầm") : tx("em bỏ sót")})</span>}
                         </p>
-                        <p className="text-sm">{h.why}</p>
+                        <p className="text-sm">{tx(h.why)}</p>
                         <details className="text-sm">
-                          <summary className="cursor-pointer py-2 font-semibold text-info">Khuyến cáo của Cục Cảnh sát PCCC và CNCH</summary>
-                          <blockquote className="mt-1 border-l-4 border-primary pl-2 italic text-muted">“…{h.quote}”</blockquote>
+                          <summary className="cursor-pointer py-2 font-semibold text-info">{tx("Khuyến cáo của Cục Cảnh sát PCCC và CNCH")}</summary>
+                          <QuoteLines area="sacPin" lines={[h.quote]} className="mt-1 border-l-4 border-primary pl-2 italic text-muted" />
                         </details>
                       </>
                     )}
@@ -319,7 +324,7 @@ export default function ChargingSafety() {
             </ol>
             {result ? (
               <Button onClick={again}>
-                <RotateCcw className="size-5" aria-hidden /> Lượt mới
+                <RotateCcw className="size-5" aria-hidden /> {tx("Lượt mới")}
               </Button>
             ) : (
               <Button
@@ -330,7 +335,7 @@ export default function ChargingSafety() {
                   playSound(g.score === 100 ? "ui.complete" : "ui.wrong");
                 }}
               >
-                <ShieldCheck className="size-5" aria-hidden /> Kiểm tra
+                <ShieldCheck className="size-5" aria-hidden /> {tx("Kiểm tra")}
               </Button>
             )}
           </div>
@@ -338,34 +343,39 @@ export default function ChargingSafety() {
 
         <section className="card grid gap-3 p-5" aria-labelledby="ghi-nho">
           <h2 id="ghi-nho" className="text-2xl">
-            Ghi nhớ khi sạc xe điện
+            {tx("Ghi nhớ khi sạc xe điện")}
           </h2>
           <ul className="grid gap-2 text-[15px]">
             <Remember icon={<Flame className="size-5 text-danger-ink" aria-hidden />}>
-              <b>Không sạc qua đêm</b>, rút sạc trước khi đi ngủ hoặc ra khỏi nhà; sạc khi có người lớn ở nhà.
+              <Rich text={tx("<b>Không sạc qua đêm</b>, rút sạc trước khi đi ngủ hoặc ra khỏi nhà; sạc khi có người lớn ở nhà.")} />
             </Remember>
             <Remember icon={<Flame className="size-5 text-danger-ink" aria-hidden />}>
-              Chạy xe về <b>chờ khoảng 20 phút</b> cho pin nguội rồi mới sạc; không sạc quá 8 giờ liên tục; tắt khóa điện của xe khi sạc.
+              <Rich text={tx("Chạy xe về <b>chờ khoảng 20 phút</b> cho pin nguội rồi mới sạc; không sạc quá 8 giờ liên tục; tắt khóa điện của xe khi sạc.")} />
             </Remember>
             <Remember icon={<Flame className="size-5 text-danger-ink" aria-hidden />}>
-              Sạc ở <b>nơi khô ráo, thoáng gió</b>, xa đồ dễ cháy và nguồn nhiệt.
+              <Rich text={tx("Sạc ở <b>nơi khô ráo, thoáng gió</b>, xa đồ dễ cháy và nguồn nhiệt.")} />
             </Remember>
             <Remember icon={<Flame className="size-5 text-danger-ink" aria-hidden />}>
-              Dùng <b>bộ sạc đúng loại</b>, rõ nguồn gốc; pin phồng, nứt thì không sạc nữa – nhờ người lớn thay pin mới.
+              <Rich text={tx("Dùng <b>bộ sạc đúng loại</b>, rõ nguồn gốc; pin phồng, nứt thì không sạc nữa – nhờ người lớn thay pin mới.")} />
             </Remember>
             <Remember icon={<Flame className="size-5 text-danger-ink" aria-hidden />}>
-              Không tự ý độ xe, lắp thêm còi, đèn hay thiết bị vào hệ thống điện của xe.
+              {tx("Không tự ý độ xe, lắp thêm còi, đèn hay thiết bị vào hệ thống điện của xe.")}
             </Remember>
           </ul>
-          <p className="text-sm text-muted">Thấy pin bốc khói, có mùi khét: tránh xa xe và báo ngay cho người lớn.</p>
+          <p className="text-sm text-muted">{tx("Thấy pin bốc khói, có mùi khét: tránh xa xe và báo ngay cho người lớn.")}</p>
         </section>
 
-        <Notice title="Nguồn">
-          Nội dung theo bài “{CHARGING_SOURCE.title}” – khuyến cáo của {CHARGING_SOURCE.org}, đăng ngày {CHARGING_SOURCE.date} (
+        <Notice title={tx("Nguồn")}>
+          {tx("Nội dung theo bài “{bai}” – khuyến cáo của {org}, đăng ngày {ngay}", {
+            bai: tx(CHARGING_SOURCE.title),
+            org: tx(CHARGING_SOURCE.org),
+            ngay: CHARGING_SOURCE.date,
+          })}{" "}
+          (
           <a href={CHARGING_SOURCE.url} target="_blank" rel="noreferrer" className="font-bold underline underline-offset-4 [overflow-wrap:anywhere]">
             bocongan.gov.vn
           </a>
-          ). Đây là khuyến cáo, không phải văn bản quy phạm pháp luật; các câu trích là nguyên văn bài viết. Hình căn phòng là minh hoạ.
+          ). {tx("Đây là khuyến cáo, không phải văn bản quy phạm pháp luật; các câu trích là nguyên văn bài viết. Hình căn phòng là minh hoạ.")}
         </Notice>
       </Container>
     </>

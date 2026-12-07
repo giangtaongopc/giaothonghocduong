@@ -1,0 +1,101 @@
+// Từ điển Sạc pin an toàn (zh) – MT-015 GĐ2. Khoá = nguyên câu tiếng Việt; sửa câu tiếng Việt thì sửa khoá ở đây.
+// Trích luật / quy chuẩn: bản dịch tham khảo, bản tiếng Việt là bản chính thức.
+const dict: Record<string, string> = {
+  "Khuyến cáo người dân các kỹ năng phòng, chống cháy, nổ khi sạc xe điện": "关于电动车充电时防火防爆技能的民众提示",
+  "Cục Cảnh sát Phòng cháy, chữa cháy và cứu nạn, cứu hộ – Cổng thông tin điện tử Bộ Công an": "消防救援警察局——公安部电子信息门户",
+  "Giờ sạc": "充电时间",
+  "Đồng hồ chỉ 19:30, bố mẹ đang ở nhà, mọi người còn thức.": "时钟指向19:30，爸妈在家，大家都还醒着。",
+  "Đồng hồ chỉ 23:30, cả nhà đã đi ngủ mà xe vẫn cắm sạc tới sáng.": "时钟指向23:30，全家都睡了，车却一直充电到天亮。",
+  "Sạc lúc có người lớn thức để kịp phát hiện sự cố. Rút sạc trước khi đi ngủ hoặc ra khỏi nhà – không sạc qua đêm.":
+    "在有大人醒着的时候充电，才能及时发现问题。睡觉或出门前拔掉充电器——不要整夜充电。",
+  "ngừng sạc điện trước khi ra khỏi nhà hoặc đi ngủ, tuyệt đối không sạc qua đêm và không có người lớn ở nhà.":
+    "出门或睡觉前停止充电，绝对不要整夜充电，也不要在没有大人在家时充电。",
+  "Đồ quanh xe": "车旁的物品",
+  "Quanh xe để trống, không có đồ dễ cháy.": "车周围空着，没有易燃物。",
+  "Thùng các-tông, chăn cũ chất sát bên xe đang sạc.": "纸箱、旧被子堆在正在充电的车旁边。",
+  "Pin, bộ sạc nóng lên khi sạc. Để đồ dễ cháy sát bên, chỉ một tia lửa là cháy lan.": "充电时电池、充电器会发热。旁边放着易燃物，一点火星就会蔓延成火灾。",
+  "Khi sạc điện không để xe, ắc quy, pin, bộ sạc bên trên hoặc gần các vật dụng, hàng hóa dễ cháy, nổ gần nguồn lửa, nguồn nhiệt, thiết bị sinh lửa sinh nhiệt.":
+    "充电时，不要把车辆、蓄电池、电池、充电器放在易燃易爆物品、货物上面或附近，不要靠近火源、热源以及产生火焰、热量的设备。",
+  Pin: "电池",
+  "Vỏ pin phẳng, không nứt.": "电池外壳平整，没有裂纹。",
+  "Vỏ pin phồng lên, có vết nứt.": "电池外壳鼓起来了，还有裂纹。",
+  "Pin phồng, nứt là dấu hiệu hỏng – không sạc nữa, nhờ người lớn mang đi thay pin mới.": "电池鼓包、开裂说明已损坏——不要再充电，请大人拿去换新电池。",
+  "khi ắc quy, pin có dấu hiệu phù, nứt… cần thay thế ắc quy, pin mới.": "蓄电池、电池出现鼓胀、开裂等迹象时……需要更换新的蓄电池、电池。",
+  "Bộ sạc": "充电器",
+  "Bộ sạc đi theo xe, đúng loại của hãng.": "充电器是随车附带的，是厂家的原装型号。",
+  "Bộ sạc cũ hỏng, nhà mua tạm một cái ngoài chợ, không rõ có hợp với xe không.": "旧充电器坏了，家里临时在市场上买了一个，不清楚是否适合这辆车。",
+  "Bộ sạc phải đúng loại, đồng bộ với pin của xe và rõ nguồn gốc.": "充电器必须型号正确，与车的电池匹配，并且来源清楚。",
+  "khi thay thế các thiết bị, linh kiện, ắc quy, pin, bộ sạc… cần lựa chọn đúng chủng loại ắc quy, pin phù hợp, đồng bộ với các thông số quy định của sạc điện, động cơ và bộ điều khiển, không sử dụng loại không rõ nguồn gốc;":
+    "更换设备、零部件、蓄电池、电池、充电器等时……需要选择型号正确、合适的蓄电池、电池，与充电器、电机和控制器的规定参数相匹配，不使用来源不明的产品；",
+  "Lúc cắm sạc": "插电时机",
+  "Đi học về, em để xe nghỉ hơn 20 phút rồi mới cắm sạc.": "放学回家后，你让车休息了20多分钟才插上充电器。",
+  "Vừa đi học về 2 phút, xe còn nóng, em cắm sạc ngay.": "刚放学回家2分钟，车还热着，你就马上插上了充电器。",
+  "Chạy xong pin còn nóng – chờ khoảng 20 phút cho nguội rồi mới sạc; không sạc quá 8 giờ liên tục.":
+    "骑完车电池还热——等大约20分钟冷却后再充电；不要连续充电超过8小时。",
+  "sau khi sử dụng phải chờ bình điện nguội khoảng 20 phút rồi mới bắt đầu sạc, không sạc ngay sau khi chạy xe, không sạc quá 8 giờ liên tục":
+    "使用后要等电瓶冷却约20分钟再开始充电，不要骑车后立即充电，不要连续充电超过8小时",
+  "Khóa điện xe": "车辆电门锁",
+  "Khóa điện của xe đã tắt trước khi cắm sạc.": "插充电器前已关掉车的电门锁。",
+  "Khóa điện của xe vẫn bật trong lúc sạc.": "充电时车的电门锁还开着。",
+  "Vừa sạc vừa để khóa điện bật làm bộ sạc hoạt động sai, pin có thể nóng lên – tắt khóa điện rồi mới sạc.":
+    "一边充电一边开着电门锁，会让充电器工作异常，电池可能发热——先关电门锁再充电。",
+  "khi sạc điện cần ngắt khóa điện nguồn, nếu không sẽ ảnh hưởng đến quá trình sạc điện": "充电时需要断开电源锁，否则会影响充电过程",
+  "Dây sạc, ổ cắm": "充电线、插座",
+  "Dây sạc còn nguyên vỏ, ổ cắm khô ráo.": "充电线外皮完好，插座干燥。",
+  "Dây sạc bị chuột cắn tróc vỏ, ổ cắm ẩm ướt.": "充电线被老鼠咬破了皮，插座潮湿。",
+  "Dây hở, ổ cắm ẩm dễ chập điện – báo người lớn thay dây, sửa ổ cắm trước khi sạc.": "电线外露、插座潮湿容易短路——请大人先换线、修插座再充电。",
+  "Ổ sạc bị ẩm ướt, sạc nơi không thông thoáng để thiết bị có thể tản nhiệt; dây dẫn điện được đấu nối không bảo đảm yêu cầu kỹ thuật":
+    "充电插座潮湿；在不通风、设备无法散热的地方充电；电线连接不符合技术要求",
+  "Nơi sạc": "充电地点",
+  "Góc sạc khô ráo, cửa sổ mở, thoáng gió.": "充电角落干燥，窗户开着，通风良好。",
+  "Xe sạc trong kho nhỏ đóng kín cửa, nóng bức.": "车在门窗紧闭、闷热的小储藏室里充电。",
+  "Sạc ở nơi khô ráo, thoáng gió để pin, bộ sạc tản nhiệt; tránh phòng kín.": "在干燥、通风的地方充电，让电池、充电器散热；避免密闭房间。",
+  "Sạc điện ở nơi khô ráo thoáng mát, khi sạc trong phòng cần tránh nơi kín đảm bảo điều kiện thông thoáng gió tốt":
+    "在干燥、阴凉通风的地方充电，在室内充电时要避开密闭处，确保通风良好",
+  "Góc sạc xe đạp điện trong nhà – chạm vào những chỗ em thấy nguy hiểm": "家里的电动自行车充电角——点击你认为危险的地方",
+  "🌙 Cả nhà đã ngủ": "🌙 全家都睡了",
+  "☀️ Bố mẹ ở nhà": "☀️ 爸妈在家",
+  "Kho đóng kín, nóng": "储藏室密闭、闷热",
+  "Cửa sổ mở, thoáng gió": "窗户开着，通风",
+  BẬT: "开",
+  TẮT: "关",
+  "Vừa về 2 phút": "刚回来2分钟",
+  "Đã nghỉ 25 phút": "已休息25分钟",
+  "SẠC CHỢ ?": "杂牌 ?",
+  "SẠC THEO XE": "原装充电器",
+  "Chuyên đề · Xe điện": "专题 · 电动车",
+  "Sạc pin xe điện an toàn": "安全给电动车充电",
+  "Nhiều vụ cháy xe điện bắt đầu từ lúc sạc pin. Tìm những điều nguy hiểm trong góc sạc này – mỗi lượt có 2 đến 4 chỗ cần sửa.":
+    "许多电动车火灾都是从充电时开始的。找出这个充电角里的危险——每一轮有2到4处需要改正。",
+  "Trò chơi: Kiểm tra xe trước khi đi": "游戏：出发前检查车辆",
+  "Chạm vào số trên hình (hoặc nút ở danh sách) để đánh dấu chỗ nguy hiểm, chạm lần nữa để bỏ.": "点击图上的数字（或列表中的按钮）标记危险处，再点一次取消。",
+  "Tìm đúng {dung}/{tong} chỗ nguy hiểm": "找对{dung}/{tong}处危险",
+  "đánh dấu nhầm {n} chỗ an toàn": "误标{n}处安全的地方",
+  "Đã đánh dấu {n} chỗ nguy hiểm": "已标记{n}处危险",
+  "Nguy hiểm!": "危险！",
+  "Nguy hiểm?": "危险？",
+  Đúng: "正确",
+  Sai: "错误",
+  "NGUY HIỂM": "危险",
+  "An toàn": "安全",
+  "em đánh dấu nhầm": "你标错了",
+  "em bỏ sót": "你漏掉了",
+  "Khuyến cáo của Cục Cảnh sát PCCC và CNCH": "消防救援警察局的提示",
+  "Lượt mới": "新一轮",
+  "Kiểm tra": "检查",
+  "Ghi nhớ khi sạc xe điện": "给电动车充电时要记住",
+  "<b>Không sạc qua đêm</b>, rút sạc trước khi đi ngủ hoặc ra khỏi nhà; sạc khi có người lớn ở nhà.":
+    "<b>不要整夜充电</b>，睡觉或出门前拔掉充电器；在有大人在家时充电。",
+  "Chạy xe về <b>chờ khoảng 20 phút</b> cho pin nguội rồi mới sạc; không sạc quá 8 giờ liên tục; tắt khóa điện của xe khi sạc.":
+    "骑车回来<b>等大约20分钟</b>让电池冷却再充电；不要连续充电超过8小时；充电时关掉车的电门锁。",
+  "Sạc ở <b>nơi khô ráo, thoáng gió</b>, xa đồ dễ cháy và nguồn nhiệt.": "在<b>干燥、通风的地方</b>充电，远离易燃物和热源。",
+  "Dùng <b>bộ sạc đúng loại</b>, rõ nguồn gốc; pin phồng, nứt thì không sạc nữa – nhờ người lớn thay pin mới.":
+    "使用<b>型号正确</b>、来源清楚的充电器；电池鼓包、开裂就不要再充电——请大人换新电池。",
+  "Không tự ý độ xe, lắp thêm còi, đèn hay thiết bị vào hệ thống điện của xe.": "不要擅自改装车辆，或在车的电路中加装喇叭、车灯等设备。",
+  "Thấy pin bốc khói, có mùi khét: tránh xa xe và báo ngay cho người lớn.": "发现电池冒烟、有焦味：远离车辆，马上告诉大人。",
+  Nguồn: "来源",
+  "Nội dung theo bài “{bai}” – khuyến cáo của {org}, đăng ngày {ngay}": "内容依据文章《{bai}》——{org}发布的提示，发布日期{ngay}",
+  "Đây là khuyến cáo, không phải văn bản quy phạm pháp luật; các câu trích là nguyên văn bài viết. Hình căn phòng là minh hoạ.":
+    "这是提示，不是法律规范性文件；引文为文章原文（译文仅供参考）。房间图为示意。",
+};
+export default dict;
