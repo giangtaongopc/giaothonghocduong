@@ -22,44 +22,14 @@ import {
 import { CrMark } from "@/helmet/CrMark";
 import { HelmetStage } from "@/helmet/HelmetScene";
 import { LabelCheck } from "@/helmet/LabelCheck";
-import { useLang, useT } from "@/i18n";
 import { Rich } from "@/i18n/Rich";
+import { QuoteLines } from "@/i18n/RefQuote";
 import { lawRef, useTx, type Tx } from "@/i18n/tx";
 
 /** Nhãn nguồn của một đoạn trích tiêu chuẩn: "TCVN 5756:2017, mục 2.2 Vỏ mũ" (tên mục dịch theo thứ tiếng). */
 export function stdLabelTx(k: HelmetStdKey, tx: Tx): string {
   const e: StdExcerpt = HELMET_STD[k];
   return `${tx(HELMET_DOCS[e.doc].split(" – ")[0])}, ${tx(e.ref)}`;
-}
-
-/** Trích dẫn: tiếng Việt hiện nguyên văn; thứ tiếng khác hiện bản dịch tham khảo, nguyên văn tiếng Việt chữ nhỏ bên dưới. */
-function QuoteLines({ lines, className = "" }: { lines: readonly string[]; className?: string }) {
-  const tx = useTx("muBaoHiem");
-  const lang = useLang();
-  const { t } = useT();
-  if (lang === "vi")
-    return (
-      <blockquote className={className}>
-        {lines.map((l) => (
-          <span key={l}>“{l}”</span>
-        ))}
-      </blockquote>
-    );
-  return (
-    <div className="grid gap-1">
-      <blockquote className={className}>
-        {lines.map((l) => (
-          <span key={l}>“{tx(l)}”</span>
-        ))}
-      </blockquote>
-      <p className="text-xs font-semibold not-italic text-muted">{t("common.refShort")}</p>
-      <blockquote lang="vi" className="grid gap-0.5 border-l-2 border-line pl-2 text-xs italic text-muted">
-        {lines.map((l) => (
-          <span key={l}>“{l}”</span>
-        ))}
-      </blockquote>
-    </div>
-  );
 }
 
 function Quote({ label, lines }: { label: string; lines: readonly string[] }) {
@@ -69,7 +39,7 @@ function Quote({ label, lines }: { label: string; lines: readonly string[] }) {
         <Scale className="mr-1 inline size-4" aria-hidden />
         {label}
       </summary>
-      <QuoteLines lines={lines} className="mt-1 grid gap-0.5 border-l-4 border-primary pl-2 italic text-muted" />
+      <QuoteLines area="muBaoHiem" lines={lines} className="mt-1 grid gap-0.5 border-l-4 border-primary pl-2 italic text-muted" />
     </details>
   );
 }
@@ -208,12 +178,16 @@ export function HelmetExplorer() {
       <div className="grid content-start gap-3">
         <div className="rounded-2xl border border-line bg-white p-3">
           <p className="font-bold">{tx(t.name)}</p>
-          <QuoteLines lines={[HELMET_STD.TCVN_3_1.lines[t.line].replace(/^- /, "")]} className="text-sm italic text-muted" />
+          <QuoteLines area="muBaoHiem" lines={[HELMET_STD.TCVN_3_1.lines[t.line].replace(/^- /, "")]} className="text-sm italic text-muted" />
         </div>
         {part ? (
           <div className="rounded-2xl border-2 border-primary bg-primary-soft p-3">
             <p className="text-lg font-bold">{tx(HELMET_PARTS[part].name)}</p>
-            <QuoteLines lines={[HELMET_STD[HELMET_PARTS[part].basis].lines.join(" ")]} className="mt-1 border-l-4 border-primary-dark pl-2 italic" />
+            <QuoteLines
+              area="muBaoHiem"
+              lines={[HELMET_STD[HELMET_PARTS[part].basis].lines.join(" ")]}
+              className="mt-1 border-l-4 border-primary-dark pl-2 italic"
+            />
             <p className="mt-1 text-xs text-muted">{stdLabelTx(HELMET_PARTS[part].basis, tx)}</p>
             {HELMET_PARTS[part].optional && <p className="mt-1 text-xs font-semibold">{tx("Phụ kiện không bắt buộc (TCVN 5756:2017 mục 3.2.2).")}</p>}
           </div>

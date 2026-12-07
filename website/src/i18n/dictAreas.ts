@@ -9,6 +9,8 @@ import { HELMET_DOCS, HELMET_PARTS, HELMET_STD, HELMET_TYPES } from "@/content/h
 import { LABEL_ROUNDS, LABEL_SAMPLE } from "@/content/helmetLabels";
 import { LAW36, type LawKey } from "@/content/law36";
 import { judgeFit } from "@/helmet/HelmetFit";
+import { GROUPS, ROAD_VEHICLES, SIGN_RULES } from "@/content/roadVehicles";
+import { QCVN41, type Qcvn41Sign, type SignCode } from "@/signs/qcvn41";
 import { localize, type Area, type Dict } from "./tx";
 import diemMuEn from "./dict/en/diemMu";
 import diemMuZh from "./dict/zh/diemMu";
@@ -18,6 +20,18 @@ import muEn from "./dict/en/muBaoHiem";
 import muZh from "./dict/zh/muBaoHiem";
 import muJa from "./dict/ja/muBaoHiem";
 import muKo from "./dict/ko/muBaoHiem";
+import luat36En from "./dict/en/luat36";
+import luat36Zh from "./dict/zh/luat36";
+import luat36Ja from "./dict/ja/luat36";
+import luat36Ko from "./dict/ko/luat36";
+import bienBaoEn from "./dict/en/bienBao";
+import bienBaoZh from "./dict/zh/bienBao";
+import bienBaoJa from "./dict/ja/bienBao";
+import bienBaoKo from "./dict/ko/bienBao";
+import nhanBietXeEn from "./dict/en/nhanBietXe";
+import nhanBietXeZh from "./dict/zh/nhanBietXe";
+import nhanBietXeJa from "./dict/ja/nhanBietXe";
+import nhanBietXeKo from "./dict/ko/nhanBietXe";
 
 /** Gom mọi chuỗi mà localize() sẽ tra – cùng quy tắc bỏ qua khoá (id, source, …). */
 function strings(v: unknown): string[] {
@@ -41,7 +55,14 @@ function literals(files: readonly string[]): string[] {
 
 /** Khoá mà lawRef() tra khi đổi "Điều 15, khoản 2, điểm b". */
 const LAW_REF_KEYS = ["Điều {n}", "điều {n}", "khoản {n}", "điểm {x}"];
-const lawLines = (keys: LawKey[]) => keys.flatMap((k) => LAW36[k].lines);
+const lawLines = (keys: readonly LawKey[]) => keys.flatMap((k) => LAW36[k].lines);
+
+/** Điều luật hiện trên trang Nhận biết xe: luật của từng xe, việc cần làm, câu giải thích xe ưu tiên. */
+const LAW_ON_PAGES: readonly LawKey[] = [
+  ...new Set<LawKey>([...ROAD_VEHICLES.flatMap((v) => [...v.law, ...v.todo.flatMap((t) => (t.law ? [t.law] : []))]), "D27_K3_A", "D27_K3_B"]),
+];
+/** Biển hiện trên trang Nhận biết xe (biển của xe + biển trong trò ghép). */
+const SIGNS_ON_PAGES: readonly SignCode[] = [...new Set<SignCode>([...ROAD_VEHICLES.flatMap((v) => v.signs ?? []), ...SIGN_RULES.map((r) => r.sign)])];
 
 export interface AreaSpec {
   dicts: Record<"en" | "zh" | "ja" | "ko", Dict>;
@@ -96,6 +117,31 @@ export const AREAS: Record<Area, AreaSpec> = {
         ...LAW_REF_KEYS,
       ];
     },
+  },
+  luat36: {
+    dicts: { en: luat36En, zh: luat36Zh, ja: luat36Ja, ko: luat36Ko },
+    files: ["src/components/LawQuote.tsx"],
+    // Các điều luật đang hiện qua LawQuote trên các trang đã dịch; thêm trang mới thì thêm khoá vào đây.
+    content: () => [...lawLines(LAW_ON_PAGES), ...LAW_REF_KEYS],
+  },
+  bienBao: {
+    dicts: { en: bienBaoEn, zh: bienBaoZh, ja: bienBaoJa, ko: bienBaoKo },
+    files: ["src/signs/SignIcon.tsx"],
+    content: () =>
+      SIGNS_ON_PAGES.flatMap((c) => {
+        const s: Qcvn41Sign = QCVN41[c];
+        return [s.name, ...(s.meaning ? [s.meaning.join(" ")] : [])];
+      }),
+  },
+  nhanBietXe: {
+    dicts: { en: nhanBietXeEn, zh: nhanBietXeZh, ja: nhanBietXeJa, ko: nhanBietXeKo },
+    files: ["src/pages/Topic/VehicleTypes.tsx"],
+    content: () => [
+      ...GROUPS.map((g) => g.name),
+      ...ROAD_VEHICLES.flatMap((v) => [v.name, ...v.recognize, ...v.todo.map((t) => t.text)]),
+      "đèn nhấp nháy màu ĐỎ",
+      "đèn nhấp nháy màu XANH và ĐỎ",
+    ],
   },
 };
 
