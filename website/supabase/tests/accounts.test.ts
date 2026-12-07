@@ -135,13 +135,13 @@ describe("phụ huynh xác nhận (nghiệm thu: dưới ngưỡng tuổi không
     expect(JSON.stringify(st)).not.toContain(token);
     const [row] = await db.su<Json>("select token_hash, policy_version from public.parent_consents where user_id = $1 and status = 'pending'", [U.kid]);
     expect(row.token_hash).not.toBe(token);
-    expect(row.policy_version).toBe("2026-10-17");
+    expect(row.policy_version).toBe("2026-12-07");
   });
 
   it("phụ huynh mở link (không đăng nhập) → thấy biệt danh + chính sách → Đồng ý → được lưu điểm; mã sai → không lộ gì", async () => {
     expect(await one("anon", "select public.consent_view('sai')")).toEqual({ ok: false });
     const v = await one("anon", "select public.consent_view($1)", [token]);
-    expect(v).toMatchObject({ ok: true, status: "pending", nickname: "Bé Na", parent_email: "b***@gmail.com", policy_version: "2026-10-17" });
+    expect(v).toMatchObject({ ok: true, status: "pending", nickname: "Bé Na", parent_email: "b***@gmail.com", policy_version: "2026-12-07" });
     expect(JSON.stringify(v)).not.toMatch(/kid@vidu|birth|year/);
     const d = await one("anon", "select public.consent_decide($1, true)", [token]);
     expect(d.status).toBe("granted");

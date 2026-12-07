@@ -1,5 +1,6 @@
 import { useId, useState, type InputHTMLAttributes } from "react";
 import { Eye, EyeOff } from "lucide-react";
+import { useT } from "@/i18n";
 
 interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "className"> {
   label: string;
@@ -11,6 +12,7 @@ export function PasswordInput({ label, hint, id, ...rest }: Props) {
   const autoId = useId();
   const inputId = id ?? autoId;
   const [show, setShow] = useState(false);
+  const { t } = useT();
   return (
     <div>
       <label htmlFor={inputId} className="mb-1 block font-bold">
@@ -28,7 +30,7 @@ export function PasswordInput({ label, hint, id, ...rest }: Props) {
         <button
           type="button"
           onClick={() => setShow((v) => !v)}
-          aria-label={show ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+          aria-label={show ? t("pw.hide") : t("pw.show")}
           aria-pressed={show}
           className="absolute top-1/2 right-1.5 flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-ink/5 hover:text-ink"
         >

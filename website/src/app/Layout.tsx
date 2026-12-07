@@ -41,6 +41,9 @@ import { useAuth } from "@/lib/auth";
 import { isStaffRole } from "@/lib/roles";
 import { Container, HazardBar, Spinner } from "@/components/ui";
 import { SoundToggle } from "@/components/fx/SoundToggle";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { useT } from "@/i18n";
+import { Rich } from "@/i18n/Rich";
 // khung "mở khoá huy hiệu" sau khi chơi – tải riêng, chỉ khi đã đăng nhập
 const BadgeUnlockWatcher = lazy(() => import("@/badges/BadgeUnlock").then((m) => ({ default: m.BadgeUnlockWatcher })));
 
@@ -54,64 +57,65 @@ type NavEntry = NavItem | { label: string; icon: LucideIcon; children: NavItem[]
  * ngay trong trang). */
 function useNav(): NavEntry[] {
   const { profile } = useAuth();
+  const { t } = useT();
   return [
-    { to: "/", label: "Trang chủ", icon: House, end: true },
+    { to: "/", label: t("nav.home"), icon: House, end: true },
     {
-      label: "Kiến thức",
+      label: t("nav.knowledge"),
       icon: BookOpen,
       children: [
-        { to: "/kien-thuc", label: "Bài học cơ bản", icon: BookOpen },
-        { to: "/chuyen-de/diem-mu", label: "Điểm mù xe lớn", icon: EyeOff },
-        { to: "/choi", label: "Góc nhìn tài xế", icon: Truck },
-        { to: "/goc-nhin-da-tinh-huong", label: "Góc nhìn đa tình huống", icon: Layers },
-        { to: "/chuyen-de/nhan-biet-xe", label: "Nhận biết các loại xe", icon: CarFront },
-        { to: "/chuyen-de/cau-tao-xe", label: "Cấu tạo xe (bóc tách 3D)", icon: Bike },
-        { to: "/chuyen-de/kiem-tra-xe", label: "Kiểm tra xe trước khi đi", icon: Wrench },
-        { to: "/chuyen-de/sac-pin-an-toan", label: "Sạc pin xe điện an toàn", icon: BatteryCharging },
-        { to: "/chuyen-de/mu-bao-hiem", label: "Mũ bảo hiểm", icon: HardHat },
+        { to: "/kien-thuc", label: t("nav.basics"), icon: BookOpen },
+        { to: "/chuyen-de/diem-mu", label: t("nav.blindSpot"), icon: EyeOff },
+        { to: "/choi", label: t("nav.driverView"), icon: Truck },
+        { to: "/goc-nhin-da-tinh-huong", label: t("nav.multiView"), icon: Layers },
+        { to: "/chuyen-de/nhan-biet-xe", label: t("nav.vehicles"), icon: CarFront },
+        { to: "/chuyen-de/cau-tao-xe", label: t("nav.anatomy"), icon: Bike },
+        { to: "/chuyen-de/kiem-tra-xe", label: t("nav.check"), icon: Wrench },
+        { to: "/chuyen-de/sac-pin-an-toan", label: t("nav.charging"), icon: BatteryCharging },
+        { to: "/chuyen-de/mu-bao-hiem", label: t("nav.helmet"), icon: HardHat },
       ],
     },
     {
-      label: "Luyện tập",
+      label: t("nav.practice"),
       icon: TrafficCone,
       children: [
-        { to: "/tinh-huong", label: "Tình huống trên đường", icon: TrafficCone },
-        { to: "/nhuong-duong", label: "Xe nào đi trước?", icon: Merge },
-        { to: "/tu-dung-nga-tu", label: "Tự dựng ngã tư", icon: Grid2x2 },
-        { to: "/sa-hinh-a1", label: "Sa hình A1", icon: Signpost },
+        { to: "/tinh-huong", label: t("nav.situations"), icon: TrafficCone },
+        { to: "/nhuong-duong", label: t("nav.yield"), icon: Merge },
+        { to: "/tu-dung-nga-tu", label: t("nav.builder"), icon: Grid2x2 },
+        { to: "/sa-hinh-a1", label: t("nav.sahinh"), icon: Signpost },
       ],
     },
     {
-      label: "Chơi",
+      label: t("nav.play"),
       icon: Gamepad2,
       children: [
-        { to: "/choi-nhanh", label: "Chơi nhanh", icon: Zap },
-        { to: "/duong-den-truong", label: "Con đường đến trường", icon: School },
-        { to: "/chuyen-de/nhan-biet-xe#ghep", label: "Ghép biển – ghép xe", icon: Puzzle },
+        { to: "/choi-nhanh", label: t("nav.quick"), icon: Zap },
+        { to: "/duong-den-truong", label: t("nav.road"), icon: School },
+        { to: "/chuyen-de/nhan-biet-xe#ghep", label: t("nav.match"), icon: Puzzle },
       ],
     },
     {
-      label: "Thành tích",
+      label: t("nav.achievements"),
       icon: Trophy,
       children: [
-        { to: "/xep-hang", label: "Bảng thành tích", icon: Trophy },
-        { to: "/huy-hieu", label: "Huy hiệu", icon: Award },
+        { to: "/xep-hang", label: t("nav.leaderboard"), icon: Trophy },
+        { to: "/huy-hieu", label: t("nav.badges"), icon: Award },
         {
           to: isStaffRole(profile?.role) ? "/giao-vien/phong" : "/thi",
-          label: "Thi đấu",
+          label: t("nav.contest"),
           icon: Swords,
         },
       ],
     },
-    { to: "/hoat-dong", label: "Hoạt động", icon: Newspaper },
+    { to: "/hoat-dong", label: t("nav.activity"), icon: Newspaper },
     {
-      label: "Minh bạch",
+      label: t("nav.transparency"),
       icon: ShieldCheck,
       children: [
-        { to: "/minh-bach", label: "Nguồn & độ chính xác", icon: ShieldCheck },
-        { to: "/quyen-rieng-tu", label: "Chính sách dữ liệu", icon: LockKeyhole },
-        { to: "/dieu-khoan", label: "Điều khoản sử dụng", icon: FileText },
-        { to: "/quyen-rieng-tu#xoa-du-lieu", label: "Hướng dẫn xoá dữ liệu", icon: Trash2 },
+        { to: "/minh-bach", label: t("nav.sources"), icon: ShieldCheck },
+        { to: "/quyen-rieng-tu", label: t("nav.privacy"), icon: LockKeyhole },
+        { to: "/dieu-khoan", label: t("nav.terms"), icon: FileText },
+        { to: "/quyen-rieng-tu#xoa-du-lieu", label: t("nav.deleteData"), icon: Trash2 },
       ],
     },
   ];
@@ -166,8 +170,9 @@ function NavGroup({ label, items }: { label: string; items: NavItem[] }) {
 }
 
 function Logo() {
+  const { t } = useT();
   return (
-    <Link to="/" className="flex shrink-0 items-center gap-2 rounded-lg font-extrabold" aria-label={`${SITE.name} – Trang chủ`}>
+    <Link to="/" className="flex shrink-0 items-center gap-2 rounded-lg font-extrabold" aria-label={t("nav.homeAria", { name: SITE.name })}>
       <img src="/logo-96.png" alt="" width={36} height={36} className="size-9" />
       <span className="max-w-[5rem] text-sm leading-tight sm:max-w-none sm:whitespace-nowrap sm:text-lg sm:leading-none">{SITE.name}</span>
     </Link>
@@ -176,11 +181,12 @@ function Logo() {
 
 function AccountButton() {
   const { user, profile, loading } = useAuth();
+  const { t } = useT();
   if (isDemoMode)
     return (
-      <span className="rounded-full bg-white/70 px-2.5 py-1.5 text-sm font-bold sm:px-3" title="Chưa kết nối máy chủ: chơi được nhưng không lưu điểm">
-        <span className="sm:hidden">Demo</span>
-        <span className="hidden sm:inline">Chế độ demo</span>
+      <span className="rounded-full bg-white/70 px-2.5 py-1.5 text-sm font-bold sm:px-3" title={t("acc.demoTitle")}>
+        <span className="sm:hidden">{t("acc.demoShort")}</span>
+        <span className="hidden sm:inline">{t("acc.demo")}</span>
       </span>
     );
   if (loading) return <span className="h-10 w-24" aria-hidden />;
@@ -188,10 +194,10 @@ function AccountButton() {
     return (
       <Link
         to="/dang-nhap"
-        aria-label="Đăng nhập"
+        aria-label={t("acc.login")}
         className="inline-flex size-11 items-center justify-center gap-2 rounded-full bg-ink px-0 font-bold text-white hover:bg-[#121a2e] sm:size-auto sm:px-4"
       >
-        <LogIn className="size-5" aria-hidden /> <span className="sr-only sm:not-sr-only">Đăng nhập</span>
+        <LogIn className="size-5" aria-hidden /> <span className="sr-only sm:not-sr-only">{t("acc.login")}</span>
       </Link>
     );
   return (
@@ -200,7 +206,7 @@ function AccountButton() {
       className="inline-flex min-h-11 max-w-[5.5rem] items-center gap-1.5 rounded-full bg-white px-1.5 font-bold hover:bg-cream sm:max-w-44 sm:gap-2 sm:px-3 xl:max-w-36 2xl:max-w-44"
     >
       <UserRound className="size-5 shrink-0" aria-hidden />
-      <span className="max-w-12 truncate text-sm sm:max-w-none sm:text-base">{profile?.display_name ?? "Hồ sơ"}</span>
+      <span className="max-w-12 truncate text-sm sm:max-w-none sm:text-base">{profile?.display_name ?? t("acc.profile")}</span>
     </Link>
   );
 }
@@ -229,6 +235,7 @@ export function Layout() {
 
   const { user, profile, account, lockedNotice, dismissLockedNotice } = useAuth();
   const nav = useNav();
+  const { t } = useT();
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -265,7 +272,7 @@ export function Layout() {
     return (
       <>
         <ScrollRestoration />
-        <Suspense fallback={<Spinner label="Đang tải màn chơi…" />}>
+        <Suspense fallback={<Spinner label={t("common.loadingGame")} />}>
           <Outlet />
         </Suspense>
       </>
@@ -276,12 +283,12 @@ export function Layout() {
     <div className="flex min-h-dvh flex-col">
       <ScrollRestoration />
       <a href="#main" className="sr-only z-50 rounded-lg bg-ink px-4 py-2 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
-        Bỏ qua đến nội dung chính
+        {t("common.skip")}
       </a>
       <header className="no-print sticky top-0 z-40 bg-primary shadow-[0_2px_0_rgb(31_42_68/0.12)]">
         <Container className="relative flex min-h-16 items-center justify-between gap-2 py-2 sm:gap-4">
           <Logo />
-          <nav aria-label="Điều hướng chính" className="hidden xl:block">
+          <nav aria-label={t("nav.main")} className="hidden xl:block">
             <ul className="flex items-center gap-0.5">
               {nav.map((n) =>
                 isGroup(n) ? (
@@ -306,12 +313,13 @@ export function Layout() {
             </ul>
           </nav>
           <div className="flex shrink-0 items-center gap-2">
+            <LanguageSwitcher />
             <SoundToggle />
             <AccountButton />
             <button
               type="button"
               className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-ink hover:bg-cream focus-visible:outline-info xl:hidden"
-              aria-label={menuOpen ? "Đóng menu" : "Mở menu"}
+              aria-label={menuOpen ? t("nav.close") : t("nav.open")}
               aria-expanded={menuOpen}
               aria-controls="mobile-navigation"
               onClick={() => setMenuOpen((open) => !open)}
@@ -322,7 +330,7 @@ export function Layout() {
           {menuOpen && (
             <nav
               id="mobile-navigation"
-              aria-label="Điều hướng chính"
+              aria-label={t("nav.main")}
               className="absolute inset-x-4 top-full z-50 mt-2 rounded-2xl border border-line bg-white p-3 shadow-[var(--shadow-pop)] xl:hidden"
             >
               <div className="grid max-h-[calc(100dvh-6rem)] gap-3 overflow-y-auto">
@@ -335,7 +343,7 @@ export function Layout() {
                     return out;
                   }, [])
                   .map((g, gi) => (
-                    <section key={g.label || `chung-${gi}`} aria-label={g.label || "Trang chính"}>
+                    <section key={g.label || `chung-${gi}`} aria-label={g.label || t("nav.mainPages")}>
                       {g.label && <p className="mb-1 px-1 text-xs font-bold uppercase text-muted">{g.label}</p>}
                       <ul className="grid grid-cols-2 gap-2">
                         {g.items.map((n) => (
@@ -367,9 +375,9 @@ export function Layout() {
       {account?.signed_in && !account.can_save && !isStaffRole(profile?.role) && pathname !== "/ho-so" && (
         <div className="no-print border-b-2 border-primary bg-primary-soft">
           <Container className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-            <span className="font-bold">Điểm của bạn chưa được lưu – tài khoản còn thiếu vài bước.</span>
+            <span className="font-bold">{t("banner.notSaved")}</span>
             <Link to="/ho-so" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
-              Xem cần làm gì
+              {t("banner.whatToDo")}
             </Link>
           </Container>
         </div>
@@ -379,10 +387,10 @@ export function Layout() {
         <div role="alert" className="no-print border-b-2 border-danger bg-danger-soft">
           <Container className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
             <span>
-              <strong>Tài khoản đã bị khoá nên bạn đã được đăng xuất.</strong> Lý do: {lockedNotice} Cần hỗ trợ, nhờ thầy cô liên hệ ban quản trị.
+              <Rich text={t("banner.locked", { reason: lockedNotice })} />
             </span>
             <button type="button" onClick={dismissLockedNotice} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
-              Đã hiểu
+              {t("banner.understood")}
             </button>
           </Container>
         </div>
@@ -406,14 +414,17 @@ export function Layout() {
 }
 
 function Footer() {
+  const { t } = useT();
   return (
     <footer className="no-print mt-16 bg-ink text-white">
       <HazardBar />
       <Container className="grid gap-8 py-10 md:grid-cols-3">
         <div>
           <p className="text-lg font-extrabold">{SITE.name}</p>
-          <p className="mt-2 text-white/80">{SITE.tagline}</p>
-          <p className="mt-4 text-sm text-white/70">{SITE.owner}. Không phải trang thông tin của cơ quan nhà nước.</p>
+          <p className="mt-2 text-white/80">{t("site.tagline")}</p>
+          <p className="mt-4 text-sm text-white/70">
+            {t("site.owner")}. {t("site.notGov")}
+          </p>
           <a
             href={SITE.facebook}
             target="_blank"
@@ -423,73 +434,73 @@ function Footer() {
             <svg viewBox="0 0 24 24" className="size-5" aria-hidden fill="currentColor">
               <path d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.96.93-1.96 1.89v2.25h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07Z" />
             </svg>
-            Facebook Giao thông học đường
+            {t("footer.facebook")}
           </a>
         </div>
-        <nav aria-label="Liên kết cuối trang">
+        <nav aria-label={t("footer.linksAria")}>
           <ul className="grid">
             <li>
               <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/kien-thuc">
-                Khám phá kiến thức
+                {t("footer.explore")}
               </Link>
             </li>
             <li>
               <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/tinh-huong">
-                Tình huống trên đường đến trường
+                {t("footer.situations")}
               </Link>
             </li>
             <li>
               <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/chung-nhan">
-                Chứng nhận của tôi
+                {t("footer.myCerts")}
               </Link>
             </li>
             <li>
               <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/tra-cuu">
-                Tra cứu chứng nhận
+                {t("footer.verify")}
               </Link>
             </li>
             <li>
               <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/giao-vien">
-                Góc thầy cô & phụ huynh
+                {t("footer.teachers")}
               </Link>
             </li>
             <li>
               <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/hoat-dong">
-                Hoạt động
+                {t("nav.activity")}
               </Link>
             </li>
             <li>
               <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/diem-nguy-hiem">
-                Điểm nguy hiểm quanh trường
+                {t("footer.hazards")}
               </Link>
             </li>
           </ul>
         </nav>
-        <nav aria-label="Thông tin">
+        <nav aria-label={t("footer.infoAria")}>
           <ul className="grid">
             <li>
               <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/quyen-rieng-tu">
-                Chính sách dữ liệu
+                {t("nav.privacy")}
               </Link>
             </li>
             <li>
               <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/dieu-khoan">
-                Điều khoản sử dụng
+                {t("nav.terms")}
               </Link>
             </li>
             <li>
               <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/hoi-dap">
-                Hỏi – đáp an toàn giao thông
+                {t("footer.faq")}
               </Link>
             </li>
             <li>
               <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/minh-bach">
-                Tính minh bạch – nguồn & độ chính xác
+                {t("footer.transparency")}
               </Link>
             </li>
             <li>
               <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/nguon">
-                Nguồn tài liệu & tài nguyên
+                {t("footer.resources")}
               </Link>
             </li>
           </ul>

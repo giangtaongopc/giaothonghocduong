@@ -34,8 +34,18 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 | MT-010 | Chỉ nhánh `main` tự triển khai lên Vercel (`vercel.json` `git.deploymentEnabled`), cất thay đổi dở của Codex vào `git stash` | Claude | Chờ kiểm | (xem nhật ký) | Codex: làm việc rồi đẩy thẳng lên `main`; nhánh khác không còn tạo bản Preview |
 | MT-011 | Cho người dùng tải ảnh đại diện và đăng nhập bằng Facebook | Codex | Chờ kiểm | 1e22c32 | Migration 076 tạo kho ảnh/RLS; Facebook OAuth còn cần cấu hình Meta + Supabase sau khi triển khai mã nguồn. |
 | MT-012 | Nâng giới hạn ảnh đại diện tự tải lên 5 MB | Codex | Chờ kiểm | e05cea9 | Migration 077 cập nhật Storage bucket; cần chạy 076 rồi 077 trên Supabase thật. |
+| MT-013 | Chính sách dữ liệu cho Facebook Login: thêm Facebook, ảnh tự tải lên, mục „Hướng dẫn xoá dữ liệu“ `/quyen-rieng-tu#xoa-du-lieu`; xoá tài khoản xoá cả ảnh đại diện | Claude | Chờ kiểm | (xem nhật ký) | Cần chạy SQL 078 + deploy lại `delete-account` |
+| MT-014 | Menu „Minh bạch“ thành menu xổ xuống: Nguồn & độ chính xác, Chính sách dữ liệu, Điều khoản sử dụng, Hướng dẫn xoá dữ liệu | Claude | Chờ kiểm | (xem nhật ký) | |
+| MT-015 | Đa ngôn ngữ GĐ1: khung dịch tự viết + nút chọn ngôn ngữ (Việt, Anh, Trung, Nhật, Hàn); dịch menu, chân trang, trang chủ, đăng nhập, Chính sách dữ liệu, Điều khoản, Minh bạch | Claude | Chờ kiểm | (xem nhật ký) | Bản dịch Trung/Nhật/Hàn cần người biết tiếng đọc lại. GĐ2: trang chuyên đề + trò chơi |
 
 ## Nhật ký phiên bản
+
+### 07/12/2026 · MT-015 · Claude · commit „Da ngon ngu GD1…"
+- **Thêm:** nút chọn ngôn ngữ trên thanh menu (VI · EN · 中 · 日 · 한), nhớ lựa chọn trên máy; tiếng Việt vẫn là mặc định. Khung dịch `website/src/i18n/` (tự viết, không thêm thư viện): `vi.ts` là bản gốc, `locales/{en,zh,ja,ko}.ts` tải riêng khi chọn (~9 KB gzip mỗi thứ tiếng). Đã dịch: menu, chân trang, thông báo đầu trang, trang chủ, `/dang-nhap` (cả câu báo lỗi), `/quyen-rieng-tu` (kể cả `#xoa-du-lieu`), `/dieu-khoan`, `/minh-bach`. Ba trang chính sách / điều khoản / minh bạch có dòng "bản dịch tham khảo, bản tiếng Việt là chính thức"; đoạn trích luật giữ nguyên văn tiếng Việt.
+- **Sửa:** `authMessages.ts` thêm `authMessageKey` (câu tiếng Việt giữ nguyên); nội dung Điều khoản chuyển sang `content/terms.ts`; tiếng Hàn ngắt dòng theo khoảng trắng, tiêu đề tiếng Nhật ngắt theo cụm (`styles/index.css`); `supabase/tests/accounts.test.ts` cập nhật phiên bản chính sách 2026-12-07 (sót từ MT-013).
+- **Kiểm tra:** `npm run build` đạt; `src/i18n/i18n.test.ts` (đủ khoá, giữ thẻ / chỗ điền, đúng số mục chính sách + id neo) + `authMessages.test.ts` đạt 21/21; toàn bộ vitest: 1.549 đạt, còn 2 lỗi có sẵn từ migration 076 (`accounts.test.ts` › quyền gọi hàm 022 – anon có thêm 1 hàm; `rankBoard.test.ts` – có thêm cột `avatar_path`) → **Codex xem lại cho MT-011**. Trình duyệt (localhost, bản build): đổi 5 thứ tiếng, tải lại vẫn nhớ, `/quyen-rieng-tu#xoa-du-lieu` tiếng Trung cuộn đúng mục, khung 360 px không tràn ở cả 5 thứ tiếng, không có lỗi console.
+- **Chưa xác minh:** bản dịch Trung / Nhật / Hàn chưa có người bản ngữ đọc lại; iPhone / Safari thật; các trang khác, nội dung database và HTML xuất sẵn (SEO) vẫn tiếng Việt.
+- **Web:** chưa kiểm trên giaothonghocduong.com (chờ Vercel).
 
 ### 07/12/2026 · MT-014 · Claude · commit „Menu Minh bach xo xuong…"
 - **Sửa:** `website/src/app/Layout.tsx` – mục „Minh bạch“ thành nhóm 4 link (`/minh-bach`, `/quyen-rieng-tu`, `/dieu-khoan`, `/quyen-rieng-tu#xoa-du-lieu`); link có `#` chỉ sáng khi đúng mục. `Privacy.tsx` tự cuộn tới mục theo `#`.
@@ -125,8 +135,6 @@ Dòng bảng việc:
 
 ```
 | MT-0xx | <việc, ngắn gọn> | Claude/Codex | Đang làm | | <đường dẫn xem, lưu ý> |
-| MT-013 | Chính sách dữ liệu cho Facebook Login: thêm Facebook, ảnh tự tải lên, mục „Hướng dẫn xoá dữ liệu“ `/quyen-rieng-tu#xoa-du-lieu`; xoá tài khoản xoá cả ảnh đại diện | Claude | Chờ kiểm | (xem nhật ký) | Cần chạy SQL 078 + deploy lại `delete-account` |
-| MT-014 | Menu „Minh bạch“ thành menu xổ xuống: Nguồn & độ chính xác, Chính sách dữ liệu, Điều khoản sử dụng, Hướng dẫn xoá dữ liệu | Claude | Chờ kiểm | (xem nhật ký) | |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):

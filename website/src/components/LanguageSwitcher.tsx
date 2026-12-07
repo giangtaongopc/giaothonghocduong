@@ -1,0 +1,80 @@
+// Nút chọn ngôn ngữ trên thanh menu (MT-015): Tiếng Việt (mặc định), English, 中文, 日本語, 한국어. Nhớ lựa chọn trên máy này.
+import { useEffect, useId, useRef, useState } from "react";
+import { Check, Languages } from "lucide-react";
+import { LANGS, setLang, useLang, useT } from "@/i18n";
+
+export function LanguageSwitcher() {
+  const lang = useLang();
+  const { t } = useT();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const listId = useId();
+  const current = LANGS.find((l) => l.code === lang)!;
+
+  // bấm ra ngoài hoặc Esc → đóng
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={box} className="relative">
+      <button
+        type="button"
+        aria-label={`${t("lang.aria")}: ${current.label}`}
+        title={t("lang.aria")}
+        aria-haspopup="true"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setOpen((o) => !o)}
+        className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-full bg-white px-2 text-sm font-extrabold text-ink hover:bg-cream focus-visible:outline-3 focus-visible:outline-info sm:px-3"
+      >
+        <Languages className="hidden size-5 sm:block" aria-hidden />
+        <span lang={current.html}>{current.short}</span>
+      </button>
+      {open && (
+        <div id={listId} className="fixed inset-x-4 top-[4.5rem] z-50 rounded-2xl border border-line bg-white p-2 shadow-[var(--shadow-pop)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-60">
+          <ul className="grid gap-1">
+            {LANGS.map((l) => (
+              <li key={l.code}>
+                <button
+                  type="button"
+                  lang={l.html}
+                  aria-current={l.code === lang ? "true" : undefined}
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      await setLang(l.code);
+                    } finally {
+                      setBusy(false);
+                      setOpen(false);
+                    }
+                  }}
+                  className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left font-bold ${l.code === lang ? "bg-primary text-ink" : "hover:bg-primary-soft"}`}
+                >
+                  <span className="w-6 text-center text-sm text-muted">{l.short}</span>
+                  <span className="flex-1">{l.label}</span>
+                  {l.code === lang && <Check className="size-5" aria-hidden />}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {lang !== "vi" && <p className="mt-2 border-t border-line px-2 pt-2 text-xs text-muted">{t("lang.note")}</p>}
+        </div>
+      )}
+    </div>
+  );
+}

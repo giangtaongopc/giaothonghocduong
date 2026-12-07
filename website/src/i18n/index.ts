@@ -1,0 +1,96 @@
+// Đa ngôn ngữ (MT-015 · GĐ1): khung dịch tự viết, không thư viện – tiếng Việt nạp sẵn (mặc định), 4 thứ tiếng còn lại
+// chỉ tải khi người dùng chọn (mỗi thứ tiếng một tệp riêng, không làm nặng trang tiếng Việt). Lựa chọn nhớ trên máy.
+// Chưa dịch / đang tải → hiện tiếng Việt. Nội dung từ database (bài viết, câu hỏi…) chưa dịch ở GĐ1.
+import { useSyncExternalStore } from "react";
+import { VI, type Pack, type UiKey } from "./vi";
+
+export type Lang = "vi" | "en" | "zh" | "ja" | "ko";
+
+/** Thứ tự trong nút chọn ngôn ngữ; `label` viết bằng chính thứ tiếng đó để người đọc nhận ra. */
+export const LANGS: readonly { code: Lang; label: string; short: string; html: string }[] = [
+  { code: "vi", label: "Tiếng Việt", short: "VI", html: "vi" },
+  { code: "en", label: "English", short: "EN", html: "en" },
+  { code: "zh", label: "中文（简体）", short: "中", html: "zh-Hans" },
+  { code: "ja", label: "日本語", short: "日", html: "ja" },
+  { code: "ko", label: "한국어", short: "한", html: "ko" },
+];
+
+const LOADERS: Record<Exclude<Lang, "vi">, () => Promise<{ default: Pack }>> = {
+  en: () => import("./locales/en"),
+  zh: () => import("./locales/zh"),
+  ja: () => import("./locales/ja"),
+  ko: () => import("./locales/ko"),
+};
+
+const STORE_KEY = "tdm-lang";
+const isLang = (v: unknown): v is Lang => typeof v === "string" && LANGS.some((l) => l.code === v);
+
+let lang: Lang = "vi";
+let pack: Pack = VI;
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((f) => f());
+
+function applyHtmlLang(l: Lang) {
+  if (typeof document !== "undefined") document.documentElement.lang = LANGS.find((x) => x.code === l)!.html;
+}
+
+/** Đổi ngôn ngữ: tải gói (nếu chưa có) rồi mới đổi – trong lúc tải vẫn hiện thứ tiếng cũ. */
+export async function setLang(next: Lang): Promise<void> {
+  try {
+    localStorage.setItem(STORE_KEY, next);
+  } catch {
+    /* chế độ riêng tư: không nhớ được, vẫn đổi */
+  }
+  const p = next === "vi" ? VI : (await LOADERS[next]()).default;
+  lang = next;
+  pack = p;
+  applyHtmlLang(next);
+  emit();
+}
+
+/** Gọi một lần lúc khởi động (main.tsx): lấy lại thứ tiếng đã chọn lần trước. */
+export function initLang(): void {
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem(STORE_KEY);
+  } catch {
+    /* bỏ qua */
+  }
+  if (isLang(saved) && saved !== "vi") void setLang(saved).catch(() => undefined);
+}
+
+const subscribe = (f: () => void) => {
+  listeners.add(f);
+  return () => listeners.delete(f);
+};
+
+/** Thay {ten} trong câu bằng giá trị. */
+function fill(s: string, vars?: Record<string, string | number>): string {
+  return vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : s;
+}
+
+/** Dịch ngoài React (hàm thường) – theo thứ tiếng đang chọn. */
+export function tNow(key: UiKey, vars?: Record<string, string | number>): string {
+  return fill(pack.ui[key] ?? VI.ui[key], vars);
+}
+
+export function useLang(): Lang {
+  return useSyncExternalStore(
+    subscribe,
+    () => lang,
+    () => "vi" as Lang,
+  );
+}
+
+/** Hook dịch: `t("nav.home")`, `t("x", { n: 3 })`; `pack` cho nội dung dài (chính sách, điều khoản). */
+export function useT() {
+  const current = useSyncExternalStore(
+    subscribe,
+    () => pack,
+    () => VI,
+  );
+  const t = (key: UiKey, vars?: Record<string, string | number>) => fill(current.ui[key] ?? VI.ui[key], vars);
+  return { t, pack: current, lang: current.lang };
+}
+
+export type { Pack, UiKey };

@@ -88,6 +88,15 @@
   h1, h2, h3 {
     @apply font-extrabold tracking-tight text-balance;
   }
+  /* Đa ngôn ngữ (MT-015): tiếng Hàn ngắt dòng ở khoảng trắng, không cắt giữa chữ; tiêu đề tiếng Nhật ngắt theo cụm từ
+     (Chrome/Edge – trình duyệt khác ngắt như thường). overflow-wrap: chữ quá dài vẫn xuống dòng, không tràn màn hình. */
+  html:lang(ko) body {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  html:lang(ja) :is(h1, h2, h3) {
+    word-break: auto-phrase;
+  }
   p {
     text-wrap: pretty;
   }
