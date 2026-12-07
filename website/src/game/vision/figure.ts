@@ -8,7 +8,7 @@ import { STATE } from "./trace";
 import { STANDARD_SETUP, zonesForFile, type VisionTable } from "./visionData";
 
 const ZONE_NAME: Record<ZoneId, string> = { FRONT: "Phía trước", RIGHT: "Bên phải", LEFT: "Bên trái", REAR: "Phía sau" };
-const fmt = (x: number) => x.toLocaleString("vi-VN", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+const fmtVi = (x: number) => x.toLocaleString("vi-VN", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export interface FigureOptions {
@@ -20,12 +20,18 @@ export interface FigureOptions {
   exact?: boolean;
   /** Tô lớp "chỉ thấy qua gương / camera" (mặc định có). */
   mirrorLayer?: boolean;
+  /** Dịch câu chữ (đa ngôn ngữ MT-015); mặc định giữ tiếng Việt. {tên} trong câu được điền từ vars. */
+  tx?: (s: string, vars?: Record<string, string | number>) => string;
+  /** Định dạng số diện tích (1 chữ số thập phân); mặc định kiểu Việt Nam "12,5". */
+  fmt?: (x: number) => string;
 }
 
 export function figureSvg(id: VisionVehicleId, t: VisionTable, opt: FigureOptions = {}): string {
   const person = opt.person ?? "xe-may";
   const setup = opt.setup ?? STANDARD_SETUP;
   const px = opt.px ?? 22;
+  const tx = opt.tx ?? ((s: string, v?: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (m, k) => (v && k in v ? String(v[k]) : m)));
+  const fmt = opt.fmt ?? fmtVi;
   const spec = VISION_VEHICLES[id];
   const g = t.grid;
   const st = t.states(person, setup);
@@ -108,30 +114,30 @@ export function figureSvg(id: VisionVehicleId, t: VisionTable, opt: FigureOption
     if (areas[z] < 0.05) continue;
     const [u, v] = labelAt[z];
     parts.push(
-      `<g font-family="'Be Vietnam Pro',system-ui,sans-serif" text-anchor="middle"><rect x="${X(u) - 52}" y="${Y(v) - 17}" width="104" height="36" rx="8" fill="#fff" fill-opacity="0.92" stroke="#B42318"/><text x="${X(u)}" y="${Y(v) - 2}" font-size="12" font-weight="700" fill="#1F2A44">${ZONE_NAME[z]}</text><text x="${X(u)}" y="${Y(v) + 13}" font-size="12" fill="#B42318">${fmt(areas[z])} m²</text></g>`,
+      `<g font-family="'Be Vietnam Pro',system-ui,sans-serif" text-anchor="middle"><rect x="${X(u) - 52}" y="${Y(v) - 17}" width="104" height="36" rx="8" fill="#fff" fill-opacity="0.92" stroke="#B42318"/><text x="${X(u)}" y="${Y(v) - 2}" font-size="12" font-weight="700" fill="#1F2A44">${esc(tx(ZONE_NAME[z]))}</text><text x="${X(u)}" y="${Y(v) + 13}" font-size="12" fill="#B42318">${fmt(areas[z])} m²</text></g>`,
     );
   }
 
   // tiêu đề, chú giải, thước
   const total = Object.values(areas).reduce((a, b) => a + b, 0);
-  const setupText = setup === "a" ? "2 gương chính – mức bắt buộc theo QCVN 09:2024/BGTVT Phụ lục C" : `cấu hình gương (${setup})`;
+  const setupText = setup === "a" ? tx("2 gương chính – mức bắt buộc theo QCVN 09:2024/BGTVT Phụ lục C") : tx("cấu hình gương ({cauHinh})", { cauHinh: setup });
   const FH = top + H + bottom;
   const ly = top + H + 26;
   const legend = [
-    ["#E5383B", "Tài xế không thấy (vùng mù)"],
-    ...(opt.mirrorLayer === false ? [] : [["#CFE0FF", "Chỉ thấy qua gương"]]),
-    ["#FFFFFF", opt.mirrorLayer === false ? "Thấy được (trực tiếp hoặc qua gương)" : "Thấy trực tiếp qua kính"],
+    ["#E5383B", tx("Tài xế không thấy (vùng mù)")],
+    ...(opt.mirrorLayer === false ? [] : [["#CFE0FF", tx("Chỉ thấy qua gương")]]),
+    ["#FFFFFF", opt.mirrorLayer === false ? tx("Thấy được (trực tiếp hoặc qua gương)") : tx("Thấy trực tiếp qua kính")],
   ]
     .map(
       ([fill, text], k) =>
-        `<rect x="${pad + k * 240}" y="${ly}" width="16" height="16" rx="3" fill="${fill}" stroke="#94A3B8"/><text x="${pad + 22 + k * 240}" y="${ly + 13}">${text}</text>`,
+        `<rect x="${pad + k * 240}" y="${ly}" width="16" height="16" rx="3" fill="${fill}" stroke="#94A3B8"/><text x="${pad + 22 + k * 240}" y="${ly + 13}">${esc(text)}</text>`,
     )
     .join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${FW} ${FH}" width="${FW}" height="${FH}" font-family="'Be Vietnam Pro',system-ui,sans-serif">
 <rect width="${FW}" height="${FH}" fill="#fff"/>
-<text x="${pad}" y="32" font-size="22" font-weight="800" fill="#1F2A44">${esc(spec.name)}</text>
-<text x="${pad}" y="56" font-size="14" fill="#334155">Vùng tài xế không thấy ${esc(PERSONS[person].name.toLowerCase())} – tổng ${fmt(total)} m²</text>
-<text x="${pad}" y="76" font-size="12" fill="#64748B">Gương: ${esc(setupText)}.</text>
+<text x="${pad}" y="32" font-size="22" font-weight="800" fill="#1F2A44">${esc(tx(spec.name))}</text>
+<text x="${pad}" y="56" font-size="14" fill="#334155">${esc(tx("Vùng tài xế không thấy {nguoi} – tổng {dt} m²", { nguoi: tx(PERSONS[person].name).toLowerCase(), dt: fmt(total) }))}</text>
+<text x="${pad}" y="76" font-size="12" fill="#64748B">${esc(tx("Gương: {g}.", { g: setupText }))}</text>
 <rect x="${ox}" y="${top}" width="${W}" height="${H}" fill="#fff" stroke="#CBD5E1"/>
 ${parts.join("\n")}
 <g font-size="12" fill="#1F2A44">${legend}</g>
@@ -139,9 +145,9 @@ ${parts.join("\n")}
     .map((k) => `<rect x="${pad + k * px - 0.5}" y="${ly + 30}" width="1" height="9" fill="#1F2A44"/>`)
     .join(
       "",
-    )}<text x="${pad}" y="${ly + 30}" font-size="10">0</text><text x="${pad + px - 3}" y="${ly + 28}" font-size="10">1 m</text><text x="${pad + 5 * px + 8}" y="${ly + 40}">5 m${opt.exact ? " · viền theo ô lưới " + g.cell + " m (chính xác)" : ""}</text></g>
-<text x="${pad}" y="${ly + 66}" font-size="11" fill="#64748B">Hướng chỉnh + độ cong gương theo phạm vi quan sát bắt buộc của QCVN 33:2024/BGTVT. Đầu xe hướng lên trên; chấm xanh lá: mắt tài xế.</text>
-<text x="${pad}" y="${ly + 82}" font-size="11" fill="#64748B">Vùng mù tính theo mô hình hình học (vị trí mắt tài xế, cabin, gương), mang tính minh họa; thực tế khác nhau theo từng mẫu xe.</text>
-<text x="${pad}" y="${ly + 98}" font-size="11" fill="#64748B">Kích thước xe, vị trí ghế lái, chỗ lắp gương là số giả định (chưa đối chiếu catalogue). Dữ liệu ${esc(t.file.specVersion)} · ${esc(t.file.algoVersion)}.</text>
+    )}<text x="${pad}" y="${ly + 30}" font-size="10">0</text><text x="${pad + px - 3}" y="${ly + 28}" font-size="10">1 m</text><text x="${pad + 5 * px + 8}" y="${ly + 40}">5 m${opt.exact ? esc(tx(" · viền theo ô lưới {o} m (chính xác)", { o: g.cell })) : ""}</text></g>
+<text x="${pad}" y="${ly + 66}" font-size="11" fill="#64748B">${esc(tx("Hướng chỉnh + độ cong gương theo phạm vi quan sát bắt buộc của QCVN 33:2024/BGTVT. Đầu xe hướng lên trên; chấm xanh lá: mắt tài xế."))}</text>
+<text x="${pad}" y="${ly + 82}" font-size="11" fill="#64748B">${esc(tx("Vùng mù tính theo mô hình hình học (vị trí mắt tài xế, cabin, gương), mang tính minh họa; thực tế khác nhau theo từng mẫu xe."))}</text>
+<text x="${pad}" y="${ly + 98}" font-size="11" fill="#64748B">${esc(tx("Kích thước xe, vị trí ghế lái, chỗ lắp gương là số giả định (chưa đối chiếu catalogue). Dữ liệu {ban}.", { ban: `${t.file.specVersion} · ${t.file.algoVersion}` }))}</text>
 </svg>`;
 }

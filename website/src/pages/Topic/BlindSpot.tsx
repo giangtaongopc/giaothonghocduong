@@ -17,6 +17,8 @@ import { Container, HazardBar, LinkButton, SectionHeading, Spinner } from "@/com
 import { prefersReducedMotion } from "@/lib/webgl";
 import { StoryScene } from "./StoryScene";
 import { storySteps } from "./storySteps";
+import { lawRef, localize, useTx, type Tx } from "@/i18n/tx";
+import { Rich } from "@/i18n/Rich";
 
 const BlindSpotLab = lazy(() => import("./BlindSpotLab"));
 const BlindSpotEasy = lazy(() => import("./BlindSpotEasy"));
@@ -36,18 +38,24 @@ interface StepText {
 
 const ZONE_ORDER: ZoneId[] = ["FRONT", "RIGHT", "LEFT", "REAR"];
 
-function storyTexts(c: VehicleContent): StepText[] {
+function storyTexts(c: VehicleContent, tx: Tx): StepText[] {
   return [
-    { eyebrow: "Bắt đầu", title: c.introTitle, body: c.intro, zone: null, danger: false },
+    { eyebrow: tx("Bắt đầu"), title: c.introTitle, body: c.intro, zone: null, danger: false },
     ...ZONE_ORDER.map((z, i) => ({
-      eyebrow: `Vùng mù ${i + 1}/4`,
+      eyebrow: tx("Vùng mù {n}/4", { n: i + 1 }),
       title: c.zones[z].title,
       body: `${c.zones[z].text} ${c.zones[z].tip}`,
       zone: z,
       danger: true,
     })),
     { eyebrow: c.special.eyebrow, title: c.special.title, body: c.special.text, zone: c.special.zone, legend: c.special.legend, danger: false },
-    { eyebrow: "Tổng kết", title: "Nếu bạn không thấy tài xế qua gương, tài xế cũng không thấy bạn", body: c.summary, zone: "all", danger: false },
+    {
+      eyebrow: tx("Tổng kết"),
+      title: tx("Nếu bạn không thấy tài xế qua gương, tài xế cũng không thấy bạn"),
+      body: c.summary,
+      zone: "all",
+      danger: false,
+    },
   ];
 }
 
@@ -104,8 +112,10 @@ export default function BlindSpot() {
 }
 
 function BlindSpotPage({ id }: { id: BigVehicleId }) {
-  const content = VEHICLE_CONTENT[id];
-  const texts = useMemo(() => storyTexts(content), [content]);
+  const tx = useTx("diemMu");
+  // nội dung theo ngôn ngữ đang chọn (câu chưa dịch giữ tiếng Việt); tiêu đề SEO luôn tiếng Việt
+  const content = useMemo(() => localize(VEHICLE_CONTENT[id], tx), [id, tx]);
+  const texts = useMemo(() => storyTexts(content, tx), [content, tx]);
   const stepCount = storySteps(id).length;
   const [step, setStep] = useState(0);
   const [labMode, setLabMode] = useState<LabMode>("de-hieu");
@@ -117,8 +127,8 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
   const navigate = useNavigate();
 
   useEffect(() => {
-    setDocumentMeta(vehicleMeta(content));
-  }, [content]);
+    setDocumentMeta(vehicleMeta(VEHICLE_CONTENT[id]));
+  }, [id]);
 
   // Đổi xe → bắt đầu lại từ bước đầu
   if (shown !== id) {
@@ -167,13 +177,14 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
       <header className="bg-cream">
         <HazardBar />
         <Container className="py-8 md:py-12">
-          <p className="mb-2 text-sm font-bold uppercase tracking-wide text-muted">Phần 3 · Chuyên đề</p>
-          <h1 className="text-3xl md:text-5xl">Điểm mù là gì?</h1>
+          <p className="mb-2 text-sm font-bold uppercase tracking-wide text-muted">{tx("Phần 3 · Chuyên đề")}</p>
+          <h1 className="text-3xl md:text-5xl">{tx("Điểm mù là gì?")}</h1>
           <p className="mt-3 max-w-2xl text-lg text-muted">
-            Điểm mù là vùng quanh xe mà tài xế không nhìn thấy, kể cả khi đã nhìn gương. Chọn một loại xe, rồi cuộn xuống để camera bay quanh xe và lần lượt bật
-            từng vùng mù.
+            {tx(
+              "Điểm mù là vùng quanh xe mà tài xế không nhìn thấy, kể cả khi đã nhìn gương. Chọn một loại xe, rồi cuộn xuống để camera bay quanh xe và lần lượt bật từng vùng mù.",
+            )}
           </p>
-          <nav aria-label="Chọn loại xe" className="mt-6">
+          <nav aria-label={tx("Chọn loại xe")} className="mt-6">
             <ul className="grid grid-cols-3 gap-2 lg:grid-cols-6">
               {BIG_VEHICLE_IDS.map((vid) => {
                 const on = vid === id;
@@ -188,7 +199,7 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
                       }`}
                     >
                       <VehicleIcon id={vid} className="h-7 w-auto" />
-                      <span className="text-sm font-bold leading-tight">{VEHICLE_CONTENT[vid].short}</span>
+                      <span className="text-sm font-bold leading-tight">{tx(VEHICLE_CONTENT[vid].short)}</span>
                     </Link>
                   </li>
                 );
@@ -196,14 +207,14 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
             </ul>
           </nav>
           <p className="mt-5 inline-flex items-center gap-2 font-bold">
-            <ChevronDown className="size-5 motion-safe:animate-bounce" aria-hidden /> Cuộn hoặc dùng mũi tên để xem {content.phrase}
+            <ChevronDown className="size-5 motion-safe:animate-bounce" aria-hidden /> {tx("Cuộn hoặc dùng mũi tên để xem {xe}", { xe: content.phrase })}
           </p>
         </Container>
       </header>
 
-      <section ref={story} className="relative scroll-mt-16" aria-label={`Câu chuyện điểm mù – ${content.name}`}>
+      <section ref={story} className="relative scroll-mt-16" aria-label={tx("Câu chuyện điểm mù – {xe}", { xe: content.name })}>
         <div className="sticky top-16 z-20 h-[calc(100svh-4rem)] overflow-hidden xl:z-0">
-          <SafeCanvas className="h-full w-full" fallback={fallback} label={`Mô hình 3D ${content.phrase} và các vùng mù`}>
+          <SafeCanvas className="h-full w-full" fallback={fallback} label={tx("Mô hình 3D {xe} và các vùng mù", { xe: content.phrase })}>
             <StoryScene vehicle={id} step={step} reducedMotion={reduced} />
           </SafeCanvas>
           <ol className="absolute right-3 top-1/2 hidden -translate-y-1/2 flex-col gap-2 xl:flex" aria-hidden>
@@ -219,10 +230,10 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
               <button
                 type="button"
                 onClick={() => setDetailsCollapsed(false)}
-                aria-label="Mở phần mô tả tình huống"
+                aria-label={tx("Mở phần mô tả tình huống")}
                 aria-controls="blind-spot-step-description"
                 aria-expanded={false}
-                title="Mở phần mô tả tình huống"
+                title={tx("Mở phần mô tả tình huống")}
                 className="inline-flex size-12 items-center justify-center rounded-full bg-white text-ink shadow-[var(--shadow-card)] hover:bg-cream focus-visible:outline-info"
               >
                 <ChevronLeft className="size-6" aria-hidden />
@@ -235,10 +246,10 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
                   <button
                     type="button"
                     onClick={() => setDetailsCollapsed(true)}
-                    aria-label="Thu gọn phần mô tả tình huống"
+                    aria-label={tx("Thu gọn phần mô tả tình huống")}
                     aria-controls="blind-spot-step-description"
                     aria-expanded
-                    title="Thu gọn phần mô tả tình huống"
+                    title={tx("Thu gọn phần mô tả tình huống")}
                     className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-cream text-ink hover:bg-primary focus-visible:outline-info"
                   >
                     <ChevronRight className="size-5" aria-hidden />
@@ -246,15 +257,15 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
                 }
               />
             )}
-            <nav aria-label="Điều hướng các bước điểm mù" className="flex w-full items-center justify-between gap-1 sm:gap-2">
+            <nav aria-label={tx("Điều hướng các bước điểm mù")} className="flex w-full items-center justify-between gap-1 sm:gap-2">
               <button
                 type="button"
                 onClick={() => goToStep(step - 1)}
                 disabled={step === 0}
-                aria-label="Xem bước trước"
+                aria-label={tx("Xem bước trước")}
                 className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border-2 border-ink bg-white px-2.5 text-sm font-bold text-ink shadow-[var(--shadow-card)] disabled:opacity-50 sm:gap-2 sm:px-4 sm:text-base"
               >
-                <ArrowUp className="size-5" aria-hidden /> Trước
+                <ArrowUp className="size-5" aria-hidden /> {tx("Trước")}
               </button>
               <span className="rounded-full bg-white/95 px-2.5 py-1 text-sm font-bold text-ink shadow-[var(--shadow-card)] sm:px-3" aria-hidden>
                 {step + 1}/{stepCount}
@@ -263,10 +274,10 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
                 type="button"
                 onClick={() => goToStep(step + 1)}
                 disabled={step === stepCount - 1}
-                aria-label="Xem bước tiếp theo"
+                aria-label={tx("Xem bước tiếp theo")}
                 className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-primary px-2.5 text-sm font-bold text-ink shadow-[var(--shadow-card)] disabled:opacity-50 sm:gap-2 sm:px-4 sm:text-base"
               >
-                Tiếp <ArrowDown className="size-5" aria-hidden />
+                {tx("Tiếp")} <ArrowDown className="size-5" aria-hidden />
               </button>
             </nav>
           </div>
@@ -294,12 +305,14 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
       <section className="bg-cream py-14 md:py-20" aria-labelledby="so-sanh">
         <Container>
           <SectionHeading
-            eyebrow="So sánh"
-            title="6 loại xe lớn – 6 kiểu vùng mù"
-            intro="Cả 6 sơ đồ vẽ cùng một tỉ lệ, mũi xe ở cùng một chỗ: xe càng dài, vùng mù hai bên càng dài; cabin càng cao, vùng mù phía trước càng dài."
+            eyebrow={tx("So sánh")}
+            title={tx("6 loại xe lớn – 6 kiểu vùng mù")}
+            intro={tx(
+              "Cả 6 sơ đồ vẽ cùng một tỉ lệ, mũi xe ở cùng một chỗ: xe càng dài, vùng mù hai bên càng dài; cabin càng cao, vùng mù phía trước càng dài.",
+            )}
           />
           <h2 id="so-sanh" className="sr-only">
-            So sánh vùng mù 6 loại xe
+            {tx("So sánh vùng mù 6 loại xe")}
           </h2>
           <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
             {BIG_VEHICLE_IDS.map((vid) => {
@@ -316,10 +329,10 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
                     }`}
                   >
                     <VehicleDiagram vehicle={vid} labels={false} scaleBar className="mx-auto h-56 w-auto" />
-                    <span className="mt-3 font-extrabold leading-tight">{c.name}</span>
-                    <span className="mt-1 flex-1 text-sm text-muted">{c.highlight}</span>
+                    <span className="mt-3 font-extrabold leading-tight">{tx(c.name)}</span>
+                    <span className="mt-1 flex-1 text-sm text-muted">{tx(c.highlight)}</span>
                     <span className="mt-2 inline-flex items-center gap-1 text-sm font-bold">
-                      {on ? "Đang xem" : "Xem câu chuyện 3D"} <ArrowRight className="size-4" aria-hidden />
+                      {on ? tx("Đang xem") : tx("Xem câu chuyện 3D")} <ArrowRight className="size-4" aria-hidden />
                     </span>
                   </Link>
                 </li>
@@ -332,19 +345,21 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
       <section className="py-14 md:py-20" aria-labelledby="thi-nghiem">
         <Container>
           <SectionHeading
-            eyebrow="Thí nghiệm"
-            title={`Vùng mù của ${content.phrase} thay đổi thế nào?`}
+            eyebrow={tx("Thí nghiệm")}
+            title={tx("Vùng mù của {xe} thay đổi thế nào?", { xe: content.phrase })}
             intro={
               labMode === "de-hieu"
-                ? "Vùng đỏ trên mặt đường là chỗ tài xế không thể thấy bạn. Kéo để xoay xe, bấm “Xem khi xe rẽ phải” để thấy thân xe quét qua đâu."
-                : "Đổi người đứng quanh xe và bộ gương của xe: vùng đỏ là chỗ tài xế không thể thấy, tính bằng cách dò từng tia nhìn qua kính và qua từng gương."
+                ? tx("Vùng đỏ trên mặt đường là chỗ tài xế không thể thấy bạn. Kéo để xoay xe, bấm “Xem khi xe rẽ phải” để thấy thân xe quét qua đâu.")
+                : tx(
+                    "Đổi người đứng quanh xe và bộ gương của xe: vùng đỏ là chỗ tài xế không thể thấy, tính bằng cách dò từng tia nhìn qua kính và qua từng gương.",
+                  )
             }
           />
-          <div role="group" aria-label="Chế độ xem" className="mb-5 inline-flex rounded-full border-2 border-ink bg-white p-1">
+          <div role="group" aria-label={tx("Chế độ xem")} className="mb-5 inline-flex rounded-full border-2 border-ink bg-white p-1">
             {(
               [
-                ["de-hieu", "Dễ hiểu"],
-                ["chi-tiet", "Chi tiết"],
+                ["de-hieu", tx("Dễ hiểu")],
+                ["chi-tiet", tx("Chi tiết")],
               ] as const
             ).map(([m, label]) => (
               <button
@@ -359,12 +374,12 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
             ))}
           </div>
           <h2 id="thi-nghiem" className="sr-only">
-            Thí nghiệm vùng mù {content.phrase}
+            {tx("Thí nghiệm vùng mù {xe}", { xe: content.phrase })}
           </h2>
           <Suspense
             fallback={
               <div className="grid h-[420px] place-items-center">
-                <Spinner label="Đang tải thí nghiệm…" />
+                <Spinner label={tx("Đang tải thí nghiệm…")} />
               </div>
             }
           >
@@ -376,12 +391,12 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
       <section className="py-14 md:py-20" aria-labelledby="vi-sao">
         <Container>
           <SectionHeading
-            eyebrow="Thử tính"
-            title="Vì sao cabin càng cao, vùng mù phía trước càng dài?"
-            intro="Chọn một loại xe và kéo thanh chiều cao: bạn đứng gần hơn khoảng cách màu đỏ là tài xế không nhìn thấy bạn qua kính chắn gió."
+            eyebrow={tx("Thử tính")}
+            title={tx("Vì sao cabin càng cao, vùng mù phía trước càng dài?")}
+            intro={tx("Chọn một loại xe và kéo thanh chiều cao: bạn đứng gần hơn khoảng cách màu đỏ là tài xế không nhìn thấy bạn qua kính chắn gió.")}
           />
           <h2 id="vi-sao" className="sr-only">
-            Vì sao cabin càng cao, vùng mù phía trước càng dài
+            {tx("Vì sao cabin càng cao, vùng mù phía trước càng dài")}
           </h2>
           <FrontZoneExplainer />
         </Container>
@@ -390,12 +405,14 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
       <section className="bg-cream py-14 md:py-20" aria-labelledby="luat">
         <Container>
           <SectionHeading
-            eyebrow="Căn cứ pháp lý"
-            title="Luật nói gì?"
-            intro="Luật Trật tự, an toàn giao thông đường bộ 2024 không dùng chữ “điểm mù”. Nhưng nhiều quy định giúp tránh tai nạn vì điểm mù: tài xế phải quan sát trước khi rẽ, khi lùi; gặp xe chở hàng nguy hiểm phải giảm tốc độ; xe đạp điện đi đúng làn… Dưới đây là nguyên văn các quy định liên quan."
+            eyebrow={tx("Căn cứ pháp lý")}
+            title={tx("Luật nói gì?")}
+            intro={tx(
+              "Luật Trật tự, an toàn giao thông đường bộ 2024 không dùng chữ “điểm mù”. Nhưng nhiều quy định giúp tránh tai nạn vì điểm mù: tài xế phải quan sát trước khi rẽ, khi lùi; gặp xe chở hàng nguy hiểm phải giảm tốc độ; xe đạp điện đi đúng làn… Dưới đây là nguyên văn các quy định liên quan.",
+            )}
           />
           <h2 id="luat" className="sr-only">
-            Luật nói gì về điểm mù
+            {tx("Luật nói gì về điểm mù")}
           </h2>
           {content.facts && content.facts.length > 0 && (
             <ul className="mb-8 grid gap-3">
@@ -409,12 +426,14 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
               ))}
             </ul>
           )}
-          <h3 className="mb-3 text-xl">Với {content.phrase}</h3>
+          <h3 className="mb-3 text-xl">{tx("Với {xe}", { xe: content.phrase })}</h3>
           <LawList points={content.laws} />
-          <h3 className="mb-3 mt-8 text-xl">Với mọi xe lớn</h3>
-          <LawList points={GENERAL_LAWS} />
+          <h3 className="mb-3 mt-8 text-xl">{tx("Với mọi xe lớn")}</h3>
+          <LawList points={localize(GENERAL_LAWS, tx)} />
           <p className="mt-6 text-sm text-muted">
-            Trích nguyên văn từ Luật số 36/2024/QH15 (hiệu lực từ 01/01/2025). Trang này không nêu mức phạt. Nội dung đang chờ thầy cô đối chiếu văn bản gốc.
+            {tx(
+              "Trích nguyên văn từ Luật số 36/2024/QH15 (hiệu lực từ 01/01/2025). Trang này không nêu mức phạt. Nội dung đang chờ thầy cô đối chiếu văn bản gốc.",
+            )}
           </p>
         </Container>
       </section>
@@ -422,26 +441,33 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
       <section className="py-14 md:py-20" aria-labelledby="rules">
         <Container>
           <SectionHeading
-            eyebrow="Ghi nhớ"
-            title={`${GOLDEN_RULES.length} nguyên tắc vàng tránh điểm mù`}
-            intro="Đọc tiêu đề, đoán xem vì sao – rồi lật thẻ để kiểm tra."
+            eyebrow={tx("Ghi nhớ")}
+            title={tx("{n} nguyên tắc vàng tránh điểm mù", { n: GOLDEN_RULES.length })}
+            intro={tx("Đọc tiêu đề, đoán xem vì sao – rồi lật thẻ để kiểm tra.")}
           />
           <h2 id="rules" className="sr-only">
-            {GOLDEN_RULES.length} nguyên tắc vàng
+            {tx("{n} nguyên tắc vàng", { n: GOLDEN_RULES.length })}
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {GOLDEN_RULES.map((r, i) => (
-              <FlipCard key={r.title} index={i + 1} front={r.title} back={r.detail} tone="safe" />
+              <FlipCard key={r.title} index={i + 1} front={tx(r.title)} back={tx(r.detail)} tone="safe" />
             ))}
           </div>
           <div className="mt-6">
-            <Sources sources={[...TOPIC_SOURCES, RULES_SOURCE]} title="Nguồn" />
+            <Sources sources={[...TOPIC_SOURCES, RULES_SOURCE].map((s) => ({ ...s, name: tx(s.name), note: s.note && tx(s.note) }))} title={tx("Nguồn")} />
             <p className="text-sm text-muted">
-              Đây là sản phẩm giáo dục – có thể còn sai sót. Xem mọi nguồn, phần nào chưa kiểm chứng và cách báo sai ở trang{" "}
-              <Link to="/minh-bach" className="font-bold underline underline-offset-4">
-                Tính minh bạch
-              </Link>
-              .
+              <Rich
+                text={tx(
+                  "Đây là sản phẩm giáo dục – có thể còn sai sót. Xem mọi nguồn, phần nào chưa kiểm chứng và cách báo sai ở trang <l>Tính minh bạch</l>.",
+                )}
+                tags={{
+                  l: (c) => (
+                    <Link to="/minh-bach" className="font-bold underline underline-offset-4">
+                      {c}
+                    </Link>
+                  ),
+                }}
+              />
             </p>
           </div>
         </Container>
@@ -454,17 +480,17 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
             <div className="flex flex-col gap-5 p-6 md:flex-row md:items-center md:p-10">
               <Gamepad2 className="size-14 shrink-0 text-primary" aria-hidden />
               <div className="flex-1">
-                <h2 className="text-2xl md:text-3xl">Đến lượt bạn thử!</h2>
+                <h2 className="text-2xl md:text-3xl">{tx("Đến lượt bạn thử!")}</h2>
                 <p className="mt-2 text-white/80">
-                  Góc nhìn tài xế – 3 trạm trên đường từ nhà đến trường: ngồi ghế tài xế, đặt đúng vị trí và đến trường an toàn.
+                  {tx("Góc nhìn tài xế – 3 trạm trên đường từ nhà đến trường: ngồi ghế tài xế, đặt đúng vị trí và đến trường an toàn.")}
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">
                 <LinkButton to="/choi" size="lg">
-                  Chọn màn chơi <ArrowRight className="size-5" aria-hidden />
+                  {tx("Chọn màn chơi")} <ArrowRight className="size-5" aria-hidden />
                 </LinkButton>
                 <LinkButton to="/kien-thuc/diem-mu-xe-lon" size="lg" variant="secondary">
-                  <BookOpen className="size-5" aria-hidden /> Ôn bài
+                  <BookOpen className="size-5" aria-hidden /> {tx("Ôn bài")}
                 </LinkButton>
               </div>
             </div>
@@ -476,6 +502,7 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
 }
 
 function LawList({ points }: { points: readonly LawPoint[] }) {
+  const tx = useTx("diemMu");
   return (
     <ul className="grid gap-4 md:grid-cols-2">
       {points.map((p) => {
@@ -483,10 +510,10 @@ function LawList({ points }: { points: readonly LawPoint[] }) {
         return (
           <li key={p.key} className="rounded-[var(--radius-card)] border-2 border-line bg-white p-5">
             <p className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-muted">
-              <Scale className="size-4" aria-hidden /> {law.article}, {law.clause}
+              <Scale className="size-4" aria-hidden /> {lawRef(law.article, tx)}, {lawRef(law.clause, tx)}
             </p>
             <p className="mt-2 text-lg font-bold leading-snug">{p.gist}</p>
-            <blockquote className="mt-3 grid gap-1 border-l-4 border-primary pl-3 text-[15px] italic text-muted">
+            <blockquote lang="vi" className="mt-3 grid gap-1 border-l-4 border-primary pl-3 text-[15px] italic text-muted">
               {law.lines.map((l) => (
                 <p key={l}>{l}</p>
               ))}

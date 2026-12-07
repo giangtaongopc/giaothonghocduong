@@ -6,6 +6,9 @@ import { useId, useState } from "react";
 import { BIG_VEHICLES, frontHiddenDistance, groundHiddenDistance, type BigVehicleId } from "@/game/logic/bigVehicles";
 import { VEHICLE_CONTENT } from "@/content/vehicleBlindSpots";
 import { VehiclePickerTabs } from "./BlindSpotExplorer";
+import { useTx } from "@/i18n/tx";
+import { num } from "@/i18n";
+import { Rich } from "@/i18n/Rich";
 
 const INK = "#1F2A44";
 /** Màu thân xe trên mặt cắt (giống mô hình 3D). */
@@ -21,7 +24,7 @@ const BODY: Record<BigVehicleId, string> = {
 const X0 = -3.6;
 const X1 = 8.4;
 const TOP = 4.6;
-const fmt = (n: number, d = 1) => n.toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmt = (n: number, d = 1) => num(n, d);
 
 /** Một bạn học sinh cao h (m) đứng tại x – vẽ đơn giản: thân + đầu. */
 function Kid({ x, h, color }: { x: number; h: number; color: string }) {
@@ -39,7 +42,8 @@ export function FrontZoneExplainer() {
   const [h, setH] = useState(1.5);
   const sliderId = useId();
   const v = BIG_VEHICLES[id];
-  const c = VEHICLE_CONTENT[id];
+  const tx = useTx("diemMu");
+  const phrase = tx(VEHICLE_CONTENT[id].phrase);
   const d = frontHiddenDistance(v, h);
   const ground = groundHiddenDistance(v);
   const { eye, glass } = v;
@@ -62,15 +66,31 @@ export function FrontZoneExplainer() {
             viewBox={`${X0} -0.2 ${X1 - X0} ${TOP + 0.75}`}
             className="h-auto w-full"
             role="img"
-            aria-label={`Mặt cắt đầu ${c.phrase} nhìn ngang: tia nhìn của tài xế đi sát mép dưới kính chắn gió; bạn cao ${fmt(h, 2)} mét đứng gần hơn ${fmt(d)} mét trước mũi xe thì bị khuất`}
+            aria-label={tx(
+              "Mặt cắt đầu {xe} nhìn ngang: tia nhìn của tài xế đi sát mép dưới kính chắn gió; bạn cao {h} mét đứng gần hơn {d} mét trước mũi xe thì bị khuất",
+              { xe: phrase, h: fmt(h, 2), d: fmt(d) },
+            )}
           >
             <rect x={X0} y={-0.2} width={X1 - X0} height={TOP + 0.2} fill="#E3F0F8" />
             <rect x={X0} y={TOP} width={X1 - X0} height={0.55} fill="#4A5160" />
             {/* Vùng khuất: dưới tia nhìn, trước mũi xe */}
-            <polygon points={`0,${Y(0)} 0,${Y(Math.max(0, lineAt(0)))} ${hiddenEnd},${Y(Math.max(0, lineAt(hiddenEnd)))} ${hiddenEnd},${Y(0)}`} fill="#E5383B" opacity={0.3} />
+            <polygon
+              points={`0,${Y(0)} 0,${Y(Math.max(0, lineAt(0)))} ${hiddenEnd},${Y(Math.max(0, lineAt(hiddenEnd)))} ${hiddenEnd},${Y(0)}`}
+              fill="#E5383B"
+              opacity={0.3}
+            />
             {/* Đầu xe */}
             <path d={cab} fill={BODY[id]} stroke={INK} strokeWidth={0.06} strokeLinejoin="round" />
-            <line x1={-glass.back} y1={Y(glass.h)} x2={-glass.back - 0.14} y2={Y(top - 0.2)} stroke={INK} strokeWidth={0.14} strokeLinecap="round" opacity={0.85} />
+            <line
+              x1={-glass.back}
+              y1={Y(glass.h)}
+              x2={-glass.back - 0.14}
+              y2={Y(top - 0.2)}
+              stroke={INK}
+              strokeWidth={0.14}
+              strokeLinecap="round"
+              opacity={0.85}
+            />
             <circle cx={wheelX} cy={Y(wheelR)} r={wheelR} fill={INK} />
             <circle cx={wheelX} cy={Y(wheelR)} r={wheelR * 0.45} fill="#C9CED8" />
             {/* Tia nhìn sát mép kính */}
@@ -78,7 +98,7 @@ export function FrontZoneExplainer() {
             <circle cx={-eye.back} cy={Y(eye.h)} r={0.11} fill="#fff" stroke={INK} strokeWidth={0.05} />
             <circle cx={-glass.back} cy={Y(glass.h)} r={0.07} fill="#E5383B" />
             <text x={-eye.back - 0.15} y={Y(eye.h) - 0.25} fontSize={0.26} fontWeight={700} textAnchor="end" fill={INK}>
-              Mắt tài xế
+              {tx("Mắt tài xế")}
             </text>
             {/* Bạn học sinh: một bạn bị khuất (nếu có), một bạn vừa ra khỏi vùng khuất */}
             {d >= 0.9 && <Kid x={d * 0.45} h={h} color="#E5383B" />}
@@ -96,19 +116,19 @@ export function FrontZoneExplainer() {
           </svg>
           <figcaption className="mt-2 flex flex-wrap gap-4 px-1 text-sm font-medium text-muted">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-5 rounded bg-danger/40" aria-hidden /> Vùng tài xế không thấy
+              <span className="h-3 w-5 rounded bg-danger/40" aria-hidden /> {tx("Vùng tài xế không thấy")}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-6 border-t-2 border-dashed border-ink" aria-hidden /> Tia nhìn sát mép dưới kính chắn gió
+              <span className="w-6 border-t-2 border-dashed border-ink" aria-hidden /> {tx("Tia nhìn sát mép dưới kính chắn gió")}
             </span>
           </figcaption>
         </figure>
 
         <div>
           <label htmlFor={sliderId} className="block text-lg font-bold">
-            Chiều cao của bạn: {fmt(h, 2)} m
+            {tx("Chiều cao của bạn: {h} m", { h: fmt(h, 2) })}
           </label>
-          <p className="text-sm text-muted">Tính tới đỉnh đầu (đi bộ) hoặc đỉnh mũ bảo hiểm (ngồi trên xe).</p>
+          <p className="text-sm text-muted">{tx("Tính tới đỉnh đầu (đi bộ) hoặc đỉnh mũ bảo hiểm (ngồi trên xe).")}</p>
           <input
             id={sliderId}
             type="range"
@@ -117,7 +137,7 @@ export function FrontZoneExplainer() {
             step={0.05}
             value={h}
             onChange={(e) => setH(Number(e.target.value))}
-            aria-valuetext={`${fmt(h, 2)} mét`}
+            aria-valuetext={tx("{h} mét", { h: fmt(h, 2) })}
             className="mt-1 h-11 w-full cursor-pointer accent-[#FFC20E]"
           />
           <div className="mt-5 rounded-[var(--radius-card)] border-2 border-line bg-white p-5" aria-live="polite">
@@ -125,32 +145,53 @@ export function FrontZoneExplainer() {
               <>
                 <p className="text-3xl font-extrabold text-danger-ink">≈ {fmt(d)} m</p>
                 <p className="mt-2 text-[17px]">
-                  Đứng trước mũi {c.phrase} gần hơn khoảng {fmt(d)} m là tài xế <strong>không nhìn thấy bạn</strong> qua kính chắn gió.
+                  <Rich
+                    text={tx("Đứng trước mũi {xe} gần hơn khoảng {d} m là tài xế <b>không nhìn thấy bạn</b> qua kính chắn gió.", { xe: phrase, d: fmt(d) })}
+                  />
                 </p>
               </>
             ) : (
               <>
-                <p className="text-3xl font-extrabold text-safe-ink">Thấy được đầu bạn</p>
+                <p className="text-3xl font-extrabold text-safe-ink">{tx("Thấy được đầu bạn")}</p>
                 <p className="mt-2 text-[17px]">
-                  Bạn cao hơn tia nhìn sát mép kính của {c.phrase}. Nhưng một bạn thấp hơn, hay một bạn đang cúi nhặt đồ sát đầu xe, vẫn có thể bị khuất.
+                  {tx("Bạn cao hơn tia nhìn sát mép kính của {xe}. Nhưng một bạn thấp hơn, hay một bạn đang cúi nhặt đồ sát đầu xe, vẫn có thể bị khuất.", {
+                    xe: phrase,
+                  })}
                 </p>
               </>
             )}
           </div>
           <p className="mt-4 text-[17px] leading-relaxed">
-            Mắt tài xế càng cao, tia nhìn qua mép kính càng chúc xuống xa phía trước – vùng khuất càng dài. Đây chính là <strong>hai tam giác đồng dạng</strong> trong môn Toán lớp 8!
+            <Rich
+              text={tx(
+                "Mắt tài xế càng cao, tia nhìn qua mép kính càng chúc xuống xa phía trước – vùng khuất càng dài. Đây chính là <b>hai tam giác đồng dạng</b> trong môn Toán lớp 8!",
+              )}
+            />
           </p>
           <details className="mt-3 rounded-2xl bg-cream p-4">
-            <summary className="cursor-pointer font-bold">Xem cách tính</summary>
+            <summary className="cursor-pointer font-bold">{tx("Xem cách tính")}</summary>
             <p className="mt-2 text-[15px] leading-relaxed">
-              Mắt tài xế cao <strong>{fmt(eye.h, 2)} m</strong>, lùi sau mũi xe <strong>{fmt(eye.back, 2)} m</strong>; mép dưới kính cao{" "}
-              <strong>{fmt(glass.h, 2)} m</strong>, lùi <strong>{fmt(glass.back, 2)} m</strong>. Cứ đi về phía trước 1 m, tia nhìn hạ thấp {fmt(slope, 2)} m. Để hạ từ
-              tầm mắt xuống ngang đầu bạn ({fmt(h, 2)} m) cần đi ({fmt(eye.h, 2)} − {fmt(h, 2)}) : {fmt(slope, 2)} ≈ {fmt((eye.h - h) / slope)} m tính từ mắt, tức
-              khoảng {fmt(Math.max(0, (eye.h - h) / slope - eye.back))} m tính từ mũi xe.
+              <Rich
+                text={tx(
+                  "Mắt tài xế cao <b>{mat} m</b>, lùi sau mũi xe <b>{matLui} m</b>; mép dưới kính cao <b>{kinh} m</b>, lùi <b>{kinhLui} m</b>. Cứ đi về phía trước 1 m, tia nhìn hạ thấp {doc} m. Để hạ từ tầm mắt xuống ngang đầu bạn ({h} m) cần đi ({mat} − {h}) : {doc} ≈ {tuMat} m tính từ mắt, tức khoảng {tuMui} m tính từ mũi xe.",
+                  {
+                    mat: fmt(eye.h, 2),
+                    matLui: fmt(eye.back, 2),
+                    kinh: fmt(glass.h, 2),
+                    kinhLui: fmt(glass.back, 2),
+                    doc: fmt(slope, 2),
+                    h: fmt(h, 2),
+                    tuMat: fmt((eye.h - h) / slope),
+                    tuMui: fmt(Math.max(0, (eye.h - h) / slope - eye.back)),
+                  },
+                )}
+              />
             </p>
           </details>
           <p className="mt-3 text-sm text-muted">
-            Số đo mắt tài xế và mép kính là ước lượng minh hoạ cho từng loại xe; xe thật khác nhau theo đời xe, ghế ngồi và gương nhìn phía trước (nếu có).
+            {tx(
+              "Số đo mắt tài xế và mép kính là ước lượng minh hoạ cho từng loại xe; xe thật khác nhau theo đời xe, ghế ngồi và gương nhìn phía trước (nếu có).",
+            )}
           </p>
         </div>
       </div>

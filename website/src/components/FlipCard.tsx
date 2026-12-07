@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { RotateCcw } from "lucide-react";
+import { useT } from "@/i18n";
 
 interface Props {
   front: ReactNode;
@@ -17,27 +18,20 @@ const backTone = {
 
 export function FlipCard({ front, back, tone = "warn", index }: Props) {
   const [flipped, setFlipped] = useState(false);
+  const { t } = useT();
   return (
-    <button
-      type="button"
-      className="flip block w-full text-left"
-      data-flipped={flipped}
-      aria-pressed={flipped}
-      onClick={() => setFlipped((f) => !f)}
-    >
+    <button type="button" className="flip block w-full text-left" data-flipped={flipped} aria-pressed={flipped} onClick={() => setFlipped((f) => !f)}>
       <span className="flip-inner">
         <span
           className="flip-face flip-front flex min-h-52 flex-col rounded-[var(--radius-card)] border-2 border-line bg-white p-5 shadow-[var(--shadow-card)]"
           aria-hidden={flipped}
         >
           {index !== undefined && (
-            <span className="mb-3 inline-flex size-9 items-center justify-center rounded-full bg-primary font-extrabold text-ink">
-              {index}
-            </span>
+            <span className="mb-3 inline-flex size-9 items-center justify-center rounded-full bg-primary font-extrabold text-ink">{index}</span>
           )}
           <span className="flex-1 text-lg font-bold leading-snug">{front}</span>
           <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted">
-            <RotateCcw className="size-4" aria-hidden /> Chạm để lật
+            <RotateCcw className="size-4" aria-hidden /> {t("common.flipTap")}
           </span>
         </span>
         <span
@@ -46,7 +40,7 @@ export function FlipCard({ front, back, tone = "warn", index }: Props) {
         >
           <span className="flex-1 text-base leading-relaxed">{back}</span>
           <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted">
-            <RotateCcw className="size-4" aria-hidden /> Chạm để xem lại
+            <RotateCcw className="size-4" aria-hidden /> {t("common.flipBack")}
           </span>
         </span>
       </span>

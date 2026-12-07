@@ -66,13 +66,19 @@ const subscribe = (f: () => void) => {
 };
 
 /** Thay {ten} trong câu bằng giá trị. */
-function fill(s: string, vars?: Record<string, string | number>): string {
+export function fill(s: string, vars?: Record<string, string | number>): string {
   return vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : s;
 }
 
 /** Dịch ngoài React (hàm thường) – theo thứ tiếng đang chọn. */
 export function tNow(key: UiKey, vars?: Record<string, string | number>): string {
   return fill(pack.ui[key] ?? VI.ui[key], vars);
+}
+
+/** Định dạng số theo thứ tiếng đang chọn: tiếng Việt dùng dấu phẩy thập phân (1,5), các thứ tiếng khác dấu chấm (1.5).
+ *  Gọi trong component đã nghe đổi ngôn ngữ (useT/useTx/useLang) để tự vẽ lại khi đổi. */
+export function num(n: number, min = 1, max = min): string {
+  return n.toLocaleString(lang === "vi" ? "vi-VN" : "en-US", { minimumFractionDigits: min, maximumFractionDigits: max });
 }
 
 export function useLang(): Lang {

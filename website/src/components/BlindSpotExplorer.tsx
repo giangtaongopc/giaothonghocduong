@@ -8,6 +8,7 @@ import { VehicleDiagram } from "@/game/components/VehicleDiagram";
 import { VehicleIcon } from "@/game/components/VehicleIcon";
 import { CSGT_HCM_QUOTE, CSGT_HCM_SOURCE, storyPath, VEHICLE_CONTENT } from "@/content/vehicleBlindSpots";
 import { LinkButton } from "./ui";
+import { localize, useTx } from "@/i18n/tx";
 
 interface Props {
   theme?: "dark" | "light";
@@ -31,6 +32,7 @@ export function VehiclePickerTabs({
   vehicleIds?: readonly BigVehicleId[];
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const tx = useTx("diemMu");
   const onKey = (e: KeyboardEvent, i: number) => {
     const n = vehicleIds.length;
     const next = e.key === "ArrowRight" ? (i + 1) % n : e.key === "ArrowLeft" ? (i - 1 + n) % n : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : -1;
@@ -40,7 +42,7 @@ export function VehiclePickerTabs({
     refs.current[next]?.focus();
   };
   return (
-    <div role="tablist" aria-label="Chọn loại xe" className="grid grid-cols-3 gap-2 lg:grid-cols-6">
+    <div role="tablist" aria-label={tx("Chọn loại xe")} className="grid grid-cols-3 gap-2 lg:grid-cols-6">
       {vehicleIds.map((id, i) => {
         const on = id === value;
         const tone = on
@@ -67,7 +69,7 @@ export function VehiclePickerTabs({
             <span className={`rounded-lg px-1 py-0.5 ${on ? "" : theme === "dark" ? "bg-white/90" : ""}`}>
               <VehicleIcon id={id} className="h-7 w-auto" />
             </span>
-            <span className="text-sm font-bold leading-tight">{VEHICLE_CONTENT[id].short}</span>
+            <span className="text-sm font-bold leading-tight">{tx(VEHICLE_CONTENT[id].short)}</span>
           </button>
         );
       })}
@@ -77,7 +79,8 @@ export function VehiclePickerTabs({
 
 export function BlindSpotExplorer({ theme = "light", showLink = true, vehicleIds = BIG_VEHICLE_IDS, initialVehicle = "container" }: Props) {
   const [id, setId] = useState<BigVehicleId>(initialVehicle);
-  const c = VEHICLE_CONTENT[id];
+  const tx = useTx("diemMu");
+  const c = localize(VEHICLE_CONTENT[id], tx);
   const dark = theme === "dark";
   const prefix = dark ? "home-xe" : "bai-xe";
 
@@ -104,16 +107,16 @@ export function BlindSpotExplorer({ theme = "light", showLink = true, vehicleIds
           <figure className={`mt-5 rounded-2xl border p-4 ${dark ? "border-white/20 bg-white/5" : "border-line bg-cream"}`}>
             <blockquote className="text-lg font-bold">“…{CSGT_HCM_QUOTE}”</blockquote>
             <figcaption className={`mt-2 text-sm ${dark ? "text-white/70" : "text-muted"}`}>
-              Phòng CSGT Công an TP.HCM –{" "}
+              {tx("Phòng CSGT Công an TP.HCM")} –{" "}
               <a href={CSGT_HCM_SOURCE.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-                khuyến cáo về điểm mù xe tải, xe container
+                {tx("khuyến cáo về điểm mù xe tải, xe container")}
               </a>
             </figcaption>
           </figure>
           {showLink && (
             <div className="mt-6 flex flex-wrap gap-3">
               <LinkButton to={storyPath(id)} size="lg">
-                Xem {c.phrase} 3D <ArrowRight className="size-5" aria-hidden />
+                {tx("Xem {xe} 3D", { xe: c.phrase })} <ArrowRight className="size-5" aria-hidden />
               </LinkButton>
             </div>
           )}
@@ -121,7 +124,7 @@ export function BlindSpotExplorer({ theme = "light", showLink = true, vehicleIds
         <figure className="mx-auto w-full max-w-[260px]">
           <VehicleDiagram vehicle={id} className="h-auto w-full drop-shadow-xl" />
           <figcaption className={`mt-3 text-center text-sm ${dark ? "text-white/70" : "text-muted"}`}>
-            Vùng đỏ: vùng mù (minh hoạ). Cả 6 loại xe vẽ cùng một tỉ lệ.
+            {tx("Vùng đỏ: vùng mù (minh hoạ). Cả 6 loại xe vẽ cùng một tỉ lệ.")}
           </figcaption>
         </figure>
       </div>

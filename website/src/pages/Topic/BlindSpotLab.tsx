@@ -18,6 +18,9 @@ import { figureSvg } from "@/game/vision/figure";
 import { loadVisionTable, STANDARD_SETUP, type VisionTable } from "@/game/vision/visionData";
 import type { ZoneId } from "@/game/logic/blindZone";
 import { Spinner } from "@/components/ui";
+import { useTx } from "@/i18n/tx";
+import { num } from "@/i18n";
+import { Rich } from "@/i18n/Rich";
 
 const SETUP_IDS: MirrorSetup[] = ["a", "b", "c", "d"];
 const ZONE_NAME: Record<ZoneId, string> = { FRONT: "Trước mũi xe", RIGHT: "Bên phải", LEFT: "Bên trái", REAR: "Sau đuôi xe" };
@@ -28,7 +31,7 @@ const VIEWS: { id: View; label: string }[] = [
   { id: "nghieng", label: "Góc nghiêng" },
   { id: "ghe-lai", label: "Ghế tài xế" },
 ];
-const fmt = (x: number) => x.toLocaleString("vi-VN", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+const fmt = (x: number) => num(x, 1);
 
 /** Đặt camera theo góc xem (khung three: x phải, y lên, z ra sau; cản trước ở gốc). */
 function CameraPreset({ view, length, eye, grid }: { view: View; length: number; eye: [number, number, number]; grid: GridSpec }) {
@@ -69,6 +72,7 @@ function CameraPreset({ view, length, eye, grid }: { view: View; length: number;
 
 /** Bản đồ 2D (máy không có WebGL): mỗi ô một điểm ảnh, thân xe màu xám. */
 function Map2D({ table, states }: { table: VisionTable; states: Uint8Array }) {
+  const tx = useTx("diemMu");
   const ref = useRef<HTMLCanvasElement>(null);
   const g = table.grid;
   useEffect(() => {
@@ -91,7 +95,7 @@ function Map2D({ table, states }: { table: VisionTable; states: Uint8Array }) {
       width={g.nu}
       height={g.nv}
       className="mx-auto h-[420px] w-auto max-w-full rounded-lg [image-rendering:pixelated]"
-      aria-label="Bản đồ vùng mù nhìn từ trên xuống"
+      aria-label={tx("Bản đồ vùng mù nhìn từ trên xuống")}
     />
   );
 }
@@ -159,6 +163,7 @@ function DebugLayer({ id, person }: { id: VisionVehicleId; person: PersonId }) {
 }
 
 export default function BlindSpotLab({ id }: { id: VisionVehicleId }) {
+  const tx = useTx("diemMu");
   const spec = VISION_VEHICLES[id];
   const [person, setPerson] = useState<PersonId>("xe-dap");
   const [setup, setSetup] = useState<MirrorSetup>(STANDARD_SETUP);
@@ -195,25 +200,28 @@ export default function BlindSpotLab({ id }: { id: VisionVehicleId }) {
   const drawing = useMemo(
     () =>
       table && view === "ban-ve"
-        ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(figureSvg(id, table, { person, setup, exact: true, mirrorLayer, px: 26 }))}`
+        ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(figureSvg(id, table, { person, setup, exact: true, mirrorLayer, px: 26, tx, fmt }))}`
         : null,
-    [table, view, id, person, setup, mirrorLayer],
+    [table, view, id, person, setup, mirrorLayer, tx],
   );
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="relative h-[440px] overflow-hidden rounded-[var(--radius-card)] border-2 border-line bg-[#E3F0F8] md:h-[560px]">
         {failed ? (
-          <p className="p-6">Chưa tải được dữ liệu vùng mù. Bạn tải lại trang thử nhé.</p>
+          <p className="p-6">{tx("Chưa tải được dữ liệu vùng mù. Bạn tải lại trang thử nhé.")}</p>
         ) : !table || !states ? (
           <div className="absolute inset-0 grid place-items-center">
-            <Spinner label="Đang tải bản đồ vùng mù…" />
+            <Spinner label={tx("Đang tải bản đồ vùng mù…")} />
           </div>
         ) : drawing ? (
           <div className="absolute inset-0 overflow-auto bg-white">
             <img
               src={drawing}
-              alt={`Bản vẽ vùng mù ${spec.name.toLowerCase()} nhìn từ trên xuống, ${PERSONS[person].name.toLowerCase()}, đường viền chính xác theo ô lưới`}
+              alt={tx("Bản vẽ vùng mù {xe} nhìn từ trên xuống, {nguoi}, đường viền chính xác theo ô lưới", {
+                xe: tx(spec.name).toLowerCase(),
+                nguoi: tx(PERSONS[person].name).toLowerCase(),
+              })}
               className={zoom ? "block w-[960px] max-w-none p-2" : "h-full w-full object-contain p-2"}
             />
             <button
@@ -222,12 +230,12 @@ export default function BlindSpotLab({ id }: { id: VisionVehicleId }) {
               onClick={() => setZoom((z) => !z)}
               className="sticky bottom-3 left-3 ml-3 min-h-11 rounded-full border-2 border-ink bg-white px-4 text-sm font-bold shadow"
             >
-              {zoom ? "Thu nhỏ" : "Phóng to bản vẽ"}
+              {zoom ? tx("Thu nhỏ") : tx("Phóng to bản vẽ")}
             </button>
           </div>
         ) : (
           <SafeCanvas
-            label={`${spec.name} 3D với bản đồ vùng mù của ${PERSONS[person].name.toLowerCase()}`}
+            label={tx("{xe} 3D với bản đồ vùng mù của {nguoi}", { xe: tx(spec.name), nguoi: tx(PERSONS[person].name).toLowerCase() })}
             className="absolute inset-0"
             frameloop="demand"
             fallback={<Map2D table={table} states={states} />}
@@ -244,28 +252,28 @@ export default function BlindSpotLab({ id }: { id: VisionVehicleId }) {
         )}
         <ul className={`pointer-events-none absolute left-3 top-3 flex flex-wrap gap-2 text-xs font-bold ${drawing ? "hidden" : ""}`}>
           <li className="rounded-full bg-white/90 px-2.5 py-1">
-            <span className="mr-1.5 inline-block size-2.5 rounded-sm bg-[#DC2626] align-middle" aria-hidden /> Tài xế không thấy
+            <span className="mr-1.5 inline-block size-2.5 rounded-sm bg-[#DC2626] align-middle" aria-hidden /> {tx("Tài xế không thấy")}
           </li>
           <li className="rounded-full bg-white/90 px-2.5 py-1">
-            <span className="mr-1.5 inline-block size-2.5 rounded-sm bg-[#2563EB]/70 align-middle" aria-hidden /> Chỉ thấy qua gương
+            <span className="mr-1.5 inline-block size-2.5 rounded-sm bg-[#2563EB]/70 align-middle" aria-hidden /> {tx("Chỉ thấy qua gương")}
           </li>
           {setup === "d" && (
             <li className="rounded-full bg-white/90 px-2.5 py-1">
-              <span className="mr-1.5 inline-block size-2.5 rounded-sm bg-[#7C3AED]/70 align-middle" aria-hidden /> Chỉ thấy qua camera
+              <span className="mr-1.5 inline-block size-2.5 rounded-sm bg-[#7C3AED]/70 align-middle" aria-hidden /> {tx("Chỉ thấy qua camera")}
             </li>
           )}
         </ul>
       </div>
 
       <div className="flex flex-col gap-4">
-        <Choice label="Người ở quanh xe" value={person} options={PERSON_IDS.map((p) => ({ id: p, label: PERSONS[p].name }))} onChange={setPerson} />
+        <Choice label={tx("Người ở quanh xe")} value={person} options={PERSON_IDS.map((p) => ({ id: p, label: tx(PERSONS[p].name) }))} onChange={setPerson} />
         <Choice
-          label="Xe có những gương nào"
+          label={tx("Xe có những gương nào")}
           value={setup}
-          options={SETUP_IDS.map((s) => ({ id: s, label: s === "a" ? `${MIRROR_SETUPS[s].label} (bắt buộc)` : MIRROR_SETUPS[s].label }))}
+          options={SETUP_IDS.map((s) => ({ id: s, label: s === "a" ? tx("{g} (bắt buộc)", { g: tx(MIRROR_SETUPS[s].label) }) : tx(MIRROR_SETUPS[s].label) }))}
           onChange={setSetup}
         />
-        <Choice label="Góc xem" value={view} options={VIEWS} onChange={setView} />
+        <Choice label={tx("Góc xem")} value={view} options={VIEWS.map((v) => ({ ...v, label: tx(v.label) }))} onChange={setView} />
         {view === "ban-ve" && (
           <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold">
             <input
@@ -274,25 +282,25 @@ export default function BlindSpotLab({ id }: { id: VisionVehicleId }) {
               checked={mirrorLayer}
               onChange={(e) => setMirrorLayer(e.target.checked)}
             />
-            Hiện vùng chỉ thấy qua gương
+            {tx("Hiện vùng chỉ thấy qua gương")}
           </label>
         )}
 
         {areas && (
           <table className="w-full text-sm">
-            <caption className="mb-1 text-left font-bold">Diện tích tài xế không thấy</caption>
+            <caption className="mb-1 text-left font-bold">{tx("Diện tích tài xế không thấy")}</caption>
             <tbody>
               {(Object.keys(ZONE_NAME) as ZoneId[]).map((z) => (
                 <tr key={z} className="border-b border-line">
                   <th scope="row" className="py-1.5 text-left font-normal">
-                    {ZONE_NAME[z]}
+                    {tx(ZONE_NAME[z])}
                   </th>
                   <td className="py-1.5 text-right font-bold tabular-nums">{fmt(areas[z])} m²</td>
                 </tr>
               ))}
               <tr>
                 <th scope="row" className="py-1.5 text-left">
-                  Tổng
+                  {tx("Tổng")}
                 </th>
                 <td className="py-1.5 text-right font-extrabold tabular-nums">{fmt(total)} m²</td>
               </tr>
@@ -301,16 +309,16 @@ export default function BlindSpotLab({ id }: { id: VisionVehicleId }) {
         )}
         {areas && setup !== "a" && base > 0 && (
           <p className="text-sm">
-            So với chỉ có gương chính: vùng mù còn <strong>{Math.round((total / base) * 100)}%</strong>. Thêm gương giúp tài xế thấy nhiều hơn – nhưng hình
-            trong gương cầu lồi rất nhỏ, tài xế liếc nhanh vẫn dễ bỏ sót.
+            {tx("So với chỉ có gương chính: vùng mù còn")} <strong>{Math.round((total / base) * 100)}%</strong>.{" "}
+            {tx("Thêm gương giúp tài xế thấy nhiều hơn – nhưng hình trong gương cầu lồi rất nhỏ, tài xế liếc nhanh vẫn dễ bỏ sót.")}
           </p>
         )}
         <p className="rounded-lg bg-cream p-3 text-xs leading-relaxed text-muted">
-          Vùng mù tính theo mô hình hình học (vị trí mắt tài xế, cabin, gương), mang tính minh họa; thực tế khác nhau theo từng mẫu xe. Bản đồ tính bằng cách dò
-          từng tia nhìn từ mắt tài xế qua kính, qua từng gương, có tính phần thân xe che khuất. Theo QCVN 09:2024/BGTVT (Phụ lục C), xe ô tô bắt buộc có ít nhất
-          2 gương chính, mỗi bên một gương – gương góc rộng, gương sát thân, gương trước đầu xe là tuỳ chọn. Hướng chỉnh và độ cong gương lấy theo phạm vi quan
-          sát bắt buộc của QCVN 33:2024/BGTVT. Kích thước xe, vị trí ghế lái và chỗ lắp gương vẫn là <strong>số giả định</strong> (chưa đối chiếu catalogue xe)
-          – hình dạng vùng mù đúng về nguyên lý, con số cụ thể có thể khác trên xe thật.
+          <Rich
+            text={tx(
+              "Vùng mù tính theo mô hình hình học (vị trí mắt tài xế, cabin, gương), mang tính minh họa; thực tế khác nhau theo từng mẫu xe. Bản đồ tính bằng cách dò từng tia nhìn từ mắt tài xế qua kính, qua từng gương, có tính phần thân xe che khuất. Theo QCVN 09:2024/BGTVT (Phụ lục C), xe ô tô bắt buộc có ít nhất 2 gương chính, mỗi bên một gương – gương góc rộng, gương sát thân, gương trước đầu xe là tuỳ chọn. Hướng chỉnh và độ cong gương lấy theo phạm vi quan sát bắt buộc của QCVN 33:2024/BGTVT. Kích thước xe, vị trí ghế lái và chỗ lắp gương vẫn là <b>số giả định</b> (chưa đối chiếu catalogue xe) – hình dạng vùng mù đúng về nguyên lý, con số cụ thể có thể khác trên xe thật.",
+            )}
+          />
         </p>
       </div>
       {debug && <DebugLayer id={id} person={person} />}

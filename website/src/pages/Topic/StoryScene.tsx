@@ -36,6 +36,7 @@ import {
 } from "./storySteps";
 import { useHeavy } from "@/game/logic/heavy";
 import { containerTurnSim, rigidTurnSim } from "./storyTurn";
+import { useTx } from "@/i18n/tx";
 
 interface Props {
   vehicle: BigVehicleId;
@@ -210,6 +211,7 @@ function movedForward(p: Pose, d: number): Pose {
 }
 
 function RigidStory({ id, s, reducedMotion }: { id: RigidVehicleId; s: StoryStep; reducedMotion: boolean }) {
+  const tx = useTx("diemMu");
   const v = BIG_VEHICLES[id];
   const turn = useRigidTurn(id);
   const pose = useRef<Pose>(STORY_FRONT);
@@ -283,16 +285,16 @@ function RigidStory({ id, s, reducedMotion }: { id: RigidVehicleId; s: StoryStep
         </>
       )}
       {s.scene === "reverse-gate" && (
-        <TagSprite text="Đèn lùi · tít tít" tone="danger" position={[GATE_FRONT.x - 1.6, 3.2, -(GATE_FRONT.y + v.length + 1)]} px={24} />
+        <TagSprite text={tx("Đèn lùi · tít tít")} tone="danger" position={[GATE_FRONT.x - 1.6, 3.2, -(GATE_FRONT.y + v.length + 1)]} px={24} />
       )}
       {s.scene === "bus-stop" && <BusStopScene />}
       {s.scene === "move-off" && (
         <>
           <group ref={redTag}>
-            <TagSprite text="Đèn đỏ: đang chờ" tone="info" position={[STORY_FRONT.x, 4.7, -STORY_FRONT.y + 1.2]} px={24} />
+            <TagSprite text={tx("Đèn đỏ: đang chờ")} tone="info" position={[STORY_FRONT.x, 4.7, -STORY_FRONT.y + 1.2]} px={24} />
           </group>
           <group ref={greenTag} visible={false}>
-            <TagSprite text="Đèn xanh: xe lăn bánh" tone="info" position={[STORY_FRONT.x, 4.7, -STORY_FRONT.y + 1.2]} px={24} />
+            <TagSprite text={tx("Đèn xanh: xe lăn bánh")} tone="info" position={[STORY_FRONT.x, 4.7, -STORY_FRONT.y + 1.2]} px={24} />
           </group>
         </>
       )}
@@ -302,6 +304,7 @@ function RigidStory({ id, s, reducedMotion }: { id: RigidVehicleId; s: StoryStep
 
 /** Trạm xe buýt + ô tô phía sau bị xe buýt che mất tầm nhìn tới bạn đang băng qua đầu xe. */
 function BusStopScene() {
+  const tx = useTx("diemMu");
   // Mắt người lái ô tô (ngồi bên trái, sau cản trước 1,6 m) → bạn đang băng qua đầu xe buýt
   const eye = toWorld({ u: -0.35, v: -1.6 }, BUS_STOP_CAR);
   const kid = BUS_STOP_KID;
@@ -320,7 +323,7 @@ function BusStopScene() {
         dashSize={0.5}
         gapSize={0.35}
       />
-      <TagSprite text="Xe sau không thấy bạn" tone="danger" position={[BUS_STOP_CAR.x, 2.6, -(BUS_STOP_CAR.y - 2.2)]} px={24} />
+      <TagSprite text={tx("Xe sau không thấy bạn")} tone="danger" position={[BUS_STOP_CAR.x, 2.6, -(BUS_STOP_CAR.y - 2.2)]} px={24} />
     </>
   );
 }

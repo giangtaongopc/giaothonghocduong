@@ -8,6 +8,8 @@ import { ZONE_IDS, ZONE_INFO, type ZoneId } from "../logic/blindZone";
 // Thẻ "xe container" của trang Điểm mù: luôn kích thước container (không theo xe của màn chơi)
 import { CONTAINER as TRUCK, CONTAINER_TRAILER_RECT as TRAILER_RECT } from "../logic/heavy";
 import { VEHICLE_CONTENT } from "@/content/vehicleBlindSpots";
+import { useTx } from "@/i18n/tx";
+import { useLang } from "@/i18n";
 
 interface Props {
   vehicle: BigVehicleId;
@@ -25,6 +27,8 @@ const WHITE = "#F4F5F2";
 const GLASS = "#1F2A44";
 
 const LABEL_TEXT: Record<ZoneId, string> = { FRONT: "Trước", RIGHT: "Phải", LEFT: "Trái", REAR: "Sau" };
+/** Nhãn đủ chữ dùng làm khoá dịch (chữ "Trước" một mình trùng với nút "Trước" = bước trước). */
+const LABEL_FULL: Record<ZoneId, string> = { FRONT: "Phía trước", RIGHT: "Bên phải", LEFT: "Bên trái", REAR: "Phía sau" };
 
 /** Toạ độ SVG: x = u, y = −v (mũi xe ở trên). */
 const pts = (poly: readonly { u: number; v: number }[]) => poly.map((p) => `${p.u.toFixed(2)},${(-p.v).toFixed(2)}`).join(" ");
@@ -61,12 +65,14 @@ function rawLabelPos(v: BigVehicle, z: ZoneId): { x: number; y: number } {
 
 export function VehicleDiagram({ vehicle, highlight = "all", labels = true, scaleBar = false, className = "" }: Props) {
   const v = BIG_VEHICLES[vehicle];
-  const name = VEHICLE_CONTENT[vehicle].name;
+  const tx = useTx("diemMu");
+  const lang = useLang();
+  const name = tx(VEHICLE_CONTENT[vehicle].name);
   const active = (z: ZoneId) => highlight === "all" || highlight === z;
   const title =
     highlight && highlight !== "all"
-      ? `Sơ đồ ${name.toLowerCase()} nhìn từ trên xuống, tô đỏ ${ZONE_INFO[highlight].name.toLowerCase()}`
-      : `Sơ đồ 4 vùng mù của ${name.toLowerCase()} nhìn từ trên xuống`;
+      ? tx("Sơ đồ {xe} nhìn từ trên xuống, tô đỏ {vung}", { xe: name.toLowerCase(), vung: tx(ZONE_INFO[highlight].name).toLowerCase() })
+      : tx("Sơ đồ 4 vùng mù của {xe} nhìn từ trên xuống", { xe: name.toLowerCase() });
 
   return (
     <svg viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`} className={className} role="img" aria-label={title}>
@@ -111,7 +117,7 @@ export function VehicleDiagram({ vehicle, highlight = "all", labels = true, scal
               stroke={INK}
               strokeWidth="0.25"
             >
-              {LABEL_TEXT[z]}
+              {lang === "vi" ? LABEL_TEXT[z] : tx(LABEL_FULL[z])}
             </text>
           );
         })}
@@ -130,7 +136,7 @@ export function VehicleDiagram({ vehicle, highlight = "all", labels = true, scal
           stroke={INK}
           strokeWidth="0.25"
         >
-          Trước: tài xế thấy bạn
+          {tx("Trước: tài xế thấy bạn")}
         </text>
       )}
 
