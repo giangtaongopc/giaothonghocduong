@@ -40,10 +40,10 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
-### 07/12/2026 · MT-015 · Claude · commit (đợt 3) „Da ngon ngu GD2 dot 3…"
+### 07/12/2026 · MT-015 · Claude · commit a50398c „Da ngon ngu GD2 dot 3…"
 - **Thêm:** GĐ2 đợt 3 – chuyên đề **Nhận biết các loại xe** (`/chuyen-de/nhan-biet-xe`) dịch đủ Anh/Trung/Nhật/Hàn: 17 xe (tên, dấu hiệu, việc cần làm), nhóm xe, trò "Ghép biển – ghép xe". Khu vực từ điển mới: `nhanBietXe` (97 câu), `luat36` (khung trích Luật 36 `LawQuote` – dùng chung mọi trang, hiện bản dịch tham khảo + nguyên văn; hiện có các điều trên trang này), `bienBao` (tên + ý nghĩa 11 biển QCVN 41 dùng trên trang, nhãn đọc màn hình của `SignIcon`). `RefQuote.tsx` (QuoteLines dùng chung). Thanh tiến độ `RoadProgress` (dùng ở mọi trò chơi/bài kiểm tra) dịch qua khoá `progress.*`. Tiếng Nhật `common.refShort` đổi "――" → " — ".
 - **Kiểm tra:** `npm run typecheck`, `npm run build` đạt; `src/i18n` + `src/vehicles3d` + `src/components` đạt (`--pool=vmThreads`; `src/learn/store.test.ts` lỗi môi trường vmThreads có sẵn từ trước, không do đợt này). Trình duyệt localhost: 4 thứ tiếng chỉ còn chữ "CÔNG AN" sơn trên xe (tên riêng), không lỗi console. Lưu ý: giữa chừng có 2 lần build cho bản chia gói React lỗi cả web ("reading 'useContext'") khi phiên Codex chạy song song; build lại sạch 3 lần liền thì bình thường – nên chạy QA sau mỗi lần build.
-- **Web:** xem dòng dưới sau khi push. Chờ kiểm.
+- **Web:** đã lên giaothonghocduong.com (kiểm trang chủ, Nhận biết xe, Mũ bảo hiểm ở 4 thứ tiếng: không lỗi console). Chờ kiểm. Tiếp theo: Cấu tạo xe, Kiểm tra xe, Sạc pin, trò chơi.
 
 ### 07/12/2026 · MT-015 · Claude · commit b7f6d81 „Da ngon ngu GD2 dot 2…"
 - **Thêm:** GĐ2 đợt 2 – chuyên đề **Mũ bảo hiểm** (`/chuyen-de/mu-bao-hiem`) dịch đủ Anh/Trung/Nhật/Hàn: trang, mũ 3D bóc tách (loại mũ, bộ phận, định nghĩa), trò "Soi nhãn mũ", "Tự tay đội mũ" (dùng cả trong bài học). Từ điển `dict/<tiếng>/muBaoHiem.ts` (214 câu). Trích TCVN 5756, QCVN 2:2021, thông tư, Luật 36: thứ tiếng khác hiện **bản dịch tham khảo + nguyên văn tiếng Việt chữ nhỏ** (khoá chung `common.refShort`). `src/i18n/dictAreas.ts` gom câu cần dịch theo khu vực cho test. Tiếng Nhật đổi "――" thành " — " ở cả 2 từ điển.
