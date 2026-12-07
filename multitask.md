@@ -40,11 +40,11 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
-### 07/12/2026 · MT-015 · Claude · commit (đợt 4) „Da ngon ngu GD2 dot 4…"
+### 07/12/2026 · MT-015 · Claude · commit a9622bf „Da ngon ngu GD2 dot 4…"
 - **Thêm:** GĐ2 đợt 4 – chuyên đề **Cấu tạo xe** (`/chuyen-de/cau-tao-xe`, cả khung bóc tách trong bài học "Xe đạp điện, xe máy điện") dịch đủ Anh/Trung/Nhật/Hàn: 5 xe, tên + ghi chú 70 bộ phận (cả nhãn 3D), nút Bóc tách/Ghép lại, trích QCVN 68, Sửa đổi 1, NĐ 151, NĐ 168 (bản dịch tham khảo + nguyên văn). Khu vực từ điển mới `cauTaoXe` (208 câu); `luat36` thêm 7 đoạn luật của bộ phận xe (29 câu). `PartBasisQuote` (dùng cả ở trò Kiểm tra xe) dịch nhãn + trích dẫn.
 - **Phát hiện khi kiểm tra:** build trên máy Windows từ thư mục `d:\` (chữ thường) làm Rolldown gộp React HAI lần vào gói → cả web báo "Có lỗi khi mở trang" (useContext null). Build từ `D:\` (chữ hoa) thì đúng. Vercel chạy Linux nên web thật không bị (đã kiểm). Đã ghi vào CODEBASE_MAP; không đổi cấu hình build.
 - **Kiểm tra:** `npm run build` (từ D:) đạt; `src/i18n` + `src/content` 89 test đạt (`--pool=vmThreads`). Trình duyệt localhost: trang chủ + Cấu tạo xe ở 4 thứ tiếng không lỗi console, chỉ còn tên riêng (NĐ-CP, Bảo).
-- **Web:** xem dòng dưới sau khi push. Chờ kiểm.
+- **Web:** đã lên giaothonghocduong.com (kiểm trang chủ + Cấu tạo xe 4 thứ tiếng, không lỗi console). Chờ kiểm. Tiếp theo: Kiểm tra xe, Sạc pin, trò chơi.
 
 ### 07/12/2026 · MT-015 · Claude · commit a50398c „Da ngon ngu GD2 dot 3…"
 - **Thêm:** GĐ2 đợt 3 – chuyên đề **Nhận biết các loại xe** (`/chuyen-de/nhan-biet-xe`) dịch đủ Anh/Trung/Nhật/Hàn: 17 xe (tên, dấu hiệu, việc cần làm), nhóm xe, trò "Ghép biển – ghép xe". Khu vực từ điển mới: `nhanBietXe` (97 câu), `luat36` (khung trích Luật 36 `LawQuote` – dùng chung mọi trang, hiện bản dịch tham khảo + nguyên văn; hiện có các điều trên trang này), `bienBao` (tên + ý nghĩa 11 biển QCVN 41 dùng trên trang, nhãn đọc màn hình của `SignIcon`). `RefQuote.tsx` (QuoteLines dùng chung). Thanh tiến độ `RoadProgress` (dùng ở mọi trò chơi/bài kiểm tra) dịch qua khoá `progress.*`. Tiếng Nhật `common.refShort` đổi "――" → " — ".
