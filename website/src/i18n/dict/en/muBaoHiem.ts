@@ -1,0 +1,266 @@
+// Từ điển Mũ bảo hiểm (en) – MT-015 GĐ2. Khoá = nguyên câu tiếng Việt; sửa câu tiếng Việt thì sửa khoá ở đây.
+// Trích luật / quy chuẩn: bản dịch tham khảo, bản tiếng Việt là bản chính thức.
+const dict: Record<string, string> = {
+  "QCVN 2:2021/BKHCN – Quy chuẩn kỹ thuật quốc gia về mũ bảo hiểm cho người đi mô tô, xe máy":
+    "QCVN 2:2021/BKHCN – National technical regulation on helmets for motorcycle and moped riders",
+  "QCVN 2:2021/BKHCN": "QCVN 2:2021/BKHCN",
+  "TCVN 5756:2017 – Mũ bảo hiểm cho người đi mô tô và xe máy": "TCVN 5756:2017 – Helmets for motorcycle and moped riders",
+  "TCVN 5756:2017": "TCVN 5756:2017",
+  "Thông tư 04/2021/TT-BKHCN ban hành QCVN 2:2021/BKHCN": "Circular 04/2021/TT-BKHCN issuing QCVN 2:2021/BKHCN",
+  "Thông tư 28/2012/TT-BKHCN – Phụ lục I: hình dạng, kích thước của dấu hợp quy": "Circular 28/2012/TT-BKHCN – Annex I: shape and size of the conformity mark",
+  "Thông tư 28/2012/TT-BKHCN": "Circular 28/2012/TT-BKHCN",
+  "mục 1.1": "section 1.1",
+  "Quy chuẩn kỹ thuật này quy định mức giới hạn của quy định kỹ thuật đối với mũ bảo hiểm dùng cho người đi:":
+    "This technical regulation sets the limits of the technical requirements for helmets used by people riding:",
+  "- Xe mô tô;": "- motorcycles;",
+  "- Xe gắn máy;": "- mopeds;",
+  "- Xe đạp máy;": "- motor-assisted bicycles;",
+  "- Xe máy điện;": "- electric motorbikes;",
+  "- Xe đạp điện và các loại xe tương tự.": "- electric bicycles and similar vehicles.",
+  "mục 2.1.3": "section 2.1.3",
+  "Kích thước lưỡi trai (nếu có) tính từ điểm kết nối với vỏ mũ đến điểm xa nhất của lưỡi trai (trên mặt phẳng đối xứng của mũ) không được lớn hơn:":
+    "The size of the peak (if any), measured from where it joins the shell to its furthest point (on the helmet's plane of symmetry), must not exceed:",
+  "- 70 mm đối với lưỡi trai rời tháo lắp được;": "- 70 mm for a removable peak;",
+  "- 50 mm đối với lưỡi trai liền khối với vỏ mũ.": "- 50 mm for a peak moulded in one piece with the shell.",
+  "mục 2.3.1": "section 2.3.1",
+  "Nhãn gắn trên mũ phải rõ ràng và không bị bong, rách, mờ trong quá trình vận chuyển và sử dụng. Nội dung bắt buộc của nhãn bao gồm:":
+    "The label on the helmet must be clear and must not peel off, tear or fade during transport and use. The label must include:",
+  "a) Tên hàng hóa: “Mũ bảo hiểm dùng cho người đi mô tô, xe máy”;": "a) Product name: “Helmet for motorcycle and moped riders”;",
+  "b) Tên và địa chỉ của tổ chức, cá nhân chịu trách nhiệm về hàng hóa;": "b) Name and address of the organisation or person responsible for the product;",
+  "c) Xuất xứ hàng hóa;": "c) Country of origin;",
+  "d) Cỡ mũ: Chu vi vòng đầu;": "d) Helmet size: head circumference;",
+  "đ) Tháng, năm sản xuất;": "đ) Month and year of manufacture;",
+  "e) Kiểu mũ;": "e) Helmet model;",
+  "g) Định lượng: Khối lượng mũ và dung sai khối lượng;": "g) Quantity: helmet weight and weight tolerance;",
+  "h) Hướng dẫn sử dụng (nội dung hướng dẫn cụ thể về cách sử dụng mũ được ghi trực tiếp trên mũ hoặc in trên chất liệu không thấm nước gắn trên mũ hoặc trong bản hướng dẫn sử dụng kèm theo);":
+    "h) Instructions for use (specific instructions on how to use the helmet, written directly on the helmet, printed on waterproof material attached to it, or in an accompanying instruction leaflet);",
+  "i) Thông tin cảnh báo (nếu có).": "i) Warnings (if any).",
+  "mục 2.3.2": "section 2.3.2",
+  "Dấu hợp quy CR phải được thể hiện một cách rõ ràng, dễ nhận biết, được in trực tiếp trên mũ hoặc in trên chất liệu không thấm nước gắn trên mũ và phải rõ ràng, không bị bong, rách, mờ trong quá trình vận chuyển và sử dụng.":
+    "The CR conformity mark must be shown clearly and be easy to recognise, printed directly on the helmet or on waterproof material attached to it, and must stay clear without peeling, tearing or fading during transport and use.",
+  "b) Dấu hợp quy CR phải được thể hiện kèm theo tối thiểu các thông tin: tên viết tắt (có thể kèm lôgô) của tổ chức chứng nhận, số của giấy chứng nhận.":
+    "b) The CR conformity mark must be shown together with at least: the abbreviated name (possibly with logo) of the certification body and the certificate number.",
+  "mục 3.1": "section 3.1",
+  "Mũ sản xuất trong nước phải được công bố hợp quy phù hợp với các quy định kỹ thuật liên quan tại Mục 2 của Quy chuẩn kỹ thuật này và gắn dấu hợp quy trước khi đưa ra lưu thông trên thị trường.":
+    "Helmets made in Vietnam must be declared as conforming to the relevant technical requirements in Section 2 of this regulation and bear the conformity mark before being put on the market.",
+  "Bảng 1, chỉ tiêu 2": "Table 1, criterion 2",
+  "- Bề mặt phía ngoài của vỏ mũ và các bộ phận kèm theo phải nhẵn, không có vết nứt hoặc gờ cạnh sắc;":
+    "- The outer surface of the shell and attached parts must be smooth, with no cracks or sharp edges;",
+  "mục 2.1 Mũ bảo hiểm": "section 2.1 Helmet",
+  "Mũ có mục đích chính là hấp thụ năng lượng va đập để bảo vệ vùng đầu của người đội nhằm giảm thiểu chấn thương khi bị va đập.":
+    "A helmet whose main purpose is to absorb impact energy to protect the wearer's head and reduce injury in an impact.",
+  "mục 2.2 Vỏ mũ": "section 2.2 Shell",
+  "Phần vỏ bên ngoài tạo nên hình dạng của mũ.": "The outer casing that gives the helmet its shape.",
+  "mục 2.3 Đệm hấp thụ xung động": "section 2.3 Impact-absorbing liner",
+  "Lớp đệm gắn liền bên trong vỏ mũ có tác dụng hấp thụ năng lượng va đập.": "The padding fixed inside the shell that absorbs impact energy.",
+  "mục 2.4 Lớp lót trong": "section 2.4 Comfort lining",
+  "Lớp vải lót bên trong có tác dụng tạo sự dễ chịu cho người đội mũ.": "The inner fabric lining that makes the helmet comfortable to wear.",
+  "mục 2.5 Quai đeo": "section 2.5 Retention system",
+  "Bộ phận để giữ mũ cố định ở vị trí thích hợp trên đầu người đội mũ. Quai đeo có dây đeo, bộ phận khóa, bộ phận điều chỉnh cho mũ vừa với đầu của người đội và có thể có lót cằm.":
+    "The part that holds the helmet in the right position on the wearer's head. It has straps, a buckle and an adjuster to fit the helmet to the wearer's head, and may have a chin pad.",
+  "mục 2.6 Bảo vệ cằm": "section 2.6 Chin guard",
+  "Phần lắp cố định hay có thể tháo rời của mũ bảo hiểm để che phần dưới mặt của người đội mũ.":
+    "A fixed or removable part of the helmet that covers the lower part of the wearer's face.",
+  "mục 2.7 Lưỡi trai": "section 2.7 Peak",
+  "Phần mở rộng của vỏ mũ ở bên trên mắt.": "An extension of the shell above the eyes.",
+  "mục 2.8 Kính bảo vệ": "section 2.8 Visor",
+  "Tấm nhựa trong suốt không màu hoặc màu nhạt để bảo vệ mắt, toàn bộ hay một phần mặt của người đội mũ.":
+    "A clear, colourless or lightly tinted plastic sheet that protects the wearer's eyes and all or part of the face.",
+  "mục 3.1 Phân loại": "section 3.1 Classification",
+  "Mũ bảo hiểm được phân thành 4 loại như sau (Hình 1):": "Helmets are divided into 4 types (Figure 1):",
+  "- Mũ che nửa đầu: mũ có kết cấu bảo vệ phần đầu phía trên của người đội mũ (Hình 1a).":
+    "- Half helmet: designed to protect the top of the wearer's head (Figure 1a).",
+  "- Mũ che ba phần tư đầu: mũ có kết cấu bảo vệ phần đầu phía trên và một phần đầu phía sau của người đội mũ (Hình 1b).":
+    "- Three-quarter helmet: designed to protect the top and part of the back of the wearer's head (Figure 1b).",
+  "- Mũ che cả đầu và tai: mũ có kết cấu bảo vệ phần phía trên của đầu và vùng tai của người đội mũ (Hình 1c);":
+    "- Head-and-ear helmet: designed to protect the top of the head and the ear area of the wearer (Figure 1c);",
+  "- Mũ che cả đầu, tai và hàm: mũ có kết cấu bảo vệ phần phía trên của đầu, vùng tai và cằm của người đội mũ (Hình 1d).":
+    "- Full-face helmet: designed to protect the top of the head, the ears and the chin of the wearer (Figure 1d).",
+  "mục 3.2.1": "section 3.2.1",
+  "Các bộ phận chính của mũ, bao gồm:": "The main parts of a helmet are:",
+  "- Vỏ mũ là phần vỏ cứng bên ngoài, có tác dụng ngăn chặn các va đập trực tiếp vào đầu người đội;":
+    "- The shell: the hard outer casing that stops direct impacts on the wearer's head;",
+  "- Đệm hấp thụ xung động bên trong thân mũ (đệm bảo vệ) có tác dụng giảm chấn động tới đầu người đội mũ;":
+    "- The impact-absorbing liner inside the helmet body (protective padding), which reduces the shock reaching the wearer's head;",
+  "- Quai đeo để cố định mũ;": "- The retention system to hold the helmet in place;",
+  "- Lớp vải lót bên trong để đảm bảo dễ chịu cho người sử dụng.": "- The inner fabric lining for the user's comfort.",
+  "mục 3.2.2": "section 3.2.2",
+  "Các phụ kiện không bắt buộc như kính bảo vệ, lưỡi trai, lót cằm, v.v..": "Optional accessories such as a visor, a peak, a chin pad, etc.",
+  "mục 4.1": "section 4.1",
+  "Mũ được chế tạo theo 09 cỡ. Các cỡ này phù hợp với 09 cỡ mô hình dạng đầu người (hoặc gọi là đầu giả) dùng để thử nghiệm (gọi là dạng đầu).":
+    "Helmets are made in 9 sizes. These sizes match the 9 sizes of human headform models (also called dummy heads) used for testing (called headforms).",
+  "mục 5.12": "section 5.12",
+  "Mũ có thể có các lỗ thông gió cho đầu người đội mũ. Phần che tai của mũ có thể có các lỗ để nghe.":
+    "A helmet may have ventilation holes for the wearer's head. The ear covers may have holes for hearing.",
+  "Điều 2 khoản 1": "Article 2, clause 1",
+  "Kể từ ngày 01 tháng 01 năm 2024, mũ bảo hiểm cho người đi mô tô, xe máy nhập khẩu và sản xuất trong nước đáp ứng các quy định tại QCVN 2:2021/BKHCN trước khi lưu thông trên thị trường.":
+    "From 1 January 2024, imported and domestically produced helmets for motorcycle and moped riders must meet the requirements of QCVN 2:2021/BKHCN before being put on the market.",
+  "Phụ lục I, Hình 2 – chú thích": "Annex I, Figure 2 – key",
+  "H = 1,5 a": "H = 1.5 a",
+  "h = 0,5 H": "h = 0.5 H",
+  "C = 7,5 H": "C = 7.5 H",
+  "Dấu hợp quy CR phải được thể hiện một cách rõ ràng, dễ nhận biết, được in trực tiếp trên mũ hoặc in trên chất liệu không thấm nước gắn trên mũ và phải rõ ràng, không bị bong, rách, mờ trong quá trình vận chuyển và sử dụng. b) Dấu hợp quy CR phải được thể hiện kèm theo tối thiểu các thông tin: tên viết tắt (có thể kèm lôgô) của tổ chức chứng nhận, số của giấy chứng nhận.":
+    "The CR conformity mark must be shown clearly and be easy to recognise, printed directly on the helmet or on waterproof material attached to it, and must stay clear without peeling, tearing or fading during transport and use. b) The CR conformity mark must be shown together with at least: the abbreviated name (possibly with logo) of the certification body and the certificate number.",
+  "Mũ che nửa đầu: mũ có kết cấu bảo vệ phần đầu phía trên của người đội mũ (Hình 1a).":
+    "Half helmet: designed to protect the top of the wearer's head (Figure 1a).",
+  "Mũ che ba phần tư đầu: mũ có kết cấu bảo vệ phần đầu phía trên và một phần đầu phía sau của người đội mũ (Hình 1b).":
+    "Three-quarter helmet: designed to protect the top and part of the back of the wearer's head (Figure 1b).",
+  "Mũ che cả đầu và tai: mũ có kết cấu bảo vệ phần phía trên của đầu và vùng tai của người đội mũ (Hình 1c);":
+    "Head-and-ear helmet: designed to protect the top of the head and the ear area of the wearer (Figure 1c);",
+  "Mũ che cả đầu, tai và hàm: mũ có kết cấu bảo vệ phần phía trên của đầu, vùng tai và cằm của người đội mũ (Hình 1d).":
+    "Full-face helmet: designed to protect the top of the head, the ears and the chin of the wearer (Figure 1d).",
+  "Mũ che nửa đầu": "Half helmet",
+  "Mũ che ba phần tư đầu": "Three-quarter helmet",
+  "Mũ che cả đầu và tai": "Head-and-ear helmet",
+  "Mũ che cả đầu, tai và hàm": "Full-face helmet",
+  "Vỏ mũ": "Shell",
+  "Đệm hấp thụ xung động": "Impact-absorbing liner",
+  "Lớp lót trong": "Comfort lining",
+  "Dây quai": "Strap",
+  "Khóa quai (chốt gài 2 nửa)": "Buckle (two-part clip)",
+  "Khe thông gió": "Air vents",
+  "Tem hợp quy CR": "CR conformity sticker",
+  "Lưỡi trai": "Peak",
+  "Kính bảo vệ": "Visor",
+  "Bảo vệ cằm": "Chin guard",
+  "Vỏ màu đỏ": "Red shell",
+  "Vỏ màu trắng": "White shell",
+  "Vỏ màu xám": "Grey shell",
+  "Vỏ màu xanh": "Blue shell",
+  "Vỏ màu đen": "Black shell",
+  "Đội ngay ngắn": "Wear it level",
+  "Mũ sụp xuống quá thấp, che tầm nhìn. Đẩy lên để vành trước cách lông mày khoảng 2 ngón tay.":
+    "The helmet is pulled down too low and blocks your view. Push it up so the front edge is about 2 fingers above your eyebrows.",
+  "Quai chữ V": "V-shaped straps",
+  "Chỉnh khoá trượt để hai dây quai gặp nhau ngay dưới dái tai, tạo hình chữ V.":
+    "Adjust the slider so the two straps meet just below your earlobe, forming a V.",
+  "Cài quai vừa chặt": "Fasten the strap snugly",
+  "Quai quá chặt, khó chịu. Nới ra cho vừa luồn 1–2 ngón tay.": "The strap is too tight and uncomfortable. Loosen it so 1–2 fingers fit underneath.",
+  "Hai dây quai tạo hình chữ V ngay dưới dái tai.": "The two straps form a V just below the earlobe.",
+  "Quai cằm vừa luồn 1–2 ngón tay: đủ chắc mà vẫn thoải mái.": "1–2 fingers fit under the chin strap: secure but still comfortable.",
+  "Vành mũ trước cách lông mày khoảng 2 ngón tay – mũ che được trán.":
+    "The front edge is about 2 fingers above the eyebrows – the helmet covers your forehead.",
+  "Mũ đẩy ra sau, trán bị hở. Kéo xuống để vành trước cách lông mày khoảng 2 ngón tay.":
+    "The helmet is pushed back and your forehead is exposed. Pull it down so the front edge is about 2 fingers above your eyebrows.",
+  "Quai lỏng – mũ dễ văng khi va chạm. Thắt lại cho vừa luồn 1–2 ngón tay.":
+    "The strap is loose – the helmet can fly off in a crash. Tighten it so only 1–2 fingers fit underneath.",
+  "Sụp che mắt": "Over the eyes",
+  "1 ngón tay": "1 finger",
+  "2 ngón tay": "2 fingers",
+  "3 ngón tay": "3 fingers",
+  "Ra sau gáy": "Pushed back",
+  "Trùm lên tai": "Over the ears",
+  "Ngay dưới dái tai": "Just below the earlobe",
+  "Sát xuống cằm": "Down at the chin",
+  "Không luồn được": "No fingers fit",
+  "Cả bàn tay": "A whole hand",
+  "Mũ bảo hiểm dùng cho người đi mô tô, xe máy": "Helmet for motorcycle and moped riders",
+  "Công ty Mũ An Toàn Minh Hoạ – số 1 đường Hoa Sữa": "Sample Safe Helmet Co. – 1 Hoa Sữa Street",
+  "Xuất xứ: Việt Nam": "Made in: Vietnam",
+  "Chu vi vòng đầu: 540 mm": "Head circumference: 540 mm",
+  "Sản xuất: 08/2026": "Manufactured: 08/2026",
+  "Kiểu mũ: MH-34": "Model: MH-34",
+  "Khối lượng: 0,85 kg ± 0,05 kg": "Weight: 0.85 kg ± 0.05 kg",
+  "Hướng dẫn sử dụng: xem mặt trong mũ": "Instructions: see inside the helmet",
+  "Mũ số 1": "Helmet 1",
+  "Mũ số 2": "Helmet 2",
+  "Mũ số 3": "Helmet 3",
+  "Mũ số 4": "Helmet 4",
+  "Mũ thời trang – đi phố, dã ngoại": "Fashion hat – for town and outings",
+  "Người lái xe, người được chở trên xe mô tô hai bánh, xe mô tô ba bánh, xe gắn máy phải đội mũ bảo hiểm theo đúng quy chuẩn kỹ thuật quốc gia và cài quai đúng quy cách.":
+    "Drivers and passengers of two-wheeled motorcycles, three-wheeled motorcycles and mopeds must wear helmets that meet the national technical regulation, with the strap fastened properly.",
+  "Người điều khiển, người được chở trên xe đạp máy phải đội mũ bảo hiểm theo đúng quy chuẩn kỹ thuật quốc gia và cài quai đúng quy cách.":
+    "Riders and passengers of motor-assisted bicycles must wear helmets that meet the national technical regulation, with the strap fastened properly.",
+  "Xe thô sơ bao gồm:": "Non-motorised vehicles include:",
+  "b) Xe đạp máy, gồm cả xe đạp điện, là xe đạp có trợ lực từ động cơ, nguồn động lực từ động cơ bị ngắt khi người lái xe dừng đạp hoặc khi xe đạt tới tốc độ 25 km/h;":
+    "b) Motor-assisted bicycles, including electric bicycles: bicycles with power assistance from a motor, where the motor cuts out when the rider stops pedalling or when the bicycle reaches 25 km/h;",
+  "Người được chở trên xe mô tô hai bánh, xe mô tô ba bánh, xe gắn máy khi tham gia giao thông đường bộ không được thực hiện các hành vi sau đây:":
+    "Passengers on two-wheeled motorcycles, three-wheeled motorcycles and mopeds on the road must not:",
+  "a) Mang, vác vật cồng kềnh;": "a) carry bulky objects;",
+  "b) Sử dụng ô;": "b) use an umbrella;",
+  "c) Bám, kéo hoặc đẩy các phương tiện khác;": "c) hold on to, tow or push other vehicles;",
+  "d) Đứng trên yên, giá đèo hàng hoặc ngồi trên tay lái;": "d) stand on the seat or luggage rack, or sit on the handlebars;",
+  "đ) Hành vi khác gây mất trật tự, an toàn giao thông đường bộ.": "đ) any other behaviour that disturbs road traffic order and safety.",
+  "Người lái xe mô tô hai bánh, xe gắn máy chỉ được chở một người, trừ những trường hợp sau thì được chở tối đa hai người:":
+    "A rider of a two-wheeled motorcycle or moped may carry only one passenger, except in the following cases, when up to two may be carried:",
+  "c) Trẻ em dưới 12 tuổi;": "c) children under 12;",
+  "Điều {n}": "Article {n}",
+  "điều {n}": "article {n}",
+  "khoản {n}": "clause {n}",
+  "điểm {x}": "point {x}",
+  "Luật Trật tự, an toàn giao thông đường bộ 36/2024/QH15 – {ref}": "Law on Road Traffic Order and Safety 36/2024/QH15 – {ref}",
+  "Máy chưa hiển thị được 3D. Các bộ phận chính của mũ: {ds}.": "This device can't show 3D yet. The main parts of a helmet: {ds}.",
+  "Loại mũ": "Helmet type",
+  "Mũ bảo hiểm 3D – {loai}": "3D helmet – {loai}",
+  "Ghép lại": "Put back together",
+  "Bóc tách các lớp": "Take apart the layers",
+  "Ghép nửa còn lại": "Add the other half back",
+  "Cắt đôi xem bên trong": "Cut in half to see inside",
+  "Gài khóa quai": "Fasten the buckle",
+  "Mở khóa quai": "Unfasten the buckle",
+  "Màu vỏ mũ": "Shell colour",
+  "Kéo để xoay · cuộn / chụm hai ngón để phóng to · bấm vào bộ phận (trên mũ hoặc ở danh sách dưới) để làm nổi bật và xem định nghĩa; bấm ra chỗ trống để bỏ chọn":
+    "Drag to rotate · scroll / pinch to zoom · tap a part (on the helmet or in the list below) to highlight it and see its definition; tap an empty area to deselect",
+  "Chọn bộ phận để làm nổi bật": "Choose a part to highlight",
+  "Phụ kiện không bắt buộc (TCVN 5756:2017 mục 3.2.2).": "Optional accessory (TCVN 5756:2017 section 3.2.2).",
+  "Bấm “Bóc tách các lớp”, rồi bấm vào một bộ phận để xem định nghĩa theo tiêu chuẩn.":
+    "Press “Take apart the layers”, then tap a part to see its definition in the standard.",
+  "Chuyên đề": "Topic",
+  "Mũ bảo hiểm": "Helmets",
+  "Ai phải đội, mũ gồm những bộ phận gì, làm sao biết mũ đạt chuẩn – theo Luật Trật tự, an toàn giao thông đường bộ 2024, QCVN 2:2021/BKHCN và TCVN 5756:2017.":
+    "Who must wear one, what parts a helmet has, and how to tell if it meets the standard – based on the 2024 Law on Road Traffic Order and Safety, QCVN 2:2021/BKHCN and TCVN 5756:2017.",
+  "Ai phải đội mũ bảo hiểm?": "Who must wear a helmet?",
+  "Đi xe mô tô, xe gắn máy": "On a motorcycle or moped",
+  "Cả người lái và người ngồi sau: đội mũ đúng quy chuẩn và cài quai đúng quy cách.":
+    "Both the rider and the passenger: wear a helmet that meets the regulation, with the strap fastened properly.",
+  "Đi xe đạp máy – gồm cả xe đạp điện": "On a motor-assisted bicycle – including e-bikes",
+  "Người điều khiển và người được chở đều phải đội mũ, cài quai.": "Both the rider and the passenger must wear a helmet with the strap fastened.",
+  "Mũ nào?": "Which helmet?",
+  "Mũ bảo hiểm theo QCVN 2:2021/BKHCN dùng cho người đi mô tô, xe gắn máy, xe đạp máy, xe máy điện, xe đạp điện.":
+    "Helmets meeting QCVN 2:2021/BKHCN, for people riding motorcycles, mopeds, motor-assisted bicycles, electric motorbikes and e-bikes.",
+  "Mũ có mấy loại, gồm những bộ phận gì?": "How many types of helmet are there, and what parts do they have?",
+  "Mũ thật hay “mũ thời trang”? Soi nhãn và dấu CR": "Real helmet or “fashion hat”? Check the label and the CR mark",
+  "Mũ bảo hiểm sản xuất trong nước phải công bố hợp quy và <b>gắn dấu hợp quy CR</b> trước khi bán. Dấu CR in trên mũ hoặc trên nhãn không thấm nước, kèm tên tổ chức chứng nhận và số giấy chứng nhận.":
+    "Helmets made in Vietnam must be declared conforming and <b>carry the CR conformity mark</b> before they are sold. The CR mark is printed on the helmet or on a waterproof label, together with the certification body's name and the certificate number.",
+  "Chọn cỡ mũ vừa đầu": "Choose a helmet that fits your head",
+  "Đo vòng quanh đầu (ngang trán, trên tai). Mũ có 9 cỡ theo chu vi vòng đầu; nhãn mũ phải ghi cỡ mũ.":
+    "Measure around your head (across the forehead, above the ears). Helmets come in 9 sizes by head circumference; the label must show the size.",
+  "Cỡ {n}": "Size {n}",
+  "Nguồn: TCVN 5756:2017, Bảng 1 – chu vi vòng đầu của 9 cỡ dạng đầu.": "Source: TCVN 5756:2017, Table 1 – head circumference of the 9 headform sizes.",
+  "Ngồi sau xe máy": "Riding as a passenger",
+  "Người ngồi sau cũng phải đội mũ, cài quai. Không mang vác vật cồng kềnh, không dùng ô, không bám kéo xe khác, không đứng trên yên.":
+    "Passengers must also wear a helmet with the strap fastened. No bulky objects, no umbrellas, no holding on to or towing other vehicles, no standing on the seat.",
+  "Nguồn và giới hạn": "Sources and limitations",
+  "Trích nguyên văn: {qcvn}; {tcvn}; {tt04}; {tt28}; Luật 36/2024/QH15. TCVN 5756:2017 và hai thông tư là bản scan – chữ được chép từ ảnh trang, đang chờ thầy cô đối chiếu. Mũ 3D và nhãn mũ là minh hoạ (tên công ty, số chứng nhận không có thật).":
+    "Quoted from: {qcvn}; {tcvn}; {tt04}; {tt28}; Law 36/2024/QH15 (translations are for reference; the Vietnamese original is authoritative). TCVN 5756:2017 and the two circulars are scanned copies – the text was copied from page images and is waiting for teachers to check. The 3D helmet and labels are illustrations (the company name and certificate number are not real).",
+  "Em soi đúng {dung}/{tong} chiếc mũ.": "You checked {dung}/{tong} helmets correctly.",
+  "Soi lại": "Check again",
+  "nhãn dán mặt trong mũ": "label inside the helmet",
+  "minh hoạ": "illustration",
+  "Số 0000/CN": "No. 0000/CN",
+  "Nhãn mũ này có đủ nội dung bắt buộc và dấu hợp quy CR theo QCVN 2:2021/BKHCN không?":
+    "Does this label have all the required information and the CR conformity mark under QCVN 2:2021/BKHCN?",
+  Đủ: "Complete",
+  "Còn thiếu": "Something's missing",
+  "Nhãn đủ nội dung bắt buộc và có dấu CR.": "The label has all the required information and the CR mark.",
+  "Nhãn còn thiếu:": "The label is missing:",
+  "Dấu hợp quy CR (QCVN 2:2021 mục 2.3.2)": "The CR conformity mark (QCVN 2:2021 section 2.3.2)",
+  " – nhãn ghi “{ghi}”, không phải tên hàng quy định": " – the label says “{ghi}”, not the required product name",
+  "Mũ tiếp": "Next helmet",
+  "Xem kết quả": "See results",
+  "Hình nghiêng bạn học sinh đội mũ bảo hiểm theo các mức em đã chọn": "Side view of a student wearing a helmet the way you chose",
+  "{n} ngón": "{n} fingers",
+  "Mũ nằm yên!": "Helmet stays put!",
+  "Mũ bị xô lệch!": "Helmet knocked out of place!",
+  "Mũ đội chưa đúng nên bị xô lệch / văng ra": "The helmet wasn't worn correctly, so it got knocked out of place / flew off",
+  "1. Vành mũ trước cách lông mày": "1. Front edge above the eyebrows",
+  "2. Hai dây quai gặp nhau ở đâu?": "2. Where do the two straps meet?",
+  "3. Quai cằm luồn vừa": "3. Fingers under the chin strap",
+  "Thử va chạm": "Test a crash",
+  "Đội đúng cả 3 bước – mũ nằm yên trên đầu!": "All 3 steps right – the helmet stays on your head!",
+  "Chưa đúng – khi va chạm mũ không giữ được chắc trên đầu.": "Not right yet – in a crash the helmet won't stay firmly on your head.",
+  "Chỉnh thử lại": "Adjust again",
+  "Chỉnh lại": "Adjust",
+  "Dấu hợp quy CR": "CR conformity mark",
+};
+export default dict;

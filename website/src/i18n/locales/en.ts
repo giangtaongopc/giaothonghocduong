@@ -8,6 +8,7 @@ const pack: Pack = {
     "common.loadingGame": "Loading the game…",
     "common.skip": "Skip to main content",
     "common.refTranslation": "This is a reference translation. The Vietnamese version is the official one.",
+    "common.refShort": "reference translation – Vietnamese original:",
     "common.flipTap": "Tap to flip",
     "common.flipBack": "Tap to flip back",
     "src.title": "References",

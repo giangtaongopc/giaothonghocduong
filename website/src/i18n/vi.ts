@@ -11,6 +11,7 @@ const UI = {
   "common.loadingGame": "Đang tải màn chơi…",
   "common.skip": "Bỏ qua đến nội dung chính",
   "common.refTranslation": "Đây là bản dịch tham khảo. Bản tiếng Việt là bản chính thức.",
+  "common.refShort": "bản dịch tham khảo – nguyên văn tiếng Việt:",
   "common.flipTap": "Chạm để lật",
   "common.flipBack": "Chạm để xem lại",
   "src.title": "Nguồn tham khảo",

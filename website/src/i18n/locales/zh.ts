@@ -9,6 +9,7 @@ const pack: Pack = {
     "common.loadingGame": "正在加载游戏…",
     "common.skip": "跳到主要内容",
     "common.refTranslation": "本页为参考译文，以越南语版本为准。",
+    "common.refShort": "参考译文——越南语原文：",
     "common.flipTap": "点击翻面",
     "common.flipBack": "点击翻回",
     "src.title": "参考资料",

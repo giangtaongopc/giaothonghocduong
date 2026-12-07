@@ -9,6 +9,7 @@ const pack: Pack = {
     "common.loadingGame": "게임을 불러오는 중…",
     "common.skip": "본문으로 바로가기",
     "common.refTranslation": "이 페이지는 참고용 번역입니다. 베트남어판이 공식 버전입니다.",
+    "common.refShort": "참고용 번역 – 베트남어 원문:",
     "common.flipTap": "눌러서 뒤집기",
     "common.flipBack": "눌러서 다시 보기",
     "src.title": "참고 자료",

@@ -8,6 +8,7 @@ import { HELMET_STD } from "@/content/helmet";
 import { LABEL_SAMPLE, missingItems, type LabelItem } from "@/content/helmetLabels";
 import { useLearn } from "@/learn/store";
 import { CrMark } from "./CrMark";
+import { useTx } from "@/i18n/tx";
 
 const LINE_OF: Record<LabelItem, string> = Object.fromEntries(HELMET_STD.QCVN2_2_3_1.lines.slice(1).map((l) => [l.slice(0, l.indexOf(")")), l])) as Record<
   LabelItem,
@@ -15,6 +16,7 @@ const LINE_OF: Record<LabelItem, string> = Object.fromEntries(HELMET_STD.QCVN2_2
 >;
 
 export function LabelCheck() {
+  const tx = useTx("muBaoHiem");
   const [i, setI] = useState(0);
   const [pick, setPick] = useState<"du" | "thieu" | null>(null);
   const [right, setRight] = useState(0);
@@ -33,9 +35,7 @@ export function LabelCheck() {
   if (done)
     return (
       <div className="grid gap-3 rounded-2xl border border-line bg-white p-5 text-center">
-        <p className="text-xl font-bold">
-          Em soi đúng {right}/{ROUNDS.length} chiếc mũ.
-        </p>
+        <p className="text-xl font-bold">{tx("Em soi đúng {dung}/{tong} chiếc mũ.", { dung: right, tong: ROUNDS.length })}</p>
         <Button
           variant="secondary"
           className="justify-self-center"
@@ -45,7 +45,7 @@ export function LabelCheck() {
             setRight(0);
           }}
         >
-          <RotateCcw className="size-5" aria-hidden /> Soi lại
+          <RotateCcw className="size-5" aria-hidden /> {tx("Soi lại")}
         </Button>
       </div>
     );
@@ -54,25 +54,25 @@ export function LabelCheck() {
     <div className="grid gap-4 md:grid-cols-[1fr_1.2fr]">
       <div className="relative rounded-2xl border border-line bg-cream p-4">
         <p className="mb-2 text-sm font-bold text-muted">
-          {round.title} – nhãn dán mặt trong mũ <span className="font-normal">(minh hoạ)</span>
+          {tx(round.title)} – {tx("nhãn dán mặt trong mũ")} <span className="font-normal">({tx("minh hoạ")})</span>
         </p>
         <div className="flex gap-3 rounded-xl border-2 border-dashed border-ink/40 bg-white p-3" style={{ borderTopColor: round.color }}>
           <ul className="grid flex-1 gap-1 text-sm">
             {round.items.map((it) => (
-              <li key={it}>{(it === "a" && round.overrideA) || LABEL_SAMPLE[it]}</li>
+              <li key={it}>{tx((it === "a" && round.overrideA) || LABEL_SAMPLE[it])}</li>
             ))}
           </ul>
-          {round.cr && <CrMark size={56} org="TCCN-MH" cert="Số 0000/CN" className="shrink-0 text-ink" />}
+          {round.cr && <CrMark size={56} org="TCCN-MH" cert={tx("Số 0000/CN")} className="shrink-0 text-ink" />}
         </div>
       </div>
       <div className="grid content-start gap-3">
-        <p className="text-lg font-bold">Nhãn mũ này có đủ nội dung bắt buộc và dấu hợp quy CR theo QCVN 2:2021/BKHCN không?</p>
+        <p className="text-lg font-bold">{tx("Nhãn mũ này có đủ nội dung bắt buộc và dấu hợp quy CR theo QCVN 2:2021/BKHCN không?")}</p>
         <div className="grid grid-cols-2 gap-2">
           <Button variant={pick === "du" ? "dark" : "secondary"} onClick={() => choose("du")} disabled={!!pick}>
-            Đủ
+            {tx("Đủ")}
           </Button>
           <Button variant={pick === "thieu" ? "dark" : "secondary"} onClick={() => choose("thieu")} disabled={!!pick}>
-            Còn thiếu
+            {tx("Còn thiếu")}
           </Button>
         </div>
         {pick && (
@@ -82,15 +82,15 @@ export function LabelCheck() {
           >
             <p className="flex items-center gap-2 font-bold">
               {(pick === "du") === ok ? <CheckCircle2 className="size-5 text-safe" aria-hidden /> : <XCircle className="size-5 text-danger" aria-hidden />}
-              {ok ? "Nhãn đủ nội dung bắt buộc và có dấu CR." : "Nhãn còn thiếu:"}
+              {ok ? tx("Nhãn đủ nội dung bắt buộc và có dấu CR.") : tx("Nhãn còn thiếu:")}
             </p>
             {!ok && (
               <ul className="grid list-disc gap-1 pl-5">
-                {!round.cr && <li>Dấu hợp quy CR (QCVN 2:2021 mục 2.3.2)</li>}
+                {!round.cr && <li>{tx("Dấu hợp quy CR (QCVN 2:2021 mục 2.3.2)")}</li>}
                 {miss.map((m) => (
                   <li key={m}>
-                    <i>“{LINE_OF[m]}”</i>
-                    {m === "a" && round.overrideA ? ` – nhãn ghi “${round.overrideA}”, không phải tên hàng quy định` : ""}
+                    <i>“{tx(LINE_OF[m])}”</i>
+                    {m === "a" && round.overrideA ? tx(" – nhãn ghi “{ghi}”, không phải tên hàng quy định", { ghi: tx(round.overrideA) }) : ""}
                   </li>
                 ))}
               </ul>
@@ -101,7 +101,7 @@ export function LabelCheck() {
                 setI(i + 1);
               }}
             >
-              {i + 1 < ROUNDS.length ? "Mũ tiếp" : "Xem kết quả"} <ArrowRight className="size-5" aria-hidden />
+              {i + 1 < ROUNDS.length ? tx("Mũ tiếp") : tx("Xem kết quả")} <ArrowRight className="size-5" aria-hidden />
             </Button>
           </div>
         )}

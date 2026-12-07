@@ -16,7 +16,7 @@ const dict: Record<string, string> = {
   "Cabin xe tải, xe container rất cao. Tài xế không nhìn thấy người và xe nhỏ đứng sát ngay trước mũi xe. Xe dừng cách xa vạch nên tài xế thấy bạn đang dừng ở vạch; bạn chen vào khoảng trống sát mũi xe thì tài xế không thấy, hoặc cùng lắm chỉ thấy đỉnh mũ của bạn.":
     "トラックやコンテナトラックの運転席はとても高く、運転手は車のすぐ前にいる人や小さな車が見えません。トラックは停止線から離れて止まるので、線で止まっているあなたは見えます。でも車の鼻先のすき間に割り込むと、運転手には見えません。見えてもヘルメットのてっぺんだけです。",
   "Khi dừng đèn đỏ, đừng chen lên đứng sát trước mũi xe lớn.": "赤信号で止まるとき、大きな車のすぐ前に割り込まないこと。",
-  "Vùng mù bên phải – lớn nhất": "右側の死角――最も大きい",
+  "Vùng mù bên phải – lớn nhất": "右側の死角 — 最も大きい",
   "Đây là vùng mù lớn nhất. Tài xế ngồi bên trái nên rất khó thấy bạn ở sát bên phải xe, kể cả khi nhìn gương.":
     "ここが最も大きな死角です。運転手は左側に座っているので、ミラーを見てもトラックの右側すぐ横にいるあなたはとても見えにくいのです。",
   "Khi chờ đèn, đừng dừng sát bên phải xe lớn; không vượt bên phải.": "信号待ちでは大きな車の右側すぐ横に止まらない。右側から追い越さない。",
@@ -26,11 +26,11 @@ const dict: Record<string, string> = {
   "Vùng mù phía sau": "後方の死角",
   "Thùng xe che kín phía sau. Tài xế không thể thấy bạn khi bạn bám sát đuôi xe.":
     "荷台が後ろを完全にふさいでいます。車のすぐ後ろについて走ると、運転手にはあなたが見えません。",
-  "Giữ khoảng cách, đừng bám đuôi – nhất là khi xe có thể lùi.": "距離をとり、後ろにぴったりつかない――特に車がバックしそうなとき。",
+  "Giữ khoảng cách, đừng bám đuôi – nhất là khi xe có thể lùi.": "距離をとり、後ろにぴったりつかない — 特に車がバックしそうなとき。",
   "Khi xe rẽ": "トラックが曲がるとき",
   "Thùng xe cắt vào phía trong cua": "荷台がカーブの内側に入り込む",
   "Vệt vàng là đường đi của mũi xe, vệt đỏ là đường đi của đuôi thùng. Đuôi thùng đi lệch vào phía trong khá nhiều – người đứng sát góc cua bên phải có thể bị thùng xe quét trúng dù đầu xe đã đi qua. Hãy chờ phía sau như bạn trong hình.":
-    "黄色の線は車の先端の通り道、赤い線は荷台の後端の通り道です。後端はカーブの内側へ大きくずれます――右側の角の近くに立っている人は、運転席が通り過ぎた後でも荷台にぶつけられることがあります。絵の子のように後ろで待ちましょう。",
+    "黄色の線は車の先端の通り道、赤い線は荷台の後端の通り道です。後端はカーブの内側へ大きくずれます — 右側の角の近くに立っている人は、運転席が通り過ぎた後でも荷台にぶつけられることがあります。絵の子のように後ろで待ちましょう。",
   "Mũi xe": "車の先端",
   "Đuôi thùng": "荷台の後端",
   "4 vùng mù: phía trước, bên phải (lớn nhất), bên trái, phía sau. Chờ ở nơi tài xế nhìn thấy bạn, giữ khoảng cách và nhường đường cho xe lớn.":
@@ -38,7 +38,7 @@ const dict: Record<string, string> = {
   "Trước khi rẽ, tài xế phải quan sát, giảm tốc độ, bật tín hiệu báo rẽ và chỉ rẽ khi bảo đảm an toàn.":
     "曲がる前に、運転者は周囲を確認し、減速し、方向指示器を出し、安全が確保できたときにだけ曲がらなければならない。",
   "Khi rẽ, người lái xe phải nhường đường cho người đi bộ, xe thô sơ (xe đạp điện là xe thô sơ – Điều 34) và xe đi ngược chiều.":
-    "曲がるとき、運転者は歩行者、非動力車（電動自転車は非動力車――第34条）、対向車に道をゆずらなければならない。",
+    "曲がるとき、運転者は歩行者、非動力車（電動自転車は非動力車 — 第34条）、対向車に道をゆずらなければならない。",
   "Xe tải thùng": "箱型トラック",
   "Xe tải": "トラック",
   "xe tải": "トラック",
@@ -46,7 +46,7 @@ const dict: Record<string, string> = {
   "Xe tải chở hàng trong phố, dài khoảng 8,6 mét. Cabin cao gần bằng xe container, thùng hàng kín che hết phía sau: tài xế chỉ nhìn được ra sau qua hai gương hai bên.":
     "町なかの配送トラックで、長さ約8.6メートル。運転席はコンテナトラックと同じくらい高く、閉じた荷台が後ろを全部ふさいでいます。運転手は左右のミラーでしか後ろを見られません。",
   "Nhỏ hơn container nhưng thùng kín che hết phía sau – nguy hiểm nhất là lúc xe lùi.":
-    "コンテナより小さいけれど、閉じた荷台が後ろを全部ふさぐ――最も危ないのはバックのとき。",
+    "コンテナより小さいけれど、閉じた荷台が後ろを全部ふさぐ — 最も危ないのはバックのとき。",
   "Xe lùi: tránh xa phía sau": "バック中：後ろから離れる",
   "Không đứng, không cúi nhặt đồ sát đầu xe": "車の正面で立ち止まったり、しゃがんで物を拾ったりしない",
   "Không đi song song bên phải": "右側を並んで走らない",
@@ -59,16 +59,16 @@ const dict: Record<string, string> = {
   "Không đi song song bên phải, không vượt bên phải xe tải.": "右側を並んで走らない。トラックを右側から追い越さない。",
   "Gương trái chỉ thấy một dải sát thân xe. Cách thân xe hơn một mét, ngang thùng hàng, là chỗ cả gương trái lẫn mắt tài xế không với tới.":
     "左ミラーに映るのは車体ぎわの細い帯だけ。車体から1メートル以上離れた荷台の横は、左ミラーにも運転手の目にも入らない場所です。",
-  "Vùng mù phía sau – rất lớn": "後方の死角――とても大きい",
+  "Vùng mù phía sau – rất lớn": "後方の死角 — とても大きい",
   "Thùng kín che hết phía sau. Tài xế không thể nhìn thẳng ra sau – bạn đứng sát đuôi xe là hoàn toàn bị khuất.":
-    "閉じた荷台が後ろを全部ふさいでいます。運転手はまっすぐ後ろを見られません――車のすぐ後ろに立つと完全に隠れてしまいます。",
+    "閉じた荷台が後ろを全部ふさいでいます。運転手はまっすぐ後ろを見られません — 車のすぐ後ろに立つと完全に隠れてしまいます。",
   "Không đứng, không đi sát sau đuôi xe tải.": "トラックのすぐ後ろに立ったり歩いたりしない。",
   "Khi xe lùi": "トラックがバックするとき",
   "Xe tải lùi vào cổng, vào ngõ": "門や路地にバックで入るトラック",
   "Xe tải chở hàng hay lùi vào ngõ, vào cổng để giao hàng. Thấy đèn lùi màu trắng sáng, có thể nghe tiếng “tít tít”: tránh xa phía sau xe, đứng ở chỗ nhìn thấy mặt tài xế. Luật yêu cầu tài xế khi lùi phải quan sát hai bên và phía sau – nhưng bạn đừng trông chờ tài xế nhìn thấy mình.":
-    "配送トラックはよく路地や門にバックで入って荷物を降ろします。白いバックランプが光り、「ピーピー」という音が聞こえたら、車の後ろから離れ、運転手の顔が見える場所に立ちましょう。法律は運転者にバックのとき両側と後方の確認を求めています――でも、運転手が自分を見てくれると当てにしてはいけません。",
+    "配送トラックはよく路地や門にバックで入って荷物を降ろします。白いバックランプが光り、「ピーピー」という音が聞こえたら、車の後ろから離れ、運転手の顔が見える場所に立ちましょう。法律は運転者にバックのとき両側と後方の確認を求めています — でも、運転手が自分を見てくれると当てにしてはいけません。",
   "Xe tải cũng có đủ 4 vùng mù. Phía sau gần như không nhìn thấy gì – khi xe lùi, hãy tránh thật xa phía sau.":
-    "トラックにも4つの死角があります。後ろはほとんど何も見えません――バックするときは後ろから十分に離れましょう。",
+    "トラックにも4つの死角があります。後ろはほとんど何も見えません — バックするときは後ろから十分に離れましょう。",
   "Khi lùi, tài xế phải quan sát hai bên và phía sau, có tín hiệu lùi và chỉ lùi khi bảo đảm an toàn.":
     "バックするとき、運転者は両側と後方を確認し、後退の合図を出し、安全が確保できたときにだけ後退しなければならない。",
   "Không được lùi xe ở nơi đường giao nhau, trên phần đường dành cho người đi bộ qua đường, nơi tầm nhìn bị che khuất…":
@@ -83,7 +83,7 @@ const dict: Record<string, string> = {
     "運転席がとても高いので前方の死角がとても長く、満載だととても重くて急に止まれません。",
   "Không chen lên trước mũi xe khi chờ đèn": "信号待ちで車の前に割り込まない",
   "Tránh xa xe ở cổng công trường": "工事現場の出入口ではトラックから離れる",
-  "Vùng mù phía trước – rất dài": "前方の死角――とても長い",
+  "Vùng mù phía trước – rất dài": "前方の死角 — とても長い",
   "Cabin xe trộn bê tông thường rất cao, nên chỗ tài xế không thấy trước mũi xe còn dài hơn xe container – che khuất cả một bạn đi xe đạp điện chen vào sát đầu xe. Xe dừng cách xa vạch thì tài xế mới thấy bạn đang dừng ở vạch.":
     "ミキサー車の運転席はふつうとても高いので、車の前で運転手に見えない範囲はコンテナトラックよりさらに長く、車の前に割り込んだ電動自転車の生徒がすっぽり隠れてしまいます。トラックが停止線から離れて止まって、はじめて線で止まっているあなたが見えるのです。",
   "Khi chờ đèn đỏ, dừng phía sau xe, đừng chen lên trước mũi xe.": "赤信号で待つときは車の後ろに止まり、前に割り込まないこと。",
@@ -96,9 +96,9 @@ const dict: Record<string, string> = {
     "ミキサードラムとシュートが後ろを完全にふさいでいます。工事現場ではよくバックします。",
   "Tránh xa phía sau xe, nhất là gần cổng công trường.": "車の後ろから離れる。特に工事現場の出入口の近くでは。",
   "Khi đèn chuyển xanh": "信号が青に変わったとき",
-  "Xe lăn bánh – tài xế không thấy bạn": "車が動き出す――運転手にはあなたが見えない",
+  "Xe lăn bánh – tài xế không thấy bạn": "車が動き出す — 運転手にはあなたが見えない",
   "Bạn chen vào khoảng trống ngay sát mũi xe trộn bê tông đang chờ đèn. Đèn chuyển xanh, xe bắt đầu lăn bánh – nhưng tài xế không nhìn thấy bạn! Xe chở đầy bê tông rất nặng nên cũng khó dừng gấp. Đừng chen lên trước mũi xe lớn: dừng phía sau, chờ xe đi rồi mới đi.":
-    "信号待ちのミキサー車のすぐ前のすき間に割り込みました。信号が青になり、車が動き出します――でも運転手にはあなたが見えません！コンクリートを満載した車はとても重く、急には止まれません。大きな車の前に割り込まず、後ろで止まって、車が行ってから進みましょう。",
+    "信号待ちのミキサー車のすぐ前のすき間に割り込みました。信号が青になり、車が動き出します — でも運転手にはあなたが見えません！コンクリートを満載した車はとても重く、急には止まれません。大きな車の前に割り込まず、後ろで止まって、車が行ってから進みましょう。",
   "Cabin càng cao, vùng mù phía trước càng dài. Với xe trộn bê tông: không chen lên trước mũi xe, không đi sát bên phải, tránh xa phía sau.":
     "運転席が高いほど前方の死角は長くなります。ミキサー車では：前に割り込まない、右側に近づかない、後ろから離れる。",
   "Nghiên cứu ở Anh cho thấy chiều cao cabin là yếu tố chính quyết định vùng mù lớn hay nhỏ. Với xe công trình, người đứng trước đầu xe có thể bị khuất ở khoảng cách trung bình gần gấp 3 lần so với xe tải giao hàng.":
@@ -132,7 +132,7 @@ const dict: Record<string, string> = {
   "Gặp xe chở hàng hóa nguy hiểm: phải quan sát, giảm tốc độ hoặc dừng lại để bảo đảm an toàn.":
     "危険物を運ぶ車に出会ったとき：周囲を確認し、減速し、または停止して安全を確保しなければならない。",
   "Xe chở hàng nguy hiểm phải dán biểu trưng nhận diện, lắp đèn và tín hiệu cảnh báo – nhờ vậy bạn nhận ra để tránh xa.":
-    "危険物を運ぶ車は識別標識を貼り、警告灯や警告信号を付けなければならない――だからこそ見分けて離れることができます。",
+    "危険物を運ぶ車は識別標識を貼り、警告灯や警告信号を付けなければならない — だからこそ見分けて離れることができます。",
   "Xe buýt, xe đưa đón học sinh": "バス・スクールバス",
   "Xe buýt": "バス",
   "xe buýt": "バス",
@@ -144,9 +144,9 @@ const dict: Record<string, string> = {
   "Chờ xe trên vỉa hè, lùi xa mép đường": "歩道でバスを待ち、車道の端から離れる",
   "Xuống xe: không băng qua đầu hay đuôi xe": "降りたら：バスの前や後ろを横切らない",
   "Không đứng sát bánh sau": "後輪のそばに立たない",
-  "Vùng mù phía trước – nhỏ": "前方の死角――小さい",
+  "Vùng mù phía trước – nhỏ": "前方の死角 — 小さい",
   "Kính chắn gió thấp nên vùng mù phía trước nhỏ: bạn đi xe đạp điện dừng ở vạch, xe buýt dừng cách phía sau nên tài xế thấy rõ bạn. Nhưng một bạn nhỏ cúi nhặt đồ sát đầu xe, hay đứng ở góc trước bên phải – chỗ cột kính và gương che – vẫn có thể bị khuất.":
-    "フロントガラスが低いので前方の死角は小さく、電動自転車で停止線に止まり、バスが後ろに止まれば運転手にはあなたがはっきり見えます。でも、バスのすぐ前でしゃがんで物を拾う小さな子や、右前の角――ガラスの柱とミラーで隠れる場所――に立つ子は隠れることがあります。",
+    "フロントガラスが低いので前方の死角は小さく、電動自転車で停止線に止まり、バスが後ろに止まれば運転手にはあなたがはっきり見えます。でも、バスのすぐ前でしゃがんで物を拾う小さな子や、右前の角 — ガラスの柱とミラーで隠れる場所 — に立つ子は隠れることがあります。",
   "Đừng đứng hay cúi nhặt đồ sát đầu xe buýt.": "バスのすぐ前で立ち止まったり、しゃがんで物を拾ったりしない。",
   "Bên phải là phía cửa lên xuống. Từ sau cửa tới bánh sau là chỗ tài xế khó thấy nhất.":
     "右側は乗り降りするドアの側です。ドアの後ろから後輪までが、運転手に最も見えにくい場所です。",
@@ -163,7 +163,7 @@ const dict: Record<string, string> = {
   "Xe buýt có 4 vùng mù; bên phải – phía cửa lên xuống – rộng hơn bên trái. Lên, xuống xe đúng cách và đừng băng qua đầu xe buýt.":
     "バスには4つの死角があり、乗り降りするドアのある右側は左側より広いのです。正しく乗り降りし、バスの前を横切らないこと。",
   "Xe ô tô kinh doanh vận tải chuyên chở học sinh phải sơn màu vàng đậm và có dấu hiệu nhận biết – nhờ vậy xe đưa đón học sinh dễ nhận ra từ xa.":
-    "児童生徒を運ぶ営業用自動車は濃い黄色に塗り、識別表示を付けなければならない――だからスクールバスは遠くからでもすぐわかります。",
+    "児童生徒を運ぶ営業用自動車は濃い黄色に塗り、識別表示を付けなければならない — だからスクールバスは遠くからでもすぐわかります。",
   "Ở điểm dừng có khách đang lên, xuống xe, các xe khác phải quan sát, giảm tốc độ hoặc dừng lại.":
     "乗客が乗り降りしている停留所では、ほかの車は周囲を確認し、減速し、または停止しなければならない。",
   "Người đi bộ chỉ qua đường ở nơi có đèn tín hiệu, vạch kẻ đường, cầu vượt hoặc hầm; nơi không có thì quan sát kỹ và ra tín hiệu bằng tay.":
@@ -180,9 +180,9 @@ const dict: Record<string, string> = {
     "長さ12メートル：右側の死角は車体のほぼ全体。曲がるとき、後ろの部分がカーブの内側に入り込みます。",
   "Xe bật xi nhan phải: dừng lại phía sau": "右ウインカーを出したら：後ろで止まる",
   "Kính chắn gió rộng nên vùng mù phía trước nhỏ hơn xe tải: bạn đi xe đạp điện dừng ở vạch, xe dừng cách phía sau nên tài xế thấy rõ bạn. Nhưng sát đầu xe – nhất là góc trước bên phải – vẫn có chỗ khuất.":
-    "フロントガラスが広いので、前方の死角はトラックより小さく、電動自転車で停止線に止まり、バスが後ろに止まれば運転手にはあなたがはっきり見えます。でも車のすぐ前――特に右前の角――にはまだ隠れる場所があります。",
+    "フロントガラスが広いので、前方の死角はトラックより小さく、電動自転車で停止線に止まり、バスが後ろに止まれば運転手にはあなたがはっきり見えます。でも車のすぐ前 — 特に右前の角 — にはまだ隠れる場所があります。",
   "Đừng đứng sát đầu xe khi xe đang dừng.": "車が止まっているとき、車のすぐ前に立たない。",
-  "Vùng mù bên phải – rất dài": "右側の死角――とても長い",
+  "Vùng mù bên phải – rất dài": "右側の死角 — とても長い",
   "Kéo dài theo thân xe 12 mét. Khi xe chuyển làn sang phải hay tấp vào lề đón khách, người đi xe máy, xe đạp điện ở bên phải rất dễ bị khuất.":
     "12メートルの車体に沿って続いています。バスが右の車線に移ったり、客を乗せるために道の端に寄ったりするとき、右側のバイクや電動自転車の人はとても隠れやすいのです。",
   "Thấy xe khách bật xi nhan phải: giảm tốc, dừng lại phía sau.": "バスが右ウインカーを出したら：スピードを落とし、後ろで止まる。",
@@ -198,7 +198,7 @@ const dict: Record<string, string> = {
   "Thân xe càng dài, vùng mù hai bên càng dài. Không đi song song, không vượt bên phải, chờ xe rẽ xong rồi mới đi.":
     "車体が長いほど、両側の死角も長くなります。並んで走らない、右側から追い越さない、曲がり終わるのを待ってから進む。",
   "Trên đường có vạch kẻ phân làn, xe thô sơ đi làn bên phải trong cùng. Vì vậy khi đi xe đạp điện, bạn thường ở ngay cạnh vùng mù bên phải của xe lớn – rộng hơn hẳn bên trái.":
-    "車線が引かれた道路では、非動力車はいちばん右の車線を走ります。だから電動自転車に乗っているとき、あなたはよく大きな車の右側の死角のすぐ横にいるのです――右側の死角は左側よりずっと広いのに。",
+    "車線が引かれた道路では、非動力車はいちばん右の車線を走ります。だから電動自転車に乗っているとき、あなたはよく大きな車の右側の死角のすぐ横にいるのです — 右側の死角は左側よりずっと広いのに。",
   "Xe đạp điện thuộc nhóm xe thô sơ.": "電動自転車は非動力車に属する。",
   "Khi vượt phải vượt bên trái; chỉ được vượt bên phải khi xe phía trước đang rẽ trái (hoặc có tín hiệu rẽ trái) hay xe chuyên dùng đang làm việc mà không vượt trái được. Lời khuyên an toàn (không phải câu chữ của luật): đừng lách lên bên phải xe lớn.":
     "追い越しは左側から。右側から追い越してよいのは、前の車が左折している（または左折の合図を出している）とき、または作業中の特殊車両を左側から追い越せないときだけ。安全のアドバイス（法律の文言ではありません）：大きな車の右側をすり抜けないこと。",
@@ -214,7 +214,7 @@ const dict: Record<string, string> = {
   "Bên phải là vùng mù lớn nhất. Xe lớn có thể rẽ hoặc tấp vào lề bất cứ lúc nào.":
     "右側は最も大きな死角です。大きな車はいつ曲がったり道の端に寄ったりするかわかりません。",
   "Khi dừng đèn đỏ, đừng len lên đứng sát trước đầu xe lớn – tài xế không nhìn thấy bạn.":
-    "赤信号で、大きな車のすぐ前にすり抜けて立たないこと――運転手にはあなたが見えません。",
+    "赤信号で、大きな車のすぐ前にすり抜けて立たないこと — 運転手にはあなたが見えません。",
   "Không bám sát đuôi xe": "大きな車のすぐ後ろにつかない",
   "Giữ khoảng cách đủ xa phía sau để tài xế thấy bạn trong gương và bạn kịp phanh.":
     "運転手がミラーであなたを見られて、あなたもブレーキが間に合うくらい、後ろで十分に距離をとりましょう。",
@@ -238,7 +238,7 @@ const dict: Record<string, string> = {
     "明るい色の服を着て、暗いときや雨のときはライトをつけ、見えにくい所に入らないこと。",
   "Tập trung khi đi đường": "道路では集中する",
   "Không dùng điện thoại, không đeo tai nghe – để nghe được còi và tiếng xe lớn đến gần.":
-    "スマホを使わない、イヤホンをしない――クラクションや大きな車が近づく音が聞こえるように。",
+    "スマホを使わない、イヤホンをしない — クラクションや大きな車が近づく音が聞こえるように。",
   "Cabin xe tải, xe container rất cao. Tài xế không nhìn thấy người và xe nhỏ đứng sát ngay trước mũi xe.":
     "トラックやコンテナトラックの運転席はとても高く、運転手は車のすぐ前にいる人や小さな車が見えません。",
   "Chỉ gương chính": "メインミラーのみ",
@@ -266,7 +266,7 @@ const dict: Record<string, string> = {
     "死角とは、ミラーを見ても運転手には見えない車のまわりの範囲のことです。車を選んで下にスクロールすると、カメラが車のまわりを飛び、死角を一つずつ表示します。",
   "Chọn loại xe": "車を選ぶ",
   "Cuộn hoặc dùng mũi tên để xem {xe}": "スクロールまたは矢印で{xe}を見る",
-  "Câu chuyện điểm mù – {xe}": "死角のストーリー――{xe}",
+  "Câu chuyện điểm mù – {xe}": "死角のストーリー — {xe}",
   "Mô hình 3D {xe} và các vùng mù": "{xe}の3Dモデルと死角",
   "Mở phần mô tả tình huống": "場面の説明を開く",
   "Thu gọn phần mô tả tình huống": "場面の説明を閉じる",
@@ -276,7 +276,7 @@ const dict: Record<string, string> = {
   "Xem bước tiếp theo": "次のステップ",
   Tiếp: "次へ",
   "So sánh": "くらべる",
-  "6 loại xe lớn – 6 kiểu vùng mù": "6種類の大きな車――6通りの死角",
+  "6 loại xe lớn – 6 kiểu vùng mù": "6種類の大きな車 — 6通りの死角",
   "Cả 6 sơ đồ vẽ cùng một tỉ lệ, mũi xe ở cùng một chỗ: xe càng dài, vùng mù hai bên càng dài; cabin càng cao, vùng mù phía trước càng dài.":
     "6つの図は同じ縮尺で、車の先端を同じ位置にそろえています。車が長いほど両側の死角が長く、運転席が高いほど前方の死角が長くなります。",
   "So sánh vùng mù 6 loại xe": "6種類の車の死角をくらべる",
@@ -291,7 +291,7 @@ const dict: Record<string, string> = {
   "Chế độ xem": "表示モード",
   "Dễ hiểu": "かんたん",
   "Chi tiết": "くわしく",
-  "Thí nghiệm vùng mù {xe}": "死角の実験――{xe}",
+  "Thí nghiệm vùng mù {xe}": "死角の実験 — {xe}",
   "Đang tải thí nghiệm…": "実験を読み込み中…",
   "Thử tính": "計算してみよう",
   "Vì sao cabin càng cao, vùng mù phía trước càng dài?": "なぜ運転席が高いほど前方の死角は長くなるの？",
@@ -316,14 +316,14 @@ const dict: Record<string, string> = {
     "これは教育用の作品で、まだ誤りがあるかもしれません。すべての出典、まだ確認できていない部分、誤りの報告方法は<l>透明性</l>のページをご覧ください。",
   "Đến lượt bạn thử!": "あなたもやってみよう！",
   "Góc nhìn tài xế – 3 trạm trên đường từ nhà đến trường: ngồi ghế tài xế, đặt đúng vị trí và đến trường an toàn.":
-    "運転手の目線――家から学校までの道の3つのステーション：運転席に座り、正しい位置に止まり、安全に学校へ行こう。",
+    "運転手の目線 — 家から学校までの道の3つのステーション：運転席に座り、正しい位置に止まり、安全に学校へ行こう。",
   "Chọn màn chơi": "ステージを選ぶ",
   "Ôn bài": "復習",
   "Phòng CSGT Công an TP.HCM": "ホーチミン市公安交通警察部",
   "khuyến cáo về điểm mù xe tải, xe container": "トラック・コンテナトラックの死角についての注意",
   "Xem {xe} 3D": "{xe}を3Dで見る",
   "Vùng đỏ: vùng mù (minh hoạ). Cả 6 loại xe vẽ cùng một tỉ lệ.": "赤い部分：死角（イメージ図）。6種類の車は同じ縮尺で描いています。",
-  "Vùng quét khi rẽ – tránh xa": "曲がるときに通る範囲――離れて",
+  "Vùng quét khi rẽ – tránh xa": "曲がるときに通る範囲 — 離れて",
   "{xe} 3D đứng chờ đèn, các vùng mù tô đỏ trên mặt đường": "信号待ちをしている3Dの{xe}。死角は道路に赤で示しています",
   "Vùng mù": "死角",
   "Thân xe quét qua khi rẽ": "曲がるとき車体が通る",
@@ -332,7 +332,7 @@ const dict: Record<string, string> = {
   "Kéo để xoay · chụm/cuộn để phóng to": "ドラッグで回転 · ピンチ/スクロールで拡大",
   "Vùng quét khi rẽ": "曲がるときに通る範囲",
   "Khi xe rẽ phải, thân xe quét qua cả phần mặt đường sọc cam – phần sau xe đi lệch vào phía trong cua. Đứng chờ ở đây là có thể bị cuốn vào gầm xe.":
-    "車が右に曲がるとき、車体はオレンジのしま模様の部分も通ります――後ろの部分はカーブの内側を通るのです。ここで待っていると、車の下に巻き込まれるおそれがあります。",
+    "車が右に曲がるとき、車体はオレンジのしま模様の部分も通ります — 後ろの部分はカーブの内側を通るのです。ここで待っていると、車の下に巻き込まれるおそれがあります。",
   "Vùng mù tính theo mô hình hình học, mang tính minh họa; thực tế khác nhau theo từng mẫu xe. Hình vùng mù: dò tia nhìn từ mắt tài xế qua kính và 2 gương chính (mức bắt buộc theo QCVN 09:2024/BGTVT, hướng chỉnh theo QCVN 33:2024/BGTVT), người đi xe đạp. Lời khuyên đối chiếu: {nguon}.":
     "死角は幾何モデルによる計算で、イメージです。実際は車種によって異なります。死角の形：運転手の目から窓と2枚のメインミラー（QCVN 09:2024/BGTVTで義務づけられた最低限、向きはQCVN 33:2024/BGTVTに準拠）を通る視線をたどり、自転車に乗った人を対象にしています。アドバイスの照合先：{nguon}。",
   "Đèn lùi · tít tít": "バックランプ · ピーピー",
@@ -358,9 +358,9 @@ const dict: Record<string, string> = {
   Tổng: "合計",
   "So với chỉ có gương chính: vùng mù còn": "メインミラーだけのときとくらべて、残る死角は",
   "Thêm gương giúp tài xế thấy nhiều hơn – nhưng hình trong gương cầu lồi rất nhỏ, tài xế liếc nhanh vẫn dễ bỏ sót.":
-    "ミラーを増やすと運転手はより多く見えます――でも凸面鏡に映る姿はとても小さく、ちらっと見るだけでは見落としやすいのです。",
+    "ミラーを増やすと運転手はより多く見えます — でも凸面鏡に映る姿はとても小さく、ちらっと見るだけでは見落としやすいのです。",
   "Vùng mù tính theo mô hình hình học (vị trí mắt tài xế, cabin, gương), mang tính minh họa; thực tế khác nhau theo từng mẫu xe. Bản đồ tính bằng cách dò từng tia nhìn từ mắt tài xế qua kính, qua từng gương, có tính phần thân xe che khuất. Theo QCVN 09:2024/BGTVT (Phụ lục C), xe ô tô bắt buộc có ít nhất 2 gương chính, mỗi bên một gương – gương góc rộng, gương sát thân, gương trước đầu xe là tuỳ chọn. Hướng chỉnh và độ cong gương lấy theo phạm vi quan sát bắt buộc của QCVN 33:2024/BGTVT. Kích thước xe, vị trí ghế lái và chỗ lắp gương vẫn là <b>số giả định</b> (chưa đối chiếu catalogue xe) – hình dạng vùng mù đúng về nguyên lý, con số cụ thể có thể khác trên xe thật.":
-    "死角は幾何モデル（運転手の目の位置、運転席、ミラー）による計算で、イメージです。実際は車種によって異なります。マップは、運転手の目から窓と各ミラーを通る視線を一本ずつたどり、車体にさえぎられる部分も考えて作っています。QCVN 09:2024/BGTVT（附属書C）により、自動車には左右に1枚ずつ、少なくとも2枚のメインミラーが義務づけられています――広角ミラー、側方直前ミラー、前方ミラーは任意です。ミラーの向きと曲率はQCVN 33:2024/BGTVTの必要視界に従っています。車の寸法、運転席の位置、ミラーの取り付け位置はまだ<b>仮定の値</b>（車両カタログと未照合）です――死角の形は原理的には正しいものの、実車では具体的な数値が異なることがあります。",
+    "死角は幾何モデル（運転手の目の位置、運転席、ミラー）による計算で、イメージです。実際は車種によって異なります。マップは、運転手の目から窓と各ミラーを通る視線を一本ずつたどり、車体にさえぎられる部分も考えて作っています。QCVN 09:2024/BGTVT（附属書C）により、自動車には左右に1枚ずつ、少なくとも2枚のメインミラーが義務づけられています — 広角ミラー、側方直前ミラー、前方ミラーは任意です。ミラーの向きと曲率はQCVN 33:2024/BGTVTの必要視界に従っています。車の寸法、運転席の位置、ミラーの取り付け位置はまだ<b>仮定の値</b>（車両カタログと未照合）です — 死角の形は原理的には正しいものの、実車では具体的な数値が異なることがあります。",
   "Mặt cắt đầu {xe} nhìn ngang: tia nhìn của tài xế đi sát mép dưới kính chắn gió; bạn cao {h} mét đứng gần hơn {d} mét trước mũi xe thì bị khuất":
     "{xe}の前部を横から見た断面図：運転手の視線はフロントガラスの下端すれすれを通ります。身長{h}メートルの生徒が車の前{d}メートルより近くに立つと隠れます",
   "Mắt tài xế": "運転手の目",
@@ -384,12 +384,12 @@ const dict: Record<string, string> = {
   "Sơ đồ {xe} nhìn từ trên xuống, tô đỏ {vung}": "{xe}を上から見た図。{vung}を赤で表示",
   "Sơ đồ 4 vùng mù của {xe} nhìn từ trên xuống": "{xe}の4つの死角を上から見た図",
   "Trước: tài xế thấy bạn": "前：運転手から見える",
-  "2 gương chính – mức bắt buộc theo QCVN 09:2024/BGTVT Phụ lục C": "メインミラー2枚――QCVN 09:2024/BGTVT附属書Cの義務レベル",
+  "2 gương chính – mức bắt buộc theo QCVN 09:2024/BGTVT Phụ lục C": "メインミラー2枚 — QCVN 09:2024/BGTVT附属書Cの義務レベル",
   "cấu hình gương ({cauHinh})": "ミラー構成（{cauHinh}）",
   "Tài xế không thấy (vùng mù)": "運転手に見えない（死角）",
   "Thấy được (trực tiếp hoặc qua gương)": "見える（直接またはミラーで）",
   "Thấy trực tiếp qua kính": "ガラスごしに直接見える",
-  "Vùng tài xế không thấy {nguoi} – tổng {dt} m²": "運転手から{nguoi}が見えない範囲――合計{dt} m²",
+  "Vùng tài xế không thấy {nguoi} – tổng {dt} m²": "運転手から{nguoi}が見えない範囲 — 合計{dt} m²",
   "Gương: {g}.": "ミラー：{g}。",
   " · viền theo ô lưới {o} m (chính xác)": " · 輪郭は{o} mの格子どおり（正確）",
   "Hướng chỉnh + độ cong gương theo phạm vi quan sát bắt buộc của QCVN 33:2024/BGTVT. Đầu xe hướng lên trên; chấm xanh lá: mắt tài xế.":
@@ -426,7 +426,7 @@ const dict: Record<string, string> = {
   "Không đi gần, đi ngay phía trước đầu xe, đi sát hai bên thành xe hoặc cắt ngang hướng xe; không chạy song song lâu bên xe container. Theo báo Tuổi Trẻ (04/09/2025) và Ngôi Sao (14/06/2026).":
     "車に近づかない、車のすぐ前や両側にぴったりつかない、車の進路を横切らない。コンテナトラックと長く並んで走らない。トゥオイチェー紙（2025年9月4日）とゴイサオ（2026年6月14日）の報道による。",
   "Phòng Cảnh sát giao thông Công an TP. Hồ Chí Minh – Nhận biết nguy hiểm và phòng tránh tai nạn giao thông đối với các “Điểm mù” của xe tải, xe container (12/05/2025)":
-    "ホーチミン市公安交通警察部――トラック・コンテナトラックの「死角」の危険を知り、交通事故を防ぐ（2025年5月12日）",
+    "ホーチミン市公安交通警察部 — トラック・コンテナトラックの「死角」の危険を知り、交通事故を防ぐ（2025年5月12日）",
   "Bài khuyến cáo của Lực lượng CSGT Cát Lái: điểm mù phía trước, phía sau, hai bên hông, khi xe chuyển hướng, trên gương chiếu hậu và cột chữ A; cách nhận biết: nhìn vào kính chiếu hậu thấy tài xế thì tài xế cũng thấy bạn.":
     "カットライ交通警察隊の注意：前方、後方、両側、車が曲がるとき、バックミラー、Aピラーの死角。見分け方：ミラーに運転手が見えれば、運転手にもあなたが見えている。",
   "Summerskill, Marshall – Understanding direct and indirect driver vision from heavy goods vehicles (Đại học Loughborough, Anh, 2016)":

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui";
 import { useDangerFx } from "@/components/fx/useDangerFx";
 import { playSound } from "@/fx/sound";
 import { fxActivityStart } from "@/fx/store";
+import { useTx } from "@/i18n/tx";
 
 const BROW_OPTS = [
   { v: 0, label: "Sụp che mắt" },
@@ -93,8 +94,14 @@ function Figure({ f, crash }: { f: Fit; crash: "idle" | "ok" | "fail" }) {
   const loose = f.chin >= 3 || f.brow !== 2;
   const fly = crash === "fail" ? (loose ? "translate(-60px,-46px) rotate(-30deg)" : "translate(-16px,-10px) rotate(-12deg)") : "none";
   const clip = useId();
+  const tx = useTx("muBaoHiem");
   return (
-    <svg viewBox="40 40 330 300" className="h-auto w-full max-w-sm" role="img" aria-label="Hình nghiêng bạn học sinh đội mũ bảo hiểm theo các mức em đã chọn">
+    <svg
+      viewBox="40 40 330 300"
+      className="h-auto w-full max-w-sm"
+      role="img"
+      aria-label={tx("Hình nghiêng bạn học sinh đội mũ bảo hiểm theo các mức em đã chọn")}
+    >
       <defs>
         <clipPath id={clip}>
           <rect x="40" y="40" width="330" height="300" rx="20" />
@@ -136,18 +143,18 @@ function Figure({ f, crash }: { f: Fit; crash: "idle" | "ok" | "fail" }) {
         <g>
           <path d={`M300 ${rim.y} L310 ${rim.y} L310 ${BROW_Y} L300 ${BROW_Y}`} stroke="#2E6FD8" strokeWidth="2" fill="none" />
           <text x="314" y={(rim.y + BROW_Y) / 2 + 5} fontSize="14" fontWeight="700" fill="#2E6FD8">
-            {f.brow} ngón
+            {tx("{n} ngón", { n: f.brow })}
           </text>
         </g>
       )}
       {crash === "ok" && (
         <text x="205" y="322" textAnchor="middle" fontSize="18" fontWeight="800" fill="#fff">
-          Mũ nằm yên!
+          {tx("Mũ nằm yên!")}
         </text>
       )}
       {crash === "fail" && (
         <text x="205" y="322" textAnchor="middle" fontSize="18" fontWeight="800" fill="#fff">
-          Mũ bị xô lệch!
+          {tx("Mũ bị xô lệch!")}
         </text>
       )}
     </svg>
@@ -167,6 +174,7 @@ function Choice<T extends number>({
   onPick: (v: T) => void;
   disabled: boolean;
 }) {
+  const tx = useTx("muBaoHiem");
   return (
     <fieldset className="grid gap-2" disabled={disabled}>
       <legend className="mb-1 font-bold">{label}</legend>
@@ -179,7 +187,7 @@ function Choice<T extends number>({
             onClick={() => onPick(o.v)}
             className={`min-h-11 rounded-full border-2 px-3 text-sm font-bold disabled:opacity-60 ${value === o.v ? "border-ink bg-primary" : "border-line bg-white"}`}
           >
-            {o.label}
+            {tx(o.label)}
           </button>
         ))}
       </div>
@@ -188,6 +196,7 @@ function Choice<T extends number>({
 }
 
 export function HelmetFit() {
+  const tx = useTx("muBaoHiem");
   const [f, setF] = useState<Fit>(START);
   const [crash, setCrash] = useState<"idle" | "ok" | "fail">("idle");
   const result = judgeFit(f);
@@ -198,7 +207,7 @@ export function HelmetFit() {
     fxActivityStart();
     setCrash(allOk ? "ok" : "fail");
     if (allOk) playSound("ui.correct");
-    else danger.fire("crash", "Mũ đội chưa đúng nên bị xô lệch / văng ra");
+    else danger.fire("crash", tx("Mũ đội chưa đúng nên bị xô lệch / văng ra"));
   };
 
   return (
@@ -208,17 +217,17 @@ export function HelmetFit() {
         {danger.overlay}
       </div>
       <div className="grid content-start gap-4">
-        <Choice label="1. Vành mũ trước cách lông mày" opts={BROW_OPTS} value={f.brow} onPick={set("brow")} disabled={crash !== "idle"} />
-        <Choice label="2. Hai dây quai gặp nhau ở đâu?" opts={STRAP_OPTS} value={f.strap} onPick={set("strap")} disabled={crash !== "idle"} />
-        <Choice label="3. Quai cằm luồn vừa" opts={CHIN_OPTS} value={f.chin} onPick={set("chin")} disabled={crash !== "idle"} />
+        <Choice label={tx("1. Vành mũ trước cách lông mày")} opts={BROW_OPTS} value={f.brow} onPick={set("brow")} disabled={crash !== "idle"} />
+        <Choice label={tx("2. Hai dây quai gặp nhau ở đâu?")} opts={STRAP_OPTS} value={f.strap} onPick={set("strap")} disabled={crash !== "idle"} />
+        <Choice label={tx("3. Quai cằm luồn vừa")} opts={CHIN_OPTS} value={f.chin} onPick={set("chin")} disabled={crash !== "idle"} />
         {crash === "idle" ? (
           <Button className="justify-self-start" onClick={test}>
-            <ShieldCheck className="size-5" aria-hidden /> Thử va chạm
+            <ShieldCheck className="size-5" aria-hidden /> {tx("Thử va chạm")}
           </Button>
         ) : (
           <div className="grid gap-3" aria-live="polite">
             <p className={`text-lg font-extrabold ${allOk ? "text-safe-ink" : "text-danger-ink"}`}>
-              {allOk ? "Đội đúng cả 3 bước – mũ nằm yên trên đầu!" : "Chưa đúng – khi va chạm mũ không giữ được chắc trên đầu."}
+              {allOk ? tx("Đội đúng cả 3 bước – mũ nằm yên trên đầu!") : tx("Chưa đúng – khi va chạm mũ không giữ được chắc trên đầu.")}
             </p>
             <ul className="grid gap-2">
               {result.map((r) => (
@@ -229,7 +238,7 @@ export function HelmetFit() {
                     <XCircle className="mt-0.5 size-5 shrink-0 text-danger-ink" aria-hidden />
                   )}
                   <span>
-                    <b>{r.t}:</b> {r.d}
+                    <b>{tx(r.t)}:</b> {tx(r.d)}
                   </span>
                 </li>
               ))}
@@ -242,7 +251,7 @@ export function HelmetFit() {
                 setCrash("idle");
               }}
             >
-              <RotateCcw className="size-5" aria-hidden /> {allOk ? "Chỉnh thử lại" : "Chỉnh lại"}
+              <RotateCcw className="size-5" aria-hidden /> {allOk ? tx("Chỉnh thử lại") : tx("Chỉnh lại")}
             </Button>
           </div>
         )}
