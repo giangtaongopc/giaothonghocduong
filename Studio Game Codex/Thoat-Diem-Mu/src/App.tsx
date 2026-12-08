@@ -236,6 +236,7 @@ export function App() {
       </fieldset>
       <button className="primary" type="button" disabled={!ready} onClick={() => begin(vehicle)}>{ready ? 'Bắt đầu hành trình' : 'Đang tải khu phố…'} <ChevronRight size={19} /></button>
       <button className="pill route-preview" type="button" onClick={() => setMapOpen(true)}><Map size={15} /> Xem tuyến đến trường</button>
+      <a className="pill route-preview credits" style={{ marginInlineStart: 6 }} href="?mau-3d">Xem mẫu xe máy và người lái</a>
     </section>}
 
     {screen === 'ride' && <>

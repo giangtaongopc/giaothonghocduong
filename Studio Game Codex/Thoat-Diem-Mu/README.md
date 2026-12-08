@@ -28,6 +28,7 @@ Trên màn hình cảm ứng, xoay ngang và giữ nút đạp/ga đồng thời
 
 - [Thiết kế, quyết định kỹ thuật và backlog](design/vertical-slice.md)
 - [Bản cập nhật tuyến Quận 1](production/QUAN-1.md)
+- [Mẫu xe máy và người lái](production/MAU-3D.md)
 - [Checkpoint và kiểm thử](production/CHECKPOINT.md)
 - [Nguồn và giấy phép mô hình](ASSETS.md)
 - [Nguồn cấu hình hình học điểm mù](src/vision/NGUON.md)

@@ -3,6 +3,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'rea
 import { CanvasTexture, DoubleSide, Group, InstancedMesh, MathUtils, Object3D, Path, PerspectiveCamera, Shape, SRGBColorSpace, Vector2, Vector3 } from 'three'
 import { Neighborhood } from './Neighborhood'
 import { Rider } from './Rider'
+import { Scooter } from './Scooter'
+import { makeScooterMotion, updateScooterMotion } from './scooterMotion'
 import { drawDistrictBase, drawDistrictVehicles } from './CourseMap'
 import { useFittedModel, useOriginalModel } from './models'
 import { getZones, TRUCK_SPEC, WORLD, type Pose, type VehicleId } from './simulation'
@@ -21,16 +23,18 @@ const lookHere = new Vector3()
 const currentLook = new Vector3()
 const highwayYaw = new Vector3(0, 1, 0)
 
-function Actors({ frame, vehicle, mode, phone }: Pick<SceneProps, 'frame' | 'vehicle' | 'mode' | 'phone'>) {
+function Actors({ frame, vehicle, mode, phone, eye }: Pick<SceneProps, 'frame' | 'vehicle' | 'mode' | 'phone'> & { eye: RefObject<Vector3 | null> }) {
   const riding = useRef<Group>(null)
   const truck = useRef<Group>(null)
   const car = useRef<Group>(null)
   const signal = useRef<Group>(null)
-  const ride = useFittedModel(`${vehicle}.glb`, vehicle === 'bicycle' ? 1.8 : undefined)
+  const ride = useFittedModel('bicycle.glb', 1.8)
+  const scooterMotion = useRef(makeScooterMotion())
+  const prior = useRef({ heading: 0, speed: 0 })
   const lorry = useFittedModel('truck.glb', TRUCK_SPEC.dims.length.v, true, TRUCK_SPEC.dims.height.v)
   const sedan = useFittedModel('car.glb')
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     const sample = frame.current
     function place(object: Group | null, pose: Pose) {
       if (!object) return
@@ -38,6 +42,14 @@ function Actors({ frame, vehicle, mode, phone }: Pick<SceneProps, 'frame' | 'veh
       object.rotation.y = Math.PI - pose.heading
     }
     place(riding.current, sample.player)
+    if (riding.current) {
+      const dt = Math.max(0.008, Math.min(delta, 0.050));
+      const turnRate = Math.atan2(Math.sin(sample.player.heading - prior.current.heading), Math.cos(sample.player.heading - prior.current.heading)) / dt
+      const brake = (prior.current.speed - sample.player.speed) / (dt * 7.5)
+      updateScooterMotion(scooterMotion.current, sample.player.speed, turnRate, brake, dt)
+      riding.current.rotation.z = vehicle === 'scooter' ? scooterMotion.current.lean : 0
+      prior.current = { heading: sample.player.heading, speed: sample.player.speed }
+    }
     place(truck.current, sample.truck)
     const traffic = sample.traffic[0]
     if (traffic) place(car.current, traffic)
@@ -49,8 +61,8 @@ function Actors({ frame, vehicle, mode, phone }: Pick<SceneProps, 'frame' | 'veh
   return <>
     <group ref={riding}>
       <ContactShadow width={0.55} length={2.25} />
-      <primitive object={ride} />
-      <Rider actor={riding} frame={frame} vehicle={vehicle} holdingPhone={Boolean(phone)} />
+      {vehicle === 'scooter' ? <Scooter rig={scooterMotion} /> : <primitive object={ride} />}
+      <Rider actor={riding} frame={frame} vehicle={vehicle} holdingPhone={Boolean(phone)} motion={scooterMotion} eye={eye} />
     </group>
     <group ref={truck}>
       <ContactShadow width={2.4} length={8.8} z={-4.25} />
@@ -86,7 +98,7 @@ function ContactShadow({ width, length, z = 0 }: { width: number; length: number
   </mesh>
 }
 
-function CameraRig({ frame, mode, phone, vehicle }: Pick<SceneProps, 'frame' | 'mode' | 'phone' | 'vehicle'>) {
+function CameraRig({ frame, mode, phone, vehicle, eye }: Pick<SceneProps, 'frame' | 'mode' | 'phone' | 'vehicle'> & { eye: RefObject<Vector3 | null> }) {
   const previous = useRef<string>('')
   const introTime = useRef(0)
   useFrame(({ camera }, delta) => {
@@ -109,7 +121,8 @@ function CameraRig({ frame, mode, phone, vehicle }: Pick<SceneProps, 'frame' | '
       fov = 70
     } else if (mode === 'rider') {
       cameraTarget.setY(1.48).addScaledVector(direction, vehicle === 'bicycle' ? -0.18 : -0.16)
-      lookHere.setY(0.14).addScaledVector(direction, 4.1)
+      if (vehicle === 'scooter' && eye.current) cameraTarget.copy(eye.current)
+      lookHere.setY(vehicle === 'scooter' ? -0.42 : 0.14).addScaledVector(direction, vehicle === 'scooter' ? 3.15 : 4.1)
       fov = 86
     } else if (mode === 'analysis') {
       const truckVisible = sample.truck.status !== 'gone' && Math.hypot(sample.truck.x - pose.x, sample.truck.z - pose.z) < 24
@@ -257,6 +270,7 @@ function Ready({ notify }: { notify: () => void }) {
 }
 
 export default function Scene({ frame, vehicle, signal, mode, phone, setPhone, layers, onReady }: SceneProps) {
+  const eye = useRef<Vector3 | null>(null)
   return <Canvas dpr={[1, 1.5]} camera={{ position: startCamera, near: 0.06, far: 180, fov: 56 }}
     gl={{ antialias: true, powerPreference: 'high-performance' }}>
     <color attach="background" args={['#b6d8d8']} />
@@ -264,8 +278,8 @@ export default function Scene({ frame, vehicle, signal, mode, phone, setPhone, l
     <hemisphereLight args={['#eaf2f8', '#8f9674', 2.1]} />
     <directionalLight position={[-14, 26, 14]} color="#ffe0b7" intensity={2.2} />
     <Neighborhood signal={signal} />
-    <CameraRig frame={frame} mode={mode} phone={phone} vehicle={vehicle} />
-    <Actors frame={frame} vehicle={vehicle} mode={mode} phone={phone} />
+    <CameraRig frame={frame} mode={mode} phone={phone} vehicle={vehicle} eye={eye} />
+    <Actors frame={frame} vehicle={vehicle} mode={mode} phone={phone} eye={eye} />
     <Ready key={vehicle} notify={onReady} />
     {layers && <ZoneOverlay frame={frame} layers={layers} />}
     {phone && <Phone tab={phone} frame={frame} onChange={setPhone} />}
