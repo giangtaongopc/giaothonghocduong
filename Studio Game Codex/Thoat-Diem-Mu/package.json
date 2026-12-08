@@ -1,0 +1,29 @@
+{
+  "name": "thoat-diem-mu",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5188 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 5188 --strictPort"
+  },
+  "dependencies": {
+    "@pixiv/three-vrm": "3.6.1",
+    "@react-three/fiber": "9.8.1",
+    "lucide-react": "1.49.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.186.0",
+    "typescript": "~5.9.3",
+    "vite": "7.3.3",
+    "vitest": "3.2.6"
+  }
+}
