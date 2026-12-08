@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'rea
 import { CanvasTexture, DoubleSide, Group, InstancedMesh, MathUtils, Object3D, Path, PerspectiveCamera, Shape, SRGBColorSpace, Vector2, Vector3 } from 'three'
 import { Neighborhood } from './Neighborhood'
 import { Rider } from './Rider'
+import { drawDistrictBase, drawDistrictVehicles } from './CourseMap'
 import { useFittedModel, useOriginalModel } from './models'
 import { getZones, TRUCK_SPEC, WORLD, type Pose, type VehicleId } from './simulation'
 import type { CameraMode, PhoneTab, ViewFrame } from './view'
@@ -211,13 +212,13 @@ function Phone({ tab, frame, onChange }: { tab: PhoneTab; frame: RefObject<ViewF
     context.fillStyle = '#e6f5e3'; context.font = 'bold 29px sans-serif'; context.fillText(tab === 'map' ? 'Bản đồ' : 'An toàn', 18, 87)
     context.fillStyle = '#294b43'; context.fillRect(12, 113, 232, 300)
     if (tab === 'map') {
-      const x = (value: number) => 34 + (value + 8) * 3.4
-      const y = (value: number) => 150 + value * 5.1
-      context.strokeStyle = '#addfc4'; context.lineWidth = 5; context.beginPath()
-      WORLD.route.forEach((point, index) => index ? context.lineTo(x(point.x), y(point.z)) : context.moveTo(x(point.x), y(point.z)))
-      context.stroke()
-      context.fillStyle = '#fff3da'; context.font = 'bold 15px sans-serif'; context.fillText('NHÀ', x(WORLD.home.x), 391); context.fillText('TRƯỜNG', 151, 180)
-      context.beginPath(); context.arc(x(frame.current.player.x), y(frame.current.player.z), 7, 0, 2 * Math.PI); context.fill()
+      context.save()
+      context.translate(12, 117)
+      context.beginPath(); context.rect(0, 0, 232, 290); context.clip()
+      drawDistrictBase(context, 232, 246, 'route')
+      drawDistrictVehicles(context, 232, 246, 'route', frame.current)
+      context.restore()
+      context.fillStyle = '#c3e3c8'; context.font = 'bold 13px system-ui'; context.fillText('20 LÝ TỰ TRỌNG', 21, 390)
     } else {
       context.fillStyle = '#e6f5e3'; context.font = '20px sans-serif'
       ;['Giảm tốc.', 'Giữ khoảng cách.', 'Chờ xe tải rẽ xong.', 'Quan sát rồi đi tiếp.'].forEach((line, index) => context.fillText(line, 19, 161 + 44 * index))

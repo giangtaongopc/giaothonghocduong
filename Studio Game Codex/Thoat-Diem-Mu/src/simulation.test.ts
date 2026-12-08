@@ -4,7 +4,9 @@ import {
   createSimulation,
   FIXED_STEP,
   getAnalysis,
+  getMission,
   getZones,
+  roadCenterZ,
   tick,
   toTruckLocal,
   VEHICLES,
@@ -32,18 +34,22 @@ describe("hành trình Thoát Điểm Mù", () => {
     expect(first.replay.at(-1)?.time).toBeCloseTo(first.time, 8);
   });
 
-  it.each([["bicycle", 6.5, 43.8], ["scooter", 8.1, 42.1]] as const)(
+  it.each([["bicycle", 6.5, 292.8], ["scooter", 8.1, 291.1]] as const)(
     "%s hoàn thành bằng các nút tăng tốc, rẽ và phanh sau khi chờ xe tải",
     (vehicle, turnAt, brakeAt) => {
       let state = createSimulation(vehicle);
-      for (let i = 0; i < 2400 && state.stage === "ride"; i++) {
+      for (let i = 0; i < 7200 && state.stage === "ride"; i++) {
         const frame = state.player;
-        const inTurn = frame.z < turnAt && frame.heading < Math.PI / 2 - 0.015;
+        const inTurn = frame.x < 15 && frame.z < turnAt && frame.heading < Math.PI / 2 - 0.015;
+        const turnToGate = frame.x >= 235 && frame.x < brakeAt;
+        const gateHeading = Math.atan2(WORLD.school.x - frame.x, frame.z - WORLD.school.z);
+        const steeringCorrection = turnToGate && Math.abs(gateHeading - frame.heading) > 0.016
+          ? Math.sign(gateHeading - frame.heading) : 0;
         const waiting = frame.z < 27 && frame.z > 22 && state.truck.signal;
         const stoppingAtSchool = frame.x > brakeAt;
         state = tick(state, {
           throttle: waiting || stoppingAtSchool ? 0 : 1,
-          steer: inTurn ? 1 : 0,
+          steer: inTurn ? 1 : steeringCorrection,
           brake: waiting || stoppingAtSchool,
         });
       }
@@ -54,20 +60,27 @@ describe("hành trình Thoát Điểm Mù", () => {
       expect(state.redLightCrossed).toBe(false);
       expect(state.blindSeconds).toBe(0);
       expect(state.sweepSeconds).toBe(0);
-      expect(state.player.x).toBeGreaterThan(44);
+      expect(state.player.x).toBeGreaterThan(292);
       expect(state.player.speed).toBeLessThanOrEqual(0.12);
       expect(state.replay.some((frame) => frame.truck.status === "turning")).toBe(true);
+      expect([...new Set(state.replay.map((frame) => frame.phase))]).toEqual(["home", "blindSpot", "district", "school", "complete"]);
+      expect(state.replay[0].time).toBe(0);
       expect(state.replay.at(-1)?.player).toEqual(state.player);
       expect(getAnalysis(state).title).toBe("Đã đến trường");
+      expect(getMission(state).remainingDistance).toBe(0);
+      expect(getMission(state).steps.every((step) => step.state === "done")).toBe(true);
     },
   );
 
-  it("không hoàn thành khi chỉ chạy qua điểm đến hoặc chưa rời nhà", () => {
+  it("không hoàn thành khi bỏ qua mốc, chỉ chạy qua điểm đến hoặc chưa rời nhà", () => {
     const initial = createSimulation();
+    expect(getMission(initial).remainingDistance).toBeGreaterThan(300);
     expect(advance(initial, 10, COAST).stage).toBe("ride");
     const passing = { ...initial, player: { ...WORLD.school, heading: Math.PI / 2, speed: 3 } };
-    expect(tick(passing, STRAIGHT).stage).toBe("ride");
-    expect(advance(passing, 1, BRAKE).stage).toBe("arrived");
+    expect(advance(passing, 1, BRAKE).stage).toBe("ride");
+    const throughRoute: Simulation = { ...passing, phase: "school" };
+    expect(tick(throughRoute, STRAIGHT).stage).toBe("ride");
+    expect(advance(throughRoute, 1, BRAKE).stage).toBe("arrived");
   });
 
   it("chỉ cho phép dùng điện thoại khi đứng yên tại điểm an toàn", () => {
@@ -107,12 +120,19 @@ describe("hành trình Thoát Điểm Mù", () => {
     const initial = createSimulation();
     const afterNorthGreen = advance(initial, 23, COAST);
     expect(afterNorthGreen.signal).toBe("northGreen");
-    expect(afterNorthGreen.traffic[0].x).toBeGreaterThan(WORLD.eastStopLine);
+    expect(afterNorthGreen.traffic[0].x).toBeLessThan(WORLD.eastStopLine);
     expect(afterNorthGreen.traffic[0].speed).toBe(0);
     const afterEastGreen = advance(afterNorthGreen, 3, COAST);
     expect(afterEastGreen.signal).toBe("eastGreen");
-    expect(afterEastGreen.traffic[0].x).toBeLessThan(afterNorthGreen.traffic[0].x);
+    expect(afterEastGreen.traffic[0].x).toBeGreaterThan(afterNorthGreen.traffic[0].x);
     expect(afterEastGreen.traffic[0].speed).toBeGreaterThan(0);
+    expect(afterEastGreen.traffic[0].heading).toBeGreaterThan(0);
+  });
+
+  it("dùng tim đường thực địa dọc Lý Tự Trọng và giữ ô dừng nằm trên phần đường", () => {
+    expect(roadCenterZ(WORLD.dongKhoi.x)).toBeCloseTo(0, 2);
+    expect(roadCenterZ(WORLD.school.x)).toBeCloseTo(-3.32, 2);
+    expect(Math.abs(WORLD.school.z - roadCenterZ(WORLD.school.x))).toBeLessThan(WORLD.roadHalfWidth);
   });
 
   it("ghi nhận vượt đèn đỏ ngay tại vạch dừng được vẽ trước lối sang đường", () => {

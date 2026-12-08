@@ -1,3 +1,4 @@
+import { roads } from "./district1.json";
 import zoneData from "./vision/data/zones.json";
 import { SPEC_VERSION, VISION_VEHICLES } from "./vision/specs";
 import { minTurnRadius, sweep } from "./vision/sweep";
@@ -10,6 +11,7 @@ export type Pose = Point & { heading: number };
 export type MovingPose = Pose & { speed: number };
 export type VehicleId = "bicycle" | "scooter";
 export type Stage = "ride" | "arrived" | "collision";
+export type MissionPhase = "home" | "blindSpot" | "district" | "school" | "complete";
 export type Risk = "clear" | "approach" | "blind" | "sweep" | "collision";
 export type Signal = "northGreen" | "eastGreen";
 export type TruckStatus = "waiting" | "approaching" | "turning" | "leaving" | "gone";
@@ -24,6 +26,7 @@ export interface Controls {
 
 export interface ReplayFrame {
   time: number;
+  phase: MissionPhase;
   player: MovingPose;
   truck: TruckPose;
   traffic: TrafficVehicle[];
@@ -48,20 +51,43 @@ export interface Simulation extends ReplayFrame {
 
 const HOME = { x: 3, z: 44 };
 const WAIT = { x: 3, z: 25 };
-const SCHOOL = { x: 46, z: 3 };
+const PASTEUR_EXIT = { x: 18, z: 3 };
+const DONG_KHOI = { x: 174.23, z: 2.2 };
+const SCHOOL = { x: 295, z: -6.2 };
+const SCENARIO_APPROACH_Z = 31;
+const STREET_WAYS = [1239028499, 1278461435, 329878181];
+const streetLine = roads
+  .filter(({ id }) => STREET_WAYS.includes(id))
+  .flatMap(({ points }) => points)
+  .sort(([a], [b]) => a - b)
+  .filter(([x], index, list) => index === 0 || x !== list[index - 1][0]);
 
 export const WORLD = {
   home: HOME,
   wait: WAIT,
   junction: { x: 3, z: 0 },
+  pasteurExit: PASTEUR_EXIT,
+  dongKhoi: DONG_KHOI,
   school: SCHOOL,
   phonePullout: { x: 5.1, z: 28 },
-  route: [HOME, WAIT, { x: 3, z: 7 }, { x: 4.2, z: 4.2 }, { x: 7, z: 3 }, SCHOOL],
+  route: [
+    HOME, { x: 3, z: SCENARIO_APPROACH_Z }, WAIT, { x: 3, z: 7 }, { x: 4.2, z: 4.2 }, { x: 7, z: 3 },
+    PASTEUR_EXIT, { x: 90, z: 2.6 }, DONG_KHOI, { x: 235, z: 0.8 }, SCHOOL,
+  ],
   roadHalfWidth: 6,
-  edge: { west: -38, east: 59, north: -31, south: 55 },
+  edge: { west: -65, east: 340, north: -31, south: 55 },
   northStopLine: 10.7,
-  eastStopLine: 10.7,
+  eastStopLine: -10.7,
 };
+
+export function roadCenterZ(x: number) {
+  const next = streetLine.findIndex(([east]) => east >= x);
+  if (next < 0) return streetLine.at(-1)![1];
+  if (next === 0) return streetLine[0][1];
+  const [x0, z0] = streetLine[next - 1];
+  const [x1, z1] = streetLine[next];
+  return z0 + (z1 - z0) * (x - x0) / (x1 - x0);
+}
 
 export const VEHICLES = {
   bicycle: { label: "Xe đạp", role: "Học sinh", maxSpeed: 5.7, acceleration: 2.1, braking: 6.9, coasting: 1, maxSteer: 1.7, radius: 0.38 },
@@ -69,12 +95,12 @@ export const VEHICLES = {
 } as const;
 
 export const FIXED_STEP = 1 / 60;
-export const DATA_VERSION = `slice-2+${SPEC_VERSION}`;
+export const DATA_VERSION = `slice-3+${SPEC_VERSION}`;
 export const TRUCK_SPEC = VISION_VEHICLES["xe-tai"];
 
 const TUNING = {
   replayTickInterval: 6,
-  replayMaxFrames: 2401,
+  replayMaxFrames: 4201,
   stopSpeed: 0.12,
   schoolRadius: 2.6,
   safeStopRadius: 2.2,
@@ -85,11 +111,11 @@ const TUNING = {
   truckLaneX: 1.15,
   truckExitZ: 3.2,
   truckStartNoseZ: 12,
-  truckTriggerZ: 31,
   truckSpeed: 3.1,
   truckExitSpeed: 6.5,
   truckGoneX: 70,
   trafficSpeed: 6,
+  trafficLaneZ: -2.65,
   trafficHalfWidth: 0.96,
   trafficHalfLength: 2.05,
 };
@@ -107,6 +133,79 @@ const blindZones: { zone: string; outer: TruckLocalPoint[][]; holes: TruckLocalP
 
 function distanceTo(a: Point, b: Point) {
   return Math.hypot(a.x - b.x, a.z - b.z);
+}
+
+type RidePhase = Exclude<MissionPhase, "complete">;
+
+const missionSteps: {
+  id: RidePhase;
+  label: string;
+  title: string;
+  subtitle: string;
+  firstSegment: number;
+  lastSegment: number;
+}[] = [
+  { id: "home", label: "Rời nhà", title: "Xuất phát từ nhà", subtitle: "Đi thẳng về phía giao lộ Pasteur × Lý Tự Trọng.", firstSegment: 0, lastSegment: 0 },
+  { id: "blindSpot", label: "Qua giao lộ Pasteur", title: "Quan sát xe tải rẽ phải", subtitle: "Giữ khoảng cách, đợi xe tải rẽ xong và quan sát đèn trước khi rẽ phải vào Lý Tự Trọng.", firstSegment: 1, lastSegment: 5 },
+  { id: "district", label: "Qua đường Đồng Khởi", title: "Đi tiếp trên đường Lý Tự Trọng", subtitle: "Giữ hướng đi thẳng qua giao lộ Đồng Khởi.", firstSegment: 6, lastSegment: 7 },
+  { id: "school", label: "Dừng tại cổng trường", title: "Đến cổng trường Trần Đại Nghĩa", subtitle: "Giảm tốc rồi dừng hẳn trong ô đón trả trước cổng trường.", firstSegment: 8, lastSegment: 9 },
+];
+
+const distanceAfterWaypoint = WORLD.route.map(() => 0);
+for (let index = WORLD.route.length - 2; index >= 0; index--) {
+  distanceAfterWaypoint[index] =
+    distanceAfterWaypoint[index + 1] + distanceTo(WORLD.route[index], WORLD.route[index + 1]);
+}
+
+function remainingAlongRoute(player: Point, firstSegment: number, lastSegment: number) {
+  let nearest = Infinity;
+  let remaining = Infinity;
+  for (let index = firstSegment; index <= lastSegment; index++) {
+    const a = WORLD.route[index];
+    const b = WORLD.route[index + 1];
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const progress = clamp(((player.x - a.x) * dx + (player.z - a.z) * dz) / (dx * dx + dz * dz), 0, 1);
+    const projected = { x: a.x + progress * dx, z: a.z + progress * dz };
+    const lateral = distanceTo(player, projected);
+    if (lateral < nearest) {
+      nearest = lateral;
+      remaining = distanceAfterWaypoint[index + 1] + (1 - progress) * Math.hypot(dx, dz) + lateral;
+    }
+  }
+  return remaining;
+}
+
+export function getMission(state: Simulation) {
+  const complete = state.phase === "complete";
+  const current = complete ? missionSteps.length : missionSteps.findIndex(({ id }) => id === state.phase);
+  const goal = missionSteps[current];
+  return {
+    phase: state.phase,
+    title: goal?.title ?? "Đã đến trường",
+    subtitle: goal?.subtitle ?? "Bạn đã dừng đúng vị trí trước cổng trường.",
+    steps: missionSteps.map(({ id, label }, index) => ({
+      id,
+      label,
+      state: index < current ? "done" as const : index === current ? "current" as const : "pending" as const,
+    })),
+    remainingDistance: complete ? 0 : remainingAlongRoute(state.player, goal.firstSegment, goal.lastSegment),
+  };
+}
+
+function nextMissionPhase(state: Simulation, player: MovingPose, stopped: boolean): MissionPhase {
+  switch (state.phase) {
+    case "home":
+      return player.z <= SCENARIO_APPROACH_Z && Math.abs(player.x) < WORLD.roadHalfWidth ? "blindSpot" : state.phase;
+    case "blindSpot":
+      return state.player.x < PASTEUR_EXIT.x && player.x >= PASTEUR_EXIT.x ? "district" : state.phase;
+    case "district":
+      return state.player.x < DONG_KHOI.x && player.x >= DONG_KHOI.x ? "school" : state.phase;
+    case "school":
+      return stopped && distanceTo(player, SCHOOL) <= TUNING.schoolRadius ? "complete" : state.phase;
+    case "complete":
+      return state.phase;
+  }
 }
 
 function localToWorld(pose: Pose, u: number, v: number): Point {
@@ -201,19 +300,20 @@ function signalAt(time: number): Signal {
 }
 
 function trafficAt(previous: TrafficVehicle, signal: Signal) {
-  if (previous.x < WORLD.edge.west - 2) {
-    return { ...previous, x: WORLD.edge.east + 4, speed: 0 };
+  const stopAt = WORLD.eastStopLine - TUNING.trafficHalfLength;
+  const ahead = previous.x + TUNING.trafficSpeed * FIXED_STEP;
+  // Xe đã qua vạch tiếp tục đi hết giao lộ khi đèn đổi.
+  const x = signal === "eastGreen" || previous.x > stopAt ? ahead : Math.min(stopAt, ahead);
+  const z = roadCenterZ(x) + TUNING.trafficLaneZ;
+  if (x > WORLD.edge.east + 4) {
+    const nextX = WORLD.edge.west - 4;
+    return { ...previous, x: nextX, z: roadCenterZ(nextX) + TUNING.trafficLaneZ, heading: Math.PI / 2, speed: 0 };
   }
-  const stopAt = WORLD.eastStopLine + TUNING.trafficHalfLength;
-  if (signal === "eastGreen" || previous.x < stopAt) {
-    return { ...previous, x: previous.x - TUNING.trafficSpeed * FIXED_STEP, speed: TUNING.trafficSpeed };
-  }
-  // Stop with the nose before the stop line, leaving room for the truck to turn.
-  const x = Math.max(stopAt, previous.x - TUNING.trafficSpeed * FIXED_STEP);
   return {
     ...previous,
-    x,
-    speed: (previous.x - x) / FIXED_STEP,
+    x, z,
+    heading: x === previous.x ? previous.heading : Math.atan2(x - previous.x, previous.z - z),
+    speed: (x - previous.x) / FIXED_STEP,
   };
 }
 
@@ -224,7 +324,7 @@ function clamp(value: number, min: number, max: number) {
 function canDrive(point: Point) {
   return point.x >= WORLD.edge.west && point.x <= WORLD.edge.east &&
     point.z >= WORLD.edge.north && point.z <= WORLD.edge.south &&
-    (Math.abs(point.x) < WORLD.roadHalfWidth || Math.abs(point.z) < WORLD.roadHalfWidth);
+    (Math.abs(point.x) < WORLD.roadHalfWidth || Math.abs(point.z - roadCenterZ(point.x)) < WORLD.roadHalfWidth);
 }
 
 function movePlayer(player: MovingPose, controls: Controls, vehicle: VehicleId): MovingPose {
@@ -238,24 +338,26 @@ function movePlayer(player: MovingPose, controls: Controls, vehicle: VehicleId):
   return canDrive(point) ? { ...point, heading, speed } : { ...player, heading, speed: 0 };
 }
 
-function frameOf({ time, player, truck, traffic, signal, risk }: ReplayFrame): ReplayFrame {
-  return { time, player, truck, traffic, signal, risk };
+function frameOf({ time, phase, player, truck, traffic, signal, risk }: ReplayFrame): ReplayFrame {
+  return { time, phase, player, truck, traffic, signal, risk };
 }
 
 export function createSimulation(vehicle: VehicleId = "bicycle", seed = 42): Simulation {
   const normalizedSeed = seed >>> 0;
   const noise = ((Math.imul(normalizedSeed ^ (normalizedSeed >>> 16), 1664525) + 1013904223) >>> 0) / 2 ** 32;
+  const trafficStartX = -56 + 4 * noise;
   const initial: Simulation = {
     seed: normalizedSeed,
     vehicle,
     stage: "ride",
+    phase: "home",
     time: 0,
     tickIndex: 0,
     player: { ...WORLD.home, heading: 0, speed: 0 },
     truck: truckAt(0, false),
     truckTravel: 0,
     signal: signalAt(0),
-    traffic: [{ id: "cross-car", x: 23 + 7 * noise, z: -3, heading: -Math.PI / 2, speed: 0 }],
+    traffic: [{ id: "cross-car", x: trafficStartX, z: roadCenterZ(trafficStartX) + TUNING.trafficLaneZ, heading: Math.PI / 2, speed: 0 }],
     risk: "clear",
     distance: 0,
     blindSeconds: 0,
@@ -283,7 +385,8 @@ export function tick(state: Simulation, controls: Controls): Simulation {
   const signal = signalAt(time);
   const player = movePlayer(state.player, controls, state.vehicle);
   const traffic = state.traffic.map((vehicle) => trafficAt(vehicle, signal));
-  const trigger = state.player.z <= TUNING.truckTriggerZ && state.player.x > 0 && state.player.x < WORLD.roadHalfWidth;
+  const trigger = state.phase === "blindSpot" && state.player.z >= -WORLD.roadHalfWidth &&
+    state.player.z <= SCENARIO_APPROACH_Z && Math.abs(state.player.x) < WORLD.roadHalfWidth;
   const truckEngaged = state.truckTravel > 0 || (trigger && signal === "northGreen");
   const truckSpeed = truckEngaged && state.truck.status === "waiting" ? TUNING.truckSpeed : state.truck.speed;
   const truckTravel = state.truckTravel + truckSpeed * FIXED_STEP;
@@ -299,21 +402,23 @@ export function tick(state: Simulation, controls: Controls): Simulation {
   const inSweep = truck.signal && isSwept(player);
   const risk: Risk = contact ? "collision" : inSweep ? "sweep" : inBlindSpot ? "blind" : atTruck && truck.signal ? "approach" : "clear";
   const stopped = player.speed <= TUNING.stopSpeed;
-  const stage: Stage = contact ? "collision" : stopped && distanceTo(player, WORLD.school) <= TUNING.schoolRadius ? "arrived" : "ride";
+  const phase = contact ? state.phase : nextMissionPhase(state, player, stopped);
+  const stage: Stage = contact ? "collision" : phase === "complete" ? "arrived" : "ride";
   const crossedNorthRed = signal === "eastGreen" && state.player.z >= WORLD.northStopLine &&
     player.z < WORLD.northStopLine && Math.abs(player.x) < TUNING.intersectionLimit;
   const safePause = truck.signal && stopped && distanceTo(player, WORLD.wait) <= 4;
   const next: Simulation = {
     ...state,
-    time, tickIndex, player, truck, traffic, signal, risk, stage, truckTravel, contact,
+    time, tickIndex, player, truck, traffic, signal, risk, stage, phase, truckTravel, contact,
     distance: state.distance + distanceTo(state.player, player),
     blindSeconds: state.blindSeconds + (inBlindSpot ? FIXED_STEP : 0),
     sweepSeconds: state.sweepSeconds + (inSweep ? FIXED_STEP : 0),
     safetyWaited: state.safetyWaited || safePause,
     redLightCrossed: state.redLightCrossed || crossedNorthRed,
   };
-  if (stage === "ride" && tickIndex % TUNING.replayTickInterval !== 0) return next;
-  return { ...next, replay: [...state.replay.slice(-(TUNING.replayMaxFrames - 1)), frameOf(next)] };
+  if (stage === "ride" && phase === state.phase && tickIndex % TUNING.replayTickInterval !== 0) return next;
+  const samples = state.replay.length === TUNING.replayMaxFrames ? state.replay.slice(1) : state.replay;
+  return { ...next, replay: [...samples, frameOf(next)] };
 }
 
 export function getAnalysis(state: Simulation) {

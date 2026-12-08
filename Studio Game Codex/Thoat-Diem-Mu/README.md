@@ -1,6 +1,6 @@
 # Giao thông học đường – Thoát Điểm Mù
 
-Bản chơi thử 3D độc lập. Lái từ nhà đến trường qua giao lộ có xe tải rẽ phải. Sau khi dừng đúng điểm đến hoặc va chạm, xem lại hành trình và bật riêng lớp điểm mù hoặc lớp vùng thân xe quét qua.
+Bản chơi thử 3D độc lập. Xuất phát trên Pasteur, rẽ vào Lý Tự Trọng, qua Đồng Khởi và dừng trước cổng Trường THCS–THPT Trần Đại Nghĩa. Bản đồ khu vực Quận 1 cũ lấy đường và mặt bằng công trình từ OpenStreetMap. Sau khi dừng đúng điểm đến hoặc va chạm, xem lại hành trình và bật riêng lớp điểm mù hoặc lớp vùng thân xe quét qua.
 
 ## Chạy trên máy
 
@@ -20,12 +20,14 @@ Mở [127.0.0.1:5188](http://127.0.0.1:5188/). Để thử bản build trong th�
 | Rẽ | A/D hoặc ←/→ |
 | Đổi góc nhìn | C |
 | Mở hoặc cất điện thoại | P |
+| Bấm chuông | B |
 
-Trên màn hình cảm ứng, xoay ngang và giữ nút đạp/ga đồng thời với nút rẽ. Khi đến gần xe tải, dừng ở phía sau và chờ xe rẽ xong. Rẽ phải ở ngã tư khi hướng đi thông thoáng, sau đó phanh tới khi dừng hẳn ở cổng trường. Có thể dùng điện thoại khi dừng ở nhà hoặc ô dừng ven đường.
+Trên màn hình cảm ứng, xoay ngang và giữ nút đạp/ga đồng thời với nút rẽ. Theo các mốc nhiệm vụ ở góc trái. Khi đến gần xe tải, dừng phía sau và chờ xe rẽ xong. Rẽ phải, đi thẳng qua Đồng Khởi rồi phanh trong ô dừng phía cổng trường. Có thể dùng điện thoại khi dừng ở nhà hoặc ô dừng ven đường. Tiếng xe, chuông và tín hiệu nhiệm vụ mở sau khi bấm **Bắt đầu hành trình**. Nút loa bật/tắt âm thanh.
 
 ## Bàn giao
 
 - [Thiết kế, quyết định kỹ thuật và backlog](design/vertical-slice.md)
+- [Bản cập nhật tuyến Quận 1](production/QUAN-1.md)
 - [Checkpoint và kiểm thử](production/CHECKPOINT.md)
 - [Nguồn và giấy phép mô hình](ASSETS.md)
 - [Nguồn cấu hình hình học điểm mù](src/vision/NGUON.md)

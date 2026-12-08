@@ -1,5 +1,7 @@
 # Vertical slice · Đi học qua giao lộ
 
+Từ MT-023, bản chơi dùng tuyến đường và mặt bằng OpenStreetMap trong khu vực Pasteur, Lý Tự Trọng và Đồng Khởi. Xem [quyết định và đối chiếu dữ liệu bản cập nhật](../production/QUAN-1.md). Các nhận định về khu phố hư cấu ở dưới mô tả mốc MT-022 trước khi thay bản đồ.
+
 ## Trải nghiệm
 
 Người chơi xuất phát trước nhà, chọn xe đạp với vai học sinh hoặc xe tay ga với vai người trưởng thành. Tuyến chạy đi thẳng, rẽ phải qua giao lộ rồi dừng cạnh cổng trường. Ô dừng xe đánh dấu trên đường cho phép mở bản đồ và hướng dẫn an toàn trong điện thoại 3D. Một ô tô di chuyển theo đèn và một xe tải rẽ phải sau khi người chơi đến gần.

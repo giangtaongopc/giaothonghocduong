@@ -54,12 +54,20 @@ button, .vehicle-option { -webkit-tap-highlight-color: transparent; }
 .primary:hover { background: #d1f5c9; }
 .primary:disabled { opacity: .60; cursor: wait; }
 .start .primary { width: 100%; justify-content: space-between; }
+.route-preview { margin-top: 8px; }
 .hud-card { background: var(--panel); border: 1px solid var(--line); border-radius: 13px; box-shadow: 0 8px 30px #11221c22; }
-.objective { position: absolute; top: 79px; left: max(28px, env(safe-area-inset-left)); display: flex; align-items: center; gap: 9px; padding: 10px 13px; color: var(--mint); }
+.objective { position: absolute; top: 79px; left: max(28px, env(safe-area-inset-left)); padding: 10px 13px; color: var(--mint); max-width: min(40vw, 390px); }
+.objective-next { display: flex; align-items: center; gap: 9px; }
+.objective-next > svg { flex: none; }
 .objective strong, .objective small { display: block; }
 .objective strong { font-size: 13px; }
 .objective small { color: var(--muted); font-size: 11px; margin-top: 2px; }
-.mini { position: absolute; top: 79px; right: max(28px, env(safe-area-inset-right)); width: 142px; overflow: hidden; }
+.mission-steps { list-style: none; margin: 8px 0 0; padding: 7px 0 0; border-top: 1px solid var(--line); display: grid; gap: 4px; }
+.mission-steps li { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+.mission-steps li.current { color: var(--mint); font-weight: 800; }
+.mission-steps li > span { flex: none; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: #d0ecdb18; font-size: 9px; }
+.mission-steps li.current > span { color: var(--ink); background: var(--mint); }
+.mini { position: absolute; top: 79px; right: max(28px, env(safe-area-inset-right)); width: 208px; overflow: hidden; }
 .mini > div { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 12px; padding: 8px 9px 7px; }
 .mini small { display: block; padding: 5px 9px 7px; color: var(--muted); }
 .course-map { display: block; width: 100%; height: auto; }
@@ -110,6 +118,13 @@ button, .vehicle-option { -webkit-tap-highlight-color: transparent; }
 .replay-bar input { width: 100%; margin: 0; }
 .replay-cameras { display: flex; gap: 4px; }
 .overlay { z-index: 5; display: grid; place-items: center; background: #101c18a3; }
+.district-panel { width: min(840px, calc(100vw - 36px)); max-height: calc(100dvh - 28px); padding: 14px; overflow: auto; }
+.district-panel .course-map { width: 100%; max-height: 68dvh; object-fit: contain; margin: 10px auto; background: #192d29; border-radius: 8px; }
+.district-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px 14px; font-size: 11px; }
+.district-footer a { color: var(--mint); }
+.district-footer > div { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.map-credit { position: absolute; right: max(9px, env(safe-area-inset-right)); bottom: 2px; background: #132823c9; border-radius: 3px; padding: 1px 4px; color: #d1e7db; font-size: 8px; text-decoration: none; }
+.arrived-address { color: var(--mint) !important; }
 .help-panel { width: min(420px, calc(100vw - 30px)); padding: 18px; }
 .help-panel dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 10px 0; font-size: 13px; }
 .help-panel dd { color: var(--mint); font-weight: 700; margin: 0; }
@@ -131,7 +146,11 @@ button, .vehicle-option { -webkit-tap-highlight-color: transparent; }
   .primary { min-height: 38px; }
   .objective, .mini { top: 52px; }
   .objective { left: max(14px, env(safe-area-inset-left)); padding: 6px 8px; }
-  .mini { right: max(14px, env(safe-area-inset-right)); width: 105px; }
+  .mini { right: max(14px, env(safe-area-inset-right)); width: 144px; }
+  .mission-steps { grid-template-columns: 1fr 1fr; gap: 4px 7px; }
+  .mission-steps li { font-size: 9px; }
+  .district-panel { padding: 9px; }
+  .district-panel .course-map { margin: 5px auto; max-height: 65dvh; }
   .ride-bottom { left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); }
   .ride-tools { bottom: max(70px, calc(env(safe-area-inset-bottom) + 58px)); right: max(14px, env(safe-area-inset-right)); }
   .risk-toast { top: 12px; max-width: 46vw; font-size: 11px; }

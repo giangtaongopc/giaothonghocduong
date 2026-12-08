@@ -6,7 +6,7 @@ const keyControls: Record<string, Control> = {
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
 }
 
-export function useDrivingInput(enabled: boolean, onCamera: () => void, onPhone: () => void) {
+export function useDrivingInput(enabled: boolean, onCamera: () => void, onPhone: () => void, onBell: () => void) {
   const keys = useRef(new Set<string>())
   const pointers = useRef(new Map<number, Control>())
 
@@ -24,6 +24,7 @@ export function useDrivingInput(enabled: boolean, onCamera: () => void, onPhone:
       if (event.repeat) return
       if (event.code === 'KeyC') onCamera()
       if (event.code === 'KeyP' || event.code === 'Escape') onPhone()
+      if (event.code === 'KeyB') onBell()
     }
     function onUp(event: KeyboardEvent) { keys.current.delete(event.code) }
     window.addEventListener('keydown', onDown)
@@ -37,7 +38,7 @@ export function useDrivingInput(enabled: boolean, onCamera: () => void, onPhone:
       window.removeEventListener('blur', clear)
       document.removeEventListener('visibilitychange', clear)
     }
-  }, [enabled, onCamera, onPhone])
+  }, [enabled, onCamera, onPhone, onBell])
 
   return {
     pointers,
