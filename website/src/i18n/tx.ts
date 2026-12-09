@@ -14,7 +14,19 @@ const cache = new Map<string, Dict>();
 
 /** Khu vực đã có từ điển (tên tệp trong src/i18n/dict/en/). */
 export type Area =
-  "diemMu" | "muBaoHiem" | "luat36" | "bienBao" | "nhanBietXe" | "cauTaoXe" | "kiemTraXe" | "sacPin" | "duongDen" | "nhuongDuong" | "choiNhanh" | "xepHang";
+  | "diemMu"
+  | "muBaoHiem"
+  | "luat36"
+  | "bienBao"
+  | "nhanBietXe"
+  | "cauTaoXe"
+  | "kiemTraXe"
+  | "sacPin"
+  | "duongDen"
+  | "nhuongDuong"
+  | "choiNhanh"
+  | "xepHang"
+  | "chungNhan";
 
 export function useTx(area: Area): Tx {
   const lang = useLang();

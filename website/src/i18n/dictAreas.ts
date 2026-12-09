@@ -75,6 +75,11 @@ import xepHangZh from "./dict/zh/xepHang";
 import xepHangJa from "./dict/ja/xepHang";
 import xepHangKo from "./dict/ko/xepHang";
 import { PROVINCE_SOURCE, RANK_MESSAGES } from "@/lib/rankApi";
+import chungNhanEn from "./dict/en/chungNhan";
+import chungNhanZh from "./dict/zh/chungNhan";
+import chungNhanJa from "./dict/ja/chungNhan";
+import chungNhanKo from "./dict/ko/chungNhan";
+import { LEVELS } from "@/game/levels";
 
 /** Gom mọi chuỗi mà localize() sẽ tra – cùng quy tắc bỏ qua khoá (id, source, …). */
 function strings(v: unknown): string[] {
@@ -377,6 +382,21 @@ export const AREAS: Record<Area, AreaSpec> = {
         "Chưa tải được bảng xếp hạng.",
         "Đã gửi báo cáo – quản trị viên sẽ xem xét. Cảm ơn bạn!",
         "Chưa gửi được.",
+      ];
+    },
+  },
+  chungNhan: {
+    dicts: { en: chungNhanEn, zh: chungNhanZh, ja: chungNhanJa, ko: chungNhanKo },
+    files: ["src/pages/Certificates.tsx", "src/pages/Verify.tsx", "src/components/CertificateView.tsx"],
+    content: () => {
+      const api = readFileSync("src/lib/api.ts", "utf8");
+      const schemas = readFileSync("src/lib/schemas.ts", "utf8");
+      return [
+        // tên màn đang mở (tiến độ tuần), câu báo lỗi tải/tra cứu, câu báo mã sai
+        ...LEVELS.filter((l) => l.status === "open").map((l) => l.title),
+        ...["attempts_failed", "certs_failed", "verify_failed"].map((code) => api.match(new RegExp(`ApiError\\("([^"]+)", "${code}"\\)`))![1]),
+        schemas.match(/verifyCodeSchema[\s\S]*?\.regex\([^,]+, "([^"]+)"\)/)![1],
+        "Mã không hợp lệ",
       ];
     },
   },

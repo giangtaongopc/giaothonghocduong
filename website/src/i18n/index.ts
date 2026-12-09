@@ -81,6 +81,9 @@ export function num(n: number, min = 1, max = min): string {
   return n.toLocaleString(lang === "vi" ? "vi-VN" : "en-US", { minimumFractionDigits: min, maximumFractionDigits: max });
 }
 
+/** Mã vùng để định dạng ngày (toLocaleDateString) theo thứ tiếng. */
+export const DATE_LOCALE: Record<Lang, string> = { vi: "vi-VN", en: "en-GB", zh: "zh-CN", ja: "ja-JP", ko: "ko-KR" };
+
 export function useLang(): Lang {
   return useSyncExternalStore(
     subscribe,
