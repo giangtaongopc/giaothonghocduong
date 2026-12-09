@@ -15,6 +15,7 @@ import { arrowCycleAt, axisOfAngle, cycleAt, type Axis } from "./lightCycle";
 import { RingNote } from "./RingNote";
 import { YieldDiagram } from "./YieldDiagram";
 import { YieldScene3D } from "./YieldScene3D";
+import { useYieldText } from "./yieldText";
 
 type Kind = "nga-ba" | "nga-tu" | "vong-xuyen";
 type Control = "khong" | "uu-tien" | "dung-lai" | "den" | "den-mui-ten" | "nguoi" | "co-bien" | "khong-bien";
@@ -90,6 +91,8 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
     { kind: "xe-tai", arm: "bac", exit: "dong" },
   ]);
   const [shown, setShown] = useState(false);
+  const yt = useYieldText();
+  const { tx } = yt;
   const [view, setView] = useState<"3d" | "2d">("3d");
   const [title, setTitle] = useState("");
   const [msg, setMsg] = useState("");
@@ -147,7 +150,7 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
     if (!onSave || !result || result.status !== "ok") return;
     try {
       await onSave(title.trim() || "Nút giao tự dựng", scene, result);
-      setMsg("Đã lưu – câu đang chờ duyệt.");
+      setMsg(tx("Đã lưu – câu đang chờ duyệt."));
     } catch (e) {
       setMsg((e as Error).message);
     }
@@ -157,11 +160,11 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_26rem]">
       <div className="grid min-w-0 content-start gap-2">
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Cách xem">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label={tx("Cách xem")}>
           {(
             [
               ["3d", "3D", Box],
-              ["2d", "Sơ đồ", MapIcon],
+              ["2d", tx("Sơ đồ"), MapIcon],
             ] as const
           ).map(([k, label, Icon]) => (
             <button
@@ -177,13 +180,13 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
           ))}
           {(cyc || arr) && (
             <Button variant="secondary" onClick={() => setRunning((r) => !r)}>
-              {running ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />} {running ? "Dừng đèn" : "Chạy đèn"}
+              {running ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />} {running ? tx("Dừng đèn") : tx("Chạy đèn")}
             </Button>
           )}
         </div>
         {arr && (
           <p className="text-sm font-bold">
-            Pha đèn mũi tên: trục {arr.active === "bn" ? "Bắc – Nam" : "Đông – Tây"} · còn {arr.left} s
+            {tx("Pha đèn mũi tên: trục {truc} · còn {n} s", { truc: tx(arr.active === "bn" ? "Bắc – Nam" : "Đông – Tây"), n: arr.left })}
           </p>
         )}
         {view === "3d" ? (
@@ -193,106 +196,108 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
             <YieldDiagram scene={scene} className="aspect-square w-full" />
           </div>
         )}
-        <p className="text-xs text-muted">Kéo để dời cảnh, cuộn hoặc chụm hai ngón để phóng to. Biển và đèn do máy tự đặt theo cách điều khiển đã chọn.</p>
+        <p className="text-xs text-muted">
+          {tx("Kéo để dời cảnh, cuộn hoặc chụm hai ngón để phóng to. Biển và đèn do máy tự đặt theo cách điều khiển đã chọn.")}
+        </p>
       </div>
       <div className="grid min-w-0 content-start gap-3">
         <label className="grid gap-1 font-bold">
-          Loại nút giao
+          {tx("Loại nút giao")}
           <select className={sel} value={kind} onChange={(e) => setKindAndControl(e.target.value as Kind)}>
-            <option value="nga-tu">Ngã tư</option>
-            <option value="nga-ba">Ngã ba (đường chính Đông – Tây, đường nhánh phía Nam)</option>
-            <option value="vong-xuyen">Vòng xuyến</option>
+            <option value="nga-tu">{tx("Ngã tư")}</option>
+            <option value="nga-ba">{tx("Ngã ba (đường chính Đông – Tây, đường nhánh phía Nam)")}</option>
+            <option value="vong-xuyen">{tx("Vòng xuyến")}</option>
           </select>
         </label>
         <label className="grid gap-1 font-bold">
-          Cách điều khiển
+          {tx("Cách điều khiển")}
           <select className={sel} value={control} onChange={(e) => (setControl(e.target.value as Control), changed())}>
             {CONTROLS[kind].map((c) => (
               <option key={c.v} value={c.v}>
-                {c.t}
+                {tx(c.t)}
               </option>
             ))}
           </select>
         </label>
         {kind === "nga-tu" && (control === "uu-tien" || control === "dung-lai") && (
           <label className="grid gap-1 font-bold">
-            Đường ưu tiên
+            {tx("Đường ưu tiên")}
             <select className={sel} value={main} onChange={(e) => (setMain(e.target.value as Axis), changed())}>
-              <option value="bn">Trục Bắc – Nam (biển I.401)</option>
-              <option value="dt">Trục Đông – Tây (biển I.401)</option>
+              <option value="bn">{tx("Trục Bắc – Nam (biển I.401)")}</option>
+              <option value="dt">{tx("Trục Đông – Tây (biển I.401)")}</option>
             </select>
           </label>
         )}
         {control === "nguoi" && (
           <div className="grid grid-cols-2 gap-2">
             <select
-              aria-label="Hiệu lệnh người điều khiển"
+              aria-label={tx("Hiệu lệnh người điều khiển")}
               className={sel}
               value={officer.pose}
               onChange={(e) => (setOfficer({ ...officer, pose: e.target.value as Officer["pose"] }), changed())}
             >
-              <option value="a">Tay phải giơ thẳng đứng</option>
-              <option value="b">Hai tay / một tay dang ngang</option>
-              <option value="c">Tay phải giơ về phía trước</option>
+              <option value="a">{tx("Tay phải giơ thẳng đứng")}</option>
+              <option value="b">{tx("Hai tay / một tay dang ngang")}</option>
+              <option value="c">{tx("Tay phải giơ về phía trước")}</option>
             </select>
             <select
-              aria-label="Người điều khiển quay mặt về"
+              aria-label={tx("Người điều khiển quay mặt về")}
               className={sel}
               value={officer.facing}
               onChange={(e) => (setOfficer({ ...officer, facing: e.target.value }), changed())}
             >
               {armList.map((a) => (
                 <option key={a.id} value={a.id}>
-                  Mặt nhìn về {a.name}
+                  {tx("Mặt nhìn về {huong}", { huong: tx(a.name) })}
                 </option>
               ))}
             </select>
           </div>
         )}
         <fieldset className="grid gap-2 rounded-2xl border border-line p-3">
-          <legend className="px-1 font-bold">Xe (tối đa 6)</legend>
+          <legend className="px-1 font-bold">{tx("Xe (tối đa 6)")}</legend>
           {veh.map((v, i) => (
             <div key={i} className="grid grid-cols-[1.5rem_1fr_1fr_1fr_2.75rem] items-center gap-1 text-sm">
               <b>{LETTERS[i]}</b>
               <select
-                aria-label={`Loại xe ${LETTERS[i]}`}
+                aria-label={tx("Loại xe {x}", { x: LETTERS[i] })}
                 className={sel}
                 value={v.kind}
                 onChange={(e) => (setVeh(veh.map((x, j) => (j === i ? { ...x, kind: e.target.value as VehicleKind } : x))), changed())}
               >
                 {KINDS.map((k) => (
                   <option key={k.v} value={k.v}>
-                    {k.t}
+                    {tx(k.t)}
                   </option>
                 ))}
               </select>
               <select
-                aria-label={`Xe ${LETTERS[i]} đến từ`}
+                aria-label={tx("Xe {x} đến từ", { x: LETTERS[i] })}
                 className={sel}
                 value={v.arm}
                 onChange={(e) => (setVeh(veh.map((x, j) => (j === i ? { ...x, arm: e.target.value } : x))), changed())}
               >
                 {armList.map((a) => (
                   <option key={a.id} value={a.id}>
-                    Từ {a.name}
+                    {tx("Từ {huong}", { huong: tx(a.name) })}
                   </option>
                 ))}
               </select>
               <select
-                aria-label={`Xe ${LETTERS[i]} đi tới`}
+                aria-label={tx("Xe {x} đi tới", { x: LETTERS[i] })}
                 className={sel}
                 value={v.exit}
                 onChange={(e) => (setVeh(veh.map((x, j) => (j === i ? { ...x, exit: e.target.value } : x))), changed())}
               >
                 {armList.map((a) => (
                   <option key={a.id} value={a.id} disabled={a.id === v.arm}>
-                    Ra {a.name}
+                    {tx("Ra {huong}", { huong: tx(a.name) })}
                   </option>
                 ))}
               </select>
               <button
                 type="button"
-                aria-label={`Bỏ xe ${LETTERS[i]}`}
+                aria-label={tx("Bỏ xe {x}", { x: LETTERS[i] })}
                 className="grid min-h-11 place-items-center rounded-xl border border-line"
                 onClick={() => (setVeh(veh.filter((_, j) => j !== i)), changed())}
               >
@@ -305,51 +310,58 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
               variant="secondary"
               onClick={() => (setVeh([...veh, { kind: "xe-con", arm: armList[0].id, exit: armList[2 % armList.length].id }]), changed())}
             >
-              <Plus className="size-4" aria-hidden /> Thêm xe
+              <Plus className="size-4" aria-hidden /> {tx("Thêm xe")}
             </Button>
           )}
         </fieldset>
         <Button onClick={() => (setMsg(""), setShown(true))}>
-          <Play className="size-4" aria-hidden /> Giải
+          <Play className="size-4" aria-hidden /> {tx("Giải")}
         </Button>
         {result && (
           <section className="grid gap-2 rounded-2xl border border-line bg-cream p-3 text-sm" aria-live="polite">
             {cyc && (
               <p className="text-xs text-muted">
-                Lời giải theo màu đèn đang sáng (Bắc – Nam {COLOR_NAME[cyc.light.bn]}, Đông – Tây {COLOR_NAME[cyc.light.dt]}) – tự cập nhật khi đèn đổi.
+                {tx("Lời giải theo màu đèn đang sáng (Bắc – Nam {bn}, Đông – Tây {dt}) – tự cập nhật khi đèn đổi.", {
+                  bn: tx(COLOR_NAME[cyc.light.bn]),
+                  dt: tx(COLOR_NAME[cyc.light.dt]),
+                })}
               </p>
             )}
             {result.status === "khong-hop-le" ? (
-              <p className="font-bold text-danger-ink">Cảnh chưa hợp lệ: {result.errors.join("; ")}.</p>
+              <p className="font-bold text-danger-ink">{tx("Cảnh chưa hợp lệ: {ds}.", { ds: result.errors.join("; ") })}</p>
             ) : result.status === "khong-du-xac-dinh" ? (
-              <p className="font-bold text-danger-ink">LUẬT KHÔNG ĐỦ XÁC ĐỊNH – máy không đoán.</p>
+              <p className="font-bold text-danger-ink">{tx("LUẬT KHÔNG ĐỦ XÁC ĐỊNH – máy không đoán.")}</p>
             ) : result.layers.length ? (
-              <p className="text-base font-extrabold">Thứ tự đi: {result.layers.map((l) => l.map(nameOf).join(" + ")).join(" → ")}</p>
+              <p className="text-base font-extrabold">
+                {tx("Thứ tự đi: {ds}", { ds: result.layers.map((l) => l.map((id) => yt.vehicle(nameOf(id))).join(" + ")).join(" → ") })}
+              </p>
             ) : (
-              <p className="text-base font-extrabold">Chưa xe nào được đi.</p>
+              <p className="text-base font-extrabold">{tx("Chưa xe nào được đi.")}</p>
             )}
-            {result.waiting.length > 0 && <p>Phải chờ: {result.waiting.map((w) => nameOf(w.id)).join(", ")}.</p>}
+            {result.waiting.length > 0 && <p>{tx("Phải chờ: {ds}", { ds: yt.list(result.waiting.map((w) => nameOf(w.id))) + yt.stop })}</p>}
             <ol className="list-decimal pl-5">
               {result.proof.map((p, i) => (
-                <li key={i}>{p}</li>
+                <li key={i}>{yt.line(p, scene)}</li>
               ))}
             </ol>
             <RingNote scene={scene} basis={result.edges.flatMap((e) => e.basis)} />
             <p className="text-xs text-muted">
-              Căn cứ: {[...new Set([...result.edges, ...result.waiting].flatMap((e) => e.basis.map((b) => b.label)))].join("; ") || "–"} · Bảng quy tắc{" "}
-              {RULESET_VERSION}
+              {tx("Căn cứ: {ds}", {
+                ds: [...new Set([...result.edges, ...result.waiting].flatMap((e) => e.basis.map((b) => b.label)))].map(yt.basis).join("; ") || "–",
+              })}{" "}
+              · {tx("Bảng quy tắc {v}", { v: RULESET_VERSION })}
             </p>
             {onSave && result.status === "ok" && (
               <div className="grid gap-2">
                 <input
                   className={sel}
-                  placeholder="Tên câu (vd. Ngã tư có xe cứu thương)"
+                  placeholder={tx("Tên câu (vd. Ngã tư có xe cứu thương)")}
                   value={title}
                   maxLength={160}
                   onChange={(e) => setTitle(e.target.value)}
                 />
                 <Button onClick={save}>
-                  <Save className="size-4" aria-hidden /> Lưu thành câu hỏi (chờ duyệt)
+                  <Save className="size-4" aria-hidden /> {tx("Lưu thành câu hỏi (chờ duyệt)")}
                 </Button>
               </div>
             )}

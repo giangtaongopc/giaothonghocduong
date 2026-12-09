@@ -26,6 +26,7 @@ import { drawSign } from "@/signs/draw";
 import { ArrowLights } from "./ArrowLights";
 import { YieldDiagram } from "./YieldDiagram";
 import type { Axis, CycleState } from "./lightCycle";
+import { useTx } from "@/i18n/tx";
 
 const SMALL = ["mo-to", "xe-gan-may", "xe-dap", "xe-dap-dien"];
 const LEN: Record<string, number> = { "xe-tai": 8.6, "xe-khach": 10, "xe-buyt": 10, "xe-quan-su": 8.6, "xe-chua-chay": 7.8, "xe-cuu-thuong": 5.4 };
@@ -258,6 +259,7 @@ export function YieldScene3D({
   countdown?: CycleState | null;
   className?: string;
 }) {
+  const tx = useTx("nhuongDuong");
   const g = useMemo(() => geoOf(scene.kind), [scene.kind]);
   const paths = useMemo(() => scene.vehicles.map((v) => ({ id: v.id, pts: pathOf(scene, v, g) })), [scene, g]);
   const signs = useMemo(() => signSpots(scene, g), [scene, g]);
@@ -267,7 +269,7 @@ export function YieldScene3D({
         className="absolute inset-0"
         fov={45}
         allowShadows={false}
-        label="Cảnh 3D nút giao: các xe, biển báo, đèn tín hiệu và hướng đi"
+        label={tx("Cảnh 3D nút giao: các xe, biển báo, đèn tín hiệu và hướng đi")}
         fallback={<YieldDiagram scene={scene} highlight={highlight} className="h-full w-full" />}
       >
         <color attach="background" args={["#CFE8F5"]} />
@@ -293,7 +295,7 @@ export function YieldScene3D({
           {(["bn", "dt"] as const).map((ax) => (
             <span key={ax} className="flex items-center gap-2 rounded-full bg-ink/85 px-3 py-1 text-white">
               <span className={`inline-block size-3 rounded-full ${DOT[countdown.light[ax]] ?? "bg-muted"}`} aria-hidden />
-              {AXIS_NAME[ax]}: {countdown.light[ax] === "xanh" ? "xanh" : countdown.light[ax] === "vang" ? "vàng" : "đỏ"} · {countdown.left[ax]} s
+              {tx(AXIS_NAME[ax])}: {tx(countdown.light[ax] === "xanh" ? "xanh" : countdown.light[ax] === "vang" ? "vàng" : "đỏ")} · {countdown.left[ax]} s
             </span>
           ))}
         </div>

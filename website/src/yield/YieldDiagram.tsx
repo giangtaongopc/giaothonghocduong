@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { cosD, exitOf, GEOM, sinD, trajectory, type Scene, type Vehicle } from "../../supabase/functions/_shared/algo/yield/scene.ts";
 import { drawSign } from "@/signs/draw";
 import { QCVN41, type SignCode } from "@/signs/qcvn41";
+import { useTx } from "@/i18n/tx";
 
 const ROAD = 7; // bề rộng mặt đường (2 làn)
 const LEN = 30;
@@ -84,6 +85,7 @@ function ringPath(scene: Scene, v: Vehicle): string {
 }
 
 export function YieldDiagram({ scene, highlight, className }: { scene: Scene; highlight?: string | null; className?: string }) {
+  const tx = useTx("nhuongDuong");
   const paths = useMemo(
     () =>
       scene.vehicles.map((v) => {
@@ -94,7 +96,7 @@ export function YieldDiagram({ scene, highlight, className }: { scene: Scene; hi
     [scene],
   );
   return (
-    <svg viewBox={`${-VIEW} ${-VIEW} ${2 * VIEW} ${2 * VIEW}`} className={className} role="img" aria-label="Sơ đồ nút giao nhìn từ trên xuống">
+    <svg viewBox={`${-VIEW} ${-VIEW} ${2 * VIEW} ${2 * VIEW}`} className={className} role="img" aria-label={tx("Sơ đồ nút giao nhìn từ trên xuống")}>
       <defs>
         <marker id="yd-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
           <path d="M0,0 L10,5 L0,10 z" fill="#D7262B" />

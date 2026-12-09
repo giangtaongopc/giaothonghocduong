@@ -90,5 +90,28 @@ const dict: Record<string, string> = {
     "a) 车辆上渡轮、在渡轮上以及上岸时，任何人不得留在车上，但驾驶人、专用机械车操作人员、儿童、孕妇、年老体弱者、残疾人、病人除外；",
   "b) Khi xuống phà, xe cơ giới, xe máy chuyên dùng xuống trước, xe thô sơ, người đi bộ xuống sau; khi lên bến, người đi bộ lên trước, các phương tiện giao thông đường bộ lên sau theo hướng dẫn của người điều khiển giao thông.":
     "b) 上渡轮时，机动车、专用机械车先上，非机动车、行人后上；上岸时，行人先上，道路车辆后上，并听从交通指挥人员的指引。",
+  "Xe ưu tiên được quyền đi trước xe khác khi qua đường giao nhau từ bất kỳ hướng nào tới theo thứ tự ưu tiên từ trên xuống dưới như sau:":
+    "优先车辆通过交叉路口时，无论从哪个方向驶来，均有权先于其他车辆通行，优先顺序由上至下如下：",
+  "a) Xe chữa cháy của Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ và xe chữa cháy của các lực lượng khác được huy động đi làm nhiệm vụ chữa cháy;":
+    "a) 消防、灭火和救援警察的消防车以及被调动执行灭火任务的其他力量的消防车；",
+  "b) Xe của lực lượng quân sự, công an, kiểm sát đi làm nhiệm vụ khẩn cấp; đoàn xe có xe Cảnh sát giao thông dẫn đường;":
+    "b) 执行紧急任务的军队、公安、检察力量的车辆；由交通警察车辆引导的车队；",
+  "c) Xe cứu thương đi làm nhiệm vụ cấp cứu;": "c) 执行急救任务的救护车；",
+  "d) Xe hộ đê đi làm nhiệm vụ; xe đi làm nhiệm vụ cứu nạn, cứu hộ, khắc phục sự cố thiên tai, dịch bệnh hoặc xe đi làm nhiệm vụ trong tình trạng khẩn cấp theo quy định của pháp luật;":
+    "d) 执行任务的护堤车；执行救难、救援、应对自然灾害、疫情任务的车辆，或依法在紧急状态下执行任务的车辆；",
+  "đ) Đoàn xe tang.": "đ) 送葬车队。",
+  "Xe ưu tiên quy định tại các điểm a, b, c và d khoản 2 Điều này không bị hạn chế tốc độ; được phép đi không phụ thuộc vào tín hiệu đèn giao thông, đi vào đường ngược chiều, các đường khác có thể đi được; riêng đối với đường cao tốc, chỉ được đi ngược chiều trên làn dừng xe khẩn cấp; phải tuân theo hiệu lệnh của người điều khiển giao thông, biển báo hiệu tạm thời.":
+    "本条第2款a、b、c、d点规定的优先车辆不受速度限制；可以不受交通信号灯限制通行，可以驶入逆行道路及其他可通行的道路；高速公路上只能在紧急停车道上逆行；必须服从交通指挥人员的指令和临时标志。",
+  "Tại nơi đường giao nhau giữa đường không ưu tiên với đường ưu tiên hoặc giữa đường nhánh với đường chính thì xe đi từ đường không ưu tiên hoặc đường nhánh phải nhường đường cho xe đi trên đường ưu tiên hoặc đường chính từ bất kỳ hướng nào tới;":
+    "在非优先道路与优先道路、或支路与主路的交叉路口，从非优先道路或支路驶来的车辆必须让行从任何方向驶来的优先道路或主路上的车辆；",
+  "Khi chuyển hướng, người lái xe, người điều khiển xe máy chuyên dùng phải nhường đường cho người đi bộ, xe thô sơ, xe đi ngược chiều và chỉ chuyển hướng khi không gây trở ngại hoặc nguy hiểm cho người, phương tiện khác.":
+    "转弯时，驾驶人、专用机械操作人员必须让行人、非机动车、对向来车先行，并且只有在不妨碍或危及他人、其他车辆时才能转弯。",
+  "Hiệu lệnh của người điều khiển giao thông được quy định như sau:": "交通指挥人员的指令规定如下：",
+  "a) Tay bên phải giơ thẳng đứng để báo hiệu cho người tham gia giao thông đường bộ ở tất cả các hướng phải dừng lại;":
+    "a) 右臂垂直上举，示意所有方向的道路交通参与者必须停下；",
+  "b) Hai tay hoặc một tay dang ngang để báo hiệu cho người tham gia giao thông đường bộ ở phía trước và ở phía sau người điều khiển giao thông phải dừng lại; người tham gia giao thông đường bộ ở phía bên phải và bên trái người điều khiển giao thông được đi;":
+    "b) 双臂或单臂侧平举，示意交通指挥人员前方和后方的道路交通参与者必须停下；交通指挥人员右侧和左侧的道路交通参与者可以通行；",
+  "c) Tay bên phải giơ về phía trước để báo hiệu cho người tham gia giao thông đường bộ ở phía sau và bên phải người điều khiển giao thông phải dừng lại; người tham gia giao thông đường bộ ở phía trước người điều khiển giao thông được rẽ phải; người tham gia giao thông đường bộ ở phía bên trái người điều khiển giao thông được đi tất cả các hướng; người đi bộ qua đường phải đi sau lưng người điều khiển giao thông.":
+    "c) 右臂向前平伸，示意交通指挥人员后方和右侧的道路交通参与者必须停下；交通指挥人员前方的道路交通参与者可以右转；交通指挥人员左侧的道路交通参与者可以向所有方向通行；过马路的行人必须从交通指挥人员背后通过。",
 };
 export default dict;

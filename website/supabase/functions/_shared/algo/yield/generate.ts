@@ -19,7 +19,7 @@ const EMERGENCY: readonly [VehicleKind, EmergencyClass][] = [
   ["xe-quan-su", "b"],
   ["xe-cuu-thuong", "c"],
 ];
-const LABEL: Record<VehicleKind, string> = {
+export const LABEL: Record<VehicleKind, string> = {
   "xe-con": "Xe con",
   "xe-tai": "Xe tải",
   "xe-khach": "Xe khách",

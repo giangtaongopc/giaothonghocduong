@@ -13,10 +13,15 @@ import { GROUPS, ROAD_VEHICLES, SIGN_RULES } from "@/content/roadVehicles";
 import { VEHICLE_DOCS, VEHICLE_STD } from "@/content/vehicleParts";
 import { CHECK_ITEMS, CHECK_VEHICLES } from "@/checkup/checkup";
 import { CHARGING_SOURCE, HAZARDS } from "@/charging/charging";
-import { type SignCode } from "@/signs/qcvn41";
+import { QCVN41_ARTICLES, type SignCode } from "@/signs/qcvn41";
 import { signInfo, type AnySign } from "@/signs/anySign";
 import { ROUTES, STATIONS, type BasisRef } from "@/route/stations";
 import { OTHER_LAWS } from "@/content/otherLaws";
+import { LABEL as YIELD_LABEL } from "../../supabase/functions/_shared/algo/yield/generate.ts";
+import { QUESTION as YIELD_QUESTION, generateYieldQuestion } from "../../supabase/functions/_shared/algo/yield/question.ts";
+import { MISCONCEPTIONS } from "../../supabase/functions/_shared/algo/yield/misconceptions.ts";
+import { RULES } from "../../supabase/functions/_shared/algo/yield/rules.ts";
+import { CYCLE_KEY, splitNames, templateKey } from "@/yield/yieldText";
 import { localize, type Area, type Dict } from "./tx";
 import diemMuEn from "./dict/en/diemMu";
 import diemMuZh from "./dict/zh/diemMu";
@@ -54,6 +59,10 @@ import duongDenEn from "./dict/en/duongDen";
 import duongDenZh from "./dict/zh/duongDen";
 import duongDenJa from "./dict/ja/duongDen";
 import duongDenKo from "./dict/ko/duongDen";
+import nhuongDuongEn from "./dict/en/nhuongDuong";
+import nhuongDuongZh from "./dict/zh/nhuongDuong";
+import nhuongDuongJa from "./dict/ja/nhuongDuong";
+import nhuongDuongKo from "./dict/ko/nhuongDuong";
 
 /** Gom mọi chuỗi mà localize() sẽ tra – cùng quy tắc bỏ qua khoá (id, source, …). */
 function strings(v: unknown): string[] {
@@ -90,6 +99,36 @@ const ROUTE_QUESTIONS: QuestionLike[] = [...STATIONS.flatMap((s) => s.questions)
 const ROUTE_NAMES = [...ROUTES.map((r) => r.name), ...seedItems("route-line").map((i) => String(i.data.name))];
 const ROUTE_BASIS: BasisRef[] = ROUTE_STATIONS.flatMap((s) => [...s.recognize, ...s.safe].flatMap((t) => t.basis ?? []));
 
+/** Xe nào đi trước? / Tự dựng ngã tư: căn cứ trong bảng quy tắc của Thuật toán E (đọc chữ trong rules.ts). */
+const YIELD_RULES_SRC = readFileSync("supabase/functions/_shared/algo/yield/rules.ts", "utf8");
+const YIELD_LAWS = [...new Set([...YIELD_RULES_SRC.matchAll(/L36\("(\w+)"/g)].map((m) => m[1] as LawKey))];
+const YIELD_SIGNS = [...new Set([...YIELD_RULES_SRC.matchAll(/SIGN\("([^"]+)"/g)].map((m) => m[1] as SignCode))];
+/** Mẫu câu lời giải ngoài bảng quy tắc (hàng chờ, lý do phải chờ trong solve.ts / rules.ts). */
+const YIELD_LINES = [
+  "{a} đứng sau {b} trong cùng hàng chờ.",
+  "{a} và {b} có quỹ đạo cắt nhau nhưng không quy tắc nào (có căn cứ) phân định ai đi trước – luật không đủ xác định.",
+  CYCLE_KEY,
+  "{a} phải dừng theo hiệu lệnh của người điều khiển giao thông.",
+  ...["đỏ", "vàng"].flatMap((c) => ["rẽ trái", "đi thẳng", "rẽ phải"].map((d) => `{a} gặp đèn mũi tên ${c} hướng ${d} – không được đi theo hướng đó.`)),
+  ...["rẽ trái", "đi thẳng", "rẽ phải"].map((d) => `{a} đi hướng ${d} nhưng không có mũi tên xanh cho hướng đó – chưa được đi.`),
+  "{a} gặp đèn đỏ – cấm đi, phải dừng trước vạch dừng.",
+  "{a} gặp đèn vàng – phải dừng lại trước vạch dừng.",
+];
+/** Lời giải của 300 câu máy sinh (hạt giống 1…300) sau khi thay tên xe bằng {a}, {b}… – bắt mẫu câu còn sót. */
+const yieldProofKeys = () =>
+  Array.from({ length: 300 }, (_, i) => generateYieldQuestion(i + 1)).flatMap((q) =>
+    q
+      ? q.proof.map((p) =>
+          p.startsWith("Các quy tắc tạo thành vòng lặp")
+            ? CYCLE_KEY
+            : splitNames(
+                p,
+                q.scene.vehicles.map((v) => v.label),
+              ).key,
+        )
+      : [],
+  );
+
 /** Khoá mà lawRef() tra khi đổi "Điều 15, khoản 2, điểm b". */
 const LAW_REF_KEYS = ["Điều {n}", "điều {n}", "khoản {n}", "điểm {x}"];
 const lawLines = (keys: readonly LawKey[]) => keys.flatMap((k) => LAW36[k].lines);
@@ -99,6 +138,8 @@ const LAW_ON_PAGES: readonly LawKey[] = [
   ...new Set<LawKey>([...ROAD_VEHICLES.flatMap((v) => [...v.law, ...v.todo.flatMap((t) => (t.law ? [t.law] : []))]), "D27_K3_A", "D27_K3_B"]),
   // Con đường đến trường: căn cứ Luật 36 của các trạm
   ...new Set(ROUTE_BASIS.flatMap((b) => ("law36" in b ? [b.law36] : []))),
+  // Xe nào đi trước? / Tự dựng ngã tư: căn cứ Luật 36 của bảng quy tắc
+  ...YIELD_LAWS,
   // Cấu tạo xe: căn cứ của bộ phận xe bóc tách 3D
   // (đọc chữ trong tệp: các tệp bộ phận kéo theo mô hình 3D, không nhập được trong test Node)
   ...new Set(
@@ -115,6 +156,8 @@ const SIGNS_ON_PAGES: readonly AnySign[] = [
     // Con đường đến trường: biển đúng, biển nhiễu, biển làm căn cứ (gồm báo hiệu đường thủy QCVN 39)
     ...ROUTE_QUESTIONS.flatMap((q) => [q.answer, ...q.easy, ...q.hard]),
     ...ROUTE_BASIS.flatMap((b) => ("sign" in b ? [b.sign] : [])),
+    // Xe nào đi trước?: biển làm căn cứ
+    ...YIELD_SIGNS,
   ]),
 ];
 
@@ -234,6 +277,40 @@ export const AREAS: Record<Area, AreaSpec> = {
       ...Object.values(OTHER_LAWS).flatMap((l) => [l.law, ...l.lines]),
       ...LAW_REF_KEYS,
     ],
+  },
+  nhuongDuong: {
+    dicts: { en: nhuongDuongEn, zh: nhuongDuongZh, ja: nhuongDuongJa, ko: nhuongDuongKo },
+    files: [
+      "src/pages/Yield/YieldPractice.tsx",
+      "src/pages/Yield/YieldBuilderPage.tsx",
+      "src/yield/YieldRanked.tsx",
+      "src/yield/YieldBuilder.tsx",
+      "src/yield/YieldScene3D.tsx",
+      "src/yield/YieldDiagram.tsx",
+      "src/yield/ArrowLights.tsx",
+      "src/yield/RingNote.tsx",
+      "src/yield/yieldText.ts",
+    ],
+    content: () => {
+      const builder = readFileSync("src/yield/YieldBuilder.tsx", "utf8");
+      return [
+        ...Object.values(YIELD_QUESTION),
+        ...Object.values(YIELD_LABEL),
+        // loại xe, cách điều khiển, tên nhánh của trang Tự dựng ngã tư
+        ...[...builder.matchAll(/\{ v: "[\w-]+", t: "([^"]+)"/g)].map((m) => m[1]),
+        ...[...builder.matchAll(/name: "([^"]+)", angle/g)].map((m) => m[1]),
+        ...["xanh", "vàng", "đỏ", "rẽ trái", "đi thẳng", "rẽ phải", "Bắc – Nam", "Đông – Tây", "Luyện tập", "Xếp hạng", "Không xe nào."],
+        ...MISCONCEPTIONS.flatMap((m) => [m.name, m.fix]),
+        ...RULES.map((r) => templateKey(r.text)),
+        ...YIELD_LINES,
+        ...yieldProofKeys(),
+        ...Object.values(QCVN41_ARTICLES).flatMap((a) => a.lines),
+        "Luật 36/2024/QH15 {ref}",
+        "QCVN 41:2024/BGTVT biển số {ref}",
+        "QCVN 41:2024/BGTVT mục {ref}",
+        ...LAW_REF_KEYS,
+      ];
+    },
   },
 };
 

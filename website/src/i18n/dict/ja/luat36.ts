@@ -93,5 +93,28 @@ const dict: Record<string, string> = {
     "a) 車両がフェリーに乗るとき、フェリー上にいるとき、上陸するときは、運転者、特殊用途機械の操縦者、子ども、妊婦、高齢者や体の弱い人、障害者、病人を除き、誰も車に乗っていてはならない；",
   "b) Khi xuống phà, xe cơ giới, xe máy chuyên dùng xuống trước, xe thô sơ, người đi bộ xuống sau; khi lên bến, người đi bộ lên trước, các phương tiện giao thông đường bộ lên sau theo hướng dẫn của người điều khiển giao thông.":
     "b) フェリーに乗るときは自動車・特殊用途機械が先、軽車両・歩行者が後。上陸するときは歩行者が先、道路車両が後で、交通誘導員の指示に従う。",
+  "Xe ưu tiên được quyền đi trước xe khác khi qua đường giao nhau từ bất kỳ hướng nào tới theo thứ tự ưu tiên từ trên xuống dưới như sau:":
+    "優先車両は、どの方向から来ても、交差点を通過する際に他の車両より先に通行する権利を有し、その優先順位は上から順に次のとおりとする。",
+  "a) Xe chữa cháy của Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ và xe chữa cháy của các lực lượng khác được huy động đi làm nhiệm vụ chữa cháy;":
+    "a) 消防・消火・救助警察の消防車、及び消火任務に動員されたその他の部隊の消防車",
+  "b) Xe của lực lượng quân sự, công an, kiểm sát đi làm nhiệm vụ khẩn cấp; đoàn xe có xe Cảnh sát giao thông dẫn đường;":
+    "b) 緊急任務中の軍・警察・検察の車両、交通警察の車両が先導する車列",
+  "c) Xe cứu thương đi làm nhiệm vụ cấp cứu;": "c) 救急任務中の救急車",
+  "d) Xe hộ đê đi làm nhiệm vụ; xe đi làm nhiệm vụ cứu nạn, cứu hộ, khắc phục sự cố thiên tai, dịch bệnh hoặc xe đi làm nhiệm vụ trong tình trạng khẩn cấp theo quy định của pháp luật;":
+    "d) 任務中の堤防防護車両、救難・救助・自然災害や感染症への対応の任務中の車両、又は法令に基づく緊急事態において任務中の車両",
+  "đ) Đoàn xe tang.": "đ) 葬列",
+  "Xe ưu tiên quy định tại các điểm a, b, c và d khoản 2 Điều này không bị hạn chế tốc độ; được phép đi không phụ thuộc vào tín hiệu đèn giao thông, đi vào đường ngược chiều, các đường khác có thể đi được; riêng đối với đường cao tốc, chỉ được đi ngược chiều trên làn dừng xe khẩn cấp; phải tuân theo hiệu lệnh của người điều khiển giao thông, biển báo hiệu tạm thời.":
+    "本条第2項a、b、c及びdに定める優先車両は、速度制限を受けない。交通信号にかかわらず通行し、逆方向の道路その他通行可能な道路に入ることができる。ただし高速道路では、緊急停車帯においてのみ逆方向に通行できる。交通整理員の指示及び臨時の標識に従わなければならない。",
+  "Tại nơi đường giao nhau giữa đường không ưu tiên với đường ưu tiên hoặc giữa đường nhánh với đường chính thì xe đi từ đường không ưu tiên hoặc đường nhánh phải nhường đường cho xe đi trên đường ưu tiên hoặc đường chính từ bất kỳ hướng nào tới;":
+    "優先でない道路と優先道路、又は従道路と主道路が交わる交差点では、優先でない道路又は従道路から来る車両は、どの方向から来るかにかかわらず、優先道路又は主道路を通行する車両に道を譲らなければならない。",
+  "Khi chuyển hướng, người lái xe, người điều khiển xe máy chuyên dùng phải nhường đường cho người đi bộ, xe thô sơ, xe đi ngược chiều và chỉ chuyển hướng khi không gây trở ngại hoặc nguy hiểm cho người, phương tiện khác.":
+    "進路を変えるときは、運転者及び特殊用途機械の操縦者は、歩行者、軽車両及び対向車に道を譲り、他の人や車両の妨げや危険とならないときに限り進路を変えることができる。",
+  "Hiệu lệnh của người điều khiển giao thông được quy định như sau:": "交通整理員の指示は、次のとおりとする。",
+  "a) Tay bên phải giơ thẳng đứng để báo hiệu cho người tham gia giao thông đường bộ ở tất cả các hướng phải dừng lại;":
+    "a) 右腕を垂直に上げる：すべての方向の道路利用者は停止しなければならない。",
+  "b) Hai tay hoặc một tay dang ngang để báo hiệu cho người tham gia giao thông đường bộ ở phía trước và ở phía sau người điều khiển giao thông phải dừng lại; người tham gia giao thông đường bộ ở phía bên phải và bên trái người điều khiển giao thông được đi;":
+    "b) 両腕又は片腕を横に水平に伸ばす：交通整理員の前方及び後方の道路利用者は停止しなければならず、右側及び左側の道路利用者は進行できる。",
+  "c) Tay bên phải giơ về phía trước để báo hiệu cho người tham gia giao thông đường bộ ở phía sau và bên phải người điều khiển giao thông phải dừng lại; người tham gia giao thông đường bộ ở phía trước người điều khiển giao thông được rẽ phải; người tham gia giao thông đường bộ ở phía bên trái người điều khiển giao thông được đi tất cả các hướng; người đi bộ qua đường phải đi sau lưng người điều khiển giao thông.":
+    "c) 右腕を前方に伸ばす：交通整理員の後方及び右側の道路利用者は停止しなければならない。前方の道路利用者は右折でき、左側の道路利用者はすべての方向に進行できる。道路を横断する歩行者は交通整理員の背後を通らなければならない。",
 };
 export default dict;

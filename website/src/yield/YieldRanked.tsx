@@ -11,6 +11,8 @@ import { YieldScene3D } from "./YieldScene3D";
 import { answerFx } from "@/components/fx/answerFx";
 import { RoadProgress } from "@/components/fx/RoadProgress";
 import { fxActivityStart } from "@/fx/store";
+import { useLang } from "@/i18n";
+import { useYieldText } from "./yieldText";
 
 export function YieldRanked() {
   const [session, setSession] = useState<YieldRankStart | null>(null);
@@ -22,6 +24,9 @@ export function YieldRanked() {
   const [busy, setBusy] = useState(false);
   const [left, setLeft] = useState(0);
   const [done, setDone] = useState(false);
+  const yt = useYieldText();
+  const { tx } = yt;
+  const loc = useLang() === "vi" ? "vi-VN" : "en-US";
 
   // đồng hồ theo giờ máy chủ (lệch giờ máy học sinh không ảnh hưởng)
   useEffect(() => {
@@ -89,22 +94,23 @@ export function YieldRanked() {
       <div className="grid gap-3">
         {done && (
           <Notice tone="safe">
-            <Trophy className="mr-1 inline size-5" aria-hidden /> Xong lượt: đúng {total.right}/{item?.total} câu, {total.points.toLocaleString("vi-VN")} điểm.
+            <Trophy className="mr-1 inline size-5" aria-hidden />{" "}
+            {tx("Xong lượt: đúng {d}/{n} câu, {p} điểm.", { d: total.right, n: item?.total ?? 0, p: total.points.toLocaleString(loc) })}
           </Notice>
         )}
-        <p>Máy chủ chọn câu từ kho đã được thầy cô duyệt và chấm điểm; trả lời nhanh được nhiều điểm hơn. Đăng nhập để điểm vào bảng xếp hạng.</p>
+        <p>{tx("Máy chủ chọn câu từ kho đã được thầy cô duyệt và chấm điểm; trả lời nhanh được nhiều điểm hơn. Đăng nhập để điểm vào bảng xếp hạng.")}</p>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => start(5)} disabled={busy}>
-            Chơi 5 câu
+            {tx("Chơi {n} câu", { n: 5 })}
           </Button>
           <Button variant="secondary" onClick={() => start(10)} disabled={busy}>
-            Chơi 10 câu
+            {tx("Chơi {n} câu", { n: 10 })}
           </Button>
         </div>
         {err && <Notice tone="warn">{err}</Notice>}
       </div>
     );
-  if (!item) return err ? <Notice tone="warn">{err}</Notice> : <Spinner label="Đang lấy câu…" />;
+  if (!item) return err ? <Notice tone="warn">{err}</Notice> : <Spinner label={tx("Đang lấy câu…")} />;
   const q = item.question;
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
@@ -113,16 +119,16 @@ export function YieldRanked() {
       </div>
       <div className="grid min-w-0 content-start gap-3">
         <p className="flex items-center justify-between text-sm font-bold">
-          <span>{total.points.toLocaleString("vi-VN")} điểm</span>
+          <span>{tx("{p} điểm", { p: total.points.toLocaleString(loc) })}</span>
           {!result && (
             <span className={left <= 10 ? "text-danger-ink" : ""}>
               <Timer className="mr-1 inline size-4" aria-hidden />
-              {left} giây
+              {tx("{n} giây", { n: left })}
             </span>
           )}
         </p>
         <RoadProgress current={item.idx + 1} total={item.total} marks={marks} />
-        <p className="text-lg font-bold">{q.question}</p>
+        <p className="text-lg font-bold">{tx(q.question)}</p>
         <div className="grid gap-2">
           {q.options.map((text, i) => {
             const state = !result ? "" : i === result.answer ? "border-safe bg-safe-soft" : i === pick ? "border-danger bg-danger-soft" : "opacity-60";
@@ -135,40 +141,41 @@ export function YieldRanked() {
                 className={`min-h-11 rounded-2xl border-2 border-line bg-white p-3 text-left font-semibold ${state}`}
               >
                 <span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-ink text-xs text-white">{String.fromCharCode(65 + i)}</span>
-                {text}
+                {yt.option(text, q.scene)}
               </button>
             );
           })}
         </div>
         {!result && left === 0 && (
           <Button variant="secondary" onClick={() => load(session, item.idx)}>
-            Hết giờ – xem đáp án
+            {tx("Hết giờ – xem đáp án")}
           </Button>
         )}
         {result && (
           <section className="grid gap-2 rounded-2xl border border-line bg-cream p-3 text-sm" aria-live="polite">
             {result.is_correct ? (
               <p className="flex items-center gap-2 text-base font-extrabold text-safe-ink">
-                <CheckCircle2 className="size-5" aria-hidden /> Chính xác! +{result.points} điểm
+                <CheckCircle2 className="size-5" aria-hidden /> {tx("Chính xác! +{p} điểm", { p: result.points })}
               </p>
             ) : (
               <>
                 <p className="flex items-center gap-2 text-base font-extrabold text-danger-ink">
-                  <XCircle className="size-5" aria-hidden /> Chưa đúng{result.misconception ? ` – hiểu sai: "${result.misconception.name}"` : ""}.
+                  <XCircle className="size-5" aria-hidden />{" "}
+                  {result.misconception ? tx("Chưa đúng – hiểu sai: “{ten}”.", { ten: tx(result.misconception.name) }) : tx("Chưa đúng.")}
                 </p>
-                {result.misconception && <p>{result.misconception.fix}</p>}
+                {result.misconception && <p>{tx(result.misconception.fix)}</p>}
               </>
             )}
             <ol className="list-decimal pl-5">
               {result.proof.map((p, i) => (
-                <li key={i}>{p}</li>
+                <li key={i}>{yt.line(p, q.scene)}</li>
               ))}
             </ol>
             <RingNote scene={q.scene} basis={result.basis} />
-            <p className="text-xs text-muted">Căn cứ: {result.basis.map((b) => b.label).join("; ")}</p>
-            {result.saved && !result.saved.logged_in && <p className="text-xs text-muted">Đăng nhập để điểm được lưu vào bảng xếp hạng.</p>}
+            <p className="text-xs text-muted">{tx("Căn cứ: {ds}", { ds: result.basis.map((b) => yt.basis(b.label)).join("; ") })}</p>
+            {result.saved && !result.saved.logged_in && <p className="text-xs text-muted">{tx("Đăng nhập để điểm được lưu vào bảng xếp hạng.")}</p>}
             <Button onClick={next} disabled={busy}>
-              {item.idx + 1 >= item.total ? "Xem kết quả" : "Câu tiếp"}
+              {item.idx + 1 >= item.total ? tx("Xem kết quả") : tx("Câu tiếp")}
             </Button>
           </section>
         )}

@@ -95,5 +95,28 @@ const dict: Record<string, string> = {
     "a) When vehicles board the ferry, while on the ferry and when landing, nobody may stay on the vehicle, except drivers, operators of special-use machines, children, pregnant women, elderly or frail people, people with disabilities and sick people;",
   "b) Khi xuống phà, xe cơ giới, xe máy chuyên dùng xuống trước, xe thô sơ, người đi bộ xuống sau; khi lên bến, người đi bộ lên trước, các phương tiện giao thông đường bộ lên sau theo hướng dẫn của người điều khiển giao thông.":
     "b) When boarding the ferry, motor vehicles and special-use machines go on first, non-motorised vehicles and pedestrians after; when landing, pedestrians get off first, road vehicles after, following the instructions of the traffic controller.",
+  "Xe ưu tiên được quyền đi trước xe khác khi qua đường giao nhau từ bất kỳ hướng nào tới theo thứ tự ưu tiên từ trên xuống dưới như sau:":
+    "Priority vehicles have the right to go before other vehicles when passing through an intersection, from whichever direction they come, in the following order of priority from top to bottom:",
+  "a) Xe chữa cháy của Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ và xe chữa cháy của các lực lượng khác được huy động đi làm nhiệm vụ chữa cháy;":
+    "a) Fire engines of the Fire Prevention, Firefighting and Rescue Police and fire engines of other forces mobilised for firefighting;",
+  "b) Xe của lực lượng quân sự, công an, kiểm sát đi làm nhiệm vụ khẩn cấp; đoàn xe có xe Cảnh sát giao thông dẫn đường;":
+    "b) Vehicles of the military, police and procuracy on emergency missions; convoys led by a Traffic Police vehicle;",
+  "c) Xe cứu thương đi làm nhiệm vụ cấp cứu;": "c) Ambulances on emergency calls;",
+  "d) Xe hộ đê đi làm nhiệm vụ; xe đi làm nhiệm vụ cứu nạn, cứu hộ, khắc phục sự cố thiên tai, dịch bệnh hoặc xe đi làm nhiệm vụ trong tình trạng khẩn cấp theo quy định của pháp luật;":
+    "d) Dyke-protection vehicles on duty; vehicles on rescue missions or dealing with natural disasters or epidemics, or vehicles on duty in a state of emergency as prescribed by law;",
+  "đ) Đoàn xe tang.": "đ) Funeral processions.",
+  "Xe ưu tiên quy định tại các điểm a, b, c và d khoản 2 Điều này không bị hạn chế tốc độ; được phép đi không phụ thuộc vào tín hiệu đèn giao thông, đi vào đường ngược chiều, các đường khác có thể đi được; riêng đối với đường cao tốc, chỉ được đi ngược chiều trên làn dừng xe khẩn cấp; phải tuân theo hiệu lệnh của người điều khiển giao thông, biển báo hiệu tạm thời.":
+    "Priority vehicles specified in points a, b, c and d of clause 2 of this Article are not subject to speed limits; they may go regardless of traffic lights, enter roads against the flow of traffic and use other passable roads; on expressways they may only travel against the flow in the emergency stopping lane; they must obey the signals of traffic controllers and temporary signs.",
+  "Tại nơi đường giao nhau giữa đường không ưu tiên với đường ưu tiên hoặc giữa đường nhánh với đường chính thì xe đi từ đường không ưu tiên hoặc đường nhánh phải nhường đường cho xe đi trên đường ưu tiên hoặc đường chính từ bất kỳ hướng nào tới;":
+    "At an intersection between a non-priority road and a priority road, or between a minor road and a main road, vehicles coming from the non-priority or minor road must give way to vehicles on the priority or main road coming from any direction;",
+  "Khi chuyển hướng, người lái xe, người điều khiển xe máy chuyên dùng phải nhường đường cho người đi bộ, xe thô sơ, xe đi ngược chiều và chỉ chuyển hướng khi không gây trở ngại hoặc nguy hiểm cho người, phương tiện khác.":
+    "When changing direction, drivers and operators of special-purpose machines must give way to pedestrians, non-motorised vehicles and oncoming vehicles, and may only change direction when this does not obstruct or endanger other people or vehicles.",
+  "Hiệu lệnh của người điều khiển giao thông được quy định như sau:": "The signals of traffic controllers are as follows:",
+  "a) Tay bên phải giơ thẳng đứng để báo hiệu cho người tham gia giao thông đường bộ ở tất cả các hướng phải dừng lại;":
+    "a) Right arm raised straight up: road users in all directions must stop;",
+  "b) Hai tay hoặc một tay dang ngang để báo hiệu cho người tham gia giao thông đường bộ ở phía trước và ở phía sau người điều khiển giao thông phải dừng lại; người tham gia giao thông đường bộ ở phía bên phải và bên trái người điều khiển giao thông được đi;":
+    "b) Both arms or one arm held out sideways: road users in front of and behind the traffic controller must stop; road users to the controller's right and left may go;",
+  "c) Tay bên phải giơ về phía trước để báo hiệu cho người tham gia giao thông đường bộ ở phía sau và bên phải người điều khiển giao thông phải dừng lại; người tham gia giao thông đường bộ ở phía trước người điều khiển giao thông được rẽ phải; người tham gia giao thông đường bộ ở phía bên trái người điều khiển giao thông được đi tất cả các hướng; người đi bộ qua đường phải đi sau lưng người điều khiển giao thông.":
+    "c) Right arm held out forward: road users behind and to the right of the traffic controller must stop; road users in front of the controller may turn right; road users to the controller's left may go in all directions; pedestrians crossing must pass behind the controller.",
 };
 export default dict;

@@ -92,5 +92,28 @@ const dict: Record<string, string> = {
     "a) 차량이 배에 오를 때, 배 위에 있을 때, 뭍에 내릴 때는 운전자, 특수 기계 조종자, 어린이, 임신부, 노약자, 장애인, 환자를 제외하고 누구도 차에 타고 있으면 안 된다;",
   "b) Khi xuống phà, xe cơ giới, xe máy chuyên dùng xuống trước, xe thô sơ, người đi bộ xuống sau; khi lên bến, người đi bộ lên trước, các phương tiện giao thông đường bộ lên sau theo hướng dẫn của người điều khiển giao thông.":
     "b) 배에 오를 때는 자동차·특수 기계가 먼저, 비동력 차량·보행자가 나중에 오른다. 뭍에 내릴 때는 보행자가 먼저, 도로 차량이 나중에 교통 정리원의 안내에 따라 내린다.",
+  "Xe ưu tiên được quyền đi trước xe khác khi qua đường giao nhau từ bất kỳ hướng nào tới theo thứ tự ưu tiên từ trên xuống dưới như sau:":
+    "우선 차량은 어느 방향에서 오든 교차로를 지날 때 다른 차량보다 먼저 갈 권리가 있으며, 우선순위는 위에서 아래로 다음과 같다:",
+  "a) Xe chữa cháy của Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ và xe chữa cháy của các lực lượng khác được huy động đi làm nhiệm vụ chữa cháy;":
+    "a) 화재 예방·진압 및 구조·구난 경찰의 소방차와 화재 진압 임무에 동원된 다른 조직의 소방차;",
+  "b) Xe của lực lượng quân sự, công an, kiểm sát đi làm nhiệm vụ khẩn cấp; đoàn xe có xe Cảnh sát giao thông dẫn đường;":
+    "b) 긴급 임무 중인 군·경찰·검찰 차량; 교통경찰 차량이 선도하는 차량 행렬;",
+  "c) Xe cứu thương đi làm nhiệm vụ cấp cứu;": "c) 응급 임무 중인 구급차;",
+  "d) Xe hộ đê đi làm nhiệm vụ; xe đi làm nhiệm vụ cứu nạn, cứu hộ, khắc phục sự cố thiên tai, dịch bệnh hoặc xe đi làm nhiệm vụ trong tình trạng khẩn cấp theo quy định của pháp luật;":
+    "d) 임무 중인 제방 보호 차량; 구난·구조, 자연재해·전염병 대응 임무 중인 차량 또는 법에 따른 긴급 상황에서 임무 중인 차량;",
+  "đ) Đoàn xe tang.": "đ) 장례 차량 행렬.",
+  "Xe ưu tiên quy định tại các điểm a, b, c và d khoản 2 Điều này không bị hạn chế tốc độ; được phép đi không phụ thuộc vào tín hiệu đèn giao thông, đi vào đường ngược chiều, các đường khác có thể đi được; riêng đối với đường cao tốc, chỉ được đi ngược chiều trên làn dừng xe khẩn cấp; phải tuân theo hiệu lệnh của người điều khiển giao thông, biển báo hiệu tạm thời.":
+    "이 조 제2항 a, b, c, d목의 우선 차량은 속도 제한을 받지 않으며, 신호등과 관계없이 진행하고 역방향 도로와 그 밖의 통행 가능한 도로로 갈 수 있다. 다만 고속도로에서는 비상 정차 차로에서만 역방향으로 갈 수 있다. 교통 지휘자의 지시와 임시 표지를 따라야 한다.",
+  "Tại nơi đường giao nhau giữa đường không ưu tiên với đường ưu tiên hoặc giữa đường nhánh với đường chính thì xe đi từ đường không ưu tiên hoặc đường nhánh phải nhường đường cho xe đi trên đường ưu tiên hoặc đường chính từ bất kỳ hướng nào tới;":
+    "비우선 도로와 우선 도로, 또는 부도로와 주도로가 만나는 교차로에서는 비우선 도로나 부도로에서 오는 차가 어느 방향에서 오든 우선 도로나 주도로의 차에게 양보해야 한다;",
+  "Khi chuyển hướng, người lái xe, người điều khiển xe máy chuyên dùng phải nhường đường cho người đi bộ, xe thô sơ, xe đi ngược chiều và chỉ chuyển hướng khi không gây trở ngại hoặc nguy hiểm cho người, phương tiện khác.":
+    "방향을 바꿀 때 운전자와 특수 용도 기계 조종자는 보행자, 비동력 차량, 맞은편 차에게 양보해야 하며, 다른 사람이나 차량에 방해나 위험이 되지 않을 때만 방향을 바꿀 수 있다.",
+  "Hiệu lệnh của người điều khiển giao thông được quy định như sau:": "교통 지휘자의 지시는 다음과 같다:",
+  "a) Tay bên phải giơ thẳng đứng để báo hiệu cho người tham gia giao thông đường bộ ở tất cả các hướng phải dừng lại;":
+    "a) 오른팔을 수직으로 올리면 모든 방향의 도로 이용자는 멈춰야 한다;",
+  "b) Hai tay hoặc một tay dang ngang để báo hiệu cho người tham gia giao thông đường bộ ở phía trước và ở phía sau người điều khiển giao thông phải dừng lại; người tham gia giao thông đường bộ ở phía bên phải và bên trái người điều khiển giao thông được đi;":
+    "b) 두 팔 또는 한 팔을 옆으로 수평으로 뻗으면 교통 지휘자의 앞과 뒤에 있는 도로 이용자는 멈춰야 하고, 오른쪽과 왼쪽에 있는 도로 이용자는 갈 수 있다;",
+  "c) Tay bên phải giơ về phía trước để báo hiệu cho người tham gia giao thông đường bộ ở phía sau và bên phải người điều khiển giao thông phải dừng lại; người tham gia giao thông đường bộ ở phía trước người điều khiển giao thông được rẽ phải; người tham gia giao thông đường bộ ở phía bên trái người điều khiển giao thông được đi tất cả các hướng; người đi bộ qua đường phải đi sau lưng người điều khiển giao thông.":
+    "c) 오른팔을 앞으로 뻗으면 교통 지휘자의 뒤와 오른쪽에 있는 도로 이용자는 멈춰야 하고, 앞에 있는 도로 이용자는 우회전할 수 있으며, 왼쪽에 있는 도로 이용자는 모든 방향으로 갈 수 있다. 길을 건너는 보행자는 교통 지휘자의 등 뒤로 지나가야 한다.",
 };
 export default dict;

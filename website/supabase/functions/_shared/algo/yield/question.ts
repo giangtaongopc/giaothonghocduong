@@ -41,7 +41,7 @@ export interface YieldQuestion {
   difficulty: { b: number; features: Record<string, number> };
 }
 
-const QUESTION: Record<YieldAsk, string> = {
+export const QUESTION: Record<YieldAsk, string> = {
   "thu-tu": "Theo hướng mũi tên, thứ tự các xe đi như thế nào là đúng quy tắc giao thông?",
   "di-truoc": "Theo hướng mũi tên, xe nào được quyền đi trước?",
   "duoc-di": "Theo hướng mũi tên và tín hiệu, những xe nào được đi ngay?",
