@@ -1,4 +1,4 @@
-// Từ điển Chơi (/choi – 3 màn điểm mù) (en) – MT-015 GĐ2. Khoá = nguyên câu tiếng Việt; sửa câu tiếng Việt thì sửa khoá ở đây.
+// Từ điển Bản đồ trò chơi và các màn điểm mù (en) – MT-015 GĐ2. Khoá = nguyên câu tiếng Việt; sửa câu tiếng Việt thì sửa khoá ở đây.
 // Trích luật / quy chuẩn: bản dịch tham khảo, bản tiếng Việt là bản chính thức.
 const dict: Record<string, string> = {
   "Ngồi ghế tài xế": "In the driver's seat",
@@ -146,6 +146,61 @@ const dict: Record<string, string> = {
   "Chưa tới được cổng trường": "Didn't reach the school gate",
   "Hết giờ mà chưa tới trường. Cứ giữ ga đều trong làn xe máy, nhường xe lớn đi trước rồi đi tiếp – không cần vội.":
     "Time ran out before you reached school. Keep a steady throttle in the motorbike lane, let large vehicles go first and carry on – no need to rush.",
+  "Góc nhìn đa tình huống": "Multi-situation viewpoints",
+  "Ngồi ghế tài xế – đèn chạy thật, người đi đường chạy thật": "In the driver's seat – real traffic lights, real road users",
+  "Người đi đường có thể vừa hiện trong gương rồi “biến mất” – tài xế phải chờ chắc chắn an toàn mới cho xe đi.":
+    "A road user can show in the mirror and then “vanish” – the driver must wait until it is certainly safe before moving.",
+  "Chọn bất kỳ tình huống nào để học – không cần theo thứ tự, chơi lại bao nhiêu lần cũng được.":
+    "Pick any scenario to learn – no set order, replay as many times as you like.",
+  "Đèn đổi màu thật, người đi đường chạy thật. Theo dõi kính và gương, chạm vào người bạn thấy; tự bấm cho xe đi khi chắc chắn an toàn.":
+    "The lights really change and road users really move. Watch the glass and mirrors, tap the people you see, and press to move off yourself when you're sure it's safe.",
+  "Xem lại từ trên cao, rồi bấm “Kết thúc và lưu điểm” – điểm là trung bình các tình huống (chưa chơi tính 0).":
+    "Review from above, then press “Finish and save score” – the score is the average over the scenarios (unplayed count as 0).",
+  "Không sao – chơi lại và nhớ: người vừa hiện trong gương có thể đang đứng ở chỗ tài xế không thấy.":
+    "That's OK – play again and remember: someone who just showed in the mirror may be standing where the driver can't see.",
+  "Khá rồi! Xem lại những lần cho xe đi quá sớm bên dưới.": "Quite good! Review the times you moved off too early below.",
+  "Rất tốt! Chỉ còn ít chỗ sơ suất – lần sau theo dõi gương lâu hơn trước khi cho xe đi.":
+    "Very good! Only a few slips – next time watch the mirrors longer before moving off.",
+  "Xuất sắc! Bạn nhìn kỹ kính, cả 3 gương và luôn chờ chắc chắn an toàn mới cho xe đi.":
+    "Excellent! You watched the glass and all 3 mirrors carefully and always waited until it was certainly safe before moving off.",
+  "Bạn đi xe đạp vừa hiện trong gương phải, rồi không thấy nữa. Tài xế xe tải đang chờ rẽ phải nên làm gì?":
+    "A cyclist just showed in the right mirror, then can't be seen any more. What should the truck driver waiting to turn right do?",
+  "Chờ, nhìn lại kính và cả 3 gương – bạn ấy có thể đang ở ngay góc trước bên phải mà tài xế không thấy":
+    "Wait and check the glass and all 3 mirrors again – the cyclist may be right at the front right corner where the driver can't see",
+  "Rẽ ngay vì trong gương không còn ai": "Turn right away because there's nobody in the mirror any more",
+  "Bấm còi rồi rẽ": "Sound the horn and turn",
+  "Rẽ thật nhanh cho kịp đèn xanh": "Turn quickly to make the green light",
+  "Không thấy trong gương không có nghĩa là không có ai. Người dừng sát góc trước bên phải xe lớn nằm ở chỗ kính và gương đều không với tới – rẽ ngay là cuốn vào bạn ấy.":
+    "Not seeing someone in the mirror doesn't mean nobody is there. A person stopped close to the front right corner of a large vehicle is where neither glass nor mirrors reach – turning right away would sweep into them.",
+  "Trước khi lùi xe lớn, tài xế cần làm gì theo Luật Trật tự, an toàn giao thông đường bộ?":
+    "Before reversing a large vehicle, what must the driver do under the Law on Road Traffic Order and Safety?",
+  "Quan sát hai bên và phía sau xe, có tín hiệu lùi, chỉ lùi khi bảo đảm an toàn":
+    "Look on both sides and behind the vehicle, give a reversing signal, and reverse only when it is safe",
+  "Chỉ cần bật đèn lùi": "Just turn on the reversing lights",
+  "Lùi thật chậm là đủ": "Reversing very slowly is enough",
+  "Chỉ cần nhìn gương trái": "Just look in the left mirror",
+  "Luật 36/2024/QH15, Điều 16 khoản 1: khi lùi xe phải quan sát hai bên và phía sau xe, có tín hiệu lùi và chỉ lùi xe khi bảo đảm an toàn. Sau đuôi xe gương không thấy được – phải xuống xe kiểm tra hoặc nhờ người hướng dẫn.":
+    "Law 36/2024/QH15, Article 16(1) (summary): when reversing, the driver must look on both sides and behind the vehicle, give a reversing signal and reverse only when it is safe. The mirrors can't see right behind the vehicle – get out and check or have someone guide you.",
+  "Em đang đi bộ, thấy xe tải bật đèn lùi. Em nên đứng ở đâu?": "You're walking and see a truck with its reversing lights on. Where should you stand?",
+  "Tránh xa phía sau đuôi xe, đứng nơi em thấy được mặt tài xế hoặc gương của xe":
+    "Keep well away from behind it and stand where you can see the driver's face or the vehicle's mirror",
+  "Ngay sau đuôi xe cho tài xế thấy": "Right behind it so the driver can see you",
+  "Sát hông xe": "Close to the side of the vehicle",
+  "Chạy ngang qua sau đuôi xe thật nhanh": "Run quickly across behind it",
+  "Ngay sau đuôi xe là chỗ không gương nào thấy. Em thấy được gương / mặt tài xế thì tài xế mới có thể thấy em.":
+    "Right behind the vehicle is where no mirror can see. Only if you can see the mirror / the driver's face can the driver see you.",
+  "Cho xe đi khi có người ở chỗ tài xế không thấy": "Moved off with someone where the driver can't see",
+  "Xe lớn chạm vào người đang đứng ở vùng kính và gương không với tới. Phải chờ người đi đường đi qua hết, nhìn lại kính và cả 3 gương rồi mới đi.":
+    "The large vehicle hit someone standing where neither glass nor mirrors reach. Wait until road users have all passed, check the glass and all 3 mirrors again, then go.",
+  "Suýt va chạm": "Near miss",
+  "Thân xe đi sượt qua người đi đường chưa tới 1 m. Chờ thêm một chút cho họ đi xa rồi mới cho xe đi.":
+    "The vehicle passed less than 1 m from a road user. Wait a little longer for them to get further away before moving off.",
+  "Chờ quá lâu": "Waited too long",
+  "Chờ là an toàn, nhưng hết đèn xanh mà xe vẫn đứng yên thì cản người phía sau. Khi người đi đường đã đi qua, nhìn lại gương rồi cho xe đi.":
+    "Waiting is safe, but standing still after the green light ends blocks the people behind. Once the road users have passed, check the mirrors again and move off.",
+  "Lùi mà không kiểm tra phía sau": "Reversed without checking behind",
+  "Gương không thấy được ngay sau đuôi xe. Luật yêu cầu quan sát phía sau trước khi lùi – xuống xe kiểm tra hoặc nhờ người hướng dẫn.":
+    "The mirrors can't see right behind the vehicle. The law requires looking behind before reversing – get out and check or have someone guide you.",
   "Không sao – ai cũng cần luyện tập. Đọc phần giải thích rồi thử lại nhé!": "That's okay – everyone needs practice. Read the explanations and try again!",
   "Khá rồi! Xem lại những chỗ chưa an toàn bên dưới nhé.": "Good! Have a look at the unsafe points below.",
   "Rất tốt! Sửa nốt lỗi bên dưới để đạt 3 sao.": "Very good! Fix the remaining mistakes below to get 3 stars.",

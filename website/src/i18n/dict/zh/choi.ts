@@ -1,4 +1,4 @@
-// Từ điển Chơi (/choi – 3 màn điểm mù) (zh) – MT-015 GĐ2. Khoá = nguyên câu tiếng Việt; sửa câu tiếng Việt thì sửa khoá ở đây.
+// Từ điển Bản đồ trò chơi và các màn điểm mù (zh) – MT-015 GĐ2. Khoá = nguyên câu tiếng Việt; sửa câu tiếng Việt thì sửa khoá ở đây.
 // Trích luật / quy chuẩn: bản dịch tham khảo, bản tiếng Việt là bản chính thức.
 const dict: Record<string, string> = {
   "Ngồi ghế tài xế": "坐上驾驶座",
@@ -131,6 +131,55 @@ const dict: Record<string, string> = {
   "Chưa tới được cổng trường": "没能到达校门",
   "Hết giờ mà chưa tới trường. Cứ giữ ga đều trong làn xe máy, nhường xe lớn đi trước rồi đi tiếp – không cần vội.":
     "时间到了还没到学校。在摩托车道里保持匀速，让大型车先走再继续——不用急。",
+  "Góc nhìn đa tình huống": "多情境视角",
+  "Ngồi ghế tài xế – đèn chạy thật, người đi đường chạy thật": "坐上驾驶座——真实的信号灯，真实的道路使用者",
+  "Người đi đường có thể vừa hiện trong gương rồi “biến mất” – tài xế phải chờ chắc chắn an toàn mới cho xe đi.":
+    "道路使用者可能刚在镜中出现就“消失”了——司机必须等到确定安全才能开车。",
+  "Chọn bất kỳ tình huống nào để học – không cần theo thứ tự, chơi lại bao nhiêu lần cũng được.": "选择任意情境学习——不用按顺序，想玩几次都可以。",
+  "Đèn đổi màu thật, người đi đường chạy thật. Theo dõi kính và gương, chạm vào người bạn thấy; tự bấm cho xe đi khi chắc chắn an toàn.":
+    "信号灯会真实变色，道路使用者会真实移动。观察玻璃和镜子，点击你看到的人；确定安全时自己按键开车。",
+  "Xem lại từ trên cao, rồi bấm “Kết thúc và lưu điểm” – điểm là trung bình các tình huống (chưa chơi tính 0).":
+    "从高处回看，再按“结束并保存分数”——分数是各情境的平均分（未玩计0分）。",
+  "Không sao – chơi lại và nhớ: người vừa hiện trong gương có thể đang đứng ở chỗ tài xế không thấy.":
+    "没关系——再玩一次，记住：刚在镜中出现的人可能正站在司机看不到的地方。",
+  "Khá rồi! Xem lại những lần cho xe đi quá sớm bên dưới.": "不错！看看下面那几次开车太早的情况。",
+  "Rất tốt! Chỉ còn ít chỗ sơ suất – lần sau theo dõi gương lâu hơn trước khi cho xe đi.": "很好！只有少数疏忽——下次开车前多看一会儿镜子。",
+  "Xuất sắc! Bạn nhìn kỹ kính, cả 3 gương và luôn chờ chắc chắn an toàn mới cho xe đi.": "太棒了！你仔细看了玻璃和全部3面镜子，并且总是等确定安全才开车。",
+  "Bạn đi xe đạp vừa hiện trong gương phải, rồi không thấy nữa. Tài xế xe tải đang chờ rẽ phải nên làm gì?":
+    "骑自行车的同学刚在右镜中出现，然后就看不见了。等着右转的货车司机应该怎么做？",
+  "Chờ, nhìn lại kính và cả 3 gương – bạn ấy có thể đang ở ngay góc trước bên phải mà tài xế không thấy":
+    "等一等，再看玻璃和全部3面镜子——那位同学可能就在司机看不到的右前角",
+  "Rẽ ngay vì trong gương không còn ai": "马上转弯，因为镜子里已经没人了",
+  "Bấm còi rồi rẽ": "按喇叭然后转弯",
+  "Rẽ thật nhanh cho kịp đèn xanh": "快点转弯，赶上绿灯",
+  "Không thấy trong gương không có nghĩa là không có ai. Người dừng sát góc trước bên phải xe lớn nằm ở chỗ kính và gương đều không với tới – rẽ ngay là cuốn vào bạn ấy.":
+    "镜子里看不到不代表没有人。紧贴大型车右前角停下的人处在玻璃和镜子都照不到的地方——马上转弯就会卷到那位同学。",
+  "Trước khi lùi xe lớn, tài xế cần làm gì theo Luật Trật tự, an toàn giao thông đường bộ?": "根据《道路交通秩序与安全法》，倒大型车前司机需要做什么？",
+  "Quan sát hai bên và phía sau xe, có tín hiệu lùi, chỉ lùi khi bảo đảm an toàn": "观察车辆两侧和后方，发出倒车信号，确保安全才倒车",
+  "Chỉ cần bật đèn lùi": "只要打开倒车灯就行",
+  "Lùi thật chậm là đủ": "倒得很慢就够了",
+  "Chỉ cần nhìn gương trái": "只要看左镜就行",
+  "Luật 36/2024/QH15, Điều 16 khoản 1: khi lùi xe phải quan sát hai bên và phía sau xe, có tín hiệu lùi và chỉ lùi xe khi bảo đảm an toàn. Sau đuôi xe gương không thấy được – phải xuống xe kiểm tra hoặc nhờ người hướng dẫn.":
+    "第36/2024/QH15号法律第16条第1款（大意）：倒车时必须观察车辆两侧和后方，发出倒车信号，确保安全才倒车。镜子看不到车尾后方——必须下车检查或请人指挥。",
+  "Em đang đi bộ, thấy xe tải bật đèn lùi. Em nên đứng ở đâu?": "你正在步行，看到货车打开了倒车灯。你应该站在哪里？",
+  "Tránh xa phía sau đuôi xe, đứng nơi em thấy được mặt tài xế hoặc gương của xe": "远离车尾后方，站在能看到司机的脸或车镜的地方",
+  "Ngay sau đuôi xe cho tài xế thấy": "站在车尾正后方让司机看到",
+  "Sát hông xe": "紧贴车身侧面",
+  "Chạy ngang qua sau đuôi xe thật nhanh": "快速从车尾后面跑过去",
+  "Ngay sau đuôi xe là chỗ không gương nào thấy. Em thấy được gương / mặt tài xế thì tài xế mới có thể thấy em.":
+    "车尾正后方是任何镜子都看不到的地方。你能看到镜子/司机的脸，司机才可能看到你。",
+  "Cho xe đi khi có người ở chỗ tài xế không thấy": "在有人处于司机看不到的地方时开车",
+  "Xe lớn chạm vào người đang đứng ở vùng kính và gương không với tới. Phải chờ người đi đường đi qua hết, nhìn lại kính và cả 3 gương rồi mới đi.":
+    "大型车撞到了站在玻璃和镜子都照不到区域的人。必须等道路使用者全部通过，再看一遍玻璃和全部3面镜子才能走。",
+  "Suýt va chạm": "差点相撞",
+  "Thân xe đi sượt qua người đi đường chưa tới 1 m. Chờ thêm một chút cho họ đi xa rồi mới cho xe đi.":
+    "车身从道路使用者身边擦过，不到1米。再等一会儿，等他们走远了再开车。",
+  "Chờ quá lâu": "等得太久",
+  "Chờ là an toàn, nhưng hết đèn xanh mà xe vẫn đứng yên thì cản người phía sau. Khi người đi đường đã đi qua, nhìn lại gương rồi cho xe đi.":
+    "等待是安全的，但绿灯结束了车还不动，就会挡住后面的人。道路使用者通过后，再看一遍镜子就开车。",
+  "Lùi mà không kiểm tra phía sau": "没检查后方就倒车",
+  "Gương không thấy được ngay sau đuôi xe. Luật yêu cầu quan sát phía sau trước khi lùi – xuống xe kiểm tra hoặc nhờ người hướng dẫn.":
+    "镜子看不到车尾正后方。法律要求倒车前观察后方——下车检查或请人指挥。",
   "Không sao – ai cũng cần luyện tập. Đọc phần giải thích rồi thử lại nhé!": "没关系——每个人都需要练习。读一读解释再试一次吧！",
   "Khá rồi! Xem lại những chỗ chưa an toàn bên dưới nhé.": "不错！看看下面不安全的地方吧。",
   "Rất tốt! Sửa nốt lỗi bên dưới để đạt 3 sao.": "很好！改正下面剩下的错误就能得3星。",

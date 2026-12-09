@@ -47,6 +47,7 @@ import { HEAVY, setHeavy } from "../../logic/heavy";
 import { guessQuality } from "../../drive/quality";
 import { sightsNow } from "./pick";
 import { TopDown2D } from "./TopDown2D";
+import { localize, useTx } from "@/i18n/tx";
 
 const SHEET_LOOK = 0.34;
 /** Kết quả: bảng thấp như lúc theo dõi (chữ dài thì cuộn trong bảng, có nút thu gọn). */
@@ -96,7 +97,10 @@ interface Props {
   onExit: () => void;
 }
 
-export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
+export function DynGame({ sc: raw, partLabel, elapsed, onDone, onExit }: Props) {
+  const tx = useTx("gocNhin");
+  // chữ của tình huống (tên, lời dẫn, tên người đi đường, giải thích) dịch theo thứ tiếng – id, số đo giữ nguyên
+  const sc = useMemo(() => localize(raw, tx), [raw, tx]);
   // Mỗi tình huống một loại xe lớn (kích thước, cabin, gương dùng chung toàn web) – đặt trước khi cảnh đọc thông số
   setHeavy(sc.heavy);
   // Tạo lượt một lần (chế độ Nhiều xe: tạo lượt có chạy trước dòng xe nền – không làm lại mỗi lần vẽ)
@@ -140,7 +144,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
     if (lowRef.current) return;
     lowRef.current = true;
     setLowGfx(true);
-    say("Máy hơi chậm – đã giảm độ nét gương cho mượt hơn.", "info");
+    say(tx("Máy hơi chậm – đã giảm độ nét gương cho mượt hơn."), "info");
   }, [say]);
   useEffect(() => {
     if (!toast) return;
@@ -239,22 +243,22 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
       if (!tapEnabled) return;
       if (t.actor) {
         const a = sc.actors.find((x) => x.id === t.actor)!;
-        if (spottedRef.current[t.actor]) return say(`${a.label}: bạn thấy rồi.`, "info");
+        if (spottedRef.current[t.actor]) return say(tx("{ten}: bạn thấy rồi.", { ten: a.label }), "info");
         if (!t.sights[t.actor].channels.includes(t.channel)) return;
         // Chạm trúng = tài xế đang thấy người này qua kênh đó → chắc chắn đã "từng thấy"
         const prev = seen.current[t.actor];
         if (!prev || RANK[t.channel] > RANK[prev]) seen.current[t.actor] = t.channel;
         setSpotted((s) => ({ ...s, [t.actor!]: t.channel }));
-        return say(`Thấy ${a.label.toLowerCase()} ${CHANNEL_TEXT[t.channel]}! +${SPOT_POINTS}`, "safe");
+        return say(tx("Thấy {ten} {kenh}! +{n}", { ten: a.label.toLowerCase(), kenh: tx(CHANNEL_TEXT[t.channel]), n: SPOT_POINTS }), "safe");
       }
       if (t.mirror && active !== MIRROR_PRESET[t.mirror]) {
         preset(MIRROR_PRESET[t.mirror]);
-        return say(t.mirror === "left" ? "Nhìn gần gương trái" : "Nhìn gần gương phải và gương cầu lồi", "info");
+        return say(t.mirror === "left" ? tx("Nhìn gần gương trái") : tx("Nhìn gần gương phải và gương cầu lồi"), "info");
       }
       setMiss((m) => ({ id: (m?.id ?? 0) + 1, x: t.x, y: t.y }));
-      say("Chỗ này không có ai.", "warn");
+      say(tx("Chỗ này không có ai."), "warn");
     },
-    [tapEnabled, sc.actors, say, active, preset],
+    [tapEnabled, sc.actors, say, active, preset, tx],
   );
 
   // Phím tắt khi nhìn từ trên cao: ← → xoay, ↑ ↓ ngẩng / cúi, + − lại gần / ra xa
@@ -329,7 +333,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
   }
   function exit() {
     if (result) onDone(result);
-    else if (window.confirm("Bỏ tình huống này và quay về danh sách tình huống?")) onExit();
+    else if (window.confirm(tx("Bỏ tình huống này và quay về danh sách tình huống?"))) onExit();
   }
 
   const run = runRef.current;
@@ -371,10 +375,10 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
       .sort((a, b) => Math.hypot(a.st.x - fr.x, a.st.y - fr.y) - Math.hypot(b.st.x - fr.x, b.st.y - fr.y))
       .slice(0, 6)
       .forEach((x) =>
-        out.push({ target: { source: "traffic", index: x.i }, label: seatName(x.d.kind as SeatKind, x.d.heavy).replace(/^./, (c) => c.toUpperCase()) }),
+        out.push({ target: { source: "traffic", index: x.i }, label: tx(seatName(x.d.kind as SeatKind, x.d.heavy)).replace(/^./, (c) => c.toUpperCase()) }),
       );
     return out;
-  }, [phase, sc, result]);
+  }, [phase, sc, result, tx]);
   const hitId = (finalRun.current ?? run).hit?.id ?? null;
   const labels = useMemo<Record<string, ActorLabel> | null>(() => {
     if (!result) return null;
@@ -384,11 +388,11 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
       out[a.id] = {
         n: i + 1,
         variant: st === "found" ? "safe" : st === "missed" ? "selected" : "danger",
-        tag: a.id === hitId ? { text: "Va chạm", tone: "danger" } : st === "hidden" ? { text: "Không thể thấy", tone: "danger" } : undefined,
+        tag: a.id === hitId ? { text: tx("Va chạm"), tone: "danger" } : st === "hidden" ? { text: tx("Không thể thấy"), tone: "danger" } : undefined,
       };
     });
     return out;
-  }, [result, sc.actors, hitId]);
+  }, [result, sc.actors, hitId, tx]);
 
   const spottedSet = useMemo(() => new Set(Object.keys(spotted)), [spotted]);
   // Xem lại: bảng giải thích thu gọn được (như trang Điểm mù xe lớn) – cảnh 3D dùng cả màn hình
@@ -398,7 +402,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
   const sceneArea = sheetMin ? "bottom-0" : driving ? "bottom-[22%]" : "bottom-[34%]";
   // Màn thấp (điện thoại xoay ngang): bảng hẹp 296 px – khớp SHORT_PANEL_PX bên DynScene
   const rightCls = sheetMin ? "md:right-0" : "md:right-[432px] md:[@media(max-height:500px)]:right-[316px]";
-  const goHint = sc.requireGreen && light.state !== "green" ? "Chờ đèn xanh" : null;
+  const goHint = sc.requireGreen && light.state !== "green" ? tx("Chờ đèn xanh") : null;
 
   const plan2d = (
     <div className={`absolute inset-x-0 top-16 ${sceneArea} flex items-center justify-center p-3 md:bottom-4 ${rightCls}`}>
@@ -411,7 +415,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
       {mode === "3d" ? (
         <SafeCanvas
           className="absolute inset-0"
-          label={`Cảnh 3D: ngồi ghế tài xế ${HEAVY[sc.heavy].name} – ${sc.title}`}
+          label={tx("Cảnh 3D: ngồi ghế tài xế {xe} – {ten}", { xe: tx(HEAVY[sc.heavy].name), ten: sc.title })}
           frameloop="always"
           onError={() => setMode("2d")}
           onLowPerformance={goLow}
@@ -460,17 +464,17 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
       {/* Xuống xe kiểm tra phía sau: sơ đồ quanh xe (đang diễn ra) trong 3 giây */}
       {showCheck && mode === "3d" && (
         <p className="pointer-events-none absolute inset-x-3 top-[4.5rem] z-20 mx-auto flex w-fit items-center gap-2 rounded-2xl bg-ink/85 px-4 py-2 text-sm font-extrabold text-white md:text-base">
-          <Footprints className="size-5" aria-hidden /> Bạn xuống xe, đi ra sau đuôi xe nhìn…
+          <Footprints className="size-5" aria-hidden /> {tx("Bạn xuống xe, đi ra sau đuôi xe nhìn…")}
         </p>
       )}
       {showCheck && mode === "2d" && (
         <div className={`absolute inset-x-0 top-16 z-20 ${sceneArea} flex items-center justify-center bg-ink/40 p-3 md:bottom-4 ${rightCls}`}>
           <div className="w-full max-w-md rounded-3xl bg-white p-3 shadow-xl">
             <p className="flex items-center gap-2 px-1 pb-2 font-extrabold">
-              <Footprints className="size-5" aria-hidden /> Bạn xuống xe nhìn quanh phía sau…
+              <Footprints className="size-5" aria-hidden /> {tx("Bạn xuống xe nhìn quanh phía sau…")}
             </p>
             <TopDown2D run={run} sc={sc} box={boxOf(truckCorners(run.truck), 6)} className="mx-auto block h-[min(44vh,26rem)] w-full rounded-2xl" />
-            <p className="px-1 pt-2 text-sm text-muted">Nhìn từ trên xuống · đầu xe hướng lên trên · chấm tròn: người đi bộ.</p>
+            <p className="px-1 pt-2 text-sm text-muted">{tx("Nhìn từ trên xuống · đầu xe hướng lên trên · chấm tròn: người đi bộ.")}</p>
           </div>
         </div>
       )}
@@ -479,7 +483,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
         <div className={`pointer-events-none absolute inset-x-0 top-16 ${sceneArea} md:bottom-0 ${rightCls}`}>
           {view === "cab" && !showCheck && (
             <>
-              <div role="group" aria-label="Nhìn về phía" className="pointer-events-auto absolute inset-x-3 top-3 flex justify-center gap-1.5">
+              <div role="group" aria-label={tx("Nhìn về phía")} className="pointer-events-auto absolute inset-x-3 top-3 flex justify-center gap-1.5">
                 {PRESETS.map((p) => (
                   <button
                     key={p.id}
@@ -490,7 +494,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
                       active === p.id ? "bg-ink text-white" : "bg-white/95 text-ink hover:bg-cream"
                     }`}
                   >
-                    {p.label}
+                    {tx(p.label)}
                   </button>
                 ))}
               </div>
@@ -510,19 +514,19 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
                   {/* Màn thấp (điện thoại xoay ngang): gợi ý một dòng ngắn cho đỡ che cảnh */}
                   <span className="[@media(max-height:500px)]:hidden">
                     {touch
-                      ? "Vuốt để nhìn quanh · chụm 2 ngón để phóng to · chạm vào người bạn thấy (cả trong gương)"
-                      : "Kéo chuột để nhìn quanh · lăn chuột để phóng to · bấm vào người bạn thấy (cả trong gương) · phím ← → ↑ ↓ + −"}
+                      ? tx("Vuốt để nhìn quanh · chụm 2 ngón để phóng to · chạm vào người bạn thấy (cả trong gương)")
+                      : tx("Kéo chuột để nhìn quanh · lăn chuột để phóng to · bấm vào người bạn thấy (cả trong gương) · phím ← → ↑ ↓ + −")}
                   </span>
                   <span className="hidden [@media(max-height:500px)]:inline">
-                    {touch ? "Vuốt để nhìn quanh · chạm vào người bạn thấy" : "Kéo để nhìn quanh · bấm vào người bạn thấy"}
+                    {touch ? tx("Vuốt để nhìn quanh · chạm vào người bạn thấy") : tx("Kéo để nhìn quanh · bấm vào người bạn thấy")}
                   </span>
                 </p>
               )}
               <div className="pointer-events-auto absolute bottom-3 right-3 flex flex-col gap-2">
-                <button type="button" aria-label="Phóng to" onClick={() => cmd({ kind: "zoom", factor: ZOOM_IN })} className={VIEW_BTN}>
+                <button type="button" aria-label={tx("Phóng to")} onClick={() => cmd({ kind: "zoom", factor: ZOOM_IN })} className={VIEW_BTN}>
                   <ZoomIn className="size-5" aria-hidden />
                 </button>
-                <button type="button" aria-label="Thu nhỏ" onClick={() => cmd({ kind: "zoom", factor: 1 / ZOOM_IN })} className={VIEW_BTN}>
+                <button type="button" aria-label={tx("Thu nhỏ")} onClick={() => cmd({ kind: "zoom", factor: 1 / ZOOM_IN })} className={VIEW_BTN}>
                   <ZoomOut className="size-5" aria-hidden />
                 </button>
               </div>
@@ -532,25 +536,27 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
             <p
               className={`absolute ${sheetMin ? "bottom-20" : "bottom-3"} left-3 max-w-[calc(100%-1.5rem)] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm`}
             >
-              Đang ngồi trên {seatOptions.find((o) => o.target.source === seat.source && o.target.index === seat.index)?.label.toLowerCase() ?? "xe khác"}
-              <span className="[@media(max-height:500px)]:hidden"> – ảnh trong gương là ảnh thật từ vị trí gương của xe này</span>
+              {tx("Đang ngồi trên {xe}", {
+                xe: seatOptions.find((o) => o.target.source === seat.source && o.target.index === seat.index)?.label.toLowerCase() ?? tx("xe khác"),
+              })}
+              <span className="[@media(max-height:500px)]:hidden"> {tx("– ảnh trong gương là ảnh thật từ vị trí gương của xe này")}</span>
             </p>
           )}
           {view === "top" && !looked && (
             <p
               className={`absolute ${sheetMin ? "bottom-20" : "bottom-3"} left-3 max-w-[calc(100%-7.5rem)] rounded-2xl [@media(max-height:500px)]:max-w-[calc(100%-14rem)] bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm`}
             >
-              Ô đỏ: chỗ tài xế không thể thấy lúc xe đứng chờ
+              {tx("Ô đỏ: chỗ tài xế không thể thấy lúc xe đứng chờ")}
               <span className="[@media(max-height:500px)]:hidden">
                 {" "}
-                · {touch ? "vuốt để xoay 360°, chụm 2 ngón để lại gần" : "kéo chuột để xoay 360°, lăn chuột để lại gần · phím ← → ↑ ↓ + −"}
+                · {touch ? tx("vuốt để xoay 360°, chụm 2 ngón để lại gần") : tx("kéo chuột để xoay 360°, lăn chuột để lại gần · phím ← → ↑ ↓ + −")}
               </span>
             </p>
           )}
           {view === "top" && (
             <div
               role="group"
-              aria-label="Điều khiển góc nhìn"
+              aria-label={tx("Điều khiển góc nhìn")}
               className={`pointer-events-auto absolute right-3 ${sheetMin ? "bottom-20" : "bottom-3"} grid grid-cols-2 gap-2 [@media(max-height:500px)]:grid-cols-4`}
             >
               {(
@@ -566,8 +572,8 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
                 <button
                   key={k}
                   type="button"
-                  aria-label={label}
-                  title={label}
+                  aria-label={tx(label)}
+                  title={tx(label)}
                   onClick={() => {
                     viewCmd(k);
                     setLooked(true);
@@ -579,8 +585,8 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
               ))}
               <button
                 type="button"
-                aria-label="Quay một vòng 360 độ"
-                title="Quay một vòng 360°"
+                aria-label={tx("Quay một vòng 360 độ")}
+                title={tx("Quay một vòng 360°")}
                 onClick={() => {
                   viewCmd("orbit");
                   setLooked(true);
@@ -599,22 +605,20 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
         <button
           type="button"
           onClick={exit}
-          aria-label="Về danh sách tình huống"
+          aria-label={tx("Về danh sách tình huống")}
           className="inline-flex size-11 items-center justify-center rounded-full hover:bg-ink/10"
         >
           <X className="size-6" aria-hidden />
         </button>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-muted">{partLabel}</p>
+          <p className="truncate text-sm font-bold text-muted">{tx(partLabel)}</p>
           <p className="truncate font-extrabold">{sc.short}</p>
         </div>
         {sc.light && lookPhase && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-sm font-extrabold tabular-nums text-white" aria-live="off">
             <span className={`size-3 rounded-full ${LIGHT_DOT[light.state]}`} aria-hidden />
             {Math.ceil(light.remain)}
-            <span className="sr-only">
-              {LIGHT_TEXT[light.state]} còn {Math.ceil(light.remain)} giây
-            </span>
+            <span className="sr-only">{tx("{den} còn {n} giây", { den: tx(LIGHT_TEXT[light.state]), n: Math.ceil(light.remain) })}</span>
           </span>
         )}
         <button
@@ -622,7 +626,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
           onClick={() => setMode(mode === "3d" ? "2d" : "3d")}
           disabled={mode === "2d" && !hasWebGL()}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 border-ink bg-white px-3 text-sm font-bold disabled:opacity-40"
-          aria-label={mode === "3d" ? "Chuyển sang bản 2D nhẹ hơn" : "Chuyển sang bản 3D"}
+          aria-label={mode === "3d" ? tx("Chuyển sang bản 2D nhẹ hơn") : tx("Chuyển sang bản 3D")}
         >
           {mode === "3d" ? <Monitor className="size-4" aria-hidden /> : <Box className="size-4" aria-hidden />}
           {mode === "3d" ? "2D" : "3D"}
@@ -634,14 +638,14 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
         <button
           type="button"
           onClick={() => setSheetCollapsed(false)}
-          aria-label="Mở phần giải thích"
+          aria-label={tx("Mở phần giải thích")}
           aria-controls="dyn-sheet"
           aria-expanded={false}
-          title="Mở phần giải thích"
+          title={tx("Mở phần giải thích")}
           className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] right-3 z-20 inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-4 font-extrabold text-ink shadow-[var(--shadow-card)] hover:bg-cream md:right-4"
         >
           <ChevronUp className="size-5 md:hidden" aria-hidden />
-          <ChevronLeft className="hidden size-5 md:block" aria-hidden /> Xem giải thích
+          <ChevronLeft className="hidden size-5 md:block" aria-hidden /> {tx("Xem giải thích")}
         </button>
       )}
       <section
@@ -651,17 +655,17 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
       >
         <div className="flex items-start justify-between gap-2">
           <p className="text-sm font-bold text-muted">
-            {sc.traffic ? "Nhiều xe" : "Ít xe"}
-            {sc.rain ? " · trời mưa" : ""} · {sc.title}
+            {sc.traffic ? tx("Nhiều xe") : tx("Ít xe")}
+            {sc.rain ? ` · ${tx("trời mưa")}` : ""} · {sc.title}
           </p>
           {phase === "reveal" && (
             <button
               type="button"
               onClick={() => setSheetCollapsed(true)}
-              aria-label="Thu gọn phần giải thích"
+              aria-label={tx("Thu gọn phần giải thích")}
               aria-controls="dyn-sheet"
               aria-expanded
-              title="Thu gọn phần giải thích – xem cảnh 3D cả màn hình"
+              title={tx("Thu gọn phần giải thích – xem cảnh 3D cả màn hình")}
               className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-cream text-ink hover:bg-primary focus-visible:outline-info"
             >
               <ChevronDown className="size-5 md:hidden" aria-hidden />
@@ -675,22 +679,24 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
             <p
               className={`mt-1 text-[15px] font-bold leading-snug md:block md:text-[17px] md:[@media(max-height:500px)]:text-sm ${driving ? "hidden md:[@media(max-height:500px)]:hidden" : ""}`}
             >
-              {mode === "3d" ? sc.prompt : "Bản 2D: sơ đồ từ trên cao (không chạm tìm người được). Tự quyết định lúc nào cho xe đi."}
+              {mode === "3d" ? sc.prompt : tx("Bản 2D: sơ đồ từ trên cao (không chạm tìm người được). Tự quyết định lúc nào cho xe đi.")}
+              {mode === "3d" && sc.rain && ` ${tx("Trời đang mưa: kính và gương khó nhìn hơn – quan sát chậm và kỹ hơn.")}`}
             </p>
             {sc.light && (
               <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-cream px-3 py-1 text-sm font-bold">
-                <span className={`size-3 rounded-full ${LIGHT_DOT[light.state]}`} aria-hidden /> {LIGHT_TEXT[light.state]} · còn {Math.ceil(light.remain)} giây
+                <span className={`size-3 rounded-full ${LIGHT_DOT[light.state]}`} aria-hidden />{" "}
+                {tx("{den} · còn {n} giây", { den: tx(LIGHT_TEXT[light.state]), n: Math.ceil(light.remain) })}
               </p>
             )}
             {mode === "3d" && (
-              <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Người đi đường bạn đã thấy">
+              <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label={tx("Người đi đường bạn đã thấy")}>
                 <span className="text-sm font-bold">
                   <Eye className="mr-1 inline size-4 align-[-3px]" aria-hidden />
-                  Đã thấy {Object.keys(spotted).length} người
+                  {tx("Đã thấy {n} người", { n: Object.keys(spotted).length })}
                 </span>
                 {Object.entries(spotted).map(([id, via]) => (
                   <span key={id} className="inline-flex items-center gap-1 rounded-full bg-safe-soft px-2 py-0.5 text-xs font-bold text-safe-ink">
-                    <Check className="size-3.5" aria-hidden /> {CHIP[via]}
+                    <Check className="size-3.5" aria-hidden /> {tx(CHIP[via])}
                   </span>
                 ))}
               </div>
@@ -699,7 +705,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
               <div className="sticky -bottom-4 -mx-4 mt-3 grid gap-2 bg-white px-4 pb-1 pt-2 md:static md:mx-0 md:p-0">
                 {sc.checkBehind && (
                   <Button variant="secondary" className="w-full" onClick={checkBehind} disabled={showCheck}>
-                    <Footprints className="size-5" aria-hidden /> {checked ? "Xuống xe kiểm tra lại" : "Xuống xe kiểm tra phía sau"}
+                    <Footprints className="size-5" aria-hidden /> {checked ? tx("Xuống xe kiểm tra lại") : tx("Xuống xe kiểm tra phía sau")}
                   </Button>
                 )}
                 <Button className="w-full" size="lg" onClick={pressGo} disabled={!can}>
@@ -707,7 +713,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
                 </Button>
               </div>
             ) : (
-              <p className="mt-3 rounded-2xl bg-primary-soft p-3 font-bold">Xe đang {sc.move.verb}… tiếp tục theo dõi gương.</p>
+              <p className="mt-3 rounded-2xl bg-primary-soft p-3 font-bold">{tx("Xe đang {viec}… tiếp tục theo dõi gương.", { viec: sc.move.verb })}</p>
             )}
           </>
         )}
@@ -715,9 +721,9 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
         {phase === "reveal" && result && <Reveal sc={sc} result={result} hitId={hitId} replaying={replaying} onReplay={replay} />}
         {phase === "reveal" && result && mode === "3d" && seatOptions.length > 0 && (
           <div className="mt-3 rounded-2xl border-2 border-line p-3">
-            <p className="font-extrabold">Ngồi vào xe khác – xem gương của họ</p>
+            <p className="font-extrabold">{tx("Ngồi vào xe khác – xem gương của họ")}</p>
             <p className="mt-0.5 text-sm text-muted">
-              Chọn một xe rồi bấm “Xem lại”: thấy lại cả tình huống từ chỗ ngồi đó, qua gương chiếu hậu của chính xe đó.
+              {tx("Chọn một xe rồi bấm “Xem lại”: thấy lại cả tình huống từ chỗ ngồi đó, qua gương chiếu hậu của chính xe đó.")}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               {seatOptions.map((o) => {
@@ -744,26 +750,26 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
         {phase === "reveal" && result && (
           <div className="mt-3 flex flex-col gap-3">
             {mode === "3d" && (
-              <div role="group" aria-label="Cách xem" className="flex w-fit gap-1 rounded-full bg-cream p-1">
+              <div role="group" aria-label={tx("Cách xem")} className="flex w-fit gap-1 rounded-full bg-cream p-1">
                 <button type="button" aria-pressed={view === "top"} onClick={() => setView("top")} className={viewTab(view === "top")}>
-                  <MapIcon className="size-4" aria-hidden /> Từ trên cao
+                  <MapIcon className="size-4" aria-hidden /> {tx("Từ trên cao")}
                 </button>
                 <button type="button" aria-pressed={view === "cab"} onClick={() => setView("cab")} className={viewTab(view === "cab")}>
-                  <Armchair className="size-4" aria-hidden /> Ghế tài xế
+                  <Armchair className="size-4" aria-hidden /> {tx("Ghế tài xế")}
                 </button>
                 {view === "seat" && (
                   <span className={viewTab(true)}>
-                    <Armchair className="size-4" aria-hidden /> Xe khác
+                    <Armchair className="size-4" aria-hidden /> {tx("Xe khác")}
                   </span>
                 )}
               </div>
             )}
             <div className="sticky -bottom-4 -mx-4 grid gap-2 bg-white px-4 pb-1 pt-2 sm:grid-cols-2 md:static md:mx-0 md:p-0">
               <Button variant="secondary" onClick={replay} disabled={replaying}>
-                <RotateCcw className="size-5" aria-hidden /> {replaying ? "Đang xem lại…" : "Xem lại"}
+                <RotateCcw className="size-5" aria-hidden /> {replaying ? tx("Đang xem lại…") : tx("Xem lại")}
               </Button>
               <Button onClick={() => onDone(result)}>
-                Về danh sách tình huống <ArrowRight className="size-5" aria-hidden />
+                {tx("Về danh sách tình huống")} <ArrowRight className="size-5" aria-hidden />
               </Button>
             </div>
           </div>
@@ -774,6 +780,7 @@ export function DynGame({ sc, partLabel, elapsed, onDone, onExit }: Props) {
 }
 
 function Reveal({ sc, result, hitId }: { sc: ScenarioInfo; result: DynResult; hitId: string | null; replaying: boolean; onReplay: () => void }) {
+  const tx = useTx("gocNhin");
   const hit = sc.actors.find((a) => a.id === hitId);
   const hitTraffic = sc.traffic?.find((d) => d.id === hitId);
   const banner =
@@ -781,25 +788,30 @@ function Reveal({ sc, result, hitId }: { sc: ScenarioInfo; result: DynResult; hi
       ? {
           cls: "bg-danger-soft text-danger-ink",
           Icon: TriangleAlert,
-          title: `Va chạm! Xe đã chạm vào ${seatName(hitTraffic.kind as SeatKind, hitTraffic.heavy)} trong dòng xe.`,
-          sub: "Đông xe: ngoài người trong tình huống, còn phải để ý cả dòng xe xung quanh qua kính và gương.",
+          title: tx("Va chạm! Xe đã chạm vào {xe} trong dòng xe.", { xe: tx(seatName(hitTraffic.kind as SeatKind, hitTraffic.heavy)) }),
+          sub: tx("Đông xe: ngoài người trong tình huống, còn phải để ý cả dòng xe xung quanh qua kính và gương."),
         }
       : result.outcome === "hit"
         ? {
             cls: "bg-danger-soft text-danger-ink",
             Icon: TriangleAlert,
-            title: `Va chạm! Xe đã chạm vào ${hit?.label.toLowerCase() ?? "người đi đường"}.`,
-            sub: "Người đó đang ở chỗ tài xế không thể thấy.",
+            title: tx("Va chạm! Xe đã chạm vào {ten}.", { ten: hit?.label.toLowerCase() ?? tx("người đi đường") }),
+            sub: tx("Người đó đang ở chỗ tài xế không thể thấy."),
           }
         : result.outcome === "near"
-          ? { cls: "bg-primary-soft text-ink", Icon: TriangleAlert, title: "Suýt va chạm!", sub: "Thân xe đi sượt qua người đi đường chưa tới 1 m." }
+          ? { cls: "bg-primary-soft text-ink", Icon: TriangleAlert, title: tx("Suýt va chạm!"), sub: tx("Thân xe đi sượt qua người đi đường chưa tới 1 m.") }
           : result.outcome === "safe"
-            ? { cls: "bg-safe-soft text-safe-ink", Icon: ShieldCheck, title: "An toàn – bạn cho xe đi đúng lúc.", sub: "Bạn đã chờ người đi đường đi qua hết." }
+            ? {
+                cls: "bg-safe-soft text-safe-ink",
+                Icon: ShieldCheck,
+                title: tx("An toàn – bạn cho xe đi đúng lúc."),
+                sub: tx("Bạn đã chờ người đi đường đi qua hết."),
+              }
             : {
                 cls: "bg-cream text-ink",
                 Icon: Lightbulb,
-                title: "Bạn chờ quá lâu.",
-                sub: sc.requireGreen ? "Đèn đã hết xanh mà xe vẫn đứng yên." : "Hết thời gian mà xe chưa đi.",
+                title: tx("Bạn chờ quá lâu."),
+                sub: sc.requireGreen ? tx("Đèn đã hết xanh mà xe vẫn đứng yên.") : tx("Hết thời gian mà xe chưa đi."),
               };
   const pts = dynScore(sc, result);
   const max = dynMax(sc, result);
@@ -810,19 +822,19 @@ function Reveal({ sc, result, hitId }: { sc: ScenarioInfo; result: DynResult; hi
         <div>
           <p className="text-lg font-extrabold leading-tight">{banner.title}</p>
           <p className="text-sm font-bold text-ink">
-            {banner.sub} · {pts}/{max} điểm
+            {banner.sub} · {tx("{n}/{max} điểm", { n: pts, max })}
           </p>
         </div>
       </div>
-      <ol className="grid gap-1.5" aria-label="Từng người đi đường">
+      <ol className="grid gap-1.5" aria-label={tx("Từng người đi đường")}>
         {sc.actors.map((a, i) => {
           const via = result.spotted[a.id];
           const best = result.seen[a.id];
           const text = via
-            ? `${a.label}: bạn đã thấy ${CHANNEL_TEXT[via]}.`
+            ? tx("{ten}: bạn đã thấy {kenh}.", { ten: a.label, kenh: tx(CHANNEL_TEXT[via]) })
             : best
-              ? `${a.label}: bỏ sót – lúc bạn theo dõi, người này hiện ${CHANNEL_TEXT[best]}.`
-              : `${a.label}: suốt lúc chờ, tài xế không thể thấy. ${sc.why[a.id] ?? ""}`;
+              ? tx("{ten}: bỏ sót – lúc bạn theo dõi, người này hiện {kenh}.", { ten: a.label, kenh: tx(CHANNEL_TEXT[best]) })
+              : `${tx("{ten}: suốt lúc chờ, tài xế không thể thấy.", { ten: a.label })} ${sc.why[a.id] ?? ""}`;
           return (
             <li key={a.id} className="flex items-start gap-2 text-[15px] leading-snug">
               <span
@@ -843,20 +855,20 @@ function Reveal({ sc, result, hitId }: { sc: ScenarioInfo; result: DynResult; hi
       {sc.checkBehind && result.went && (
         <p className={`rounded-2xl p-3 text-sm font-bold ${result.checked ? "bg-safe-soft text-safe-ink" : "bg-danger-soft text-danger-ink"}`}>
           {result.checked
-            ? "Bạn đã xuống xe kiểm tra phía sau trước khi lùi. +5"
-            : "Bạn lùi mà chưa xuống xe kiểm tra phía sau – gương không thấy được ngay sau đuôi xe."}
+            ? tx("Bạn đã xuống xe kiểm tra phía sau trước khi lùi. +5")
+            : tx("Bạn lùi mà chưa xuống xe kiểm tra phía sau – gương không thấy được ngay sau đuôi xe.")}
         </p>
       )}
       <p className="flex gap-2 rounded-2xl bg-primary-soft p-3 font-bold">
         <Lightbulb className="size-5 shrink-0" aria-hidden /> {sc.takeaway}
       </p>
       <div>
-        <p className="text-sm font-bold">Căn cứ luật</p>
+        <p className="text-sm font-bold">{tx("Căn cứ luật")}</p>
         {sc.laws.map((k) => (
           <LawQuote key={k} k={k} />
         ))}
         <p className="mt-1 text-sm text-muted">
-          <strong>Kỹ năng an toàn (lời khuyên, không phải câu chữ của luật):</strong> {sc.advice}
+          <strong>{tx("Kỹ năng an toàn (lời khuyên, không phải câu chữ của luật):")}</strong> {sc.advice}
         </p>
       </div>
     </div>

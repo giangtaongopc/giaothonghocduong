@@ -19,6 +19,7 @@ import { renderMirrors, type MirrorView } from "../../drive/rigShared";
 import type { RiderStyle } from "../../drive/riders";
 import { HEAVY, type HeavyId } from "../../logic/heavy";
 import type { ViewLayout } from "../layout";
+import { useTx } from "@/i18n/tx";
 
 /** Tư thế cản trước của xe đang ngồi (toạ độ mô phỏng: x Đông, y Bắc, theta = hướng đi). */
 export interface SeatPose {
@@ -123,6 +124,7 @@ function RiderSeat({ kind, poseRef, layout, mirrorRes, perFrame }: Props) {
 // ---------------------------------------------------------------------------------------------------------------
 
 function CabinSeat({ kind, heavy, poseRef, layout, mirrorRes, perFrame }: Props) {
+  const tx = useTx("gocNhin");
   const { gl, scene, camera } = useThree();
   const cfg = useMemo(() => {
     if (kind === "xe-lon" && heavy) {
@@ -158,7 +160,7 @@ function CabinSeat({ kind, heavy, poseRef, layout, mirrorRes, perFrame }: Props)
         label: new THREE.Mesh(
           new THREE.PlaneGeometry(1, 1),
           new THREE.MeshBasicMaterial({
-            map: labelTexture(m.spec.id === "convex" ? cfg.mid : MIRROR_NAME[m.spec.id]),
+            map: labelTexture(tx(m.spec.id === "convex" ? cfg.mid : MIRROR_NAME[m.spec.id])),
             transparent: true,
             depthTest: false,
             toneMapped: false,
@@ -167,7 +169,7 @@ function CabinSeat({ kind, heavy, poseRef, layout, mirrorRes, perFrame }: Props)
         id: m.spec.id,
         aspect: m.aspect,
       })),
-    [mirrors, cfg.mid],
+    [mirrors, cfg.mid, tx],
   );
   useEffect(() => {
     for (const p of panels) {

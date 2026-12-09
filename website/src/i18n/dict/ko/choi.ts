@@ -1,4 +1,4 @@
-// Từ điển Chơi (/choi – 3 màn điểm mù) (ko) – MT-015 GĐ2. Khoá = nguyên câu tiếng Việt; sửa câu tiếng Việt thì sửa khoá ở đây.
+// Từ điển Bản đồ trò chơi và các màn điểm mù (ko) – MT-015 GĐ2. Khoá = nguyên câu tiếng Việt; sửa câu tiếng Việt thì sửa khoá ở đây.
 // Trích luật / quy chuẩn: bản dịch tham khảo, bản tiếng Việt là bản chính thức.
 const dict: Record<string, string> = {
   "Ngồi ghế tài xế": "운전석에 앉기",
@@ -139,6 +139,59 @@ const dict: Record<string, string> = {
   "Chưa tới được cổng trường": "교문에 도착하지 못함",
   "Hết giờ mà chưa tới trường. Cứ giữ ga đều trong làn xe máy, nhường xe lớn đi trước rồi đi tiếp – không cần vội.":
     "시간이 다 됐는데 학교에 못 갔어요. 오토바이 차로에서 일정하게 달리고, 대형차를 먼저 보낸 뒤 계속 가세요. 서두를 필요 없어요.",
+  "Góc nhìn đa tình huống": "다양한 상황 시점",
+  "Ngồi ghế tài xế – đèn chạy thật, người đi đường chạy thật": "운전석에 앉기 – 진짜처럼 바뀌는 신호등, 진짜처럼 움직이는 사람들",
+  "Người đi đường có thể vừa hiện trong gương rồi “biến mất” – tài xế phải chờ chắc chắn an toàn mới cho xe đi.":
+    "도로 이용자가 거울에 보였다가 ‘사라질’ 수 있어요 – 운전자는 확실히 안전할 때까지 기다린 뒤 출발해야 해요.",
+  "Chọn bất kỳ tình huống nào để học – không cần theo thứ tự, chơi lại bao nhiêu lần cũng được.":
+    "아무 상황이나 골라 배우세요 – 순서는 상관없고 몇 번이고 다시 해도 돼요.",
+  "Đèn đổi màu thật, người đi đường chạy thật. Theo dõi kính và gương, chạm vào người bạn thấy; tự bấm cho xe đi khi chắc chắn an toàn.":
+    "신호등이 실제로 바뀌고 도로 이용자도 실제로 움직여요. 유리와 거울을 보고 보이는 사람을 누르고, 확실히 안전할 때 직접 눌러 출발하세요.",
+  "Xem lại từ trên cao, rồi bấm “Kết thúc và lưu điểm” – điểm là trung bình các tình huống (chưa chơi tính 0).":
+    "위에서 다시 본 뒤 ‘끝내고 점수 저장’을 누르세요 – 점수는 상황별 평균이에요(안 한 상황은 0점).",
+  "Không sao – chơi lại và nhớ: người vừa hiện trong gương có thể đang đứng ở chỗ tài xế không thấy.":
+    "괜찮아요 – 다시 해 보고 기억하세요: 방금 거울에 보인 사람이 운전자가 볼 수 없는 곳에 서 있을 수 있어요.",
+  "Khá rồi! Xem lại những lần cho xe đi quá sớm bên dưới.": "꽤 잘했어요! 아래에서 너무 일찍 출발한 경우를 다시 보세요.",
+  "Rất tốt! Chỉ còn ít chỗ sơ suất – lần sau theo dõi gương lâu hơn trước khi cho xe đi.":
+    "아주 좋아요! 실수가 조금 남았어요 – 다음엔 출발 전에 거울을 더 오래 보세요.",
+  "Xuất sắc! Bạn nhìn kỹ kính, cả 3 gương và luôn chờ chắc chắn an toàn mới cho xe đi.":
+    "훌륭해요! 유리와 거울 3개를 꼼꼼히 보고 항상 확실히 안전할 때 출발했어요.",
+  "Bạn đi xe đạp vừa hiện trong gương phải, rồi không thấy nữa. Tài xế xe tải đang chờ rẽ phải nên làm gì?":
+    "자전거 탄 친구가 오른쪽 거울에 보였다가 더 이상 안 보여요. 우회전을 기다리는 트럭 운전자는 어떻게 해야 할까요?",
+  "Chờ, nhìn lại kính và cả 3 gương – bạn ấy có thể đang ở ngay góc trước bên phải mà tài xế không thấy":
+    "기다리며 유리와 거울 3개를 다시 본다 – 그 친구가 운전자가 못 보는 오른쪽 앞 모서리에 있을 수 있다",
+  "Rẽ ngay vì trong gương không còn ai": "거울에 아무도 없으니 바로 돈다",
+  "Bấm còi rồi rẽ": "경적을 울리고 돈다",
+  "Rẽ thật nhanh cho kịp đèn xanh": "초록불일 때 빨리 돈다",
+  "Không thấy trong gương không có nghĩa là không có ai. Người dừng sát góc trước bên phải xe lớn nằm ở chỗ kính và gương đều không với tới – rẽ ngay là cuốn vào bạn ấy.":
+    "거울에 안 보인다고 아무도 없는 건 아니에요. 대형차 오른쪽 앞 모서리에 바짝 멈춘 사람은 유리도 거울도 닿지 않는 곳에 있어요 – 바로 돌면 그 친구를 휩쓸게 돼요.",
+  "Trước khi lùi xe lớn, tài xế cần làm gì theo Luật Trật tự, an toàn giao thông đường bộ?":
+    "도로교통 질서·안전법에 따르면 대형차를 후진하기 전에 운전자는 무엇을 해야 할까요?",
+  "Quan sát hai bên và phía sau xe, có tín hiệu lùi, chỉ lùi khi bảo đảm an toàn": "차 양옆과 뒤를 살피고, 후진 신호를 하고, 안전할 때만 후진한다",
+  "Chỉ cần bật đèn lùi": "후진등만 켜면 된다",
+  "Lùi thật chậm là đủ": "아주 천천히 후진하면 된다",
+  "Chỉ cần nhìn gương trái": "왼쪽 거울만 보면 된다",
+  "Luật 36/2024/QH15, Điều 16 khoản 1: khi lùi xe phải quan sát hai bên và phía sau xe, có tín hiệu lùi và chỉ lùi xe khi bảo đảm an toàn. Sau đuôi xe gương không thấy được – phải xuống xe kiểm tra hoặc nhờ người hướng dẫn.":
+    "법률 36/2024/QH15 제16조 제1항(요지): 후진할 때는 차 양옆과 뒤를 살피고 후진 신호를 하며 안전할 때만 후진해야 한다. 차 꼬리 뒤는 거울로 안 보이니 내려서 확인하거나 다른 사람의 안내를 받아야 해요.",
+  "Em đang đi bộ, thấy xe tải bật đèn lùi. Em nên đứng ở đâu?": "걷고 있는데 트럭이 후진등을 켰어요. 어디에 서야 할까요?",
+  "Tránh xa phía sau đuôi xe, đứng nơi em thấy được mặt tài xế hoặc gương của xe": "차 꼬리 뒤에서 멀리 떨어져 운전자 얼굴이나 차 거울이 보이는 곳에 선다",
+  "Ngay sau đuôi xe cho tài xế thấy": "운전자가 볼 수 있게 차 꼬리 바로 뒤에 선다",
+  "Sát hông xe": "차 옆에 바짝 붙는다",
+  "Chạy ngang qua sau đuôi xe thật nhanh": "차 꼬리 뒤를 빨리 뛰어 지나간다",
+  "Ngay sau đuôi xe là chỗ không gương nào thấy. Em thấy được gương / mặt tài xế thì tài xế mới có thể thấy em.":
+    "차 꼬리 바로 뒤는 어느 거울로도 안 보이는 곳이에요. 당신이 거울이나 운전자 얼굴을 볼 수 있어야 운전자도 당신을 볼 수 있어요.",
+  "Cho xe đi khi có người ở chỗ tài xế không thấy": "운전자가 못 보는 곳에 사람이 있는데 출발함",
+  "Xe lớn chạm vào người đang đứng ở vùng kính và gương không với tới. Phải chờ người đi đường đi qua hết, nhìn lại kính và cả 3 gương rồi mới đi.":
+    "대형차가 유리도 거울도 닿지 않는 곳에 서 있던 사람과 부딪혔어요. 도로 이용자가 다 지나갈 때까지 기다리고, 유리와 거울 3개를 다시 본 뒤 출발하세요.",
+  "Suýt va chạm": "충돌할 뻔함",
+  "Thân xe đi sượt qua người đi đường chưa tới 1 m. Chờ thêm một chút cho họ đi xa rồi mới cho xe đi.":
+    "차체가 도로 이용자 옆 1 m도 안 되게 스쳐 지나갔어요. 그 사람이 멀어질 때까지 조금 더 기다린 뒤 출발하세요.",
+  "Chờ quá lâu": "너무 오래 기다림",
+  "Chờ là an toàn, nhưng hết đèn xanh mà xe vẫn đứng yên thì cản người phía sau. Khi người đi đường đã đi qua, nhìn lại gương rồi cho xe đi.":
+    "기다리는 건 안전하지만 초록불이 끝났는데도 서 있으면 뒤 사람을 막아요. 도로 이용자가 지나가면 거울을 다시 보고 출발하세요.",
+  "Lùi mà không kiểm tra phía sau": "뒤를 확인하지 않고 후진함",
+  "Gương không thấy được ngay sau đuôi xe. Luật yêu cầu quan sát phía sau trước khi lùi – xuống xe kiểm tra hoặc nhờ người hướng dẫn.":
+    "거울로는 차 꼬리 바로 뒤가 안 보여요. 법은 후진 전에 뒤를 살피도록 요구해요 – 내려서 확인하거나 다른 사람의 안내를 받으세요.",
   "Không sao – ai cũng cần luyện tập. Đọc phần giải thích rồi thử lại nhé!": "괜찮아요. 누구나 연습이 필요해요. 설명을 읽고 다시 해 봐요!",
   "Khá rồi! Xem lại những chỗ chưa an toàn bên dưới nhé.": "잘했어요! 아래에서 안전하지 않았던 부분을 살펴보세요.",
   "Rất tốt! Sửa nốt lỗi bên dưới để đạt 3 sao.": "아주 좋아요! 아래 남은 실수를 고치면 별 3개.",

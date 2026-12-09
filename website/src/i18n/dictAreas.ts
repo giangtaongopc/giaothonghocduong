@@ -95,6 +95,12 @@ import choiEn from "./dict/en/choi";
 import choiZh from "./dict/zh/choi";
 import choiJa from "./dict/ja/choi";
 import choiKo from "./dict/ko/choi";
+import gocNhinEn from "./dict/en/gocNhin";
+import gocNhinZh from "./dict/zh/gocNhin";
+import gocNhinJa from "./dict/ja/gocNhin";
+import gocNhinKo from "./dict/ko/gocNhin";
+import { LEVEL as GOC_LEVEL } from "@/game/levels/goc-nhin-da-tinh-huong/config";
+import { SCENARIOS_IT_XE } from "@/game/levels/goc-nhin-da-tinh-huong/scenarios";
 import { DEFAULT_HEAVY, HEAVY, LEVEL_HEAVY_IDS, setHeavy } from "@/game/logic/heavy";
 import { drafts as scenarioDrafts } from "@/game/levels/dung-vi-tri/config";
 import { roundDrafts } from "@/game/levels/ghe-tai-xe/config";
@@ -113,6 +119,18 @@ function strings(v: unknown): string[] {
   });
   return out;
 }
+
+const VI = /[à-ỹđĐÀ-Ỹ]/;
+/** Câu tiếng Việt viết trong ngoặc kép (bảng chữ, câu báo lưu trong biến) – bỏ chú thích và câu đã nằm trong tx("…"). */
+const quoted = (src: string) => [...src.matchAll(/"([^"\n]+)"/g)].map((m) => m[1]).filter((q) => VI.test(q));
+const code = (f: string) =>
+  readFileSync(f, "utf8")
+    .replace(/\{\/\*[\s\S]*?\*\/\}|\/\*[\s\S]*?\*\//g, "")
+    .replace(/(^|\s)\/\/.*$/gm, "")
+    .replace(/\btx\(\s*"(?:[^"\\]|\\.)*"/g, "");
+
+const GOC = "src/game/levels/goc-nhin-da-tinh-huong/";
+const GOC_FILES = ["Game", "DynGame", "SeatRig", "TopDown2D"].map((f) => `${GOC}${f}.tsx`);
 
 const CHOI_FILES = [
   "src/game/LevelShell.tsx",
@@ -509,13 +527,7 @@ export const AREAS: Record<Area, AreaSpec> = {
     content: () => {
       // cấu hình 3 màn (tên, bài học, cách chơi, câu hỏi, lỗi), câu viết trong biến ở các tệp màn chơi (bảng chữ, câu báo),
       // tình huống của CẢ 6 loại xe lớn (tên xe → {xe}/{Xe}), tên xe, chế độ lái, mức đồ hoạ, vùng mù, lỗi bắt đầu/lưu điểm
-      const vi = /[à-ỹđĐÀ-Ỹ]/;
-      const quoted = (src: string) => [...src.matchAll(/"([^"\n]+)"/g)].map((m) => m[1]).filter((q) => vi.test(q));
-      const code = (f: string) =>
-        readFileSync(f, "utf8")
-          .replace(/\{\/\*[\s\S]*?\*\/\}|\/\*[\s\S]*?\*\//g, "")
-          .replace(/(^|\s)\/\/.*$/gm, "")
-          .replace(/\btx\(\s*"(?:[^"\\]|\\.)*"/g, "");
+      const vi = VI;
       const api = readFileSync("src/lib/api.ts", "utf8");
       const heavy: string[] = [];
       for (const id of LEVEL_HEAVY_IDS) {
@@ -525,7 +537,7 @@ export const AREAS: Record<Area, AreaSpec> = {
       }
       setHeavy(DEFAULT_HEAVY);
       return [
-        ...strings(LEVELS).filter((s) => vi.test(s)),
+        ...strings([LEVELS, GOC_LEVEL]).filter((s) => vi.test(s)),
         ...CHOI_FILES.flatMap((f) => quoted(code(f))),
         ...heavy,
         ...LEVEL_HEAVY_IDS.map((id) => HEAVY[id].name),
@@ -539,6 +551,18 @@ export const AREAS: Record<Area, AreaSpec> = {
         ...quoted(api.slice(api.indexOf("rate limited"), api.indexOf("REJECT_MESSAGES[reason] ??") + 80)),
       ];
     },
+  },
+  gocNhin: {
+    dicts: { en: gocNhinEn, zh: gocNhinZh, ja: gocNhinJa, ko: gocNhinKo },
+    files: GOC_FILES,
+    content: () => [
+      // 8 tình huống (tên, lời dẫn, tên người đi đường, giải thích, lời khuyên), bảng chữ trong các tệp, kênh nhìn, tên xe lớn
+      ...strings(SCENARIOS_IT_XE).filter((s) => VI.test(s)),
+      ...GOC_FILES.flatMap((f) => quoted(code(f))),
+      // kênh nhìn CHANNEL_TEXT của màn Ngồi ghế tài xế (đọc từ mã – không nhập tệp React/Three vào test)
+      ...quoted(readFileSync("src/game/levels/ghe-tai-xe/Game.tsx", "utf8").match(/CHANNEL_TEXT[^{]*\{([^}]+)\}/)![1]),
+      ...LEVEL_HEAVY_IDS.map((id) => HEAVY[id].name),
+    ],
   },
 };
 

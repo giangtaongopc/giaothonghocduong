@@ -6,6 +6,7 @@ import { tractorFrame, trailerFrame, TRACTOR_RECT, TRAILER_RECT } from "../../lo
 import { ROAD_HALF, STOP_LINE } from "../../logic/world";
 import type { ScenarioInfo } from "./scenarios";
 import { ACTOR_SIZE, lightOn, type Run } from "./sim";
+import { useTx } from "@/i18n/tx";
 
 const LIGHT_FILL = { red: "#E5383B", yellow: "#FFC20E", green: "#2BA84A", off: "#9AA3B2" } as const;
 
@@ -23,6 +24,7 @@ export function TopDown2D({
   /** Không vẽ những người này (vd. bản 2D lúc theo dõi: người tài xế không thể thấy thì cũng không hiện). */
   hideIds?: readonly string[];
 }) {
+  const tx = useTx("gocNhin");
   const w = box.maxX - box.minX;
   const h = box.maxY - box.minY;
   // SVG: y hướng xuống → lật trục y
@@ -34,7 +36,7 @@ export function TopDown2D({
   // Cột đèn của hướng xe lớn đang đi (hướng Tây: cột hướng Bắc xoay 90°)
   const lp = sc.axis === "ew" ? { x: 12.2, y: 8.6 } : { x: 8.6, y: -12.2 };
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className={className} role="img" aria-label={`Sơ đồ từ trên cao: ${sc.title}`}>
+    <svg viewBox={`0 0 ${w} ${h}`} className={className} role="img" aria-label={tx("Sơ đồ từ trên cao: {ten}", { ten: sc.title })}>
       <rect x={0} y={0} width={w} height={h} fill="#D8E6C2" />
       {/* đường Bắc – Nam và Đông – Tây */}
       <polygon
