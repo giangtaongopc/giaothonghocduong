@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Combobox } from "./Combobox";
 import { listProvinces, listWards } from "@/lib/api";
 import { groupProvinces, type Province, type Ward } from "@/lib/adminUnits";
+import { useTx } from "@/i18n/tx";
 
 export function useProvinces() {
   const [provinces, setProvinces] = useState<Province[] | null>(null);
@@ -28,19 +29,20 @@ interface ProvinceProps {
   hideLabel?: boolean;
 }
 
-export function ProvincePicker({ value, onChange, label = "Tỉnh/thành phố", placeholder = "Gõ tên tỉnh, thành phố…", clearable, hideLabel }: ProvinceProps) {
+export function ProvincePicker({ value, onChange, label, placeholder, clearable, hideLabel }: ProvinceProps) {
+  const tx = useTx("hoSo");
   const { provinces, error } = useProvinces();
   const groups = useMemo(() => groupProvinces(provinces ?? []), [provinces]);
   return (
     <Combobox
-      label={label}
+      label={label ?? tx("Tỉnh/thành phố")}
       hideLabel={hideLabel}
       groups={groups}
       value={value}
       onChange={onChange}
-      placeholder={error ? "Chưa tải được danh sách tỉnh" : placeholder}
+      placeholder={error ? tx("Chưa tải được danh sách tỉnh") : (placeholder ?? tx("Gõ tên tỉnh, thành phố…"))}
       loading={!provinces && !error}
-      emptyText={error ?? "Không có tỉnh, thành nào khớp."}
+      emptyText={error ? tx(error) : tx("Không có tỉnh, thành nào khớp.")}
       clearable={clearable}
       matchGroupTitle
     />

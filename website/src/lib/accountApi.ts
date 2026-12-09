@@ -24,7 +24,7 @@ export interface AccountStatus {
   archived?: boolean;
 }
 
-const MESSAGES: [string, string][] = [
+export const ACCOUNT_MESSAGES: [string, string][] = [
   ["avatar_invalid", "Ảnh đại diện không có trong bộ có sẵn."],
   ["province_invalid", "Tỉnh/thành không có trong danh mục."],
   ["province_required", "Chọn tỉnh/thành của bạn."],
@@ -44,7 +44,7 @@ const MESSAGES: [string, string][] = [
 
 function accountError(e: { message: string; code?: string }): ApiError {
   if (e.code === "PGRST202" || e.code === "42883") return new ApiError("Máy chủ chưa được cập nhật (cần chạy migration 022).", "needs_migration");
-  const hit = MESSAGES.find(([k]) => e.message.includes(k));
+  const hit = ACCOUNT_MESSAGES.find(([k]) => e.message.includes(k));
   return new ApiError(hit ? hit[1] : "Chưa lưu được, thử lại sau nhé.", hit ? hit[0] : "account_failed");
 }
 
@@ -55,7 +55,14 @@ async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
 }
 
 export const myAccountStatus = () => rpc<AccountStatus>("my_account_status");
-export const saveProfile = (p: { display_name: string; avatar_id: string | null; avatar_path?: string | null; province_id: number | null; class_name?: string | null; certificate_name?: string | null }) =>
+export const saveProfile = (p: {
+  display_name: string;
+  avatar_id: string | null;
+  avatar_path?: string | null;
+  province_id: number | null;
+  class_name?: string | null;
+  certificate_name?: string | null;
+}) =>
   rpc<AccountStatus>("profile_save", {
     p_display_name: p.display_name,
     p_avatar: p.avatar_id,
@@ -78,7 +85,7 @@ export interface BirthYearRequest {
 }
 export const myBirthYearRequest = () => rpc<BirthYearRequest | null>("my_birth_year_request");
 
-const CONSENT_ERRORS: Record<string, string> = {
+export const CONSENT_ERRORS: Record<string, string> = {
   email_invalid: "Email chưa đúng dạng.",
   email_is_self: "Hãy nhập email của bố mẹ / người giám hộ, không phải email của bạn.",
   consent_rate_limited: "Đã gửi nhiều thư hôm nay rồi – chờ ngày mai rồi gửi lại nhé.",
@@ -133,6 +140,7 @@ export function saveBlockers(s: AccountStatus | null): string[] {
   if (m.includes("birth_year")) out.push("Khai năm sinh");
   if (m.includes("province")) out.push("Chọn khu vực (tỉnh/thành)");
   if (m.includes("avatar")) out.push("Chọn ảnh đại diện");
-  if (s.needs_parent && s.parent?.status !== "granted") out.push(s.parent?.status === "pending" ? "Chờ bố mẹ / người giám hộ bấm “Đồng ý” trong thư" : "Nhờ bố mẹ / người giám hộ xác nhận qua email");
+  if (s.needs_parent && s.parent?.status !== "granted")
+    out.push(s.parent?.status === "pending" ? "Chờ bố mẹ / người giám hộ bấm “Đồng ý” trong thư" : "Nhờ bố mẹ / người giám hộ xác nhận qua email");
   return out;
 }

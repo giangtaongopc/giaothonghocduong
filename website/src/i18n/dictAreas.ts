@@ -87,6 +87,12 @@ import huyHieuKo from "./dict/ko/huyHieu";
 import { codeTopicNames } from "@/badges/topicNames";
 import { unitText } from "@/badges/badgeText";
 import { TOPIC_UNIT } from "@/lib/badgeApi";
+import hoSoEn from "./dict/en/hoSo";
+import hoSoZh from "./dict/zh/hoSo";
+import hoSoJa from "./dict/ja/hoSo";
+import hoSoKo from "./dict/ko/hoSo";
+import { ACCOUNT_MESSAGES, CONSENT_ERRORS } from "@/lib/accountApi";
+import { AVATARS } from "@/lib/avatars";
 
 /** Gom mọi chuỗi mà localize() sẽ tra – cùng quy tắc bỏ qua khoá (id, source, …). */
 function strings(v: unknown): string[] {
@@ -445,6 +451,34 @@ export const AREAS: Record<Area, AreaSpec> = {
         ...Object.values(TOPIC_UNIT).flatMap((u) => u.map(unitText)),
         ...["badge_me", "badge_catalog"].map((f) => api.match(new RegExp(`rpc\\("${f}"\\);\\s*if \\(error\\) throw badgeError\\(error, "([^"]+)"\\)`))![1]),
         api.match(/new ApiError\("([^"]+)", "needs_migration"\)/)![1],
+      ];
+    },
+  },
+  hoSo: {
+    dicts: { en: hoSoEn, zh: hoSoZh, ja: hoSoJa, ko: hoSoKo },
+    files: ["src/pages/Profile.tsx", "src/lib/avatars.tsx", "src/components/UnitPickers.tsx"],
+    content: () => {
+      // câu báo lỗi / thông báo lưu trong biến rồi dịch lúc hiển thị (setError("…"), text: "…", câu dự phòng), việc còn thiếu
+      // để lưu điểm (saveBlockers), lỗi máy chủ (accountApi, api), lỗi kiểm tra ô nhập (schemas), tên ảnh đại diện
+      const page = readFileSync("src/pages/Profile.tsx", "utf8");
+      const acc = readFileSync("src/lib/accountApi.ts", "utf8");
+      const api = readFileSync("src/lib/api.ts", "utf8");
+      const schemas = readFileSync("src/lib/schemas.ts", "utf8");
+      const vi = /[à-ỹđĐÀ-Ỹ]/;
+      const quoted = (src: string) => [...src.matchAll(/"([^"\n]+)"/g)].map((m) => m[1]).filter((q) => vi.test(q));
+      const blockers = acc.slice(acc.indexOf("export function saveBlockers"));
+      return [
+        ...quoted(page.replace(/tx\("[^"]+"/g, "")),
+        ...quoted(blockers.slice(0, blockers.indexOf("\n}\n"))),
+        ...ACCOUNT_MESSAGES.map(([, m]) => m),
+        ...Object.values(CONSENT_ERRORS),
+        acc.match(/new ApiError\("([^"]+)", "needs_migration"\)/)![1],
+        acc.match(/hit \? hit\[1\] : "([^"]+)"/)![1],
+        acc.match(/CONSENT_ERRORS\[code\] \?\? "([^"]+)"/)![1],
+        ...["invalid_code", "delete_failed", "provinces_failed"].map((c) => api.match(new RegExp(`"([^"]+)", "${c}"\\)`))![1]),
+        ...quoted(schemas.slice(schemas.indexOf("export const displayNameSchema"), schemas.indexOf("export const schoolCodeSchema"))),
+        schemas.match(/\?\? "([^"]+)";\n\}/)![1],
+        ...AVATARS.map((a) => a.label),
       ];
     },
   },

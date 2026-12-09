@@ -2,6 +2,7 @@
 // src/lib/avatars.test.ts so khớp. Hình vẽ bằng SVG trong code: không tải tệp ngoài, không có dữ liệu cá nhân.
 import type { ReactNode } from "react";
 import { supabase } from "./supabase";
+import { useTx } from "@/i18n/tx";
 
 export interface AvatarDef {
   id: string;
@@ -179,8 +180,9 @@ export function avatarImageUrl(path: string | null | undefined): string | null {
 }
 
 export function Avatar({ id, path, size = 48, title }: { id: string | null | undefined; path?: string | null; size?: number; title?: string }) {
+  const tx = useTx("hoSo");
   const a = id ? BY_ID.get(id) : undefined;
-  const label = title ?? a?.label ?? "Chưa chọn ảnh đại diện";
+  const label = title ?? (a ? tx(a.label) : tx("Chưa chọn ảnh đại diện"));
   const imageUrl = avatarImageUrl(path);
   if (imageUrl) {
     return <img src={imageUrl} width={size} height={size} alt={label} className="shrink-0 rounded-full object-cover" />;
@@ -196,8 +198,9 @@ export function Avatar({ id, path, size = 48, title }: { id: string | null | und
 
 /** Lưới chọn ảnh: nút lớn ≥ 44px, có nhãn đọc màn hình, viền đậm khi chọn (không chỉ dựa vào màu). */
 export function AvatarPicker({ value, onChange }: { value: string | null; onChange: (id: string) => void }) {
+  const tx = useTx("hoSo");
   return (
-    <div role="radiogroup" aria-label="Chọn ảnh đại diện" className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+    <div role="radiogroup" aria-label={tx("Chọn ảnh đại diện")} className="grid grid-cols-4 gap-2 sm:grid-cols-6">
       {AVATARS.map((a) => {
         const on = a.id === value;
         return (
@@ -206,7 +209,7 @@ export function AvatarPicker({ value, onChange }: { value: string | null; onChan
             type="button"
             role="radio"
             aria-checked={on}
-            aria-label={a.label}
+            aria-label={tx(a.label)}
             onClick={() => onChange(a.id)}
             className={`grid min-h-16 place-items-center rounded-2xl p-1.5 ${on ? "bg-primary-soft ring-4 ring-ink" : "bg-cream hover:bg-primary-soft"}`}
           >

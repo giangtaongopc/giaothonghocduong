@@ -20,6 +20,8 @@ import {
 } from "@/lib/accountApi";
 import { Avatar, AvatarPicker } from "@/lib/avatars";
 import { ProfileBadges } from "@/badges/ProfileBadges";
+import { useTx } from "@/i18n/tx";
+import { Rich } from "@/i18n/Rich";
 import {
   certificateNameSchema,
   classNameSchema,
@@ -38,6 +40,7 @@ const birthYears = () => Array.from({ length: 97 }, (_, i) => thisYear() - 4 - i
 
 export default function Profile() {
   const { user, profile, account, loading, refreshProfile, signOut } = useAuth();
+  const tx = useTx("hoSo");
   const navigate = useNavigate();
 
   if (isDemoMode) return <Navigate to="/dang-nhap" replace />;
@@ -45,11 +48,15 @@ export default function Profile() {
   if (!user) return <Navigate to="/dang-nhap?from=/ho-so" replace />;
 
   const missing = account?.missing ?? [];
-  const needsSetup = !profile || missing.includes("display_name") || missing.includes("avatar") || missing.includes("province") || missing.includes("birth_year");
+  const needsSetup =
+    !profile || missing.includes("display_name") || missing.includes("avatar") || missing.includes("province") || missing.includes("birth_year");
 
   return (
     <>
-      <PageHeader title="Hồ sơ của tôi" intro="Hoàn tất hồ sơ để lưu điểm và lên bảng xếp hạng. Bạn đổi biệt danh, ảnh đại diện hoặc xoá tài khoản được bất cứ lúc nào." />
+      <PageHeader
+        title={tx("Hồ sơ của tôi")}
+        intro={tx("Hoàn tất hồ sơ để lưu điểm và lên bảng xếp hạng. Bạn đổi biệt danh, ảnh đại diện hoặc xoá tài khoản được bất cứ lúc nào.")}
+      />
       <Container className="grid max-w-2xl gap-6 py-10">
         {account && <SaveStatusCard account={account} />}
         {profile && !needsSetup && <ProfileBadges />}
@@ -57,22 +64,33 @@ export default function Profile() {
         {profile && account?.birth_year != null && !needsSetup && <BirthYearCard year={account.birth_year} />}
         {account?.needs_parent && profile && account.birth_year != null && <ParentCard account={account} onSent={refreshProfile} />}
         {isAdminRole(profile?.role) && (
-          <Notice tone="info" title={profile?.role === "super_admin" ? "Bạn là quản trị cao nhất" : "Bạn là quản trị viên"}>
-            <Link to="/admin" className="font-bold underline underline-offset-4">Mở trang quản trị</Link> để quản lý trường, giáo viên và điểm số.
+          <Notice tone="info" title={profile?.role === "super_admin" ? tx("Bạn là quản trị cao nhất") : tx("Bạn là quản trị viên")}>
+            <Rich
+              text={tx("<l>Mở trang quản trị</l> để quản lý trường, giáo viên và điểm số.")}
+              tags={{
+                l: (c) => (
+                  <Link to="/admin" className="font-bold underline underline-offset-4">
+                    {c}
+                  </Link>
+                ),
+              }}
+            />
           </Notice>
         )}
         {profile?.login_code && (
           <section className="card grid gap-2 p-6">
             <h2 className="flex items-center gap-2 text-xl">
-              <IdCard className="size-6" aria-hidden /> Tài khoản học sinh
+              <IdCard className="size-6" aria-hidden /> {tx("Tài khoản học sinh")}
             </h2>
             <p>
-              Mã học sinh: <strong className="font-mono text-lg">{profile.login_code}</strong>
+              {tx("Mã học sinh:")} <strong className="font-mono text-lg">{profile.login_code}</strong>
             </p>
             <p className="text-muted">
-              {[profile.class_name && `Lớp ${profile.class_name}`, profile.school_year && `Năm học ${profile.school_year}`].filter(Boolean).join(" · ")}
+              {[profile.class_name && tx("Lớp {lop}", { lop: profile.class_name }), profile.school_year && tx("Năm học {nam}", { nam: profile.school_year })]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
-            <p className="text-sm text-muted">Lớp, trường và khu vực do thầy cô quản lý. Chuyển lớp, chuyển trường thì thầy cô sẽ cấp mã mới.</p>
+            <p className="text-sm text-muted">{tx("Lớp, trường và khu vực do thầy cô quản lý. Chuyển lớp, chuyển trường thì thầy cô sẽ cấp mã mới.")}</p>
           </section>
         )}
         {profile && <SchoolCard onJoined={refreshProfile} canJoin={!!user.is_anonymous} />}
@@ -81,10 +99,10 @@ export default function Profile() {
         <section className="card flex flex-wrap items-center justify-between gap-3 p-6">
           <p className="text-muted">
             {user.is_anonymous
-              ? "Tài khoản ẩn danh trên trình duyệt này."
+              ? tx("Tài khoản ẩn danh trên trình duyệt này.")
               : profile?.login_code
-                ? `Đăng nhập bằng mã ${profile.login_code}`
-                : `Đăng nhập bằng ${user.email}`}
+                ? tx("Đăng nhập bằng mã {ma}", { ma: profile.login_code })
+                : tx("Đăng nhập bằng {email}", { email: user.email ?? "" })}
           </p>
           <Button
             variant="secondary"
@@ -93,7 +111,7 @@ export default function Profile() {
               navigate("/");
             }}
           >
-            <LogOut className="size-5" aria-hidden /> Đăng xuất
+            <LogOut className="size-5" aria-hidden /> {tx("Đăng xuất")}
           </Button>
         </section>
         <DeleteCard onDeleted={() => navigate("/")} />
@@ -104,22 +122,23 @@ export default function Profile() {
 
 /** Đã / chưa được lưu điểm – kèm danh sách việc còn thiếu (máy chủ tính). */
 function SaveStatusCard({ account }: { account: AccountStatus }) {
+  const tx = useTx("hoSo");
   const todo = saveBlockers(account);
   if (account.can_save) {
     return (
-      <Notice tone="safe" title="Tài khoản đã sẵn sàng">
+      <Notice tone="safe" title={tx("Tài khoản đã sẵn sàng")}>
         <span className="inline-flex items-center gap-1">
-          <CircleCheck className="size-5" aria-hidden /> Điểm của bạn được lưu và lên bảng xếp hạng.
+          <CircleCheck className="size-5" aria-hidden /> {tx("Điểm của bạn được lưu và lên bảng xếp hạng.")}
         </span>
       </Notice>
     );
   }
   return (
-    <Notice tone="warn" title="Điểm của bạn CHƯA được lưu">
-      <p>Bạn vẫn học và chơi được bình thường. Để lưu điểm, còn cần:</p>
+    <Notice tone="warn" title={tx("Điểm của bạn CHƯA được lưu")}>
+      <p>{tx("Bạn vẫn học và chơi được bình thường. Để lưu điểm, còn cần:")}</p>
       <ul className="mt-2 list-disc pl-5">
         {todo.map((t) => (
-          <li key={t}>{t}</li>
+          <li key={t}>{tx(t)}</li>
         ))}
       </ul>
     </Notice>
@@ -128,6 +147,7 @@ function SaveStatusCard({ account }: { account: AccountStatus }) {
 
 /** Hồ sơ bắt buộc lần đầu: biệt danh, ảnh đại diện, khu vực (tài khoản trường: theo trường), năm sinh. */
 function SetupForm({ onDone }: { onDone: () => Promise<void> }) {
+  const tx = useTx("hoSo");
   const { profile, account } = useAuth();
   const school = !!account?.school_account;
   const [name, setName] = useState(profile?.display_name ?? "");
@@ -152,7 +172,14 @@ function SetupForm({ onDone }: { onDone: () => Promise<void> }) {
     if (!c.success) return setError(firstError(c.error));
     setBusy(true);
     try {
-      await saveProfile({ display_name: n.data, avatar_id: avatar, avatar_path: avatarPath, province_id: school ? null : province, class_name: c.data, certificate_name: profile?.certificate_name ?? null });
+      await saveProfile({
+        display_name: n.data,
+        avatar_id: avatar,
+        avatar_path: avatarPath,
+        province_id: school ? null : province,
+        class_name: c.data,
+        certificate_name: profile?.certificate_name ?? null,
+      });
       if (!yearLocked) await setBirthYear(Number(year));
       await onDone();
     } catch (err) {
@@ -165,55 +192,58 @@ function SetupForm({ onDone }: { onDone: () => Promise<void> }) {
   return (
     <form onSubmit={submit} className="card grid gap-5 p-6" noValidate>
       <h2 className="flex items-center gap-2 text-xl">
-        <UserRound className="size-6" aria-hidden /> Hoàn tất hồ sơ
+        <UserRound className="size-6" aria-hidden /> {tx("Hoàn tất hồ sơ")}
       </h2>
       <label>
-        <span className="mb-1 block font-bold">Biệt danh (hiện trên bảng xếp hạng)</span>
+        <span className="mb-1 block font-bold">{tx("Biệt danh (hiện trên bảng xếp hạng)")}</span>
         <input className={input} value={name} onChange={(e) => setName(e.target.value)} maxLength={24} autoComplete="nickname" />
-        <span className="mt-1 block text-sm text-muted">2–24 ký tự. Đừng dùng họ tên thật.</span>
+        <span className="mt-1 block text-sm text-muted">{tx("2–24 ký tự. Đừng dùng họ tên thật.")}</span>
       </label>
       <AvatarChoices avatar={avatar} avatarPath={avatarPath} onAvatar={setAvatar} onAvatarPath={setAvatarPath} />
       {school ? (
         <SchoolProvince provinceId={account?.province_id ?? null} />
       ) : (
-        <ProvincePicker value={province} onChange={setProvince} label="Khu vực (tỉnh/thành phố)" />
+        <ProvincePicker value={province} onChange={setProvince} label={tx("Khu vực (tỉnh/thành phố)")} />
       )}
       {!school && (
         <label>
-          <span className="mb-1 block font-bold">Lớp (không bắt buộc)</span>
+          <span className="mb-1 block font-bold">{tx("Lớp (không bắt buộc)")}</span>
           <input className={input} value={cls} onChange={(e) => setCls(e.target.value)} maxLength={10} />
         </label>
       )}
       {!yearLocked && (
         <label>
-          <span className="mb-1 block font-bold">Năm sinh</span>
+          <span className="mb-1 block font-bold">{tx("Năm sinh")}</span>
           <select className={`${input} bg-white`} value={year} onChange={(e) => setYear(e.target.value)}>
-            <option value="">– Chọn năm sinh –</option>
+            <option value="">{tx("– Chọn năm sinh –")}</option>
             {birthYears().map((y) => (
               <option key={y} value={y}>
                 {y}
               </option>
             ))}
           </select>
-          <span className="mt-1 block text-sm text-muted">Khai đúng năm sinh – đã lưu thì muốn sửa phải gửi yêu cầu. Năm sinh không hiện cho ai xem.</span>
+          <span className="mt-1 block text-sm text-muted">
+            {tx("Khai đúng năm sinh – đã lưu thì muốn sửa phải gửi yêu cầu. Năm sinh không hiện cho ai xem.")}
+          </span>
         </label>
       )}
-      {error && <Notice tone="warn">{error}</Notice>}
+      {error && <Notice tone="warn">{tx(error)}</Notice>}
       <Button type="submit" loading={busy}>
-        Lưu hồ sơ
+        {tx("Lưu hồ sơ")}
       </Button>
     </form>
   );
 }
 
 function SchoolProvince({ provinceId }: { provinceId: number | null }) {
+  const tx = useTx("hoSo");
   const { provinces } = useProvinces();
   const name = provinces?.find((p) => p.id === provinceId)?.name;
   return (
     <div>
-      <p className="mb-1 font-bold">Khu vực</p>
-      <p className="rounded-2xl bg-cream px-4 py-3">{provinceId ? (name ?? "…") : "Theo trường của bạn"}</p>
-      <p className="mt-1 text-sm text-muted">Tài khoản do trường cấp: khu vực theo tỉnh của trường, thầy cô quản lý.</p>
+      <p className="mb-1 font-bold">{tx("Khu vực")}</p>
+      <p className="rounded-2xl bg-cream px-4 py-3">{provinceId ? (name ?? "…") : tx("Theo trường của bạn")}</p>
+      <p className="mt-1 text-sm text-muted">{tx("Tài khoản do trường cấp: khu vực theo tỉnh của trường, thầy cô quản lý.")}</p>
     </div>
   );
 }
@@ -230,6 +260,7 @@ function AvatarChoices({
   onAvatar: (value: string | null) => void;
   onAvatarPath: (value: string | null) => void;
 }) {
+  const tx = useTx("hoSo");
   const { user } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -255,31 +286,43 @@ function AvatarChoices({
 
   return (
     <fieldset className="grid gap-3">
-      <legend className="mb-1 font-bold">Ảnh đại diện</legend>
+      <legend className="mb-1 font-bold">{tx("Ảnh đại diện")}</legend>
       {avatarPath && (
         <div className="flex items-center gap-3 rounded-2xl bg-cream p-3">
-          <Avatar id={null} path={avatarPath} size={56} title="Ảnh đại diện đã tải lên" />
-          <p className="text-sm text-muted">Bạn đang dùng ảnh đã tải lên.</p>
+          <Avatar id={null} path={avatarPath} size={56} title={tx("Ảnh đại diện đã tải lên")} />
+          <p className="text-sm text-muted">{tx("Bạn đang dùng ảnh đã tải lên.")}</p>
         </div>
       )}
-      <AvatarPicker value={avatar} onChange={(id) => { onAvatar(id); onAvatarPath(null); }} />
+      <AvatarPicker
+        value={avatar}
+        onChange={(id) => {
+          onAvatar(id);
+          onAvatarPath(null);
+        }}
+      />
       <label className="inline-flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-xl border-2 border-line px-4 py-2 font-bold hover:bg-cream">
-        <ImagePlus className="size-5" aria-hidden /> {busy ? "Đang tải ảnh…" : "Tải ảnh từ máy"}
+        <ImagePlus className="size-5" aria-hidden /> {busy ? tx("Đang tải ảnh…") : tx("Tải ảnh từ máy")}
         <input
           type="file"
           className="sr-only"
           accept="image/jpeg,image/png,image/webp"
           disabled={busy}
-          onChange={(e) => { void upload(e.target.files?.[0] ?? null); e.currentTarget.value = ""; }}
+          onChange={(e) => {
+            void upload(e.target.files?.[0] ?? null);
+            e.currentTarget.value = "";
+          }}
         />
       </label>
-      <p className="text-sm text-muted">Chỉ nhận JPG, PNG hoặc WebP, tối đa 5 MB. Ảnh có thể xuất hiện ở bảng xếp hạng, nên đừng dùng ảnh chứa thông tin riêng tư.</p>
-      {error && <Notice tone="warn">{error}</Notice>}
+      <p className="text-sm text-muted">
+        {tx("Chỉ nhận JPG, PNG hoặc WebP, tối đa 5 MB. Ảnh có thể xuất hiện ở bảng xếp hạng, nên đừng dùng ảnh chứa thông tin riêng tư.")}
+      </p>
+      {error && <Notice tone="warn">{tx(error)}</Notice>}
     </fieldset>
   );
 }
 
 function ProfileForm() {
+  const tx = useTx("hoSo");
   const { profile, account, refreshProfile } = useAuth();
   const school = !!account?.school_account;
   const [name, setName] = useState(profile?.display_name ?? "");
@@ -303,7 +346,14 @@ function ProfileForm() {
     if (!profile) return;
     setBusy(true);
     try {
-      await saveProfile({ display_name: n.data, avatar_id: avatar, avatar_path: avatarPath, province_id: school ? null : province, class_name: c.data, certificate_name: ce.data });
+      await saveProfile({
+        display_name: n.data,
+        avatar_id: avatar,
+        avatar_path: avatarPath,
+        province_id: school ? null : province,
+        class_name: c.data,
+        certificate_name: ce.data,
+      });
       await refreshProfile();
       setMsg({ tone: "safe", text: "Đã lưu!" });
     } catch (err) {
@@ -317,10 +367,10 @@ function ProfileForm() {
     <form onSubmit={submit} className="card grid gap-4 p-6" noValidate>
       <div className="flex items-center gap-3">
         <Avatar id={avatar} path={avatarPath} size={64} />
-        <h2 className="text-xl">Thông tin của bạn</h2>
+        <h2 className="text-xl">{tx("Thông tin của bạn")}</h2>
       </div>
       <label>
-        <span className="mb-1 block font-bold">Biệt danh (hiện trên bảng xếp hạng)</span>
+        <span className="mb-1 block font-bold">{tx("Biệt danh (hiện trên bảng xếp hạng)")}</span>
         <input className={input} value={name} onChange={(e) => setName(e.target.value)} maxLength={24} />
       </label>
       <AvatarChoices avatar={avatar} avatarPath={avatarPath} onAvatar={setAvatar} onAvatarPath={setAvatarPath} />
@@ -328,12 +378,12 @@ function ProfileForm() {
         <SchoolProvince provinceId={account?.province_id ?? null} />
       ) : (
         <div>
-          <ProvincePicker value={province} onChange={setProvince} label="Khu vực (tỉnh/thành phố)" />
-          <span className="mt-1 block text-sm text-muted">Đổi khu vực được tối đa 2 lần trong 30 ngày.</span>
+          <ProvincePicker value={province} onChange={setProvince} label={tx("Khu vực (tỉnh/thành phố)")} />
+          <span className="mt-1 block text-sm text-muted">{tx("Đổi khu vực được tối đa 2 lần trong 30 ngày.")}</span>
         </div>
       )}
       <label>
-        <span className="mb-1 block font-bold">Lớp</span>
+        <span className="mb-1 block font-bold">{tx("Lớp")}</span>
         <input
           className={`${input} read-only:bg-cream read-only:text-muted`}
           value={cls}
@@ -341,16 +391,16 @@ function ProfileForm() {
           maxLength={10}
           readOnly={school}
         />
-        {school && <span className="mt-1 block text-sm text-muted">Lớp do thầy cô cấp theo mã học sinh.</span>}
+        {school && <span className="mt-1 block text-sm text-muted">{tx("Lớp do thầy cô cấp theo mã học sinh.")}</span>}
       </label>
       <label>
-        <span className="mb-1 block font-bold">Họ tên in trên chứng nhận (không bắt buộc)</span>
+        <span className="mb-1 block font-bold">{tx("Họ tên in trên chứng nhận (không bắt buộc)")}</span>
         <input className={input} value={cert} onChange={(e) => setCert(e.target.value)} maxLength={60} autoComplete="name" />
-        <span className="mt-1 block text-sm text-muted">Chỉ bạn thấy họ tên này. Trang tra cứu công khai sẽ che bớt (VD: N. V. An).</span>
+        <span className="mt-1 block text-sm text-muted">{tx("Chỉ bạn thấy họ tên này. Trang tra cứu công khai sẽ che bớt (VD: N. V. An).")}</span>
       </label>
-      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+      {msg && <Notice tone={msg.tone}>{tx(msg.text)}</Notice>}
       <Button type="submit" loading={busy}>
-        Lưu thay đổi
+        {tx("Lưu thay đổi")}
       </Button>
     </form>
   );
@@ -358,6 +408,7 @@ function ProfileForm() {
 
 /** Năm sinh: chỉ xem; muốn sửa → gửi yêu cầu, quản trị viên duyệt. */
 function BirthYearCard({ year }: { year: number }) {
+  const tx = useTx("hoSo");
   const [req, setReq] = useState<BirthYearRequest | null | undefined>(undefined);
   const [open, setOpen] = useState(false);
   const [want, setWant] = useState("");
@@ -365,7 +416,9 @@ function BirthYearCard({ year }: { year: number }) {
   const [msg, setMsg] = useState<{ tone: "safe" | "warn"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    myBirthYearRequest().then(setReq).catch(() => setReq(null));
+    myBirthYearRequest()
+      .then(setReq)
+      .catch(() => setReq(null));
   }, []);
 
   async function submit(e: FormEvent) {
@@ -387,19 +440,25 @@ function BirthYearCard({ year }: { year: number }) {
 
   return (
     <section className="card grid gap-3 p-6">
-      <h2 className="text-xl">Năm sinh</h2>
+      <h2 className="text-xl">{tx("Năm sinh")}</h2>
       <p>
-        <strong className="text-lg">{year}</strong> <span className="text-sm text-muted">(chỉ bạn thấy)</span>
+        <strong className="text-lg">{year}</strong> <span className="text-sm text-muted">{tx("(chỉ bạn thấy)")}</span>
       </p>
-      {req?.status === "pending" && <Notice tone="info">Đang chờ duyệt yêu cầu sửa thành {req.requested_year}.</Notice>}
-      {req?.status === "rejected" && req.decided_at && <Notice tone="warn">Yêu cầu sửa thành {req.requested_year} chưa được chấp nhận{req.decision_note ? `: ${req.decision_note}` : "."}</Notice>}
+      {req?.status === "pending" && <Notice tone="info">{tx("Đang chờ duyệt yêu cầu sửa thành {nam}.", { nam: req.requested_year })}</Notice>}
+      {req?.status === "rejected" && req.decided_at && (
+        <Notice tone="warn">
+          {req.decision_note
+            ? tx("Yêu cầu sửa thành {nam} chưa được chấp nhận: {ly_do}", { nam: req.requested_year, ly_do: req.decision_note })
+            : tx("Yêu cầu sửa thành {nam} chưa được chấp nhận.", { nam: req.requested_year })}
+        </Notice>
+      )}
       {req?.status !== "pending" &&
         (open ? (
           <form onSubmit={submit} className="grid gap-3">
             <label>
-              <span className="mb-1 block font-bold">Năm sinh đúng</span>
+              <span className="mb-1 block font-bold">{tx("Năm sinh đúng")}</span>
               <select className={`${input} bg-white`} value={want} onChange={(e) => setWant(e.target.value)}>
-                <option value="">– Chọn –</option>
+                <option value="">{tx("– Chọn –")}</option>
                 {birthYears()
                   .filter((y) => y !== year)
                   .map((y) => (
@@ -410,32 +469,33 @@ function BirthYearCard({ year }: { year: number }) {
               </select>
             </label>
             <label>
-              <span className="mb-1 block font-bold">Lý do</span>
-              <input className={input} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="VD: em chọn nhầm năm" />
+              <span className="mb-1 block font-bold">{tx("Lý do")}</span>
+              <input className={input} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder={tx("VD: em chọn nhầm năm")} />
             </label>
             <div className="flex flex-wrap gap-2">
               <Button type="submit" variant="secondary" loading={busy}>
-                Gửi yêu cầu
+                {tx("Gửi yêu cầu")}
               </Button>
               <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
-                Huỷ
+                {tx("Huỷ")}
               </Button>
             </div>
           </form>
         ) : (
           <div>
             <Button variant="secondary" onClick={() => setOpen(true)}>
-              Khai nhầm? Gửi yêu cầu sửa
+              {tx("Khai nhầm? Gửi yêu cầu sửa")}
             </Button>
           </div>
         ))}
-      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+      {msg && <Notice tone={msg.tone}>{tx(msg.text)}</Notice>}
     </section>
   );
 }
 
 /** Bố mẹ / người giám hộ xác nhận qua email (không nhắc ngưỡng tuổi). */
 function ParentCard({ account, onSent }: { account: AccountStatus; onSent: () => Promise<void> }) {
+  const tx = useTx("hoSo");
   const p = account.parent;
   const [email, setEmail] = useState("");
   const [msg, setMsg] = useState<{ tone: "safe" | "warn"; text: string } | null>(null);
@@ -461,20 +521,22 @@ function ParentCard({ account, onSent }: { account: AccountStatus; onSent: () =>
   }
 
   const statusText: Record<string, string> = {
-    pending: `Đã gửi thư tới ${p?.email} – đang chờ bố mẹ / người giám hộ trả lời.`,
-    granted: `Bố mẹ / người giám hộ (${p?.email}) đã đồng ý.`,
-    declined: `Bố mẹ / người giám hộ (${p?.email}) chưa đồng ý. Bạn vẫn học và chơi được, chỉ là điểm không được lưu.`,
-    revoked: `Bố mẹ / người giám hộ (${p?.email}) đã rút lại đồng ý.`,
-    expired: `Thư gửi ${p?.email} đã hết hạn – gửi lại nhé.`,
+    pending: tx("Đã gửi thư tới {email} – đang chờ bố mẹ / người giám hộ trả lời.", { email: p?.email ?? "" }),
+    granted: tx("Bố mẹ / người giám hộ ({email}) đã đồng ý.", { email: p?.email ?? "" }),
+    declined: tx("Bố mẹ / người giám hộ ({email}) chưa đồng ý. Bạn vẫn học và chơi được, chỉ là điểm không được lưu.", { email: p?.email ?? "" }),
+    revoked: tx("Bố mẹ / người giám hộ ({email}) đã rút lại đồng ý.", { email: p?.email ?? "" }),
+    expired: tx("Thư gửi {email} đã hết hạn – gửi lại nhé.", { email: p?.email ?? "" }),
   };
 
   return (
     <section className="card grid gap-3 p-6">
       <h2 className="flex items-center gap-2 text-xl">
-        <ShieldCheck className="size-6" aria-hidden /> Bố mẹ xác nhận
+        <ShieldCheck className="size-6" aria-hidden /> {tx("Bố mẹ xác nhận")}
       </h2>
       <p className="text-muted">
-        Tài khoản của bạn cần bố mẹ hoặc người giám hộ đồng ý qua email trước khi lưu điểm và lên bảng xếp hạng. Trong lúc chờ, bạn vẫn học và chơi bình thường.
+        {tx(
+          "Tài khoản của bạn cần bố mẹ hoặc người giám hộ đồng ý qua email trước khi lưu điểm và lên bảng xếp hạng. Trong lúc chờ, bạn vẫn học và chơi bình thường.",
+        )}
       </p>
       {p && <Notice tone={granted ? "safe" : p.status === "pending" ? "info" : "warn"}>{statusText[p.status]}</Notice>}
       {!granted && (
@@ -484,21 +546,22 @@ function ParentCard({ account, onSent }: { account: AccountStatus; onSent: () =>
             className={input}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="email của bố hoặc mẹ"
-            aria-label="Email của bố mẹ hoặc người giám hộ"
+            placeholder={tx("email của bố hoặc mẹ")}
+            aria-label={tx("Email của bố mẹ hoặc người giám hộ")}
             autoComplete="off"
           />
           <Button type="submit" variant="secondary" loading={busy}>
-            <Mail className="size-5" aria-hidden /> {p ? "Gửi lại" : "Gửi thư"}
+            <Mail className="size-5" aria-hidden /> {p ? tx("Gửi lại") : tx("Gửi thư")}
           </Button>
         </form>
       )}
-      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+      {msg && <Notice tone={msg.tone}>{tx(msg.text)}</Notice>}
     </section>
   );
 }
 
 function SchoolCard({ onJoined, canJoin }: { onJoined: () => Promise<void>; canJoin: boolean }) {
+  const tx = useTx("hoSo");
   const { school, schoolName } = useAuth();
   const [code, setCode] = useState("");
   const [msg, setMsg] = useState<{ tone: "safe" | "warn"; text: string } | null>(null);
@@ -512,7 +575,7 @@ function SchoolCard({ onJoined, canJoin }: { onJoined: () => Promise<void>; canJ
     try {
       const name = await joinSchool(parsed.data);
       await onJoined();
-      setMsg({ tone: "safe", text: `Đã tham gia ${name}!` });
+      setMsg({ tone: "safe", text: tx("Đã tham gia {ten}!", { ten: name }) });
       setCode("");
     } catch (err) {
       setMsg({ tone: "warn", text: err instanceof ApiError ? err.message : "Mã chưa đúng." });
@@ -524,7 +587,7 @@ function SchoolCard({ onJoined, canJoin }: { onJoined: () => Promise<void>; canJ
   return (
     <section className="card grid gap-4 p-6">
       <h2 className="flex items-center gap-2 text-xl">
-        <School className="size-6" aria-hidden /> Trường của bạn
+        <School className="size-6" aria-hidden /> {tx("Trường của bạn")}
       </h2>
       {school ? (
         <div className="flex items-center gap-3">
@@ -536,7 +599,7 @@ function SchoolCard({ onJoined, canJoin }: { onJoined: () => Promise<void>; canJ
             )}
             {school.phone && (
               <p className="text-sm">
-                Liên hệ trường:{" "}
+                {tx("Liên hệ trường:")}{" "}
                 <a href={`tel:${school.phone.replace(/[^0-9+]/g, "")}`} className="font-bold underline underline-offset-4">
                   {school.phone}
                 </a>
@@ -545,27 +608,30 @@ function SchoolCard({ onJoined, canJoin }: { onJoined: () => Promise<void>; canJ
           </div>
         </div>
       ) : (
-        <p className="text-muted">Bạn chưa tham gia trường nào.</p>
+        <p className="text-muted">{tx("Bạn chưa tham gia trường nào.")}</p>
       )}
-      {canJoin && <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row">
-        <input
-          className={`${input} uppercase`}
-          value={code}
-          onChange={(e) => setCode(e.target.value.toUpperCase())}
-          placeholder="Nhập mã trường thầy cô phát"
-          maxLength={16}
-          aria-label="Mã trường"
-        />
-        <Button type="submit" variant="secondary" loading={busy}>
-          {schoolName ? "Đổi trường" : "Tham gia"}
-        </Button>
-      </form>}
-      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+      {canJoin && (
+        <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row">
+          <input
+            className={`${input} uppercase`}
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            placeholder={tx("Nhập mã trường thầy cô phát")}
+            maxLength={16}
+            aria-label={tx("Mã trường")}
+          />
+          <Button type="submit" variant="secondary" loading={busy}>
+            {schoolName ? tx("Đổi trường") : tx("Tham gia")}
+          </Button>
+        </form>
+      )}
+      {msg && <Notice tone={msg.tone}>{tx(msg.text)}</Notice>}
     </section>
   );
 }
 
 function PasswordCard({ isStudent, isStaff }: { isStudent: boolean; isStaff: boolean }) {
+  const tx = useTx("hoSo");
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
   const [msg, setMsg] = useState<{ tone: "safe" | "warn"; text: string } | null>(null);
@@ -595,31 +661,40 @@ function PasswordCard({ isStudent, isStaff }: { isStudent: boolean; isStaff: boo
     }
     setPassword("");
     setPassword2("");
-    setMsg({ tone: "safe", text: isStudent ? "Đã đổi mật khẩu." : "Đã lưu mật khẩu. Từ giờ có thể đăng nhập bằng email + mật khẩu (vẫn dùng được đường dẫn email)." });
+    setMsg({
+      tone: "safe",
+      text: isStudent ? "Đã đổi mật khẩu." : "Đã lưu mật khẩu. Từ giờ có thể đăng nhập bằng email + mật khẩu (vẫn dùng được đường dẫn email).",
+    });
   }
 
   return (
     <section className="card grid gap-4 p-6">
       <h2 className="flex items-center gap-2 text-xl">
-        <KeyRound className="size-6" aria-hidden /> {isStudent ? "Đổi mật khẩu" : "Đặt / đổi mật khẩu"}
+        <KeyRound className="size-6" aria-hidden /> {isStudent ? tx("Đổi mật khẩu") : tx("Đặt / đổi mật khẩu")}
       </h2>
       {!isStudent && (
-        <p className="text-muted">Tài khoản đang đăng nhập bằng đường dẫn email cũng đặt được mật khẩu ở đây để lần sau đăng nhập nhanh hơn.</p>
+        <p className="text-muted">{tx("Tài khoản đang đăng nhập bằng đường dẫn email cũng đặt được mật khẩu ở đây để lần sau đăng nhập nhanh hơn.")}</p>
       )}
       <form onSubmit={submit} className="grid gap-4">
         <PasswordInput
-          label="Mật khẩu mới"
+          label={tx("Mật khẩu mới")}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="new-password"
           maxLength={72}
-          hint={isStaff ? "Ít nhất 10 ký tự, có cả chữ và số." : "Ít nhất 8 ký tự."}
+          hint={isStaff ? tx("Ít nhất 10 ký tự, có cả chữ và số.") : tx("Ít nhất 8 ký tự.")}
         />
-        <PasswordInput label="Nhập lại mật khẩu mới" value={password2} onChange={(e) => setPassword2(e.target.value)} autoComplete="new-password" maxLength={72} />
-        {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+        <PasswordInput
+          label={tx("Nhập lại mật khẩu mới")}
+          value={password2}
+          onChange={(e) => setPassword2(e.target.value)}
+          autoComplete="new-password"
+          maxLength={72}
+        />
+        {msg && <Notice tone={msg.tone}>{tx(msg.text)}</Notice>}
         <div>
           <Button type="submit" variant="secondary" loading={busy}>
-            Lưu mật khẩu
+            {tx("Lưu mật khẩu")}
           </Button>
         </div>
       </form>
@@ -628,6 +703,7 @@ function PasswordCard({ isStudent, isStaff }: { isStudent: boolean; isStaff: boo
 }
 
 function LinkEmailCard() {
+  const tx = useTx("hoSo");
   const [email, setEmail] = useState("");
   const [msg, setMsg] = useState<{ tone: "safe" | "warn"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -640,29 +716,42 @@ function LinkEmailCard() {
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ email: parsed.data });
     setBusy(false);
-    setMsg(error ? { tone: "warn", text: "Chưa gắn được email (có thể email đã được dùng)." } : { tone: "safe", text: "Đã gửi email xác nhận. Hãy mở email và bấm vào đường dẫn." });
+    setMsg(
+      error
+        ? { tone: "warn", text: "Chưa gắn được email (có thể email đã được dùng)." }
+        : { tone: "safe", text: "Đã gửi email xác nhận. Hãy mở email và bấm vào đường dẫn." },
+    );
   }
 
   return (
     <section className="card grid gap-3 p-6">
       <h2 className="flex items-center gap-2 text-xl">
-        <Mail className="size-6" aria-hidden /> Giữ tài khoản khi đổi máy
+        <Mail className="size-6" aria-hidden /> {tx("Giữ tài khoản khi đổi máy")}
       </h2>
       <p className="text-muted">
-        Tài khoản của bạn đang gắn với trình duyệt này. Nếu muốn dùng trên máy khác, hãy nhờ bố mẹ gắn một email (không bắt buộc).
+        {tx("Tài khoản của bạn đang gắn với trình duyệt này. Nếu muốn dùng trên máy khác, hãy nhờ bố mẹ gắn một email (không bắt buộc).")}
       </p>
       <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row">
-        <input type="email" className={input} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="email@vidu.com" aria-label="Email" autoComplete="email" />
+        <input
+          type="email"
+          className={input}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder={tx("email@vidu.com")}
+          aria-label="Email"
+          autoComplete="email"
+        />
         <Button type="submit" variant="secondary" loading={busy}>
-          Gắn email
+          {tx("Gắn email")}
         </Button>
       </form>
-      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+      {msg && <Notice tone={msg.tone}>{tx(msg.text)}</Notice>}
     </section>
   );
 }
 
 function DeleteCard({ onDeleted }: { onDeleted: () => void }) {
+  const tx = useTx("hoSo");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -685,16 +774,16 @@ function DeleteCard({ onDeleted }: { onDeleted: () => void }) {
   return (
     <section className="grid gap-3 rounded-[var(--radius-card)] border-2 border-danger/30 bg-danger-soft p-6">
       <h2 className="flex items-center gap-2 text-xl text-danger-ink">
-        <Trash2 className="size-6" aria-hidden /> Xoá tài khoản
+        <Trash2 className="size-6" aria-hidden /> {tx("Xoá tài khoản")}
       </h2>
-      <p>Toàn bộ điểm, chứng nhận và hồ sơ của bạn sẽ bị xoá vĩnh viễn, không khôi phục được.</p>
+      <p>{tx("Toàn bộ điểm, chứng nhận và hồ sơ của bạn sẽ bị xoá vĩnh viễn, không khôi phục được.")}</p>
       <label>
-        <span className="mb-1 block text-sm font-bold">Gõ XOA để xác nhận</span>
+        <span className="mb-1 block text-sm font-bold">{tx("Gõ XOA để xác nhận")}</span>
         <input className={`${input} bg-white`} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" />
       </label>
-      {error && <Notice tone="warn">{error}</Notice>}
+      {error && <Notice tone="warn">{tx(error)}</Notice>}
       <Button variant="dark" disabled={!ok} loading={busy} onClick={del}>
-        Xoá vĩnh viễn tài khoản của tôi
+        {tx("Xoá vĩnh viễn tài khoản của tôi")}
       </Button>
     </section>
   );
