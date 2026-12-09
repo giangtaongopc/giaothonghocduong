@@ -32,6 +32,7 @@ import { Podium } from "@/quick/Podium";
 import { JoinForm } from "@/quick/JoinForm";
 import { ServerCountdown } from "@/components/fx/ServerCountdown";
 import { Music } from "@/components/fx/Music";
+import { useTx } from "@/i18n/tx";
 
 const BAR = ["bg-[#c62828]", "bg-[#1565c0]", "bg-primary", "bg-[#2e7d32]"];
 const MEDAL = ["🥇", "🥈", "🥉"];
@@ -39,6 +40,7 @@ const MEDAL = ["🥇", "🥈", "🥉"];
 /** Nút toàn màn hình cho máy chiếu (trình duyệt không hỗ trợ thì ẩn). */
 function FullscreenButton() {
   const [on, setOn] = useState(() => typeof document !== "undefined" && !!document.fullscreenElement);
+  const tx = useTx("choiNhanh");
   useEffect(() => {
     const f = () => setOn(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", f);
@@ -51,7 +53,7 @@ function FullscreenButton() {
       onClick={() => void (on ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined)}
       className="inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 border-line bg-white px-3 text-sm font-bold hover:bg-cream"
     >
-      {on ? <Minimize className="size-4" aria-hidden /> : <Expand className="size-4" aria-hidden />} {on ? "Thoát toàn màn hình" : "Toàn màn hình"}
+      {on ? <Minimize className="size-4" aria-hidden /> : <Expand className="size-4" aria-hidden />} {on ? tx("Thoát toàn màn hình") : tx("Toàn màn hình")}
     </button>
   );
 }
@@ -59,6 +61,7 @@ function FullscreenButton() {
 export default function QuickHost() {
   const { id = "" } = useParams();
   const [ticket] = useState(() => loadTicket("host", id));
+  const tx = useTx("choiNhanh");
   // Chủ phòng tham gia chơi trên chính máy này (vé người chơi riêng)
   const [pTicket, setPTicket] = useState(() => loadTicket("player", id));
   const [st, setSt] = useState<HostState | null>(null);
@@ -120,7 +123,7 @@ export default function QuickHost() {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      window.prompt("Chép link mời này:", joinUrl);
+      window.prompt(tx("Chép link mời này:"), joinUrl);
     }
   }
 
@@ -149,10 +152,10 @@ export default function QuickHost() {
   if (!ticket) {
     return (
       <Container className="max-w-xl py-10">
-        <Notice tone="warn" title="Máy này không phải máy tạo phòng">
-          Màn hình chính chỉ mở được trên trình duyệt đã tạo phòng. Muốn chơi thì vào bằng mã phòng.{" "}
+        <Notice tone="warn" title={tx("Máy này không phải máy tạo phòng")}>
+          {tx("Màn hình chính chỉ mở được trên trình duyệt đã tạo phòng. Muốn chơi thì vào bằng mã phòng.")}{" "}
           <Link to="/choi-nhanh" className="font-bold underline underline-offset-4">
-            Về Chơi nhanh
+            {tx("Về Chơi nhanh")}
           </Link>
         </Notice>
       </Container>
@@ -161,7 +164,7 @@ export default function QuickHost() {
   if (error)
     return (
       <Container className="max-w-xl py-10">
-        <Notice tone="warn">{error}</Notice>
+        <Notice tone="warn">{tx(error)}</Notice>
       </Container>
     );
   if (!st) return <Spinner />;
@@ -175,10 +178,10 @@ export default function QuickHost() {
       <Container className="grid gap-6 py-6 lg:grid-cols-[1fr_1fr]">
         <Music slot="quick.lobby" />
         <section className="card grid place-items-center gap-3 p-6 text-center">
-          <p className="font-bold text-muted">Vào giaothonghocduong.com → Chơi nhanh → nhập mã</p>
+          <p className="font-bold text-muted">{tx("Vào giaothonghocduong.com → Chơi nhanh → nhập mã")}</p>
           <p
             className="font-mono text-6xl font-black tracking-[0.2em] sm:text-7xl"
-            aria-label={hideCode ? "Mã phòng đang ẩn" : `Mã phòng ${room.code.split("").join(" ")}`}
+            aria-label={hideCode ? tx("Mã phòng đang ẩn") : tx("Mã phòng {ma}", { ma: room.code.split("").join(" ") })}
           >
             {hideCode ? "••••••" : room.code}
           </p>
@@ -188,51 +191,54 @@ export default function QuickHost() {
               onClick={() => void copyLink()}
               className="inline-flex min-h-11 items-center gap-2 rounded-full bg-cream px-4 font-bold hover:bg-primary-soft"
             >
-              {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />} {copied ? "Đã chép link" : "Sao chép link mời"}
+              {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}{" "}
+              {copied ? tx("Đã chép link") : tx("Sao chép link mời")}
             </button>
             <button
               type="button"
               onClick={() => setHideCode((h) => !h)}
               className="inline-flex min-h-11 items-center gap-2 rounded-full bg-cream px-4 font-bold hover:bg-primary-soft"
             >
-              {hideCode ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />} {hideCode ? "Hiện mã" : "Ẩn mã"}
+              {hideCode ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />} {hideCode ? tx("Hiện mã") : tx("Ẩn mã")}
             </button>
           </div>
-          {qr && !hideCode && <img src={qr} alt="Mã QR vào phòng" className="size-56 rounded-2xl" />}
+          {qr && !hideCode && <img src={qr} alt={tx("Mã QR vào phòng")} className="size-56 rounded-2xl" />}
           {!hideCode && <p className="break-all text-sm font-bold">{joinUrl.replace(/^https?:\/\//, "")}</p>}
           <p className="text-sm text-muted">
-            {modeTitle(room.mode)} · {room.total} câu
+            {tx(modeTitle(room.mode))} · {tx("{n} câu", { n: room.total })}
           </p>
         </section>
         <section className="card grid content-start gap-4 p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h1 className="flex items-center gap-2 text-2xl">
-              <Users className="size-6" aria-hidden /> {st.players.length} người
+              <Users className="size-6" aria-hidden /> {tx("{n} người", { n: st.players.length })}
             </h1>
             <Button variant="secondary" disabled={busy} onClick={() => void act(() => roomLock(id, ticket, !room.locked))}>
               {room.locked ? <LockOpen className="size-5" aria-hidden /> : <Lock className="size-5" aria-hidden />}
-              {room.locked ? "Mở khoá phòng" : "Khoá phòng"}
+              {room.locked ? tx("Mở khoá phòng") : tx("Khoá phòng")}
             </Button>
           </div>
-          {room.locked && <Notice tone="info">Phòng đang khoá – người mới không vào được (người đã vào vẫn vào lại được).</Notice>}
-          <ul className="flex flex-wrap gap-2" aria-label="Người trong phòng – bấm để mời ra">
-            {st.players.length === 0 && <li className="text-muted">Chưa có ai vào…</li>}
+          {room.locked && <Notice tone="info">{tx("Phòng đang khoá – người mới không vào được (người đã vào vẫn vào lại được).")}</Notice>}
+          <ul className="flex flex-wrap gap-2" aria-label={tx("Người trong phòng – bấm để mời ra")}>
+            {st.players.length === 0 && <li className="text-muted">{tx("Chưa có ai vào…")}</li>}
             {st.players.map((p) => {
               const mine = p.id === me?.me.id;
               return (
                 <li key={p.id}>
                   {mine ? (
-                    <span className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 font-bold">{p.nickname} (bạn)</span>
+                    <span className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 font-bold">
+                      {p.nickname} ({tx("bạn")})
+                    </span>
                   ) : (
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() =>
-                        window.confirm(`Mời "${p.nickname}" ra khỏi phòng? Máy đó sẽ không vào lại được phòng này.`) &&
+                        window.confirm(tx("Mời “{ten}” ra khỏi phòng? Máy đó sẽ không vào lại được phòng này.", { ten: p.nickname })) &&
                         void act(() => roomKick(id, ticket, p.id))
                       }
                       className="inline-flex min-h-11 items-center gap-1 rounded-full bg-cream px-4 font-bold hover:bg-danger-soft"
-                      aria-label={`Mời ${p.nickname} ra`}
+                      aria-label={tx("Mời {ten} ra", { ten: p.nickname })}
                     >
                       {p.nickname} <X className="size-4" aria-hidden />
                     </button>
@@ -246,10 +252,10 @@ export default function QuickHost() {
           {!me ? (
             joining ? (
               <div className="rounded-2xl border-2 border-line p-4">
-                <p className="mb-3 font-bold">Tham gia chơi trên máy này</p>
+                <p className="mb-3 font-bold">{tx("Tham gia chơi trên máy này")}</p>
                 <JoinForm
                   fixedCode={room.code}
-                  submitLabel="Tham gia"
+                  submitLabel={tx("Tham gia")}
                   onJoined={() => {
                     setPTicket(loadTicket("player", id));
                     setJoining(false);
@@ -258,19 +264,19 @@ export default function QuickHost() {
               </div>
             ) : (
               <Button variant="secondary" disabled={busy || room.locked} onClick={() => setJoining(true)}>
-                <UserPlus className="size-5" aria-hidden /> Tham gia chơi trên máy này
+                <UserPlus className="size-5" aria-hidden /> {tx("Tham gia chơi trên máy này")}
               </Button>
             )
           ) : (
-            <p className="text-sm font-bold text-safe-ink">Bạn tham gia với tên “{me.me.nickname}” – trả lời ngay trên màn hình này.</p>
+            <p className="text-sm font-bold text-safe-ink">{tx("Bạn tham gia với tên “{ten}” – trả lời ngay trên màn hình này.", { ten: me.me.nickname })}</p>
           )}
 
-          {msg && <Notice tone="warn">{msg}</Notice>}
+          {msg && <Notice tone="warn">{tx(msg)}</Notice>}
           <Button size="lg" disabled={busy || st.players.length === 0} onClick={() => void act(() => roomStart(id, ticket))}>
-            <Play className="size-5" aria-hidden /> Bắt đầu
+            <Play className="size-5" aria-hidden /> {tx("Bắt đầu")}
           </Button>
           <p className="text-sm text-muted">
-            Bắt đầu thì phòng tự khoá. Muốn chơi cùng, bấm “Tham gia chơi trên máy này” TRƯỚC khi bắt đầu. Phòng không ai vào trong 30 phút sẽ tự xoá.
+            {tx("Bắt đầu thì phòng tự khoá. Muốn chơi cùng, bấm “Tham gia chơi trên máy này” TRƯỚC khi bắt đầu. Phòng không ai vào trong 30 phút sẽ tự xoá.")}
           </p>
         </section>
       </Container>
@@ -281,15 +287,16 @@ export default function QuickHost() {
   if (room.status === "finished") {
     return (
       <Container className="grid max-w-3xl gap-6 py-8">
-        <h1 className="text-center text-4xl">Kết quả</h1>
+        <h1 className="text-center text-4xl">{tx("Kết quả")}</h1>
         <Podium rows={st.ranking} me={me?.me.nickname} />
         {me?.saved?.logged_in && me.saved.can_save && (
           <Notice tone="safe">
-            Đã lưu {me.saved.points ?? 0} điểm xếp hạng.{me.saved.cap_reached ? " Hôm nay bạn đã chạm trần điểm xếp hạng của ngày." : ""}
+            {tx("Đã lưu {p} điểm xếp hạng.", { p: me.saved.points ?? 0 })}
+            {me.saved.cap_reached ? ` ${tx("Hôm nay bạn đã chạm trần điểm xếp hạng của ngày.")}` : ""}
           </Notice>
         )}
         <Link to="/choi-nhanh" className="text-center font-bold underline underline-offset-4">
-          Tạo phòng mới
+          {tx("Tạo phòng mới")}
         </Link>
       </Container>
     );
@@ -306,20 +313,20 @@ export default function QuickHost() {
     <Container className="grid gap-4 py-4">
       <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
         <span>
-          Mã {room.code} · {modeTitle(room.mode)} · Câu {room.current_idx}/{room.total}
+          {tx("Mã {ma}", { ma: room.code })} · {tx(modeTitle(room.mode))} · {tx("Câu {n}/{t}", { n: room.current_idx, t: room.total })}
         </span>
         <span className="flex flex-wrap items-center gap-3 tabular-nums">
-          {me && `${me.me.nickname}: ${me.me.score} điểm${me.me.rank ? ` · hạng ${me.me.rank}` : ""} · `}
-          Đã trả lời {st.answered}/{st.players.length}
+          {me && `${me.me.nickname}: ${tx("{p} điểm", { p: me.me.score })}${me.me.rank ? ` · ${tx("hạng {n}", { n: me.me.rank })}` : ""} · `}
+          {tx("Đã trả lời {d}/{n}", { d: st.answered, n: st.players.length })}
           <FullscreenButton />
         </span>
       </div>
       {!r || counting ? (
         r ? (
-          <ServerCountdown untilMs={Date.parse(r.read_at)} nowMs={now} caption={`Câu ${room.current_idx}`} />
+          <ServerCountdown untilMs={Date.parse(r.read_at)} nowMs={now} caption={tx("Câu {n}", { n: room.current_idx })} />
         ) : (
           <section className="card grid place-items-center gap-2 p-10 text-center">
-            <p className="text-2xl font-bold">Câu {room.current_idx}</p>
+            <p className="text-2xl font-bold">{tx("Câu {n}", { n: room.current_idx })}</p>
           </section>
         )
       ) : myView ? (
@@ -337,19 +344,21 @@ export default function QuickHost() {
           {/* Chủ phòng KHÔNG tham gia chơi: nói rõ để khỏi tưởng mình đang trả lời (bấm ô đáp án không có tác dụng) */}
           {!closed && (
             <Notice tone="info">
-              Bạn đang điều khiển phòng, không trả lời trên màn hình này. Câu tự đóng khi cả {st.players.length} người chơi đã trả lời hoặc hết giờ.
+              {tx("Bạn đang điều khiển phòng, không trả lời trên màn hình này. Câu tự đóng khi cả {n} người chơi đã trả lời hoặc hết giờ.", {
+                n: st.players.length,
+              })}
             </Notice>
           )}
           <QuestionView key={r.round_id} view={r} nowMs={now} mediaUrl={mediaUrl} spectator />
         </>
       )}
       {closed && st.stats && (
-        <section className="card grid gap-3 p-5" aria-label="Kết quả câu này">
+        <section className="card grid gap-3 p-5" aria-label={tx("Kết quả câu này")}>
           <p className="flex flex-wrap items-baseline gap-2 text-lg font-bold">
             <span className="text-4xl font-black tabular-nums text-safe-ink">
               {st.stats.correct}/{st.stats.answered}
             </span>
-            bạn trả lời đúng
+            {tx("bạn trả lời đúng")}
             {st.stats.answered > 0 && <span className="text-muted">({Math.round((st.stats.correct / st.stats.answered) * 100)}%)</span>}
           </p>
           {/* câu chọn một: số người chọn từng phương án (câu xếp thứ tự / ghép cặp chỉ có tỉ lệ đúng) */}
@@ -404,7 +413,7 @@ export default function QuickHost() {
           ))}
         </ol>
       )}
-      {msg && <Notice tone="warn">{msg}</Notice>}
+      {msg && <Notice tone="warn">{tx(msg)}</Notice>}
       <div className="flex flex-wrap gap-2">
         {!closed ? (
           <Button
@@ -413,16 +422,17 @@ export default function QuickHost() {
             onClick={() => {
               // Đóng câu khi còn người chưa trả lời → hỏi lại (tránh bấm nhầm làm mất lượt của người chơi)
               const left = st.players.length - st.answered;
-              if (left > 0 && !window.confirm(`Còn ${left} người chưa trả lời. Đóng câu ngay? Những người này sẽ không được điểm câu này.`)) return;
+              if (left > 0 && !window.confirm(tx("Còn {n} người chưa trả lời. Đóng câu ngay? Những người này sẽ không được điểm câu này.", { n: left })))
+                return;
               void act(() => roomClose(id, ticket));
             }}
           >
-            <Square className="size-5" aria-hidden /> Đóng câu
+            <Square className="size-5" aria-hidden /> {tx("Đóng câu")}
           </Button>
         ) : (
           <Button size="lg" disabled={busy} onClick={() => void act(() => roomNext(id, ticket))}>
             {room.current_idx >= room.total ? <Flag className="size-5" aria-hidden /> : <FastForward className="size-5" aria-hidden />}
-            {room.current_idx >= room.total ? "Xem kết quả" : "Câu tiếp"}
+            {room.current_idx >= room.total ? tx("Xem kết quả") : tx("Câu tiếp")}
           </Button>
         )}
       </div>

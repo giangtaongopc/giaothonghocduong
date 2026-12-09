@@ -17,7 +17,7 @@ export interface QuickCatalog {
   tags: { slug: string; label: string; count: number }[];
 }
 
-const MESSAGES: Record<string, string> = {
+export const QUICK_MESSAGES: Record<string, string> = {
   quick_mode_unavailable: "Chế độ này chưa đủ câu hỏi – sắp ra mắt.",
   quick_no_questions: "Chưa có câu nào khớp lựa chọn – thử bỏ bớt điều kiện (độ khó, chủ đề).",
   quick_rate_limited: "Bạn chơi nhiều quá rồi, nghỉ một chút rồi chơi tiếp nhé.",
@@ -35,8 +35,8 @@ const MESSAGES: Record<string, string> = {
 
 function quickError(e: { message: string; code?: string }): ApiError {
   if (e.code === "PGRST202" || e.code === "42883") return new ApiError("Máy chủ chưa được cập nhật (cần chạy migration 023).", "needs_migration");
-  const key = Object.keys(MESSAGES).find((k) => e.message.includes(k));
-  return new ApiError(key ? MESSAGES[key] : "Chưa thực hiện được, thử lại sau nhé.", key ?? "quick_failed");
+  const key = Object.keys(QUICK_MESSAGES).find((k) => e.message.includes(k));
+  return new ApiError(key ? QUICK_MESSAGES[key] : "Chưa thực hiện được, thử lại sau nhé.", key ?? "quick_failed");
 }
 
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
@@ -56,7 +56,7 @@ async function invoke<T>(fn: string, body: Record<string, unknown>): Promise<T> 
       /* lỗi chung */
     }
   }
-  throw new ApiError(MESSAGES[code] ?? "Chưa thực hiện được, thử lại sau nhé.", code);
+  throw new ApiError(QUICK_MESSAGES[code] ?? "Chưa thực hiện được, thử lại sau nhé.", code);
 }
 
 // ---------------------------------------------------------------------------------------------------------------

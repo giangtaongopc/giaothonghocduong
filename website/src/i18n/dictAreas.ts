@@ -63,6 +63,13 @@ import nhuongDuongEn from "./dict/en/nhuongDuong";
 import nhuongDuongZh from "./dict/zh/nhuongDuong";
 import nhuongDuongJa from "./dict/ja/nhuongDuong";
 import nhuongDuongKo from "./dict/ko/nhuongDuong";
+import choiNhanhEn from "./dict/en/choiNhanh";
+import choiNhanhZh from "./dict/zh/choiNhanh";
+import choiNhanhJa from "./dict/ja/choiNhanh";
+import choiNhanhKo from "./dict/ko/choiNhanh";
+import { ANSWER_ERRORS, JOIN_ERRORS, QUICK_MESSAGES } from "@/lib/quickApi";
+import { DIFFICULTIES, QUICK_MODES } from "@/quick/modes";
+import { PART_LABELS } from "@/contest/types";
 
 /** Gom mọi chuỗi mà localize() sẽ tra – cùng quy tắc bỏ qua khoá (id, source, …). */
 function strings(v: unknown): string[] {
@@ -128,6 +135,22 @@ const yieldProofKeys = () =>
         )
       : [],
   );
+
+/** Chơi nhanh: các tệp giao diện + câu báo lỗi dự phòng viết thẳng (setError("…"), e.message : "…") hiện qua tx(). */
+const QUICK_FILES = [
+  "src/pages/Quick/QuickHome.tsx",
+  "src/pages/Quick/QuickJoin.tsx",
+  "src/pages/Quick/QuickSolo.tsx",
+  "src/pages/Quick/QuickPlayer.tsx",
+  "src/pages/Quick/QuickHost.tsx",
+  "src/quick/JoinForm.tsx",
+  "src/quick/Podium.tsx",
+  "src/quick/SaveNotice.tsx",
+  "src/contest/ui/QuestionView.tsx",
+  "src/components/fx/ServerCountdown.tsx",
+];
+const quickFallbacks = () =>
+  QUICK_FILES.flatMap((f) => [...readFileSync(f, "utf8").matchAll(/(?:set(?:Error|Msg)\(|ApiError \? \w+\.message : )"([^"]+)"/g)].map((m) => m[1]));
 
 /** Khoá mà lawRef() tra khi đổi "Điều 15, khoản 2, điểm b". */
 const LAW_REF_KEYS = ["Điều {n}", "điều {n}", "khoản {n}", "điểm {x}"];
@@ -309,6 +332,27 @@ export const AREAS: Record<Area, AreaSpec> = {
         "QCVN 41:2024/BGTVT biển số {ref}",
         "QCVN 41:2024/BGTVT mục {ref}",
         ...LAW_REF_KEYS,
+      ];
+    },
+  },
+  choiNhanh: {
+    dicts: { en: choiNhanhEn, zh: choiNhanhZh, ja: choiNhanhJa, ko: choiNhanhKo },
+    files: QUICK_FILES,
+    content: () => {
+      const qv = readFileSync("src/contest/ui/QuestionView.tsx", "utf8");
+      return [
+        ...QUICK_MODES.flatMap((m) => [m.title, m.desc]),
+        ...DIFFICULTIES.map((d) => d.label),
+        ...Object.values(QUICK_MESSAGES),
+        "Chưa thực hiện được, thử lại sau nhé.",
+        ...Object.values(ANSWER_ERRORS),
+        ...Object.values(JOIN_ERRORS),
+        ...Object.values(PART_LABELS),
+        // tên 4 khối màu, nhãn loại câu Chơi nhanh trong QuestionView
+        ...[...qv.matchAll(/name: "([^"]+)", bg:/g)].map((m) => m[1]),
+        ...[...qv.slice(qv.indexOf("const QUICK_LABEL"), qv.indexOf("};", qv.indexOf("const QUICK_LABEL"))).matchAll(/: "([^"]+)"/g)].map((m) => m[1]),
+        "Chuẩn bị…",
+        ...quickFallbacks(),
       ];
     },
   },

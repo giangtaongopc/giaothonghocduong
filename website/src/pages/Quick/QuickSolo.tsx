@@ -14,6 +14,8 @@ import { modeTitle } from "@/quick/modes";
 import { SaveNotice } from "@/quick/SaveNotice";
 import { RoadProgress } from "@/components/fx/RoadProgress";
 import { ServerCountdown } from "@/components/fx/ServerCountdown";
+import { useTx } from "@/i18n/tx";
+import { Rich } from "@/i18n/Rich";
 
 export default function QuickSolo() {
   const { id = "" } = useParams();
@@ -25,6 +27,7 @@ export default function QuickSolo() {
   const [send, setSend] = useState<SendState>("idle");
   const [busy, setBusy] = useState(false);
   const now = useNow();
+  const tx = useTx("choiNhanh");
   useServerClock();
 
   const reload = useCallback(async () => {
@@ -88,16 +91,21 @@ export default function QuickSolo() {
   if (!ticket) {
     return (
       <Container className="max-w-xl py-10">
-        <Notice tone="warn" title="Không tìm thấy lượt chơi trên máy này">
-          Lượt chơi gắn với trình duyệt đã bắt đầu nó.{" "}
+        <Notice tone="warn" title={tx("Không tìm thấy lượt chơi trên máy này")}>
+          {tx("Lượt chơi gắn với trình duyệt đã bắt đầu nó.")}{" "}
           <Link to="/choi-nhanh" className="font-bold underline underline-offset-4">
-            Chơi lượt mới
+            {tx("Chơi lượt mới")}
           </Link>
         </Notice>
       </Container>
     );
   }
-  if (error) return <Container className="max-w-xl py-10"><Notice tone="warn">{error}</Notice></Container>;
+  if (error)
+    return (
+      <Container className="max-w-xl py-10">
+        <Notice tone="warn">{tx(error)}</Notice>
+      </Container>
+    );
   if (!st) return <Spinner />;
 
   const s = st.session;
@@ -106,13 +114,14 @@ export default function QuickSolo() {
       <Container className="grid max-w-2xl gap-5 py-8">
         <section className="card grid place-items-center gap-2 p-6 text-center">
           <Trophy className="size-12" aria-hidden />
-          <h1 className="text-3xl">Hoàn thành!</h1>
+          <h1 className="text-3xl">{tx("Hoàn thành!")}</h1>
           <p className="text-lg">
-            {modeTitle(s.mode)} · đúng <b>{s.correct}/{s.total}</b> câu · <b>{s.score}</b> điểm
+            <Rich text={tx("{che_do} · đúng <b>{d}/{n}</b> câu · <b>{p}</b> điểm", { che_do: tx(modeTitle(s.mode)), d: s.correct, n: s.total, p: s.score })} />
           </p>
           {st.saved.logged_in && st.saved.can_save && (
             <Notice tone="safe">
-              Đã lưu {st.saved.points ?? 0} điểm xếp hạng.{st.saved.cap_reached ? " Hôm nay bạn đã chạm trần điểm xếp hạng của ngày – mai chơi tiếp nhé!" : ""}
+              {tx("Đã lưu {p} điểm xếp hạng.", { p: st.saved.points ?? 0 })}
+              {st.saved.cap_reached ? ` ${tx("Hôm nay bạn đã chạm trần điểm xếp hạng của ngày – mai chơi tiếp nhé!")}` : ""}
             </Notice>
           )}
         </section>
@@ -120,9 +129,16 @@ export default function QuickSolo() {
         <ol className="card grid gap-2 p-5">
           {(st.summary ?? []).map((x) => (
             <li key={x.idx} className="flex items-start gap-3 border-b border-line pb-2 last:border-0">
-              {x.is_correct ? <CircleCheck className="mt-0.5 size-5 shrink-0 text-safe-ink" aria-label="Đúng" /> : <CircleX className="mt-0.5 size-5 shrink-0 text-danger-ink" aria-label="Sai" />}
+              {x.is_correct ? (
+                <CircleCheck className="mt-0.5 size-5 shrink-0 text-safe-ink" aria-label={tx("Đúng")} />
+              ) : (
+                <CircleX className="mt-0.5 size-5 shrink-0 text-danger-ink" aria-label={tx("Sai")} />
+              )}
               <span className="flex-1">
-                <span className="text-sm text-muted">Câu {x.idx}{x.answered ? "" : " · không kịp trả lời"}</span>
+                <span className="text-sm text-muted">
+                  {tx("Câu {n}", { n: x.idx })}
+                  {x.answered ? "" : ` · ${tx("không kịp trả lời")}`}
+                </span>
                 <span className="block">{x.prompt}</span>
               </span>
               <b className="tabular-nums">{x.points}</b>
@@ -131,10 +147,10 @@ export default function QuickSolo() {
         </ol>
         <div className="grid gap-3 sm:grid-cols-2">
           <Button size="lg" onClick={() => navigate("/choi-nhanh")}>
-            <RotateCcw className="size-5" aria-hidden /> Chơi lượt mới
+            <RotateCcw className="size-5" aria-hidden /> {tx("Chơi lượt mới")}
           </Button>
           <Button size="lg" variant="secondary" onClick={() => navigate("/kien-thuc")}>
-            Ôn kiến thức
+            {tx("Ôn kiến thức")}
           </Button>
         </div>
       </Container>
@@ -146,8 +162,8 @@ export default function QuickSolo() {
   return (
     <Container className="grid max-w-3xl gap-3 py-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold">
-        <span>{modeTitle(s.mode)} · một mình</span>
-        <span className="tabular-nums">{s.score} điểm</span>
+        <span>{tx("{che_do} · một mình", { che_do: tx(modeTitle(s.mode)) })}</span>
+        <span className="tabular-nums">{tx("{p} điểm", { p: s.score })}</span>
       </div>
       <RoadProgress current={r?.position ?? 1} total={s.total} />
       <SaveNotice compact />
@@ -155,15 +171,15 @@ export default function QuickSolo() {
         r ? (
           <ServerCountdown untilMs={Date.parse(r.read_at)} nowMs={now} />
         ) : (
-          <p className="card p-6 text-center text-lg font-bold">Chuẩn bị…</p>
+          <p className="card p-6 text-center text-lg font-bold">{tx("Chuẩn bị…")}</p>
         )
       ) : (
         <QuestionView key={r.round_id} view={r} nowMs={now} mediaUrl={mediaUrl} sendState={send} onAnswer={(x) => void answer(x)} readAloud />
       )}
-      {msg && <Notice tone="warn">{msg}</Notice>}
+      {msg && <Notice tone="warn">{tx(msg)}</Notice>}
       {r?.phase === "closed" && (
         <Button size="lg" onClick={() => void next()} loading={busy}>
-          {r.position >= s.total ? "Xem kết quả" : "Câu tiếp"} <ArrowRight className="size-5" aria-hidden />
+          {r.position >= s.total ? tx("Xem kết quả") : tx("Câu tiếp")} <ArrowRight className="size-5" aria-hidden />
         </Button>
       )}
     </Container>

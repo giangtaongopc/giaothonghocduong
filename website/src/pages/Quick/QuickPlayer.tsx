@@ -15,6 +15,8 @@ import { Podium } from "@/quick/Podium";
 import { SaveNotice } from "@/quick/SaveNotice";
 import { RoadProgress } from "@/components/fx/RoadProgress";
 import { ServerCountdown } from "@/components/fx/ServerCountdown";
+import { useTx } from "@/i18n/tx";
+import { Rich } from "@/i18n/Rich";
 
 export default function QuickPlayer() {
   const { id = "" } = useParams();
@@ -24,6 +26,7 @@ export default function QuickPlayer() {
   const [send, setSend] = useState<SendState>("idle");
   const [msg, setMsg] = useState<string | null>(null);
   const now = useNow();
+  const tx = useTx("choiNhanh");
   useServerClock();
 
   const reload = useCallback(async () => {
@@ -74,11 +77,17 @@ export default function QuickPlayer() {
   if (!ticket || gone) {
     return (
       <Container className="max-w-md py-10">
-        <Notice tone="warn" title={gone ?? "Bạn chưa vào phòng này trên máy này"}>
-          <Link to="/choi-nhanh" className="font-bold underline underline-offset-4">
-            Về Chơi nhanh
-          </Link>{" "}
-          để nhập mã phòng.
+        <Notice tone="warn" title={gone ? tx(gone) : tx("Bạn chưa vào phòng này trên máy này")}>
+          <Rich
+            text={tx("<l>Về Chơi nhanh</l> để nhập mã phòng.")}
+            tags={{
+              l: (c) => (
+                <Link to="/choi-nhanh" className="font-bold underline underline-offset-4">
+                  {c}
+                </Link>
+              ),
+            }}
+          />
         </Notice>
       </Container>
     );
@@ -89,10 +98,11 @@ export default function QuickPlayer() {
   const head = (
     <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold">
       <span>
-        {st.me.nickname} · {modeTitle(st.room.mode)}
+        {st.me.nickname} · {tx(modeTitle(st.room.mode))}
       </span>
       <span className="tabular-nums">
-        {st.me.score} điểm{st.me.rank ? ` · hạng ${st.me.rank}` : ""}
+        {tx("{p} điểm", { p: st.me.score })}
+        {st.me.rank ? ` · ${tx("hạng {n}", { n: st.me.rank })}` : ""}
       </span>
     </div>
   );
@@ -107,12 +117,12 @@ export default function QuickPlayer() {
         <SaveNotice compact />
         <section className="card grid gap-3 p-6 text-center">
           <CircleCheck className="mx-auto size-10 text-safe-ink" aria-hidden />
-          <p className="text-xl font-black">Đã vào phòng!</p>
-          <p className="text-muted">Chờ chủ phòng bắt đầu…</p>
+          <p className="text-xl font-black">{tx("Đã vào phòng!")}</p>
+          <p className="text-muted">{tx("Chờ chủ phòng bắt đầu…")}</p>
         </section>
-        <section className="card p-4" aria-label="Người trong phòng">
+        <section className="card p-4" aria-label={tx("Người trong phòng")}>
           <p className="mb-2 flex items-center gap-2 font-bold">
-            <Users className="size-5" aria-hidden /> {st.lobby.length} người trong phòng
+            <Users className="size-5" aria-hidden /> {tx("{n} người trong phòng", { n: st.lobby.length })}
           </p>
           <ul className="flex flex-wrap gap-2">
             {st.lobby.map((n) => (
@@ -130,19 +140,20 @@ export default function QuickPlayer() {
     return (
       <Container className="grid max-w-xl gap-4 py-6">
         {head}
-        <h1 className="text-center text-3xl">Kết thúc!</h1>
+        <h1 className="text-center text-3xl">{tx("Kết thúc!")}</h1>
         {st.ranking && <Podium rows={st.ranking} me={st.me.nickname} />}
         <p className="text-center text-lg">
-          Bạn đứng hạng <b>{st.me.rank ?? "–"}</b> với <b>{st.me.score}</b> điểm.
+          <Rich text={tx("Bạn đứng hạng <b>{n}</b> với <b>{p}</b> điểm.", { n: st.me.rank ?? "–", p: st.me.score })} />
         </p>
         {st.saved?.logged_in && st.saved.can_save && (
           <Notice tone="safe">
-            Đã lưu {st.saved.points ?? 0} điểm xếp hạng.{st.saved.cap_reached ? " Hôm nay bạn đã chạm trần điểm xếp hạng của ngày." : ""}
+            {tx("Đã lưu {p} điểm xếp hạng.", { p: st.saved.points ?? 0 })}
+            {st.saved.cap_reached ? ` ${tx("Hôm nay bạn đã chạm trần điểm xếp hạng của ngày.")}` : ""}
           </Notice>
         )}
         <SaveNotice />
         <Link to="/choi-nhanh" className="text-center font-bold underline underline-offset-4">
-          Chơi tiếp
+          {tx("Chơi tiếp")}
         </Link>
       </Container>
     );
@@ -154,20 +165,20 @@ export default function QuickPlayer() {
       {head}
       {road}
       {r && counting ? (
-        <ServerCountdown untilMs={Date.parse(r.read_at)} nowMs={now} caption="Câu hỏi sắp hiện…" />
+        <ServerCountdown untilMs={Date.parse(r.read_at)} nowMs={now} caption={tx("Câu hỏi sắp hiện…")} />
       ) : !r ? (
         <section className="card grid place-items-center gap-2 p-8 text-center">
           <Hourglass className="size-10" aria-hidden />
-          <p className="text-lg font-bold">Chờ chủ phòng…</p>
+          <p className="text-lg font-bold">{tx("Chờ chủ phòng…")}</p>
         </section>
       ) : (
         <QuestionView key={r.round_id} view={r} nowMs={now} mediaUrl={mediaUrl} watermark={st.me.nickname} sendState={send} onAnswer={(x) => void answer(x)} />
       )}
-      {msg && <Notice tone="warn">{msg}</Notice>}
+      {msg && <Notice tone="warn">{tx(msg)}</Notice>}
       {r?.phase === "closed" && (
         <div className="grid gap-2">
           {st.ranking && (
-            <ol className="card grid gap-1 p-4" aria-label="Bảng xếp hạng tạm">
+            <ol className="card grid gap-1 p-4" aria-label={tx("Bảng xếp hạng tạm")}>
               {st.ranking.slice(0, 5).map((x) => (
                 <li key={`${x.rank}-${x.nickname}`} className={`flex justify-between ${x.nickname === st.me.nickname ? "font-black" : ""}`}>
                   <span>
@@ -178,7 +189,7 @@ export default function QuickPlayer() {
               ))}
             </ol>
           )}
-          <p className="text-center font-bold text-muted">Chờ chủ phòng sang câu tiếp…</p>
+          <p className="text-center font-bold text-muted">{tx("Chờ chủ phòng sang câu tiếp…")}</p>
         </div>
       )}
     </Container>
