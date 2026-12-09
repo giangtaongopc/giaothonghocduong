@@ -25,7 +25,7 @@ export interface RankBoard {
 }
 export type ReportReason = "name" | "cheat" | "other";
 
-const MESSAGES: Record<string, string> = {
+export const RANK_MESSAGES: Record<string, string> = {
   rank_self: "Không tự báo cáo chính mình được.",
   rank_not_found: "Không tìm thấy người này trên bảng (có thể đã được gỡ).",
   rank_rate_limited: "Bạn đã báo cáo đủ số lần hôm nay – cảm ơn bạn!",
@@ -37,14 +37,13 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await client().rpc(fn, args);
   if (error) {
     if (error.code === "PGRST202" || error.code === "42883") throw new ApiError("Máy chủ chưa được cập nhật (cần chạy migration 024).", "needs_migration");
-    const k = Object.keys(MESSAGES).find((x) => error.message.includes(x));
-    throw new ApiError(k ? MESSAGES[k] : "Chưa thực hiện được, thử lại sau nhé.", k ?? "rank_failed");
+    const k = Object.keys(RANK_MESSAGES).find((x) => error.message.includes(x));
+    throw new ApiError(k ? RANK_MESSAGES[k] : "Chưa thực hiện được, thử lại sau nhé.", k ?? "rank_failed");
   }
   return data as T;
 }
 
-export const rankBoard = (period: RankPeriod, province: number | null) =>
-  rpc<RankBoard>("rank_board", { p_period: period, p_province: province, p_limit: 50 });
+export const rankBoard = (period: RankPeriod, province: number | null) => rpc<RankBoard>("rank_board", { p_period: period, p_province: province, p_limit: 50 });
 export const rankReport = (key: string, reason: ReportReason, note: string | null) =>
   rpc<{ ok: boolean }>("rank_report", { p_key: key, p_reason: reason, p_note: note });
 

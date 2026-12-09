@@ -7,6 +7,7 @@ import { groupSchoolsByProvince } from "@/lib/adminUnits";
 import { isDemoMode } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { RankBoard } from "@/quick/RankBoard";
+import { useTx } from "@/i18n/tx";
 
 // Dữ liệu MINH HOẠ chỉ dùng ở chế độ demo (chưa kết nối máy chủ) – luôn hiện nhãn rõ ràng.
 const DEMO_ROWS: LeaderboardRow[] = [
@@ -22,6 +23,7 @@ const MEDAL = ["bg-primary", "bg-[#D9DEE7]", "bg-[#F1C9A5]"];
 
 export default function Leaderboard() {
   const { profile } = useAuth();
+  const tx = useTx("xepHang");
   const [schools, setSchools] = useState<School[]>([]);
   const [schoolId, setSchoolId] = useState<string | null>(null);
   const [classFilter, setClassFilter] = useState("");
@@ -31,7 +33,9 @@ export default function Leaderboard() {
 
   useEffect(() => {
     if (isDemoMode) return;
-    listSchools().then(setSchools).catch(() => setSchools([]));
+    listSchools()
+      .then(setSchools)
+      .catch(() => setSchools([]));
   }, []);
 
   useEffect(() => {
@@ -63,13 +67,15 @@ export default function Leaderboard() {
   return (
     <>
       <PageHeader
-        eyebrow="Phần 4 · Thành tích"
-        title="Thành tích"
-        intro="Bảng xếp hạng hôm nay, tuần này, tháng này – toàn quốc và theo tỉnh. Mỗi câu đúng đều được cộng điểm – chơi càng nhiều, càng giỏi, điểm càng cao (tối đa 3.000 điểm mỗi ngày)."
+        eyebrow={tx("Phần 4 · Thành tích")}
+        title={tx("Thành tích")}
+        intro={tx(
+          "Bảng xếp hạng hôm nay, tuần này, tháng này – toàn quốc và theo tỉnh. Mỗi câu đúng đều được cộng điểm – chơi càng nhiều, càng giỏi, điểm càng cao (tối đa 3.000 điểm mỗi ngày).",
+        )}
       >
         <div className="mt-6 flex flex-wrap gap-3">
           <LinkButton to="/chung-nhan" variant="secondary">
-            <Award className="size-5" aria-hidden /> Chứng nhận của tôi
+            <Award className="size-5" aria-hidden /> {tx("Chứng nhận của tôi")}
           </LinkButton>
         </div>
       </PageHeader>
@@ -79,23 +85,23 @@ export default function Leaderboard() {
       </Container>
 
       <Container className="grid grid-cols-1 gap-8 py-10 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <section aria-label="Bảng theo trường – màn chơi 3D tuần này" className="min-w-0">
-          <h2 className="mb-4 text-xl">Theo trường – màn chơi 3D tuần này</h2>
+        <section aria-label={tx("Bảng theo trường – màn chơi 3D tuần này")} className="min-w-0">
+          <h2 className="mb-4 text-xl">{tx("Theo trường – màn chơi 3D tuần này")}</h2>
           {isDemoMode && (
-            <Notice tone="info" className="mb-4" title="Dữ liệu minh hoạ">
-              Website đang ở chế độ demo (chưa kết nối máy chủ). Các tên dưới đây chỉ là ví dụ để xem giao diện.
+            <Notice tone="info" className="mb-4" title={tx("Dữ liệu minh hoạ")}>
+              {tx("Website đang ở chế độ demo (chưa kết nối máy chủ). Các tên dưới đây chỉ là ví dụ để xem giao diện.")}
             </Notice>
           )}
           <div className="mb-4 flex flex-col gap-3 sm:flex-row">
             <label className="flex-1">
-              <span className="mb-1 block text-sm font-bold">Trường</span>
+              <span className="mb-1 block text-sm font-bold">{tx("Trường")}</span>
               <select
                 value={schoolId ?? ""}
                 onChange={(e) => setSchoolId(e.target.value || null)}
                 className="min-h-12 w-full rounded-2xl border-2 border-line bg-white px-3"
                 disabled={isDemoMode}
               >
-                <option value="">Tất cả các trường</option>
+                <option value="">{tx("Tất cả các trường")}</option>
                 {groupSchoolsByProvince(schools).map((g) => (
                   <optgroup key={g.title} label={g.title}>
                     {g.options.map((o) => (
@@ -108,13 +114,13 @@ export default function Leaderboard() {
               </select>
             </label>
             <label className="sm:w-48">
-              <span className="mb-1 block text-sm font-bold">Lọc theo lớp</span>
+              <span className="mb-1 block text-sm font-bold">{tx("Lọc theo lớp")}</span>
               <span className="relative block">
                 <Search className="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
                 <input
                   value={classFilter}
                   onChange={(e) => setClassFilter(e.target.value)}
-                  placeholder="VD: 7A2"
+                  placeholder={tx("VD: 7A2")}
                   maxLength={10}
                   className="min-h-12 w-full rounded-2xl border-2 border-line bg-white pl-10 pr-3"
                 />
@@ -122,15 +128,15 @@ export default function Leaderboard() {
             </label>
           </div>
 
-          {error && <Notice tone="warn">{error}</Notice>}
+          {error && <Notice tone="warn">{tx(error)}</Notice>}
           {!rows && !error && <Spinner />}
           {rows && shown.length === 0 && (
             <div className="card p-8 text-center">
               <Trophy className="mx-auto size-10 text-muted" aria-hidden />
-              <p className="mt-3 font-bold">Tuần này chưa có ai trên bảng.</p>
-              <p className="text-muted">Hãy là người đầu tiên!</p>
+              <p className="mt-3 font-bold">{tx("Tuần này chưa có ai trên bảng.")}</p>
+              <p className="text-muted">{tx("Hãy là người đầu tiên!")}</p>
               <LinkButton to="/choi" className="mt-4">
-                Chơi ngay
+                {tx("Chơi ngay")}
               </LinkButton>
             </div>
           )}
@@ -143,13 +149,15 @@ export default function Leaderboard() {
                     profile && r.display_name === profile.display_name && r.class_name === profile.class_name ? "ring-3 ring-primary" : ""
                   }`}
                 >
-                  <span className={`inline-flex size-11 shrink-0 items-center justify-center rounded-full text-lg font-extrabold ${MEDAL[r.rank - 1] ?? "bg-cream"}`}>
+                  <span
+                    className={`inline-flex size-11 shrink-0 items-center justify-center rounded-full text-lg font-extrabold ${MEDAL[r.rank - 1] ?? "bg-cream"}`}
+                  >
                     {r.rank}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-bold">{r.display_name}</p>
                     <p className="truncate text-sm text-muted">
-                      {[r.class_name && `Lớp ${r.class_name}`, r.school_name].filter(Boolean).join(" · ")}
+                      {[r.class_name && tx("Lớp {lop}", { lop: r.class_name }), r.school_name].filter(Boolean).join(" · ")}
                     </p>
                   </div>
                   <span className="shrink-0 text-xl font-extrabold tabular-nums">{r.total_score}</span>
@@ -162,10 +170,10 @@ export default function Leaderboard() {
         <aside className="grid content-start gap-4">
           <section className="card p-5">
             <h2 className="flex items-center gap-2 text-lg">
-              <TrendingUp className="size-5 text-safe-ink" aria-hidden /> Tiến bộ nhiều nhất tuần
+              <TrendingUp className="size-5 text-safe-ink" aria-hidden /> {tx("Tiến bộ nhiều nhất tuần")}
             </h2>
             {improved.length === 0 ? (
-              <p className="mt-2 text-muted">Sẽ có khi đủ dữ liệu 2 tuần liên tiếp.</p>
+              <p className="mt-2 text-muted">{tx("Sẽ có khi đủ dữ liệu 2 tuần liên tiếp.")}</p>
             ) : (
               <ul className="mt-3 grid gap-2">
                 {improved.map((r) => (
@@ -180,12 +188,10 @@ export default function Leaderboard() {
             )}
           </section>
           <section className="card-soft p-5">
-            <h2 className="text-lg">Chứng nhận hàng tuần</h2>
-            <p className="mt-2 text-muted">
-              Ai đạt từ 80% điểm ở mọi màn đang mở trong tuần đều nhận chứng nhận – không chỉ người đứng đầu.
-            </p>
+            <h2 className="text-lg">{tx("Chứng nhận hàng tuần")}</h2>
+            <p className="mt-2 text-muted">{tx("Ai đạt từ 80% điểm ở mọi màn đang mở trong tuần đều nhận chứng nhận – không chỉ người đứng đầu.")}</p>
             <Link to="/chung-nhan" className="mt-3 inline-block font-bold underline underline-offset-4">
-              Xem tiến độ của bạn
+              {tx("Xem tiến độ của bạn")}
             </Link>
           </section>
         </aside>

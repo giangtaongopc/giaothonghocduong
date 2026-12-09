@@ -70,6 +70,11 @@ import choiNhanhKo from "./dict/ko/choiNhanh";
 import { ANSWER_ERRORS, JOIN_ERRORS, QUICK_MESSAGES } from "@/lib/quickApi";
 import { DIFFICULTIES, QUICK_MODES } from "@/quick/modes";
 import { PART_LABELS } from "@/contest/types";
+import xepHangEn from "./dict/en/xepHang";
+import xepHangZh from "./dict/zh/xepHang";
+import xepHangJa from "./dict/ja/xepHang";
+import xepHangKo from "./dict/ko/xepHang";
+import { PROVINCE_SOURCE, RANK_MESSAGES } from "@/lib/rankApi";
 
 /** Gom mọi chuỗi mà localize() sẽ tra – cùng quy tắc bỏ qua khoá (id, source, …). */
 function strings(v: unknown): string[] {
@@ -353,6 +358,25 @@ export const AREAS: Record<Area, AreaSpec> = {
         ...[...qv.slice(qv.indexOf("const QUICK_LABEL"), qv.indexOf("};", qv.indexOf("const QUICK_LABEL"))).matchAll(/: "([^"]+)"/g)].map((m) => m[1]),
         "Chuẩn bị…",
         ...quickFallbacks(),
+      ];
+    },
+  },
+  xepHang: {
+    dicts: { en: xepHangEn, zh: xepHangZh, ja: xepHangJa, ko: xepHangKo },
+    files: ["src/pages/Leaderboard.tsx", "src/quick/RankBoard.tsx"],
+    content: () => {
+      const rb = readFileSync("src/quick/RankBoard.tsx", "utf8");
+      return [
+        // khoảng thời gian, lý do báo cáo
+        ...[...rb.matchAll(/label: "([^"]+)" \}/g)].map((m) => m[1]),
+        ...[...rb.matchAll(/\["(?:name|cheat|other)", "([^"]+)"\]/g)].map((m) => m[1]),
+        ...Object.values(RANK_MESSAGES),
+        PROVINCE_SOURCE,
+        "Chưa thực hiện được, thử lại sau nhé.",
+        "Không tải được bảng xếp hạng.",
+        "Chưa tải được bảng xếp hạng.",
+        "Đã gửi báo cáo – quản trị viên sẽ xem xét. Cảm ơn bạn!",
+        "Chưa gửi được.",
       ];
     },
   },
