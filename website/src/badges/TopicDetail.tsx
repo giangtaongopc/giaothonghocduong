@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import type { BadgeColors, TopicBadge } from "@/lib/badgeApi";
 import { BadgeShield } from "./BadgeShield";
 import { topicView } from "./topicView";
+import { useTx } from "@/i18n/tx";
 
 export function TopicDetail({
   topic,
@@ -18,6 +19,7 @@ export function TopicDetail({
   onClose: () => void;
 }) {
   const v = topicView(topic, colors);
+  const tx = useTx("huyHieu");
   const closeBtn = useRef<HTMLButtonElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -48,7 +50,7 @@ export function TopicDetail({
           type="button"
           onClick={onClose}
           className="absolute top-3 right-3 grid size-11 place-items-center rounded-full hover:bg-primary-soft"
-          aria-label="Đóng"
+          aria-label={tx("Đóng")}
         >
           <X className="size-6" aria-hidden />
         </button>

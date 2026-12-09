@@ -44,6 +44,7 @@ import {
 } from "lucide-react";
 import { MotoHelmet, Roundabout, StraightLane, TrafficLight, YieldSign, type IconProps } from "./customIcons";
 import { stepLabel, type BadgeColors, type BadgeIcon } from "@/lib/badgeApi";
+import { useTx } from "@/i18n/tx";
 
 const ICONS: Record<BadgeIcon, ComponentType<IconProps>> = {
   shield: Shield,
@@ -249,9 +250,18 @@ function fitName(text: string): { size: number; lines: Line[]; bottom: number } 
 /** Dòng chứng nhận: bắt đầu dưới tên, tối đa 4 dòng (chân chữ không quá y 258), mỗi dòng theo bề rộng khiên ở độ cao đó;
  *  dài quá thì nhỏ chữ dần, cuối cùng cắt "…". */
 const CERT_LH = 1.25;
+/** Chữ Hán / kana (tiếng Trung, Nhật không có dấu cách): mỗi chữ một "từ"; tiếng Việt, Anh, Hàn ngắt theo dấu cách. */
+const CJK = "\u2E80-\u30FF\u3400-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF";
+const CJK_END = new RegExp(`[${CJK}]$`);
+const TOKEN = new RegExp(`(\\s*)([${CJK}][、。，）」]?|[^\\s${CJK}]+)`, "g");
+type Token = { t: string; sp: boolean };
+function certTokens(text: string): Token[] {
+  return [...text.trim().matchAll(TOKEN)].map((m) => ({ t: m[2], sp: m[1].length > 0 }));
+}
+const join = (w: Token) => (w.sp ? ` ${w.t}` : w.t);
 const CERT_MAX_Y = 258;
 function fitCert(text: string, y0: number): { size: number; lines: Line[] } {
-  const words = text.trim().split(/\s+/).filter(Boolean);
+  const words = certTokens(text);
   const place = (size: number, cut: boolean): Line[] | null => {
     const lines: Line[] = [];
     let i = 0;
@@ -259,11 +269,11 @@ function fitCert(text: string, y0: number): { size: number; lines: Line[] } {
     for (let n = 0; n < maxLines && i < words.length; n++) {
       const y = y0 + n * size * CERT_LH;
       const width = room(y, size);
-      let line = words[i++];
-      while (i < words.length && measure(`${line} ${words[i]}`, size, 600) <= width) line += ` ${words[i++]}`;
+      let line = words[i++].t;
+      while (i < words.length && measure(line + join(words[i]), size, 600) <= width) line += join(words[i++]);
       if (n === maxLines - 1 && i < words.length) {
         if (!cut) return null;
-        while (line.includes(" ") && measure(`${line}…`, size, 600) > width) line = line.replace(/\s+\S+$/, "");
+        while (line.length > 1 && measure(`${line}…`, size, 600) > width) line = CJK_END.test(line) ? line.slice(0, -1) : line.replace(/\s*\S+$/, "");
         line += "…";
         i = words.length;
       }
@@ -294,16 +304,18 @@ function FitText({
 }
 
 function Face({ tier, step, player, ids, back }: { tier: BadgeView; step: number; player: string; ids: Record<string, string>; back?: boolean }) {
+  const tx = useTx("huyHieu");
   const c = tier.colors;
   const Icon = ICONS[tier.icon] ?? Shield;
   const label = (tier.label ?? `${tier.name}${stepLabel(step, tier.steps) ? ` ${stepLabel(step, tier.steps)}` : ""}`).toUpperCase();
-  const nm = player.trim().slice(0, 40) || "Tên của em";
+  const nm = player.trim().slice(0, 40) || tx("Tên của em");
   const ribbon = fitLine(label, 184, 18, 10, 900, 1.2);
   const name = fitName(nm);
   const ruleY = name.bottom + 7;
   const cert = fitCert(tier.cert_text, ruleY + 13);
   const brand = fitLine("THOÁT ĐIỂM MÙ", room(204, 14), 14, 9, 900, 2);
-  const motto = fitLine("AN TOÀN GIAO THÔNG HỌC ĐƯỜNG", room(222, 9), 9, 6, 700, 0.6);
+  const mottoText = tx("AN TOÀN GIAO THÔNG HỌC ĐƯỜNG");
+  const motto = fitLine(mottoText, room(222, 9), 9, 6, 700, 0.6);
   return (
     <svg viewBox="0 0 240 300" className="block h-full w-full overflow-visible" aria-hidden>
       {/* viền kim loại */}
@@ -319,7 +331,7 @@ function Face({ tier, step, player, ids, back }: { tier: BadgeView; step: number
           <circle cx="120" cy="118" r="54" fill={c.dark} fillOpacity=".35" stroke={c.rim} strokeWidth="3" />
           <Icon x={86} y={84} width={68} height={68} color={c.rim} strokeWidth={1.6} />
           <FitText y={204} text="THOÁT ĐIỂM MÙ" {...brand} fontWeight="900" letterSpacing="2" fill={c.text} opacity=".9" />
-          <FitText y={222} text="AN TOÀN GIAO THÔNG HỌC ĐƯỜNG" {...motto} fontWeight="700" letterSpacing="0.6" fill={c.text} opacity=".75" />
+          <FitText y={222} text={mottoText} {...motto} fontWeight="700" letterSpacing="0.6" fill={c.text} opacity=".75" />
         </>
       ) : (
         <>
@@ -529,6 +541,7 @@ export function BadgeShield({
   onSelect?: () => void;
   className?: string;
 }) {
+  const tx = useTx("huyHieu");
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const ids = Object.fromEntries(["rim", "body", "shine", "medal", "ribbon", "sweep", "clip"].map((k) => [k, `bd${uid}${k}`]));
   // bấm vào huy hiệu → chạy lại hiệu ứng xoay + vệt sáng: khởi động lại các animation CSS sẵn có (Web Animations API) thay vì
@@ -570,7 +583,11 @@ export function BadgeShield({
       })),
     [size, ec.light, ec.base, ec.dark],
   );
-  const label = `Huy hiệu ${tier.name}${stepLabel(step, tier.steps) ? ` ${stepLabel(step, tier.steps)}` : ""} của ${player}: ${tier.cert_text}`;
+  const label = tx("Huy hiệu {hang} của {ten}: {cert}", {
+    hang: tier.label ?? `${tier.name}${stepLabel(step, tier.steps) ? ` ${stepLabel(step, tier.steps)}` : ""}`,
+    ten: player,
+    cert: tier.cert_text,
+  });
   return (
     <button
       ref={host}
@@ -579,8 +596,8 @@ export function BadgeShield({
       onPointerCancel={handlers.onPointerUp}
       className={`badge3d relative inline-block max-w-full ${quiet ? "badge3d-quiet" : ""} ${locked ? "badge3d-locked" : ""} ${unlock ? "badge3d-unlock" : ""} ${className}`}
       style={{ width: size, aspectRatio: "240 / 300", ["--glow" as string]: c.glow, ["--thick" as string]: `${thick}px` }}
-      aria-label={`${locked ? `Chưa mở khoá (${Math.round(fill * 100)}%): ${label}` : label}. Kéo hoặc dùng phím mũi tên để xoay, bấm để xem lại hiệu ứng.`}
-      title="Kéo để xoay · bấm để xem lại hiệu ứng"
+      aria-label={`${locked ? tx("Chưa mở khoá ({n}%): {label}", { n: Math.round(fill * 100), label }) : label}. ${tx("Kéo hoặc dùng phím mũi tên để xoay, bấm để xem lại hiệu ứng.")}`}
+      title={tx("Kéo để xoay · bấm để xem lại hiệu ứng")}
     >
       <Defs c={c} ids={ids} />
       {!locked && !quiet && <span className="badge3d-glow" aria-hidden />}

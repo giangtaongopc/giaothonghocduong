@@ -2,7 +2,7 @@
 // trình duyệt theo tài khoản); hạng / bậc chủ đề mới → khung bật lên, huy hiệu từ mờ xám loé sáng lên màu thật. Lần đầu chỉ
 // ghi lại (không bật cả loạt). Hỏi máy chủ tối đa mỗi 15 giây, khi đổi trang hoặc quay lại thẻ trình duyệt; trang quản trị bỏ qua.
 // Điểm hạng tổng tính lại mỗi 5 phút (rank-refresh) nên lên hạng có thể hiện chậm vài phút; huy hiệu chủ đề tính ngay.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { PartyPopper } from "lucide-react";
 import { useAuth } from "@/lib/auth";
@@ -11,6 +11,9 @@ import { BadgeShield, type BadgeView } from "./BadgeShield";
 import { topicView } from "./topicView";
 import { burstConfetti } from "@/components/fx/answerFx";
 import { playSound } from "@/fx/sound";
+import { fill } from "@/i18n";
+import { useTx, type Tx } from "@/i18n/tx";
+import { badgeText } from "./badgeText";
 
 interface Snap {
   t: string;
@@ -49,6 +52,7 @@ export function newUnlocks(
   me: BadgeMe | null,
   topics: TopicBadge[],
   colors: [BadgeColors, BadgeColors, BadgeColors] | null,
+  tx: Tx = fill,
 ): { snap: Snap; items: Item[] } {
   const snap: Snap = { t: me?.tier ? `${me.tier.code}:${me.tier.step}` : "", tp: Object.fromEntries(topics.map((t) => [`${t.source}:${t.ref}`, t.level])) };
   const items: Item[] = [];
@@ -57,7 +61,7 @@ export function newUnlocks(
     const s = stepLabel(me.tier.step, me.tier.steps);
     items.push({
       key: `tier:${snap.t}`,
-      title: "Lên hạng mới!",
+      title: tx("Lên hạng mới!"),
       name: `${me.tier.name}${s ? ` ${s}` : ""}`,
       cert: me.tier.cert_text,
       tier: me.tier,
@@ -71,8 +75,8 @@ export function newUnlocks(
         const v = topicView(t, colors);
         items.push({
           key: `${k}:${t.level}`,
-          title: "Mở khoá huy hiệu!",
-          name: `${t.name} – bậc ${t.level}`,
+          title: tx("Mở khoá huy hiệu!"),
+          name: tx("{ten} – bậc {n}", { ten: t.name, n: t.level }),
           cert: t.certs[t.level - 1],
           tier: v.tier,
           step: v.step,
@@ -90,6 +94,10 @@ export function BadgeUnlockWatcher() {
   const [player, setPlayer] = useState("");
   const [i, setI] = useState(0);
   const last = useRef(0);
+  const tx = useTx("huyHieu");
+  const bt = useMemo(() => badgeText(tx), [tx]);
+  const btRef = useRef({ tx, bt });
+  btRef.current = { tx, bt };
   const busy = useRef(false);
 
   const check = useCallback(async () => {
@@ -99,7 +107,8 @@ export function BadgeUnlockWatcher() {
     try {
       const [me, tp] = await Promise.all([badgeMe(), badgeTopicsMe()]);
       if (!me && !tp) return;
-      const r = newUnlocks(load(user.id), me, tp?.topics ?? [], tp?.colors ?? null);
+      const { tx: t, bt: b } = btRef.current;
+      const r = newUnlocks(load(user.id), b.me(me), b.topics(tp)?.topics ?? [], tp?.colors ?? null, t);
       save(user.id, r.snap);
       if (r.items.length) {
         setPlayer(me?.name ?? "");
@@ -154,27 +163,23 @@ export function BadgeUnlockWatcher() {
           <PartyPopper className="size-7" aria-hidden /> {it.title}
         </p>
         <div className="px-6 pt-2 pb-6">
-          <BadgeShield key={it.key} tier={it.tier} step={it.step} player={player || "Em"} size={230} unlock />
+          <BadgeShield key={it.key} tier={it.tier} step={it.step} player={player || tx("Em")} size={230} unlock />
         </div>
         <p className="text-xl font-extrabold">{it.name}</p>
         <p className="text-muted">{it.cert}</p>
-        {items.length > 1 && (
-          <p className="text-sm font-bold text-muted">
-            {i + 1} / {items.length} huy hiệu mới
-          </p>
-        )}
+        {items.length > 1 && <p className="text-sm font-bold text-muted">{tx("{i} / {n} huy hiệu mới", { i: i + 1, n: items.length })}</p>}
         <div className="flex flex-wrap justify-center gap-3 pt-1">
           {more ? (
             <button type="button" autoFocus onClick={() => setI(i + 1)} className="min-h-11 rounded-full bg-primary px-6 font-extrabold">
-              Tiếp
+              {tx("Tiếp")}
             </button>
           ) : (
             <button type="button" autoFocus onClick={close} className="min-h-11 rounded-full bg-primary px-6 font-extrabold">
-              Tuyệt vời!
+              {tx("Tuyệt vời!")}
             </button>
           )}
           <Link to="/huy-hieu" onClick={close} className="inline-flex min-h-11 items-center rounded-full border-2 border-ink px-5 font-bold">
-            Xem bộ sưu tập
+            {tx("Xem bộ sưu tập")}
           </Link>
         </div>
       </div>

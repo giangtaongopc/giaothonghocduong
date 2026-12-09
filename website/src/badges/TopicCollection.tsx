@@ -5,8 +5,11 @@ import { TOPIC_UNIT, type TopicBadge, type TopicBadges } from "@/lib/badgeApi";
 import { BadgeShield } from "./BadgeShield";
 import { TopicDetail } from "./TopicDetail";
 import { nextRatio, nextStep, topicView } from "./topicView";
+import { useTx } from "@/i18n/tx";
+import { Rich } from "@/i18n/Rich";
 
 export function TopicCollection({ data, player }: { data: TopicBadges; player: string }) {
+  const tx = useTx("huyHieu");
   const groups = useMemo(() => {
     const out: { family: string; items: TopicBadge[] }[] = [];
     for (const t of data.topics) {
@@ -23,8 +26,13 @@ export function TopicCollection({ data, player }: { data: TopicBadges; player: s
   return (
     <div className="grid gap-6">
       <p className="text-muted">
-        Đã mở <b className="text-ink">{got}</b> / {data.topics.length} huy hiệu · <b className="text-ink">{gold}</b> huy hiệu đạt bậc 3. Bấm một huy hiệu để xem
-        lớn.
+        <Rich
+          text={tx("Đã mở <b>{got}</b> / {total} huy hiệu · <b>{gold}</b> huy hiệu đạt bậc 3. Bấm một huy hiệu để xem lớn.", {
+            got,
+            total: data.topics.length,
+            gold,
+          })}
+        />
       </p>
       {pick && <TopicDetail topic={pick} colors={data.colors} player={player} onClose={() => setPick(null)} />}
       {groups.map((g) => (
@@ -33,7 +41,7 @@ export function TopicCollection({ data, player }: { data: TopicBadges; player: s
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
             {g.items.map((t) => {
               const v = topicView(t, data.colors);
-              const next = nextStep(t, TOPIC_UNIT[t.source]);
+              const next = nextStep(t, TOPIC_UNIT[t.source], tx);
               return (
                 <li key={`${t.source}:${t.ref}`} className="grid justify-items-center gap-1 rounded-2xl border border-line bg-white p-3 text-center">
                   <BadgeShield
@@ -55,8 +63,8 @@ export function TopicCollection({ data, player }: { data: TopicBadges; player: s
                     </span>
                   )}
                   <p className="text-xs text-muted">
-                    {t.level > 0 ? `Bậc ${t.level}/3` : "Chưa mở"}
-                    {next ? ` · ${next}` : " · Hoàn thành!"}
+                    {t.level > 0 ? tx("Bậc {n}/3", { n: t.level }) : tx("Chưa mở")}
+                    {next ? ` · ${next}` : ` · ${tx("Hoàn thành!")}`}
                   </p>
                 </li>
               );

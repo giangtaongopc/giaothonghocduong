@@ -80,6 +80,13 @@ import chungNhanZh from "./dict/zh/chungNhan";
 import chungNhanJa from "./dict/ja/chungNhan";
 import chungNhanKo from "./dict/ko/chungNhan";
 import { LEVELS } from "@/game/levels";
+import huyHieuEn from "./dict/en/huyHieu";
+import huyHieuZh from "./dict/zh/huyHieu";
+import huyHieuJa from "./dict/ja/huyHieu";
+import huyHieuKo from "./dict/ko/huyHieu";
+import { codeTopicNames } from "@/badges/topicNames";
+import { unitText } from "@/badges/badgeText";
+import { TOPIC_UNIT } from "@/lib/badgeApi";
 
 /** Gom mọi chuỗi mà localize() sẽ tra – cùng quy tắc bỏ qua khoá (id, source, …). */
 function strings(v: unknown): string[] {
@@ -397,6 +404,47 @@ export const AREAS: Record<Area, AreaSpec> = {
         ...["attempts_failed", "certs_failed", "verify_failed"].map((code) => api.match(new RegExp(`ApiError\\("([^"]+)", "${code}"\\)`))![1]),
         schemas.match(/verifyCodeSchema[\s\S]*?\.regex\([^,]+, "([^"]+)"\)/)![1],
         "Mã không hợp lệ",
+      ];
+    },
+  },
+  huyHieu: {
+    dicts: { en: huyHieuEn, zh: huyHieuZh, ja: huyHieuJa, ko: huyHieuKo },
+    files: [
+      "src/pages/Badges.tsx",
+      "src/badges/badgeText.ts",
+      "src/badges/BadgeShield.tsx",
+      "src/badges/BadgeUnlock.tsx",
+      "src/badges/ProfileBadges.tsx",
+      "src/badges/TopicCollection.tsx",
+      "src/badges/TopicDetail.tsx",
+    ],
+    content: () => {
+      // chữ huy hiệu lấy từ database: 6 hạng gốc (050), 6 nhóm + mẫu câu chứng nhận (062), nhãn câu hỏi (012, 016),
+      // chủ đề lấy từ code (chặng tình huống, bài Sa hình, loại câu tự sinh, màn chơi)
+      const mig = (f: string) => readFileSync(`supabase/migrations/${f}`, "utf8");
+      const tiers = mig("050_badge_topics_rank.sql");
+      const fam = mig("062_activity_submissions.sql");
+      const famDefaults = fam.slice(fam.indexOf("badge_family_defaults()"), fam.indexOf("]$d$"));
+      const tags = [mig("012_contest_foundation.sql"), mig("016_contest_bo600.sql")].flatMap((t) =>
+        [...t.matchAll(/^ {2}\('[a-z0-9-]+', '([^']+)', (?:true|false), \d+\)/gm)].map((m) => m[1]),
+      );
+      const code = codeTopicNames();
+      const api = readFileSync("src/lib/badgeApi.ts", "utf8");
+      return [
+        ...[...tiers.matchAll(/"name":"([^"]+)","min_points"/g)].map((m) => m[1]),
+        ...[...tiers.matchAll(/"cert_text":"([^"]+)"/g)].map((m) => m[1]),
+        ...[...famDefaults.matchAll(/"name":"([^"]+)"/g)].map((m) => m[1]),
+        ...[...famDefaults.matchAll(/"certs":\[([^\]]+)\]/g)].flatMap((m) => [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1])),
+        fam.match(/'reporter', 'diem-nguy-hiem', '([^']+)'/)![1],
+        ...tags,
+        ...Object.values(code.stage),
+        ...Object.values(code.drill),
+        ...Object.values(code.kind).map((k) => k.name),
+        ...LEVELS.map((l) => l.title),
+        "Góc nhìn đa tình huống", // màn trong database (069), không có trong LEVELS
+        ...Object.values(TOPIC_UNIT).flatMap((u) => u.map(unitText)),
+        ...["badge_me", "badge_catalog"].map((f) => api.match(new RegExp(`rpc\\("${f}"\\);\\s*if \\(error\\) throw badgeError\\(error, "([^"]+)"\\)`))![1]),
+        api.match(/new ApiError\("([^"]+)", "needs_migration"\)/)![1],
       ];
     },
   },
