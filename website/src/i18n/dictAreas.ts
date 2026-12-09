@@ -1,6 +1,6 @@
 // Danh sách câu cần dịch của từng khu vực từ điển (MT-015 GĐ2) – chỉ dùng trong test (dict.test.ts) và khi sinh từ điển,
 // không nhập vào mã chạy trên web. Mỗi khu vực: các tệp giao diện (quét câu tx("…")) + nội dung lấy từ dữ liệu.
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { CSGT_SOURCE, GENERAL_LAWS, TOPIC_SOURCES, VEHICLE_CONTENT } from "@/content/vehicleBlindSpots";
 import { GOLDEN_RULES, RULES_SOURCE } from "@/content/goldenRules";
 import { ZONE_INFO } from "@/game/logic/blindZone";
@@ -91,6 +91,16 @@ import hoSoEn from "./dict/en/hoSo";
 import hoSoZh from "./dict/zh/hoSo";
 import hoSoJa from "./dict/ja/hoSo";
 import hoSoKo from "./dict/ko/hoSo";
+import choiEn from "./dict/en/choi";
+import choiZh from "./dict/zh/choi";
+import choiJa from "./dict/ja/choi";
+import choiKo from "./dict/ko/choi";
+import { DEFAULT_HEAVY, HEAVY, LEVEL_HEAVY_IDS, setHeavy } from "@/game/logic/heavy";
+import { drafts as scenarioDrafts } from "@/game/levels/dung-vi-tri/config";
+import { roundDrafts } from "@/game/levels/ghe-tai-xe/config";
+import { heavyTemplate } from "@/game/levels/levelText";
+import { QUALITY } from "@/game/drive/quality";
+import { DRIVE_MODES } from "@/pages/Drive/DriveModes";
 import { ACCOUNT_MESSAGES, CONSENT_ERRORS } from "@/lib/accountApi";
 import { AVATARS } from "@/lib/avatars";
 
@@ -103,6 +113,17 @@ function strings(v: unknown): string[] {
   });
   return out;
 }
+
+const CHOI_FILES = [
+  "src/game/LevelShell.tsx",
+  "src/components/Quiz.tsx",
+  "src/pages/Play/PlayMap.tsx",
+  "src/pages/Play/PlayLevel.tsx",
+  "src/pages/Drive/DriveModes.tsx",
+  "src/game/components/World.tsx",
+  "src/game/components/StreetProps.tsx",
+  ...["ghe-tai-xe", "dung-vi-tri", "den-truong"].flatMap((l) => ["Game", "Board2D", "Scene", "Ride2D"].map((f) => `src/game/levels/${l}/${f}.tsx`)),
+].filter((f) => existsSync(f));
 
 /** Câu viết thẳng trong tx("…") ở các tệp giao diện. */
 function literals(files: readonly string[]): string[] {
@@ -479,6 +500,43 @@ export const AREAS: Record<Area, AreaSpec> = {
         ...quoted(schemas.slice(schemas.indexOf("export const displayNameSchema"), schemas.indexOf("export const schoolCodeSchema"))),
         schemas.match(/\?\? "([^"]+)";\n\}/)![1],
         ...AVATARS.map((a) => a.label),
+      ];
+    },
+  },
+  choi: {
+    dicts: { en: choiEn, zh: choiZh, ja: choiJa, ko: choiKo },
+    files: CHOI_FILES,
+    content: () => {
+      // cấu hình 3 màn (tên, bài học, cách chơi, câu hỏi, lỗi), câu viết trong biến ở các tệp màn chơi (bảng chữ, câu báo),
+      // tình huống của CẢ 6 loại xe lớn (tên xe → {xe}/{Xe}), tên xe, chế độ lái, mức đồ hoạ, vùng mù, lỗi bắt đầu/lưu điểm
+      const vi = /[à-ỹđĐÀ-Ỹ]/;
+      const quoted = (src: string) => [...src.matchAll(/"([^"\n]+)"/g)].map((m) => m[1]).filter((q) => vi.test(q));
+      const code = (f: string) =>
+        readFileSync(f, "utf8")
+          .replace(/\{\/\*[\s\S]*?\*\/\}|\/\*[\s\S]*?\*\//g, "")
+          .replace(/(^|\s)\/\/.*$/gm, "")
+          .replace(/\btx\(\s*"(?:[^"\\]|\\.)*"/g, "");
+      const api = readFileSync("src/lib/api.ts", "utf8");
+      const heavy: string[] = [];
+      for (const id of LEVEL_HEAVY_IDS) {
+        setHeavy(id);
+        const name = HEAVY[id].name;
+        for (const s of strings([scenarioDrafts(), roundDrafts()])) if (vi.test(s)) heavy.push(heavyTemplate(s, name));
+      }
+      setHeavy(DEFAULT_HEAVY);
+      return [
+        ...strings(LEVELS).filter((s) => vi.test(s)),
+        ...CHOI_FILES.flatMap((f) => quoted(code(f))),
+        ...heavy,
+        ...LEVEL_HEAVY_IDS.map((id) => HEAVY[id].name),
+        ...DRIVE_MODES.flatMap((m) => [m.title, m.kind, m.desc, m.cta]),
+        ...Object.values(QUALITY).map((q) => q.label),
+        ...Object.values(ZONE_INFO).map((z) => z.name),
+        "Góc nhìn tài xế",
+        "Thử thách mới",
+        "Sau", // nút góc nhìn nhanh (không dấu nên bộ lọc câu tiếng Việt bỏ sót)
+        api.match(/new ApiError\("([^"]+)", "demo_mode"\)/)![1],
+        ...quoted(api.slice(api.indexOf("rate limited"), api.indexOf("REJECT_MESSAGES[reason] ??") + 80)),
       ];
     },
   },

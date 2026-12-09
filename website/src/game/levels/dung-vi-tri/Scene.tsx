@@ -20,6 +20,7 @@ import { frontSightLine } from "./sightLine";
 import { playbackAt, tracesFor, type Phase, type PreparedScenario } from "./logic";
 import { viewLayout } from "../layout";
 import { focusPose, keepCameraOut, overviewPose } from "./camera";
+import { useTx } from "@/i18n/tx";
 
 interface Props {
   prepared: PreparedScenario;
@@ -60,6 +61,7 @@ export function DungViTriScene({
   onUserControl,
   replayKey,
 }: Props) {
+  const tx = useTx("choi");
   const truck = useRef<TruckState>(prepared.start);
   const clock = useRef(0);
   const fired = useRef(false);
@@ -122,9 +124,7 @@ export function DungViTriScene({
     () => (focusing ? focusPose(prepared, selected, size.width, size.height) : overviewPose(prepared, size.width, size.height)),
     [focusing, prepared, selected, size.width, size.height],
   );
-  const poseKey = focusing
-    ? `gan:${scenario.id}:${selected}:${viewReset}`
-    : `toan-canh:${scenario.id}:${size.width}x${size.height}:${viewReset}`;
+  const poseKey = focusing ? `gan:${scenario.id}:${selected}:${viewReset}` : `toan-canh:${scenario.id}:${size.width}x${size.height}:${viewReset}`;
   // Xoay tự do nhưng không chui vào thân xe (theo tư thế xe lúc đó), không nằm sau nhà / trong tán cây
   const constrain = useCallback((cam: THREE.Vector3, tgt: THREE.Vector3) => {
     const fixed = keepCameraOut({ x: cam.x, y: -cam.z, h: cam.y }, { x: tgt.x, y: -tgt.z, h: tgt.y }, truck.current);
@@ -158,7 +158,13 @@ export function DungViTriScene({
   const wedge = useMemo(() => {
     if (!sight) return null;
     const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(sight.wedge.flatMap((q) => [q.x, q.h + 0.03, -q.y]), 3));
+    g.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(
+        sight.wedge.flatMap((q) => [q.x, q.h + 0.03, -q.y]),
+        3,
+      ),
+    );
     g.computeVertexNormals();
     return g;
   }, [sight]);
@@ -211,7 +217,7 @@ export function DungViTriScene({
             gapSize={0.2}
           />
           <TagSprite
-            text="Tia nhìn của tài xế"
+            text={tx("Tia nhìn của tài xế")}
             tone="info"
             px={22}
             position={[(sight.eye.x + sight.ground.x) / 2, (sight.eye.h + 0.05) / 2 + 0.9, -(sight.eye.y + sight.ground.y) / 2]}

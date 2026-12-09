@@ -34,6 +34,7 @@ import { DungViTriBoard } from "./Board2D";
 import { QUICK_POLAR, quickAzimuth, type QuickView } from "./camera";
 import { seatView, type SeatView } from "./seatView";
 import { frontSightLine } from "./sightLine";
+import { useLevelText } from "../levelText";
 
 const SMALL_BTN = "inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-4 text-sm font-bold hover:bg-cream disabled:opacity-40";
 
@@ -72,10 +73,10 @@ function viewTab(on: boolean) {
 }
 
 const SIGNAL_TEXT = {
-  right: "Đèn xanh! Xe tải bắt đầu rẽ phải…",
-  left: "Đèn xanh! Xe tải bắt đầu rẽ trái…",
-  none: "Đèn xanh! Xe tải bắt đầu chạy thẳng…",
-  reverse: "Xe tải đang lùi…",
+  right: "Đèn xanh! {Xe} bắt đầu rẽ phải…",
+  left: "Đèn xanh! {Xe} bắt đầu rẽ trái…",
+  none: "Đèn xanh! {Xe} bắt đầu chạy thẳng…",
+  reverse: "{Xe} đang lùi…",
 };
 
 export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) {
@@ -84,7 +85,9 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
   const dispatch = useStore(store, (s) => s.dispatch);
   const prepared = useMemo(() => preparedScenarios(), []);
   const current = prepared[state.round];
-  const scenario = current.scenario;
+  const lt = useLevelText();
+  const tx = lt.tx;
+  const scenario = useMemo(() => lt.heavyObj(current.scenario), [lt, current]);
 
   const [mode, setMode] = useState<"3d" | "2d">(() => (hasWebGL() ? "3d" : "2d"));
   const [flash, setFlash] = useState(0);
@@ -169,7 +172,7 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
   }
 
   function exit() {
-    if (window.confirm("Thoát màn chơi? Lượt này sẽ không được tính điểm.")) onExit();
+    if (window.confirm(tx("Thoát màn chơi? Lượt này sẽ không được tính điểm."))) onExit();
   }
 
   const lastResult = state.results[state.round];
@@ -191,7 +194,7 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
       {mode === "3d" ? (
         <SafeCanvas
           className="absolute inset-0"
-          label={`Cảnh 3D ngã tư: ${scenario.title}`}
+          label={tx("Cảnh 3D ngã tư: {ten}", { ten: scenario.title })}
           frameloop="demand"
           onLowPerformance={() => setLowPerf(true)}
           onError={() => setMode("2d")}
@@ -229,12 +232,12 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
               }`}
             >
               {seat
-                ? `Lúc xe chưa chạy: ${SEAT_TEXT[seat].text}`
-                : "Đây là chỗ tài xế ngồi: kính chắn gió và 3 gương. Chọn một vị trí để xem tài xế có thấy bạn không."}
+                ? tx("Lúc xe chưa chạy: {txt}", { txt: tx(SEAT_TEXT[seat].text) })
+                : tx("Đây là chỗ tài xế ngồi: kính chắn gió và 3 gương. Chọn một vị trí để xem tài xế có thấy bạn không.")}
             </p>
           ) : (
             <>
-              <div role="group" aria-label="Góc nhìn nhanh" className="pointer-events-auto absolute left-3 top-3 flex flex-wrap gap-1.5">
+              <div role="group" aria-label={tx("Góc nhìn nhanh")} className="pointer-events-auto absolute left-3 top-3 flex flex-wrap gap-1.5">
                 {QUICK_VIEWS.map((q) => (
                   <button
                     key={q.id}
@@ -242,34 +245,36 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
                     onClick={() => quickView(q.id)}
                     className="inline-flex min-h-11 items-center rounded-full bg-white/95 px-3 text-sm font-bold text-ink shadow-md ring-1 ring-ink/10 hover:bg-cream"
                   >
-                    {q.label}
+                    {tx(q.label)}
                   </button>
                 ))}
               </div>
               {sightShown && (
                 <p className="absolute left-3 top-[3.75rem] max-w-[min(26rem,calc(100%-5.5rem))] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm">
-                  <span className="md:hidden">Vàng: tia nhìn tài xế · đỏ: tài xế không thấy</span>
+                  <span className="md:hidden">{tx("Vàng: tia nhìn tài xế · đỏ: tài xế không thấy")}</span>
                   <span className="hidden md:inline">
-                    Đường vàng: tia nhìn của tài xế lướt sát mép kính chắn gió. Vùng đỏ thấp hơn tia – tài xế không thấy.
+                    {tx("Đường vàng: tia nhìn của tài xế lướt sát mép kính chắn gió. Vùng đỏ thấp hơn tia – tài xế không thấy.")}
                   </span>
                 </p>
               )}
               {!triedControls && (
                 <p className="absolute bottom-[4.25rem] left-3 max-w-[calc(100%-5.5rem)] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm">
-                  {touch ? "Vuốt để xoay 360° · chụm 2 ngón để lại gần, ra xa" : "Kéo chuột để xoay 360° · lăn chuột để lại gần, ra xa · phím ← → ↑ ↓ + −"}
+                  {touch
+                    ? tx("Vuốt để xoay 360° · chụm 2 ngón để lại gần, ra xa")
+                    : tx("Kéo chuột để xoay 360° · lăn chuột để lại gần, ra xa · phím ← → ↑ ↓ + −")}
                 </p>
               )}
               <div className="pointer-events-auto absolute bottom-[4.25rem] right-3 flex flex-col gap-2 md:bottom-3">
-                <button type="button" aria-label="Lại gần" onClick={() => viewCmd("in")} className={VIEW_BTN}>
+                <button type="button" aria-label={tx("Lại gần")} onClick={() => viewCmd("in")} className={VIEW_BTN}>
                   <ZoomIn className="size-5" aria-hidden />
                 </button>
-                <button type="button" aria-label="Ra xa" onClick={() => viewCmd("out")} className={VIEW_BTN}>
+                <button type="button" aria-label={tx("Ra xa")} onClick={() => viewCmd("out")} className={VIEW_BTN}>
                   <ZoomOut className="size-5" aria-hidden />
                 </button>
-                <button type="button" aria-label="Xoay sang trái" onClick={() => viewCmd("left")} className={VIEW_BTN}>
+                <button type="button" aria-label={tx("Xoay sang trái")} onClick={() => viewCmd("left")} className={VIEW_BTN}>
                   <RotateCcw className="size-5" aria-hidden />
                 </button>
-                <button type="button" aria-label="Xoay sang phải" onClick={() => viewCmd("right")} className={VIEW_BTN}>
+                <button type="button" aria-label={tx("Xoay sang phải")} onClick={() => viewCmd("right")} className={VIEW_BTN}>
                   <RotateCw className="size-5" aria-hidden />
                 </button>
               </div>
@@ -277,11 +282,11 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
           )}
           <div
             role="group"
-            aria-label="Cách xem"
+            aria-label={tx("Cách xem")}
             className="pointer-events-auto absolute bottom-3 left-3 flex max-w-[calc(100%-1.5rem)] gap-1 rounded-full bg-white p-1 shadow-md ring-1 ring-ink/10"
           >
             <button type="button" aria-pressed={view === "overview"} onClick={() => showView("overview")} className={viewTab(view === "overview")}>
-              <MapIcon className="hidden size-4 min-[400px]:block" aria-hidden /> Toàn cảnh
+              <MapIcon className="hidden size-4 min-[400px]:block" aria-hidden /> {tx("Toàn cảnh")}
             </button>
             <button
               type="button"
@@ -290,11 +295,12 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
               onClick={() => showView("focus")}
               className={viewTab(view === "focus")}
             >
-              <Bike className="hidden size-4 min-[400px]:block" aria-hidden /> {selectedSlot ? `Vị trí ${scenario.slots.indexOf(selectedSlot) + 1}` : "Vị trí"}
+              <Bike className="hidden size-4 min-[400px]:block" aria-hidden />{" "}
+              {selectedSlot ? tx("Vị trí {n}", { n: scenario.slots.indexOf(selectedSlot) + 1 }) : tx("Vị trí")}
             </button>
             <button type="button" aria-pressed={view === "driver"} onClick={() => showView("driver")} className={viewTab(view === "driver")}>
-              <Armchair className="hidden size-4 min-[400px]:block" aria-hidden /> <span className="md:hidden">Ghế lái</span>
-              <span className="hidden md:inline">Ghế tài xế</span>
+              <Armchair className="hidden size-4 min-[400px]:block" aria-hidden /> <span className="md:hidden">{tx("Ghế lái")}</span>
+              <span className="hidden md:inline">{tx("Ghế tài xế")}</span>
             </button>
           </div>
         </div>
@@ -305,21 +311,24 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
         <button
           type="button"
           onClick={exit}
-          aria-label="Thoát màn chơi"
+          aria-label={tx("Thoát màn chơi")}
           className="inline-flex size-11 items-center justify-center rounded-full hover:bg-ink/10"
         >
           <X className="size-6" aria-hidden />
         </button>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-muted">{LEVEL.title}</p>
-          <ol className="mt-1 flex gap-1.5" aria-label="Tiến độ các tình huống">
+          <p className="truncate text-sm font-bold text-muted">{tx(LEVEL.title)}</p>
+          <ol className="mt-1 flex gap-1.5" aria-label={tx("Tiến độ các tình huống")}>
             {prepared.map((p, i) => {
               const r = state.results[i];
               const cls = r ? (r.safe ? "bg-safe" : "bg-danger") : i === state.round ? "bg-primary" : "bg-line";
               return (
                 <li key={p.scenario.id} className={`h-2 w-8 rounded-full ${cls}`}>
                   <span className="sr-only">
-                    Tình huống {i + 1}: {r ? (r.safe ? "an toàn" : "nguy hiểm") : i === state.round ? "đang chơi" : "chưa chơi"}
+                    {tx("Tình huống {n}: {tt}", {
+                      n: i + 1,
+                      tt: r ? (r.safe ? tx("an toàn") : tx("nguy hiểm")) : i === state.round ? tx("đang chơi") : tx("chưa chơi"),
+                    })}
                   </span>
                 </li>
               );
@@ -327,14 +336,14 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
           </ol>
         </div>
         <span className="rounded-full bg-primary px-3 py-1.5 text-sm font-extrabold" aria-live="polite">
-          {score} điểm
+          {tx("{n} điểm", { n: score })}
         </span>
         <button
           type="button"
           onClick={() => setMode(mode === "3d" ? "2d" : "3d")}
           disabled={mode === "2d" && !hasWebGL()}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 border-ink bg-white px-3 text-sm font-bold disabled:opacity-40"
-          aria-label={mode === "3d" ? "Chuyển sang bản 2D nhẹ hơn" : "Chuyển sang bản 3D"}
+          aria-label={tx(mode === "3d" ? "Chuyển sang bản 2D nhẹ hơn" : "Chuyển sang bản 3D")}
         >
           {mode === "3d" ? <Monitor className="size-4" aria-hidden /> : <Box className="size-4" aria-hidden />}
           {mode === "3d" ? "2D" : "3D"}
@@ -343,9 +352,9 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
 
       {lowPerf && mode === "3d" && (
         <div className="absolute left-1/2 top-20 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm text-white shadow-lg">
-          Máy hơi chậm?
+          {tx("Máy hơi chậm?")}
           <button type="button" className="font-bold text-primary underline" onClick={() => setMode("2d")}>
-            Chuyển sang 2D
+            {tx("Chuyển sang 2D")}
           </button>
         </div>
       )}
@@ -356,13 +365,13 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
         aria-live="polite"
       >
         <p className="text-sm font-bold text-muted">
-          Tình huống {state.round + 1}/{prepared.length} · {scenario.title}
+          {tx("Tình huống {n}/{tong}", { n: state.round + 1, tong: prepared.length })} · {scenario.title}
         </p>
 
         {state.phase === "choose" && (
           <>
             <p className="mt-1 text-[17px] font-bold leading-snug">{scenario.prompt}</p>
-            <div role="radiogroup" aria-label="Chọn vị trí dừng xe" className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-1">
+            <div role="radiogroup" aria-label={tx("Chọn vị trí dừng xe")} className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-1">
               {scenario.slots.map((s, i) => {
                 const on = s.id === state.selected;
                 return (
@@ -371,7 +380,7 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
                     type="button"
                     role="radio"
                     aria-checked={on}
-                    aria-label={`Vị trí ${i + 1}: ${s.label}`}
+                    aria-label={tx("Vị trí {n}: {ten}", { n: i + 1, ten: s.label })}
                     onClick={() => select(s.id)}
                     className={`flex min-h-14 items-center gap-2 rounded-2xl border-2 px-2.5 py-2 text-left text-[15px] font-medium leading-tight transition-colors md:gap-3 md:px-3 md:text-base ${
                       on ? "border-ink bg-primary" : "border-line bg-white hover:border-primary"
@@ -388,7 +397,7 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
             </div>
             <div className="sticky -bottom-4 -mx-4 mt-3 bg-white px-4 pb-1 pt-2 md:static md:mx-0 md:p-0">
               <Button className="w-full" size="lg" disabled={!state.selected} onClick={() => dispatch({ type: "confirm", t: elapsed() })}>
-                {state.selected ? "Xác nhận – Đèn xanh!" : "Chọn một vị trí trước nhé"}
+                {state.selected ? tx("Xác nhận – Đèn xanh!") : tx("Chọn một vị trí trước nhé")}
               </Button>
             </div>
           </>
@@ -396,8 +405,8 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
 
         {state.phase === "animating" && (
           <div className="mt-2 flex flex-col gap-3">
-            <p className="text-lg font-bold">{SIGNAL_TEXT[scenario.signal]}</p>
-            <p className="text-muted">Vùng đỏ là nơi tài xế không nhìn thấy. Xem xe tải có đi qua chỗ bạn không!</p>
+            <p className="text-lg font-bold">{lt.heavy(SIGNAL_TEXT[scenario.signal])}</p>
+            <p className="text-muted">{lt.heavy("Vùng đỏ là nơi tài xế không nhìn thấy. Xem {xe} có đi qua chỗ bạn không!")}</p>
             <Button variant="secondary" onClick={() => (skipRef.current = true)}>
               <FastForward className="size-5" aria-hidden /> Tua nhanh
             </Button>
@@ -409,43 +418,43 @@ export default function DungViTriGame({ elapsed, onFinish, onExit }: GameProps) 
             <div className={`flex items-center gap-3 rounded-2xl p-3 ${lastResult.safe ? "bg-safe-soft text-safe-ink" : "bg-danger-soft text-danger-ink"}`}>
               {lastResult.safe ? <CircleCheck className="size-8 shrink-0" aria-hidden /> : <TriangleAlert className="size-8 shrink-0" aria-hidden />}
               <div>
-                <p className="text-xl font-extrabold">{lastResult.safe ? "An toàn! +25 điểm" : "Nguy hiểm!"}</p>
-                <p className="text-sm font-bold text-ink">Bạn chọn: {selectedSlot.label}</p>
+                <p className="text-xl font-extrabold">{lastResult.safe ? tx("An toàn! +25 điểm") : tx("Nguy hiểm!")}</p>
+                <p className="text-sm font-bold text-ink">{tx("Bạn chọn: {ten}", { ten: selectedSlot.label })}</p>
               </div>
             </div>
             <p className="text-[16px] leading-relaxed">{selectedSlot.note}</p>
             {mode === "3d" && (
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => setReplayKey((k) => k + 1)} className={SMALL_BTN}>
-                  <Repeat className="size-4" aria-hidden /> Xem lại chậm
+                  <Repeat className="size-4" aria-hidden /> {tx("Xem lại chậm")}
                 </button>
                 <button type="button" disabled={view === "driver"} onClick={() => viewCmd("orbit")} className={SMALL_BTN}>
-                  <Orbit className="size-4" aria-hidden /> Quay một vòng
+                  <Orbit className="size-4" aria-hidden /> {tx("Quay một vòng")}
                 </button>
               </div>
             )}
             {evaluation && evaluation.zones.length > 0 && (
               <p className="text-[15px] text-muted">
-                Bạn nằm trong: <strong className="text-ink">{evaluation.zones.map((z) => ZONE_INFO[z].name.toLowerCase()).join(", ")}</strong>.
+                {tx("Bạn nằm trong:")} <strong className="text-ink">{evaluation.zones.map((z) => tx(ZONE_INFO[z].name).toLowerCase()).join(", ")}</strong>.
               </p>
             )}
             {turning && (
               <ul className="flex flex-wrap gap-3 text-sm font-bold">
                 <li className="inline-flex items-center gap-2">
-                  <span className="h-1.5 w-6 rounded bg-primary" aria-hidden /> Đường đi của mũi xe
+                  <span className="h-1.5 w-6 rounded bg-primary" aria-hidden /> {tx("Đường đi của mũi xe")}
                 </li>
                 <li className="inline-flex items-center gap-2">
-                  <span className="h-1.5 w-6 rounded bg-danger" aria-hidden /> Đường đi của đuôi thùng
+                  <span className="h-1.5 w-6 rounded bg-danger" aria-hidden /> {tx("Đường đi của đuôi thùng")}
                 </li>
               </ul>
             )}
             <p className="flex gap-2 rounded-2xl bg-primary-soft p-3 font-bold">
               <Lightbulb className="size-5 shrink-0" aria-hidden /> {scenario.takeaway}
             </p>
-            <p className="text-sm text-muted">Vòng tròn xanh: vị trí an toàn · vòng tròn đỏ: vị trí nguy hiểm.</p>
+            <p className="text-sm text-muted">{tx("Vòng tròn xanh: vị trí an toàn · vòng tròn đỏ: vị trí nguy hiểm.")}</p>
             <div className="sticky -bottom-4 -mx-4 bg-white px-4 pb-1 pt-2 md:static md:mx-0 md:p-0">
               <Button size="lg" className="w-full" onClick={nextRound}>
-                {isLast ? "Xem kết quả" : "Tình huống tiếp"} <ArrowRight className="size-5" aria-hidden />
+                {isLast ? tx("Xem kết quả") : tx("Tình huống tiếp")} <ArrowRight className="size-5" aria-hidden />
               </Button>
             </div>
           </div>

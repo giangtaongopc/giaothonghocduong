@@ -5,11 +5,13 @@ import { LevelShell } from "@/game/LevelShell";
 import { Mascot } from "@/components/Mascot";
 import { HazardBar, LinkButton } from "@/components/ui";
 import { DEFAULT_HEAVY, LEVEL_HEAVY_IDS, useHeavy, type HeavyId } from "@/game/logic/heavy";
+import { useTx } from "@/i18n/tx";
 
 export default function PlayLevel() {
   const { levelId } = useParams();
   const level = getLevel(levelId);
   const [params] = useSearchParams();
+  const tx = useTx("choi");
   // Xe lớn của màn chơi: chọn ở màn hình giới thiệu (?xe=…, 6 loại – GĐ5), mặc định xe tải
   const xe = params.get("xe");
   useHeavy(level?.chooseVehicle && xe && (LEVEL_HEAVY_IDS as readonly string[]).includes(xe) ? (xe as HeavyId) : DEFAULT_HEAVY);
@@ -23,10 +25,10 @@ export default function PlayLevel() {
         <div className="mx-auto flex min-h-full max-w-md flex-col items-center justify-center gap-4 px-4 py-10 text-center">
           <Mascot mood="think" className="h-36 w-auto" />
           <Hammer className="size-8" aria-hidden />
-          <h1 className="text-3xl">“{level.title}” đang được xây dựng</h1>
-          <p className="text-muted">{level.lesson}</p>
+          <h1 className="text-3xl">{tx("“{ten}” đang được xây dựng", { ten: tx(level.title) })}</h1>
+          <p className="text-muted">{tx(level.lesson)}</p>
           <LinkButton to="/choi" variant="secondary">
-            <ArrowLeft className="size-5" aria-hidden /> Về bản đồ
+            <ArrowLeft className="size-5" aria-hidden /> {tx("Về bản đồ")}
           </LinkButton>
         </div>
       </div>

@@ -1,7 +1,7 @@
 // Khung chung cho mọi màn: Giới thiệu → Chơi → Kết quả (điểm, sao, lỗi kèm giải thích, câu hỏi củng cố).
 // SECURITY: phiên chơi do SERVER mở (start_session) để thời gian tính ở server; điểm nộp qua Edge Function.
 
-import { Suspense, useCallback, useRef, useState, type ComponentType } from "react";
+import { Suspense, useCallback, useMemo, useRef, useState, type ComponentType } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { ArrowLeft, ArrowRight, BookOpen, Hand, MousePointerClick, Play, RotateCcw, Eye } from "lucide-react";
 import type { LevelConfig } from "./levels/types";
@@ -16,6 +16,9 @@ import { useProgress } from "@/lib/progress";
 import { fxActivityStart } from "@/fx/store";
 import { ACTIVE, HEAVY, LEVEL_HEAVY_IDS } from "./logic/heavy";
 import { VehicleIcon } from "./components/VehicleIcon";
+import { useLevelText } from "./levels/levelText";
+import { useTx } from "@/i18n/tx";
+import { Rich } from "@/i18n/Rich";
 
 export interface GameProps {
   /** Số giây kể từ khi bấm "Bắt đầu" (đồng hồ phía client, chỉ để ghi thời điểm lỗi). */
@@ -43,8 +46,13 @@ export interface LevelHome {
   eyebrow: string;
 }
 
-export function LevelShell({ config, Game, home }: { config: LevelConfig; Game: ComponentType<GameProps>; home?: LevelHome }) {
-  const back: LevelHome = home ?? { to: "/choi", label: "Bản đồ", eyebrow: `Màn ${config.order}` };
+export function LevelShell({ config: raw, Game, home }: { config: LevelConfig; Game: ComponentType<GameProps>; home?: LevelHome }) {
+  const lt = useLevelText();
+  const tx = lt.tx;
+  const config = useMemo(() => lt.level(raw), [lt, raw]);
+  const back: LevelHome = home
+    ? { ...home, label: tx(home.label), eyebrow: tx(home.eyebrow) }
+    : { to: "/choi", label: tx("Bản đồ"), eyebrow: tx("Màn {n}", { n: config.order }) };
   const navigate = useNavigate();
   const [, setParams] = useSearchParams();
   const { user, profile } = useAuth();
@@ -138,7 +146,7 @@ export function LevelShell({ config, Game, home }: { config: LevelConfig; Game: 
               </div>
             </div>
             <p className="mt-5 rounded-2xl bg-primary-soft p-4 font-bold">🎯 {config.lesson}</p>
-            <h2 className="mt-6 text-lg">Cách chơi</h2>
+            <h2 className="mt-6 text-lg">{tx("Cách chơi")}</h2>
             <ol className="mt-3 grid gap-3">
               {config.howTo.map((h, i) => {
                 const Icon = HOWTO_ICONS[i % HOWTO_ICONS.length];
@@ -154,8 +162,10 @@ export function LevelShell({ config, Game, home }: { config: LevelConfig; Game: 
             </ol>
             {config.chooseVehicle && (
               <fieldset className="mt-6">
-                <legend className="text-lg font-extrabold">Chọn xe lớn</legend>
-                <p className="mt-1 text-sm text-muted">Mỗi loại xe có vùng mù khác nhau – tính từ kích thước cabin, vị trí ghế lái và gương của xe đó.</p>
+                <legend className="text-lg font-extrabold">{tx("Chọn xe lớn")}</legend>
+                <p className="mt-1 text-sm text-muted">
+                  {tx("Mỗi loại xe có vùng mù khác nhau – tính từ kích thước cabin, vị trí ghế lái và gương của xe đó.")}
+                </p>
                 <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
                   {LEVEL_HEAVY_IDS.map((id) => {
                     const on = ACTIVE.id === id;
@@ -170,7 +180,7 @@ export function LevelShell({ config, Game, home }: { config: LevelConfig; Game: 
                         }`}
                       >
                         <VehicleIcon id={id} className="h-8 w-auto" />
-                        <span className="first-letter:uppercase">{HEAVY[id].name}</span>
+                        <span className="first-letter:uppercase">{tx(HEAVY[id].name)}</span>
                       </button>
                     );
                   })}
@@ -179,18 +189,18 @@ export function LevelShell({ config, Game, home }: { config: LevelConfig; Game: 
             )}
             <div className="mt-6 grid gap-3">
               {isDemoMode ? (
-                <Notice tone="info">Chế độ demo: bạn chơi được đầy đủ, nhưng điểm không lưu lên bảng xếp hạng.</Notice>
+                <Notice tone="info">{tx("Chế độ demo: bạn chơi được đầy đủ, nhưng điểm không lưu lên bảng xếp hạng.")}</Notice>
               ) : !user || !profile ? (
                 <Notice tone="warn">
-                  Bạn đang chơi thử – điểm sẽ không được lưu.{" "}
+                  {tx("Bạn đang chơi thử – điểm sẽ không được lưu.")}{" "}
                   <Link to={`/dang-nhap?from=${encodeURIComponent(window.location.pathname)}`} className="font-bold underline underline-offset-4">
-                    Đăng nhập để lưu điểm
+                    {tx("Đăng nhập để lưu điểm")}
                   </Link>
                 </Notice>
               ) : null}
-              {startNote && <Notice tone="warn">{startNote}</Notice>}
+              {startNote && <Notice tone="warn">{tx(startNote)}</Notice>}
               <Button size="lg" onClick={begin} loading={starting}>
-                <Play className="size-5" aria-hidden /> Bắt đầu
+                <Play className="size-5" aria-hidden /> {tx("Bắt đầu")}
               </Button>
             </div>
           </div>
@@ -201,11 +211,12 @@ export function LevelShell({ config, Game, home }: { config: LevelConfig; Game: 
 }
 
 function LoadingTip() {
+  const tx = useTx("choi");
   return (
     <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-cream p-6 text-center">
       <Mascot mood="think" className="h-32 w-auto" />
-      <Spinner label="Đang dựng ngã tư 3D…" />
-      <p className="max-w-sm text-muted">Mẹo: Nếu bạn không nhìn thấy tài xế qua gương, tài xế cũng không nhìn thấy bạn.</p>
+      <Spinner label={tx("Đang dựng ngã tư 3D…")} />
+      <p className="max-w-sm text-muted">{tx("Mẹo: Nếu bạn không nhìn thấy tài xế qua gương, tài xế cũng không nhìn thấy bạn.")}</p>
     </div>
   );
 }
@@ -224,6 +235,7 @@ function ResultScreen({
   onReplay: () => void;
 }) {
   const grouped = new Map<string, number>();
+  const tx = useTx("choi");
   for (const m of result.mistakes) grouped.set(m.code, (grouped.get(m.code) ?? 0) + 1);
 
   return (
@@ -232,7 +244,7 @@ function ResultScreen({
       <div className="mx-auto grid max-w-2xl gap-6 px-4 py-8">
         <section className="card flex flex-col items-center p-6 text-center md:p-8" aria-live="polite">
           <Mascot mood={result.stars >= 2 ? "happy" : "think"} wave={result.stars === 3} className="h-32 w-auto" />
-          <p className="mt-2 text-sm font-bold uppercase tracking-wide text-muted">Kết quả · {config.title}</p>
+          <p className="mt-2 text-sm font-bold uppercase tracking-wide text-muted">{tx("Kết quả · {ten}", { ten: config.title })}</p>
           <p className="mt-1 text-6xl font-extrabold">
             {result.score}
             <span className="text-2xl text-muted">/{config.maxScore}</span>
@@ -240,36 +252,46 @@ function ResultScreen({
           <div className="mt-2">
             <Stars count={result.stars} size="lg" />
           </div>
-          <p className="mt-3 max-w-md text-lg">{(config.starMessages ?? STAR_MESSAGES)[result.stars]}</p>
+          <p className="mt-3 max-w-md text-lg">{tx((config.starMessages ?? STAR_MESSAGES)[result.stars])}</p>
           <div className="mt-4 w-full">
-            {save.kind === "saving" && <Notice tone="info">Đang lưu điểm…</Notice>}
-            {save.kind === "saved" && <Notice tone="safe">Đã lưu điểm vào bảng xếp hạng tuần này.</Notice>}
-            {save.kind === "error" && <Notice tone="warn">{save.message}</Notice>}
+            {save.kind === "saving" && <Notice tone="info">{tx("Đang lưu điểm…")}</Notice>}
+            {save.kind === "saved" && <Notice tone="safe">{tx("Đã lưu điểm vào bảng xếp hạng tuần này.")}</Notice>}
+            {save.kind === "error" && <Notice tone="warn">{tx(save.message)}</Notice>}
             {save.kind === "unsaved" && (
               <Notice tone="warn">
-                Điểm chưa được lưu vì tài khoản chưa hoàn tất.{" "}
-                <Link to="/ho-so" className="font-bold underline underline-offset-4">
-                  Xem cần làm gì
-                </Link>
-                .
+                <Rich
+                  text={tx("Điểm chưa được lưu vì tài khoản chưa hoàn tất. <l>Xem cần làm gì</l>.")}
+                  tags={{
+                    l: (c) => (
+                      <Link to="/ho-so" className="font-bold underline underline-offset-4">
+                        {c}
+                      </Link>
+                    ),
+                  }}
+                />
               </Notice>
             )}
             {save.kind === "guest" && (
               <Notice tone="warn">
-                Điểm chưa được lưu.{" "}
-                <Link to={`/dang-nhap?from=${encodeURIComponent(window.location.pathname)}`} className="font-bold underline underline-offset-4">
-                  Đăng nhập
-                </Link>{" "}
-                để lưu điểm và nhận chứng nhận.
+                <Rich
+                  text={tx("Điểm chưa được lưu. <l>Đăng nhập</l> để lưu điểm và nhận chứng nhận.")}
+                  tags={{
+                    l: (c) => (
+                      <Link to={`/dang-nhap?from=${encodeURIComponent(window.location.pathname)}`} className="font-bold underline underline-offset-4">
+                        {c}
+                      </Link>
+                    ),
+                  }}
+                />
               </Notice>
             )}
-            {save.kind === "demo" && <Notice tone="info">Chế độ demo – điểm không được lưu lên máy chủ.</Notice>}
+            {save.kind === "demo" && <Notice tone="info">{tx("Chế độ demo – điểm không được lưu lên máy chủ.")}</Notice>}
           </div>
         </section>
 
         {grouped.size > 0 && (
           <section className="card p-6">
-            <h2 className="text-xl">Những chỗ cần nhớ</h2>
+            <h2 className="text-xl">{tx("Những chỗ cần nhớ")}</h2>
             <ul className="mt-4 grid gap-3">
               {[...grouped.entries()].map(([code, n]) => {
                 const info = config.mistakeInfo[code];
@@ -287,17 +309,17 @@ function ResultScreen({
           </section>
         )}
 
-        {config.quiz.length > 0 && <Quiz questions={config.quiz} title="Câu hỏi củng cố" />}
+        {config.quiz.length > 0 && <Quiz questions={config.quiz} title={tx("Câu hỏi củng cố")} />}
 
-        <nav className="grid gap-3 sm:grid-cols-3" aria-label="Tiếp theo">
+        <nav className="grid gap-3 sm:grid-cols-3" aria-label={tx("Tiếp theo")}>
           <Button variant="secondary" onClick={onReplay}>
-            <RotateCcw className="size-5" aria-hidden /> Chơi lại
+            <RotateCcw className="size-5" aria-hidden /> {tx("Chơi lại")}
           </Button>
           <LinkButton to={`/kien-thuc/${config.lessonSlug}`} variant="secondary">
-            <BookOpen className="size-5" aria-hidden /> Bài học
+            <BookOpen className="size-5" aria-hidden /> {tx("Bài học")}
           </LinkButton>
           <LinkButton to={home.to}>
-            {home.to === "/choi" ? "Màn khác" : home.label} <ArrowRight className="size-5" aria-hidden />
+            {home.to === "/choi" ? tx("Màn khác") : home.label} <ArrowRight className="size-5" aria-hidden />
           </LinkButton>
         </nav>
       </div>

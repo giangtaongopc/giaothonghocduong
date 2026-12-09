@@ -7,6 +7,7 @@ import { BLIND_ZONE_PARTS } from "../../logic/blindZone";
 import { tractorFrame, trailerFrame, type TruckState } from "../../logic/truck";
 import { RoadBase2D, svgPoints as pts, Truck2D } from "../../components/Road2D";
 import { frameFor, playbackAt, tracesFor, type Phase, type PreparedScenario } from "./logic";
+import { useLevelText } from "../levelText";
 
 interface Props {
   prepared: PreparedScenario;
@@ -18,6 +19,8 @@ interface Props {
 }
 
 export function DungViTriBoard({ prepared, phase, selected, onSelect, onPlaybackDone, skipRef }: Props) {
+  const lt = useLevelText();
+  const tx = lt.tx;
   const [truck, setTruck] = useState<TruckState>(prepared.start);
   const fired = useRef(false);
   const scenario = prepared.scenario;
@@ -68,7 +71,7 @@ export function DungViTriBoard({ prepared, phase, selected, onSelect, onPlayback
       viewBox={`${fr.minX} ${-fr.maxY} ${fr.maxX - fr.minX} ${fr.maxY - fr.minY}`}
       className="h-full w-full"
       role="group"
-      aria-label={`Sơ đồ ngã tư nhìn từ trên xuống: ${scenario.title}`}
+      aria-label={tx("Sơ đồ ngã tư nhìn từ trên xuống: {ten}", { ten: lt.heavy(scenario.title) })}
     >
       {/* Nền: đường, vỉa hè, đất, vạch kẻ, đèn */}
       <RoadBase2D light={lightColor} />
@@ -110,7 +113,7 @@ export function DungViTriBoard({ prepared, phase, selected, onSelect, onPlayback
             key={slot.id}
             role="button"
             tabIndex={phase === "choose" ? 0 : -1}
-            aria-label={`Vị trí ${i + 1}: ${slot.label}`}
+            aria-label={tx("Vị trí {n}: {ten}", { n: i + 1, ten: lt.heavy(slot.label) })}
             aria-pressed={isSel}
             onClick={() => phase === "choose" && onSelect(slot.id)}
             onKeyDown={(e) => phase === "choose" && key(e, slot.id)}

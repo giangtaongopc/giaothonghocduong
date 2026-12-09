@@ -4,6 +4,7 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import { makeLabelTexture } from "./three-utils";
+import { useTx } from "@/i18n/tx";
 
 type V3 = [number, number, number];
 
@@ -87,9 +88,14 @@ export function SimpleCar({ position = [0, 0, 0], rotationY = 0, color = "#B2222
  */
 export function BusStop({ at, sign }: { at: { x: number; y: number }; sign: { x: number; y: number } }) {
   const m = useStd({ roof: "#1E6FD9", post: "#5B6478", panel: "#BFD4F7", bench: "#8A5A3B" });
+  const tx = useTx("choi");
   const label = useMemo(
-    () => new THREE.MeshStandardMaterial({ map: makeLabelTexture("XE BUÝT", { bg: "#1E6FD9", fg: "#FFFFFF", width: 512, height: 256 }), side: THREE.DoubleSide }),
-    [],
+    () =>
+      new THREE.MeshStandardMaterial({
+        map: makeLabelTexture(tx("XE BUÝT"), { bg: "#1E6FD9", fg: "#FFFFFF", width: 512, height: 256 }),
+        side: THREE.DoubleSide,
+      }),
+    [tx],
   );
   return (
     <group>

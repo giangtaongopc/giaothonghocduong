@@ -19,6 +19,7 @@ import {
 import { BUILDING_COLORS, buildingBoxes, JUNCTION_SIGNS, SCHOOL_HEIGHT, TRAFFIC_LIGHT, TREE, treeSpots } from "../logic/scenery";
 import { makeLabelTexture } from "./three-utils";
 import { RoadSigns } from "./RoadSigns";
+import { useTx } from "@/i18n/tx";
 
 const SIDEWALK_W = SIDEWALK;
 
@@ -184,7 +185,8 @@ function Buildings() {
 }
 
 function School() {
-  const sign = useMemo(() => makeLabelTexture("TRƯỜNG HỌC AN TOÀN", { bg: "#FFC20E", fg: "#1F2A44" }), []);
+  const tx = useTx("choi");
+  const sign = useMemo(() => makeLabelTexture(tx("TRƯỜNG HỌC AN TOÀN"), { bg: "#FFC20E", fg: "#1F2A44" }), [tx]);
   const front = SCHOOL.y - SCHOOL.d / 2;
   const fenceY = ROAD_HALF + SIDEWALK_W + 0.3;
   const gateX = SCHOOL.x;

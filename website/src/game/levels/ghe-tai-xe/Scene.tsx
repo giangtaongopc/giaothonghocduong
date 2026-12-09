@@ -18,6 +18,7 @@ import { LAYER_MIRROR_ONLY } from "../../drive/layers";
 import { fullCanvasFov, TRUCK_CABIN } from "../../drive/truckCabin";
 import { viewLayout } from "../layout";
 import { boxPose, FOV_DEG, keepCameraOut } from "../dung-vi-tri/camera";
+import { useTx } from "@/i18n/tx";
 import {
   bikeScreenBox,
   blindCells,
@@ -38,9 +39,7 @@ export type SceneMode = "cab" | "top";
 
 /** Lệnh từ nút bấm / bàn phím cho hướng nhìn trong cabin. `id` tăng mỗi lần bấm. */
 export type LookCommand =
-  | { id: number; kind: "preset"; preset: LookPreset }
-  | { id: number; kind: "zoom"; factor: number }
-  | { id: number; kind: "pan"; yaw: number; pitch: number };
+  { id: number; kind: "preset"; preset: LookPreset } | { id: number; kind: "zoom"; factor: number } | { id: number; kind: "pan"; yaw: number; pitch: number };
 
 /** Kết quả một lần chạm trong cabin, kèm chỗ chạm (px trên canvas). */
 export interface TapOutcome extends PickResult {
@@ -87,6 +86,7 @@ function easeInOut(t: number): number {
 }
 
 export function GheTaiXeScene({ prepared, phase, status, mode, sheet, command, onTap, onUserLook, reducedMotion, touch }: Props) {
+  const tx = useTx("choi");
   const { camera, size, invalidate } = useThree();
   const round = prepared.round;
   const truck = useRef(prepared.state);
@@ -184,10 +184,7 @@ export function GheTaiXeScene({ prepared, phase, status, mode, sheet, command, o
     const dir = new THREE.Vector3();
     cam.getWorldDirection(dir);
     const from: Shot = { pos: cam.position.clone(), target: cam.position.clone().addScaledVector(dir, 10), fov: cam.fov };
-    const to: Shot =
-      mode === "cab"
-        ? cabShot()
-        : { pos: new THREE.Vector3(...pose.position), target: new THREE.Vector3(...pose.target), fov: FOV_DEG };
+    const to: Shot = mode === "cab" ? cabShot() : { pos: new THREE.Vector3(...pose.position), target: new THREE.Vector3(...pose.target), fov: FOV_DEG };
     fly.current = { from, to, start: performance.now(), t: 0, dest: mode };
     setShown("fly");
     invalidate();
@@ -242,7 +239,10 @@ export function GheTaiXeScene({ prepared, phase, status, mode, sheet, command, o
           round.bikes.map((b) => [
             b.id,
             Object.fromEntries(
-              (["direct", "left", "right", "convex"] as const).map((ch) => [ch, bikeScreenBox(prepared.sights[b.id], ch, camera, rig, size.width, size.height)]),
+              (["direct", "left", "right", "convex"] as const).map((ch) => [
+                ch,
+                bikeScreenBox(prepared.sights[b.id], ch, camera, rig, size.width, size.height),
+              ]),
             ),
           ]),
         ),
@@ -283,7 +283,16 @@ export function GheTaiXeScene({ prepared, phase, status, mode, sheet, command, o
           <CabinInput goal={goal} aspect={aspect} visible={visible} tapEnabled={tapEnabled} onTap={handleTap} onUserLook={onUserLook} />
         </>
       )}
-      {shown === "top" && <ViewControls pose={pose} poseKey={`tren-cao:${round.id}:${size.width}x${size.height}:${sheet}`} instant={reducedMotion} offset={layout.offset} onUserControl={onUserLook} constrain={constrain} />}
+      {shown === "top" && (
+        <ViewControls
+          pose={pose}
+          poseKey={`tren-cao:${round.id}:${size.width}x${size.height}:${sheet}`}
+          instant={reducedMotion}
+          offset={layout.offset}
+          onUserControl={onUserLook}
+          constrain={constrain}
+        />
+      )}
       <World light={round.light} />
       <Truck stateRef={truck} signal={round.signal} insideLayer={hideTractor ? LAYER_MIRROR_ONLY : undefined} />
 
@@ -300,7 +309,7 @@ export function GheTaiXeScene({ prepared, phase, status, mode, sheet, command, o
             {st && shown === "top" && (
               <>
                 <NumberBadge text={String(i + 1)} variant={BADGE[st]} position={[0, 3.0, 0]} px={30} />
-                {st === "hidden" && <TagSprite text="Không thể thấy" tone="danger" position={[0, 5.4, 0]} px={20} />}
+                {st === "hidden" && <TagSprite text={tx("Không thể thấy")} tone="danger" position={[0, 5.4, 0]} px={20} />}
               </>
             )}
           </group>

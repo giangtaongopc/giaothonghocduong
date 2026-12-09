@@ -25,6 +25,7 @@ import type { DriveWorld } from "../../scenario/worlds";
 import type { PlayerState } from "../../traffic/player";
 import type { TrafficSim } from "../../traffic/sim";
 import { schoolGate, type GateSpot } from "./logic";
+import { useTx } from "@/i18n/tx";
 
 export interface RideSceneProps {
   world: DriveWorld;
@@ -42,7 +43,19 @@ export interface RideSceneProps {
 }
 
 /** Cảnh 3D – memo để HUD cập nhật (~8 lần/giây) không làm cả cây cảnh render lại. */
-export const RideScene = memo(function RideScene({ world, run, input, quality, paused, reduced, shakeFrom, onHud, onRouteEnd, onPerf, countCalls }: RideSceneProps) {
+export const RideScene = memo(function RideScene({
+  world,
+  run,
+  input,
+  quality,
+  paused,
+  reduced,
+  shakeFrom,
+  onHud,
+  onRouteEnd,
+  onPerf,
+  countCalls,
+}: RideSceneProps) {
   const layout = useRoadLayout(world.net);
   const q = QUALITY[quality];
   return (
@@ -286,6 +299,7 @@ function BlindZones({ sim, player }: { sim: TrafficSim; player: PlayerState }) {
 // ---------------------------------------------------------------------------
 
 function SchoolGate({ run }: { run: DriveRun }) {
+  const tx = useTx("choi");
   const [gate, setGate] = useState<GateSpot | null>(() => schoolGate(run));
   const last = useRef(0);
   // Xem lại vị trí cổng 2 lần/giây (đổi chặng, hoặc rẽ khác hướng được giao)
@@ -296,7 +310,7 @@ function SchoolGate({ run }: { run: DriveRun }) {
     const g = schoolGate(run);
     setGate((p) => (p?.laneId === g?.laneId && p?.x === g?.x ? p : g));
   });
-  const sign = useMemo(() => makeLabelTexture("TRƯỜNG HỌC AN TOÀN", { bg: "#FFC20E", fg: "#1F2A44", width: 1024, height: 192 }), []);
+  const sign = useMemo(() => makeLabelTexture(tx("TRƯỜNG HỌC AN TOÀN"), { bg: "#FFC20E", fg: "#1F2A44", width: 1024, height: 192 }), [tx]);
   const finish = useMemo(() => {
     const c = document.createElement("canvas");
     c.width = 64;
@@ -362,7 +376,7 @@ function SchoolGate({ run }: { run: DriveRun }) {
           <boxGeometry args={[10.4, 0.5, 18.4]} />
           <meshStandardMaterial color="#C0392B" roughness={0.8} />
         </mesh>
-        <TagSprite text="Cổng trường" tone="safe" position={[0, 5.4, 0]} px={24} />
+        <TagSprite text={tx("Cổng trường")} tone="safe" position={[0, 5.4, 0]} px={24} />
       </group>
     </>
   );

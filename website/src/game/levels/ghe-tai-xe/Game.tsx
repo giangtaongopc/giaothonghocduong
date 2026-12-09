@@ -11,6 +11,8 @@ import { mistakesOf, preparedRounds, roundScore, scoreOf, type LookPreset, type 
 import { createGheTaiXeStore } from "./store";
 import { GheTaiXeScene, type BikeStatus, type LookCommand, type SceneMode, type TapOutcome } from "./Scene";
 import { GheTaiXeBoard } from "./Board2D";
+import { useLevelText } from "../levelText";
+import { useTx } from "@/i18n/tx";
 
 /** Bảng dưới (điện thoại) lúc tìm xe nhỏ hơn để nhìn cabin rộng hơn; lúc xem kết quả cao hơn. */
 const SHEET_LOOK = 0.34;
@@ -41,8 +43,7 @@ const MIRROR_PRESET: Record<MirrorId, LookPreset> = { left: "left", right: "righ
 const PAN_STEP = 6;
 const ZOOM_IN = 0.8;
 
-const VIEW_BTN =
-  "inline-flex size-11 items-center justify-center rounded-full bg-white text-ink shadow-md ring-1 ring-ink/10 hover:bg-cream";
+const VIEW_BTN = "inline-flex size-11 items-center justify-center rounded-full bg-white text-ink shadow-md ring-1 ring-ink/10 hover:bg-cream";
 
 function viewTab(on: boolean) {
   return `inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-bold disabled:opacity-40 ${on ? "bg-ink text-white" : "text-ink hover:bg-cream"}`;
@@ -58,7 +59,10 @@ export default function GheTaiXeGame({ elapsed, onFinish, onExit }: GameProps) {
   const dispatch = useStore(store, (s) => s.dispatch);
   const rounds = useMemo(() => preparedRounds(), []);
   const current = rounds[state.round];
-  const round = current.round;
+  const lt = useLevelText();
+  const tx = lt.tx;
+  const round = useMemo(() => lt.heavyObj(current.round), [lt, current]);
+  const ch = (c: ViewChannel) => tx(CHANNEL_TEXT[c]);
 
   const [mode, setMode] = useState<"3d" | "2d">(() => (hasWebGL() ? "3d" : "2d"));
   const [view, setView] = useState<SceneMode>("cab");
@@ -115,19 +119,19 @@ export default function GheTaiXeGame({ elapsed, onFinish, onExit }: GameProps) {
     (t: TapOutcome) => {
       if (!lookPhase) return;
       if (t.bike) {
-        if (state.found[t.bike]) return say("Xe này bạn tìm thấy rồi.", "info");
+        if (state.found[t.bike]) return say(tx("Xe này bạn tìm thấy rồi."), "info");
         dispatch({ type: "spot", bikeId: t.bike, via: t.channel });
-        return say(`Thấy 1 xe máy ${CHANNEL_TEXT[t.channel]}! +${POINTS_PER_BIKE}`, "safe");
+        return say(tx("Thấy 1 xe máy {kenh}! +{n}", { kenh: ch(t.channel), n: POINTS_PER_BIKE }), "safe");
       }
       // Chạm vào gương chưa phóng to → nhìn gần gương đó
       if (t.mirror && active !== MIRROR_PRESET[t.mirror]) {
         preset(MIRROR_PRESET[t.mirror]);
-        return say(t.mirror === "left" ? "Nhìn gần gương trái" : "Nhìn gần gương phải và gương cầu lồi", "info");
+        return say(t.mirror === "left" ? tx("Nhìn gần gương trái") : tx("Nhìn gần gương phải và gương cầu lồi"), "info");
       }
       setMiss((m) => ({ id: (m?.id ?? 0) + 1, x: t.x, y: t.y }));
-      say("Chỗ này không có xe máy.", "warn");
+      say(tx("Chỗ này không có xe máy."), "warn");
     },
-    [lookPhase, state.found, dispatch, say, active, preset],
+    [lookPhase, state.found, dispatch, say, active, preset, tx], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   // Phím tắt (máy tính, thầy cô trình chiếu): mũi tên nhìn quanh, + − phóng to / thu nhỏ
@@ -165,7 +169,7 @@ export default function GheTaiXeGame({ elapsed, onFinish, onExit }: GameProps) {
     setToast(null);
   }
   function exit() {
-    if (window.confirm("Thoát màn chơi? Lượt này sẽ không được tính điểm.")) onExit();
+    if (window.confirm(tx("Thoát màn chơi? Lượt này sẽ không được tính điểm."))) onExit();
   }
 
   const result = state.phase !== "look" ? state.results[state.round] : null;
@@ -201,7 +205,7 @@ export default function GheTaiXeGame({ elapsed, onFinish, onExit }: GameProps) {
       {mode === "3d" ? (
         <SafeCanvas
           className="absolute inset-0"
-          label={`Cảnh 3D: ngồi ghế tài xế xe tải – ${round.title}`}
+          label={tx("Cảnh 3D: ngồi ghế tài xế xe tải – {ten}", { ten: round.title })}
           frameloop="demand"
           onError={() => setMode("2d")}
           fallback={<div className={`absolute inset-x-0 top-16 ${sceneArea} md:bottom-4 md:right-[432px]`}>{board}</div>}
@@ -239,7 +243,7 @@ export default function GheTaiXeGame({ elapsed, onFinish, onExit }: GameProps) {
         <div className={`pointer-events-none absolute inset-x-0 top-16 ${sceneArea} md:bottom-0 md:right-[432px]`}>
           {view === "cab" && (
             <>
-              <div role="group" aria-label="Nhìn về phía" className="pointer-events-auto absolute inset-x-3 top-3 flex justify-center gap-1.5">
+              <div role="group" aria-label={tx("Nhìn về phía")} className="pointer-events-auto absolute inset-x-3 top-3 flex justify-center gap-1.5">
                 {PRESETS.map((p) => (
                   <button
                     key={p.id}
@@ -250,8 +254,8 @@ export default function GheTaiXeGame({ elapsed, onFinish, onExit }: GameProps) {
                       active === p.id ? "bg-ink text-white" : "bg-white/95 text-ink hover:bg-cream"
                     }`}
                   >
-                    {lookPhase && visited.has(p.id) && p.id !== "front" && <Check className="size-4" aria-label="đã nhìn" />}
-                    {p.label}
+                    {lookPhase && visited.has(p.id) && p.id !== "front" && <Check className="size-4" aria-label={tx("đã nhìn")} />}
+                    {tx(p.label)}
                   </button>
                 ))}
               </div>
@@ -269,20 +273,20 @@ export default function GheTaiXeGame({ elapsed, onFinish, onExit }: GameProps) {
               {!looked && lookPhase && (
                 <p className="absolute bottom-3 left-3 max-w-[calc(100%-5.5rem)] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm">
                   {touch
-                    ? "Vuốt để nhìn quanh · chụm 2 ngón để phóng to · chạm vào gương để nhìn gần"
-                    : "Kéo chuột để nhìn quanh · lăn chuột để phóng to · bấm vào gương để nhìn gần · phím ← → ↑ ↓ + −"}
+                    ? tx("Vuốt để nhìn quanh · chụm 2 ngón để phóng to · chạm vào gương để nhìn gần")
+                    : tx("Kéo chuột để nhìn quanh · lăn chuột để phóng to · bấm vào gương để nhìn gần · phím ← → ↑ ↓ + −")}
                 </p>
               )}
               {!lookPhase && (
                 <p className="absolute bottom-3 left-3 max-w-[calc(100%-5.5rem)] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm">
-                  Màu đỏ “nhìn xuyên”: xe máy tài xế không thể thấy đang ở đó.
+                  {tx("Màu đỏ “nhìn xuyên”: xe máy tài xế không thể thấy đang ở đó.")}
                 </p>
               )}
               <div className="pointer-events-auto absolute bottom-3 right-3 flex flex-col gap-2">
-                <button type="button" aria-label="Phóng to" onClick={() => cmd({ kind: "zoom", factor: ZOOM_IN })} className={VIEW_BTN}>
+                <button type="button" aria-label={tx("Phóng to")} onClick={() => cmd({ kind: "zoom", factor: ZOOM_IN })} className={VIEW_BTN}>
                   <ZoomIn className="size-5" aria-hidden />
                 </button>
-                <button type="button" aria-label="Thu nhỏ" onClick={() => cmd({ kind: "zoom", factor: 1 / ZOOM_IN })} className={VIEW_BTN}>
+                <button type="button" aria-label={tx("Thu nhỏ")} onClick={() => cmd({ kind: "zoom", factor: 1 / ZOOM_IN })} className={VIEW_BTN}>
                   <ZoomOut className="size-5" aria-hidden />
                 </button>
               </div>
@@ -290,7 +294,7 @@ export default function GheTaiXeGame({ elapsed, onFinish, onExit }: GameProps) {
           )}
           {view === "top" && !looked && (
             <p className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] rounded-2xl bg-ink/85 px-3 py-1.5 text-xs font-medium text-white md:text-sm">
-              {touch ? "Vuốt để xoay 360° · chụm 2 ngón để lại gần, ra xa" : "Kéo chuột để xoay 360° · lăn chuột để lại gần, ra xa"}
+              {touch ? tx("Vuốt để xoay 360° · chụm 2 ngón để lại gần, ra xa") : tx("Kéo chuột để xoay 360° · lăn chuột để lại gần, ra xa")}
             </p>
           )}
         </div>
@@ -298,12 +302,17 @@ export default function GheTaiXeGame({ elapsed, onFinish, onExit }: GameProps) {
 
       {/* Thanh trên cùng */}
       <header className="absolute inset-x-0 top-0 flex h-16 items-center gap-2 bg-gradient-to-b from-white/95 to-white/70 px-2 backdrop-blur md:px-4">
-        <button type="button" onClick={exit} aria-label="Thoát màn chơi" className="inline-flex size-11 items-center justify-center rounded-full hover:bg-ink/10">
+        <button
+          type="button"
+          onClick={exit}
+          aria-label={tx("Thoát màn chơi")}
+          className="inline-flex size-11 items-center justify-center rounded-full hover:bg-ink/10"
+        >
           <X className="size-6" aria-hidden />
         </button>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-muted">{LEVEL.title}</p>
-          <ol className="mt-1 flex gap-1.5" aria-label="Tiến độ các tình huống">
+          <p className="truncate text-sm font-bold text-muted">{tx(LEVEL.title)}</p>
+          <ol className="mt-1 flex gap-1.5" aria-label={tx("Tiến độ các tình huống")}>
             {rounds.map((p, i) => {
               const r = state.results[i];
               const perfect = r ? r.missed.length === 0 && r.wrong.length === 0 : false;
@@ -311,7 +320,8 @@ export default function GheTaiXeGame({ elapsed, onFinish, onExit }: GameProps) {
               return (
                 <li key={p.round.id} className={`h-2 w-8 rounded-full ${cls}`}>
                   <span className="sr-only">
-                    Tình huống {i + 1}: {r ? (perfect ? "tìm đủ" : "còn bỏ sót") : i === state.round ? "đang chơi" : "chưa chơi"}
+                    {tx("Tình huống {n}:", { n: i + 1 })}{" "}
+                    {r ? (perfect ? tx("tìm đủ") : tx("còn bỏ sót")) : i === state.round ? tx("đang chơi") : tx("chưa chơi")}
                   </span>
                 </li>
               );
@@ -319,14 +329,14 @@ export default function GheTaiXeGame({ elapsed, onFinish, onExit }: GameProps) {
           </ol>
         </div>
         <span className="rounded-full bg-primary px-3 py-1.5 text-sm font-extrabold" aria-live="polite">
-          {score} điểm
+          {tx("{n} điểm", { n: score })}
         </span>
         <button
           type="button"
           onClick={() => setMode(mode === "3d" ? "2d" : "3d")}
           disabled={mode === "2d" && !hasWebGL()}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 border-ink bg-white px-3 text-sm font-bold disabled:opacity-40"
-          aria-label={mode === "3d" ? "Chuyển sang bản 2D nhẹ hơn" : "Chuyển sang bản 3D"}
+          aria-label={mode === "3d" ? tx("Chuyển sang bản 2D nhẹ hơn") : tx("Chuyển sang bản 3D")}
         >
           {mode === "3d" ? <Monitor className="size-4" aria-hidden /> : <Box className="size-4" aria-hidden />}
           {mode === "3d" ? "2D" : "3D"}
@@ -339,7 +349,7 @@ export default function GheTaiXeGame({ elapsed, onFinish, onExit }: GameProps) {
         aria-live="polite"
       >
         <p className="text-sm font-bold text-muted">
-          Tình huống {state.round + 1}/{rounds.length} · {round.title}
+          {tx("Tình huống {n}/{tong}", { n: state.round + 1, tong: rounds.length })} · {round.title}
         </p>
 
         {lookPhase && (
@@ -347,26 +357,26 @@ export default function GheTaiXeGame({ elapsed, onFinish, onExit }: GameProps) {
             <p className="mt-1 text-[15px] font-bold leading-snug md:text-[17px]">
               {mode === "3d"
                 ? round.prompt
-                : "Bản 2D: nhìn sơ đồ từ trên cao, chạm vào những xe máy mà bạn nghĩ tài xế THẤY ĐƯỢC (qua kính hoặc gương). Chạm lại để bỏ chọn."}
+                : tx("Bản 2D: nhìn sơ đồ từ trên cao, chạm vào những xe máy mà bạn nghĩ tài xế THẤY ĐƯỢC (qua kính hoặc gương). Chạm lại để bỏ chọn.")}
             </p>
             {mode === "3d" ? (
-              <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Xe máy bạn đã thấy">
+              <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label={tx("Xe máy bạn đã thấy")}>
                 <span className="text-sm font-bold">
                   <Eye className="mr-1 inline size-4 align-[-3px]" aria-hidden />
-                  Đã thấy {foundList.length} xe máy
+                  {tx("Đã thấy {n} xe máy", { n: foundList.length })}
                 </span>
                 {foundList.map(([id, via]) => (
                   <span key={id} className="inline-flex items-center gap-1 rounded-full bg-safe-soft px-2 py-0.5 text-xs font-bold text-safe-ink">
-                    <Check className="size-3.5" aria-hidden /> {CHANNEL_CHIP[via]}
+                    <Check className="size-3.5" aria-hidden /> {tx(CHANNEL_CHIP[via])}
                   </span>
                 ))}
               </div>
             ) : (
-              <p className="mt-2 text-sm font-bold">Đã chọn {guessed} xe</p>
+              <p className="mt-2 text-sm font-bold">{tx("Đã chọn {n} xe", { n: guessed })}</p>
             )}
             <div className="sticky -bottom-4 -mx-4 mt-3 bg-white px-4 pb-1 pt-2 md:static md:mx-0 md:p-0">
               <Button className="w-full" size="lg" onClick={finishRound}>
-                <Search className="size-5" aria-hidden /> Nhìn kỹ rồi – xem từ trên cao
+                <Search className="size-5" aria-hidden /> {tx("Nhìn kỹ rồi – xem từ trên cao")}
               </Button>
             </div>
           </>
@@ -381,7 +391,7 @@ export default function GheTaiXeGame({ elapsed, onFinish, onExit }: GameProps) {
               wrong={result.wrong.length}
               points={roundScore(result)}
             />
-            <ol className="grid gap-1.5" aria-label="Từng xe máy">
+            <ol className="grid gap-1.5" aria-label={tx("Từng xe máy")}>
               {round.bikes.map((b, i) => {
                 const st = status[b.id];
                 const sight = current.sights[b.id];
@@ -390,10 +400,14 @@ export default function GheTaiXeGame({ elapsed, onFinish, onExit }: GameProps) {
                 if (st === "found")
                   text =
                     mode === "3d"
-                      ? `Bạn đã thấy ${CHANNEL_TEXT[result.found[b.id] ?? best ?? "direct"]}.`
-                      : `Đúng – tài xế thấy xe này ${CHANNEL_TEXT[best ?? "direct"]}.`;
-                else if (st === "missed") text = `Bỏ sót – xe này thấy được ${best ? CHANNEL_TEXT[best] : ""}${best === "convex" ? " (hình rất nhỏ)" : ""}.`;
-                else text = `Không thể thấy. ${b.why ?? ""}${result.wrong.includes(b.id) ? " (Bạn đã chọn nhầm xe này.)" : ""}`;
+                      ? tx("Bạn đã thấy {kenh}.", { kenh: ch(result.found[b.id] ?? best ?? "direct") })
+                      : tx("Đúng – tài xế thấy xe này {kenh}.", { kenh: ch(best ?? "direct") });
+                else if (st === "missed")
+                  text =
+                    best === "convex"
+                      ? tx("Bỏ sót – xe này thấy được {kenh} (hình rất nhỏ).", { kenh: ch(best) })
+                      : tx("Bỏ sót – xe này thấy được {kenh}.", { kenh: best ? ch(best) : "" });
+                else text = [tx("Không thể thấy."), b.why ?? "", result.wrong.includes(b.id) ? tx("(Bạn đã chọn nhầm xe này.)") : ""].filter(Boolean).join(" ");
                 return (
                   <li key={b.id} className="flex items-start gap-2 text-[15px] leading-snug">
                     <span
@@ -410,19 +424,19 @@ export default function GheTaiXeGame({ elapsed, onFinish, onExit }: GameProps) {
             </ol>
             <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold">
               <li className="inline-flex items-center gap-2">
-                <span className="size-3.5 rounded-sm bg-danger/70" aria-hidden /> Tài xế không thể thấy
+                <span className="size-3.5 rounded-sm bg-danger/70" aria-hidden /> {tx("Tài xế không thể thấy")}
               </li>
               <li className="inline-flex items-center gap-2">
-                <span className="size-3.5 rounded-sm bg-[#F28C28]/70" aria-hidden /> Chỉ thấy rất nhỏ trong gương cầu lồi
+                <span className="size-3.5 rounded-sm bg-[#F28C28]/70" aria-hidden /> {tx("Chỉ thấy rất nhỏ trong gương cầu lồi")}
               </li>
             </ul>
             {mode === "3d" && (
-              <div role="group" aria-label="Cách xem" className="flex w-fit gap-1 rounded-full bg-cream p-1">
+              <div role="group" aria-label={tx("Cách xem")} className="flex w-fit gap-1 rounded-full bg-cream p-1">
                 <button type="button" aria-pressed={view === "top"} onClick={() => setView("top")} className={viewTab(view === "top")}>
-                  <MapIcon className="size-4" aria-hidden /> Từ trên cao
+                  <MapIcon className="size-4" aria-hidden /> {tx("Từ trên cao")}
                 </button>
                 <button type="button" aria-pressed={view === "cab"} onClick={() => setView("cab")} className={viewTab(view === "cab")}>
-                  <Armchair className="size-4" aria-hidden /> Ghế tài xế
+                  <Armchair className="size-4" aria-hidden /> {tx("Ghế tài xế")}
                 </button>
               </div>
             )}
@@ -431,7 +445,7 @@ export default function GheTaiXeGame({ elapsed, onFinish, onExit }: GameProps) {
             </p>
             <div className="sticky -bottom-4 -mx-4 bg-white px-4 pb-1 pt-2 md:static md:mx-0 md:p-0">
               <Button size="lg" className="w-full" onClick={nextRound}>
-                {isLast ? "Xem kết quả" : "Tình huống tiếp"} <ArrowRight className="size-5" aria-hidden />
+                {isLast ? tx("Xem kết quả") : tx("Tình huống tiếp")} <ArrowRight className="size-5" aria-hidden />
               </Button>
             </div>
           </div>
@@ -443,25 +457,24 @@ export default function GheTaiXeGame({ elapsed, onFinish, onExit }: GameProps) {
 
 function RoundSummary({ found, visible, hidden, wrong, points }: { found: number; visible: number; hidden: number; wrong: number; points: number }) {
   const all = found === visible && wrong === 0;
+  const tx = useTx("choi");
   return (
     <>
       <div className={`flex items-center gap-3 rounded-2xl p-3 ${all ? "bg-safe-soft text-safe-ink" : "bg-primary-soft text-ink"}`}>
         {all ? <CircleCheck className="size-8 shrink-0" aria-hidden /> : <Eye className="size-8 shrink-0" aria-hidden />}
         <div>
-          <p className="text-lg font-extrabold leading-tight">
-            Bạn thấy {found}/{visible} xe tài xế có thể thấy
-          </p>
+          <p className="text-lg font-extrabold leading-tight">{tx("Bạn thấy {n}/{tong} xe tài xế có thể thấy", { n: found, tong: visible })}</p>
           <p className="text-sm font-bold text-ink">
-            +{points} điểm{wrong > 0 ? ` (trừ ${wrong * POINTS_PER_BIKE} vì chọn nhầm ${wrong} xe)` : ""}
+            {wrong > 0
+              ? tx("+{n} điểm (trừ {tru} vì chọn nhầm {sai} xe)", { n: points, tru: wrong * POINTS_PER_BIKE, sai: wrong })
+              : tx("+{n} điểm", { n: points })}
           </p>
         </div>
       </div>
       {hidden > 0 && (
         <div className="flex items-center gap-3 rounded-2xl bg-danger-soft p-3 text-danger-ink">
           <EyeOff className="size-8 shrink-0" aria-hidden />
-          <p className="font-bold">
-            {hidden} xe tài xế KHÔNG THỂ thấy – dù nhìn kỹ kính chắn gió và cả 3 gương.
-          </p>
+          <p className="font-bold">{tx("{n} xe tài xế KHÔNG THỂ thấy – dù nhìn kỹ kính chắn gió và cả 3 gương.", { n: hidden })}</p>
         </div>
       )}
     </>

@@ -13,6 +13,7 @@ import { angleDiff } from "../../logic/geometry";
 import type { DriveRun } from "../../scenario/run";
 import type { DriveWorld } from "../../scenario/worlds";
 import { schoolGate } from "./logic";
+import { useTx } from "@/i18n/tx";
 
 interface Props {
   world: DriveWorld;
@@ -29,8 +30,10 @@ const PLAYER_COLOR = "#21A0C9";
 export function Ride2D({ world, run, input, running, onHud, onRouteEnd }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const layout = useMemo(() => roadLayout(world.net), [world.net]);
-  const live = useRef({ running, onHud, onRouteEnd });
-  live.current = { running, onHud, onRouteEnd };
+  const t = useTx("choi");
+  const gateText = t("CỔNG TRƯỜNG");
+  const live = useRef({ running, onHud, onRouteEnd, gateText });
+  live.current = { running, onHud, onRouteEnd, gateText };
 
   useEffect(() => prewarmGrids([0, ...Array.from({ length: 16 }, (_, i) => [i + 1, -(i + 1)]).flat()]), []);
 
@@ -119,7 +122,16 @@ export function Ride2D({ world, run, input, running, onHud, onRouteEnd }: Props)
         const gx = Math.cos(gate.h);
         const gy = Math.sin(gate.h);
         ctx.fillStyle = "#FFC20E";
-        fillPoly(ctx, P, [gate.x + gx * 3.2 + gy * 0.8, gate.y + gy * 3.2 - gx * 0.8, gate.x + gx * 3.2 - gy * 0.8, gate.y + gy * 3.2 + gx * 0.8, gate.x - gx * 3.2 - gy * 0.8, gate.y - gy * 3.2 + gx * 0.8, gate.x - gx * 3.2 + gy * 0.8, gate.y - gy * 3.2 - gx * 0.8]);
+        fillPoly(ctx, P, [
+          gate.x + gx * 3.2 + gy * 0.8,
+          gate.y + gy * 3.2 - gx * 0.8,
+          gate.x + gx * 3.2 - gy * 0.8,
+          gate.y + gy * 3.2 + gx * 0.8,
+          gate.x - gx * 3.2 - gy * 0.8,
+          gate.y - gy * 3.2 + gx * 0.8,
+          gate.x - gx * 3.2 + gy * 0.8,
+          gate.y - gy * 3.2 - gx * 0.8,
+        ]);
         const [lx, ly] = P(gate.line.x, gate.line.y);
         ctx.fillStyle = "#F5F5F0";
         ctx.beginPath();
@@ -131,9 +143,9 @@ export function Ride2D({ world, run, input, running, onHud, onRouteEnd }: Props)
         ctx.textBaseline = "middle";
         ctx.lineWidth = 4;
         ctx.strokeStyle = "#FFFFFF";
-        ctx.strokeText("CỔNG TRƯỜNG", tx, ty - s * 1.8);
+        ctx.strokeText(live.current.gateText, tx, ty - s * 1.8);
         ctx.fillStyle = "#1F2A44";
-        ctx.fillText("CỔNG TRƯỜNG", tx, ty - s * 1.8);
+        ctx.fillText(live.current.gateText, tx, ty - s * 1.8);
       }
 
       // Xe cộ (xe đạp điện của bạn tô màu riêng, viền trắng)
@@ -195,5 +207,12 @@ export function Ride2D({ world, run, input, running, onHud, onRouteEnd }: Props)
     return () => cancelAnimationFrame(raf);
   }, [world, run, input, layout]);
 
-  return <canvas ref={ref} className="block h-full w-full" role="img" aria-label="Đường phố nhìn từ trên cao (bản 2D): xe đạp điện của bạn màu xanh, mũ vàng; vùng đỏ quanh xe tải là chỗ tài xế không thấy bạn" />;
+  return (
+    <canvas
+      ref={ref}
+      className="block h-full w-full"
+      role="img"
+      aria-label={t("Đường phố nhìn từ trên cao (bản 2D): xe đạp điện của bạn màu xanh, mũ vàng; vùng đỏ quanh xe tải là chỗ tài xế không thấy bạn")}
+    />
+  );
 }

@@ -116,7 +116,7 @@ export type SlotWant = "safe" | "path" | ZoneId;
  * Tình huống cho XE ĐANG CHỌN (GĐ5 vùng mù hình học – 6 loại xe). Vị trí ghi ở đây là chỗ MONG MUỐN; placeSlots dời
  * từng ô tới chỗ gần nhất thoả đúng ý định (`want`) theo phép tính vùng mù + đường xe chạy của chính xe đó.
  */
-function drafts(): Scenario[] {
+export function drafts(): Scenario[] {
   const L = TRUCK.length;
   const name = ACTIVE.name;
   const Name = name.charAt(0).toUpperCase() + name.slice(1);

@@ -6,6 +6,7 @@ import { useMemo, type KeyboardEvent } from "react";
 import { RoadBase2D, Truck2D } from "../../components/Road2D";
 import type { ViewChannel } from "../../drive/driverView";
 import { blindCells, topBox, type Phase, type PreparedRound } from "./logic";
+import { useLevelText } from "../levelText";
 
 interface Props {
   prepared: PreparedRound;
@@ -19,6 +20,8 @@ const DEG = 180 / Math.PI;
 
 export function GheTaiXeBoard({ prepared, phase, found, wrong, onToggle }: Props) {
   const round = prepared.round;
+  const lt = useLevelText();
+  const tx = lt.tx;
   const fr = useMemo(() => topBox(prepared, 4), [prepared]);
   const reveal = phase !== "look";
   const cells = useMemo(() => (reveal ? blindCells(prepared) : []), [reveal, prepared]);
@@ -38,7 +41,7 @@ export function GheTaiXeBoard({ prepared, phase, found, wrong, onToggle }: Props
       viewBox={`${fr.minX} ${-fr.maxY} ${fr.maxX - fr.minX} ${fr.maxY - fr.minY}`}
       className="h-full w-full"
       role="group"
-      aria-label={`Sơ đồ nhìn từ trên xuống: ${round.title}`}
+      aria-label={tx("Sơ đồ nhìn từ trên xuống: {ten}", { ten: lt.heavy(round.title) })}
     >
       <RoadBase2D light={light} />
 
@@ -68,7 +71,7 @@ export function GheTaiXeBoard({ prepared, phase, found, wrong, onToggle }: Props
             key={b.id}
             role="button"
             tabIndex={reveal ? -1 : 0}
-            aria-label={`Xe máy ${i + 1}`}
+            aria-label={tx("Xe máy {n}", { n: i + 1 })}
             aria-pressed={chosen}
             onClick={() => !reveal && onToggle(b.id)}
             onKeyDown={(e) => !reveal && key(e, b.id)}
@@ -80,7 +83,17 @@ export function GheTaiXeBoard({ prepared, phase, found, wrong, onToggle }: Props
               <circle cx={0} cy={0.12} r={0.3} fill={b.helmet} stroke="#1F2A44" strokeWidth={0.08} />
             </g>
             {reveal && (
-              <text x={b.x} y={-b.y - 1.75} textAnchor="middle" fontSize="1.2" fontWeight="800" fill="#1F2A44" stroke="#FFFFFF" strokeWidth={0.25} paintOrder="stroke">
+              <text
+                x={b.x}
+                y={-b.y - 1.75}
+                textAnchor="middle"
+                fontSize="1.2"
+                fontWeight="800"
+                fill="#1F2A44"
+                stroke="#FFFFFF"
+                strokeWidth={0.25}
+                paintOrder="stroke"
+              >
                 {i + 1}
               </text>
             )}

@@ -3,6 +3,7 @@
 
 import { Link } from "react-router";
 import { ArrowLeft, Bike, Eye, Lock, Play, Truck, type LucideIcon } from "lucide-react";
+import { useTx } from "@/i18n/tx";
 
 export type DriveModeId = "xe-may" | "container" | "demo";
 
@@ -53,14 +54,15 @@ export const DRIVE_MODES: DriveMode[] = [
 
 /** Hàng nút ngang (đầu trang): Về trang Chơi + các loại demo, trang hiện tại được tô đậm. */
 export function DriveModeTabs({ current }: { current?: DriveModeId | "roles" }) {
+  const tx = useTx("choi");
   return (
-    <nav aria-label="Các bản thử nghiệm lái xe" className="mt-5 flex flex-wrap items-stretch gap-2">
+    <nav aria-label={tx("Các bản thử nghiệm lái xe")} className="mt-5 flex flex-wrap items-stretch gap-2">
       <Link
         to={current === "roles" ? "/choi" : "/choi/lai-xe"}
         className="inline-flex min-h-14 items-center gap-2 rounded-2xl border-2 border-ink/15 bg-white px-4 font-bold text-ink hover:bg-cream"
       >
         <ArrowLeft className="size-5" aria-hidden />
-        {current === "roles" ? "Về trang Chơi" : "Chọn vai"}
+        {current === "roles" ? tx("Về trang Chơi") : tx("Chọn vai")}
       </Link>
       {DRIVE_MODES.map((m) => {
         const Icon = m.icon;
@@ -69,8 +71,8 @@ export function DriveModeTabs({ current }: { current?: DriveModeId | "roles" }) 
           <>
             <Icon className="size-6 shrink-0" aria-hidden />
             <span className="flex flex-col text-left leading-tight">
-              <span className="font-extrabold">{m.title}</span>
-              <span className={`text-xs font-bold ${active ? "text-white/80" : "text-muted"}`}>{m.ready ? m.kind : "Sắp có"}</span>
+              <span className="font-extrabold">{tx(m.title)}</span>
+              <span className={`text-xs font-bold ${active ? "text-white/80" : "text-muted"}`}>{m.ready ? tx(m.kind) : tx("Sắp có")}</span>
             </span>
             {!m.ready && <Lock className="size-4 shrink-0" aria-hidden />}
           </>
@@ -100,6 +102,7 @@ export function DriveModeTabs({ current }: { current?: DriveModeId | "roles" }) 
 
 /** Thẻ lớn cho từng loại demo, mỗi thẻ một nút bấm rõ ràng (khu Thử nghiệm ở trang Chơi). */
 export function DriveModeCards() {
+  const tx = useTx("choi");
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {DRIVE_MODES.map((m) => {
@@ -109,19 +112,19 @@ export function DriveModeCards() {
             <span className={`mx-auto flex size-12 items-center justify-center rounded-2xl md:mx-0 ${m.ready ? "bg-primary" : "bg-white"}`}>
               <Icon className="size-7" aria-hidden />
             </span>
-            <p className="mt-3 text-xs font-bold uppercase tracking-wide text-muted">{m.kind}</p>
-            <h3 className="text-xl">{m.title}</h3>
-            <p className="mt-1 flex-1 text-[15px] text-muted">{m.desc}</p>
+            <p className="mt-3 text-xs font-bold uppercase tracking-wide text-muted">{tx(m.kind)}</p>
+            <h3 className="text-xl">{tx(m.title)}</h3>
+            <p className="mt-1 flex-1 text-[15px] text-muted">{tx(m.desc)}</p>
             {m.ready ? (
               <Link
                 to={m.to}
                 className="mt-4 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-5 font-bold shadow-[0_3px_0_#B88A00] hover:bg-primary-dark"
               >
-                <Play className="size-5" aria-hidden /> {m.cta}
+                <Play className="size-5" aria-hidden /> {tx(m.cta)}
               </Link>
             ) : (
               <span className="mt-4 inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-dashed border-ink/30 font-bold text-muted">
-                <Lock className="size-5" aria-hidden /> Sắp có
+                <Lock className="size-5" aria-hidden /> {tx("Sắp có")}
               </span>
             )}
           </li>

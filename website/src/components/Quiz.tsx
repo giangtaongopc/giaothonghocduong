@@ -8,6 +8,7 @@ import { RoadProgress } from "./fx/RoadProgress";
 import { playSound } from "@/fx/sound";
 import { withChoices } from "@/fx/voice";
 import { ReadAloud } from "./fx/ReadAloud";
+import { useTx } from "@/i18n/tx";
 
 interface Props {
   questions: QuizQuestion[];
@@ -16,7 +17,8 @@ interface Props {
   onComplete?: (correct: number, total: number, picks: number[]) => void;
 }
 
-export function Quiz({ questions, title = "Câu hỏi nhanh", onComplete }: Props) {
+export function Quiz({ questions, title, onComplete }: Props) {
+  const tx = useTx("choi");
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [correct, setCorrect] = useState(0);
@@ -57,21 +59,19 @@ export function Quiz({ questions, title = "Câu hỏi nhanh", onComplete }: Prop
     return (
       <section className="card flex flex-col items-center gap-4 p-6 text-center" aria-live="polite">
         <Mascot mood={all ? "happy" : "think"} className="h-32 w-auto" />
-        <p className="text-2xl font-extrabold">
-          Bạn đúng {correct}/{questions.length} câu
-        </p>
-        <p className="text-muted">{all ? "Tuyệt vời! Bạn nắm bài rất chắc." : "Xem lại phần giải thích rồi thử lại nhé!"}</p>
+        <p className="text-2xl font-extrabold">{tx("Bạn đúng {n}/{tong} câu", { n: correct, tong: questions.length })}</p>
+        <p className="text-muted">{all ? tx("Tuyệt vời! Bạn nắm bài rất chắc.") : tx("Xem lại phần giải thích rồi thử lại nhé!")}</p>
         <Button variant="secondary" onClick={restart}>
-          <RotateCcw className="size-5" aria-hidden /> Làm lại
+          <RotateCcw className="size-5" aria-hidden /> {tx("Làm lại")}
         </Button>
       </section>
     );
   }
 
   return (
-    <section className="card p-5 md:p-6" aria-label={title}>
+    <section className="card p-5 md:p-6" aria-label={title ?? tx("Câu hỏi nhanh")}>
       <div className="mb-4 grid gap-3">
-        <h3 className="text-xl">{title}</h3>
+        <h3 className="text-xl">{title ?? tx("Câu hỏi nhanh")}</h3>
         <RoadProgress current={index + 1} total={questions.length} marks={picks.map((p, k) => p === questions[k].answer)} />
       </div>
       <div className="mb-4 flex items-start gap-2">
@@ -98,8 +98,8 @@ export function Quiz({ questions, title = "Câu hỏi nhanh", onComplete }: Prop
             >
               <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-cream font-bold">{String.fromCharCode(65 + i)}</span>
               <span className="flex-1">{opt}</span>
-              {picked !== null && isAnswer && <CircleCheck className="size-6 shrink-0 text-safe-ink" aria-label="Đáp án đúng" />}
-              {picked !== null && isPicked && !isAnswer && <CircleX className="size-6 shrink-0 text-danger-ink" aria-label="Chưa đúng" />}
+              {picked !== null && isAnswer && <CircleCheck className="size-6 shrink-0 text-safe-ink" aria-label={tx("Đáp án đúng")} />}
+              {picked !== null && isPicked && !isAnswer && <CircleX className="size-6 shrink-0 text-danger-ink" aria-label={tx("Chưa đúng")} />}
             </button>
           );
         })}
@@ -107,13 +107,13 @@ export function Quiz({ questions, title = "Câu hỏi nhanh", onComplete }: Prop
       {picked !== null && (
         <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-end md:justify-between" aria-live="polite">
           <p className={`rounded-2xl p-4 ${picked === q.answer ? "bg-safe-soft" : "bg-primary-soft"}`}>
-            <strong>{picked === q.answer ? "Đúng rồi! " : "Chưa đúng. "}</strong>
+            <strong>{picked === q.answer ? tx("Đúng rồi!") : tx("Chưa đúng.")} </strong>
             {q.explain}
           </p>
           <div className="flex shrink-0 flex-wrap gap-2">
-            <ReadAloud label="Đọc giải thích" text={() => (picked === q.answer ? "Đúng rồi! " : "Chưa đúng. ") + q.explain} />
+            <ReadAloud label={tx("Đọc giải thích")} text={() => (picked === q.answer ? tx("Đúng rồi!") : tx("Chưa đúng.")) + " " + q.explain} />
             <Button onClick={next} className="shrink-0">
-              {index + 1 >= questions.length ? "Xem kết quả" : "Câu tiếp"} <ArrowRight className="size-5" aria-hidden />
+              {index + 1 >= questions.length ? tx("Xem kết quả") : tx("Câu tiếp")} <ArrowRight className="size-5" aria-hidden />
             </Button>
           </div>
         </div>
