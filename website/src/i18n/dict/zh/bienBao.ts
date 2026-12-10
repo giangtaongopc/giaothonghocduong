@@ -112,6 +112,7 @@ const dict: Record<string, string> = {
   "Trên đoạn đường này, phương tiện được quyền ưu tiên đi qua nơi giao nhau không có điều khiển giao thông. Phương tiện trên đường khác nhập vào hay cắt ngang qua phải nhường đường (trừ các xe được quyền ưu tiên theo quy định).":
     "在此路段，车辆有权优先通过无交通指挥的交叉口。从其他道路汇入或横穿的车辆必须让行（按规定享有优先权的车辆除外）。",
   "Giao nhau với đường ưu tiên (đường chính)": "与优先道路（主路）交叉",
+  "Giao nhau với đường không ưu tiên (đường nhánh)": "与非优先道路（支路）交叉",
   "Các xe đi trên đường có đặt biển số W.208 phải nhường đường cho xe đi trên đường ưu tiên khi qua nơi giao nhau (trừ các loại xe được quyền ưu tiên theo quy định).":
     "在设有W.208号标志的道路上行驶的车辆，通过交叉口时必须让优先道路上的车辆先行（按规定享有优先权的车辆除外）。",
   "Cấm dừng xe và đỗ xe": "禁止停车",

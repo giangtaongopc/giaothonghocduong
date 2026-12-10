@@ -23,6 +23,7 @@ import { groundAt } from "./street";
 import { useSkin } from "@/game/skins/store";
 import { actorsFor, movingPose, type Moving } from "./sim";
 import { BODY, type Choice, type Situation } from "./types";
+import { useTx } from "@/i18n/tx";
 
 export type CamMode = "follow" | "top";
 
@@ -55,6 +56,7 @@ function ActorView({
   scene: string;
   camMode: MutableRefObject<CamMode>;
 }) {
+  const tx = useTx("tinhHuong");
   const g = useRef<THREE.Group>(null);
   const poseRef = useRef<FrontPose>({ x: 0, y: 0, theta: 0 });
   const blinkL = useRef<THREE.Mesh>(null);
@@ -270,10 +272,10 @@ function ActorView({
           <ringGeometry args={[Math.max(body.length, 2) * 0.62, Math.max(body.length, 2) * 0.62 + 0.35, 40]} />
           <meshBasicMaterial color="#E5383B" transparent opacity={0.9} />
         </mesh>
-        {m.a.label && hazard && <TagSprite text={m.a.label} tone="danger" position={[0, roof + 1.4, zMid]} px={26} />}
+        {m.a.label && hazard && <TagSprite text={tx(m.a.label)} tone="danger" position={[0, roof + 1.4, zMid]} px={26} />}
         {k === "me" && (
           <group ref={meTag}>
-            <TagSprite text="Em" tone="info" position={[0, 2.6, 0]} px={26} />
+            <TagSprite text={tx("Em")} tone="info" position={[0, 2.6, 0]} px={26} />
           </group>
         )}
       </group>

@@ -26,6 +26,10 @@ import { ReadAloud } from "@/components/fx/ReadAloud";
 import { withChoices } from "@/fx/voice";
 import { playSound } from "@/fx/sound";
 import { fxActivityStart } from "@/fx/store";
+import { lawRef, useTx } from "@/i18n/tx";
+import { Rich } from "@/i18n/Rich";
+import { QuoteLines } from "@/i18n/RefQuote";
+import { num, useLang, useT } from "@/i18n";
 
 type Phase = "intro" | "play" | "choose" | "result";
 
@@ -80,24 +84,36 @@ function shuffled<T>(list: readonly T[], seed: string): T[] {
 
 /** Dòng nhỏ báo đã lưu kết quả vào tài khoản / cần đăng nhập để lưu. */
 function SaveNote({ state }: { state: SitSaveState | null }) {
-  if (state === "saved") return <p className="text-sm font-bold text-safe-ink">✓ Đã lưu vào tài khoản của em</p>;
+  const tx = useTx("tinhHuong");
+  if (state === "saved") return <p className="text-sm font-bold text-safe-ink">✓ {tx("Đã lưu vào tài khoản của em")}</p>;
   if (state === "guest")
     return (
       <p className="text-sm text-muted">
-        <Link to="/dang-nhap" className="font-bold underline underline-offset-2">
-          Đăng nhập
-        </Link>{" "}
-        để lưu kết quả các tình huống em đã làm.
+        <Rich
+          text={tx("<l>Đăng nhập</l> để lưu kết quả các tình huống em đã làm.")}
+          tags={{
+            l: (c) => (
+              <Link to="/dang-nhap" className="font-bold underline underline-offset-2">
+                {c}
+              </Link>
+            ),
+          }}
+        />
       </p>
     );
   if (state === "not_allowed")
     return (
       <p className="text-sm text-muted">
-        Tài khoản chưa được lưu kết quả –{" "}
-        <Link to="/ho-so" className="font-bold underline underline-offset-2">
-          xem cần làm gì
-        </Link>
-        .
+        <Rich
+          text={tx("Tài khoản chưa được lưu kết quả – <l>xem cần làm gì</l>.")}
+          tags={{
+            l: (c) => (
+              <Link to="/ho-so" className="font-bold underline underline-offset-2">
+                {c}
+              </Link>
+            ),
+          }}
+        />
       </p>
     );
   return null;
@@ -163,6 +179,7 @@ function Driver({
 }
 
 export default function SituationPage() {
+  const tx = useTx("tinhHuong");
   const { id } = useParams();
   const { list, loaded } = useSituations();
   const situation = list.find((s) => s.id === id);
@@ -171,13 +188,16 @@ export default function SituationPage() {
   const bt = params.get("bt");
   const seed = bt !== null && /^[0-9]{1,10}$/.test(bt) && Number(bt) < 2 ** 32 ? Number(bt) : null;
   const variant = useMemo(() => (situation && seed !== null ? generateSituation(situation, seed) : null), [situation, seed]);
-  if (!situation) return loaded ? <Navigate to="/tinh-huong" replace /> : <Spinner label="Đang tải tình huống…" />;
+  if (!situation) return loaded ? <Navigate to="/tinh-huong" replace /> : <Spinner label={tx("Đang tải tình huống…")} />;
   if (variant?.ok)
     return <Player key={`${situation.id}:${variant.variant.seed}`} s={variant.situation} order={variant.variant.order} variantSeed={variant.variant.seed} />;
   return <Player key={situation.id} s={situation} />;
 }
 
 function Player({ s, order, variantSeed }: { s: Situation; order?: readonly number[]; variantSeed?: number }) {
+  const tx = useTx("tinhHuong");
+  const lang = useLang();
+  const { t } = useT();
   const navigate = useNavigate();
   const [phase, setPhase] = useState<Phase>("intro");
   const [choice, setChoice] = useState<Choice | null>(null);
@@ -244,41 +264,43 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
     <div className="grid gap-3">
       <div>
         <p className="text-xs font-bold uppercase tracking-wide text-muted">
-          {stage.name} · Tình huống {s.no}
+          {tx(stage.name)} · {tx("Tình huống {n}", { n: s.no })}
         </p>
-        <h1 className="text-2xl">{s.title}</h1>
+        <h1 className="text-2xl">{tx(s.title)}</h1>
       </div>
 
       {phase === "intro" && (
         <>
-          <p>{s.brief}</p>
-          <ReadAloud text={s.brief} className="justify-self-start" />
+          <p>{tx(s.brief)}</p>
+          <ReadAloud lang={lang} text={tx(s.brief)} className="justify-self-start" />
           <button
             type="button"
             onClick={start}
             className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-lg font-extrabold text-ink"
           >
-            <Play className="size-5" aria-hidden /> Xem tình huống
+            <Play className="size-5" aria-hidden /> {tx("Xem tình huống")}
           </button>
         </>
       )}
 
       {phase === "play" && (
         <p className="flex items-center gap-2 font-bold text-muted">
-          <Eye className="size-5" aria-hidden /> Quan sát kỹ…
+          <Eye className="size-5" aria-hidden /> {tx("Quan sát kỹ…")}
         </p>
       )}
 
       {phase === "choose" && (
         <>
           <div className="flex items-start gap-2">
-            <p className="flex-1 text-lg font-bold">{s.question}</p>
+            <p className="flex-1 text-lg font-bold">{tx(s.question)}</p>
             <ReadAloud
+              lang={lang}
               compact
               text={() =>
                 withChoices(
-                  s.question,
-                  choices.map((c) => c.text),
+                  tx(s.question),
+                  choices.map((c) => tx(c.text)),
+                  t("voice.option"),
                 )
               }
             />
@@ -292,7 +314,7 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
                 className="rounded-2xl border-2 border-line bg-white p-3 text-left font-bold hover:border-ink"
               >
                 <span className="mr-2 inline-grid size-7 place-items-center rounded-full bg-ink text-sm text-white">{String.fromCharCode(65 + i)}</span>
-                {c.text}
+                {tx(c.text)}
               </button>
             ))}
           </div>
@@ -302,20 +324,25 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
       {phase === "result" && choice && result && (
         <>
           <p className={`rounded-2xl p-3 text-xl font-black ${OUTCOME[result.outcome].cls}`} aria-live="polite">
-            {OUTCOME[result.outcome].text}
-            {result.outcome === "crash" ? "!" : result.outcome === "near" ? ` – thân xe chỉ cách ${result.minGap.toFixed(1).replace(".", ",")} m` : ""}
+            {tx(OUTCOME[result.outcome].text)}
+            {result.outcome === "crash" ? "!" : result.outcome === "near" ? ` – ${tx("thân xe chỉ cách {m} m", { m: num(result.minGap, 1) })}` : ""}
           </p>
-          <p className="text-sm text-muted">Em chọn: {choice.text}</p>
+          <p className="text-sm text-muted">{tx("Em chọn: {lua_chon}", { lua_chon: tx(choice.text) })}</p>
           <SaveNote state={save} />
           {ended || reduced ? (
             <>
-              <ReadAloud label="Đọc lời giải thích" text={`${choice.explain} Ghi nhớ: ${s.lesson}`} className="justify-self-start" />
-              <p>{choice.explain}</p>
-              <p className="rounded-2xl bg-primary-soft p-3 font-bold">💡 {s.lesson}</p>
+              <ReadAloud
+                lang={lang}
+                label={tx("Đọc lời giải thích")}
+                text={`${tx(choice.explain)} ${tx("Ghi nhớ: {bai_hoc}", { bai_hoc: tx(s.lesson) })}`}
+                className="justify-self-start"
+              />
+              <p>{tx(choice.explain)}</p>
+              <p className="rounded-2xl bg-primary-soft p-3 font-bold">💡 {tx(s.lesson)}</p>
               <Basis s={s} />
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={replayAgain} className="inline-flex min-h-11 items-center gap-2 rounded-2xl border-2 border-ink px-3 font-bold">
-                  <Video className="size-4" aria-hidden /> Xem lại
+                  <Video className="size-4" aria-hidden /> {tx("Xem lại")}
                 </button>
                 <button
                   type="button"
@@ -326,17 +353,17 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
                   }}
                   className="inline-flex min-h-11 items-center gap-2 rounded-2xl border-2 border-ink px-3 font-bold"
                 >
-                  <RotateCcw className="size-4" aria-hidden /> Chọn cách khác
+                  <RotateCcw className="size-4" aria-hidden /> {tx("Chọn cách khác")}
                 </button>
                 {next && (
                   <Link to={`/tinh-huong/${next.id}`} className="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-primary px-3 font-extrabold">
-                    Tình huống tiếp <ArrowRight className="size-4" aria-hidden />
+                    {tx("Tình huống tiếp")} <ArrowRight className="size-4" aria-hidden />
                   </Link>
                 )}
               </div>
             </>
           ) : (
-            <p className="font-bold text-muted">Xem chuyện gì xảy ra…</p>
+            <p className="font-bold text-muted">{tx("Xem chuyện gì xảy ra…")}</p>
           )}
         </>
       )}
@@ -350,8 +377,8 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
           className="absolute inset-0"
           fov={55}
           allowShadows={false}
-          label={`Cảnh 3D tình huống: ${s.title}`}
-          fallback={<p className="p-6 text-white">Máy không hiển thị được 3D – vẫn đọc và chọn được ở bảng bên cạnh.</p>}
+          label={tx("Cảnh 3D tình huống: {ten}", { ten: tx(s.title) })}
+          fallback={<p className="p-6 text-white">{tx("Máy không hiển thị được 3D – vẫn đọc và chọn được ở bảng bên cạnh.")}</p>}
         >
           <SituationScene situation={s} choice={phase === "result" ? choice : null} clock={clock} camMode={camRef} mark={mark} />
           <Driver
@@ -367,10 +394,7 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
               if (result?.outcome === "safe") playSound("ui.correct");
             }}
             onAlert={(level) =>
-              danger.fire(
-                level,
-                level === "near" && result ? `Thân xe chỉ cách ${result.minGap.toFixed(1).replace(".", ",")} m` : "Đọc giải thích để biết vì sao",
-              )
+              danger.fire(level, level === "near" && result ? tx("Thân xe chỉ cách {m} m", { m: num(result.minGap, 1) }) : tx("Đọc giải thích để biết vì sao"))
             }
           />
         </SafeCanvas>
@@ -380,9 +404,9 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
           <Link
             to="/tinh-huong"
             className="pointer-events-auto inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full bg-white/90 px-3 font-bold whitespace-nowrap text-ink"
-            aria-label="Về danh sách tình huống"
+            aria-label={tx("Về danh sách tình huống")}
           >
-            <ArrowLeft className="size-4" aria-hidden /> <span className="hidden sm:inline landscape-phone:hidden">Tình huống</span>
+            <ArrowLeft className="size-4" aria-hidden /> <span className="hidden sm:inline landscape-phone:hidden">{tx("Tình huống")}</span>
           </Link>
           <div className="pointer-events-auto flex gap-2">
             <SoundToggle className="bg-white/90" />
@@ -390,24 +414,24 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
               type="button"
               onClick={() => setCam(cam === "follow" ? "top" : "follow")}
               className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-white/90 px-3 font-bold whitespace-nowrap text-ink"
-              aria-label={cam === "follow" ? "Nhìn từ trên cao" : "Nhìn sau lưng xe em"}
+              aria-label={cam === "follow" ? tx("Nhìn từ trên cao") : tx("Nhìn sau lưng xe em")}
             >
               {cam === "follow" ? <MapIcon className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
-              <span className="hidden sm:inline landscape-phone:hidden">{cam === "follow" ? "Trên cao" : "Sau lưng"}</span>
+              <span className="hidden sm:inline landscape-phone:hidden">{cam === "follow" ? tx("Trên cao") : tx("Sau lưng")}</span>
             </button>
             <button
               type="button"
               onClick={() => navigate(`/tinh-huong/${s.id}?bt=${randomVariantSeed()}`)}
               className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-white/90 px-3 font-bold whitespace-nowrap text-ink"
-              title={variantSeed !== undefined ? `Biến thể số ${variantSeed}` : "Tình huống gốc"}
-              aria-label="Cảnh khác: máy dựng lại tình huống này với xe, tốc độ, vị trí khác"
+              title={variantSeed !== undefined ? tx("Biến thể số {n}", { n: variantSeed }) : tx("Tình huống gốc")}
+              aria-label={tx("Cảnh khác: máy dựng lại tình huống này với xe, tốc độ, vị trí khác")}
             >
-              <Shuffle className="size-4" aria-hidden /> <span className="hidden sm:inline landscape-phone:hidden">Cảnh khác</span>
+              <Shuffle className="size-4" aria-hidden /> <span className="hidden sm:inline landscape-phone:hidden">{tx("Cảnh khác")}</span>
             </button>
             <Link
               to={`/tinh-huong/in?id=${s.id}`}
               className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-white/90 px-3 font-bold whitespace-nowrap text-ink"
-              aria-label="In mã QR tình huống này"
+              aria-label={tx("In mã QR tình huống này")}
             >
               <QrCode className="size-4" aria-hidden /> <span className="hidden sm:inline landscape-phone:hidden">QR</span>
             </Link>
@@ -423,6 +447,7 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
 
 /** Dòng nhắc âm thanh (còi xe ưu tiên…) hiện từ lúc `from` của cảnh – đọc đồng hồ cảnh 4 lần / giây. */
 function SoundCue({ clock, sound }: { clock: MutableRefObject<SceneClock>; sound: NonNullable<Situation["sound"]> }) {
+  const tx = useTx("tinhHuong");
   const [on, setOn] = useState(false);
   useEffect(() => {
     const id = window.setInterval(() => setOn(clock.current.t >= sound.from), 250);
@@ -434,18 +459,20 @@ function SoundCue({ clock, sound }: { clock: MutableRefObject<SceneClock>; sound
       role="status"
       className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit animate-pulse rounded-full bg-danger-ink px-4 py-2 font-extrabold text-white motion-reduce:animate-none"
     >
-      🔊 {sound.text}
+      🔊 {tx(sound.text)}
     </p>
   );
 }
 
 /** Biển báo QCVN 41 có trong cảnh (theo cách bố trí của biến thể đang xem). */
 function SignsInScene({ s }: { s: Situation }) {
+  const tx = useTx("tinhHuong");
+  const bb = useTx("bienBao");
   const codes = [...new Set(signsOf(s).flatMap((p) => p.codes))];
   if (codes.length === 0) return null;
   return (
     <div className="grid gap-2">
-      <p className="font-bold">Biển báo trong cảnh</p>
+      <p className="font-bold">{tx("Biển báo trong cảnh")}</p>
       {codes.map((code) => {
         const sign = QCVN41[code];
         return (
@@ -453,14 +480,18 @@ function SignsInScene({ s }: { s: Situation }) {
             <summary className="flex cursor-pointer items-center gap-2">
               <SignIcon code={code} size={40} />
               <span>
-                <span className="font-bold">Biển số {code}</span> – {sign.name}
+                <span className="font-bold">{tx("Biển số {so}", { so: code })}</span> – {bb(sign.name)}
               </span>
             </summary>
             {"meaning" in sign && sign.meaning && (
-              <blockquote className="mt-1 border-l-4 border-primary pl-2 italic text-muted">{sign.meaning.join(" ")}</blockquote>
+              <QuoteLines area="bienBao" lines={[sign.meaning.join(" ")]} className="mt-1 border-l-4 border-primary pl-2 italic text-muted" />
             )}
             <p className="mt-1 text-xs text-muted">
-              {SIGN_SOURCE}, {APPENDIX[sign.group]} (trang {sign.page}). Hình vẽ đơn giản hoá theo quy cách Điều 11, Bảng 1.
+              {tx("{nguon}, {phu_luc} (trang {trang}). Hình vẽ đơn giản hoá theo quy cách Điều 11, Bảng 1.", {
+                nguon: SIGN_SOURCE,
+                phu_luc: tx(APPENDIX[sign.group]),
+                trang: sign.page,
+              })}
             </p>
           </details>
         );
@@ -470,9 +501,11 @@ function SignsInScene({ s }: { s: Situation }) {
 }
 
 function Basis({ s }: { s: Situation }) {
+  const tx = useTx("tinhHuong");
+  const lx = useTx("luat36");
   const laws = s.basis.laws ?? [];
   return (
-    <section className="grid gap-2 rounded-2xl border border-line bg-white p-3 text-sm" aria-label="Căn cứ">
+    <section className="grid gap-2 rounded-2xl border border-line bg-white p-3 text-sm" aria-label={tx("Căn cứ")}>
       <SignsInScene s={s} />
       {laws.map((l) => {
         const law = LAW36[l.key];
@@ -480,23 +513,23 @@ function Basis({ s }: { s: Situation }) {
           <details key={l.key}>
             <summary className="cursor-pointer font-bold">
               <Scale className="mr-1 inline size-4" aria-hidden />
-              {law.article}, {law.clause} Luật 36/2024/QH15: {l.gist}
+              {tx("{dieu}, {khoan} Luật 36/2024/QH15: {y}", { dieu: lawRef(law.article, lx), khoan: lawRef(law.clause, lx), y: tx(l.gist) })}
             </summary>
-            <blockquote className="mt-1 border-l-4 border-primary pl-2 italic text-muted">{law.lines.join(" ")}</blockquote>
+            <QuoteLines area="luat36" lines={[law.lines.join(" ")]} className="mt-1 border-l-4 border-primary pl-2 italic text-muted" />
           </details>
         );
       })}
       {s.basis.skill && (
         <p>
           <ShieldCheck className="mr-1 inline size-4" aria-hidden />
-          {s.basis.skill}
+          {tx(s.basis.skill)}
         </p>
       )}
       <p className="text-xs text-muted">
         <TriangleAlert className="mr-1 inline size-3" aria-hidden />
-        Cảnh mô phỏng minh hoạ, tốc độ / khoảng cách là thông số trò chơi.{" "}
+        {tx("Cảnh mô phỏng minh hoạ, tốc độ / khoảng cách là thông số trò chơi.")}{" "}
         <Link to="/minh-bach" className="underline">
-          Tính minh bạch
+          {tx("Tính minh bạch")}
         </Link>
       </p>
     </section>
@@ -506,15 +539,16 @@ function Basis({ s }: { s: Situation }) {
 /** Tình huống 3D GỌN nằm trong bài học (/kien-thuc/:slug): cùng cảnh, cùng chấm hậu quả + căn cứ như trang tình huống,
  *  nhưng không chiếm toàn màn hình; nhiều tình huống thì chọn bằng thẻ. Tải riêng (lazy) khi cuộn tới. */
 export function InlineSituations({ ids }: { ids: readonly string[] }) {
+  const tx = useTx("tinhHuong");
   const { list, loaded } = useSituations();
   const items = ids.map((id) => list.find((s) => s.id === id)).filter((s): s is Situation => !!s);
   const [cur, setCur] = useState(0);
-  if (items.length === 0) return loaded ? null : <Spinner label="Đang tải tình huống…" />;
+  if (items.length === 0) return loaded ? null : <Spinner label={tx("Đang tải tình huống…")} />;
   const s = items[Math.min(cur, items.length - 1)];
   return (
     <div className="grid gap-3">
       {items.length > 1 && (
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Chọn tình huống">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label={tx("Chọn tình huống")}>
           {items.map((x, i) => (
             <button
               key={x.id}
@@ -524,7 +558,7 @@ export function InlineSituations({ ids }: { ids: readonly string[] }) {
               onClick={() => setCur(i)}
               className={`min-h-11 rounded-full border-2 px-4 text-sm font-bold ${x === s ? "border-ink bg-primary" : "border-line bg-white text-muted"}`}
             >
-              {x.title}
+              {tx(x.title)}
             </button>
           ))}
         </div>
@@ -535,6 +569,9 @@ export function InlineSituations({ ids }: { ids: readonly string[] }) {
 }
 
 function InlinePlayer({ s }: { s: Situation }) {
+  const tx = useTx("tinhHuong");
+  const lang = useLang();
+  const { t } = useT();
   const [phase, setPhase] = useState<Phase>("intro");
   const [choice, setChoice] = useState<Choice | null>(null);
   const [ended, setEnded] = useState(false);
@@ -583,8 +620,8 @@ function InlinePlayer({ s }: { s: Situation }) {
           className="absolute inset-0"
           fov={55}
           allowShadows={false}
-          label={`Cảnh 3D tình huống: ${s.title}`}
-          fallback={<p className="p-6 text-white">Máy không hiển thị được 3D – vẫn đọc và chọn được ở bên cạnh.</p>}
+          label={tx("Cảnh 3D tình huống: {ten}", { ten: tx(s.title) })}
+          fallback={<p className="p-6 text-white">{tx("Máy không hiển thị được 3D – vẫn đọc và chọn được ở bên cạnh.")}</p>}
         >
           <SituationScene situation={s} choice={phase === "result" ? choice : null} clock={clock} camMode={camRef} mark={mark} />
           <Driver
@@ -600,10 +637,7 @@ function InlinePlayer({ s }: { s: Situation }) {
               if (result?.outcome === "safe") playSound("ui.correct");
             }}
             onAlert={(level) =>
-              danger.fire(
-                level,
-                level === "near" && result ? `Thân xe chỉ cách ${result.minGap.toFixed(1).replace(".", ",")} m` : "Đọc giải thích để biết vì sao",
-              )
+              danger.fire(level, level === "near" && result ? tx("Thân xe chỉ cách {m} m", { m: num(result.minGap, 1) }) : tx("Đọc giải thích để biết vì sao"))
             }
           />
         </SafeCanvas>
@@ -614,42 +648,44 @@ function InlinePlayer({ s }: { s: Situation }) {
           type="button"
           onClick={() => setCam(cam === "follow" ? "top" : "follow")}
           className="absolute right-2 top-2 inline-flex min-h-11 items-center gap-2 rounded-full bg-white/90 px-3 text-sm font-bold text-ink"
-          aria-label={cam === "follow" ? "Nhìn từ trên cao" : "Nhìn sau lưng xe em"}
+          aria-label={cam === "follow" ? tx("Nhìn từ trên cao") : tx("Nhìn sau lưng xe em")}
         >
           {cam === "follow" ? <MapIcon className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
-          <span className="hidden sm:inline">{cam === "follow" ? "Trên cao" : "Sau lưng"}</span>
+          <span className="hidden sm:inline">{cam === "follow" ? tx("Trên cao") : tx("Sau lưng")}</span>
         </button>
       </div>
       <div className="grid content-start gap-3 p-4">
-        <h3 className="text-xl">{s.title}</h3>
+        <h3 className="text-xl">{tx(s.title)}</h3>
         {phase === "intro" && (
           <>
-            <p>{s.brief}</p>
-            <ReadAloud text={s.brief} className="justify-self-start" />
+            <p>{tx(s.brief)}</p>
+            <ReadAloud lang={lang} text={tx(s.brief)} className="justify-self-start" />
             <button
               type="button"
               onClick={start}
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-lg font-extrabold text-ink"
             >
-              <Play className="size-5" aria-hidden /> Xem tình huống
+              <Play className="size-5" aria-hidden /> {tx("Xem tình huống")}
             </button>
           </>
         )}
         {phase === "play" && (
           <p className="flex items-center gap-2 font-bold text-muted">
-            <Eye className="size-5" aria-hidden /> Quan sát kỹ…
+            <Eye className="size-5" aria-hidden /> {tx("Quan sát kỹ…")}
           </p>
         )}
         {phase === "choose" && (
           <>
             <div className="flex items-start gap-2">
-              <p className="flex-1 text-lg font-bold">{s.question}</p>
+              <p className="flex-1 text-lg font-bold">{tx(s.question)}</p>
               <ReadAloud
+                lang={lang}
                 compact
                 text={() =>
                   withChoices(
-                    s.question,
-                    choices.map((c) => c.text),
+                    tx(s.question),
+                    choices.map((c) => tx(c.text)),
+                    t("voice.option"),
                   )
                 }
               />
@@ -663,7 +699,7 @@ function InlinePlayer({ s }: { s: Situation }) {
                   className="rounded-2xl border-2 border-line bg-white p-3 text-left font-bold hover:border-ink"
                 >
                   <span className="mr-2 inline-grid size-7 place-items-center rounded-full bg-ink text-sm text-white">{String.fromCharCode(65 + i)}</span>
-                  {c.text}
+                  {tx(c.text)}
                 </button>
               ))}
             </div>
@@ -672,16 +708,21 @@ function InlinePlayer({ s }: { s: Situation }) {
         {phase === "result" && choice && result && (
           <>
             <p className={`rounded-2xl p-3 text-xl font-black ${OUTCOME[result.outcome].cls}`} aria-live="polite">
-              {OUTCOME[result.outcome].text}
-              {result.outcome === "crash" ? "!" : result.outcome === "near" ? ` – thân xe chỉ cách ${result.minGap.toFixed(1).replace(".", ",")} m` : ""}
+              {tx(OUTCOME[result.outcome].text)}
+              {result.outcome === "crash" ? "!" : result.outcome === "near" ? ` – ${tx("thân xe chỉ cách {m} m", { m: num(result.minGap, 1) })}` : ""}
             </p>
-            <p className="text-sm text-muted">Em chọn: {choice.text}</p>
+            <p className="text-sm text-muted">{tx("Em chọn: {lua_chon}", { lua_chon: tx(choice.text) })}</p>
             <SaveNote state={save} />
             {ended || reduced ? (
               <>
-                <ReadAloud label="Đọc lời giải thích" text={`${choice.explain} Ghi nhớ: ${s.lesson}`} className="justify-self-start" />
-                <p>{choice.explain}</p>
-                <p className="rounded-2xl bg-primary-soft p-3 font-bold">💡 {s.lesson}</p>
+                <ReadAloud
+                  lang={lang}
+                  label={tx("Đọc lời giải thích")}
+                  text={`${tx(choice.explain)} ${tx("Ghi nhớ: {bai_hoc}", { bai_hoc: tx(s.lesson) })}`}
+                  className="justify-self-start"
+                />
+                <p>{tx(choice.explain)}</p>
+                <p className="rounded-2xl bg-primary-soft p-3 font-bold">💡 {tx(s.lesson)}</p>
                 <Basis s={s} />
                 <div className="flex flex-wrap gap-2">
                   <button
@@ -693,15 +734,15 @@ function InlinePlayer({ s }: { s: Situation }) {
                     }}
                     className="inline-flex min-h-11 items-center gap-2 rounded-2xl border-2 border-ink px-3 font-bold"
                   >
-                    <RotateCcw className="size-4" aria-hidden /> Chọn cách khác
+                    <RotateCcw className="size-4" aria-hidden /> {tx("Chọn cách khác")}
                   </button>
                   <Link to={`/tinh-huong/${s.id}`} className="inline-flex min-h-11 items-center gap-2 rounded-2xl border-2 border-line bg-white px-3 font-bold">
-                    Mở toàn màn hình <ArrowRight className="size-4" aria-hidden />
+                    {tx("Mở toàn màn hình")} <ArrowRight className="size-4" aria-hidden />
                   </Link>
                 </div>
               </>
             ) : (
-              <p className="font-bold text-muted">Xem chuyện gì xảy ra…</p>
+              <p className="font-bold text-muted">{tx("Xem chuyện gì xảy ra…")}</p>
             )}
           </>
         )}

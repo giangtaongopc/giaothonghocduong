@@ -1,15 +1,19 @@
-// Nút "🗣 Đọc to" (GĐ5): em bấm thì bạn Bảo đọc đoạn chữ bên cạnh bằng giọng tiếng Việt có sẵn trên máy; bấm lần nữa để dừng.
+// Nút "🗣 Đọc to" (GĐ5): em bấm thì bạn Bảo đọc đoạn chữ bên cạnh bằng giọng có sẵn trên máy – giọng của thứ tiếng đang
+// hiển thị (MT-015; mặc định tiếng Việt); bấm lần nữa để dừng.
 //   Không tự đọc. Quản trị tắt lời đọc / trình duyệt không hỗ trợ → nút ẩn. Đổi câu / rời trang → tự dừng.
 import { Speech, Square } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useFxSettings } from "@/fx/store";
-import { canSpeak, hasVietnameseVoice, speak, stopSpeech, useSpeaking } from "@/fx/voice";
+import { canSpeak, hasVoice, speak, stopSpeech, useSpeaking } from "@/fx/voice";
+import { useT, type Lang } from "@/i18n";
 
 interface Props {
   /** Chữ cần đọc (hàm: lấy lúc bấm). */
   text: string | (() => string);
-  /** Chữ trên nút (mặc định "Đọc to"). */
+  /** Chữ trên nút (mặc định "Đọc to" theo thứ tiếng). */
   label?: string;
+  /** Thứ tiếng của đoạn chữ cần đọc (chọn giọng). Mặc định tiếng Việt – chỉ truyền thứ tiếng khác khi chữ đã được dịch. */
+  lang?: Lang;
   /** "light": nền sáng · "dark": đè lên cảnh 3D tối. */
   tone?: "light" | "dark";
   /** Chỉ hiện biểu tượng (chỗ chật). */
@@ -17,7 +21,8 @@ interface Props {
   className?: string;
 }
 
-export function ReadAloud({ text, label = "Đọc to", tone = "light", compact = false, className = "" }: Props) {
+export function ReadAloud({ text, label, lang = "vi", tone = "light", compact = false, className = "" }: Props) {
+  const { t } = useT();
   const settings = useFxSettings();
   const key = useId();
   const speaking = useSpeaking(key);
@@ -30,8 +35,8 @@ export function ReadAloud({ text, label = "Đọc to", tone = "light", compact =
   useEffect(() => () => stopSpeech(key), [key, sig]);
   useEffect(() => {
     if (!note) return;
-    const t = window.setTimeout(() => setNote(false), 4000);
-    return () => window.clearTimeout(t);
+    const id = window.setTimeout(() => setNote(false), 4000);
+    return () => window.clearTimeout(id);
   }, [note]);
 
   if (!settings.voice || !canSpeak()) return null;
@@ -41,8 +46,8 @@ export function ReadAloud({ text, label = "Đọc to", tone = "light", compact =
       stopSpeech(key);
       return;
     }
-    const t = typeof textRef.current === "function" ? textRef.current() : textRef.current;
-    if (!hasVietnameseVoice() || !speak(t, key)) setNote(true);
+    const s = typeof textRef.current === "function" ? textRef.current() : textRef.current;
+    if (!hasVoice(lang) || !speak(s, key, lang)) setNote(true);
   };
 
   const cls =
@@ -51,7 +56,7 @@ export function ReadAloud({ text, label = "Đọc to", tone = "light", compact =
       : speaking
         ? "bg-info text-white hover:bg-info/90"
         : "bg-white text-ink ring-1 ring-ink/15 hover:bg-cream";
-  const name = speaking ? "Dừng đọc" : label;
+  const name = speaking ? t("voice.stop") : (label ?? t("voice.read"));
 
   return (
     <span className={`relative inline-flex ${className}`}>
@@ -67,11 +72,11 @@ export function ReadAloud({ text, label = "Đọc to", tone = "light", compact =
       >
         {speaking ? <Square className="size-4 fill-current" aria-hidden /> : <Speech className="size-4" aria-hidden />}
         {!compact && <span>{name}</span>}
-        {speaking && <span className="sr-only">Đang đọc</span>}
+        {speaking && <span className="sr-only">{t("voice.reading")}</span>}
       </button>
       {note && (
         <span role="status" className="absolute top-full left-0 z-20 mt-1 w-56 rounded-xl bg-ink px-3 py-2 text-xs leading-snug text-white shadow-lg">
-          Máy này chưa có giọng đọc tiếng Việt. Em có thể cài giọng tiếng Việt trong phần Cài đặt ngôn ngữ của máy.
+          {t("voice.none")}
         </span>
       )}
     </span>

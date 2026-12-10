@@ -9,16 +9,20 @@ import { playSound } from "@/fx/sound";
 import { withChoices } from "@/fx/voice";
 import { ReadAloud } from "./fx/ReadAloud";
 import { useTx } from "@/i18n/tx";
+import { useT, type Lang } from "@/i18n";
 
 interface Props {
   questions: QuizQuestion[];
   title?: string;
+  /** Ngôn ngữ giọng đọc – chỉ truyền khi nội dung câu hỏi đã được dịch; mặc định đọc giọng Việt. */
+  speakLang?: Lang;
   /** `picks`: phương án em chọn cho từng câu (theo thứ tự câu) – để máy chủ chấm lại khi lưu bài học đã xong. */
   onComplete?: (correct: number, total: number, picks: number[]) => void;
 }
 
-export function Quiz({ questions, title, onComplete }: Props) {
+export function Quiz({ questions, title, onComplete, speakLang = "vi" }: Props) {
   const tx = useTx("choi");
+  const { t } = useT();
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [correct, setCorrect] = useState(0);
@@ -76,7 +80,7 @@ export function Quiz({ questions, title, onComplete }: Props) {
       </div>
       <div className="mb-4 flex items-start gap-2">
         <p className="flex-1 text-lg font-bold leading-snug">{q.q}</p>
-        <ReadAloud compact text={() => withChoices(q.q, q.options)} />
+        <ReadAloud compact lang={speakLang} text={() => withChoices(q.q, q.options, speakLang === "vi" ? undefined : t("voice.option"))} />
       </div>
       <div className="grid gap-3">
         {q.options.map((opt, i) => {
@@ -111,7 +115,11 @@ export function Quiz({ questions, title, onComplete }: Props) {
             {q.explain}
           </p>
           <div className="flex shrink-0 flex-wrap gap-2">
-            <ReadAloud label={tx("Đọc giải thích")} text={() => (picked === q.answer ? tx("Đúng rồi!") : tx("Chưa đúng.")) + " " + q.explain} />
+            <ReadAloud
+              label={tx("Đọc giải thích")}
+              lang={speakLang}
+              text={() => (picked === q.answer ? tx("Đúng rồi!") : tx("Chưa đúng.")) + " " + q.explain}
+            />
             <Button onClick={next} className="shrink-0">
               {index + 1 >= questions.length ? tx("Xem kết quả") : tx("Câu tiếp")} <ArrowRight className="size-5" aria-hidden />
             </Button>

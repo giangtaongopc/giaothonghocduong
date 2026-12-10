@@ -7,6 +7,7 @@ import { RoadSigns } from "@/game/components/RoadSigns";
 import { makeLabelTexture } from "@/game/components/three-utils";
 import type { RoadSignSpot } from "@/game/logic/roadSigns";
 import { OVER } from "./street";
+import { useTx } from "@/i18n/tx";
 
 const S = -Math.PI / 2;
 const SIGNS: RoadSignSpot[] = [
@@ -21,6 +22,7 @@ const SIGNS: RoadSignSpot[] = [
 ];
 
 export function OverpassWorld() {
+  const tx = useTx("tinhHuong");
   const m = useMemo(() => {
     const mk = (c: string) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
     return {
@@ -46,13 +48,13 @@ export function OverpassWorld() {
   useEffect(() => () => wedge.dispose(), [wedge]);
   const board = useMemo(
     () =>
-      makeLabelTexture("XE MÁY, XE ĐẠP ĐIỆN → ĐƯỜNG GOM", {
+      makeLabelTexture(tx("XE MÁY, XE ĐẠP ĐIỆN → ĐƯỜNG GOM"), {
         bg: "#1F4E9C",
         fg: "#FFFFFF",
         width: 1024,
         height: 160,
       }),
-    [],
+    [tx],
   );
   useEffect(() => () => board.dispose(), [board]);
   const slope = Math.atan(OVER.grade);

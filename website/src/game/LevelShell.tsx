@@ -18,6 +18,7 @@ import { ACTIVE, HEAVY, LEVEL_HEAVY_IDS } from "./logic/heavy";
 import { VehicleIcon } from "./components/VehicleIcon";
 import { useLevelText } from "./levels/levelText";
 import { useTx } from "@/i18n/tx";
+import { useLang } from "@/i18n";
 import { Rich } from "@/i18n/Rich";
 
 export interface GameProps {
@@ -236,6 +237,7 @@ function ResultScreen({
 }) {
   const grouped = new Map<string, number>();
   const tx = useTx("choi");
+  const lang = useLang();
   for (const m of result.mistakes) grouped.set(m.code, (grouped.get(m.code) ?? 0) + 1);
 
   return (
@@ -309,7 +311,7 @@ function ResultScreen({
           </section>
         )}
 
-        {config.quiz.length > 0 && <Quiz questions={config.quiz} title={tx("Câu hỏi củng cố")} />}
+        {config.quiz.length > 0 && <Quiz questions={config.quiz} title={tx("Câu hỏi củng cố")} speakLang={lang} />}
 
         <nav className="grid gap-3 sm:grid-cols-3" aria-label={tx("Tiếp theo")}>
           <Button variant="secondary" onClick={onReplay}>

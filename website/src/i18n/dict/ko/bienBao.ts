@@ -115,6 +115,7 @@ const dict: Record<string, string> = {
   "Trên đoạn đường này, phương tiện được quyền ưu tiên đi qua nơi giao nhau không có điều khiển giao thông. Phương tiện trên đường khác nhập vào hay cắt ngang qua phải nhường đường (trừ các xe được quyền ưu tiên theo quy định).":
     "이 구간에서는 교통 정리가 없는 교차로를 우선해서 지나갈 수 있다. 다른 도로에서 합류하거나 가로지르는 차량은 길을 양보해야 한다(규정상 우선 차량 제외).",
   "Giao nhau với đường ưu tiên (đường chính)": "우선도로(주도로)와의 교차",
+  "Giao nhau với đường không ưu tiên (đường nhánh)": "비우선도로(지선도로)와의 교차",
   "Các xe đi trên đường có đặt biển số W.208 phải nhường đường cho xe đi trên đường ưu tiên khi qua nơi giao nhau (trừ các loại xe được quyền ưu tiên theo quy định).":
     "W.208번 표지가 있는 도로를 달리는 차량은 교차로를 지날 때 우선도로의 차량에 길을 양보해야 한다(규정상 우선 차량 제외).",
   "Cấm dừng xe và đỗ xe": "정차·주차 금지",

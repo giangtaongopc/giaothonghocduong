@@ -115,6 +115,7 @@ const dict: Record<string, string> = {
   "Trên đoạn đường này, phương tiện được quyền ưu tiên đi qua nơi giao nhau không có điều khiển giao thông. Phương tiện trên đường khác nhập vào hay cắt ngang qua phải nhường đường (trừ các xe được quyền ưu tiên theo quy định).":
     "On this stretch, vehicles have priority through junctions without traffic control. Vehicles from other roads joining or crossing must give way (except vehicles with priority under the regulations).",
   "Giao nhau với đường ưu tiên (đường chính)": "Junction with a priority (main) road",
+  "Giao nhau với đường không ưu tiên (đường nhánh)": "Junction with a non-priority (side) road",
   "Các xe đi trên đường có đặt biển số W.208 phải nhường đường cho xe đi trên đường ưu tiên khi qua nơi giao nhau (trừ các loại xe được quyền ưu tiên theo quy định).":
     "Vehicles on a road with sign W.208 must give way to vehicles on the priority road when passing through the junction (except vehicles with priority under the regulations).",
   "Cấm dừng xe và đỗ xe": "No stopping or parking",

@@ -8,6 +8,7 @@ import { makeLabelTexture } from "@/game/components/three-utils";
 import type { RoadSignSpot } from "@/game/logic/roadSigns";
 import { ST } from "./street";
 import type { StreetOpts } from "./types";
+import { useTx } from "@/i18n/tx";
 
 const N = Math.PI / 2;
 const S = -Math.PI / 2;
@@ -84,6 +85,7 @@ function Tree({ x, y, m }: { x: number; y: number; m: ReturnType<typeof useMats>
 }
 
 export function SchoolStreetWorld({ opts }: { opts: StreetOpts }) {
+  const tx = useTx("tinhHuong");
   const m = useMats();
   const L = ST.len;
   const sw = ST.sidewalk;
@@ -91,7 +93,7 @@ export function SchoolStreetWorld({ opts }: { opts: StreetOpts }) {
   const g1 = ST.gateY + ST.gateW / 2;
   // "none": đường trục không có trường – nhà phố hai bên, không vạch qua đường, không biển trẻ em
   const school = opts.school !== "none";
-  const name = opts.school === "tieu-hoc" ? "TRƯỜNG TIỂU HỌC" : "TRƯỜNG THPT";
+  const name = opts.school === "tieu-hoc" ? tx("TRƯỜNG TIỂU HỌC") : tx("TRƯỜNG THPT");
   const sign = useMemo(
     () =>
       makeLabelTexture(name, {

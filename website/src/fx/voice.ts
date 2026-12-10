@@ -1,34 +1,40 @@
-// LỜI ĐỌC TIẾNG VIỆT (GĐ5 bản sắc giao thông): nút "Đọc to" ở tình huống, câu hỏi ôn tập / chơi nhanh tự luyện, bài kiến thức.
-//   * Dùng giọng tiếng Việt CÓ SẴN trên máy (Web Speech API) – miễn phí, không tệp âm thanh, không lo giấy phép.
-//     Máy không có giọng tiếng Việt → không đọc (báo nhẹ cho em), chữ vẫn hiện như cũ.
+// LỜI ĐỌC (GĐ5 bản sắc giao thông): nút "Đọc to" ở tình huống, câu hỏi ôn tập / chơi nhanh tự luyện, bài kiến thức.
+//   * Dùng giọng CÓ SẴN trên máy (Web Speech API) – miễn phí, không tệp âm thanh, không lo giấy phép.
+//     Đọc bằng giọng của thứ tiếng đang hiển thị (MT-015: chữ đã dịch thì đọc giọng thứ tiếng đó, mặc định tiếng Việt).
+//     Máy không có giọng thứ tiếng đó → không đọc (báo nhẹ cho em), chữ vẫn hiện như cũ.
 //   * Chỉ đọc khi em BẤM nút (không tự đọc). Bật / tắt nút trên toàn web + tốc độ đọc do quản trị chỉnh (fx_settings,
 //     SQL 068: voice, voiceRate).
 //   * Câu dài được cắt theo câu (Chrome hay ngắt giữa chừng lời đọc dài quá ~15 giây).
 import { useSyncExternalStore } from "react";
 import { getFxSettings } from "./store";
 
-let voice: SpeechSynthesisVoice | null = null;
+const voices = new Map<string, SpeechSynthesisVoice | null>();
 let speakingKey: string | null = null;
 let run = 0;
 const subs = new Set<() => void>();
 
 const supported = () => typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
 
-function pick(): void {
-  if (!supported()) return;
+/** Giọng của một thứ tiếng (mã 2 chữ: vi, en, zh, ja, ko) – ưu tiên giọng chạy trên máy (đọc ngay, không cần mạng). */
+function pick(lang = "vi"): SpeechSynthesisVoice | null {
+  if (!supported()) return null;
   try {
     const all = window.speechSynthesis.getVoices();
-    const vi = all.filter((v) => v.lang?.toLowerCase().replace("_", "-").startsWith("vi"));
-    // ưu tiên giọng chạy trên máy (đọc ngay, không cần mạng)
-    voice = vi.find((v) => v.localService) ?? vi[0] ?? null;
+    const list = all.filter((v) => v.lang?.toLowerCase().replace("_", "-").startsWith(lang));
+    const v = list.find((x) => x.localService) ?? list[0] ?? null;
+    voices.set(lang, v);
+    return v;
   } catch {
-    voice = null;
+    voices.set(lang, null);
+    return null;
   }
 }
 
+const voiceFor = (lang: string) => voices.get(lang) ?? pick(lang);
+
 if (supported()) {
   pick();
-  window.speechSynthesis.addEventListener?.("voiceschanged", pick);
+  window.speechSynthesis.addEventListener?.("voiceschanged", () => voices.clear());
 }
 
 function setKey(k: string | null) {
@@ -40,24 +46,33 @@ function setKey(k: string | null) {
 /** Trình duyệt có đọc được không (chưa chắc có giọng tiếng Việt). */
 export const canSpeak = supported;
 
-/** Máy có giọng đọc tiếng Việt không. */
-export function hasVietnameseVoice(): boolean {
-  if (!voice) pick();
-  return voice !== null;
+/** Máy có giọng đọc của thứ tiếng này không (mặc định tiếng Việt). */
+export function hasVoice(lang = "vi"): boolean {
+  return voiceFor(lang) !== null;
 }
+
+/** Máy có giọng đọc tiếng Việt không. */
+export const hasVietnameseVoice = () => hasVoice("vi");
 
 /** Nút "Đọc to" có được hiện không (quản trị tắt / trình duyệt không hỗ trợ → ẩn). */
 export const voiceEnabled = () => supported() && getFxSettings().voice;
 
-/** Đổi chữ trên màn hình thành chữ dễ đọc: bỏ ký hiệu, đọc đơn vị, viết tắt văn bản luật. */
-export function speechText(s: string): string {
+/** Đổi chữ trên màn hình thành chữ dễ đọc: bỏ ký hiệu, đọc đơn vị, viết tắt văn bản luật (đơn vị, viết tắt: chỉ tiếng Việt). */
+export function speechText(s: string, lang = "vi"): string {
+  const base = s
+    // ký hiệu trang trí / biểu tượng cảm xúc
+    .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, " ")
+    .replace(/[*_#`>|~]+/g, " ")
+    .replace(/→|⇒/g, ", ")
+    .replace(/[•·–—]/g, ", ");
+  if (lang !== "vi")
+    return base
+      .replace(/\s+/g, " ")
+      .replace(/\s+([,.!?;:])/g, "$1")
+      .replace(/([,.!?;:])(?:\s*,)+/g, "$1")
+      .trim();
   return (
-    s
-      // ký hiệu trang trí / biểu tượng cảm xúc
-      .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, " ")
-      .replace(/[*_#`>|~]+/g, " ")
-      .replace(/→|⇒/g, ", ")
-      .replace(/[•·–—]/g, ", ")
+    base
       // đơn vị (chỉ khi đứng riêng – "2 mũ" không thành "2 mét ũ")
       .replace(/(\d)\s*km\/h(?![\p{L}\d])/giu, "$1 ki-lô-mét một giờ")
       .replace(/(\d)\s*m\/s(?![\p{L}\d])/giu, "$1 mét một giây")
@@ -118,12 +133,12 @@ export function splitSpeech(s: string, max = 180): string[] {
   return out;
 }
 
-/** Đọc một đoạn chữ. `key` để nút biết mình đang đọc. Trả false nếu máy không đọc được tiếng Việt. */
-export function speak(text: string, key = "voice"): boolean {
+/** Đọc một đoạn chữ bằng giọng thứ tiếng `lang`. `key` để nút biết mình đang đọc. Trả false nếu máy không có giọng đó. */
+export function speak(text: string, key = "voice", lang = "vi"): boolean {
   if (!supported()) return false;
-  if (!voice) pick();
+  const voice = voiceFor(lang);
   if (!voice) return false;
-  const parts = splitSpeech(speechText(text));
+  const parts = splitSpeech(speechText(text, lang));
   if (!parts.length) return false;
   const st = getFxSettings();
   const my = ++run;
@@ -132,7 +147,7 @@ export function speak(text: string, key = "voice"): boolean {
     parts.forEach((p, i) => {
       const u = new SpeechSynthesisUtterance(p);
       u.voice = voice;
-      u.lang = voice!.lang;
+      u.lang = voice.lang;
       u.rate = st.voiceRate;
       u.volume = Math.max(0.2, st.master);
       if (i === parts.length - 1) {
@@ -173,8 +188,8 @@ export function useSpeaking(key: string): boolean {
   );
 }
 
-/** Câu hỏi kèm các đáp án để đọc: "Câu hỏi. Đáp án A: … . Đáp án B: …". */
-export function withChoices(question: string, choices: readonly string[]): string {
-  const q = question.trim().replace(/[.?!:]*$/, (m) => m || ".");
-  return [q, ...choices.map((c, i) => `Đáp án ${String.fromCharCode(65 + i)}: ${c.trim().replace(/[.!?]*$/, "")}.`)].join(" ");
+/** Câu hỏi kèm các đáp án để đọc: "Câu hỏi. Đáp án A: … . Đáp án B: …" (`option`: mẫu "Đáp án {x}" theo thứ tiếng). */
+export function withChoices(question: string, choices: readonly string[], option = "Đáp án {x}"): string {
+  const q = question.trim().replace(/[.?!:。？！]*$/, (m) => m || ".");
+  return [q, ...choices.map((c, i) => `${option.replace("{x}", String.fromCharCode(65 + i))}: ${c.trim().replace(/[.!?。！？]*$/, "")}.`)].join(" ");
 }

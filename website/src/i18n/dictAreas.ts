@@ -13,7 +13,7 @@ import { GROUPS, ROAD_VEHICLES, SIGN_RULES } from "@/content/roadVehicles";
 import { VEHICLE_DOCS, VEHICLE_STD } from "@/content/vehicleParts";
 import { CHECK_ITEMS, CHECK_VEHICLES } from "@/checkup/checkup";
 import { CHARGING_SOURCE, HAZARDS } from "@/charging/charging";
-import { QCVN41_ARTICLES, type SignCode } from "@/signs/qcvn41";
+import { APPENDIX, QCVN41_ARTICLES, type SignCode } from "@/signs/qcvn41";
 import { signInfo, type AnySign } from "@/signs/anySign";
 import { ROUTES, STATIONS, type BasisRef } from "@/route/stations";
 import { OTHER_LAWS } from "@/content/otherLaws";
@@ -99,6 +99,12 @@ import gocNhinEn from "./dict/en/gocNhin";
 import gocNhinZh from "./dict/zh/gocNhin";
 import gocNhinJa from "./dict/ja/gocNhin";
 import gocNhinKo from "./dict/ko/gocNhin";
+import tinhHuongEn from "./dict/en/tinhHuong";
+import tinhHuongZh from "./dict/zh/tinhHuong";
+import tinhHuongJa from "./dict/ja/tinhHuong";
+import tinhHuongKo from "./dict/ko/tinhHuong";
+import { SITUATIONS } from "@/situations/catalog";
+import { STAGES as SIT_STAGES } from "@/situations/types";
 import { LEVEL as GOC_LEVEL } from "@/game/levels/goc-nhin-da-tinh-huong/config";
 import { SCENARIOS_IT_XE } from "@/game/levels/goc-nhin-da-tinh-huong/scenarios";
 import { DEFAULT_HEAVY, HEAVY, LEVEL_HEAVY_IDS, setHeavy } from "@/game/logic/heavy";
@@ -131,6 +137,15 @@ const code = (f: string) =>
 
 const GOC = "src/game/levels/goc-nhin-da-tinh-huong/";
 const GOC_FILES = ["Game", "DynGame", "SeatRig", "TopDown2D"].map((f) => `${GOC}${f}.tsx`);
+
+const SIT_FILES = [
+  "src/pages/Situations/SituationPage.tsx",
+  "src/pages/Situations/SituationsHome.tsx",
+  "src/pages/Situations/SituationsPrint.tsx",
+  "src/situations/SituationScene.tsx",
+  "src/situations/OverpassWorld.tsx",
+  "src/situations/SchoolStreetWorld.tsx",
+];
 
 const CHOI_FILES = [
   "src/game/LevelShell.tsx",
@@ -243,6 +258,8 @@ const SIGNS_ON_PAGES: readonly AnySign[] = [
     ...ROUTE_BASIS.flatMap((b) => ("sign" in b ? [b.sign] : [])),
     // Xe nào đi trước?: biển làm căn cứ
     ...YIELD_SIGNS,
+    // Tình huống trên đường: biển dựng trong cảnh (kể cả các cách đặt biển khác)
+    ...SITUATIONS.flatMap((x) => [...(x.signs ?? []), ...(x.signAlts ?? []).flat()].flatMap((p) => p.codes)),
   ]),
 ];
 
@@ -562,6 +579,19 @@ export const AREAS: Record<Area, AreaSpec> = {
       // kênh nhìn CHANNEL_TEXT của màn Ngồi ghế tài xế (đọc từ mã – không nhập tệp React/Three vào test)
       ...quoted(readFileSync("src/game/levels/ghe-tai-xe/Game.tsx", "utf8").match(/CHANNEL_TEXT[^{]*\{([^}]+)\}/)![1]),
       ...LEVEL_HEAVY_IDS.map((id) => HEAVY[id].name),
+    ],
+  },
+  tinhHuong: {
+    dicts: { en: tinhHuongEn, zh: tinhHuongZh, ja: tinhHuongJa, ko: tinhHuongKo },
+    files: SIT_FILES,
+    content: () => [
+      // 34 tình huống trong code (database sit_catalog trùng khớp – kiểm 10/12/2026): tên, lời dẫn, câu hỏi, lựa chọn,
+      // giải thích, bài học, ý chính đoạn luật, kỹ năng, nhãn xe trên cảnh, dòng nhắc âm thanh; tên chặng; phụ lục QCVN 41
+      ...strings(SITUATIONS).filter((s) => VI.test(s)),
+      ...strings(SIT_STAGES),
+      ...Object.values(APPENDIX),
+      "Em",
+      ...SIT_FILES.flatMap((f) => quoted(code(f))),
     ],
   },
 };
