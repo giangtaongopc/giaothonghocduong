@@ -24,8 +24,13 @@ import { RULES } from "../../supabase/functions/_shared/algo/yield/rules.ts";
 import { CYCLE_KEY, splitNames, templateKey } from "@/yield/yieldText";
 import { QUICK_SQL_TEXTS } from "@/contest/ui/quickText";
 import { FAQ } from "@/content/faq";
+import { SITE } from "@/lib/site";
 import { SAMPLE_IMAGES } from "@/activity/admin/samples";
 import { BUILTIN_SOUNDS } from "@/fx/catalog";
+import hoatDongEn from "./dict/en/hoatDong";
+import hoatDongZh from "./dict/zh/hoatDong";
+import hoatDongJa from "./dict/ja/hoatDong";
+import hoatDongKo from "./dict/ko/hoatDong";
 import trangPhuEn from "./dict/en/trangPhu";
 import trangPhuZh from "./dict/zh/trangPhu";
 import trangPhuJa from "./dict/ja/trangPhu";
@@ -355,6 +360,17 @@ export interface AreaSpec {
   content: () => string[];
 }
 
+/** Hoạt động, Điểm nguy hiểm, Yêu cầu gỡ ảnh: trang + thành phần dùng chung. */
+const HOAT_FILES = [
+  ...readdirSync("src/pages/Activity").map((f) => `src/pages/Activity/${f}`),
+  ...readdirSync("src/activity/ui")
+    .filter((f) => f.endsWith(".tsx"))
+    .map((f) => `src/activity/ui/${f}`),
+  "src/activity/DocView.tsx",
+  "src/activity/faces/BlurEditor.tsx",
+];
+/** Câu báo lỗi của các tệp gọi máy chủ / xử lý ảnh – dịch lúc hiển thị bằng tx(lỗi). */
+const HOAT_MESSAGES = ["src/activity/publicApi.ts", "src/activity/submitApi.ts", "src/activity/mediaApi.ts", "src/activity/imagePipeline.ts"];
 const PHU_FILES = [
   "src/pages/NotFound.tsx",
   "src/pages/Faq.tsx",
@@ -740,6 +756,18 @@ export const AREAS: Record<Area, AreaSpec> = {
       // câu trong ngoặc kép ở các tệp (nhóm biển, các bước đội mũ, màu đèn, bài tập chọn làn, khối mô phỏng)
       ...strings(LESSONS).filter((s) => VI.test(s)),
       ...KIEN_FILES.flatMap((f) => quoted(code(f))),
+    ],
+  },
+  hoatDong: {
+    dicts: { en: hoatDongEn, zh: hoatDongZh, ja: hoatDongJa, ko: hoatDongKo },
+    files: HOAT_FILES,
+    content: () => [
+      // nhãn trong bảng (loại nội dung, biểu cảm, lý do báo cáo, trạng thái bài), câu báo lỗi lưu trong biến; chủ dự án (chân trang)
+      ...HOAT_FILES.flatMap((f) => quoted(code(f))),
+      ...HOAT_MESSAGES.flatMap((f) => quoted(code(f))),
+      SITE.owner,
+      // danh mục và nhãn tạo sẵn ở SQL 055/056 (tên quản trị viên thêm sau giữ tiếng Việt)
+      ...["Tin hoạt động", "Câu chuyện học sinh", "Góc thầy cô", "Điểm mù xe lớn", "Cổng trường", "Thi đấu", "Mũ bảo hiểm", "Biển báo", "Buổi trải nghiệm"],
     ],
   },
   trangPhu: {

@@ -8,6 +8,7 @@ import { publicUrl, srcSet } from "./mediaUrl";
 import type { Keys } from "./adminApi";
 import type { PubAlbumRef, PubQuiz } from "./publicApi";
 import { QuizBlock } from "./ui/QuizBlock";
+import { useTx } from "@/i18n/tx";
 
 export interface DocMedia {
   keys: Keys;
@@ -86,16 +87,17 @@ export function MediaImg({
 }
 
 export function Credit({ m }: { m: DocMedia }) {
+  const tx = useTx("hoatDong");
   if (m.source !== "sample" || !m.credit_author) return null;
   return (
     <span className="block text-xs text-muted">
-      Ảnh minh hoạ: {m.credit_author}
+      {tx("Ảnh minh hoạ: {x}", { x: m.credit_author })}
       {m.credit_license ? ` · ${m.credit_license}` : ""}
       {m.credit_source && (
         <>
           {" · "}
           <a href={m.credit_source} target="_blank" rel="noopener noreferrer" className="underline">
-            nguồn
+            {tx("nguồn")}
           </a>
         </>
       )}
@@ -111,6 +113,7 @@ export interface DocExtra {
 }
 
 function AlbumStrip({ a }: { a: PubAlbumRef }) {
+  const tx = useTx("hoatDong");
   const items = a.items.slice(0, 6);
   return (
     <figure className="not-prose my-8">
@@ -124,7 +127,7 @@ function AlbumStrip({ a }: { a: PubAlbumRef }) {
       <figcaption className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="font-bold">{a.title}</span>
         <Link to={`/hoat-dong/album/${a.slug}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-info-soft px-4 font-bold text-info">
-          <Images className="size-4" aria-hidden /> Xem cả album ({a.count} ảnh)
+          <Images className="size-4" aria-hidden /> {tx("Xem cả album ({n} ảnh)", { n: a.count })}
         </Link>
       </figcaption>
     </figure>
@@ -132,6 +135,7 @@ function AlbumStrip({ a }: { a: PubAlbumRef }) {
 }
 
 function Node({ n, media, k, extra }: { n: DocNode; media: Record<string, DocMedia>; k: number; extra?: DocExtra }): ReactNode {
+  const tx = useTx("hoatDong");
   const kids = () => n.content?.map((c, i) => <Node key={i} n={c} media={media} k={i} extra={extra} />);
   switch (n.type) {
     case "text":
@@ -198,7 +202,7 @@ function Node({ n, media, k, extra }: { n: DocNode; media: Record<string, DocMed
       return (
         <p className="not-prose my-6">
           <Link to={href} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 font-extrabold no-underline">
-            {String(n.attrs?.label ?? "Xem thêm")} <ArrowRight className="size-5" aria-hidden />
+            {String(n.attrs?.label ?? tx("Xem thêm"))} <ArrowRight className="size-5" aria-hidden />
           </Link>
         </p>
       );

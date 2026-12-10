@@ -6,6 +6,7 @@ import { Clock, Images, MapPin, Play, School } from "lucide-react";
 import { BlurImg } from "./BlurImg";
 import { KIND, KindChip } from "./kinds";
 import { cardHref, duration, viDate, type FeedCard as Card } from "../publicApi";
+import { useTx } from "@/i18n/tx";
 
 const SIZES = "(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw";
 
@@ -23,6 +24,7 @@ function AlbumMosaic({ c }: { c: Card }) {
 }
 
 export function FeedCard({ c }: { c: Card }) {
+  const tx = useTx("hoatDong");
   const k = KIND[c.kind];
   const body = (
     <>
@@ -39,7 +41,7 @@ export function FeedCard({ c }: { c: Card }) {
         <KindChip kind={c.kind} className="absolute left-3 top-3 shadow" />
         {c.kind === "album" && c.count != null && (
           <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-ink/80 px-2.5 py-0.5 text-sm font-bold text-white">
-            <Images className="size-4" aria-hidden /> {c.count} ảnh
+            <Images className="size-4" aria-hidden /> {tx("{n} ảnh", { n: c.count })}
           </span>
         )}
         {c.kind === "video" && (
@@ -64,10 +66,10 @@ export function FeedCard({ c }: { c: Card }) {
           <time dateTime={c.published_at}>{viDate(c.published_at)}</time>
           {c.kind === "post" && c.reading_min ? (
             <span className="inline-flex items-center gap-1">
-              <Clock className="size-4" aria-hidden /> {c.reading_min} phút đọc
+              <Clock className="size-4" aria-hidden /> {tx("{n} phút đọc", { n: c.reading_min })}
             </span>
           ) : null}
-          {c.category && <span>{c.category}</span>}
+          {c.category && <span>{tx(c.category)}</span>}
           {c.kind === "submission" && c.nickname && <span className="font-bold text-safe-ink">{c.nickname}</span>}
           {c.province && (
             <span className="inline-flex items-center gap-1">

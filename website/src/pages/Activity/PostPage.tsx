@@ -15,8 +15,12 @@ import { Comments, ReactionBar, VoteBox } from "@/activity/ui/Interact";
 import { ActivityFooter } from "@/activity/ui/ActivityFooter";
 import { duration, fetchPost, takeSsrData, viDate, type PubPost } from "@/activity/publicApi";
 import { postMeta, postPath } from "@/activity/meta";
+import { useLang } from "@/i18n";
+import { useTx } from "@/i18n/tx";
 
 export default function PostPage({ video }: { video?: boolean }) {
+  const tx = useTx("hoatDong");
+  const lang = useLang();
   const { slug = "" } = useParams();
   const [p, setP] = useState<PubPost | null | undefined>(() => takeSsrData<PubPost>("post", slug));
   const [err, setErr] = useState<string | null>(null);
@@ -40,10 +44,10 @@ export default function PostPage({ video }: { video?: boolean }) {
   if (!p)
     return (
       <Container className="py-12">
-        <Notice tone="warn" title={err ? "Chưa tải được bài" : "Không tìm thấy bài"}>
-          {err ?? "Bài có thể đã được gỡ hoặc đường dẫn chưa đúng."}{" "}
+        <Notice tone="warn" title={err ? tx("Chưa tải được bài") : tx("Không tìm thấy bài")}>
+          {err ? tx(err) : tx("Bài có thể đã được gỡ hoặc đường dẫn chưa đúng.")}{" "}
           <Link to="/hoat-dong" className="font-bold underline">
-            Về trang Hoạt động
+            {tx("Về trang Hoạt động")}
           </Link>
         </Notice>
       </Container>
@@ -65,11 +69,11 @@ export default function PostPage({ video }: { video?: boolean }) {
               to={`/hoat-dong?loai=${isVideo ? "video" : "post"}`}
               className="inline-flex min-h-11 w-fit items-center gap-1 font-bold text-muted hover:text-ink"
             >
-              <ArrowLeft className="size-5" aria-hidden /> Hoạt động
+              <ArrowLeft className="size-5" aria-hidden /> {tx("Hoạt động")}
             </Link>
             <p className="flex flex-wrap items-center gap-2">
               <KindChip kind={isVideo ? "video" : "post"} />
-              {p.category && <span className="rounded-full bg-white px-3 py-0.5 text-sm font-bold">{p.category.name}</span>}
+              {p.category && <span className="rounded-full bg-white px-3 py-0.5 text-sm font-bold">{tx(p.category.name)}</span>}
             </p>
             <h1 className="max-w-4xl text-3xl leading-tight md:text-5xl">{p.title}</h1>
             {p.summary && <p className="max-w-3xl text-lg text-muted">{p.summary}</p>}
@@ -88,7 +92,7 @@ export default function PostPage({ video }: { video?: boolean }) {
                 </span>
               ) : p.reading_min ? (
                 <span className="inline-flex items-center gap-1">
-                  <Clock className="size-4" aria-hidden /> {p.reading_min} phút đọc
+                  <Clock className="size-4" aria-hidden /> {tx("{n} phút đọc", { n: p.reading_min })}
                 </span>
               ) : null}
               {p.school && (
@@ -97,6 +101,11 @@ export default function PostPage({ video }: { video?: boolean }) {
                 </span>
               )}
             </p>
+            {lang !== "vi" && (
+              <p lang={lang} className="mt-2 text-sm text-muted">
+                {tx("Nội dung bài do thầy cô, học sinh viết và hiển thị nguyên văn tiếng Việt.")}
+              </p>
+            )}
           </Container>
         </header>
         <Container className="mt-6">
@@ -116,7 +125,7 @@ export default function PostPage({ video }: { video?: boolean }) {
               <p className="mt-8 flex flex-wrap gap-2">
                 {p.tags.map((t) => (
                   <span key={t.slug} className="rounded-full bg-cream px-3 py-1 text-sm font-bold">
-                    #{t.label}
+                    #{tx(t.label)}
                   </span>
                 ))}
               </p>
@@ -135,7 +144,7 @@ export default function PostPage({ video }: { video?: boolean }) {
       </article>
       {p.related.length > 0 && (
         <Container className="mt-10">
-          <h2 className="mb-4 text-2xl">Bài liên quan</h2>
+          <h2 className="mb-4 text-2xl">{tx("Bài liên quan")}</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {p.related.map((c) => (
               <FeedCard key={c.id} c={c} />

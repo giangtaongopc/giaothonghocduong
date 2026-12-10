@@ -6,6 +6,7 @@ import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react
 import { publicUrl, srcSet } from "../mediaUrl";
 import { fetchBanners, type PubBanner } from "../publicApi";
 import { KindChip } from "./kinds";
+import { useTx } from "@/i18n/tx";
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -55,6 +56,7 @@ function Slide({ b, first }: { b: PubBanner; first: boolean }) {
 }
 
 export function BannerCarousel({ banners, className = "" }: { banners: PubBanner[]; className?: string }) {
+  const tx = useTx("hoatDong");
   const list = banners.filter((b) => b.desktop);
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -82,7 +84,7 @@ export function BannerCarousel({ banners, className = "" }: { banners: PubBanner
   return (
     <section
       aria-roledescription="carousel"
-      aria-label="Thông báo nổi bật"
+      aria-label={tx("Thông báo nổi bật")}
       className={`relative overflow-hidden rounded-3xl ${className}`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -117,7 +119,7 @@ export function BannerCarousel({ banners, className = "" }: { banners: PubBanner
         <>
           <button
             type="button"
-            aria-label="Thông báo trước"
+            aria-label={tx("Thông báo trước")}
             onClick={() => go(i - 1)}
             className="absolute left-2 top-1/2 hidden size-11 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-ink shadow hover:bg-white sm:grid"
           >
@@ -125,7 +127,7 @@ export function BannerCarousel({ banners, className = "" }: { banners: PubBanner
           </button>
           <button
             type="button"
-            aria-label="Thông báo sau"
+            aria-label={tx("Thông báo sau")}
             onClick={() => go(i + 1)}
             className="absolute right-2 top-1/2 hidden size-11 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-ink shadow hover:bg-white sm:grid"
           >
@@ -136,7 +138,7 @@ export function BannerCarousel({ banners, className = "" }: { banners: PubBanner
               <button
                 key={b.id}
                 type="button"
-                aria-label={`Xem thông báo ${k + 1}`}
+                aria-label={tx("Xem thông báo {n}", { n: k + 1 })}
                 aria-current={k === i}
                 onClick={() => go(k)}
                 className="grid size-8 place-items-center"
@@ -147,7 +149,7 @@ export function BannerCarousel({ banners, className = "" }: { banners: PubBanner
             {!reduced() && (
               <button
                 type="button"
-                aria-label={userPaused ? "Tiếp tục tự chuyển" : "Dừng tự chuyển"}
+                aria-label={userPaused ? tx("Tiếp tục tự chuyển") : tx("Dừng tự chuyển")}
                 onClick={() => setUserPaused(!userPaused)}
                 className="grid size-8 place-items-center text-white"
               >

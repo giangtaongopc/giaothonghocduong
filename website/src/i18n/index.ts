@@ -49,6 +49,9 @@ export async function setLang(next: Lang): Promise<void> {
   emit();
 }
 
+/** Thứ tiếng đang chọn (ngoài React – định dạng ngày trong hàm tiện ích; component vẫn dùng useLang để vẽ lại). */
+export const currentLang = (): Lang => lang;
+
 /** Gọi một lần lúc khởi động (main.tsx): lấy lại thứ tiếng đã chọn lần trước. */
 export function initLang(): void {
   let saved: string | null = null;

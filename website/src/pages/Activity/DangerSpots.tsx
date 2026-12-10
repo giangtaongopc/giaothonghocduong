@@ -10,8 +10,10 @@ import { Lightbox } from "@/activity/ui/Lightbox";
 import { ActivityFooter } from "@/activity/ui/ActivityFooter";
 import { viDate } from "@/activity/publicApi";
 import { fetchSubmissions, type PubSubmission, type SubmissionPage } from "@/activity/submitApi";
+import { useTx } from "@/i18n/tx";
 
 function SpotCard({ s, focus }: { s: PubSubmission; focus: boolean }) {
+  const tx = useTx("hoatDong");
   const [open, setOpen] = useState<number | null>(null);
   const url = `https://giaothonghocduong.com/diem-nguy-hiem?bai=${s.id}`;
   return (
@@ -26,7 +28,7 @@ function SpotCard({ s, focus }: { s: PubSubmission; focus: boolean }) {
             type="button"
             onClick={() => setOpen(i)}
             className={s.media.length === 3 && i === 0 ? "row-span-2" : ""}
-            aria-label={`Xem lớn ảnh ${i + 1}`}
+            aria-label={tx("Xem lớn ảnh {n}", { n: i + 1 })}
           >
             <BlurImg m={m} sizes="(min-width: 768px) 400px, 100vw" className={`w-full ${s.media.length === 1 ? "aspect-[4/3]" : "aspect-square h-full"}`} />
           </button>
@@ -49,7 +51,7 @@ function SpotCard({ s, focus }: { s: PubSubmission; focus: boolean }) {
         <time dateTime={s.published_at}>{viDate(s.published_at)}</time>
       </p>
       <Link to={`/hoat-dong/yeu-cau-go?url=${encodeURIComponent(url)}`} className="inline-flex w-fit items-center gap-1 text-sm font-bold text-muted underline">
-        <ShieldAlert className="size-4" aria-hidden /> Yêu cầu gỡ ảnh này
+        <ShieldAlert className="size-4" aria-hidden /> {tx("Yêu cầu gỡ ảnh này")}
       </Link>
       {open !== null && <Lightbox items={s.media} index={open} onClose={() => setOpen(null)} onIndex={setOpen} />}
     </article>
@@ -57,6 +59,7 @@ function SpotCard({ s, focus }: { s: PubSubmission; focus: boolean }) {
 }
 
 export default function DangerSpots() {
+  const tx = useTx("hoatDong");
   const [sp, setSp] = useSearchParams();
   const focus = sp.get("bai");
   const province = Number(sp.get("tinh")) || undefined;
@@ -84,17 +87,19 @@ export default function DangerSpots() {
   return (
     <>
       <PageHeader
-        eyebrow="Học sinh gửi"
-        title="Điểm nguy hiểm quanh trường"
-        intro="Các bạn học sinh chụp và kể lại những chỗ nguy hiểm trên đường đến trường. Thầy cô duyệt trước khi đăng; khuôn mặt, biển số đã được làm mờ."
+        eyebrow={tx("Học sinh gửi")}
+        title={tx("Điểm nguy hiểm quanh trường")}
+        intro={tx(
+          "Các bạn học sinh chụp và kể lại những chỗ nguy hiểm trên đường đến trường. Thầy cô duyệt trước khi đăng; khuôn mặt, biển số đã được làm mờ.",
+        )}
       >
         <div className="mt-5 flex flex-wrap gap-2">
           <LinkButton to="/diem-nguy-hiem/gui-bai">
-            <PencilLine className="size-5" aria-hidden /> Gửi bài của em
+            <PencilLine className="size-5" aria-hidden /> {tx("Gửi bài của em")}
           </LinkButton>
           {!!page?.provinces.length && (
             <label>
-              <span className="sr-only">Lọc theo tỉnh</span>
+              <span className="sr-only">{tx("Lọc theo tỉnh")}</span>
               <select
                 className="min-h-12 rounded-full border-2 border-ink bg-white px-4 font-bold"
                 value={province ?? ""}
@@ -106,7 +111,7 @@ export default function DangerSpots() {
                   setSp(n, { replace: true });
                 }}
               >
-                <option value="">Mọi tỉnh / thành</option>
+                <option value="">{tx("Mọi tỉnh / thành")}</option>
                 {page.provinces.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name} ({p.count})
@@ -118,9 +123,9 @@ export default function DangerSpots() {
         </div>
       </PageHeader>
       <Container className="mt-8 grid gap-4">
-        {err && <Notice tone="warn">{err}</Notice>}
+        {err && <Notice tone="warn">{tx(err)}</Notice>}
         {page && !page.items.length && !loading && (
-          <p className="rounded-3xl bg-cream p-8 text-center text-lg text-muted">Chưa có bài nào được đăng – bạn hãy là người gửi đầu tiên!</p>
+          <p className="rounded-3xl bg-cream p-8 text-center text-lg text-muted">{tx("Chưa có bài nào được đăng – bạn hãy là người gửi đầu tiên!")}</p>
         )}
         <div className="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
           {page?.items.map((s) => (
@@ -129,7 +134,7 @@ export default function DangerSpots() {
         </div>
         {page?.next && (
           <Button type="button" variant="secondary" loading={loading} className="justify-self-center" onClick={() => load(page.next)}>
-            Xem thêm
+            {tx("Xem thêm")}
           </Button>
         )}
       </Container>

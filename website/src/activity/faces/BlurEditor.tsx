@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { LoaderCircle, ScanFace, X } from "lucide-react";
 import { pixelate, type BlurRect } from "../imagePipeline";
 import { detectFaces } from "./detect";
+import { useTx } from "@/i18n/tx";
 
 const MAX = 1100;
 
@@ -20,6 +21,7 @@ export function BlurEditor({
   onDone: (rects: BlurRect[]) => void;
   onCancel: () => void;
 }) {
+  const tx = useTx("hoatDong");
   const view = useRef<HTMLCanvasElement>(null);
   const [src, setSrc] = useState<HTMLCanvasElement | null>(null);
   const [rects, setRects] = useState<BlurRect[]>([]);
@@ -73,25 +75,25 @@ export function BlurEditor({
   const box = drag && { x: Math.min(drag.x, drag.cx), y: Math.min(drag.y, drag.cy), w: Math.abs(drag.cx - drag.x), h: Math.abs(drag.cy - drag.y) };
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Làm mờ khuôn mặt" className="fixed inset-0 z-100 grid place-items-center bg-ink/70 p-3">
+    <div role="dialog" aria-modal="true" aria-label={tx("Làm mờ khuôn mặt")} className="fixed inset-0 z-100 grid place-items-center bg-ink/70 p-3">
       <div className="grid max-h-full w-full max-w-4xl grid-rows-[auto_minmax(0,1fr)_auto] gap-3 overflow-hidden rounded-3xl bg-white p-4">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="flex items-center gap-2 text-lg font-extrabold">
-              <ScanFace className="size-6" aria-hidden /> Làm mờ khuôn mặt, biển số
+              <ScanFace className="size-6" aria-hidden /> {tx("Làm mờ khuôn mặt, biển số")}
             </p>
             <p className="text-sm text-muted">
-              {state === "loading" && "Đang mở ảnh…"}
-              {state === "detecting" && "Đang tự dò khuôn mặt ngay trên máy (lần đầu tải bộ nhận diện khoảng 4 MB)…"}
+              {state === "loading" && tx("Đang mở ảnh…")}
+              {state === "detecting" && tx("Đang tự dò khuôn mặt ngay trên máy (lần đầu tải bộ nhận diện khoảng 4 MB)…")}
               {state === "ready" &&
                 (rects.length
-                  ? `Đã làm mờ ${rects.length} vùng. Kéo trên ảnh để thêm vùng mờ (mặt sót, biển số), bấm ✕ để bỏ vùng.`
-                  : "Không thấy khuôn mặt. Nếu còn mặt người hay biển số, kéo trên ảnh để làm mờ.")}
-              {state === "failed" && "Chưa dò tự động được – kéo trên ảnh để tự làm mờ từng khuôn mặt, biển số."}
+                  ? tx("Đã làm mờ {n} vùng. Kéo trên ảnh để thêm vùng mờ (mặt sót, biển số), bấm ✕ để bỏ vùng.", { n: rects.length })
+                  : tx("Không thấy khuôn mặt. Nếu còn mặt người hay biển số, kéo trên ảnh để làm mờ."))}
+              {state === "failed" && tx("Chưa dò tự động được – kéo trên ảnh để tự làm mờ từng khuôn mặt, biển số.")}
             </p>
-            {note && <p className="mt-1 text-sm font-bold text-danger-ink">{note}</p>}
+            {note && <p className="mt-1 text-sm font-bold text-danger-ink">{tx(note)}</p>}
           </div>
-          <button type="button" onClick={onCancel} aria-label="Huỷ" className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-cream">
+          <button type="button" onClick={onCancel} aria-label={tx("Huỷ")} className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-cream">
             <X className="size-6" aria-hidden />
           </button>
         </div>
@@ -124,7 +126,7 @@ export function BlurEditor({
                 >
                   <button
                     type="button"
-                    aria-label={`Bỏ vùng mờ ${i + 1}`}
+                    aria-label={tx("Bỏ vùng mờ {n}", { n: i + 1 })}
                     onClick={() => setRects((all) => all.filter((_, k) => k !== i))}
                     className="absolute -right-3 -top-3 grid size-7 place-items-center rounded-full bg-ink text-white"
                   >
@@ -140,7 +142,7 @@ export function BlurEditor({
               )}
               {state === "detecting" && (
                 <span className="absolute inset-x-0 bottom-2 mx-auto flex w-fit items-center gap-2 rounded-full bg-ink/80 px-3 py-1 text-sm font-bold text-white">
-                  <LoaderCircle className="size-4 animate-spin" aria-hidden /> Đang dò khuôn mặt…
+                  <LoaderCircle className="size-4 animate-spin" aria-hidden /> {tx("Đang dò khuôn mặt…")}
                 </span>
               )}
             </div>
@@ -150,11 +152,11 @@ export function BlurEditor({
         <div className="flex flex-wrap items-center justify-end gap-2">
           {rects.length > 0 && (
             <button type="button" onClick={() => setRects([])} className="min-h-11 rounded-full px-4 font-bold text-muted underline">
-              Bỏ hết vùng mờ
+              {tx("Bỏ hết vùng mờ")}
             </button>
           )}
           <button type="button" onClick={onCancel} className="min-h-11 rounded-full border-2 border-ink px-5 font-bold">
-            Huỷ
+            {tx("Huỷ")}
           </button>
           <button
             type="button"
@@ -162,7 +164,7 @@ export function BlurEditor({
             onClick={() => onDone(rects)}
             className="min-h-11 rounded-full bg-primary px-5 font-extrabold text-ink shadow-[0_3px_0_#B88A00] disabled:opacity-50"
           >
-            {rects.length ? "Làm mờ và tải lên" : "Tải lên"}
+            {rects.length ? tx("Làm mờ và tải lên") : tx("Tải lên")}
           </button>
         </div>
       </div>

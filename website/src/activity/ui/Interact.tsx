@@ -22,6 +22,9 @@ import {
   type Reactions,
   type VoteState,
 } from "../interactApi";
+import { useTx } from "@/i18n/tx";
+import { Rich } from "@/i18n/Rich";
+import { currentLang, DATE_LOCALE } from "@/i18n";
 
 const KINDS: { id: ReactionKind; emoji: string; label: string }[] = [
   { id: "like", emoji: "👍", label: "Thích" },
@@ -37,22 +40,28 @@ function useCanInteract() {
 }
 
 function JoinHint({ signedIn }: { signedIn: boolean }) {
+  const tx = useTx("hoatDong");
   return (
     <p className="text-sm text-muted">
       {signedIn ? (
         <>
-          Hoàn tất{" "}
-          <Link to="/ho-so" className="font-bold underline">
-            hồ sơ
-          </Link>{" "}
-          (học sinh từ 16 tuổi trở xuống cần phụ huynh đồng ý) để bình luận, thả biểu cảm.
+          <Rich
+            text={tx("Hoàn tất <l>hồ sơ</l> (học sinh từ 16 tuổi trở xuống cần phụ huynh đồng ý) để bình luận, thả biểu cảm.")}
+            tags={{
+              l: (c) => (
+                <Link to="/ho-so" className="font-bold underline">
+                  {c}
+                </Link>
+              ),
+            }}
+          />
         </>
       ) : (
         <>
           <Link to="/dang-nhap" className="font-bold underline">
-            Đăng nhập
+            {tx("Đăng nhập")}
           </Link>{" "}
-          để thả biểu cảm, bình luận và bình chọn.
+          {tx("để thả biểu cảm, bình luận và bình chọn.")}
         </>
       )}
     </p>
@@ -60,6 +69,7 @@ function JoinHint({ signedIn }: { signedIn: boolean }) {
 }
 
 export function ReactionBar({ postId }: { postId: string }) {
+  const tx = useTx("hoatDong");
   const { can } = useCanInteract();
   const [r, setR] = useState<Reactions | null>(null);
   const [busy, setBusy] = useState(false);
@@ -83,7 +93,7 @@ export function ReactionBar({ postId }: { postId: string }) {
   };
   return (
     <div className="grid gap-2">
-      <p className="font-bold">Bạn thấy bài này thế nào?</p>
+      <p className="font-bold">{tx("Bạn thấy bài này thế nào?")}</p>
       <div className="flex flex-wrap gap-2">
         {KINDS.map((k) => {
           const on = r?.mine === k.id;
@@ -92,8 +102,8 @@ export function ReactionBar({ postId }: { postId: string }) {
             <button
               key={k.id}
               type="button"
-              title={k.label}
-              aria-label={`${k.label}: ${n}`}
+              title={tx(k.label)}
+              aria-label={`${tx(k.label)}: ${n}`}
               aria-pressed={on}
               disabled={!can || busy}
               onClick={() => void pick(k.id)}
@@ -114,12 +124,13 @@ export function ReactionBar({ postId }: { postId: string }) {
           );
         })}
       </div>
-      {err && <p className="text-sm font-bold text-danger-ink">{err}</p>}
+      {err && <p className="text-sm font-bold text-danger-ink">{tx(err)}</p>}
     </div>
   );
 }
 
 export function VoteBox({ postId }: { postId: string }) {
+  const tx = useTx("hoatDong");
   const [v, setV] = useState<VoteState | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -130,15 +141,16 @@ export function VoteBox({ postId }: { postId: string }) {
       .catch(() => undefined);
   }, [postId]);
   if (!v?.eligible) return null;
-  const month = `tháng ${Number(v.month.slice(5, 7))}/${v.month.slice(0, 4)}`;
   const voted = v.mine === postId;
   return (
-    <section className="grid gap-2 rounded-3xl border-2 border-primary bg-primary-soft p-4" aria-label="Bình chọn bài viết hay nhất tháng">
+    <section className="grid gap-2 rounded-3xl border-2 border-primary bg-primary-soft p-4" aria-label={tx("Bình chọn bài viết hay nhất tháng")}>
       <p className="flex items-center gap-2 font-extrabold">
-        <Trophy className="size-5" aria-hidden /> Bình chọn "Bài viết hay nhất {month}"
+        <Trophy className="size-5" aria-hidden />{" "}
+        {tx("Bình chọn “Bài viết hay nhất tháng {m}/{y}”", { m: Number(v.month.slice(5, 7)), y: v.month.slice(0, 4) })}
       </p>
       <p className="text-[15px]">
-        Mỗi bạn 1 phiếu mỗi tháng, đổi được trong tháng. Kết quả công bố đầu tháng sau{v.mine && !voted ? " – bạn đang chọn một bài khác." : "."}
+        {tx("Mỗi bạn 1 phiếu mỗi tháng, đổi được trong tháng. Kết quả công bố đầu tháng sau.")}
+        {v.mine && !voted ? ` ${tx("Bạn đang chọn một bài khác.")}` : ""}
       </p>
       {v.can_vote ? (
         <button
@@ -158,12 +170,12 @@ export function VoteBox({ postId }: { postId: string }) {
           className="inline-flex min-h-12 w-fit items-center gap-2 rounded-full bg-ink px-5 font-extrabold text-white disabled:bg-safe-ink"
         >
           {busy && <LoaderCircle className="size-5 animate-spin" aria-hidden />}
-          {voted ? "✓ Bạn đã chọn bài này" : v.mine ? "Đổi phiếu sang bài này" : "Chọn bài này"}
+          {voted ? tx("✓ Bạn đã chọn bài này") : v.mine ? tx("Đổi phiếu sang bài này") : tx("Chọn bài này")}
         </button>
       ) : (
         <JoinHint signedIn={signedIn} />
       )}
-      {err && <p className="text-sm font-bold text-danger-ink">{err}</p>}
+      {err && <p className="text-sm font-bold text-danger-ink">{tx(err)}</p>}
     </section>
   );
 }
@@ -176,6 +188,7 @@ const REPORT_REASONS: [string, string][] = [
 ];
 
 function CommentRow({ c, canReply, onReply, onChanged }: { c: CommentItem; canReply: boolean; onReply?: () => void; onChanged: () => void }) {
+  const tx = useTx("hoatDong");
   const [reporting, setReporting] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const { can } = useCanInteract();
@@ -186,24 +199,24 @@ function CommentRow({ c, canReply, onReply, onChanged }: { c: CommentItem; canRe
         <p className="flex flex-wrap items-center gap-x-2 text-sm">
           <b>{c.nick}</b>
           <time dateTime={c.at} className="text-muted">
-            {new Date(c.at).toLocaleDateString("vi-VN")}
+            {new Date(c.at).toLocaleDateString(DATE_LOCALE[currentLang()])}
           </time>
-          {c.pending && <span className="rounded-full bg-primary-soft px-2 text-xs font-bold">Đang chờ duyệt – chỉ bạn thấy</span>}
+          {c.pending && <span className="rounded-full bg-primary-soft px-2 text-xs font-bold">{tx("Đang chờ duyệt – chỉ bạn thấy")}</span>}
         </p>
         <p className={`w-fit rounded-2xl px-3 py-2 ${c.preset ? "bg-info-soft font-semibold" : "bg-cream"}`}>{c.body}</p>
         <p className="flex flex-wrap gap-3 text-sm">
           {canReply && onReply && (
             <button type="button" onClick={onReply} className="inline-flex min-h-9 items-center gap-1 font-bold text-muted hover:text-ink">
-              <Reply className="size-4" aria-hidden /> Trả lời
+              <Reply className="size-4" aria-hidden /> {tx("Trả lời")}
             </button>
           )}
           {c.mine ? (
             <button
               type="button"
-              onClick={() => window.confirm("Xoá bình luận này?") && void deleteComment(c.id).then(onChanged, (e: Error) => setMsg(e.message))}
+              onClick={() => window.confirm(tx("Xoá bình luận này?")) && void deleteComment(c.id).then(onChanged, (e: Error) => setMsg(e.message))}
               className="inline-flex min-h-9 items-center gap-1 font-bold text-muted hover:text-danger-ink"
             >
-              <Trash2 className="size-4" aria-hidden /> Xoá
+              <Trash2 className="size-4" aria-hidden /> {tx("Xoá")}
             </button>
           ) : (
             can &&
@@ -213,7 +226,7 @@ function CommentRow({ c, canReply, onReply, onChanged }: { c: CommentItem; canRe
                 onClick={() => setReporting(!reporting)}
                 className="inline-flex min-h-9 items-center gap-1 font-bold text-muted hover:text-ink"
               >
-                <Flag className="size-4" aria-hidden /> Báo cáo
+                <Flag className="size-4" aria-hidden /> {tx("Báo cáo")}
               </button>
             )
           )}
@@ -226,24 +239,25 @@ function CommentRow({ c, canReply, onReply, onChanged }: { c: CommentItem; canRe
                 type="button"
                 onClick={() =>
                   void reportComment(c.id, id).then(
-                    () => (setReporting(false), setMsg("Đã gửi báo cáo – cảm ơn bạn, ban quản trị sẽ xem.")),
+                    () => (setReporting(false), setMsg(tx("Đã gửi báo cáo – cảm ơn bạn, ban quản trị sẽ xem."))),
                     (e: Error) => setMsg(e.message),
                   )
                 }
                 className="min-h-9 rounded-full border border-line bg-white px-3 font-bold hover:border-ink"
               >
-                {label}
+                {tx(label)}
               </button>
             ))}
           </div>
         )}
-        {msg && <p className="text-sm font-bold text-safe-ink">{msg}</p>}
+        {msg && <p className="text-sm font-bold text-safe-ink">{tx(msg)}</p>}
       </div>
     </div>
   );
 }
 
 function Composer({ postId, list, parent, onDone }: { postId: string; list: CommentList; parent?: string; onDone: () => void }) {
+  const tx = useTx("hoatDong");
   const [presets, setPresets] = useState<{ id: string; body: string }[]>([]);
   const [free, setFree] = useState("");
   const [busy, setBusy] = useState(false);
@@ -259,7 +273,7 @@ function Composer({ postId, list, parent, onDone }: { postId: string; list: Comm
     try {
       const r = await addComment(postId, { ...c, parent });
       if (c.body) setFree("");
-      setMsg({ ok: true, text: r.status === "pending" ? "Đã gửi – bình luận sẽ hiện sau khi thầy cô duyệt." : "Đã gửi bình luận." });
+      setMsg({ ok: true, text: r.status === "pending" ? tx("Đã gửi – bình luận sẽ hiện sau khi thầy cô duyệt.") : tx("Đã gửi bình luận.") });
       onDone();
     } catch (e) {
       setMsg({ ok: false, text: (e as Error).message });
@@ -270,7 +284,7 @@ function Composer({ postId, list, parent, onDone }: { postId: string; list: Comm
   const freeOk = list.mode === "moderated" && list.can_free;
   return (
     <div className="grid gap-2">
-      <p className="text-sm font-bold text-muted">{parent ? "Trả lời bằng một câu:" : "Chọn một câu để bình luận:"}</p>
+      <p className="text-sm font-bold text-muted">{parent ? tx("Trả lời bằng một câu:") : tx("Chọn một câu để bình luận:")}</p>
       <div className="flex flex-wrap gap-2">
         {presets.map((p) => (
           <button
@@ -293,14 +307,14 @@ function Composer({ postId, list, parent, onDone }: { postId: string; list: Comm
           }}
         >
           <label className="grid gap-1 text-sm">
-            <span className="font-bold text-muted">Hoặc tự viết (thầy cô duyệt rồi mới hiện):</span>
+            <span className="font-bold text-muted">{tx("Hoặc tự viết (thầy cô duyệt rồi mới hiện):")}</span>
             <textarea
               rows={2}
               maxLength={500}
               value={free}
               onChange={(e) => setFree(e.target.value)}
               className="rounded-2xl border-2 border-line bg-white px-3 py-2 text-base focus:border-ink focus:outline-none"
-              placeholder="Viết lịch sự, không ghi số điện thoại, email hay đường link."
+              placeholder={tx("Viết lịch sự, không ghi số điện thoại, email hay đường link.")}
             />
           </label>
           <button
@@ -308,16 +322,17 @@ function Composer({ postId, list, parent, onDone }: { postId: string; list: Comm
             disabled={busy || free.trim().length < 2}
             className="min-h-11 w-fit rounded-full bg-ink px-5 font-bold text-white disabled:opacity-50"
           >
-            Gửi bình luận
+            {tx("Gửi bình luận")}
           </button>
         </form>
       )}
-      {msg && <p className={`text-sm font-bold ${msg.ok ? "text-safe-ink" : "text-danger-ink"}`}>{msg.text}</p>}
+      {msg && <p className={`text-sm font-bold ${msg.ok ? "text-safe-ink" : "text-danger-ink"}`}>{tx(msg.text)}</p>}
     </div>
   );
 }
 
 export function Comments({ postId }: { postId: string }) {
+  const tx = useTx("hoatDong");
   const { signedIn } = useCanInteract();
   const [list, setList] = useState<CommentList | null>(null);
   const [replyTo, setReplyTo] = useState<string | null>(null);
@@ -332,13 +347,13 @@ export function Comments({ postId }: { postId: string }) {
   if (!list || list.mode === "off") return null;
   const total = list.items.reduce((n, c) => n + 1 + (c.replies?.length ?? 0), 0);
   return (
-    <section className="grid gap-4" aria-label="Bình luận">
+    <section className="grid gap-4" aria-label={tx("Bình luận")}>
       <h2 className="flex items-center gap-2 text-2xl">
-        <MessageCircle className="size-6" aria-hidden /> Bình luận {total > 0 && <span className="text-muted">({total})</span>}
+        <MessageCircle className="size-6" aria-hidden /> {tx("Bình luận")} {total > 0 && <span className="text-muted">({total})</span>}
       </h2>
       {list.can_interact ? <Composer postId={postId} list={list} onDone={() => void load()} /> : <JoinHint signedIn={signedIn} />}
       {list.items.length === 0 ? (
-        <p className="text-muted">Chưa có bình luận – bạn hãy là người đầu tiên!</p>
+        <p className="text-muted">{tx("Chưa có bình luận – bạn hãy là người đầu tiên!")}</p>
       ) : (
         <ul className="grid gap-5">
           {list.items.map((c) => (

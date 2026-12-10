@@ -8,6 +8,8 @@ import { Button, Container, Notice, PageHeader } from "@/components/ui";
 import { SITE } from "@/lib/site";
 import { captchaEnabled, Turnstile } from "@/components/Turnstile";
 import { sendTakedown } from "@/activity/mediaApi";
+import { useTx } from "@/i18n/tx";
+import { Rich } from "@/i18n/Rich";
 
 const field = "min-h-12 w-full rounded-2xl border-2 border-line bg-white px-3 text-base focus:border-ink focus:outline-none";
 const RELATIONS: [string, string][] = [
@@ -18,6 +20,7 @@ const RELATIONS: [string, string][] = [
 ];
 
 export default function Takedown() {
+  const tx = useTx("hoatDong");
   const [sp] = useSearchParams();
   const [url, setUrl] = useState(sp.get("url") ?? "");
   const [name, setName] = useState("");
@@ -56,19 +59,22 @@ export default function Takedown() {
   return (
     <>
       <PageHeader
-        eyebrow="Hoạt động"
-        title="Yêu cầu gỡ ảnh"
-        intro="Thấy ảnh có mình hay con em mình mà không muốn đăng? Gửi yêu cầu – ban quản trị ẩn ảnh ngay khi xác nhận."
+        eyebrow={tx("Hoạt động")}
+        title={tx("Yêu cầu gỡ ảnh")}
+        intro={tx("Thấy ảnh có mình hay con em mình mà không muốn đăng? Gửi yêu cầu – ban quản trị ẩn ảnh ngay khi xác nhận.")}
       />
       <Container className="mt-8 grid max-w-3xl gap-4">
         <p className="text-lg">
-          Mục tiêu xử lý trong <b>48 giờ</b>. Tên và email của bạn <b>chỉ ban quản trị xem</b>, dùng để báo kết quả. Khi phụ huynh rút lại đồng ý, mọi album gắn
-          với giấy đồng ý đó tự ẩn.
+          <Rich
+            text={tx(
+              "Mục tiêu xử lý trong <b>48 giờ</b>. Tên và email của bạn <b>chỉ ban quản trị xem</b>, dùng để báo kết quả. Khi phụ huynh rút lại đồng ý, mọi album gắn với giấy đồng ý đó tự ẩn.",
+            )}
+          />
         </p>
         {done ? (
-          <Notice tone="safe" title="Đã nhận yêu cầu">
+          <Notice tone="safe" title={tx("Đã nhận yêu cầu")}>
             <span className="flex items-center gap-2">
-              <CheckCircle2 className="size-5" aria-hidden /> Cảm ơn bạn. Ban quản trị sẽ xem và phản hồi qua email trong vòng 48 giờ.
+              <CheckCircle2 className="size-5" aria-hidden /> {tx("Cảm ơn bạn. Ban quản trị sẽ xem và phản hồi qua email trong vòng 48 giờ.")}
             </span>
           </Notice>
         ) : (
@@ -80,57 +86,57 @@ export default function Takedown() {
             }}
           >
             <label className="grid gap-1">
-              <span className="font-bold">Đường dẫn trang có ảnh</span>
+              <span className="font-bold">{tx("Đường dẫn trang có ảnh")}</span>
               <input
                 className={field}
                 value={url}
                 maxLength={500}
                 onChange={(e) => setUrl(e.target.value)}
-                placeholder="Bấm “Sao chép link” ở cuối bài / album rồi dán vào đây"
+                placeholder={tx("Bấm “Sao chép link” ở cuối bài / album rồi dán vào đây")}
               />
             </label>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="grid gap-1">
-                <span className="font-bold">Họ tên người gửi</span>
+                <span className="font-bold">{tx("Họ tên người gửi")}</span>
                 <input className={field} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} autoComplete="name" />
               </label>
               <label className="grid gap-1">
-                <span className="font-bold">Email liên hệ</span>
+                <span className="font-bold">{tx("Email liên hệ")}</span>
                 <input className={field} type="email" value={email} maxLength={254} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
               </label>
             </div>
             <label className="grid gap-1">
-              <span className="font-bold">Bạn là</span>
+              <span className="font-bold">{tx("Bạn là")}</span>
               <select className={field} value={relation} onChange={(e) => setRelation(e.target.value)}>
                 {RELATIONS.map(([v, l]) => (
                   <option key={v} value={v}>
-                    {l}
+                    {tx(l)}
                   </option>
                 ))}
               </select>
             </label>
             <label className="grid gap-1">
-              <span className="font-bold">Lý do</span>
+              <span className="font-bold">{tx("Lý do")}</span>
               <textarea
                 className={`${field} py-2`}
                 rows={4}
                 maxLength={1500}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="VD: Ảnh thứ 3 trong album có con tôi, gia đình chưa đồng ý đăng."
+                placeholder={tx("VD: Ảnh thứ 3 trong album có con tôi, gia đình chưa đồng ý đăng.")}
               />
             </label>
             {captchaEnabled && <Turnstile onToken={setToken} />}
-            {err && <Notice tone="warn">{err}</Notice>}
+            {err && <Notice tone="warn">{tx(err)}</Notice>}
             <Button type="submit" loading={busy} className="justify-self-start">
-              <ShieldAlert className="size-5" aria-hidden /> Gửi yêu cầu gỡ ảnh
+              <ShieldAlert className="size-5" aria-hidden /> {tx("Gửi yêu cầu gỡ ảnh")}
             </Button>
           </form>
         )}
         <p className="text-sm text-muted">
-          Cần gấp? Nhắn thêm trang{" "}
+          {tx("Cần gấp? Nhắn thêm trang")}{" "}
           <a href={SITE.facebook} target="_blank" rel="noopener noreferrer" className="font-bold underline">
-            Facebook Giao thông học đường
+            {tx("Facebook Giao thông học đường")}
           </a>
           .
         </p>

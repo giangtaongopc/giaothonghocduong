@@ -7,6 +7,7 @@ import { BlurImg } from "./BlurImg";
 import { publicUrl } from "../mediaUrl";
 import { KIND, KindChip } from "./kinds";
 import { cardHref, duration, viDate, type FeedCard } from "../publicApi";
+import { useTx } from "@/i18n/tx";
 
 // Thẻ lớn hiện trọn ảnh (object-contain) – phần trống là lớp mờ của chính ảnh đó; thẻ nhỏ vuông vẫn cắt cho gọn.
 function Thumb({
@@ -24,6 +25,7 @@ function Thumb({
   crop?: boolean;
   style?: CSSProperties;
 }) {
+  const tx = useTx("hoatDong");
   const k = KIND[c.kind];
   return (
     <span className={`relative block overflow-hidden bg-cream ${className}`} style={style}>
@@ -63,7 +65,7 @@ function Thumb({
       ) : null}
       {c.kind === "album" && c.count != null && (
         <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-ink/80 px-2.5 py-0.5 text-sm font-bold text-white">
-          <Images className="size-4" aria-hidden /> {c.count} ảnh
+          <Images className="size-4" aria-hidden /> {tx("{n} ảnh", { n: c.count })}
         </span>
       )}
     </span>
@@ -71,12 +73,13 @@ function Thumb({
 }
 
 function Meta({ c }: { c: FeedCard }) {
+  const tx = useTx("hoatDong");
   return (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
       <time dateTime={c.published_at}>{viDate(c.published_at)}</time>
       {c.kind === "post" && c.reading_min ? (
         <span className="inline-flex items-center gap-1">
-          <Clock className="size-4" aria-hidden /> {c.reading_min} phút đọc
+          <Clock className="size-4" aria-hidden /> {tx("{n} phút đọc", { n: c.reading_min })}
         </span>
       ) : null}
       {c.kind === "submission" && c.nickname && <span className="font-bold text-safe-ink">{c.nickname}</span>}
@@ -110,6 +113,7 @@ const readMore = (c: FeedCard) => (c.kind === "album" ? "Xem album" : c.kind ===
 
 /** Bài nổi bật (bài mới nhất) kiểu WordPress: ảnh đại diện trọn khung theo tỉ lệ thật ở trên, chữ ở dưới. */
 export function FeaturedCard({ c }: { c: FeedCard }) {
+  const tx = useTx("hoatDong");
   // ảnh ngang giữ đúng tỉ lệ; ảnh dọc/vuông giới hạn 5:4 cho thẻ khỏi quá cao (phần thừa là nền mờ của ảnh)
   const w = c.image?.width,
     h = c.image?.height;
@@ -120,14 +124,14 @@ export function FeaturedCard({ c }: { c: FeedCard }) {
       <span className="grid content-center gap-3 p-5 md:p-7">
         <span className="flex flex-wrap items-center gap-2">
           <KindChip kind={c.kind} />
-          {c.category && <span className="rounded-full bg-cream px-3 py-0.5 text-sm font-bold">{c.category}</span>}
-          <span className="rounded-full bg-primary px-3 py-0.5 text-sm font-extrabold">Mới nhất</span>
+          {c.category && <span className="rounded-full bg-cream px-3 py-0.5 text-sm font-bold">{tx(c.category)}</span>}
+          <span className="rounded-full bg-primary px-3 py-0.5 text-sm font-extrabold">{tx("Mới nhất")}</span>
         </span>
         <span className="text-2xl font-extrabold leading-tight text-ink group-hover:underline md:text-3xl">{c.title}</span>
         {c.summary && <span className="line-clamp-4 text-[17px] text-muted">{c.summary}</span>}
         <Meta c={c} />
         <span className="inline-flex items-center gap-1 font-extrabold text-ink">
-          {readMore(c)} <ArrowRight className="size-5 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden />
+          {tx(readMore(c))} <ArrowRight className="size-5 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden />
         </span>
       </span>
     </Wrap>
@@ -136,6 +140,7 @@ export function FeaturedCard({ c }: { c: FeedCard }) {
 
 /** Dòng bài kiểu blog: ảnh trái, chữ phải (điện thoại: ảnh trên). */
 export function BlogRow({ c }: { c: FeedCard }) {
+  const tx = useTx("hoatDong");
   const ring = c.kind === "submission" ? "border-2 border-dashed border-safe" : "border border-line";
   return (
     <Wrap
@@ -146,14 +151,14 @@ export function BlogRow({ c }: { c: FeedCard }) {
       <span className="grid content-start gap-2 p-4 md:p-5">
         <span className="flex flex-wrap items-center gap-2">
           <KindChip kind={c.kind} />
-          {c.category && <span className="text-sm font-bold text-muted">{c.category}</span>}
+          {c.category && <span className="text-sm font-bold text-muted">{tx(c.category)}</span>}
         </span>
         <span className="text-xl font-extrabold leading-snug text-ink group-hover:underline">{c.title}</span>
         {c.summary && <span className="line-clamp-3 text-[15px] text-muted">{c.summary}</span>}
         <Meta c={c} />
         {c.kind !== "submission" && (
           <span className="mt-1 inline-flex items-center gap-1 text-[15px] font-extrabold text-ink">
-            {readMore(c)} <ArrowRight className="size-4" aria-hidden />
+            {tx(readMore(c))} <ArrowRight className="size-4" aria-hidden />
           </span>
         )}
       </span>

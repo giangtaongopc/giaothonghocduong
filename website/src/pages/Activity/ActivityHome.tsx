@@ -26,18 +26,20 @@ import {
   type PubFilters,
   type PubNumbers,
 } from "@/activity/publicApi";
+import { useTx, type Tx } from "@/i18n/tx";
+import { currentLang, DATE_LOCALE } from "@/i18n";
 
-const monthLabel = (m: string) => `Tháng ${Number(m.slice(5))}/${m.slice(0, 4)}`;
-const nf = new Intl.NumberFormat("vi-VN");
+const monthLabel = (m: string, tx: Tx) => tx("Tháng {m}/{y}", { m: Number(m.slice(5, 7)), y: m.slice(0, 4) });
 const field = "min-h-12 w-full rounded-2xl border-2 border-line bg-white px-3 text-base focus:border-ink focus:outline-none";
 
 /** Banner mặc định khi quản trị chưa đặt banner nào cho trang Hoạt động (ảnh minh hoạ có ghi nguồn). */
 function DefaultBanner() {
+  const tx = useTx("hoatDong");
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-ink text-white" aria-label="Giới thiệu trang Hoạt động">
+    <section className="relative overflow-hidden rounded-3xl bg-ink text-white" aria-label={tx("Giới thiệu trang Hoạt động")}>
       <img
         src="/activity-samples/cong-truong-trung-vuong.jpg"
-        alt="Cổng chính một trường trung học cơ sở, cổng sắt màu xanh, mái ngói, hai bên cắm cờ"
+        alt={tx("Cổng chính một trường trung học cơ sở, cổng sắt màu xanh, mái ngói, hai bên cắm cờ")}
         width={1600}
         height={1067}
         fetchPriority="high"
@@ -46,24 +48,24 @@ function DefaultBanner() {
       <div className="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/70 to-ink/10" />
       <div className="relative grid min-h-72 content-end gap-2 p-6 pb-12 sm:min-h-80 md:max-w-2xl md:p-10 md:pb-12">
         <KindChip kind="banner" className="w-fit" />
-        <p className="text-3xl font-extrabold leading-tight md:text-5xl">Hoạt động an toàn giao thông học đường</p>
-        <p className="text-white/90 md:text-lg">Tin các buổi trải nghiệm, câu chuyện học sinh và chia sẻ của thầy cô về an toàn giao thông.</p>
+        <p className="text-3xl font-extrabold leading-tight md:text-5xl">{tx("Hoạt động an toàn giao thông học đường")}</p>
+        <p className="text-white/90 md:text-lg">{tx("Tin các buổi trải nghiệm, câu chuyện học sinh và chia sẻ của thầy cô về an toàn giao thông.")}</p>
         <a
           href="#bai-moi"
           className="mt-2 inline-flex min-h-12 w-fit items-center gap-2 rounded-full bg-primary px-5 font-extrabold text-ink shadow-[0_3px_0_#B88A00] hover:bg-primary-dark"
         >
-          Xem bài mới <ArrowDown className="size-5" aria-hidden />
+          {tx("Xem bài mới")} <ArrowDown className="size-5" aria-hidden />
         </a>
       </div>
       <p className="absolute inset-x-3 bottom-2 text-right text-xs leading-snug text-white/85 [text-shadow:0_1px_2px_rgb(0_0_0/0.8)]">
-        Ảnh minh hoạ: Trần Cương Thiết · Phạm vi công cộng ·{" "}
+        {tx("Ảnh minh hoạ: {x}", { x: "Trần Cương Thiết" })} · {tx("Phạm vi công cộng")} ·{" "}
         <a
           href="https://commons.wikimedia.org/wiki/File:Trung_Vuong_Secondary_School_-_1.jpg"
           target="_blank"
           rel="noopener noreferrer"
           className="inline-block py-1 underline underline-offset-2"
         >
-          nguồn
+          {tx("nguồn")}
         </a>
       </p>
     </section>
@@ -71,6 +73,7 @@ function DefaultBanner() {
 }
 
 function Numbers() {
+  const tx = useTx("hoatDong");
   const [n, setN] = useState<PubNumbers | null>(null);
   useEffect(() => {
     fetchNumbers()
@@ -78,16 +81,18 @@ function Numbers() {
       .catch(() => undefined);
   }, []);
   const items: [string, number | undefined][] = [
-    ["học sinh tham gia", n?.students],
-    ["trường", n?.schools],
-    ["lượt chơi", n?.plays],
+    [tx("học sinh tham gia"), n?.students],
+    [tx("trường"), n?.schools],
+    [tx("lượt chơi"), n?.plays],
   ];
   return (
-    <dl className="grid grid-cols-3 gap-2 rounded-3xl bg-ink px-4 py-3 text-center text-white md:py-4" aria-label="Con số">
+    <dl className="grid grid-cols-3 gap-2 rounded-3xl bg-ink px-4 py-3 text-center text-white md:py-4" aria-label={tx("Con số")}>
       {items.map(([label, v]) => (
         <div key={label} className="grid">
           <dt className="order-2 text-sm text-white/80">{label}</dt>
-          <dd className="order-1 text-2xl font-extrabold tabular-nums text-primary md:text-3xl">{v == null ? "…" : nf.format(v)}</dd>
+          <dd className="order-1 text-2xl font-extrabold tabular-nums text-primary md:text-3xl">
+            {v == null ? "…" : new Intl.NumberFormat(DATE_LOCALE[currentLang()]).format(v)}
+          </dd>
         </div>
       ))}
     </dl>
@@ -117,6 +122,7 @@ function useLatest(kind: ContentKind, limit: number) {
 }
 
 export default function ActivityHome() {
+  const tx = useTx("hoatDong");
   const { profile } = useAuth();
   const [sp, setSp] = useSearchParams();
   // Trang Hoạt động chỉ hiện BÀI VIẾT (người dùng yêu cầu 09/11/2026); album / video chèn vào trong bài
@@ -232,23 +238,23 @@ export default function ActivityHome() {
         {/* CỘT CHÍNH */}
         <div className="grid content-start gap-5" id="bai-moi">
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <h1 className="text-3xl md:text-4xl">Hoạt động</h1>
+            <h1 className="text-3xl md:text-4xl">{tx("Hoạt động")}</h1>
             {isAdminRole(profile?.role) && (
               <LinkButton to="/admin/hoat-dong/bai-viet/moi" variant="secondary">
-                <SquarePen className="size-5" aria-hidden /> Viết bài
+                <SquarePen className="size-5" aria-hidden /> {tx("Viết bài")}
               </LinkButton>
             )}
           </div>
           {(category || tag || q || school || month) && (
             <p className="flex flex-wrap items-center gap-2 text-[15px]">
-              <span className="text-muted">Đang lọc:</span>
+              <span className="text-muted">{tx("Đang lọc:")}</span>
               {(
                 [
-                  ["danh-muc", category && `Danh mục: ${catName}`],
-                  ["nhan", tag && `#${tagName}`],
+                  ["danh-muc", category && tx("Danh mục: {ten}", { ten: tx(catName) })],
+                  ["nhan", tag && `#${tx(tagName)}`],
                   ["q", q && `“${q}”`],
-                  ["truong", school && (filters.schools.find((s) => s.id === school)?.name ?? "Trường")],
-                  ["thang", month && monthLabel(month)],
+                  ["truong", school && (filters.schools.find((s) => s.id === school)?.name ?? tx("Trường"))],
+                  ["thang", month && monthLabel(month, tx)],
                 ] as const
               )
                 .filter(([, label]) => label)
@@ -259,13 +265,13 @@ export default function ActivityHome() {
                     onClick={() => (key === "q" ? (setQInput(""), set("q", "")) : set(key, ""))}
                     className="inline-flex min-h-9 items-center gap-1 rounded-full bg-primary-soft px-3 font-bold"
                   >
-                    {label} <X className="size-4" aria-label="Bỏ lọc" />
+                    {label} <X className="size-4" aria-label={tx("Bỏ lọc")} />
                   </button>
                 ))}
             </p>
           )}
 
-          {err && <Notice tone="warn">{err}</Notice>}
+          {err && <Notice tone="warn">{tx(err)}</Notice>}
           <div className="grid gap-5" aria-busy={loading}>
             {first && <FeaturedCard c={first} />}
             {rest.map((c) => (
@@ -283,43 +289,43 @@ export default function ActivityHome() {
           {items && !items.length && !loading && !err && (
             <div className="grid justify-items-center gap-3 rounded-3xl border-2 border-dashed border-line bg-cream p-10 text-center">
               <FolderOpen className="size-12 text-muted" aria-hidden />
-              <p className="text-lg font-bold">{isDefault ? "Chưa có bài nào được đăng." : "Không có bài khớp bộ lọc."}</p>
+              <p className="text-lg font-bold">{isDefault ? tx("Chưa có bài nào được đăng.") : tx("Không có bài khớp bộ lọc.")}</p>
               {isDefault && isAdminRole(profile?.role) ? (
                 <LinkButton to="/admin/hoat-dong/bai-viet/moi">
-                  <SquarePen className="size-5" aria-hidden /> Viết bài đầu tiên
+                  <SquarePen className="size-5" aria-hidden /> {tx("Viết bài đầu tiên")}
                 </LinkButton>
               ) : (
-                <p className="text-muted">{isDefault ? "Quay lại sau nhé!" : "Thử bỏ bớt bộ lọc."}</p>
+                <p className="text-muted">{isDefault ? tx("Quay lại sau nhé!") : tx("Thử bỏ bớt bộ lọc.")}</p>
               )}
             </div>
           )}
           <div ref={sentinel} />
           {next && !loading && (
             <Button type="button" variant="secondary" className="justify-self-center" onClick={more}>
-              Xem thêm bài
+              {tx("Xem thêm bài")}
             </Button>
           )}
         </div>
 
         {/* CỘT PHẢI */}
-        <aside className="grid content-start gap-5" aria-label="Danh mục và bài mới">
-          <Widget title="Tìm kiếm" icon={<Search className="size-5" aria-hidden />}>
+        <aside className="grid content-start gap-5" aria-label={tx("Danh mục và bài mới")}>
+          <Widget title={tx("Tìm kiếm")} icon={<Search className="size-5" aria-hidden />}>
             <div className="grid gap-2">
               <label>
-                <span className="sr-only">Tìm trong Hoạt động</span>
+                <span className="sr-only">{tx("Tìm trong Hoạt động")}</span>
                 <input
                   type="search"
                   className={field}
-                  placeholder="Tìm theo tiêu đề…"
+                  placeholder={tx("Tìm theo tiêu đề…")}
                   maxLength={80}
                   value={qInput}
                   onChange={(e) => setQInput(e.target.value)}
                 />
               </label>
               <label>
-                <span className="sr-only">Lọc theo trường</span>
+                <span className="sr-only">{tx("Lọc theo trường")}</span>
                 <select className={field} value={school} onChange={(e) => set("truong", e.target.value)}>
-                  <option value="">Mọi trường</option>
+                  <option value="">{tx("Mọi trường")}</option>
                   {filters.schools.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
@@ -328,12 +334,12 @@ export default function ActivityHome() {
                 </select>
               </label>
               <label>
-                <span className="sr-only">Lọc theo tháng</span>
+                <span className="sr-only">{tx("Lọc theo tháng")}</span>
                 <select className={field} value={month} onChange={(e) => set("thang", e.target.value)}>
-                  <option value="">Mọi tháng</option>
+                  <option value="">{tx("Mọi tháng")}</option>
                   {filters.months.map((m) => (
                     <option key={m} value={m}>
-                      {monthLabel(m)}
+                      {monthLabel(m, tx)}
                     </option>
                   ))}
                 </select>
@@ -341,7 +347,7 @@ export default function ActivityHome() {
             </div>
           </Widget>
 
-          <Widget title="Danh mục" icon={<FolderOpen className="size-5" aria-hidden />}>
+          <Widget title={tx("Danh mục")} icon={<FolderOpen className="size-5" aria-hidden />}>
             {filters.categories?.length ? (
               <ul className="grid">
                 {filters.categories.map((c) => (
@@ -352,35 +358,38 @@ export default function ActivityHome() {
                       aria-pressed={category === c.slug}
                       className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-2 text-left font-semibold hover:bg-cream ${category === c.slug ? "bg-primary-soft" : ""}`}
                     >
-                      <span>{c.name}</span>
+                      <span>{tx(c.name)}</span>
                       <span className="rounded-full bg-cream px-2 text-sm font-bold text-muted">{c.count}</span>
                     </button>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-muted">Chưa có bài trong danh mục nào.</p>
+              <p className="text-sm text-muted">{tx("Chưa có bài trong danh mục nào.")}</p>
             )}
           </Widget>
 
           {/* GĐ5: bài học sinh gửi ở trang riêng */}
           <section className="grid gap-2 rounded-3xl border-2 border-dashed border-safe bg-safe-soft p-4">
             <p className="flex items-center gap-2 text-lg font-extrabold">
-              <MapPinned className="size-5" aria-hidden /> Điểm nguy hiểm quanh trường
+              <MapPinned className="size-5" aria-hidden /> {tx("Điểm nguy hiểm quanh trường")}
             </p>
-            <p className="text-[15px]">Học sinh chụp và kể lại chỗ nguy hiểm trên đường đến trường để các bạn cùng tránh.</p>
+            <p className="text-[15px]">{tx("Học sinh chụp và kể lại chỗ nguy hiểm trên đường đến trường để các bạn cùng tránh.")}</p>
             <div className="flex flex-wrap gap-2">
               <LinkButton to="/diem-nguy-hiem" variant="safe">
-                Xem bài học sinh gửi
+                {tx("Xem bài học sinh gửi")}
               </LinkButton>
               <LinkButton to="/diem-nguy-hiem/gui-bai" variant="secondary">
-                Gửi bài
+                {tx("Gửi bài")}
               </LinkButton>
             </div>
           </section>
 
           {!!best?.top.length && (
-            <Widget title={`Bài hay nhất tháng ${Number(best.month.slice(5, 7))}/${best.month.slice(0, 4)}`} icon={<Trophy className="size-5" aria-hidden />}>
+            <Widget
+              title={tx("Bài hay nhất tháng {m}/{y}", { m: Number(best.month.slice(5, 7)), y: best.month.slice(0, 4) })}
+              icon={<Trophy className="size-5" aria-hidden />}
+            >
               <div className="grid gap-1">
                 {best.top.map((t) => (
                   <div key={t.card.id} className="grid grid-cols-[28px_minmax(0,1fr)] items-center gap-1">
@@ -392,9 +401,9 @@ export default function ActivityHome() {
             </Widget>
           )}
 
-          <Widget title="Bài mới nhất" icon={<SquarePen className="size-5" aria-hidden />}>
+          <Widget title={tx("Bài mới nhất")} icon={<SquarePen className="size-5" aria-hidden />}>
             {latest === null ? (
-              <p className="text-sm text-muted">Đang tải…</p>
+              <p className="text-sm text-muted">{tx("Đang tải…")}</p>
             ) : latest.length ? (
               <div className="grid gap-1">
                 {latest.map((c) => (
@@ -402,12 +411,12 @@ export default function ActivityHome() {
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted">Chưa có bài viết.</p>
+              <p className="text-sm text-muted">{tx("Chưa có bài viết.")}</p>
             )}
           </Widget>
 
           {!!filters.tags?.length && (
-            <Widget title="Nhãn" icon={<Tag className="size-5" aria-hidden />}>
+            <Widget title={tx("Nhãn")} icon={<Tag className="size-5" aria-hidden />}>
               <p className="flex flex-wrap gap-2">
                 {filters.tags.map((t) => (
                   <button
@@ -417,7 +426,7 @@ export default function ActivityHome() {
                     aria-pressed={tag === t.slug}
                     className={`min-h-9 rounded-full border-2 px-3 text-sm font-bold ${tag === t.slug ? "border-ink bg-ink text-white" : "border-line hover:border-ink"}`}
                   >
-                    #{t.label} <span className="opacity-60">{t.count}</span>
+                    #{tx(t.label)} <span className="opacity-60">{t.count}</span>
                   </button>
                 ))}
               </p>

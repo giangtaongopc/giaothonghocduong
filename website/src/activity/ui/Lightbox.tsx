@@ -5,18 +5,20 @@ import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
 import { publicUrl, srcSet } from "../mediaUrl";
 import type { PubMedia } from "../publicApi";
+import { useTx } from "@/i18n/tx";
 
 function Credit({ m }: { m: PubMedia }) {
+  const tx = useTx("hoatDong");
   if (m.source !== "sample" || !m.credit_author) return null;
   return (
     <span className="block text-xs text-white/70">
-      Ảnh minh hoạ: {m.credit_author}
+      {tx("Ảnh minh hoạ: {x}", { x: m.credit_author })}
       {m.credit_license ? ` · ${m.credit_license}` : ""}
       {m.credit_source && (
         <>
           {" · "}
           <a href={m.credit_source} target="_blank" rel="noopener noreferrer" className="underline">
-            nguồn
+            {tx("nguồn")}
           </a>
         </>
       )}
@@ -25,6 +27,7 @@ function Credit({ m }: { m: PubMedia }) {
 }
 
 export function Lightbox({ items, index, onClose, onIndex }: { items: PubMedia[]; index: number; onClose: () => void; onIndex: (i: number) => void }) {
+  const tx = useTx("hoatDong");
   const [zoom, setZoom] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -71,7 +74,12 @@ export function Lightbox({ items, index, onClose, onIndex }: { items: PubMedia[]
   if (!m) return null;
   const caption = m.item_caption ?? m.caption;
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={`Ảnh ${index + 1} / ${n}`} className="fixed inset-0 z-100 flex flex-col bg-black/95 text-white">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={tx("Ảnh {n} / {tong}", { n: index + 1, tong: n })}
+      className="fixed inset-0 z-100 flex flex-col bg-black/95 text-white"
+    >
       <div className="flex items-center justify-between gap-2 p-2">
         <span className="px-3 text-sm font-bold tabular-nums">
           {index + 1} / {n}
@@ -80,7 +88,7 @@ export function Lightbox({ items, index, onClose, onIndex }: { items: PubMedia[]
           <button
             type="button"
             onClick={() => setZoom(!zoom)}
-            aria-label={zoom ? "Thu nhỏ" : "Phóng to"}
+            aria-label={zoom ? tx("Thu nhỏ") : tx("Phóng to")}
             className="grid size-12 place-items-center rounded-full hover:bg-white/10"
           >
             {zoom ? <ZoomOut className="size-6" aria-hidden /> : <ZoomIn className="size-6" aria-hidden />}
@@ -89,7 +97,7 @@ export function Lightbox({ items, index, onClose, onIndex }: { items: PubMedia[]
             ref={closeRef}
             type="button"
             onClick={onClose}
-            aria-label="Đóng"
+            aria-label={tx("Đóng")}
             className="grid size-12 place-items-center rounded-full bg-white/15 hover:bg-white/25"
           >
             <X className="size-7" aria-hidden />
@@ -129,7 +137,7 @@ export function Lightbox({ items, index, onClose, onIndex }: { items: PubMedia[]
           <button
             type="button"
             onClick={() => go(-1)}
-            aria-label="Ảnh trước"
+            aria-label={tx("Ảnh trước")}
             className="absolute left-2 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full bg-white/15 hover:bg-white/25"
           >
             <ChevronLeft className="size-7" aria-hidden />
@@ -137,7 +145,7 @@ export function Lightbox({ items, index, onClose, onIndex }: { items: PubMedia[]
           <button
             type="button"
             onClick={() => go(1)}
-            aria-label="Ảnh sau"
+            aria-label={tx("Ảnh sau")}
             className="absolute right-2 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full bg-white/15 hover:bg-white/25"
           >
             <ChevronRight className="size-7" aria-hidden />

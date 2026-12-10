@@ -2,6 +2,7 @@
 // Màu theo design-tokens: vàng (banner), xanh dương (album), xanh than (bài viết), đỏ (video – nút phát), xanh lá (học sinh gửi).
 import { Images, Megaphone, Newspaper, PencilLine, PlayCircle, type LucideIcon } from "lucide-react";
 import type { ContentKind } from "../publicApi";
+import { useTx } from "@/i18n/tx";
 
 export type AnyKind = ContentKind | "banner";
 
@@ -14,12 +15,13 @@ export const KIND: Record<AnyKind, { label: string; plural: string; icon: Lucide
 };
 
 export function KindChip({ kind, className = "" }: { kind: AnyKind; className?: string }) {
+  const tx = useTx("hoatDong");
   const k = KIND[kind];
   const Icon = k.icon;
   return (
     <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] font-extrabold ${k.chip} ${className}`}>
       <Icon className="size-4" aria-hidden />
-      {k.label}
+      {tx(k.label)}
     </span>
   );
 }

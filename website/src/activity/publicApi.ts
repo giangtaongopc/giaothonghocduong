@@ -4,6 +4,7 @@
 import { isDemoMode, supabaseAnonKey, supabaseUrl } from "@/lib/supabaseConfig";
 import type { DocNode } from "./doc";
 import type { PublicKeys } from "./mediaUrl";
+import { currentLang, DATE_LOCALE } from "@/i18n";
 
 export type ContentKind = "album" | "post" | "video" | "submission";
 
@@ -214,4 +215,4 @@ export function duration(sec?: number): string {
 }
 
 /** Ngày kiểu Việt Nam "09/11/2026". */
-export const viDate = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "");
+export const viDate = (iso?: string) => (iso ? new Date(iso).toLocaleDateString(DATE_LOCALE[currentLang()], { timeZone: "Asia/Ho_Chi_Minh" }) : "");

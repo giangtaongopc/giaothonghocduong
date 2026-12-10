@@ -14,6 +14,9 @@ import { publicUrl } from "@/activity/mediaUrl";
 import { useBlurReview } from "@/activity/faces/BlurEditor";
 import { createSubmission, deleteSubmission, mySubmissions, type MySubmission } from "@/activity/submitApi";
 import { autoAlt } from "@/activity/admin/MediaLibrary";
+import { useTx } from "@/i18n/tx";
+import { Rich } from "@/i18n/Rich";
+import { DATE_LOCALE, useLang } from "@/i18n";
 
 interface Photo {
   key: string;
@@ -32,6 +35,8 @@ const STATUS: Record<MySubmission["status"], [string, string]> = {
 const field = "min-h-12 w-full rounded-2xl border-2 border-line bg-white px-3 text-base focus:border-ink focus:outline-none";
 
 export default function SubmitSpot() {
+  const tx = useTx("hoatDong");
+  const lang = useLang();
   const { session, profile, account, loading } = useAuth();
   const [provinces, setProvinces] = useState<Province[]>([]);
   const [wards, setWards] = useState<{ id: number; name: string }[]>([]);
@@ -83,7 +88,7 @@ export default function SubmitSpot() {
         continue;
       }
       // SECURITY: mọi ảnh học sinh đều qua khung làm mờ (dò mặt trên máy + tự tô thêm biển số)
-      const rects = await blur.review(f, "Không chụp mặt người, không để lộ biển số xe – làm mờ hết nếu có.");
+      const rects = await blur.review(f, tx("Không chụp mặt người, không để lộ biển số xe – làm mờ hết nếu có."));
       if (rects === null) continue;
       const preview = await blurredPreview(f, rects);
       setPhotos((p) => [...p, { key, preview, progress: 0 }]);
@@ -104,11 +109,11 @@ export default function SubmitSpot() {
   const submit = async () => {
     setMsg(null);
     const ids = photos.filter((p) => p.id).map((p) => p.id!);
-    if (!ids.length) return setMsg({ ok: false, text: "Thêm ít nhất 1 ảnh điểm nguy hiểm." });
-    if (photos.some((p) => !p.id && !p.error)) return setMsg({ ok: false, text: "Đợi ảnh tải lên xong đã nhé." });
-    if (title.trim().length < 3) return setMsg({ ok: false, text: "Tiêu đề cần ít nhất 3 ký tự." });
-    if (desc.trim().length < 10) return setMsg({ ok: false, text: "Mô tả cần ít nhất 10 ký tự – kể điểm đó nguy hiểm thế nào." });
-    if (prov === "") return setMsg({ ok: false, text: "Chọn tỉnh / thành." });
+    if (!ids.length) return setMsg({ ok: false, text: tx("Thêm ít nhất 1 ảnh điểm nguy hiểm.") });
+    if (photos.some((p) => !p.id && !p.error)) return setMsg({ ok: false, text: tx("Đợi ảnh tải lên xong đã nhé.") });
+    if (title.trim().length < 3) return setMsg({ ok: false, text: tx("Tiêu đề cần ít nhất 3 ký tự.") });
+    if (desc.trim().length < 10) return setMsg({ ok: false, text: tx("Mô tả cần ít nhất 10 ký tự – kể điểm đó nguy hiểm thế nào.") });
+    if (prov === "") return setMsg({ ok: false, text: tx("Chọn tỉnh / thành.") });
     setBusy(true);
     try {
       await createSubmission({
@@ -119,7 +124,7 @@ export default function SubmitSpot() {
         show_school: showSchool,
         media_ids: ids,
       });
-      setMsg({ ok: true, text: "Đã gửi! Thầy cô sẽ xem và đăng bài của bạn." });
+      setMsg({ ok: true, text: tx("Đã gửi! Thầy cô sẽ xem và đăng bài của bạn.") });
       setPhotos([]);
       setTitle("");
       setDesc("");
@@ -134,46 +139,55 @@ export default function SubmitSpot() {
   return (
     <>
       <PageHeader
-        eyebrow="Điểm nguy hiểm quanh trường"
-        title="Gửi bài của em"
-        intro="Chụp một chỗ nguy hiểm trên đường đến trường, kể ngắn vì sao nguy hiểm – thầy cô duyệt rồi đăng để các bạn cùng biết mà tránh."
+        eyebrow={tx("Điểm nguy hiểm quanh trường")}
+        title={tx("Gửi bài của em")}
+        intro={tx("Chụp một chỗ nguy hiểm trên đường đến trường, kể ngắn vì sao nguy hiểm – thầy cô duyệt rồi đăng để các bạn cùng biết mà tránh.")}
       />
       <Container className="mt-8 grid max-w-3xl gap-6">
-        <Notice tone="warn" title="Giữ an toàn khi chụp">
+        <Notice tone="warn" title={tx("Giữ an toàn khi chụp")}>
           <ul className="list-disc pl-5">
-            <li>Chỉ chụp khi đã đứng ở chỗ an toàn (trên vỉa hè, có người lớn đi cùng càng tốt) – không đứng giữa đường để chụp.</li>
+            <li>{tx("Chỉ chụp khi đã đứng ở chỗ an toàn (trên vỉa hè, có người lớn đi cùng càng tốt) – không đứng giữa đường để chụp.")}</li>
             <li>
-              <b>Không chụp mặt người</b>, <b>không để lộ biển số xe</b>. Máy sẽ tự làm mờ khuôn mặt; biển số và mặt bị sót thì em kéo trên ảnh để làm mờ.
+              <Rich
+                text={tx(
+                  "<b>Không chụp mặt người</b>, <b>không để lộ biển số xe</b>. Máy sẽ tự làm mờ khuôn mặt; biển số và mặt bị sót thì em kéo trên ảnh để làm mờ.",
+                )}
+              />
             </li>
-            <li>Chỉ ghi khu vực chung (tỉnh, xã / phường) – không ghi địa chỉ nhà, số điện thoại, họ tên.</li>
+            <li>{tx("Chỉ ghi khu vực chung (tỉnh, xã / phường) – không ghi địa chỉ nhà, số điện thoại, họ tên.")}</li>
           </ul>
         </Notice>
 
         {loading ? null : !session ? (
-          <Notice tone="info" title="Cần đăng nhập">
+          <Notice tone="info" title={tx("Cần đăng nhập")}>
             <Link to="/dang-nhap" className="font-bold underline">
-              Đăng nhập
+              {tx("Đăng nhập")}
             </Link>{" "}
-            bằng tài khoản học sinh để gửi bài.
+            {tx("bằng tài khoản học sinh để gửi bài.")}
           </Notice>
         ) : !eligible ? (
-          <Notice tone="info" title="Chưa gửi bài được">
+          <Notice tone="info" title={tx("Chưa gửi bài được")}>
             {profile?.role !== "student" ? (
-              "Mục này dành cho tài khoản học sinh."
+              tx("Mục này dành cho tài khoản học sinh.")
             ) : (
               <>
-                Hoàn tất{" "}
-                <Link to="/ho-so" className="font-bold underline">
-                  hồ sơ
-                </Link>{" "}
-                (học sinh từ 16 tuổi trở xuống cần phụ huynh đồng ý) để gửi bài.
+                <Rich
+                  text={tx("Hoàn tất <l>hồ sơ</l> (học sinh từ 16 tuổi trở xuống cần phụ huynh đồng ý) để gửi bài.")}
+                  tags={{
+                    l: (c) => (
+                      <Link to="/ho-so" className="font-bold underline">
+                        {c}
+                      </Link>
+                    ),
+                  }}
+                />
               </>
             )}
           </Notice>
         ) : (
-          <section className="grid gap-4 rounded-3xl border border-line bg-white p-4 md:p-6" aria-label="Biểu mẫu gửi bài">
+          <section className="grid gap-4 rounded-3xl border border-line bg-white p-4 md:p-6" aria-label={tx("Biểu mẫu gửi bài")}>
             <div className="grid gap-2">
-              <p className="font-bold">Ảnh (1–4 ảnh)</p>
+              <p className="font-bold">{tx("Ảnh (1–4 ảnh)")}</p>
               <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {photos.map((p) => (
                   <li key={p.key} className="relative overflow-hidden rounded-2xl border border-line">
@@ -183,11 +197,11 @@ export default function SubmitSpot() {
                         <span className="block h-full bg-primary" style={{ width: `${Math.max(5, p.progress * 100)}%` }} />
                       </span>
                     )}
-                    {p.id && <CheckCircle2 className="absolute left-2 top-2 size-6 fill-white text-safe-ink" aria-label="Đã tải lên" />}
-                    {p.error && <span className="absolute inset-x-0 bottom-0 bg-danger-soft p-1 text-xs font-bold text-danger-ink">{p.error}</span>}
+                    {p.id && <CheckCircle2 className="absolute left-2 top-2 size-6 fill-white text-safe-ink" aria-label={tx("Đã tải lên")} />}
+                    {p.error && <span className="absolute inset-x-0 bottom-0 bg-danger-soft p-1 text-xs font-bold text-danger-ink">{tx(p.error)}</span>}
                     <button
                       type="button"
-                      aria-label="Bỏ ảnh"
+                      aria-label={tx("Bỏ ảnh")}
                       onClick={() => setPhotos((all) => all.filter((x) => x.key !== p.key))}
                       className="absolute right-2 top-2 grid size-8 place-items-center rounded-full bg-ink/80 text-white"
                     >
@@ -203,7 +217,7 @@ export default function SubmitSpot() {
                       className="grid aspect-square w-full place-items-center rounded-2xl border-2 border-dashed border-line bg-cream text-muted hover:border-ink"
                     >
                       <span className="grid justify-items-center gap-1 font-bold">
-                        <Camera className="size-8" aria-hidden /> Thêm ảnh
+                        <Camera className="size-8" aria-hidden /> {tx("Thêm ảnh")}
                       </span>
                     </button>
                   </li>
@@ -222,31 +236,31 @@ export default function SubmitSpot() {
               />
             </div>
             <label className="grid gap-1">
-              <span className="font-bold">Tiêu đề</span>
+              <span className="font-bold">{tx("Tiêu đề")}</span>
               <input
                 className={field}
                 maxLength={120}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="VD: Ngã tư trước cổng trường giờ tan học"
+                placeholder={tx("VD: Ngã tư trước cổng trường giờ tan học")}
               />
             </label>
             <label className="grid gap-1">
-              <span className="font-bold">Vì sao chỗ này nguy hiểm?</span>
+              <span className="font-bold">{tx("Vì sao chỗ này nguy hiểm?")}</span>
               <textarea
                 className={`${field} py-2`}
                 rows={4}
                 maxLength={1500}
                 value={desc}
                 onChange={(e) => setDesc(e.target.value)}
-                placeholder="VD: Xe máy đỗ lấn vạch đi bộ nên chúng em phải đi xuống lòng đường, xe tải rẽ phải rất sát."
+                placeholder={tx("VD: Xe máy đỗ lấn vạch đi bộ nên chúng em phải đi xuống lòng đường, xe tải rẽ phải rất sát.")}
               />
             </label>
             <div className="grid gap-2 sm:grid-cols-2">
               <label className="grid gap-1">
-                <span className="font-bold">Tỉnh / thành</span>
+                <span className="font-bold">{tx("Tỉnh / thành")}</span>
                 <select className={field} value={prov} onChange={(e) => setProv(e.target.value ? Number(e.target.value) : "")}>
-                  <option value="">– Chọn –</option>
+                  <option value="">{tx("– Chọn –")}</option>
                   {provinces.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
@@ -255,9 +269,9 @@ export default function SubmitSpot() {
                 </select>
               </label>
               <label className="grid gap-1">
-                <span className="font-bold">Xã / phường (không bắt buộc)</span>
+                <span className="font-bold">{tx("Xã / phường (không bắt buộc)")}</span>
                 <select className={field} value={ward} onChange={(e) => setWard(e.target.value ? Number(e.target.value) : "")} disabled={!wards.length}>
-                  <option value="">– Không ghi –</option>
+                  <option value="">{tx("– Không ghi –")}</option>
                   {wards.map((w) => (
                     <option key={w.id} value={w.id}>
                       {w.name}
@@ -269,19 +283,19 @@ export default function SubmitSpot() {
             {profile?.school_id && (
               <label className="flex items-start gap-2">
                 <input type="checkbox" className="mt-1 size-5" checked={showSchool} onChange={(e) => setShowSchool(e.target.checked)} />
-                <span>Cho hiện tên trường của em dưới bài (không bắt buộc)</span>
+                <span>{tx("Cho hiện tên trường của em dưới bài (không bắt buộc)")}</span>
               </label>
             )}
-            {msg && <Notice tone={msg.ok ? "safe" : "warn"}>{msg.text}</Notice>}
+            {msg && <Notice tone={msg.ok ? "safe" : "warn"}>{tx(msg.text)}</Notice>}
             <Button type="button" size="lg" loading={busy} onClick={() => void submit()} className="justify-self-start">
-              <ImagePlus className="size-5" aria-hidden /> Gửi bài
+              <ImagePlus className="size-5" aria-hidden /> {tx("Gửi bài")}
             </Button>
           </section>
         )}
 
         {session && mine && mine.length > 0 && (
-          <section className="grid gap-3" aria-label="Bài em đã gửi">
-            <h2 className="text-2xl">Bài em đã gửi</h2>
+          <section className="grid gap-3" aria-label={tx("Bài em đã gửi")}>
+            <h2 className="text-2xl">{tx("Bài em đã gửi")}</h2>
             <ul className="grid gap-2">
               {mine.map((s) => (
                 <li key={s.id} className="grid grid-cols-[72px_minmax(0,1fr)_auto] items-start gap-3 rounded-2xl border border-line bg-white p-3">
@@ -293,24 +307,24 @@ export default function SubmitSpot() {
                   <span className="grid gap-1">
                     <b>{s.title}</b>
                     <span className="text-sm text-muted">
-                      {new Date(s.created_at).toLocaleDateString("vi-VN")} · {s.province}
+                      {new Date(s.created_at).toLocaleDateString(DATE_LOCALE[lang])} · {s.province}
                     </span>
-                    {s.status === "rejected" && s.reject_reason && <span className="text-sm text-danger-ink">Lý do: {s.reject_reason}</span>}
+                    {s.status === "rejected" && s.reject_reason && <span className="text-sm text-danger-ink">{tx("Lý do: {x}", { x: s.reject_reason })}</span>}
                     {s.status === "published" && (
                       <Link to={`/diem-nguy-hiem?bai=${s.id}`} className="text-sm font-bold underline">
-                        Xem bài đã đăng
+                        {tx("Xem bài đã đăng")}
                       </Link>
                     )}
                   </span>
                   <span className="grid justify-items-end gap-2">
-                    <span className={`rounded-full px-2.5 py-0.5 text-sm font-bold ${STATUS[s.status][1]}`}>{STATUS[s.status][0]}</span>
+                    <span className={`rounded-full px-2.5 py-0.5 text-sm font-bold ${STATUS[s.status][1]}`}>{tx(STATUS[s.status][0])}</span>
                     {(s.status === "pending" || s.status === "rejected") && (
                       <button
                         type="button"
-                        onClick={() => window.confirm("Xoá bài này?") && void deleteSubmission(s.id).then(loadMine)}
+                        onClick={() => window.confirm(tx("Xoá bài này?")) && void deleteSubmission(s.id).then(loadMine)}
                         className="inline-flex min-h-9 items-center gap-1 text-sm font-bold text-muted hover:text-danger-ink"
                       >
-                        <Trash2 className="size-4" aria-hidden /> Xoá
+                        <Trash2 className="size-4" aria-hidden /> {tx("Xoá")}
                       </button>
                     )}
                   </span>
@@ -320,9 +334,9 @@ export default function SubmitSpot() {
           </section>
         )}
         <p className="flex items-center gap-2 text-sm text-muted">
-          <ShieldAlert className="size-4" aria-hidden /> Ảnh được xoá vị trí GPS và làm mờ khuôn mặt ngay trên máy trước khi gửi.{" "}
+          <ShieldAlert className="size-4" aria-hidden /> {tx("Ảnh được xoá vị trí GPS và làm mờ khuôn mặt ngay trên máy trước khi gửi.")}{" "}
           <Link to="/diem-nguy-hiem" className="font-bold underline">
-            Xem các điểm nguy hiểm đã đăng
+            {tx("Xem các điểm nguy hiểm đã đăng")}
           </Link>
         </p>
       </Container>
