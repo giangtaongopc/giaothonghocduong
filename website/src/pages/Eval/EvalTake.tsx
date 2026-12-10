@@ -1,5 +1,7 @@
 // /khao-sat, /khao-sat/:ma – học sinh làm bài đo hiệu quả trước – sau (migration 065). Không cần tài khoản: chỉ nhập mã đợt
 // và số thứ tự trong lớp. Bài trước chỉ báo số câu đúng; bài sau hiện đúng / sai, lời giải, căn cứ.
+// Đa ngôn ngữ: câu hỏi, lựa chọn do máy chủ gửi (SQL 065) dịch lúc hiển thị qua từ điển khaoSat – thứ tự lựa chọn giữ nguyên
+// nên máy chủ vẫn chấm đúng; tên đợt do thầy cô đặt giữ nguyên văn.
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { CircleCheck, CircleX, ClipboardCheck, Scale } from "lucide-react";
@@ -7,8 +9,12 @@ import { Button, Container, Notice, PageHeader, Spinner } from "@/components/ui"
 import { BasisBlock } from "@/route/BasisBlock";
 import { EVAL_BY_ID } from "@/eval/questions";
 import { evalJoin, evalSubmit, type EvalJoin, type EvalSubmitResult } from "@/lib/evalApi";
+import { localize, useTx } from "@/i18n/tx";
+import { QuoteLines } from "@/i18n/RefQuote";
+import { Rich } from "@/i18n/Rich";
 
 export default function EvalTake() {
+  const tx = useTx("khaoSat");
   const { ma } = useParams();
   const navigate = useNavigate();
   const [code, setCode] = useState(ma ?? "");
@@ -29,7 +35,7 @@ export default function EvalTake() {
   if (!ma || !/^\d{6}$/.test(ma)) {
     return (
       <>
-        <PageHeader eyebrow="Khảo sát" title="Bài kiểm tra nhanh 10 câu" intro="Nhập mã 6 số thầy cô đưa cho lớp." />
+        <PageHeader eyebrow={tx("Khảo sát")} title={tx("Bài kiểm tra nhanh 10 câu")} intro={tx("Nhập mã 6 số thầy cô đưa cho lớp.")} />
         <Container className="grid max-w-md gap-4 py-8">
           <form
             className="card grid gap-4 p-6"
@@ -39,7 +45,7 @@ export default function EvalTake() {
             }}
           >
             <label className="grid gap-1 font-bold">
-              Mã khảo sát
+              {tx("Mã khảo sát")}
               <input
                 className="min-h-12 rounded-xl border-2 border-line px-4 text-center text-2xl tracking-[0.3em]"
                 inputMode="numeric"
@@ -51,10 +57,10 @@ export default function EvalTake() {
               />
             </label>
             <p id="code-help" className="text-sm text-muted">
-              Không cần tài khoản. Em chỉ nhập số thứ tự của mình trong lớp, không cần ghi tên.
+              {tx("Không cần tài khoản. Em chỉ nhập số thứ tự của mình trong lớp, không cần ghi tên.")}
             </p>
             <Button type="submit" disabled={code.length !== 6}>
-              Vào làm bài
+              {tx("Vào làm bài")}
             </Button>
           </form>
         </Container>
@@ -64,14 +70,14 @@ export default function EvalTake() {
 
   return (
     <>
-      <PageHeader eyebrow="Khảo sát" title={data ? data.title : "Bài kiểm tra nhanh 10 câu"} />
+      <PageHeader eyebrow={tx("Khảo sát")} title={data ? data.title : tx("Bài kiểm tra nhanh 10 câu")} />
       <Container className="grid max-w-3xl gap-4 py-8">
         {loading && <Spinner />}
         {error && (
           <Notice tone="danger">
-            {error}{" "}
+            {tx(error)}{" "}
             <Link to="/khao-sat" className="font-bold underline underline-offset-4">
-              Nhập mã khác
+              {tx("Nhập mã khác")}
             </Link>
           </Notice>
         )}
@@ -82,6 +88,7 @@ export default function EvalTake() {
 }
 
 function TakeForm({ code, data }: { code: string; data: EvalJoin }) {
+  const tx = useTx("khaoSat");
   const [seat, setSeat] = useState("");
   const [answers, setAnswers] = useState<(number | null)[]>(() => data.questions.map(() => null));
   const [busy, setBusy] = useState(false);
@@ -99,7 +106,7 @@ function TakeForm({ code, data }: { code: string; data: EvalJoin }) {
       onSubmit={async (e) => {
         e.preventDefault();
         if (!seatOk || done < answers.length) return;
-        if (!window.confirm(`Em là số thứ tự ${seatNo} và nộp bài? Mỗi số thứ tự chỉ nộp được một lần.`)) return;
+        if (!window.confirm(tx("Em là số thứ tự {n} và nộp bài? Mỗi số thứ tự chỉ nộp được một lần.", { n: seatNo }))) return;
         setBusy(true);
         setError(null);
         try {
@@ -112,13 +119,15 @@ function TakeForm({ code, data }: { code: string; data: EvalJoin }) {
         }
       }}
     >
-      <Notice tone="info" title={data.phase === "pre" ? "Bài làm TRƯỚC khi học" : "Bài làm SAU khi học"}>
+      <Notice tone="info" title={data.phase === "pre" ? tx("Bài làm TRƯỚC khi học") : tx("Bài làm SAU khi học")}>
         {data.phase === "pre"
-          ? "Em trả lời theo hiểu biết của mình, không cần đoán cho đúng – bài này giúp thầy cô biết lớp cần học thêm phần nào. Nộp xong em chỉ thấy số câu đúng; đáp án và lời giải sẽ hiện ở bài làm sau."
-          : "Cùng 10 câu như lần trước. Nộp xong em xem được đáp án, lời giải và căn cứ từng câu."}
+          ? tx(
+              "Em trả lời theo hiểu biết của mình, không cần đoán cho đúng – bài này giúp thầy cô biết lớp cần học thêm phần nào. Nộp xong em chỉ thấy số câu đúng; đáp án và lời giải sẽ hiện ở bài làm sau.",
+            )
+          : tx("Cùng 10 câu như lần trước. Nộp xong em xem được đáp án, lời giải và căn cứ từng câu.")}
       </Notice>
       <label className="card grid gap-1 p-5 font-bold">
-        Số thứ tự của em trong lớp (1 – {data.seats})
+        {tx("Số thứ tự của em trong lớp (1 – {n})", { n: data.seats })}
         <input
           className="min-h-12 max-w-40 rounded-xl border-2 border-line px-4 text-xl"
           inputMode="numeric"
@@ -126,14 +135,14 @@ function TakeForm({ code, data }: { code: string; data: EvalJoin }) {
           onChange={(e) => setSeat(e.target.value.replace(/\D/g, "").slice(0, 2))}
           aria-invalid={seat !== "" && !seatOk}
         />
-        <span className="text-sm font-normal text-muted">Dùng đúng số này cho cả bài trước và bài sau để thầy cô so sánh. Không ghi tên.</span>
+        <span className="text-sm font-normal text-muted">{tx("Dùng đúng số này cho cả bài trước và bài sau để thầy cô so sánh. Không ghi tên.")}</span>
       </label>
       <ol className="grid gap-4">
         {data.questions.map((q, i) => (
           <li key={q.id} className="card p-5">
             <fieldset>
               <legend className="mb-3 font-bold">
-                Câu {i + 1}. {q.prompt}
+                {tx("Câu {n}.", { n: i + 1 })} {tx(q.prompt)}
               </legend>
               <div className="grid gap-2">
                 {q.choices.map((c, k) => (
@@ -149,7 +158,7 @@ function TakeForm({ code, data }: { code: string; data: EvalJoin }) {
                       onChange={() => setAnswers((a) => a.map((v, j) => (j === i ? k : v)))}
                     />
                     <span>
-                      <strong>{String.fromCharCode(65 + k)}.</strong> {c}
+                      <strong>{String.fromCharCode(65 + k)}.</strong> {tx(c)}
                     </span>
                   </label>
                 ))}
@@ -158,14 +167,14 @@ function TakeForm({ code, data }: { code: string; data: EvalJoin }) {
           </li>
         ))}
       </ol>
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{tx(error)}</Notice>}
       <div className="card sticky bottom-3 flex flex-wrap items-center justify-between gap-3 p-4">
         <span className="font-bold">
-          Đã trả lời {done}/{answers.length}
-          {!seatOk && <span className="ml-2 font-normal text-danger-ink">· chưa nhập số thứ tự</span>}
+          {tx("Đã trả lời {n}/{tong}", { n: done, tong: answers.length })}
+          {!seatOk && <span className="ml-2 font-normal text-danger-ink">{tx("· chưa nhập số thứ tự")}</span>}
         </span>
         <Button type="submit" loading={busy} disabled={!seatOk || done < answers.length}>
-          <ClipboardCheck className="size-5" aria-hidden /> Nộp bài
+          <ClipboardCheck className="size-5" aria-hidden /> {tx("Nộp bài")}
         </Button>
       </div>
     </form>
@@ -173,47 +182,52 @@ function TakeForm({ code, data }: { code: string; data: EvalJoin }) {
 }
 
 function ResultView({ data, answers, result, seat }: { data: EvalJoin; answers: number[]; result: EvalSubmitResult; seat: number }) {
+  const tx = useTx("khaoSat");
   return (
     <div className="grid gap-4">
       <div className="card grid gap-2 p-6 text-center">
-        <p className="text-muted">Số thứ tự {seat} · đã nộp bài</p>
-        <p className="text-4xl font-black">
-          {result.score}/{result.total} câu đúng
-        </p>
+        <p className="text-muted">{tx("Số thứ tự {n} · đã nộp bài", { n: seat })}</p>
+        <p className="text-4xl font-black">{tx("{n}/{tong} câu đúng", { n: result.score, tong: result.total })}</p>
         {result.phase === "post" && result.pre_score !== null && (
           <p className="text-lg">
-            Bài trước em đúng <strong>{result.pre_score}</strong> câu
-            {result.score > result.pre_score ? ` – tăng ${result.score - result.pre_score} câu, giỏi lắm!` : "."}
+            <Rich text={tx("Bài trước em đúng <b>{n}</b> câu", { n: result.pre_score })} />
+            {result.score > result.pre_score ? tx(" – tăng {n} câu, giỏi lắm!", { n: result.score - result.pre_score }) : "."}
           </p>
         )}
       </div>
       {result.phase === "pre" ? (
-        <Notice tone="safe" title="Cảm ơn em!">
-          Đáp án và lời giải sẽ hiện khi em làm bài sau. Trong lúc chờ, em có thể học trên{" "}
-          <Link to="/kien-thuc" className="font-bold underline underline-offset-4">
-            trang Kiến thức
-          </Link>
-          .
+        <Notice tone="safe" title={tx("Cảm ơn em!")}>
+          <Rich
+            text={tx("Đáp án và lời giải sẽ hiện khi em làm bài sau. Trong lúc chờ, em có thể học trên <l>trang Kiến thức</l>.")}
+            tags={{
+              l: (c) => (
+                <Link to="/kien-thuc" className="font-bold underline underline-offset-4">
+                  {c}
+                </Link>
+              ),
+            }}
+          />
         </Notice>
       ) : (
         <ol className="grid gap-3">
           {result.items.map((it, i) => {
             const q = data.questions[i];
-            const ex = EVAL_BY_ID.get(it.id);
+            const raw = EVAL_BY_ID.get(it.id);
+            const ex = raw && localize(raw, tx);
             const ok = it.chosen === it.correct;
             return (
               <li key={it.id} className={`card border-l-8 p-5 ${ok ? "border-l-safe-ink" : "border-l-danger-ink"}`}>
                 <p className="flex items-start gap-2 font-bold">
                   {ok ? (
-                    <CircleCheck className="size-6 shrink-0 text-safe-ink" aria-label="Đúng" />
+                    <CircleCheck className="size-6 shrink-0 text-safe-ink" aria-label={tx("Đúng")} />
                   ) : (
-                    <CircleX className="size-6 shrink-0 text-danger-ink" aria-label="Sai" />
+                    <CircleX className="size-6 shrink-0 text-danger-ink" aria-label={tx("Sai")} />
                   )}
-                  Câu {i + 1}. {q.prompt}
+                  {tx("Câu {n}.", { n: i + 1 })} {tx(q.prompt)}
                 </p>
-                {!ok && <p className="mt-2 text-danger-ink">Em chọn: {q.choices[answers[i]]}</p>}
+                {!ok && <p className="mt-2 text-danger-ink">{tx("Em chọn: {x}", { x: tx(q.choices[answers[i]]) })}</p>}
                 <p className="mt-1">
-                  Đáp án đúng: <strong>{q.choices[it.correct]}</strong>
+                  <Rich text={tx("Đáp án đúng: <b>{x}</b>", { x: tx(q.choices[it.correct]) })} />
                 </p>
                 {ex && (
                   <>
@@ -225,11 +239,11 @@ function ResultView({ data, answers, result, seat }: { data: EvalJoin; answers: 
                           <Scale className="mr-1 inline size-4" aria-hidden />
                           {ex.quote.source}
                         </summary>
-                        <blockquote className="mt-1 border-l-4 border-primary pl-2 italic text-muted">“{ex.quote.text}”</blockquote>
+                        <QuoteLines lines={[raw!.quote!.text]} area="khaoSat" className="mt-1 border-l-4 border-primary pl-2 italic text-muted" />
                       </details>
                     )}
                     <Link to={ex.learn.to} className="mt-2 inline-block font-bold text-info underline underline-offset-4">
-                      Học lại: {ex.learn.label}
+                      {tx("Học lại: {x}", { x: ex.learn.label })}
                     </Link>
                   </>
                 )}

@@ -80,38 +80,39 @@ export function summarize(r: EvalResults): EvalSummary {
 /** Tỉ lệ đúng (%) của một câu ở một giai đoạn; null khi chưa có bài. */
 export const rate = (x: { n: number; right: number }) => pct(x.right, x.n);
 
-export function evalSheets(r: EvalResults, s: EvalSummary): XlsxSheet[] {
-  const topic = (id: string) => EVAL_BY_ID.get(id)?.topic ?? id;
+/** Bảng Excel kết quả; `tx` dịch tên trang tính, tiêu đề cột, chủ đề, câu hỏi (mặc định giữ tiếng Việt); tên đợt giữ nguyên văn. */
+export function evalSheets(r: EvalResults, s: EvalSummary, tx: (s: string) => string = (x) => x, dateLocale = "vi-VN"): XlsxSheet[] {
+  const topic = (id: string) => tx(EVAL_BY_ID.get(id)?.topic ?? id);
   const diff = (a: number | null, b: number | null) => (a === null || b === null ? null : Math.round((b - a) * 10) / 10);
   return [
     {
-      name: "Tổng hợp",
-      header: ["Mục", "Giá trị"],
+      name: tx("Tổng hợp"),
+      header: [tx("Mục"), tx("Giá trị")],
       widths: [44, 30],
       rows: [
-        ["Lớp / đợt", r.campaign.title],
-        ["Ngày tạo", new Date(r.campaign.created_at).toLocaleDateString("vi-VN")],
-        ["Sĩ số", r.campaign.seats],
-        ["Số em làm bài trước", s.preCount],
-        ["Số em làm bài sau", s.postCount],
-        ["Số em làm đủ hai bài (dùng để so sánh)", s.paired],
-        ["Điểm trung bình bài trước (%)", s.preAvg],
-        ["Điểm trung bình bài sau (%)", s.postAvg],
-        ["Mức tăng (điểm %)", diff(s.preAvg, s.postAvg)],
-        ["Số em tiến bộ", s.improved],
-        ["Số em giữ nguyên", s.same],
-        ["Số em giảm", s.worse],
+        [tx("Lớp / đợt"), r.campaign.title],
+        [tx("Ngày tạo"), new Date(r.campaign.created_at).toLocaleDateString(dateLocale)],
+        [tx("Sĩ số"), r.campaign.seats],
+        [tx("Số em làm bài trước"), s.preCount],
+        [tx("Số em làm bài sau"), s.postCount],
+        [tx("Số em làm đủ hai bài (dùng để so sánh)"), s.paired],
+        [tx("Điểm trung bình bài trước (%)"), s.preAvg],
+        [tx("Điểm trung bình bài sau (%)"), s.postAvg],
+        [tx("Mức tăng (điểm %)"), diff(s.preAvg, s.postAvg)],
+        [tx("Số em tiến bộ"), s.improved],
+        [tx("Số em giữ nguyên"), s.same],
+        [tx("Số em giảm"), s.worse],
       ],
     },
     {
-      name: "Từng câu",
-      header: ["Câu", "Chủ đề", "Câu hỏi", "Đáp án đúng", "Đúng – bài trước (%)", "Đúng – bài sau (%)", "Chênh lệch"],
+      name: tx("Từng câu"),
+      header: [tx("Câu"), tx("Chủ đề"), tx("Câu hỏi"), tx("Đáp án đúng"), tx("Đúng – bài trước (%)"), tx("Đúng – bài sau (%)"), tx("Chênh lệch")],
       widths: [6, 30, 70, 50, 18, 18, 12],
-      rows: r.questions.map((q) => [q.ord, topic(q.id), q.prompt, q.choices[q.correct], rate(q.pre), rate(q.post), diff(rate(q.pre), rate(q.post))]),
+      rows: r.questions.map((q) => [q.ord, topic(q.id), tx(q.prompt), tx(q.choices[q.correct]), rate(q.pre), rate(q.post), diff(rate(q.pre), rate(q.post))]),
     },
     {
-      name: "Từng em",
-      header: ["Số thứ tự", "Bài trước (câu đúng)", "Bài sau (câu đúng)", "Tổng số câu", "Chênh lệch"],
+      name: tx("Từng em"),
+      header: [tx("Số thứ tự"), tx("Bài trước (câu đúng)"), tx("Bài sau (câu đúng)"), tx("Tổng số câu"), tx("Chênh lệch")],
       widths: [12, 20, 20, 14, 12],
       rows: s.seats.map((x) => [x.seat, x.pre, x.post, x.total, x.pre === null || x.post === null ? null : x.post - x.pre]),
     },

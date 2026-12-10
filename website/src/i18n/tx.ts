@@ -38,7 +38,8 @@ export type Area =
   | "kienThuc"
   | "trangPhu"
   | "hoatDong"
-  | "seo";
+  | "seo"
+  | "khaoSat";
 
 export function useTx(area: Area): Tx {
   const lang = useLang();

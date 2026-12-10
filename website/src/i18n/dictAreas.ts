@@ -1,7 +1,7 @@
 // Danh sách câu cần dịch của từng khu vực từ điển (MT-015 GĐ2) – chỉ dùng trong test (dict.test.ts) và khi sinh từ điển,
 // không nhập vào mã chạy trên web. Mỗi khu vực: các tệp giao diện (quét câu tx("…")) + nội dung lấy từ dữ liệu.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { CSGT_SOURCE, GENERAL_LAWS, TOPIC_SOURCES, VEHICLE_CONTENT } from "@/content/vehicleBlindSpots";
+import { CSGT_HCM_QUOTE, CSGT_SOURCE, GENERAL_LAWS, TOPIC_SOURCES, VEHICLE_CONTENT } from "@/content/vehicleBlindSpots";
 import { GOLDEN_RULES, RULES_SOURCE } from "@/content/goldenRules";
 import { ZONE_INFO } from "@/game/logic/blindZone";
 import { MIRROR_SETUPS, PERSONS, VISION_VEHICLES } from "@/game/vision/specs";
@@ -35,6 +35,11 @@ import seoEn from "./dict/en/seo";
 import seoZh from "./dict/zh/seo";
 import seoJa from "./dict/ja/seo";
 import seoKo from "./dict/ko/seo";
+import khaoSatEn from "./dict/en/khaoSat";
+import khaoSatZh from "./dict/zh/khaoSat";
+import khaoSatJa from "./dict/ja/khaoSat";
+import khaoSatKo from "./dict/ko/khaoSat";
+import { EVAL_EXPLAIN } from "@/eval/questions";
 import { STATIC_META } from "@/seo/meta";
 import trangPhuEn from "./dict/en/trangPhu";
 import trangPhuZh from "./dict/zh/trangPhu";
@@ -173,6 +178,18 @@ const code = (f: string) =>
     .replace(/\{\/\*[\s\S]*?\*\/\}|\/\*[\s\S]*?\*\//g, "")
     .replace(/(^|\s)\/\/.*$/gm, "")
     .replace(/\btx\(\s*"(?:[^"\\]|\\.)*"/g, "");
+
+const KHAO_FILES = ["src/pages/Eval/EvalTake.tsx", "src/pages/Teacher/eval/EvalTeacher.tsx", "src/eval/stats.ts"];
+/** Câu hỏi + lựa chọn khảo sát trước – sau trong SQL 065 (máy chủ gửi xuống, dịch lúc hiển thị). */
+function evalSqlTexts(): string[] {
+  const sql = readFileSync("supabase/migrations/065_eval_prepost.sql", "utf8");
+  const out: string[] = [];
+  for (const m of sql.matchAll(/\('[\w-]+', \d+, '((?:[^']|'')*)',\s*'(\[[^\n]*\])', \d+\)/g)) {
+    out.push(m[1].replace(/''/g, "'"), ...(JSON.parse(m[2]) as string[]));
+  }
+  if (out.length !== 50) throw new Error(`SQL 065: đọc được ${out.length} chuỗi câu hỏi khảo sát (cần 50)`);
+  return out;
+}
 
 const GOC = "src/game/levels/goc-nhin-da-tinh-huong/";
 const SA_FILES = [
@@ -349,6 +366,8 @@ const LAW_ON_PAGES: readonly LawKey[] = [
     ...GENERAL_LAWS.map((l) => l.key),
     ...SITUATIONS.flatMap((x) => (x.basis.laws ?? []).map((l) => l.key)),
     ...SCENARIOS_IT_XE.flatMap((x) => x.laws),
+    // khảo sát trước – sau: căn cứ trong lời giải
+    ...EVAL_EXPLAIN.flatMap((e) => e.basis.flatMap((b) => ("law36" in b && b.law36 ? [b.law36] : []))),
   ]),
 ];
 /** Biển hiện trên trang Nhận biết xe (biển của xe + biển trong trò ghép). */
@@ -780,6 +799,19 @@ export const AREAS: Record<Area, AreaSpec> = {
       SITE.owner,
       // danh mục và nhãn tạo sẵn ở SQL 055/056 (tên quản trị viên thêm sau giữ tiếng Việt)
       ...["Tin hoạt động", "Câu chuyện học sinh", "Góc thầy cô", "Điểm mù xe lớn", "Cổng trường", "Thi đấu", "Mũ bảo hiểm", "Biển báo", "Buổi trải nghiệm"],
+    ],
+  },
+  khaoSat: {
+    dicts: { en: khaoSatEn, zh: khaoSatZh, ja: khaoSatJa, ko: khaoSatKo },
+    files: KHAO_FILES,
+    content: () => [
+      // câu hỏi + lựa chọn do máy chủ gửi (SQL 065), lời giải/chủ đề (eval/questions.ts), khuyến cáo CSGT trích trong lời giải,
+      // câu báo lỗi (lib/evalApi.ts), nhãn giai đoạn trong bảng
+      ...evalSqlTexts(),
+      ...strings(EVAL_EXPLAIN).filter((x) => VI.test(x)),
+      CSGT_HCM_QUOTE,
+      ...quoted(code("src/lib/evalApi.ts")),
+      ...KHAO_FILES.flatMap((f) => quoted(code(f))),
     ],
   },
   seo: {
