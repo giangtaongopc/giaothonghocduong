@@ -103,6 +103,11 @@ import tinhHuongEn from "./dict/en/tinhHuong";
 import tinhHuongZh from "./dict/zh/tinhHuong";
 import tinhHuongJa from "./dict/ja/tinhHuong";
 import tinhHuongKo from "./dict/ko/tinhHuong";
+import saHinhEn from "./dict/en/saHinh";
+import saHinhZh from "./dict/zh/saHinh";
+import saHinhJa from "./dict/ja/saHinh";
+import saHinhKo from "./dict/ko/saHinh";
+import { FAULTS } from "@/game/sahinh/faults";
 import { SITUATIONS } from "@/situations/catalog";
 import { STAGES as SIT_STAGES } from "@/situations/types";
 import { LEVEL as GOC_LEVEL } from "@/game/levels/goc-nhin-da-tinh-huong/config";
@@ -136,6 +141,29 @@ const code = (f: string) =>
     .replace(/\btx\(\s*"(?:[^"\\]|\\.)*"/g, "");
 
 const GOC = "src/game/levels/goc-nhin-da-tinh-huong/";
+const SA_FILES = [
+  ...[
+    "SaHinhHome",
+    "SaHinhHistory",
+    "SaHinhLab",
+    "PrepSteps",
+    "KeyboardCheck",
+    "SaRoomHome",
+    "SaRoomPlayer",
+    "SaRoomHost",
+    "SaHinhExaminer",
+    "saRoomShared",
+  ].map((f) => `src/pages/SaHinh/${f}.tsx`),
+  "src/game/sahinh/PadSetup.tsx",
+  "src/game/sahinh/CenterScene.tsx",
+  "src/game/sahinh/Scene3D.tsx",
+];
+const SA_DATA = [
+  ...["course", "config", "quality", "trailer", "keyboard", "gamepad"].map((f) => `src/game/sahinh/${f}.ts`),
+  "src/pages/SaHinh/saHinhText.ts",
+  "src/lib/saRoomApi.ts",
+  "src/lib/saHinhApi.ts",
+];
 const GOC_FILES = ["Game", "DynGame", "SeatRig", "TopDown2D"].map((f) => `${GOC}${f}.tsx`);
 
 const SIT_FILES = [
@@ -592,6 +620,18 @@ export const AREAS: Record<Area, AreaSpec> = {
       ...Object.values(APPENDIX),
       "Em",
       ...SIT_FILES.flatMap((f) => quoted(code(f))),
+    ],
+  },
+  saHinh: {
+    dicts: { en: saHinhEn, zh: saHinhZh, ja: saHinhJa, ko: saHinhKo },
+    files: SA_FILES,
+    content: () => [
+      // bảng lỗi (tên lỗi, lời giải thích, mục phụ lục – tên văn bản giữ nguyên); chữ trong dữ liệu sân, mức hỗ trợ, chất lượng hình, trailer,
+      // phím / tay cầm, câu báo lỗi phòng thi; câu trong ngoặc kép ở các tệp giao diện (kể cả câu dịch bằng T(…) trong vòng lặp màn chơi)
+      ...Object.values(FAULTS).flatMap((d) => [d.title, d.text, ...(d.basis.article ? [d.basis.article] : [])]),
+      ...[...SA_FILES, ...SA_DATA].flatMap((f) => quoted(code(f))),
+      // câu dịch trong vòng lặp màn chơi: T("…") (đọc bản dịch mới nhất qua ref)
+      ...SA_FILES.flatMap((f) => [...readFileSync(f, "utf8").matchAll(/\bT\(\s*"((?:[^"\\]|\\.)*)"/g)].map((m) => JSON.parse(`"${m[1]}"`) as string)),
     ],
   },
 };

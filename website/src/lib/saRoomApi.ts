@@ -47,7 +47,7 @@ export interface SaRoomPlayerState {
   players: SaRoomPlayer[];
 }
 
-const MESSAGES: Record<string, string> = {
+export const SA_ROOM_MESSAGES: Record<string, string> = {
   sa_room_invalid: "Lựa chọn chưa hợp lệ.",
   sa_room_limit: "Máy này đang mở đủ số phòng cho phép – kết thúc bớt phòng cũ rồi tạo phòng mới.",
   sa_room_rate_limited: "Tạo phòng nhiều quá, thử lại sau ít phút.",
@@ -61,8 +61,8 @@ const MESSAGES: Record<string, string> = {
 };
 function roomError(e: { message: string; code?: string }): ApiError {
   if (e.code === "PGRST202" || e.code === "42883") return new ApiError("Máy chủ chưa được cập nhật (cần chạy migration 030).", "needs_migration");
-  const key = Object.keys(MESSAGES).find((k) => e.message.includes(k));
-  return new ApiError(key ? MESSAGES[key] : "Chưa thực hiện được, thử lại sau nhé.", key ?? "sa_room_failed");
+  const key = Object.keys(SA_ROOM_MESSAGES).find((k) => e.message.includes(k));
+  return new ApiError(key ? SA_ROOM_MESSAGES[key] : "Chưa thực hiện được, thử lại sau nhé.", key ?? "sa_room_failed");
 }
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   const { data, error } = await client().rpc(fn, args);
@@ -100,12 +100,18 @@ export const SA_JOIN_ERRORS: Record<SaJoinError, string> = {
 };
 
 export const saRoomCreate = (device: string, drill: DrillId, assist: "luyen" | "thi", gap: number) =>
-  rpc<{ room_id: string; code: string; host_ticket: string; channel: string }>("sa_room_create", { p_device: device, p_drill: drill, p_assist: assist, p_gap: gap });
+  rpc<{ room_id: string; code: string; host_ticket: string; channel: string }>("sa_room_create", {
+    p_device: device,
+    p_drill: drill,
+    p_assist: assist,
+    p_gap: gap,
+  });
 export const saRoomJoin = (code: string, nickname: string, device: string) =>
-  rpc<{ ok: boolean; error?: SaJoinError; room_id?: string; player_id?: string; nickname?: string; ticket?: string; rejoined?: boolean }>(
-    "sa_room_join",
-    { p_code: code, p_nickname: nickname, p_device: device },
-  );
+  rpc<{ ok: boolean; error?: SaJoinError; room_id?: string; player_id?: string; nickname?: string; ticket?: string; rejoined?: boolean }>("sa_room_join", {
+    p_code: code,
+    p_nickname: nickname,
+    p_device: device,
+  });
 export const saRoomHostState = (room: string, ticket: string) => rpc<SaRoomHostState>("sa_room_host_state", { p_room: room, p_ticket: ticket });
 export const saRoomPlayerState = (room: string, ticket: string) => rpc<SaRoomPlayerState>("sa_room_player_state", { p_room: room, p_ticket: ticket });
 export const saRoomPing = (room: string, ticket: string) => rpc<void>("sa_room_ping", { p_room: room, p_ticket: ticket });

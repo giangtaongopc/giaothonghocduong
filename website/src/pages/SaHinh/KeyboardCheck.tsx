@@ -8,12 +8,14 @@ import { CODE_LABEL, GAME_CODES, KEY_COMBOS, comboMissing, looksLikeImeKey } fro
 import { logTrial } from "@/lib/saHinhApi";
 import { ImeWarning } from "./SaHinhLab";
 import { SA_DISCLAIMER } from "./saHinhText";
+import { useTx } from "@/i18n/tx";
 
 const LABEL_BY_CODE: Record<string, string> = CODE_LABEL;
 
 type Result = { id: string; ok: boolean; missing: string[] };
 
 export default function KeyboardCheck() {
+  const tx = useTx("saHinh");
   const [down, setDown] = useState<Set<string>>(new Set());
   const [idx, setIdx] = useState(0);
   const [results, setResults] = useState<Result[]>([]);
@@ -77,51 +79,57 @@ export default function KeyboardCheck() {
   const failed = results.filter((r) => !r.ok);
   return (
     <>
-      <PageHeader eyebrow="Sa hình A1 · Bản thử" title="Kiểm tra bàn phím" intro="Bấm giữ CÙNG LÚC các phím của từng tổ hợp. Máy nhận đủ thì tự sang tổ hợp sau." />
+      <PageHeader
+        eyebrow={tx("Sa hình A1 · Bản thử")}
+        title={tx("Kiểm tra bàn phím")}
+        intro={tx("Bấm giữ CÙNG LÚC các phím của từng tổ hợp. Máy nhận đủ thì tự sang tổ hợp sau.")}
+      />
       <Container className="grid max-w-3xl gap-6 py-8">
         {ime && <ImeWarning />}
         {!done ? (
           <section className="card grid gap-4 p-5" aria-live="polite">
-            <p className="text-sm font-bold text-muted">
-              Tổ hợp {idx + 1} / {KEY_COMBOS.length}
-            </p>
-            <h2 className="text-xl">{combo.label}</h2>
+            <p className="text-sm font-bold text-muted">{tx("Tổ hợp {a} / {b}", { a: idx + 1, b: KEY_COMBOS.length })}</p>
+            <h2 className="text-xl">{tx(combo.label)}</h2>
             <div className="flex flex-wrap gap-2">
               {combo.codes.map((c) => (
                 <span
                   key={c}
                   className={`inline-flex h-12 min-w-12 items-center justify-center rounded-xl border-2 border-b-4 px-3 font-mono text-lg font-bold ${down.has(c) ? "border-safe bg-safe-soft" : "border-ink/20 bg-white"}`}
                 >
-                  {LABEL_BY_CODE[c] ?? c}
+                  {tx(LABEL_BY_CODE[c] ?? c)}
                 </span>
               ))}
             </div>
-            <p className="text-sm text-muted">Phím xanh = máy đã nhận. Đang nhận {down.size} phím.</p>
+            <p className="text-sm text-muted">{tx("Phím xanh = máy đã nhận. Đang nhận {n} phím.", { n: down.size })}</p>
             <div>
               <Button variant="secondary" onClick={markStuck}>
-                <X className="size-5" aria-hidden /> Tôi đang giữ đủ mà vẫn có phím chưa xanh
+                <X className="size-5" aria-hidden /> {tx("Tôi đang giữ đủ mà vẫn có phím chưa xanh")}
               </Button>
             </div>
           </section>
         ) : (
           <section className="card grid gap-3 p-5">
-            <h2 className="text-xl">{failed.length === 0 ? "Bàn phím đạt – không kẹt phím" : `Có ${failed.length} tổ hợp bị kẹt phím`}</h2>
+            <h2 className="text-xl">{failed.length === 0 ? tx("Bàn phím đạt – không kẹt phím") : tx("Có {n} tổ hợp bị kẹt phím", { n: failed.length })}</h2>
             <ul className="grid gap-1">
               {results.map((r) => {
                 const c = KEY_COMBOS.find((x) => x.id === r.id)!;
                 return (
                   <li key={r.id} className="flex items-center gap-2">
                     {r.ok ? <Check className="size-5 text-safe" aria-hidden /> : <X className="size-5 text-danger" aria-hidden />}
-                    {c.label}
-                    {!r.ok && r.missing.length > 0 && <span className="text-sm text-muted">– không nhận: {r.missing.map((m) => LABEL_BY_CODE[m] ?? m).join(", ")}</span>}
+                    {tx(c.label)}
+                    {!r.ok && r.missing.length > 0 && (
+                      <span className="text-sm text-muted">{tx("– không nhận: {k}", { k: r.missing.map((m) => tx(LABEL_BY_CODE[m] ?? m)).join(", ") })}</span>
+                    )}
                   </li>
                 );
               })}
             </ul>
             {failed.length > 0 && (
-              <Notice tone="warn">Báo thầy cô số máy này. Bàn phím kẹt phím thì khi thi có thể không bấm được còi / xi nhan lúc đang ga và lái.</Notice>
+              <Notice tone="warn">{tx("Báo thầy cô số máy này. Bàn phím kẹt phím thì khi thi có thể không bấm được còi / xi nhan lúc đang ga và lái.")}</Notice>
             )}
-            <p className="text-sm text-muted">{saved === null ? "Đang gửi kết quả ẩn danh…" : saved ? "Đã gửi kết quả ẩn danh." : "Chưa gửi được kết quả."}</p>
+            <p className="text-sm text-muted">
+              {saved === null ? tx("Đang gửi kết quả ẩn danh…") : saved ? tx("Đã gửi kết quả ẩn danh.") : tx("Chưa gửi được kết quả.")}
+            </p>
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="secondary"
@@ -132,15 +140,15 @@ export default function KeyboardCheck() {
                   setSaved(null);
                 }}
               >
-                Kiểm tra lại
+                {tx("Kiểm tra lại")}
               </Button>
               <LinkButton to="/sa-hinh-a1/thu?tb=ban-phim">
-                <Keyboard className="size-5" aria-hidden /> Chạy thử bằng bàn phím
+                <Keyboard className="size-5" aria-hidden /> {tx("Chạy thử bằng bàn phím")}
               </LinkButton>
             </div>
           </section>
         )}
-        <p className="text-sm text-muted">{SA_DISCLAIMER}</p>
+        <p className="text-sm text-muted">{tx(SA_DISCLAIMER)}</p>
       </Container>
     </>
   );

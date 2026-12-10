@@ -8,11 +8,13 @@ import { ASSIST } from "@/game/sahinh/config";
 import { DRILLS } from "@/game/sahinh/course";
 import { FAULTS } from "@/game/sahinh/faults";
 import { formatDateTime } from "@/lib/chart";
+import { useTx } from "@/i18n/tx";
 
 const mmss = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
 export function SaHinhHistory() {
   const { user, account } = useAuth();
+  const tx = useTx("saHinh");
   const [data, setData] = useState<SaMyResults | null | undefined>(undefined);
 
   useEffect(() => {
@@ -27,53 +29,57 @@ export function SaHinhHistory() {
   return (
     <section id="lich-su" className="card grid scroll-mt-24 gap-3 p-6" aria-labelledby="lich-su-h">
       <h2 id="lich-su-h" className="text-xl">
-        Kết quả của bạn
+        {tx("Kết quả của bạn")}
       </h2>
       {!user ? (
         <p>
           <Link to="/dang-nhap" className="font-bold underline underline-offset-4">
-            Đăng nhập
+            {tx("Đăng nhập")}
           </Link>{" "}
-          để lưu và xem lại điểm các lượt thi mô phỏng.
+          {tx("để lưu và xem lại điểm các lượt thi mô phỏng.")}
         </p>
       ) : data === undefined ? (
-        <Spinner label="Đang tải…" />
+        <Spinner label={tx("Đang tải…")} />
       ) : data === null ? (
-        <p className="text-muted">Chưa tải được lịch sử (máy chủ chưa cập nhật hoặc mất mạng).</p>
+        <p className="text-muted">{tx("Chưa tải được lịch sử (máy chủ chưa cập nhật hoặc mất mạng).")}</p>
       ) : (
         <>
           {account && !account.can_save && (
             <p className="rounded-xl bg-cream p-3 text-sm">
-              Tài khoản chưa được lưu điểm –{" "}
+              {tx("Tài khoản chưa được lưu điểm –")}{" "}
               <Link to="/ho-so" className="font-bold underline underline-offset-4">
-                hoàn tất hồ sơ
+                {tx("hoàn tất hồ sơ")}
               </Link>{" "}
-              để các lượt sau được lưu.
+              {tx("để các lượt sau được lưu.")}
             </p>
           )}
           <div className="grid gap-3 sm:grid-cols-3">
-            <Stat label="Số lượt đã chạy" value={String(data.total)} />
-            <Stat label="Cả bài đạt" value={String(data.passed)} />
-            <Stat label="Điểm cao nhất (Cả bài · Thi thật)" value={data.best_exam === null ? "—" : String(data.best_exam)} />
+            <Stat label={tx("Số lượt đã chạy")} value={String(data.total)} />
+            <Stat label={tx("Cả bài đạt")} value={String(data.passed)} />
+            <Stat label={tx("Điểm cao nhất (Cả bài · Thi thật)")} value={data.best_exam === null ? "—" : String(data.best_exam)} />
           </div>
           {data.runs.length === 0 ? (
-            <p className="text-muted">Chưa có lượt nào – chọn thiết bị ở trên để bắt đầu.</p>
+            <p className="text-muted">{tx("Chưa có lượt nào – chọn thiết bị ở trên để bắt đầu.")}</p>
           ) : (
             <ol className="grid gap-2">
               {data.runs.map((r) => (
                 <li key={r.id} className="rounded-xl border border-line p-3">
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <strong>{DRILLS.find((d) => d.id === r.drill)?.name ?? r.drill}</strong>
-                    <span className="text-sm text-muted">{ASSIST[r.assist_level]?.label}</span>
+                    <strong>{tx(DRILLS.find((d) => d.id === r.drill)?.name ?? r.drill)}</strong>
+                    <span className="text-sm text-muted">{tx(ASSIST[r.assist_level]?.label ?? "")}</span>
                     <span className="text-sm text-muted">{formatDateTime(r.created_at)}</span>
                     <span className="ml-auto font-extrabold tabular-nums">{r.score}/100</span>
-                    <span className={`rounded-lg px-2 py-0.5 text-sm font-bold ${r.passed ? "bg-safe-soft text-safe-ink" : r.completed || r.fail_reason ? "bg-danger-soft text-danger-ink" : "bg-cream"}`}>
-                      {r.passed ? "Đạt" : r.completed || r.fail_reason ? "Không đạt" : "Chưa xong"}
+                    <span
+                      className={`rounded-lg px-2 py-0.5 text-sm font-bold ${r.passed ? "bg-safe-soft text-safe-ink" : r.completed || r.fail_reason ? "bg-danger-soft text-danger-ink" : "bg-cream"}`}
+                    >
+                      {r.passed ? tx("Đạt") : r.completed || r.fail_reason ? tx("Không đạt") : tx("Chưa xong")}
                     </span>
                   </div>
                   {r.faults.length > 0 && (
                     <p className="mt-1 text-sm text-muted">
-                      {r.faults.map((f) => `${mmss(f.t)} ${FAULTS[f.code]?.title ?? f.code} (${f.points === null ? "đình chỉ" : `−${f.points}`})`).join(" · ")}
+                      {r.faults
+                        .map((f) => `${mmss(f.t)} ${tx(FAULTS[f.code]?.title ?? f.code)} (${f.points === null ? tx("đình chỉ") : `−${f.points}`})`)
+                        .join(" · ")}
                     </p>
                   )}
                 </li>

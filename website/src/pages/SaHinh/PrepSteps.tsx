@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Check, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui";
 import { hasVietnameseVoice, speak } from "@/game/sahinh/voice";
+import { useTx } from "@/i18n/tx";
 
 const ITEMS = [
   { id: "mu", label: "Đội mũ bảo hiểm" },
@@ -73,6 +74,7 @@ export function PrepSteps({
   onChange?: (done: Record<ItemId, boolean>) => void;
 }) {
   const [done, setDone] = useState<Record<ItemId, boolean>>({ mu: false, quai: false, guongTrai: false, guongPhai: false });
+  const tx = useTx("saHinh");
   const call = `Mời thí sinh số báo danh ${sbd.so}, vào xe số ${sbd.xe}.`;
   const helmetOk = done.mu && done.quai;
 
@@ -88,11 +90,11 @@ export function PrepSteps({
       <div className="flex w-full items-center gap-3 rounded-2xl bg-ink p-4 text-left text-white">
         <Volume2 className="size-6 shrink-0" aria-hidden />
         <div>
-          <p className="text-lg font-extrabold">{call}</p>
-          {!hasVietnameseVoice() && <p className="text-xs opacity-70">Máy này không có giọng đọc tiếng Việt – lời loa hiện bằng chữ.</p>}
+          <p className="text-lg font-extrabold">{tx("Mời thí sinh số báo danh {so}, vào xe số {xe}.", { so: sbd.so, xe: sbd.xe })}</p>
+          {!hasVietnameseVoice() && <p className="text-xs opacity-70">{tx("Máy này không có giọng đọc tiếng Việt – lời loa hiện bằng chữ.")}</p>}
         </div>
       </div>
-      <h2 className="text-xl">Chuẩn bị trước khi lên xe</h2>
+      <h2 className="text-xl">{tx("Chuẩn bị trước khi lên xe")}</h2>
       <div className="flex w-full items-center gap-3">
         <div className="grid justify-items-center gap-1">
           <Head helmet={done.mu} strap={done.quai} />
@@ -112,22 +114,23 @@ export function PrepSteps({
                 }`}
               >
                 {done[it.id] && <Check className="size-5" aria-hidden />}
-                {it.label}
+                {tx(it.label)}
               </button>
             );
           })}
         </div>
       </div>
       <p className="text-sm text-muted">
-        Lên xe rồi: nổ máy, ngoái đầu nhìn phía sau trái + phải (xe đứng yên, giữ nút lái trái rồi phải), bật xi nhan trái – làm theo thứ tự nào
-        cũng được. Loa "Bắt đầu" thì tắt xi nhan, vào số 3, xuất phát. Không chỉnh gương: −5 điểm.
+        {tx(
+          "Lên xe rồi: nổ máy, ngoái đầu nhìn phía sau trái + phải (xe đứng yên, giữ nút lái trái rồi phải), bật xi nhan trái – làm theo thứ tự nào cũng được. Loa “Bắt đầu” thì tắt xi nhan, vào số 3, xuất phát. Không chỉnh gương: −5 điểm.",
+        )}
       </p>
       <Button size="lg" disabled={!helmetOk} onClick={() => onRide(done.guongTrai && done.guongPhai)}>
-        {helmetOk ? "Lên xe" : "Đội mũ và cài quai trước"}
+        {helmetOk ? tx("Lên xe") : tx("Đội mũ và cài quai trước")}
       </Button>
       {!strict && (
         <button type="button" onClick={onSkipAll} className="text-sm font-bold underline underline-offset-4">
-          Bỏ qua chuẩn bị – vào chạy luôn (không chấm các bước chuẩn bị)
+          {tx("Bỏ qua chuẩn bị – vào chạy luôn (không chấm các bước chuẩn bị)")}
         </button>
       )}
     </div>

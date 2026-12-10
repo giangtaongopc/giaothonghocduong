@@ -36,7 +36,7 @@ import { titleAt } from "@/game/sahinh/trailer";
 import { SA_QUALITY, SA_TIERS, type QualityTier, guessSaQuality, loadSaQuality, saveSaQuality } from "@/game/sahinh/quality";
 import { FrameLimiter } from "@/game/components/FrameLimiter";
 import { type FailReason, SaSession, type TrialStats } from "@/game/sahinh/session";
-import { FAULTS, type Fault, faultBasis } from "@/game/sahinh/faults";
+import { FAULTS, type Fault, type FaultDef } from "@/game/sahinh/faults";
 import { TiltReader, tiltAngle } from "@/game/sahinh/touch";
 import { fxActivityStart, setSoundOn } from "@/fx/store";
 import { SaAudio } from "@/game/sahinh/audio";
@@ -49,6 +49,8 @@ import { PrepSteps } from "./PrepSteps";
 import { StartCheck } from "@/game/sahinh/procedure";
 import { speak, stopSpeaking } from "@/game/sahinh/voice";
 import { EXAM_FEED_MS, type ExamSnapshot, type ExamStatus, openExamChannel } from "@/game/sahinh/examFeed";
+import { useTx, type Tx } from "@/i18n/tx";
+import { Rich } from "@/i18n/Rich";
 
 type Phase = "setup" | "ride" | "paused" | "summary";
 /** Trong màn lái: trailer mở đầu → chuẩn bị (mũ, quai, gương – đè lên cảnh 3D) → lên xe chạy */
@@ -96,6 +98,12 @@ const vibrate = (p: number | number[]) => {
 
 const failText = (r: FailReason) => (r === "DUOI_80_DIEM" ? "dưới 80 điểm" : FAULTS[r].title);
 const mmss = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+/** Dòng căn cứ của lỗi (như faultBasis) theo thứ tiếng đang chọn – tên văn bản giữ nguyên */
+const basisText = (d: FaultDef, tx: Tx) =>
+  d.basis.type !== "law"
+    ? tx("Quy tắc của trò chơi")
+    : tx("{van_ban}, {dieu}, mục {muc}", { van_ban: d.basis.document ?? "", dieu: tx(d.basis.article ?? ""), muc: d.clause }) +
+      (d.basis.checked_date ? "" : " " + tx("(chưa đối chiếu nguyên văn)"));
 
 interface Summary {
   stats: TrialStats;
@@ -123,6 +131,9 @@ export interface SaRoomRun {
 
 export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
   const [params] = useSearchParams();
+  const tx = useTx("saHinh");
+  const txRef = useRef(tx);
+  txRef.current = tx;
   const device: DeviceKind = room?.device ?? DEVICE_PARAM[params.get("tb") ?? ""] ?? (matchMedia("(pointer: coarse)").matches ? "touch" : "keyboard");
   const roomRef = useRef(room);
   roomRef.current = room;
@@ -167,7 +178,7 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
   const [lowPerf, setLowPerf] = useState(false);
   /** Cảnh đã vẽ xong (3D: sau vài khung hình đầu; 2D: ngay) – rồi mới đếm ngược hiệu lệnh xuất phát */
   const [sceneReady, setSceneReady] = useState(false);
-  /** Đếm ngược: 3, 2, 1, 0 = "XUẤT PHÁT!", null = chưa / đã xong */
+  /** Đếm ngược: 3, 2, 1, 0 = tx("XUẤT PHÁT!"), null = chưa / đã xong */
   const [count, setCount] = useState<number | null>(null);
   /** Đã bấm X tắt thông báo "Xe đang tắt máy" (vẫn phải nổ máy mới chạy được) */
   const [hintClosed, setHintClosed] = useState(false);
@@ -473,7 +484,7 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
 
   useEffect(() => () => audio.current.close(), []);
 
-  // ---- HIỆU LỆNH XUẤT PHÁT: cảnh sẵn sàng → đếm 3, 2, 1 → "XUẤT PHÁT!" (trước đó xe chưa chạy, đồng hồ chưa tính) ----
+  // ---- HIỆU LỆNH XUẤT PHÁT: cảnh sẵn sàng → đếm 3, 2, 1 → tx("XUẤT PHÁT!") (trước đó xe chưa chạy, đồng hồ chưa tính) ----
   useEffect(() => {
     if (phase !== "ride" || stage !== "riding" || !prepSkipped || !sceneReady || !engineOn || goRef.current) return;
     const timers: number[] = [];
@@ -532,6 +543,7 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
       if (useTilt) hold.current.tiltSteer = tilt.current.steer();
       return hold.current.sample(STEP_DT, s.bike.v);
     };
+    const T: Tx = (x, v) => txRef.current(x, v);
     const toast = (text: string, tone: "warn" | "danger" | "ok" = "warn", ms = 1600) => {
       const el = hud.current.toast;
       if (!el) return;
@@ -551,9 +563,9 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
     // phòng thi: đếm ngược tới giờ xuất phát của mình
     const roomWait = (engine: boolean) => {
       const rm = roomRef.current;
-      if (!rm) return engine ? " · chờ hiệu lệnh" : "";
+      if (!rm) return engine ? " · " + T("chờ hiệu lệnh") : "";
       const left = Math.ceil((rm.startAtMs - serverNow()) / 1000);
-      return left > 0 ? ` · còn ${left} giây tới lượt bạn` : " · chờ hiệu lệnh";
+      return left > 0 ? " · " + T("còn {n} giây tới lượt bạn", { n: left }) : " · " + T("chờ hiệu lệnh");
     };
     const frame = (now: number) => {
       const dt = Math.min(0.25, (now - last) / 1000);
@@ -571,8 +583,8 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
           const key = ti ? ti.title : "";
           if (key !== introKey) {
             introKey = key;
-            if (hud.current.introTitle) hud.current.introTitle.textContent = ti?.title ?? "";
-            if (hud.current.introSub) hud.current.introSub.textContent = ti?.sub ?? "";
+            if (hud.current.introTitle) hud.current.introTitle.textContent = ti ? T(ti.title) : "";
+            if (hud.current.introSub) hud.current.introSub.textContent = ti?.sub ? T(ti.sub) : "";
             if (hud.current.introBox) hud.current.introBox.style.opacity = ti ? "1" : "0";
           }
           if (it.done) setStage("prep");
@@ -583,12 +595,12 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
       // sang số khi chưa nổ máy / bộ gõ tiếng Việt nuốt phím: báo cho người chơi
       if (hold.current.shiftBlocked !== shiftSeen) {
         shiftSeen = hold.current.shiftBlocked;
-        toast(`Nổ máy trước (${device === "touch" ? "nút NỔ MÁY" : "phím N"}) rồi mới vào số`, "warn", 2500);
+        toast(device === "touch" ? T("Nổ máy trước (nút NỔ MÁY) rồi mới vào số") : T("Nổ máy trước (phím N) rồi mới vào số"), "warn", 2500);
       }
       if (imeHit.current && now > imeNext) {
         imeHit.current = false;
         imeNext = now + 10000;
-        toast("Đang bật bộ gõ tiếng Việt (Unikey / EVKey) – tắt đi (Ctrl + Shift) để các phím X, Z, W, S… hoạt động", "danger", 5000);
+        toast(T("Đang bật bộ gõ tiếng Việt (Unikey / EVKey) – tắt đi (Ctrl + Shift) để các phím X, Z, W, S… hoạt động"), "danger", 5000);
       }
       // chưa có hiệu lệnh xuất phát: chưa chạy mô phỏng (chỉ đọc phím để nổ máy, ngoái đầu quan sát)
       let n = 0;
@@ -613,7 +625,7 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
           chk.observe(c, dt);
           {
             const tick = (ok: boolean) => (ok ? "✓" : "○");
-            const text = `${tick(chk.engineOn)} Nổ máy · ${tick(chk.lookedLeft)} Ngoái trái · ${tick(chk.lookedRight)} Ngoái phải · ${tick(chk.signal === "left")} Xi nhan trái${roomWait(chk.engineOn)}`;
+            const text = `${tick(chk.engineOn)} ${T("Nổ máy")} · ${tick(chk.lookedLeft)} ${T("Ngoái trái")} · ${tick(chk.lookedRight)} ${T("Ngoái phải")} · ${tick(chk.signal === "left")} ${T(tx("Xi nhan trái"))}${roomWait(chk.engineOn)}`;
             if (text !== checkText) {
               checkText = text;
               setChecklist(text);
@@ -645,7 +657,7 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
           audio.current.beep();
           vibrate(60);
           flash();
-          if (!e.points) toast("Bánh xe chạm vạch!");
+          if (!e.points) toast(T("Bánh xe chạm vạch!"));
         } else if (e.kind === "stall") {
           // chết máy: khoá nổ về tắt – bấm NỔ MÁY để nổ lại (nên xuống số 1–2)
           hold.current.engine = false;
@@ -658,28 +670,31 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
           if (!e.fault.code.startsWith("DE_VACH")) audio.current.beep();
           if (e.fault.code === "CHET_MAY")
             toast(
-              `Chết máy! −${d.points} điểm · xe về số N: bấm ${device === "touch" ? "NỔ MÁY" : device === "gamepad" ? "Start" : "N"} rồi vào số 1`,
+              T("Chết máy! −{p} điểm · xe về số N: bấm {k} rồi vào số 1", {
+                p: d.points ?? 0,
+                k: device === "touch" ? T(tx("NỔ MÁY")) : device === "gamepad" ? "Start" : "N",
+              }),
               "danger",
               3500,
             );
-          else if (d.points !== null) toast(`${d.title} −${d.points} điểm`);
+          else if (d.points !== null) toast(T("{x} −{p} điểm", { x: T(d.title), p: d.points }));
         } else if (e.kind === "footDown") {
           audio.current.thud();
           vibrate(120);
         } else if (e.kind === "fall") {
           audio.current.thud();
           vibrate([80, 60, 160]);
-          toast("Đổ xe! Dựng lại sau 2 giây…", "danger");
+          toast(T("Đổ xe! Dựng lại sau 2 giây…"), "danger");
         } else if (e.kind === "section" && hud.current.section) {
-          hud.current.section.textContent = e.id ? `Bài ${e.id} · ${e.name}` : "";
+          hud.current.section.textContent = e.id ? T("Bài {n} · {ten}", { n: e.id, ten: T(e.name ?? "") }) : "";
         } else if (e.kind === "finish") {
           // vào ô đích là xong (người dùng góp ý 21/10: không bắt dừng / tắt máy) – hiện phiếu kết quả sau một nhịp
-          toast(`Về đích! ${Math.round(e.sec)} giây`, "ok", 3000);
+          toast(T("Về đích! {n} giây", { n: Math.round(e.sec) }), "ok", 3000);
           speak(`Kết thúc bài thi. ${s.stats.score >= 80 ? "Đạt" : "Không đạt"}.`, audio.current.muted);
           finishedAtMs = now;
           if (finishTimer === undefined) finishTimer = window.setTimeout(() => void finish(), 1500);
         } else if (e.kind === "fail") {
-          toast(`TRƯỢT – ${failText(e.reason)}`, "danger", 3000);
+          toast(T("TRƯỢT – {x}", { x: T(failText(e.reason)) }), "danger", 3000);
           speak("Kết thúc bài thi. Không đạt.", audio.current.muted);
           if (finishTimer === undefined) finishTimer = window.setTimeout(() => void finish(), 1800);
         } else if (e.kind === "engine") {
@@ -738,25 +753,26 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
       if (H.padSigR) H.padSigR.style.background = sigNow === "right" && sigOn ? "#FFB000" : "";
       // sau hiệu lệnh: nhắc tắt xi nhan trái trước khi ra khỏi ô xuất phát
       if (goRef.current && !prepSkippedRef.current) {
-        const off = device === "touch" ? "bấm ◀ lần nữa" : device === "gamepad" ? "bấm mũi tên xuống" : "bấm Q lần nữa";
-        const text = s.signal === "left" && s.section === null && s.stats.distanceM < 15 ? `Tắt xi nhan trái (${off}) rồi xuất phát` : "";
+        const off = T(device === "touch" ? "bấm ◀ lần nữa" : device === "gamepad" ? "bấm mũi tên xuống" : "bấm Q lần nữa");
+        const text = s.signal === "left" && s.section === null && s.stats.distanceM < 15 ? T("Tắt xi nhan trái ({k}) rồi xuất phát", { k: off }) : "";
         if (text !== checkText) {
           checkText = text;
           setChecklist(text || null);
         }
       }
       if (H.horn) H.horn.style.opacity = s.horn ? "1" : "0.25";
-      if (H.look) H.look.textContent = s.looking ? (s.looking === "left" ? "◀ Đang ngoái trái" : "Đang ngoái phải ▶") : "";
-      if (H.gear) H.gear.textContent = aids.autoThrottle ? "Ga tự động" : device === "gamepad" ? "" : `Ga ${Math.round(hold.current.throttle * 100)}%`;
+      if (H.look) H.look.textContent = s.looking ? (s.looking === "left" ? T("◀ Đang ngoái trái") : T("Đang ngoái phải ▶")) : "";
+      if (H.gear)
+        H.gear.textContent = aids.autoThrottle ? T("Ga tự động") : device === "gamepad" ? "" : T("Ga {n}%", { n: Math.round(hold.current.throttle * 100) });
       const gearNow = aids.autoThrottle ? GEAR_AUTO : device === "gamepad" ? pad.current.gear : hold.current.gear;
       if (H.gearBox) H.gearBox.style.display = gearNow === GEAR_AUTO ? "none" : "";
       if (H.gearBig) H.gearBig.textContent = gearNow === 0 ? "N" : String(gearNow);
       // đã nổ máy mà đang ở số N, rồ ga xe không đi: nhắc vào số 1 (một lần)
       if (!nHint && gearNow === 0 && s.engineOn && (s.last?.throttle ?? 0) > 0.3) {
         nHint = true;
-        toast(`Đang ở số N – bấm ${device === "touch" ? "SỐ +" : device === "gamepad" ? "Y" : "X"} để vào số 1`, "warn", 3000);
+        toast(T("Đang ở số N – bấm {k} để vào số 1", { k: device === "touch" ? T(tx("SỐ +")) : device === "gamepad" ? "Y" : "X" }), "warn", 3000);
       }
-      if (H.gear) H.gear.textContent = `${H.gear.textContent ? `${H.gear.textContent} · ` : ""}Điểm ${s.stats.score}/100`;
+      if (H.gear) H.gear.textContent = `${H.gear.textContent ? `${H.gear.textContent} · ` : ""}${T("Điểm {n}/100", { n: s.stats.score })}`;
       // BÁO GẦN VẠCH: hai thanh khoảng cách trái / phải + bíp nhanh dần + rung nhẹ (Android)
       if (aids.nearLine && goRef.current) {
         const c = lineClearance(s.course, [frontWheel(s.bike, s.params), s.bike], s.bike.heading);
@@ -809,8 +825,8 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
     return (
       <Shell>
         <Smartphone className="size-16 rotate-90" aria-hidden />
-        <h1 className="text-2xl">Xoay ngang điện thoại</h1>
-        <p className="max-w-sm">Chơi như game đua xe: tay trái bấm ◀ ▶ để lái, tay phải bấm GA / PHANH.</p>
+        <h1 className="text-2xl">{tx("Xoay ngang điện thoại")}</h1>
+        <p className="max-w-sm">{tx("Chơi như game đua xe: tay trái bấm ◀ ▶ để lái, tay phải bấm GA / PHANH.")}</p>
         {/* Máy đang khoá xoay dọc thì không tự xoay được – nút này mở toàn màn hình rồi khoá ngang (Android) */}
         <Button
           onClick={async () => {
@@ -818,37 +834,37 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
             setRotateFail(!ok);
           }}
         >
-          <Smartphone className="size-5 rotate-90" aria-hidden /> Xoay ngang giúp tôi
+          <Smartphone className="size-5 rotate-90" aria-hidden /> {tx("Xoay ngang giúp tôi")}
         </Button>
         {rotateFail ? (
           <div className="max-w-sm rounded-2xl bg-white p-3 text-left text-sm">
-            <p className="font-bold">Trình duyệt này không cho tự xoay. Bạn thử:</p>
+            <p className="font-bold">{tx("Trình duyệt này không cho tự xoay. Bạn thử:")}</p>
             <ul className="mt-1 list-disc pl-5">
               <li>
-                <b>Android (Samsung…):</b> vuốt từ trên xuống, chạm ô <b>“Dọc”</b> (hình ổ khoá) để đổi thành <b>“Tự động xoay”</b>.
+                <Rich text={tx("<b>Android (Samsung…):</b> vuốt từ trên xuống, chạm ô <b>“Dọc”</b> (hình ổ khoá) để đổi thành <b>“Tự động xoay”</b>.")} />
               </li>
               <li>
-                <b>iPhone:</b> vuốt góc phải trên xuống, tắt <b>Khoá hướng dọc</b> (ổ khoá có mũi tên).
+                <Rich text={tx("<b>iPhone:</b> vuốt góc phải trên xuống, tắt <b>Khoá hướng dọc</b> (ổ khoá có mũi tên).")} />
               </li>
               <li>
-                Đang mở trong Zalo / Messenger: bấm ⋮ → <b>Mở bằng Chrome</b> (hoặc Safari).
+                <Rich text={tx("Đang mở trong Zalo / Messenger: bấm ⋮ → <b>Mở bằng Chrome</b> (hoặc Safari).")} />
               </li>
             </ul>
           </div>
         ) : (
-          <p className="max-w-sm text-sm text-muted">Hoặc bật “Tự động xoay” trên máy rồi xoay ngang điện thoại.</p>
+          <p className="max-w-sm text-sm text-muted">{tx("Hoặc bật “Tự động xoay” trên máy rồi xoay ngang điện thoại.")}</p>
         )}
       </Shell>
     );
   }
 
-  if (phase === "setup" && room) return <Shell>Đang vào sân…</Shell>;
+  if (phase === "setup" && room) return <Shell>{tx("Đang vào sân…")}</Shell>;
   if (phase === "setup") {
     return (
       <Shell>
-        <p className="text-sm font-bold uppercase tracking-wide text-muted">Sa hình A1 · Bản thử</p>
-        <h1 className="text-2xl">{DEVICE_NAME[device]}</h1>
-        <section aria-label="Mức hỗ trợ" className="grid w-full max-w-2xl gap-2 sm:grid-cols-3">
+        <p className="text-sm font-bold uppercase tracking-wide text-muted">{tx("Sa hình A1 · Bản thử")}</p>
+        <h1 className="text-2xl">{tx(DEVICE_NAME[device])}</h1>
+        <section aria-label={tx("Mức hỗ trợ")} className="grid w-full max-w-2xl gap-2 sm:grid-cols-3">
           {(Object.keys(ASSIST) as AssistLevel[]).map((k) => (
             <button
               key={k}
@@ -857,12 +873,12 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
               onClick={() => setAssist(k)}
               className={`rounded-2xl border-2 p-3 text-left ${assist === k ? "border-ink bg-primary-soft" : "border-line bg-white"}`}
             >
-              <strong className="block">{ASSIST[k].label}</strong>
-              <span className="text-sm text-muted">{ASSIST[k].hint}</span>
+              <strong className="block">{tx(ASSIST[k].label)}</strong>
+              <span className="text-sm text-muted">{tx(ASSIST[k].hint)}</span>
             </button>
           ))}
         </section>
-        <section aria-label="Chất lượng hình" className="grid w-full max-w-2xl gap-1">
+        <section aria-label={tx("Chất lượng hình")} className="grid w-full max-w-2xl gap-1">
           <div className="grid gap-2 sm:grid-cols-3">
             {SA_TIERS.map((t) => (
               <button
@@ -875,14 +891,14 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
                 }}
                 className={`rounded-2xl border-2 p-3 text-left ${tier === t ? "border-ink bg-primary-soft" : "border-line bg-white"}`}
               >
-                <strong className="block">Hình: {SA_QUALITY[t].label}</strong>
-                <span className="text-sm text-muted">{SA_QUALITY[t].hint}</span>
+                <strong className="block">{tx("Hình: {x}", { x: tx(SA_QUALITY[t].label) })}</strong>
+                <span className="text-sm text-muted">{tx(SA_QUALITY[t].hint)}</span>
               </button>
             ))}
           </div>
-          <p className="text-xs text-muted">Máy này nên chọn: {SA_QUALITY[guessSaQuality()].label}. Thấy giật thì chọn thấp hơn.</p>
+          <p className="text-xs text-muted">{tx("Máy này nên chọn: {x}. Thấy giật thì chọn thấp hơn.", { x: tx(SA_QUALITY[guessSaQuality()].label) })}</p>
         </section>
-        <section aria-label="Bài tập" className="grid w-full max-w-2xl gap-2 sm:grid-cols-2">
+        <section aria-label={tx("Bài tập")} className="grid w-full max-w-2xl gap-2 sm:grid-cols-2">
           {DRILLS.map((d, i) => {
             const open = unlocked(d.id, done);
             return (
@@ -895,10 +911,10 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
                 className={`rounded-2xl border-2 p-3 text-left disabled:opacity-50 ${drill === d.id ? "border-ink bg-primary-soft" : "border-line bg-white"}`}
               >
                 <strong className="flex items-center gap-2">
-                  {i + 1}. {d.name} {done.includes(d.id) && <span className="text-safe-ink">✓</span>}{" "}
-                  {!open && <Lock className="size-4" aria-label="Chưa mở" />}
+                  {i + 1}. {tx(d.name)} {done.includes(d.id) && <span className="text-safe-ink">✓</span>}{" "}
+                  {!open && <Lock className="size-4" aria-label={tx("Chưa mở")} />}
                 </strong>
-                <span className="text-sm text-muted">{open ? d.hint : "Qua bài trước để mở"}</span>
+                <span className="text-sm text-muted">{open ? tx(d.hint) : tx("Qua bài trước để mở")}</span>
               </button>
             );
           })}
@@ -913,15 +929,15 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
           <div className="grid max-w-md gap-2 text-left">
             <TouchGuide />
             <label className="flex items-center gap-2 rounded-xl bg-white p-3 text-sm">
-              <input type="checkbox" className="size-5 shrink-0" checked={useTilt} onChange={(e) => void toggleTilt(e.target.checked)} /> Lái bằng nghiêng máy
-              thay cho ◀ ▶ (cầm máy thẳng lúc bấm Bắt đầu)
+              <input type="checkbox" className="size-5 shrink-0" checked={useTilt} onChange={(e) => void toggleTilt(e.target.checked)} />{" "}
+              {tx("Lái bằng nghiêng máy thay cho ◀ ▶ (cầm máy thẳng lúc bấm Bắt đầu)")}
             </label>
             {useTilt && (
               <label className="flex min-h-11 items-center gap-2 px-3 text-sm">
-                <input type="checkbox" className="size-5 shrink-0" onChange={(e) => (tilt.current.inverted = e.target.checked)} /> Đảo chiều nghiêng
+                <input type="checkbox" className="size-5 shrink-0" onChange={(e) => (tilt.current.inverted = e.target.checked)} /> {tx("Đảo chiều nghiêng")}
               </label>
             )}
-            {tiltError && <p className="rounded-xl bg-danger-soft p-3 text-sm font-bold text-danger-ink">{tiltError}</p>}
+            {tiltError && <p className="rounded-xl bg-danger-soft p-3 text-sm font-bold text-danger-ink">{tx(tiltError)}</p>}
           </div>
         )}
         {device === "gamepad" && (
@@ -929,28 +945,31 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
             <PadSetup onMap={onPadMap} />
             {padReady && (
               <p className="max-w-md text-sm text-muted">
-                Bố cục chuẩn: cần trái lái, cò phải ga, vai phải phanh trước, cò trái phanh sau, mũi tên ◀ ▶ xi nhan, ▼ tắt xi nhan, vai trái còi, nút ≡ nổ máy,
-                Y / X tăng / giảm số, cần phải ngoái đầu.
+                {tx(
+                  "Bố cục chuẩn: cần trái lái, cò phải ga, vai phải phanh trước, cò trái phanh sau, mũi tên ◀ ▶ xi nhan, ▼ tắt xi nhan, vai trái còi, nút ≡ nổ máy, Y / X tăng / giảm số, cần phải ngoái đầu.",
+                )}
               </p>
             )}
           </>
         )}
         <div className="flex flex-wrap justify-center gap-2">
           <Button size="lg" onClick={() => void startRun()} disabled={device === "gamepad" && !padReady}>
-            <Play className="size-5" aria-hidden /> Bắt đầu
+            <Play className="size-5" aria-hidden /> {tx("Bắt đầu")}
           </Button>
           <Button size="lg" variant="secondary" onClick={openExaminer}>
-            <MonitorPlay className="size-5" aria-hidden /> Màn hình giám khảo
+            <MonitorPlay className="size-5" aria-hidden /> {tx("Màn hình giám khảo")}
           </Button>
           {device === "keyboard" && (
             <LinkButton to="/sa-hinh-a1/kiem-tra-ban-phim" variant="secondary" size="lg">
-              Kiểm tra bàn phím
+              {tx("Kiểm tra bàn phím")}
             </LinkButton>
           )}
         </div>
-        <p className="max-w-md text-sm text-muted">Hình sân mô phỏng gần đúng · {SA_DISCLAIMER}</p>
+        <p className="max-w-md text-sm text-muted">
+          {tx("Hình sân mô phỏng gần đúng")} · {tx(SA_DISCLAIMER)}
+        </p>
         <Link to="/sa-hinh-a1" className="font-bold underline underline-offset-4">
-          ← Đổi thiết bị
+          ← {tx("Đổi thiết bị")}
         </Link>
       </Shell>
     );
@@ -980,7 +999,7 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
         {is3d && (
           <SafeCanvas
             className="h-full w-full"
-            label="Sân sa hình 3D, camera sau lưng xe"
+            label={tx("Sân sa hình 3D, camera sau lưng xe")}
             fov={60}
             fallback={<FallbackTo2D onSwitch={() => setView("2d")} />}
             onLowPerformance={() => setLowPerf(true)}
@@ -1007,7 +1026,7 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
         )}
       </div>
       {/* 2D: toàn sân (chế độ "Nhìn toàn sân") */}
-      {!is3d && <canvas ref={canvas2d} aria-label="Toàn sân nhìn từ trên xuống" className="absolute inset-0 h-full w-full" />}
+      {!is3d && <canvas ref={canvas2d} aria-label={tx("Toàn sân nhìn từ trên xuống")} className="absolute inset-0 h-full w-full" />}
       {/* viền + nhãn màn thu nhỏ góc nhìn thứ ba (cảnh 3D tự vẽ vào đúng ô này) */}
       {view === "pov" && showPip && stage === "riding" && (
         <div
@@ -1019,7 +1038,7 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
             height: pipRect(winSize.w, winSize.h).h,
           }}
         >
-          <span className="absolute bottom-1 left-1 rounded bg-ink/70 px-1.5 text-[10px] font-bold text-white">Góc nhìn thứ ba</span>
+          <span className="absolute bottom-1 left-1 rounded bg-ink/70 px-1.5 text-[10px] font-bold text-white">{tx("Góc nhìn thứ ba")}</span>
         </div>
       )}
       <div ref={(el) => void (hud.current.flash = el)} className="pointer-events-none absolute inset-0 border-10 border-danger opacity-0 transition-opacity" />
@@ -1034,18 +1053,18 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
                   0
                 </span>{" "}
                 km/h · <span ref={(el) => void (hud.current.time = el)}>0:00</span>
-                <div className="mt-1 h-2 w-28 overflow-hidden rounded-full bg-white/25" title="Chòng chành">
+                <div className="mt-1 h-2 w-28 overflow-hidden rounded-full bg-white/25" title={tx("Chòng chành")}>
                   <div ref={(el) => void (hud.current.balance = el)} className="h-full w-0 rounded-full" />
                 </div>
-                <span className="text-[11px] opacity-80">Chòng chành</span>
+                <span className="text-[11px] opacity-80">{tx("Chòng chành")}</span>
               </div>
               {/* xe số: số đang cài – to, dễ nhìn */}
               <div
                 ref={(el) => void (hud.current.gearBox = el)}
                 className="grid min-w-12 place-items-center rounded-lg bg-primary px-2 text-ink"
-                aria-label="Số đang cài"
+                aria-label={tx("Số đang cài")}
               >
-                <span className="text-[10px] font-bold leading-none">SỐ</span>
+                <span className="text-[10px] font-bold leading-none">{tx("SỐ")}</span>
                 <span ref={(el) => void (hud.current.gearBig = el)} className="text-4xl font-extrabold leading-none">
                   1
                 </span>
@@ -1057,8 +1076,8 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
                 <span ref={(el) => void (hud.current.sigL = el)} className="text-[#FFB000] opacity-25">
                   ◀
                 </span>
-                <span ref={(el) => void (hud.current.horn = el)} className="opacity-25" title="Còi">
-                  <Megaphone className="size-5" aria-label="Còi" />
+                <span ref={(el) => void (hud.current.horn = el)} className="opacity-25" title={tx("Còi")}>
+                  <Megaphone className="size-5" aria-label={tx("Còi")} />
                 </span>
                 <span ref={(el) => void (hud.current.sigR = el)} className="text-[#FFB000] opacity-25">
                   ▶
@@ -1074,7 +1093,7 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
             </div>
             <div className="pointer-events-auto flex gap-1">
               <IconBtn
-                label={`Góc nhìn: ${VIEW_LABEL[view]} → ${VIEW_LABEL[VIEW_NEXT[view]]}`}
+                label={tx("Góc nhìn: {a} → {b}", { a: tx(VIEW_LABEL[view]), b: tx(VIEW_LABEL[VIEW_NEXT[view]]) })}
                 onClick={() => {
                   const nv = VIEW_NEXT[view];
                   if (nv === "2d") setSceneReady(true);
@@ -1085,12 +1104,12 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
                 <Camera className="size-5" />
               </IconBtn>
               {view === "pov" && (
-                <IconBtn label={showPip ? "Ẩn màn thu nhỏ góc nhìn thứ ba" : "Hiện màn thu nhỏ góc nhìn thứ ba"} onClick={() => setShowPip(!showPip)}>
+                <IconBtn label={showPip ? tx("Ẩn màn thu nhỏ góc nhìn thứ ba") : tx("Hiện màn thu nhỏ góc nhìn thứ ba")} onClick={() => setShowPip(!showPip)}>
                   <PictureInPicture2 className="size-5" />
                 </IconBtn>
               )}
               <IconBtn
-                label={muted ? "Bật âm thanh" : "Tắt âm thanh"}
+                label={muted ? tx("Bật âm thanh") : tx("Tắt âm thanh")}
                 onClick={() => {
                   audio.current.muted = !muted;
                   setMuted(!muted);
@@ -1099,7 +1118,7 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
               >
                 {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
               </IconBtn>
-              <IconBtn label="Tạm dừng" onClick={() => pause("Đã tạm dừng.")}>
+              <IconBtn label={tx("Tạm dừng")} onClick={() => pause("Đã tạm dừng.")}>
                 <Pause className="size-5" />
               </IconBtn>
             </div>
@@ -1130,8 +1149,9 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
           {device === "touch" && <TouchPad hold={hold.current} engineOn={engineOn} gears={!ASSIST[assist].autoThrottle} hudRef={hud} />}
           {device === "keyboard" && (
             <p className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-ink/70 px-3 py-1 text-xs font-bold text-white">
-              N nổ / tắt máy · giữ ↑ ga (buông = bò chậm đều) · giữ ↓ phanh · X / Z tăng / giảm số · ← → lái (đứng yên: ngoái đầu) · Q / E xi nhan · Cách: còi ·
-              Esc: tạm dừng
+              {tx(
+                "N nổ / tắt máy · giữ ↑ ga (buông = bò chậm đều) · giữ ↓ phanh · X / Z tăng / giảm số · ← → lái (đứng yên: ngoái đầu) · Q / E xi nhan · Cách: còi · Esc: tạm dừng",
+              )}
             </p>
           )}
           {lowPerf && is3d && count === null && (
@@ -1141,13 +1161,13 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
               onClick={() => setView("2d")}
               className="absolute left-2 top-[5.6rem] rounded-lg bg-primary/90 px-2 py-1 text-xs font-bold text-ink shadow"
             >
-              Máy chậm? Xem 2D
+              {tx("Máy chậm? Xem 2D")}
             </button>
           )}
           {device !== "touch" && (
             // điện thoại: lời nhắc đã có ở màn chuẩn bị và phiếu kết quả – không đè lên màn lái
             <p className="pointer-events-none absolute bottom-1 left-2 max-w-[30%] text-[10px] leading-tight text-ink/80">
-              Hình sân mô phỏng gần đúng · {SA_DISCLAIMER}
+              {tx("Hình sân mô phỏng gần đúng")} · {tx(SA_DISCLAIMER)}
             </p>
           )}
         </>
@@ -1177,7 +1197,7 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
             }}
             className="absolute right-3 top-[9%] rounded-full bg-white/90 px-4 py-2 text-sm font-extrabold text-ink shadow"
           >
-            Bỏ qua ▶▶
+            {tx("Bỏ qua ▶▶")}
           </button>
         </>
       )}
@@ -1195,7 +1215,7 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
                 onSkipAll={() => rideOn(true)}
                 onChange={(d) => (kitRef.current = { helmet: d.mu, strap: d.quai, mirrorL: d.guongTrai, mirrorR: d.guongPhai })}
               />
-              <p className="max-w-md text-center text-xs text-muted">{SA_DISCLAIMER}</p>
+              <p className="max-w-md text-center text-xs text-muted">{tx(SA_DISCLAIMER)}</p>
             </div>
           </div>
         </div>
@@ -1212,15 +1232,15 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
           aria-live="assertive"
         >
           {!sceneReady ? (
-            <span className="rounded-2xl bg-ink/80 px-5 py-3 text-xl font-extrabold">Đang tải sân…</span>
+            <span className="rounded-2xl bg-ink/80 px-5 py-3 text-xl font-extrabold">{tx("Đang tải sân…")}</span>
           ) : (
             <>
               {!engineOn ? (
                 <span className="pointer-events-auto flex items-center gap-3 rounded-2xl bg-ink/85 py-3 pl-5 pr-2 text-lg font-extrabold">
-                  Xe đang tắt máy · bấm {device === "touch" ? "nút NỔ MÁY" : device === "gamepad" ? "nút Start" : "phím N"} để nổ máy
+                  {tx("Xe đang tắt máy · bấm {k} để nổ máy", { k: tx(device === "touch" ? "nút NỔ MÁY" : device === "gamepad" ? "nút Start" : "phím N") })}
                   <button
                     type="button"
-                    aria-label="Đóng thông báo"
+                    aria-label={tx("Đóng thông báo")}
                     onClick={() => setHintClosed(true)}
                     className="grid size-9 place-items-center rounded-full bg-white/15"
                   >
@@ -1229,10 +1249,10 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
                 </span>
               ) : (
                 <>
-                  <span className="rounded-2xl bg-ink/80 px-4 py-1.5 text-sm font-bold">{count === 0 ? "" : "Đã nổ máy – chờ hiệu lệnh xuất phát"}</span>
+                  <span className="rounded-2xl bg-ink/80 px-4 py-1.5 text-sm font-bold">{count === 0 ? "" : tx("Đã nổ máy – chờ hiệu lệnh xuất phát")}</span>
                   {count !== null && (
                     <span className={`font-extrabold drop-shadow-lg ${count === 0 ? "text-6xl text-primary" : "text-8xl"}`}>
-                      {count === 0 ? (prepSkipped ? "XUẤT PHÁT!" : "BẮT ĐẦU!") : count}
+                      {count === 0 ? (prepSkipped ? tx("XUẤT PHÁT!") : tx("BẮT ĐẦU!")) : count}
                     </span>
                   )}
                 </>
@@ -1245,14 +1265,14 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
       {phase === "paused" && (
         <div className="absolute inset-0 flex items-center justify-center bg-ink/60 p-4">
           <div className="card grid max-w-md gap-3 p-5 text-center">
-            <h2 className="text-xl">Tạm dừng</h2>
-            {pauseReason && <p>{pauseReason}</p>}
+            <h2 className="text-xl">{tx("Tạm dừng")}</h2>
+            {pauseReason && <p>{tx(pauseReason)}</p>}
             <div className="flex flex-wrap justify-center gap-2">
               <Button onClick={resume}>
-                <Play className="size-5" aria-hidden /> Chạy tiếp
+                <Play className="size-5" aria-hidden /> {tx("Chạy tiếp")}
               </Button>
               <Button variant="secondary" onClick={() => void finish()}>
-                <X className="size-5" aria-hidden /> Kết thúc lượt
+                <X className="size-5" aria-hidden /> {tx("Kết thúc lượt")}
               </Button>
             </div>
           </div>
@@ -1317,37 +1337,38 @@ function TouchPad({
   gears: boolean;
   hudRef: React.RefObject<Record<string, HTMLElement | null>>;
 }) {
+  const tx = useTx("saHinh");
   return (
     <>
       <div className="pointer-events-none absolute bottom-3 left-3 flex gap-3">
-        <PadButton hold={hold} action="steerLeft" label="Lái trái" className="size-20 bg-ink/55">
+        <PadButton hold={hold} action="steerLeft" label={tx("Lái trái")} className="size-20 bg-ink/55">
           <ArrowBigLeft className="size-10" />
         </PadButton>
-        <PadButton hold={hold} action="steerRight" label="Lái phải" className="size-20 bg-ink/55">
+        <PadButton hold={hold} action="steerRight" label={tx("Lái phải")} className="size-20 bg-ink/55">
           <ArrowBigRight className="size-10" />
         </PadButton>
       </div>
       <div className="pointer-events-none absolute bottom-3 right-3 flex items-end gap-3">
         {gears && hold.gear !== GEAR_AUTO && (
           <div className="flex flex-col gap-2">
-            <PadButton hold={hold} action="shiftUp" label="Tăng số" className="h-11 w-14 bg-ink/55 text-xs">
-              SỐ +
+            <PadButton hold={hold} action="shiftUp" label={tx("Tăng số")} className="h-11 w-14 bg-ink/55 text-xs">
+              {tx("SỐ +")}
             </PadButton>
-            <PadButton hold={hold} action="shiftDown" label="Giảm số" className="h-11 w-14 bg-ink/55 text-xs">
-              SỐ −
+            <PadButton hold={hold} action="shiftDown" label={tx("Giảm số")} className="h-11 w-14 bg-ink/55 text-xs">
+              {tx("SỐ −")}
             </PadButton>
           </div>
         )}
-        <PadButton hold={hold} action="brake" label="Phanh" className="size-20 bg-danger/75 text-sm">
+        <PadButton hold={hold} action="brake" label={tx("Phanh")} className="size-20 bg-danger/75 text-sm">
           <span className="flex flex-col items-center">
             <ArrowBigDown className="size-7" />
-            PHANH
+            {tx("PHANH")}
           </span>
         </PadButton>
-        <PadButton hold={hold} action="gas" label="Ga (giữ)" className="h-24 w-20 bg-safe/80 text-sm">
+        <PadButton hold={hold} action="gas" label={tx("Ga (giữ)")} className="h-24 w-20 bg-safe/80 text-sm">
           <span className="flex flex-col items-center">
             <ArrowBigUp className="size-8" />
-            GA
+            {tx("GA")}
           </span>
         </PadButton>
       </div>
@@ -1355,30 +1376,30 @@ function TouchPad({
         <PadButton
           hold={hold}
           action="signalLeft"
-          label="Xi nhan trái"
+          label={tx("Xi nhan trái")}
           className="h-12 w-14 bg-ink/55 text-[#FFB000]"
           btnRef={(el) => void (hudRef.current.padSigL = el)}
         >
           ◀
         </PadButton>
-        <PadButton hold={hold} action="horn" label="Còi" className="h-12 w-14 bg-ink/55">
+        <PadButton hold={hold} action="horn" label={tx("Còi")} className="h-12 w-14 bg-ink/55">
           <Megaphone className="size-5" />
         </PadButton>
         <PadButton
           hold={hold}
           action="engine"
-          label="Nổ máy / tắt máy"
+          label={tx("Nổ máy / tắt máy")}
           className={`h-12 w-20 bg-[#B45309]/80 text-[11px] ${engineOn ? "" : "animate-pulse ring-4 ring-primary"}`}
         >
           <span className="flex flex-col items-center leading-tight">
             <KeyRound className="size-4" />
-            NỔ MÁY
+            {tx("NỔ MÁY")}
           </span>
         </PadButton>
         <PadButton
           hold={hold}
           action="signalRight"
-          label="Xi nhan phải"
+          label={tx("Xi nhan phải")}
           className="h-12 w-14 bg-ink/55 text-[#FFB000]"
           btnRef={(el) => void (hudRef.current.padSigR = el)}
         >
@@ -1435,50 +1456,58 @@ function Kbd({ children }: { children: ReactNode }) {
 }
 
 function FallbackTo2D({ onSwitch }: { onSwitch: () => void }) {
+  const tx = useTx("saHinh");
   return (
     <div className="flex h-full items-center justify-center bg-cream p-6 text-center">
       <div className="grid gap-3">
-        <p>Máy này không chạy được hình 3D.</p>
-        <Button onClick={onSwitch}>Chơi ở chế độ nhìn toàn sân (2D)</Button>
+        <p>{tx("Máy này không chạy được hình 3D.")}</p>
+        <Button onClick={onSwitch}>{tx("Chơi ở chế độ nhìn toàn sân (2D)")}</Button>
       </div>
     </div>
   );
 }
 
 export function ImeWarning() {
+  const tx = useTx("saHinh");
   return (
     <p className="max-w-xl rounded-xl bg-danger-soft p-3 text-sm font-bold text-danger-ink">
-      Có vẻ bộ gõ tiếng Việt (Unikey / EVKey…) đang bật chế độ gõ dấu – phím W, S, A, D, Q, E có thể bị biến thành chữ có dấu. Chuyển bộ gõ sang “E” (tiếng Anh)
-      hoặc dùng các phím mũi tên.
+      {tx(
+        "Có vẻ bộ gõ tiếng Việt (Unikey / EVKey…) đang bật chế độ gõ dấu – phím W, S, A, D, Q, E có thể bị biến thành chữ có dấu. Chuyển bộ gõ sang “E” (tiếng Anh) hoặc dùng các phím mũi tên.",
+      )}
     </p>
   );
 }
 
 export function KeyGuide() {
+  const tx = useTx("saHinh");
   return (
     <ul className="grid max-w-xl gap-1.5 rounded-2xl bg-white p-4 text-left sm:grid-cols-2">
       {(Object.keys(KEY_LABELS) as KeyAction[]).map((a) => (
         <li key={a} className="flex items-center gap-2 text-sm">
-          <Kbd>{KEY_LABELS[a]?.key}</Kbd> {KEY_LABELS[a]?.text}
+          <Kbd>{tx(KEY_LABELS[a]?.key ?? "")}</Kbd> {tx(KEY_LABELS[a]?.text ?? "")}
         </li>
       ))}
-      <li className="text-sm text-muted sm:col-span-2">Dùng được cả W A S D thay cho phím mũi tên. Esc: tạm dừng.</li>
+      <li className="text-sm text-muted sm:col-span-2">{tx("Dùng được cả W A S D thay cho phím mũi tên. Esc: tạm dừng.")}</li>
     </ul>
   );
 }
 
 export function TouchGuide() {
+  const tx = useTx("saHinh");
   return (
     <ul className="grid gap-1 rounded-2xl bg-white p-4 text-sm">
       <li>
-        <strong>Tay trái:</strong> giữ ◀ ▶ để lái (đứng yên: ngoái đầu quan sát)
+        <Rich text={tx("<b>Tay trái:</b> giữ ◀ ▶ để lái (đứng yên: ngoái đầu quan sát)")} />
       </li>
       <li>
-        <strong>Tay phải:</strong> giữ GA để tăng tốc, buông ra xe bò chậm đều (dễ ôm cua); giữ PHANH để dừng; nổ máy rồi SỐ + vào số – thi sa hình chạy số 3
-        (số 1, 2 kéo rất mạnh; số 4 yếu, đi chậm dễ chết máy)
+        <Rich
+          text={tx(
+            "<b>Tay phải:</b> giữ GA để tăng tốc, buông ra xe bò chậm đều (dễ ôm cua); giữ PHANH để dừng; nổ máy rồi SỐ + vào số – thi sa hình chạy số 3 (số 1, 2 kéo rất mạnh; số 4 yếu, đi chậm dễ chết máy)",
+          )}
+        />
       </li>
       <li>
-        <strong>Phía trên nút lái:</strong> xi nhan trái / phải (bấm lại để tắt), còi
+        <Rich text={tx("<b>Phía trên nút lái:</b> xi nhan trái / phải (bấm lại để tắt), còi")} />
       </li>
     </ul>
   );
@@ -1498,32 +1527,38 @@ function SummaryView({
   /** Phòng thi: một lượt – thay "Chạy lại" bằng "Xem kết quả phòng" */
   roomExit?: () => void;
 }) {
+  const tx = useTx("saHinh");
   const s = summary.stats;
   const rows: [string, string][] = [
-    ["Bài tập · mức hỗ trợ", `${DRILLS.find((d) => d.id === s.drill)?.name ?? s.drill} · ${ASSIST[s.assist].label}`],
-    ["Điểm", `${s.score}/100 · ${s.failed ? "TRƯỢT" : summary.finishedSec === null ? "chưa xong bài" : "ĐẠT"}`],
+    [tx("Bài tập · mức hỗ trợ"), `${tx(DRILLS.find((d) => d.id === s.drill)?.name ?? s.drill)} · ${tx(ASSIST[s.assist].label)}`],
+    [tx("Điểm"), `${s.score}/100 · ${tx(s.failed ? "TRƯỢT" : summary.finishedSec === null ? "chưa xong bài" : "ĐẠT")}`],
     [
-      "Kết quả",
+      tx("Kết quả"),
       s.failed
-        ? `Trượt: ${failText(s.failReason ?? "DUOI_80_DIEM")}`
+        ? tx("Trượt: {x}", { x: tx(failText(s.failReason ?? "DUOI_80_DIEM")) })
         : summary.finishedSec === null
-          ? "Chưa về đích"
-          : `Về đích sau ${Math.round(summary.finishedSec)} giây`,
+          ? tx("Chưa về đích")
+          : tx("Về đích sau {n} giây", { n: Math.round(summary.finishedSec) }),
     ],
-    ["Lệch khỏi đường lý tưởng (trung bình)", `${Math.round(s.routeDevCm)} cm`],
-    ["Thiết bị", DEVICE_NAME[device]],
-    ["Quãng đường", `${Math.round(s.distanceM)} m · nhanh nhất ${Math.round(s.maxSpeedKmh)} km/h`],
-    ["Bánh xe chạm vạch", `${s.lineTouches} lần`],
-    ["Mất thăng bằng", `${s.footDowns} lần chạm chân · ${s.falls} lần đổ xe`],
-    ["Còi · xi nhan · ngoái đầu", `${s.horns} · ${s.signals} · ${s.looks}`],
-    ["Thời gian làm quen", s.familiarSec === null ? `chưa có đoạn ${CONTROL.familiarCleanSec} giây chạy “sạch”` : `${Math.round(s.familiarSec)} giây`],
-    ["Khung hình / giây", summary.fps === null ? "—" : `${Math.round(summary.fps)}`],
+    [tx("Lệch khỏi đường lý tưởng (trung bình)"), `${Math.round(s.routeDevCm)} cm`],
+    [tx("Thiết bị"), tx(DEVICE_NAME[device])],
+    [tx("Quãng đường"), tx("{m} m · nhanh nhất {v} km/h", { m: Math.round(s.distanceM), v: Math.round(s.maxSpeedKmh) })],
+    [tx("Bánh xe chạm vạch"), tx("{n} lần", { n: s.lineTouches })],
+    [tx("Mất thăng bằng"), tx("{a} lần chạm chân · {b} lần đổ xe", { a: s.footDowns, b: s.falls })],
+    [tx("Còi · xi nhan · ngoái đầu"), `${s.horns} · ${s.signals} · ${s.looks}`],
+    [
+      tx("Thời gian làm quen"),
+      s.familiarSec === null ? tx("chưa có đoạn {n} giây chạy “sạch”", { n: CONTROL.familiarCleanSec }) : tx("{n} giây", { n: Math.round(s.familiarSec) }),
+    ],
+    [tx("Khung hình / giây"), summary.fps === null ? "—" : `${Math.round(summary.fps)}`],
   ];
   return (
     <Shell>
-      <p className="text-sm font-bold uppercase tracking-wide text-muted">Sa hình A1 · Bản thử</p>
-      <h1 className="text-2xl">Kết quả lượt chạy</h1>
-      <p className="max-w-md text-sm text-muted">Điểm sát hạch mô phỏng: 100 điểm cho cả 4 bài, đạt từ 80 điểm. Đổ xe và xi nhan trong sân chưa chấm.</p>
+      <p className="text-sm font-bold uppercase tracking-wide text-muted">{tx("Sa hình A1 · Bản thử")}</p>
+      <h1 className="text-2xl">{tx("Kết quả lượt chạy")}</h1>
+      <p className="max-w-md text-sm text-muted">
+        {tx("Điểm sát hạch mô phỏng: 100 điểm cho cả 4 bài, đạt từ 80 điểm. Đổ xe và xi nhan trong sân chưa chấm.")}
+      </p>
       <dl className="card grid w-full max-w-lg gap-1 p-4 text-left text-sm">
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between gap-3 border-b border-line py-1 last:border-0">
@@ -1533,9 +1568,9 @@ function SummaryView({
         ))}
       </dl>
       <section className="card grid w-full max-w-lg gap-2 p-4 text-left text-sm">
-        <h2 className="text-base">Các lỗi ({summary.faults.length})</h2>
+        <h2 className="text-base">{tx("Các lỗi ({n})", { n: summary.faults.length })}</h2>
         {summary.faults.length === 0 ? (
-          <p className="text-muted">Không có lỗi nào.</p>
+          <p className="text-muted">{tx("Không có lỗi nào.")}</p>
         ) : (
           <ol className="grid gap-2">
             {summary.faults.map((f, i) => {
@@ -1544,12 +1579,12 @@ function SummaryView({
                 <li key={i} className="grid gap-0.5 border-b border-line pb-2 last:border-0">
                   <div className="flex justify-between gap-3 font-bold">
                     <span>
-                      {mmss(f.t)} · {d.title}
+                      {mmss(f.t)} · {tx(d.title)}
                     </span>
-                    <span className={f.points === null ? "text-danger" : ""}>{f.points === null ? "Đình chỉ" : `−${f.points}`}</span>
+                    <span className={f.points === null ? "text-danger" : ""}>{f.points === null ? tx("Đình chỉ") : `−${f.points}`}</span>
                   </div>
-                  <p className="text-muted">{d.text}</p>
-                  <p className="text-xs text-muted">Căn cứ: {faultBasis(d)}</p>
+                  <p className="text-muted">{tx(d.text)}</p>
+                  <p className="text-xs text-muted">{tx("Căn cứ: {x}", { x: basisText(d, tx) })}</p>
                 </li>
               );
             })}
@@ -1558,63 +1593,63 @@ function SummaryView({
       </section>
       <p className="text-sm">
         {summary.saved === null
-          ? "Đang gửi số liệu ẩn danh…"
+          ? tx("Đang gửi số liệu ẩn danh…")
           : summary.saved
-            ? "Đã gửi số liệu ẩn danh cho thầy cô (không có tên, không có tài khoản)."
-            : "Chưa gửi được số liệu (lượt quá ngắn hoặc chưa có mạng) – không ảnh hưởng gì tới bạn."}
+            ? tx("Đã gửi số liệu ẩn danh cho thầy cô (không có tên, không có tài khoản).")
+            : tx("Chưa gửi được số liệu (lượt quá ngắn hoặc chưa có mạng) – không ảnh hưởng gì tới bạn.")}
       </p>
       <p className="text-sm font-bold">
         {summary.account === null ? (
-          "Đang lưu vào tài khoản…"
+          tx("Đang lưu vào tài khoản…")
         ) : summary.account === "saved" ? (
           <>
-            Đã lưu vào tài khoản – xem lại ở{" "}
+            {tx("Đã lưu vào tài khoản – xem lại ở")}{" "}
             <Link to="/sa-hinh-a1#lich-su" className="underline underline-offset-4">
-              trang Sa hình A1
+              {tx("trang Sa hình A1")}
             </Link>
             .
           </>
         ) : summary.account === "guest" ? (
           <>
             <Link to="/dang-nhap" className="underline underline-offset-4">
-              Đăng nhập
+              {tx("Đăng nhập")}
             </Link>{" "}
-            để lưu kết quả vào tài khoản.
+            {tx("để lưu kết quả vào tài khoản.")}
           </>
         ) : summary.account === "not_allowed" ? (
           <>
-            Tài khoản chưa được lưu điểm –{" "}
+            {tx("Tài khoản chưa được lưu điểm –")}{" "}
             <Link to="/ho-so" className="underline underline-offset-4">
-              hoàn tất hồ sơ
+              {tx("hoàn tất hồ sơ")}
             </Link>{" "}
-            để lưu.
+            {tx("để lưu.")}
           </>
         ) : (
-          "Chưa lưu được vào tài khoản (lượt quá ngắn hoặc mất mạng)."
+          tx("Chưa lưu được vào tài khoản (lượt quá ngắn hoặc mất mạng).")
         )}
       </p>
       <div className="flex flex-wrap justify-center gap-2">
         {next && (
           <Button size="lg" onClick={next.go}>
-            <Play className="size-5" aria-hidden /> Bài tiếp: {next.name}
+            <Play className="size-5" aria-hidden /> {tx("Bài tiếp: {ten}", { ten: tx(next.name) })}
           </Button>
         )}
         {roomExit ? (
           <Button size="lg" onClick={roomExit}>
-            Xem kết quả cả phòng
+            {tx("Xem kết quả cả phòng")}
           </Button>
         ) : (
           <>
             <Button size="lg" variant={next ? "secondary" : "primary"} onClick={onAgain}>
-              <RotateCcw className="size-5" aria-hidden /> Chạy lại
+              <RotateCcw className="size-5" aria-hidden /> {tx("Chạy lại")}
             </Button>
             <LinkButton to="/sa-hinh-a1" variant="secondary" size="lg">
-              Về trang Sa hình A1
+              {tx("Về trang Sa hình A1")}
             </LinkButton>
           </>
         )}
       </div>
-      <p className="max-w-md text-sm text-muted">{SA_DISCLAIMER}</p>
+      <p className="max-w-md text-sm text-muted">{tx(SA_DISCLAIMER)}</p>
     </Shell>
   );
 }

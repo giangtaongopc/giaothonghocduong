@@ -15,6 +15,7 @@ import { DRILLS } from "@/game/sahinh/course";
 import { FAULTS } from "@/game/sahinh/faults";
 import SaHinhLab from "./SaHinhLab";
 import { failTitle, mmss, phaseLabel } from "./saRoomShared";
+import { useTx } from "@/i18n/tx";
 
 export default function SaRoomPlayer() {
   const { id = "" } = useParams();
@@ -23,6 +24,7 @@ export default function SaRoomPlayer() {
   const [gone, setGone] = useState<string | null>(null);
   const [inField, setInField] = useState(false);
   const now = useNow(500);
+  const tx = useTx("saHinh");
   useServerClock();
 
   const reload = useCallback(async () => {
@@ -49,14 +51,19 @@ export default function SaRoomPlayer() {
     return (
       <div className={wrap}>
         <p className="mx-auto mt-16 max-w-md text-center text-lg">
-          {gone ?? "Bạn chưa vào phòng này trên máy này."}{" "}
+          {tx(gone ?? "Bạn chưa vào phòng này trên máy này.")}{" "}
           <Link to="/sa-hinh-a1/phong" className="font-bold underline underline-offset-4">
-            Nhập mã phòng
+            {tx("Nhập mã phòng")}
           </Link>
         </p>
       </div>
     );
-  if (!st) return <div className={wrap}><p className="mt-16 text-center text-lg">Đang vào phòng…</p></div>;
+  if (!st)
+    return (
+      <div className={wrap}>
+        <p className="mt-16 text-center text-lg">{tx("Đang vào phòng…")}</p>
+      </div>
+    );
 
   const me = st.me;
   const r = st.room;
@@ -98,67 +105,67 @@ export default function SaRoomPlayer() {
   return (
     <div className={`${wrap} flex flex-col items-center gap-4`}>
       <header className="text-center">
-        <p className="text-sm font-bold tracking-wide text-[#5EEAD4]">PHÒNG THI THỬ SA HÌNH A1</p>
+        <p className="text-sm font-bold tracking-wide text-[#5EEAD4]">{tx("PHÒNG THI THỬ SA HÌNH A1")}</p>
         <h1 className="text-2xl font-extrabold">
-          {DRILLS.find((d) => d.id === r.drill)?.name} · {ASSIST[r.assist].label}
+          {tx(DRILLS.find((d) => d.id === r.drill)?.name ?? "")} · {tx(ASSIST[r.assist].label)}
         </h1>
       </header>
 
       <section className="w-full max-w-md rounded-2xl bg-white/5 p-5 text-center" aria-live="polite">
-        <p className="text-white/60">Thí sinh</p>
+        <p className="text-white/60">{tx("Thí sinh")}</p>
         <p className="text-2xl font-extrabold">{me.nickname}</p>
         {r.status === "lobby" ? (
           <p className="mt-4 flex items-center justify-center gap-2 text-lg">
-            <Hourglass className="size-5" aria-hidden /> Đã vào phòng – chờ giám khảo bắt đầu
+            <Hourglass className="size-5" aria-hidden /> {tx("Đã vào phòng – chờ giám khảo bắt đầu")}
           </p>
         ) : (
           <>
             <div className="mt-3 grid grid-cols-2 gap-3">
               <div className="rounded-xl bg-white/5 p-3">
-                <p className="text-xs font-bold uppercase text-white/60">Số báo danh</p>
+                <p className="text-xs font-bold uppercase text-white/60">{tx("Số báo danh")}</p>
                 <p className="font-mono text-4xl font-black">{String(me.sbd ?? "").padStart(2, "0")}</p>
               </div>
               <div className="rounded-xl bg-white/5 p-3">
-                <p className="text-xs font-bold uppercase text-white/60">Xe thi</p>
-                <p className="text-4xl font-black">Số {me.xe}</p>
+                <p className="text-xs font-bold uppercase text-white/60">{tx("Xe thi")}</p>
+                <p className="text-4xl font-black">{tx("Số {n}", { n: me.xe ?? "" })}</p>
               </div>
             </div>
             {me.submitted ? (
               <div className="mt-4 grid gap-2">
                 <p className={`rounded-xl p-3 text-3xl font-black ${me.passed ? "bg-[#15803D]" : "bg-[#B91C1C]"}`}>
-                  {me.score} điểm · {me.passed ? "ĐẠT" : "KHÔNG ĐẠT"}
+                  {tx("{n} điểm", { n: me.score ?? 0 })} · {me.passed ? tx("ĐẠT") : tx("KHÔNG ĐẠT")}
                 </p>
-                {me.fail_reason && <p className="text-white/70">Lý do: {failTitle(me.fail_reason)}</p>}
+                {me.fail_reason && <p className="text-white/70">{tx("Lý do: {x}", { x: failTitle(me.fail_reason, tx) })}</p>}
                 {(me.faults ?? []).length > 0 && (
                   <ul className="text-left text-sm text-white/80">
                     {(me.faults ?? []).map((f, i) => (
                       <li key={i}>
-                        {mmss(f.t)} · {FAULTS[f.code]?.title ?? f.code} ({f.points === null ? "đình chỉ" : `−${f.points}`})
+                        {mmss(f.t)} · {tx(FAULTS[f.code]?.title ?? f.code)} ({f.points === null ? tx("đình chỉ") : `−${f.points}`})
                       </li>
                     ))}
                   </ul>
                 )}
               </div>
             ) : r.status === "finished" ? (
-              <p className="mt-4 text-lg">Phòng đã kết thúc – bạn chưa nộp bài.</p>
+              <p className="mt-4 text-lg">{tx("Phòng đã kết thúc – bạn chưa nộp bài.")}</p>
             ) : (
               <div className="mt-4 grid gap-3">
-                <p className="text-lg">{left !== null && left > 0 ? `Xuất phát sau ${mmss(left)}` : "Đã tới lượt bạn!"}</p>
+                <p className="text-lg">{left !== null && left > 0 ? tx("Xuất phát sau {t}", { t: mmss(left) }) : tx("Đã tới lượt bạn!")}</p>
                 <Button size="lg" onClick={() => setInField(true)}>
-                  <Bike className="size-5" aria-hidden /> Vào sân chuẩn bị
+                  <Bike className="size-5" aria-hidden /> {tx("Vào sân chuẩn bị")}
                 </Button>
-                <p className="text-sm text-white/60">Vào sân trước để đội mũ, chỉnh gương, nổ máy – loa báo “Bắt đầu” đúng giờ của bạn.</p>
+                <p className="text-sm text-white/60">{tx("Vào sân trước để đội mũ, chỉnh gương, nổ máy – loa báo “Bắt đầu” đúng giờ của bạn.")}</p>
               </div>
             )}
           </>
         )}
       </section>
 
-      <section aria-label="Thí sinh trong phòng" className="w-full max-w-md rounded-2xl bg-white/5 p-4">
-        <h2 className="mb-2 font-bold">Cả phòng ({st.players.length})</h2>
+      <section aria-label={tx("Thí sinh trong phòng")} className="w-full max-w-md rounded-2xl bg-white/5 p-4">
+        <h2 className="mb-2 font-bold">{tx("Cả phòng ({n})", { n: st.players.length })}</h2>
         <ol className="grid gap-1.5">
           {st.players.map((p, i) => {
-            const ph = phaseLabel(p, now);
+            const ph = phaseLabel(p, now, tx);
             return (
               <li key={i} className={`flex items-center gap-3 rounded-lg px-2 py-1.5 ${p.nickname === me.nickname ? "bg-white/15" : ""}`}>
                 <span className="w-7 font-mono text-white/60">{p.sbd ? String(p.sbd).padStart(2, "0") : "·"}</span>

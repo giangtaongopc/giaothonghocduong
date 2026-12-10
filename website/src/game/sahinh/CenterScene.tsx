@@ -7,12 +7,22 @@ import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { CenterLayout } from "./centerLayout";
-import { DETAIL_LAYER, NUMBER_CELLS, buildCenterGeometry, buildDetailStage, detailStages, textPanels, type DetailGeometry, type TextPanel } from "./centerModels";
+import {
+  DETAIL_LAYER,
+  NUMBER_CELLS,
+  buildCenterGeometry,
+  buildDetailStage,
+  detailStages,
+  textPanels,
+  type DetailGeometry,
+  type TextPanel,
+} from "./centerModels";
 import { numberDiscCanvas } from "./bikeModel";
 import { createModel, createStyledModel, PALETTES, type BikeStyle, type CarStyle } from "../drive/vehicleModels";
 import { getSkin, useSkin, useSkinVersion } from "../skins/store";
 import { seeded } from "../logic/random";
 import type { SaSession } from "./session";
+import { useTx } from "@/i18n/tx";
 
 export const CENTER_NAME = "TRUNG TÂM SÁT HẠCH MÔ PHỎNG – THOÁT ĐIỂM MÙ";
 const FONT = `"Be Vietnam Pro", Arial, sans-serif`;
@@ -153,7 +163,17 @@ export function CenterScene({
     group.add(new THREE.Mesh(geo.base, solid));
     const glass = new THREE.Mesh(
       geo.glass,
-      own(new THREE.MeshStandardMaterial({ color: "#BFE3F2", transparent: true, opacity: 0.24, roughness: 0.05, metalness: 0.3, depthWrite: false, side: THREE.DoubleSide })),
+      own(
+        new THREE.MeshStandardMaterial({
+          color: "#BFE3F2",
+          transparent: true,
+          opacity: 0.24,
+          roughness: 0.05,
+          metalness: 0.3,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        }),
+      ),
     );
     glass.renderOrder = 2;
     group.add(glass);
@@ -189,7 +209,10 @@ export function CenterScene({
     const ledCtx = ledCanvas.getContext("2d")!;
     const ledTex = own(tex(ledCanvas));
     const L = layout.led;
-    const led = panelMesh({ key: "sign", x: L.x, y: L.y - 0.05, z: L.base + L.h / 2, heading: Math.PI, w: L.w, h: L.h }, own(new THREE.MeshBasicMaterial({ map: ledTex, toneMapped: false })));
+    const led = panelMesh(
+      { key: "sign", x: L.x, y: L.y - 0.05, z: L.base + L.h / 2, heading: Math.PI, w: L.w, h: L.h },
+      own(new THREE.MeshBasicMaterial({ map: ledTex, toneMapped: false })),
+    );
     own(led.geometry);
     group.add(led);
 
@@ -248,29 +271,33 @@ export function CenterScene({
     camera.layers.enable(DETAIL_LAYER);
   }, [camera]);
 
-  // bảng LED: số báo danh, số xe, điểm, thời gian, trạng thái
+  // bảng LED: số báo danh, số xe, điểm, thời gian, trạng thái (chữ theo thứ tiếng đang chọn)
+  const tx = useTx("saHinh");
+  const txRef = useRef(tx);
+  txRef.current = tx;
   const ledKey = useRef("");
   const ledNext = useRef(0);
   useFrame(({ clock }) => {
     const now = clock.elapsedTime;
     if (now < ledNext.current) return;
     ledNext.current = now + 0.5;
+    const T = txRef.current;
     const s = session.current;
     const score = s?.stats.score ?? 100;
     const t = s ? (s.finishedAt ?? s.t) : 0;
     const status = !s
-      ? { text: "CHUẨN BỊ", color: "#FFB000" }
+      ? { text: T("CHUẨN BỊ"), color: "#FFB000" }
       : s.stats.failed
-        ? { text: "KHÔNG ĐẠT", color: "#FF3B30" }
+        ? { text: T("KHÔNG ĐẠT"), color: "#FF3B30" }
         : s.finishedAt !== null
-          ? { text: score >= 80 ? "ĐẠT" : "KHÔNG ĐẠT", color: score >= 80 ? "#3BE36B" : "#FF3B30" }
+          ? { text: T(score >= 80 ? "ĐẠT" : "KHÔNG ĐẠT"), color: score >= 80 ? "#3BE36B" : "#FF3B30" }
           : s.t > 0
-            ? { text: "ĐANG THI", color: "#3BE36B" }
-            : { text: "CHỜ HIỆU LỆNH", color: "#FFB000" };
+            ? { text: T("ĐANG THI"), color: "#3BE36B" }
+            : { text: T("CHỜ HIỆU LỆNH"), color: "#FFB000" };
     const lines = [
       { text: getSkin("trung-tam-sa-hinh").texts.arch.text, color: "#FFB000", size: 40 },
-      { text: `SBD ${bib.so}  ·  XE SỐ ${bib.xe}`, color: "#FF3B30", size: 62 },
-      { text: `ĐIỂM ${score}   ·   ${mmss(t)}`, color: "#FFFFFF", size: 62 },
+      { text: T("SBD {so}  ·  XE SỐ {xe}", { so: bib.so, xe: bib.xe }), color: "#FF3B30", size: 62 },
+      { text: T("ĐIỂM {n}   ·   {t}", { n: score, t: mmss(t) }), color: "#FFFFFF", size: 62 },
     ];
     const key = `${lines.map((l) => l.text).join("|")}|${status.text}`;
     if (key === ledKey.current) return;

@@ -18,6 +18,7 @@ import { buildCenterLayout } from "./centerLayout";
 import { CenterScene } from "./CenterScene";
 import { trailerDuration, trailerPose, trailerShots, type Shot } from "./trailer";
 import type { SaQuality } from "./quality";
+import { useTx } from "@/i18n/tx";
 
 const Y = { lane: 0.004, line: 0.008, arrow: 0.01 };
 
@@ -111,6 +112,7 @@ function labelSprite(text: string): THREE.Sprite {
 }
 
 function CourseMeshes({ course, camMode }: { course: Course; camMode: MutableRefObject<CamMode> }) {
+  const tx = useTx("saHinh");
   const geo = useMemo(() => {
     const p = course.pavement;
     const surfaces = course.surfaces.map((s) => {
@@ -144,12 +146,12 @@ function CourseMeshes({ course, camMode }: { course: Course; camMode: MutableRef
       finishBox: ribbon(rectOutline(course.finish), 0.1, Y.line),
       arrows: routeArrows(course.route),
       labels: course.labels.map((l) => {
-        const sp = labelSprite(l.text);
+        const sp = labelSprite(tx(l.text));
         sp.position.set(l.x, 2.3, -l.y);
         return sp;
       }),
     };
-  }, [course]);
+  }, [course, tx]);
 
   // biển tên bài mờ dần rồi ẩn khi camera tới gần (đi sát qua biển không bị che kín màn hình); ngồi trong phòng giám
   // khảo thì ẩn hết (biển gợi ý chỉ cho thí sinh)
@@ -777,7 +779,17 @@ export function SaScene3D({
       <CenterScene layout={layout} session={session} bib={bib} lite={lite} />
       <CourseMeshes course={course} camMode={camMode} />
       <Aids session={session} course={course} flags={aids} />
-      <Bike session={session} reducedMotion={reducedMotion} camMode={camMode} pip={pip} mirrorsRef={mirrorsRef} bikeNo={bib.xe} examEye={layout.examinerEye} mirrorRes={quality.mirrorRes} kit={kit} />
+      <Bike
+        session={session}
+        reducedMotion={reducedMotion}
+        camMode={camMode}
+        pip={pip}
+        mirrorsRef={mirrorsRef}
+        bikeNo={bib.xe}
+        examEye={layout.examinerEye}
+        mirrorRes={quality.mirrorRes}
+        kit={kit}
+      />
       <IntroCam camMode={camMode} shots={shots} intro={intro} speed={quality.introSpeed} />
       <Renderer pip={pip} camMode={camMode} showPip={showPip} mirrorsRef={mirrorsRef} mirrorsPerFrame={quality.mirrorsPerFrame} />
       <ReadySignal onReady={onReady} />

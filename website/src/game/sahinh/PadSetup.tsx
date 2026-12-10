@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Gamepad2, RotateCcw, Settings2, SkipForward } from "lucide-react";
 import { Button } from "@/components/ui";
 import { detectBinding, firstGamepad, loadPadMap, readBinding, savePadMap, SETUP_STEPS, snapOf, STANDARD_MAP, type PadMap, type PadSnap } from "./gamepad";
+import { useTx } from "@/i18n/tx";
 
 interface Live {
   id: string;
@@ -42,6 +43,7 @@ function Bar({ label, v, bipolar = false }: { label: string; v: number; bipolar?
 
 /** onMap: bảng gán đang dùng (null = bố cục chuẩn) – báo cho màn chơi. */
 export function PadSetup({ onMap }: { onMap: (m: PadMap | null, id: string | null) => void }) {
+  const tx = useTx("saHinh");
   const [live, setLive] = useState<Live | null>(null);
   const [map, setMap] = useState<PadMap | null>(null);
   const [step, setStep] = useState<number | null>(null);
@@ -141,14 +143,14 @@ export function PadSetup({ onMap }: { onMap: (m: PadMap | null, id: string | nul
     return (
       <div className="grid max-w-md gap-2 rounded-xl bg-cream p-3 text-left text-sm">
         <p className="flex items-center gap-2 font-bold">
-          <Gamepad2 className="size-5" aria-hidden /> Cắm tay cầm và bấm một nút bất kỳ (ví dụ nút A)…
+          <Gamepad2 className="size-5" aria-hidden /> {tx("Cắm tay cầm và bấm một nút bất kỳ (ví dụ nút A)…")}
         </p>
         {hint && (
           <ul className="list-disc pl-5 text-muted">
-            <li>Trình duyệt chỉ nhận tay cầm sau khi bạn BẤM một nút trong lúc đang mở trang này.</li>
-            <li>Dùng Chrome hoặc Edge; thử rút ra cắm lại, đổi cổng USB.</li>
-            <li>Tay cầm có nút Home / chế độ: giữ nút Home khoảng 3 giây (hoặc theo hướng dẫn tay cầm) để chuyển chế độ X-input / PC.</li>
-            <li>Điện thoại: tay cầm Bluetooth phải kết nối trong phần Cài đặt trước.</li>
+            <li>{tx("Trình duyệt chỉ nhận tay cầm sau khi bạn BẤM một nút trong lúc đang mở trang này.")}</li>
+            <li>{tx("Dùng Chrome hoặc Edge; thử rút ra cắm lại, đổi cổng USB.")}</li>
+            <li>{tx("Tay cầm có nút Home / chế độ: giữ nút Home khoảng 3 giây (hoặc theo hướng dẫn tay cầm) để chuyển chế độ X-input / PC.")}</li>
+            <li>{tx("Điện thoại: tay cầm Bluetooth phải kết nối trong phần Cài đặt trước.")}</li>
           </ul>
         )}
       </div>
@@ -157,45 +159,45 @@ export function PadSetup({ onMap }: { onMap: (m: PadMap | null, id: string | nul
   return (
     <div className="grid w-full max-w-md gap-2 rounded-xl bg-safe-soft p-3 text-left">
       <p className="font-bold text-safe-ink">
-        Đã nhận tay cầm: <span className="font-normal">{live.id.slice(0, 60)}</span>
+        {tx("Đã nhận tay cầm:")} <span className="font-normal">{live.id.slice(0, 60)}</span>
       </p>
       <p className="text-sm">
         {map
-          ? "Đang dùng nút đã cài."
+          ? tx("Đang dùng nút đã cài.")
           : live.standard
-            ? "Bố cục chuẩn (Xbox / X-input) – chơi được ngay."
-            : "Tay cầm KHÔNG theo bố cục chuẩn – nên bấm “Cài nút” trước khi chơi."}
+            ? tx("Bố cục chuẩn (Xbox / X-input) – chơi được ngay.")
+            : tx("Tay cầm KHÔNG theo bố cục chuẩn – nên bấm “Cài nút” trước khi chơi.")}
       </p>
       {step !== null ? (
         <div className="grid gap-2 rounded-xl bg-white p-3">
-          <p className="text-xs text-muted">
-            Bước {step + 1}/{SETUP_STEPS.length}
-          </p>
+          <p className="text-xs text-muted">{tx("Bước {a}/{b}", { a: step + 1, b: SETUP_STEPS.length })}</p>
           <p className="text-lg font-extrabold" aria-live="assertive">
-            {SETUP_STEPS[step].prompt}
+            {tx(SETUP_STEPS[step].prompt)}
           </p>
           {SETUP_STEPS[step].optional && (
             <Button variant="ghost" onClick={() => next(step + 1)}>
-              <SkipForward className="size-4" aria-hidden /> Bỏ qua bước này
+              <SkipForward className="size-4" aria-hidden /> {tx("Bỏ qua bước này")}
             </Button>
           )}
         </div>
       ) : (
         <>
           <div className="grid gap-1 rounded-xl bg-white p-3">
-            <Bar label="Lái" v={live.steer} bipolar />
-            <Bar label="Ga" v={live.throttle} />
-            <Bar label="Phanh trước" v={live.front} />
-            <Bar label="Phanh sau" v={live.rear} />
-            <p className="text-xs text-muted">Đang bấm: {live.pressed.length ? live.pressed.join(", ") : "–"}</p>
+            <Bar label={tx("Lái")} v={live.steer} bipolar />
+            <Bar label={tx("Ga")} v={live.throttle} />
+            <Bar label={tx("Phanh trước")} v={live.front} />
+            <Bar label={tx("Phanh sau")} v={live.rear} />
+            <p className="text-xs text-muted">
+              {tx("Đang bấm:")} {live.pressed.length ? live.pressed.map((x) => tx(x)).join(", ") : "–"}
+            </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={begin}>
-              <Settings2 className="size-4" aria-hidden /> Cài nút
+              <Settings2 className="size-4" aria-hidden /> {tx("Cài nút")}
             </Button>
             {map && (
               <Button variant="ghost" onClick={reset}>
-                <RotateCcw className="size-4" aria-hidden /> Về bố cục chuẩn
+                <RotateCcw className="size-4" aria-hidden /> {tx("Về bố cục chuẩn")}
               </Button>
             )}
           </div>
