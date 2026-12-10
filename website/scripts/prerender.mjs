@@ -28,6 +28,45 @@ const LANGS = ["vi", "en", "zh", "ja", "ko"];
 const HTML_LANG = { vi: "vi", en: "en", zh: "zh-Hans", ja: "ja", ko: "ko" };
 const OG_LOCALE = { vi: "vi_VN", en: "en_GB", zh: "zh_CN", ja: "ja_JP", ko: "ko_KR" };
 const LOADING = { vi: "Đang tải…", en: "Loading…", zh: "加载中…", ja: "読み込み中…", ko: "불러오는 중…" };
+// Chữ dùng chung trong khung index.html (tên website, ảnh chia sẻ, JSON-LD, <noscript>) – bản dịch cho các trang /en, /zh, /ja, /ko.
+// Khẩu hiệu và câu nhắc JavaScript lấy đúng bản đã có trong từ điển seo (src/i18n/dict/<tiếng>/seo.ts).
+const SITE_VI = {
+  siteName: "Thoát Điểm Mù – Đi học an toàn",
+  orgName: "Thoát Điểm Mù – Giao thông học đường",
+  imageAlt: "An toàn giao thông học đường – Ý thức hôm nay, tương lai ngày mai.",
+  webDesc: "Website vừa học vừa chơi giúp học sinh hiểu luật giao thông và điểm mù của xe lớn qua bài học ngắn và trò chơi 3D.",
+  noscript: "Trang web cần bật JavaScript để hoạt động.",
+};
+const SITE_TEXT = {
+  en: {
+    siteName: "Thoát Điểm Mù – Travel to school safely",
+    orgName: "Thoát Điểm Mù – School Road Safety",
+    imageAlt: "School road safety – Awareness today, a future tomorrow.",
+    webDesc: "A learn-and-play website that helps students understand traffic law and the blind spots of large vehicles through short lessons and 3D games.",
+    noscript: "This page is an app that runs in the browser – please open it in a browser with JavaScript enabled.",
+  },
+  zh: {
+    siteName: "Thoát Điểm Mù – 安全上学",
+    orgName: "Thoát Điểm Mù – 校园交通安全",
+    imageAlt: "校园交通安全——今日的意识，明日的未来。",
+    webDesc: "边学边玩的网站，通过简短课程和3D游戏帮助学生了解交通法规和大型车辆的盲区。",
+    noscript: "本页面是在浏览器中运行的应用——请使用已启用 JavaScript 的浏览器打开。",
+  },
+  ja: {
+    siteName: "Thoát Điểm Mù – 安全に通学しよう",
+    orgName: "Thoát Điểm Mù – 学校の交通安全",
+    imageAlt: "学校の交通安全 – 今日の意識が、明日の未来をつくる。",
+    webDesc: "短いレッスンと3Dゲームで、交通ルールと大型車の死角を学べる、遊びながら学ぶウェブサイト。",
+    noscript: "このページはブラウザで動くアプリです – JavaScript を有効にしたブラウザで開いてください。",
+  },
+  ko: {
+    siteName: "Thoát Điểm Mù – 안전하게 등교하기",
+    orgName: "Thoát Điểm Mù – 학교 교통안전",
+    imageAlt: "학교 교통안전 – 오늘의 의식, 내일의 미래.",
+    webDesc: "짧은 수업과 3D 게임으로 교통 법규와 대형 차량의 사각지대를 배우는, 놀면서 배우는 웹사이트.",
+    noscript: "이 페이지는 브라우저에서 실행되는 앱이에요 – JavaScript를 켠 브라우저로 열어 주세요.",
+  },
+};
 const byLang = Object.fromEntries(LANGS.map((l) => [l, mod.seoPages(l)]));
 const pages = byLang.vi;
 rmSync(SSR, { recursive: true, force: true });
@@ -96,6 +135,22 @@ function setMeta(html, attr, key, value) {
   return html.replace(re, `$1${esc(value)}$2`);
 }
 
+/** Thay chữ dùng chung của khung index.html bằng bản dịch; thiếu chữ gốc (ai đó sửa index.html) thì dừng build. */
+function localizeSite(html, lang) {
+  const t = SITE_TEXT[lang];
+  const swap = (from, to) => {
+    if (!html.includes(from)) throw new Error(`prerender: index.html không còn chữ "${from}" – cập nhật SITE_VI`);
+    return html.split(from).join(to);
+  };
+  html = setMeta(html, "property", "og:site_name", t.siteName);
+  html = setMeta(html, "property", "og:image:alt", t.imageAlt);
+  html = swap(`"name": "${SITE_VI.orgName}"`, `"name": ${JSON.stringify(t.orgName)}`);
+  html = swap(`"description": "${SITE_VI.webDesc}"`, `"description": ${JSON.stringify(t.webDesc)}`);
+  html = swap(`"inLanguage": "vi"`, `"inLanguage": "${HTML_LANG[lang]}"`);
+  html = swap(`<noscript>${SITE_VI.noscript}</noscript>`, `<noscript>${esc(t.noscript)}</noscript>`);
+  return html;
+}
+
 // Bản tiếng Việt và 4 bản dịch của cùng trang trỏ qua lại nhau (máy tìm kiếm hiện đúng bản cho người đọc từng thứ tiếng)
 const alternates = (path) =>
   LANGS.map((l) => `<link rel="alternate" hreflang="${HTML_LANG[l]}" href="${SITE}${urlPath(path, l)}" />`).join("") +
@@ -113,6 +168,7 @@ for (const pg of all) {
   html = setMeta(html, "property", "og:url", url);
   html = setMeta(html, "name", "twitter:title", pg.meta.title);
   html = setMeta(html, "name", "twitter:description", pg.meta.description);
+  if (pg.lang !== "vi") html = localizeSite(html, pg.lang);
   const ld = pg.jsonLd ? `<script type="application/ld+json">${JSON.stringify(pg.jsonLd).replace(/</g, "\\u003c")}</script>` : "";
   const locale =
     `<meta property="og:locale" content="${OG_LOCALE[pg.lang]}" />` +
