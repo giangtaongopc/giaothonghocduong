@@ -39,6 +39,10 @@ import khaoSatEn from "./dict/en/khaoSat";
 import khaoSatZh from "./dict/zh/khaoSat";
 import khaoSatJa from "./dict/ja/khaoSat";
 import khaoSatKo from "./dict/ko/khaoSat";
+import giaoVienEn from "./dict/en/giaoVien";
+import giaoVienZh from "./dict/zh/giaoVien";
+import giaoVienJa from "./dict/ja/giaoVien";
+import giaoVienKo from "./dict/ko/giaoVien";
 import { EVAL_EXPLAIN } from "@/eval/questions";
 import { STATIC_META } from "@/seo/meta";
 import trangPhuEn from "./dict/en/trangPhu";
@@ -102,7 +106,7 @@ import chungNhanEn from "./dict/en/chungNhan";
 import chungNhanZh from "./dict/zh/chungNhan";
 import chungNhanJa from "./dict/ja/chungNhan";
 import chungNhanKo from "./dict/ko/chungNhan";
-import { LEVELS } from "@/game/levels";
+import { LEVELS, MISTAKE_TITLES } from "@/game/levels";
 import huyHieuEn from "./dict/en/huyHieu";
 import huyHieuZh from "./dict/zh/huyHieu";
 import huyHieuJa from "./dict/ja/huyHieu";
@@ -179,6 +183,7 @@ const code = (f: string) =>
     .replace(/(^|\s)\/\/.*$/gm, "")
     .replace(/\btx\(\s*"(?:[^"\\]|\\.)*"/g, "");
 
+const GV_FILES = ["src/pages/Teacher/Teacher.tsx", "src/pages/Teacher/MySchool.tsx", "src/pages/Teacher/StudentAccounts.tsx"];
 const KHAO_FILES = ["src/pages/Eval/EvalTake.tsx", "src/pages/Teacher/eval/EvalTeacher.tsx", "src/eval/stats.ts"];
 /** Câu hỏi + lựa chọn khảo sát trước – sau trong SQL 065 (máy chủ gửi xuống, dịch lúc hiển thị). */
 function evalSqlTexts(): string[] {
@@ -813,6 +818,22 @@ export const AREAS: Record<Area, AreaSpec> = {
       ...quoted(code("src/lib/evalApi.ts")),
       ...KHAO_FILES.flatMap((f) => quoted(code(f))),
     ],
+  },
+  giaoVien: {
+    dicts: { en: giaoVienEn, zh: giaoVienZh, ja: giaoVienJa, ko: giaoVienKo },
+    files: GV_FILES,
+    content: () => {
+      const sc = readFileSync("src/lib/schemas.ts", "utf8");
+      const part = (a: string, b: string) => quoted(sc.slice(sc.indexOf(a), sc.indexOf(b)));
+      return [
+        // tên lỗi thường gặp (bảng lớp), câu báo lỗi kiểm tra tên lớp / mật khẩu / địa chỉ / điện thoại trường; câu trong ngoặc kép ở các tệp
+        ...Object.values(MISTAKE_TITLES),
+        ...part("export const classNameSchema", "export const certificateNameSchema"),
+        ...part("export const studentPasswordSchema", "export const staffPasswordSchema"),
+        ...part("export const schoolAddressSchema", "export const verifyCodeSchema"),
+        ...GV_FILES.flatMap((f) => quoted(code(f))),
+      ];
+    },
   },
   seo: {
     dicts: { en: seoEn, zh: seoZh, ja: seoJa, ko: seoKo },
