@@ -42,6 +42,11 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 11/12/2026 · Claude · commit a86a04a „Bai 4 Di dung lan: sua theo Dieu 13 khoan 3…"
+- Bài 4 `/kien-thuc/di-dung-lan` từng ghi „xe máy đi làn bên phải trong cùng / làn dành riêng cho xe máy" – trái Điều 13 khoản 3 Luật 36 (xe thô sơ đi làn bên phải trong cùng, xe cơ giới đi làn bên trái; xe máy là xe cơ giới). Sửa ý ghi nhớ 2 và 4, thẻ lật 1, câu hỏi 1 (phương án + giải thích, giữ thứ tự phương án nên SQL 079 không đổi), hình làn đường (nhãn „Làn xe cơ giới" / „Làn xe thô sơ", chú thích, nhãn đọc màn hình); thêm „nơi có phần đường dành cho xe thô sơ thì đi đúng phần đường đó" theo Điều 31 khoản 4. Bài tập chọn làn `LaneDrill` vốn đã đúng, không sửa. Dịch Anh/Trung/Nhật/Hàn.
+- Kiểm tra: typecheck sạch; vitest 141/141; `badges.test.ts` 11/11; `check:content` đạt; build sạch; QA trình duyệt Việt/Anh/Hàn/Trung/Nhật – nhãn hình nằm gọn trong làn (rút ngắn nhãn tiếng Anh), không lỗi console.
+- Web: đã push main (Vercel tự triển khai).
+
 ### 11/12/2026 · MT-026 · Claude · commit e574d13 „Bai hoc thu 7: Di bo va qua duong an toan…"
 - Bài mới `/kien-thuc/di-bo-qua-duong` (`content/lessons.ts`, thứ tự 6 – bài Điểm mù xe lớn chuyển thành bài 7, vẫn là bài cuối dẫn vào 3D): 6 ý chính theo Điều 30 khoản 1 điểm a, b, c và khoản 2 điểm a, đ Luật 36 (ý cuối ghi rõ „Lời khuyên an toàn"); khung „Nên làm / Không được" mới `walk-rules` (`LessonVisual.tsx`, tách `DoDont` dùng chung với khung xe đạp điện); biểu tượng `footprints`; 5 thẻ lật, 5 câu hỏi; 3 tình huống 3D có sẵn chưa bài nào dùng: `th-bao-ve`, `th-xe-banh-mi`, `th-be-chay-qua`; nguồn ghi Điều 30, `checked: null` (chờ thầy cô đối chiếu). „6 bài" → „7 bài" ở trang Kiến thức, tiêu đề/mô tả SEO, Hỏi – đáp. Dịch Anh/Trung/Nhật/Hàn đủ.
 - SQL 079 `079_lesson_keys_di_bo.sql`: `create or replace lesson_keys()` thêm đáp án bài mới (máy chủ chấm lại trước khi ghi „đã học xong"); `npm run badge:lessons` từ nay ghi vào 079, test `badges.test.ts` so với 079. Điều kiện huy hiệu vẫn „lessons: 6" (đủ 6/7 bài) – không đổi; chứng nhận „hoàn thành 6 bài học" vẫn đúng.
