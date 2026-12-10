@@ -114,7 +114,11 @@ for (const pg of all) {
   html = setMeta(html, "name", "twitter:title", pg.meta.title);
   html = setMeta(html, "name", "twitter:description", pg.meta.description);
   const ld = pg.jsonLd ? `<script type="application/ld+json">${JSON.stringify(pg.jsonLd).replace(/</g, "\\u003c")}</script>` : "";
-  const locale = `<meta property="og:locale" content="${OG_LOCALE[pg.lang]}" />` + LANGS.filter((l) => l !== pg.lang).map((l) => `<meta property="og:locale:alternate" content="${OG_LOCALE[l]}" />`).join("");
+  const locale =
+    `<meta property="og:locale" content="${OG_LOCALE[pg.lang]}" />` +
+    LANGS.filter((l) => l !== pg.lang)
+      .map((l) => `<meta property="og:locale:alternate" content="${OG_LOCALE[l]}" />`)
+      .join("");
   html = html.replace("</head>", `<link rel="canonical" href="${url}" />${alternates(pg.path)}${locale}${ld}${STYLE}</head>`);
   html = html.replace('<div id="root"></div>', `<div id="root">${pg.body}</div>`);
   const out = join(DIST, fileOf(pg.url));
