@@ -115,6 +115,10 @@ import thiDauEn from "./dict/en/thiDau";
 import thiDauZh from "./dict/zh/thiDau";
 import thiDauJa from "./dict/ja/thiDau";
 import thiDauKo from "./dict/ko/thiDau";
+import kienThucEn from "./dict/en/kienThuc";
+import kienThucZh from "./dict/zh/kienThuc";
+import kienThucJa from "./dict/ja/kienThuc";
+import kienThucKo from "./dict/ko/kienThuc";
 import { FAULTS } from "@/game/sahinh/faults";
 import { SITUATIONS } from "@/situations/catalog";
 import { STAGES as SIT_STAGES } from "@/situations/types";
@@ -130,6 +134,8 @@ import { ACCOUNT_MESSAGES, CONSENT_ERRORS } from "@/lib/accountApi";
 import { AVATARS } from "@/lib/avatars";
 import { FEEDBACK } from "@/content/feedback";
 import { RIDERS } from "@/game/drive/riders";
+import { LESSONS } from "@/content/lessons";
+import { LANE_ROUNDS } from "@/components/LaneDrill";
 
 /** Gom mọi chuỗi mà localize() sẽ tra – cùng quy tắc bỏ qua khoá (id, source, …). */
 function strings(v: unknown): string[] {
@@ -184,6 +190,15 @@ const LAI_FILES = [
 const LAI_DATA = ["src/game/scenario/missions.ts", "src/game/drive/quality.ts"];
 // Phòng thi học sinh (/thi, /thi/phong/:id)
 const THI_FILES = ["Join", "StudentRoom", "Play"].map((f) => `src/pages/Contest/${f}.tsx`);
+// Bài học /kien-thuc: danh sách bài, trang bài, hình minh hoạ, phần "Tự tay mô phỏng", bài tập chọn làn
+const KIEN_FILES = [
+  "src/pages/Knowledge/KnowledgeList.tsx",
+  "src/pages/Knowledge/Lesson.tsx",
+  "src/components/LessonVisual.tsx",
+  "src/components/LessonPractice.tsx",
+  "src/components/LaneDrill.tsx",
+  "src/components/TrafficSign.tsx",
+];
 const GOC_FILES = ["Game", "DynGame", "SeatRig", "TopDown2D"].map((f) => `${GOC}${f}.tsx`);
 
 const SIT_FILES = [
@@ -295,6 +310,8 @@ const LAW_ON_PAGES: readonly LawKey[] = [
       .filter((f) => f.endsWith("Parts.tsx"))
       .flatMap((f) => [...readFileSync(`src/explode/${f}`, "utf8").matchAll(/law36: "(\w+)"/g)].map((m) => m[1] as LawKey)),
   ),
+  // Bài học: bài tập chọn làn, chuyển làn
+  ...new Set(LANE_ROUNDS.flatMap((r) => r.laws)),
 ];
 /** Biển hiện trên trang Nhận biết xe (biển của xe + biển trong trò ghép). */
 const SIGNS_ON_PAGES: readonly AnySign[] = [
@@ -680,6 +697,16 @@ export const AREAS: Record<Area, AreaSpec> = {
       "Thao tác chưa thành công.",
       ...[...code("src/lib/contestRoomsApi.ts").matchAll(/"((?:[^"\\\n]|\\.)*)"/g)].map((m) => JSON.parse(`"${m[1]}"`) as string).filter((q) => VI.test(q)),
       ...THI_FILES.flatMap((f) => quoted(code(f))),
+    ],
+  },
+  kienThuc: {
+    dicts: { en: kienThucEn, zh: kienThucZh, ja: kienThucJa, ko: kienThucKo },
+    files: KIEN_FILES,
+    content: () => [
+      // 6 bài học (tiêu đề, ý ghi nhớ, thẻ lật, câu hỏi, tên nguồn) – mã biển / kiểu hình / mã tình huống không phải câu tiếng Việt;
+      // câu trong ngoặc kép ở các tệp (nhóm biển, các bước đội mũ, màu đèn, bài tập chọn làn, khối mô phỏng)
+      ...strings(LESSONS).filter((s) => VI.test(s)),
+      ...KIEN_FILES.flatMap((f) => quoted(code(f))),
     ],
   },
 };

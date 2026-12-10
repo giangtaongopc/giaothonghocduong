@@ -10,6 +10,7 @@ import type { LawKey } from "@/content/law36";
 import { VehicleSvg } from "@/vehicles3d/VehicleSvg";
 import { answerFx } from "./fx/answerFx";
 import { RoadProgress } from "./fx/RoadProgress";
+import { useTx } from "@/i18n/tx";
 
 interface PlaceRound {
   kind: "place";
@@ -83,13 +84,14 @@ export const LANE_ROUNDS: Round[] = [
 export const rightIndex = (r: PlaceRound) => (r.lanes === 0 ? 1 : r.lanes - 1);
 
 function Road({ r, pick, onPick, locked }: { r: PlaceRound; pick: number | null; onPick: (i: number) => void; locked: boolean }) {
+  const tx = useTx("kienThuc");
   const n = r.lanes === 0 ? 2 : r.lanes;
   const W = 300;
   const x0 = 40;
   const lw = (W - 2 * x0) / n;
   const correct = rightIndex(r);
   return (
-    <svg viewBox={`0 0 ${W} 300`} className="h-auto w-full max-w-xs" role="group" aria-label="Mặt đường nhìn từ trên xuống, xe chạy lên phía trên">
+    <svg viewBox={`0 0 ${W} 300`} className="h-auto w-full max-w-xs" role="group" aria-label={tx("Mặt đường nhìn từ trên xuống, xe chạy lên phía trên")}>
       <rect width={W} height="300" rx="16" fill="#CFE8C4" />
       <rect x={x0 - 12} width="12" height="300" fill="#D9D4C7" />
       <rect x={W - x0} width="12" height="300" fill="#D9D4C7" />
@@ -121,7 +123,7 @@ function Road({ r, pick, onPick, locked }: { r: PlaceRound; pick: number | null;
               rx="6"
               tabIndex={locked ? -1 : 0}
               role="button"
-              aria-label={r.lanes === 0 ? (i === 0 ? "Bên trái đường" : "Bên phải đường") : `Làn thứ ${i + 1} tính từ trái`}
+              aria-label={r.lanes === 0 ? (i === 0 ? tx("Bên trái đường") : tx("Bên phải đường")) : tx("Làn thứ {n} tính từ trái", { n: i + 1 })}
               aria-pressed={pick === i}
               onClick={() => !locked && onPick(i)}
               onKeyDown={(e) => !locked && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onPick(i))}
@@ -151,6 +153,7 @@ function Road({ r, pick, onPick, locked }: { r: PlaceRound; pick: number | null;
 }
 
 export function LaneDrill() {
+  const tx = useTx("kienThuc");
   const [i, setI] = useState(0);
   const [pick, setPick] = useState<number | null>(null);
   const [checks, setChecks] = useState<number[]>([]);
@@ -175,11 +178,9 @@ export function LaneDrill() {
   if (!r)
     return (
       <div className="grid gap-3 rounded-2xl border border-line bg-white p-5 text-center">
-        <p className="text-xl font-bold">
-          Em làm đúng {score}/{LANE_ROUNDS.length} câu.
-        </p>
+        <p className="text-xl font-bold">{tx("Em làm đúng {n}/{tong} câu.", { n: score, tong: LANE_ROUNDS.length })}</p>
         <Button variant="secondary" className="justify-self-center" onClick={reset}>
-          <RotateCcw className="size-5" aria-hidden /> Làm lại
+          <RotateCcw className="size-5" aria-hidden /> {tx("Làm lại")}
         </Button>
       </div>
     );
@@ -205,11 +206,11 @@ export function LaneDrill() {
         <div className="order-1 grid content-start gap-3 md:order-2">
           {r.kind === "place" && (
             <div className="flex items-center gap-3">
-              <VehicleSvg id={r.vehicle} label={r.name} className="h-14 w-24 shrink-0" />
-              <p className="font-bold">Em đang đi: {r.name}</p>
+              <VehicleSvg id={r.vehicle} label={tx(r.name)} className="h-14 w-24 shrink-0" />
+              <p className="font-bold">{tx("Em đang đi: {xe}", { xe: tx(r.name) })}</p>
             </div>
           )}
-          <p className="text-lg font-bold">{r.ask}</p>
+          <p className="text-lg font-bold">{tx(r.ask)}</p>
           {r.kind === "check" && (
             <ul className="grid gap-2">
               {r.opts.map((o, k) => {
@@ -233,12 +234,12 @@ export function LaneDrill() {
                         disabled={locked}
                         onChange={() => setChecks((c) => (on ? c.filter((x) => x !== k) : [...c, k]))}
                       />
-                      <span>{o.t}</span>
+                      <span>{tx(o.t)}</span>
                       {locked &&
                         (o.ok ? (
-                          <CheckCircle2 className="ml-auto size-5 shrink-0 text-safe-ink" aria-label="ý đúng" />
+                          <CheckCircle2 className="ml-auto size-5 shrink-0 text-safe-ink" aria-label={tx("ý đúng")} />
                         ) : (
-                          on && <XCircle className="ml-auto size-5 shrink-0 text-danger-ink" aria-label="ý sai" />
+                          on && <XCircle className="ml-auto size-5 shrink-0 text-danger-ink" aria-label={tx("ý sai")} />
                         ))}
                     </label>
                   </li>
@@ -252,19 +253,19 @@ export function LaneDrill() {
               disabled={r.kind === "place" ? pick === null : checks.length === 0}
               onClick={(e) => confirm(e.currentTarget)}
             >
-              Xác nhận
+              {tx("Xác nhận")}
             </Button>
           ) : (
             <div className="grid gap-2" aria-live="polite">
               <p className={`flex gap-2 font-bold ${ok ? "text-safe-ink" : "text-danger-ink"}`}>
                 {ok ? <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden /> : <XCircle className="mt-0.5 size-5 shrink-0" aria-hidden />}
-                {r.kind === "place" ? (ok ? r.good : r.bad) : ok ? `Đúng hết! ${r.explain}` : `Chưa đủ. ${r.explain}`}
+                {r.kind === "place" ? tx(ok ? r.good : r.bad) : `${ok ? tx("Đúng hết!") : tx("Chưa đủ.")} ${tx(r.explain)}`}
               </p>
               {r.laws.map((k) => (
                 <LawQuote key={k} k={k} />
               ))}
               <Button className="justify-self-start" onClick={next}>
-                {last ? "Xem kết quả" : "Câu tiếp"} <ArrowRight className="size-5" aria-hidden />
+                {last ? tx("Xem kết quả") : tx("Câu tiếp")} <ArrowRight className="size-5" aria-hidden />
               </Button>
             </div>
           )}

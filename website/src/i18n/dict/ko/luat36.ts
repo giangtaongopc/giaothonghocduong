@@ -115,5 +115,11 @@ const dict: Record<string, string> = {
     "b) 두 팔 또는 한 팔을 옆으로 수평으로 뻗으면 교통 지휘자의 앞과 뒤에 있는 도로 이용자는 멈춰야 하고, 오른쪽과 왼쪽에 있는 도로 이용자는 갈 수 있다;",
   "c) Tay bên phải giơ về phía trước để báo hiệu cho người tham gia giao thông đường bộ ở phía sau và bên phải người điều khiển giao thông phải dừng lại; người tham gia giao thông đường bộ ở phía trước người điều khiển giao thông được rẽ phải; người tham gia giao thông đường bộ ở phía bên trái người điều khiển giao thông được đi tất cả các hướng; người đi bộ qua đường phải đi sau lưng người điều khiển giao thông.":
     "c) 오른팔을 앞으로 뻗으면 교통 지휘자의 뒤와 오른쪽에 있는 도로 이용자는 멈춰야 하고, 앞에 있는 도로 이용자는 우회전할 수 있으며, 왼쪽에 있는 도로 이용자는 모든 방향으로 갈 수 있다. 길을 건너는 보행자는 교통 지휘자의 등 뒤로 지나가야 한다.",
+  "Trên một chiều đường có vạch kẻ phân làn đường, xe thô sơ phải đi trên làn đường bên phải trong cùng, xe cơ giới, xe máy chuyên dùng đi trên làn đường bên trái.":
+    "차선이 그어진 한 방향 차도에서 비동력 차량은 맨 오른쪽 차로로 다녀야 하고, 동력 차량과 특수 작업 차량은 왼쪽 차로로 다닌다.",
+  "Người tham gia giao thông đường bộ phải đi bên phải theo chiều đi của mình, đi đúng làn đường, phần đường quy định, chấp hành báo hiệu đường bộ và các quy tắc giao thông đường bộ khác.":
+    "도로 교통 참여자는 가는 방향의 오른쪽으로 다니고, 정해진 차로와 도로 부분으로 다니며, 도로 표지·신호와 그 밖의 도로 교통 규칙을 지켜야 한다.",
+  "Trên đường có nhiều làn đường cho xe đi cùng chiều được phân biệt bằng vạch kẻ phân làn đường, người điều khiển phương tiện tham gia giao thông đường bộ phải cho xe đi trong một làn đường và chỉ được chuyển làn đường ở những nơi cho phép; mỗi lần chuyển làn đường chỉ được phép chuyển sang một làn đường liền kề; khi chuyển làn đường phải có tín hiệu báo trước; phải quan sát bảo đảm khoảng cách an toàn với xe phía trước, phía sau và hai bên mới được chuyển làn.":
+    "차선으로 구분된 같은 방향 여러 차로가 있는 도로에서 운전자는 차를 한 차로 안에서 달리게 하고, 허용된 곳에서만 차로를 바꿀 수 있다. 한 번에 바로 옆 차로 하나로만 바꿀 수 있다. 차로를 바꿀 때는 미리 신호를 보내야 한다. 앞·뒤·양옆 차와의 안전거리를 살펴 확인한 뒤에야 차로를 바꿀 수 있다.",
 };
 export default dict;

@@ -1,4 +1,4 @@
-// Phần "Tình huống thực tế" + "Tự tay mô phỏng" của bài học: dùng lại các phần đã làm ở chuyên đề / luyện tập (mũ 3D,
+// Phần "Tình huống thực tế" + tx("Tự tay mô phỏng") của bài học: dùng lại các phần đã làm ở chuyên đề / luyện tập (mũ 3D,
 // bóc tách xe, ghép biển – ghép xe, xe nào đi trước, vùng mù xe lớn, tình huống 3D). Mỗi khối chỉ tải + dựng 3D khi cuộn
 // tới gần – bài học vẫn mở nhanh, máy yếu không phải chạy nhiều cảnh 3D cùng lúc.
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import { ArrowRight } from "lucide-react";
 import { Spinner } from "@/components/ui";
 import type { LessonPractice as PracticeKind } from "@/content/types";
+import { useTx } from "@/i18n/tx";
 
 const InlineSituations = lazy(() => import("@/pages/Situations/SituationPage").then((m) => ({ default: m.InlineSituations })));
 const HelmetExplorer = lazy(() => import("@/pages/Topic/Helmet").then((m) => ({ default: m.HelmetExplorer })));
@@ -78,6 +79,7 @@ const PRACTICE: Record<PracticeKind, { title: string; hint: string; to: string; 
 
 /** Chỉ dựng nội dung khi khối sắp cuộn tới (cách 300px). */
 function WhenNear({ children, minH }: { children: ReactNode; minH: string }) {
+  const tx = useTx("kienThuc");
   const ref = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
   useEffect(() => {
@@ -90,19 +92,20 @@ function WhenNear({ children, minH }: { children: ReactNode; minH: string }) {
   }, [near]);
   return (
     <div ref={ref} style={near ? undefined : { minHeight: minH }}>
-      {near && <Suspense fallback={<Spinner label="Đang tải mô phỏng…" />}>{children}</Suspense>}
+      {near && <Suspense fallback={<Spinner label={tx("Đang tải mô phỏng…")} />}>{children}</Suspense>}
     </div>
   );
 }
 
 export function LessonSituations({ ids }: { ids: readonly string[] }) {
+  const tx = useTx("kienThuc");
   return (
     <section aria-labelledby="real-cases" className="grid gap-3">
       <div>
         <h2 id="real-cases" className="text-2xl">
-          Tình huống thực tế – em xử lý thế nào?
+          {tx("Tình huống thực tế – em xử lý thế nào?")}
         </h2>
-        <p className="text-muted">Xem cảnh 3D, tới lúc nguy hiểm cảnh dừng lại để em chọn – rồi xem chuyện gì xảy ra với lựa chọn đó.</p>
+        <p className="text-muted">{tx("Xem cảnh 3D, tới lúc nguy hiểm cảnh dừng lại để em chọn – rồi xem chuyện gì xảy ra với lựa chọn đó.")}</p>
       </div>
       <WhenNear minH="420px">
         <InlineSituations ids={ids} />
@@ -112,11 +115,12 @@ export function LessonSituations({ ids }: { ids: readonly string[] }) {
 }
 
 export function LessonPracticeList({ kinds }: { kinds: readonly PracticeKind[] }) {
+  const tx = useTx("kienThuc");
   if (kinds.length === 0) return null;
   return (
     <section aria-labelledby="practice" className="grid gap-6">
       <h2 id="practice" className="text-2xl">
-        Tự tay mô phỏng
+        {tx("Tự tay mô phỏng")}
       </h2>
       {kinds.map((k) => {
         const p = PRACTICE[k];
@@ -124,11 +128,11 @@ export function LessonPracticeList({ kinds }: { kinds: readonly PracticeKind[] }
           <div key={k} className="grid gap-3 rounded-[var(--radius-card)] border border-line bg-white p-4 md:p-5">
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
-                <h3 className="text-xl">{p.title}</h3>
-                <p className="text-muted">{p.hint}</p>
+                <h3 className="text-xl">{tx(p.title)}</h3>
+                <p className="text-muted">{tx(p.hint)}</p>
               </div>
               <Link to={p.to} className="inline-flex min-h-11 items-center gap-1 font-bold text-info">
-                {p.more} <ArrowRight className="size-4" aria-hidden />
+                {tx(p.more)} <ArrowRight className="size-4" aria-hidden />
               </Link>
             </div>
             <WhenNear minH="360px">{p.view()}</WhenNear>

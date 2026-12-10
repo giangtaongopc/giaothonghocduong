@@ -116,5 +116,11 @@ const dict: Record<string, string> = {
     "b) 両腕又は片腕を横に水平に伸ばす：交通整理員の前方及び後方の道路利用者は停止しなければならず、右側及び左側の道路利用者は進行できる。",
   "c) Tay bên phải giơ về phía trước để báo hiệu cho người tham gia giao thông đường bộ ở phía sau và bên phải người điều khiển giao thông phải dừng lại; người tham gia giao thông đường bộ ở phía trước người điều khiển giao thông được rẽ phải; người tham gia giao thông đường bộ ở phía bên trái người điều khiển giao thông được đi tất cả các hướng; người đi bộ qua đường phải đi sau lưng người điều khiển giao thông.":
     "c) 右腕を前方に伸ばす：交通整理員の後方及び右側の道路利用者は停止しなければならない。前方の道路利用者は右折でき、左側の道路利用者はすべての方向に進行できる。道路を横断する歩行者は交通整理員の背後を通らなければならない。",
+  "Trên một chiều đường có vạch kẻ phân làn đường, xe thô sơ phải đi trên làn đường bên phải trong cùng, xe cơ giới, xe máy chuyên dùng đi trên làn đường bên trái.":
+    "車線区分線のある一方向の車道では、軽車両はいちばん右の車線を通行しなければならず、自動車・特殊作業車両は左側の車線を通行する。",
+  "Người tham gia giao thông đường bộ phải đi bên phải theo chiều đi của mình, đi đúng làn đường, phần đường quy định, chấp hành báo hiệu đường bộ và các quy tắc giao thông đường bộ khác.":
+    "道路交通に参加する者は、進行方向の右側を通行し、定められた車線・道路の部分を通行し、道路標識・信号その他の道路交通規則を守らなければならない。",
+  "Trên đường có nhiều làn đường cho xe đi cùng chiều được phân biệt bằng vạch kẻ phân làn đường, người điều khiển phương tiện tham gia giao thông đường bộ phải cho xe đi trong một làn đường và chỉ được chuyển làn đường ở những nơi cho phép; mỗi lần chuyển làn đường chỉ được phép chuyển sang một làn đường liền kề; khi chuyển làn đường phải có tín hiệu báo trước; phải quan sát bảo đảm khoảng cách an toàn với xe phía trước, phía sau và hai bên mới được chuyển làn.":
+    "車線区分線で区分された同一方向の複数の車線がある道路では、運転者は一つの車線内を走行させ、許可された場所でのみ車線を変更することができる。一回の車線変更は隣接する一つの車線へのみ許される。車線を変更するときは前もって合図をしなければならない。前方・後方・左右の車両との安全な距離を確認してから車線を変更しなければならない。",
 };
 export default dict;

@@ -113,5 +113,11 @@ const dict: Record<string, string> = {
     "b) 双臂或单臂侧平举，示意交通指挥人员前方和后方的道路交通参与者必须停下；交通指挥人员右侧和左侧的道路交通参与者可以通行；",
   "c) Tay bên phải giơ về phía trước để báo hiệu cho người tham gia giao thông đường bộ ở phía sau và bên phải người điều khiển giao thông phải dừng lại; người tham gia giao thông đường bộ ở phía trước người điều khiển giao thông được rẽ phải; người tham gia giao thông đường bộ ở phía bên trái người điều khiển giao thông được đi tất cả các hướng; người đi bộ qua đường phải đi sau lưng người điều khiển giao thông.":
     "c) 右臂向前平伸，示意交通指挥人员后方和右侧的道路交通参与者必须停下；交通指挥人员前方的道路交通参与者可以右转；交通指挥人员左侧的道路交通参与者可以向所有方向通行；过马路的行人必须从交通指挥人员背后通过。",
+  "Trên một chiều đường có vạch kẻ phân làn đường, xe thô sơ phải đi trên làn đường bên phải trong cùng, xe cơ giới, xe máy chuyên dùng đi trên làn đường bên trái.":
+    "在划有车道分隔线的同向车行道上，非机动车必须在最右侧车道行驶，机动车、专用机械车辆在左侧车道行驶。",
+  "Người tham gia giao thông đường bộ phải đi bên phải theo chiều đi của mình, đi đúng làn đường, phần đường quy định, chấp hành báo hiệu đường bộ và các quy tắc giao thông đường bộ khác.":
+    "道路交通参与者必须按行进方向靠右通行，在规定的车道、路面内通行，遵守道路交通信号以及其他道路交通规则。",
+  "Trên đường có nhiều làn đường cho xe đi cùng chiều được phân biệt bằng vạch kẻ phân làn đường, người điều khiển phương tiện tham gia giao thông đường bộ phải cho xe đi trong một làn đường và chỉ được chuyển làn đường ở những nơi cho phép; mỗi lần chuyển làn đường chỉ được phép chuyển sang một làn đường liền kề; khi chuyển làn đường phải có tín hiệu báo trước; phải quan sát bảo đảm khoảng cách an toàn với xe phía trước, phía sau và hai bên mới được chuyển làn.":
+    "在设有多条同向车道并以车道分隔线区分的道路上，驾驶人必须让车辆在一条车道内行驶，只能在允许的地方变更车道；每次变更车道只能变到相邻的一条车道；变更车道时必须提前发出信号；必须观察并确保与前方、后方及两侧车辆保持安全距离后方可变更车道。",
 };
 export default dict;

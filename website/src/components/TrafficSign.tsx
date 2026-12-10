@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTx } from "@/i18n/tx";
 
 // Biển báo vẽ bằng SVG (đơn giản hoá để minh hoạ – không thay thế hình mẫu trong quy chuẩn).
 const RED = "#D7262B";
@@ -38,8 +39,9 @@ function Triangle({ children }: { children: ReactNode }) {
 }
 
 export function TrafficSign({ kind, className = "" }: { kind: SignKind; className?: string }) {
+  const tx = useTx("kienThuc");
   return (
-    <svg viewBox="0 0 100 100" className={className} role="img" aria-label={SIGN_NAMES[kind]}>
+    <svg viewBox="0 0 100 100" className={className} role="img" aria-label={tx(SIGN_NAMES[kind])}>
       {kind === "tre-em" && (
         <Triangle>
           <Walker x={42} y={66} s={0.85} />

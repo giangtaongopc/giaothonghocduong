@@ -3,6 +3,7 @@ import type { LessonIcon, LessonVisual as VisualKind } from "@/content/types";
 import { BookOpen, EyeOff, Route, Signpost, TrafficCone } from "lucide-react";
 import { TrafficSign, type SignKind } from "./TrafficSign";
 import { BlindSpotExplorer } from "./BlindSpotExplorer";
+import { useTx } from "@/i18n/tx";
 
 export const LESSON_ICONS: Record<LessonIcon, typeof BookOpen> = {
   signpost: Signpost,
@@ -14,6 +15,7 @@ export const LESSON_ICONS: Record<LessonIcon, typeof BookOpen> = {
 };
 
 export function LessonVisual({ kind }: { kind: VisualKind }) {
+  const tx = useTx("kienThuc");
   switch (kind) {
     case "sign-groups":
       return <SignGroups />;
@@ -27,9 +29,11 @@ export function LessonVisual({ kind }: { kind: VisualKind }) {
       return (
         <figure className="card-soft p-5 md:p-6">
           <figcaption className="mb-5 text-muted">
-            <p className="text-lg font-bold text-ink">Sơ đồ nhìn từ trên xuống – chọn một loại xe</p>
+            <p className="text-lg font-bold text-ink">{tx("Sơ đồ nhìn từ trên xuống – chọn một loại xe")}</p>
             <p className="mt-1">
-              Vùng tô đỏ là nơi tài xế khó hoặc không thể nhìn thấy bạn. Chấm trắng trong cabin là ghế tài xế – ở bên trái. Kích thước thật thay đổi theo đời xe, chiều cao cabin và cách chỉnh gương.
+              {tx(
+                "Vùng tô đỏ là nơi tài xế khó hoặc không thể nhìn thấy bạn. Chấm trắng trong cabin là ghế tài xế – ở bên trái. Kích thước thật thay đổi theo đời xe, chiều cao cabin và cách chỉnh gương.",
+              )}
             </p>
           </figcaption>
           <BlindSpotExplorer theme="light" />
@@ -48,13 +52,14 @@ const GROUPS: { sign: SignKind; group: string; shape: string }[] = [
 ];
 
 function SignGroups() {
+  const tx = useTx("kienThuc");
   return (
     <ul className="grid grid-cols-2 gap-4 md:grid-cols-4">
       {GROUPS.map((g) => (
         <li key={g.group} className="card-soft flex flex-col items-center p-4 text-center">
           <TrafficSign kind={g.sign} className="size-20" />
-          <p className="mt-3 font-extrabold">{g.group}</p>
-          <p className="mt-1 text-sm text-muted">{g.shape}</p>
+          <p className="mt-3 font-extrabold">{tx(g.group)}</p>
+          <p className="mt-1 text-sm text-muted">{tx(g.shape)}</p>
         </li>
       ))}
     </ul>
@@ -62,6 +67,7 @@ function SignGroups() {
 }
 
 function HelmetSteps() {
+  const tx = useTx("kienThuc");
   const steps = [
     { t: "Chọn mũ đạt chuẩn", d: "Có dấu hợp quy CR, vừa với đầu." },
     { t: "Đội ngay ngắn", d: "Vành trước cách lông mày khoảng 2 ngón tay." },
@@ -73,8 +79,8 @@ function HelmetSteps() {
       {steps.map((s, i) => (
         <li key={s.t} className="card-soft p-5">
           <span className="inline-flex size-9 items-center justify-center rounded-full bg-primary font-extrabold">{i + 1}</span>
-          <p className="mt-3 font-extrabold">{s.t}</p>
-          <p className="mt-1 text-muted">{s.d}</p>
+          <p className="mt-3 font-extrabold">{tx(s.t)}</p>
+          <p className="mt-1 text-muted">{tx(s.d)}</p>
         </li>
       ))}
     </ol>
@@ -82,9 +88,15 @@ function HelmetSteps() {
 }
 
 function Lanes() {
+  const tx = useTx("kienThuc");
   return (
     <figure className="card-soft p-4">
-      <svg viewBox="0 0 320 150" className="h-auto w-full" role="img" aria-label="Mặt cắt đường hai làn cùng chiều: làn trái cho ô tô, làn phải trong cùng cho xe máy, xe đạp điện">
+      <svg
+        viewBox="0 0 320 150"
+        className="h-auto w-full"
+        role="img"
+        aria-label={tx("Mặt cắt đường hai làn cùng chiều: làn trái cho ô tô, làn phải trong cùng cho xe máy, xe đạp điện")}
+      >
         <rect x="0" y="0" width="320" height="150" fill="#D9D4C7" rx="12" />
         <rect x="20" y="0" width="280" height="150" fill="#4A5160" />
         <line x1="160" y1="0" x2="160" y2="150" stroke="#fff" strokeWidth="3" strokeDasharray="14 10" />
@@ -100,19 +112,24 @@ function Lanes() {
         </g>
         <path d="M230 30 v-18 m-7 7 7-7 7 7" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" />
         <path d="M90 30 v-18 m-7 7 7-7 7 7" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" />
-        <text x="90" y="138" textAnchor="middle" fill="#fff" fontSize="13" fontWeight="700">Làn ô tô</text>
-        <text x="230" y="138" textAnchor="middle" fill="#fff" fontSize="13" fontWeight="700">Làn xe máy, xe đạp</text>
+        <text x="90" y="138" textAnchor="middle" fill="#fff" fontSize="13" fontWeight="700">
+          {tx("Làn ô tô")}
+        </text>
+        <text x="230" y="138" textAnchor="middle" fill="#fff" fontSize="13" fontWeight="700">
+          {tx("Làn xe máy, xe đạp")}
+        </text>
       </svg>
-      <figcaption className="mt-3 text-center text-muted">Đi bên phải, đúng làn của mình – tránh xa làn ô tô và xe lớn.</figcaption>
+      <figcaption className="mt-3 text-center text-muted">{tx("Đi bên phải, đúng làn của mình – tránh xa làn ô tô và xe lớn.")}</figcaption>
     </figure>
   );
 }
 
 function TrafficLightVisual() {
+  const tx = useTx("kienThuc");
   const lights = [
-    { color: "#E5383B", name: "Đỏ", meaning: "Dừng lại trước vạch dừng." },
-    { color: "#FFC20E", name: "Vàng", meaning: "Dừng trước vạch dừng; đã quá vạch thì đi tiếp. Nhấp nháy: đi chậm, quan sát, nhường đường." },
-    { color: "#2BA84A", name: "Xanh", meaning: "Được đi – nhưng vẫn quan sát hai bên." },
+    { color: "#E5383B", name: "Đỏ", full: "Đèn đỏ", meaning: "Dừng lại trước vạch dừng." },
+    { color: "#FFC20E", name: "Vàng", full: "Đèn vàng", meaning: "Dừng trước vạch dừng; đã quá vạch thì đi tiếp. Nhấp nháy: đi chậm, quan sát, nhường đường." },
+    { color: "#2BA84A", name: "Xanh", full: "Đèn xanh", meaning: "Được đi – nhưng vẫn quan sát hai bên." },
   ];
   return (
     <div className="card-soft flex flex-col items-center gap-6 p-6 md:flex-row">
@@ -127,7 +144,7 @@ function TrafficLightVisual() {
           <li key={l.name} className="flex gap-3">
             <span className="mt-1 size-5 shrink-0 rounded-full border-2 border-ink" style={{ background: l.color }} aria-hidden />
             <p>
-              <strong>Đèn {l.name.toLowerCase()}:</strong> {l.meaning}
+              <strong>{tx(l.full)}:</strong> {tx(l.meaning)}
             </p>
           </li>
         ))}
@@ -137,6 +154,7 @@ function TrafficLightVisual() {
 }
 
 function EBikeRules() {
+  const tx = useTx("kienThuc");
   const dos = [
     { icon: HardHat, t: "Đội mũ, cài quai" },
     { icon: Lightbulb, t: "Bật đèn khi tối" },
@@ -152,17 +170,17 @@ function EBikeRules() {
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <div className="rounded-[var(--radius-card)] border-2 border-safe/40 bg-safe-soft p-5">
-        <p className="mb-3 text-lg font-extrabold text-safe-ink">Nên làm</p>
+        <p className="mb-3 text-lg font-extrabold text-safe-ink">{tx("Nên làm")}</p>
         <ul className="grid gap-2">
           {dos.map((d) => (
             <li key={d.t} className="flex items-center gap-3 font-medium">
-              <d.icon className="size-6 text-safe-ink" aria-hidden /> {d.t}
+              <d.icon className="size-6 text-safe-ink" aria-hidden /> {tx(d.t)}
             </li>
           ))}
         </ul>
       </div>
       <div className="rounded-[var(--radius-card)] border-2 border-danger/30 bg-danger-soft p-5">
-        <p className="mb-3 text-lg font-extrabold text-danger-ink">Không được</p>
+        <p className="mb-3 text-lg font-extrabold text-danger-ink">{tx("Không được")}</p>
         <ul className="grid gap-2">
           {donts.map((d) => (
             <li key={d.t} className="flex items-center gap-3 font-medium">
@@ -170,7 +188,7 @@ function EBikeRules() {
                 <d.icon className="size-6 text-ink" aria-hidden />
                 <Ban className="absolute -right-1.5 -top-1.5 size-4 text-danger-ink" aria-hidden />
               </span>
-              {d.t}
+              {tx(d.t)}
             </li>
           ))}
         </ul>
