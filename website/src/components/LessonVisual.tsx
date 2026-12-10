@@ -115,7 +115,7 @@ function Lanes() {
         viewBox="0 0 320 150"
         className="h-auto w-full"
         role="img"
-        aria-label={tx("Mặt cắt đường hai làn cùng chiều: làn trái cho ô tô, làn phải trong cùng cho xe máy, xe đạp điện")}
+        aria-label={tx("Mặt cắt một chiều đường có hai làn: làn trái cho xe cơ giới (ô tô, xe máy), làn phải trong cùng cho xe thô sơ (xe đạp, xe đạp điện)")}
       >
         <rect x="0" y="0" width="320" height="150" fill="#D9D4C7" rx="12" />
         <rect x="20" y="0" width="280" height="150" fill="#4A5160" />
@@ -133,13 +133,15 @@ function Lanes() {
         <path d="M230 30 v-18 m-7 7 7-7 7 7" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" />
         <path d="M90 30 v-18 m-7 7 7-7 7 7" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" />
         <text x="90" y="138" textAnchor="middle" fill="#fff" fontSize="13" fontWeight="700">
-          {tx("Làn ô tô")}
+          {tx("Làn xe cơ giới")}
         </text>
         <text x="230" y="138" textAnchor="middle" fill="#fff" fontSize="13" fontWeight="700">
-          {tx("Làn xe máy, xe đạp")}
+          {tx("Làn xe thô sơ")}
         </text>
       </svg>
-      <figcaption className="mt-3 text-center text-muted">{tx("Đi bên phải, đúng làn của mình – tránh xa làn ô tô và xe lớn.")}</figcaption>
+      <figcaption className="mt-3 text-center text-muted">
+        {tx("Xe đạp, xe đạp điện là xe thô sơ: đi làn bên phải trong cùng – tránh xa làn xe cơ giới và xe lớn.")}
+      </figcaption>
     </figure>
   );
 }

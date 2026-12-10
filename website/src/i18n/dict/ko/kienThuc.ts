@@ -125,15 +125,17 @@ const dict: Record<string, string> = {
   "Mỗi loại xe có phần đường riêng. Đi đúng làn giúp xe khác đoán được bạn sẽ đi đâu – và giữ bạn tránh xa xe lớn.":
     "차종마다 달리는 부분이 따로 있어요. 내 차로로 달리면 다른 사람이 내가 갈 곳을 예상할 수 있고 – 큰 차와도 멀리 떨어질 수 있어요.",
   "Đi bên phải theo chiều đi của mình.": "가는 방향의 오른쪽으로 달려요.",
-  "Đường có vạch chia làn: xe đạp, xe đạp điện, xe máy đi làn bên phải trong cùng hoặc làn dành riêng cho xe máy, xe thô sơ.":
-    "차로가 그어진 길: 자전거, 전기자전거, 오토바이는 맨 오른쪽 차로나 오토바이·비동력 차량 전용 차로로 달려요.",
+  "Trên một chiều đường có vạch kẻ phân làn: xe đạp, xe đạp điện (xe thô sơ) đi làn bên phải trong cùng; nơi có phần đường dành cho xe thô sơ thì đi đúng phần đường đó.":
+    "차로가 그어진 도로의 같은 방향에서 자전거, 전기자전거(비동력 차량)는 가장 오른쪽 차로로 다녀요. 비동력 차량 전용 구역이 있으면 그 구역으로 다녀요.",
   "Muốn chuyển làn: quan sát phía sau, ra tín hiệu (xi nhan hoặc giơ tay), chỉ chuyển khi an toàn.":
     "차로를 바꿀 때: 뒤를 살피고, 신호(방향 지시등이나 손)를 보내고, 안전할 때만 옮겨요.",
-  "Không đi vào làn ô tô, không đi trên vỉa hè dành cho người đi bộ.": "자동차 차로로 들어가지 않고, 보행자용 인도로도 달리지 않아요.",
+  "Không đi vào làn bên trái dành cho xe cơ giới (ô tô, xe máy), không đi trên vỉa hè dành cho người đi bộ.":
+    "자동차, 오토바이 같은 동력 차량이 다니는 왼쪽 차로나 보행자를 위한 보도로 다니지 마세요.",
   "Không đi song song sát xe lớn: bên hông xe lớn là vùng tài xế khó nhìn thấy.":
     "큰 차 바로 옆에 붙어 달리지 않아요: 큰 차 옆은 운전자가 잘 못 보는 곳이에요.",
   "Đường có 2 làn cùng chiều, xe đạp điện đi làn nào?": "같은 방향 2차로 길에서 전기자전거는 어느 차로로 갈까요?",
-  "Làn bên phải trong cùng (hoặc làn có biển/vạch dành cho xe máy, xe thô sơ).": "맨 오른쪽 차로(또는 오토바이·비동력 차량 표지/노면 표시가 있는 차로).",
+  "Làn bên phải trong cùng – xe đạp điện là xe thô sơ. Nơi có phần đường dành cho xe thô sơ thì đi đúng phần đường đó.":
+    "가장 오른쪽 차로 – 전기자전거는 비동력 차량이에요. 비동력 차량 전용 구역이 있으면 그 구역으로 다녀요.",
   "Trước khi chuyển làn cần làm gì?": "차로를 바꾸기 전에 무엇을 해야 할까요?",
   "Quan sát phía sau, ra tín hiệu từ sớm, chỉ chuyển khi không có xe đang tới gần.": "뒤를 살피고, 일찍 신호를 보내고, 다가오는 차가 없을 때만 옮겨요.",
   "Vì sao không nên đi song song với xe tải?": "왜 트럭 옆에 나란히 달리면 안 될까요?",
@@ -142,9 +144,10 @@ const dict: Record<string, string> = {
   "Trên đường nhiều làn, xe đạp điện nên đi ở đâu?": "여러 차로가 있는 길에서 전기자전거는 어디로 가야 할까요?",
   "Làn trong cùng bên trái": "맨 왼쪽 차로",
   "Làn giữa cho nhanh": "빠른 가운데 차로",
-  "Làn bên phải trong cùng / làn dành cho xe máy": "맨 오른쪽 차로 / 오토바이 차로",
+  "Làn bên phải trong cùng": "가장 오른쪽 차로",
   "Trên vỉa hè": "인도 위",
-  "Xe đạp điện đi làn bên phải trong cùng hoặc làn dành riêng cho xe máy, xe thô sơ.": "전기자전거는 맨 오른쪽 차로나 오토바이·비동력 차량 전용 차로로 달려요.",
+  "Xe đạp điện là xe thô sơ: trên một chiều đường có vạch kẻ phân làn phải đi làn bên phải trong cùng; nơi có phần đường dành cho xe thô sơ thì đi đúng phần đường đó.":
+    "전기자전거는 비동력 차량이에요. 차로가 그어진 도로의 같은 방향에서는 가장 오른쪽 차로로 다녀야 하고, 비동력 차량 전용 구역이 있으면 그 구역으로 다녀요.",
   "Trước khi chuyển làn bạn cần làm gì?": "차로를 바꾸기 전에 무엇을 해야 할까요?",
   "Chuyển thật nhanh": "아주 빨리 옮겨요",
   "Quan sát, ra tín hiệu, chuyển khi an toàn": "살피고, 신호 보내고, 안전할 때 옮겨요",
@@ -380,11 +383,12 @@ const dict: Record<string, string> = {
   "Sơ đồ nhìn từ trên xuống – chọn một loại xe": "위에서 본 그림 – 차를 골라요",
   "Vùng tô đỏ là nơi tài xế khó hoặc không thể nhìn thấy bạn. Chấm trắng trong cabin là ghế tài xế – ở bên trái. Kích thước thật thay đổi theo đời xe, chiều cao cabin và cách chỉnh gương.":
     "빨간 구역은 운전자가 나를 보기 어렵거나 전혀 못 보는 곳이에요. 운전석 안의 흰 점이 운전자 자리 – 왼쪽에 있어요. 실제 크기는 차 모델, 운전석 높이, 거울 조정에 따라 달라요.",
-  "Mặt cắt đường hai làn cùng chiều: làn trái cho ô tô, làn phải trong cùng cho xe máy, xe đạp điện":
-    "같은 방향 2차로 길 단면: 왼쪽 차로는 자동차, 맨 오른쪽 차로는 오토바이·전기자전거",
-  "Làn ô tô": "자동차 차로",
-  "Làn xe máy, xe đạp": "오토바이·자전거 차로",
-  "Đi bên phải, đúng làn của mình – tránh xa làn ô tô và xe lớn.": "오른쪽으로, 내 차로로 – 자동차 차로와 큰 차에서 멀리.",
+  "Mặt cắt một chiều đường có hai làn: làn trái cho xe cơ giới (ô tô, xe máy), làn phải trong cùng cho xe thô sơ (xe đạp, xe đạp điện)":
+    "같은 방향 2차로 도로의 단면: 왼쪽 차로는 동력 차량(자동차, 오토바이), 가장 오른쪽 차로는 비동력 차량(자전거, 전기자전거)",
+  "Làn xe cơ giới": "동력 차량 차로",
+  "Làn xe thô sơ": "비동력 차량 차로",
+  "Xe đạp, xe đạp điện là xe thô sơ: đi làn bên phải trong cùng – tránh xa làn xe cơ giới và xe lớn.":
+    "자전거, 전기자전거는 비동력 차량이에요. 가장 오른쪽 차로로 다니고, 동력 차량 차로와 큰 차에서 떨어지세요.",
   "Nên làm": "해야 할 것",
   "Không được": "하면 안 되는 것",
   "Tự tay mô phỏng": "직접 시뮬레이션",

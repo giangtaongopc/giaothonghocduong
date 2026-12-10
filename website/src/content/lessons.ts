@@ -216,15 +216,15 @@ export const LESSONS: Lesson[] = [
     visual: "lanes",
     points: [
       "Đi bên phải theo chiều đi của mình.",
-      "Đường có vạch chia làn: xe đạp, xe đạp điện, xe máy đi làn bên phải trong cùng hoặc làn dành riêng cho xe máy, xe thô sơ.",
+      "Trên một chiều đường có vạch kẻ phân làn: xe đạp, xe đạp điện (xe thô sơ) đi làn bên phải trong cùng; nơi có phần đường dành cho xe thô sơ thì đi đúng phần đường đó.",
       "Muốn chuyển làn: quan sát phía sau, ra tín hiệu (xi nhan hoặc giơ tay), chỉ chuyển khi an toàn.",
-      "Không đi vào làn ô tô, không đi trên vỉa hè dành cho người đi bộ.",
+      "Không đi vào làn bên trái dành cho xe cơ giới (ô tô, xe máy), không đi trên vỉa hè dành cho người đi bộ.",
       "Không đi song song sát xe lớn: bên hông xe lớn là vùng tài xế khó nhìn thấy.",
     ],
     cards: [
       {
         front: "Đường có 2 làn cùng chiều, xe đạp điện đi làn nào?",
-        back: "Làn bên phải trong cùng (hoặc làn có biển/vạch dành cho xe máy, xe thô sơ).",
+        back: "Làn bên phải trong cùng – xe đạp điện là xe thô sơ. Nơi có phần đường dành cho xe thô sơ thì đi đúng phần đường đó.",
         tone: "safe",
       },
       {
@@ -240,9 +240,10 @@ export const LESSONS: Lesson[] = [
     quiz: [
       {
         q: "Trên đường nhiều làn, xe đạp điện nên đi ở đâu?",
-        options: ["Làn trong cùng bên trái", "Làn giữa cho nhanh", "Làn bên phải trong cùng / làn dành cho xe máy", "Trên vỉa hè"],
+        options: ["Làn trong cùng bên trái", "Làn giữa cho nhanh", "Làn bên phải trong cùng", "Trên vỉa hè"],
         answer: 2,
-        explain: "Xe đạp điện đi làn bên phải trong cùng hoặc làn dành riêng cho xe máy, xe thô sơ.",
+        explain:
+          "Xe đạp điện là xe thô sơ: trên một chiều đường có vạch kẻ phân làn phải đi làn bên phải trong cùng; nơi có phần đường dành cho xe thô sơ thì đi đúng phần đường đó.",
       },
       {
         q: "Trước khi chuyển làn bạn cần làm gì?",

@@ -115,14 +115,16 @@ const dict: Record<string, string> = {
   "Mỗi loại xe có phần đường riêng. Đi đúng làn giúp xe khác đoán được bạn sẽ đi đâu – và giữ bạn tránh xa xe lớn.":
     "每种车辆都有自己的路面。走对车道能让别人预判你的去向——也让你远离大车。",
   "Đi bên phải theo chiều đi của mình.": "按行进方向靠右行驶。",
-  "Đường có vạch chia làn: xe đạp, xe đạp điện, xe máy đi làn bên phải trong cùng hoặc làn dành riêng cho xe máy, xe thô sơ.":
-    "有车道线的道路：自行车、电动自行车、摩托车走最右侧车道，或摩托车、非机动车专用道。",
+  "Trên một chiều đường có vạch kẻ phân làn: xe đạp, xe đạp điện (xe thô sơ) đi làn bên phải trong cùng; nơi có phần đường dành cho xe thô sơ thì đi đúng phần đường đó.":
+    "在划有车道线的同一行驶方向上，自行车、电动自行车（非机动车）行驶在最右侧车道；有非机动车道的地方，要在该车道内行驶。",
   "Muốn chuyển làn: quan sát phía sau, ra tín hiệu (xi nhan hoặc giơ tay), chỉ chuyển khi an toàn.":
     "要变道：观察后方，打信号（转向灯或手势），确认安全才变道。",
-  "Không đi vào làn ô tô, không đi trên vỉa hè dành cho người đi bộ.": "不驶入汽车车道，不在行人走的人行道上骑行。",
+  "Không đi vào làn bên trái dành cho xe cơ giới (ô tô, xe máy), không đi trên vỉa hè dành cho người đi bộ.":
+    "不要驶入供机动车（汽车、摩托车）行驶的左侧车道，也不要在供行人使用的人行道上骑行。",
   "Không đi song song sát xe lớn: bên hông xe lớn là vùng tài xế khó nhìn thấy.": "不要紧挨着大车并行：大车两侧是驾驶人很难看到的区域。",
   "Đường có 2 làn cùng chiều, xe đạp điện đi làn nào?": "同向有 2 条车道的道路，电动自行车走哪条？",
-  "Làn bên phải trong cùng (hoặc làn có biển/vạch dành cho xe máy, xe thô sơ).": "最右侧车道（或有摩托车、非机动车标志/标线的车道）。",
+  "Làn bên phải trong cùng – xe đạp điện là xe thô sơ. Nơi có phần đường dành cho xe thô sơ thì đi đúng phần đường đó.":
+    "最右侧车道——电动自行车属于非机动车。有非机动车道的地方，要在该车道内行驶。",
   "Trước khi chuyển làn cần làm gì?": "变道前要做什么？",
   "Quan sát phía sau, ra tín hiệu từ sớm, chỉ chuyển khi không có xe đang tới gần.": "观察后方，提前打信号，确认没有车靠近才变道。",
   "Vì sao không nên đi song song với xe tải?": "为什么不应该和货车并行？",
@@ -130,9 +132,10 @@ const dict: Record<string, string> = {
   "Trên đường nhiều làn, xe đạp điện nên đi ở đâu?": "多车道道路上，电动自行车应该走哪里？",
   "Làn trong cùng bên trái": "最左侧车道",
   "Làn giữa cho nhanh": "中间车道，快一点",
-  "Làn bên phải trong cùng / làn dành cho xe máy": "最右侧车道 / 摩托车道",
+  "Làn bên phải trong cùng": "最右侧车道",
   "Trên vỉa hè": "人行道上",
-  "Xe đạp điện đi làn bên phải trong cùng hoặc làn dành riêng cho xe máy, xe thô sơ.": "电动自行车走最右侧车道，或摩托车、非机动车专用道。",
+  "Xe đạp điện là xe thô sơ: trên một chiều đường có vạch kẻ phân làn phải đi làn bên phải trong cùng; nơi có phần đường dành cho xe thô sơ thì đi đúng phần đường đó.":
+    "电动自行车属于非机动车：在划有车道线的同一行驶方向上必须行驶在最右侧车道；有非机动车道的地方，要在该车道内行驶。",
   "Trước khi chuyển làn bạn cần làm gì?": "变道前你需要做什么？",
   "Chuyển thật nhanh": "飞快变过去",
   "Quan sát, ra tín hiệu, chuyển khi an toàn": "观察、打信号，安全时再变道",
@@ -354,11 +357,12 @@ const dict: Record<string, string> = {
   "Sơ đồ nhìn từ trên xuống – chọn một loại xe": "俯视图——选择一种车辆",
   "Vùng tô đỏ là nơi tài xế khó hoặc không thể nhìn thấy bạn. Chấm trắng trong cabin là ghế tài xế – ở bên trái. Kích thước thật thay đổi theo đời xe, chiều cao cabin và cách chỉnh gương.":
     "红色区域是驾驶人很难或完全看不到你的地方。驾驶室里的白点是驾驶座——在左边。实际大小因车型、驾驶室高度和后视镜调整而不同。",
-  "Mặt cắt đường hai làn cùng chiều: làn trái cho ô tô, làn phải trong cùng cho xe máy, xe đạp điện":
-    "同向两车道道路断面：左侧车道给汽车，最右侧车道给摩托车、电动自行车",
-  "Làn ô tô": "汽车车道",
-  "Làn xe máy, xe đạp": "摩托车、自行车道",
-  "Đi bên phải, đúng làn của mình – tránh xa làn ô tô và xe lớn.": "靠右，走自己的车道——远离汽车车道和大车。",
+  "Mặt cắt một chiều đường có hai làn: làn trái cho xe cơ giới (ô tô, xe máy), làn phải trong cùng cho xe thô sơ (xe đạp, xe đạp điện)":
+    "同一行驶方向两条车道的横截面：左侧车道供机动车（汽车、摩托车），最右侧车道供非机动车（自行车、电动自行车）",
+  "Làn xe cơ giới": "机动车道",
+  "Làn xe thô sơ": "非机动车道",
+  "Xe đạp, xe đạp điện là xe thô sơ: đi làn bên phải trong cùng – tránh xa làn xe cơ giới và xe lớn.":
+    "自行车、电动自行车属于非机动车：行驶在最右侧车道——远离机动车道和大型车辆。",
   "Nên làm": "应该做",
   "Không được": "不准",
   "Tự tay mô phỏng": "亲手模拟",

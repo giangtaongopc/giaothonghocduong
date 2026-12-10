@@ -123,14 +123,16 @@ const dict: Record<string, string> = {
   "Mỗi loại xe có phần đường riêng. Đi đúng làn giúp xe khác đoán được bạn sẽ đi đâu – và giữ bạn tránh xa xe lớn.":
     "乗り物の種類ごとに走る場所があります。自分の車線を走れば、まわりがあなたの動きを予想でき、大型車からも離れていられます。",
   "Đi bên phải theo chiều đi của mình.": "進む方向の右側を走ります。",
-  "Đường có vạch chia làn: xe đạp, xe đạp điện, xe máy đi làn bên phải trong cùng hoặc làn dành riêng cho xe máy, xe thô sơ.":
-    "車線のある道路では、自転車・電動自転車・バイクはいちばん右の車線、またはバイク・軽車両専用の車線を走ります。",
+  "Trên một chiều đường có vạch kẻ phân làn: xe đạp, xe đạp điện (xe thô sơ) đi làn bên phải trong cùng; nơi có phần đường dành cho xe thô sơ thì đi đúng phần đường đó.":
+    "車線が引かれた道路の同じ進行方向では、自転車・電動自転車（軽車両）はいちばん右の車線を走ります。軽車両用の通行帯がある所では、その通行帯を走ります。",
   "Muốn chuyển làn: quan sát phía sau, ra tín hiệu (xi nhan hoặc giơ tay), chỉ chuyển khi an toàn.":
     "車線を変えるとき：後ろを確認し、合図（ウインカーか手）を出し、安全なときだけ移ります。",
-  "Không đi vào làn ô tô, không đi trên vỉa hè dành cho người đi bộ.": "自動車の車線に入らず、歩行者用の歩道も走りません。",
+  "Không đi vào làn bên trái dành cho xe cơ giới (ô tô, xe máy), không đi trên vỉa hè dành cho người đi bộ.":
+    "自動車・バイクなどの車両が走る左側の車線や、歩行者のための歩道を走らないこと。",
   "Không đi song song sát xe lớn: bên hông xe lớn là vùng tài xế khó nhìn thấy.": "大型車のすぐ横を並んで走らない。大型車の横は運転手から見えにくい場所です。",
   "Đường có 2 làn cùng chiều, xe đạp điện đi làn nào?": "同じ向きに 2 車線ある道路で、電動自転車はどの車線？",
-  "Làn bên phải trong cùng (hoặc làn có biển/vạch dành cho xe máy, xe thô sơ).": "いちばん右の車線（またはバイク・軽車両用の標識・標示がある車線）。",
+  "Làn bên phải trong cùng – xe đạp điện là xe thô sơ. Nơi có phần đường dành cho xe thô sơ thì đi đúng phần đường đó.":
+    "いちばん右の車線。電動自転車は軽車両です。軽車両用の通行帯がある所では、その通行帯を走ります。",
   "Trước khi chuyển làn cần làm gì?": "車線を変える前にすることは？",
   "Quan sát phía sau, ra tín hiệu từ sớm, chỉ chuyển khi không có xe đang tới gần.": "後ろを確認し、早めに合図を出し、近づく車がないときだけ移ります。",
   "Vì sao không nên đi song song với xe tải?": "なぜトラックと並んで走ってはいけないの？",
@@ -139,9 +141,10 @@ const dict: Record<string, string> = {
   "Trên đường nhiều làn, xe đạp điện nên đi ở đâu?": "車線が多い道路で、電動自転車はどこを走る？",
   "Làn trong cùng bên trái": "いちばん左の車線",
   "Làn giữa cho nhanh": "速いから真ん中の車線",
-  "Làn bên phải trong cùng / làn dành cho xe máy": "いちばん右の車線／バイク用の車線",
+  "Làn bên phải trong cùng": "いちばん右の車線",
   "Trên vỉa hè": "歩道の上",
-  "Xe đạp điện đi làn bên phải trong cùng hoặc làn dành riêng cho xe máy, xe thô sơ.": "電動自転車は、いちばん右の車線かバイク・軽車両専用の車線を走ります。",
+  "Xe đạp điện là xe thô sơ: trên một chiều đường có vạch kẻ phân làn phải đi làn bên phải trong cùng; nơi có phần đường dành cho xe thô sơ thì đi đúng phần đường đó.":
+    "電動自転車は軽車両です。車線が引かれた道路の同じ進行方向では、いちばん右の車線を走らなければなりません。軽車両用の通行帯がある所では、その通行帯を走ります。",
   "Trước khi chuyển làn bạn cần làm gì?": "車線を変える前に何をする？",
   "Chuyển thật nhanh": "すばやく移る",
   "Quan sát, ra tín hiệu, chuyển khi an toàn": "確認して合図し、安全なら移る",
@@ -379,11 +382,12 @@ const dict: Record<string, string> = {
   "Sơ đồ nhìn từ trên xuống – chọn một loại xe": "上から見た図 – 車を選ぼう",
   "Vùng tô đỏ là nơi tài xế khó hoặc không thể nhìn thấy bạn. Chấm trắng trong cabin là ghế tài xế – ở bên trái. Kích thước thật thay đổi theo đời xe, chiều cao cabin và cách chỉnh gương.":
     "赤い部分は、運転手からあなたが見えにくい、またはまったく見えない場所です。運転席の白い点が運転手の席で、左側にあります。実際の大きさは車種や運転席の高さ、ミラーの調整によって変わります。",
-  "Mặt cắt đường hai làn cùng chiều: làn trái cho ô tô, làn phải trong cùng cho xe máy, xe đạp điện":
-    "同じ向き 2 車線の道路の断面：左の車線は自動車、いちばん右の車線はバイク・電動自転車",
-  "Làn ô tô": "自動車の車線",
-  "Làn xe máy, xe đạp": "バイク・自転車の車線",
-  "Đi bên phải, đúng làn của mình – tránh xa làn ô tô và xe lớn.": "右側を、自分の車線で ― 自動車の車線や大型車から離れて。",
+  "Mặt cắt một chiều đường có hai làn: làn trái cho xe cơ giới (ô tô, xe máy), làn phải trong cùng cho xe thô sơ (xe đạp, xe đạp điện)":
+    "同じ進行方向に2車線ある道路の断面：左の車線は自動車・バイクなどの車両、いちばん右の車線は軽車両（自転車、電動自転車）",
+  "Làn xe cơ giới": "車両の車線",
+  "Làn xe thô sơ": "軽車両の車線",
+  "Xe đạp, xe đạp điện là xe thô sơ: đi làn bên phải trong cùng – tránh xa làn xe cơ giới và xe lớn.":
+    "自転車・電動自転車は軽車両です。いちばん右の車線を走り、車両の車線や大きな車から離れましょう。",
   "Nên làm": "すること",
   "Không được": "してはいけない",
   "Tự tay mô phỏng": "自分でシミュレーション",

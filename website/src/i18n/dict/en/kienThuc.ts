@@ -130,16 +130,17 @@ const dict: Record<string, string> = {
   "Mỗi loại xe có phần đường riêng. Đi đúng làn giúp xe khác đoán được bạn sẽ đi đâu – và giữ bạn tránh xa xe lớn.":
     "Each type of vehicle has its own part of the road. Staying in your lane lets others predict where you will go – and keeps you away from large vehicles.",
   "Đi bên phải theo chiều đi của mình.": "Keep to the right in your direction of travel.",
-  "Đường có vạch chia làn: xe đạp, xe đạp điện, xe máy đi làn bên phải trong cùng hoặc làn dành riêng cho xe máy, xe thô sơ.":
-    "On roads with lane markings: bicycles, e-bikes and motorbikes use the rightmost lane or the lane reserved for motorbikes and non-motorised vehicles.",
+  "Trên một chiều đường có vạch kẻ phân làn: xe đạp, xe đạp điện (xe thô sơ) đi làn bên phải trong cùng; nơi có phần đường dành cho xe thô sơ thì đi đúng phần đường đó.":
+    "In each direction of a road with lane markings, bicycles and e-bikes (non-motorised vehicles) use the rightmost lane; where there is a section reserved for non-motorised vehicles, use that section.",
   "Muốn chuyển làn: quan sát phía sau, ra tín hiệu (xi nhan hoặc giơ tay), chỉ chuyển khi an toàn.":
     "To change lanes: look behind, signal (indicator or hand signal), and only move over when it is safe.",
-  "Không đi vào làn ô tô, không đi trên vỉa hè dành cho người đi bộ.": "Don’t ride in car lanes or on pavements meant for pedestrians.",
+  "Không đi vào làn bên trái dành cho xe cơ giới (ô tô, xe máy), không đi trên vỉa hè dành cho người đi bộ.":
+    "Don’t ride in the left lanes meant for motor vehicles (cars, motorbikes) or on pavements meant for pedestrians.",
   "Không đi song song sát xe lớn: bên hông xe lớn là vùng tài xế khó nhìn thấy.":
     "Don’t ride right alongside large vehicles: their sides are where the driver can hardly see.",
   "Đường có 2 làn cùng chiều, xe đạp điện đi làn nào?": "On a road with 2 lanes in the same direction, which lane does an e-bike use?",
-  "Làn bên phải trong cùng (hoặc làn có biển/vạch dành cho xe máy, xe thô sơ).":
-    "The rightmost lane (or a lane with signs/markings for motorbikes and non-motorised vehicles).",
+  "Làn bên phải trong cùng – xe đạp điện là xe thô sơ. Nơi có phần đường dành cho xe thô sơ thì đi đúng phần đường đó.":
+    "The rightmost lane – an e-bike is a non-motorised vehicle. Where there is a section reserved for non-motorised vehicles, use that section.",
   "Trước khi chuyển làn cần làm gì?": "What should you do before changing lanes?",
   "Quan sát phía sau, ra tín hiệu từ sớm, chỉ chuyển khi không có xe đang tới gần.":
     "Look behind, signal early, and only move over when no vehicle is coming close.",
@@ -149,10 +150,10 @@ const dict: Record<string, string> = {
   "Trên đường nhiều làn, xe đạp điện nên đi ở đâu?": "On a multi-lane road, where should an e-bike ride?",
   "Làn trong cùng bên trái": "The leftmost lane",
   "Làn giữa cho nhanh": "The middle lane, it’s faster",
-  "Làn bên phải trong cùng / làn dành cho xe máy": "The rightmost lane / the motorbike lane",
+  "Làn bên phải trong cùng": "The rightmost lane",
   "Trên vỉa hè": "On the pavement",
-  "Xe đạp điện đi làn bên phải trong cùng hoặc làn dành riêng cho xe máy, xe thô sơ.":
-    "E-bikes use the rightmost lane or the lane reserved for motorbikes and non-motorised vehicles.",
+  "Xe đạp điện là xe thô sơ: trên một chiều đường có vạch kẻ phân làn phải đi làn bên phải trong cùng; nơi có phần đường dành cho xe thô sơ thì đi đúng phần đường đó.":
+    "An e-bike is a non-motorised vehicle: in each direction of a road with lane markings it must use the rightmost lane; where there is a section reserved for non-motorised vehicles, use that section.",
   "Trước khi chuyển làn bạn cần làm gì?": "What do you need to do before changing lanes?",
   "Chuyển thật nhanh": "Move over really fast",
   "Quan sát, ra tín hiệu, chuyển khi an toàn": "Look, signal, move over when safe",
@@ -403,11 +404,12 @@ const dict: Record<string, string> = {
   "Sơ đồ nhìn từ trên xuống – chọn một loại xe": "Top-down diagram – choose a vehicle",
   "Vùng tô đỏ là nơi tài xế khó hoặc không thể nhìn thấy bạn. Chấm trắng trong cabin là ghế tài xế – ở bên trái. Kích thước thật thay đổi theo đời xe, chiều cao cabin và cách chỉnh gương.":
     "The red areas are where the driver can hardly or not at all see you. The white dot in the cab is the driver’s seat – on the left. Real sizes vary with the model, cab height and mirror adjustment.",
-  "Mặt cắt đường hai làn cùng chiều: làn trái cho ô tô, làn phải trong cùng cho xe máy, xe đạp điện":
-    "Cross-section of a two-lane road in one direction: left lane for cars, rightmost lane for motorbikes and e-bikes",
-  "Làn ô tô": "Car lane",
-  "Làn xe máy, xe đạp": "Motorbike & bicycle lane",
-  "Đi bên phải, đúng làn của mình – tránh xa làn ô tô và xe lớn.": "Keep right, in your own lane – away from the car lane and large vehicles.",
+  "Mặt cắt một chiều đường có hai làn: làn trái cho xe cơ giới (ô tô, xe máy), làn phải trong cùng cho xe thô sơ (xe đạp, xe đạp điện)":
+    "Cross-section of one direction of a road with two lanes: the left lane for motor vehicles (cars, motorbikes), the rightmost lane for non-motorised vehicles (bicycles, e-bikes)",
+  "Làn xe cơ giới": "Motor vehicles",
+  "Làn xe thô sơ": "Bicycles",
+  "Xe đạp, xe đạp điện là xe thô sơ: đi làn bên phải trong cùng – tránh xa làn xe cơ giới và xe lớn.":
+    "Bicycles and e-bikes are non-motorised vehicles: use the rightmost lane – keep away from the motor vehicle lane and large vehicles.",
   "Nên làm": "Do",
   "Không được": "Don’t",
   "Tự tay mô phỏng": "Try the simulation yourself",
