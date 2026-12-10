@@ -107,6 +107,14 @@ import saHinhEn from "./dict/en/saHinh";
 import saHinhZh from "./dict/zh/saHinh";
 import saHinhJa from "./dict/ja/saHinh";
 import saHinhKo from "./dict/ko/saHinh";
+import laiXeEn from "./dict/en/laiXe";
+import laiXeZh from "./dict/zh/laiXe";
+import laiXeJa from "./dict/ja/laiXe";
+import laiXeKo from "./dict/ko/laiXe";
+import thiDauEn from "./dict/en/thiDau";
+import thiDauZh from "./dict/zh/thiDau";
+import thiDauJa from "./dict/ja/thiDau";
+import thiDauKo from "./dict/ko/thiDau";
 import { FAULTS } from "@/game/sahinh/faults";
 import { SITUATIONS } from "@/situations/catalog";
 import { STAGES as SIT_STAGES } from "@/situations/types";
@@ -120,6 +128,8 @@ import { QUALITY } from "@/game/drive/quality";
 import { DRIVE_MODES } from "@/pages/Drive/DriveModes";
 import { ACCOUNT_MESSAGES, CONSENT_ERRORS } from "@/lib/accountApi";
 import { AVATARS } from "@/lib/avatars";
+import { FEEDBACK } from "@/content/feedback";
+import { RIDERS } from "@/game/drive/riders";
 
 /** Gom mọi chuỗi mà localize() sẽ tra – cùng quy tắc bỏ qua khoá (id, source, …). */
 function strings(v: unknown): string[] {
@@ -164,6 +174,16 @@ const SA_DATA = [
   "src/lib/saRoomApi.ts",
   "src/lib/saHinhApi.ts",
 ];
+// Lái xe góc nhìn thứ nhất (/choi/lai-xe…): trang + khung lái dùng chung + phát lại + sơ đồ; dữ liệu xe / tình huống / chất lượng hình
+const LAI_FILES = [
+  ...["DriveRoles", "DriveMotorbike", "DriveContainer", "DriveResult", "DriveFallback", "TrafficDemo", "driveShared"].map((f) => `src/pages/Drive/${f}.tsx`),
+  "src/game/replay/ReplayCanvas.tsx",
+  "src/game/drive/DriverViewDiagram.tsx",
+  "src/game/drive/TrafficCanvas2D.tsx",
+];
+const LAI_DATA = ["src/game/scenario/missions.ts", "src/game/drive/quality.ts"];
+// Phòng thi học sinh (/thi, /thi/phong/:id)
+const THI_FILES = ["Join", "StudentRoom", "Play"].map((f) => `src/pages/Contest/${f}.tsx`);
 const GOC_FILES = ["Game", "DynGame", "SeatRig", "TopDown2D"].map((f) => `${GOC}${f}.tsx`);
 
 const SIT_FILES = [
@@ -632,6 +652,34 @@ export const AREAS: Record<Area, AreaSpec> = {
       ...[...SA_FILES, ...SA_DATA].flatMap((f) => quoted(code(f))),
       // câu dịch trong vòng lặp màn chơi: T("…") (đọc bản dịch mới nhất qua ref)
       ...SA_FILES.flatMap((f) => [...readFileSync(f, "utf8").matchAll(/\bT\(\s*"((?:[^"\\]|\\.)*)"/g)].map((m) => JSON.parse(`"${m[1]}"`) as string)),
+    ],
+  },
+  laiXe: {
+    dicts: { en: laiXeEn, zh: laiXeZh, ja: laiXeJa, ko: laiXeKo },
+    files: LAI_FILES,
+    content: () => [
+      // lời nhắc lỗi chế độ lái (tên, lời giải thích, tên văn bản căn cứ – nguyên văn luật giữ tiếng Việt), 4 loại xe hai bánh,
+      // câu trong ngoặc kép ở các tệp (thông báo nổi, tên tình huống, nhãn chất lượng hình), điều / khoản / điểm của dòng "Căn cứ"
+      ...Object.values(FEEDBACK).flatMap((f) =>
+        f ? [f.title, f.text, ...(f.basis?.document ? [f.basis.document] : []), ...(f.basis?.issuer ? [f.basis.issuer] : [])] : [],
+      ),
+      ...RIDERS.flatMap((r) => [r.name, r.group, r.desc, ...r.tips]),
+      ...[...LAI_FILES, ...LAI_DATA].flatMap((f) => quoted(code(f))),
+      "Điều {n}",
+      "khoản {n}",
+      "điểm {x}",
+      "Cao", // nhãn chất lượng hình không dấu – bộ lọc câu tiếng Việt bỏ sót
+    ],
+  },
+  thiDau: {
+    dicts: { en: thiDauEn, zh: thiDauZh, ja: thiDauJa, ko: thiDauKo },
+    files: THI_FILES,
+    content: () => [
+      // tên 4 phần thi, câu báo lỗi vào phòng / gửi đáp án / máy chủ (contestRoomsApi), câu trong ngoặc kép ở các trang
+      ...Object.values(PART_LABELS),
+      "Thao tác chưa thành công.",
+      ...[...code("src/lib/contestRoomsApi.ts").matchAll(/"((?:[^"\\\n]|\\.)*)"/g)].map((m) => JSON.parse(`"${m[1]}"`) as string).filter((q) => VI.test(q)),
+      ...THI_FILES.flatMap((f) => quoted(code(f))),
     ],
   },
 };

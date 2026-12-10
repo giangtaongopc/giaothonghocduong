@@ -27,6 +27,8 @@ import { useStreetAudio, type EngineKind, type SourceKind } from "@/fx/street";
 import type { VehicleType } from "@/game/traffic/types";
 import { SoundToggle } from "@/components/fx/SoundToggle";
 import type { FallbackReason } from "./DriveFallback";
+import { lawRef, useTx, type Tx } from "@/i18n/tx";
+import { basisLine, type Basis } from "@/content/feedback";
 
 export type { DriveWorld } from "@/game/scenario/worlds";
 
@@ -48,6 +50,21 @@ export interface RunHud {
 
 export const LIGHT_TEXT = { red: "Đèn đỏ", yellow: "Đèn vàng", green: "Đèn xanh" } as const;
 export const LIGHT_BG = { red: "bg-[#E5383B]", yellow: "bg-[#FFC20E]", green: "bg-[#2BA84A]" } as const;
+
+/** Dòng "Căn cứ: …" dịch theo ngôn ngữ đang chọn (tên văn bản, điều, khoản); nguyên văn luật giữ tiếng Việt. */
+export function basisTx(b: Basis | null, tx: Tx): string | null {
+  if (!b || !basisLine(b)) return null;
+  if (b.type === "law") {
+    const parts = [b.document ? tx(b.document) : null, b.article, b.clause].filter((x): x is string => !!x).map((x) => lawRef(x, tx));
+    return tx("Căn cứ: {x}", { x: parts.join(", ") });
+  }
+  return tx("Căn cứ: {x}", {
+    x: [b.document, b.issuer]
+      .filter((x): x is string => !!x)
+      .map((x) => tx(x))
+      .join(" – "),
+  });
+}
 
 export function readFlag(key: string, fallback: boolean): boolean {
   try {
@@ -96,6 +113,9 @@ const STREET_KIND: Record<VehicleType, SourceKind> = { motorbike: "moto", car: "
 
 /** Phiên chơi của một trang lái: trạng thái, xử lý sự kiện mô phỏng và các hàm cho giao diện. */
 export function useDriveSession(o: SessionOptions) {
+  const tx = useTx("laiXe");
+  const txRef = useRef(tx);
+  txRef.current = tx;
   const [params] = useSearchParams();
   const [tier, setTier] = useState<QualityTier>(loadQuality);
   const q = QUALITY[tier];
@@ -355,7 +375,10 @@ export function useDriveSession(o: SessionOptions) {
         const lower = lowerTier(tierRef.current);
         if (lower) {
           changeTier(lower);
-          showToast(`Máy đang chạy chậm – đã giảm chất lượng đồ hoạ xuống "${QUALITY[lower].label}" cho mượt hơn.`, 4000);
+          showToast(
+            txRef.current("Máy đang chạy chậm – đã giảm chất lượng đồ hoạ xuống “{q}” cho mượt hơn.", { q: txRef.current(QUALITY[lower].label) }),
+            4000,
+          );
         }
       }
     },
@@ -474,7 +497,7 @@ export function Hud({
   /** Xe đạp: báo rẽ bằng tay (không có xi nhan). */
   hand?: boolean;
 }) {
-  const sig = hand ? "giơ tay" : "xi nhan";
+  const tx = useTx("laiXe");
   const blink = !reduced;
   return (
     <div className="pointer-events-none absolute inset-x-0 top-[max(12px,env(safe-area-inset-top))] flex flex-col items-center gap-2 px-20">
@@ -493,29 +516,35 @@ export function Hud({
         <span className="sr-only">
           {hud.signal === "none"
             ? hand
-              ? "Không giơ tay báo rẽ"
-              : "Xi nhan tắt"
-            : `Đang ${hand ? "" : "bật "}${sig} ${hud.signal === "left" ? "trái" : "phải"}`}
+              ? tx("Không giơ tay báo rẽ")
+              : tx("Xi nhan tắt")
+            : hand
+              ? hud.signal === "left"
+                ? tx("Đang giơ tay trái")
+                : tx("Đang giơ tay phải")
+              : hud.signal === "left"
+                ? tx("Đang bật xi nhan trái")
+                : tx("Đang bật xi nhan phải")}
         </span>
       </div>
       {hand && hud.signal !== "none" && (
         <p className="rounded-full bg-[#FFC20E] px-3 py-0.5 text-sm font-extrabold text-ink shadow">
-          ✋ Đang giơ tay {hud.signal === "left" ? "trái" : "phải"} báo rẽ
+          ✋ {hud.signal === "left" ? tx("Đang giơ tay trái báo rẽ") : tx("Đang giơ tay phải báo rẽ")}
         </p>
       )}
       {hud.light && (
         <div className="flex items-center gap-2 rounded-full bg-white/90 px-3 py-1 text-sm font-bold text-ink shadow">
           <span className={`inline-block size-4 rounded-full ring-2 ring-ink/30 ${LIGHT_BG[hud.light.color]}`} aria-hidden />
-          {LIGHT_TEXT[hud.light.color]} · {Math.ceil(hud.light.remaining)} s
-          <span className="font-normal text-muted">· vạch dừng {Math.max(0, Math.round(hud.light.dist))} m</span>
-          {hud.intent === "right" && <span className="rounded-full bg-primary px-2">Sẽ rẽ phải</span>}
-          {hud.intent === "left" && <span className="rounded-full bg-primary px-2">Sẽ rẽ trái</span>}
+          {tx(LIGHT_TEXT[hud.light.color])} · {Math.ceil(hud.light.remaining)} s
+          <span className="font-normal text-muted">· {tx("vạch dừng {n} m", { n: Math.max(0, Math.round(hud.light.dist)) })}</span>
+          {hud.intent === "right" && <span className="rounded-full bg-primary px-2">{tx("Sẽ rẽ phải")}</span>}
+          {hud.intent === "left" && <span className="rounded-full bg-primary px-2">{tx("Sẽ rẽ trái")}</span>}
         </div>
       )}
       {extra}
       {toast && (
         <p role="status" className="max-w-md rounded-2xl bg-ink/85 px-4 py-2 text-center text-sm font-bold text-white shadow-lg">
-          {toast}
+          {tx(toast)}
         </p>
       )}
       {perf && (
@@ -529,29 +558,32 @@ export function Hud({
 
 /** Chặng hiện tại và hướng được giao ở ngã tư. */
 export function MissionPill({ run }: { run: RunHud }) {
+  const tx = useTx("laiXe");
   return (
     <p className="flex items-center gap-2 rounded-full bg-white/90 px-3 py-1 text-sm font-bold text-ink shadow">
-      <Flag className="size-4" aria-hidden /> Chặng {run.leg + 1}/{run.legs} · {run.turn === "right" ? "Rẽ phải ở ngã tư" : "Đi thẳng qua ngã tư"}
+      <Flag className="size-4" aria-hidden /> {tx("Chặng {a}/{b}", { a: run.leg + 1, b: run.legs })} ·{" "}
+      {run.turn === "right" ? tx("Rẽ phải ở ngã tư") : tx("Đi thẳng qua ngã tư")}
     </p>
   );
 }
 
 /** Vai xe máy: cảnh báo khi đang ở chỗ tài xế xe container không thấy / chỉ thấy qua gương cầu lồi. */
 export function BlindWarning({ blind, reduced }: { blind: BikeVisibility | null; reduced: boolean }) {
+  const tx = useTx("laiXe");
   if (blind === "hidden") {
     return (
       <p
         role="status"
         className={`flex items-center gap-2 rounded-full bg-[#E5383B] px-4 py-1.5 font-extrabold text-white shadow-lg ${reduced ? "" : "animate-pulse"}`}
       >
-        <EyeOff className="size-5" aria-hidden /> Tài xế container KHÔNG thấy bạn!
+        <EyeOff className="size-5" aria-hidden /> {tx("Tài xế container KHÔNG thấy bạn!")}
       </p>
     );
   }
   if (blind === "convex") {
     return (
       <p role="status" className="flex items-center gap-2 rounded-full bg-[#FFC20E] px-4 py-1.5 text-sm font-extrabold text-ink shadow-lg">
-        <EyeOff className="size-4" aria-hidden /> Sát hông xe container – tài xế rất khó thấy bạn
+        <EyeOff className="size-4" aria-hidden /> {tx("Sát hông xe container – tài xế rất khó thấy bạn")}
       </p>
     );
   }
@@ -636,45 +668,62 @@ export function TouchControls({
   /** Có nút giữ để ngoái lại nhìn phía sau. */
   lookBack?: boolean;
 }) {
-  const sig = hand ? "Giơ tay" : "Xi nhan";
+  const tx = useTx("laiXe");
+  const sig = hand ? tx("Giơ tay") : tx("Xi nhan");
   const side = "pointer-events-none absolute bottom-[max(14px,env(safe-area-inset-bottom))] flex flex-col-reverse items-center gap-2.5";
   const blinkCls = (on: boolean) => (on ? "bg-[#FFC20E] text-ink" : "bg-white/85 text-ink");
   return (
     <>
       <div className={`${side} left-[max(14px,env(safe-area-inset-left))]`}>
-        <HoldButton input={input} what="brake" label="Phanh" className="size-[88px] bg-danger-ink text-white">
-          <span className="text-base">PHANH</span>
+        <HoldButton input={input} what="brake" label={tx("Phanh")} className="size-[88px] bg-danger-ink text-white">
+          <span className="text-base">{tx("PHANH")}</span>
         </HoldButton>
-        <TapButton onTap={() => input.toggleBlinker("left")} label={`${sig} trái`} className={`size-14 ${blinkCls(signal === "left")}`}>
+        <TapButton
+          onTap={() => input.toggleBlinker("left")}
+          label={hand ? tx("Giơ tay trái") : tx("Xi nhan trái")}
+          className={`size-14 ${blinkCls(signal === "left")}`}
+        >
           <ArrowBigLeft className="size-6" aria-hidden />
           <span className="text-[10px] leading-none">{sig}</span>
         </TapButton>
-        <TapButton onTap={() => input.changeLane("left")} label={`Chuyển sang ${laneLabel} bên trái`} className="size-16 bg-ink/85 text-white">
+        <TapButton
+          onTap={() => input.changeLane("left")}
+          label={tx("Chuyển sang {lane} bên trái", { lane: tx(laneLabel) })}
+          className="size-16 bg-ink/85 text-white"
+        >
           <ChevronsLeft className="size-7" aria-hidden />
-          <span className="text-[10px] leading-none">Sang trái</span>
+          <span className="text-[10px] leading-none">{tx("Sang trái")}</span>
         </TapButton>
       </div>
       {/* Ngoái lại: cạnh nút PHANH (không xếp chồng lên cột trái – màn ngang thấp sẽ đè nút tạm dừng) */}
       {lookBack && (
         <div className="pointer-events-none absolute bottom-[max(30px,calc(env(safe-area-inset-bottom)+16px))] left-[calc(max(14px,env(safe-area-inset-left))+100px)]">
-          <HoldButton input={input} what="look" label="Giữ để ngoái lại nhìn phía sau" className="size-14 bg-white/85 text-ink">
+          <HoldButton input={input} what="look" label={tx("Giữ để ngoái lại nhìn phía sau")} className="size-14 bg-white/85 text-ink">
             <Undo2 className="size-6" aria-hidden />
-            <span className="text-[10px] leading-none">Nhìn sau</span>
+            <span className="text-[10px] leading-none">{tx("Nhìn sau")}</span>
           </HoldButton>
         </div>
       )}
       <div className={`${side} right-[max(14px,env(safe-area-inset-right))]`}>
-        <HoldButton input={input} what="throttle" label="Ga" className="size-[88px] bg-safe-ink text-white">
+        <HoldButton input={input} what="throttle" label={tx("Ga")} className="size-[88px] bg-safe-ink text-white">
           <Gauge className="size-6" aria-hidden />
-          <span className="text-base">GA</span>
+          <span className="text-base">{tx("GA")}</span>
         </HoldButton>
-        <TapButton onTap={() => input.toggleBlinker("right")} label={`${sig} phải`} className={`size-14 ${blinkCls(signal === "right")}`}>
+        <TapButton
+          onTap={() => input.toggleBlinker("right")}
+          label={hand ? tx("Giơ tay phải") : tx("Xi nhan phải")}
+          className={`size-14 ${blinkCls(signal === "right")}`}
+        >
           <ArrowBigRight className="size-6" aria-hidden />
           <span className="text-[10px] leading-none">{sig}</span>
         </TapButton>
-        <TapButton onTap={() => input.changeLane("right")} label={`Chuyển sang ${laneLabel} bên phải`} className="size-16 bg-ink/85 text-white">
+        <TapButton
+          onTap={() => input.changeLane("right")}
+          label={tx("Chuyển sang {lane} bên phải", { lane: tx(laneLabel) })}
+          className="size-16 bg-ink/85 text-white"
+        >
           <ChevronsRight className="size-7" aria-hidden />
-          <span className="text-[10px] leading-none">Sang phải</span>
+          <span className="text-[10px] leading-none">{tx("Sang phải")}</span>
         </TapButton>
       </div>
     </>
@@ -684,21 +733,23 @@ export function TouchControls({
 /** Dòng bật / tắt tiếng trong menu tạm dừng (màn chơi toàn màn hình không có thanh menu của web). */
 export function SoundRow() {
   const on = useSoundOn();
+  const tx = useTx("laiXe");
   return (
     <div className="flex items-center justify-center gap-3 rounded-2xl bg-cream p-2">
       <SoundToggle className="border-2 border-line" />
-      <span className="font-bold">{on ? "Đang bật tiếng" : "Đang tắt tiếng"}</span>
+      <span className="font-bold">{on ? tx("Đang bật tiếng") : tx("Đang tắt tiếng")}</span>
     </div>
   );
 }
 
 export function PauseButton({ onClick }: { onClick: () => void }) {
+  const tx = useTx("laiXe");
   return (
     <button
       type="button"
       onClick={onClick}
       className="absolute left-[max(12px,env(safe-area-inset-left))] top-[max(12px,env(safe-area-inset-top))] inline-flex size-14 items-center justify-center rounded-full bg-white/90 text-ink shadow-lg hover:bg-white"
-      aria-label="Tạm dừng"
+      aria-label={tx("Tạm dừng")}
     >
       <Pause className="size-6" aria-hidden />
     </button>
@@ -748,15 +799,16 @@ export function Key({ children }: { children: ReactNode }) {
 /** Kết quả đo hiệu năng để thầy cô ghi lại / gửi đi (nghiệm thu GĐ6: đo FPS trên điện thoại thật). */
 export function PerfReport({ text }: { text: string }) {
   const [copied, setCopied] = useState<"" | "ok" | "manual">("");
+  const tx = useTx("laiXe");
   return (
     <details className="rounded-2xl border border-line bg-white px-3 py-1 text-left">
-      <summary className="flex min-h-11 cursor-pointer items-center font-bold">Hiệu năng (cho thầy cô ghi lại)</summary>
+      <summary className="flex min-h-11 cursor-pointer items-center font-bold">{tx("Hiệu năng (cho thầy cô ghi lại)")}</summary>
       <textarea
         readOnly
         value={text}
         rows={8}
         onFocus={(e) => e.currentTarget.select()}
-        aria-label="Kết quả đo hiệu năng"
+        aria-label={tx("Kết quả đo hiệu năng")}
         className="mt-1 w-full rounded-xl border border-line bg-cream p-2 font-mono text-xs leading-relaxed"
       />
       <div className="mb-2 mt-2 flex flex-wrap items-center gap-3">
@@ -771,9 +823,9 @@ export function PerfReport({ text }: { text: string }) {
             }
           }}
         >
-          {copied === "ok" ? "Đã sao chép" : "Sao chép kết quả"}
+          {copied === "ok" ? tx("Đã sao chép") : tx("Sao chép kết quả")}
         </Button>
-        {copied === "manual" && <span className="text-sm text-muted">Máy không cho tự sao chép – chạm vào ô chữ, chọn hết rồi sao chép.</span>}
+        {copied === "manual" && <span className="text-sm text-muted">{tx("Máy không cho tự sao chép – chạm vào ô chữ, chọn hết rồi sao chép.")}</span>}
       </div>
     </details>
   );
@@ -801,23 +853,24 @@ export function PauseMenu({
   report?: ReactNode;
   children?: ReactNode;
 }) {
+  const tx = useTx("laiXe");
   return (
     <Overlay>
-      <h2 className="text-2xl">Tạm dừng</h2>
+      <h2 className="text-2xl">{tx("Tạm dừng")}</h2>
       <div className="mt-5 grid gap-3">
         <Button size="lg" onClick={onResume}>
-          <Play className="size-5" aria-hidden /> Chơi tiếp
+          <Play className="size-5" aria-hidden /> {tx("Chơi tiếp")}
         </Button>
         <Button variant="secondary" onClick={onRestart}>
-          <RotateCcw className="size-5" aria-hidden /> Chơi lại từ đầu
+          <RotateCcw className="size-5" aria-hidden /> {tx("Chơi lại từ đầu")}
         </Button>
         <Button variant="secondary" onClick={onExit}>
-          <ArrowLeft className="size-5" aria-hidden /> Thoát về trang chọn vai
+          <ArrowLeft className="size-5" aria-hidden /> {tx("Thoát về trang chọn vai")}
         </Button>
         <SoundRow />
       </div>
       <fieldset className="mt-6">
-        <legend className="text-sm font-bold text-muted">Chất lượng đồ hoạ (máy yếu nên chọn Thấp)</legend>
+        <legend className="text-sm font-bold text-muted">{tx("Chất lượng đồ hoạ (máy yếu nên chọn Thấp)")}</legend>
         <div className="mt-2 grid grid-cols-3 gap-2">
           {QUALITY_TIERS.map((t) => (
             <button
@@ -827,14 +880,14 @@ export function PauseMenu({
               aria-pressed={tier === t}
               className={`min-h-11 rounded-full border-2 font-bold ${tier === t ? "border-ink bg-primary" : "border-line bg-white hover:bg-cream"}`}
             >
-              {QUALITY[t].label}
+              {tx(QUALITY[t].label)}
             </button>
           ))}
         </div>
       </fieldset>
       <div className="mt-4 grid gap-2 text-left">
         {children}
-        <Toggle checked={showFps} onChange={onShowFps} label="Hiện số khung hình/giây (FPS)" />
+        <Toggle checked={showFps} onChange={onShowFps} label={tx("Hiện số khung hình/giây (FPS)")} />
       </div>
       {report && <div className="mt-4">{report}</div>}
     </Overlay>
@@ -842,9 +895,10 @@ export function PauseMenu({
 }
 
 export function LoadingScreen({ tip }: { tip: string }) {
+  const tx = useTx("laiXe");
   return (
     <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-cream p-6 text-center">
-      <Spinner label="Đang dựng đường phố và dòng xe…" />
+      <Spinner label={tx("Đang dựng đường phố và dòng xe…")} />
       <p className="max-w-sm text-muted">{tip}</p>
     </div>
   );

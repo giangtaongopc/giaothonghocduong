@@ -6,15 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, CircleCheck, Pause, Trophy } from "lucide-react";
 import { Button, Notice } from "@/components/ui";
-import {
-  ANSWER_ERRORS,
-  myStandings,
-  nextQuestion,
-  roundMediaUrls,
-  sendAnswer,
-  type MyState,
-  type Standing,
-} from "@/lib/contestRoomsApi";
+import { ANSWER_ERRORS, myStandings, nextQuestion, roundMediaUrls, sendAnswer, type MyState, type Standing } from "@/lib/contestRoomsApi";
 import { ApiError } from "@/lib/api";
 import { PART_LABELS, type ContestPart, type ContestResponse, type MediaRef } from "@/contest/types";
 import { QuestionView, type SendState } from "@/contest/ui/QuestionView";
@@ -23,6 +15,8 @@ import { GRACE_MS } from "@/contest/roundView";
 import { errText } from "@/pages/Admin/contest/shared";
 import { TEAM_STYLES } from "@/contest/teamStyles";
 import { formatSeconds } from "@/contest/standings";
+import { useTx } from "@/i18n/tx";
+import { Rich } from "@/i18n/Rich";
 
 const IDEM_PREFIX = "tdm.contest.idem.";
 const URLS_KEY = "tdm.contest.media";
@@ -47,7 +41,11 @@ function useRoundMedia(st: MyState, device: string): (m: MediaRef) => string | u
     try {
       const saved = JSON.parse(sessionStorage.getItem(URLS_KEY) ?? "{}") as Record<string, { url: string; at: number }>;
       // Đường dẫn ký có hạn 15 phút – dùng lại trong 13 phút
-      return Object.fromEntries(Object.entries(saved).filter(([, v]) => Date.now() - v.at < 13 * 60 * 1000).map(([k, v]) => [k, v.url]));
+      return Object.fromEntries(
+        Object.entries(saved)
+          .filter(([, v]) => Date.now() - v.at < 13 * 60 * 1000)
+          .map(([k, v]) => [k, v.url]),
+      );
     } catch {
       return {};
     }
@@ -81,6 +79,7 @@ function useRoundMedia(st: MyState, device: string): (m: MediaRef) => string | u
 }
 
 export function Play({ st, reload, device }: { st: MyState; reload: () => Promise<void>; device: string }) {
+  const tx = useTx("thiDau");
   const room = st.room!;
   const round = st.round ?? null;
   const perTeam = room.mode === "per_team";
@@ -172,12 +171,16 @@ export function Play({ st, reload, device }: { st: MyState; reload: () => Promis
     <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold">
       <span>
         {st.team?.name} · {st.me?.nickname}
-        {tiebreak ? " · Câu hỏi phụ" : part ? ` · ${PART_LABELS[part]}` : ""}
+        {tiebreak ? " · " + tx("Câu hỏi phụ") : part ? ` · ${tx(PART_LABELS[part])}` : ""}
       </span>
       <span className="tabular-nums">
         {tiebreak
-          ? "Không cộng điểm – đội đúng nhanh nhất xếp trên"
-          : `Câu ${Math.min((st.progress?.done ?? 0) + (round && round.phase !== "closed" ? 1 : 0), st.progress?.total ?? 0)}/${st.progress?.total ?? 0} · Điểm ${st.score?.me ?? 0}`}
+          ? tx("Không cộng điểm – đội đúng nhanh nhất xếp trên")
+          : tx("Câu {a}/{b} · Điểm {d}", {
+              a: Math.min((st.progress?.done ?? 0) + (round && round.phase !== "closed" ? 1 : 0), st.progress?.total ?? 0),
+              b: st.progress?.total ?? 0,
+              d: st.score?.me ?? 0,
+            })}
       </span>
     </div>
   );
@@ -186,7 +189,11 @@ export function Play({ st, reload, device }: { st: MyState; reload: () => Promis
   if (st.me?.skipped) {
     return (
       <Notice tone="info">
-        {tiebreak ? "Đang có câu hỏi phụ cho các đội bằng hạng – đội bạn không cần trả lời." : `Thầy cô đã bỏ qua ${perTeam ? "đội bạn" : "bạn"} ở phần này.`}
+        {tiebreak
+          ? tx("Đang có câu hỏi phụ cho các đội bằng hạng – đội bạn không cần trả lời.")
+          : perTeam
+            ? tx("Thầy cô đã bỏ qua đội bạn ở phần này.")
+            : tx("Thầy cô đã bỏ qua bạn ở phần này.")}
       </Notice>
     );
   }
@@ -194,8 +201,10 @@ export function Play({ st, reload, device }: { st: MyState; reload: () => Promis
     return (
       <section className="card grid place-items-center gap-3 p-8 text-center">
         {header}
-        <p className="text-lg font-bold">{perTeam && part ? `${PART_LABELS[part]} bắt đầu sau` : "Trận đấu bắt đầu sau"}</p>
-        <p className="text-8xl font-black tabular-nums motion-safe:animate-pulse" aria-live="assertive">{startLeft}</p>
+        <p className="text-lg font-bold">{perTeam && part ? tx("{phan} bắt đầu sau", { phan: tx(PART_LABELS[part]) }) : tx("Trận đấu bắt đầu sau")}</p>
+        <p className="text-8xl font-black tabular-nums motion-safe:animate-pulse" aria-live="assertive">
+          {startLeft}
+        </p>
       </section>
     );
   }
@@ -203,8 +212,10 @@ export function Play({ st, reload, device }: { st: MyState; reload: () => Promis
     return (
       <section className="card grid place-items-center gap-3 p-8 text-center">
         <CircleCheck className="size-12 text-safe-ink" aria-hidden />
-        <p className="text-2xl font-black">Bạn đã hoàn thành phần thi – chờ kết quả</p>
-        <p>Điểm phần của bạn: <b>{st.score?.me ?? 0}</b>. Giờ bạn có thể sang cổ vũ, hỗ trợ đồng đội.</p>
+        <p className="text-2xl font-black">{tx("Bạn đã hoàn thành phần thi – chờ kết quả")}</p>
+        <p>
+          <Rich text={tx("Điểm phần của bạn: <b>{n}</b>. Giờ bạn có thể sang cổ vũ, hỗ trợ đồng đội.", { n: st.score?.me ?? 0 })} />
+        </p>
       </section>
     );
   }
@@ -214,7 +225,7 @@ export function Play({ st, reload, device }: { st: MyState; reload: () => Promis
       {header}
       {room.paused && (
         <p className="flex items-center justify-center gap-2 rounded-2xl bg-primary p-3 font-black" role="status">
-          <Pause className="size-5" aria-hidden /> Thầy cô đã TẠM DỪNG – đồng hồ đứng yên
+          <Pause className="size-5" aria-hidden /> {tx("Thầy cô đã TẠM DỪNG – đồng hồ đứng yên")}
         </p>
       )}
       {round ? (
@@ -228,21 +239,22 @@ export function Play({ st, reload, device }: { st: MyState; reload: () => Promis
           onAnswer={room.paused ? undefined : (r) => void onAnswer(r)}
         />
       ) : (
-        <p className="card p-6 text-center text-lg font-bold">{shared ? "Chờ thầy cô giao câu hỏi…" : "Đang lấy câu hỏi…"}</p>
+        <p className="card p-6 text-center text-lg font-bold">{shared ? tx("Chờ thầy cô giao câu hỏi…") : tx("Đang lấy câu hỏi…")}</p>
       )}
-      {msg && <Notice tone="warn">{msg}</Notice>}
+      {msg && <Notice tone="warn">{tx(msg)}</Notice>}
       {!shared && round?.phase === "closed" && (
         <Button size="lg" onClick={() => void next()} loading={busy}>
-          Câu tiếp <ArrowRight className="size-5" aria-hidden />
+          {tx("Câu tiếp")} <ArrowRight className="size-5" aria-hidden />
         </Button>
       )}
-      {shared && round?.phase === "closed" && <p className="text-center font-bold text-muted">Chờ thầy cô sang câu tiếp…</p>}
+      {shared && round?.phase === "closed" && <p className="text-center font-bold text-muted">{tx("Chờ thầy cô sang câu tiếp…")}</p>}
     </div>
   );
 }
 
 /** Kết thúc trận: điểm của mình + bảng xếp hạng đội (không thông tin cá nhân). */
 function Finished({ st, device }: { st: MyState; device: string }) {
+  const tx = useTx("thiDau");
   const [rows, setRows] = useState<Standing[] | null>(null);
   const [finalized, setFinalized] = useState(false);
   const roomId = st.room!.id;
@@ -268,11 +280,11 @@ function Finished({ st, device }: { st: MyState; device: string }) {
     <section className="card grid gap-4 p-6 text-center">
       <div className="grid place-items-center gap-2">
         <Trophy className="size-12" aria-hidden />
-        <p className="text-2xl font-black">Trận đấu đã kết thúc</p>
+        <p className="text-2xl font-black">{tx("Trận đấu đã kết thúc")}</p>
         <p>
-          Điểm của bạn: <b>{st.score?.me ?? 0}</b> · Điểm đội: <b>{st.score?.team ?? 0}</b>
+          <Rich text={tx("Điểm của bạn: <b>{a}</b> · Điểm đội: <b>{b}</b>", { a: st.score?.me ?? 0, b: st.score?.team ?? 0 })} />
         </p>
-        <p className="text-sm font-bold text-muted">{finalized ? "Kết quả đã xác nhận." : "Kết quả tạm – chờ thầy cô xác nhận."}</p>
+        <p className="text-sm font-bold text-muted">{finalized ? tx("Kết quả đã xác nhận.") : tx("Kết quả tạm – chờ thầy cô xác nhận.")}</p>
       </div>
       {rows && rows.length > 0 && (
         <ol className="grid gap-2 text-left">
@@ -284,7 +296,7 @@ function Finished({ st, device }: { st: MyState; device: string }) {
                 <span className="w-10 text-2xl font-black tabular-nums">{r.rank}</span>
                 <span className="min-w-0 flex-1 truncate text-lg font-black">
                   <span aria-hidden>{c.shape}</span> {r.name}
-                  {mine && <span className="sr-only"> (đội bạn)</span>}
+                  {mine && <span className="sr-only"> {tx("(đội bạn)")}</span>}
                 </span>
                 <span className="text-right">
                   <b className="block text-2xl tabular-nums">{r.points}</b>

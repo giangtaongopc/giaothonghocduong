@@ -9,6 +9,8 @@ import { useAuth } from "@/lib/auth";
 import { isDemoMode } from "@/lib/supabase";
 import { deviceId, JOIN_ERRORS, joinRoom, normalizeCode, rejoinRoom, type JoinResult } from "@/lib/contestRoomsApi";
 import { errText, field } from "@/pages/Admin/contest/shared";
+import { useTx } from "@/i18n/tx";
+import { Rich } from "@/i18n/Rich";
 
 const PENDING_KEY = "tdm.contest.join";
 
@@ -33,9 +35,14 @@ function readCodes(): { room: string; seat: string } {
 }
 
 export default function Join() {
+  const tx = useTx("thiDau");
   return (
     <>
-      <PageHeader eyebrow="Chế độ thi đấu" title="Vào phòng thi" intro="Nhập mã phòng và mã chỗ ngồi trên phiếu thầy cô phát (hoặc quét mã QR)." />
+      <PageHeader
+        eyebrow={tx("Chế độ thi đấu")}
+        title={tx("Vào phòng thi")}
+        intro={tx("Nhập mã phòng và mã chỗ ngồi trên phiếu thầy cô phát (hoặc quét mã QR).")}
+      />
       <Container className="py-8">
         <JoinBody />
       </Container>
@@ -46,6 +53,7 @@ export default function Join() {
 function JoinBody() {
   const navigate = useNavigate();
   const { user, profile, loading } = useAuth();
+  const tx = useTx("thiDau");
   const [init] = useState(readCodes);
   const [room, setRoom] = useState(init.room);
   const [seat, setSeat] = useState(init.seat);
@@ -66,19 +74,21 @@ function JoinBody() {
     }
   }, [result, navigate]);
 
-  if (isDemoMode) return <Notice tone="info">Chế độ demo: phòng thi cần website kết nối máy chủ.</Notice>;
+  if (isDemoMode) return <Notice tone="info">{tx("Chế độ demo: phòng thi cần website kết nối máy chủ.")}</Notice>;
   if (loading) return <Spinner />;
   if (!user)
     return (
       <div className="card grid max-w-xl gap-4 p-6">
-        <p>Đăng nhập bằng <b>tài khoản mã học sinh</b> thầy cô đã cấp, rồi quay lại trang này (mã phòng / mã chỗ được giữ lại).</p>
+        <p>
+          <Rich text={tx("Đăng nhập bằng <b>tài khoản mã học sinh</b> thầy cô đã cấp, rồi quay lại trang này (mã phòng / mã chỗ được giữ lại).")} />
+        </p>
         <LinkButton to="/dang-nhap?from=/thi">
-          <LogIn className="size-5" aria-hidden /> Đăng nhập học sinh
+          <LogIn className="size-5" aria-hidden /> {tx("Đăng nhập học sinh")}
         </LinkButton>
       </div>
     );
   if (!profile?.login_code)
-    return <Notice tone="warn">Phòng thi chỉ dành cho tài khoản mã học sinh do thầy cô cấp. Đăng xuất rồi đăng nhập bằng mã học sinh.</Notice>;
+    return <Notice tone="warn">{tx("Phòng thi chỉ dành cho tài khoản mã học sinh do thầy cô cấp. Đăng xuất rồi đăng nhập bằng mã học sinh.")}</Notice>;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -90,20 +100,20 @@ function JoinBody() {
       setResult(r);
       if (r.error === "need_rejoin") setMode("rejoin");
     } catch (err) {
-      setError(errText(err));
+      setError(tx(errText(err)));
     } finally {
       setBusy(false);
     }
   }
 
-  const message = result && !result.ok && result.error ? JOIN_ERRORS[result.error] : null;
+  const message = result && !result.ok && result.error ? tx(JOIN_ERRORS[result.error]) : null;
   return (
     <form onSubmit={(e) => void submit(e)} className="card grid max-w-xl gap-4 p-6">
       <p className="text-sm text-muted">
-        Đang đăng nhập: <b>{profile.login_code}</b> ({profile.display_name})
+        {tx("Đang đăng nhập:")} <b>{profile.login_code}</b> ({profile.display_name})
       </p>
       <label className="grid gap-1 font-bold">
-        Mã phòng
+        {tx("Mã phòng")}
         <input
           className={`${field} font-mono text-xl tracking-widest uppercase`}
           value={room}
@@ -117,7 +127,7 @@ function JoinBody() {
       </label>
       {mode === "join" ? (
         <label className="grid gap-1 font-bold">
-          Mã chỗ ngồi
+          {tx("Mã chỗ ngồi")}
           <input
             className={`${field} font-mono text-xl tracking-widest uppercase`}
             value={seat}
@@ -131,7 +141,7 @@ function JoinBody() {
         </label>
       ) : (
         <label className="grid gap-1 font-bold">
-          Mã vào lại (thầy cô cấp khi đổi máy)
+          {tx("Mã vào lại (thầy cô cấp khi đổi máy)")}
           <input
             className={`${field} font-mono text-xl tracking-widest uppercase`}
             value={rejoin}
@@ -146,20 +156,20 @@ function JoinBody() {
       {message && (
         <Notice tone={result?.error === "need_rejoin" ? "info" : "warn"}>
           {message}
-          {result?.error === "rate_limited" && result.wait_seconds ? ` (khoảng ${Math.ceil(result.wait_seconds / 60)} phút)` : ""}
+          {result?.error === "rate_limited" && result.wait_seconds ? " " + tx("(khoảng {n} phút)", { n: Math.ceil(result.wait_seconds / 60) }) : ""}
         </Notice>
       )}
       {error && <Notice tone="warn">{error}</Notice>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" loading={busy}>
           {mode === "join" ? <DoorOpen className="size-5" aria-hidden /> : <KeyRound className="size-5" aria-hidden />}
-          {mode === "join" ? "Vào phòng" : "Chuyển sang máy này"}
+          {mode === "join" ? tx("Vào phòng") : tx("Chuyển sang máy này")}
         </Button>
         <Button type="button" variant="ghost" onClick={() => setMode(mode === "join" ? "rejoin" : "join")}>
-          {mode === "join" ? "Đổi máy? Dùng mã vào lại" : "Dùng mã chỗ ngồi"}
+          {mode === "join" ? tx("Đổi máy? Dùng mã vào lại") : tx("Dùng mã chỗ ngồi")}
         </Button>
       </div>
-      <p className="text-sm text-muted">Mã chỗ chỉ dùng được một lần và gắn với tài khoản của em. Nhập sai nhiều lần sẽ bị tạm chặn.</p>
+      <p className="text-sm text-muted">{tx("Mã chỗ chỉ dùng được một lần và gắn với tài khoản của em. Nhập sai nhiều lần sẽ bị tạm chặn.")}</p>
     </form>
   );
 }

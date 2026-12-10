@@ -14,13 +14,27 @@ import { useServerClock } from "@/contest/clock";
 import { errText } from "@/pages/Admin/contest/shared";
 import { TEAM_STYLES } from "@/contest/teamStyles";
 import { Play } from "./Play";
+import { useTx } from "@/i18n/tx";
+import { Rich } from "@/i18n/Rich";
 
 export default function StudentRoom() {
   const { id = "" } = useParams();
   const { user, loading } = useAuth();
+  const tx = useTx("thiDau");
   return (
     <Container className="py-6">
-      {loading ? <Spinner /> : !user ? <Notice tone="info">Đăng nhập bằng tài khoản mã học sinh để vào phòng. <Link to="/thi" className="font-bold underline">Vào phòng thi</Link></Notice> : <Room id={id} />}
+      {loading ? (
+        <Spinner />
+      ) : !user ? (
+        <Notice tone="info">
+          {tx("Đăng nhập bằng tài khoản mã học sinh để vào phòng.")}{" "}
+          <Link to="/thi" className="font-bold underline">
+            {tx("Vào phòng thi")}
+          </Link>
+        </Notice>
+      ) : (
+        <Room id={id} />
+      )}
     </Container>
   );
 }
@@ -28,6 +42,7 @@ export default function StudentRoom() {
 function Room({ id }: { id: string }) {
   const device = deviceId();
   const [st, setSt] = useState<MyState | null>(null);
+  const tx = useTx("thiDau");
   const [error, setError] = useState<string | null>(null);
   useServerClock();
 
@@ -54,32 +69,52 @@ function Room({ id }: { id: string }) {
     return () => window.clearInterval(t);
   }, [st?.access, id, device]);
 
-  if (error && !st) return <Notice tone="warn">{error}</Notice>;
-  if (!st) return <Spinner label="Đang vào phòng…" />;
+  if (error && !st) return <Notice tone="warn">{tx(error)}</Notice>;
+  if (!st) return <Spinner label={tx("Đang vào phòng…")} />;
 
   switch (st.access) {
     case "none":
       return (
-        <Notice tone="info" title="Bạn chưa ở phòng này">
-          <LinkButton to="/thi" className="mt-2">Nhập mã phòng + mã chỗ</LinkButton>
+        <Notice tone="info" title={tx("Bạn chưa ở phòng này")}>
+          <LinkButton to="/thi" className="mt-2">
+            {tx("Nhập mã phòng + mã chỗ")}
+          </LinkButton>
         </Notice>
       );
     case "removed":
-      return <Notice tone="warn" title="Bạn không còn trong phòng này">Thầy cô đã từ chối hoặc mời bạn ra khỏi phòng.</Notice>;
+      return (
+        <Notice tone="warn" title={tx("Bạn không còn trong phòng này")}>
+          {tx("Thầy cô đã từ chối hoặc mời bạn ra khỏi phòng.")}
+        </Notice>
+      );
     case "cancelled":
-      return <Notice tone="info" title="Phòng đã huỷ">Thầy cô đã huỷ phòng {st.room?.title}.</Notice>;
+      return (
+        <Notice tone="info" title={tx("Phòng đã huỷ")}>
+          {tx("Thầy cô đã huỷ phòng {ten}.", { ten: st.room?.title ?? "" })}
+        </Notice>
+      );
     case "other_device":
       return (
-        <Notice tone="warn" title="Chỗ của bạn đang được dùng trên thiết bị khác">
-          Mỗi chỗ chỉ dùng trên một máy. Muốn chuyển sang máy này: nhờ thầy cô cấp <b>mã vào lại</b>, rồi vào{" "}
-          <Link to="/thi" className="font-bold underline">trang vào phòng</Link> → “Dùng mã vào lại”.
+        <Notice tone="warn" title={tx("Chỗ của bạn đang được dùng trên thiết bị khác")}>
+          <Rich
+            text={tx(
+              "Mỗi chỗ chỉ dùng trên một máy. Muốn chuyển sang máy này: nhờ thầy cô cấp <b>mã vào lại</b>, rồi vào <l>trang vào phòng</l> → “Dùng mã vào lại”.",
+            )}
+            tags={{
+              l: (s) => (
+                <Link to="/thi" className="font-bold underline">
+                  {s}
+                </Link>
+              ),
+            }}
+          />
         </Notice>
       );
     case "device_pending":
       return (
-        <Notice tone="info" title="Đang chờ thầy cô xác nhận máy mới">
+        <Notice tone="info" title={tx("Đang chờ thầy cô xác nhận máy mới")}>
           <span className="inline-flex items-center gap-2">
-            <LoaderCircle className="size-5 animate-spin" aria-hidden /> Khi thầy cô xác nhận, máy cũ sẽ tự thoát khỏi phòng.
+            <LoaderCircle className="size-5 animate-spin" aria-hidden /> {tx("Khi thầy cô xác nhận, máy cũ sẽ tự thoát khỏi phòng.")}
           </span>
         </Notice>
       );
@@ -89,9 +124,9 @@ function Room({ id }: { id: string }) {
           <h1 className="text-2xl">{st.room?.title}</h1>
           <TeamBadge st={st} />
           <p className="flex items-center gap-2 text-lg font-bold">
-            <Hourglass className="size-6" aria-hidden /> Đang chờ thầy cô cho vào…
+            <Hourglass className="size-6" aria-hidden /> {tx("Đang chờ thầy cô cho vào…")}
           </p>
-          <p className="text-muted">Thầy cô đang đối chiếu danh sách. Giữ trang này mở.</p>
+          <p className="text-muted">{tx("Thầy cô đang đối chiếu danh sách. Giữ trang này mở.")}</p>
         </section>
       );
     default:
@@ -100,6 +135,7 @@ function Room({ id }: { id: string }) {
 }
 
 function TeamBadge({ st }: { st: MyState }) {
+  const tx = useTx("thiDau");
   if (!st.team) return null;
   const c = TEAM_STYLES[st.team.color];
   return (
@@ -110,7 +146,7 @@ function TeamBadge({ st }: { st: MyState }) {
       {st.me && (
         <span className="font-bold">
           {st.me.nickname}
-          {st.room?.mode === "per_team" ? " · Máy của đội" : st.me.part ? ` · ${PART_LABELS[st.me.part as ContestPart]}` : ""}
+          {st.room?.mode === "per_team" ? " · " + tx("Máy của đội") : st.me.part ? ` · ${tx(PART_LABELS[st.me.part as ContestPart])}` : ""}
         </span>
       )}
     </p>
@@ -118,6 +154,7 @@ function TeamBadge({ st }: { st: MyState }) {
 }
 
 function Approved({ st, reload, device }: { st: MyState; reload: () => Promise<void>; device: string }) {
+  const tx = useTx("thiDau");
   const room = st.room!;
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
@@ -132,15 +169,15 @@ function Approved({ st, reload, device }: { st: MyState; reload: () => Promise<v
     try {
       if (on) {
         // Cổng sẵn sàng: tải xong hình / video của phần mới được bấm "Sẵn sàng"
-        setProgress("Đang tải hình / video của phần thi…");
+        setProgress(tx("Đang tải hình / video của phần thi…"));
         const urls = await roomMediaUrls(room.id, device);
-        await preloadMedia(urls, (d, t) => setProgress(t === 0 ? "Phần này không có hình / video cần tải." : `Đã tải ${d}/${t} hình / video…`));
+        await preloadMedia(urls, (d, t) => setProgress(t === 0 ? tx("Phần này không có hình / video cần tải.") : tx("Đã tải {d}/{t} hình / video…", { d, t })));
       }
       await setReady(room.id, device, on);
       setProgress(null);
       await reload();
     } catch (e) {
-      setError(errText(e, "Chưa tải xong hình / video – kiểm tra mạng rồi bấm lại."));
+      setError(tx(errText(e, "Chưa tải xong hình / video – kiểm tra mạng rồi bấm lại.")));
       setProgress(null);
     } finally {
       setBusy(false);
@@ -154,7 +191,7 @@ function Approved({ st, reload, device }: { st: MyState; reload: () => Promise<v
       await chooseMember(room.id, device, member);
       await reload();
     } catch (e) {
-      setError(errText(e));
+      setError(tx(errText(e)));
     } finally {
       setBusy(false);
     }
@@ -173,17 +210,19 @@ function Approved({ st, reload, device }: { st: MyState; reload: () => Promise<v
         <TeamBadge st={st} />
         <p className="text-muted">
           {perTeam
-            ? `Phòng ít thiết bị – cả đội thi trên máy này, lần lượt Phần 1 → 4. Đang chuẩn bị: ${PART_LABELS[(room.current_part ?? 1) as ContestPart]}.`
-            : "Phòng đủ thiết bị – mỗi bạn một máy, làm phần của mình theo tốc độ riêng."}
+            ? tx("Phòng ít thiết bị – cả đội thi trên máy này, lần lượt Phần 1 → 4. Đang chuẩn bị: {phan}.", {
+                phan: tx(PART_LABELS[(room.current_part ?? 1) as ContestPart]),
+              })
+            : tx("Phòng đủ thiết bị – mỗi bạn một máy, làm phần của mình theo tốc độ riêng.")}
         </p>
       </div>
 
       {perTeam && (
         <div className="card grid gap-3 p-6">
           <h2 className="flex items-center gap-2 text-xl">
-            <UserRound className="size-6" aria-hidden /> Ai thi {PART_LABELS[(room.current_part ?? 1) as ContestPart]}?
+            <UserRound className="size-6" aria-hidden /> {tx("Ai thi {phan}?", { phan: tx(PART_LABELS[(room.current_part ?? 1) as ContestPart]) })}
           </h2>
-          <p className="text-sm text-muted">Mỗi bạn chỉ thi MỘT phần. Điểm phần này ghi cho bạn được chọn. Thầy cô thấy và sửa được.</p>
+          <p className="text-sm text-muted">{tx("Mỗi bạn chỉ thi MỘT phần. Điểm phần này ghi cho bạn được chọn. Thầy cô thấy và sửa được.")}</p>
           <div className="grid gap-2 sm:grid-cols-2">
             {(st.roster ?? []).map((m) => {
               const used = m.part !== null && m.part !== room.current_part;
@@ -198,7 +237,7 @@ function Approved({ st, reload, device }: { st: MyState; reload: () => Promise<v
                   className={`flex min-h-14 items-center justify-between rounded-2xl border-2 px-4 text-left font-bold disabled:opacity-50 ${on ? "border-ink bg-primary" : "border-line bg-white"}`}
                 >
                   <span>{m.nickname}</span>
-                  <span className="text-sm font-normal">{on ? "Thi phần này" : used ? `Đã thi phần ${m.part}` : ""}</span>
+                  <span className="text-sm font-normal">{on ? tx("Thi phần này") : used ? tx("Đã thi phần {n}", { n: m.part ?? "" }) : ""}</span>
                 </button>
               );
             })}
@@ -209,13 +248,18 @@ function Approved({ st, reload, device }: { st: MyState; reload: () => Promise<v
       {!perTeam && (st.roster?.length ?? 0) > 0 && (
         <div className="card grid gap-2 p-6">
           <h2 className="flex items-center gap-2 text-xl">
-            <UsersRound className="size-6" aria-hidden /> Đội của bạn
+            <UsersRound className="size-6" aria-hidden /> {tx("Đội của bạn")}
           </h2>
           <ul className="grid gap-1">
             {st.roster!.map((m) => (
               <li key={m.slot} className="flex items-center justify-between rounded-xl bg-cream/60 px-3 py-2">
-                <span className="font-bold">{m.nickname}{m.is_me ? " (bạn)" : ""}</span>
-                <span className="text-sm">{m.part ? `Phần ${m.part}` : "Chưa xếp phần"} · {m.ready ? "Sẵn sàng ✓" : "Chưa sẵn sàng"}</span>
+                <span className="font-bold">
+                  {m.nickname}
+                  {m.is_me ? " " + tx("(bạn)") : ""}
+                </span>
+                <span className="text-sm">
+                  {m.part ? tx("Phần {n}", { n: m.part }) : tx("Chưa xếp phần")} · {m.ready ? tx("Sẵn sàng ✓") : tx("Chưa sẵn sàng")}
+                </span>
               </li>
             ))}
           </ul>
@@ -226,24 +270,30 @@ function Approved({ st, reload, device }: { st: MyState; reload: () => Promise<v
         {st.me?.ready ? (
           <>
             <p className="flex items-center gap-2 text-xl font-bold text-safe-ink">
-              <CircleCheck className="size-6" aria-hidden /> Đã sẵn sàng – chờ thầy cô bắt đầu
+              <CircleCheck className="size-6" aria-hidden /> {tx("Đã sẵn sàng – chờ thầy cô bắt đầu")}
             </p>
             <Button variant="secondary" disabled={busy} onClick={() => void ready(false)}>
-              Chưa sẵn sàng
+              {tx("Chưa sẵn sàng")}
             </Button>
           </>
         ) : (
           <>
             <p className="text-muted">
-              {part ? `Bấm “Sẵn sàng” để tải trước hình / video của ${PART_LABELS[part as ContestPart]}.` : "Chờ thầy cô xếp phần thi cho bạn."}
+              {part
+                ? tx("Bấm “Sẵn sàng” để tải trước hình / video của {phan}.", { phan: tx(PART_LABELS[part as ContestPart]) })
+                : tx("Chờ thầy cô xếp phần thi cho bạn.")}
             </p>
             <Button size="lg" disabled={busy || !part || (perTeam && !chosen)} loading={busy} onClick={() => void ready(true)}>
-              <MonitorSmartphone className="size-6" aria-hidden /> Sẵn sàng
+              <MonitorSmartphone className="size-6" aria-hidden /> {tx("Sẵn sàng")}
             </Button>
-            {perTeam && !chosen && <p className="text-sm font-bold">Chọn bạn thi phần này trước.</p>}
+            {perTeam && !chosen && <p className="text-sm font-bold">{tx("Chọn bạn thi phần này trước.")}</p>}
           </>
         )}
-        {progress && <p aria-live="polite" className="font-bold">{progress}</p>}
+        {progress && (
+          <p aria-live="polite" className="font-bold">
+            {progress}
+          </p>
+        )}
         {error && <Notice tone="warn">{error}</Notice>}
       </div>
     </section>

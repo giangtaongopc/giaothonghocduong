@@ -22,6 +22,8 @@ import type { LightColor } from "@/game/traffic/signals";
 import { Button, Container, Notice, PageHeader } from "@/components/ui";
 import { DriveModeTabs } from "./DriveModes";
 import { DEFAULT_HEAVY, useHeavy } from "@/game/logic/heavy";
+import { useTx } from "@/i18n/tx";
+import { Rich } from "@/i18n/Rich";
 
 const SPEEDS = [1, 2, 4, 8] as const;
 const DEFAULT_SEED = 2026;
@@ -65,7 +67,21 @@ function CameraSetup({ mapId }: { mapId: MapId }) {
   return null;
 }
 
-function DemoScene({ sim, net, mapId, speed, paused, showCells }: { sim: TrafficSim; net: Network; mapId: MapId; speed: number; paused: boolean; showCells: boolean }) {
+function DemoScene({
+  sim,
+  net,
+  mapId,
+  speed,
+  paused,
+  showCells,
+}: {
+  sim: TrafficSim;
+  net: Network;
+  mapId: MapId;
+  speed: number;
+  paused: boolean;
+  showCells: boolean;
+}) {
   const layout = useRoadLayout(net);
   return (
     <>
@@ -104,6 +120,7 @@ function readStats(sim: TrafficSim) {
 }
 
 function LiveStats({ sim }: { sim: TrafficSim }) {
+  const tx = useTx("laiXe");
   const [st, setSt] = useState(() => readStats(sim));
   useEffect(() => {
     const id = window.setInterval(() => setSt(readStats(sim)), 250);
@@ -112,68 +129,68 @@ function LiveStats({ sim }: { sim: TrafficSim }) {
   const ok = st.overlaps === 0;
   const junction = sim.junctions.length > 0;
   return (
-    <section className="card p-5" aria-label="Số liệu trực tiếp">
-      <h2 className="text-lg">Số liệu trực tiếp</h2>
+    <section className="card p-5" aria-label={tx("Số liệu trực tiếp")}>
+      <h2 className="text-lg">{tx("Số liệu trực tiếp")}</h2>
       {junction && (
-        <ul className="mt-3 flex flex-wrap gap-2" aria-label="Đèn tín hiệu">
+        <ul className="mt-3 flex flex-wrap gap-2" aria-label={tx("Đèn tín hiệu")}>
           {st.lights.map((l) => (
             <li key={l.g} className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-sm font-bold tabular-nums">
               <span className={`inline-block size-3 rounded-full ring-2 ring-ink/20 ${LIGHT_DOT[l.color]}`} aria-hidden />
-              {GROUP_LABEL[l.g] ?? l.g}: {LIGHT_LABEL[l.color]} · {Math.ceil(l.remaining)} s
+              {GROUP_LABEL[l.g] ? tx(GROUP_LABEL[l.g]) : l.g}: {tx(LIGHT_LABEL[l.color])} · {Math.ceil(l.remaining)} s
             </li>
           ))}
         </ul>
       )}
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[15px]">
-        <dt className="text-muted">Thời gian</dt>
+        <dt className="text-muted">{tx("Thời gian")}</dt>
         <dd className="font-bold tabular-nums">{fmtTime(st.t)}</dd>
-        <dt className="text-muted">Số xe</dt>
+        <dt className="text-muted">{tx("Số xe")}</dt>
         <dd>
           <span className="font-bold tabular-nums">{st.n}</span>{" "}
           <span className="text-sm text-muted">
-            ({(Object.keys(TYPE_LABEL) as (keyof typeof TYPE_LABEL)[]).map((k) => `${st.by[k]} ${TYPE_LABEL[k]}`).join(" · ")})
+            ({(Object.keys(TYPE_LABEL) as (keyof typeof TYPE_LABEL)[]).map((k) => `${st.by[k]} ${tx(TYPE_LABEL[k])}`).join(" · ")})
           </span>
         </dd>
         {junction && (
           <>
-            <dt className="text-muted">Qua ngã tư</dt>
+            <dt className="text-muted">{tx("Qua ngã tư")}</dt>
             <dd className="tabular-nums">
-              <b>{st.grants}</b> lượt · {st.held} ô đang giữ
+              <Rich text={tx("<b>{a}</b> lượt · {b} ô đang giữ", { a: st.grants, b: st.held })} />
             </dd>
-            <dt className="text-muted">Vượt đèn đỏ</dt>
+            <dt className="text-muted">{tx("Vượt đèn đỏ")}</dt>
             <dd className={`inline-flex items-center gap-1 font-bold ${st.redLightRuns === 0 ? "text-safe-ink" : "text-danger-ink"}`}>
               {st.redLightRuns === 0 ? <CircleCheck className="size-4" aria-hidden /> : <CircleX className="size-4" aria-hidden />}
-              {st.redLightRuns} lần
+              {tx("{n} lần", { n: st.redLightRuns })}
             </dd>
           </>
         )}
-        <dt className="text-muted">Chuyển làn</dt>
+        <dt className="text-muted">{tx("Chuyển làn")}</dt>
         <dd className="font-bold tabular-nums">
           {st.laneChanges}
-          {st.signalTooShort > 0 && <span className="text-danger-ink"> ({st.signalTooShort} xi nhan &lt; 1 s)</span>}
+          {st.signalTooShort > 0 && <span className="text-danger-ink"> {tx("({n} xi nhan < 1 s)", { n: st.signalTooShort })}</span>}
         </dd>
-        <dt className="text-muted">Gần nhất</dt>
-        <dd className="tabular-nums">{Number.isFinite(st.minGap) ? `${st.minGap.toFixed(1)} m (đầu–đuôi)` : "–"}</dd>
-        <dt className="text-muted">Chồng xe</dt>
+        <dt className="text-muted">{tx("Gần nhất")}</dt>
+        <dd className="tabular-nums">{Number.isFinite(st.minGap) ? tx("{n} m (đầu–đuôi)", { n: st.minGap.toFixed(1) }) : "–"}</dd>
+        <dt className="text-muted">{tx("Chồng xe")}</dt>
         <dd className={`inline-flex items-center gap-1 font-bold ${ok ? "text-safe-ink" : "text-danger-ink"}`}>
           {ok ? <CircleCheck className="size-4" aria-hidden /> : <CircleX className="size-4" aria-hidden />}
-          {st.overlaps} lần
+          {tx("{n} lần", { n: st.overlaps })}
         </dd>
         {junction ? (
           <>
-            <dt className="text-muted">Đứng yên khi đèn xanh</dt>
-            <dd className="tabular-nums">lâu nhất {st.maxStoppedGreen.toFixed(1)} s</dd>
-            <dt className="text-muted">Chờ ở vạch</dt>
-            <dd className="tabular-nums">lâu nhất {st.maxWait.toFixed(1)} s (đèn xanh)</dd>
+            <dt className="text-muted">{tx("Đứng yên khi đèn xanh")}</dt>
+            <dd className="tabular-nums">{tx("lâu nhất {n} s", { n: st.maxStoppedGreen.toFixed(1) })}</dd>
+            <dt className="text-muted">{tx("Chờ ở vạch")}</dt>
+            <dd className="tabular-nums">{tx("lâu nhất {n} s (đèn xanh)", { n: st.maxWait.toFixed(1) })}</dd>
           </>
         ) : (
           <>
-            <dt className="text-muted">Đứng yên lâu nhất</dt>
+            <dt className="text-muted">{tx("Đứng yên lâu nhất")}</dt>
             <dd className="tabular-nums">{st.maxStopped.toFixed(1)} s</dd>
           </>
         )}
-        <dt className="text-muted">Phanh khẩn cấp</dt>
-        <dd className="tabular-nums">{st.emergencyBrakes} lần</dd>
+        <dt className="text-muted">{tx("Phanh khẩn cấp")}</dt>
+        <dd className="tabular-nums">{tx("{n} lần", { n: st.emergencyBrakes })}</dd>
       </dl>
     </section>
   );
@@ -182,13 +199,18 @@ function LiveStats({ sim }: { sim: TrafficSim }) {
 function Check({ ok, children }: { ok: boolean; children: ReactNode }) {
   return (
     <li className="flex items-start gap-2">
-      {ok ? <CircleCheck className="mt-0.5 size-5 shrink-0 text-safe-ink" aria-hidden /> : <CircleX className="mt-0.5 size-5 shrink-0 text-danger-ink" aria-hidden />}
+      {ok ? (
+        <CircleCheck className="mt-0.5 size-5 shrink-0 text-safe-ink" aria-hidden />
+      ) : (
+        <CircleX className="mt-0.5 size-5 shrink-0 text-danger-ink" aria-hidden />
+      )}
       <span>{children}</span>
     </li>
   );
 }
 
 function TenMinuteCheck({ net, seed, density }: { net: Network; seed: number; density: number }) {
+  const tx = useTx("laiXe");
   const [progress, setProgress] = useState<number | null>(null);
   const [report, setReport] = useState<(InvariantReport & { realSec: number }) | null>(null);
   const alive = useRef(true);
@@ -230,53 +252,51 @@ function TenMinuteCheck({ net, seed, density }: { net: Network; seed: number; de
     report.coverageSteps === 0;
 
   return (
-    <section className="card p-5" aria-label="Kiểm tra 10 phút">
-      <h2 className="text-lg">Kiểm tra 10 phút</h2>
+    <section className="card p-5" aria-label={tx("Kiểm tra 10 phút")}>
+      <h2 className="text-lg">{tx("Kiểm tra 10 phút")}</h2>
       <p className="mt-1 text-[15px] text-muted">
-        Chạy nhanh 10 phút mô phỏng (không vẽ) với seed {seed} và {density} xe, kiểm tra sau từng bước 1/60 giây.
+        {tx("Chạy nhanh 10 phút mô phỏng (không vẽ) với seed {seed} và {n} xe, kiểm tra sau từng bước 1/60 giây.", { seed, n: density })}
       </p>
       {progress !== null ? (
         <div className="mt-3" role="status">
           <div className="h-3 overflow-hidden rounded-full bg-cream">
             <div className="h-full bg-primary transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
           </div>
-          <p className="mt-1 text-sm text-muted">Đang chạy… {Math.round(progress * 100)}%</p>
+          <p className="mt-1 text-sm text-muted">{tx("Đang chạy… {n}%", { n: Math.round(progress * 100) })}</p>
         </div>
       ) : (
         <Button className="mt-3 w-full" variant="secondary" onClick={run}>
-          <Timer className="size-5" aria-hidden /> Kiểm tra 10 phút
+          <Timer className="size-5" aria-hidden /> {tx("Kiểm tra 10 phút")}
         </Button>
       )}
       {report && (
         <div className="mt-4" aria-live="polite">
-          <Notice tone={passed ? "safe" : "danger"} title={passed ? "Đạt mọi bất biến" : "Có bất biến bị vi phạm"}>
-            {fmtTime(report.seconds)} mô phỏng trong {report.realSec.toFixed(1)} s thật · dấu vân tay <code>{report.fingerprint}</code>
+          <Notice tone={passed ? "safe" : "danger"} title={passed ? tx("Đạt mọi bất biến") : tx("Có bất biến bị vi phạm")}>
+            {tx("{t} mô phỏng trong {n} s thật · dấu vân tay", { t: fmtTime(report.seconds), n: report.realSec.toFixed(1) })} <code>{report.fingerprint}</code>
           </Notice>
           <ul className="mt-3 grid gap-2 text-[15px]">
-            <Check ok={report.overlapSteps === 0}>Không có hai xe chồng lên nhau (OBB) – {report.overlapSteps} bước vi phạm</Check>
-            <Check ok={report.minGap > 0}>Khoảng cách đầu–đuôi cùng làn nhỏ nhất: {report.minGap.toFixed(2)} m</Check>
+            <Check ok={report.overlapSteps === 0}>{tx("Không có hai xe chồng lên nhau (OBB) – {n} bước vi phạm", { n: report.overlapSteps })}</Check>
+            <Check ok={report.minGap > 0}>{tx("Khoảng cách đầu–đuôi cùng làn nhỏ nhất: {n} m", { n: report.minGap.toFixed(2) })}</Check>
             {junction ? (
               <>
                 <Check ok={report.maxStoppedGreen < 60}>
-                  Không kẹt cứng: đứng yên khi đèn xanh lâu nhất {report.maxStoppedGreen.toFixed(1)} s (giới hạn 60 s)
+                  {tx("Không kẹt cứng: đứng yên khi đèn xanh lâu nhất {n} s (giới hạn 60 s)", { n: report.maxStoppedGreen.toFixed(1) })}
                 </Check>
-                <Check ok={report.redLightRuns === 0}>Xe máy tính không vượt đèn đỏ – {report.redLightRuns} lần</Check>
+                <Check ok={report.redLightRuns === 0}>{tx("Xe máy tính không vượt đèn đỏ – {n} lần", { n: report.redLightRuns })}</Check>
                 <Check ok={report.unreservedEntries === 0 && report.coverageSteps === 0}>
-                  {report.junctionGrants} lượt qua ngã tư, xe nào cũng giữ đủ ô trên đường đi của mình
+                  {tx("{n} lượt qua ngã tư, xe nào cũng giữ đủ ô trên đường đi của mình", { n: report.junctionGrants })}
                 </Check>
               </>
             ) : (
-              <Check ok={report.maxStopped < 60}>Đứng yên lâu nhất: {report.maxStopped.toFixed(1)} s (giới hạn 60 s)</Check>
+              <Check ok={report.maxStopped < 60}>{tx("Đứng yên lâu nhất: {n} s (giới hạn 60 s)", { n: report.maxStopped.toFixed(1) })}</Check>
             )}
-            <Check ok={report.shortSignals === 0}>
-              {report.laneChanges} lần chuyển làn, xi nhan luôn ≥ 1 s trước khi lượn
-            </Check>
-            <Check ok={report.unsafeLaneChanges === 0}>Không lần chuyển làn nào ép xe sau phải phanh gấp</Check>
+            <Check ok={report.shortSignals === 0}>{tx("{n} lần chuyển làn, xi nhan luôn ≥ 1 s trước khi lượn", { n: report.laneChanges })}</Check>
+            <Check ok={report.unsafeLaneChanges === 0}>{tx("Không lần chuyển làn nào ép xe sau phải phanh gấp")}</Check>
             <Check ok={report.avgVehicles >= density * 0.9}>
-              Trung bình {report.avgVehicles.toFixed(1)} xe (ít nhất {report.minVehicles}) sau 1 phút khởi động
+              {tx("Trung bình {n} xe (ít nhất {m}) sau 1 phút khởi động", { n: report.avgVehicles.toFixed(1), m: report.minVehicles })}
             </Check>
           </ul>
-          <p className="mt-2 text-sm text-muted">Chạy lại cùng seed và mật độ sẽ ra đúng dấu vân tay trên.</p>
+          <p className="mt-2 text-sm text-muted">{tx("Chạy lại cùng seed và mật độ sẽ ra đúng dấu vân tay trên.")}</p>
         </div>
       )}
     </section>
@@ -287,6 +307,7 @@ export default function TrafficDemo() {
   // Xe lớn trong mô phỏng: xe tải (mặc định) – cabin, gương, thân xe khớp mô phỏng
   useHeavy(DEFAULT_HEAVY);
   const [mapId, setMapId] = useState<MapId>("nga-tu");
+  const tx = useTx("laiXe");
   const net = useMemo(() => buildNetwork(MAPS[mapId].config), [mapId]);
   const [seed, setSeed] = useState(DEFAULT_SEED);
   const [seedText, setSeedText] = useState(String(DEFAULT_SEED));
@@ -321,9 +342,11 @@ export default function TrafficDemo() {
   return (
     <>
       <PageHeader
-        eyebrow="Lái xe góc nhìn thứ nhất · Bản thử nghiệm · Demo mô phỏng"
-        title="Giao thông tự chạy – nhìn từ trên cao"
-        intro="Nền móng của chế độ lái xe: mỗi xe tự bám làn, giữ khoảng cách, bật xi nhan rồi mới chuyển làn hoặc rẽ. Ở ngã tư, xe chấp hành đèn và phải giữ đủ các ô trên đường đi của mình mới được qua vạch dừng, nên không bao giờ đâm nhau. Làn sát lề dành cho xe máy."
+        eyebrow={tx("Lái xe góc nhìn thứ nhất · Bản thử nghiệm · Demo mô phỏng")}
+        title={tx("Giao thông tự chạy – nhìn từ trên cao")}
+        intro={tx(
+          "Nền móng của chế độ lái xe: mỗi xe tự bám làn, giữ khoảng cách, bật xi nhan rồi mới chuyển làn hoặc rẽ. Ở ngã tư, xe chấp hành đèn và phải giữ đủ các ô trên đường đi của mình mới được qua vạch dừng, nên không bao giờ đâm nhau. Làn sát lề dành cho xe máy.",
+        )}
       >
         <DriveModeTabs current="demo" />
       </PageHeader>
@@ -334,23 +357,23 @@ export default function TrafficDemo() {
             <SafeCanvas
               key={mapId}
               className="h-full w-full"
-              label={`Mô phỏng ${density} xe trên ${MAPS[mapId].describe}, nhìn từ trên cao`}
+              label={tx("Mô phỏng {n} xe trên {map}, nhìn từ trên cao", { n: density, map: tx(MAPS[mapId].describe) })}
               onLowPerformance={() => setSlow(true)}
               fallback={<TrafficCanvas2D sim={sim} net={net} speed={speed} paused={paused} showCells={junction && showCells} />}
             >
               <DemoScene sim={sim} net={net} mapId={mapId} speed={speed} paused={paused} showCells={junction && showCells} />
             </SafeCanvas>
             <p className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-white/85 px-3 py-1 text-xs font-bold text-ink shadow">
-              Kéo để di chuyển · cuộn / chụm 2 ngón để phóng to
+              {tx("Kéo để di chuyển · cuộn / chụm 2 ngón để phóng to")}
             </p>
           </div>
 
           <aside className="grid content-start gap-4">
-            <section className="card p-5" aria-label="Điều khiển mô phỏng">
-              <h2 className="text-lg">Điều khiển</h2>
+            <section className="card p-5" aria-label={tx("Điều khiển mô phỏng")}>
+              <h2 className="text-lg">{tx("Điều khiển")}</h2>
               <div className="mt-3">
-                <span className="font-bold">Bản đồ</span>
-                <div className="mt-1 grid grid-cols-2 gap-2" role="group" aria-label="Chọn bản đồ">
+                <span className="font-bold">{tx("Bản đồ")}</span>
+                <div className="mt-1 grid grid-cols-2 gap-2" role="group" aria-label={tx("Chọn bản đồ")}>
                   {(Object.keys(MAPS) as MapId[]).map((id) => (
                     <button
                       key={id}
@@ -359,14 +382,14 @@ export default function TrafficDemo() {
                       onClick={() => setMapId(id)}
                       className={`min-h-11 rounded-full border-2 px-3 font-bold ${mapId === id ? "border-ink bg-primary" : "border-line bg-white hover:bg-cream"}`}
                     >
-                      {MAPS[id].label}
+                      {tx(MAPS[id].label)}
                     </button>
                   ))}
                 </div>
               </div>
               <label className="mt-3 block">
                 <span className="flex justify-between font-bold">
-                  Mật độ xe <span className="tabular-nums">{density} xe</span>
+                  {tx("Mật độ xe")} <span className="tabular-nums">{tx("{n} xe", { n: density })}</span>
                 </span>
                 <input
                   type="range"
@@ -396,16 +419,16 @@ export default function TrafficDemo() {
                     className="mt-1 block min-h-12 w-full rounded-2xl border-2 border-line bg-white px-3 text-base tabular-nums focus:border-ink"
                   />
                 </label>
-                <Button type="submit" variant="secondary" aria-label="Chạy lại với seed này">
-                  <RotateCcw className="size-5" aria-hidden /> Chạy lại
+                <Button type="submit" variant="secondary" aria-label={tx("Chạy lại với seed này")}>
+                  <RotateCcw className="size-5" aria-hidden /> {tx("Chạy lại")}
                 </Button>
               </form>
               <Button className="mt-2 w-full" variant="ghost" onClick={() => applySeed(1 + Math.floor(Math.random() * 999_999))}>
-                <Shuffle className="size-5" aria-hidden /> Seed ngẫu nhiên
+                <Shuffle className="size-5" aria-hidden /> {tx("Seed ngẫu nhiên")}
               </Button>
               <div className="mt-3">
-                <span className="font-bold">Tốc độ mô phỏng</span>
-                <div className="mt-1 grid grid-cols-4 gap-2" role="group" aria-label="Tốc độ mô phỏng">
+                <span className="font-bold">{tx("Tốc độ mô phỏng")}</span>
+                <div className="mt-1 grid grid-cols-4 gap-2" role="group" aria-label={tx("Tốc độ mô phỏng")}>
                   {SPEEDS.map((s) => (
                     <button
                       key={s}
@@ -427,21 +450,23 @@ export default function TrafficDemo() {
                     onChange={(e) => setShowCells(e.target.checked)}
                     className="size-5 accent-[var(--color-primary-dark)]"
                   />
-                  <Grid3x3 className="size-5" aria-hidden /> Hiện ô giữ chỗ ở ngã tư
+                  <Grid3x3 className="size-5" aria-hidden /> {tx("Hiện ô giữ chỗ ở ngã tư")}
                 </label>
               )}
               <Button className="mt-3 w-full" onClick={() => setPaused((p) => !p)}>
                 {paused ? <Play className="size-5" aria-hidden /> : <Pause className="size-5" aria-hidden />}
-                {paused ? "Chạy tiếp" : "Tạm dừng"}
+                {paused ? tx("Chạy tiếp") : tx("Tạm dừng")}
               </Button>
               {junction && showCells && (
                 <p className="mt-3 text-sm text-muted">
-                  Ô màu = phần ngã tư một xe đã "giữ chỗ" trước khi qua vạch dừng. Cùng màu: các xe đi cùng một hướng nối đuôi nhau. Ô được trả dần khi xe đi qua.
+                  {tx(
+                    "Ô màu = phần ngã tư một xe đã “giữ chỗ” trước khi qua vạch dừng. Cùng màu: các xe đi cùng một hướng nối đuôi nhau. Ô được trả dần khi xe đi qua.",
+                  )}
                 </p>
               )}
               {slow && (
                 <Notice tone="warn" className="mt-3">
-                  Máy đang chạy chậm – thử giảm mật độ xe hoặc tốc độ mô phỏng.
+                  {tx("Máy đang chạy chậm – thử giảm mật độ xe hoặc tốc độ mô phỏng.")}
                 </Notice>
               )}
             </section>

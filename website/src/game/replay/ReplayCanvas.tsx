@@ -13,6 +13,7 @@ import { roadLayout } from "../drive/roadLayout";
 import type { Network } from "../traffic/network";
 import type { TrafficSim } from "../traffic/sim";
 import { sampleAt, type ReplayClip, type ReplayVehicle } from "./recorder";
+import { useTx } from "@/i18n/tx";
 
 /** Khoá lưới vùng mù (theo góc gập rơ-moóc, làm tròn 2° – drive/blindGrid.ts) của một xe tải trong khung ghi. */
 function keyOf(v: ReplayVehicle): number {
@@ -57,6 +58,9 @@ export interface ReplayCanvasProps {
 const SPEEDS = [0.5, 1] as const;
 
 export function ReplayCanvas({ clip, net, sim, focus, reduced, caption }: ReplayCanvasProps) {
+  const tx = useTx("laiXe");
+  const youRef = useRef("");
+  youRef.current = tx("Bạn");
   const ref = useRef<HTMLCanvasElement>(null);
   const layout = useMemo(() => roadLayout(net), [net]);
   const t0 = clip.frames[0].t;
@@ -119,10 +123,11 @@ export function ReplayCanvas({ clip, net, sim, focus, reduced, caption }: Replay
       // Tâm khung nhìn: giữa thân xe người chơi (container: giữa đầu kéo và rơ-moóc)
       let cx = 0;
       let cy = 0;
-      for (const part of mc) for (let i = 0; i < 8; i += 2) {
-        cx += part[i];
-        cy += part[i + 1];
-      }
+      for (const part of mc)
+        for (let i = 0; i < 8; i += 2) {
+          cx += part[i];
+          cy += part[i + 1];
+        }
       cx /= mc.length * 4;
       cy /= mc.length * 4;
       const s = Math.min(w, h) / (me.type === "container" ? 44 : 32);
@@ -211,7 +216,7 @@ export function ReplayCanvas({ clip, net, sim, focus, reduced, caption }: Replay
       ctx.textBaseline = "bottom";
       ctx.lineWidth = 4;
       ctx.strokeStyle = "rgba(255,255,255,0.9)";
-      const label = "Bạn";
+      const label = youRef.current;
       const ty = ly - (me.type === "container" ? 9 : 2) * s;
       ctx.strokeText(label, lx, ty);
       ctx.fillStyle = "#1F2A44";
@@ -231,7 +236,9 @@ export function ReplayCanvas({ clip, net, sim, focus, reduced, caption }: Replay
           ref={ref}
           className="block aspect-[4/3] w-full sm:aspect-[16/10]"
           role="img"
-          aria-label="Phát lại nhìn từ trên cao: xe của bạn màu vàng viền đậm, vùng tô đỏ là chỗ tài xế xe tải không nhìn thấy, vùng tô cam là chỗ chỉ thấy qua gương cầu lồi nhỏ"
+          aria-label={tx(
+            "Phát lại nhìn từ trên cao: xe của bạn màu vàng viền đậm, vùng tô đỏ là chỗ tài xế xe tải không nhìn thấy, vùng tô cam là chỗ chỉ thấy qua gương cầu lồi nhỏ",
+          )}
         />
         {nearPeak && (
           <p className="pointer-events-none absolute inset-x-3 top-3 rounded-xl bg-ink/85 px-3 py-1.5 text-center text-sm font-bold text-white">⚠️ {caption}</p>
@@ -247,7 +254,7 @@ export function ReplayCanvas({ clip, net, sim, focus, reduced, caption }: Replay
           className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-4 font-bold text-white"
         >
           {playing ? <Pause className="size-5" aria-hidden /> : <Play className="size-5" aria-hidden />}
-          {playing ? "Tạm dừng" : "Phát"}
+          {playing ? tx("Tạm dừng") : tx("Phát")}
         </button>
         <button
           type="button"
@@ -257,7 +264,7 @@ export function ReplayCanvas({ clip, net, sim, focus, reduced, caption }: Replay
           }}
           className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-line bg-white px-4 font-bold"
         >
-          <RotateCcw className="size-5" aria-hidden /> Xem lại
+          <RotateCcw className="size-5" aria-hidden /> {tx("Xem lại")}
         </button>
         <button
           type="button"
@@ -265,10 +272,17 @@ export function ReplayCanvas({ clip, net, sim, focus, reduced, caption }: Replay
           aria-pressed={speed === 0.5}
           className="inline-flex min-h-11 items-center rounded-full border-2 border-line bg-white px-4 font-bold"
         >
-          {speed === 0.5 ? "Chậm ×0,5" : "Tốc độ ×1"}
+          {speed === 0.5 ? tx("Chậm ×0,5") : tx("Tốc độ ×1")}
         </button>
-        <button type="button" onClick={() => { setPlaying(false); seek(clip.peakT); }} className="inline-flex min-h-11 items-center rounded-full border-2 border-danger/40 bg-danger-soft px-4 font-bold text-danger-ink">
-          Tới lúc nguy hiểm nhất
+        <button
+          type="button"
+          onClick={() => {
+            setPlaying(false);
+            seek(clip.peakT);
+          }}
+          className="inline-flex min-h-11 items-center rounded-full border-2 border-danger/40 bg-danger-soft px-4 font-bold text-danger-ink"
+        >
+          {tx("Tới lúc nguy hiểm nhất")}
         </button>
       </div>
       <div className="relative">
@@ -283,19 +297,23 @@ export function ReplayCanvas({ clip, net, sim, focus, reduced, caption }: Replay
             seek(Number(e.target.value));
           }}
           className="w-full accent-[#1F2A44]"
-          aria-label="Thời điểm phát lại"
+          aria-label={tx("Thời điểm phát lại")}
         />
-        <span aria-hidden className="pointer-events-none absolute top-0 h-2 w-1 -translate-x-1/2 rounded bg-[#E5383B]" style={{ left: `${pct(clip.peakT)}%` }} />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-0 h-2 w-1 -translate-x-1/2 rounded bg-[#E5383B]"
+          style={{ left: `${pct(clip.peakT)}%` }}
+        />
       </div>
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         <li className="flex items-center gap-1.5">
-          <span className="inline-block size-3.5 rounded-sm border-2 border-ink bg-[#FFC20E]" aria-hidden /> Xe của bạn
+          <span className="inline-block size-3.5 rounded-sm border-2 border-ink bg-[#FFC20E]" aria-hidden /> {tx("Xe của bạn")}
         </li>
         <li className="flex items-center gap-1.5">
-          <span className="inline-block size-3.5 rounded-sm bg-[rgba(229,56,59,0.55)]" aria-hidden /> Tài xế xe tải không thấy
+          <span className="inline-block size-3.5 rounded-sm bg-[rgba(229,56,59,0.55)]" aria-hidden /> {tx("Tài xế xe tải không thấy")}
         </li>
         <li className="flex items-center gap-1.5">
-          <span className="inline-block size-3.5 rounded-sm bg-[rgba(255,146,43,0.5)]" aria-hidden /> Chỉ thấy qua gương cầu lồi nhỏ
+          <span className="inline-block size-3.5 rounded-sm bg-[rgba(255,146,43,0.5)]" aria-hidden /> {tx("Chỉ thấy qua gương cầu lồi nhỏ")}
         </li>
       </ul>
     </div>

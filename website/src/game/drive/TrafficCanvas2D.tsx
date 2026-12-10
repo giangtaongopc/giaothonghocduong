@@ -7,6 +7,7 @@ import type { TrafficSim } from "../traffic/sim";
 import { prefersReducedMotion } from "@/lib/webgl";
 import { drawRoad, fillPoly, LIGHT_COLORS, ROAD_COLORS, TYPE_COLORS, type Project } from "./draw2d";
 import { roadLayout } from "./roadLayout";
+import { useTx } from "@/i18n/tx";
 const CELL_COLORS = ["#FF6B6B", "#4DABF7", "#51CF66", "#FCC419", "#CC5DE8", "#FF922B", "#22B8CF", "#F06595"];
 
 interface Props {
@@ -20,6 +21,7 @@ interface Props {
 }
 
 export function TrafficCanvas2D({ sim, net, speed, paused, showCells = false, className = "" }: Props) {
+  const tx = useTx("laiXe");
   const ref = useRef<HTMLCanvasElement>(null);
   const layout = useMemo(() => roadLayout(net), [net]);
   const live = useRef({ speed, paused, showCells });
@@ -113,5 +115,5 @@ export function TrafficCanvas2D({ sim, net, speed, paused, showCells = false, cl
     return () => cancelAnimationFrame(raf);
   }, [sim, layout]);
 
-  return <canvas ref={ref} className={`block h-full w-full ${className}`} role="img" aria-label="Sơ đồ giao thông nhìn từ trên cao (bản 2D)" />;
+  return <canvas ref={ref} className={`block h-full w-full ${className}`} role="img" aria-label={tx("Sơ đồ giao thông nhìn từ trên cao (bản 2D)")} />;
 }

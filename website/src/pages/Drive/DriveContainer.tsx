@@ -46,6 +46,8 @@ import {
 import { DriveResult } from "./DriveResult";
 import { DriveFallback } from "./DriveFallback";
 import { DEFAULT_HEAVY, useHeavy } from "@/game/logic/heavy";
+import { useTx } from "@/i18n/tx";
+import { Rich } from "@/i18n/Rich";
 
 /** Tự lái: tỉ lệ rẽ phải ở ngã tư khi lượt chơi không giao hướng (dự phòng – lượt chơi luôn giao hướng). */
 const AUTO_TURN_RIGHT = 0.6;
@@ -75,6 +77,7 @@ export default function DriveContainer() {
 }
 
 function ContainerGame({ initialAuto, onRestart }: { initialAuto: boolean; onRestart: (auto: boolean) => void }) {
+  const tx = useTx("laiXe");
   const navigate = useNavigate();
   const [auto, setAuto] = useState(initialAuto);
   const options = useMemo<SessionOptions>(
@@ -139,7 +142,7 @@ function ContainerGame({ initialAuto, onRestart }: { initialAuto: boolean; onRes
   const drive = useMemo(() => (world && !auto ? inputDriver(s.input, world.player) : () => {}), [world, auto, s.input]);
 
   if (!hasWebGL() || s.failed) return <DriveFallback reason="no-webgl" role="container" />;
-  if (!world) return <LoadingScreen tip="Mẹo: Xe tải càng dài, đuôi xe càng cắt sâu vào phía trong khi rẽ." />;
+  if (!world) return <LoadingScreen tip={tx("Mẹo: Xe tải càng dài, đuôi xe càng cắt sâu vào phía trong khi rẽ.")} />;
   if (s.phase === "result" && s.result) {
     return (
       <DriveResult
@@ -147,12 +150,20 @@ function ContainerGame({ initialAuto, onRestart }: { initialAuto: boolean; onRes
         world={world}
         reduced={s.reduced}
         onRestart={() => onRestart(auto)}
-        other={{ to: "/choi/lai-xe/xe-may", label: "yên xe máy" }}
+        other={{ to: "/choi/lai-xe/xe-may", label: tx("yên xe máy") }}
         perfText={s.perfText()}
       />
     );
   }
-  if (s.fallback) return <DriveFallback reason={s.fallback} role="container" onContinue={s.fallback === "slow" ? s.back3D : undefined} onRetry={s.fallback === "lost" ? s.back3D : undefined} />;
+  if (s.fallback)
+    return (
+      <DriveFallback
+        reason={s.fallback}
+        role="container"
+        onContinue={s.fallback === "slow" ? s.back3D : undefined}
+        onRetry={s.fallback === "lost" ? s.back3D : undefined}
+      />
+    );
 
   const q = s.q;
   const dpr = Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, q.dpr);
@@ -161,7 +172,11 @@ function ContainerGame({ initialAuto, onRestart }: { initialAuto: boolean; onRes
   return (
     <div className="fixed inset-0 select-none overflow-hidden bg-[#E3F0F8]" style={{ touchAction: "none", WebkitTouchCallout: "none" }}>
       <CanvasBoundary fallback={<DriveFallback reason="no-webgl" role="container" />}>
-        <div className="absolute inset-0" role="img" aria-label="Góc nhìn tài xế xe tải: kính chắn gió, hai cột A, vô lăng, táp-lô, hai gương lớn và một gương cầu lồi bên phải">
+        <div
+          className="absolute inset-0"
+          role="img"
+          aria-label={tx("Góc nhìn tài xế xe tải: kính chắn gió, hai cột A, vô lăng, táp-lô, hai gương lớn và một gương cầu lồi bên phải")}
+        >
           <Canvas
             key={s.tier}
             dpr={dpr}
@@ -200,7 +215,7 @@ function ContainerGame({ initialAuto, onRestart }: { initialAuto: boolean; onRes
               <MissionPill run={s.runHud} />
               {auto && (
                 <p className="flex items-center gap-2 rounded-full bg-white/90 px-3 py-1 text-sm font-bold text-ink shadow">
-                  <Bot className="size-4" aria-hidden /> Tự lái · Đã phát hiện <span className="tabular-nums">{s.runHud.spotted}</span> xe máy
+                  <Bot className="size-4" aria-hidden /> {tx("Tự lái · Đã phát hiện {n} xe máy", { n: s.runHud.spotted })}
                 </p>
               )}
             </>
@@ -212,17 +227,17 @@ function ContainerGame({ initialAuto, onRestart }: { initialAuto: boolean; onRes
       {s.phase === "play" && !auto && s.touch && <TouchControls input={s.input} signal={s.hud.signal} laneLabel="làn" />}
       {s.phase === "play" && auto && (
         <div className="pointer-events-none absolute bottom-[max(16px,env(safe-area-inset-bottom))] right-[max(16px,env(safe-area-inset-right))]">
-          <TapButton onTap={spot} label="Có xe máy nguy hiểm sát xe" className="size-28 bg-danger-ink text-white ring-4">
+          <TapButton onTap={spot} label={tx("Có xe máy nguy hiểm sát xe")} className="size-28 bg-danger-ink text-white ring-4">
             <Eye className="size-8" aria-hidden />
-            <span className="text-lg font-extrabold leading-tight">CÓ XE!</span>
+            <span className="text-lg font-extrabold leading-tight">{tx("CÓ XE!")}</span>
           </TapButton>
         </div>
       )}
       {s.phase === "play" && !s.touch && (
-        <KeyLegend>{auto ? "Space / Enter: CÓ XE! · Esc tạm dừng" : "W/↑ ga · S/↓ phanh · A/← D/→ chuyển làn · Q/E xi nhan · Esc tạm dừng"}</KeyLegend>
+        <KeyLegend>{auto ? tx("Space / Enter: CÓ XE! · Esc tạm dừng") : tx("W/↑ ga · S/↓ phanh · A/← D/→ chuyển làn · Q/E xi nhan · Esc tạm dừng")}</KeyLegend>
       )}
 
-      {s.crashed && <CrashOverlay reduced={s.reduced} text="Xe lớn cần quãng rất dài để dừng – giảm tốc sớm, giữ khoảng cách và quan sát gương." />}
+      {s.crashed && <CrashOverlay reduced={s.reduced} text={tx("Xe lớn cần quãng rất dài để dừng – giảm tốc sớm, giữ khoảng cách và quan sát gương.")} />}
       <div aria-hidden className={`pointer-events-none absolute inset-0 bg-ink transition-opacity duration-300 ${s.fade ? "opacity-90" : "opacity-0"}`} />
 
       {s.phase === "intro" && <Intro touch={s.touch} auto={auto} onAuto={setAuto} onStart={() => s.start(auto)} onBack={() => navigate("/choi/lai-xe")} />}
@@ -295,22 +310,40 @@ const TruckScene = memo(function TruckScene({
   );
 });
 
-function Intro({ touch, auto, onAuto, onStart, onBack }: { touch: boolean; auto: boolean; onAuto: (v: boolean) => void; onStart: () => void; onBack: () => void }) {
+function Intro({
+  touch,
+  auto,
+  onAuto,
+  onStart,
+  onBack,
+}: {
+  touch: boolean;
+  auto: boolean;
+  onAuto: (v: boolean) => void;
+  onStart: () => void;
+  onBack: () => void;
+}) {
+  const tx = useTx("laiXe");
+  const red = { r: (t: string) => <b className="text-danger-ink">{t}</b>, g: (t: string) => <b className="text-safe-ink">{t}</b> };
   return (
     <div className="absolute inset-0 flex items-center justify-center overflow-y-auto bg-ink/45 p-4">
       <div className="card my-auto w-full max-w-lg p-5 md:p-7">
-        <p className="text-sm font-bold uppercase tracking-wide text-muted">Lái xe góc nhìn thứ nhất · Bản thử nghiệm</p>
-        <h1 className="mt-1 text-3xl">Vai tài xế xe tải</h1>
+        <p className="text-sm font-bold uppercase tracking-wide text-muted">{tx("Lái xe góc nhìn thứ nhất · Bản thử nghiệm")}</p>
+        <h1 className="mt-1 text-3xl">{tx("Vai tài xế xe tải")}</h1>
         <p className="mt-2 text-[15px]">
-          Lượt chơi gồm <b>3 chặng</b> qua ngã tư (rẽ phải – đi thẳng – rẽ phải), mỗi chặng có xe máy đi vào chỗ khó thấy. Cuối lượt bạn được chấm điểm và xem lại khoảnh khắc nguy hiểm nhất.
+          <Rich
+            text={tx(
+              "Lượt chơi gồm <b>3 chặng</b> qua ngã tư (rẽ phải – đi thẳng – rẽ phải), mỗi chặng có xe máy đi vào chỗ khó thấy. Cuối lượt bạn được chấm điểm và xem lại khoảnh khắc nguy hiểm nhất.",
+            )}
+          />
         </p>
         <ul className="mt-4 grid gap-2 rounded-2xl bg-primary-soft p-4 text-[15px] font-bold">
-          <li>🚛 Ngồi cao vẫn không thấy hết: xe máy sát đầu xe khuất dưới táp-lô.</li>
-          <li>🪞 Bên phải xa tài xế – chủ yếu chỉ thấy qua gương, rất dễ sót xe máy.</li>
-          <li>↪️ Khi rẽ, đuôi rơ-moóc cắt vào phía trong cua – xem trong gương phải.</li>
+          <li>{tx("🚛 Ngồi cao vẫn không thấy hết: xe máy sát đầu xe khuất dưới táp-lô.")}</li>
+          <li>{tx("🪞 Bên phải xa tài xế – chủ yếu chỉ thấy qua gương, rất dễ sót xe máy.")}</li>
+          <li>{tx("↪️ Khi rẽ, đuôi rơ-moóc cắt vào phía trong cua – xem trong gương phải.")}</li>
         </ul>
         <fieldset className="mt-5">
-          <legend className="text-lg font-bold">Chọn cách chơi</legend>
+          <legend className="text-lg font-bold">{tx("Chọn cách chơi")}</legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             <button
               type="button"
@@ -320,7 +353,7 @@ function Intro({ touch, auto, onAuto, onStart, onBack }: { touch: boolean; auto:
             >
               <Bot className="size-6 shrink-0" aria-hidden />
               <span>
-                Tự lái <span className="block text-xs font-bold text-ink/70">Dành cho bạn nhỏ: chỉ quan sát và bấm "CÓ XE!"</span>
+                {tx("Tự lái")} <span className="block text-xs font-bold text-ink/70">{tx("Dành cho bạn nhỏ: chỉ quan sát và bấm “CÓ XE!”")}</span>
               </span>
             </button>
             <button
@@ -331,19 +364,19 @@ function Intro({ touch, auto, onAuto, onStart, onBack }: { touch: boolean; auto:
             >
               <Hand className="size-6 shrink-0" aria-hidden />
               <span>
-                Tự điều khiển <span className="block text-xs font-bold text-ink/70">Ga, phanh, chuyển làn, xi nhan</span>
+                {tx("Tự điều khiển")} <span className="block text-xs font-bold text-ink/70">{tx("Ga, phanh, chuyển làn, xi nhan")}</span>
               </span>
             </button>
           </div>
         </fieldset>
-        <h2 className="mt-5 text-lg">Điều khiển</h2>
+        <h2 className="mt-5 text-lg">{tx("Điều khiển")}</h2>
         {auto ? (
           <p className="mt-2 text-[15px]">
-            Xe tự chạy đúng lộ trình. Mỗi khi thấy <b>xe máy sát xe</b> (trong gương hay phía trước), bấm nút đỏ <b>CÓ XE!</b>
+            <Rich text={tx("Xe tự chạy đúng lộ trình. Mỗi khi thấy <b>xe máy sát xe</b> (trong gương hay phía trước), bấm nút đỏ <b>CÓ XE!</b>")} />
             {!touch && (
               <>
                 {" "}
-                hoặc phím <Key>Space</Key>
+                {tx("hoặc phím")} <Key>Space</Key>
               </>
             )}
             .
@@ -351,37 +384,37 @@ function Intro({ touch, auto, onAuto, onStart, onBack }: { touch: boolean; auto:
         ) : touch ? (
           <ul className="mt-2 grid gap-1.5 text-[15px]">
             <li>
-              Giữ <b className="text-safe-ink">GA</b> / <b className="text-danger-ink">PHANH</b>. Xe nặng: tăng tốc chậm, phanh xa.
+              <Rich text={tx("Giữ <g>GA</g> / <r>PHANH</r>. Xe nặng: tăng tốc chậm, phanh xa.")} tags={red} />
             </li>
             <li>
-              Chạm <b>Sang trái / Sang phải</b>: xe tự chuyển sang làn bên cạnh (mất khoảng 4–5 giây). Xe tải không vào làn xe máy.
+              <Rich text={tx("Chạm <b>Sang trái / Sang phải</b>: xe tự chuyển sang làn bên cạnh (mất khoảng 4–5 giây). Xe tải không vào làn xe máy.")} />
             </li>
             <li>
-              Bật <b>Xi nhan phải</b> trước vạch dừng thì xe rẽ phải. Xe tự giữ làn, vô lăng tự xoay.
+              <Rich text={tx("Bật <b>Xi nhan phải</b> trước vạch dừng thì xe rẽ phải. Xe tự giữ làn, vô lăng tự xoay.")} />
             </li>
           </ul>
         ) : (
           <ul className="mt-2 grid gap-2 text-[15px]">
             <li className="flex flex-wrap items-center gap-1.5">
-              <Key>W</Key>/<Key>↑</Key> ga · <Key>S</Key>/<Key>↓</Key> phanh (xe nặng: tăng tốc chậm, phanh xa)
+              <Key>W</Key>/<Key>↑</Key> {tx("ga")} · <Key>S</Key>/<Key>↓</Key> {tx("phanh (xe nặng: tăng tốc chậm, phanh xa)")}
             </li>
             <li className="flex flex-wrap items-center gap-1.5">
-              <Key>A</Key>/<Key>←</Key> <Key>D</Key>/<Key>→</Key> chuyển sang làn bên cạnh (khoảng 4–5 giây)
+              <Key>A</Key>/<Key>←</Key> <Key>D</Key>/<Key>→</Key> {tx("chuyển sang làn bên cạnh (khoảng 4–5 giây)")}
             </li>
             <li className="flex flex-wrap items-center gap-1.5">
-              <Key>Q</Key>/<Key>E</Key> xi nhan · <Key>Esc</Key> tạm dừng. Bật xi nhan phải trước vạch dừng thì xe rẽ phải.
+              <Key>Q</Key>/<Key>E</Key> {tx("xi nhan")} · <Key>Esc</Key> {tx("tạm dừng. Bật xi nhan phải trước vạch dừng thì xe rẽ phải.")}
             </li>
           </ul>
         )}
         <p className="mt-4 text-sm text-muted">
-          Bản thử nghiệm: điểm chưa lưu lên bảng xếp hạng. {touch && "Nên xoay ngang điện thoại để thấy đủ 3 gương."}
+          {tx("Bản thử nghiệm: điểm chưa lưu lên bảng xếp hạng.")} {touch && tx("Nên xoay ngang điện thoại để thấy đủ 3 gương.")}
         </p>
         <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto]">
           <Button size="lg" onClick={onStart}>
-            <Play className="size-5" aria-hidden /> Bắt đầu
+            <Play className="size-5" aria-hidden /> {tx("Bắt đầu")}
           </Button>
           <Button variant="secondary" onClick={onBack}>
-            <ArrowLeft className="size-5" aria-hidden /> Chọn vai khác
+            <ArrowLeft className="size-5" aria-hidden /> {tx("Chọn vai khác")}
           </Button>
         </div>
       </div>

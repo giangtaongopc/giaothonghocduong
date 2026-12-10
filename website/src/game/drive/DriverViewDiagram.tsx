@@ -5,6 +5,7 @@
 import { useMemo } from "react";
 import { TRUCK } from "../logic/truck";
 import { blindZoneCells, NEAR_BODY } from "./driverView";
+import { useTx } from "@/i18n/tx";
 
 const CELL = 0.5;
 const LANE = 3.5;
@@ -15,10 +16,15 @@ const F0 = -25;
 const F1 = 8.5;
 
 export function DriverViewDiagram({ className = "" }: { className?: string }) {
+  const tx = useTx("laiXe");
   // Xe thẳng hàng, đầu xe hướng lên trên (Bắc)
   // Chỉ vùng sát xe (như khi chấm điểm) – lệch nửa ô để tâm ô không rơi đúng mép
   const cells = useMemo(
-    () => blindZoneCells({ x: 0, y: 0, h: Math.PI / 2, kx: 0, ky: TRUCK.tractor.rearAxle, th: Math.PI / 2 }, { cell: CELL, fwd: [F0, F1], lat: [L0, L1], near: NEAR_BODY + 0.5 }),
+    () =>
+      blindZoneCells(
+        { x: 0, y: 0, h: Math.PI / 2, kx: 0, ky: TRUCK.tractor.rearAxle, th: Math.PI / 2 },
+        { cell: CELL, fwd: [F0, F1], lat: [L0, L1], near: NEAR_BODY + 0.5 },
+      ),
     [],
   );
   const hw = TRUCK.width / 2;
@@ -29,7 +35,7 @@ export function DriverViewDiagram({ className = "" }: { className?: string }) {
       viewBox={`${L0} ${-F1} ${L1 - L0} ${F1 - F0}`}
       className={className}
       role="img"
-      aria-label="Sơ đồ xe tải nhìn từ trên xuống: quanh thân xe, ô đỏ là chỗ tài xế không nhìn thấy xe máy, ô cam là chỗ chỉ thấy qua gương cầu lồi nhỏ"
+      aria-label={tx("Sơ đồ xe tải nhìn từ trên xuống: quanh thân xe, ô đỏ là chỗ tài xế không nhìn thấy xe máy, ô cam là chỗ chỉ thấy qua gương cầu lồi nhỏ")}
     >
       <rect x={L0} y={-F1} width={L1 - L0} height={F1 - F0} fill="#4A5160" />
       {/* Vỉa hè bên phải làn xe máy */}
@@ -76,13 +82,13 @@ export function DriverViewDiagram({ className = "" }: { className?: string }) {
       {/* Ghế tài xế (bên trái cabin) */}
       <circle cx={-0.55} cy={1.5} r={0.32} fill="#FFFFFF" stroke="#1F2A44" strokeWidth={0.1} />
       <text x={0} y={3.4} textAnchor="middle" fontSize={0.62} fontWeight={800} fill="#1F2A44">
-        Tài xế
+        {tx("Tài xế")}
       </text>
       <text x={1.5 * LANE + 2} y={-F1 + 1.6} textAnchor="middle" fontSize={0.8} fontWeight={700} fill="#1F2A44">
-        Vỉa hè
+        {tx("Vỉa hè")}
       </text>
       <text x={LANE} y={-F0 - 0.8} textAnchor="middle" fontSize={0.8} fontWeight={700} fill="#F5F5F0">
-        Làn xe máy
+        {tx("Làn xe máy")}
       </text>
     </svg>
   );
