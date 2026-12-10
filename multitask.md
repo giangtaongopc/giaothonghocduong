@@ -41,6 +41,11 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 11/12/2026 · Claude · commit 929d8af „Hoi - dap: cau nhuong duong tach tung truong hop…"
+- `/hoi-dap` theo chủ dự án chốt (mục 2, 3, 4): (2) câu „Ở nơi đường giao nhau, xe nào phải nhường đường?" tách từng trường hợp theo khoản 1, khoản 2 Điều 22 và trích thêm đoạn mở đầu Điều 22 (khoá mới `D22_DAN`, `clause: "đoạn mở đầu"`; `law36.test.ts` kiểm đoạn này nằm ngay sau tên điều; `lawRef` dịch „đoạn mở đầu"); (3) đoạn làn xe đạp điện (`GENERAL_LAWS` D13_K3, dùng chung trang Điểm mù) ghi đúng „trên một chiều đường" và tách phần „Lời khuyên an toàn (không phải câu chữ của luật)"; (4) thêm 2 câu Điều 31: chở mấy người (khoản 1), đèn buổi tối 18 giờ – 6 giờ (khoản 4). Bản dịch Anh/Trung/Nhật/Hàn đủ.
+- Kiểm tra: typecheck sạch; vitest `src/i18n` + `src/content` + `src/components` 136/136 (test nguyên văn Luật 36 có chạy); `npm run check:content` đạt; `npm run build` (từ D:) sạch; QA trình duyệt `/hoi-dap`, `/chuyen-de/diem-mu` 4 thứ tiếng – chỉ còn tên thương hiệu, số hiệu văn bản; không lỗi console. Câu 1 („dự án của học sinh") chờ chủ dự án xác nhận.
+- Web: đã push main (Vercel tự triển khai). Chờ thầy cô duyệt.
+
 ### 10/12/2026 · Claude · commit 6b88e66 „Hoi - dap: cau 'xe tai re'…"
 - Rà 14 câu `/hoi-dap` (`src/content/faq.ts`) so với nguyên văn Luật 36 (`Doc/Văn Bản luật/_text/36_2024_QH15_tu-docx.txt`): câu trả lời khớp điều khoản dẫn kèm. Sửa câu „Vì sao đứng gần xe tải đang rẽ…": trước dùng chú thích hình 3D („vệt vàng/vệt đỏ", „như bạn trong hình") trong khi trang không có hình → viết lại không nhắc hình, ghi rõ phần „Lời khuyên an toàn (không phải câu chữ của luật)"; cập nhật bản dịch Anh/Trung/Nhật/Hàn. Các điểm còn lại chờ chủ dự án/thầy cô quyết (xem trả lời trong chat).
 - Kiểm tra: typecheck sạch; vitest `src/i18n` + `src/content` 133/133; `npm run check:content` đạt.
