@@ -218,5 +218,39 @@ const dict: Record<string, string> = {
   "Đang gửi…": "正在提交……",
   "Câu này chưa có lựa chọn.": "本题还没有选项。",
   "ĐI!": "出发！",
+  "Xe nào dừng đón, trả khách ở chỗ có biển này?": "哪种车辆在设有此标志的地方停车上下客？",
+  "Biển này KHÔNG cấm xe nào?": "此标志不禁止哪种车辆？",
+  "Biển này CẤM xe nào đi vào?": "此标志禁止哪种车辆驶入？",
+  "Các xe ưu tiên sau cùng tới một nơi giao nhau. Sắp xếp theo thứ tự được đi trước (trên cùng = đi trước nhất).":
+    "以下优先车辆同时到达同一交叉路口。请按先行顺序排列（最上面 = 最先通行）。",
+  "Các xe ưu tiên sau cùng tới một nơi giao nhau. Xe nào được đi trước nhất?": "以下优先车辆同时到达同一交叉路口。哪辆车最先通行？",
+  "Ghép mỗi nhóm xe ưu tiên với màu đèn nhấp nháy của nhóm đó.": "将每组优先车辆与其闪光灯颜色配对。",
+  "Màu tín hiệu đèn ưu tiên theo Điều 27 khoản 3.": "优先信号灯颜色依据第27条第3款。",
+  "Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15": "《道路交通秩序与安全法》第36/2024/QH15号",
+  "Xe chữa cháy của Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ và xe chữa cháy của các lực lượng khác được huy động đi làm nhiệm vụ chữa cháy":
+    "消防救援警察的消防车以及被调动执行灭火任务的其他力量的消防车",
+  "Xe của lực lượng quân sự, công an, kiểm sát đi làm nhiệm vụ khẩn cấp": "执行紧急任务的军队、公安、检察车辆",
+  "đoàn xe có xe Cảnh sát giao thông dẫn đường": "由交通警察车辆引导的车队",
+  "Xe cứu thương đi làm nhiệm vụ cấp cứu": "执行急救任务的救护车",
+  "Xe hộ đê đi làm nhiệm vụ": "执行任务的护堤车辆",
+  "xe đi làm nhiệm vụ cứu nạn, cứu hộ, khắc phục sự cố thiên tai, dịch bệnh hoặc xe đi làm nhiệm vụ trong tình trạng khẩn cấp theo quy định của pháp luật":
+    "执行救援、救助、应对自然灾害和疫情任务的车辆，或依法在紧急状态下执行任务的车辆",
+  "Đoàn xe tang": "送葬车队",
+  "Xe chữa cháy của Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ và xe chữa cháy của các lực lượng khác được huy động đi làm nhiệm vụ chữa cháy, xe của lực lượng quân sự đi làm nhiệm vụ khẩn cấp, xe cứu thương đang làm nhiệm vụ cấp cứu":
+    "消防救援警察及被调动执行灭火任务的其他力量的消防车、执行紧急任务的军车、正在执行急救任务的救护车",
+  "Đèn nhấp nháy màu đỏ": "红色闪光灯",
+  "Xe của lực lượng công an, kiểm sát đi làm nhiệm vụ khẩn cấp, xe Cảnh sát giao thông dẫn đường": "执行紧急任务的公安、检察车辆，交通警察引导车",
+  "Đèn nhấp nháy màu xanh và đỏ": "蓝红色闪光灯",
+  "Xe hộ đê đi làm nhiệm vụ; xe đi làm nhiệm vụ cứu nạn, cứu hộ, khắc phục sự cố thiên tai, dịch bệnh hoặc xe đi làm nhiệm vụ trong tình trạng khẩn cấp theo quy định của pháp luật":
+    "执行任务的护堤车辆；执行救援、救助、应对自然灾害和疫情任务的车辆，或依法在紧急状态下执行任务的车辆",
+  "Đèn nhấp nháy màu xanh": "蓝色闪光灯",
+  "Đáp án {x}": "选项{x}",
+  "Đường thủy – {ten}": "水路 – {ten}",
+  "Biển nào cấm {xe} đi vào?": "哪个标志禁止{xe}驶入？",
+  "Biển {so}: {ten} – đáp án: {xe}.": "标志{so}：{ten} – 答案：{xe}。",
+  "Biển {so}: {ten}.": "标志{so}：{ten}。",
+  "mức {n} – {xe}": "第{n}级 – {xe}",
+  "Thứ tự đi trước khi qua đường giao nhau theo Điều 27 khoản 2: {ds}.": "依据第27条第2款，通过交叉路口的先行顺序：{ds}。",
+  "Theo Điều 27 khoản 2, xe ở điểm trên được đi trước: {xe}.": "依据第27条第2款，排在前面的车辆先行：{xe}。",
 };
 export default dict;

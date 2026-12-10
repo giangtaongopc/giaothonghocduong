@@ -15,6 +15,7 @@ import { SaveNotice } from "@/quick/SaveNotice";
 import { RoadProgress } from "@/components/fx/RoadProgress";
 import { ServerCountdown } from "@/components/fx/ServerCountdown";
 import { useTx } from "@/i18n/tx";
+import { useQuickText } from "@/contest/ui/quickText";
 import { Rich } from "@/i18n/Rich";
 
 export default function QuickSolo() {
@@ -28,6 +29,7 @@ export default function QuickSolo() {
   const [busy, setBusy] = useState(false);
   const now = useNow();
   const tx = useTx("choiNhanh");
+  const qt = useQuickText();
   useServerClock();
 
   const reload = useCallback(async () => {
@@ -139,7 +141,7 @@ export default function QuickSolo() {
                   {tx("Câu {n}", { n: x.idx })}
                   {x.answered ? "" : ` · ${tx("không kịp trả lời")}`}
                 </span>
-                <span className="block">{x.prompt}</span>
+                <span className="block">{qt.prompt(x.prompt)}</span>
               </span>
               <b className="tabular-nums">{x.points}</b>
             </li>

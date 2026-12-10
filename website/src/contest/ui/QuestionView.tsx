@@ -6,7 +6,7 @@
 // - Bố cục theo bề rộng KHUNG (container query) → xem trước khung điện thoại trên máy tính vẫn đúng như điện thoại.
 // SECURITY: chỉ hiển thị những gì RoundView có (máy chủ đã ẩn đáp án trước khi câu đóng); chữ hiển thị dạng text.
 
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Check, CircleCheck, CircleX, GripVertical, LoaderCircle, Play, X } from "lucide-react";
 import type { ContestResponse, MediaRef, OptionItem, RoundView } from "../types";
 import { PART_LABELS, type ContestPart } from "../types";
@@ -23,7 +23,9 @@ import { fxActivityStart } from "@/fx/store";
 import { withChoices } from "@/fx/voice";
 import { ReadAloud } from "@/components/fx/ReadAloud";
 import type { Scene as YieldSceneData } from "../../../supabase/functions/_shared/algo/yield/scene.ts";
-import { useTx } from "@/i18n/tx";
+import { useTx, type Tx } from "@/i18n/tx";
+import { useLang } from "@/i18n";
+import { useQuickText } from "./quickText";
 
 export type SendState = "idle" | "sending" | "sent";
 
@@ -563,20 +565,24 @@ function Watermark({ text }: { text: string }) {
 
 // ---------------------------------------------------------------------------------------------------------------
 /** Chữ để đọc: đề + các đáp án ĐANG HIỆN; đã đóng câu thì thêm đáp án đúng + giải thích (máy chủ đã công bố). */
-function speechOf(view: RoundView): string {
+function speechOf(view: RoundView, tx: Tx): string {
   const opts = view.phase === "answering" || view.phase === "closed" ? (view.options ?? []).map((o) => o.text) : [];
   const prompt = view.prompt ?? "";
-  const parts = [opts.length ? withChoices(prompt, opts) : prompt];
+  const parts = [opts.length ? withChoices(prompt, opts, tx("Đáp án {x}")) : prompt];
   if (view.phase === "closed") {
     const right = view.options?.find((o) => o.id === view.answer?.choice)?.text;
-    if (right) parts.push(`Đáp án đúng: ${right}.`);
+    if (right) parts.push(`${tx("Đáp án đúng: {x}", { x: right })}.`);
     if (view.explanation) parts.push(view.explanation);
   }
   return parts.join(" ");
 }
 
-export function QuestionView({ view, nowMs, mediaUrl, watermark, sendState = "idle", onAnswer: send, spectator = false, readAloud = false }: Props) {
+export function QuestionView({ view: raw, nowMs, mediaUrl, watermark, sendState = "idle", onAnswer: send, spectator = false, readAloud = false }: Props) {
   const tx = useTx("choiNhanh");
+  const lang = useLang();
+  // nội dung câu do máy chủ gửi → thứ tiếng đang chọn (câu không có trong từ điển giữ tiếng Việt)
+  const qt = useQuickText();
+  const view = useMemo(() => qt.view(raw), [qt, raw]);
   // bấm trả lời là thao tác chạm → mở tiếng ngay lúc này (tiếng kết quả phát sau, khi máy chủ chấm xong)
   const onAnswer = send
     ? (r: ContestResponse) => {
@@ -616,7 +622,7 @@ export function QuestionView({ view, nowMs, mediaUrl, watermark, sendState = "id
           {readAloud ? (
             <div className="flex items-start gap-2">
               <h2 className="flex-1 text-xl leading-snug font-extrabold @md:text-2xl @3xl:text-3xl">{view.prompt}</h2>
-              <ReadAloud compact text={() => speechOf(view)} />
+              <ReadAloud compact lang={lang} text={() => speechOf(view, tx)} />
             </div>
           ) : (
             <h2 className="text-xl leading-snug font-extrabold @md:text-2xl @3xl:text-3xl">{view.prompt}</h2>

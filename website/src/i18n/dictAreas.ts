@@ -22,6 +22,7 @@ import { QUESTION as YIELD_QUESTION, generateYieldQuestion } from "../../supabas
 import { MISCONCEPTIONS } from "../../supabase/functions/_shared/algo/yield/misconceptions.ts";
 import { RULES } from "../../supabase/functions/_shared/algo/yield/rules.ts";
 import { CYCLE_KEY, splitNames, templateKey } from "@/yield/yieldText";
+import { QUICK_SQL_TEXTS } from "@/contest/ui/quickText";
 import { localize, type Area, type Dict } from "./tx";
 import diemMuEn from "./dict/en/diemMu";
 import diemMuZh from "./dict/zh/diemMu";
@@ -287,8 +288,19 @@ const QUICK_FILES = [
   "src/quick/Podium.tsx",
   "src/quick/SaveNotice.tsx",
   "src/contest/ui/QuestionView.tsx",
+  "src/contest/ui/quickText.ts",
   "src/components/fx/ServerCountdown.tsx",
 ];
+/** Điều 27 trong câu "Sắp xếp xe" tự sinh (SQL 045, vùng P27): nhóm xe theo mức, nhóm xe theo màu đèn, màu đèn. */
+const quickDieu27 = (): string[] => {
+  const sql = readFileSync("supabase/migrations/045_quick_priority.sql", "utf8");
+  const d = JSON.parse(sql.slice(sql.indexOf("$p27$") + 5, sql.lastIndexOf("$p27$"))) as {
+    document: string;
+    levels: { text: string }[];
+    lights: { vehicles: string; color: string }[];
+  };
+  return [d.document, ...d.levels.map((l) => l.text), ...d.lights.flatMap((l) => [l.vehicles, l.color])];
+};
 const quickFallbacks = () =>
   QUICK_FILES.flatMap((f) => [...readFileSync(f, "utf8").matchAll(/(?:set(?:Error|Msg)\(|ApiError \? \w+\.message : )"([^"]+)"/g)].map((m) => m[1]));
 
@@ -497,6 +509,9 @@ export const AREAS: Record<Area, AreaSpec> = {
         ...[...qv.slice(qv.indexOf("const QUICK_LABEL"), qv.indexOf("};", qv.indexOf("const QUICK_LABEL"))).matchAll(/: "([^"]+)"/g)].map((m) => m[1]),
         "Chuẩn bị…",
         ...quickFallbacks(),
+        // câu Chơi nhanh do máy chủ sinh (GĐ3 đợt 2): câu cố định trong SQL + Điều 27
+        ...QUICK_SQL_TEXTS,
+        ...quickDieu27(),
       ];
     },
   },

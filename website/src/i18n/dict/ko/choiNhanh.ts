@@ -223,5 +223,40 @@ const dict: Record<string, string> = {
   "Đang gửi…": "보내는 중…",
   "Câu này chưa có lựa chọn.": "이 문제에는 아직 보기가 없어요.",
   "ĐI!": "출발!",
+  "Xe nào dừng đón, trả khách ở chỗ có biển này?": "이 표지가 있는 곳에서 승객을 태우고 내리기 위해 정차하는 차량은?",
+  "Biển này KHÔNG cấm xe nào?": "이 표지가 금지하지 않는 차량은?",
+  "Biển này CẤM xe nào đi vào?": "이 표지가 진입을 금지하는 차량은?",
+  "Các xe ưu tiên sau cùng tới một nơi giao nhau. Sắp xếp theo thứ tự được đi trước (trên cùng = đi trước nhất).":
+    "다음 우선 차량들이 같은 교차로에 도착했습니다. 먼저 지나갈 수 있는 순서대로 배열하세요(맨 위 = 가장 먼저).",
+  "Các xe ưu tiên sau cùng tới một nơi giao nhau. Xe nào được đi trước nhất?":
+    "다음 우선 차량들이 같은 교차로에 도착했습니다. 가장 먼저 지나갈 수 있는 차량은?",
+  "Ghép mỗi nhóm xe ưu tiên với màu đèn nhấp nháy của nhóm đó.": "각 우선 차량 그룹을 해당 점멸등 색과 짝지으세요.",
+  "Màu tín hiệu đèn ưu tiên theo Điều 27 khoản 3.": "우선 신호등 색은 제27조 제3항에 따름.",
+  "Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15": "도로교통 질서·안전법 제36/2024/QH15호",
+  "Xe chữa cháy của Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ và xe chữa cháy của các lực lượng khác được huy động đi làm nhiệm vụ chữa cháy":
+    "소방·구조 경찰의 소방차 및 화재 진압에 동원된 다른 기관의 소방차",
+  "Xe của lực lượng quân sự, công an, kiểm sát đi làm nhiệm vụ khẩn cấp": "긴급 임무 중인 군·경찰·검찰 차량",
+  "đoàn xe có xe Cảnh sát giao thông dẫn đường": "교통경찰 차량이 선도하는 차량 행렬",
+  "Xe cứu thương đi làm nhiệm vụ cấp cứu": "응급 임무 중인 구급차",
+  "Xe hộ đê đi làm nhiệm vụ": "임무 중인 제방 보호 차량",
+  "xe đi làm nhiệm vụ cứu nạn, cứu hộ, khắc phục sự cố thiên tai, dịch bệnh hoặc xe đi làm nhiệm vụ trong tình trạng khẩn cấp theo quy định của pháp luật":
+    "구조·구난, 자연재해·감염병 대응 임무 중인 차량 또는 법령에 따른 긴급 상황에서 임무 중인 차량",
+  "Đoàn xe tang": "장례 차량 행렬",
+  "Xe chữa cháy của Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ và xe chữa cháy của các lực lượng khác được huy động đi làm nhiệm vụ chữa cháy, xe của lực lượng quân sự đi làm nhiệm vụ khẩn cấp, xe cứu thương đang làm nhiệm vụ cấp cứu":
+    "소방·구조 경찰 및 화재 진압에 동원된 다른 기관의 소방차, 긴급 임무 중인 군용차, 응급 임무 중인 구급차",
+  "Đèn nhấp nháy màu đỏ": "빨간색 점멸등",
+  "Xe của lực lượng công an, kiểm sát đi làm nhiệm vụ khẩn cấp, xe Cảnh sát giao thông dẫn đường": "긴급 임무 중인 경찰·검찰 차량, 선도하는 교통경찰 차량",
+  "Đèn nhấp nháy màu xanh và đỏ": "파란색과 빨간색 점멸등",
+  "Xe hộ đê đi làm nhiệm vụ; xe đi làm nhiệm vụ cứu nạn, cứu hộ, khắc phục sự cố thiên tai, dịch bệnh hoặc xe đi làm nhiệm vụ trong tình trạng khẩn cấp theo quy định của pháp luật":
+    "임무 중인 제방 보호 차량; 구조·구난, 자연재해·감염병 대응 임무 중인 차량 또는 법령에 따른 긴급 상황에서 임무 중인 차량",
+  "Đèn nhấp nháy màu xanh": "파란색 점멸등",
+  "Đáp án {x}": "보기 {x}",
+  "Đường thủy – {ten}": "수로 – {ten}",
+  "Biển nào cấm {xe} đi vào?": "{xe}의 진입을 금지하는 표지는?",
+  "Biển {so}: {ten} – đáp án: {xe}.": "표지 {so}: {ten} – 정답: {xe}.",
+  "Biển {so}: {ten}.": "표지 {so}: {ten}.",
+  "mức {n} – {xe}": "{n}순위 – {xe}",
+  "Thứ tự đi trước khi qua đường giao nhau theo Điều 27 khoản 2: {ds}.": "제27조 제2항에 따른 교차로 통행 순서: {ds}.",
+  "Theo Điều 27 khoản 2, xe ở điểm trên được đi trước: {xe}.": "제27조 제2항에 따라 앞 항목의 차량이 먼저 지나갑니다: {xe}.",
 };
 export default dict;

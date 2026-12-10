@@ -226,5 +226,41 @@ const dict: Record<string, string> = {
   "Đang gửi…": "Sending…",
   "Câu này chưa có lựa chọn.": "This question has no options yet.",
   "ĐI!": "GO!",
+  "Xe nào dừng đón, trả khách ở chỗ có biển này?": "Which vehicle stops to pick up and drop off passengers where this sign is?",
+  "Biển này KHÔNG cấm xe nào?": "Which vehicle does this sign NOT ban?",
+  "Biển này CẤM xe nào đi vào?": "Which vehicle does this sign BAN from entering?",
+  "Các xe ưu tiên sau cùng tới một nơi giao nhau. Sắp xếp theo thứ tự được đi trước (trên cùng = đi trước nhất).":
+    "These priority vehicles arrive at the same intersection. Arrange them in the order they may go first (top = goes first).",
+  "Các xe ưu tiên sau cùng tới một nơi giao nhau. Xe nào được đi trước nhất?":
+    "These priority vehicles arrive at the same intersection. Which one may go first?",
+  "Ghép mỗi nhóm xe ưu tiên với màu đèn nhấp nháy của nhóm đó.": "Match each group of priority vehicles with its flashing light colour.",
+  "Màu tín hiệu đèn ưu tiên theo Điều 27 khoản 3.": "Priority light colours under Article 27, clause 3.",
+  "Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15": "Law on Road Traffic Order and Safety No. 36/2024/QH15",
+  "Xe chữa cháy của Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ và xe chữa cháy của các lực lượng khác được huy động đi làm nhiệm vụ chữa cháy":
+    "Fire engines of the Fire Prevention, Fighting, Rescue and Relief Police, and fire engines of other forces mobilised for firefighting",
+  "Xe của lực lượng quân sự, công an, kiểm sát đi làm nhiệm vụ khẩn cấp": "Military, police and procuracy vehicles on emergency missions",
+  "đoàn xe có xe Cảnh sát giao thông dẫn đường": "convoys led by a traffic police vehicle",
+  "Xe cứu thương đi làm nhiệm vụ cấp cứu": "Ambulance on an emergency call",
+  "Xe hộ đê đi làm nhiệm vụ": "Dyke-protection vehicles on duty",
+  "xe đi làm nhiệm vụ cứu nạn, cứu hộ, khắc phục sự cố thiên tai, dịch bệnh hoặc xe đi làm nhiệm vụ trong tình trạng khẩn cấp theo quy định của pháp luật":
+    "vehicles on rescue, relief, natural-disaster or epidemic response missions, or on duty in a state of emergency as prescribed by law",
+  "Đoàn xe tang": "Funeral processions",
+  "Xe chữa cháy của Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ và xe chữa cháy của các lực lượng khác được huy động đi làm nhiệm vụ chữa cháy, xe của lực lượng quân sự đi làm nhiệm vụ khẩn cấp, xe cứu thương đang làm nhiệm vụ cấp cứu":
+    "Fire engines of the Fire Prevention, Fighting, Rescue and Relief Police and of other forces mobilised for firefighting, military vehicles on emergency missions, ambulances on emergency calls",
+  "Đèn nhấp nháy màu đỏ": "Flashing red light",
+  "Xe của lực lượng công an, kiểm sát đi làm nhiệm vụ khẩn cấp, xe Cảnh sát giao thông dẫn đường":
+    "Police and procuracy vehicles on emergency missions, traffic police escort vehicles",
+  "Đèn nhấp nháy màu xanh và đỏ": "Flashing blue and red lights",
+  "Xe hộ đê đi làm nhiệm vụ; xe đi làm nhiệm vụ cứu nạn, cứu hộ, khắc phục sự cố thiên tai, dịch bệnh hoặc xe đi làm nhiệm vụ trong tình trạng khẩn cấp theo quy định của pháp luật":
+    "Dyke-protection vehicles on duty; vehicles on rescue, relief, natural-disaster or epidemic response missions, or on duty in a state of emergency as prescribed by law",
+  "Đèn nhấp nháy màu xanh": "Flashing blue light",
+  "Đáp án {x}": "Answer {x}",
+  "Đường thủy – {ten}": "Waterway – {ten}",
+  "Biển nào cấm {xe} đi vào?": "Which sign bans {xe} from entering?",
+  "Biển {so}: {ten} – đáp án: {xe}.": "Sign {so}: {ten} – answer: {xe}.",
+  "Biển {so}: {ten}.": "Sign {so}: {ten}.",
+  "mức {n} – {xe}": "level {n} – {xe}",
+  "Thứ tự đi trước khi qua đường giao nhau theo Điều 27 khoản 2: {ds}.": "Order of passing through an intersection under Article 27, clause 2: {ds}.",
+  "Theo Điều 27 khoản 2, xe ở điểm trên được đi trước: {xe}.": "Under Article 27, clause 2, the vehicle listed higher goes first: {xe}.",
 };
 export default dict;

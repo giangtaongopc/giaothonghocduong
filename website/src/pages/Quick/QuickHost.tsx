@@ -33,6 +33,7 @@ import { JoinForm } from "@/quick/JoinForm";
 import { ServerCountdown } from "@/components/fx/ServerCountdown";
 import { Music } from "@/components/fx/Music";
 import { useTx } from "@/i18n/tx";
+import { useQuickText } from "@/contest/ui/quickText";
 
 const BAR = ["bg-[#c62828]", "bg-[#1565c0]", "bg-primary", "bg-[#2e7d32]"];
 const MEDAL = ["🥇", "🥈", "🥉"];
@@ -62,6 +63,7 @@ export default function QuickHost() {
   const { id = "" } = useParams();
   const [ticket] = useState(() => loadTicket("host", id));
   const tx = useTx("choiNhanh");
+  const qt = useQuickText();
   // Chủ phòng tham gia chơi trên chính máy này (vé người chơi riêng)
   const [pTicket, setPTicket] = useState(() => loadTicket("player", id));
   const [st, setSt] = useState<HostState | null>(null);
@@ -305,7 +307,7 @@ export default function QuickHost() {
   // ---------------- Đang chơi ----------------
   const counting = r && now < Date.parse(r.read_at);
   const closed = r?.phase === "closed";
-  const opts = (r?.options ?? []) as OptionItem[];
+  const opts = ((r ? qt.view(r).options : null) ?? []) as OptionItem[];
   const totalChoices = st.stats ? Object.values(st.stats.choices).reduce((a, b) => a + b, 0) : 0;
   // Chủ phòng đã tham gia: dùng màn hình câu của NGƯỜI CHƠI (có câu trả lời / kết quả của mình) để bấm trả lời
   const myView = me?.round && r && me.round.round_id === r.round_id ? me.round : null;
