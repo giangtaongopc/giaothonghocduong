@@ -329,6 +329,14 @@ export const LAW36 = {
     clause: "khoản 2",
     lines: ["Tại nơi đường giao nhau không có báo hiệu đi theo vòng xuyến, phải nhường đường cho xe đi đến từ bên phải;"],
   },
+  // Đoạn mở đầu của Điều 22 (ngay sau tên điều, trước khoản 1) – áp chung cho cả ba khoản
+  D22_DAN: {
+    article: "Điều 22",
+    clause: "đoạn mở đầu",
+    lines: [
+      "Khi đến gần đường giao nhau, người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ và nhường đường theo quy định sau đây:",
+    ],
+  },
   D27_K2: {
     article: "Điều 27",
     clause: "khoản 2",

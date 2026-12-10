@@ -21,8 +21,8 @@ const dict: Record<string, string> = {
     "对集装箱车要记住三件事：不要与车辆右侧并行；车辆转弯时远离弯角；不要挤到车头前面。",
   "Xem điểm mù xe tải 3D": "查看货车 3D 盲区",
   "Đi xe đạp điện thì đi làn nào, vì sao dễ ở cạnh vùng mù của xe lớn?": "骑电动自行车应走哪条车道？为什么容易处在大型车辆的盲区旁？",
-  "Trên đường có vạch kẻ phân làn, xe thô sơ đi làn bên phải trong cùng. Vì vậy khi đi xe đạp điện, bạn thường ở ngay cạnh vùng mù bên phải của xe lớn – rộng hơn hẳn bên trái.":
-    "在划有车道线的道路上，非机动车走最右侧车道。因此骑电动自行车时，你常常就在大型车辆的右侧盲区旁边——它比左侧盲区宽得多。",
+  "Trên một chiều đường có vạch kẻ phân làn, xe thô sơ đi làn bên phải trong cùng. Lời khuyên an toàn (không phải câu chữ của luật): vì vậy khi đi xe đạp điện, bạn thường ở ngay cạnh vùng mù bên phải của xe lớn – rộng hơn hẳn bên trái, nên đừng đi song song sát bên phải xe lớn.":
+    "在划有车道线的同一行驶方向上，非机动车行驶在最右侧车道。安全建议（不是法律原文）：所以骑电动自行车时，你常常就在大车右侧盲区旁边——右侧盲区比左侧宽得多，因此不要贴着大车右侧并排行驶。",
   "Xe đạp điện thuộc nhóm xe thô sơ.": "电动自行车属于非机动车。",
   "Đi xe đạp, xe đạp điện có được đi hàng hai, hàng ba không?": "骑自行车、电动自行车可以两辆、三辆并行吗？",
   "Không. Người điều khiển xe thô sơ (gồm cả xe đạp điện) chỉ được cho xe đi hàng một; nơi có phần đường dành cho xe thô sơ thì phải đi đúng phần đường quy định.":
@@ -45,10 +45,9 @@ const dict: Record<string, string> = {
   "Đèn đỏ là cấm đi.": "红灯禁止通行。",
   "Tự dựng ngã tư có đèn": "自建有信号灯的路口",
   "Ở nơi đường giao nhau, xe nào phải nhường đường?": "在交叉路口，哪辆车必须让行？",
-  "Xe đi từ đường không ưu tiên hoặc đường nhánh phải nhường đường cho xe đi trên đường ưu tiên hoặc đường chính từ bất kỳ hướng nào tới.":
-    "从非优先道路或支路驶来的车辆，必须让从任何方向驶来的优先道路或主路上的车辆先行。",
-  "Tại nơi đường giao nhau không có báo hiệu đi theo vòng xuyến, phải nhường đường cho xe đi đến từ bên phải.":
-    "在没有环岛标志的交叉路口，必须让从右侧驶来的车辆先行。",
+  "Nơi giao nhau giữa đường không ưu tiên với đường ưu tiên, hoặc giữa đường nhánh với đường chính: xe đi từ đường không ưu tiên hoặc đường nhánh phải nhường đường cho xe đi trên đường ưu tiên hoặc đường chính từ bất kỳ hướng nào tới.":
+    "非优先道路与优先道路、或支路与主路的交叉口：从非优先道路或支路驶来的车辆，必须让在优先道路或主路上从任何方向驶来的车辆先行。",
+  "Nơi giao nhau không có báo hiệu đi theo vòng xuyến: phải nhường đường cho xe đi đến từ bên phải.": "没有环岛行驶标志的交叉口：必须让从右侧驶来的车辆先行。",
   "Luyện “Xe nào đi trước?”": "练习“哪辆车先行？”",
   "Ở vòng xuyến phải nhường đường cho xe nào?": "在环岛，必须给哪辆车让行？",
   "Tại nơi đường giao nhau có báo hiệu đi theo vòng xuyến, phải nhường đường cho xe đi đến từ bên trái.":
@@ -207,5 +206,13 @@ const dict: Record<string, string> = {
   "Nhạc: Age of Wonder (đoạn 18 giây cho phần mở đầu Game 3D)": "音乐：Age of Wonder（3D 游戏开场的 18 秒片段）",
   "Nhạc: Happy Ukulele (sảnh Game 3D – chọn nhân vật, chọn xe)": "音乐：Happy Ukulele（3D 游戏大厅——选择角色、选择车辆）",
   "Nhạc: Summer Vibes (Game 3D – trong lúc chơi)": "音乐：Summer Vibes（3D 游戏——游戏过程中）",
+  "Khi đến gần đường giao nhau, phải quan sát, giảm tốc độ và nhường đường theo quy định của luật cho từng trường hợp:":
+    "接近交叉口时，必须观察、减速，并按照法律对每种情况的规定让行：",
+  "Đi xe đạp, xe đạp điện được chở mấy người?": "骑自行车、电动自行车可以载几个人？",
+  "Chỉ được chở một người. Trường hợp chở thêm một trẻ em dưới 7 tuổi thì được chở tối đa hai người. Xe đạp máy trong luật gồm cả xe đạp điện.":
+    "只准载一人。如果另外加载一名7岁以下儿童，最多可载两人。法律中的助力自行车包括电动自行车。",
+  "Đi xe đạp, xe đạp điện buổi tối có phải bật đèn không?": "晚上骑自行车、电动自行车必须开灯吗？",
+  "Có. Từ 18 giờ hôm trước đến 6 giờ sáng hôm sau, người điều khiển xe thô sơ (gồm xe đạp, xe đạp điện) phải sử dụng đèn hoặc có báo hiệu ở phía trước và phía sau xe.":
+    "是的。从前一天18时至次日早上6时，非机动车（包括自行车、电动自行车）驾驶人必须使用车灯或在车的前后设置警示标志。",
 };
 export default dict;

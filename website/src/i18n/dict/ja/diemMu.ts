@@ -197,8 +197,8 @@ const dict: Record<string, string> = {
   "Góc sau bên phải": "右後ろの角",
   "Thân xe càng dài, vùng mù hai bên càng dài. Không đi song song, không vượt bên phải, chờ xe rẽ xong rồi mới đi.":
     "車体が長いほど、両側の死角も長くなります。並んで走らない、右側から追い越さない、曲がり終わるのを待ってから進む。",
-  "Trên đường có vạch kẻ phân làn, xe thô sơ đi làn bên phải trong cùng. Vì vậy khi đi xe đạp điện, bạn thường ở ngay cạnh vùng mù bên phải của xe lớn – rộng hơn hẳn bên trái.":
-    "車線が引かれた道路では、非動力車はいちばん右の車線を走ります。だから電動自転車に乗っているとき、あなたはよく大きな車の右側の死角のすぐ横にいるのです — 右側の死角は左側よりずっと広いのに。",
+  "Trên một chiều đường có vạch kẻ phân làn, xe thô sơ đi làn bên phải trong cùng. Lời khuyên an toàn (không phải câu chữ của luật): vì vậy khi đi xe đạp điện, bạn thường ở ngay cạnh vùng mù bên phải của xe lớn – rộng hơn hẳn bên trái, nên đừng đi song song sát bên phải xe lớn.":
+    "車線が引かれた道路の同じ進行方向では、非動力車はいちばん右の車線を走ります。安全のアドバイス（法律の文言ではありません）：だから電動自転車に乗っているとき、あなたはよく大きな車の右側の死角のすぐ横にいます。右側の死角は左側よりずっと広いので、大きな車の右側にぴったり並んで走らないこと。",
   "Xe đạp điện thuộc nhóm xe thô sơ.": "電動自転車は非動力車に属する。",
   "Khi vượt phải vượt bên trái; chỉ được vượt bên phải khi xe phía trước đang rẽ trái (hoặc có tín hiệu rẽ trái) hay xe chuyên dùng đang làm việc mà không vượt trái được. Lời khuyên an toàn (không phải câu chữ của luật): đừng lách lên bên phải xe lớn.":
     "追い越しは左側から。右側から追い越してよいのは、前の車が左折している（または左折の合図を出している）とき、または作業中の特殊車両を左側から追い越せないときだけ。安全のアドバイス（法律の文言ではありません）：大きな車の右側をすり抜けないこと。",

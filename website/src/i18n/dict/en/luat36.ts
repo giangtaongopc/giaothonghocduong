@@ -172,5 +172,8 @@ const dict: Record<string, string> = {
   "Người lái xe, người điều khiển xe máy chuyên dùng phải tắt đèn chiếu xa, bật đèn chiếu gần trong các trường hợp sau đây:":
     "Drivers and operators of special-purpose machines must switch off high beams and use low beams in the following cases:",
   "a) Khi gặp người đi bộ qua đường;": "a) When meeting pedestrians crossing the road;",
+  "Khi đến gần đường giao nhau, người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ và nhường đường theo quy định sau đây:":
+    "When approaching a junction, road users operating vehicles must observe, slow down and give way according to the following rules:",
+  "đoạn mở đầu": "opening paragraph",
 };
 export default dict;

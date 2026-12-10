@@ -64,6 +64,20 @@ export const FAQ: readonly FaqItem[] = [
     laws: ["D31_K4", "D34_K2_B"],
   },
   {
+    id: "cho-may-nguoi",
+    q: "Đi xe đạp, xe đạp điện được chở mấy người?",
+    a: ["Chỉ được chở một người. Trường hợp chở thêm một trẻ em dưới 7 tuổi thì được chở tối đa hai người. Xe đạp máy trong luật gồm cả xe đạp điện."],
+    laws: ["D31_K1", "D34_K2_B"],
+  },
+  {
+    id: "den-buoi-toi",
+    q: "Đi xe đạp, xe đạp điện buổi tối có phải bật đèn không?",
+    a: [
+      "Có. Từ 18 giờ hôm trước đến 6 giờ sáng hôm sau, người điều khiển xe thô sơ (gồm xe đạp, xe đạp điện) phải sử dụng đèn hoặc có báo hiệu ở phía trước và phía sau xe.",
+    ],
+    laws: ["D31_K4", "D34_K2_A", "D34_K2_B"],
+  },
+  {
     id: "xe-dap-dien-mu-bao-hiem",
     q: "Đi xe đạp điện có phải đội mũ bảo hiểm không?",
     a: [
@@ -102,10 +116,11 @@ export const FAQ: readonly FaqItem[] = [
     id: "nhuong-duong-noi-giao-nhau",
     q: "Ở nơi đường giao nhau, xe nào phải nhường đường?",
     a: [
-      "Xe đi từ đường không ưu tiên hoặc đường nhánh phải nhường đường cho xe đi trên đường ưu tiên hoặc đường chính từ bất kỳ hướng nào tới.",
-      "Tại nơi đường giao nhau không có báo hiệu đi theo vòng xuyến, phải nhường đường cho xe đi đến từ bên phải.",
+      "Khi đến gần đường giao nhau, phải quan sát, giảm tốc độ và nhường đường theo quy định của luật cho từng trường hợp:",
+      "Nơi giao nhau giữa đường không ưu tiên với đường ưu tiên, hoặc giữa đường nhánh với đường chính: xe đi từ đường không ưu tiên hoặc đường nhánh phải nhường đường cho xe đi trên đường ưu tiên hoặc đường chính từ bất kỳ hướng nào tới.",
+      "Nơi giao nhau không có báo hiệu đi theo vòng xuyến: phải nhường đường cho xe đi đến từ bên phải.",
     ],
-    laws: ["D22_K1", "D22_K2"],
+    laws: ["D22_DAN", "D22_K1", "D22_K2"],
     links: [{ to: "/nhuong-duong", label: "Luyện “Xe nào đi trước?”" }],
   },
   {

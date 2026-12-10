@@ -200,8 +200,8 @@ const dict: Record<string, string> = {
   "Góc sau bên phải": "Rear-right corner",
   "Thân xe càng dài, vùng mù hai bên càng dài. Không đi song song, không vượt bên phải, chờ xe rẽ xong rồi mới đi.":
     "The longer the body, the longer the blind spots on both sides. Don't ride alongside, don't overtake on the right, and wait until the vehicle has finished turning before you go.",
-  "Trên đường có vạch kẻ phân làn, xe thô sơ đi làn bên phải trong cùng. Vì vậy khi đi xe đạp điện, bạn thường ở ngay cạnh vùng mù bên phải của xe lớn – rộng hơn hẳn bên trái.":
-    "On roads with lane markings, non-motorised vehicles use the rightmost lane. So on an e-bike you are often right next to a big vehicle's right blind spot – which is much wider than the left one.",
+  "Trên một chiều đường có vạch kẻ phân làn, xe thô sơ đi làn bên phải trong cùng. Lời khuyên an toàn (không phải câu chữ của luật): vì vậy khi đi xe đạp điện, bạn thường ở ngay cạnh vùng mù bên phải của xe lớn – rộng hơn hẳn bên trái, nên đừng đi song song sát bên phải xe lớn.":
+    "In each direction of a road with lane markings, non-motorised vehicles use the rightmost lane. Safety advice (not the wording of the law): so on an e-bike you are often right next to a big vehicle's right blind spot – which is much wider than the left one – so don't ride alongside close to the right of a big vehicle.",
   "Xe đạp điện thuộc nhóm xe thô sơ.": "Electric bicycles are non-motorised vehicles.",
   "Khi vượt phải vượt bên trái; chỉ được vượt bên phải khi xe phía trước đang rẽ trái (hoặc có tín hiệu rẽ trái) hay xe chuyên dùng đang làm việc mà không vượt trái được. Lời khuyên an toàn (không phải câu chữ của luật): đừng lách lên bên phải xe lớn.":
     "Overtake on the left; overtaking on the right is only allowed when the vehicle ahead is turning left (or signalling left) or a special-purpose vehicle is working and you cannot pass on the left. Safety advice (not the wording of the law): don't slip up the right side of a big vehicle.",

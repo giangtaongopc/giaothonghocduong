@@ -32,6 +32,11 @@ describe.skipIf(!existsSync(DOCX))("trích đoạn Luật 36/2024/QH15", () => {
       const at = paras.findIndex((p, i) => i > start && p.includes(clean(law.lines[0])));
       expect(start, key).toBeGreaterThan(0);
       expect(at > start && at < end, key).toBe(true);
+      // Đoạn mở đầu của điều: đoạn ngay sau tên điều, không mang số khoản
+      if (law.clause === "đoạn mở đầu") {
+        expect(at, `${key}: đoạn mở đầu`).toBe(start + 1);
+        continue;
+      }
       const k = law.clause.match(/khoản (\d+)/)?.[1];
       expect(paras[at].startsWith(`${k}. `), `${key}: khoản ${k}`).toBe(true);
       // Có điểm: đoạn thứ hai bắt đầu bằng đúng chữ cái của điểm và nằm trong khoản đó (trước khoản kế tiếp)

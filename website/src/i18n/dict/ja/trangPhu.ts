@@ -21,8 +21,8 @@ const dict: Record<string, string> = {
     "コンテナ車について覚えておく3つのこと：車の右側に並んで走らない。車が曲がるときは角から離れる。車の鼻先の前に割り込まない。",
   "Xem điểm mù xe tải 3D": "トラックの死角を3Dで見る",
   "Đi xe đạp điện thì đi làn nào, vì sao dễ ở cạnh vùng mù của xe lớn?": "電動自転車はどの車線を走る？なぜ大型車の死角の近くになりやすいの？",
-  "Trên đường có vạch kẻ phân làn, xe thô sơ đi làn bên phải trong cùng. Vì vậy khi đi xe đạp điện, bạn thường ở ngay cạnh vùng mù bên phải của xe lớn – rộng hơn hẳn bên trái.":
-    "車線が引かれた道路では、軽車両はいちばん右の車線を走ります。そのため電動自転車に乗っていると、大型車の右の死角のすぐ横にいることがよくあります。右の死角は左よりずっと広いのです。",
+  "Trên một chiều đường có vạch kẻ phân làn, xe thô sơ đi làn bên phải trong cùng. Lời khuyên an toàn (không phải câu chữ của luật): vì vậy khi đi xe đạp điện, bạn thường ở ngay cạnh vùng mù bên phải của xe lớn – rộng hơn hẳn bên trái, nên đừng đi song song sát bên phải xe lớn.":
+    "車線が引かれた道路の同じ進行方向では、非動力車はいちばん右の車線を走ります。安全のアドバイス（法律の文言ではありません）：だから電動自転車に乗っているとき、あなたはよく大きな車の右側の死角のすぐ横にいます。右側の死角は左側よりずっと広いので、大きな車の右側にぴったり並んで走らないこと。",
   "Xe đạp điện thuộc nhóm xe thô sơ.": "電動自転車は非動力車に属する。",
   "Đi xe đạp, xe đạp điện có được đi hàng hai, hàng ba không?": "自転車や電動自転車で2台、3台並んで走ってもいい？",
   "Không. Người điều khiển xe thô sơ (gồm cả xe đạp điện) chỉ được cho xe đi hàng một; nơi có phần đường dành cho xe thô sơ thì phải đi đúng phần đường quy định.":
@@ -45,10 +45,10 @@ const dict: Record<string, string> = {
   "Đèn đỏ là cấm đi.": "赤信号は進んではいけない。",
   "Tự dựng ngã tư có đèn": "信号のある交差点を作る",
   "Ở nơi đường giao nhau, xe nào phải nhường đường?": "交差点では、どの車が道を譲らなければならない？",
-  "Xe đi từ đường không ưu tiên hoặc đường nhánh phải nhường đường cho xe đi trên đường ưu tiên hoặc đường chính từ bất kỳ hướng nào tới.":
-    "優先道路でない道や脇道から来る車は、どの方向から来る優先道路や主道路の車にも道を譲らなければなりません。",
-  "Tại nơi đường giao nhau không có báo hiệu đi theo vòng xuyến, phải nhường đường cho xe đi đến từ bên phải.":
-    "環状交差点の標識がない交差点では、右から来る車に道を譲ります。",
+  "Nơi giao nhau giữa đường không ưu tiên với đường ưu tiên, hoặc giữa đường nhánh với đường chính: xe đi từ đường không ưu tiên hoặc đường nhánh phải nhường đường cho xe đi trên đường ưu tiên hoặc đường chính từ bất kỳ hướng nào tới.":
+    "非優先道路と優先道路、または支道と本道が交わる交差点：非優先道路または支道から来る車両は、どの方向から来るかにかかわらず、優先道路または本道を走る車両に道を譲らなければなりません。",
+  "Nơi giao nhau không có báo hiệu đi theo vòng xuyến: phải nhường đường cho xe đi đến từ bên phải.":
+    "ラウンドアバウトの標識がない交差点：右から来る車両に道を譲らなければなりません。",
   "Luyện “Xe nào đi trước?”": "「どの車が先？」を練習",
   "Ở vòng xuyến phải nhường đường cho xe nào?": "環状交差点では、どの車に道を譲る？",
   "Tại nơi đường giao nhau có báo hiệu đi theo vòng xuyến, phải nhường đường cho xe đi đến từ bên trái.":
@@ -220,5 +220,13 @@ const dict: Record<string, string> = {
   "Nhạc: Age of Wonder (đoạn 18 giây cho phần mở đầu Game 3D)": "音楽：Age of Wonder（3Dゲームのオープニング用18秒）",
   "Nhạc: Happy Ukulele (sảnh Game 3D – chọn nhân vật, chọn xe)": "音楽：Happy Ukulele（3Dゲームのロビー – キャラクター・乗り物選び）",
   "Nhạc: Summer Vibes (Game 3D – trong lúc chơi)": "音楽：Summer Vibes（3Dゲーム – プレイ中）",
+  "Khi đến gần đường giao nhau, phải quan sát, giảm tốc độ và nhường đường theo quy định của luật cho từng trường hợp:":
+    "交差点に近づいたら、周囲を確認し、減速し、それぞれの場合について法律が定めるとおりに道を譲らなければなりません：",
+  "Đi xe đạp, xe đạp điện được chở mấy người?": "自転車や電動自転車には何人まで乗せられますか？",
+  "Chỉ được chở một người. Trường hợp chở thêm một trẻ em dưới 7 tuổi thì được chở tối đa hai người. Xe đạp máy trong luật gồm cả xe đạp điện.":
+    "乗せられるのは1人だけです。7歳未満の子どもをもう1人乗せる場合は、最大2人まで乗せられます。法律でいう原動機付自転車には電動アシスト自転車も含まれます。",
+  "Đi xe đạp, xe đạp điện buổi tối có phải bật đèn không?": "夜に自転車や電動自転車に乗るとき、ライトをつけなければなりませんか？",
+  "Có. Từ 18 giờ hôm trước đến 6 giờ sáng hôm sau, người điều khiển xe thô sơ (gồm xe đạp, xe đạp điện) phải sử dụng đèn hoặc có báo hiệu ở phía trước và phía sau xe.":
+    "はい。前日18時から翌朝6時までは、軽車両（自転車、電動自転車を含む）の運転者はライトを使うか、車の前と後ろに標識を付けなければなりません。",
 };
 export default dict;

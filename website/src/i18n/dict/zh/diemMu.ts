@@ -186,8 +186,8 @@ const dict: Record<string, string> = {
   "Góc sau bên phải": "右后角",
   "Thân xe càng dài, vùng mù hai bên càng dài. Không đi song song, không vượt bên phải, chờ xe rẽ xong rồi mới đi.":
     "车身越长，两侧盲区越长。不并行，不从右侧超车，等车转完弯再走。",
-  "Trên đường có vạch kẻ phân làn, xe thô sơ đi làn bên phải trong cùng. Vì vậy khi đi xe đạp điện, bạn thường ở ngay cạnh vùng mù bên phải của xe lớn – rộng hơn hẳn bên trái.":
-    "在划有车道线的道路上，非机动车行驶在最右侧车道。所以骑电动自行车时，你常常就在大车右侧盲区旁边——而右侧盲区比左侧宽得多。",
+  "Trên một chiều đường có vạch kẻ phân làn, xe thô sơ đi làn bên phải trong cùng. Lời khuyên an toàn (không phải câu chữ của luật): vì vậy khi đi xe đạp điện, bạn thường ở ngay cạnh vùng mù bên phải của xe lớn – rộng hơn hẳn bên trái, nên đừng đi song song sát bên phải xe lớn.":
+    "在划有车道线的同一行驶方向上，非机动车行驶在最右侧车道。安全建议（不是法律原文）：所以骑电动自行车时，你常常就在大车右侧盲区旁边——右侧盲区比左侧宽得多，因此不要贴着大车右侧并排行驶。",
   "Xe đạp điện thuộc nhóm xe thô sơ.": "电动自行车属于非机动车。",
   "Khi vượt phải vượt bên trái; chỉ được vượt bên phải khi xe phía trước đang rẽ trái (hoặc có tín hiệu rẽ trái) hay xe chuyên dùng đang làm việc mà không vượt trái được. Lời khuyên an toàn (không phải câu chữ của luật): đừng lách lên bên phải xe lớn.":
     "超车必须从左侧超越；只有前车正在左转（或已发出左转信号），或专用车辆正在作业而无法从左侧超越时，才允许从右侧超越。安全建议（不是法律原文）：不要从大车右侧钻上去。",

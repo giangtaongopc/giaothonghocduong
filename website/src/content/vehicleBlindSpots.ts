@@ -352,7 +352,7 @@ export const VEHICLE_CONTENT: Record<BigVehicleId, VehicleContent> = {
 export const GENERAL_LAWS: readonly LawPoint[] = [
   {
     key: "D13_K3",
-    gist: "Trên đường có vạch kẻ phân làn, xe thô sơ đi làn bên phải trong cùng. Vì vậy khi đi xe đạp điện, bạn thường ở ngay cạnh vùng mù bên phải của xe lớn – rộng hơn hẳn bên trái.",
+    gist: "Trên một chiều đường có vạch kẻ phân làn, xe thô sơ đi làn bên phải trong cùng. Lời khuyên an toàn (không phải câu chữ của luật): vì vậy khi đi xe đạp điện, bạn thường ở ngay cạnh vùng mù bên phải của xe lớn – rộng hơn hẳn bên trái, nên đừng đi song song sát bên phải xe lớn.",
   },
   { key: "D34_K2_B", gist: "Xe đạp điện thuộc nhóm xe thô sơ." },
   {

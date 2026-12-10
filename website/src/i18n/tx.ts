@@ -83,5 +83,6 @@ export function lawRef(s: string, tx: Tx): string {
   return s
     .replace(/([Đđ])iều (\d+)/g, (_, d: string, n: string) => tx(d === "Đ" ? "Điều {n}" : "điều {n}", { n }))
     .replace(/khoản (\d+)/g, (_, n: string) => tx("khoản {n}", { n }))
-    .replace(/điểm ([a-zđ])/g, (_, x: string) => tx("điểm {x}", { x }));
+    .replace(/điểm ([a-zđ])/g, (_, x: string) => tx("điểm {x}", { x }))
+    .replace(/đoạn mở đầu/g, () => tx("đoạn mở đầu"));
 }

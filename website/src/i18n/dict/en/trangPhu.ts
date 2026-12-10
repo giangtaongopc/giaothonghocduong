@@ -23,8 +23,8 @@ const dict: Record<string, string> = {
   "Xem điểm mù xe tải 3D": "See the truck blind spots in 3D",
   "Đi xe đạp điện thì đi làn nào, vì sao dễ ở cạnh vùng mù của xe lớn?":
     "Which lane should I use on an e-bike, and why does it put me next to a large vehicle's blind spot?",
-  "Trên đường có vạch kẻ phân làn, xe thô sơ đi làn bên phải trong cùng. Vì vậy khi đi xe đạp điện, bạn thường ở ngay cạnh vùng mù bên phải của xe lớn – rộng hơn hẳn bên trái.":
-    "On roads with lane markings, non-motorised vehicles use the rightmost lane. So on an e-bike you are often right next to a large vehicle's right blind zone – much wider than the left one.",
+  "Trên một chiều đường có vạch kẻ phân làn, xe thô sơ đi làn bên phải trong cùng. Lời khuyên an toàn (không phải câu chữ của luật): vì vậy khi đi xe đạp điện, bạn thường ở ngay cạnh vùng mù bên phải của xe lớn – rộng hơn hẳn bên trái, nên đừng đi song song sát bên phải xe lớn.":
+    "In each direction of a road with lane markings, non-motorised vehicles use the rightmost lane. Safety advice (not the wording of the law): so on an e-bike you are often right next to a big vehicle's right blind spot – which is much wider than the left one – so don't ride alongside close to the right of a big vehicle.",
   "Xe đạp điện thuộc nhóm xe thô sơ.": "Electric bicycles are non-motorised vehicles.",
   "Đi xe đạp, xe đạp điện có được đi hàng hai, hàng ba không?": "May bicycles and e-bikes ride two or three abreast?",
   "Không. Người điều khiển xe thô sơ (gồm cả xe đạp điện) chỉ được cho xe đi hàng một; nơi có phần đường dành cho xe thô sơ thì phải đi đúng phần đường quy định.":
@@ -47,10 +47,10 @@ const dict: Record<string, string> = {
   "Đèn đỏ là cấm đi.": "Red light means no going.",
   "Tự dựng ngã tư có đèn": "Build an intersection with lights",
   "Ở nơi đường giao nhau, xe nào phải nhường đường?": "At an intersection, which vehicle must give way?",
-  "Xe đi từ đường không ưu tiên hoặc đường nhánh phải nhường đường cho xe đi trên đường ưu tiên hoặc đường chính từ bất kỳ hướng nào tới.":
-    "Vehicles coming from a non-priority road or a minor road must give way to vehicles on the priority road or main road coming from any direction.",
-  "Tại nơi đường giao nhau không có báo hiệu đi theo vòng xuyến, phải nhường đường cho xe đi đến từ bên phải.":
-    "At an intersection with no roundabout signs, give way to vehicles coming from the right.",
+  "Nơi giao nhau giữa đường không ưu tiên với đường ưu tiên, hoặc giữa đường nhánh với đường chính: xe đi từ đường không ưu tiên hoặc đường nhánh phải nhường đường cho xe đi trên đường ưu tiên hoặc đường chính từ bất kỳ hướng nào tới.":
+    "At a junction between a non-priority road and a priority road, or between a side road and a main road: vehicles coming from the non-priority road or side road must give way to vehicles on the priority road or main road coming from any direction.",
+  "Nơi giao nhau không có báo hiệu đi theo vòng xuyến: phải nhường đường cho xe đi đến từ bên phải.":
+    "At a junction not signed as a roundabout: give way to vehicles coming from the right.",
   "Luyện “Xe nào đi trước?”": "Practise “Who goes first?”",
   "Ở vòng xuyến phải nhường đường cho xe nào?": "At a roundabout, which vehicle must I give way to?",
   "Tại nơi đường giao nhau có báo hiệu đi theo vòng xuyến, phải nhường đường cho xe đi đến từ bên trái.":
@@ -225,5 +225,13 @@ const dict: Record<string, string> = {
   "Nhạc: Age of Wonder (đoạn 18 giây cho phần mở đầu Game 3D)": "Music: Age of Wonder (18-second clip for the 3D game intro)",
   "Nhạc: Happy Ukulele (sảnh Game 3D – chọn nhân vật, chọn xe)": "Music: Happy Ukulele (3D game lobby – choosing a character and vehicle)",
   "Nhạc: Summer Vibes (Game 3D – trong lúc chơi)": "Music: Summer Vibes (3D game – during play)",
+  "Khi đến gần đường giao nhau, phải quan sát, giảm tốc độ và nhường đường theo quy định của luật cho từng trường hợp:":
+    "When approaching a junction, you must observe, slow down and give way as the law sets out for each case:",
+  "Đi xe đạp, xe đạp điện được chở mấy người?": "How many passengers can you carry on a bicycle or e-bike?",
+  "Chỉ được chở một người. Trường hợp chở thêm một trẻ em dưới 7 tuổi thì được chở tối đa hai người. Xe đạp máy trong luật gồm cả xe đạp điện.":
+    "Only one. If the extra passenger is a child under 7, you may carry at most two people. In the law, motor-assisted bicycles include e-bikes.",
+  "Đi xe đạp, xe đạp điện buổi tối có phải bật đèn không?": "Do you need lights when cycling or riding an e-bike in the evening?",
+  "Có. Từ 18 giờ hôm trước đến 6 giờ sáng hôm sau, người điều khiển xe thô sơ (gồm xe đạp, xe đạp điện) phải sử dụng đèn hoặc có báo hiệu ở phía trước và phía sau xe.":
+    "Yes. From 18:00 until 06:00 the next morning, riders of non-motorised vehicles (including bicycles and e-bikes) must use lights or have signals at the front and rear of the vehicle.",
 };
 export default dict;

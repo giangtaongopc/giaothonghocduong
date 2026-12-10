@@ -197,8 +197,8 @@ const dict: Record<string, string> = {
   "Góc sau bên phải": "오른쪽 뒤 모서리",
   "Thân xe càng dài, vùng mù hai bên càng dài. Không đi song song, không vượt bên phải, chờ xe rẽ xong rồi mới đi.":
     "차체가 길수록 양옆 사각지대도 깁니다. 나란히 달리지 말고, 오른쪽으로 추월하지 말고, 회전이 끝난 뒤에 출발하세요.",
-  "Trên đường có vạch kẻ phân làn, xe thô sơ đi làn bên phải trong cùng. Vì vậy khi đi xe đạp điện, bạn thường ở ngay cạnh vùng mù bên phải của xe lớn – rộng hơn hẳn bên trái.":
-    "차로가 그어진 도로에서 비동력 차량은 가장 오른쪽 차로로 다닙니다. 그래서 전기자전거를 탈 때 여러분은 큰 차의 오른쪽 사각지대 바로 옆에 있을 때가 많습니다 – 오른쪽은 왼쪽보다 훨씬 넓습니다.",
+  "Trên một chiều đường có vạch kẻ phân làn, xe thô sơ đi làn bên phải trong cùng. Lời khuyên an toàn (không phải câu chữ của luật): vì vậy khi đi xe đạp điện, bạn thường ở ngay cạnh vùng mù bên phải của xe lớn – rộng hơn hẳn bên trái, nên đừng đi song song sát bên phải xe lớn.":
+    "차로가 그어진 도로의 같은 방향에서 비동력 차량은 가장 오른쪽 차로로 다닙니다. 안전 조언(법 조문이 아님): 그래서 전기자전거를 탈 때 여러분은 큰 차의 오른쪽 사각지대 바로 옆에 있을 때가 많습니다 – 오른쪽은 왼쪽보다 훨씬 넓으니 큰 차 오른쪽에 바짝 붙어 나란히 달리지 마세요.",
   "Xe đạp điện thuộc nhóm xe thô sơ.": "전기자전거는 비동력 차량에 속한다.",
   "Khi vượt phải vượt bên trái; chỉ được vượt bên phải khi xe phía trước đang rẽ trái (hoặc có tín hiệu rẽ trái) hay xe chuyên dùng đang làm việc mà không vượt trái được. Lời khuyên an toàn (không phải câu chữ của luật): đừng lách lên bên phải xe lớn.":
     "추월은 왼쪽으로 해야 한다. 오른쪽 추월은 앞차가 좌회전 중(또는 좌회전 신호)이거나 작업 중인 특수 차량을 왼쪽으로 추월할 수 없을 때만 허용된다. 안전 조언(법 조문이 아님): 큰 차 오른쪽으로 빠져나가지 마세요.",

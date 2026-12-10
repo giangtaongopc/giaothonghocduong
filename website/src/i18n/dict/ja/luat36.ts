@@ -170,5 +170,8 @@ const dict: Record<string, string> = {
   "Người lái xe, người điều khiển xe máy chuyên dùng phải tắt đèn chiếu xa, bật đèn chiếu gần trong các trường hợp sau đây:":
     "運転者及び特殊作業機械の操作者は、次の場合にはハイビームを消し、ロービームを点灯しなければならない。",
   "a) Khi gặp người đi bộ qua đường;": "a) 道路を横断する歩行者に出会ったとき。",
+  "Khi đến gần đường giao nhau, người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ và nhường đường theo quy định sau đây:":
+    "交差点に近づくとき、道路交通に参加する車両の運転者は、周囲を確認し、減速し、次の規定に従って道を譲らなければならない：",
+  "đoạn mở đầu": "柱書き",
 };
 export default dict;

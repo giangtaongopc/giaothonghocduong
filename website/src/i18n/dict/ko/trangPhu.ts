@@ -21,8 +21,8 @@ const dict: Record<string, string> = {
     "컨테이너 트럭에 대해 기억할 세 가지: 차량 오른쪽에서 나란히 달리지 않기; 차량이 회전할 때 모퉁이에서 멀리 떨어지기; 차 앞부분 앞으로 끼어들지 않기.",
   "Xem điểm mù xe tải 3D": "트럭 사각지대 3D로 보기",
   "Đi xe đạp điện thì đi làn nào, vì sao dễ ở cạnh vùng mù của xe lớn?": "전기자전거는 어느 차로로 가야 하나요? 왜 대형 차량의 사각지대 옆에 있기 쉬운가요?",
-  "Trên đường có vạch kẻ phân làn, xe thô sơ đi làn bên phải trong cùng. Vì vậy khi đi xe đạp điện, bạn thường ở ngay cạnh vùng mù bên phải của xe lớn – rộng hơn hẳn bên trái.":
-    "차로가 그어진 도로에서 비동력 차량은 가장 오른쪽 차로로 다닙니다. 그래서 전기자전거를 타면 대형 차량의 오른쪽 사각지대 바로 옆에 있게 되는 경우가 많습니다. 오른쪽 사각지대는 왼쪽보다 훨씬 넓습니다.",
+  "Trên một chiều đường có vạch kẻ phân làn, xe thô sơ đi làn bên phải trong cùng. Lời khuyên an toàn (không phải câu chữ của luật): vì vậy khi đi xe đạp điện, bạn thường ở ngay cạnh vùng mù bên phải của xe lớn – rộng hơn hẳn bên trái, nên đừng đi song song sát bên phải xe lớn.":
+    "차로가 그어진 도로의 같은 방향에서 비동력 차량은 가장 오른쪽 차로로 다닙니다. 안전 조언(법 조문이 아님): 그래서 전기자전거를 탈 때 여러분은 큰 차의 오른쪽 사각지대 바로 옆에 있을 때가 많습니다 – 오른쪽은 왼쪽보다 훨씬 넓으니 큰 차 오른쪽에 바짝 붙어 나란히 달리지 마세요.",
   "Xe đạp điện thuộc nhóm xe thô sơ.": "전기자전거는 비동력 차량에 속한다.",
   "Đi xe đạp, xe đạp điện có được đi hàng hai, hàng ba không?": "자전거나 전기자전거로 두세 대씩 나란히 달려도 되나요?",
   "Không. Người điều khiển xe thô sơ (gồm cả xe đạp điện) chỉ được cho xe đi hàng một; nơi có phần đường dành cho xe thô sơ thì phải đi đúng phần đường quy định.":
@@ -45,10 +45,10 @@ const dict: Record<string, string> = {
   "Đèn đỏ là cấm đi.": "빨간 불은 가면 안 된다.",
   "Tự dựng ngã tư có đèn": "신호등 있는 교차로 만들기",
   "Ở nơi đường giao nhau, xe nào phải nhường đường?": "교차로에서는 어느 차량이 길을 양보해야 하나요?",
-  "Xe đi từ đường không ưu tiên hoặc đường nhánh phải nhường đường cho xe đi trên đường ưu tiên hoặc đường chính từ bất kỳ hướng nào tới.":
-    "우선 도로가 아닌 도로나 지선 도로에서 오는 차량은 어느 방향에서 오든 우선 도로나 주도로의 차량에 길을 양보해야 합니다.",
-  "Tại nơi đường giao nhau không có báo hiệu đi theo vòng xuyến, phải nhường đường cho xe đi đến từ bên phải.":
-    "회전교차로 표지가 없는 교차로에서는 오른쪽에서 오는 차량에 길을 양보해야 합니다.",
+  "Nơi giao nhau giữa đường không ưu tiên với đường ưu tiên, hoặc giữa đường nhánh với đường chính: xe đi từ đường không ưu tiên hoặc đường nhánh phải nhường đường cho xe đi trên đường ưu tiên hoặc đường chính từ bất kỳ hướng nào tới.":
+    "비우선 도로와 우선 도로, 또는 지선 도로와 주도로가 만나는 교차로: 비우선 도로나 지선 도로에서 오는 차량은 어느 방향에서 오든 우선 도로나 주도로를 달리는 차량에 길을 양보해야 합니다.",
+  "Nơi giao nhau không có báo hiệu đi theo vòng xuyến: phải nhường đường cho xe đi đến từ bên phải.":
+    "회전교차로 표지가 없는 교차로: 오른쪽에서 오는 차량에 길을 양보해야 합니다.",
   "Luyện “Xe nào đi trước?”": "“어느 차가 먼저?” 연습하기",
   "Ở vòng xuyến phải nhường đường cho xe nào?": "회전교차로에서는 어느 차량에 길을 양보해야 하나요?",
   "Tại nơi đường giao nhau có báo hiệu đi theo vòng xuyến, phải nhường đường cho xe đi đến từ bên trái.":
@@ -218,5 +218,13 @@ const dict: Record<string, string> = {
   "Nhạc: Age of Wonder (đoạn 18 giây cho phần mở đầu Game 3D)": "음악: Age of Wonder(3D 게임 시작 부분용 18초 구간)",
   "Nhạc: Happy Ukulele (sảnh Game 3D – chọn nhân vật, chọn xe)": "음악: Happy Ukulele(3D 게임 로비 – 캐릭터·차량 선택)",
   "Nhạc: Summer Vibes (Game 3D – trong lúc chơi)": "음악: Summer Vibes(3D 게임 – 플레이 중)",
+  "Khi đến gần đường giao nhau, phải quan sát, giảm tốc độ và nhường đường theo quy định của luật cho từng trường hợp:":
+    "교차로에 가까워지면 살피고 속도를 줄이며, 경우마다 법이 정한 대로 길을 양보해야 합니다:",
+  "Đi xe đạp, xe đạp điện được chở mấy người?": "자전거, 전기자전거에는 몇 명을 태울 수 있나요?",
+  "Chỉ được chở một người. Trường hợp chở thêm một trẻ em dưới 7 tuổi thì được chở tối đa hai người. Xe đạp máy trong luật gồm cả xe đạp điện.":
+    "한 명만 태울 수 있습니다. 7세 미만 어린이를 한 명 더 태우는 경우에는 최대 두 명까지 태울 수 있습니다. 법에서 말하는 전동보조 자전거에는 전기자전거도 포함됩니다.",
+  "Đi xe đạp, xe đạp điện buổi tối có phải bật đèn không?": "저녁에 자전거, 전기자전거를 탈 때 등을 켜야 하나요?",
+  "Có. Từ 18 giờ hôm trước đến 6 giờ sáng hôm sau, người điều khiển xe thô sơ (gồm xe đạp, xe đạp điện) phải sử dụng đèn hoặc có báo hiệu ở phía trước và phía sau xe.":
+    "네. 전날 18시부터 다음 날 아침 6시까지 비동력 차량(자전거, 전기자전거 포함) 운전자는 등을 사용하거나 차 앞뒤에 표시를 달아야 합니다.",
 };
 export default dict;
