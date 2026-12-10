@@ -31,6 +31,11 @@ import hoatDongEn from "./dict/en/hoatDong";
 import hoatDongZh from "./dict/zh/hoatDong";
 import hoatDongJa from "./dict/ja/hoatDong";
 import hoatDongKo from "./dict/ko/hoatDong";
+import seoEn from "./dict/en/seo";
+import seoZh from "./dict/zh/seo";
+import seoJa from "./dict/ja/seo";
+import seoKo from "./dict/ko/seo";
+import { STATIC_META } from "@/seo/meta";
 import trangPhuEn from "./dict/en/trangPhu";
 import trangPhuZh from "./dict/zh/trangPhu";
 import trangPhuJa from "./dict/ja/trangPhu";
@@ -338,6 +343,13 @@ const LAW_ON_PAGES: readonly LawKey[] = [
   ...new Set(LANE_ROUNDS.flatMap((r) => r.laws)),
   // Hỏi – đáp
   ...new Set(FAQ.flatMap((f) => f.laws ?? [])),
+  // HTML xuất sẵn theo thứ tiếng (GĐ4) + khung trích luật trên các trang: điểm mù 6 xe, tình huống, góc nhìn đa tình huống
+  ...new Set<LawKey>([
+    ...Object.values(VEHICLE_CONTENT).flatMap((v) => v.laws.map((l) => l.key)),
+    ...GENERAL_LAWS.map((l) => l.key),
+    ...SITUATIONS.flatMap((x) => (x.basis.laws ?? []).map((l) => l.key)),
+    ...SCENARIOS_IT_XE.flatMap((x) => x.laws),
+  ]),
 ];
 /** Biển hiện trên trang Nhận biết xe (biển của xe + biển trong trò ghép). */
 const SIGNS_ON_PAGES: readonly AnySign[] = [
@@ -768,6 +780,15 @@ export const AREAS: Record<Area, AreaSpec> = {
       SITE.owner,
       // danh mục và nhãn tạo sẵn ở SQL 055/056 (tên quản trị viên thêm sau giữ tiếng Việt)
       ...["Tin hoạt động", "Câu chuyện học sinh", "Góc thầy cô", "Điểm mù xe lớn", "Cổng trường", "Thi đấu", "Mũ bảo hiểm", "Biển báo", "Buổi trải nghiệm"],
+    ],
+  },
+  seo: {
+    dicts: { en: seoEn, zh: seoZh, ja: seoJa, ko: seoKo },
+    files: ["src/seo/pages.ts", "src/seo/meta.ts"],
+    content: () => [
+      // tiêu đề (bỏ đuôi " | Thoát Điểm Mù") + mô tả các trang cố định; câu trong ngoặc kép (đường dẫn mục, kết quả tình huống)
+      ...Object.values(STATIC_META).flatMap((m) => [m.title.replace(/ \| Thoát Điểm Mù$/, ""), m.description]),
+      ...["src/seo/pages.ts", "src/seo/meta.ts"].flatMap((f) => quoted(code(f))),
     ],
   },
   trangPhu: {

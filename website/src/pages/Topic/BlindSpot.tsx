@@ -8,7 +8,7 @@ import { BIG_VEHICLE_IDS, isBigVehicleId, type BigVehicleId } from "@/game/logic
 import type { ZoneId } from "@/game/logic/blindZone";
 import { GOLDEN_RULES, RULES_SOURCE } from "@/content/goldenRules";
 import { LAW36 } from "@/content/law36";
-import { setDocumentMeta, vehicleMeta } from "@/seo/meta";
+import { orTx, setDocumentMeta, vehicleMeta } from "@/seo/meta";
 import { GENERAL_LAWS, storyPath, TOPIC_SOURCES, VEHICLE_CONTENT, type LawPoint, type VehicleContent } from "@/content/vehicleBlindSpots";
 import { FlipCard } from "@/components/FlipCard";
 import { FrontZoneExplainer } from "@/components/FrontZoneExplainer";
@@ -113,7 +113,8 @@ export default function BlindSpot() {
 
 function BlindSpotPage({ id }: { id: BigVehicleId }) {
   const tx = useTx("diemMu");
-  // nội dung theo ngôn ngữ đang chọn (câu chưa dịch giữ tiếng Việt); tiêu đề SEO luôn tiếng Việt
+  const seo = useTx("seo");
+  // nội dung theo ngôn ngữ đang chọn (câu chưa dịch giữ tiếng Việt); tiêu đề trang dịch qua từ điển seo + diemMu
   const content = useMemo(() => localize(VEHICLE_CONTENT[id], tx), [id, tx]);
   const texts = useMemo(() => storyTexts(content, tx), [content, tx]);
   const stepCount = storySteps(id).length;
@@ -127,8 +128,8 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
   const navigate = useNavigate();
 
   useEffect(() => {
-    setDocumentMeta(vehicleMeta(VEHICLE_CONTENT[id]));
-  }, [id]);
+    setDocumentMeta(vehicleMeta(VEHICLE_CONTENT[id], orTx(seo, tx)));
+  }, [id, seo, tx]);
 
   // Đổi xe → bắt đầu lại từ bước đầu
   if (shown !== id) {

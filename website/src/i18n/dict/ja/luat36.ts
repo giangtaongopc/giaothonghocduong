@@ -128,5 +128,47 @@ const dict: Record<string, string> = {
     "向きを変える前に、道路交通に参加する車両の運転者は、周りを確認し、後ろの車との安全な距離を確保し、速度を落とし、方向指示の合図を出すか、方向指示器のない軽車両は曲がる方向に手で合図をし、曲がる方向にいちばん近い車線へ少しずつ移らなければならない。方向指示の合図または手の合図は、向きを変える間ずっと続けなければならない。安全が確保され、ほかの人や車両の妨げにならないときに限り、向きを変えることができる。",
   "Không được vượt xe trong trường hợp sau đây:": "次の場合は追い越してはならない：",
   "g) Khi gặp xe ưu tiên;": "g) 優先車両に出会ったとき。",
+  "Khi lùi xe, người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát hai bên và phía sau xe, có tín hiệu lùi và chỉ lùi xe khi bảo đảm an toàn.":
+    "後退するときは、運転者は車両の両側と後方を確認し、後退の合図をし、安全が確保されたときにのみ後退しなければならない。",
+  "Không được lùi xe ở đường một chiều, khu vực cấm dừng, trên phần đường dành cho người đi bộ qua đường, nơi đường bộ giao nhau, đường bộ giao nhau cùng mức với đường sắt, nơi tầm nhìn bị che khuất, trong hầm đường bộ, trên đường cao tốc.":
+    "一方通行の道路、停車禁止区域、横断歩道上、交差点、鉄道との平面交差、見通しが妨げられている場所、道路トンネル内、高速道路上では後退してはならない。",
+  "k) Gặp xe vận chuyển hàng siêu trường, siêu trọng, hàng hóa nguy hiểm; đoàn người đi bộ;":
+    "k) 超大・超重量の貨物又は危険物を運搬する車両、歩行者の列に出会ったとき。",
+  "Xe ô tô vận chuyển hàng hoá nguy hiểm phải dán biểu trưng nhận diện hàng hóa nguy hiểm; lắp đèn, tín hiệu cảnh báo.":
+    "危険物を運搬する自動車は、危険物識別標識を貼付し、警告灯及び警告信号を装備しなければならない。",
+  "Xe ô tô kinh doanh vận tải chở trẻ em mầm non, học sinh phải đáp ứng các yêu cầu sau đây:":
+    "幼児・児童生徒を運送する事業用自動車は、次の要件を満たさなければならない。",
+  "a) Bảo đảm các điều kiện quy định tại khoản 1 và khoản 2 Điều 35 của Luật này; có thiết bị ghi nhận hình ảnh trẻ em mầm non, học sinh và thiết bị có chức năng cảnh báo, chống bỏ quên trẻ em trên xe; có niên hạn sử dụng không quá 20 năm; có màu sơn theo quy định của Chính phủ;":
+    "a) この法律第35条第1項及び第2項に定める条件を満たすこと。幼児・児童生徒の映像を記録する装置及び車内への子どもの置き去りを警告・防止する機能を持つ装置を備えること。使用年数が20年を超えないこと。政府の定める塗装色であること。",
+  "Các trường hợp nhường đường khi tránh nhau bao gồm:": "すれ違う際に進路を譲る場合は、次のとおりである。",
+  "c) Xe có chướng ngại vật phía trước phải nhường đường cho xe không có chướng ngại vật phía trước.":
+    "c) 前方に障害物がある車両は、前方に障害物がない車両に進路を譲らなければならない。",
+  "h) Tránh xe đi ngược chiều hoặc khi cho xe đi phía sau vượt; khi có tín hiệu xin đường, tín hiệu khẩn cấp của xe đi cùng chiều phía trước;":
+    "h) 対向車を避けるとき、又は後続車に追い越させるとき。同一方向の前方車両が進路変更の合図や緊急の合図をしているとき。",
+  "Người điều khiển phương tiện tham gia giao thông đường bộ phải bảo đảm tốc độ phù hợp điều kiện của cầu, đường, mật độ giao thông, địa hình, thời tiết và các yếu tố ảnh hưởng khác để bảo đảm an toàn.":
+    "運転者は、安全を確保するため、橋や道路の状況、交通量、地形、天候その他の影響要因に応じた速度を保たなければならない。",
+  "Trước khi mở cửa xe, người mở cửa phải quan sát phía trước, phía sau và bên phía mở cửa xe, khi thấy an toàn mới được mở cửa xe, ra khỏi xe; không để cửa xe mở nếu không bảo đảm an toàn.":
+    "車のドアを開ける前に、開ける者は前方、後方及びドアを開ける側を確認し、安全なときにだけドアを開けて降りることができる。安全でない場合はドアを開けたままにしてはならない。",
+  "Trẻ em, phụ nữ mang thai, người già yếu, người khuyết tật, người mất năng lực hành vi dân sự tham gia giao thông đường bộ được quy định như sau:":
+    "子ども、妊婦、高齢で体の弱い人、障害者、民事行為能力を失った者が道路交通に参加する場合は、次のとおり定める。",
+  "a) Trẻ em dưới 07 tuổi khi đi qua đường phải có người lớn dẫn dắt;": "a) 7歳未満の子どもが道路を横断するときは、大人が付き添わなければならない。",
+  "Người lái xe mô tô hai bánh, xe mô tô ba bánh, xe gắn máy không được thực hiện các hành vi sau đây:":
+    "二輪オートバイ・三輪オートバイ・原動機付二輪車の運転者は、次の行為をしてはならない。",
+  "a) Đi xe dàn hàng ngang;": "a) 横に並んで走行すること。",
+  "c) Đường cong có tầm nhìn bị hạn chế;": "c) 見通しの悪いカーブ。",
+  "Trên đường không phân chia thành hai chiều xe chạy riêng biệt, hai xe đi ngược chiều tránh nhau, người điều khiển phương tiện tham gia giao thông đường bộ phải giảm tốc độ và cho xe đi về bên phải theo chiều xe chạy của mình.":
+    "二方向の車道が分離されていない道路で、対向する二台の車両がすれ違うときは、運転者は速度を落とし、自分の進行方向の右側に寄せなければならない。",
+  "Báo hiệu của biển báo hiệu đường bộ được quy định như sau:": "道路標識の表示は、次のとおり定める。",
+  "a) Biển báo cấm để biểu thị các điều cấm;": "a) 禁止標識は禁止事項を示す。",
+  "Đua xe, tổ chức đua xe, xúi giục, giúp sức, cổ vũ đua xe trái phép; điều khiển phương tiện tham gia giao thông đường bộ lạng lách, đánh võng, rú ga liên tục.":
+    "違法な競走、その主催、そそのかし、手助け、応援。道路交通で車両を運転して、すり抜け、蛇行、空ぶかしを続けること。",
+  "Người điều khiển xe đạp, xe đạp máy không được thực hiện các hành vi quy định tại khoản 3 Điều 33 của Luật này; người được chở trên xe đạp, xe đạp máy khi tham gia giao thông đường bộ không được thực hiện các hành vi quy định tại khoản 4 Điều 33 của Luật này.":
+    "自転車・原動機付き自転車の運転者は、この法律第33条第3項に定める行為をしてはならない。道路交通で自転車・原動機付き自転車に乗せてもらう者は、この法律第33条第4項に定める行為をしてはならない。",
+  "b) Đi xe vào phần đường dành cho người đi bộ và phương tiện khác;": "b) 歩行者及び他の車両のための道路部分に乗り入れること。",
+  "Người lái xe, người điều khiển xe máy chuyên dùng tham gia giao thông đường bộ phải bật đèn chiếu sáng phía trước trong thời gian từ 18 giờ ngày hôm trước đến 06 giờ ngày hôm sau hoặc khi có sương mù, khói, bụi, trời mưa, thời tiết xấu làm hạn chế tầm nhìn.":
+    "運転者及び特殊作業機械の操作者は、道路交通に参加するとき、18時から翌日6時まで、又は霧、煙、ほこり、雨など視界を妨げる悪天候のときは、前照灯を点灯しなければならない。",
+  "Người lái xe, người điều khiển xe máy chuyên dùng phải tắt đèn chiếu xa, bật đèn chiếu gần trong các trường hợp sau đây:":
+    "運転者及び特殊作業機械の操作者は、次の場合にはハイビームを消し、ロービームを点灯しなければならない。",
+  "a) Khi gặp người đi bộ qua đường;": "a) 道路を横断する歩行者に出会ったとき。",
 };
 export default dict;

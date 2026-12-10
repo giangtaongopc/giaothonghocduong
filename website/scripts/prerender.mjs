@@ -2,6 +2,8 @@
 // đọc được nội dung. Nội dung lấy từ src/seo/pages.ts (dựng thành SSR bundle tạm ở dist-ssr/).
 //   node scripts/prerender.mjs               → ghi dist/<trang>/index.html, dist/app.html, dist/sitemap.xml, dist/llms.txt
 //   node scripts/prerender.mjs --sync-vercel → cập nhật danh sách rewrites trong vercel.json theo các trang (chạy khi thêm trang)
+// GĐ4 đa ngôn ngữ: mỗi trang xuất thêm 4 bản /en/…, /zh/…, /ja/…, /ko/… (dịch bằng từ điển theo câu), gắn hreflang qua lại
+// giữa 5 bản + x-default = bản tiếng Việt; sitemap.xml liệt kê đủ 5 bản kèm đường dẫn thay thế.
 // Vercel: mỗi trang xuất sẵn có rewrite riêng tới tệp của nó; mọi đường dẫn khác → /app.html (khung SPA trống, không có
 // canonical) để trang ứng dụng không bị gắn nhầm nội dung, canonical của trang chủ.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -22,10 +24,18 @@ await build({
   build: { ssr: "src/seo/pages.ts", outDir: SSR, emptyOutDir: true, copyPublicDir: false },
 });
 const mod = await import(pathToFileURL(join(SSR, "pages.js")).href);
-const pages = mod.seoPages();
+const LANGS = ["vi", "en", "zh", "ja", "ko"];
+const HTML_LANG = { vi: "vi", en: "en", zh: "zh-Hans", ja: "ja", ko: "ko" };
+const OG_LOCALE = { vi: "vi_VN", en: "en_GB", zh: "zh_CN", ja: "ja_JP", ko: "ko_KR" };
+const LOADING = { vi: "Đang tải…", en: "Loading…", zh: "加载中…", ja: "読み込み中…", ko: "불러오는 중…" };
+const byLang = Object.fromEntries(LANGS.map((l) => [l, mod.seoPages(l)]));
+const pages = byLang.vi;
 rmSync(SSR, { recursive: true, force: true });
 
-const fileOf = (path) => (path === "/" ? "/index.html" : `${path}/index.html`);
+/** Đường dẫn thật của một trang theo thứ tiếng: ("/kien-thuc", "en") → "/en/kien-thuc"; ("/", "en") → "/en". */
+const urlPath = (path, lang) => (lang === "vi" ? path : `/${lang}${path === "/" ? "" : path}`);
+const fileOf = (p) => (p === "/" ? "/index.html" : `${p}/index.html`);
+const all = LANGS.flatMap((l) => byLang[l].map((pg) => ({ ...pg, url: urlPath(pg.path, l) })));
 const vercelPath = join(ROOT, "vercel.json");
 const vercel = JSON.parse(readFileSync(vercelPath, "utf8"));
 // Mọi đường dẫn khác → khung SPA, TRỪ /.well-known/: tệp không có phải trả 404 thật. Nếu trả trang HTML, các trình kiểm tra
@@ -40,7 +50,7 @@ const DYNAMIC = [
   { source: "/hoat-dong/album/:slug", destination: "/api/hoat-dong?r=album&slug=:slug" },
   { source: "/sitemap-hoat-dong.xml", destination: "/api/hoat-dong?r=sitemap" },
 ];
-const wanted = [...pages.filter((p) => p.path !== "/").map((p) => ({ source: p.path, destination: fileOf(p.path) })), ...DYNAMIC];
+const wanted = [...all.filter((p) => p.url !== "/").map((p) => ({ source: p.url, destination: fileOf(p.url) })), ...DYNAMIC];
 
 if (syncVercel) {
   vercel.rewrites = [...wanted, { source: CATCH_ALL, destination: "/app.html" }];
@@ -76,6 +86,7 @@ const SPLASH =
   `<noscript><style>.seo-static{display:block}#root:has(>.seo-static){display:block;min-height:0}#root::before,#root::after{content:none!important}</style></noscript>`;
 const templateSplash = template.replace("</head>", `${SPLASH}</head>`);
 writeFileSync(join(DIST, "app.html"), templateSplash);
+if (!templateSplash.includes('<html lang="vi">')) throw new Error('prerender: dist/index.html không có <html lang="vi">');
 
 const STYLE = `<style>.seo-static{max-width:860px;margin:0 auto;padding:24px 16px;font-family:system-ui,sans-serif;line-height:1.6;color:#1F2A44}.seo-static a{color:#1F2A44}.seo-static blockquote{border-left:4px solid #FFC20E;margin:8px 0;padding-left:12px;font-style:italic}</style>`;
 
@@ -85,9 +96,17 @@ function setMeta(html, attr, key, value) {
   return html.replace(re, `$1${esc(value)}$2`);
 }
 
-for (const pg of pages) {
-  const url = SITE + pg.path;
-  let html = templateSplash.replace(/<title>[^<]*<\/title>/, `<title>${esc(pg.meta.title)}</title>`);
+// Bản tiếng Việt và 4 bản dịch của cùng trang trỏ qua lại nhau (máy tìm kiếm hiện đúng bản cho người đọc từng thứ tiếng)
+const alternates = (path) =>
+  LANGS.map((l) => `<link rel="alternate" hreflang="${HTML_LANG[l]}" href="${SITE}${urlPath(path, l)}" />`).join("") +
+  `<link rel="alternate" hreflang="x-default" href="${SITE}${path}" />`;
+
+for (const pg of all) {
+  const url = SITE + pg.url;
+  let html = templateSplash
+    .replace('<html lang="vi">', `<html lang="${HTML_LANG[pg.lang]}">`)
+    .replace('content:"Đang tải…"', `content:"${LOADING[pg.lang]}"`)
+    .replace(/<title>[^<]*<\/title>/, `<title>${esc(pg.meta.title)}</title>`);
   html = setMeta(html, "name", "description", pg.meta.description);
   html = setMeta(html, "property", "og:title", pg.meta.title);
   html = setMeta(html, "property", "og:description", pg.meta.description);
@@ -95,9 +114,10 @@ for (const pg of pages) {
   html = setMeta(html, "name", "twitter:title", pg.meta.title);
   html = setMeta(html, "name", "twitter:description", pg.meta.description);
   const ld = pg.jsonLd ? `<script type="application/ld+json">${JSON.stringify(pg.jsonLd).replace(/</g, "\\u003c")}</script>` : "";
-  html = html.replace("</head>", `<link rel="canonical" href="${url}" />${ld}${STYLE}</head>`);
+  const locale = `<meta property="og:locale" content="${OG_LOCALE[pg.lang]}" />` + LANGS.filter((l) => l !== pg.lang).map((l) => `<meta property="og:locale:alternate" content="${OG_LOCALE[l]}" />`).join("");
+  html = html.replace("</head>", `<link rel="canonical" href="${url}" />${alternates(pg.path)}${locale}${ld}${STYLE}</head>`);
   html = html.replace('<div id="root"></div>', `<div id="root">${pg.body}</div>`);
-  const out = join(DIST, fileOf(pg.path));
+  const out = join(DIST, fileOf(pg.url));
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, html);
 }
@@ -105,10 +125,17 @@ for (const pg of pages) {
 const today = new Date().toISOString().slice(0, 10);
 writeFileSync(
   join(DIST, "sitemap.xml"),
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-    pages.map((p) => `  <url><loc>${SITE}${p.path}</loc><lastmod>${today}</lastmod></url>`).join("\n") +
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n` +
+    all
+      .map(
+        (p) =>
+          `  <url><loc>${SITE}${p.url}</loc><lastmod>${today}</lastmod>` +
+          LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${HTML_LANG[l]}" href="${SITE}${urlPath(p.path, l)}"/>`).join("") +
+          `<xhtml:link rel="alternate" hreflang="x-default" href="${SITE}${p.path}"/></url>`,
+      )
+      .join("\n") +
     `\n</urlset>\n`,
 );
 writeFileSync(join(DIST, "llms.txt"), mod.llmsTxt(pages));
 if (!existsSync(join(DIST, "app.html"))) throw new Error("prerender: thiếu dist/app.html");
-console.log(`prerender: ${pages.length} trang, sitemap.xml, llms.txt, app.html`);
+console.log(`prerender: ${pages.length} trang × ${LANGS.length} thứ tiếng (${all.length} tệp), sitemap.xml, llms.txt, app.html`);

@@ -125,5 +125,44 @@ const dict: Record<string, string> = {
     "转向前，参与道路交通的车辆驾驶人必须观察，与后方车辆保持安全距离，减速并发出转向信号；没有转向灯的非机动车须按转向方向做出手势信号，并逐步驶入最靠近转向方向的车道。在转向过程中必须持续使用转向信号或手势信号。只有在确保安全、不妨碍他人和其他车辆时，方可转向。",
   "Không được vượt xe trong trường hợp sau đây:": "在下列情形下不得超车：",
   "g) Khi gặp xe ưu tiên;": "g) 遇到优先车辆时；",
+  "Khi lùi xe, người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát hai bên và phía sau xe, có tín hiệu lùi và chỉ lùi xe khi bảo đảm an toàn.":
+    "倒车时，驾驶人必须观察车辆两侧和后方，发出倒车信号，并且只有在确保安全时才可倒车。",
+  "Không được lùi xe ở đường một chiều, khu vực cấm dừng, trên phần đường dành cho người đi bộ qua đường, nơi đường bộ giao nhau, đường bộ giao nhau cùng mức với đường sắt, nơi tầm nhìn bị che khuất, trong hầm đường bộ, trên đường cao tốc.":
+    "禁止在单行道、禁止停车区域、人行横道上、道路交叉口、道路与铁路平面交叉处、视线受遮挡的地方、公路隧道内和高速公路上倒车。",
+  "k) Gặp xe vận chuyển hàng siêu trường, siêu trọng, hàng hóa nguy hiểm; đoàn người đi bộ;": "k) 遇到运输超限、超重货物或危险货物的车辆；遇到成群的行人时；",
+  "Xe ô tô vận chuyển hàng hoá nguy hiểm phải dán biểu trưng nhận diện hàng hóa nguy hiểm; lắp đèn, tín hiệu cảnh báo.":
+    "运输危险货物的汽车必须粘贴危险货物识别标志，并安装警示灯和警示信号。",
+  "Xe ô tô kinh doanh vận tải chở trẻ em mầm non, học sinh phải đáp ứng các yêu cầu sau đây:": "经营性运输汽车接送幼儿和学生必须满足下列要求：",
+  "a) Bảo đảm các điều kiện quy định tại khoản 1 và khoản 2 Điều 35 của Luật này; có thiết bị ghi nhận hình ảnh trẻ em mầm non, học sinh và thiết bị có chức năng cảnh báo, chống bỏ quên trẻ em trên xe; có niên hạn sử dụng không quá 20 năm; có màu sơn theo quy định của Chính phủ;":
+    "a) 确保符合本法第 35 条第 1 款和第 2 款规定的条件；配备记录幼儿、学生影像的设备以及具有提醒、防止儿童被遗忘在车内功能的设备；使用年限不超过 20 年；车身颜色符合政府规定；",
+  "Các trường hợp nhường đường khi tránh nhau bao gồm:": "会车时让行的情形包括：",
+  "c) Xe có chướng ngại vật phía trước phải nhường đường cho xe không có chướng ngại vật phía trước.": "c) 前方有障碍物的车辆必须让前方无障碍物的车辆先行。",
+  "h) Tránh xe đi ngược chiều hoặc khi cho xe đi phía sau vượt; khi có tín hiệu xin đường, tín hiệu khẩn cấp của xe đi cùng chiều phía trước;":
+    "h) 避让对向来车或让后车超车时；同向前车发出变道信号、紧急信号时；",
+  "Người điều khiển phương tiện tham gia giao thông đường bộ phải bảo đảm tốc độ phù hợp điều kiện của cầu, đường, mật độ giao thông, địa hình, thời tiết và các yếu tố ảnh hưởng khác để bảo đảm an toàn.":
+    "驾驶人必须根据桥梁和道路状况、交通密度、地形、天气及其他影响因素保持适当的速度，以确保安全。",
+  "Trước khi mở cửa xe, người mở cửa phải quan sát phía trước, phía sau và bên phía mở cửa xe, khi thấy an toàn mới được mở cửa xe, ra khỏi xe; không để cửa xe mở nếu không bảo đảm an toàn.":
+    "开车门前，开门人必须观察前方、后方和开门一侧，确认安全后方可开门、下车；不安全时不得让车门敞开。",
+  "Trẻ em, phụ nữ mang thai, người già yếu, người khuyết tật, người mất năng lực hành vi dân sự tham gia giao thông đường bộ được quy định như sau:":
+    "儿童、孕妇、年老体弱者、残疾人、丧失民事行为能力的人参与道路交通，规定如下：",
+  "a) Trẻ em dưới 07 tuổi khi đi qua đường phải có người lớn dẫn dắt;": "a) 7 岁以下儿童过马路时必须有成年人带领；",
+  "Người lái xe mô tô hai bánh, xe mô tô ba bánh, xe gắn máy không được thực hiện các hành vi sau đây:":
+    "两轮摩托车、三轮摩托车、轻便摩托车驾驶人不得有下列行为：",
+  "a) Đi xe dàn hàng ngang;": "a) 并排行驶；",
+  "c) Đường cong có tầm nhìn bị hạn chế;": "c) 视线受限的弯道；",
+  "Trên đường không phân chia thành hai chiều xe chạy riêng biệt, hai xe đi ngược chiều tránh nhau, người điều khiển phương tiện tham gia giao thông đường bộ phải giảm tốc độ và cho xe đi về bên phải theo chiều xe chạy của mình.":
+    "在未分隔为两个独立行驶方向的道路上，两车对向会车时，驾驶人必须减速，并按本方向靠右行驶。",
+  "Báo hiệu của biển báo hiệu đường bộ được quy định như sau:": "道路标志的含义规定如下：",
+  "a) Biển báo cấm để biểu thị các điều cấm;": "a) 禁令标志表示禁止事项；",
+  "Đua xe, tổ chức đua xe, xúi giục, giúp sức, cổ vũ đua xe trái phép; điều khiển phương tiện tham gia giao thông đường bộ lạng lách, đánh võng, rú ga liên tục.":
+    "非法飙车、组织、教唆、协助、助威非法飙车；驾驶车辆参与道路交通时蛇行穿插、左右摇摆、持续轰油门。",
+  "Người điều khiển xe đạp, xe đạp máy không được thực hiện các hành vi quy định tại khoản 3 Điều 33 của Luật này; người được chở trên xe đạp, xe đạp máy khi tham gia giao thông đường bộ không được thực hiện các hành vi quy định tại khoản 4 Điều 33 của Luật này.":
+    "自行车、助力自行车驾驶人不得有本法第 33 条第 3 款规定的行为；乘坐自行车、助力自行车参与道路交通的人不得有本法第 33 条第 4 款规定的行为。",
+  "b) Đi xe vào phần đường dành cho người đi bộ và phương tiện khác;": "b) 驶入供行人和其他车辆使用的道路部分；",
+  "Người lái xe, người điều khiển xe máy chuyên dùng tham gia giao thông đường bộ phải bật đèn chiếu sáng phía trước trong thời gian từ 18 giờ ngày hôm trước đến 06 giờ ngày hôm sau hoặc khi có sương mù, khói, bụi, trời mưa, thời tiết xấu làm hạn chế tầm nhìn.":
+    "驾驶人、专用机械操作人员参与道路交通时，必须在 18 时至次日 6 时期间，或遇雾、烟、尘、雨及其他影响视线的恶劣天气时开启前照灯。",
+  "Người lái xe, người điều khiển xe máy chuyên dùng phải tắt đèn chiếu xa, bật đèn chiếu gần trong các trường hợp sau đây:":
+    "驾驶人、专用机械操作人员在下列情形下必须关闭远光灯、开启近光灯：",
+  "a) Khi gặp người đi bộ qua đường;": "a) 遇到行人过马路时；",
 };
 export default dict;

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useMatch } from "react-router";
 import {
   Award,
@@ -35,14 +35,15 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { SITE } from "@/lib/site";
-import { DEFAULT_META, normPath, setDocumentMeta, STATIC_META } from "@/seo/meta";
+import { DEFAULT_META, normPath, setDocumentMeta, STATIC_META, trMeta } from "@/seo/meta";
 import { isDemoMode } from "@/lib/supabaseConfig";
 import { useAuth } from "@/lib/auth";
 import { isStaffRole } from "@/lib/roles";
 import { Container, HazardBar, Spinner } from "@/components/ui";
 import { SoundToggle } from "@/components/fx/SoundToggle";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { useT } from "@/i18n";
+import { langPath, useLang, useT } from "@/i18n";
+import { useTx } from "@/i18n/tx";
 import { Rich } from "@/i18n/Rich";
 // khung "mở khoá huy hiệu" sau khi chơi – tải riêng, chỉ khi đã đăng nhập
 const BadgeUnlockWatcher = lazy(() => import("@/badges/BadgeUnlock").then((m) => ({ default: m.BadgeUnlockWatcher })));
@@ -236,6 +237,10 @@ export function Layout() {
   const { user, profile, account, lockedNotice, dismissLockedNotice } = useAuth();
   const nav = useNav();
   const { t } = useT();
+  const lang = useLang();
+  const seo = useTx("seo");
+  const seoRef = useRef(seo);
+  seoRef.current = seo;
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -249,8 +254,13 @@ export function Layout() {
   // Tiêu đề + mô tả mặc định theo đường dẫn; trang có nội dung riêng (bài học, điểm mù, tình huống) đặt lại trong
   // useEffect của trang – chạy sau useLayoutEffect này nên không bị ghi đè.
   useLayoutEffect(() => {
-    setDocumentMeta(STATIC_META[normPath(pathname)] ?? DEFAULT_META);
+    setDocumentMeta(trMeta(STATIC_META[normPath(pathname)] ?? DEFAULT_META, seoRef.current));
   }, [pathname]);
+  // từ điển seo của thứ tiếng đang chọn tải xong sau → dịch lại tiêu đề trang cố định (trang có tiêu đề riêng tự đặt lại)
+  useEffect(() => {
+    const m = STATIC_META[normPath(pathname)];
+    if (m) setDocumentMeta(trMeta(m, seo));
+  }, [seo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Mỗi trang một địa chỉ chuẩn (canonical) để Google lập chỉ mục riêng, không gộp hết về trang chủ
   useEffect(() => {
@@ -260,8 +270,10 @@ export function Layout() {
       link.rel = "canonical";
       document.head.appendChild(link);
     }
-    link.href = `https://giaothonghocduong.com${pathname === "/" ? "/" : pathname.replace(/\/+$/, "")}`;
-  }, [pathname]);
+    // địa chỉ chuẩn kèm tiền tố thứ tiếng (/en/…): mỗi bản dịch là một trang riêng với máy tìm kiếm
+    const path = langPath(normPath(pathname), lang);
+    link.href = `https://giaothonghocduong.com${path === "/" ? "/" : path}`;
+  }, [pathname, lang]);
 
   // Học sinh mới được cấp tài khoản: phải đổi mật khẩu + đặt biệt danh trước khi dùng web
   if (profile?.must_change_password && pathname !== "/doi-mat-khau" && pathname !== "/quyen-rieng-tu" && pathname !== "/dieu-khoan") {

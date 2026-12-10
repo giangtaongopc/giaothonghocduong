@@ -18,7 +18,7 @@ import { ACTIVE, HEAVY, LEVEL_HEAVY_IDS } from "./logic/heavy";
 import { VehicleIcon } from "./components/VehicleIcon";
 import { useLevelText } from "./levels/levelText";
 import { useTx } from "@/i18n/tx";
-import { useLang } from "@/i18n";
+import { appPathname, useLang } from "@/i18n";
 import { Rich } from "@/i18n/Rich";
 
 export interface GameProps {
@@ -194,7 +194,7 @@ export function LevelShell({ config: raw, Game, home }: { config: LevelConfig; G
               ) : !user || !profile ? (
                 <Notice tone="warn">
                   {tx("Bạn đang chơi thử – điểm sẽ không được lưu.")}{" "}
-                  <Link to={`/dang-nhap?from=${encodeURIComponent(window.location.pathname)}`} className="font-bold underline underline-offset-4">
+                  <Link to={`/dang-nhap?from=${encodeURIComponent(appPathname())}`} className="font-bold underline underline-offset-4">
                     {tx("Đăng nhập để lưu điểm")}
                   </Link>
                 </Notice>
@@ -279,7 +279,7 @@ function ResultScreen({
                   text={tx("Điểm chưa được lưu. <l>Đăng nhập</l> để lưu điểm và nhận chứng nhận.")}
                   tags={{
                     l: (c) => (
-                      <Link to={`/dang-nhap?from=${encodeURIComponent(window.location.pathname)}`} className="font-bold underline underline-offset-4">
+                      <Link to={`/dang-nhap?from=${encodeURIComponent(appPathname())}`} className="font-bold underline underline-offset-4">
                         {c}
                       </Link>
                     ),

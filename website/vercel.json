@@ -1,5 +1,10 @@
 {
-  "git": { "deploymentEnabled": { "*": false, "main": true } },
+  "git": {
+    "deploymentEnabled": {
+      "*": false,
+      "main": true
+    }
+  },
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "redirects": [
@@ -228,6 +233,10 @@
       "destination": "/goc-nhin-da-tinh-huong/index.html"
     },
     {
+      "source": "/quyen-rieng-tu",
+      "destination": "/quyen-rieng-tu/index.html"
+    },
+    {
       "source": "/nhuong-duong",
       "destination": "/nhuong-duong/index.html"
     },
@@ -268,12 +277,1016 @@
       "destination": "/nguon/index.html"
     },
     {
-      "source": "/quyen-rieng-tu",
-      "destination": "/quyen-rieng-tu/index.html"
-    },
-    {
       "source": "/dieu-khoan",
       "destination": "/dieu-khoan/index.html"
+    },
+    {
+      "source": "/en",
+      "destination": "/en/index.html"
+    },
+    {
+      "source": "/en/kien-thuc",
+      "destination": "/en/kien-thuc/index.html"
+    },
+    {
+      "source": "/en/kien-thuc/bien-bao-quanh-truong",
+      "destination": "/en/kien-thuc/bien-bao-quanh-truong/index.html"
+    },
+    {
+      "source": "/en/kien-thuc/xe-dap-dien-xe-may-dien",
+      "destination": "/en/kien-thuc/xe-dap-dien-xe-may-dien/index.html"
+    },
+    {
+      "source": "/en/kien-thuc/mu-bao-hiem",
+      "destination": "/en/kien-thuc/mu-bao-hiem/index.html"
+    },
+    {
+      "source": "/en/kien-thuc/di-dung-lan",
+      "destination": "/en/kien-thuc/di-dung-lan/index.html"
+    },
+    {
+      "source": "/en/kien-thuc/qua-giao-lo",
+      "destination": "/en/kien-thuc/qua-giao-lo/index.html"
+    },
+    {
+      "source": "/en/kien-thuc/diem-mu-xe-lon",
+      "destination": "/en/kien-thuc/diem-mu-xe-lon/index.html"
+    },
+    {
+      "source": "/en/chuyen-de/diem-mu",
+      "destination": "/en/chuyen-de/diem-mu/index.html"
+    },
+    {
+      "source": "/en/chuyen-de/diem-mu/xe-tai",
+      "destination": "/en/chuyen-de/diem-mu/xe-tai/index.html"
+    },
+    {
+      "source": "/en/chuyen-de/diem-mu/xe-tron-be-tong",
+      "destination": "/en/chuyen-de/diem-mu/xe-tron-be-tong/index.html"
+    },
+    {
+      "source": "/en/chuyen-de/diem-mu/xe-bon-xang-dau",
+      "destination": "/en/chuyen-de/diem-mu/xe-bon-xang-dau/index.html"
+    },
+    {
+      "source": "/en/chuyen-de/diem-mu/xe-buyt",
+      "destination": "/en/chuyen-de/diem-mu/xe-buyt/index.html"
+    },
+    {
+      "source": "/en/chuyen-de/diem-mu/xe-giuong-nam",
+      "destination": "/en/chuyen-de/diem-mu/xe-giuong-nam/index.html"
+    },
+    {
+      "source": "/en/tinh-huong",
+      "destination": "/en/tinh-huong/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/kd-hem-lao-ra",
+      "destination": "/en/tinh-huong/kd-hem-lao-ra/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/kd-bong-lan",
+      "destination": "/en/tinh-huong/kd-bong-lan/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/kd-xe-do-chiem",
+      "destination": "/en/tinh-huong/kd-xe-do-chiem/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/kd-nguoc-chieu",
+      "destination": "/en/tinh-huong/kd-nguoc-chieu/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/kd-cho-hang",
+      "destination": "/en/tinh-huong/kd-cho-hang/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/kd-xe-rac",
+      "destination": "/en/tinh-huong/kd-xe-rac/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/th-quay-dau",
+      "destination": "/en/tinh-huong/th-quay-dau/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/th-mo-cua",
+      "destination": "/en/tinh-huong/th-mo-cua/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/th-be-chay-qua",
+      "destination": "/en/tinh-huong/th-be-chay-qua/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/th-xe-banh-mi",
+      "destination": "/en/tinh-huong/th-xe-banh-mi/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/th-roi-mu",
+      "destination": "/en/tinh-huong/th-roi-mu/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/th-bao-ve",
+      "destination": "/en/tinh-huong/th-bao-ve/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/vx-nhuong-ben-trai",
+      "destination": "/en/tinh-huong/vx-nhuong-ben-trai/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/vx-xe-tai-om-cua",
+      "destination": "/en/tinh-huong/vx-xe-tai-om-cua/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/vx-xe-trong-cat-ra",
+      "destination": "/en/tinh-huong/vx-xe-trong-cat-ra/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/vx-xe-may-nguoc-chieu",
+      "destination": "/en/tinh-huong/vx-xe-may-nguoc-chieu/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/vx-xe-buyt-tap-tram",
+      "destination": "/en/tinh-huong/vx-xe-buyt-tap-tram/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/vx-xe-truoc-phanh-gap",
+      "destination": "/en/tinh-huong/vx-xe-truoc-phanh-gap/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/nt-den-vang",
+      "destination": "/en/tinh-huong/nt-den-vang/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/nt-re-phai-do",
+      "destination": "/en/tinh-huong/nt-re-phai-do/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/nt-ho-ga",
+      "destination": "/en/tinh-huong/nt-ho-ga/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/nt-dan-hang-ngang",
+      "destination": "/en/tinh-huong/nt-dan-hang-ngang/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/nt-container",
+      "destination": "/en/tinh-huong/nt-container/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/nt-nguoc-nang",
+      "destination": "/en/tinh-huong/nt-nguoc-nang/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/nb-ra-duong-chinh",
+      "destination": "/en/tinh-huong/nb-ra-duong-chinh/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/nb-xe-cuu-thuong",
+      "destination": "/en/tinh-huong/nb-xe-cuu-thuong/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/nb-xe-chua-chay",
+      "destination": "/en/tinh-huong/nb-xe-chua-chay/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/nb-vuot-o-khuc-cua",
+      "destination": "/en/tinh-huong/nb-vuot-o-khuc-cua/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/nb-xe-tai-om-cua",
+      "destination": "/en/tinh-huong/nb-xe-tai-om-cua/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/cr-duong-ray",
+      "destination": "/en/tinh-huong/cr-duong-ray/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/cr-cau-vuot",
+      "destination": "/en/tinh-huong/cr-cau-vuot/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/ct-lang-lach",
+      "destination": "/en/tinh-huong/ct-lang-lach/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/ct-re-trai",
+      "destination": "/en/tinh-huong/ct-re-trai/index.html"
+    },
+    {
+      "source": "/en/tinh-huong/ct-via-he",
+      "destination": "/en/tinh-huong/ct-via-he/index.html"
+    },
+    {
+      "source": "/en/hoi-dap",
+      "destination": "/en/hoi-dap/index.html"
+    },
+    {
+      "source": "/en/goc-nhin-da-tinh-huong",
+      "destination": "/en/goc-nhin-da-tinh-huong/index.html"
+    },
+    {
+      "source": "/en/quyen-rieng-tu",
+      "destination": "/en/quyen-rieng-tu/index.html"
+    },
+    {
+      "source": "/en/nhuong-duong",
+      "destination": "/en/nhuong-duong/index.html"
+    },
+    {
+      "source": "/en/tu-dung-nga-tu",
+      "destination": "/en/tu-dung-nga-tu/index.html"
+    },
+    {
+      "source": "/en/sa-hinh-a1",
+      "destination": "/en/sa-hinh-a1/index.html"
+    },
+    {
+      "source": "/en/choi",
+      "destination": "/en/choi/index.html"
+    },
+    {
+      "source": "/en/choi-nhanh",
+      "destination": "/en/choi-nhanh/index.html"
+    },
+    {
+      "source": "/en/tinh-huong-bien-doi",
+      "destination": "/en/tinh-huong-bien-doi/index.html"
+    },
+    {
+      "source": "/en/xep-hang",
+      "destination": "/en/xep-hang/index.html"
+    },
+    {
+      "source": "/en/tra-cuu",
+      "destination": "/en/tra-cuu/index.html"
+    },
+    {
+      "source": "/en/minh-bach",
+      "destination": "/en/minh-bach/index.html"
+    },
+    {
+      "source": "/en/nguon",
+      "destination": "/en/nguon/index.html"
+    },
+    {
+      "source": "/en/dieu-khoan",
+      "destination": "/en/dieu-khoan/index.html"
+    },
+    {
+      "source": "/zh",
+      "destination": "/zh/index.html"
+    },
+    {
+      "source": "/zh/kien-thuc",
+      "destination": "/zh/kien-thuc/index.html"
+    },
+    {
+      "source": "/zh/kien-thuc/bien-bao-quanh-truong",
+      "destination": "/zh/kien-thuc/bien-bao-quanh-truong/index.html"
+    },
+    {
+      "source": "/zh/kien-thuc/xe-dap-dien-xe-may-dien",
+      "destination": "/zh/kien-thuc/xe-dap-dien-xe-may-dien/index.html"
+    },
+    {
+      "source": "/zh/kien-thuc/mu-bao-hiem",
+      "destination": "/zh/kien-thuc/mu-bao-hiem/index.html"
+    },
+    {
+      "source": "/zh/kien-thuc/di-dung-lan",
+      "destination": "/zh/kien-thuc/di-dung-lan/index.html"
+    },
+    {
+      "source": "/zh/kien-thuc/qua-giao-lo",
+      "destination": "/zh/kien-thuc/qua-giao-lo/index.html"
+    },
+    {
+      "source": "/zh/kien-thuc/diem-mu-xe-lon",
+      "destination": "/zh/kien-thuc/diem-mu-xe-lon/index.html"
+    },
+    {
+      "source": "/zh/chuyen-de/diem-mu",
+      "destination": "/zh/chuyen-de/diem-mu/index.html"
+    },
+    {
+      "source": "/zh/chuyen-de/diem-mu/xe-tai",
+      "destination": "/zh/chuyen-de/diem-mu/xe-tai/index.html"
+    },
+    {
+      "source": "/zh/chuyen-de/diem-mu/xe-tron-be-tong",
+      "destination": "/zh/chuyen-de/diem-mu/xe-tron-be-tong/index.html"
+    },
+    {
+      "source": "/zh/chuyen-de/diem-mu/xe-bon-xang-dau",
+      "destination": "/zh/chuyen-de/diem-mu/xe-bon-xang-dau/index.html"
+    },
+    {
+      "source": "/zh/chuyen-de/diem-mu/xe-buyt",
+      "destination": "/zh/chuyen-de/diem-mu/xe-buyt/index.html"
+    },
+    {
+      "source": "/zh/chuyen-de/diem-mu/xe-giuong-nam",
+      "destination": "/zh/chuyen-de/diem-mu/xe-giuong-nam/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong",
+      "destination": "/zh/tinh-huong/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/kd-hem-lao-ra",
+      "destination": "/zh/tinh-huong/kd-hem-lao-ra/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/kd-bong-lan",
+      "destination": "/zh/tinh-huong/kd-bong-lan/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/kd-xe-do-chiem",
+      "destination": "/zh/tinh-huong/kd-xe-do-chiem/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/kd-nguoc-chieu",
+      "destination": "/zh/tinh-huong/kd-nguoc-chieu/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/kd-cho-hang",
+      "destination": "/zh/tinh-huong/kd-cho-hang/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/kd-xe-rac",
+      "destination": "/zh/tinh-huong/kd-xe-rac/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/th-quay-dau",
+      "destination": "/zh/tinh-huong/th-quay-dau/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/th-mo-cua",
+      "destination": "/zh/tinh-huong/th-mo-cua/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/th-be-chay-qua",
+      "destination": "/zh/tinh-huong/th-be-chay-qua/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/th-xe-banh-mi",
+      "destination": "/zh/tinh-huong/th-xe-banh-mi/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/th-roi-mu",
+      "destination": "/zh/tinh-huong/th-roi-mu/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/th-bao-ve",
+      "destination": "/zh/tinh-huong/th-bao-ve/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/vx-nhuong-ben-trai",
+      "destination": "/zh/tinh-huong/vx-nhuong-ben-trai/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/vx-xe-tai-om-cua",
+      "destination": "/zh/tinh-huong/vx-xe-tai-om-cua/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/vx-xe-trong-cat-ra",
+      "destination": "/zh/tinh-huong/vx-xe-trong-cat-ra/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/vx-xe-may-nguoc-chieu",
+      "destination": "/zh/tinh-huong/vx-xe-may-nguoc-chieu/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/vx-xe-buyt-tap-tram",
+      "destination": "/zh/tinh-huong/vx-xe-buyt-tap-tram/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/vx-xe-truoc-phanh-gap",
+      "destination": "/zh/tinh-huong/vx-xe-truoc-phanh-gap/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/nt-den-vang",
+      "destination": "/zh/tinh-huong/nt-den-vang/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/nt-re-phai-do",
+      "destination": "/zh/tinh-huong/nt-re-phai-do/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/nt-ho-ga",
+      "destination": "/zh/tinh-huong/nt-ho-ga/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/nt-dan-hang-ngang",
+      "destination": "/zh/tinh-huong/nt-dan-hang-ngang/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/nt-container",
+      "destination": "/zh/tinh-huong/nt-container/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/nt-nguoc-nang",
+      "destination": "/zh/tinh-huong/nt-nguoc-nang/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/nb-ra-duong-chinh",
+      "destination": "/zh/tinh-huong/nb-ra-duong-chinh/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/nb-xe-cuu-thuong",
+      "destination": "/zh/tinh-huong/nb-xe-cuu-thuong/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/nb-xe-chua-chay",
+      "destination": "/zh/tinh-huong/nb-xe-chua-chay/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/nb-vuot-o-khuc-cua",
+      "destination": "/zh/tinh-huong/nb-vuot-o-khuc-cua/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/nb-xe-tai-om-cua",
+      "destination": "/zh/tinh-huong/nb-xe-tai-om-cua/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/cr-duong-ray",
+      "destination": "/zh/tinh-huong/cr-duong-ray/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/cr-cau-vuot",
+      "destination": "/zh/tinh-huong/cr-cau-vuot/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/ct-lang-lach",
+      "destination": "/zh/tinh-huong/ct-lang-lach/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/ct-re-trai",
+      "destination": "/zh/tinh-huong/ct-re-trai/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong/ct-via-he",
+      "destination": "/zh/tinh-huong/ct-via-he/index.html"
+    },
+    {
+      "source": "/zh/hoi-dap",
+      "destination": "/zh/hoi-dap/index.html"
+    },
+    {
+      "source": "/zh/goc-nhin-da-tinh-huong",
+      "destination": "/zh/goc-nhin-da-tinh-huong/index.html"
+    },
+    {
+      "source": "/zh/quyen-rieng-tu",
+      "destination": "/zh/quyen-rieng-tu/index.html"
+    },
+    {
+      "source": "/zh/nhuong-duong",
+      "destination": "/zh/nhuong-duong/index.html"
+    },
+    {
+      "source": "/zh/tu-dung-nga-tu",
+      "destination": "/zh/tu-dung-nga-tu/index.html"
+    },
+    {
+      "source": "/zh/sa-hinh-a1",
+      "destination": "/zh/sa-hinh-a1/index.html"
+    },
+    {
+      "source": "/zh/choi",
+      "destination": "/zh/choi/index.html"
+    },
+    {
+      "source": "/zh/choi-nhanh",
+      "destination": "/zh/choi-nhanh/index.html"
+    },
+    {
+      "source": "/zh/tinh-huong-bien-doi",
+      "destination": "/zh/tinh-huong-bien-doi/index.html"
+    },
+    {
+      "source": "/zh/xep-hang",
+      "destination": "/zh/xep-hang/index.html"
+    },
+    {
+      "source": "/zh/tra-cuu",
+      "destination": "/zh/tra-cuu/index.html"
+    },
+    {
+      "source": "/zh/minh-bach",
+      "destination": "/zh/minh-bach/index.html"
+    },
+    {
+      "source": "/zh/nguon",
+      "destination": "/zh/nguon/index.html"
+    },
+    {
+      "source": "/zh/dieu-khoan",
+      "destination": "/zh/dieu-khoan/index.html"
+    },
+    {
+      "source": "/ja",
+      "destination": "/ja/index.html"
+    },
+    {
+      "source": "/ja/kien-thuc",
+      "destination": "/ja/kien-thuc/index.html"
+    },
+    {
+      "source": "/ja/kien-thuc/bien-bao-quanh-truong",
+      "destination": "/ja/kien-thuc/bien-bao-quanh-truong/index.html"
+    },
+    {
+      "source": "/ja/kien-thuc/xe-dap-dien-xe-may-dien",
+      "destination": "/ja/kien-thuc/xe-dap-dien-xe-may-dien/index.html"
+    },
+    {
+      "source": "/ja/kien-thuc/mu-bao-hiem",
+      "destination": "/ja/kien-thuc/mu-bao-hiem/index.html"
+    },
+    {
+      "source": "/ja/kien-thuc/di-dung-lan",
+      "destination": "/ja/kien-thuc/di-dung-lan/index.html"
+    },
+    {
+      "source": "/ja/kien-thuc/qua-giao-lo",
+      "destination": "/ja/kien-thuc/qua-giao-lo/index.html"
+    },
+    {
+      "source": "/ja/kien-thuc/diem-mu-xe-lon",
+      "destination": "/ja/kien-thuc/diem-mu-xe-lon/index.html"
+    },
+    {
+      "source": "/ja/chuyen-de/diem-mu",
+      "destination": "/ja/chuyen-de/diem-mu/index.html"
+    },
+    {
+      "source": "/ja/chuyen-de/diem-mu/xe-tai",
+      "destination": "/ja/chuyen-de/diem-mu/xe-tai/index.html"
+    },
+    {
+      "source": "/ja/chuyen-de/diem-mu/xe-tron-be-tong",
+      "destination": "/ja/chuyen-de/diem-mu/xe-tron-be-tong/index.html"
+    },
+    {
+      "source": "/ja/chuyen-de/diem-mu/xe-bon-xang-dau",
+      "destination": "/ja/chuyen-de/diem-mu/xe-bon-xang-dau/index.html"
+    },
+    {
+      "source": "/ja/chuyen-de/diem-mu/xe-buyt",
+      "destination": "/ja/chuyen-de/diem-mu/xe-buyt/index.html"
+    },
+    {
+      "source": "/ja/chuyen-de/diem-mu/xe-giuong-nam",
+      "destination": "/ja/chuyen-de/diem-mu/xe-giuong-nam/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong",
+      "destination": "/ja/tinh-huong/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/kd-hem-lao-ra",
+      "destination": "/ja/tinh-huong/kd-hem-lao-ra/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/kd-bong-lan",
+      "destination": "/ja/tinh-huong/kd-bong-lan/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/kd-xe-do-chiem",
+      "destination": "/ja/tinh-huong/kd-xe-do-chiem/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/kd-nguoc-chieu",
+      "destination": "/ja/tinh-huong/kd-nguoc-chieu/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/kd-cho-hang",
+      "destination": "/ja/tinh-huong/kd-cho-hang/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/kd-xe-rac",
+      "destination": "/ja/tinh-huong/kd-xe-rac/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/th-quay-dau",
+      "destination": "/ja/tinh-huong/th-quay-dau/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/th-mo-cua",
+      "destination": "/ja/tinh-huong/th-mo-cua/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/th-be-chay-qua",
+      "destination": "/ja/tinh-huong/th-be-chay-qua/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/th-xe-banh-mi",
+      "destination": "/ja/tinh-huong/th-xe-banh-mi/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/th-roi-mu",
+      "destination": "/ja/tinh-huong/th-roi-mu/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/th-bao-ve",
+      "destination": "/ja/tinh-huong/th-bao-ve/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/vx-nhuong-ben-trai",
+      "destination": "/ja/tinh-huong/vx-nhuong-ben-trai/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/vx-xe-tai-om-cua",
+      "destination": "/ja/tinh-huong/vx-xe-tai-om-cua/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/vx-xe-trong-cat-ra",
+      "destination": "/ja/tinh-huong/vx-xe-trong-cat-ra/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/vx-xe-may-nguoc-chieu",
+      "destination": "/ja/tinh-huong/vx-xe-may-nguoc-chieu/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/vx-xe-buyt-tap-tram",
+      "destination": "/ja/tinh-huong/vx-xe-buyt-tap-tram/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/vx-xe-truoc-phanh-gap",
+      "destination": "/ja/tinh-huong/vx-xe-truoc-phanh-gap/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/nt-den-vang",
+      "destination": "/ja/tinh-huong/nt-den-vang/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/nt-re-phai-do",
+      "destination": "/ja/tinh-huong/nt-re-phai-do/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/nt-ho-ga",
+      "destination": "/ja/tinh-huong/nt-ho-ga/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/nt-dan-hang-ngang",
+      "destination": "/ja/tinh-huong/nt-dan-hang-ngang/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/nt-container",
+      "destination": "/ja/tinh-huong/nt-container/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/nt-nguoc-nang",
+      "destination": "/ja/tinh-huong/nt-nguoc-nang/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/nb-ra-duong-chinh",
+      "destination": "/ja/tinh-huong/nb-ra-duong-chinh/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/nb-xe-cuu-thuong",
+      "destination": "/ja/tinh-huong/nb-xe-cuu-thuong/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/nb-xe-chua-chay",
+      "destination": "/ja/tinh-huong/nb-xe-chua-chay/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/nb-vuot-o-khuc-cua",
+      "destination": "/ja/tinh-huong/nb-vuot-o-khuc-cua/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/nb-xe-tai-om-cua",
+      "destination": "/ja/tinh-huong/nb-xe-tai-om-cua/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/cr-duong-ray",
+      "destination": "/ja/tinh-huong/cr-duong-ray/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/cr-cau-vuot",
+      "destination": "/ja/tinh-huong/cr-cau-vuot/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/ct-lang-lach",
+      "destination": "/ja/tinh-huong/ct-lang-lach/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/ct-re-trai",
+      "destination": "/ja/tinh-huong/ct-re-trai/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong/ct-via-he",
+      "destination": "/ja/tinh-huong/ct-via-he/index.html"
+    },
+    {
+      "source": "/ja/hoi-dap",
+      "destination": "/ja/hoi-dap/index.html"
+    },
+    {
+      "source": "/ja/goc-nhin-da-tinh-huong",
+      "destination": "/ja/goc-nhin-da-tinh-huong/index.html"
+    },
+    {
+      "source": "/ja/quyen-rieng-tu",
+      "destination": "/ja/quyen-rieng-tu/index.html"
+    },
+    {
+      "source": "/ja/nhuong-duong",
+      "destination": "/ja/nhuong-duong/index.html"
+    },
+    {
+      "source": "/ja/tu-dung-nga-tu",
+      "destination": "/ja/tu-dung-nga-tu/index.html"
+    },
+    {
+      "source": "/ja/sa-hinh-a1",
+      "destination": "/ja/sa-hinh-a1/index.html"
+    },
+    {
+      "source": "/ja/choi",
+      "destination": "/ja/choi/index.html"
+    },
+    {
+      "source": "/ja/choi-nhanh",
+      "destination": "/ja/choi-nhanh/index.html"
+    },
+    {
+      "source": "/ja/tinh-huong-bien-doi",
+      "destination": "/ja/tinh-huong-bien-doi/index.html"
+    },
+    {
+      "source": "/ja/xep-hang",
+      "destination": "/ja/xep-hang/index.html"
+    },
+    {
+      "source": "/ja/tra-cuu",
+      "destination": "/ja/tra-cuu/index.html"
+    },
+    {
+      "source": "/ja/minh-bach",
+      "destination": "/ja/minh-bach/index.html"
+    },
+    {
+      "source": "/ja/nguon",
+      "destination": "/ja/nguon/index.html"
+    },
+    {
+      "source": "/ja/dieu-khoan",
+      "destination": "/ja/dieu-khoan/index.html"
+    },
+    {
+      "source": "/ko",
+      "destination": "/ko/index.html"
+    },
+    {
+      "source": "/ko/kien-thuc",
+      "destination": "/ko/kien-thuc/index.html"
+    },
+    {
+      "source": "/ko/kien-thuc/bien-bao-quanh-truong",
+      "destination": "/ko/kien-thuc/bien-bao-quanh-truong/index.html"
+    },
+    {
+      "source": "/ko/kien-thuc/xe-dap-dien-xe-may-dien",
+      "destination": "/ko/kien-thuc/xe-dap-dien-xe-may-dien/index.html"
+    },
+    {
+      "source": "/ko/kien-thuc/mu-bao-hiem",
+      "destination": "/ko/kien-thuc/mu-bao-hiem/index.html"
+    },
+    {
+      "source": "/ko/kien-thuc/di-dung-lan",
+      "destination": "/ko/kien-thuc/di-dung-lan/index.html"
+    },
+    {
+      "source": "/ko/kien-thuc/qua-giao-lo",
+      "destination": "/ko/kien-thuc/qua-giao-lo/index.html"
+    },
+    {
+      "source": "/ko/kien-thuc/diem-mu-xe-lon",
+      "destination": "/ko/kien-thuc/diem-mu-xe-lon/index.html"
+    },
+    {
+      "source": "/ko/chuyen-de/diem-mu",
+      "destination": "/ko/chuyen-de/diem-mu/index.html"
+    },
+    {
+      "source": "/ko/chuyen-de/diem-mu/xe-tai",
+      "destination": "/ko/chuyen-de/diem-mu/xe-tai/index.html"
+    },
+    {
+      "source": "/ko/chuyen-de/diem-mu/xe-tron-be-tong",
+      "destination": "/ko/chuyen-de/diem-mu/xe-tron-be-tong/index.html"
+    },
+    {
+      "source": "/ko/chuyen-de/diem-mu/xe-bon-xang-dau",
+      "destination": "/ko/chuyen-de/diem-mu/xe-bon-xang-dau/index.html"
+    },
+    {
+      "source": "/ko/chuyen-de/diem-mu/xe-buyt",
+      "destination": "/ko/chuyen-de/diem-mu/xe-buyt/index.html"
+    },
+    {
+      "source": "/ko/chuyen-de/diem-mu/xe-giuong-nam",
+      "destination": "/ko/chuyen-de/diem-mu/xe-giuong-nam/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong",
+      "destination": "/ko/tinh-huong/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/kd-hem-lao-ra",
+      "destination": "/ko/tinh-huong/kd-hem-lao-ra/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/kd-bong-lan",
+      "destination": "/ko/tinh-huong/kd-bong-lan/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/kd-xe-do-chiem",
+      "destination": "/ko/tinh-huong/kd-xe-do-chiem/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/kd-nguoc-chieu",
+      "destination": "/ko/tinh-huong/kd-nguoc-chieu/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/kd-cho-hang",
+      "destination": "/ko/tinh-huong/kd-cho-hang/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/kd-xe-rac",
+      "destination": "/ko/tinh-huong/kd-xe-rac/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/th-quay-dau",
+      "destination": "/ko/tinh-huong/th-quay-dau/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/th-mo-cua",
+      "destination": "/ko/tinh-huong/th-mo-cua/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/th-be-chay-qua",
+      "destination": "/ko/tinh-huong/th-be-chay-qua/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/th-xe-banh-mi",
+      "destination": "/ko/tinh-huong/th-xe-banh-mi/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/th-roi-mu",
+      "destination": "/ko/tinh-huong/th-roi-mu/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/th-bao-ve",
+      "destination": "/ko/tinh-huong/th-bao-ve/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/vx-nhuong-ben-trai",
+      "destination": "/ko/tinh-huong/vx-nhuong-ben-trai/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/vx-xe-tai-om-cua",
+      "destination": "/ko/tinh-huong/vx-xe-tai-om-cua/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/vx-xe-trong-cat-ra",
+      "destination": "/ko/tinh-huong/vx-xe-trong-cat-ra/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/vx-xe-may-nguoc-chieu",
+      "destination": "/ko/tinh-huong/vx-xe-may-nguoc-chieu/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/vx-xe-buyt-tap-tram",
+      "destination": "/ko/tinh-huong/vx-xe-buyt-tap-tram/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/vx-xe-truoc-phanh-gap",
+      "destination": "/ko/tinh-huong/vx-xe-truoc-phanh-gap/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/nt-den-vang",
+      "destination": "/ko/tinh-huong/nt-den-vang/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/nt-re-phai-do",
+      "destination": "/ko/tinh-huong/nt-re-phai-do/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/nt-ho-ga",
+      "destination": "/ko/tinh-huong/nt-ho-ga/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/nt-dan-hang-ngang",
+      "destination": "/ko/tinh-huong/nt-dan-hang-ngang/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/nt-container",
+      "destination": "/ko/tinh-huong/nt-container/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/nt-nguoc-nang",
+      "destination": "/ko/tinh-huong/nt-nguoc-nang/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/nb-ra-duong-chinh",
+      "destination": "/ko/tinh-huong/nb-ra-duong-chinh/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/nb-xe-cuu-thuong",
+      "destination": "/ko/tinh-huong/nb-xe-cuu-thuong/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/nb-xe-chua-chay",
+      "destination": "/ko/tinh-huong/nb-xe-chua-chay/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/nb-vuot-o-khuc-cua",
+      "destination": "/ko/tinh-huong/nb-vuot-o-khuc-cua/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/nb-xe-tai-om-cua",
+      "destination": "/ko/tinh-huong/nb-xe-tai-om-cua/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/cr-duong-ray",
+      "destination": "/ko/tinh-huong/cr-duong-ray/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/cr-cau-vuot",
+      "destination": "/ko/tinh-huong/cr-cau-vuot/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/ct-lang-lach",
+      "destination": "/ko/tinh-huong/ct-lang-lach/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/ct-re-trai",
+      "destination": "/ko/tinh-huong/ct-re-trai/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong/ct-via-he",
+      "destination": "/ko/tinh-huong/ct-via-he/index.html"
+    },
+    {
+      "source": "/ko/hoi-dap",
+      "destination": "/ko/hoi-dap/index.html"
+    },
+    {
+      "source": "/ko/goc-nhin-da-tinh-huong",
+      "destination": "/ko/goc-nhin-da-tinh-huong/index.html"
+    },
+    {
+      "source": "/ko/quyen-rieng-tu",
+      "destination": "/ko/quyen-rieng-tu/index.html"
+    },
+    {
+      "source": "/ko/nhuong-duong",
+      "destination": "/ko/nhuong-duong/index.html"
+    },
+    {
+      "source": "/ko/tu-dung-nga-tu",
+      "destination": "/ko/tu-dung-nga-tu/index.html"
+    },
+    {
+      "source": "/ko/sa-hinh-a1",
+      "destination": "/ko/sa-hinh-a1/index.html"
+    },
+    {
+      "source": "/ko/choi",
+      "destination": "/ko/choi/index.html"
+    },
+    {
+      "source": "/ko/choi-nhanh",
+      "destination": "/ko/choi-nhanh/index.html"
+    },
+    {
+      "source": "/ko/tinh-huong-bien-doi",
+      "destination": "/ko/tinh-huong-bien-doi/index.html"
+    },
+    {
+      "source": "/ko/xep-hang",
+      "destination": "/ko/xep-hang/index.html"
+    },
+    {
+      "source": "/ko/tra-cuu",
+      "destination": "/ko/tra-cuu/index.html"
+    },
+    {
+      "source": "/ko/minh-bach",
+      "destination": "/ko/minh-bach/index.html"
+    },
+    {
+      "source": "/ko/nguon",
+      "destination": "/ko/nguon/index.html"
+    },
+    {
+      "source": "/ko/dieu-khoan",
+      "destination": "/ko/dieu-khoan/index.html"
     },
     {
       "source": "/hoat-dong",

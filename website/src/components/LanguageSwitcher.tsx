@@ -1,8 +1,9 @@
-// Nút chọn ngôn ngữ trên thanh menu (MT-015): Tiếng Việt (mặc định), English, 中文, 日本語, 한국어. Nhớ lựa chọn trên máy này.
+// Nút chọn ngôn ngữ trên thanh menu (MT-015): Tiếng Việt (mặc định), English, 中文, 日本語, 한국어. Nhớ lựa chọn trên máy này;
+// chọn thứ tiếng khác → mở cùng trang ở địa chỉ của thứ tiếng đó (/en/…, GĐ4).
 import { useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { Flag } from "@/components/Flag";
-import { LANGS, setLang, useLang, useT } from "@/i18n";
+import { LANGS, switchLang, useLang, useT } from "@/i18n";
 
 export function LanguageSwitcher() {
   const lang = useLang();
@@ -59,14 +60,10 @@ export function LanguageSwitcher() {
                   lang={l.html}
                   aria-current={l.code === lang ? "true" : undefined}
                   disabled={busy}
-                  onClick={async () => {
+                  onClick={() => {
+                    if (l.code === lang) return setOpen(false);
                     setBusy(true);
-                    try {
-                      await setLang(l.code);
-                    } finally {
-                      setBusy(false);
-                      setOpen(false);
-                    }
+                    switchLang(l.code);
                   }}
                   className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left font-bold ${l.code === lang ? "bg-primary text-ink" : "hover:bg-primary-soft"}`}
                 >

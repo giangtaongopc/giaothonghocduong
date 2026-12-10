@@ -13,13 +13,14 @@ import { Container, HazardBar, LinkButton } from "@/components/ui";
 import { useProgress } from "@/lib/progress";
 import { useAuth } from "@/lib/auth";
 import { lessonSubmit } from "@/lib/badgeApi";
-import { lessonMeta, setDocumentMeta } from "@/seo/meta";
+import { lessonMeta, orTx, setDocumentMeta } from "@/seo/meta";
 import { localize, useTx } from "@/i18n/tx";
 import { useLang } from "@/i18n";
 
 export default function Lesson() {
   const { slug } = useParams();
   const tx = useTx("kienThuc");
+  const seo = useTx("seo");
   const lang = useLang();
   const raw = getLesson(slug);
   // dịch cả bài (tiêu đề, ý ghi nhớ, thẻ lật, câu hỏi, nguồn) – slug giữ nguyên; thứ tự phương án giữ nguyên nên máy chủ vẫn chấm đúng
@@ -29,8 +30,8 @@ export default function Lesson() {
   const done = useProgress((s) => (lesson ? s.lessonsDone.includes(lesson.slug) : false));
 
   useEffect(() => {
-    if (raw) setDocumentMeta(lessonMeta(raw));
-  }, [raw]);
+    if (raw) setDocumentMeta(lessonMeta(raw, orTx(seo, tx)));
+  }, [raw, seo, tx]);
 
   if (!lesson) return <Navigate to="/kien-thuc" replace />;
 

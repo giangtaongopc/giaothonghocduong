@@ -2,6 +2,9 @@
 // HTML cho máy tìm kiếm / công cụ AI (scripts/prerender.mjs). Tên "Thoát Điểm Mù" đứng đầu để AI không nhầm với trang
 // khác có tên miền gần giống.
 
+import { fill } from "@/i18n";
+import type { Tx } from "@/i18n/tx";
+
 export const SITE_URL = "https://giaothonghocduong.com";
 const BRAND = "Thoát Điểm Mù";
 
@@ -71,7 +74,10 @@ export const STATIC_META: Readonly<Record<string, PageMeta>> = {
     title: t("Điểm nguy hiểm quanh trường – học sinh gửi"),
     description: "Học sinh chụp và kể lại những chỗ nguy hiểm trên đường đến trường; thầy cô duyệt trước khi đăng, khuôn mặt và biển số đã được làm mờ.",
   },
-  "/diem-nguy-hiem/gui-bai": { title: t("Gửi bài điểm nguy hiểm quanh trường"), description: "Học sinh gửi ảnh và mô tả một chỗ nguy hiểm trên đường đến trường." },
+  "/diem-nguy-hiem/gui-bai": {
+    title: t("Gửi bài điểm nguy hiểm quanh trường"),
+    description: "Học sinh gửi ảnh và mô tả một chỗ nguy hiểm trên đường đến trường.",
+  },
   "/hoat-dong/yeu-cau-go": { title: t("Yêu cầu gỡ ảnh"), description: "Cách yêu cầu gỡ ảnh có em hoặc con em mình trên trang Hoạt động của Thoát Điểm Mù." },
   "/xep-hang": { title: t("Bảng xếp hạng"), description: "Bảng xếp hạng theo ngày, tuần, tháng, theo trường và lớp của người chơi Thoát Điểm Mù." },
   "/tra-cuu": { title: t("Tra cứu chứng nhận"), description: "Tra cứu chứng nhận hoàn thành do Thoát Điểm Mù cấp bằng mã chứng nhận." },
@@ -87,23 +93,42 @@ export const STATIC_META: Readonly<Record<string, PageMeta>> = {
   "/dieu-khoan": { title: t("Điều khoản sử dụng"), description: "Điều khoản sử dụng website Thoát Điểm Mù (giaothonghocduong.com)." },
 };
 
-/** Trang bài học. */
-export const lessonMeta = (l: { title: string; summary: string }): PageMeta => ({
-  title: t(`${l.title} – bài học an toàn giao thông`),
-  description: `${l.summary} Bài học ngắn khoảng 3 phút cho học sinh, có thẻ ghi nhớ và câu hỏi ôn tập.`,
+/** Hàm dịch: mặc định giữ tiếng Việt. Trình duyệt truyền useTx("seo") (ghép với từ điển của trang); lúc build
+ *  truyền hàm dịch gộp mọi từ điển (src/seo/seoTx.ts). */
+const keep: Tx = (s, vars) => fill(s, vars);
+const SUFFIX = ` | ${BRAND}`;
+
+/** Tiêu đề + mô tả của trang cố định theo thứ tiếng (giữ đuôi " | Thoát Điểm Mù"). */
+export function trMeta(m: PageMeta, tx: Tx): PageMeta {
+  const title = m.title.endsWith(SUFFIX) ? tx(m.title.slice(0, -SUFFIX.length)) + SUFFIX : tx(m.title);
+  return { title, description: tx(m.description) };
+}
+
+/** Trang bài học (nội dung tiếng Việt gốc; tx dịch cả mẫu câu lẫn nội dung). */
+export const lessonMeta = (l: { title: string; summary: string }, tx: Tx = keep): PageMeta => ({
+  title: t(tx("{x} – bài học an toàn giao thông", { x: tx(l.title) })),
+  description: `${tx(l.summary)} ${tx("Bài học ngắn khoảng 3 phút cho học sinh, có thẻ ghi nhớ và câu hỏi ôn tập.")}`,
 });
 
 /** Trang điểm mù của một loại xe lớn. */
-export const vehicleMeta = (v: { name: string; summary: string }): PageMeta => ({
-  title: t(`Điểm mù ${v.name.toLowerCase()} – mô phỏng 3D`),
-  description: v.summary,
+export const vehicleMeta = (v: { name: string; summary: string }, tx: Tx = keep): PageMeta => ({
+  title: t(tx("Điểm mù {xe} – mô phỏng 3D", { xe: tx(v.name).toLowerCase() })),
+  description: tx(v.summary),
 });
 
 /** Trang một tình huống trên đường đến trường. */
-export const situationMeta = (s: { title: string; brief: string; lesson: string }): PageMeta => ({
-  title: t(`${s.title} – tình huống trên đường đến trường`),
-  description: `${s.brief} ${s.lesson}`,
+export const situationMeta = (s: { title: string; brief: string; lesson: string }, tx: Tx = keep): PageMeta => ({
+  title: t(tx("{x} – tình huống trên đường đến trường", { x: tx(s.title) })),
+  description: `${tx(s.brief)} ${tx(s.lesson)}`,
 });
+
+/** Ghép hai hàm dịch: câu có trong `a` (từ điển seo) dùng `a`, không thì `b` (từ điển của trang). */
+export const orTx =
+  (a: Tx, b: Tx): Tx =>
+  (s, vars) => {
+    const r = a(s, vars);
+    return r !== fill(s, vars) ? r : b(s, vars);
+  };
 
 /** Đường dẫn chuẩn (bỏ dấu / cuối). */
 export const normPath = (p: string) => (p === "/" ? "/" : p.replace(/\/+$/, ""));

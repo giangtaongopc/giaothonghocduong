@@ -52,15 +52,79 @@ export async function setLang(next: Lang): Promise<void> {
 /** Thứ tiếng đang chọn (ngoài React – định dạng ngày trong hàm tiện ích; component vẫn dùng useLang để vẽ lại). */
 export const currentLang = (): Lang => lang;
 
-/** Gọi một lần lúc khởi động (main.tsx): lấy lại thứ tiếng đã chọn lần trước. */
-export function initLang(): void {
+// ── Đường dẫn theo thứ tiếng (GĐ4 – SEO): tiếng Việt không có tiền tố (/kien-thuc), thứ tiếng khác thêm /en, /zh, /ja, /ko
+// trước đường dẫn tiếng Việt (/en/kien-thuc). Đường dẫn là căn cứ chính: mở /en/… → tiếng Anh; mở đường dẫn không tiền tố
+// mà máy đã chọn thứ tiếng khác → đổi địa chỉ sang /<tiếng>/… (không tải lại trang). Router dùng tiền tố làm basename nên
+// mọi <Link to="/…"> trong ứng dụng tự giữ thứ tiếng. Bot tìm kiếm không có localStorage → luôn thấy đúng đường dẫn đã mở.
+
+const PREFIX = /^\/(en|zh|ja|ko)(?=\/|$)/;
+
+/** Tách tiền tố thứ tiếng: "/en/kien-thuc" → { lang: "en", rest: "/kien-thuc" }; không tiền tố → tiếng Việt. */
+export function splitLangPath(pathname: string): { lang: Lang; rest: string } {
+  const m = PREFIX.exec(pathname);
+  if (!m) return { lang: "vi", rest: pathname || "/" };
+  return { lang: m[1] as Lang, rest: pathname.slice(m[0].length) || "/" };
+}
+
+/** Đường dẫn (không tiền tố) của một trang theo thứ tiếng: ("/kien-thuc", "en") → "/en/kien-thuc"; ("/", "en") → "/en". */
+export const langPath = (path: string, l: Lang): string => (l === "vi" ? path : `/${l}${path === "/" ? "" : path}`);
+
+let booted: Lang | null = null;
+
+/** Thứ tiếng lúc mở trang (đọc đường dẫn, nhớ lựa chọn; chạy một lần – router gọi khi tạo để lấy basename). */
+export function bootLang(): Lang {
+  if (booted) return booted;
+  booted = "vi";
+  if (typeof window === "undefined") return booted;
+  const { lang: fromUrl, rest } = splitLangPath(window.location.pathname);
+  if (fromUrl !== "vi") {
+    booted = fromUrl;
+    try {
+      localStorage.setItem(STORE_KEY, fromUrl);
+    } catch {
+      /* bỏ qua */
+    }
+    return booted;
+  }
   let saved: string | null = null;
   try {
     saved = localStorage.getItem(STORE_KEY);
   } catch {
     /* bỏ qua */
   }
-  if (isLang(saved) && saved !== "vi") void setLang(saved).catch(() => undefined);
+  if (isLang(saved) && saved !== "vi") {
+    booted = saved;
+    const { search, hash } = window.location;
+    window.history.replaceState(window.history.state, "", langPath(rest, saved) + search + hash);
+  }
+  return booted;
+}
+
+/** basename cho router: "/en" … hoặc undefined (tiếng Việt). */
+export const routerBase = (): string | undefined => {
+  const l = bootLang();
+  return l === "vi" ? undefined : `/${l}`;
+};
+
+/** Đường dẫn trang hiện tại KHÔNG có tiền tố thứ tiếng (dùng thay window.location.pathname khi đưa vào <Link to>). */
+export const appPathname = (): string => splitLangPath(window.location.pathname).rest;
+
+/** Nút chọn ngôn ngữ: nhớ lựa chọn rồi mở cùng trang ở địa chỉ của thứ tiếng mới (tải lại trang để router đổi basename). */
+export function switchLang(next: Lang): void {
+  try {
+    localStorage.setItem(STORE_KEY, next);
+  } catch {
+    /* bỏ qua */
+  }
+  const { rest } = splitLangPath(window.location.pathname);
+  const { search, hash } = window.location;
+  window.location.assign(langPath(rest, next) + search + hash);
+}
+
+/** Gọi một lần lúc khởi động (main.tsx): nạp gói của thứ tiếng theo đường dẫn / lựa chọn lần trước. */
+export function initLang(): void {
+  const l = bootLang();
+  if (l !== "vi") void setLang(l).catch(() => undefined);
 }
 
 const subscribe = (f: () => void) => {

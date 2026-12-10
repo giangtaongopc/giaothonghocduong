@@ -3,8 +3,10 @@
 // người dùng thật vẫn thấy ứng dụng React như cũ (React thay nội dung trong #root khi tải xong).
 // Chỉ ghép lại nội dung đã có trong code (bài học, điểm mù, tình huống, hỏi – đáp, đoạn luật nguyên văn) – không thêm chữ mới
 // về luật ở đây.
+// GĐ4 – đa ngôn ngữ: seoPages(lang) dựng cùng các trang cho từng thứ tiếng (đường dẫn /en/…, /zh/…, /ja/…, /ko/…), dịch bằng
+// từ điển theo câu đã có (src/seo/seoTx.ts); câu chỉ có ở trang SEO nằm trong khu vực `seo`. Trích luật: bản dịch tham khảo
+// kèm nguyên văn tiếng Việt.
 import { FAQ } from "@/content/faq";
-import { PRIVACY_SECTIONS } from "@/content/privacy";
 import { LAW36, type LawKey } from "@/content/law36";
 import { LESSONS } from "@/content/lessons";
 import { GENERAL_LAWS, storyPath, VEHICLE_CONTENT } from "@/content/vehicleBlindSpots";
@@ -13,10 +15,16 @@ import { byRoute } from "@/situations/content";
 import { STAGES } from "@/situations/types";
 import { SCENARIOS_IT_XE } from "@/game/levels/goc-nhin-da-tinh-huong/scenarios";
 import { HEAVY } from "@/game/logic/heavy";
-import { DEFAULT_META, lessonMeta, situationMeta, SITE_URL, STATIC_META, vehicleMeta, type PageMeta } from "./meta";
+import { langPath, LANGS, type Lang } from "@/i18n";
+import { lawRef, type Tx } from "@/i18n/tx";
+import { DEFAULT_META, lessonMeta, situationMeta, SITE_URL, STATIC_META, trMeta, vehicleMeta, type PageMeta } from "./meta";
+import { seoPack, seoTx } from "./seoTx";
 
 export interface SeoPage {
+  /** Đường dẫn tiếng Việt (không tiền tố thứ tiếng) – dùng ghép hreflang giữa các bản */
   path: string;
+  /** Thứ tiếng của bản này; đường dẫn thật = langPath(path, lang) */
+  lang: Lang;
   meta: PageMeta;
   /** HTML đặt trong <div id="root"> */
   body: string;
@@ -26,74 +34,98 @@ export interface SeoPage {
 
 const FACEBOOK = "https://www.facebook.com/giaothonghocduongofficial/";
 
+// Thứ tiếng đang dựng (đặt trong seoPages) – các hàm dựng trang bên dưới dùng chung
+let L: Lang = "vi";
+let tx: Tx = seoTx("vi");
+const ref = (s: string) => lawRef(s, tx);
+
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const p = (s: string) => `<p>${esc(s)}</p>`;
-const a = (href: string, label: string) => `<a href="${esc(href)}">${esc(label)}</a>`;
+/** Liên kết; đường dẫn trong web tự thêm tiền tố thứ tiếng (/en/…). */
+const a = (href: string, label: string) => `<a href="${esc(href.startsWith("/") ? langPath(href, L) : href)}">${esc(label)}</a>`;
 const ul = (items: readonly string[]) => `<ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul>`;
 
 /** Đoạn luật nguyên văn kèm điều, khoản. */
 function lawQuote(key: LawKey, gist?: string): string {
   const l = LAW36[key];
-  return `<figure>${gist ? p(gist) : ""}<figcaption>Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15 – ${esc(l.article)}, ${esc(l.clause)} (nguyên văn):</figcaption><blockquote>${l.lines.map(p).join("")}</blockquote></figure>`;
+  const law = `${tx("Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15")} – ${ref(l.article)}, ${ref(l.clause)}`;
+  const original = `<blockquote lang="vi">${l.lines.map(p).join("")}</blockquote>`;
+  if (L === "vi") return `<figure>${gist ? p(gist) : ""}<figcaption>${esc(law)} (nguyên văn):</figcaption>${original}</figure>`;
+  // thứ tiếng khác: bản dịch tham khảo trước, nguyên văn tiếng Việt (căn cứ pháp lý) sau
+  return (
+    `<figure>${gist ? p(tx(gist)) : ""}<figcaption>${esc(law)} – ${esc(tx("bản dịch tham khảo"))}:</figcaption><blockquote>${l.lines.map((x) => p(tx(x))).join("")}</blockquote>` +
+    `<p>${esc(tx("Nguyên văn tiếng Việt:"))}</p>${original}</figure>`
+  );
 }
 
-const NAV = ul([
-  a("/", "Trang chủ"),
-  a("/kien-thuc", "Kiến thức"),
-  a("/chuyen-de/diem-mu", "Điểm mù xe lớn 3D"),
-  a("/tinh-huong", "Tình huống trên đường đến trường"),
-  a("/nhuong-duong", "Xe nào đi trước?"),
-  a("/sa-hinh-a1", "Sa hình A1"),
-  a("/hoi-dap", "Hỏi – đáp"),
-]);
+const nav = () =>
+  ul([
+    a("/", tx("Trang chủ")),
+    a("/kien-thuc", tx("Kiến thức")),
+    a("/chuyen-de/diem-mu", tx("Điểm mù xe lớn 3D")),
+    a("/tinh-huong", tx("Tình huống trên đường đến trường")),
+    a("/nhuong-duong", tx("Xe nào đi trước?")),
+    a("/sa-hinh-a1", tx("Sa hình A1")),
+    a("/hoi-dap", tx("Hỏi – đáp")),
+  ]);
+
+/** Liên kết sang các bản thứ tiếng khác của cùng trang (người đọc và bot đều thấy). */
+const otherLangs = (path: string) =>
+  `<p>${LANGS.filter((l) => l.code !== L)
+    .map((l) => `<a href="${esc(langPath(path, l.code))}" hreflang="${l.html}" lang="${l.html}">${esc(l.label)}</a>`)
+    .join(" · ")}</p>`;
 
 function page(path: string, meta: PageMeta, main: string, jsonLd?: object): SeoPage {
   const body =
-    `<div class="seo-static"><header><p><a href="/"><strong>Thoát Điểm Mù</strong></a> – giaothonghocduong.com</p><nav aria-label="Mục chính">${NAV}</nav></header>` +
+    `<div class="seo-static"><header><p>${a("/", "").replace("></a>", "><strong>Thoát Điểm Mù</strong></a>")} – giaothonghocduong.com</p><nav aria-label="${esc(tx("Mục chính"))}">${nav()}</nav>${otherLangs(path)}</header>` +
     `<main>${main}</main>` +
-    `<footer><p>Thoát Điểm Mù là dự án của học sinh, không phải trang thông tin của cơ quan nhà nước. ${a(FACEBOOK, "Facebook Giao thông học đường")} · ${a("/minh-bach", "Nguồn và độ chính xác")}</p></footer></div>`;
-  return { path, meta, body, jsonLd };
+    `<footer><p>${esc(tx("Thoát Điểm Mù là dự án của học sinh, không phải trang thông tin của cơ quan nhà nước."))} ${a(FACEBOOK, tx("Facebook Giao thông học đường"))} · ${a("/minh-bach", tx("Nguồn và độ chính xác"))}</p></footer></div>`;
+  return { path, lang: L, meta, body, jsonLd };
 }
 
 const breadcrumb = (items: readonly [string, string][]) => ({
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
-  itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: SITE_URL + path })),
+  itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name: tx(name), item: SITE_URL + langPath(path, L) })),
 });
 
 function home(): SeoPage {
   const vehicles = Object.values(VEHICLE_CONTENT);
+  const desc = (path: string) => esc(tx(STATIC_META[path].description));
   return page(
     "/",
-    DEFAULT_META,
-    `<h1>Thoát Điểm Mù – Đi học an toàn</h1>` +
+    trMeta(DEFAULT_META, tx),
+    `<h1>${esc(tx("Thoát Điểm Mù – Đi học an toàn"))}</h1>` +
       p(
-        "Thoát Điểm Mù (giaothonghocduong.com) là website miễn phí giúp học sinh hiểu luật giao thông và điểm mù của xe lớn: học bài ngắn trước, rồi luyện bằng cảnh 3D, tình huống trên đường đến trường và trò chơi. Chạy ngay trên trình duyệt máy tính, điện thoại, không cần cài đặt.",
+        tx(
+          "Thoát Điểm Mù (giaothonghocduong.com) là website miễn phí giúp học sinh hiểu luật giao thông và điểm mù của xe lớn: học bài ngắn trước, rồi luyện bằng cảnh 3D, tình huống trên đường đến trường và trò chơi. Chạy ngay trên trình duyệt máy tính, điện thoại, không cần cài đặt.",
+        ),
       ) +
-      `<h2>Học</h2>` +
-      ul(LESSONS.map((l) => `${a(`/kien-thuc/${l.slug}`, l.title)}: ${esc(l.summary)}`)) +
-      `<h2>Điểm mù 6 loại xe lớn (3D)</h2>` +
-      ul(vehicles.map((v) => `${a(storyPath(v.id), v.name)}: ${esc(v.highlight)}`)) +
-      `<h2>Luyện tập</h2>` +
+      `<h2>${esc(tx("Học"))}</h2>` +
+      ul(LESSONS.map((l) => `${a(`/kien-thuc/${l.slug}`, tx(l.title))}: ${esc(tx(l.summary))}`)) +
+      `<h2>${esc(tx("Điểm mù 6 loại xe lớn (3D)"))}</h2>` +
+      ul(vehicles.map((v) => `${a(storyPath(v.id), tx(v.name))}: ${esc(tx(v.highlight))}`)) +
+      `<h2>${esc(tx("Luyện tập"))}</h2>` +
       ul([
-        `${a("/tinh-huong", "Tình huống trên đường đến trường")}: ${esc(STATIC_META["/tinh-huong"].description)}`,
-        `${a("/nhuong-duong", "Xe nào đi trước?")}: ${esc(STATIC_META["/nhuong-duong"].description)}`,
-        `${a("/tu-dung-nga-tu", "Tự dựng ngã tư")}: ${esc(STATIC_META["/tu-dung-nga-tu"].description)}`,
-        `${a("/sa-hinh-a1", "Sa hình A1")}: ${esc(STATIC_META["/sa-hinh-a1"].description)}`,
-        `${a("/choi-nhanh", "Chơi nhanh cả lớp")}: ${esc(STATIC_META["/choi-nhanh"].description)}`,
+        `${a("/tinh-huong", tx("Tình huống trên đường đến trường"))}: ${desc("/tinh-huong")}`,
+        `${a("/nhuong-duong", tx("Xe nào đi trước?"))}: ${desc("/nhuong-duong")}`,
+        `${a("/tu-dung-nga-tu", tx("Tự dựng ngã tư"))}: ${desc("/tu-dung-nga-tu")}`,
+        `${a("/sa-hinh-a1", tx("Sa hình A1"))}: ${desc("/sa-hinh-a1")}`,
+        `${a("/choi-nhanh", tx("Chơi nhanh cả lớp"))}: ${desc("/choi-nhanh")}`,
       ]) +
-      `<h2>Câu hỏi thường gặp</h2>` +
-      ul(FAQ.map((f) => a(`/hoi-dap#${f.id}`, f.q))),
+      `<h2>${esc(tx("Câu hỏi thường gặp"))}</h2>` +
+      ul(FAQ.map((f) => a(`/hoi-dap#${f.id}`, tx(f.q)))),
   );
 }
 
 function knowledgeList(): SeoPage {
+  const meta = trMeta(STATIC_META["/kien-thuc"], tx);
   return page(
     "/kien-thuc",
-    STATIC_META["/kien-thuc"],
-    `<h1>Khám phá kiến thức giao thông</h1>` +
-      p(STATIC_META["/kien-thuc"].description) +
-      ul(LESSONS.map((l) => `${a(`/kien-thuc/${l.slug}`, `Bài ${l.order}: ${l.title}`)} – ${esc(l.summary)}`)),
+    meta,
+    `<h1>${esc(tx("Khám phá kiến thức giao thông"))}</h1>` +
+      p(meta.description) +
+      ul(LESSONS.map((l) => `${a(`/kien-thuc/${l.slug}`, tx("Bài {n}: {x}", { n: l.order, x: tx(l.title) }))} – ${esc(tx(l.summary))}`)),
     breadcrumb([
       ["Trang chủ", "/"],
       ["Kiến thức", "/kien-thuc"],
@@ -105,20 +137,25 @@ function lessonPages(): SeoPage[] {
   return LESSONS.map((l) => {
     const path = `/kien-thuc/${l.slug}`;
     const main =
-      `<article><h1>Bài ${l.order}: ${esc(l.title)}</h1>` +
-      p(l.intro) +
-      `<h2>Điều cần nhớ</h2>` +
-      ul(l.points.map(esc)) +
-      `<h2>Thẻ ghi nhớ</h2>` +
-      `<dl>${l.cards.map((c) => `<dt>${esc(c.front)}</dt><dd>${esc(c.back)}</dd>`).join("")}</dl>` +
-      `<h2>Câu hỏi ôn tập</h2>` +
-      `<ol>${l.quiz.map((q) => `<li>${p(q.q)}${ul(q.options.map(esc))}<p>Đáp án: ${esc(q.options[q.answer])}. ${esc(q.explain)}</p></li>`).join("")}</ol>` +
-      `<h2>Nguồn</h2>` +
-      ul(l.sources.map((s) => esc(s.name + (s.note ? ` – ${s.note}` : "")))) +
+      `<article><h1>${esc(tx("Bài {n}: {x}", { n: l.order, x: tx(l.title) }))}</h1>` +
+      p(tx(l.intro)) +
+      `<h2>${esc(tx("Điều cần nhớ"))}</h2>` +
+      ul(l.points.map((x) => esc(tx(x)))) +
+      `<h2>${esc(tx("Thẻ ghi nhớ"))}</h2>` +
+      `<dl>${l.cards.map((c) => `<dt>${esc(tx(c.front))}</dt><dd>${esc(tx(c.back))}</dd>`).join("")}</dl>` +
+      `<h2>${esc(tx("Câu hỏi ôn tập"))}</h2>` +
+      `<ol>${l.quiz
+        .map(
+          (q) =>
+            `<li>${p(tx(q.q))}${ul(q.options.map((o) => esc(tx(o))))}<p>${esc(tx("Đáp án: {x}.", { x: tx(q.options[q.answer]) }))} ${esc(tx(q.explain))}</p></li>`,
+        )
+        .join("")}</ol>` +
+      `<h2>${esc(tx("Nguồn"))}</h2>` +
+      ul(l.sources.map((s) => esc(s.name + (s.note ? ` – ${tx(s.note)}` : "")))) +
       `</article>`;
     return page(
       path,
-      lessonMeta(l),
+      lessonMeta(l, tx),
       main,
       breadcrumb([
         ["Trang chủ", "/"],
@@ -134,25 +171,27 @@ function vehiclePages(): SeoPage[] {
     const path = storyPath(v.id);
     const zones = Object.values(v.zones);
     const main =
-      `<article><h1>Điểm mù của ${esc(v.phrase)}</h1>` +
-      p(v.intro) +
-      p(v.highlight) +
-      `<h2>Các vùng điểm mù</h2>` +
-      ul(zones.map((z) => `<strong>${esc(z.title)}</strong>: ${esc(z.text)} ${esc(z.tip)}`)) +
-      `<h2>${esc(v.special.title)}</h2>` +
-      p(v.special.text) +
-      `<h2>Ba điều cần nhớ</h2>` +
-      ul(v.tips.map(esc)) +
-      p(v.summary) +
-      (v.facts?.length ? `<h2>Thông tin thêm</h2>` + ul(v.facts.map((f) => `${esc(f.text)} (Nguồn: ${esc(f.source)})`)) : "") +
-      `<h2>Luật nói gì?</h2>` +
+      `<article><h1>${esc(tx("Điểm mù của {xe}", { xe: tx(v.phrase) }))}</h1>` +
+      p(tx(v.intro)) +
+      p(tx(v.highlight)) +
+      `<h2>${esc(tx("Các vùng điểm mù"))}</h2>` +
+      ul(zones.map((z) => `<strong>${esc(tx(z.title))}</strong>: ${esc(tx(z.text))} ${esc(tx(z.tip))}`)) +
+      `<h2>${esc(tx(v.special.title))}</h2>` +
+      p(tx(v.special.text)) +
+      `<h2>${esc(tx("Ba điều cần nhớ"))}</h2>` +
+      ul(v.tips.map((x) => esc(tx(x)))) +
+      p(tx(v.summary)) +
+      (v.facts?.length
+        ? `<h2>${esc(tx("Thông tin thêm"))}</h2>` + ul(v.facts.map((f) => `${esc(tx(f.text))} (${esc(tx("Nguồn: {x}", { x: f.source }))})`))
+        : "") +
+      `<h2>${esc(tx("Luật nói gì?"))}</h2>` +
       [...v.laws, ...GENERAL_LAWS].map((l) => lawQuote(l.key, l.gist)).join("") +
-      `<h2>Xem điểm mù các loại xe khác</h2>` +
-      ul(Object.values(VEHICLE_CONTENT).map((o) => a(storyPath(o.id), o.name))) +
+      `<h2>${esc(tx("Xem điểm mù các loại xe khác"))}</h2>` +
+      ul(Object.values(VEHICLE_CONTENT).map((o) => a(storyPath(o.id), tx(o.name)))) +
       `</article>`;
     return page(
       path,
-      vehicleMeta(v),
+      vehicleMeta(v, tx),
       main,
       breadcrumb([
         ["Trang chủ", "/"],
@@ -166,15 +205,14 @@ function vehiclePages(): SeoPage[] {
 const situations = () => [...SITUATIONS].sort(byRoute);
 
 function situationList(): SeoPage {
+  const meta = trMeta(STATIC_META["/tinh-huong"], tx);
   const byStage = Object.entries(STAGES).map(([id, st]) => {
     const list = situations().filter((s) => s.stage === id);
-    return list.length ? `<h2>${esc(st.name)}</h2>${p(st.place)}${ul(list.map((s) => `${a(`/tinh-huong/${s.id}`, s.title)} – ${esc(s.brief)}`))}` : "";
+    return list.length
+      ? `<h2>${esc(tx(st.name))}</h2>${p(tx(st.place))}${ul(list.map((s) => `${a(`/tinh-huong/${s.id}`, tx(s.title))} – ${esc(tx(s.brief))}`))}`
+      : "";
   });
-  return page(
-    "/tinh-huong",
-    STATIC_META["/tinh-huong"],
-    `<h1>Tình huống trên đường đến trường</h1>` + p(STATIC_META["/tinh-huong"].description) + byStage.join(""),
-  );
+  return page("/tinh-huong", meta, `<h1>${esc(tx("Tình huống trên đường đến trường"))}</h1>` + p(meta.description) + byStage.join(""));
 }
 
 const OUTCOME = { safe: "An toàn", near: "Suýt va chạm", crash: "Va chạm" } as const;
@@ -183,19 +221,19 @@ function situationPages(): SeoPage[] {
   return situations().map((s) => {
     const path = `/tinh-huong/${s.id}`;
     const main =
-      `<article><h1>${esc(s.title)}</h1>` +
-      p(`${STAGES[s.stage].name} · ${s.brief}`) +
-      `<h2>${esc(s.question)}</h2>` +
-      `<ol>${s.choices.map((c) => `<li><strong>${esc(c.text)}</strong> – ${OUTCOME[c.outcome]}. ${esc(c.explain)}</li>`).join("")}</ol>` +
-      `<h2>Bài học</h2>` +
-      p(s.lesson) +
-      (s.basis.skill ? p(`Kỹ năng an toàn (không phải câu chữ của luật): ${s.basis.skill}`) : "") +
-      (s.basis.laws?.length ? `<h2>Căn cứ</h2>` + s.basis.laws.map((l) => lawQuote(l.key, l.gist)).join("") : "") +
-      p("Trên web, tình huống chạy bằng cảnh 3D: xem, dừng đúng lúc nguy hiểm, chọn cách xử lý rồi thấy hậu quả.") +
+      `<article><h1>${esc(tx(s.title))}</h1>` +
+      p(`${tx(STAGES[s.stage].name)} · ${tx(s.brief)}`) +
+      `<h2>${esc(tx(s.question))}</h2>` +
+      `<ol>${s.choices.map((c) => `<li><strong>${esc(tx(c.text))}</strong> – ${esc(tx(OUTCOME[c.outcome]))}. ${esc(tx(c.explain))}</li>`).join("")}</ol>` +
+      `<h2>${esc(tx("Bài học"))}</h2>` +
+      p(tx(s.lesson)) +
+      (s.basis.skill ? p(tx("Kỹ năng an toàn (không phải câu chữ của luật): {x}", { x: tx(s.basis.skill) })) : "") +
+      (s.basis.laws?.length ? `<h2>${esc(tx("Căn cứ"))}</h2>` + s.basis.laws.map((l) => lawQuote(l.key, l.gist)).join("") : "") +
+      p(tx("Trên web, tình huống chạy bằng cảnh 3D: xem, dừng đúng lúc nguy hiểm, chọn cách xử lý rồi thấy hậu quả.")) +
       `</article>`;
     return page(
       path,
-      situationMeta(s),
+      situationMeta(s, tx),
       main,
       breadcrumb([
         ["Trang chủ", "/"],
@@ -207,27 +245,31 @@ function situationPages(): SeoPage[] {
 }
 
 function faqPage(): SeoPage {
-  const meta = STATIC_META["/hoi-dap"];
+  const meta = trMeta(STATIC_META["/hoi-dap"], tx);
   const main =
-    `<h1>Hỏi – đáp an toàn giao thông</h1>` +
+    `<h1>${esc(tx("Hỏi – đáp an toàn giao thông"))}</h1>` +
     p(meta.description) +
     FAQ.map(
       (f) =>
-        `<section id="${f.id}"><h2>${esc(f.q)}</h2>${f.a.map(p).join("")}` +
-        (f.advice ? p("(Lời khuyên an toàn – không phải câu chữ của luật.)") : "") +
+        `<section id="${f.id}"><h2>${esc(tx(f.q))}</h2>${f.a.map((x) => p(tx(x))).join("")}` +
+        (f.advice ? p(tx("(Lời khuyên an toàn – không phải câu chữ của luật.)")) : "") +
         (f.laws ?? []).map((k) => lawQuote(k)).join("") +
-        (f.links?.length ? ul(f.links.map((l) => a(l.to, l.label))) : "") +
+        (f.links?.length ? ul(f.links.map((l) => a(l.to, tx(l.label)))) : "") +
         `</section>`,
     ).join("");
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
+    inLanguage: LANGS.find((l) => l.code === L)!.html,
     mainEntity: FAQ.map((f) => ({
       "@type": "Question",
-      name: f.q,
+      name: tx(f.q),
       acceptedAnswer: {
         "@type": "Answer",
-        text: [...f.a, ...(f.laws ?? []).map((k) => `Căn cứ: Luật 36/2024/QH15, ${LAW36[k].article}, ${LAW36[k].clause}.`)].join(" "),
+        text: [
+          ...f.a.map((x) => tx(x)),
+          ...(f.laws ?? []).map((k) => tx("Căn cứ: Luật 36/2024/QH15, {dieu}, {khoan}.", { dieu: ref(LAW36[k].article), khoan: ref(LAW36[k].clause) })),
+        ].join(" "),
       },
     })),
   };
@@ -251,13 +293,13 @@ const APP_PAGES = [
 
 function appPages(): SeoPage[] {
   return APP_PAGES.map((path) => {
-    const m = STATIC_META[path];
+    const m = trMeta(STATIC_META[path], tx);
     return page(
       path,
       m,
       `<h1>${esc(m.title.replace(/ \| Thoát Điểm Mù$/, ""))}</h1>` +
         p(m.description) +
-        p("Trang này là ứng dụng chạy trên trình duyệt – hãy mở bằng trình duyệt có bật JavaScript để sử dụng."),
+        p(tx("Trang này là ứng dụng chạy trên trình duyệt – hãy mở bằng trình duyệt có bật JavaScript để sử dụng.")),
     );
   });
 }
@@ -265,33 +307,39 @@ function appPages(): SeoPage[] {
 /** /goc-nhin-da-tinh-huong: màn chơi, nhưng xuất sẵn nội dung 8 tình huống (bài học, lời khuyên, căn cứ luật) cho máy tìm kiếm. */
 function gocNhinPage(): SeoPage {
   const path = "/goc-nhin-da-tinh-huong";
-  const meta = STATIC_META[path];
-  const law = (k: LawKey) => `Luật 36/2024/QH15 – ${LAW36[k].article}, ${LAW36[k].clause}`;
+  const meta = trMeta(STATIC_META[path], tx);
+  const law = (k: LawKey) => `${tx("Luật 36/2024/QH15")} – ${ref(LAW36[k].article)}, ${ref(LAW36[k].clause)}`;
   const items = SCENARIOS_IT_XE.map(
     (sc) =>
-      `<h3>${esc(sc.title)}</h3>` +
-      p(`Xe lớn: ${HEAVY[sc.heavy].name}${sc.night ? " · ban đêm" : ""}. ${sc.blurb}`) +
-      p(`Bài học: ${sc.takeaway}`) +
-      p(`Lời khuyên an toàn: ${sc.advice}`) +
-      p(`Căn cứ: ${sc.laws.map(law).join("; ")}.`),
+      `<h3>${esc(tx(sc.title))}</h3>` +
+      p(`${tx("Xe lớn: {xe}", { xe: tx(HEAVY[sc.heavy].name) })}${sc.night ? ` · ${tx("ban đêm")}` : ""}. ${tx(sc.blurb)}`) +
+      p(tx("Bài học: {x}", { x: tx(sc.takeaway) })) +
+      p(tx("Lời khuyên an toàn: {x}", { x: tx(sc.advice) })) +
+      p(tx("Căn cứ: {x}.", { x: sc.laws.map(law).join("; ") })),
   );
   const main =
-    `<h1>Góc nhìn đa tình huống – điểm mù xe lớn</h1>` +
+    `<h1>${esc(tx("Góc nhìn đa tình huống – điểm mù xe lớn"))}</h1>` +
     p(meta.description) +
     p(
-      "Người chơi tự chọn tình huống, không cần theo thứ tự. Mỗi tình huống: đèn tín hiệu đổi màu thật, người đi đường và xe cộ chạy thật; theo dõi kính chắn gió và gương chiếu hậu, chạm vào người mình thấy, tự quyết định lúc nào cho xe đi – rồi xem lại từ trên cao, kèm căn cứ luật trích nguyên văn.",
+      tx(
+        "Người chơi tự chọn tình huống, không cần theo thứ tự. Mỗi tình huống: đèn tín hiệu đổi màu thật, người đi đường và xe cộ chạy thật; theo dõi kính chắn gió và gương chiếu hậu, chạm vào người mình thấy, tự quyết định lúc nào cho xe đi – rồi xem lại từ trên cao, kèm căn cứ luật trích nguyên văn.",
+      ),
     ) +
     p(
-      "Hai chế độ: Ít xe (chỉ người, xe thuộc tình huống) và Nhiều xe (thêm dòng ô tô, xe máy, xe buýt… dừng đèn đỏ, xếp hàng). Khi xem lại có thể ngồi vào xe khác – xe máy, xe đạp điện, ô tô, xe buýt – để thấy gương chiếu hậu của chính xe đó.",
+      tx(
+        "Hai chế độ: Ít xe (chỉ người, xe thuộc tình huống) và Nhiều xe (thêm dòng ô tô, xe máy, xe buýt… dừng đèn đỏ, xếp hàng). Khi xem lại có thể ngồi vào xe khác – xe máy, xe đạp điện, ô tô, xe buýt – để thấy gương chiếu hậu của chính xe đó.",
+      ),
     ) +
-    `<h2>Khởi động – Ngồi ghế tài xế</h2>` +
-    p("5 tình huống xe tải đứng yên: nhìn kính và cả 3 gương, chạm vào mọi xe máy thấy được, rồi xem từ trên cao xe nào tài xế không thể thấy.") +
-    `<h2>${SCENARIOS_IT_XE.length} tình huống động</h2>` +
+    `<h2>${esc(tx("Khởi động – Ngồi ghế tài xế"))}</h2>` +
+    p(tx("5 tình huống xe tải đứng yên: nhìn kính và cả 3 gương, chạm vào mọi xe máy thấy được, rồi xem từ trên cao xe nào tài xế không thể thấy.")) +
+    `<h2>${esc(tx("{n} tình huống động", { n: SCENARIOS_IT_XE.length }))}</h2>` +
     items.join("") +
     p(
-      "Vị trí người đi đường bị khuất được tính bằng cùng phép tính tầm nhìn từ ghế lái (cabin, gương) với các trang Điểm mù xe lớn; tốc độ, thời gian đèn là thông số trò chơi, không phải số liệu quy định.",
+      tx(
+        "Vị trí người đi đường bị khuất được tính bằng cùng phép tính tầm nhìn từ ghế lái (cabin, gương) với các trang Điểm mù xe lớn; tốc độ, thời gian đèn là thông số trò chơi, không phải số liệu quy định.",
+      ),
     ) +
-    `<p>${a("/choi", "Góc nhìn tài xế")} · ${a("/chuyen-de/diem-mu", "Điểm mù xe lớn 3D")} · ${a("/minh-bach", "Nguồn và độ chính xác")}</p>`;
+    `<p>${a("/choi", tx("Góc nhìn tài xế"))} · ${a("/chuyen-de/diem-mu", tx("Điểm mù xe lớn 3D"))} · ${a("/minh-bach", tx("Nguồn và độ chính xác"))}</p>`;
   return page(
     path,
     meta,
@@ -305,14 +353,18 @@ function gocNhinPage(): SeoPage {
 
 function privacyPage(): SeoPage {
   const path = "/quyen-rieng-tu";
-  const m = STATIC_META[path];
-  const sections = PRIVACY_SECTIONS.map(
-    (s) => `<section${s.id ? ` id="${esc(s.id)}"` : ""}><h2>${esc(s.title)}</h2><ul>${s.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></section>`,
-  ).join("");
-  return page(path, m, `<h1>Chính sách dữ liệu</h1>` + sections + p("Xem thêm Điều khoản sử dụng tại /dieu-khoan."));
+  const m = trMeta(STATIC_META[path], tx);
+  const pack = seoPack(L);
+  const sections = pack.privacy
+    .map((s) => `<section${s.id ? ` id="${esc(s.id)}"` : ""}><h2>${esc(s.title)}</h2><ul>${s.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></section>`)
+    .join("");
+  return page(path, m, `<h1>${esc(pack.ui["privacy.title"])}</h1>` + sections + `<p>${a("/dieu-khoan", tx("Xem thêm Điều khoản sử dụng"))}</p>`);
 }
 
-export function seoPages(): SeoPage[] {
+/** Các trang xuất sẵn của một thứ tiếng (tiếng Việt: như trước GĐ4). */
+export function seoPages(lang: Lang = "vi"): SeoPage[] {
+  L = lang;
+  tx = seoTx(lang);
   return [
     home(),
     knowledgeList(),
@@ -349,5 +401,10 @@ ${group((pg) => pg.path.startsWith("/tinh-huong/") || pg.path === "/tinh-huong")
 
 ## Công cụ luyện tập
 ${group((pg) => (APP_PAGES as readonly string[]).includes(pg.path) || pg.path === "/goc-nhin-da-tinh-huong")}
+
+## Bản dịch (tham khảo – bản tiếng Việt là bản chính)
+${LANGS.filter((l) => l.code !== "vi")
+  .map((l) => `- [${l.label}](${SITE_URL}${langPath("/", l.code)}): ${SITE_URL}${langPath("/kien-thuc", l.code)} …`)
+  .join("\n")}
 `;
 }

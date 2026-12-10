@@ -127,5 +127,47 @@ const dict: Record<string, string> = {
     "방향을 바꾸기 전에 도로 교통에 참여하는 차량 운전자는 살피고, 뒤차와 안전거리를 확보하고, 속도를 줄이고, 방향 지시 신호를 보내거나 방향 지시등이 없는 비동력 차량은 회전 방향으로 수신호를 하고, 회전 방향에 가장 가까운 차로로 서서히 옮겨야 한다. 방향 지시 신호나 수신호는 방향을 바꾸는 동안 계속 사용해야 한다. 안전이 확보되고 다른 사람과 차량에 방해가 되지 않을 때만 방향을 바꿀 수 있다.",
   "Không được vượt xe trong trường hợp sau đây:": "다음의 경우에는 추월해서는 안 된다:",
   "g) Khi gặp xe ưu tiên;": "g) 우선 차량을 만났을 때;",
+  "Khi lùi xe, người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát hai bên và phía sau xe, có tín hiệu lùi và chỉ lùi xe khi bảo đảm an toàn.":
+    "후진할 때 운전자는 차의 양옆과 뒤를 살피고 후진 신호를 보내야 하며, 안전이 확보된 때에만 후진할 수 있다.",
+  "Không được lùi xe ở đường một chiều, khu vực cấm dừng, trên phần đường dành cho người đi bộ qua đường, nơi đường bộ giao nhau, đường bộ giao nhau cùng mức với đường sắt, nơi tầm nhìn bị che khuất, trong hầm đường bộ, trên đường cao tốc.":
+    "일방통행 도로, 정차 금지 구역, 횡단보도 위, 교차로, 철도와의 평면 교차로, 시야가 가려진 곳, 도로 터널 안, 고속도로에서는 후진해서는 안 된다.",
+  "k) Gặp xe vận chuyển hàng siêu trường, siêu trọng, hàng hóa nguy hiểm; đoàn người đi bộ;":
+    "k) 초대형·초중량 화물이나 위험물을 운반하는 차, 보행자 행렬을 만났을 때;",
+  "Xe ô tô vận chuyển hàng hoá nguy hiểm phải dán biểu trưng nhận diện hàng hóa nguy hiểm; lắp đèn, tín hiệu cảnh báo.":
+    "위험물을 운반하는 자동차는 위험물 식별 표지를 붙이고 경고등과 경고 신호 장치를 달아야 한다.",
+  "Xe ô tô kinh doanh vận tải chở trẻ em mầm non, học sinh phải đáp ứng các yêu cầu sau đây:":
+    "영유아와 학생을 태우는 운송사업용 자동차는 다음 요건을 갖추어야 한다:",
+  "a) Bảo đảm các điều kiện quy định tại khoản 1 và khoản 2 Điều 35 của Luật này; có thiết bị ghi nhận hình ảnh trẻ em mầm non, học sinh và thiết bị có chức năng cảnh báo, chống bỏ quên trẻ em trên xe; có niên hạn sử dụng không quá 20 năm; có màu sơn theo quy định của Chính phủ;":
+    "a) 이 법 제35조 제1항 및 제2항의 조건을 갖출 것; 영유아·학생의 영상을 기록하는 장치와 차 안에 아이를 두고 내리는 것을 경고·방지하는 기능이 있는 장치를 갖출 것; 사용 연한이 20년을 넘지 않을 것; 정부가 정한 색으로 도장할 것;",
+  "Các trường hợp nhường đường khi tránh nhau bao gồm:": "서로 비켜 갈 때 양보해야 하는 경우는 다음과 같다:",
+  "c) Xe có chướng ngại vật phía trước phải nhường đường cho xe không có chướng ngại vật phía trước.":
+    "c) 앞에 장애물이 있는 차는 앞에 장애물이 없는 차에 양보해야 한다.",
+  "h) Tránh xe đi ngược chiều hoặc khi cho xe đi phía sau vượt; khi có tín hiệu xin đường, tín hiệu khẩn cấp của xe đi cùng chiều phía trước;":
+    "h) 마주 오는 차를 피하거나 뒤차가 앞지르게 할 때; 같은 방향 앞차가 진로 변경 신호나 비상 신호를 보낼 때;",
+  "Người điều khiển phương tiện tham gia giao thông đường bộ phải bảo đảm tốc độ phù hợp điều kiện của cầu, đường, mật độ giao thông, địa hình, thời tiết và các yếu tố ảnh hưởng khác để bảo đảm an toàn.":
+    "운전자는 안전을 위해 교량과 도로의 상태, 교통량, 지형, 날씨 및 그 밖의 영향 요인에 맞는 속도를 유지해야 한다.",
+  "Trước khi mở cửa xe, người mở cửa phải quan sát phía trước, phía sau và bên phía mở cửa xe, khi thấy an toàn mới được mở cửa xe, ra khỏi xe; không để cửa xe mở nếu không bảo đảm an toàn.":
+    "차 문을 열기 전에 문을 여는 사람은 앞, 뒤, 문을 여는 쪽을 살펴야 하며, 안전할 때에만 문을 열고 내릴 수 있다. 안전하지 않으면 문을 열어 둔 채로 두어서는 안 된다.",
+  "Trẻ em, phụ nữ mang thai, người già yếu, người khuyết tật, người mất năng lực hành vi dân sự tham gia giao thông đường bộ được quy định như sau:":
+    "어린이, 임신부, 노약자, 장애인, 민사 행위 능력을 상실한 사람이 도로 교통에 참여하는 경우는 다음과 같이 정한다:",
+  "a) Trẻ em dưới 07 tuổi khi đi qua đường phải có người lớn dẫn dắt;": "a) 7세 미만 어린이가 길을 건널 때는 어른이 데리고 가야 한다;",
+  "Người lái xe mô tô hai bánh, xe mô tô ba bánh, xe gắn máy không được thực hiện các hành vi sau đây:":
+    "이륜 오토바이·삼륜 오토바이·모페드 운전자는 다음 행위를 해서는 안 된다:",
+  "a) Đi xe dàn hàng ngang;": "a) 옆으로 나란히 달리기;",
+  "c) Đường cong có tầm nhìn bị hạn chế;": "c) 시야가 제한된 굽은 길;",
+  "Trên đường không phân chia thành hai chiều xe chạy riêng biệt, hai xe đi ngược chiều tránh nhau, người điều khiển phương tiện tham gia giao thông đường bộ phải giảm tốc độ và cho xe đi về bên phải theo chiều xe chạy của mình.":
+    "두 방향 차로가 따로 나뉘지 않은 도로에서 마주 오는 두 차가 서로 비켜 갈 때 운전자는 속도를 줄이고 자기 진행 방향의 오른쪽으로 붙여 가야 한다.",
+  "Báo hiệu của biển báo hiệu đường bộ được quy định như sau:": "도로 표지의 의미는 다음과 같이 정한다:",
+  "a) Biển báo cấm để biểu thị các điều cấm;": "a) 금지 표지는 금지 사항을 나타낸다;",
+  "Đua xe, tổ chức đua xe, xúi giục, giúp sức, cổ vũ đua xe trái phép; điều khiển phương tiện tham gia giao thông đường bộ lạng lách, đánh võng, rú ga liên tục.":
+    "불법 경주, 경주를 조직하거나 부추기거나 돕거나 응원하는 행위; 도로 교통에서 차를 운전하면서 이리저리 끼어들기, 지그재그 운전, 계속 엔진 굉음 내기.",
+  "Người điều khiển xe đạp, xe đạp máy không được thực hiện các hành vi quy định tại khoản 3 Điều 33 của Luật này; người được chở trên xe đạp, xe đạp máy khi tham gia giao thông đường bộ không được thực hiện các hành vi quy định tại khoản 4 Điều 33 của Luật này.":
+    "자전거·모터 자전거 운전자는 이 법 제33조 제3항에 정한 행위를 해서는 안 된다. 도로 교통에서 자전거·모터 자전거에 타는 사람은 이 법 제33조 제4항에 정한 행위를 해서는 안 된다.",
+  "b) Đi xe vào phần đường dành cho người đi bộ và phương tiện khác;": "b) 보행자와 다른 차를 위한 도로 부분으로 들어가기;",
+  "Người lái xe, người điều khiển xe máy chuyên dùng tham gia giao thông đường bộ phải bật đèn chiếu sáng phía trước trong thời gian từ 18 giờ ngày hôm trước đến 06 giờ ngày hôm sau hoặc khi có sương mù, khói, bụi, trời mưa, thời tiết xấu làm hạn chế tầm nhìn.":
+    "운전자와 특수 작업 기계 조종자는 도로 교통에 참여할 때 18시부터 다음 날 6시까지, 또는 안개, 연기, 먼지, 비 등 시야를 제한하는 나쁜 날씨일 때 전조등을 켜야 한다.",
+  "Người lái xe, người điều khiển xe máy chuyên dùng phải tắt đèn chiếu xa, bật đèn chiếu gần trong các trường hợp sau đây:":
+    "운전자와 특수 작업 기계 조종자는 다음의 경우 상향등을 끄고 하향등을 켜야 한다:",
+  "a) Khi gặp người đi bộ qua đường;": "a) 길을 건너는 보행자를 만났을 때;",
 };
 export default dict;

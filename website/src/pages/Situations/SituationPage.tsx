@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowRight, Eye, Map as MapIcon, Play, QrCode, RotateCcw, Sc
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { prefersReducedMotion } from "@/lib/webgl";
 import { LAW36 } from "@/content/law36";
-import { setDocumentMeta, situationMeta } from "@/seo/meta";
+import { orTx, setDocumentMeta, situationMeta } from "@/seo/meta";
 import { APPENDIX, QCVN41, SIGN_SOURCE } from "@/signs/qcvn41";
 import { SignIcon } from "@/signs/SignIcon";
 import { nextIn, useSituations } from "@/situations/content";
@@ -196,6 +196,7 @@ export default function SituationPage() {
 
 function Player({ s, order, variantSeed }: { s: Situation; order?: readonly number[]; variantSeed?: number }) {
   const tx = useTx("tinhHuong");
+  const seo = useTx("seo");
   const lang = useLang();
   const { t } = useT();
   const navigate = useNavigate();
@@ -221,8 +222,8 @@ function Player({ s, order, variantSeed }: { s: Situation; order?: readonly numb
   const [save, setSave] = useState<SitSaveState | null>(null);
 
   useEffect(() => {
-    setDocumentMeta(situationMeta(s));
-  }, [s]);
+    setDocumentMeta(situationMeta(s, orTx(seo, tx)));
+  }, [s, seo, tx]);
 
   function start() {
     fxActivityStart();

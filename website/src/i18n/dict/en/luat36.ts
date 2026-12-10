@@ -130,5 +130,47 @@ const dict: Record<string, string> = {
     "Before changing direction, the operator of a vehicle in road traffic must look, keep a safe distance from the vehicle behind, slow down and give a turn signal, or a hand signal in the direction of the turn for non-motorised vehicles without turn indicators, and move gradually into the lane closest to the direction of the turn. The turn signal or hand signal must be used continuously while changing direction. Direction may only be changed when it is safe and does not obstruct other people and vehicles.",
   "Không được vượt xe trong trường hợp sau đây:": "Overtaking is prohibited in the following cases:",
   "g) Khi gặp xe ưu tiên;": "g) When meeting a priority vehicle;",
+  "Khi lùi xe, người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát hai bên và phía sau xe, có tín hiệu lùi và chỉ lùi xe khi bảo đảm an toàn.":
+    "When reversing, drivers and riders must look on both sides and behind the vehicle, give a reversing signal and only reverse when it is safe.",
+  "Không được lùi xe ở đường một chiều, khu vực cấm dừng, trên phần đường dành cho người đi bộ qua đường, nơi đường bộ giao nhau, đường bộ giao nhau cùng mức với đường sắt, nơi tầm nhìn bị che khuất, trong hầm đường bộ, trên đường cao tốc.":
+    "Reversing is prohibited on one-way roads, in no-stopping areas, on pedestrian crossings, at road junctions, at level crossings with railways, where visibility is obstructed, in road tunnels and on expressways.",
+  "k) Gặp xe vận chuyển hàng siêu trường, siêu trọng, hàng hóa nguy hiểm; đoàn người đi bộ;":
+    "k) When meeting vehicles carrying oversized or overweight goods or dangerous goods; or groups of pedestrians;",
+  "Xe ô tô vận chuyển hàng hoá nguy hiểm phải dán biểu trưng nhận diện hàng hóa nguy hiểm; lắp đèn, tín hiệu cảnh báo.":
+    "Cars transporting dangerous goods must display the identification symbol for dangerous goods and be fitted with warning lights and signals.",
+  "Xe ô tô kinh doanh vận tải chở trẻ em mầm non, học sinh phải đáp ứng các yêu cầu sau đây:":
+    "Commercial transport cars carrying preschool children and pupils must meet the following requirements:",
+  "a) Bảo đảm các điều kiện quy định tại khoản 1 và khoản 2 Điều 35 của Luật này; có thiết bị ghi nhận hình ảnh trẻ em mầm non, học sinh và thiết bị có chức năng cảnh báo, chống bỏ quên trẻ em trên xe; có niên hạn sử dụng không quá 20 năm; có màu sơn theo quy định của Chính phủ;":
+    "a) Meet the conditions in clauses 1 and 2 of Article 35 of this Law; have a device that records images of the preschool children and pupils and a device that warns against and prevents children being left behind in the vehicle; have a service life of no more than 20 years; be painted in the colour prescribed by the Government;",
+  "Các trường hợp nhường đường khi tránh nhau bao gồm:": "Cases of giving way when passing each other include:",
+  "c) Xe có chướng ngại vật phía trước phải nhường đường cho xe không có chướng ngại vật phía trước.":
+    "c) A vehicle with an obstacle ahead must give way to a vehicle without an obstacle ahead.",
+  "h) Tránh xe đi ngược chiều hoặc khi cho xe đi phía sau vượt; khi có tín hiệu xin đường, tín hiệu khẩn cấp của xe đi cùng chiều phía trước;":
+    "h) When avoiding oncoming vehicles or letting a vehicle behind overtake; when a vehicle ahead in the same direction signals to change course or gives an emergency signal;",
+  "Người điều khiển phương tiện tham gia giao thông đường bộ phải bảo đảm tốc độ phù hợp điều kiện của cầu, đường, mật độ giao thông, địa hình, thời tiết và các yếu tố ảnh hưởng khác để bảo đảm an toàn.":
+    "Drivers and riders must keep a speed suited to the conditions of bridges and roads, traffic density, terrain, weather and other influencing factors so as to ensure safety.",
+  "Trước khi mở cửa xe, người mở cửa phải quan sát phía trước, phía sau và bên phía mở cửa xe, khi thấy an toàn mới được mở cửa xe, ra khỏi xe; không để cửa xe mở nếu không bảo đảm an toàn.":
+    "Before opening a vehicle door, the person opening it must look ahead, behind and on the side of the door, and may only open the door and get out when it is safe; the door must not be left open if this is not safe.",
+  "Trẻ em, phụ nữ mang thai, người già yếu, người khuyết tật, người mất năng lực hành vi dân sự tham gia giao thông đường bộ được quy định như sau:":
+    "Children, pregnant women, the elderly and frail, persons with disabilities and persons who have lost civil act capacity taking part in road traffic are governed as follows:",
+  "a) Trẻ em dưới 07 tuổi khi đi qua đường phải có người lớn dẫn dắt;": "a) Children under 7 years old must be accompanied by an adult when crossing the road;",
+  "Người lái xe mô tô hai bánh, xe mô tô ba bánh, xe gắn máy không được thực hiện các hành vi sau đây:":
+    "Riders of two-wheeled motorcycles, three-wheeled motorcycles and mopeds must not do the following:",
+  "a) Đi xe dàn hàng ngang;": "a) Riding side by side;",
+  "c) Đường cong có tầm nhìn bị hạn chế;": "c) Curves with limited visibility;",
+  "Trên đường không phân chia thành hai chiều xe chạy riêng biệt, hai xe đi ngược chiều tránh nhau, người điều khiển phương tiện tham gia giao thông đường bộ phải giảm tốc độ và cho xe đi về bên phải theo chiều xe chạy của mình.":
+    "On roads not divided into two separate carriageways, when two vehicles travelling in opposite directions pass each other, drivers and riders must reduce speed and keep to the right in their direction of travel.",
+  "Báo hiệu của biển báo hiệu đường bộ được quy định như sau:": "The meanings of road signs are prescribed as follows:",
+  "a) Biển báo cấm để biểu thị các điều cấm;": "a) Prohibitory signs indicate prohibitions;",
+  "Đua xe, tổ chức đua xe, xúi giục, giúp sức, cổ vũ đua xe trái phép; điều khiển phương tiện tham gia giao thông đường bộ lạng lách, đánh võng, rú ga liên tục.":
+    "Racing, organising, inciting, assisting or cheering illegal races; weaving, zigzagging or continuously revving the engine while operating a vehicle in road traffic.",
+  "Người điều khiển xe đạp, xe đạp máy không được thực hiện các hành vi quy định tại khoản 3 Điều 33 của Luật này; người được chở trên xe đạp, xe đạp máy khi tham gia giao thông đường bộ không được thực hiện các hành vi quy định tại khoản 4 Điều 33 của Luật này.":
+    "Riders of bicycles and motorised bicycles must not do the acts specified in clause 3 of Article 33 of this Law; persons carried on bicycles and motorised bicycles in road traffic must not do the acts specified in clause 4 of Article 33 of this Law.",
+  "b) Đi xe vào phần đường dành cho người đi bộ và phương tiện khác;": "b) Riding into parts of the road reserved for pedestrians and other vehicles;",
+  "Người lái xe, người điều khiển xe máy chuyên dùng tham gia giao thông đường bộ phải bật đèn chiếu sáng phía trước trong thời gian từ 18 giờ ngày hôm trước đến 06 giờ ngày hôm sau hoặc khi có sương mù, khói, bụi, trời mưa, thời tiết xấu làm hạn chế tầm nhìn.":
+    "Drivers and operators of special-purpose machines in road traffic must turn on their headlights from 18:00 until 06:00 the next day, or when there is fog, smoke, dust, rain or bad weather limiting visibility.",
+  "Người lái xe, người điều khiển xe máy chuyên dùng phải tắt đèn chiếu xa, bật đèn chiếu gần trong các trường hợp sau đây:":
+    "Drivers and operators of special-purpose machines must switch off high beams and use low beams in the following cases:",
+  "a) Khi gặp người đi bộ qua đường;": "a) When meeting pedestrians crossing the road;",
 };
 export default dict;
