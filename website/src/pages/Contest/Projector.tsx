@@ -13,6 +13,8 @@ import { TEAM_STYLES } from "@/contest/teamStyles";
 import { formatSeconds } from "@/contest/standings";
 import { prefersReducedMotion } from "@/lib/webgl";
 import { Music } from "@/components/fx/Music";
+import type { Tx } from "@/i18n/tx";
+import { useTx } from "@/i18n/tx";
 
 function tokenFromHash(): string {
   return new URLSearchParams(window.location.hash.replace(/^#/, "")).get("t") ?? "";
@@ -26,7 +28,7 @@ const STATUS_TEXT: Record<string, string> = {
   finished: "Đã kết thúc",
   cancelled: "Đã huỷ",
 };
-const partLabel = (p: number | null | undefined) => (p === 0 ? "Câu hỏi phụ" : p ? PART_LABELS[p as ContestPart] : "");
+const partLabel = (p: number | null | undefined, tx: Tx) => (p === 0 ? tx("Câu hỏi phụ") : p ? tx(PART_LABELS[p as ContestPart]) : "");
 
 /** Số nhảy dần từ giá trị cũ tới giá trị mới (~0,8 giây); giảm chuyển động → đổi ngay. */
 function RollingNumber({ value }: { value: number }) {
@@ -58,6 +60,7 @@ function RollingNumber({ value }: { value: number }) {
 
 /** Bảng điểm: dòng đổi chỗ trượt mượt theo hạng mới (FLIP), điểm cộng thêm hiện "+N". */
 function Scoreboard({ rows, compact }: { rows: Standing[]; compact: boolean }) {
+  const tx = useTx("thiDauGv");
   const refs = useRef(new Map<string, HTMLLIElement>());
   const tops = useRef(new Map<string, number>());
   const prevPts = useRef(new Map<string, number>());
@@ -84,7 +87,7 @@ function Scoreboard({ rows, compact }: { rows: Standing[]; compact: boolean }) {
   }, [rows]);
 
   return (
-    <ol className="grid content-start gap-[1cqw]" aria-label="Bảng xếp hạng">
+    <ol className="grid content-start gap-[1cqw]" aria-label={tx("Bảng xếp hạng")}>
       {rows.map((r) => {
         const c = TEAM_STYLES[r.color];
         const g = gain[r.team_id];
@@ -104,7 +107,9 @@ function Scoreboard({ rows, compact }: { rows: Standing[]; compact: boolean }) {
             {!compact && (
               <span className="hidden gap-[1cqw] text-[1.4cqw] font-bold tabular-nums opacity-90 @[40rem]:flex">
                 {(["1", "2", "3", "4"] as const).map((p) => (
-                  <span key={p}>P{p}: {r.by_part[p]}</span>
+                  <span key={p}>
+                    P{p}: {r.by_part[p]}
+                  </span>
                 ))}
               </span>
             )}
@@ -115,7 +120,7 @@ function Scoreboard({ rows, compact }: { rows: Standing[]; compact: boolean }) {
               {(r.tied || r.time_ms > 0) && (
                 <span className="block text-[1.2cqw] font-bold tabular-nums">
                   {formatSeconds(r.time_ms)}
-                  {r.tied ? " · đồng hạng" : ""}
+                  {r.tied ? tx(" · đồng hạng") : ""}
                 </span>
               )}
             </span>
@@ -138,17 +143,16 @@ function Scoreboard({ rows, compact }: { rows: Standing[]; compact: boolean }) {
 
 /** Câu chung đang chạy (ít thiết bị / câu hỏi phụ). */
 function RoundPanel({ round, nowMs }: { round: ViewerRound; nowMs: number }) {
+  const tx = useTx("thiDauGv");
   const reading = nowMs < Date.parse(round.revealed_at);
   const left = round.closed ? 0 : Math.max(0, secondsUntil(reading ? round.revealed_at : round.deadline_at, nowMs));
   return (
     <section className="flex min-h-0 flex-col gap-[1.2cqw] rounded-[1.6cqw] bg-white p-[2cqw] shadow-lg">
       <div className="flex items-center justify-between gap-[1cqw] text-[1.8cqw] font-black">
         <span>
-          {partLabel(round.part)} · Câu {round.position}/{round.total}
+          {partLabel(round.part, tx)} · {tx("Câu {n}/{total}", { n: round.position, total: round.total })}
         </span>
-        <span className="tabular-nums text-muted">
-          Đã trả lời {round.answered}/{round.active}
-        </span>
+        <span className="tabular-nums text-muted">{tx("Đã trả lời {n}/{total}", { n: round.answered, total: round.active })}</span>
       </div>
       <p className="text-[3cqw] leading-tight font-black">{round.prompt}</p>
       {round.options ? (
@@ -163,16 +167,16 @@ function RoundPanel({ round, nowMs }: { round: ViewerRound; nowMs: number }) {
               >
                 <span className="grid size-[3.6cqw] shrink-0 place-items-center rounded-full bg-ink text-[2cqw] text-white">{String.fromCharCode(65 + i)}</span>
                 <span className="min-w-0 flex-1">{o.text}</span>
-                {right && <CircleCheck className="size-[3cqw] shrink-0" aria-label="Đáp án đúng" />}
+                {right && <CircleCheck className="size-[3cqw] shrink-0" aria-label={tx("Đáp án đúng")} />}
               </li>
             );
           })}
         </ol>
       ) : (
-        <p className="grid flex-1 place-items-center text-[2.4cqw] font-bold text-muted">Đọc đề…</p>
+        <p className="grid flex-1 place-items-center text-[2.4cqw] font-bold text-muted">{tx("Đọc đề…")}</p>
       )}
       <p className={`text-center font-black tabular-nums ${round.closed ? "text-[2.4cqw]" : "text-[5cqw]"}`} aria-live="polite">
-        {round.closed ? "Đã đóng câu" : reading ? `Hiện lựa chọn sau ${left}` : left}
+        {round.closed ? tx("Đã đóng câu") : reading ? tx("Hiện lựa chọn sau {n}", { n: left }) : left}
       </p>
     </section>
   );
@@ -180,6 +184,7 @@ function RoundPanel({ round, nowMs }: { round: ViewerRound; nowMs: number }) {
 
 /** Tiến độ từng bạn (phòng đủ thiết bị: mỗi bạn làm phần của mình). */
 function Progress({ teams }: { teams: NonNullable<ViewerState["teams"]> }) {
+  const tx = useTx("thiDauGv");
   return (
     <div className="grid min-h-0 grid-cols-2 gap-[1cqw]">
       {teams.map((t) => {
@@ -190,7 +195,7 @@ function Progress({ teams }: { teams: NonNullable<ViewerState["teams"]> }) {
               <span aria-hidden>{c.shape}</span> {t.name}
             </h3>
             <ul className="grid gap-[0.5cqw] p-[1cqw] text-[1.4cqw]">
-              {t.players.length === 0 && <li className="text-muted">Chưa có ai vào</li>}
+              {t.players.length === 0 && <li className="text-muted">{tx("Chưa có ai vào")}</li>}
               {t.players.map((p, i) => (
                 <li key={i} className="grid grid-cols-[1fr_auto] items-center gap-x-[1cqw]">
                   <span className="truncate font-bold">
@@ -199,10 +204,13 @@ function Progress({ teams }: { teams: NonNullable<ViewerState["teams"]> }) {
                   </span>
                   <span className="flex items-center gap-[0.4cqw] font-bold tabular-nums">
                     {p.answered}/{p.total}
-                    {p.finished && <CircleCheck className="size-[1.6cqw] text-safe-ink" aria-label="Đã xong" />}
+                    {p.finished && <CircleCheck className="size-[1.6cqw] text-safe-ink" aria-label={tx("Đã xong")} />}
                   </span>
                   <span className="col-span-2 h-[0.6cqw] overflow-hidden rounded-full bg-line">
-                    <span className={`block h-full ${c.bar} transition-[width] duration-500`} style={{ width: `${p.total ? (p.answered / p.total) * 100 : 0}%` }} />
+                    <span
+                      className={`block h-full ${c.bar} transition-[width] duration-500`}
+                      style={{ width: `${p.total ? (p.answered / p.total) * 100 : 0}%` }}
+                    />
                   </span>
                 </li>
               ))}
@@ -216,10 +224,11 @@ function Progress({ teams }: { teams: NonNullable<ViewerState["teams"]> }) {
 
 /** Bục trao giải: thứ tự trên màn hình 2 – 1 – 3 – 4, chiều cao theo hạng (đồng hạng → cùng chiều cao). */
 function Podium({ rows }: { rows: Standing[] }) {
+  const tx = useTx("thiDauGv");
   const order = [rows[1], rows[0], rows[2], rows[3]].filter((x): x is Standing => !!x);
   const height: Record<number, string> = { 1: "h-[24cqw]", 2: "h-[18cqw]", 3: "h-[13cqw]", 4: "h-[9cqw]" };
   return (
-    <ol className="flex flex-1 items-end justify-center gap-[2cqw]" aria-label="Bục trao giải">
+    <ol className="flex flex-1 items-end justify-center gap-[2cqw]" aria-label={tx("Bục trao giải")}>
       {order.map((r, i) => {
         const c = TEAM_STYLES[r.color];
         return (
@@ -228,7 +237,7 @@ function Podium({ rows }: { rows: Standing[] }) {
               <span aria-hidden>{c.shape}</span> {r.name}
             </span>
             <span className="text-[3cqw] font-black tabular-nums">
-              <RollingNumber value={r.points} /> điểm
+              <RollingNumber value={r.points} /> {tx("điểm")}
             </span>
             <span
               className={`podium-rise grid w-full place-items-start justify-center rounded-t-[1.2cqw] pt-[1cqw] ${c.chip} ${height[Math.min(4, r.rank)]}`}
@@ -244,6 +253,7 @@ function Podium({ rows }: { rows: Standing[] }) {
 }
 
 export default function Projector() {
+  const tx = useTx("thiDauGv");
   const [token] = useState(tokenFromHash);
   const [v, setV] = useState<ViewerState | null>(null);
   const [now, setNow] = useState(serverNow);
@@ -273,15 +283,17 @@ export default function Projector() {
     return (
       <main className="grid min-h-dvh place-items-center bg-ink p-8 text-center text-white">
         <div className="grid max-w-xl gap-3">
-          <h1 className="text-3xl">Màn hình máy chiếu</h1>
+          <h1 className="text-3xl">{tx("Màn hình máy chiếu")}</h1>
           <p className="text-lg">
-            {v?.error === "rate_limited" ? "Thử mã sai quá nhiều lần – chờ vài phút." : "Đường dẫn máy chiếu không đúng, đã hết hạn hoặc đã bị huỷ. Thầy cô tạo đường dẫn mới ở trang điều hành phòng."}
+            {v?.error === "rate_limited"
+              ? tx("Thử mã sai quá nhiều lần – chờ vài phút.")
+              : tx("Đường dẫn máy chiếu không đúng, đã hết hạn hoặc đã bị huỷ. Thầy cô tạo đường dẫn mới ở trang điều hành phòng.")}
           </p>
         </div>
       </main>
     );
   }
-  if (!v?.room) return <main className="grid min-h-dvh place-items-center bg-ink text-2xl text-white">Đang kết nối…</main>;
+  if (!v?.room) return <main className="grid min-h-dvh place-items-center bg-ink text-2xl text-white">{tx("Đang kết nối…")}</main>;
 
   const room = v.room;
   const rows = v.standings ?? [];
@@ -302,19 +314,21 @@ export default function Projector() {
         <header className="flex items-end justify-between gap-[2cqw]">
           <div className="min-w-0">
             <p className="text-[1.6cqw] font-bold text-muted">
-              {STATUS_TEXT[room.status] ?? room.status}
-              {finished ? (room.finalized ? " · Kết quả đã xác nhận" : " · Kết quả tạm") : ""}
+              {STATUS_TEXT[room.status] ? tx(STATUS_TEXT[room.status]) : room.status}
+              {finished ? (room.finalized ? tx(" · Kết quả đã xác nhận") : tx(" · Kết quả tạm")) : ""}
             </p>
             <h1 className="truncate text-[3.6cqw] leading-tight">{room.title}</h1>
           </div>
           {room.paused ? (
             <p className="flex items-center gap-[1cqw] rounded-[1cqw] bg-primary px-[1.6cqw] py-[0.8cqw] text-[2.4cqw] font-black" role="status">
-              <Pause className="size-[2.6cqw]" aria-hidden /> TẠM DỪNG
+              <Pause className="size-[2.6cqw]" aria-hidden /> {tx("TẠM DỪNG")}
             </p>
           ) : startLeft > 0 ? (
-            <p className="text-[7cqw] leading-none font-black tabular-nums motion-safe:animate-pulse" aria-live="assertive">{startLeft}</p>
+            <p className="text-[7cqw] leading-none font-black tabular-nums motion-safe:animate-pulse" aria-live="assertive">
+              {startLeft}
+            </p>
           ) : live && (room.mode === "per_team" || room.current_part === 0) && room.current_part !== null ? (
-            <p className="text-[2.6cqw] font-extrabold">{partLabel(room.current_part)}</p>
+            <p className="text-[2.6cqw] font-extrabold">{partLabel(room.current_part, tx)}</p>
           ) : null}
         </header>
 
@@ -340,7 +354,9 @@ export default function Projector() {
             <Scoreboard rows={rows} compact={false} />
             {room.status === "lobby" && (
               <p className="mt-[2cqw] text-center text-[2cqw] font-bold text-muted">
-                {(v.teams ?? []).map((t) => `${t.name}: ${t.players.filter((p) => p.ready).length}/${t.players.length} sẵn sàng`).join(" · ")}
+                {(v.teams ?? [])
+                  .map((t) => tx("{team}: {n}/{total} sẵn sàng", { team: t.name, n: t.players.filter((p) => p.ready).length, total: t.players.length }))
+                  .join(" · ")}
               </p>
             )}
           </div>

@@ -238,6 +238,8 @@ const THI_GV_FILES = [
   ...["SetList", "SetEditor", "setParts", "RoomList", "RoomCreate", "RoomManage", "PlayPanel", "ResultsPanel"].map((f) => `src/pages/Teacher/contest/${f}.tsx`),
   "src/contest/ui/PreviewPanel.tsx",
   "src/lib/contestSetsApi.ts",
+  // màn hình máy chiếu /may-chieu (thầy cô mở cho cả lớp xem)
+  "src/pages/Contest/Projector.tsx",
 ];
 const THI_FILES = ["Join", "StudentRoom", "Play"].map((f) => `src/pages/Contest/${f}.tsx`);
 // Bài học /kien-thuc: danh sách bài, trang bài, hình minh hoạ, phần "Tự tay mô phỏng", bài tập chọn làn
