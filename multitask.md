@@ -41,6 +41,12 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 10/12/2026 · MT-015 · Claude · commit 24eaf33 „SEO da ngon ngu: dich chu dung chung trong khung HTML…"
+- GĐ4 bổ sung – rà HTML xuất sẵn của 252 trang /en, /zh, /ja, /ko (tiêu đề, mô tả, thẻ meta, JSON-LD, nội dung chữ): tiêu đề và mô tả từng trang đã dịch đủ; chữ còn sót nằm ở khung chung `index.html` lặp trên mọi trang. `scripts/prerender.mjs` thêm bảng `SITE_TEXT` theo thứ tiếng: `og:site_name`, `og:image:alt`, tên tổ chức và mô tả website trong JSON-LD, `inLanguage` (trước luôn là "vi"), thông báo `<noscript>`; khẩu hiệu và câu nhắc JavaScript dùng lại bản đã có trong từ điển `seo`. Thiếu chữ gốc trong `index.html` thì dừng build. Bản tiếng Việt giữ nguyên.
+- Chữ Việt còn lại có chủ ý: tên văn bản luật gốc (Luật 36/2024/QH15, QCVN 41:2024, QCVN 2:2021), chữ „CẤM LỬA" trên xe bồn, tên trang Facebook „Giao thông học đường", chữ „Tiếng Việt" ở nút chọn ngôn ngữ, mục „đ)" của điều luật, nguyên văn luật trong `<blockquote lang="vi">`.
+- Kiểm tra: `npm run build` (từ D:) sạch, 315 tệp; script quét chữ Việt trên dist: thẻ meta và JSON-LD 4 thứ tiếng không còn chữ Việt; JSON-LD đọc được (JSON hợp lệ). Chủ dự án đã gửi lại sitemap trên Google Search Console 10/12 (315 địa chỉ); nên xoá dòng `/game-3d` gửi nhầm.
+- Web: đã push main (Vercel tự triển khai).
+
 ### 10/12/2026 · MT-015 · Claude · commit a5892ae „Da ngon ngu GD2 dot 24…"
 - GĐ2 đợt 24 – màn hình máy chiếu `/may-chieu` (`pages/Contest/Projector.tsx`) dịch Anh/Trung/Nhật/Hàn, thêm 18 câu vào khu vực `thiDauGv`: trạng thái phòng, bảng xếp hạng, câu đang thi (đọc đề, đếm ngược, đã trả lời), tiến độ đội ở phòng chờ, bục trao giải, báo lỗi đường dẫn. Tên đội, tên phòng, nội dung câu hỏi giữ nguyên. Máy chiếu hiện theo thứ tiếng đã chọn trên máy mở đường dẫn.
 - Kiểm tra: vitest `src/i18n` 75/75; typecheck (`tsconfig.app.json`) sạch; `npm run build` (từ D:) sạch; QA trình duyệt 4 thứ tiếng `/may-chieu` không mã và mã sai (màn báo lỗi) – không chữ tiếng Việt sót, không lỗi console. Chưa kiểm: máy chiếu với phòng thật đang thi (cần tạo phòng trên DB thật).
