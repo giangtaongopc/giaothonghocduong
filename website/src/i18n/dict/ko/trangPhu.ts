@@ -35,8 +35,8 @@ const dict: Record<string, string> = {
   "Khi vượt phải vượt bên trái; chỉ được vượt bên phải khi xe phía trước đang rẽ trái (hoặc có tín hiệu rẽ trái) hay xe chuyên dùng đang làm việc mà không vượt trái được. Lời khuyên an toàn (không phải câu chữ của luật): đừng lách lên bên phải xe lớn.":
     "추월은 왼쪽으로 해야 합니다. 앞차가 좌회전 중(또는 좌회전 신호를 보내는 중)이거나 작업 중인 특수 차량을 왼쪽으로 추월할 수 없을 때만 오른쪽으로 추월할 수 있습니다. 안전 조언(법 조문이 아님): 대형 차량의 오른쪽으로 비집고 지나가지 마세요.",
   "Vì sao đứng gần xe tải, xe container đang rẽ rất nguy hiểm?": "회전하는 트럭이나 컨테이너 트럭 근처에 서 있는 것이 왜 매우 위험한가요?",
-  "Vệt vàng là đường đi của mũi xe, vệt đỏ là đường đi của đuôi thùng. Đuôi thùng đi lệch vào phía trong khá nhiều – người đứng sát góc cua bên phải có thể bị thùng xe quét trúng dù đầu xe đã đi qua. Hãy chờ phía sau như bạn trong hình.":
-    "노란 궤적은 차 앞부분이 지나는 길, 빨간 궤적은 적재함 꼬리가 지나는 길입니다. 꼬리는 안쪽으로 꽤 많이 들어옵니다. 오른쪽 모퉁이 가까이 서 있는 사람은 운전석이 지나간 뒤에도 적재함에 휩쓸릴 수 있습니다. 그림 속 친구처럼 뒤에서 기다리세요.",
+  "Khi xe tải, xe container rẽ, đuôi thùng đi lệch vào phía trong góc cua khá nhiều so với đầu xe – người đứng sát góc cua bên phải có thể bị thùng xe quét trúng dù đầu xe đã đi qua. Lời khuyên an toàn (không phải câu chữ của luật): dừng chờ phía sau xe, tránh xa góc cua cho tới khi xe rẽ xong.":
+    "화물차, 컨테이너 차량이 회전할 때 적재함 꼬리는 운전석보다 모퉁이 안쪽으로 꽤 많이 들어옵니다. 오른쪽 모퉁이 가까이 서 있는 사람은 운전석이 지나간 뒤에도 적재함에 휩쓸릴 수 있습니다. 안전 조언(법 조문이 아님): 차 뒤에서 멈춰 기다리고, 회전이 끝날 때까지 모퉁이에서 떨어져 있으세요.",
   "Luật yêu cầu trước khi chuyển hướng, người lái xe phải quan sát, giảm tốc độ, có tín hiệu báo hướng rẽ; khi chuyển hướng phải nhường đường cho người đi bộ, xe thô sơ, xe đi ngược chiều. Dù vậy, đừng trông chờ tài xế nhìn thấy bạn khi bạn đang ở vùng mù.":
     "법은 운전자가 방향을 바꾸기 전에 살피고, 속도를 줄이고, 방향 지시 신호를 보내야 하며, 회전할 때는 보행자, 비동력 차량, 마주 오는 차량에 길을 양보하도록 요구합니다. 그래도 여러분이 사각지대에 있을 때 운전자가 볼 것이라고 기대하지 마세요.",
   "Đèn vàng có được đi tiếp không? Đèn đỏ thì sao?": "노란불에 계속 가도 되나요? 빨간불은요?",

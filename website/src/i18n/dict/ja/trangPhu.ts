@@ -35,8 +35,8 @@ const dict: Record<string, string> = {
   "Khi vượt phải vượt bên trái; chỉ được vượt bên phải khi xe phía trước đang rẽ trái (hoặc có tín hiệu rẽ trái) hay xe chuyên dùng đang làm việc mà không vượt trái được. Lời khuyên an toàn (không phải câu chữ của luật): đừng lách lên bên phải xe lớn.":
     "追い越しは左側から行います。前の車が左折中（または左折の合図を出している）か、作業中の特殊車両を左から追い越せない場合に限り、右側から追い越せます。安全のアドバイス（法律の文言ではありません）：大型車の右側をすり抜けないこと。",
   "Vì sao đứng gần xe tải, xe container đang rẽ rất nguy hiểm?": "曲がっているトラックやコンテナ車の近くに立つのは、なぜとても危ないの？",
-  "Vệt vàng là đường đi của mũi xe, vệt đỏ là đường đi của đuôi thùng. Đuôi thùng đi lệch vào phía trong khá nhiều – người đứng sát góc cua bên phải có thể bị thùng xe quét trúng dù đầu xe đã đi qua. Hãy chờ phía sau như bạn trong hình.":
-    "黄色の線は車の鼻先の通り道、赤い線は荷台の後ろの通り道です。荷台の後ろはかなり内側に入り込みます。右の角の近くに立っている人は、運転席が通り過ぎたあとでも荷台に巻き込まれることがあります。絵の友だちのように後ろで待ちましょう。",
+  "Khi xe tải, xe container rẽ, đuôi thùng đi lệch vào phía trong góc cua khá nhiều so với đầu xe – người đứng sát góc cua bên phải có thể bị thùng xe quét trúng dù đầu xe đã đi qua. Lời khuyên an toàn (không phải câu chữ của luật): dừng chờ phía sau xe, tránh xa góc cua cho tới khi xe rẽ xong.":
+    "トラックやコンテナ車が曲がるとき、荷台の後ろは運転席よりもかなり内側に入り込みます。右の角の近くに立っている人は、運転席が通り過ぎたあとでも荷台に巻き込まれることがあります。安全のアドバイス（法律の文言ではありません）：車の後ろで止まって待ち、曲がり終わるまで角から離れていましょう。",
   "Luật yêu cầu trước khi chuyển hướng, người lái xe phải quan sát, giảm tốc độ, có tín hiệu báo hướng rẽ; khi chuyển hướng phải nhường đường cho người đi bộ, xe thô sơ, xe đi ngược chiều. Dù vậy, đừng trông chờ tài xế nhìn thấy bạn khi bạn đang ở vùng mù.":
     "法律は、運転者が向きを変える前に周りを確認し、速度を落とし、曲がる合図を出すこと、曲がるときは歩行者、軽車両、対向車に道を譲ることを求めています。それでも、死角にいるときに運転手が自分に気づいてくれると期待してはいけません。",
   "Đèn vàng có được đi tiếp không? Đèn đỏ thì sao?": "黄色信号で進んでもいい？赤信号は？",

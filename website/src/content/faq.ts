@@ -82,7 +82,8 @@ export const FAQ: readonly FaqItem[] = [
     id: "xe-tai-re",
     q: "Vì sao đứng gần xe tải, xe container đang rẽ rất nguy hiểm?",
     a: [
-      CT.special.text,
+      // không dùng CT.special.text: câu đó là chú thích hình 3D ("vệt vàng", "như bạn trong hình"), trang này không có hình
+      "Khi xe tải, xe container rẽ, đuôi thùng đi lệch vào phía trong góc cua khá nhiều so với đầu xe – người đứng sát góc cua bên phải có thể bị thùng xe quét trúng dù đầu xe đã đi qua. Lời khuyên an toàn (không phải câu chữ của luật): dừng chờ phía sau xe, tránh xa góc cua cho tới khi xe rẽ xong.",
       "Luật yêu cầu trước khi chuyển hướng, người lái xe phải quan sát, giảm tốc độ, có tín hiệu báo hướng rẽ; khi chuyển hướng phải nhường đường cho người đi bộ, xe thô sơ, xe đi ngược chiều. Dù vậy, đừng trông chờ tài xế nhìn thấy bạn khi bạn đang ở vùng mù.",
     ],
     laws: ["D15_K2", "D15_K3"],

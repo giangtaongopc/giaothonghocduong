@@ -35,8 +35,8 @@ const dict: Record<string, string> = {
   "Khi vượt phải vượt bên trái; chỉ được vượt bên phải khi xe phía trước đang rẽ trái (hoặc có tín hiệu rẽ trái) hay xe chuyên dùng đang làm việc mà không vượt trái được. Lời khuyên an toàn (không phải câu chữ của luật): đừng lách lên bên phải xe lớn.":
     "超车必须从左侧超越；只有当前车正在左转（或打出左转信号），或专用车辆正在作业而无法从左侧超越时，才可以从右侧超越。安全建议（不是法律条文）：不要从大型车辆右侧穿行。",
   "Vì sao đứng gần xe tải, xe container đang rẽ rất nguy hiểm?": "为什么站在正在转弯的货车、集装箱车附近非常危险？",
-  "Vệt vàng là đường đi của mũi xe, vệt đỏ là đường đi của đuôi thùng. Đuôi thùng đi lệch vào phía trong khá nhiều – người đứng sát góc cua bên phải có thể bị thùng xe quét trúng dù đầu xe đã đi qua. Hãy chờ phía sau như bạn trong hình.":
-    "黄色轨迹是车头的行驶路线，红色轨迹是车厢尾部的行驶路线。车尾会明显向内偏——站在右侧弯角附近的人即使车头已经过去，也可能被车厢扫到。请像图中的同学一样在后面等候。",
+  "Khi xe tải, xe container rẽ, đuôi thùng đi lệch vào phía trong góc cua khá nhiều so với đầu xe – người đứng sát góc cua bên phải có thể bị thùng xe quét trúng dù đầu xe đã đi qua. Lời khuyên an toàn (không phải câu chữ của luật): dừng chờ phía sau xe, tránh xa góc cua cho tới khi xe rẽ xong.":
+    "货车、集装箱车转弯时，车厢尾部会比车头明显向弯道内侧偏——站在右侧弯角附近的人即使车头已经过去，也可能被车厢扫到。安全建议（不是法律原文）：在车后停下等候，远离弯角，直到车辆转完弯。",
   "Luật yêu cầu trước khi chuyển hướng, người lái xe phải quan sát, giảm tốc độ, có tín hiệu báo hướng rẽ; khi chuyển hướng phải nhường đường cho người đi bộ, xe thô sơ, xe đi ngược chiều. Dù vậy, đừng trông chờ tài xế nhìn thấy bạn khi bạn đang ở vùng mù.":
     "法律要求驾驶人在转向前必须观察、减速并打出转向信号；转向时必须让行人、非机动车和对向车辆先行。即便如此，当你处在盲区时，不要指望驾驶员能看到你。",
   "Đèn vàng có được đi tiếp không? Đèn đỏ thì sao?": "黄灯时可以继续通行吗？红灯呢？",
