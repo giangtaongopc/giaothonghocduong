@@ -119,5 +119,11 @@ const dict: Record<string, string> = {
     "道路交通参与者必须按行进方向靠右通行，在规定的车道、路面内通行，遵守道路交通信号以及其他道路交通规则。",
   "Trên đường có nhiều làn đường cho xe đi cùng chiều được phân biệt bằng vạch kẻ phân làn đường, người điều khiển phương tiện tham gia giao thông đường bộ phải cho xe đi trong một làn đường và chỉ được chuyển làn đường ở những nơi cho phép; mỗi lần chuyển làn đường chỉ được phép chuyển sang một làn đường liền kề; khi chuyển làn đường phải có tín hiệu báo trước; phải quan sát bảo đảm khoảng cách an toàn với xe phía trước, phía sau và hai bên mới được chuyển làn.":
     "在设有多条同向车道并以车道分隔线区分的道路上，驾驶人必须让车辆在一条车道内行驶，只能在允许的地方变更车道；每次变更车道只能变到相邻的一条车道；变更车道时必须提前发出信号；必须观察并确保与前方、后方及两侧车辆保持安全距离后方可变更车道。",
+  "Khi vượt các xe phải vượt bên trái; trường hợp khi xe phía trước có tín hiệu rẽ trái hoặc đang rẽ trái hoặc khi xe chuyên dùng đang làm việc trên đường mà không thể vượt bên trái thì được vượt về bên phải.":
+    "超越车辆时必须从左侧超越；前车已发出左转信号或正在左转，或专用车辆正在道路上作业而无法从左侧超越时，可以从右侧超越。",
+  "Trước khi chuyển hướng, người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, bảo đảm khoảng cách an toàn với xe phía sau, giảm tốc độ và có tín hiệu báo hướng rẽ hoặc có tín hiệu bằng tay theo hướng rẽ đối với xe thô sơ không có đèn báo hướng rẽ, chuyển dần sang làn gần nhất với hướng rẽ. Tín hiệu báo hướng rẽ hoặc tín hiệu bằng tay phải sử dụng liên tục trong quá trình chuyển hướng. Khi bảo đảm an toàn, không gây trở ngại cho người và phương tiện khác mới được chuyển hướng.":
+    "转向前，参与道路交通的车辆驾驶人必须观察，与后方车辆保持安全距离，减速并发出转向信号；没有转向灯的非机动车须按转向方向做出手势信号，并逐步驶入最靠近转向方向的车道。在转向过程中必须持续使用转向信号或手势信号。只有在确保安全、不妨碍他人和其他车辆时，方可转向。",
+  "Không được vượt xe trong trường hợp sau đây:": "在下列情形下不得超车：",
+  "g) Khi gặp xe ưu tiên;": "g) 遇到优先车辆时；",
 };
 export default dict;

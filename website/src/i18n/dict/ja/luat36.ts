@@ -122,5 +122,11 @@ const dict: Record<string, string> = {
     "道路交通に参加する者は、進行方向の右側を通行し、定められた車線・道路の部分を通行し、道路標識・信号その他の道路交通規則を守らなければならない。",
   "Trên đường có nhiều làn đường cho xe đi cùng chiều được phân biệt bằng vạch kẻ phân làn đường, người điều khiển phương tiện tham gia giao thông đường bộ phải cho xe đi trong một làn đường và chỉ được chuyển làn đường ở những nơi cho phép; mỗi lần chuyển làn đường chỉ được phép chuyển sang một làn đường liền kề; khi chuyển làn đường phải có tín hiệu báo trước; phải quan sát bảo đảm khoảng cách an toàn với xe phía trước, phía sau và hai bên mới được chuyển làn.":
     "車線区分線で区分された同一方向の複数の車線がある道路では、運転者は一つの車線内を走行させ、許可された場所でのみ車線を変更することができる。一回の車線変更は隣接する一つの車線へのみ許される。車線を変更するときは前もって合図をしなければならない。前方・後方・左右の車両との安全な距離を確認してから車線を変更しなければならない。",
+  "Khi vượt các xe phải vượt bên trái; trường hợp khi xe phía trước có tín hiệu rẽ trái hoặc đang rẽ trái hoặc khi xe chuyên dùng đang làm việc trên đường mà không thể vượt bên trái thì được vượt về bên phải.":
+    "車両を追い越すときは左側から追い越さなければならない。前の車両が左折の合図を出しているか左折中である場合、または特殊車両が道路上で作業中で左側から追い越せない場合は、右側から追い越すことができる。",
+  "Trước khi chuyển hướng, người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, bảo đảm khoảng cách an toàn với xe phía sau, giảm tốc độ và có tín hiệu báo hướng rẽ hoặc có tín hiệu bằng tay theo hướng rẽ đối với xe thô sơ không có đèn báo hướng rẽ, chuyển dần sang làn gần nhất với hướng rẽ. Tín hiệu báo hướng rẽ hoặc tín hiệu bằng tay phải sử dụng liên tục trong quá trình chuyển hướng. Khi bảo đảm an toàn, không gây trở ngại cho người và phương tiện khác mới được chuyển hướng.":
+    "向きを変える前に、道路交通に参加する車両の運転者は、周りを確認し、後ろの車との安全な距離を確保し、速度を落とし、方向指示の合図を出すか、方向指示器のない軽車両は曲がる方向に手で合図をし、曲がる方向にいちばん近い車線へ少しずつ移らなければならない。方向指示の合図または手の合図は、向きを変える間ずっと続けなければならない。安全が確保され、ほかの人や車両の妨げにならないときに限り、向きを変えることができる。",
+  "Không được vượt xe trong trường hợp sau đây:": "次の場合は追い越してはならない：",
+  "g) Khi gặp xe ưu tiên;": "g) 優先車両に出会ったとき。",
 };
 export default dict;

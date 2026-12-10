@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { isAdminRole } from "@/lib/api";
 import { firstError, staffPasswordSchema } from "@/lib/schemas";
+import { useTx } from "@/i18n/tx";
 
 export default function ResetPassword() {
   const { user, profile, loading } = useAuth();
@@ -18,6 +19,7 @@ export default function ResetPassword() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const tx = useTx("trangPhu");
   // Đường dẫn hết hạn / đã dùng: Supabase trả lỗi trên URL (#error=...)
   const linkError = useMemo(() => new URLSearchParams(window.location.hash.slice(1)).get("error_code"), []);
 
@@ -44,39 +46,52 @@ export default function ResetPassword() {
   else if (!user)
     body = (
       <div className="card grid justify-items-start gap-4 p-6">
-        <Notice tone="warn" title={linkError ? "Đường dẫn đã hết hạn hoặc đã được dùng" : "Chưa mở từ email"}>
-          Mỗi đường dẫn đặt lại mật khẩu chỉ dùng được một lần, trong ít phút. Thầy cô gửi lại email ở trang đăng nhập.
+        <Notice tone="warn" title={linkError ? tx("Đường dẫn đã hết hạn hoặc đã được dùng") : tx("Chưa mở từ email")}>
+          {tx("Mỗi đường dẫn đặt lại mật khẩu chỉ dùng được một lần, trong ít phút. Thầy cô gửi lại email ở trang đăng nhập.")}
         </Notice>
-        <LinkButton to="/dang-nhap?tab=teacher">Về trang đăng nhập</LinkButton>
+        <LinkButton to="/dang-nhap?tab=teacher">{tx("Về trang đăng nhập")}</LinkButton>
       </div>
     );
   else if (done)
     body = (
       <div className="card grid justify-items-start gap-4 p-6">
-        <Notice tone="safe" title="Đã đặt mật khẩu mới">
-          Từ giờ thầy cô đăng nhập bằng email và mật khẩu này.
+        <Notice tone="safe" title={tx("Đã đặt mật khẩu mới")}>
+          {tx("Từ giờ thầy cô đăng nhập bằng email và mật khẩu này.")}
         </Notice>
         <Button onClick={() => navigate(isAdminRole(profile?.role) ? "/admin" : profile?.role === "teacher" ? "/giao-vien" : "/ho-so", { replace: true })}>
-          Tiếp tục
+          {tx("Tiếp tục")}
         </Button>
       </div>
     );
   else
     body = (
       <form onSubmit={submit} className="card grid gap-4 p-6" noValidate>
-        <p className="text-muted">Tài khoản: {user.email}</p>
-        <PasswordInput label="Mật khẩu mới" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" maxLength={72} hint="Ít nhất 10 ký tự, có cả chữ và số." />
-        <PasswordInput label="Nhập lại mật khẩu mới" value={password2} onChange={(e) => setPassword2(e.target.value)} autoComplete="new-password" maxLength={72} />
-        {error && <Notice tone="warn">{error}</Notice>}
+        <p className="text-muted">{tx("Tài khoản: {email}", { email: user.email ?? "" })}</p>
+        <PasswordInput
+          label={tx("Mật khẩu mới")}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="new-password"
+          maxLength={72}
+          hint={tx("Ít nhất 10 ký tự, có cả chữ và số.")}
+        />
+        <PasswordInput
+          label={tx("Nhập lại mật khẩu mới")}
+          value={password2}
+          onChange={(e) => setPassword2(e.target.value)}
+          autoComplete="new-password"
+          maxLength={72}
+        />
+        {error && <Notice tone="warn">{tx(error)}</Notice>}
         <Button type="submit" size="lg" loading={busy}>
-          <KeyRound className="size-5" aria-hidden /> Lưu mật khẩu mới
+          <KeyRound className="size-5" aria-hidden /> {tx("Lưu mật khẩu mới")}
         </Button>
       </form>
     );
 
   return (
     <>
-      <PageHeader title="Đặt lại mật khẩu" intro="Chọn mật khẩu mới cho tài khoản thầy cô." />
+      <PageHeader title={tx("Đặt lại mật khẩu")} intro={tx("Chọn mật khẩu mới cho tài khoản thầy cô.")} />
       <Container className="max-w-xl py-10">{body}</Container>
     </>
   );

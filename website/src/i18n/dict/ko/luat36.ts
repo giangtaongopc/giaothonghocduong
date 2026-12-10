@@ -121,5 +121,11 @@ const dict: Record<string, string> = {
     "도로 교통 참여자는 가는 방향의 오른쪽으로 다니고, 정해진 차로와 도로 부분으로 다니며, 도로 표지·신호와 그 밖의 도로 교통 규칙을 지켜야 한다.",
   "Trên đường có nhiều làn đường cho xe đi cùng chiều được phân biệt bằng vạch kẻ phân làn đường, người điều khiển phương tiện tham gia giao thông đường bộ phải cho xe đi trong một làn đường và chỉ được chuyển làn đường ở những nơi cho phép; mỗi lần chuyển làn đường chỉ được phép chuyển sang một làn đường liền kề; khi chuyển làn đường phải có tín hiệu báo trước; phải quan sát bảo đảm khoảng cách an toàn với xe phía trước, phía sau và hai bên mới được chuyển làn.":
     "차선으로 구분된 같은 방향 여러 차로가 있는 도로에서 운전자는 차를 한 차로 안에서 달리게 하고, 허용된 곳에서만 차로를 바꿀 수 있다. 한 번에 바로 옆 차로 하나로만 바꿀 수 있다. 차로를 바꿀 때는 미리 신호를 보내야 한다. 앞·뒤·양옆 차와의 안전거리를 살펴 확인한 뒤에야 차로를 바꿀 수 있다.",
+  "Khi vượt các xe phải vượt bên trái; trường hợp khi xe phía trước có tín hiệu rẽ trái hoặc đang rẽ trái hoặc khi xe chuyên dùng đang làm việc trên đường mà không thể vượt bên trái thì được vượt về bên phải.":
+    "차량을 추월할 때는 왼쪽으로 추월해야 한다. 앞차가 좌회전 신호를 보내거나 좌회전 중인 경우, 또는 특수 차량이 도로에서 작업 중이어서 왼쪽으로 추월할 수 없는 경우에는 오른쪽으로 추월할 수 있다.",
+  "Trước khi chuyển hướng, người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, bảo đảm khoảng cách an toàn với xe phía sau, giảm tốc độ và có tín hiệu báo hướng rẽ hoặc có tín hiệu bằng tay theo hướng rẽ đối với xe thô sơ không có đèn báo hướng rẽ, chuyển dần sang làn gần nhất với hướng rẽ. Tín hiệu báo hướng rẽ hoặc tín hiệu bằng tay phải sử dụng liên tục trong quá trình chuyển hướng. Khi bảo đảm an toàn, không gây trở ngại cho người và phương tiện khác mới được chuyển hướng.":
+    "방향을 바꾸기 전에 도로 교통에 참여하는 차량 운전자는 살피고, 뒤차와 안전거리를 확보하고, 속도를 줄이고, 방향 지시 신호를 보내거나 방향 지시등이 없는 비동력 차량은 회전 방향으로 수신호를 하고, 회전 방향에 가장 가까운 차로로 서서히 옮겨야 한다. 방향 지시 신호나 수신호는 방향을 바꾸는 동안 계속 사용해야 한다. 안전이 확보되고 다른 사람과 차량에 방해가 되지 않을 때만 방향을 바꿀 수 있다.",
+  "Không được vượt xe trong trường hợp sau đây:": "다음의 경우에는 추월해서는 안 된다:",
+  "g) Khi gặp xe ưu tiên;": "g) 우선 차량을 만났을 때;",
 };
 export default dict;

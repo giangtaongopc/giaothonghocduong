@@ -23,6 +23,13 @@ import { MISCONCEPTIONS } from "../../supabase/functions/_shared/algo/yield/misc
 import { RULES } from "../../supabase/functions/_shared/algo/yield/rules.ts";
 import { CYCLE_KEY, splitNames, templateKey } from "@/yield/yieldText";
 import { QUICK_SQL_TEXTS } from "@/contest/ui/quickText";
+import { FAQ } from "@/content/faq";
+import { SAMPLE_IMAGES } from "@/activity/admin/samples";
+import { BUILTIN_SOUNDS } from "@/fx/catalog";
+import trangPhuEn from "./dict/en/trangPhu";
+import trangPhuZh from "./dict/zh/trangPhu";
+import trangPhuJa from "./dict/ja/trangPhu";
+import trangPhuKo from "./dict/ko/trangPhu";
 import { localize, type Area, type Dict } from "./tx";
 import diemMuEn from "./dict/en/diemMu";
 import diemMuZh from "./dict/zh/diemMu";
@@ -324,6 +331,8 @@ const LAW_ON_PAGES: readonly LawKey[] = [
   ),
   // Bài học: bài tập chọn làn, chuyển làn
   ...new Set(LANE_ROUNDS.flatMap((r) => r.laws)),
+  // Hỏi – đáp
+  ...new Set(FAQ.flatMap((f) => f.laws ?? [])),
 ];
 /** Biển hiện trên trang Nhận biết xe (biển của xe + biển trong trò ghép). */
 const SIGNS_ON_PAGES: readonly AnySign[] = [
@@ -345,6 +354,15 @@ export interface AreaSpec {
   files: readonly string[];
   content: () => string[];
 }
+
+const PHU_FILES = [
+  "src/pages/NotFound.tsx",
+  "src/pages/Faq.tsx",
+  "src/pages/Credits.tsx",
+  "src/pages/ParentConsent.tsx",
+  "src/pages/Account/ResetPassword.tsx",
+  "src/pages/Account/FirstLogin.tsx",
+];
 
 export const AREAS: Record<Area, AreaSpec> = {
   diemMu: {
@@ -723,6 +741,33 @@ export const AREAS: Record<Area, AreaSpec> = {
       ...strings(LESSONS).filter((s) => VI.test(s)),
       ...KIEN_FILES.flatMap((f) => quoted(code(f))),
     ],
+  },
+  trangPhu: {
+    dicts: { en: trangPhuEn, zh: trangPhuZh, ja: trangPhuJa, ko: trangPhuKo },
+    files: PHU_FILES,
+    content: () => {
+      const acc = readFileSync("src/lib/accountApi.ts", "utf8");
+      return [
+        // Hỏi – đáp (câu hỏi, câu trả lời, tên liên kết), nguồn bài học ở trang Nguồn
+        ...strings(FAQ).filter((s) => VI.test(s)),
+        ...strings([...LESSONS.flatMap((l) => l.sources), RULES_SOURCE]).filter((s) => VI.test(s)),
+        // câu trong ngoặc kép (tài nguyên, câu báo lỗi lưu trong biến – dịch lúc hiển thị); bỏ phép thử tên mặc định "Học sinh "
+        ...PHU_FILES.flatMap((f) => quoted(code(f))).filter((s) => s !== "Học sinh "),
+        // lỗi máy chủ trang Bố mẹ xác nhận, lỗi ô nhập mật khẩu / biệt danh
+        // trang Nguồn: chú thích ảnh minh hoạ, tên tệp âm thanh, giấy phép tiếng Việt (tên tác giả, ghi chú chỉnh sửa giữ nguyên văn)
+        ...SAMPLE_IMAGES.flatMap((i) => [i.caption, i.license]).filter((s) => VI.test(s)),
+        ...BUILTIN_SOUNDS.map((b) => b.name).filter((s) => VI.test(s)),
+        ...Object.values(CONSENT_ERRORS),
+        acc.match(/CONSENT_ERRORS\[code\] \?\? "([^"]+)"/)![1],
+        ...(() => {
+          const sc = code("src/lib/schemas.ts");
+          return [
+            ...quoted(sc.slice(sc.indexOf("export const displayNameSchema"), sc.indexOf("export const classNameSchema"))),
+            ...quoted(sc.slice(sc.indexOf("export const studentPasswordSchema"), sc.indexOf("export const schoolCodeSchema"))),
+          ];
+        })(),
+      ];
+    },
   },
 };
 
