@@ -9,6 +9,7 @@ import { isCorrect, speedPoints } from "../scoring";
 import type { ContestResponse, ItemPayload } from "../types";
 import { QuestionView } from "./QuestionView";
 import { useMediaUrls } from "./useMediaUrls";
+import { useTx } from "@/i18n/tx";
 
 type Device = "phone" | "desktop";
 
@@ -19,6 +20,7 @@ function previewPieceOrder(keyTile: number | null | undefined): number[] {
 }
 
 export function PreviewPanel({ payload, watermark = "Biệt danh học sinh" }: { payload: ItemPayload; watermark?: string }) {
+  const tx = useTx("thiDauGv");
   const [device, setDevice] = useState<Device>("phone");
   const [t0, setT0] = useState(() => Date.now());
   const [frozenAt, setFrozenAt] = useState<number | null>(null);
@@ -98,11 +100,11 @@ export function PreviewPanel({ payload, watermark = "Biệt danh học sinh" }: 
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="Khung xem" className="inline-flex rounded-full bg-cream p-1">
+        <div role="group" aria-label={tx("Khung xem")} className="inline-flex rounded-full bg-cream p-1">
           {(
             [
-              ["phone", "Điện thoại", Smartphone],
-              ["desktop", "Máy tính", Monitor],
+              ["phone", tx("Điện thoại"), Smartphone],
+              ["desktop", tx("Máy tính"), Monitor],
             ] as const
           ).map(([d, label, Icon]) => (
             <button
@@ -117,34 +119,45 @@ export function PreviewPanel({ payload, watermark = "Biệt danh học sinh" }: 
           ))}
         </div>
         <button type="button" className={btn} onClick={restart}>
-          <RotateCcw className="size-4" aria-hidden /> Chạy lại
+          <RotateCcw className="size-4" aria-hidden /> {tx("Chạy lại")}
         </button>
         <button type="button" className={btn} onClick={() => jumpTo(payload.read_sec * 1000)} disabled={view.phase !== "reading"}>
-          <SkipForward className="size-4" aria-hidden /> Bỏ qua đọc đề
+          <SkipForward className="size-4" aria-hidden /> {tx("Bỏ qua đọc đề")}
         </button>
-        <button type="button" className={btn} onClick={() => jumpTo((payload.read_sec + payload.answer_sec) * 1000 + GRACE_MS + 50)} disabled={view.phase === "closed"}>
-          <FastForward className="size-4" aria-hidden /> Tới lúc hết giờ
+        <button
+          type="button"
+          className={btn}
+          onClick={() => jumpTo((payload.read_sec + payload.answer_sec) * 1000 + GRACE_MS + 50)}
+          disabled={view.phase === "closed"}
+        >
+          <FastForward className="size-4" aria-hidden /> {tx("Tới lúc hết giờ")}
         </button>
         <button type="button" className={btn} onClick={() => setFrozenAt(frozenAt === null ? Date.now() : null)} disabled={view.phase === "closed"}>
           {frozenAt === null ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
-          {frozenAt === null ? "Dừng hình" : "Chạy tiếp"}
+          {frozenAt === null ? tx("Dừng hình") : tx("Chạy tiếp")}
         </button>
       </div>
-      {error && <p className="text-sm text-danger-ink">Không tải được hình / video: {error}</p>}
-      <div className={device === "phone" ? "mx-auto w-[375px] max-w-full rounded-[2.5rem] border-[10px] border-ink bg-ink p-1 shadow-xl" : "w-full rounded-3xl border-2 border-line"}>
+      {error && <p className="text-sm text-danger-ink">{tx("Không tải được hình / video: {error}", { error: tx(error) })}</p>}
+      <div
+        className={
+          device === "phone"
+            ? "mx-auto w-[375px] max-w-full rounded-[2.5rem] border-[10px] border-ink bg-ink p-1 shadow-xl"
+            : "w-full rounded-3xl border-2 border-line"
+        }
+      >
         <div className={device === "phone" ? "max-h-[740px] overflow-y-auto rounded-[1.8rem] bg-cream" : "bg-cream p-2"}>
           {/* key: dựng lại khi chạy lại để ô sắp xếp / ghép trở về ban đầu */}
-          <QuestionView key={t0} view={view} nowMs={shownNow} mediaUrl={url} watermark={watermark} onAnswer={answer} />
+          <QuestionView key={t0} view={view} nowMs={shownNow} mediaUrl={url} watermark={tx(watermark)} onAnswer={answer} />
         </div>
       </div>
       {payload.answer_hidden && (
         <p className="rounded-2xl bg-info-soft p-3 text-center text-sm font-bold">
-          {view.phase === "closed" ? (mine ? "Đã ghi nhận câu trả lời. " : "Hết giờ. ") : ""}
-          Đáp án đúng và lời giải thích không gửi tới tài khoản giáo viên trước trận – học sinh thấy khi câu đóng.
+          {view.phase === "closed" ? (mine ? tx("Đã ghi nhận câu trả lời. ") : tx("Hết giờ. ")) : ""}
+          {tx("Đáp án đúng và lời giải thích không gửi tới tài khoản giáo viên trước trận – học sinh thấy khi câu đóng.")}
         </p>
       )}
       <p className="text-center text-sm text-muted">
-        Xem trước dùng đúng dữ liệu học sinh nhận theo từng pha. Biệt danh mờ là ví dụ; trong trận là biệt danh của chính học sinh.
+        {tx("Xem trước dùng đúng dữ liệu học sinh nhận theo từng pha. Biệt danh mờ là ví dụ; trong trận là biệt danh của chính học sinh.")}
       </p>
     </div>
   );

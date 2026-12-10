@@ -43,6 +43,10 @@ import giaoVienEn from "./dict/en/giaoVien";
 import giaoVienZh from "./dict/zh/giaoVien";
 import giaoVienJa from "./dict/ja/giaoVien";
 import giaoVienKo from "./dict/ko/giaoVien";
+import thiDauGvEn from "./dict/en/thiDauGv";
+import thiDauGvZh from "./dict/zh/thiDauGv";
+import thiDauGvJa from "./dict/ja/thiDauGv";
+import thiDauGvKo from "./dict/ko/thiDauGv";
 import { EVAL_EXPLAIN } from "@/eval/questions";
 import { STATIC_META } from "@/seo/meta";
 import trangPhuEn from "./dict/en/trangPhu";
@@ -96,7 +100,8 @@ import choiNhanhJa from "./dict/ja/choiNhanh";
 import choiNhanhKo from "./dict/ko/choiNhanh";
 import { ANSWER_ERRORS, JOIN_ERRORS, QUICK_MESSAGES } from "@/lib/quickApi";
 import { DIFFICULTIES, QUICK_MODES } from "@/quick/modes";
-import { PART_LABELS } from "@/contest/types";
+import { KIND_LABELS, PART_LABELS } from "@/contest/types";
+import { TEAM_STYLES } from "@/contest/teamStyles";
 import xepHangEn from "./dict/en/xepHang";
 import xepHangZh from "./dict/zh/xepHang";
 import xepHangJa from "./dict/ja/xepHang";
@@ -229,6 +234,11 @@ const LAI_FILES = [
 ];
 const LAI_DATA = ["src/game/scenario/missions.ts", "src/game/drive/quality.ts"];
 // Phòng thi học sinh (/thi, /thi/phong/:id)
+const THI_GV_FILES = [
+  ...["SetList", "SetEditor", "setParts", "RoomList", "RoomCreate", "RoomManage", "PlayPanel", "ResultsPanel"].map((f) => `src/pages/Teacher/contest/${f}.tsx`),
+  "src/contest/ui/PreviewPanel.tsx",
+  "src/lib/contestSetsApi.ts",
+];
 const THI_FILES = ["Join", "StudentRoom", "Play"].map((f) => `src/pages/Contest/${f}.tsx`);
 // Bài học /kien-thuc: danh sách bài, trang bài, hình minh hoạ, phần "Tự tay mô phỏng", bài tập chọn làn
 const KIEN_FILES = [
@@ -834,6 +844,20 @@ export const AREAS: Record<Area, AreaSpec> = {
         ...GV_FILES.flatMap((f) => quoted(code(f))),
       ];
     },
+  },
+  thiDauGv: {
+    dicts: { en: thiDauGvEn, zh: thiDauGvZh, ja: thiDauGvJa, ko: thiDauGvKo },
+    files: THI_GV_FILES,
+    content: () => [
+      // tên phần thi, loại câu, màu đội; câu báo lỗi máy chủ (contestRoomsApi, contestSetsApi) dịch lúc hiển thị; câu trong ngoặc kép ở các tệp
+      ...Object.values(PART_LABELS),
+      ...Object.values(KIND_LABELS),
+      ...Object.values(TEAM_STYLES).map((t) => t.label),
+      "Thao tác chưa thành công.",
+      ...["src/lib/contestRoomsApi.ts", ...THI_GV_FILES].flatMap((f) =>
+        [...code(f).matchAll(/"((?:[^"\\\n]|\\.)*)"/g)].map((m) => JSON.parse(`"${m[1]}"`) as string).filter((q) => VI.test(q)),
+      ),
+    ],
   },
   seo: {
     dicts: { en: seoEn, zh: seoZh, ja: seoJa, ko: seoKo },

@@ -5,6 +5,7 @@
 import { supabase } from "./supabase";
 import { ApiError } from "./api";
 import type { ContestKind, ContestPart, ItemPayload } from "@/contest/types";
+import type { Tx } from "@/i18n/tx";
 
 function client() {
   if (!supabase) throw new ApiError("Chưa kết nối máy chủ (chế độ demo).", "demo_mode");
@@ -24,7 +25,11 @@ const MESSAGES: [string, string, string][] = [
   ["contest_set_size", "invalid", "Bộ đề quá lớn (mỗi phần tối đa 30 câu, câu hỏi phụ tối đa 5)."],
   ["contest_points_invalid", "invalid", "Điểm sàn khi đúng đang lớn hơn điểm tối đa."],
   ["contest_override_invalid", "invalid", "Thời gian / điểm chỉnh chưa hợp lệ."],
-  ["contest_set_not_ready", "not_ready", "Chưa đánh dấu \"Sẵn sàng\" được: bộ đề phải đủ 4 phần, mỗi phần có câu, mọi câu còn được duyệt. Bỏ chọn \"Sẵn sàng\" để lưu nháp."],
+  [
+    "contest_set_not_ready",
+    "not_ready",
+    'Chưa đánh dấu "Sẵn sàng" được: bộ đề phải đủ 4 phần, mỗi phần có câu, mọi câu còn được duyệt. Bỏ chọn "Sẵn sàng" để lưu nháp.',
+  ],
   ["contest_set_invalid", "invalid", "Dữ liệu bộ đề chưa hợp lệ."],
   ["check constraint", "invalid", "Tên bộ đề 2–120 ký tự, không dùng ký tự < >; thời gian / điểm trong khoảng cho phép."],
   ["out of range", "invalid", "Thời gian / điểm chỉnh quá lớn."],
@@ -175,12 +180,17 @@ export const suggestByArea = (areaTags: string[], counts: [number, number, numbe
   rpc<QuestionSummary[]>("contest_set_suggest", { p_area_tags: areaTags, p_counts: counts });
 
 /** Lời giải thích cho mã lỗi của bộ đề (contest_set_problems). */
-export function setProblemText(code: string, titleOf: (questionId: string) => string | undefined): string {
+/** `tx` dịch câu theo thứ tiếng (mặc định giữ tiếng Việt, chỉ điền {biến}). */
+export function setProblemText(
+  code: string,
+  titleOf: (questionId: string) => string | undefined,
+  tx: Tx = (s, v) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v?.[k] ?? "")),
+): string {
   const [kind, arg] = code.split(":");
-  if (kind === "part_empty") return `Phần ${arg} chưa có câu nào.`;
+  if (kind === "part_empty") return tx("Phần {n} chưa có câu nào.", { n: arg });
   if (kind === "not_approved") {
     const t = titleOf(arg);
-    return `Câu đã bị ngừng dùng – gỡ ra khỏi bộ đề${t ? `: "${t}"` : ""}.`;
+    return t ? tx("Câu đã bị ngừng dùng – gỡ ra khỏi bộ đề: “{title}”.", { title: t }) : tx("Câu đã bị ngừng dùng – gỡ ra khỏi bộ đề.");
   }
   return code;
 }

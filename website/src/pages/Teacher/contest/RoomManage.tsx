@@ -4,7 +4,22 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
-import { ArrowLeft, Ban, CircleCheck, Copy, KeyRound, MonitorPlay, Play, Printer, RefreshCw, ShieldOff, SkipForward, Smartphone, UserCheck, UserX } from "lucide-react";
+import {
+  ArrowLeft,
+  Ban,
+  CircleCheck,
+  Copy,
+  KeyRound,
+  MonitorPlay,
+  Play,
+  Printer,
+  RefreshCw,
+  ShieldOff,
+  SkipForward,
+  Smartphone,
+  UserCheck,
+  UserX,
+} from "lucide-react";
 import { Badge, Button, Container, Notice, PageHeader, Spinner } from "@/components/ui";
 import {
   cancelRoom,
@@ -40,6 +55,9 @@ import { errText, smallBtn } from "@/pages/Admin/contest/shared";
 import { StaffGate } from "./setParts";
 import { PlayPanel } from "./PlayPanel";
 import { ResultsPanel } from "./ResultsPanel";
+import { useTx, type Tx } from "@/i18n/tx";
+import { DATE_LOCALE, currentLang } from "@/i18n";
+import { Rich } from "@/i18n/Rich";
 
 const STATUS: Record<string, string> = {
   setup: "Đang chuẩn bị",
@@ -58,10 +76,11 @@ const SEAT_STATUS: Record<string, { text: string; tone: "info" | "warn" | "safe"
 };
 
 export default function RoomManage() {
+  const tx = useTx("thiDauGv");
   const { id = "" } = useParams();
   return (
     <>
-      <PageHeader eyebrow="Chế độ thi đấu · Giáo viên" title="Điều hành phòng thi" />
+      <PageHeader eyebrow={tx("Chế độ thi đấu · Giáo viên")} title={tx("Điều hành phòng thi")} />
       <Container className="py-8">
         <StaffGate from={`/giao-vien/phong/${id}`}>
           <Manage id={id} />
@@ -72,25 +91,27 @@ export default function RoomManage() {
 }
 
 function StudentLine({ s, nickname }: { s: StudentCard | null; nickname?: string | null }) {
+  const tx = useTx("thiDauGv");
   if (!s) return <span className="text-muted">—</span>;
   return (
     <span className="grid">
-      <b>{s.full_name ?? "(chưa có họ tên)"}</b>
+      <b>{s.full_name ?? tx("(chưa có họ tên)")}</b>
       <span className="text-sm text-muted">
-        {s.login_code} · Lớp {s.class_name ?? "?"} · Biệt danh: {nickname ?? s.display_name}
+        {tx("{code} · Lớp {cls} · Biệt danh: {nick}", { code: s.login_code ?? "", cls: s.class_name ?? "?", nick: nickname ?? s.display_name ?? "" })}
       </span>
     </span>
   );
 }
 
-function since(iso: string | null, nowMs: number): string {
-  if (!iso) return "chưa kết nối";
+function since(iso: string | null, nowMs: number, tx: Tx): string {
+  if (!iso) return tx("chưa kết nối");
   const sec = Math.round((nowMs - Date.parse(iso)) / 1000);
-  if (sec < 40) return "đang online";
-  return sec < 3600 ? `mất kết nối ${Math.round(sec / 60)} phút` : "mất kết nối lâu";
+  if (sec < 40) return tx("đang online");
+  return sec < 3600 ? tx("mất kết nối {n} phút", { n: Math.round(sec / 60) }) : tx("mất kết nối lâu");
 }
 
 function Manage({ id }: { id: string }) {
+  const tx = useTx("thiDauGv");
   const location = useLocation();
   const [r, setR] = useState<RoomDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -133,11 +154,11 @@ function Manage({ id }: { id: string }) {
     }
   }
   const ask = (q: string) => {
-    const v = window.prompt(q)?.trim();
+    const v = window.prompt(tx(q))?.trim();
     return v && v.length >= 3 ? v : null;
   };
 
-  if (error && !r) return <Notice tone="warn">{error}</Notice>;
+  if (error && !r) return <Notice tone="warn">{tx(error)}</Notice>;
   if (!r) return <Spinner />;
   const room = r.room;
   const lobby = room.status === "lobby";
@@ -145,14 +166,13 @@ function Manage({ id }: { id: string }) {
   const inGate = room.mode === "per_team" && room.status === "running" && room.part_state === "gate";
   const playing = room.status === "running" || room.status === "paused" || room.status === "finished";
   const teamOf = (tid: string) => r.teams.find((t) => t.id === tid)!;
-  const print = (list: SeatCode[]) =>
-    room.code && printSeatCodes({ title: room.title, roomCode: room.code, mode: room.mode, teams: r.teams, codes: list });
+  const print = (list: SeatCode[]) => room.code && printSeatCodes({ title: room.title, roomCode: room.code, mode: room.mode, teams: r.teams, codes: list });
   const left = secondsUntil(room.start_at, now);
 
   return (
     <div className="grid gap-6">
       <Link to="/giao-vien/phong" className="inline-flex w-fit items-center gap-1 font-bold underline underline-offset-4">
-        <ArrowLeft className="size-4" aria-hidden /> Phòng thi của tôi
+        <ArrowLeft className="size-4" aria-hidden /> {tx("Phòng thi của tôi")}
       </Link>
 
       {/* Đầu trang: mã phòng + trạng thái */}
@@ -160,19 +180,30 @@ function Manage({ id }: { id: string }) {
         <div className="grid gap-1">
           <h2 className="text-2xl">{room.title}</h2>
           <p className="text-muted">
-            {room.mode === "per_student" ? "Đủ thiết bị (mỗi học sinh 1 máy)" : "Ít thiết bị (mỗi đội 1 máy)"} · {STATUS[room.status]} ·{" "}
-            {Object.entries(r.items).map(([p, n]) => (p === "0" ? `câu phụ ${n}` : `P${p} ${n}`)).join(" · ")} câu
+            {room.mode === "per_student" ? tx("Đủ thiết bị (mỗi học sinh 1 máy)") : tx("Ít thiết bị (mỗi đội 1 máy)")} · {tx(STATUS[room.status])} ·{" "}
+            {tx("{list} câu", {
+              list: Object.entries(r.items)
+                .map(([p, n]) => (p === "0" ? tx("câu phụ {n}", { n }) : `P${p} ${n}`))
+                .join(" · "),
+            })}
           </p>
-          {room.status === "running" && left > 0 && <p className="text-2xl font-black">Bắt đầu sau {left} giây…</p>}
-
+          {room.status === "running" && left > 0 && <p className="text-2xl font-black">{tx("Bắt đầu sau {n} giây…", { n: left })}</p>}
         </div>
         <div className="grid justify-items-start gap-2 md:justify-items-end">
-          <p className="text-sm font-bold text-muted">Mã phòng</p>
+          <p className="text-sm font-bold text-muted">{tx("Mã phòng")}</p>
           <p className="font-mono text-4xl font-black tracking-[0.2em]">{room.code ?? "—"}</p>
           {room.status !== "finished" && room.status !== "cancelled" && (
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={smallBtn} disabled={busy} onClick={() => window.confirm("Đổi mã phòng? Mã cũ hết dùng được (người đã vào không ảnh hưởng).") && void act(() => newRoomCode(id), "Đã đổi mã phòng.")}>
-                <RefreshCw className="size-4" aria-hidden /> Đổi mã phòng
+              <button
+                type="button"
+                className={smallBtn}
+                disabled={busy}
+                onClick={() =>
+                  window.confirm(tx("Đổi mã phòng? Mã cũ hết dùng được (người đã vào không ảnh hưởng).")) &&
+                  void act(() => newRoomCode(id), tx("Đã đổi mã phòng."))
+                }
+              >
+                <RefreshCw className="size-4" aria-hidden /> {tx("Đổi mã phòng")}
               </button>
               <button
                 type="button"
@@ -180,40 +211,41 @@ function Manage({ id }: { id: string }) {
                 disabled={busy}
                 onClick={() => {
                   const reason = ask("Lý do huỷ phòng (bắt buộc):");
-                  if (reason) void act(() => cancelRoom(id, reason), "Đã huỷ phòng.");
+                  if (reason) void act(() => cancelRoom(id, reason), tx("Đã huỷ phòng."));
                 }}
               >
-                <Ban className="size-4" aria-hidden /> Huỷ phòng
+                <Ban className="size-4" aria-hidden /> {tx("Huỷ phòng")}
               </button>
             </div>
           )}
         </div>
       </section>
 
-      {msg && <Notice tone="info">{msg}</Notice>}
+      {msg && <Notice tone="info">{tx(msg)}</Notice>}
 
       {/* Mã chỗ ngồi */}
       {lobby && (
         <section className="card grid gap-3 p-5">
           <h2 className="flex items-center gap-2 text-xl">
-            <KeyRound className="size-6" aria-hidden /> Mã chỗ ngồi
+            <KeyRound className="size-6" aria-hidden /> {tx("Mã chỗ ngồi")}
           </h2>
           {codes ? (
             <>
-              <Notice tone="warn">Mã chỗ chỉ hiện MỘT lần (máy chủ chỉ lưu bản băm). In hoặc chép ngay; mất thì “Cấp lại mã các chỗ còn trống”.</Notice>
+              <Notice tone="warn">{tx("Mã chỗ chỉ hiện MỘT lần (máy chủ chỉ lưu bản băm). In hoặc chép ngay; mất thì “Cấp lại mã các chỗ còn trống”.")}</Notice>
               <div className="flex flex-wrap gap-2">
                 <Button onClick={() => print(codes)}>
-                  <Printer className="size-5" aria-hidden /> In phiếu mã chỗ + QR
+                  <Printer className="size-5" aria-hidden /> {tx("In phiếu mã chỗ + QR")}
                 </Button>
                 <Button variant="secondary" onClick={() => setCodes(null)}>
-                  Ẩn mã
+                  {tx("Ẩn mã")}
                 </Button>
               </div>
               <ul className="grid gap-1 sm:grid-cols-2">
                 {codes.map((c) => (
                   <li key={c.seat_id} className="flex justify-between gap-2 rounded-xl bg-cream/60 px-3 py-1.5">
                     <span>
-                      {teamOf(r.teams.find((t) => t.idx === c.team_idx)?.id ?? "")?.name} · {room.mode === "per_team" ? "Máy đội" : `Chỗ ${c.slot}`}
+                      {teamOf(r.teams.find((t) => t.idx === c.team_idx)?.id ?? "")?.name} ·{" "}
+                      {room.mode === "per_team" ? tx("Máy đội") : tx("Chỗ {n}", { n: c.slot })}
                     </span>
                     <span className="font-mono font-bold">{prettyCode(c.code)}</span>
                   </li>
@@ -221,7 +253,7 @@ function Manage({ id }: { id: string }) {
               </ul>
             </>
           ) : (
-            <p className="text-muted">Mã đã ẩn. Chỗ nào chưa có người mà mất phiếu: cấp lại (mã cũ hết hiệu lực).</p>
+            <p className="text-muted">{tx("Mã đã ẩn. Chỗ nào chưa có người mà mất phiếu: cấp lại (mã cũ hết hiệu lực).")}</p>
           )}
           <div>
             <button
@@ -229,14 +261,14 @@ function Manage({ id }: { id: string }) {
               className={smallBtn}
               disabled={busy}
               onClick={() =>
-                window.confirm("Cấp mã MỚI cho mọi chỗ còn trống? Mã cũ của các chỗ đó hết dùng được.") &&
+                window.confirm(tx("Cấp mã MỚI cho mọi chỗ còn trống? Mã cũ của các chỗ đó hết dùng được.")) &&
                 void act(async () => {
                   const list = await reissueSeat(id, null);
                   setCodes(list);
-                }, "Đã cấp mã mới cho các chỗ còn trống – in phiếu ngay.")
+                }, tx("Đã cấp mã mới cho các chỗ còn trống – in phiếu ngay."))
               }
             >
-              <RefreshCw className="size-4" aria-hidden /> Cấp lại mã các chỗ còn trống
+              <RefreshCw className="size-4" aria-hidden /> {tx("Cấp lại mã các chỗ còn trống")}
             </button>
           </div>
         </section>
@@ -249,10 +281,17 @@ function Manage({ id }: { id: string }) {
       {(lobby || inGate) && (
         <section className="card grid gap-3 p-5">
           <h2 className="flex items-center gap-2 text-xl">
-            <Play className="size-6" aria-hidden /> Cổng sẵn sàng {room.mode === "per_team" && room.current_part ? `– ${PART_LABELS[room.current_part as ContestPart]}` : ""}
+            <Play className="size-6" aria-hidden /> {tx("Cổng sẵn sàng")}{" "}
+            {room.mode === "per_team" && room.current_part ? `– ${tx(PART_LABELS[room.current_part as ContestPart])}` : ""}
           </h2>
           <p>
-            Sẵn sàng: <b>{r.gate.active}</b> {room.mode === "per_team" ? "đội" : "chỗ"} · Còn chờ: <b>{r.gate.missing.length}</b>
+            <Rich
+              text={
+                room.mode === "per_team"
+                  ? tx("Sẵn sàng: <b>{n}</b> đội · Còn chờ: <b>{m}</b>", { n: r.gate.active, m: r.gate.missing.length })
+                  : tx("Sẵn sàng: <b>{n}</b> chỗ · Còn chờ: <b>{m}</b>", { n: r.gate.active, m: r.gate.missing.length })
+              }
+            />
           </p>
           {r.gate.missing.length > 0 && (
             <ul className="grid gap-1 text-sm">
@@ -262,9 +301,9 @@ function Manage({ id }: { id: string }) {
                 return (
                   <li key={m.seat_id}>
                     {t.name}
-                    {room.mode === "per_student" ? ` · chỗ ${m.slot}` : ""}: {SEAT_STATUS[m.status].text}
-                    {m.status === "approved" && !m.ready ? " – chưa bấm Sẵn sàng" : ""}
-                    {room.mode === "per_team" && m.member === false ? " – chưa chọn bạn thi phần này" : ""}
+                    {room.mode === "per_student" ? tx(" · chỗ {n}", { n: m.slot ?? "" }) : ""}: {tx(SEAT_STATUS[m.status].text)}
+                    {m.status === "approved" && !m.ready ? tx(" – chưa bấm Sẵn sàng") : ""}
+                    {room.mode === "per_team" && m.member === false ? tx(" – chưa chọn bạn thi phần này") : ""}
                     {seat?.student ? ` (${seat.student.full_name ?? seat.student.login_code})` : ""}
                   </li>
                 );
@@ -277,20 +316,22 @@ function Manage({ id }: { id: string }) {
               disabled={busy || r.gate.missing.length === 0}
               onClick={() => {
                 const reason = ask("Lý do bỏ qua người / đội vắng (bắt buộc, ghi nhật ký):");
-                if (reason) void act(() => skipAbsent(id, reason), "Đã bỏ qua – các chỗ / đội đó 0 điểm phần này.");
+                if (reason) void act(() => skipAbsent(id, reason), tx("Đã bỏ qua – các chỗ / đội đó 0 điểm phần này."));
               }}
             >
-              <SkipForward className="size-5" aria-hidden /> Bỏ qua người vắng
+              <SkipForward className="size-5" aria-hidden /> {tx("Bỏ qua người vắng")}
             </Button>
             <Button
               disabled={busy || !r.gate.can_start}
               onClick={() =>
                 inGate
-                  ? void act(() => partStart(id), "Đã mở phần – đếm ngược 5 giây, rồi bấm “Giao câu đầu”.")
-                  : window.confirm("Bắt đầu thi? Phòng sẽ KHOÁ – không nhận thêm ai.") && void act(() => startRoom(id), "Đã bắt đầu – đếm ngược 5 giây.")
+                  ? void act(() => partStart(id), tx("Đã mở phần – đếm ngược 5 giây, rồi bấm “Giao câu đầu”."))
+                  : window.confirm(tx("Bắt đầu thi? Phòng sẽ KHOÁ – không nhận thêm ai.")) &&
+                    void act(() => startRoom(id), tx("Đã bắt đầu – đếm ngược 5 giây."))
               }
             >
-              <Play className="size-5" aria-hidden /> {inGate ? `Mở ${PART_LABELS[(room.current_part ?? 1) as ContestPart]}` : "Bắt đầu"}
+              <Play className="size-5" aria-hidden />{" "}
+              {inGate ? tx("Mở {part}", { part: tx(PART_LABELS[(room.current_part ?? 1) as ContestPart]) }) : tx("Bắt đầu")}
             </Button>
           </div>
         </section>
@@ -298,7 +339,7 @@ function Manage({ id }: { id: string }) {
 
       {/* Phòng chờ: từng đội */}
       <section className="grid gap-4">
-        <h2 className="text-xl">Phòng chờ</h2>
+        <h2 className="text-xl">{tx("Phòng chờ")}</h2>
         {r.teams.map((t) => {
           const c = TEAM_STYLES[t.color];
           const seats = r.seats.filter((s) => s.team_id === t.id);
@@ -321,7 +362,7 @@ function Manage({ id }: { id: string }) {
                     onReject={() => void act(() => decideSeat(id, s.id, false))}
                     onRemove={() => {
                       const reason = ask("Lý do mời ra khỏi phòng (bắt buộc):");
-                      if (reason) void act(() => removeSeat(id, s.id, reason), "Đã mời ra – tài khoản bị chặn khỏi phòng này.");
+                      if (reason) void act(() => removeSeat(id, s.id, reason), tx("Đã mời ra – tài khoản bị chặn khỏi phòng này."));
                     }}
                     onRejoin={() =>
                       void act(async () => {
@@ -329,12 +370,12 @@ function Manage({ id }: { id: string }) {
                         setRejoin((x) => ({ ...x, [s.id]: code }));
                       })
                     }
-                    onConfirm={() => void act(() => confirmDevice(id, s.id), "Đã chuyển sang máy mới – máy cũ bị đẩy ra.")}
+                    onConfirm={() => void act(() => confirmDevice(id, s.id), tx("Đã chuyển sang máy mới – máy cũ bị đẩy ra."))}
                     onReissue={() =>
                       void act(async () => {
                         const list = await reissueSeat(id, s.id);
                         setCodes(list);
-                      }, "Đã cấp mã mới cho chỗ này – in phiếu ngay.")
+                      }, tx("Đã cấp mã mới cho chỗ này – in phiếu ngay."))
                     }
                     onPart={(p) => void act(() => setSeatPart(id, s.id, p))}
                   />
@@ -342,24 +383,24 @@ function Manage({ id }: { id: string }) {
               </ul>
               {room.mode === "per_team" && (
                 <div className="grid gap-2 border-t border-line p-4">
-                  <p className="font-bold">Thành viên – ai thi phần nào (điểm ghi đúng người)</p>
+                  <p className="font-bold">{tx("Thành viên – ai thi phần nào (điểm ghi đúng người)")}</p>
                   <ul className="grid gap-2">
                     {t.members.map((m) => (
                       <li key={m.id} className="flex flex-wrap items-center justify-between gap-2">
                         <StudentLine s={m.student} nickname={m.nickname} />
                         <span className="flex items-center gap-2">
-                          <span className="text-sm">{m.points} điểm</span>
+                          <span className="text-sm">{tx("{n} điểm", { n: m.points })}</span>
                           <select
                             className="min-h-11 rounded-2xl border-2 border-line bg-white px-3"
-                            aria-label={`Phần của ${m.nickname}`}
+                            aria-label={tx("Phần của {name}", { name: m.nickname })}
                             value={m.part ?? ""}
                             disabled={busy || room.status === "finished" || room.status === "cancelled"}
                             onChange={(e) => void act(() => setMemberPart(id, m.id, e.target.value ? Number(e.target.value) : null))}
                           >
-                            <option value="">Chưa thi phần nào</option>
+                            <option value="">{tx("Chưa thi phần nào")}</option>
                             {[1, 2, 3, 4].map((p) => (
                               <option key={p} value={p}>
-                                {PART_LABELS[p as ContestPart]}
+                                {tx(PART_LABELS[p as ContestPart])}
                               </option>
                             ))}
                           </select>
@@ -380,16 +421,21 @@ function Manage({ id }: { id: string }) {
           {r.blocked.length > 0 && (
             <>
               <h2 className="flex items-center gap-2 text-xl">
-                <ShieldOff className="size-6" aria-hidden /> Tạm chặn vì nhập sai mã nhiều lần
+                <ShieldOff className="size-6" aria-hidden /> {tx("Tạm chặn vì nhập sai mã nhiều lần")}
               </h2>
               <ul className="grid gap-2">
                 {r.blocked.map((b) => (
                   <li key={b.student.user_id} className="flex flex-wrap items-center justify-between gap-2">
                     <StudentLine s={b.student} />
                     <span className="flex items-center gap-2 text-sm">
-                      còn {Math.ceil(b.wait_seconds / 60)} phút
-                      <button type="button" className={smallBtn} disabled={busy} onClick={() => void act(() => unblockStudent(id, b.student.user_id), "Đã gỡ chặn.")}>
-                        Gỡ chặn
+                      {tx("còn {n} phút", { n: Math.ceil(b.wait_seconds / 60) })}
+                      <button
+                        type="button"
+                        className={smallBtn}
+                        disabled={busy}
+                        onClick={() => void act(() => unblockStudent(id, b.student.user_id), tx("Đã gỡ chặn."))}
+                      >
+                        {tx("Gỡ chặn")}
                       </button>
                     </span>
                   </li>
@@ -399,7 +445,7 @@ function Manage({ id }: { id: string }) {
           )}
           {r.banned.length > 0 && (
             <>
-              <h2 className="text-lg">Đã mời ra (bị chặn khỏi phòng này)</h2>
+              <h2 className="text-lg">{tx("Đã mời ra (bị chặn khỏi phòng này)")}</h2>
               <ul className="grid gap-1 text-sm">
                 {r.banned.map((b) => (
                   <li key={b.student.user_id}>
@@ -415,15 +461,15 @@ function Manage({ id }: { id: string }) {
       {/* Máy chiếu */}
       <section className="card grid gap-3 p-5">
         <h2 className="flex items-center gap-2 text-xl">
-          <MonitorPlay className="size-6" aria-hidden /> Màn hình máy chiếu
+          <MonitorPlay className="size-6" aria-hidden /> {tx("Màn hình máy chiếu")}
         </h2>
-        <p className="text-sm text-muted">Mã xem riêng: chỉ bảng điểm + biệt danh + tên đội; không vào phòng được; huỷ được bất cứ lúc nào.</p>
+        <p className="text-sm text-muted">{tx("Mã xem riêng: chỉ bảng điểm + biệt danh + tên đội; không vào phòng được; huỷ được bất cứ lúc nào.")}</p>
         {viewerLink && (
           <div className="grid gap-2 rounded-2xl bg-primary-soft p-3">
-            <p className="text-sm font-bold">Đường dẫn chỉ hiện lần này – mở trên máy nối máy chiếu:</p>
+            <p className="text-sm font-bold">{tx("Đường dẫn chỉ hiện lần này – mở trên máy nối máy chiếu:")}</p>
             <code className="break-all">{viewerLink}</code>
             <button type="button" className={smallBtn} onClick={() => void navigator.clipboard?.writeText(viewerLink)}>
-              <Copy className="size-4" aria-hidden /> Chép đường dẫn
+              <Copy className="size-4" aria-hidden /> {tx("Chép đường dẫn")}
             </button>
           </div>
         )}
@@ -439,19 +485,27 @@ function Manage({ id }: { id: string }) {
               })
             }
           >
-            <MonitorPlay className="size-4" aria-hidden /> Tạo đường dẫn máy chiếu (6 giờ)
+            <MonitorPlay className="size-4" aria-hidden /> {tx("Tạo đường dẫn máy chiếu (6 giờ)")}
           </button>
         </div>
         {r.viewers.length > 0 && (
           <ul className="grid gap-1 text-sm">
             {r.viewers.map((v) => (
               <li key={v.id} className="flex flex-wrap items-center gap-2">
-                Tạo {new Date(v.created_at).toLocaleTimeString("vi-VN")} · hết hạn {new Date(v.expires_at).toLocaleTimeString("vi-VN")}
+                {tx("Tạo {a} · hết hạn {b}", {
+                  a: new Date(v.created_at).toLocaleTimeString(DATE_LOCALE[currentLang()]),
+                  b: new Date(v.expires_at).toLocaleTimeString(DATE_LOCALE[currentLang()]),
+                })}
                 {v.revoked_at ? (
-                  <Badge tone="danger">Đã huỷ</Badge>
+                  <Badge tone="danger">{tx("Đã huỷ")}</Badge>
                 ) : (
-                  <button type="button" className={smallBtn} disabled={busy} onClick={() => void act(() => revokeViewer(id, v.id), "Đã huỷ đường dẫn máy chiếu.")}>
-                    Huỷ
+                  <button
+                    type="button"
+                    className={smallBtn}
+                    disabled={busy}
+                    onClick={() => void act(() => revokeViewer(id, v.id), tx("Đã huỷ đường dẫn máy chiếu."))}
+                  >
+                    {tx("Huỷ")}
                   </button>
                 )}
               </li>
@@ -461,7 +515,7 @@ function Manage({ id }: { id: string }) {
       </section>
 
       {Object.keys(rejoin).length > 0 && (
-        <Notice tone="info" title="Mã vào lại (đọc cho học sinh – 10 phút, dùng 1 lần)">
+        <Notice tone="info" title={tx("Mã vào lại (đọc cho học sinh – 10 phút, dùng 1 lần)")}>
           <ul>
             {Object.entries(rejoin).map(([sid, code]) => {
               const s = r.seats.find((x) => x.id === sid);
@@ -495,43 +549,52 @@ function SeatRow(p: {
   onReissue: () => void;
   onPart: (part: number) => void;
 }) {
+  const tx = useTx("thiDauGv");
   const { s } = p;
   const st = SEAT_STATUS[s.status];
+  const stText = tx(st.text);
   return (
     <li className="grid gap-2 p-4 md:grid-cols-[8rem_1fr_auto] md:items-center">
       <div className="grid gap-1">
-        <span className="font-bold">{p.mode === "per_team" ? "Máy đội" : `Chỗ ${s.slot}`}</span>
+        <span className="font-bold">{p.mode === "per_team" ? tx("Máy đội") : tx("Chỗ {n}", { n: s.slot })}</span>
         {p.mode === "per_student" &&
           (p.lobby ? (
             <select
               className="min-h-10 rounded-xl border-2 border-line bg-white px-2 text-sm"
-              aria-label={`Phần của chỗ ${s.slot}`}
+              aria-label={tx("Phần của chỗ {n}", { n: s.slot })}
               value={s.part ?? ""}
               disabled={p.busy}
               onChange={(e) => p.onPart(Number(e.target.value))}
             >
               {[1, 2, 3, 4].map((x) => (
                 <option key={x} value={x}>
-                  Phần {x}
+                  {tx("Phần {n}", { n: x })}
                 </option>
               ))}
             </select>
           ) : (
-            <span className="text-sm">{s.part ? `Phần ${s.part}` : ""}</span>
+            <span className="text-sm">{s.part ? tx("Phần {n}", { n: s.part }) : ""}</span>
           ))}
       </div>
       <div className="grid gap-1">
         <span className="flex flex-wrap items-center gap-2">
-          <Badge tone={st.tone}>{st.text}</Badge>
-          {s.skipped && <Badge tone="warn">Bỏ qua</Badge>}
-          {s.status === "approved" && (s.ready ? <span className="inline-flex items-center gap-1 text-sm font-bold text-safe-ink"><CircleCheck className="size-4" aria-hidden /> Sẵn sàng</span> : <span className="text-sm">Chưa sẵn sàng</span>)}
-          {(s.status === "approved" || s.status === "pending") && <span className="text-sm text-muted">{since(s.last_seen_at, p.now)}</span>}
-          {s.status === "open" && <span className="text-sm text-muted">{s.code_active ? "mã còn hiệu lực" : "mã hết hiệu lực"}</span>}
+          <Badge tone={st.tone}>{stText}</Badge>
+          {s.skipped && <Badge tone="warn">{tx("Bỏ qua")}</Badge>}
+          {s.status === "approved" &&
+            (s.ready ? (
+              <span className="inline-flex items-center gap-1 text-sm font-bold text-safe-ink">
+                <CircleCheck className="size-4" aria-hidden /> {tx("Sẵn sàng")}
+              </span>
+            ) : (
+              <span className="text-sm">{tx("Chưa sẵn sàng")}</span>
+            ))}
+          {(s.status === "approved" || s.status === "pending") && <span className="text-sm text-muted">{since(s.last_seen_at, p.now, tx)}</span>}
+          {s.status === "open" && <span className="text-sm text-muted">{s.code_active ? tx("mã còn hiệu lực") : tx("mã hết hiệu lực")}</span>}
         </span>
         <StudentLine s={s.student} nickname={s.nickname} />
         {s.device_pending && (
           <span className="inline-flex items-center gap-1 text-sm font-bold text-danger-ink">
-            <Smartphone className="size-4" aria-hidden /> Xin chuyển sang máy mới
+            <Smartphone className="size-4" aria-hidden /> {tx("Xin chuyển sang máy mới")}
           </span>
         )}
       </div>
@@ -539,10 +602,10 @@ function SeatRow(p: {
         {s.status === "pending" && (
           <>
             <button type="button" className={smallBtn} disabled={p.busy} onClick={p.onApprove}>
-              <UserCheck className="size-4" aria-hidden /> Cho vào
+              <UserCheck className="size-4" aria-hidden /> {tx("Cho vào")}
             </button>
             <button type="button" className={smallBtn} disabled={p.busy} onClick={p.onReject}>
-              <UserX className="size-4" aria-hidden /> Từ chối
+              <UserX className="size-4" aria-hidden /> {tx("Từ chối")}
             </button>
           </>
         )}
@@ -550,22 +613,22 @@ function SeatRow(p: {
           <>
             {s.device_pending && (
               <button type="button" className={smallBtn} disabled={p.busy} onClick={p.onConfirm}>
-                <Smartphone className="size-4" aria-hidden /> Xác nhận máy mới
+                <Smartphone className="size-4" aria-hidden /> {tx("Xác nhận máy mới")}
               </button>
             )}
             <button type="button" className={smallBtn} disabled={p.busy} onClick={p.onRejoin}>
-              <KeyRound className="size-4" aria-hidden /> Mã vào lại
+              <KeyRound className="size-4" aria-hidden /> {tx("Mã vào lại")}
             </button>
           </>
         )}
         {(s.status === "approved" || s.status === "pending") && (
           <button type="button" className={smallBtn} disabled={p.busy} onClick={p.onRemove}>
-            <Ban className="size-4" aria-hidden /> Mời ra
+            <Ban className="size-4" aria-hidden /> {tx("Mời ra")}
           </button>
         )}
         {p.lobby && (s.status === "open" || s.status === "rejected" || s.status === "removed") && (
           <button type="button" className={smallBtn} disabled={p.busy} onClick={p.onReissue}>
-            <RefreshCw className="size-4" aria-hidden /> Cấp mã mới
+            <RefreshCw className="size-4" aria-hidden /> {tx("Cấp mã mới")}
           </button>
         )}
       </div>
@@ -595,6 +658,7 @@ const ACTION_TEXT: Record<string, string> = {
 };
 
 function EventLog({ id }: { id: string }) {
+  const tx = useTx("thiDauGv");
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<RoomEvent[] | null>(null);
   useEffect(() => {
@@ -605,18 +669,19 @@ function EventLog({ id }: { id: string }) {
   }, [open, id]);
   return (
     <details className="card p-5" onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
-      <summary className="cursor-pointer text-xl font-bold">Nhật ký điều hành</summary>
+      <summary className="cursor-pointer text-xl font-bold">{tx("Nhật ký điều hành")}</summary>
       {!rows ? (
         <Spinner />
       ) : (
         <ul className="mt-3 grid gap-1 text-sm">
           {rows.map((e) => (
             <li key={e.id}>
-              {new Date(e.created_at).toLocaleString("vi-VN")} · <b>{e.actor ?? "Hệ thống"}</b> · {ACTION_TEXT[e.action] ?? e.action}
+              {new Date(e.created_at).toLocaleString(DATE_LOCALE[currentLang()])} · <b>{e.actor ?? tx("Hệ thống")}</b> ·{" "}
+              {ACTION_TEXT[e.action] ? tx(ACTION_TEXT[e.action]) : e.action}
               {e.reason ? ` – ${e.reason}` : ""}
             </li>
           ))}
-          {rows.length === 0 && <li className="text-muted">Chưa có.</li>}
+          {rows.length === 0 && <li className="text-muted">{tx("Chưa có.")}</li>}
         </ul>
       )}
     </details>

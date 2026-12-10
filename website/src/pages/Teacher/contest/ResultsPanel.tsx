@@ -12,8 +12,23 @@ import { formatSeconds, reportFilename, reportSheets } from "@/contest/standings
 import { TEAM_STYLES } from "@/contest/teamStyles";
 import { downloadXlsxBook } from "@/lib/xlsx";
 import { errText } from "@/pages/Admin/contest/shared";
+import { useTx } from "@/i18n/tx";
+import { DATE_LOCALE, useLang } from "@/i18n";
+import { Rich } from "@/i18n/Rich";
 
-export function ResultsPanel({ id, status, currentPart, onChanged }: { id: string; status: RoomStatus; currentPart: number | null; onChanged: () => Promise<void> }) {
+export function ResultsPanel({
+  id,
+  status,
+  currentPart,
+  onChanged,
+}: {
+  id: string;
+  status: RoomStatus;
+  currentPart: number | null;
+  onChanged: () => Promise<void>;
+}) {
+  const tx = useTx("thiDauGv");
+  const loc = DATE_LOCALE[useLang()];
   const [s, setS] = useState<RoomStandings | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -71,32 +86,32 @@ export function ResultsPanel({ id, status, currentPart, onChanged }: { id: strin
     <section className="card grid gap-4 p-5" aria-labelledby="results-head">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="results-head" className="flex items-center gap-2 text-xl">
-          <Trophy className="size-6" aria-hidden /> {finished ? "Kết quả trận" : "Bảng xếp hạng tạm"}
+          <Trophy className="size-6" aria-hidden /> {finished ? tx("Kết quả trận") : tx("Bảng xếp hạng tạm")}
         </h2>
         {s.finalized ? (
           <Badge tone="safe">
-            <Lock className="size-4" aria-hidden /> Đã xác nhận
+            <Lock className="size-4" aria-hidden /> {tx("Đã xác nhận")}
           </Badge>
         ) : finished ? (
-          <Badge tone="warn">Chưa xác nhận</Badge>
+          <Badge tone="warn">{tx("Chưa xác nhận")}</Badge>
         ) : null}
       </div>
-      {msg && <Notice tone="info">{msg}</Notice>}
+      {msg && <Notice tone="info">{tx(msg)}</Notice>}
 
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="text-muted">
             <tr>
-              <th className="py-1 pr-3">Hạng</th>
-              <th className="py-1 pr-3">Đội</th>
+              <th className="py-1 pr-3">{tx("Hạng")}</th>
+              <th className="py-1 pr-3">{tx("Đội")}</th>
               <th className="py-1 pr-3 text-right">P1</th>
               <th className="py-1 pr-3 text-right">P2</th>
               <th className="py-1 pr-3 text-right">P3</th>
               <th className="py-1 pr-3 text-right">P4</th>
-              <th className="py-1 pr-3 text-right">Tổng</th>
-              <th className="py-1 pr-3 text-right">Câu đúng</th>
-              <th className="py-1 pr-3 text-right">Thời gian câu đúng</th>
-              <th className="py-1 text-right">Câu phụ</th>
+              <th className="py-1 pr-3 text-right">{tx("Tổng")}</th>
+              <th className="py-1 pr-3 text-right">{tx("Câu đúng")}</th>
+              <th className="py-1 pr-3 text-right">{tx("Thời gian câu đúng")}</th>
+              <th className="py-1 text-right">{tx("Câu phụ")}</th>
             </tr>
           </thead>
           <tbody>
@@ -106,7 +121,7 @@ export function ResultsPanel({ id, status, currentPart, onChanged }: { id: strin
                 <tr key={x.team_id} className="border-t border-line">
                   <td className="py-2 pr-3 text-lg font-black tabular-nums">
                     {x.rank}
-                    {x.tied && <span className="ml-1 rounded-full bg-primary-soft px-1.5 text-xs font-bold">đồng hạng</span>}
+                    {x.tied && <span className="ml-1 rounded-full bg-primary-soft px-1.5 text-xs font-bold">{tx("đồng hạng")}</span>}
                   </td>
                   <td className="py-2 pr-3 font-bold">
                     <span aria-hidden>{c.shape} </span>
@@ -122,7 +137,9 @@ export function ResultsPanel({ id, status, currentPart, onChanged }: { id: strin
                     {x.correct}/{x.answered}
                   </td>
                   <td className="py-2 pr-3 text-right tabular-nums">{formatSeconds(x.time_ms)}</td>
-                  <td className="py-2 text-right tabular-nums">{x.tb_best_ms !== null ? `${x.tb_wins} thắng · ${formatSeconds(x.tb_best_ms)}` : "—"}</td>
+                  <td className="py-2 text-right tabular-nums">
+                    {x.tb_best_ms !== null ? tx("{n} thắng · {time}", { n: x.tb_wins, time: formatSeconds(x.tb_best_ms) }) : "—"}
+                  </td>
                 </tr>
               );
             })}
@@ -130,13 +147,17 @@ export function ResultsPanel({ id, status, currentPart, onChanged }: { id: strin
         </table>
       </div>
       <p className="text-sm text-muted">
-        Xếp hạng: tổng điểm cao hơn → bằng điểm thì tổng thời gian các câu trả lời đúng ít hơn → vẫn bằng thì câu hỏi phụ (đội trả lời đúng nhanh nhất; câu phụ không cộng điểm).
+        {tx(
+          "Xếp hạng: tổng điểm cao hơn → bằng điểm thì tổng thời gian các câu trả lời đúng ít hơn → vẫn bằng thì câu hỏi phụ (đội trả lời đúng nhanh nhất; câu phụ không cộng điểm).",
+        )}
       </p>
 
       {finished && !s.finalized && tied.length >= 2 && (
         <Notice tone="warn">
-          {tied.map((x) => x.name).join(", ")} đang bằng cả điểm lẫn thời gian.{" "}
-          {s.tiebreak_left > 0 ? `Còn ${s.tiebreak_left} câu hỏi phụ trong bộ đề.` : "Bộ đề hết câu hỏi phụ – có thể xác nhận kết quả đồng hạng."}
+          {tx("{teams} đang bằng cả điểm lẫn thời gian.", { teams: tied.map((x) => x.name).join(", ") })}{" "}
+          {s.tiebreak_left > 0
+            ? tx("Còn {n} câu hỏi phụ trong bộ đề.", { n: s.tiebreak_left })
+            : tx("Bộ đề hết câu hỏi phụ – có thể xác nhận kết quả đồng hạng.")}
         </Notice>
       )}
 
@@ -145,11 +166,11 @@ export function ResultsPanel({ id, status, currentPart, onChanged }: { id: strin
           <Button
             disabled={busy}
             onClick={() =>
-              window.confirm(`Mở câu hỏi phụ cho ${tied.map((x) => x.name).join(", ")}? Câu hiện cho các đội này sau 3 giây.`) &&
-              void act(() => tiebreakStart(id), "Đã mở câu hỏi phụ – theo dõi ở khung điều hành trận.")
+              window.confirm(tx("Mở câu hỏi phụ cho {teams}? Câu hiện cho các đội này sau 3 giây.", { teams: tied.map((x) => x.name).join(", ") })) &&
+              void act(() => tiebreakStart(id), tx("Đã mở câu hỏi phụ – theo dõi ở khung điều hành trận."))
             }
           >
-            <Swords className="size-5" aria-hidden /> Câu hỏi phụ
+            <Swords className="size-5" aria-hidden /> {tx("Câu hỏi phụ")}
           </Button>
         )}
         {finished && !s.finalized && (
@@ -158,22 +179,28 @@ export function ResultsPanel({ id, status, currentPart, onChanged }: { id: strin
             disabled={busy}
             onClick={() =>
               window.confirm(
-                `XÁC NHẬN KẾT QUẢ? Sau khi xác nhận KHÔNG sửa được nữa (không cho làm lại câu, không câu hỏi phụ).${tied.length >= 2 ? " Lưu ý: vẫn còn đội đồng hạng." : ""}`,
-              ) && void act(() => finalizeResults(id), "Đã xác nhận kết quả.")
+                tx("XÁC NHẬN KẾT QUẢ? Sau khi xác nhận KHÔNG sửa được nữa (không cho làm lại câu, không câu hỏi phụ).") +
+                  (tied.length >= 2 ? tx(" Lưu ý: vẫn còn đội đồng hạng.") : ""),
+              ) && void act(() => finalizeResults(id), tx("Đã xác nhận kết quả."))
             }
           >
-            <Lock className="size-5" aria-hidden /> Xác nhận kết quả
+            <Lock className="size-5" aria-hidden /> {tx("Xác nhận kết quả")}
           </Button>
         )}
         <Button variant="secondary" disabled={busy} onClick={() => void excel()}>
-          <Download className="size-5" aria-hidden /> Tải Excel{s.finalized ? "" : " (số liệu tạm)"}
+          <Download className="size-5" aria-hidden /> {tx("Tải Excel")}
+          {s.finalized ? "" : tx(" (số liệu tạm)")}
         </Button>
       </div>
 
       {s.finalized && (
         <div className="grid gap-1 rounded-2xl bg-cream/60 p-4 text-sm">
           <p>
-            Xác nhận lúc <b>{new Date(s.finalized.at).toLocaleString("vi-VN")}</b>. Mã băm SHA-256 của bản đã xác nhận (ghi vào biên bản để đối chiếu sau này):
+            <Rich
+              text={tx("Xác nhận lúc <b>{at}</b>. Mã băm SHA-256 của bản đã xác nhận (ghi vào biên bản để đối chiếu sau này):", {
+                at: new Date(s.finalized.at).toLocaleString(loc),
+              })}
+            />
           </p>
           <p className="font-mono text-xs break-all">{s.finalized.sha256}</p>
         </div>

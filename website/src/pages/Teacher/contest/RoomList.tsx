@@ -6,6 +6,9 @@ import { Badge, Container, LinkButton, Notice, PageHeader, Spinner } from "@/com
 import { listRooms, type RoomListRow } from "@/lib/contestRoomsApi";
 import { errText } from "@/pages/Admin/contest/shared";
 import { StaffGate } from "./setParts";
+import { useTx } from "@/i18n/tx";
+import { DATE_LOCALE, currentLang } from "@/i18n";
+import { Rich } from "@/i18n/Rich";
 
 const STATUS: Record<string, { text: string; tone: "info" | "warn" | "safe" | "danger" }> = {
   setup: { text: "Chuẩn bị", tone: "info" },
@@ -17,12 +20,13 @@ const STATUS: Record<string, { text: string; tone: "info" | "warn" | "safe" | "d
 };
 
 export default function RoomList() {
+  const tx = useTx("thiDauGv");
   return (
     <>
       <PageHeader
-        eyebrow="Chế độ thi đấu · Giáo viên"
-        title="Phòng thi"
-        intro="Tạo phòng từ bộ đề đã sẵn sàng, phát mã chỗ ngồi (QR) cho từng học sinh / máy đội, duyệt người vào, rồi bắt đầu."
+        eyebrow={tx("Chế độ thi đấu · Giáo viên")}
+        title={tx("Phòng thi")}
+        intro={tx("Tạo phòng từ bộ đề đã sẵn sàng, phát mã chỗ ngồi (QR) cho từng học sinh / máy đội, duyệt người vào, rồi bắt đầu.")}
       />
       <Container className="py-8">
         <StaffGate from="/giao-vien/phong">
@@ -34,6 +38,7 @@ export default function RoomList() {
 }
 
 function Rooms() {
+  const tx = useTx("thiDauGv");
   const [rooms, setRooms] = useState<RoomListRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -47,14 +52,14 @@ function Rooms() {
     <div className="grid gap-4">
       <div className="flex flex-wrap gap-2">
         <LinkButton to="/giao-vien/phong/moi">
-          <Plus className="size-5" aria-hidden /> Tạo phòng thi
+          <Plus className="size-5" aria-hidden /> {tx("Tạo phòng thi")}
         </LinkButton>
         <LinkButton to="/giao-vien/bo-de" variant="secondary">
-          Bộ đề của tôi
+          {tx("Bộ đề của tôi")}
         </LinkButton>
       </div>
       {rooms.length === 0 ? (
-        <p className="rounded-2xl bg-white p-4 text-muted">Chưa có phòng nào.</p>
+        <p className="rounded-2xl bg-white p-4 text-muted">{tx("Chưa có phòng nào.")}</p>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {rooms.map((r) => (
@@ -63,11 +68,14 @@ function Rooms() {
                 {r.title}
               </Link>
               <p className="flex flex-wrap items-center gap-2 text-sm">
-                <Badge tone={STATUS[r.status].tone}>{STATUS[r.status].text}</Badge>
-                {r.mode === "per_student" ? "Đủ thiết bị" : "Ít thiết bị"} · mã phòng <b className="font-mono">{r.code ?? "—"}</b>
+                <Badge tone={STATUS[r.status].tone}>{tx(STATUS[r.status].text)}</Badge>
+                {r.mode === "per_student" ? tx("Đủ thiết bị") : tx("Ít thiết bị")} ·{" "}
+                <Rich text={tx("mã phòng <c>{code}</c>", { code: r.code ?? "—" })} tags={{ c: (c) => <b className="font-mono">{c}</b> }} />
               </p>
               <p className="text-sm text-muted">
-                {r.approved}/{r.seats} chỗ đã vào{r.pending > 0 ? ` · ${r.pending} chờ duyệt` : ""} · tạo {new Date(r.created_at).toLocaleString("vi-VN")}
+                {tx("{n}/{total} chỗ đã vào", { n: r.approved, total: r.seats })}
+                {r.pending > 0 ? tx(" · {n} chờ duyệt", { n: r.pending }) : ""}
+                {tx(" · tạo {at}", { at: new Date(r.created_at).toLocaleString(DATE_LOCALE[currentLang()]) })}
               </p>
             </li>
           ))}

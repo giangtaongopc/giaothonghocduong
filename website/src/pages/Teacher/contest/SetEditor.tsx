@@ -23,6 +23,7 @@ import {
 import { ApiError } from "@/lib/api";
 import { errText, field, smallBtn } from "@/pages/Admin/contest/shared";
 import { ItemRow, overridesOf, partTitle, QuestionPicker, StaffGate } from "./setParts";
+import { useTx } from "@/i18n/tx";
 
 const NO_OVERRIDES: ItemOverrides = { read_sec: null, answer_sec: null, max_points: null, min_points: null, piece_sec: null, piece_mode: null };
 const PART_MAX: Record<SetPart, number> = { 0: 5, 1: 30, 2: 30, 3: 30, 4: 30 };
@@ -40,10 +41,11 @@ function localProblems(items: SetItem[]): string[] {
 }
 
 export default function SetEditor() {
+  const tx = useTx("thiDauGv");
   const { id = "moi" } = useParams();
   return (
     <>
-      <PageHeader eyebrow="Chế độ thi đấu · Giáo viên" title={id === "moi" ? "Bộ đề mới" : "Soạn bộ đề"} />
+      <PageHeader eyebrow={tx("Chế độ thi đấu · Giáo viên")} title={id === "moi" ? tx("Bộ đề mới") : tx("Soạn bộ đề")} />
       <Container className="py-8">
         <StaffGate from={`/giao-vien/bo-de/${id}`}>
           <Editor key={id} id={id} />
@@ -54,6 +56,7 @@ export default function SetEditor() {
 }
 
 function Editor({ id }: { id: string }) {
+  const tx = useTx("thiDauGv");
   const navigate = useNavigate();
   const location = useLocation();
   const isNew = id === "moi";
@@ -68,7 +71,7 @@ function Editor({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Vừa lưu bộ đề mới → trang mở lại theo địa chỉ của bộ đề: báo "Đã lưu"
-  const [saved, setSaved] = useState<string | null>((location.state as { saved?: boolean } | null)?.saved ? "Đã lưu bộ đề." : null);
+  const [saved, setSaved] = useState<string | null>((location.state as { saved?: boolean } | null)?.saved ? tx("Đã lưu bộ đề.") : null);
   const [picker, setPicker] = useState<SetPart | null>(null);
   const leaving = useRef(false); // vừa lưu bộ đề mới → chuyển trang không hỏi lại
 
@@ -99,12 +102,10 @@ function Editor({ id }: { id: string }) {
   }, [load]);
 
   // Rời trang khi còn thay đổi chưa lưu → hỏi lại
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) => !leaving.current && dirty && currentLocation.pathname !== nextLocation.pathname,
-  );
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => !leaving.current && dirty && currentLocation.pathname !== nextLocation.pathname);
   useEffect(() => {
     if (blocker.state !== "blocked") return;
-    if (window.confirm("Bộ đề có thay đổi chưa lưu. Rời trang và bỏ thay đổi?")) blocker.proceed();
+    if (window.confirm(tx("Bộ đề có thay đổi chưa lưu. Rời trang và bỏ thay đổi?"))) blocker.proceed();
     else blocker.reset();
   }, [blocker]);
   useEffect(() => {
@@ -172,7 +173,7 @@ function Editor({ id }: { id: string }) {
         return;
       }
       setVersion(r.version);
-      setSaved("Đã lưu bộ đề.");
+      setSaved(tx("Đã lưu bộ đề."));
       const s = await getSet(id);
       setItems(s.items);
     } catch (e) {
@@ -183,7 +184,7 @@ function Editor({ id }: { id: string }) {
     }
   }
 
-  if (error && !loaded) return <Notice tone="warn">{error}</Notice>;
+  if (error && !loaded) return <Notice tone="warn">{tx(error)}</Notice>;
   if (!loaded) return <Spinner />;
 
   const problems = localProblems(items);
@@ -193,17 +194,17 @@ function Editor({ id }: { id: string }) {
   return (
     <div className="grid gap-6">
       <Link to="/giao-vien/bo-de" className="inline-flex w-fit items-center gap-1 font-bold underline underline-offset-4">
-        <ArrowLeft className="size-4" aria-hidden /> Bộ đề của tôi
+        <ArrowLeft className="size-4" aria-hidden /> {tx("Bộ đề của tôi")}
       </Link>
 
       <section className="card grid gap-3 p-4">
         <label className="grid gap-1 font-bold">
-          Tên bộ đề
+          {tx("Tên bộ đề")}
           <input
             className={field}
             value={title}
             maxLength={120}
-            placeholder="Ví dụ: Bộ đề vòng trường – khối 8"
+            placeholder={tx("Ví dụ: Bộ đề vòng trường – khối 8")}
             onChange={(e) => {
               setTitle(e.target.value);
               setDirty(true);
@@ -236,16 +237,16 @@ function Editor({ id }: { id: string }) {
           <section key={part} className="grid gap-3" aria-labelledby={`part-${part}`}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 id={`part-${part}`} className="text-xl">
-                {partTitle(part)} <span className="text-base font-bold text-muted">· {list.length} câu</span>
+                {tx(partTitle(part))} <span className="text-base font-bold text-muted">{tx("· {n} câu", { n: list.length })}</span>
               </h2>
               {picker !== part && list.length < PART_MAX[part] && (
                 <button type="button" className={smallBtn} onClick={() => setPicker(part)}>
-                  <Plus className="size-4" aria-hidden /> Thêm câu
+                  <Plus className="size-4" aria-hidden /> {tx("Thêm câu")}
                 </button>
               )}
             </div>
             {part === 0 && list.length === 0 && picker !== 0 && (
-              <p className="text-sm text-muted">Không bắt buộc. Dùng khi hai đội bằng tổng điểm và bằng cả tổng thời gian: ai đúng nhanh nhất thắng.</p>
+              <p className="text-sm text-muted">{tx("Không bắt buộc. Dùng khi hai đội bằng tổng điểm và bằng cả tổng thời gian: ai đúng nhanh nhất thắng.")}</p>
             )}
             {list.length > 0 && (
               <ol className="grid gap-2">
@@ -282,24 +283,26 @@ function Editor({ id }: { id: string }) {
               setSaved(null);
             }}
           />
-          Sẵn sàng tạo phòng thi
+          {tx("Sẵn sàng tạo phòng thi")}
         </label>
         <Button onClick={() => void save()} loading={busy} disabled={!titleOk || (!dirty && !isNew) || (version === null && !isNew)}>
-          <Save className="size-5" aria-hidden /> Lưu bộ đề
+          <Save className="size-5" aria-hidden /> {tx("Lưu bộ đề")}
         </Button>
-        {!titleOk && <span className="text-sm text-muted">Đặt tên bộ đề (ít nhất 2 ký tự) để lưu.</span>}
+        {!titleOk && <span className="text-sm text-muted">{tx("Đặt tên bộ đề (ít nhất 2 ký tự) để lưu.")}</span>}
         {status === "ready" && problems.length > 0 && (
-          <span className="text-sm font-bold text-danger-ink">Bộ đề chưa hợp lệ – máy chủ sẽ không nhận "Sẵn sàng". Bỏ chọn để lưu nháp.</span>
+          <span className="text-sm font-bold text-danger-ink">{tx("Bộ đề chưa hợp lệ – máy chủ sẽ không nhận “Sẵn sàng”. Bỏ chọn để lưu nháp.")}</span>
         )}
-        {dirty && titleOk && <span className="text-sm font-bold text-danger-ink">Có thay đổi chưa lưu</span>}
-        {!dirty && !isNew && !saved && !error && <span className="text-sm text-muted">Đã lưu – chưa có thay đổi mới (sửa gì thì nút Lưu sáng lên).</span>}
+        {dirty && titleOk && <span className="text-sm font-bold text-danger-ink">{tx("Có thay đổi chưa lưu")}</span>}
+        {!dirty && !isNew && !saved && !error && (
+          <span className="text-sm text-muted">{tx("Đã lưu – chưa có thay đổi mới (sửa gì thì nút Lưu sáng lên).")}</span>
+        )}
         {saved && <span className="text-sm font-bold text-safe-ink">{saved}</span>}
         {error && (
           <span className="text-sm font-bold text-danger-ink" role="alert">
-            {error}{" "}
+            {tx(error)}{" "}
             {version === null && !isNew && (
               <button type="button" className="underline" onClick={() => void load()}>
-                Tải lại bộ đề
+                {tx("Tải lại bộ đề")}
               </button>
             )}
           </span>
@@ -310,20 +313,21 @@ function Editor({ id }: { id: string }) {
 }
 
 function ValidityBox({ problems, titleOf }: { problems: string[]; titleOf: (qid: string) => string | undefined }) {
+  const tx = useTx("thiDauGv");
   if (problems.length === 0)
     return (
       <p className="flex items-center gap-2 rounded-2xl bg-safe-soft p-3 font-bold text-safe-ink">
-        <CircleCheck className="size-5" aria-hidden /> Bộ đề hợp lệ: đủ 4 phần, mỗi phần có câu, không trùng câu.
+        <CircleCheck className="size-5" aria-hidden /> {tx("Bộ đề hợp lệ: đủ 4 phần, mỗi phần có câu, không trùng câu.")}
       </p>
     );
   return (
     <div className="rounded-2xl border border-primary-dark/40 bg-primary-soft p-3">
       <p className="flex items-center gap-2 font-bold">
-        <TriangleAlert className="size-5" aria-hidden /> Chưa dùng để tạo phòng thi được (vẫn lưu nháp được):
+        <TriangleAlert className="size-5" aria-hidden /> {tx("Chưa dùng để tạo phòng thi được (vẫn lưu nháp được):")}
       </p>
       <ul className="mt-1 list-disc pl-6">
         {problems.map((p) => (
-          <li key={p}>{setProblemText(p, titleOf)}</li>
+          <li key={p}>{setProblemText(p, titleOf, tx)}</li>
         ))}
       </ul>
     </div>
@@ -333,19 +337,26 @@ function ValidityBox({ problems, titleOf }: { problems: string[]; titleOf: (qid:
 // ---------------------------------------------------------------------------------------------------------------
 // Gợi ý bộ đề theo khu vực (mục 5.3)
 // ---------------------------------------------------------------------------------------------------------------
-function AreaSuggest({ areaList, areaTags, hasItems, onAreaTags, onSuggest }: {
+function AreaSuggest({
+  areaList,
+  areaTags,
+  hasItems,
+  onAreaTags,
+  onSuggest,
+}: {
   areaList: TeacherTag[];
   areaTags: string[];
   hasItems: boolean;
   onAreaTags: (v: string[]) => void;
   onSuggest: (qs: QuestionSummary[]) => void;
 }) {
+  const tx = useTx("thiDauGv");
   const [counts, setCounts] = useState<[number, number, number, number]>([5, 4, 2, 4]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   async function run() {
-    if (hasItems && !window.confirm("Thay toàn bộ câu của 4 phần bằng bộ câu gợi ý? (Câu hỏi phụ giữ nguyên.)")) return;
+    if (hasItems && !window.confirm(tx("Thay toàn bộ câu của 4 phần bằng bộ câu gợi ý? (Câu hỏi phụ giữ nguyên.)"))) return;
     setBusy(true);
     setMsg(null);
     try {
@@ -354,9 +365,9 @@ function AreaSuggest({ areaList, areaTags, hasItems, onAreaTags, onSuggest }: {
       const short = ([1, 2, 3, 4] as const).filter((p) => qs.filter((q) => q.part === p).length < counts[p - 1]);
       const matched = qs.filter((q) => (q.matched ?? []).length > 0).length;
       setMsg(
-        `Đã gợi ý ${qs.length} câu, ${matched} câu khớp đặc điểm khu vực.` +
-          (short.length > 0 ? ` Kho đã duyệt chưa đủ câu cho phần ${short.join(", ")}.` : "") +
-          " Thầy cô xem lại, chỉnh rồi bấm Lưu.",
+        tx("Đã gợi ý {n} câu, {m} câu khớp đặc điểm khu vực.", { n: qs.length, m: matched }) +
+          (short.length > 0 ? tx(" Kho đã duyệt chưa đủ câu cho phần {list}.", { list: short.join(", ") }) : "") +
+          tx(" Thầy cô xem lại, chỉnh rồi bấm Lưu."),
       );
     } catch (e) {
       setMsg(errText(e));
@@ -368,10 +379,10 @@ function AreaSuggest({ areaList, areaTags, hasItems, onAreaTags, onSuggest }: {
   return (
     <div className="grid gap-3 rounded-2xl bg-cream/60 p-3">
       <p className="flex items-center gap-2 font-bold">
-        <MapPin className="size-5" aria-hidden /> Đặc điểm khu vực trường
+        <MapPin className="size-5" aria-hidden /> {tx("Đặc điểm khu vực trường")}
       </p>
       {areaList.length === 0 ? (
-        <p className="text-sm text-muted">Chưa có nhãn khu vực trong kho (quản trị viên thêm ở Kho đề → Nhãn).</p>
+        <p className="text-sm text-muted">{tx("Chưa có nhãn khu vực trong kho (quản trị viên thêm ở Kho đề → Nhãn).")}</p>
       ) : (
         <div className="flex flex-wrap gap-2">
           {areaList.map((t) => {
@@ -393,7 +404,7 @@ function AreaSuggest({ areaList, areaTags, hasItems, onAreaTags, onSuggest }: {
       <div className="flex flex-wrap items-end gap-3">
         {([1, 2, 3, 4] as const).map((p) => (
           <label key={p} className="grid gap-1 text-sm font-bold">
-            Phần {p}
+            {tx("Phần {n}", { n: p })}
             <input
               type="number"
               min={0}
@@ -408,14 +419,15 @@ function AreaSuggest({ areaList, areaTags, hasItems, onAreaTags, onSuggest }: {
           </label>
         ))}
         <button type="button" className={smallBtn} disabled={busy} onClick={() => void run()}>
-          <Sparkles className="size-4" aria-hidden /> Gợi ý bộ đề theo khu vực
+          <Sparkles className="size-4" aria-hidden /> {tx("Gợi ý bộ đề theo khu vực")}
         </button>
       </div>
       <p className="text-sm text-muted">
-        Ưu tiên câu mang nhiều đặc điểm đã chọn nhất (câu biển báo tính cả nhãn của biển), rồi tới câu "thường gặp"; còn thiếu thì lấy
-        ngẫu nhiên trong kho đã duyệt.
+        {tx(
+          "Ưu tiên câu mang nhiều đặc điểm đã chọn nhất (câu biển báo tính cả nhãn của biển), rồi tới câu “thường gặp”; còn thiếu thì lấy ngẫu nhiên trong kho đã duyệt.",
+        )}
       </p>
-      {msg && <p className="text-sm font-bold">{msg}</p>}
+      {msg && <p className="text-sm font-bold">{tx(msg)}</p>}
     </div>
   );
 }
