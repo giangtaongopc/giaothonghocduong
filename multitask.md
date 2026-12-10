@@ -41,6 +41,11 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 10/12/2026 · Claude · commit 6b88e66 „Hoi - dap: cau 'xe tai re'…"
+- Rà 14 câu `/hoi-dap` (`src/content/faq.ts`) so với nguyên văn Luật 36 (`Doc/Văn Bản luật/_text/36_2024_QH15_tu-docx.txt`): câu trả lời khớp điều khoản dẫn kèm. Sửa câu „Vì sao đứng gần xe tải đang rẽ…": trước dùng chú thích hình 3D („vệt vàng/vệt đỏ", „như bạn trong hình") trong khi trang không có hình → viết lại không nhắc hình, ghi rõ phần „Lời khuyên an toàn (không phải câu chữ của luật)"; cập nhật bản dịch Anh/Trung/Nhật/Hàn. Các điểm còn lại chờ chủ dự án/thầy cô quyết (xem trả lời trong chat).
+- Kiểm tra: typecheck sạch; vitest `src/i18n` + `src/content` 133/133; `npm run check:content` đạt.
+- Web: đã push main (Vercel tự triển khai). /hoi-dap vẫn chờ thầy cô duyệt.
+
 ### 10/12/2026 · MT-015 · Claude · commit 24eaf33 „SEO da ngon ngu: dich chu dung chung trong khung HTML…"
 - GĐ4 bổ sung – rà HTML xuất sẵn của 252 trang /en, /zh, /ja, /ko (tiêu đề, mô tả, thẻ meta, JSON-LD, nội dung chữ): tiêu đề và mô tả từng trang đã dịch đủ; chữ còn sót nằm ở khung chung `index.html` lặp trên mọi trang. `scripts/prerender.mjs` thêm bảng `SITE_TEXT` theo thứ tiếng: `og:site_name`, `og:image:alt`, tên tổ chức và mô tả website trong JSON-LD, `inLanguage` (trước luôn là "vi"), thông báo `<noscript>`; khẩu hiệu và câu nhắc JavaScript dùng lại bản đã có trong từ điển `seo`. Thiếu chữ gốc trong `index.html` thì dừng build. Bản tiếng Việt giữ nguyên.
 - Chữ Việt còn lại có chủ ý: tên văn bản luật gốc (Luật 36/2024/QH15, QCVN 41:2024, QCVN 2:2021), chữ „CẤM LỬA" trên xe bồn, tên trang Facebook „Giao thông học đường", chữ „Tiếng Việt" ở nút chọn ngôn ngữ, mục „đ)" của điều luật, nguyên văn luật trong `<blockquote lang="vi">`.
