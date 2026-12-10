@@ -4,9 +4,9 @@ const dict: Record<string, string> = {
   "Thoát Điểm Mù – Đi học an toàn": "Thoát Điểm Mù – 安全上学",
   "Thoát Điểm Mù (giaothonghocduong.com) – website miễn phí giúp học sinh hiểu luật giao thông và điểm mù của xe lớn qua bài học ngắn, tình huống 3D và trò chơi.":
     "Thoát Điểm Mù（giaothonghocduong.com）——免费网站，通过简短课程、3D 情境和游戏，帮助学生了解交通法规和大型车辆的盲区。",
-  "6 bài kiến thức an toàn giao thông cho học sinh": "6 节面向学生的交通安全课",
-  "Biển báo quanh trường, xe đạp điện, mũ bảo hiểm, đi đúng làn, qua giao lộ, điểm mù xe lớn – mỗi bài khoảng 3 phút, có câu hỏi ôn tập và căn cứ luật.":
-    "学校周边的标志、电动自行车、头盔、按车道行驶、通过路口、大型车辆盲区——每课约 3 分钟，附复习题和法律依据。",
+  "7 bài kiến thức an toàn giao thông cho học sinh": "7 节面向学生的交通安全课",
+  "Biển báo quanh trường, xe đạp điện, mũ bảo hiểm, đi đúng làn, qua giao lộ, đi bộ qua đường, điểm mù xe lớn – mỗi bài khoảng 3 phút, có câu hỏi ôn tập và căn cứ luật.":
+    "学校周边的标志、电动自行车、头盔、按车道行驶、通过路口、步行过马路、大型车辆盲区——每课约 3 分钟，附复习题和法律依据。",
   "Hỏi – đáp an toàn giao thông, điểm mù xe lớn": "交通安全问答——大型车辆盲区",
   "Điểm mù xe tải ở đâu, dừng đèn đỏ cạnh xe lớn đứng chỗ nào, xe đạp điện đi làn nào, nhường đường ở vòng xuyến… – trả lời ngắn, kèm nguyên văn Luật 36/2024/QH15.":
     "卡车盲区在哪里，红灯时在大车旁边应停在哪里，电动自行车走哪条车道，环岛如何让行……——简短回答，附第 36/2024/QH15 号法律原文。",

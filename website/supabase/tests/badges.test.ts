@@ -96,7 +96,7 @@ describe("048 – điểm Sa hình + màn 3D", () => {
 
 describe("048 – bài học chấm ở máy chủ", () => {
   it("đáp án trong migration khớp câu hỏi trong code (npm run badge:lessons)", () => {
-    const sql = readFileSync(new URL("../migrations/048_badges.sql", import.meta.url), "utf8");
+    const sql = readFileSync(new URL("../migrations/079_lesson_keys_di_bo.sql", import.meta.url), "utf8");
     expect(sql).toContain(lessonKeysSql());
   });
 
@@ -136,7 +136,7 @@ describe("048 – hạng huy hiệu", () => {
     expect(b).toMatchObject({ tier: { code: "bac", step: 3 }, next: { code: "vang", points_left: 0, missing: [{ key: "lessons", need: 6, have: 1 }] } });
     for (const [slug, ans] of Object.entries(lessonKeys())) await call({ id: U.hs }, "select public.lesson_submit($1, $2::int[])", [slug, ans]);
     b = await me("hs");
-    expect(b).toMatchObject({ tier: { code: "vang", name: "Vàng" }, have: { lessons: 6 }, next: { code: "bach-kim" } });
+    expect(b).toMatchObject({ tier: { code: "vang", name: "Vàng" }, have: { lessons: 7 }, next: { code: "bach-kim" } });
     expect(b.tier.colors.base).toMatch(/^#[0-9A-F]{6}$/i);
   });
 

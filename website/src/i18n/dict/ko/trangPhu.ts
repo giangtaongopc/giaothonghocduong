@@ -6,7 +6,7 @@ const dict: Record<string, string> = {
     "Thoát Điểm Mù는 giaothonghocduong.com의 무료 웹사이트로, 짧은 수업, 3D 장면, 등굣길 상황, 게임을 통해 학생들이 교통 법규와 대형 차량의 사각지대를 이해하도록 돕습니다. 컴퓨터와 휴대폰 브라우저에서 바로 실행되며 설치가 필요 없습니다.",
   "Đây là dự án của học sinh, không phải trang thông tin của cơ quan nhà nước. Nội dung luật trên web trích nguyên văn Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15 và ghi rõ điều, khoản.":
     "이것은 학생 프로젝트이며 국가 기관의 정보 사이트가 아닙니다. 사이트의 법률 내용은 도로교통 질서·안전법 제36/2024/QH15호를 원문 그대로 인용하고 조·항을 밝힙니다.",
-  "6 bài kiến thức": "지식 수업 6개",
+  "7 bài kiến thức": "지식 수업 7개",
   "Nguồn và độ chính xác": "출처와 정확성",
   "Điểm mù của xe tải, xe container nằm ở đâu?": "트럭과 컨테이너 트럭의 사각지대는 어디에 있나요?",
   "Điểm mù là những chỗ quanh xe mà tài xế không nhìn thấy, kể cả khi nhìn gương. 4 vùng mù: phía trước, bên phải (lớn nhất), bên trái, phía sau. Chờ ở nơi tài xế nhìn thấy bạn, giữ khoảng cách và nhường đường cho xe lớn.":
@@ -226,5 +226,7 @@ const dict: Record<string, string> = {
   "Đi xe đạp, xe đạp điện buổi tối có phải bật đèn không?": "저녁에 자전거, 전기자전거를 탈 때 등을 켜야 하나요?",
   "Có. Từ 18 giờ hôm trước đến 6 giờ sáng hôm sau, người điều khiển xe thô sơ (gồm xe đạp, xe đạp điện) phải sử dụng đèn hoặc có báo hiệu ở phía trước và phía sau xe.":
     "네. 전날 18시부터 다음 날 아침 6시까지 비동력 차량(자전거, 전기자전거 포함) 운전자는 등을 사용하거나 차 앞뒤에 표시를 달아야 합니다.",
+  "Điều 30 – người đi bộ; trẻ em dưới 07 tuổi qua đường. Hiệu lực từ 01/01/2025. Tra cứu văn bản gốc tại vbpl.vn hoặc Cổng Thông tin điện tử Chính phủ.":
+    "제30조 – 보행자, 7세 미만 어린이의 길 건너기. 2025년 1월 1일 시행. 원문은 vbpl.vn 또는 정부 포털에서 확인할 수 있습니다.",
 };
 export default dict;

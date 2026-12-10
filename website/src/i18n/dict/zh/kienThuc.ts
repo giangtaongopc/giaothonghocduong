@@ -322,8 +322,8 @@ const dict: Record<string, string> = {
     "法律要求：只在允许的地方变道，每次只变到相邻的一条车道，提前发出信号，观察确认安全距离后才变道。",
   "Phần 2": "第 2 部分",
   "Khám phá kiến thức giao thông": "探索交通知识",
-  "6 bài học ngắn, mỗi bài khoảng 3 phút. Lật thẻ, trả lời câu hỏi nhanh – bài cuối cùng dẫn bạn vào thế giới điểm mù.":
-    "6 节短课，每节约 3 分钟。翻卡片、答快问——最后一课带你进入盲区的世界。",
+  "7 bài học ngắn, mỗi bài khoảng 3 phút. Lật thẻ, trả lời câu hỏi nhanh – bài cuối cùng dẫn bạn vào thế giới điểm mù.":
+    "7 节短课，每节约 3 分钟。翻卡片、答快问——最后一课带你进入盲区的世界。",
   "Tiến độ của bạn": "你的进度",
   "{n}/{tong} bài": "{n}/{tong} 课",
   "Số bài đã hoàn thành": "已完成课数",
@@ -386,5 +386,72 @@ const dict: Record<string, string> = {
   "Biển chỉ dẫn: Nơi người đi bộ sang đường": "指路标志：人行横道位置",
   "Biển hiệu lệnh: Hướng đi phải theo (đi thẳng)": "指示标志：必须遵循的方向（直行）",
   "Biển cấm: Cấm xe tải": "禁令标志：禁止货车通行",
+  "Đi bộ và qua đường an toàn": "安全步行与过马路",
+  "Đi đúng phần đường, qua đường đúng chỗ, quan sát xe trước khi bước xuống lòng đường.": "走在规定的地方，在正确的地点过马路，踏上车行道前先观察车辆。",
+  "Ai cũng là người đi bộ: lúc ra cổng trường, lúc xuống xe buýt, lúc sang đường mua đồ. Đi đúng chỗ và quan sát kỹ là cách tự bảo vệ mình đơn giản nhất.":
+    "每个人都是行人：走出校门、下公交车、过马路买东西。走在正确的地方并仔细观察，是保护自己最简单的方法。",
+  "Đi trên vỉa hè, lề đường hoặc đường dành riêng cho người đi bộ; đường không có vỉa hè, lề đường thì đi sát mép đường bên phải theo chiều đi của mình.":
+    "走在人行道、路肩或行人专用道上；没有人行道、路肩的道路，要按自己的行进方向紧靠道路右侧边缘行走。",
+  "Chỉ qua đường ở nơi có đèn tín hiệu, vạch kẻ đường, cầu vượt hoặc hầm dành cho người đi bộ, và làm theo tín hiệu, biển báo.":
+    "只在有信号灯、人行横道线、人行天桥或地下通道的地方过马路，并遵守信号和标志。",
+  "Chỗ không có đèn tín hiệu, vạch kẻ đường, cầu vượt hay hầm: quan sát các xe đang đi tới, chỉ qua đường khi bảo đảm an toàn và giơ tay ra hiệu khi qua.":
+    "没有信号灯、人行横道线、天桥或地下通道的地方：观察驶来的车辆，确保安全时才过马路，过马路时举手示意。",
+  "Không vượt qua dải phân cách; không đu, bám vào xe đang chạy.": "不得翻越隔离带；不得攀附、扒抓行驶中的车辆。",
+  "Trẻ em dưới 7 tuổi qua đường phải có người lớn dẫn dắt. Gặp em nhỏ, người già, người khuyết tật qua đường thì giúp đỡ.":
+    "7岁以下儿童过马路必须由成年人带领。遇到小孩、老人、残疾人过马路时，要帮助他们。",
+  "Lời khuyên an toàn: đừng lao ra từ khe giữa hai xe đang đỗ – người lái xe khó nhìn thấy bạn; khi qua đường hãy cất điện thoại, tháo tai nghe.":
+    "安全建议：不要从两辆停着的车之间冲出来——驾驶人很难看到你；过马路时收起手机、摘下耳机。",
+  "Đường không có vỉa hè, lề đường – người đi bộ đi ở đâu?": "没有人行道、路肩时，行人走在哪里？",
+  "Đi sát mép đường bên phải theo chiều đi của mình.": "按自己的行进方向紧靠道路右侧边缘行走。",
+  "Muốn sang đường, nên qua ở đâu?": "要过马路，应该在哪里过？",
+  "Nơi có đèn tín hiệu, vạch kẻ đường, cầu vượt hoặc hầm dành cho người đi bộ – và làm theo tín hiệu, biển báo.":
+    "在有信号灯、人行横道线、人行天桥或地下通道的地方——并遵守信号和标志。",
+  "Không có vạch kẻ, không có đèn – qua đường thế nào?": "没有斑马线、没有信号灯，怎么过马路？",
+  "Quan sát các xe đang tới, chỉ qua khi bảo đảm an toàn và giơ tay ra hiệu khi qua đường.": "观察驶来的车辆，确保安全时才过，过马路时举手示意。",
+  "Trèo qua dải phân cách giữa đường cho nhanh có được không?": "为了快一点翻越道路中间的隔离带，可以吗？",
+  "Không. Luật không cho người đi bộ vượt qua dải phân cách.": "不可以。法律不允许行人翻越隔离带。",
+  "Em nhỏ 5 tuổi muốn tự qua đường thì sao?": "5岁的小孩想自己过马路，怎么办？",
+  "Trẻ em dưới 7 tuổi qua đường phải có người lớn dẫn dắt. Hãy dắt em qua hoặc gọi người lớn giúp.":
+    "7岁以下儿童过马路必须由成年人带领。带小孩过去，或请大人帮忙。",
+  "Đường không có vỉa hè, lề đường. Người đi bộ phải đi thế nào?": "道路没有人行道、路肩。行人必须怎样走？",
+  "Đi giữa đường cho xe dễ thấy": "走在路中间让车容易看到",
+  "Đi sát mép đường bên phải theo chiều đi của mình": "按自己的行进方向紧靠道路右侧边缘",
+  "Đi sát dải phân cách": "紧靠隔离带走",
+  "Đi bên nào cũng được": "走哪边都可以",
+  "Đường không có vỉa hè, lề đường thì người đi bộ đi sát mép đường bên phải theo chiều đi của mình.":
+    "没有人行道、路肩的道路，行人要按自己的行进方向紧靠道路右侧边缘行走。",
+  "Cách chỗ bạn đứng một đoạn có vạch kẻ đường cho người đi bộ. Bạn nên qua đường ở đâu?": "离你站的地方不远有一条人行横道线。你应该在哪里过马路？",
+  "Ngay chỗ đang đứng cho nhanh": "就在站的地方过，快一点",
+  "Trèo qua dải phân cách": "翻越隔离带",
+  "Đi tới vạch kẻ đường rồi qua, làm theo đèn tín hiệu nếu có": "走到人行横道线再过，有信号灯就按信号灯走",
+  "Chạy thật nhanh giữa dòng xe": "在车流中飞快跑过去",
+  "Người đi bộ chỉ được qua đường ở nơi có đèn tín hiệu, vạch kẻ đường, cầu vượt hoặc hầm dành cho người đi bộ.":
+    "行人只准在有信号灯、人行横道线、人行天桥或地下通道的地方过马路。",
+  "Chỗ không có đèn tín hiệu, vạch kẻ đường, cầu vượt hay hầm. Khi qua đường, bạn cần làm gì?": "没有信号灯、人行横道线、天桥或地下通道。过马路时你要怎么做？",
+  "Quan sát xe đang tới, chỉ qua khi an toàn và giơ tay ra hiệu": "观察驶来的车，安全时才过并举手示意",
+  "Cúi đầu đi thật nhanh": "低着头快步走",
+  "Vừa đi vừa xem điện thoại": "边走边看手机",
+  "Lao ra từ khe giữa hai xe đang đỗ": "从两辆停着的车之间冲出去",
+  "Phải quan sát các xe đang đi tới, chỉ qua đường khi bảo đảm an toàn và có tín hiệu bằng tay khi qua đường.":
+    "必须观察驶来的车辆，确保安全时才过马路，过马路时要用手示意。",
+  "Việc nào người đi bộ KHÔNG được làm?": "下列哪件事行人不得做？",
+  "Đi trên vỉa hè": "走在人行道上",
+  "Qua đường ở vạch kẻ đường": "在人行横道线过马路",
+  "Đu, bám vào xe đang chạy": "攀附行驶中的车辆",
+  "Giơ tay ra hiệu khi qua đường": "过马路时举手示意",
+  "Người đi bộ không được vượt qua dải phân cách, không được đu, bám vào phương tiện đang di chuyển.": "行人不得翻越隔离带，不得攀附、扒抓行驶中的车辆。",
+  "Em bé 5 tuổi qua đường thì phải thế nào?": "5岁的小孩过马路必须怎样？",
+  "Tự qua nếu đi nhanh": "走得快就可以自己过",
+  "Phải có người lớn dẫn dắt": "必须由成年人带领",
+  "Chỉ cần đi cùng bạn 6 tuổi": "跟一个6岁的小朋友一起就行",
+  "Qua lúc vắng xe là được": "没车的时候过就行",
+  "Trẻ em dưới 7 tuổi khi đi qua đường phải có người lớn dẫn dắt.": "7岁以下儿童过马路必须由成年人带领。",
+  "Điều 30 – người đi bộ; trẻ em dưới 07 tuổi qua đường. Hiệu lực từ 01/01/2025. Tra cứu văn bản gốc tại vbpl.vn hoặc Cổng Thông tin điện tử Chính phủ.":
+    "第30条——行人；7岁以下儿童过马路。自2025年1月1日起施行。原文可在 vbpl.vn 或政府电子信息门户网站查阅。",
+  "Đi trên vỉa hè, lề đường": "走人行道、路肩",
+  "Qua đường ở vạch kẻ, đèn tín hiệu, cầu vượt, hầm": "在斑马线、信号灯、天桥、地下通道过马路",
+  "Quan sát xe đang tới trước khi qua": "过马路前观察驶来的车辆",
+  "Dắt em nhỏ dưới 7 tuổi qua đường": "带7岁以下的小孩过马路",
+  "Vượt qua dải phân cách": "翻越隔离带",
 };
 export default dict;

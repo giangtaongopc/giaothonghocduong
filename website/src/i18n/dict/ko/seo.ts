@@ -4,9 +4,9 @@ const dict: Record<string, string> = {
   "Thoát Điểm Mù – Đi học an toàn": "Thoát Điểm Mù – 안전하게 등교하기",
   "Thoát Điểm Mù (giaothonghocduong.com) – website miễn phí giúp học sinh hiểu luật giao thông và điểm mù của xe lớn qua bài học ngắn, tình huống 3D và trò chơi.":
     "Thoát Điểm Mù(giaothonghocduong.com) – 짧은 수업, 3D 상황, 게임으로 교통 법규와 대형차 사각지대를 배우는 무료 웹사이트.",
-  "6 bài kiến thức an toàn giao thông cho học sinh": "학생을 위한 교통안전 수업 6가지",
-  "Biển báo quanh trường, xe đạp điện, mũ bảo hiểm, đi đúng làn, qua giao lộ, điểm mù xe lớn – mỗi bài khoảng 3 phút, có câu hỏi ôn tập và căn cứ luật.":
-    "학교 주변 표지판, 전기자전거, 헬멧, 차로 지키기, 교차로 건너기, 대형차 사각지대 – 수업마다 약 3분, 복습 문제와 법적 근거 포함.",
+  "7 bài kiến thức an toàn giao thông cho học sinh": "학생을 위한 교통안전 수업 7가지",
+  "Biển báo quanh trường, xe đạp điện, mũ bảo hiểm, đi đúng làn, qua giao lộ, đi bộ qua đường, điểm mù xe lớn – mỗi bài khoảng 3 phút, có câu hỏi ôn tập và căn cứ luật.":
+    "학교 주변 표지판, 전기자전거, 헬멧, 차로 지키기, 교차로 건너기, 걸어서 길 건너기, 대형차 사각지대 – 수업마다 약 3분, 복습 문제와 법적 근거 포함.",
   "Hỏi – đáp an toàn giao thông, điểm mù xe lớn": "교통안전 묻고 답하기 – 대형차 사각지대",
   "Điểm mù xe tải ở đâu, dừng đèn đỏ cạnh xe lớn đứng chỗ nào, xe đạp điện đi làn nào, nhường đường ở vòng xuyến… – trả lời ngắn, kèm nguyên văn Luật 36/2024/QH15.":
     "트럭 사각지대는 어디일까, 빨간불에 대형차 옆에서는 어디에 서야 할까, 전기자전거는 어느 차로로 갈까, 회전교차로에서 양보는… – 짧은 답과 법률 제36/2024/QH15호 원문.",

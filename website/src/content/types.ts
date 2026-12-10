@@ -10,8 +10,8 @@ export interface Source {
   checked: string | null;
 }
 
-export type LessonIcon = "signpost" | "bike" | "hard-hat" | "route" | "traffic-cone" | "eye-off";
-export type LessonVisual = "sign-groups" | "helmet-steps" | "lanes" | "traffic-light" | "blind-zones" | "e-bike-rules";
+export type LessonIcon = "signpost" | "bike" | "hard-hat" | "route" | "traffic-cone" | "eye-off" | "footprints";
+export type LessonVisual = "sign-groups" | "helmet-steps" | "lanes" | "traffic-light" | "blind-zones" | "e-bike-rules" | "walk-rules";
 
 /** Phần mô phỏng dùng lại từ chuyên đề / luyện tập (tải riêng khi cuộn tới). */
 export type LessonPractice = "sign-vehicle" | "e-bike-3d" | "helmet-fit" | "helmet-3d" | "helmet-label" | "yield" | "blind-spot" | "lanes";

@@ -4,9 +4,9 @@ const dict: Record<string, string> = {
   "Thoát Điểm Mù – Đi học an toàn": "Thoát Điểm Mù – Travel to school safely",
   "Thoát Điểm Mù (giaothonghocduong.com) – website miễn phí giúp học sinh hiểu luật giao thông và điểm mù của xe lớn qua bài học ngắn, tình huống 3D và trò chơi.":
     "Thoát Điểm Mù (giaothonghocduong.com) – a free website that helps students understand traffic rules and the blind spots of large vehicles through short lessons, 3D situations and games.",
-  "6 bài kiến thức an toàn giao thông cho học sinh": "6 road safety lessons for students",
-  "Biển báo quanh trường, xe đạp điện, mũ bảo hiểm, đi đúng làn, qua giao lộ, điểm mù xe lớn – mỗi bài khoảng 3 phút, có câu hỏi ôn tập và căn cứ luật.":
-    "Signs around school, e-bikes, helmets, staying in lane, crossing junctions, blind spots of large vehicles – each lesson takes about 3 minutes, with review questions and legal references.",
+  "7 bài kiến thức an toàn giao thông cho học sinh": "7 road safety lessons for students",
+  "Biển báo quanh trường, xe đạp điện, mũ bảo hiểm, đi đúng làn, qua giao lộ, đi bộ qua đường, điểm mù xe lớn – mỗi bài khoảng 3 phút, có câu hỏi ôn tập và căn cứ luật.":
+    "Signs around school, e-bikes, helmets, staying in lane, crossing junctions, walking and crossing the road, blind spots of large vehicles – each lesson takes about 3 minutes, with review questions and legal references.",
   "Hỏi – đáp an toàn giao thông, điểm mù xe lớn": "Road safety Q&A – blind spots of large vehicles",
   "Điểm mù xe tải ở đâu, dừng đèn đỏ cạnh xe lớn đứng chỗ nào, xe đạp điện đi làn nào, nhường đường ở vòng xuyến… – trả lời ngắn, kèm nguyên văn Luật 36/2024/QH15.":
     "Where are a truck's blind spots, where to stop at a red light next to a large vehicle, which lane e-bikes use, giving way at roundabouts… – short answers with the original text of Law 36/2024/QH15.",

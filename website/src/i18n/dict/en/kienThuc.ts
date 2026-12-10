@@ -371,8 +371,8 @@ const dict: Record<string, string> = {
     "The law requires: only change where allowed, only move into one adjacent lane at a time, signal in advance, and look to make sure of a safe distance before changing.",
   "Phần 2": "Part 2",
   "Khám phá kiến thức giao thông": "Discover traffic knowledge",
-  "6 bài học ngắn, mỗi bài khoảng 3 phút. Lật thẻ, trả lời câu hỏi nhanh – bài cuối cùng dẫn bạn vào thế giới điểm mù.":
-    "6 short lessons, about 3 minutes each. Flip cards, answer quick questions – the last lesson leads you into the world of blind spots.",
+  "7 bài học ngắn, mỗi bài khoảng 3 phút. Lật thẻ, trả lời câu hỏi nhanh – bài cuối cùng dẫn bạn vào thế giới điểm mù.":
+    "7 short lessons, about 3 minutes each. Flip cards, answer quick questions – the last lesson leads you into the world of blind spots.",
   "Tiến độ của bạn": "Your progress",
   "{n}/{tong} bài": "{n}/{tong} lessons",
   "Số bài đã hoàn thành": "Lessons completed",
@@ -435,5 +435,77 @@ const dict: Record<string, string> = {
   "Biển chỉ dẫn: Nơi người đi bộ sang đường": "Information sign: Pedestrian crossing point",
   "Biển hiệu lệnh: Hướng đi phải theo (đi thẳng)": "Mandatory sign: Direction to follow (straight ahead)",
   "Biển cấm: Cấm xe tải": "Prohibitory sign: No lorries",
+  "Đi bộ và qua đường an toàn": "Walking and crossing the road safely",
+  "Đi đúng phần đường, qua đường đúng chỗ, quan sát xe trước khi bước xuống lòng đường.":
+    "Walk where you should, cross at the right place, and look out for vehicles before stepping into the road.",
+  "Ai cũng là người đi bộ: lúc ra cổng trường, lúc xuống xe buýt, lúc sang đường mua đồ. Đi đúng chỗ và quan sát kỹ là cách tự bảo vệ mình đơn giản nhất.":
+    "Everyone is a pedestrian: leaving the school gate, getting off the bus, crossing the road to buy something. Walking in the right place and looking carefully is the simplest way to protect yourself.",
+  "Đi trên vỉa hè, lề đường hoặc đường dành riêng cho người đi bộ; đường không có vỉa hè, lề đường thì đi sát mép đường bên phải theo chiều đi của mình.":
+    "Walk on the pavement, the roadside verge or a path reserved for pedestrians; where there is no pavement or verge, keep close to the right-hand edge of the road in your direction of travel.",
+  "Chỉ qua đường ở nơi có đèn tín hiệu, vạch kẻ đường, cầu vượt hoặc hầm dành cho người đi bộ, và làm theo tín hiệu, biển báo.":
+    "Only cross where there are traffic lights, road markings, a footbridge or an underpass for pedestrians, and follow the signals and signs.",
+  "Chỗ không có đèn tín hiệu, vạch kẻ đường, cầu vượt hay hầm: quan sát các xe đang đi tới, chỉ qua đường khi bảo đảm an toàn và giơ tay ra hiệu khi qua.":
+    "Where there are no lights, road markings, footbridge or underpass: watch the oncoming vehicles, cross only when it is safe and raise your hand as a signal while crossing.",
+  "Không vượt qua dải phân cách; không đu, bám vào xe đang chạy.": "Do not climb over the central divider; do not hang on to or grab moving vehicles.",
+  "Trẻ em dưới 7 tuổi qua đường phải có người lớn dẫn dắt. Gặp em nhỏ, người già, người khuyết tật qua đường thì giúp đỡ.":
+    "Children under 7 must be led by an adult when crossing the road. When you see a small child, an elderly person or a person with a disability crossing, help them.",
+  "Lời khuyên an toàn: đừng lao ra từ khe giữa hai xe đang đỗ – người lái xe khó nhìn thấy bạn; khi qua đường hãy cất điện thoại, tháo tai nghe.":
+    "Safety advice: don't dash out from between two parked vehicles – drivers can hardly see you; when crossing, put your phone away and take your earphones out.",
+  "Đường không có vỉa hè, lề đường – người đi bộ đi ở đâu?": "No pavement or verge – where should pedestrians walk?",
+  "Đi sát mép đường bên phải theo chiều đi của mình.": "Keep close to the right-hand edge of the road in your direction of travel.",
+  "Muốn sang đường, nên qua ở đâu?": "Where should you cross the road?",
+  "Nơi có đèn tín hiệu, vạch kẻ đường, cầu vượt hoặc hầm dành cho người đi bộ – và làm theo tín hiệu, biển báo.":
+    "Where there are traffic lights, road markings, a footbridge or an underpass for pedestrians – and follow the signals and signs.",
+  "Không có vạch kẻ, không có đèn – qua đường thế nào?": "No markings, no lights – how do you cross?",
+  "Quan sát các xe đang tới, chỉ qua khi bảo đảm an toàn và giơ tay ra hiệu khi qua đường.":
+    "Watch the oncoming vehicles, cross only when it is safe, and raise your hand as a signal while crossing.",
+  "Trèo qua dải phân cách giữa đường cho nhanh có được không?": "Can you climb over the central divider to save time?",
+  "Không. Luật không cho người đi bộ vượt qua dải phân cách.": "No. The law does not allow pedestrians to cross over the divider.",
+  "Em nhỏ 5 tuổi muốn tự qua đường thì sao?": "A 5-year-old wants to cross the road alone – what then?",
+  "Trẻ em dưới 7 tuổi qua đường phải có người lớn dẫn dắt. Hãy dắt em qua hoặc gọi người lớn giúp.":
+    "Children under 7 must be led by an adult when crossing. Take the child across or call an adult to help.",
+  "Đường không có vỉa hè, lề đường. Người đi bộ phải đi thế nào?": "There is no pavement or verge. How must pedestrians walk?",
+  "Đi giữa đường cho xe dễ thấy": "Walk in the middle so vehicles can see you",
+  "Đi sát mép đường bên phải theo chiều đi của mình": "Keep close to the right-hand edge in your direction of travel",
+  "Đi sát dải phân cách": "Walk next to the central divider",
+  "Đi bên nào cũng được": "Either side is fine",
+  "Đường không có vỉa hè, lề đường thì người đi bộ đi sát mép đường bên phải theo chiều đi của mình.":
+    "Where there is no pavement or verge, pedestrians keep close to the right-hand edge of the road in their direction of travel.",
+  "Cách chỗ bạn đứng một đoạn có vạch kẻ đường cho người đi bộ. Bạn nên qua đường ở đâu?":
+    "There is a pedestrian crossing a short distance from where you are standing. Where should you cross?",
+  "Ngay chỗ đang đứng cho nhanh": "Right where you are, to save time",
+  "Trèo qua dải phân cách": "Climb over the central divider",
+  "Đi tới vạch kẻ đường rồi qua, làm theo đèn tín hiệu nếu có": "Walk to the crossing and cross there, following the lights if there are any",
+  "Chạy thật nhanh giữa dòng xe": "Run fast through the traffic",
+  "Người đi bộ chỉ được qua đường ở nơi có đèn tín hiệu, vạch kẻ đường, cầu vượt hoặc hầm dành cho người đi bộ.":
+    "Pedestrians may only cross where there are traffic lights, road markings, a footbridge or an underpass for pedestrians.",
+  "Chỗ không có đèn tín hiệu, vạch kẻ đường, cầu vượt hay hầm. Khi qua đường, bạn cần làm gì?":
+    "There are no lights, road markings, footbridge or underpass. What do you need to do when crossing?",
+  "Quan sát xe đang tới, chỉ qua khi an toàn và giơ tay ra hiệu": "Watch the oncoming vehicles, cross only when safe and raise your hand",
+  "Cúi đầu đi thật nhanh": "Put your head down and walk fast",
+  "Vừa đi vừa xem điện thoại": "Look at your phone while walking",
+  "Lao ra từ khe giữa hai xe đang đỗ": "Dash out from between two parked vehicles",
+  "Phải quan sát các xe đang đi tới, chỉ qua đường khi bảo đảm an toàn và có tín hiệu bằng tay khi qua đường.":
+    "You must watch the oncoming vehicles, cross only when it is safe and give a hand signal while crossing.",
+  "Việc nào người đi bộ KHÔNG được làm?": "Which of these are pedestrians NOT allowed to do?",
+  "Đi trên vỉa hè": "Walk on the pavement",
+  "Qua đường ở vạch kẻ đường": "Cross at the road markings",
+  "Đu, bám vào xe đang chạy": "Hang on to a moving vehicle",
+  "Giơ tay ra hiệu khi qua đường": "Raise your hand when crossing",
+  "Người đi bộ không được vượt qua dải phân cách, không được đu, bám vào phương tiện đang di chuyển.":
+    "Pedestrians must not cross over the divider, and must not hang on to or grab vehicles that are moving.",
+  "Em bé 5 tuổi qua đường thì phải thế nào?": "How must a 5-year-old cross the road?",
+  "Tự qua nếu đi nhanh": "Cross alone if walking quickly",
+  "Phải có người lớn dẫn dắt": "Must be led by an adult",
+  "Chỉ cần đi cùng bạn 6 tuổi": "Going with a 6-year-old friend is enough",
+  "Qua lúc vắng xe là được": "It's fine when there are no cars",
+  "Trẻ em dưới 7 tuổi khi đi qua đường phải có người lớn dẫn dắt.": "Children under 7 must be led by an adult when crossing the road.",
+  "Điều 30 – người đi bộ; trẻ em dưới 07 tuổi qua đường. Hiệu lực từ 01/01/2025. Tra cứu văn bản gốc tại vbpl.vn hoặc Cổng Thông tin điện tử Chính phủ.":
+    "Article 30 – pedestrians; children under 7 crossing the road. In force from 01/01/2025. Look up the original text at vbpl.vn or the Government Portal.",
+  "Đi trên vỉa hè, lề đường": "Walk on the pavement or verge",
+  "Qua đường ở vạch kẻ, đèn tín hiệu, cầu vượt, hầm": "Cross at markings, lights, footbridges, underpasses",
+  "Quan sát xe đang tới trước khi qua": "Look at oncoming vehicles before crossing",
+  "Dắt em nhỏ dưới 7 tuổi qua đường": "Lead children under 7 across the road",
+  "Vượt qua dải phân cách": "Climb over the central divider",
 };
 export default dict;

@@ -24,9 +24,9 @@ const t = (s: string) => `${s} | ${BRAND}`;
 export const STATIC_META: Readonly<Record<string, PageMeta>> = {
   "/": DEFAULT_META,
   "/kien-thuc": {
-    title: t("6 bài kiến thức an toàn giao thông cho học sinh"),
+    title: t("7 bài kiến thức an toàn giao thông cho học sinh"),
     description:
-      "Biển báo quanh trường, xe đạp điện, mũ bảo hiểm, đi đúng làn, qua giao lộ, điểm mù xe lớn – mỗi bài khoảng 3 phút, có câu hỏi ôn tập và căn cứ luật.",
+      "Biển báo quanh trường, xe đạp điện, mũ bảo hiểm, đi đúng làn, qua giao lộ, đi bộ qua đường, điểm mù xe lớn – mỗi bài khoảng 3 phút, có câu hỏi ôn tập và căn cứ luật.",
   },
   "/hoi-dap": {
     title: t("Hỏi – đáp an toàn giao thông, điểm mù xe lớn"),

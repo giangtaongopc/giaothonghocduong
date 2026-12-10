@@ -57,6 +57,10 @@
       "destination": "/kien-thuc/qua-giao-lo/index.html"
     },
     {
+      "source": "/kien-thuc/di-bo-qua-duong",
+      "destination": "/kien-thuc/di-bo-qua-duong/index.html"
+    },
+    {
       "source": "/kien-thuc/diem-mu-xe-lon",
       "destination": "/kien-thuc/diem-mu-xe-lon/index.html"
     },
@@ -307,6 +311,10 @@
     {
       "source": "/en/kien-thuc/qua-giao-lo",
       "destination": "/en/kien-thuc/qua-giao-lo/index.html"
+    },
+    {
+      "source": "/en/kien-thuc/di-bo-qua-duong",
+      "destination": "/en/kien-thuc/di-bo-qua-duong/index.html"
     },
     {
       "source": "/en/kien-thuc/diem-mu-xe-lon",
@@ -561,6 +569,10 @@
       "destination": "/zh/kien-thuc/qua-giao-lo/index.html"
     },
     {
+      "source": "/zh/kien-thuc/di-bo-qua-duong",
+      "destination": "/zh/kien-thuc/di-bo-qua-duong/index.html"
+    },
+    {
       "source": "/zh/kien-thuc/diem-mu-xe-lon",
       "destination": "/zh/kien-thuc/diem-mu-xe-lon/index.html"
     },
@@ -813,6 +825,10 @@
       "destination": "/ja/kien-thuc/qua-giao-lo/index.html"
     },
     {
+      "source": "/ja/kien-thuc/di-bo-qua-duong",
+      "destination": "/ja/kien-thuc/di-bo-qua-duong/index.html"
+    },
+    {
       "source": "/ja/kien-thuc/diem-mu-xe-lon",
       "destination": "/ja/kien-thuc/diem-mu-xe-lon/index.html"
     },
@@ -1063,6 +1079,10 @@
     {
       "source": "/ko/kien-thuc/qua-giao-lo",
       "destination": "/ko/kien-thuc/qua-giao-lo/index.html"
+    },
+    {
+      "source": "/ko/kien-thuc/di-bo-qua-duong",
+      "destination": "/ko/kien-thuc/di-bo-qua-duong/index.html"
     },
     {
       "source": "/ko/kien-thuc/diem-mu-xe-lon",

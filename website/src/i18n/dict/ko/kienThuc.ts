@@ -348,8 +348,8 @@ const dict: Record<string, string> = {
     "법의 요구: 허용된 곳에서만, 한 번에 바로 옆 차로 하나로만, 미리 신호를 보내고, 살펴서 안전거리를 확인한 뒤 바꿔요.",
   "Phần 2": "2부",
   "Khám phá kiến thức giao thông": "교통 지식 탐험",
-  "6 bài học ngắn, mỗi bài khoảng 3 phút. Lật thẻ, trả lời câu hỏi nhanh – bài cuối cùng dẫn bạn vào thế giới điểm mù.":
-    "짧은 수업 6개, 하나에 약 3분. 카드를 뒤집고 빠른 문제에 답해요 – 마지막 수업은 사각지대의 세계로 이어져요.",
+  "7 bài học ngắn, mỗi bài khoảng 3 phút. Lật thẻ, trả lời câu hỏi nhanh – bài cuối cùng dẫn bạn vào thế giới điểm mù.":
+    "짧은 수업 7개, 하나에 약 3분. 카드를 뒤집고 빠른 문제에 답해요 – 마지막 수업은 사각지대의 세계로 이어져요.",
   "Tiến độ của bạn": "나의 진도",
   "{n}/{tong} bài": "{n}/{tong}개 수업",
   "Số bài đã hoàn thành": "마친 수업 수",
@@ -412,5 +412,77 @@ const dict: Record<string, string> = {
   "Biển chỉ dẫn: Nơi người đi bộ sang đường": "안내 표지: 보행자 횡단 장소",
   "Biển hiệu lệnh: Hướng đi phải theo (đi thẳng)": "지시 표지: 따라야 할 방향(직진)",
   "Biển cấm: Cấm xe tải": "금지 표지: 트럭 통행 금지",
+  "Đi bộ và qua đường an toàn": "안전하게 걷고 길 건너기",
+  "Đi đúng phần đường, qua đường đúng chỗ, quan sát xe trước khi bước xuống lòng đường.":
+    "정해진 곳으로 걷고, 올바른 곳에서 건너며, 차도에 내려서기 전에 차를 살펴요.",
+  "Ai cũng là người đi bộ: lúc ra cổng trường, lúc xuống xe buýt, lúc sang đường mua đồ. Đi đúng chỗ và quan sát kỹ là cách tự bảo vệ mình đơn giản nhất.":
+    "누구나 보행자예요. 교문을 나설 때, 버스에서 내릴 때, 길 건너 물건을 사러 갈 때. 올바른 곳으로 걷고 잘 살피는 것이 나를 지키는 가장 쉬운 방법이에요.",
+  "Đi trên vỉa hè, lề đường hoặc đường dành riêng cho người đi bộ; đường không có vỉa hè, lề đường thì đi sát mép đường bên phải theo chiều đi của mình.":
+    "보도, 길가장자리 또는 보행자 전용 길로 걸어요. 보도나 길가장자리가 없는 도로에서는 내가 가는 방향의 오른쪽 가장자리에 붙어서 걸어요.",
+  "Chỉ qua đường ở nơi có đèn tín hiệu, vạch kẻ đường, cầu vượt hoặc hầm dành cho người đi bộ, và làm theo tín hiệu, biển báo.":
+    "신호등, 횡단보도, 육교 또는 보행자 지하도가 있는 곳에서만 건너고, 신호와 표지판을 따라요.",
+  "Chỗ không có đèn tín hiệu, vạch kẻ đường, cầu vượt hay hầm: quan sát các xe đang đi tới, chỉ qua đường khi bảo đảm an toàn và giơ tay ra hiệu khi qua.":
+    "신호등, 횡단보도, 육교, 지하도가 없는 곳에서는 다가오는 차를 살피고, 안전할 때만 건너며, 건널 때 손을 들어 신호해요.",
+  "Không vượt qua dải phân cách; không đu, bám vào xe đang chạy.": "중앙분리대를 넘어가지 말고, 달리는 차에 매달리거나 붙잡지 마세요.",
+  "Trẻ em dưới 7 tuổi qua đường phải có người lớn dẫn dắt. Gặp em nhỏ, người già, người khuyết tật qua đường thì giúp đỡ.":
+    "7세 미만 어린이가 길을 건널 때는 어른이 이끌어야 해요. 어린아이, 노인, 장애인이 길을 건너면 도와주세요.",
+  "Lời khuyên an toàn: đừng lao ra từ khe giữa hai xe đang đỗ – người lái xe khó nhìn thấy bạn; khi qua đường hãy cất điện thoại, tháo tai nghe.":
+    "안전 조언: 세워 둔 두 차 사이에서 뛰어나오지 마세요 – 운전자가 여러분을 보기 어려워요. 길을 건널 때는 휴대폰을 넣고 이어폰을 빼세요.",
+  "Đường không có vỉa hè, lề đường – người đi bộ đi ở đâu?": "보도도 길가장자리도 없는 도로 – 보행자는 어디로 걸을까요?",
+  "Đi sát mép đường bên phải theo chiều đi của mình.": "내가 가는 방향의 오른쪽 가장자리에 붙어서 걸어요.",
+  "Muốn sang đường, nên qua ở đâu?": "길을 건너려면 어디서 건너야 할까요?",
+  "Nơi có đèn tín hiệu, vạch kẻ đường, cầu vượt hoặc hầm dành cho người đi bộ – và làm theo tín hiệu, biển báo.":
+    "신호등, 횡단보도, 육교 또는 보행자 지하도가 있는 곳에서 – 그리고 신호와 표지판을 따라요.",
+  "Không có vạch kẻ, không có đèn – qua đường thế nào?": "횡단보도도 신호등도 없을 때 – 어떻게 건널까요?",
+  "Quan sát các xe đang tới, chỉ qua khi bảo đảm an toàn và giơ tay ra hiệu khi qua đường.":
+    "다가오는 차를 살피고, 안전할 때만 건너며, 건널 때 손을 들어 신호해요.",
+  "Trèo qua dải phân cách giữa đường cho nhanh có được không?": "빨리 가려고 도로 가운데 분리대를 넘어가도 될까요?",
+  "Không. Luật không cho người đi bộ vượt qua dải phân cách.": "안 돼요. 법은 보행자가 분리대를 넘는 것을 허용하지 않아요.",
+  "Em nhỏ 5 tuổi muốn tự qua đường thì sao?": "5살 아이가 혼자 길을 건너려고 하면 어떻게 할까요?",
+  "Trẻ em dưới 7 tuổi qua đường phải có người lớn dẫn dắt. Hãy dắt em qua hoặc gọi người lớn giúp.":
+    "7세 미만 어린이는 어른이 이끌어야 길을 건널 수 있어요. 아이를 데리고 건너거나 어른을 불러 도움을 받으세요.",
+  "Đường không có vỉa hè, lề đường. Người đi bộ phải đi thế nào?": "보도도 길가장자리도 없는 도로. 보행자는 어떻게 걸어야 할까요?",
+  "Đi giữa đường cho xe dễ thấy": "차가 잘 보도록 도로 한가운데로 걷는다",
+  "Đi sát mép đường bên phải theo chiều đi của mình": "내가 가는 방향의 오른쪽 가장자리에 붙어 걷는다",
+  "Đi sát dải phân cách": "분리대에 붙어 걷는다",
+  "Đi bên nào cũng được": "어느 쪽이든 괜찮다",
+  "Đường không có vỉa hè, lề đường thì người đi bộ đi sát mép đường bên phải theo chiều đi của mình.":
+    "보도나 길가장자리가 없는 도로에서는 보행자가 가는 방향의 오른쪽 가장자리에 붙어서 걸어요.",
+  "Cách chỗ bạn đứng một đoạn có vạch kẻ đường cho người đi bộ. Bạn nên qua đường ở đâu?":
+    "서 있는 곳에서 조금 떨어진 곳에 횡단보도가 있어요. 어디서 건너야 할까요?",
+  "Ngay chỗ đang đứng cho nhanh": "빨리 가려고 서 있는 자리에서",
+  "Trèo qua dải phân cách": "분리대를 넘어간다",
+  "Đi tới vạch kẻ đường rồi qua, làm theo đèn tín hiệu nếu có": "횡단보도까지 가서 건너고, 신호등이 있으면 따른다",
+  "Chạy thật nhanh giữa dòng xe": "차 사이로 아주 빨리 뛰어간다",
+  "Người đi bộ chỉ được qua đường ở nơi có đèn tín hiệu, vạch kẻ đường, cầu vượt hoặc hầm dành cho người đi bộ.":
+    "보행자는 신호등, 횡단보도, 육교 또는 보행자 지하도가 있는 곳에서만 건널 수 있어요.",
+  "Chỗ không có đèn tín hiệu, vạch kẻ đường, cầu vượt hay hầm. Khi qua đường, bạn cần làm gì?":
+    "신호등, 횡단보도, 육교, 지하도가 없는 곳. 길을 건널 때 무엇을 해야 할까요?",
+  "Quan sát xe đang tới, chỉ qua khi an toàn và giơ tay ra hiệu": "다가오는 차를 살피고, 안전할 때만 손을 들고 건넌다",
+  "Cúi đầu đi thật nhanh": "고개를 숙이고 아주 빨리 걷는다",
+  "Vừa đi vừa xem điện thoại": "걸으면서 휴대폰을 본다",
+  "Lao ra từ khe giữa hai xe đang đỗ": "세워 둔 두 차 사이에서 뛰어나온다",
+  "Phải quan sát các xe đang đi tới, chỉ qua đường khi bảo đảm an toàn và có tín hiệu bằng tay khi qua đường.":
+    "다가오는 차를 살피고, 안전할 때만 건너며, 건널 때 손으로 신호해야 해요.",
+  "Việc nào người đi bộ KHÔNG được làm?": "보행자가 해서는 안 되는 것은?",
+  "Đi trên vỉa hè": "보도로 걷는다",
+  "Qua đường ở vạch kẻ đường": "횡단보도로 건넌다",
+  "Đu, bám vào xe đang chạy": "달리는 차에 매달린다",
+  "Giơ tay ra hiệu khi qua đường": "건널 때 손을 들어 신호한다",
+  "Người đi bộ không được vượt qua dải phân cách, không được đu, bám vào phương tiện đang di chuyển.":
+    "보행자는 분리대를 넘어서는 안 되고, 움직이는 차에 매달리거나 붙잡아서도 안 돼요.",
+  "Em bé 5 tuổi qua đường thì phải thế nào?": "5살 아이가 길을 건널 때는 어떻게 해야 할까요?",
+  "Tự qua nếu đi nhanh": "빨리 걸으면 혼자 건너도 된다",
+  "Phải có người lớn dẫn dắt": "어른이 이끌어야 한다",
+  "Chỉ cần đi cùng bạn 6 tuổi": "6살 친구와 함께 가면 된다",
+  "Qua lúc vắng xe là được": "차가 없을 때 건너면 된다",
+  "Trẻ em dưới 7 tuổi khi đi qua đường phải có người lớn dẫn dắt.": "7세 미만 어린이가 길을 건널 때는 어른이 이끌어야 해요.",
+  "Điều 30 – người đi bộ; trẻ em dưới 07 tuổi qua đường. Hiệu lực từ 01/01/2025. Tra cứu văn bản gốc tại vbpl.vn hoặc Cổng Thông tin điện tử Chính phủ.":
+    "제30조 – 보행자, 7세 미만 어린이의 길 건너기. 2025년 1월 1일 시행. 원문은 vbpl.vn 또는 정부 포털에서 확인할 수 있습니다.",
+  "Đi trên vỉa hè, lề đường": "보도·길가장자리로 걷기",
+  "Qua đường ở vạch kẻ, đèn tín hiệu, cầu vượt, hầm": "횡단보도·신호등·육교·지하도에서 건너기",
+  "Quan sát xe đang tới trước khi qua": "건너기 전에 다가오는 차 살피기",
+  "Dắt em nhỏ dưới 7 tuổi qua đường": "7세 미만 아이 손잡고 건너기",
+  "Vượt qua dải phân cách": "분리대 넘어가기",
 };
 export default dict;

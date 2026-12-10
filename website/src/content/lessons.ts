@@ -30,6 +30,13 @@ const CSGT_DIEM_MU: Source = {
   checked: null,
 };
 
+const LUAT_D30: Source = {
+  name: "Luật Trật tự, an toàn giao thông đường bộ 2024 (Luật số 36/2024/QH15)",
+  note: "Điều 30 – người đi bộ; trẻ em dưới 07 tuổi qua đường. Hiệu lực từ 01/01/2025. Tra cứu văn bản gốc tại vbpl.vn hoặc Cổng Thông tin điện tử Chính phủ.",
+  url: "https://vbpl.vn",
+  checked: null,
+};
+
 export const LESSONS: Lesson[] = [
   {
     slug: "bien-bao-quanh-truong",
@@ -298,8 +305,95 @@ export const LESSONS: Lesson[] = [
     sources: [LUAT_TTATGT, QCVN_41],
   },
   {
-    slug: "diem-mu-xe-lon",
+    slug: "di-bo-qua-duong",
     order: 6,
+    title: "Đi bộ và qua đường an toàn",
+    summary: "Đi đúng phần đường, qua đường đúng chỗ, quan sát xe trước khi bước xuống lòng đường.",
+    icon: "footprints",
+    intro:
+      "Ai cũng là người đi bộ: lúc ra cổng trường, lúc xuống xe buýt, lúc sang đường mua đồ. Đi đúng chỗ và quan sát kỹ là cách tự bảo vệ mình đơn giản nhất.",
+    visual: "walk-rules",
+    points: [
+      "Đi trên vỉa hè, lề đường hoặc đường dành riêng cho người đi bộ; đường không có vỉa hè, lề đường thì đi sát mép đường bên phải theo chiều đi của mình.",
+      "Chỉ qua đường ở nơi có đèn tín hiệu, vạch kẻ đường, cầu vượt hoặc hầm dành cho người đi bộ, và làm theo tín hiệu, biển báo.",
+      "Chỗ không có đèn tín hiệu, vạch kẻ đường, cầu vượt hay hầm: quan sát các xe đang đi tới, chỉ qua đường khi bảo đảm an toàn và giơ tay ra hiệu khi qua.",
+      "Không vượt qua dải phân cách; không đu, bám vào xe đang chạy.",
+      "Trẻ em dưới 7 tuổi qua đường phải có người lớn dẫn dắt. Gặp em nhỏ, người già, người khuyết tật qua đường thì giúp đỡ.",
+      "Lời khuyên an toàn: đừng lao ra từ khe giữa hai xe đang đỗ – người lái xe khó nhìn thấy bạn; khi qua đường hãy cất điện thoại, tháo tai nghe.",
+    ],
+    cards: [
+      {
+        front: "Đường không có vỉa hè, lề đường – người đi bộ đi ở đâu?",
+        back: "Đi sát mép đường bên phải theo chiều đi của mình.",
+      },
+      {
+        sign: "cho-qua-duong",
+        front: "Muốn sang đường, nên qua ở đâu?",
+        back: "Nơi có đèn tín hiệu, vạch kẻ đường, cầu vượt hoặc hầm dành cho người đi bộ – và làm theo tín hiệu, biển báo.",
+        tone: "safe",
+      },
+      {
+        front: "Không có vạch kẻ, không có đèn – qua đường thế nào?",
+        back: "Quan sát các xe đang tới, chỉ qua khi bảo đảm an toàn và giơ tay ra hiệu khi qua đường.",
+      },
+      {
+        front: "Trèo qua dải phân cách giữa đường cho nhanh có được không?",
+        back: "Không. Luật không cho người đi bộ vượt qua dải phân cách.",
+        tone: "danger",
+      },
+      {
+        front: "Em nhỏ 5 tuổi muốn tự qua đường thì sao?",
+        back: "Trẻ em dưới 7 tuổi qua đường phải có người lớn dẫn dắt. Hãy dắt em qua hoặc gọi người lớn giúp.",
+      },
+    ],
+    quiz: [
+      {
+        q: "Đường không có vỉa hè, lề đường. Người đi bộ phải đi thế nào?",
+        options: ["Đi giữa đường cho xe dễ thấy", "Đi sát mép đường bên phải theo chiều đi của mình", "Đi sát dải phân cách", "Đi bên nào cũng được"],
+        answer: 1,
+        explain: "Đường không có vỉa hè, lề đường thì người đi bộ đi sát mép đường bên phải theo chiều đi của mình.",
+      },
+      {
+        q: "Cách chỗ bạn đứng một đoạn có vạch kẻ đường cho người đi bộ. Bạn nên qua đường ở đâu?",
+        options: [
+          "Ngay chỗ đang đứng cho nhanh",
+          "Trèo qua dải phân cách",
+          "Đi tới vạch kẻ đường rồi qua, làm theo đèn tín hiệu nếu có",
+          "Chạy thật nhanh giữa dòng xe",
+        ],
+        answer: 2,
+        explain: "Người đi bộ chỉ được qua đường ở nơi có đèn tín hiệu, vạch kẻ đường, cầu vượt hoặc hầm dành cho người đi bộ.",
+      },
+      {
+        q: "Chỗ không có đèn tín hiệu, vạch kẻ đường, cầu vượt hay hầm. Khi qua đường, bạn cần làm gì?",
+        options: [
+          "Quan sát xe đang tới, chỉ qua khi an toàn và giơ tay ra hiệu",
+          "Cúi đầu đi thật nhanh",
+          "Vừa đi vừa xem điện thoại",
+          "Lao ra từ khe giữa hai xe đang đỗ",
+        ],
+        answer: 0,
+        explain: "Phải quan sát các xe đang đi tới, chỉ qua đường khi bảo đảm an toàn và có tín hiệu bằng tay khi qua đường.",
+      },
+      {
+        q: "Việc nào người đi bộ KHÔNG được làm?",
+        options: ["Đi trên vỉa hè", "Qua đường ở vạch kẻ đường", "Đu, bám vào xe đang chạy", "Giơ tay ra hiệu khi qua đường"],
+        answer: 2,
+        explain: "Người đi bộ không được vượt qua dải phân cách, không được đu, bám vào phương tiện đang di chuyển.",
+      },
+      {
+        q: "Em bé 5 tuổi qua đường thì phải thế nào?",
+        options: ["Tự qua nếu đi nhanh", "Phải có người lớn dẫn dắt", "Chỉ cần đi cùng bạn 6 tuổi", "Qua lúc vắng xe là được"],
+        answer: 1,
+        explain: "Trẻ em dưới 7 tuổi khi đi qua đường phải có người lớn dẫn dắt.",
+      },
+    ],
+    situations: ["th-bao-ve", "th-xe-banh-mi", "th-be-chay-qua"],
+    sources: [LUAT_D30],
+  },
+  {
+    slug: "diem-mu-xe-lon",
+    order: 7,
     title: "Điểm mù của xe lớn",
     summary: "Nơi tài xế không thể nhìn thấy bạn – và cách tránh xa.",
     icon: "eye-off",

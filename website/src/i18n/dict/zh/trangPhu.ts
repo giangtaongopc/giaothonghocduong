@@ -6,7 +6,7 @@ const dict: Record<string, string> = {
     "Thoát Điểm Mù 是位于 giaothonghocduong.com 的免费网站，通过简短课程、3D 场景、上学路上的情境和游戏，帮助学生了解交通法规和大型车辆的盲区。网站直接在电脑、手机浏览器中运行，无需安装。",
   "Đây là dự án của học sinh, không phải trang thông tin của cơ quan nhà nước. Nội dung luật trên web trích nguyên văn Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15 và ghi rõ điều, khoản.":
     "这是学生的项目，不是国家机关的信息网站。网站上的法律内容逐字引用第36/2024/QH15号《道路交通秩序与安全法》，并注明条、款。",
-  "6 bài kiến thức": "6 节知识课",
+  "7 bài kiến thức": "7 节知识课",
   "Nguồn và độ chính xác": "来源与准确性",
   "Điểm mù của xe tải, xe container nằm ở đâu?": "货车、集装箱车的盲区在哪里？",
   "Điểm mù là những chỗ quanh xe mà tài xế không nhìn thấy, kể cả khi nhìn gương. 4 vùng mù: phía trước, bên phải (lớn nhất), bên trái, phía sau. Chờ ở nơi tài xế nhìn thấy bạn, giữ khoảng cách và nhường đường cho xe lớn.":
@@ -214,5 +214,7 @@ const dict: Record<string, string> = {
   "Đi xe đạp, xe đạp điện buổi tối có phải bật đèn không?": "晚上骑自行车、电动自行车必须开灯吗？",
   "Có. Từ 18 giờ hôm trước đến 6 giờ sáng hôm sau, người điều khiển xe thô sơ (gồm xe đạp, xe đạp điện) phải sử dụng đèn hoặc có báo hiệu ở phía trước và phía sau xe.":
     "是的。从前一天18时至次日早上6时，非机动车（包括自行车、电动自行车）驾驶人必须使用车灯或在车的前后设置警示标志。",
+  "Điều 30 – người đi bộ; trẻ em dưới 07 tuổi qua đường. Hiệu lực từ 01/01/2025. Tra cứu văn bản gốc tại vbpl.vn hoặc Cổng Thông tin điện tử Chính phủ.":
+    "第30条——行人；7岁以下儿童过马路。自2025年1月1日起施行。原文可在 vbpl.vn 或政府电子信息门户网站查阅。",
 };
 export default dict;

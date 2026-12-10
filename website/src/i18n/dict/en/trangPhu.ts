@@ -6,7 +6,7 @@ const dict: Record<string, string> = {
     "Thoát Điểm Mù is a free website at giaothonghocduong.com that helps students understand traffic law and the blind spots of large vehicles through short lessons, 3D scenes, situations on the way to school and games. It runs right in the browser on computers and phones – nothing to install.",
   "Đây là dự án của học sinh, không phải trang thông tin của cơ quan nhà nước. Nội dung luật trên web trích nguyên văn Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15 và ghi rõ điều, khoản.":
     "This is a student project, not an official government information site. Legal content on the site quotes the Law on Road Traffic Order and Safety No. 36/2024/QH15 verbatim and cites the article and clause.",
-  "6 bài kiến thức": "6 knowledge lessons",
+  "7 bài kiến thức": "7 knowledge lessons",
   "Nguồn và độ chính xác": "Sources and accuracy",
   "Điểm mù của xe tải, xe container nằm ở đâu?": "Where are the blind spots of trucks and container trucks?",
   "Điểm mù là những chỗ quanh xe mà tài xế không nhìn thấy, kể cả khi nhìn gương. 4 vùng mù: phía trước, bên phải (lớn nhất), bên trái, phía sau. Chờ ở nơi tài xế nhìn thấy bạn, giữ khoảng cách và nhường đường cho xe lớn.":
@@ -233,5 +233,7 @@ const dict: Record<string, string> = {
   "Đi xe đạp, xe đạp điện buổi tối có phải bật đèn không?": "Do you need lights when cycling or riding an e-bike in the evening?",
   "Có. Từ 18 giờ hôm trước đến 6 giờ sáng hôm sau, người điều khiển xe thô sơ (gồm xe đạp, xe đạp điện) phải sử dụng đèn hoặc có báo hiệu ở phía trước và phía sau xe.":
     "Yes. From 18:00 until 06:00 the next morning, riders of non-motorised vehicles (including bicycles and e-bikes) must use lights or have signals at the front and rear of the vehicle.",
+  "Điều 30 – người đi bộ; trẻ em dưới 07 tuổi qua đường. Hiệu lực từ 01/01/2025. Tra cứu văn bản gốc tại vbpl.vn hoặc Cổng Thông tin điện tử Chính phủ.":
+    "Article 30 – pedestrians; children under 7 crossing the road. In force from 01/01/2025. Look up the original text at vbpl.vn or the Government Portal.",
 };
 export default dict;

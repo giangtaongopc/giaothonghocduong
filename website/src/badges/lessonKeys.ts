@@ -1,4 +1,4 @@
-// Đáp án câu hỏi cuối bài (chỉ số phương án đúng, theo thứ tự câu) → hàm SQL lesson_keys() của migration 048: máy chủ chấm lại
+// Đáp án câu hỏi cuối bài (chỉ số phương án đúng, theo thứ tự câu) → hàm SQL lesson_keys() (gốc ở migration 048, bản mới nhất ở 079): máy chủ chấm lại
 // bài trước khi ghi "đã học xong" (điều kiện huy hiệu). Sửa câu hỏi trong lessons.ts → chạy npm run badge:lessons.
 import { LESSONS } from "@/content/lessons";
 

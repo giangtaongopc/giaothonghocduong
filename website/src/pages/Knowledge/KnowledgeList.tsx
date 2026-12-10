@@ -16,7 +16,7 @@ export default function KnowledgeList() {
       <PageHeader
         eyebrow={tx("Phần 2")}
         title={tx("Khám phá kiến thức giao thông")}
-        intro={tx("6 bài học ngắn, mỗi bài khoảng 3 phút. Lật thẻ, trả lời câu hỏi nhanh – bài cuối cùng dẫn bạn vào thế giới điểm mù.")}
+        intro={tx("7 bài học ngắn, mỗi bài khoảng 3 phút. Lật thẻ, trả lời câu hỏi nhanh – bài cuối cùng dẫn bạn vào thế giới điểm mù.")}
       >
         <div className="mt-6 max-w-md">
           <div className="flex justify-between text-sm font-bold">

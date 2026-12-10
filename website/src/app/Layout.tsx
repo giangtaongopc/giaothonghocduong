@@ -52,7 +52,7 @@ type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean };
 /** Mục menu: một link, hoặc một nhóm – di chuột / tab vào thì xổ ra các link con (mỗi link con vẫn là trang riêng). */
 type NavEntry = NavItem | { label: string; icon: LucideIcon; children: NavItem[] };
 
-/** Menu theo lộ trình "học trước, chơi sau": Kiến thức (6 bài học cơ bản + học sâu từng chủ đề) → Luyện tập (xử lý tình huống, nhường
+/** Menu theo lộ trình "học trước, chơi sau": Kiến thức (7 bài học cơ bản + học sâu từng chủ đề) → Luyện tập (xử lý tình huống, nhường
  * đường, sa hình) → Chơi (trò chơi, có tính điểm) → Thành tích (xếp hạng + Thi đấu – giáo viên / quản trị tới danh sách phòng
  * thi, học sinh tới trang vào phòng) → Minh bạch. Mỗi trang chỉ có MỘT chỗ trên menu (các tuyến Con đường đến trường chọn
  * ngay trong trang). */

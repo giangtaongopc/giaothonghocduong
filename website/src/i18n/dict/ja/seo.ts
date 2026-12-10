@@ -4,9 +4,9 @@ const dict: Record<string, string> = {
   "Thoát Điểm Mù – Đi học an toàn": "Thoát Điểm Mù – 安全に通学しよう",
   "Thoát Điểm Mù (giaothonghocduong.com) – website miễn phí giúp học sinh hiểu luật giao thông và điểm mù của xe lớn qua bài học ngắn, tình huống 3D và trò chơi.":
     "Thoát Điểm Mù（giaothonghocduong.com）– 短いレッスン、3D の場面、ゲームで、交通ルールと大型車の死角を学べる無料サイト。",
-  "6 bài kiến thức an toàn giao thông cho học sinh": "生徒のための交通安全レッスン 6 つ",
-  "Biển báo quanh trường, xe đạp điện, mũ bảo hiểm, đi đúng làn, qua giao lộ, điểm mù xe lớn – mỗi bài khoảng 3 phút, có câu hỏi ôn tập và căn cứ luật.":
-    "学校周辺の標識、電動自転車、ヘルメット、正しい車線、交差点の通行、大型車の死角 – 各レッスン約 3 分、復習問題と法的根拠つき。",
+  "7 bài kiến thức an toàn giao thông cho học sinh": "生徒のための交通安全レッスン 7 つ",
+  "Biển báo quanh trường, xe đạp điện, mũ bảo hiểm, đi đúng làn, qua giao lộ, đi bộ qua đường, điểm mù xe lớn – mỗi bài khoảng 3 phút, có câu hỏi ôn tập và căn cứ luật.":
+    "学校周辺の標識、電動自転車、ヘルメット、正しい車線、交差点の通行、歩行と道路の横断、大型車の死角 – 各レッスン約 3 分、復習問題と法的根拠つき。",
   "Hỏi – đáp an toàn giao thông, điểm mù xe lớn": "交通安全 Q&A – 大型車の死角",
   "Điểm mù xe tải ở đâu, dừng đèn đỏ cạnh xe lớn đứng chỗ nào, xe đạp điện đi làn nào, nhường đường ở vòng xuyến… – trả lời ngắn, kèm nguyên văn Luật 36/2024/QH15.":
     "トラックの死角はどこ？赤信号で大型車の横ではどこに止まる？電動自転車はどの車線？ロータリーでの譲り方は？… – 短い答えと法律第 36/2024/QH15 号の原文。",

@@ -1,4 +1,21 @@
-import { Ban, Bike, CircleCheck, Headphones, HardHat, Lightbulb, MoveHorizontal, Smartphone, Umbrella, Users } from "lucide-react";
+import {
+  Baby,
+  Ban,
+  Bike,
+  Car,
+  CircleCheck,
+  Eye,
+  Fence,
+  Footprints,
+  Hand,
+  Headphones,
+  HardHat,
+  Lightbulb,
+  MoveHorizontal,
+  Smartphone,
+  Umbrella,
+  Users,
+} from "lucide-react";
 import type { LessonIcon, LessonVisual as VisualKind } from "@/content/types";
 import { BookOpen, EyeOff, Route, Signpost, TrafficCone } from "lucide-react";
 import { TrafficSign, type SignKind } from "./TrafficSign";
@@ -12,6 +29,7 @@ export const LESSON_ICONS: Record<LessonIcon, typeof BookOpen> = {
   route: Route,
   "traffic-cone": TrafficCone,
   "eye-off": EyeOff,
+  footprints: Footprints,
 };
 
 export function LessonVisual({ kind }: { kind: VisualKind }) {
@@ -41,6 +59,8 @@ export function LessonVisual({ kind }: { kind: VisualKind }) {
       );
     case "e-bike-rules":
       return <EBikeRules />;
+    case "walk-rules":
+      return <WalkRules />;
   }
 }
 
@@ -154,7 +174,6 @@ function TrafficLightVisual() {
 }
 
 function EBikeRules() {
-  const tx = useTx("kienThuc");
   const dos = [
     { icon: HardHat, t: "Đội mũ, cài quai" },
     { icon: Lightbulb, t: "Bật đèn khi tối" },
@@ -167,6 +186,29 @@ function EBikeRules() {
     { icon: Umbrella, t: "Vừa đi vừa che ô" },
     { icon: MoveHorizontal, t: "Lạng lách, đánh võng" },
   ];
+  return <DoDont dos={dos} donts={donts} />;
+}
+
+/** Đi bộ – theo Điều 30 Luật 36 (khoản 1 điểm a, b, c; khoản 2 điểm a). */
+function WalkRules() {
+  const dos = [
+    { icon: Footprints, t: "Đi trên vỉa hè, lề đường" },
+    { icon: CircleCheck, t: "Qua đường ở vạch kẻ, đèn tín hiệu, cầu vượt, hầm" },
+    { icon: Eye, t: "Quan sát xe đang tới trước khi qua" },
+    { icon: Hand, t: "Giơ tay ra hiệu khi qua đường" },
+    { icon: Baby, t: "Dắt em nhỏ dưới 7 tuổi qua đường" },
+  ];
+  const donts = [
+    { icon: Fence, t: "Vượt qua dải phân cách" },
+    { icon: Car, t: "Đu, bám vào xe đang chạy" },
+  ];
+  return <DoDont dos={dos} donts={donts} />;
+}
+
+type Rule = { icon: typeof BookOpen; t: string };
+
+function DoDont({ dos, donts }: { dos: Rule[]; donts: Rule[] }) {
+  const tx = useTx("kienThuc");
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <div className="rounded-[var(--radius-card)] border-2 border-safe/40 bg-safe-soft p-5">

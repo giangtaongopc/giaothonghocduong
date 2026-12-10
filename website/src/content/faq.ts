@@ -28,7 +28,7 @@ export const FAQ: readonly FaqItem[] = [
       "Đây là dự án của học sinh, không phải trang thông tin của cơ quan nhà nước. Nội dung luật trên web trích nguyên văn Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15 và ghi rõ điều, khoản.",
     ],
     links: [
-      { to: "/kien-thuc", label: "6 bài kiến thức" },
+      { to: "/kien-thuc", label: "7 bài kiến thức" },
       { to: "/minh-bach", label: "Nguồn và độ chính xác" },
     ],
   },

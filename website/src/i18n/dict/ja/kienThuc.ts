@@ -347,8 +347,8 @@ const dict: Record<string, string> = {
     "法律の決まり：許されている場所でだけ、1 回に隣の 1 車線だけ、前もって合図を出し、よく見て安全な距離を確かめてから移ります。",
   "Phần 2": "パート 2",
   "Khám phá kiến thức giao thông": "交通の知識を探検しよう",
-  "6 bài học ngắn, mỗi bài khoảng 3 phút. Lật thẻ, trả lời câu hỏi nhanh – bài cuối cùng dẫn bạn vào thế giới điểm mù.":
-    "短いレッスンが 6 つ、それぞれ約 3 分。カードをめくってクイズに答えよう。最後のレッスンは死角の世界への入り口です。",
+  "7 bài học ngắn, mỗi bài khoảng 3 phút. Lật thẻ, trả lời câu hỏi nhanh – bài cuối cùng dẫn bạn vào thế giới điểm mù.":
+    "短いレッスンが 7 つ、それぞれ約 3 分。カードをめくってクイズに答えよう。最後のレッスンは死角の世界への入り口です。",
   "Tiến độ của bạn": "あなたの進み具合",
   "{n}/{tong} bài": "{n}/{tong} レッスン",
   "Số bài đã hoàn thành": "終わったレッスンの数",
@@ -411,5 +411,77 @@ const dict: Record<string, string> = {
   "Biển chỉ dẫn: Nơi người đi bộ sang đường": "案内標識：横断歩道",
   "Biển hiệu lệnh: Hướng đi phải theo (đi thẳng)": "指示標識：指定方向（直進）",
   "Biển cấm: Cấm xe tải": "禁止標識：トラック通行止め",
+  "Đi bộ và qua đường an toàn": "安全に歩く・道路を渡る",
+  "Đi đúng phần đường, qua đường đúng chỗ, quan sát xe trước khi bước xuống lòng đường.":
+    "決められた所を歩き、正しい場所で渡り、車道に出る前に車をよく確認しよう。",
+  "Ai cũng là người đi bộ: lúc ra cổng trường, lúc xuống xe buýt, lúc sang đường mua đồ. Đi đúng chỗ và quan sát kỹ là cách tự bảo vệ mình đơn giản nhất.":
+    "だれもが歩行者です。校門を出るとき、バスを降りるとき、道路を渡って買い物に行くとき。正しい場所を歩き、よく確認することが、自分を守るいちばん簡単な方法です。",
+  "Đi trên vỉa hè, lề đường hoặc đường dành riêng cho người đi bộ; đường không có vỉa hè, lề đường thì đi sát mép đường bên phải theo chiều đi của mình.":
+    "歩道、路肩、または歩行者専用の道を歩きます。歩道も路肩もない道路では、進む方向の右端に寄って歩きます。",
+  "Chỉ qua đường ở nơi có đèn tín hiệu, vạch kẻ đường, cầu vượt hoặc hầm dành cho người đi bộ, và làm theo tín hiệu, biển báo.":
+    "道路を渡るのは、信号機、横断歩道、歩道橋、または歩行者用地下道がある所だけ。信号や標識に従います。",
+  "Chỗ không có đèn tín hiệu, vạch kẻ đường, cầu vượt hay hầm: quan sát các xe đang đi tới, chỉ qua đường khi bảo đảm an toàn và giơ tay ra hiệu khi qua.":
+    "信号機、横断歩道、歩道橋、地下道がない所では、近づいてくる車をよく見て、安全なときだけ渡り、渡るときは手を挙げて合図します。",
+  "Không vượt qua dải phân cách; không đu, bám vào xe đang chạy.":
+    "中央分離帯を越えてはいけません。走っている車にぶら下がったり、つかまったりしてはいけません。",
+  "Trẻ em dưới 7 tuổi qua đường phải có người lớn dẫn dắt. Gặp em nhỏ, người già, người khuyết tật qua đường thì giúp đỡ.":
+    "7歳未満の子どもが道路を渡るときは、大人が付き添わなければなりません。小さな子ども、お年寄り、障害のある人が渡るときは手助けしましょう。",
+  "Lời khuyên an toàn: đừng lao ra từ khe giữa hai xe đang đỗ – người lái xe khó nhìn thấy bạn; khi qua đường hãy cất điện thoại, tháo tai nghe.":
+    "安全のアドバイス：止まっている2台の車のすき間から飛び出さないこと。運転者からはあなたがほとんど見えません。道路を渡るときは、スマホをしまい、イヤホンを外しましょう。",
+  "Đường không có vỉa hè, lề đường – người đi bộ đi ở đâu?": "歩道も路肩もない道路では、歩行者はどこを歩く？",
+  "Đi sát mép đường bên phải theo chiều đi của mình.": "進む方向の右端に寄って歩きます。",
+  "Muốn sang đường, nên qua ở đâu?": "道路を渡りたいとき、どこで渡る？",
+  "Nơi có đèn tín hiệu, vạch kẻ đường, cầu vượt hoặc hầm dành cho người đi bộ – và làm theo tín hiệu, biển báo.":
+    "信号機、横断歩道、歩道橋、歩行者用地下道がある所で。そして信号や標識に従います。",
+  "Không có vạch kẻ, không có đèn – qua đường thế nào?": "横断歩道も信号もない – どうやって渡る？",
+  "Quan sát các xe đang tới, chỉ qua khi bảo đảm an toàn và giơ tay ra hiệu khi qua đường.":
+    "近づいてくる車をよく見て、安全なときだけ渡り、渡るときは手を挙げて合図します。",
+  "Trèo qua dải phân cách giữa đường cho nhanh có được không?": "早く渡るために中央分離帯を乗り越えてもいい？",
+  "Không. Luật không cho người đi bộ vượt qua dải phân cách.": "だめです。法律は歩行者が分離帯を越えることを認めていません。",
+  "Em nhỏ 5 tuổi muốn tự qua đường thì sao?": "5歳の子が一人で道路を渡ろうとしていたら？",
+  "Trẻ em dưới 7 tuổi qua đường phải có người lớn dẫn dắt. Hãy dắt em qua hoặc gọi người lớn giúp.":
+    "7歳未満の子どもが道路を渡るときは、大人の付き添いが必要です。いっしょに渡ってあげるか、大人を呼んで手伝ってもらいましょう。",
+  "Đường không có vỉa hè, lề đường. Người đi bộ phải đi thế nào?": "歩道も路肩もない道路。歩行者はどう歩かなければならない？",
+  "Đi giữa đường cho xe dễ thấy": "車から見えるように道路の真ん中を歩く",
+  "Đi sát mép đường bên phải theo chiều đi của mình": "進む方向の右端に寄って歩く",
+  "Đi sát dải phân cách": "中央分離帯に沿って歩く",
+  "Đi bên nào cũng được": "どちら側でもよい",
+  "Đường không có vỉa hè, lề đường thì người đi bộ đi sát mép đường bên phải theo chiều đi của mình.":
+    "歩道も路肩もない道路では、歩行者は進む方向の右端に寄って歩きます。",
+  "Cách chỗ bạn đứng một đoạn có vạch kẻ đường cho người đi bộ. Bạn nên qua đường ở đâu?": "立っている所から少し離れた所に横断歩道があります。どこで渡るべき？",
+  "Ngay chỗ đang đứng cho nhanh": "早いので今いる所で",
+  "Trèo qua dải phân cách": "中央分離帯を乗り越える",
+  "Đi tới vạch kẻ đường rồi qua, làm theo đèn tín hiệu nếu có": "横断歩道まで行って渡る。信号があれば従う",
+  "Chạy thật nhanh giữa dòng xe": "車の流れの中を全力で走って渡る",
+  "Người đi bộ chỉ được qua đường ở nơi có đèn tín hiệu, vạch kẻ đường, cầu vượt hoặc hầm dành cho người đi bộ.":
+    "歩行者が道路を渡ってよいのは、信号機、横断歩道、歩道橋、歩行者用地下道がある所だけです。",
+  "Chỗ không có đèn tín hiệu, vạch kẻ đường, cầu vượt hay hầm. Khi qua đường, bạn cần làm gì?":
+    "信号機、横断歩道、歩道橋、地下道がない所。渡るとき、何をする必要がある？",
+  "Quan sát xe đang tới, chỉ qua khi an toàn và giơ tay ra hiệu": "近づく車を見て、安全なときだけ手を挙げて渡る",
+  "Cúi đầu đi thật nhanh": "下を向いて急いで歩く",
+  "Vừa đi vừa xem điện thoại": "歩きながらスマホを見る",
+  "Lao ra từ khe giữa hai xe đang đỗ": "止まっている2台の車のすき間から飛び出す",
+  "Phải quan sát các xe đang đi tới, chỉ qua đường khi bảo đảm an toàn và có tín hiệu bằng tay khi qua đường.":
+    "近づいてくる車をよく見て、安全なときだけ渡り、渡るときは手で合図しなければなりません。",
+  "Việc nào người đi bộ KHÔNG được làm?": "歩行者がしてはいけないのはどれ？",
+  "Đi trên vỉa hè": "歩道を歩く",
+  "Qua đường ở vạch kẻ đường": "横断歩道で渡る",
+  "Đu, bám vào xe đang chạy": "走っている車につかまる",
+  "Giơ tay ra hiệu khi qua đường": "渡るときに手を挙げて合図する",
+  "Người đi bộ không được vượt qua dải phân cách, không được đu, bám vào phương tiện đang di chuyển.":
+    "歩行者は分離帯を越えてはならず、走っている車にぶら下がったり、つかまったりしてはいけません。",
+  "Em bé 5 tuổi qua đường thì phải thế nào?": "5歳の子が道路を渡るときは、どうしなければならない？",
+  "Tự qua nếu đi nhanh": "速く歩けば一人で渡ってよい",
+  "Phải có người lớn dẫn dắt": "大人が付き添わなければならない",
+  "Chỉ cần đi cùng bạn 6 tuổi": "6歳の友だちといっしょならよい",
+  "Qua lúc vắng xe là được": "車がいないときならよい",
+  "Trẻ em dưới 7 tuổi khi đi qua đường phải có người lớn dẫn dắt.": "7歳未満の子どもが道路を渡るときは、大人が付き添わなければなりません。",
+  "Điều 30 – người đi bộ; trẻ em dưới 07 tuổi qua đường. Hiệu lực từ 01/01/2025. Tra cứu văn bản gốc tại vbpl.vn hoặc Cổng Thông tin điện tử Chính phủ.":
+    "第30条 – 歩行者、7歳未満の子どもの道路横断。2025年1月1日施行。原文は vbpl.vn または政府ポータルで確認できます。",
+  "Đi trên vỉa hè, lề đường": "歩道・路肩を歩く",
+  "Qua đường ở vạch kẻ, đèn tín hiệu, cầu vượt, hầm": "横断歩道・信号・歩道橋・地下道で渡る",
+  "Quan sát xe đang tới trước khi qua": "渡る前に近づく車を確認",
+  "Dắt em nhỏ dưới 7 tuổi qua đường": "7歳未満の子の手を引いて渡る",
+  "Vượt qua dải phân cách": "中央分離帯を越える",
 };
 export default dict;
