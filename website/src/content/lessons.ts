@@ -113,9 +113,9 @@ export const LESSONS: Lesson[] = [
       "Luôn đội mũ bảo hiểm và cài quai đúng quy cách khi đi xe đạp điện, xe máy điện.",
       "Đi bên phải theo chiều đi, đúng làn dành cho loại xe của mình.",
       "Không dàn hàng ngang, không lạng lách, đánh võng, không buông cả hai tay.",
-      "Không dùng điện thoại, không đeo tai nghe khi đang lái xe.",
+      "Không che ô, không đeo tai nghe khi đang lái xe – luật cấm dùng ô, thiết bị âm thanh. Lời khuyên an toàn: dừng xe ở nơi an toàn rồi mới dùng điện thoại.",
       "Không chở quá số người cho phép, không chở vật cồng kềnh.",
-      "Bật đèn khi trời tối hoặc mưa; kiểm tra phanh, đèn, còi trước khi đi.",
+      "Từ 18 giờ đến 6 giờ sáng hôm sau phải dùng đèn hoặc có báo hiệu phía trước và phía sau xe. Lời khuyên an toàn: trời mưa, chạng vạng cũng nên bật đèn; kiểm tra phanh, đèn, còi trước khi đi.",
       "Bạn chưa đủ 16 tuổi: chỉ đi xe đạp, xe đạp điện – không được điều khiển xe máy điện, xe gắn máy.",
     ],
     cards: [
@@ -130,7 +130,7 @@ export const LESSONS: Lesson[] = [
       },
       {
         front: "Trời chưa tối hẳn có cần bật đèn?",
-        back: "Có. Lúc chạng vạng, trời mưa, bật đèn giúp bạn nhìn rõ đường và giúp người khác nhìn thấy bạn.",
+        back: "Nên bật. Luật bắt buộc dùng đèn từ 18 giờ đến 6 giờ sáng hôm sau; lúc chạng vạng, trời mưa, bật đèn giúp bạn nhìn rõ đường và giúp người khác nhìn thấy bạn.",
         tone: "safe",
       },
       {

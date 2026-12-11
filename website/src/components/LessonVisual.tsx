@@ -1,21 +1,4 @@
-import {
-  Baby,
-  Ban,
-  Bike,
-  Car,
-  CircleCheck,
-  Eye,
-  Fence,
-  Footprints,
-  Hand,
-  Headphones,
-  HardHat,
-  Lightbulb,
-  MoveHorizontal,
-  Smartphone,
-  Umbrella,
-  Users,
-} from "lucide-react";
+import { Baby, Ban, Bike, Car, CircleCheck, Eye, Fence, Footprints, Hand, Headphones, HardHat, Lightbulb, MoveHorizontal, Umbrella, Users } from "lucide-react";
 import type { LessonIcon, LessonVisual as VisualKind } from "@/content/types";
 import { BookOpen, EyeOff, Route, Signpost, TrafficCone } from "lucide-react";
 import { TrafficSign, type SignKind } from "./TrafficSign";
@@ -182,7 +165,6 @@ function EBikeRules() {
     { icon: CircleCheck, t: "Đi bên phải, đúng làn" },
   ];
   const donts = [
-    { icon: Smartphone, t: "Dùng điện thoại" },
     { icon: Headphones, t: "Đeo tai nghe" },
     { icon: Users, t: "Dàn hàng ngang" },
     { icon: Umbrella, t: "Vừa đi vừa che ô" },

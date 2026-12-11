@@ -49,9 +49,11 @@ const dict: Record<string, string> = {
   "Luôn đội mũ bảo hiểm và cài quai đúng quy cách khi đi xe đạp điện, xe máy điện.": "骑电动自行车、电动摩托车时一定要戴头盔，并按规范扣好系带。",
   "Đi bên phải theo chiều đi, đúng làn dành cho loại xe của mình.": "按行进方向靠右行驶，走自己车型的车道。",
   "Không dàn hàng ngang, không lạng lách, đánh võng, không buông cả hai tay.": "不并排骑行，不蛇形穿插、不飙车，不双手离把。",
-  "Không dùng điện thoại, không đeo tai nghe khi đang lái xe.": "骑车时不使用手机，不戴耳机。",
+  "Không che ô, không đeo tai nghe khi đang lái xe – luật cấm dùng ô, thiết bị âm thanh. Lời khuyên an toàn: dừng xe ở nơi an toàn rồi mới dùng điện thoại.":
+    "骑车时不要打伞，不要戴耳机——法律禁止使用雨伞和音频设备。安全建议：先在安全的地方停车，再使用手机。",
   "Không chở quá số người cho phép, không chở vật cồng kềnh.": "不超员载人，不载运笨重物品。",
-  "Bật đèn khi trời tối hoặc mưa; kiểm tra phanh, đèn, còi trước khi đi.": "天黑或下雨时开灯；出发前检查刹车、车灯和喇叭。",
+  "Từ 18 giờ đến 6 giờ sáng hôm sau phải dùng đèn hoặc có báo hiệu phía trước và phía sau xe. Lời khuyên an toàn: trời mưa, chạng vạng cũng nên bật đèn; kiểm tra phanh, đèn, còi trước khi đi.":
+    "从18时至次日早上6时，必须使用车灯或在车的前后设置警示标志。安全建议：下雨、黄昏时也应开灯；出发前检查刹车、车灯和喇叭。",
   "Bạn chưa đủ 16 tuổi: chỉ đi xe đạp, xe đạp điện – không được điều khiển xe máy điện, xe gắn máy.":
     "未满 16 岁：只能骑自行车、电动自行车——不得驾驶电动摩托车、轻便摩托车。",
   "Đi xe đạp điện có cần đội mũ bảo hiểm không?": "骑电动自行车需要戴头盔吗？",
@@ -60,7 +62,8 @@ const dict: Record<string, string> = {
   "Dàn hàng ngang chiếm đường, cản trở xe khác. Xe phía sau – nhất là xe lớn – có thể không kịp tránh.":
     "并排骑行占用道路、妨碍其他车辆。后面的车——尤其是大车——可能来不及避让。",
   "Trời chưa tối hẳn có cần bật đèn?": "天还没完全黑，需要开灯吗？",
-  "Có. Lúc chạng vạng, trời mưa, bật đèn giúp bạn nhìn rõ đường và giúp người khác nhìn thấy bạn.": "需要。黄昏或下雨时，开灯能让你看清道路，也让别人看到你。",
+  "Nên bật. Luật bắt buộc dùng đèn từ 18 giờ đến 6 giờ sáng hôm sau; lúc chạng vạng, trời mưa, bật đèn giúp bạn nhìn rõ đường và giúp người khác nhìn thấy bạn.":
+    "应该开。法律规定18时至次日早上6时必须使用车灯；黄昏、下雨时开灯，能让你看清道路，也让别人看到你。",
   "Đeo tai nghe nghe nhạc khi đi xe có sao không?": "骑车时戴耳机听音乐可以吗？",
   "Rất nguy hiểm: bạn sẽ không nghe thấy còi xe, tiếng xe lớn đến gần. Hãy cất tai nghe khi lái xe.":
     "非常危险：你会听不到喇叭声和大车靠近的声音。骑车时请收起耳机。",

@@ -54,9 +54,11 @@ const dict: Record<string, string> = {
   "Đi bên phải theo chiều đi, đúng làn dành cho loại xe của mình.": "가는 방향의 오른쪽으로, 내 차종에 맞는 차로로 달려요.",
   "Không dàn hàng ngang, không lạng lách, đánh võng, không buông cả hai tay.":
     "나란히 달리지 않고, 이리저리 끼어들거나 지그재그로 달리지 않고, 두 손을 놓지 않아요.",
-  "Không dùng điện thoại, không đeo tai nghe khi đang lái xe.": "타는 동안 휴대폰을 쓰거나 이어폰을 끼지 않아요.",
+  "Không che ô, không đeo tai nghe khi đang lái xe – luật cấm dùng ô, thiết bị âm thanh. Lời khuyên an toàn: dừng xe ở nơi an toàn rồi mới dùng điện thoại.":
+    "운전 중에는 우산을 쓰거나 이어폰을 끼지 마세요 – 법은 우산과 음향 기기 사용을 금지해요. 안전 조언: 휴대폰은 안전한 곳에 멈춘 뒤에 사용하세요.",
   "Không chở quá số người cho phép, không chở vật cồng kềnh.": "정해진 인원보다 많이 태우지 않고, 부피 큰 짐을 싣지 않아요.",
-  "Bật đèn khi trời tối hoặc mưa; kiểm tra phanh, đèn, còi trước khi đi.": "어둡거나 비 올 때는 전조등을 켜고, 출발 전에 브레이크·등·경음기를 점검해요.",
+  "Từ 18 giờ đến 6 giờ sáng hôm sau phải dùng đèn hoặc có báo hiệu phía trước và phía sau xe. Lời khuyên an toàn: trời mưa, chạng vạng cũng nên bật đèn; kiểm tra phanh, đèn, còi trước khi đi.":
+    "18시부터 다음 날 아침 6시까지는 등을 사용하거나 차 앞뒤에 표시를 달아야 해요. 안전 조언: 비 오는 날, 해 질 무렵에도 등을 켜고, 출발 전에 브레이크, 등, 경적을 점검하세요.",
   "Bạn chưa đủ 16 tuổi: chỉ đi xe đạp, xe đạp điện – không được điều khiển xe máy điện, xe gắn máy.":
     "16세 미만: 자전거와 전기자전거만 탈 수 있어요 – 전기 오토바이, 모페드는 운전할 수 없어요.",
   "Đi xe đạp điện có cần đội mũ bảo hiểm không?": "전기자전거를 탈 때도 헬멧이 필요할까요?",
@@ -65,8 +67,8 @@ const dict: Record<string, string> = {
   "Dàn hàng ngang chiếm đường, cản trở xe khác. Xe phía sau – nhất là xe lớn – có thể không kịp tránh.":
     "나란히 달리면 길을 차지해 다른 차를 막아요. 뒤차 – 특히 큰 차 – 가 미처 피하지 못할 수 있어요.",
   "Trời chưa tối hẳn có cần bật đèn?": "아직 완전히 어둡지 않아도 등을 켜야 할까요?",
-  "Có. Lúc chạng vạng, trời mưa, bật đèn giúp bạn nhìn rõ đường và giúp người khác nhìn thấy bạn.":
-    "네. 해 질 녘이나 비 올 때 등을 켜면 길이 잘 보이고, 다른 사람도 나를 잘 볼 수 있어요.",
+  "Nên bật. Luật bắt buộc dùng đèn từ 18 giờ đến 6 giờ sáng hôm sau; lúc chạng vạng, trời mưa, bật đèn giúp bạn nhìn rõ đường và giúp người khác nhìn thấy bạn.":
+    "켜는 게 좋아요. 법은 18시부터 다음 날 아침 6시까지 등을 켜도록 해요. 해 질 무렵이나 비 올 때 등을 켜면 길이 잘 보이고 다른 사람도 여러분을 볼 수 있어요.",
   "Đeo tai nghe nghe nhạc khi đi xe có sao không?": "이어폰으로 음악을 들으며 타도 될까요?",
   "Rất nguy hiểm: bạn sẽ không nghe thấy còi xe, tiếng xe lớn đến gần. Hãy cất tai nghe khi lái xe.":
     "아주 위험해요: 경적이나 큰 차가 다가오는 소리를 못 들어요. 탈 때는 이어폰을 넣어 둬요.",

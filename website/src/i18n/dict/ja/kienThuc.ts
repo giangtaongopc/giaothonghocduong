@@ -51,9 +51,11 @@ const dict: Record<string, string> = {
     "電動自転車や電動バイクに乗るときは、必ずヘルメットをかぶり、あごひもを正しくしめましょう。",
   "Đi bên phải theo chiều đi, đúng làn dành cho loại xe của mình.": "進む方向の右側を、自分の乗り物用の車線を走ります。",
   "Không dàn hàng ngang, không lạng lách, đánh võng, không buông cả hai tay.": "横に並んで走らない、ジグザグ運転や蛇行をしない、両手を離さない。",
-  "Không dùng điện thoại, không đeo tai nghe khi đang lái xe.": "運転中はスマホを使わず、イヤホンもつけません。",
+  "Không che ô, không đeo tai nghe khi đang lái xe – luật cấm dùng ô, thiết bị âm thanh. Lời khuyên an toàn: dừng xe ở nơi an toàn rồi mới dùng điện thoại.":
+    "運転中は傘をさしたり、イヤホンをつけたりしないこと。法律は傘や音響機器の使用を禁止しています。安全のアドバイス：スマホを使うのは安全な場所に止まってから。",
   "Không chở quá số người cho phép, không chở vật cồng kềnh.": "決められた人数を超えて乗せない、かさばる荷物を積まない。",
-  "Bật đèn khi trời tối hoặc mưa; kiểm tra phanh, đèn, còi trước khi đi.": "暗いときや雨のときはライトをつけ、出発前にブレーキ・ライト・ベルを点検しましょう。",
+  "Từ 18 giờ đến 6 giờ sáng hôm sau phải dùng đèn hoặc có báo hiệu phía trước và phía sau xe. Lời khuyên an toàn: trời mưa, chạng vạng cũng nên bật đèn; kiểm tra phanh, đèn, còi trước khi đi.":
+    "18時から翌朝6時までは、ライトを使うか、車の前と後ろに標識を付けなければなりません。安全のアドバイス：雨の日や夕暮れもライトをつけましょう。出発前にブレーキ、ライト、ベルを点検します。",
   "Bạn chưa đủ 16 tuổi: chỉ đi xe đạp, xe đạp điện – không được điều khiển xe máy điện, xe gắn máy.":
     "16 歳未満：乗れるのは自転車と電動自転車だけ。電動バイクや原付は運転できません。",
   "Đi xe đạp điện có cần đội mũ bảo hiểm không?": "電動自転車でもヘルメットは必要？",
@@ -63,8 +65,8 @@ const dict: Record<string, string> = {
   "Dàn hàng ngang chiếm đường, cản trở xe khác. Xe phía sau – nhất là xe lớn – có thể không kịp tránh.":
     "横に並ぶと道路をふさぎ、ほかの車のじゃまになります。後ろの車、特に大型車はよけきれないことがあります。",
   "Trời chưa tối hẳn có cần bật đèn?": "まだ真っ暗でなくてもライトは必要？",
-  "Có. Lúc chạng vạng, trời mưa, bật đèn giúp bạn nhìn rõ đường và giúp người khác nhìn thấy bạn.":
-    "必要です。夕暮れや雨のとき、ライトをつけると道がよく見え、まわりからも見つけてもらえます。",
+  "Nên bật. Luật bắt buộc dùng đèn từ 18 giờ đến 6 giờ sáng hôm sau; lúc chạng vạng, trời mưa, bật đèn giúp bạn nhìn rõ đường và giúp người khác nhìn thấy bạn.":
+    "つけましょう。法律では18時から翌朝6時までライトが必要です。夕暮れや雨のときにライトをつけると、道がよく見え、ほかの人からもあなたが見えます。",
   "Đeo tai nghe nghe nhạc khi đi xe có sao không?": "イヤホンで音楽を聴きながら乗ってもいい？",
   "Rất nguy hiểm: bạn sẽ không nghe thấy còi xe, tiếng xe lớn đến gần. Hãy cất tai nghe khi lái xe.":
     "とても危険です。クラクションや大型車が近づく音が聞こえません。運転中はイヤホンをしまいましょう。",

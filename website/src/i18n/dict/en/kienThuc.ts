@@ -56,10 +56,11 @@ const dict: Record<string, string> = {
   "Đi bên phải theo chiều đi, đúng làn dành cho loại xe của mình.": "Keep to the right in your direction of travel, in the lane for your type of vehicle.",
   "Không dàn hàng ngang, không lạng lách, đánh võng, không buông cả hai tay.":
     "Don’t ride side by side, don’t weave or zigzag, and never take both hands off the handlebars.",
-  "Không dùng điện thoại, không đeo tai nghe khi đang lái xe.": "Don’t use a phone or wear earphones while riding.",
+  "Không che ô, không đeo tai nghe khi đang lái xe – luật cấm dùng ô, thiết bị âm thanh. Lời khuyên an toàn: dừng xe ở nơi an toàn rồi mới dùng điện thoại.":
+    "Don’t hold an umbrella or wear earphones while riding – the law bans umbrellas and audio devices. Safety advice: stop somewhere safe before using your phone.",
   "Không chở quá số người cho phép, không chở vật cồng kềnh.": "Don’t carry more people than allowed or bulky loads.",
-  "Bật đèn khi trời tối hoặc mưa; kiểm tra phanh, đèn, còi trước khi đi.":
-    "Turn on your lights when it is dark or raining; check brakes, lights and horn before setting off.",
+  "Từ 18 giờ đến 6 giờ sáng hôm sau phải dùng đèn hoặc có báo hiệu phía trước và phía sau xe. Lời khuyên an toàn: trời mưa, chạng vạng cũng nên bật đèn; kiểm tra phanh, đèn, còi trước khi đi.":
+    "From 18:00 until 06:00 the next morning you must use lights or have signals at the front and rear of the bike. Safety advice: turn your lights on at dusk or in the rain too; check brakes, lights and horn before setting off.",
   "Bạn chưa đủ 16 tuổi: chỉ đi xe đạp, xe đạp điện – không được điều khiển xe máy điện, xe gắn máy.":
     "Under 16: you may only ride bicycles and e-bikes – not electric motorbikes or mopeds.",
   "Đi xe đạp điện có cần đội mũ bảo hiểm không?": "Do you need a helmet on an e-bike?",
@@ -68,8 +69,8 @@ const dict: Record<string, string> = {
   "Dàn hàng ngang chiếm đường, cản trở xe khác. Xe phía sau – nhất là xe lớn – có thể không kịp tránh.":
     "Riding side by side takes up the road and blocks other vehicles. Vehicles behind – especially large ones – may not be able to avoid you in time.",
   "Trời chưa tối hẳn có cần bật đèn?": "Do you need lights if it isn’t fully dark yet?",
-  "Có. Lúc chạng vạng, trời mưa, bật đèn giúp bạn nhìn rõ đường và giúp người khác nhìn thấy bạn.":
-    "Yes. At dusk or in the rain, lights help you see the road and help others see you.",
+  "Nên bật. Luật bắt buộc dùng đèn từ 18 giờ đến 6 giờ sáng hôm sau; lúc chạng vạng, trời mưa, bật đèn giúp bạn nhìn rõ đường và giúp người khác nhìn thấy bạn.":
+    "You should. The law requires lights from 18:00 to 06:00 the next morning; at dusk or in the rain, lights help you see the road and help others see you.",
   "Đeo tai nghe nghe nhạc khi đi xe có sao không?": "Is it OK to listen to music on earphones while riding?",
   "Rất nguy hiểm: bạn sẽ không nghe thấy còi xe, tiếng xe lớn đến gần. Hãy cất tai nghe khi lái xe.":
     "Very dangerous: you won’t hear horns or large vehicles coming close. Put your earphones away while riding.",
