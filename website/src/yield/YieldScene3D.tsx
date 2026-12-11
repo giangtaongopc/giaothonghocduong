@@ -29,6 +29,7 @@ import type { Axis, CycleState } from "./lightCycle";
 import { useTx } from "@/i18n/tx";
 import { BlobShadow, InkOutline, isQuay, ToonLights, ToonSky } from "@/game/components/Toon";
 import { colorOfKind } from "@/game/theme";
+import { QUAY_H, QUAY_W } from "@/lib/quay";
 
 const SMALL = ["mo-to", "xe-gan-may", "xe-dap", "xe-dap-dien"];
 const LEN: Record<string, number> = { "xe-tai": 8.6, "xe-khach": 10, "xe-buyt": 10, "xe-quan-su": 8.6, "xe-chua-chay": 7.8, "xe-cuu-thuong": 5.4 };
@@ -176,7 +177,13 @@ function VehicleView({ scene, v, g, highlight }: { scene: Scene; v: Vehicle; g: 
           <RigidVehicle id={v.kind === "xe-khach" || v.kind === "xe-buyt" ? "xe-buyt" : "xe-tai"} poseRef={poseRef} signal="none" />
         ) : (
           <group position={[small ? cx : p.x, 0, -(small ? cy : p.y)]} rotation={[0, rot, 0]}>
-            {small && <Scooter bodyColor={colorOfKind(v.kind)} helmetColor="#FFC20E" />}
+            {small && (
+              <Scooter
+                ride={v.kind === "xe-dap" ? "xe-dap" : v.kind === "xe-dap-dien" ? "xe-dap-dien" : "xe-may"}
+                bodyColor={colorOfKind(v.kind)}
+                helmetColor="#FFC20E"
+              />
+            )}
             {(v.kind === "xe-con" || v.kind === "xe-cong-an") && <SimpleCar color={colorOfKind(v.kind)} />}
             {v.kind === "xe-cuu-thuong" && <Flashing kind="ambulance" />}
             {v.kind === "xe-chua-chay" && <Flashing kind="firetruck" />}
@@ -262,21 +269,43 @@ function Lights({ scene }: { scene: Scene }) {
 }
 
 /**
- * Góc máy. Thường: toàn cảnh nút giao. Quay video (?quay=1): máy gần, sau lưng xe chính, nghiêng 40°, cách 15 m (xe
- * nhỏ) – 20 m (ô tô) – 25 m (xe lớn); nhìn hơi về phía tâm nút giao để thấy đường xe sẽ đi.
+ * Góc máy. Thường: toàn cảnh nút giao. Quay video dọc (?quay=1, khung 9:16, góc nhìn dọc 50°): gom MỌI xe vào giữa khung
+ * – tâm khung là trọng tâm các xe, thử 24 hướng máy và chọn hướng cần lùi ít nhất (khung dọc hẹp: dàn xe theo chiều dọc
+ * màn hình), ưu tiên hướng nhìn từ sau lưng xe chính; máy nghiêng 48°, cách ít nhất 14 m.
  */
 function camPose(scene: Scene, g: Geo, focus: Vehicle | undefined, quay: boolean) {
   if (!quay || !focus) return { pos: [26, 52, 46] as const, target: [0, 0, 0] as const };
-  const { a, small, cx, cy } = placeOf(scene, focus, g);
-  const D = small ? 15 : BIG.includes(focus.kind) ? 25 : 20;
-  const elev = (40 * Math.PI) / 180;
-  // chếch 35° sang bên phải xe (thấy cả hông xe, nhãn không chồng lên thân xe)
-  const ox = cosD(a + 35);
-  const oy = sinD(a + 35);
-  const tx = cx - cosD(a) * 1.5;
-  const ty = cy - sinD(a) * 1.5;
+  const pts = scene.vehicles.map((v) => {
+    const o = placeOf(scene, v, g);
+    return { x: o.cx, y: o.cy, r: o.small ? 1.6 : o.len / 2 + 1.2 };
+  });
+  const mx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+  const my = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+  const elev = (48 * Math.PI) / 180;
+  const vHalf = (25 * Math.PI) / 180;
+  const hHalf = Math.atan(Math.tan(vHalf) * (QUAY_W / QUAY_H));
+  const fa = placeOf(scene, focus, g).a;
+  let best = { D: Infinity, az: 0 };
+  for (let az = 0; az < 360; az += 15) {
+    // máy nhìn theo hướng az (độ, trên mặt đường); ngang màn hình = vuông góc với hướng nhìn
+    const fx = cosD(az);
+    const fy = sinD(az);
+    let D = 14;
+    for (const p of pts) {
+      const dx = p.x - mx;
+      const dy = p.y - my;
+      const side = Math.abs(dx * fy - dy * fx) + p.r + 1;
+      const depth = Math.abs(dx * fx + dy * fy) * Math.sin(elev) + p.r + 2.5;
+      D = Math.max(D, side / Math.tan(hHalf), depth / Math.tan(vHalf));
+    }
+    // nhìn từ sau lưng xe chính (xe đi về phía tâm nút giao: hướng a + 180°) được ưu tiên khi gần bằng nhau
+    const score = D * (1.06 - 0.06 * cosD(az - (fa + 180)));
+    if (score < best.D) best = { D: score, az };
+  }
+  const D = best.D / (1.06 - 0.06 * cosD(best.az - (fa + 180)));
   const h = D * Math.cos(elev);
-  return { pos: [tx + ox * h, D * Math.sin(elev), -(ty + oy * h)] as const, target: [tx, 0, -ty] as const };
+  const pos = [mx - cosD(best.az) * h, D * Math.sin(elev), -(my - sinD(best.az) * h)] as const;
+  return { pos, target: [mx, 0, -my] as const };
 }
 
 function Cam({ pos, target }: { pos: readonly [number, number, number]; target: readonly [number, number, number] }) {

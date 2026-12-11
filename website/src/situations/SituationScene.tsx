@@ -140,7 +140,7 @@ function ActorView({
         {BLOB_KINDS.has(k) && <BlobShadow w={Math.max(0.6, body.width)} l={Math.max(0.6, body.length)} z={zMid} />}
         <InkOutline deps={[k]}>
           {k === "me" && <MyScooter />}
-          {k === "moto" && <Scooter bodyColor={m.a.color ?? "#8E44AD"} helmetColor={m.a.helmet ?? "#FFFFFF"} />}
+          {k === "moto" && <Scooter ride={m.a.ride ?? "xe-may"} bodyColor={m.a.color ?? "#8E44AD"} helmetColor={m.a.helmet ?? "#FFFFFF"} />}
           {k === "car" && <SimpleCar color={m.a.color ?? "#B22222"} />}
           {k === "pedestrian" && (
             <group scale={m.a.look === "child" ? 0.72 : 1}>
@@ -208,7 +208,7 @@ function ActorView({
             // xe máy thồ bó ống nước dài: hàng chìa ra trước và sau xe
             <>
               <group position={[0, 0, BODY.cargo.length / 2]}>
-                <Scooter bodyColor={m.a.color ?? "#7F8C8D"} helmetColor={m.a.helmet ?? "#FFFFFF"} />
+                <Scooter ride={m.a.ride ?? "xe-may"} bodyColor={m.a.color ?? "#7F8C8D"} helmetColor={m.a.helmet ?? "#FFFFFF"} />
               </group>
               <mesh position={[0.15, 1.05, BODY.cargo.length / 2]}>
                 <boxGeometry args={[0.3, 0.22, BODY.cargo.length]} />

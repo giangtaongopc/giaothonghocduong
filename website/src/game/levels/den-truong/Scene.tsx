@@ -218,12 +218,12 @@ function ChaseRig({
       {lights}
       <group ref={bike}>
         <Scooter bodyColor={mySkin.colors.body} helmetColor={mySkin.colors.helmet} />
-        {/* Đèn xi nhan hai đầu tay lái (mô hình xe đạp điện quay mặt về −Z) */}
-        <mesh ref={blinkL} position={[-0.33, 1.18, -0.6]} visible={false}>
+        {/* Đèn xi nhan hai đầu tay lái (mô hình xe đạp điện chi tiết quay mặt về −Z, tay lái cao 1,0 m) */}
+        <mesh ref={blinkL} position={[-0.37, 1.0, -0.2]} visible={false}>
           <sphereGeometry args={[0.07, 10, 8]} />
           <meshBasicMaterial color="#FFA21A" toneMapped={false} />
         </mesh>
-        <mesh ref={blinkR} position={[0.33, 1.18, -0.6]} visible={false}>
+        <mesh ref={blinkR} position={[0.37, 1.0, -0.2]} visible={false}>
           <sphereGeometry args={[0.07, 10, 8]} />
           <meshBasicMaterial color="#FFA21A" toneMapped={false} />
         </mesh>

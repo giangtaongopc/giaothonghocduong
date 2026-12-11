@@ -2,7 +2,7 @@
 // Kịch bản từng bước (camera, vùng mù, các bạn minh hoạ, tình huống) ở storySteps.ts; file này chỉ dựng cảnh và
 // cho xe chuyển động. Xe container dùng Truck.tsx (đầu kéo + rơ-moóc), 5 xe còn lại dùng BigVehicles.tsx.
 
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Group } from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Line, OrbitControls } from "@react-three/drei";
@@ -37,6 +37,7 @@ import {
 import { useHeavy } from "@/game/logic/heavy";
 import { containerTurnSim, rigidTurnSim } from "./storyTurn";
 import { useTx } from "@/i18n/tx";
+import { isQuay } from "@/lib/quay";
 
 interface Props {
   vehicle: BigVehicleId;
@@ -70,6 +71,7 @@ export function StoryScene({ vehicle, step, reducedMotion, steps: custom, intera
   const { size } = useThree();
   const portrait = size.width / size.height < 0.9;
   const pose = portrait ? s.cameraPortrait : s.camera;
+  const [quay] = useState(isQuay);
   // Đèn mặt trời (bóng đổ) bám theo giữa thân xe ở tư thế của bước; xe container giữ như cũ
   const base = stepBasePose(s);
   const half = BIG_VEHICLES[vehicle].length / 2;
@@ -85,7 +87,13 @@ export function StoryScene({ vehicle, step, reducedMotion, steps: custom, intera
           <OrbitStart pose={pose} />
         </>
       ) : (
-        <CameraRig pose={pose} instant={reducedMotion} lambda={2.2} offset={portrait ? { x: 0, y: 0.22 } : { x: 0.17, y: 0 }} />
+        <CameraRig
+          pose={pose}
+          instant={reducedMotion}
+          lambda={2.2}
+          // màn thường: chừa chỗ cho khung chữ (dưới / bên phải); quay video (?quay=1) không có khung chữ → xe vào giữa khung
+          offset={quay ? { x: 0, y: 0 } : portrait ? { x: 0, y: 0.22 } : { x: 0.17, y: 0 }}
+        />
       )}
       {vehicle === "container" ? (
         <ContainerStory s={s} reducedMotion={reducedMotion} />

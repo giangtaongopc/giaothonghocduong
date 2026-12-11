@@ -227,11 +227,11 @@ const danHang: Situation = {
   duration: 11,
   actors: [
     { id: "me", kind: "me", path: north(LANE_X.moto, -10), speed: [[0, 5.5]] },
-    { id: "ban-phai", kind: "moto", color: "#16A085", path: north(5.1, 4), speed: [[0, 3.5]] },
-    { id: "ban-giua", kind: "moto", color: "#E67E22", helmet: "#2D6CDF", path: north(4.0, 4.4), speed: [[0, 3.5]] },
+    { id: "ban-phai", kind: "moto", ride: "xe-dap-dien", color: "#16A085", path: north(5.1, 4), speed: [[0, 3.5]] },
+    { id: "ban-giua", kind: "moto", ride: "xe-dap-dien", color: "#E67E22", helmet: "#2D6CDF", path: north(4.0, 4.4), speed: [[0, 3.5]] },
     {
       id: "ban-trai",
-      kind: "moto",
+      kind: "moto", ride: "xe-dap-dien",
       color: "#8E44AD",
       helmet: "#FFC20E",
       // không xi nhan, bất ngờ lạng sang trái

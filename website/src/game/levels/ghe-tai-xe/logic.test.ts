@@ -123,11 +123,11 @@ describe("thiết kế từng tình huống khớp phép tính tầm nhìn", () 
     }
   });
 
-  it("điểm mẫu khớp mô hình xe đạp điện: dài 1,8 m, đỉnh mũ 1,87 m", () => {
+  it("điểm mẫu khớp mô hình xe đạp điện chi tiết: dài 1,72 m, đỉnh mũ = bảng thông số", () => {
     const pts = riderPoints(0, 0, Math.PI / 2);
     expect(Math.max(...pts.map((q) => q.z))).toBe(RIDER_TOP);
-    expect(Math.max(...pts.map((q) => q.y))).toBeCloseTo(0.88, 2);
-    expect(Math.min(...pts.map((q) => q.y))).toBeCloseTo(-0.88, 2);
+    expect(Math.max(...pts.map((q) => q.y))).toBeCloseTo(0.86, 2);
+    expect(Math.min(...pts.map((q) => q.y))).toBeCloseTo(-0.86, 2);
   });
 });
 

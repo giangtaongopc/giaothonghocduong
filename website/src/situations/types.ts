@@ -64,6 +64,8 @@ export interface Actor {
   signals?: readonly { side: "left" | "right"; from: number; to: number }[];
   /** Nhãn nổi trên đầu xe khi xem lại ("Xe trong vòng xoay"…). */
   label?: string;
+  /** Xe hai bánh (moto, cargo) vẽ bằng mô hình nào – chỉ là hình vẽ, không đổi phép tính. Mặc định xe gắn máy. */
+  ride?: "xe-may" | "xe-dap-dien" | "xe-dap";
   /** Người đi bộ: em nhỏ (vóc nhỏ hơn) / bảo vệ (cầm biển dừng). */
   look?: "child" | "guard" | "worker";
   /** Chỉ xuất hiện từ thời điểm này (giây) – vd. em bé nhảy xuống xe; trước đó không vẽ, không tính khoảng cách. */
