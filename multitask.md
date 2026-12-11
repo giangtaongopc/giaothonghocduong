@@ -42,6 +42,10 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 11/12/2026 · MT-013 · Claude · deploy Edge Function `delete-account` (chủ dự án cho phép)
+- `supabase functions deploy delete-account` (CLI 3.6.0, mã từ commit b1c137d – xoá cả ảnh đại diện tự tải lên khi xoá tài khoản). Supabase: ACTIVE, phiên bản 12, `verify_jwt` vẫn bật. Gọi thử không đăng nhập: OPTIONS (CORS giaothonghocduong.com) 200, POST 401 „Missing authorization header" – đúng. Chưa thử xoá tài khoản thật.
+- MT-013 còn: chủ dự án tạo ứng dụng Meta (URL chính sách + `/quyen-rieng-tu#xoa-du-lieu`) và bật Facebook trong Supabase → Authentication → Providers.
+
 ### 11/12/2026 · MT-013 · Claude · kiểm DB (chỉ đọc)
 - SQL 078 lần đầu chạy từ tệp bị sửa tay thành năm 2025 → `privacy_version` = `2025-12-07`; chủ dự án chạy lại câu đúng → DB `2026-12-07`, khớp `PRIVACY_VERSION` trong `src/lib/site.ts`; `parent_consents` không có bản ghi nào mang số sai. Tệp 078 trên máy đã đưa về đúng bản trên Git. SQL 076, 077, 078 đều đã có hiệu lực; MT-013 còn deploy lại `delete-account` + cấu hình Facebook (Meta + Supabase).
 
