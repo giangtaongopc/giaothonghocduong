@@ -42,6 +42,9 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 11/12/2026 · MT-013 · Claude · kiểm DB (chỉ đọc)
+- SQL 078 lần đầu chạy từ tệp bị sửa tay thành năm 2025 → `privacy_version` = `2025-12-07`; chủ dự án chạy lại câu đúng → DB `2026-12-07`, khớp `PRIVACY_VERSION` trong `src/lib/site.ts`; `parent_consents` không có bản ghi nào mang số sai. Tệp 078 trên máy đã đưa về đúng bản trên Git. SQL 076, 077, 078 đều đã có hiệu lực; MT-013 còn deploy lại `delete-account` + cấu hình Facebook (Meta + Supabase).
+
 ### 11/12/2026 · Claude · commit 581f3c2 „Bai 2 Xe dap dien: tach luat va loi khuyen…"
 - Bài 2 `/kien-thuc/xe-dap-dien-xe-may-dien`: Luật 36 (Điều 33 khoản 3 điểm c, áp cho xe đạp qua Điều 31 khoản 2) cấm „sử dụng ô, thiết bị âm thanh" – không còn chữ „điện thoại" như luật cũ → ý ghi nhớ ghi luật cấm ô, tai nghe; dùng điện thoại ghi „Lời khuyên an toàn". Đèn: bắt buộc 18 giờ – 6 giờ (Điều 31 khoản 4), trời mưa/chạng vạng là lời khuyên (Điều 20 chỉ áp xe cơ giới) – sửa ý ghi nhớ + thẻ lật. Bỏ „Dùng điện thoại" khỏi ô „Không được" của khung minh hoạ. Thứ tự phương án câu hỏi giữ nguyên (SQL 079 không đổi). Dịch 4 thứ tiếng.
 - Kiểm tra: typecheck sạch; vitest 141/141; `check:content` đạt; build sạch; quét HTML xuất sẵn không còn chữ Việt sót ở bài này. Chưa mở trình duyệt (chỉ đổi chữ).
