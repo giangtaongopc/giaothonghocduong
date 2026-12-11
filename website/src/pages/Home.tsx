@@ -118,7 +118,7 @@ export default function Home() {
           <BlindSpotExplorer
             theme="dark"
             initialVehicle="xe-tai"
-            vehicleIds={["xe-tai", "container", "xe-tron-be-tong", "xe-bon-xang-dau", "xe-buyt", "xe-giuong-nam"]}
+            vehicleIds={["xe-tai", "xe-buyt", "xe-giuong-nam", "xe-bon-xang-dau", "container", "xe-tron-be-tong"]}
           />
         </Container>
       </section>

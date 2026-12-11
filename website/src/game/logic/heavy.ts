@@ -27,7 +27,7 @@ export type HeavyId = "xe-tai" | "container" | "xe-tron-be-tong" | "xe-bon-xang-
 /** Xe chọn được ở CHẾ ĐỘ LÁI (cabin + mô hình 3D chế độ lái chỉ có 2 xe này): xe tải trước, container cuối. */
 export const HEAVY_IDS: readonly HeavyId[] = ["xe-tai", "container"];
 /** Xe chọn được ở MÀN CHƠI (GĐ5 vùng mù hình học: cả 6 xe lớn, cùng thứ tự trang chuyên đề). */
-export const LEVEL_HEAVY_IDS: readonly HeavyId[] = ["xe-tai", "container", "xe-tron-be-tong", "xe-bon-xang-dau", "xe-buyt", "xe-giuong-nam"];
+export const LEVEL_HEAVY_IDS: readonly HeavyId[] = ["xe-tai", "xe-buyt", "xe-giuong-nam", "xe-bon-xang-dau", "container", "xe-tron-be-tong"];
 
 interface Dims {
   width: number;

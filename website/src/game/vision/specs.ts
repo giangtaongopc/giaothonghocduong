@@ -145,7 +145,7 @@ export const MIRROR_SETUPS: Record<MirrorSetup, { label: string; classes: Mirror
 };
 
 export type VisionVehicleId = "container" | "xe-tai" | "xe-tron-be-tong" | "xe-bon-xang-dau" | "xe-buyt" | "xe-giuong-nam";
-export const VISION_VEHICLE_IDS: readonly VisionVehicleId[] = ["container", "xe-tai", "xe-tron-be-tong", "xe-bon-xang-dau", "xe-buyt", "xe-giuong-nam"];
+export const VISION_VEHICLE_IDS: readonly VisionVehicleId[] = ["xe-tai", "xe-buyt", "xe-giuong-nam", "xe-bon-xang-dau", "container", "xe-tron-be-tong"];
 
 export interface VehicleSpec {
   id: VisionVehicleId;

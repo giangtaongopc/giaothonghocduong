@@ -18,7 +18,7 @@ export { TOPIC_PERSON };
 export type BigVehicleId = "container" | "xe-tai" | "xe-tron-be-tong" | "xe-bon-xang-dau" | "xe-buyt" | "xe-giuong-nam";
 
 /** Thứ tự hiển thị (nút chọn xe, bảng so sánh). Id cũng là đường dẫn /chuyen-de/diem-mu/<id>. */
-export const BIG_VEHICLE_IDS: readonly BigVehicleId[] = ["container", "xe-tai", "xe-tron-be-tong", "xe-bon-xang-dau", "xe-buyt", "xe-giuong-nam"];
+export const BIG_VEHICLE_IDS: readonly BigVehicleId[] = ["xe-tai", "xe-buyt", "xe-giuong-nam", "xe-bon-xang-dau", "container", "xe-tron-be-tong"];
 
 export function isBigVehicleId(x: string | undefined): x is BigVehicleId {
   return x !== undefined && (BIG_VEHICLE_IDS as readonly string[]).includes(x);
