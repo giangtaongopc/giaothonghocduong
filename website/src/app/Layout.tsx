@@ -45,7 +45,7 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { langPath, useLang, useT } from "@/i18n";
 import { useTx } from "@/i18n/tx";
 import { Rich } from "@/i18n/Rich";
-import { isQuay, QuayStage } from "@/lib/quay";
+import { isQuay, isQuayInner, QuayHost, QuayInner } from "@/lib/quay";
 // khung "mở khoá huy hiệu" sau khi chơi – tải riêng, chỉ khi đã đăng nhập
 const BadgeUnlockWatcher = lazy(() => import("@/badges/BadgeUnlock").then((m) => ({ default: m.BadgeUnlockWatcher })));
 
@@ -281,15 +281,16 @@ export function Layout() {
     return <Navigate to="/doi-mat-khau" replace />;
   }
 
-  // ?quay=1: cả trang thu vào khung quay dọc 540×960, ẩn menu và chân trang (lib/quay.tsx)
+  // ?quay=1: trang mở lại trong điện thoại ảo 540×960 (iframe), bên trong ẩn menu và chân trang (lib/quay.tsx)
   if (isQuay(search)) {
+    if (!isQuayInner()) return <QuayHost />;
     return (
-      <QuayStage inGame={inGame}>
+      <QuayInner inGame={inGame}>
         <ScrollRestoration />
         <Suspense fallback={<Spinner label={t("common.loadingGame")} />}>
           <Outlet />
         </Suspense>
-      </QuayStage>
+      </QuayInner>
     );
   }
 

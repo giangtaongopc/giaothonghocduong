@@ -70,7 +70,8 @@ describe("chuyển hướng tên miền (vercel.json)", () => {
       ["www.giaothonghocduong.com", "https://giaothonghocduong.com/$1", true],
     ]);
     const csp = v.headers[0].headers.find((h: { key: string }) => h.key === "Content-Security-Policy").value as string;
-    expect(csp).toContain("frame-ancestors 'none'");
+    // chỉ chính trang mình được nhúng (điện thoại ảo của chế độ quay ?quay=1) – trang ngoài vẫn không nhúng được
+    expect(csp).toContain("frame-ancestors 'self'");
     expect(csp).not.toContain("'unsafe-eval'");
   });
 });
