@@ -42,6 +42,12 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 11/12/2026 · Claude · commit 581f3c2 „Bai 2 Xe dap dien: tach luat va loi khuyen…"
+- Bài 2 `/kien-thuc/xe-dap-dien-xe-may-dien`: Luật 36 (Điều 33 khoản 3 điểm c, áp cho xe đạp qua Điều 31 khoản 2) cấm „sử dụng ô, thiết bị âm thanh" – không còn chữ „điện thoại" như luật cũ → ý ghi nhớ ghi luật cấm ô, tai nghe; dùng điện thoại ghi „Lời khuyên an toàn". Đèn: bắt buộc 18 giờ – 6 giờ (Điều 31 khoản 4), trời mưa/chạng vạng là lời khuyên (Điều 20 chỉ áp xe cơ giới) – sửa ý ghi nhớ + thẻ lật. Bỏ „Dùng điện thoại" khỏi ô „Không được" của khung minh hoạ. Thứ tự phương án câu hỏi giữ nguyên (SQL 079 không đổi). Dịch 4 thứ tiếng.
+- Kiểm tra: typecheck sạch; vitest 141/141; `check:content` đạt; build sạch; quét HTML xuất sẵn không còn chữ Việt sót ở bài này. Chưa mở trình duyệt (chỉ đổi chữ).
+- DB thật (truy vấn chỉ đọc 11/12): SQL 076/077 đã có hiệu lực (kho `profile-avatars` 5 MB); SQL 078 CHƯA – `privacy_version` vẫn `2026-10-17`.
+- Web: đã push main (Vercel tự triển khai). Hỏi – đáp câu 1 („dự án của học sinh") chủ dự án xác nhận đúng.
+
 ### 11/12/2026 · Claude · commit a86a04a „Bai 4 Di dung lan: sua theo Dieu 13 khoan 3…"
 - Bài 4 `/kien-thuc/di-dung-lan` từng ghi „xe máy đi làn bên phải trong cùng / làn dành riêng cho xe máy" – trái Điều 13 khoản 3 Luật 36 (xe thô sơ đi làn bên phải trong cùng, xe cơ giới đi làn bên trái; xe máy là xe cơ giới). Sửa ý ghi nhớ 2 và 4, thẻ lật 1, câu hỏi 1 (phương án + giải thích, giữ thứ tự phương án nên SQL 079 không đổi), hình làn đường (nhãn „Làn xe cơ giới" / „Làn xe thô sơ", chú thích, nhãn đọc màn hình); thêm „nơi có phần đường dành cho xe thô sơ thì đi đúng phần đường đó" theo Điều 31 khoản 4. Bài tập chọn làn `LaneDrill` vốn đã đúng, không sửa. Dịch Anh/Trung/Nhật/Hàn.
 - Kiểm tra: typecheck sạch; vitest 141/141; `badges.test.ts` 11/11; `check:content` đạt; build sạch; QA trình duyệt Việt/Anh/Hàn/Trung/Nhật – nhãn hình nằm gọn trong làn (rút ngắn nhãn tiếng Anh), không lỗi console.
