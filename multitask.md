@@ -43,6 +43,11 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-027 · Claude · d32fe43 (?quay=1 mọi trang 3D)
+- **Thêm:** `src/lib/quay.tsx` – `?quay=1` thu cả trang vào khung dọc 540×960 (ẩn menu, chân trang). Màn chơi (Ngồi ghế tài xế, Đặt đúng vị trí, Đến trường, Góc nhìn, Sa hình, Lái xe, Tình huống) giữ nút bấm, vẫn chơi được, canvas dpr 2 = 1080×1920; trang xem cảnh để một canvas phủ kín khung. Điểm mù tự chuyển bước mỗi 6 giây; Mũ bảo hiểm, Kiểm tra xe lùi máy quay (0,72), Nhận biết xe phóng 1,8.
+- **Kiểm tra:** `npm run build` đạt; vitest game/components, drive, yield, situations 128 đạt; Playwright (Chrome, 540×960) vào 16 trang, mọi canvas 1080×1920, chụp ảnh kiểm khung. Chưa thử trên điện thoại thật.
+- **Web:** đẩy `main`, Vercel tự triển khai.
+
 ### 12/12/2026 · MT-027 · Claude · 357b739, f53d579
 - **Thêm:** `src/game/theme.ts` (bảng màu, ánh sáng chung), `src/game/components/Toon.tsx` (trời chuyển màu, viền vỏ lật mặt, bóng tròn mờ, cờ `?quay=1`); vỏ viền xe nền instancing (`createHull` trong `vehicleModels.ts`); nhãn bong bóng có đuôi (`TagSprite bubble`); sơ đồ 2D Xe nào đi trước dùng hình xe `VehicleSvg`; ClipRecorder dpr 2 + khung dọc 9:16 1080×1920 + góc máy gần.
 - **Sửa:** cảnh chơi (ngã tư, Nhường đường, Tình huống, xe nền) đổi sang vật liệu Lambert phẳng; trang xem xe chi tiết (`vehicles3d/`, `explode/`) giữ nguyên. Xe nền bỏ bóng đổ thật, dùng bóng tròn. Đổi tên thương hiệu trong tiêu đề, metadata, JSON-LD (tên cũ giữ ở `alternateName`), manifest, SEO 5 thứ tiếng, huy hiệu, Sa hình; ảnh chia sẻ không có tên cũ nên giữ.
