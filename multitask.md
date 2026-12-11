@@ -43,6 +43,14 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-027 · Claude · de881b7, 5cb412b, 7c42125 (xi nhan xe hai bánh, vùng mù phía sau 60 m, thứ tự 6 xe lớn)
+
+- de881b7: xi nhan trước + sau đúng bên trái/phải trên mô hình xe gắn máy và xe đạp điện (Đến trường, Tình huống).
+- 5cb412b: lưới vùng mù kéo tới 60 m sau đuôi xe theo bài Phòng CSGT TP.HCM 12/05/2025; tia gương tới 100 m; tính lại dữ liệu 6 xe (khớp hàm truy vấn 0/1500 điểm lệch).
+- 7c42125: thứ tự 6 xe lớn thống nhất toàn web: Xe tải – Xe buýt – Xe giường nằm – Xe bồn xăng dầu – Xe container – Xe trộn bê tông (trang chủ, /chuyen-de/diem-mu, màn chơi xe lớn).
+- Kiểm tra: `tsc -b`, `vitest run src` (1027 đạt, 3 bỏ qua), `npm run build` đạt.
+- Trạng thái web: đã đẩy main, Vercel tự triển khai.
+
 ### 12/12/2026 · MT-027 · Claude · 9846b97 (mô hình xe chi tiết cho cảnh chơi + khung quay gom xe)
 - **Đổi:** cảnh chơi dùng mô hình xe có sẵn của trang Cấu tạo xe (xe đạp điện, xe đạp, xe gắn máy) + mũ bảo hiểm nửa đầu của trang Mũ bảo hiểm + người tay chân hai đoạn đặt đúng tay nắm / yên / sàn xe (`RiderModel.tsx`, `riderPose.ts`); gộp lưới theo màu (`Baked.tsx`, ~26–40 lần vẽ/xe). Áp cho Đến trường, Ghế tài xế, Đặt đúng vị trí, Góc nhìn (xe đạp/xe đạp điện/xe máy), Tình huống (`Actor.ride`: nhóm bạn dàn hàng = xe đạp điện, xe máy = xe gắn máy), Xe nào đi trước, Điểm mù.
 - **Vùng mù:** điểm mẫu `drive/rider.ts` lấy theo hình mới (dài 1,72 m, đỉnh mũ giữ 1,70 m theo bảng thông số); mọi tình huống "không thể thấy" giữ nguyên kết quả (test ghe-tai-xe, goc-nhin, dung-vi-tri đạt).
