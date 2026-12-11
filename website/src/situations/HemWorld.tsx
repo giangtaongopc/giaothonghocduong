@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import { HEM } from "./street";
+import { TOON } from "@/game/theme";
 
 const COLORS = ["#E8D9B5", "#CFD8E3", "#E3C7B8", "#D7E3C9", "#F2D7C9", "#DDE7EE", "#EAD9C2", "#E4E9D6", "#F3DE8A"];
 
@@ -40,13 +41,13 @@ function row(side: 1 | -1, gapY: number, seed: number): House[] {
 
 export function HemWorld() {
   const m = useMemo(() => {
-    const mk = (c: string) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
+    const mk = (c: string) => new THREE.MeshLambertMaterial({ color: c });
     return {
-      asphalt: mk("#4B5260"),
+      asphalt: mk(TOON.asphalt),
       alley: mk("#5A606B"),
-      line: mk("#F4F4EE"),
-      walk: mk("#C9C2B3"),
-      grass: mk("#9CC67A"),
+      line: mk(TOON.line),
+      walk: mk(TOON.sidewalk),
+      grass: mk(TOON.grass),
       awning: mk("#E5383B"),
       wire: mk("#2B2B2B"),
       pole: mk("#8A919E"),
@@ -100,7 +101,7 @@ export function HemWorld() {
       {houses.map((h) => (
         <mesh key={`${h.x}:${h.y}`} position={[h.x, h.h / 2, -h.y]}>
           <boxGeometry args={[10, h.h, h.w - 0.1]} />
-          <meshStandardMaterial color={h.c} roughness={0.85} />
+          <meshLambertMaterial color={h.c} />
         </mesh>
       ))}
       {/* quán ăn sáng: mái che đỏ gắn vào mặt tiền một nhà bên phải, vươn ra trên vỉa hè */}

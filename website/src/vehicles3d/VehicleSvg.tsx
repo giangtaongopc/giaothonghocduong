@@ -103,8 +103,8 @@ function Van() {
   );
 }
 
-function Bus({ coach }: { coach?: boolean }) {
-  const color = coach ? "#F2F2F2" : "#2BA84A";
+function Bus({ coach, tint }: { coach?: boolean; tint?: string }) {
+  const color = tint ?? (coach ? "#F2F2F2" : "#2BA84A");
   return (
     <g>
       <Body d={`M6 ${G - 14} L6 ${G - 84} Q6 ${G - 90} 14 ${G - 90} L180 ${G - 90} Q192 ${G - 88} 194 ${G - 72} L194 ${G - 14} Z`} fill={color} />
@@ -235,7 +235,8 @@ function Bike({ electric, cyclo }: { electric?: boolean; cyclo?: boolean }) {
   );
 }
 
-function Drawing({ id }: { id: RoadVehicleId }) {
+/** `tint`: tô màu thân xe theo bảng màu chung (ô tô, xe máy, xe buýt / xe khách, cabin xe tải); xe ưu tiên giữ màu thật. */
+function Drawing({ id, tint }: { id: RoadVehicleId; tint?: string }) {
   switch (id) {
     case "xe-dap":
       return <Bike />;
@@ -244,27 +245,27 @@ function Drawing({ id }: { id: RoadVehicleId }) {
     case "xich-lo":
       return <Bike cyclo />;
     case "xe-gan-may":
-      return <Moto color="#E9C46A" kind="gan-may" />;
+      return <Moto color={tint ?? "#E9C46A"} kind="gan-may" />;
     case "xe-mo-to":
-      return <Moto color="#C62828" kind="mo-to" />;
+      return <Moto color={tint ?? "#C62828"} kind="mo-to" />;
     case "xe-may-dien":
       return <Moto color="#2A9D8F" kind="may-dien" />;
     case "xe-csgt":
       return <Moto color="#F2F2F2" kind="csgt" />;
     case "xe-con":
-      return <Car color="#B8C1CC" />;
+      return <Car color={tint ?? "#B8C1CC"} />;
     case "xe-cong-an":
       return <Car color="#F4F5F6" police />;
     case "xe-cuu-thuong":
       return <Van />;
     case "xe-buyt":
-      return <Bus />;
+      return <Bus tint={tint} />;
     case "xe-khach":
-      return <Bus coach />;
+      return <Bus coach tint={tint} />;
     case "xe-tai":
       return (
-        <CabTruck cab="#1E6FD9">
-          <rect x={10} y={G - 84} width={132} height={62} rx={3} fill="#E9EDF1" stroke={INK} strokeWidth={1.8} />
+        <CabTruck cab={tint ?? "#1E6FD9"}>
+          <rect x={10} y={G - 84} width={132} height={62} rx={3} fill={tint ? "#FFF4CC" : "#E9EDF1"} stroke={INK} strokeWidth={1.8} />
         </CabTruck>
       );
     case "xe-container":
@@ -305,6 +306,18 @@ function Drawing({ id }: { id: RoadVehicleId }) {
         </CabTruck>
       );
   }
+}
+
+/**
+ * Hình xe nhúng vào một SVG khác (khung 200 × 120, mặt đất y = 104, đầu xe quay sang PHẢI) – vd. sơ đồ nút giao 2D.
+ */
+export function VehicleDrawing({ id, tint }: { id: RoadVehicleId; tint?: string }) {
+  return (
+    <g>
+      <ellipse cx={100} cy={G + 2} rx={92} ry={6} fill="#000" opacity={0.18} />
+      <Drawing id={id} tint={tint} />
+    </g>
+  );
 }
 
 export function VehicleSvg({ id, className = "", label }: { id: RoadVehicleId; className?: string; label: string }) {

@@ -1,11 +1,13 @@
 // Canvas 3D có "lưới an toàn": không có WebGL hoặc lỗi khi dựng cảnh → hiện nội dung dự phòng,
 // tuyệt đối không để màn hình trắng. Máy yếu → tự hạ chất lượng (tắt bóng, giảm dpr).
 
-import { Component, useState, type ReactNode } from "react";
+import { Component, useEffect, useState, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { AdaptiveDpr, PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import { hasWebGL } from "@/lib/webgl";
+import { LIGHT } from "../theme";
+import { isQuay, ToonSky } from "./Toon";
 
 export class CanvasBoundary extends Component<{ fallback: ReactNode; children: ReactNode; onError?: () => void }, { failed: boolean }> {
   state = { failed: false };
@@ -68,10 +70,33 @@ export function SafeCanvas({
   allowShadows = true,
 }: Props) {
   const [hint] = useState(deviceHint);
+  const [quay] = useState(isQuay);
   const [dpr, setDpr] = useState(() => Math.min(maxDpr, hint.touch ? 1.25 : Infinity, typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1));
   const [shadows, setShadows] = useState(allowShadows && !hint.weak);
 
   if (!hasWebGL()) return <>{fallback}</>;
+
+  // ?quay=1: khung dọc 540×960 điểm CSS × dpr 2 = đúng 1080×1920 điểm ảnh, phủ kín màn hình (ẩn menu, nút, thanh điều
+  // hướng), thu nhỏ bằng CSS cho vừa màn hình nhưng bộ đệm vẽ giữ nguyên cỡ.
+  if (quay) {
+    return (
+      <CanvasBoundary fallback={fallback} onError={onError}>
+        <QuayFrame label={label}>
+          <Canvas
+            shadows={false}
+            dpr={2}
+            resize={{ offsetSize: true }}
+            camera={{ fov: 50, near: 0.5, far: 400, position: [0, 30, 30] }}
+            gl={{ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true }}
+            frameloop="always"
+            style={{ width: QUAY_W, height: QUAY_H }}
+          >
+            {children}
+          </Canvas>
+        </QuayFrame>
+      </CanvasBoundary>
+    );
+  }
 
   return (
     <CanvasBoundary fallback={fallback} onError={onError}>
@@ -102,19 +127,45 @@ export function SafeCanvas({
   );
 }
 
+export const QUAY_W = 540;
+export const QUAY_H = 960;
+
+/** Khung quay video: phủ toàn màn hình, nền tối, khung 9:16 ở giữa thu nhỏ cho vừa (transform không đổi bộ đệm vẽ). */
+function QuayFrame({ children, label }: { children: ReactNode; label: string }) {
+  const [k, setK] = useState(1);
+  useEffect(() => {
+    const fit = () => setK(Math.min(1, window.innerWidth / QUAY_W, window.innerHeight / QUAY_H));
+    fit();
+    window.addEventListener("resize", fit);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.classList.add("quay-video");
+    return () => {
+      window.removeEventListener("resize", fit);
+      document.body.style.overflow = prev;
+      document.documentElement.classList.remove("quay-video");
+    };
+  }, []);
+  return (
+    <div className="fixed inset-0 z-[1000] grid place-items-center overflow-hidden bg-[#0E1424]" role="img" aria-label={label}>
+      <div style={{ width: QUAY_W, height: QUAY_H, transform: `scale(${k})`, transformOrigin: "center", flex: "none" }}>{children}</div>
+    </div>
+  );
+}
+
 /** Ánh sáng + bầu trời dùng chung. Đèn mặt trời bám theo vùng đang xem để bóng đổ sắc nét. */
 export function SceneLights({ target = [0, 0, 0] as [number, number, number] }: { target?: [number, number, number] }) {
   const [tgt] = useState(() => new THREE.Object3D());
   return (
     <>
-      <color attach="background" args={["#E3F0F8"]} />
-      <fog attach="fog" args={["#E3F0F8", 70, 170]} />
-      <hemisphereLight args={["#FFF8E6", "#A9B79A", 1.1]} />
+      <ToonSky fog={[70, 170]} />
+      <hemisphereLight args={[LIGHT.hemiSky, LIGHT.hemiGround, LIGHT.hemiIntensity]} />
       <primitive object={tgt} position={target} />
       <directionalLight
         target={tgt}
         position={[target[0] + 25, 45, target[2] + 18]}
-        intensity={1.9}
+        color={LIGHT.sun}
+        intensity={LIGHT.sunIntensity}
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-35}

@@ -20,6 +20,7 @@ import { BUILDING_COLORS, buildingBoxes, JUNCTION_SIGNS, SCHOOL_HEIGHT, TRAFFIC_
 import { makeLabelTexture } from "./three-utils";
 import { RoadSigns } from "./RoadSigns";
 import { useTx } from "@/i18n/tx";
+import { TOON } from "@/game/theme";
 
 const SIDEWALK_W = SIDEWALK;
 
@@ -45,7 +46,7 @@ export function FlatRects({ rects, color, y = 0.012 }: { rects: Rect2[]; color: 
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, rects.length]} receiveShadow>
       <planeGeometry args={[1, 1]} />
-      <meshStandardMaterial color={color} roughness={0.9} />
+      <meshLambertMaterial color={color} />
     </instancedMesh>
   );
 }
@@ -111,12 +112,12 @@ function Quadrants() {
     <>
       {sidewalks.map((g, i) => (
         <mesh key={`s${i}`} geometry={g} receiveShadow>
-          <meshStandardMaterial color="#D6D1C4" roughness={0.95} side={THREE.DoubleSide} />
+          <meshLambertMaterial color={TOON.sidewalk} side={THREE.DoubleSide} />
         </mesh>
       ))}
       {lots.map((g, i) => (
         <mesh key={`l${i}`} geometry={g} position={[0, 0.156, 0]} receiveShadow>
-          <meshStandardMaterial color="#CFE3B0" roughness={1} side={THREE.DoubleSide} />
+          <meshLambertMaterial color={TOON.grassLight} side={THREE.DoubleSide} />
         </mesh>
       ))}
     </>
@@ -145,11 +146,11 @@ function Trees() {
     <>
       <instancedMesh ref={trunkRef} args={[undefined, undefined, spots.length]} castShadow>
         <cylinderGeometry args={[0.16, 0.22, 2.2, 6]} />
-        <meshStandardMaterial color="#8A5A3B" roughness={1} />
+        <meshLambertMaterial color="#8A5A3B" />
       </instancedMesh>
       <instancedMesh ref={crownRef} args={[undefined, undefined, spots.length]} castShadow>
         <icosahedronGeometry args={[TREE.crownRadius, 0]} />
-        <meshStandardMaterial color="#5FAF4E" roughness={0.9} flatShading />
+        <meshLambertMaterial color="#5FAF4E" flatShading />
       </instancedMesh>
     </>
   );
@@ -179,7 +180,7 @@ function Buildings() {
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, items.length]} castShadow receiveShadow>
       <boxGeometry args={[1, 1, 1]} />
-      <meshStandardMaterial roughness={0.9} />
+      <meshLambertMaterial />
     </instancedMesh>
   );
 }
@@ -194,21 +195,21 @@ function School() {
     <group>
       <mesh position={[SCHOOL.x, 0.15 + SCHOOL_HEIGHT / 2, -SCHOOL.y]} castShadow receiveShadow>
         <boxGeometry args={[SCHOOL.w, SCHOOL_HEIGHT, SCHOOL.d]} />
-        <meshStandardMaterial color="#FFF6DC" roughness={0.9} />
+        <meshLambertMaterial color="#FFF6DC" />
       </mesh>
       <mesh position={[SCHOOL.x, 3.2, -front + 0.02]}>
         <boxGeometry args={[SCHOOL.w + 0.1, 0.5, 0.1]} />
-        <meshStandardMaterial color="#FFC20E" />
+        <meshLambertMaterial color="#FFC20E" />
       </mesh>
       <mesh position={[SCHOOL.x, 6.6, -front + 0.08]}>
         <planeGeometry args={[12, 1.5]} />
-        <meshStandardMaterial map={sign} />
+        <meshLambertMaterial map={sign} />
       </mesh>
       {/* Cửa sổ */}
       {Array.from({ length: 8 }, (_, i) => (
         <mesh key={i} position={[SCHOOL.x - SCHOOL.w / 2 + 2 + i * 2.6, 1.8, -front + 0.03]}>
           <planeGeometry args={[1.4, 1.2]} />
-          <meshStandardMaterial color="#9CC3E6" />
+          <meshLambertMaterial color="#9CC3E6" />
         </mesh>
       ))}
       {/* Hàng rào + cổng */}
@@ -218,13 +219,13 @@ function School() {
       ].map(([a, b], i) => (
         <mesh key={i} position={[(a + b) / 2, 0.75, -fenceY]} castShadow>
           <boxGeometry args={[b - a, 1.2, 0.15]} />
-          <meshStandardMaterial color="#E9EEF5" />
+          <meshLambertMaterial color="#E9EEF5" />
         </mesh>
       ))}
       {[gateX - 2.2, gateX + 2.2].map((x) => (
         <mesh key={x} position={[x, 1.3, -fenceY]} castShadow>
           <boxGeometry args={[0.5, 2.3, 0.5]} />
-          <meshStandardMaterial color="#FFC20E" />
+          <meshLambertMaterial color="#FFC20E" />
         </mesh>
       ))}
     </group>
@@ -241,9 +242,9 @@ const crossOf = (s: LightState): LightState => (s === "red" ? "green" : s === "o
 
 function lampMats() {
   return {
-    red: new THREE.MeshStandardMaterial({ color: "#5a1416", emissive: "#E5383B", emissiveIntensity: 0 }),
-    yellow: new THREE.MeshStandardMaterial({ color: "#5a4a10", emissive: "#FFC20E", emissiveIntensity: 0 }),
-    green: new THREE.MeshStandardMaterial({ color: "#123d1d", emissive: "#2BA84A", emissiveIntensity: 0 }),
+    red: new THREE.MeshLambertMaterial({ color: "#5a1416", emissive: "#E5383B", emissiveIntensity: 0 }),
+    yellow: new THREE.MeshLambertMaterial({ color: "#5a4a10", emissive: "#FFC20E", emissiveIntensity: 0 }),
+    green: new THREE.MeshLambertMaterial({ color: "#123d1d", emissive: "#2BA84A", emissiveIntensity: 0 }),
   };
 }
 type LampMats = ReturnType<typeof lampMats>;
@@ -260,16 +261,16 @@ function TrafficLightPole({ k, mats }: { k: number; mats: LampMats }) {
     <group rotation={[0, (k * Math.PI) / 2, 0]}>
       <mesh position={[px, poleHeight / 2, pz]} castShadow>
         <cylinderGeometry args={[0.12, 0.14, poleHeight, 8]} />
-        <meshStandardMaterial color="#3A4150" />
+        <meshLambertMaterial color="#3A4150" />
       </mesh>
       <mesh position={[(px + headX) / 2, armHeight, pz]}>
         <boxGeometry args={[px - headX, 0.14, 0.14]} />
-        <meshStandardMaterial color="#3A4150" />
+        <meshLambertMaterial color="#3A4150" />
       </mesh>
       <group position={[headX, head.centerHeight, pz]}>
         <mesh castShadow>
           <boxGeometry args={[head.w, head.h, head.d]} />
-          <meshStandardMaterial color="#1F2A44" />
+          <meshLambertMaterial color="#1F2A44" />
         </mesh>
         {(["red", "yellow", "green"] as const).map((c, i) => (
           <mesh key={c} position={[0, 0.45 - i * 0.45, 0.23]} rotation={[Math.PI / 2, 0, 0]} material={mats[c]}>
@@ -327,22 +328,22 @@ export function World({
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
         <planeGeometry args={[420, 420]} />
-        <meshStandardMaterial color="#D8E6C2" roughness={1} />
+        <meshLambertMaterial color={TOON.grassLight} />
       </mesh>
       {/* Mặt đường */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[ROAD_HALF * 2, ROAD_EXTENT * 2]} />
-        <meshStandardMaterial color="#4A5160" roughness={0.95} />
+        <meshLambertMaterial color={TOON.asphalt} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]} receiveShadow>
         <planeGeometry args={[ROAD_EXTENT * 2, ROAD_HALF * 2]} />
-        <meshStandardMaterial color="#4A5160" roughness={0.95} />
+        <meshLambertMaterial color={TOON.asphalt} />
       </mesh>
       {/* Vạch kẻ */}
-      <FlatRects rects={mk.yellow} color="#FFC20E" />
-      <FlatRects rects={mk.white} color="#F5F5F0" />
-      <FlatRects rects={mk.zebra} color="#F5F5F0" />
-      <FlatRects rects={mk.stop} color="#F5F5F0" />
+      <FlatRects rects={mk.yellow} color={TOON.lineYellow} />
+      <FlatRects rects={mk.white} color={TOON.line} />
+      <FlatRects rects={mk.zebra} color={TOON.line} />
+      <FlatRects rects={mk.stop} color={TOON.line} />
       <Quadrants />
       <Trees />
       <Buildings />

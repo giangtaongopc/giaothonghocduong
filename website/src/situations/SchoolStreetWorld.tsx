@@ -9,6 +9,7 @@ import type { RoadSignSpot } from "@/game/logic/roadSigns";
 import { ST } from "./street";
 import type { StreetOpts } from "./types";
 import { useTx } from "@/i18n/tx";
+import { TOON } from "@/game/theme";
 
 const N = Math.PI / 2;
 const S = -Math.PI / 2;
@@ -49,13 +50,13 @@ const SHOPS: { y: number; w: number; h: number; c: string }[] = [
 
 function useMats() {
   return useMemo(() => {
-    const m = (c: string) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
+    const m = (c: string) => new THREE.MeshLambertMaterial({ color: c });
     return {
-      asphalt: m("#4B5260"),
-      line: m("#F4F4EE"),
-      sidewalk: m("#C9C2B3"),
+      asphalt: m(TOON.asphalt),
+      line: m(TOON.line),
+      sidewalk: m(TOON.sidewalk),
       ramp: m("#B8B1A3"),
-      grass: m("#9CC67A"),
+      grass: m(TOON.grass),
       fence: m("#E8E4DA"),
       rail: m("#2F6E3B"),
       wall: m("#F3DE8A"),
@@ -211,14 +212,14 @@ export function SchoolStreetWorld({ opts }: { opts: StreetOpts }) {
       {SHOPS.map((b) => (
         <mesh key={b.y} position={[-ST.half - sw - 1 - b.w / 2, b.h / 2, -b.y]}>
           <boxGeometry args={[b.w, b.h, 11.5]} />
-          <meshStandardMaterial color={b.c} roughness={0.85} />
+          <meshLambertMaterial color={b.c} />
         </mesh>
       ))}
       {!school &&
         SHOPS.map((b) => (
           <mesh key={`e${b.y}`} position={[ST.half + sw + 1 + b.w / 2, b.h / 2, -(b.y + 6)]}>
             <boxGeometry args={[b.w, b.h * 0.9, 11.5]} />
-            <meshStandardMaterial color={b.c} roughness={0.85} />
+            <meshLambertMaterial color={b.c} />
           </mesh>
         ))}
       {[-55, -40, -25, -12, 44, 60, 76, 92].map((y) => (

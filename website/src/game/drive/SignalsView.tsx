@@ -36,8 +36,8 @@ const one = new THREE.Vector3(1, 1, 1);
 export function SignalsView({ sim, spots, markers = false }: Props) {
   const res = useMemo(
     () => ({
-      pole: new THREE.MeshStandardMaterial({ color: "#3A4150", roughness: 0.8 }),
-      housing: new THREE.MeshStandardMaterial({ color: "#1F2A44", roughness: 0.7 }),
+      pole: new THREE.MeshLambertMaterial({ color: "#3A4150" }),
+      housing: new THREE.MeshLambertMaterial({ color: "#1F2A44" }),
       lamp: new THREE.MeshBasicMaterial({ color: "#FFFFFF", toneMapped: false }),
       halo: new THREE.MeshBasicMaterial({ color: "#FFFFFF", toneMapped: false, transparent: true, opacity: 0.85 }),
       poleGeo: new THREE.CylinderGeometry(0.12, 0.15, 5.6, 8),

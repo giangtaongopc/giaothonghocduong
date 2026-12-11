@@ -3,24 +3,25 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import { KC, NB } from "./roads";
+import { TOON } from "@/game/theme";
 
-const YELLOW_LINE = "#F2C230";
+const YELLOW_LINE = TOON.lineYellow;
 
 function useMats() {
   return useMemo(() => {
-    const m = (c: string, rough = 0.9) => new THREE.MeshStandardMaterial({ color: c, roughness: rough });
+    const m = (c: string) => new THREE.MeshLambertMaterial({ color: c });
     return {
-      asphalt: m("#4B5260"),
-      branch: m("#525965"),
-      white: m("#F4F4EE"),
+      asphalt: m(TOON.asphalt),
+      branch: m(TOON.asphaltDark),
+      white: m(TOON.line),
       yellow: m(YELLOW_LINE),
-      walk: m("#C9C2B3"),
-      grass: m("#9CC67A"),
+      walk: m(TOON.sidewalk),
+      grass: m(TOON.grass),
       wall: m("#D9CBB0"),
       roof: m("#B5543C"),
       leaf: m("#3F8F4A"),
       trunk: m("#7A5A3A"),
-      rail: m("#C8CDD3", 0.5),
+      rail: m("#C8CDD3"),
     };
   }, []);
 }
@@ -74,7 +75,7 @@ function House({ x, y, w, d, h, c, m }: { x: number; y: number; w: number; d: nu
     <group position={[x, 0, -y]}>
       <mesh position={[0, h / 2, 0]}>
         <boxGeometry args={[w, h, d]} />
-        <meshStandardMaterial color={c} roughness={0.85} />
+        <meshLambertMaterial color={c} />
       </mesh>
       <mesh position={[0, h + 0.25, 0]} material={m.roof}>
         <boxGeometry args={[w + 0.4, 0.5, d + 0.4]} />

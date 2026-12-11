@@ -1,13 +1,14 @@
 // Cảnh 3D của một tình huống: thế giới (vòng xoay…) + các xe chạy theo thời gian (đọc thời điểm từ ref mỗi khung hình
 // – không render lại React), xi nhan nhấp nháy, nhãn nổi trên xe gây nguy hiểm, vòng cảnh báo khi va chạm / suýt va
 // chạm, máy quay bám sau xe em hoặc nhìn từ trên cao.
-import { useMemo, useRef, type MutableRefObject } from "react";
+import { useMemo, useRef, useState, type MutableRefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { Scooter } from "@/game/components/Scooter";
 import { Pedestrian, SimpleCar } from "@/game/components/StreetProps";
 import { RigidVehicle } from "@/game/components/BigVehicles";
 import { TagSprite } from "@/game/components/Sprites";
+import { BlobShadow, InkOutline, isQuay, ToonLights, ToonSky } from "@/game/components/Toon";
 import { headingToRotY } from "@/game/components/three-utils";
 import type { Pose as FrontPose } from "@/game/logic/geometry";
 import { World, type LightState } from "@/game/components/World";
@@ -35,6 +36,9 @@ export interface SceneClock {
 const to3 = (x: number, y: number, h = 0): [number, number, number] => [x, h, -y];
 
 /** Xe đạp điện của em – màu theo giao diện xe "xe-em" (quản trị đổi được). */
+/** Vật có bóng tròn mờ dưới thân (xe và người). */
+const BLOB_KINDS = new Set<string>(["me", "moto", "car", "truck", "bus", "pedestrian", "ambulance", "firetruck", "cargo"]);
+
 function MyScooter() {
   const skin = useSkin("xe-em");
   return <Scooter bodyColor={skin.colors.body} helmetColor={skin.colors.helmet} />;
@@ -133,133 +137,136 @@ function ActorView({
   return (
     <>
       <group ref={g}>
-        {k === "me" && <MyScooter />}
-        {k === "moto" && <Scooter bodyColor={m.a.color ?? "#8E44AD"} helmetColor={m.a.helmet ?? "#FFFFFF"} />}
-        {k === "car" && <SimpleCar color={m.a.color ?? "#B22222"} />}
-        {k === "pedestrian" && (
-          <group scale={m.a.look === "child" ? 0.72 : 1}>
-            <Pedestrian />
-          </group>
-        )}
-        {(m.a.look === "guard" || m.a.look === "worker") && (
-          // áo phản quang (bảo vệ, công nhân vệ sinh)
-          <mesh position={[0, 1.08, 0]}>
-            <cylinderGeometry args={[0.215, 0.215, 0.36, 10]} />
-            <meshStandardMaterial color={m.a.look === "worker" ? "#FF8C1A" : "#F28C28"} />
-          </mesh>
-        )}
-        {m.a.passenger && (
-          // em nhỏ ngồi sau người lái, tay trái cầm mũ bảo hiểm chìa ra ngoài
-          <group ref={rider}>
-            <mesh position={[0, 1.08, 0.66]}>
-              <capsuleGeometry args={[0.13, 0.24, 4, 8]} />
-              <meshStandardMaterial color="#FFFFFF" />
-            </mesh>
-            <mesh position={[0, 1.4, 0.68]}>
-              <sphereGeometry args={[0.11, 12, 10]} />
-              <meshStandardMaterial color="#F2C49B" />
-            </mesh>
-            <mesh position={[0, 1.44, 0.69]}>
-              <sphereGeometry args={[0.115, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
-              <meshStandardMaterial color="#2B2B2B" />
-            </mesh>
-            <mesh position={[-0.2, 1.1, 0.6]} rotation={[0, 0, -1.1]}>
-              <capsuleGeometry args={[0.04, 0.26, 3, 6]} />
-              <meshStandardMaterial color="#FFFFFF" />
-            </mesh>
-            <mesh ref={held} position={[-0.36, 1.0, 0.58]}>
-              <sphereGeometry args={[0.15, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
-              <meshStandardMaterial color={m.a.passenger.helmet ?? "#E5383B"} />
-            </mesh>
-          </group>
-        )}
-        {k === "helmet" && (
-          <mesh position={[0, 0.02, 0]} rotation={[0.4, 0, 0.3]}>
-            <sphereGeometry args={[0.15, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
-            <meshStandardMaterial color={m.a.color ?? "#E5383B"} />
-          </mesh>
-        )}
-        {k === "ball" && (
-          <mesh position={[0, 0.12, 0]}>
-            <sphereGeometry args={[0.12, 14, 10]} />
-            <meshStandardMaterial color={m.a.color ?? "#FFC20E"} />
-          </mesh>
-        )}
-        {k === "obstacle" && (
-          // nắp hố ga trồi lên khỏi mặt đường
-          <>
-            <mesh position={[0, 0.06, 0]}>
-              <cylinderGeometry args={[0.45, 0.5, 0.12, 20]} />
-              <meshStandardMaterial color="#3B3F46" metalness={0.4} roughness={0.5} />
-            </mesh>
-            <mesh position={[0, 0.125, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-              <ringGeometry args={[0.2, 0.32, 20]} />
-              <meshStandardMaterial color="#5C626C" />
-            </mesh>
-          </>
-        )}
-        {k === "cargo" && (
-          // xe máy thồ bó ống nước dài: hàng chìa ra trước và sau xe
-          <>
-            <group position={[0, 0, BODY.cargo.length / 2]}>
-              <Scooter bodyColor={m.a.color ?? "#7F8C8D"} helmetColor={m.a.helmet ?? "#FFFFFF"} />
+        {BLOB_KINDS.has(k) && <BlobShadow w={Math.max(0.6, body.width)} l={Math.max(0.6, body.length)} z={zMid} />}
+        <InkOutline deps={[k]}>
+          {k === "me" && <MyScooter />}
+          {k === "moto" && <Scooter bodyColor={m.a.color ?? "#8E44AD"} helmetColor={m.a.helmet ?? "#FFFFFF"} />}
+          {k === "car" && <SimpleCar color={m.a.color ?? "#B22222"} />}
+          {k === "pedestrian" && (
+            <group scale={m.a.look === "child" ? 0.72 : 1}>
+              <Pedestrian />
             </group>
-            <mesh position={[0.15, 1.05, BODY.cargo.length / 2]}>
-              <boxGeometry args={[0.3, 0.22, BODY.cargo.length]} />
-              <meshStandardMaterial color="#D9DDE3" />
+          )}
+          {(m.a.look === "guard" || m.a.look === "worker") && (
+            // áo phản quang (bảo vệ, công nhân vệ sinh)
+            <mesh position={[0, 1.08, 0]}>
+              <cylinderGeometry args={[0.215, 0.215, 0.36, 10]} />
+              <meshLambertMaterial color={m.a.look === "worker" ? "#FF8C1A" : "#F28C28"} />
             </mesh>
-            <mesh position={[0.15, 1.05, BODY.cargo.length - 0.1]}>
-              <boxGeometry args={[0.32, 0.24, 0.2]} />
-              <meshBasicMaterial color="#E5383B" />
-            </mesh>
-          </>
-        )}
-        {(k === "ambulance" || k === "firetruck") && <Emergency kind={k} lights={lights} />}
-        {k === "train" && (
-          // đầu máy + 2 toa (gốc ở mũi đầu máy, thân lùi về phía +Z)
-          <>
-            <mesh position={[0, 2.15, 8]}>
-              <boxGeometry args={[3.1, 3.9, 16]} />
-              <meshStandardMaterial color="#1F4E9C" />
-            </mesh>
-            <mesh position={[0, 1.4, 8]}>
-              <boxGeometry args={[3.14, 0.4, 16.05]} />
-              <meshStandardMaterial color="#FFC20E" />
-            </mesh>
-            {[24.4, 40.2].map((z) => (
-              <mesh key={z} position={[0, 2.1, z]}>
-                <boxGeometry args={[3.0, 3.6, 15.2]} />
-                <meshStandardMaterial color="#2E7D4F" />
+          )}
+          {m.a.passenger && (
+            // em nhỏ ngồi sau người lái, tay trái cầm mũ bảo hiểm chìa ra ngoài
+            <group ref={rider}>
+              <mesh position={[0, 1.08, 0.66]}>
+                <capsuleGeometry args={[0.13, 0.24, 4, 8]} />
+                <meshLambertMaterial color="#FFFFFF" />
               </mesh>
-            ))}
-          </>
-        )}
-        {m.a.look === "guard" && (
-          // bảo vệ: áo phản quang + biển dừng cầm tay giơ cao
-          <>
-            <mesh position={[0.32, 1.55, -0.05]}>
-              <cylinderGeometry args={[0.025, 0.025, 1.1, 6]} />
-              <meshStandardMaterial color="#5B6478" />
+              <mesh position={[0, 1.4, 0.68]}>
+                <sphereGeometry args={[0.11, 12, 10]} />
+                <meshLambertMaterial color="#F2C49B" />
+              </mesh>
+              <mesh position={[0, 1.44, 0.69]}>
+                <sphereGeometry args={[0.115, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
+                <meshLambertMaterial color="#2B2B2B" />
+              </mesh>
+              <mesh position={[-0.2, 1.1, 0.6]} rotation={[0, 0, -1.1]}>
+                <capsuleGeometry args={[0.04, 0.26, 3, 6]} />
+                <meshLambertMaterial color="#FFFFFF" />
+              </mesh>
+              <mesh ref={held} position={[-0.36, 1.0, 0.58]}>
+                <sphereGeometry args={[0.15, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
+                <meshLambertMaterial color={m.a.passenger.helmet ?? "#E5383B"} />
+              </mesh>
+            </group>
+          )}
+          {k === "helmet" && (
+            <mesh position={[0, 0.02, 0]} rotation={[0.4, 0, 0.3]}>
+              <sphereGeometry args={[0.15, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
+              <meshLambertMaterial color={m.a.color ?? "#E5383B"} />
             </mesh>
-            <mesh position={[0.32, 2.15, -0.06]} rotation={[Math.PI / 2, 0, 0]}>
-              <cylinderGeometry args={[0.24, 0.24, 0.03, 16]} />
-              <meshBasicMaterial color="#E5383B" />
+          )}
+          {k === "ball" && (
+            <mesh position={[0, 0.12, 0]}>
+              <sphereGeometry args={[0.12, 14, 10]} />
+              <meshLambertMaterial color={m.a.color ?? "#FFC20E"} />
             </mesh>
-          </>
-        )}
-        {k === "door" && (
-          // cánh cửa ô tô mở ra: tấm sơn cùng màu xe + kính (gốc ở mép ngoài, thân tấm lùi về phía +Z)
-          <>
-            <mesh position={[0, 0.62, BODY.door.length / 2]}>
-              <boxGeometry args={[0.07, 0.7, BODY.door.length]} />
-              <meshStandardMaterial color={m.a.color ?? "#B22222"} />
-            </mesh>
-            <mesh position={[0, 1.15, BODY.door.length / 2 + 0.05]}>
-              <boxGeometry args={[0.05, 0.42, BODY.door.length - 0.15]} />
-              <meshStandardMaterial color="#22304A" />
-            </mesh>
-          </>
-        )}
+          )}
+          {k === "obstacle" && (
+            // nắp hố ga trồi lên khỏi mặt đường
+            <>
+              <mesh position={[0, 0.06, 0]}>
+                <cylinderGeometry args={[0.45, 0.5, 0.12, 20]} />
+                <meshLambertMaterial color="#3B3F46" />
+              </mesh>
+              <mesh position={[0, 0.125, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                <ringGeometry args={[0.2, 0.32, 20]} />
+                <meshLambertMaterial color="#5C626C" />
+              </mesh>
+            </>
+          )}
+          {k === "cargo" && (
+            // xe máy thồ bó ống nước dài: hàng chìa ra trước và sau xe
+            <>
+              <group position={[0, 0, BODY.cargo.length / 2]}>
+                <Scooter bodyColor={m.a.color ?? "#7F8C8D"} helmetColor={m.a.helmet ?? "#FFFFFF"} />
+              </group>
+              <mesh position={[0.15, 1.05, BODY.cargo.length / 2]}>
+                <boxGeometry args={[0.3, 0.22, BODY.cargo.length]} />
+                <meshLambertMaterial color="#D9DDE3" />
+              </mesh>
+              <mesh position={[0.15, 1.05, BODY.cargo.length - 0.1]}>
+                <boxGeometry args={[0.32, 0.24, 0.2]} />
+                <meshBasicMaterial color="#E5383B" />
+              </mesh>
+            </>
+          )}
+          {(k === "ambulance" || k === "firetruck") && <Emergency kind={k} lights={lights} />}
+          {k === "train" && (
+            // đầu máy + 2 toa (gốc ở mũi đầu máy, thân lùi về phía +Z)
+            <>
+              <mesh position={[0, 2.15, 8]}>
+                <boxGeometry args={[3.1, 3.9, 16]} />
+                <meshLambertMaterial color="#1F4E9C" />
+              </mesh>
+              <mesh position={[0, 1.4, 8]}>
+                <boxGeometry args={[3.14, 0.4, 16.05]} />
+                <meshLambertMaterial color="#FFC20E" />
+              </mesh>
+              {[24.4, 40.2].map((z) => (
+                <mesh key={z} position={[0, 2.1, z]}>
+                  <boxGeometry args={[3.0, 3.6, 15.2]} />
+                  <meshLambertMaterial color="#2E7D4F" />
+                </mesh>
+              ))}
+            </>
+          )}
+          {m.a.look === "guard" && (
+            // bảo vệ: áo phản quang + biển dừng cầm tay giơ cao
+            <>
+              <mesh position={[0.32, 1.55, -0.05]}>
+                <cylinderGeometry args={[0.025, 0.025, 1.1, 6]} />
+                <meshLambertMaterial color="#5B6478" />
+              </mesh>
+              <mesh position={[0.32, 2.15, -0.06]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.24, 0.24, 0.03, 16]} />
+                <meshBasicMaterial color="#E5383B" />
+              </mesh>
+            </>
+          )}
+          {k === "door" && (
+            // cánh cửa ô tô mở ra: tấm sơn cùng màu xe + kính (gốc ở mép ngoài, thân tấm lùi về phía +Z)
+            <>
+              <mesh position={[0, 0.62, BODY.door.length / 2]}>
+                <boxGeometry args={[0.07, 0.7, BODY.door.length]} />
+                <meshLambertMaterial color={m.a.color ?? "#B22222"} />
+              </mesh>
+              <mesh position={[0, 1.15, BODY.door.length / 2 + 0.05]}>
+                <boxGeometry args={[0.05, 0.42, BODY.door.length - 0.15]} />
+                <meshLambertMaterial color="#22304A" />
+              </mesh>
+            </>
+          )}
+        </InkOutline>
         <mesh ref={blinkL} position={[-halfW, roof, zMid]} visible={false}>
           <sphereGeometry args={[blinkR0, 10, 8]} />
           <meshBasicMaterial color="#FF9F1C" />
@@ -272,14 +279,18 @@ function ActorView({
           <ringGeometry args={[Math.max(body.length, 2) * 0.62, Math.max(body.length, 2) * 0.62 + 0.35, 40]} />
           <meshBasicMaterial color="#E5383B" transparent opacity={0.9} />
         </mesh>
-        {m.a.label && hazard && <TagSprite text={tx(m.a.label)} tone="danger" position={[0, roof + 1.4, zMid]} px={26} />}
+        {m.a.label && hazard && <TagSprite text={tx(m.a.label)} tone="danger" position={[0, roof + 0.5, Math.min(zMid, 1.2)]} px={26} bubble />}
         {k === "me" && (
           <group ref={meTag}>
-            <TagSprite text={tx("Em")} tone="info" position={[0, 2.6, 0]} px={26} />
+            <TagSprite text={tx("Em")} tone="info" position={[0, 2.2, 0]} px={26} bubble />
           </group>
         )}
       </group>
-      {(k === "truck" || k === "bus") && <RigidVehicle id={k === "truck" ? "xe-tai" : "xe-buyt"} poseRef={poseRef} signal="none" />}
+      {(k === "truck" || k === "bus") && (
+        <InkOutline>
+          <RigidVehicle id={k === "truck" ? "xe-tai" : "xe-buyt"} poseRef={poseRef} signal="none" />
+        </InkOutline>
+      )}
     </>
   );
 }
@@ -295,26 +306,26 @@ export function Emergency({ kind, lights }: { kind: "ambulance" | "firetruck"; l
     <group>
       <mesh position={[0, 0.45, b.length / 2]}>
         <boxGeometry args={[b.width, 0.5, b.length]} />
-        <meshStandardMaterial color="#2B2B2B" />
+        <meshLambertMaterial color="#2B2B2B" />
       </mesh>
       <mesh position={[0, 0.7 + (h - 0.7) / 2, b.length / 2 + (fire ? 0.6 : 0.4)]}>
         <boxGeometry args={[b.width, h - 0.7, b.length - (fire ? 1.2 : 0.8)]} />
-        <meshStandardMaterial color={body} />
+        <meshLambertMaterial color={body} />
       </mesh>
       <mesh position={[0, 0.7 + (h - 1.1) / 2, fire ? 0.55 : 0.4]}>
         <boxGeometry args={[b.width - 0.05, h - 1.1, fire ? 1.1 : 0.8]} />
-        <meshStandardMaterial color={body} />
+        <meshLambertMaterial color={body} />
       </mesh>
       {/* kính lái */}
       <mesh position={[0, h - 0.75, 0.02]}>
         <boxGeometry args={[b.width - 0.3, 0.55, 0.06]} />
-        <meshStandardMaterial color="#22304A" />
+        <meshLambertMaterial color="#22304A" />
       </mesh>
       {fire ? (
         // thang trên nóc
         <mesh position={[0, h + 0.15, b.length / 2 + 0.4]}>
           <boxGeometry args={[0.8, 0.15, b.length - 1.8]} />
-          <meshStandardMaterial color="#CFD3D8" metalness={0.5} />
+          <meshLambertMaterial color="#CFD3D8" />
         </mesh>
       ) : (
         <>
@@ -331,7 +342,7 @@ export function Emergency({ kind, lights }: { kind: "ambulance" | "firetruck"; l
       {/* giàn đèn ưu tiên */}
       <mesh position={[0, h + 0.05, fire ? 0.6 : 0.45]}>
         <boxGeometry args={[1.2, 0.12, 0.3]} />
-        <meshStandardMaterial color="#3A3F48" />
+        <meshLambertMaterial color="#3A3F48" />
       </mesh>
       {[-0.35, 0.35].map((x, i) => (
         <mesh
@@ -355,6 +366,7 @@ function Camera({ me, clock, mode, scene }: { me: Moving; clock: MutableRefObjec
   const pos = useRef(new THREE.Vector3(0, 30, 30));
   const look = useRef(new THREE.Vector3());
   const ready = useRef(false);
+  const [quay] = useState(isQuay);
   /** Hướng máy quay: bám hướng xe nhưng trễ một chút (mượt khi xe đổi hướng / lách) */
   const head = useRef<number | null>(null);
   useFrame((_, dt) => {
@@ -368,9 +380,17 @@ function Camera({ me, clock, mode, scene }: { me: Moving; clock: MutableRefObjec
     const fy = Math.sin(head.current);
     // xe em đang lên dốc cầu: máy quay nâng theo mặt đường
     const gz = groundAt(scene, p.x, p.y);
-    const wantPos =
-      mode.current === "top" ? new THREE.Vector3(p.x - fx * 6, 34 + gz, -(p.y - fy * 6) + 10) : new THREE.Vector3(p.x - fx * 7.5, 4.2 + gz, -(p.y - fy * 7.5));
-    const wantLook = mode.current === "top" ? new THREE.Vector3(p.x + fx * 4, gz, -(p.y + fy * 4)) : new THREE.Vector3(p.x + fx * 7, 1.2 + gz, -(p.y + fy * 7));
+    // quay video dọc: máy sau lưng xe em, cách 15 m, nghiêng 40°, nhìn hơi về phía trước
+    const wantPos = quay
+      ? new THREE.Vector3(p.x - fx * 11.5, 9.6 + gz, -(p.y - fy * 11.5))
+      : mode.current === "top"
+        ? new THREE.Vector3(p.x - fx * 6, 34 + gz, -(p.y - fy * 6) + 10)
+        : new THREE.Vector3(p.x - fx * 7.5, 4.2 + gz, -(p.y - fy * 7.5));
+    const wantLook = quay
+      ? new THREE.Vector3(p.x + fx * 3, gz, -(p.y + fy * 3))
+      : mode.current === "top"
+        ? new THREE.Vector3(p.x + fx * 4, gz, -(p.y + fy * 4))
+        : new THREE.Vector3(p.x + fx * 7, 1.2 + gz, -(p.y + fy * 7));
     const k = ready.current ? 1 - Math.exp(-dt * 5) : 1;
     ready.current = true;
     pos.current.lerp(wantPos, k);
@@ -460,11 +480,9 @@ export function SituationScene({
   }, [moving, situation.duration]);
   return (
     <>
-      <color attach="background" args={[situation.glare ? "#F4EBCF" : "#CFE8F5"]} />
-      <fog attach="fog" args={situation.glare ? ["#F7EED2", 25, 120] : ["#CFE8F5", 70, 190]} />
+      {situation.glare ? <ToonSky tint="#F4EBCF" fog={[25, 120]} /> : <ToonSky fog={[70, 190]} />}
       {situation.glare && <Glare />}
-      <hemisphereLight args={["#FFFFFF", "#7A8C6A", 0.9]} />
-      <directionalLight position={to3(30, -20, 60)} intensity={1.6} />
+      <ToonLights sun={to3(30, -20, 60)} />
       {situation.scene === "vong-xoay" && <RoundaboutWorld busStop={busStop} />}
       {situation.scene === "truong-hoc" && <SchoolStreetWorld opts={situation.street ?? { school: "tieu-hoc" }} />}
       {situation.scene === "hem" && <HemWorld />}
@@ -480,13 +498,7 @@ export function SituationScene({
       {situation.decals?.map((d) => (
         <mesh key={`${d.x}:${d.y}`} position={[d.x, 0.035, -d.y]} rotation={[-Math.PI / 2, 0, 0]} scale={[d.w, d.d, 1]}>
           <circleGeometry args={[0.5, 24]} />
-          <meshStandardMaterial
-            color={d.kind === "wet" ? "#2F3742" : "#D8C8A0"}
-            roughness={d.kind === "wet" ? 0.15 : 1}
-            metalness={d.kind === "wet" ? 0.3 : 0}
-            transparent
-            opacity={0.85}
-          />
+          <meshLambertMaterial color={d.kind === "wet" ? "#2F3742" : "#D8C8A0"} transparent opacity={0.85} />
         </mesh>
       ))}
       {moving.map((m) => (

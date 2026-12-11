@@ -1,5 +1,5 @@
 // /admin/kho-de/quay-clip – công cụ nội bộ "xuất clip từ engine 3D" (đặc tả mục 6): chọn kịch bản (bản đồ + seed + mật
-// độ xe) → chọn góc máy → quay 5–10 giây thành video WebM 854×480 (480p) → xem lại → lưu vào kho Hình & video (nguồn
+// độ xe) → chọn góc máy → quay 5–10 giây thành video WebM (khung ngang 854×480 vẽ ở dpr 2 = 1708×960, hoặc dọc 9:16 540×960 × dpr 2 = 1080×1920) → xem lại → lưu vào kho Hình & video (nguồn
 // "engine" – hình do dự án tự dựng, không vướng bản quyền). Câu tình huống Phần 2 chọn video này rồi soạn đề / đáp án.
 // Cùng seed → cùng diễn biến giao thông (mô phỏng xác định) nên quay lại được đúng cảnh.
 
@@ -16,12 +16,17 @@ import { INTERSECTION } from "@/game/traffic/maps/intersection";
 import { STRAIGHT_ROAD } from "@/game/traffic/maps/straightRoad";
 import { TrafficSim } from "@/game/traffic/sim";
 import { hasWebGL } from "@/lib/webgl";
+import { ToonLights, ToonSky } from "@/game/components/Toon";
 import { uploadMedia } from "@/lib/contestApi";
 import { useContestAccess } from "./ContestGate";
 import { errText, field, fieldBase } from "./shared";
 
-const W = 854;
-const H = 480;
+/** Khung quay: cỡ CSS × dpr 2 = cỡ video. Bitrate giữ clip 8 giây dưới ~3,5 MB (giới hạn lưu kho 4 MB). */
+const FRAMES = {
+  ngang: { label: "Ngang 16:9 (1708×960)", w: 854, h: 480, bps: 3_000_000 },
+  doc: { label: "Dọc 9:16 (1080×1920)", w: 540, h: 960, bps: 3_200_000 },
+} as const;
+type FrameId = keyof typeof FRAMES;
 
 const SCENES = {
   "nga-tu": { label: "Ngã tư có đèn tín hiệu", config: INTERSECTION },
@@ -34,6 +39,7 @@ const CAMERAS = {
   tren: { label: "Thẳng từ trên xuống", pos: [0, 120, 0.01], look: [0, 0, 0] },
   cheo: { label: "Chếch 45° (như sa hình)", pos: [55, 70, 55], look: [0, 0, 0] },
   goc: { label: "Góc ngã tư – tầm mắt người đứng", pos: [16, 1.7, 16], look: [0, 1, 0] },
+  gan: { label: "Gần – cách 20 m, nghiêng 40° (video dọc)", pos: [0, 12.9, 15.3], look: [0, 0, 0] },
   xa: { label: "Toàn cảnh xa", pos: [0, 180, 140], look: [0, 0, 0] },
 } as const;
 type CamId = keyof typeof CAMERAS;
@@ -61,9 +67,8 @@ function Scene({ sim, net, cam }: { sim: TrafficSim; net: Network; cam: CamId })
   const layout = useRoadLayout(net);
   return (
     <>
-      <color attach="background" args={["#E3F0F8"]} />
-      <hemisphereLight args={["#FFF8E6", "#A9B79A", 1.25]} />
-      <directionalLight position={[60, 140, 30]} intensity={1.7} />
+      <ToonSky fog={false} />
+      <ToonLights sun={[60, 140, 30]} />
       <CameraPreset id={cam} />
       <SimDriver sim={sim} />
       <RoadView net={net} layout={layout} />
@@ -86,6 +91,8 @@ export default function ClipRecorder() {
   const [density, setDensity] = useState(30);
   const [warm, setWarm] = useState(45);
   const [cam, setCam] = useState<CamId>("cheo");
+  const [frame, setFrame] = useState<FrameId>("ngang");
+  const { w: W, h: H, bps } = FRAMES[frame];
   const [seconds, setSeconds] = useState(8);
   const [run, setRun] = useState(0);
   const [recording, setRecording] = useState<number | null>(null);
@@ -124,7 +131,7 @@ export default function ClipRecorder() {
     setRun((r) => r + 1); // bắt đầu lại đúng diễn biến của seed
     await new Promise((ok) => setTimeout(ok, 300));
     const stream = canvasRef.current.captureStream(30);
-    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1_500_000 });
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bps });
     const chunks: Blob[] = [];
     rec.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data);
     const started = performance.now();
@@ -148,8 +155,14 @@ export default function ClipRecorder() {
     setBusy(true);
     setError(null);
     try {
-      const r = await uploadMedia(clip.blob, `clip-${scene}-${seed}.webm`, { source: "engine", title: title.trim() || undefined, duration_ms: Math.min(60000, clip.ms) });
-      setMsg(r.duplicate ? "Clip này đã có trong kho." : "Đã lưu vào kho Hình & video (nháp) – mở mục Hình & video để duyệt, rồi dùng cho câu tình huống Phần 2.");
+      const r = await uploadMedia(clip.blob, `clip-${scene}-${seed}.webm`, {
+        source: "engine",
+        title: title.trim() || undefined,
+        duration_ms: Math.min(60000, clip.ms),
+      });
+      setMsg(
+        r.duplicate ? "Clip này đã có trong kho." : "Đã lưu vào kho Hình & video (nháp) – mở mục Hình & video để duyệt, rồi dùng cho câu tình huống Phần 2.",
+      );
     } catch (e) {
       setError(errText(e));
     } finally {
@@ -161,8 +174,8 @@ export default function ClipRecorder() {
     <section className="grid gap-4" aria-label="Quay clip từ engine 3D">
       <div className="card grid gap-3 p-4">
         <p>
-          Quay video tình huống bằng engine 3D của dự án (hình tự dựng – không cần xin phép). Cùng <b>seed</b> cho cùng diễn biến, nên chỉnh góc
-          máy rồi quay lại đúng cảnh đó được. Video WebM 854×480, khoảng 1–2 MB.
+          Quay video tình huống bằng engine 3D của dự án (hình tự dựng – không cần xin phép). Cùng <b>seed</b> cho cùng diễn biến, nên chỉnh góc máy rồi quay
+          lại đúng cảnh đó được. Video WebM nét gấp đôi (dpr 2): ngang 1708×960 hoặc dọc 9:16 1080×1920, khoảng 2–3,5 MB.
         </p>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="grid gap-1 font-bold">
@@ -186,20 +199,61 @@ export default function ClipRecorder() {
             </select>
           </label>
           <label className="grid gap-1 font-bold">
+            Khung hình
+            <select className={field} value={frame} onChange={(e) => setFrame(e.target.value as FrameId)} disabled={recording !== null}>
+              {(Object.keys(FRAMES) as FrameId[]).map((k) => (
+                <option key={k} value={k}>
+                  {FRAMES[k].label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1 font-bold">
             Độ dài (giây)
-            <input type="number" min={5} max={10} className={field} value={seconds} onChange={(e) => setSeconds(Math.min(10, Math.max(5, Number(e.target.value) || 8)))} disabled={recording !== null} />
+            <input
+              type="number"
+              min={5}
+              max={10}
+              className={field}
+              value={seconds}
+              onChange={(e) => setSeconds(Math.min(10, Math.max(5, Number(e.target.value) || 8)))}
+              disabled={recording !== null}
+            />
           </label>
           <label className="grid gap-1 font-bold">
             Seed (diễn biến)
-            <input type="number" min={1} className={field} value={seed} onChange={(e) => setSeed(Math.max(1, Math.floor(Number(e.target.value)) || 1))} disabled={recording !== null} />
+            <input
+              type="number"
+              min={1}
+              className={field}
+              value={seed}
+              onChange={(e) => setSeed(Math.max(1, Math.floor(Number(e.target.value)) || 1))}
+              disabled={recording !== null}
+            />
           </label>
           <label className="grid gap-1 font-bold">
             Số xe
-            <input type="number" min={4} max={60} className={field} value={density} onChange={(e) => setDensity(Math.min(60, Math.max(4, Number(e.target.value) || 30)))} disabled={recording !== null} />
+            <input
+              type="number"
+              min={4}
+              max={60}
+              className={field}
+              value={density}
+              onChange={(e) => setDensity(Math.min(60, Math.max(4, Number(e.target.value) || 30)))}
+              disabled={recording !== null}
+            />
           </label>
           <label className="grid gap-1 font-bold">
             Chạy trước khi quay (giây)
-            <input type="number" min={0} max={300} className={field} value={warm} onChange={(e) => setWarm(Math.min(300, Math.max(0, Number(e.target.value) || 0)))} disabled={recording !== null} />
+            <input
+              type="number"
+              min={0}
+              max={300}
+              className={field}
+              value={warm}
+              onChange={(e) => setWarm(Math.min(300, Math.max(0, Number(e.target.value) || 0)))}
+              disabled={recording !== null}
+            />
           </label>
         </div>
       </div>
@@ -207,7 +261,8 @@ export default function ClipRecorder() {
       <div className="overflow-x-auto">
         <div className="relative mx-auto overflow-hidden rounded-2xl border-2 border-ink" style={{ width: W, height: H }}>
           <Canvas
-            dpr={1}
+            dpr={2}
+            key={frame}
             camera={{ fov: 45, near: 1, far: 2500, position: [55, 70, 55] }}
             gl={{ antialias: true }}
             style={{ width: W, height: H }}
@@ -234,7 +289,7 @@ export default function ClipRecorder() {
 
       {clip && (
         <div className="card grid gap-3 p-4">
-          <video src={clip.url} controls className="w-full max-w-[854px] rounded-xl bg-black" />
+          <video src={clip.url} controls className={`rounded-xl bg-black ${frame === "doc" ? "max-h-[70svh] w-auto" : "w-full max-w-[854px]"}`} />
           <p className="text-sm text-muted">
             {(clip.blob.size / 1024 / 1024).toFixed(2)} MB · {(clip.ms / 1000).toFixed(1)} giây
             {clip.blob.size > 3 * 1024 * 1024 ? " – hơi nặng, nên quay ngắn hơn hoặc ít xe hơn (mục tiêu ≤ 3 MB)" : ""}

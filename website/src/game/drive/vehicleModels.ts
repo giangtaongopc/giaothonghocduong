@@ -332,6 +332,37 @@ function partGeometry(part: Part): THREE.BufferGeometry {
   return g;
 }
 
+/** Bề dày viền hoạt hình (m) – vỏ lật mặt phình ra mỗi phía. */
+export const HULL_T = 0.05;
+
+/** Khối "vỏ viền" của một phần: cùng hình, phình ra HULL_T mỗi phía (không có màu đỉnh). Quai mũ (arc) bỏ qua. */
+function hullGeometry(part: Part): THREE.BufferGeometry | null {
+  const t = HULL_T;
+  let g: THREE.BufferGeometry;
+  if (part.kind === "box") g = new THREE.BoxGeometry(part.s[0] + 2 * t, part.s[1] + 2 * t, part.s[2] + 2 * t);
+  else if (part.kind === "wheel") {
+    g = new THREE.CylinderGeometry(part.s[0] + t, part.s[0] + t, part.s[1] + 2 * t, part.s[2]);
+    g.rotateZ(Math.PI / 2);
+  } else if (part.kind === "dome") g = new THREE.SphereGeometry(part.s[0] + t, part.s[1], part.s[2], 0, Math.PI * 2, 0, Math.PI / 2);
+  else if (part.kind === "ball") g = new THREE.SphereGeometry(part.s[0] + t, part.s[1], part.s[2]);
+  else return null;
+  if (part.rx) g.rotateX(part.rx);
+  g.translate(part.p[0], part.p[1], part.p[2]);
+  return g;
+}
+
+function buildHull(parts: Part[]): THREE.BufferGeometry {
+  const geos = parts.map(hullGeometry).filter((g): g is THREE.BufferGeometry => !!g);
+  const merged = mergeGeometries(geos);
+  for (const g of geos) g.dispose();
+  return merged;
+}
+
+/** Vỏ viền của một loại xe nền / một kiểu xe (vẽ bằng InstancedMesh mặt sau màu tối, cùng ma trận với thân xe). */
+export function createHull(key: ModelKey | CarStyle | BikeStyle): THREE.BufferGeometry {
+  return buildHull(key in STYLE_PARTS ? STYLE_PARTS[key as CarStyle | BikeStyle]() : PARTS[key as ModelKey]());
+}
+
 export interface ModelPair {
   paint: THREE.BufferGeometry;
   fixed: THREE.BufferGeometry;

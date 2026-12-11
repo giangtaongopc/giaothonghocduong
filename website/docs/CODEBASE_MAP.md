@@ -105,6 +105,7 @@ Số SQL là mốc định hướng, không phải toàn bộ phụ thuộc. Tra
 | Tia nhìn, gương, che khuất | `website/src/game/vision/query.ts`, `website/src/game/vision/trace.ts` | Test trong cùng thư mục; so kết quả truy vấn thời gian thực với bản đồ tính sẵn |
 | Vùng quét khi rẽ, hình học xe | `website/src/game/vision/sweep.ts`, `website/src/game/logic/geometry.ts`, `website/src/game/logic/truck.ts`, `website/src/game/logic/bigVehicles.ts` | Cảnh game và điều kiện chấm an toàn phải khớp chuyển động |
 | Canvas, camera, hiệu năng, fallback | `website/src/game/components/SafeCanvas.tsx`, `website/src/game/components/CameraRig.tsx`, `website/src/game/components/FrameLimiter.tsx` | `website/src/lib/webgl.ts`, bản `Board2D.tsx`/`Ride2D.tsx` của màn liên quan |
+| Phong cách hoạt hình (màu, viền, bóng tròn, chế độ quay `?quay=1`) | `website/src/game/theme.ts` (bảng màu, ánh sáng), `website/src/game/components/Toon.tsx` (`ToonSky`, `ToonLights`, `InkOutline`, `BlobShadow`, `isQuay`) | `SafeCanvas.tsx` (khung quay 540×960 × dpr 2), vỏ viền xe nền `createHull` trong `game/drive/vehicleModels.ts`; trang xem xe `vehicles3d/`, `explode/` giữ vật liệu thật |
 
 Toạ độ mô hình vùng mù: `u` sang phải, `v` về phía trước, `z` lên trên; gốc tại tâm cản trước ở mặt đường. Đây là hệ cục bộ của logic, **không tự áp nó làm hệ trục Three.js**; đọc phép chuyển đổi của renderer hiện tại.
 

@@ -10,8 +10,8 @@ type V3 = [number, number, number];
 
 function useStd(colors: Record<string, string>) {
   return useMemo(() => {
-    const out: Record<string, THREE.MeshStandardMaterial> = {};
-    for (const [k, c] of Object.entries(colors)) out[k] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.75 });
+    const out: Record<string, THREE.MeshLambertMaterial> = {};
+    for (const [k, c] of Object.entries(colors)) out[k] = new THREE.MeshLambertMaterial({ color: c });
     return out;
   }, [JSON.stringify(colors)]);
 }
@@ -91,7 +91,7 @@ export function BusStop({ at, sign }: { at: { x: number; y: number }; sign: { x:
   const tx = useTx("choi");
   const label = useMemo(
     () =>
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshLambertMaterial({
         map: makeLabelTexture(tx("XE BUÝT"), { bg: "#1E6FD9", fg: "#FFFFFF", width: 512, height: 256 }),
         side: THREE.DoubleSide,
       }),

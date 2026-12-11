@@ -12,7 +12,19 @@ import { VEHICLE_TYPES, type VehicleType } from "../traffic/types";
 import type { Vehicle } from "../traffic/vehicle";
 import { headingToRotY } from "../components/three-utils";
 import { getSkin, useSkinVersion } from "../skins/store";
-import { createStyledModel, createVehicleModels, disposeVehicleModels, LAMPS, PALETTES, type BikeStyle, type CarStyle, type ModelKey, type ModelPair } from "./vehicleModels";
+import { blobGeometry, blobMaterial, BLOB_Y, inkMaterial } from "../components/Toon";
+import {
+  createHull,
+  createStyledModel,
+  createVehicleModels,
+  disposeVehicleModels,
+  LAMPS,
+  PALETTES,
+  type BikeStyle,
+  type CarStyle,
+  type ModelKey,
+  type ModelPair,
+} from "./vehicleModels";
 
 interface Props {
   sim: TrafficSim;
@@ -54,7 +66,8 @@ function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
-export function TrafficView({ sim, capacity = 96, markers = false, hide = null, shadows = false }: Props) {
+// Bóng xe: bóng tròn mờ (vẽ instancing) thay bóng đổ thật – `shadows` giữ cho tương thích, không còn đổ bóng thật cho xe.
+export function TrafficView({ sim, capacity = 96, markers = false, hide = null }: Props) {
   const models = useMemo(() => createVehicleModels(), []);
   // kiểu ô tô / xe máy đang bật (giao diện xe "dong-o-to" / "dong-xe-may")
   const skinV = useSkinVersion();
@@ -76,6 +89,26 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null, 
     },
     [styled],
   );
+  /** Vỏ viền (kiểu hoạt hình) + cỡ bóng tròn của từng khoá vẽ. */
+  const hulls = useMemo(() => {
+    const out: Record<RenderKey, { geo: THREE.BufferGeometry; blob: { w: number; l: number; z: number } }> = {};
+    const add = (rk: RenderKey, key: Parameters<typeof createHull>[0], pair: ModelPair) => {
+      pair.paint.computeBoundingBox();
+      pair.fixed.computeBoundingBox();
+      const b = pair.paint.boundingBox!.clone().union(pair.fixed.boundingBox!);
+      out[rk] = { geo: createHull(key), blob: { w: (b.max.x - b.min.x) * 1.35, l: (b.max.z - b.min.z) * 1.15, z: (b.max.z + b.min.z) / 2 } };
+    };
+    for (const st of carStyles) add(styleKey("car", st), st, styled[styleKey("car", st)]);
+    for (const st of bikeStyles) add(styleKey("motorbike", st), st, styled[styleKey("motorbike", st)]);
+    for (const k of KEYS) if (k !== "car" && k !== "motorbike") add(k, k, models[k]);
+    return out;
+  }, [styled, models]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(
+    () => () => {
+      for (const h of Object.values(hulls)) h.geo.dispose();
+    },
+    [hulls],
+  );
   /** Mọi khoá vẽ + mô hình tương ứng. */
   const drawKeys = useMemo(() => {
     const list: [RenderKey, ModelPair][] = Object.entries(styled);
@@ -84,7 +117,7 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null, 
   }, [styled, models]);
   const mats = useMemo(
     () => ({
-      body: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.05 }),
+      body: new THREE.MeshLambertMaterial({ vertexColors: true }),
       signal: new THREE.MeshBasicMaterial({ color: "#FFA21A", toneMapped: false }),
       brake: new THREE.MeshBasicMaterial({ color: "#FF2B2B", toneMapped: false }),
     }),
@@ -105,6 +138,8 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null, 
   );
 
   const paint = useRef<Partial<Record<RenderKey, THREE.InstancedMesh | null>>>({});
+  const hull = useRef<Partial<Record<RenderKey, THREE.InstancedMesh | null>>>({});
+  const blobs = useRef<THREE.InstancedMesh>(null);
   const fixed = useRef<Partial<Record<RenderKey, THREE.InstancedMesh | null>>>({});
   const signals = useRef<THREE.InstancedMesh>(null);
   const brakes = useRef<THREE.InstancedMesh>(null);
@@ -116,6 +151,7 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null, 
   }, [skinV]);
 
   useLayoutEffect(() => {
+    if (blobs.current) blobs.current.count = 0;
     // Khởi tạo instanceColor trước lần vẽ đầu (để shader biên dịch kèm màu từng xe)
     for (const [k] of drawKeys) {
       const mesh = paint.current[k];
@@ -124,6 +160,8 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null, 
       mesh.count = 0;
       const f = fixed.current[k];
       if (f) f.count = 0;
+      const h = hull.current[k];
+      if (h) h.count = 0;
     }
   }, [capacity, drawKeys]);
 
@@ -133,6 +171,16 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null, 
     for (const [k] of drawKeys) counts[k] = 0;
     let nSig = 0;
     let nBrake = 0;
+    let nBlob = 0;
+    const blob = blobs.current;
+    const maxBlobs = capacity * 4;
+    const placeBlob = (base: THREE.Matrix4, b: { w: number; l: number; z: number }) => {
+      if (!blob || nBlob >= maxBlobs) return;
+      pos.set(0, BLOB_Y, b.z).applyMatrix4(base);
+      quat.setFromRotationMatrix(base);
+      lamp.compose(pos, quat, scl.set(b.w, 1, b.l));
+      blob.setMatrixAt(nBlob++, lamp);
+    };
     const sig = signals.current;
     const brk = brakes.current;
     // Nhịp xi nhan theo thời gian mô phỏng (≈ 1,25 Hz)
@@ -161,7 +209,9 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null, 
       setPose(m4, x, y, h);
       paint.current[rk]?.setMatrixAt(i, m4);
       fixed.current[rk]?.setMatrixAt(i, m4);
+      hull.current[rk]?.setMatrixAt(i, m4);
       paint.current[rk]?.setColorAt(i, colorOf(palette, key, v));
+      if (hulls[rk]) placeBlob(m4, hulls[rk].blob);
 
       let rearBase = m4;
       if (key === "container") {
@@ -172,6 +222,8 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null, 
         const tm = setPose(tm4, kx, ky, th);
         paint.current.trailer?.setMatrixAt(j, tm);
         fixed.current.trailer?.setMatrixAt(j, tm);
+        hull.current.trailer?.setMatrixAt(j, tm);
+        if (hulls.trailer) placeBlob(tm, hulls.trailer.blob);
         paint.current.trailer?.setColorAt(j, colorOf(palette, "trailer", v));
         rearBase = tm;
       }
@@ -185,7 +237,8 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null, 
       }
       // Đèn phanh khi giảm tốc rõ rệt
       if (v.a < -1.0 && brk) {
-        for (const sx of [-1, 1]) placeLamp(brk, nBrake++, L.rearOnTrailer ? rearBase : m4, sx * (L.rear[0] - 0.25), markers ? roof : L.rear[1] - 0.12, L.rear[2]);
+        for (const sx of [-1, 1])
+          placeLamp(brk, nBrake++, L.rearOnTrailer ? rearBase : m4, sx * (L.rear[0] - 0.25), markers ? roof : L.rear[1] - 0.12, L.rear[2]);
       }
     }
 
@@ -201,6 +254,15 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null, 
         f.count = counts[key];
         f.instanceMatrix.needsUpdate = true;
       }
+      const h = hull.current[key];
+      if (h) {
+        h.count = counts[key];
+        h.instanceMatrix.needsUpdate = true;
+      }
+    }
+    if (blob) {
+      blob.count = nBlob;
+      blob.instanceMatrix.needsUpdate = true;
     }
     if (sig) {
       sig.count = Math.min(nSig, maxLamps);
@@ -222,7 +284,7 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null, 
             }}
             args={[model.paint, mats.body, capacity]}
             frustumCulled={false}
-            castShadow={shadows}
+            castShadow={false}
           />
           <instancedMesh
             ref={(m) => {
@@ -230,10 +292,21 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null, 
             }}
             args={[model.fixed, mats.body, capacity]}
             frustumCulled={false}
-            castShadow={shadows}
+            castShadow={false}
           />
+          {hulls[key] && (
+            <instancedMesh
+              ref={(m) => {
+                hull.current[key] = m;
+              }}
+              args={[hulls[key].geo, inkMaterial(), capacity]}
+              frustumCulled={false}
+            />
+          )}
         </group>
       ))}
+      {/* bóng tròn mờ dưới mọi xe – hiện ở mọi mức chất lượng */}
+      <instancedMesh ref={blobs} args={[blobGeometry(), blobMaterial(), capacity * 4]} frustumCulled={false} renderOrder={1} />
       <instancedMesh ref={signals} args={[lampGeo, mats.signal, capacity * 4]} frustumCulled={false} />
       <instancedMesh ref={brakes} args={[lampGeo, mats.brake, capacity * 4]} frustumCulled={false} />
     </group>

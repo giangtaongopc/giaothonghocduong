@@ -29,7 +29,7 @@ export function Scooter({ position = [0, 0, 0], rotationY = 0, bodyColor = "#21A
     if (ghost) {
       return { body: GHOST, dark: GHOST, tyre: GHOST, shirt: GHOST, pants: GHOST, skin: GHOST, helmet: GHOST, bag: GHOST, light: GHOST };
     }
-    const std = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: 0.7 });
+    const std = (color: string) => new THREE.MeshLambertMaterial({ color });
     return {
       body: std(bodyColor),
       dark: std("#2B3140"),
@@ -39,7 +39,7 @@ export function Scooter({ position = [0, 0, 0], rotationY = 0, bodyColor = "#21A
       skin: std("#F2C49B"),
       helmet: std(helmetColor),
       bag: std("#3A86FF"),
-      light: new THREE.MeshStandardMaterial({ color: "#FFFDF2", emissive: "#FFF6D5", emissiveIntensity: 0.8 }),
+      light: new THREE.MeshLambertMaterial({ color: "#FFFDF2", emissive: "#FFF6D5", emissiveIntensity: 0.8 }),
     };
   }, [bodyColor, helmetColor, ghost]);
   useEffect(

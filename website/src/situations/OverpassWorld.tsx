@@ -8,6 +8,7 @@ import { makeLabelTexture } from "@/game/components/three-utils";
 import type { RoadSignSpot } from "@/game/logic/roadSigns";
 import { OVER } from "./street";
 import { useTx } from "@/i18n/tx";
+import { TOON } from "@/game/theme";
 
 const S = -Math.PI / 2;
 const SIGNS: RoadSignSpot[] = [
@@ -24,15 +25,15 @@ const SIGNS: RoadSignSpot[] = [
 export function OverpassWorld() {
   const tx = useTx("tinhHuong");
   const m = useMemo(() => {
-    const mk = (c: string) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
+    const mk = (c: string) => new THREE.MeshLambertMaterial({ color: c });
     return {
-      asphalt: mk("#4B5260"),
+      asphalt: mk(TOON.asphalt),
       deck: mk("#565D6A"),
-      line: mk("#F4F4EE"),
-      yellow: mk("#F2B705"),
-      grass: mk("#9CC67A"),
+      line: mk(TOON.line),
+      yellow: mk(TOON.lineYellow),
+      grass: mk(TOON.grass),
       concrete: mk("#C8C3B8"),
-      walk: mk("#C9C2B3"),
+      walk: mk(TOON.sidewalk),
     };
   }, []);
   const L = OVER.len;

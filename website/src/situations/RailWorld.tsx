@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { RoadSigns } from "@/game/components/RoadSigns";
 import type { RoadSignSpot } from "@/game/logic/roadSigns";
 import { RAIL, railYAt } from "./street";
+import { TOON } from "@/game/theme";
 
 const N = Math.PI / 2;
 const S = -Math.PI / 2;
@@ -54,7 +55,7 @@ function Barrier({ side, clock, warnFrom, barrierFrom }: { side: 1 | -1; clock: 
     <group position={[x, 0, -y]}>
       <mesh position={[0, 0.6, 0]}>
         <boxGeometry args={[0.5, 1.2, 0.5]} />
-        <meshStandardMaterial color="#E8E4DA" />
+        <meshLambertMaterial color="#E8E4DA" />
       </mesh>
       {/* cần chắn quay quanh trục dọc đường (gốc tại đỉnh chân cột) */}
       <group ref={arm} position={[0, 1.05, 0]}>
@@ -66,11 +67,11 @@ function Barrier({ side, clock, warnFrom, barrierFrom }: { side: 1 | -1; clock: 
       {/* cột đèn: hai đèn đỏ nháy luân phiên, quay mặt về phía xe tới */}
       <mesh position={[side * 0.6, 1.6, 0]}>
         <cylinderGeometry args={[0.07, 0.07, 3.2, 8]} />
-        <meshStandardMaterial color="#3A4150" />
+        <meshLambertMaterial color="#3A4150" />
       </mesh>
       <mesh position={[side * 0.6, 2.9, side * 0.06]}>
         <boxGeometry args={[1.1, 0.45, 0.08]} />
-        <meshStandardMaterial color="#1F2A44" />
+        <meshLambertMaterial color="#1F2A44" />
       </mesh>
       {[-0.28, 0.28].map((dx, i) => (
         <mesh key={dx} position={[side * 0.6 + dx, 2.9, side * 0.11]} rotation={[0, side === 1 ? 0 : Math.PI, 0]} material={lamp.current[i]}>
@@ -83,15 +84,15 @@ function Barrier({ side, clock, warnFrom, barrierFrom }: { side: 1 | -1; clock: 
 
 export function RailWorld({ clock, warnFrom, barrierFrom }: { clock: MutableRefObject<{ t: number }>; warnFrom: number; barrierFrom: number }) {
   const m = useMemo(() => {
-    const mk = (c: string) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
+    const mk = (c: string) => new THREE.MeshLambertMaterial({ color: c });
     return {
-      asphalt: mk("#4B5260"),
-      line: mk("#F4F4EE"),
-      grass: mk("#9CC67A"),
+      asphalt: mk(TOON.asphalt),
+      line: mk(TOON.line),
+      grass: mk(TOON.grass),
       ballast: mk("#8E8A82"),
       sleeper: mk("#6B4E36"),
       rail: mk("#B9BEC7"),
-      shoulder: mk("#C9C2B3"),
+      shoulder: mk(TOON.sidewalk),
     };
   }, []);
   const sleepers = useRef<THREE.InstancedMesh>(null);

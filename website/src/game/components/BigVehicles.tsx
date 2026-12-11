@@ -31,16 +31,15 @@ function Box({ p, s, m, cast = true, r }: { p: V3; s: V3; m: Mat; cast?: boolean
 
 function useMats() {
   return useMemo(() => {
-    const std = (color: string, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) =>
-      new THREE.MeshStandardMaterial({ color, roughness: 0.72, metalness: 0.05, ...extra });
+    const std = (color: string, extra: Partial<THREE.MeshLambertMaterialParameters> = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
     return {
       white: std("#F4F5F2"),
-      silver: std("#C9CED8", { metalness: 0.25, roughness: 0.5 }),
+      silver: std("#C9CED8", {}),
       dark: std("#2B3140"),
       grey: std("#5B6478"),
-      glass: std("#22304A", { roughness: 0.15, metalness: 0.4 }),
-      chrome: std("#C9CED8", { metalness: 0.6, roughness: 0.35 }),
-      tyre: std("#1B1D22", { roughness: 0.95 }),
+      glass: std("#22304A", {}),
+      chrome: std("#C9CED8", {}),
+      tyre: std("#1B1D22", {}),
       yellow: std("#FFC20E"),
       yellowDark: std("#E0A800"),
       blue: std("#1E5AA8"),
@@ -225,7 +224,7 @@ function useTextures() {
   return useMemo(() => {
     return {
       // biểu trưng hàng nguy hiểm: cố định (bắt buộc theo luật) – không nằm trong giao diện xe
-      placard: new THREE.MeshStandardMaterial({ map: placardTexture(), transparent: true, alphaTest: 0.5, roughness: 0.6 }),
+      placard: new THREE.MeshLambertMaterial({ map: placardTexture(), transparent: true, alphaTest: 0.5 }),
     };
   }, []);
 }
@@ -238,16 +237,16 @@ type Tex = ReturnType<typeof useTextures>;
  */
 function useSkinMats(skin: SkinValue) {
   const mats = useMemo(() => {
-    const std = (color: string | undefined, fallback: string) => new THREE.MeshStandardMaterial({ color: color ?? fallback, roughness: 0.72, metalness: 0.05 });
+    const std = (color: string | undefined, fallback: string) => new THREE.MeshLambertMaterial({ color: color ?? fallback });
     const col = skin.colors;
     const label = (b: Banner | undefined, fb: Banner) => {
       const v = b ?? fb;
-      return new THREE.MeshStandardMaterial({ map: makeLabelTexture(v.text, { bg: v.bg, fg: v.fg }), roughness: 0.6 });
+      return new THREE.MeshLambertMaterial({ map: makeLabelTexture(v.text, { bg: v.bg, fg: v.fg }) });
     };
     const ribs = stripeTexture(col.box ?? "#C9CED8", col.boxRib ?? "#AEB5C2", 9);
-    const boxPlain = new THREE.MeshStandardMaterial({ color: col.box ?? "#C9CED8", roughness: 0.5, metalness: 0.25 });
-    const ribbed = new THREE.MeshStandardMaterial({ map: ribs, roughness: 0.5, metalness: 0.25 });
-    const under = new THREE.MeshStandardMaterial({ color: "#2B3140" });
+    const boxPlain = new THREE.MeshLambertMaterial({ color: col.box ?? "#C9CED8" });
+    const ribbed = new THREE.MeshLambertMaterial({ map: ribs });
+    const under = new THREE.MeshLambertMaterial({ color: "#2B3140" });
     return {
       cab: std(col.cab, "#F4F5F2"),
       guard: std(col.guard, "#FFC20E"),
@@ -258,7 +257,7 @@ function useSkinMats(skin: SkinValue) {
       trim: std(col.trim, "#E9EEF5"),
       // [px, nx, py, ny, pz, nz] – hai bên có sọc
       cargoBox: [ribbed, ribbed, boxPlain, under, boxPlain, boxPlain] as THREE.Material[],
-      drum: new THREE.MeshStandardMaterial({ map: drumTexture(col.drum, col.drumStripe), roughness: 0.55 }),
+      drum: new THREE.MeshLambertMaterial({ map: drumTexture(col.drum, col.drumStripe) }),
       noFire: label(skin.texts.noFire, { text: "CẤM LỬA", bg: "#FFFFFF", fg: "#D62828" }),
       school: label(skin.texts.school, { text: "XE ĐƯA ĐÓN HỌC SINH", bg: "#FFFFFF", fg: "#1F2A44" }),
     };
@@ -268,7 +267,7 @@ function useSkinMats(skin: SkinValue) {
     () => () => {
       for (const v of Object.values(mats)) {
         for (const mat of Array.isArray(v) ? v : [v]) {
-          (mat as THREE.MeshStandardMaterial).map?.dispose();
+          (mat as THREE.MeshLambertMaterial).map?.dispose();
           mat.dispose();
         }
       }

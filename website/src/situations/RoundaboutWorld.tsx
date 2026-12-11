@@ -7,13 +7,14 @@ import { RoadSigns } from "@/game/components/RoadSigns";
 import { BusStop } from "@/game/components/StreetProps";
 import type { RoadSignSpot } from "@/game/logic/roadSigns";
 import { ARM_ANGLE, RB, type Arm } from "./roundabout";
+import { TOON } from "@/game/theme";
 
 const ARMS: Arm[] = ["dong", "bac", "tay", "nam"];
-const ASPHALT = "#4B5260";
-const LINE = "#F4F4EE";
-const YELLOW = "#F2B705";
-const SIDEWALK = "#C9C2B3";
-const GRASS = "#9CC67A";
+const ASPHALT = TOON.asphalt;
+const LINE = TOON.line;
+const YELLOW = TOON.lineYellow;
+const SIDEWALK = TOON.sidewalk;
+const GRASS = TOON.grass;
 
 /**
  * Biển báo mỗi nhánh, bên phải chiều xe đi VÀO vòng xoay (vỉa hè), mặt biển nhìn ra ngoài nhánh (về phía xe tới):
@@ -35,11 +36,11 @@ const SIGNS: RoadSignSpot[] = ARMS.flatMap((arm) => {
 /** Đặt vật theo toạ độ bản đồ (x Đông, y Bắc) → three (x, h, −y), quay theo góc bản đồ (rad). */
 function useMats() {
   return useMemo(() => {
-    const m = (c: string, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, ...extra });
+    const m = (c: string, extra: Partial<THREE.MeshLambertMaterialParameters> = {}) => new THREE.MeshLambertMaterial({ color: c, ...extra });
     return {
       asphalt: m(ASPHALT),
-      line: m(LINE, { roughness: 0.6 }),
-      yellow: m(YELLOW, { roughness: 0.6 }),
+      line: m(LINE, {}),
+      yellow: m(YELLOW, {}),
       sidewalk: m(SIDEWALK),
       grass: m(GRASS),
       island: m("#7FB35A"),
@@ -185,7 +186,7 @@ export function RoundaboutWorld({ busStop = { x: RB.half + 2.2, y: 44 }, showSig
       {BUILDINGS.map((b) => (
         <mesh key={`${b.x}:${b.y}`} position={[b.x, b.h / 2, -b.y]} castShadow>
           <boxGeometry args={[b.w, b.h, b.d]} />
-          <meshStandardMaterial color={b.c} roughness={0.85} />
+          <meshLambertMaterial color={b.c} />
         </mesh>
       ))}
       {[

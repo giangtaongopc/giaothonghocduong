@@ -1,7 +1,7 @@
 // CẢNH 3D của một câu "Xe nào đi trước?" (Thuật toán E): dựng trên các cảnh có sẵn – ngã tư có 4 cột đèn (World),
 // ngã ba (NgaBaWorld), vòng xoay (RoundaboutWorld) – kèm xe (chữ cái tên xe nổi trên nóc), biển QCVN 41 tự đặt ở góc
 // đường bên phải chiều đi vào, mũi tên hướng đi đỏ trên mặt đường, đồng hồ đếm lùi của đèn. Không vẽ được 3D → sơ đồ 2D.
-import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { MapControls } from "@react-three/drei";
 import * as THREE from "three";
@@ -27,6 +27,8 @@ import { ArrowLights } from "./ArrowLights";
 import { YieldDiagram } from "./YieldDiagram";
 import type { Axis, CycleState } from "./lightCycle";
 import { useTx } from "@/i18n/tx";
+import { BlobShadow, InkOutline, isQuay, ToonLights, ToonSky } from "@/game/components/Toon";
+import { colorOfKind } from "@/game/theme";
 
 const SMALL = ["mo-to", "xe-gan-may", "xe-dap", "xe-dap-dien"];
 const LEN: Record<string, number> = { "xe-tai": 8.6, "xe-khach": 10, "xe-buyt": 10, "xe-quan-su": 8.6, "xe-chua-chay": 7.8, "xe-cuu-thuong": 5.4 };
@@ -137,7 +139,12 @@ function Flashing({ kind }: { kind: "ambulance" | "firetruck" }) {
   return <Emergency kind={kind} lights={lights} />;
 }
 
-function VehicleView({ scene, v, g, highlight }: { scene: Scene; v: Vehicle; g: Geo; highlight: boolean }) {
+const BIG = ["xe-tai", "xe-quan-su", "xe-khach", "xe-buyt"];
+/** Bề rộng xe (m) – cỡ bóng tròn. */
+const WIDTH: Record<string, number> = { "xe-con": 1.8, "xe-cong-an": 1.8, "xe-cuu-thuong": 2, "xe-chua-chay": 2.4 };
+
+/** Chỗ đứng của một xe trong cảnh: cản trước p, hướng, tâm thân xe (cx, cy). */
+function placeOf(scene: Scene, v: Vehicle, g: Geo) {
   const a = scene.arms.find((x) => x.id === v.arm)!.angle;
   const small = SMALL.includes(v.kind);
   const front = g.stop(a) + 1.2 + (v.queue ?? 0) * 9;
@@ -145,28 +152,47 @@ function VehicleView({ scene, v, g, highlight }: { scene: Scene; v: Vehicle; g: 
   const lat = sameRow.length > 1 ? g.lane(a, sameRow.indexOf(v) % 2 === 1) : g.lane(a, small);
   const p = pt(front, a, lat, a + 90);
   const heading = ((a + 180) * Math.PI) / 180;
+  const len = LEN[v.kind] ?? (small ? 1.9 : 4.4);
+  const cx = p.x - Math.cos(heading) * (small ? 0 : len / 2);
+  const cy = p.y - Math.sin(heading) * (small ? 0 : len / 2);
+  return { a, small, p, heading, len, cx, cy };
+}
+
+function VehicleView({ scene, v, g, highlight }: { scene: Scene; v: Vehicle; g: Geo; highlight: boolean }) {
+  const { small, p, heading, len, cx, cy } = placeOf(scene, v, g);
   const pose = useMemo<Pose>(() => ({ x: p.x, y: p.y, theta: heading }), [p.x, p.y, heading]);
   const poseRef = useRef(pose);
   poseRef.current = pose;
   const rot = headingToRotY(heading);
   const letter = v.label.match(/\(([A-Z])\)/)?.[1] ?? v.label.slice(0, 1);
-  const len = LEN[v.kind] ?? (small ? 1.9 : 4.4);
-  // tâm xe (đặt nhãn): lùi nửa thân xe từ cản trước
-  const cx = p.x - Math.cos(heading) * (small ? 0 : len / 2);
-  const cy = p.y - Math.sin(heading) * (small ? 0 : len / 2);
+  const big = BIG.includes(v.kind);
+  const w = small ? 0.7 : (WIDTH[v.kind] ?? 2.4);
+  // nhãn bong bóng: đuôi chạm ngay trên nóc xe, thân nhãn nằm phía trên – không che xe
+  const roof = small ? 2.1 : big ? 3.7 : v.kind === "xe-con" || v.kind === "xe-cong-an" ? 1.8 : 3.2;
   return (
     <>
-      {v.kind === "xe-tai" || v.kind === "xe-quan-su" || v.kind === "xe-khach" || v.kind === "xe-buyt" ? (
-        <RigidVehicle id={v.kind === "xe-khach" || v.kind === "xe-buyt" ? "xe-buyt" : "xe-tai"} poseRef={poseRef} signal="none" />
-      ) : (
-        <group position={[small ? cx : p.x, 0, -(small ? cy : p.y)]} rotation={[0, rot, 0]}>
-          {small && <Scooter bodyColor={v.kind === "xe-dap" ? "#8E44AD" : "#C0392B"} helmetColor="#FFC20E" />}
-          {(v.kind === "xe-con" || v.kind === "xe-cong-an") && <SimpleCar color={v.kind === "xe-cong-an" ? "#2B3140" : "#1E6FD9"} />}
-          {v.kind === "xe-cuu-thuong" && <Flashing kind="ambulance" />}
-          {v.kind === "xe-chua-chay" && <Flashing kind="firetruck" />}
-        </group>
-      )}
-      <TagSprite text={letter} tone={v.emergency ? "danger" : highlight ? "safe" : "info"} position={[cx, small ? 2.8 : 4.4, -cy]} px={34} />
+      <InkOutline deps={[v.kind]}>
+        {big ? (
+          <RigidVehicle id={v.kind === "xe-khach" || v.kind === "xe-buyt" ? "xe-buyt" : "xe-tai"} poseRef={poseRef} signal="none" />
+        ) : (
+          <group position={[small ? cx : p.x, 0, -(small ? cy : p.y)]} rotation={[0, rot, 0]}>
+            {small && <Scooter bodyColor={colorOfKind(v.kind)} helmetColor="#FFC20E" />}
+            {(v.kind === "xe-con" || v.kind === "xe-cong-an") && <SimpleCar color={colorOfKind(v.kind)} />}
+            {v.kind === "xe-cuu-thuong" && <Flashing kind="ambulance" />}
+            {v.kind === "xe-chua-chay" && <Flashing kind="firetruck" />}
+          </group>
+        )}
+      </InkOutline>
+      <group position={[cx, 0, -cy]} rotation={[0, rot, 0]}>
+        <BlobShadow w={w} l={small ? 1.9 : len} />
+      </group>
+      <TagSprite
+        text={letter}
+        tone={v.emergency ? "danger" : highlight ? "safe" : "info"}
+        position={small ? [cx, roof, -cy] : [p.x - Math.cos(heading) * 1.2, roof, -(p.y - Math.sin(heading) * 1.2)]}
+        px={34}
+        bubble
+      />
     </>
   );
 }
@@ -235,12 +261,30 @@ function Lights({ scene }: { scene: Scene }) {
   return <World lightRef={bn} crossRef={dt} showLights={has} showSigns={false} />;
 }
 
-function Cam() {
+/**
+ * Góc máy. Thường: toàn cảnh nút giao. Quay video (?quay=1): máy gần, sau lưng xe chính, nghiêng 40°, cách 15 m (xe
+ * nhỏ) – 20 m (ô tô) – 25 m (xe lớn); nhìn hơi về phía tâm nút giao để thấy đường xe sẽ đi.
+ */
+function camPose(scene: Scene, g: Geo, focus: Vehicle | undefined, quay: boolean) {
+  if (!quay || !focus) return { pos: [26, 52, 46] as const, target: [0, 0, 0] as const };
+  const { a, small, cx, cy } = placeOf(scene, focus, g);
+  const D = small ? 15 : BIG.includes(focus.kind) ? 25 : 20;
+  const elev = (40 * Math.PI) / 180;
+  // chếch 35° sang bên phải xe (thấy cả hông xe, nhãn không chồng lên thân xe)
+  const ox = cosD(a + 35);
+  const oy = sinD(a + 35);
+  const tx = cx - cosD(a) * 1.5;
+  const ty = cy - sinD(a) * 1.5;
+  const h = D * Math.cos(elev);
+  return { pos: [tx + ox * h, D * Math.sin(elev), -(ty + oy * h)] as const, target: [tx, 0, -ty] as const };
+}
+
+function Cam({ pos, target }: { pos: readonly [number, number, number]; target: readonly [number, number, number] }) {
   const { camera } = useThree();
   useEffect(() => {
-    camera.position.set(26, 52, 46);
-    camera.lookAt(0, 0, 0);
-  }, [camera]);
+    camera.position.set(pos[0], pos[1], pos[2]);
+    camera.lookAt(target[0], target[1], target[2]);
+  }, [camera, pos, target]);
   return null;
 }
 
@@ -263,6 +307,9 @@ export function YieldScene3D({
   const g = useMemo(() => geoOf(scene.kind), [scene.kind]);
   const paths = useMemo(() => scene.vehicles.map((v) => ({ id: v.id, pts: pathOf(scene, v, g) })), [scene, g]);
   const signs = useMemo(() => signSpots(scene, g), [scene, g]);
+  const [quay] = useState(isQuay);
+  const focus = scene.vehicles.find((v) => v.id === highlight) ?? scene.vehicles[0];
+  const cam = useMemo(() => camPose(scene, g, focus, quay), [scene, g, focus, quay]);
   return (
     <div className={`relative ${className}`}>
       <SafeCanvas
@@ -272,11 +319,17 @@ export function YieldScene3D({
         label={tx("Cảnh 3D nút giao: các xe, biển báo, đèn tín hiệu và hướng đi")}
         fallback={<YieldDiagram scene={scene} highlight={highlight} className="h-full w-full" />}
       >
-        <color attach="background" args={["#CFE8F5"]} />
-        <hemisphereLight args={["#FFFFFF", "#7A8C6A", 0.95]} />
-        <directionalLight position={[30, 60, 20]} intensity={1.5} />
-        <Cam />
-        <MapControls makeDefault target={[0, 0, 0]} maxPolarAngle={1.2} minDistance={18} maxDistance={140} enableDamping />
+        <ToonSky fog={[90, 220]} />
+        <ToonLights />
+        <Cam pos={cam.pos} target={cam.target} />
+        <MapControls
+          makeDefault
+          target={cam.target as [number, number, number]}
+          maxPolarAngle={1.2}
+          minDistance={quay ? 10 : 18}
+          maxDistance={140}
+          enableDamping
+        />
         {scene.kind === "nga-tu" && <Lights scene={scene} />}
         {scene.kind === "nga-ba" && <NgaBaWorld />}
         {scene.kind === "vong-xuyen" && <RoundaboutWorld showSigns={!!scene.ringSigned} busStop={{ x: 200, y: 200 }} />}

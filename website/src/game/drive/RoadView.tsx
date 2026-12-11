@@ -8,6 +8,7 @@ import { BUILDING_COLORS, FlatRects } from "../components/World";
 import type { Network } from "../traffic/network";
 import { MirrorVisible } from "./layers";
 import { roadLayout, type BuildingSpot, type JunctionShape, type RoadLayout, type TreeSpot } from "./roadLayout";
+import { TOON } from "@/game/theme";
 
 function Trees({ spots }: { spots: TreeSpot[] }) {
   const trunk = useRef<THREE.InstancedMesh>(null);
@@ -28,11 +29,11 @@ function Trees({ spots }: { spots: TreeSpot[] }) {
     <>
       <instancedMesh ref={trunk} args={[undefined, undefined, spots.length]}>
         <cylinderGeometry args={[0.16, 0.22, 2.2, 6]} />
-        <meshStandardMaterial color="#8A5A3B" roughness={1} />
+        <meshLambertMaterial color="#8A5A3B" />
       </instancedMesh>
       <instancedMesh ref={crown} args={[undefined, undefined, spots.length]}>
         <icosahedronGeometry args={[1.5, 0]} />
-        <meshStandardMaterial color="#5FAF4E" roughness={0.9} flatShading />
+        <meshLambertMaterial color="#5FAF4E" flatShading />
       </instancedMesh>
     </>
   );
@@ -60,7 +61,7 @@ function Buildings({ items }: { items: BuildingSpot[] }) {
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, items.length]}>
       <boxGeometry args={[1, 1, 1]} />
-      <meshStandardMaterial roughness={0.9} />
+      <meshLambertMaterial />
     </instancedMesh>
   );
 }
@@ -77,7 +78,7 @@ function JunctionSurface({ shapes }: { shapes: JunctionShape[] }) {
       {geo.map((g, i) => (
         // Hình vẽ trong mặt phẳng XY; xoay −90° quanh trục X: (x, y) → (x, 0, −y) đúng quy ước 2D → three
         <mesh key={i} geometry={g} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]} receiveShadow>
-          <meshStandardMaterial color="#4A5160" roughness={1} />
+          <meshLambertMaterial color={TOON.asphalt} />
         </mesh>
       ))}
     </>
@@ -99,14 +100,14 @@ export function RoadView({ net, layout: given, mirror = false }: { net: Network;
     <>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.1, 0]} receiveShadow>
         <planeGeometry args={[3000, 3000]} />
-        <meshStandardMaterial color="#D8E6C2" roughness={1} />
+        <meshLambertMaterial color={TOON.grassLight} />
       </mesh>
       {/* Lệch độ cao vài cm để không nhấp nháy (z-fighting) khi nhìn từ xa */}
-      <FlatRects rects={layout.sidewalk} color="#D6D1C4" y={0} />
-      <FlatRects rects={layout.asphalt} color="#4A5160" y={0.03} />
+      <FlatRects rects={layout.sidewalk} color={TOON.sidewalk} y={0} />
+      <FlatRects rects={layout.asphalt} color={TOON.asphalt} y={0.03} />
       {layout.junctions.length > 0 && <JunctionSurface shapes={layout.junctions} />}
-      <FlatRects rects={layout.white} color="#F5F5F0" y={0.07} />
-      <FlatRects rects={layout.yellow} color="#FFC20E" y={0.07} />
+      <FlatRects rects={layout.white} color={TOON.line} y={0.07} />
+      <FlatRects rects={layout.yellow} color={TOON.lineYellow} y={0.07} />
     </>
   );
   return (

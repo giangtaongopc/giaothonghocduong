@@ -5,25 +5,36 @@ import { cosD, exitOf, GEOM, sinD, trajectory, type Scene, type Vehicle } from "
 import { drawSign } from "@/signs/draw";
 import { QCVN41, type SignCode } from "@/signs/qcvn41";
 import { useTx } from "@/i18n/tx";
+import { VehicleDrawing } from "@/vehicles3d/VehicleSvg";
+import type { RoadVehicleId } from "@/content/roadVehicles";
+import { colorOfKind, TOON } from "@/game/theme";
 
 const ROAD = 7; // bề rộng mặt đường (2 làn)
 const LEN = 30;
 const VIEW = 34;
 const LIGHT: Record<string, string> = { xanh: "#1FA34A", do: "#D7262B", vang: "#F2C230", "vang-nhap-nhay": "#F2C230", tat: "#8A919E" };
-const COLOR: Record<string, string> = {
-  "xe-con": "#2D6CDF",
-  "xe-tai": "#2E7D4F",
-  "xe-khach": "#8E8A2E",
-  "xe-buyt": "#8E8A2E",
-  "mo-to": "#C0392B",
-  "xe-gan-may": "#C0392B",
-  "xe-dap": "#8E44AD",
-  "xe-dap-dien": "#8E44AD",
-  "xe-cong-an": "#2B3140",
-  "xe-quan-su": "#4B5D2A",
-  "xe-chua-chay": "#D7262B",
-  "xe-cuu-thuong": "#F5F6F8",
+/** Loại xe của Thuật toán E → hình xe vẽ tay (VehicleSvg). */
+const DRAWING: Record<string, RoadVehicleId> = {
+  "xe-con": "xe-con",
+  "xe-tai": "xe-tai",
+  "xe-khach": "xe-khach",
+  "xe-buyt": "xe-buyt",
+  "mo-to": "xe-mo-to",
+  "xe-gan-may": "xe-gan-may",
+  "xe-dap": "xe-dap",
+  "xe-dap-dien": "xe-dap-dien",
+  "xe-cong-an": "xe-cong-an",
+  "xe-quan-su": "xe-quan-su",
+  "xe-chua-chay": "xe-chua-chay",
+  "xe-cuu-thuong": "xe-cuu-thuong",
 };
+/** Xe giữ màu thật (xe ưu tiên, xe đạp): không tô theo bảng màu. */
+const OWN_COLOR = new Set(["xe-cong-an", "xe-quan-su", "xe-chua-chay", "xe-cuu-thuong", "xe-dap", "xe-dap-dien"]);
+/** Bề ngang hình xe trên sơ đồ (đơn vị sơ đồ ≈ m). */
+const ICON_W: Record<string, number> = { "xe-tai": 10, "xe-khach": 10.5, "xe-buyt": 10.5, "xe-quan-su": 10, "xe-chua-chay": 10 };
+const iconW = (kind: string) => ICON_W[kind] ?? (SIZE[kind] && SIZE[kind][0] < 3 ? 6.8 : 8);
+/** Hình có chữ (xe buýt, xe ưu tiên…): không lật gương để chữ không bị ngược. */
+const NO_FLIP = new Set(["xe-cong-an", "xe-quan-su", "xe-chua-chay", "xe-cuu-thuong", "xe-buyt", "xe-khach"]);
 const SIZE: Record<string, [number, number]> = {
   "xe-con": [4.2, 1.9],
   "xe-tai": [6.5, 2.3],
@@ -102,18 +113,18 @@ export function YieldDiagram({ scene, highlight, className }: { scene: Scene; hi
           <path d="M0,0 L10,5 L0,10 z" fill="#D7262B" />
         </marker>
       </defs>
-      <rect x={-VIEW} y={-VIEW} width={2 * VIEW} height={2 * VIEW} fill="#9CC67A" />
+      <rect x={-VIEW} y={-VIEW} width={2 * VIEW} height={2 * VIEW} fill={TOON.grass} />
       {/* các nhánh đường */}
       {scene.arms.map((a) => (
         <g key={a.id} transform={`rotate(${-a.angle})`}>
-          <rect x={0} y={-ROAD / 2} width={LEN + 10} height={ROAD} fill="#5B6270" />
-          <line x1={GEOM.R + 0.5} y1={0} x2={LEN + 10} y2={0} stroke="#F2C230" strokeWidth={0.25} strokeDasharray="2 2" />
+          <rect x={0} y={-ROAD / 2} width={LEN + 10} height={ROAD} fill={TOON.asphalt} />
+          <line x1={GEOM.R + 0.5} y1={0} x2={LEN + 10} y2={0} stroke={TOON.lineYellow} strokeWidth={0.3} strokeDasharray="2 2" />
           {/* vạch dừng (làn đi vào: phía y âm trong hệ đã xoay = bên phải chiều đi vào) */}
           <line x1={GEOM.R} y1={0.1} x2={GEOM.R} y2={ROAD / 2 - 0.2} stroke="#FFFFFF" strokeWidth={0.5} transform="scale(1,-1)" />
         </g>
       ))}
-      <circle r={scene.kind === "vong-xuyen" ? 16 : ROAD / 2 + 1.5} fill="#5B6270" />
-      {scene.kind === "vong-xuyen" && <circle r={7} fill="#9CC67A" stroke="#E8E4DA" strokeWidth={0.6} />}
+      <circle r={scene.kind === "vong-xuyen" ? 16 : ROAD / 2 + 1.5} fill={TOON.asphalt} />
+      {scene.kind === "vong-xuyen" && <circle r={7} fill={TOON.grass} stroke="#E8E4DA" strokeWidth={0.6} />}
       {/* biển + đèn ở góc bên phải chiều đi vào */}
       {scene.arms.map((a) => {
         const d = (scene.kind === "vong-xuyen" ? 17 : GEOM.R) + 3;
@@ -168,18 +179,34 @@ export function YieldDiagram({ scene, highlight, className }: { scene: Scene; hi
           markerEnd="url(#yd-arrow)"
         />
       ))}
-      {/* xe */}
+      {/* xe: hình xe vẽ tay (nhìn ngang, đầu xe quay theo chiều đi trên màn hình) + nhãn bong bóng phía trên */}
       {scene.vehicles.map((v) => {
         const p = standPose(scene, v);
-        const [L, W] = SIZE[v.kind] ?? [4, 1.9];
         const letter = v.label.match(/\(([A-Z])\)/)?.[1] ?? v.label.slice(0, 1);
+        const w = iconW(v.kind);
+        const h = w * 0.6;
+        // hai xe đứng cạnh nhau cùng hàng: tách hình sang hai bên theo màn hình để không chồng lên nhau
+        const pair = scene.vehicles.filter((o) => o.arm === v.arm && (o.queue ?? 0) === (v.queue ?? 0));
+        const nudge = pair.length > 1 ? (pair.indexOf(v) === 0 ? -1 : 1) * (w * 0.32) : 0;
+        const cx = sx(p.x) + nudge;
+        const cy = sy(p.y);
+        const flip = !NO_FLIP.has(v.kind) && Math.cos((p.heading * Math.PI) / 180) < -0.2;
+        const tone = v.emergency ? "#B42318" : highlight === v.id ? "#1B7A35" : "#1F2A44";
+        const top = cy - h * 0.55;
         return (
-          <g key={v.id} transform={`translate(${sx(p.x)} ${sy(p.y)}) rotate(${-p.heading})`}>
-            <rect x={-L / 2} y={-W / 2} width={L} height={W} rx={0.4} fill={COLOR[v.kind] ?? "#2D6CDF"} stroke="#111" strokeWidth={0.15} />
-            {v.emergency && <rect x={L / 2 - 1.6} y={-W / 2} width={0.6} height={W} fill="#FF1E1E" />}
-            <g transform={`rotate(${p.heading})`}>
-              <circle r={1.5} fill="#FFFFFF" stroke="#111" strokeWidth={0.15} />
-              <text textAnchor="middle" dominantBaseline="central" fontSize={2} fontWeight={800} fill="#111">
+          <g key={v.id} opacity={highlight && highlight !== v.id ? 0.75 : 1}>
+            <g transform={`translate(${cx - w / 2} ${cy - h / 2}) scale(${w / 200} ${h / 120})${flip ? " translate(200 0) scale(-1 1)" : ""}`}>
+              <VehicleDrawing id={DRAWING[v.kind] ?? "xe-con"} tint={OWN_COLOR.has(v.kind) ? undefined : colorOfKind(v.kind)} />
+            </g>
+            <g transform={`translate(${cx} ${top - 2.1})`}>
+              <path
+                d="M-0.3,-3.2 h0.6 a1.6,1.6 0 0 1 1.6,1.6 v1.2 a1.6,1.6 0 0 1 -1.6,1.6 L0,2.3 L-0.3,1.2 a1.6,1.6 0 0 1 -1.6,-1.6 v-1.2 a1.6,1.6 0 0 1 1.6,-1.6 z"
+                fill={tone}
+                stroke="#FFFFFF"
+                strokeWidth={0.3}
+                strokeLinejoin="round"
+              />
+              <text y={-1} textAnchor="middle" dominantBaseline="central" fontSize={2.3} fontWeight={800} fill="#FFFFFF">
                 {letter}
               </text>
             </g>
