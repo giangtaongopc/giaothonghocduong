@@ -48,6 +48,7 @@ import { DriveFallback } from "./DriveFallback";
 import { DEFAULT_HEAVY, useHeavy } from "@/game/logic/heavy";
 import { useTx } from "@/i18n/tx";
 import { Rich } from "@/i18n/Rich";
+import { isQuay } from "@/lib/quay";
 
 /** Tự lái: tỉ lệ rẽ phải ở ngã tư khi lượt chơi không giao hướng (dự phòng – lượt chơi luôn giao hướng). */
 const AUTO_TURN_RIGHT = 0.6;
@@ -166,7 +167,9 @@ function ContainerGame({ initialAuto, onRestart }: { initialAuto: boolean; onRes
     );
 
   const q = s.q;
-  const dpr = Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, q.dpr);
+  // ?quay=1: vẽ dpr 2 trong khung quay 540×960 → video 1080×1920; đo cỡ theo offset (khung bị thu nhỏ bằng transform)
+  const quay = isQuay();
+  const dpr = quay ? 2 : Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, q.dpr);
   const limited = q.maxFps < 60;
 
   return (
@@ -180,6 +183,7 @@ function ContainerGame({ initialAuto, onRestart }: { initialAuto: boolean; onRes
           <Canvas
             key={s.tier}
             dpr={dpr}
+            resize={quay ? { offsetSize: true } : undefined}
             shadows={q.shadows}
             frameloop={limited ? "demand" : "always"}
             camera={{ fov: TRUCK_CABIN.fov, near: 0.05, far: 320, position: [0, 2.4, 0] }}

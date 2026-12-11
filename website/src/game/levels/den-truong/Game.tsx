@@ -35,6 +35,7 @@ import { RideScene } from "./Scene";
 import { Ride2D } from "./Ride2D";
 import { useTx } from "@/i18n/tx";
 import { Rich } from "@/i18n/Rich";
+import { isQuay } from "@/lib/quay";
 
 const ReplayCanvas = lazy(() => import("../../replay/ReplayCanvas").then((m) => ({ default: m.ReplayCanvas })));
 
@@ -156,7 +157,9 @@ function Ride({ onFinish, onExit, onRestart }: GameProps & { onRestart: () => vo
   if (!s.world || !s.run) return <LoadingScreen tip={tx("Mẹo: Nếu bạn không nhìn thấy tài xế qua gương, tài xế cũng không nhìn thấy bạn.")} />;
 
   const q = s.q;
-  const dpr = Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, q.dpr);
+  // ?quay=1: vẽ dpr 2 trong khung quay 540×960 → video 1080×1920; đo cỡ theo offset (khung bị thu nhỏ bằng transform)
+  const quay = isQuay();
+  const dpr = quay ? 2 : Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, q.dpr);
   const limited = q.maxFps < 60;
   const world = s.world;
   const legs = RIDE_MISSION.legs.length;
@@ -171,6 +174,7 @@ function Ride({ onFinish, onExit, onRestart }: GameProps & { onRestart: () => vo
             <Canvas
               key={s.tier}
               dpr={dpr}
+              resize={quay ? { offsetSize: true } : undefined}
               shadows={q.shadows}
               frameloop={limited ? "demand" : "always"}
               camera={{ fov: 52, near: 0.1, far: 320, position: [0, 5, 10] }}

@@ -45,6 +45,7 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { langPath, useLang, useT } from "@/i18n";
 import { useTx } from "@/i18n/tx";
 import { Rich } from "@/i18n/Rich";
+import { isQuay, QuayStage } from "@/lib/quay";
 // khung "mở khoá huy hiệu" sau khi chơi – tải riêng, chỉ khi đã đăng nhập
 const BadgeUnlockWatcher = lazy(() => import("@/badges/BadgeUnlock").then((m) => ({ default: m.BadgeUnlockWatcher })));
 
@@ -278,6 +279,18 @@ export function Layout() {
   // Học sinh mới được cấp tài khoản: phải đổi mật khẩu + đặt biệt danh trước khi dùng web
   if (profile?.must_change_password && pathname !== "/doi-mat-khau" && pathname !== "/quyen-rieng-tu" && pathname !== "/dieu-khoan") {
     return <Navigate to="/doi-mat-khau" replace />;
+  }
+
+  // ?quay=1: cả trang thu vào khung quay dọc 540×960, ẩn menu và chân trang (lib/quay.tsx)
+  if (isQuay(search)) {
+    return (
+      <QuayStage inGame={inGame}>
+        <ScrollRestoration />
+        <Suspense fallback={<Spinner label={t("common.loadingGame")} />}>
+          <Outlet />
+        </Suspense>
+      </QuayStage>
+    );
   }
 
   if (inGame) {

@@ -120,6 +120,7 @@ export function HelmetExplorer() {
           fallback={fallback}
           className="h-[420px] overflow-hidden rounded-2xl border border-line bg-[#FFF8E7] md:h-[520px]"
           allowShadows={false}
+          quayZoom={0.72}
         >
           <HelmetStage type={type} exploded={exploded} cut={cut} unbuckled={unbuckled} color={color} picked={part} onPick={pick} />
         </SafeCanvas>

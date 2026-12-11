@@ -77,6 +77,7 @@ function Viewer({ v, mode, className = "h-[340px] md:h-[440px]" }: { v: RoadVehi
       fallback={<div className={`grid place-items-center rounded-2xl border border-line bg-[#FFF8E7] p-4 ${className}`}>{svg}</div>}
       className={`overflow-hidden rounded-2xl border border-line bg-[#FFF8E7] ${className}`}
       allowShadows={false}
+      quayZoom={1.8}
     >
       <VehicleStage3D id={v.model} />
     </SafeCanvas>

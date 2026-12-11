@@ -1,13 +1,14 @@
 // Canvas 3D có "lưới an toàn": không có WebGL hoặc lỗi khi dựng cảnh → hiện nội dung dự phòng,
 // tuyệt đối không để màn hình trắng. Máy yếu → tự hạ chất lượng (tắt bóng, giảm dpr).
 
-import { Component, useEffect, useState, type ReactNode } from "react";
-import { Canvas } from "@react-three/fiber";
+import { Component, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
 import { AdaptiveDpr, PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import { hasWebGL } from "@/lib/webgl";
 import { LIGHT } from "../theme";
-import { isQuay, ToonSky } from "./Toon";
+import { ToonSky } from "./Toon";
+import { isQuay, QUAY_H, QUAY_W, useQuayFit, useQuayStage } from "@/lib/quay";
 
 export class CanvasBoundary extends Component<{ fallback: ReactNode; children: ReactNode; onError?: () => void }, { failed: boolean }> {
   state = { failed: false };
@@ -41,6 +42,26 @@ interface Props {
   maxDpr?: number;
   /** Cho phép bóng đổ (mặc định có) */
   allowShadows?: boolean;
+  /**
+   * ?quay=1, trang xem cảnh: hệ số phóng của máy quay trong khung dọc 9:16 (< 1 lùi ra cho vật rộng không bị cắt mép,
+   * > 1 phóng vào khi vật quá nhỏ). Mặc định 1.
+   */
+  quayZoom?: number;
+}
+
+/** Cảnh 3D đang giữ khung quay (trang có nhiều cảnh: chỉ một cảnh được vẽ). */
+let quayOwner: object | null = null;
+
+/** Giữ camera.zoom theo hệ số quay (trang tự đặt vị trí / fov máy quay không đụng tới zoom). */
+function QuayZoom({ z }: { z: number }) {
+  useFrame(({ camera }) => {
+    const c = camera as THREE.PerspectiveCamera;
+    if (c.zoom !== z) {
+      c.zoom = z;
+      c.updateProjectionMatrix();
+    }
+  });
+  return null;
 }
 
 /**
@@ -68,9 +89,22 @@ export function SafeCanvas({
   frameloop = "always",
   maxDpr = 1.5,
   allowShadows = true,
+  quayZoom = 1,
 }: Props) {
   const [hint] = useState(deviceHint);
-  const [quay] = useState(isQuay);
+  const [quay] = useState(() => isQuay());
+  const stage = useQuayStage();
+  // trang có nhiều cảnh 3D: khi quay chỉ cảnh đầu tiên phủ khung và được vẽ (đỡ vẽ 2 lần 1080×1920 trên điện thoại)
+  const token = useRef({});
+  const [owner, setOwner] = useState(false);
+  useLayoutEffect(() => {
+    if (!quay || stage?.inGame) return;
+    if (!quayOwner) quayOwner = token.current;
+    setOwner(quayOwner === token.current);
+    return () => {
+      if (quayOwner === token.current) quayOwner = null;
+    };
+  }, [quay, stage]);
   const [dpr, setDpr] = useState(() => Math.min(maxDpr, hint.touch ? 1.25 : Infinity, typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1));
   const [shadows, setShadows] = useState(allowShadows && !hint.weak);
 
@@ -78,6 +112,26 @@ export function SafeCanvas({
 
   // ?quay=1: khung dọc 540×960 điểm CSS × dpr 2 = đúng 1080×1920 điểm ảnh, phủ kín màn hình (ẩn menu, nút, thanh điều
   // hướng), thu nhỏ bằng CSS cho vừa màn hình nhưng bộ đệm vẽ giữ nguyên cỡ.
+  // Màn chơi trong khung quay: canvas giữ chỗ cũ (nút bấm của màn vẫn bấm được), chỉ vẽ nét dpr 2.
+  if (quay && stage?.inGame) {
+    return (
+      <CanvasBoundary fallback={fallback} onError={onError}>
+        <div className={className} role="img" aria-label={label}>
+          <Canvas
+            shadows={shadows ? "percentage" : false}
+            dpr={2}
+            resize={{ offsetSize: true }}
+            camera={{ fov, near: 0.5, far: 400, position: [0, 30, 30] }}
+            gl={{ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true }}
+            frameloop={frameloop}
+          >
+            {children}
+          </Canvas>
+        </div>
+      </CanvasBoundary>
+    );
+  }
+  if (quay && !stage?.inGame && !owner) return <div className={className} aria-hidden />;
   if (quay) {
     return (
       <CanvasBoundary fallback={fallback} onError={onError}>
@@ -91,6 +145,7 @@ export function SafeCanvas({
             frameloop="always"
             style={{ width: QUAY_W, height: QUAY_H }}
           >
+            {quayZoom !== 1 && <QuayZoom z={quayZoom} />}
             {children}
           </Canvas>
         </QuayFrame>
@@ -127,25 +182,24 @@ export function SafeCanvas({
   );
 }
 
-export const QUAY_W = 540;
-export const QUAY_H = 960;
-
-/** Khung quay video: phủ toàn màn hình, nền tối, khung 9:16 ở giữa thu nhỏ cho vừa (transform không đổi bộ đệm vẽ). */
+/**
+ * Khung quay video cho trang xem cảnh: canvas phủ kín khung 9:16. Trong khung sân khấu của Layout (QuayStage) thì
+ * fixed inset-0 đã gói trong khung 540×960; ngoài Layout thì tự thu nhỏ cho vừa màn hình.
+ */
 function QuayFrame({ children, label }: { children: ReactNode; label: string }) {
-  const [k, setK] = useState(1);
-  useEffect(() => {
-    const fit = () => setK(Math.min(1, window.innerWidth / QUAY_W, window.innerHeight / QUAY_H));
-    fit();
-    window.addEventListener("resize", fit);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.documentElement.classList.add("quay-video");
-    return () => {
-      window.removeEventListener("resize", fit);
-      document.body.style.overflow = prev;
-      document.documentElement.classList.remove("quay-video");
-    };
-  }, []);
+  const stage = useQuayStage();
+  if (stage) {
+    return (
+      <div className="fixed inset-0 z-[1000] overflow-hidden bg-[#0E1424]" role="img" aria-label={label}>
+        {children}
+      </div>
+    );
+  }
+  return <QuayFrameScaled label={label}>{children}</QuayFrameScaled>;
+}
+
+function QuayFrameScaled({ children, label }: { children: ReactNode; label: string }) {
+  const k = useQuayFit();
   return (
     <div className="fixed inset-0 z-[1000] grid place-items-center overflow-hidden bg-[#0E1424]" role="img" aria-label={label}>
       <div style={{ width: QUAY_W, height: QUAY_H, transform: `scale(${k})`, transformOrigin: "center", flex: "none" }}>{children}</div>

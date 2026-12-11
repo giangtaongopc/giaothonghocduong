@@ -7,16 +7,7 @@ import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { LIGHT, TOON } from "../theme";
 
-/** Đang ở chế độ quay video dọc (?quay=1). */
-export function isQuay(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    const v = new URLSearchParams(window.location.search).get("quay");
-    return v === "1" || v === "true";
-  } catch {
-    return false;
-  }
-}
+export { isQuay } from "@/lib/quay";
 
 // ---------- trời + ánh sáng ----------
 

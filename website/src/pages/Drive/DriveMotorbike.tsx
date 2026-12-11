@@ -50,6 +50,7 @@ import { DriveFallback } from "./DriveFallback";
 import { DEFAULT_HEAVY, useHeavy } from "@/game/logic/heavy";
 import { useTx } from "@/i18n/tx";
 import { Rich } from "@/i18n/Rich";
+import { isQuay } from "@/lib/quay";
 
 const BLOCK_TEXT: Record<LaneBlockReason, string | null> = {
   maneuvering: null,
@@ -159,7 +160,9 @@ function MotorbikeGame({ rider, onRider, onRestart }: { rider: RiderSpec; onRide
     );
 
   const q = s.q;
-  const dpr = Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, q.dpr);
+  // ?quay=1: vẽ dpr 2 trong khung quay 540×960 → video 1080×1920; đo cỡ theo offset (khung bị thu nhỏ bằng transform)
+  const quay = isQuay();
+  const dpr = quay ? 2 : Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, q.dpr);
   const limited = q.maxFps < 60;
 
   return (
@@ -182,6 +185,7 @@ function MotorbikeGame({ rider, onRider, onRestart }: { rider: RiderSpec; onRide
           <Canvas
             key={s.tier}
             dpr={dpr}
+            resize={quay ? { offsetSize: true } : undefined}
             shadows={q.shadows}
             frameloop={limited ? "demand" : "always"}
             camera={{ fov: cockpit.fov, near: 0.05, far: 320, position: [0, 1.5, 0] }}

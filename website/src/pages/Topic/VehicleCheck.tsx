@@ -92,6 +92,7 @@ export default function VehicleCheck() {
               }
               className="h-[300px] overflow-hidden rounded-2xl border border-line bg-[#FFF8E7] md:h-[460px]"
               allowShadows={false}
+              quayZoom={0.72}
             >
               <ExplodeStage
                 key={model.id}

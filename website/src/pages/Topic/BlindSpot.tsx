@@ -15,6 +15,7 @@ import { FrontZoneExplainer } from "@/components/FrontZoneExplainer";
 import { Sources } from "@/components/Sources";
 import { Container, HazardBar, LinkButton, SectionHeading, Spinner } from "@/components/ui";
 import { prefersReducedMotion } from "@/lib/webgl";
+import { isQuay } from "@/lib/quay";
 import { StoryScene } from "./StoryScene";
 import { storySteps } from "./storySteps";
 import { lawRef, localize, useTx, type Tx } from "@/i18n/tx";
@@ -137,7 +138,16 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
     setStep(0);
   }
 
+  // ?quay=1: cảnh 3D phủ khung quay, không cuộn được → câu chuyện tự chuyển bước mỗi 6 giây (hết thì quay lại đầu)
+  const [quay] = useState(() => isQuay());
   useEffect(() => {
+    if (!quay) return;
+    const t = window.setInterval(() => setStep((s) => (s + 1) % stepCount), 6000);
+    return () => window.clearInterval(t);
+  }, [quay, stepCount]);
+
+  useEffect(() => {
+    if (quay) return;
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
@@ -148,7 +158,7 @@ function BlindSpotPage({ id }: { id: BigVehicleId }) {
     );
     refs.current.forEach((el) => el && io.observe(el));
     return () => io.disconnect();
-  }, [id]);
+  }, [id, quay]);
 
   /** Chọn xe: đổi đường dẫn (không cuộn lên đầu trang) rồi cuộn tới đầu câu chuyện 3D. */
   const choose = (e: MouseEvent, next: BigVehicleId) => {
