@@ -67,7 +67,7 @@ describe("dựng HTML trang Hoạt động", () => {
 
   it("trang bài: thẻ chia sẻ dùng ảnh chia sẻ của bài, kích thước bản lg, JSON-LD Article, dữ liệu trang an toàn", () => {
     const html = render(TPL, postPage(post, SB));
-    expect(html).toContain("<title>Buổi trải nghiệm &lt;script&gt;alert(1)&lt;/script&gt; &quot;điểm mù&quot; | Thoát Điểm Mù</title>");
+    expect(html).toContain("<title>Buổi trải nghiệm &lt;script&gt;alert(1)&lt;/script&gt; &quot;điểm mù&quot; | Giao Thông Học Đường</title>");
     expect(html).toContain('<meta property="og:image" content="https://abc.supabase.co/storage/v1/object/public/activity-public/activity/pub/2026/m3-lg.webp"');
     expect(html).toContain('<meta property="og:image:width" content="1920"');
     expect(html).toContain('<meta property="og:image:height" content="1440"');

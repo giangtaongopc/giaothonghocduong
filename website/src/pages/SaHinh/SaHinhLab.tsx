@@ -577,7 +577,7 @@ export default function SaHinhLab({ room }: { room?: SaRoomRun } = {}) {
         const it = introRef.current;
         const wasPlaying = it.playing;
         it.playing = stageRef.current === "intro" && sceneReadyRef.current;
-        if (it.playing && !wasPlaying && it.t === 0) speak("Chào mừng đến Trung tâm sát hạch mô phỏng Thoát Điểm Mù", audio.current.muted);
+        if (it.playing && !wasPlaying && it.t === 0) speak("Chào mừng đến Trung tâm sát hạch mô phỏng Giao Thông Học Đường", audio.current.muted);
         if (stageRef.current === "intro") {
           const ti = titleAt(it.t);
           const key = ti ? ti.title : "";

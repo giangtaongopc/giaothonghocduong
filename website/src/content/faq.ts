@@ -22,9 +22,9 @@ const gist = (k: LawKey) => GENERAL_LAWS.find((g) => g.key === k)!.gist;
 export const FAQ: readonly FaqItem[] = [
   {
     id: "thoat-diem-mu-la-gi",
-    q: "Thoát Điểm Mù (giaothonghocduong.com) là gì?",
+    q: "Giao Thông Học Đường (giaothonghocduong.com) là gì?",
     a: [
-      "Thoát Điểm Mù là website miễn phí tại giaothonghocduong.com, giúp học sinh hiểu luật giao thông và điểm mù của xe lớn qua bài học ngắn, cảnh 3D, tình huống trên đường đến trường và trò chơi. Web chạy ngay trên trình duyệt máy tính, điện thoại, không cần cài đặt.",
+      "Giao Thông Học Đường là website miễn phí tại giaothonghocduong.com, giúp học sinh hiểu luật giao thông và điểm mù của xe lớn qua bài học ngắn, cảnh 3D, tình huống trên đường đến trường và trò chơi. Web chạy ngay trên trình duyệt máy tính, điện thoại, không cần cài đặt.",
       "Đây là dự án của học sinh, không phải trang thông tin của cơ quan nhà nước. Nội dung luật trên web trích nguyên văn Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15 và ghi rõ điều, khoản.",
     ],
     links: [

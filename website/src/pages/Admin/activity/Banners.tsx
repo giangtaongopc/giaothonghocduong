@@ -122,7 +122,7 @@ export function BannersTab() {
           <div className="grid content-start gap-2">
             <input
               className={field}
-              placeholder="Tiêu đề (VD: Bình chọn sản phẩm Thoát Điểm Mù)"
+              placeholder="Tiêu đề (VD: Bình chọn sản phẩm Giao Thông Học Đường)"
               maxLength={120}
               value={f.title}
               onChange={(e) => setF({ ...f, title: e.target.value })}

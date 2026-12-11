@@ -80,7 +80,7 @@ export async function GET(request) {
     // lỗi máy chủ dữ liệu: vẫn trả khung ứng dụng (trang tự tải nội dung bằng JavaScript), không giữ ở CDN
     if (tpl) return html(tpl, 200, "no-store");
     return new Response(
-      r === "sitemap" ? "" : "<!doctype html><meta charset=utf-8><title>Thoát Điểm Mù</title><p>Máy chủ đang bận – tải lại trang sau ít giây.</p>",
+      r === "sitemap" ? "" : "<!doctype html><meta charset=utf-8><title>Giao Thông Học Đường</title><p>Máy chủ đang bận – tải lại trang sau ít giây.</p>",
       {
         status: 503,
         headers: { "Content-Type": r === "sitemap" ? "application/xml" : "text/html; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "10" },

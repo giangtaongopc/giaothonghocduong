@@ -1,9 +1,9 @@
 // Từ điển SEO (tiêu đề, mô tả trang, HTML xuất sẵn) (en) – MT-015 GĐ2. Khoá = nguyên câu tiếng Việt; sửa câu tiếng Việt thì sửa khoá ở đây.
 // Trích luật / quy chuẩn: bản dịch tham khảo, bản tiếng Việt là bản chính thức.
 const dict: Record<string, string> = {
-  "Thoát Điểm Mù – Đi học an toàn": "Thoát Điểm Mù – Travel to school safely",
-  "Thoát Điểm Mù (giaothonghocduong.com) – website miễn phí giúp học sinh hiểu luật giao thông và điểm mù của xe lớn qua bài học ngắn, tình huống 3D và trò chơi.":
-    "Thoát Điểm Mù (giaothonghocduong.com) – a free website that helps students understand traffic rules and the blind spots of large vehicles through short lessons, 3D situations and games.",
+  "Giao Thông Học Đường – Đi học an toàn": "Giao Thông Học Đường – Travel to school safely",
+  "Giao Thông Học Đường (giaothonghocduong.com) – website miễn phí giúp học sinh hiểu luật giao thông và điểm mù của xe lớn qua bài học ngắn, tình huống 3D và trò chơi.":
+    "Giao Thông Học Đường (giaothonghocduong.com) – a free website that helps students understand traffic rules and the blind spots of large vehicles through short lessons, 3D situations and games.",
   "7 bài kiến thức an toàn giao thông cho học sinh": "7 road safety lessons for students",
   "Biển báo quanh trường, xe đạp điện, mũ bảo hiểm, đi đúng làn, qua giao lộ, đi bộ qua đường, điểm mù xe lớn – mỗi bài khoảng 3 phút, có câu hỏi ôn tập và căn cứ luật.":
     "Signs around school, e-bikes, helmets, staying in lane, crossing junctions, walking and crossing the road, blind spots of large vehicles – each lesson takes about 3 minutes, with review questions and legal references.",
@@ -35,33 +35,33 @@ const dict: Record<string, string> = {
   "Thầy cô tạo phòng, học sinh vào bằng mã 6 chữ số, chơi câu hỏi an toàn giao thông theo đội, chiếu kết quả lên máy chiếu.":
     "The teacher creates a room, students join with a 6-digit code, answer road safety questions in teams and see the results on the projector.",
   "Hoạt động – album ảnh, bài viết, video": "Activities – photo albums, posts, videos",
-  "Album ảnh, bài viết và video các buổi trải nghiệm an toàn giao thông, thi đấu, gian hàng của Thoát Điểm Mù cùng bài học sinh gửi.":
-    "Photo albums, posts and videos from Thoát Điểm Mù road safety sessions, competitions and booths, plus posts sent in by students.",
+  "Album ảnh, bài viết và video các buổi trải nghiệm an toàn giao thông, thi đấu, gian hàng của Giao Thông Học Đường cùng bài học sinh gửi.":
+    "Photo albums, posts and videos from Giao Thông Học Đường road safety sessions, competitions and booths, plus posts sent in by students.",
   "Điểm nguy hiểm quanh trường – học sinh gửi": "Dangerous spots around school – sent in by students",
   "Học sinh chụp và kể lại những chỗ nguy hiểm trên đường đến trường; thầy cô duyệt trước khi đăng, khuôn mặt và biển số đã được làm mờ.":
     "Students photograph and describe dangerous spots on the way to school; teachers review them before posting, and faces and licence plates are blurred.",
   "Gửi bài điểm nguy hiểm quanh trường": "Report a dangerous spot around school",
   "Học sinh gửi ảnh và mô tả một chỗ nguy hiểm trên đường đến trường.": "Students send a photo and description of a dangerous spot on the way to school.",
   "Yêu cầu gỡ ảnh": "Request photo removal",
-  "Cách yêu cầu gỡ ảnh có em hoặc con em mình trên trang Hoạt động của Thoát Điểm Mù.":
-    "How to request removal of a photo showing you or your child on the Thoát Điểm Mù Activities page.",
+  "Cách yêu cầu gỡ ảnh có em hoặc con em mình trên trang Hoạt động của Giao Thông Học Đường.":
+    "How to request removal of a photo showing you or your child on the Giao Thông Học Đường Activities page.",
   "Bảng xếp hạng": "Leaderboard",
-  "Bảng xếp hạng theo ngày, tuần, tháng, theo trường và lớp của người chơi Thoát Điểm Mù.":
-    "Thoát Điểm Mù player leaderboards by day, week and month, by school and by class.",
+  "Bảng xếp hạng theo ngày, tuần, tháng, theo trường và lớp của người chơi Giao Thông Học Đường.":
+    "Giao Thông Học Đường player leaderboards by day, week and month, by school and by class.",
   "Tra cứu chứng nhận": "Certificate lookup",
-  "Tra cứu chứng nhận hoàn thành do Thoát Điểm Mù cấp bằng mã chứng nhận.":
-    "Look up a completion certificate issued by Thoát Điểm Mù using its certificate code.",
+  "Tra cứu chứng nhận hoàn thành do Giao Thông Học Đường cấp bằng mã chứng nhận.":
+    "Look up a completion certificate issued by Giao Thông Học Đường using its certificate code.",
   "Tính minh bạch – nguồn và độ chính xác": "Transparency – sources and accuracy",
-  "Nội dung luật trên Thoát Điểm Mù lấy từ đâu, đối chiếu thế nào, phần nào là lời khuyên an toàn chứ không phải câu chữ của luật.":
-    "Where the legal content on Thoát Điểm Mù comes from, how it is checked, and which parts are safety advice rather than the wording of the law.",
+  "Nội dung luật trên Giao Thông Học Đường lấy từ đâu, đối chiếu thế nào, phần nào là lời khuyên an toàn chứ không phải câu chữ của luật.":
+    "Where the legal content on Giao Thông Học Đường comes from, how it is checked, and which parts are safety advice rather than the wording of the law.",
   "Nguồn tài liệu và tài nguyên": "Sources and resources",
-  "Danh sách văn bản, tài liệu, phông chữ, thư viện và tài nguyên dùng trong Thoát Điểm Mù.":
-    "The documents, materials, fonts, libraries and resources used in Thoát Điểm Mù.",
+  "Danh sách văn bản, tài liệu, phông chữ, thư viện và tài nguyên dùng trong Giao Thông Học Đường.":
+    "The documents, materials, fonts, libraries and resources used in Giao Thông Học Đường.",
   "Chính sách dữ liệu": "Data policy",
-  "Thoát Điểm Mù thu những dữ liệu gì của học sinh, dùng để làm gì và cách xoá.":
-    "What data Thoát Điểm Mù collects about students, what it is used for and how to delete it.",
+  "Giao Thông Học Đường thu những dữ liệu gì của học sinh, dùng để làm gì và cách xoá.":
+    "What data Giao Thông Học Đường collects about students, what it is used for and how to delete it.",
   "Điều khoản sử dụng": "Terms of use",
-  "Điều khoản sử dụng website Thoát Điểm Mù (giaothonghocduong.com).": "Terms of use for the Thoát Điểm Mù website (giaothonghocduong.com).",
+  "Điều khoản sử dụng website Giao Thông Học Đường (giaothonghocduong.com).": "Terms of use for the Giao Thông Học Đường website (giaothonghocduong.com).",
   "Trang chủ": "Home",
   "Kiến thức": "Knowledge",
   "Điểm mù xe lớn": "Blind spots of large vehicles",
@@ -70,7 +70,7 @@ const dict: Record<string, string> = {
   "Va chạm": "Collision",
   "Tình huống": "Situations",
   "Góc nhìn đa tình huống": "Multi-situation viewpoints",
-  "Thoát Điểm Mù": "Thoát Điểm Mù",
+  "Giao Thông Học Đường": "Giao Thông Học Đường",
   "Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15": "Law on Road Traffic Order and Safety No. 36/2024/QH15",
   "bản dịch tham khảo": "reference translation",
   "Nguyên văn tiếng Việt:": "Original Vietnamese:",
@@ -80,12 +80,12 @@ const dict: Record<string, string> = {
   "Sa hình A1": "A1 riding test course",
   "Hỏi – đáp": "Q&A",
   "Mục chính": "Main menu",
-  "Thoát Điểm Mù là dự án của học sinh, không phải trang thông tin của cơ quan nhà nước.":
-    "Thoát Điểm Mù is a student project, not an official government information site.",
+  "Giao Thông Học Đường là dự án của học sinh, không phải trang thông tin của cơ quan nhà nước.":
+    "Giao Thông Học Đường is a student project, not an official government information site.",
   "Facebook Giao thông học đường": "Giao thông học đường Facebook page",
   "Nguồn và độ chính xác": "Sources and accuracy",
-  "Thoát Điểm Mù (giaothonghocduong.com) là website miễn phí giúp học sinh hiểu luật giao thông và điểm mù của xe lớn: học bài ngắn trước, rồi luyện bằng cảnh 3D, tình huống trên đường đến trường và trò chơi. Chạy ngay trên trình duyệt máy tính, điện thoại, không cần cài đặt.":
-    "Thoát Điểm Mù (giaothonghocduong.com) is a free website that helps students understand traffic rules and the blind spots of large vehicles: first short lessons, then practice with 3D scenes, situations on the way to school and games. It runs straight in the browser on computers and phones, with nothing to install.",
+  "Giao Thông Học Đường (giaothonghocduong.com) là website miễn phí giúp học sinh hiểu luật giao thông và điểm mù của xe lớn: học bài ngắn trước, rồi luyện bằng cảnh 3D, tình huống trên đường đến trường và trò chơi. Chạy ngay trên trình duyệt máy tính, điện thoại, không cần cài đặt.":
+    "Giao Thông Học Đường (giaothonghocduong.com) is a free website that helps students understand traffic rules and the blind spots of large vehicles: first short lessons, then practice with 3D scenes, situations on the way to school and games. It runs straight in the browser on computers and phones, with nothing to install.",
   Học: "Learn",
   "Điểm mù 6 loại xe lớn (3D)": "Blind spots of 6 types of large vehicles (3D)",
   "Luyện tập": "Practice",

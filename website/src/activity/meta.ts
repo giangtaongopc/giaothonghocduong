@@ -1,9 +1,9 @@
 // Tiêu đề + mô tả trang Hoạt động (trình duyệt). Máy chủ dựng HTML (api/_activity-ssr.js) dùng cùng cách ghép để thẻ
-// <title> lúc chia sẻ và lúc xem giống nhau. Tên "Thoát Điểm Mù" luôn có trong tiêu đề.
+// <title> lúc chia sẻ và lúc xem giống nhau. Tên "Giao Thông Học Đường" luôn có trong tiêu đề.
 import type { PageMeta } from "@/seo/meta";
 import type { PubAlbum, PubPost } from "./publicApi";
 
-const BRAND = "Thoát Điểm Mù";
+const BRAND = "Giao Thông Học Đường";
 const cut = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, "")}…`);
 
 export const postPath = (p: Pick<PubPost, "format" | "slug">) => `/hoat-dong/${p.format === "video" ? "video" : "bai-viet"}/${p.slug}`;

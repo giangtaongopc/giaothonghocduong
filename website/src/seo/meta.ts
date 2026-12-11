@@ -1,12 +1,12 @@
 // Tiêu đề + mô tả từng trang: dùng chung cho trình duyệt (đổi document.title khi chuyển trang) và bước build xuất sẵn
-// HTML cho máy tìm kiếm / công cụ AI (scripts/prerender.mjs). Tên "Thoát Điểm Mù" đứng đầu để AI không nhầm với trang
+// HTML cho máy tìm kiếm / công cụ AI (scripts/prerender.mjs). Tên "Giao Thông Học Đường" đứng đầu để AI không nhầm với trang
 // khác có tên miền gần giống.
 
 import { fill } from "@/i18n";
 import type { Tx } from "@/i18n/tx";
 
 export const SITE_URL = "https://giaothonghocduong.com";
-const BRAND = "Thoát Điểm Mù";
+const BRAND = "Giao Thông Học Đường";
 
 export interface PageMeta {
   title: string;
@@ -68,7 +68,7 @@ export const STATIC_META: Readonly<Record<string, PageMeta>> = {
   },
   "/hoat-dong": {
     title: t("Hoạt động – album ảnh, bài viết, video"),
-    description: "Album ảnh, bài viết và video các buổi trải nghiệm an toàn giao thông, thi đấu, gian hàng của Thoát Điểm Mù cùng bài học sinh gửi.",
+    description: "Album ảnh, bài viết và video các buổi trải nghiệm an toàn giao thông, thi đấu, gian hàng của Giao Thông Học Đường cùng bài học sinh gửi.",
   },
   "/diem-nguy-hiem": {
     title: t("Điểm nguy hiểm quanh trường – học sinh gửi"),
@@ -78,19 +78,19 @@ export const STATIC_META: Readonly<Record<string, PageMeta>> = {
     title: t("Gửi bài điểm nguy hiểm quanh trường"),
     description: "Học sinh gửi ảnh và mô tả một chỗ nguy hiểm trên đường đến trường.",
   },
-  "/hoat-dong/yeu-cau-go": { title: t("Yêu cầu gỡ ảnh"), description: "Cách yêu cầu gỡ ảnh có em hoặc con em mình trên trang Hoạt động của Thoát Điểm Mù." },
-  "/xep-hang": { title: t("Bảng xếp hạng"), description: "Bảng xếp hạng theo ngày, tuần, tháng, theo trường và lớp của người chơi Thoát Điểm Mù." },
-  "/tra-cuu": { title: t("Tra cứu chứng nhận"), description: "Tra cứu chứng nhận hoàn thành do Thoát Điểm Mù cấp bằng mã chứng nhận." },
+  "/hoat-dong/yeu-cau-go": { title: t("Yêu cầu gỡ ảnh"), description: "Cách yêu cầu gỡ ảnh có em hoặc con em mình trên trang Hoạt động của Giao Thông Học Đường." },
+  "/xep-hang": { title: t("Bảng xếp hạng"), description: "Bảng xếp hạng theo ngày, tuần, tháng, theo trường và lớp của người chơi Giao Thông Học Đường." },
+  "/tra-cuu": { title: t("Tra cứu chứng nhận"), description: "Tra cứu chứng nhận hoàn thành do Giao Thông Học Đường cấp bằng mã chứng nhận." },
   "/minh-bach": {
     title: t("Tính minh bạch – nguồn và độ chính xác"),
-    description: "Nội dung luật trên Thoát Điểm Mù lấy từ đâu, đối chiếu thế nào, phần nào là lời khuyên an toàn chứ không phải câu chữ của luật.",
+    description: "Nội dung luật trên Giao Thông Học Đường lấy từ đâu, đối chiếu thế nào, phần nào là lời khuyên an toàn chứ không phải câu chữ của luật.",
   },
   "/nguon": {
     title: t("Nguồn tài liệu và tài nguyên"),
-    description: "Danh sách văn bản, tài liệu, phông chữ, thư viện và tài nguyên dùng trong Thoát Điểm Mù.",
+    description: "Danh sách văn bản, tài liệu, phông chữ, thư viện và tài nguyên dùng trong Giao Thông Học Đường.",
   },
-  "/quyen-rieng-tu": { title: t("Chính sách dữ liệu"), description: "Thoát Điểm Mù thu những dữ liệu gì của học sinh, dùng để làm gì và cách xoá." },
-  "/dieu-khoan": { title: t("Điều khoản sử dụng"), description: "Điều khoản sử dụng website Thoát Điểm Mù (giaothonghocduong.com)." },
+  "/quyen-rieng-tu": { title: t("Chính sách dữ liệu"), description: "Giao Thông Học Đường thu những dữ liệu gì của học sinh, dùng để làm gì và cách xoá." },
+  "/dieu-khoan": { title: t("Điều khoản sử dụng"), description: "Điều khoản sử dụng website Giao Thông Học Đường (giaothonghocduong.com)." },
 };
 
 /** Hàm dịch: mặc định giữ tiếng Việt. Trình duyệt truyền useTx("seo") (ghép với từ điển của trang); lúc build
@@ -98,7 +98,7 @@ export const STATIC_META: Readonly<Record<string, PageMeta>> = {
 const keep: Tx = (s, vars) => fill(s, vars);
 const SUFFIX = ` | ${BRAND}`;
 
-/** Tiêu đề + mô tả của trang cố định theo thứ tiếng (giữ đuôi " | Thoát Điểm Mù"). */
+/** Tiêu đề + mô tả của trang cố định theo thứ tiếng (giữ đuôi " | Giao Thông Học Đường"). */
 export function trMeta(m: PageMeta, tx: Tx): PageMeta {
   const title = m.title.endsWith(SUFFIX) ? tx(m.title.slice(0, -SUFFIX.length)) + SUFFIX : tx(m.title);
   return { title, description: tx(m.description) };

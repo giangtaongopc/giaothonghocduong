@@ -1,5 +1,5 @@
 export const SITE = {
-  name: "Thoát Điểm Mù",
+  name: "Giao Thông Học Đường",
   tagline: "Đi học an toàn – hiểu đúng điểm mù xe lớn",
   mascot: "Bảo",
   /** Dự án do học sinh / nhà trường thực hiện – không phải trang của cơ quan nhà nước. */

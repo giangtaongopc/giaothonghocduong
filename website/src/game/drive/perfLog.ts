@@ -86,7 +86,7 @@ export function perfReport(log: PerfLog, ctx: { role: string; date: Date; device
   const tierLine = tiers.length > 1 ? `${tiers[tiers.length - 1]} (đã đổi: ${tiers.join(" → ")})` : tiers[0];
   const d = ctx.device;
   const lines = [
-    `Thoát Điểm Mù – hiệu năng chế độ lái · ${ctx.role} · ${fmtDate(ctx.date)}`,
+    `Giao Thông Học Đường – hiệu năng chế độ lái · ${ctx.role} · ${fmtDate(ctx.date)}`,
     `Bậc đồ hoạ: ${tierLine}`,
     st
       ? `FPS: trung bình ${r0(st.avg)} · thấp nhất ${r0(st.min)} · trung vị ${r0(st.median)} · ${Math.round(st.okShare * 100)}% số giây đạt ≥ 30 FPS · đo ${st.seconds} giây`

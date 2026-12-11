@@ -865,8 +865,8 @@ export const AREAS: Record<Area, AreaSpec> = {
     dicts: { en: seoEn, zh: seoZh, ja: seoJa, ko: seoKo },
     files: ["src/seo/pages.ts", "src/seo/meta.ts"],
     content: () => [
-      // tiêu đề (bỏ đuôi " | Thoát Điểm Mù") + mô tả các trang cố định; câu trong ngoặc kép (đường dẫn mục, kết quả tình huống)
-      ...Object.values(STATIC_META).flatMap((m) => [m.title.replace(/ \| Thoát Điểm Mù$/, ""), m.description]),
+      // tiêu đề (bỏ đuôi " | Giao Thông Học Đường") + mô tả các trang cố định; câu trong ngoặc kép (đường dẫn mục, kết quả tình huống)
+      ...Object.values(STATIC_META).flatMap((m) => [m.title.replace(/ \| Giao Thông Học Đường$/, ""), m.description]),
       ...["src/seo/pages.ts", "src/seo/meta.ts"].flatMap((f) => quoted(code(f))),
     ],
   },

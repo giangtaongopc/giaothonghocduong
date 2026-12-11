@@ -81,7 +81,7 @@ export default function Badges() {
     void badgeRules().then(setRules);
   }, []);
   useEffect(() => {
-    document.title = `${tx("Huy hiệu")} – Thoát Điểm Mù`;
+    document.title = `${tx("Huy hiệu")} – Giao Thông Học Đường`;
   }, [tx]);
   useEffect(() => {
     if (loading || !user) return;

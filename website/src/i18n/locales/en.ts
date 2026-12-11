@@ -232,7 +232,7 @@ const pack: Pack = {
     "tr.eyebrow": "Transparency",
     "tr.title": "Where this content comes from – and where it might be wrong",
     "tr.intro":
-      "Thoát Điểm Mù is an educational product made by students and teachers, not a government website. We try to cite the law correctly, but we can still make mistakes – so every source, every quotation and everything not yet verified is clearly listed here.",
+      "Giao Thông Học Đường is an educational product made by students and teachers, not a government website. We try to cite the law correctly, but we can still make mistakes – so every source, every quotation and everything not yet verified is clearly listed here.",
     "tr.lawsVerbatim": "The legal quotations below are kept in the original Vietnamese.",
     "tr.summary": "Summary",
     "tr.sum1":
@@ -347,7 +347,7 @@ const pack: Pack = {
     {
       title: "What is this website?",
       items: [
-        "Thoát Điểm Mù is a website for learning and playing about road safety, made as a student project. It is not a government website.",
+        "Giao Thông Học Đường is a website for learning and playing about road safety, made as a student project. It is not a government website.",
         "Traffic law content on the website cites its sources. On real roads, follow current law, road signs and the instructions of traffic controllers.",
       ],
     },

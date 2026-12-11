@@ -193,13 +193,13 @@ export const SKIN_SPECS: readonly SkinSpec[] = [
       {
         key: "arch",
         label: "Tên trên cổng chào (chữ phát sáng) và bảng LED",
-        default: { text: "TRUNG TÂM SÁT HẠCH MÔ PHỎNG – THOÁT ĐIỂM MÙ", bg: "#141B26", fg: "#FF5A36" },
+        default: { text: "TRUNG TÂM SÁT HẠCH MÔ PHỎNG – GIAO THÔNG HỌC ĐƯỜNG", bg: "#141B26", fg: "#FF5A36" },
         max: 60,
       },
       {
         key: "building",
         label: "Biển trên nhà điều hành",
-        default: { text: "TRUNG TÂM SÁT HẠCH MÔ PHỎNG – THOÁT ĐIỂM MÙ", bg: "#1E4FB8", fg: "#FFFFFF" },
+        default: { text: "TRUNG TÂM SÁT HẠCH MÔ PHỎNG – GIAO THÔNG HỌC ĐƯỜNG", bg: "#1E4FB8", fg: "#FFFFFF" },
         max: 60,
       },
     ],

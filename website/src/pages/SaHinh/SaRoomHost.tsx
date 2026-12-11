@@ -17,7 +17,7 @@ import { failTitle, mmss, phaseLabel, playerPhase } from "./saRoomShared";
 import { Music } from "@/components/fx/Music";
 import { useTx } from "@/i18n/tx";
 
-const CENTER = "TRUNG TÂM SÁT HẠCH MÔ PHỎNG – THOÁT ĐIỂM MÙ";
+const CENTER = "TRUNG TÂM SÁT HẠCH MÔ PHỎNG – GIAO THÔNG HỌC ĐƯỜNG";
 /** Mời thí sinh vào vị trí xuất phát trước giờ của mình (giây) */
 const CALL_BEFORE_SEC = 20;
 

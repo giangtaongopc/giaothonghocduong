@@ -6,7 +6,7 @@
 // không bao giờ chèn chuỗi HTML từ dữ liệu.
 
 export const SITE = "https://giaothonghocduong.com";
-const BRAND = "Thoát Điểm Mù";
+const BRAND = "Giao Thông Học Đường";
 /** Khớp LINK_DOMAINS ở src/activity/doc.ts (test kiểm hai danh sách giống nhau). */
 export const LINK_DOMAINS = ["giaothonghocduong.com", "vbpl.vn", "chinhphu.vn", "baochinhphu.vn", "csgt.vn", "moet.gov.vn", "bocongan.gov.vn"];
 const WIDTHS = { sm: 480, md: 1024, lg: 1920 };

@@ -77,9 +77,9 @@ const otherLangs = (path: string) =>
 
 function page(path: string, meta: PageMeta, main: string, jsonLd?: object): SeoPage {
   const body =
-    `<div class="seo-static"><header><p>${a("/", "").replace("></a>", "><strong>Thoát Điểm Mù</strong></a>")} – giaothonghocduong.com</p><nav aria-label="${esc(tx("Mục chính"))}">${nav()}</nav>${otherLangs(path)}</header>` +
+    `<div class="seo-static"><header><p>${a("/", "").replace("></a>", "><strong>Giao Thông Học Đường</strong></a>")} – giaothonghocduong.com</p><nav aria-label="${esc(tx("Mục chính"))}">${nav()}</nav>${otherLangs(path)}</header>` +
     `<main>${main}</main>` +
-    `<footer><p>${esc(tx("Thoát Điểm Mù là dự án của học sinh, không phải trang thông tin của cơ quan nhà nước."))} ${a(FACEBOOK, tx("Facebook Giao thông học đường"))} · ${a("/minh-bach", tx("Nguồn và độ chính xác"))}</p></footer></div>`;
+    `<footer><p>${esc(tx("Giao Thông Học Đường là dự án của học sinh, không phải trang thông tin của cơ quan nhà nước."))} ${a(FACEBOOK, tx("Facebook Giao thông học đường"))} · ${a("/minh-bach", tx("Nguồn và độ chính xác"))}</p></footer></div>`;
   return { path, lang: L, meta, body, jsonLd };
 }
 
@@ -95,10 +95,10 @@ function home(): SeoPage {
   return page(
     "/",
     trMeta(DEFAULT_META, tx),
-    `<h1>${esc(tx("Thoát Điểm Mù – Đi học an toàn"))}</h1>` +
+    `<h1>${esc(tx("Giao Thông Học Đường – Đi học an toàn"))}</h1>` +
       p(
         tx(
-          "Thoát Điểm Mù (giaothonghocduong.com) là website miễn phí giúp học sinh hiểu luật giao thông và điểm mù của xe lớn: học bài ngắn trước, rồi luyện bằng cảnh 3D, tình huống trên đường đến trường và trò chơi. Chạy ngay trên trình duyệt máy tính, điện thoại, không cần cài đặt.",
+          "Giao Thông Học Đường (giaothonghocduong.com) là website miễn phí giúp học sinh hiểu luật giao thông và điểm mù của xe lớn: học bài ngắn trước, rồi luyện bằng cảnh 3D, tình huống trên đường đến trường và trò chơi. Chạy ngay trên trình duyệt máy tính, điện thoại, không cần cài đặt.",
         ),
       ) +
       `<h2>${esc(tx("Học"))}</h2>` +
@@ -297,7 +297,7 @@ function appPages(): SeoPage[] {
     return page(
       path,
       m,
-      `<h1>${esc(m.title.replace(/ \| Thoát Điểm Mù$/, ""))}</h1>` +
+      `<h1>${esc(m.title.replace(/ \| Giao Thông Học Đường$/, ""))}</h1>` +
         p(m.description) +
         p(tx("Trang này là ứng dụng chạy trên trình duyệt – hãy mở bằng trình duyệt có bật JavaScript để sử dụng.")),
     );
@@ -381,9 +381,9 @@ export function seoPages(lang: Lang = "vi"): SeoPage[] {
 
 /** llms.txt – tóm tắt website cho công cụ AI (định dạng llmstxt.org). */
 export function llmsTxt(pages: readonly SeoPage[]): string {
-  const line = (pg: SeoPage) => `- [${pg.meta.title.replace(/ \| Thoát Điểm Mù$/, "")}](${SITE_URL}${pg.path}): ${pg.meta.description}`;
+  const line = (pg: SeoPage) => `- [${pg.meta.title.replace(/ \| Giao Thông Học Đường$/, "")}](${SITE_URL}${pg.path}): ${pg.meta.description}`;
   const group = (pred: (pg: SeoPage) => boolean) => pages.filter(pred).map(line).join("\n");
-  return `# Thoát Điểm Mù (giaothonghocduong.com)
+  return `# Giao Thông Học Đường (giaothonghocduong.com)
 
 > Website miễn phí giúp học sinh Việt Nam hiểu luật giao thông và điểm mù của xe lớn qua bài học ngắn, cảnh 3D, tình huống trên đường đến trường và trò chơi. Dự án của học sinh, không phải trang của cơ quan nhà nước. Nội dung luật trích nguyên văn Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15, ghi rõ điều, khoản. Facebook: ${FACEBOOK}
 

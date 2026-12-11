@@ -313,7 +313,7 @@ function Face({ tier, step, player, ids, back }: { tier: BadgeView; step: number
   const name = fitName(nm);
   const ruleY = name.bottom + 7;
   const cert = fitCert(tier.cert_text, ruleY + 13);
-  const brand = fitLine("THOÁT ĐIỂM MÙ", room(204, 14), 14, 9, 900, 2);
+  const brand = fitLine("GIAO THÔNG HỌC ĐƯỜNG", room(204, 14), 14, 9, 900, 2);
   const mottoText = tx("AN TOÀN GIAO THÔNG HỌC ĐƯỜNG");
   const motto = fitLine(mottoText, room(222, 9), 9, 6, 700, 0.6);
   return (
@@ -330,7 +330,7 @@ function Face({ tier, step, player, ids, back }: { tier: BadgeView; step: number
         <>
           <circle cx="120" cy="118" r="54" fill={c.dark} fillOpacity=".35" stroke={c.rim} strokeWidth="3" />
           <Icon x={86} y={84} width={68} height={68} color={c.rim} strokeWidth={1.6} />
-          <FitText y={204} text="THOÁT ĐIỂM MÙ" {...brand} fontWeight="900" letterSpacing="2" fill={c.text} opacity=".9" />
+          <FitText y={204} text="GIAO THÔNG HỌC ĐƯỜNG" {...brand} fontWeight="900" letterSpacing="2" fill={c.text} opacity=".9" />
           <FitText y={222} text={mottoText} {...motto} fontWeight="700" letterSpacing="0.6" fill={c.text} opacity=".75" />
         </>
       ) : (

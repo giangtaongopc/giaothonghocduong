@@ -1,7 +1,7 @@
 // CẢNH TRUNG TÂM SÁT HẠCH MÔ PHỎNG (người dùng gửi ảnh tham khảo 22/10): khu thi + chốt giám khảo + nhà chờ + cổng chào
 // + đường phố có xe chạy + bảng LED hiện số báo danh, điểm, thời gian của lượt đang thi. Hình học gộp sẵn
 // (centerModels); ở đây chỉ gắn vật liệu, biển chữ (vẽ bằng canvas – không tải font / ảnh ngoài), cập nhật bảng LED và
-// đẩy xe trên đường. Tên hiển thị do người dùng chốt: "TRUNG TÂM SÁT HẠCH MÔ PHỎNG – THOÁT ĐIỂM MÙ" (không dùng tên,
+// đẩy xe trên đường. Tên hiển thị do người dùng chốt: "TRUNG TÂM SÁT HẠCH MÔ PHỎNG – GIAO THÔNG HỌC ĐƯỜNG" (không dùng tên,
 // biển hiệu của trung tâm thật).
 import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -24,7 +24,7 @@ import { seeded } from "../logic/random";
 import type { SaSession } from "./session";
 import { useTx } from "@/i18n/tx";
 
-export const CENTER_NAME = "TRUNG TÂM SÁT HẠCH MÔ PHỎNG – THOÁT ĐIỂM MÙ";
+export const CENTER_NAME = "TRUNG TÂM SÁT HẠCH MÔ PHỎNG – GIAO THÔNG HỌC ĐƯỜNG";
 const FONT = `"Be Vietnam Pro", Arial, sans-serif`;
 
 function tex(c: HTMLCanvasElement): THREE.CanvasTexture {

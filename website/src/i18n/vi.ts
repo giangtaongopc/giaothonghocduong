@@ -240,7 +240,7 @@ const UI = {
   "tr.eyebrow": "Tính minh bạch",
   "tr.title": "Nội dung này lấy từ đâu – và có thể sai ở đâu",
   "tr.intro":
-    "Thoát Điểm Mù là sản phẩm giáo dục do học sinh và thầy cô thực hiện, không phải trang của cơ quan nhà nước. Chúng tôi cố gắng dẫn đúng luật, nhưng vẫn có thể sai – vì vậy mọi nguồn, mọi đoạn trích và mọi chỗ chưa kiểm chứng đều được ghi rõ ở đây.",
+    "Giao Thông Học Đường là sản phẩm giáo dục do học sinh và thầy cô thực hiện, không phải trang của cơ quan nhà nước. Chúng tôi cố gắng dẫn đúng luật, nhưng vẫn có thể sai – vì vậy mọi nguồn, mọi đoạn trích và mọi chỗ chưa kiểm chứng đều được ghi rõ ở đây.",
   "tr.lawsVerbatim": "Các đoạn trích luật bên dưới giữ nguyên văn tiếng Việt.",
   "tr.summary": "Tóm tắt",
   "tr.sum1":

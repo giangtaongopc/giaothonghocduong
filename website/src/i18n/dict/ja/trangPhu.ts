@@ -1,9 +1,9 @@
 // Từ điển Trang phụ (404, Hỏi – đáp, Nguồn, Bố mẹ xác nhận, Đặt lại mật khẩu, Đăng nhập lần đầu) (ja) – MT-015 GĐ2. Khoá = nguyên câu tiếng Việt; sửa câu tiếng Việt thì sửa khoá ở đây.
 // Trích luật / quy chuẩn: bản dịch tham khảo, bản tiếng Việt là bản chính thức.
 const dict: Record<string, string> = {
-  "Thoát Điểm Mù (giaothonghocduong.com) là gì?": "Thoát Điểm Mù（giaothonghocduong.com）とは？",
-  "Thoát Điểm Mù là website miễn phí tại giaothonghocduong.com, giúp học sinh hiểu luật giao thông và điểm mù của xe lớn qua bài học ngắn, cảnh 3D, tình huống trên đường đến trường và trò chơi. Web chạy ngay trên trình duyệt máy tính, điện thoại, không cần cài đặt.":
-    "Thoát Điểm Mù は giaothonghocduong.com で公開している無料のウェブサイトです。短いレッスン、3D シーン、通学路の場面、ゲームを通して、交通法規と大型車の死角を学べます。パソコンやスマートフォンのブラウザでそのまま動き、インストールは不要です。",
+  "Giao Thông Học Đường (giaothonghocduong.com) là gì?": "Giao Thông Học Đường（giaothonghocduong.com）とは？",
+  "Giao Thông Học Đường là website miễn phí tại giaothonghocduong.com, giúp học sinh hiểu luật giao thông và điểm mù của xe lớn qua bài học ngắn, cảnh 3D, tình huống trên đường đến trường và trò chơi. Web chạy ngay trên trình duyệt máy tính, điện thoại, không cần cài đặt.":
+    "Giao Thông Học Đường は giaothonghocduong.com で公開している無料のウェブサイトです。短いレッスン、3D シーン、通学路の場面、ゲームを通して、交通法規と大型車の死角を学べます。パソコンやスマートフォンのブラウザでそのまま動き、インストールは不要です。",
   "Đây là dự án của học sinh, không phải trang thông tin của cơ quan nhà nước. Nội dung luật trên web trích nguyên văn Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15 và ghi rõ điều, khoản.":
     "これは生徒によるプロジェクトであり、国の機関の情報サイトではありません。サイト上の法律の内容は道路交通秩序・安全法 第36/2024/QH15号から原文のまま引用し、条・項を明記しています。",
   "7 bài kiến thức": "7つの知識レッスン",

@@ -113,7 +113,7 @@ const sourceRows = Object.entries(SOURCES).map(
 );
 const persons = Object.values(PERSONS).map((p) => `| ${p.name} | ${p.points.map((q) => `${q.label} ${f1(q.z.v)} m`).join("; ")} |`);
 
-const doc = `# Phương pháp tính vùng mù hình học – Thoát Điểm Mù
+const doc = `# Phương pháp tính vùng mù hình học – Giao Thông Học Đường
 
 > Sinh tự động bằng \`npm run vision:method\` (scripts/vision_method.ts) – không sửa tay. Phiên bản thông số **${SPEC_VERSION}**, thuật toán **${ALGO_VERSION}**.
 > Hình minh hoạ: \`docs/vung-mu/hinh/<xe>.png\` (6 xe). Bảng thông số đầy đủ: \`docs/vung-mu-thong-so.md\`.

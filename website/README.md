@@ -1,4 +1,4 @@
-# Thoát Điểm Mù – Website game tuyên truyền điểm mù xe lớn
+# Giao Thông Học Đường – Website game tuyên truyền điểm mù xe lớn
 
 Website vừa học vừa chơi cho học sinh: bài học an toàn giao thông ngắn, chuyên đề 3D về điểm mù xe container,
 màn chơi tình huống, bảng xếp hạng tuần và chứng nhận có mã QR.
@@ -318,7 +318,7 @@ supabase/
 Email mặc định của Supabase chỉ gửi được cho thành viên team Supabase → phải cấu hình SMTP riêng:
 - Gmail: bật xác minh 2 bước → tạo **App Password** (myaccount.google.com/apppasswords).
 - Supabase → Authentication → Emails → **SMTP Settings**: host `smtp.gmail.com`, port `465`,
-  username = địa chỉ Gmail, password = App Password, sender name `Thoát Điểm Mù`.
+  username = địa chỉ Gmail, password = App Password, sender name `Giao Thông Học Đường`.
   (App Password chỉ nhập trong dashboard Supabase – không đặt vào repo hay `.env`.)
 - Templates (Authentication → Emails → Templates), dán nội dung file tương ứng trong `supabase/templates/`:
   "Magic link" ← `magic-link.html`, "Confirm sign up" ← `confirm-signup.html`, "Reset Password" ← `reset-password.html`.

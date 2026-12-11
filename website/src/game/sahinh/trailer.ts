@@ -26,7 +26,7 @@ export interface TrailerTitle {
 
 /** Chữ chạy theo cảnh (không trích văn bản luật – chỉ giới thiệu và luật chấm điểm của trò chơi do nhóm dự án chốt) */
 export const TRAILER_TITLES: TrailerTitle[] = [
-  { from: 0.3, to: 3.6, title: "TRUNG TÂM SÁT HẠCH MÔ PHỎNG", sub: "THOÁT ĐIỂM MÙ" },
+  { from: 0.3, to: 3.6, title: "TRUNG TÂM SÁT HẠCH MÔ PHỎNG", sub: "GIAO THÔNG HỌC ĐƯỜNG" },
   { from: 3.8, to: 7.0, title: "Bài sát hạch số 1 – Hạng A1", sub: "Hình số 8 · Đường thẳng · Đường có vạch cản · Đường gồ ghề" },
   { from: 7.2, to: 10.8, title: "Đội mũ bảo hiểm, cài quai trước khi vào sân" },
   { from: 11.0, to: 13.8, title: "100 điểm – đạt từ 80 điểm", sub: "Chạm vạch, chống chân, chết máy: trừ 5 điểm mỗi lần" },

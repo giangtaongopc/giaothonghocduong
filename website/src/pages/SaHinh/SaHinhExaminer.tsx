@@ -11,7 +11,7 @@ import { FAULTS } from "@/game/sahinh/faults";
 import { drawTrackMap } from "@/game/sahinh/render2d";
 import { useTx } from "@/i18n/tx";
 
-const CENTER = "TRUNG TÂM SÁT HẠCH MÔ PHỎNG – THOÁT ĐIỂM MÙ";
+const CENTER = "TRUNG TÂM SÁT HẠCH MÔ PHỎNG – GIAO THÔNG HỌC ĐƯỜNG";
 const STATUS: Record<ExamStatus, { text: string; cls: string }> = {
   cho: { text: "CHỜ THÍ SINH", cls: "bg-white/10 text-white" },
   "chuan-bi": { text: "ĐANG CHUẨN BỊ", cls: "bg-[#B45309] text-white" },

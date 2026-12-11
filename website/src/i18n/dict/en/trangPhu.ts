@@ -1,9 +1,9 @@
 // Từ điển Trang phụ (404, Hỏi – đáp, Nguồn, Bố mẹ xác nhận, Đặt lại mật khẩu, Đăng nhập lần đầu) (en) – MT-015 GĐ2. Khoá = nguyên câu tiếng Việt; sửa câu tiếng Việt thì sửa khoá ở đây.
 // Trích luật / quy chuẩn: bản dịch tham khảo, bản tiếng Việt là bản chính thức.
 const dict: Record<string, string> = {
-  "Thoát Điểm Mù (giaothonghocduong.com) là gì?": "What is Thoát Điểm Mù (giaothonghocduong.com)?",
-  "Thoát Điểm Mù là website miễn phí tại giaothonghocduong.com, giúp học sinh hiểu luật giao thông và điểm mù của xe lớn qua bài học ngắn, cảnh 3D, tình huống trên đường đến trường và trò chơi. Web chạy ngay trên trình duyệt máy tính, điện thoại, không cần cài đặt.":
-    "Thoát Điểm Mù is a free website at giaothonghocduong.com that helps students understand traffic law and the blind spots of large vehicles through short lessons, 3D scenes, situations on the way to school and games. It runs right in the browser on computers and phones – nothing to install.",
+  "Giao Thông Học Đường (giaothonghocduong.com) là gì?": "What is Giao Thông Học Đường (giaothonghocduong.com)?",
+  "Giao Thông Học Đường là website miễn phí tại giaothonghocduong.com, giúp học sinh hiểu luật giao thông và điểm mù của xe lớn qua bài học ngắn, cảnh 3D, tình huống trên đường đến trường và trò chơi. Web chạy ngay trên trình duyệt máy tính, điện thoại, không cần cài đặt.":
+    "Giao Thông Học Đường is a free website at giaothonghocduong.com that helps students understand traffic law and the blind spots of large vehicles through short lessons, 3D scenes, situations on the way to school and games. It runs right in the browser on computers and phones – nothing to install.",
   "Đây là dự án của học sinh, không phải trang thông tin của cơ quan nhà nước. Nội dung luật trên web trích nguyên văn Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15 và ghi rõ điều, khoản.":
     "This is a student project, not an official government information site. Legal content on the site quotes the Law on Road Traffic Order and Safety No. 36/2024/QH15 verbatim and cites the article and clause.",
   "7 bài kiến thức": "7 knowledge lessons",
