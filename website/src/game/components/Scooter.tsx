@@ -258,6 +258,12 @@ export function Scooter({ position = [0, 0, 0], rotationY = 0, bodyColor = "#21A
             <mesh position={[0, 1.65, 0.11]} material={m.skin}>
               <sphereGeometry args={[0.13, 14, 12]} />
             </mesh>
+            {/* hai tai lộ ra dưới vành mũ */}
+            {[-1, 1].map((s) => (
+              <mesh key={s} position={[0.132 * s, 1.645, 0.125]} scale={[0.55, 1, 0.8]} material={m.skin}>
+                <sphereGeometry args={[0.048, 8, 6]} />
+              </mesh>
+            ))}
             {/* mắt nhìn về phía trước */}
             {[-0.045, 0.045].map((x) => (
               <mesh key={x} position={[x, 1.66, -0.012]} material={m.tyre}>
