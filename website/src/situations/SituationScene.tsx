@@ -4,7 +4,7 @@
 import { useMemo, useRef, useState, type MutableRefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { Scooter } from "@/game/components/Scooter";
+import { Scooter, type Blink } from "@/game/components/Scooter";
 import { Pedestrian, SimpleCar } from "@/game/components/StreetProps";
 import { RigidVehicle } from "@/game/components/BigVehicles";
 import { TagSprite } from "@/game/components/Sprites";
@@ -36,12 +36,15 @@ export interface SceneClock {
 const to3 = (x: number, y: number, h = 0): [number, number, number] => [x, h, -y];
 
 /** Xe đạp điện của em – màu theo giao diện xe "xe-em" (quản trị đổi được). */
+/** Xe hai bánh: xi nhan là bóng trước + sau trên chính mô hình xe (Scooter), không dùng quả cầu trên nóc. */
+const TWO_WHEEL = new Set<string>(["me", "moto", "cargo"]);
+
 /** Vật có bóng tròn mờ dưới thân (xe và người). */
 const BLOB_KINDS = new Set<string>(["me", "moto", "car", "truck", "bus", "pedestrian", "ambulance", "firetruck", "cargo"]);
 
-function MyScooter() {
+function MyScooter({ blink }: { blink: { current: Blink } }) {
   const skin = useSkin("xe-em");
-  return <Scooter bodyColor={skin.colors.body} helmetColor={skin.colors.helmet} />;
+  return <Scooter bodyColor={skin.colors.body} helmetColor={skin.colors.helmet} blink={blink} />;
 }
 
 /** Một xe: nhóm được đặt lại vị trí mỗi khung hình. */
@@ -65,6 +68,7 @@ function ActorView({
   const poseRef = useRef<FrontPose>({ x: 0, y: 0, theta: 0 });
   const blinkL = useRef<THREE.Mesh>(null);
   const blinkR = useRef<THREE.Mesh>(null);
+  const blink = useRef<Blink>({ left: false, right: false });
   const ring = useRef<THREE.Mesh>(null);
   const rider = useRef<THREE.Group>(null);
   const held = useRef<THREE.Mesh>(null);
@@ -91,6 +95,8 @@ function ActorView({
     const sig = m.a.signals?.find((s) => t >= s.from && t < s.to);
     if (blinkL.current) blinkL.current.visible = !!sig && sig.side === "left" && on;
     if (blinkR.current) blinkR.current.visible = !!sig && sig.side === "right" && on;
+    blink.current.left = !!sig && sig.side === "left" && on;
+    blink.current.right = !!sig && sig.side === "right" && on;
     if (rider.current && m.a.passenger) rider.current.visible = t < m.a.passenger.until;
     if (held.current && m.a.passenger) held.current.visible = t < (m.a.passenger.dropAt ?? Infinity);
     // máy quay bám sau lưng: không cần nhãn "Em" (dễ lẫn sang xe phía trước); nhìn trên cao thì hiện
@@ -139,8 +145,8 @@ function ActorView({
       <group ref={g}>
         {BLOB_KINDS.has(k) && <BlobShadow w={Math.max(0.6, body.width)} l={Math.max(0.6, body.length)} z={zMid} />}
         <InkOutline deps={[k]}>
-          {k === "me" && <MyScooter />}
-          {k === "moto" && <Scooter ride={m.a.ride ?? "xe-may"} bodyColor={m.a.color ?? "#8E44AD"} helmetColor={m.a.helmet ?? "#FFFFFF"} />}
+          {k === "me" && <MyScooter blink={blink} />}
+          {k === "moto" && <Scooter ride={m.a.ride ?? "xe-may"} bodyColor={m.a.color ?? "#8E44AD"} helmetColor={m.a.helmet ?? "#FFFFFF"} blink={blink} />}
           {k === "car" && <SimpleCar color={m.a.color ?? "#B22222"} />}
           {k === "pedestrian" && (
             <group scale={m.a.look === "child" ? 0.72 : 1}>
@@ -208,7 +214,7 @@ function ActorView({
             // xe máy thồ bó ống nước dài: hàng chìa ra trước và sau xe
             <>
               <group position={[0, 0, BODY.cargo.length / 2]}>
-                <Scooter ride={m.a.ride ?? "xe-may"} bodyColor={m.a.color ?? "#7F8C8D"} helmetColor={m.a.helmet ?? "#FFFFFF"} />
+                <Scooter ride={m.a.ride ?? "xe-may"} bodyColor={m.a.color ?? "#7F8C8D"} helmetColor={m.a.helmet ?? "#FFFFFF"} blink={blink} />
               </group>
               <mesh position={[0.15, 1.05, BODY.cargo.length / 2]}>
                 <boxGeometry args={[0.3, 0.22, BODY.cargo.length]} />
@@ -267,14 +273,18 @@ function ActorView({
             </>
           )}
         </InkOutline>
-        <mesh ref={blinkL} position={[-halfW, roof, zMid]} visible={false}>
-          <sphereGeometry args={[blinkR0, 10, 8]} />
-          <meshBasicMaterial color="#FF9F1C" />
-        </mesh>
-        <mesh ref={blinkR} position={[halfW, roof, zMid]} visible={false}>
-          <sphereGeometry args={[blinkR0, 10, 8]} />
-          <meshBasicMaterial color="#FF9F1C" />
-        </mesh>
+        {!TWO_WHEEL.has(k) && (
+          <>
+            <mesh ref={blinkL} position={[-halfW, roof, zMid]} visible={false}>
+              <sphereGeometry args={[blinkR0, 10, 8]} />
+              <meshBasicMaterial color="#FF9F1C" />
+            </mesh>
+            <mesh ref={blinkR} position={[halfW, roof, zMid]} visible={false}>
+              <sphereGeometry args={[blinkR0, 10, 8]} />
+              <meshBasicMaterial color="#FF9F1C" />
+            </mesh>
+          </>
+        )}
         <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, zMid]} visible={false}>
           <ringGeometry args={[Math.max(body.length, 2) * 0.62, Math.max(body.length, 2) * 0.62 + 0.35, 40]} />
           <meshBasicMaterial color="#E5383B" transparent opacity={0.9} />

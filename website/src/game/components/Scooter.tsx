@@ -2,7 +2,8 @@
 // đất, quay mặt về −Z. Dùng mô hình xe chi tiết + mũ bảo hiểm thật (RiderModel.tsx), nướng gộp cho nhẹ (Baked.tsx).
 // Điểm mẫu tầm nhìn (drive/rider.ts) lấy cùng số liệu (drive/riderPose.ts) – vẽ thế nào thì tính thế ấy.
 
-import { type Ref } from "react";
+import { useRef, type Ref } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { Ride } from "../drive/riderPose";
 import { Baked } from "./Baked";
@@ -25,6 +26,58 @@ interface Props {
   /** Lớp three.js cho mọi khối của xe (mặc định 0). */
   layer?: number;
   groupRef?: Ref<THREE.Group>;
+  /** Xi nhan đang nháy (người gọi cập nhật mỗi khung hình, đã tính nhịp tắt/sáng): bóng trước + sau đúng bên sáng lên. */
+  blink?: { current: Blink };
+}
+
+export interface Blink {
+  left: boolean;
+  right: boolean;
+}
+
+/**
+ * Vị trí bóng xi nhan trên mô hình chi tiết (đo từ FrontLights / RearLights của vehicles3d/), đổi sang khung cảnh chơi:
+ * [ngang (+ = bên phải người lái), cao, dọc (− = phía trước)]. Xe đạp không có xi nhan.
+ */
+const BLINK_AT: Record<Ride, { front: V3; rear: V3 } | null> = {
+  "xe-dap-dien": { front: [0.175, 0.738, -0.47], rear: [0.118, 0.555, 0.875] },
+  "xe-may": { front: [0.19, 0.93, -0.335], rear: [0.07, 0.712, 0.85] },
+  "xe-dap": null,
+};
+const LENS = new THREE.MeshBasicMaterial({ color: "#FFB020", toneMapped: false });
+// quầng sáng quanh bóng: nhìn từ xa / trên cao vẫn thấy xe đang xi nhan
+const HALO = new THREE.MeshBasicMaterial({ color: "#FF9F1C", transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false });
+const LENS_GEO = new THREE.SphereGeometry(0.035, 10, 8);
+const HALO_GEO = new THREE.SphereGeometry(0.13, 12, 10);
+
+function Blinkers({ ride, blink }: { ride: Ride; blink: { current: Blink } }) {
+  const at = BLINK_AT[ride];
+  const l = useRef<THREE.Group>(null);
+  const r = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (l.current) l.current.visible = blink.current.left;
+    if (r.current) r.current.visible = blink.current.right;
+  });
+  if (!at) return null;
+  return (
+    <>
+      {(
+        [
+          [-1, l],
+          [1, r],
+        ] as const
+      ).map(([sd, ref]) => (
+        <group key={sd} ref={ref} visible={false}>
+          {[at.front, at.rear].map((p, i) => (
+            <group key={i} position={[sd * p[0], p[1], p[2]]}>
+              <mesh geometry={LENS_GEO} material={LENS} />
+              <mesh geometry={HALO_GEO} material={HALO} renderOrder={5} />
+            </group>
+          ))}
+        </group>
+      ))}
+    </>
+  );
 }
 
 const GHOST = new THREE.MeshBasicMaterial({ color: "#E5383B", transparent: true, opacity: 0.5, depthTest: false, depthWrite: false });
@@ -38,6 +91,7 @@ export function Scooter({
   ghost = false,
   layer,
   groupRef,
+  blink,
 }: Props) {
   return (
     <group position={position} rotation={[0, rotationY, 0]} ref={groupRef}>
@@ -47,6 +101,7 @@ export function Scooter({
           <RiderAssembly ride={ride} color={bodyColor} helmetColor={helmetColor} />
         </Baked>
       </group>
+      {blink && !ghost && <Blinkers ride={ride} blink={blink} />}
     </group>
   );
 }

@@ -5,7 +5,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { Scooter } from "../../components/Scooter";
+import { Scooter, type Blink } from "../../components/Scooter";
 import { RoadSigns } from "../../components/RoadSigns";
 import { useSkin } from "../../skins/store";
 import { TagSprite } from "../../components/Sprites";
@@ -120,8 +120,7 @@ function ChaseRig({
   const mySkin = useSkin("xe-em");
   const { camera, size } = useThree();
   const bike = useRef<THREE.Group>(null);
-  const blinkL = useRef<THREE.Mesh>(null);
-  const blinkR = useRef<THREE.Mesh>(null);
+  const blink = useRef<Blink>({ left: false, right: false });
   const lean = useRef(0);
   const prevH = useRef<number | null>(null);
   const camH = useRef<number | null>(null);
@@ -170,8 +169,8 @@ function ChaseRig({
 
     // Đèn xi nhan trên tay lái
     const on = blinkOn(sim.time, reduced);
-    if (blinkL.current) blinkL.current.visible = v.signal === "left" && on;
-    if (blinkR.current) blinkR.current.visible = v.signal === "right" && on;
+    blink.current.left = v.signal === "left" && on;
+    blink.current.right = v.signal === "right" && on;
 
     // Camera: hướng nhìn bám chậm theo hướng xe (lượn làn không làm camera giật), đứng sau – trên, lệch trái một
     // chút (phía tim đường) để thấy rõ xe lớn bên trái và vùng đỏ quanh nó
@@ -217,16 +216,8 @@ function ChaseRig({
     <>
       {lights}
       <group ref={bike}>
-        <Scooter bodyColor={mySkin.colors.body} helmetColor={mySkin.colors.helmet} />
-        {/* Đèn xi nhan hai đầu tay lái (mô hình xe đạp điện chi tiết quay mặt về −Z, tay lái cao 1,0 m) */}
-        <mesh ref={blinkL} position={[-0.37, 1.0, -0.2]} visible={false}>
-          <sphereGeometry args={[0.07, 10, 8]} />
-          <meshBasicMaterial color="#FFA21A" toneMapped={false} />
-        </mesh>
-        <mesh ref={blinkR} position={[0.37, 1.0, -0.2]} visible={false}>
-          <sphereGeometry args={[0.07, 10, 8]} />
-          <meshBasicMaterial color="#FFA21A" toneMapped={false} />
-        </mesh>
+        {/* xi nhan: bóng trước + sau của chính xe đạp điện nháy đúng bên */}
+        <Scooter bodyColor={mySkin.colors.body} helmetColor={mySkin.colors.helmet} blink={blink} />
       </group>
     </>
   );
