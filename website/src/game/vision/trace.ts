@@ -10,7 +10,7 @@
 import { add, blocked, buildScene, exitsThroughGlass, mirrorPoint, mul, norm, rayBox, reflect, sub, type Scene, type SceneOptions, type V3 } from "./scene";
 import { MIRROR_SETUPS, PERSONS, VISIBLE_RULES, type MirrorClass, type MirrorSetup, type PersonId, type VehicleSpec } from "./specs";
 
-export const ALGO_VERSION = "2026-11-11.guong-30";
+export const ALGO_VERSION = "2026-12-12.tia-100m";
 
 /** Kênh nhìn: bit trong mặt nạ theo kênh. */
 export const CHANNELS = ["direct", "main", "wide", "close", "front", "camera"] as const;
@@ -234,7 +234,8 @@ function firstHit(sc: Scene, o: V3, r: V3): number {
  * khi chạm vật che) đi qua những ô nào thì đánh dấu ô đó thấy điểm k, kèm vết chùm r0 + t·halfAngle.
  */
 function castToHeights(sc: Scene, g: GridSpec, mask: Uint8Array, o: V3, r: V3, heights: number[], r0 = 0, halfAngle = 0) {
-  const tEnd = Math.min(firstHit(sc, o, r), 60);
+  // tia đi tối đa 100 m: đủ phủ lưới tới 60 m sau đuôi xe dài nhất (container 16 m, gương ở đầu xe)
+  const tEnd = Math.min(firstHit(sc, o, r), 100);
   const fp = sc.footprint;
   const horiz = Math.hypot(r[0], r[1]);
   for (let k = 0; k < heights.length; k++) {

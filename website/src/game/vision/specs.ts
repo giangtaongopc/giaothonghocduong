@@ -9,7 +9,7 @@
 // Toạ độ cục bộ của xe (giống src/game/logic/geometry.ts): u sang PHẢI, v về PHÍA TRƯỚC, z lên trên; gốc tại tâm
 // cản trước trên mặt đường. Đằng sau cản trước: v âm. Tài xế ngồi BÊN TRÁI (u âm).
 
-export const SPEC_VERSION = "2026-11-12.1";
+export const SPEC_VERSION = "2026-12-12.sau-60m";
 
 import { MIRROR_CALIBRATION } from "./data/mirrorCalibration";
 
@@ -352,7 +352,9 @@ function vehicle(x: {
           }
         : {}),
     },
-    grid: { side: 8, front: 8, rear: 10, cell: 0.1, ...x.grid },
+    // phía sau tính tới 60 m sau đuôi xe: bài Phòng CSGT TP.HCM 12/05/2025 (VB-11) nêu điểm mù phía sau "cách đuôi xe 60m" –
+    // lưới cũ chỉ 10 m làm vùng mù phía sau bị cắt cụt ở mép lưới
+    grid: { side: 8, front: 8, rear: 60, cell: 0.1, ...x.grid },
   };
 }
 
@@ -380,7 +382,7 @@ export const VISION_VEHICLES: Record<VisionVehicleId, VehicleSpec> = {
     rearOverhang: 1.0,
     steer: 40,
     trailer: { kingpinBack: 5.0, length: 12.2, kingpinToAxle: 9.4, artic: 85 },
-    grid: { rear: 10 },
+    grid: { rear: 60 },
   }),
   // Xe tải thùng hạng trung của chế độ lái (heavy.ts): dài 8,6 m, rộng 2,4 m. (bigVehicles.ts đang dùng xe tải nhẹ
   // 6,2 × 2,0 m cho trang chuyên đề – HAI mô hình xe tải khác nhau, cần người dùng chọn một: xem docs.)
