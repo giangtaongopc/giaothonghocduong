@@ -43,6 +43,12 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-027 · Claude · b4f110b (khung quay điện thoại ảo + xe đạp điện mới)
+- **Sửa:** `?quay=1` trên máy tính trước đây dàn trang theo bố cục màn hình lớn rồi ép vào khung 540 px (Góc nhìn bị vỡ). Nay trang mở lại trong iframe 540×960 (`QuayHost`/`QuayInner` ở `src/lib/quay.tsx`) nên tự dàn theo bố cục điện thoại; CSP đổi `frame-ancestors 'none'` → `'self'` và thêm `'self'` vào `frame-src` (trang ngoài vẫn không nhúng được).
+- **Vẽ lại:** `components/Scooter.tsx` (dùng ở Đến trường, Ghế tài xế, Đặt đúng vị trí, Góc nhìn, Tình huống, Xe nào đi trước…): bánh có lốp/vành/trục, phuộc, yếm, đèn pha, gương, đèn hậu, baga; người lái có tay hai đoạn nắm đúng hai đầu tay lái, chân đặt trên sàn xe, mắt. Giữ kích thước khớp điểm mẫu vùng mù (`drive/rider.ts`).
+- **Kiểm tra:** `tsc -b` sạch; vitest game, situations, yield, authEmails 611 đạt; `npm run build` đạt; Playwright (Chrome) chụp Góc nhìn ?quay=1 ở 1300×1000 (bố cục điện thoại, canvas 1080×1920) và xe cận cảnh 4 góc. Chưa thử trên điện thoại thật.
+- **Web:** đẩy `main`, Vercel tự triển khai.
+
 ### 12/12/2026 · MT-027 · Claude · d32fe43 (?quay=1 mọi trang 3D)
 - **Thêm:** `src/lib/quay.tsx` – `?quay=1` thu cả trang vào khung dọc 540×960 (ẩn menu, chân trang). Màn chơi (Ngồi ghế tài xế, Đặt đúng vị trí, Đến trường, Góc nhìn, Sa hình, Lái xe, Tình huống) giữ nút bấm, vẫn chơi được, canvas dpr 2 = 1080×1920; trang xem cảnh để một canvas phủ kín khung. Điểm mù tự chuyển bước mỗi 6 giây; Mũ bảo hiểm, Kiểm tra xe lùi máy quay (0,72), Nhận biết xe phóng 1,8.
 - **Kiểm tra:** `npm run build` đạt; vitest game/components, drive, yield, situations 128 đạt; Playwright (Chrome, 540×960) vào 16 trang, mọi canvas 1080×1920, chụp ảnh kiểm khung. Chưa thử trên điện thoại thật.
