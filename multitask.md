@@ -43,6 +43,13 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-027 · Claude · 9846b97 (mô hình xe chi tiết cho cảnh chơi + khung quay gom xe)
+- **Đổi:** cảnh chơi dùng mô hình xe có sẵn của trang Cấu tạo xe (xe đạp điện, xe đạp, xe gắn máy) + mũ bảo hiểm nửa đầu của trang Mũ bảo hiểm + người tay chân hai đoạn đặt đúng tay nắm / yên / sàn xe (`RiderModel.tsx`, `riderPose.ts`); gộp lưới theo màu (`Baked.tsx`, ~26–40 lần vẽ/xe). Áp cho Đến trường, Ghế tài xế, Đặt đúng vị trí, Góc nhìn (xe đạp/xe đạp điện/xe máy), Tình huống (`Actor.ride`: nhóm bạn dàn hàng = xe đạp điện, xe máy = xe gắn máy), Xe nào đi trước, Điểm mù.
+- **Vùng mù:** điểm mẫu `drive/rider.ts` lấy theo hình mới (dài 1,72 m, đỉnh mũ giữ 1,70 m theo bảng thông số); mọi tình huống "không thể thấy" giữ nguyên kết quả (test ghe-tai-xe, goc-nhin, dung-vi-tri đạt).
+- **Quay:** Xe nào đi trước / Tự dựng ngã tư gom đủ mọi xe vào giữa khung 9:16; Điểm mù bỏ khoảng chừa khung chữ khi quay nên xe vào giữa.
+- **Kiểm tra:** `tsc -b` sạch; vitest game/situations/yield/pages 619 đạt; `npm run build` đạt; Playwright chụp 3 loại xe nhiều góc, Đến trường, các trang `?quay=1`. Chưa thử điện thoại thật.
+- **Web:** đẩy `main`, Vercel tự triển khai.
+
 ### 12/12/2026 · MT-027 · Claude · b4f110b (khung quay điện thoại ảo + xe đạp điện mới)
 - **Sửa:** `?quay=1` trên máy tính trước đây dàn trang theo bố cục màn hình lớn rồi ép vào khung 540 px (Góc nhìn bị vỡ). Nay trang mở lại trong iframe 540×960 (`QuayHost`/`QuayInner` ở `src/lib/quay.tsx`) nên tự dàn theo bố cục điện thoại; CSP đổi `frame-ancestors 'none'` → `'self'` và thêm `'self'` vào `frame-src` (trang ngoài vẫn không nhúng được).
 - **Vẽ lại:** `components/Scooter.tsx` (dùng ở Đến trường, Ghế tài xế, Đặt đúng vị trí, Góc nhìn, Tình huống, Xe nào đi trước…): bánh có lốp/vành/trục, phuộc, yếm, đèn pha, gương, đèn hậu, baga; người lái có tay hai đoạn nắm đúng hai đầu tay lái, chân đặt trên sàn xe, mắt. Giữ kích thước khớp điểm mẫu vùng mù (`drive/rider.ts`).
