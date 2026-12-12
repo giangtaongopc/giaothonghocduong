@@ -43,6 +43,15 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-029 · Claude · ed75b5d (Bộ 600 câu: nạp đủ – 135 câu ô tô)
+
+- Đợt 016 (15/10) chỉ nạp 465 câu cho học sinh; còn 135 câu (ô tô, xe tải, vận tải, kỹ thuật lái, cấu tạo – sửa chữa: chương I 37, II 3, III 49, IV 37, V 8, VI 1). Chủ dự án chọn: nạp đủ, gắn nhãn riêng.
+- SQL 080: nhãn `o-to` "Ô tô (câu hạng B, C – ngoài bộ học sinh)"; Chơi nhanh, gợi ý bộ đề theo khu vực, lấy ngẫu nhiên khi không chọn nhãn đều BỎ câu ô tô; giáo viên chọn nhãn Ô tô thì mới lấy; không vào huy hiệu chủ đề; giới hạn mỗi đáp án 300 → 600 ký tự (14 câu dài 301–509, giữ nguyên văn). Ô sửa đáp án trong Kho đề cũng 600.
+- Tệp nhập `Doc/Bộ đề/nhap-kho-bo-600-o-to.xlsx` (135 câu: Phần 4 126, Phần 1 8, Phần 2 1; 25 hình trong `Doc/Bộ đề/img`) sinh bằng `website/scripts/bo600/make_import_oto.mts` từ Công văn 2262 (`2262_600cau.json`); câu 251 tách lại ý 4 dính vào ý 3.
+- Kiểm tra: test PGlite mới contestBo600OTo (7 ca), contestRls/contestBank/contestSets/quick*/badgeTopics/contestBo600/importer đạt; thử trọn đường trên PGlite: 135 dòng qua bộ kiểm tra trang Nhập file → admin_contest_import → duyệt đều không lỗi; typecheck, build đạt. Chưa chạy trên Supabase thật.
+- Việc chủ dự án: chạy SQL 080 trước, rồi Quản trị → Kho đề → Nhập file: chọn tệp Excel + 25 hình cùng lúc.
+- Trạng thái: Chờ kiểm.
+
 ### 12/12/2026 · MT-028 · Claude · 07ccba1 (Tự dựng ngã tư: responsive theo cỡ màn)
 
 - < 1024 (điện thoại, máy tính bảng dọc): xếp dọc, máy tính bảng dọc chia 2 cột Nút giao | Xe. 1024–1535 (máy tính bảng ngang, laptop 15,6"): chia 6:4 theo % (3fr/2fr), vùng trình diễn vừa một màn hình + đứng im khi lăn chuột. ≥ 1536: cảnh ~8 phần, cột xe 380px/22%.
@@ -480,6 +489,7 @@ Dòng bảng việc:
 
 ```
 | MT-0xx | <việc, ngắn gọn> | Claude/Codex | Đang làm | | <đường dẫn xem, lưu ý> |
+| MT-029 | Nạp đủ bộ 600 câu: 135 câu ô tô nhãn `o-to` (SQL 080 + tệp nhập Excel) | Claude | Chờ kiểm | ed75b5d | Chạy SQL 080 rồi Nhập file `Doc/Bộ đề/nhap-kho-bo-600-o-to.xlsx` + hình `Doc/Bộ đề/img` |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):
