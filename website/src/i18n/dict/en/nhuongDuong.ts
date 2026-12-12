@@ -374,5 +374,33 @@ const dict: Record<string, string> = {
   "Xe con đến từ bên trái bạn": "The car comes from your left",
   "Xe tải đi thẳng": "The truck goes straight",
   "Thay xe cứu thương bằng xe con": "Replace the ambulance with a car",
+  // "Luật chạy được" GĐ4 – Tình huống của bạn
+  "Áp dụng cho: {ds}": "Applies to: {ds}",
+  "Chưa đúng? Mở trong Tự dựng ngã tư để sửa": "Not right? Open in Build your own intersection to fix it",
+  'Chưa rõ bạn đi xe gì trong đoạn "{part}" – tạm cho là xe đạp điện.': 'Not clear which vehicle you ride in "{part}" – assuming an e-bike for now.',
+  'Chưa rõ xe này ở phía nào so với bạn nên máy bỏ qua: "{part}". Hãy thêm "bên trái", "bên phải", "trước mặt" hoặc "phía sau".':
+    'Not clear which side this vehicle is on, so the computer skipped it: "{part}". Add "bên trái" (left), "bên phải" (right), "trước mặt" (in front) or "phía sau" (behind).',
+  "Có xe đi hướng không có ở nút giao này (vd. ngã ba không có nhánh trước mặt) – máy đã bỏ hoặc đổi hướng xe đó.":
+    "A vehicle goes in a direction this junction does not have (e.g. a T-junction has no branch in front) – the computer dropped it or changed its direction.",
+  "đèn phía bạn: {mau}": "light on your side: {mau}",
+  "Gõ tình huống rồi bấm Xem luật áp dụng – hoặc chọn một câu mẫu.": "Type a situation and press See the law that applies – or pick a sample.",
+  "Kể tình huống của bạn (tiếng Việt, có dấu hay không dấu đều được)": "Describe your situation (in Vietnamese, with or without diacritics)",
+  "Không xe nào phải nhường hay chờ – các xe đi không cắt đường nhau.": "No vehicle has to give way or wait – their paths do not cross.",
+  "Luật áp dụng cho tình huống này": "The law that applies to this situation",
+  'Máy chưa thấy bạn đi xe gì – tạm cho bạn đi xe đạp điện, đi thẳng. Hãy kể thêm, vd. "Em đi xe đạp…".':
+    'The computer cannot tell what you ride – assuming an e-bike going straight. Tell it more, e.g. "Em đi xe đạp…" (I ride a bicycle…).',
+  'Máy đọc theo từ khoá, chưa dùng AI – luôn soát phần "Máy hiểu là" trước khi đọc lời giải.':
+    'The computer reads keywords, it does not use AI yet – always check "The computer understood" before reading the answer.',
+  "Máy đọc tình huống thế nào?": "How does the computer read the situation?",
+  "Máy hiểu là": "The computer understood",
+  "Máy tìm trong câu của bạn: loại nút giao (ngã tư, ngã ba, vòng xuyến), đèn, biển hoặc người điều khiển giao thông, xe của bạn và hướng đi, các xe khác ở phía nào (bên trái, bên phải, trước mặt, phía sau) và đi hướng nào.":
+    "The computer looks in your sentence for: the junction type (crossroads, T-junction, roundabout), lights, signs or a traffic controller, your vehicle and direction, and which side the other vehicles are on (left, right, in front, behind) and where they go.",
+  "Mỗi tình huống tối đa 6 xe – máy chỉ lấy 6 xe đầu.": "At most 6 vehicles per situation – the computer takes the first 6.",
+  "Ngã ba": "T-junction",
+  "Thử câu mẫu:": "Try a sample:",
+  "Tình huống này nên hỏi thầy cô hoặc người có chuyên môn – máy chỉ trả lời khi luật nói rõ.":
+    "Ask a teacher or an expert about this situation – the computer only answers when the law is clear.",
+  "Xem luật áp dụng": "See the law that applies",
+  "Tình huống của bạn": "Your situation",
 };
 export default dict;

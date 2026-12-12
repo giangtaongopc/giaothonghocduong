@@ -367,5 +367,33 @@ const dict: Record<string, string> = {
   "Xe con đến từ bên trái bạn": "乗用車があなたの左から来る",
   "Xe tải đi thẳng": "トラックが直進する",
   "Thay xe cứu thương bằng xe con": "救急車を乗用車に替える",
+  // "Luật chạy được" GĐ4 – Tình huống của bạn
+  "Áp dụng cho: {ds}": "適用対象：{ds}",
+  "Chưa đúng? Mở trong Tự dựng ngã tư để sửa": "違う？「交差点を作ってみよう」で開いて直す",
+  'Chưa rõ bạn đi xe gì trong đoạn "{part}" – tạm cho là xe đạp điện.': "「{part}」であなたが乗っている車がわかりません――ひとまず電動自転車とします。",
+  'Chưa rõ xe này ở phía nào so với bạn nên máy bỏ qua: "{part}". Hãy thêm "bên trái", "bên phải", "trước mặt" hoặc "phía sau".':
+    "この車があなたのどちら側にいるかわからないため、コンピューターは飛ばしました：「{part}」。「bên trái」（左）、「bên phải」（右）、「trước mặt」（前）または「phía sau」（後ろ）を加えてください。",
+  "Có xe đi hướng không có ở nút giao này (vd. ngã ba không có nhánh trước mặt) – máy đã bỏ hoặc đổi hướng xe đó.":
+    "この交差点にない方向へ進む車があります（例：T字路には前方の道がない）――コンピューターはその車を外すか、向きを変えました。",
+  "đèn phía bạn: {mau}": "あなた側の信号：{mau}",
+  "Gõ tình huống rồi bấm Xem luật áp dụng – hoặc chọn một câu mẫu.": "状況を入力して「適用される法令を見る」を押すか、例を選んでください。",
+  "Kể tình huống của bạn (tiếng Việt, có dấu hay không dấu đều được)": "あなたの状況を書いてください（ベトナム語、声調記号はあってもなくても可）",
+  "Không xe nào phải nhường hay chờ – các xe đi không cắt đường nhau.": "譲ったり待ったりする車はありません――進路が交わりません。",
+  "Luật áp dụng cho tình huống này": "この状況に適用される法令",
+  'Máy chưa thấy bạn đi xe gì – tạm cho bạn đi xe đạp điện, đi thẳng. Hãy kể thêm, vd. "Em đi xe đạp…".':
+    "あなたが何に乗っているかわかりません――ひとまず直進する電動自転車とします。もっと書いてください。例：「Em đi xe đạp…」（自転車に乗って…）。",
+  'Máy đọc theo từ khoá, chưa dùng AI – luôn soát phần "Máy hiểu là" trước khi đọc lời giải.':
+    "コンピューターはキーワードで読み取り、まだAIは使っていません――答えを読む前に「コンピューターの理解」を必ず確認してください。",
+  "Máy đọc tình huống thế nào?": "コンピューターはどう読み取る？",
+  "Máy hiểu là": "コンピューターの理解",
+  "Máy tìm trong câu của bạn: loại nút giao (ngã tư, ngã ba, vòng xuyến), đèn, biển hoặc người điều khiển giao thông, xe của bạn và hướng đi, các xe khác ở phía nào (bên trái, bên phải, trước mặt, phía sau) và đi hướng nào.":
+    "コンピューターは文の中から、交差点の種類（十字路、T字路、環状交差点）、信号、標識または交通整理員、あなたの車と進む方向、ほかの車がどちら側（左、右、前、後ろ）にいてどこへ行くかを探します。",
+  "Mỗi tình huống tối đa 6 xe – máy chỉ lấy 6 xe đầu.": "1つの状況につき車は最大6台――最初の6台だけを使います。",
+  "Ngã ba": "T字路",
+  "Thử câu mẫu:": "例を試す：",
+  "Tình huống này nên hỏi thầy cô hoặc người có chuyên môn – máy chỉ trả lời khi luật nói rõ.":
+    "この状況は先生や専門家に聞いてください――コンピューターは法令がはっきりしているときだけ答えます。",
+  "Xem luật áp dụng": "適用される法令を見る",
+  "Tình huống của bạn": "あなたの状況",
 };
 export default dict;

@@ -5,9 +5,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRightLeft, BookOpenCheck, Route, Square, Wrench } from "lucide-react";
 import { solve } from "../../supabase/functions/_shared/algo/yield/solve.ts";
 import { LawQuote } from "@/components/LawQuote";
-import { buildScene, KINDS, LETTERS, REL_PHRASE } from "./builderModel";
+import { buildScene, type BuilderCfg } from "./builderModel";
+import { relNames } from "./relNames";
 import { examQuestionsFor } from "./lawExampleRules";
-import { LAW_EXAMPLES, type LawExample } from "./lawExamples";
+import { LAW_EXAMPLES } from "./lawExamples";
 import { SimBar, SimStatus, useSim } from "./SimPlayer";
 import { useNoPageWheel, YieldScene3D, type CamView } from "./YieldScene3D";
 import { useYieldText } from "./yieldText";
@@ -25,7 +26,7 @@ export function YieldLawExamples({
   onOpenBuilder,
 }: {
   onOpenExam: (so: number) => void;
-  onOpenBuilder: (ex: LawExample, changed: boolean) => void;
+  onOpenBuilder: (cfg: BuilderCfg, lightKey?: string) => void;
 }) {
   const yt = useYieldText();
   const { tx } = yt;
@@ -58,20 +59,7 @@ export function YieldLawExamples({
     setSimOn(false);
   };
 
-  /** Tên xe theo góc nhìn của bạn – cùng cách gọi với trang Tự dựng ngã tư. */
-  const rename = (label: string): string | undefined => {
-    const v = scene.vehicles.find((x) => x.label === label);
-    const c = v && cfg.veh[Number(v.id.slice(1)) - 1];
-    if (!v || !c) return undefined;
-    const chu = LETTERS[Number(v.id.slice(1)) - 1];
-    if (c.rel === "ban") return tx("bạn ({chu})", { chu });
-    const xe = tx(KINDS.find((k) => k.v === c.kind)!.t);
-    return tx("{xe} {vitri} ({chu})", { xe: xe.charAt(0).toLocaleLowerCase("vi") + xe.slice(1), vitri: tx(REL_PHRASE[c.rel]), chu });
-  };
-  const nameOf = (vid: string) => {
-    const label = scene.vehicles.find((v) => v.id === vid)?.label ?? vid;
-    return rename(label) ?? yt.vehicle(label);
-  };
+  const { rename, nameOf } = relNames(scene, cfg.veh, yt);
   const up = (x: string) => x.charAt(0).toLocaleUpperCase("vi") + x.slice(1);
   const order = (s: typeof sol) => {
     if (s.status !== "ok") return tx("Luật không đủ xác định");
@@ -182,7 +170,7 @@ export function YieldLawExamples({
               )}
             </div>
           )}
-          <button type="button" onClick={() => onOpenBuilder(ex, changed)} className={`${chip(false)} justify-self-start`}>
+          <button type="button" onClick={() => onOpenBuilder(cur.cfg, cur.lightKey)} className={`${chip(false)} justify-self-start`}>
             <Wrench className="size-4" aria-hidden /> {tx("Mở trong Tự dựng ngã tư để đổi thêm")}
           </button>
         </section>

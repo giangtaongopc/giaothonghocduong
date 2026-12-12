@@ -1,26 +1,29 @@
 // Trang công khai "Tự dựng ngã tư" (trình diễn, không lưu): đặt biển, đèn, người điều khiển, xe → máy giải theo luật.
 // Thẻ thứ hai "Câu trong đề thi": câu thứ tự nhường đường Chương VI bộ 600 câu dựng lại 3D (?de=<số câu>).
 // Thẻ thứ ba "Ví dụ của luật": từng khoản luật + cảnh cho xe chạy (?vd=<mã>); mở sang Tự dựng bằng ?dung=<cảnh>.
+// Thẻ thứ tư "Tình huống của bạn": học sinh gõ tình huống → luật áp dụng + cho xe chạy (?th=<câu>).
 import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router";
-import { BookOpenCheck, Scale, Wrench } from "lucide-react";
+import { BookOpenCheck, MessageSquareText, Scale, Wrench } from "lucide-react";
 import { PageHeader } from "@/components/ui";
 import { YieldBuilder } from "@/yield/YieldBuilder";
 import { useTx } from "@/i18n/tx";
-import { dungParam, type LawExample } from "@/yield/lawExamples";
+import type { BuilderCfg } from "@/yield/builderModel";
+import { dungParam } from "@/yield/lawExamples";
 
+const YieldYourSituation = lazy(() => import("@/yield/YieldYourSituation").then((m) => ({ default: m.YieldYourSituation })));
 const YieldLawExamples = lazy(() => import("@/yield/YieldLawExamples").then((m) => ({ default: m.YieldLawExamples })));
 const YieldOfficial = lazy(() => import("@/yield/YieldOfficial").then((m) => ({ default: m.YieldOfficial })));
 
-type Tab = "tu-dung" | "de-thi" | "vi-du";
+type Tab = "tu-dung" | "de-thi" | "vi-du" | "tinh-huong";
 /** Tham số đường dẫn riêng của từng thẻ. */
-const PARAMS: Record<Tab, string[]> = { "tu-dung": ["ma", "muc", "dung"], "de-thi": ["de"], "vi-du": ["vd"] };
+const PARAMS: Record<Tab, string[]> = { "tu-dung": ["ma", "muc", "dung"], "de-thi": ["de"], "vi-du": ["vd"], "tinh-huong": ["th"] };
 
 export default function YieldBuilderPage() {
   const tx = useTx("nhuongDuong");
   const [tab, setTab] = useState<Tab>(() => {
     const p = new URLSearchParams(window.location.search);
-    return p.has("de") ? "de-thi" : p.has("vd") ? "vi-du" : "tu-dung";
+    return p.has("de") ? "de-thi" : p.has("vd") ? "vi-du" : p.has("th") ? "tinh-huong" : "tu-dung";
   });
   // đổi thẻ: bỏ tham số của thẻ khác khỏi đường dẫn, đặt tham số mới (nếu có) – thẻ mới đọc đường dẫn khi mở
   const [mount, setMount] = useState(0);
@@ -33,10 +36,7 @@ export default function YieldBuilderPage() {
     setMount((m) => m + 1);
     if (set) window.scrollTo({ top: 0, behavior: "smooth" });
   };
-  const openBuilder = (ex: LawExample, changed: boolean) => {
-    const c = changed && ex.contrast ? ex.contrast : ex;
-    choose("tu-dung", ["dung", dungParam(c.cfg, c.lightKey)]);
-  };
+  const openBuilder = (cfg: BuilderCfg, lightKey?: string) => choose("tu-dung", ["dung", dungParam(cfg, lightKey)]);
   return (
     <>
       <PageHeader
@@ -54,6 +54,7 @@ export default function YieldBuilderPage() {
               ["tu-dung", "Tự dựng tình huống", Wrench],
               ["de-thi", "Câu trong đề thi (bộ 600 câu)", BookOpenCheck],
               ["vi-du", "Ví dụ của luật", Scale],
+              ["tinh-huong", "Tình huống của bạn", MessageSquareText],
             ] as const
           ).map(([k, label, Icon]) => (
             <button
@@ -74,6 +75,8 @@ export default function YieldBuilderPage() {
           <Suspense fallback={<p className="text-muted">{tx("Đang tải…")}</p>}>
             {tab === "de-thi" ? (
               <YieldOfficial key={mount} />
+            ) : tab === "tinh-huong" ? (
+              <YieldYourSituation key={mount} onOpenBuilder={openBuilder} />
             ) : (
               <YieldLawExamples key={mount} onOpenExam={(so) => choose("de-thi", ["de", String(so)])} onOpenBuilder={openBuilder} />
             )}

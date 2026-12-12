@@ -363,5 +363,32 @@ const dict: Record<string, string> = {
   "Xe con đến từ bên trái bạn": "小汽车从你的左侧驶来",
   "Xe tải đi thẳng": "货车直行",
   "Thay xe cứu thương bằng xe con": "把救护车换成小汽车",
+  // "Luật chạy được" GĐ4 – Tình huống của bạn
+  "Áp dụng cho: {ds}": "适用于：{ds}",
+  "Chưa đúng? Mở trong Tự dựng ngã tư để sửa": "不对？在“自己搭建路口”中打开修改",
+  'Chưa rõ bạn đi xe gì trong đoạn "{part}" – tạm cho là xe đạp điện.': "不清楚你在“{part}”中骑的是什么车——暂定为电动自行车。",
+  'Chưa rõ xe này ở phía nào so với bạn nên máy bỏ qua: "{part}". Hãy thêm "bên trái", "bên phải", "trước mặt" hoặc "phía sau".':
+    "不清楚这辆车在你的哪一侧，所以电脑跳过了它：“{part}”。请加上“bên trái”（左边）、“bên phải”（右边）、“trước mặt”（前方）或“phía sau”（后方）。",
+  "Có xe đi hướng không có ở nút giao này (vd. ngã ba không có nhánh trước mặt) – máy đã bỏ hoặc đổi hướng xe đó.":
+    "有车辆的行驶方向在这个路口不存在（例如丁字路口前方没有路）——电脑已删除该车或改变了它的方向。",
+  "đèn phía bạn: {mau}": "你这一侧的信号灯：{mau}",
+  "Gõ tình huống rồi bấm Xem luật áp dụng – hoặc chọn một câu mẫu.": "输入情景后按“查看适用的法规”——或选择一个示例。",
+  "Kể tình huống của bạn (tiếng Việt, có dấu hay không dấu đều được)": "讲述你的情景（越南语，有无声调符号都可以）",
+  "Không xe nào phải nhường hay chờ – các xe đi không cắt đường nhau.": "没有车辆需要让行或等待——各车的路线不相交。",
+  "Luật áp dụng cho tình huống này": "适用于此情景的法规",
+  'Máy chưa thấy bạn đi xe gì – tạm cho bạn đi xe đạp điện, đi thẳng. Hãy kể thêm, vd. "Em đi xe đạp…".':
+    "电脑看不出你骑的是什么车——暂定为直行的电动自行车。请多说一些，例如“Em đi xe đạp…”（我骑自行车…）。",
+  'Máy đọc theo từ khoá, chưa dùng AI – luôn soát phần "Máy hiểu là" trước khi đọc lời giải.':
+    "电脑按关键词读取，尚未使用AI——在看解答前，请先核对“电脑的理解”。",
+  "Máy đọc tình huống thế nào?": "电脑如何读取情景？",
+  "Máy hiểu là": "电脑的理解",
+  "Máy tìm trong câu của bạn: loại nút giao (ngã tư, ngã ba, vòng xuyến), đèn, biển hoặc người điều khiển giao thông, xe của bạn và hướng đi, các xe khác ở phía nào (bên trái, bên phải, trước mặt, phía sau) và đi hướng nào.":
+    "电脑会在你的句子中查找：路口类型（十字路口、丁字路口、环岛）、信号灯、标志或交通指挥人员、你的车辆和方向，以及其他车辆在哪一侧（左、右、前、后）和去向。",
+  "Mỗi tình huống tối đa 6 xe – máy chỉ lấy 6 xe đầu.": "每个情景最多6辆车——电脑只取前6辆。",
+  "Ngã ba": "丁字路口",
+  "Thử câu mẫu:": "试试示例：",
+  "Tình huống này nên hỏi thầy cô hoặc người có chuyên môn – máy chỉ trả lời khi luật nói rõ.": "这个情景请询问老师或专业人士——电脑只在法规明确时作答。",
+  "Xem luật áp dụng": "查看适用的法规",
+  "Tình huống của bạn": "你的情景",
 };
 export default dict;

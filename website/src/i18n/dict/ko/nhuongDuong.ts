@@ -369,5 +369,33 @@ const dict: Record<string, string> = {
   "Xe con đến từ bên trái bạn": "승용차가 당신 왼쪽에서 옴",
   "Xe tải đi thẳng": "트럭이 직진",
   "Thay xe cứu thương bằng xe con": "구급차를 승용차로 바꾸기",
+  // "Luật chạy được" GĐ4 – Tình huống của bạn
+  "Áp dụng cho: {ds}": "적용 대상: {ds}",
+  "Chưa đúng? Mở trong Tự dựng ngã tư để sửa": "틀렸나요? '교차로 직접 만들기'에서 열어 고치기",
+  'Chưa rõ bạn đi xe gì trong đoạn "{part}" – tạm cho là xe đạp điện.': "'{part}'에서 당신이 어떤 차를 타는지 알 수 없습니다 – 일단 전기자전거로 둡니다.",
+  'Chưa rõ xe này ở phía nào so với bạn nên máy bỏ qua: "{part}". Hãy thêm "bên trái", "bên phải", "trước mặt" hoặc "phía sau".':
+    "이 차가 당신의 어느 쪽에 있는지 알 수 없어 컴퓨터가 건너뛰었습니다: '{part}'. 'bên trái'(왼쪽), 'bên phải'(오른쪽), 'trước mặt'(앞), 'phía sau'(뒤)를 덧붙여 주세요.",
+  "Có xe đi hướng không có ở nút giao này (vd. ngã ba không có nhánh trước mặt) – máy đã bỏ hoặc đổi hướng xe đó.":
+    "이 교차로에 없는 방향으로 가는 차가 있습니다(예: 삼거리에는 앞쪽 길이 없음) – 컴퓨터가 그 차를 빼거나 방향을 바꿨습니다.",
+  "đèn phía bạn: {mau}": "당신 쪽 신호: {mau}",
+  "Gõ tình huống rồi bấm Xem luật áp dụng – hoặc chọn một câu mẫu.": "상황을 입력하고 '적용되는 법 보기'를 누르거나 예시를 고르세요.",
+  "Kể tình huống của bạn (tiếng Việt, có dấu hay không dấu đều được)": "당신의 상황을 적어 주세요(베트남어, 성조 표시는 있어도 없어도 됨)",
+  "Không xe nào phải nhường hay chờ – các xe đi không cắt đường nhau.": "양보하거나 기다려야 하는 차가 없습니다 – 진행 경로가 겹치지 않습니다.",
+  "Luật áp dụng cho tình huống này": "이 상황에 적용되는 법",
+  'Máy chưa thấy bạn đi xe gì – tạm cho bạn đi xe đạp điện, đi thẳng. Hãy kể thêm, vd. "Em đi xe đạp…".':
+    "당신이 무엇을 타는지 알 수 없습니다 – 일단 직진하는 전기자전거로 둡니다. 더 적어 주세요. 예: 'Em đi xe đạp…'(자전거를 타고…).",
+  'Máy đọc theo từ khoá, chưa dùng AI – luôn soát phần "Máy hiểu là" trước khi đọc lời giải.':
+    "컴퓨터는 키워드로 읽으며 아직 AI를 쓰지 않습니다 – 답을 읽기 전에 '컴퓨터가 이해한 내용'을 꼭 확인하세요.",
+  "Máy đọc tình huống thế nào?": "컴퓨터는 상황을 어떻게 읽나요?",
+  "Máy hiểu là": "컴퓨터가 이해한 내용",
+  "Máy tìm trong câu của bạn: loại nút giao (ngã tư, ngã ba, vòng xuyến), đèn, biển hoặc người điều khiển giao thông, xe của bạn và hướng đi, các xe khác ở phía nào (bên trái, bên phải, trước mặt, phía sau) và đi hướng nào.":
+    "컴퓨터는 문장에서 교차로 종류(사거리, 삼거리, 회전교차로), 신호등, 표지 또는 교통 정리 요원, 당신의 차와 진행 방향, 다른 차들이 어느 쪽(왼쪽, 오른쪽, 앞, 뒤)에 있고 어디로 가는지를 찾습니다.",
+  "Mỗi tình huống tối đa 6 xe – máy chỉ lấy 6 xe đầu.": "상황마다 차량은 최대 6대 – 처음 6대만 씁니다.",
+  "Ngã ba": "삼거리",
+  "Thử câu mẫu:": "예시 써 보기:",
+  "Tình huống này nên hỏi thầy cô hoặc người có chuyên môn – máy chỉ trả lời khi luật nói rõ.":
+    "이 상황은 선생님이나 전문가에게 물어보세요 – 컴퓨터는 법이 분명할 때만 답합니다.",
+  "Xem luật áp dụng": "적용되는 법 보기",
+  "Tình huống của bạn": "당신의 상황",
 };
 export default dict;
