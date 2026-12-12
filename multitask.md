@@ -43,6 +43,10 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-027 · Claude · e33fb3c (tay cầm xe gắn máy liền ốp đầu)
+
+- Thêm ống tay lái từ trong ốp đầu ra cụm công tắc, cụm công tắc sát ốp – hết hở. Kiểm tra: `tsc -b`, vitest explode/checkup, `npm run build` đạt; chụp trước + ghế lái.
+
 ### 12/12/2026 · MT-027 · Claude · 0263cb2 (ốp đầu xe gắn máy liền thân, đồng hồ gọn, yếm hẹp mép sau)
 
 - Cổ đen nối ốp đầu xuống thân (hết khe hở), mặt đồng hồ nằm trong ốp đầu thay vì thò ra sau, chân gương cắm vào ốp đầu; mép sau yếm dưới lùi về trước ~3–4 cm. Kiểm tra: `tsc -b`, vitest explode/checkup, `npm run build` đạt; chụp ngang, gương, đồng hồ. Web: Vercel tự triển khai từ main.
