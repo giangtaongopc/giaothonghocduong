@@ -43,6 +43,12 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-028 · Claude · f7db577 (Tự dựng ngã tư: vừa một màn hình)
+
+- Màn ≥1536: cột trái cao đúng một màn hình (đứng yên khi cuộn) – khung tự sinh gọn, nút 3D/Sơ đồ + góc nhìn chung một hàng, cảnh 3D lấp phần còn lại; không phải kéo mới thấy hết cảnh.
+- Kiểm tra: tsc -b, build đạt; headless 1920×950 và 1600×800: đáy cảnh nằm trong màn hình (919/950, 769/800).
+- Trạng thái: Chờ kiểm.
+
 ### 12/12/2026 · MT-028 · Claude · 47c929a (Cảnh 3D nhường đường: lăn chuột không cuộn trang)
 
 - Lăn chuột / bàn di trong khung cảnh 3D chỉ phóng to – thu nhỏ, trang đứng yên (cả góc nhìn thứ nhất, bản đồ nhỏ, nút ngoái nhìn); hook useNoPageWheel trong YieldScene3D, dùng chung /tu-dung-nga-tu và /nhuong-duong.
