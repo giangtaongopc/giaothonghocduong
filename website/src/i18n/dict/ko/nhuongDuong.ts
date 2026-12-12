@@ -241,5 +241,7 @@ const dict: Record<string, string> = {
   "Xe {x} ở đâu so với bạn": "{x} 차는 나를 기준으로 어디에 있나요",
   "Xe {x} đi hướng nào": "{x} 차는 어느 방향으로 가나요",
   "Có xe chọn vị trí hoặc hướng đi không có ở nút giao này – xe đó chưa hiện. Chọn lại vị trí hoặc hướng đi.": "이 교차로에 없는 위치나 방향을 고른 차가 있어 아직 보이지 않습니다. 위치나 방향을 다시 고르세요.",
+  "Toàn màn hình": "전체 화면",
+  "Thoát toàn màn hình": "전체 화면 종료",
 };
 export default dict;

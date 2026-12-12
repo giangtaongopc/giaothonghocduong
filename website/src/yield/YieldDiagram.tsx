@@ -111,7 +111,23 @@ function ringPath(scene: Scene, v: Vehicle): string {
   return pts.join(" ");
 }
 
-export function YieldDiagram({ scene, highlight, className }: { scene: Scene; highlight?: string | null; className?: string }) {
+/**
+ * `meView`: bản đồ nhỏ trong cảnh 3D – hình quạt vàng từ xe của BẠN theo hướng đang nhìn (`look`: độ, + trái, − phải) và
+ * chữ "Bạn" dưới xe, để học sinh bấm Nhìn trái / phải vẫn biết mình đứng đâu, xe nào ở phía nào.
+ */
+export function YieldDiagram({
+  scene,
+  highlight,
+  className,
+  meView,
+}: {
+  scene: Scene;
+  highlight?: string | null;
+  className?: string;
+  meView?: { id: string; look: number } | null;
+}) {
+  const meV = meView ? scene.vehicles.find((v) => v.id === meView.id) : undefined;
+  const mePose = meV ? standPose(scene, meV) : null;
   const tx = useTx("nhuongDuong");
   const paths = useMemo(
     () =>
@@ -183,6 +199,21 @@ export function YieldDiagram({ scene, highlight, className }: { scene: Scene; hi
           </g>
         );
       })}
+      {/* hình quạt tầm nhìn của bạn */}
+      {mePose && meView && (
+        <path
+          d={(() => {
+            const h = mePose.heading + meView.look;
+            const r = 26;
+            const pts = [-38, -19, 0, 19, 38].map((d) => `L ${sx(mePose.x + r * cosD(h + d))} ${sy(mePose.y + r * sinD(h + d))}`);
+            return `M ${sx(mePose.x)} ${sy(mePose.y)} ${pts.join(" ")} Z`;
+          })()}
+          fill="#FFC20E"
+          opacity={0.38}
+          stroke="#FFC20E"
+          strokeWidth={0.4}
+        />
+      )}
       {/* mũi tên hướng đi */}
       {paths.map((p) => (
         <path
@@ -226,6 +257,14 @@ export function YieldDiagram({ scene, highlight, className }: { scene: Scene; hi
                 {letter}
               </text>
             </g>
+            {meV?.id === v.id && (
+              <g transform={`translate(${cx} ${cy + h * 0.55 + 2.4})`}>
+                <rect x={-4.2} y={-1.9} width={8.4} height={3.8} rx={1.9} fill="#FFC20E" stroke="#1F2A44" strokeWidth={0.3} />
+                <text textAnchor="middle" dominantBaseline="central" fontSize={2.5} fontWeight={800} fill="#1F2A44">
+                  {tx("Bạn")}
+                </text>
+              </g>
+            )}
           </g>
         );
       })}

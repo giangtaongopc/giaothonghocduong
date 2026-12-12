@@ -580,7 +580,7 @@ export default function TrafficDemo() {
                   key={kind}
                   type="button"
                   onClick={() => setViewCmd((c) => ({ kind, n: (c?.n ?? 0) + 1 }))}
-                  className="rounded-full border border-line bg-white/90 px-3 py-1.5 text-xs font-bold text-ink shadow hover:bg-sun"
+                  className="rounded-full border border-line bg-white/90 px-3 py-1.5 text-xs font-bold text-ink shadow hover:bg-primary"
                 >
                   {tx(label)}
                 </button>

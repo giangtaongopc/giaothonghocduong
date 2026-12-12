@@ -246,5 +246,7 @@ const dict: Record<string, string> = {
   "Xe {x} ở đâu so với bạn": "Where is vehicle {x} relative to you",
   "Xe {x} đi hướng nào": "Which way does vehicle {x} go",
   "Có xe chọn vị trí hoặc hướng đi không có ở nút giao này – xe đó chưa hiện. Chọn lại vị trí hoặc hướng đi.": "A vehicle has a position or direction that does not exist at this junction – it is not shown yet. Choose its position or direction again.",
+  "Toàn màn hình": "Full screen",
+  "Thoát toàn màn hình": "Exit full screen",
 };
 export default dict;

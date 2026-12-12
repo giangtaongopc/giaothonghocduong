@@ -238,5 +238,7 @@ const dict: Record<string, string> = {
   "Xe {x} ở đâu so với bạn": "{x} 车相对你在哪里",
   "Xe {x} đi hướng nào": "{x} 车往哪个方向走",
   "Có xe chọn vị trí hoặc hướng đi không có ở nút giao này – xe đó chưa hiện. Chọn lại vị trí hoặc hướng đi.": "有车选择的位置或方向在这个路口不存在——该车暂不显示。请重新选择位置或方向。",
+  "Toàn màn hình": "全屏",
+  "Thoát toàn màn hình": "退出全屏",
 };
 export default dict;
