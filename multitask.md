@@ -43,6 +43,13 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-028 · Claude · 4a8b4e2 (Dựng tình huống: khung chọn xe rộng rãi + sửa điện thoại)
+
+- Mỗi xe một thẻ: chữ cái tròn, nhãn "Vị trí so với bạn" / "Hướng đi", rê chuột đổi màu, nút xoá hoá đỏ; khung "Nút giao" có viền, dính khi cuộn (máy tính); ô chọn rộng, không cắt chữ.
+- Điện thoại: nút toàn màn hình phủ kín cửa sổ (không còn dòng thông báo Android phải vuốt tắt); nút góc nhìn một hàng; bản đồ nhỏ co theo chiều cao khung khi xoay ngang.
+- Kiểm tra: tsc -b, vitest i18n + yield 80 đạt, build đạt, chụp headless 1400×1000, 412×915 dọc, 915×412 ngang, toàn màn hình dọc. Chưa thử điện thoại thật.
+- Trạng thái: Chờ kiểm.
+
 ### 12/12/2026 · MT-028 · Claude · e13b3f8 (Dựng tình huống: sửa giao diện điện thoại)
 
 - Theo ảnh điện thoại của chủ dự án: khung cảnh cao tối đa = màn hình trừ thanh trên (xoay ngang trước đây phủ hết màn hình, không vuốt xuống chọn xe được); nút góc nhìn / ngoái nhìn dùng chữ ngắn trên điện thoại và trong toàn màn hình (không xuống dòng che cảnh); bản đồ nhỏ + bảng đếm đèn thu nhỏ; dòng hướng dẫn nói cả thao tác chạm.
