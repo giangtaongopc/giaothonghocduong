@@ -288,5 +288,55 @@ const dict: Record<string, string> = {
     "現在{n}問：コンピューターの解答が公式の答えと一致する問題だけを掲載しています。解答が異なる問題やまだ記述できない問題は、先生の確認待ちです。",
   "Tự dựng tình huống": "場面を作る",
   "Câu trong đề thi (bộ 600 câu)": "試験問題（600問）",
+  // "Luật chạy được" GĐ2 – cho xe chạy theo luật
+  chờ: "待機",
+  "Luật không đủ xác định": "法令では決められない",
+  ",": ".",
+  "Điều khiển xe chạy": "車の再生操作",
+  "Tạm dừng": "一時停止",
+  "Chạy tiếp": "再生",
+  "Tới lúc quyết định tiếp": "次の判断の瞬間へ",
+  "Chạy lại": "もう一度再生",
+  "Chậm 0,5×": "スロー 0.5×",
+  "Tốc độ 1×": "速度 1×",
+  "Thời gian": "時間",
+  "{s} giây": "{s} 秒",
+  "{a} chậm lại, giữ khoảng cách với {b} đi phía trước.": "{a}は前を行く{b}との距離を保つために減速します。",
+  "{a} chậm lại để khỏi chạm {b} (luật không bắt xe nào nhường – chỉ giữ an toàn).":
+    "{a}は{b}に触れないよう減速します（法令はどちらにも譲ることを求めていません――安全のためだけです）。",
+  "{a} chờ {b} đi qua để khỏi chạm nhau (luật không bắt xe nào nhường – chỉ giữ an toàn).":
+    "{a}は触れ合わないよう{b}が通り過ぎるのを待ちます（法令はどちらにも譲ることを求めていません――安全のためだけです）。",
+  "Chưa cho xe chạy được.": "まだ車を走らせることができません。",
+  "Luật không đủ xác định thứ tự đi của các xe – máy không tự đoán một thứ tự để cho xe chạy.":
+    "法令では車の進む順番を決められません――コンピューターは順番を推測して車を走らせることはしません。",
+  "{a} dài khoảng {m} m – mặt đường trong cảnh này không đủ rộng để quay đầu, nên chưa cho xe chạy được.":
+    "{a}は長さ約 {m} m――この場面の道路はUターンするには幅が足りないため、まだ車を走らせることができません。",
+  "{a} đã đi qua nút giao.": "{a}は交差点を通過しました。",
+  "{a} đang đi qua nút giao.": "{a}は交差点を通過中です。",
+  "{a} đứng chờ trong lượt này.": "{a}はこの回は止まって待ちます。",
+  "{a} đang tiến tới vạch dừng.": "{a}は停止線に向かっています。",
+  "Các xe đứng yên quá lâu – động cơ chưa tìm được cách đi tiếp. Mô phỏng dừng ở đây.":
+    "車が長く止まりすぎています――エンジンは進み方を見つけられません。シミュレーションはここで止まります。",
+  "Không xe nào đang dừng chờ.": "待っている車はありません。",
+  "{a} đứng sau một xe đang dừng: ngoài thực tế xe phía trước phải tránh để nhường đường cho xe ưu tiên – mô phỏng này chưa có bước tránh sang lề, nên xe ưu tiên đứng chờ.":
+    "{a}は止まっている車の後ろにいます：実際には前の車が脇によけて優先車両に道を譲らなければなりません――このシミュレーションにはまだ脇によける手順がないため、優先車両は待ちます。",
+  "{a} đứng sau một xe đang dừng nên chưa đi được trong lượt này.": "{a}は止まっている車の後ろにいるため、この回は進めません。",
+  "Thôi chạy xe": "走行をやめる",
+  "Chạy theo luật": "ルールどおりに走らせる",
+  "Xe chạy theo luật": "ルールどおりに走る車",
+  "Xe chạy theo luật – vì sao xe dừng, vì sao xe đi": "ルールどおりに走る車――なぜ止まり、なぜ進むのか",
+  "Đổi một điều – xem luật thay đổi thứ tự thế nào:": "一つだけ変える――法令で順番がどう変わるか見てみよう：",
+  "Trước khi đổi:": "変える前：",
+  "Sau khi đổi ({viec}):": "変えた後（{viec}）：",
+  "Tốc độ xe trong mô phỏng chỉ để dễ xem, không phải số đo thật. Câu nào không có căn cứ là máy giữ an toàn, không phải luật.":
+    "シミュレーションの車の速度は見やすくするためのもので、実測値ではありません。根拠のない文はコンピューターが安全を保つためのもので、法令ではありません。",
+  "Bỏ hết đèn, biển": "信号と標識をすべて外す",
+  "Thêm biển đường ưu tiên": "優先道路の標識を付ける",
+  "Bỏ biển vòng xuyến R.303": "環状交差点の標識 R.303 を外す",
+  "Thêm biển vòng xuyến R.303": "環状交差点の標識 R.303 を付ける",
+  "Đổi đường ưu tiên": "優先道路を入れ替える",
+  "Đổi pha đèn": "信号の段階を変える",
+  "Đổi hướng đi của bạn": "あなたの進む方向を変える",
+  "Thêm xe cứu thương": "救急車を加える",
 };
 export default dict;

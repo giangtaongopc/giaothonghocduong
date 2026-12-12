@@ -553,6 +553,7 @@ export const AREAS: Record<Area, AreaSpec> = {
       "src/yield/yieldText.ts",
       "src/yield/builderModel.ts",
       "src/yield/YieldOfficial.tsx",
+      "src/yield/SimPlayer.tsx",
     ],
     content: () => {
       const builder = readFileSync("src/yield/YieldBuilder.tsx", "utf8") + readFileSync("src/yield/builderModel.ts", "utf8");
@@ -562,6 +563,8 @@ export const AREAS: Record<Area, AreaSpec> = {
         // loại xe, cách điều khiển, tên nhánh của trang Tự dựng ngã tư
         ...[...builder.matchAll(/\{ v: "[\w-]+", t: "([^"]+)"/g)].map((m) => m[1]),
         ...[...builder.matchAll(/name: "([^"]+)", angle/g)].map((m) => m[1]),
+        // nút "Đổi một điều" (GĐ2 luật chạy được)
+        ...[...builder.matchAll(/label: "([^"]+)", apply/g)].map((m) => m[1]),
         // vị trí so với bạn (ô chọn + cách gọi trong lời giải)
         ...[...builder.matchAll(/^  (?:trai|phai|truoc|sau): "([^"]+)",$/gm)].map((m) => m[1]),
         ...["xanh", "vàng", "đỏ", "rẽ trái", "đi thẳng", "rẽ phải", "Bắc – Nam", "Đông – Tây", "Luyện tập", "Xếp hạng", "Không xe nào."],

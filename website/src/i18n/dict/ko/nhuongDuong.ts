@@ -290,5 +290,55 @@ const dict: Record<string, string> = {
     "현재 {n}문항: 컴퓨터의 풀이가 공식 정답과 일치하는 문제만 실었습니다. 풀이가 다르거나 아직 설명하지 못한 문제는 선생님 검토를 기다리고 있습니다.",
   "Tự dựng tình huống": "상황 직접 만들기",
   "Câu trong đề thi (bộ 600 câu)": "시험 문제(600문항)",
+  // "Luật chạy được" GĐ2 – cho xe chạy theo luật
+  chờ: "대기",
+  "Luật không đủ xác định": "법으로 정할 수 없음",
+  ",": ".",
+  "Điều khiển xe chạy": "차량 재생 조작",
+  "Tạm dừng": "일시 정지",
+  "Chạy tiếp": "계속 재생",
+  "Tới lúc quyết định tiếp": "다음 판단 순간으로",
+  "Chạy lại": "다시 재생",
+  "Chậm 0,5×": "느리게 0.5×",
+  "Tốc độ 1×": "속도 1×",
+  "Thời gian": "시간",
+  "{s} giây": "{s}초",
+  "{a} chậm lại, giữ khoảng cách với {b} đi phía trước.": "{a}은(는) 앞서가는 {b}와(과) 거리를 두려고 속도를 줄입니다.",
+  "{a} chậm lại để khỏi chạm {b} (luật không bắt xe nào nhường – chỉ giữ an toàn).":
+    "{a}은(는) {b}에 닿지 않도록 속도를 줄입니다(법은 어느 차에도 양보를 요구하지 않습니다 – 안전을 위한 것일 뿐입니다).",
+  "{a} chờ {b} đi qua để khỏi chạm nhau (luật không bắt xe nào nhường – chỉ giữ an toàn).":
+    "{a}은(는) 서로 닿지 않도록 {b}이(가) 지나가기를 기다립니다(법은 어느 차에도 양보를 요구하지 않습니다 – 안전을 위한 것일 뿐입니다).",
+  "Chưa cho xe chạy được.": "아직 차량을 움직일 수 없습니다.",
+  "Luật không đủ xác định thứ tự đi của các xe – máy không tự đoán một thứ tự để cho xe chạy.":
+    "법으로 차량들의 통행 순서를 정할 수 없습니다 – 컴퓨터는 순서를 추측해서 차량을 움직이지 않습니다.",
+  "{a} dài khoảng {m} m – mặt đường trong cảnh này không đủ rộng để quay đầu, nên chưa cho xe chạy được.":
+    "{a}은(는) 길이가 약 {m}m입니다 – 이 장면의 도로는 유턴하기에 폭이 충분하지 않아 아직 차량을 움직일 수 없습니다.",
+  "{a} đã đi qua nút giao.": "{a}이(가) 교차로를 통과했습니다.",
+  "{a} đang đi qua nút giao.": "{a}이(가) 교차로를 통과하는 중입니다.",
+  "{a} đứng chờ trong lượt này.": "{a}은(는) 이번 차례에 멈춰서 기다립니다.",
+  "{a} đang tiến tới vạch dừng.": "{a}이(가) 정지선으로 다가가고 있습니다.",
+  "Các xe đứng yên quá lâu – động cơ chưa tìm được cách đi tiếp. Mô phỏng dừng ở đây.":
+    "차량들이 너무 오래 멈춰 있습니다 – 엔진이 계속 갈 방법을 찾지 못했습니다. 시뮬레이션은 여기서 멈춥니다.",
+  "Không xe nào đang dừng chờ.": "기다리는 차량이 없습니다.",
+  "{a} đứng sau một xe đang dừng: ngoài thực tế xe phía trước phải tránh để nhường đường cho xe ưu tiên – mô phỏng này chưa có bước tránh sang lề, nên xe ưu tiên đứng chờ.":
+    "{a}은(는) 멈춰 있는 차 뒤에 있습니다: 실제로는 앞차가 비켜서 긴급 차량에 길을 내줘야 합니다 – 이 시뮬레이션에는 아직 비켜서는 단계가 없어 긴급 차량이 기다립니다.",
+  "{a} đứng sau một xe đang dừng nên chưa đi được trong lượt này.": "{a}은(는) 멈춰 있는 차 뒤에 있어 이번 차례에 갈 수 없습니다.",
+  "Thôi chạy xe": "주행 멈추기",
+  "Chạy theo luật": "규칙대로 달리기",
+  "Xe chạy theo luật": "규칙대로 달리는 차량",
+  "Xe chạy theo luật – vì sao xe dừng, vì sao xe đi": "규칙대로 달리는 차량 – 왜 멈추고 왜 가는가",
+  "Đổi một điều – xem luật thay đổi thứ tự thế nào:": "한 가지만 바꾸기 – 법에 따라 순서가 어떻게 바뀌는지 보세요:",
+  "Trước khi đổi:": "바꾸기 전:",
+  "Sau khi đổi ({viec}):": "바꾼 후({viec}):",
+  "Tốc độ xe trong mô phỏng chỉ để dễ xem, không phải số đo thật. Câu nào không có căn cứ là máy giữ an toàn, không phải luật.":
+    "시뮬레이션의 차량 속도는 보기 쉽게 하기 위한 것이며 실제 측정값이 아닙니다. 근거가 없는 문장은 컴퓨터가 안전을 지키는 것이지 법규가 아닙니다.",
+  "Bỏ hết đèn, biển": "신호등과 표지 모두 없애기",
+  "Thêm biển đường ưu tiên": "우선도로 표지 추가",
+  "Bỏ biển vòng xuyến R.303": "회전교차로 표지 R.303 없애기",
+  "Thêm biển vòng xuyến R.303": "회전교차로 표지 R.303 추가",
+  "Đổi đường ưu tiên": "우선도로 바꾸기",
+  "Đổi pha đèn": "신호 단계 바꾸기",
+  "Đổi hướng đi của bạn": "내 진행 방향 바꾸기",
+  "Thêm xe cứu thương": "구급차 추가",
 };
 export default dict;

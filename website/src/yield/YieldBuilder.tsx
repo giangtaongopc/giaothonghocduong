@@ -6,7 +6,7 @@
 //    vòng xuyến có / không có biển R.303.
 // Dùng chung cho trang công khai (trình diễn) và trang quản trị (lưu thành câu chờ duyệt – onSave).
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Box, Check, Copy, Dices, Map as MapIcon, Maximize2, Minimize2, Pause, Play, Plus, Save, Trash2 } from "lucide-react";
+import { Box, Check, Copy, Dices, Map as MapIcon, Maximize2, Minimize2, Pause, Play, Plus, Route, Save, Square, Trash2 } from "lucide-react";
 import { RULESET_VERSION } from "../../supabase/functions/_shared/algo/yield/rules.ts";
 import type { Move, Officer, Scene, VehicleKind } from "../../supabase/functions/_shared/algo/yield/scene.ts";
 import { solve, type Solution } from "../../supabase/functions/_shared/algo/yield/solve.ts";
@@ -39,6 +39,7 @@ import {
 } from "./builderModel";
 import { arrowCycleAt, cycleAt, type Axis } from "./lightCycle";
 import { RingNote } from "./RingNote";
+import { SimBar, SimStatus, useSim } from "./SimPlayer";
 import { YieldDiagram } from "./YieldDiagram";
 import { useNoPageWheel, YieldScene3D, type CamView } from "./YieldScene3D";
 import { useYieldText } from "./yieldText";
@@ -108,11 +109,13 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
   // đồng hồ chu kỳ đèn (giây)
   const [t, setT] = useState(0);
   const [running, setRunning] = useState(true);
+  // "Luật chạy được" GĐ2: cho xe chạy theo đúng thứ tự luật (đèn đứng yên trong lúc chạy – cảnh không đổi giữa chừng)
+  const [simOn, setSimOn] = useState(false);
   useEffect(() => {
-    if ((control !== "den" && control !== "den-mui-ten") || !running) return;
+    if ((control !== "den" && control !== "den-mui-ten") || !running || simOn) return;
     const id = window.setInterval(() => setT((x) => x + 0.5), 500);
     return () => window.clearInterval(id);
-  }, [control, running]);
+  }, [control, running, simOn]);
   const cyc = control === "den" && kind === "nga-tu" ? cycleAt(t, "bn") : null;
   // cảnh chỉ dựng lại khi màu đèn đổi (không phải mỗi nửa giây)
   const arr = control === "den-mui-ten" && kind === "nga-tu" ? arrowCycleAt(t) : null;
@@ -143,7 +146,10 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
 
   // lời giải cập nhật theo cảnh (đèn đổi màu → giải lại)
   const result = useMemo(() => (shown ? solve(scene) : null), [shown, scene]);
-  const changed = () => (setShown(false), edited());
+  const sim = useSim(scene, simOn);
+  /** "Đổi một điều": thứ tự đi trước khi đổi để so sánh. */
+  const [prev, setPrev] = useState<{ what: string; order: string } | null>(null);
+  const changed = () => (setShown(false), setPrev(null), edited());
 
   const setKindAndControl = (k: Kind) => {
     setKind(k);
@@ -175,6 +181,60 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
   };
   const upFirst = (x: string) => x.charAt(0).toLocaleUpperCase("vi") + x.slice(1);
   const nameRel = (id: string) => rename(nameOf(id)) ?? yt.vehicle(nameOf(id));
+  /** Thứ tự đi một dòng (để so trước / sau khi "đổi một điều"). */
+  const orderText = (sol: Solution) => {
+    if (sol.status !== "ok") return tx("Luật không đủ xác định");
+    const go = sol.layers.map((l) => l.map(nameRel).join(" + ")).join(" → ");
+    const wait = sol.waiting.map((w) => nameRel(w.id)).join(yt.comma);
+    return upFirst(go || tx("Chưa xe nào được đi.")) + (wait ? " · " + tx("Phải chờ: {ds}", { ds: wait }) : "");
+  };
+  /** Đổi đúng MỘT điều của cảnh rồi cho chạy lại – so thứ tự đi trước / sau. */
+  const changeOne = (what: string, apply: () => void) => {
+    setPrev({ what, order: orderText(solve(scene)) });
+    apply();
+    edited();
+    setRunning(false);
+    setSimOn(true);
+  };
+  const tweaks: { label: string; apply: () => void }[] = [];
+  if (kind !== "vong-xuyen") {
+    if (control !== "khong") tweaks.push({ label: "Bỏ hết đèn, biển", apply: () => setControl("khong") });
+    else tweaks.push({ label: "Thêm biển đường ưu tiên", apply: () => setControl("uu-tien") });
+  } else if (control === "co-bien") tweaks.push({ label: "Bỏ biển vòng xuyến R.303", apply: () => setControl("khong-bien") });
+  else tweaks.push({ label: "Thêm biển vòng xuyến R.303", apply: () => setControl("co-bien") });
+  if (kind === "nga-tu" && (control === "uu-tien" || control === "dung-lai"))
+    tweaks.push({ label: "Đổi đường ưu tiên", apply: () => setMain(main === "bn" ? "dt" : "bn") });
+  if (cyc || arr)
+    tweaks.push({
+      label: "Đổi pha đèn",
+      apply: () => {
+        const key = (x: number) => JSON.stringify(control === "den" ? cycleAt(x, "bn").light : arrowCycleAt(x).arrows);
+        let x = t;
+        for (let i = 0; i < 400 && key(x) === key(t); i++) x += 0.5;
+        setT(x);
+      },
+    });
+  const me = veh.findIndex((v) => v.rel === "ban");
+  if (me >= 0) {
+    const from = armOfRel(armList, meArm, "ban");
+    const ok = MOVES.filter((m) => from && exitOfMove(armList, from, m.v));
+    if (ok.length > 1)
+      tweaks.push({
+        label: "Đổi hướng đi của bạn",
+        apply: () => {
+          const i = ok.findIndex((m) => m.v === veh[me].move);
+          setVeh(veh.map((v, j) => (j === me ? { ...v, move: ok[(i + 1) % ok.length].v } : v)));
+        },
+      });
+  }
+  if (veh.length < 6 && !veh.some((v) => KINDS.find((k) => k.v === v.kind)?.g === "uu-tien")) {
+    // nhánh còn trống trước (xe cứu thương không đứng sau xe đang dừng đèn đỏ), không có thì nhánh bất kỳ
+    const rels = (["trai", "phai", "truoc", "sau"] as const).filter((r) => armOfRel(armList, meArm, r));
+    const rel = rels.find((r) => !veh.some((v) => v.rel === r)) ?? rels[0];
+    const from = rel && armOfRel(armList, meArm, rel);
+    const move = from && (["thang", "phai", "trai"] as Move[]).find((m) => exitOfMove(armList, from, m));
+    if (rel && move) tweaks.push({ label: "Thêm xe cứu thương", apply: () => setVeh([...veh, { kind: "xe-cuu-thuong", rel, move }]) });
+  }
 
   // ---- TỰ SINH TÌNH HUỐNG (mã chia sẻ được: ?ma=…&muc=…) ----
   const [level, setLevel] = useState<Level>("vua");
@@ -192,6 +252,7 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
     setRunning(false); // đèn đứng đúng lúc tình huống xảy ra – lời giải khớp màu đèn
     setLook(0);
     setShown(false);
+    setPrev(null);
     setMsg("");
     setCode(c);
     setLevel(lv);
@@ -324,7 +385,16 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
                   <Icon className="size-4" aria-hidden /> {label}
                 </button>
               ))}
-              {(cyc || arr) && (
+              {simOn ? (
+                <Button variant="secondary" onClick={() => (setSimOn(false), setPrev(null))}>
+                  <Square className="size-4" aria-hidden /> {tx("Thôi chạy xe")}
+                </Button>
+              ) : (
+                <Button onClick={() => (setRunning(false), setView("3d"), setSimOn(true))}>
+                  <Route className="size-4" aria-hidden /> {tx("Chạy theo luật")}
+                </Button>
+              )}
+              {(cyc || arr) && !simOn && (
                 <Button variant="secondary" onClick={() => setRunning((r) => !r)}>
                   {running ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />} {running ? tx("Dừng đèn") : tx("Chạy đèn")}
                 </Button>
@@ -357,6 +427,7 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
                   me={scene.vehicles[0]?.id === "x1" ? "x1" : null}
                   camView={camView}
                   look={look}
+                  run={simOn ? sim.run : null}
                   className="h-full w-full"
                 />
                 {/* bản đồ nhỏ: bạn đứng đâu, đang nhìn về đâu, xe nào ở phía nào */}
@@ -402,6 +473,12 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
                   </div>
                 )}
               </div>
+              {simOn && (
+                <div className="grid shrink-0 gap-2">
+                  <SimBar sim={sim} tx={tx} />
+                  {sim.runs && <SimStatus sim={sim} scene={scene} yt={yt} nameRel={nameRel} rename={rename} compact />}
+                </div>
+              )}
             </>
           ) : (
             <div className="mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-white">
@@ -416,6 +493,43 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
         </div>
       </div>
       <div className="grid min-w-0 items-start gap-4 md:grid-cols-2 lg:sticky lg:top-20 lg:max-h-[calc(100svh-6rem)] lg:grid-cols-1 lg:overflow-y-auto lg:pr-1">
+        {simOn && (
+          <section
+            className="grid min-w-0 content-start gap-3 rounded-2xl border-2 border-ink bg-white p-4 shadow-sm sm:p-5 md:col-span-2 lg:col-span-1"
+            aria-label={tx("Xe chạy theo luật")}
+          >
+            <h3 className="text-base font-extrabold">{tx("Xe chạy theo luật – vì sao xe dừng, vì sao xe đi")}</h3>
+            <SimStatus sim={sim} scene={scene} yt={yt} nameRel={nameRel} rename={rename} />
+            <div className="grid gap-2 border-t border-line pt-3">
+              <p className="text-sm font-bold">{tx("Đổi một điều – xem luật thay đổi thứ tự thế nào:")}</p>
+              <div className="flex flex-wrap gap-2">
+                {tweaks.map((w) => (
+                  <button
+                    key={w.label}
+                    type="button"
+                    onClick={() => changeOne(w.label, w.apply)}
+                    className="min-h-10 rounded-full border-2 border-line bg-cream px-3 text-sm font-bold transition-colors hover:border-ink"
+                  >
+                    {tx(w.label)}
+                  </button>
+                ))}
+              </div>
+              {prev && (
+                <div className="grid gap-1 rounded-xl bg-cream p-3 text-sm">
+                  <p>
+                    <b>{tx("Trước khi đổi:")}</b> {prev.order}
+                  </p>
+                  <p>
+                    <b>{tx("Sau khi đổi ({viec}):", { viec: tx(prev.what) })}</b> {sim.result ? orderText(sim.result.solution) : "–"}
+                  </p>
+                </div>
+              )}
+            </div>
+            <p className="text-xs text-muted">
+              {tx("Tốc độ xe trong mô phỏng chỉ để dễ xem, không phải số đo thật. Câu nào không có căn cứ là máy giữ an toàn, không phải luật.")}
+            </p>
+          </section>
+        )}
         <div className="grid min-w-0 content-start gap-4 rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
           <h3 className="text-base font-extrabold">{tx("Nút giao")}</h3>
           <label className={cap}>

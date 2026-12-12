@@ -295,5 +295,55 @@ const dict: Record<string, string> = {
     "{n} questions available: only questions where the computer's solution matches the official answer are shown. Questions the computer solves differently or cannot describe yet are waiting for teachers to review.",
   "Tự dựng tình huống": "Build a situation",
   "Câu trong đề thi (bộ 600 câu)": "Exam questions (600-question bank)",
+  // "Luật chạy được" GĐ2 – cho xe chạy theo luật
+  chờ: "waiting",
+  "Luật không đủ xác định": "The law cannot decide",
+  ",": ".",
+  "Điều khiển xe chạy": "Vehicle playback controls",
+  "Tạm dừng": "Pause",
+  "Chạy tiếp": "Play",
+  "Tới lúc quyết định tiếp": "Next decision moment",
+  "Chạy lại": "Replay",
+  "Chậm 0,5×": "Slow 0.5×",
+  "Tốc độ 1×": "Speed 1×",
+  "Thời gian": "Time",
+  "{s} giây": "{s} s",
+  "{a} chậm lại, giữ khoảng cách với {b} đi phía trước.": "{a} slows down to keep a distance from {b} ahead.",
+  "{a} chậm lại để khỏi chạm {b} (luật không bắt xe nào nhường – chỉ giữ an toàn).":
+    "{a} slows down to avoid touching {b} (the law does not make either vehicle give way – this only keeps them safe).",
+  "{a} chờ {b} đi qua để khỏi chạm nhau (luật không bắt xe nào nhường – chỉ giữ an toàn).":
+    "{a} waits for {b} to pass so they do not touch (the law does not make either vehicle give way – this only keeps them safe).",
+  "Chưa cho xe chạy được.": "The vehicles cannot be run yet.",
+  "Luật không đủ xác định thứ tự đi của các xe – máy không tự đoán một thứ tự để cho xe chạy.":
+    "The law cannot decide the order of the vehicles – the computer does not guess an order to run them.",
+  "{a} dài khoảng {m} m – mặt đường trong cảnh này không đủ rộng để quay đầu, nên chưa cho xe chạy được.":
+    "{a} is about {m} m long – the road in this scene is not wide enough to make a U-turn, so the vehicles cannot be run yet.",
+  "{a} đã đi qua nút giao.": "{a} has passed through the junction.",
+  "{a} đang đi qua nút giao.": "{a} is passing through the junction.",
+  "{a} đứng chờ trong lượt này.": "{a} waits during this turn.",
+  "{a} đang tiến tới vạch dừng.": "{a} is moving up to the stop line.",
+  "Các xe đứng yên quá lâu – động cơ chưa tìm được cách đi tiếp. Mô phỏng dừng ở đây.":
+    "The vehicles have stood still too long – the engine cannot find a way to continue. The simulation stops here.",
+  "Không xe nào đang dừng chờ.": "No vehicle is waiting.",
+  "{a} đứng sau một xe đang dừng: ngoài thực tế xe phía trước phải tránh để nhường đường cho xe ưu tiên – mô phỏng này chưa có bước tránh sang lề, nên xe ưu tiên đứng chờ.":
+    "{a} is behind a stopped vehicle: in real life the vehicle ahead must move aside to give way to a priority vehicle – this simulation cannot move aside yet, so the priority vehicle waits.",
+  "{a} đứng sau một xe đang dừng nên chưa đi được trong lượt này.": "{a} is behind a stopped vehicle, so it cannot go during this turn.",
+  "Thôi chạy xe": "Stop running",
+  "Chạy theo luật": "Run by the rules",
+  "Xe chạy theo luật": "Vehicles running by the rules",
+  "Xe chạy theo luật – vì sao xe dừng, vì sao xe đi": "Vehicles running by the rules – why they stop, why they go",
+  "Đổi một điều – xem luật thay đổi thứ tự thế nào:": "Change one thing – see how the law changes the order:",
+  "Trước khi đổi:": "Before the change:",
+  "Sau khi đổi ({viec}):": "After the change ({viec}):",
+  "Tốc độ xe trong mô phỏng chỉ để dễ xem, không phải số đo thật. Câu nào không có căn cứ là máy giữ an toàn, không phải luật.":
+    "Vehicle speeds in the simulation are only for easy viewing, not real measurements. A sentence without a legal basis is the computer keeping things safe, not a rule.",
+  "Bỏ hết đèn, biển": "Remove all lights and signs",
+  "Thêm biển đường ưu tiên": "Add priority road signs",
+  "Bỏ biển vòng xuyến R.303": "Remove roundabout sign R.303",
+  "Thêm biển vòng xuyến R.303": "Add roundabout sign R.303",
+  "Đổi đường ưu tiên": "Swap the priority road",
+  "Đổi pha đèn": "Change the light phase",
+  "Đổi hướng đi của bạn": "Change your direction",
+  "Thêm xe cứu thương": "Add an ambulance",
 };
 export default dict;
