@@ -332,14 +332,18 @@ const AXIS_NAME: Record<Axis, string> = { bn: "Bắc – Nam", dt: "Đông – T
  * Lăn chuột / bàn di trong khung cảnh 3D chỉ để phóng to – thu nhỏ: chặn trang cuộn theo (khung đứng yên). Gắn listener
  * không thụ động vì React gắn onWheel thụ động, không preventDefault được. Cả lúc góc nhìn thứ nhất (điều khiển camera tắt).
  */
-export function useNoPageWheel(ref: React.RefObject<HTMLElement | null>, key?: unknown) {
+export function useNoPageWheel(ref: React.RefObject<HTMLElement | null>, key?: unknown, media?: string) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const stop = (e: WheelEvent) => e.preventDefault();
+    // media: chỉ chặn khi màn hình khớp (vd. màn rộng chia cột) – màn nhỏ xếp dọc vẫn cuộn trang được
+    const mq = media ? window.matchMedia(media) : null;
+    const stop = (e: WheelEvent) => {
+      if (!mq || mq.matches) e.preventDefault();
+    };
     el.addEventListener("wheel", stop, { passive: false });
     return () => el.removeEventListener("wheel", stop);
-  }, [ref, key]); // key: khung được dựng lại (đổi 3D ↔ sơ đồ) → gắn lại
+  }, [ref, key, media]); // key: khung được dựng lại (đổi 3D ↔ sơ đồ) → gắn lại
 }
 
 export function YieldScene3D({

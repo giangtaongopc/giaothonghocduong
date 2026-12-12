@@ -99,6 +99,10 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
   const [view, setView] = useState<"3d" | "2d">("3d");
   // lăn chuột trên khung trình diễn (cả bản đồ nhỏ, nút ngoái nhìn) → không cuộn trang
   useNoPageWheel(stage, view);
+  // màn rộng (≥1536, chia cột): cả vùng trình diễn bên trái đứng im khi lăn chuột trên nó; lăn ngoài vùng (cột xe, hai bên)
+  // mới cuộn trang xuống chân trang
+  const leftCol = useRef<HTMLDivElement>(null);
+  useNoPageWheel(leftCol, undefined, "(min-width: 1536px)");
   const [title, setTitle] = useState("");
   const [msg, setMsg] = useState("");
   // đồng hồ chu kỳ đèn (giây)
@@ -256,7 +260,7 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
     // màn hình rộng: cảnh 3D bên trái (~8 phần), bảng chọn nút giao + xe + lời giải bên phải (~2 phần, đứng yên khi cuộn)
     <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_minmax(380px,22%)] 2xl:items-start">
       {/* màn rộng: cột trái cao đúng một màn hình – khung tự sinh + nút ở trên, cảnh 3D lấp phần còn lại (không phải kéo) */}
-      <div className="grid min-w-0 content-start gap-4 2xl:sticky 2xl:top-20 2xl:flex 2xl:h-[calc(100svh-6rem)] 2xl:flex-col 2xl:gap-3">
+      <div ref={leftCol} className="grid min-w-0 content-start gap-4 2xl:sticky 2xl:top-20 2xl:flex 2xl:h-[calc(100svh-6rem)] 2xl:flex-col 2xl:gap-3">
         <section
           className="grid shrink-0 gap-3 rounded-2xl border-2 border-primary bg-primary/10 p-4 sm:p-5 2xl:gap-2 2xl:px-4 2xl:py-3"
           aria-label={tx("Tự sinh tình huống")}
