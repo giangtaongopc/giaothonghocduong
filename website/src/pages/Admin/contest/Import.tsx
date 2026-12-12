@@ -183,7 +183,7 @@ export default function Import() {
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-bold">Tệp mẫu:</span>
+          <span className="font-bold">Tải tệp mẫu TRỐNG (chỉ để soạn câu mới – không dùng để chọn tệp nhập):</span>
           <Button
             variant="secondary"
             onClick={() => {
@@ -191,10 +191,10 @@ export default function Import() {
               downloadXlsx(`mau-nhap-${entity === "sign" ? "bien-bao" : "cau-hoi"}.xlsx`, ENTITY_LABEL[entity], t.header, [t.hint], t.widths);
             }}
           >
-            <FileSpreadsheet className="size-5" aria-hidden /> Excel (.xlsx)
+            <FileSpreadsheet className="size-5" aria-hidden /> Tải mẫu trống .xlsx
           </Button>
           <Button variant="secondary" onClick={() => downloadCsv(entity)}>
-            <Download className="size-5" aria-hidden /> CSV
+            <Download className="size-5" aria-hidden /> Tải mẫu trống .csv
           </Button>
         </div>
         <p className="text-sm text-muted">
