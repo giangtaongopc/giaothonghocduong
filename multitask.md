@@ -43,6 +43,11 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-027 · Claude · 646f71b (xe máy chạy nền dùng mô hình chi tiết)
+
+- Dòng xe máy nền (Chế độ lái, Đến trường an toàn, Sa hình, xem trước admin "Xe máy chạy nền") thay khối hộp bằng mô hình chi tiết: xe số = xe gắn máy mới, tay ga = xe máy điện, xe đạp điện; học sinh áo trắng đội mũ gọn. Nướng một lần mỗi phiên, giảm lưới bằng `meshoptimizer` (thêm phụ thuộc) còn ~7.800 tam giác/xe. Xem nhanh `/xem-mau-xe?xe=dong-xe-may`.
+- Kiểm tra: `tsc -b`, vitest game/explode/checkup (521 đạt), `npm run build` đạt; chụp dòng xe 3 góc. Chưa đo FPS trên điện thoại thật; trang `/choi/lai-xe/demo` đứng "Đang tải…" trong Chrome chạy ngầm cả với bản trước khi sửa (chưa rõ nguyên nhân, không do thay đổi này).
+
 ### 12/12/2026 · MT-027 · Claude · e33fb3c (tay cầm xe gắn máy liền ốp đầu)
 
 - Thêm ống tay lái từ trong ốp đầu ra cụm công tắc, cụm công tắc sát ốp – hết hở. Kiểm tra: `tsc -b`, vitest explode/checkup, `npm run build` đạt; chụp trước + ghế lái.
