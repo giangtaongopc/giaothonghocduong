@@ -50,6 +50,24 @@ function Cam({ goc, k = 1 }: { goc: string | null; k?: number }) {
   return null;
 }
 
+/** ?goc=anh: máy ảnh song song nhìn bên trái xe, cùng khung với ảnh nhìn ngang 2048×1366 dùng làm mẫu xe số
+ *  (tâm bánh trước ở điểm ảnh 452,936; 853,8 điểm ảnh/m – khoảng cách hai trục 1,224 m) để chồng ảnh so dáng. */
+function PhotoCam() {
+  const W = 2048 / 853.8 / 2;
+  const H = 1366 / 853.8 / 2;
+  const cx = 0.612 - (1024 - 452) / 853.8;
+  const cy = 0.279 + (936 - 683) / 853.8;
+  const set = useThree((st) => st.set);
+  useEffect(() => {
+    const cam = new THREE.OrthographicCamera(-W, W, H, -H, 0.1, 20);
+    cam.position.set(cx, cy, -5);
+    cam.lookAt(cx, cy, 0);
+    cam.updateProjectionMatrix();
+    set({ camera: cam });
+  }, [set, W, H, cx, cy]);
+  return null;
+}
+
 export default function VehiclePreview() {
   const [q] = useSearchParams();
   const goc = q.get("goc");
@@ -92,7 +110,9 @@ export default function VehiclePreview() {
           <EBikeScooter color={(mau && EBIKE_COLORS[mau]) || EBIKE_COLORS.tim} seatOpen={q.get("yen") === "mo"} />
         )}
         <ContactShadows position={[0, 0.002, 0]} opacity={0.45} scale={4} blur={2} far={1.5} frames={60} />
-        {goc ? (
+        {goc === "anh" ? (
+          <PhotoCam />
+        ) : goc ? (
           <Cam goc={goc} k={q.get("xe") === "may-dien" || q.get("xe") === "gan-may" ? 1.2 : 1} />
         ) : (
           <OrbitControls makeDefault target={[0, 0.55, 0]} enablePan={false} />

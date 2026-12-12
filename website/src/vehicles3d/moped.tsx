@@ -7,7 +7,7 @@
 import { useEffect, useMemo, type ReactNode } from "react";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Alu, Arc, Black, Chrome, DiscZ, Gloss, Glow, MIRROR, Paint, Pipe, Rubber, Satin, Seg, Slab, Spring, type V3 } from "./ebikeScooter";
 
 // ── Kích thước chính ────────────────────────────────────────────────────────────────────────────────────────
@@ -248,47 +248,398 @@ function Loft({ sec, n = 3, z = 0, axis, children }: { sec: readonly Sec[]; n?: 
   return <mesh geometry={geo}>{children}</mesh>;
 }
 
+// ── Tấm vỏ dựng theo đường viền ảnh nhìn ngang ──────────────────────────────────────────────────────────────
+// Đường viền dò trên ảnh sản phẩm nhìn ngang bên trái của một mẫu xe số 110 cm³ phổ thông (2048×1366 điểm ảnh), phóng sao cho
+// khoảng cách hai trục bánh = 1,224 m theo bảng thông số của hãng → 853,8 điểm ảnh/m; tâm bánh trước ở điểm ảnh (452, 936).
+// Bề ngang (trục Z) ước từ ảnh nhìn thẳng trước/sau cùng bộ ảnh – là số ƯỚC, không phải số đo của hãng.
+const PXM = 853.8;
+const px = (u: number, v: number): [number, number] => [0.612 - (u - 452) / PXM, 0.279 + (936 - v) / PXM];
+type Outline = readonly (readonly [number, number])[];
+/** Nửa bề ngang tại (x, y). */
+type HalfW = (x: number, y: number) => number;
+/** Nội suy tuyến tính theo bảng [khóa, giá trị] tăng dần. */
+const lerpTab = (tab: readonly (readonly [number, number])[], t: number): number => {
+  if (t <= tab[0][0]) return tab[0][1];
+  for (let i = 1; i < tab.length; i++)
+    if (t <= tab[i][0]) {
+      const [a, va] = tab[i - 1];
+      const [b, vb] = tab[i];
+      return va + ((vb - va) * (t - a)) / (b - a);
+    }
+  return tab[tab.length - 1][1];
+};
+
+/**
+ * Tấm vỏ: đường viền nhìn ngang (điểm ảnh, làm mượt kiểu Catmull-Rom) đùn theo Z có vát mép, rồi kéo giãn từng đỉnh cho vừa
+ * bề ngang. `inner` = mặt trong (tấm hai mảnh trái/phải ôm bánh xe); không có `inner` = khối liền đối xứng qua mặt giữa.
+ * `crown` = độ phồng giữa mặt bên (m) cho mặt nhựa cong như thật.
+ */
+function useShell(outline: Outline, half: HalfW, inner?: HalfW, crown = 0, bevel = 0.012): THREE.BufferGeometry {
+  return useMemo(() => {
+    const pts = outline.map(([u, v]) => new THREE.Vector2(...px(u, v)));
+    const n = pts.length;
+    const curve = new THREE.SplineCurve([pts[n - 1], ...pts, pts[0], pts[1]]);
+    const sm: THREE.Vector2[] = [];
+    const K = 8;
+    for (let i = 0; i < n * K; i++) sm.push(curve.getPoint((K + i) / ((n + 2) * K)));
+    const shape = new THREE.Shape(sm);
+    const bt = 0.18;
+    const g0 = new THREE.ExtrudeGeometry(shape, {
+      depth: 1,
+      steps: 1,
+      bevelEnabled: true,
+      bevelThickness: bt,
+      bevelSize: bevel,
+      bevelOffset: -bevel,
+      bevelSegments: 3,
+      curveSegments: 1,
+    });
+    g0.deleteAttribute("uv");
+    g0.deleteAttribute("normal");
+    const g = mergeVertices(g0, 1e-6);
+    g0.dispose();
+    // khoảng cách tới đường viền (cho độ phồng): xấp xỉ bằng khoảng cách tới đỉnh gần nhất
+    const box = new THREE.Box2().setFromPoints(sm);
+    const span = Math.min(box.max.x - box.min.x, box.max.y - box.min.y) / 2;
+    const p = g.getAttribute("position") as THREE.BufferAttribute;
+    const q = new THREE.Vector2();
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i);
+      const y = p.getY(i);
+      const t = (p.getZ(i) + bt) / (1 + 2 * bt); // 0..1 từ mặt này sang mặt kia
+      const w = half(x, y);
+      const w0 = inner ? inner(x, y) : -w;
+      let d = Infinity;
+      q.set(x, y);
+      for (const s of sm) d = Math.min(d, s.distanceToSquared(q));
+      const k = Math.min(1, Math.sqrt(d) / Math.max(0.03, span * 0.6));
+      const bulge = crown * k * (2 - k);
+      // mặt ngoài phồng ra, mặt trong (khối liền: cả hai mặt) phồng đối xứng
+      const zOut = w + bulge;
+      const zIn = inner ? w0 : w0 - bulge;
+      p.setZ(i, zIn + t * (zOut - zIn));
+    }
+    g.computeVertexNormals();
+    return g;
+  }, [outline, half, inner, crown, bevel]);
+}
+
+/** Tấm vỏ một màu; `pair` = tấm hai mảnh (vẽ thêm mảnh đối xứng bên kia). */
+function Shell({
+  outline,
+  half,
+  inner,
+  crown,
+  bevel,
+  children,
+}: {
+  outline: Outline;
+  half: HalfW;
+  inner?: HalfW;
+  crown?: number;
+  bevel?: number;
+  children: ReactNode;
+}) {
+  const geo = useShell(outline, half, inner, crown, bevel);
+  return (
+    <>
+      <mesh geometry={geo}>{children}</mesh>
+      {inner && (
+        <mesh geometry={geo} scale={[1, 1, -1]}>
+          {children}
+        </mesh>
+      )}
+    </>
+  );
+}
+
+/** Màu phụ đi kèm màu chính (bản trắng: ốp sau xám; bản xanh: xanh đậm…); màu lạ thì lấy màu chính tối đi. */
+export function accentOf(color: string): string {
+  const k = Object.values(MOPED_COLORS).indexOf(color as (typeof MOPED_COLORS)[keyof typeof MOPED_COLORS]);
+  if (k >= 0) return Object.values(MOPED_ACCENTS)[k];
+  return "#" + new THREE.Color(color).multiplyScalar(0.55).getHexString();
+}
+
+// Yếm hai bên (màu chính): từ mỏ nhọn dưới đầu đèn, ôm cổ lái, vuốt xéo ra sau thành mũi nhọn trên sườn, phần dưới chia hai mảnh ôm bánh trước.
+const O_SIDE: Outline = [
+  [548, 568],
+  [568, 530],
+  [607, 500],
+  [652, 470],
+  [700, 437],
+  [712, 470],
+  [712, 560],
+  [800, 557],
+  [870, 625],
+  [930, 690],
+  [992, 750],
+  [968, 782],
+  [920, 815],
+  [882, 852],
+  [866, 905],
+  [852, 975],
+  [826, 1012],
+  [762, 1020],
+  [736, 990],
+  [712, 895],
+  [686, 828],
+  [655, 762],
+  [622, 708],
+  [604, 655],
+  [596, 606],
+  [572, 590],
+];
+/** Mép trước yếm (x theo y) – để vuốt thon mặt trước nhìn từ trên xuống. */
+const SIDE_FRONT = [
+  [0.18, 0.25],
+  [0.33, 0.31],
+  [0.48, 0.375],
+  [0.61, 0.435],
+  [0.71, 0.472],
+  [0.79, 0.43],
+  [0.86, 0.32],
+  [0.95, 0.24],
+] as const;
+const W_SIDE: HalfW = (x, y) => {
+  const w =
+    lerpTab(
+      [
+        [0.18, 0.15],
+        [0.32, 0.19],
+        [0.55, 0.205],
+        [0.75, 0.195],
+        [0.86, 0.16],
+        [0.95, 0.13],
+      ],
+      y,
+    ) -
+    0.03 * Math.max(0, (0.1 - x) / 0.12);
+  const d = lerpTab(SIDE_FRONT, y) - x;
+  return w * (0.5 + 0.5 * Math.min(1, Math.max(0, d) / 0.13));
+};
+const W_SIDE_IN: HalfW = (_x, y) =>
+  lerpTab(
+    [
+      [0.6, 0.075],
+      [0.75, 0.0],
+    ],
+    y,
+  );
+// Mặt nạ trước (màu phụ): khối giữa hình chữ V từ dưới đầu đèn xuống mỏ yếm.
+const O_MASK: Outline = [
+  [546, 572],
+  [575, 524],
+  [625, 482],
+  [680, 444],
+  [735, 410],
+  [775, 400],
+  [782, 430],
+  [742, 470],
+  [700, 505],
+  [648, 548],
+  [602, 590],
+  [566, 596],
+];
+const W_MASK: HalfW = (x, y) => {
+  const w = lerpTab(
+    [
+      [0.6, 0.035],
+      [0.72, 0.07],
+      [0.85, 0.095],
+      [1, 0.11],
+    ],
+    y,
+  );
+  const d = lerpTab(SIDE_FRONT, y) - x;
+  return w * (0.55 + 0.45 * Math.min(1, Math.max(0, d) / 0.1));
+};
+// Thân giữa đen nhám: ốp cổ lái + sống xe (lối bước chân chữ U) + thân dưới yên, nằm khuất sau yếm và ốp sau.
+const O_SPINE: Outline = [
+  [700, 438],
+  [790, 436],
+  [802, 528],
+  [872, 584],
+  [940, 638],
+  [990, 676],
+  [1018, 630],
+  [1040, 600],
+  [1300, 590],
+  [1540, 560],
+  [1560, 615],
+  [1400, 700],
+  [1272, 778],
+  [1150, 804],
+  [990, 822],
+  [900, 800],
+  [800, 700],
+  [730, 600],
+  [700, 520],
+];
+const W_SPINE: HalfW = (x, y) => (y > 0.62 && x > 0.05 ? 0.095 : 0.125);
+// Ốp thân sau (màu phụ): mũi nhọn sau yếm, vuốt lên tới đuôi, ôm dưới yên.
+const O_REAR: Outline = [
+  [1073, 723],
+  [1123, 697],
+  [1203, 653],
+  [1277, 607],
+  [1350, 580],
+  [1477, 553],
+  [1590, 503],
+  [1657, 494],
+  [1732, 492],
+  [1729, 508],
+  [1659, 588],
+  [1617, 598],
+  [1590, 630],
+  [1530, 650],
+  [1417, 680],
+  [1297, 717],
+  [1183, 737],
+  [1103, 739],
+];
+const W_REAR: HalfW = (x) =>
+  lerpTab(
+    [
+      [-0.88, 0.115],
+      [-0.7, 0.16],
+      [-0.35, 0.168],
+      [-0.1, 0.15],
+      [0.02, 0.11],
+    ],
+    x,
+  );
+// Ốp đầu (màu chính) ôm tay lái; đèn pha ở mặt trước chúc xuống.
+const O_HEAD: Outline = [
+  [686, 306],
+  [742, 282],
+  [790, 277],
+  [826, 285],
+  [844, 297],
+  [856, 324],
+  [853, 356],
+  [838, 377],
+  [790, 389],
+  [730, 401],
+  [682, 401],
+  [656, 389],
+  [657, 360],
+  [669, 330],
+];
+const W_HEAD: HalfW = (x, y) =>
+  lerpTab(
+    [
+      [0.12, 0.15],
+      [0.2, 0.19],
+      [0.28, 0.18],
+      [0.33, 0.15],
+      [0.37, 0.1],
+    ],
+    x,
+  ) *
+  lerpTab(
+    [
+      [0.95, 1],
+      [1.06, 0.72],
+    ],
+    y,
+  );
+// Kính đèn pha (nhìn ngang).
+const O_LAMP: Outline = [
+  [680, 313],
+  [748, 291],
+  [756, 299],
+  [732, 332],
+  [719, 366],
+  [682, 374],
+  [668, 352],
+];
+const W_LAMP: HalfW = (x, y) =>
+  lerpTab(
+    [
+      [0.28, 0.09],
+      [0.37, 0.07],
+    ],
+    x,
+  ) *
+  lerpTab(
+    [
+      [0.95, 1],
+      [1.04, 0.8],
+    ],
+    y,
+  );
+// Chắn bùn trước (màu phụ) mũi chìa ra trước.
+const O_FENDER: Outline = [
+  [318, 689],
+  [360, 652],
+  [450, 621],
+  [530, 598],
+  [600, 591],
+  [640, 600],
+  [642, 640],
+  [560, 668],
+  [450, 684],
+  [340, 695],
+];
+const W_FENDER: HalfW = (x) =>
+  lerpTab(
+    [
+      [0.6, 0.068],
+      [0.75, 0.06],
+      [0.9, 0.03],
+    ],
+    x,
+  );
+// Chắn bùn sau đen nhám rủ xuống sau bánh + giá biển số.
+const O_FLAP: Outline = [
+  [1550, 630],
+  [1650, 596],
+  [1675, 630],
+  [1738, 728],
+  [1818, 822],
+  [1808, 832],
+  [1716, 764],
+  [1648, 712],
+  [1588, 670],
+];
+const W_FLAP: HalfW = (x) =>
+  lerpTab(
+    [
+      [-1, 0.05],
+      [-0.85, 0.07],
+      [-0.7, 0.09],
+    ],
+    x,
+  );
+// Cụm đèn hậu hình mũi tên ở đuôi.
+const O_TAIL: Outline = [
+  [1622, 581],
+  [1656, 543],
+  [1726, 503],
+  [1733, 512],
+  [1698, 563],
+  [1657, 592],
+];
+const W_TAIL: HalfW = (x) =>
+  lerpTab(
+    [
+      [-0.89, 0.07],
+      [-0.8, 0.11],
+      [-0.76, 0.12],
+    ],
+    x,
+  );
+// Khe gió tam giác trên yếm.
+const O_VENT: Outline = [
+  [777, 787],
+  [800, 756],
+  [850, 730],
+  [910, 760],
+  [890, 790],
+  [820, 801],
+];
+
 // Số đo lấy từ ảnh nhìn ngang (vành 17 inch, chiều dài cơ sở ~1,23 m).
-// Yếm sơn bóng: từ dưới ốp đầu xuống sau bánh trước; mũi nhọn chìa ra trước ở ngang tầm chắn bùn.
-const YEM: readonly Sec[] = [
-  [0.26, 0.84, 0.08, 0.04],
-  [0.3, 0.8, 0.12, 0.08],
-  [0.335, 0.76, 0.15, 0.115],
-  [0.36, 0.71, 0.165, 0.14],
-  [0.34, 0.66, 0.175, 0.12],
-  [0.318, 0.55, 0.178, 0.097],
-  [0.295, 0.42, 0.17, 0.075],
-  [0.27, 0.28, 0.15, 0.05],
-  [0.27, 0.18, 0.08, 0.02],
-];
-// Mặt trong yếm (đen nhám) lộ ra phía sau – chỗ gắn ổ khóa.
-const YEM_IN: readonly Sec[] = YEM.map(([x, y, w, h]) => [x - h + 0.02, y, w * 0.9, 0.035] as const);
-// Ốp sống xe đen nhám: lối bước qua chữ U giữa yếm và yên.
-const SPINE: readonly Sec[] = [
-  [0.215, 0.73, 0.07, 0.04],
-  [0.17, 0.63, 0.11, 0.06],
-  [0.11, 0.53, 0.12, 0.06],
-  [0.06, 0.48, 0.12, 0.055],
-];
-// Ốp sườn dưới yếm (sơn bóng), che đầu máy; có khe gió tam giác.
-const SIDE: readonly Sec[] = [
-  [0.21, 0.62, 0.1, 0.03],
-  [0.2, 0.56, 0.15, 0.06],
-  [0.18, 0.42, 0.16, 0.08],
-  [0.2, 0.28, 0.145, 0.06],
-  [0.23, 0.19, 0.08, 0.02],
-];
-// Thân sau dưới yên (sơn bóng): mảnh, vuốt lên về đuôi.
-const REAR: readonly Sec[] = [
-  [0.06, 0.47, 0.12, 0.06],
-  [-0.04, 0.535, 0.15, 0.085],
-  [-0.15, 0.58, 0.155, 0.08],
-  [-0.3, 0.615, 0.155, 0.06],
-  [-0.5, 0.645, 0.145, 0.045],
-  [-0.68, 0.678, 0.115, 0.033],
-  [-0.79, 0.707, 0.075, 0.028],
-  [-0.835, 0.715, 0.03, 0.012],
-];
 const SEAT: readonly Sec[] = [
   [-0.04, 0.69, 0.05, 0.02],
   [-0.08, 0.71, 0.11, 0.045],
@@ -297,41 +648,6 @@ const SEAT: readonly Sec[] = [
   [-0.66, 0.755, 0.115, 0.05],
   [-0.76, 0.762, 0.085, 0.04],
   [-0.795, 0.764, 0.04, 0.02],
-];
-const HEADSET: readonly Sec[] = [
-  [0.15, 0.94, 0.07, 0.035],
-  [0.17, 0.935, 0.15, 0.065],
-  [0.21, 0.925, 0.195, 0.095],
-  [0.27, 0.925, 0.2, 0.1],
-  [0.32, 0.918, 0.18, 0.083],
-  [0.365, 0.905, 0.13, 0.05],
-  [0.395, 0.9, 0.06, 0.018],
-];
-const NECK: readonly Sec[] = [
-  [0.27, 0.88, 0.05, 0.04],
-  [0.275, 0.84, 0.06, 0.05],
-  [0.28, 0.8, 0.04, 0.03],
-];
-// Chắn bùn trước dạng mỏ chìa ra trước.
-const FENDER_F: readonly Sec[] = [
-  [0.42, 0.58, 0.045, 0.012],
-  [0.49, 0.615, 0.07, 0.026],
-  [0.6, 0.625, 0.075, 0.028],
-  [0.71, 0.595, 0.07, 0.024],
-  [0.8, 0.54, 0.03, 0.008],
-];
-// Tấm chắn bùn sau dài rủ xuống + giá biển số.
-const FLAP: readonly Sec[] = [
-  [-0.73, 0.66, 0.05, 0.018],
-  [-0.83, 0.56, 0.065, 0.02],
-  [-0.9, 0.47, 0.065, 0.018],
-  [-0.955, 0.395, 0.03, 0.008],
-];
-const TAIL: readonly Sec[] = [
-  [-0.75, 0.715, 0.045, 0.022],
-  [-0.8, 0.716, 0.07, 0.033],
-  [-0.845, 0.71, 0.055, 0.026],
-  [-0.868, 0.705, 0.018, 0.009],
 ];
 const CHAIN: readonly Sec[] = [
   [-0.05, 0.31, 0.012, 0.025],
@@ -342,53 +658,54 @@ const CHAIN: readonly Sec[] = [
 ];
 
 function Body({ color }: { color: string }) {
+  const accent = accentOf(color);
   return (
     <group>
-      <Loft sec={YEM} n={4} axis="y">
+      {/* yếm hai bên màu chính: phần trên liền khối, phần dưới tách hai mảnh để lộ lòng tối phía sau bánh trước */}
+      <Shell outline={O_SIDE} half={W_SIDE} inner={W_SIDE_IN} crown={0.012} bevel={0.014}>
         <Paint color={color} />
-      </Loft>
-      <Loft sec={YEM_IN} n={4} axis="y">
+      </Shell>
+      {/* mặt nạ trước màu phụ (hình chữ V nhìn từ trước) */}
+      <Shell outline={O_MASK} half={W_MASK} crown={0.015} bevel={0.012}>
+        <Paint color={accent} />
+      </Shell>
+      {/* thân giữa đen nhám: ốp cổ lái, sống xe chữ U, thân dưới yên */}
+      <Shell outline={O_SPINE} half={W_SPINE} crown={0.01} bevel={0.012}>
         <Black />
-      </Loft>
-      <Loft sec={SPINE} n={3}>
-        <Black />
-      </Loft>
-      <Loft sec={SIDE} n={3.5} axis="y">
-        <Paint color={color} />
-      </Loft>
-      {/* khe gió tam giác hai bên ốp sườn (thấy khung tối bên trong) */}
+      </Shell>
+      {/* ốp thân sau màu phụ */}
+      <Shell outline={O_REAR} half={W_REAR} crown={0.018} bevel={0.014}>
+        <Paint color={accent} />
+      </Shell>
+      {/* khe gió tam giác hai bên yếm (lòng tối) */}
       {[1, -1].map((s) => (
-        <group key={s} position={[0.17, 0.43, s * 0.158]} rotation={[0, s > 0 ? 0 : Math.PI, 0]}>
-          <mesh>
-            <shapeGeometry args={[new THREE.Shape([new THREE.Vector2(-0.06, -0.035), new THREE.Vector2(0.05, -0.045), new THREE.Vector2(0.035, 0.045)])]} />
-            <meshStandardMaterial color="#0B0C0E" roughness={0.9} side={THREE.DoubleSide} />
-          </mesh>
+        <group key={s} scale={[1, 1, s]}>
+          <Shell outline={O_VENT} half={(_x, y) => W_SIDE(0.2, y) + 0.006} inner={(_x, y) => W_SIDE(0.2, y) - 0.03} bevel={0.006}>
+            <meshStandardMaterial color="#0B0C0E" roughness={0.9} />
+          </Shell>
         </group>
       ))}
-      <Loft sec={REAR} n={3.2} axis="x">
-        <Paint color={color} />
-      </Loft>
       {/* khung phụ mạ bạc lộ ra dưới thân sau */}
       {[0.1, -0.1].map((z) => (
         <Seg key={z} a={[-0.14, 0.45, z]} b={[-0.44, 0.6, z * 1.1]} r={0.013}>
           <Alu />
         </Seg>
       ))}
-      {/* hai vạch trang trí trơn trên thân sau (thay chỗ tem chữ của hãng – không chữ, không số) */}
+      {/* hai vạch trang trí trơn trên ốp sau (thay tem chữ của hãng – không chữ, không số) */}
       {[1, -1].map((s) =>
         [
-          [0.0, "#C9CDD3"],
-          [-0.022, "#B8924A"],
+          [0, "#D5D8DD"],
+          [-0.02, "#B8924A"],
         ].map(([dy, col]) => (
           <Pipe
             key={`${s}${dy}`}
             pts={[
-              [-0.06, 0.585 + (dy as number), s * 0.155],
-              [-0.3, 0.632 + (dy as number), s * 0.157],
-              [-0.55, 0.668 + (dy as number), s * 0.142],
-              [-0.74, 0.695 + (dy as number), s * 0.1],
+              [-0.09, 0.535 + (dy as number), s * (W_REAR(-0.09, 0) + 0.012)],
+              [-0.3, 0.585 + (dy as number), s * (W_REAR(-0.3, 0) + 0.016)],
+              [-0.55, 0.63 + (dy as number), s * (W_REAR(-0.55, 0) + 0.016)],
+              [-0.72, 0.672 + (dy as number), s * (W_REAR(-0.72, 0) + 0.012)],
             ]}
-            r={0.006}
+            r={0.0045}
           >
             <meshStandardMaterial color={col as string} roughness={0.3} metalness={0.6} />
           </Pipe>
@@ -697,14 +1014,14 @@ function FrontFork() {
 function Fenders({ color }: { color: string }) {
   return (
     <group>
-      {/* chắn bùn trước sơn bóng, mũi chìa ra trước */}
-      <Loft sec={FENDER_F} n={2.6}>
-        <Paint color={color} />
-      </Loft>
-      {/* chắn bùn sau dài + giá biển số */}
-      <Loft sec={FLAP} n={4}>
+      {/* chắn bùn trước màu phụ, mũi chìa ra trước */}
+      <Shell outline={O_FENDER} half={W_FENDER} crown={0.012} bevel={0.01}>
+        <Paint color={accentOf(color)} />
+      </Shell>
+      {/* chắn bùn sau đen nhám rủ xuống + giá biển số */}
+      <Shell outline={O_FLAP} half={W_FLAP} bevel={0.008}>
         <Black />
-      </Loft>
+      </Shell>
       <Arc c={RW} ri={GM.rR + 0.022} ro={GM.rR + 0.036} a0={40} a1={118} w={0.11}>
         <Black />
       </Arc>
@@ -759,14 +1076,10 @@ function RearBrakeLink() {
 function Steering({ color }: { color: string }) {
   return (
     <group>
-      {/* ốp đầu sơn bóng hình nêm, mũi chúc ra trước (quay theo tay lái) */}
-      <Loft sec={HEADSET} n={3.5} axis="x">
+      {/* ốp đầu màu chính ôm tay lái, mũi chúc ra trước; mặt sau ốp đen ôm đồng hồ */}
+      <Shell outline={O_HEAD} half={W_HEAD} crown={0.02} bevel={0.016}>
         <Paint color={color} />
-      </Loft>
-      {/* ốp cổ lái nối ốp đầu với yếm */}
-      <Loft sec={NECK} n={3}>
-        <Black />
-      </Loft>
+      </Shell>
       {[1, -1].map((s) => (
         <group key={s}>
           <Seg a={[0.205, 0.985, s * 0.2]} b={[0.2, 0.985, s * 0.33]} r={0.019}>
@@ -1061,25 +1374,27 @@ function IgnitionLock() {
 function FrontLights() {
   return (
     <group>
-      {/* đèn pha ở mũi ốp đầu: viền đen, chóa phản xạ mạ bạc sau kính trong, bóng halogen vàng */}
-      <group position={[0.386, 0.915, 0]} rotation={[0, 0, 0.2]}>
-        <RoundedBox args={[0.02, 0.078, 0.2]} radius={0.014}>
-          <Gloss />
-        </RoundedBox>
-        <RoundedBox args={[0.012, 0.066, 0.186]} radius={0.012} position={[0.006, 0, 0]}>
-          <meshStandardMaterial color="#B9C1CA" roughness={0.12} metalness={0.95} />
-        </RoundedBox>
-        <RoundedBox args={[0.006, 0.064, 0.182]} radius={0.005} position={[0.013, 0, 0]}>
-          <meshPhysicalMaterial color="#FFFFFF" roughness={0.02} transmission={0.85} thickness={0.004} clearcoat={1} transparent opacity={0.35} />
-        </RoundedBox>
-        <mesh position={[0.012, 0, 0]}>
-          <sphereGeometry args={[0.009, 14, 10]} />
-          <Glow color="#FFD27A" k={1.5} />
-        </mesh>
+      {/* đèn pha ở mặt trước ốp đầu: chóa phản xạ mạ bạc sau kính trong, viền đen, bóng halogen vàng */}
+      <group position={[0.008, 0.002, 0]}>
+        <Shell outline={O_LAMP} half={W_LAMP} crown={0.01} bevel={0.008}>
+          <meshPhysicalMaterial
+            color="#EEF2F6"
+            emissive="#BFC8D2"
+            emissiveIntensity={0.25}
+            roughness={0.12}
+            metalness={0.35}
+            clearcoat={1}
+            clearcoatRoughness={0.03}
+          />
+        </Shell>
       </group>
+      <mesh position={[0.355, 0.968, 0]}>
+        <sphereGeometry args={[0.013, 14, 10]} />
+        <Glow color="#FFD27A" k={1.5} />
+      </mesh>
       {/* xi nhan trước trái/phải ở hai góc ốp đầu: kính trong, bóng cam */}
       {[1, -1].map((s) => (
-        <group key={s} position={[0.325, 0.93, s * 0.172]} rotation={[0, s * 0.55, 0.15]}>
+        <group key={s} position={[0.318, 0.972, s * 0.15]} rotation={[0, s * 0.55, 0.3]}>
           <RoundedBox args={[0.02, 0.026, 0.05]} radius={0.009}>
             <meshPhysicalMaterial color="#F3E7D6" roughness={0.05} clearcoat={1} />
           </RoundedBox>
@@ -1097,11 +1412,13 @@ function RearLights() {
   return (
     <group>
       {/* đèn hậu ôm đuôi: kính đỏ, xi nhan cam hai bên trong cụm */}
-      <Loft sec={TAIL} n={3} axis="x">
-        <meshPhysicalMaterial color="#B0141B" emissive="#D0222A" emissiveIntensity={0.45} roughness={0.08} clearcoat={1} />
-      </Loft>
+      <group position={[-0.004, 0, 0]}>
+        <Shell outline={O_TAIL} half={W_TAIL} crown={0.01} bevel={0.008}>
+          <meshPhysicalMaterial color="#B0141B" emissive="#D0222A" emissiveIntensity={0.45} roughness={0.08} clearcoat={1} />
+        </Shell>
+      </group>
       {[1, -1].map((s) => (
-        <mesh key={s} position={[-0.838, 0.712, s * 0.05]}>
+        <mesh key={s} position={[-0.86, 0.75, s * 0.085]}>
           <sphereGeometry args={[0.012, 12, 8]} />
           <Glow color="#FFA43A" k={0.55} />
         </mesh>
@@ -1309,9 +1626,16 @@ export const MOPED_PARTS: readonly MopedPart[] = [
 export const MOPED_COLORS = {
   den: "#141619",
   trang: "#E9EAEC",
-  do: "#8E1520",
-  xanh: "#1E3F73",
+  do: "#B3141E",
+  xanh: "#8DB0DA",
 } as const;
+/** Màu phụ (mặt nạ trước, ốp thân sau, chắn bùn trước) đi cùng từng màu chính, theo cách phối hai tông của xe số phổ thông. */
+export const MOPED_ACCENTS: Record<keyof typeof MOPED_COLORS, string> = {
+  den: "#2A2D32",
+  trang: "#A3A8AF",
+  do: "#7E0D15",
+  xanh: "#2C3F63",
+};
 
 export function Moped({ color = MOPED_COLORS.den, seatOpen = false }: { color?: string; seatOpen?: boolean }) {
   return (

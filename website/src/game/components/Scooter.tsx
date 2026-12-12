@@ -41,7 +41,7 @@ export interface Blink {
  */
 const BLINK_AT: Record<Ride, { front: V3; rear: V3 } | null> = {
   "xe-dap-dien": { front: [0.175, 0.738, -0.47], rear: [0.118, 0.555, 0.875] },
-  "xe-may": { front: [0.19, 0.93, -0.335], rear: [0.07, 0.712, 0.85] },
+  "xe-may": { front: [0.17, 0.975, -0.33], rear: [0.1, 0.75, 0.875] },
   "xe-dap": null,
 };
 const LENS = new THREE.MeshBasicMaterial({ color: "#FFB020", toneMapped: false });

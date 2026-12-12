@@ -225,7 +225,7 @@ const SPEC: readonly (Omit<VehiclePart, "label" | "node" | "anchor"> & { model: 
   },
 ];
 
-const COLOR = MOPED_COLORS.den;
+const COLOR = MOPED_COLORS.xanh;
 
 export const MOPED_EXPLODE: readonly VehiclePart[] = SPEC.map(({ model, at, lbl, open, ...p }) => {
   const src = MOPED_PARTS.find((x) => x.id === model);
