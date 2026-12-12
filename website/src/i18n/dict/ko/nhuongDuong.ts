@@ -272,5 +272,23 @@ const dict: Record<string, string> = {
   "◀ Trái": "◀ 왼쪽",
   Thẳng: "앞",
   "Phải ▶": "오른쪽 ▶",
+  "Đang tải…": "불러오는 중…",
+  "Sau {xe}": "{xe} 뒤",
+  "Câu trước": "이전 문제",
+  "Chọn câu": "문제 선택",
+  "Câu {so}": "{so}번 문제",
+  "Câu sau": "다음 문제",
+  "Cảnh 3D do máy dựng lại từ hình trong đề (mô tả: {ai}, chưa được thầy cô soát) – so với hình gốc bên cạnh. Đáp án theo bộ 600 câu hỏi sát hạch (Công văn 2262/CSGT-P5, Cục CSGT).":
+    "3D 장면은 시험 그림을 바탕으로 컴퓨터가 다시 만든 것입니다(설명: {ai}, 선생님 검토 전) – 옆의 원본 그림과 비교해 보세요. 정답은 600문항 운전면허 시험 문제집(공문 2262/CSGT-P5, 교통경찰국)을 따릅니다.",
+  "Bộ 600 câu hỏi sát hạch": "600문항 운전면허 시험 문제집",
+  "Hình câu {so} trong bộ 600 câu hỏi sát hạch": "600문항 운전면허 시험 문제집 {so}번 문제 그림",
+  "Phương án": "보기",
+  "Kiểm tra": "확인",
+  "Đúng rồi!": "정답!",
+  "Chưa đúng – đáp án đúng là phương án {n}.": "틀렸어요 – 정답은 {n}번입니다.",
+  "Đang có {n} câu: chỉ đưa câu mà lời giải của máy khớp đáp án chính thức. Câu máy giải lệch hoặc chưa mô tả được đang chờ thầy cô soát lại.":
+    "현재 {n}문항: 컴퓨터의 풀이가 공식 정답과 일치하는 문제만 실었습니다. 풀이가 다르거나 아직 설명하지 못한 문제는 선생님 검토를 기다리고 있습니다.",
+  "Tự dựng tình huống": "상황 직접 만들기",
+  "Câu trong đề thi (bộ 600 câu)": "시험 문제(600문항)",
 };
 export default dict;

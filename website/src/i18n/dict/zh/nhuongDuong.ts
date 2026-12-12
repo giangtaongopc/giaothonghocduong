@@ -269,5 +269,23 @@ const dict: Record<string, string> = {
   "◀ Trái": "◀ 左",
   Thẳng: "前",
   "Phải ▶": "右 ▶",
+  "Đang tải…": "加载中…",
+  "Sau {xe}": "{xe}后方",
+  "Câu trước": "上一题",
+  "Chọn câu": "选择题目",
+  "Câu {so}": "第{so}题",
+  "Câu sau": "下一题",
+  "Cảnh 3D do máy dựng lại từ hình trong đề (mô tả: {ai}, chưa được thầy cô soát) – so với hình gốc bên cạnh. Đáp án theo bộ 600 câu hỏi sát hạch (Công văn 2262/CSGT-P5, Cục CSGT).":
+    "3D场景由电脑根据试题图片重建（描述：{ai}，尚未经老师审核）——请与旁边的原图对照。答案以600题驾驶考试题库为准（第2262/CSGT-P5号公文，交警局）。",
+  "Bộ 600 câu hỏi sát hạch": "600题驾驶考试题库",
+  "Hình câu {so} trong bộ 600 câu hỏi sát hạch": "600题驾驶考试题库中第{so}题的图片",
+  "Phương án": "选项",
+  "Kiểm tra": "检查",
+  "Đúng rồi!": "答对了！",
+  "Chưa đúng – đáp án đúng là phương án {n}.": "不对——正确答案是第{n}项。",
+  "Đang có {n} câu: chỉ đưa câu mà lời giải của máy khớp đáp án chính thức. Câu máy giải lệch hoặc chưa mô tả được đang chờ thầy cô soát lại.":
+    "目前有{n}题：只收录电脑解答与官方答案一致的题目。电脑解答不一致或尚无法描述的题目正等待老师审核。",
+  "Tự dựng tình huống": "自建情景",
+  "Câu trong đề thi (bộ 600 câu)": "考试题（600题题库）",
 };
 export default dict;

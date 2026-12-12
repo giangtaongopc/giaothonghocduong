@@ -270,5 +270,23 @@ const dict: Record<string, string> = {
   "◀ Trái": "◀ 左",
   Thẳng: "前",
   "Phải ▶": "右 ▶",
+  "Đang tải…": "読み込み中…",
+  "Sau {xe}": "{xe}の後ろ",
+  "Câu trước": "前の問題",
+  "Chọn câu": "問題を選ぶ",
+  "Câu {so}": "第{so}問",
+  "Câu sau": "次の問題",
+  "Cảnh 3D do máy dựng lại từ hình trong đề (mô tả: {ai}, chưa được thầy cô soát) – so với hình gốc bên cạnh. Đáp án theo bộ 600 câu hỏi sát hạch (Công văn 2262/CSGT-P5, Cục CSGT).":
+    "3D場面は試験の図をもとにコンピューターが再現したものです（記述：{ai}、先生による確認前）――横の元の図と比べてください。答えは600問の運転試験問題集（公文2262/CSGT-P5、交通警察局）に基づきます。",
+  "Bộ 600 câu hỏi sát hạch": "600問の運転試験問題集",
+  "Hình câu {so} trong bộ 600 câu hỏi sát hạch": "600問の運転試験問題集の第{so}問の図",
+  "Phương án": "選択肢",
+  "Kiểm tra": "答え合わせ",
+  "Đúng rồi!": "正解！",
+  "Chưa đúng – đáp án đúng là phương án {n}.": "不正解――正しい答えは選択肢{n}です。",
+  "Đang có {n} câu: chỉ đưa câu mà lời giải của máy khớp đáp án chính thức. Câu máy giải lệch hoặc chưa mô tả được đang chờ thầy cô soát lại.":
+    "現在{n}問：コンピューターの解答が公式の答えと一致する問題だけを掲載しています。解答が異なる問題やまだ記述できない問題は、先生の確認待ちです。",
+  "Tự dựng tình huống": "場面を作る",
+  "Câu trong đề thi (bộ 600 câu)": "試験問題（600問）",
 };
 export default dict;

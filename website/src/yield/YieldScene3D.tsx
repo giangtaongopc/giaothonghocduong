@@ -148,10 +148,24 @@ function placeOf(scene: Scene, v: Vehicle, g: Geo) {
   return { a, small, p, heading, len, cx, cy };
 }
 
-function VehicleView({ scene, v, g, highlight, firstPerson }: { scene: Scene; v: Vehicle; g: Geo; highlight: boolean; firstPerson?: boolean }) {
+function VehicleView({
+  scene,
+  v,
+  g,
+  highlight,
+  firstPerson,
+  tag,
+}: {
+  scene: Scene;
+  v: Vehicle;
+  g: Geo;
+  highlight: boolean;
+  firstPerson?: boolean;
+  tag?: string;
+}) {
   const { small, p, heading, len, cx, cy } = placeOf(scene, v, g);
   const rot = headingToRotY(heading);
-  const letter = v.label.match(/\(([A-Z])\)/)?.[1] ?? v.label.slice(0, 1);
+  const letter = tag ?? v.label.match(/\(([A-Z])\)/)?.[1] ?? v.label.slice(0, 1);
   const big = BIG.includes(v.kind);
   const w = small ? 0.7 : (WIDTH[v.kind] ?? 2.4);
   // nhãn bong bóng: đuôi chạm ngay trên nóc xe, thân nhãn nằm phía trên – không che xe
@@ -353,6 +367,7 @@ export function YieldScene3D({
   camView = "tren",
   look = 0,
   countdown,
+  tags,
   className = "",
 }: {
   scene: Scene;
@@ -364,6 +379,8 @@ export function YieldScene3D({
   look?: number;
   /** Đồng hồ đếm lùi của đèn (ngã tư có chu kỳ đèn). */
   countdown?: CycleState | null;
+  /** Chữ trên bong bóng của từng xe (id → chữ); không có: chữ trong tên xe "(A)". */
+  tags?: Readonly<Record<string, string>>;
   className?: string;
 }) {
   const tx = useTx("nhuongDuong");
@@ -413,7 +430,7 @@ export function YieldScene3D({
           <Arrow key={p.id} pts={p.pts} dim={!!highlight && highlight !== p.id} />
         ))}
         {scene.vehicles.map((v) => (
-          <VehicleView key={v.id} scene={scene} v={v} g={g} highlight={highlight === v.id} firstPerson={follow === "mot" && v.id === me} />
+          <VehicleView key={v.id} scene={scene} v={v} g={g} highlight={highlight === v.id} firstPerson={follow === "mot" && v.id === me} tag={tags?.[v.id]} />
         ))}
       </SafeCanvas>
       <ArrowLights scene={scene} className="pointer-events-none absolute bottom-2 left-2" />

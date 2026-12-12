@@ -277,5 +277,23 @@ const dict: Record<string, string> = {
   "◀ Trái": "◀ Left",
   Thẳng: "Ahead",
   "Phải ▶": "Right ▶",
+  "Đang tải…": "Loading…",
+  "Sau {xe}": "Behind the {xe}",
+  "Câu trước": "Previous question",
+  "Chọn câu": "Choose a question",
+  "Câu {so}": "Question {so}",
+  "Câu sau": "Next question",
+  "Cảnh 3D do máy dựng lại từ hình trong đề (mô tả: {ai}, chưa được thầy cô soát) – so với hình gốc bên cạnh. Đáp án theo bộ 600 câu hỏi sát hạch (Công văn 2262/CSGT-P5, Cục CSGT).":
+    "3D scene rebuilt by the computer from the exam picture (described by: {ai}, not yet checked by teachers) – compare it with the original picture. Answers follow the official 600-question driving test bank (Official Letter 2262/CSGT-P5, Traffic Police Department).",
+  "Bộ 600 câu hỏi sát hạch": "600-question driving test bank",
+  "Hình câu {so} trong bộ 600 câu hỏi sát hạch": "Picture of question {so} in the 600-question driving test bank",
+  "Phương án": "Options",
+  "Kiểm tra": "Check",
+  "Đúng rồi!": "Correct!",
+  "Chưa đúng – đáp án đúng là phương án {n}.": "Not quite – the correct answer is option {n}.",
+  "Đang có {n} câu: chỉ đưa câu mà lời giải của máy khớp đáp án chính thức. Câu máy giải lệch hoặc chưa mô tả được đang chờ thầy cô soát lại.":
+    "{n} questions available: only questions where the computer's solution matches the official answer are shown. Questions the computer solves differently or cannot describe yet are waiting for teachers to review.",
+  "Tự dựng tình huống": "Build a situation",
+  "Câu trong đề thi (bộ 600 câu)": "Exam questions (600-question bank)",
 };
 export default dict;

@@ -552,6 +552,7 @@ export const AREAS: Record<Area, AreaSpec> = {
       "src/yield/RingNote.tsx",
       "src/yield/yieldText.ts",
       "src/yield/builderModel.ts",
+      "src/yield/YieldOfficial.tsx",
     ],
     content: () => {
       const builder = readFileSync("src/yield/YieldBuilder.tsx", "utf8") + readFileSync("src/yield/builderModel.ts", "utf8");
