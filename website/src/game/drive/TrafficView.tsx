@@ -12,9 +12,8 @@ import { VEHICLE_TYPES, type VehicleType } from "../traffic/types";
 import type { Vehicle } from "../traffic/vehicle";
 import { headingToRotY } from "../components/three-utils";
 import { getSkin, useSkinVersion } from "../skins/store";
-import { blobGeometry, blobMaterial, BLOB_Y, inkMaterial } from "../components/Toon";
+import { blobGeometry, blobMaterial, BLOB_Y } from "../components/Toon";
 import {
-  createHull,
   createStyledModel,
   createVehicleModels,
   disposeVehicleModels,
@@ -93,26 +92,20 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null }
     },
     [styled],
   );
-  /** Vỏ viền (kiểu hoạt hình) + cỡ bóng tròn của từng khoá vẽ. */
+  /** Cỡ bóng tròn mờ dưới gầm của từng khoá vẽ (đã bỏ vỏ viền đen kiểu hoạt hình – nhìn nặng mắt). */
   const hulls = useMemo(() => {
-    const out: Record<RenderKey, { geo: THREE.BufferGeometry; blob: { w: number; l: number; z: number } }> = {};
-    const add = (rk: RenderKey, key: Parameters<typeof createHull>[0], pair: ModelPair) => {
+    const out: Record<RenderKey, { blob: { w: number; l: number; z: number } }> = {};
+    const add = (rk: RenderKey, _key: string, pair: ModelPair) => {
       pair.paint.computeBoundingBox();
       pair.fixed.computeBoundingBox();
       const b = pair.paint.boundingBox!.clone().union(pair.fixed.boundingBox!);
-      out[rk] = { geo: createHull(key), blob: { w: (b.max.x - b.min.x) * 1.35, l: (b.max.z - b.min.z) * 1.15, z: (b.max.z + b.min.z) / 2 } };
+      out[rk] = { blob: { w: (b.max.x - b.min.x) * 1.35, l: (b.max.z - b.min.z) * 1.15, z: (b.max.z + b.min.z) / 2 } };
     };
     for (const st of carStyles) add(styleKey("car", st), st, styled[styleKey("car", st)]);
     for (const st of bikeStyles) add(styleKey("motorbike", st), st, styled[styleKey("motorbike", st)]);
     for (const k of KEYS) if (k !== "car" && k !== "motorbike") add(k, k, models[k]);
     return out;
   }, [styled, models]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(
-    () => () => {
-      for (const h of Object.values(hulls)) h.geo.dispose();
-    },
-    [hulls],
-  );
   /** Mọi khoá vẽ + mô hình tương ứng. */
   const drawKeys = useMemo(() => {
     const list: [RenderKey, ModelPair][] = Object.entries(styled);
@@ -142,7 +135,6 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null }
   );
 
   const paint = useRef<Partial<Record<RenderKey, THREE.InstancedMesh | null>>>({});
-  const hull = useRef<Partial<Record<RenderKey, THREE.InstancedMesh | null>>>({});
   const blobs = useRef<THREE.InstancedMesh>(null);
   const fixed = useRef<Partial<Record<RenderKey, THREE.InstancedMesh | null>>>({});
   const signals = useRef<THREE.InstancedMesh>(null);
@@ -164,8 +156,6 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null }
       mesh.count = 0;
       const f = fixed.current[k];
       if (f) f.count = 0;
-      const h = hull.current[k];
-      if (h) h.count = 0;
     }
   }, [capacity, drawKeys]);
 
@@ -215,7 +205,6 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null }
       setPose(m4, x, y, h);
       paint.current[rk]?.setMatrixAt(i, m4);
       fixed.current[rk]?.setMatrixAt(i, m4);
-      hull.current[rk]?.setMatrixAt(i, m4);
       paint.current[rk]?.setColorAt(i, colorOf(palette, key, v));
       if (hulls[rk]) placeBlob(m4, hulls[rk].blob);
 
@@ -228,7 +217,6 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null }
         const tm = setPose(tm4, kx, ky, th);
         paint.current.trailer?.setMatrixAt(j, tm);
         fixed.current.trailer?.setMatrixAt(j, tm);
-        hull.current.trailer?.setMatrixAt(j, tm);
         if (hulls.trailer) placeBlob(tm, hulls.trailer.blob);
         paint.current.trailer?.setColorAt(j, colorOf(palette, "trailer", v));
         rearBase = tm;
@@ -260,11 +248,6 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null }
       if (f) {
         f.count = counts[key];
         f.instanceMatrix.needsUpdate = true;
-      }
-      const h = hull.current[key];
-      if (h) {
-        h.count = counts[key];
-        h.instanceMatrix.needsUpdate = true;
       }
     }
     if (blob) {
@@ -302,15 +285,6 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null }
             frustumCulled={false}
             castShadow={false}
           />
-          {hulls[key] && (
-            <instancedMesh
-              ref={(m) => {
-                hull.current[key] = m;
-              }}
-              args={[hulls[key].geo, inkMaterial(), capacity]}
-              frustumCulled={false}
-            />
-          )}
         </group>
       ))}
       {/* bóng tròn mờ dưới mọi xe – hiện ở mọi mức chất lượng */}

@@ -65,6 +65,9 @@ export function inkMaterial(): THREE.MeshBasicMaterial {
   return INK_MAT;
 }
 
+/** 12/12/2026: chủ dự án thấy viền đen quanh xe "nặng mắt" → tắt viền vỏ cho mọi xe (bật lại: đổi thành true). */
+const INK_ON = false;
+
 const BOX = new THREE.Box3();
 const SIZE = new THREE.Vector3();
 const CENTER = new THREE.Vector3();
@@ -78,7 +81,7 @@ export function InkOutline({ children, thickness = 0.035, deps = [] }: { childre
   const ref = useRef<THREE.Group>(null);
   useLayoutEffect(() => {
     const root = ref.current;
-    if (!root) return;
+    if (!root || !INK_ON) return;
     const added: THREE.Mesh[] = [];
     root.traverse((o) => {
       const m = o as THREE.Mesh;
