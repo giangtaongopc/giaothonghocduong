@@ -25,6 +25,8 @@ import {
   type ModelKey,
   type ModelPair,
 } from "./vehicleModels";
+import { DetailedBikeBaker } from "./detailedBikes";
+import { useDetailedBikesVersion } from "./detailedBikeStore";
 
 interface Props {
   sim: TrafficSim;
@@ -73,7 +75,9 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null }
   const skinV = useSkinVersion();
   const carStyles = getSkin("dong-o-to").styles as CarStyle[];
   const bikeStyles = getSkin("dong-xe-may").styles as BikeStyle[];
-  const styleSig = `${carStyles.join(",")}|${bikeStyles.join(",")}`;
+  // xe hai bánh chi tiết nướng xong → dựng lại (lần đầu tạm dùng khối hộp cũ trong vài khung hình)
+  const detailV = useDetailedBikesVersion();
+  const styleSig = `${carStyles.join(",")}|${bikeStyles.join(",")}|${detailV}`;
   const styled = useMemo(() => {
     const out: Record<RenderKey, ModelPair> = {};
     for (const st of carStyles) out[styleKey("car", st)] = createStyledModel(st);
@@ -276,6 +280,7 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null }
 
   return (
     <group>
+      <DetailedBikeBaker styles={bikeStyles} />
       {drawKeys.map(([key, model]) => (
         <group key={key}>
           <instancedMesh

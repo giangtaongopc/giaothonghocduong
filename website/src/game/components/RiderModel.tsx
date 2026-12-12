@@ -46,7 +46,18 @@ function Ball({ at, r, color, scale }: { at: Vec3; r: number; color: string; sca
 }
 
 /** Học sinh: áo trắng, quần xanh đồng phục, cặp sau lưng, mũ bảo hiểm nửa đầu cài quai. */
-export function RiderBody({ ride, helmetColor, bag: withBag = true }: { ride: Ride; helmetColor: string; bag?: boolean }) {
+/** `simpleHelmet`: mũ nửa đầu dựng gọn (chỏm + lưỡi trai + quai) cho dòng xe nền – mô hình mũ đầy đủ quá nặng khi có hàng chục xe. */
+export function RiderBody({
+  ride,
+  helmetColor,
+  bag: withBag = true,
+  simpleHelmet = false,
+}: {
+  ride: Ride;
+  helmetColor: string;
+  bag?: boolean;
+  simpleHelmet?: boolean;
+}) {
   const p = riderPose(ride);
   const D = BODY_DIM;
   const back: Vec3 = [-Math.cos(p.lean), Math.sin(p.lean), 0];
@@ -103,9 +114,25 @@ export function RiderBody({ ride, helmetColor, bag: withBag = true }: { ride: Ri
         <Ball key={`e${s}`} at={[h[0] + D.headR * 0.93, h[1] + 0.005, s * 0.035]} r={0.013} color="#1B1D22" />
       ))}
       {/* mũ bảo hiểm nửa đầu có lưỡi trai (mô hình trang Mũ bảo hiểm), mặt trước mũ quay về phía trước xe */}
-      <group position={[h[0] - 0.005, h[1] + 0.012, 0]} rotation={[0, Math.PI / 2, 0]} scale={D.helmetScale}>
-        <HelmetModel type="nua-dau" exploded={false} cut={false} unbuckled={false} color={helmetColor} picked={null} onPick={NOOP} />
-      </group>
+      {simpleHelmet ? (
+        <group position={[h[0] - 0.005, h[1] + 0.012, 0]}>
+          <mesh scale={[1.08, 0.92, 1.02]}>
+            <sphereGeometry args={[D.headR + 0.02, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <meshLambertMaterial color={helmetColor} />
+          </mesh>
+          <mesh position={[D.headR + 0.02, 0.012, 0]} rotation={[0, 0, -0.25]} scale={[0.07, 0.012, 0.13]}>
+            <sphereGeometry args={[1, 10, 4]} />
+            <meshLambertMaterial color={helmetColor} />
+          </mesh>
+          {[1, -1].map((s) => (
+            <Limb key={s} a={[0.01, -0.005, s * (D.headR + 0.012)]} b={[0.04, -0.12, s * 0.07]} r={0.006} color="#1B1D22" />
+          ))}
+        </group>
+      ) : (
+        <group position={[h[0] - 0.005, h[1] + 0.012, 0]} rotation={[0, Math.PI / 2, 0]} scale={D.helmetScale}>
+          <HelmetModel type="nua-dau" exploded={false} cut={false} unbuckled={false} color={helmetColor} picked={null} onPick={NOOP} />
+        </group>
+      )}
     </group>
   );
 }

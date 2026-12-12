@@ -11,6 +11,8 @@ import { RigidVehicle, type RigidVehicleId } from "@/game/components/BigVehicles
 import { Scooter } from "@/game/components/Scooter";
 import { makeLabelTexture } from "@/game/components/three-utils";
 import { createModel, createStyledModel, type BikeStyle, type CarStyle, type ModelKey } from "@/game/drive/vehicleModels";
+import { DetailedBikeBaker } from "@/game/drive/detailedBikes";
+import { useDetailedBikesVersion } from "@/game/drive/detailedBikeStore";
 import { ACTIVE, setHeavy, type HeavyId } from "@/game/logic/heavy";
 import { BIG_VEHICLES } from "@/game/logic/bigVehicles";
 import { truckFromFront, TRUCK } from "@/game/logic/truck";
@@ -90,7 +92,8 @@ function CenterPreview() {
 /** Dòng xe nền: một hàng xe, mỗi xe một màu trong bảng màu; ô tô / xe máy xen kẽ các kiểu đang tích (đúng mô hình vẽ bằng instancing). */
 function FleetPreview({ id, model }: { id: SkinId; model: ModelKey }) {
   const skin = useSkin(id);
-  const styleSig = skin.styles.join(",");
+  const detailV = useDetailedBikesVersion();
+  const styleSig = `${skin.styles.join(",")}|${detailV}`;
   const pairs = useMemo(
     () => (skin.styles.length > 0 ? skin.styles.map((st) => createStyledModel(st as CarStyle | BikeStyle)) : [createModel(model)]),
     [model, styleSig], // eslint-disable-line react-hooks/exhaustive-deps
@@ -114,6 +117,7 @@ function FleetPreview({ id, model }: { id: SkinId; model: ModelKey }) {
   const n = paintMats.length;
   return (
     <group>
+      {model === "motorbike" && <DetailedBikeBaker styles={skin.styles} />}
       {paintMats.map((m, i) => (
         <group key={i} position={[(i - (n - 1) / 2) * width, 0, 0]}>
           <mesh geometry={pairs[i % pairs.length].paint} material={m} />

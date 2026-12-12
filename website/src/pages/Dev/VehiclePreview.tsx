@@ -11,6 +11,9 @@ import { EScooter, ESCOOTER_COLORS } from "@/vehicles3d/eScooter";
 import { Moped, MOPED_COLORS, MopedLightsContext, type MopedTurn } from "@/vehicles3d/moped";
 import { ExplodeModel, ExplodeStage } from "@/explode/kit";
 import { VEHICLES } from "@/explode/vehicles";
+import { DetailedBikeBaker } from "@/game/drive/detailedBikes";
+import { useDetailedBikesVersion } from "@/game/drive/detailedBikeStore";
+import { createHull, createStyledModel, type BikeStyle } from "@/game/drive/vehicleModels";
 
 const VIEWS: Record<string, [number, number, number]> = {
   "34": [1.9, 1.15, 1.75],
@@ -81,6 +84,7 @@ export default function VehiclePreview() {
     document.head.appendChild(m);
     return () => m.remove();
   }, []);
+  if (q.get("xe") === "dong-xe-may") return <FleetDev goc={goc} />;
   const boc = q.get("boc");
   if (boc !== null)
     return (
@@ -153,6 +157,45 @@ function ExplodePreview({ boc, xe, chon, dem }: { boc: string; xe: string | null
         >
           <ExplodeModel parts={v.parts} exploded={open} picked={chon} onPick={() => {}} />
         </ExplodeStage>
+      </Canvas>
+    </div>
+  );
+}
+
+const FLEET_STYLES: BikeStyle[] = ["tay-ga", "xe-so", "xe-dap-dien"];
+const FLEET_COLORS = ["#E63946", "#1D3557", "#F1FAEE", "#457B9D", "#2A9D8F", "#E9C46A"];
+
+/** Dòng xe máy nền (mô hình chi tiết đã nướng, vẽ đúng cách TrafficView: sơn theo màu từng xe + phần cố định + viền). ?xe=dong-xe-may */
+function FleetDev({ goc }: { goc: string | null }) {
+  const v = useDetailedBikesVersion();
+  const models = FLEET_STYLES.map((st) => ({ pair: createStyledModel(st), hull: createHull(st) }));
+  void v;
+  const ink = new THREE.MeshBasicMaterial({ color: "#1B2233", side: THREE.BackSide });
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "#F4F5F7", zIndex: 60 }}>
+      <Canvas
+        camera={{ fov: 32, position: goc === "tren" ? [0.01, 9, 0.01] : goc === "ngang" ? [9, 1.1, 0.6] : [5.5, 2.6, 6] }}
+        dpr={[1, 2]}
+        gl={{ antialias: true, preserveDrawingBuffer: true }}
+      >
+        <color attach="background" args={["#F4F5F7"]} />
+        <ambientLight intensity={0.9} />
+        <directionalLight position={[4, 6, 4]} intensity={1.6} />
+        <DetailedBikeBaker styles={FLEET_STYLES} />
+        {models.map((m, i) =>
+          [0, 1].map((k) => (
+            <group key={i + "-" + k} position={[(i - 1) * 1.6, 0, (k - 0.5) * 2.6 - 0.9]}>
+              <mesh geometry={m.pair.paint}>
+                <meshLambertMaterial vertexColors color={FLEET_COLORS[(i * 2 + k) % FLEET_COLORS.length]} />
+              </mesh>
+              <mesh geometry={m.pair.fixed}>
+                <meshLambertMaterial vertexColors />
+              </mesh>
+              <mesh geometry={m.hull} material={ink} />
+            </group>
+          )),
+        )}
+        <OrbitControls makeDefault target={[0, 0.6, 0]} />
       </Canvas>
     </div>
   );

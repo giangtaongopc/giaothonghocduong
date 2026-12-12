@@ -21,6 +21,8 @@ import { numberDiscCanvas } from "./bikeModel";
 import { createModel, createStyledModel, PALETTES, type BikeStyle, type CarStyle } from "../drive/vehicleModels";
 import { getSkin, useSkin, useSkinVersion } from "../skins/store";
 import { seeded } from "../logic/random";
+import { DetailedBikeBaker } from "../drive/detailedBikes";
+import { useDetailedBikesVersion } from "../drive/detailedBikeStore";
 import type { SaSession } from "./session";
 import { useTx } from "@/i18n/tx";
 
@@ -324,6 +326,8 @@ const col = new THREE.Color();
 function StreetTraffic({ layout }: { layout: CenterLayout }) {
   // màu xe chạy ngoài đường theo bảng màu dòng xe (giao diện xe) – đổi thì tô lại
   const skinV = useSkinVersion();
+  // xe hai bánh chi tiết nướng xong → dựng lại
+  const detailV = useDetailedBikesVersion();
   const data = useMemo(() => {
     const r = layout.road;
     const span = r.x1 - r.x0;
@@ -378,7 +382,7 @@ function StreetTraffic({ layout }: { layout: CenterLayout }) {
         mat.dispose();
       },
     };
-  }, [layout, skinV]);
+  }, [layout, skinV, detailV]);
   useEffect(() => () => data.dispose(), [data]);
 
   useFrame(({ clock }) => {
@@ -397,5 +401,10 @@ function StreetTraffic({ layout }: { layout: CenterLayout }) {
     }
   });
 
-  return <primitive object={data.group} />;
+  return (
+    <>
+      <DetailedBikeBaker styles={getSkin("dong-xe-may").styles} />
+      <primitive object={data.group} />
+    </>
+  );
 }

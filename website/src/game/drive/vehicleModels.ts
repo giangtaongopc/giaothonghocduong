@@ -11,6 +11,7 @@ import type { VehicleType } from "../traffic/types";
 import { ACTIVE, ACTIVE_TRAILER_RECT, onHeavyChange } from "../logic/heavy";
 import type { SkinId } from "../skins/specs";
 import { getSkin } from "../skins/store";
+import { detailedBike } from "./detailedBikeStore";
 
 type V3 = [number, number, number];
 
@@ -176,8 +177,10 @@ const STYLE_PARTS: Record<CarStyle | BikeStyle, () => Part[]> = {
   "xe-dap-dien": eBikeParts,
 };
 
-/** Mô hình một kiểu xe (ô tô / xe máy). */
+/** Mô hình một kiểu xe (ô tô / xe máy). Xe hai bánh: dùng mô hình chi tiết đã nướng (detailedBikes.tsx) khi có – bản sao riêng. */
 export function createStyledModel(style: CarStyle | BikeStyle): ModelPair {
+  const d = detailedBike(style);
+  if (d) return { paint: d.paint.clone(), fixed: d.fixed.clone() };
   return build(STYLE_PARTS[style]());
 }
 
@@ -360,6 +363,8 @@ function buildHull(parts: Part[]): THREE.BufferGeometry {
 
 /** Vỏ viền của một loại xe nền / một kiểu xe (vẽ bằng InstancedMesh mặt sau màu tối, cùng ma trận với thân xe). */
 export function createHull(key: ModelKey | CarStyle | BikeStyle): THREE.BufferGeometry {
+  const d = detailedBike(key);
+  if (d) return d.hull.clone();
   return buildHull(key in STYLE_PARTS ? STYLE_PARTS[key as CarStyle | BikeStyle]() : PARTS[key as ModelKey]());
 }
 
@@ -441,7 +446,8 @@ export interface LampSpot {
 }
 
 export const LAMPS: Record<VehicleType, LampSpot> = {
-  motorbike: { front: [0.22, 1.0, 0.3], rear: [0.18, 0.8, 1.85], rearOnTrailer: false, roof: 1.9 },
+  // xe hai bánh chi tiết (detailedBikes.tsx): xi nhan trước cạnh tay lái, sau hai bên đèn hậu
+  motorbike: { front: [0.17, 0.97, 0.6], rear: [0.12, 0.76, 1.76], rearOnTrailer: false, roof: 1.9 },
   car: { front: [0.8, 0.74, 0.05], rear: [0.82, 0.8, 4.45], rearOnTrailer: false, roof: 1.46 },
   bus: { front: [1.18, 1.0, 0.05], rear: [1.18, 1.0, 10.45], rearOnTrailer: false, roof: 3.02 },
   truck: { front: [1.1, 1.0, 0.05], rear: [1.1, 1.0, 7.45], rearOnTrailer: false, roof: 3.28 },
