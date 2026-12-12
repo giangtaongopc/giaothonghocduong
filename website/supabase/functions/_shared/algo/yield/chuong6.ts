@@ -9,8 +9,9 @@
 // từng hình – "mô tả sai" là một nguyên nhân lệch phải loại trừ trước khi kết luận "quy tắc sai").
 // Không sửa mô tả cho khớp đáp án: chỗ nào đọc hình không chắc ghi ở `note`.
 // Đợt 2 (GĐ4, 30/10/2026): thêm 6 câu (499, 536, 540, 549, 551, 575); đợt 3: 500, 553 (đèn mũi tên theo từng hướng).
-// Chưa mô tả: 529 (hướng mặt người điều khiển không đọc chắc), các câu ảnh góc nhìn người lái "xe của bạn" có mũi
-// tên khó đọc (567, 568, 583–593), 576 (không phải nơi giao nhau).
+// Đợt 4 (12/12/2026): 529 (đọc theo màn hình) + ảnh góc nhìn người lái "xe của bạn" 567, 568, 583, 584, 585, 588, 589, 591, 593.
+// Không mô tả: 576, 586 (đường hẹp – không phải nơi giao nhau), 587 (người đi bộ), 590 (đi sát phần đường), 592 (chỗ dừng xe) –
+// không phải câu thứ tự qua nơi giao nhau.
 
 import type { Scene } from "./scene.ts";
 
@@ -37,6 +38,7 @@ const S = 270;
 const W = 180;
 const BY = "Claude 30/10/2026";
 const BY2 = "Claude 30/10/2026 (đợt 2)";
+const BY4 = "Claude 12/12/2026 (đợt 4)";
 
 const cross = (signs: Partial<Record<"N" | "E" | "S" | "W", string[]>> = {}, lights: Partial<Record<"N" | "E" | "S" | "W", "xanh" | "do">> = {}) => [
   { id: "N", angle: N, signs: signs.N, light: lights.N },
@@ -213,7 +215,7 @@ export const CHUONG6: readonly OfficialCase[] = [
     },
     describedBy: BY,
     reviewedBy: null,
-    note: "Xe con (A) đứng ngay mép vạch người đi bộ, có thể coi là đã vào nơi giao nhau (cờ entered – chỉ quy tắc ĐỀ XUẤT dùng).",
+    note: "Xe con (A) đứng ngay mép vạch người đi bộ, có thể coi là đã vào nơi giao nhau (cờ entered – chỉ quy tắc ĐỀ XUẤT dùng). Soát lại 12/12/2026: mô tả khớp hình (A đi thẳng, xe cứu thương từ nhánh trên – phải rẽ trái, B đi thẳng). Lệch vì đáp án cần quy tắc “xe đã vào nơi giao nhau đi trước” – chưa có nguyên văn.",
   },
   {
     so: 494,
@@ -281,6 +283,7 @@ export const CHUONG6: readonly OfficialCase[] = [
     },
     describedBy: BY,
     reviewedBy: null,
+    note: "Soát lại 12/12/2026: mô tả khớp hình (biển W.207 nhánh Bắc – Nam, W.208 nhánh Đông – Tây; xe tải rẽ phải và xe khách rẽ trái cùng vào nhánh Bắc). Lệch vì cần quy tắc “rẽ phải trước rẽ trái” – chưa có nguyên văn.",
   },
   {
     so: 497,
@@ -425,6 +428,7 @@ export const CHUONG6: readonly OfficialCase[] = [
     },
     describedBy: BY,
     reviewedBy: null,
+    note: "Soát lại 12/12/2026: mô tả khớp hình (đèn xanh nhánh xe mô tô và xe con; mô tô rẽ phải, xe con rẽ trái cùng vào một nhánh). Lệch vì cần quy tắc “rẽ phải trước rẽ trái” – chưa có nguyên văn.",
   },
   {
     so: 520,
@@ -527,6 +531,7 @@ export const CHUONG6: readonly OfficialCase[] = [
     },
     describedBy: BY,
     reviewedBy: null,
+    note: "Soát lại 12/12/2026: HÌNH NHỎ – chưa chắc nút giao là ngã ba hay ngã tư và hướng mũi tên của xe con, xe khách; cần thầy cô soát lại mô tả trước khi kết luận.",
   },
   // ── Đợt 2 ─────────────────────────────────────────────────────────────────────────────────────────────────────
   {
@@ -651,7 +656,7 @@ export const CHUONG6: readonly OfficialCase[] = [
     },
     describedBy: BY2,
     reviewedBy: null,
-    note: "Ảnh góc nhìn người lái: biển W.207 (đường ưu tiên) trước mặt; xe con bên trái rẽ phải, xe tải bên phải rẽ trái – cùng vào nhánh của bạn.",
+    note: "Ảnh góc nhìn người lái: biển W.207 (đường ưu tiên) trước mặt; xe con bên trái rẽ phải, xe tải bên phải rẽ trái – cùng vào nhánh của bạn. Soát lại 12/12/2026: mô tả khớp hình. Lệch vì xe con rẽ phải và xe tải rẽ trái cùng vào một nhánh – cần quy tắc “rẽ phải trước rẽ trái” – chưa có nguyên văn.",
   },
   {
     so: 575,
@@ -745,5 +750,244 @@ export const CHUONG6: readonly OfficialCase[] = [
     describedBy: "Claude 30/10/2026 (đợt 3)",
     reviewedBy: null,
     note: "Như câu 500: hướng đọc theo làn; đèn nhánh phía trước (trên – phải) đọc là đỏ, đỏ, mũi tên rẽ phải xanh (hình nhỏ, chưa chắc màu mũi tên rẽ phải).",
+  },
+  // ── Đợt 4 (12/12/2026): ảnh góc nhìn người lái "xe của bạn" (567, 568, 583–585, 588, 589, 591, 593) + 529 (người điều khiển) ──
+  // Xe của bạn luôn ở nhánh Nam (đi lên phía Bắc): bên trái bạn = Tây, bên phải = Đông, trước mặt = Bắc.
+  {
+    so: 529,
+    image: "image212.jpeg",
+    question: "Theo hướng mũi tên, xe nào được phép đi?",
+    ask: "duoc-di",
+    options: [
+      { text: "Xe mô tô, xe con.", set: ["moto", "con"] },
+      { text: "Xe con, xe tải.", set: ["con", "tai"] },
+      { text: "Xe mô tô, xe tải.", set: ["moto", "tai"] },
+      { text: "Cả ba xe.", set: ["moto", "con", "tai"] },
+    ],
+    answer: 2,
+    scene: {
+      kind: "nga-tu",
+      arms: cross(),
+      officer: { pose: "b", facing: S },
+      vehicles: [
+        { id: "moto", kind: "mo-to", label: "Xe mô tô", arm: "W", move: "phai" },
+        { id: "con", kind: "xe-con", label: "Xe con", arm: "S", move: "phai" },
+        { id: "tai", kind: "xe-tai", label: "Xe tải", arm: "E", move: "thang" },
+      ],
+    },
+    describedBy: BY4,
+    reviewedBy: null,
+    note: "Hình này KHÁC quy ước góc: đọc theo màn hình (trên = Bắc, phải = Đông, dưới = Nam, trái = Tây) vì các nhánh gần như song song mép ảnh. Người điều khiển dang hai tay ngang, mặt quay xuống phía dưới (về xe con) – hai tay chỉ sang trái (xe mô tô) và phải (xe tải).",
+  },
+  {
+    so: 567,
+    image: "image249.jpeg",
+    question: "Các xe đi theo thứ tự nào là đúng quy tắc giao thông đường bộ?",
+    ask: "thu-tu",
+    options: [
+      { text: "Xe của bạn, xe mô tô, xe con.", groups: [["ban"], ["moto"], ["con"]] },
+      { text: "Xe con, xe của bạn, xe mô tô.", groups: [["con"], ["ban"], ["moto"]] },
+      { text: "Xe mô tô, xe con, xe của bạn.", groups: [["moto"], ["con"], ["ban"]] },
+    ],
+    answer: 2,
+    scene: {
+      kind: "nga-tu",
+      arms: cross({ S: ["W.208"] }),
+      vehicles: [
+        { id: "ban", kind: "xe-con", label: "Xe của bạn", arm: "S", move: "thang" },
+        { id: "moto", kind: "mo-to", label: "Xe mô tô", arm: "W", move: "thang" },
+        { id: "con", kind: "xe-con", label: "Xe con", arm: "E", move: "thang" },
+      ],
+    },
+    describedBy: BY4,
+    reviewedBy: null,
+    note: "Ảnh góc nhìn người lái: biển W.208 trước mặt (có biển phụ hình đường ưu tiên – hình nhỏ, không đọc chắc hình vẽ); xe mô tô từ bên trái đi thẳng, xe con từ bên phải đi thẳng, xe của bạn đi thẳng.",
+  },
+  {
+    so: 568,
+    image: "image250.jpeg",
+    question: "Các xe đi theo thứ tự nào là đúng quy tắc giao thông đường bộ?",
+    ask: "thu-tu",
+    options: [
+      { text: "Xe của bạn, xe mô tô, xe con.", groups: [["ban"], ["moto"], ["con"]] },
+      { text: "Xe con, xe của bạn, xe mô tô.", groups: [["con"], ["ban"], ["moto"]] },
+      { text: "Xe mô tô, xe con, xe của bạn.", groups: [["moto"], ["con"], ["ban"]] },
+    ],
+    answer: 1,
+    scene: {
+      kind: "nga-tu",
+      arms: cross(),
+      vehicles: [
+        { id: "ban", kind: "xe-con", label: "Xe của bạn", arm: "S", move: "thang" },
+        { id: "moto", kind: "mo-to", label: "Xe mô tô", arm: "N", move: "trai" },
+        { id: "con", kind: "xe-con", label: "Xe con", arm: "E", move: "thang" },
+      ],
+    },
+    describedBy: BY4,
+    reviewedBy: null,
+    note: "Ảnh góc nhìn người lái, không có biển: xe mô tô phía trước đi ngược chiều rẽ trái (sang phía xe con), xe con từ bên phải đi thẳng (mũi tên xe con không rõ – đọc theo hướng đầu xe), xe của bạn đi thẳng.",
+  },
+  {
+    so: 583,
+    image: "image265.jpeg",
+    question: "Các xe đi theo thứ tự nào là đúng quy tắc giao thông đường bộ?",
+    ask: "thu-tu",
+    options: [
+      { text: "Xe của bạn, xe mô tô, xe đạp.", groups: [["ban"], ["moto"], ["dap"]] },
+      { text: "Xe mô tô, xe đạp, xe của bạn.", groups: [["moto"], ["dap"], ["ban"]] },
+      { text: "Xe đạp, xe mô tô, xe của bạn.", groups: [["dap"], ["moto"], ["ban"]] },
+    ],
+    answer: 2,
+    scene: {
+      kind: "nga-tu",
+      arms: cross(),
+      vehicles: [
+        { id: "ban", kind: "xe-con", label: "Xe của bạn", arm: "S", move: "trai" },
+        { id: "moto", kind: "mo-to", label: "Xe mô tô", arm: "E", move: "thang" },
+        { id: "dap", kind: "xe-dap", label: "Xe đạp", arm: "N", move: "thang" },
+      ],
+    },
+    describedBy: BY4,
+    reviewedBy: null,
+    note: "Ảnh góc nhìn người lái, không có biển: xe của bạn bật xi nhan trái, rẽ trái; xe mô tô từ bên phải đi thẳng sang trái; xe đạp phía trước đi ngược chiều, đi thẳng.",
+  },
+  {
+    so: 584,
+    image: "image266.jpeg",
+    question: "Các xe đi theo thứ tự nào là đúng quy tắc giao thông đường bộ?",
+    ask: "thu-tu",
+    options: [
+      { text: "Xe của bạn, xe tải, xe con.", groups: [["ban"], ["tai"], ["con"]] },
+      { text: "Xe con, xe tải, xe của bạn.", groups: [["con"], ["tai"], ["ban"]] },
+      { text: "Xe tải, xe của bạn, xe con.", groups: [["tai"], ["ban"], ["con"]] },
+      { text: "Xe của bạn, xe con, xe tải.", groups: [["ban"], ["con"], ["tai"]] },
+    ],
+    answer: 3,
+    scene: {
+      kind: "nga-tu",
+      arms: cross({ S: ["I.401"], W: ["I.401"], N: ["W.208"], E: ["W.208"] }),
+      vehicles: [
+        { id: "ban", kind: "xe-con", label: "Xe của bạn", arm: "S", move: "trai" },
+        { id: "con", kind: "xe-con", label: "Xe con", arm: "N", move: "phai" },
+        { id: "tai", kind: "xe-tai", label: "Xe tải", arm: "E", move: "thang" },
+      ],
+    },
+    describedBy: BY4,
+    reviewedBy: null,
+    note: "Ảnh góc nhìn người lái: biển I.401 trước mặt kèm biển phụ hướng đường ưu tiên – đọc là đường ưu tiên rẽ trái (Nam – Tây); chỉ thấy biển của nhánh bạn, biển các nhánh khác suy theo biển phụ. Xe của bạn bật xi nhan trái; xe con phía trước rẽ phải (cùng sang nhánh Tây – đọc mũi tên chưa chắc); xe tải từ bên phải đi thẳng.",
+  },
+  {
+    so: 585,
+    image: "image267.jpeg",
+    question: "Xe nào phải nhường đường trong trường hợp này?",
+    ask: "nhuong",
+    options: [
+      { text: "Xe của bạn.", vehicle: "ban" },
+      { text: "Xe con.", vehicle: "con" },
+    ],
+    answer: 0,
+    scene: {
+      kind: "nga-tu",
+      arms: cross({ S: ["W.208"] }),
+      vehicles: [
+        { id: "ban", kind: "xe-con", label: "Xe của bạn", arm: "S", move: "thang" },
+        { id: "con", kind: "xe-con", label: "Xe con", arm: "W", move: "trai" },
+      ],
+    },
+    describedBy: BY4,
+    reviewedBy: null,
+    note: "Ảnh góc nhìn người lái: biển W.208 trước mặt (có biển phụ); xe con từ bên trái rẽ trái (lên nhánh phía trước), xe của bạn đi thẳng.",
+  },
+  {
+    so: 588,
+    image: "image270.jpeg",
+    question: "Xe nào được đi trước trong trường hợp này?",
+    ask: "di-truoc",
+    options: [
+      { text: "Xe con.", vehicle: "con" },
+      { text: "Xe của bạn.", vehicle: "ban" },
+    ],
+    answer: 1,
+    scene: {
+      kind: "nga-tu",
+      arms: cross({ S: ["W.207a"] }),
+      vehicles: [
+        { id: "ban", kind: "xe-con", label: "Xe của bạn", arm: "S", move: "trai" },
+        { id: "con", kind: "xe-con", label: "Xe con", arm: "E", move: "thang" },
+      ],
+    },
+    describedBy: BY4,
+    reviewedBy: null,
+    note: "Ảnh góc nhìn người lái: biển W.207a (giao nhau với đường không ưu tiên) bên phải; xe của bạn bật xi nhan trái, rẽ trái; xe con từ bên phải đi thẳng.",
+  },
+  {
+    so: 589,
+    image: "image271.jpeg",
+    question: "Các xe đi theo thứ tự nào là đúng quy tắc giao thông đường bộ?",
+    ask: "thu-tu",
+    options: [
+      { text: "Xe con, xe tải, xe của bạn.", groups: [["con"], ["tai"], ["ban"]] },
+      { text: "Xe tải, xe con, xe của bạn.", groups: [["tai"], ["con"], ["ban"]] },
+      { text: "Xe tải, xe của bạn, xe con.", groups: [["tai"], ["ban"], ["con"]] },
+    ],
+    answer: 1,
+    scene: {
+      kind: "nga-tu",
+      arms: cross(),
+      vehicles: [
+        { id: "ban", kind: "xe-con", label: "Xe của bạn", arm: "S", move: "trai" },
+        { id: "tai", kind: "xe-tai", label: "Xe tải", arm: "N", move: "thang" },
+        { id: "con", kind: "xe-con", label: "Xe con", arm: "E", move: "thang" },
+      ],
+    },
+    describedBy: BY4,
+    reviewedBy: null,
+    note: "Ảnh góc nhìn người lái, không có biển (đường có dải phân cách): xe của bạn bật xi nhan trái, rẽ trái; xe tải phía trước đi ngược chiều, đi thẳng; xe con từ bên phải đi thẳng.",
+  },
+  {
+    so: 591,
+    image: "image273.jpeg",
+    question: "Xe nào được đi trước trong trường hợp này?",
+    ask: "di-truoc",
+    options: [
+      { text: "Xe tải.", vehicle: "tai" },
+      { text: "Xe của bạn.", vehicle: "ban" },
+    ],
+    answer: 0,
+    scene: {
+      kind: "nga-tu",
+      arms: cross({}, { S: "xanh", N: "xanh", E: "do", W: "do" }),
+      vehicles: [
+        { id: "ban", kind: "xe-con", label: "Xe của bạn", arm: "S", move: "trai" },
+        { id: "tai", kind: "xe-tai", label: "Xe tải", arm: "N", move: "thang" },
+      ],
+    },
+    describedBy: BY4,
+    reviewedBy: null,
+    note: "Ảnh góc nhìn người lái: đèn xanh; xe của bạn bật xi nhan trái, rẽ trái; xe tải phía trước đi ngược chiều, đi thẳng. Đèn nhánh ngang không thấy – đọc là đỏ.",
+  },
+  {
+    so: 593,
+    image: "image275.jpeg",
+    question: "Các xe đi theo thứ tự nào là đúng quy tắc giao thông đường bộ?",
+    ask: "thu-tu",
+    options: [
+      { text: "Xe tải, xe đạp, xe của bạn.", groups: [["tai"], ["dap"], ["ban"]] },
+      { text: "Xe của bạn, xe đạp, xe tải.", groups: [["ban"], ["dap"], ["tai"]] },
+      { text: "Xe của bạn, xe tải, xe đạp.", groups: [["ban"], ["tai"], ["dap"]] },
+    ],
+    answer: 2,
+    scene: {
+      kind: "nga-tu",
+      arms: cross(),
+      vehicles: [
+        { id: "ban", kind: "xe-con", label: "Xe của bạn", arm: "S", move: "phai" },
+        { id: "tai", kind: "xe-tai", label: "Xe tải", arm: "W", move: "trai" },
+        { id: "dap", kind: "xe-dap", label: "Xe đạp", arm: "N", move: "thang" },
+      ],
+    },
+    describedBy: BY4,
+    reviewedBy: null,
+    note: "Ảnh góc nhìn người lái, không có biển: xe của bạn đi lên rồi rẽ phải; xe tải từ bên trái rẽ trái (lên nhánh phía trước); xe đạp phía trước đi ngược chiều, đi thẳng. Hình nhỏ – mũi tên xe tải đọc chưa chắc.",
   },
 ];

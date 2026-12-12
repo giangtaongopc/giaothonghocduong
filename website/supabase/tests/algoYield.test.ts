@@ -19,6 +19,8 @@ const KNOWN_MISMATCH: Record<number, string> = {
   517: "khong-du-xac-dinh",
   534: "khong-du-xac-dinh",
   551: "khong-du-xac-dinh", // xe con rẽ phải – xe tải rẽ trái ngược chiều cùng vào một nhánh: luật không phân định
+  568: "khong-du-xac-dinh", // vòng lặp: bạn nhường xe con bên phải, xe con nhường xe mô tô bên phải nó, xe mô tô rẽ trái nhường bạn
+  593: "nhieu-phuong-an", // bạn rẽ phải – xe tải rẽ trái không cắt nhau: máy cho đi cùng lượt, đáp án xếp bạn trước
 };
 
 describe("Thuật toán E – hình học nút giao", () => {
@@ -92,9 +94,9 @@ describe("Thuật toán E – bảng quy tắc có căn cứ", () => {
 describe("Thuật toán E – bộ kiểm tra chính thức Chương VI (bộ 600 câu, Cục CSGT 2025)", () => {
   const results = evaluateAll(CHUONG6);
 
-  it("đủ 28 câu, mỗi câu có số câu gốc, hình, người mô tả; cảnh hợp lệ", () => {
-    expect(CHUONG6).toHaveLength(28);
-    expect(new Set(CHUONG6.map((c) => c.so)).size).toBe(28);
+  it("đủ 38 câu, mỗi câu có số câu gốc, hình, người mô tả; cảnh hợp lệ", () => {
+    expect(CHUONG6).toHaveLength(38);
+    expect(new Set(CHUONG6.map((c) => c.so)).size).toBe(38);
     for (const c of CHUONG6) {
       expect(c.describedBy).toBeTruthy();
       expect(validateScene(c.scene), `câu ${c.so}`).toEqual([]);
@@ -102,19 +104,19 @@ describe("Thuật toán E – bộ kiểm tra chính thức Chương VI (bộ 60
     }
   });
 
-  it("khớp 23/28 với bảng quy tắc có căn cứ; 5 câu lệch đúng nguyên nhân đã ghi (không chỉnh quy tắc cho khớp)", () => {
+  it("khớp 31/38 với bảng quy tắc có căn cứ; 7 câu lệch đúng nguyên nhân đã ghi (không chỉnh quy tắc cho khớp)", () => {
     for (const r of results) {
       if (KNOWN_MISMATCH[r.so]) expect(r.cause, `câu ${r.so}`).toBe(KNOWN_MISMATCH[r.so]);
       else expect(r.match, `câu ${r.so}: chọn ${r.pick} – đáp án ${r.answer}`).toBe(true);
     }
-    expect(results.filter((r) => r.match)).toHaveLength(23);
+    expect(results.filter((r) => r.match)).toHaveLength(31);
   });
 
   it("đo quy tắc ĐỀ XUẤT (chưa có căn cứ): bật thêm thì khớp bao nhiêu – để người dùng quyết", () => {
     const rePhai = evaluateAll(CHUONG6, { enable: ["DX-RE-PHAI-TRUOC-RE-TRAI"] });
-    expect(rePhai.filter((r) => r.match)).toHaveLength(27);
+    expect(rePhai.filter((r) => r.match)).toHaveLength(35);
     const ca2 = evaluateAll(CHUONG6, { enable: ["DX-RE-PHAI-TRUOC-RE-TRAI", "DX-DA-VAO-NUT"] });
-    expect(ca2.filter((r) => r.match)).toHaveLength(28);
+    expect(ca2.filter((r) => r.match)).toHaveLength(36);
   });
 
   it("lời giải có giải thích từng bước kèm căn cứ", () => {
@@ -154,7 +156,8 @@ describe("Thuật toán E – kiểm tra biến hình (metamorphic)", () => {
 
   it("thêm một xe ưu tiên đang làm nhiệm vụ (không phải đoàn xe tang) → xe đó ở lớp đầu (trừ khi có xe ưu tiên hạng cao hơn)", () => {
     for (const s of scenes) {
-      if (s.vehicles.some((v) => v.emergency) || solve(s).status !== "ok") continue;
+      // có người điều khiển: xe ưu tiên cũng theo hiệu lệnh (Điều 27 khoản 4) – có thể phải dừng, bỏ qua
+      if (s.officer || s.vehicles.some((v) => v.emergency) || solve(s).status !== "ok") continue;
       const arm = s.arms[0].id;
       const exit = s.arms[1].id;
       const t: Scene = {
