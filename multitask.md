@@ -43,6 +43,14 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-028 · Claude · 7e7a5b4 (Dựng tình huống: tự sinh tình huống + lời giải theo "bạn")
+
+- Nút "Tự sinh tình huống" (Dễ / Vừa / Khó): mã 6 ký tự, đường dẫn ?ma=&muc= mở lại đúng tình huống; Thuật toán E giải thử, bỏ tình huống luật không đủ xác định; đèn dừng đúng lúc xảy ra.
+- Lời giải gọi theo học sinh: "bạn (A)", "xe con bên trái bạn (B)" + dòng kết luận "Bạn được đi lượt đầu tiên / đi lượt thứ n / phải dừng lại chờ" (thuật toán giữ nguyên câu chữ, đổi lúc hiển thị).
+- Tách bảng chọn ra website/src/yield/builderModel.ts (thuần TS) + test 450 tình huống.
+- Kiểm tra: tsc -b, vitest src/yield + src/i18n 82 đạt (--pool=vmThreads), build đạt, chụp headless mã abc234 mức Khó. Chưa thử điện thoại thật.
+- Trạng thái: Chờ kiểm.
+
 ### 12/12/2026 · MT-028 · Claude · 4a8b4e2 (Dựng tình huống: khung chọn xe rộng rãi + sửa điện thoại)
 
 - Mỗi xe một thẻ: chữ cái tròn, nhãn "Vị trí so với bạn" / "Hướng đi", rê chuột đổi màu, nút xoá hoá đỏ; khung "Nút giao" có viền, dính khi cuộn (máy tính); ô chọn rộng, không cắt chữ.
