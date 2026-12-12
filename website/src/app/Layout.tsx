@@ -312,7 +312,8 @@ export function Layout() {
         {t("common.skip")}
       </a>
       <header className="no-print sticky top-0 z-40 bg-primary shadow-[0_2px_0_rgb(31_42_68/0.12)]">
-        <Container className="relative flex min-h-16 items-center justify-between gap-2 py-2 sm:gap-4">
+        {/* Thanh đầu trang rộng hơn khung nội dung (max-w-6xl = 1152px chỉ chứa được logo + menu + nút khi ≥1360px) – tối đa 1536px */}
+        <div className="relative mx-auto flex min-h-16 w-full max-w-[96rem] items-center justify-between gap-2 px-4 py-2 sm:gap-4">
           <Logo />
           <nav aria-label={t("nav.main")} className="hidden xl:block">
             <ul className="flex items-center gap-0.5">
@@ -395,7 +396,7 @@ export function Layout() {
               </div>
             </nav>
           )}
-        </Container>
+        </div>
       </header>
 
       {account?.signed_in && !account.can_save && !isStaffRole(profile?.role) && pathname !== "/ho-so" && (

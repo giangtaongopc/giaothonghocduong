@@ -148,6 +148,11 @@ function placeOf(scene: Scene, v: Vehicle, g: Geo) {
   return { a, small, p, heading, len, cx, cy };
 }
 
+/** Độ cao nóc xe (m) – chỗ đặt nhãn bong bóng, và để camera "sau xe" bay qua nóc xe đứng chờ phía sau. */
+function roofOf(kind: string) {
+  return SMALL.includes(kind) ? 2.1 : BIG.includes(kind) ? 3.9 : kind === "xe-con" || kind === "xe-cong-an" ? 1.8 : 3.2;
+}
+
 function VehicleView({
   scene,
   v,
@@ -166,10 +171,9 @@ function VehicleView({
   const { small, p, heading, len, cx, cy } = placeOf(scene, v, g);
   const rot = headingToRotY(heading);
   const letter = tag ?? v.label.match(/\(([A-Z])\)/)?.[1] ?? v.label.slice(0, 1);
-  const big = BIG.includes(v.kind);
   const w = small ? 0.7 : (WIDTH[v.kind] ?? 2.4);
   // nhãn bong bóng: đuôi chạm ngay trên nóc xe, thân nhãn nằm phía trên – không che xe
-  const roof = small ? 2.1 : big ? 3.9 : v.kind === "xe-con" || v.kind === "xe-cong-an" ? 1.8 : 3.2;
+  const roof = roofOf(v.kind);
   return (
     <>
       <SceneVehicle kind={v.kind} color={colorOfKind(v.kind)} front={p} center={{ x: cx, y: cy }} heading={heading} noRider={firstPerson} />
@@ -309,7 +313,14 @@ function followPose(scene: Scene, g: Geo, me: Vehicle, view: "ba" | "mot", look:
   const big = BIG.includes(me.kind);
   if (view === "ba") {
     const back = o.small ? 6 : o.len / 2 + 6;
-    const up = o.small ? 3 : big ? 6 : 4;
+    let up = o.small ? 3 : big ? 6 : 4;
+    // xe đứng chờ ngay sau (cùng nhánh, hàng sau) che chỗ đặt camera → nâng camera lên trên nóc xe đó
+    for (const v of scene.vehicles) {
+      if (v === me || v.arm !== me.arm || (v.queue ?? 0) <= (me.queue ?? 0)) continue;
+      const b = placeOf(scene, v, g);
+      const gap = Math.hypot(b.cx - o.cx, b.cy - o.cy) - b.len / 2;
+      if (gap < back + 1) up = Math.max(up, roofOf(v.kind) + 2.5);
+    }
     const pos = [o.cx - dir.x * back, up, -(o.cy - dir.y * back)] as const;
     const target = [o.cx + dir.x * 6, 1, -(o.cy + dir.y * 6)] as const;
     return { pos, target, fov: 50 };
