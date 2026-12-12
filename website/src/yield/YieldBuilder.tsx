@@ -44,7 +44,7 @@ import { useNoPageWheel, YieldScene3D, type CamView } from "./YieldScene3D";
 import { useYieldText } from "./yieldText";
 
 const sel =
-  "min-h-11 w-full min-w-0 cursor-pointer rounded-xl border border-line bg-white px-3 text-sm font-semibold transition-colors hover:border-ink/40 hover:bg-cream focus-visible:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:text-base";
+  "min-h-11 w-full min-w-0 cursor-pointer rounded-xl border border-line bg-white px-3 text-sm font-semibold transition-colors hover:border-ink/40 hover:bg-cream focus-visible:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:text-base lg:text-sm xl:text-base";
 /** Nhãn nhỏ phía trên ô chọn. */
 const cap = "grid gap-1.5 text-sm font-bold";
 
@@ -99,10 +99,10 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
   const [view, setView] = useState<"3d" | "2d">("3d");
   // lăn chuột trên khung trình diễn (cả bản đồ nhỏ, nút ngoái nhìn) → không cuộn trang
   useNoPageWheel(stage, view);
-  // màn rộng (≥1536, chia cột): cả vùng trình diễn bên trái đứng im khi lăn chuột trên nó; lăn ngoài vùng (cột xe, hai bên)
+  // từ 1024 trở lên (chia cột): cả vùng trình diễn bên trái đứng im khi lăn chuột trên nó; lăn ngoài vùng (cột xe, hai bên)
   // mới cuộn trang xuống chân trang
   const leftCol = useRef<HTMLDivElement>(null);
-  useNoPageWheel(leftCol, undefined, "(min-width: 1536px)");
+  useNoPageWheel(leftCol, undefined, "(min-width: 1024px)");
   const [title, setTitle] = useState("");
   const [msg, setMsg] = useState("");
   // đồng hồ chu kỳ đèn (giây)
@@ -249,20 +249,21 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
           onClick={() => (setCamView(k), setLook(0))}
           className={`min-h-10 whitespace-nowrap rounded-full border-2 px-2.5 text-xs font-bold shadow-sm sm:min-h-11 sm:px-3 sm:text-sm ${camView === k ? "border-ink bg-primary" : "border-line bg-white"}`}
         >
-          <span className={full ? "" : "sm:hidden"}>{tx(short)}</span>
-          {!full && <span className="hidden sm:inline">{tx(label)}</span>}
+          <span className={full ? "" : "sm:hidden lg:inline 2xl:hidden"}>{tx(short)}</span>
+          {!full && <span className="hidden sm:inline lg:hidden 2xl:inline">{tx(label)}</span>}
         </button>
       ))}
     </div>
   );
 
   return (
-    // màn hình rộng: cảnh 3D bên trái (~8 phần), bảng chọn nút giao + xe + lời giải bên phải (~2 phần, đứng yên khi cuộn)
-    <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_minmax(380px,22%)] 2xl:items-start">
-      {/* màn rộng: cột trái cao đúng một màn hình – khung tự sinh + nút ở trên, cảnh 3D lấp phần còn lại (không phải kéo) */}
-      <div ref={leftCol} className="grid min-w-0 content-start gap-4 2xl:sticky 2xl:top-20 2xl:flex 2xl:h-[calc(100svh-6rem)] 2xl:flex-col 2xl:gap-3">
+    // chia cột theo cỡ màn: < 1024 (điện thoại, máy tính bảng dọc) xếp dọc; 1024–1535 (máy tính bảng ngang, laptop 15,6")
+    // 6:4; ≥ 1536 cảnh ~8 phần, cột chọn xe ~2 phần. Hai cột đứng yên khi cuộn, cột trái cao đúng một màn hình.
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start 2xl:grid-cols-[minmax(0,1fr)_minmax(380px,22%)]">
+      {/* từ 1024: cột trái cao đúng một màn hình – khung tự sinh + nút ở trên, cảnh 3D lấp phần còn lại (không phải kéo) */}
+      <div ref={leftCol} className="grid min-w-0 content-start gap-4 lg:sticky lg:top-20 lg:flex lg:h-[calc(100svh-6rem)] lg:flex-col lg:gap-3">
         <section
-          className="grid shrink-0 gap-3 rounded-2xl border-2 border-primary bg-primary/10 p-4 sm:p-5 2xl:gap-2 2xl:px-4 2xl:py-3"
+          className="grid shrink-0 gap-3 rounded-2xl border-2 border-primary bg-primary/10 p-4 sm:p-5 lg:gap-2 lg:px-4 lg:py-3"
           aria-label={tx("Tự sinh tình huống")}
         >
           <div className="flex flex-wrap items-center gap-3">
@@ -297,13 +298,13 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
               </span>
             )}
           </div>
-          <p className="text-sm text-muted 2xl:text-xs">
+          <p className="text-sm text-muted lg:text-xs">
             {tx(
               "Máy tự chọn nút giao, cách điều khiển, các xe và hướng đi; Thuật toán E giải thử trước, tình huống luật không đủ xác định bị bỏ. Bạn đoán thứ tự đi rồi bấm Giải để xem lời giải. Cùng một mã luôn ra đúng tình huống đó.",
             )}
           </p>
         </section>
-        <div className="grid min-w-0 content-start gap-2 2xl:flex 2xl:min-h-0 2xl:flex-1 2xl:flex-col">
+        <div className="grid min-w-0 content-start gap-2 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
           <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
             <div className="flex flex-wrap gap-2" role="tablist" aria-label={tx("Cách xem")}>
               {(
@@ -347,7 +348,7 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
                     : fs
                       ? "relative h-full w-full bg-ink"
                       : // cao tối đa = màn hình trừ thanh trên + một khoảng để còn vuốt trang xuống (điện thoại xoay ngang)
-                        "relative h-[min(75vw,calc(100svh-9rem))] w-full overflow-hidden rounded-2xl border border-line sm:h-[min(56.25vw,calc(100svh-9rem))] 2xl:h-auto 2xl:min-h-0 2xl:flex-1"
+                        "relative h-[min(75vw,calc(100svh-9rem))] w-full overflow-hidden rounded-2xl border border-line sm:h-[min(56.25vw,calc(100svh-9rem))] lg:h-auto lg:min-h-0 lg:flex-1"
                 }
               >
                 <YieldScene3D
@@ -414,8 +415,8 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
           </p>
         </div>
       </div>
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2 2xl:sticky 2xl:top-20 2xl:max-h-[calc(100svh-6rem)] 2xl:grid-cols-1 2xl:overflow-y-auto 2xl:pr-1">
-        <div className="grid min-w-0 content-start gap-4 rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5 lg:sticky lg:top-24 2xl:static">
+      <div className="grid min-w-0 items-start gap-4 md:grid-cols-2 lg:sticky lg:top-20 lg:max-h-[calc(100svh-6rem)] lg:grid-cols-1 lg:overflow-y-auto lg:pr-1">
+        <div className="grid min-w-0 content-start gap-4 rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
           <h3 className="text-base font-extrabold">{tx("Nút giao")}</h3>
           <label className={cap}>
             {tx("Loại nút giao")}
@@ -523,7 +524,7 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
                     </button>
                   )}
                 </div>
-                <div className="grid gap-3 sm:grid-cols-[3fr_2fr]">
+                <div className="grid gap-3 sm:grid-cols-2">
                   {v.rel === "ban" ? (
                     <p className={cap}>
                       {tx("Vị trí so với bạn")}
