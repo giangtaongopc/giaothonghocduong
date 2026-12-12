@@ -43,6 +43,29 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 13/12/2026 – MT-035 "Luật chạy được" GĐ3: thẻ "Ví dụ của luật" (Claude, 8f8af1d)
+- `/tu-dung-nga-tu?vd=<mã>` thẻ thứ ba "Ví dụ của luật", 8 ví dụ:
+  - đèn đỏ (Điều 11 khoản 4 điểm c), đèn vàng (điểm b), người điều khiển giao thông (Điều 11 khoản 3);
+  - đường ưu tiên (Điều 22 khoản 1), nhường xe bên phải (Điều 22 khoản 2), vòng xuyến (Điều 22 khoản 3);
+  - xe rẽ nhường xe ngược chiều (Điều 15 khoản 3), xe ưu tiên (Điều 27 khoản 2).
+- Mỗi ví dụ có:
+  - khoản luật trích nguyên văn từ kho `law36.ts` (đã có test so từng chữ với tệp luật);
+  - cảnh 3D cho xe chạy theo luật;
+  - "Đổi một điều" (cảnh gốc ↔ cảnh đổi, so thứ tự);
+  - "Câu trong đề thi cùng quy tắc" (tự tìm trong các câu máy giải khớp đáp án, bấm sang thẻ đề thi);
+  - "Mở trong Tự dựng ngã tư để đổi thêm" (`?dung=`, có kiểm từng trường).
+- Lời giải do Thuật toán E sinh, không viết tay. Test `lawExamples.test.ts` bắt buộc mỗi ví dụ:
+  - dùng đúng quy tắc, căn cứ đúng khoản luật;
+  - xe chạy được;
+  - cảnh đổi làm đổi thứ tự.
+- Chưa có "tình huống thực tế": chỉ thêm khi có nguồn kiểm chứng (văn bản, bài báo, ảnh của nhóm). Trang ghi rõ máy không tự bịa vụ việc.
+- Kiểm tra:
+  - tsc;
+  - vitest yield + i18n + content + algoYield 188/188;
+  - `npm run build` đạt;
+  - headless: chạy ví dụ nhường bên phải, đổi một điều, bấm câu 489 sang thẻ đề thi, mở ví dụ đèn đỏ sang Tự dựng (đúng xe, đèn đỏ), không lỗi.
+- Web: đã đẩy `main`, Vercel tự triển khai.
+
 ### 13/12/2026 – MT-034 Nút "Chạy theo luật" cho thẻ "Câu trong đề thi" + ghi chú xe dài quay đầu (Claude, edf9eca)
 - `/tu-dung-nga-tu` thẻ "Câu trong đề thi (bộ 600 câu)" – 31 câu: sau khi bấm Kiểm tra mới hiện nút "Chạy theo luật" (cạnh nút góc nhìn) và "Xem các xe chạy theo luật" (trong Lời giải từng bước), để không lộ đáp án trước khi trả lời. Thanh điều khiển + lý do / căn cứ từng xe dùng chung `SimPlayer.tsx`. Chọn góc nhìn "Sau xe …" thì camera bám xe đó khi chạy.
 - Xe dài (> 6 m) quay đầu trong nút: chủ dự án quyết ĐỂ SAU – giữ thông báo "Chưa cho xe chạy được". Sẽ làm khi mở rộng địa hình mặt đường rộng: khu công xưởng trên đường lớn, quốc lộ (xe đi xa), vòng xuyến lớn; cùng đợt địa hình sông núi, đồng bằng.
@@ -541,6 +564,7 @@ Dòng bảng việc:
 | MT-032 | "Luật chạy được" GĐ1: động cơ cho xe chạy theo luật (`src/yield/sim/`) | Claude | Chờ kiểm | 8ace804 | Chưa có giao diện; GĐ2 nút Chạy + bong bóng lý do |
 | MT-033 | "Luật chạy được" GĐ2: nút Chạy theo luật + Đổi một điều (`/tu-dung-nga-tu`) | Claude | Chờ kiểm | cd2f868 | GĐ3: thư viện ví dụ của luật + tình huống thực tế có nguồn |
 | MT-034 | Nút Chạy theo luật cho thẻ Câu trong đề thi (31 câu) + ghi chú xe dài quay đầu | Claude | Chờ kiểm | edf9eca | Xe dài quay đầu làm khi mở rộng địa hình (công xưởng, quốc lộ, vòng xuyến lớn) |
+| MT-035 | "Luật chạy được" GĐ3: thẻ Ví dụ của luật (8 khoản Luật 36, `?vd=`) | Claude | Chờ kiểm | 8f8af1d | Tình huống thực tế chờ nguồn kiểm chứng; GĐ4 người dùng nhập tình huống |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):
