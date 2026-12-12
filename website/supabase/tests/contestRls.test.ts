@@ -586,7 +586,7 @@ describe("an toàn chung", () => {
   it("chạy lại migration 012 lần nữa không lỗi, không mất dữ liệu", async () => {
     const before = await db.su<{ n: number }>("select count(*)::int as n from public.contest_rooms");
     const tags = await db.su<{ n: number }>("select count(*)::int as n from public.contest_tags");
-    expect(tags[0].n).toBe(8 + 16); // 8 nhãn của 012 + 16 nhãn bộ 600 câu (016)
+    expect(tags[0].n).toBe(8 + 16 + 1); // 8 nhãn của 012 + 16 nhãn bộ 600 câu (016) + nhãn Ô tô (080)
     await db.pg.exec(readMigration("012_contest_foundation.sql"));
     expect(await db.su<{ n: number }>("select count(*)::int as n from public.contest_rooms")).toEqual(before);
     expect(await db.su<{ n: number }>("select count(*)::int as n from public.contest_tags")).toEqual(tags);

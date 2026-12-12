@@ -398,7 +398,7 @@ export default function QuestionEdit() {
                     <input
                       className={field}
                       value={o.text}
-                      maxLength={300}
+                      maxLength={600}
                       placeholder={i < 2 ? "Bắt buộc" : "Có thể bỏ trống"}
                       onChange={(e) => set("options", draft.options.map((x) => (x.id === o.id ? { ...x, text: e.target.value } : x)))}
                     />
