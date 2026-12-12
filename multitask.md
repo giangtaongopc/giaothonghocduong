@@ -43,6 +43,11 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-027 · Claude · 113ff5d (đèn xe gắn máy bật được, trời tối, đèn báo trên đồng hồ)
+
+- /chuyen-de/cau-tao-xe tab Xe gắn máy: nút Trời tối, Đèn pha, Xi nhan trái/phải; đèn pha chiếu sáng mặt đường; xi nhan nháy đúng bên; mũi tên xi nhan và đèn báo pha sáng trên mặt đồng hồ. Từ điển en/zh/ja/ko.
+- Kiểm tra: `tsc -b`, vitest i18n/explode/checkup/pages (94 đạt), `npm run build` đạt.
+
 ### 12/12/2026 · MT-027 · Claude · cfed177 (thu hẹp phần dưới yếm xe gắn máy)
 
 - Phần dưới yếm hẹp lại để lộ gác chân, cần số. Kiểm tra: `tsc -b`, vitest explode/checkup, `npm run build` đạt.
