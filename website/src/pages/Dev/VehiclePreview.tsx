@@ -103,7 +103,7 @@ export default function VehiclePreview() {
         ) : q.get("xe") === "thong-thuong" ? (
           <CityBike />
         ) : q.get("xe") === "gan-may" ? (
-          <Moped color={MOPED_COLORS[(q.get("mau") as keyof typeof MOPED_COLORS) ?? "den"] ?? MOPED_COLORS.den} seatOpen={q.get("yen") === "mo"} />
+          <Moped color={MOPED_COLORS[(q.get("mau") as keyof typeof MOPED_COLORS) ?? "xanh"] ?? MOPED_COLORS.xanh} seatOpen={q.get("yen") === "mo"} />
         ) : q.get("xe") === "may-dien" ? (
           <EScooter color={ESCOOTER_COLORS[(q.get("mau") as keyof typeof ESCOOTER_COLORS) ?? "do"] ?? ESCOOTER_COLORS.do} seatOpen={q.get("yen") === "mo"} />
         ) : (

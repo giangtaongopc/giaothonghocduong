@@ -467,10 +467,10 @@ const O_SPINE: Outline = [
   [1540, 560],
   [1560, 615],
   [1400, 700],
-  [1272, 778],
-  [1150, 804],
-  [990, 822],
-  [900, 800],
+  [1290, 790],
+  [1160, 838],
+  [1000, 852],
+  [900, 830],
   [800, 700],
   [730, 600],
   [700, 520],
@@ -508,6 +508,35 @@ const W_REAR: HalfW = (x) =>
     ],
     x,
   );
+// Hai dải tem trên ốp sau, chạy song song mép dưới.
+const STRIPES: readonly (readonly [Outline, string])[] = [
+  [
+    [
+      [1160, 716],
+      [1300, 694],
+      [1420, 657],
+      [1560, 619],
+      [1562, 627],
+      [1422, 666],
+      [1302, 703],
+      [1162, 724],
+    ],
+    "#D5D8DD",
+  ],
+  [
+    [
+      [1175, 702],
+      [1305, 680],
+      [1425, 643],
+      [1555, 606],
+      [1557, 612],
+      [1427, 649],
+      [1307, 686],
+      [1177, 708],
+    ],
+    "#C9A04E",
+  ],
+];
 // Ốp đầu (màu chính) ôm tay lái; đèn pha ở mặt trước chúc xuống.
 const O_HEAD: Outline = [
   [686, 306],
@@ -545,26 +574,29 @@ const W_HEAD: HalfW = (x, y) =>
   );
 // Kính đèn pha (nhìn ngang).
 const O_LAMP: Outline = [
-  [680, 313],
-  [748, 291],
-  [756, 299],
-  [732, 332],
-  [719, 366],
-  [682, 374],
-  [668, 352],
+  [676, 311],
+  [748, 288],
+  [759, 297],
+  [741, 331],
+  [727, 371],
+  [700, 389],
+  [667, 381],
+  [661, 350],
 ];
+/** Viền đèn: đường viền đèn nới rộng 6% quanh tâm. */
+const O_LAMP_RIM: Outline = O_LAMP.map(([u, v]) => [712 + (u - 712) * 1.06, 352 + (v - 352) * 1.06] as const);
 const W_LAMP: HalfW = (x, y) =>
   lerpTab(
     [
-      [0.28, 0.09],
-      [0.37, 0.07],
+      [0.28, 0.115],
+      [0.37, 0.09],
     ],
     x,
   ) *
   lerpTab(
     [
-      [0.95, 1],
-      [1.04, 0.8],
+      [0.93, 1],
+      [1.04, 0.78],
     ],
     y,
   );
@@ -674,7 +706,7 @@ function Body({ color }: { color: string }) {
         <Black />
       </Shell>
       {/* ốp thân sau màu phụ */}
-      <Shell outline={O_REAR} half={W_REAR} crown={0.018} bevel={0.014}>
+      <Shell outline={O_REAR} half={W_REAR} bevel={0.014}>
         <Paint color={accent} />
       </Shell>
       {/* khe gió tam giác hai bên yếm (lòng tối) */}
@@ -685,32 +717,12 @@ function Body({ color }: { color: string }) {
           </Shell>
         </group>
       ))}
-      {/* khung phụ mạ bạc lộ ra dưới thân sau */}
-      {[0.1, -0.1].map((z) => (
-        <Seg key={z} a={[-0.14, 0.45, z]} b={[-0.44, 0.6, z * 1.1]} r={0.013}>
-          <Alu />
-        </Seg>
+      {/* hai dải tem trơn dán sát mặt ốp sau (thay tem chữ của hãng – không chữ, không số) */}
+      {STRIPES.map(([o, col]) => (
+        <Shell key={col} outline={o} half={(x) => W_REAR(x, 0) + 0.0015} inner={(x) => W_REAR(x, 0) - 0.004} bevel={0.001}>
+          <meshStandardMaterial color={col} roughness={0.3} metalness={0.55} />
+        </Shell>
       ))}
-      {/* hai vạch trang trí trơn trên ốp sau (thay tem chữ của hãng – không chữ, không số) */}
-      {[1, -1].map((s) =>
-        [
-          [0, "#D5D8DD"],
-          [-0.02, "#B8924A"],
-        ].map(([dy, col]) => (
-          <Pipe
-            key={`${s}${dy}`}
-            pts={[
-              [-0.09, 0.535 + (dy as number), s * (W_REAR(-0.09, 0) + 0.012)],
-              [-0.3, 0.585 + (dy as number), s * (W_REAR(-0.3, 0) + 0.016)],
-              [-0.55, 0.63 + (dy as number), s * (W_REAR(-0.55, 0) + 0.016)],
-              [-0.72, 0.672 + (dy as number), s * (W_REAR(-0.72, 0) + 0.012)],
-            ]}
-            r={0.0045}
-          >
-            <meshStandardMaterial color={col as string} roughness={0.3} metalness={0.6} />
-          </Pipe>
-        )),
-      )}
     </group>
   );
 }
@@ -1077,7 +1089,7 @@ function Steering({ color }: { color: string }) {
   return (
     <group>
       {/* ốp đầu màu chính ôm tay lái, mũi chúc ra trước; mặt sau ốp đen ôm đồng hồ */}
-      <Shell outline={O_HEAD} half={W_HEAD} crown={0.02} bevel={0.016}>
+      <Shell outline={O_HEAD} half={W_HEAD} crown={0.007} bevel={0.014}>
         <Paint color={color} />
       </Shell>
       {[1, -1].map((s) => (
@@ -1129,31 +1141,38 @@ function Steering({ color }: { color: string }) {
   );
 }
 
+/** Gương chiếu hậu kiểu xe số: chân thép đen có khớp cao su ở gốc, gập ra ngoài rồi đỡ đáy mặt gương bầu dục đứng;
+ *  vỏ đen khum phía trước, mặt kính sáng phản chiếu quay về người lái. */
 function Mirrors() {
   return (
     <group>
       {[1, -1].map((s) => (
         <group key={s}>
+          {/* khớp cao su ở gốc */}
+          <Seg a={[0.246, 1.012, s * 0.175]} b={[0.245, 1.05, s * 0.176]} r={0.011}>
+            <Rubber />
+          </Seg>
           <Pipe
             pts={[
-              [0.25, 1.0, s * 0.17],
-              [0.248, 1.06, s * 0.2],
-              [0.238, 1.1, s * 0.23],
-              [0.228, 1.14, s * 0.27],
+              [0.245, 1.045, s * 0.176],
+              [0.243, 1.092, s * 0.18],
+              [0.232, 1.122, s * 0.214],
+              [0.212, 1.152, s * 0.256],
             ]}
-            r={0.0065}
+            r={0.0055}
           >
-            <Black />
+            <Gloss />
           </Pipe>
-          {/* gương bầu dục */}
-          <group position={[0.225, 1.175, s * 0.3]} rotation={[0, s * 0.18, -Math.PI / 2]}>
-            <mesh scale={[0.05, 1, 0.075]}>
-              <cylinderGeometry args={[1, 1, 0.022, 36]} />
-              <Black />
+          <group position={[0.205, 1.212, s * 0.27]} rotation={[0, s * 0.15, 0]}>
+            {/* vỏ khum */}
+            <mesh rotation={[0, 0, -Math.PI / 2]} scale={[0.068, 0.022, 0.048]}>
+              <sphereGeometry args={[1, 36, 14, 0, Math.PI * 2, 0, Math.PI / 2]} />
+              <Gloss />
             </mesh>
-            <mesh position={[0, -0.0115, 0]} scale={[0.044, 0.068, 1]} rotation={[Math.PI / 2, 0, 0]}>
-              <circleGeometry args={[1, 36]} />
-              <meshStandardMaterial color="#C9D3DD" roughness={0.05} metalness={0.9} side={THREE.DoubleSide} />
+            {/* mặt kính */}
+            <mesh position={[-0.0015, 0, 0]} rotation={[0, -Math.PI / 2, 0]} scale={[0.044, 0.063, 1]}>
+              <circleGeometry args={[1, 40]} />
+              <meshStandardMaterial color="#EEF3F8" emissive="#B9C6D3" emissiveIntensity={0.35} roughness={0.04} metalness={0.85} side={THREE.DoubleSide} />
             </mesh>
           </group>
         </group>
@@ -1292,8 +1311,13 @@ function useGaugeTexture(): THREE.CanvasTexture {
 function Dash() {
   const tex = useGaugeTexture();
   return (
-    <group position={[0.17, 1.03, 0]} scale={MIRROR}>
+    <group position={[0.152, 1.058, 0]} scale={MIRROR}>
       <group rotation={[0, 0, -1.0]}>
+        {/* viền đen hình bầu dục ôm mặt đồng hồ */}
+        <mesh position={[0.004, 0, 0]} rotation={[0, 0, Math.PI / 2]} scale={[0.07, 1, 0.112]}>
+          <cylinderGeometry args={[1, 1, 0.012, 40]} />
+          <Gloss />
+        </mesh>
         <mesh position={[-0.004, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
           <planeGeometry args={[0.19, 0.115]} />
           <meshStandardMaterial map={tex} emissiveMap={tex} emissive="#FFFFFF" emissiveIntensity={0.45} roughness={0.12} transparent alphaTest={0.5} />
@@ -1375,7 +1399,13 @@ function FrontLights() {
   return (
     <group>
       {/* đèn pha ở mặt trước ốp đầu: chóa phản xạ mạ bạc sau kính trong, viền đen, bóng halogen vàng */}
-      <group position={[0.008, 0.002, 0]}>
+      {/* viền đen bóng ôm đèn pha */}
+      <group position={[0.005, 0.002, 0]}>
+        <Shell outline={O_LAMP_RIM} half={(x, y) => W_LAMP(x, y) + 0.008} crown={0.008} bevel={0.006}>
+          <Gloss />
+        </Shell>
+      </group>
+      <group position={[0.012, 0.002, 0]}>
         <Shell outline={O_LAMP} half={W_LAMP} crown={0.01} bevel={0.008}>
           <meshPhysicalMaterial
             color="#EEF2F6"
@@ -1394,7 +1424,7 @@ function FrontLights() {
       </mesh>
       {/* xi nhan trước trái/phải ở hai góc ốp đầu: kính trong, bóng cam */}
       {[1, -1].map((s) => (
-        <group key={s} position={[0.318, 0.972, s * 0.15]} rotation={[0, s * 0.55, 0.3]}>
+        <group key={s} position={[0.3, 0.948, s * 0.158]} rotation={[0, s * 0.55, 0.3]}>
           <RoundedBox args={[0.02, 0.026, 0.05]} radius={0.009}>
             <meshPhysicalMaterial color="#F3E7D6" roughness={0.05} clearcoat={1} />
           </RoundedBox>
@@ -1624,20 +1654,16 @@ export const MOPED_PARTS: readonly MopedPart[] = [
 ];
 
 export const MOPED_COLORS = {
-  den: "#141619",
   trang: "#E9EAEC",
-  do: "#B3141E",
   xanh: "#8DB0DA",
 } as const;
 /** Màu phụ (mặt nạ trước, ốp thân sau, chắn bùn trước) đi cùng từng màu chính, theo cách phối hai tông của xe số phổ thông. */
 export const MOPED_ACCENTS: Record<keyof typeof MOPED_COLORS, string> = {
-  den: "#2A2D32",
   trang: "#A3A8AF",
-  do: "#7E0D15",
   xanh: "#2C3F63",
 };
 
-export function Moped({ color = MOPED_COLORS.den, seatOpen = false }: { color?: string; seatOpen?: boolean }) {
+export function Moped({ color = MOPED_COLORS.xanh, seatOpen = false }: { color?: string; seatOpen?: boolean }) {
   return (
     <group scale={MIRROR}>
       {MOPED_PARTS.map((p) => (
