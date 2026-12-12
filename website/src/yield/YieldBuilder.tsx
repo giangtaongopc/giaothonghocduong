@@ -130,7 +130,10 @@ function relOfArm(me: ArmDef, a: ArmDef): string {
   return Math.abs(d) < 1 ? "Mặt nhìn về phía trước bạn" : d > 0 ? "Mặt nhìn về bên trái bạn" : "Mặt nhìn về bên phải bạn";
 }
 
-const sel = "min-h-11 w-full min-w-0 rounded-xl border border-line bg-white px-2";
+const sel =
+  "min-h-11 w-full min-w-0 cursor-pointer rounded-xl border border-line bg-white px-3 text-sm font-semibold transition-colors hover:border-ink/40 hover:bg-cream focus-visible:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:text-base";
+/** Nhãn nhỏ phía trên ô chọn. */
+const cap = "grid gap-1.5 text-sm font-bold";
 
 /** Biển tự đặt cho xe đi vào từ nhánh `arm` theo cách điều khiển. */
 function autoSigns(kind: Kind, control: Control, main: Axis, arm: (typeof ARMS)[number]): string[] {
@@ -177,6 +180,8 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
   const toggleFs = async () => {
     if (fakeFs) return setFakeFs(false);
     if (document.fullscreenElement) return void (await document.exitFullscreen().catch(() => undefined));
+    // điện thoại / máy tính bảng: phủ kín cửa sổ thay vì toàn màn hình thật – tránh dòng thông báo của Android "kéo từ trên xuống để thoát" phải tự vuốt tắt
+    if (window.matchMedia?.("(pointer: coarse)").matches) return setFakeFs(true);
     try {
       if (!stage.current?.requestFullscreen) throw new Error("no fullscreen");
       await stage.current.requestFullscreen();
@@ -286,7 +291,7 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
           aria-pressed={camView === k}
           aria-label={tx(label)}
           onClick={() => (setCamView(k), setLook(0))}
-          className={`min-h-10 whitespace-nowrap rounded-full border-2 px-3 text-xs font-bold shadow-sm sm:min-h-11 sm:text-sm ${camView === k ? "border-ink bg-primary" : "border-line bg-white"}`}
+          className={`min-h-10 whitespace-nowrap rounded-full border-2 px-2.5 text-xs font-bold shadow-sm sm:min-h-11 sm:px-3 sm:text-sm ${camView === k ? "border-ink bg-primary" : "border-line bg-white"}`}
         >
           <span className={full ? "" : "sm:hidden"}>{tx(short)}</span>
           {!full && <span className="hidden sm:inline">{tx(label)}</span>}
@@ -330,27 +335,37 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
         {view === "3d" ? (
           <>
             {!full && viewButtons}
-            <div ref={stage} className={fakeFs ? "fixed inset-0 z-[70] bg-ink" : fs ? "relative h-full w-full bg-ink" : "relative"}>
+            <div
+              ref={stage}
+              style={{ containerType: "size" }}
+              className={
+                fakeFs
+                  ? "fixed inset-0 z-[70] bg-ink"
+                  : fs
+                    ? "relative h-full w-full bg-ink"
+                    : // cao tối đa = màn hình trừ thanh trên + một khoảng để còn vuốt trang xuống (điện thoại xoay ngang)
+                      "relative h-[min(75vw,calc(100svh-9rem))] w-full overflow-hidden rounded-2xl border border-line sm:h-[min(56.25vw,calc(100svh-9rem))]"
+              }
+            >
               <YieldScene3D
                 scene={scene}
                 countdown={cyc}
                 me={scene.vehicles[0]?.id === "x1" ? "x1" : null}
                 camView={camView}
                 look={look}
-                className={
-                  full
-                    ? "h-full w-full"
-                    : // cao tối đa = màn hình trừ thanh trên + một khoảng để còn vuốt trang xuống (điện thoại xoay ngang)
-                      "h-[min(75vw,calc(100svh-9rem))] w-full overflow-hidden rounded-2xl border border-line sm:h-[min(56.25vw,calc(100svh-9rem))]"
-                }
+                className="h-full w-full"
               />
               {/* bản đồ nhỏ: bạn đứng đâu, đang nhìn về đâu, xe nào ở phía nào */}
               {camView !== "tren" && scene.vehicles[0]?.id === "x1" && (
-                <div className="pointer-events-none absolute right-2 top-2 w-24 overflow-hidden rounded-xl border-2 border-white bg-[#8CC36A] shadow-lg sm:w-40 lg:w-56">
+                <div
+                  // co theo cả bề ngang lẫn bề cao khung (xoay ngang khung thấp → bản đồ nhỏ lại, không lòi ra ngoài)
+                  style={{ width: "min(14rem, 26cqw, 48cqh)" }}
+                  className="pointer-events-none absolute right-2 top-2 overflow-hidden rounded-xl border-2 border-white bg-[#8CC36A] shadow-lg"
+                >
                   <YieldDiagram scene={scene} meView={{ id: "x1", look }} className="aspect-square w-full scale-[1.7]" />
                 </div>
               )}
-              {full && <div className="absolute left-2 top-16 max-w-[65%] sm:top-20">{viewButtons}</div>}
+              {full && <div className="absolute left-2 top-16 max-w-[calc(100%-min(14rem,26cqw,48cqh)-1.5rem)] sm:top-20">{viewButtons}</div>}
               <button
                 type="button"
                 onClick={() => void toggleFs()}
@@ -396,8 +411,9 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
         </p>
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <div className="grid min-w-0 content-start gap-3">
-          <label className="grid gap-1 font-bold">
+        <div className="grid min-w-0 content-start gap-4 rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5 lg:sticky lg:top-24">
+          <h3 className="text-base font-extrabold">{tx("Nút giao")}</h3>
+          <label className={cap}>
             {tx("Loại nút giao")}
             <select className={sel} value={kind} onChange={(e) => setKindAndControl(e.target.value as Kind)}>
               <option value="nga-tu">{tx("Ngã tư")}</option>
@@ -405,7 +421,7 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
               <option value="vong-xuyen">{tx("Vòng xuyến")}</option>
             </select>
           </label>
-          <label className="grid gap-1 font-bold">
+          <label className={cap}>
             {tx("Cách điều khiển")}
             <select className={sel} value={control} onChange={(e) => (setControl(e.target.value as Control), changed())}>
               {CONTROLS[kind].map((c) => (
@@ -416,7 +432,7 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
             </select>
           </label>
           {kind === "nga-tu" && (control === "uu-tien" || control === "dung-lai") && (
-            <label className="grid gap-1 font-bold">
+            <label className={cap}>
               {tx("Đường ưu tiên")}
               <select className={sel} value={main} onChange={(e) => (setMain(e.target.value as Axis), changed())}>
                 <option value="bn">{tx("Đường bạn đang đi (biển I.401)")}</option>
@@ -425,7 +441,7 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
             </label>
           )}
           {kind === "nga-ba" && (
-            <label className="grid gap-1 font-bold">
+            <label className={cap}>
               {tx("Bạn đang đi trên")}
               <select className={sel} value={meRoad} onChange={(e) => (setMeRoad(e.target.value as "nhanh" | "chinh"), changed())}>
                 <option value="nhanh">{tx("Đường nhánh – gặp đường chính trước mặt")}</option>
@@ -434,7 +450,7 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
             </label>
           )}
           {control === "nguoi" && (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid gap-3 sm:grid-cols-2">
               <select
                 aria-label={tx("Hiệu lệnh người điều khiển")}
                 className={sel}
@@ -461,70 +477,90 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
           )}
         </div>
         <div className="grid min-w-0 content-start gap-3">
-          <fieldset className="grid gap-2 rounded-2xl border border-line p-3">
-            <legend className="px-1 font-bold">{tx("Xe (tối đa 6)")}</legend>
+          <fieldset className="grid gap-3 rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5">
+            <legend className="px-2 text-base font-extrabold">{tx("Xe (tối đa 6)")}</legend>
             {veh.map((v, i) => (
-              <div key={i} className="grid grid-cols-[1.5rem_1fr_1fr_1fr_2.75rem] items-center gap-1 text-sm">
-                <b>{LETTERS[i]}</b>
-                <select
-                  aria-label={tx("Loại xe {x}", { x: LETTERS[i] })}
-                  className={sel}
-                  value={v.kind}
-                  onChange={(e) => (setVeh(veh.map((x, j) => (j === i ? { ...x, kind: e.target.value as VehicleKind } : x))), changed())}
-                >
-                  {(Object.keys(GROUP_NAME) as KindGroup[]).map((gr) => (
-                    <optgroup key={gr} label={tx(GROUP_NAME[gr])}>
-                      {KINDS.filter((k) => k.g === gr).map((k) => (
-                        <option key={k.v} value={k.v}>
-                          {tx(k.t)}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-                {v.rel === "ban" ? (
-                  <span className="grid min-h-11 place-items-center rounded-xl bg-primary px-2 text-center font-extrabold">{tx("Bạn")}</span>
-                ) : (
-                  <select
-                    aria-label={tx("Xe {x} ở đâu so với bạn", { x: LETTERS[i] })}
-                    className={sel}
-                    value={v.rel}
-                    onChange={(e) => (setVeh(veh.map((x, j) => (j === i ? { ...x, rel: e.target.value as Rel } : x))), changed())}
+              <div
+                key={i}
+                className={`grid gap-3 rounded-xl border p-3 transition-shadow hover:shadow-md ${v.rel === "ban" ? "border-primary bg-primary/10" : "border-line bg-cream/40"}`}
+              >
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`grid size-9 shrink-0 place-items-center rounded-full font-extrabold ${v.rel === "ban" ? "bg-primary text-ink" : "bg-ink text-white"}`}
                   >
-                    {(Object.keys(REL_NAME) as (keyof typeof REL_NAME)[]).map((r) => (
-                      <option key={r} value={r} disabled={!armOfRel(armList, meArm, r)}>
-                        {tx(REL_NAME[r])}
-                      </option>
+                    {LETTERS[i]}
+                  </span>
+                  <select
+                    aria-label={tx("Loại xe {x}", { x: LETTERS[i] })}
+                    className={`${sel} flex-1`}
+                    value={v.kind}
+                    onChange={(e) => (setVeh(veh.map((x, j) => (j === i ? { ...x, kind: e.target.value as VehicleKind } : x))), changed())}
+                  >
+                    {(Object.keys(GROUP_NAME) as KindGroup[]).map((gr) => (
+                      <optgroup key={gr} label={tx(GROUP_NAME[gr])}>
+                        {KINDS.filter((k) => k.g === gr).map((k) => (
+                          <option key={k.v} value={k.v}>
+                            {tx(k.t)}
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
                   </select>
-                )}
-                <select
-                  aria-label={tx("Xe {x} đi hướng nào", { x: LETTERS[i] })}
-                  className={sel}
-                  value={v.move}
-                  onChange={(e) => (setVeh(veh.map((x, j) => (j === i ? { ...x, move: e.target.value as Move } : x))), changed())}
-                >
-                  {MOVES.map((m) => {
-                    const from = armOfRel(armList, meArm, v.rel);
-                    return (
-                      <option key={m.v} value={m.v} disabled={!from || !exitOfMove(armList, from, m.v)}>
-                        {tx(m.t)}
-                      </option>
-                    );
-                  })}
-                </select>
-                {v.rel === "ban" ? (
-                  <span aria-hidden />
-                ) : (
-                  <button
-                    type="button"
-                    aria-label={tx("Bỏ xe {x}", { x: LETTERS[i] })}
-                    className="grid min-h-11 place-items-center rounded-xl border border-line"
-                    onClick={() => (setVeh(veh.filter((_, j) => j !== i)), changed())}
-                  >
-                    <Trash2 className="size-4" aria-hidden />
-                  </button>
-                )}
+                  {v.rel === "ban" ? (
+                    <span className="size-11 shrink-0" aria-hidden />
+                  ) : (
+                    <button
+                      type="button"
+                      aria-label={tx("Bỏ xe {x}", { x: LETTERS[i] })}
+                      className="grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-white transition-colors hover:border-danger-ink hover:bg-danger-ink hover:text-white"
+                      onClick={() => (setVeh(veh.filter((_, j) => j !== i)), changed())}
+                    >
+                      <Trash2 className="size-4" aria-hidden />
+                    </button>
+                  )}
+                </div>
+                <div className="grid gap-3 sm:grid-cols-[3fr_2fr]">
+                  {v.rel === "ban" ? (
+                    <p className={cap}>
+                      {tx("Vị trí so với bạn")}
+                      <span className="grid min-h-11 place-items-center rounded-xl bg-primary px-3 font-extrabold">{tx("Bạn")}</span>
+                    </p>
+                  ) : (
+                    <label className={cap}>
+                      {tx("Vị trí so với bạn")}
+                      <select
+                        aria-label={tx("Xe {x} ở đâu so với bạn", { x: LETTERS[i] })}
+                        className={sel}
+                        value={v.rel}
+                        onChange={(e) => (setVeh(veh.map((x, j) => (j === i ? { ...x, rel: e.target.value as Rel } : x))), changed())}
+                      >
+                        {(Object.keys(REL_NAME) as (keyof typeof REL_NAME)[]).map((r) => (
+                          <option key={r} value={r} disabled={!armOfRel(armList, meArm, r)}>
+                            {tx(REL_NAME[r])}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <label className={cap}>
+                    {tx("Hướng đi")}
+                    <select
+                      aria-label={tx("Xe {x} đi hướng nào", { x: LETTERS[i] })}
+                      className={sel}
+                      value={v.move}
+                      onChange={(e) => (setVeh(veh.map((x, j) => (j === i ? { ...x, move: e.target.value as Move } : x))), changed())}
+                    >
+                      {MOVES.map((m) => {
+                        const from = armOfRel(armList, meArm, v.rel);
+                        return (
+                          <option key={m.v} value={m.v} disabled={!from || !exitOfMove(armList, from, m.v)}>
+                            {tx(m.t)}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </label>
+                </div>
               </div>
             ))}
             {veh.length < 6 && (
