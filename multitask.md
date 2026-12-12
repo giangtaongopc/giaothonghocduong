@@ -43,6 +43,11 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-028 · Claude · 99e3062 (Dựng tình huống: khung rộng + bản đồ nhỏ + toàn màn hình)
+
+- Theo góp ý chủ dự án (học theo Sa hình): khung cảnh 3D rộng hết chiều ngang (16:9 trên máy tính), bản đồ nhỏ góc phải có chữ "Bạn" + hình quạt vàng theo hướng đang nhìn (xoay khi bấm Nhìn trái / phải), nút toàn màn hình (trình duyệt không cho – iPhone, Chrome ẩn – thì khung phủ kín cửa sổ, Esc để thoát). Ô chọn nút giao / xe chuyển xuống dưới thành 2 cột. Sửa màu nút đang chọn (`bg-sun` không có trong bảng màu → `bg-primary`, cả trang Mô phỏng).
+- Kiểm tra: `tsc -b`, vitest i18n + yield (80 đạt), `npm run build` đạt; chụp thử khung thường, toàn màn hình dự phòng, ngoái trái / phải. Chưa thử toàn màn hình thật + điện thoại thật.
+
 ### 12/12/2026 · MT-028 · Claude · 23a3e95 (Dựng tình huống: hướng theo góc nhìn của bạn)
 
 - Chủ dự án: "cái khó là hiển thị hướng của người đi – bên trái hay bên phải, góc nhìn thứ nhất hay thứ ba". Xe A luôn là Bạn (học sinh); xe khác chọn theo Bên trái / Bên phải / Trước mặt / Phía sau bạn + Đi thẳng / Rẽ trái / Rẽ phải / Quay đầu (bỏ Bắc–Nam–Đông–Tây). Ngã ba chọn bạn đi đường nhánh hay đường chính; đường ưu tiên, người điều khiển cũng gọi theo vị trí so với bạn.
