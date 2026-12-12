@@ -43,6 +43,11 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-027 · Claude · 1ec6fae (mô phỏng từ trên cao: camera tự do + xi nhan đúng chỗ)
+
+- `/choi/lai-xe/demo`: kéo xoay 360°, chuột phải / hai ngón để dời, cuộn / chụm để phóng to; nút Trên cao / Ngang / Phía trước / Phía sau; bấm đúp vào xe để bám theo xe, bấm đúp mặt đường để xem gần chỗ đó. Xi nhan đặt đúng bóng đèn từng kiểu xe, cỡ vừa (bỏ khối cam to trên nóc). Xe nền giảm lưới riêng từng màu (hết loang màu). Chạy trước 45 s mô phỏng sau khi dựng trang (trước đó máy chậm kẹt mãi "Đang tải…").
+- Kiểm tra: `tsc -b`, vitest game + i18n (591 đạt), `npm run build` đạt; chụp thử 4 góc nhìn, bám xe, xi nhan.
+
 ### 12/12/2026 · MT-027 · Claude · 646f71b (xe máy chạy nền dùng mô hình chi tiết)
 
 - Dòng xe máy nền (Chế độ lái, Đến trường an toàn, Sa hình, xem trước admin "Xe máy chạy nền") thay khối hộp bằng mô hình chi tiết: xe số = xe gắn máy mới, tay ga = xe máy điện, xe đạp điện; học sinh áo trắng đội mũ gọn. Nướng một lần mỗi phiên, giảm lưới bằng `meshoptimizer` (thêm phụ thuộc) còn ~7.800 tam giác/xe. Xem nhanh `/xem-mau-xe?xe=dong-xe-may`.
