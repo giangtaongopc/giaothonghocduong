@@ -43,6 +43,12 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-028 · Claude · 23a3e95 (Dựng tình huống: hướng theo góc nhìn của bạn)
+
+- Chủ dự án: "cái khó là hiển thị hướng của người đi – bên trái hay bên phải, góc nhìn thứ nhất hay thứ ba". Xe A luôn là Bạn (học sinh); xe khác chọn theo Bên trái / Bên phải / Trước mặt / Phía sau bạn + Đi thẳng / Rẽ trái / Rẽ phải / Quay đầu (bỏ Bắc–Nam–Đông–Tây). Ngã ba chọn bạn đi đường nhánh hay đường chính; đường ưu tiên, người điều khiển cũng gọi theo vị trí so với bạn.
+- Cảnh 3D: Góc nhìn thứ ba (sau lưng bạn, mặc định), thứ nhất (mắt bạn, ẩn người lái), Trên cao; nút Nhìn trái / Nhìn thẳng / Nhìn phải. Đổi nút giao tự chọn lại hướng hợp lệ.
+- Kiểm tra: `tsc -b`, vitest i18n + yield (90 đạt), `npm run build` đạt; chụp thử ngã tư + ngã ba ở 3 góc nhìn và ngoái trái / phải.
+
 ### 12/12/2026 · MT-028 · Claude · b571a5e (Dựng tình huống GĐ1: đủ loại xe + học sinh lái)
 
 - Hướng mới (chủ dự án 12/12): nền tảng tự sinh tình huống – người dùng dựng / kể tình huống, Thuật toán E giải theo luật + trích điều khoản, xuất video. GĐ1 làm trên `/tu-dung-nga-tu` (YieldBuilder).
