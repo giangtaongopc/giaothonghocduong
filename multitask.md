@@ -43,6 +43,13 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-028 · Claude · 07ccba1 (Tự dựng ngã tư: responsive theo cỡ màn)
+
+- < 1024 (điện thoại, máy tính bảng dọc): xếp dọc, máy tính bảng dọc chia 2 cột Nút giao | Xe. 1024–1535 (máy tính bảng ngang, laptop 15,6"): chia 6:4 theo % (3fr/2fr), vùng trình diễn vừa một màn hình + đứng im khi lăn chuột. ≥ 1536: cảnh ~8 phần, cột xe 380px/22%.
+- Nút góc nhìn chữ ngắn khi cột hẹp; ô Vị trí / Hướng đi chia đều; chữ ô chọn nhỏ một nấc ở 1024–1279.
+- Kiểm tra: tsc -b, build đạt; headless 768×1024, 1024×768, 1366×768, 1536×864: đáy cảnh trong màn hình, không cắt chữ; 1024×768 lăn chuột trong vùng đứng im, cột xe cuộn tới chân trang. Chưa thử máy tính bảng thật.
+- Trạng thái: Chờ kiểm.
+
 ### 12/12/2026 · MT-028 · Claude · 416ebb2 (Tự dựng ngã tư: vùng trình diễn đứng im)
 
 - Màn ≥1536: lăn chuột trên cả vùng trình diễn bên trái (khung tự sinh, nút, cảnh 3D) → trang đứng im; lăn trên cột xe / hai bên → cuộn trang tới chân trang. Màn nhỏ xếp dọc cuộn bình thường (useNoPageWheel thêm tham số media).
