@@ -218,7 +218,7 @@ const dict: Record<string, string> = {
   "Xe ưu tiên": "Priority vehicles",
   "Bên trái bạn": "On your left",
   "Bên phải bạn": "On your right",
-  "Trước mặt (đi ngược chiều tới)": "In front (coming towards you)",
+  "Trước mặt bạn": "In front of you",
   "Phía sau bạn": "Behind you",
   "Đi thẳng": "Go straight",
   "Rẽ trái": "Turn left",

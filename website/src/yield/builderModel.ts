@@ -83,7 +83,7 @@ export type Rel = "ban" | "trai" | "phai" | "truoc" | "sau";
 export const REL_NAME: Record<Exclude<Rel, "ban">, string> = {
   trai: "Bên trái bạn",
   phai: "Bên phải bạn",
-  truoc: "Trước mặt (đi ngược chiều tới)",
+  truoc: "Trước mặt bạn",
   sau: "Phía sau bạn",
 };
 /** Cách gọi vị trí trong lời giải ("xe con bên trái bạn"). */

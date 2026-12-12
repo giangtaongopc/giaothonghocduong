@@ -211,7 +211,7 @@ const dict: Record<string, string> = {
   "Xe ưu tiên": "優先車両",
   "Bên trái bạn": "あなたの左",
   "Bên phải bạn": "あなたの右",
-  "Trước mặt (đi ngược chiều tới)": "前方（対向して来る）",
+  "Trước mặt bạn": "あなたの正面",
   "Phía sau bạn": "あなたの後ろ",
   "Đi thẳng": "直進",
   "Rẽ trái": "左折",

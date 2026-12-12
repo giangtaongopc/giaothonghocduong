@@ -251,156 +251,159 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
   );
 
   return (
-    <div className="grid gap-4">
-      <section className="grid gap-3 rounded-2xl border-2 border-primary bg-primary/10 p-4 sm:p-5" aria-label={tx("Tự sinh tình huống")}>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex rounded-full border-2 border-ink bg-white p-1" role="radiogroup" aria-label={tx("Độ khó")}>
-            {LEVELS.map((l) => (
+    // màn hình rộng: cảnh 3D bên trái (~8 phần), bảng chọn nút giao + xe + lời giải bên phải (~2 phần, đứng yên khi cuộn)
+    <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_minmax(380px,22%)] 2xl:items-start">
+      <div className="grid min-w-0 content-start gap-4">
+        <section className="grid gap-3 rounded-2xl border-2 border-primary bg-primary/10 p-4 sm:p-5" aria-label={tx("Tự sinh tình huống")}>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="inline-flex rounded-full border-2 border-ink bg-white p-1" role="radiogroup" aria-label={tx("Độ khó")}>
+              {LEVELS.map((l) => (
+                <button
+                  key={l.v}
+                  type="button"
+                  role="radio"
+                  aria-checked={level === l.v}
+                  onClick={() => setLevel(l.v)}
+                  className={`min-h-10 rounded-full px-4 text-sm font-extrabold transition-colors ${level === l.v ? "bg-ink text-white" : "hover:bg-cream"}`}
+                >
+                  {tx(l.t)}
+                </button>
+              ))}
+            </div>
+            <Button onClick={() => applyCode(newCode(), level)}>
+              <Dices className="size-5" aria-hidden /> {tx("Tự sinh tình huống")}
+            </Button>
+            {code && (
+              <span className="inline-flex flex-wrap items-center gap-2 text-sm">
+                {tx("Mã tình huống:")} <b className="rounded-lg bg-white px-2 py-1 font-mono tracking-wider">{code}</b>
+                <button
+                  type="button"
+                  onClick={() => void copyLink()}
+                  className="inline-flex min-h-10 items-center gap-1 rounded-full border border-line bg-white px-3 font-bold transition-colors hover:border-ink"
+                >
+                  {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}{" "}
+                  {tx(copied ? "Đã chép đường dẫn" : "Chép đường dẫn")}
+                </button>
+              </span>
+            )}
+          </div>
+          <p className="text-sm text-muted">
+            {tx(
+              "Máy tự chọn nút giao, cách điều khiển, các xe và hướng đi; Thuật toán E giải thử trước, tình huống luật không đủ xác định bị bỏ. Bạn đoán thứ tự đi rồi bấm Giải để xem lời giải. Cùng một mã luôn ra đúng tình huống đó.",
+            )}
+          </p>
+        </section>
+        <div className="grid min-w-0 content-start gap-2">
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label={tx("Cách xem")}>
+            {(
+              [
+                ["3d", "3D", Box],
+                ["2d", tx("Sơ đồ"), MapIcon],
+              ] as const
+            ).map(([k, label, Icon]) => (
               <button
-                key={l.v}
+                key={k}
                 type="button"
-                role="radio"
-                aria-checked={level === l.v}
-                onClick={() => setLevel(l.v)}
-                className={`min-h-10 rounded-full px-4 text-sm font-extrabold transition-colors ${level === l.v ? "bg-ink text-white" : "hover:bg-cream"}`}
+                role="tab"
+                aria-selected={view === k}
+                onClick={() => setView(k)}
+                className={`inline-flex min-h-11 items-center gap-1 rounded-full border-2 px-4 font-bold ${view === k ? "border-ink bg-ink text-white" : "border-line bg-white"}`}
               >
-                {tx(l.t)}
+                <Icon className="size-4" aria-hidden /> {label}
               </button>
             ))}
+            {(cyc || arr) && (
+              <Button variant="secondary" onClick={() => setRunning((r) => !r)}>
+                {running ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />} {running ? tx("Dừng đèn") : tx("Chạy đèn")}
+              </Button>
+            )}
           </div>
-          <Button onClick={() => applyCode(newCode(), level)}>
-            <Dices className="size-5" aria-hidden /> {tx("Tự sinh tình huống")}
-          </Button>
-          {code && (
-            <span className="inline-flex flex-wrap items-center gap-2 text-sm">
-              {tx("Mã tình huống:")} <b className="rounded-lg bg-white px-2 py-1 font-mono tracking-wider">{code}</b>
-              <button
-                type="button"
-                onClick={() => void copyLink()}
-                className="inline-flex min-h-10 items-center gap-1 rounded-full border border-line bg-white px-3 font-bold transition-colors hover:border-ink"
+          {arr && (
+            <p className="text-sm font-bold">
+              {tx("Pha đèn mũi tên: trục {truc} · còn {n} s", { truc: tx(arr.active === "bn" ? "Bắc – Nam" : "Đông – Tây"), n: arr.left })}
+            </p>
+          )}
+          {view === "3d" ? (
+            <>
+              {!full && viewButtons}
+              <div
+                ref={stage}
+                style={{ containerType: "size" }}
+                className={
+                  fakeFs
+                    ? "fixed inset-0 z-[70] bg-ink"
+                    : fs
+                      ? "relative h-full w-full bg-ink"
+                      : // cao tối đa = màn hình trừ thanh trên + một khoảng để còn vuốt trang xuống (điện thoại xoay ngang)
+                        "relative h-[min(75vw,calc(100svh-9rem))] w-full overflow-hidden rounded-2xl border border-line sm:h-[min(56.25vw,calc(100svh-9rem))] 2xl:h-[min(42vw,calc(100svh-9rem))]"
+                }
               >
-                {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}{" "}
-                {tx(copied ? "Đã chép đường dẫn" : "Chép đường dẫn")}
-              </button>
-            </span>
-          )}
-        </div>
-        <p className="text-sm text-muted">
-          {tx(
-            "Máy tự chọn nút giao, cách điều khiển, các xe và hướng đi; Thuật toán E giải thử trước, tình huống luật không đủ xác định bị bỏ. Bạn đoán thứ tự đi rồi bấm Giải để xem lời giải. Cùng một mã luôn ra đúng tình huống đó.",
-          )}
-        </p>
-      </section>
-      <div className="grid min-w-0 content-start gap-2">
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label={tx("Cách xem")}>
-          {(
-            [
-              ["3d", "3D", Box],
-              ["2d", tx("Sơ đồ"), MapIcon],
-            ] as const
-          ).map(([k, label, Icon]) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={view === k}
-              onClick={() => setView(k)}
-              className={`inline-flex min-h-11 items-center gap-1 rounded-full border-2 px-4 font-bold ${view === k ? "border-ink bg-ink text-white" : "border-line bg-white"}`}
-            >
-              <Icon className="size-4" aria-hidden /> {label}
-            </button>
-          ))}
-          {(cyc || arr) && (
-            <Button variant="secondary" onClick={() => setRunning((r) => !r)}>
-              {running ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />} {running ? tx("Dừng đèn") : tx("Chạy đèn")}
-            </Button>
-          )}
-        </div>
-        {arr && (
-          <p className="text-sm font-bold">
-            {tx("Pha đèn mũi tên: trục {truc} · còn {n} s", { truc: tx(arr.active === "bn" ? "Bắc – Nam" : "Đông – Tây"), n: arr.left })}
-          </p>
-        )}
-        {view === "3d" ? (
-          <>
-            {!full && viewButtons}
-            <div
-              ref={stage}
-              style={{ containerType: "size" }}
-              className={
-                fakeFs
-                  ? "fixed inset-0 z-[70] bg-ink"
-                  : fs
-                    ? "relative h-full w-full bg-ink"
-                    : // cao tối đa = màn hình trừ thanh trên + một khoảng để còn vuốt trang xuống (điện thoại xoay ngang)
-                      "relative h-[min(75vw,calc(100svh-9rem))] w-full overflow-hidden rounded-2xl border border-line sm:h-[min(56.25vw,calc(100svh-9rem))]"
-              }
-            >
-              <YieldScene3D
-                scene={scene}
-                countdown={cyc}
-                me={scene.vehicles[0]?.id === "x1" ? "x1" : null}
-                camView={camView}
-                look={look}
-                className="h-full w-full"
-              />
-              {/* bản đồ nhỏ: bạn đứng đâu, đang nhìn về đâu, xe nào ở phía nào */}
-              {camView !== "tren" && scene.vehicles[0]?.id === "x1" && (
-                <div
-                  // co theo cả bề ngang lẫn bề cao khung (xoay ngang khung thấp → bản đồ nhỏ lại, không lòi ra ngoài)
-                  style={{ width: "min(14rem, 26cqw, 48cqh)" }}
-                  className="pointer-events-none absolute right-2 top-2 overflow-hidden rounded-xl border-2 border-white bg-[#8CC36A] shadow-lg"
+                <YieldScene3D
+                  scene={scene}
+                  countdown={cyc}
+                  me={scene.vehicles[0]?.id === "x1" ? "x1" : null}
+                  camView={camView}
+                  look={look}
+                  className="h-full w-full"
+                />
+                {/* bản đồ nhỏ: bạn đứng đâu, đang nhìn về đâu, xe nào ở phía nào */}
+                {camView !== "tren" && scene.vehicles[0]?.id === "x1" && (
+                  <div
+                    // co theo cả bề ngang lẫn bề cao khung (xoay ngang khung thấp → bản đồ nhỏ lại, không lòi ra ngoài)
+                    style={{ width: "min(14rem, 26cqw, 48cqh)" }}
+                    className="pointer-events-none absolute right-2 top-2 overflow-hidden rounded-xl border-2 border-white bg-[#8CC36A] shadow-lg"
+                  >
+                    <YieldDiagram scene={scene} meView={{ id: "x1", look }} className="aspect-square w-full scale-[1.7]" />
+                  </div>
+                )}
+                {full && <div className="absolute left-2 top-16 max-w-[calc(100%-min(14rem,26cqw,48cqh)-1.5rem)] sm:top-20">{viewButtons}</div>}
+                <button
+                  type="button"
+                  onClick={() => void toggleFs()}
+                  aria-label={tx(full ? "Thoát toàn màn hình" : "Toàn màn hình")}
+                  className="absolute bottom-2 right-2 grid size-10 place-items-center rounded-full border-2 border-line bg-white/90 shadow sm:size-11"
                 >
-                  <YieldDiagram scene={scene} meView={{ id: "x1", look }} className="aspect-square w-full scale-[1.7]" />
-                </div>
-              )}
-              {full && <div className="absolute left-2 top-16 max-w-[calc(100%-min(14rem,26cqw,48cqh)-1.5rem)] sm:top-20">{viewButtons}</div>}
-              <button
-                type="button"
-                onClick={() => void toggleFs()}
-                aria-label={tx(full ? "Thoát toàn màn hình" : "Toàn màn hình")}
-                className="absolute bottom-2 right-2 grid size-10 place-items-center rounded-full border-2 border-line bg-white/90 shadow sm:size-11"
-              >
-                {full ? <Minimize2 className="size-5" aria-hidden /> : <Maximize2 className="size-5" aria-hidden />}
-              </button>
-              {camView !== "tren" && scene.vehicles[0]?.id === "x1" && (
-                <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1.5" role="group" aria-label={tx("Ngoái nhìn")}>
-                  {(
-                    [
-                      [75, "◀ Nhìn trái", "◀ Trái"],
-                      [0, "Nhìn thẳng", "Thẳng"],
-                      [-75, "Nhìn phải ▶", "Phải ▶"],
-                    ] as const
-                  ).map(([deg, label, short]) => (
-                    <button
-                      key={deg}
-                      type="button"
-                      aria-pressed={look === deg}
-                      aria-label={tx(label)}
-                      onClick={() => setLook(deg)}
-                      className={`min-h-10 whitespace-nowrap rounded-full border-2 px-3 text-xs font-extrabold shadow sm:min-h-11 sm:text-sm ${look === deg ? "border-ink bg-primary" : "border-line bg-white/90"}`}
-                    >
-                      <span className="sm:hidden">{tx(short)}</span>
-                      <span className="hidden sm:inline">{tx(label)}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
+                  {full ? <Minimize2 className="size-5" aria-hidden /> : <Maximize2 className="size-5" aria-hidden />}
+                </button>
+                {camView !== "tren" && scene.vehicles[0]?.id === "x1" && (
+                  <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1.5" role="group" aria-label={tx("Ngoái nhìn")}>
+                    {(
+                      [
+                        [75, "◀ Nhìn trái", "◀ Trái"],
+                        [0, "Nhìn thẳng", "Thẳng"],
+                        [-75, "Nhìn phải ▶", "Phải ▶"],
+                      ] as const
+                    ).map(([deg, label, short]) => (
+                      <button
+                        key={deg}
+                        type="button"
+                        aria-pressed={look === deg}
+                        aria-label={tx(label)}
+                        onClick={() => setLook(deg)}
+                        className={`min-h-10 whitespace-nowrap rounded-full border-2 px-3 text-xs font-extrabold shadow sm:min-h-11 sm:text-sm ${look === deg ? "border-ink bg-primary" : "border-line bg-white/90"}`}
+                      >
+                        <span className="sm:hidden">{tx(short)}</span>
+                        <span className="hidden sm:inline">{tx(label)}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          ) : (
+            <div className="mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-white">
+              <YieldDiagram scene={scene} className="aspect-square w-full" />
             </div>
-          </>
-        ) : (
-          <div className="mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-white">
-            <YieldDiagram scene={scene} className="aspect-square w-full" />
-          </div>
-        )}
-        <p className="text-xs text-muted">
-          {tx(
-            "Xe A là bạn. Kéo một ngón (chuột trái) để dời, hai ngón (chuột phải) để xoay, chụm hoặc cuộn để phóng to. Biển và đèn do máy tự đặt theo cách điều khiển đã chọn.",
           )}
-        </p>
+          <p className="text-xs text-muted">
+            {tx(
+              "Xe A là bạn. Kéo một ngón (chuột trái) để dời, hai ngón (chuột phải) để xoay, chụm hoặc cuộn để phóng to. Biển và đèn do máy tự đặt theo cách điều khiển đã chọn.",
+            )}
+          </p>
+        </div>
       </div>
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <div className="grid min-w-0 content-start gap-4 rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5 lg:sticky lg:top-24">
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2 2xl:sticky 2xl:top-20 2xl:max-h-[calc(100svh-6rem)] 2xl:grid-cols-1 2xl:overflow-y-auto 2xl:pr-1">
+        <div className="grid min-w-0 content-start gap-4 rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-5 lg:sticky lg:top-24 2xl:static">
           <h3 className="text-base font-extrabold">{tx("Nút giao")}</h3>
           <label className={cap}>
             {tx("Loại nút giao")}

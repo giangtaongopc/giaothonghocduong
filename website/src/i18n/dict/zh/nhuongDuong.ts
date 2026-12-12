@@ -210,7 +210,7 @@ const dict: Record<string, string> = {
   "Xe ưu tiên": "优先车辆",
   "Bên trái bạn": "在你左边",
   "Bên phải bạn": "在你右边",
-  "Trước mặt (đi ngược chiều tới)": "在你前方（迎面驶来）",
+  "Trước mặt bạn": "你前面",
   "Phía sau bạn": "在你后面",
   "Đi thẳng": "直行",
   "Rẽ trái": "左转",

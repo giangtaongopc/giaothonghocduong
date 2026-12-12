@@ -213,7 +213,7 @@ const dict: Record<string, string> = {
   "Xe ưu tiên": "우선 차량",
   "Bên trái bạn": "내 왼쪽",
   "Bên phải bạn": "내 오른쪽",
-  "Trước mặt (đi ngược chiều tới)": "앞쪽(마주 오는 차)",
+  "Trước mặt bạn": "내 앞",
   "Phía sau bạn": "내 뒤",
   "Đi thẳng": "직진",
   "Rẽ trái": "좌회전",
