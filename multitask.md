@@ -43,6 +43,12 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-028 · Claude · 47c929a (Cảnh 3D nhường đường: lăn chuột không cuộn trang)
+
+- Lăn chuột / bàn di trong khung cảnh 3D chỉ phóng to – thu nhỏ, trang đứng yên (cả góc nhìn thứ nhất, bản đồ nhỏ, nút ngoái nhìn); hook useNoPageWheel trong YieldScene3D, dùng chung /tu-dung-nga-tu và /nhuong-duong.
+- Kiểm tra: tsc -b, build đạt; headless 1920×950 lăn chuột thật trên cảnh + nút ở 3 góc nhìn: scrollY không đổi.
+- Trạng thái: Chờ kiểm.
+
 ### 12/12/2026 · MT-028 · Claude · 348e586 (Tự dựng ngã tư: trang rộng, chia 8:2)
 
 - Trang /tu-dung-nga-tu giãn hết bề ngang (tối đa 1920); màn ≥1536: cảnh 3D bên trái, cột Nút giao + Xe + lời giải bên phải đứng yên khi cuộn; màn nhỏ hơn giữ xếp dọc. "Trước mặt (đi ngược chiều tới)" → "Trước mặt bạn".
