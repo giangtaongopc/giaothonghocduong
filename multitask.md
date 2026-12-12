@@ -43,6 +43,11 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-027 · Claude · 9c49119 sửa xe gắn máy theo góp ý
+
+- Chỉ còn hai màu trắng và xanh dương; khung giữa liền với lốc máy; tem dán phẳng; đồng hồ có viền, đèn pha có viền đen; gương kiểu xe số (khớp cao su, mặt bầu dục đứng, kính sáng).
+- Kiểm tra: `tsc -b`, vitest explode/checkup/game/components/situations (97 đạt), `npm run build` đạt.
+
 ### 12/12/2026 · MT-027 · Claude · 1415620 (vẽ lại xe gắn máy kiểu xe số)
 
 - Thân xe dựng lại theo đường viền ảnh nhìn ngang của mẫu xe số 110 cm³ phổ thông, phóng đúng khoảng cách trục 1,224 m theo bảng thông số của hãng; bề ngang là số ước từ ảnh trước/sau.
