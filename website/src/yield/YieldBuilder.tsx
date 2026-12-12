@@ -255,8 +255,12 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
   return (
     // màn hình rộng: cảnh 3D bên trái (~8 phần), bảng chọn nút giao + xe + lời giải bên phải (~2 phần, đứng yên khi cuộn)
     <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_minmax(380px,22%)] 2xl:items-start">
-      <div className="grid min-w-0 content-start gap-4">
-        <section className="grid gap-3 rounded-2xl border-2 border-primary bg-primary/10 p-4 sm:p-5" aria-label={tx("Tự sinh tình huống")}>
+      {/* màn rộng: cột trái cao đúng một màn hình – khung tự sinh + nút ở trên, cảnh 3D lấp phần còn lại (không phải kéo) */}
+      <div className="grid min-w-0 content-start gap-4 2xl:sticky 2xl:top-20 2xl:flex 2xl:h-[calc(100svh-6rem)] 2xl:flex-col 2xl:gap-3">
+        <section
+          className="grid shrink-0 gap-3 rounded-2xl border-2 border-primary bg-primary/10 p-4 sm:p-5 2xl:gap-2 2xl:px-4 2xl:py-3"
+          aria-label={tx("Tự sinh tình huống")}
+        >
           <div className="flex flex-wrap items-center gap-3">
             <div className="inline-flex rounded-full border-2 border-ink bg-white p-1" role="radiogroup" aria-label={tx("Độ khó")}>
               {LEVELS.map((l) => (
@@ -289,36 +293,39 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
               </span>
             )}
           </div>
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted 2xl:text-xs">
             {tx(
               "Máy tự chọn nút giao, cách điều khiển, các xe và hướng đi; Thuật toán E giải thử trước, tình huống luật không đủ xác định bị bỏ. Bạn đoán thứ tự đi rồi bấm Giải để xem lời giải. Cùng một mã luôn ra đúng tình huống đó.",
             )}
           </p>
         </section>
-        <div className="grid min-w-0 content-start gap-2">
-          <div className="flex flex-wrap gap-2" role="tablist" aria-label={tx("Cách xem")}>
-            {(
-              [
-                ["3d", "3D", Box],
-                ["2d", tx("Sơ đồ"), MapIcon],
-              ] as const
-            ).map(([k, label, Icon]) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                aria-selected={view === k}
-                onClick={() => setView(k)}
-                className={`inline-flex min-h-11 items-center gap-1 rounded-full border-2 px-4 font-bold ${view === k ? "border-ink bg-ink text-white" : "border-line bg-white"}`}
-              >
-                <Icon className="size-4" aria-hidden /> {label}
-              </button>
-            ))}
-            {(cyc || arr) && (
-              <Button variant="secondary" onClick={() => setRunning((r) => !r)}>
-                {running ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />} {running ? tx("Dừng đèn") : tx("Chạy đèn")}
-              </Button>
-            )}
+        <div className="grid min-w-0 content-start gap-2 2xl:flex 2xl:min-h-0 2xl:flex-1 2xl:flex-col">
+          <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="flex flex-wrap gap-2" role="tablist" aria-label={tx("Cách xem")}>
+              {(
+                [
+                  ["3d", "3D", Box],
+                  ["2d", tx("Sơ đồ"), MapIcon],
+                ] as const
+              ).map(([k, label, Icon]) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  aria-selected={view === k}
+                  onClick={() => setView(k)}
+                  className={`inline-flex min-h-11 items-center gap-1 rounded-full border-2 px-4 font-bold ${view === k ? "border-ink bg-ink text-white" : "border-line bg-white"}`}
+                >
+                  <Icon className="size-4" aria-hidden /> {label}
+                </button>
+              ))}
+              {(cyc || arr) && (
+                <Button variant="secondary" onClick={() => setRunning((r) => !r)}>
+                  {running ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />} {running ? tx("Dừng đèn") : tx("Chạy đèn")}
+                </Button>
+              )}
+            </div>
+            {view === "3d" && !full && viewButtons}
           </div>
           {arr && (
             <p className="text-sm font-bold">
@@ -327,7 +334,6 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
           )}
           {view === "3d" ? (
             <>
-              {!full && viewButtons}
               <div
                 ref={stage}
                 style={{ containerType: "size" }}
@@ -337,7 +343,7 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
                     : fs
                       ? "relative h-full w-full bg-ink"
                       : // cao tối đa = màn hình trừ thanh trên + một khoảng để còn vuốt trang xuống (điện thoại xoay ngang)
-                        "relative h-[min(75vw,calc(100svh-9rem))] w-full overflow-hidden rounded-2xl border border-line sm:h-[min(56.25vw,calc(100svh-9rem))] 2xl:h-[min(42vw,calc(100svh-9rem))]"
+                        "relative h-[min(75vw,calc(100svh-9rem))] w-full overflow-hidden rounded-2xl border border-line sm:h-[min(56.25vw,calc(100svh-9rem))] 2xl:h-auto 2xl:min-h-0 2xl:flex-1"
                 }
               >
                 <YieldScene3D
@@ -397,7 +403,7 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
               <YieldDiagram scene={scene} className="aspect-square w-full" />
             </div>
           )}
-          <p className="text-xs text-muted">
+          <p className="shrink-0 text-xs text-muted">
             {tx(
               "Xe A là bạn. Kéo một ngón (chuột trái) để dời, hai ngón (chuột phải) để xoay, chụm hoặc cuộn để phóng to. Biển và đèn do máy tự đặt theo cách điều khiển đã chọn.",
             )}
