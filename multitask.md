@@ -43,6 +43,12 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 13/12/2026 – MT-031 Thanh menu đầu trang + camera "Sau xe" (Claude, 1a6a7c5)
+- Thanh đầu trang: trước đây nằm trong khung 1152 px như phần nội dung nên logo + menu + nút (1210–1360 px) tràn ra ngoài ở mọi màn 1280–1920 px. Nay riêng thanh đầu trang rộng tối đa 1536 px (`src/app/Layout.tsx`).
+- Camera "Sau lưng bạn" / "Sau xe …" (`src/yield/YieldScene3D.tsx`): có xe đứng chờ ngay sau thì camera nâng lên trên nóc xe đó (nóc + 2,5 m) thay vì chui vào thân xe.
+- Kiểm tra: đo headless 1280/1366/1440/1535/1536/1600/1920 × 5 thứ tiếng – mọi phần nằm trong khung; chụp `/tu-dung-nga-tu` với xe tải phía sau bạn; vitest yield + algoYield 31/31; `npm run build` đạt.
+- Web: đã đẩy `main`, Vercel tự triển khai.
+
 ### 12/12/2026 · MT-030 · Claude · b06ef02 (Chương VI đợt 4 + soát 5 câu lệch)
 
 - Mô tả thêm 10 câu vào chuong6.ts (529 người điều khiển; 567, 568, 583, 584, 585, 588, 589, 591, 593 ảnh góc nhìn "xe của bạn"). Thuật toán E khớp 31/38 (trước 23/28); thẻ "Câu trong đề thi" lên 31 câu.
@@ -507,6 +513,7 @@ Dòng bảng việc:
 | MT-0xx | <việc, ngắn gọn> | Claude/Codex | Đang làm | | <đường dẫn xem, lưu ý> |
 | MT-029 | Nạp đủ bộ 600 câu: 135 câu ô tô nhãn `o-to` (SQL 080 + tệp nhập Excel) | Claude | Chờ kiểm | ed75b5d, 8666022 | 12/12: SQL 080 đã chạy, chủ dự án đã nhập + duyệt 135 câu (kho 602/602, hình 280) |
 | MT-030 | Tự dựng ngã tư: thẻ "Câu trong đề thi" – 31 câu Chương VI dựng 3D cạnh hình gốc | Claude | Chờ kiểm | 542b98a, b06ef02 | Mở `/tu-dung-nga-tu?de=584`; 7 câu lệch chờ căn cứ / thầy cô soát (534 cần soát hình) |
+| MT-031 | Thanh menu đầu trang không tràn ở 1280–1920 px + camera "Sau xe" bay qua nóc xe đứng chờ phía sau | Claude | Chờ kiểm | 1a6a7c5 | Mở web ở laptop 1366 px; `/tu-dung-nga-tu` chọn một xe "Phía sau bạn" |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):
