@@ -43,6 +43,11 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-027 · Claude · 9bf7ae3 (mô phỏng từ trên cao: kéo thả kiểu bản đồ)
+
+- `/choi/lai-xe/demo`: nhấn giữ chuột trái rồi kéo để dời bản đồ, chuột phải (hoặc Ctrl + chuột trái) kéo để xoay 360°, cuộn chuột phóng to đúng chỗ con trỏ; điện thoại một ngón dời, hai ngón chụm / xoay. Đang bám xe mà kéo thì thả xe ra. Từ điển 5 thứ tiếng.
+- Kiểm tra: `tsc -b`, vitest i18n (75 đạt), `npm run build` đạt; chụp thử kéo trái / cuộn / kéo phải trên Chrome ẩn. Chưa thử trên điện thoại thật.
+
 ### 12/12/2026 · MT-027 · Claude · 1ec6fae (mô phỏng từ trên cao: camera tự do + xi nhan đúng chỗ)
 
 - `/choi/lai-xe/demo`: kéo xoay 360°, chuột phải / hai ngón để dời, cuộn / chụm để phóng to; nút Trên cao / Ngang / Phía trước / Phía sau; bấm đúp vào xe để bám theo xe, bấm đúp mặt đường để xem gần chỗ đó. Xi nhan đặt đúng bóng đèn từng kiểu xe, cỡ vừa (bỏ khối cam to trên nóc). Xe nền giảm lưới riêng từng màu (hết loang màu). Chạy trước 45 s mô phỏng sau khi dựng trang (trước đó máy chậm kẹt mãi "Đang tải…").
