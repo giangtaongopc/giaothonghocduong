@@ -40,7 +40,7 @@ import {
 import { arrowCycleAt, cycleAt, type Axis } from "./lightCycle";
 import { RingNote } from "./RingNote";
 import { YieldDiagram } from "./YieldDiagram";
-import { YieldScene3D, type CamView } from "./YieldScene3D";
+import { useNoPageWheel, YieldScene3D, type CamView } from "./YieldScene3D";
 import { useYieldText } from "./yieldText";
 
 const sel =
@@ -97,6 +97,8 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
   const yt = useYieldText();
   const { tx } = yt;
   const [view, setView] = useState<"3d" | "2d">("3d");
+  // lăn chuột trên khung trình diễn (cả bản đồ nhỏ, nút ngoái nhìn) → không cuộn trang
+  useNoPageWheel(stage, view);
   const [title, setTitle] = useState("");
   const [msg, setMsg] = useState("");
   // đồng hồ chu kỳ đèn (giây)

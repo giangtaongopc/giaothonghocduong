@@ -328,6 +328,20 @@ function Cam({ pos, target, fov = 45 }: { pos: readonly [number, number, number]
 const DOT: Record<string, string> = { xanh: "bg-safe", vang: "bg-primary", do: "bg-danger" };
 const AXIS_NAME: Record<Axis, string> = { bn: "Bắc – Nam", dt: "Đông – Tây" };
 
+/**
+ * Lăn chuột / bàn di trong khung cảnh 3D chỉ để phóng to – thu nhỏ: chặn trang cuộn theo (khung đứng yên). Gắn listener
+ * không thụ động vì React gắn onWheel thụ động, không preventDefault được. Cả lúc góc nhìn thứ nhất (điều khiển camera tắt).
+ */
+export function useNoPageWheel(ref: React.RefObject<HTMLElement | null>, key?: unknown) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const stop = (e: WheelEvent) => e.preventDefault();
+    el.addEventListener("wheel", stop, { passive: false });
+    return () => el.removeEventListener("wheel", stop);
+  }, [ref, key]); // key: khung được dựng lại (đổi 3D ↔ sơ đồ) → gắn lại
+}
+
 export function YieldScene3D({
   scene,
   highlight,
@@ -360,10 +374,12 @@ export function YieldScene3D({
     () => (follow && meV ? followPose(scene, g, meV, follow, look) : { ...camPose(scene, g, focus, quay), fov: 45 }),
     [scene, g, focus, quay, follow, meV, look],
   );
+  const root = useRef<HTMLDivElement>(null);
+  useNoPageWheel(root);
   const camKey = [...camRaw.pos, ...camRaw.target].map((n) => n.toFixed(2)).join(",");
   const cam = useMemo(() => camRaw, [camKey]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className={`relative ${className}`}>
+    <div ref={root} className={`relative overscroll-contain ${className}`}>
       <SafeCanvas
         className="absolute inset-0"
         fov={45}
