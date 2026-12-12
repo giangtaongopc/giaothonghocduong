@@ -228,7 +228,7 @@ const dict: Record<string, string> = {
   "◀ Nhìn trái": "◀ 看左边",
   "Nhìn thẳng": "看前方",
   "Nhìn phải ▶": "看右边 ▶",
-  "Xe A là bạn. Kéo chuột trái để dời, chuột phải để xoay, cuộn hoặc chụm hai ngón để phóng to. Biển và đèn do máy tự đặt theo cách điều khiển đã chọn.": "A 车就是你。左键拖动平移，右键拖动旋转，滚轮或双指缩放。标志和信号灯按所选的控制方式自动设置。",
+  "Xe A là bạn. Kéo một ngón (chuột trái) để dời, hai ngón (chuột phải) để xoay, chụm hoặc cuộn để phóng to. Biển và đèn do máy tự đặt theo cách điều khiển đã chọn.": "A 车就是你。单指（鼠标左键）拖动平移，双指（鼠标右键）旋转，双指缩放或滚轮缩放。标志和信号灯按所选的控制方式自动设置。",
   "Đường bạn đang đi (biển I.401)": "你正在走的路（I.401 标志）",
   "Đường cắt ngang trước mặt bạn (biển I.401)": "你前方横穿的路（I.401 标志）",
   "Bạn đang đi trên": "你正在走",
@@ -240,5 +240,10 @@ const dict: Record<string, string> = {
   "Có xe chọn vị trí hoặc hướng đi không có ở nút giao này – xe đó chưa hiện. Chọn lại vị trí hoặc hướng đi.": "有车选择的位置或方向在这个路口不存在——该车暂不显示。请重新选择位置或方向。",
   "Toàn màn hình": "全屏",
   "Thoát toàn màn hình": "退出全屏",
+  "Sau lưng bạn": "你身后",
+  "Mắt bạn": "你的眼睛",
+  "◀ Trái": "◀ 左",
+  "Thẳng": "前",
+  "Phải ▶": "右 ▶",
 };
 export default dict;

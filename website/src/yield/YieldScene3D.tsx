@@ -398,9 +398,9 @@ export function YieldScene3D({
       </SafeCanvas>
       <ArrowLights scene={scene} className="pointer-events-none absolute bottom-2 left-2" />
       {countdown && (
-        <div className="pointer-events-none absolute left-2 top-2 grid gap-1 text-sm font-extrabold">
+        <div className="pointer-events-none absolute left-2 top-2 grid gap-1 text-[11px] font-extrabold sm:text-sm">
           {(["bn", "dt"] as const).map((ax) => (
-            <span key={ax} className="flex items-center gap-2 rounded-full bg-ink/85 px-3 py-1 text-white">
+            <span key={ax} className="flex items-center gap-2 rounded-full bg-ink/85 px-2 py-0.5 text-white sm:px-3 sm:py-1">
               <span className={`inline-block size-3 rounded-full ${DOT[countdown.light[ax]] ?? "bg-muted"}`} aria-hidden />
               {tx(AXIS_NAME[ax])}: {tx(countdown.light[ax] === "xanh" ? "xanh" : countdown.light[ax] === "vang" ? "vàng" : "đỏ")} · {countdown.left[ax]} s
             </span>

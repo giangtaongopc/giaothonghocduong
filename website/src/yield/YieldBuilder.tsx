@@ -270,23 +270,26 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
     }
   };
   const nameOf = (id: string) => scene.vehicles.find((v) => v.id === id)?.label ?? id;
+  /** Nút góc nhìn – điện thoại / toàn màn hình dùng chữ ngắn để không xuống dòng che cảnh. */
   const viewButtons = (
     <div className="flex flex-wrap gap-1.5" role="group" aria-label={tx("Góc nhìn")}>
       {(
         [
-          ["ba", "Góc nhìn thứ ba (sau lưng bạn)"],
-          ["mot", "Góc nhìn thứ nhất (mắt bạn)"],
-          ["tren", "Trên cao"],
+          ["ba", "Góc nhìn thứ ba (sau lưng bạn)", "Sau lưng bạn"],
+          ["mot", "Góc nhìn thứ nhất (mắt bạn)", "Mắt bạn"],
+          ["tren", "Trên cao", "Trên cao"],
         ] as const
-      ).map(([k, label]) => (
+      ).map(([k, label, short]) => (
         <button
           key={k}
           type="button"
           aria-pressed={camView === k}
+          aria-label={tx(label)}
           onClick={() => (setCamView(k), setLook(0))}
-          className={`min-h-11 rounded-full border-2 px-3 text-sm font-bold ${camView === k ? "border-ink bg-primary" : "border-line bg-white"}`}
+          className={`min-h-10 whitespace-nowrap rounded-full border-2 px-3 text-xs font-bold shadow-sm sm:min-h-11 sm:text-sm ${camView === k ? "border-ink bg-primary" : "border-line bg-white"}`}
         >
-          {tx(label)}
+          <span className={full ? "" : "sm:hidden"}>{tx(short)}</span>
+          {!full && <span className="hidden sm:inline">{tx(label)}</span>}
         </button>
       ))}
     </div>
@@ -334,20 +337,25 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
                 me={scene.vehicles[0]?.id === "x1" ? "x1" : null}
                 camView={camView}
                 look={look}
-                className={full ? "h-full w-full" : "aspect-[4/3] w-full overflow-hidden rounded-2xl border border-line sm:aspect-video"}
+                className={
+                  full
+                    ? "h-full w-full"
+                    : // cao tối đa = màn hình trừ thanh trên + một khoảng để còn vuốt trang xuống (điện thoại xoay ngang)
+                      "h-[min(75vw,calc(100svh-9rem))] w-full overflow-hidden rounded-2xl border border-line sm:h-[min(56.25vw,calc(100svh-9rem))]"
+                }
               />
               {/* bản đồ nhỏ: bạn đứng đâu, đang nhìn về đâu, xe nào ở phía nào */}
               {camView !== "tren" && scene.vehicles[0]?.id === "x1" && (
-                <div className="pointer-events-none absolute right-2 top-2 w-32 overflow-hidden rounded-xl border-2 border-white bg-[#8CC36A] shadow-lg sm:w-56">
+                <div className="pointer-events-none absolute right-2 top-2 w-24 overflow-hidden rounded-xl border-2 border-white bg-[#8CC36A] shadow-lg sm:w-40 lg:w-56">
                   <YieldDiagram scene={scene} meView={{ id: "x1", look }} className="aspect-square w-full scale-[1.7]" />
                 </div>
               )}
-              {full && <div className="absolute left-2 top-20 max-w-[60%]">{viewButtons}</div>}
+              {full && <div className="absolute left-2 top-16 max-w-[65%] sm:top-20">{viewButtons}</div>}
               <button
                 type="button"
                 onClick={() => void toggleFs()}
                 aria-label={tx(full ? "Thoát toàn màn hình" : "Toàn màn hình")}
-                className="absolute bottom-2 right-2 grid min-h-11 min-w-11 place-items-center rounded-full border-2 border-line bg-white/90 shadow"
+                className="absolute bottom-2 right-2 grid size-10 place-items-center rounded-full border-2 border-line bg-white/90 shadow sm:size-11"
               >
                 {full ? <Minimize2 className="size-5" aria-hidden /> : <Maximize2 className="size-5" aria-hidden />}
               </button>
@@ -355,19 +363,21 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
                 <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1.5" role="group" aria-label={tx("Ngoái nhìn")}>
                   {(
                     [
-                      [75, "◀ Nhìn trái"],
-                      [0, "Nhìn thẳng"],
-                      [-75, "Nhìn phải ▶"],
+                      [75, "◀ Nhìn trái", "◀ Trái"],
+                      [0, "Nhìn thẳng", "Thẳng"],
+                      [-75, "Nhìn phải ▶", "Phải ▶"],
                     ] as const
-                  ).map(([deg, label]) => (
+                  ).map(([deg, label, short]) => (
                     <button
                       key={deg}
                       type="button"
                       aria-pressed={look === deg}
+                      aria-label={tx(label)}
                       onClick={() => setLook(deg)}
-                      className={`min-h-11 rounded-full border-2 px-3 text-sm font-extrabold shadow ${look === deg ? "border-ink bg-primary" : "border-line bg-white/90"}`}
+                      className={`min-h-10 whitespace-nowrap rounded-full border-2 px-3 text-xs font-extrabold shadow sm:min-h-11 sm:text-sm ${look === deg ? "border-ink bg-primary" : "border-line bg-white/90"}`}
                     >
-                      {tx(label)}
+                      <span className="sm:hidden">{tx(short)}</span>
+                      <span className="hidden sm:inline">{tx(label)}</span>
                     </button>
                   ))}
                 </div>
@@ -381,7 +391,7 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
         )}
         <p className="text-xs text-muted">
           {tx(
-            "Xe A là bạn. Kéo chuột trái để dời, chuột phải để xoay, cuộn hoặc chụm hai ngón để phóng to. Biển và đèn do máy tự đặt theo cách điều khiển đã chọn.",
+            "Xe A là bạn. Kéo một ngón (chuột trái) để dời, hai ngón (chuột phải) để xoay, chụm hoặc cuộn để phóng to. Biển và đèn do máy tự đặt theo cách điều khiển đã chọn.",
           )}
         </p>
       </div>

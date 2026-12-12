@@ -229,7 +229,7 @@ const dict: Record<string, string> = {
   "◀ Nhìn trái": "◀ 左を見る",
   "Nhìn thẳng": "前を見る",
   "Nhìn phải ▶": "右を見る ▶",
-  "Xe A là bạn. Kéo chuột trái để dời, chuột phải để xoay, cuộn hoặc chụm hai ngón để phóng to. Biển và đèn do máy tự đặt theo cách điều khiển đã chọn.": "車 A があなたです。左ドラッグで移動、右ドラッグで回転、スクロールまたはピンチでズーム。標識と信号は選んだ制御方式に合わせて自動で置かれます。",
+  "Xe A là bạn. Kéo một ngón (chuột trái) để dời, hai ngón (chuột phải) để xoay, chụm hoặc cuộn để phóng to. Biển và đèn do máy tự đặt theo cách điều khiển đã chọn.": "車 A があなたです。1本指（左ボタン）でドラッグして移動、2本指（右ボタン）で回転、ピンチかスクロールでズーム。標識と信号は選んだ制御方式に合わせて自動で置かれます。",
   "Đường bạn đang đi (biển I.401)": "あなたが走っている道路（標識 I.401）",
   "Đường cắt ngang trước mặt bạn (biển I.401)": "あなたの前を横切る道路（標識 I.401）",
   "Bạn đang đi trên": "あなたが走っている道",
@@ -241,5 +241,10 @@ const dict: Record<string, string> = {
   "Có xe chọn vị trí hoặc hướng đi không có ở nút giao này – xe đó chưa hiện. Chọn lại vị trí hoặc hướng đi.": "この交差点にない位置または方向を選んだ車があります――その車はまだ表示されません。位置または方向を選び直してください。",
   "Toàn màn hình": "全画面",
   "Thoát toàn màn hình": "全画面を終了",
+  "Sau lưng bạn": "あなたの後ろ",
+  "Mắt bạn": "あなたの目",
+  "◀ Trái": "◀ 左",
+  "Thẳng": "前",
+  "Phải ▶": "右 ▶",
 };
 export default dict;

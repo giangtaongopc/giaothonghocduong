@@ -231,7 +231,7 @@ const dict: Record<string, string> = {
   "◀ Nhìn trái": "◀ 왼쪽 보기",
   "Nhìn thẳng": "앞 보기",
   "Nhìn phải ▶": "오른쪽 보기 ▶",
-  "Xe A là bạn. Kéo chuột trái để dời, chuột phải để xoay, cuộn hoặc chụm hai ngón để phóng to. Biển và đèn do máy tự đặt theo cách điều khiển đã chọn.": "A 차가 바로 나입니다. 왼쪽 드래그로 이동, 오른쪽 드래그로 회전, 스크롤이나 핀치로 확대합니다. 표지판과 신호등은 선택한 통제 방식에 맞게 자동으로 놓입니다.",
+  "Xe A là bạn. Kéo một ngón (chuột trái) để dời, hai ngón (chuột phải) để xoay, chụm hoặc cuộn để phóng to. Biển và đèn do máy tự đặt theo cách điều khiển đã chọn.": "A 차가 바로 나입니다. 한 손가락(왼쪽 버튼)으로 끌어 이동, 두 손가락(오른쪽 버튼)으로 회전, 핀치나 스크롤로 확대합니다. 표지판과 신호등은 선택한 통제 방식에 맞게 자동으로 놓입니다.",
   "Đường bạn đang đi (biển I.401)": "내가 가는 도로(표지 I.401)",
   "Đường cắt ngang trước mặt bạn (biển I.401)": "내 앞을 가로지르는 도로(표지 I.401)",
   "Bạn đang đi trên": "내가 가는 길",
@@ -243,5 +243,10 @@ const dict: Record<string, string> = {
   "Có xe chọn vị trí hoặc hướng đi không có ở nút giao này – xe đó chưa hiện. Chọn lại vị trí hoặc hướng đi.": "이 교차로에 없는 위치나 방향을 고른 차가 있어 아직 보이지 않습니다. 위치나 방향을 다시 고르세요.",
   "Toàn màn hình": "전체 화면",
   "Thoát toàn màn hình": "전체 화면 종료",
+  "Sau lưng bạn": "내 뒤",
+  "Mắt bạn": "내 눈",
+  "◀ Trái": "◀ 왼쪽",
+  "Thẳng": "앞",
+  "Phải ▶": "오른쪽 ▶",
 };
 export default dict;
