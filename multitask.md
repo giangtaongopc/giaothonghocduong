@@ -489,7 +489,7 @@ Dòng bảng việc:
 
 ```
 | MT-0xx | <việc, ngắn gọn> | Claude/Codex | Đang làm | | <đường dẫn xem, lưu ý> |
-| MT-029 | Nạp đủ bộ 600 câu: 135 câu ô tô nhãn `o-to` (SQL 080 + tệp nhập Excel) | Claude | Chờ kiểm | ed75b5d | Chạy SQL 080 rồi Nhập file `Doc/Bộ đề/nhap-kho-bo-600-o-to.xlsx` + hình `Doc/Bộ đề/img` |
+| MT-029 | Nạp đủ bộ 600 câu: 135 câu ô tô nhãn `o-to` (SQL 080 + tệp nhập Excel) | Claude | Chờ kiểm | ed75b5d, 8666022 | 12/12: SQL 080 đã chạy, chủ dự án đã nhập + duyệt 135 câu (kho 602/602, hình 280) |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):
