@@ -261,5 +261,10 @@ const dict: Record<string, string> = {
   "Nguồn và giới hạn": "来源与局限",
   "Căn cứ trích nguyên văn: Luật 36/2024/QH15; {nd151} (Điều 26 – chép từ ảnh trang, chờ đối chiếu); {qc68}; {sd1}. Hình 3D là minh hoạ, không theo bản vẽ kỹ thuật. Yêu cầu kỹ thuật riêng cho từng bộ phận xe máy (đèn, gương, phanh…) cần thêm quy chuẩn xe mô tô, xe gắn máy – chưa có trong thư mục văn bản.":
     "原文引用的依据：第36/2024/QH15号法律；{nd151}（第26条——抄自页面图片，待核对）；{qc68}；{sd1}。3D模型为示意，并非技术图纸。摩托车各部件（灯、后视镜、刹车……）的具体技术要求还需要摩托车、轻便摩托车规范——文件夹中尚未收录。译文仅供参考，以越南语原文为准。",
+  "Đèn xe": "车灯",
+  "Trời tối": "夜间",
+  "Đèn pha": "前大灯",
+  "Xi nhan trái": "左转向灯",
+  "Xi nhan phải": "右转向灯",
 };
 export default dict;

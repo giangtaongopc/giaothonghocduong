@@ -282,5 +282,10 @@ const dict: Record<string, string> = {
   "Nguồn và giới hạn": "出典と限界",
   "Căn cứ trích nguyên văn: Luật 36/2024/QH15; {nd151} (Điều 26 – chép từ ảnh trang, chờ đối chiếu); {qc68}; {sd1}. Hình 3D là minh hoạ, không theo bản vẽ kỹ thuật. Yêu cầu kỹ thuật riêng cho từng bộ phận xe máy (đèn, gương, phanh…) cần thêm quy chuẩn xe mô tô, xe gắn máy – chưa có trong thư mục văn bản.":
     "原文のまま引用した根拠：法律36/2024/QH15、{nd151}（第26条 — ページ画像から書き写したもので照合待ち）、{qc68}、{sd1}。3Dモデルはイメージで、技術図面ではない。バイクの各部品（ライト、ミラー、ブレーキなど）の個別の技術要件には、オートバイ・原動機付二輪車の基準が必要だが、まだ文書フォルダにない。訳文は参考であり、ベトナム語の原文が正式なものである。",
+  "Đèn xe": "車両の灯火",
+  "Trời tối": "夜",
+  "Đèn pha": "ヘッドライト",
+  "Xi nhan trái": "左ウインカー",
+  "Xi nhan phải": "右ウインカー",
 };
 export default dict;

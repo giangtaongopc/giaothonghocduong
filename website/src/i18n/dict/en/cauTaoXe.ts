@@ -290,5 +290,10 @@ const dict: Record<string, string> = {
   "Nguồn và giới hạn": "Sources and limitations",
   "Căn cứ trích nguyên văn: Luật 36/2024/QH15; {nd151} (Điều 26 – chép từ ảnh trang, chờ đối chiếu); {qc68}; {sd1}. Hình 3D là minh hoạ, không theo bản vẽ kỹ thuật. Yêu cầu kỹ thuật riêng cho từng bộ phận xe máy (đèn, gương, phanh…) cần thêm quy chuẩn xe mô tô, xe gắn máy – chưa có trong thư mục văn bản.":
     "Legal bases quoted verbatim: Law 36/2024/QH15; {nd151} (Article 26 – copied from page images, awaiting cross-check); {qc68}; {sd1}. The 3D models are illustrations, not technical drawings. Specific technical requirements for each motorbike part (lights, mirrors, brakes…) need the motorcycle and moped regulations, which are not yet in our document folder. Translations are for reference; the Vietnamese original is authoritative.",
+  "Đèn xe": "Vehicle lights",
+  "Trời tối": "Night",
+  "Đèn pha": "Headlight",
+  "Xi nhan trái": "Left signal",
+  "Xi nhan phải": "Right signal",
 };
 export default dict;

@@ -4,11 +4,12 @@
 // Trái/phải: dựng với +Z = bên TRÁI người ngồi trên xe rồi lật gương ở lớp ngoài (giống vehicles3d/eScooter.tsx).
 //   Bên trái: cần số, hộp xích, nắp máy nhỏ, phanh đùm trước, chân chống nghiêng; tay trái: công tắc đèn / xi nhan / còi (không có tay phanh).
 //   Bên phải: ống xả, nắp máy tròn to, cần đạp khởi động, bàn đạp phanh sau + phanh đùm sau, ổ khóa; tay phải: tay ga, phanh trước, nút đề.
-import { useEffect, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { Alu, Arc, Black, Chrome, DiscZ, Gloss, Glow, MIRROR, Paint, Pipe, Rubber, Satin, Seg, Slab, Spring, type V3 } from "./ebikeScooter";
+import { Alu, Arc, Black, Chrome, DiscZ, Gloss, MIRROR, Paint, Pipe, Rubber, Satin, Seg, Slab, Spring, type V3 } from "./ebikeScooter";
 
 // ── Kích thước chính ────────────────────────────────────────────────────────────────────────────────────────
 export const GM = {
@@ -575,9 +576,9 @@ const W_HEAD: HalfW = (x, y) =>
   );
 // Kính đèn pha (nhìn ngang).
 const O_LAMP: Outline = [
-  [676, 311],
-  [748, 288],
-  [759, 297],
+  [676, 318],
+  [746, 300],
+  [757, 306],
   [741, 331],
   [727, 371],
   [700, 389],
@@ -1285,7 +1286,7 @@ function useGaugeTexture(): THREE.CanvasTexture {
       c.font = "bold 20px Arial, sans-serif";
       c.fillText(t, x, y + 1);
     };
-    dot(150, 230, "#1BA6C9", "≡");
+    dot(150, 230, "#0F4656", "≡");
     dot(160, 290, "#2BB673", "N");
     // đèn báo số 1–4 (vàng) cột bên phải
     ["4", "3", "2", "1"].forEach((t, i) => dot(490, 130 + i * 52, "#F4B41A", t));
@@ -1297,7 +1298,7 @@ function useGaugeTexture(): THREE.CanvasTexture {
       c.lineTo(x - s * 8, 144);
       c.lineTo(x - s * 8, 176);
       c.closePath();
-      c.fillStyle = "#29C46B";
+      c.fillStyle = "#17432A";
       c.fill();
     }
     const t = new THREE.CanvasTexture(cv);
@@ -1307,6 +1308,86 @@ function useGaugeTexture(): THREE.CanvasTexture {
   }, []);
   useEffect(() => () => tex.dispose(), [tex]);
   return tex;
+}
+
+// ── Đèn bật / tắt để trình diễn (trang Cấu tạo xe): đèn pha, xi nhan trái / phải; mặc định tắt hết (cảnh chơi dùng xi nhan riêng). ──
+export type MopedTurn = "trai" | "phai" | null;
+export interface MopedLights {
+  head?: boolean;
+  turn?: MopedTurn;
+}
+export const MopedLightsContext = createContext<MopedLights>({});
+/** Nhịp nháy xi nhan khoảng 85 lần/phút, sáng nửa chu kỳ. */
+const blinkOn = (t: number): boolean => (t * 1.42) % 1 < 0.5;
+
+/** Bóng đèn phát sáng: `on` = sáng hẳn, `side` = nháy theo xi nhan bên đó. */
+function Bulb({ at, r, color, kOff, kOn, side, on }: { at: V3; r: number; color: string; kOff: number; kOn: number; side?: "trai" | "phai"; on?: boolean }) {
+  const { turn } = useContext(MopedLightsContext);
+  const mat = useRef<THREE.MeshStandardMaterial>(null);
+  useFrame(({ clock }) => {
+    if (!mat.current) return;
+    const lit = on || (side !== undefined && turn === side && blinkOn(clock.elapsedTime));
+    mat.current.emissiveIntensity = lit ? kOn : kOff;
+  });
+  return (
+    <mesh position={at}>
+      <sphereGeometry args={[r, 14, 10]} />
+      <meshStandardMaterial ref={mat} color={color} emissive={color} emissiveIntensity={kOff} roughness={0.2} toneMapped={false} />
+    </mesh>
+  );
+}
+
+/** Đèn báo trên mặt đồng hồ phủ lên chỗ vẽ sẵn (toạ độ điểm ảnh của mặt đồng hồ 640×400). */
+const GW = 640;
+const GH = 400;
+const gx = (u: number) => (u / GW - 0.5) * 0.19;
+const gy = (v: number) => (0.5 - v / GH) * 0.115;
+function arrowShape(s: 1 | -1): THREE.Shape {
+  const x = GW / 2 + s * 250;
+  return new THREE.Shape([new THREE.Vector2(gx(x + s * 22), gy(160)), new THREE.Vector2(gx(x - s * 8), gy(144)), new THREE.Vector2(gx(x - s * 8), gy(176))]);
+}
+function DashLamps() {
+  const { head, turn } = useContext(MopedLightsContext);
+  const l = useRef<THREE.Mesh>(null);
+  const r = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    const on = blinkOn(clock.elapsedTime);
+    if (l.current) l.current.visible = turn === "trai" && on;
+    if (r.current) r.current.visible = turn === "phai" && on;
+  });
+  const shapes = useMemo(() => [arrowShape(-1), arrowShape(1)], []);
+  return (
+    <group position={[-0.0045, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
+      <mesh ref={l} visible={false} position={[0, 0, 0.0008]}>
+        <shapeGeometry args={[shapes[0]]} />
+        <meshBasicMaterial color="#5BFF8E" toneMapped={false} />
+      </mesh>
+      <mesh ref={r} visible={false} position={[0, 0, 0.0008]}>
+        <shapeGeometry args={[shapes[1]]} />
+        <meshBasicMaterial color="#5BFF8E" toneMapped={false} />
+      </mesh>
+      {/* đèn báo pha (xanh dương) sáng khi bật đèn */}
+      {head && (
+        <mesh position={[gx(150), gy(230), 0.0008]}>
+          <circleGeometry args={[(17 / GW) * 0.19, 24]} />
+          <meshBasicMaterial color="#47D8FF" toneMapped={false} />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
+/** Luồng sáng đèn pha chiếu xuống mặt đường phía trước (chỉ khi bật). */
+function HeadBeam() {
+  const light = useMemo(() => {
+    const l = new THREE.SpotLight("#FFF1D0", 45, 0, 0.75, 0.7, 0);
+    l.position.set(0.37, 0.96, 0);
+    l.target.position.set(1.7, 0, 0);
+    l.add(l.target);
+    l.target.position.sub(l.position);
+    return l;
+  }, []);
+  return <primitive object={light} />;
 }
 
 function Dash() {
@@ -1323,6 +1404,7 @@ function Dash() {
           <planeGeometry args={[0.19, 0.115]} />
           <meshStandardMaterial map={tex} emissiveMap={tex} emissive="#FFFFFF" emissiveIntensity={0.45} roughness={0.12} transparent alphaTest={0.5} />
         </mesh>
+        <DashLamps />
       </group>
     </group>
   );
@@ -1397,8 +1479,10 @@ function IgnitionLock() {
 }
 
 function FrontLights() {
+  const { head } = useContext(MopedLightsContext);
   return (
     <group>
+      {head && <HeadBeam />}
       {/* đèn pha ở mặt trước ốp đầu: chóa phản xạ mạ bạc sau kính trong, viền đen, bóng halogen vàng */}
       {/* viền đen bóng ôm đèn pha */}
       <group position={[0.005, 0.002, 0]}>
@@ -1410,8 +1494,8 @@ function FrontLights() {
         <Shell outline={O_LAMP} half={W_LAMP} crown={0.01} bevel={0.008}>
           <meshPhysicalMaterial
             color="#EEF2F6"
-            emissive="#BFC8D2"
-            emissiveIntensity={0.25}
+            emissive={head ? "#FFF3D6" : "#BFC8D2"}
+            emissiveIntensity={head ? 2.4 : 0.25}
             roughness={0.12}
             metalness={0.35}
             clearcoat={1}
@@ -1419,20 +1503,14 @@ function FrontLights() {
           />
         </Shell>
       </group>
-      <mesh position={[0.355, 0.968, 0]}>
-        <sphereGeometry args={[0.013, 14, 10]} />
-        <Glow color="#FFD27A" k={1.5} />
-      </mesh>
+      <Bulb at={[0.355, 0.968, 0]} r={0.013} color="#FFD27A" kOff={1.5} kOn={6} on={head} />
       {/* xi nhan trước trái/phải ở hai góc ốp đầu: kính trong, bóng cam */}
       {[1, -1].map((s) => (
         <group key={s} position={[0.3, 0.948, s * 0.158]} rotation={[0, s * 0.55, 0.3]}>
           <RoundedBox args={[0.02, 0.026, 0.05]} radius={0.009}>
             <meshPhysicalMaterial color="#F3E7D6" roughness={0.05} clearcoat={1} />
           </RoundedBox>
-          <mesh position={[0.006, 0, 0]}>
-            <sphereGeometry args={[0.008, 12, 8]} />
-            <Glow color="#FF8A1F" k={0.7} />
-          </mesh>
+          <Bulb at={[0.006, 0, 0]} r={0.009} color="#FF8A1F" kOff={0.5} kOn={6} side={s > 0 ? "trai" : "phai"} />
         </group>
       ))}
     </group>
@@ -1440,19 +1518,17 @@ function FrontLights() {
 }
 
 function RearLights() {
+  const { head } = useContext(MopedLightsContext);
   return (
     <group>
       {/* đèn hậu ôm đuôi: kính đỏ, xi nhan cam hai bên trong cụm */}
       <group position={[-0.004, 0, 0]}>
         <Shell outline={O_TAIL} half={W_TAIL} crown={0.01} bevel={0.008}>
-          <meshPhysicalMaterial color="#B0141B" emissive="#D0222A" emissiveIntensity={0.45} roughness={0.08} clearcoat={1} />
+          <meshPhysicalMaterial color="#B0141B" emissive="#E0222A" emissiveIntensity={head ? 1.8 : 0.45} roughness={0.08} clearcoat={1} />
         </Shell>
       </group>
       {[1, -1].map((s) => (
-        <mesh key={s} position={[-0.86, 0.75, s * 0.085]}>
-          <sphereGeometry args={[0.012, 12, 8]} />
-          <Glow color="#FFA43A" k={0.55} />
-        </mesh>
+        <Bulb key={s} at={[-0.866, 0.75, s * 0.085]} r={0.013} color="#FFA43A" kOff={0.4} kOn={6} side={s > 0 ? "trai" : "phai"} />
       ))}
       {/* tấm phản quang đỏ trên chắn bùn sau */}
       <RoundedBox args={[0.008, 0.025, 0.07]} radius={0.003} position={[-0.79, 0.62, 0]} rotation={[0, 0, -0.78]}>

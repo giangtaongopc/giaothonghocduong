@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { EBikeScooter, EBIKE_COLORS } from "@/vehicles3d/ebikeScooter";
 import { CityBike, SportBike, SPORT_COLORS } from "@/vehicles3d/bicycles";
 import { EScooter, ESCOOTER_COLORS } from "@/vehicles3d/eScooter";
-import { Moped, MOPED_COLORS } from "@/vehicles3d/moped";
+import { Moped, MOPED_COLORS, MopedLightsContext, type MopedTurn } from "@/vehicles3d/moped";
 import { ExplodeModel, ExplodeStage } from "@/explode/kit";
 import { VEHICLES } from "@/explode/vehicles";
 
@@ -80,7 +80,12 @@ export default function VehiclePreview() {
     return () => m.remove();
   }, []);
   const boc = q.get("boc");
-  if (boc !== null) return <ExplodePreview boc={boc} xe={q.get("xe")} chon={q.get("chon")} />;
+  if (boc !== null)
+    return (
+      <MopedLightsContext.Provider value={{ head: q.get("den") === "1", turn: (q.get("xinhan") as MopedTurn) ?? null }}>
+        <ExplodePreview boc={boc} xe={q.get("xe")} chon={q.get("chon")} dem={q.get("dem") === "1"} />
+      </MopedLightsContext.Provider>
+    );
   return (
     <div style={{ position: "fixed", inset: 0, background: "#F4F5F7", zIndex: 60 }}>
       <Canvas
@@ -98,17 +103,19 @@ export default function VehiclePreview() {
           <Lightformer form="rect" intensity={1.5} position={[-6, 2, 3]} rotation-y={Math.PI / 2} scale={[8, 3, 1]} />
           <Lightformer form="rect" intensity={1.3} position={[6, 2, -2]} rotation-y={-Math.PI / 2} scale={[8, 3, 1]} />
         </Environment>
-        {q.get("xe") === "the-thao" ? (
-          <SportBike accent={q.get("mau") === "do" ? SPORT_COLORS.do : SPORT_COLORS.xanh} />
-        ) : q.get("xe") === "thong-thuong" ? (
-          <CityBike />
-        ) : q.get("xe") === "gan-may" ? (
-          <Moped color={MOPED_COLORS[(q.get("mau") as keyof typeof MOPED_COLORS) ?? "xanh"] ?? MOPED_COLORS.xanh} seatOpen={q.get("yen") === "mo"} />
-        ) : q.get("xe") === "may-dien" ? (
-          <EScooter color={ESCOOTER_COLORS[(q.get("mau") as keyof typeof ESCOOTER_COLORS) ?? "do"] ?? ESCOOTER_COLORS.do} seatOpen={q.get("yen") === "mo"} />
-        ) : (
-          <EBikeScooter color={(mau && EBIKE_COLORS[mau]) || EBIKE_COLORS.tim} seatOpen={q.get("yen") === "mo"} />
-        )}
+        <MopedLightsContext.Provider value={{ head: q.get("den") === "1", turn: (q.get("xinhan") as MopedTurn) ?? null }}>
+          {q.get("xe") === "the-thao" ? (
+            <SportBike accent={q.get("mau") === "do" ? SPORT_COLORS.do : SPORT_COLORS.xanh} />
+          ) : q.get("xe") === "thong-thuong" ? (
+            <CityBike />
+          ) : q.get("xe") === "gan-may" ? (
+            <Moped color={MOPED_COLORS[(q.get("mau") as keyof typeof MOPED_COLORS) ?? "xanh"] ?? MOPED_COLORS.xanh} seatOpen={q.get("yen") === "mo"} />
+          ) : q.get("xe") === "may-dien" ? (
+            <EScooter color={ESCOOTER_COLORS[(q.get("mau") as keyof typeof ESCOOTER_COLORS) ?? "do"] ?? ESCOOTER_COLORS.do} seatOpen={q.get("yen") === "mo"} />
+          ) : (
+            <EBikeScooter color={(mau && EBIKE_COLORS[mau]) || EBIKE_COLORS.tim} seatOpen={q.get("yen") === "mo"} />
+          )}
+        </MopedLightsContext.Provider>
         <ContactShadows position={[0, 0.002, 0]} opacity={0.45} scale={4} blur={2} far={1.5} frames={60} />
         {goc === "anh" ? (
           <PhotoCam />
@@ -123,7 +130,7 @@ export default function VehiclePreview() {
 }
 
 /** Khung bóc tách như trang Cấu tạo xe. ?boc=0 nguyên chiếc, ?boc=1 bóc sẵn, ?boc=2 nguyên chiếc rồi 2 giây sau bóc (như bấm nút). */
-function ExplodePreview({ boc, xe, chon }: { boc: string; xe: string | null; chon: string | null }) {
+function ExplodePreview({ boc, xe, chon, dem }: { boc: string; xe: string | null; chon: string | null; dem: boolean }) {
   const v = VEHICLES.find((x) => x.id === (xe ?? "xe-dap-dien"))!;
   const [open, setOpen] = useState(boc === "1");
   useEffect(() => {
@@ -140,6 +147,7 @@ function ExplodePreview({ boc, xe, chon }: { boc: string; xe: string | null; cho
           exploded={open}
           explodedCamera={v.explodedCamera}
           realistic={v.realistic}
+          night={dem}
         >
           <ExplodeModel parts={v.parts} exploded={open} picked={chon} onPick={() => {}} />
         </ExplodeStage>

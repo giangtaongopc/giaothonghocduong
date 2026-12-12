@@ -2,13 +2,14 @@
 // bộ phận để xem nó làm gì và căn cứ (nguyên văn Luật 36, Nghị định 151, QCVN 68). Bộ phận chưa có văn bản quy định thì ghi rõ.
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
-import { Boxes, HardHat, Scale, Wrench } from "lucide-react";
+import { ArrowLeft, ArrowRight, Boxes, HardHat, Lightbulb, Moon, Scale, Wrench } from "lucide-react";
 import { Container, Notice, PageHeader } from "@/components/ui";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { PartBasisQuote } from "@/components/PartBasisQuote";
 import { VEHICLE_DOCS } from "@/content/vehicleParts";
 import { ExplodeModel, ExplodeStage } from "@/explode/kit";
 import { VEHICLES, type VehicleId } from "@/explode/vehicles";
+import { MopedLightsContext, type MopedTurn } from "@/vehicles3d/moped";
 import { useLearn } from "@/learn/store";
 import { useTx } from "@/i18n/tx";
 
@@ -18,6 +19,12 @@ export function VehicleExplorer({ initial = "xe-dap" }: { initial?: VehicleId })
   const [vid, setVid] = useState<VehicleId>(initial);
   const [exploded, setExploded] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
+  // xe gắn máy: bật đèn pha, xi nhan (đèn báo nháy trên đồng hồ), xem trong trời tối
+  const [night, setNight] = useState(false);
+  const [head, setHead] = useState(false);
+  const [turn, setTurn] = useState<MopedTurn>(null);
+  const lights = useMemo(() => ({ head, turn }), [head, turn]);
+  const hasLights = vid === "xe-may";
   const base = VEHICLES.find((x) => x.id === vid)!;
   // tên + ghi chú bộ phận: quản trị sửa được trên database (migration 042); hình 3D, căn cứ giữ trong code
   const texts = useLearn().parts;
@@ -58,11 +65,21 @@ export function VehicleExplorer({ initial = "xe-dap" }: { initial?: VehicleId })
           <SafeCanvas
             label={exploded ? tx("{xe} 3D – đã bóc tách", { xe: v.name }) : tx("{xe} 3D – nguyên chiếc", { xe: v.name })}
             fallback={fallback}
-            className="h-[420px] overflow-hidden rounded-2xl border border-line bg-[#FFF8E7] md:h-[540px]"
+            className={`h-[420px] overflow-hidden rounded-2xl border border-line md:h-[540px] ${hasLights && night ? "bg-[#0A0F1E]" : "bg-[#FFF8E7]"}`}
             allowShadows={false}
           >
-            <ExplodeStage key={v.id} camera={v.camera} target={v.target} exploded={exploded} explodedCamera={v.explodedCamera} realistic={v.realistic}>
-              <ExplodeModel parts={v.parts} exploded={exploded} picked={picked} onPick={(id) => setPicked((cur) => (id === cur ? null : id))} />
+            <ExplodeStage
+              key={v.id}
+              camera={v.camera}
+              target={v.target}
+              exploded={exploded}
+              explodedCamera={v.explodedCamera}
+              realistic={v.realistic}
+              night={hasLights && night}
+            >
+              <MopedLightsContext.Provider value={lights}>
+                <ExplodeModel parts={v.parts} exploded={exploded} picked={picked} onPick={(id) => setPicked((cur) => (id === cur ? null : id))} />
+              </MopedLightsContext.Provider>
             </ExplodeStage>
           </SafeCanvas>
           <div className="flex flex-wrap items-center gap-2">
@@ -70,6 +87,28 @@ export function VehicleExplorer({ initial = "xe-dap" }: { initial?: VehicleId })
               <Boxes className="mr-1 inline size-5" aria-hidden />
               {exploded ? tx("Ghép lại") : tx("Bóc tách")}
             </button>
+            {hasLights && (
+              <div className="flex flex-wrap gap-2" role="group" aria-label={tx("Đèn xe")}>
+                {(
+                  [
+                    [night, () => setNight((x) => !x), Moon, tx("Trời tối")],
+                    [head, () => setHead((x) => !x), Lightbulb, tx("Đèn pha")],
+                    [turn === "trai", () => setTurn((x) => (x === "trai" ? null : "trai")), ArrowLeft, tx("Xi nhan trái")],
+                    [turn === "phai", () => setTurn((x) => (x === "phai" ? null : "phai")), ArrowRight, tx("Xi nhan phải")],
+                  ] as const
+                ).map(([on, act, Icon, label]) => (
+                  <button
+                    key={label}
+                    aria-pressed={on}
+                    onClick={act}
+                    className={`min-h-11 rounded-full border-2 px-4 font-bold ${on ? "border-ink bg-primary" : "border-line bg-white text-muted"}`}
+                  >
+                    <Icon className="mr-1 inline size-4" aria-hidden />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
             <p className="text-xs text-muted">
               {tx("Kéo để xoay · cuộn / chụm hai ngón để phóng to · bấm vào bộ phận để làm nổi bật và xem · bấm ra chỗ trống để bỏ chọn")}
             </p>

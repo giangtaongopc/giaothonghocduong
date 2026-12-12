@@ -282,5 +282,10 @@ const dict: Record<string, string> = {
   "Nguồn và giới hạn": "출처와 한계",
   "Căn cứ trích nguyên văn: Luật 36/2024/QH15; {nd151} (Điều 26 – chép từ ảnh trang, chờ đối chiếu); {qc68}; {sd1}. Hình 3D là minh hoạ, không theo bản vẽ kỹ thuật. Yêu cầu kỹ thuật riêng cho từng bộ phận xe máy (đèn, gương, phanh…) cần thêm quy chuẩn xe mô tô, xe gắn máy – chưa có trong thư mục văn bản.":
     "원문 그대로 인용한 근거: 법률 36/2024/QH15; {nd151}(제26조 – 페이지 이미지에서 옮겨 적음, 대조 대기 중); {qc68}; {sd1}. 3D 모델은 예시이며 기술 도면이 아니다. 오토바이 각 부품(라이트, 거울, 브레이크…)의 개별 기술 요건에는 오토바이·모페드 기준이 더 필요한데 아직 문서 폴더에 없다. 번역은 참고용이며 베트남어 원문이 공식이다.",
+  "Đèn xe": "차량 등화",
+  "Trời tối": "밤",
+  "Đèn pha": "전조등",
+  "Xi nhan trái": "왼쪽 방향지시등",
+  "Xi nhan phải": "오른쪽 방향지시등",
 };
 export default dict;

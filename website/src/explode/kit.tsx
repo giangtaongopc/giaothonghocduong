@@ -234,6 +234,7 @@ export function ExplodeStage({
   exploded,
   explodedCamera,
   realistic,
+  night,
   children,
 }: {
   camera: V3;
@@ -243,8 +244,11 @@ export function ExplodeStage({
   explodedCamera?: V3;
   /** Vật liệu thật (kim loại, sơn bóng): thêm ánh sáng phản chiếu + bóng đổ. */
   realistic?: boolean;
+  /** Trời tối: tắt bớt ánh sáng, nền tối + mặt đường để thấy đèn xe chiếu. */
+  night?: boolean;
   children: ReactNode;
 }) {
+  const k = night ? 0.2 : 1;
   const near = new THREE.Vector3(...camera).distanceTo(new THREE.Vector3(...target));
   return (
     <>
@@ -255,15 +259,24 @@ export function ExplodeStage({
       ) : (
         <CameraRig exploded={exploded} near={near} far={near * 1.5} target={target} />
       )}
-      <ambientLight intensity={realistic ? 0.35 : 0.8} />
-      <directionalLight position={[4, 8, 6]} intensity={realistic ? 1.3 : 1.5} />
-      <directionalLight position={[-6, 3, -4]} intensity={0.4} />
+      <ambientLight intensity={(realistic ? 0.35 : 0.8) * k} />
+      <directionalLight position={[4, 8, 6]} intensity={(realistic ? 1.3 : 1.5) * k} />
+      <directionalLight position={[-6, 3, -4]} intensity={0.4 * k} />
       {realistic && (
-        <Environment resolution={256} frames={1}>
-          <Lightformer form="rect" intensity={3} position={[0, 6, 3]} scale={[10, 3, 1]} />
-          <Lightformer form="rect" intensity={1.5} position={[-6, 2, 3]} rotation-y={Math.PI / 2} scale={[8, 2, 1]} />
-          <Lightformer form="rect" intensity={1.2} position={[6, 2, -2]} rotation-y={-Math.PI / 2} scale={[8, 2, 1]} />
+        <Environment key={night ? "dem" : "ngay"} resolution={256} frames={1}>
+          <Lightformer form="rect" intensity={3 * k} position={[0, 6, 3]} scale={[10, 3, 1]} />
+          <Lightformer form="rect" intensity={1.5 * k} position={[-6, 2, 3]} rotation-y={Math.PI / 2} scale={[8, 2, 1]} />
+          <Lightformer form="rect" intensity={1.2 * k} position={[6, 2, -2]} rotation-y={-Math.PI / 2} scale={[8, 2, 1]} />
         </Environment>
+      )}
+      {night && (
+        <>
+          <color attach="background" args={["#0A0F1E"]} />
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.005, 0]}>
+            <circleGeometry args={[14, 48]} />
+            <meshStandardMaterial color="#3A3F48" roughness={0.9} />
+          </mesh>
+        </>
       )}
       {/* bóng tiếp đất chỉ vẽ ~1,5 giây đầu (vật đã đứng yên) – vẽ mỗi khung hình tốn gấp 3 lần sức máy, điện thoại khựng */}
       {realistic && !exploded && <ContactShadows frames={90} position={[0, 0, 0]} opacity={0.35} scale={9} blur={2.4} far={2} />}
