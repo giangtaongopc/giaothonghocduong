@@ -8,13 +8,24 @@
 import { useEffect, useMemo, useState } from "react";
 import { Box, Map as MapIcon, Pause, Play, Plus, Save, Trash2 } from "lucide-react";
 import { RULESET_VERSION } from "../../supabase/functions/_shared/algo/yield/rules.ts";
-import type { Arm, EmergencyClass, Officer, Scene, Vehicle, VehicleKind } from "../../supabase/functions/_shared/algo/yield/scene.ts";
+import {
+  moveOfTurn,
+  norm180,
+  turnAngle,
+  type Arm,
+  type EmergencyClass,
+  type Move,
+  type Officer,
+  type Scene,
+  type Vehicle,
+  type VehicleKind,
+} from "../../supabase/functions/_shared/algo/yield/scene.ts";
 import { solve, type Solution } from "../../supabase/functions/_shared/algo/yield/solve.ts";
 import { Button } from "@/components/ui";
 import { arrowCycleAt, axisOfAngle, cycleAt, type Axis } from "./lightCycle";
 import { RingNote } from "./RingNote";
 import { YieldDiagram } from "./YieldDiagram";
-import { YieldScene3D } from "./YieldScene3D";
+import { YieldScene3D, type CamView } from "./YieldScene3D";
 import { useYieldText } from "./yieldText";
 
 type Kind = "nga-ba" | "nga-tu" | "vong-xuyen";
@@ -75,10 +86,48 @@ const KINDS: { v: VehicleKind; t: string; g: KindGroup; e?: EmergencyClass }[] =
 const LETTERS = "ABCDEFGH";
 const COLOR_NAME: Record<string, string> = { xanh: "xanh", vang: "vàng", do: "đỏ" };
 
+/**
+ * Vị trí một xe SO VỚI BẠN (xe A – học sinh): học sinh nghĩ theo trái / phải của mình chứ không theo la bàn. "sau": cùng
+ * hướng, xếp sau bạn; "truoc": ở nhánh trước mặt, đi ngược chiều tới.
+ */
+type Rel = "ban" | "trai" | "phai" | "truoc" | "sau";
+const REL_NAME: Record<Exclude<Rel, "ban">, string> = {
+  trai: "Bên trái bạn",
+  phai: "Bên phải bạn",
+  truoc: "Trước mặt (đi ngược chiều tới)",
+  sau: "Phía sau bạn",
+};
+/** Góc nhánh so với hướng đi của bạn (độ, ngược chiều kim đồng hồ). */
+const REL_DEG: Record<"trai" | "phai" | "truoc", number> = { trai: 90, phai: -90, truoc: 0 };
+const MOVES: { v: Move; t: string }[] = [
+  { v: "thang", t: "Đi thẳng" },
+  { v: "trai", t: "Rẽ trái" },
+  { v: "phai", t: "Rẽ phải" },
+  { v: "quay-dau", t: "Quay đầu" },
+];
+
 interface VehCfg {
   kind: VehicleKind;
-  arm: string;
-  exit: string;
+  rel: Rel;
+  move: Move;
+}
+
+type ArmDef = (typeof ARMS)[number];
+/** Nhánh của một xe theo vị trí so với bạn (bạn đi vào từ nhánh `me`). */
+function armOfRel(list: readonly ArmDef[], me: ArmDef, rel: Rel): ArmDef | undefined {
+  if (rel === "ban" || rel === "sau") return me;
+  const want = me.angle + 180 + REL_DEG[rel];
+  return list.find((a) => Math.abs(norm180(a.angle - want)) < 1);
+}
+/** Nhánh ra theo hướng đi (không có → hướng đó không đi được ở nút giao này). */
+function exitOfMove(list: readonly ArmDef[], from: ArmDef, move: Move): ArmDef | undefined {
+  return list.find((b) => moveOfTurn(turnAngle(from.angle, b.angle)) === move);
+}
+/** Nhánh theo vị trí so với bạn (người điều khiển giao thông quay mặt về…). */
+function relOfArm(me: ArmDef, a: ArmDef): string {
+  if (a.id === me.id) return "Mặt nhìn về phía bạn";
+  const d = norm180(a.angle - (me.angle + 180));
+  return Math.abs(d) < 1 ? "Mặt nhìn về phía trước bạn" : d > 0 ? "Mặt nhìn về bên trái bạn" : "Mặt nhìn về bên phải bạn";
 }
 
 const sel = "min-h-11 w-full min-w-0 rounded-xl border border-line bg-white px-2";
@@ -100,10 +149,15 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
   const [main, setMain] = useState<Axis>("bn");
   const [officer, setOfficer] = useState<{ pose: Officer["pose"]; facing: string }>({ pose: "b", facing: "nam" });
   const [veh, setVeh] = useState<VehCfg[]>([
-    { kind: "xe-dap-dien", arm: "nam", exit: "bac" },
-    { kind: "xe-con", arm: "tay", exit: "dong" },
-    { kind: "xe-tai", arm: "bac", exit: "dong" },
+    { kind: "xe-dap-dien", rel: "ban", move: "thang" },
+    { kind: "xe-con", rel: "trai", move: "thang" },
+    { kind: "xe-tai", rel: "truoc", move: "trai" },
   ]);
+  /** Ngã ba: bạn đi trên đường nhánh (gặp đường chính trước mặt) hay trên đường chính. */
+  const [meRoad, setMeRoad] = useState<"nhanh" | "chinh">("nhanh");
+  /** Góc nhìn cảnh 3D: trên cao, thứ ba (sau lưng bạn), thứ nhất (mắt bạn) + ngoái nhìn trái / phải. */
+  const [camView, setCamView] = useState<CamView>("ba");
+  const [look, setLook] = useState(0);
   const [shown, setShown] = useState(false);
   const yt = useYieldText();
   const { tx } = yt;
@@ -125,15 +179,33 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
   const arrowKey = arr ? JSON.stringify(arr.arrows) : "";
 
   const armList = useMemo(() => ARMS.filter((a) => kind !== "nga-ba" || a.id !== "bac"), [kind]);
+  const meArm = ARMS.find((a) => a.id === (kind === "nga-ba" && meRoad === "chinh" ? "tay" : "nam"))!;
+  // đổi nút giao / đường của bạn: vị trí hoặc hướng không còn → tự chọn cái gần nhất còn đi được (xe bạn không biến mất)
+  useEffect(() => {
+    setVeh((list) => {
+      let changedAny = false;
+      const next = list.map((v) => {
+        const rel = armOfRel(armList, meArm, v.rel) ? v.rel : (["phai", "trai", "truoc", "sau"] as const).find((r) => armOfRel(armList, meArm, r))!;
+        const from = armOfRel(armList, meArm, rel)!;
+        const move = exitOfMove(armList, from, v.move) ? v.move : MOVES.find((m) => exitOfMove(armList, from, m.v))!.v;
+        if (rel === v.rel && move === v.move) return v;
+        changedAny = true;
+        return { ...v, rel, move };
+      });
+      return changedAny ? next : list;
+    });
+  }, [armList, meArm]);
   const scene: Scene = useMemo(() => {
     const vs: Vehicle[] = [];
     const count = new Map<string, number>();
     veh.forEach((v, i) => {
-      if (!armList.some((a) => a.id === v.arm) || !armList.some((a) => a.id === v.exit) || v.arm === v.exit) return;
+      const from = armOfRel(armList, meArm, v.rel);
+      const to = from && exitOfMove(armList, from, v.move);
+      if (!from || !to) return;
       const k = KINDS.find((x) => x.v === v.kind)!;
-      const q = count.get(v.arm) ?? 0;
-      count.set(v.arm, q + 1);
-      vs.push({ id: `x${i + 1}`, kind: v.kind, label: `${k.t} (${LETTERS[i]})`, arm: v.arm, exit: v.exit, queue: q, ...(k.e ? { emergency: k.e } : {}) });
+      const q = count.get(from.id) ?? 0;
+      count.set(from.id, q + 1);
+      vs.push({ id: `x${i + 1}`, kind: v.kind, label: `${k.t} (${LETTERS[i]})`, arm: from.id, exit: to.id, queue: q, ...(k.e ? { emergency: k.e } : {}) });
     });
     const [bnLight, dtLight] = lightKey ? lightKey.split("|") : ["", ""];
     const arms: Arm[] = armList.map((a) => {
@@ -149,7 +221,7 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
       vehicles: vs,
       ...(control === "nguoi" ? { officer: { pose: officer.pose, facing: ARMS.find((a) => a.id === officer.facing)!.angle } } : {}),
     };
-  }, [kind, control, main, officer, veh, armList, lightKey, arrowKey]);
+  }, [kind, control, main, officer, veh, armList, meArm, lightKey, arrowKey]);
 
   // lời giải cập nhật theo cảnh (đèn đổi màu → giải lại)
   const result = useMemo(() => (shown ? solve(scene) : null), [shown, scene]);
@@ -204,14 +276,67 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
           </p>
         )}
         {view === "3d" ? (
-          <YieldScene3D scene={scene} countdown={cyc} className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-line" />
+          <>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={tx("Góc nhìn")}>
+              {(
+                [
+                  ["ba", "Góc nhìn thứ ba (sau lưng bạn)"],
+                  ["mot", "Góc nhìn thứ nhất (mắt bạn)"],
+                  ["tren", "Trên cao"],
+                ] as const
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={camView === k}
+                  onClick={() => (setCamView(k), setLook(0))}
+                  className={`min-h-11 rounded-full border-2 px-3 text-sm font-bold ${camView === k ? "border-ink bg-sun" : "border-line bg-white"}`}
+                >
+                  {tx(label)}
+                </button>
+              ))}
+            </div>
+            <div className="relative">
+              <YieldScene3D
+                scene={scene}
+                countdown={cyc}
+                me={scene.vehicles[0]?.id === "x1" ? "x1" : null}
+                camView={camView}
+                look={look}
+                className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-line"
+              />
+              {camView !== "tren" && scene.vehicles[0]?.id === "x1" && (
+                <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1.5" role="group" aria-label={tx("Ngoái nhìn")}>
+                  {(
+                    [
+                      [75, "◀ Nhìn trái"],
+                      [0, "Nhìn thẳng"],
+                      [-75, "Nhìn phải ▶"],
+                    ] as const
+                  ).map(([deg, label]) => (
+                    <button
+                      key={deg}
+                      type="button"
+                      aria-pressed={look === deg}
+                      onClick={() => setLook(deg)}
+                      className={`min-h-11 rounded-full border-2 px-3 text-sm font-extrabold shadow ${look === deg ? "border-ink bg-sun" : "border-line bg-white/90"}`}
+                    >
+                      {tx(label)}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </>
         ) : (
           <div className="mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-white">
             <YieldDiagram scene={scene} className="aspect-square w-full" />
           </div>
         )}
         <p className="text-xs text-muted">
-          {tx("Kéo để dời cảnh, cuộn hoặc chụm hai ngón để phóng to. Biển và đèn do máy tự đặt theo cách điều khiển đã chọn.")}
+          {tx(
+            "Xe A là bạn. Kéo chuột trái để dời, chuột phải để xoay, cuộn hoặc chụm hai ngón để phóng to. Biển và đèn do máy tự đặt theo cách điều khiển đã chọn.",
+          )}
         </p>
       </div>
       <div className="grid min-w-0 content-start gap-3">
@@ -237,8 +362,17 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
           <label className="grid gap-1 font-bold">
             {tx("Đường ưu tiên")}
             <select className={sel} value={main} onChange={(e) => (setMain(e.target.value as Axis), changed())}>
-              <option value="bn">{tx("Trục Bắc – Nam (biển I.401)")}</option>
-              <option value="dt">{tx("Trục Đông – Tây (biển I.401)")}</option>
+              <option value="bn">{tx("Đường bạn đang đi (biển I.401)")}</option>
+              <option value="dt">{tx("Đường cắt ngang trước mặt bạn (biển I.401)")}</option>
+            </select>
+          </label>
+        )}
+        {kind === "nga-ba" && (
+          <label className="grid gap-1 font-bold">
+            {tx("Bạn đang đi trên")}
+            <select className={sel} value={meRoad} onChange={(e) => (setMeRoad(e.target.value as "nhanh" | "chinh"), changed())}>
+              <option value="nhanh">{tx("Đường nhánh – gặp đường chính trước mặt")}</option>
+              <option value="chinh">{tx("Đường chính – đường nhánh ở bên phải bạn")}</option>
             </select>
           </label>
         )}
@@ -262,7 +396,7 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
             >
               {armList.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {tx("Mặt nhìn về {huong}", { huong: tx(a.name) })}
+                  {tx(relOfArm(meArm, a))}
                 </option>
               ))}
             </select>
@@ -289,47 +423,69 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
                   </optgroup>
                 ))}
               </select>
+              {v.rel === "ban" ? (
+                <span className="grid min-h-11 place-items-center rounded-xl bg-sun px-2 text-center font-extrabold">{tx("Bạn")}</span>
+              ) : (
+                <select
+                  aria-label={tx("Xe {x} ở đâu so với bạn", { x: LETTERS[i] })}
+                  className={sel}
+                  value={v.rel}
+                  onChange={(e) => (setVeh(veh.map((x, j) => (j === i ? { ...x, rel: e.target.value as Rel } : x))), changed())}
+                >
+                  {(Object.keys(REL_NAME) as (keyof typeof REL_NAME)[]).map((r) => (
+                    <option key={r} value={r} disabled={!armOfRel(armList, meArm, r)}>
+                      {tx(REL_NAME[r])}
+                    </option>
+                  ))}
+                </select>
+              )}
               <select
-                aria-label={tx("Xe {x} đến từ", { x: LETTERS[i] })}
+                aria-label={tx("Xe {x} đi hướng nào", { x: LETTERS[i] })}
                 className={sel}
-                value={v.arm}
-                onChange={(e) => (setVeh(veh.map((x, j) => (j === i ? { ...x, arm: e.target.value } : x))), changed())}
+                value={v.move}
+                onChange={(e) => (setVeh(veh.map((x, j) => (j === i ? { ...x, move: e.target.value as Move } : x))), changed())}
               >
-                {armList.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {tx("Từ {huong}", { huong: tx(a.name) })}
-                  </option>
-                ))}
+                {MOVES.map((m) => {
+                  const from = armOfRel(armList, meArm, v.rel);
+                  return (
+                    <option key={m.v} value={m.v} disabled={!from || !exitOfMove(armList, from, m.v)}>
+                      {tx(m.t)}
+                    </option>
+                  );
+                })}
               </select>
-              <select
-                aria-label={tx("Xe {x} đi tới", { x: LETTERS[i] })}
-                className={sel}
-                value={v.exit}
-                onChange={(e) => (setVeh(veh.map((x, j) => (j === i ? { ...x, exit: e.target.value } : x))), changed())}
-              >
-                {armList.map((a) => (
-                  <option key={a.id} value={a.id} disabled={a.id === v.arm}>
-                    {tx("Ra {huong}", { huong: tx(a.name) })}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                aria-label={tx("Bỏ xe {x}", { x: LETTERS[i] })}
-                className="grid min-h-11 place-items-center rounded-xl border border-line"
-                onClick={() => (setVeh(veh.filter((_, j) => j !== i)), changed())}
-              >
-                <Trash2 className="size-4" aria-hidden />
-              </button>
+              {v.rel === "ban" ? (
+                <span aria-hidden />
+              ) : (
+                <button
+                  type="button"
+                  aria-label={tx("Bỏ xe {x}", { x: LETTERS[i] })}
+                  className="grid min-h-11 place-items-center rounded-xl border border-line"
+                  onClick={() => (setVeh(veh.filter((_, j) => j !== i)), changed())}
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                </button>
+              )}
             </div>
           ))}
           {veh.length < 6 && (
             <Button
               variant="secondary"
-              onClick={() => (setVeh([...veh, { kind: "xe-con", arm: armList[0].id, exit: armList[2 % armList.length].id }]), changed())}
+              onClick={() => {
+                const rel = (["phai", "trai", "truoc", "sau"] as const).find((r) => armOfRel(armList, meArm, r))!;
+                const from = armOfRel(armList, meArm, rel)!;
+                const move = MOVES.find((m) => exitOfMove(armList, from, m.v))!.v;
+                setVeh([...veh, { kind: "xe-con", rel, move }]);
+                changed();
+              }}
             >
               <Plus className="size-4" aria-hidden /> {tx("Thêm xe")}
             </Button>
+          )}
+          {scene.vehicles.length < veh.length && (
+            <p className="text-sm font-bold text-danger-ink">
+              {tx("Có xe chọn vị trí hoặc hướng đi không có ở nút giao này – xe đó chưa hiện. Chọn lại vị trí hoặc hướng đi.")}
+            </p>
           )}
         </fieldset>
         <Button onClick={() => (setMsg(""), setShown(true))}>

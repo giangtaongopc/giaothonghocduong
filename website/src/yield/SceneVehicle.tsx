@@ -62,41 +62,42 @@ function Centered({ children }: { children: ReactNode }) {
 }
 
 /** Xe con / xe ưu tiên / xe hai bánh: X về trước, tâm xe ở gốc. */
-function SmallBody({ kind, color }: { kind: VehicleKind; color: string }) {
+/** `noRider`: góc nhìn thứ nhất – mắt bạn ở chỗ đầu người lái, không vẽ người. */
+function SmallBody({ kind, color, noRider }: { kind: VehicleKind; color: string; noRider?: boolean }) {
   switch (kind) {
     case "xe-dap":
       return (
         <>
           <CityBike accent={color} />
-          <RiderBody ride="xe-dap" helmetColor={color} simpleHelmet />
+          {!noRider && <RiderBody ride="xe-dap" helmetColor={color} simpleHelmet />}
         </>
       );
     case "xe-dap-dien":
       return (
         <>
           <EBikeScooter color={color} />
-          <RiderBody ride="xe-dap-dien" helmetColor={color} simpleHelmet />
+          {!noRider && <RiderBody ride="xe-dap-dien" helmetColor={color} simpleHelmet />}
         </>
       );
     case "xe-gan-may":
       return (
         <>
           <Moped color={color} />
-          <RiderBody ride="xe-may" helmetColor={color} simpleHelmet />
+          {!noRider && <RiderBody ride="xe-may" helmetColor={color} simpleHelmet />}
         </>
       );
     case "xe-may-dien":
       return (
         <>
           <EScooter color={color} />
-          <RiderBody ride="xe-may" helmetColor={color} simpleHelmet />
+          {!noRider && <RiderBody ride="xe-may" helmetColor={color} simpleHelmet />}
         </>
       );
     case "mo-to":
       return (
         <>
           <Moped color={color} />
-          <RiderBody ride="xe-may" helmetColor={color} simpleHelmet bag={false} shirt={ADULT_SHIRT} />
+          {!noRider && <RiderBody ride="xe-may" helmetColor={color} simpleHelmet bag={false} shirt={ADULT_SHIRT} />}
         </>
       );
     case "xich-lo":
@@ -137,12 +138,14 @@ export function SceneVehicle({
   front,
   center,
   heading,
+  noRider,
 }: {
   kind: VehicleKind;
   color: string;
   front: { x: number; y: number };
   center: { x: number; y: number };
   heading: number;
+  noRider?: boolean;
 }) {
   const poseRef = useRef<Pose>({ x: front.x, y: front.y, theta: heading });
   poseRef.current = { x: front.x, y: front.y, theta: heading };
@@ -152,7 +155,7 @@ export function SceneVehicle({
   return (
     <group position={[center.x, 0, -center.y]} rotation={[0, heading, 0]}>
       <Centered>
-        <SmallBody kind={kind} color={color} />
+        <SmallBody kind={kind} color={color} noRider={noRider} />
       </Centered>
     </group>
   );

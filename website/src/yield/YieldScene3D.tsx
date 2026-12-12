@@ -148,7 +148,7 @@ function placeOf(scene: Scene, v: Vehicle, g: Geo) {
   return { a, small, p, heading, len, cx, cy };
 }
 
-function VehicleView({ scene, v, g, highlight }: { scene: Scene; v: Vehicle; g: Geo; highlight: boolean }) {
+function VehicleView({ scene, v, g, highlight, firstPerson }: { scene: Scene; v: Vehicle; g: Geo; highlight: boolean; firstPerson?: boolean }) {
   const { small, p, heading, len, cx, cy } = placeOf(scene, v, g);
   const rot = headingToRotY(heading);
   const letter = v.label.match(/\(([A-Z])\)/)?.[1] ?? v.label.slice(0, 1);
@@ -158,17 +158,19 @@ function VehicleView({ scene, v, g, highlight }: { scene: Scene; v: Vehicle; g: 
   const roof = small ? 2.1 : big ? 3.9 : v.kind === "xe-con" || v.kind === "xe-cong-an" ? 1.8 : 3.2;
   return (
     <>
-      <SceneVehicle kind={v.kind} color={colorOfKind(v.kind)} front={p} center={{ x: cx, y: cy }} heading={heading} />
+      <SceneVehicle kind={v.kind} color={colorOfKind(v.kind)} front={p} center={{ x: cx, y: cy }} heading={heading} noRider={firstPerson} />
       <group position={[cx, 0, -cy]} rotation={[0, rot, 0]}>
         <BlobShadow w={w} l={len} />
       </group>
-      <TagSprite
-        text={letter}
-        tone={v.emergency ? "danger" : highlight ? "safe" : "info"}
-        position={small ? [cx, roof, -cy] : [p.x - Math.cos(heading) * 1.5, roof, -(p.y - Math.sin(heading) * 1.5)]}
-        px={34}
-        bubble
-      />
+      {!firstPerson && (
+        <TagSprite
+          text={letter}
+          tone={v.emergency ? "danger" : highlight ? "safe" : "info"}
+          position={small ? [cx, roof, -cy] : [p.x - Math.cos(heading) * 1.5, roof, -(p.y - Math.sin(heading) * 1.5)]}
+          px={34}
+          bubble
+        />
+      )}
     </>
   );
 }
@@ -277,11 +279,46 @@ function camPose(scene: Scene, g: Geo, focus: Vehicle | undefined, quay: boolean
   return { pos, target: [mx, 0, -my] as const };
 }
 
-function Cam({ pos, target }: { pos: readonly [number, number, number]; target: readonly [number, number, number] }) {
+/** Góc nhìn cảnh: trên cao (toàn nút giao), thứ ba (sau lưng xe của bạn), thứ nhất (mắt bạn). */
+export type CamView = "tren" | "ba" | "mot";
+
+/**
+ * Máy quay theo xe của bạn. `look`: ngoái nhìn (độ, + trái, − phải) – thứ ba thì máy vòng quanh xe, thứ nhất thì quay đầu.
+ * Mắt người lái: xe hai bánh ~1,55 m giữa yên; ô tô con ~1,2 m, ngồi lệch trái (tay lái thuận); xe lớn ~2,4 m.
+ */
+function followPose(scene: Scene, g: Geo, me: Vehicle, view: "ba" | "mot", look: number) {
+  const o = placeOf(scene, me, g);
+  const h = o.heading + (look * Math.PI) / 180;
+  const dir = { x: Math.cos(h), y: Math.sin(h) };
+  const fwd = { x: Math.cos(o.heading), y: Math.sin(o.heading) };
+  const left = { x: -fwd.y, y: fwd.x };
+  const big = BIG.includes(me.kind);
+  if (view === "ba") {
+    const back = o.small ? 6 : o.len / 2 + 6;
+    const up = o.small ? 3 : big ? 6 : 4;
+    const pos = [o.cx - dir.x * back, up, -(o.cy - dir.y * back)] as const;
+    const target = [o.cx + dir.x * 6, 1, -(o.cy + dir.y * 6)] as const;
+    return { pos, target, fov: 50 };
+  }
+  const ahead = o.small ? -0.15 : big ? o.len / 2 - 1.2 : 0.2;
+  const side = o.small ? 0 : big ? 0.5 : 0.38;
+  const eyeH = o.small ? 1.55 : big ? 2.4 : 1.2;
+  const ex = o.cx + fwd.x * ahead + left.x * side;
+  const ey = o.cy + fwd.y * ahead + left.y * side;
+  const pos = [ex, eyeH, -ey] as const;
+  const target = [ex + dir.x * 12, eyeH - 0.9, -(ey + dir.y * 12)] as const;
+  return { pos, target, fov: 62 };
+}
+
+function Cam({ pos, target, fov = 45 }: { pos: readonly [number, number, number]; target: readonly [number, number, number]; fov?: number }) {
   const { camera } = useThree();
   // chỉ đặt lại khi góc mặc định ĐỔI THẬT (đèn đổi màu dựng lại cảnh – không được kéo camera người dùng đang xem về chỗ cũ)
-  const key = [...pos, ...target].map((n) => n.toFixed(2)).join(",");
+  const key = [...pos, ...target, fov].map((n) => n.toFixed(2)).join(",");
   useEffect(() => {
+    const cam = camera as THREE.PerspectiveCamera;
+    cam.fov = fov;
+    cam.near = 0.1;
+    cam.updateProjectionMatrix();
     camera.position.set(pos[0], pos[1], pos[2]);
     camera.lookAt(target[0], target[1], target[2]);
   }, [camera, key]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -294,11 +331,19 @@ const AXIS_NAME: Record<Axis, string> = { bn: "Bắc – Nam", dt: "Đông – T
 export function YieldScene3D({
   scene,
   highlight,
+  me = null,
+  camView = "tren",
+  look = 0,
   countdown,
   className = "",
 }: {
   scene: Scene;
   highlight?: string | null;
+  /** Xe của bạn (góc nhìn thứ nhất / thứ ba bám theo xe này). */
+  me?: string | null;
+  camView?: CamView;
+  /** Ngoái nhìn: độ, + trái, − phải. */
+  look?: number;
   /** Đồng hồ đếm lùi của đèn (ngã tư có chu kỳ đèn). */
   countdown?: CycleState | null;
   className?: string;
@@ -309,7 +354,12 @@ export function YieldScene3D({
   const signs = useMemo(() => signSpots(scene, g), [scene, g]);
   const [quay] = useState(isQuay);
   const focus = scene.vehicles.find((v) => v.id === highlight) ?? scene.vehicles[0];
-  const camRaw = useMemo(() => camPose(scene, g, focus, quay), [scene, g, focus, quay]);
+  const meV = scene.vehicles.find((v) => v.id === me);
+  const follow = camView !== "tren" && meV ? camView : null;
+  const camRaw = useMemo(
+    () => (follow && meV ? followPose(scene, g, meV, follow, look) : { ...camPose(scene, g, focus, quay), fov: 45 }),
+    [scene, g, focus, quay, follow, meV, look],
+  );
   const camKey = [...camRaw.pos, ...camRaw.target].map((n) => n.toFixed(2)).join(",");
   const cam = useMemo(() => camRaw, [camKey]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
@@ -323,9 +373,10 @@ export function YieldScene3D({
       >
         <ToonSky fog={[90, 220]} />
         <ToonLights />
-        <Cam pos={cam.pos} target={cam.target} />
+        <Cam pos={cam.pos} target={cam.target} fov={cam.fov} />
         <MapControls
           makeDefault
+          enabled={follow !== "mot"}
           target={cam.target as [number, number, number]}
           maxPolarAngle={1.45}
           minDistance={quay ? 10 : 4}
@@ -342,7 +393,7 @@ export function YieldScene3D({
           <Arrow key={p.id} pts={p.pts} dim={!!highlight && highlight !== p.id} />
         ))}
         {scene.vehicles.map((v) => (
-          <VehicleView key={v.id} scene={scene} v={v} g={g} highlight={highlight === v.id} />
+          <VehicleView key={v.id} scene={scene} v={v} g={g} highlight={highlight === v.id} firstPerson={follow === "mot" && v.id === me} />
         ))}
       </SafeCanvas>
       <ArrowLights scene={scene} className="pointer-events-none absolute bottom-2 left-2" />
