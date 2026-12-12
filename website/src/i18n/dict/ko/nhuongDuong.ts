@@ -341,5 +341,33 @@ const dict: Record<string, string> = {
   "Đổi hướng đi của bạn": "내 진행 방향 바꾸기",
   "Thêm xe cứu thương": "구급차 추가",
   "Xem các xe chạy theo luật": "차량이 규칙대로 달리는 모습 보기",
+  // "Luật chạy được" GĐ3 – Ví dụ của luật
+  "Ví dụ của luật": "법 적용 예시",
+  "Chọn ví dụ": "예시 선택",
+  "Xe A là bạn. Đoán trước xe nào đi, xe nào chờ – rồi bấm Chạy theo luật. Thứ tự đi và lời giải do Thuật toán E tính từ cảnh, không viết tay.":
+    "A 차량이 바로 당신입니다. 어느 차가 가고 어느 차가 기다릴지 먼저 예상한 뒤 '규칙대로 달리기'를 누르세요. 순서와 설명은 알고리즘 E가 장면에서 계산한 것이며 사람이 쓴 것이 아닙니다.",
+  "Luật nói (trích nguyên văn):": "법 조문(원문):",
+  "Áp vào cảnh này": "이 장면에 적용하면",
+  "Đổi một điều:": "한 가지만 바꾸기:",
+  "Cảnh gốc": "원래 장면",
+  "Mở trong Tự dựng ngã tư để đổi thêm": "'교차로 직접 만들기'에서 열어 더 바꾸기",
+  "Câu trong đề thi cùng quy tắc": "같은 규칙의 시험 문제",
+  "Chưa có câu nào trong phần đã dựng lại của bộ 600 câu dùng quy tắc này.": "600문항 중 다시 만든 문제에는 아직 이 규칙을 쓰는 문제가 없습니다.",
+  "Tình huống thực tế chỉ được thêm khi có nguồn kiểm chứng (văn bản, bài báo, ảnh của nhóm) – máy không tự bịa vụ việc. Ví dụ ở đây do nhóm dựng để minh hoạ đúng khoản luật.":
+    "실제 사례는 확인할 수 있는 출처(문서, 기사, 팀이 찍은 사진)가 있을 때만 추가합니다 – 컴퓨터는 사건을 지어내지 않습니다. 여기의 예시는 조항을 정확히 보여 주기 위해 팀이 만든 것입니다.",
+  "Đèn đỏ là cấm đi": "빨간불은 진행 금지",
+  "Đèn vàng phải dừng trước vạch": "노란불은 정지선 앞에서 멈춤",
+  "Theo hiệu lệnh người điều khiển giao thông": "교통 정리 요원의 신호에 따르기",
+  "Xe trên đường không ưu tiên nhường xe trên đường ưu tiên": "우선도로가 아닌 도로의 차는 우선도로의 차에 양보",
+  "Không có báo hiệu: nhường xe đến từ bên phải": "신호·표지가 없을 때: 오른쪽에서 오는 차에 양보",
+  "Vòng xuyến có báo hiệu: nhường xe đến từ bên trái": "표지가 있는 회전교차로: 왼쪽에서 오는 차에 양보",
+  "Xe rẽ nhường xe đi ngược chiều": "회전하는 차는 마주 오는 차에 양보",
+  "Nhường đường cho xe ưu tiên": "긴급 차량에 길 양보",
+  "Đèn đổi pha: hướng của bạn xanh": "신호가 바뀜: 당신 방향이 초록불",
+  "Người điều khiển quay sang hướng khác": "교통 정리 요원이 다른 방향으로 돌아섬",
+  "Đường của bạn là đường ưu tiên": "당신의 도로가 우선도로",
+  "Xe con đến từ bên trái bạn": "승용차가 당신 왼쪽에서 옴",
+  "Xe tải đi thẳng": "트럭이 직진",
+  "Thay xe cứu thương bằng xe con": "구급차를 승용차로 바꾸기",
 };
 export default dict;

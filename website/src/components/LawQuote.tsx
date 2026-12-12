@@ -4,11 +4,11 @@ import { QuoteLines } from "@/i18n/RefQuote";
 import { lawRef, useTx } from "@/i18n/tx";
 
 /** Trích nguyên văn một điều, khoản Luật 36/2024/QH15 (bấm để mở). Thứ tiếng khác: bản dịch tham khảo (từ điển "luat36") + nguyên văn. */
-export function LawQuote({ k }: { k: LawKey }) {
+export function LawQuote({ k, open = false }: { k: LawKey; open?: boolean }) {
   const l = LAW36[k];
   const tx = useTx("luat36");
   return (
-    <details className="text-sm">
+    <details className="text-sm" open={open}>
       <summary className="cursor-pointer py-2 font-semibold text-info">
         <Scale className="mr-1 inline size-4" aria-hidden />
         {tx("Luật Trật tự, an toàn giao thông đường bộ 36/2024/QH15 – {ref}", { ref: `${lawRef(l.article, tx)}, ${lawRef(l.clause, tx)}` })}

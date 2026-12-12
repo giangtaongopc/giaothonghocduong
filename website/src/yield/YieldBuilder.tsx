@@ -43,6 +43,7 @@ import { SimBar, SimStatus, useSim } from "./SimPlayer";
 import { YieldDiagram } from "./YieldDiagram";
 import { useNoPageWheel, YieldScene3D, type CamView } from "./YieldScene3D";
 import { useYieldText } from "./yieldText";
+import { parseDung } from "./lawExamples";
 
 const sel =
   "min-h-11 w-full min-w-0 cursor-pointer rounded-xl border border-line bg-white px-3 text-sm font-semibold transition-colors hover:border-ink/40 hover:bg-cream focus-visible:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:text-base lg:text-sm xl:text-base";
@@ -273,6 +274,20 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
     const c = p.get("ma");
     const lv = LEVELS.find((l) => l.v === p.get("muc"))?.v ?? "vua";
     if (isCode(c)) applyCode(c, lv);
+    else {
+      // mở từ thẻ "Ví dụ của luật" (?dung=…): dựng đúng cảnh ví dụ để học sinh đổi thêm
+      const d = parseDung(p.get("dung"));
+      if (d) {
+        setKind(d.cfg.kind);
+        setControl(d.cfg.control);
+        setMain(d.cfg.main);
+        setMeRoad(d.cfg.meRoad);
+        setOfficer(d.cfg.officer);
+        setVeh(d.cfg.veh);
+        setT(d.t);
+        setRunning(false);
+      }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const copyLink = async () => {

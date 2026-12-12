@@ -346,5 +346,33 @@ const dict: Record<string, string> = {
   "Đổi hướng đi của bạn": "Change your direction",
   "Thêm xe cứu thương": "Add an ambulance",
   "Xem các xe chạy theo luật": "See the vehicles run by the rules",
+  // "Luật chạy được" GĐ3 – Ví dụ của luật
+  "Ví dụ của luật": "Examples of the law",
+  "Chọn ví dụ": "Choose an example",
+  "Xe A là bạn. Đoán trước xe nào đi, xe nào chờ – rồi bấm Chạy theo luật. Thứ tự đi và lời giải do Thuật toán E tính từ cảnh, không viết tay.":
+    "Vehicle A is you. Guess first which vehicle goes and which waits – then press Run by the rules. The order and the explanation are computed from the scene by Algorithm E, not written by hand.",
+  "Luật nói (trích nguyên văn):": "What the law says (verbatim):",
+  "Áp vào cảnh này": "Applied to this scene",
+  "Đổi một điều:": "Change one thing:",
+  "Cảnh gốc": "Original scene",
+  "Mở trong Tự dựng ngã tư để đổi thêm": "Open in Build your own intersection to change more",
+  "Câu trong đề thi cùng quy tắc": "Exam questions with the same rule",
+  "Chưa có câu nào trong phần đã dựng lại của bộ 600 câu dùng quy tắc này.": "None of the rebuilt questions from the 600-question bank uses this rule yet.",
+  "Tình huống thực tế chỉ được thêm khi có nguồn kiểm chứng (văn bản, bài báo, ảnh của nhóm) – máy không tự bịa vụ việc. Ví dụ ở đây do nhóm dựng để minh hoạ đúng khoản luật.":
+    "Real-life cases are added only with a verified source (documents, news articles, the team's own photos) – the computer does not invent incidents. The examples here are built by the team to illustrate the exact clause.",
+  "Đèn đỏ là cấm đi": "A red light means no going",
+  "Đèn vàng phải dừng trước vạch": "A yellow light means stop before the line",
+  "Theo hiệu lệnh người điều khiển giao thông": "Follow the traffic controller's signals",
+  "Xe trên đường không ưu tiên nhường xe trên đường ưu tiên": "Vehicles on a non-priority road give way to vehicles on the priority road",
+  "Không có báo hiệu: nhường xe đến từ bên phải": "No signs or signals: give way to vehicles coming from the right",
+  "Vòng xuyến có báo hiệu: nhường xe đến từ bên trái": "Signed roundabout: give way to vehicles coming from the left",
+  "Xe rẽ nhường xe đi ngược chiều": "A turning vehicle gives way to oncoming traffic",
+  "Nhường đường cho xe ưu tiên": "Give way to priority vehicles",
+  "Đèn đổi pha: hướng của bạn xanh": "Light changes phase: green for your direction",
+  "Người điều khiển quay sang hướng khác": "The traffic controller turns to another direction",
+  "Đường của bạn là đường ưu tiên": "Your road is the priority road",
+  "Xe con đến từ bên trái bạn": "The car comes from your left",
+  "Xe tải đi thẳng": "The truck goes straight",
+  "Thay xe cứu thương bằng xe con": "Replace the ambulance with a car",
 };
 export default dict;

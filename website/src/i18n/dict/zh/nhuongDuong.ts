@@ -335,5 +335,33 @@ const dict: Record<string, string> = {
   "Đổi hướng đi của bạn": "改变你的行驶方向",
   "Thêm xe cứu thương": "加一辆救护车",
   "Xem các xe chạy theo luật": "观看车辆按规则行驶",
+  // "Luật chạy được" GĐ3 – Ví dụ của luật
+  "Ví dụ của luật": "法规示例",
+  "Chọn ví dụ": "选择示例",
+  "Xe A là bạn. Đoán trước xe nào đi, xe nào chờ – rồi bấm Chạy theo luật. Thứ tự đi và lời giải do Thuật toán E tính từ cảnh, không viết tay.":
+    "A车就是你。先猜哪辆车先走、哪辆车等待——再按“按规则行驶”。通行顺序和解释由算法E根据场景计算，不是人工编写。",
+  "Luật nói (trích nguyên văn):": "法规原文：",
+  "Áp vào cảnh này": "应用到此场景",
+  "Đổi một điều:": "改变一件事：",
+  "Cảnh gốc": "原始场景",
+  "Mở trong Tự dựng ngã tư để đổi thêm": "在“自己搭建路口”中打开，继续修改",
+  "Câu trong đề thi cùng quy tắc": "同一规则的考试题",
+  "Chưa có câu nào trong phần đã dựng lại của bộ 600 câu dùng quy tắc này.": "600题题库中已重建的题目暂时没有使用此规则的。",
+  "Tình huống thực tế chỉ được thêm khi có nguồn kiểm chứng (văn bản, bài báo, ảnh của nhóm) – máy không tự bịa vụ việc. Ví dụ ở đây do nhóm dựng để minh hoạ đúng khoản luật.":
+    "现实案例只有在有可核实来源（文件、新闻报道、团队自拍照片）时才会加入——电脑不会编造事件。这里的示例由团队搭建，用来准确说明该条款。",
+  "Đèn đỏ là cấm đi": "红灯禁止通行",
+  "Đèn vàng phải dừng trước vạch": "黄灯须在停车线前停车",
+  "Theo hiệu lệnh người điều khiển giao thông": "服从交通指挥人员的指挥",
+  "Xe trên đường không ưu tiên nhường xe trên đường ưu tiên": "非优先道路上的车辆让优先道路上的车辆",
+  "Không có báo hiệu: nhường xe đến từ bên phải": "无交通信号：让右侧来车",
+  "Vòng xuyến có báo hiệu: nhường xe đến từ bên trái": "有标志的环岛：让左侧来车",
+  "Xe rẽ nhường xe đi ngược chiều": "转弯车辆让对向来车",
+  "Nhường đường cho xe ưu tiên": "为优先车辆让路",
+  "Đèn đổi pha: hướng của bạn xanh": "信号灯换相：你的方向为绿灯",
+  "Người điều khiển quay sang hướng khác": "交通指挥人员转向另一方向",
+  "Đường của bạn là đường ưu tiên": "你所在的道路是优先道路",
+  "Xe con đến từ bên trái bạn": "小汽车从你的左侧驶来",
+  "Xe tải đi thẳng": "货车直行",
+  "Thay xe cứu thương bằng xe con": "把救护车换成小汽车",
 };
 export default dict;

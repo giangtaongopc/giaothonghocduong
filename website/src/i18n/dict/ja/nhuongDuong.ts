@@ -339,5 +339,33 @@ const dict: Record<string, string> = {
   "Đổi hướng đi của bạn": "あなたの進む方向を変える",
   "Thêm xe cứu thương": "救急車を加える",
   "Xem các xe chạy theo luật": "車がルールどおりに走る様子を見る",
+  // "Luật chạy được" GĐ3 – Ví dụ của luật
+  "Ví dụ của luật": "法令の例",
+  "Chọn ví dụ": "例を選ぶ",
+  "Xe A là bạn. Đoán trước xe nào đi, xe nào chờ – rồi bấm Chạy theo luật. Thứ tự đi và lời giải do Thuật toán E tính từ cảnh, không viết tay.":
+    "A車はあなたです。どの車が進み、どの車が待つかを先に予想してから「ルールどおりに走らせる」を押してください。順番と説明はアルゴリズムEが場面から計算したもので、手書きではありません。",
+  "Luật nói (trích nguyên văn):": "法令の条文（原文）：",
+  "Áp vào cảnh này": "この場面に当てはめると",
+  "Đổi một điều:": "一つだけ変える：",
+  "Cảnh gốc": "元の場面",
+  "Mở trong Tự dựng ngã tư để đổi thêm": "「交差点を作ってみよう」で開いてさらに変える",
+  "Câu trong đề thi cùng quy tắc": "同じルールの試験問題",
+  "Chưa có câu nào trong phần đã dựng lại của bộ 600 câu dùng quy tắc này.": "600問のうち再現した問題には、まだこのルールを使うものがありません。",
+  "Tình huống thực tế chỉ được thêm khi có nguồn kiểm chứng (văn bản, bài báo, ảnh của nhóm) – máy không tự bịa vụ việc. Ví dụ ở đây do nhóm dựng để minh hoạ đúng khoản luật.":
+    "実際の事例は、確認できる出典（文書、新聞記事、チームが撮った写真）がある場合にのみ追加します――コンピューターが出来事を作り上げることはありません。ここの例は条文を正しく示すためにチームが作ったものです。",
+  "Đèn đỏ là cấm đi": "赤信号は進めない",
+  "Đèn vàng phải dừng trước vạch": "黄信号は停止線の前で止まる",
+  "Theo hiệu lệnh người điều khiển giao thông": "交通整理員の合図に従う",
+  "Xe trên đường không ưu tiên nhường xe trên đường ưu tiên": "優先でない道路の車は優先道路の車に譲る",
+  "Không có báo hiệu: nhường xe đến từ bên phải": "信号や標識がない：右から来る車に譲る",
+  "Vòng xuyến có báo hiệu: nhường xe đến từ bên trái": "標識のある環状交差点：左から来る車に譲る",
+  "Xe rẽ nhường xe đi ngược chiều": "曲がる車は対向車に譲る",
+  "Nhường đường cho xe ưu tiên": "優先車両に道を譲る",
+  "Đèn đổi pha: hướng của bạn xanh": "信号が切り替わる：あなたの方向が青",
+  "Người điều khiển quay sang hướng khác": "交通整理員が別の方向を向く",
+  "Đường của bạn là đường ưu tiên": "あなたの道路が優先道路",
+  "Xe con đến từ bên trái bạn": "乗用車があなたの左から来る",
+  "Xe tải đi thẳng": "トラックが直進する",
+  "Thay xe cứu thương bằng xe con": "救急車を乗用車に替える",
 };
 export default dict;
