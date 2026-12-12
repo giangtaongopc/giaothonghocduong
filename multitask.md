@@ -43,6 +43,12 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-028 · Claude · 416ebb2 (Tự dựng ngã tư: vùng trình diễn đứng im)
+
+- Màn ≥1536: lăn chuột trên cả vùng trình diễn bên trái (khung tự sinh, nút, cảnh 3D) → trang đứng im; lăn trên cột xe / hai bên → cuộn trang tới chân trang. Màn nhỏ xếp dọc cuộn bình thường (useNoPageWheel thêm tham số media).
+- Kiểm tra: tsc -b, build đạt; headless 1920×950: trong vùng scrollY giữ 250, cột xe cuộn tới chân trang; 1280×800 vẫn cuộn.
+- Trạng thái: Chờ kiểm.
+
 ### 12/12/2026 · MT-028 · Claude · f7db577 (Tự dựng ngã tư: vừa một màn hình)
 
 - Màn ≥1536: cột trái cao đúng một màn hình (đứng yên khi cuộn) – khung tự sinh gọn, nút 3D/Sơ đồ + góc nhìn chung một hàng, cảnh 3D lấp phần còn lại; không phải kéo mới thấy hết cảnh.
