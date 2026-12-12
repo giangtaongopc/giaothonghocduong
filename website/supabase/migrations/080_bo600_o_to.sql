@@ -8,7 +8,7 @@
 --   * giáo viên chọn nhãn "Ô tô" khi soạn bộ đề / lấy ngẫu nhiên thì mới có;
 --   * không thành huy hiệu chủ đề (thẻ phân loại, không phải nội dung).
 -- 14 câu có đáp án dài 301–509 ký tự → giới hạn mỗi đáp án nới 300 → 600 (contest_question_shape_problems).
--- Câu nhập bằng trang Quản trị → Nhập file (tệp Doc/Bộ đề/nhap-kho-bo-600-o-to.xlsx + hình Doc/Bộ đề/img) SAU khi chạy tệp này
+-- Câu nhập bằng trang Quản trị → Nhập file (tệp Doc/Bộ đề/BO600-THEM-135-CAU-O-TO.xlsx + hình Doc/Bộ đề/img) SAU khi chạy tệp này
 -- (trang Nhập file báo "Nhãn chưa có" nếu nhãn 'o-to' chưa tồn tại).
 -- Các hàm dưới đây chép nguyên bản mới nhất (046 / 014 / 049), chỉ thêm điều kiện nhãn 'o-to'.
 -- =====================================================================

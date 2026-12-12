@@ -8,7 +8,7 @@ import { buildXlsx, type XlsxCell } from "../../src/lib/xlsx.ts";
 import { readXlsxSheets } from "../../src/lib/xlsxRead.ts";
 
 const DOC = "../Doc";
-const OUT = `${DOC}/Bộ đề/nhap-kho-bo-600-o-to.xlsx`;
+const OUT = `${DOC}/Bộ đề/BO600-THEM-135-CAU-O-TO.xlsx`;
 const HEAD = [
   "Mã câu",
   "Phần",
