@@ -98,7 +98,8 @@ function vehicleForward(v: Vehicle, out: THREE.Vector3): THREE.Vector3 {
 }
 
 /**
- * Camera tự do: kéo chuột trái / một ngón để xoay 360°, chuột phải / hai ngón để dời, cuộn / chụm để phóng to – thu nhỏ.
+ * Camera tự do kiểu bản đồ: nhấn giữ chuột trái / một ngón rồi kéo để dời, chuột phải (hoặc Ctrl + chuột trái) / hai ngón để xoay 360°,
+ * cuộn (phóng to đúng chỗ con trỏ) / chụm để phóng to – thu nhỏ.
  * Bấm đúp vào một xe → camera bám theo xe đó; bấm đúp mặt đường → bay tới xem gần chỗ đó. Nút góc nhìn chuyển êm.
  */
 function DemoCamera({ sim, cmd, release, onFollow }: { sim: TrafficSim; cmd: ViewCmd | null; release: number; onFollow: (on: boolean) => void }) {
@@ -177,6 +178,19 @@ function DemoCamera({ sim, cmd, release, onFollow }: { sim: TrafficSim; cmd: Vie
         tween.current = { off, tgt: hit };
       }
     };
+    // nhấn giữ chuột trái / một ngón rồi kéo = dời bản đồ → đang bám xe thì thả xe ra (bấm một cái không kéo thì vẫn bám)
+    let down: { x: number; y: number } | null = null;
+    const onDown = (e: PointerEvent) => {
+      down = e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
+    };
+    const onMove = (e: PointerEvent) => {
+      if (down && follow.current && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) setFollow(null);
+    };
+    const onUp = () => (down = null);
+    el.addEventListener("pointerdown", onDown);
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerup", onUp);
+    el.addEventListener("pointercancel", onUp);
     el.addEventListener("dblclick", onDbl);
     // bản dev: toạ độ màn hình của các xe (thử tự động thao tác bấm đúp vào xe)
     if (import.meta.env.DEV)
@@ -186,13 +200,21 @@ function DemoCamera({ sim, cmd, release, onFollow }: { sim: TrafficSim; cmd: Vie
           const r = el.getBoundingClientRect();
           return { type: v.type, signal: v.signal, f: v === follow.current, x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height };
         });
-    return () => el.removeEventListener("dblclick", onDbl);
+    return () => {
+      el.removeEventListener("pointerdown", onDown);
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerup", onUp);
+      el.removeEventListener("pointercancel", onUp);
+      el.removeEventListener("dblclick", onDbl);
+    };
   }, [gl, camera, sim]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useFrame((_, dt) => {
     const c = ctrl.current;
     if (!c) return;
     const v = follow.current;
+    // cuộn chuột phóng to đúng chỗ con trỏ; đang bám xe thì phóng về phía xe
+    c.zoomToCursor = !v;
     if (v) {
       if (!sim.vehicles.includes(v)) setFollow(null);
       else {
@@ -221,6 +243,9 @@ function DemoCamera({ sim, cmd, release, onFollow }: { sim: TrafficSim; cmd: Vie
       target={[0, 0, 0]}
       enableDamping
       screenSpacePanning={false}
+      mouseButtons={{ LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE }}
+      touches={{ ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE }}
+      zoomToCursor
       maxPolarAngle={Math.PI / 2 - 0.03}
       minDistance={2.5}
       maxDistance={700}
@@ -572,7 +597,7 @@ export default function TrafficDemo() {
             </div>
             <p className="pointer-events-none absolute bottom-2 left-2 right-2 rounded-2xl bg-white/85 px-3 py-1 text-xs font-bold text-ink shadow sm:right-auto">
               {tx(
-                "Kéo để xoay 360° · chuột phải / hai ngón để dời · cuộn / chụm để phóng to · bấm đúp vào xe để bám theo xe, bấm đúp mặt đường để xem gần chỗ đó",
+                "Nhấn giữ chuột trái rồi kéo để dời · chuột phải kéo để xoay 360° · cuộn chuột để phóng to đúng chỗ con trỏ · điện thoại: một ngón dời, hai ngón chụm / xoay · bấm đúp vào xe để bám theo xe",
               )}
             </p>
           </div>

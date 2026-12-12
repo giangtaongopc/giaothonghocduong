@@ -437,6 +437,6 @@ const dict: Record<string, string> = {
   "Phía trước": "앞",
   "Phía sau": "뒤",
   "Thôi bám xe": "따라가기 해제",
-  "Kéo để xoay 360° · chuột phải / hai ngón để dời · cuộn / chụm để phóng to · bấm đúp vào xe để bám theo xe, bấm đúp mặt đường để xem gần chỗ đó": "드래그로 360° 회전 · 오른쪽 드래그 / 두 손가락으로 이동 · 스크롤 / 핀치로 확대 · 차를 더블클릭하면 따라가고, 도로를 더블클릭하면 그곳을 가까이 봅니다",
+  "Nhấn giữ chuột trái rồi kéo để dời · chuột phải kéo để xoay 360° · cuộn chuột để phóng to đúng chỗ con trỏ · điện thoại: một ngón dời, hai ngón chụm / xoay · bấm đúp vào xe để bám theo xe": "왼쪽 버튼을 누른 채 드래그하면 이동 · 오른쪽 드래그로 360° 회전 · 스크롤하면 포인터 위치로 확대 · 휴대폰: 한 손가락 이동, 두 손가락 핀치 / 회전 · 차를 더블클릭하면 따라갑니다",
 };
 export default dict;

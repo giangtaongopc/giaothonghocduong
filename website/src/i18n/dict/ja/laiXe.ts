@@ -439,6 +439,6 @@ const dict: Record<string, string> = {
   "Phía trước": "前",
   "Phía sau": "後ろ",
   "Thôi bám xe": "追従をやめる",
-  "Kéo để xoay 360° · chuột phải / hai ngón để dời · cuộn / chụm để phóng to · bấm đúp vào xe để bám theo xe, bấm đúp mặt đường để xem gần chỗ đó": "ドラッグで360°回転・右ドラッグ / 2本指で移動・スクロール / ピンチでズーム・車をダブルクリックで追従、路面をダブルクリックでその場所に寄る",
+  "Nhấn giữ chuột trái rồi kéo để dời · chuột phải kéo để xoay 360° · cuộn chuột để phóng to đúng chỗ con trỏ · điện thoại: một ngón dời, hai ngón chụm / xoay · bấm đúp vào xe để bám theo xe": "左ボタンを押したままドラッグで移動・右ドラッグで360°回転・スクロールでポインター位置にズーム・スマホ：1本指で移動、2本指でピンチ / 回転・車をダブルクリックで追従",
 };
 export default dict;

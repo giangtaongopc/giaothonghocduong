@@ -428,6 +428,6 @@ const dict: Record<string, string> = {
   "Phía trước": "前方",
   "Phía sau": "后方",
   "Thôi bám xe": "取消跟随",
-  "Kéo để xoay 360° · chuột phải / hai ngón để dời · cuộn / chụm để phóng to · bấm đúp vào xe để bám theo xe, bấm đúp mặt đường để xem gần chỗ đó": "拖动旋转 360° · 右键 / 双指平移 · 滚轮 / 双指缩放 · 双击车辆跟随，双击路面近看该处",
+  "Nhấn giữ chuột trái rồi kéo để dời · chuột phải kéo để xoay 360° · cuộn chuột để phóng to đúng chỗ con trỏ · điện thoại: một ngón dời, hai ngón chụm / xoay · bấm đúp vào xe để bám theo xe": "按住左键拖动平移 · 右键拖动旋转 360° · 滚轮在指针处缩放 · 手机：单指平移，双指缩放 / 旋转 · 双击车辆跟随",
 };
 export default dict;

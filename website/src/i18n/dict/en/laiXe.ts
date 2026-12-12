@@ -453,6 +453,6 @@ const dict: Record<string, string> = {
   "Phía trước": "Front",
   "Phía sau": "Behind",
   "Thôi bám xe": "Stop following",
-  "Kéo để xoay 360° · chuột phải / hai ngón để dời · cuộn / chụm để phóng to · bấm đúp vào xe để bám theo xe, bấm đúp mặt đường để xem gần chỗ đó": "Drag to rotate 360° · right-drag / two fingers to move · scroll / pinch to zoom · double-click a vehicle to follow it, double-click the road to look closer there",
+  "Nhấn giữ chuột trái rồi kéo để dời · chuột phải kéo để xoay 360° · cuộn chuột để phóng to đúng chỗ con trỏ · điện thoại: một ngón dời, hai ngón chụm / xoay · bấm đúp vào xe để bám theo xe": "Hold the left mouse button and drag to move · right-drag to rotate 360° · scroll to zoom at the pointer · phone: one finger moves, two fingers pinch / rotate · double-click a vehicle to follow it",
 };
 export default dict;
