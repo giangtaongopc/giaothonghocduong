@@ -1096,6 +1096,10 @@ function Steering({ color }: { color: string }) {
       </Shell>
       {[1, -1].map((s) => (
         <group key={s}>
+          {/* ống tay lái chui ra từ trong ốp đầu tới cụm công tắc – không hở */}
+          <Seg a={[0.207, 0.984, s * 0.11]} b={[0.206, 0.984, s * 0.21]} r={0.0125}>
+            <Black />
+          </Seg>
           <Seg a={[0.205, 0.985, s * 0.2]} b={[0.2, 0.985, s * 0.33]} r={0.019}>
             <Rubber />
           </Seg>
@@ -1109,7 +1113,7 @@ function Steering({ color }: { color: string }) {
             <Satin />
           </DiscZ>
           {/* cụm công tắc ở gốc tay nắm */}
-          <RoundedBox args={[0.05, 0.048, 0.034]} radius={0.01} position={[0.208, 0.982, s * 0.192]}>
+          <RoundedBox args={[0.05, 0.048, 0.04]} radius={0.01} position={[0.208, 0.982, s * 0.183]}>
             <Black />
           </RoundedBox>
         </group>
