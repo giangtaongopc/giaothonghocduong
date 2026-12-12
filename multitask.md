@@ -43,6 +43,12 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-028 · Claude · 348e586 (Tự dựng ngã tư: trang rộng, chia 8:2)
+
+- Trang /tu-dung-nga-tu giãn hết bề ngang (tối đa 1920); màn ≥1536: cảnh 3D bên trái, cột Nút giao + Xe + lời giải bên phải đứng yên khi cuộn; màn nhỏ hơn giữ xếp dọc. "Trước mặt (đi ngược chiều tới)" → "Trước mặt bạn".
+- Kiểm tra: tsc -b, vitest src/yield + src/i18n 82 đạt, build đạt, chụp headless 1280/1600/1920. Ghi nhận: thanh menu vàng tràn ngang ~15px ở 1280 và 1600 (có sẵn, chưa sửa).
+- Trạng thái: Chờ kiểm.
+
 ### 12/12/2026 · MT-028 · Claude · 7e7a5b4 (Dựng tình huống: tự sinh tình huống + lời giải theo "bạn")
 
 - Nút "Tự sinh tình huống" (Dễ / Vừa / Khó): mã 6 ký tự, đường dẫn ?ma=&muc= mở lại đúng tình huống; Thuật toán E giải thử, bỏ tình huống luật không đủ xác định; đèn dừng đúng lúc xảy ra.
