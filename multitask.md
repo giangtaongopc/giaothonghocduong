@@ -43,6 +43,10 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-027 · Claude · cfed177 (thu hẹp phần dưới yếm xe gắn máy)
+
+- Phần dưới yếm hẹp lại để lộ gác chân, cần số. Kiểm tra: `tsc -b`, vitest explode/checkup, `npm run build` đạt.
+
 ### 12/12/2026 · MT-027 · Claude · 9c49119 sửa xe gắn máy theo góp ý
 
 - Chỉ còn hai màu trắng và xanh dương; khung giữa liền với lốc máy; tem dán phẳng; đồng hồ có viền, đèn pha có viền đen; gương kiểu xe số (khớp cao su, mặt bầu dục đứng, kính sáng).
