@@ -43,6 +43,15 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-030 · Claude · b06ef02 (Chương VI đợt 4 + soát 5 câu lệch)
+
+- Mô tả thêm 10 câu vào chuong6.ts (529 người điều khiển; 567, 568, 583, 584, 585, 588, 589, 591, 593 ảnh góc nhìn "xe của bạn"). Thuật toán E khớp 31/38 (trước 23/28); thẻ "Câu trong đề thi" lên 31 câu.
+- 568 lệch (vòng lặp nhường bên phải – rẽ trái), 593 lệch (bạn rẽ phải và xe tải rẽ trái không cắt nhau → máy cho đi cùng lượt): ghi đúng nguyên nhân, không sửa mô tả cho khớp.
+- Soát lại hình 5 câu lệch cũ: 493, 496, 517, 551 mô tả khớp hình, lệch vì thiếu quy tắc có nguyên văn ("xe đã vào nơi giao nhau đi trước", "rẽ phải trước rẽ trái"); 534 hình nhỏ – chưa chắc ngã ba hay ngã tư, cần thầy cô soát.
+- Không mô tả: 576, 586 (đường hẹp), 587, 590, 592 (không phải câu thứ tự qua nơi giao nhau).
+- Kiểm tra: algoYield 24, yield + i18n đạt; tsc + build; headless câu 584. Test biến hình bỏ qua cảnh có người điều khiển (xe ưu tiên cũng theo hiệu lệnh – Điều 27 khoản 4).
+- Trạng thái: Chờ kiểm.
+
 ### 12/12/2026 · MT-030 · Claude · 542b98a (Tự dựng ngã tư: Câu trong đề thi)
 
 - Trang /tu-dung-nga-tu có 2 thẻ: "Tự dựng tình huống" | "Câu trong đề thi (bộ 600 câu)". Thẻ mới dựng 3D 23 câu Chương VI đã mô tả trong chuong6.ts mà Thuật toán E giải khớp đáp án chính thức (5 câu lệch 493, 496, 517, 534, 551 chưa đưa ra), cạnh hình gốc của đề (public/de-thi-600, 23 hình ~730 KB).
@@ -497,7 +506,7 @@ Dòng bảng việc:
 ```
 | MT-0xx | <việc, ngắn gọn> | Claude/Codex | Đang làm | | <đường dẫn xem, lưu ý> |
 | MT-029 | Nạp đủ bộ 600 câu: 135 câu ô tô nhãn `o-to` (SQL 080 + tệp nhập Excel) | Claude | Chờ kiểm | ed75b5d, 8666022 | 12/12: SQL 080 đã chạy, chủ dự án đã nhập + duyệt 135 câu (kho 602/602, hình 280) |
-| MT-030 | Tự dựng ngã tư: thẻ "Câu trong đề thi" – 23 câu Chương VI dựng 3D cạnh hình gốc | Claude | Chờ kiểm | 542b98a | Mở `/tu-dung-nga-tu?de=488`; còn mô tả thêm câu 529, 567, 568, 583–593 |
+| MT-030 | Tự dựng ngã tư: thẻ "Câu trong đề thi" – 31 câu Chương VI dựng 3D cạnh hình gốc | Claude | Chờ kiểm | 542b98a, b06ef02 | Mở `/tu-dung-nga-tu?de=584`; 7 câu lệch chờ căn cứ / thầy cô soát (534 cần soát hình) |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):
