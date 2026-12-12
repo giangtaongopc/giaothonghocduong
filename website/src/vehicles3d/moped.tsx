@@ -374,13 +374,13 @@ const O_SIDE: Outline = [
   [870, 625],
   [930, 690],
   [992, 750],
-  [968, 782],
-  [920, 815],
-  [882, 852],
-  [866, 905],
-  [852, 975],
-  [826, 1012],
-  [762, 1020],
+  [962, 782],
+  [905, 815],
+  [858, 852],
+  [838, 905],
+  [822, 970],
+  [798, 1010],
+  [752, 1018],
   [736, 990],
   [712, 895],
   [686, 828],
@@ -457,8 +457,8 @@ const W_MASK: HalfW = (x, y) => {
 };
 // Thân giữa đen nhám: ốp cổ lái + sống xe (lối bước chân chữ U) + thân dưới yên, nằm khuất sau yếm và ốp sau.
 const O_SPINE: Outline = [
-  [700, 438],
-  [790, 436],
+  [690, 398],
+  [790, 386],
   [802, 528],
   [872, 584],
   [940, 638],
@@ -1151,13 +1151,13 @@ function Mirrors() {
       {[1, -1].map((s) => (
         <group key={s}>
           {/* khớp cao su ở gốc */}
-          <Seg a={[0.246, 1.012, s * 0.175]} b={[0.245, 1.05, s * 0.176]} r={0.011}>
+          <Seg a={[0.246, 0.995, s * 0.142]} b={[0.245, 1.05, s * 0.15]} r={0.011}>
             <Rubber />
           </Seg>
           <Pipe
             pts={[
-              [0.245, 1.045, s * 0.176],
-              [0.243, 1.092, s * 0.18],
+              [0.245, 1.045, s * 0.15],
+              [0.243, 1.092, s * 0.168],
               [0.232, 1.122, s * 0.214],
               [0.212, 1.152, s * 0.256],
             ]}
@@ -1393,8 +1393,8 @@ function HeadBeam() {
 function Dash() {
   const tex = useGaugeTexture();
   return (
-    <group position={[0.152, 1.058, 0]} scale={MIRROR}>
-      <group rotation={[0, 0, -1.0]}>
+    <group position={[0.205, 1.05, 0]} scale={MIRROR}>
+      <group rotation={[0, 0, -1.25]}>
         {/* viền đen hình bầu dục ôm mặt đồng hồ */}
         <mesh position={[0.004, 0, 0]} rotation={[0, 0, Math.PI / 2]} scale={[0.07, 1, 0.112]}>
           <cylinderGeometry args={[1, 1, 0.012, 40]} />

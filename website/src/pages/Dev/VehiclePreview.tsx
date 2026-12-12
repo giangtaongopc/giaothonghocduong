@@ -28,6 +28,7 @@ const VIEWS: Record<string, [number, number, number]> = {
   "sau-phai": [-0.9, 0.55, 1.1],
   "may-trai": [0.1, 0.45, -1.1],
   "tren-sau": [-1.0, 1.55, 0.55],
+  guong: [0.3, 1.2, 1.0],
 };
 
 function Cam({ goc, k = 1 }: { goc: string | null; k?: number }) {
@@ -44,6 +45,7 @@ function Cam({ goc, k = 1 }: { goc: string | null; k?: number }) {
       "sau-phai": [-0.4, 0.3, 0],
       "may-trai": [-0.1, 0.3, 0],
       "tren-sau": [-0.3, 0.62, 0],
+      guong: [0.22, 1.08, 0],
     };
     camera.lookAt(...(look[goc ?? ""] ?? [0, 0.55, 0]));
   }, [camera, goc, k]);
