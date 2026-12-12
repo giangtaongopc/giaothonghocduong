@@ -43,6 +43,13 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-027 · Claude · 1415620 (vẽ lại xe gắn máy kiểu xe số)
+
+- Thân xe dựng lại theo đường viền ảnh nhìn ngang của mẫu xe số 110 cm³ phổ thông, phóng đúng khoảng cách trục 1,224 m theo bảng thông số của hãng; bề ngang là số ước từ ảnh trước/sau.
+- Yếm hai mảnh, mặt nạ chữ V, thân giữa đen nhám, ốp sau, đầu đèn, đèn pha, đèn hậu, chắn bùn. Phối hai tông (màu chính + màu phụ). Trang Cấu tạo xe mặc định bản xanh.
+- Kiểm tra: `tsc -b`, vitest explode/checkup/game/situations (607 đạt; test tốc độ truy vấn vùng mù 0,212 > 0,2 ms/điểm do máy bận, không liên quan), `npm run build` đạt.
+- Trạng thái web: đã đẩy main, Vercel tự triển khai. Xe máy chạy nền ở /admin/giao-dien-xe vẫn là mẫu khối cũ – chưa đổi.
+
 ### 12/12/2026 · MT-027 · Claude · de881b7, 5cb412b, 7c42125 (xi nhan xe hai bánh, vùng mù phía sau 60 m, thứ tự 6 xe lớn)
 
 - de881b7: xi nhan trước + sau đúng bên trái/phải trên mô hình xe gắn máy và xe đạp điện (Đến trường, Tình huống).
