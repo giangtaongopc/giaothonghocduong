@@ -37,6 +37,9 @@ export function splitNames(text: string, labels: readonly string[]): { key: stri
 const CYCLE = /^Các quy tắc tạo thành vòng lặp: (.*) – luật không đủ xác định\.$/;
 export const CYCLE_KEY = "Các quy tắc tạo thành vòng lặp: {list} – luật không đủ xác định.";
 
+/** Đổi tên xe khi hiển thị (nhận nhãn trong cảnh). */
+export type Rename = (label: string) => string | undefined;
+
 export function makeYieldText(tx: Tx, lang: Lang) {
   const cjk = lang === "zh" || lang === "ja";
   const comma = cjk ? "、" : ", ";
@@ -47,12 +50,16 @@ export function makeYieldText(tx: Tx, lang: Lang) {
     return m ? tx(m[1]) + (m[2] ?? "") : label;
   };
   const labelsOf = (scene: { vehicles: readonly { label: string }[] }) => scene.vehicles.map((v) => v.label);
-  /** Một dòng lời giải / lý do chờ. */
-  const line = (text: string, scene: { vehicles: readonly { label: string }[] }) => {
+  /**
+   * Một dòng lời giải / lý do chờ. `rename`: trang tự gọi tên xe (vd. "bạn", "xe con bên trái bạn") thay tên trong cảnh –
+   * trả undefined thì giữ tên dịch thường.
+   */
+  const line = (text: string, scene: { vehicles: readonly { label: string }[] }, rename?: Rename) => {
+    const name = (l: string) => rename?.(l) ?? vehicle(l);
     const c = text.match(CYCLE);
-    if (c) return tx(CYCLE_KEY, { list: c[1].split(" → ").map(vehicle).join(" → ") });
+    if (c) return tx(CYCLE_KEY, { list: c[1].split(" → ").map(name).join(" → ") });
     const { key, names } = splitNames(text, labelsOf(scene));
-    return tx(key, Object.fromEntries(names.map((n, i) => [LETTER[i], vehicle(n)])));
+    return tx(key, Object.fromEntries(names.map((n, i) => [LETTER[i], name(n)])));
   };
   /** Chữ phương án ("Xe con (A) + Xe tải (B), Xe đạp (C)." / "Không xe nào."). */
   const option = (text: string, scene: { vehicles: readonly { label: string }[] }) => {
@@ -62,7 +69,7 @@ export function makeYieldText(tx: Tx, lang: Lang) {
     return k.replace(/\{([a-h])\}/g, (_, x: string) => vehicle(names[LETTER.indexOf(x)]));
   };
   /** Danh sách tên xe ghép bằng dấu phẩy của thứ tiếng đang chọn. */
-  const list = (labels: readonly string[]) => labels.map(vehicle).join(comma);
+  const list = (labels: readonly string[], rename?: Rename) => labels.map((l) => rename?.(l) ?? vehicle(l)).join(comma);
   /** Tên căn cứ. */
   const basis = (label: string) => {
     let m = label.match(/^Luật 36\/2024\/QH15 (.*)$/);

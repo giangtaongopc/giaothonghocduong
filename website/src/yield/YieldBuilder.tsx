@@ -6,145 +6,47 @@
 //    vòng xuyến có / không có biển R.303.
 // Dùng chung cho trang công khai (trình diễn) và trang quản trị (lưu thành câu chờ duyệt – onSave).
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Box, Map as MapIcon, Maximize2, Minimize2, Pause, Play, Plus, Save, Trash2 } from "lucide-react";
+import { Box, Check, Copy, Dices, Map as MapIcon, Maximize2, Minimize2, Pause, Play, Plus, Save, Trash2 } from "lucide-react";
 import { RULESET_VERSION } from "../../supabase/functions/_shared/algo/yield/rules.ts";
-import {
-  moveOfTurn,
-  norm180,
-  turnAngle,
-  type Arm,
-  type EmergencyClass,
-  type Move,
-  type Officer,
-  type Scene,
-  type Vehicle,
-  type VehicleKind,
-} from "../../supabase/functions/_shared/algo/yield/scene.ts";
+import type { Move, Officer, Scene, VehicleKind } from "../../supabase/functions/_shared/algo/yield/scene.ts";
 import { solve, type Solution } from "../../supabase/functions/_shared/algo/yield/solve.ts";
 import { Button } from "@/components/ui";
-import { arrowCycleAt, axisOfAngle, cycleAt, type Axis } from "./lightCycle";
+import {
+  CODE_CHARS,
+  COLOR_NAME,
+  CONTROLS,
+  GROUP_NAME,
+  KINDS,
+  LETTERS,
+  LEVELS,
+  MOVES,
+  REL_NAME,
+  REL_PHRASE,
+  armListOf,
+  armOfRel,
+  buildScene,
+  exitOfMove,
+  generateSituation,
+  isCode,
+  meArmOf,
+  relOfArm,
+  type Control,
+  type Kind,
+  type KindGroup,
+  type Level,
+  type Rel,
+  type VehCfg,
+} from "./builderModel";
+import { arrowCycleAt, cycleAt, type Axis } from "./lightCycle";
 import { RingNote } from "./RingNote";
 import { YieldDiagram } from "./YieldDiagram";
 import { YieldScene3D, type CamView } from "./YieldScene3D";
 import { useYieldText } from "./yieldText";
 
-type Kind = "nga-ba" | "nga-tu" | "vong-xuyen";
-type Control = "khong" | "uu-tien" | "dung-lai" | "den" | "den-mui-ten" | "nguoi" | "co-bien" | "khong-bien";
-
-const ARMS = [
-  { id: "bac", name: "Bắc", angle: 90 },
-  { id: "dong", name: "Đông", angle: 0 },
-  { id: "nam", name: "Nam", angle: 270 },
-  { id: "tay", name: "Tây", angle: 180 },
-] as const;
-const CONTROLS: Record<Kind, { v: Control; t: string }[]> = {
-  "nga-tu": [
-    { v: "den", t: "Đèn tín hiệu (chu kỳ, đếm lùi)" },
-    { v: "den-mui-ten", t: "Đèn mũi tên – pha rẽ trái riêng" },
-    { v: "uu-tien", t: "Đường ưu tiên – biển W.208 ở đường nhánh" },
-    { v: "dung-lai", t: "Đường ưu tiên – biển R.122 STOP ở đường nhánh" },
-    { v: "nguoi", t: "Người điều khiển giao thông" },
-    { v: "khong", t: "Không có báo hiệu" },
-  ],
-  "nga-ba": [
-    { v: "uu-tien", t: "Đường ưu tiên – biển W.208 ở đường nhánh" },
-    { v: "dung-lai", t: "Đường ưu tiên – biển R.122 STOP ở đường nhánh" },
-    { v: "nguoi", t: "Người điều khiển giao thông" },
-    { v: "khong", t: "Không có báo hiệu" },
-  ],
-  "vong-xuyen": [
-    { v: "co-bien", t: "Có biển R.303 (vòng xuyến có báo hiệu)" },
-    { v: "khong-bien", t: "Không có biển vòng xuyến" },
-  ],
-};
-/** Nhóm theo Luật 36 Điều 34 (xe thô sơ khoản 2, xe cơ giới khoản 1) + xe ưu tiên Điều 27 khoản 2. */
-type KindGroup = "tho-so" | "hai-banh" | "o-to" | "uu-tien";
-const GROUP_NAME: Record<KindGroup, string> = {
-  "tho-so": "Xe thô sơ",
-  "hai-banh": "Xe hai bánh có động cơ",
-  "o-to": "Xe ô tô",
-  "uu-tien": "Xe ưu tiên",
-};
-const KINDS: { v: VehicleKind; t: string; g: KindGroup; e?: EmergencyClass }[] = [
-  { v: "xe-dap", t: "Xe đạp", g: "tho-so" },
-  { v: "xe-dap-dien", t: "Xe đạp điện", g: "tho-so" },
-  { v: "xich-lo", t: "Xích lô", g: "tho-so" },
-  { v: "xe-may-dien", t: "Xe máy điện", g: "hai-banh" },
-  { v: "xe-gan-may", t: "Xe gắn máy", g: "hai-banh" },
-  { v: "mo-to", t: "Xe mô tô", g: "hai-banh" },
-  { v: "xe-con", t: "Xe con", g: "o-to" },
-  { v: "xe-buyt", t: "Xe buýt", g: "o-to" },
-  { v: "xe-khach", t: "Xe khách", g: "o-to" },
-  { v: "xe-tai", t: "Xe tải", g: "o-to" },
-  { v: "xe-bon", t: "Xe bồn", g: "o-to" },
-  { v: "xe-container", t: "Xe container", g: "o-to" },
-  { v: "xe-chua-chay", t: "Xe chữa cháy đi làm nhiệm vụ", g: "uu-tien", e: "a" },
-  { v: "xe-cong-an", t: "Xe công an đi làm nhiệm vụ khẩn cấp", g: "uu-tien", e: "b" },
-  { v: "xe-quan-su", t: "Xe quân sự đi làm nhiệm vụ khẩn cấp", g: "uu-tien", e: "b" },
-  { v: "xe-cuu-thuong", t: "Xe cứu thương đi làm nhiệm vụ cấp cứu", g: "uu-tien", e: "c" },
-];
-const LETTERS = "ABCDEFGH";
-const COLOR_NAME: Record<string, string> = { xanh: "xanh", vang: "vàng", do: "đỏ" };
-
-/**
- * Vị trí một xe SO VỚI BẠN (xe A – học sinh): học sinh nghĩ theo trái / phải của mình chứ không theo la bàn. "sau": cùng
- * hướng, xếp sau bạn; "truoc": ở nhánh trước mặt, đi ngược chiều tới.
- */
-type Rel = "ban" | "trai" | "phai" | "truoc" | "sau";
-const REL_NAME: Record<Exclude<Rel, "ban">, string> = {
-  trai: "Bên trái bạn",
-  phai: "Bên phải bạn",
-  truoc: "Trước mặt (đi ngược chiều tới)",
-  sau: "Phía sau bạn",
-};
-/** Góc nhánh so với hướng đi của bạn (độ, ngược chiều kim đồng hồ). */
-const REL_DEG: Record<"trai" | "phai" | "truoc", number> = { trai: 90, phai: -90, truoc: 0 };
-const MOVES: { v: Move; t: string }[] = [
-  { v: "thang", t: "Đi thẳng" },
-  { v: "trai", t: "Rẽ trái" },
-  { v: "phai", t: "Rẽ phải" },
-  { v: "quay-dau", t: "Quay đầu" },
-];
-
-interface VehCfg {
-  kind: VehicleKind;
-  rel: Rel;
-  move: Move;
-}
-
-type ArmDef = (typeof ARMS)[number];
-/** Nhánh của một xe theo vị trí so với bạn (bạn đi vào từ nhánh `me`). */
-function armOfRel(list: readonly ArmDef[], me: ArmDef, rel: Rel): ArmDef | undefined {
-  if (rel === "ban" || rel === "sau") return me;
-  const want = me.angle + 180 + REL_DEG[rel];
-  return list.find((a) => Math.abs(norm180(a.angle - want)) < 1);
-}
-/** Nhánh ra theo hướng đi (không có → hướng đó không đi được ở nút giao này). */
-function exitOfMove(list: readonly ArmDef[], from: ArmDef, move: Move): ArmDef | undefined {
-  return list.find((b) => moveOfTurn(turnAngle(from.angle, b.angle)) === move);
-}
-/** Nhánh theo vị trí so với bạn (người điều khiển giao thông quay mặt về…). */
-function relOfArm(me: ArmDef, a: ArmDef): string {
-  if (a.id === me.id) return "Mặt nhìn về phía bạn";
-  const d = norm180(a.angle - (me.angle + 180));
-  return Math.abs(d) < 1 ? "Mặt nhìn về phía trước bạn" : d > 0 ? "Mặt nhìn về bên trái bạn" : "Mặt nhìn về bên phải bạn";
-}
-
 const sel =
   "min-h-11 w-full min-w-0 cursor-pointer rounded-xl border border-line bg-white px-3 text-sm font-semibold transition-colors hover:border-ink/40 hover:bg-cream focus-visible:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:text-base";
 /** Nhãn nhỏ phía trên ô chọn. */
 const cap = "grid gap-1.5 text-sm font-bold";
-
-/** Biển tự đặt cho xe đi vào từ nhánh `arm` theo cách điều khiển. */
-function autoSigns(kind: Kind, control: Control, main: Axis, arm: (typeof ARMS)[number]): string[] {
-  if (kind === "vong-xuyen") return control === "co-bien" ? ["R.303"] : [];
-  if (control !== "uu-tien" && control !== "dung-lai") return [];
-  const isMain = kind === "nga-ba" ? arm.id !== "nam" : axisOfAngle(arm.angle) === main;
-  if (!isMain) return [control === "dung-lai" ? "R.122" : "W.208"];
-  if (kind === "nga-tu") return ["I.401"];
-  // ngã ba: đường nhánh (Nam) ở bên phải xe đi từ Tây sang, bên trái xe đi từ Đông sang
-  return [arm.id === "tay" ? "W.207b" : "W.207c"];
-}
 
 export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene, solution: Solution) => Promise<void> }) {
   const [kind, setKind] = useState<Kind>("nga-tu");
@@ -211,8 +113,8 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
   const lightKey = cyc ? `${cyc.light.bn}|${cyc.light.dt}` : "";
   const arrowKey = arr ? JSON.stringify(arr.arrows) : "";
 
-  const armList = useMemo(() => ARMS.filter((a) => kind !== "nga-ba" || a.id !== "bac"), [kind]);
-  const meArm = ARMS.find((a) => a.id === (kind === "nga-ba" && meRoad === "chinh" ? "tay" : "nam"))!;
+  const armList = useMemo(() => armListOf(kind), [kind]);
+  const meArm = meArmOf(kind, meRoad);
   // đổi nút giao / đường của bạn: vị trí hoặc hướng không còn → tự chọn cái gần nhất còn đi được (xe bạn không biến mất)
   useEffect(() => {
     setVeh((list) => {
@@ -228,37 +130,14 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
       return changedAny ? next : list;
     });
   }, [armList, meArm]);
-  const scene: Scene = useMemo(() => {
-    const vs: Vehicle[] = [];
-    const count = new Map<string, number>();
-    veh.forEach((v, i) => {
-      const from = armOfRel(armList, meArm, v.rel);
-      const to = from && exitOfMove(armList, from, v.move);
-      if (!from || !to) return;
-      const k = KINDS.find((x) => x.v === v.kind)!;
-      const q = count.get(from.id) ?? 0;
-      count.set(from.id, q + 1);
-      vs.push({ id: `x${i + 1}`, kind: v.kind, label: `${k.t} (${LETTERS[i]})`, arm: from.id, exit: to.id, queue: q, ...(k.e ? { emergency: k.e } : {}) });
-    });
-    const [bnLight, dtLight] = lightKey ? lightKey.split("|") : ["", ""];
-    const arms: Arm[] = armList.map((a) => {
-      const signs = autoSigns(kind, control, main, a);
-      const light = lightKey ? ((axisOfAngle(a.angle) === "bn" ? bnLight : dtLight) as Arm["light"]) : undefined;
-      const arrows = arrowKey ? (JSON.parse(arrowKey) as NonNullable<typeof arr>["arrows"])[axisOfAngle(a.angle)] : undefined;
-      return { id: a.id, angle: a.angle, ...(signs.length ? { signs } : {}), ...(light ? { light } : {}), ...(arrows ? { arrows } : {}) };
-    });
-    return {
-      kind,
-      ...(kind === "vong-xuyen" ? { ringSigned: control === "co-bien" } : {}),
-      arms,
-      vehicles: vs,
-      ...(control === "nguoi" ? { officer: { pose: officer.pose, facing: ARMS.find((a) => a.id === officer.facing)!.angle } } : {}),
-    };
-  }, [kind, control, main, officer, veh, armList, meArm, lightKey, arrowKey]);
+  const scene: Scene = useMemo(
+    () => buildScene({ kind, control, main, meRoad, officer, veh }, lightKey, arrowKey),
+    [kind, control, main, meRoad, officer, veh, lightKey, arrowKey],
+  );
 
   // lời giải cập nhật theo cảnh (đèn đổi màu → giải lại)
   const result = useMemo(() => (shown ? solve(scene) : null), [shown, scene]);
-  const changed = () => setShown(false);
+  const changed = () => (setShown(false), edited());
 
   const setKindAndControl = (k: Kind) => {
     setKind(k);
@@ -275,6 +154,77 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
     }
   };
   const nameOf = (id: string) => scene.vehicles.find((v) => v.id === id)?.label ?? id;
+  /**
+   * Gọi xe theo góc nhìn của học sinh: xe A là "bạn", xe khác "xe con bên trái bạn (B)" – thay tên trong lời giải của máy
+   * (thuật toán giữ nguyên câu chữ, chỉ đổi lúc hiển thị).
+   */
+  const rename = (label: string): string | undefined => {
+    const v = scene.vehicles.find((x) => x.label === label);
+    const cfg = v && veh[Number(v.id.slice(1)) - 1];
+    if (!v || !cfg) return undefined;
+    const chu = LETTERS[Number(v.id.slice(1)) - 1];
+    if (cfg.rel === "ban") return tx("bạn ({chu})", { chu });
+    const xe = tx(KINDS.find((k) => k.v === cfg.kind)!.t);
+    return tx("{xe} {vitri} ({chu})", { xe: xe.charAt(0).toLocaleLowerCase("vi") + xe.slice(1), vitri: tx(REL_PHRASE[cfg.rel]), chu });
+  };
+  const upFirst = (x: string) => x.charAt(0).toLocaleUpperCase("vi") + x.slice(1);
+  const nameRel = (id: string) => rename(nameOf(id)) ?? yt.vehicle(nameOf(id));
+
+  // ---- TỰ SINH TÌNH HUỐNG (mã chia sẻ được: ?ma=…&muc=…) ----
+  const [level, setLevel] = useState<Level>("vua");
+  const [code, setCode] = useState("");
+  const [copied, setCopied] = useState(false);
+  const applyCode = (c: string, lv: Level) => {
+    const g = generateSituation(c, lv);
+    setKind(g.cfg.kind);
+    setControl(g.cfg.control);
+    setMain(g.cfg.main);
+    setMeRoad(g.cfg.meRoad);
+    setOfficer(g.cfg.officer);
+    setVeh(g.cfg.veh);
+    setT(g.t);
+    setRunning(false); // đèn đứng đúng lúc tình huống xảy ra – lời giải khớp màu đèn
+    setLook(0);
+    setShown(false);
+    setMsg("");
+    setCode(c);
+    setLevel(lv);
+    setCopied(false);
+    const u = new URL(window.location.href);
+    u.searchParams.set("ma", c);
+    u.searchParams.set("muc", lv);
+    window.history.replaceState(window.history.state, "", u);
+  };
+  const newCode = () => {
+    const b = new Uint32Array(6);
+    crypto.getRandomValues(b);
+    return [...b].map((x) => CODE_CHARS[x % CODE_CHARS.length]).join("");
+  };
+  // mở đường dẫn có mã → dựng lại đúng tình huống đó
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const c = p.get("ma");
+    const lv = LEVELS.find((l) => l.v === p.get("muc"))?.v ?? "vua";
+    if (isCode(c)) applyCode(c, lv);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+  // người dùng tự sửa bảng chọn → không còn đúng mã
+  const edited = () => {
+    if (!code) return;
+    setCode("");
+    const u = new URL(window.location.href);
+    u.searchParams.delete("ma");
+    u.searchParams.delete("muc");
+    window.history.replaceState(window.history.state, "", u);
+  };
   /** Nút góc nhìn – điện thoại / toàn màn hình dùng chữ ngắn để không xuống dòng che cảnh. */
   const viewButtons = (
     <div className="flex flex-wrap gap-1.5" role="group" aria-label={tx("Góc nhìn")}>
@@ -302,6 +252,45 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
 
   return (
     <div className="grid gap-4">
+      <section className="grid gap-3 rounded-2xl border-2 border-primary bg-primary/10 p-4 sm:p-5" aria-label={tx("Tự sinh tình huống")}>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex rounded-full border-2 border-ink bg-white p-1" role="radiogroup" aria-label={tx("Độ khó")}>
+            {LEVELS.map((l) => (
+              <button
+                key={l.v}
+                type="button"
+                role="radio"
+                aria-checked={level === l.v}
+                onClick={() => setLevel(l.v)}
+                className={`min-h-10 rounded-full px-4 text-sm font-extrabold transition-colors ${level === l.v ? "bg-ink text-white" : "hover:bg-cream"}`}
+              >
+                {tx(l.t)}
+              </button>
+            ))}
+          </div>
+          <Button onClick={() => applyCode(newCode(), level)}>
+            <Dices className="size-5" aria-hidden /> {tx("Tự sinh tình huống")}
+          </Button>
+          {code && (
+            <span className="inline-flex flex-wrap items-center gap-2 text-sm">
+              {tx("Mã tình huống:")} <b className="rounded-lg bg-white px-2 py-1 font-mono tracking-wider">{code}</b>
+              <button
+                type="button"
+                onClick={() => void copyLink()}
+                className="inline-flex min-h-10 items-center gap-1 rounded-full border border-line bg-white px-3 font-bold transition-colors hover:border-ink"
+              >
+                {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}{" "}
+                {tx(copied ? "Đã chép đường dẫn" : "Chép đường dẫn")}
+              </button>
+            </span>
+          )}
+        </div>
+        <p className="text-sm text-muted">
+          {tx(
+            "Máy tự chọn nút giao, cách điều khiển, các xe và hướng đi; Thuật toán E giải thử trước, tình huống luật không đủ xác định bị bỏ. Bạn đoán thứ tự đi rồi bấm Giải để xem lời giải. Cùng một mã luôn ra đúng tình huống đó.",
+          )}
+        </p>
+      </section>
       <div className="grid min-w-0 content-start gap-2">
         <div className="flex flex-wrap gap-2" role="tablist" aria-label={tx("Cách xem")}>
           {(
@@ -601,16 +590,52 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
               ) : result.status === "khong-du-xac-dinh" ? (
                 <p className="font-bold text-danger-ink">{tx("LUẬT KHÔNG ĐỦ XÁC ĐỊNH – máy không đoán.")}</p>
               ) : result.layers.length ? (
-                <p className="text-base font-extrabold">
-                  {tx("Thứ tự đi: {ds}", { ds: result.layers.map((l) => l.map((id) => yt.vehicle(nameOf(id))).join(" + ")).join(" → ") })}
-                </p>
+                <>
+                  {veh[0]?.rel === "ban" && scene.vehicles[0]?.id === "x1" && (
+                    <p className="rounded-xl bg-primary px-3 py-2 text-base font-extrabold">
+                      {result.waiting.some((w) => w.id === "x1")
+                        ? tx("Bạn phải dừng lại chờ.")
+                        : (result.layers[0] ?? []).includes("x1")
+                          ? tx("Bạn được đi lượt đầu tiên.")
+                          : tx("Bạn đi lượt thứ {n} – chờ {ds} đi trước.", {
+                              n: result.layers.findIndex((l) => l.includes("x1")) + 1,
+                              ds: yt.list(
+                                result.layers
+                                  .slice(
+                                    0,
+                                    Math.max(
+                                      0,
+                                      result.layers.findIndex((l) => l.includes("x1")),
+                                    ),
+                                  )
+                                  .flat()
+                                  .map(nameOf),
+                                rename,
+                              ),
+                            })}
+                    </p>
+                  )}
+                  <p className="text-base font-extrabold">
+                    {tx("Thứ tự đi: {ds}", { ds: upFirst(result.layers.map((l) => l.map(nameRel).join(" + ")).join(" → ")) })}
+                  </p>
+                </>
               ) : (
                 <p className="text-base font-extrabold">{tx("Chưa xe nào được đi.")}</p>
               )}
-              {result.waiting.length > 0 && <p>{tx("Phải chờ: {ds}", { ds: yt.list(result.waiting.map((w) => nameOf(w.id))) + yt.stop })}</p>}
+              {result.waiting.length > 0 && (
+                <p>
+                  {tx("Phải chờ: {ds}", {
+                    ds:
+                      yt.list(
+                        result.waiting.map((w) => nameOf(w.id)),
+                        rename,
+                      ) + yt.stop,
+                  })}
+                </p>
+              )}
               <ol className="list-decimal pl-5">
                 {result.proof.map((p, i) => (
-                  <li key={i}>{yt.line(p, scene)}</li>
+                  <li key={i}>{upFirst(yt.line(p, scene, rename))}</li>
                 ))}
               </ol>
               <RingNote scene={scene} basis={result.edges.flatMap((e) => e.basis)} />
