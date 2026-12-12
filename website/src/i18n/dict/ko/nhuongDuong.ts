@@ -340,5 +340,6 @@ const dict: Record<string, string> = {
   "Đổi pha đèn": "신호 단계 바꾸기",
   "Đổi hướng đi của bạn": "내 진행 방향 바꾸기",
   "Thêm xe cứu thương": "구급차 추가",
+  "Xem các xe chạy theo luật": "차량이 규칙대로 달리는 모습 보기",
 };
 export default dict;

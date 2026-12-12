@@ -345,5 +345,6 @@ const dict: Record<string, string> = {
   "Đổi pha đèn": "Change the light phase",
   "Đổi hướng đi của bạn": "Change your direction",
   "Thêm xe cứu thương": "Add an ambulance",
+  "Xem các xe chạy theo luật": "See the vehicles run by the rules",
 };
 export default dict;

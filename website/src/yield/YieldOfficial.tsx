@@ -2,12 +2,13 @@
 // (chuong6.ts) → dựng 3D, đặt cạnh hình gốc của đề; học sinh chọn phương án rồi mới xem đáp án chính thức + lời giải
 // từng bước của Thuật toán E. Chỉ đưa câu máy giải KHỚP đáp án chính thức (câu lệch còn chờ thầy cô soát mô tả).
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, CircleCheck, CircleX, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleCheck, CircleX, Play, Route, Square } from "lucide-react";
 import { CHUONG6 } from "../../supabase/functions/_shared/algo/yield/chuong6.ts";
 import { evaluateCase } from "../../supabase/functions/_shared/algo/yield/evaluate.ts";
 import { RULESET_VERSION } from "../../supabase/functions/_shared/algo/yield/rules.ts";
 import { Button } from "@/components/ui";
 import { RingNote } from "./RingNote";
+import { SimBar, SimStatus, useSim } from "./SimPlayer";
 import { useNoPageWheel, YieldScene3D } from "./YieldScene3D";
 import { useYieldText } from "./yieldText";
 
@@ -30,6 +31,8 @@ export function YieldOfficial() {
   const [pick, setPick] = useState<number | null>(null);
   const [checked, setChecked] = useState(false);
   const [view, setView] = useState<string>("tren");
+  // "Luật chạy được": sau khi kiểm tra đáp án, cho các xe chạy theo đúng thứ tự luật (trước đó không cho – tránh lộ đáp án)
+  const [simOn, setSimOn] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const leftCol = useRef<HTMLDivElement>(null);
   useNoPageWheel(stage);
@@ -55,11 +58,13 @@ export function YieldOfficial() {
     return rename(label) ?? yt.vehicle(label);
   };
   const upFirst = (x: string) => x.charAt(0).toLocaleUpperCase("vi") + x.slice(1);
+  const sim = useSim(scene, simOn && checked);
 
   const go = (n: number) => {
     setSo(n);
     setPick(null);
     setChecked(false);
+    setSimOn(false);
     setView("tren");
   };
   // đường dẫn ?de=… mở đúng câu (chia sẻ được)
@@ -99,6 +104,24 @@ export function YieldOfficial() {
           </Button>
         </div>
         <div className="flex shrink-0 flex-wrap gap-1.5" role="group" aria-label={tx("Góc nhìn")}>
+          {checked &&
+            (simOn ? (
+              <button
+                type="button"
+                onClick={() => setSimOn(false)}
+                className="inline-flex min-h-10 items-center gap-1 rounded-full border-2 border-ink bg-white px-3 text-xs font-bold shadow-sm sm:text-sm"
+              >
+                <Square className="size-4" aria-hidden /> {tx("Thôi chạy xe")}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setSimOn(true)}
+                className="inline-flex min-h-10 items-center gap-1 rounded-full border-2 border-ink bg-ink px-3 text-xs font-bold text-white shadow-sm sm:text-sm"
+              >
+                <Route className="size-4" aria-hidden /> {tx("Chạy theo luật")}
+              </button>
+            ))}
           {views.map((v) => (
             <button
               key={v.id}
@@ -115,8 +138,21 @@ export function YieldOfficial() {
           ref={stage}
           className="relative h-[min(75vw,calc(100svh-9rem))] w-full overflow-hidden rounded-2xl border border-line sm:h-[min(56.25vw,calc(100svh-9rem))] lg:h-auto lg:min-h-0 lg:flex-1"
         >
-          <YieldScene3D scene={scene} tags={tags} me={view === "tren" ? null : view} camView={view === "tren" ? "tren" : "ba"} className="h-full w-full" />
+          <YieldScene3D
+            scene={scene}
+            tags={tags}
+            me={view === "tren" ? null : view}
+            camView={view === "tren" ? "tren" : "ba"}
+            run={simOn && checked ? sim.run : null}
+            className="h-full w-full"
+          />
         </div>
+        {simOn && checked && (
+          <div className="grid shrink-0 gap-2">
+            <SimBar sim={sim} tx={tx} />
+            {sim.runs && <SimStatus sim={sim} scene={scene} yt={yt} nameRel={nameOf} rename={rename} compact />}
+          </div>
+        )}
         <p className="shrink-0 text-xs text-muted">
           {tx(
             "Cảnh 3D do máy dựng lại từ hình trong đề (mô tả: {ai}, chưa được thầy cô soát) – so với hình gốc bên cạnh. Đáp án theo bộ 600 câu hỏi sát hạch (Công văn 2262/CSGT-P5, Cục CSGT).",
@@ -197,6 +233,16 @@ export function YieldOfficial() {
                     ) + yt.stop,
                 })}
               </p>
+            )}
+            {simOn ? (
+              <div className="rounded-xl border-2 border-ink bg-white p-3">
+                <p className="mb-2 font-extrabold">{tx("Xe chạy theo luật – vì sao xe dừng, vì sao xe đi")}</p>
+                <SimStatus sim={sim} scene={scene} yt={yt} nameRel={nameOf} rename={rename} />
+              </div>
+            ) : (
+              <Button variant="secondary" onClick={() => setSimOn(true)}>
+                <Route className="size-4" aria-hidden /> {tx("Xem các xe chạy theo luật")}
+              </Button>
             )}
             <ol className="list-decimal pl-5">
               {sol.proof.map((p, k) => (

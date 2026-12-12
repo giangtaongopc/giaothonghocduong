@@ -338,5 +338,6 @@ const dict: Record<string, string> = {
   "Đổi pha đèn": "信号の段階を変える",
   "Đổi hướng đi của bạn": "あなたの進む方向を変える",
   "Thêm xe cứu thương": "救急車を加える",
+  "Xem các xe chạy theo luật": "車がルールどおりに走る様子を見る",
 };
 export default dict;
