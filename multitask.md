@@ -43,6 +43,14 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 13/12/2026 – MT-032 "Luật chạy được" GĐ1: động cơ cho xe chạy theo luật (Claude, 8ace804)
+- Mục tiêu (chủ dự án chốt 13/12): không chấm điểm kiểu đề thi; mô phỏng tình huống thực tế / ví dụ của luật để HIỂU luật; sau này người dùng tự nhập tình huống → máy cho biết luật áp dụng và cho xe chạy.
+- `website/src/yield/sim/geo.ts`: hình học cảnh dùng chung (mũi tên, chỗ đứng, làn, cỡ xe) – xe chạy đúng đường mũi tên. Hai xe đứng song song: mũi tên bắt đầu đúng làn từng xe; vòng xuyến: mũi tên vào hẳn làn ra trước vạch.
+- `website/src/yield/sim/simulate.ts`: thuần TS, tất định. Thứ tự lấy từ Thuật toán E; xe phải nhường chờ ở vạch (lùi lại nếu thân xe dài quét qua); xe chờ tín hiệu đứng ở vạch; mỗi lần dừng có lý do + căn cứ. "tránh" (luật không bắt nhường, chỉ giữ an toàn) chỉ ở vạch, ghi rõ không phải luật; "theo-sau" không trích luật (kho căn cứ chưa có điều khoản khoảng cách giữa các xe). Luật không đủ xác định / xe dài > 6 m quay đầu trong nút → không chạy, nói rõ lý do. Xe ưu tiên kẹt sau xe dừng đèn cùng làn → ghi chú phần chưa mô phỏng (tránh sang lề).
+- Kiểm tra: `simulate.test.ts` 12/12 (400 cảnh hạt giống + 38 câu Chương VI + 300 tình huống Tự dựng); `SIM_N=2000` → 3.538 cảnh đều đạt (không kẹt, không chạm, trên mũi tên, đúng thứ tự luật); vitest yield + algoYield + i18n 118/118; `npm run build` đạt; chụp vòng xuyến 3D sau khi đổi mũi tên.
+- Số liệu: tự dựng 1.500 mã → 1.266 chạy được, 234 bị từ chối vì xe dài quay đầu (cần quyết ở GĐ2); 4–7 % cảnh có lần chờ "tránh".
+- Web: chưa có giao diện (GĐ2: nút Chạy + bong bóng lý do + "Đổi một điều").
+
 ### 13/12/2026 – MT-031 Thanh menu đầu trang + camera "Sau xe" (Claude, 1a6a7c5)
 - Thanh đầu trang: trước đây nằm trong khung 1152 px như phần nội dung nên logo + menu + nút (1210–1360 px) tràn ra ngoài ở mọi màn 1280–1920 px. Nay riêng thanh đầu trang rộng tối đa 1536 px (`src/app/Layout.tsx`).
 - Camera "Sau lưng bạn" / "Sau xe …" (`src/yield/YieldScene3D.tsx`): có xe đứng chờ ngay sau thì camera nâng lên trên nóc xe đó (nóc + 2,5 m) thay vì chui vào thân xe.
@@ -514,6 +522,7 @@ Dòng bảng việc:
 | MT-029 | Nạp đủ bộ 600 câu: 135 câu ô tô nhãn `o-to` (SQL 080 + tệp nhập Excel) | Claude | Chờ kiểm | ed75b5d, 8666022 | 12/12: SQL 080 đã chạy, chủ dự án đã nhập + duyệt 135 câu (kho 602/602, hình 280) |
 | MT-030 | Tự dựng ngã tư: thẻ "Câu trong đề thi" – 31 câu Chương VI dựng 3D cạnh hình gốc | Claude | Chờ kiểm | 542b98a, b06ef02 | Mở `/tu-dung-nga-tu?de=584`; 7 câu lệch chờ căn cứ / thầy cô soát (534 cần soát hình) |
 | MT-031 | Thanh menu đầu trang không tràn ở 1280–1920 px + camera "Sau xe" bay qua nóc xe đứng chờ phía sau | Claude | Chờ kiểm | 1a6a7c5 | Mở web ở laptop 1366 px; `/tu-dung-nga-tu` chọn một xe "Phía sau bạn" |
+| MT-032 | "Luật chạy được" GĐ1: động cơ cho xe chạy theo luật (`src/yield/sim/`) | Claude | Chờ kiểm | 8ace804 | Chưa có giao diện; GĐ2 nút Chạy + bong bóng lý do |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):
