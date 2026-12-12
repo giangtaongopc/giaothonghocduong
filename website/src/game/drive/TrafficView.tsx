@@ -26,7 +26,7 @@ import {
   type ModelPair,
 } from "./vehicleModels";
 import { DetailedBikeBaker } from "./detailedBikes";
-import { useDetailedBikesVersion } from "./detailedBikeStore";
+import { detailedBike, useDetailedBikesVersion } from "./detailedBikeStore";
 
 interface Props {
   sim: TrafficSim;
@@ -189,7 +189,9 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null }
     const brk = brakes.current;
     // Nhịp xi nhan theo thời gian mô phỏng (≈ 1,25 Hz)
     const blinkOn = steady || Math.floor(sim.time / 0.4) % 2 === 0;
-    const k = markers ? 3 : 1;
+    // cỡ bóng đèn (khối gốc 0,26 m): đặt đúng chỗ đèn thật trên xe; trang nhìn từ trên cao chỉ to hơn chút cho dễ thấy
+    const lampScale = (t: VehicleType) => (t === "motorbike" ? (markers ? 0.42 : 0.3) : markers ? 1.35 : 1);
+    let k = 1;
 
     const maxLamps = capacity * 4;
     const placeLamp = (mesh: THREE.InstancedMesh | null, i: number, base: THREE.Matrix4, lx: number, ly: number, lz: number) => {
@@ -232,17 +234,18 @@ export function TrafficView({ sim, capacity = 96, markers = false, hide = null }
         rearBase = tm;
       }
 
-      const L = LAMPS[key];
-      const roof = markers ? L.roof + 0.15 : 0;
+      const bikeL = key === "motorbike" ? detailedBike(styleOf(bikeStyles, v))?.lamps : undefined;
+      const L = bikeL ? { ...LAMPS.motorbike, ...bikeL } : LAMPS[key];
+      k = lampScale(key);
       if (v.signal !== "none" && blinkOn && sig) {
         const sx = v.signal === "right" ? 1 : -1;
-        placeLamp(sig, nSig++, m4, sx * L.front[0], markers ? roof : L.front[1], L.front[2]);
-        placeLamp(sig, nSig++, L.rearOnTrailer ? rearBase : m4, sx * L.rear[0], markers ? roof : L.rear[1], L.rear[2]);
+        placeLamp(sig, nSig++, m4, sx * L.front[0], L.front[1], L.front[2]);
+        placeLamp(sig, nSig++, L.rearOnTrailer ? rearBase : m4, sx * L.rear[0], L.rear[1], L.rear[2]);
       }
-      // Đèn phanh khi giảm tốc rõ rệt
+      // Đèn phanh khi giảm tốc rõ rệt (xe máy: một đèn hậu giữa)
       if (v.a < -1.0 && brk) {
-        for (const sx of [-1, 1])
-          placeLamp(brk, nBrake++, L.rearOnTrailer ? rearBase : m4, sx * (L.rear[0] - 0.25), markers ? roof : L.rear[1] - 0.12, L.rear[2]);
+        if (key === "motorbike") placeLamp(brk, nBrake++, m4, 0, L.rear[1] + 0.02, L.rear[2] + 0.04);
+        else for (const sx of [-1, 1]) placeLamp(brk, nBrake++, L.rearOnTrailer ? rearBase : m4, sx * (L.rear[0] - 0.25), L.rear[1] - 0.12, L.rear[2]);
       }
     }
 

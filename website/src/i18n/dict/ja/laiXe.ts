@@ -433,5 +433,12 @@ const dict: Record<string, string> = {
   "Vỉa hè": "歩道",
   "Làn xe máy": "バイク車線",
   "Sơ đồ giao thông nhìn từ trên cao (bản 2D)": "上から見た交通の図（2D版）",
+  "Góc nhìn": "視点",
+  "Trên cao": "真上",
+  "Ngang": "横",
+  "Phía trước": "前",
+  "Phía sau": "後ろ",
+  "Thôi bám xe": "追従をやめる",
+  "Kéo để xoay 360° · chuột phải / hai ngón để dời · cuộn / chụm để phóng to · bấm đúp vào xe để bám theo xe, bấm đúp mặt đường để xem gần chỗ đó": "ドラッグで360°回転・右ドラッグ / 2本指で移動・スクロール / ピンチでズーム・車をダブルクリックで追従、路面をダブルクリックでその場所に寄る",
 };
 export default dict;

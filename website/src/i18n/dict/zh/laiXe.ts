@@ -422,5 +422,12 @@ const dict: Record<string, string> = {
   "Vỉa hè": "人行道",
   "Làn xe máy": "摩托车道",
   "Sơ đồ giao thông nhìn từ trên cao (bản 2D)": "从高处看的交通示意图（2D版）",
+  "Góc nhìn": "视角",
+  "Trên cao": "俯视",
+  "Ngang": "侧面",
+  "Phía trước": "前方",
+  "Phía sau": "后方",
+  "Thôi bám xe": "取消跟随",
+  "Kéo để xoay 360° · chuột phải / hai ngón để dời · cuộn / chụm để phóng to · bấm đúp vào xe để bám theo xe, bấm đúp mặt đường để xem gần chỗ đó": "拖动旋转 360° · 右键 / 双指平移 · 滚轮 / 双指缩放 · 双击车辆跟随，双击路面近看该处",
 };
 export default dict;

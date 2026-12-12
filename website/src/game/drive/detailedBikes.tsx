@@ -54,19 +54,22 @@ const TINY = 0.014;
 const TARGET_PAINT = 2600;
 const TARGET_FIXED = 5200;
 
+/** Lưới chưa giảm, gom theo TỪNG MÀU (giảm lưới riêng mỗi màu → tam giác không bao giờ nối hai mảnh khác màu, màu không loang). */
 interface Collected {
-  paint: THREE.BufferGeometry;
-  fixed: THREE.BufferGeometry;
+  paint: THREE.BufferGeometry[];
+  fixed: THREE.BufferGeometry[];
+  /** Độ dời z đã áp (mũi xe về z = 0). */
+  shift: number;
 }
 
-/** Gom mọi khối (khung xe nền) thành 2 lưới màu theo đỉnh, chưa giảm. Gọi lúc mô hình ẩn còn dựng. */
+/** Gom mọi khối (khung xe nền) theo màu, chưa giảm. Gọi lúc mô hình ẩn còn dựng. */
 function collect(root: THREE.Object3D): Collected | null {
   root.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
   const rel = new THREE.Matrix4();
   const scl = new THREE.Vector3();
-  const paint: THREE.BufferGeometry[] = [];
-  const fixed: THREE.BufferGeometry[] = [];
+  const paint = new Map<string, THREE.BufferGeometry[]>();
+  const fixed = new Map<string, THREE.BufferGeometry[]>();
   const col = new THREE.Color();
   root.traverse((o) => {
     const mesh = o as THREE.Mesh;
@@ -97,35 +100,57 @@ function collect(root: THREE.Object3D): Collected | null {
       arr[i * 3 + 2] = col.b;
     }
     g.setAttribute("color", new THREE.BufferAttribute(arr, 3));
-    (shade !== null ? paint : fixed).push(g);
+    const bucket = shade !== null ? paint : fixed;
+    const key = col.getHexString();
+    const list = bucket.get(key) ?? [];
+    list.push(g);
+    bucket.set(key, list);
   });
-  if (!paint.length || !fixed.length) return null;
-  const p = mergeGeometries(paint, false);
-  const f = mergeGeometries(fixed, false);
-  for (const g of [...paint, ...fixed]) g.dispose();
-  if (!p || !f) return null;
+  if (!paint.size || !fixed.size) return null;
+  const join = (m: Map<string, THREE.BufferGeometry[]>) =>
+    [...m.values()].map((list) => {
+      const g = mergeGeometries(list, false)!;
+      for (const x of list) x.dispose();
+      return g;
+    });
+  const p = join(paint);
+  const f = join(fixed);
   // đặt mũi xe tại z = 0 (quy ước dòng xe nền)
-  p.computeBoundingBox();
-  f.computeBoundingBox();
-  const minZ = Math.min(p.boundingBox!.min.z, f.boundingBox!.min.z);
-  p.translate(0, 0, -minZ);
-  f.translate(0, 0, -minZ);
-  return { paint: p, fixed: f };
+  let minZ = Infinity;
+  for (const g of [...p, ...f]) {
+    g.computeBoundingBox();
+    minZ = Math.min(minZ, g.boundingBox!.min.z);
+  }
+  for (const g of [...p, ...f]) g.translate(0, 0, -minZ);
+  return { paint: p, fixed: f, shift: -minZ };
 }
 
-/** Giảm lưới giữ ranh giới màu (meshoptimizer), trả về lưới mặt phẳng (pháp tuyến từng mặt – hợp kiểu hoạt hình). */
-function simplify(src: THREE.BufferGeometry, targetTris: number): THREE.BufferGeometry {
-  const welded = mergeVertices(src, 1e-5);
-  src.dispose();
-  const pos = welded.attributes.position.array as Float32Array;
-  const colr = welded.attributes.color.array as Float32Array;
-  const idx = new Uint32Array(welded.index!.array);
-  const [out] = MeshoptSimplifier.simplifyWithAttributes(idx, pos, 3, colr, 3, [1, 1, 1], null, targetTris * 3, 0.01, ["Prune"]);
-  welded.setIndex(new THREE.BufferAttribute(out, 1));
-  const flat = welded.toNonIndexed();
-  welded.dispose();
-  flat.computeVertexNormals();
-  return flat;
+/** Giảm lưới từng nhóm cùng màu (meshoptimizer) theo cùng một tỉ lệ để tổng còn ~targetTris; gộp lại thành lưới mặt phẳng
+ *  (pháp tuyến từng mặt – hợp kiểu hoạt hình). */
+function simplify(groups: THREE.BufferGeometry[], targetTris: number): THREE.BufferGeometry {
+  const total = groups.reduce((a, g) => a + g.attributes.position.count / 3, 0);
+  const ratio = Math.min(1, targetTris / Math.max(1, total));
+  const out: THREE.BufferGeometry[] = [];
+  for (const src of groups) {
+    const tris = src.attributes.position.count / 3;
+    const welded = mergeVertices(src, 1e-5);
+    src.dispose();
+    const pos = welded.attributes.position.array as Float32Array;
+    const idx = new Uint32Array(welded.index!.array);
+    const [res] = MeshoptSimplifier.simplify(idx, pos, 3, Math.min(idx.length, Math.max(12, Math.round(tris * ratio)) * 3), 0.02, ["Prune"]);
+    if (res.length < 3) {
+      welded.dispose();
+      continue;
+    }
+    welded.setIndex(new THREE.BufferAttribute(res, 1));
+    const flat = welded.toNonIndexed();
+    welded.dispose();
+    flat.computeVertexNormals();
+    out.push(flat);
+  }
+  const merged = mergeGeometries(out, false)!;
+  for (const g of out) g.dispose();
+  return merged;
 }
 
 /** Vỏ viền: hàn đỉnh trùng → pháp tuyến mượt → phình ra một lớp mỏng. */
@@ -152,11 +177,25 @@ function makeHull(p: THREE.BufferGeometry, f: THREE.BufferGeometry): THREE.Buffe
   return hull;
 }
 
-async function finish(c: Collected): Promise<DetailedBike> {
+/** Bóng xi nhan trên từng mô hình (khung mô hình: x về trước, y lên, z sang bên) – lấy từ vehicles3d/ (moped.tsx Bulb,
+ *  eScooter.tsx dải LED góc yếm + cụm đèn hậu, ebikeScooter.tsx xi nhan giọt nước / tròn). */
+const LAMP_SPOTS: Record<DetailedBikeStyle, { front: [number, number, number]; rear: [number, number, number] }> = {
+  "xe-so": { front: [0.3, 0.948, 0.158], rear: [-0.866, 0.75, 0.085] },
+  "tay-ga": { front: [0.49, 0.74, 0.16], rear: [-0.935, 0.772, 0.07] },
+  "xe-dap-dien": { front: [0.47, 0.738, 0.158], rear: [-0.86, 0.555, 0.118] },
+};
+
+async function finish(style: DetailedBikeStyle, c: Collected): Promise<DetailedBike> {
   await MeshoptSimplifier.ready;
   const paint = simplify(c.paint, TARGET_PAINT);
   const fixed = simplify(c.fixed, TARGET_FIXED);
-  return { paint, fixed, hull: makeHull(paint, fixed) };
+  // khung mô hình → khung dòng xe nền: z = −x + độ dời; bóng nhô ra ngoài vỏ một chút cho khỏi bị che
+  const L = LAMP_SPOTS[style];
+  const lamps = {
+    front: [L.front[2] + 0.01, L.front[1], c.shift - L.front[0] - 0.01] as [number, number, number],
+    rear: [L.rear[2] + 0.01, L.rear[1], c.shift - L.rear[0] + 0.02] as [number, number, number],
+  };
+  return { paint, fixed, hull: makeHull(paint, fixed), lamps };
 }
 
 const RIDE_OF: Record<DetailedBikeStyle, Ride> = { "tay-ga": "xe-may", "xe-so": "xe-may", "xe-dap-dien": "xe-dap-dien" };
@@ -180,7 +219,7 @@ function BakeOne({ style }: { style: DetailedBikeStyle }) {
     const c = collect(src.current);
     if (!c) return;
     let live = true;
-    finish(c).then((b) => {
+    finish(style, c).then((b) => {
       if (!live || hasDetailedBike(style)) {
         for (const g of [b.paint, b.fixed, b.hull]) g.dispose();
         return;
@@ -188,7 +227,11 @@ function BakeOne({ style }: { style: DetailedBikeStyle }) {
       setDetailedBike(style, b);
       if (import.meta.env.DEV) {
         const tris = (b.paint.attributes.position.count + b.fixed.attributes.position.count) / 3;
-        console.info(`[xe nền chi tiết] ${style}: ${Math.round(tris)} tam giác, viền ${Math.round((b.hull.index?.count ?? 0) / 3)}`);
+        b.fixed.computeBoundingBox();
+        const bb = b.fixed.boundingBox!;
+        console.info(
+          `[xe nền chi tiết] ${style}: ${Math.round(tris)} tam giác, viền ${Math.round((b.hull.index?.count ?? 0) / 3)}, khung x ${bb.min.x.toFixed(2)}..${bb.max.x.toFixed(2)} y ..${bb.max.y.toFixed(2)} z ${bb.min.z.toFixed(2)}..${bb.max.z.toFixed(2)}`,
+        );
       }
     });
     return () => {

@@ -9,6 +9,8 @@ export interface DetailedBike {
   fixed: THREE.BufferGeometry;
   /** Vỏ viền hoạt hình (phình theo pháp tuyến). */
   hull: THREE.BufferGeometry;
+  /** Bóng xi nhan phía PHẢI (x dương) trên mô hình này, khung dòng xe nền (mũi xe z = 0, thân về +Z). */
+  lamps: { front: [number, number, number]; rear: [number, number, number] };
 }
 
 const baked = new Map<string, DetailedBike>();

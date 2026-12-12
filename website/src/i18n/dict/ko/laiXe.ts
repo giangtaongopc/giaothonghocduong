@@ -431,5 +431,12 @@ const dict: Record<string, string> = {
   "Vỉa hè": "인도",
   "Làn xe máy": "오토바이 차로",
   "Sơ đồ giao thông nhìn từ trên cao (bản 2D)": "위에서 본 교통 그림(2D 버전)",
+  "Góc nhìn": "시점",
+  "Trên cao": "위에서",
+  "Ngang": "옆",
+  "Phía trước": "앞",
+  "Phía sau": "뒤",
+  "Thôi bám xe": "따라가기 해제",
+  "Kéo để xoay 360° · chuột phải / hai ngón để dời · cuộn / chụm để phóng to · bấm đúp vào xe để bám theo xe, bấm đúp mặt đường để xem gần chỗ đó": "드래그로 360° 회전 · 오른쪽 드래그 / 두 손가락으로 이동 · 스크롤 / 핀치로 확대 · 차를 더블클릭하면 따라가고, 도로를 더블클릭하면 그곳을 가까이 봅니다",
 };
 export default dict;

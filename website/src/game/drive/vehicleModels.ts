@@ -446,8 +446,8 @@ export interface LampSpot {
 }
 
 export const LAMPS: Record<VehicleType, LampSpot> = {
-  // xe hai bánh chi tiết (detailedBikes.tsx): xi nhan trước cạnh tay lái, sau hai bên đèn hậu
-  motorbike: { front: [0.17, 0.97, 0.6], rear: [0.12, 0.76, 1.76], rearOnTrailer: false, roof: 1.9 },
+  // xe máy khối hộp (lúc chưa nướng xong xe chi tiết – xe chi tiết lấy bóng xi nhan riêng: detailedBike(kiểu).lamps)
+  motorbike: { front: [0.22, 1.0, 0.3], rear: [0.18, 0.8, 1.85], rearOnTrailer: false, roof: 1.9 },
   car: { front: [0.8, 0.74, 0.05], rear: [0.82, 0.8, 4.45], rearOnTrailer: false, roof: 1.46 },
   bus: { front: [1.18, 1.0, 0.05], rear: [1.18, 1.0, 10.45], rearOnTrailer: false, roof: 3.02 },
   truck: { front: [1.1, 1.0, 0.05], rear: [1.1, 1.0, 7.45], rearOnTrailer: false, roof: 3.28 },

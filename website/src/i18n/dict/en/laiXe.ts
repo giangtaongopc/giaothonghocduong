@@ -447,5 +447,12 @@ const dict: Record<string, string> = {
   "Vỉa hè": "Pavement",
   "Làn xe máy": "Motorbike lane",
   "Sơ đồ giao thông nhìn từ trên cao (bản 2D)": "Top-down traffic diagram (2D version)",
+  "Góc nhìn": "Viewpoint",
+  "Trên cao": "Top",
+  "Ngang": "Side",
+  "Phía trước": "Front",
+  "Phía sau": "Behind",
+  "Thôi bám xe": "Stop following",
+  "Kéo để xoay 360° · chuột phải / hai ngón để dời · cuộn / chụm để phóng to · bấm đúp vào xe để bám theo xe, bấm đúp mặt đường để xem gần chỗ đó": "Drag to rotate 360° · right-drag / two fingers to move · scroll / pinch to zoom · double-click a vehicle to follow it, double-click the road to look closer there",
 };
 export default dict;

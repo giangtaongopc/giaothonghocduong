@@ -2,11 +2,12 @@
 //  - GĐ1: đường thẳng 3 làn mỗi chiều – nền móng mô phỏng (bất biến 6.8).
 //  - GĐ2: ngã tư có đèn tín hiệu + ô giữ chỗ – không chồng xe, không kẹt cứng.
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { MapControls } from "@react-three/drei";
+import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import { CircleCheck, CircleX, Grid3x3, Pause, Play, RotateCcw, Shuffle, Timer } from "lucide-react";
+import type { Vehicle } from "@/game/traffic/vehicle";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { RoadView, useRoadLayout } from "@/game/drive/RoadView";
 import { TrafficView } from "@/game/drive/TrafficView";
@@ -26,6 +27,8 @@ import { useTx } from "@/i18n/tx";
 import { Rich } from "@/i18n/Rich";
 
 const SPEEDS = [1, 2, 4, 8] as const;
+/** Mô phỏng đã chạy trước (StrictMode gọi hiệu ứng hai lần – chỉ chạy một lần). */
+const WARMED = new WeakSet<TrafficSim>();
 const DEFAULT_SEED = 2026;
 const TYPE_LABEL = { motorbike: "xe máy", car: "ô tô", bus: "buýt", truck: "tải nhẹ", container: "xe tải lớn" } as const;
 
@@ -34,6 +37,12 @@ const MAPS: Record<MapId, { label: string; config: NetworkConfig; describe: stri
   "nga-tu": { label: "Ngã tư có đèn", config: INTERSECTION, describe: "ngã tư có đèn tín hiệu, mỗi chiều 3 làn" },
   "duong-thang": { label: "Đường thẳng", config: STRAIGHT_ROAD, describe: "đường thẳng 3 làn mỗi chiều" },
 };
+const VIEW_BUTTONS: [ViewKind, string][] = [
+  ["tren", "Trên cao"],
+  ["ngang", "Ngang"],
+  ["truoc", "Phía trước"],
+  ["sau", "Phía sau"],
+];
 const GROUP_LABEL: Record<string, string> = { BN: "Bắc – Nam", DT: "Đông – Tây" };
 const LIGHT_LABEL: Record<LightColor, string> = { green: "xanh", yellow: "vàng", red: "đỏ" };
 const LIGHT_DOT: Record<LightColor, string> = { green: "bg-[#2BA84A]", yellow: "bg-[#FFC20E]", red: "bg-[#E5383B]" };
@@ -67,6 +76,159 @@ function CameraSetup({ mapId }: { mapId: MapId }) {
   return null;
 }
 
+/** Góc nhìn nhanh: trên cao, ngang hông, phía trước, phía sau (theo xe đang bám; chưa bám xe thì theo hướng đang nhìn). */
+export type ViewKind = "tren" | "ngang" | "truoc" | "sau";
+export interface ViewCmd {
+  kind: ViewKind;
+  /** Đổi mỗi lần bấm để bấm lại cùng nút vẫn chạy. */
+  n: number;
+}
+
+type OrbitControlsImpl = ComponentRef<typeof OrbitControls>;
+const UP = new THREE.Vector3(0, 1, 0);
+/** Tâm xe (toạ độ three) – gốc xe nền là mũi xe, thân kéo về sau. */
+function vehicleCenter(v: Vehicle, alpha: number, out: THREE.Vector3): THREE.Vector3 {
+  const x = v.prev.x + (v.pose.x - v.prev.x) * alpha;
+  const y = v.prev.y + (v.pose.y - v.prev.y) * alpha;
+  const h = v.pose.h;
+  return out.set(x - Math.cos(h) * v.length * 0.5, v.length > 3 ? 1.2 : 0.8, -(y - Math.sin(h) * v.length * 0.5));
+}
+function vehicleForward(v: Vehicle, out: THREE.Vector3): THREE.Vector3 {
+  return out.set(Math.cos(v.pose.h), 0, -Math.sin(v.pose.h));
+}
+
+/**
+ * Camera tự do: kéo chuột trái / một ngón để xoay 360°, chuột phải / hai ngón để dời, cuộn / chụm để phóng to – thu nhỏ.
+ * Bấm đúp vào một xe → camera bám theo xe đó; bấm đúp mặt đường → bay tới xem gần chỗ đó. Nút góc nhìn chuyển êm.
+ */
+function DemoCamera({ sim, cmd, release, onFollow }: { sim: TrafficSim; cmd: ViewCmd | null; release: number; onFollow: (on: boolean) => void }) {
+  const ctrl = useRef<OrbitControlsImpl>(null);
+  const { camera, gl } = useThree();
+  const follow = useRef<Vehicle | null>(null);
+  const tween = useRef<{ off: THREE.Vector3; tgt: THREE.Vector3 | null } | null>(null);
+  const tmp = useMemo(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), f: new THREE.Vector3() }), []);
+
+  const setFollow = (v: Vehicle | null) => {
+    follow.current = v;
+    onFollow(!!v);
+  };
+
+  /** Độ lệch camera so với tâm nhìn cho một góc nhìn. */
+  const offsetFor = (kind: ViewKind, d: number): THREE.Vector3 => {
+    const f = tmp.f;
+    if (follow.current) vehicleForward(follow.current, f);
+    else f.copy(ctrl.current!.target).sub(camera.position).setY(0);
+    if (f.lengthSq() < 1e-6) f.set(0, 0, -1);
+    f.normalize();
+    const right = new THREE.Vector3(-f.z, 0, f.x);
+    // bám xe: camera thấp ngang tầm xe; nhìn cả khu (chưa bám xe): cao hơn để nhà hai bên không che
+    const lift = follow.current ? 1 : 2.2;
+    const out = new THREE.Vector3();
+    if (kind === "tren") out.addScaledVector(UP, d).addScaledVector(f, -0.02 * d);
+    else if (kind === "ngang") out.addScaledVector(right, d).addScaledVector(UP, 0.18 * lift * d);
+    else if (kind === "truoc") out.addScaledVector(f, d).addScaledVector(UP, 0.22 * lift * d);
+    else out.addScaledVector(f, -d).addScaledVector(UP, 0.3 * lift * d);
+    return out;
+  };
+  const followDist = (v: Vehicle) => (v.type === "motorbike" ? 5 : v.length < 6 ? 10 : 20);
+
+  // nút góc nhìn
+  useEffect(() => {
+    if (!cmd || !ctrl.current) return;
+    const v = follow.current;
+    const cur = camera.position.distanceTo(ctrl.current.target);
+    const d = v ? followDist(v) : Math.min(160, Math.max(14, cur));
+    tween.current = { off: offsetFor(cmd.kind, d), tgt: null };
+  }, [cmd]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // nút "Thôi bám xe"
+  useEffect(() => {
+    if (release > 0) setFollow(null);
+  }, [release]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // bấm đúp: chọn xe hoặc chỗ trên mặt đường
+  useEffect(() => {
+    const el = gl.domElement;
+    const ray = new THREE.Raycaster();
+    const plane = new THREE.Plane(UP, 0);
+    const onDbl = (e: MouseEvent) => {
+      if (!ctrl.current) return;
+      const rect = el.getBoundingClientRect();
+      ray.setFromCamera(new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1), camera);
+      const hit = ray.ray.intersectPlane(plane, new THREE.Vector3());
+      if (!hit) return;
+      let best: Vehicle | null = null;
+      let bestD = Infinity;
+      for (const v of sim.vehicles) {
+        const c = vehicleCenter(v, sim.alpha, tmp.a).setY(0);
+        const dd = c.distanceTo(hit);
+        if (dd < Math.max(2.2, v.length * 0.6) && dd < bestD) {
+          best = v;
+          bestD = dd;
+        }
+      }
+      if (best) {
+        setFollow(best);
+        tween.current = { off: offsetFor("sau", followDist(best)), tgt: null };
+      } else {
+        setFollow(null);
+        const off = camera.position.clone().sub(ctrl.current.target);
+        off.setLength(Math.max(14, off.length() * 0.45));
+        tween.current = { off, tgt: hit };
+      }
+    };
+    el.addEventListener("dblclick", onDbl);
+    // bản dev: toạ độ màn hình của các xe (thử tự động thao tác bấm đúp vào xe)
+    if (import.meta.env.DEV)
+      (window as unknown as { __demoScreen?: () => unknown }).__demoScreen = () =>
+        sim.vehicles.map((v) => {
+          const p = vehicleCenter(v, sim.alpha, new THREE.Vector3()).project(camera);
+          const r = el.getBoundingClientRect();
+          return { type: v.type, signal: v.signal, f: v === follow.current, x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height };
+        });
+    return () => el.removeEventListener("dblclick", onDbl);
+  }, [gl, camera, sim]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useFrame((_, dt) => {
+    const c = ctrl.current;
+    if (!c) return;
+    const v = follow.current;
+    if (v) {
+      if (!sim.vehicles.includes(v)) setFollow(null);
+      else {
+        const center = vehicleCenter(v, sim.alpha, tmp.a);
+        const delta = tmp.b.copy(center).sub(c.target);
+        c.target.add(delta);
+        camera.position.add(delta);
+      }
+    }
+    const tw = tween.current;
+    if (tw) {
+      const k = 1 - Math.exp(-dt * 5);
+      if (tw.tgt && !follow.current) c.target.lerp(tw.tgt, k);
+      const off = tmp.b.copy(camera.position).sub(c.target);
+      const len = off.length() + (tw.off.length() - off.length()) * k;
+      off.normalize().lerp(tw.off.clone().normalize(), k).setLength(len);
+      camera.position.copy(c.target).add(off);
+      if (off.distanceTo(tw.off) < 0.05 && (!tw.tgt || follow.current || c.target.distanceTo(tw.tgt) < 0.05)) tween.current = null;
+    }
+  });
+
+  return (
+    <OrbitControls
+      ref={ctrl}
+      makeDefault
+      target={[0, 0, 0]}
+      enableDamping
+      screenSpacePanning={false}
+      maxPolarAngle={Math.PI / 2 - 0.03}
+      minDistance={2.5}
+      maxDistance={700}
+      onStart={() => (tween.current = null)}
+    />
+  );
+}
+
 function DemoScene({
   sim,
   net,
@@ -74,6 +236,9 @@ function DemoScene({
   speed,
   paused,
   showCells,
+  cmd,
+  release,
+  onFollow,
 }: {
   sim: TrafficSim;
   net: Network;
@@ -81,6 +246,9 @@ function DemoScene({
   speed: number;
   paused: boolean;
   showCells: boolean;
+  cmd: ViewCmd | null;
+  release: number;
+  onFollow: (on: boolean) => void;
 }) {
   const layout = useRoadLayout(net);
   return (
@@ -89,7 +257,7 @@ function DemoScene({
       <hemisphereLight args={["#FFF8E6", "#A9B79A", 1.25]} />
       <directionalLight position={[60, 140, 30]} intensity={1.7} />
       <CameraSetup mapId={mapId} />
-      <MapControls makeDefault target={[0, 0, 0]} maxPolarAngle={1.25} minDistance={12} maxDistance={700} enableDamping />
+      <DemoCamera sim={sim} cmd={cmd} release={release} onFollow={onFollow} />
       <SimDriver sim={sim} speed={speed} paused={paused} />
       <RoadView net={net} layout={layout} />
       {layout.signals.length > 0 && <SignalsView sim={sim} spots={layout.signals} markers />}
@@ -317,16 +485,24 @@ export default function TrafficDemo() {
   const [run, setRun] = useState(0);
   const [slow, setSlow] = useState(false);
   const [showCells, setShowCells] = useState(true);
+  const [viewCmd, setViewCmd] = useState<ViewCmd | null>(null);
+  const [release, setRelease] = useState(0);
+  const [following, setFollowing] = useState(false);
   const junction = net.junctions.length > 0;
 
   // Mô phỏng tạo lại khi đổi bản đồ, seed hoặc bấm "Chạy lại"; đổi mật độ thì áp dụng ngay vào mô phỏng đang chạy.
   const densityRef = useRef(density);
   const sim = useMemo(() => {
     void run; // "Chạy lại" với cùng seed cũng phải tạo mô phỏng mới
-    const s = new TrafficSim(net, { seed, targetCount: densityRef.current, checkInvariants: true });
-    s.warmup(45);
-    return s;
+    return new TrafficSim(net, { seed, targetCount: densityRef.current, checkInvariants: true });
   }, [net, seed, run]);
+  // Chạy trước 45 s cho đường đã đông xe – làm SAU khi dựng trang (không làm trong lúc render: bước này mất ~0,5–1 s,
+  // React có thể bỏ dở lượt dựng giữa chừng rồi dựng lại từ đầu → máy chậm kẹt mãi ở "Đang tải…").
+  useLayoutEffect(() => {
+    if (WARMED.has(sim)) return;
+    WARMED.add(sim);
+    sim.warmup(45);
+  }, [sim]);
   useEffect(() => {
     densityRef.current = density;
     sim.setTargetCount(density);
@@ -361,10 +537,43 @@ export default function TrafficDemo() {
               onLowPerformance={() => setSlow(true)}
               fallback={<TrafficCanvas2D sim={sim} net={net} speed={speed} paused={paused} showCells={junction && showCells} />}
             >
-              <DemoScene sim={sim} net={net} mapId={mapId} speed={speed} paused={paused} showCells={junction && showCells} />
+              <DemoScene
+                sim={sim}
+                net={net}
+                mapId={mapId}
+                speed={speed}
+                paused={paused}
+                showCells={junction && showCells}
+                cmd={viewCmd}
+                release={release}
+                onFollow={setFollowing}
+              />
             </SafeCanvas>
-            <p className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-white/85 px-3 py-1 text-xs font-bold text-ink shadow">
-              {tx("Kéo để di chuyển · cuộn / chụm 2 ngón để phóng to")}
+            <div className="absolute left-2 top-2 flex flex-wrap gap-1.5" role="group" aria-label={tx("Góc nhìn")}>
+              {VIEW_BUTTONS.map(([kind, label]) => (
+                <button
+                  key={kind}
+                  type="button"
+                  onClick={() => setViewCmd((c) => ({ kind, n: (c?.n ?? 0) + 1 }))}
+                  className="rounded-full border border-line bg-white/90 px-3 py-1.5 text-xs font-bold text-ink shadow hover:bg-sun"
+                >
+                  {tx(label)}
+                </button>
+              ))}
+              {following && (
+                <button
+                  type="button"
+                  onClick={() => setRelease((n) => n + 1)}
+                  className="rounded-full border border-ink bg-ink px-3 py-1.5 text-xs font-bold text-white shadow"
+                >
+                  {tx("Thôi bám xe")}
+                </button>
+              )}
+            </div>
+            <p className="pointer-events-none absolute bottom-2 left-2 right-2 rounded-2xl bg-white/85 px-3 py-1 text-xs font-bold text-ink shadow sm:right-auto">
+              {tx(
+                "Kéo để xoay 360° · chuột phải / hai ngón để dời · cuộn / chụm để phóng to · bấm đúp vào xe để bám theo xe, bấm đúp mặt đường để xem gần chỗ đó",
+              )}
             </p>
           </div>
 
