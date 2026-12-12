@@ -43,6 +43,11 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-027 · Claude · 957ba92 (bỏ viền đen quanh xe)
+
+- Chủ dự án thấy viền đen dày quanh xe "nặng mắt": dòng xe nền (Mô phỏng, Đến trường, Sa hình) bỏ vỏ viền, chỉ giữ bóng mờ dưới gầm; `InkOutline` (Tình huống, Nhường đường) tắt bằng cờ `INK_ON` trong `game/components/Toon.tsx`. Viền mảnh ở trang bóc tách giữ nguyên.
+- Kiểm tra: `tsc -b`, vitest `src/game` (516 đạt), `npm run build` đạt; chụp thử `/choi/lai-xe/demo` góc ngang.
+
 ### 12/12/2026 · MT-027 · Claude · 9bf7ae3 (mô phỏng từ trên cao: kéo thả kiểu bản đồ)
 
 - `/choi/lai-xe/demo`: nhấn giữ chuột trái rồi kéo để dời bản đồ, chuột phải (hoặc Ctrl + chuột trái) kéo để xoay 360°, cuộn chuột phóng to đúng chỗ con trỏ; điện thoại một ngón dời, hai ngón chụm / xoay. Đang bám xe mà kéo thì thả xe ra. Từ điển 5 thứ tiếng.
