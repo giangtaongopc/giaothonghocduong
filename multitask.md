@@ -43,6 +43,12 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 13/12/2026 – MT-034 Nút "Chạy theo luật" cho thẻ "Câu trong đề thi" + ghi chú xe dài quay đầu (Claude, edf9eca)
+- `/tu-dung-nga-tu` thẻ "Câu trong đề thi (bộ 600 câu)" – 31 câu: sau khi bấm Kiểm tra mới hiện nút "Chạy theo luật" (cạnh nút góc nhìn) và "Xem các xe chạy theo luật" (trong Lời giải từng bước), để không lộ đáp án trước khi trả lời. Thanh điều khiển + lý do / căn cứ từng xe dùng chung `SimPlayer.tsx`. Chọn góc nhìn "Sau xe …" thì camera bám xe đó khi chạy.
+- Xe dài (> 6 m) quay đầu trong nút: chủ dự án quyết ĐỂ SAU – giữ thông báo "Chưa cho xe chạy được". Sẽ làm khi mở rộng địa hình mặt đường rộng: khu công xưởng trên đường lớn, quốc lộ (xe đi xa), vòng xuyến lớn; cùng đợt địa hình sông núi, đồng bằng.
+- Kiểm tra: tsc; vitest yield + algoYield + i18n 118/118; `npm run build` đạt; headless câu 584 (chọn sai → Kiểm tra → Chạy theo luật → tới lúc quyết định: A đi, B và C chờ kèm căn cứ Điều 22 khoản 1, W.208, I.401), không lỗi console.
+- Web: đã đẩy `main`, Vercel tự triển khai.
+
 ### 13/12/2026 – MT-033 "Luật chạy được" GĐ2: nút Chạy theo luật + Đổi một điều (Claude, cd2f868)
 - Trang Tự dựng ngã tư (`/tu-dung-nga-tu`): nút "Chạy theo luật" cho các xe chạy thật theo đúng mũi tên và đúng thứ tự Thuật toán E (động cơ GĐ1). Đèn đứng yên trong lúc chạy. Camera "Sau lưng bạn" / "Mắt bạn" bám theo xe bạn.
 - Thanh điều khiển: Tạm dừng / Chạy tiếp, "Tới lúc quyết định tiếp" (chạy tới lúc một xe bắt đầu chờ hoặc vào nút rồi dừng), Chạy lại, chậm 0,5×, thanh trượt thời gian. Nhãn xe đổi thành "B · chờ" khi xe đang dừng.
@@ -534,6 +540,7 @@ Dòng bảng việc:
 | MT-031 | Thanh menu đầu trang không tràn ở 1280–1920 px + camera "Sau xe" bay qua nóc xe đứng chờ phía sau | Claude | Chờ kiểm | 1a6a7c5 | Mở web ở laptop 1366 px; `/tu-dung-nga-tu` chọn một xe "Phía sau bạn" |
 | MT-032 | "Luật chạy được" GĐ1: động cơ cho xe chạy theo luật (`src/yield/sim/`) | Claude | Chờ kiểm | 8ace804 | Chưa có giao diện; GĐ2 nút Chạy + bong bóng lý do |
 | MT-033 | "Luật chạy được" GĐ2: nút Chạy theo luật + Đổi một điều (`/tu-dung-nga-tu`) | Claude | Chờ kiểm | cd2f868 | GĐ3: thư viện ví dụ của luật + tình huống thực tế có nguồn |
+| MT-034 | Nút Chạy theo luật cho thẻ Câu trong đề thi (31 câu) + ghi chú xe dài quay đầu | Claude | Chờ kiểm | edf9eca | Xe dài quay đầu làm khi mở rộng địa hình (công xưởng, quốc lộ, vòng xuyến lớn) |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):
