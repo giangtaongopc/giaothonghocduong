@@ -43,6 +43,14 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-028 · Claude · b571a5e (Dựng tình huống GĐ1: đủ loại xe + học sinh lái)
+
+- Hướng mới (chủ dự án 12/12): nền tảng tự sinh tình huống – người dùng dựng / kể tình huống, Thuật toán E giải theo luật + trích điều khoản, xuất video. GĐ1 làm trên `/tu-dung-nga-tu` (YieldBuilder).
+- 16 loại xe theo nhóm Luật 36 Điều 34 (xe thô sơ / hai bánh có động cơ / ô tô / ưu tiên), vẽ bằng mô hình chi tiết (`src/yield/SceneVehicle.tsx`); học sinh lái xe đạp, xe đạp điện, xe máy điện, xe gắn máy; mô tô người lớn lái (Điều 59 khoản 1). Xích lô chưa có người đạp.
+- Thuật toán E: xe đạp điện + xích lô là xe thô sơ (Điều 34 khoản 2 điểm b, c) – trước chỉ có xe đạp. Hàng chờ xếp theo chiều dài xe (container không đè xe sau). Camera phóng tới 4 m, không bị kéo về khi đèn đổi màu.
+- Kiểm tra: `tsc -b`, vitest i18n + yield + supabase/tests (674 đạt; 4 test DB hỏng không thuộc phần này: rankBoard avatar_path, accounts 022, learnContent seed 042/064), `npm run build` đạt; chụp thử 16 loại xe + phóng gần học sinh.
+- Còn: mẫu từ Chương VI, xuất video 9:16, người đạp xích lô, đo điện thoại thật.
+
 ### 12/12/2026 · MT-027 · Claude · 957ba92 (bỏ viền đen quanh xe)
 
 - Chủ dự án thấy viền đen dày quanh xe "nặng mắt": dòng xe nền (Mô phỏng, Đến trường, Sa hình) bỏ vỏ viền, chỉ giữ bóng mờ dưới gầm; `InkOutline` (Tình huống, Nhường đường) tắt bằng cờ `INK_ON` trong `game/components/Toon.tsx`. Viền mảnh ở trang bóc tách giữ nguyên.
