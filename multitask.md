@@ -43,6 +43,10 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-027 · Claude · 0263cb2 (ốp đầu xe gắn máy liền thân, đồng hồ gọn, yếm hẹp mép sau)
+
+- Cổ đen nối ốp đầu xuống thân (hết khe hở), mặt đồng hồ nằm trong ốp đầu thay vì thò ra sau, chân gương cắm vào ốp đầu; mép sau yếm dưới lùi về trước ~3–4 cm. Kiểm tra: `tsc -b`, vitest explode/checkup, `npm run build` đạt; chụp ngang, gương, đồng hồ. Web: Vercel tự triển khai từ main.
+
 ### 12/12/2026 · MT-027 · Claude · 113ff5d (đèn xe gắn máy bật được, trời tối, đèn báo trên đồng hồ)
 
 - /chuyen-de/cau-tao-xe tab Xe gắn máy: nút Trời tối, Đèn pha, Xi nhan trái/phải; đèn pha chiếu sáng mặt đường; xi nhan nháy đúng bên; mũi tên xi nhan và đèn báo pha sáng trên mặt đồng hồ. Từ điển en/zh/ja/ko.
