@@ -5,10 +5,9 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import type { VehicleKind } from "../../supabase/functions/_shared/algo/yield/scene.ts";
-import { RigidVehicle, type RigidVehicleId } from "@/game/components/BigVehicles";
+import { RigidVehicle } from "@/game/components/BigVehicles";
 import { Truck } from "@/game/components/Truck";
 import { RiderBody } from "@/game/components/RiderModel";
-import { BIG_VEHICLES } from "@/game/logic/bigVehicles";
 import { ACTIVE, setHeavy } from "@/game/logic/heavy";
 import { truckFromFront } from "@/game/logic/truck";
 import type { Pose } from "@/game/logic/geometry";
@@ -17,29 +16,10 @@ import { EBikeScooter } from "@/vehicles3d/ebikeScooter";
 import { EScooter } from "@/vehicles3d/eScooter";
 import { Moped } from "@/vehicles3d/moped";
 import { Ambulance, Cyclo, FireTruck, MilitaryTruck, Sedan } from "@/vehicles3d/models";
+import { RIGID_OF } from "./sim/geo";
 
-/** Xe lớn vẽ bằng mô hình Điểm mù (đặt theo cản trước). */
-export const RIGID_OF: Partial<Record<VehicleKind, RigidVehicleId>> = {
-  "xe-tai": "xe-tai",
-  "xe-bon": "xe-bon-xang-dau",
-  "xe-khach": "xe-giuong-nam",
-  "xe-buyt": "xe-buyt",
-};
-/** Xe hai bánh / xe nhỏ: thân ngắn, đi làn sát lề. */
-export const SMALL_KINDS: readonly VehicleKind[] = ["mo-to", "xe-gan-may", "xe-may-dien", "xe-dap", "xe-dap-dien", "xich-lo"];
-
-/** Chiều dài xe (m) – xếp hàng chờ, bóng, máy quay. */
-export function lengthOf(kind: VehicleKind): number {
-  const rigid = RIGID_OF[kind];
-  if (rigid) return BIG_VEHICLES[rigid].length;
-  if (kind === "xe-container") return BIG_VEHICLES.container.length;
-  if (kind === "xich-lo") return 2.6;
-  if (SMALL_KINDS.includes(kind)) return 1.9;
-  if (kind === "xe-chua-chay") return 7.8;
-  if (kind === "xe-quan-su") return 7.2;
-  if (kind === "xe-cuu-thuong") return 5.4;
-  return 4.6;
-}
+// RIGID_OF, SMALL_KINDS, lengthOf: hình học dùng chung với động cơ chạy – ở ./sim/geo
+export { lengthOf, RIGID_OF, SMALL_KINDS } from "./sim/geo";
 
 /** Áo người lớn (lái mô tô). Mũ cùng màu xe cho dễ nhận xe nào của ai. */
 const ADULT_SHIRT = "#3D5A80";
