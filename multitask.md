@@ -43,6 +43,11 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-028 · Claude · e13b3f8 (Dựng tình huống: sửa giao diện điện thoại)
+
+- Theo ảnh điện thoại của chủ dự án: khung cảnh cao tối đa = màn hình trừ thanh trên (xoay ngang trước đây phủ hết màn hình, không vuốt xuống chọn xe được); nút góc nhìn / ngoái nhìn dùng chữ ngắn trên điện thoại và trong toàn màn hình (không xuống dòng che cảnh); bản đồ nhỏ + bảng đếm đèn thu nhỏ; dòng hướng dẫn nói cả thao tác chạm.
+- Kiểm tra: `tsc -b`, vitest i18n + yield (80 đạt), `npm run build` đạt; chụp thử khung 412×915 (dọc, toàn màn hình) và 915×412 (ngang). Chưa thử lại trên điện thoại thật.
+
 ### 12/12/2026 · MT-028 · Claude · 99e3062 (Dựng tình huống: khung rộng + bản đồ nhỏ + toàn màn hình)
 
 - Theo góp ý chủ dự án (học theo Sa hình): khung cảnh 3D rộng hết chiều ngang (16:9 trên máy tính), bản đồ nhỏ góc phải có chữ "Bạn" + hình quạt vàng theo hướng đang nhìn (xoay khi bấm Nhìn trái / phải), nút toàn màn hình (trình duyệt không cho – iPhone, Chrome ẩn – thì khung phủ kín cửa sổ, Esc để thoát). Ô chọn nút giao / xe chuyển xuống dưới thành 2 cột. Sửa màu nút đang chọn (`bg-sun` không có trong bảng màu → `bg-primary`, cả trang Mô phỏng).
