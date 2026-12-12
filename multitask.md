@@ -43,6 +43,25 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 13/12/2026 – MT-036 "Luật chạy được" GĐ4 bước 1: thẻ "Tình huống của bạn" (Claude, ccc1672)
+- `/tu-dung-nga-tu?th=<câu>` thẻ thứ tư. Học sinh gõ tình huống bằng tiếng Việt (có dấu hay không dấu). Ví dụ: "em di xe dap dien re trai o nga tu khong co den, ben phai co xe may di thang…".
+- Máy đọc theo từ khoá, chưa dùng AI, không tốn phí (`src/yield/situationParse.ts`), gồm:
+  - nút giao: ngã tư, ngã ba, vòng xuyến;
+  - đèn đỏ / vàng / xanh, biển ưu tiên, STOP, R.303, người điều khiển (tư thế tay, hướng quay mặt);
+  - xe của bạn và 16 loại xe;
+  - vị trí bên trái / bên phải / trước mặt / phía sau;
+  - hướng đi: thẳng, rẽ trái, rẽ phải, quay đầu.
+- Hiện "Máy hiểu là…" để học sinh soát lại. Chỗ không hiểu thì ghi rõ, không đoán. "Chưa đúng?" mở sang Tự dựng ngã tư để sửa từng ô.
+- Sau đó cho xe chạy theo luật và hiện "Luật áp dụng cho tình huống này": khoản Luật 36 trích nguyên văn theo từng quy tắc, căn cứ QCVN và xe phải nhường. Luật không đủ xác định thì nói rõ, khuyên hỏi thầy cô.
+- Phát hiện khi làm: xe đạp điện (xe thô sơ) rẽ trái gặp xe đi thẳng ngược chiều → Thuật toán E trả "luật không đủ xác định". Lý do: Điều 15 khoản 3 trong bảng quy tắc chỉ buộc xe cơ giới. Giữ nguyên, cần thầy cô xem có điều khoản nào cho xe thô sơ.
+- Kiểm tra:
+  - tsc;
+  - vitest yield + i18n + content + algoYield 199/199, gồm 11 test đọc câu: 6 câu mẫu đều giải, chạy và có luật trích nguyên văn; gõ không dấu; "rẽ tay phải" không bị hiểu thành vị trí; chuỗi rác không làm hỏng;
+  - `npm run build` đạt;
+  - headless 1440 px: gõ câu không dấu → đúng 3 xe, đúng thứ tự, trích Điều 22 khoản 2; mở sang Tự dựng đúng cấu hình; không lỗi.
+- Chưa làm (bước 2): AI đọc câu tự do; lưu tình huống học sinh gửi để thầy cô duyệt (cần migration + RLS).
+- Web: đã đẩy `main`, Vercel tự triển khai.
+
 ### 13/12/2026 – MT-035 "Luật chạy được" GĐ3: thẻ "Ví dụ của luật" (Claude, 8f8af1d)
 - `/tu-dung-nga-tu?vd=<mã>` thẻ thứ ba "Ví dụ của luật", 8 ví dụ:
   - đèn đỏ (Điều 11 khoản 4 điểm c), đèn vàng (điểm b), người điều khiển giao thông (Điều 11 khoản 3);
@@ -565,6 +584,7 @@ Dòng bảng việc:
 | MT-033 | "Luật chạy được" GĐ2: nút Chạy theo luật + Đổi một điều (`/tu-dung-nga-tu`) | Claude | Chờ kiểm | cd2f868 | GĐ3: thư viện ví dụ của luật + tình huống thực tế có nguồn |
 | MT-034 | Nút Chạy theo luật cho thẻ Câu trong đề thi (31 câu) + ghi chú xe dài quay đầu | Claude | Chờ kiểm | edf9eca | Xe dài quay đầu làm khi mở rộng địa hình (công xưởng, quốc lộ, vòng xuyến lớn) |
 | MT-035 | "Luật chạy được" GĐ3: thẻ Ví dụ của luật (8 khoản Luật 36, `?vd=`) | Claude | Chờ kiểm | 8f8af1d | Tình huống thực tế chờ nguồn kiểm chứng; GĐ4 người dùng nhập tình huống |
+| MT-036 | "Luật chạy được" GĐ4 bước 1: thẻ Tình huống của bạn (`?th=`, đọc câu theo từ khoá) | Claude | Chờ kiểm | ccc1672 | Bước 2: AI đọc câu + lưu tình huống chờ thầy cô duyệt |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):
