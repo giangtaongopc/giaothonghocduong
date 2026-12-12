@@ -43,6 +43,13 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 12/12/2026 · MT-030 · Claude · 542b98a (Tự dựng ngã tư: Câu trong đề thi)
+
+- Trang /tu-dung-nga-tu có 2 thẻ: "Tự dựng tình huống" | "Câu trong đề thi (bộ 600 câu)". Thẻ mới dựng 3D 23 câu Chương VI đã mô tả trong chuong6.ts mà Thuật toán E giải khớp đáp án chính thức (5 câu lệch 493, 496, 517, 534, 551 chưa đưa ra), cạnh hình gốc của đề (public/de-thi-600, 23 hình ~730 KB).
+- Chọn câu / câu trước – sau, góc nhìn Trên cao hoặc sau từng xe, chữ A–H trên bong bóng xe; học sinh chọn phương án → Kiểm tra → đúng/sai + thứ tự đi + lời giải từng bước + căn cứ. `?de=<số câu>` mở đúng câu.
+- Kiểm tra: tsc -b, build; vitest i18n + yield + algoYield 106 đạt; headless 1536×864, 1024×768, 412×915 (hết tràn ngang ô chọn câu). Mô tả cảnh vẫn chưa được thầy cô soát (ghi rõ trên trang).
+- Trạng thái: Chờ kiểm.
+
 ### 12/12/2026 · MT-029 · Claude · ed75b5d (Bộ 600 câu: nạp đủ – 135 câu ô tô)
 
 - Đợt 016 (15/10) chỉ nạp 465 câu cho học sinh; còn 135 câu (ô tô, xe tải, vận tải, kỹ thuật lái, cấu tạo – sửa chữa: chương I 37, II 3, III 49, IV 37, V 8, VI 1). Chủ dự án chọn: nạp đủ, gắn nhãn riêng.
@@ -490,6 +497,7 @@ Dòng bảng việc:
 ```
 | MT-0xx | <việc, ngắn gọn> | Claude/Codex | Đang làm | | <đường dẫn xem, lưu ý> |
 | MT-029 | Nạp đủ bộ 600 câu: 135 câu ô tô nhãn `o-to` (SQL 080 + tệp nhập Excel) | Claude | Chờ kiểm | ed75b5d, 8666022 | 12/12: SQL 080 đã chạy, chủ dự án đã nhập + duyệt 135 câu (kho 602/602, hình 280) |
+| MT-030 | Tự dựng ngã tư: thẻ "Câu trong đề thi" – 23 câu Chương VI dựng 3D cạnh hình gốc | Claude | Chờ kiểm | 542b98a | Mở `/tu-dung-nga-tu?de=488`; còn mô tả thêm câu 529, 567, 568, 583–593 |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):
