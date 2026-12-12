@@ -43,6 +43,16 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 13/12/2026 – MT-033 "Luật chạy được" GĐ2: nút Chạy theo luật + Đổi một điều (Claude, cd2f868)
+- Trang Tự dựng ngã tư (`/tu-dung-nga-tu`): nút "Chạy theo luật" cho các xe chạy thật theo đúng mũi tên và đúng thứ tự Thuật toán E (động cơ GĐ1). Đèn đứng yên trong lúc chạy. Camera "Sau lưng bạn" / "Mắt bạn" bám theo xe bạn.
+- Thanh điều khiển: Tạm dừng / Chạy tiếp, "Tới lúc quyết định tiếp" (chạy tới lúc một xe bắt đầu chờ hoặc vào nút rồi dừng), Chạy lại, chậm 0,5×, thanh trượt thời gian. Nhãn xe đổi thành "B · chờ" khi xe đang dừng.
+- Khung "Xe chạy theo luật – vì sao xe dừng, vì sao xe đi": từng xe đang làm gì + quy tắc + căn cứ. Câu không có căn cứ (giữ khoảng cách, tránh chạm) ghi rõ không phải luật. Luật không đủ xác định / xe dài quay đầu trong nút → "Chưa cho xe chạy được" kèm lý do (chủ dự án chưa trả lời về xe dài quay đầu nên tạm để vậy).
+- "Đổi một điều": bỏ hết đèn, biển / thêm biển ưu tiên / bỏ–thêm biển R.303 / đổi đường ưu tiên / đổi pha đèn / đổi hướng đi của bạn / thêm xe cứu thương (vào nhánh trống) → chạy lại, so thứ tự đi trước và sau khi đổi.
+- Mã mới: `src/yield/SimPlayer.tsx` (useSim, SimBar, SimStatus); `YieldScene3D` thêm prop `run`. Dịch tay en/zh/ja/ko.
+- Kiểm tra: tsc; vitest yield + algoYield + i18n 118/118; `npm run build` đạt; headless 1440 px tiếng Việt + tiếng Anh và 390 px điện thoại (chạy, tới lúc quyết định, đổi một điều) – không lỗi console.
+- Chưa làm: áp dụng cho thẻ "Câu trong đề thi" (31 câu); chưa đo FPS máy thật.
+- Web: đã đẩy `main`, Vercel tự triển khai.
+
 ### 13/12/2026 – MT-032 "Luật chạy được" GĐ1: động cơ cho xe chạy theo luật (Claude, 8ace804)
 - Mục tiêu (chủ dự án chốt 13/12): không chấm điểm kiểu đề thi; mô phỏng tình huống thực tế / ví dụ của luật để HIỂU luật; sau này người dùng tự nhập tình huống → máy cho biết luật áp dụng và cho xe chạy.
 - `website/src/yield/sim/geo.ts`: hình học cảnh dùng chung (mũi tên, chỗ đứng, làn, cỡ xe) – xe chạy đúng đường mũi tên. Hai xe đứng song song: mũi tên bắt đầu đúng làn từng xe; vòng xuyến: mũi tên vào hẳn làn ra trước vạch.
@@ -523,6 +533,7 @@ Dòng bảng việc:
 | MT-030 | Tự dựng ngã tư: thẻ "Câu trong đề thi" – 31 câu Chương VI dựng 3D cạnh hình gốc | Claude | Chờ kiểm | 542b98a, b06ef02 | Mở `/tu-dung-nga-tu?de=584`; 7 câu lệch chờ căn cứ / thầy cô soát (534 cần soát hình) |
 | MT-031 | Thanh menu đầu trang không tràn ở 1280–1920 px + camera "Sau xe" bay qua nóc xe đứng chờ phía sau | Claude | Chờ kiểm | 1a6a7c5 | Mở web ở laptop 1366 px; `/tu-dung-nga-tu` chọn một xe "Phía sau bạn" |
 | MT-032 | "Luật chạy được" GĐ1: động cơ cho xe chạy theo luật (`src/yield/sim/`) | Claude | Chờ kiểm | 8ace804 | Chưa có giao diện; GĐ2 nút Chạy + bong bóng lý do |
+| MT-033 | "Luật chạy được" GĐ2: nút Chạy theo luật + Đổi một điều (`/tu-dung-nga-tu`) | Claude | Chờ kiểm | cd2f868 | GĐ3: thư viện ví dụ của luật + tình huống thực tế có nguồn |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):
