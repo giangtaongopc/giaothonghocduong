@@ -52,11 +52,14 @@ export function RiderBody({
   helmetColor,
   bag: withBag = true,
   simpleHelmet = false,
+  shirt = SHIRT,
 }: {
   ride: Ride;
   helmetColor: string;
   bag?: boolean;
   simpleHelmet?: boolean;
+  /** Màu áo (mặc định áo trắng học sinh; người lớn lái mô tô: áo khác, không cặp). */
+  shirt?: string;
 }) {
   const p = riderPose(ride);
   const D = BODY_DIM;
@@ -71,7 +74,7 @@ export function RiderBody({
         <boxGeometry args={[0.26, 0.14, 0.3]} />
         <meshLambertMaterial color={PANTS} />
       </mesh>
-      <Limb a={p.hipC} b={p.shoulderC} r={0.15} color={SHIRT} />
+      <Limb a={p.hipC} b={p.shoulderC} r={0.15} color={shirt} />
       {/* cặp sách sau lưng */}
       {withBag && (
         <mesh position={bag} rotation={[0, 0, -p.lean]}>
@@ -83,8 +86,8 @@ export function RiderBody({
       <Limb a={p.shoulderC} b={[h[0], h[1] - 0.06, 0]} r={0.045} color={SKIN} />
       {p.sides.map((s, i) => (
         <group key={i}>
-          <Ball at={s.shoulder} r={0.065} color={SHIRT} />
-          <Limb a={s.shoulder} b={s.elbow} r={0.052} color={SHIRT} />
+          <Ball at={s.shoulder} r={0.065} color={shirt} />
+          <Limb a={s.shoulder} b={s.elbow} r={0.052} color={shirt} />
           <Limb a={s.elbow} b={s.hand} r={0.04} color={SKIN} />
           <Ball at={s.hand} r={0.045} color={SKIN} />
           <Limb a={s.hip} b={s.knee} r={0.068} color={PANTS} />

@@ -33,12 +33,16 @@ export function colorOfKind(kind: string): string {
   switch (kind) {
     case "mo-to":
     case "xe-gan-may":
+    case "xe-may-dien":
     case "xe-may":
       return VEHICLE_COLOR.motorbike;
     case "xe-dap":
     case "xe-dap-dien":
+    case "xich-lo":
       return VEHICLE_COLOR.ebike;
     case "xe-tai":
+    case "xe-bon":
+    case "xe-container":
       return VEHICLE_COLOR.truck;
     case "xe-khach":
     case "xe-buyt":

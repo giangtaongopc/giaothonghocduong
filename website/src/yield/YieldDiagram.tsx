@@ -23,15 +23,27 @@ const DRAWING: Record<string, RoadVehicleId> = {
   "xe-gan-may": "xe-gan-may",
   "xe-dap": "xe-dap",
   "xe-dap-dien": "xe-dap-dien",
+  "xe-may-dien": "xe-may-dien",
+  "xich-lo": "xich-lo",
+  "xe-bon": "xe-bon",
+  "xe-container": "xe-container",
   "xe-cong-an": "xe-cong-an",
   "xe-quan-su": "xe-quan-su",
   "xe-chua-chay": "xe-chua-chay",
   "xe-cuu-thuong": "xe-cuu-thuong",
 };
 /** Xe giữ màu thật (xe ưu tiên, xe đạp): không tô theo bảng màu. */
-const OWN_COLOR = new Set(["xe-cong-an", "xe-quan-su", "xe-chua-chay", "xe-cuu-thuong", "xe-dap", "xe-dap-dien"]);
+const OWN_COLOR = new Set(["xe-cong-an", "xe-quan-su", "xe-chua-chay", "xe-cuu-thuong", "xe-dap", "xe-dap-dien", "xich-lo"]);
 /** Bề ngang hình xe trên sơ đồ (đơn vị sơ đồ ≈ m). */
-const ICON_W: Record<string, number> = { "xe-tai": 10, "xe-khach": 10.5, "xe-buyt": 10.5, "xe-quan-su": 10, "xe-chua-chay": 10 };
+const ICON_W: Record<string, number> = {
+  "xe-container": 13,
+  "xe-bon": 10,
+  "xe-tai": 10,
+  "xe-khach": 10.5,
+  "xe-buyt": 10.5,
+  "xe-quan-su": 10,
+  "xe-chua-chay": 10,
+};
 const iconW = (kind: string) => ICON_W[kind] ?? (SIZE[kind] && SIZE[kind][0] < 3 ? 6.8 : 8);
 /** Hình có chữ (xe buýt, xe ưu tiên…): không lật gương để chữ không bị ngược. */
 const NO_FLIP = new Set(["xe-cong-an", "xe-quan-su", "xe-chua-chay", "xe-cuu-thuong", "xe-buyt", "xe-khach"]);
@@ -44,6 +56,10 @@ const SIZE: Record<string, [number, number]> = {
   "xe-gan-may": [2, 0.8],
   "xe-dap": [1.8, 0.6],
   "xe-dap-dien": [1.8, 0.7],
+  "xe-may-dien": [1.9, 0.75],
+  "xich-lo": [2.4, 1.2],
+  "xe-bon": [7, 2.4],
+  "xe-container": [10, 2.5],
   "xe-cong-an": [4.4, 1.9],
   "xe-quan-su": [6, 2.3],
   "xe-chua-chay": [7, 2.4],

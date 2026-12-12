@@ -1,22 +1,17 @@
 // CẢNH 3D của một câu "Xe nào đi trước?" (Thuật toán E): dựng trên các cảnh có sẵn – ngã tư có 4 cột đèn (World),
 // ngã ba (NgaBaWorld), vòng xoay (RoundaboutWorld) – kèm xe (chữ cái tên xe nổi trên nóc), biển QCVN 41 tự đặt ở góc
 // đường bên phải chiều đi vào, mũi tên hướng đi đỏ trên mặt đường, đồng hồ đếm lùi của đèn. Không vẽ được 3D → sơ đồ 2D.
-import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useThree } from "@react-three/fiber";
 import { MapControls } from "@react-three/drei";
 import * as THREE from "three";
 import { cosD, exitOf, sinD, type Scene, type Vehicle } from "../../supabase/functions/_shared/algo/yield/scene.ts";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { World, type LightState } from "@/game/components/World";
-import { Scooter } from "@/game/components/Scooter";
-import { SimpleCar } from "@/game/components/StreetProps";
-import { RigidVehicle } from "@/game/components/BigVehicles";
 import { TagSprite, useScreenScale } from "@/game/components/Sprites";
 import { headingToRotY } from "@/game/components/three-utils";
-import type { Pose } from "@/game/logic/geometry";
 import { NgaBaWorld } from "@/situations/RoadWorlds";
 import { RoundaboutWorld } from "@/situations/RoundaboutWorld";
-import { Emergency } from "@/situations/SituationScene";
 import { NB } from "@/situations/roads";
 import { RB } from "@/situations/roundabout";
 import { Signs3D } from "@/signs/Signs3D";
@@ -27,12 +22,12 @@ import { ArrowLights } from "./ArrowLights";
 import { YieldDiagram } from "./YieldDiagram";
 import type { Axis, CycleState } from "./lightCycle";
 import { useTx } from "@/i18n/tx";
-import { BlobShadow, InkOutline, isQuay, ToonLights, ToonSky } from "@/game/components/Toon";
+import { BlobShadow, isQuay, ToonLights, ToonSky } from "@/game/components/Toon";
+import { lengthOf, SceneVehicle, SMALL_KINDS } from "./SceneVehicle";
 import { colorOfKind } from "@/game/theme";
 import { QUAY_H, QUAY_W } from "@/lib/quay";
 
-const SMALL = ["mo-to", "xe-gan-may", "xe-dap", "xe-dap-dien"];
-const LEN: Record<string, number> = { "xe-tai": 8.6, "xe-khach": 10, "xe-buyt": 10, "xe-quan-su": 8.6, "xe-chua-chay": 7.8, "xe-cuu-thuong": 5.4 };
+const SMALL: readonly string[] = SMALL_KINDS;
 
 interface Geo {
   /** Khoảng cách vạch dừng tới tâm theo từng nhánh. */
@@ -129,74 +124,48 @@ function Arrow({ pts, dim }: { pts: { x: number; y: number }[]; dim: boolean }) 
   );
 }
 
-/** Xe ưu tiên: đèn đỏ hai bóng thay nhau nhấp nháy. */
-function Flashing({ kind }: { kind: "ambulance" | "firetruck" }) {
-  const lights = useRef<[THREE.Mesh | null, THREE.Mesh | null]>([null, null]) as MutableRefObject<[THREE.Mesh | null, THREE.Mesh | null]>;
-  useFrame(({ clock }) => {
-    const f = Math.floor(clock.elapsedTime / 0.18) % 2;
-    if (lights.current[0]) lights.current[0].visible = f === 0;
-    if (lights.current[1]) lights.current[1].visible = f === 1;
-  });
-  return <Emergency kind={kind} lights={lights} />;
-}
-
-const BIG = ["xe-tai", "xe-quan-su", "xe-khach", "xe-buyt"];
+const BIG = ["xe-tai", "xe-bon", "xe-container", "xe-quan-su", "xe-khach", "xe-buyt", "xe-chua-chay"];
 /** Bề rộng xe (m) – cỡ bóng tròn. */
-const WIDTH: Record<string, number> = { "xe-con": 1.8, "xe-cong-an": 1.8, "xe-cuu-thuong": 2, "xe-chua-chay": 2.4 };
+const WIDTH: Record<string, number> = { "xe-con": 1.8, "xe-cong-an": 1.8, "xe-cuu-thuong": 2, "xich-lo": 1.3 };
 
 /** Chỗ đứng của một xe trong cảnh: cản trước p, hướng, tâm thân xe (cx, cy). */
 function placeOf(scene: Scene, v: Vehicle, g: Geo) {
   const a = scene.arms.find((x) => x.id === v.arm)!.angle;
   const small = SMALL.includes(v.kind);
-  const front = g.stop(a) + 1.2 + (v.queue ?? 0) * 9;
+  // hàng chờ: mỗi hàng lùi sau hàng trước đúng chiều dài xe dài nhất hàng đó + 2 m (container 16 m không đè xe sau)
+  let front = g.stop(a) + 1.2;
+  for (let q = 0; q < (v.queue ?? 0); q++) {
+    const row = scene.vehicles.filter((o) => o.arm === v.arm && (o.queue ?? 0) === q);
+    front += Math.max(1.9, ...row.map((o) => lengthOf(o.kind))) + 2;
+  }
   const sameRow = scene.vehicles.filter((o) => o.arm === v.arm && (o.queue ?? 0) === (v.queue ?? 0));
   const lat = sameRow.length > 1 ? g.lane(a, sameRow.indexOf(v) % 2 === 1) : g.lane(a, small);
   const p = pt(front, a, lat, a + 90);
   const heading = ((a + 180) * Math.PI) / 180;
-  const len = LEN[v.kind] ?? (small ? 1.9 : 4.4);
-  const cx = p.x - Math.cos(heading) * (small ? 0 : len / 2);
-  const cy = p.y - Math.sin(heading) * (small ? 0 : len / 2);
+  const len = lengthOf(v.kind);
+  const cx = p.x - (Math.cos(heading) * len) / 2;
+  const cy = p.y - (Math.sin(heading) * len) / 2;
   return { a, small, p, heading, len, cx, cy };
 }
 
 function VehicleView({ scene, v, g, highlight }: { scene: Scene; v: Vehicle; g: Geo; highlight: boolean }) {
   const { small, p, heading, len, cx, cy } = placeOf(scene, v, g);
-  const pose = useMemo<Pose>(() => ({ x: p.x, y: p.y, theta: heading }), [p.x, p.y, heading]);
-  const poseRef = useRef(pose);
-  poseRef.current = pose;
   const rot = headingToRotY(heading);
   const letter = v.label.match(/\(([A-Z])\)/)?.[1] ?? v.label.slice(0, 1);
   const big = BIG.includes(v.kind);
   const w = small ? 0.7 : (WIDTH[v.kind] ?? 2.4);
   // nhãn bong bóng: đuôi chạm ngay trên nóc xe, thân nhãn nằm phía trên – không che xe
-  const roof = small ? 2.1 : big ? 3.7 : v.kind === "xe-con" || v.kind === "xe-cong-an" ? 1.8 : 3.2;
+  const roof = small ? 2.1 : big ? 3.9 : v.kind === "xe-con" || v.kind === "xe-cong-an" ? 1.8 : 3.2;
   return (
     <>
-      <InkOutline deps={[v.kind]}>
-        {big ? (
-          <RigidVehicle id={v.kind === "xe-khach" || v.kind === "xe-buyt" ? "xe-buyt" : "xe-tai"} poseRef={poseRef} signal="none" />
-        ) : (
-          <group position={[small ? cx : p.x, 0, -(small ? cy : p.y)]} rotation={[0, rot, 0]}>
-            {small && (
-              <Scooter
-                ride={v.kind === "xe-dap" ? "xe-dap" : v.kind === "xe-dap-dien" ? "xe-dap-dien" : "xe-may"}
-                bodyColor={colorOfKind(v.kind)}
-                helmetColor="#FFC20E"
-              />
-            )}
-            {(v.kind === "xe-con" || v.kind === "xe-cong-an") && <SimpleCar color={colorOfKind(v.kind)} />}
-            {v.kind === "xe-cuu-thuong" && <Flashing kind="ambulance" />}
-            {v.kind === "xe-chua-chay" && <Flashing kind="firetruck" />}
-          </group>
-        )}
-      </InkOutline>
+      <SceneVehicle kind={v.kind} color={colorOfKind(v.kind)} front={p} center={{ x: cx, y: cy }} heading={heading} />
       <group position={[cx, 0, -cy]} rotation={[0, rot, 0]}>
-        <BlobShadow w={w} l={small ? 1.9 : len} />
+        <BlobShadow w={w} l={len} />
       </group>
       <TagSprite
         text={letter}
         tone={v.emergency ? "danger" : highlight ? "safe" : "info"}
-        position={small ? [cx, roof, -cy] : [p.x - Math.cos(heading) * 1.2, roof, -(p.y - Math.sin(heading) * 1.2)]}
+        position={small ? [cx, roof, -cy] : [p.x - Math.cos(heading) * 1.5, roof, -(p.y - Math.sin(heading) * 1.5)]}
         px={34}
         bubble
       />
@@ -310,10 +279,12 @@ function camPose(scene: Scene, g: Geo, focus: Vehicle | undefined, quay: boolean
 
 function Cam({ pos, target }: { pos: readonly [number, number, number]; target: readonly [number, number, number] }) {
   const { camera } = useThree();
+  // chỉ đặt lại khi góc mặc định ĐỔI THẬT (đèn đổi màu dựng lại cảnh – không được kéo camera người dùng đang xem về chỗ cũ)
+  const key = [...pos, ...target].map((n) => n.toFixed(2)).join(",");
   useEffect(() => {
     camera.position.set(pos[0], pos[1], pos[2]);
     camera.lookAt(target[0], target[1], target[2]);
-  }, [camera, pos, target]);
+  }, [camera, key]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 
@@ -338,7 +309,9 @@ export function YieldScene3D({
   const signs = useMemo(() => signSpots(scene, g), [scene, g]);
   const [quay] = useState(isQuay);
   const focus = scene.vehicles.find((v) => v.id === highlight) ?? scene.vehicles[0];
-  const cam = useMemo(() => camPose(scene, g, focus, quay), [scene, g, focus, quay]);
+  const camRaw = useMemo(() => camPose(scene, g, focus, quay), [scene, g, focus, quay]);
+  const camKey = [...camRaw.pos, ...camRaw.target].map((n) => n.toFixed(2)).join(",");
+  const cam = useMemo(() => camRaw, [camKey]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className={`relative ${className}`}>
       <SafeCanvas
@@ -354,8 +327,9 @@ export function YieldScene3D({
         <MapControls
           makeDefault
           target={cam.target as [number, number, number]}
-          maxPolarAngle={1.2}
-          minDistance={quay ? 10 : 18}
+          maxPolarAngle={1.45}
+          minDistance={quay ? 10 : 4}
+          zoomToCursor
           maxDistance={140}
           enableDamping
         />

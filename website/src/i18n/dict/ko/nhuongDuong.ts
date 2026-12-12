@@ -203,5 +203,13 @@ const dict: Record<string, string> = {
   "<b>Vì sao vòng xuyến mà lại nhường xe bên phải?</b> Nút giao trong câu này <b>không có báo hiệu đi theo vòng xuyến</b>, nên áp dụng Luật 36/2024/QH15 {ref}:":
     "<b>회전교차로인데 왜 오른쪽 차에 양보할까?</b> 이 문제의 교차로에는 <b>회전교차로 표지가 없으므로</b> 법률 36/2024/QH15 {ref}이(가) 적용된다:",
   "Khi có báo hiệu đi theo vòng xuyến thì mới nhường xe đến từ bên trái ({ref}).": "회전교차로 표지가 있을 때만 왼쪽에서 오는 차에게 양보한다({ref}).",
+  "Xe máy điện": "전기 오토바이",
+  "Xích lô": "시클로",
+  "Xe bồn": "탱크로리",
+  "Xe container": "컨테이너 트럭",
+  "Xe thô sơ": "비동력 차량",
+  "Xe hai bánh có động cơ": "동력 이륜차",
+  "Xe ô tô": "자동차",
+  "Xe ưu tiên": "우선 차량",
 };
 export default dict;

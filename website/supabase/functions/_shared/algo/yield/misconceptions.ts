@@ -17,8 +17,10 @@ export interface Misconception {
 
 const SIZE: Partial<Record<VehicleKind, number>> = {
   "xe-dap": 0,
+  "xich-lo": 1,
   "xe-dap-dien": 1,
   "xe-gan-may": 1,
+  "xe-may-dien": 1,
   "mo-to": 2,
   "xe-con": 3,
   "xe-cong-an": 3,
@@ -27,6 +29,8 @@ const SIZE: Partial<Record<VehicleKind, number>> = {
   "xe-buyt": 5,
   "xe-khach": 5,
   "xe-tai": 6,
+  "xe-bon": 6,
+  "xe-container": 7,
   "xe-chua-chay": 6,
 };
 

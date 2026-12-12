@@ -200,5 +200,13 @@ const dict: Record<string, string> = {
   "<b>Vì sao vòng xuyến mà lại nhường xe bên phải?</b> Nút giao trong câu này <b>không có báo hiệu đi theo vòng xuyến</b>, nên áp dụng Luật 36/2024/QH15 {ref}:":
     "<b>为什么环岛要让右侧来车？</b>本题中的路口<b>没有环岛通行标志</b>，因此适用第36/2024/QH15号法律{ref}：",
   "Khi có báo hiệu đi theo vòng xuyến thì mới nhường xe đến từ bên trái ({ref}).": "只有设有环岛通行标志时，才让左侧来车（{ref}）。",
+  "Xe máy điện": "电动摩托车",
+  "Xích lô": "三轮人力车",
+  "Xe bồn": "罐车",
+  "Xe container": "集装箱车",
+  "Xe thô sơ": "非机动车",
+  "Xe hai bánh có động cơ": "机动两轮车",
+  "Xe ô tô": "汽车",
+  "Xe ưu tiên": "优先车辆",
 };
 export default dict;

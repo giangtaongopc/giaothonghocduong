@@ -46,17 +46,31 @@ const CONTROLS: Record<Kind, { v: Control; t: string }[]> = {
     { v: "khong-bien", t: "Không có biển vòng xuyến" },
   ],
 };
-const KINDS: { v: VehicleKind; t: string; e?: EmergencyClass }[] = [
-  { v: "xe-con", t: "Xe con" },
-  { v: "xe-tai", t: "Xe tải" },
-  { v: "xe-khach", t: "Xe khách" },
-  { v: "mo-to", t: "Xe mô tô" },
-  { v: "xe-gan-may", t: "Xe gắn máy" },
-  { v: "xe-dap", t: "Xe đạp" },
-  { v: "xe-chua-chay", t: "Xe chữa cháy đi làm nhiệm vụ", e: "a" },
-  { v: "xe-cong-an", t: "Xe công an đi làm nhiệm vụ khẩn cấp", e: "b" },
-  { v: "xe-quan-su", t: "Xe quân sự đi làm nhiệm vụ khẩn cấp", e: "b" },
-  { v: "xe-cuu-thuong", t: "Xe cứu thương đi làm nhiệm vụ cấp cứu", e: "c" },
+/** Nhóm theo Luật 36 Điều 34 (xe thô sơ khoản 2, xe cơ giới khoản 1) + xe ưu tiên Điều 27 khoản 2. */
+type KindGroup = "tho-so" | "hai-banh" | "o-to" | "uu-tien";
+const GROUP_NAME: Record<KindGroup, string> = {
+  "tho-so": "Xe thô sơ",
+  "hai-banh": "Xe hai bánh có động cơ",
+  "o-to": "Xe ô tô",
+  "uu-tien": "Xe ưu tiên",
+};
+const KINDS: { v: VehicleKind; t: string; g: KindGroup; e?: EmergencyClass }[] = [
+  { v: "xe-dap", t: "Xe đạp", g: "tho-so" },
+  { v: "xe-dap-dien", t: "Xe đạp điện", g: "tho-so" },
+  { v: "xich-lo", t: "Xích lô", g: "tho-so" },
+  { v: "xe-may-dien", t: "Xe máy điện", g: "hai-banh" },
+  { v: "xe-gan-may", t: "Xe gắn máy", g: "hai-banh" },
+  { v: "mo-to", t: "Xe mô tô", g: "hai-banh" },
+  { v: "xe-con", t: "Xe con", g: "o-to" },
+  { v: "xe-buyt", t: "Xe buýt", g: "o-to" },
+  { v: "xe-khach", t: "Xe khách", g: "o-to" },
+  { v: "xe-tai", t: "Xe tải", g: "o-to" },
+  { v: "xe-bon", t: "Xe bồn", g: "o-to" },
+  { v: "xe-container", t: "Xe container", g: "o-to" },
+  { v: "xe-chua-chay", t: "Xe chữa cháy đi làm nhiệm vụ", g: "uu-tien", e: "a" },
+  { v: "xe-cong-an", t: "Xe công an đi làm nhiệm vụ khẩn cấp", g: "uu-tien", e: "b" },
+  { v: "xe-quan-su", t: "Xe quân sự đi làm nhiệm vụ khẩn cấp", g: "uu-tien", e: "b" },
+  { v: "xe-cuu-thuong", t: "Xe cứu thương đi làm nhiệm vụ cấp cứu", g: "uu-tien", e: "c" },
 ];
 const LETTERS = "ABCDEFGH";
 const COLOR_NAME: Record<string, string> = { xanh: "xanh", vang: "vàng", do: "đỏ" };
@@ -86,8 +100,8 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
   const [main, setMain] = useState<Axis>("bn");
   const [officer, setOfficer] = useState<{ pose: Officer["pose"]; facing: string }>({ pose: "b", facing: "nam" });
   const [veh, setVeh] = useState<VehCfg[]>([
-    { kind: "xe-con", arm: "nam", exit: "bac" },
-    { kind: "mo-to", arm: "tay", exit: "dong" },
+    { kind: "xe-dap-dien", arm: "nam", exit: "bac" },
+    { kind: "xe-con", arm: "tay", exit: "dong" },
     { kind: "xe-tai", arm: "bac", exit: "dong" },
   ]);
   const [shown, setShown] = useState(false);
@@ -265,10 +279,14 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
                 value={v.kind}
                 onChange={(e) => (setVeh(veh.map((x, j) => (j === i ? { ...x, kind: e.target.value as VehicleKind } : x))), changed())}
               >
-                {KINDS.map((k) => (
-                  <option key={k.v} value={k.v}>
-                    {tx(k.t)}
-                  </option>
+                {(Object.keys(GROUP_NAME) as KindGroup[]).map((gr) => (
+                  <optgroup key={gr} label={tx(GROUP_NAME[gr])}>
+                    {KINDS.filter((k) => k.g === gr).map((k) => (
+                      <option key={k.v} value={k.v}>
+                        {tx(k.t)}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
               <select

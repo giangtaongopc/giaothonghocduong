@@ -21,15 +21,23 @@ export type VehicleKind =
   | "xe-buyt"
   | "mo-to"
   | "xe-gan-may"
+  | "xe-may-dien"
   | "xe-dap"
   | "xe-dap-dien"
+  | "xich-lo"
+  | "xe-bon"
+  | "xe-container"
   | "xe-cong-an"
   | "xe-quan-su"
   | "xe-chua-chay"
   | "xe-cuu-thuong";
 
-/** Xe thô sơ (Luật 36 Điều 15 khoản 3 chỉ buộc NGƯỜI LÁI XE cơ giới chuyển hướng nhường xe đi ngược chiều). */
-export const NON_MOTOR: readonly VehicleKind[] = ["xe-dap"];
+/**
+ * Xe thô sơ (Luật 36 Điều 15 khoản 3 chỉ buộc NGƯỜI LÁI XE cơ giới chuyển hướng nhường xe đi ngược chiều). Luật 36 Điều 34
+ * khoản 2 điểm b: xe thô sơ gồm "xe đạp máy, gồm cả xe đạp điện" (trợ lực ngắt khi dừng đạp hoặc tới 25 km/h); điểm c: xe xích lô.
+ * Xe máy điện (động cơ điện ≤ 4 kW, ≤ 50 km/h) là XE GẮN MÁY (Điều 34 khoản 1 điểm g) – xe cơ giới.
+ */
+export const NON_MOTOR: readonly VehicleKind[] = ["xe-dap", "xe-dap-dien", "xich-lo"];
 
 export interface Arm {
   id: string;

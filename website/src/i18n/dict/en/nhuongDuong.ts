@@ -208,5 +208,13 @@ const dict: Record<string, string> = {
     "<b>Why give way to the right at a roundabout?</b> The junction in this question <b>has no roundabout signs</b>, so Law 36/2024/QH15 {ref} applies:",
   "Khi có báo hiệu đi theo vòng xuyến thì mới nhường xe đến từ bên trái ({ref}).":
     "Only when there are roundabout signs do you give way to vehicles coming from the left ({ref}).",
+  "Xe máy điện": "Electric motorbike",
+  "Xích lô": "Cyclo",
+  "Xe bồn": "Tanker truck",
+  "Xe container": "Container truck",
+  "Xe thô sơ": "Non-motorised vehicles",
+  "Xe hai bánh có động cơ": "Motorised two-wheelers",
+  "Xe ô tô": "Cars and trucks",
+  "Xe ưu tiên": "Priority vehicles",
 };
 export default dict;
