@@ -424,26 +424,25 @@ const dict: Record<string, string> = {
   "AI đang xem hình…": "AIが写真を見ています…",
   "Nhờ AI đọc câu + hình": "AIに文＋写真を読ませる",
   "AI đọc câu + hình (Gemini)": "AIが文＋写真を読み取り（Gemini）",
-  "Người lái hoặc người ngồi sau xe máy, xe gắn máy không đội mũ bảo hiểm": "バイク・原付の運転者または同乗者がヘルメットをかぶっていない",
-  "Người lái hoặc người ngồi sau xe đạp điện (xe đạp máy) không đội mũ bảo hiểm":
-    "電動自転車（原動機付補助自転車）の運転者または同乗者がヘルメットをかぶっていない",
-  "Các xe máy đi dàn hàng ngang": "バイクが横に並んで走っている",
-  "Xe máy đi vào phần đường dành cho người đi bộ (vỉa hè, đường đi bộ)": "バイクが歩行者用の部分（歩道）を走っている",
-  "Người ngồi sau xe máy mang vác vật cồng kềnh, che ô, bám kéo xe khác hoặc đứng trên yên":
-    "バイクの同乗者がかさばる物を持つ、傘をさす、他の車につかまる、または座席に立っている",
-  "Xe đi tiếp khi đèn phía mình đang đỏ": "自分の側の信号が赤なのに車両が進んでいる",
-  "Xe đi ngược chiều hoặc sai phần đường, làn đường": "車両が逆走している、または通行部分・車線を誤っている",
-  "Người đi bộ trèo qua dải phân cách hoặc đu bám xe đang chạy": "歩行者が中央分離帯を乗り越える、または走行中の車につかまっている",
-  "AI thấy trong hình / câu của bạn": "AIがあなたの写真／文に見たこと",
-  "Luật quy định:": "法令の定め：",
-  "AI có thể nhìn nhầm – hãy so lại với hình. Đây là điều luật để hiểu, không phải kết luận xử phạt.":
-    "AIは見間違えることがあります――写真と見比べてください。これは理解のための条文で、処罰の結論ではありません。",
   "Đây không phải câu hỏi xe nào đi trước ở nút giao – máy không dựng ngã tư.":
     "これは交差点でどの車が先に進むかという問題ではありません――コンピューターは交差点を作りません。",
-  "AI không thấy rõ hành vi nào trong danh sách máy biết. Kể thêm bằng chữ: bạn đi xe gì, tới chỗ nào, các xe khác đi hướng nào.":
-    "AIは知っている行為をはっきり見つけられませんでした。文字で補ってください：何に乗っているか、どこにいるか、他の車がどちらへ進むか。",
   "AI chỉ đọc câu của bạn thành dữ liệu; thứ tự đi và căn cứ luật vẫn do Thuật toán E tính.":
     "AIはあなたの文をデータにするだけです。順番と法的根拠は引き続きアルゴリズムEが計算します。",
-  "Xe đang vượt xe khác, lấn sang phần đường của chiều ngược lại": "車両が他の車両を追い越すため、反対方向の通行部分にはみ出している",
+  "AI đã dùng hết lượt miễn phí hôm nay – mai thử lại; câu chữ vẫn được máy đọc theo từ khoá.":
+    "AIは今日の無料回数を使い切りました――明日もう一度試してください。文はキーワードでの読み取りが続きます。",
+  "AI xem tình huống": "AIが状況を見る",
+  "Mẫu AI chính đã hết lượt hôm nay – đang dùng mẫu nhẹ hơn, có thể kém chính xác.":
+    "メインのAIモデルは今日の回数を使い切りました――軽いモデルを使っているため、精度が下がることがあります。",
+  "AI thấy gì": "AIに見えたこと",
+  "Chọn câu trả lời để AI đọc lại cho đúng hơn.": "答えを選ぶと、AIがより正しく読み直します。",
+  "Điều luật liên quan": "関係する条文",
+  "Đã sửa đổi theo Luật 118/2025/QH15, hiệu lực từ 01/07/2026.": "法律118/2025/QH15により改正、2026年7月1日施行。",
+  "Vì sao": "なぜ",
+  "Lời giải thích do AI viết, có thể sai – hãy đọc nguyên văn điều luật ở trên.":
+    "この説明はAIが書いたもので、間違っていることがあります――上の条文の原文を読んでください。",
+  "AI có thể nhìn nhầm – hãy so lại với hình / câu của bạn. Đây là điều luật để hiểu, không phải kết luận xử phạt.":
+    "AIは見間違えることがあります――写真／文と見比べてください。これは理解のための条文で、処罰の結論ではありません。",
+  "AI chưa tìm thấy điều luật nào liên quan rõ. Kể thêm bằng chữ: bạn đi xe gì, tới chỗ nào, các xe khác đi hướng nào.":
+    "AIははっきり関係する条文を見つけられませんでした。文字で補ってください：何に乗っているか、どこにいるか、他の車がどちらへ進むか。",
 };
 export default dict;

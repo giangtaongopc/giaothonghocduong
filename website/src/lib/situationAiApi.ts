@@ -8,10 +8,11 @@ export type AiError = "ai_rate_limited" | "ai_unavailable" | "ai_bad_output" | "
 export async function readSituationAi(
   text: string,
   image?: { mime: string; data: string },
+  lang = "vi",
 ): Promise<{ ai: AiSituation; model: string } | { error: AiError; reason?: string }> {
   try {
     const { data, error } = await client().functions.invoke("situation-ai", {
-      body: image ? { text: text.trim(), image: { mime: image.mime, data: image.data } } : { text },
+      body: image ? { text: text.trim(), lang, image: { mime: image.mime, data: image.data } } : { text, lang },
     });
     if (!error) return data as { ai: AiSituation; model: string };
     if (error instanceof FunctionsHttpError) {

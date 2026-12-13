@@ -117,28 +117,29 @@ describe("Kết quả AI → cảnh (kiểm lại từng trường)", () => {
       { kind: "xe-con", rel: "truoc", move: "thang" },
     ],
   };
-  it("hình không phải câu hỏi nhường đường (người đi xe máy không đội mũ – hình thật 13/12) → không dựng ngã tư, giữ hành vi hợp lệ", () => {
+  it("hình không phải câu hỏi nhường đường (xe tải vượt – hình thật 13/12) → không dựng ngã tư; giữ điều luật đúng dạng, bỏ mã lạ", () => {
     const p = fromAi({
       ...base,
       me: { kind: "xe-dap-dien", move: "thang", known: false },
       others: [],
       yieldScene: false,
-      behaviors: [
-        { code: "khong-mu-mo-to", who: "mo-to" },
-        { code: "khong-mu-mo-to", who: "mo-to" },
-        { code: "bia-dat", who: "mo-to" },
-        { code: "vuot-den-do", who: "phi-thuyen" },
-        { code: "di-bo-vuot-phan-cach", who: "nguoi-di-bo" },
+      seen: "  Hai xe tải chạy cùng chiều trên đường hai làn.  ",
+      findings: [
+        { what: "Xe tải vượt lấn sang phần đường ngược chiều", who: "xe-tai", laws: ["D14_K3", "D14_K3", "D99_bia", "<script>"] },
+        { what: "Không có mã", laws: ["bia"] },
+        { what: "", laws: ["D14_K2"] },
       ],
+      explain: "Chỉ được vượt khi không có xe ngược chiều.",
+      ask: { question: "Đường hai chiều hay một chiều?", options: ["Hai chiều", "Một chiều", ""] },
     });
     expect(p.yieldScene).toBe(false);
     expect(p.notes.some((n) => n.code === "khong-thay-ban")).toBe(false);
-    expect(p.behaviors).toEqual([
-      { code: "khong-mu-mo-to", who: "mo-to" },
-      { code: "di-bo-vuot-phan-cach", who: "nguoi-di-bo" },
-    ]);
+    expect(p.seen).toBe("Hai xe tải chạy cùng chiều trên đường hai làn.");
+    expect(p.findings).toEqual([{ what: "Xe tải vượt lấn sang phần đường ngược chiều", laws: ["D14_K3"] }]);
+    expect(p.ask).toEqual({ question: "Đường hai chiều hay một chiều?", options: ["Hai chiều", "Một chiều"] });
+    expect(fromAi({ ...base, ask: { question: "Một lựa chọn?", options: ["Có"] } }).ask).toBeNull();
     expect(fromAi(base).yieldScene).toBe(true);
-    expect(fromAi(base).behaviors).toEqual([]);
+    expect(fromAi(base).findings).toEqual([]);
   });
   it("câu kể tự nhiên (kết quả thật của Gemini 13/12) ra đúng cảnh, giải được", () => {
     const p = fromAi(base);

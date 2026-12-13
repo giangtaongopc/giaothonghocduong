@@ -4,7 +4,6 @@
 // nói rõ "máy tạm hiểu là…", người dùng sửa tiếp trong Tự dựng ngã tư.
 import type { Move, Officer, VehicleKind } from "../../supabase/functions/_shared/algo/yield/scene.ts";
 import { armListOf, armOfRel, exitOfMove, meArmOf, type BuilderCfg, type Control, type Kind, type Rel, type VehCfg } from "./builderModel";
-import { isBehavior, type BehaviorCode } from "./behaviors";
 
 /** Bỏ dấu, chữ thường, gộp khoảng trắng. */
 export function fold(s: string): string {
@@ -40,10 +39,10 @@ export interface Note {
   /** Đoạn câu liên quan (nguyên văn người dùng gõ). */
   part?: string;
 }
-export type BehaviorWho = VehicleKind | "nguoi-di-bo";
-export interface Behavior {
-  code: BehaviorCode;
-  who: BehaviorWho;
+/** Một điều AI thấy trong hình / câu: mô tả ngắn (AI viết) + mã điều / khoản / điểm Luật 36 (web hiện nguyên văn từ danh mục). */
+export interface Finding {
+  what: string;
+  laws: string[];
 }
 export interface ParseResult {
   cfg: BuilderCfg;
@@ -52,8 +51,14 @@ export interface ParseResult {
   notes: Note[];
   /** false = không phải câu hỏi xe nào đi trước (vd hình chụp người không đội mũ) → không dựng ngã tư. Mặc định true. */
   yieldScene?: boolean;
-  /** Hành vi AI thấy rõ trong hình / câu (danh sách cố định ở behaviors.ts). */
-  behaviors?: Behavior[];
+  /** AI tả cảnh (theo ngôn ngữ trang). */
+  seen?: string;
+  /** Điều luật liên quan AI chọn trong danh mục (supabase/functions/_shared/law36Rules.json). */
+  findings?: Finding[];
+  /** AI giải thích vì sao – có thể sai, trang ghi rõ. */
+  explain?: string;
+  /** AI hỏi lại khi chưa chắc (2–4 lựa chọn). */
+  ask?: { question: string; options: string[] } | null;
 }
 
 function kindOf(f: string): VehicleKind | null {
@@ -185,6 +190,8 @@ export const NOTE: Record<NoteCode, string> = {
 };
 
 // ---- KẾT QUẢ AI (Edge Function situation-ai) → cảnh ----
+/** Dạng mã điều / khoản / điểm (D14_K3, D14_K6_DD, D22_DAN…) – trang còn kiểm mã có trong danh mục trước khi hiện. */
+const RULE_ID = /^D\d+_(DAN|K\d+A?(_([A-Z]|DD))?)$/;
 type AiKind = VehicleKind;
 /** Dữ liệu AI trả về (khuôn cố định ở máy chủ). */
 export interface AiSituation {
@@ -196,7 +203,10 @@ export interface AiSituation {
   me: { kind: AiKind; move: Move; known: boolean };
   others: { kind: AiKind; rel: Exclude<Rel, "ban">; move: Move }[];
   yieldScene?: boolean;
-  behaviors?: { code: string; who: string }[];
+  seen?: string;
+  findings?: { what: string; who?: string; laws: string[] }[];
+  explain?: string;
+  ask?: { question: string; options: string[] } | null;
 }
 
 /**
@@ -226,11 +236,18 @@ export function fromAi(ai: AiSituation): ParseResult {
   if (control === "nguoi" && ai.officer?.pose === "khong") control = "khong";
   let me: VehCfg = { kind: KIND_OK(ai.me?.kind) ? ai.me.kind : "xe-dap-dien", rel: "ban", move: MOVE_OK(ai.me?.move) ? ai.me.move : "thang" };
   const yieldScene = ai.yieldScene !== false;
-  const behaviors: Behavior[] = [];
-  for (const b of Array.isArray(ai.behaviors) ? ai.behaviors : []) {
-    if (!isBehavior(b?.code) || !(KIND_OK(b?.who) || b?.who === "nguoi-di-bo")) continue;
-    if (!behaviors.some((x) => x.code === b.code && x.who === b.who)) behaviors.push({ code: b.code, who: b.who as BehaviorWho });
+  const str = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+  const findings: Finding[] = [];
+  for (const f of Array.isArray(ai.findings) ? ai.findings : []) {
+    const laws = [...new Set((Array.isArray(f?.laws) ? f.laws : []).filter((id) => typeof id === "string" && RULE_ID.test(id)))].slice(0, 3);
+    const what = str(f?.what, 160);
+    if (what && laws.length) findings.push({ what, laws });
   }
+  const opts = (Array.isArray(ai.ask?.options) ? ai.ask.options : [])
+    .map((o) => str(o, 40))
+    .filter(Boolean)
+    .slice(0, 4);
+  const ask = str(ai.ask?.question, 160) && opts.length >= 2 ? { question: str(ai.ask?.question, 160), options: opts } : null;
   if (!ai.me?.known && yieldScene) notes.push({ code: "khong-thay-ban" });
   const armList = armListOf(kind);
   const meArm = meArmOf(kind, meRoad);
@@ -250,5 +267,14 @@ export function fromAi(ai: AiSituation): ParseResult {
     else notes.push({ code: "huong-khong-co" });
   }
   if (others.length > 5) notes.push({ code: "qua-6-xe" });
-  return { cfg: { kind, control, main, meRoad, officer, veh: [me, ...others.slice(0, 5)] }, lightKey, notes, yieldScene, behaviors: behaviors.slice(0, 8) };
+  return {
+    cfg: { kind, control, main, meRoad, officer, veh: [me, ...others.slice(0, 5)] },
+    lightKey,
+    notes,
+    yieldScene,
+    seen: str(ai.seen, 400),
+    findings: findings.slice(0, 4),
+    explain: str(ai.explain, 700),
+    ask,
+  };
 }

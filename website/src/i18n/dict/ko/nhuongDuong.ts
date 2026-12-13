@@ -425,25 +425,25 @@ const dict: Record<string, string> = {
   "AI đang xem hình…": "AI가 사진을 보고 있습니다…",
   "Nhờ AI đọc câu + hình": "AI에게 문장 + 사진 읽기 맡기기",
   "AI đọc câu + hình (Gemini)": "AI가 문장 + 사진을 읽음 (Gemini)",
-  "Người lái hoặc người ngồi sau xe máy, xe gắn máy không đội mũ bảo hiểm": "오토바이·원동기장치자전거 운전자나 동승자가 헬멧을 쓰지 않음",
-  "Người lái hoặc người ngồi sau xe đạp điện (xe đạp máy) không đội mũ bảo hiểm": "전기자전거(동력보조 자전거) 운전자나 동승자가 헬멧을 쓰지 않음",
-  "Các xe máy đi dàn hàng ngang": "오토바이들이 옆으로 나란히 달림",
-  "Xe máy đi vào phần đường dành cho người đi bộ (vỉa hè, đường đi bộ)": "오토바이가 보행자용 부분(보도, 보행로)으로 달림",
-  "Người ngồi sau xe máy mang vác vật cồng kềnh, che ô, bám kéo xe khác hoặc đứng trên yên":
-    "오토바이 동승자가 부피 큰 물건을 들거나, 우산을 쓰거나, 다른 차를 붙잡거나, 안장 위에 섬",
-  "Xe đi tiếp khi đèn phía mình đang đỏ": "자기 쪽 신호가 빨간불인데 차가 계속 감",
-  "Xe đi ngược chiều hoặc sai phần đường, làn đường": "차가 역주행하거나 도로 부분·차로를 잘못 감",
-  "Người đi bộ trèo qua dải phân cách hoặc đu bám xe đang chạy": "보행자가 중앙분리대를 넘거나 달리는 차에 매달림",
-  "AI thấy trong hình / câu của bạn": "AI가 사진 / 문장에서 본 것",
-  "Luật quy định:": "법 규정:",
-  "AI có thể nhìn nhầm – hãy so lại với hình. Đây là điều luật để hiểu, không phải kết luận xử phạt.":
-    "AI는 잘못 볼 수 있습니다 – 사진과 다시 비교해 보세요. 이해를 돕는 법 조항이며 처벌 결론이 아닙니다.",
   "Đây không phải câu hỏi xe nào đi trước ở nút giao – máy không dựng ngã tư.":
     "교차로에서 어느 차가 먼저 가는지에 대한 질문이 아닙니다 – 컴퓨터가 교차로를 만들지 않습니다.",
-  "AI không thấy rõ hành vi nào trong danh sách máy biết. Kể thêm bằng chữ: bạn đi xe gì, tới chỗ nào, các xe khác đi hướng nào.":
-    "AI가 아는 목록의 행동을 뚜렷하게 찾지 못했습니다. 글로 더 알려 주세요: 무엇을 타는지, 어디에 있는지, 다른 차들이 어느 쪽으로 가는지.",
   "AI chỉ đọc câu của bạn thành dữ liệu; thứ tự đi và căn cứ luật vẫn do Thuật toán E tính.":
     "AI는 당신의 문장을 데이터로 바꿀 뿐이며, 순서와 법적 근거는 여전히 알고리즘 E가 계산합니다.",
-  "Xe đang vượt xe khác, lấn sang phần đường của chiều ngược lại": "차가 다른 차를 추월하면서 반대 방향 쪽 도로로 넘어감",
+  "AI đã dùng hết lượt miễn phí hôm nay – mai thử lại; câu chữ vẫn được máy đọc theo từ khoá.":
+    "AI가 오늘 무료 횟수를 다 썼습니다 – 내일 다시 해 보세요. 문장은 계속 키워드로 읽습니다.",
+  "AI xem tình huống": "AI가 상황을 봄",
+  "Mẫu AI chính đã hết lượt hôm nay – đang dùng mẫu nhẹ hơn, có thể kém chính xác.":
+    "주 AI 모델이 오늘 횟수를 다 써서 더 가벼운 모델을 쓰고 있습니다 – 정확도가 낮을 수 있습니다.",
+  "AI thấy gì": "AI가 본 것",
+  "Chọn câu trả lời để AI đọc lại cho đúng hơn.": "답을 고르면 AI가 더 정확하게 다시 읽습니다.",
+  "Điều luật liên quan": "관련 법 조항",
+  "Đã sửa đổi theo Luật 118/2025/QH15, hiệu lực từ 01/07/2026.": "법률 제118/2025/QH15호로 개정, 2026년 7월 1일부터 시행.",
+  "Vì sao": "왜 그런가",
+  "Lời giải thích do AI viết, có thể sai – hãy đọc nguyên văn điều luật ở trên.":
+    "이 설명은 AI가 쓴 것이라 틀릴 수 있습니다 – 위의 법 조항 원문을 읽어 보세요.",
+  "AI có thể nhìn nhầm – hãy so lại với hình / câu của bạn. Đây là điều luật để hiểu, không phải kết luận xử phạt.":
+    "AI는 잘못 볼 수 있습니다 – 사진 / 문장과 다시 비교해 보세요. 이해를 돕는 법 조항이며 처벌 결론이 아닙니다.",
+  "AI chưa tìm thấy điều luật nào liên quan rõ. Kể thêm bằng chữ: bạn đi xe gì, tới chỗ nào, các xe khác đi hướng nào.":
+    "AI가 뚜렷하게 관련된 조항을 찾지 못했습니다. 글로 더 알려 주세요: 무엇을 타는지, 어디에 있는지, 다른 차들이 어느 쪽으로 가는지.",
 };
 export default dict;

@@ -433,27 +433,25 @@ const dict: Record<string, string> = {
   "AI đang xem hình…": "The AI is looking at the photo…",
   "Nhờ AI đọc câu + hình": "Ask the AI to read the sentence + photo",
   "AI đọc câu + hình (Gemini)": "AI read the sentence + photo (Gemini)",
-  "Người lái hoặc người ngồi sau xe máy, xe gắn máy không đội mũ bảo hiểm": "The rider or passenger of a motorbike or moped is not wearing a helmet",
-  "Người lái hoặc người ngồi sau xe đạp điện (xe đạp máy) không đội mũ bảo hiểm":
-    "The rider or passenger of an e-bike (motor-assisted bicycle) is not wearing a helmet",
-  "Các xe máy đi dàn hàng ngang": "Motorbikes are riding side by side across the road",
-  "Xe máy đi vào phần đường dành cho người đi bộ (vỉa hè, đường đi bộ)": "A motorbike is riding on the part of the road for pedestrians (pavement, footpath)",
-  "Người ngồi sau xe máy mang vác vật cồng kềnh, che ô, bám kéo xe khác hoặc đứng trên yên":
-    "A motorbike passenger is carrying bulky objects, holding an umbrella, holding on to another vehicle or standing on the seat",
-  "Xe đi tiếp khi đèn phía mình đang đỏ": "A vehicle keeps going while its light is red",
-  "Xe đi ngược chiều hoặc sai phần đường, làn đường": "A vehicle is going the wrong way or in the wrong part of the road or lane",
-  "Người đi bộ trèo qua dải phân cách hoặc đu bám xe đang chạy": "A pedestrian is climbing over the median or hanging on to a moving vehicle",
-  "AI thấy trong hình / câu của bạn": "What the AI sees in your photo / sentence",
-  "Luật quy định:": "The law says:",
-  "AI có thể nhìn nhầm – hãy so lại với hình. Đây là điều luật để hiểu, không phải kết luận xử phạt.":
-    "The AI can be wrong – check against the photo. This is the law to help you understand, not a ruling on a penalty.",
   "Đây không phải câu hỏi xe nào đi trước ở nút giao – máy không dựng ngã tư.":
     "This is not a question of which vehicle goes first at a junction – the computer does not build an intersection.",
-  "AI không thấy rõ hành vi nào trong danh sách máy biết. Kể thêm bằng chữ: bạn đi xe gì, tới chỗ nào, các xe khác đi hướng nào.":
-    "The AI sees no clear behaviour from the list it knows. Tell more in words: what you ride, where you are, which way the other vehicles go.",
   "AI chỉ đọc câu của bạn thành dữ liệu; thứ tự đi và căn cứ luật vẫn do Thuật toán E tính.":
     "AI only turns your sentence into data; the order and the legal basis are still computed by Algorithm E.",
-  "Xe đang vượt xe khác, lấn sang phần đường của chiều ngược lại":
-    "A vehicle is overtaking another vehicle by moving into the part of the road for the opposite direction",
+  "AI đã dùng hết lượt miễn phí hôm nay – mai thử lại; câu chữ vẫn được máy đọc theo từ khoá.":
+    "The AI has used up today's free requests – try again tomorrow; your sentence is still read by keywords.",
+  "AI xem tình huống": "The AI looks at the situation",
+  "Mẫu AI chính đã hết lượt hôm nay – đang dùng mẫu nhẹ hơn, có thể kém chính xác.":
+    "The main AI model has run out of requests today – a lighter model is being used and may be less accurate.",
+  "AI thấy gì": "What the AI sees",
+  "Chọn câu trả lời để AI đọc lại cho đúng hơn.": "Choose an answer so the AI can read it again more accurately.",
+  "Điều luật liên quan": "Related law",
+  "Đã sửa đổi theo Luật 118/2025/QH15, hiệu lực từ 01/07/2026.": "Amended by Law 118/2025/QH15, in force from 01/07/2026.",
+  "Vì sao": "Why",
+  "Lời giải thích do AI viết, có thể sai – hãy đọc nguyên văn điều luật ở trên.":
+    "This explanation is written by the AI and may be wrong – read the original text of the law above.",
+  "AI có thể nhìn nhầm – hãy so lại với hình / câu của bạn. Đây là điều luật để hiểu, không phải kết luận xử phạt.":
+    "The AI can be wrong – check against your photo / sentence. This is the law to help you understand, not a ruling on a penalty.",
+  "AI chưa tìm thấy điều luật nào liên quan rõ. Kể thêm bằng chữ: bạn đi xe gì, tới chỗ nào, các xe khác đi hướng nào.":
+    "The AI found no clearly related provision. Tell more in words: what you ride, where you are, which way the other vehicles go.",
 };
 export default dict;

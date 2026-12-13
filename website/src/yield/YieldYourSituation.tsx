@@ -5,15 +5,18 @@
 // đọc câu, kết quả kiểm lại bằng fromAi. Sai chỗ nào thì mở sang Tự dựng ngã tư để sửa từng ô. Không lưu câu học sinh gõ.
 // Thêm hình: ảnh thu nhỏ + bỏ EXIF ngay trên máy (photoShrink), gửi kèm câu cho AI đọc (giới hạn riêng 5 ảnh/giờ); hình
 // gốc hiện cạnh cảnh 3D máy dựng lại để học sinh so. Không lưu ảnh.
-// Hình / câu không phải câu hỏi xe nào đi trước (vd người đi xe máy không đội mũ) → AI báo yieldScene=false: không dựng
-// ngã tư, chỉ hiện hành vi thấy rõ (danh sách cố định behaviors.ts) kèm điều luật trích nguyên văn.
+// Khung "AI xem tình huống": AI tả cảnh (seen), hỏi lại khi chưa chắc (ask – bấm trả lời là AI đọc lại), chọn mã điều /
+// khoản / điểm Luật 36 trong danh mục law36Rules.json (đã áp Luật 118/2025) – web hiện NGUYÊN VĂN từ danh mục, AI không
+// viết chữ luật – và giải thích "Vì sao" (ghi rõ AI có thể sai). Hình / câu không phải câu hỏi xe nào đi trước
+// (yieldScene=false) → không dựng ngã tư.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bot, Camera, LoaderCircle, Route, Sparkles, Square, Wrench, X } from "lucide-react";
+import { Bot, Camera, LoaderCircle, MessageCircleQuestion, Route, Sparkles, Square, Wrench, X } from "lucide-react";
+import type { RuleUnit } from "../../supabase/functions/_shared/law36Prompt.ts";
 import { solve } from "../../supabase/functions/_shared/algo/yield/solve.ts";
-import { LawQuote } from "@/components/LawQuote";
+import { LawExcerptQuote, LawQuote } from "@/components/LawQuote";
+import { useLang } from "@/i18n";
 import { Button } from "@/components/ui";
 import { buildScene, COLOR_NAME, CONTROLS, KINDS, LETTERS, MOVES, REL_NAME, type BuilderCfg } from "./builderModel";
-import { BEHAVIORS, type BehaviorCode } from "./behaviors";
 import { appliedLaws } from "./lawExampleRules";
 import { shrinkPhoto, type SituationPhoto } from "./photoShrink";
 import { relNames } from "./relNames";
@@ -30,6 +33,7 @@ const readText = () => (new URLSearchParams(window.location.search).get("th") ??
 
 export function YieldYourSituation({ onOpenBuilder }: { onOpenBuilder: (cfg: BuilderCfg, lightKey?: string) => void }) {
   const yt = useYieldText();
+  const lang = useLang();
   const { tx } = yt;
   const [draft, setDraft] = useState(readText);
   const [text, setText] = useState(readText);
@@ -55,7 +59,14 @@ export function YieldYourSituation({ onOpenBuilder }: { onOpenBuilder: (cfg: Bui
 
   // AI đọc lại (Edge Function situation-ai) – chỉ khi học sinh bấm; gắn với đúng câu + hình đã đọc
   const keyOf = (t: string, ph: SituationPhoto | null) => t + "#" + (ph?.id ?? "");
-  const [ai, setAi] = useState<{ key: string; state: "loading" | "ok" | "error"; result?: ParseResult; error?: string; reason?: string } | null>(null);
+  const [ai, setAi] = useState<{
+    key: string;
+    state: "loading" | "ok" | "error";
+    result?: ParseResult;
+    model?: string;
+    error?: string;
+    reason?: string;
+  } | null>(null);
   const aiFor = ai && ai.key === keyOf(text, photo) ? ai : null;
   const keyword = useMemo(() => (text.trim() ? parseSituation(text) : null), [text]);
   const parsed = aiFor?.state === "ok" && aiFor.result ? aiFor.result : keyword;
@@ -63,13 +74,31 @@ export function YieldYourSituation({ onOpenBuilder }: { onOpenBuilder: (cfg: Bui
     const key = keyOf(t, ph);
     setAi({ key, state: "loading" });
     const { readSituationAi } = await import("@/lib/situationAiApi");
-    const r = await readSituationAi(t, ph ?? undefined);
+    const r = await readSituationAi(t, ph ?? undefined, lang);
     setAi((cur) =>
-      cur?.key !== key ? cur : "ai" in r ? { key, state: "ok", result: fromAi(r.ai) } : { key, state: "error", error: r.error, reason: r.reason },
+      cur?.key !== key
+        ? cur
+        : "ai" in r
+          ? { key, state: "ok", result: fromAi(r.ai), model: r.model }
+          : { key, state: "error", error: r.error, reason: r.reason },
     );
   };
+  const aiRes = aiFor?.state === "ok" ? aiFor.result : undefined;
+  const findings = aiRes?.findings ?? [];
+  // Danh mục Luật 36 (nguyên văn) – chỉ tải khi AI có chọn điều luật
+  const [rules, setRules] = useState<Record<string, RuleUnit> | null>(null);
+  useEffect(() => {
+    if (findings.length && !rules)
+      void import("../../supabase/functions/_shared/law36Rules.json").then((m) => setRules((m.default as { units: Record<string, RuleUnit> }).units));
+  }, [findings.length, rules]);
+  const answer = (opt: string) => {
+    const q = aiRes?.ask?.question ?? "";
+    const t = ((text.trim() ? text.trim() + "\n" : "") + `${q} – ${opt}`).slice(0, MAX);
+    setDraft(t);
+    setText(t);
+    void askAi(t, photo);
+  };
   const showYield = !!parsed && parsed.yieldScene !== false;
-  const seen = useMemo(() => [...new Set((parsed?.behaviors ?? []).map((b) => b.code))] as BehaviorCode[], [parsed]);
   const scene = useMemo(() => (parsed && showYield ? buildScene(parsed.cfg, parsed.lightKey ?? "", "") : null), [parsed, showYield]);
   const sol = useMemo(() => (scene ? solve(scene) : null), [scene]);
   const empty = useMemo(() => buildScene({ ...parseSituation("").cfg, veh: [] }, "", ""), []);
@@ -91,11 +120,13 @@ export function YieldYourSituation({ onOpenBuilder }: { onOpenBuilder: (cfg: Bui
   };
   const aiErrText = (a: { error?: string; reason?: string }) =>
     a.error === "ai_rate_limited"
-      ? a.reason === "global"
-        ? tx("Hôm nay AI đã đọc đủ số lượt cho phép của cả trang – mai thử lại, hoặc sửa câu cho rõ hơn.")
-        : photo
-          ? tx("Máy này đã gửi nhiều hình trong một giờ – chờ một lúc rồi thử lại, hoặc gõ tình huống bằng chữ.")
-          : tx("Máy này đã nhờ AI nhiều lần trong một giờ – chờ một lúc rồi thử lại.")
+      ? a.reason === "quota"
+        ? tx("AI đã dùng hết lượt miễn phí hôm nay – mai thử lại; câu chữ vẫn được máy đọc theo từ khoá.")
+        : a.reason === "global"
+          ? tx("Hôm nay AI đã đọc đủ số lượt cho phép của cả trang – mai thử lại, hoặc sửa câu cho rõ hơn.")
+          : photo
+            ? tx("Máy này đã gửi nhiều hình trong một giờ – chờ một lúc rồi thử lại, hoặc gõ tình huống bằng chữ.")
+            : tx("Máy này đã nhờ AI nhiều lần trong một giờ – chờ một lúc rồi thử lại.")
       : a.error === "image_invalid" || a.error === "image_too_big"
         ? tx("Hình này không gửi được – chọn hình chụp khác (JPG hoặc PNG).")
         : photo
@@ -255,22 +286,72 @@ export function YieldYourSituation({ onOpenBuilder }: { onOpenBuilder: (cfg: Bui
             <figcaption className="text-xs text-muted">{tx("Hình của bạn – so với cảnh máy dựng lại bên cạnh.")}</figcaption>
           </figure>
         )}
-        {seen.length > 0 && (
-          <section
-            className="grid gap-2 rounded-2xl border-2 border-danger-ink/40 bg-white p-4 text-sm shadow-sm sm:p-5"
-            aria-label={tx("AI thấy trong hình / câu của bạn")}
-          >
-            <h3 className="text-base font-extrabold">{tx("AI thấy trong hình / câu của bạn")}</h3>
-            {seen.map((c) => (
-              <div key={c} className="grid gap-1 rounded-xl bg-danger-soft/40 p-3">
-                <p className="font-bold">{tx(BEHAVIORS[c].text)}</p>
-                <p className="text-xs font-bold text-muted">{tx("Luật quy định:")}</p>
-                {BEHAVIORS[c].law.map((k) => (
-                  <LawQuote key={k} k={k} open />
+        {aiRes && (aiRes.seen || findings.length > 0 || aiRes.explain || aiRes.ask) && (
+          <section className="grid gap-3 rounded-2xl border-2 border-ink bg-white p-4 text-sm shadow-sm sm:p-5" aria-label={tx("AI xem tình huống")}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-base font-extrabold">{tx("AI xem tình huống")}</h3>
+              <span className="rounded-full bg-cream px-2 py-0.5 text-xs font-bold text-muted">Gemini</span>
+            </div>
+            {aiFor?.model?.includes("lite") && (
+              <p className="rounded-lg bg-primary/15 px-2 py-1 text-xs">
+                {tx("Mẫu AI chính đã hết lượt hôm nay – đang dùng mẫu nhẹ hơn, có thể kém chính xác.")}
+              </p>
+            )}
+            {aiRes.seen && (
+              <div className="grid gap-0.5">
+                <p className="text-xs font-extrabold uppercase tracking-wide text-muted">{tx("AI thấy gì")}</p>
+                <p>{aiRes.seen}</p>
+              </div>
+            )}
+            {aiRes.ask && (
+              <div className="grid gap-2 rounded-xl bg-primary/15 p-3">
+                <p className="flex items-start gap-1.5 font-bold">
+                  <MessageCircleQuestion className="mt-0.5 size-4 shrink-0" aria-hidden /> {aiRes.ask.question}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {aiRes.ask.options.map((o) => (
+                    <button key={o} type="button" onClick={() => answer(o)} className={chip(false)}>
+                      {o}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-muted">{tx("Chọn câu trả lời để AI đọc lại cho đúng hơn.")}</p>
+              </div>
+            )}
+            {findings.length > 0 && (
+              <div className="grid gap-2">
+                <p className="text-xs font-extrabold uppercase tracking-wide text-muted">{tx("Điều luật liên quan")}</p>
+                {findings.map((f, i) => (
+                  <div key={i} className="grid gap-1 rounded-xl bg-cream p-3">
+                    <p className="font-bold">{f.what}</p>
+                    {!rules ? (
+                      <LoaderCircle className="size-4 animate-spin text-muted" aria-hidden />
+                    ) : (
+                      f.laws
+                        .filter((id) => rules[id])
+                        .map((id) => (
+                          <LawExcerptQuote
+                            key={id}
+                            l={rules[id]}
+                            open
+                            note={rules[id].amended ? tx("Đã sửa đổi theo Luật 118/2025/QH15, hiệu lực từ 01/07/2026.") : undefined}
+                          />
+                        ))
+                    )}
+                  </div>
                 ))}
               </div>
-            ))}
-            <p className="text-xs text-muted">{tx("AI có thể nhìn nhầm – hãy so lại với hình. Đây là điều luật để hiểu, không phải kết luận xử phạt.")}</p>
+            )}
+            {aiRes.explain && (
+              <div className="grid gap-0.5">
+                <p className="text-xs font-extrabold uppercase tracking-wide text-muted">{tx("Vì sao")}</p>
+                <p>{aiRes.explain}</p>
+                <p className="text-xs text-muted">{tx("Lời giải thích do AI viết, có thể sai – hãy đọc nguyên văn điều luật ở trên.")}</p>
+              </div>
+            )}
+            <p className="text-xs text-muted">
+              {tx("AI có thể nhìn nhầm – hãy so lại với hình / câu của bạn. Đây là điều luật để hiểu, không phải kết luận xử phạt.")}
+            </p>
           </section>
         )}
         {!parsed && aiFor?.state === "loading" ? (
@@ -290,9 +371,9 @@ export function YieldYourSituation({ onOpenBuilder }: { onOpenBuilder: (cfg: Bui
               </span>
             </div>
             <p>{tx("Đây không phải câu hỏi xe nào đi trước ở nút giao – máy không dựng ngã tư.")}</p>
-            {seen.length === 0 && (
+            {findings.length === 0 && (
               <p className="text-muted">
-                {tx("AI không thấy rõ hành vi nào trong danh sách máy biết. Kể thêm bằng chữ: bạn đi xe gì, tới chỗ nào, các xe khác đi hướng nào.")}
+                {tx("AI chưa tìm thấy điều luật nào liên quan rõ. Kể thêm bằng chữ: bạn đi xe gì, tới chỗ nào, các xe khác đi hướng nào.")}
               </p>
             )}
           </section>

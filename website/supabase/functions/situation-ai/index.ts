@@ -2,7 +2,9 @@
 // "Luật chạy được" GĐ4 bước 2 – AI (Gemini) ĐỌC LỜI KỂ TÌNH HUỐNG của học sinh (thẻ "Tình huống của bạn",
 // /tu-dung-nga-tu?th=) → dữ liệu có khuôn cố định. AI CHỈ đọc câu, KHÔNG giải luật: thứ tự đi + căn cứ vẫn do Thuật toán E
 // tính trên trình duyệt; trang hiện "Máy hiểu là…" để học sinh soát.
-//   POST { text, image? } → { ai: { junction, control, light, priority, officer, me, others }, model }
+//   POST { text, lang?, image? } → { ai: { seen, findings, explain, ask, yieldScene, junction, control, light, priority, officer, me, others }, model }
+//   findings[].laws = mã điều / khoản / điểm trong danh mục _shared/law36Rules.json (máy chủ bỏ mã lạ); web hiện nguyên văn
+//   từ danh mục, AI không viết lại chữ luật. seen / what / explain / ask viết theo ngôn ngữ trang (lang).
 //   image = { mime, data (base64) } – ảnh chụp tình huống (trình duyệt đã thu nhỏ ≤ 1024 px + vẽ lại để bỏ GPS / EXIF).
 //
 // SECURITY / CHI PHÍ:
@@ -18,12 +20,16 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3";
 import { originAllowed, parseOrigins, withCors } from "../_shared/cors.ts";
 import { checkImage } from "../_shared/imageInput.ts";
+import { isRuleId, promptText, type RuleUnit } from "../_shared/law36Prompt.ts";
+import RULES from "../_shared/law36Rules.json" with { type: "json" };
 
 const ALLOWED_ORIGINS = parseOrigins(Deno.env.get("ALLOWED_ORIGIN") ?? "");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const GEMINI_KEY = Deno.env.get("GEMINI_API_KEY") ?? "";
 const MODEL = (Deno.env.get("GEMINI_MODEL") ?? "gemini-3.5-flash").replace(/[^\w.-]/g, "");
+// Mẫu chính hết lượt (gói miễn phí của Google: 20 lượt/ngày mỗi mẫu) → thử mẫu nhẹ hơn, hạn mức riêng
+const FALLBACK = (Deno.env.get("GEMINI_FALLBACK_MODEL") ?? "gemini-3.5-flash-lite").replace(/[^\w.-]/g, "");
 
 const cors = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGINS[0] ?? "",
@@ -53,20 +59,14 @@ const KINDS = [
 ] as const;
 const MOVES = ["thang", "trai", "phai", "quay-dau"] as const;
 const RELS = ["trai", "phai", "truoc", "sau"] as const;
-// Hành vi thấy rõ – trùng mã với src/yield/behaviors.ts (test behaviors.test.ts kiểm)
-const BEHAVIORS = [
-  "khong-mu-mo-to",
-  "khong-mu-xe-dap-may",
-  "dan-hang-ngang",
-  "len-phan-duong-di-bo",
-  "nguoi-ngoi-sau-sai",
-  "vuot-den-do",
-  "vuot-lan-nguoc-chieu",
-  "di-sai-phan-duong",
-  "di-bo-vuot-phan-cach",
-] as const;
-const WHO = [...KINDS, "nguoi-di-bo"] as const;
+const WHO = [...KINDS, "nguoi-di-bo", "khac"] as const;
+const LANG_NAME = { vi: "tiếng Việt", en: "English", zh: "简体中文", ja: "日本語", ko: "한국어" } as const;
 
+// Danh mục điều / khoản / điểm Luật 36 (đã áp Luật 118/2025) – AI chỉ được chọn mã trong đây; web hiện nguyên văn từ tệp này.
+const UNITS = (RULES as { units: Record<string, RuleUnit> }).units;
+const LAW_TEXT = promptText(UNITS);
+
+const cut = (n: number) => z.string().transform((s) => s.trim().slice(0, n));
 const Out = z
   .object({
     junction: z.enum(["nga-tu", "nga-ba", "vong-xuyen"]),
@@ -77,10 +77,23 @@ const Out = z
     me: z.object({ kind: z.enum(KINDS), move: z.enum(MOVES), known: z.boolean() }),
     others: z.array(z.object({ kind: z.enum(KINDS), rel: z.enum(RELS), move: z.enum(MOVES) })).max(10),
     yieldScene: z.boolean().default(true),
-    behaviors: z
-      .array(z.object({ code: z.enum(BEHAVIORS), who: z.enum(WHO) }))
-      .max(8)
+    seen: cut(400).default(""),
+    findings: z
+      .array(
+        z.object({
+          what: cut(160),
+          who: z.enum(WHO),
+          laws: z.array(z.string()).transform((a) => [...new Set(a.filter((id) => isRuleId(UNITS, id)))].slice(0, 3)),
+        }),
+      )
+      .transform((a) => a.filter((f) => f.what && f.laws.length).slice(0, 4))
       .default([]),
+    explain: cut(700).default(""),
+    ask: z
+      .object({ question: cut(160), options: z.array(cut(40)).transform((a) => a.filter(Boolean).slice(0, 4)) })
+      .transform((q) => (q.question && q.options.length >= 2 ? q : null))
+      .nullable()
+      .default(null),
   })
   .strip();
 
@@ -88,6 +101,22 @@ const S = (e: readonly string[]) => ({ type: "STRING", enum: [...e] });
 const SCHEMA = {
   type: "OBJECT",
   properties: {
+    seen: { type: "STRING" },
+    yieldScene: { type: "BOOLEAN" },
+    findings: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: { what: { type: "STRING" }, who: S(WHO), laws: { type: "ARRAY", items: { type: "STRING" } } },
+        required: ["what", "who", "laws"],
+      },
+    },
+    explain: { type: "STRING" },
+    ask: {
+      type: "OBJECT",
+      properties: { question: { type: "STRING" }, options: { type: "ARRAY", items: { type: "STRING" } } },
+      required: ["question", "options"],
+    },
     junction: S(["nga-tu", "nga-ba", "vong-xuyen"]),
     control: S(["khong", "den", "uu-tien", "dung-lai", "nguoi", "co-bien", "khong-bien"]),
     light: S(["do", "vang", "xanh", "khong"]),
@@ -99,15 +128,20 @@ const SCHEMA = {
     },
     me: { type: "OBJECT", properties: { kind: S(KINDS), move: S(MOVES), known: { type: "BOOLEAN" } }, required: ["kind", "move", "known"] },
     others: { type: "ARRAY", items: { type: "OBJECT", properties: { kind: S(KINDS), rel: S(RELS), move: S(MOVES) }, required: ["kind", "rel", "move"] } },
-    yieldScene: { type: "BOOLEAN" },
-    behaviors: { type: "ARRAY", items: { type: "OBJECT", properties: { code: S(BEHAVIORS), who: S(WHO) }, required: ["code", "who"] } },
   },
-  required: ["yieldScene", "behaviors", "junction", "control", "light", "priority", "officer", "me", "others"],
+  required: ["seen", "yieldScene", "findings", "explain", "ask", "junction", "control", "light", "priority", "officer", "me", "others"],
 };
 
-const SYSTEM = `Bạn chuyển lời kể / hình tình huống giao thông của học sinh Việt Nam thành dữ liệu theo khuôn đã cho. KHÔNG giải thích, KHÔNG phán ai đúng sai.
-- yieldScene: true CHỈ KHI tình huống là câu hỏi "xe nào đi trước / ai nhường ai" tại nút giao mà người kể là một trong các xe (người kể đang lái, hoặc hình chụp từ chỗ người lái). false nếu hình chụp từ bên ngoài (trên cầu vượt, vỉa hè, camera) mà lời kể không nói người kể đi xe nào ở đó, hoặc tình huống nói về chuyện khác (mũ bảo hiểm, chở người, đi vỉa hè...). Khi false vẫn điền các trường còn lại theo mặc định (nga-tu, khong, others rỗng).
-- behaviors: hành vi THẤY RÕ trong hình hoặc được kể rõ, chỉ chọn trong danh sách mã; who là loại xe của người đó ("nguoi-di-bo" nếu đi bộ). "khong-mu-mo-to": người lái / ngồi sau xe máy, xe gắn máy, xe máy điện đầu không có mũ bảo hiểm; "khong-mu-xe-dap-may": tương tự với xe đạp điện; "dan-hang-ngang": từ 2 xe máy trở lên chạy song song ngang nhau; "len-phan-duong-di-bo": xe máy chạy trên vỉa hè / đường đi bộ; "nguoi-ngoi-sau-sai": người ngồi sau mang vác vật cồng kềnh, che ô, bám kéo xe khác, đứng trên yên; "vuot-den-do": CHỈ khi thấy rõ đèn đỏ phía xe đó và xe đã vượt qua vạch dừng; "vuot-lan-nguoc-chieu": xe đang vượt xe khác bằng cách lấn sang phần đường / làn của chiều ngược lại (thấy rõ xe đang vượt ngang xe bị vượt, bánh xe nằm bên kia vạch tim đường); "di-sai-phan-duong": thấy rõ xe chạy ngược chiều / sai làn (không phải đang vượt); "di-bo-vuot-phan-cach": người đi bộ trèo dải phân cách / đu bám xe. Xe đang đứng chờ đèn thì không có hành vi. Không chắc thì KHÔNG ghi. Mỗi mã + loại xe chỉ ghi một lần. Mảng rỗng nếu không thấy gì.
+const SYSTEM = `Bạn giúp học sinh Việt Nam 11–15 tuổi hiểu luật giao thông từ lời kể / hình tình huống. Trả về dữ liệu đúng khuôn.
+
+PHẦN 1 – Nhìn và hiểu (viết bằng ngôn ngữ được yêu cầu trong tin nhắn):
+- seen: 1–3 câu tả khách quan cảnh: loại đường, làn / vạch kẻ, đèn, biển, các xe và hướng đi. KHÔNG tả mặt, quần áo, tuổi, giới tính hay biển số xe; không phán xét người.
+- findings: các hành vi / tình huống liên quan tới quy định trong DANH MỤC LUẬT bên dưới (vi phạm thấy rõ, hoặc điều luật đang áp dụng cho tình huống). what: 1 câu ngắn tả hành vi; who: loại xe của người đó ("nguoi-di-bo" nếu đi bộ, "khac" nếu khác); laws: 1–3 mã trong ngoặc vuông của DANH MỤC (vd "D14_K3") có chữ NÓI TRỰC TIẾP về hành vi đó. Chỉ dùng mã có trong danh mục, không tự đặt mã. Không chắc thì không ghi; mảng rỗng nếu không thấy gì liên quan.
+- explain: 2–4 câu giải thích dễ hiểu vì sao các điều luật đó áp dụng, nói như thầy cô với học sinh. Không nêu mức phạt tiền, không trích thêm luật ngoài danh mục, không khẳng định chắc chắn điều hình không cho thấy. Nếu tình huống là hỏi xe nào đi trước ở nút giao thì không tự xếp thứ tự (máy tính sẽ tính) – chỉ nói nhắc chung.
+- ask: nếu có MỘT điều chưa chắc làm thay đổi kết luận (vd đường hai chiều hay một chiều; đèn màu gì; bạn đi xe gì; vạch liền hay đứt) thì hỏi 1 câu ngắn với 2–4 lựa chọn trả lời ngắn; nếu đã đủ rõ thì question = "" và options = [].
+
+PHẦN 2 – Dữ liệu nút giao (để máy tính dựng ngã tư 3D, giữ nguyên mã tiếng Việt):
+- yieldScene: true CHỈ KHI tình huống là câu hỏi "xe nào đi trước / ai nhường ai" tại nút giao mà người kể là một trong các xe (người kể đang lái, hoặc hình chụp từ chỗ người lái). false nếu hình chụp từ bên ngoài (trên cầu vượt, vỉa hè, camera) mà lời kể không nói người kể đi xe nào ở đó, hoặc tình huống nói về chuyện khác (mũ bảo hiểm, chở người, vượt xe, đi vỉa hè...). Khi false vẫn điền các trường còn lại theo mặc định (nga-tu, khong, others rỗng).
 - "me" là người kể (em, con, mình, tôi...). me.known = false nếu người kể không nói đi xe gì (khi đó kind = "xe-dap-dien").
 - others: các xe khác được kể; rel là vị trí so với người kể lúc người kể đang tiến vào nút giao: "trai" (bên trái), "phai" (bên phải), "truoc" (trước mặt / đối diện / ngược chiều tới), "sau" (phía sau, cùng hướng). Không bịa xe không được kể.
 - move: "thang" (đi thẳng), "trai" (rẽ / quẹo trái), "phai" (rẽ / quẹo phải), "quay-dau".
@@ -116,12 +150,16 @@ const SYSTEM = `Bạn chuyển lời kể / hình tình huống giao thông củ
 - light: màu đèn phía người kể ("do", "vang", "xanh"), "khong" nếu không có đèn.
 - priority: "duong-ban" nếu người kể đi trên đường ưu tiên / đường chính, "duong-cat-ngang" nếu đường cắt ngang là đường ưu tiên, "khong-ro" nếu không nói.
 - officer.pose: "a" tay giơ thẳng đứng, "b" dang ngang tay, "c" tay giơ về phía trước, "khong" nếu không có người điều khiển; facing: "ve-phia-ban" nếu quay mặt / lưng về phía người kể, "ngang" nếu đứng nghiêng sang bên, "khong-ro".
-- Nếu có HÌNH: người kể là người chụp / người lái nhìn ra từ chỗ của mình (góc nhìn thứ nhất); mũi tên vẽ trên hình là hướng đi; lời kể kèm theo (nếu có) được ưu tiên hơn hình. Chỉ ghi xe thấy rõ trong hình, không đoán xe bị che. Không mô tả người, mặt, biển số xe.
-- Từ ngữ: "xe máy" = "mo-to", "xe 50cc" = "xe-gan-may", "taxi" / "ô tô con" / "xe hơi" = "xe-con", "xe cấp cứu" = "xe-cuu-thuong", "xe cứu hoả" = "xe-chua-chay", "xe cảnh sát" = "xe-cong-an".`;
+- Nếu có HÌNH: người kể là người chụp / người lái nhìn ra từ chỗ của mình (góc nhìn thứ nhất) trừ khi hình rõ ràng chụp từ bên ngoài; mũi tên vẽ trên hình là hướng đi; lời kể kèm theo (nếu có) được ưu tiên hơn hình. Chỉ ghi xe thấy rõ trong hình, không đoán xe bị che.
+- Từ ngữ: "xe máy" = "mo-to", "xe 50cc" = "xe-gan-may", "taxi" / "ô tô con" / "xe hơi" = "xe-con", "xe cấp cứu" = "xe-cuu-thuong", "xe cứu hoả" = "xe-chua-chay", "xe cảnh sát" = "xe-cong-an".
+
+DANH MỤC LUẬT (Luật Trật tự, an toàn giao thông đường bộ 36/2024/QH15, đã cập nhật Luật 118/2025/QH15; mỗi đoạn có mã trong ngoặc vuông):
+${LAW_TEXT}`;
 
 const Body = z
   .object({
     text: z.string().trim().max(500),
+    lang: z.enum(["vi", "en", "zh", "ja", "ko"]).default("vi"),
     image: z
       .object({ mime: z.enum(["image/jpeg", "image/png", "image/webp"]), data: z.string().max(820_000) })
       .strict()
@@ -173,31 +211,37 @@ Deno.serve(
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), image ? 110_000 : 30_000);
     try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-        method: "POST",
-        signal: ctl.signal,
-        headers: { "x-goog-api-key": GEMINI_KEY, "content-type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM }] },
-          contents: [
-            {
-              role: "user",
-              parts: [
-                ...(image ? [{ inline_data: { mime_type: image.mime, data: image.data } }] : []),
-                { text: body.text || "Đây là hình tình huống em gặp (em là người nhìn từ chỗ chụp hình)." },
-              ],
+      const ask = (model: string) =>
+        fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          signal: ctl.signal,
+          headers: { "x-goog-api-key": GEMINI_KEY, "content-type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: SYSTEM }] },
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  ...(image ? [{ inline_data: { mime_type: image.mime, data: image.data } }] : []),
+                  { text: (body.text || "Đây là hình tình huống em gặp.") + `\n\n(Viết seen, findings.what, explain, ask bằng ${LANG_NAME[body.lang]}.)` },
+                ],
+              },
+            ],
+            generationConfig: {
+              responseMimeType: "application/json",
+              responseSchema: SCHEMA,
+              temperature: 0,
+              maxOutputTokens: 8192,
+              // suy nghĩ mức thấp – đo 13/12 vẫn đúng câu 584 + hình không đội mũ, nhanh hơn nhiều (49 s → 13 s)
+              thinkingConfig: { thinkingLevel: "low" },
             },
-          ],
-          generationConfig: {
-            responseMimeType: "application/json",
-            responseSchema: SCHEMA,
-            temperature: 0,
-            maxOutputTokens: 8192,
-            // hình: suy nghĩ mức thấp – đo 13/12 vẫn đúng câu 584 + hình không đội mũ, nhanh hơn (49 s → 13 s)
-            ...(image ? { thinkingConfig: { thinkingLevel: "low" } } : {}),
-          },
-        }),
-      });
+          }),
+        });
+      let model = MODEL;
+      let r = await ask(model);
+      // hết lượt (429) hoặc Google quá tải (5xx) → thử mẫu dự phòng
+      if ((r.status === 429 || r.status >= 500) && FALLBACK && FALLBACK !== MODEL) r = await ask((model = FALLBACK));
+      if (r.status === 429) return json(429, { error: "ai_rate_limited", reason: "quota" });
       if (!r.ok) {
         console.error("situation-ai gemini status", r.status);
         return json(503, { error: "ai_unavailable" });
@@ -215,7 +259,7 @@ Deno.serve(
       }
       const parsed = Out.safeParse(out);
       if (!parsed.success) return json(502, { error: "ai_bad_output" });
-      return json(200, { ai: parsed.data, model: MODEL });
+      return json(200, { ai: parsed.data, model });
     } catch (e) {
       console.error("situation-ai failed", (e as Error).name);
       return json(503, { error: "ai_unavailable" });

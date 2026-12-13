@@ -417,22 +417,20 @@ const dict: Record<string, string> = {
   "AI đang xem hình…": "AI正在看图片……",
   "Nhờ AI đọc câu + hình": "请AI读句子＋图片",
   "AI đọc câu + hình (Gemini)": "AI读取句子＋图片（Gemini）",
-  "Người lái hoặc người ngồi sau xe máy, xe gắn máy không đội mũ bảo hiểm": "摩托车、轻便摩托车的驾驶人或后座乘客没有戴头盔",
-  "Người lái hoặc người ngồi sau xe đạp điện (xe đạp máy) không đội mũ bảo hiểm": "电动自行车（助力自行车）的骑车人或后座乘客没有戴头盔",
-  "Các xe máy đi dàn hàng ngang": "几辆摩托车并排横着行驶",
-  "Xe máy đi vào phần đường dành cho người đi bộ (vỉa hè, đường đi bộ)": "摩托车驶入行人专用的道路部分（人行道、步行道）",
-  "Người ngồi sau xe máy mang vác vật cồng kềnh, che ô, bám kéo xe khác hoặc đứng trên yên": "摩托车后座乘客携带庞大物品、打伞、攀拉其他车辆或站在座椅上",
-  "Xe đi tiếp khi đèn phía mình đang đỏ": "本方向是红灯时车辆继续行驶",
-  "Xe đi ngược chiều hoặc sai phần đường, làn đường": "车辆逆行或走错道路部分、车道",
-  "Người đi bộ trèo qua dải phân cách hoặc đu bám xe đang chạy": "行人翻越隔离带或攀扶行驶中的车辆",
-  "AI thấy trong hình / câu của bạn": "AI在你的图片／句子里看到的",
-  "Luật quy định:": "法律规定：",
-  "AI có thể nhìn nhầm – hãy so lại với hình. Đây là điều luật để hiểu, không phải kết luận xử phạt.":
-    "AI可能看错——请对照图片检查。这是帮助理解的法律条文，不是处罚结论。",
   "Đây không phải câu hỏi xe nào đi trước ở nút giao – máy không dựng ngã tư.": "这不是路口哪辆车先行的问题——电脑不搭建十字路口。",
-  "AI không thấy rõ hành vi nào trong danh sách máy biết. Kể thêm bằng chữ: bạn đi xe gì, tới chỗ nào, các xe khác đi hướng nào.":
-    "AI没有清楚看到它所知道的行为。请用文字补充：你骑什么车、到了哪里、其他车往哪个方向走。",
   "AI chỉ đọc câu của bạn thành dữ liệu; thứ tự đi và căn cứ luật vẫn do Thuật toán E tính.": "AI只把你的句子转成数据；通行顺序和法律依据仍由算法E计算。",
-  "Xe đang vượt xe khác, lấn sang phần đường của chiều ngược lại": "车辆正在超越其他车辆，占用了对向车道",
+  "AI đã dùng hết lượt miễn phí hôm nay – mai thử lại; câu chữ vẫn được máy đọc theo từ khoá.": "AI今天的免费次数已用完——明天再试；你的句子仍会按关键词读取。",
+  "AI xem tình huống": "AI看情景",
+  "Mẫu AI chính đã hết lượt hôm nay – đang dùng mẫu nhẹ hơn, có thể kém chính xác.": "主AI模型今天的次数已用完——正在使用较轻的模型，可能不够准确。",
+  "AI thấy gì": "AI看到了什么",
+  "Chọn câu trả lời để AI đọc lại cho đúng hơn.": "选择一个回答，让AI重新读得更准确。",
+  "Điều luật liên quan": "相关法律条文",
+  "Đã sửa đổi theo Luật 118/2025/QH15, hiệu lực từ 01/07/2026.": "已由第118/2025/QH15号法律修改，自2026年7月1日起施行。",
+  "Vì sao": "为什么",
+  "Lời giải thích do AI viết, có thể sai – hãy đọc nguyên văn điều luật ở trên.": "这段解释由AI撰写，可能有误——请阅读上面的法律原文。",
+  "AI có thể nhìn nhầm – hãy so lại với hình / câu của bạn. Đây là điều luật để hiểu, không phải kết luận xử phạt.":
+    "AI可能看错——请对照你的图片／句子检查。这是帮助理解的法律条文，不是处罚结论。",
+  "AI chưa tìm thấy điều luật nào liên quan rõ. Kể thêm bằng chữ: bạn đi xe gì, tới chỗ nào, các xe khác đi hướng nào.":
+    "AI没有找到明显相关的条文。请用文字补充：你骑什么车、到了哪里、其他车往哪个方向走。",
 };
 export default dict;
