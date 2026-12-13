@@ -147,6 +147,18 @@ describe("Kết quả AI → cảnh (kiểm lại từng trường)", () => {
     expect(t.notes.map((n) => n.code)).toContain("huong-khong-co");
     expect(buildScene(t.cfg, "", "").vehicles.length).toBe(t.cfg.veh.length);
   });
+  it("bộ đọc từ khoá: câu kể tự nhiên (thử trên web 13/12) – xưng con, quẹo trái ở đoạn riêng, từ phía tay phải", () => {
+    const p = parseSituation(
+      "Sáng nay con chạy chiếc xe đạp điện tới cái ngã tư gần trường, đèn hư rồi, con tính quẹo trái thì có ông chạy xe máy từ phía tay phải lao ra, còn đằng trước có chiếc taxi đang chạy thẳng tới.",
+    );
+    expect(p.cfg.control).toBe("khong");
+    expect(p.cfg.veh).toEqual([
+      { kind: "xe-dap-dien", rel: "ban", move: "trai" },
+      { kind: "mo-to", rel: "phai", move: "thang" },
+      { kind: "xe-con", rel: "truoc", move: "thang" },
+    ]);
+    expect(p.notes).toEqual([]);
+  });
   it("bộ đọc từ khoá: đèn hư = không có báo hiệu", () => {
     expect(parseSituation("Em đi xe đạp tới ngã tư, đèn hư rồi, bên phải có xe máy đi thẳng").cfg.control).toBe("khong");
   });

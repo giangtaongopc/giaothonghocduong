@@ -29,7 +29,9 @@ const KIND_WORDS: [RegExp, VehicleKind][] = [
   [/xich lo/, "xich-lo"],
   [/xe dap/, "xe-dap"],
 ];
-const ME = /\b(toi|minh|em|tao|ban)\b/;
+// "con" (học sinh xưng với người lớn) – bỏ "xe con" trước khi dò
+const ME = /\b(toi|minh|em|con|tao|ban)\b/;
+const isMeWord = (f: string) => ME.test(f.replace(/xe con/g, ""));
 
 export type NoteCode = "khong-thay-ban" | "bo-xe" | "qua-6-xe" | "khong-ro-xe" | "huong-khong-co";
 export interface Note {
@@ -56,8 +58,8 @@ function moveOf(f: string): Move {
 }
 function relOf(f: string): Exclude<Rel, "ban"> | null {
   const g = f.replace(/(re|queo|qua) (tay |ben |phia )?(trai|phai)/g, "");
-  if (/ben trai|phia trai/.test(g)) return "trai";
-  if (/ben phai|phia phai/.test(g)) return "phai";
+  if (/ben trai|phia trai|tay trai/.test(g)) return "trai";
+  if (/ben phai|phia phai|tay phai/.test(g)) return "phai";
   if (/truoc mat|doi dien|nguoc chieu|dang truoc/.test(g)) return "truoc";
   if (/phia sau|sau lung|dang sau|ben sau/.test(g)) return "sau";
   return null;
@@ -106,8 +108,14 @@ export function parseSituation(text: string): ParseResult {
     const f = fold(p);
     const k = kindOf(f);
     const rel = relOf(f);
-    const isMe = !rel && ME.test(f) && !/\bco (mot |1 )?xe\b/.test(f);
+    const isMe = !rel && isMeWord(f) && !/\bco (mot |1 )?xe\b/.test(f);
+    // đoạn chỉ có hướng đi ("con tính quẹo trái thì…") → hướng của bạn
+    if (!k && !rel && me && me.move === "thang" && moveOf(f) !== "thang") {
+      me = { ...me, move: moveOf(f) };
+      continue;
+    }
     if (!k && !isMe) continue;
+    if (!k && me) continue;
     if (!k) {
       if (isMe && !me) me = { kind: "xe-dap-dien", rel: "ban", move: moveOf(f) };
       if (isMe) notes.push({ code: "khong-ro-xe", part: p });
