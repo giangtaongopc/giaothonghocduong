@@ -50,7 +50,7 @@ const pack: Pack = {
     "nav.practice": "Practice",
     "nav.situations": "Road situations",
     "nav.yield": "Who goes first?",
-    "nav.builder": "Build an intersection",
+    "nav.builder": "Traffic situation simulator",
     "nav.sahinh": "A1 riding test course",
     "nav.play": "Play",
     "nav.quick": "Quick play",

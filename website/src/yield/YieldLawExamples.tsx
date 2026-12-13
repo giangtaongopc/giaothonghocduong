@@ -1,4 +1,4 @@
-// Thẻ "VÍ DỤ CỦA LUẬT" ("Luật chạy được" GĐ3) – trang /tu-dung-nga-tu?vd=<mã>.
+// Thẻ "VÍ DỤ CỦA LUẬT" ("Luật chạy được" GĐ3) – trang /mo-phong-tinh-huong-giao-thong?vd=<mã>.
 // Mỗi ví dụ: khoản luật trích nguyên văn (LawQuote) + cảnh 3D cho xe chạy theo luật (SimPlayer) + "Đổi một điều" (cảnh
 // gốc ↔ cảnh đổi) + câu trong đề thi cùng quy tắc + mở trong Tự dựng ngã tư để đổi thêm. Lời giải do Thuật toán E sinh.
 import { useEffect, useMemo, useRef, useState } from "react";

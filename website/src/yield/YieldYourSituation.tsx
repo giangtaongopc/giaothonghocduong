@@ -1,4 +1,4 @@
-// Thẻ "TÌNH HUỐNG CỦA BẠN" ("Luật chạy được" GĐ4 bước 1) – /tu-dung-nga-tu?th=<câu>.
+// Thẻ "TÌNH HUỐNG CỦA BẠN" ("Luật chạy được" GĐ4 bước 1) – /mo-phong-tinh-huong-giao-thong?th=<câu>.
 // Học sinh gõ tình huống bằng tiếng Việt → situationParse đọc theo từ khoá (chưa dùng AI) → hiện "Máy hiểu là…" để học
 // sinh soát → Thuật toán E giải + cho xe chạy → "Luật áp dụng cho tình huống này" (trích nguyên văn Luật 36, căn cứ QCVN).
 // Câu kể tự nhiên: nút "Nhờ AI đọc lại" gọi Edge Function situation-ai (Gemini, giới hạn lượt ở máy chủ – SQL 081); AI chỉ

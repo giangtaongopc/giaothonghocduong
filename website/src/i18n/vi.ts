@@ -55,7 +55,7 @@ const UI = {
   "nav.practice": "Luyện tập",
   "nav.situations": "Tình huống trên đường",
   "nav.yield": "Xe nào đi trước?",
-  "nav.builder": "Tự dựng ngã tư",
+  "nav.builder": "Mô phỏng tình huống giao thông",
   "nav.sahinh": "Sa hình A1",
   "nav.play": "Chơi",
   "nav.quick": "Chơi nhanh",

@@ -109,7 +109,7 @@ function home(): SeoPage {
       ul([
         `${a("/tinh-huong", tx("Tình huống trên đường đến trường"))}: ${desc("/tinh-huong")}`,
         `${a("/nhuong-duong", tx("Xe nào đi trước?"))}: ${desc("/nhuong-duong")}`,
-        `${a("/tu-dung-nga-tu", tx("Tự dựng ngã tư"))}: ${desc("/tu-dung-nga-tu")}`,
+        `${a("/mo-phong-tinh-huong-giao-thong", tx("Mô phỏng tình huống giao thông"))}: ${desc("/mo-phong-tinh-huong-giao-thong")}`,
         `${a("/sa-hinh-a1", tx("Sa hình A1"))}: ${desc("/sa-hinh-a1")}`,
         `${a("/choi-nhanh", tx("Chơi nhanh cả lớp"))}: ${desc("/choi-nhanh")}`,
       ]) +
@@ -279,7 +279,7 @@ function faqPage(): SeoPage {
 /** Trang ứng dụng (trò chơi, công cụ): chỉ tiêu đề + mô tả + liên kết. */
 const APP_PAGES = [
   "/nhuong-duong",
-  "/tu-dung-nga-tu",
+  "/mo-phong-tinh-huong-giao-thong",
   "/sa-hinh-a1",
   "/choi",
   "/choi-nhanh",

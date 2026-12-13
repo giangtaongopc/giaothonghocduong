@@ -1,6 +1,6 @@
 // supabase/functions/situation-ai/index.ts
 // "Luật chạy được" GĐ4 bước 2 – AI (Gemini) ĐỌC LỜI KỂ TÌNH HUỐNG của học sinh (thẻ "Tình huống của bạn",
-// /tu-dung-nga-tu?th=) → dữ liệu có khuôn cố định. AI CHỈ đọc câu, KHÔNG giải luật: thứ tự đi + căn cứ vẫn do Thuật toán E
+// /mo-phong-tinh-huong-giao-thong?th=) → dữ liệu có khuôn cố định. AI CHỈ đọc câu, KHÔNG giải luật: thứ tự đi + căn cứ vẫn do Thuật toán E
 // tính trên trình duyệt; trang hiện "Máy hiểu là…" để học sinh soát.
 //   POST { text, lang?, image? } → { ai: { seen, findings, explain, ask, yieldScene, junction, control, light, priority, officer, me, others }, model }
 //   findings[].laws = mã điều / khoản / điểm trong danh mục _shared/law36Rules.json (máy chủ bỏ mã lạ); web hiện nguyên văn

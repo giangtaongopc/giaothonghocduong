@@ -9,6 +9,16 @@
   "outputDirectory": "dist",
   "redirects": [
     {
+      "source": "/tu-dung-nga-tu",
+      "destination": "/mo-phong-tinh-huong-giao-thong",
+      "permanent": true
+    },
+    {
+      "source": "/:lang(en|zh|ja|ko)/tu-dung-nga-tu",
+      "destination": "/:lang/mo-phong-tinh-huong-giao-thong",
+      "permanent": true
+    },
+    {
       "source": "/(.*)",
       "has": [
         {
@@ -245,8 +255,8 @@
       "destination": "/nhuong-duong/index.html"
     },
     {
-      "source": "/tu-dung-nga-tu",
-      "destination": "/tu-dung-nga-tu/index.html"
+      "source": "/mo-phong-tinh-huong-giao-thong",
+      "destination": "/mo-phong-tinh-huong-giao-thong/index.html"
     },
     {
       "source": "/sa-hinh-a1",
@@ -501,8 +511,8 @@
       "destination": "/en/nhuong-duong/index.html"
     },
     {
-      "source": "/en/tu-dung-nga-tu",
-      "destination": "/en/tu-dung-nga-tu/index.html"
+      "source": "/en/mo-phong-tinh-huong-giao-thong",
+      "destination": "/en/mo-phong-tinh-huong-giao-thong/index.html"
     },
     {
       "source": "/en/sa-hinh-a1",
@@ -757,8 +767,8 @@
       "destination": "/zh/nhuong-duong/index.html"
     },
     {
-      "source": "/zh/tu-dung-nga-tu",
-      "destination": "/zh/tu-dung-nga-tu/index.html"
+      "source": "/zh/mo-phong-tinh-huong-giao-thong",
+      "destination": "/zh/mo-phong-tinh-huong-giao-thong/index.html"
     },
     {
       "source": "/zh/sa-hinh-a1",
@@ -1013,8 +1023,8 @@
       "destination": "/ja/nhuong-duong/index.html"
     },
     {
-      "source": "/ja/tu-dung-nga-tu",
-      "destination": "/ja/tu-dung-nga-tu/index.html"
+      "source": "/ja/mo-phong-tinh-huong-giao-thong",
+      "destination": "/ja/mo-phong-tinh-huong-giao-thong/index.html"
     },
     {
       "source": "/ja/sa-hinh-a1",
@@ -1269,8 +1279,8 @@
       "destination": "/ko/nhuong-duong/index.html"
     },
     {
-      "source": "/ko/tu-dung-nga-tu",
-      "destination": "/ko/tu-dung-nga-tu/index.html"
+      "source": "/ko/mo-phong-tinh-huong-giao-thong",
+      "destination": "/ko/mo-phong-tinh-huong-giao-thong/index.html"
     },
     {
       "source": "/ko/sa-hinh-a1",

@@ -511,5 +511,8 @@ const dict: Record<string, string> = {
   "{a} đứng trên vỉa hè, chờ qua đường.": "{a} stands on the pavement, waiting to cross.",
   "Đoạn đường": "Road section",
   "Xe chữa cháy {a}": "Fire engine {a}",
+  "Mô phỏng tình huống giao thông": "Traffic situation simulator",
+  "Mô phỏng theo Luật 36/2024": "Simulated by Law 36/2024",
+  "Dựng tình huống trên đường – ngã tư, gần trường học, công trường, xe ưu tiên – rồi cho xe chạy theo luật: xem xe nào đi trước, xe nào phải nhường và vì sao, kèm căn cứ Luật 36/2024 và QCVN 41:2024.": "Build a road situation – an intersection, a school zone, roadworks, a priority vehicle – then let the vehicles move by the law: see who goes first, who must give way and why, with the basis in Law 36/2024 and QCVN 41:2024.",
 };
 export default dict;

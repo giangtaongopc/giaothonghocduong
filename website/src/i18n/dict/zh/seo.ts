@@ -133,5 +133,8 @@ const dict: Record<string, string> = {
   "Bài học ngắn khoảng 3 phút cho học sinh, có thẻ ghi nhớ và câu hỏi ôn tập.": "约 3 分钟的学生短课，含记忆卡片和复习题。",
   "Điểm mù {xe} – mô phỏng 3D": "{xe}盲区——3D 模拟",
   "{x} – tình huống trên đường đến trường": "{x}——上学路上的情境",
+  "Mô phỏng tình huống giao thông": "交通情境模拟",
+  "Mô phỏng tình huống giao thông – cho xe chạy theo luật, xem vì sao": "交通情境模拟——车辆按法律行驶，看清原因",
+  "Dựng ngã tư có đèn, biển, xe ưu tiên; xem đoạn đường gần trường học, công trường, xe chữa cháy; cho xe chạy theo Luật 36/2024 kèm lời giải và căn cứ.": "搭建有信号灯、标志、优先车辆的路口；观看学校附近、施工路段、消防车经过的路段；车辆按第36/2024号法律行驶，附讲解和依据。",
 };
 export default dict;

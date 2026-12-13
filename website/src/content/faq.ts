@@ -110,7 +110,7 @@ export const FAQ: readonly FaqItem[] = [
       "Đèn đỏ là cấm đi.",
     ],
     laws: ["D11_K4_B", "D11_K4_C"],
-    links: [{ to: "/tu-dung-nga-tu", label: "Tự dựng ngã tư có đèn" }],
+    links: [{ to: "/mo-phong-tinh-huong-giao-thong", label: "Tự dựng ngã tư có đèn" }],
   },
   {
     id: "nhuong-duong-noi-giao-nhau",

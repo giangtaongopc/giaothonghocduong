@@ -45,9 +45,10 @@ export const STATIC_META: Readonly<Record<string, PageMeta>> = {
     title: t("Xe nào đi trước? Luyện nhường đường theo luật"),
     description: "Máy tự sinh ngã ba, ngã tư, vòng xuyến có biển, đèn, xe ưu tiên và tự giải theo Luật 36/2024/QH15, lời giải từng bước có căn cứ.",
   },
-  "/tu-dung-nga-tu": {
-    title: t("Tự dựng ngã tư – đặt xe, chọn đèn, xem lời giải"),
-    description: "Tự đặt xe vào ngã tư, chọn đèn tín hiệu chạy theo chu kỳ, đèn mũi tên hoặc biển ưu tiên; lời giải xe nào đi trước tự cập nhật theo màu đèn.",
+  "/mo-phong-tinh-huong-giao-thong": {
+    title: t("Mô phỏng tình huống giao thông – cho xe chạy theo luật, xem vì sao"),
+    description:
+      "Dựng ngã tư có đèn, biển, xe ưu tiên; xem đoạn đường gần trường học, công trường, xe chữa cháy; cho xe chạy theo Luật 36/2024 kèm lời giải và căn cứ.",
   },
   "/sa-hinh-a1": {
     title: t("Thi thử sa hình A1 mô phỏng 3D"),
@@ -78,7 +79,10 @@ export const STATIC_META: Readonly<Record<string, PageMeta>> = {
     title: t("Gửi bài điểm nguy hiểm quanh trường"),
     description: "Học sinh gửi ảnh và mô tả một chỗ nguy hiểm trên đường đến trường.",
   },
-  "/hoat-dong/yeu-cau-go": { title: t("Yêu cầu gỡ ảnh"), description: "Cách yêu cầu gỡ ảnh có em hoặc con em mình trên trang Hoạt động của Giao Thông Học Đường." },
+  "/hoat-dong/yeu-cau-go": {
+    title: t("Yêu cầu gỡ ảnh"),
+    description: "Cách yêu cầu gỡ ảnh có em hoặc con em mình trên trang Hoạt động của Giao Thông Học Đường.",
+  },
   "/xep-hang": { title: t("Bảng xếp hạng"), description: "Bảng xếp hạng theo ngày, tuần, tháng, theo trường và lớp của người chơi Giao Thông Học Đường." },
   "/tra-cuu": { title: t("Tra cứu chứng nhận"), description: "Tra cứu chứng nhận hoàn thành do Giao Thông Học Đường cấp bằng mã chứng nhận." },
   "/minh-bach": {

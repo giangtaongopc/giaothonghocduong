@@ -137,7 +137,7 @@ export function YieldQuiz() {
           </section>
         )}
         <p className="text-xs text-muted">
-          <Link to="/tu-dung-nga-tu" className="underline">
+          <Link to="/mo-phong-tinh-huong-giao-thong" className="underline">
             {tx("Tự dựng ngã tư")}
           </Link>
           {" · "}

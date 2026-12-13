@@ -83,7 +83,7 @@ function useNav(): NavEntry[] {
       children: [
         { to: "/tinh-huong", label: t("nav.situations"), icon: TrafficCone },
         { to: "/nhuong-duong", label: t("nav.yield"), icon: Merge },
-        { to: "/tu-dung-nga-tu", label: t("nav.builder"), icon: Grid2x2 },
+        { to: "/mo-phong-tinh-huong-giao-thong", label: t("nav.builder"), icon: Grid2x2 },
         { to: "/sa-hinh-a1", label: t("nav.sahinh"), icon: Signpost },
       ],
     },

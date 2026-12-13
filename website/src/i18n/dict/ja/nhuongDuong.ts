@@ -502,5 +502,8 @@ const dict: Record<string, string> = {
   "{a} đứng trên vỉa hè, chờ qua đường.": "{a}は歩道で渡るのを待っています。",
   "Đoạn đường": "道路区間",
   "Xe chữa cháy {a}": "消防車{a}",
+  "Mô phỏng tình huống giao thông": "交通シーン・シミュレーション",
+  "Mô phỏng theo Luật 36/2024": "法律36/2024号に基づくシミュレーション",
+  "Dựng tình huống trên đường – ngã tư, gần trường học, công trường, xe ưu tiên – rồi cho xe chạy theo luật: xem xe nào đi trước, xe nào phải nhường và vì sao, kèm căn cứ Luật 36/2024 và QCVN 41:2024.": "交差点、学校の近く、工事区間、優先車両など道路の場面をつくり、法律どおりに車を走らせます。どの車が先に進み、どの車が譲るのか、その理由を法律36/2024号とQCVN 41:2024の根拠とともに確かめましょう。",
 };
 export default dict;

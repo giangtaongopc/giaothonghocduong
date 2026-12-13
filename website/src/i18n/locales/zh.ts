@@ -51,7 +51,7 @@ const pack: Pack = {
     "nav.practice": "练习",
     "nav.situations": "道路情境",
     "nav.yield": "哪辆车先行？",
-    "nav.builder": "自建十字路口",
+    "nav.builder": "交通情境模拟",
     "nav.sahinh": "A1 场地考试",
     "nav.play": "游戏",
     "nav.quick": "快速游戏",

@@ -42,10 +42,10 @@ export default function YieldBuilderPage() {
   return (
     <>
       <PageHeader
-        eyebrow={tx("Thử thách nhường đường")}
-        title={tx("Tự dựng ngã tư")}
+        eyebrow={tx("Mô phỏng theo Luật 36/2024")}
+        title={tx("Mô phỏng tình huống giao thông")}
         intro={tx(
-          "Đặt biển báo, đèn, người điều khiển giao thông và các xe – bấm Giải để xem thứ tự đi, lời giải từng bước kèm căn cứ Luật 36/2024 và QCVN 41:2024.",
+          "Dựng tình huống trên đường – ngã tư, gần trường học, công trường, xe ưu tiên – rồi cho xe chạy theo luật: xem xe nào đi trước, xe nào phải nhường và vì sao, kèm căn cứ Luật 36/2024 và QCVN 41:2024.",
         )}
       />
       {/* giãn hết bề ngang màn hình: cảnh 3D lớn + cột bảng chọn bên phải */}

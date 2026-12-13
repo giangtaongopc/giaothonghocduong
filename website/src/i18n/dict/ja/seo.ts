@@ -137,5 +137,8 @@ const dict: Record<string, string> = {
   "Bài học ngắn khoảng 3 phút cho học sinh, có thẻ ghi nhớ và câu hỏi ôn tập.": "生徒向けの約 3 分の短いレッスン。暗記カードと復習問題つき。",
   "Điểm mù {xe} – mô phỏng 3D": "{xe}の死角 – 3D シミュレーション",
   "{x} – tình huống trên đường đến trường": "{x} – 通学路の場面",
+  "Mô phỏng tình huống giao thông": "交通シーン・シミュレーション",
+  "Mô phỏng tình huống giao thông – cho xe chạy theo luật, xem vì sao": "交通シーン・シミュレーション――法律どおりに車を走らせ、理由を見る",
+  "Dựng ngã tư có đèn, biển, xe ưu tiên; xem đoạn đường gần trường học, công trường, xe chữa cháy; cho xe chạy theo Luật 36/2024 kèm lời giải và căn cứ.": "信号・標識・優先車両のある交差点をつくり、学校の近く・工事区間・消防車が通る道路を見て、法律36/2024号どおりに車を走らせます。解説と根拠つき。",
 };
 export default dict;

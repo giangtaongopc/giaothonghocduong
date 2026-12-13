@@ -51,7 +51,7 @@ const pack: Pack = {
     "nav.practice": "練習",
     "nav.situations": "道路での場面",
     "nav.yield": "どの車が先に進む？",
-    "nav.builder": "交差点をつくろう",
+    "nav.builder": "交通シーン・シミュレーション",
     "nav.sahinh": "A1 技能試験コース",
     "nav.play": "遊ぶ",
     "nav.quick": "クイックプレイ",

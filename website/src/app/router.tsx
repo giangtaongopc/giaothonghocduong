@@ -81,6 +81,11 @@ function SituationShortLink() {
   const { id } = useParams();
   return <Navigate to={`/tinh-huong/${id ?? ""}`} replace />;
 }
+
+/** Đường dẫn cũ /tu-dung-nga-tu (mã QR, link đã chia sẻ) → trang mới, giữ ?de= ?vd= ?th= ?dd=… */
+function OldBuilderLink() {
+  return <Navigate to={`/mo-phong-tinh-huong-giao-thong${window.location.search}`} replace />;
+}
 // Trang quản trị: bố cục riêng (menu trái), không nằm trong Layout của học sinh
 const AdminLayout = lazy(() => import("@/pages/Admin/AdminLayout"));
 const AdminOverview = lazy(() => import("@/pages/Admin/Overview"));
@@ -354,7 +359,9 @@ export const router = createBrowserRouter(
             { path: "tinh-huong-bien-doi", element: <ScenarioPlay /> },
             // Xe nào đi trước (Thuật toán E): máy sinh nút giao, máy suy luận theo luật – luyện tập
             { path: "nhuong-duong", element: <YieldPractice /> },
-            { path: "tu-dung-nga-tu", element: <YieldBuilderPage /> },
+            // Mô phỏng tình huống giao thông (đổi tên 13/12/2026; đường dẫn cũ /tu-dung-nga-tu chuyển sang, giữ tham số ?…)
+            { path: "mo-phong-tinh-huong-giao-thong", element: <YieldBuilderPage /> },
+            { path: "tu-dung-nga-tu", element: <OldBuilderLink /> },
             { path: "duong-den-truong", element: <RouteHome /> },
             { path: "duong-den-truong/:id", element: <RouteStation /> },
             { path: "*", element: <NotFound /> },
