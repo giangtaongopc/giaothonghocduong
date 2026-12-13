@@ -111,7 +111,7 @@ export function parseSituation(text: string): ParseResult {
     const isMe = !rel && isMeWord(f) && !/\bco (mot |1 )?xe\b/.test(f);
     // đoạn chỉ có hướng đi ("con tính quẹo trái thì…") → hướng của bạn
     if (!k && !rel && me && me.move === "thang" && moveOf(f) !== "thang") {
-      me = { ...me, move: moveOf(f) };
+      me = { kind: (me as VehCfg).kind, rel: "ban", move: moveOf(f) };
       continue;
     }
     if (!k && !isMe) continue;
