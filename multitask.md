@@ -43,6 +43,16 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 13/12/2026 – MT-043 Đổi tên trang "Tự dựng ngã tư" → "Mô phỏng tình huống giao thông" (Claude, 910d5f6)
+- Theo yêu cầu chủ dự án: tên mới "Mô phỏng tình huống giao thông", link mới `/mo-phong-tinh-huong-giao-thong`. Dòng nhỏ phía trên đổi thành "Mô phỏng theo Luật 36/2024"; lời giới thiệu viết lại cho đủ 5 thẻ.
+- Link cũ `/tu-dung-nga-tu` (và `/en`, `/zh`, `/ja`, `/ko`) tự chuyển sang link mới, giữ tham số `?de= ?vd= ?th= ?dd=`:
+  - trên máy chủ: chuyển hướng 308 trong vercel.json;
+  - trong ứng dụng: router.
+- Đã đổi cả menu, tiêu đề và mô tả SEO, sitemap, trang xuất sẵn (`seo:sync-vercel`), liên kết trong Hỏi đáp và trang Xe nào đi trước. Bản dịch 4 thứ tiếng dịch tay.
+- Trang quản trị "Tự dựng ngã tư (Thuật toán E)" giữ tên cũ.
+- Kiểm tra:
+  - tsc 0; vitest i18n/seo/yield/content 190/190; learnContent 25/25; build đạt (có trang `/mo-phong-tinh-huong-giao-thong` cho đủ 5 thứ tiếng);
+  - headless: link cũ mở ra đúng trang mới, giữ tham số, không lỗi JS.
 ### 13/12/2026 – MT-042 GĐ5 "Đoạn đường có tình huống": trường học, công trường, đám cháy (Claude, 3f6a031)
 - Thẻ mới "Đoạn đường" trên /tu-dung-nga-tu (`?dd=truong-hoc`, `cong-truong`, `dam-chay`). Cảnh là một đoạn đường thẳng hai chiều. Bấm Chạy theo luật để xem xe chạy. Bảng "Lúc này trên đường" ghi từng xe, từng học sinh đang làm gì và căn cứ.
 - Gần trường học:
@@ -702,6 +712,7 @@ Dòng bảng việc:
 | MT-040 | Hành vi thứ 9: xe vượt lấn sang phần đường ngược chiều (Điều 14 khoản 3) | Claude | Chờ kiểm | 4ae49d1 | Thử lại hình xe tải vượt trên web |
 | MT-041 | AI xem tình huống: điều luật từ toàn bộ quy tắc Luật 36 (đã áp Luật 118/2025), tả cảnh, hỏi lại, Vì sao | Claude | Chờ kiểm | e783a91 | Key Gemini gói miễn phí 20 lượt/ngày; D27_K3 trên trang Nhận biết xe còn chữ cũ |
 | MT-042 | GĐ5 Đoạn đường có tình huống: trường học (W.225), công trường (W.227), đám cháy (xe chữa cháy) – xe chạy theo luật | Claude | Chờ kiểm | 3f6a031 | Cần chạy lại SQL 064 (thêm D14_K3, D22_DAN) |
+| MT-043 | Đổi tên Tự dựng ngã tư → Mô phỏng tình huống giao thông, link /mo-phong-tinh-huong-giao-thong (link cũ tự chuyển) | Claude | Chờ kiểm | 910d5f6 | |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):
