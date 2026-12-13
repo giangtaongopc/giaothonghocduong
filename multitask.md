@@ -43,6 +43,24 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 13/12/2026 – MT-041 Nâng cấp "AI xem tình huống": chọn điều luật trong toàn bộ quy tắc Luật 36 (Claude, e783a91)
+- Bỏ danh sách 9 hành vi cố định. AI chọn mã điều/khoản/điểm trong danh mục Luật 36 gồm Điều 9, Điều 10–33 và Điều 59 (253 mục) ở `supabase/functions/_shared/law36Rules.json`.
+- Danh mục sinh bằng `scripts/law36_rules.ts` từ tệp .docx gốc và đã áp Luật 118/2025/QH15 (hiệu lực 01/07/2026): Điều 9 khoản 18, 18a; Điều 10 khoản 3; Điều 27 khoản 3 điểm a, b.
+- Test `law36Rules.test.ts` kiểm 3 điều:
+  - sinh lại ra đúng tệp đã lưu;
+  - trùng chữ với `law36.ts`;
+  - đúng chỗ sửa của Luật 118.
+- Web hiện NGUYÊN VĂN từ danh mục; AI không viết chữ luật. Máy chủ và trang đều bỏ mã lạ.
+- Khung mới có 4 phần: "AI thấy gì" (tả cảnh), AI hỏi lại khi chưa chắc (bấm trả lời là AI đọc lại), "Điều luật liên quan", "Vì sao" (ghi rõ AI viết, có thể sai). Phần chữ AI viết theo ngôn ngữ trang.
+- PHÁT HIỆN:
+  - key Gemini đang ở GÓI MIỄN PHÍ, 20 lượt/ngày mỗi mẫu cho cả trang; 13/12 đã hết lượt;
+  - Google có lúc báo 503 (quá tải).
+  - Đã thêm mẫu dự phòng `gemini-3.5-flash-lite` (secret `GEMINI_FALLBACK_MODEL` nếu muốn đổi) khi hết lượt hoặc lỗi 5xx; trang ghi "đang dùng mẫu nhẹ hơn".
+- Đã deploy. Thử thật bằng mẫu dự phòng:
+  - hình xe tải vượt → Điều 14 khoản 3 và khoản 6 điểm a (5,5 s);
+  - câu chữ đọc được.
+- PHÁT HIỆN CHƯA SỬA: `law36.ts` D27_K3_A/B (trang Nhận biết xe) còn chữ cũ trước Luật 118: xe quân sự đèn đỏ, nay là xanh và đỏ.
+- Kiểm tra: tsc; vitest 192; build đạt.
 ### 13/12/2026 – MT-040 Hành vi thứ 9: xe vượt lấn sang phần đường ngược chiều (Claude, 4ae49d1)
 - Chủ dự án thử hình xe tải vượt ẩu: AI báo "không phải câu hỏi nhường đường" nhưng chưa có mã cho hành vi vượt xe.
 - Thêm mã `vuot-lan-nguoc-chieu` kèm Điều 14 khoản 3 (chỉ được vượt khi không có xe chạy ngược chiều…) và khoản 2.
@@ -648,6 +666,7 @@ Dòng bảng việc:
 | MT-038 | GĐ4: Tình huống của bạn thêm hình (AI đọc câu + hình, không lưu ảnh) | Claude | Chờ kiểm | b91d450 | Thử trên web bằng hình chụp thật |
 | MT-039 | Tình huống của bạn: hình không phải câu hỏi nhường đường → hành vi thấy rõ + điều luật | Claude | Chờ kiểm | 2638df0 | Thử lại hình không đội mũ trên web |
 | MT-040 | Hành vi thứ 9: xe vượt lấn sang phần đường ngược chiều (Điều 14 khoản 3) | Claude | Chờ kiểm | 4ae49d1 | Thử lại hình xe tải vượt trên web |
+| MT-041 | AI xem tình huống: điều luật từ toàn bộ quy tắc Luật 36 (đã áp Luật 118/2025), tả cảnh, hỏi lại, Vì sao | Claude | Chờ kiểm | e783a91 | Key Gemini gói miễn phí 20 lượt/ngày; D27_K3 trên trang Nhận biết xe còn chữ cũ |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):
