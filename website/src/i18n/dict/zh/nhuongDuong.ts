@@ -432,5 +432,61 @@ const dict: Record<string, string> = {
     "AI可能看错——请对照你的图片／句子检查。这是帮助理解的法律条文，不是处罚结论。",
   "AI chưa tìm thấy điều luật nào liên quan rõ. Kể thêm bằng chữ: bạn đi xe gì, tới chỗ nào, các xe khác đi hướng nào.":
     "AI没有找到明显相关的条文。请用文字补充：你骑什么车、到了哪里、其他车往哪个方向走。",
+  // thẻ Đoạn đường (GĐ5)
+  "{a} bật đèn đỏ nhấp nháy và còi, đi làm nhiệm vụ chữa cháy – được đi vào phần đường ngược chiều.":
+    "{a}开启红色闪烁灯和警笛，执行灭火任务——可以驶入对向车道。",
+  "{a} có rào chắn phía trước: dừng chờ xe đi ngược chiều qua hết.": "{a}前方有围挡：停车等待对向车辆全部通过。",
+  "{a} đã tới đám cháy, đỗ vào sân toà nhà.": "{a}已到达火场，停进大楼的院子。",
+  "{a} đang trong khu vực trường học: đi chậm, quan sát.": "{a}正处在学校区域：慢行、注意观察。",
+  "{a} đi chậm qua đoạn thi công, giữ bên phải phần đường của mình.": "{a}慢速通过施工路段，靠本方向车道右侧行驶。",
+  "{a} đi sau xe chữa cháy, không vượt xe ưu tiên.": "{a}跟在消防车后面，不超越优先车辆。",
+  "{a} đi sau xe phía trước, không vượt.": "{a}跟在前车后面，不超车。",
+  "{a} đứng sau xe phía trước, chờ tới lượt.": "{a}停在前车后面，等候轮到自己。",
+  "{a} dừng trước vạch kẻ đường, nhường học sinh đang qua đường.": "{a}在人行横道线前停车，让正在过马路的学生先行。",
+  "{a} không bật tín hiệu ưu tiên: đi như xe thường, không được các xe khác nhường đường.": "{a}未开启优先信号：按普通车辆行驶，其他车辆无须让行。",
+  "{a} qua đường trên vạch kẻ đường dành cho người đi bộ.": "{a}在人行横道线上过马路。",
+  "{a} thấy đèn, nghe còi xe chữa cháy: giảm tốc độ, đi sát lề phải để nhường đường.": "{a}看到消防车的灯、听到警笛：减速并靠右侧路边行驶让行。",
+  "{a} tới đoạn đường đang thi công: giảm tốc độ.": "{a}来到施工路段：减速。",
+  "{a} tránh đoạn thi công sang phần đường bên trái (không còn xe ngược chiều tới), qua rồi trở về làn của mình.":
+    "{a}从左侧路面绕过施工路段（已无对向来车），通过后回到自己的车道。",
+  "{nguon}, {phu_luc} (trang {trang}).": "{nguon}，{phu_luc}（第{trang}页）。",
+  "Biển số {so}": "标志{so}",
+  'Biển W.225 "Trẻ em" báo sắp tới trường học. Trước cổng trường có vạch kẻ đường cho người đi bộ, học sinh đang qua đường.':
+    "W.225“儿童”标志提示前方有学校。校门前有人行横道，学生正在过马路。",
+  'Biển W.227 "Công trường" báo đoạn đường đang thi công. Rào chắn chiếm hết làn đi về bên phải (hướng Đông) – xe phải tránh sang phần đường bên trái.':
+    "W.227“施工”标志提示路段正在施工。围挡占满了向右（向东）行驶的车道——车辆须从左侧路面绕行。",
+  "Căn cứ trong tình huống này": "本情境的依据",
+  "Cảnh 3D đoạn đường: các xe, người đi bộ, biển báo và tình huống trên đường": "道路3D场景：车辆、行人、标志和路上发生的情况",
+  "Chọn tình huống trên đường": "选择道路情境",
+  "Có đám cháy – xe chữa cháy": "发生火灾——消防车",
+  "Công trường đang thi công": "正在施工的工地",
+  "Đổi một điều: {x}": "改变一点：{x}",
+  "Gần trường học": "学校附近",
+  "Học sinh {n}": "学生{n}",
+  "Không có ai qua đường: các xe vẫn phải đi chậm trong khu vực trường học và khi tới vạch người đi bộ, nhưng không phải dừng lại.":
+    "没有人过马路：车辆在学校区域和人行横道处仍须慢行，但不必停车。",
+  "Không có học sinh qua đường": "没有学生过马路",
+  "Không có xe đi ngược chiều": "没有对向来车",
+  "Không có xe đi ngược chiều: xe bị rào chắn tránh sang bên trái và đi qua luôn, không phải dừng chờ – nhưng vẫn phải giảm tốc độ.":
+    "没有对向来车：被围挡挡住的车辆直接从左侧绕行，不必停车等候——但仍须减速。",
+  "Lúc này trên đường": "此刻路上",
+  "Máy không vẽ được cảnh 3D – xem lời giải thích bên cạnh.": "本设备无法绘制3D场景——请看旁边的说明。",
+  "Máy quay theo xe {a}": "镜头跟随{a}车",
+  "Một toà nhà đang cháy. Xe chữa cháy bật đèn đỏ nhấp nháy và còi, chạy tới đám cháy. Các xe khác trên đường làm gì?":
+    "一栋楼着火了。消防车开启红色闪烁灯和警笛赶往火场。路上的其他车辆该怎么做？",
+  nhường: "让行",
+  "Phụ lục C": "附录C",
+  "Trường học, máy thi công, toà nhà cháy là hình minh hoạ. Tốc độ, khoảng cách trong cảnh là số minh hoạ – luật chỉ nói phải giảm tốc độ, nhường đường, không ghi con số cho các tình huống này.":
+    "学校、施工机械和着火的楼房是示意图。场景中的速度和距离是示意数值——法律只规定须减速、让行，没有为这些情境规定具体数字。",
+  "Xe chữa cháy không bật đèn, còi ưu tiên": "消防车未开启优先灯和警笛",
+  "Xe ưu tiên phải có tín hiệu ưu tiên (Điều 27 khoản 3); các xe khác chỉ phải nhường khi có tín hiệu của xe ưu tiên (khoản 5). Không bật tín hiệu thì xe chữa cháy đi như xe thường, theo sau các xe phía trước.":
+    "优先车辆必须有优先信号（第27条第3款）；其他车辆只在优先车辆发出信号时才须让行（第5款）。未开启信号时，消防车按普通车辆行驶，跟在前车后面。",
+  "Xem toàn cảnh": "查看全景",
+  "{a} đã đi qua đoạn có tình huống.": "{a}已驶过该路段。",
+  "{a} đang chạy bình thường trên làn của mình.": "{a}在自己的车道上正常行驶。",
+  "{a} đã qua đường, vào cổng trường.": "{a}已过马路，走进校门。",
+  "{a} đứng trên vỉa hè, chờ qua đường.": "{a}站在人行道上，等待过马路。",
+  "Đoạn đường": "路段",
+  "Xe chữa cháy {a}": "消防车{a}",
 };
 export default dict;

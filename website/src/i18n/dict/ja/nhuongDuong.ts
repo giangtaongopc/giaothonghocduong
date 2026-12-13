@@ -444,5 +444,63 @@ const dict: Record<string, string> = {
     "AIは見間違えることがあります――写真／文と見比べてください。これは理解のための条文で、処罰の結論ではありません。",
   "AI chưa tìm thấy điều luật nào liên quan rõ. Kể thêm bằng chữ: bạn đi xe gì, tới chỗ nào, các xe khác đi hướng nào.":
     "AIははっきり関係する条文を見つけられませんでした。文字で補ってください：何に乗っているか、どこにいるか、他の車がどちらへ進むか。",
+  // thẻ Đoạn đường (GĐ5)
+  "{a} bật đèn đỏ nhấp nháy và còi, đi làm nhiệm vụ chữa cháy – được đi vào phần đường ngược chiều.":
+    "{a}は赤色の点滅灯とサイレンを使い、消火に向かっています。反対車線を通ることができます。",
+  "{a} có rào chắn phía trước: dừng chờ xe đi ngược chiều qua hết.": "{a}の前方に柵があります。対向車がすべて通り過ぎるまで止まって待ちます。",
+  "{a} đã tới đám cháy, đỗ vào sân toà nhà.": "{a}は火災現場に着き、建物の敷地に停まりました。",
+  "{a} đang trong khu vực trường học: đi chậm, quan sát.": "{a}は学校の区域にいます。ゆっくり走り、よく見ています。",
+  "{a} đi chậm qua đoạn thi công, giữ bên phải phần đường của mình.": "{a}は工事区間をゆっくり通り、自分の側の右寄りを走ります。",
+  "{a} đi sau xe chữa cháy, không vượt xe ưu tiên.": "{a}は消防車の後ろを走り、優先車両を追い越しません。",
+  "{a} đi sau xe phía trước, không vượt.": "{a}は前の車の後ろにつき、追い越しません。",
+  "{a} đứng sau xe phía trước, chờ tới lượt.": "{a}は前の車の後ろで順番を待ちます。",
+  "{a} dừng trước vạch kẻ đường, nhường học sinh đang qua đường.": "{a}は横断歩道の手前で止まり、渡っている生徒に道を譲ります。",
+  "{a} không bật tín hiệu ưu tiên: đi như xe thường, không được các xe khác nhường đường.":
+    "{a}は優先の合図を出していません。普通の車として走り、ほかの車は道を譲る必要がありません。",
+  "{a} qua đường trên vạch kẻ đường dành cho người đi bộ.": "{a}は横断歩道を渡っています。",
+  "{a} thấy đèn, nghe còi xe chữa cháy: giảm tốc độ, đi sát lề phải để nhường đường.":
+    "{a}は消防車の灯火を見てサイレンを聞き、速度を落として右側の路端に寄り、道を譲ります。",
+  "{a} tới đoạn đường đang thi công: giảm tốc độ.": "{a}は工事区間に来ました。速度を落とします。",
+  "{a} tránh đoạn thi công sang phần đường bên trái (không còn xe ngược chiều tới), qua rồi trở về làn của mình.":
+    "{a}は道路の左側に出て工事区間をよけ（対向車はもういません）、通過後に自分の車線へ戻ります。",
+  "{nguon}, {phu_luc} (trang {trang}).": "{nguon}、{phu_luc}（{trang}ページ）。",
+  "Biển số {so}": "標識{so}",
+  'Biển W.225 "Trẻ em" báo sắp tới trường học. Trước cổng trường có vạch kẻ đường cho người đi bộ, học sinh đang qua đường.':
+    "標識W.225「子ども」は学校が近いことを知らせます。校門の前には横断歩道があり、生徒が渡っています。",
+  'Biển W.227 "Công trường" báo đoạn đường đang thi công. Rào chắn chiếm hết làn đi về bên phải (hướng Đông) – xe phải tránh sang phần đường bên trái.':
+    "標識W.227「工事中」は工事区間を知らせます。柵が右向き（東行き）の車線を全部ふさいでいるので、車は道路の左側へよけて通ります。",
+  "Căn cứ trong tình huống này": "この場面の根拠",
+  "Cảnh 3D đoạn đường: các xe, người đi bộ, biển báo và tình huống trên đường": "道路の3D場面：車、歩行者、標識と道路の状況",
+  "Chọn tình huống trên đường": "道路の場面を選ぶ",
+  "Có đám cháy – xe chữa cháy": "火災――消防車",
+  "Công trường đang thi công": "工事中の現場",
+  "Đổi một điều: {x}": "一つ変える：{x}",
+  "Gần trường học": "学校の近く",
+  "Học sinh {n}": "生徒{n}",
+  "Không có ai qua đường: các xe vẫn phải đi chậm trong khu vực trường học và khi tới vạch người đi bộ, nhưng không phải dừng lại.":
+    "渡る人がいなくても、学校の区域と横断歩道ではゆっくり走らなければなりません。ただし止まる必要はありません。",
+  "Không có học sinh qua đường": "渡る生徒がいない",
+  "Không có xe đi ngược chiều": "対向車がいない",
+  "Không có xe đi ngược chiều: xe bị rào chắn tránh sang bên trái và đi qua luôn, không phải dừng chờ – nhưng vẫn phải giảm tốc độ.":
+    "対向車がいなければ、柵にふさがれた車は止まらずにそのまま左側をよけて通ります。ただし速度は落とします。",
+  "Lúc này trên đường": "いま道路では",
+  "Máy không vẽ được cảnh 3D – xem lời giải thích bên cạnh.": "この端末では3D場面を表示できません。横の説明をご覧ください。",
+  "Máy quay theo xe {a}": "カメラが{a}を追う",
+  "Một toà nhà đang cháy. Xe chữa cháy bật đèn đỏ nhấp nháy và còi, chạy tới đám cháy. Các xe khác trên đường làm gì?":
+    "建物が燃えています。消防車が赤色の点滅灯とサイレンを使って火災現場へ向かいます。道路のほかの車はどうしますか？",
+  nhường: "譲る",
+  "Phụ lục C": "付録C",
+  "Trường học, máy thi công, toà nhà cháy là hình minh hoạ. Tốc độ, khoảng cách trong cảnh là số minh hoạ – luật chỉ nói phải giảm tốc độ, nhường đường, không ghi con số cho các tình huống này.":
+    "学校、工事車両、燃えている建物はイメージです。場面の速度や距離は説明用の数値です。法律は速度を落とすこと・道を譲ることを定めているだけで、これらの場面の数値は定めていません。",
+  "Xe chữa cháy không bật đèn, còi ưu tiên": "消防車が優先の灯火・サイレンを使っていない",
+  "Xe ưu tiên phải có tín hiệu ưu tiên (Điều 27 khoản 3); các xe khác chỉ phải nhường khi có tín hiệu của xe ưu tiên (khoản 5). Không bật tín hiệu thì xe chữa cháy đi như xe thường, theo sau các xe phía trước.":
+    "優先車両は優先の合図を出さなければなりません（第27条第3項）。ほかの車が道を譲らなければならないのは、優先車両の合図があるときだけです（第5項）。合図がなければ消防車は普通の車として、前の車の後ろを走ります。",
+  "Xem toàn cảnh": "全体を見る",
+  "{a} đã đi qua đoạn có tình huống.": "{a}はこの区間を通り過ぎました。",
+  "{a} đang chạy bình thường trên làn của mình.": "{a}は自分の車線を普通に走っています。",
+  "{a} đã qua đường, vào cổng trường.": "{a}は道路を渡り、校門に入ります。",
+  "{a} đứng trên vỉa hè, chờ qua đường.": "{a}は歩道で渡るのを待っています。",
+  "Đoạn đường": "道路区間",
+  "Xe chữa cháy {a}": "消防車{a}",
 };
 export default dict;

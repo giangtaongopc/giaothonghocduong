@@ -453,5 +453,63 @@ const dict: Record<string, string> = {
     "The AI can be wrong – check against your photo / sentence. This is the law to help you understand, not a ruling on a penalty.",
   "AI chưa tìm thấy điều luật nào liên quan rõ. Kể thêm bằng chữ: bạn đi xe gì, tới chỗ nào, các xe khác đi hướng nào.":
     "The AI found no clearly related provision. Tell more in words: what you ride, where you are, which way the other vehicles go.",
+  // thẻ Đoạn đường (GĐ5)
+  "{a} bật đèn đỏ nhấp nháy và còi, đi làm nhiệm vụ chữa cháy – được đi vào phần đường ngược chiều.":
+    "{a} has its red flashing lights and siren on, going to fight a fire – it may use the opposite side of the road.",
+  "{a} có rào chắn phía trước: dừng chờ xe đi ngược chiều qua hết.": "{a} has a barrier ahead: it stops and waits until the oncoming vehicles have all passed.",
+  "{a} đã tới đám cháy, đỗ vào sân toà nhà.": "{a} has reached the fire and parks in the building's yard.",
+  "{a} đang trong khu vực trường học: đi chậm, quan sát.": "{a} is in a school zone: going slowly and watching.",
+  "{a} đi chậm qua đoạn thi công, giữ bên phải phần đường của mình.": "{a} goes slowly past the roadworks, keeping to the right of its own side.",
+  "{a} đi sau xe chữa cháy, không vượt xe ưu tiên.": "{a} follows the fire engine and does not overtake the priority vehicle.",
+  "{a} đi sau xe phía trước, không vượt.": "{a} stays behind the vehicle ahead and does not overtake.",
+  "{a} đứng sau xe phía trước, chờ tới lượt.": "{a} waits behind the vehicle ahead for its turn.",
+  "{a} dừng trước vạch kẻ đường, nhường học sinh đang qua đường.": "{a} stops before the crossing markings and gives way to the students crossing.",
+  "{a} không bật tín hiệu ưu tiên: đi như xe thường, không được các xe khác nhường đường.":
+    "{a} has no priority signals on: it drives like an ordinary vehicle and other vehicles do not have to give way.",
+  "{a} qua đường trên vạch kẻ đường dành cho người đi bộ.": "{a} crosses on the pedestrian crossing markings.",
+  "{a} thấy đèn, nghe còi xe chữa cháy: giảm tốc độ, đi sát lề phải để nhường đường.":
+    "{a} sees the lights and hears the siren of the fire engine: it slows down and keeps close to the right edge to give way.",
+  "{a} tới đoạn đường đang thi công: giảm tốc độ.": "{a} reaches the roadworks section: it slows down.",
+  "{a} tránh đoạn thi công sang phần đường bên trái (không còn xe ngược chiều tới), qua rồi trở về làn của mình.":
+    "{a} goes around the roadworks on the left side of the road (no oncoming vehicle left), then returns to its own lane.",
+  "{nguon}, {phu_luc} (trang {trang}).": "{nguon}, {phu_luc} (page {trang}).",
+  "Biển số {so}": "Sign {so}",
+  'Biển W.225 "Trẻ em" báo sắp tới trường học. Trước cổng trường có vạch kẻ đường cho người đi bộ, học sinh đang qua đường.':
+    'Sign W.225 "Children" warns that a school is ahead. In front of the school gate there is a pedestrian crossing, and students are crossing.',
+  'Biển W.227 "Công trường" báo đoạn đường đang thi công. Rào chắn chiếm hết làn đi về bên phải (hướng Đông) – xe phải tránh sang phần đường bên trái.':
+    'Sign W.227 "Roadworks" warns of a section under construction. Barriers take up the whole lane going right (eastbound) – vehicles must go around on the left side of the road.',
+  "Căn cứ trong tình huống này": "Legal basis in this situation",
+  "Cảnh 3D đoạn đường: các xe, người đi bộ, biển báo và tình huống trên đường": "3D road scene: vehicles, pedestrians, signs and what is happening on the road",
+  "Chọn tình huống trên đường": "Choose a road situation",
+  "Có đám cháy – xe chữa cháy": "A fire – fire engine",
+  "Công trường đang thi công": "Roadworks in progress",
+  "Đổi một điều: {x}": "Change one thing: {x}",
+  "Gần trường học": "Near a school",
+  "Học sinh {n}": "Student {n}",
+  "Không có ai qua đường: các xe vẫn phải đi chậm trong khu vực trường học và khi tới vạch người đi bộ, nhưng không phải dừng lại.":
+    "Nobody is crossing: vehicles must still go slowly in the school zone and at the pedestrian crossing, but they do not have to stop.",
+  "Không có học sinh qua đường": "No students crossing",
+  "Không có xe đi ngược chiều": "No oncoming vehicles",
+  "Không có xe đi ngược chiều: xe bị rào chắn tránh sang bên trái và đi qua luôn, không phải dừng chờ – nhưng vẫn phải giảm tốc độ.":
+    "No oncoming vehicles: the vehicle blocked by the barrier goes around on the left straight away without stopping – but it must still slow down.",
+  "Lúc này trên đường": "On the road right now",
+  "Máy không vẽ được cảnh 3D – xem lời giải thích bên cạnh.": "This device cannot draw the 3D scene – see the explanation alongside.",
+  "Máy quay theo xe {a}": "Camera follows vehicle {a}",
+  "Một toà nhà đang cháy. Xe chữa cháy bật đèn đỏ nhấp nháy và còi, chạy tới đám cháy. Các xe khác trên đường làm gì?":
+    "A building is on fire. The fire engine, with red flashing lights and siren on, is heading to the fire. What do the other vehicles on the road do?",
+  nhường: "giving way",
+  "Phụ lục C": "Appendix C",
+  "Trường học, máy thi công, toà nhà cháy là hình minh hoạ. Tốc độ, khoảng cách trong cảnh là số minh hoạ – luật chỉ nói phải giảm tốc độ, nhường đường, không ghi con số cho các tình huống này.":
+    "The school, the construction machine and the burning building are illustrations. Speeds and distances in the scene are illustrative – the law only says to slow down and give way; it gives no figures for these situations.",
+  "Xe chữa cháy không bật đèn, còi ưu tiên": "Fire engine without priority lights and siren",
+  "Xe ưu tiên phải có tín hiệu ưu tiên (Điều 27 khoản 3); các xe khác chỉ phải nhường khi có tín hiệu của xe ưu tiên (khoản 5). Không bật tín hiệu thì xe chữa cháy đi như xe thường, theo sau các xe phía trước.":
+    "A priority vehicle must show priority signals (Article 27, clause 3); other vehicles only have to give way when a priority vehicle signals (clause 5). Without signals the fire engine drives like an ordinary vehicle, following the vehicles ahead.",
+  "Xem toàn cảnh": "Whole scene",
+  "{a} đã đi qua đoạn có tình huống.": "{a} has passed the section.",
+  "{a} đang chạy bình thường trên làn của mình.": "{a} is driving normally in its lane.",
+  "{a} đã qua đường, vào cổng trường.": "{a} has crossed and goes in through the school gate.",
+  "{a} đứng trên vỉa hè, chờ qua đường.": "{a} stands on the pavement, waiting to cross.",
+  "Đoạn đường": "Road section",
+  "Xe chữa cháy {a}": "Fire engine {a}",
 };
 export default dict;

@@ -445,5 +445,63 @@ const dict: Record<string, string> = {
     "AI는 잘못 볼 수 있습니다 – 사진 / 문장과 다시 비교해 보세요. 이해를 돕는 법 조항이며 처벌 결론이 아닙니다.",
   "AI chưa tìm thấy điều luật nào liên quan rõ. Kể thêm bằng chữ: bạn đi xe gì, tới chỗ nào, các xe khác đi hướng nào.":
     "AI가 뚜렷하게 관련된 조항을 찾지 못했습니다. 글로 더 알려 주세요: 무엇을 타는지, 어디에 있는지, 다른 차들이 어느 쪽으로 가는지.",
+  // thẻ Đoạn đường (GĐ5)
+  "{a} bật đèn đỏ nhấp nháy và còi, đi làm nhiệm vụ chữa cháy – được đi vào phần đường ngược chiều.":
+    "{a}은(는) 빨간 경광등과 사이렌을 켜고 화재 진압에 나섰습니다. 반대 차로로 다닐 수 있습니다.",
+  "{a} có rào chắn phía trước: dừng chờ xe đi ngược chiều qua hết.": "{a} 앞에 차단벽이 있습니다. 마주 오는 차가 모두 지나갈 때까지 멈춰 기다립니다.",
+  "{a} đã tới đám cháy, đỗ vào sân toà nhà.": "{a}은(는) 화재 현장에 도착해 건물 마당에 주차했습니다.",
+  "{a} đang trong khu vực trường học: đi chậm, quan sát.": "{a}은(는) 학교 구역에 있습니다. 천천히 가며 주위를 살핍니다.",
+  "{a} đi chậm qua đoạn thi công, giữ bên phải phần đường của mình.": "{a}은(는) 공사 구간을 천천히 지나며 자기 쪽 차로의 오른쪽을 유지합니다.",
+  "{a} đi sau xe chữa cháy, không vượt xe ưu tiên.": "{a}은(는) 소방차 뒤를 따라가며 우선 차량을 추월하지 않습니다.",
+  "{a} đi sau xe phía trước, không vượt.": "{a}은(는) 앞차 뒤를 따르며 추월하지 않습니다.",
+  "{a} đứng sau xe phía trước, chờ tới lượt.": "{a}은(는) 앞차 뒤에서 차례를 기다립니다.",
+  "{a} dừng trước vạch kẻ đường, nhường học sinh đang qua đường.": "{a}은(는) 횡단보도 앞에 멈춰 길을 건너는 학생에게 양보합니다.",
+  "{a} không bật tín hiệu ưu tiên: đi như xe thường, không được các xe khác nhường đường.":
+    "{a}은(는) 우선 신호를 켜지 않았습니다. 일반 차량처럼 다니며 다른 차량이 양보할 필요가 없습니다.",
+  "{a} qua đường trên vạch kẻ đường dành cho người đi bộ.": "{a}은(는) 횡단보도로 길을 건넙니다.",
+  "{a} thấy đèn, nghe còi xe chữa cháy: giảm tốc độ, đi sát lề phải để nhường đường.":
+    "{a}은(는) 소방차의 경광등을 보고 사이렌을 듣고 속도를 줄이며 오른쪽 길가에 붙어 양보합니다.",
+  "{a} tới đoạn đường đang thi công: giảm tốc độ.": "{a}은(는) 공사 구간에 이르렀습니다. 속도를 줄입니다.",
+  "{a} tránh đoạn thi công sang phần đường bên trái (không còn xe ngược chiều tới), qua rồi trở về làn của mình.":
+    "{a}은(는) 도로 왼쪽으로 공사 구간을 피해 가고(마주 오는 차가 더 없음), 지나간 뒤 자기 차로로 돌아옵니다.",
+  "{nguon}, {phu_luc} (trang {trang}).": "{nguon}, {phu_luc} ({trang}쪽).",
+  "Biển số {so}": "표지 {so}",
+  'Biển W.225 "Trẻ em" báo sắp tới trường học. Trước cổng trường có vạch kẻ đường cho người đi bộ, học sinh đang qua đường.':
+    "W.225 '어린이' 표지는 앞에 학교가 있음을 알립니다. 교문 앞에 횡단보도가 있고 학생들이 길을 건너고 있습니다.",
+  'Biển W.227 "Công trường" báo đoạn đường đang thi công. Rào chắn chiếm hết làn đi về bên phải (hướng Đông) – xe phải tránh sang phần đường bên trái.':
+    "W.227 '공사 중' 표지는 공사 구간을 알립니다. 차단벽이 오른쪽(동쪽) 방향 차로를 모두 막아 차량은 도로 왼쪽으로 피해 가야 합니다.",
+  "Căn cứ trong tình huống này": "이 상황의 근거",
+  "Cảnh 3D đoạn đường: các xe, người đi bộ, biển báo và tình huống trên đường": "도로 3D 장면: 차량, 보행자, 표지와 도로 위 상황",
+  "Chọn tình huống trên đường": "도로 상황 선택",
+  "Có đám cháy – xe chữa cháy": "화재 – 소방차",
+  "Công trường đang thi công": "공사 중인 현장",
+  "Đổi một điều: {x}": "한 가지 바꾸기: {x}",
+  "Gần trường học": "학교 근처",
+  "Học sinh {n}": "학생 {n}",
+  "Không có ai qua đường: các xe vẫn phải đi chậm trong khu vực trường học và khi tới vạch người đi bộ, nhưng không phải dừng lại.":
+    "길을 건너는 사람이 없으면: 학교 구역과 횡단보도에서는 여전히 천천히 가야 하지만 멈출 필요는 없습니다.",
+  "Không có học sinh qua đường": "길을 건너는 학생 없음",
+  "Không có xe đi ngược chiều": "마주 오는 차 없음",
+  "Không có xe đi ngược chiều: xe bị rào chắn tránh sang bên trái và đi qua luôn, không phải dừng chờ – nhưng vẫn phải giảm tốc độ.":
+    "마주 오는 차가 없으면: 차단벽에 막힌 차는 멈추지 않고 바로 왼쪽으로 피해 갑니다. 그래도 속도는 줄여야 합니다.",
+  "Lúc này trên đường": "지금 도로에서는",
+  "Máy không vẽ được cảnh 3D – xem lời giải thích bên cạnh.": "이 기기에서는 3D 장면을 그릴 수 없습니다. 옆의 설명을 보세요.",
+  "Máy quay theo xe {a}": "카메라가 {a} 차량을 따라감",
+  "Một toà nhà đang cháy. Xe chữa cháy bật đèn đỏ nhấp nháy và còi, chạy tới đám cháy. Các xe khác trên đường làm gì?":
+    "건물에 불이 났습니다. 소방차가 빨간 경광등과 사이렌을 켜고 화재 현장으로 달려갑니다. 도로 위 다른 차량은 어떻게 할까요?",
+  nhường: "양보",
+  "Phụ lục C": "부록 C",
+  "Trường học, máy thi công, toà nhà cháy là hình minh hoạ. Tốc độ, khoảng cách trong cảnh là số minh hoạ – luật chỉ nói phải giảm tốc độ, nhường đường, không ghi con số cho các tình huống này.":
+    "학교, 공사 장비, 불타는 건물은 예시 그림입니다. 장면 속 속도와 거리는 예시 수치이며, 법은 속도를 줄이고 양보하라고만 할 뿐 이런 상황의 수치는 정하지 않습니다.",
+  "Xe chữa cháy không bật đèn, còi ưu tiên": "소방차가 우선 경광등과 사이렌을 켜지 않음",
+  "Xe ưu tiên phải có tín hiệu ưu tiên (Điều 27 khoản 3); các xe khác chỉ phải nhường khi có tín hiệu của xe ưu tiên (khoản 5). Không bật tín hiệu thì xe chữa cháy đi như xe thường, theo sau các xe phía trước.":
+    "우선 차량은 우선 신호를 켜야 합니다(제27조 제3항). 다른 차량은 우선 차량의 신호가 있을 때만 양보해야 합니다(제5항). 신호가 없으면 소방차는 일반 차량처럼 앞차를 따라갑니다.",
+  "Xem toàn cảnh": "전체 보기",
+  "{a} đã đi qua đoạn có tình huống.": "{a}은(는) 이 구간을 지나갔습니다.",
+  "{a} đang chạy bình thường trên làn của mình.": "{a}은(는) 자기 차로를 평소처럼 달리고 있습니다.",
+  "{a} đã qua đường, vào cổng trường.": "{a}은(는) 길을 건너 교문으로 들어갑니다.",
+  "{a} đứng trên vỉa hè, chờ qua đường.": "{a}은(는) 인도에서 길 건너기를 기다립니다.",
+  "Đoạn đường": "도로 구간",
+  "Xe chữa cháy {a}": "소방차 {a}",
 };
 export default dict;

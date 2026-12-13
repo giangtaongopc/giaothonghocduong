@@ -67,7 +67,7 @@ function Arrow({ pts, dim }: { pts: { x: number; y: number }[]; dim: boolean }) 
 }
 
 /** Độ cao nóc xe (m) – chỗ đặt nhãn bong bóng, và để camera "sau xe" bay qua nóc xe đứng chờ phía sau. */
-function roofOf(kind: VehicleKind) {
+export function roofOf(kind: VehicleKind) {
   return SMALL_KINDS.includes(kind) ? 2.1 : BIG_KINDS.includes(kind) ? 3.9 : kind === "xe-con" || kind === "xe-cong-an" ? 1.8 : 3.2;
 }
 
@@ -228,7 +228,7 @@ function signTexture(code: SignCode): THREE.CanvasTexture {
 }
 
 /** Biển nổi cỡ cố định trên màn hình, ngay trên cột biển thật – nhìn từ trên cao vẫn đọc được (cột biển 3D giữ cỡ quy chuẩn). */
-function SignBillboards({ spots }: { spots: readonly SignSpot[] }) {
+export function SignBillboards({ spots }: { spots: readonly SignSpot[] }) {
   const s = useScreenScale(46);
   return (
     <>
@@ -352,7 +352,7 @@ function followFrom(o: BodyPose, kind: VehicleKind, view: "ba" | "mot", look: nu
   return { pos, target, fov: 62 };
 }
 
-function Cam({ pos, target, fov = 45 }: { pos: readonly [number, number, number]; target: readonly [number, number, number]; fov?: number }) {
+export function Cam({ pos, target, fov = 45 }: { pos: readonly [number, number, number]; target: readonly [number, number, number]; fov?: number }) {
   const { camera } = useThree();
   // chỉ đặt lại khi góc mặc định ĐỔI THẬT (đèn đổi màu dựng lại cảnh – không được kéo camera người dùng đang xem về chỗ cũ)
   const key = [...pos, ...target, fov].map((n) => n.toFixed(2)).join(",");

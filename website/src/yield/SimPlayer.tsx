@@ -35,13 +35,6 @@ export interface Sim {
 export function useSim(scene: Scene, on: boolean): Sim {
   const result = useMemo(() => (on ? simulate(scene) : null), [on, scene]);
   const runs = !!result && result.status !== "khong-chay";
-  const clock = useRef(0);
-  const [t, setT] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState(1);
-  const speedRef = useRef(speed);
-  speedRef.current = speed;
-  const stopAt = useRef<number | null>(null);
   const moments = useMemo(() => {
     if (!result || !runs) return [];
     const xs = [
@@ -50,6 +43,35 @@ export function useSim(scene: Scene, on: boolean): Sim {
     ].sort((a, b) => a - b);
     return xs.filter((x, i) => i === 0 || x - xs[i - 1] > 0.3);
   }, [result, runs]);
+  const c = useClock(result, runs, moments);
+  return { ...c, result, run: result ? { result, clock: c.clock, t: c.t } : null };
+}
+
+/** Đồng hồ cho xe chạy (dùng chung: ngã tư – useSim, đoạn đường – road/): chạy, dừng, tua, "tới lúc quyết định tiếp". */
+export interface SimClock {
+  result: { duration: number; dt: number } | null;
+  runs: boolean;
+  clock: { current: number };
+  t: number;
+  playing: boolean;
+  speed: number;
+  moments: number[];
+  play: () => void;
+  pause: () => void;
+  restart: () => void;
+  seek: (t: number) => void;
+  next: () => void;
+  setSpeed: (x: number) => void;
+}
+
+export function useClock<R extends { duration: number; dt: number }>(result: R | null, runs: boolean, moments: number[]): SimClock & { result: R | null } {
+  const clock = useRef(0);
+  const [t, setT] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const speedRef = useRef(speed);
+  speedRef.current = speed;
+  const stopAt = useRef<number | null>(null);
   // cảnh đổi (sửa xe, đổi một điều) → chạy lại từ đầu
   useEffect(() => {
     clock.current = 0;
@@ -119,14 +141,13 @@ export function useSim(scene: Scene, on: boolean): Sim {
       setPlaying(true);
     },
     setSpeed,
-    run: result ? { result, clock, t } : null,
   };
 }
 
 const btn =
   "inline-flex min-h-10 items-center gap-1 rounded-full border-2 px-3 text-sm font-bold shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40";
 
-export function SimBar({ sim, tx }: { sim: Sim; tx: YieldText["tx"] }) {
+export function SimBar({ sim, tx }: { sim: SimClock; tx: YieldText["tx"] }) {
   const r = sim.result;
   if (!r || !sim.runs) return null;
   const fmt = (x: number) => x.toFixed(1).replace(".", tx(","));

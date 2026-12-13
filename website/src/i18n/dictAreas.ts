@@ -92,6 +92,7 @@ import duongDenJa from "./dict/ja/duongDen";
 import duongDenKo from "./dict/ko/duongDen";
 import { LAW_EXAMPLES } from "@/yield/lawExamples";
 import { KIND_NAME, NOTE } from "@/yield/situationParse";
+import { CASE_INFO, EXTRA_LINES, LINE as ROAD_LINE } from "@/yield/road/roadText";
 import nhuongDuongEn from "./dict/en/nhuongDuong";
 import nhuongDuongZh from "./dict/zh/nhuongDuong";
 import nhuongDuongJa from "./dict/ja/nhuongDuong";
@@ -560,6 +561,8 @@ export const AREAS: Record<Area, AreaSpec> = {
       "src/yield/SimPlayer.tsx",
       "src/yield/YieldLawExamples.tsx",
       "src/yield/YieldYourSituation.tsx",
+      "src/yield/road/YieldRoadCases.tsx",
+      "src/yield/road/RoadScene3D.tsx",
     ],
     content: () => {
       const builder = readFileSync("src/yield/YieldBuilder.tsx", "utf8") + readFileSync("src/yield/builderModel.ts", "utf8");
@@ -574,6 +577,11 @@ export const AREAS: Record<Area, AreaSpec> = {
         ...Object.values(NOTE),
         // thẻ Ví dụ của luật: tên ví dụ + nút đổi một điều
         ...LAW_EXAMPLES.flatMap((e) => [e.title, ...(e.contrast ? [e.contrast.label] : [])]),
+        // thẻ Đoạn đường (GĐ5)
+        ...Object.values(CASE_INFO).flatMap((c) => [c.title, c.intro, c.contrast, c.contrastWhy]),
+        ...Object.values(ROAD_LINE),
+        ...EXTRA_LINES,
+        "Phụ lục C",
         // nút "Đổi một điều" (GĐ2 luật chạy được)
         ...[...builder.matchAll(/label: "([^"]+)", apply/g)].map((m) => m[1]),
         // vị trí so với bạn (ô chọn + cách gọi trong lời giải)
