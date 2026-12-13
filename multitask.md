@@ -43,6 +43,28 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 13/12/2026 – MT-038 "Luật chạy được" GĐ4: Tình huống của bạn có thêm hình (Claude, b91d450)
+- Thẻ "Tình huống của bạn" có nút "Thêm hình" (chọn hoặc chụp ảnh). Học sinh có thể gõ thêm một câu hoặc chỉ gửi hình rồi bấm "Xem luật áp dụng". Có hình thì trang nhờ AI đọc luôn.
+- Quyền riêng tư:
+  - ảnh được thu nhỏ (cạnh dài ≤ 1024 px) và vẽ lại thành JPEG ngay trên máy, nên mất hết EXIF/GPS (`src/yield/photoShrink.ts`);
+  - gửi cho AI đọc một lần, máy chủ không lưu;
+  - trang nhắc "không chụp rõ mặt người hay biển số xe".
+- Máy chủ (`situation-ai`, kiểm tại `_shared/imageInput.ts`):
+  - chỉ nhận JPEG/PNG/WEBP, kiểm chữ ký đầu tệp, tối đa 600 KB;
+  - giới hạn riêng 5 hình mỗi giờ cho mỗi máy (vẫn dùng SQL 081, không cần SQL mới);
+  - lời dặn AI: người kể là người chụp, mũi tên vẽ trên hình là hướng đi, lời kể được ưu tiên hơn hình.
+- Kết quả hiện hình gốc ngay trên phần "Máy hiểu là", để học sinh so với cảnh 3D máy dựng lại.
+- Sửa lỗi: Gemini 3.5 tính cả phần "suy nghĩ" vào giới hạn token, nên câu trả lời khi có hình bị cắt cụt. Đã nâng `maxOutputTokens` lên 8192.
+- Đã deploy `situation-ai`. Thử thật với hình câu 584:
+  - có câu kèm theo: đúng cả 3 xe, mất 13 giây;
+  - chỉ gửi hình: cũng đúng cả 3 xe, mất 12 giây.
+- Kiểm tra:
+  - tsc;
+  - vitest 111 test (dict, yield, imageInput 3, aiSituation 4);
+  - build đạt;
+  - headless ở 1440 và 390 px (phản hồi AI giả lập): xem trước hình, gửi 29 KB JPEG, hiện hình gốc cạnh kết quả, không lỗi JS;
+  - dịch 4 thứ tiếng.
+- Lưu ý cho thầy cô: với câu 584, Thuật toán E báo "luật không đủ xác định" giữa bạn (rẽ trái) và xe con trước mặt (rẽ phải). Cần thầy cô đối chiếu.
 ### 13/12/2026 – MT-037 "Luật chạy được" GĐ4 bước 2: AI (Gemini) đọc tình huống (Claude, afeab6b)
 - Thẻ "Tình huống của bạn" có nút "Nhờ AI đọc lại câu này". Gọi Edge Function `situation-ai` (Gemini 3.5 Flash, đổi được bằng secret `GEMINI_MODEL`).
 - AI chỉ đọc câu thành dữ liệu, ép theo khuôn cố định. Trang kiểm lại từng trường (`fromAi`). Thứ tự đi và căn cứ vẫn do Thuật toán E tính. Học sinh vẫn soát "Máy hiểu là", có nhãn "AI đọc (Gemini)".
@@ -603,6 +625,7 @@ Dòng bảng việc:
 | MT-035 | "Luật chạy được" GĐ3: thẻ Ví dụ của luật (8 khoản Luật 36, `?vd=`) | Claude | Chờ kiểm | 8f8af1d | Tình huống thực tế chờ nguồn kiểm chứng; GĐ4 người dùng nhập tình huống |
 | MT-036 | "Luật chạy được" GĐ4 bước 1: thẻ Tình huống của bạn (`?th=`, đọc câu theo từ khoá) | Claude | Chờ kiểm | ccc1672 | Bước 2: AI đọc câu + lưu tình huống chờ thầy cô duyệt |
 | MT-037 | GĐ4 bước 2: AI Gemini đọc tình huống (Edge situation-ai, SQL 081) | Claude | Chờ kiểm | afeab6b | Chờ chạy SQL 081 trên DB thật |
+| MT-038 | GĐ4: Tình huống của bạn thêm hình (AI đọc câu + hình, không lưu ảnh) | Claude | Chờ kiểm | b91d450 | Thử trên web bằng hình chụp thật |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):
