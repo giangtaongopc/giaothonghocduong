@@ -43,6 +43,20 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 13/12/2026 – MT-039 Tình huống của bạn: hình không phải câu hỏi nhường đường (Claude, 2638df0)
+- Chủ dự án thử hình thật (người đi xe máy không đội mũ băng qua ngã tư, chụp từ trên cao). Bản cũ ép mọi hình vào khuôn ngã tư nên dựng sai: thêm xe tải và "bạn" đi xe đạp điện không có trong hình.
+- AI trả thêm 2 trường:
+  - `yieldScene`: false khi hình không phải câu hỏi xe nào đi trước, hoặc hình chụp từ bên ngoài. Khi đó máy không dựng ngã tư, khung 3D hiện hình gốc.
+  - `behaviors`: các hành vi thấy rõ, chọn trong danh sách CỐ ĐỊNH 8 mã ở `src/yield/behaviors.ts`. Mỗi mã gắn điều luật trích nguyên văn Luật 36: không đội mũ (Điều 33 khoản 2 / Điều 31 khoản 3), dàn hàng ngang, đi vào phần đường người đi bộ, người ngồi sau sai (Điều 33 khoản 4), vượt đèn đỏ (chỉ khi thấy rõ đèn), sai phần đường (Điều 10 khoản 1), người đi bộ vượt dải phân cách (Điều 30 khoản 1 điểm c).
+- Không đưa hành vi phải đoán (ví dụ chở 3 người: còn tuỳ tuổi trẻ em). Trang ghi "AI có thể nhìn nhầm… không phải kết luận xử phạt".
+- Hình đọc với `thinkingLevel: low`. Đo 13/12: câu 584 vẫn đúng, nhanh hơn (49 s → 13 s).
+- Thử thật sau khi deploy: hình của chủ dự án → `yieldScene: false`, không đội mũ (mô tô).
+- Kiểm tra:
+  - tsc;
+  - vitest 133, gồm behaviors.test (mã trùng máy chủ, điều luật có thật) và test `fromAi` mới;
+  - build đạt;
+  - headless 390 px (phản hồi giả lập): hiện "AI thấy…" + Điều 33 khoản 2 nguyên văn;
+  - dịch 4 thứ tiếng (thêm Điều 33 khoản 4 vào từ điển luat36).
 ### 13/12/2026 – MT-038 "Luật chạy được" GĐ4: Tình huống của bạn có thêm hình (Claude, b91d450)
 - Thẻ "Tình huống của bạn" có nút "Thêm hình" (chọn hoặc chụp ảnh). Học sinh có thể gõ thêm một câu hoặc chỉ gửi hình rồi bấm "Xem luật áp dụng". Có hình thì trang nhờ AI đọc luôn.
 - Quyền riêng tư:
@@ -626,6 +640,7 @@ Dòng bảng việc:
 | MT-036 | "Luật chạy được" GĐ4 bước 1: thẻ Tình huống của bạn (`?th=`, đọc câu theo từ khoá) | Claude | Chờ kiểm | ccc1672 | Bước 2: AI đọc câu + lưu tình huống chờ thầy cô duyệt |
 | MT-037 | GĐ4 bước 2: AI Gemini đọc tình huống (Edge situation-ai, SQL 081) | Claude | Chờ kiểm | afeab6b | Chờ chạy SQL 081 trên DB thật |
 | MT-038 | GĐ4: Tình huống của bạn thêm hình (AI đọc câu + hình, không lưu ảnh) | Claude | Chờ kiểm | b91d450 | Thử trên web bằng hình chụp thật |
+| MT-039 | Tình huống của bạn: hình không phải câu hỏi nhường đường → hành vi thấy rõ + điều luật | Claude | Chờ kiểm | 2638df0 | Thử lại hình không đội mũ trên web |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):
