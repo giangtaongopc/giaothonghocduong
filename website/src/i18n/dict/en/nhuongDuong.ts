@@ -383,7 +383,6 @@ const dict: Record<string, string> = {
   "Có xe đi hướng không có ở nút giao này (vd. ngã ba không có nhánh trước mặt) – máy đã bỏ hoặc đổi hướng xe đó.":
     "A vehicle goes in a direction this junction does not have (e.g. a T-junction has no branch in front) – the computer dropped it or changed its direction.",
   "đèn phía bạn: {mau}": "light on your side: {mau}",
-  "Gõ tình huống rồi bấm Xem luật áp dụng – hoặc chọn một câu mẫu.": "Type a situation and press See the law that applies – or pick a sample.",
   "Kể tình huống của bạn (tiếng Việt, có dấu hay không dấu đều được)": "Describe your situation (in Vietnamese, with or without diacritics)",
   "Không xe nào phải nhường hay chờ – các xe đi không cắt đường nhau.": "No vehicle has to give way or wait – their paths do not cross.",
   "Luật áp dụng cho tình huống này": "The law that applies to this situation",
@@ -413,6 +412,22 @@ const dict: Record<string, string> = {
   "Máy này đã nhờ AI nhiều lần trong một giờ – chờ một lúc rồi thử lại.":
     "This device has asked the AI many times in the past hour – wait a while and try again.",
   "AI chưa đọc được lúc này – vẫn dùng cách đọc theo từ khoá ở trên.": "AI cannot read it right now – the keyword reading above is still used.",
+  "Gõ tình huống (có thể thêm hình) rồi bấm Xem luật áp dụng – hoặc chọn một câu mẫu.": "Type a situation (you can add a photo) and press See the law that applies – or pick a sample.",
+  "Đổi hình": "Change photo",
+  "Thêm hình": "Add photo",
+  "Hình tình huống bạn chọn": "The situation photo you chose",
+  "Hình được thu nhỏ và xoá thông tin vị trí ngay trên máy bạn, chỉ gửi cho AI đọc một lần, không lưu lại. Gõ thêm một câu (bạn đi hướng nào, xe nào) để AI đọc đúng hơn.": "The photo is shrunk and its location data removed right on your device, sent to the AI once to read, and not stored. Add a sentence (which way you are going, which vehicle you ride) so the AI reads it better.",
+  "Bỏ hình": "Remove photo",
+  "Chỉ chụp đường, xe, đèn, biển – không chụp rõ mặt người hay biển số xe.": "Only photograph the road, vehicles, lights and signs – not people's faces or number plates.",
+  "Không mở được hình này – chọn hình JPG hoặc PNG khác.": "This photo cannot be opened – choose another JPG or PNG photo.",
+  "Máy này đã gửi nhiều hình trong một giờ – chờ một lúc rồi thử lại, hoặc gõ tình huống bằng chữ.": "This device has sent many photos within an hour – wait a while and try again, or type the situation in words.",
+  "Hình này không gửi được – chọn hình chụp khác (JPG hoặc PNG).": "This photo cannot be sent – choose another photo (JPG or PNG).",
+  "AI chưa đọc được hình lúc này – thử lại, hoặc gõ tình huống bằng chữ.": "The AI cannot read the photo right now – try again, or type the situation in words.",
+  "Hình của bạn – so với cảnh máy dựng lại bên cạnh.": "Your photo – compare it with the scene the computer rebuilt next to it.",
+  "AI đang xem hình… (có thể mất đến một phút)": "The AI is looking at the photo… (this can take up to a minute)",
+  "AI đang xem hình…": "The AI is looking at the photo…",
+  "Nhờ AI đọc câu + hình": "Ask the AI to read the sentence + photo",
+  "AI đọc câu + hình (Gemini)": "AI read the sentence + photo (Gemini)",
   "AI chỉ đọc câu của bạn thành dữ liệu; thứ tự đi và căn cứ luật vẫn do Thuật toán E tính.":
     "AI only turns your sentence into data; the order and the legal basis are still computed by Algorithm E.",
 };

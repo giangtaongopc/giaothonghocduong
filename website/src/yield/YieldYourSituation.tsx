@@ -3,13 +3,16 @@
 // sinh soát → Thuật toán E giải + cho xe chạy → "Luật áp dụng cho tình huống này" (trích nguyên văn Luật 36, căn cứ QCVN).
 // Câu kể tự nhiên: nút "Nhờ AI đọc lại" gọi Edge Function situation-ai (Gemini, giới hạn lượt ở máy chủ – SQL 081); AI chỉ
 // đọc câu, kết quả kiểm lại bằng fromAi. Sai chỗ nào thì mở sang Tự dựng ngã tư để sửa từng ô. Không lưu câu học sinh gõ.
+// Thêm hình: ảnh thu nhỏ + bỏ EXIF ngay trên máy (photoShrink), gửi kèm câu cho AI đọc (giới hạn riêng 5 ảnh/giờ); hình
+// gốc hiện cạnh cảnh 3D máy dựng lại để học sinh so. Không lưu ảnh.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bot, LoaderCircle, Route, Sparkles, Square, Wrench } from "lucide-react";
+import { Bot, Camera, LoaderCircle, Route, Sparkles, Square, Wrench, X } from "lucide-react";
 import { solve } from "../../supabase/functions/_shared/algo/yield/solve.ts";
 import { LawQuote } from "@/components/LawQuote";
 import { Button } from "@/components/ui";
 import { buildScene, COLOR_NAME, CONTROLS, KINDS, LETTERS, MOVES, REL_NAME, type BuilderCfg } from "./builderModel";
 import { appliedLaws } from "./lawExampleRules";
+import { shrinkPhoto, type SituationPhoto } from "./photoShrink";
 import { relNames } from "./relNames";
 import { SimBar, SimStatus, useSim } from "./SimPlayer";
 import { fromAi, KIND_NAME, NOTE, parseSituation, SITUATION_SAMPLES, type ParseResult } from "./situationParse";
@@ -34,17 +37,33 @@ export function YieldYourSituation({ onOpenBuilder }: { onOpenBuilder: (cfg: Bui
   useNoPageWheel(stage);
   useNoPageWheel(leftCol, undefined, "(min-width: 1024px)");
 
-  // AI đọc lại (Edge Function situation-ai) – chỉ khi học sinh bấm; gắn với đúng câu đã đọc
-  const [ai, setAi] = useState<{ text: string; state: "loading" | "ok" | "error"; result?: ParseResult; error?: string; reason?: string } | null>(null);
-  const aiFor = ai && ai.text === text ? ai : null;
+  // Hình tình huống (tuỳ chọn) – chỉ ở trong trang, gửi kèm khi nhờ AI đọc
+  const [photo, setPhoto] = useState<SituationPhoto | null>(null);
+  const [photoErr, setPhotoErr] = useState(false);
+  const pickPhoto = async (f: File | undefined) => {
+    if (!f) return;
+    setPhotoErr(false);
+    try {
+      setPhoto(await shrinkPhoto(f));
+    } catch {
+      setPhotoErr(true);
+    }
+  };
+
+  // AI đọc lại (Edge Function situation-ai) – chỉ khi học sinh bấm; gắn với đúng câu + hình đã đọc
+  const keyOf = (t: string, ph: SituationPhoto | null) => t + "#" + (ph?.id ?? "");
+  const [ai, setAi] = useState<{ key: string; state: "loading" | "ok" | "error"; result?: ParseResult; error?: string; reason?: string } | null>(null);
+  const aiFor = ai && ai.key === keyOf(text, photo) ? ai : null;
   const keyword = useMemo(() => (text.trim() ? parseSituation(text) : null), [text]);
   const parsed = aiFor?.state === "ok" && aiFor.result ? aiFor.result : keyword;
-  const askAi = async () => {
-    const t = text;
-    setAi({ text: t, state: "loading" });
+  const askAi = async (t = text, ph = photo) => {
+    const key = keyOf(t, ph);
+    setAi({ key, state: "loading" });
     const { readSituationAi } = await import("@/lib/situationAiApi");
-    const r = await readSituationAi(t);
-    setAi("ai" in r ? { text: t, state: "ok", result: fromAi(r.ai) } : { text: t, state: "error", error: r.error, reason: r.reason });
+    const r = await readSituationAi(t, ph ?? undefined);
+    setAi((cur) =>
+      cur?.key !== key ? cur : "ai" in r ? { key, state: "ok", result: fromAi(r.ai) } : { key, state: "error", error: r.error, reason: r.reason },
+    );
   };
   const scene = useMemo(() => (parsed ? buildScene(parsed.cfg, parsed.lightKey ?? "", "") : null), [parsed]);
   const sol = useMemo(() => (scene ? solve(scene) : null), [scene]);
@@ -58,11 +77,25 @@ export function YieldYourSituation({ onOpenBuilder }: { onOpenBuilder: (cfg: Bui
     else u.searchParams.delete("th");
     window.history.replaceState(window.history.state, "", u);
   }, [text]);
-  const submit = (t: string) => {
+  const submit = (t: string, ph: SituationPhoto | null = photo) => {
     setDraft(t);
     setText(t);
     setSimOn(true);
+    // có hình thì máy từ khoá không nhìn được → nhờ AI ngay
+    if (ph && aiFor?.key !== keyOf(t, ph)) void askAi(t, ph);
   };
+  const aiErrText = (a: { error?: string; reason?: string }) =>
+    a.error === "ai_rate_limited"
+      ? a.reason === "global"
+        ? tx("Hôm nay AI đã đọc đủ số lượt cho phép của cả trang – mai thử lại, hoặc sửa câu cho rõ hơn.")
+        : photo
+          ? tx("Máy này đã gửi nhiều hình trong một giờ – chờ một lúc rồi thử lại, hoặc gõ tình huống bằng chữ.")
+          : tx("Máy này đã nhờ AI nhiều lần trong một giờ – chờ một lúc rồi thử lại.")
+      : a.error === "image_invalid" || a.error === "image_too_big"
+        ? tx("Hình này không gửi được – chọn hình chụp khác (JPG hoặc PNG).")
+        : photo
+          ? tx("AI chưa đọc được hình lúc này – thử lại, hoặc gõ tình huống bằng chữ.")
+          : tx("AI chưa đọc được lúc này – vẫn dùng cách đọc theo từ khoá ở trên.");
 
   const names = scene && parsed ? relNames(scene, parsed.cfg.veh, yt) : null;
   const up = (x: string) => x.charAt(0).toLocaleUpperCase("vi") + x.slice(1);
@@ -102,16 +135,62 @@ export function YieldYourSituation({ onOpenBuilder }: { onOpenBuilder: (cfg: Bui
             />
           </label>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="submit" disabled={!draft.trim()}>
+            <Button type="submit" disabled={!draft.trim() && !photo}>
               <Sparkles className="size-4" aria-hidden /> {tx("Xem luật áp dụng")}
             </Button>
+            <label className={`${chip(!!photo)} cursor-pointer focus-within:ring-2 focus-within:ring-primary`}>
+              <Camera className="size-4" aria-hidden /> {photo ? tx("Đổi hình") : tx("Thêm hình")}
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(e) => {
+                  void pickPhoto(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
             <span className="text-xs font-bold text-muted">{tx("Thử câu mẫu:")}</span>
             {SITUATION_SAMPLES.map((s, i) => (
-              <button key={i} type="button" title={s} onClick={() => submit(s)} className={chip(text === s)}>
+              <button
+                key={i}
+                type="button"
+                title={s}
+                onClick={() => {
+                  setPhoto(null);
+                  submit(s, null);
+                }}
+                className={chip(text === s && !photo)}
+              >
                 {i + 1}
               </button>
             ))}
           </div>
+          {photo && (
+            <div className="flex items-start gap-2 rounded-xl bg-white p-2">
+              <img src={photo.url} alt={tx("Hình tình huống bạn chọn")} className="h-16 w-24 shrink-0 rounded-lg object-cover" />
+              <p className="min-w-0 flex-1 text-xs text-muted">
+                {tx(
+                  "Hình được thu nhỏ và xoá thông tin vị trí ngay trên máy bạn, chỉ gửi cho AI đọc một lần, không lưu lại. Gõ thêm một câu (bạn đi hướng nào, xe nào) để AI đọc đúng hơn.",
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={() => setPhoto(null)}
+                aria-label={tx("Bỏ hình")}
+                title={tx("Bỏ hình")}
+                className="grid size-10 shrink-0 place-items-center rounded-full border-2 border-line bg-white hover:border-ink/40"
+              >
+                <X className="size-4" aria-hidden />
+              </button>
+            </div>
+          )}
+          <p className="text-xs text-muted">{tx("Chỉ chụp đường, xe, đèn, biển – không chụp rõ mặt người hay biển số xe.")}</p>
+          {photoErr && (
+            <p className="rounded-lg bg-danger-soft px-2 py-1 text-xs text-danger-ink" role="alert">
+              {tx("Không mở được hình này – chọn hình JPG hoặc PNG khác.")}
+            </p>
+          )}
         </form>
         {scene && (
           <div className="flex shrink-0 flex-wrap gap-1.5">
@@ -150,7 +229,7 @@ export function YieldYourSituation({ onOpenBuilder }: { onOpenBuilder: (cfg: Bui
             <YieldScene3D scene={scene} me="x1" camView={camView} run={simOn ? sim.run : null} className="h-full w-full" />
           ) : (
             <div className="grid h-full place-items-center bg-cream p-6 text-center text-muted">
-              {tx("Gõ tình huống rồi bấm Xem luật áp dụng – hoặc chọn một câu mẫu.")}
+              {tx("Gõ tình huống (có thể thêm hình) rồi bấm Xem luật áp dụng – hoặc chọn một câu mẫu.")}
             </div>
           )}
         </div>
@@ -163,7 +242,21 @@ export function YieldYourSituation({ onOpenBuilder }: { onOpenBuilder: (cfg: Bui
       </div>
 
       <div className="grid min-w-0 content-start gap-4 lg:sticky lg:top-20 lg:max-h-[calc(100svh-6rem)] lg:overflow-y-auto lg:pr-1">
-        {!parsed || !scene || !sol || !names ? (
+        {aiFor && photo && (
+          <figure className="grid gap-1.5 rounded-2xl border border-line bg-white p-3 text-sm shadow-sm">
+            <img src={photo.url} alt={tx("Hình tình huống bạn chọn")} className="max-h-64 w-full rounded-xl object-contain" />
+            <figcaption className="text-xs text-muted">{tx("Hình của bạn – so với cảnh máy dựng lại bên cạnh.")}</figcaption>
+          </figure>
+        )}
+        {!parsed && aiFor?.state === "loading" ? (
+          <section className="flex items-center gap-2 rounded-2xl border border-line bg-white p-4 text-sm font-bold shadow-sm sm:p-5" aria-live="polite">
+            <LoaderCircle className="size-5 animate-spin" aria-hidden /> {tx("AI đang xem hình… (có thể mất đến một phút)")}
+          </section>
+        ) : !parsed && aiFor?.state === "error" ? (
+          <p className="rounded-2xl bg-danger-soft p-4 text-sm text-danger-ink" role="alert">
+            {aiErrText(aiFor)}
+          </p>
+        ) : !parsed || !scene || !sol || !names ? (
           <section className="grid gap-2 rounded-2xl border border-line bg-white p-4 text-sm shadow-sm sm:p-5">
             <h3 className="text-base font-extrabold">{tx("Máy đọc tình huống thế nào?")}</h3>
             <p>
@@ -181,7 +274,7 @@ export function YieldYourSituation({ onOpenBuilder }: { onOpenBuilder: (cfg: Bui
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-base font-extrabold">{tx("Máy hiểu là")}</h3>
                 <span className="rounded-full bg-cream px-2 py-0.5 text-xs font-bold text-muted">
-                  {aiFor?.state === "ok" ? tx("AI đọc (Gemini)") : tx("đọc theo từ khoá")}
+                  {aiFor?.state === "ok" ? (photo ? tx("AI đọc câu + hình (Gemini)") : tx("AI đọc (Gemini)")) : tx("đọc theo từ khoá")}
                 </span>
               </div>
               <ul className="grid gap-1">
@@ -205,7 +298,13 @@ export function YieldYourSituation({ onOpenBuilder }: { onOpenBuilder: (cfg: Bui
                 {aiFor?.state !== "ok" && (
                   <button type="button" disabled={aiFor?.state === "loading"} onClick={() => void askAi()} className={chip(false)}>
                     {aiFor?.state === "loading" ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Bot className="size-4" aria-hidden />}{" "}
-                    {aiFor?.state === "loading" ? tx("AI đang đọc…") : tx("Nhờ AI đọc lại câu này")}
+                    {aiFor?.state === "loading"
+                      ? photo
+                        ? tx("AI đang xem hình…")
+                        : tx("AI đang đọc…")
+                      : photo
+                        ? tx("Nhờ AI đọc câu + hình")
+                        : tx("Nhờ AI đọc lại câu này")}
                   </button>
                 )}
                 {aiFor?.state === "ok" && (
@@ -219,11 +318,7 @@ export function YieldYourSituation({ onOpenBuilder }: { onOpenBuilder: (cfg: Bui
               </div>
               {aiFor?.state === "error" && (
                 <p className="rounded-lg bg-danger-soft px-2 py-1 text-xs text-danger-ink" role="alert">
-                  {aiFor.error === "ai_rate_limited"
-                    ? aiFor.reason === "global"
-                      ? tx("Hôm nay AI đã đọc đủ số lượt cho phép của cả trang – mai thử lại, hoặc sửa câu cho rõ hơn.")
-                      : tx("Máy này đã nhờ AI nhiều lần trong một giờ – chờ một lúc rồi thử lại.")
-                    : tx("AI chưa đọc được lúc này – vẫn dùng cách đọc theo từ khoá ở trên.")}
+                  {aiErrText(aiFor)}
                 </p>
               )}
               {aiFor?.state === "ok" && (

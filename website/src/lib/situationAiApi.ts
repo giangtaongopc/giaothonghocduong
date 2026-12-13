@@ -3,11 +3,16 @@ import { FunctionsHttpError } from "@supabase/supabase-js";
 import type { AiSituation } from "@/yield/situationParse";
 import { client } from "./api";
 
-export type AiError = "ai_rate_limited" | "ai_unavailable" | "ai_bad_output" | "ai_invalid" | "ai_failed";
+export type AiError = "ai_rate_limited" | "ai_unavailable" | "ai_bad_output" | "ai_invalid" | "ai_failed" | "image_invalid" | "image_too_big";
 
-export async function readSituationAi(text: string): Promise<{ ai: AiSituation; model: string } | { error: AiError; reason?: string }> {
+export async function readSituationAi(
+  text: string,
+  image?: { mime: string; data: string },
+): Promise<{ ai: AiSituation; model: string } | { error: AiError; reason?: string }> {
   try {
-    const { data, error } = await client().functions.invoke("situation-ai", { body: { text } });
+    const { data, error } = await client().functions.invoke("situation-ai", {
+      body: image ? { text: text.trim(), image: { mime: image.mime, data: image.data } } : { text },
+    });
     if (!error) return data as { ai: AiSituation; model: string };
     if (error instanceof FunctionsHttpError) {
       try {

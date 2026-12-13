@@ -2,19 +2,22 @@
 // "Luật chạy được" GĐ4 bước 2 – AI (Gemini) ĐỌC LỜI KỂ TÌNH HUỐNG của học sinh (thẻ "Tình huống của bạn",
 // /tu-dung-nga-tu?th=) → dữ liệu có khuôn cố định. AI CHỈ đọc câu, KHÔNG giải luật: thứ tự đi + căn cứ vẫn do Thuật toán E
 // tính trên trình duyệt; trang hiện "Máy hiểu là…" để học sinh soát.
-//   POST { text } → { ai: { junction, control, light, priority, officer, me, others }, model }
+//   POST { text, image? } → { ai: { junction, control, light, priority, officer, me, others }, model }
+//   image = { mime, data (base64) } – ảnh chụp tình huống (trình duyệt đã thu nhỏ ≤ 1024 px + vẽ lại để bỏ GPS / EXIF).
 //
 // SECURITY / CHI PHÍ:
 // - Khoá GEMINI_API_KEY chỉ nằm trong secret của Edge Function, không bao giờ gửi về trình duyệt.
 // - Giới hạn lượt ở máy chủ (migration 081 ai_situation_take): mỗi máy (bản băm IP + muối) 20 lượt/giờ, toàn hệ thống
 //   1500 lượt/ngày. Không lưu câu học sinh gõ, không lưu IP thô.
-// - Đầu vào 5–500 ký tự; đầu ra của AI ép theo responseSchema (danh sách giá trị cố định) rồi kiểm lại bằng zod – lệch
+// - Ảnh: chỉ JPEG / PNG / WEBP (kiểm chữ ký đầu tệp), ≤ 600 KB, KHÔNG lưu; giới hạn riêng 5 ảnh / giờ mỗi máy.
+// - Đầu vào 0–500 ký tự (có ảnh) hoặc 5–500 (chỉ chữ); đầu ra của AI ép theo responseSchema (danh sách giá trị cố định) rồi kiểm lại bằng zod – lệch
 //   khuôn thì trả lỗi, trang lùi về bộ đọc từ khoá.
 // - Deploy với --no-verify-jwt (khách chưa đăng nhập cũng dùng được); chặn tên miền lạ bằng ALLOWED_ORIGIN.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3";
 import { originAllowed, parseOrigins, withCors } from "../_shared/cors.ts";
+import { checkImage } from "../_shared/imageInput.ts";
 
 const ALLOWED_ORIGINS = parseOrigins(Deno.env.get("ALLOWED_ORIGIN") ?? "");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -91,9 +94,19 @@ const SYSTEM = `Bạn chuyển lời kể tình huống giao thông của học 
 - light: màu đèn phía người kể ("do", "vang", "xanh"), "khong" nếu không có đèn.
 - priority: "duong-ban" nếu người kể đi trên đường ưu tiên / đường chính, "duong-cat-ngang" nếu đường cắt ngang là đường ưu tiên, "khong-ro" nếu không nói.
 - officer.pose: "a" tay giơ thẳng đứng, "b" dang ngang tay, "c" tay giơ về phía trước, "khong" nếu không có người điều khiển; facing: "ve-phia-ban" nếu quay mặt / lưng về phía người kể, "ngang" nếu đứng nghiêng sang bên, "khong-ro".
+- Nếu có HÌNH: người kể là người chụp / người lái nhìn ra từ chỗ của mình (góc nhìn thứ nhất); mũi tên vẽ trên hình là hướng đi; lời kể kèm theo (nếu có) được ưu tiên hơn hình. Chỉ ghi xe thấy rõ trong hình, không đoán xe bị che. Không mô tả người, mặt, biển số xe.
 - Từ ngữ: "xe máy" = "mo-to", "xe 50cc" = "xe-gan-may", "taxi" / "ô tô con" / "xe hơi" = "xe-con", "xe cấp cứu" = "xe-cuu-thuong", "xe cứu hoả" = "xe-chua-chay", "xe cảnh sát" = "xe-cong-an".`;
 
-const Body = z.object({ text: z.string().trim().min(5).max(500) }).strict();
+const Body = z
+  .object({
+    text: z.string().trim().max(500),
+    image: z
+      .object({ mime: z.enum(["image/jpeg", "image/png", "image/webp"]), data: z.string().max(820_000) })
+      .strict()
+      .optional(),
+  })
+  .strict()
+  .refine((b) => !!b.image || b.text.length >= 5);
 
 function clientIp(req: Request): string {
   const v = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0] ?? "";
@@ -120,8 +133,15 @@ Deno.serve(
 
     // giới hạn lượt (bản băm IP + muối lấy từ khoá máy chủ – không lưu IP thô)
     const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
-    const key = await sha256(`situation-ai|${SERVICE_KEY.slice(-24)}|${clientIp(req)}`);
-    const { data: lim, error: limErr } = await admin.rpc("ai_situation_take", { p_key: key });
+    let image: { mime: string; data: string } | null = null;
+    if (body.image) {
+      const c = checkImage(body.image);
+      if ("error" in c) return json(400, { error: c.error });
+      image = c;
+    }
+    // ảnh tốn ~10 lần câu chữ → khoá riêng, 5 lượt / giờ mỗi máy
+    const key = await sha256(`situation-ai${image ? "-img" : ""}|${SERVICE_KEY.slice(-24)}|${clientIp(req)}`);
+    const { data: lim, error: limErr } = await admin.rpc("ai_situation_take", { p_key: key, p_per_hour: image ? 5 : 20, p_per_day: 1500 });
     if (limErr) {
       console.error("situation-ai rate rpc failed", limErr.code);
       return json(503, { error: "ai_unavailable" });
@@ -129,7 +149,7 @@ Deno.serve(
     if (!lim?.ok) return json(429, { error: "ai_rate_limited", reason: lim?.reason ?? "per_key" });
 
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 25_000);
+    const timer = setTimeout(() => ctl.abort(), image ? 110_000 : 30_000);
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
         method: "POST",
@@ -137,8 +157,16 @@ Deno.serve(
         headers: { "x-goog-api-key": GEMINI_KEY, "content-type": "application/json" },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: SYSTEM }] },
-          contents: [{ role: "user", parts: [{ text: body.text }] }],
-          generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0, maxOutputTokens: 1024 },
+          contents: [
+            {
+              role: "user",
+              parts: [
+                ...(image ? [{ inline_data: { mime_type: image.mime, data: image.data } }] : []),
+                { text: body.text || "Đây là hình tình huống em gặp (em là người nhìn từ chỗ chụp hình)." },
+              ],
+            },
+          ],
+          generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0, maxOutputTokens: 8192 },
         }),
       });
       if (!r.ok) {
@@ -146,8 +174,17 @@ Deno.serve(
         return json(503, { error: "ai_unavailable" });
       }
       const j = await r.json();
-      const raw = (j?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
-      const parsed = Out.safeParse(JSON.parse(raw));
+      // Gemini 3.x tính cả phần "suy nghĩ" vào maxOutputTokens → để rộng; câu trả lời cụt (MAX_TOKENS) coi là đọc hỏng
+      const cand = j?.candidates?.[0];
+      const raw = (cand?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
+      let out: unknown = null;
+      try {
+        out = JSON.parse(raw);
+      } catch {
+        console.error("situation-ai bad json", cand?.finishReason ?? "?");
+        return json(502, { error: "ai_bad_output" });
+      }
+      const parsed = Out.safeParse(out);
       if (!parsed.success) return json(502, { error: "ai_bad_output" });
       return json(200, { ai: parsed.data, model: MODEL });
     } catch (e) {
