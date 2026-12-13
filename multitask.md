@@ -43,6 +43,40 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 13/12/2026 – MT-042 GĐ5 "Đoạn đường có tình huống": trường học, công trường, đám cháy (Claude, 3f6a031)
+- Thẻ mới "Đoạn đường" trên /tu-dung-nga-tu (`?dd=truong-hoc`, `cong-truong`, `dam-chay`). Cảnh là một đoạn đường thẳng hai chiều. Bấm Chạy theo luật để xem xe chạy. Bảng "Lúc này trên đường" ghi từng xe, từng học sinh đang làm gì và căn cứ.
+- Gần trường học:
+  - có biển W.225 "Trẻ em";
+  - học sinh qua đường trên vạch kẻ đường để vào cổng trường;
+  - xe đi chậm, dừng trước vạch, xe sau không vượt;
+  - căn cứ: Điều 12 khoản 3 điểm a, e; Điều 14 khoản 6 điểm h, i; Điều 30 khoản 1 điểm b.
+- Công trường:
+  - có biển W.227;
+  - rào chắn hết làn đi về phía Đông;
+  - xe bị chắn dừng chờ xe ngược chiều qua hết, rồi tránh sang trái và trở về làn;
+  - căn cứ: Điều 17 khoản 2 điểm c, khoản 1; Điều 12 khoản 3 điểm b, e.
+- Đám cháy:
+  - xe chữa cháy bật đèn đỏ nhấp nháy và còi;
+  - các xe giảm tốc, đi sát lề phải, không vượt xe ưu tiên;
+  - căn cứ: Điều 27 khoản 3 điểm a (đã áp Luật 118/2025), khoản 4, khoản 5; Điều 12 khoản 3 điểm l; Điều 14 khoản 6 điểm g.
+- Nút "Đổi một điều":
+  - không có học sinh: xe vẫn đi chậm nhưng không dừng;
+  - không có xe ngược chiều: xe tránh ngay, không dừng;
+  - xe chữa cháy không bật tín hiệu: đi như xe thường, không ai phải nhường.
+- Luật trích NGUYÊN VĂN từ `law36Rules.json`; ý nghĩa biển lấy từ `qcvn41.ts` (chờ thầy cô đối chiếu). Trường học, máy thi công và đám cháy ghi rõ là hình minh hoạ; tốc độ, khoảng cách là số minh hoạ.
+- Code:
+  - động cơ thuần TypeScript, tất định: `src/yield/road/roadSim.ts`;
+  - test `roadSim.test.ts`: không xe nào chạm nhau, không xe nào trên vạch khi còn học sinh, xe chờ đến khi xe tải ngược chiều qua hết, xe chữa cháy không tín hiệu không vượt;
+  - cảnh 3D `RoadScene3D.tsx`; giao diện `YieldRoadCases.tsx`;
+  - `useClock` dùng chung trong SimPlayer;
+  - dịch tay 4 thứ tiếng (46 câu).
+- Sinh lại seed 042/064 (thêm D14_K3, D22_DAN) cho test learnContent khớp. Cần chạy lại SQL 064 thì danh mục căn cứ trên DB mới có 2 mục này.
+- Kiểm tra:
+  - tsc 0; vitest src/i18n, src/yield, src/content 190/190; build đạt;
+  - trình duyệt headless 1440 và 390 px: 3 cảnh và "Đổi một điều" chạy đúng, không lỗi JS.
+- Test cũ đang hỏng, KHÔNG thuộc việc này:
+  - `accounts.test` (`profile_save`);
+  - `rankBoard.test` (`avatar_path`).
 ### 13/12/2026 – MT-041 Nâng cấp "AI xem tình huống": chọn điều luật trong toàn bộ quy tắc Luật 36 (Claude, e783a91)
 - Bỏ danh sách 9 hành vi cố định. AI chọn mã điều/khoản/điểm trong danh mục Luật 36 gồm Điều 9, Điều 10–33 và Điều 59 (253 mục) ở `supabase/functions/_shared/law36Rules.json`.
 - Danh mục sinh bằng `scripts/law36_rules.ts` từ tệp .docx gốc và đã áp Luật 118/2025/QH15 (hiệu lực 01/07/2026): Điều 9 khoản 18, 18a; Điều 10 khoản 3; Điều 27 khoản 3 điểm a, b.
@@ -667,6 +701,7 @@ Dòng bảng việc:
 | MT-039 | Tình huống của bạn: hình không phải câu hỏi nhường đường → hành vi thấy rõ + điều luật | Claude | Chờ kiểm | 2638df0 | Thử lại hình không đội mũ trên web |
 | MT-040 | Hành vi thứ 9: xe vượt lấn sang phần đường ngược chiều (Điều 14 khoản 3) | Claude | Chờ kiểm | 4ae49d1 | Thử lại hình xe tải vượt trên web |
 | MT-041 | AI xem tình huống: điều luật từ toàn bộ quy tắc Luật 36 (đã áp Luật 118/2025), tả cảnh, hỏi lại, Vì sao | Claude | Chờ kiểm | e783a91 | Key Gemini gói miễn phí 20 lượt/ngày; D27_K3 trên trang Nhận biết xe còn chữ cũ |
+| MT-042 | GĐ5 Đoạn đường có tình huống: trường học (W.225), công trường (W.227), đám cháy (xe chữa cháy) – xe chạy theo luật | Claude | Chờ kiểm | 3f6a031 | Cần chạy lại SQL 064 (thêm D14_K3, D22_DAN) |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):
