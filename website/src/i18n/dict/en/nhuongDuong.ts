@@ -453,5 +453,7 @@ const dict: Record<string, string> = {
     "The AI sees no clear behaviour from the list it knows. Tell more in words: what you ride, where you are, which way the other vehicles go.",
   "AI chỉ đọc câu của bạn thành dữ liệu; thứ tự đi và căn cứ luật vẫn do Thuật toán E tính.":
     "AI only turns your sentence into data; the order and the legal basis are still computed by Algorithm E.",
+  "Xe đang vượt xe khác, lấn sang phần đường của chiều ngược lại":
+    "A vehicle is overtaking another vehicle by moving into the part of the road for the opposite direction",
 };
 export default dict;

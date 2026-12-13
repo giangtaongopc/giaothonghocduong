@@ -179,5 +179,7 @@ const dict: Record<string, string> = {
   "c) Bám, kéo hoặc đẩy các phương tiện khác;": "c) 다른 차량을 붙잡거나, 끌거나, 미는 것;",
   "d) Đứng trên yên, giá đèo hàng hoặc ngồi trên tay lái;": "d) 안장이나 짐받이 위에 서거나 핸들 위에 앉는 것;",
   "đ) Hành vi khác gây mất trật tự, an toàn giao thông đường bộ.": "đ) 그 밖에 도로 교통의 질서와 안전을 해치는 행위.",
+  "Xe xin vượt chỉ được vượt khi không có chướng ngại vật phía trước, không có xe chạy ngược chiều trong đoạn đường định vượt, xe chạy trước không có tín hiệu vượt xe khác, đã có tín hiệu rẽ phải và tránh về bên phải.":
+    "추월을 요청하는 차는 앞에 장애물이 없고, 추월하려는 구간에 마주 오는 차가 없으며, 앞차가 다른 차를 추월하는 신호를 내지 않고, 앞차가 우회전 신호를 내고 오른쪽으로 비켜 준 경우에만 추월할 수 있다.",
 };
 export default dict;

@@ -61,6 +61,7 @@ const BEHAVIORS = [
   "len-phan-duong-di-bo",
   "nguoi-ngoi-sau-sai",
   "vuot-den-do",
+  "vuot-lan-nguoc-chieu",
   "di-sai-phan-duong",
   "di-bo-vuot-phan-cach",
 ] as const;
@@ -106,7 +107,7 @@ const SCHEMA = {
 
 const SYSTEM = `Bạn chuyển lời kể / hình tình huống giao thông của học sinh Việt Nam thành dữ liệu theo khuôn đã cho. KHÔNG giải thích, KHÔNG phán ai đúng sai.
 - yieldScene: true CHỈ KHI tình huống là câu hỏi "xe nào đi trước / ai nhường ai" tại nút giao mà người kể là một trong các xe (người kể đang lái, hoặc hình chụp từ chỗ người lái). false nếu hình chụp từ bên ngoài (trên cầu vượt, vỉa hè, camera) mà lời kể không nói người kể đi xe nào ở đó, hoặc tình huống nói về chuyện khác (mũ bảo hiểm, chở người, đi vỉa hè...). Khi false vẫn điền các trường còn lại theo mặc định (nga-tu, khong, others rỗng).
-- behaviors: hành vi THẤY RÕ trong hình hoặc được kể rõ, chỉ chọn trong danh sách mã; who là loại xe của người đó ("nguoi-di-bo" nếu đi bộ). "khong-mu-mo-to": người lái / ngồi sau xe máy, xe gắn máy, xe máy điện đầu không có mũ bảo hiểm; "khong-mu-xe-dap-may": tương tự với xe đạp điện; "dan-hang-ngang": từ 2 xe máy trở lên chạy song song ngang nhau; "len-phan-duong-di-bo": xe máy chạy trên vỉa hè / đường đi bộ; "nguoi-ngoi-sau-sai": người ngồi sau mang vác vật cồng kềnh, che ô, bám kéo xe khác, đứng trên yên; "vuot-den-do": CHỈ khi thấy rõ đèn đỏ phía xe đó và xe đã vượt qua vạch dừng; "di-sai-phan-duong": thấy rõ xe chạy ngược chiều / sai làn; "di-bo-vuot-phan-cach": người đi bộ trèo dải phân cách / đu bám xe. Xe đang đứng chờ đèn thì không có hành vi. Không chắc thì KHÔNG ghi. Mỗi mã + loại xe chỉ ghi một lần. Mảng rỗng nếu không thấy gì.
+- behaviors: hành vi THẤY RÕ trong hình hoặc được kể rõ, chỉ chọn trong danh sách mã; who là loại xe của người đó ("nguoi-di-bo" nếu đi bộ). "khong-mu-mo-to": người lái / ngồi sau xe máy, xe gắn máy, xe máy điện đầu không có mũ bảo hiểm; "khong-mu-xe-dap-may": tương tự với xe đạp điện; "dan-hang-ngang": từ 2 xe máy trở lên chạy song song ngang nhau; "len-phan-duong-di-bo": xe máy chạy trên vỉa hè / đường đi bộ; "nguoi-ngoi-sau-sai": người ngồi sau mang vác vật cồng kềnh, che ô, bám kéo xe khác, đứng trên yên; "vuot-den-do": CHỈ khi thấy rõ đèn đỏ phía xe đó và xe đã vượt qua vạch dừng; "vuot-lan-nguoc-chieu": xe đang vượt xe khác bằng cách lấn sang phần đường / làn của chiều ngược lại (thấy rõ xe đang vượt ngang xe bị vượt, bánh xe nằm bên kia vạch tim đường); "di-sai-phan-duong": thấy rõ xe chạy ngược chiều / sai làn (không phải đang vượt); "di-bo-vuot-phan-cach": người đi bộ trèo dải phân cách / đu bám xe. Xe đang đứng chờ đèn thì không có hành vi. Không chắc thì KHÔNG ghi. Mỗi mã + loại xe chỉ ghi một lần. Mảng rỗng nếu không thấy gì.
 - "me" là người kể (em, con, mình, tôi...). me.known = false nếu người kể không nói đi xe gì (khi đó kind = "xe-dap-dien").
 - others: các xe khác được kể; rel là vị trí so với người kể lúc người kể đang tiến vào nút giao: "trai" (bên trái), "phai" (bên phải), "truoc" (trước mặt / đối diện / ngược chiều tới), "sau" (phía sau, cùng hướng). Không bịa xe không được kể.
 - move: "thang" (đi thẳng), "trai" (rẽ / quẹo trái), "phai" (rẽ / quẹo phải), "quay-dau".

@@ -180,5 +180,7 @@ const dict: Record<string, string> = {
   "c) Bám, kéo hoặc đẩy các phương tiện khác;": "c) 他の車両につかまり、引き、または押すこと；",
   "d) Đứng trên yên, giá đèo hàng hoặc ngồi trên tay lái;": "d) 座席や荷台の上に立ち、またはハンドルの上に座ること；",
   "đ) Hành vi khác gây mất trật tự, an toàn giao thông đường bộ.": "đ) その他、道路交通の秩序と安全を乱す行為。",
+  "Xe xin vượt chỉ được vượt khi không có chướng ngại vật phía trước, không có xe chạy ngược chiều trong đoạn đường định vượt, xe chạy trước không có tín hiệu vượt xe khác, đã có tín hiệu rẽ phải và tránh về bên phải.":
+    "追い越しを求める車両は、前方に障害物がなく、追い越そうとする区間に対向車がなく、前の車両が他の車両を追い越す合図を出しておらず、前の車両が右折の合図を出して右に寄っている場合に限り、追い越すことができる。",
 };
 export default dict;

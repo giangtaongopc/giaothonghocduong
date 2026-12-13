@@ -444,5 +444,6 @@ const dict: Record<string, string> = {
     "AI가 아는 목록의 행동을 뚜렷하게 찾지 못했습니다. 글로 더 알려 주세요: 무엇을 타는지, 어디에 있는지, 다른 차들이 어느 쪽으로 가는지.",
   "AI chỉ đọc câu của bạn thành dữ liệu; thứ tự đi và căn cứ luật vẫn do Thuật toán E tính.":
     "AI는 당신의 문장을 데이터로 바꿀 뿐이며, 순서와 법적 근거는 여전히 알고리즘 E가 계산합니다.",
+  "Xe đang vượt xe khác, lấn sang phần đường của chiều ngược lại": "차가 다른 차를 추월하면서 반대 방향 쪽 도로로 넘어감",
 };
 export default dict;

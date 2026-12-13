@@ -433,5 +433,6 @@ const dict: Record<string, string> = {
   "AI không thấy rõ hành vi nào trong danh sách máy biết. Kể thêm bằng chữ: bạn đi xe gì, tới chỗ nào, các xe khác đi hướng nào.":
     "AI没有清楚看到它所知道的行为。请用文字补充：你骑什么车、到了哪里、其他车往哪个方向走。",
   "AI chỉ đọc câu của bạn thành dữ liệu; thứ tự đi và căn cứ luật vẫn do Thuật toán E tính.": "AI只把你的句子转成数据；通行顺序和法律依据仍由算法E计算。",
+  "Xe đang vượt xe khác, lấn sang phần đường của chiều ngược lại": "车辆正在超越其他车辆，占用了对向车道",
 };
 export default dict;

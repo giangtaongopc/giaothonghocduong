@@ -290,6 +290,13 @@ export const LAW36 = {
       "Tại nơi đường giao nhau giữa đường không ưu tiên với đường ưu tiên hoặc giữa đường nhánh với đường chính thì xe đi từ đường không ưu tiên hoặc đường nhánh phải nhường đường cho xe đi trên đường ưu tiên hoặc đường chính từ bất kỳ hướng nào tới;",
     ],
   },
+  D14_K3: {
+    article: "Điều 14",
+    clause: "khoản 3",
+    lines: [
+      "Xe xin vượt chỉ được vượt khi không có chướng ngại vật phía trước, không có xe chạy ngược chiều trong đoạn đường định vượt, xe chạy trước không có tín hiệu vượt xe khác, đã có tín hiệu rẽ phải và tránh về bên phải.",
+    ],
+  },
   D14_K6_C: {
     article: "Điều 14",
     clause: "khoản 6, điểm c",

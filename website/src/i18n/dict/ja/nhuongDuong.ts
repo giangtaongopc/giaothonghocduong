@@ -444,5 +444,6 @@ const dict: Record<string, string> = {
     "AIは知っている行為をはっきり見つけられませんでした。文字で補ってください：何に乗っているか、どこにいるか、他の車がどちらへ進むか。",
   "AI chỉ đọc câu của bạn thành dữ liệu; thứ tự đi và căn cứ luật vẫn do Thuật toán E tính.":
     "AIはあなたの文をデータにするだけです。順番と法的根拠は引き続きアルゴリズムEが計算します。",
+  "Xe đang vượt xe khác, lấn sang phần đường của chiều ngược lại": "車両が他の車両を追い越すため、反対方向の通行部分にはみ出している",
 };
 export default dict;

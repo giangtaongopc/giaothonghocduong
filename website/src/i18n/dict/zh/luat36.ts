@@ -174,5 +174,7 @@ const dict: Record<string, string> = {
   "c) Bám, kéo hoặc đẩy các phương tiện khác;": "c) 攀扶、拖拉或推动其他车辆；",
   "d) Đứng trên yên, giá đèo hàng hoặc ngồi trên tay lái;": "d) 站在座椅、货架上或坐在车把上；",
   "đ) Hành vi khác gây mất trật tự, an toàn giao thông đường bộ.": "đ) 其他扰乱道路交通秩序和安全的行为。",
+  "Xe xin vượt chỉ được vượt khi không có chướng ngại vật phía trước, không có xe chạy ngược chiều trong đoạn đường định vượt, xe chạy trước không có tín hiệu vượt xe khác, đã có tín hiệu rẽ phải và tránh về bên phải.":
+    "请求超车的车辆只有在前方没有障碍物、在拟超车路段没有对向来车、前车没有发出超越其他车辆的信号、前车已发出右转信号并向右避让时，才可以超车。",
 };
 export default dict;

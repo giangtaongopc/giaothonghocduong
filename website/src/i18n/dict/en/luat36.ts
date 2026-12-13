@@ -182,5 +182,7 @@ const dict: Record<string, string> = {
   "c) Bám, kéo hoặc đẩy các phương tiện khác;": "c) Hold on to, tow or push other vehicles;",
   "d) Đứng trên yên, giá đèo hàng hoặc ngồi trên tay lái;": "d) Stand on the seat or luggage rack, or sit on the handlebars;",
   "đ) Hành vi khác gây mất trật tự, an toàn giao thông đường bộ.": "đ) Other acts that disturb road traffic order and safety.",
+  "Xe xin vượt chỉ được vượt khi không có chướng ngại vật phía trước, không có xe chạy ngược chiều trong đoạn đường định vượt, xe chạy trước không có tín hiệu vượt xe khác, đã có tín hiệu rẽ phải và tránh về bên phải.":
+    "An overtaking vehicle may overtake only when there is no obstacle ahead, no vehicle coming from the opposite direction on the stretch of road where it intends to overtake, the vehicle in front is not signalling to overtake another vehicle, and the vehicle in front has signalled a right turn and moved over to the right.",
 };
 export default dict;

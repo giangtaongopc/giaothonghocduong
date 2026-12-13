@@ -11,6 +11,7 @@ export const BEHAVIORS = {
   "len-phan-duong-di-bo": { law: ["D33_K3_B"], text: "Xe máy đi vào phần đường dành cho người đi bộ (vỉa hè, đường đi bộ)" },
   "nguoi-ngoi-sau-sai": { law: ["D33_K4"], text: "Người ngồi sau xe máy mang vác vật cồng kềnh, che ô, bám kéo xe khác hoặc đứng trên yên" },
   "vuot-den-do": { law: ["D11_K4_C"], text: "Xe đi tiếp khi đèn phía mình đang đỏ" },
+  "vuot-lan-nguoc-chieu": { law: ["D14_K3", "D14_K2"], text: "Xe đang vượt xe khác, lấn sang phần đường của chiều ngược lại" },
   "di-sai-phan-duong": { law: ["D10_K1"], text: "Xe đi ngược chiều hoặc sai phần đường, làn đường" },
   "di-bo-vuot-phan-cach": { law: ["D30_K1_C"], text: "Người đi bộ trèo qua dải phân cách hoặc đu bám xe đang chạy" },
 } as const satisfies Record<string, { law: readonly LawKey[]; text: string }>;
