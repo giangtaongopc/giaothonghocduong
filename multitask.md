@@ -43,6 +43,23 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 13/12/2026 – MT-037 "Luật chạy được" GĐ4 bước 2: AI (Gemini) đọc tình huống (Claude, afeab6b)
+- Thẻ "Tình huống của bạn" có nút "Nhờ AI đọc lại câu này". Gọi Edge Function `situation-ai` (Gemini 3.5 Flash, đổi được bằng secret `GEMINI_MODEL`).
+- AI chỉ đọc câu thành dữ liệu, ép theo khuôn cố định. Trang kiểm lại từng trường (`fromAi`). Thứ tự đi và căn cứ vẫn do Thuật toán E tính. Học sinh vẫn soát "Máy hiểu là", có nhãn "AI đọc (Gemini)".
+- Thử thật 13/12 với câu "…đèn hư rồi, con tính quẹo trái thì có ông chạy xe máy từ phía tay phải lao ra, còn đằng trước có chiếc taxi…": đúng cả 3 xe, hiểu đèn hư là không có tín hiệu. Mất khoảng 4,5 giây.
+- Bộ đọc từ khoá: thêm "đèn hư / tắt / nhấp nháy / mất điện" là không có báo hiệu.
+- An toàn và chi phí:
+  - key chỉ là secret của Edge Function (đã đặt 13/12, Claude dùng `--yes` theo lời cho phép của chủ dự án);
+  - SQL 081 giới hạn 20 lượt/giờ mỗi máy (bản băm IP + muối, không lưu IP) và 1.500 lượt/ngày toàn trang;
+  - không lưu câu học sinh gõ;
+  - chặn tên miền lạ.
+- Đã deploy `situation-ai` (--no-verify-jwt). Thử thật: sai khuôn → 400, tên miền lạ → 403, hợp lệ → 503 vì **SQL 081 CHƯA CHẠY** trên DB thật. Hàm dừng trước khi gọi Gemini, trang lùi về đọc từ khoá.
+- Kiểm tra:
+  - tsc;
+  - vitest 210/210, gồm PGlite 081 (4 test: client không gọi được, giới hạn theo máy, trần ngày, tự xoá dòng cũ) và `fromAi` (4 test);
+  - `npm run build` đạt.
+- Chờ: chạy SQL 081 trên DB thật (chủ dự án cho phép hoặc tự chạy), rồi thử nút AI trên web.
+
 ### 13/12/2026 – MT-036 "Luật chạy được" GĐ4 bước 1: thẻ "Tình huống của bạn" (Claude, ccc1672)
 - `/tu-dung-nga-tu?th=<câu>` thẻ thứ tư. Học sinh gõ tình huống bằng tiếng Việt (có dấu hay không dấu). Ví dụ: "em di xe dap dien re trai o nga tu khong co den, ben phai co xe may di thang…".
 - Máy đọc theo từ khoá, chưa dùng AI, không tốn phí (`src/yield/situationParse.ts`), gồm:
@@ -585,6 +602,7 @@ Dòng bảng việc:
 | MT-034 | Nút Chạy theo luật cho thẻ Câu trong đề thi (31 câu) + ghi chú xe dài quay đầu | Claude | Chờ kiểm | edf9eca | Xe dài quay đầu làm khi mở rộng địa hình (công xưởng, quốc lộ, vòng xuyến lớn) |
 | MT-035 | "Luật chạy được" GĐ3: thẻ Ví dụ của luật (8 khoản Luật 36, `?vd=`) | Claude | Chờ kiểm | 8f8af1d | Tình huống thực tế chờ nguồn kiểm chứng; GĐ4 người dùng nhập tình huống |
 | MT-036 | "Luật chạy được" GĐ4 bước 1: thẻ Tình huống của bạn (`?th=`, đọc câu theo từ khoá) | Claude | Chờ kiểm | ccc1672 | Bước 2: AI đọc câu + lưu tình huống chờ thầy cô duyệt |
+| MT-037 | GĐ4 bước 2: AI Gemini đọc tình huống (Edge situation-ai, SQL 081) | Claude | Chờ kiểm | afeab6b | Chờ chạy SQL 081 trên DB thật |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):
