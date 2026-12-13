@@ -43,6 +43,12 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 13/12/2026 – MT-040 Hành vi thứ 9: xe vượt lấn sang phần đường ngược chiều (Claude, 4ae49d1)
+- Chủ dự án thử hình xe tải vượt ẩu: AI báo "không phải câu hỏi nhường đường" nhưng chưa có mã cho hành vi vượt xe.
+- Thêm mã `vuot-lan-nguoc-chieu` kèm Điều 14 khoản 3 (chỉ được vượt khi không có xe chạy ngược chiều…) và khoản 2.
+- Khoản 3 chép nguyên văn vào `law36.ts`; law36.test đối chiếu với văn bản gốc và đã qua. Có dịch 4 thứ tiếng.
+- Đã deploy `situation-ai`. Thử thật: hình xe tải → `vuot-lan-nguoc-chieu` (xe tải); chỉ gửi hình mất 8,6 s, hình kèm câu mất 3,7 s.
+- Kiểm tra: tsc; vitest 130 (i18n, yield, law36); build đạt.
 ### 13/12/2026 – MT-039 Tình huống của bạn: hình không phải câu hỏi nhường đường (Claude, 2638df0)
 - Chủ dự án thử hình thật (người đi xe máy không đội mũ băng qua ngã tư, chụp từ trên cao). Bản cũ ép mọi hình vào khuôn ngã tư nên dựng sai: thêm xe tải và "bạn" đi xe đạp điện không có trong hình.
 - AI trả thêm 2 trường:
@@ -641,6 +647,7 @@ Dòng bảng việc:
 | MT-037 | GĐ4 bước 2: AI Gemini đọc tình huống (Edge situation-ai, SQL 081) | Claude | Chờ kiểm | afeab6b | Chờ chạy SQL 081 trên DB thật |
 | MT-038 | GĐ4: Tình huống của bạn thêm hình (AI đọc câu + hình, không lưu ảnh) | Claude | Chờ kiểm | b91d450 | Thử trên web bằng hình chụp thật |
 | MT-039 | Tình huống của bạn: hình không phải câu hỏi nhường đường → hành vi thấy rõ + điều luật | Claude | Chờ kiểm | 2638df0 | Thử lại hình không đội mũ trên web |
+| MT-040 | Hành vi thứ 9: xe vượt lấn sang phần đường ngược chiều (Điều 14 khoản 3) | Claude | Chờ kiểm | 4ae49d1 | Thử lại hình xe tải vượt trên web |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):
