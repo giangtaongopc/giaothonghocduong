@@ -1,0 +1,160 @@
+// supabase/functions/situation-ai/index.ts
+// "Luật chạy được" GĐ4 bước 2 – AI (Gemini) ĐỌC LỜI KỂ TÌNH HUỐNG của học sinh (thẻ "Tình huống của bạn",
+// /tu-dung-nga-tu?th=) → dữ liệu có khuôn cố định. AI CHỈ đọc câu, KHÔNG giải luật: thứ tự đi + căn cứ vẫn do Thuật toán E
+// tính trên trình duyệt; trang hiện "Máy hiểu là…" để học sinh soát.
+//   POST { text } → { ai: { junction, control, light, priority, officer, me, others }, model }
+//
+// SECURITY / CHI PHÍ:
+// - Khoá GEMINI_API_KEY chỉ nằm trong secret của Edge Function, không bao giờ gửi về trình duyệt.
+// - Giới hạn lượt ở máy chủ (migration 081 ai_situation_take): mỗi máy (bản băm IP + muối) 20 lượt/giờ, toàn hệ thống
+//   1500 lượt/ngày. Không lưu câu học sinh gõ, không lưu IP thô.
+// - Đầu vào 5–500 ký tự; đầu ra của AI ép theo responseSchema (danh sách giá trị cố định) rồi kiểm lại bằng zod – lệch
+//   khuôn thì trả lỗi, trang lùi về bộ đọc từ khoá.
+// - Deploy với --no-verify-jwt (khách chưa đăng nhập cũng dùng được); chặn tên miền lạ bằng ALLOWED_ORIGIN.
+
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { z } from "npm:zod@3";
+import { originAllowed, parseOrigins, withCors } from "../_shared/cors.ts";
+
+const ALLOWED_ORIGINS = parseOrigins(Deno.env.get("ALLOWED_ORIGIN") ?? "");
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const GEMINI_KEY = Deno.env.get("GEMINI_API_KEY") ?? "";
+const MODEL = (Deno.env.get("GEMINI_MODEL") ?? "gemini-3.5-flash").replace(/[^\w.-]/g, "");
+
+const cors = {
+  "Access-Control-Allow-Origin": ALLOWED_ORIGINS[0] ?? "",
+  "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  Vary: "Origin",
+};
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+const KINDS = [
+  "xe-dap",
+  "xe-dap-dien",
+  "xich-lo",
+  "xe-may-dien",
+  "xe-gan-may",
+  "mo-to",
+  "xe-con",
+  "xe-buyt",
+  "xe-khach",
+  "xe-tai",
+  "xe-bon",
+  "xe-container",
+  "xe-chua-chay",
+  "xe-cong-an",
+  "xe-quan-su",
+  "xe-cuu-thuong",
+] as const;
+const MOVES = ["thang", "trai", "phai", "quay-dau"] as const;
+const RELS = ["trai", "phai", "truoc", "sau"] as const;
+
+const Out = z
+  .object({
+    junction: z.enum(["nga-tu", "nga-ba", "vong-xuyen"]),
+    control: z.enum(["khong", "den", "uu-tien", "dung-lai", "nguoi", "co-bien", "khong-bien"]),
+    light: z.enum(["do", "vang", "xanh", "khong"]),
+    priority: z.enum(["duong-ban", "duong-cat-ngang", "khong-ro"]),
+    officer: z.object({ pose: z.enum(["a", "b", "c", "khong"]), facing: z.enum(["ve-phia-ban", "ngang", "khong-ro"]) }),
+    me: z.object({ kind: z.enum(KINDS), move: z.enum(MOVES), known: z.boolean() }),
+    others: z.array(z.object({ kind: z.enum(KINDS), rel: z.enum(RELS), move: z.enum(MOVES) })).max(10),
+  })
+  .strip();
+
+const S = (e: readonly string[]) => ({ type: "STRING", enum: [...e] });
+const SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    junction: S(["nga-tu", "nga-ba", "vong-xuyen"]),
+    control: S(["khong", "den", "uu-tien", "dung-lai", "nguoi", "co-bien", "khong-bien"]),
+    light: S(["do", "vang", "xanh", "khong"]),
+    priority: S(["duong-ban", "duong-cat-ngang", "khong-ro"]),
+    officer: {
+      type: "OBJECT",
+      properties: { pose: S(["a", "b", "c", "khong"]), facing: S(["ve-phia-ban", "ngang", "khong-ro"]) },
+      required: ["pose", "facing"],
+    },
+    me: { type: "OBJECT", properties: { kind: S(KINDS), move: S(MOVES), known: { type: "BOOLEAN" } }, required: ["kind", "move", "known"] },
+    others: { type: "ARRAY", items: { type: "OBJECT", properties: { kind: S(KINDS), rel: S(RELS), move: S(MOVES) }, required: ["kind", "rel", "move"] } },
+  },
+  required: ["junction", "control", "light", "priority", "officer", "me", "others"],
+};
+
+const SYSTEM = `Bạn chuyển lời kể tình huống giao thông của học sinh Việt Nam thành dữ liệu theo khuôn đã cho. KHÔNG giải thích, KHÔNG phán ai đúng sai.
+- "me" là người kể (em, con, mình, tôi...). me.known = false nếu người kể không nói đi xe gì (khi đó kind = "xe-dap-dien").
+- others: các xe khác được kể; rel là vị trí so với người kể lúc người kể đang tiến vào nút giao: "trai" (bên trái), "phai" (bên phải), "truoc" (trước mặt / đối diện / ngược chiều tới), "sau" (phía sau, cùng hướng). Không bịa xe không được kể.
+- move: "thang" (đi thẳng), "trai" (rẽ / quẹo trái), "phai" (rẽ / quẹo phải), "quay-dau".
+- junction: "nga-tu" (mặc định), "nga-ba", "vong-xuyen" (vòng xuyến, bùng binh, vòng xoay).
+- control: "den" khi có đèn tín hiệu đang hoạt động; đèn hư / đèn tắt / mất điện / đèn vàng nhấp nháy = KHÔNG có tín hiệu ("khong", light "khong"); "uu-tien" khi có biển / đường ưu tiên; "dung-lai" khi có biển STOP; "nguoi" khi có cảnh sát / người điều khiển giao thông; vòng xuyến: "co-bien" nếu nói có biển vòng xuyến, còn lại "khong-bien".
+- light: màu đèn phía người kể ("do", "vang", "xanh"), "khong" nếu không có đèn.
+- priority: "duong-ban" nếu người kể đi trên đường ưu tiên / đường chính, "duong-cat-ngang" nếu đường cắt ngang là đường ưu tiên, "khong-ro" nếu không nói.
+- officer.pose: "a" tay giơ thẳng đứng, "b" dang ngang tay, "c" tay giơ về phía trước, "khong" nếu không có người điều khiển; facing: "ve-phia-ban" nếu quay mặt / lưng về phía người kể, "ngang" nếu đứng nghiêng sang bên, "khong-ro".
+- Từ ngữ: "xe máy" = "mo-to", "xe 50cc" = "xe-gan-may", "taxi" / "ô tô con" / "xe hơi" = "xe-con", "xe cấp cứu" = "xe-cuu-thuong", "xe cứu hoả" = "xe-chua-chay", "xe cảnh sát" = "xe-cong-an".`;
+
+const Body = z.object({ text: z.string().trim().min(5).max(500) }).strict();
+
+function clientIp(req: Request): string {
+  const v = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0] ?? "";
+  return v.trim().slice(0, 64) || "khong-ro";
+}
+async function sha256(s: string): Promise<string> {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+Deno.serve(
+  withCors(ALLOWED_ORIGINS, async (req) => {
+    if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+    if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
+    if (!originAllowed(req.headers.get("origin"), ALLOWED_ORIGINS)) return json(403, { error: "forbidden_origin" });
+    if (!GEMINI_KEY) return json(503, { error: "ai_unavailable" });
+
+    let body: z.infer<typeof Body>;
+    try {
+      body = Body.parse(await req.json());
+    } catch {
+      return json(400, { error: "ai_invalid" });
+    }
+
+    // giới hạn lượt (bản băm IP + muối lấy từ khoá máy chủ – không lưu IP thô)
+    const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+    const key = await sha256(`situation-ai|${SERVICE_KEY.slice(-24)}|${clientIp(req)}`);
+    const { data: lim, error: limErr } = await admin.rpc("ai_situation_take", { p_key: key });
+    if (limErr) {
+      console.error("situation-ai rate rpc failed", limErr.code);
+      return json(503, { error: "ai_unavailable" });
+    }
+    if (!lim?.ok) return json(429, { error: "ai_rate_limited", reason: lim?.reason ?? "per_key" });
+
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 25_000);
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+        method: "POST",
+        signal: ctl.signal,
+        headers: { "x-goog-api-key": GEMINI_KEY, "content-type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM }] },
+          contents: [{ role: "user", parts: [{ text: body.text }] }],
+          generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0, maxOutputTokens: 1024 },
+        }),
+      });
+      if (!r.ok) {
+        console.error("situation-ai gemini status", r.status);
+        return json(503, { error: "ai_unavailable" });
+      }
+      const j = await r.json();
+      const raw = (j?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
+      const parsed = Out.safeParse(JSON.parse(raw));
+      if (!parsed.success) return json(502, { error: "ai_bad_output" });
+      return json(200, { ai: parsed.data, model: MODEL });
+    } catch (e) {
+      console.error("situation-ai failed", (e as Error).name);
+      return json(503, { error: "ai_unavailable" });
+    } finally {
+      clearTimeout(timer);
+    }
+  }),
+);

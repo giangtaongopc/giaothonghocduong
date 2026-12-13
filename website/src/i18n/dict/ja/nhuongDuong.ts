@@ -382,8 +382,8 @@ const dict: Record<string, string> = {
   "Luật áp dụng cho tình huống này": "この状況に適用される法令",
   'Máy chưa thấy bạn đi xe gì – tạm cho bạn đi xe đạp điện, đi thẳng. Hãy kể thêm, vd. "Em đi xe đạp…".':
     "あなたが何に乗っているかわかりません――ひとまず直進する電動自転車とします。もっと書いてください。例：「Em đi xe đạp…」（自転車に乗って…）。",
-  'Máy đọc theo từ khoá, chưa dùng AI – luôn soát phần "Máy hiểu là" trước khi đọc lời giải.':
-    "コンピューターはキーワードで読み取り、まだAIは使っていません――答えを読む前に「コンピューターの理解」を必ず確認してください。",
+  'Máy đọc theo từ khoá trước; câu kể dài, tự nhiên thì bấm "Nhờ AI đọc lại câu này". Luôn soát phần "Máy hiểu là" trước khi đọc lời giải.':
+    "コンピューターはまずキーワードで読み取ります。長くて自然な文なら「この文をAIに読み直してもらう」を押してください。答えを読む前に「コンピューターの理解」を必ず確認してください。",
   "Máy đọc tình huống thế nào?": "コンピューターはどう読み取る？",
   "Máy hiểu là": "コンピューターの理解",
   "Máy tìm trong câu của bạn: loại nút giao (ngã tư, ngã ba, vòng xuyến), đèn, biển hoặc người điều khiển giao thông, xe của bạn và hướng đi, các xe khác ở phía nào (bên trái, bên phải, trước mặt, phía sau) và đi hướng nào.":
@@ -395,5 +395,17 @@ const dict: Record<string, string> = {
     "この状況は先生や専門家に聞いてください――コンピューターは法令がはっきりしているときだけ答えます。",
   "Xem luật áp dụng": "適用される法令を見る",
   "Tình huống của bạn": "あなたの状況",
+  // GĐ4 bước 2 – AI đọc tình huống
+  "AI đọc (Gemini)": "AIが読み取り（Gemini）",
+  "đọc theo từ khoá": "キーワードで読み取り",
+  "AI đang đọc…": "AIが読み取り中…",
+  "Nhờ AI đọc lại câu này": "この文をAIに読み直してもらう",
+  "Xem lại cách đọc theo từ khoá": "キーワードでの読み取りに戻る",
+  "Hôm nay AI đã đọc đủ số lượt cho phép của cả trang – mai thử lại, hoặc sửa câu cho rõ hơn.":
+    "今日はサイト全体でAIの読み取り回数の上限に達しました――明日もう一度試すか、文をわかりやすくしてください。",
+  "Máy này đã nhờ AI nhiều lần trong một giờ – chờ một lúc rồi thử lại.": "この端末は1時間に何度もAIに頼んでいます――しばらく待ってからもう一度試してください。",
+  "AI chưa đọc được lúc này – vẫn dùng cách đọc theo từ khoá ở trên.": "今はAIが読み取れません――上のキーワードでの読み取りをそのまま使います。",
+  "AI chỉ đọc câu của bạn thành dữ liệu; thứ tự đi và căn cứ luật vẫn do Thuật toán E tính.":
+    "AIはあなたの文をデータにするだけです。順番と法的根拠は引き続きアルゴリズムEが計算します。",
 };
 export default dict;

@@ -3,7 +3,7 @@ import { solve } from "../../supabase/functions/_shared/algo/yield/solve.ts";
 import { buildScene } from "./builderModel";
 import { appliedLaws, rulesOf } from "./lawExampleRules";
 import { simulate } from "./sim/simulate";
-import { fold, parseSituation, SITUATION_SAMPLES } from "./situationParse";
+import { fold, fromAi, parseSituation, SITUATION_SAMPLES, type AiSituation } from "./situationParse";
 
 const run = (text: string) => {
   const p = parseSituation(text);
@@ -101,5 +101,53 @@ describe("Đọc tình huống người dùng kể", () => {
       expect(p.cfg.veh.length).toBeLessThanOrEqual(6);
       expect(buildScene(p.cfg, p.lightKey ?? "", "").vehicles.length).toBe(p.cfg.veh.length);
     }
+  });
+});
+
+describe("Kết quả AI → cảnh (kiểm lại từng trường)", () => {
+  const base: AiSituation = {
+    junction: "nga-tu",
+    control: "khong",
+    light: "khong",
+    priority: "khong-ro",
+    officer: { pose: "khong", facing: "khong-ro" },
+    me: { kind: "xe-dap-dien", move: "trai", known: true },
+    others: [
+      { kind: "mo-to", rel: "phai", move: "thang" },
+      { kind: "xe-con", rel: "truoc", move: "thang" },
+    ],
+  };
+  it("câu kể tự nhiên (kết quả thật của Gemini 13/12) ra đúng cảnh, giải được", () => {
+    const p = fromAi(base);
+    expect(p.cfg.veh).toEqual([
+      { kind: "xe-dap-dien", rel: "ban", move: "trai" },
+      { kind: "mo-to", rel: "phai", move: "thang" },
+      { kind: "xe-con", rel: "truoc", move: "thang" },
+    ]);
+    expect(p.notes).toEqual([]);
+    expect(solve(buildScene(p.cfg, "", "")).status).toBe("ok");
+  });
+  it("đèn nhưng light khong → không có báo hiệu; đèn đỏ → lightKey; ngã ba không có đèn", () => {
+    expect(fromAi({ ...base, control: "den", light: "khong" }).cfg.control).toBe("khong");
+    const r = fromAi({ ...base, control: "den", light: "do" });
+    expect([r.cfg.control, r.lightKey]).toEqual(["den", "do|xanh"]);
+    expect(fromAi({ ...base, junction: "nga-ba", control: "den", light: "do", others: [] }).cfg.control).toBe("khong");
+  });
+  it("giá trị lạ bị bỏ, hướng không có thì ghi chú, không quá 6 xe, xe của bạn không rõ thì ghi chú", () => {
+    const bad = {
+      ...base,
+      me: { kind: "xe-bay", move: "bay", known: false },
+      others: [{ kind: "tau-hoa", rel: "phai", move: "thang" }, ...Array(7).fill({ kind: "xe-con", rel: "trai", move: "thang" })],
+    } as unknown as AiSituation;
+    const p = fromAi(bad);
+    expect(p.cfg.veh[0]).toEqual({ kind: "xe-dap-dien", rel: "ban", move: "thang" });
+    expect(p.cfg.veh.length).toBe(6);
+    expect(p.notes.map((n) => n.code)).toEqual(expect.arrayContaining(["khong-thay-ban", "qua-6-xe"]));
+    const t = fromAi({ ...base, junction: "nga-ba", others: [{ kind: "xe-con", rel: "truoc", move: "thang" }] });
+    expect(t.notes.map((n) => n.code)).toContain("huong-khong-co");
+    expect(buildScene(t.cfg, "", "").vehicles.length).toBe(t.cfg.veh.length);
+  });
+  it("bộ đọc từ khoá: đèn hư = không có báo hiệu", () => {
+    expect(parseSituation("Em đi xe đạp tới ngã tư, đèn hư rồi, bên phải có xe máy đi thẳng").cfg.control).toBe("khong");
   });
 });

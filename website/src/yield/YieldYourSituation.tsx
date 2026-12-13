@@ -1,9 +1,10 @@
 // Thẻ "TÌNH HUỐNG CỦA BẠN" ("Luật chạy được" GĐ4 bước 1) – /tu-dung-nga-tu?th=<câu>.
 // Học sinh gõ tình huống bằng tiếng Việt → situationParse đọc theo từ khoá (chưa dùng AI) → hiện "Máy hiểu là…" để học
 // sinh soát → Thuật toán E giải + cho xe chạy → "Luật áp dụng cho tình huống này" (trích nguyên văn Luật 36, căn cứ QCVN).
-// Sai chỗ nào thì mở sang Tự dựng ngã tư để sửa từng ô. Không lưu gì lên máy chủ.
+// Câu kể tự nhiên: nút "Nhờ AI đọc lại" gọi Edge Function situation-ai (Gemini, giới hạn lượt ở máy chủ – SQL 081); AI chỉ
+// đọc câu, kết quả kiểm lại bằng fromAi. Sai chỗ nào thì mở sang Tự dựng ngã tư để sửa từng ô. Không lưu câu học sinh gõ.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Route, Sparkles, Square, Wrench } from "lucide-react";
+import { Bot, LoaderCircle, Route, Sparkles, Square, Wrench } from "lucide-react";
 import { solve } from "../../supabase/functions/_shared/algo/yield/solve.ts";
 import { LawQuote } from "@/components/LawQuote";
 import { Button } from "@/components/ui";
@@ -11,7 +12,7 @@ import { buildScene, COLOR_NAME, CONTROLS, KINDS, LETTERS, MOVES, REL_NAME, type
 import { appliedLaws } from "./lawExampleRules";
 import { relNames } from "./relNames";
 import { SimBar, SimStatus, useSim } from "./SimPlayer";
-import { KIND_NAME, NOTE, parseSituation, SITUATION_SAMPLES } from "./situationParse";
+import { fromAi, KIND_NAME, NOTE, parseSituation, SITUATION_SAMPLES, type ParseResult } from "./situationParse";
 import { useNoPageWheel, YieldScene3D, type CamView } from "./YieldScene3D";
 import { useYieldText } from "./yieldText";
 
@@ -33,7 +34,18 @@ export function YieldYourSituation({ onOpenBuilder }: { onOpenBuilder: (cfg: Bui
   useNoPageWheel(stage);
   useNoPageWheel(leftCol, undefined, "(min-width: 1024px)");
 
-  const parsed = useMemo(() => (text.trim() ? parseSituation(text) : null), [text]);
+  // AI đọc lại (Edge Function situation-ai) – chỉ khi học sinh bấm; gắn với đúng câu đã đọc
+  const [ai, setAi] = useState<{ text: string; state: "loading" | "ok" | "error"; result?: ParseResult; error?: string; reason?: string } | null>(null);
+  const aiFor = ai && ai.text === text ? ai : null;
+  const keyword = useMemo(() => (text.trim() ? parseSituation(text) : null), [text]);
+  const parsed = aiFor?.state === "ok" && aiFor.result ? aiFor.result : keyword;
+  const askAi = async () => {
+    const t = text;
+    setAi({ text: t, state: "loading" });
+    const { readSituationAi } = await import("@/lib/situationAiApi");
+    const r = await readSituationAi(t);
+    setAi("ai" in r ? { text: t, state: "ok", result: fromAi(r.ai) } : { text: t, state: "error", error: r.error, reason: r.reason });
+  };
   const scene = useMemo(() => (parsed ? buildScene(parsed.cfg, parsed.lightKey ?? "", "") : null), [parsed]);
   const sol = useMemo(() => (scene ? solve(scene) : null), [scene]);
   const empty = useMemo(() => buildScene({ ...parseSituation("").cfg, veh: [] }, "", ""), []);
@@ -159,12 +171,19 @@ export function YieldYourSituation({ onOpenBuilder }: { onOpenBuilder: (cfg: Bui
                 "Máy tìm trong câu của bạn: loại nút giao (ngã tư, ngã ba, vòng xuyến), đèn, biển hoặc người điều khiển giao thông, xe của bạn và hướng đi, các xe khác ở phía nào (bên trái, bên phải, trước mặt, phía sau) và đi hướng nào.",
               )}
             </p>
-            <p className="text-muted">{tx('Máy đọc theo từ khoá, chưa dùng AI – luôn soát phần "Máy hiểu là" trước khi đọc lời giải.')}</p>
+            <p className="text-muted">
+              {tx('Máy đọc theo từ khoá trước; câu kể dài, tự nhiên thì bấm "Nhờ AI đọc lại câu này". Luôn soát phần "Máy hiểu là" trước khi đọc lời giải.')}
+            </p>
           </section>
         ) : (
           <>
             <section className="grid gap-2 rounded-2xl border border-line bg-white p-4 text-sm shadow-sm sm:p-5" aria-label={tx("Máy hiểu là")}>
-              <h3 className="text-base font-extrabold">{tx("Máy hiểu là")}</h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-base font-extrabold">{tx("Máy hiểu là")}</h3>
+                <span className="rounded-full bg-cream px-2 py-0.5 text-xs font-bold text-muted">
+                  {aiFor?.state === "ok" ? tx("AI đọc (Gemini)") : tx("đọc theo từ khoá")}
+                </span>
+              </div>
               <ul className="grid gap-1">
                 <li>
                   <b>{tx(KIND_NAME[parsed.cfg.kind])}</b> · {tx(CONTROLS[parsed.cfg.kind].find((c) => c.v === parsed.cfg.control)!.t)}
@@ -182,9 +201,34 @@ export function YieldYourSituation({ onOpenBuilder }: { onOpenBuilder: (cfg: Bui
                   {tx(NOTE[n.code], { part: n.part ?? "" })}
                 </p>
               ))}
-              <button type="button" onClick={() => onOpenBuilder(parsed.cfg, parsed.lightKey)} className={`${chip(false)} justify-self-start`}>
-                <Wrench className="size-4" aria-hidden /> {tx("Chưa đúng? Mở trong Tự dựng ngã tư để sửa")}
-              </button>
+              <div className="flex flex-wrap gap-2">
+                {aiFor?.state !== "ok" && (
+                  <button type="button" disabled={aiFor?.state === "loading"} onClick={() => void askAi()} className={chip(false)}>
+                    {aiFor?.state === "loading" ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <Bot className="size-4" aria-hidden />}{" "}
+                    {aiFor?.state === "loading" ? tx("AI đang đọc…") : tx("Nhờ AI đọc lại câu này")}
+                  </button>
+                )}
+                {aiFor?.state === "ok" && (
+                  <button type="button" onClick={() => setAi(null)} className={chip(false)}>
+                    {tx("Xem lại cách đọc theo từ khoá")}
+                  </button>
+                )}
+                <button type="button" onClick={() => onOpenBuilder(parsed.cfg, parsed.lightKey)} className={chip(false)}>
+                  <Wrench className="size-4" aria-hidden /> {tx("Chưa đúng? Mở trong Tự dựng ngã tư để sửa")}
+                </button>
+              </div>
+              {aiFor?.state === "error" && (
+                <p className="rounded-lg bg-danger-soft px-2 py-1 text-xs text-danger-ink" role="alert">
+                  {aiFor.error === "ai_rate_limited"
+                    ? aiFor.reason === "global"
+                      ? tx("Hôm nay AI đã đọc đủ số lượt cho phép của cả trang – mai thử lại, hoặc sửa câu cho rõ hơn.")
+                      : tx("Máy này đã nhờ AI nhiều lần trong một giờ – chờ một lúc rồi thử lại.")
+                    : tx("AI chưa đọc được lúc này – vẫn dùng cách đọc theo từ khoá ở trên.")}
+                </p>
+              )}
+              {aiFor?.state === "ok" && (
+                <p className="text-xs text-muted">{tx("AI chỉ đọc câu của bạn thành dữ liệu; thứ tự đi và căn cứ luật vẫn do Thuật toán E tính.")}</p>
+              )}
             </section>
 
             <section className="grid gap-2 rounded-2xl border border-line bg-cream p-4 text-sm sm:p-5" aria-label={tx("Luật áp dụng cho tình huống này")}>

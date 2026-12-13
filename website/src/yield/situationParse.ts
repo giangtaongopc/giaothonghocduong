@@ -79,6 +79,9 @@ export function parseSituation(text: string): ParseResult {
     control = "nguoi";
     officer.pose = /gio (tay )?(thang dung|len cao|thang len)/.test(all) ? "a" : /(gio|dua) tay (ve )?phia truoc/.test(all) ? "c" : "b";
     officer.facing = /(quay|xoay) (mat )?(ngang|sang ben|ve ben)|nghieng/.test(all) ? "dong" : "nam";
+  } else if (/den (bi )?(hu|tat|hong|mat dien|chop|nhap nhay)|mat dien|cup dien|den vang nhap nhay/.test(all)) {
+    // đèn hư / tắt / vàng nhấp nháy: không có tín hiệu đèn điều khiển
+    control = "khong";
   } else if (kind === "nga-tu" && /den (do|vang|xanh)/.test(all)) {
     control = "den";
     const c = all.match(/den (do|vang|xanh)/)![1];
@@ -162,3 +165,64 @@ export const NOTE: Record<NoteCode, string> = {
   "huong-khong-co": "Có xe đi hướng không có ở nút giao này (vd. ngã ba không có nhánh trước mặt) – máy đã bỏ hoặc đổi hướng xe đó.",
   "qua-6-xe": "Mỗi tình huống tối đa 6 xe – máy chỉ lấy 6 xe đầu.",
 };
+
+// ---- KẾT QUẢ AI (Edge Function situation-ai) → cảnh ----
+type AiKind = VehicleKind;
+/** Dữ liệu AI trả về (khuôn cố định ở máy chủ). */
+export interface AiSituation {
+  junction: Kind;
+  control: Control;
+  light: "do" | "vang" | "xanh" | "khong";
+  priority: "duong-ban" | "duong-cat-ngang" | "khong-ro";
+  officer: { pose: "a" | "b" | "c" | "khong"; facing: "ve-phia-ban" | "ngang" | "khong-ro" };
+  me: { kind: AiKind; move: Move; known: boolean };
+  others: { kind: AiKind; rel: Exclude<Rel, "ban">; move: Move }[];
+}
+
+/**
+ * Đổi kết quả AI thành cấu hình Tự dựng ngã tư – KIỂM LẠI từng trường (không tin máy chủ / AI): giá trị lạ → bỏ, cách
+ * điều khiển không có ở loại nút giao đó → "không có báo hiệu", hướng không có ở nút giao → bỏ xe / đổi hướng (ghi chú).
+ */
+export function fromAi(ai: AiSituation): ParseResult {
+  const notes: Note[] = [];
+  const kind: Kind = (["nga-tu", "nga-ba", "vong-xuyen"] as const).includes(ai.junction) ? ai.junction : "nga-tu";
+  const KIND_OK = (k: unknown): k is VehicleKind => KIND_WORDS.some(([, v]) => v === k) || k === "xe-gan-may";
+  const MOVE_OK = (m: unknown): m is Move => m === "thang" || m === "trai" || m === "phai" || m === "quay-dau";
+  let control: Control = ai.control;
+  let lightKey: string | undefined;
+  if (kind === "vong-xuyen") control = control === "co-bien" ? "co-bien" : "khong-bien";
+  else if (control === "co-bien" || control === "khong-bien") control = "khong";
+  if (control === "den") {
+    if (kind !== "nga-tu" || ai.light === "khong") control = "khong";
+    else lightKey = ai.light === "do" ? "do|xanh" : ai.light === "vang" ? "vang|do" : "xanh|do";
+  }
+  if (!["khong", "den", "uu-tien", "dung-lai", "nguoi", "co-bien", "khong-bien"].includes(control)) control = "khong";
+  const meRoad: BuilderCfg["meRoad"] = kind === "nga-ba" && ai.priority === "duong-ban" ? "chinh" : "nhanh";
+  const main: BuilderCfg["main"] = kind === "nga-tu" && ai.priority === "duong-cat-ngang" ? "dt" : "bn";
+  const officer = {
+    pose: (["a", "b", "c"].includes(ai.officer?.pose) ? ai.officer.pose : "b") as Officer["pose"],
+    facing: ai.officer?.facing === "ngang" ? "dong" : "nam",
+  };
+  if (control === "nguoi" && ai.officer?.pose === "khong") control = "khong";
+  let me: VehCfg = { kind: KIND_OK(ai.me?.kind) ? ai.me.kind : "xe-dap-dien", rel: "ban", move: MOVE_OK(ai.me?.move) ? ai.me.move : "thang" };
+  if (!ai.me?.known) notes.push({ code: "khong-thay-ban" });
+  const armList = armListOf(kind);
+  const meArm = meArmOf(kind, meRoad);
+  const ok = (v: VehCfg) => {
+    const from = armOfRel(armList, meArm, v.rel);
+    return !!from && !!exitOfMove(armList, from, v.move);
+  };
+  if (!ok(me)) {
+    notes.push({ code: "huong-khong-co" });
+    me = { ...me, move: (["thang", "phai", "trai"] as Move[]).find((m) => ok({ ...me, move: m }))! };
+  }
+  const others: VehCfg[] = [];
+  for (const o of Array.isArray(ai.others) ? ai.others : []) {
+    if (!KIND_OK(o?.kind) || !MOVE_OK(o?.move) || !["trai", "phai", "truoc", "sau"].includes(o?.rel)) continue;
+    const v: VehCfg = { kind: o.kind, rel: o.rel, move: o.move };
+    if (ok(v)) others.push(v);
+    else notes.push({ code: "huong-khong-co" });
+  }
+  if (others.length > 5) notes.push({ code: "qua-6-xe" });
+  return { cfg: { kind, control, main, meRoad, officer, veh: [me, ...others.slice(0, 5)] }, lightKey, notes };
+}

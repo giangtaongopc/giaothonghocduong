@@ -389,8 +389,8 @@ const dict: Record<string, string> = {
   "Luật áp dụng cho tình huống này": "The law that applies to this situation",
   'Máy chưa thấy bạn đi xe gì – tạm cho bạn đi xe đạp điện, đi thẳng. Hãy kể thêm, vd. "Em đi xe đạp…".':
     'The computer cannot tell what you ride – assuming an e-bike going straight. Tell it more, e.g. "Em đi xe đạp…" (I ride a bicycle…).',
-  'Máy đọc theo từ khoá, chưa dùng AI – luôn soát phần "Máy hiểu là" trước khi đọc lời giải.':
-    'The computer reads keywords, it does not use AI yet – always check "The computer understood" before reading the answer.',
+  'Máy đọc theo từ khoá trước; câu kể dài, tự nhiên thì bấm "Nhờ AI đọc lại câu này". Luôn soát phần "Máy hiểu là" trước khi đọc lời giải.':
+    'The computer reads keywords first; for a long, natural story press "Ask AI to read this sentence". Always check "The computer understood" before reading the answer.',
   "Máy đọc tình huống thế nào?": "How does the computer read the situation?",
   "Máy hiểu là": "The computer understood",
   "Máy tìm trong câu của bạn: loại nút giao (ngã tư, ngã ba, vòng xuyến), đèn, biển hoặc người điều khiển giao thông, xe của bạn và hướng đi, các xe khác ở phía nào (bên trái, bên phải, trước mặt, phía sau) và đi hướng nào.":
@@ -402,5 +402,18 @@ const dict: Record<string, string> = {
     "Ask a teacher or an expert about this situation – the computer only answers when the law is clear.",
   "Xem luật áp dụng": "See the law that applies",
   "Tình huống của bạn": "Your situation",
+  // GĐ4 bước 2 – AI đọc tình huống
+  "AI đọc (Gemini)": "Read by AI (Gemini)",
+  "đọc theo từ khoá": "read by keywords",
+  "AI đang đọc…": "AI is reading…",
+  "Nhờ AI đọc lại câu này": "Ask AI to read this sentence",
+  "Xem lại cách đọc theo từ khoá": "Back to the keyword reading",
+  "Hôm nay AI đã đọc đủ số lượt cho phép của cả trang – mai thử lại, hoặc sửa câu cho rõ hơn.":
+    "AI has used up today's reading limit for the whole site – try again tomorrow, or make the sentence clearer.",
+  "Máy này đã nhờ AI nhiều lần trong một giờ – chờ một lúc rồi thử lại.":
+    "This device has asked the AI many times in the past hour – wait a while and try again.",
+  "AI chưa đọc được lúc này – vẫn dùng cách đọc theo từ khoá ở trên.": "AI cannot read it right now – the keyword reading above is still used.",
+  "AI chỉ đọc câu của bạn thành dữ liệu; thứ tự đi và căn cứ luật vẫn do Thuật toán E tính.":
+    "AI only turns your sentence into data; the order and the legal basis are still computed by Algorithm E.",
 };
 export default dict;

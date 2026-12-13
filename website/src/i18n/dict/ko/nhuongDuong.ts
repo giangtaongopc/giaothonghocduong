@@ -384,8 +384,8 @@ const dict: Record<string, string> = {
   "Luật áp dụng cho tình huống này": "이 상황에 적용되는 법",
   'Máy chưa thấy bạn đi xe gì – tạm cho bạn đi xe đạp điện, đi thẳng. Hãy kể thêm, vd. "Em đi xe đạp…".':
     "당신이 무엇을 타는지 알 수 없습니다 – 일단 직진하는 전기자전거로 둡니다. 더 적어 주세요. 예: 'Em đi xe đạp…'(자전거를 타고…).",
-  'Máy đọc theo từ khoá, chưa dùng AI – luôn soát phần "Máy hiểu là" trước khi đọc lời giải.':
-    "컴퓨터는 키워드로 읽으며 아직 AI를 쓰지 않습니다 – 답을 읽기 전에 '컴퓨터가 이해한 내용'을 꼭 확인하세요.",
+  'Máy đọc theo từ khoá trước; câu kể dài, tự nhiên thì bấm "Nhờ AI đọc lại câu này". Luôn soát phần "Máy hiểu là" trước khi đọc lời giải.':
+    "컴퓨터는 먼저 키워드로 읽습니다. 길고 자연스러운 이야기라면 '이 문장을 AI에게 다시 읽게 하기'를 누르세요. 답을 읽기 전에 '컴퓨터가 이해한 내용'을 꼭 확인하세요.",
   "Máy đọc tình huống thế nào?": "컴퓨터는 상황을 어떻게 읽나요?",
   "Máy hiểu là": "컴퓨터가 이해한 내용",
   "Máy tìm trong câu của bạn: loại nút giao (ngã tư, ngã ba, vòng xuyến), đèn, biển hoặc người điều khiển giao thông, xe của bạn và hướng đi, các xe khác ở phía nào (bên trái, bên phải, trước mặt, phía sau) và đi hướng nào.":
@@ -397,5 +397,17 @@ const dict: Record<string, string> = {
     "이 상황은 선생님이나 전문가에게 물어보세요 – 컴퓨터는 법이 분명할 때만 답합니다.",
   "Xem luật áp dụng": "적용되는 법 보기",
   "Tình huống của bạn": "당신의 상황",
+  // GĐ4 bước 2 – AI đọc tình huống
+  "AI đọc (Gemini)": "AI가 읽음(Gemini)",
+  "đọc theo từ khoá": "키워드로 읽음",
+  "AI đang đọc…": "AI가 읽는 중…",
+  "Nhờ AI đọc lại câu này": "이 문장을 AI에게 다시 읽게 하기",
+  "Xem lại cách đọc theo từ khoá": "키워드로 읽은 결과로 돌아가기",
+  "Hôm nay AI đã đọc đủ số lượt cho phép của cả trang – mai thử lại, hoặc sửa câu cho rõ hơn.":
+    "오늘 사이트 전체의 AI 읽기 횟수가 다 찼습니다 – 내일 다시 하거나 문장을 더 분명하게 써 주세요.",
+  "Máy này đã nhờ AI nhiều lần trong một giờ – chờ một lúc rồi thử lại.": "이 기기는 한 시간 안에 AI를 여러 번 불렀습니다 – 잠시 기다렸다가 다시 해 보세요.",
+  "AI chưa đọc được lúc này – vẫn dùng cách đọc theo từ khoá ở trên.": "지금은 AI가 읽을 수 없습니다 – 위의 키워드 읽기 결과를 그대로 씁니다.",
+  "AI chỉ đọc câu của bạn thành dữ liệu; thứ tự đi và căn cứ luật vẫn do Thuật toán E tính.":
+    "AI는 당신의 문장을 데이터로 바꿀 뿐이며, 순서와 법적 근거는 여전히 알고리즘 E가 계산합니다.",
 };
 export default dict;
