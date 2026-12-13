@@ -172,5 +172,12 @@ const dict: Record<string, string> = {
   "Khi đến gần đường giao nhau, người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ và nhường đường theo quy định sau đây:":
     "교차로에 가까워지면 도로 교통에 참여하는 차량 운전자는 살피고, 속도를 줄이며, 다음 규정에 따라 길을 양보해야 한다:",
   "đoạn mở đầu": "첫머리",
+  "Người được chở trên xe mô tô hai bánh, xe mô tô ba bánh, xe gắn máy khi tham gia giao thông đường bộ không được thực hiện các hành vi sau đây:":
+    "이륜 오토바이, 삼륜 오토바이, 원동기장치자전거에 탄 동승자는 도로 교통에 참여할 때 다음 행위를 해서는 안 된다:",
+  "a) Mang, vác vật cồng kềnh;": "a) 부피가 큰 물건을 들거나 메는 것;",
+  "b) Sử dụng ô;": "b) 우산을 쓰는 것;",
+  "c) Bám, kéo hoặc đẩy các phương tiện khác;": "c) 다른 차량을 붙잡거나, 끌거나, 미는 것;",
+  "d) Đứng trên yên, giá đèo hàng hoặc ngồi trên tay lái;": "d) 안장이나 짐받이 위에 서거나 핸들 위에 앉는 것;",
+  "đ) Hành vi khác gây mất trật tự, an toàn giao thông đường bộ.": "đ) 그 밖에 도로 교통의 질서와 안전을 해치는 행위.",
 };
 export default dict;

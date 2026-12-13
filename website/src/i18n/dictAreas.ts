@@ -92,6 +92,7 @@ import duongDenJa from "./dict/ja/duongDen";
 import duongDenKo from "./dict/ko/duongDen";
 import { LAW_EXAMPLES } from "@/yield/lawExamples";
 import { KIND_NAME, NOTE } from "@/yield/situationParse";
+import { BEHAVIORS } from "@/yield/behaviors";
 import nhuongDuongEn from "./dict/en/nhuongDuong";
 import nhuongDuongZh from "./dict/zh/nhuongDuong";
 import nhuongDuongJa from "./dict/ja/nhuongDuong";
@@ -370,6 +371,8 @@ const LAW_ON_PAGES: readonly LawKey[] = [
   ...YIELD_LAWS,
   // Tự dựng ngã tư – thẻ Ví dụ của luật
   ...LAW_EXAMPLES.flatMap((e) => e.law),
+  // Tình huống của bạn – hành vi AI thấy trong hình
+  ...Object.values(BEHAVIORS).flatMap((b) => b.law),
   // Cấu tạo xe: căn cứ của bộ phận xe bóc tách 3D
   // (đọc chữ trong tệp: các tệp bộ phận kéo theo mô hình 3D, không nhập được trong test Node)
   ...new Set(
@@ -572,6 +575,7 @@ export const AREAS: Record<Area, AreaSpec> = {
         // thẻ Tình huống của bạn: tên nút giao + lời ghi chú khi đọc câu
         ...Object.values(KIND_NAME),
         ...Object.values(NOTE),
+        ...Object.values(BEHAVIORS).map((b) => b.text),
         // thẻ Ví dụ của luật: tên ví dụ + nút đổi một điều
         ...LAW_EXAMPLES.flatMap((e) => [e.title, ...(e.contrast ? [e.contrast.label] : [])]),
         // nút "Đổi một điều" (GĐ2 luật chạy được)

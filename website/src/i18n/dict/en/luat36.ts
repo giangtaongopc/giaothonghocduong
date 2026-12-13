@@ -175,5 +175,12 @@ const dict: Record<string, string> = {
   "Khi đến gần đường giao nhau, người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ và nhường đường theo quy định sau đây:":
     "When approaching a junction, road users operating vehicles must observe, slow down and give way according to the following rules:",
   "đoạn mở đầu": "opening paragraph",
+  "Người được chở trên xe mô tô hai bánh, xe mô tô ba bánh, xe gắn máy khi tham gia giao thông đường bộ không được thực hiện các hành vi sau đây:":
+    "Passengers on two-wheeled motorcycles, three-wheeled motorcycles and mopeds in road traffic must not do the following:",
+  "a) Mang, vác vật cồng kềnh;": "a) Carry bulky objects;",
+  "b) Sử dụng ô;": "b) Use an umbrella;",
+  "c) Bám, kéo hoặc đẩy các phương tiện khác;": "c) Hold on to, tow or push other vehicles;",
+  "d) Đứng trên yên, giá đèo hàng hoặc ngồi trên tay lái;": "d) Stand on the seat or luggage rack, or sit on the handlebars;",
+  "đ) Hành vi khác gây mất trật tự, an toàn giao thông đường bộ.": "đ) Other acts that disturb road traffic order and safety.",
 };
 export default dict;

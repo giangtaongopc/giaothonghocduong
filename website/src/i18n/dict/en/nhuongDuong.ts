@@ -412,22 +412,45 @@ const dict: Record<string, string> = {
   "Máy này đã nhờ AI nhiều lần trong một giờ – chờ một lúc rồi thử lại.":
     "This device has asked the AI many times in the past hour – wait a while and try again.",
   "AI chưa đọc được lúc này – vẫn dùng cách đọc theo từ khoá ở trên.": "AI cannot read it right now – the keyword reading above is still used.",
-  "Gõ tình huống (có thể thêm hình) rồi bấm Xem luật áp dụng – hoặc chọn một câu mẫu.": "Type a situation (you can add a photo) and press See the law that applies – or pick a sample.",
+  "Gõ tình huống (có thể thêm hình) rồi bấm Xem luật áp dụng – hoặc chọn một câu mẫu.":
+    "Type a situation (you can add a photo) and press See the law that applies – or pick a sample.",
   "Đổi hình": "Change photo",
   "Thêm hình": "Add photo",
   "Hình tình huống bạn chọn": "The situation photo you chose",
-  "Hình được thu nhỏ và xoá thông tin vị trí ngay trên máy bạn, chỉ gửi cho AI đọc một lần, không lưu lại. Gõ thêm một câu (bạn đi hướng nào, xe nào) để AI đọc đúng hơn.": "The photo is shrunk and its location data removed right on your device, sent to the AI once to read, and not stored. Add a sentence (which way you are going, which vehicle you ride) so the AI reads it better.",
+  "Hình được thu nhỏ và xoá thông tin vị trí ngay trên máy bạn, chỉ gửi cho AI đọc một lần, không lưu lại. Gõ thêm một câu (bạn đi hướng nào, xe nào) để AI đọc đúng hơn.":
+    "The photo is shrunk and its location data removed right on your device, sent to the AI once to read, and not stored. Add a sentence (which way you are going, which vehicle you ride) so the AI reads it better.",
   "Bỏ hình": "Remove photo",
-  "Chỉ chụp đường, xe, đèn, biển – không chụp rõ mặt người hay biển số xe.": "Only photograph the road, vehicles, lights and signs – not people's faces or number plates.",
+  "Chỉ chụp đường, xe, đèn, biển – không chụp rõ mặt người hay biển số xe.":
+    "Only photograph the road, vehicles, lights and signs – not people's faces or number plates.",
   "Không mở được hình này – chọn hình JPG hoặc PNG khác.": "This photo cannot be opened – choose another JPG or PNG photo.",
-  "Máy này đã gửi nhiều hình trong một giờ – chờ một lúc rồi thử lại, hoặc gõ tình huống bằng chữ.": "This device has sent many photos within an hour – wait a while and try again, or type the situation in words.",
+  "Máy này đã gửi nhiều hình trong một giờ – chờ một lúc rồi thử lại, hoặc gõ tình huống bằng chữ.":
+    "This device has sent many photos within an hour – wait a while and try again, or type the situation in words.",
   "Hình này không gửi được – chọn hình chụp khác (JPG hoặc PNG).": "This photo cannot be sent – choose another photo (JPG or PNG).",
-  "AI chưa đọc được hình lúc này – thử lại, hoặc gõ tình huống bằng chữ.": "The AI cannot read the photo right now – try again, or type the situation in words.",
+  "AI chưa đọc được hình lúc này – thử lại, hoặc gõ tình huống bằng chữ.":
+    "The AI cannot read the photo right now – try again, or type the situation in words.",
   "Hình của bạn – so với cảnh máy dựng lại bên cạnh.": "Your photo – compare it with the scene the computer rebuilt next to it.",
   "AI đang xem hình… (có thể mất đến một phút)": "The AI is looking at the photo… (this can take up to a minute)",
   "AI đang xem hình…": "The AI is looking at the photo…",
   "Nhờ AI đọc câu + hình": "Ask the AI to read the sentence + photo",
   "AI đọc câu + hình (Gemini)": "AI read the sentence + photo (Gemini)",
+  "Người lái hoặc người ngồi sau xe máy, xe gắn máy không đội mũ bảo hiểm": "The rider or passenger of a motorbike or moped is not wearing a helmet",
+  "Người lái hoặc người ngồi sau xe đạp điện (xe đạp máy) không đội mũ bảo hiểm":
+    "The rider or passenger of an e-bike (motor-assisted bicycle) is not wearing a helmet",
+  "Các xe máy đi dàn hàng ngang": "Motorbikes are riding side by side across the road",
+  "Xe máy đi vào phần đường dành cho người đi bộ (vỉa hè, đường đi bộ)": "A motorbike is riding on the part of the road for pedestrians (pavement, footpath)",
+  "Người ngồi sau xe máy mang vác vật cồng kềnh, che ô, bám kéo xe khác hoặc đứng trên yên":
+    "A motorbike passenger is carrying bulky objects, holding an umbrella, holding on to another vehicle or standing on the seat",
+  "Xe đi tiếp khi đèn phía mình đang đỏ": "A vehicle keeps going while its light is red",
+  "Xe đi ngược chiều hoặc sai phần đường, làn đường": "A vehicle is going the wrong way or in the wrong part of the road or lane",
+  "Người đi bộ trèo qua dải phân cách hoặc đu bám xe đang chạy": "A pedestrian is climbing over the median or hanging on to a moving vehicle",
+  "AI thấy trong hình / câu của bạn": "What the AI sees in your photo / sentence",
+  "Luật quy định:": "The law says:",
+  "AI có thể nhìn nhầm – hãy so lại với hình. Đây là điều luật để hiểu, không phải kết luận xử phạt.":
+    "The AI can be wrong – check against the photo. This is the law to help you understand, not a ruling on a penalty.",
+  "Đây không phải câu hỏi xe nào đi trước ở nút giao – máy không dựng ngã tư.":
+    "This is not a question of which vehicle goes first at a junction – the computer does not build an intersection.",
+  "AI không thấy rõ hành vi nào trong danh sách máy biết. Kể thêm bằng chữ: bạn đi xe gì, tới chỗ nào, các xe khác đi hướng nào.":
+    "The AI sees no clear behaviour from the list it knows. Tell more in words: what you ride, where you are, which way the other vehicles go.",
   "AI chỉ đọc câu của bạn thành dữ liệu; thứ tự đi và căn cứ luật vẫn do Thuật toán E tính.":
     "AI only turns your sentence into data; the order and the legal basis are still computed by Algorithm E.",
 };

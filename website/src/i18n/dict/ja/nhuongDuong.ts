@@ -404,15 +404,19 @@ const dict: Record<string, string> = {
     "今日はサイト全体でAIの読み取り回数の上限に達しました――明日もう一度試すか、文をわかりやすくしてください。",
   "Máy này đã nhờ AI nhiều lần trong một giờ – chờ một lúc rồi thử lại.": "この端末は1時間に何度もAIに頼んでいます――しばらく待ってからもう一度試してください。",
   "AI chưa đọc được lúc này – vẫn dùng cách đọc theo từ khoá ở trên.": "今はAIが読み取れません――上のキーワードでの読み取りをそのまま使います。",
-  "Gõ tình huống (có thể thêm hình) rồi bấm Xem luật áp dụng – hoặc chọn một câu mẫu.": "状況を入力（写真も追加できます）して「適用される法令を見る」を押すか、例を選んでください。",
+  "Gõ tình huống (có thể thêm hình) rồi bấm Xem luật áp dụng – hoặc chọn một câu mẫu.":
+    "状況を入力（写真も追加できます）して「適用される法令を見る」を押すか、例を選んでください。",
   "Đổi hình": "写真を変える",
   "Thêm hình": "写真を追加",
   "Hình tình huống bạn chọn": "あなたが選んだ状況の写真",
-  "Hình được thu nhỏ và xoá thông tin vị trí ngay trên máy bạn, chỉ gửi cho AI đọc một lần, không lưu lại. Gõ thêm một câu (bạn đi hướng nào, xe nào) để AI đọc đúng hơn.": "写真はあなたの端末上で縮小され、位置情報が消されます。AIに一度だけ送って読ませ、保存しません。一文（どちらへ進むか、どの車両か）を書き足すと、AIがより正しく読めます。",
+  "Hình được thu nhỏ và xoá thông tin vị trí ngay trên máy bạn, chỉ gửi cho AI đọc một lần, không lưu lại. Gõ thêm một câu (bạn đi hướng nào, xe nào) để AI đọc đúng hơn.":
+    "写真はあなたの端末上で縮小され、位置情報が消されます。AIに一度だけ送って読ませ、保存しません。一文（どちらへ進むか、どの車両か）を書き足すと、AIがより正しく読めます。",
   "Bỏ hình": "写真を外す",
-  "Chỉ chụp đường, xe, đèn, biển – không chụp rõ mặt người hay biển số xe.": "道路・車両・信号・標識だけを撮り、人の顔やナンバープレートがはっきり写らないようにしてください。",
+  "Chỉ chụp đường, xe, đèn, biển – không chụp rõ mặt người hay biển số xe.":
+    "道路・車両・信号・標識だけを撮り、人の顔やナンバープレートがはっきり写らないようにしてください。",
   "Không mở được hình này – chọn hình JPG hoặc PNG khác.": "この写真は開けません――別のJPGかPNGの写真を選んでください。",
-  "Máy này đã gửi nhiều hình trong một giờ – chờ một lúc rồi thử lại, hoặc gõ tình huống bằng chữ.": "この端末は1時間に多くの写真を送りました――しばらく待って再度試すか、状況を文字で入力してください。",
+  "Máy này đã gửi nhiều hình trong một giờ – chờ một lúc rồi thử lại, hoặc gõ tình huống bằng chữ.":
+    "この端末は1時間に多くの写真を送りました――しばらく待って再度試すか、状況を文字で入力してください。",
   "Hình này không gửi được – chọn hình chụp khác (JPG hoặc PNG).": "この写真は送れません――別の写真（JPGかPNG）を選んでください。",
   "AI chưa đọc được hình lúc này – thử lại, hoặc gõ tình huống bằng chữ.": "今はAIが写真を読み取れません――再度試すか、状況を文字で入力してください。",
   "Hình của bạn – so với cảnh máy dựng lại bên cạnh.": "あなたの写真――隣にコンピューターが再現した場面と比べてください。",
@@ -420,6 +424,24 @@ const dict: Record<string, string> = {
   "AI đang xem hình…": "AIが写真を見ています…",
   "Nhờ AI đọc câu + hình": "AIに文＋写真を読ませる",
   "AI đọc câu + hình (Gemini)": "AIが文＋写真を読み取り（Gemini）",
+  "Người lái hoặc người ngồi sau xe máy, xe gắn máy không đội mũ bảo hiểm": "バイク・原付の運転者または同乗者がヘルメットをかぶっていない",
+  "Người lái hoặc người ngồi sau xe đạp điện (xe đạp máy) không đội mũ bảo hiểm":
+    "電動自転車（原動機付補助自転車）の運転者または同乗者がヘルメットをかぶっていない",
+  "Các xe máy đi dàn hàng ngang": "バイクが横に並んで走っている",
+  "Xe máy đi vào phần đường dành cho người đi bộ (vỉa hè, đường đi bộ)": "バイクが歩行者用の部分（歩道）を走っている",
+  "Người ngồi sau xe máy mang vác vật cồng kềnh, che ô, bám kéo xe khác hoặc đứng trên yên":
+    "バイクの同乗者がかさばる物を持つ、傘をさす、他の車につかまる、または座席に立っている",
+  "Xe đi tiếp khi đèn phía mình đang đỏ": "自分の側の信号が赤なのに車両が進んでいる",
+  "Xe đi ngược chiều hoặc sai phần đường, làn đường": "車両が逆走している、または通行部分・車線を誤っている",
+  "Người đi bộ trèo qua dải phân cách hoặc đu bám xe đang chạy": "歩行者が中央分離帯を乗り越える、または走行中の車につかまっている",
+  "AI thấy trong hình / câu của bạn": "AIがあなたの写真／文に見たこと",
+  "Luật quy định:": "法令の定め：",
+  "AI có thể nhìn nhầm – hãy so lại với hình. Đây là điều luật để hiểu, không phải kết luận xử phạt.":
+    "AIは見間違えることがあります――写真と見比べてください。これは理解のための条文で、処罰の結論ではありません。",
+  "Đây không phải câu hỏi xe nào đi trước ở nút giao – máy không dựng ngã tư.":
+    "これは交差点でどの車が先に進むかという問題ではありません――コンピューターは交差点を作りません。",
+  "AI không thấy rõ hành vi nào trong danh sách máy biết. Kể thêm bằng chữ: bạn đi xe gì, tới chỗ nào, các xe khác đi hướng nào.":
+    "AIは知っている行為をはっきり見つけられませんでした。文字で補ってください：何に乗っているか、どこにいるか、他の車がどちらへ進むか。",
   "AI chỉ đọc câu của bạn thành dữ liệu; thứ tự đi và căn cứ luật vẫn do Thuật toán E tính.":
     "AIはあなたの文をデータにするだけです。順番と法的根拠は引き続きアルゴリズムEが計算します。",
 };

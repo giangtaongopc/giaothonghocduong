@@ -5,12 +5,15 @@
 // đọc câu, kết quả kiểm lại bằng fromAi. Sai chỗ nào thì mở sang Tự dựng ngã tư để sửa từng ô. Không lưu câu học sinh gõ.
 // Thêm hình: ảnh thu nhỏ + bỏ EXIF ngay trên máy (photoShrink), gửi kèm câu cho AI đọc (giới hạn riêng 5 ảnh/giờ); hình
 // gốc hiện cạnh cảnh 3D máy dựng lại để học sinh so. Không lưu ảnh.
+// Hình / câu không phải câu hỏi xe nào đi trước (vd người đi xe máy không đội mũ) → AI báo yieldScene=false: không dựng
+// ngã tư, chỉ hiện hành vi thấy rõ (danh sách cố định behaviors.ts) kèm điều luật trích nguyên văn.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Bot, Camera, LoaderCircle, Route, Sparkles, Square, Wrench, X } from "lucide-react";
 import { solve } from "../../supabase/functions/_shared/algo/yield/solve.ts";
 import { LawQuote } from "@/components/LawQuote";
 import { Button } from "@/components/ui";
 import { buildScene, COLOR_NAME, CONTROLS, KINDS, LETTERS, MOVES, REL_NAME, type BuilderCfg } from "./builderModel";
+import { BEHAVIORS, type BehaviorCode } from "./behaviors";
 import { appliedLaws } from "./lawExampleRules";
 import { shrinkPhoto, type SituationPhoto } from "./photoShrink";
 import { relNames } from "./relNames";
@@ -65,7 +68,9 @@ export function YieldYourSituation({ onOpenBuilder }: { onOpenBuilder: (cfg: Bui
       cur?.key !== key ? cur : "ai" in r ? { key, state: "ok", result: fromAi(r.ai) } : { key, state: "error", error: r.error, reason: r.reason },
     );
   };
-  const scene = useMemo(() => (parsed ? buildScene(parsed.cfg, parsed.lightKey ?? "", "") : null), [parsed]);
+  const showYield = !!parsed && parsed.yieldScene !== false;
+  const seen = useMemo(() => [...new Set((parsed?.behaviors ?? []).map((b) => b.code))] as BehaviorCode[], [parsed]);
+  const scene = useMemo(() => (parsed && showYield ? buildScene(parsed.cfg, parsed.lightKey ?? "", "") : null), [parsed, showYield]);
   const sol = useMemo(() => (scene ? solve(scene) : null), [scene]);
   const empty = useMemo(() => buildScene({ ...parseSituation("").cfg, veh: [] }, "", ""), []);
   const sim = useSim(scene ?? empty, !!scene && simOn);
@@ -227,6 +232,8 @@ export function YieldYourSituation({ onOpenBuilder }: { onOpenBuilder: (cfg: Bui
         >
           {scene ? (
             <YieldScene3D scene={scene} me="x1" camView={camView} run={simOn ? sim.run : null} className="h-full w-full" />
+          ) : photo && aiFor ? (
+            <img src={photo.url} alt={tx("Hình tình huống bạn chọn")} className="h-full w-full bg-ink/5 object-contain" />
           ) : (
             <div className="grid h-full place-items-center bg-cream p-6 text-center text-muted">
               {tx("Gõ tình huống (có thể thêm hình) rồi bấm Xem luật áp dụng – hoặc chọn một câu mẫu.")}
@@ -242,11 +249,29 @@ export function YieldYourSituation({ onOpenBuilder }: { onOpenBuilder: (cfg: Bui
       </div>
 
       <div className="grid min-w-0 content-start gap-4 lg:sticky lg:top-20 lg:max-h-[calc(100svh-6rem)] lg:overflow-y-auto lg:pr-1">
-        {aiFor && photo && (
+        {aiFor && photo && scene && (
           <figure className="grid gap-1.5 rounded-2xl border border-line bg-white p-3 text-sm shadow-sm">
             <img src={photo.url} alt={tx("Hình tình huống bạn chọn")} className="max-h-64 w-full rounded-xl object-contain" />
             <figcaption className="text-xs text-muted">{tx("Hình của bạn – so với cảnh máy dựng lại bên cạnh.")}</figcaption>
           </figure>
+        )}
+        {seen.length > 0 && (
+          <section
+            className="grid gap-2 rounded-2xl border-2 border-danger-ink/40 bg-white p-4 text-sm shadow-sm sm:p-5"
+            aria-label={tx("AI thấy trong hình / câu của bạn")}
+          >
+            <h3 className="text-base font-extrabold">{tx("AI thấy trong hình / câu của bạn")}</h3>
+            {seen.map((c) => (
+              <div key={c} className="grid gap-1 rounded-xl bg-danger-soft/40 p-3">
+                <p className="font-bold">{tx(BEHAVIORS[c].text)}</p>
+                <p className="text-xs font-bold text-muted">{tx("Luật quy định:")}</p>
+                {BEHAVIORS[c].law.map((k) => (
+                  <LawQuote key={k} k={k} open />
+                ))}
+              </div>
+            ))}
+            <p className="text-xs text-muted">{tx("AI có thể nhìn nhầm – hãy so lại với hình. Đây là điều luật để hiểu, không phải kết luận xử phạt.")}</p>
+          </section>
         )}
         {!parsed && aiFor?.state === "loading" ? (
           <section className="flex items-center gap-2 rounded-2xl border border-line bg-white p-4 text-sm font-bold shadow-sm sm:p-5" aria-live="polite">
@@ -256,6 +281,21 @@ export function YieldYourSituation({ onOpenBuilder }: { onOpenBuilder: (cfg: Bui
           <p className="rounded-2xl bg-danger-soft p-4 text-sm text-danger-ink" role="alert">
             {aiErrText(aiFor)}
           </p>
+        ) : parsed && !showYield ? (
+          <section className="grid gap-2 rounded-2xl border border-line bg-white p-4 text-sm shadow-sm sm:p-5" aria-label={tx("Máy hiểu là")}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-base font-extrabold">{tx("Máy hiểu là")}</h3>
+              <span className="rounded-full bg-cream px-2 py-0.5 text-xs font-bold text-muted">
+                {photo ? tx("AI đọc câu + hình (Gemini)") : tx("AI đọc (Gemini)")}
+              </span>
+            </div>
+            <p>{tx("Đây không phải câu hỏi xe nào đi trước ở nút giao – máy không dựng ngã tư.")}</p>
+            {seen.length === 0 && (
+              <p className="text-muted">
+                {tx("AI không thấy rõ hành vi nào trong danh sách máy biết. Kể thêm bằng chữ: bạn đi xe gì, tới chỗ nào, các xe khác đi hướng nào.")}
+              </p>
+            )}
+          </section>
         ) : !parsed || !scene || !sol || !names ? (
           <section className="grid gap-2 rounded-2xl border border-line bg-white p-4 text-sm shadow-sm sm:p-5">
             <h3 className="text-base font-extrabold">{tx("Máy đọc tình huống thế nào?")}</h3>

@@ -403,11 +403,13 @@ const dict: Record<string, string> = {
   "Đổi hình": "换图片",
   "Thêm hình": "加图片",
   "Hình tình huống bạn chọn": "你选的情景图片",
-  "Hình được thu nhỏ và xoá thông tin vị trí ngay trên máy bạn, chỉ gửi cho AI đọc một lần, không lưu lại. Gõ thêm một câu (bạn đi hướng nào, xe nào) để AI đọc đúng hơn.": "图片在你的设备上就被缩小并删除位置信息，只发送给AI读取一次，不会保存。再写一句话（你往哪个方向走、骑什么车），AI会读得更准。",
+  "Hình được thu nhỏ và xoá thông tin vị trí ngay trên máy bạn, chỉ gửi cho AI đọc một lần, không lưu lại. Gõ thêm một câu (bạn đi hướng nào, xe nào) để AI đọc đúng hơn.":
+    "图片在你的设备上就被缩小并删除位置信息，只发送给AI读取一次，不会保存。再写一句话（你往哪个方向走、骑什么车），AI会读得更准。",
   "Bỏ hình": "删除图片",
   "Chỉ chụp đường, xe, đèn, biển – không chụp rõ mặt người hay biển số xe.": "只拍道路、车辆、信号灯和标志——不要拍清楚人脸或车牌。",
   "Không mở được hình này – chọn hình JPG hoặc PNG khác.": "无法打开这张图片——请选另一张JPG或PNG图片。",
-  "Máy này đã gửi nhiều hình trong một giờ – chờ một lúc rồi thử lại, hoặc gõ tình huống bằng chữ.": "这台设备一小时内已发送很多图片——请稍后再试，或用文字输入情景。",
+  "Máy này đã gửi nhiều hình trong một giờ – chờ một lúc rồi thử lại, hoặc gõ tình huống bằng chữ.":
+    "这台设备一小时内已发送很多图片——请稍后再试，或用文字输入情景。",
   "Hình này không gửi được – chọn hình chụp khác (JPG hoặc PNG).": "这张图片无法发送——请选另一张图片（JPG或PNG）。",
   "AI chưa đọc được hình lúc này – thử lại, hoặc gõ tình huống bằng chữ.": "AI暂时无法读取图片——请再试，或用文字输入情景。",
   "Hình của bạn – so với cảnh máy dựng lại bên cạnh.": "你的图片——和旁边电脑重建的场景对比。",
@@ -415,6 +417,21 @@ const dict: Record<string, string> = {
   "AI đang xem hình…": "AI正在看图片……",
   "Nhờ AI đọc câu + hình": "请AI读句子＋图片",
   "AI đọc câu + hình (Gemini)": "AI读取句子＋图片（Gemini）",
+  "Người lái hoặc người ngồi sau xe máy, xe gắn máy không đội mũ bảo hiểm": "摩托车、轻便摩托车的驾驶人或后座乘客没有戴头盔",
+  "Người lái hoặc người ngồi sau xe đạp điện (xe đạp máy) không đội mũ bảo hiểm": "电动自行车（助力自行车）的骑车人或后座乘客没有戴头盔",
+  "Các xe máy đi dàn hàng ngang": "几辆摩托车并排横着行驶",
+  "Xe máy đi vào phần đường dành cho người đi bộ (vỉa hè, đường đi bộ)": "摩托车驶入行人专用的道路部分（人行道、步行道）",
+  "Người ngồi sau xe máy mang vác vật cồng kềnh, che ô, bám kéo xe khác hoặc đứng trên yên": "摩托车后座乘客携带庞大物品、打伞、攀拉其他车辆或站在座椅上",
+  "Xe đi tiếp khi đèn phía mình đang đỏ": "本方向是红灯时车辆继续行驶",
+  "Xe đi ngược chiều hoặc sai phần đường, làn đường": "车辆逆行或走错道路部分、车道",
+  "Người đi bộ trèo qua dải phân cách hoặc đu bám xe đang chạy": "行人翻越隔离带或攀扶行驶中的车辆",
+  "AI thấy trong hình / câu của bạn": "AI在你的图片／句子里看到的",
+  "Luật quy định:": "法律规定：",
+  "AI có thể nhìn nhầm – hãy so lại với hình. Đây là điều luật để hiểu, không phải kết luận xử phạt.":
+    "AI可能看错——请对照图片检查。这是帮助理解的法律条文，不是处罚结论。",
+  "Đây không phải câu hỏi xe nào đi trước ở nút giao – máy không dựng ngã tư.": "这不是路口哪辆车先行的问题——电脑不搭建十字路口。",
+  "AI không thấy rõ hành vi nào trong danh sách máy biết. Kể thêm bằng chữ: bạn đi xe gì, tới chỗ nào, các xe khác đi hướng nào.":
+    "AI没有清楚看到它所知道的行为。请用文字补充：你骑什么车、到了哪里、其他车往哪个方向走。",
   "AI chỉ đọc câu của bạn thành dữ liệu; thứ tự đi và căn cứ luật vẫn do Thuật toán E tính.": "AI只把你的句子转成数据；通行顺序和法律依据仍由算法E计算。",
 };
 export default dict;

@@ -406,15 +406,18 @@ const dict: Record<string, string> = {
     "오늘 사이트 전체의 AI 읽기 횟수가 다 찼습니다 – 내일 다시 하거나 문장을 더 분명하게 써 주세요.",
   "Máy này đã nhờ AI nhiều lần trong một giờ – chờ một lúc rồi thử lại.": "이 기기는 한 시간 안에 AI를 여러 번 불렀습니다 – 잠시 기다렸다가 다시 해 보세요.",
   "AI chưa đọc được lúc này – vẫn dùng cách đọc theo từ khoá ở trên.": "지금은 AI가 읽을 수 없습니다 – 위의 키워드 읽기 결과를 그대로 씁니다.",
-  "Gõ tình huống (có thể thêm hình) rồi bấm Xem luật áp dụng – hoặc chọn một câu mẫu.": "상황을 입력(사진도 추가 가능)하고 '적용되는 법 보기'를 누르거나 예시를 고르세요.",
+  "Gõ tình huống (có thể thêm hình) rồi bấm Xem luật áp dụng – hoặc chọn một câu mẫu.":
+    "상황을 입력(사진도 추가 가능)하고 '적용되는 법 보기'를 누르거나 예시를 고르세요.",
   "Đổi hình": "사진 바꾸기",
   "Thêm hình": "사진 추가",
   "Hình tình huống bạn chọn": "선택한 상황 사진",
-  "Hình được thu nhỏ và xoá thông tin vị trí ngay trên máy bạn, chỉ gửi cho AI đọc một lần, không lưu lại. Gõ thêm một câu (bạn đi hướng nào, xe nào) để AI đọc đúng hơn.": "사진은 내 기기에서 바로 줄이고 위치 정보를 지운 뒤, AI가 읽도록 한 번만 보내며 저장하지 않습니다. 한 문장(어느 방향으로 가는지, 어떤 차인지)을 덧붙이면 AI가 더 정확히 읽습니다.",
+  "Hình được thu nhỏ và xoá thông tin vị trí ngay trên máy bạn, chỉ gửi cho AI đọc một lần, không lưu lại. Gõ thêm một câu (bạn đi hướng nào, xe nào) để AI đọc đúng hơn.":
+    "사진은 내 기기에서 바로 줄이고 위치 정보를 지운 뒤, AI가 읽도록 한 번만 보내며 저장하지 않습니다. 한 문장(어느 방향으로 가는지, 어떤 차인지)을 덧붙이면 AI가 더 정확히 읽습니다.",
   "Bỏ hình": "사진 빼기",
   "Chỉ chụp đường, xe, đèn, biển – không chụp rõ mặt người hay biển số xe.": "도로, 차량, 신호등, 표지만 찍고 사람 얼굴이나 번호판은 또렷하게 찍지 마세요.",
   "Không mở được hình này – chọn hình JPG hoặc PNG khác.": "이 사진을 열 수 없습니다 – 다른 JPG 또는 PNG 사진을 고르세요.",
-  "Máy này đã gửi nhiều hình trong một giờ – chờ một lúc rồi thử lại, hoặc gõ tình huống bằng chữ.": "이 기기는 한 시간 안에 사진을 많이 보냈습니다 – 잠시 후 다시 하거나 상황을 글로 입력하세요.",
+  "Máy này đã gửi nhiều hình trong một giờ – chờ một lúc rồi thử lại, hoặc gõ tình huống bằng chữ.":
+    "이 기기는 한 시간 안에 사진을 많이 보냈습니다 – 잠시 후 다시 하거나 상황을 글로 입력하세요.",
   "Hình này không gửi được – chọn hình chụp khác (JPG hoặc PNG).": "이 사진은 보낼 수 없습니다 – 다른 사진(JPG 또는 PNG)을 고르세요.",
   "AI chưa đọc được hình lúc này – thử lại, hoặc gõ tình huống bằng chữ.": "지금은 AI가 사진을 읽을 수 없습니다 – 다시 하거나 상황을 글로 입력하세요.",
   "Hình của bạn – so với cảnh máy dựng lại bên cạnh.": "내 사진 – 옆에 컴퓨터가 다시 만든 장면과 비교해 보세요.",
@@ -422,6 +425,23 @@ const dict: Record<string, string> = {
   "AI đang xem hình…": "AI가 사진을 보고 있습니다…",
   "Nhờ AI đọc câu + hình": "AI에게 문장 + 사진 읽기 맡기기",
   "AI đọc câu + hình (Gemini)": "AI가 문장 + 사진을 읽음 (Gemini)",
+  "Người lái hoặc người ngồi sau xe máy, xe gắn máy không đội mũ bảo hiểm": "오토바이·원동기장치자전거 운전자나 동승자가 헬멧을 쓰지 않음",
+  "Người lái hoặc người ngồi sau xe đạp điện (xe đạp máy) không đội mũ bảo hiểm": "전기자전거(동력보조 자전거) 운전자나 동승자가 헬멧을 쓰지 않음",
+  "Các xe máy đi dàn hàng ngang": "오토바이들이 옆으로 나란히 달림",
+  "Xe máy đi vào phần đường dành cho người đi bộ (vỉa hè, đường đi bộ)": "오토바이가 보행자용 부분(보도, 보행로)으로 달림",
+  "Người ngồi sau xe máy mang vác vật cồng kềnh, che ô, bám kéo xe khác hoặc đứng trên yên":
+    "오토바이 동승자가 부피 큰 물건을 들거나, 우산을 쓰거나, 다른 차를 붙잡거나, 안장 위에 섬",
+  "Xe đi tiếp khi đèn phía mình đang đỏ": "자기 쪽 신호가 빨간불인데 차가 계속 감",
+  "Xe đi ngược chiều hoặc sai phần đường, làn đường": "차가 역주행하거나 도로 부분·차로를 잘못 감",
+  "Người đi bộ trèo qua dải phân cách hoặc đu bám xe đang chạy": "보행자가 중앙분리대를 넘거나 달리는 차에 매달림",
+  "AI thấy trong hình / câu của bạn": "AI가 사진 / 문장에서 본 것",
+  "Luật quy định:": "법 규정:",
+  "AI có thể nhìn nhầm – hãy so lại với hình. Đây là điều luật để hiểu, không phải kết luận xử phạt.":
+    "AI는 잘못 볼 수 있습니다 – 사진과 다시 비교해 보세요. 이해를 돕는 법 조항이며 처벌 결론이 아닙니다.",
+  "Đây không phải câu hỏi xe nào đi trước ở nút giao – máy không dựng ngã tư.":
+    "교차로에서 어느 차가 먼저 가는지에 대한 질문이 아닙니다 – 컴퓨터가 교차로를 만들지 않습니다.",
+  "AI không thấy rõ hành vi nào trong danh sách máy biết. Kể thêm bằng chữ: bạn đi xe gì, tới chỗ nào, các xe khác đi hướng nào.":
+    "AI가 아는 목록의 행동을 뚜렷하게 찾지 못했습니다. 글로 더 알려 주세요: 무엇을 타는지, 어디에 있는지, 다른 차들이 어느 쪽으로 가는지.",
   "AI chỉ đọc câu của bạn thành dữ liệu; thứ tự đi và căn cứ luật vẫn do Thuật toán E tính.":
     "AI는 당신의 문장을 데이터로 바꿀 뿐이며, 순서와 법적 근거는 여전히 알고리즘 E가 계산합니다.",
 };

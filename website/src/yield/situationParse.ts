@@ -4,6 +4,7 @@
 // nói rõ "máy tạm hiểu là…", người dùng sửa tiếp trong Tự dựng ngã tư.
 import type { Move, Officer, VehicleKind } from "../../supabase/functions/_shared/algo/yield/scene.ts";
 import { armListOf, armOfRel, exitOfMove, meArmOf, type BuilderCfg, type Control, type Kind, type Rel, type VehCfg } from "./builderModel";
+import { isBehavior, type BehaviorCode } from "./behaviors";
 
 /** Bỏ dấu, chữ thường, gộp khoảng trắng. */
 export function fold(s: string): string {
@@ -39,11 +40,20 @@ export interface Note {
   /** Đoạn câu liên quan (nguyên văn người dùng gõ). */
   part?: string;
 }
+export type BehaviorWho = VehicleKind | "nguoi-di-bo";
+export interface Behavior {
+  code: BehaviorCode;
+  who: BehaviorWho;
+}
 export interface ParseResult {
   cfg: BuilderCfg;
   /** Màu đèn "Bắc–Nam|Đông–Tây" khi có đèn (bạn đi trục Bắc–Nam). */
   lightKey?: string;
   notes: Note[];
+  /** false = không phải câu hỏi xe nào đi trước (vd hình chụp người không đội mũ) → không dựng ngã tư. Mặc định true. */
+  yieldScene?: boolean;
+  /** Hành vi AI thấy rõ trong hình / câu (danh sách cố định ở behaviors.ts). */
+  behaviors?: Behavior[];
 }
 
 function kindOf(f: string): VehicleKind | null {
@@ -185,6 +195,8 @@ export interface AiSituation {
   officer: { pose: "a" | "b" | "c" | "khong"; facing: "ve-phia-ban" | "ngang" | "khong-ro" };
   me: { kind: AiKind; move: Move; known: boolean };
   others: { kind: AiKind; rel: Exclude<Rel, "ban">; move: Move }[];
+  yieldScene?: boolean;
+  behaviors?: { code: string; who: string }[];
 }
 
 /**
@@ -213,7 +225,13 @@ export function fromAi(ai: AiSituation): ParseResult {
   };
   if (control === "nguoi" && ai.officer?.pose === "khong") control = "khong";
   let me: VehCfg = { kind: KIND_OK(ai.me?.kind) ? ai.me.kind : "xe-dap-dien", rel: "ban", move: MOVE_OK(ai.me?.move) ? ai.me.move : "thang" };
-  if (!ai.me?.known) notes.push({ code: "khong-thay-ban" });
+  const yieldScene = ai.yieldScene !== false;
+  const behaviors: Behavior[] = [];
+  for (const b of Array.isArray(ai.behaviors) ? ai.behaviors : []) {
+    if (!isBehavior(b?.code) || !(KIND_OK(b?.who) || b?.who === "nguoi-di-bo")) continue;
+    if (!behaviors.some((x) => x.code === b.code && x.who === b.who)) behaviors.push({ code: b.code, who: b.who as BehaviorWho });
+  }
+  if (!ai.me?.known && yieldScene) notes.push({ code: "khong-thay-ban" });
   const armList = armListOf(kind);
   const meArm = meArmOf(kind, meRoad);
   const ok = (v: VehCfg) => {
@@ -232,5 +250,5 @@ export function fromAi(ai: AiSituation): ParseResult {
     else notes.push({ code: "huong-khong-co" });
   }
   if (others.length > 5) notes.push({ code: "qua-6-xe" });
-  return { cfg: { kind, control, main, meRoad, officer, veh: [me, ...others.slice(0, 5)] }, lightKey, notes };
+  return { cfg: { kind, control, main, meRoad, officer, veh: [me, ...others.slice(0, 5)] }, lightKey, notes, yieldScene, behaviors: behaviors.slice(0, 8) };
 }

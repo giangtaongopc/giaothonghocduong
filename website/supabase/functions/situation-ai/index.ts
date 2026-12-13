@@ -53,6 +53,18 @@ const KINDS = [
 ] as const;
 const MOVES = ["thang", "trai", "phai", "quay-dau"] as const;
 const RELS = ["trai", "phai", "truoc", "sau"] as const;
+// Hành vi thấy rõ – trùng mã với src/yield/behaviors.ts (test behaviors.test.ts kiểm)
+const BEHAVIORS = [
+  "khong-mu-mo-to",
+  "khong-mu-xe-dap-may",
+  "dan-hang-ngang",
+  "len-phan-duong-di-bo",
+  "nguoi-ngoi-sau-sai",
+  "vuot-den-do",
+  "di-sai-phan-duong",
+  "di-bo-vuot-phan-cach",
+] as const;
+const WHO = [...KINDS, "nguoi-di-bo"] as const;
 
 const Out = z
   .object({
@@ -63,6 +75,11 @@ const Out = z
     officer: z.object({ pose: z.enum(["a", "b", "c", "khong"]), facing: z.enum(["ve-phia-ban", "ngang", "khong-ro"]) }),
     me: z.object({ kind: z.enum(KINDS), move: z.enum(MOVES), known: z.boolean() }),
     others: z.array(z.object({ kind: z.enum(KINDS), rel: z.enum(RELS), move: z.enum(MOVES) })).max(10),
+    yieldScene: z.boolean().default(true),
+    behaviors: z
+      .array(z.object({ code: z.enum(BEHAVIORS), who: z.enum(WHO) }))
+      .max(8)
+      .default([]),
   })
   .strip();
 
@@ -81,11 +98,15 @@ const SCHEMA = {
     },
     me: { type: "OBJECT", properties: { kind: S(KINDS), move: S(MOVES), known: { type: "BOOLEAN" } }, required: ["kind", "move", "known"] },
     others: { type: "ARRAY", items: { type: "OBJECT", properties: { kind: S(KINDS), rel: S(RELS), move: S(MOVES) }, required: ["kind", "rel", "move"] } },
+    yieldScene: { type: "BOOLEAN" },
+    behaviors: { type: "ARRAY", items: { type: "OBJECT", properties: { code: S(BEHAVIORS), who: S(WHO) }, required: ["code", "who"] } },
   },
-  required: ["junction", "control", "light", "priority", "officer", "me", "others"],
+  required: ["yieldScene", "behaviors", "junction", "control", "light", "priority", "officer", "me", "others"],
 };
 
-const SYSTEM = `Bạn chuyển lời kể tình huống giao thông của học sinh Việt Nam thành dữ liệu theo khuôn đã cho. KHÔNG giải thích, KHÔNG phán ai đúng sai.
+const SYSTEM = `Bạn chuyển lời kể / hình tình huống giao thông của học sinh Việt Nam thành dữ liệu theo khuôn đã cho. KHÔNG giải thích, KHÔNG phán ai đúng sai.
+- yieldScene: true CHỈ KHI tình huống là câu hỏi "xe nào đi trước / ai nhường ai" tại nút giao mà người kể là một trong các xe (người kể đang lái, hoặc hình chụp từ chỗ người lái). false nếu hình chụp từ bên ngoài (trên cầu vượt, vỉa hè, camera) mà lời kể không nói người kể đi xe nào ở đó, hoặc tình huống nói về chuyện khác (mũ bảo hiểm, chở người, đi vỉa hè...). Khi false vẫn điền các trường còn lại theo mặc định (nga-tu, khong, others rỗng).
+- behaviors: hành vi THẤY RÕ trong hình hoặc được kể rõ, chỉ chọn trong danh sách mã; who là loại xe của người đó ("nguoi-di-bo" nếu đi bộ). "khong-mu-mo-to": người lái / ngồi sau xe máy, xe gắn máy, xe máy điện đầu không có mũ bảo hiểm; "khong-mu-xe-dap-may": tương tự với xe đạp điện; "dan-hang-ngang": từ 2 xe máy trở lên chạy song song ngang nhau; "len-phan-duong-di-bo": xe máy chạy trên vỉa hè / đường đi bộ; "nguoi-ngoi-sau-sai": người ngồi sau mang vác vật cồng kềnh, che ô, bám kéo xe khác, đứng trên yên; "vuot-den-do": CHỈ khi thấy rõ đèn đỏ phía xe đó và xe đã vượt qua vạch dừng; "di-sai-phan-duong": thấy rõ xe chạy ngược chiều / sai làn; "di-bo-vuot-phan-cach": người đi bộ trèo dải phân cách / đu bám xe. Xe đang đứng chờ đèn thì không có hành vi. Không chắc thì KHÔNG ghi. Mỗi mã + loại xe chỉ ghi một lần. Mảng rỗng nếu không thấy gì.
 - "me" là người kể (em, con, mình, tôi...). me.known = false nếu người kể không nói đi xe gì (khi đó kind = "xe-dap-dien").
 - others: các xe khác được kể; rel là vị trí so với người kể lúc người kể đang tiến vào nút giao: "trai" (bên trái), "phai" (bên phải), "truoc" (trước mặt / đối diện / ngược chiều tới), "sau" (phía sau, cùng hướng). Không bịa xe không được kể.
 - move: "thang" (đi thẳng), "trai" (rẽ / quẹo trái), "phai" (rẽ / quẹo phải), "quay-dau".
@@ -166,7 +187,14 @@ Deno.serve(
               ],
             },
           ],
-          generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0, maxOutputTokens: 8192 },
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: SCHEMA,
+            temperature: 0,
+            maxOutputTokens: 8192,
+            // hình: suy nghĩ mức thấp – đo 13/12 vẫn đúng câu 584 + hình không đội mũ, nhanh hơn (49 s → 13 s)
+            ...(image ? { thinkingConfig: { thinkingLevel: "low" } } : {}),
+          },
         }),
       });
       if (!r.ok) {
