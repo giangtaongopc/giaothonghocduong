@@ -713,6 +713,7 @@ Dòng bảng việc:
 | MT-041 | AI xem tình huống: điều luật từ toàn bộ quy tắc Luật 36 (đã áp Luật 118/2025), tả cảnh, hỏi lại, Vì sao | Claude | Chờ kiểm | e783a91 | Key Gemini gói miễn phí 20 lượt/ngày; D27_K3 trên trang Nhận biết xe còn chữ cũ |
 | MT-042 | GĐ5 Đoạn đường có tình huống: trường học (W.225), công trường (W.227), đám cháy (xe chữa cháy) – xe chạy theo luật | Claude | Chờ kiểm | 3f6a031 | Cần chạy lại SQL 064 (thêm D14_K3, D22_DAN) |
 | MT-043 | Đổi tên Tự dựng ngã tư → Mô phỏng tình huống giao thông, link /mo-phong-tinh-huong-giao-thong (link cũ tự chuyển) | Claude | Chờ kiểm | 910d5f6 | |
+| MT-044 | Thoát Điểm Mù – trang kiến thức B1–B3 + quản lý ảnh/nguồn/bối cảnh trong database (SQL 082, `/admin/thoat-diem-mu`) | Claude | Đang làm | | Nhánh `feat/thoat-diem-mu` (chủ dự án duyệt từng phần mới gộp `main`). Cần chạy SQL 082 + cấp quyền `diem_mu`; chưa vào menu, noindex |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):
