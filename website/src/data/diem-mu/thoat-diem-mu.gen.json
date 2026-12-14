@@ -1,9 +1,4251 @@
 {
- "phien_ban": "",
- "ngay": "",
- "vai": { "DI_BO": "Người đi bộ", "XE_DAP": "Người đi xe đạp", "XE_MAY": "Người đi xe máy", "O_TO": "Tài xế ô tô", "XE_LON": "Tài xế xe lớn", "QUAN_SAT": "Người quan sát" },
- "nhom": [],
- "thao_tac_dung": {},
- "thao_tac_sai": {},
- "tinh_huong": []
+ "phien_ban": "V4.2",
+ "ngay": "2026-12-14",
+ "vai": {
+  "DI_BO": "Người đi bộ",
+  "XE_DAP": "Người đi xe đạp",
+  "XE_MAY": "Người đi xe máy",
+  "O_TO": "Tài xế ô tô",
+  "XE_LON": "Tài xế xe lớn (xe buýt, xe tải)",
+  "QUAN_SAT": "Người quan sát (chỉ ra vùng khuất rồi chọn cách xử lý cho nhân vật)"
+ },
+ "nhom": [
+  {
+   "so": 1,
+   "ten": "Phương tiện dừng, đỗ"
+  },
+  {
+   "so": 2,
+   "ten": "Phương tiện lùi xe"
+  },
+  {
+   "so": 3,
+   "ten": "Phía trước đầu xe"
+  },
+  {
+   "so": 4,
+   "ten": "Hai bên hông phương tiện"
+  },
+  {
+   "so": 5,
+   "ten": "Giao lộ và đường hẻm"
+  },
+  {
+   "so": 6,
+   "ten": "Xe buýt và xe đưa đón học sinh"
+  },
+  {
+   "so": 7,
+   "ten": "Chuyển hướng, quay đầu"
+  },
+  {
+   "so": 8,
+   "ten": "Địa hình và công trình"
+  },
+  {
+   "so": 9,
+   "ten": "Phương tiện đang lưu thông"
+  },
+  {
+   "so": 10,
+   "ten": "Cấu tạo phương tiện và trang bị"
+  },
+  {
+   "so": 11,
+   "ten": "Khu vực trường học và chợ"
+  },
+  {
+   "so": 12,
+   "ten": "Điều kiện môi trường"
+  },
+  {
+   "so": 13,
+   "ten": "Cầu hẹp và cầu nông thôn"
+  },
+  {
+   "so": 14,
+   "ten": "Bến phà, đò và đường thủy"
+  },
+  {
+   "so": 15,
+   "ten": "Đường ven sông, kênh rạch"
+  },
+  {
+   "so": 16,
+   "ten": "Đường đèo và khúc cua miền núi"
+  },
+  {
+   "so": 17,
+   "ten": "Sạt lở và vật cản trên đường"
+  },
+  {
+   "so": 18,
+   "ten": "Tai nạn và sự cố phương tiện"
+  },
+  {
+   "so": 19,
+   "ten": "Đường nông thôn và hoạt động sản xuất"
+  },
+  {
+   "so": 20,
+   "ten": "Đường sắt và đường ngang"
+  },
+  {
+   "so": 21,
+   "ten": "Đường cao tốc"
+  },
+  {
+   "so": 22,
+   "ten": "Hầm đường bộ"
+  },
+  {
+   "so": 23,
+   "ten": "Vòng xuyến"
+  },
+  {
+   "so": 24,
+   "ten": "Bãi giữ xe và tầng hầm"
+  },
+  {
+   "so": 25,
+   "ten": "Cảng biển và logistics"
+  },
+  {
+   "so": 26,
+   "ten": "Khu công nghiệp và nhà máy"
+  }
+ ],
+ "thao_tac_dung": {
+  "NHIN_GUONG": {
+   "nhom": "Quan sát",
+   "mo_ta": "Nhìn gương chiếu hậu, hoặc gương cầu lồi đặt ở góc khuất."
+  },
+  "NGOANH_KIEM_TRA": {
+   "nhom": "Quan sát",
+   "mo_ta": "Ngoảnh đầu kiểm tra vùng khuất mà gương không thấy."
+  },
+  "NHIN_HAI_PHIA": {
+   "nhom": "Quan sát",
+   "mo_ta": "Nhìn trái, phải (và nhìn lại) trước khi đi vào chỗ giao cắt."
+  },
+  "NHIN_TIN_HIEU": {
+   "nhom": "Quan sát",
+   "mo_ta": "Xác định đèn tín hiệu, biển báo, vạch dừng hoặc tín hiệu đường ngang."
+  },
+  "DICH_GOC_NHIN": {
+   "nhom": "Quan sát",
+   "mo_ta": "Nghiêng đầu hoặc dịch vị trí để nhìn qua vật che (cột A, trụ cầu, cây...)."
+  },
+  "KIEM_TRA_QUANH_XE": {
+   "nhom": "Quan sát",
+   "mo_ta": "Kiểm tra trực tiếp vùng sát đầu, đuôi xe trước khi cho xe chạy hoặc lùi."
+  },
+  "QUAN_SAT_MAT_DUONG": {
+   "nhom": "Quan sát",
+   "mo_ta": "Để ý mặt đường và biển cảnh báo phía trước (sạt lở, sụt lún, vật cản)."
+  },
+  "CHE_CHOI": {
+   "nhom": "Quan sát",
+   "mo_ta": "Hạ tấm chắn nắng, không nhìn thẳng vào nguồn sáng chói."
+  },
+  "GIAM_TOC": {
+   "nhom": "Tốc độ",
+   "mo_ta": "Giảm tốc độ."
+  },
+  "DUNG_HAN": {
+   "nhom": "Tốc độ",
+   "mo_ta": "Dừng hẳn ở vị trí an toàn (trước vạch, mép giao lộ, mép lối ra)."
+  },
+  "CHO": {
+   "nhom": "Tốc độ",
+   "mo_ta": "Chờ cho đến khi điều kiện an toàn (xe lớn đi qua, xe lùi xong, tàu qua hết...)."
+  },
+  "GIU_KHOANG_CACH": {
+   "nhom": "Vị trí",
+   "mo_ta": "Giãn hoặc giữ khoảng cách với xe phía trước, xe lớn, đám đông."
+  },
+  "ROI_VUNG_MU": {
+   "nhom": "Vị trí",
+   "mo_ta": "Lùi lại hoặc đổi vị trí để ra khỏi vùng mù của xe lớn, về chỗ tài xế nhìn thấy."
+  },
+  "DI_DUNG_PHAN_DUONG": {
+   "nhom": "Vị trí",
+   "mo_ta": "Đi đúng phần đường, làn của mình, không lấn sang làn ngược chiều."
+  },
+  "NHICH_DAU_XE": {
+   "nhom": "Vị trí",
+   "mo_ta": "Nhích đầu xe thật chậm để mở góc nhìn ở chỗ khuất."
+  },
+  "DOI_LAN": {
+   "nhom": "Vị trí",
+   "mo_ta": "Chuyển làn, tránh xe hoặc nhập làn khi đã đủ khoảng trống."
+  },
+  "DUNG_NOI_AN_TOAN": {
+   "nhom": "Vị trí",
+   "mo_ta": "Tấp vào và dừng ở nơi an toàn khi không còn nhìn đủ rõ."
+  },
+  "LUI_CHAM": {
+   "nhom": "Vị trí",
+   "mo_ta": "Lùi xe thật chậm, chỉ sau khi đã kiểm tra."
+  },
+  "DI_LOI_KHAC": {
+   "nhom": "Vị trí",
+   "mo_ta": "Chọn chỗ khác để qua đường hoặc đi (điểm qua đường, đoạn đường rộng hơn)."
+  },
+  "NHUONG_DUONG": {
+   "nhom": "Ứng xử",
+   "mo_ta": "Nhường đường cho người, xe có quyền đi trước."
+  },
+  "DI_TIEP": {
+   "nhom": "Ứng xử",
+   "mo_ta": "Đi tiếp, nhập dòng xe khi đã đủ điều kiện an toàn."
+  },
+  "BAT_XI_NHAN": {
+   "nhom": "Báo hiệu",
+   "mo_ta": "Bật đèn xi nhan trước khi rẽ, chuyển làn, nhập làn."
+  },
+  "BAM_COI": {
+   "nhom": "Báo hiệu",
+   "mo_ta": "Một tiếng còi ngắn để báo có xe (không bấm liên tục)."
+  },
+  "BAT_DEN_CHIEU_GAN": {
+   "nhom": "Báo hiệu",
+   "mo_ta": "Bật đèn chiếu gần (đèn cốt)."
+  },
+  "BAT_DEN_KHAN_CAP": {
+   "nhom": "Báo hiệu",
+   "mo_ta": "Bật đèn cảnh báo nguy hiểm (đèn khẩn cấp)."
+  },
+  "DAT_CANH_BAO": {
+   "nhom": "Báo hiệu",
+   "mo_ta": "Đặt biển hoặc vật báo hiệu phía sau xe gặp sự cố."
+  },
+  "BAO_QUAN_LY": {
+   "nhom": "Báo hiệu",
+   "mo_ta": "Báo cho đơn vị quản lý đường (cao tốc, hầm)."
+  },
+  "DEN_CHO_THONG_THOANG": {
+   "nhom": "Đi bộ",
+   "mo_ta": "Đi đến chỗ nhìn rõ hai phía, không bị xe hay vật che."
+  },
+  "QUA_DUONG": {
+   "nhom": "Đi bộ",
+   "mo_ta": "Băng qua đường khi đã an toàn."
+  },
+  "ROI_XA_XE": {
+   "nhom": "Đi bộ",
+   "mo_ta": "Rời xa vùng nguy hiểm quanh xe (đầu, đuôi, hông xe sắp chạy, làn xe chạy)."
+  },
+  "BAO_NGUOI_LAI": {
+   "nhom": "Đi bộ",
+   "mo_ta": "Ra hiệu hoặc gọi để người lái biết mình đang ở đó."
+  },
+  "THEO_HUONG_DAN": {
+   "nhom": "Ứng xử",
+   "mo_ta": "Làm theo người hướng dẫn, nhân viên, rào chắn, biển phân luồng."
+  },
+  "NHO_NGUOI_CANH_GIOI": {
+   "nhom": "Ứng xử",
+   "mo_ta": "Nhờ người đứng ngoài quan sát, hướng dẫn khi lùi hoặc khi bị che tầm nhìn."
+  },
+  "CHINH_GUONG": {
+   "nhom": "Chuẩn bị",
+   "mo_ta": "Chỉnh gương chiếu hậu trước khi đi."
+  },
+  "SAP_XEP_HANG": {
+   "nhom": "Chuẩn bị",
+   "mo_ta": "Sắp xếp, buộc lại hàng hóa hoặc hành lý để không che tầm nhìn, gương, đèn."
+  },
+  "CHI_VUNG_KHUAT": {
+   "nhom": "Người quan sát",
+   "mo_ta": "Chạm vào vùng bị che khuất trên màn hình."
+  },
+  "CHI_NGUOI_BI_CHE": {
+   "nhom": "Người quan sát",
+   "mo_ta": "Chạm vào người hoặc phương tiện đang bị che."
+  }
+ },
+ "thao_tac_sai": {
+  "LAO_RA_KHONG_DUNG": {
+   "nhom": "",
+   "mo_ta": "Đi ra giao lộ, đường chính, lối đi chung khi chưa dừng quan sát."
+  },
+  "BUOC_RA_TU_KHE_XE": {
+   "nhom": "",
+   "mo_ta": "Bước xuống đường từ khe, đầu hoặc đuôi xe đang che tầm nhìn."
+  },
+  "GIAT_LAI": {
+   "nhom": "",
+   "mo_ta": "Đánh lái, đổi hướng đột ngột khi chưa nhìn phía sau hoặc để né vật vừa lộ ra."
+  },
+  "VUOT_KHI_KHUAT": {
+   "nhom": "",
+   "mo_ta": "Vượt, lấn làn hoặc đi sát qua khi không nhìn rõ phía bị che."
+  },
+  "CHEN_VAO_VUNG_MU": {
+   "nhom": "",
+   "mo_ta": "Chen vào vùng mù, khe hẹp hoặc đường quét bánh của xe, tàu lớn."
+  },
+  "BAM_DUOI": {
+   "nhom": "",
+   "mo_ta": "Bám quá sát xe phía trước."
+  },
+  "TANG_TOC": {
+   "nhom": "",
+   "mo_ta": "Tăng tốc hoặc giữ tốc độ cao khi tầm nhìn hạn chế hay để giành đường."
+  },
+  "LUI_KHI_CHUA_KIEM_TRA": {
+   "nhom": "",
+   "mo_ta": "Lùi xe khi chưa kiểm tra vùng phía sau."
+  },
+  "KHOI_HANH_KHI_CHUA_KIEM_TRA": {
+   "nhom": "",
+   "mo_ta": "Cho xe chạy khi chưa kiểm tra vùng sát đầu xe."
+  },
+  "KHOI_HANH_KHI_BI_CHE": {
+   "nhom": "",
+   "mo_ta": "Cho xe chạy khi hàng hóa, hành lý hoặc gương lệch còn che tầm nhìn."
+  },
+  "CHUYEN_HUONG_KHI_CHUA_KIEM_TRA": {
+   "nhom": "",
+   "mo_ta": "Rẽ, chuyển làn hoặc nhập làn khi chưa kiểm tra vùng khuất hoặc chưa báo hiệu."
+  },
+  "DI_THEO_XE_TRUOC": {
+   "nhom": "",
+   "mo_ta": "Đi theo xe trước mà không tự quan sát."
+  },
+  "CAT_CUA": {
+   "nhom": "",
+   "mo_ta": "Ôm, cắt cua lấn sang phần đường ngược chiều."
+  },
+  "DI_VAO_VUNG_HOAT_DONG": {
+   "nhom": "",
+   "mo_ta": "Đi vào vùng xe đang lùi, quay đầu hoặc máy móc đang làm việc."
+  },
+  "BAM_COI_LIEN_TUC": {
+   "nhom": "",
+   "mo_ta": "Bấm còi liên tục."
+  },
+  "DUNG_SAI_VI_TRI": {
+   "nhom": "",
+   "mo_ta": "Dừng, đứng ở chỗ sát đầu xe lớn hoặc trong, sát làn xe chạy."
+  },
+  "BAT_DEN_PHA_VAO_XE_DOI_DIEN": {
+   "nhom": "",
+   "mo_ta": "Bật đèn chiếu xa khi gặp xe ngược chiều."
+  },
+  "DI_KHI_CHUA_THAY_TIN_HIEU": {
+   "nhom": "",
+   "mo_ta": "Vào giao lộ hoặc đường ngang khi chưa nhìn thấy tín hiệu."
+  },
+  "QUA_KHI_CHUA_HET_NGUY_HIEM": {
+   "nhom": "",
+   "mo_ta": "Đi ngay khi mối nguy đầu tiên vừa qua, chưa kiểm tra lại."
+  }
+ },
+ "tinh_huong": [
+  {
+   "id": "BM001",
+   "core_id": "CORE-001",
+   "ten": "Xe máy tránh ô tô đỗ, không quan sát sau",
+   "nhom": 1,
+   "mo_ta": "Ô tô đỗ sát lề chiếm một phần làn đường; người đi xe máy từ phía sau bất ngờ đánh lái trái để tránh, trong khi ô tô khác đang đi lên từ phía sau. Nguy cơ va chạm khi đổi hướng.",
+   "loai_diem_mu": "Khuất tầm nhìn do xe đỗ",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Ô tô đỗ chiếm một phần làn buộc xe máy phải tránh sang trái. Ô tô phía sau đang đi lên đúng vùng mà người đi xe máy không thấy nếu chỉ nhìn về trước. Giảm tốc, nhìn gương, ngoảnh kiểm tra và bật xi nhan giúp người lái thấy xe sau, còn xe sau biết xe máy sắp tránh.",
+   "hanh_dong_sai": [
+    "Giật lái tránh xe đỗ khi chưa nhìn phía sau."
+   ],
+   "dap_an": [
+    "Giảm tốc; quan sát trước–sau, kiểm tra gương và vùng khuất; phát tín hiệu khi cần đổi làn; chỉ tránh xe khi đủ khoảng trống."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "NHIN_GUONG",
+     "NGOANH_KIEM_TRA",
+     "BAT_XI_NHAN",
+     "DOI_LAN"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN",
+     "CHO",
+     "NHUONG_DUONG"
+    ],
+    "sai": [
+     "GIAT_LAI"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM002",
+   "core_id": "CORE-002",
+   "ten": "Học sinh bước ra giữa hai ô tô đỗ",
+   "nhom": 1,
+   "mo_ta": "Học sinh đi bộ len giữa hai ô tô đỗ ven đường rồi bước xuống lòng đường; cả em và người lái xe đang tới đều bị xe đỗ che khuất.",
+   "loai_diem_mu": "Khuất tầm nhìn do xe đỗ",
+   "vai_choi": "DI_BO",
+   "vai_tro_goc": "Học sinh đi bộ / người lái xe quan sát",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "Tiểu học–THPT (theo vai trò)",
+   "giai_thich_replay": "Hai ô tô đỗ che người đi bộ khỏi tầm mắt người lái xe đang tới, và che luôn chiếc xe đó khỏi tầm mắt người đi bộ. Bước ra từ khe xe thì hai bên chỉ thấy nhau khi đã quá gần. Ra chỗ thông thoáng, dừng lại nhìn hai phía rồi mới qua thì hai bên thấy nhau từ xa.",
+   "hanh_dong_sai": [
+    "Bước ngay từ khe xe đỗ xuống phần đường có xe chạy."
+   ],
+   "dap_an": [
+    "Không băng qua giữa xe đỗ; đến vị trí quan sát thông thoáng, dừng, nhìn hai hướng và qua đường tại nơi được phép khi an toàn."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "DEN_CHO_THONG_THOANG",
+     "DUNG_HAN",
+     "NHIN_HAI_PHIA",
+     "QUA_DUONG"
+    ],
+    "chap_nhan_them": [
+     "CHO",
+     "DI_LOI_KHAC"
+    ],
+    "sai": [
+     "BUOC_RA_TU_KHE_XE"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM003",
+   "core_id": "CORE-003",
+   "ten": "Xe đỗ gần góc giao lộ che khuất đường nhánh",
+   "nhom": 1,
+   "mo_ta": "Ô tô dừng sát góc ngã tư che tầm nhìn của xe máy từ đường nhánh, khiến hai xe chỉ nhìn thấy nhau khi đã tiến gần khu vực xung đột.",
+   "loai_diem_mu": "Khuất tầm nhìn do xe đỗ",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Ô tô dừng sát góc ngã tư che kín tầm nhìn từ đường nhánh ra đường chính. Người ở đường nhánh không thấy xe trên đường chính, và xe kia cũng không thấy họ. Giảm tốc, dừng ở chỗ nhìn rõ hai phía rồi nhường xe đường chính thì hai xe không gặp nhau giữa giao lộ.",
+   "hanh_dong_sai": [
+    "Lao khỏi đường nhánh vì nghĩ đường chính đang vắng."
+   ],
+   "dap_an": [
+    "Giảm tốc tới vị trí nhìn rõ hai phía, dừng nếu cần; nhường phương tiện trên đường ưu tiên rồi mới nhập giao lộ."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "DUNG_HAN",
+     "NHIN_HAI_PHIA",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "NHICH_DAU_XE",
+     "CHO"
+    ],
+    "sai": [
+     "LAO_RA_KHONG_DUNG"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM004",
+   "core_id": "CORE-004",
+   "ten": "Xe giao hàng đỗ che người qua đường",
+   "nhom": 1,
+   "mo_ta": "Xe tải hoặc xe van giao hàng dừng ven đường; người đi bộ xuất hiện từ phía trước đầu xe và bị người lái xe ở làn kế bên phát hiện muộn.",
+   "loai_diem_mu": "Khuất tầm nhìn do xe đỗ",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Xe van giao hàng đỗ ven đường che khoảng đường ngay trước đầu xe. Người đi bộ bước ra từ đó không thấy xe đang tới, còn người lái chỉ thấy họ khi đã sát. Giảm tốc và đi cách xa thân xe van giúp có thêm thời gian để dừng kịp.",
+   "hanh_dong_sai": [
+    "Vượt sát xe van mà không dự phòng người đi bộ bất ngờ."
+   ],
+   "dap_an": [
+    "Giảm tốc, tăng khoảng cách ngang, sẵn sàng dừng khi có người xuất hiện từ đầu xe giao hàng; không vượt khi tầm nhìn không đủ."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "GIU_KHOANG_CACH",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN",
+     "BAM_COI",
+     "CHO"
+    ],
+    "sai": [
+     "VUOT_KHI_KHUAT"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-tai"
+   ]
+  },
+  {
+   "id": "BM005",
+   "core_id": "CORE-005",
+   "ten": "Vượt xe đỗ trên đường hẹp gặp xe đối diện",
+   "nhom": 1,
+   "mo_ta": "Xe máy lấn sang phần đường ngược chiều để tránh ô tô đỗ, nhưng xe đỗ và đường cong hạn chế tầm nhìn phương tiện đối diện.",
+   "loai_diem_mu": "Khuất tầm nhìn do xe đỗ",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Ô tô đỗ và khúc cong cùng che phần đường ngược chiều. Người lấn trái để tránh xe đỗ không thấy xe đối diện, và xe đối diện cũng không thấy họ cho đến khi đã gần. Dừng sau xe đỗ, nhìn hết đoạn cần tránh rồi nhường xe ngược chiều thì không bị kẹt giữa đường.",
+   "hanh_dong_sai": [
+    "Lấn trái qua xe đỗ khi chưa nhìn rõ phía ngược chiều."
+   ],
+   "dap_an": [
+    "Dừng hoặc giảm tốc sau xe đỗ, quan sát hết đoạn cần tránh và nhường xe ngược chiều khi có chướng ngại phía mình."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "DUNG_HAN",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "CHO",
+     "BAM_COI"
+    ],
+    "sai": [
+     "VUOT_KHI_KHUAT"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM006",
+   "core_id": "CORE-006",
+   "ten": "Xe máy chen sau ô tô đang lùi",
+   "nhom": 2,
+   "mo_ta": "Ô tô đang lùi vào chỗ đỗ; xe máy cố luồn qua đuôi xe, đi vào vùng quan sát hạn chế và quỹ đạo lùi.",
+   "loai_diem_mu": "Điểm mù khi lùi xe",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Ô tô đang lùi, và khoảng sau đuôi xe là chỗ tài xế nhìn rất kém qua gương và kính. Xe máy luồn qua đuôi xe là đi thẳng vào đường lùi mà tài xế không thấy. Dừng ở chỗ hai bên nhìn thấy nhau và chờ xe lùi xong thì không còn ai trong đường lùi.",
+   "hanh_dong_sai": [
+    "Luồn qua phía đuôi ô tô đang lùi."
+   ],
+   "dap_an": [
+    "Giữ ngoài vùng quét của xe, dừng ở vị trí nhìn thấy nhau; chờ xe lùi hoàn tất và lối đi thông thoáng."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "DUNG_HAN",
+     "CHO",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "GIU_KHOANG_CACH",
+     "BAM_COI"
+    ],
+    "sai": [
+     "CHEN_VAO_VUNG_MU"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM007",
+   "core_id": "CORE-007",
+   "ten": "Trẻ nhỏ chơi phía sau ô tô",
+   "nhom": 2,
+   "mo_ta": "Trẻ nhỏ ngồi hoặc chơi sát đuôi xe SUV chuẩn bị lùi; tài xế có thể không nhìn thấy trẻ qua gương và kính sau.",
+   "loai_diem_mu": "Điểm mù khi lùi xe",
+   "vai_choi": "O_TO",
+   "vai_tro_goc": "Học sinh đi bộ / người lái xe quan sát",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "Tiểu học–THPT (theo vai trò)",
+   "giai_thich_replay": "Trẻ nhỏ ngồi chơi sát đuôi xe SUV thấp hơn kính sau, nên tài xế không thấy trẻ qua gương hay kính. Chỉ nhìn gương rồi lùi là đưa xe vào đúng chỗ trẻ ngồi. Dừng lại, kiểm tra trực tiếp quanh đuôi xe và chờ trẻ ra xa rồi mới lùi chậm.",
+   "hanh_dong_sai": [
+    "Cho xe lùi khi chưa kiểm tra khu vực sát đuôi có trẻ em."
+   ],
+   "dap_an": [
+    "Dừng xe; quan sát trực tiếp, gương/camera và nhờ người hỗ trợ nếu cần; bảo đảm trẻ rời xa vùng lùi mới di chuyển."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "KIEM_TRA_QUANH_XE",
+     "NHIN_GUONG",
+     "CHO",
+     "LUI_CHAM"
+    ],
+    "chap_nhan_them": [
+     "NHO_NGUOI_CANH_GIOI",
+     "BAM_COI"
+    ],
+    "sai": [
+     "LUI_KHI_CHUA_KIEM_TRA"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM008",
+   "core_id": "CORE-008",
+   "ten": "Xe tải lùi vào hẻm gặp người đi bộ",
+   "nhom": 2,
+   "mo_ta": "Xe tải lùi chậm vào hẻm nhỏ; người đi bộ cố băng ngang phía sau thùng xe trong khi tầm nhìn của tài xế bị hạn chế.",
+   "loai_diem_mu": "Điểm mù khi lùi xe",
+   "vai_choi": "DI_BO",
+   "vai_tro_goc": "Học sinh đi bộ / người lái xe quan sát",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Thùng xe tải dài che người đi bộ khỏi tài xế đang lùi vào hẻm. Người băng ngang sau thùng xe đi đúng vào đường lùi mà tài xế không thấy. Đứng ngoài đường lùi và chờ xe dừng hẳn thì người đi bộ không ở trong vùng nguy hiểm lúc nào.",
+   "hanh_dong_sai": [
+    "Người đi bộ băng sau xe tải đang lùi hoặc tài xế lùi khi điểm mù chưa được kiểm soát."
+   ],
+   "dap_an": [
+    "Cách ly đường lùi, chờ xe dừng; người lái phải kiểm tra vùng sau xe, phát tín hiệu, dùng người hướng dẫn khi cần."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "ROI_XA_XE",
+     "CHO",
+     "NHIN_HAI_PHIA",
+     "QUA_DUONG"
+    ],
+    "chap_nhan_them": [
+     "BAO_NGUOI_LAI",
+     "THEO_HUONG_DAN"
+    ],
+    "sai": [
+     "DI_VAO_VUNG_HOAT_DONG"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-tai"
+   ]
+  },
+  {
+   "id": "BM009",
+   "core_id": "CORE-009",
+   "ten": "Hai xe cùng lùi khỏi ô đỗ đối diện",
+   "nhom": 2,
+   "mo_ta": "Hai ô tô đỗ đối diện đồng thời lùi ra lối đi chung; xe và cột đỗ che khuất tầm nhìn ngang của mỗi tài xế.",
+   "loai_diem_mu": "Điểm mù khi lùi xe",
+   "vai_choi": "O_TO",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Hai xe đỗ đối diện cùng lùi ra một lối đi, trong khi xe bên cạnh và cột đỗ che tầm nhìn ngang của cả hai tài xế. Mỗi người đều nghĩ lối đi đang trống. Dừng ngay khi thấy xe kia cũng lùi, nhường lượt rồi kiểm tra hai bên thì mỗi lúc chỉ một xe di chuyển.",
+   "hanh_dong_sai": [
+    "Hai xe cùng lùi mà không nhường và không nhìn chéo hai bên."
+   ],
+   "dap_an": [
+    "Dừng ngay khi phát hiện xe đối diện cũng lùi; trao đổi/nhường lượt; kiểm tra hai bên rồi mới tiếp tục."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "NHIN_GUONG",
+     "NGOANH_KIEM_TRA",
+     "DUNG_HAN",
+     "NHUONG_DUONG",
+     "LUI_CHAM"
+    ],
+    "chap_nhan_them": [
+     "BAM_COI",
+     "CHO"
+    ],
+    "sai": [
+     "LUI_KHI_CHUA_KIEM_TRA"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM010",
+   "core_id": "CORE-010",
+   "ten": "Ô tô lùi từ cổng nhà ra đường",
+   "nhom": 2,
+   "mo_ta": "Ô tô lùi từ sân nhà hoặc cổng kín ra đường; tường rào che khuất xe đạp và xe máy đang đi ngang.",
+   "loai_diem_mu": "Điểm mù khi lùi xe",
+   "vai_choi": "O_TO",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Tường rào cổng nhà che kín hai bên đường, nên tài xế lùi ra không thấy xe đạp, xe máy đang đi ngang. Người đi đường cũng chỉ thấy đuôi xe khi nó đã nhô ra. Lùi thật chậm, dừng ở mép cổng để nhìn hai phía, nhờ người cảnh giới khi cần thì hai bên có thời gian thấy nhau.",
+   "hanh_dong_sai": [
+    "Lùi nhanh từ cổng kín ra đường và tin rằng không có xe tới."
+   ],
+   "dap_an": [
+    "Kiểm tra phía sau–hai bên, nhờ người cảnh giới nếu cần; lùi rất chậm và chỉ tiến hành khi đường phía sau an toàn."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "NHIN_GUONG",
+     "LUI_CHAM",
+     "DUNG_HAN",
+     "NHIN_HAI_PHIA",
+     "NHUONG_DUONG"
+    ],
+    "chap_nhan_them": [
+     "NHO_NGUOI_CANH_GIOI",
+     "BAM_COI"
+    ],
+    "sai": [
+     "LUI_KHI_CHUA_KIEM_TRA"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM011",
+   "core_id": "CORE-011",
+   "ten": "Xe máy chen sát đầu xe tải tại đèn đỏ",
+   "nhom": 3,
+   "mo_ta": "Xe máy dừng ngay trước đầu xe tải cao; người lái xe tải có thể khó nhận biết phương tiện thấp sát cản trước.",
+   "loai_diem_mu": "Điểm mù phía trước phương tiện",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Cabin xe tải rất cao, nên khoảng sát cản trước nằm dưới tầm mắt tài xế. Xe máy dừng ở đó gần như vô hình với người lái xe tải khi đèn chuyển xanh. Lùi về chỗ tài xế nhìn thấy qua kính hoặc gương thì xe tải biết có xe máy trước khi chạy.",
+   "hanh_dong_sai": [
+    "Đặt xe máy sát cản trước xe tải đang chờ đèn."
+   ],
+   "dap_an": [
+    "Không dừng ở khoảng sát đầu xe tải; ở vị trí tài xế có thể quan sát, giữ khoảng cách và chờ đúng tín hiệu."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "ROI_VUNG_MU",
+     "GIU_KHOANG_CACH",
+     "NHIN_TIN_HIEU",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "CHO"
+    ],
+    "sai": [
+     "DUNG_SAI_VI_TRI"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-tai"
+   ]
+  },
+  {
+   "id": "BM012",
+   "core_id": "CORE-012",
+   "ten": "Học sinh băng trước đầu xe buýt",
+   "nhom": 3,
+   "mo_ta": "Học sinh bước qua sát đầu xe buýt đang dừng; tài xế xe buýt hoặc xe khác khó quan sát người đi bộ xuất hiện bất ngờ.",
+   "loai_diem_mu": "Điểm mù phía trước phương tiện",
+   "vai_choi": "DI_BO",
+   "vai_tro_goc": "Học sinh đi bộ / người lái xe quan sát",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "Tiểu học–THPT (theo vai trò)",
+   "giai_thich_replay": "Xe buýt đang dừng che người đi bộ khỏi xe chạy ở làn bên, còn đầu xe cao che họ khỏi tài xế xe buýt. Băng ngay trước đầu xe, người đi bộ xuất hiện bất ngờ với cả hai xe. Chờ xe buýt đi hoặc ra điểm qua đường thông thoáng thì người đi bộ thấy xe và xe cũng thấy họ.",
+   "hanh_dong_sai": [
+    "Băng qua ngay trước đầu xe buýt sau khi xuống xe."
+   ],
+   "dap_an": [
+    "Đứng ở nơi chờ an toàn; không băng sát đầu/đuôi xe buýt, đến điểm qua đường phù hợp, nhìn rõ hai phía và chỉ qua khi an toàn."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "CHO",
+     "DEN_CHO_THONG_THOANG",
+     "NHIN_HAI_PHIA",
+     "QUA_DUONG"
+    ],
+    "chap_nhan_them": [
+     "DI_LOI_KHAC",
+     "DUNG_HAN"
+    ],
+    "sai": [
+     "BUOC_RA_TU_KHE_XE"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-buyt"
+   ]
+  },
+  {
+   "id": "BM013",
+   "core_id": "CORE-013",
+   "ten": "Trẻ đứng sát đầu xe SUV trong sân",
+   "nhom": 3,
+   "mo_ta": "Trẻ nhỏ đứng hoặc ngồi sát mũi xe SUV; nắp ca-pô cao tạo vùng không nhìn thấy trực tiếp.",
+   "loai_diem_mu": "Điểm mù phía trước phương tiện",
+   "vai_choi": "O_TO",
+   "vai_tro_goc": "Học sinh đi bộ / người lái xe quan sát",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "Tiểu học–THPT (theo vai trò)",
+   "giai_thich_replay": "Nắp ca-pô SUV cao che kín khoảng sát mũi xe, nên trẻ nhỏ đứng hay ngồi ở đó không hiện trong tầm nhìn của tài xế. Ngồi trong xe nhìn ra, phía trước trông như trống. Đưa trẻ ra xa và kiểm tra quanh đầu xe trước khi chạy thì không còn ai trong vùng khuất.",
+   "hanh_dong_sai": [
+    "Để trẻ đứng chơi sát mũi SUV rồi cho xe xuất phát."
+   ],
+   "dap_an": [
+    "Đưa trẻ ra khỏi khu vực xe; tài xế kiểm tra toàn bộ vùng sát đầu xe trước khi khởi hành."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "KIEM_TRA_QUANH_XE",
+     "CHO",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "NHO_NGUOI_CANH_GIOI",
+     "BAM_COI"
+    ],
+    "sai": [
+     "KHOI_HANH_KHI_CHUA_KIEM_TRA"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM015",
+   "core_id": "CORE-014",
+   "ten": "Người đi bộ cúi nhặt đồ trước xe tải",
+   "nhom": 3,
+   "mo_ta": "Một người cúi xuống nhặt vật rơi trước đầu xe tải chuẩn bị xuất phát, nằm dưới đường nhìn trực tiếp của tài xế.",
+   "loai_diem_mu": "Điểm mù phía trước phương tiện",
+   "vai_choi": "DI_BO",
+   "vai_tro_goc": "Học sinh đi bộ / người lái xe quan sát",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Người cúi nhặt đồ trước đầu xe tải ở thấp hơn tầm mắt tài xế. Từ cabin cao, tài xế thấy mặt đường phía trước trống và cho xe chạy. Ra hiệu cho tài xế, lùi ra xa và chờ xe đứng yên rồi mới lấy đồ thì tài xế luôn biết có người trước xe.",
+   "hanh_dong_sai": [
+    "Cúi nhặt đồ sát đầu xe tải đang chuẩn bị chạy."
+   ],
+   "dap_an": [
+    "Không tiếp cận đầu xe khi xe sắp di chuyển; báo người lái dừng và lấy đồ sau khi đã bảo đảm xe đứng yên."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "ROI_XA_XE",
+     "BAO_NGUOI_LAI",
+     "CHO"
+    ],
+    "chap_nhan_them": [
+     "THEO_HUONG_DAN"
+    ],
+    "sai": [
+     "DUNG_SAI_VI_TRI"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-tai"
+   ]
+  },
+  {
+   "id": "BM016",
+   "core_id": "CORE-015",
+   "ten": "Xe máy song song bên phải container",
+   "nhom": 4,
+   "mo_ta": "Xe máy chạy lâu sát hông phải container, lọt vùng mà tài xế khó quan sát và dễ bị kẹp khi xe chuyển hướng.",
+   "loai_diem_mu": "Điểm mù bên hông xe lớn",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Hông phải container dài là chỗ tài xế khó quan sát nhất, kể cả khi đã nhìn gương. Xe máy chạy lâu ở đó không được tài xế thấy, nên khi container rẽ hay dịch làn, xe máy bị ép vào giữa. Giảm tốc lùi về phía sau, nơi tài xế thấy được qua gương, thì xe máy ra khỏi vùng kẹp.",
+   "hanh_dong_sai": [
+    "Đi xe máy lâu sát hông phải container."
+   ],
+   "dap_an": [
+    "Không lưu thông trong vùng mù hông xe lớn; giảm tốc để lùi về phía sau an toàn hoặc vượt đúng quy tắc khi có đủ điều kiện."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "ROI_VUNG_MU",
+     "GIU_KHOANG_CACH"
+    ],
+    "chap_nhan_them": [
+     "NHIN_GUONG",
+     "DOI_LAN"
+    ],
+    "sai": [
+     "CHEN_VAO_VUNG_MU"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "container"
+   ]
+  },
+  {
+   "id": "BM017",
+   "core_id": "CORE-016",
+   "ten": "Xe máy trong vùng mù khi ô tô đổi làn",
+   "nhom": 4,
+   "mo_ta": "Xe máy ở sát góc sau bên trái hoặc phải của ô tô; tài xế kiểm tra gương chưa đủ rồi chuyển làn.",
+   "loai_diem_mu": "Điểm mù bên hông xe lớn",
+   "vai_choi": "O_TO",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Xe máy chạy ở góc sau bên hông ô tô nằm ngoài tầm gương chiếu hậu. Tài xế nhìn gương một lần thấy làn trống nên chuyển làn, cắt ngang đường xe máy. Ngoảnh đầu kiểm tra vùng khuất và bật xi nhan sớm giúp tài xế thấy xe máy, còn xe máy biết ô tô sắp chuyển làn.",
+   "hanh_dong_sai": [
+    "Ô tô chuyển làn chỉ nhìn gương một lần, bỏ sót xe máy cạnh sau."
+   ],
+   "dap_an": [
+    "Kiểm tra gương và vùng khuất hai bên, phát tín hiệu trước; chuyển từng làn một khi đủ khoảng trống, không ép xe khác."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "NHIN_GUONG",
+     "NGOANH_KIEM_TRA",
+     "BAT_XI_NHAN",
+     "DOI_LAN"
+    ],
+    "chap_nhan_them": [
+     "CHO",
+     "NHUONG_DUONG"
+    ],
+    "sai": [
+     "CHUYEN_HUONG_KHI_CHUA_KIEM_TRA"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM018",
+   "core_id": "CORE-017",
+   "ten": "Xe đạp sát hông xe tải đang rẽ phải",
+   "nhom": 4,
+   "mo_ta": "Xe tải chuẩn bị rẽ phải tại ngã tư; xe đạp nằm sát phía trong góc cua và có nguy cơ bị bánh sau cuốn vào.",
+   "loai_diem_mu": "Điểm mù bên hông xe lớn",
+   "vai_choi": "XE_DAP",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Khi xe tải rẽ phải, bánh sau đi lẹm vào phía trong góc cua hơn bánh trước, và hông phải xe là chỗ tài xế khó thấy. Xe đạp chờ sát phía trong nằm đúng đường quét của bánh sau. Dừng phía sau xe tải và chờ xe rẽ xong thì xe đạp ở ngoài quỹ đạo đó.",
+   "hanh_dong_sai": [
+    "Xe đạp hoặc xe máy chen vào phía trong xe tải đang rẽ phải."
+   ],
+   "dap_an": [
+    "Không đi vào góc cua/đường quét bánh sau; dừng ở phía sau xe tải, chỉ di chuyển khi xe hoàn tất chuyển hướng."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "DUNG_HAN",
+     "ROI_VUNG_MU",
+     "CHO",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "GIU_KHOANG_CACH"
+    ],
+    "sai": [
+     "CHEN_VAO_VUNG_MU"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-tai"
+   ]
+  },
+  {
+   "id": "BM019",
+   "core_id": "CORE-018",
+   "ten": "Xe máy đi giữa xe buýt và vỉa hè",
+   "nhom": 4,
+   "mo_ta": "Xe máy cố vượt bên phải xe buýt gần vỉa hè; xe buýt tấp vào trạm hoặc rẽ phải làm mất khoảng trống an toàn.",
+   "loai_diem_mu": "Điểm mù bên hông xe lớn",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Khi xe buýt tấp vào trạm hoặc rẽ phải, khoảng trống giữa xe buýt và vỉa hè hẹp dần. Xe máy đi trong khe đó nằm sát hông phải, nơi tài xế xe buýt khó thấy. Giảm tốc, ở phía sau xe buýt và chờ xe đón trả khách xong thì không bị kẹp vào lề.",
+   "hanh_dong_sai": [
+    "Vượt sát mép phải xe buýt khi xe đang tấp trạm."
+   ],
+   "dap_an": [
+    "Không chen giữa xe buýt và vỉa hè; giảm tốc, giữ khoảng cách và chờ xe hoàn tất đón trả khách."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "GIU_KHOANG_CACH",
+     "CHO",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "NHIN_GUONG",
+     "DOI_LAN"
+    ],
+    "sai": [
+     "CHEN_VAO_VUNG_MU"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-buyt"
+   ]
+  },
+  {
+   "id": "BM020",
+   "core_id": "CORE-019",
+   "ten": "Xe hai bánh bị kẹp giữa hai xe lớn",
+   "nhom": 4,
+   "mo_ta": "Xe máy lưu thông trong khe hẹp giữa hai xe tải; cả hai tài xế đều khó theo dõi vị trí của xe máy khi đổi làn.",
+   "loai_diem_mu": "Điểm mù bên hông xe lớn",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Xe máy chạy giữa hai xe tải nằm trong vùng hông của cả hai tài xế, nên không ai theo dõi được vị trí của nó. Khi một xe dịch làn, khe hẹp khép lại, và tăng tốc chỉ làm xe máy kẹt sâu hơn. Giảm tốc để tụt ra phía sau thì cả hai tài xế thấy được xe máy qua gương.",
+   "hanh_dong_sai": [
+    "Đi giữa hai xe lớn rồi tăng tốc khi một xe bắt đầu dịch làn."
+   ],
+   "dap_an": [
+    "Thoát khỏi khe kẹp bằng cách giảm tốc và tạo khoảng cách an toàn, không chen giữa hai phương tiện lớn."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "ROI_VUNG_MU",
+     "GIU_KHOANG_CACH"
+    ],
+    "chap_nhan_them": [
+     "NHIN_GUONG"
+    ],
+    "sai": [
+     "CHEN_VAO_VUNG_MU",
+     "TANG_TOC"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-tai"
+   ]
+  },
+  {
+   "id": "BM021",
+   "core_id": "CORE-020",
+   "ten": "Xe máy từ hẻm bị nhà che góc nhìn",
+   "nhom": 5,
+   "mo_ta": "Xe máy đi từ hẻm ra đường lớn; góc nhà kín khiến người lái không thấy xe đang tiến tới trước khi nhô đầu xe.",
+   "loai_diem_mu": "Khuất tầm nhìn ở giao lộ",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Góc nhà sát hẻm che kín đường lớn, nên người từ hẻm ra không thấy xe đang tới, và xe trên đường lớn cũng không thấy họ. Hai bên chỉ thấy nhau khi đầu xe đã nhô ra lòng đường. Giảm tốc, dừng ở mép hẻm, nhích chậm để nhìn hai phía rồi nhường xe đường lớn.",
+   "hanh_dong_sai": [
+    "Phóng xe khỏi hẻm hoặc đường nhánh có góc nhìn kín."
+   ],
+   "dap_an": [
+    "Giảm tốc sát mép giao lộ, dừng tại vị trí quan sát thích hợp; nhìn hai hướng và nhường xe đường chính."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "DUNG_HAN",
+     "NHIN_HAI_PHIA",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "NHICH_DAU_XE",
+     "BAM_COI"
+    ],
+    "sai": [
+     "LAO_RA_KHONG_DUNG"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM022",
+   "core_id": "CORE-021",
+   "ten": "Hai xe gặp nhau ở ngã tư có tường chắn",
+   "nhom": 5,
+   "mo_ta": "Ngã tư không đèn tín hiệu có tường cao ở góc; hai xe không thể quan sát nhau từ xa khi tiến vào giao lộ.",
+   "loai_diem_mu": "Khuất tầm nhìn ở giao lộ",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Tường cao ở góc ngã tư không đèn che hai hướng đường khỏi nhau. Mỗi xe đều nghĩ hướng kia đang trống, nên cả hai cùng đi vào giao lộ. Giảm tốc từ xa, xem biển báo và nhường đường theo quy tắc thì một trong hai xe dừng kịp.",
+   "hanh_dong_sai": [
+    "Hai xe cùng vượt qua góc tường chắn ở ngã tư không đèn."
+   ],
+   "dap_an": [
+    "Giảm tốc từ trước giao lộ, tiếp cận thận trọng, quan sát nhường đường theo biển báo và quy tắc giao nhau."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "NHIN_TIN_HIEU",
+     "NHIN_HAI_PHIA",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN",
+     "NHICH_DAU_XE",
+     "BAM_COI"
+    ],
+    "sai": [
+     "LAO_RA_KHONG_DUNG"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM025",
+   "core_id": "CORE-022",
+   "ten": "Rẽ trái bị xe ngược chiều che khuất",
+   "nhom": 5,
+   "mo_ta": "Xe ô tô đang chờ rẽ trái che phương tiện đi thẳng ở làn phía sau; xe máy rẽ trái nhận định sai khoảng trống.",
+   "loai_diem_mu": "Khuất tầm nhìn ở giao lộ",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Ô tô đang chờ rẽ trái che làn xe đi thẳng phía sau nó. Người đi xe máy rẽ trái thấy khoảng trống trước ô tô nên tưởng rẽ được, trong khi xe đi thẳng ở làn bị che vẫn đang tới. Dừng chờ, chỉ rẽ khi nhìn được cả làn bị che và đã nhường xe đi thẳng, người đi bộ.",
+   "hanh_dong_sai": [
+    "Rẽ trái theo xe trước mà không kiểm tra làn xe đi thẳng bị che."
+   ],
+   "dap_an": [
+    "Dừng chờ, quan sát vượt qua chướng ngại khi an toàn; nhường xe đi thẳng ngược chiều và người đi bộ rồi mới rẽ."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "BAT_XI_NHAN",
+     "GIAM_TOC",
+     "DUNG_HAN",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "CHO",
+     "DICH_GOC_NHIN"
+    ],
+    "sai": [
+     "DI_THEO_XE_TRUOC"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM027",
+   "core_id": "CORE-023",
+   "ten": "Học sinh đi vòng sau xe đưa đón",
+   "nhom": 6,
+   "mo_ta": "Học sinh xuống xe đưa đón và băng đường từ sau đuôi xe; xe đưa đón che tầm nhìn của xe đang tới.",
+   "loai_diem_mu": "Che khuất do xe buýt/xe đưa đón",
+   "vai_choi": "DI_BO",
+   "vai_tro_goc": "Học sinh đi bộ / người lái xe quan sát",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "Tiểu học–THPT (theo vai trò)",
+   "giai_thich_replay": "Xe đưa đón đang đỗ che người đi vòng sau đuôi xe khỏi xe đang tới, và che luôn xe đó khỏi người đi bộ. Bước thẳng xuống đường từ sau đuôi xe thì hai bên chỉ thấy nhau khi đã quá gần. Chờ xe đưa đón đi hoặc ra chỗ thông thoáng rồi quan sát thì cả hai thấy nhau từ xa.",
+   "hanh_dong_sai": [
+    "Đi vòng sau xe đưa đón rồi bước thẳng xuống đường."
+   ],
+   "dap_an": [
+    "Ở lại nơi chờ an toàn; không băng sát phía sau xe; dùng vị trí qua đường có tầm nhìn tốt, quan sát kỹ trước khi qua."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "CHO",
+     "DEN_CHO_THONG_THOANG",
+     "NHIN_HAI_PHIA",
+     "QUA_DUONG"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN",
+     "THEO_HUONG_DAN"
+    ],
+    "sai": [
+     "BUOC_RA_TU_KHE_XE"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-buyt"
+   ]
+  },
+  {
+   "id": "BM028",
+   "core_id": "CORE-024",
+   "ten": "Xe máy vượt xe buýt đang dừng ở trạm",
+   "nhom": 6,
+   "mo_ta": "Xe máy vượt xe buýt đang đón trả khách; người đi bộ đột ngột xuất hiện từ mép trước hoặc sau xe buýt.",
+   "loai_diem_mu": "Che khuất do xe buýt/xe đưa đón",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Xe buýt đang đón trả khách che những người có thể bước ra từ đầu hoặc đuôi xe. Người vượt nhanh không thấy họ, và họ cũng không thấy xe máy sau thân xe buýt. Giảm tốc và cách xa thân xe buýt giúp có đủ quãng để dừng khi có người xuất hiện.",
+   "hanh_dong_sai": [
+    "Xe máy vượt xe buýt đang đỗ với tốc độ cao, không phòng khách qua đường."
+   ],
+   "dap_an": [
+    "Giảm tốc và giữ khoảng cách với xe buýt, quan sát hành khách ở cả hai đầu xe, chỉ đi tiếp khi hành lang an toàn."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "GIU_KHOANG_CACH",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN",
+     "BAM_COI",
+     "CHO"
+    ],
+    "sai": [
+     "VUOT_KHI_KHUAT",
+     "TANG_TOC"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-buyt"
+   ]
+  },
+  {
+   "id": "BM029",
+   "core_id": "CORE-025",
+   "ten": "Xe buýt rời trạm không thấy xe máy sát hông",
+   "nhom": 6,
+   "mo_ta": "Xe máy đi vào vùng sát hông trái xe buýt khi xe chuẩn bị nhập làn, khiến tài xế xe lớn khó phát hiện.",
+   "loai_diem_mu": "Che khuất do xe buýt/xe đưa đón",
+   "vai_choi": "XE_LON",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Khi xe buýt chuẩn bị rời trạm, hông trái xe là chỗ tài xế khó thấy, và xe máy chạy sát ở đó không hiện rõ trong gương. Nhập làn ngay là đưa xe buýt vào đúng chỗ xe máy. Tài xế nhìn gương, bật xi nhan và nhường xe trong làn; người đi xe máy thì không chạy sát hông xe buýt.",
+   "hanh_dong_sai": [
+    "Xe buýt rời trạm mà không kiểm tra xe máy chạy sát hông."
+   ],
+   "dap_an": [
+    "Tài xế xe buýt quan sát gương/vùng mù, báo hiệu trước khi nhập làn, nhường xe đang đi trong làn; xe máy tránh chạy sát hông."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "NHIN_GUONG",
+     "BAT_XI_NHAN",
+     "NHUONG_DUONG",
+     "DOI_LAN"
+    ],
+    "chap_nhan_them": [
+     "CHO"
+    ],
+    "sai": [
+     "CHUYEN_HUONG_KHI_CHUA_KIEM_TRA"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-buyt"
+   ]
+  },
+  {
+   "id": "BM030",
+   "core_id": "CORE-026",
+   "ten": "Xe máy chen phải xe buýt có khách xuống",
+   "nhom": 6,
+   "mo_ta": "Xe buýt đang dừng sát lề; xe máy cố đi qua khoảng hẹp bên phải đúng lúc hành khách bước xuống.",
+   "loai_diem_mu": "Che khuất do xe buýt/xe đưa đón",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Xe buýt dừng sát lề che hành khách đang bước xuống ở cửa bên phải. Người chen vào khe giữa xe buýt và vỉa hè không thấy cửa đang mở, còn khách xuống xe cũng không thấy xe máy tới. Dừng phía sau và nhường khách lên xuống xong thì không ai gặp nhau ở khe hẹp đó.",
+   "hanh_dong_sai": [
+    "Chen xe máy bên phải xe buýt đúng lúc cửa mở và khách xuống."
+   ],
+   "dap_an": [
+    "Dừng, nhường khách lên xuống xe; không đi vào khoảng trống sát lề giữa xe buýt và vỉa hè."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "DUNG_HAN",
+     "NHUONG_DUONG",
+     "CHO",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "GIAM_TOC",
+     "GIU_KHOANG_CACH"
+    ],
+    "sai": [
+     "CHEN_VAO_VUNG_MU"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-buyt"
+   ]
+  },
+  {
+   "id": "BM031",
+   "core_id": "CORE-027",
+   "ten": "Container mở cua trước khi rẽ phải",
+   "nhom": 7,
+   "mo_ta": "Xe container lấy lái rộng để rẽ phải, tạo khoảng trống giả; xe máy chen vào phía trong và bị rơ-moóc quét qua.",
+   "loai_diem_mu": "Điểm mù + quỹ đạo xe rẽ",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Container phải lấy lái rộng sang trái trước khi rẽ phải, mở ra một khoảng trống bên phải trông như mời xe chen vào. Khoảng trống đó là chỗ rơ-moóc sắp quét qua, lại nằm ở hông phải mà tài xế khó thấy. Giữ hẳn phía sau container cho đến khi xe rẽ xong thì xe máy ở ngoài đường quét.",
+   "hanh_dong_sai": [
+    "Thấy container đánh lái rộng thì chen vào khoảng trống bên phải."
+   ],
+   "dap_an": [
+    "Nhận diện quỹ đạo rơ-moóc, giữ hẳn phía sau và ngoài phạm vi quét; không chen vào khe trống giả."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "DUNG_HAN",
+     "CHO",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "GIU_KHOANG_CACH",
+     "ROI_VUNG_MU"
+    ],
+    "sai": [
+     "CHEN_VAO_VUNG_MU"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "container"
+   ]
+  },
+  {
+   "id": "BM032",
+   "core_id": "CORE-028",
+   "ten": "Xe tải quay đầu gặp xe máy vượt đầu",
+   "nhom": 7,
+   "mo_ta": "Xe tải quay đầu chiếm nhiều làn; xe máy cố vượt qua mũi xe tại lúc tài xế tập trung quan sát các hướng khác.",
+   "loai_diem_mu": "Điểm mù + quỹ đạo xe rẽ",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Xe tải quay đầu chắn nhiều làn, và khoảng ngay trước mũi xe cao nằm dưới tầm mắt tài xế. Tài xế lại đang tập trung nhìn các hướng khác, nên xe máy vượt qua đầu xe gần như vô hình. Giảm tốc, giữ khoảng cách và chờ xe quay đầu xong thì xe máy không lọt vào phạm vi quay.",
+   "hanh_dong_sai": [
+    "Cố vượt đầu xe tải đang quay đầu."
+   ],
+   "dap_an": [
+    "Giảm tốc, giữ khoảng cách, chờ xe lớn quay đầu xong; không đi vào phạm vi quay và góc khuất mũi xe."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "DUNG_HAN",
+     "CHO",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "GIU_KHOANG_CACH",
+     "BAM_COI"
+    ],
+    "sai": [
+     "CHEN_VAO_VUNG_MU",
+     "VUOT_KHI_KHUAT"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-tai"
+   ]
+  },
+  {
+   "id": "BM033",
+   "core_id": "CORE-029",
+   "ten": "Ô tô quay đầu có xe máy áp sát đuôi",
+   "nhom": 7,
+   "mo_ta": "Ô tô thực hiện quay đầu trên đường hẹp; xe máy di chuyển vào vùng khuất phía sau hoặc bên hông xe.",
+   "loai_diem_mu": "Điểm mù + quỹ đạo xe rẽ",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Ô tô quay đầu trên đường hẹp phải tiến lùi nhiều lần, và đuôi, hông xe là những chỗ tài xế khó thấy. Xe máy bám sát đuôi đi vào đúng chỗ ô tô sắp lùi hoặc quét qua. Dừng ngoài quỹ đạo quay và chờ ô tô quay xong thì hai xe không chung một khoảng đường.",
+   "hanh_dong_sai": [
+    "Bám đuôi ô tô đang quay đầu trong đường hẹp."
+   ],
+   "dap_an": [
+    "Dừng ngoài quỹ đạo quay, tạo khoảng trống cho xe hoàn thành thao tác; chỉ đi khi hướng đi đã rõ."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "DUNG_HAN",
+     "GIU_KHOANG_CACH",
+     "CHO",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "BAM_COI"
+    ],
+    "sai": [
+     "BAM_DUOI",
+     "DI_VAO_VUNG_HOAT_DONG"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM034",
+   "core_id": "CORE-030",
+   "ten": "Bánh sau rơ-moóc cắt góc cua",
+   "nhom": 7,
+   "mo_ta": "Xe đầu kéo rẽ, bánh rơ-moóc đi vào phía trong quỹ đạo bánh trước; xe hai bánh sát góc cua có thể bị cuốn.",
+   "loai_diem_mu": "Điểm mù + quỹ đạo xe rẽ",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Khi xe đầu kéo rẽ, bánh rơ-moóc đi lẹm vào phía trong góc cua hơn bánh trước. Người đứng sát góc cua thấy đầu xe đã qua nên tưởng an toàn, trong khi rơ-moóc vẫn đang tiến vào chỗ họ. Tránh xa cả vùng bánh sau cắt góc và chờ xe qua hết thì không bị cuốn vào.",
+   "hanh_dong_sai": [
+    "Bám sát phía trong bánh rơ-moóc ở khúc cua."
+   ],
+   "dap_an": [
+    "Giữ khoảng cách khỏi rơ-moóc, tránh toàn bộ vùng bánh sau cắt góc; quan sát chuyển hướng xe đầu kéo."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "GIU_KHOANG_CACH",
+     "CHO",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN",
+     "ROI_VUNG_MU"
+    ],
+    "sai": [
+     "CHEN_VAO_VUNG_MU"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "container"
+   ]
+  },
+  {
+   "id": "BM036",
+   "core_id": "CORE-031",
+   "ten": "Hai xe tại khúc cua khuất đường đèo",
+   "nhom": 8,
+   "mo_ta": "Khúc cua gấp trên đường đèo có sườn núi chắn tầm nhìn; xe ngược chiều chỉ xuất hiện khi vào gần đỉnh cua.",
+   "loai_diem_mu": "Tầm nhìn hạn chế do địa hình",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Sườn núi ở phía trong khúc cua che xe ngược chiều cho đến khi hai xe đã vào gần đỉnh cua. Đi nhanh hoặc cắt cua sang làn ngược thì không còn đủ quãng để dừng hay tránh. Giảm tốc trước cua và đi sát phần đường của mình thì khi gặp xe vẫn còn chỗ và thời gian.",
+   "hanh_dong_sai": [
+    "Ôm cua đèo tốc độ cao hoặc cắt cua sang chiều ngược."
+   ],
+   "dap_an": [
+    "Giảm tốc trước cua, đi đúng phần đường, quan sát theo tầm nhìn hiện có và sẵn sàng dừng khi gặp xe đối diện."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "DI_DUNG_PHAN_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "BAM_COI",
+     "DUNG_HAN"
+    ],
+    "sai": [
+     "CAT_CUA",
+     "TANG_TOC"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM037",
+   "core_id": "CORE-032",
+   "ten": "Vượt xe gần đỉnh dốc cầu",
+   "nhom": 8,
+   "mo_ta": "Xe máy vượt xe ngay trước đỉnh cầu; phần dốc che toàn bộ phương tiện đang lên từ phía đối diện.",
+   "loai_diem_mu": "Tầm nhìn hạn chế do địa hình",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Đỉnh dốc cầu che toàn bộ xe đang lên từ phía bên kia. Vượt ở đó là lấn sang làn ngược chiều mà không thể thấy ai đang tới, và xe kia cũng không thấy mình. Giữ sau xe trước qua hết đỉnh dốc, đến đoạn nhìn rõ mới tính chuyện vượt.",
+   "hanh_dong_sai": [
+    "Vượt xe gần đỉnh dốc cầu khi không thấy xe ngược chiều."
+   ],
+   "dap_an": [
+    "Không vượt tại đỉnh dốc tầm nhìn hạn chế; giảm tốc, giữ sau xe trước đến đoạn đường đủ điều kiện."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "GIU_KHOANG_CACH",
+     "DI_DUNG_PHAN_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [],
+    "sai": [
+     "VUOT_KHI_KHUAT"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM040",
+   "core_id": "CORE-033",
+   "ten": "Trụ cầu che phương tiện tại lối rẽ",
+   "nhom": 8,
+   "mo_ta": "Trụ cầu hoặc kết cấu hạ tầng chắn hướng quan sát khi xe máy rẽ hoặc nhập dòng xe dưới gầm cầu.",
+   "loai_diem_mu": "Tầm nhìn hạn chế do địa hình",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Trụ cầu to che hướng nhìn của người đang rẽ hoặc nhập dòng dưới gầm cầu. Xe chạy trên hướng ưu tiên bị trụ che cho đến lúc rất gần, và cũng không thấy xe máy. Giảm tốc, dịch ra chỗ nhìn được qua trụ rồi nhường xe ưu tiên trước khi rẽ.",
+   "hanh_dong_sai": [
+    "Rẽ ngang phía sau trụ cầu mà chưa kiểm tra phương tiện khác."
+   ],
+   "dap_an": [
+    "Giảm tốc, tăng khả năng quan sát khỏi vùng trụ che, nhường xe đi theo hướng ưu tiên trước khi rẽ."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "BAT_XI_NHAN",
+     "DICH_GOC_NHIN",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN"
+    ],
+    "sai": [
+     "LAO_RA_KHONG_DUNG"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM041",
+   "core_id": "CORE-034",
+   "ten": "Xe máy vượt xe tải gặp ô tô ngược chiều",
+   "nhom": 9,
+   "mo_ta": "Thân xe tải phía trước che hết tầm nhìn làn đối diện; xe máy vừa lấn làn vượt đã gặp ô tô đi tới.",
+   "loai_diem_mu": "Che khuất do xe đang chạy",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Thân xe tải phía trước che kín làn ngược chiều. Người lấn làn để vượt chỉ thấy ô tô đối diện khi đã ra giữa đường, lúc đó không còn đường lui. Giữ khoảng cách sau xe tải và chỉ vượt ở đoạn được phép, khi nhìn rõ làn đối diện.",
+   "hanh_dong_sai": [
+    "Vượt xe tải khi không quan sát được xe đối diện."
+   ],
+   "dap_an": [
+    "Không vượt khi bị thùng xe tải che tầm nhìn; giữ khoảng cách và chỉ vượt ở nơi được phép khi đủ điều kiện an toàn."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIU_KHOANG_CACH",
+     "DI_DUNG_PHAN_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "GIAM_TOC"
+    ],
+    "sai": [
+     "VUOT_KHI_KHUAT"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-tai"
+   ]
+  },
+  {
+   "id": "BM042",
+   "core_id": "CORE-035",
+   "ten": "Một xe dừng nhường, xe làn bên vẫn chạy",
+   "nhom": 9,
+   "mo_ta": "Ô tô ở một làn dừng nhường người qua vạch; xe máy hoặc ô tô làn kế bên không thấy người đi bộ bị xe dừng che khuất.",
+   "loai_diem_mu": "Che khuất do xe đang chạy",
+   "vai_choi": "DI_BO",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Ô tô dừng nhường ở làn gần che người đi bộ khỏi xe đang chạy ở làn bên cạnh. Người đi bộ thấy một xe dừng nên tưởng mọi làn đều dừng, trong khi xe làn kế bên không thấy họ. Dừng lại ở mép xe đang nhường, nhìn từng làn rồi mới đi tiếp.",
+   "hanh_dong_sai": [
+    "Thấy xe làn gần đã nhường nên đi ngay qua làn kế bên."
+   ],
+   "dap_an": [
+    "Dừng kiểm tra từng làn riêng; chỉ băng qua khi nhìn rõ xe ở toàn bộ các làn liên quan và an toàn."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "DUNG_HAN",
+     "NHIN_HAI_PHIA",
+     "CHO",
+     "QUA_DUONG"
+    ],
+    "chap_nhan_them": [
+     "BAO_NGUOI_LAI"
+    ],
+    "sai": [
+     "QUA_KHI_CHUA_HET_NGUY_HIEM"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM043",
+   "core_id": "CORE-036",
+   "ten": "Xe máy bám đuôi xe tải không thấy chướng ngại",
+   "nhom": 9,
+   "mo_ta": "Xe máy theo sát xe tải lớn, bị chắn tầm nhìn trước; xe tải chuyển hướng làm lộ vật cản hoặc xe dừng phía trước quá muộn.",
+   "loai_diem_mu": "Che khuất do xe đang chạy",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Xe tải lớn phía trước che toàn bộ đoạn đường trước mặt. Khi xe tải tránh sang bên, vật cản hay đoàn xe đang dừng hiện ra quá gần để phanh kịp. Lùi xa khỏi xe tải giúp nhìn được qua bên hông nó và có đủ quãng để dừng mà không phải đánh lái gấp.",
+   "hanh_dong_sai": [
+    "Bám sát xe tải khiến không thấy vật cản/đoàn xe trước mặt."
+   ],
+   "dap_an": [
+    "Nới khoảng cách quan sát, giảm tốc; không vượt đột ngột để né chướng ngại vừa lộ ra."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "GIU_KHOANG_CACH",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN"
+    ],
+    "sai": [
+     "BAM_DUOI",
+     "GIAT_LAI"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-tai"
+   ]
+  },
+  {
+   "id": "BM044",
+   "core_id": "CORE-037",
+   "ten": "Xe buýt che khuất đèn giao thông",
+   "nhom": 9,
+   "mo_ta": "Xe máy đi sát sau xe buýt cao, không nhìn thấy đèn tín hiệu giao lộ và phản ứng muộn khi xe buýt đổi tốc độ.",
+   "loai_diem_mu": "Che khuất do xe đang chạy",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Xe buýt cao chạy phía trước che đèn tín hiệu ở giao lộ. Người bám sát phía sau không biết đèn đang đỏ hay xanh, chỉ còn cách đi theo xe buýt. Giảm tốc, giãn khoảng cách để nhìn thấy đèn rồi mới quyết định có vào giao lộ hay không.",
+   "hanh_dong_sai": [
+    "Vượt qua giao lộ vì đèn tín hiệu bị xe buýt che, chưa quan sát tín hiệu."
+   ],
+   "dap_an": [
+    "Giảm tốc và quan sát tín hiệu từ vị trí hợp lệ; không vào giao lộ khi chưa xác định quyền đi."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "GIU_KHOANG_CACH",
+     "NHIN_TIN_HIEU",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN"
+    ],
+    "sai": [
+     "DI_KHI_CHUA_THAY_TIN_HIEU",
+     "DI_THEO_XE_TRUOC"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-buyt"
+   ]
+  },
+  {
+   "id": "BM045",
+   "core_id": "CORE-038",
+   "ten": "Xe máy bất ngờ xuất hiện sau xe lớn",
+   "nhom": 9,
+   "mo_ta": "Xe máy từ phía sau xe buýt hoặc xe tải đi ra giao lộ; tài xế ô tô đang rẽ không nhìn thấy xe máy cho đến phút cuối.",
+   "loai_diem_mu": "Che khuất do xe đang chạy",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Xe buýt hoặc xe tải lớn che xe máy khỏi tài xế ô tô đang rẽ, và che ô tô khỏi người đi xe máy. Xe máy vừa lộ ra từ hông xe lớn đã cắt ngay qua đầu ô tô. Giảm tốc khi ra khỏi hông xe lớn, nhìn rõ rồi nhường xe có quyền đi trước.",
+   "hanh_dong_sai": [
+    "Cắt trước xe lớn ngay khi vừa lộ ra từ bên hông xe này."
+   ],
+   "dap_an": [
+    "Đợi vị trí nhìn đủ rõ, giảm tốc và nhường xe đang đi trên phần đường có quyền ưu tiên."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "NHIN_HAI_PHIA",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN"
+    ],
+    "sai": [
+     "LAO_RA_KHONG_DUNG"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-buyt",
+    "xe-tai"
+   ]
+  },
+  {
+   "id": "BM046",
+   "core_id": "CORE-039",
+   "ten": "Cột A che người đi bộ khi ô tô rẽ",
+   "nhom": 10,
+   "mo_ta": "Khi ô tô đổi hướng, cột A giữa kính trước và kính bên có thể che khuất người đi bộ trong một khoảng thời gian; nếu tài xế không dịch góc nhìn sẽ phát hiện muộn.",
+   "loai_diem_mu": "Điểm mù cột A",
+   "vai_choi": "O_TO",
+   "vai_tro_goc": "Học sinh đi bộ / người lái xe quan sát",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Cột A, phần khung giữa kính trước và kính bên, đủ rộng để che một người đi bộ khi ô tô đang rẽ. Người đi bộ và cột A cùng dịch chuyển nên họ có thể bị che suốt vài giây. Nghiêng đầu nhìn quanh cột A và giảm tốc giúp tài xế thấy người qua đường kịp nhường.",
+   "hanh_dong_sai": [
+    "Chỉ nhìn thẳng khi rẽ, bỏ sót người đi bộ nằm sau cột A."
+   ],
+   "dap_an": [
+    "Dịch chuyển góc nhìn an toàn để kiểm tra hai phía cột A; giảm tốc và nhường người qua đường."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "BAT_XI_NHAN",
+     "GIAM_TOC",
+     "DICH_GOC_NHIN",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN"
+    ],
+    "sai": [
+     "CHUYEN_HUONG_KHI_CHUA_KIEM_TRA"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM048",
+   "core_id": "CORE-040",
+   "ten": "Hành lý che kín kính sau ô tô",
+   "nhom": 10,
+   "mo_ta": "Hành lý chất cao hoặc đồ cồng kềnh che kính hậu, khiến tài xế hạn chế quan sát phía sau khi lùi hoặc chuyển hướng.",
+   "loai_diem_mu": "Giới hạn quan sát kính sau",
+   "vai_choi": "O_TO",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Hành lý chất cao che kín kính sau, nên gương trong xe chỉ còn thấy đồ đạc. Khi lùi hay chuyển hướng, tài xế không thấy người và xe phía sau. Xếp lại hành lý cho thoáng kính, dùng gương hai bên và nhờ người hỗ trợ khi lùi thì phía sau không còn là vùng mù.",
+   "hanh_dong_sai": [
+    "Chất hành lý chắn toàn bộ kính sau rồi vận hành xe như bình thường."
+   ],
+   "dap_an": [
+    "Sắp xếp lại hành lý để giữ trường quan sát; kiểm tra gương, quan sát và hỗ trợ khi lùi nếu cần."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "SAP_XEP_HANG",
+     "NHIN_GUONG",
+     "NGOANH_KIEM_TRA",
+     "LUI_CHAM"
+    ],
+    "chap_nhan_them": [
+     "NHO_NGUOI_CANH_GIOI"
+    ],
+    "sai": [
+     "KHOI_HANH_KHI_BI_CHE"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM049",
+   "core_id": "CORE-041",
+   "ten": "Gương xe máy chỉnh sai bỏ sót xe đang vượt",
+   "nhom": 10,
+   "mo_ta": "Gương hậu xe máy chỉnh chỉ thấy vai người lái hoặc hướng quá xa, tạo vùng thiếu quan sát khi chuyển làn.",
+   "loai_diem_mu": "Gương chỉnh sai / góc mù",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Gương lệch chỉ thấy vai người lái hoặc nhìn quá xa, bỏ trống đúng khoảng phía sau có xe đang vượt. Người lái nhìn gương thấy trống nên chuyển làn. Chỉnh gương trước khi đi và ngoảnh đầu kiểm tra trước khi chuyển làn thì xe đang vượt hiện ra kịp.",
+   "hanh_dong_sai": [
+    "Để gương xe máy lệch hướng, chỉ nhìn gương rồi chuyển làn."
+   ],
+   "dap_an": [
+    "Chỉnh gương trước chuyến đi; quan sát trước–sau và vùng khuất, báo hiệu và chuyển hướng khi an toàn."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "CHINH_GUONG",
+     "NHIN_GUONG",
+     "NGOANH_KIEM_TRA",
+     "BAT_XI_NHAN",
+     "DOI_LAN"
+    ],
+    "chap_nhan_them": [
+     "CHO"
+    ],
+    "sai": [
+     "KHOI_HANH_KHI_BI_CHE",
+     "CHUYEN_HUONG_KHI_CHUA_KIEM_TRA"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM050",
+   "core_id": "CORE-042",
+   "ten": "Xe máy chở hàng cồng kềnh che tầm nhìn",
+   "nhom": 10,
+   "mo_ta": "Hàng hóa buộc cao hoặc rộng trên xe máy cản trở gương hậu và góc quan sát của người điều khiển.",
+   "loai_diem_mu": "Hàng hóa che tầm nhìn",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Hàng buộc cao, rộng che gương chiếu hậu và một phần tầm nhìn hai bên của người lái. Người khác cũng khó thấy đèn xi nhan của xe. Sắp xếp, buộc lại hàng cho gọn trước khi chạy thì người lái nhìn được và người khác thấy được tín hiệu.",
+   "hanh_dong_sai": [
+    "Chở hàng che mắt người lái hoặc che gương, đèn tín hiệu."
+   ],
+   "dap_an": [
+    "Sắp xếp, cố định lại hàng để không che tầm nhìn, đèn hay mất cân bằng; không khởi hành nếu chưa bảo đảm an toàn."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "SAP_XEP_HANG",
+     "NHIN_GUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "CHINH_GUONG"
+    ],
+    "sai": [
+     "KHOI_HANH_KHI_BI_CHE"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM052",
+   "core_id": "CORE-043",
+   "ten": "Xe máy rời điểm đón bị đám đông che",
+   "nhom": 11,
+   "mo_ta": "Người lái xe máy từ lề đường nhập vào dòng xe, nhưng đám đông phụ huynh và xe đang đỗ che hướng quan sát phía sau.",
+   "loai_diem_mu": "Che khuất tại nơi đông người",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Đám đông phụ huynh và xe đỗ ở điểm đón che hướng nhìn ra phía sau và dòng xe đang chạy. Người rời lề lúc đó không thấy xe đang tới, và xe đó cũng không thấy họ giữa đám đông. Dừng lại quan sát, nhường người đi bộ và chỉ nhập dòng khi có khoảng trống.",
+   "hanh_dong_sai": [
+    "Xe máy rời điểm đón lúc đám đông đang che tầm nhìn."
+   ],
+   "dap_an": [
+    "Dừng quan sát, nhường người đi bộ và xe đang lưu thông; chỉ nhập dòng xe khi có khoảng trống an toàn."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "DUNG_HAN",
+     "NHIN_GUONG",
+     "NGOANH_KIEM_TRA",
+     "BAT_XI_NHAN",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "CHO"
+    ],
+    "sai": [
+     "CHUYEN_HUONG_KHI_CHUA_KIEM_TRA"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM053",
+   "core_id": "CORE-044",
+   "ten": "Xe đẩy hàng che trẻ em tại chợ",
+   "nhom": 11,
+   "mo_ta": "Xe đẩy bán hàng hoặc sạp chợ chắn người đi bộ thấp bé; xe đang tới không kịp thấy trẻ băng đường.",
+   "loai_diem_mu": "Che khuất tại nơi đông người",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh đi bộ / người lái xe quan sát",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "Tiểu học–THPT (theo vai trò)",
+   "giai_thich_replay": "Xe đẩy hàng và sạp chợ che kín trẻ nhỏ đang chuẩn bị băng đường. Người đi xe qua chợ không thấy trẻ, và trẻ cũng không thấy xe sau xe hàng. Đi thật chậm, nhìn cả hai bên xe hàng thì có thể dừng ngay khi trẻ xuất hiện.",
+   "hanh_dong_sai": [
+    "Đẩy xe hàng khuất trẻ nhỏ tại chợ với tốc độ không kiểm soát."
+   ],
+   "dap_an": [
+    "Giảm tốc rất thấp, quan sát phía trước và hai bên xe hàng; nhường người đi bộ, dừng ngay khi có trẻ xuất hiện."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "NHIN_HAI_PHIA",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN",
+     "GIU_KHOANG_CACH"
+    ],
+    "sai": [
+     "TANG_TOC",
+     "VUOT_KHI_KHUAT"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM055",
+   "core_id": "CORE-045",
+   "ten": "Xe đạp từ bãi trường ra đường bị chắn",
+   "nhom": 11,
+   "mo_ta": "Học sinh đạp xe từ cổng bãi giữ xe qua hàng xe đỗ; tầm nhìn trái phải bị xe khác che nên nguy cơ va chạm khi nhập làn.",
+   "loai_diem_mu": "Che khuất tại nơi đông người",
+   "vai_choi": "XE_DAP",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Cơ bản–Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Hàng xe đỗ ở cổng bãi trường che tầm nhìn trái phải ra đường. Người đạp xe ra không thấy xe trên đường chính, và xe đó cũng không thấy xe đạp đang ra. Dừng ở mép đường, nhìn hai hướng từ chỗ không bị che rồi nhường xe đường chính.",
+   "hanh_dong_sai": [
+    "Xe đạp từ cổng bãi trường lao ra đường chính bị xe đỗ che."
+   ],
+   "dap_an": [
+    "Dừng trước khi nhập đường, nhìn hai hướng từ chỗ không bị che khuất; nhường xe trên đường chính."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "DUNG_HAN",
+     "NHIN_HAI_PHIA",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "NHICH_DAU_XE",
+     "CHO"
+    ],
+    "sai": [
+     "LAO_RA_KHONG_DUNG"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM056",
+   "core_id": "CORE-046",
+   "ten": "Mưa lớn làm giảm khả năng nhìn xe phía trước",
+   "nhom": 12,
+   "mo_ta": "Mưa dày, nước bắn từ bánh xe lớn và kính mũ bảo hiểm ướt làm giảm tầm nhìn của người đi xe hai bánh.",
+   "loai_diem_mu": "Giảm khả năng quan sát do thời tiết/ánh sáng",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Mưa dày, nước bắn từ bánh xe lớn và kính mũ ướt làm người đi xe hai bánh chỉ nhìn được rất gần. Xe phía trước có thể phanh hay dừng mà người phía sau không kịp nhận ra. Giảm tốc, giãn khoảng cách và bật đèn giúp có thêm thời gian phản ứng và để người khác thấy mình.",
+   "hanh_dong_sai": [
+    "Đi nhanh dưới mưa lớn, bám đuôi xe trước."
+   ],
+   "dap_an": [
+    "Giảm tốc phù hợp mưa và mặt đường, tăng khoảng cách, bật đèn phù hợp và dừng tại nơi an toàn nếu không còn nhìn rõ."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "GIU_KHOANG_CACH",
+     "BAT_DEN_CHIEU_GAN"
+    ],
+    "chap_nhan_them": [
+     "DUNG_NOI_AN_TOAN"
+    ],
+    "sai": [
+     "TANG_TOC",
+     "BAM_DUOI"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM057",
+   "core_id": "CORE-047",
+   "ten": "Nắng thấp chiếu thẳng vào mắt tài xế",
+   "nhom": 12,
+   "mo_ta": "Ánh nắng sớm hoặc chiều đối diện làm tài xế bị chói, khó phát hiện người đi bộ và xe đạp trên đường.",
+   "loai_diem_mu": "Giảm khả năng quan sát do thời tiết/ánh sáng",
+   "vai_choi": "O_TO",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Nắng thấp chiếu thẳng vào mắt làm tài xế gần như không thấy người đi bộ và xe đạp trong vùng chói. Người đi đường thì tưởng tài xế đã thấy mình. Giảm tốc, hạ tấm chắn nắng và giữ kính sạch giúp tài xế có thời gian phát hiện người phía trước.",
+   "hanh_dong_sai": [
+    "Tiếp tục tăng tốc khi nắng thấp làm chói mắt."
+   ],
+   "dap_an": [
+    "Giảm tốc, sử dụng tấm chắn nắng hợp lý, giữ kính sạch và dừng nơi an toàn khi không nhìn đủ rõ."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "CHE_CHOI",
+     "GIU_KHOANG_CACH"
+    ],
+    "chap_nhan_them": [
+     "DUNG_NOI_AN_TOAN"
+    ],
+    "sai": [
+     "TANG_TOC"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM058",
+   "core_id": "CORE-048",
+   "ten": "Đèn pha đối diện gây lóa mắt ban đêm",
+   "nhom": 12,
+   "mo_ta": "Xe ngược chiều dùng đèn pha mạnh làm người điều khiển xe hai bánh mất khả năng quan sát trong chốc lát.",
+   "loai_diem_mu": "Giảm khả năng quan sát do thời tiết/ánh sáng",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Đèn pha xe ngược chiều làm người đi xe hai bánh lóa mắt trong vài giây, mọi thứ ngoài luồng sáng như biến mất. Trong lúc đó người đi bộ hay vật cản ven đường hoàn toàn bị che. Chuyển đèn chiếu gần, giảm tốc và nhìn theo vạch hoặc lề phải thay vì nhìn vào luồng sáng.",
+   "hanh_dong_sai": [
+    "Bật đèn chiếu xa vào xe đối diện hoặc nhìn trực diện luồng sáng."
+   ],
+   "dap_an": [
+    "Chuyển đèn chiếu gần theo quy định, giảm tốc và giữ hướng theo vạch/lề phải phù hợp, dừng nếu mất khả năng quan sát."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "BAT_DEN_CHIEU_GAN",
+     "GIAM_TOC",
+     "DI_DUNG_PHAN_DUONG"
+    ],
+    "chap_nhan_them": [
+     "CHE_CHOI",
+     "DUNG_NOI_AN_TOAN"
+    ],
+    "sai": [
+     "BAT_DEN_PHA_VAO_XE_DOI_DIEN",
+     "TANG_TOC"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM059",
+   "core_id": "CORE-049",
+   "ten": "Sương mù che khuất xe phía trước",
+   "nhom": 12,
+   "mo_ta": "Sương mù dày trên đường núi hoặc ven sông làm giảm cự ly nhìn thấy xe đang đi hoặc dừng phía trước.",
+   "loai_diem_mu": "Giảm khả năng quan sát do thời tiết/ánh sáng",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Sương mù dày rút ngắn quãng nhìn, xe đang chạy chậm hay đứng yên phía trước chỉ hiện ra khi đã rất gần. Vượt trong sương thì không thấy xe ngược chiều. Giảm tốc, giãn khoảng cách, bật đèn đúng quy định và không vượt để luôn dừng kịp trong quãng nhìn thấy.",
+   "hanh_dong_sai": [
+    "Đi nhanh trong sương mù và vượt khi tầm nhìn rất ngắn."
+   ],
+   "dap_an": [
+    "Giảm tốc, tăng khoảng cách, sử dụng đèn đúng quy định; không vượt khi không đủ tầm nhìn, dừng an toàn nếu cần."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "BAT_DEN_CHIEU_GAN",
+     "GIU_KHOANG_CACH"
+    ],
+    "chap_nhan_them": [
+     "DUNG_NOI_AN_TOAN"
+    ],
+    "sai": [
+     "TANG_TOC",
+     "VUOT_KHI_KHUAT"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM060",
+   "core_id": "CORE-050",
+   "ten": "Đường tối khó nhận ra người đi bộ",
+   "nhom": 12,
+   "mo_ta": "Đoạn đường không có đèn, người đi bộ mặc trang phục tối màu khó được người lái xe phát hiện từ xa.",
+   "loai_diem_mu": "Giảm khả năng quan sát do thời tiết/ánh sáng",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh đi bộ / người lái xe quan sát",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Đường không có đèn, người đi bộ mặc đồ tối gần như lẫn vào bóng đêm. Người lái chỉ thấy họ khi đèn xe chiếu tới gần. Bật đèn đúng quy định, giảm tốc ở đoạn có người qua lại và chủ động nhìn vùng tối hai bên đường.",
+   "hanh_dong_sai": [
+    "Đi trong bóng tối nhưng không dùng đèn phù hợp, không để ý người đi bộ."
+   ],
+   "dap_an": [
+    "Bật đèn chiếu sáng theo quy định, giảm tốc tại nơi có người qua đường và chủ động quan sát vùng tối."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "BAT_DEN_CHIEU_GAN",
+     "GIAM_TOC",
+     "NHIN_HAI_PHIA",
+     "NHUONG_DUONG"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN"
+    ],
+    "sai": [
+     "TANG_TOC"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM061",
+   "core_id": "CORE-051",
+   "ten": "Hai xe máy gặp nhau trên đỉnh cầu hẹp",
+   "nhom": 13,
+   "mo_ta": "Hai xe máy đi ngược chiều tiến lên một cầu nông thôn có mặt cầu chỉ đủ một xe qua. Độ dốc ở hai đầu cầu che khuất xe bên kia; khi lên tới đỉnh mới phát hiện nhau, không đủ khoảng trống tránh.",
+   "loai_diem_mu": "Tầm nhìn hạn chế trên cầu hẹp",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Dốc ở hai đầu cầu nông thôn che xe đang lên từ bên kia, và mặt cầu chỉ đủ cho một xe. Hai xe cùng tăng tốc lên dốc chỉ thấy nhau ở đỉnh cầu, khi không còn chỗ tránh. Giảm tốc trước dốc, đi sát phần đường mình và sẵn sàng nhường lượt thì một xe chờ, một xe qua.",
+   "hanh_dong_sai": [
+    "Hai xe máy cùng tăng tốc lên đỉnh cầu một làn để giành đường."
+   ],
+   "dap_an": [
+    "Giảm tốc trước dốc cầu, đi đúng phần đường, nhường lượt qua cầu theo tổ chức giao thông; tránh nhau an toàn."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "DI_DUNG_PHAN_DUONG",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN",
+     "CHO",
+     "BAM_COI"
+    ],
+    "sai": [
+     "TANG_TOC"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM062",
+   "core_id": "CORE-052",
+   "ten": "Xe máy chen bên hông ô tô trên cầu hẹp",
+   "nhom": 13,
+   "mo_ta": "Ô tô đang qua cầu nhỏ, người đi xe máy cố vượt bên cạnh dù lan can và chiều rộng cầu giới hạn; tài xế khó quan sát vị trí xe máy sát hông và không có làn tránh an toàn.",
+   "loai_diem_mu": "Tầm nhìn hạn chế trên cầu hẹp",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Cầu nhỏ chỉ đủ cho một xe, lan can sát hai bên nên không có chỗ tránh. Xe máy chen sát hông ô tô nằm trong vùng tài xế khó thấy và bị kẹp giữa ô tô với lan can. Chờ ô tô qua hết cầu rồi mới đi thì mỗi lúc chỉ có một xe trên mặt cầu hẹp.",
+   "hanh_dong_sai": [
+    "Xe máy chen sát hông ô tô khi cầu chỉ đủ một xe."
+   ],
+   "dap_an": [
+    "Không vượt hoặc chen trên cầu hẹp một làn; chờ phương tiện lớn qua cầu và giữ khoảng cách an toàn."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "DUNG_HAN",
+     "CHO",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "GIU_KHOANG_CACH"
+    ],
+    "sai": [
+     "CHEN_VAO_VUNG_MU",
+     "VUOT_KHI_KHUAT"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM063",
+   "core_id": "CORE-053",
+   "ten": "Mố cầu che xe từ đường nhánh khi xuống dốc",
+   "nhom": 13,
+   "mo_ta": "Xe máy xuống dốc cầu, mố cầu hoặc lan can cao che khuất xe đạp từ đường nhỏ sát chân cầu nhập ra, tạo tình huống hai phương tiện xuất hiện bất ngờ.",
+   "loai_diem_mu": "Tầm nhìn hạn chế trên cầu hẹp",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Mố cầu và lan can cao che đoạn đường nhỏ sát chân cầu. Người đổ dốc rồi rẽ vào đó không thấy xe đạp đang đi ra, và xe đạp cũng không thấy họ. Giảm tốc từ trên cầu, nhìn qua mố cầu rồi mới rẽ thì còn đủ quãng để dừng hoặc nhường.",
+   "hanh_dong_sai": [
+    "Đổ dốc cầu nhanh rồi nhập đường nhánh không kiểm tra mố cầu."
+   ],
+   "dap_an": [
+    "Giảm tốc từ trên cầu; quan sát sau mố cầu, nhường xe đường chính và chỉ chuyển hướng khi an toàn."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "BAT_XI_NHAN",
+     "DICH_GOC_NHIN",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN",
+     "BAM_COI"
+    ],
+    "sai": [
+     "TANG_TOC",
+     "CHUYEN_HUONG_KHI_CHUA_KIEM_TRA"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM064",
+   "core_id": "CORE-054",
+   "ten": "Xe chở hàng cồng kềnh che người trên cầu",
+   "nhom": 13,
+   "mo_ta": "Phương tiện chở hàng cao đi phía trước che khuất người đi bộ hoặc xe đạp trên cầu hẹp; xe phía sau định vượt mà không nhận diện được người phía trước.",
+   "loai_diem_mu": "Tầm nhìn hạn chế trên cầu hẹp",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Xe chở hàng cao phía trước che người đi bộ và xe đạp trên mặt cầu hẹp. Người phía sau định vượt mà không biết có người ngay trước xe hàng. Giữ khoảng cách, giảm tốc và không vượt khi chưa thấy rõ phía trước thì không bất ngờ gặp người trên cầu.",
+   "hanh_dong_sai": [
+    "Đi sát xe chở hàng khiến không nhìn thấy người đi bộ trên cầu."
+   ],
+   "dap_an": [
+    "Giữ khoảng cách quan sát, giảm tốc trên cầu hẹp; không vượt khi chưa thấy rõ người và phần đường phía trước."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "GIU_KHOANG_CACH",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN"
+    ],
+    "sai": [
+     "BAM_DUOI",
+     "VUOT_KHI_KHUAT"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM065",
+   "core_id": "CORE-055",
+   "ten": "Xe hỏng đứng giữa cầu sau đỉnh dốc",
+   "nhom": 13,
+   "mo_ta": "Một xe máy gặp sự cố dừng ngay sau đỉnh cầu dốc. Người đi từ đầu cầu đối diện không nhìn thấy vật cản cho tới khi lên gần đỉnh, có nguy cơ phanh gấp.",
+   "loai_diem_mu": "Tầm nhìn hạn chế trên cầu hẹp",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Xe máy hỏng dừng ngay sau đỉnh cầu, và độ dốc che nó khỏi người đang lên từ phía bên kia. Lên dốc nhanh thì khi thấy xe hỏng đã không còn quãng để dừng. Giảm tốc trước đỉnh cầu, đi đủ chậm để dừng kịp khi vật cản hiện ra.",
+   "hanh_dong_sai": [
+    "Lao qua đỉnh cầu vì không thấy xe hỏng giữa cầu."
+   ],
+   "dap_an": [
+    "Giảm tốc trước đỉnh cầu, đi đủ chậm để dừng khi xuất hiện xe hỏng; nhường và xử lý theo báo hiệu tại chỗ."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "DI_DUNG_PHAN_DUONG",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN",
+     "CHO"
+    ],
+    "sai": [
+     "TANG_TOC"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM067",
+   "core_id": "CORE-056",
+   "ten": "Xe tải che hành khách khi xuống phà",
+   "nhom": 14,
+   "mo_ta": "Xe tải chở hàng xuống dốc cầu dẫn của bến phà, thân xe che người đi bộ di chuyển sát bên; tài xế hoặc xe phía sau có thể không nhìn thấy người.",
+   "loai_diem_mu": "Điểm mù + xung đột bến phà",
+   "vai_choi": "DI_BO",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Xe tải xuống dốc cầu dẫn bến phà, thân xe che người đi bộ sát bên khỏi tài xế và các xe phía sau. Người đi sát đuôi hay hông xe tải nằm ở chỗ không ai nhìn thấy. Đứng ngoài lối xe chạy và chờ xe lên xuống xong theo hướng dẫn của nhân viên phà.",
+   "hanh_dong_sai": [
+    "Đi bộ sát đuôi xe tải đang lên/xuống phà."
+   ],
+   "dap_an": [
+    "Tuân thủ hướng dẫn nhân viên phà; chờ xe cơ giới hoàn tất việc lên/xuống theo thứ tự, đứng ngoài vùng di chuyển của xe."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "ROI_XA_XE",
+     "THEO_HUONG_DAN",
+     "CHO",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [],
+    "sai": [
+     "DI_VAO_VUNG_HOAT_DONG"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-tai"
+   ]
+  },
+  {
+   "id": "BM068",
+   "core_id": "CORE-057",
+   "ten": "Xe máy từ bến phà nhập đường chính",
+   "nhom": 14,
+   "mo_ta": "Xe máy đi từ đường dẫn bến phà ra tỉnh lộ; hàng xe đang chờ phà hoặc quầy bán hàng che tầm nhìn dòng xe trên đường chính.",
+   "loai_diem_mu": "Điểm mù + xung đột bến phà",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Hàng xe chờ phà và quầy bán hàng che tầm nhìn từ đường dẫn bến phà ra tỉnh lộ. Người đi xe máy ra không thấy xe trên đường chính, và xe đó cũng không thấy họ. Dừng ở mép đường, nhìn hai phía rồi nhường xe đường chính trước khi lên.",
+   "hanh_dong_sai": [
+    "Xe máy từ bến phà chạy thẳng lên đường chính mà không quan sát."
+   ],
+   "dap_an": [
+    "Dừng ở mép nhập đường, nhìn hai phía, nhường xe đường chính và lên đường khi an toàn."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "DUNG_HAN",
+     "NHIN_HAI_PHIA",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "NHICH_DAU_XE"
+    ],
+    "sai": [
+     "LAO_RA_KHONG_DUNG"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM069",
+   "core_id": "CORE-058",
+   "ten": "Hành khách đứng sát đầu ô tô trên phà",
+   "nhom": 14,
+   "mo_ta": "Người đi bộ di chuyển giữa các hàng xe và dừng sát đầu ô tô cao đang chuẩn bị lên hoặc xuống phà; tài xế có thể không nhìn thấy người ở cự ly gần.",
+   "loai_diem_mu": "Điểm mù + xung đột bến phà",
+   "vai_choi": "DI_BO",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Đầu ô tô cao che người đứng sát mũi xe khỏi tầm mắt tài xế. Trên phà chật, ô tô có thể bắt đầu chạy khi được lệnh mà tài xế không biết có người ngay trước xe. Đứng đúng chỗ dành cho hành khách theo hướng dẫn thuyền viên, tránh xa đầu và đuôi xe.",
+   "hanh_dong_sai": [
+    "Đứng sát trước đầu ô tô khi ô tô sắp di chuyển trên phà."
+   ],
+   "dap_an": [
+    "Ở đúng vị trí hành khách theo hướng dẫn thuyền viên, tránh vùng đầu/đuôi xe đang vận hành."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "ROI_XA_XE",
+     "THEO_HUONG_DAN",
+     "CHO"
+    ],
+    "chap_nhan_them": [
+     "BAO_NGUOI_LAI"
+    ],
+    "sai": [
+     "DUNG_SAI_VI_TRI"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM070",
+   "core_id": "CORE-059",
+   "ten": "Ghe nhỏ bị tàu lớn che khi cắt luồng",
+   "nhom": 14,
+   "mo_ta": "Ghe hoặc xuồng nhỏ định đi qua đoạn giao nhau của luồng sông nhưng thân tàu hàng lớn che khuất phương tiện thủy khác đang tới từ phía sau hoặc bên kia tàu.",
+   "loai_diem_mu": "Che khuất tầm nhìn trên đường thủy",
+   "vai_choi": "QUAN_SAT",
+   "vai_tro_goc": "Hành khách quan sát / người điều khiển phương tiện thủy đủ điều kiện",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT (an toàn đường thủy)",
+   "giai_thich_replay": "Thân tàu hàng lớn che ghe nhỏ khỏi các phương tiện đang tới từ phía sau hoặc bên kia tàu. Ghe cắt ngang trước mũi tàu thì không thấy phương tiện đó, còn tàu lớn cũng khó thấy ghe nhỏ sát mũi. Ghe cần giữ xa luồng tàu lớn, chờ tàu qua và nhìn hết các hướng rồi mới qua luồng theo quy tắc đường thủy.",
+   "hanh_dong_sai": [
+    "Ghe nhỏ cắt ngay trước mũi tàu lớn mà không kiểm tra tầm nhìn."
+   ],
+   "dap_an": [
+    "Giữ khoảng cách luồng chạy của tàu lớn, quan sát toàn bộ hướng tàu đến; chờ khoảng trống an toàn theo quy tắc đường thủy."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "CHI_VUNG_KHUAT",
+     "CHI_NGUOI_BI_CHE",
+     "GIU_KHOANG_CACH",
+     "CHO",
+     "NHIN_HAI_PHIA",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [],
+    "sai": [
+     "CHEN_VAO_VUNG_MU"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM071",
+   "core_id": "CORE-060",
+   "ten": "Hai xe gặp tại cua ven kênh bị cây che",
+   "nhom": 15,
+   "mo_ta": "Đường bê tông ven kênh có khúc cua gấp; cây cỏ và nhà ven bờ che tầm nhìn xe ngược chiều, trong khi mặt đường hẹp và sát mép nước.",
+   "loai_diem_mu": "Tầm nhìn hạn chế đường ven sông",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Cây cỏ và nhà ven bờ che khúc cua gấp, nên hai xe ngược chiều chỉ thấy nhau khi đã vào cua. Đường hẹp sát mép nước, cắt cua thì không còn chỗ tránh. Giảm tốc trước cua và đi sát phần đường của mình để kịp dừng khi gặp xe.",
+   "hanh_dong_sai": [
+    "Hai xe cắt cua ven kênh bị hàng cây che."
+   ],
+   "dap_an": [
+    "Giảm tốc trước cua, đi về phần đường mình, không lấn sang đối diện; sẵn sàng dừng."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "DI_DUNG_PHAN_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "BAM_COI",
+     "DUNG_HAN"
+    ],
+    "sai": [
+     "CAT_CUA"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-tron-be-tong"
+   ]
+  },
+  {
+   "id": "BM072",
+   "core_id": "CORE-061",
+   "ten": "Tránh xe đỗ trên đường sát mép sông",
+   "nhom": 15,
+   "mo_ta": "Xe máy phải vòng qua xe tải nhỏ đang đỗ trên đường ven kênh. Thân xe đỗ che hướng ngược chiều, bên còn lại gần mép nước không có chỗ né an toàn.",
+   "loai_diem_mu": "Tầm nhìn hạn chế đường ven sông",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Xe tải nhỏ đỗ trên đường ven kênh che xe đang tới từ phía ngược lại. Phía bên kia là mép nước, không có chỗ né nếu gặp xe giữa chừng. Chậm lại hoặc dừng, chọn đoạn đủ rộng và nhường xe đối diện rồi mới vòng qua.",
+   "hanh_dong_sai": [
+    "Xe máy lách xe đỗ ven sông sát mép nước."
+   ],
+   "dap_an": [
+    "Giảm tốc hoặc dừng, chọn đoạn có đủ bề rộng để tránh; nhường xe đối diện, không sát mép bờ yếu."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "DUNG_HAN",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "CHO",
+     "DI_LOI_KHAC"
+    ],
+    "sai": [
+     "VUOT_KHI_KHUAT"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-tai"
+   ]
+  },
+  {
+   "id": "BM074",
+   "core_id": "CORE-062",
+   "ten": "Sạt lở khuất sau xe phía trước",
+   "nhom": 15,
+   "mo_ta": "Một đoạn mép đường ven sông bị sụt lún; ô tô phía trước chắn góc nhìn, xe máy bám quá sát chỉ phát hiện phần đường hỏng khi xe trước tránh sang bên.",
+   "loai_diem_mu": "Tầm nhìn hạn chế đường ven sông",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Ô tô phía trước che đoạn mép đường bị sụt lún. Xe máy bám sát chỉ thấy chỗ hỏng khi ô tô tránh sang bên, lúc đó phải đánh lái gấp sát mép sông. Giãn khoảng cách để nhìn được mặt đường, giảm tốc và dừng trước đoạn nghi sạt.",
+   "hanh_dong_sai": [
+    "Bám xe trước trên đường ven sông bị sạt lở."
+   ],
+   "dap_an": [
+    "Tăng khoảng cách nhìn mặt đường, giảm tốc và dừng trước đoạn nghi sạt; không đánh lái đột ngột sát mép sông."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "GIU_KHOANG_CACH",
+     "QUAN_SAT_MAT_DUONG",
+     "DUNG_HAN"
+    ],
+    "chap_nhan_them": [
+     "CHO",
+     "THEO_HUONG_DAN"
+    ],
+    "sai": [
+     "BAM_DUOI",
+     "GIAT_LAI"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM076",
+   "core_id": "CORE-063",
+   "ten": "Hai xe gặp ở cua tay áo khuất vách đá",
+   "nhom": 16,
+   "mo_ta": "Hai xe đi ngược chiều vào cua tay áo có vách núi sát mép trong; cả hai khó quan sát nhau trước điểm gặp, đặc biệt khi xe lớn cần không gian ôm cua.",
+   "loai_diem_mu": "Tầm nhìn hạn chế trên đèo",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Vách núi sát mép trong cua tay áo che hai xe ngược chiều khỏi nhau đến tận điểm gặp. Xe lớn còn phải chiếm thêm đường để ôm cua. Giảm tốc từ trước cua, đi đúng phần đường và nhường xe ngược chiều thì còn chỗ cho cả hai.",
+   "hanh_dong_sai": [
+    "Ôm cua tay áo lấn sang làn ngược vì không thấy xe."
+   ],
+   "dap_an": [
+    "Giảm tốc từ trước cua, đi đúng phần đường, nhường xe ngược chiều theo quy tắc đường hẹp và dốc."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "DI_DUNG_PHAN_DUONG",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "BAM_COI",
+     "DUNG_HAN"
+    ],
+    "sai": [
+     "CAT_CUA"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM077",
+   "core_id": "CORE-064",
+   "ten": "Xe máy vượt tải trên đèo không thấy đối diện",
+   "nhom": 16,
+   "mo_ta": "Người đi xe máy vượt xe tải tại đường đèo hai chiều; thân xe tải và đường cong che khuất ô tô ngược chiều cho đến khi đã lấn qua tim đường.",
+   "loai_diem_mu": "Tầm nhìn hạn chế trên đèo",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Thân xe tải và đường cong cùng che ô tô ngược chiều trên đường đèo hai chiều. Người vượt chỉ thấy ô tô khi đã lấn qua tim đường. Tiếp tục đi sau xe tải ở khoảng cách an toàn cho đến đoạn được vượt và nhìn rõ phía trước.",
+   "hanh_dong_sai": [
+    "Vượt tải ở cua đèo khuất khi không thấy xe ngược."
+   ],
+   "dap_an": [
+    "Chờ đoạn cho phép vượt có tầm nhìn đủ dài; nếu không rõ thì tiếp tục đi sau xe tải ở khoảng cách an toàn."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIU_KHOANG_CACH",
+     "DI_DUNG_PHAN_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "GIAM_TOC",
+     "BAM_COI"
+    ],
+    "sai": [
+     "VUOT_KHI_KHUAT"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-tai"
+   ]
+  },
+  {
+   "id": "BM078",
+   "core_id": "CORE-065",
+   "ten": "Xe khách ôm cua lấn phần đường",
+   "nhom": 16,
+   "mo_ta": "Xe khách dài đi qua cua gấp phải mở rộng góc cua, phần thân hoặc đuôi xe quét sang phía xe máy ngược chiều vốn bị sườn núi che khuất.",
+   "loai_diem_mu": "Tầm nhìn hạn chế trên đèo",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Xe khách dài phải mở rộng góc khi qua cua gấp, thân và đuôi xe quét sang làn ngược chiều. Sườn núi che xe khách khỏi người đi xe máy cho đến khi đã gần, còn đầu xe cao che xe máy khỏi tài xế. Giảm tốc hoặc dừng ở chỗ an toàn, nhường chỗ cho xe khách qua cua.",
+   "hanh_dong_sai": [
+    "Xe máy cố chui qua đầu xe khách đang chiếm diện tích ở cua gấp."
+   ],
+   "dap_an": [
+    "Giảm tốc hoặc dừng ở vị trí an toàn, nhường không gian cho xe khách qua cua; không luồn vào quỹ đạo xe lớn."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "DUNG_HAN",
+     "NHUONG_DUONG",
+     "CHO",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DI_DUNG_PHAN_DUONG",
+     "BAM_COI"
+    ],
+    "sai": [
+     "CHEN_VAO_VUNG_MU"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-giuong-nam"
+   ]
+  },
+  {
+   "id": "BM080",
+   "core_id": "CORE-066",
+   "ten": "Đường nhánh sườn núi nhập vào đèo",
+   "nhom": 16,
+   "mo_ta": "Xe từ đường dân sinh trên sườn núi nhập vào đường đèo; tường chắn, vách đá hoặc cây cối che khuất xe chính tuyến ở góc tiếp cận.",
+   "loai_diem_mu": "Tầm nhìn hạn chế trên đèo",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Tường chắn, vách đá và cây cối che xe đang chạy trên đường đèo khỏi người từ đường nhánh sườn núi. Xe trên đèo cũng không thấy họ cho đến khi họ đã ra giữa đường. Tiếp cận chậm, dừng ở chỗ nhìn được rồi nhường xe đường chính.",
+   "hanh_dong_sai": [
+    "Từ nhánh sườn núi lao vào đường đèo vì không thấy xe ở cua."
+   ],
+   "dap_an": [
+    "Tiếp cận chậm, dừng quan sát ở vị trí an toàn; nhường phương tiện trên đường chính rồi mới nhập."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "DUNG_HAN",
+     "NHIN_HAI_PHIA",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "NHICH_DAU_XE",
+     "BAM_COI",
+     "CHO"
+    ],
+    "sai": [
+     "LAO_RA_KHONG_DUNG"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM081",
+   "core_id": "CORE-067",
+   "ten": "Đá rơi nằm sau khúc cua khuất",
+   "nhom": 17,
+   "mo_ta": "Sau mưa, đá lớn lăn xuống phần làn xe phía sau một khúc cua đèo; người lái chỉ phát hiện khi thoát cua và có ít khoảng cách phanh.",
+   "loai_diem_mu": "Vật cản sau cua khuất",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Đá rơi nằm ngay sau khúc cua, bị sườn núi che cho đến khi người lái ra khỏi cua. Vào cua nhanh thì quãng còn lại quá ngắn để phanh. Giảm tốc ở cua khuất, chú ý biển cảnh báo sạt lở và giữ tốc độ đủ để dừng trước vật cản.",
+   "hanh_dong_sai": [
+    "Vào cua nhanh, không dự phòng đá rơi chắn làn."
+   ],
+   "dap_an": [
+    "Giảm tốc ở cua khuất, nhận diện biển cảnh báo sạt lở và giữ tốc độ đủ dừng trước vật cản."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "QUAN_SAT_MAT_DUONG",
+     "DI_DUNG_PHAN_DUONG"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN"
+    ],
+    "sai": [
+     "TANG_TOC"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM082",
+   "core_id": "CORE-068",
+   "ten": "Đất sạt lở bị xe trước che khuất",
+   "nhom": 17,
+   "mo_ta": "Đất đá lấn một phần mặt đường đèo, xe tải chạy trước che khuất chướng ngại; xe máy bám theo sát bất ngờ phải chuyển hướng khi xe tải tránh vật cản.",
+   "loai_diem_mu": "Vật cản bị địa hình/xe khác che",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Xe tải chạy trước che đống đất đá lấn ra mặt đường đèo. Xe máy bám sát chỉ thấy vật cản khi xe tải tránh sang bên, buộc phải đánh lái gấp, có khi sang cả làn ngược chiều. Giãn khoảng cách và giảm tốc khi có cảnh báo sạt lở để dừng được trước vật cản.",
+   "hanh_dong_sai": [
+    "Bám xe lớn rồi đánh lái tránh đất đá vừa lộ ra."
+   ],
+   "dap_an": [
+    "Nới khoảng cách, giảm tốc khi có cảnh báo sạt lở; dừng trước vật cản, không lấn đường ngược khi không rõ phía trước."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "GIU_KHOANG_CACH",
+     "QUAN_SAT_MAT_DUONG",
+     "DUNG_HAN"
+    ],
+    "chap_nhan_them": [
+     "CHO"
+    ],
+    "sai": [
+     "BAM_DUOI",
+     "GIAT_LAI"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-tai"
+   ]
+  },
+  {
+   "id": "BM084",
+   "core_id": "CORE-069",
+   "ten": "Mặt đường sụt sau đỉnh dốc",
+   "nhom": 17,
+   "mo_ta": "Một phần mặt đường đèo hoặc dốc cầu bị sụt, nằm ngay sau đỉnh dốc; tầm nhìn bị cao độ đường che làm xe tới phát hiện muộn.",
+   "loai_diem_mu": "Sự cố nền đường sau đỉnh dốc",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Đỉnh dốc che đoạn mặt đường bị sụt ngay phía sau nó. Người vượt dốc nhanh chỉ thấy chỗ sụt khi đã quá gần. Giảm tốc ở đoạn có biển cảnh báo hư hỏng, dừng trước chỗ sụt và tránh xa mép nền yếu.",
+   "hanh_dong_sai": [
+    "Vượt đỉnh dốc nhanh, gặp đoạn mặt đường sụt."
+   ],
+   "dap_an": [
+    "Giảm tốc trên đoạn có cảnh báo hư hỏng, giữ khoảng cách và dừng trước chỗ sụt; không đi qua mép nền yếu."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "QUAN_SAT_MAT_DUONG",
+     "DUNG_HAN"
+    ],
+    "chap_nhan_them": [
+     "THEO_HUONG_DAN",
+     "CHO"
+    ],
+    "sai": [
+     "TANG_TOC"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM085",
+   "core_id": "CORE-070",
+   "ten": "Xe dọn sạt lở che công nhân làm đường",
+   "nhom": 17,
+   "mo_ta": "Máy xúc và xe tải đang thu dọn đất đá chắn góc nhìn công nhân hướng dẫn giao thông và phương tiện ngược chiều tại khu vực thi công hẹp.",
+   "loai_diem_mu": "Vật cản bị địa hình/xe khác che",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Máy xúc và xe tải dọn sạt lở che công nhân điều tiết giao thông và xe ngược chiều ở đoạn thi công hẹp. Người lách sát máy công trình không thấy công nhân, và người điều khiển máy cũng khó thấy họ. Giảm tốc, theo rào chắn và hiệu lệnh phân luồng, không đi vào vùng máy làm việc.",
+   "hanh_dong_sai": [
+    "Lách sát xe máy công trình đang dọn sạt lở, không thấy công nhân."
+   ],
+   "dap_an": [
+    "Giảm tốc và tuân thủ rào chắn, hướng dẫn phân luồng; không vào vùng hoạt động máy móc và công nhân."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "THEO_HUONG_DAN",
+     "CHO",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN"
+    ],
+    "sai": [
+     "DI_VAO_VUNG_HOAT_DONG"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-tai"
+   ]
+  },
+  {
+   "id": "BM086",
+   "core_id": "CORE-071",
+   "ten": "Ô tô hỏng ngay sau cua gấp",
+   "nhom": 18,
+   "mo_ta": "Ô tô gặp sự cố dừng gần mép đường ngay sau khúc cua khuất, người lái từ phía sau không nhìn thấy xe cho đến khi đến gần.",
+   "loai_diem_mu": "Sự cố bị che khuất",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Ô tô hỏng đậu gần mép đường ngay sau cua gấp, bị khúc cua che khỏi người đi tới. Vào cua nhanh thì khi thấy xe hỏng đã không còn quãng để dừng hay tránh. Giảm tốc trước cua, đi với tốc độ dừng được trong quãng mình nhìn thấy và tránh xe hỏng ở khoảng cách rộng.",
+   "hanh_dong_sai": [
+    "Vào cua nhanh đâm xe hỏng nằm khuất sau cua."
+   ],
+   "dap_an": [
+    "Giảm tốc trước cua, sẵn sàng dừng trong phạm vi quan sát; bảo đảm khoảng cách khi tránh hiện trường."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "DI_DUNG_PHAN_DUONG",
+     "GIU_KHOANG_CACH",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN",
+     "NHUONG_DUONG"
+    ],
+    "sai": [
+     "TANG_TOC"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM088",
+   "core_id": "CORE-072",
+   "ten": "Người sửa xe bị thân xe khuất",
+   "nhom": 18,
+   "mo_ta": "Người đang thay lốp hoặc sửa xe đứng sát hông phía ngoài của ô tô gặp nạn; các xe đang tới khó nhìn thấy người vì xe hỏng che khuất.",
+   "loai_diem_mu": "Sự cố bị che khuất",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Người thay lốp đứng ở hông phía ngoài của xe hỏng, bị chính chiếc xe đó che khỏi các xe đang tới. Đi sát thân xe hỏng là đi qua chỗ người thợ mà không thấy họ. Giảm tốc, nhìn hai bên xe hỏng và giữ khoảng cách rộng khi đi qua.",
+   "hanh_dong_sai": [
+    "Tiếp cận sát xe đang sửa và không thấy người thợ ở bên kia."
+   ],
+   "dap_an": [
+    "Giảm tốc, quan sát hai bên xe hỏng, giữ khoảng cách với người cứu hộ; không đi sát thân xe."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "GIU_KHOANG_CACH",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN",
+     "NHUONG_DUONG"
+    ],
+    "sai": [
+     "VUOT_KHI_KHUAT"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM089",
+   "core_id": "CORE-073",
+   "ten": "Xe máy vượt xe cứu hộ đang kéo xe",
+   "nhom": 18,
+   "mo_ta": "Xe cứu hộ đỗ trên đường hẹp để kéo ô tô hỏng; người đi xe máy cố vượt ở phía bị khuất, không nhìn rõ dây kéo, công nhân hoặc xe ngược chiều.",
+   "loai_diem_mu": "Sự cố bị che khuất",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Xe cứu hộ và ô tô đang được kéo che dây kéo, công nhân và xe ngược chiều ở phía bên kia. Người vượt ở phía bị khuất không biết đoàn xe dài bao nhiêu và có ai đứng giữa. Giữ sau đoàn xe cứu hộ, chỉ vượt ở đoạn được phép khi đã nhìn rõ cả đoàn xe.",
+   "hanh_dong_sai": [
+    "Xe máy vượt xe cứu hộ đang kéo xe mà không nhìn rõ rơ-moóc/xe kéo."
+   ],
+   "dap_an": [
+    "Giữ sau đoàn xe cứu hộ, quan sát kích thước toàn bộ xe kéo và chỉ vượt ở nơi được phép, an toàn."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "GIU_KHOANG_CACH",
+     "CHO",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN"
+    ],
+    "sai": [
+     "VUOT_KHI_KHUAT"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM090",
+   "core_id": "CORE-074",
+   "ten": "Đám đông xem tai nạn che người qua đường",
+   "nhom": 18,
+   "mo_ta": "Xe đỗ và nhóm người tụ tập quanh hiện trường tai nạn che tầm nhìn người đi bộ từ giữa đám đông bước sang đường.",
+   "loai_diem_mu": "Sự cố bị che khuất",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Xe đỗ và đám đông quanh hiện trường che người đang bước từ giữa đám đông ra đường. Người đi qua nhanh không thấy họ, còn họ đang mải nhìn hiện trường nên cũng không để ý xe. Giảm tốc, tránh xa đám đông, nhường người đi bộ và theo phân luồng tại chỗ.",
+   "hanh_dong_sai": [
+    "Đi nhanh qua đám đông xem tai nạn, không thấy người bước xuống đường."
+   ],
+   "dap_an": [
+    "Giảm tốc, giữ khoảng cách với đám đông, nhường người đi bộ và tuân thủ phân luồng tại hiện trường."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "GIU_KHOANG_CACH",
+     "NHUONG_DUONG",
+     "THEO_HUONG_DAN",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN"
+    ],
+    "sai": [
+     "TANG_TOC"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM091",
+   "core_id": "CORE-075",
+   "ten": "Máy gặt từ ruộng lên đường bị cây che",
+   "nhom": 19,
+   "mo_ta": "Máy gặt đập liên hợp từ lối ruộng đi lên đường bê tông, thân máy và tường cây ven đường làm hai phía khó quan sát xe máy đang đi tới.",
+   "loai_diem_mu": "Khuất tầm nhìn đường nông thôn",
+   "vai_choi": "QUAN_SAT",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Thân máy gặt lớn và hàng cây ven đường che hai phía đường khỏi người lái máy, đồng thời che máy gặt khỏi xe máy đang tới. Máy gặt lên đường mà không dừng nhìn thì xe máy gặp nó khi đã quá gần. Máy gặt cần dừng ở lối ra ruộng, nhìn hai hướng, nhờ người cảnh giới khi cần rồi mới lên đường.",
+   "hanh_dong_sai": [
+    "Máy gặt từ ruộng lên đường mà không nhìn hai phía."
+   ],
+   "dap_an": [
+    "Dừng tại lối ra ruộng, kiểm tra hai hướng đường, có người cảnh giới khi cần; chỉ nhập đường khi an toàn."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "CHI_VUNG_KHUAT",
+     "CHI_NGUOI_BI_CHE",
+     "DUNG_HAN",
+     "NHIN_HAI_PHIA",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "NHO_NGUOI_CANH_GIOI"
+    ],
+    "sai": [
+     "LAO_RA_KHONG_DUNG"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-tron-be-tong"
+   ]
+  },
+  {
+   "id": "BM093",
+   "core_id": "CORE-076",
+   "ten": "Trâu bò xuất hiện sau bụi cây",
+   "nhom": 19,
+   "mo_ta": "Đàn gia súc di chuyển từ bãi chăn thả qua đường, bị hàng cây hoặc mô đất che khuất nên xe máy đi tới không phát hiện từ xa.",
+   "loai_diem_mu": "Khuất tầm nhìn đường nông thôn",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Hàng cây hoặc mô đất che đàn trâu bò đang qua đường khỏi người đi xe tới. Gia súc phản ứng khó đoán, nhất là khi bị còi hay xe lao tới. Giảm tốc, giữ khoảng cách với đàn và người chăn, sẵn sàng dừng chờ đàn đi qua.",
+   "hanh_dong_sai": [
+    "Tăng tốc hoặc bấm còi liên tục khi gia súc xuất hiện."
+   ],
+   "dap_an": [
+    "Giảm tốc, giữ khoảng cách với gia súc và người chăn, sẵn sàng dừng; không lách sát đàn vật nuôi."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "GIU_KHOANG_CACH",
+     "CHO",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN"
+    ],
+    "sai": [
+     "TANG_TOC",
+     "BAM_COI_LIEN_TUC"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM094",
+   "core_id": "CORE-077",
+   "ten": "Máy kéo quay đầu có xe máy sát hông",
+   "nhom": 19,
+   "mo_ta": "Máy kéo và rơ-moóc nông nghiệp quay đầu rộng tại ngã ba nông thôn; xe máy chen vào vùng khuất cạnh bánh lớn và quỹ đạo quay.",
+   "loai_diem_mu": "Khuất tầm nhìn đường nông thôn",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Máy kéo kéo rơ-moóc quay đầu rộng ở ngã ba, bánh lớn và thùng rơ-moóc che xe máy sát hông khỏi người lái. Xe máy chen vào đó nằm đúng trong quỹ đạo quay. Dừng ngoài bán kính quay và chờ máy kéo quay xong rồi đi tiếp.",
+   "hanh_dong_sai": [
+    "Xe máy lách sát bánh máy kéo đang quay đầu."
+   ],
+   "dap_an": [
+    "Dừng ngoài bán kính quay đầu của máy kéo, chờ máy hoàn tất thao tác rồi đi tiếp."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "DUNG_HAN",
+     "GIU_KHOANG_CACH",
+     "CHO",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "GIAM_TOC"
+    ],
+    "sai": [
+     "CHEN_VAO_VUNG_MU"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "container"
+   ]
+  },
+  {
+   "id": "BM095",
+   "core_id": "CORE-078",
+   "ten": "Trẻ em chạy từ lối nhỏ giữa vườn ra",
+   "nhom": 19,
+   "mo_ta": "Trẻ chạy từ lối đi giữa ruộng hoặc vườn cây ra đường, bị hàng rào cây xanh che khuất đối với người đi xe đang tới.",
+   "loai_diem_mu": "Khuất tầm nhìn đường nông thôn",
+   "vai_choi": "DI_BO",
+   "vai_tro_goc": "Học sinh đi bộ / người lái xe quan sát",
+   "do_kho": "Trung bình",
+   "do_tuoi": "Tiểu học–THPT (theo vai trò)",
+   "giai_thich_replay": "Hàng rào cây xanh che lối nhỏ giữa vườn khỏi người đi xe trên đường, và che xe khỏi đứa trẻ đang chạy ra. Trẻ lao ra thì hai bên chỉ thấy nhau khi đã sát. Dừng ở mép lối nhỏ, nhìn hai phía từ chỗ nhìn rõ rồi mới qua đường.",
+   "hanh_dong_sai": [
+    "Trẻ lao từ lối nhỏ ra đường mà không dừng quan sát."
+   ],
+   "dap_an": [
+    "Dừng ở mép lối nhỏ, nhìn hai phía từ nơi quan sát rõ; qua đường theo hướng dẫn phù hợp với lứa tuổi."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "DUNG_HAN",
+     "DEN_CHO_THONG_THOANG",
+     "NHIN_HAI_PHIA",
+     "QUA_DUONG"
+    ],
+    "chap_nhan_them": [
+     "CHO"
+    ],
+    "sai": [
+     "LAO_RA_KHONG_DUNG"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM096",
+   "core_id": "CORE-079",
+   "ten": "Nhà cửa che tàu tại đường ngang dân sinh",
+   "nhom": 20,
+   "mo_ta": "Nhà xây sát đường ngang che hướng nhìn dọc đường sắt; người đi xe máy chỉ thấy đoàn tàu khi đã tiến rất gần đường ray.",
+   "loai_diem_mu": "Khuất tầm nhìn đường ngang",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh đi bộ / người lái đủ điều kiện",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Nhà xây sát đường ngang che hướng nhìn dọc đường sắt. Người đi xe máy chỉ thấy tàu khi đã gần ray, mà tàu không thể dừng nhanh như xe. Dừng trước đường ngang, nhìn kỹ cả hai hướng và chỉ qua khi chắc chắn không có tàu.",
+   "hanh_dong_sai": [
+    "Qua đường ngang không rào chắn dù nhà che hướng tàu."
+   ],
+   "dap_an": [
+    "Dừng trước đường ngang, quan sát cả hai hướng, chỉ đi qua khi chắc chắn không có tàu tới và tuân thủ tín hiệu."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "DUNG_HAN",
+     "NHIN_TIN_HIEU",
+     "NHIN_HAI_PHIA",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "CHO"
+    ],
+    "sai": [
+     "LAO_RA_KHONG_DUNG"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM097",
+   "core_id": "CORE-080",
+   "ten": "Xe tải che tín hiệu cảnh báo đường ngang",
+   "nhom": 20,
+   "mo_ta": "Xe tải dừng chờ tàu ở phía trước khiến xe máy phía sau khó nhìn thấy đèn báo hoặc chắn đường ngang, có nguy cơ tiến lên sai vị trí.",
+   "loai_diem_mu": "Khuất tầm nhìn đường ngang",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh đi bộ / người lái đủ điều kiện",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Xe tải chờ tàu phía trước che đèn báo và chắn của đường ngang. Người đi xe máy phía sau không biết tín hiệu đang báo gì nên dễ tiến lên theo xe khác. Giữ khoảng cách để thấy đèn và vạch dừng, chỉ đi khi đã tự xác nhận đường ngang an toàn.",
+   "hanh_dong_sai": [
+    "Đi theo xe tải qua đường ngang mà không thấy đèn cảnh báo."
+   ],
+   "dap_an": [
+    "Giữ khoảng cách để thấy tín hiệu và vạch dừng, không đi theo xe trước khi chưa xác nhận đường ngang an toàn."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "GIU_KHOANG_CACH",
+     "NHIN_TIN_HIEU",
+     "DUNG_HAN",
+     "NHIN_HAI_PHIA",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "CHO"
+    ],
+    "sai": [
+     "DI_THEO_XE_TRUOC",
+     "DI_KHI_CHUA_THAY_TIN_HIEU"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-tai"
+   ]
+  },
+  {
+   "id": "BM098",
+   "core_id": "CORE-081",
+   "ten": "Xe lớn che người đi bộ gần đường ray",
+   "nhom": 20,
+   "mo_ta": "Ô tô hoặc xe buýt đỗ gần đường ngang che người đi bộ đang bước qua vạch ray đối với các phương tiện tiếp cận từ đường bên.",
+   "loai_diem_mu": "Khuất tầm nhìn đường ngang",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh đi bộ / người lái xe quan sát",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Ô tô hoặc xe buýt đỗ gần đường ngang che người đi bộ đang bước qua ray, đối với xe tới từ đường bên. Đi sát xe lớn thì gặp người đi bộ ở khoảng cách rất gần. Giảm tốc, không vượt, dừng đúng vạch và nhường người đi bộ.",
+   "hanh_dong_sai": [
+    "Đi sát xe lớn che người đi bộ tại khu vực ray tàu."
+   ],
+   "dap_an": [
+    "Giảm tốc, không vượt, dừng đúng vạch và nhường người đi bộ hợp lệ; quan sát tín hiệu đường ngang."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "NHIN_TIN_HIEU",
+     "DUNG_HAN",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "CHO"
+    ],
+    "sai": [
+     "VUOT_KHI_KHUAT"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-buyt"
+   ]
+  },
+  {
+   "id": "BM100",
+   "core_id": "CORE-082",
+   "ten": "Tàu thứ nhất che đoàn tàu thứ hai",
+   "nhom": 20,
+   "mo_ta": "Tại đường ngang có nhiều đường ray, một đoàn tàu đi qua vừa hết che khuất tàu khác đi từ hướng ngược lại; người qua đường có thể tưởng đã an toàn.",
+   "loai_diem_mu": "Khuất tầm nhìn đường ngang",
+   "vai_choi": "DI_BO",
+   "vai_tro_goc": "Học sinh đi bộ / người lái đủ điều kiện",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Ở đường ngang nhiều ray, đoàn tàu thứ nhất che đoàn tàu thứ hai đang chạy ngược hướng trên ray bên cạnh. Tàu thứ nhất vừa qua, đường trông như trống trong khi tàu thứ hai sắp tới. Tiếp tục đứng chờ, nhìn lại tất cả các ray và chỉ qua khi tín hiệu cho phép.",
+   "hanh_dong_sai": [
+    "Vừa thấy tàu thứ nhất đi qua liền băng qua ray thứ hai."
+   ],
+   "dap_an": [
+    "Tiếp tục dừng và quan sát cả các đường ray; chỉ đi khi toàn bộ đường ngang đã an toàn và tín hiệu cho phép."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "DUNG_HAN",
+     "CHO",
+     "NHIN_TIN_HIEU",
+     "NHIN_HAI_PHIA",
+     "QUA_DUONG"
+    ],
+    "chap_nhan_them": [],
+    "sai": [
+     "QUA_KHI_CHUA_HET_NGUY_HIEM"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM101",
+   "core_id": "CORE-083",
+   "ten": "Ô tô nhập làn bị che phương tiện chạy chính tuyến",
+   "nhom": 21,
+   "mo_ta": "Ô tô từ đường dẫn tăng tốc nhập làn cao tốc, xe tải chạy song song chắn góc nhìn phương tiện ở làn bên trái; tài xế nhập làn thiếu kiểm tra góc mù.",
+   "loai_diem_mu": "Điểm mù/che khuất trên cao tốc",
+   "vai_choi": "O_TO",
+   "vai_tro_goc": "Tài xế ô tô / học sinh quan sát trên xe",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT (quan sát / chuyên đề)",
+   "giai_thich_replay": "Xe tải chạy song song che phương tiện đang chạy ở làn bên trái trên chính tuyến cao tốc. Tài xế nhập làn chỉ thấy xe tải nên tưởng còn chỗ. Đi hết làn tăng tốc, bật xi nhan sớm, nhìn gương, ngoảnh kiểm tra và nhường xe trên cao tốc rồi mới nhập.",
+   "hanh_dong_sai": [
+    "Nhập làn cao tốc không báo hiệu và không nhường xe trên chính tuyến."
+   ],
+   "dap_an": [
+    "Đi trên làn tăng tốc nếu có, báo hiệu trước, quan sát phía sau và nhập làn khi đủ khoảng cách; nhường xe đang chạy trên cao tốc."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "BAT_XI_NHAN",
+     "NHIN_GUONG",
+     "NGOANH_KIEM_TRA",
+     "NHUONG_DUONG",
+     "DOI_LAN"
+    ],
+    "chap_nhan_them": [
+     "CHO"
+    ],
+    "sai": [
+     "CHUYEN_HUONG_KHI_CHUA_KIEM_TRA"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-tai"
+   ]
+  },
+  {
+   "id": "BM103",
+   "core_id": "CORE-084",
+   "ten": "Xe hỏng làn khẩn cấp bị xe tải che",
+   "nhom": 21,
+   "mo_ta": "Một xe gặp sự cố và người đứng sát dải dừng khẩn cấp bị xe tải đang chạy ở làn sát bên che khuất đối với các phương tiện theo sau.",
+   "loai_diem_mu": "Điểm mù/che khuất trên cao tốc",
+   "vai_choi": "O_TO",
+   "vai_tro_goc": "Tài xế ô tô / học sinh quan sát trên xe",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT (quan sát / chuyên đề)",
+   "giai_thich_replay": "Xe tải chạy ở làn sát bên che chiếc xe hỏng và người đứng ở dải dừng khẩn cấp khỏi các xe theo sau. Khi xe tải đi qua, họ hiện ra quá gần để xe sau kịp tránh. Xe gặp sự cố cần bật đèn khẩn cấp, đặt cảnh báo, báo đơn vị quản lý, và mọi người rời ra chỗ an toàn xa làn xe chạy.",
+   "hanh_dong_sai": [
+    "Đỗ xe trong làn khẩn cấp thiếu cảnh báo hoặc đi bộ sát làn xe chạy."
+   ],
+   "dap_an": [
+    "Bật đèn khẩn cấp, thực hiện cảnh báo và liên hệ cơ quan quản lý theo quy định; người trên xe di chuyển đến vị trí an toàn."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "BAT_DEN_KHAN_CAP",
+     "DAT_CANH_BAO",
+     "ROI_XA_XE",
+     "BAO_QUAN_LY"
+    ],
+    "chap_nhan_them": [],
+    "sai": [
+     "DUNG_SAI_VI_TRI"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-tai"
+   ]
+  },
+  {
+   "id": "BM105",
+   "core_id": "CORE-085",
+   "ten": "Rời cao tốc cắt ngang xe đang song song",
+   "nhom": 21,
+   "mo_ta": "Ô tô đổi từ làn giữa sang nhánh ra cao tốc vào sát điểm tách, không phát hiện phương tiện ở phía phải trong vùng mù khi cắt qua đường đi của xe khác.",
+   "loai_diem_mu": "Điểm mù/che khuất trên cao tốc",
+   "vai_choi": "O_TO",
+   "vai_tro_goc": "Tài xế ô tô / học sinh quan sát trên xe",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT (quan sát / chuyên đề)",
+   "giai_thich_replay": "Xe chạy ở phía phải nằm trong vùng mù khi ô tô cắt từ làn giữa sang nhánh ra. Tài xế quyết định muộn nên chuyển nhiều làn một lúc, cắt ngang đường xe kia. Đọc biển chỉ dẫn sớm, bật xi nhan và chuyển dần từng làn; lỡ lối ra thì đi tiếp đến lối sau.",
+   "hanh_dong_sai": [
+    "Cắt nhiều làn đột ngột để kịp lối ra cao tốc."
+   ],
+   "dap_an": [
+    "Quan sát biển chỉ dẫn sớm, báo hiệu và chuyển dần về làn phải; sử dụng làn giảm tốc nếu có, bỏ lỡ lối ra thì đi tiếp đến lối phù hợp."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "NHIN_TIN_HIEU",
+     "BAT_XI_NHAN",
+     "NHIN_GUONG",
+     "NGOANH_KIEM_TRA",
+     "DOI_LAN"
+    ],
+    "chap_nhan_them": [
+     "DI_TIEP"
+    ],
+    "sai": [
+     "CHUYEN_HUONG_KHI_CHUA_KIEM_TRA",
+     "GIAT_LAI"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM106",
+   "core_id": "CORE-086",
+   "ten": "Mắt chưa thích nghi ánh sáng khi vào hầm",
+   "nhom": 22,
+   "mo_ta": "Ô tô đi từ ngoài trời nắng gắt vào hầm thiếu sáng; người lái tạm thời giảm khả năng nhận diện xe đang đi chậm hoặc vật cản ở đoạn đầu hầm.",
+   "loai_diem_mu": "Khả năng thích nghi ánh sáng",
+   "vai_choi": "O_TO",
+   "vai_tro_goc": "Học sinh quan sát khi đi xe / người lái đủ điều kiện",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT (quan sát / chuyên đề)",
+   "giai_thich_replay": "Từ ngoài nắng gắt vào hầm tối, mắt người lái cần vài giây để quen. Trong lúc đó xe đang đi chậm hay vật cản ở đầu hầm gần như không nhìn thấy. Giảm tốc trước cửa hầm, bật đèn chiếu gần và giãn khoảng cách để bù cho mấy giây mắt chưa quen.",
+   "hanh_dong_sai": [
+    "Vào hầm tốc độ cao, không bật đèn chiếu gần."
+   ],
+   "dap_an": [
+    "Giảm tốc phù hợp, bật đèn chiếu gần, tăng khoảng cách và thích nghi thay đổi ánh sáng khi vào hầm."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "BAT_DEN_CHIEU_GAN",
+     "GIU_KHOANG_CACH"
+    ],
+    "chap_nhan_them": [],
+    "sai": [
+     "TANG_TOC"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM107",
+   "core_id": "CORE-087",
+   "ten": "Ra cửa hầm bị chói mắt",
+   "nhom": 22,
+   "mo_ta": "Khi ra khỏi hầm, ánh sáng ngoài trời mạnh làm tài xế bị chói và khó phát hiện người hoặc phương tiện ngay khu vực cửa hầm.",
+   "loai_diem_mu": "Lóa sáng cửa hầm",
+   "vai_choi": "O_TO",
+   "vai_tro_goc": "Học sinh quan sát khi đi xe / người lái đủ điều kiện",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT (quan sát / chuyên đề)",
+   "giai_thich_replay": "Ra khỏi hầm, ánh sáng ngoài trời đột ngột làm người lái bị chói. Người hoặc xe ngay ở cửa hầm bị luồng sáng đó che mất. Giảm tốc trước cửa ra, giữ đúng làn và khoảng cách, chỉ tăng tốc khi mắt đã nhìn rõ.",
+   "hanh_dong_sai": [
+    "Rời hầm với tốc độ cao khi mắt bị chói."
+   ],
+   "dap_an": [
+    "Giảm tốc trước cửa ra, giữ đúng làn và khoảng cách, quan sát theo điều kiện ánh sáng trước khi tăng tốc."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "DI_DUNG_PHAN_DUONG",
+     "GIU_KHOANG_CACH"
+    ],
+    "chap_nhan_them": [
+     "CHE_CHOI"
+    ],
+    "sai": [
+     "TANG_TOC"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM108",
+   "core_id": "CORE-088",
+   "ten": "Xe hỏng trong hầm bị xe tải phía trước chắn",
+   "nhom": 22,
+   "mo_ta": "Xe máy hoặc ô tô bị hỏng dừng trong hầm, một xe lớn chạy ở phía trước che khuất phương tiện dừng đối với người đi sau, khiến khoảng cách phát hiện bị rút ngắn.",
+   "loai_diem_mu": "Giảm quan sát trong hầm đường bộ",
+   "vai_choi": "O_TO",
+   "vai_tro_goc": "Học sinh quan sát khi đi xe / người lái đủ điều kiện",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT (quan sát / chuyên đề)",
+   "giai_thich_replay": "Xe lớn chạy phía trước che chiếc xe hỏng đang dừng trong hầm. Khi xe lớn tránh sang làn khác, xe hỏng hiện ra rất gần với người đi sau. Giảm tốc và giữ khoảng cách đủ dừng; nếu mình là xe gặp sự cố thì bật cảnh báo và báo đơn vị quản lý hầm.",
+   "hanh_dong_sai": [
+    "Xe sau tiếp tục chạy nhanh dù xe lớn chắn xe hỏng trong hầm."
+   ],
+   "dap_an": [
+    "Giảm tốc giữ khoảng cách và sẵn sàng dừng; nếu là xe gặp sự cố, bật cảnh báo, thông báo quản lý hầm theo quy định."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "GIU_KHOANG_CACH",
+     "DUNG_HAN"
+    ],
+    "chap_nhan_them": [
+     "BAT_DEN_KHAN_CAP",
+     "BAO_QUAN_LY"
+    ],
+    "sai": [
+     "BAM_DUOI",
+     "TANG_TOC"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-tai"
+   ]
+  },
+  {
+   "id": "BM109",
+   "core_id": "CORE-089",
+   "ten": "Đoạn cong trong hầm che xe dừng",
+   "nhom": 22,
+   "mo_ta": "Hầm có đoạn cong liên tiếp khiến vách hầm che góc quan sát. Xe đang tới chỉ phát hiện phương tiện đi chậm hay dừng ở phía trước sau khi qua đoạn cong.",
+   "loai_diem_mu": "Giảm quan sát trong hầm đường bộ",
+   "vai_choi": "O_TO",
+   "vai_tro_goc": "Học sinh quan sát khi đi xe / người lái đủ điều kiện",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT (quan sát / chuyên đề)",
+   "giai_thich_replay": "Vách hầm ở đoạn cong che xe đang đi chậm hay dừng phía trước. Người lái chỉ thấy xe đó sau khi qua khúc cong, lúc quãng phanh còn rất ngắn. Đi chậm theo tầm nhìn và biển tốc độ, giữ khoảng cách đủ dừng và không vượt trong hầm.",
+   "hanh_dong_sai": [
+    "Ôm cua trong hầm nhanh rồi phanh gấp trước xe dừng."
+   ],
+   "dap_an": [
+    "Đi chậm theo tầm nhìn và biển tốc độ, giữ khoảng cách đủ dừng, không vượt xe trong hầm."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "NHIN_TIN_HIEU",
+     "GIU_KHOANG_CACH",
+     "DI_DUNG_PHAN_DUONG"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN"
+    ],
+    "sai": [
+     "TANG_TOC",
+     "VUOT_KHI_KHUAT"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM111",
+   "core_id": "CORE-090",
+   "ten": "Xe tải che xe đang chạy trong vòng xuyến",
+   "nhom": 23,
+   "mo_ta": "Người điều khiển xe máy chuẩn bị nhập vòng xuyến nhìn thấy xe tải lớn nhưng không thấy ô tô nhỏ đang chạy phía sau bị thân xe tải che kín.",
+   "loai_diem_mu": "Điểm mù ở vòng xuyến",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Thân xe tải lớn trong vòng xuyến che chiếc ô tô nhỏ chạy ngay sau nó. Người chờ nhập vòng xuyến thấy xe tải vừa qua nên nhập ngay, đúng lúc ô tô bị che tới nơi. Giảm tốc, nhìn dòng xe trong vòng xuyến từ chỗ nhìn rõ và nhường xe đang chạy trong đó.",
+   "hanh_dong_sai": [
+    "Thấy xe tải lớn che vòng xuyến nên nhập ngay."
+   ],
+   "dap_an": [
+    "Giảm tốc, quan sát dòng xe trong vòng xuyến từ vị trí nhìn rõ; nhường xe theo báo hiệu vòng xuyến."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "NHIN_HAI_PHIA",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN",
+     "CHO"
+    ],
+    "sai": [
+     "QUA_KHI_CHUA_HET_NGUY_HIEM"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-tai"
+   ]
+  },
+  {
+   "id": "BM113",
+   "core_id": "CORE-091",
+   "ten": "Tiểu cảnh cây xanh giữa vòng xuyến che góc nhìn",
+   "nhom": 23,
+   "mo_ta": "Cây hoặc mô hình trang trí giữa vòng xuyến che đường nhìn xuyên qua đảo trung tâm, làm người lái đánh giá sai phương tiện từ nhánh đối diện.",
+   "loai_diem_mu": "Điểm mù ở vòng xuyến",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Cây xanh hoặc tiểu cảnh giữa đảo trung tâm che xe từ nhánh đối diện. Người lái tưởng vòng xuyến trống chỉ vì không thấy ai qua đám cây. Giảm tốc, nhìn lại ở chỗ thông thoáng, đi theo làn và nhường xe đã có quyền đi.",
+   "hanh_dong_sai": [
+    "Dựa vào cảm giác vòng xuyến trống dù cây xanh che ngã rẽ."
+   ],
+   "dap_an": [
+    "Giảm tốc, quan sát lại tại vị trí thông thoáng; theo làn và nhường xe đã có quyền đi."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "DICH_GOC_NHIN",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN"
+    ],
+    "sai": [
+     "LAO_RA_KHONG_DUNG"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM114",
+   "core_id": "CORE-092",
+   "ten": "Ô tô thoát vòng xuyến cắt đường xe máy",
+   "nhom": 23,
+   "mo_ta": "Ô tô từ làn trong chuyển ra lối thoát, không phát hiện xe máy đang chạy song song ở làn ngoài tại điểm cắt quỹ đạo.",
+   "loai_diem_mu": "Điểm mù ở vòng xuyến",
+   "vai_choi": "O_TO",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Ô tô ở làn trong định ra lối thoát, trong khi xe máy chạy song song ở làn ngoài nằm trong vùng mù bên hông. Cắt thẳng ra lối ra là đi ngang qua đường của xe máy. Bật xi nhan, nhìn gương và ngoảnh kiểm tra bên ngoài, nhường xe làn ngoài rồi mới chuyển ra.",
+   "hanh_dong_sai": [
+    "Ô tô từ làn trong cắt thẳng ra lối ra, ép xe máy làn ngoài."
+   ],
+   "dap_an": [
+    "Báo hiệu, kiểm tra bên ngoài, chuyển làn đúng nơi cho phép, nhường phương tiện đang đi trong làn trước khi rời vòng xuyến."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "BAT_XI_NHAN",
+     "NHIN_GUONG",
+     "NGOANH_KIEM_TRA",
+     "NHUONG_DUONG",
+     "DOI_LAN"
+    ],
+    "chap_nhan_them": [
+     "GIAM_TOC",
+     "DI_TIEP"
+    ],
+    "sai": [
+     "CHUYEN_HUONG_KHI_CHUA_KIEM_TRA"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM117",
+   "core_id": "CORE-093",
+   "ten": "Hai xe gặp nhau tại dốc tầng hầm",
+   "nhom": 24,
+   "mo_ta": "Xe máy đi lên và ô tô đi xuống cùng dốc tầng hầm có đoạn cong; trần, vách và độ dốc hạn chế góc nhìn vào phần đường còn lại.",
+   "loai_diem_mu": "Khuất tầm nhìn tầng hầm/bãi xe",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Trần thấp, vách và độ dốc của lối xuống tầng hầm che phần đường phía sau khúc cong. Xe máy đi lên và ô tô đi xuống chỉ thấy nhau khi đã gần. Giảm tốc trước góc dốc, đi đúng làn, nhìn gương cầu lồi và nhường lượt khi lối hẹp.",
+   "hanh_dong_sai": [
+    "Tăng tốc lên dốc tầng hầm vào cua không thấy xe ngược."
+   ],
+   "dap_an": [
+    "Giảm tốc trước góc gấp/dốc, đi đúng làn, chú ý gương cầu và biển báo, nhường lượt khi lối hẹp."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "GIAM_TOC",
+     "DI_DUNG_PHAN_DUONG",
+     "NHIN_GUONG",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "BAM_COI",
+     "DUNG_HAN"
+    ],
+    "sai": [
+     "TANG_TOC"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM120",
+   "core_id": "CORE-094",
+   "ten": "Xe máy từ hàng đỗ nhập lối đi chung",
+   "nhom": 24,
+   "mo_ta": "Xe máy ra khỏi dãy đỗ đông phương tiện; các xe hai bên hoặc cột hầm che khuất ô tô đang chạy dọc lối đi.",
+   "loai_diem_mu": "Khuất tầm nhìn tầng hầm/bãi xe",
+   "vai_choi": "XE_MAY",
+   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
+   "do_kho": "Trung bình",
+   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
+   "giai_thich_replay": "Xe đỗ hai bên và cột hầm che ô tô đang chạy dọc lối đi chung. Xe máy lao ra từ hàng đỗ thì tài xế ô tô không thấy, và người đi xe máy cũng không thấy ô tô. Dừng ở đầu hàng đỗ, nhìn hai phía lối đi, báo hiệu rồi nhường xe đang chạy trong lối.",
+   "hanh_dong_sai": [
+    "Xe máy lao khỏi hàng đỗ vào lối đi chung."
+   ],
+   "dap_an": [
+    "Quan sát hai phía lối đi trước khi nhập, báo hiệu hướng di chuyển và nhường xe đã đi trong lối chung."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "DUNG_HAN",
+     "NHIN_HAI_PHIA",
+     "BAT_XI_NHAN",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "NHICH_DAU_XE",
+     "BAM_COI"
+    ],
+    "sai": [
+     "LAO_RA_KHONG_DUNG"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM121",
+   "core_id": "CORE-095",
+   "ten": "Container xếp chồng che ngã ba nội bộ",
+   "nhom": 25,
+   "mo_ta": "Các khối container xếp cao che cả hai hướng nhìn tại ngã ba đường trong cảng; xe đầu kéo và xe phục vụ bãi chỉ thấy nhau khi tiếp cận sát điểm giao.",
+   "loai_diem_mu": "Điểm mù trong bãi container",
+   "vai_choi": "QUAN_SAT",
+   "vai_tro_goc": "Người đi bộ tại vùng được phép / tài xế chuyên dụng (chuyên đề)",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT (quan sát / chuyên đề)",
+   "giai_thich_replay": "Container xếp chồng cao che cả hai hướng tại ngã ba trong bãi cảng. Xe đầu kéo và xe phục vụ bãi chỉ thấy nhau khi đã sát điểm giao, trong khi cả hai đều cần quãng dài để dừng. Đi thật chậm, theo biển báo nội bộ và kiểm tra giao cắt trước khi qua.",
+   "hanh_dong_sai": [
+    "Đi qua ngã ba nội bộ bãi container bị khối hàng che tầm nhìn."
+   ],
+   "dap_an": [
+    "Giảm tốc rất thấp, tuân thủ đường nội bộ và biển cảnh báo, kiểm tra giao cắt trước khi đi qua."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "CHI_VUNG_KHUAT",
+     "CHI_NGUOI_BI_CHE",
+     "GIAM_TOC",
+     "NHIN_TIN_HIEU",
+     "NHIN_HAI_PHIA",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "DUNG_HAN",
+     "BAM_COI"
+    ],
+    "sai": [
+     "LAO_RA_KHONG_DUNG"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "container"
+   ]
+  },
+  {
+   "id": "BM122",
+   "core_id": "CORE-096",
+   "ten": "Xe nâng container có người đi sát vùng mù",
+   "nhom": 25,
+   "mo_ta": "Xe nâng hoặc reach stacker di chuyển giữa các container; kiện hàng, cột cabin và thân máy lớn che khuất người đi bộ hoặc xe chuyên dụng nhỏ sát bên.",
+   "loai_diem_mu": "Điểm mù xe nâng chuyên dụng",
+   "vai_choi": "QUAN_SAT",
+   "vai_tro_goc": "Người đi bộ tại vùng được phép / tài xế chuyên dụng (chuyên đề)",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT (quan sát / chuyên đề)",
+   "giai_thich_replay": "Kiện hàng, cột cabin và thân máy của xe nâng container che người đi bộ hay xe nhỏ ngay sát bên. Người điều khiển ngồi cao nên vùng sát thân máy gần như không nhìn thấy. Người đi bộ không bước vào vùng xe nâng làm việc, đi đúng lối dành riêng và liên lạc với người điều khiển khi cần.",
+   "hanh_dong_sai": [
+    "Đi bộ vào vùng mù thân xe nâng container đang làm việc."
+   ],
+   "dap_an": [
+    "Không đi vào vùng hoạt động xe nâng; tuân thủ lối đi dành riêng, cảnh báo và liên lạc với người điều khiển khi cần."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "CHI_VUNG_KHUAT",
+     "CHI_NGUOI_BI_CHE",
+     "ROI_XA_XE",
+     "THEO_HUONG_DAN"
+    ],
+    "chap_nhan_them": [
+     "BAO_NGUOI_LAI",
+     "CHO"
+    ],
+    "sai": [
+     "DI_VAO_VUNG_HOAT_DONG"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "container"
+   ]
+  },
+  {
+   "id": "BM123",
+   "core_id": "CORE-097",
+   "ten": "Đầu kéo lùi rơ-moóc vào bãi có người phía sau",
+   "nhom": 25,
+   "mo_ta": "Đầu kéo lùi rơ-moóc vào vị trí bãi chứa, người hoặc phương tiện nhỏ đi vào vùng phía sau thùng dài không được tài xế nhìn thấy trực tiếp.",
+   "loai_diem_mu": "Điểm mù trong bãi container",
+   "vai_choi": "QUAN_SAT",
+   "vai_tro_goc": "Người đi bộ tại vùng được phép / tài xế chuyên dụng (chuyên đề)",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT (quan sát / chuyên đề)",
+   "giai_thich_replay": "Rơ-moóc dài che hoàn toàn vùng phía sau khỏi tài xế đầu kéo đang lùi vào bãi. Người hoặc xe nhỏ đi vào đó nằm đúng trong đường lùi mà không ai thấy. Người đi bộ đứng ngoài hành lang lùi và theo người cảnh giới; tài xế chỉ lùi khi đã biết chắc phía sau trống.",
+   "hanh_dong_sai": [
+    "Đi bộ phía sau rơ-moóc đang lùi trong bãi cảng."
+   ],
+   "dap_an": [
+    "Đứng ngoài hành lang lùi, tuân thủ người cảnh giới và biển báo; tài xế chỉ lùi khi kiểm soát được người/vật phía sau."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "CHI_VUNG_KHUAT",
+     "CHI_NGUOI_BI_CHE",
+     "ROI_XA_XE",
+     "THEO_HUONG_DAN",
+     "CHO"
+    ],
+    "chap_nhan_them": [
+     "NHO_NGUOI_CANH_GIOI"
+    ],
+    "sai": [
+     "DI_VAO_VUNG_HOAT_DONG",
+     "LUI_KHI_CHUA_KIEM_TRA"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "container"
+   ]
+  },
+  {
+   "id": "BM125",
+   "core_id": "CORE-098",
+   "ten": "Hàng xe container chờ cảng che người từ lối nhỏ",
+   "nhom": 25,
+   "mo_ta": "Hàng container xếp dài trên đường dẫn vào cảng che người đi bộ hoặc xe máy từ cổng phụ; xe đi ở làn ngoài khó phát hiện khi người đột ngột bước ra.",
+   "loai_diem_mu": "Điểm mù trong bãi container",
+   "vai_choi": "QUAN_SAT",
+   "vai_tro_goc": "Người đi bộ tại vùng được phép / tài xế chuyên dụng (chuyên đề)",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT (quan sát / chuyên đề)",
+   "giai_thich_replay": "Hàng container chờ vào cảng che người đi bộ và xe máy từ cổng phụ khỏi xe chạy ở làn ngoài. Người bước ra từ khe giữa hai xe lớn thì xe làn ngoài chỉ thấy họ khi đã quá gần. Chờ ở điểm sang đường nhìn rõ, nhìn qua giữa các xe rồi mới đi.",
+   "hanh_dong_sai": [
+    "Băng từ khe hàng xe container chờ cổng cảng ra đường."
+   ],
+   "dap_an": [
+    "Chờ tại điểm sang đường rõ tầm nhìn, quan sát giữa các xe lớn, không lao ra từ khe xe đang xếp hàng."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "CHI_VUNG_KHUAT",
+     "CHI_NGUOI_BI_CHE",
+     "DEN_CHO_THONG_THOANG",
+     "NHIN_HAI_PHIA",
+     "QUA_DUONG"
+    ],
+    "chap_nhan_them": [
+     "CHO"
+    ],
+    "sai": [
+     "BUOC_RA_TU_KHE_XE"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "container"
+   ]
+  },
+  {
+   "id": "BM126",
+   "core_id": "CORE-099",
+   "ten": "Xe tải ra cổng nhà máy khuất sau tường",
+   "nhom": 26,
+   "mo_ta": "Xe tải ra khỏi cổng nhà máy có tường rào cao, đầu xe phải nhô ra mới nhìn rõ dòng xe máy đang chạy trên đường chính, tạo điểm xung đột tại cửa ra.",
+   "loai_diem_mu": "Điểm mù khu công nghiệp",
+   "vai_choi": "QUAN_SAT",
+   "vai_tro_goc": "Người đi bộ tại vùng được phép / tài xế chuyên dụng (chuyên đề)",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT (quan sát / chuyên đề)",
+   "giai_thich_replay": "Tường rào cao ở cổng nhà máy che đường chính, tài xế xe tải phải nhô đầu xe ra mới thấy xe máy đang chạy. Người đi xe máy trên đường chính cũng không thấy xe tải sau tường. Xe tải cần giảm tốc trước cổng, dừng nhìn hai phía, có người cảnh giới khi cần và nhường xe đường chính.",
+   "hanh_dong_sai": [
+    "Xe tải ra cổng nhà máy không kiểm tra xe đi trên đường chính."
+   ],
+   "dap_an": [
+    "Giảm tốc trước cổng, quan sát hai phía qua tường rào, dùng người cảnh giới khi cần và nhường xe đường chính."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "CHI_VUNG_KHUAT",
+     "CHI_NGUOI_BI_CHE",
+     "GIAM_TOC",
+     "DUNG_HAN",
+     "NHIN_HAI_PHIA",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "NHO_NGUOI_CANH_GIOI",
+     "NHICH_DAU_XE"
+    ],
+    "sai": [
+     "LAO_RA_KHONG_DUNG"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-tai"
+   ]
+  },
+  {
+   "id": "BM127",
+   "core_id": "CORE-100",
+   "ten": "Kiện hàng trên xe nâng che lối đi phía trước",
+   "nhom": 26,
+   "mo_ta": "Xe nâng chở kiện hàng cao chắn toàn bộ góc nhìn phía trước; người đi bộ trên lối giao cắt không được tài xế phát hiện trực tiếp.",
+   "loai_diem_mu": "Hàng hóa chắn tầm nhìn xe nâng",
+   "vai_choi": "QUAN_SAT",
+   "vai_tro_goc": "Người đi bộ tại vùng được phép / tài xế chuyên dụng (chuyên đề)",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT (quan sát / chuyên đề)",
+   "giai_thich_replay": "Kiện hàng cao trên càng xe nâng che hết tầm nhìn phía trước của người điều khiển. Người đi bộ ở lối giao cắt không được nhìn thấy dù đang ở ngay trước xe. Người đi bộ tránh xa lối xe nâng; người điều khiển cần đổi cách di chuyển hoặc nhờ người hướng dẫn khi hàng che tầm nhìn.",
+   "hanh_dong_sai": [
+    "Xe nâng chở kiện hàng lớn di chuyển tiến khi không thấy phía trước."
+   ],
+   "dap_an": [
+    "Không đi vào lối xe nâng; người điều khiển điều chỉnh cách di chuyển/nhờ hướng dẫn khi tải che tầm nhìn, bảo đảm hành lang an toàn."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "CHI_VUNG_KHUAT",
+     "CHI_NGUOI_BI_CHE",
+     "ROI_XA_XE",
+     "NHO_NGUOI_CANH_GIOI"
+    ],
+    "chap_nhan_them": [
+     "THEO_HUONG_DAN"
+    ],
+    "sai": [
+     "KHOI_HANH_KHI_BI_CHE",
+     "DI_VAO_VUNG_HOAT_DONG"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": []
+  },
+  {
+   "id": "BM128",
+   "core_id": "CORE-101",
+   "ten": "Xe đông giờ tan ca che hướng xe từ cổng phụ",
+   "nhom": 26,
+   "mo_ta": "Dòng xe máy dày đặc sau giờ tan ca, xe buýt công nhân và ô tô đang đỗ che phương tiện từ cổng phụ nhập ra đường lớn.",
+   "loai_diem_mu": "Điểm mù khu công nghiệp",
+   "vai_choi": "QUAN_SAT",
+   "vai_tro_goc": "Người đi bộ tại vùng được phép / tài xế chuyên dụng (chuyên đề)",
+   "do_kho": "Nâng cao",
+   "do_tuoi": "THCS–THPT (quan sát / chuyên đề)",
+   "giai_thich_replay": "Giờ tan ca, dòng xe máy dày, xe buýt công nhân và ô tô đỗ che xe đang ra từ cổng phụ nhà máy. Người bám đám đông nhập ra không nhìn hai phía và cũng không được xe trên đường lớn thấy. Giảm tốc, nhìn qua giữa dòng xe, giữ khoảng cách và theo điều tiết ở cổng.",
+   "hanh_dong_sai": [
+    "Xe máy giờ tan ca bám đám đông nhập từ cổng phụ mà không nhìn hai phía."
+   ],
+   "dap_an": [
+    "Giảm tốc, quan sát giữa dòng phương tiện, giữ khoảng cách, tuân thủ làn/điều tiết ở cổng nhà máy."
+   ],
+   "thao_tac": {
+    "bat_buoc": [
+     "CHI_VUNG_KHUAT",
+     "CHI_NGUOI_BI_CHE",
+     "GIAM_TOC",
+     "NHIN_HAI_PHIA",
+     "THEO_HUONG_DAN",
+     "NHUONG_DUONG",
+     "DI_TIEP"
+    ],
+    "chap_nhan_them": [
+     "GIU_KHOANG_CACH"
+    ],
+    "sai": [
+     "DI_THEO_XE_TRUOC",
+     "LAO_RA_KHONG_DUNG"
+    ]
+   },
+   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
+   "anh": null,
+   "boi_canh": null,
+   "xe_lon": [
+    "xe-buyt"
+   ]
+  }
+ ]
 }
