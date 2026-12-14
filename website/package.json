@@ -22,6 +22,7 @@
     "vision:diagnose": "npx --yes vite-node scripts/vision_diagnose.ts",
     "typecheck": "tsc -b",
     "check:content": "node --experimental-strip-types scripts/check_content_basis.ts",
+    "diem-mu:gen": "node --experimental-strip-types scripts/gen_diem_mu.ts",
     "check:goc-nhin": "npx --yes vite-node scripts/check_goc_nhin.ts",
     "legal:snapshot": "node --experimental-strip-types scripts/legal_snapshot.ts",
     "algo:golden": "node --experimental-strip-types --no-warnings scripts/algo_golden.ts",

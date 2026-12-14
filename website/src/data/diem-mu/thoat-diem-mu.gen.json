@@ -1,0 +1,9 @@
+{
+ "phien_ban": "",
+ "ngay": "",
+ "vai": { "DI_BO": "Người đi bộ", "XE_DAP": "Người đi xe đạp", "XE_MAY": "Người đi xe máy", "O_TO": "Tài xế ô tô", "XE_LON": "Tài xế xe lớn", "QUAN_SAT": "Người quan sát" },
+ "nhom": [],
+ "thao_tac_dung": {},
+ "thao_tac_sai": {},
+ "tinh_huong": []
+}

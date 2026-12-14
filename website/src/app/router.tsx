@@ -10,6 +10,9 @@ import { Spinner } from "@/components/ui";
 const KnowledgeList = lazy(() => import("@/pages/Knowledge/KnowledgeList"));
 const Lesson = lazy(() => import("@/pages/Knowledge/Lesson"));
 const BlindSpot = lazy(() => import("@/pages/Topic/BlindSpot"));
+const DiemMuIndex = lazy(() => import("@/pages/DiemMu/DiemMuIndex"));
+const DiemMuGroup = lazy(() => import("@/pages/DiemMu/DiemMuGroup"));
+const DiemMuSituation = lazy(() => import("@/pages/DiemMu/DiemMuSituation"));
 const PlayMap = lazy(() => import("@/pages/Play/PlayMap"));
 const PlayLevel = lazy(() => import("@/pages/Play/PlayLevel"));
 const GocNhinDaTinhHuong = lazy(() => import("@/pages/Play/GocNhinDaTinhHuong"));
@@ -279,6 +282,10 @@ export const router = createBrowserRouter(
             // Điểm mù từng loại xe lớn: /chuyen-de/diem-mu (xe container), /chuyen-de/diem-mu/xe-tai, …/xe-tron-be-tong,
             // …/xe-bon-xang-dau, …/xe-buyt, …/xe-giuong-nam. Một route (tham số tuỳ chọn) để đổi xe không dựng lại cảnh 3D.
             { path: "chuyen-de/diem-mu/:xe?", element: <BlindSpot /> },
+            // Thoát Điểm Mù (14/12/2026): trang kiến thức 26 nhóm – chưa vào menu / trang chủ / sitemap (chờ chủ dự án duyệt)
+            { path: "thoat-diem-mu", element: <DiemMuIndex /> },
+            { path: "thoat-diem-mu/nhom/:so", element: <DiemMuGroup /> },
+            { path: "thoat-diem-mu/:id", element: <DiemMuSituation /> },
             { path: "chuyen-de/mu-bao-hiem", element: <Helmet /> },
             { path: "chuyen-de/cau-tao-xe", element: <Vehicles /> },
             { path: "chuyen-de/kiem-tra-xe", element: <VehicleCheck /> },
