@@ -143,3 +143,22 @@ describe("dữ liệu thật trong kho", () => {
     expect(r.data!.nhom).toHaveLength(26);
   });
 });
+
+describe("căn cứ pháp luật", () => {
+  const cc = readJson(join(DATA, "can-cu.gen.json"));
+  const ids = readJson(join(DATA, "thoat-diem-mu.gen.json")).tinh_huong.map((t: { id: string }) => t.id);
+  it("đủ mọi tình huống; không có điều khoản thì phải có ghi chú phạm vi", () => {
+    for (const id of ids) {
+      const c = cc.theo_tinh_huong[id];
+      expect(c, id).toBeTruthy();
+      if (!c.refs.length) expect(c.ghi_chu, id).toBeTruthy();
+      for (const r of c.refs) expect(cc.trich[r]?.lines.length, `${id} ${r}`).toBeGreaterThan(0);
+    }
+  });
+  const luat = resolve(__dirname, "../../../Doc/Văn Bản luật/_text/36_2024_QH15_tu-docx.txt");
+  it.skipIf(!existsSync(luat))("mọi đoạn trích có nguyên văn trong tệp luật", () => {
+    const flat = readFileSync(luat, "utf8").replace(/\s+/g, " ");
+    for (const t of Object.values(cc.trich) as { ma: string; lines: string[] }[])
+      for (const l of t.lines) expect(flat.includes(l.replace(/\s+/g, " ")), `${t.ma}: ${l.slice(0, 40)}`).toBe(true);
+  });
+});
