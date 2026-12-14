@@ -3,9 +3,9 @@
 // Cảnh minh hoạ vùng mù dựng sau theo 7 mục bối cảnh (boi_canh).
 import type { ReactNode } from "react";
 import { Link, Navigate, useParams } from "react-router";
-import { ArrowLeft, ArrowRight, BookMarked, CircleCheck, CircleX, ExternalLink, Eye, MapPin, Truck } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookMarked, CircleCheck, CircleX, ExternalLink, Eye, MapPin, Scale, Truck } from "lucide-react";
 import { Container } from "@/components/ui";
-import { cacBuoc, getNhom, getTinhHuong, soNhom, tinhHuongTrongNhom } from "@/diemMu/data";
+import { cacBuoc, CAN_CU_NOTE, CAN_CU_VAN_BAN, canCuCua, getNhom, getTinhHuong, soNhom, tinhHuongTrongNhom } from "@/diemMu/data";
 import type { XeLonId } from "@/diemMu/types";
 import { Gallery } from "./Gallery";
 import { Crumbs, ThamDinhNote, useDiemMuMeta, VaiBadge } from "./shared";
@@ -105,6 +105,36 @@ export default function DiemMuSituation() {
         <h2 className="text-xl">Cảnh minh hoạ vùng mù</h2>
         <p className="mt-1 text-muted">Đang dựng.</p>
       </section>
+
+      {(() => {
+        const cc = canCuCua(t.id);
+        if (!cc.trich.length && !cc.ghi_chu) return null;
+        return (
+          <section className="mt-6">
+            <h2 className="flex items-center gap-2 text-xl">
+              <Scale className="size-5" aria-hidden /> Căn cứ pháp luật
+            </h2>
+            <p className="mt-1 text-[15px] text-muted">{CAN_CU_NOTE}</p>
+            {cc.ghi_chu && <p className="mt-2 rounded-2xl border-2 border-line bg-cream p-3">{cc.ghi_chu}</p>}
+            <ul className="mt-3 space-y-2">
+              {cc.trich.map((x) => (
+                <li key={x.ma} className="rounded-2xl border-2 border-line bg-white p-4">
+                  <p className="font-bold">
+                    {x.dieu}
+                    {x.vi_tri ? `, ${x.vi_tri}` : ""} – {CAN_CU_VAN_BAN}
+                  </p>
+                  <p className="text-[15px] text-muted">{x.ten_dieu}</p>
+                  {x.lines.map((l, i) => (
+                    <p key={i} className="mt-1.5 leading-snug">
+                      {l}
+                    </p>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })()}
 
       {!!dm?.sources.length && (
         <section className="mt-6">

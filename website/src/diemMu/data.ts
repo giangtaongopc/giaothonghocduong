@@ -21,3 +21,18 @@ export const tenVai = (v: Vai) => (NGAN_HANG.vai[v] ?? v).replace(/\s*\(.*\)\s*$
 
 /** Các bước xử lý theo đúng thứ tự bat_buoc, dịch mã sang chữ bằng từ điển. */
 export const cacBuoc = (t: TinhHuong) => t.thao_tac.bat_buoc.map((ma) => ({ ma, ...(NGAN_HANG.thao_tac_dung[ma] ?? { nhom: "", mo_ta: ma }) }));
+
+import canCuRaw from "@/data/diem-mu/can-cu.gen.json";
+import type { CanCuFile, CanCuTrich } from "./canCu";
+
+const CAN_CU = canCuRaw as unknown as CanCuFile;
+export const CAN_CU_VAN_BAN = CAN_CU.van_ban;
+export const CAN_CU_NOTE =
+  "Trích nguyên văn từ bản gốc Luật 36/2024/QH15 (chưa kèm văn bản sửa đổi). Điều khoản gắn với từng tình huống là đề xuất, đang chờ thẩm định chuyên môn.";
+
+/** Căn cứ pháp luật của một tình huống: các đoạn trích nguyên văn + ghi chú phạm vi (nếu có). */
+export function canCuCua(id: string): { trich: CanCuTrich[]; ghi_chu?: string } {
+  const c = CAN_CU.theo_tinh_huong[id];
+  if (!c) return { trich: [] };
+  return { trich: c.refs.map((r) => CAN_CU.trich[r]).filter(Boolean), ghi_chu: c.ghi_chu };
+}
