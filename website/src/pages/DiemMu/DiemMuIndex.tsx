@@ -2,12 +2,14 @@
 import { Link, useSearchParams } from "react-router";
 import { ArrowRight } from "lucide-react";
 import { Container, PageHeader } from "@/components/ui";
-import { anhNhom, NGAN_HANG, soNhom, tenVai } from "@/diemMu/data";
+import { NGAN_HANG, soNhom, tenVai, tinhHuongTrongNhom } from "@/diemMu/data";
 import { VAI_IDS, type Vai } from "@/diemMu/types";
-import { AnhKhung, ChuaCoDuLieu, ThamDinhNote, useDiemMuMeta } from "./shared";
+import { AnhNho, ChuaCoDuLieu, ThamDinhNote, useDiemMuMeta } from "./shared";
+import { useDmCovers } from "./useDm";
 
 export default function DiemMuIndex() {
   useDiemMuMeta("Thoát Điểm Mù – 26 nhóm tình huống bị che khuất", "Nhận ra cái gì đang che ai trên đường và cách xử lý an toàn trước khi người bị che lộ ra.");
+  const covers = useDmCovers();
   const [q, setQ] = useSearchParams();
   const vaiQ = q.get("vai");
   const vai = (VAI_IDS as readonly string[]).includes(vaiQ ?? "") ? (vaiQ as Vai) : null;
@@ -46,7 +48,12 @@ export default function DiemMuIndex() {
                     to={`/thoat-diem-mu/nhom/${n.so}${vai ? `?vai=${vai}` : ""}`}
                     className="group flex h-full overflow-hidden rounded-[var(--radius-card)] border-2 border-line bg-white shadow-[var(--shadow-card)] transition-colors hover:border-primary focus-visible:border-primary sm:flex-col"
                   >
-                    <AnhKhung anh={anhNhom(n.so)} alt={n.ten} caption={false} className="w-28 shrink-0 sm:w-full [&>span]:hidden sm:[&>span]:inline" />
+                    <AnhNho
+                      img={tinhHuongTrongNhom(n.so)
+                        .map((t) => covers[t.id])
+                        .find(Boolean)}
+                      className="w-28 shrink-0 sm:w-full [&>span]:hidden sm:[&>span]:inline"
+                    />
                     <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-4">
                       <span className="text-sm font-bold text-muted">Nhóm {soNhom(n.so)}</span>
                       <span className="mt-1 text-lg font-extrabold leading-snug">{n.ten}</span>

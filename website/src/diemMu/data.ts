@@ -21,6 +21,3 @@ export const tenVai = (v: Vai) => (NGAN_HANG.vai[v] ?? v).replace(/\s*\(.*\)\s*$
 
 /** Các bước xử lý theo đúng thứ tự bat_buoc, dịch mã sang chữ bằng từ điển. */
 export const cacBuoc = (t: TinhHuong) => t.thao_tac.bat_buoc.map((ma) => ({ ma, ...(NGAN_HANG.thao_tac_dung[ma] ?? { nhom: "", mo_ta: ma }) }));
-
-/** Ảnh đại diện nhóm: ảnh của tình huống đầu tiên trong nhóm đã có ảnh. */
-export const anhNhom = (so: number) => tinhHuongTrongNhom(so).find((t) => t.anh)?.anh ?? null;

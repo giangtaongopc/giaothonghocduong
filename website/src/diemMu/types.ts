@@ -1,5 +1,5 @@
 // THOÁT ĐIỂM MÙ – kiểu dữ liệu của bản CÔNG KHAI (đã lọc) mà trang web đọc.
-// Nguồn gốc: src/data/diem-mu/ngan-hang-v4_2.json (chủ dự án soạn, KHÔNG sửa tay) + boi-canh.json + anh.json
+// Nguồn gốc: src/data/diem-mu/ngan-hang-v4_2.json (chủ dự án soạn, KHÔNG sửa tay); ảnh / nguồn / bối cảnh ở database
 // → scripts/gen_diem_mu.ts → src/data/diem-mu/thoat-diem-mu.gen.json (chỉ giữ trường trong danh sách cho phép;
 // dieu_luat_doi_chieu chỉ dùng nội bộ nên không bao giờ vào bản công khai / gói JavaScript).
 // TypeScript thuần – không phụ thuộc React, chạy được trong Node.
@@ -15,15 +15,7 @@ export interface ThaoTac {
   mo_ta: string;
 }
 
-/** Ảnh thật – chỉ ảnh chủ dự án gửi, đã nén, lưu ở public/images/thoat-diem-mu/. */
-export interface Anh {
-  /** Đường dẫn trong web, luôn bắt đầu bằng /images/thoat-diem-mu/ */
-  url: string;
-  nguon: string;
-  giay_phep: string;
-}
-
-/** Câu trả lời 7 mục chủ dự án gửi trước khi dựng cảnh minh hoạ (lưu để không hỏi lại). */
+/** Câu trả lời 7 mục bối cảnh để dựng cảnh minh hoạ – lưu trong database (bảng dm_contexts, migration 082). */
 export interface BoiCanh {
   nguyen_nhan: string;
   loai_xe_thuong_gap: string;
@@ -53,8 +45,6 @@ export interface TinhHuong {
   dap_an: string[];
   thao_tac: { bat_buoc: string[]; chap_nhan_them: string[]; sai: string[] };
   trang_thai_tham_dinh: string;
-  anh: Anh | null;
-  boi_canh: BoiCanh | null;
   /** Loại xe lớn liên quan → liên kết sang /chuyen-de/diem-mu/:xe */
   xe_lon: XeLonId[];
 }

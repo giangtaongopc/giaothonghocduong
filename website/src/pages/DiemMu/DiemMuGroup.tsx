@@ -3,10 +3,12 @@ import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Container, PageHeader } from "@/components/ui";
 import { getNhom, NGAN_HANG, soNhom, tinhHuongTrongNhom } from "@/diemMu/data";
-import { AnhKhung, Crumbs, ThamDinhNote, useDiemMuMeta, VaiBadge } from "./shared";
+import { AnhNho, Crumbs, ThamDinhNote, useDiemMuMeta, VaiBadge } from "./shared";
+import { useDmCovers } from "./useDm";
 
 export default function DiemMuGroup() {
   const { so } = useParams();
+  const covers = useDmCovers();
   const [q] = useSearchParams();
   const vai = q.get("vai");
   const n = Number(so);
@@ -42,7 +44,7 @@ export default function DiemMuGroup() {
                 to={`/thoat-diem-mu/${t.id}`}
                 className="group flex h-full gap-4 overflow-hidden rounded-[var(--radius-card)] border-2 border-line bg-white p-3 shadow-[var(--shadow-card)] transition-colors hover:border-primary focus-visible:border-primary"
               >
-                <AnhKhung anh={t.anh} alt={t.ten} caption={false} className="w-28 shrink-0 self-start overflow-hidden rounded-xl sm:w-36 [&>span]:hidden" />
+                <AnhNho img={covers[t.id]} className="w-28 shrink-0 self-start overflow-hidden rounded-xl sm:w-36 [&>span]:hidden" />
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <span className="text-sm font-bold text-muted">{t.id}</span>
                   <span className="text-lg font-extrabold leading-snug">{t.ten}</span>

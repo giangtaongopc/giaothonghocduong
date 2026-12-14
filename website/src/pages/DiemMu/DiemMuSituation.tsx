@@ -3,11 +3,13 @@
 // Cảnh minh hoạ vùng mù dựng sau theo 7 mục bối cảnh (boi_canh).
 import type { ReactNode } from "react";
 import { Link, Navigate, useParams } from "react-router";
-import { ArrowLeft, ArrowRight, CircleCheck, CircleX, Eye, MapPin, Truck } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookMarked, CircleCheck, CircleX, ExternalLink, Eye, MapPin, Truck } from "lucide-react";
 import { Container } from "@/components/ui";
 import { cacBuoc, getNhom, getTinhHuong, soNhom, tinhHuongTrongNhom } from "@/diemMu/data";
 import type { XeLonId } from "@/diemMu/types";
-import { AnhKhung, Crumbs, ThamDinhNote, useDiemMuMeta, VaiBadge } from "./shared";
+import { Gallery } from "./Gallery";
+import { Crumbs, ThamDinhNote, useDiemMuMeta, VaiBadge } from "./shared";
+import { useDmSituation } from "./useDm";
 
 /** Tên các trang điểm mù xe lớn có sẵn (/chuyen-de/diem-mu/:xe). */
 const XE_LON_TEN: Record<XeLonId, string> = {
@@ -22,6 +24,7 @@ const XE_LON_TEN: Record<XeLonId, string> = {
 export default function DiemMuSituation() {
   const { id } = useParams();
   const t = getTinhHuong(id);
+  const dm = useDmSituation(t?.id);
   useDiemMuMeta(t ? `${t.ten} – Thoát Điểm Mù` : "Thoát Điểm Mù", t ? t.mo_ta : "");
   if (!t) return <Navigate to="/thoat-diem-mu" replace />;
   if (id !== t.id) return <Navigate to={`/thoat-diem-mu/${t.id}`} replace />;
@@ -51,7 +54,7 @@ export default function DiemMuSituation() {
       <ThamDinhNote className="mt-5" />
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[3fr_2fr]">
-        <AnhKhung anh={t.anh} alt={t.ten} className="overflow-hidden rounded-[var(--radius-card)]" />
+        <Gallery images={dm?.images ?? []} loading={!dm} />
         <div className="space-y-4">
           <Block icon={<MapPin className="size-5" aria-hidden />} title="Hiện trường">
             <p>{t.mo_ta}</p>
@@ -102,6 +105,24 @@ export default function DiemMuSituation() {
         <h2 className="text-xl">Cảnh minh hoạ vùng mù</h2>
         <p className="mt-1 text-muted">Đang dựng.</p>
       </section>
+
+      {!!dm?.sources.length && (
+        <section className="mt-6">
+          <h2 className="flex items-center gap-2 text-xl">
+            <BookMarked className="size-5" aria-hidden /> Nguồn tham khảo
+          </h2>
+          <ul className="mt-3 space-y-2">
+            {dm.sources.map((s) => (
+              <li key={s.id} className="rounded-2xl border-2 border-line bg-white p-4">
+                <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1.5 font-bold text-info underline">
+                  {s.title} <ExternalLink className="size-4 shrink-0" aria-hidden />
+                </a>
+                {(s.publisher || s.note) && <p className="mt-1 text-[15px] text-muted">{[s.publisher, s.note].filter(Boolean).join(" · ")}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {t.xe_lon.length > 0 && (
         <section className="mt-6">

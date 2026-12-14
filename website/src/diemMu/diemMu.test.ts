@@ -56,11 +56,7 @@ const fixture = () => ({
 
 describe("buildNganHang", () => {
   it("chuẩn hoá và chỉ giữ trường cho phép", () => {
-    const r = buildNganHang(
-      fixture(),
-      { BM901: { nguyen_nhan: "N", loai_duong: "Hẻm" } },
-      { BM901: { url: "/images/thoat-diem-mu/BM901.webp", nguon: "Chủ dự án", giay_phep: "Tự chụp" } },
-    );
+    const r = buildNganHang(fixture());
     expect(r.errors).toEqual([]);
     const d = r.data!;
     expect(d.nhom).toEqual([
@@ -74,31 +70,26 @@ describe("buildNganHang", () => {
     expect(a.dap_an).toEqual(["Ý 1", "Ý 2"]);
     expect(a.xe_lon).toEqual(["xe-buyt"]);
     expect(d.thao_tac_sai.LAO_RA_KHONG_DUNG).toEqual({ nhom: "", mo_ta: "Lao ra." });
-    // link Google Images không phải ảnh của chủ dự án → bỏ
-    expect(a.anh).toBeNull();
-    expect(r.warnings.some((w) => w.includes("BM900") && w.includes("ảnh"))).toBe(true);
-    expect(b.anh?.url).toBe("/images/thoat-diem-mu/BM901.webp");
-    expect(b.boi_canh?.loai_duong).toBe("Hẻm");
-    expect(b.boi_canh?.mat_do).toBe("");
+    // ảnh trong ngân hàng gốc (link Google Images) bị bỏ – ảnh quản lý trong database
+    expect("anh" in a).toBe(false);
     const json = JSON.stringify(d);
     expect(json).not.toContain("dieu_luat");
     expect(json).not.toContain("nội bộ");
     expect(json).not.toContain("truong_la");
+    expect(json).not.toContain("google.com");
   });
 
-  it("báo lỗi mã thao tác lạ, vai lạ, nhóm lạ, id trùng, bối cảnh/ảnh của id không có", () => {
+  it("báo lỗi mã thao tác lạ, vai lạ, nhóm lạ, id trùng", () => {
     const f = fixture();
     f.tinh_huong[0].thao_tac.bat_buoc.push("MA_LA");
     f.tinh_huong[1].vai_choi = "PHI_CONG";
     f.tinh_huong[1].nhom = 9;
-    const r = buildNganHang(f, { BM999: {} }, { BM998: {} });
+    const r = buildNganHang(f);
     expect(r.data).toBeNull();
     const all = r.errors.join("\n");
     expect(all).toContain("MA_LA");
     expect(all).toContain("PHI_CONG");
     expect(all).toContain("số nhóm 9");
-    expect(all).toContain("BM999");
-    expect(all).toContain("BM998");
 
     const g = fixture();
     g.tinh_huong[1].id = "BM900";
@@ -146,7 +137,7 @@ describe("dữ liệu thật trong kho", () => {
 
   const src = join(DATA, "ngan-hang-v4_2.json");
   it.runIf(existsSync(src))("bản công khai khớp ngân hàng gốc (chạy npm run diem-mu:gen nếu lệch)", () => {
-    const r = buildNganHang(readJson(src), readJson(join(DATA, "boi-canh.json")), readJson(join(DATA, "anh.json")));
+    const r = buildNganHang(readJson(src));
     expect(r.errors).toEqual([]);
     expect(r.data).toEqual(gen);
     expect(r.data!.nhom).toHaveLength(26);

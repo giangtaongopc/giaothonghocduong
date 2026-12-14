@@ -1,14 +1,12 @@
 // THOÁT ĐIỂM MÙ – chuyển ngân hàng tình huống gốc (ngan-hang-v4_2.json, chủ dự án soạn) thành bản CÔNG KHAI cho web.
 //  - Chỉ chép các trường trong danh sách cho phép (dieu_luat_doi_chieu và mọi trường lạ KHÔNG đi ra ngoài).
-//  - Ghép boi-canh.json (7 mục bối cảnh) và anh.json (ảnh chủ dự án gửi) theo id – hai tệp riêng để khi chủ dự án
-//    chép đè bản ngân hàng mới thì không mất dữ liệu đã nhập.
+//  - Ảnh (nhiều tấm), nguồn tham khảo và 7 mục bối cảnh KHÔNG ở đây: quản lý trong database (migration 082,
+//    /admin/thoat-diem-mu). Trường anh / asset_3d của ngân hàng gốc bị bỏ qua.
 //  - Kiểm tra: id trùng, vai lạ, số nhóm, mã thao tác không có trong từ điển, thiếu chữ… → lỗi (không sinh tệp).
 //  - Không sửa nội dung: chữ giữ nguyên, chỉ cắt khoảng trắng hai đầu.
 // TypeScript thuần, chạy được bằng node --experimental-strip-types (scripts/gen_diem_mu.ts) và trong Vitest.
 
-import { VAI_IDS, type Anh, type BoiCanh, type NganHang, type Nhom, type ThaoTac, type TinhHuong, type Vai, type XeLonId } from "./types.ts";
-
-export const ANH_PREFIX = "/images/thoat-diem-mu/";
+import { VAI_IDS, type BoiCanh, type NganHang, type Nhom, type ThaoTac, type TinhHuong, type Vai, type XeLonId } from "./types.ts";
 
 /** 7 mục bối cảnh – thứ tự và câu hỏi đúng như chủ dự án quy định. */
 export const BOI_CANH_MUC: readonly { key: keyof BoiCanh; hoi: string }[] = [
@@ -86,47 +84,14 @@ function readThaoTac(v: unknown, ten: string, errors: string[]): Record<string, 
   return out;
 }
 
-function readAnh(id: string, v: unknown, warnings: string[]): Anh | null {
-  if (!isObj(v)) return null;
-  const url = typeof v.url === "string" ? v.url.trim() : "";
-  if (!url) return null;
-  // Chỉ dùng ảnh chủ dự án gửi, đã lưu trong web. Link ngoài (kể cả link tìm kiếm Google Images) không hiện.
-  if (!url.startsWith(ANH_PREFIX)) {
-    warnings.push(`${id}: ảnh "${url.slice(0, 60)}" không nằm trong ${ANH_PREFIX} – bỏ qua`);
-    return null;
-  }
-  return { url, nguon: typeof v.nguon === "string" ? v.nguon.trim() : "", giay_phep: typeof v.giay_phep === "string" ? v.giay_phep.trim() : "" };
-}
-
-function readBoiCanh(id: string, v: unknown, errors: string[]): BoiCanh | null {
-  if (v === undefined || v === null) return null;
-  if (!isObj(v)) {
-    errors.push(`${id}: boi_canh không phải đối tượng`);
-    return null;
-  }
-  const out = {} as BoiCanh;
-  for (const { key } of BOI_CANH_MUC) {
-    const x = v[key];
-    if (x !== undefined && typeof x !== "string") errors.push(`${id}: boi_canh.${key} phải là chữ`);
-    out[key] = typeof x === "string" ? x.trim() : "";
-  }
-  return out;
-}
-
-/**
- * @param raw nội dung ngan-hang-v4_2.json
- * @param boiCanh nội dung boi-canh.json: { BM002: { nguyen_nhan, … } }
- * @param anh nội dung anh.json: { BM002: { url, nguon, giay_phep } } – ghi đè trường anh trong ngân hàng gốc
- */
-export function buildNganHang(raw: unknown, boiCanh: unknown = {}, anh: unknown = {}): BuildResult {
+/** @param raw nội dung ngan-hang-v4_2.json */
+export function buildNganHang(raw: unknown): BuildResult {
   const errors: string[] = [];
   const warnings: string[] = [];
   if (!isObj(raw) || !isObj(raw.tu_dien) || !Array.isArray(raw.tinh_huong)) {
     return { data: null, errors: ["Tệp ngân hàng thiếu tu_dien hoặc tinh_huong"], warnings };
   }
   const td = raw.tu_dien;
-  const bc: Obj = isObj(boiCanh) ? boiCanh : {};
-  const an: Obj = isObj(anh) ? anh : {};
 
   const vai = {} as Record<Vai, string>;
   const rawVai = isObj(td.vai) ? td.vai : {};
@@ -209,14 +174,10 @@ export function buildNganHang(raw: unknown, boiCanh: unknown = {}, anh: unknown 
       dap_an: text("dap_an"),
       thao_tac,
       trang_thai_tham_dinh: s("trang_thai_tham_dinh", false),
-      anh: readAnh(id, an[id] ?? x.anh, warnings),
-      boi_canh: readBoiCanh(id, bc[id] ?? x.boi_canh, errors),
       xe_lon: xeLonLienQuan([ten, mo_ta, loai_diem_mu, vai_tro_goc].join(" ")),
     });
   });
 
-  for (const k of Object.keys(bc)) if (!seen.has(k)) errors.push(`boi-canh.json có id ${k} không có trong ngân hàng`);
-  for (const k of Object.keys(an)) if (!seen.has(k)) errors.push(`anh.json có id ${k} không có trong ngân hàng`);
   if (typeof raw.so_tinh_huong === "number" && raw.so_tinh_huong !== tinhHuong.length) {
     errors.push(`so_tinh_huong = ${raw.so_tinh_huong} nhưng có ${tinhHuong.length} tình huống`);
   }

@@ -4,7 +4,8 @@ import { Link } from "react-router";
 import { ChevronRight, ImageOff } from "lucide-react";
 import { Notice } from "@/components/ui";
 import { THAM_DINH_NOTE, tenVai } from "@/diemMu/data";
-import type { Anh, Vai } from "@/diemMu/types";
+import type { Vai } from "@/diemMu/types";
+import { dmImageUrl, type DmImage } from "@/lib/diemMuApi";
 import { setDocumentMeta } from "@/seo/meta";
 
 /** Dòng bắt buộc trên mọi trang Thoát Điểm Mù. */
@@ -33,25 +34,19 @@ export function useDiemMuMeta(title: string, description: string) {
   }, []);
 }
 
-/** Ảnh thật kèm nguồn + giấy phép; chưa có ảnh thì khung "Đang cập nhật ảnh". */
-export function AnhKhung({ anh, alt, caption = true, className = "" }: { anh: Anh | null; alt: string; caption?: boolean; className?: string }) {
-  if (!anh) {
-    return (
-      <div className={`flex aspect-[16/10] flex-col items-center justify-center gap-2 bg-line/60 text-muted ${className}`}>
-        <ImageOff className="size-8" aria-hidden />
-        <span className="text-sm font-bold">Đang cập nhật ảnh</span>
-      </div>
-    );
-  }
+/** Ảnh thu nhỏ (thẻ nhóm / danh sách): ảnh bìa đã đăng, chưa có thì khung "Đang cập nhật ảnh". */
+export function AnhNho({ img, className = "" }: { img: DmImage | null | undefined; className?: string }) {
+  const url = img ? dmImageUrl(img.path) : null;
+  if (!img || !url) return <KhungChuaAnh className={className} />;
+  return <img src={url} alt={img.alt} loading="lazy" decoding="async" className={`aspect-[16/10] w-full bg-line object-cover ${className}`} />;
+}
+
+export function KhungChuaAnh({ className = "" }: { className?: string }) {
   return (
-    <figure className={className}>
-      <img src={anh.url} alt={alt} loading="lazy" decoding="async" className="aspect-[16/10] w-full bg-line object-cover" />
-      {caption && (
-        <figcaption className="px-1 pt-2 text-sm text-muted">
-          Nguồn ảnh: {anh.nguon} · {anh.giay_phep}
-        </figcaption>
-      )}
-    </figure>
+    <div className={`flex aspect-[16/10] flex-col items-center justify-center gap-2 bg-line/60 text-muted ${className}`}>
+      <ImageOff className="size-8" aria-hidden />
+      <span className="text-sm font-bold">Đang cập nhật ảnh</span>
+    </div>
   );
 }
 
