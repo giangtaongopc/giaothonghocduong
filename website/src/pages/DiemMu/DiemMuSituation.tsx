@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, BookMarked, CircleCheck, CircleX, ExternalLink, 
 import { Container } from "@/components/ui";
 import { cacBuoc, CAN_CU_NOTE, CAN_CU_VAN_BAN, canCuCua, getNhom, getTinhHuong, soNhom, tinhHuongTrongNhom } from "@/diemMu/data";
 import type { XeLonId } from "@/diemMu/types";
+import { CanhMinhHoa } from "./CanhMinhHoa";
 import { Gallery } from "./Gallery";
 import { Crumbs, ThamDinhNote, useDiemMuMeta, VaiBadge } from "./shared";
 import { useDmSituation } from "./useDm";
@@ -101,9 +102,15 @@ export default function DiemMuSituation() {
         </ol>
       </section>
 
-      <section className="mt-6 rounded-[var(--radius-card)] border-2 border-dashed border-line bg-cream p-5">
+      <section className={t.id === "BM001" ? "mt-6" : "mt-6 rounded-[var(--radius-card)] border-2 border-dashed border-line bg-cream p-5"}>
         <h2 className="text-xl">Cảnh minh hoạ vùng mù</h2>
-        <p className="mt-1 text-muted">Đang dựng.</p>
+        {t.id === "BM001" ? (
+          <div className="mt-3">
+            <CanhMinhHoa />
+          </div>
+        ) : (
+          <p className="mt-1 text-muted">Đang dựng.</p>
+        )}
       </section>
 
       {(() => {
