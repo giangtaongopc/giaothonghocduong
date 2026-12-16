@@ -278,6 +278,48 @@ export function Ambulance() {
   );
 }
 
+/** Xe van chở hàng (dài 5,2 m): cùng thân với xe cứu thương nhưng trơn – không chữ, không đèn ưu tiên (Thoát Điểm Mù: xe giao hàng đỗ). */
+export function Van({ color = "#F6F7F8" }: { color?: string }) {
+  return (
+    <group>
+      <Profile
+        pts={[
+          [-2.6, 0.34],
+          [2.45, 0.34],
+          [2.55, 0.75],
+          [2.42, 1.02],
+          [1.75, 1.2],
+          [1.2, 2.2],
+          [-2.6, 2.3],
+        ]}
+        w={1.95}
+        bevel={0.08}
+      >
+        <Paint color={color} />
+      </Profile>
+      <Profile
+        pts={[
+          [1.7, 1.24],
+          [1.98, 1.24],
+          [1.35, 2.1],
+          [1.22, 2.1],
+        ]}
+        w={1.8}
+        bevel={0.03}
+      >
+        <Glass />
+      </Profile>
+      {[0.99, -0.99].map((z) => (
+        <RoundedBox key={z} args={[0.6, 0.42, 0.02]} radius={0.02} position={[0.75, 1.62, z]}>
+          <Glass />
+        </RoundedBox>
+      ))}
+      <Wheels xs={[1.65, -1.75]} r={0.34} track={1.68} w={0.26} />
+      <Lights front={2.52} rear={-2.63} y={0.82} z={0.7} />
+    </group>
+  );
+}
+
 // ── Xe tải cabin trước (dùng cho xe chữa cháy, xe quân sự) ──────────────────────────────────────────────────
 function Cab({ color, x = 2.0 }: { color: string; x?: number }) {
   return (

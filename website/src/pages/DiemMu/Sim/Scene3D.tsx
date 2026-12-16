@@ -8,8 +8,13 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { ToonLights, ToonSky } from "@/game/components/Toon";
-import { buildMotorbike, WHEEL_RADIUS } from "@/game/sahinh/bikeModel";
-import { Sedan } from "@/vehicles3d/models";
+import { Scooter, type Blink } from "@/game/components/Scooter";
+import { Pedestrian } from "@/game/components/StreetProps";
+import { RIDE_FIT, type Ride } from "@/game/drive/riderPose";
+import { CityBike } from "@/vehicles3d/bicycles";
+import { EBikeScooter } from "@/vehicles3d/ebikeScooter";
+import { Moped } from "@/vehicles3d/moped";
+import { Sedan, Van } from "@/vehicles3d/models";
 import { dangPhanh, gonDinh, hienXe, observerZones, poseOf, quyDaoConLai, thoiDiemVaCham, trongVungKhuat } from "@/diemMu/scene/engine";
 import type { Pt, Scene, SceneActor, SceneObject, VariantId, Vocab } from "@/diemMu/scene/types";
 import { GopKhoi } from "../GopKhoi";
@@ -340,21 +345,6 @@ function VungKhuatXe({ vocab, actor, matRef }: { vocab: Vocab; actor: SceneActor
   );
 }
 
-function Nguoi({ mau, H }: { mau: string; H: number }) {
-  return (
-    <group>
-      <mesh position={[0, H * 0.4, 0]}>
-        <cylinderGeometry args={[0.18, 0.2, H * 0.8, 8]} />
-        <meshLambertMaterial color={mau} />
-      </mesh>
-      <mesh position={[0, H * 0.89, 0]}>
-        <sphereGeometry args={[0.13, 12, 10]} />
-        <meshLambertMaterial color="#F2C49B" />
-      </mesh>
-    </group>
-  );
-}
-
 /** Loại xe chưa có mô hình: hộp theo kích thước thật trong vocab + kính trước + bánh. */
 function XeHop({ L, W, H, mau }: { L: number; W: number; H: number; mau: string }) {
   const r = Math.min(0.42, H * 0.2);
@@ -374,6 +364,20 @@ function XeHop({ L, W, H, mau }: { L: number; W: number; H: number; mau: string 
   );
 }
 
+/** Xe hai bánh → mô hình chi tiết đã vẽ (vehicles3d: xe gắn máy, xe đạp, xe đạp điện) kèm người lái + mũ bảo hiểm. */
+export const XE_HAI_BANH: Record<string, Ride> = { xe_may: "xe-may", xe_ga: "xe-may", xe_dap: "xe-dap", xe_dap_dien: "xe-dap-dien" };
+/** Mắt người lái xe hai bánh trong khung xe (x trước, y cao): sau tay nắm ~0,45 m (RIDE_FIT), cao ~1,45 m khi ngồi. */
+export function matNguoiLai(ride: Ride): [number, number] {
+  return [RIDE_FIT[ride].grip[0] - 0.45, 1.45];
+}
+
+/** Riêng chiếc xe (không người lái) – dùng ở góc "Mắt bạn": máy quay ngồi đúng chỗ người lái. */
+function XeKhongNguoi({ ride, mau }: { ride: Ride; mau: string }) {
+  if (ride === "xe-may") return <Moped color={mau} />;
+  if (ride === "xe-dap") return <CityBike accent={mau} />;
+  return <EBikeScooter color={mau} />;
+}
+
 const angDiff = (a: number, b: number) => {
   let d = (b - a) % (2 * Math.PI);
   if (d > Math.PI) d -= 2 * Math.PI;
@@ -388,7 +392,7 @@ function XeView({
   actor,
   layT,
   laQuanSat,
-  anDau = false,
+  anNguoi = false,
 }: {
   scene: Scene;
   vocab: Vocab;
@@ -396,8 +400,8 @@ function XeView({
   actor: SceneActor;
   layT: () => number;
   laQuanSat: boolean;
-  /** Ẩn đầu người lái (máy quay đang ở mắt người này) */
-  anDau?: boolean;
+  /** Máy quay đang ở mắt người lái xe này → chỉ vẽ xe, không vẽ người */
+  anNguoi?: boolean;
 }) {
   const d = vocab.vehicles[actor.type];
   const L = d?.L ?? 2;
@@ -408,26 +412,11 @@ function XeView({
   const phanh = useRef<THREE.Group>(null);
   const vong = useRef<THREE.Mesh>(null);
   const zMat = useRef<THREE.MeshBasicMaterial[]>([]);
-  const laXeMay = actor.type === "xe_may" || actor.type === "xe_ga";
+  const ride = XE_HAI_BANH[actor.type];
   const laOTo = actor.type === "o_to_con" || actor.type === "o_to_suv" || actor.type === "taxi";
   const laNguoi = LA_NGUOI(actor.type, vocab);
-  const rig = useMemo(
-    () =>
-      laXeMay
-        ? buildMotorbike({
-            paint: mau,
-            helmet: actor.role === "player" ? "#FFD166" : "#FFFFFF",
-            rider: true,
-            layer: 0,
-            number: null,
-            simple: actor.role === "traffic",
-            textures: false,
-          })
-        : null,
-    [laXeMay, mau, actor.role],
-  );
-  useEffect(() => () => rig?.dispose(), [rig]);
-  const odo = useRef({ x: NaN, y: NaN, d: 0 });
+  const nghieng = useRef<THREE.Group>(null);
+  const blink = useRef<Blink>({ left: false, right: false });
   const zones = useMemo(() => [...(d?.zones ?? []), ...(actor.extraZones ?? [])], [d, actor]);
 
   useFrame(() => {
@@ -443,30 +432,14 @@ function XeView({
     const ph = dangPhanh(scene, variant, actor, t);
     if (phanh.current) phanh.current.visible = ph;
     if (vong.current) vong.current.visible = trongVungKhuat(scene, vocab, variant, t).some((x) => x.actor.id === actor.id);
-    if (rig) {
-      const o = odo.current;
-      if (!Number.isNaN(o.x)) {
-        const dd = Math.hypot(p.x - o.x, p.y - o.y);
-        if (dd < 3) o.d += dd;
-      }
-      o.x = p.x;
-      o.y = p.y;
-      rig.rearWheel.rotation.x = -o.d / WHEEL_RADIUS;
-      rig.frontWheel.rotation.x = 0.45 - o.d / WHEEL_RADIUS;
-      // nghiêng theo tốc độ quay hướng; xi nhan + ngoái đầu khi sắp đổi hướng (theo quỹ đạo 1,5 s tới)
-      const sau = poseOf(scene, variant, actor, t + 0.25);
-      const quay = angDiff(p.h, sau.h) / 0.25;
-      rig.lean.rotation.z = THREE.MathUtils.clamp(quay * p.v * 0.06, -0.35, 0.35);
+    if (ride) {
+      // nghiêng theo tốc độ quay hướng; xi nhan khi sắp đổi hướng (theo quỹ đạo 1,5 s tới)
+      const quay = angDiff(p.h, poseOf(scene, variant, actor, t + 0.25).h) / 0.25;
+      if (nghieng.current) nghieng.current.rotation.x = -THREE.MathUtils.clamp(quay * p.v * 0.06, -0.3, 0.3);
       const toi = angDiff(p.h, poseOf(scene, variant, actor, t + 1.5).h);
       const nhay = t % 0.66 < 0.33;
-      rig.signalL.emissiveIntensity = toi > 0.12 && p.v > 0.3 && nhay ? 2.8 : 0;
-      rig.signalR.emissiveIntensity = toi < -0.12 && p.v > 0.3 && nhay ? 2.8 : 0;
-      if (rig.riderHead) rig.riderHead.rotation.y = THREE.MathUtils.clamp(toi * 2.2, -0.9, 0.9);
-      rig.brake.emissiveIntensity = ph ? 2.4 : 0.35;
-      rig.head.emissiveIntensity = 1.2;
-      // góc "Mắt bạn": máy quay đặt ở mắt người lái → ẩn đầu + mũ cho khỏi che tầm nhìn
-      if (rig.riderHead) rig.riderHead.visible = !anDau;
-      if (rig.helmet) rig.helmet.visible = !anDau;
+      blink.current.left = ride !== "xe-dap" && toi > 0.12 && p.v > 0.3 && nhay;
+      blink.current.right = ride !== "xe-dap" && toi < -0.12 && p.v > 0.3 && nhay;
     }
     if (laQuanSat && zMat.current.length) {
       const oz = observerZones(scene, vocab, variant, t);
@@ -483,20 +456,32 @@ function XeView({
 
   return (
     <group ref={g}>
-      {rig ? (
-        <group rotation={[0, -Math.PI / 2, 0]}>
-          <primitive object={rig.root} />
+      {ride ? (
+        // mô hình chi tiết hướng về −Z → quay −90° cho mũi xe về +X của khung xe
+        <group ref={nghieng}>
+          {anNguoi ? (
+            <XeKhongNguoi ride={ride} mau={mau} />
+          ) : (
+            <Scooter ride={ride} bodyColor={mau} helmetColor={actor.role === "player" ? "#FFC20E" : "#F8F9FA"} rotationY={-Math.PI / 2} blink={blink} />
+          )}
         </group>
       ) : laOTo ? (
         <group scale={[L / 4.6, actor.type === "o_to_suv" ? 1.15 : 1, W / 1.8]}>
           <Sedan color={mau} />
         </group>
+      ) : actor.type === "xe_van" ? (
+        <group scale={[L / 5.2, H / 2.3, W / 1.95]}>
+          <Van color={mau} />
+        </group>
       ) : laNguoi ? (
-        <Nguoi mau={mau} H={H} />
+        // học sinh / người đi bộ đã vẽ (áo trắng, ba lô) – mặt hướng −Z → quay −90°, co theo chiều cao trong dữ liệu
+        <group scale={H / 1.6}>
+          <Pedestrian rotationY={-Math.PI / 2} />
+        </group>
       ) : (
         <XeHop L={L} W={W} H={H} mau={mau} />
       )}
-      {!laNguoi && !rig && (
+      {!laNguoi && !ride && (
         <group ref={phanh} visible={false}>
           {[W * 0.33, -W * 0.33].map((z) => (
             <mesh key={z} position={[-L / 2 - 0.03, Math.min(H * 0.5, 0.8), z]} material={DEN_PHANH}>
@@ -638,13 +623,14 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
         look.set(fx, 1, -fy);
       } else {
         const e = vocab.vehicles[player.type]?.eye ?? 1.3;
-        // xe hai bánh: mắt đặt trước đầu người lái một chút (nhìn qua tay lái, gương) để thân người lái không che tầm nhìn
-        const haiBanh = (vocab.vehicles[player.type]?.W ?? 1) < 1;
-        // xe máy Sa hình: mắt người lái ở ~0,47 m trước gốc xe, cao ~1,64 m (bikeModel.eye)
-        const [bx, by] = rel(LA_NGUOI(player.type, vocab) ? 0.15 : haiBanh ? 0.47 : 0.05, 0);
-        const [fx, fy] = rel(24, 0);
-        pos.set(bx, haiBanh ? 1.62 : e, -by);
-        look.set(fx, e - 0.2, -fy);
+        // xe hai bánh: mắt ở chỗ người lái ngồi (người lái không vẽ ở góc này)
+        const rb = XE_HAI_BANH[player.type];
+        const [mx0, my0] = rb ? matNguoiLai(rb) : [LA_NGUOI(player.type, vocab) ? 0.15 : 0.05, e];
+        const [bx, by] = rel(mx0, 0);
+        // xe hai bánh: cúi nhìn mặt đường ~5 m trước để thấy tay lái + gương; ô tô / đi bộ nhìn thẳng
+        const [fx, fy] = rel(rb ? 5 : 24, 0);
+        pos.set(bx, my0, -by);
+        look.set(fx, rb ? 0 : e - 0.2, -fy);
         fov = 70;
       }
       if (k.dau) {
@@ -697,7 +683,7 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
           actor={a}
           layT={layT}
           laQuanSat={a.id === scene.observer.actor}
-          anDau={goc === "nguoi-lai" && a.id === player.id}
+          anNguoi={goc === "nguoi-lai" && a.id === player.id}
         />
       ))}
       {scene.actors
