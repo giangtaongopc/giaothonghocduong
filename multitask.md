@@ -43,6 +43,12 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 17/12/2026 – MT-044 Thoát Điểm Mù nhóm 1 (BM001–BM005): trình phát mô phỏng chung + trang tình huống bố cục mới (Claude, 8ca5b20)
+- Đã làm: chép BM001–BM005 + vocab từ `nganhangthoatdiemmu/Sinh Tinh Huong Auto/scenes.json` (mỗi tình huống một tệp, tải lười); engine thêm `hienXe`, `quyDaoConLai` (vệt mũi tên mất cùng xe), `mocSuKien`; trình phát chung `ScenePlayer` (đồng hồ chung, dừng ở va chạm + chữ giải thích, thanh thời gian có mốc sự kiện, 5 góc máy, 3D/2D, ô FPS, máy yếu mặc định 2D); `Scene3D` (nhà mặt tiền, cây, biển báo, vỉa hè nổi, xe máy Sa hình, Sedan, người trụ+cầu, xe giao hàng = hộp); trang `/thoat-diem-mu/:id` chia 8–4, 7 mục bối cảnh đủ, ảnh thật + lightbox, Trước/Sau sang nhóm kế, điện thoại ghim mô phỏng + thanh nút đáy + thẻ gập + Danh sách; gỡ cảnh BM001 viết tay cũ.
+- Kiểm tra: tsc -b 0 lỗi; vitest src/diemMu + thoatDiemMu 31/31; npm run build đạt; headless 1366×900 + 390×844 (BM001–BM005): vệt mũi tên giữa cảnh 2, cuối cảnh 0.
+- Chưa xác minh: điện thoại thật, FPS máy thật, lightbox với ảnh thật (DB chưa có ảnh đã đăng). Xe giao hàng (xe_van) chưa có mô hình – đang dựng hộp.
+- Web: chỉ trên nhánh `feat/thoat-diem-mu` và `main` sau khi gộp; trang vẫn noindex, chưa vào menu.
+
 ### 13/12/2026 – MT-043 Đổi tên trang "Tự dựng ngã tư" → "Mô phỏng tình huống giao thông" (Claude, 910d5f6)
 - Theo yêu cầu chủ dự án: tên mới "Mô phỏng tình huống giao thông", link mới `/mo-phong-tinh-huong-giao-thong`. Dòng nhỏ phía trên đổi thành "Mô phỏng theo Luật 36/2024"; lời giới thiệu viết lại cho đủ 5 thẻ.
 - Link cũ `/tu-dung-nga-tu` (và `/en`, `/zh`, `/ja`, `/ko`) tự chuyển sang link mới, giữ tham số `?de= ?vd= ?th= ?dd=`:
@@ -713,7 +719,7 @@ Dòng bảng việc:
 | MT-041 | AI xem tình huống: điều luật từ toàn bộ quy tắc Luật 36 (đã áp Luật 118/2025), tả cảnh, hỏi lại, Vì sao | Claude | Chờ kiểm | e783a91 | Key Gemini gói miễn phí 20 lượt/ngày; D27_K3 trên trang Nhận biết xe còn chữ cũ |
 | MT-042 | GĐ5 Đoạn đường có tình huống: trường học (W.225), công trường (W.227), đám cháy (xe chữa cháy) – xe chạy theo luật | Claude | Chờ kiểm | 3f6a031 | Cần chạy lại SQL 064 (thêm D14_K3, D22_DAN) |
 | MT-043 | Đổi tên Tự dựng ngã tư → Mô phỏng tình huống giao thông, link /mo-phong-tinh-huong-giao-thong (link cũ tự chuyển) | Claude | Chờ kiểm | 910d5f6 | |
-| MT-044 | Thoát Điểm Mù – trang kiến thức B1–B3 + quản lý ảnh/nguồn/bối cảnh trong database (SQL 082, `/admin/thoat-diem-mu`) | Claude | Đang làm | | Nhánh `feat/thoat-diem-mu` (chủ dự án duyệt từng phần mới gộp `main`). Cần chạy SQL 082 + cấp quyền `diem_mu`; chưa vào menu, noindex Bố cục trang mới + hướng làm tiếp đã chốt 16/12, chưa code: xem `website/docs/diem-mu/bo-cuc-trang-tinh-huong.md`. |
+| MT-044 | Thoát Điểm Mù – trang kiến thức B1–B3 + quản lý ảnh/nguồn/bối cảnh trong database (SQL 082, `/admin/thoat-diem-mu`) | Claude | Chờ kiểm | | 17/12: NHÓM 1 (BM001–BM005) xong – trình phát mô phỏng chung + trang bố cục 8–4/điện thoại (8ca5b20), chờ chủ dự án duyệt; nhóm 2–26 chưa làm. Nhánh `feat/thoat-diem-mu` (chủ dự án duyệt từng phần mới gộp `main`). Cần chạy SQL 082 + cấp quyền `diem_mu`; chưa vào menu, noindex Bố cục trang mới + hướng làm tiếp đã chốt 16/12, chưa code: xem `website/docs/diem-mu/bo-cuc-trang-tinh-huong.md`. |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):
