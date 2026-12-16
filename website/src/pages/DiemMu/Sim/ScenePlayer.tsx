@@ -11,7 +11,10 @@ import type { GocMay } from "./Scene3D";
 import { Scene2D } from "./Scene2D";
 
 // memo: cảnh 3D tự đọc đồng hồ trong vòng vẽ, không vẽ lại theo React mỗi khung hình
-const Canh3D = lazy(() => import("./Scene3D").then((m) => ({ default: memo(m.Canh3D) })));
+// tải gói 3D càng sớm càng tốt (song song với dữ liệu tình huống), dùng chung một lời hứa
+let goi3D: Promise<typeof import("./Scene3D")> | null = null;
+const taiGoi3D = () => (goi3D ??= import("./Scene3D"));
+const Canh3D = lazy(() => taiGoi3D().then((m) => ({ default: memo(m.Canh3D) })));
 
 export const GOC_MAY: { id: GocMay; ten: string }[] = [
   { id: "toan-canh", ten: "Toàn cảnh" },
@@ -51,6 +54,9 @@ type ThongBao = "va-cham" | "het" | null;
 export function ScenePlayer({ id, variant, onVariant, dieuKhien, onChay, gon = false, khung = "h-[min(62vh,560px)]" }: Props) {
   const [data, setData] = useState<{ id: string; scene: Scene; vocab: Vocab } | null>(null);
   const [loi, setLoi] = useState(false);
+  useEffect(() => {
+    if (guessQuality() !== "low") void taiGoi3D().catch(() => {});
+  }, []);
   useEffect(() => {
     let alive = true;
     setLoi(false);
@@ -268,7 +274,15 @@ function PlayerCore({
 
       <div className={`relative overflow-hidden rounded-[var(--radius-card)] border-2 border-ink bg-[#A8C98A] ${khung}`}>
         {che3d ? (
-          <Suspense fallback={<div className="h-full w-full animate-pulse bg-line/60" aria-label="Đang tải cảnh 3D" />}>
+          <Suspense
+            // trong lúc tải cảnh 3D: hiện ngay hình 2D cùng thời điểm (không để khung trống)
+            fallback={
+              <div className="relative h-full w-full">
+                <Scene2D scene={scene} vocab={vocab} variant={variant} t={t} />
+                <span className="absolute bottom-2 right-2 rounded-md bg-ink/70 px-2 py-0.5 text-xs font-bold text-white">Đang tải hình 3D…</span>
+              </div>
+            }
+          >
             <Canh3D scene={scene} vocab={vocab} variant={variant} goc={goc} layT={layT} onPerf={onPerf} onLowPerformance={onCham} />
           </Suspense>
         ) : (

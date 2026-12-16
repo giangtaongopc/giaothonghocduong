@@ -129,7 +129,7 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
   const onChay = useCallback((b: boolean) => setChay(b), []);
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pt-4 pb-28 md:pt-8 md:pb-10">
+    <div className="mx-auto w-full max-w-[1800px] px-4 pt-4 pb-28 md:pt-6 md:pb-10 xl:px-8">
       <Crumbs
         items={[
           { to: "/thoat-diem-mu", label: "Thoát Điểm Mù" },
@@ -145,108 +145,51 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
       </div>
       <ThamDinhNote className="mt-3" />
 
-      <div className="mt-4 flex flex-col gap-4 md:grid md:grid-cols-[3fr_2fr] md:items-start md:gap-6 lg:grid-cols-[2fr_1fr]">
-        {/* ── cột trái (8): mô phỏng + luật + nguồn ── */}
-        <div className="contents md:flex md:min-w-0 md:flex-col md:gap-6">
-          <section
-            aria-label="Mô phỏng tình huống"
-            style={coSim && hep ? { top: caoDau } : undefined}
-            className={`order-1 md:order-none ${coSim ? "sticky z-30 -mx-4 bg-cream px-4 py-2 shadow-[0_6px_8px_-6px_rgb(31_42_68/0.25)] md:static md:mx-0 md:bg-transparent md:p-0 md:shadow-none" : ""}`}
-          >
-            {coSim ? (
-              <ScenePlayer
-                id={t.id}
-                variant={variant}
-                onVariant={setVariant}
-                dieuKhien={dieuKhien}
-                onChay={onChay}
-                gon={hep}
-                khung={hep ? "h-[40svh]" : "h-[min(62vh,560px)]"}
-              />
-            ) : (
-              <div className="rounded-[var(--radius-card)] border-2 border-dashed border-line bg-cream p-5">
-                <h2 className="text-xl">Mô phỏng tình huống</h2>
-                <p className="mt-1 text-muted">Đang dựng mô phỏng cho tình huống này.</p>
-              </div>
-            )}
-          </section>
-
-          {(cc.trich.length > 0 || cc.ghi_chu) && (
-            <The order="order-8" icon={<Scale className="size-5" aria-hidden />} title="Căn cứ pháp luật">
-              <p className="text-[15px] text-muted">{CAN_CU_NOTE}</p>
-              {cc.ghi_chu && <p className="mt-2 rounded-2xl border-2 border-line bg-cream p-3">{cc.ghi_chu}</p>}
-              <ul className="mt-3 space-y-2">
-                {cc.trich.map((x) => (
-                  <li key={x.ma} className="rounded-2xl border-2 border-line bg-white p-4">
-                    <p className="font-bold">
-                      {x.dieu}
-                      {x.vi_tri ? `, ${x.vi_tri}` : ""} – {CAN_CU_VAN_BAN}
-                    </p>
-                    <p className="text-[15px] text-muted">{x.ten_dieu}</p>
-                    {x.lines.map((l, i) => (
-                      <p key={i} className="mt-1.5 leading-snug">
-                        {l}
-                      </p>
-                    ))}
-                  </li>
-                ))}
-              </ul>
-            </The>
+      {/* Lưới 12 cột trải hết bề ngang. Hàng trên: mô phỏng (8) + thông tin nhanh (4); các hàng dưới trải ngang toàn trang.
+          Điện thoại: cột flex (KHÔNG dùng lưới – ô lưới giới hạn vùng ghim) theo đúng thứ tự này, mô phỏng ghim đầu màn suốt trang. */}
+      <div className="mt-4 flex flex-col gap-4 md:grid md:grid-cols-12 md:items-start md:gap-5 xl:gap-6">
+        <section
+          aria-label="Mô phỏng tình huống"
+          style={coSim && hep ? { top: caoDau } : undefined}
+          className={`min-w-0 md:col-span-7 lg:col-span-8 ${coSim ? "sticky z-30 -mx-4 bg-cream px-4 py-2 shadow-[0_6px_8px_-6px_rgb(31_42_68/0.25)] md:static md:mx-0 md:bg-transparent md:p-0 md:shadow-none" : ""}`}
+        >
+          {coSim ? (
+            <ScenePlayer
+              id={t.id}
+              variant={variant}
+              onVariant={setVariant}
+              dieuKhien={dieuKhien}
+              onChay={onChay}
+              gon={hep}
+              khung={hep ? "h-[40svh]" : "h-[min(64vh,640px)]"}
+            />
+          ) : (
+            <div className="rounded-[var(--radius-card)] border-2 border-dashed border-line bg-cream p-5">
+              <h2 className="text-xl">Mô phỏng tình huống</h2>
+              <p className="mt-1 text-muted">Đang dựng mô phỏng cho tình huống này.</p>
+            </div>
           )}
+        </section>
 
-          {!!dm?.sources.length && (
-            <The order="order-9" icon={<BookMarked className="size-5" aria-hidden />} title="Nguồn tham khảo">
-              <ul className="space-y-2">
-                {dm.sources.map((s) => (
-                  <li key={s.id} className="rounded-2xl border-2 border-line bg-white p-3">
-                    <a
-                      href={s.url}
-                      target="_blank"
-                      rel="noopener noreferrer nofollow"
-                      className="inline-flex items-center gap-1.5 font-bold text-info underline"
-                    >
-                      {s.title} <ExternalLink className="size-4 shrink-0" aria-hidden />
-                    </a>
-                    {(s.publisher || s.note) && <p className="mt-1 text-[15px] text-muted">{[s.publisher, s.note].filter(Boolean).join(" · ")}</p>}
-                  </li>
-                ))}
-              </ul>
-            </The>
-          )}
-
-          {t.xe_lon.length > 0 && (
-            <section className="order-10 md:order-none">
-              <h2 className="text-lg">Xem thêm điểm mù xe lớn</h2>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {t.xe_lon.map((x) => (
-                  <Link
-                    key={x}
-                    to={`/chuyen-de/diem-mu/${x}`}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-line bg-white px-4 font-bold hover:border-primary"
-                  >
-                    <Truck className="size-5" aria-hidden /> {XE_LON_TEN[x]}
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
-
-        {/* ── cột phải (4): nội dung tình huống ── */}
-        <div className="contents md:flex md:min-w-0 md:flex-col md:gap-4">
-          <The order="order-2" icon={<Images className="size-5" aria-hidden />} title="Ảnh thật" macDinhMo>
+        {/* thông tin nhanh bên phải mô phỏng */}
+        <div className="flex min-w-0 flex-col gap-4 md:col-span-5 lg:col-span-4">
+          <The icon={<Images className="size-5" aria-hidden />} title="Ảnh thật" macDinhMo>
             <Gallery images={dm?.images ?? []} loading={!dm} />
           </The>
-          <The order="order-3" icon={<MapPin className="size-5" aria-hidden />} title="Hiện trường" macDinhMo>
+          <The icon={<MapPin className="size-5" aria-hidden />} title="Hiện trường" macDinhMo>
             <p>{t.mo_ta}</p>
           </The>
-          <The order="order-4" icon={<Eye className="size-5" aria-hidden />} title="Loại điểm mù">
+          <The icon={<Eye className="size-5" aria-hidden />} title="Loại điểm mù">
             <p>{t.loai_diem_mu}</p>
           </The>
-          <The order="order-4" icon={<ScanEye className="size-5" aria-hidden />} title="Cái gì che ai?" tone="ink">
+          <The icon={<ScanEye className="size-5" aria-hidden />} title="Cái gì che ai?" tone="ink">
             <p>{t.giai_thich_replay}</p>
           </The>
-          <The order="order-5" icon={<CircleX className="size-5" aria-hidden />} title="Đừng làm" tone="danger">
+        </div>
+
+        {/* Đừng làm | Nên làm – hai ô ngang nhau */}
+        <div className="grid min-w-0 gap-4 md:col-span-12 md:grid-cols-2 md:gap-5">
+          <The icon={<CircleX className="size-5" aria-hidden />} title="Đừng làm" tone="danger">
             <List items={t.hanh_dong_sai} />
             {coSim && (
               <button type="button" onClick={() => setVariant("wrong")} className="mt-2 min-h-11 font-bold text-danger-ink underline">
@@ -254,7 +197,7 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
               </button>
             )}
           </The>
-          <The order="order-5" icon={<CircleCheck className="size-5" aria-hidden />} title="Nên làm" tone="safe">
+          <The icon={<CircleCheck className="size-5" aria-hidden />} title="Nên làm" tone="safe">
             <List items={t.dap_an} />
             {coSim && (
               <button type="button" onClick={() => setVariant("right")} className="mt-2 min-h-11 font-bold text-safe-ink underline">
@@ -262,38 +205,97 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
               </button>
             )}
           </The>
-          <The order="order-6" icon={<ListOrdered className="size-5" aria-hidden />} title="Các bước xử lý">
-            <p className="text-[15px] text-muted">Làm theo đúng thứ tự.</p>
-            <ol className="mt-2 space-y-2">
-              {buoc.map((b, k) => (
-                <li key={b.ma} className="flex gap-3 rounded-2xl border-2 border-line bg-white p-3">
-                  <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary font-extrabold text-ink">{k + 1}</span>
-                  <div>
-                    {b.nhom && <span className="text-sm font-bold text-muted">{b.nhom}</span>}
-                    <p className="leading-snug">{b.mo_ta}</p>
+        </div>
+
+        {/* Các bước – thẻ đánh số xếp ngang, đọc trái sang phải */}
+        <The icon={<ListOrdered className="size-5" aria-hidden />} title="Các bước xử lý" className="md:col-span-12">
+          <p className="text-[15px] text-muted">Làm theo đúng thứ tự.</p>
+          <ol className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+            {buoc.map((b, k) => (
+              <li key={b.ma} className="flex gap-3 rounded-2xl border-2 border-line bg-white p-3">
+                <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary font-extrabold text-ink">{k + 1}</span>
+                <div>
+                  {b.nhom && <span className="text-sm font-bold text-muted">{b.nhom}</span>}
+                  <p className="leading-snug">{b.mo_ta}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </The>
+
+        {/* Bối cảnh 7 mục – đủ chữ, chia cột ngang */}
+        <The icon={<ListTree className="size-5" aria-hidden />} title="Bối cảnh tình huống" className="md:col-span-12">
+          {!dm ? (
+            <p className="text-muted">Đang tải…</p>
+          ) : (
+            <dl className="grid gap-x-6 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
+              {BOI_CANH_MUC.map((m) => {
+                const v = dm.context?.[m.key]?.trim();
+                return (
+                  <div key={m.key} className="rounded-2xl bg-cream/60 p-3">
+                    <dt className="text-sm font-bold text-muted">{m.hoi}</dt>
+                    <dd className={v ? "mt-0.5 leading-snug" : "mt-0.5 text-muted italic"}>{v || "Đang cập nhật"}</dd>
                   </div>
+                );
+              })}
+            </dl>
+          )}
+        </The>
+
+        {(cc.trich.length > 0 || cc.ghi_chu) && (
+          <The icon={<Scale className="size-5" aria-hidden />} title="Căn cứ pháp luật" className="md:col-span-12">
+            <p className="text-[15px] text-muted">{CAN_CU_NOTE}</p>
+            {cc.ghi_chu && <p className="mt-2 rounded-2xl border-2 border-line bg-cream p-3">{cc.ghi_chu}</p>}
+            <ul className="mt-3 grid items-start gap-3 lg:grid-cols-2">
+              {cc.trich.map((x) => (
+                <li key={x.ma} className="rounded-2xl border-2 border-line bg-white p-4">
+                  <p className="font-bold">
+                    {x.dieu}
+                    {x.vi_tri ? `, ${x.vi_tri}` : ""} – {CAN_CU_VAN_BAN}
+                  </p>
+                  <p className="text-[15px] text-muted">{x.ten_dieu}</p>
+                  {x.lines.map((l, i) => (
+                    <p key={i} className="mt-1.5 leading-snug">
+                      {l}
+                    </p>
+                  ))}
                 </li>
               ))}
-            </ol>
+            </ul>
           </The>
-          <The order="order-7" icon={<ListTree className="size-5" aria-hidden />} title="Bối cảnh tình huống">
-            {!dm ? (
-              <p className="text-muted">Đang tải…</p>
-            ) : (
-              <dl className="space-y-2.5">
-                {BOI_CANH_MUC.map((m) => {
-                  const v = dm.context?.[m.key]?.trim();
-                  return (
-                    <div key={m.key}>
-                      <dt className="text-sm font-bold text-muted">{m.hoi}</dt>
-                      <dd className={v ? "leading-snug" : "text-muted italic"}>{v || "Đang cập nhật"}</dd>
-                    </div>
-                  );
-                })}
-              </dl>
-            )}
+        )}
+
+        {!!dm?.sources.length && (
+          <The icon={<BookMarked className="size-5" aria-hidden />} title="Nguồn tham khảo" className="md:col-span-12">
+            <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+              {dm.sources.map((s) => (
+                <li key={s.id} className="rounded-2xl border-2 border-line bg-white p-3">
+                  <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1.5 font-bold text-info underline">
+                    {s.title} <ExternalLink className="size-4 shrink-0" aria-hidden />
+                  </a>
+                  {(s.publisher || s.note) && <p className="mt-1 text-[15px] text-muted">{[s.publisher, s.note].filter(Boolean).join(" · ")}</p>}
+                </li>
+              ))}
+            </ul>
           </The>
-        </div>
+        )}
+
+        {t.xe_lon.length > 0 && (
+          <section className="md:col-span-12">
+            <h2 className="text-lg">Xem thêm điểm mù xe lớn</h2>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {t.xe_lon.map((x) => (
+                <Link
+                  key={x}
+                  to={`/chuyen-de/diem-mu/${x}`}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-line bg-white px-4 font-bold hover:border-primary"
+                >
+                  <Truck className="size-5" aria-hidden /> {XE_LON_TEN[x]}
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
 
       {/* Trước / Sau – máy tính (điện thoại dùng thanh đáy) */}
@@ -464,27 +466,27 @@ const TONE = {
 
 /**
  * Thẻ nội dung: máy tính luôn mở; điện thoại gập/mở được. Khi mở luôn hiện TRỌN chữ (không thanh cuộn con).
- * `order`: thứ tự trên điện thoại (hai cột được trải thành một cột bằng display: contents).
  */
 function The({
   icon,
   title,
   children,
-  order,
+  className = "",
   tone = "plain",
   macDinhMo = false,
 }: {
   icon: ReactNode;
   title: string;
   children: ReactNode;
-  order: string;
+  /** Lớp thêm (vị trí trong lưới) */
+  className?: string;
   tone?: keyof typeof TONE;
   macDinhMo?: boolean;
 }) {
   const [mo, setMo] = useState(macDinhMo);
   const c = TONE[tone];
   return (
-    <section className={`${order} rounded-[var(--radius-card)] border-2 p-4 md:order-none md:p-5 ${c.box}`}>
+    <section className={`min-w-0 rounded-[var(--radius-card)] border-2 p-4 md:p-5 ${c.box} ${className}`}>
       <h2 className={`text-lg ${c.h}`}>
         <button type="button" onClick={() => setMo(!mo)} aria-expanded={mo} className="flex w-full items-center gap-2 text-left md:pointer-events-none">
           {icon} <span className="flex-1">{title}</span>
