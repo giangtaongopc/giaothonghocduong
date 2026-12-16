@@ -1,15 +1,39 @@
-// /thoat-diem-mu/:id (ví dụ BM002) – một tình huống: ảnh thật, hiện trường, cái gì che ai, đừng làm / nên làm,
-// các bước xử lý theo thứ tự (dịch mã bat_buoc bằng từ điển). KHÔNG hiện điều luật (chủ dự án chưa cho phép).
-// Cảnh minh hoạ vùng mù dựng sau theo 7 mục bối cảnh (boi_canh).
-import type { ReactNode } from "react";
-import { Link, Navigate, useParams } from "react-router";
-import { ArrowLeft, ArrowRight, BookMarked, CircleCheck, CircleX, ExternalLink, Eye, MapPin, Scale, Truck } from "lucide-react";
-import { Container } from "@/components/ui";
-import { cacBuoc, CAN_CU_NOTE, CAN_CU_VAN_BAN, canCuCua, getNhom, getTinhHuong, soNhom, tinhHuongTrongNhom } from "@/diemMu/data";
-import type { XeLonId } from "@/diemMu/types";
-import { CanhMinhHoa } from "./CanhMinhHoa";
+// /thoat-diem-mu/:id (ví dụ BM002) – một tình huống, bố cục chốt 16/12/2026 (website/docs/diem-mu/bo-cuc-trang-tinh-huong.md):
+//  - Máy tính: mô phỏng lên đầu, chia 8–4. Trái: mô phỏng + thanh thời gian, Căn cứ pháp luật, Nguồn tham khảo.
+//    Phải: ảnh thật (dải ảnh nhỏ + lightbox), Hiện trường, Loại điểm mù, Cái gì che ai, Đừng làm / Nên làm, Các bước, 7 mục bối cảnh (đủ).
+//    Máy tính bảng 6–4. Khung tự giãn theo chữ, không thanh cuộn con; chỉ khung mô phỏng cao cố định.
+//  - Điện thoại: mô phỏng ghim đầu màn (~40%), thanh nút dính đáy [Trước][Chạy][Cách sai|Cách đúng][Sau][Danh sách], nội dung chia thẻ gập.
+//  - Trước / Sau đi trong nhóm, hết nhóm thì sang nhóm kế (không quay vòng), báo ngắn khi sang nhóm khác.
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, Navigate, useLocation, useParams } from "react-router";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookMarked,
+  ChevronDown,
+  CircleCheck,
+  CircleX,
+  ExternalLink,
+  Eye,
+  Images,
+  ListOrdered,
+  ListTree,
+  MapPin,
+  Pause,
+  Play,
+  Scale,
+  ScanEye,
+  Truck,
+  X,
+} from "lucide-react";
+import { BOI_CANH_MUC } from "@/diemMu/build";
+import { cacBuoc, CAN_CU_NOTE, CAN_CU_VAN_BAN, canCuCua, getNhom, getTinhHuong, NGAN_HANG, soNhom, tinhHuongTrongNhom } from "@/diemMu/data";
+import { coMoPhong } from "@/diemMu/scene/load";
+import type { VariantId } from "@/diemMu/scene/types";
+import type { TinhHuong, XeLonId } from "@/diemMu/types";
 import { Gallery } from "./Gallery";
 import { Crumbs, ThamDinhNote, useDiemMuMeta, VaiBadge } from "./shared";
+import { ScenePlayer, type DieuKhienPlayer } from "./Sim/ScenePlayer";
 import { useDmSituation } from "./useDm";
 
 /** Tên các trang điểm mù xe lớn có sẵn (/chuyen-de/diem-mu/:xe). */
@@ -22,23 +46,90 @@ const XE_LON_TEN: Record<XeLonId, string> = {
   "xe-tron-be-tong": "Xe trộn bê tông",
 };
 
+interface LanCan {
+  th: TinhHuong;
+  /** Tên nhóm khi nút dẫn sang nhóm khác */
+  sangNhom?: string;
+}
+
+/** Trước / Sau: trong nhóm; ở đầu/cuối nhóm thì sang cuối nhóm trước / đầu nhóm kế; không quay vòng. */
+function lanCan(t: TinhHuong): { prev?: LanCan; next?: LanCan } {
+  const cung = tinhHuongTrongNhom(t.nhom);
+  const i = cung.findIndex((x) => x.id === t.id);
+  const nhom = [...NGAN_HANG.nhom].sort((a, b) => a.so - b.so).filter((n) => tinhHuongTrongNhom(n.so).length);
+  const k = nhom.findIndex((n) => n.so === t.nhom);
+  const ten = (so: number) => `Nhóm ${soNhom(so)}: ${getNhom(so)?.ten ?? ""}`;
+  let prev: LanCan | undefined = cung[i - 1] ? { th: cung[i - 1] } : undefined;
+  let next: LanCan | undefined = cung[i + 1] ? { th: cung[i + 1] } : undefined;
+  if (!prev && k > 0) {
+    const ds = tinhHuongTrongNhom(nhom[k - 1].so);
+    prev = { th: ds[ds.length - 1], sangNhom: ten(nhom[k - 1].so) };
+  }
+  if (!next && k >= 0 && k < nhom.length - 1) next = { th: tinhHuongTrongNhom(nhom[k + 1].so)[0], sangNhom: ten(nhom[k + 1].so) };
+  return { prev, next };
+}
+
+/** Chiều cao thanh đầu trang đang ghim (điện thoại có thể cao hơn 64 px khi tên web xuống dòng) – để ghim mô phỏng ngay dưới nó. */
+function useCaoDauTrang() {
+  const [cao, setCao] = useState(64);
+  useEffect(() => {
+    const h = document.querySelector("header.sticky");
+    if (!h) return;
+    const ro = new ResizeObserver(() => setCao(Math.round(h.getBoundingClientRect().height)));
+    ro.observe(h);
+    return () => ro.disconnect();
+  }, []);
+  return cao;
+}
+
+function useManHep() {
+  const q = "(max-width: 767px)";
+  const [hep, setHep] = useState(() => typeof window !== "undefined" && window.matchMedia?.(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia(q);
+    const f = () => setHep(m.matches);
+    m.addEventListener("change", f);
+    return () => m.removeEventListener("change", f);
+  }, []);
+  return hep;
+}
+
 export default function DiemMuSituation() {
   const { id } = useParams();
   const t = getTinhHuong(id);
-  const dm = useDmSituation(t?.id);
   useDiemMuMeta(t ? `${t.ten} – Thoát Điểm Mù` : "Thoát Điểm Mù", t ? t.mo_ta : "");
   if (!t) return <Navigate to="/thoat-diem-mu" replace />;
   if (id !== t.id) return <Navigate to={`/thoat-diem-mu/${t.id}`} replace />;
+  return <TinhHuongView key={t.id} t={t} />;
+}
 
+function TinhHuongView({ t }: { t: TinhHuong }) {
+  const dm = useDmSituation(t.id);
+  const hep = useManHep();
+  const caoDau = useCaoDauTrang();
+  const location = useLocation();
+  const [variant, setVariant] = useState<VariantId>("wrong");
+  const [chay, setChay] = useState(false);
+  const [ds, setDs] = useState(false);
+  const dieuKhien = useRef<DieuKhienPlayer | null>(null);
+  const coSim = coMoPhong(t.id);
   const nhom = getNhom(t.nhom);
-  const cung = tinhHuongTrongNhom(t.nhom);
-  const i = cung.findIndex((x) => x.id === t.id);
-  const prev = cung[i - 1];
-  const next = cung[i + 1];
+  const { prev, next } = lanCan(t);
   const buoc = cacBuoc(t);
+  const cc = canCuCua(t.id);
+
+  // thông báo ngắn khi vừa sang nhóm khác bằng nút Trước / Sau
+  const tuNhom = (location.state as { tuNhom?: number } | null)?.tuNhom;
+  const [baoNhom, setBaoNhom] = useState(tuNhom !== undefined && tuNhom !== t.nhom);
+  useEffect(() => {
+    if (!baoNhom) return;
+    const h = setTimeout(() => setBaoNhom(false), 4000);
+    return () => clearTimeout(h);
+  }, [baoNhom]);
+  const onChay = useCallback((b: boolean) => setChay(b), []);
 
   return (
-    <Container className="py-6 md:py-10">
+    <div className="mx-auto w-full max-w-7xl px-4 pt-4 pb-28 md:pt-8 md:pb-10">
       <Crumbs
         items={[
           { to: "/thoat-diem-mu", label: "Thoát Điểm Mù" },
@@ -46,157 +137,317 @@ export default function DiemMuSituation() {
           { label: t.id },
         ]}
       />
-      <h1 className="text-3xl md:text-4xl">{t.ten}</h1>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <h1 className="text-2xl md:text-3xl">{t.ten}</h1>
+      <div className="mt-2 flex flex-wrap gap-2">
         <VaiBadge vai={t.vai_choi} />
         {t.do_kho && <Chip>Độ khó: {t.do_kho}</Chip>}
         {t.do_tuoi && <Chip>Độ tuổi: {t.do_tuoi}</Chip>}
       </div>
-      <ThamDinhNote className="mt-5" />
+      <ThamDinhNote className="mt-3" />
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[3fr_2fr]">
-        <Gallery images={dm?.images ?? []} loading={!dm} />
-        <div className="space-y-4">
-          <Block icon={<MapPin className="size-5" aria-hidden />} title="Hiện trường">
+      <div className="mt-4 flex flex-col gap-4 md:grid md:grid-cols-[3fr_2fr] md:items-start md:gap-6 lg:grid-cols-[2fr_1fr]">
+        {/* ── cột trái (8): mô phỏng + luật + nguồn ── */}
+        <div className="contents md:flex md:min-w-0 md:flex-col md:gap-6">
+          <section
+            aria-label="Mô phỏng tình huống"
+            style={coSim && hep ? { top: caoDau } : undefined}
+            className={`order-1 md:order-none ${coSim ? "sticky z-30 -mx-4 bg-cream px-4 py-2 shadow-[0_6px_8px_-6px_rgb(31_42_68/0.25)] md:static md:mx-0 md:bg-transparent md:p-0 md:shadow-none" : ""}`}
+          >
+            {coSim ? (
+              <ScenePlayer
+                id={t.id}
+                variant={variant}
+                onVariant={setVariant}
+                dieuKhien={dieuKhien}
+                onChay={onChay}
+                gon={hep}
+                khung={hep ? "h-[40svh]" : "h-[min(62vh,560px)]"}
+              />
+            ) : (
+              <div className="rounded-[var(--radius-card)] border-2 border-dashed border-line bg-cream p-5">
+                <h2 className="text-xl">Mô phỏng tình huống</h2>
+                <p className="mt-1 text-muted">Đang dựng mô phỏng cho tình huống này.</p>
+              </div>
+            )}
+          </section>
+
+          {(cc.trich.length > 0 || cc.ghi_chu) && (
+            <The order="order-8" icon={<Scale className="size-5" aria-hidden />} title="Căn cứ pháp luật">
+              <p className="text-[15px] text-muted">{CAN_CU_NOTE}</p>
+              {cc.ghi_chu && <p className="mt-2 rounded-2xl border-2 border-line bg-cream p-3">{cc.ghi_chu}</p>}
+              <ul className="mt-3 space-y-2">
+                {cc.trich.map((x) => (
+                  <li key={x.ma} className="rounded-2xl border-2 border-line bg-white p-4">
+                    <p className="font-bold">
+                      {x.dieu}
+                      {x.vi_tri ? `, ${x.vi_tri}` : ""} – {CAN_CU_VAN_BAN}
+                    </p>
+                    <p className="text-[15px] text-muted">{x.ten_dieu}</p>
+                    {x.lines.map((l, i) => (
+                      <p key={i} className="mt-1.5 leading-snug">
+                        {l}
+                      </p>
+                    ))}
+                  </li>
+                ))}
+              </ul>
+            </The>
+          )}
+
+          {!!dm?.sources.length && (
+            <The order="order-9" icon={<BookMarked className="size-5" aria-hidden />} title="Nguồn tham khảo">
+              <ul className="space-y-2">
+                {dm.sources.map((s) => (
+                  <li key={s.id} className="rounded-2xl border-2 border-line bg-white p-3">
+                    <a
+                      href={s.url}
+                      target="_blank"
+                      rel="noopener noreferrer nofollow"
+                      className="inline-flex items-center gap-1.5 font-bold text-info underline"
+                    >
+                      {s.title} <ExternalLink className="size-4 shrink-0" aria-hidden />
+                    </a>
+                    {(s.publisher || s.note) && <p className="mt-1 text-[15px] text-muted">{[s.publisher, s.note].filter(Boolean).join(" · ")}</p>}
+                  </li>
+                ))}
+              </ul>
+            </The>
+          )}
+
+          {t.xe_lon.length > 0 && (
+            <section className="order-10 md:order-none">
+              <h2 className="text-lg">Xem thêm điểm mù xe lớn</h2>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {t.xe_lon.map((x) => (
+                  <Link
+                    key={x}
+                    to={`/chuyen-de/diem-mu/${x}`}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-line bg-white px-4 font-bold hover:border-primary"
+                  >
+                    <Truck className="size-5" aria-hidden /> {XE_LON_TEN[x]}
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+
+        {/* ── cột phải (4): nội dung tình huống ── */}
+        <div className="contents md:flex md:min-w-0 md:flex-col md:gap-4">
+          <The order="order-2" icon={<Images className="size-5" aria-hidden />} title="Ảnh thật" macDinhMo>
+            <Gallery images={dm?.images ?? []} loading={!dm} />
+          </The>
+          <The order="order-3" icon={<MapPin className="size-5" aria-hidden />} title="Hiện trường" macDinhMo>
             <p>{t.mo_ta}</p>
-          </Block>
-          <Block icon={<Eye className="size-5" aria-hidden />} title="Loại điểm mù">
+          </The>
+          <The order="order-4" icon={<Eye className="size-5" aria-hidden />} title="Loại điểm mù">
             <p>{t.loai_diem_mu}</p>
-          </Block>
+          </The>
+          <The order="order-4" icon={<ScanEye className="size-5" aria-hidden />} title="Cái gì che ai?" tone="ink">
+            <p>{t.giai_thich_replay}</p>
+          </The>
+          <The order="order-5" icon={<CircleX className="size-5" aria-hidden />} title="Đừng làm" tone="danger">
+            <List items={t.hanh_dong_sai} />
+            {coSim && (
+              <button type="button" onClick={() => setVariant("wrong")} className="mt-2 min-h-11 font-bold text-danger-ink underline">
+                Xem mô phỏng cách sai
+              </button>
+            )}
+          </The>
+          <The order="order-5" icon={<CircleCheck className="size-5" aria-hidden />} title="Nên làm" tone="safe">
+            <List items={t.dap_an} />
+            {coSim && (
+              <button type="button" onClick={() => setVariant("right")} className="mt-2 min-h-11 font-bold text-safe-ink underline">
+                Xem mô phỏng cách đúng
+              </button>
+            )}
+          </The>
+          <The order="order-6" icon={<ListOrdered className="size-5" aria-hidden />} title="Các bước xử lý">
+            <p className="text-[15px] text-muted">Làm theo đúng thứ tự.</p>
+            <ol className="mt-2 space-y-2">
+              {buoc.map((b, k) => (
+                <li key={b.ma} className="flex gap-3 rounded-2xl border-2 border-line bg-white p-3">
+                  <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary font-extrabold text-ink">{k + 1}</span>
+                  <div>
+                    {b.nhom && <span className="text-sm font-bold text-muted">{b.nhom}</span>}
+                    <p className="leading-snug">{b.mo_ta}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </The>
+          <The order="order-7" icon={<ListTree className="size-5" aria-hidden />} title="Bối cảnh tình huống">
+            {!dm ? (
+              <p className="text-muted">Đang tải…</p>
+            ) : (
+              <dl className="space-y-2.5">
+                {BOI_CANH_MUC.map((m) => {
+                  const v = dm.context?.[m.key]?.trim();
+                  return (
+                    <div key={m.key}>
+                      <dt className="text-sm font-bold text-muted">{m.hoi}</dt>
+                      <dd className={v ? "leading-snug" : "text-muted italic"}>{v || "Đang cập nhật"}</dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            )}
+          </The>
         </div>
       </div>
 
-      <section className="mt-6 rounded-[var(--radius-card)] border-2 border-ink bg-ink p-5 text-white md:p-6">
-        <h2 className="text-xl md:text-2xl">Cái gì che ai?</h2>
-        <p className="mt-2 text-[17px] leading-relaxed text-white/90">{t.giai_thich_replay}</p>
-      </section>
-
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
-        <section className="rounded-[var(--radius-card)] border-2 border-danger/40 bg-danger-soft p-5">
-          <h2 className="flex items-center gap-2 text-xl text-danger-ink">
-            <CircleX className="size-6" aria-hidden /> Đừng làm
-          </h2>
-          <List items={t.hanh_dong_sai} />
-        </section>
-        <section className="rounded-[var(--radius-card)] border-2 border-safe/40 bg-safe-soft p-5">
-          <h2 className="flex items-center gap-2 text-xl text-safe-ink">
-            <CircleCheck className="size-6" aria-hidden /> Nên làm
-          </h2>
-          <List items={t.dap_an} />
-        </section>
-      </div>
-
-      <section className="mt-6">
-        <h2 className="text-2xl">Các bước xử lý</h2>
-        <p className="mt-1 text-muted">Làm theo đúng thứ tự.</p>
-        <ol className="mt-4 space-y-3">
-          {buoc.map((b, k) => (
-            <li key={b.ma} className="flex gap-3 rounded-2xl border-2 border-line bg-white p-4">
-              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-extrabold text-ink">{k + 1}</span>
-              <div>
-                {b.nhom && <span className="text-sm font-bold text-muted">{b.nhom}</span>}
-                <p className="text-[17px] leading-snug">{b.mo_ta}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className={t.id === "BM001" ? "mt-6" : "mt-6 rounded-[var(--radius-card)] border-2 border-dashed border-line bg-cream p-5"}>
-        <h2 className="text-xl">Cảnh minh hoạ vùng mù</h2>
-        {t.id === "BM001" ? (
-          <div className="mt-3">
-            <CanhMinhHoa />
-          </div>
-        ) : (
-          <p className="mt-1 text-muted">Đang dựng.</p>
-        )}
-      </section>
-
-      {(() => {
-        const cc = canCuCua(t.id);
-        if (!cc.trich.length && !cc.ghi_chu) return null;
-        return (
-          <section className="mt-6">
-            <h2 className="flex items-center gap-2 text-xl">
-              <Scale className="size-5" aria-hidden /> Căn cứ pháp luật
-            </h2>
-            <p className="mt-1 text-[15px] text-muted">{CAN_CU_NOTE}</p>
-            {cc.ghi_chu && <p className="mt-2 rounded-2xl border-2 border-line bg-cream p-3">{cc.ghi_chu}</p>}
-            <ul className="mt-3 space-y-2">
-              {cc.trich.map((x) => (
-                <li key={x.ma} className="rounded-2xl border-2 border-line bg-white p-4">
-                  <p className="font-bold">
-                    {x.dieu}
-                    {x.vi_tri ? `, ${x.vi_tri}` : ""} – {CAN_CU_VAN_BAN}
-                  </p>
-                  <p className="text-[15px] text-muted">{x.ten_dieu}</p>
-                  {x.lines.map((l, i) => (
-                    <p key={i} className="mt-1.5 leading-snug">
-                      {l}
-                    </p>
-                  ))}
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })()}
-
-      {!!dm?.sources.length && (
-        <section className="mt-6">
-          <h2 className="flex items-center gap-2 text-xl">
-            <BookMarked className="size-5" aria-hidden /> Nguồn tham khảo
-          </h2>
-          <ul className="mt-3 space-y-2">
-            {dm.sources.map((s) => (
-              <li key={s.id} className="rounded-2xl border-2 border-line bg-white p-4">
-                <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1.5 font-bold text-info underline">
-                  {s.title} <ExternalLink className="size-4 shrink-0" aria-hidden />
-                </a>
-                {(s.publisher || s.note) && <p className="mt-1 text-[15px] text-muted">{[s.publisher, s.note].filter(Boolean).join(" · ")}</p>}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {t.xe_lon.length > 0 && (
-        <section className="mt-6">
-          <h2 className="text-xl">Xem thêm điểm mù xe lớn</h2>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {t.xe_lon.map((x) => (
-              <Link
-                key={x}
-                to={`/chuyen-de/diem-mu/${x}`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-line bg-white px-4 font-bold hover:border-primary"
-              >
-                <Truck className="size-5" aria-hidden /> {XE_LON_TEN[x]}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <nav aria-label="Tình huống khác trong nhóm" className="mt-10 flex flex-wrap justify-between gap-3 border-t-2 border-line pt-6">
-        {prev ? (
-          <Link to={`/thoat-diem-mu/${prev.id}`} className="inline-flex min-h-11 items-center gap-2 font-bold hover:underline">
-            <ArrowLeft className="size-5" aria-hidden /> {prev.ten}
-          </Link>
-        ) : (
-          <span />
-        )}
+      {/* Trước / Sau – máy tính (điện thoại dùng thanh đáy) */}
+      <nav aria-label="Tình huống trước và sau" className="mt-10 hidden justify-between gap-3 border-t-2 border-line pt-6 md:flex">
+        {prev ? <NutDi lc={prev} t={t} huong="truoc" /> : <span />}
         {next ? (
-          <Link to={`/thoat-diem-mu/${next.id}`} className="inline-flex min-h-11 items-center gap-2 text-right font-bold hover:underline">
-            {next.ten} <ArrowRight className="size-5" aria-hidden />
-          </Link>
+          <NutDi lc={next} t={t} huong="sau" />
         ) : (
           <Link to={`/thoat-diem-mu/nhom/${t.nhom}`} className="inline-flex min-h-11 items-center gap-2 font-bold hover:underline">
             Về nhóm {soNhom(t.nhom)} <ArrowRight className="size-5" aria-hidden />
           </Link>
         )}
       </nav>
-    </Container>
+
+      {/* Thanh nút dính đáy – điện thoại */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-ink/15 bg-white px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] md:hidden">
+        <div className="mx-auto flex max-w-md items-stretch justify-between gap-1.5">
+          <NutDay lc={prev} t={t} huong="truoc" />
+          <button
+            type="button"
+            disabled={!coSim}
+            onClick={() => dieuKhien.current?.batTat()}
+            className="flex min-h-12 min-w-12 flex-col items-center justify-center rounded-xl bg-primary px-2 text-[11px] font-bold text-ink disabled:opacity-40"
+          >
+            {chay ? <Pause className="size-5" aria-hidden /> : <Play className="size-5" aria-hidden />}
+            {chay ? "Dừng" : "Chạy"}
+          </button>
+          <div className="flex rounded-xl border-2 border-line p-0.5" role="group" aria-label="Cách làm">
+            {(["wrong", "right"] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                disabled={!coSim}
+                aria-pressed={variant === v}
+                onClick={() => setVariant(v)}
+                className={`min-h-11 rounded-lg px-2 text-[13px] leading-tight font-bold disabled:opacity-40 ${
+                  variant === v ? (v === "wrong" ? "bg-danger text-white" : "bg-safe text-white") : "text-ink"
+                }`}
+              >
+                {v === "wrong" ? "Cách sai" : "Cách đúng"}
+              </button>
+            ))}
+          </div>
+          <NutDay lc={next} t={t} huong="sau" />
+          <button
+            type="button"
+            onClick={() => setDs(true)}
+            className="flex min-h-12 min-w-11 flex-col items-center justify-center rounded-xl border-2 border-line px-1 text-[11px] font-bold"
+          >
+            <ListTree className="size-5" aria-hidden /> D.sách
+          </button>
+        </div>
+      </div>
+
+      {baoNhom && (
+        <div
+          role="status"
+          className="fixed inset-x-4 bottom-20 z-50 mx-auto max-w-md rounded-2xl bg-ink px-4 py-3 text-center font-bold text-white shadow-lg md:bottom-6"
+        >
+          Bạn đã sang Nhóm {soNhom(t.nhom)}: {nhom?.ten}
+        </div>
+      )}
+      {ds && <DanhSach t={t} dong={() => setDs(false)} />}
+    </div>
+  );
+}
+
+function NutDi({ lc, t, huong }: { lc: LanCan; t: TinhHuong; huong: "truoc" | "sau" }) {
+  return (
+    <Link
+      to={`/thoat-diem-mu/${lc.th.id}`}
+      state={{ tuNhom: t.nhom }}
+      className={`inline-flex min-h-11 max-w-[48%] items-center gap-2 font-bold hover:underline ${huong === "sau" ? "text-right" : ""}`}
+    >
+      {huong === "truoc" && <ArrowLeft className="size-5 shrink-0" aria-hidden />}
+      <span>
+        {lc.sangNhom && (
+          <span className="block text-sm text-muted">
+            {huong === "truoc" ? "Về" : "Sang"} {lc.sangNhom}
+          </span>
+        )}
+        {lc.th.ten}
+      </span>
+      {huong === "sau" && <ArrowRight className="size-5 shrink-0" aria-hidden />}
+    </Link>
+  );
+}
+
+function NutDay({ lc, t, huong }: { lc?: LanCan; t: TinhHuong; huong: "truoc" | "sau" }) {
+  const nhan = lc?.sangNhom ? lc.sangNhom.split(":")[0] : huong === "truoc" ? "Trước" : "Sau";
+  const icon = huong === "truoc" ? <ArrowLeft className="size-5" aria-hidden /> : <ArrowRight className="size-5" aria-hidden />;
+  const cls = "flex min-h-12 min-w-12 flex-col items-center justify-center rounded-xl border-2 border-line px-1.5 text-[11px] font-bold leading-tight";
+  if (!lc)
+    return (
+      <span className={`${cls} opacity-35`} aria-hidden>
+        {icon}
+        {nhan}
+      </span>
+    );
+  return (
+    <Link
+      to={`/thoat-diem-mu/${lc.th.id}`}
+      state={{ tuNhom: t.nhom }}
+      className={cls}
+      aria-label={`${huong === "truoc" ? "Tình huống trước" : "Tình huống sau"}: ${lc.th.ten}${lc.sangNhom ? ` (${lc.sangNhom})` : ""}`}
+    >
+      {icon}
+      {nhan}
+    </Link>
+  );
+}
+
+function DanhSach({ t, dong }: { t: TinhHuong; dong: () => void }) {
+  const cung = tinhHuongTrongNhom(t.nhom);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === "Escape" && dong();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [dong]);
+  return (
+    <div className="fixed inset-0 z-[60] flex items-end bg-ink/50 md:items-center md:justify-center" onClick={(e) => e.target === e.currentTarget && dong()}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Danh sách tình huống trong nhóm"
+        className="max-h-[80svh] w-full overflow-y-auto rounded-t-3xl bg-white p-4 md:max-w-lg md:rounded-3xl"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-lg">
+            Nhóm {soNhom(t.nhom)}: {getNhom(t.nhom)?.ten}
+          </h2>
+          <button type="button" onClick={dong} aria-label="Đóng" className="inline-flex size-11 items-center justify-center rounded-full hover:bg-cream">
+            <X className="size-6" aria-hidden />
+          </button>
+        </div>
+        <ul className="mt-2 space-y-1.5">
+          {cung.map((x) => (
+            <li key={x.id}>
+              <Link
+                to={`/thoat-diem-mu/${x.id}`}
+                onClick={dong}
+                aria-current={x.id === t.id ? "page" : undefined}
+                className={`flex min-h-12 items-center gap-3 rounded-2xl border-2 px-3 py-2 font-bold ${x.id === t.id ? "border-ink bg-primary-soft" : "border-line hover:border-primary"}`}
+              >
+                <span className="shrink-0 text-sm text-muted">{x.id}</span> {x.ten}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <Link to={`/thoat-diem-mu/nhom/${t.nhom}`} className="mt-3 inline-flex min-h-11 items-center font-bold underline">
+          Xem trang nhóm
+        </Link>
+      </div>
+    </div>
   );
 }
 
@@ -204,21 +455,51 @@ function Chip({ children }: { children: ReactNode }) {
   return <span className="inline-flex rounded-full bg-primary-soft px-2.5 py-0.5 text-sm font-bold">{children}</span>;
 }
 
-function Block({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
+const TONE = {
+  plain: { box: "border-line bg-white", h: "" },
+  ink: { box: "border-ink bg-ink text-white", h: "" },
+  danger: { box: "border-danger/40 bg-danger-soft", h: "text-danger-ink" },
+  safe: { box: "border-safe/40 bg-safe-soft", h: "text-safe-ink" },
+} as const;
+
+/**
+ * Thẻ nội dung: máy tính luôn mở; điện thoại gập/mở được. Khi mở luôn hiện TRỌN chữ (không thanh cuộn con).
+ * `order`: thứ tự trên điện thoại (hai cột được trải thành một cột bằng display: contents).
+ */
+function The({
+  icon,
+  title,
+  children,
+  order,
+  tone = "plain",
+  macDinhMo = false,
+}: {
+  icon: ReactNode;
+  title: string;
+  children: ReactNode;
+  order: string;
+  tone?: keyof typeof TONE;
+  macDinhMo?: boolean;
+}) {
+  const [mo, setMo] = useState(macDinhMo);
+  const c = TONE[tone];
   return (
-    <section className="rounded-[var(--radius-card)] border-2 border-line bg-white p-5">
-      <h2 className="flex items-center gap-2 text-lg">
-        {icon} {title}
+    <section className={`${order} rounded-[var(--radius-card)] border-2 p-4 md:order-none md:p-5 ${c.box}`}>
+      <h2 className={`text-lg ${c.h}`}>
+        <button type="button" onClick={() => setMo(!mo)} aria-expanded={mo} className="flex w-full items-center gap-2 text-left md:pointer-events-none">
+          {icon} <span className="flex-1">{title}</span>
+          <ChevronDown className={`size-5 shrink-0 transition-transform md:hidden ${mo ? "rotate-180" : ""}`} aria-hidden />
+        </button>
       </h2>
-      <div className="mt-2 text-[17px] leading-relaxed">{children}</div>
+      <div className={`mt-2 text-[17px] leading-relaxed ${mo ? "block" : "hidden md:block"}`}>{children}</div>
     </section>
   );
 }
 
 function List({ items }: { items: string[] }) {
-  if (items.length === 1) return <p className="mt-2 text-[17px] leading-relaxed">{items[0]}</p>;
+  if (items.length === 1) return <p>{items[0]}</p>;
   return (
-    <ul className="mt-2 list-disc space-y-1 pl-5 text-[17px] leading-relaxed">
+    <ul className="list-disc space-y-1 pl-5">
       {items.map((x, k) => (
         <li key={k}>{x}</li>
       ))}

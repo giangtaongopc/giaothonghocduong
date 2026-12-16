@@ -1,0 +1,739 @@
+// Cảnh 3D phát lại một tình huống Thoát Điểm Mù từ dữ liệu mô phỏng sẵn (scenes.json). Position = (x, độ cao, −y), rotation.y = h.
+// Xe máy dùng mô hình Sa hình, ô tô dùng Sedan của vehicles3d, người = trụ + cầu; loại chưa có mô hình thì dựng hộp L×W×H theo vocab.
+// Không vẽ lại theo React mỗi khung: mọi thứ chuyển động tự đọc đồng hồ chung (layT) trong useFrame và đặt vị trí bằng mệnh lệnh.
+// Khối tĩnh (nền, vạch, nhà, cây, biển) gộp theo màu bằng GopKhoi. Không dùng đèn điểm bật/tắt (tránh biên dịch lại shader).
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
+import { OrbitControls } from "@react-three/drei";
+import { useFrame, useThree } from "@react-three/fiber";
+import * as THREE from "three";
+import { SafeCanvas } from "@/game/components/SafeCanvas";
+import { ToonLights, ToonSky } from "@/game/components/Toon";
+import { buildMotorbike, WHEEL_RADIUS } from "@/game/sahinh/bikeModel";
+import { Sedan } from "@/vehicles3d/models";
+import { dangPhanh, gonDinh, hienXe, observerZones, poseOf, quyDaoConLai, thoiDiemVaCham, trongVungKhuat } from "@/diemMu/scene/engine";
+import type { Pt, Scene, SceneActor, SceneObject, VariantId, Vocab } from "@/diemMu/scene/types";
+import { GopKhoi } from "../GopKhoi";
+
+export type GocMay = "toan-canh" | "tren-cao" | "theo-sau" | "nguoi-lai" | "tu-do";
+
+export interface Canh3DProps {
+  scene: Scene;
+  vocab: Vocab;
+  variant: VariantId;
+  goc: GocMay;
+  /** Thời điểm hiện tại (giây), đọc mỗi khung hình */
+  layT: () => number;
+  onPerf?: (fps: number, calls: number) => void;
+  onLowPerformance?: () => void;
+}
+
+const MAU_VACH: Record<string, string> = { yellow: "#F2C200", white: "#FFFFFF", red: "#E5383B" };
+export const LA_NGUOI = (type: string, vocab: Vocab) =>
+  vocab.vehicles[type]?.kind === "person" || ["nguoi_di_bo", "hoc_sinh", "tre_em", "cong_nhan"].includes(type);
+/** Màu vệt quỹ đạo: bạn = xanh dương, xe/người nguy hiểm = cam, xe khác = xám */
+export const MAU_QUY_DAO: Record<SceneActor["role"], string> = { player: "#2563EB", hazard: "#F08C00", traffic: "#6B7280", obstacle: "#6B7280" };
+/** Mặt tiền nhà: màu theo thứ tự (không ngẫu nhiên) cho phố đỡ đơn điệu */
+const MAU_NHA = ["#F4E1C1", "#E9C6A5", "#D8E6EA", "#F2D3D9", "#E2E8C9", "#EFE3D0"];
+const MAU_MAI_HIEN = ["#C0392B", "#2E86AB", "#E67E22", "#27AE60", "#8E44AD"];
+
+// ───────────────────────── Nền cảnh (tĩnh) ─────────────────────────
+function shapeOf(poly: Pt[]) {
+  const s = new THREE.Shape();
+  poly.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
+  return s;
+}
+
+function useDispose<T extends { dispose(): void }>(o: T): T {
+  useEffect(() => () => o.dispose(), [o]);
+  return o;
+}
+
+/** Vạch kẻ đường: dải phẳng dọc đường gấp khúc; vạch đứt 3 m vạch – 6 m trống (vạch ngựa vằn: 0,5 m – 0,5 m). */
+function Vach({ m, y }: { m: Scene["markings"][number]; y: number }) {
+  const geo = useDispose(
+    useMemo(() => {
+      const pts = gonDinh(m.pts);
+      const pos: number[] = [];
+      const [on, off] = m.style === "dashed" ? [3, 6] : m.style === "zebra" ? [0.5, 0.5] : [Infinity, 0];
+      const w = m.style === "stop" ? Math.max(m.w, 0.4) : m.w;
+      let acc = 0;
+      const P = (x: number, yy: number) => [x, 0, -yy];
+      const quad = (a: Pt, b: Pt) => {
+        const dx = b[0] - a[0];
+        const dy = b[1] - a[1];
+        const l = Math.hypot(dx, dy) || 1;
+        const nx = (-dy / l) * (w / 2);
+        const ny = (dx / l) * (w / 2);
+        pos.push(...P(a[0] + nx, a[1] + ny), ...P(a[0] - nx, a[1] - ny), ...P(b[0] + nx, b[1] + ny));
+        pos.push(...P(a[0] - nx, a[1] - ny), ...P(b[0] - nx, b[1] - ny), ...P(b[0] + nx, b[1] + ny));
+      };
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const a = pts[i];
+        const b = pts[i + 1];
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (!len) continue;
+        if (on === Infinity) {
+          quad(a, b);
+          continue;
+        }
+        const d: Pt = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+        let s = 0;
+        while (s < len - 1e-6) {
+          const ph = acc % (on + off);
+          const dl = Math.min(len - s, ph < on ? on - ph : on + off - ph);
+          if (ph < on) quad([a[0] + d[0] * s, a[1] + d[1] * s], [a[0] + d[0] * (s + dl), a[1] + d[1] * (s + dl)]);
+          s += dl;
+          acc += dl;
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      g.computeVertexNormals();
+      return g;
+    }, [m]),
+  );
+  return (
+    <mesh geometry={geo} position={[0, y, 0]}>
+      <meshLambertMaterial color={MAU_VACH[m.color] ?? "#fff"} />
+    </mesh>
+  );
+}
+
+function Khoi({ p, s, mau, r = 0 }: { p: [number, number, number]; s: [number, number, number]; mau: string; r?: number }) {
+  return (
+    <mesh position={p} rotation={[0, r, 0]}>
+      <boxGeometry args={s} />
+      <meshLambertMaterial color={mau} />
+    </mesh>
+  );
+}
+
+/** Nhà phố: thân + dải cửa kính mỗi tầng ở cả 4 mặt, tầng trệt có cửa hàng + mái hiên, gờ mái. */
+function Nha({ o, i }: { o: SceneObject; i: number }) {
+  const h = Math.max(o.h, 3);
+  const tang = Math.max(1, Math.floor(h / 3.2));
+  const mau = MAU_NHA[i % MAU_NHA.length];
+  const hien = MAU_MAI_HIEN[i % MAU_MAI_HIEN.length];
+  // mặt: [trục pháp tuyến, dấu, chiều dài mặt]
+  const mat: ["x" | "z", 1 | -1, number][] = [
+    ["z", 1, o.l],
+    ["z", -1, o.l],
+    ["x", 1, o.w],
+    ["x", -1, o.w],
+  ];
+  const nodes: ReactNode[] = [];
+  mat.forEach(([ax, sg, dai], k) => {
+    const off = (ax === "z" ? o.w : o.l) / 2 + 0.06;
+    const at = (y: number, ra = 0): [number, number, number] => (ax === "z" ? [0, y, sg * (off + ra)] : [sg * (off + ra), y, 0]);
+    const sz = (len: number, cao: number, day: number): [number, number, number] => (ax === "z" ? [len, cao, day] : [day, cao, len]);
+    // tầng trệt: cửa hàng tối + mái hiên (chỉ mặt đủ rộng)
+    if (dai >= 5) {
+      nodes.push(<Khoi key={`c${k}`} p={at(1.25)} s={sz(dai * 0.86, 2.3, 0.1)} mau="#3B4252" />);
+      nodes.push(<Khoi key={`h${k}`} p={at(2.75, 0.45)} s={sz(dai * 0.9, 0.14, 1)} mau={hien} />);
+    }
+    for (let f = 1; f < tang; f++) nodes.push(<Khoi key={`k${k}-${f}`} p={at(3.2 * f + 1.6)} s={sz(dai * 0.84, 1.25, 0.1)} mau="#9CC3D5" />);
+  });
+  return (
+    <group position={[o.x, 0, -o.y]} rotation={[0, o.rot, 0]}>
+      <Khoi p={[0, h / 2, 0]} s={[o.l, h, o.w]} mau={mau} />
+      <Khoi p={[0, h + 0.15, 0]} s={[o.l + 0.3, 0.3, o.w + 0.3]} mau="#8D99AE" />
+      {nodes}
+    </group>
+  );
+}
+
+function Cay({ o }: { o: SceneObject }) {
+  const h = Math.max(o.h, 2);
+  const r = Math.max(1, Math.min(o.l, o.w) / 2);
+  return (
+    <group position={[o.x, 0, -o.y]}>
+      <mesh position={[0, h * 0.22, 0]}>
+        <cylinderGeometry args={[0.18, 0.26, h * 0.44, 7]} />
+        <meshLambertMaterial color="#7A5230" />
+      </mesh>
+      <mesh position={[0, h * 0.62, 0]} scale={[1, (h * 0.42) / r, 1]}>
+        <icosahedronGeometry args={[r, 1]} />
+        <meshLambertMaterial color="#3E8E41" flatShading />
+      </mesh>
+    </group>
+  );
+}
+
+function Vat({ o, vocab, i }: { o: SceneObject; vocab: Vocab; i: number }) {
+  const d = vocab.objects[o.kind];
+  const mau = d?.color ?? "#adb5bd";
+  const cao = Math.max(o.h || d?.h || 1, 0.05);
+  const geo = useMemo(() => (o.shape === "poly" && o.poly ? new THREE.ExtrudeGeometry(shapeOf(o.poly), { depth: cao, bevelEnabled: false }) : null), [o, cao]);
+  useEffect(() => () => geo?.dispose(), [geo]);
+  if (geo)
+    return (
+      <mesh geometry={geo} rotation={[-Math.PI / 2, 0, 0]}>
+        <meshLambertMaterial color={mau} />
+      </mesh>
+    );
+  if (o.kind === "building" && o.shape === "box") return <Nha o={o} i={i} />;
+  if (o.kind === "tree" || o.kind === "bush") return <Cay o={{ ...o, h: cao }} />;
+  if (o.shape === "cyl") {
+    const r = Math.max(o.l, o.w) / 2;
+    return (
+      <mesh position={[o.x, cao / 2, -o.y]}>
+        <cylinderGeometry args={[r, r, cao, 10]} />
+        <meshLambertMaterial color={mau} />
+      </mesh>
+    );
+  }
+  if (o.kind === "wall")
+    return (
+      <group position={[o.x, 0, -o.y]} rotation={[0, o.rot, 0]}>
+        <Khoi p={[0, cao / 2, 0]} s={[o.l, cao, o.w]} mau={mau} />
+        <Khoi p={[0, cao + 0.06, 0]} s={[o.l + 0.1, 0.12, o.w + 0.12]} mau="#8D99AE" />
+      </group>
+    );
+  return <Khoi p={[o.x, cao / 2, -o.y]} s={[o.l, cao, o.w]} mau={mau} r={o.rot} />;
+}
+
+/** Biển báo: cột + mặt biển (W = tam giác vàng viền đỏ, R.122 = bát giác đỏ, R = tròn xanh, P = tròn trắng viền đỏ). */
+function BienBao({ s }: { s: Scene["signs"][number] }) {
+  const c = s.code.toUpperCase();
+  const tamGiac = c.startsWith("W");
+  const dung = c.startsWith("R.122");
+  const vien = tamGiac || c.startsWith("P") || dung ? "#D62828" : "#1D4ED8";
+  const nen = tamGiac ? "#FFD60A" : dung ? "#D62828" : c.startsWith("R") ? "#1D4ED8" : "#FFFFFF";
+  const doan = tamGiac ? 3 : dung ? 8 : 20;
+  return (
+    <group position={[s.x, 0, -s.y]} rotation={[0, s.facing ?? 0, 0]}>
+      <mesh position={[0, 1.25, 0]}>
+        <cylinderGeometry args={[0.04, 0.04, 2.5, 6]} />
+        <meshLambertMaterial color="#9AA5B1" />
+      </mesh>
+      <group position={[0.06, 2.55, 0]} rotation={[0, 0, -Math.PI / 2]}>
+        <mesh rotation={[0, tamGiac ? Math.PI / 2 : 0, 0]}>
+          <cylinderGeometry args={[0.42, 0.42, 0.03, doan]} />
+          <meshLambertMaterial color={vien} />
+        </mesh>
+        <mesh position={[0, 0.02, 0]} rotation={[0, tamGiac ? Math.PI / 2 : 0, 0]}>
+          <cylinderGeometry args={[0.32, 0.32, 0.03, doan]} />
+          <meshLambertMaterial color={nen} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: Vocab }) {
+  const ground = useMemo(() => scene.ground.map((g) => ({ ...g, poly: gonDinh(g.poly) })), [scene]);
+  const [x0, y0, x1, y1] = scene.bounds;
+  const vachY = Math.min(ground.length, 6) * 0.004 + 0.012;
+  return (
+    <>
+      {/* nền cỏ ngoài phố, rộng hơn khung cảnh */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[(x0 + x1) / 2, -0.05, -(y0 + y1) / 2]}>
+        <planeGeometry args={[x1 - x0 + 300, y1 - y0 + 300]} />
+        <meshLambertMaterial color="#9CC977" />
+      </mesh>
+      <GopKhoi>
+        {ground.map((g, i) =>
+          g.kind === "sidewalk" ? (
+            // vỉa hè nổi 15 cm có bó vỉa
+            <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[0, g.z, 0]}>
+              <extrudeGeometry args={[shapeOf(g.poly), { depth: 0.15, bevelEnabled: false }]} />
+              <meshLambertMaterial color={vocab.ground[g.kind] ?? "#c8c2b4"} />
+            </mesh>
+          ) : (
+            <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[0, Math.min(i, 5) * 0.004 + g.z, 0]}>
+              <shapeGeometry args={[shapeOf(g.poly)]} />
+              <meshLambertMaterial color={vocab.ground[g.kind] ?? "#999"} />
+            </mesh>
+          ),
+        )}
+        {scene.markings.map((m, i) => (
+          <Vach key={i} m={m} y={vachY} />
+        ))}
+        {scene.objects.map((o, i) => (
+          <Vat key={i} o={o} vocab={vocab} i={i} />
+        ))}
+        {scene.signs.map((s, i) => (
+          <BienBao key={i} s={s} />
+        ))}
+      </GopKhoi>
+      {scene.signs.map((s, i) => (
+        <group key={i} position={[s.x, 3.3, -s.y]}>
+          <NhanChu chu={`${s.code} ${s.label}`} nen="#FFFFFF" chuMau="#1F2A44" co={0.032} />
+        </group>
+      ))}
+    </>
+  );
+});
+
+/**
+ * Nhãn chữ luôn quay về máy quay, cỡ cố định trên màn hình: vẽ chữ lên canvas làm sprite (không dùng Html của drei – mỗi nhãn
+ * một React root riêng, dưới StrictMode bị gỡ rồi không vẽ lại). Ẩn/hiện theo nhóm cha (xe rời cảnh thì nhãn mất theo).
+ */
+function NhanChu({ chu, nen, chuMau, co = 0.038, thuTu = 10 }: { chu: string; nen: string; chuMau: string; co?: number; thuTu?: number }) {
+  const { tex, ty } = useMemo(() => {
+    const px = 40;
+    const cv = document.createElement("canvas");
+    const g = cv.getContext("2d")!;
+    const font = `700 ${px}px system-ui, "Segoe UI", sans-serif`;
+    g.font = font;
+    const w = Math.ceil(g.measureText(chu).width) + px * 1.2;
+    const h = Math.round(px * 1.6);
+    cv.width = w;
+    cv.height = h;
+    g.font = font;
+    const r = h / 2 - 3;
+    g.fillStyle = nen;
+    g.strokeStyle = nen === "#FFFFFF" ? "#1F2A44" : "#FFFFFF";
+    g.lineWidth = 5;
+    g.beginPath();
+    g.roundRect(3, 3, w - 6, h - 6, r);
+    g.fill();
+    g.stroke();
+    g.fillStyle = chuMau;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(chu, w / 2, h / 2 + 2);
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 2;
+    return { tex: t, ty: w / h };
+  }, [chu, nen, chuMau]);
+  const mat = useMemo(() => new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, sizeAttenuation: false }), [tex]);
+  useEffect(
+    () => () => {
+      tex.dispose();
+      mat.dispose();
+    },
+    [tex, mat],
+  );
+  return <sprite material={mat} scale={[co * ty, co, 1]} renderOrder={thuTu} />;
+}
+
+// ───────────────────────── Xe và người ─────────────────────────
+const DEN_PHANH = new THREE.MeshBasicMaterial({ color: "#FF1A1A" });
+const VONG_DO = new THREE.MeshBasicMaterial({ color: "#E11D48", transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide });
+
+/** Vùng khuất của người quan sát, dựng theo toạ độ thân xe (x trước, y trái) nên đặt làm con của nhóm xe – luôn đi theo xe. */
+function VungKhuatXe({ vocab, actor, matRef }: { vocab: Vocab; actor: SceneActor; matRef: RefObject<THREE.MeshBasicMaterial[]> }) {
+  const zones = useMemo(() => [...(vocab.vehicles[actor.type]?.zones ?? []), ...(actor.extraZones ?? [])], [vocab, actor]);
+  const geos = useMemo(() => zones.map((z) => new THREE.ShapeGeometry(shapeOf(z.poly))), [zones]);
+  const mats = useMemo(
+    () => zones.map(() => new THREE.MeshBasicMaterial({ color: "#E11D48", transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide })),
+    [zones],
+  );
+  useLayoutEffect(() => {
+    matRef.current = mats;
+  }, [mats, matRef]);
+  useEffect(
+    () => () => {
+      geos.forEach((g) => g.dispose());
+      mats.forEach((m) => m.dispose());
+    },
+    [geos, mats],
+  );
+  return (
+    <>
+      {zones.map((z, i) => (
+        <mesh key={z.name} geometry={geos[i]} material={mats[i]} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.2, 0]} renderOrder={3} />
+      ))}
+    </>
+  );
+}
+
+function Nguoi({ mau, H }: { mau: string; H: number }) {
+  return (
+    <group>
+      <mesh position={[0, H * 0.4, 0]}>
+        <cylinderGeometry args={[0.18, 0.2, H * 0.8, 8]} />
+        <meshLambertMaterial color={mau} />
+      </mesh>
+      <mesh position={[0, H * 0.89, 0]}>
+        <sphereGeometry args={[0.13, 12, 10]} />
+        <meshLambertMaterial color="#F2C49B" />
+      </mesh>
+    </group>
+  );
+}
+
+/** Loại xe chưa có mô hình: hộp theo kích thước thật trong vocab + kính trước + bánh. */
+function XeHop({ L, W, H, mau }: { L: number; W: number; H: number; mau: string }) {
+  const r = Math.min(0.42, H * 0.2);
+  return (
+    <group>
+      <Khoi p={[0, r + (H - r) / 2, 0]} s={[L, H - r, W]} mau={mau} />
+      <Khoi p={[L / 2 + 0.01, r + (H - r) * 0.68, 0]} s={[0.04, (H - r) * 0.42, W * 0.84]} mau="#2B3A4A" />
+      {[L * 0.32, -L * 0.32].flatMap((x) =>
+        [W / 2 - 0.12, -W / 2 + 0.12].map((z) => (
+          <mesh key={`${x}${z}`} position={[x, r, z]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[r, r, 0.24, 12]} />
+            <meshLambertMaterial color="#1F2933" />
+          </mesh>
+        )),
+      )}
+    </group>
+  );
+}
+
+const angDiff = (a: number, b: number) => {
+  let d = (b - a) % (2 * Math.PI);
+  if (d > Math.PI) d -= 2 * Math.PI;
+  if (d < -Math.PI) d += 2 * Math.PI;
+  return d;
+};
+
+function XeView({
+  scene,
+  vocab,
+  variant,
+  actor,
+  layT,
+  laQuanSat,
+  anDau = false,
+}: {
+  scene: Scene;
+  vocab: Vocab;
+  variant: VariantId;
+  actor: SceneActor;
+  layT: () => number;
+  laQuanSat: boolean;
+  /** Ẩn đầu người lái (máy quay đang ở mắt người này) */
+  anDau?: boolean;
+}) {
+  const d = vocab.vehicles[actor.type];
+  const L = d?.L ?? 2;
+  const W = d?.W ?? 1;
+  const H = d?.H ?? 1.5;
+  const mau = actor.color ?? d?.color ?? "#868e96";
+  const g = useRef<THREE.Group>(null);
+  const phanh = useRef<THREE.Group>(null);
+  const vong = useRef<THREE.Mesh>(null);
+  const zMat = useRef<THREE.MeshBasicMaterial[]>([]);
+  const laXeMay = actor.type === "xe_may" || actor.type === "xe_ga";
+  const laOTo = actor.type === "o_to_con" || actor.type === "o_to_suv" || actor.type === "taxi";
+  const laNguoi = LA_NGUOI(actor.type, vocab);
+  const rig = useMemo(
+    () =>
+      laXeMay
+        ? buildMotorbike({
+            paint: mau,
+            helmet: actor.role === "player" ? "#FFD166" : "#FFFFFF",
+            rider: true,
+            layer: 0,
+            number: null,
+            simple: actor.role === "traffic",
+            textures: false,
+          })
+        : null,
+    [laXeMay, mau, actor.role],
+  );
+  useEffect(() => () => rig?.dispose(), [rig]);
+  const odo = useRef({ x: NaN, y: NaN, d: 0 });
+  const zones = useMemo(() => [...(d?.zones ?? []), ...(actor.extraZones ?? [])], [d, actor]);
+
+  useFrame(() => {
+    const t = layT();
+    const p = poseOf(scene, variant, actor, t);
+    const hien = hienXe(scene, variant, actor, t);
+    if (g.current) {
+      g.current.visible = hien;
+      g.current.position.set(p.x, 0, -p.y);
+      g.current.rotation.y = p.h;
+    }
+    if (!hien) return;
+    const ph = dangPhanh(scene, variant, actor, t);
+    if (phanh.current) phanh.current.visible = ph;
+    if (vong.current) vong.current.visible = trongVungKhuat(scene, vocab, variant, t).some((x) => x.actor.id === actor.id);
+    if (rig) {
+      const o = odo.current;
+      if (!Number.isNaN(o.x)) {
+        const dd = Math.hypot(p.x - o.x, p.y - o.y);
+        if (dd < 3) o.d += dd;
+      }
+      o.x = p.x;
+      o.y = p.y;
+      rig.rearWheel.rotation.x = -o.d / WHEEL_RADIUS;
+      rig.frontWheel.rotation.x = 0.45 - o.d / WHEEL_RADIUS;
+      // nghiêng theo tốc độ quay hướng; xi nhan + ngoái đầu khi sắp đổi hướng (theo quỹ đạo 1,5 s tới)
+      const sau = poseOf(scene, variant, actor, t + 0.25);
+      const quay = angDiff(p.h, sau.h) / 0.25;
+      rig.lean.rotation.z = THREE.MathUtils.clamp(quay * p.v * 0.06, -0.35, 0.35);
+      const toi = angDiff(p.h, poseOf(scene, variant, actor, t + 1.5).h);
+      const nhay = t % 0.66 < 0.33;
+      rig.signalL.emissiveIntensity = toi > 0.12 && p.v > 0.3 && nhay ? 2.8 : 0;
+      rig.signalR.emissiveIntensity = toi < -0.12 && p.v > 0.3 && nhay ? 2.8 : 0;
+      if (rig.riderHead) rig.riderHead.rotation.y = THREE.MathUtils.clamp(toi * 2.2, -0.9, 0.9);
+      rig.brake.emissiveIntensity = ph ? 2.4 : 0.35;
+      rig.head.emissiveIntensity = 1.2;
+      // góc "Mắt bạn": máy quay đặt ở mắt người lái → ẩn đầu + mũ cho khỏi che tầm nhìn
+      if (rig.riderHead) rig.riderHead.visible = !anDau;
+      if (rig.helmet) rig.helmet.visible = !anDau;
+    }
+    if (laQuanSat && zMat.current.length) {
+      const oz = observerZones(scene, vocab, variant, t);
+      const bi = new Set(trongVungKhuat(scene, vocab, variant, t).map((x) => x.zone));
+      const off = new Set(scene.zonesOff?.[variant] ?? []);
+      zones.forEach((z, i) => {
+        const m = zMat.current[i];
+        if (!m) return;
+        m.visible = !off.has(z.name) && !!oz;
+        m.opacity = bi.has(z.label) ? 0.55 : z.hmax >= scene.observer.targetH ? 0.3 : 0.12;
+      });
+    }
+  });
+
+  return (
+    <group ref={g}>
+      {rig ? (
+        <group rotation={[0, -Math.PI / 2, 0]}>
+          <primitive object={rig.root} />
+        </group>
+      ) : laOTo ? (
+        <group scale={[L / 4.6, actor.type === "o_to_suv" ? 1.15 : 1, W / 1.8]}>
+          <Sedan color={mau} />
+        </group>
+      ) : laNguoi ? (
+        <Nguoi mau={mau} H={H} />
+      ) : (
+        <XeHop L={L} W={W} H={H} mau={mau} />
+      )}
+      {!laNguoi && !rig && (
+        <group ref={phanh} visible={false}>
+          {[W * 0.33, -W * 0.33].map((z) => (
+            <mesh key={z} position={[-L / 2 - 0.03, Math.min(H * 0.5, 0.8), z]} material={DEN_PHANH}>
+              <boxGeometry args={[0.05, 0.2, 0.4]} />
+            </mesh>
+          ))}
+        </group>
+      )}
+      <mesh ref={vong} visible={false} material={VONG_DO} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.25, 0]} renderOrder={4}>
+        <ringGeometry args={[Math.max(L, W) / 2 + 0.5, Math.max(L, W) / 2 + 0.8, 32]} />
+      </mesh>
+      {laQuanSat && <VungKhuatXe vocab={vocab} actor={actor} matRef={zMat} />}
+      {actor.role !== "traffic" && (
+        <group position={[0, actor.role === "obstacle" ? H + 0.5 : H + 1.2, 0]}>
+          {actor.role === "obstacle" ? (
+            <NhanChu chu={actor.label} nen="#FFFFFF" chuMau="#1F2A44" co={0.028} thuTu={10} />
+          ) : (
+            <NhanChu chu={actor.label} nen={MAU_QUY_DAO[actor.role]} chuMau="#FFFFFF" thuTu={actor.role === "hazard" ? 12 : 11} />
+          )}
+        </group>
+      )}
+    </group>
+  );
+}
+
+// ───────────────────────── Vệt quỹ đạo (mất cùng xe) ─────────────────────────
+const MAX_GACH = 90;
+const BUOC_GACH = 1.4;
+
+/** Gạch đứt phẳng trên mặt đường dọc quỹ đạo CÒN LẠI + đầu mũi tên. Hết đường / ra khỏi cảnh / va chạm → ẩn hết. */
+function QuyDao({ scene, variant, actor, layT, L }: { scene: Scene; variant: VariantId; actor: SceneActor; layT: () => number; L: number }) {
+  const inst = useRef<THREE.InstancedMesh>(null);
+  const dau = useRef<THREE.Mesh>(null);
+  const mat = useDispose(
+    useMemo(() => new THREE.MeshBasicMaterial({ color: MAU_QUY_DAO[actor.role], transparent: true, opacity: 0.85, depthWrite: false }), [actor.role]),
+  );
+  const gachGeo = useDispose(useMemo(() => new THREE.PlaneGeometry(0.8, 0.22).rotateX(-Math.PI / 2), []));
+  const dauGeo = useDispose(
+    useMemo(() => {
+      const s = new THREE.Shape();
+      s.moveTo(0.7, 0);
+      s.lineTo(-0.35, 0.55);
+      s.lineTo(-0.35, -0.55);
+      s.closePath();
+      return new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2);
+    }, []),
+  );
+  const tmp = useMemo(() => new THREE.Object3D(), []);
+  useFrame(() => {
+    const im = inst.current;
+    const hd = dau.current;
+    if (!im || !hd) return;
+    const pts = quyDaoConLai(scene, variant, actor, layT());
+    let n = 0;
+    if (pts.length >= 2) {
+      // bỏ đoạn nằm dưới thân xe, rồi đặt gạch đều mỗi 1,4 m
+      let next = L / 2 + 0.8;
+      let acc = 0;
+      for (let i = 0; i + 1 < pts.length && n < MAX_GACH; i++) {
+        const [ax, ay] = pts[i];
+        const [bx, by] = pts[i + 1];
+        const len = Math.hypot(bx - ax, by - ay);
+        while (next <= acc + len && n < MAX_GACH) {
+          const k = (next - acc) / len;
+          tmp.position.set(ax + (bx - ax) * k, 0.06, -(ay + (by - ay) * k));
+          tmp.rotation.set(0, Math.atan2(by - ay, bx - ax), 0);
+          tmp.updateMatrix();
+          im.setMatrixAt(n++, tmp.matrix);
+          next += BUOC_GACH;
+        }
+        acc += len;
+      }
+      const [ax, ay] = pts[pts.length - 2];
+      const [bx, by] = pts[pts.length - 1];
+      hd.position.set(bx, 0.07, -by);
+      hd.rotation.set(0, Math.atan2(by - ay, bx - ax), 0);
+    }
+    im.count = n;
+    im.instanceMatrix.needsUpdate = true;
+    im.visible = n > 0;
+    hd.visible = n > 0;
+  });
+  return (
+    <>
+      <instancedMesh ref={inst} args={[gachGeo, mat, MAX_GACH]} frustumCulled={false} renderOrder={2} />
+      <mesh ref={dau} geometry={dauGeo} material={mat} visible={false} renderOrder={2} />
+    </>
+  );
+}
+
+// ───────────────────────── Máy quay + cảnh ─────────────────────────
+function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const gl = useThree((s) => s.gl);
+  const player = scene.actors.find((a) => a.role === "player") ?? scene.actors[0];
+  const cam = useRef({ pos: new THREE.Vector3(), look: new THREE.Vector3(), chuyen: false, dau: true, p: new THREE.Vector3(), l: new THREE.Vector3() });
+  const vaCham = useRef<THREE.Group>(null);
+  const tc = thoiDiemVaCham(scene.variants[variant]);
+  const ev = scene.variants[variant].events.find((e) => e.type === "collision");
+  const perf = useRef({ n: 0, t: 0 });
+  // chỉ chuyển mượt khi đổi góc máy; các lúc khác máy quay bám chính xác (không trễ, không rung)
+  useEffect(() => {
+    cam.current.chuyen = true;
+  }, [goc]);
+
+  useFrame((_, dt) => {
+    const t = layT();
+    const pp = poseOf(scene, variant, player, t);
+    const hz = scene.actors
+      .filter((a) => a.id !== player.id && a.role === "hazard" && hienXe(scene, variant, a, t))
+      .map((a) => poseOf(scene, variant, a, t))
+      .sort((a, b) => Math.hypot(a.x - pp.x, a.y - pp.y) - Math.hypot(b.x - pp.x, b.y - pp.y))[0];
+    const mx = hz ? (pp.x + hz.x) / 2 : pp.x;
+    const my = hz ? (pp.y + hz.y) / 2 : pp.y;
+    const sp = hz ? Math.min(60, Math.hypot(pp.x - hz.x, pp.y - hz.y)) : 0;
+    const c = Math.cos(pp.h);
+    const s = Math.sin(pp.h);
+    const rel = (fx: number, fy: number): [number, number] => [pp.x + fx * c - fy * s, pp.y + fx * s + fy * c];
+    if (vaCham.current) vaCham.current.visible = tc !== null && t >= tc;
+    if (goc !== "tu-do") {
+      const k = cam.current;
+      const pos = k.p;
+      const look = k.l;
+      let fov = 45;
+      if (goc === "toan-canh") {
+        // phía sau – bên phải người chơi, lùi ra theo khoảng cách hai xe
+        // sau lưng người chơi (theo hướng đi), lệch trái về phía tim đường, lùi + nâng theo khoảng cách hai xe
+        const lui = 13 + sp * 0.55;
+        pos.set(mx - c * lui - s * 4, 8 + sp * 0.45, -(my - s * lui + c * 4));
+        look.set(mx, 0.5, -my);
+      } else if (goc === "tren-cao") {
+        pos.set(mx, 26 + sp * 1.1, -my + 4);
+        look.set(mx, 0, -my);
+        fov = 40;
+      } else if (goc === "theo-sau") {
+        const [bx, by] = rel(-8, 0);
+        const [fx, fy] = rel(10, 0);
+        pos.set(bx, 3.4, -by);
+        look.set(fx, 1, -fy);
+      } else {
+        const e = vocab.vehicles[player.type]?.eye ?? 1.3;
+        // xe hai bánh: mắt đặt trước đầu người lái một chút (nhìn qua tay lái, gương) để thân người lái không che tầm nhìn
+        const haiBanh = (vocab.vehicles[player.type]?.W ?? 1) < 1;
+        // xe máy Sa hình: mắt người lái ở ~0,47 m trước gốc xe, cao ~1,64 m (bikeModel.eye)
+        const [bx, by] = rel(LA_NGUOI(player.type, vocab) ? 0.15 : haiBanh ? 0.47 : 0.05, 0);
+        const [fx, fy] = rel(24, 0);
+        pos.set(bx, haiBanh ? 1.62 : e, -by);
+        look.set(fx, e - 0.2, -fy);
+        fov = 70;
+      }
+      if (k.dau) {
+        k.pos.copy(pos);
+        k.look.copy(look);
+        k.dau = false;
+        k.chuyen = false;
+      } else if (k.chuyen) {
+        const a = Math.min(1, dt * 5);
+        k.pos.lerp(pos, a);
+        k.look.lerp(look, a);
+        if (k.pos.distanceTo(pos) < 0.05 && k.look.distanceTo(look) < 0.05) k.chuyen = false;
+      } else {
+        k.pos.copy(pos);
+        k.look.copy(look);
+      }
+      camera.position.copy(k.pos);
+      camera.lookAt(k.look);
+      const near = goc === "nguoi-lai" ? 0.08 : 0.5;
+      if (camera.fov !== fov || camera.near !== near) {
+        camera.fov = fov;
+        camera.near = near;
+        camera.updateProjectionMatrix();
+      }
+    }
+    const pf = perf.current;
+    pf.n++;
+    pf.t += dt;
+    if (pf.t >= 1) {
+      onPerf?.(Math.round(pf.n / pf.t), gl.info.render.calls);
+      pf.n = 0;
+      pf.t = 0;
+    }
+  });
+
+  const dem = scene.env.time === "night" ? 0.3 : scene.env.time === "dusk" ? 0.65 : 1;
+  const suongMu = scene.env.weather === "fog" ? ([12, 70] as [number, number]) : ([120, 260] as [number, number]);
+  const tint = scene.env.time === "night" ? "#0B1226" : scene.env.time === "dusk" ? "#F2B68C" : undefined;
+  return (
+    <>
+      <ToonSky fog={suongMu} tint={tint} />
+      <ToonLights intensity={dem} />
+      <NenTinh scene={scene} vocab={vocab} />
+      {scene.actors.map((a) => (
+        <XeView
+          key={a.id + variant}
+          scene={scene}
+          vocab={vocab}
+          variant={variant}
+          actor={a}
+          layT={layT}
+          laQuanSat={a.id === scene.observer.actor}
+          anDau={goc === "nguoi-lai" && a.id === player.id}
+        />
+      ))}
+      {scene.actors
+        .filter((a) => a.role !== "obstacle" && scene.variants[variant].tracks[a.id]?.length > 1)
+        .map((a) => (
+          <QuyDao key={a.id + variant} scene={scene} variant={variant} actor={a} layT={layT} L={vocab.vehicles[a.type]?.L ?? 2} />
+        ))}
+      <group ref={vaCham} visible={false} position={[ev?.x ?? 0, 0.3, -(ev?.y ?? 0)]}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[1.2, 1.8, 28]} />
+          <meshBasicMaterial color="#E5383B" transparent opacity={0.8} depthWrite={false} />
+        </mesh>
+      </group>
+      {goc === "tu-do" && (
+        <OrbitControls
+          target={[scene.conflict?.x ?? player.static?.[0] ?? 0, 0.5, -(scene.conflict?.y ?? 0)]}
+          enablePan
+          maxPolarAngle={Math.PI / 2 - 0.05}
+          minDistance={4}
+          maxDistance={110}
+        />
+      )}
+    </>
+  );
+}
+
+export function Canh3D(props: Canh3DProps) {
+  return (
+    <SafeCanvas
+      className="h-full w-full"
+      label={`Cảnh 3D: ${props.scene.title}`}
+      allowShadows={false}
+      onLowPerformance={props.onLowPerformance}
+      fallback={<p className="p-4 text-muted">Máy này không vẽ được hình 3D, hãy chọn hình 2D.</p>}
+    >
+      <Canh {...props} />
+    </SafeCanvas>
+  );
+}
