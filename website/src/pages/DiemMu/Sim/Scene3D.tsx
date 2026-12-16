@@ -590,13 +590,19 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
   useFrame((_, dt) => {
     const t = layT();
     const pp = poseOf(scene, variant, player, t);
-    const hz = scene.actors
-      .filter((a) => a.id !== player.id && a.role === "hazard" && hienXe(scene, variant, a, t))
-      .map((a) => poseOf(scene, variant, a, t))
-      .sort((a, b) => Math.hypot(a.x - pp.x, a.y - pp.y) - Math.hypot(b.x - pp.x, b.y - pp.y))[0];
-    const mx = hz ? (pp.x + hz.x) / 2 : pp.x;
-    const my = hz ? (pp.y + hz.y) / 2 : pp.y;
-    const sp = hz ? Math.min(60, Math.hypot(pp.x - hz.x, pp.y - hz.y)) : 0;
+    // Khung hình Toàn cảnh / Trên cao: bạn + xe nguy hiểm (kẹp vào trong khung cảnh – xe chưa vào cảnh thì lấy mép cảnh,
+    // máy quay không bám theo chỗ trống và không nhảy cóc khi xe vừa hiện) + điểm xung đột.
+    const [bx0, by0, bx1, by1] = scene.bounds;
+    const kep = (q: { x: number; y: number }): [number, number] => [THREE.MathUtils.clamp(q.x, bx0, bx1), THREE.MathUtils.clamp(q.y, by0, by1)];
+    const nguyHiem = scene.actors.find((a) => a.id !== player.id && a.role === "hazard");
+    const diem: [number, number][] = [kep(pp)];
+    if (nguyHiem) diem.push(kep(poseOf(scene, variant, nguyHiem, t)));
+    if (scene.conflict) diem.push([scene.conflict.x, scene.conflict.y]);
+    const xs = diem.map((d) => d[0]);
+    const ys = diem.map((d) => d[1]);
+    const mx = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const my = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const sp = Math.min(60, Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)));
     const c = Math.cos(pp.h);
     const s = Math.sin(pp.h);
     const rel = (fx: number, fy: number): [number, number] => [pp.x + fx * c - fy * s, pp.y + fx * s + fy * c];
@@ -607,10 +613,10 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
       const look = k.l;
       let fov = 45;
       if (goc === "toan-canh") {
-        // phía sau – bên phải người chơi, lùi ra theo khoảng cách hai xe
         // sau lưng người chơi (theo hướng đi), lệch trái về phía tim đường, lùi + nâng theo khoảng cách hai xe
-        const lui = 13 + sp * 0.55;
-        pos.set(mx - c * lui - s * 4, 8 + sp * 0.45, -(my - s * lui + c * 4));
+        // nhìn chéo xuống dốc (~50°) để thấy lòng đường giữa các dãy nhà, không bị khối nhà tiền cảnh che
+        const lui = 9 + sp * 0.4;
+        pos.set(mx - c * lui - s * 2, 11 + sp * 0.6, -(my - s * lui + c * 2));
         look.set(mx, 0.5, -my);
       } else if (goc === "tren-cao") {
         pos.set(mx, 26 + sp * 1.1, -my + 4);
