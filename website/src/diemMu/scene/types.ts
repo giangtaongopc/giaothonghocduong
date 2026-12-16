@@ -1,0 +1,117 @@
+// Kiểu dữ liệu mô phỏng một tình huống Thoát Điểm Mù (tệp scenes.json do chủ dự án sinh, đúng README "Sinh Tinh Huong Auto").
+// Hệ toạ độ: mét, giây, radian; x hướng đông, y hướng bắc (nhìn từ trên xuống); h tính từ trục +x ngược chiều kim đồng hồ.
+// Trong three.js: position = (x, độ cao, −y), rotation.y = h.
+
+export type Pt = [number, number];
+/** [t, x, y, h, v] – bước 0,25 s, nội suy tuyến tính */
+export type TrackPt = [number, number, number, number, number];
+
+export interface Zone {
+  name: string;
+  label: string;
+  /** toạ độ theo thân xe: x tiến về trước, y sang trái */
+  poly: Pt[];
+  /** chỉ che được vật cao tối đa bằng ngần này (m) */
+  hmax: number;
+}
+
+export interface VehicleDef {
+  name: string;
+  L: number;
+  W: number;
+  H: number;
+  eye: number;
+  color: string;
+  zones: Zone[];
+  trailer: unknown;
+  kind: string;
+  speed: number;
+}
+export interface ObjectDef {
+  name: string;
+  color: string;
+  h: number;
+}
+export interface Vocab {
+  version: string;
+  vehicles: Record<string, VehicleDef>;
+  objects: Record<string, ObjectDef>;
+  ground: Record<string, string>;
+}
+
+export interface GroundPoly {
+  kind: string;
+  z: number;
+  poly: Pt[];
+}
+export interface Marking {
+  style: string;
+  color: string;
+  w: number;
+  pts: Pt[];
+}
+export interface SceneObject {
+  kind: string;
+  shape: "box" | "poly" | "cyl";
+  x: number;
+  y: number;
+  l: number;
+  w: number;
+  h: number;
+  rot: number;
+  poly?: Pt[];
+  label?: string;
+}
+export interface SceneActor {
+  id: string;
+  type: string;
+  role: "player" | "hazard" | "traffic" | "obstacle";
+  label: string;
+  color?: string;
+  static?: [number, number, number];
+  extraZones?: Zone[];
+}
+export type EventType = "seen" | "detect" | "brake" | "wait" | "go" | "collision";
+export interface SceneEvent {
+  t: number;
+  type: EventType;
+  by?: string;
+  target?: string;
+  a?: string;
+  b?: string;
+  x?: number;
+  y?: number;
+  kmh?: number;
+}
+export interface Variant {
+  label: string;
+  text: string;
+  story: string;
+  duration: number;
+  tracks: Record<string, TrackPt[]>;
+  events: SceneEvent[];
+  outcome: { collision: boolean; impactKmh: number; with_: string | null };
+}
+export type VariantId = "wrong" | "right";
+
+export interface Scene {
+  id: string;
+  group: { no: number; name: string };
+  title: string;
+  description: string;
+  mechanism: string;
+  playerRole: string;
+  bounds: [number, number, number, number];
+  env: { time: "day" | "dusk" | "night"; weather: "clear" | "rain" | "fog"; range?: number };
+  ground: GroundPoly[];
+  markings: Marking[];
+  objects: SceneObject[];
+  signs: { code: string; x: number; y: number; facing?: number; h?: number; label: string }[];
+  labels: { x: number; y: number; text: string }[];
+  actors: SceneActor[];
+  observer: { actor: string; targetH: number };
+  zonesOff: Record<VariantId, string[]>;
+  conflict: { x: number; y: number; note: string } | null;
+  variants: Record<VariantId, Variant>;
+  status: string;
+}

@@ -1,0 +1,197 @@
+// Động cơ phát lại tình huống: chỉ đọc dữ liệu đã mô phỏng sẵn, nội suy tuyến tính giữa các mốc, KHÔNG tự mô phỏng thêm.
+// TypeScript thuần, không ngẫu nhiên.
+import type { Pt, Scene, SceneActor, SceneEvent, TrackPt, Variant, VariantId, Vocab, Zone } from "./types";
+
+export interface Pose {
+  x: number;
+  y: number;
+  h: number;
+  v: number;
+}
+
+const angDiff = (a: number, b: number) => {
+  let d = (b - a) % (2 * Math.PI);
+  if (d > Math.PI) d -= 2 * Math.PI;
+  if (d < -Math.PI) d += 2 * Math.PI;
+  return d;
+};
+
+/** Vị trí tại thời điểm t; ngoài khoảng thì giữ mốc đầu/cuối. */
+export function sampleTrack(tr: TrackPt[], t: number): Pose {
+  if (!tr.length) return { x: 0, y: 0, h: 0, v: 0 };
+  if (t <= tr[0][0] || tr.length === 1) return { x: tr[0][1], y: tr[0][2], h: tr[0][3], v: tr[0][4] };
+  const last = tr[tr.length - 1];
+  if (t >= last[0]) return { x: last[1], y: last[2], h: last[3], v: last[4] };
+  // bước đều 0,25 s nên tìm gần đúng rồi chỉnh
+  let i = Math.min(tr.length - 2, Math.max(0, Math.floor((t - tr[0][0]) / 0.25)));
+  while (i > 0 && tr[i][0] > t) i--;
+  while (i < tr.length - 2 && tr[i + 1][0] < t) i++;
+  const a = tr[i];
+  const b = tr[i + 1];
+  const k = (t - a[0]) / (b[0] - a[0] || 1);
+  return { x: a[1] + (b[1] - a[1]) * k, y: a[2] + (b[2] - a[2]) * k, h: a[3] + angDiff(a[3], b[3]) * k, v: a[4] + (b[4] - a[4]) * k };
+}
+
+export function poseOf(scene: Scene, variant: VariantId, actor: SceneActor, t: number): Pose {
+  const tr = scene.variants[variant].tracks[actor.id];
+  if (tr?.length) return sampleTrack(tr, t);
+  if (actor.static) return { x: actor.static[0], y: actor.static[1], h: actor.static[2], v: 0 };
+  return { x: 0, y: 0, h: 0, v: 0 };
+}
+
+/** Đang phanh: tốc độ giảm so với 0,25 s trước. */
+export function dangPhanh(scene: Scene, variant: VariantId, actor: SceneActor, t: number): boolean {
+  const tr = scene.variants[variant].tracks[actor.id];
+  if (!tr || tr.length < 2) return false;
+  return sampleTrack(tr, t).v < sampleTrack(tr, t - 0.25).v - 0.15;
+}
+
+export const toWorld = (p: Pose, q: Pt): Pt => {
+  const c = Math.cos(p.h);
+  const s = Math.sin(p.h);
+  return [p.x + q[0] * c - q[1] * s, p.y + q[0] * s + q[1] * c];
+};
+
+export function pointInPoly(p: Pt, poly: Pt[]): boolean {
+  let in_ = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) in_ = !in_;
+  }
+  return in_;
+}
+
+export interface ZoneWorld {
+  name: string;
+  label: string;
+  poly: Pt[];
+  hmax: number;
+}
+
+/** Vùng khuất của người quan sát tại t: vùng theo loại xe + vùng riêng của tình huống, trừ vùng đã tắt trong kịch bản, đặt theo vị trí xe. */
+export function observerZones(scene: Scene, vocab: Vocab, variant: VariantId, t: number): { actor: SceneActor; pose: Pose; zones: ZoneWorld[] } | null {
+  const actor = scene.actors.find((a) => a.id === scene.observer.actor);
+  if (!actor) return null;
+  const pose = poseOf(scene, variant, actor, t);
+  const off = new Set(scene.zonesOff?.[variant] ?? []);
+  const all: Zone[] = [...(vocab.vehicles[actor.type]?.zones ?? []), ...(actor.extraZones ?? [])].filter((z) => !off.has(z.name));
+  return { actor, pose, zones: all.map((z) => ({ name: z.name, label: z.label, hmax: z.hmax, poly: z.poly.map((q) => toWorld(pose, q)) })) };
+}
+
+/** Các xe/người khác đang nằm trong vùng khuất của người quan sát (tính theo tâm và chiều cao mục tiêu). */
+export function trongVungKhuat(scene: Scene, vocab: Vocab, variant: VariantId, t: number): { actor: SceneActor; zone: string }[] {
+  const o = observerZones(scene, vocab, variant, t);
+  if (!o) return [];
+  const out: { actor: SceneActor; zone: string }[] = [];
+  for (const a of scene.actors) {
+    if (a.id === o.actor.id || a.role === "obstacle") continue;
+    const p = poseOf(scene, variant, a, t);
+    const z = o.zones.find((zz) => zz.hmax >= scene.observer.targetH && pointInPoly([p.x, p.y], zz.poly));
+    if (z) out.push({ actor: a, zone: z.label });
+  }
+  return out;
+}
+
+const nhan = (s: Scene, id?: string) => s.actors.find((a) => a.id === id)?.label ?? id ?? "";
+
+/** Câu tiếng Việt cho một sự kiện. */
+export function chuSuKien(s: Scene, e: SceneEvent): string {
+  switch (e.type) {
+    case "seen":
+      return `${nhan(s, e.by)} nhìn thấy ${nhan(s, e.target)}`;
+    case "detect":
+      return `${nhan(s, e.by)} phát hiện ${nhan(s, e.target)}`;
+    case "brake":
+      return `${nhan(s, e.by)} phanh${e.kmh ? ` (${Math.round(e.kmh)} km/h)` : ""}`;
+    case "wait":
+      return `${nhan(s, e.by)} dừng chờ`;
+    case "go":
+      return `${nhan(s, e.by)} đi tiếp`;
+    case "collision":
+      return `Va chạm: ${nhan(s, e.a)} và ${nhan(s, e.b)}${e.kmh ? `, ${Math.round(e.kmh)} km/h` : ""}`;
+  }
+}
+
+export const thoiDiemVaCham = (v: Variant): number | null => v.events.find((e) => e.type === "collision")?.t ?? null;
+
+/** Khoảng cách (m) giữa hai xe tại t, theo tâm. */
+export function khoangCach(scene: Scene, variant: VariantId, a: SceneActor, b: SceneActor, t: number): number {
+  const p = poseOf(scene, variant, a, t);
+  const q = poseOf(scene, variant, b, t);
+  return Math.hypot(p.x - q.x, p.y - q.y);
+}
+
+/** Bỏ các đỉnh thẳng hàng liên tiếp (đường nền có hàng trăm đỉnh) để vẽ và dựng hình nhẹ hơn. */
+export function gonDinh(poly: Pt[]): Pt[] {
+  if (poly.length < 4) return poly;
+  const out: Pt[] = [poly[0]];
+  for (let i = 1; i < poly.length - 1; i++) {
+    const a = out[out.length - 1];
+    const b = poly[i];
+    const c = poly[i + 1];
+    const cross = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+    if (Math.abs(cross) > 1e-6) out.push(b);
+  }
+  out.push(poly[poly.length - 1]);
+  return out;
+}
+
+export function gonDuongKe(pts: Pt[]): Pt[] {
+  return gonDinh(pts);
+}
+
+/** Điểm nằm trong khung cảnh (bounds), nới thêm `le` mét. */
+export function trongKhung(scene: Scene, p: { x: number; y: number }, le = 1): boolean {
+  const [x0, y0, x1, y1] = scene.bounds;
+  return p.x >= x0 - le && p.x <= x1 + le && p.y >= y0 - le && p.y <= y1 + le;
+}
+
+/** Xe/người có hiện trong cảnh lúc t không: vật đứng yên luôn hiện; xe chạy ra khỏi khung cảnh thì ẩn. */
+export function hienXe(scene: Scene, variant: VariantId, actor: SceneActor, t: number): boolean {
+  const tr = scene.variants[variant].tracks[actor.id];
+  if (!tr || tr.length < 2) return true;
+  return trongKhung(scene, poseOf(scene, variant, actor, t));
+}
+
+/**
+ * Quỹ đạo CÒN LẠI của một xe (để vẽ vệt mũi tên): từ vị trí lúc t tới hết đường, cắt ở mép khung cảnh và ở lúc va chạm.
+ * Rỗng khi: vật đứng yên, xe đã ra khỏi cảnh, xe đã đi hết đường (không còn di chuyển), hoặc đã va chạm.
+ * Nhờ vậy mũi tên luôn mất cùng xe – không để sót vệt sau khi mô phỏng xong.
+ */
+export function quyDaoConLai(scene: Scene, variant: VariantId, actor: SceneActor, t: number): Pt[] {
+  const v = scene.variants[variant];
+  const tr = v.tracks[actor.id];
+  if (!tr || tr.length < 2 || actor.role === "obstacle") return [];
+  const tc = thoiDiemVaCham(v);
+  if (tc !== null && t >= tc) return [];
+  const p = sampleTrack(tr, t);
+  if (!trongKhung(scene, p)) return [];
+  const out: Pt[] = [[p.x, p.y]];
+  let dai = 0;
+  for (const q of tr) {
+    if (q[0] <= t) continue;
+    if (tc !== null && q[0] > tc) break;
+    if (!trongKhung(scene, { x: q[1], y: q[2] })) break;
+    const a = out[out.length - 1];
+    const d = Math.hypot(q[1] - a[0], q[2] - a[1]);
+    if (d < 0.05) continue;
+    dai += d;
+    out.push([q[1], q[2]]);
+  }
+  return dai < 0.8 ? [] : out;
+}
+
+/** Mốc sự kiện cho thanh thời gian: gộp các sự kiện cùng lúc (cách nhau < 0,3 s) thành một mốc, giữ câu tiếng Việt. */
+export function mocSuKien(scene: Scene, variant: VariantId): { t: number; loai: SceneEvent["type"]; chu: string[] }[] {
+  const out: { t: number; loai: SceneEvent["type"]; chu: string[] }[] = [];
+  for (const e of [...scene.variants[variant].events].sort((a, b) => a.t - b.t)) {
+    const c = chuSuKien(scene, e);
+    const m = out[out.length - 1];
+    if (m && e.t - m.t < 0.3) {
+      if (!m.chu.includes(c)) m.chu.push(c);
+      if (e.type === "collision") m.loai = "collision";
+    } else out.push({ t: e.t, loai: e.type, chu: [c] });
+  }
+  return out;
+}

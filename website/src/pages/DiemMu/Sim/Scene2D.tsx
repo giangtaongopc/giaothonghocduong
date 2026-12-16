@@ -1,0 +1,176 @@
+// Hình 2D nhìn từ trên xuống của một tình huống phát lại (SVG). Toạ độ thế giới (x đông, y bắc) → SVG (x, −y).
+import { useMemo } from "react";
+import { dangPhanh, gonDinh, hienXe, observerZones, poseOf, quyDaoConLai, thoiDiemVaCham, trongVungKhuat } from "@/diemMu/scene/engine";
+import type { Pt, Scene, SceneActor, VariantId, Vocab } from "@/diemMu/scene/types";
+
+const MAU_QD: Record<SceneActor["role"], string> = { player: "#2563EB", hazard: "#F08C00", traffic: "#6B7280", obstacle: "#6B7280" };
+
+const MAU_VACH: Record<string, string> = { yellow: "#F2C200", white: "#FFFFFF", red: "#E5383B" };
+const pts = (p: Pt[]) => p.map(([x, y]) => `${x},${-y}`).join(" ");
+
+/** Điểm nhìn: trung điểm giữa xe người chơi và vật cản/xe nguy hiểm gần nhất, độ rộng đủ chứa cả hai. */
+export function diemNhin(scene: Scene, variant: VariantId, t: number): { cx: number; cy: number; w: number } {
+  const player = scene.actors.find((a) => a.role === "player") ?? scene.actors[0];
+  const p = poseOf(scene, variant, player, t);
+  const others = scene.actors.filter((a) => a.id !== player.id && a.role === "hazard" && hienXe(scene, variant, a, t)).map((a) => poseOf(scene, variant, a, t));
+  const near = others.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+  if (!near) return { cx: p.x, cy: p.y, w: 40 };
+  const sp = Math.hypot(near.x - p.x, near.y - p.y);
+  return { cx: (p.x + near.x) / 2, cy: (p.y + near.y) / 2, w: Math.min(110, Math.max(40, sp * 1.5 + 26)) };
+}
+
+export function Scene2D({ scene, vocab, variant, t }: { scene: Scene; vocab: Vocab; variant: VariantId; t: number }) {
+  const ground = useMemo(() => scene.ground.map((g) => ({ ...g, poly: gonDinh(g.poly) })), [scene]);
+  const view = diemNhin(scene, variant, t);
+  const hh = view.w * 0.62;
+  const oz = observerZones(scene, vocab, variant, t);
+  const trong = trongVungKhuat(scene, vocab, variant, t);
+  const tc = thoiDiemVaCham(scene.variants[variant]);
+  const vaCham = tc !== null && t >= tc ? scene.variants[variant].events.find((e) => e.type === "collision") : undefined;
+
+  return (
+    <svg
+      viewBox={`${view.cx - view.w / 2} ${-view.cy - hh / 2} ${view.w} ${hh}`}
+      preserveAspectRatio="xMidYMid slice"
+      role="img"
+      aria-label={`Hình nhìn từ trên: ${scene.title}`}
+      className="h-full w-full bg-[#A8C98A]"
+    >
+      {ground.map((g, i) => (
+        <polygon key={i} points={pts(g.poly)} fill={vocab.ground[g.kind] ?? "#999"} />
+      ))}
+      {scene.markings.map((m, i) => (
+        <polyline
+          key={i}
+          points={pts(gonDinh(m.pts))}
+          fill="none"
+          stroke={MAU_VACH[m.color] ?? "#fff"}
+          strokeWidth={m.style === "stop" || m.style === "zebra" ? Math.max(m.w, 0.5) : m.w}
+          strokeDasharray={m.style === "dashed" ? "3 6" : undefined}
+        />
+      ))}
+      {scene.objects.map((o, i) => {
+        const d = vocab.objects[o.kind];
+        const mau = d?.color ?? "#adb5bd";
+        if (o.shape === "poly" && o.poly) return <polygon key={i} points={pts(o.poly)} fill={mau} stroke="#0003" strokeWidth={0.1} />;
+        if (o.shape === "cyl") return <circle key={i} cx={o.x} cy={-o.y} r={Math.max(o.l, o.w) / 2} fill={mau} stroke="#0003" strokeWidth={0.1} />;
+        return (
+          <rect
+            key={i}
+            x={-o.l / 2}
+            y={-o.w / 2}
+            width={o.l}
+            height={o.w}
+            fill={mau}
+            stroke="#0003"
+            strokeWidth={0.1}
+            transform={`translate(${o.x} ${-o.y}) rotate(${(-o.rot * 180) / Math.PI})`}
+          />
+        );
+      })}
+      {scene.signs.map((s, i) => (
+        <g key={i}>
+          <circle cx={s.x} cy={-s.y} r={0.6} fill="#fff" stroke="#E5383B" strokeWidth={0.2} />
+          <text x={s.x} y={-s.y - 0.9} fontSize={1} textAnchor="middle" fill="#111" stroke="#fff" strokeWidth={0.25} paintOrder="stroke">
+            {s.code}
+          </text>
+        </g>
+      ))}
+      {oz?.zones.map((z) => (
+        <polygon key={z.name} points={pts(z.poly)} fill="#E11D48" opacity={z.hmax >= scene.observer.targetH ? 0.32 : 0.14} />
+      ))}
+      {scene.actors.map((a) => {
+        // vệt quỹ đạo CÒN LẠI: rỗng khi xe ra khỏi cảnh / hết đường / đã va chạm → mũi tên mất cùng xe
+        const q = quyDaoConLai(scene, variant, a, t);
+        if (q.length < 2) return null;
+        const [ax, ay] = q[q.length - 2];
+        const [bx, by] = q[q.length - 1];
+        const g = (Math.atan2(-(by - ay), bx - ax) * 180) / Math.PI;
+        return (
+          <g key={"qd" + a.id} opacity={0.85}>
+            <polyline points={pts(q)} fill="none" stroke={MAU_QD[a.role]} strokeWidth={0.28} strokeDasharray="0.9 0.6" strokeLinecap="round" />
+            <polygon points="0.9,0 -0.45,0.65 -0.45,-0.65" fill={MAU_QD[a.role]} transform={`translate(${bx} ${-by}) rotate(${g})`} />
+          </g>
+        );
+      })}
+      {scene.actors.map((a) => (
+        <Xe2D key={a.id} scene={scene} vocab={vocab} variant={variant} actor={a} t={t} />
+      ))}
+      {scene.labels.map((l, i) => (
+        <text key={i} x={l.x} y={-l.y} fontSize={1.2} textAnchor="middle" fill="#111" stroke="#fff" strokeWidth={0.3} paintOrder="stroke">
+          {l.text}
+        </text>
+      ))}
+      {scene.conflict && (
+        <circle cx={scene.conflict.x} cy={-scene.conflict.y} r={1.4} fill="none" stroke="#E5383B" strokeWidth={0.18} strokeDasharray="0.6 0.5" opacity={0.7} />
+      )}
+      {vaCham && vaCham.x !== undefined && vaCham.y !== undefined && (
+        <g>
+          <circle cx={vaCham.x} cy={-vaCham.y} r={1.8} fill="#E5383B" opacity={0.55} />
+          <text
+            x={vaCham.x}
+            y={-vaCham.y - 2.4}
+            fontSize={1.5}
+            fontWeight={700}
+            textAnchor="middle"
+            fill="#B91C1C"
+            stroke="#fff"
+            strokeWidth={0.35}
+            paintOrder="stroke"
+          >
+            Va chạm
+          </text>
+        </g>
+      )}
+      {trong.map((x) => {
+        const p = poseOf(scene, variant, x.actor, t);
+        return <circle key={x.actor.id} cx={p.x} cy={-p.y} r={2.6} fill="none" stroke="#E11D48" strokeWidth={0.25} />;
+      })}
+    </svg>
+  );
+}
+
+function Xe2D({ scene, vocab, variant, actor, t }: { scene: Scene; vocab: Vocab; variant: VariantId; actor: SceneActor; t: number }) {
+  const d = vocab.vehicles[actor.type];
+  const p = poseOf(scene, variant, actor, t);
+  if (!hienXe(scene, variant, actor, t)) return null;
+  const L = d?.L ?? 2;
+  const W = d?.W ?? 1;
+  const mau = actor.color ?? d?.color ?? "#868e96";
+  const phanh = dangPhanh(scene, variant, actor, t);
+  const nguoi = (d?.kind ?? "") === "person" || ["nguoi_di_bo", "hoc_sinh", "tre_em", "cong_nhan"].includes(actor.type);
+  return (
+    <g transform={`translate(${p.x} ${-p.y})`}>
+      <g transform={`rotate(${(-p.h * 180) / Math.PI})`}>
+        {nguoi ? (
+          <circle r={Math.max(W, 0.5) / 2 + 0.1} fill={mau} stroke="#1F2937" strokeWidth={0.1} />
+        ) : (
+          <>
+            <rect x={-L / 2} y={-W / 2} width={L} height={W} rx={Math.min(W, L) * 0.22} fill={mau} stroke="#1F2937" strokeWidth={0.1} />
+            {L > 3 && <rect x={L * 0.05} y={-W * 0.36} width={L * 0.2} height={W * 0.72} rx={0.12} fill="#DDE7F0" opacity={0.85} />}
+            {phanh && (
+              <>
+                <rect x={-L / 2 - 0.1} y={-W / 2 + 0.1} width={0.25} height={Math.min(0.5, W / 3)} fill="#FF1A1A" />
+                <rect x={-L / 2 - 0.1} y={W / 2 - 0.1 - Math.min(0.5, W / 3)} width={0.25} height={Math.min(0.5, W / 3)} fill="#FF1A1A" />
+              </>
+            )}
+          </>
+        )}
+      </g>
+      {actor.role !== "traffic" && (
+        <text
+          y={-(Math.abs(Math.sin(p.h)) * L + Math.abs(Math.cos(p.h)) * W) / 2 - 0.8}
+          fontSize={1.1}
+          fontWeight={700}
+          textAnchor="middle"
+          fill={actor.role === "obstacle" ? "#1F2937" : MAU_QD[actor.role]}
+          stroke="#fff"
+          strokeWidth={0.3}
+          paintOrder="stroke"
+        >
+          {actor.label}
+        </text>
+      )}
+    </g>
+  );
+}
