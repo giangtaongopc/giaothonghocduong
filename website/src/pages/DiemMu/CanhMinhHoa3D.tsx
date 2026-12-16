@@ -2,14 +2,15 @@
 // Dùng lại mô hình có sẵn: xe máy có người lái của Sa hình (buildMotorbike: xi nhan, đèn phanh, đầu ngoảnh được), ô tô Sedan của
 // vehicles3d. Phố (vỉa hè, nhà phố, cây, cột đèn) dựng bằng khối đơn giản. Hệ trục thế giới: X = x (ngang, phải là dương),
 // Z = −s (đi tới là −Z, đúng hướng mặt trước của xe máy Sa hình).
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { Html, Line, OrbitControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { ToonLights, ToonSky } from "@/game/components/Toon";
-import { buildMotorbike, WHEEL_RADIUS } from "@/game/sahinh/bikeModel";
+import { buildMotorbike, WHEEL_RADIUS, type MotorbikeRig } from "@/game/sahinh/bikeModel";
 import { Sedan } from "@/vehicles3d/models";
+import { GopKhoi } from "./GopKhoi";
 import { DUONG, GOC, quyDao, sXeNen, trangThai, XE_DO, XE_NEN, type CheDo, type TrangThai, type XeNen } from "@/diemMu/canh/bm001";
 
 export type GocMay = "toan-canh" | "tren-cao" | "tai-xe" | "tu-do";
@@ -164,8 +165,6 @@ const Pho = memo(function Pho() {
       {/* tim đường: vạch vàng kép; vạch chia làn đứt; vạch mép đường */}
       <VachLien x={-0.12} mau="#F2C200" />
       <VachLien x={0.12} mau="#F2C200" />
-      <VachDut x={DUONG.lan} />
-      <VachDut x={-DUONG.lan} />
       <VachLien x={le - 0.25} mau="#FFFFFF" rong={0.12} />
       <VachLien x={-(le - 0.25)} mau="#FFFFFF" rong={0.12} />
       {/* bó vỉa + vỉa hè hai bên */}
@@ -192,11 +191,13 @@ const Pho = memo(function Pho() {
   );
 });
 
-// ───────────────────────── Xe ─────────────────────────
-function Nhan({ chu, mau = "#1F2937", cao = 2.3 }: { chu: string; mau?: string; cao?: number }) {
+// ───────────────────────── Xe (cập nhật vị trí trong vòng vẽ, không qua React) ─────────────────────────
+/** Nhãn nổi trên xe; chữ/màu đổi trực tiếp qua `ref` mỗi khung hình. */
+function Nhan({ spanRef, chu, mau = "#1F2937", cao = 2.3 }: { spanRef?: RefObject<HTMLSpanElement | null>; chu: string; mau?: string; cao?: number }) {
   return (
     <Html position={[0, cao, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: "none" }}>
       <span
+        ref={spanRef}
         style={{ background: "rgba(255,255,255,.92)", color: mau, border: `2px solid ${mau}` }}
         className="block rounded-full px-2 py-0.5 text-[12px] font-bold whitespace-nowrap shadow"
       >
@@ -206,100 +207,54 @@ function Nhan({ chu, mau = "#1F2937", cao = 2.3 }: { chu: string; mau?: string; 
   );
 }
 
-function OTo({
-  s,
-  x,
-  mau,
-  chieu = 1,
-  phanh = false,
-  nhan,
-  mauNhan,
-}: {
-  s: number;
-  x: number;
-  mau: string;
-  chieu?: 1 | -1;
-  phanh?: boolean;
-  nhan?: string;
-  mauNhan?: string;
-}) {
+const quayOTo = (chieu: 1 | -1) => (chieu > 0 ? Math.PI / 2 : -Math.PI / 2);
+const DEN_PHANH = new THREE.MeshBasicMaterial({ color: "#FF1A1A" });
+
+/** Thân ô tô Sedan + đèn phanh to (bật/tắt bằng visible – không dùng đèn điểm để khỏi biên dịch lại shader). */
+function ThanOTo({ mau, phanhRef }: { mau: string; phanhRef?: RefObject<THREE.Group | null> }) {
   return (
-    <group position={[x, 0, -s]} rotation={[0, chieu > 0 ? Math.PI / 2 : -Math.PI / 2, 0]}>
+    <>
       <Sedan color={mau} />
-      {phanh && (
-        <>
-          {[0.6, -0.6].map((z) => (
-            <mesh key={z} position={[-2.33, 0.74, z]}>
-              <boxGeometry args={[0.05, 0.18, 0.36]} />
-              <meshBasicMaterial color="#FF1A1A" />
-            </mesh>
-          ))}
-          <pointLight position={[-2.8, 0.8, 0]} color="#FF2A2A" intensity={6} distance={4} />
-        </>
-      )}
-      {nhan && (
-        <group rotation={[0, chieu > 0 ? -Math.PI / 2 : Math.PI / 2, 0]}>
-          <Nhan chu={nhan} mau={mauNhan} cao={2.2} />
-        </group>
-      )}
-    </group>
+      <group ref={phanhRef} visible={false}>
+        {[0.6, -0.6].map((z) => (
+          <mesh key={z} position={[-2.33, 0.74, z]} material={DEN_PHANH}>
+            <boxGeometry args={[0.05, 0.2, 0.4]} />
+          </mesh>
+        ))}
+      </group>
+    </>
   );
 }
 
-function XeMayRig({
-  s,
-  x,
-  lech = 0,
-  mau,
-  mu = "#F2F2F2",
-  simple = false,
-  xiNhan = null,
-  phanh = false,
-  dau = 0,
-  t,
-  chieu = 1,
-  children,
-}: {
-  s: number;
-  x: number;
-  lech?: number;
-  mau: string;
-  mu?: string;
-  simple?: boolean;
-  xiNhan?: "trai" | "phai" | null;
-  phanh?: boolean;
-  /** góc quay đầu người lái (rad, dương = sang trái) */
-  dau?: number;
-  t: number;
-  chieu?: 1 | -1;
-  children?: ReactNode;
-}) {
+function useXeMay(mau: string, mu: string, simple: boolean) {
   const rig = useMemo(() => buildMotorbike({ paint: mau, helmet: mu, rider: true, layer: 0, number: null, simple, textures: false }), [mau, mu, simple]);
   useEffect(() => () => rig.dispose(), [rig]);
-  const dauRef = useRef(dau);
-  dauRef.current = dau;
-  useLayoutEffect(() => {
-    const quay = s / WHEEL_RADIUS;
-    rig.rearWheel.rotation.x = -quay;
-    rig.frontWheel.rotation.x = 0.45 - quay;
-    rig.lean.rotation.z = lech * 0.9;
-    rig.steer.rotation.y = lech * 0.8;
-    const nhay = t % 0.66 < 0.33;
-    rig.signalL.emissiveIntensity = xiNhan === "trai" && nhay ? 2.8 : 0;
-    rig.signalR.emissiveIntensity = xiNhan === "phai" && nhay ? 2.8 : 0;
-    rig.brake.emissiveIntensity = phanh ? 2.4 : 0.35;
-    rig.head.emissiveIntensity = 1.2;
-  });
-  // đầu người lái quay mượt
-  useFrame((_, dt) => {
-    if (!rig.riderHead) return;
-    const h = rig.riderHead.rotation;
-    h.y += (dauRef.current - h.y) * Math.min(1, dt * 8);
-  });
+  return rig;
+}
+
+function datXeMay(rig: MotorbikeRig, s: number, lech: number, xiNhan: "trai" | "phai" | null, phanh: boolean, t: number) {
+  const quay = s / WHEEL_RADIUS;
+  rig.rearWheel.rotation.x = -quay;
+  rig.frontWheel.rotation.x = 0.45 - quay;
+  rig.lean.rotation.z = lech * 0.9;
+  rig.steer.rotation.y = lech * 0.8;
+  const nhay = t % 0.66 < 0.33;
+  rig.signalL.emissiveIntensity = xiNhan === "trai" && nhay ? 2.8 : 0;
+  rig.signalR.emissiveIntensity = xiNhan === "phai" && nhay ? 2.8 : 0;
+  rig.brake.emissiveIntensity = phanh ? 2.4 : 0.35;
+  rig.head.emissiveIntensity = 1.2;
+}
+
+/** Xe máy nền (chạy đều): rig dựng một lần, luôn gắn trong cảnh, chỉ ẩn khi ra khỏi đoạn phố. */
+function XeMayNen({ x, gRef }: { x: XeNen; gRef: (g: THREE.Group | null) => void }) {
+  const rig = useXeMay(x.mau, "#FFD166", true);
   return (
-    <group position={[x, 0, -s]} rotation={[0, chieu > 0 ? lech : Math.PI + lech, 0]}>
-      <primitive object={rig.root} />
-      {children}
+    <group ref={gRef}>
+      <group rotation={[0, x.chieu > 0 ? 0 : Math.PI, 0]}>
+        <GopKhoi>
+          <primitive object={rig.root} />
+        </GopKhoi>
+      </group>
     </group>
   );
 }
@@ -322,95 +277,6 @@ function quatGeo(a0: number, a1: number, r: number, goc: [number, number] = [0, 
   return g;
 }
 
-function VungQuanSat({ st }: { st: TrangThai }) {
-  const geo = useMemo(
-    () => ({
-      guongTrai: quatGeo(GOC.guongTam - GOC.guongNua, GOC.guongTam + GOC.guongNua, GOC.guongDai, [-0.38, -0.3]),
-      guongPhai: quatGeo(-GOC.guongTam - GOC.guongNua, -GOC.guongTam + GOC.guongNua, GOC.guongDai, [0.38, -0.3]),
-      muTrai: quatGeo(GOC.muTu, GOC.muDen, GOC.muDai),
-    }),
-    [],
-  );
-  useEffect(() => () => Object.values(geo).forEach((g) => g.dispose()), [geo]);
-  const { nhin } = st.xeMay;
-  const daNgoanh = nhin === "ngoanh";
-  return (
-    <group position={[0, 0.05, 0]}>
-      <mesh geometry={geo.guongTrai} renderOrder={2}>
-        <meshBasicMaterial color="#2F80ED" transparent opacity={nhin === "guong" ? 0.42 : 0.16} depthWrite={false} side={THREE.DoubleSide} />
-      </mesh>
-      <mesh geometry={geo.guongPhai} renderOrder={2}>
-        <meshBasicMaterial color="#2F80ED" transparent opacity={nhin === "guong" ? 0.3 : 0.1} depthWrite={false} side={THREE.DoubleSide} />
-      </mesh>
-      <mesh geometry={geo.muTrai} renderOrder={3}>
-        <meshBasicMaterial
-          color={daNgoanh ? "#22C55E" : "#E11D48"}
-          transparent
-          opacity={daNgoanh ? 0.45 : st.nguyHiem ? 0.55 : 0.32}
-          depthWrite={false}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-    </group>
-  );
-}
-
-// ───────────────────────── Máy quay ─────────────────────────
-function MayQuay({ goc, st }: { goc: GocMay; st: TrangThai }) {
-  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
-  const stRef = useRef(st);
-  stRef.current = st;
-  const look = useRef(new THREE.Vector3());
-  const init = useRef(false);
-  useEffect(() => {
-    init.current = false;
-  }, [goc]);
-  useFrame((_, dt) => {
-    if (goc === "tu-do") return;
-    const { xeMay: m, oTo: o } = stRef.current;
-    const sm = m.s;
-    const pos = new THREE.Vector3();
-    const tg = new THREE.Vector3();
-    if (goc === "toan-canh") {
-      // trên mặt đường, phía sau bên trái, nhìn chéo xuống: thấy cả xe máy, ô tô sau, ô tô đỗ và vùng mù
-      const sc = (sm + Math.max(o.s, sm - 16)) / 2;
-      pos.set(-6, 12, -sc + 17);
-      tg.set(3.2, 0, -sc - 4);
-    } else if (goc === "tren-cao") {
-      pos.set(1.5, 60, -sm + 5);
-      tg.set(1.5, 0, -sm - 2);
-    } else {
-      // mắt tài xế ô tô phía sau (ghế lái bên trái xe)
-      pos.set(o.x - 0.38, 1.42, -(o.s + 0.45));
-      tg.set(o.x - 0.1, 1.0, -(o.s + 20));
-    }
-    const k = init.current ? Math.min(1, dt * 4) : 1;
-    init.current = true;
-    camera.position.lerp(pos, k);
-    look.current.lerp(tg, k);
-    camera.lookAt(look.current);
-    const fov = goc === "tai-xe" ? 70 : goc === "tren-cao" ? 32 : 45;
-    if (camera.fov !== fov) {
-      camera.fov = fov;
-      camera.updateProjectionMatrix();
-    }
-  });
-  return goc === "tu-do" ? (
-    <OrbitControls target={[st.xeMay.x - 1, 0.5, -st.xeMay.s]} enablePan maxPolarAngle={Math.PI / 2 - 0.05} minDistance={4} maxDistance={70} />
-  ) : null;
-}
-
-// ───────────────────────── Cảnh ─────────────────────────
-function XeNenView({ x, t }: { x: XeNen; t: number }) {
-  const s = sXeNen(x, t);
-  if (s < S_DAU || s > S_CUOI) return null;
-  return x.loai === "oto" ? (
-    <OTo s={s} x={x.x} mau={x.mau} chieu={x.chieu} />
-  ) : (
-    <XeMayRig s={s} x={x.x} mau={x.mau} mu="#FFD166" simple t={t} chieu={x.chieu} />
-  );
-}
-
 function QuyDao({ cd }: { cd: CheDo }) {
   const q = useMemo(() => quyDao(cd), [cd]);
   const toV = (p: [number, number]) => [p[1], 0.06, -p[0]] as [number, number, number];
@@ -422,11 +288,209 @@ function QuyDao({ cd }: { cd: CheDo }) {
   );
 }
 
-export function CanhMinhHoa3D({ cd, t, goc, nhan = true }: { cd: CheDo; t: number; goc: GocMay; nhan?: boolean }) {
-  const st = trangThai(cd, t);
-  const m = st.xeMay;
-  const o = st.oTo;
-  const dau = m.nhin === "ngoanh" ? 1.3 : m.nhin === "guong" ? 0.45 : 0;
+// ───────────────────────── Cảnh + máy quay ─────────────────────────
+export interface CanhProps {
+  cd: CheDo;
+  goc: GocMay;
+  /** Đọc thời điểm hiện tại (giây) – cùng một đồng hồ với hình 2D và bảng bên. */
+  layT: () => number;
+  /** Báo FPS và số lệnh vẽ mỗi giây. */
+  onPerf?: (fps: number, calls: number) => void;
+}
+
+const V = () => new THREE.Vector3();
+
+function Canh({ cd, goc, layT, onPerf }: CanhProps) {
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const gl = useThree((s) => s.gl);
+  const xm = useXeMay("#F59E0B", "#FFFFFF", false);
+  const xmG = useRef<THREE.Group>(null);
+  const otoG = useRef<THREE.Group>(null);
+  const otoPhanh = useRef<THREE.Group>(null);
+  const otoNhan = useRef<HTMLSpanElement>(null);
+  const nen = useRef(new Map<string, { g: THREE.Group; rig?: MotorbikeRig }>());
+  const mat = useMemo(
+    () => ({
+      guongT: new THREE.MeshBasicMaterial({ color: "#2F80ED", transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }),
+      guongP: new THREE.MeshBasicMaterial({ color: "#2F80ED", transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }),
+      mu: new THREE.MeshBasicMaterial({ color: "#E11D48", transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }),
+    }),
+    [],
+  );
+  const geo = useMemo(
+    () => ({
+      guongT: quatGeo(GOC.guongTam - GOC.guongNua, GOC.guongTam + GOC.guongNua, GOC.guongDai, [-0.38, -0.3]),
+      guongP: quatGeo(-GOC.guongTam - GOC.guongNua, -GOC.guongTam + GOC.guongNua, GOC.guongDai, [0.38, -0.3]),
+      mu: quatGeo(GOC.muTu, GOC.muDen, GOC.muDai),
+    }),
+    [],
+  );
+  useEffect(
+    () => () => {
+      Object.values(geo).forEach((g) => g.dispose());
+      Object.values(mat).forEach((m) => m.dispose());
+    },
+    [geo, mat],
+  );
+
+  const cam = useRef({ pos: V(), look: V(), chuyen: true, tmpP: V(), tmpL: V() });
+  useEffect(() => {
+    cam.current.chuyen = true;
+  }, [goc, cd]);
+  const perf = useRef({ n: 0, t: 0 });
+  const nhanCu = useRef("");
+
+  useFrame((_, dt) => {
+    const t = layT();
+    const st: TrangThai = trangThai(cd, t);
+    const m = st.xeMay;
+    const o = st.oTo;
+    // xe máy chính
+    const g = xmG.current;
+    if (g) {
+      g.position.set(m.x, 0, -m.s);
+      g.rotation.y = m.lech;
+    }
+    datXeMay(xm, m.s, m.lech, m.xiNhan, m.phanh, t);
+    if (xm.riderHead) {
+      const dau = m.nhin === "ngoanh" ? 1.3 : m.nhin === "guong" ? 0.45 : 0;
+      xm.riderHead.rotation.y += (dau - xm.riderHead.rotation.y) * Math.min(1, dt * 8);
+    }
+    // vùng quan sát
+    mat.guongT.opacity = m.nhin === "guong" ? 0.42 : 0.16;
+    mat.guongP.opacity = m.nhin === "guong" ? 0.3 : 0.1;
+    const ngoanh = m.nhin === "ngoanh";
+    mat.mu.color.set(ngoanh ? "#22C55E" : "#E11D48");
+    mat.mu.opacity = ngoanh ? 0.45 : st.nguyHiem ? 0.55 : 0.32;
+    // ô tô phía sau
+    if (otoG.current) otoG.current.position.set(o.x, 0, -o.s);
+    if (otoPhanh.current) otoPhanh.current.visible = o.phanh;
+    const chu = o.phanh ? "Phanh gấp!" : "Ô tô phía sau";
+    if (otoNhan.current && nhanCu.current !== chu) {
+      nhanCu.current = chu;
+      const mau = o.phanh ? "#B91C1C" : "#1D4ED8";
+      otoNhan.current.textContent = chu;
+      otoNhan.current.style.color = mau;
+      otoNhan.current.style.borderColor = mau;
+    }
+    // xe nền
+    for (const x of XE_NEN) {
+      const e = nen.current.get(x.id);
+      if (!e) continue;
+      const s = sXeNen(x, t);
+      e.g.visible = s > S_DAU && s < S_CUOI;
+      e.g.position.set(x.x, 0, -s);
+      if (e.rig) datXeMay(e.rig, s * x.chieu, 0, null, false, t);
+    }
+    // máy quay: bám đúng vị trí xe (không đuổi theo) – chỉ chuyển mượt lúc đổi góc
+    if (goc !== "tu-do") {
+      const c = cam.current;
+      const pos = c.tmpP;
+      const tg = c.tmpL;
+      if (goc === "toan-canh") {
+        const sc = (m.s + Math.max(o.s, m.s - 16)) / 2;
+        pos.set(-6, 12, -sc + 17);
+        tg.set(3.2, 0, -sc - 4);
+      } else if (goc === "tren-cao") {
+        pos.set(1.5, 60, -m.s + 5);
+        tg.set(1.5, 0, -m.s - 2);
+      } else {
+        pos.set(o.x - 0.38, 1.42, -(o.s + 0.45));
+        tg.set(o.x - 0.1, 1.0, -(o.s + 20));
+      }
+      if (c.chuyen) {
+        const k = Math.min(1, dt * 5);
+        c.pos.lerp(pos, k);
+        c.look.lerp(tg, k);
+        if (c.pos.distanceTo(pos) < 0.05) c.chuyen = false;
+      } else {
+        c.pos.copy(pos);
+        c.look.copy(tg);
+      }
+      camera.position.copy(c.pos);
+      camera.lookAt(c.look);
+      const fov = goc === "tai-xe" ? 70 : goc === "tren-cao" ? 32 : 45;
+      if (camera.fov !== fov) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+    }
+    // đo FPS
+    const p = perf.current;
+    p.n++;
+    p.t += dt;
+    if (p.t >= 1) {
+      onPerf?.(Math.round(p.n / p.t), gl.info.render.calls);
+      p.n = 0;
+      p.t = 0;
+    }
+  });
+
+  return (
+    <>
+      <ToonSky fog={[70, 190]} />
+      <ToonLights />
+      <GopKhoi>
+        <Pho />
+      </GopKhoi>
+      <VachDut x={DUONG.lan} />
+      <VachDut x={-DUONG.lan} />
+      <QuyDao cd={cd} />
+      <group position={[XE_DO.x, 0, -(XE_DO.s0 + XE_DO.s1) / 2]} rotation={[0, quayOTo(1), 0]}>
+        <GopKhoi>
+          <ThanOTo mau="#C0392B" />
+        </GopKhoi>
+        <group rotation={[0, -quayOTo(1), 0]}>
+          <Nhan chu="Ô tô đang đỗ" mau="#7F1D1D" cao={2.2} />
+        </group>
+      </group>
+      <group ref={otoG}>
+        <group rotation={[0, quayOTo(1), 0]}>
+          <ThanOTo mau="#2563EB" phanhRef={otoPhanh} />
+        </group>
+        <Nhan spanRef={otoNhan} chu="Ô tô phía sau" mau="#1D4ED8" cao={2.2} />
+      </group>
+      <group ref={xmG}>
+        <primitive object={xm.root} />
+        <group position={[0, 0.05, 0]}>
+          <mesh geometry={geo.guongT} material={mat.guongT} renderOrder={2} />
+          <mesh geometry={geo.guongP} material={mat.guongP} renderOrder={2} />
+          <mesh geometry={geo.mu} material={mat.mu} renderOrder={3} />
+        </group>
+        <Nhan chu="Xe máy" mau="#B45309" cao={2.1} />
+      </group>
+      {XE_NEN.map((x) =>
+        x.loai === "oto" ? (
+          <group
+            key={x.id}
+            ref={(g) => {
+              if (g) nen.current.set(x.id, { g });
+              else nen.current.delete(x.id);
+            }}
+          >
+            <group rotation={[0, quayOTo(x.chieu), 0]}>
+              <GopKhoi>
+                <ThanOTo mau={x.mau} />
+              </GopKhoi>
+            </group>
+          </group>
+        ) : (
+          <XeMayNen
+            key={x.id}
+            x={x}
+            gRef={(g) => {
+              if (g) nen.current.set(x.id, { g });
+              else nen.current.delete(x.id);
+            }}
+          />
+        ),
+      )}
+      {goc === "tu-do" && <OrbitControls target={[3, 0.5, -30]} enablePan maxPolarAngle={Math.PI / 2 - 0.05} minDistance={4} maxDistance={70} />}
+    </>
+  );
+}
+
+export function CanhMinhHoa3D(props: CanhProps) {
   return (
     <SafeCanvas
       className="h-full w-full"
@@ -434,30 +498,7 @@ export function CanhMinhHoa3D({ cd, t, goc, nhan = true }: { cd: CheDo; t: numbe
       allowShadows={false}
       fallback={<p className="p-4 text-muted">Máy này không vẽ được hình 3D, hãy chọn hình 2D.</p>}
     >
-      <ToonSky fog={[70, 190]} />
-      <ToonLights />
-      <Pho />
-      <QuyDao cd={cd} />
-      {/* ô tô đang đỗ sát lề phải */}
-      <OTo s={(XE_DO.s0 + XE_DO.s1) / 2} x={XE_DO.x} mau="#C0392B" nhan={nhan ? "Ô tô đang đỗ" : undefined} mauNhan="#7F1D1D" />
-      {/* ô tô cùng chiều phía sau */}
-      <OTo
-        s={o.s}
-        x={o.x}
-        mau="#2563EB"
-        phanh={o.phanh}
-        nhan={nhan ? (o.phanh ? "Phanh gấp!" : "Ô tô phía sau") : undefined}
-        mauNhan={o.phanh ? "#B91C1C" : "#1D4ED8"}
-      />
-      {/* xe máy */}
-      <XeMayRig s={m.s} x={m.x} lech={m.lech} mau="#F59E0B" mu="#FFFFFF" xiNhan={m.xiNhan} phanh={m.phanh} dau={dau} t={t}>
-        <VungQuanSat st={st} />
-        {nhan && <Nhan chu="Xe máy" mau="#B45309" cao={2.1} />}
-      </XeMayRig>
-      {XE_NEN.map((x) => (
-        <XeNenView key={x.id} x={x} t={t} />
-      ))}
-      <MayQuay goc={goc} st={st} />
+      <Canh {...props} />
     </SafeCanvas>
   );
 }

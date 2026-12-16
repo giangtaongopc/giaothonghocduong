@@ -1,13 +1,14 @@
 // Cảnh minh hoạ BM001 (xe máy tránh ô tô đỗ, không quan sát sau): khung trình diễn vừa một màn hình, chia 6:4 trên màn rộng.
 // Hai cách làm (sai / đúng) chạy trên cùng dòng thời gian src/diemMu/canh/bm001.ts; xem bằng 3D (tải lười) hoặc 2D nhìn từ trên.
 // Số đo trong cảnh là giả định để dựng hình – ghi rõ trên trang.
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CircleCheck, CircleX, Pause, Play, RotateCcw } from "lucide-react";
 import { DUONG, GOC, quyDao, sXeNen, thoiLuong, trangThai, XE_DO, XE_NEN, type CheDo, type TrangThai } from "@/diemMu/canh/bm001";
 import { cacBuoc, getTinhHuong } from "@/diemMu/data";
 import type { GocMay } from "./CanhMinhHoa3D";
 
-const Canh3D = lazy(() => import("./CanhMinhHoa3D").then((m) => ({ default: m.CanhMinhHoa3D })));
+// memo: cảnh 3D tự đọc đồng hồ trong vòng vẽ, không vẽ lại theo React mỗi khung hình
+const Canh3D = lazy(() => import("./CanhMinhHoa3D").then((m) => ({ default: memo(m.CanhMinhHoa3D) })));
 
 const GOC_MAY: { id: GocMay; ten: string }[] = [
   { id: "toan-canh", ten: "Toàn cảnh" },
@@ -26,33 +27,46 @@ export function CanhMinhHoa() {
   const [goc, setGoc] = useState<GocMay>("toan-canh");
   const [t, setT] = useState(0);
   const [chay, setChay] = useState(false);
-  const raf = useRef(0);
+  const [perf, setPerf] = useState<{ fps: number; calls: number } | null>(null);
   const T = thoiLuong(cd);
+  // Một đồng hồ chung: thời điểm = mốc + thời gian thật đã trôi khi đang chạy. 3D và 2D cùng đọc nên luôn khớp nhau.
+  const dongHo = useRef({ moc: 0, batDau: 0, chay: false, T });
+  dongHo.current.T = T;
+  const layT = useCallback(() => {
+    const c = dongHo.current;
+    return c.chay ? Math.min(c.T, c.moc + (performance.now() - c.batDau) / 1000) : c.moc;
+  }, []);
+  const datT = useCallback((v: number, ch: boolean) => {
+    const c = dongHo.current;
+    c.moc = v;
+    c.batDau = performance.now();
+    c.chay = ch;
+    setT(v);
+    setChay(ch);
+  }, []);
+  const onPerf = useCallback((fps: number, calls: number) => setPerf({ fps, calls }), []);
 
+  // cập nhật chữ, thanh trượt, hình 2D theo đồng hồ
   useEffect(() => {
     if (!chay) return;
-    let last = performance.now();
-    const step = (now: number) => {
-      const dt = Math.min(0.1, (now - last) / 1000);
-      last = now;
-      setT((v) => {
-        const n = v + dt;
-        if (n >= T) {
-          setChay(false);
-          return T;
-        }
-        return n;
-      });
-      raf.current = requestAnimationFrame(step);
+    let raf = 0;
+    const step = () => {
+      const v = layT();
+      if (v >= dongHo.current.T) {
+        datT(dongHo.current.T, false);
+        return;
+      }
+      setT(v);
+      raf = requestAnimationFrame(step);
     };
-    raf.current = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf.current);
-  }, [chay, T]);
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [chay, layT, datT]);
 
   const doiCheDo = (c: CheDo) => {
     setCd(c);
-    setT(0);
-    setChay(true);
+    dongHo.current.T = thoiLuong(c);
+    datT(0, true);
   };
   const st = trangThai(cd, t);
 
@@ -81,7 +95,7 @@ export function CanhMinhHoa() {
         <div className="relative h-[min(60vh,540px)] min-h-[320px] overflow-hidden rounded-2xl border-2 border-line bg-[#CFE8F5]">
           {che3d ? (
             <Suspense fallback={<p className="p-4 text-muted">Đang tải cảnh 3D…</p>}>
-              <Canh3D cd={cd} t={t} goc={goc} />
+              <Canh3D cd={cd} goc={goc} layT={layT} onPerf={onPerf} />
             </Suspense>
           ) : (
             <Canh2D cd={cd} st={st} />
@@ -95,6 +109,14 @@ export function CanhMinhHoa() {
           >
             {st.loi}
           </p>
+          {che3d && perf && (
+            <span
+              className="pointer-events-none absolute top-2 right-2 rounded-lg bg-ink/80 px-2 py-1 text-xs font-bold text-white tabular-nums"
+              title="Số khung hình mỗi giây · số lệnh vẽ mỗi khung"
+            >
+              {perf.fps} FPS · {perf.calls} lệnh vẽ
+            </span>
+          )}
           {che3d && (
             <div className="absolute inset-x-2 bottom-2 flex flex-wrap gap-1.5" role="group" aria-label="Góc máy quay">
               {GOC_MAY.map((g) => (
@@ -115,17 +137,10 @@ export function CanhMinhHoa() {
         </div>
 
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => (t >= T ? (setT(0), setChay(true)) : setChay((v) => !v))} className={tab(false)}>
+          <button type="button" onClick={() => (t >= T ? datT(0, true) : datT(layT(), !chay))} className={tab(false)}>
             {chay ? <Pause className="size-5" aria-hidden /> : <Play className="size-5" aria-hidden />} {chay ? "Tạm dừng" : "Chạy"}
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setT(0);
-              setChay(false);
-            }}
-            className={tab(false)}
-          >
+          <button type="button" onClick={() => datT(0, false)} className={tab(false)}>
             <RotateCcw className="size-5" aria-hidden /> Làm lại
           </button>
           <input
@@ -134,10 +149,7 @@ export function CanhMinhHoa() {
             max={T}
             step={0.02}
             value={t}
-            onChange={(e) => {
-              setChay(false);
-              setT(Number(e.target.value));
-            }}
+            onChange={(e) => datT(Number(e.target.value), false)}
             aria-label="Thời điểm trong tình huống"
             className="min-w-40 flex-1"
           />
