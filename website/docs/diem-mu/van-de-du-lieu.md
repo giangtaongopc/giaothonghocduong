@@ -42,10 +42,14 @@ Tốc độ, gia tốc (xe tải 1 m/s², ô tô phanh 7 m/s²), thời gian ph�
 chiếu tài liệu. Ngân hàng nên cập nhật `scenes.json` 4 tình huống này cho khớp.
 
 1. **BM011** – ngân hàng cho xe máy đi từ phía sau và dừng ở x = −16,15, nằm **bên trong** thân xe tải (thân xe −17,65…−10,15):
-   thực chất là đâm vào đuôi xe, không phải "chen sát đầu xe". Phương án đúng cho xe máy dừng cạnh thùng hàng (vùng mù hông),
-   không phải "ngang cửa cabin" như lời kể. Web: xe tải đã dừng chờ đèn (đầu xe cách vạch dừng 2,5 m); xe máy đi làn trái
-   vượt lên, len vào trước cản (khe 0,6 m, không vượt vạch dừng); đèn xanh 9,5 s, xe tải lăn bánh → va chạm 4 km/h. Nên
-   làm: xe máy dừng làn trái ngang cửa cabin (phía người lái), chờ xe tải đi trước. Nhãn "Đèn đỏ đến giây 9,5" đổi theo.
+   thực chất là đâm vào đuôi xe, không phải "chen sát đầu xe"; xe tải đi làn ngoài cùng bên phải; đèn tín hiệu chỉ là cột
+   tĩnh + chữ "Đèn đỏ đến giây 5". Dựng lại lần 2 theo chủ dự án (17/12): **xe lớn đi làn trái, xe máy đi làn phải**; đèn
+   tín hiệu đổi màu thật (đỏ → xanh lúc 9,5 s, trường `den` của dữ liệu cảnh, vẽ cả 3D và 2D); xe tải đi thẳng, dừng chờ đèn
+   cách vạch dừng 2 m. Đừng làm: xe máy muốn rẽ trái, đi làn phải lên rồi len sang đứng ngay trước cản xe tải; đèn xanh,
+   xe máy nhích lên ngoặt trái (sẽ phải nhường ô tô đi thẳng ngược chiều) – vẫn trước đầu xe tải; xe tải lăn bánh → va chạm
+   6 km/h. Nên làm: xe máy dừng ở làn phải sau vạch, chếch trước bên phải đầu xe (ngoài vùng khuất), chờ xe tải đi thẳng
+   qua giao lộ và ô tô ngược chiều đi qua rồi mới rẽ trái. Phương án "xe tải rẽ phải ôm cua, xe máy đi thẳng" chủ dự án
+   cũng nêu – thuộc điểm mù hông (nhóm 4), chưa dựng ở đây.
 2. **BM012** – ngân hàng cho học sinh đi xuyên thân xe buýt (x = 6,8 nằm giữa xe buýt) và xuất hiện trước khi xe buýt dừng.
    Web: xe buýt vào bến, dừng hẳn 5,5 s; học sinh xuống ở cửa trước 6,3 s; Đừng làm: vòng ra trước đầu xe buýt (cách cản
    ≈ 1 m) sang đường, ô tô làn trái (≈ 32 km/h) thấy em khi em ló khỏi hông xe buýt, phanh nhưng va chạm 21 km/h. Nên làm:

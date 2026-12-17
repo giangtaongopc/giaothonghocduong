@@ -2,86 +2,128 @@
 // học sinh đi xuyên thân xe buýt, va chạm khi xe tải chưa dừng hẳn, phương án "Nên làm" chỉ đứng yên) nên dựng lại
 // ĐÚNG lời kể (story) của chính ngân hàng, va chạm tính từ hình học. Kích thước xe lấy từ vocab.json của ngân hàng.
 // Tốc độ, gia tốc, thời gian phản xạ là SỐ GIẢ ĐỊNH để dựng hình (ghi ở docs/diem-mu/van-de-du-lieu.md).
-import { quangDuong, quyDao, r2, tron4, vetThang, type SceneJson } from "./chung.ts";
+import { quangDuong, quyDao, r2, taiLuc, tron4, vetThang, type SceneJson, type Track } from "./chung.ts";
 
 const BAC = Math.PI / 2;
 const NAM = -Math.PI / 2;
 const kmh = (v: number) => Math.round(v * 3.6);
-const vi = (t: number) => String(r2(t)).replace(".", ",");
 const timLuc = (tu: number, den: number, dk: (t: number) => boolean) => {
   for (let t = tu; t <= den; t += 0.01) if (dk(t)) return Math.round(t * 100) / 100;
   throw new Error("không tìm được thời điểm");
 };
 
 /**
- * BM011 – xe máy chen sát đầu xe tải chờ đèn đỏ. Đường hai làn mỗi chiều (làn phải y ∈ [−6,5; −3,2], làn trái
- * [−3,2; 0]), vạch dừng x = −9,5. Xe tải (dài 7,5 m) đã dừng chờ đèn, đầu xe cách vạch 2,5 m.
- * Đừng làm: xe máy đi làn trái vượt lên, len vào khoảng trống trước đầu xe tải (cách cản 0,6 m – trong vùng mù trước
- * đầu xe 2,2 m của vocab); đèn xanh, xe máy chậm nổ máy, xe tải lăn bánh (1 m/s²) → va chạm chậm.
- * Nên làm: xe máy dừng ở làn trái ngang cửa cabin (phía người lái – nhìn thấy qua kính cửa/gương), chờ xe tải đi trước.
+ * BM011 – xe máy chen sát đầu xe tải ở đèn đỏ (dựng lại lần 2 theo chủ dự án 17/12/2026). Đường hai làn mỗi chiều:
+ * xe lớn đi làn TRÁI (y ∈ [−3,2; 0]), xe máy đi làn PHẢI (y ∈ [−6,5; −3,2]); vạch dừng x = −9,5; đèn tín hiệu đỏ tới
+ * giây 9,5 rồi xanh (vẽ thật, không chỉ ghi chữ). Xe tải đi thẳng, đã dừng chờ đèn, đầu xe cách vạch dừng 2 m.
+ * Đừng làm: xe máy muốn rẽ trái, đi làn phải lên rồi len sang đứng ngay trước cản xe tải (cách 0,5 m – trong vùng mù
+ * trước đầu xe 2,2 m của vocab). Đèn xanh: xe máy nhích lên, ngoặt trái rồi dừng nhường ô tô đi thẳng ngược chiều – vẫn
+ * nằm trước đầu xe tải; xe tải không thấy, lăn bánh đi thẳng (1 m/s²) → va chạm.
+ * Nên làm: xe máy dừng ở làn phải sau vạch, chếch phía trước bên phải đầu xe (tài xế nhìn thấy qua kính – ngoài vùng
+ * khuất), chờ xe tải đi thẳng qua hết giao lộ và ô tô ngược chiều đi qua rồi mới rẽ trái vào đường ngang.
  */
 export function vaBM011(sc: SceneJson) {
-  const YT = -4.9;
-  const XF = -12; // cản trước xe tải
+  const YP = -4.85; // tâm làn phải (xe máy)
+  const YT = -1.6; // tâm làn trái (xe tải)
+  const XF = -11.5; // cản trước xe tải
   const XT = XF - 3.75;
-  const G = 9.5; // đèn xanh
-  const A = 1.0;
-  const xeTai = (tDung?: number) => quangDuong(0, [[G, A]], 6, tDung);
-  sc.labels = [{ x: -14, y: -9.5, text: `Đèn đỏ đến giây ${vi(G)}` }];
+  const G = 9.5; // đèn chuyển xanh
+  const xeTai = (tDung?: number) => quangDuong(0, [[G, 1.0]], 8, tDung);
+  sc.labels = [];
+  for (const a of sc.actors) {
+    if (a.id === "h") a.label = "Xe tải (đi thẳng)";
+    if (a.id === "p") a.label = "Bạn (xe máy rẽ trái)";
+  }
+  sc.objects = (sc.objects ?? []).filter((o) => o.kind !== "traffic_light"); // thay cột đèn tĩnh bằng đèn đổi màu
+  sc.den = [
+    { x: -10.5, y: -7.6, huong: Math.PI, xanh: { wrong: G, right: G } },
+    { x: 10.5, y: 7.6, huong: 0, xanh: { wrong: G, right: G } },
+  ];
+  // ô tô đi thẳng ngược chiều (làn trái của chiều ngược lại), 9 m/s, qua giữa giao lộ lúc G + 2,6 s
+  const T_GIUA = G + 2.6;
+  const nguoc = (het: number) => vetThang(9 * T_GIUA, 1.65, Math.PI, quangDuong(9, [], 9), het);
+  sc.actors.push({ id: "n", type: "o_to_con", role: "traffic", label: "Ô tô đi thẳng ngược chiều" });
+  const NUA_TAI = 1.2;
+  const goc = (q: { x: number; y: number; h: number }) =>
+    [-1, 1].flatMap((a) =>
+      [-1, 1].map((b) => [q.x + a * 0.95 * Math.cos(q.h) - b * 0.35 * Math.sin(q.h), q.y + a * 0.95 * Math.sin(q.h) + b * 0.35 * Math.cos(q.h)]),
+    );
 
   // Đừng làm
-  const XM = -10.45; // tâm xe máy dừng (dài 1,9 m → đuôi −11,4; đầu −9,5 = vạch dừng)
-  const tVa = timLuc(G, G + 5, (t) => XF + xeTai()(t).s >= XM - 0.95);
+  const moSai: [number, number, number][] = [
+    [0, -45, YP],
+    [5, -15, YP],
+    [6.2, -11.2, -4.6],
+    [7.5, -10.25, -1.9],
+    [7.75, -10.15, YT],
+    [8.0, -10.0, YT],
+    [G + 0.4, -10.0, YT],
+    [G + 2.2, -8.6, -0.95],
+  ];
+  const trSai = quyDao(moSai, 40, 0);
+  const tVa = timLuc(G, G + 8, (t) => {
+    const mui = XF + xeTai()(t).s;
+    return goc(taiLuc(trSai, t)).some(([x, y]) => x <= mui && Math.abs(y - YT) <= NUA_TAI);
+  });
   const sai = sc.variants.wrong;
   sai.duration = tron4(tVa + 2.5);
+  const dungLai = taiLuc(trSai, tVa);
+  sai.tracks.p = trSai
+    .filter((q) => q[0] <= sai.duration + 1e-9)
+    .map((q): Track[number] => (q[0] > tVa ? [q[0], r2(dungLai.x), r2(dungLai.y), r2(dungLai.h), 0] : q));
   sai.tracks.h = vetThang(XT, YT, 0, xeTai(tVa + 0.25), sai.duration);
-  sai.tracks.p = quyDao(
-    [
-      [0, -45, -2.0],
-      [5, -15, -2.0],
-      [6, -11.4, -2.1],
-      [7.5, -10.55, -4.9],
-      [7.75, XM, YT],
-    ],
-    sai.duration,
-    0,
-  );
+  sai.tracks.n = nguoc(sai.duration);
   const vVa = kmh(xeTai()(tVa).v);
   sai.events = [
     { t: 0, type: "seen", by: "p", target: "h" },
-    { t: 7.75, type: "wait", by: "p" },
+    { t: 8, type: "wait", by: "p" },
+    { t: G, type: "den_xanh" },
     { t: G, type: "go", by: "h" },
-    { t: tVa, type: "collision", a: "p", b: "h", x: r2(XM - 0.95), y: YT, kmh: vVa },
+    { t: G + 0.4, type: "go", by: "p" },
+    ...(G + 2.2 < tVa ? [{ t: G + 2.2, type: "wait", by: "p" }] : []),
+    { t: tVa, type: "collision", a: "p", b: "h", x: r2(dungLai.x), y: r2(dungLai.y), kmh: vVa },
   ];
   sai.outcome = { collision: true, impactKmh: vVa, with_: "h" };
 
   // Nên làm
+  const XM = -10.6;
+  const tTaiQua = timLuc(G, 60, (t) => XT - 3.75 + xeTai()(t).s > 2); // đuôi xe tải qua khỏi chỗ xe máy cắt ngang
+  const tNguocQua = T_GIUA + (2.25 + 6) / 9; // đuôi ô tô ngược chiều qua khỏi x = −6
+  const TD = tron4(Math.max(tTaiQua, tNguocQua) + 0.75);
+  const R = 6;
+  const xs = 1.75 - R; // bắt đầu cung rẽ trái, tâm (xs; YP + R), ra làn đi về phía bắc x = 1,75
+  const moDung: [number, number, number][] = [
+    [0, -45, YP],
+    [5, -15, YP],
+    [6.3, XM, YP],
+    [TD, XM, YP],
+    [TD + 2.1, xs, YP],
+  ];
+  const tCung = (R * Math.PI) / 2 / 4;
+  for (let k = 1; k <= 6; k++) {
+    const a = -Math.PI / 2 + (k * Math.PI) / 12;
+    moDung.push([r2(TD + 2.1 + (tCung * k) / 6), r2(xs + R * Math.cos(a)), r2(YP + R + R * Math.sin(a))]);
+  }
+  const tRa = TD + 2.1 + tCung;
+  moDung.push([r2(tRa + 3.4), 1.75, 18]);
   const dung = sc.variants.right;
-  dung.duration = 16;
+  dung.duration = tron4(tRa + 3.4);
+  dung.tracks.p = quyDao(moDung, dung.duration, 0);
   dung.tracks.h = vetThang(XT, YT, 0, xeTai(), dung.duration);
-  dung.tracks.p = quyDao(
-    [
-      [0, -45, -1.6],
-      [4.6, -17.4, -1.6],
-      [6, -13.6, -1.6],
-      [11, -13.6, -1.6],
-      [12, -12.6, -1.6],
-      [13, -10.1, -1.6],
-      [14, -6.1, -1.6],
-      [15, -1.1, -1.6],
-      [16, 3.9, -1.6],
-    ],
-    dung.duration,
-    0,
-  );
+  dung.tracks.n = nguoc(dung.duration);
   dung.events = [
     { t: 0, type: "seen", by: "p", target: "h" },
-    { t: 6, type: "wait", by: "p" },
-    { t: 6, type: "seen", by: "h", target: "p" },
+    { t: 6.3, type: "wait", by: "p" },
+    { t: 6.3, type: "seen", by: "h", target: "p" },
+    { t: G, type: "den_xanh" },
     { t: G, type: "go", by: "h" },
-    { t: 11, type: "go", by: "p" },
+    { t: TD, type: "go", by: "p" },
   ];
-  sc.conflict = { x: XM, y: YT, note: "Xe máy đứng sát cản trước xe tải, thấp hơn mép dưới kính lái – tài xế không nhìn thấy." };
+  sc.conflict = {
+    x: r2(dungLai.x),
+    y: r2(dungLai.y),
+    note: "Xe máy chen lên đứng trước cản xe tải để rẽ trái – thấp hơn mép dưới kính lái, tài xế không nhìn thấy.",
+  };
 }
 
 /**
