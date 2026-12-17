@@ -21,32 +21,22 @@
 //     Đừng làm: người đi bộ đi dọc vỉa hè băng qua miệng hẻm đúng lúc đuôi xe vào → va chạm (tính từ hình học, không
 //     chép số ngân hàng). Nên làm: người đi bộ dừng cách xa, chờ xe vào hẳn trong hẻm (thân xe qua khỏi lối đi) rồi đi tiếp
 //     – đúng lời kể ngân hàng (dữ liệu gốc cho người đứng mãi không đi).
+//  5. Nhóm 3 "Phía trước đầu xe" BM011, BM012, BM013, BM015 (17/12/2026): quỹ đạo ngân hàng sai hình học (xe máy dừng
+//     trong thân xe tải, học sinh đi xuyên xe buýt, xe tải chưa dừng đã va chạm, "Nên làm" BM013 chỉ đứng yên) → dựng lại
+//     theo lời kể ngân hàng ở scripts/diem-mu-canh/nhom3.ts (hàm dùng chung: diem-mu-canh/chung.ts).
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DA_BO } from "../src/diemMu/daBo.ts";
-
-interface Sign {
-  code: string;
-  x: number;
-  y: number;
-  facing: number;
-  label: string;
-}
-type Track = [number, number, number, number, number][];
-interface SceneJson {
-  id: string;
-  signs: Sign[];
-  actors: { id: string; type: string; role: string; label: string; static?: number[]; hien?: Record<string, number[]>; taiXeCua?: string }[];
-  variants: Record<string, { duration: number; tracks: Record<string, Track>; events: Record<string, unknown>[] }>;
-}
+import { quyDao, r2, type SceneJson, type Sign } from "./diem-mu-canh/chung.ts";
+import { vaBM011, vaBM012, vaBM013, vaBM015 } from "./diem-mu-canh/nhom3.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const nguon = resolve(root, "../nganhangthoatdiemmu/Sinh Tinh Huong Auto");
 const ra = resolve(root, "src/data/diem-mu/scenes");
 /** Các tình huống đã làm xong trên web (thêm nhóm mới thì thêm mã vào đây). */
-const DA_LAM = ["BM001", "BM002", "BM003", "BM004", "BM005", "BM007", "BM008", "BM009", "BM010"];
+const DA_LAM = ["BM001", "BM002", "BM003", "BM004", "BM005", "BM007", "BM008", "BM009", "BM010", "BM011", "BM012", "BM013", "BM015"];
 
 const DO_XE = (x: number, y: number, facing = 0): Sign => ({ code: "I.408", x, y, facing, label: "Nơi đỗ xe" });
 const CAM_DUNG_DO = (x: number, y: number, facing = 0): Sign => ({ code: "P.130", x, y, facing, label: "Cấm dừng xe và đỗ xe" });
@@ -58,38 +48,6 @@ const BIEN_THEM: Record<string, Sign[]> = {
   BM005: [CAM_DUNG_DO(-6, -3.6)], // ô tô đỗ ở đoạn đường cong hẹp – Điều 18 khoản 4 điểm b
   BM009: [DO_XE(-14, -8.4)], // bãi đỗ xe
 };
-
-const r2 = (n: number) => Math.round(n * 100) / 100;
-/**
- * Quỹ đạo từ các mốc [t, x, y] (đi thẳng đều giữa hai mốc), lấy mẫu 0,25 s trong [0, het].
- * h: hướng đi (người) – đứng yên thì giữ hướng trước; `hCo` cố định hướng đầu xe (xe lùi: hướng ngược chiều di chuyển).
- */
-function quyDao(moc: [number, number, number][], het: number, h0: number, hCo?: number): Track {
-  const tai = (t: number): [number, number] => {
-    if (t <= moc[0][0]) return [moc[0][1], moc[0][2]];
-    for (let i = 0; i < moc.length - 1; i++) {
-      const [ta, xa, ya] = moc[i];
-      const [tb, xb, yb] = moc[i + 1];
-      if (t <= tb) {
-        const k = (t - ta) / (tb - ta || 1);
-        return [xa + (xb - xa) * k, ya + (yb - ya) * k];
-      }
-    }
-    const c = moc[moc.length - 1];
-    return [c[1], c[2]];
-  };
-  const out: Track = [];
-  let h = h0;
-  for (let i = 0; i * 0.25 <= het + 1e-9; i++) {
-    const t = i * 0.25;
-    const [x, y] = tai(t);
-    const [x2, y2] = tai(t + 0.25);
-    const d = Math.hypot(x2 - x, y2 - y);
-    if (hCo === undefined && d > 0.01) h = Math.atan2(y2 - y, x2 - x);
-    out.push([t, r2(x), r2(y), r2(hCo ?? h), r2(d / 0.25)]);
-  }
-  return out;
-}
 
 /** Bản vá 3: BM007 "Nên làm" – tài xế xuống xe kiểm tra, dắt trẻ vào nhà rồi mới lùi chậm. */
 function vaBM007(sc: SceneJson) {
@@ -216,7 +174,7 @@ function vaBM008(sc: SceneJson) {
     { t: 0, type: "seen", by: "h", target: "p" },
     { t: tVa, type: "collision", a: "p", b: "h", x: r2(xVa), y: Y_HE, kmh: vSai },
   ];
-  (sai as { outcome?: unknown }).outcome = { collision: true, impactKmh: vSai, with_: "h" };
+  sai.outcome = { collision: true, impactKmh: vSai, with_: "h" };
 
   // Nên làm: dừng ở x = 8 (cách miệng hẻm 5 m) lúc 10 s, chờ cả thân xe qua khỏi lối đi vỉa hè rồi mới đi tiếp
   const dung = sc.variants.right;
@@ -247,13 +205,13 @@ function vaBM008(sc: SceneJson) {
     { t: 10, type: "wait", by: "p" },
     { t: tDi, type: "go", by: "p" },
   ];
-  (sc as { conflict?: { x: number; y: number; note: string } }).conflict = {
+  sc.conflict = {
     x: r2(xVa),
     y: Y_HE,
     note: "Người đi bộ băng ngang miệng hẻm đúng lúc đuôi thùng xe tải đang lùi vào.",
   };
 }
-const VA_CANH: Record<string, (sc: SceneJson) => void> = { BM007: vaBM007, BM008: vaBM008 };
+const VA_CANH: Record<string, (sc: SceneJson) => void> = { BM007: vaBM007, BM008: vaBM008, BM011: vaBM011, BM012: vaBM012, BM013: vaBM013, BM015: vaBM015 };
 
 const doc = (p: string) => JSON.parse(readFileSync(p, "utf8").replace(/^﻿/, ""));
 

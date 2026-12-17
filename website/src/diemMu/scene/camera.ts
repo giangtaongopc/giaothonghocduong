@@ -1,7 +1,17 @@
 // Chọn hướng đặt máy quay "Toàn cảnh" sao cho không bị khối nhà tiền cảnh che (thuần TS, không ngẫu nhiên).
-// Thử các hướng quanh tâm khung hình, đếm số điểm trên đường ngắm (máy → tâm) lọt vào trong một khối nhà thấp hơn
-// đỉnh nhà; chọn hướng ít bị che nhất, hoà thì lấy hướng gần hướng ưu tiên (sau lưng người chơi) nhất.
+// Thử các hướng quanh tâm khung hình, đếm số điểm trên đường ngắm (máy → tâm) lọt vào trong một khối nhà (hoặc xe lớn
+// đang đứng trong cảnh – xe tải, xe buýt che người phía trước đầu xe) thấp hơn đỉnh khối; chọn hướng ít bị che nhất, hoà thì lấy hướng gần hướng ưu tiên (sau lưng người chơi) nhất.
 import type { Scene } from "./types";
+
+/** Vật che thêm (xe lớn đứng trong cảnh): hộp theo mặt bằng, tâm (x, y), dài l theo hướng rot, rộng w, cao h. */
+export interface VatChe {
+  x: number;
+  y: number;
+  l: number;
+  w: number;
+  h: number;
+  rot: number;
+}
 
 export interface DatMay {
   /** khoảng lùi theo mặt bằng (m) */
@@ -14,14 +24,23 @@ export interface DatMay {
  * Tỉ lệ 0..1 khung hình bị nhà che: bắn tia từ máy tới lưới 5×5 điểm mặt đất quanh tâm (bán kính `r` – phần lòng đường
  * cần thấy), đếm tia đi xuyên khối nhà (tia lọt vào khối khi còn thấp hơn mái).
  */
-export function doChe(scene: Scene, tx: number, ty: number, yaw: number, { lui, cao }: DatMay, r = 8, diem: [number, number][] = []): number {
+export function doChe(
+  scene: Scene,
+  tx: number,
+  ty: number,
+  yaw: number,
+  { lui, cao }: DatMay,
+  r = 8,
+  diem: [number, number][] = [],
+  vatChe: VatChe[] = [],
+): number {
   const cx = tx - Math.cos(yaw) * lui;
   const cy = ty - Math.sin(yaw) * lui;
   // chỉ xét nhà nằm gần vùng giữa máy và tâm (lọc thô theo vòng tròn bao)
   const R = lui / 2 + r * 1.5 + diem.reduce((m, [x, y]) => Math.max(m, Math.hypot(x - tx, y - ty)), 0);
   const ox = (cx + tx) / 2;
   const oy = (cy + ty) / 2;
-  const gan = khoiNha(scene).filter((b) => Math.hypot(b.x - ox, b.y - oy) <= R + b.rb);
+  const gan = [...khoiNha(scene), ...vatChe.map(khoi)].filter((b) => Math.hypot(b.x - ox, b.y - oy) <= R + b.rb);
   if (!gan.length) return 0;
   // đích: lưới 5×5 quanh tâm + các điểm chính (xe / người / điểm xung đột) – điểm chính nặng gấp 4
   const dich: [number, number, number][] = [];
@@ -64,13 +83,21 @@ interface Khoi {
   h: number;
   rb: number;
 }
+const khoi = (o: VatChe): Khoi => ({
+  x: o.x,
+  y: o.y,
+  c: Math.cos(-o.rot),
+  s: Math.sin(-o.rot),
+  hl: o.l / 2,
+  hw: o.w / 2,
+  h: o.h,
+  rb: Math.hypot(o.l, o.w) / 2,
+});
 const khoiCache = new WeakMap<Scene, Khoi[]>();
 function khoiNha(scene: Scene): Khoi[] {
   let k = khoiCache.get(scene);
   if (!k) {
-    k = scene.objects
-      .filter((o) => o.kind === "building" && o.shape === "box")
-      .map((o) => ({ x: o.x, y: o.y, c: Math.cos(-o.rot), s: Math.sin(-o.rot), hl: o.l / 2, hw: o.w / 2, h: Math.max(o.h, 3), rb: Math.hypot(o.l, o.w) / 2 }));
+    k = scene.objects.filter((o) => o.kind === "building" && o.shape === "box").map((o) => ({ ...khoi(o), h: Math.max(o.h, 3) }));
     khoiCache.set(scene, k);
   }
   return k;
@@ -82,12 +109,12 @@ const lechGoc = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), M
  * Hướng máy quay (rad, theo hệ cảnh: 0 = nhìn về phía đông) cho các tâm khung hình đã cho.
  * `uuTien`: hướng mong muốn (thường là hướng đi của người chơi – máy đứng sau lưng).
  */
-export function chonHuongMay(scene: Scene, tam: { x: number; y: number; dat: DatMay; diem?: [number, number][] }[], uuTien: number): number {
+export function chonHuongMay(scene: Scene, tam: { x: number; y: number; dat: DatMay; diem?: [number, number][]; vatChe?: VatChe[] }[], uuTien: number): number {
   let tot = uuTien;
   let diemTot = Infinity;
   for (let k = 0; k < 24; k++) {
     const yaw = uuTien + (k * Math.PI) / 12;
-    const che = tam.reduce((s, t) => s + doChe(scene, t.x, t.y, yaw, t.dat, 8, t.diem), 0) / Math.max(1, tam.length);
+    const che = tam.reduce((s, t) => s + doChe(scene, t.x, t.y, yaw, t.dat, 8, t.diem, t.vatChe), 0) / Math.max(1, tam.length);
     // làm tròn để hai hướng che gần như nhau thì ưu tiên hướng gần sau lưng
     const d = Math.round(che * 20) / 20 + lechGoc(yaw, uuTien) * 0.01;
     if (d < diemTot) {

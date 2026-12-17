@@ -15,7 +15,7 @@ import { CityBike } from "@/vehicles3d/bicycles";
 import { EBikeScooter } from "@/vehicles3d/ebikeScooter";
 import { Moped } from "@/vehicles3d/moped";
 import { Sedan, Van } from "@/vehicles3d/models";
-import { chonHuongMay, type DatMay } from "@/diemMu/scene/camera";
+import { chonHuongMay, type DatMay, type VatChe } from "@/diemMu/scene/camera";
 import {
   dangLui,
   ghiNhan,
@@ -34,7 +34,7 @@ import {
 } from "@/diemMu/scene/engine";
 import type { Pt, Scene, SceneActor, SceneObject, VariantId, Vocab } from "@/diemMu/scene/types";
 import { GopKhoi } from "../GopKhoi";
-import { RigidVehicleBody } from "@/game/components/BigVehicles";
+import { RigidVehicleBody, type RigidVehicleId } from "@/game/components/BigVehicles";
 import type { Signal } from "@/game/components/Truck";
 import { Signs3D } from "@/signs/Signs3D";
 import { QCVN41, type SignCode } from "@/signs/qcvn41";
@@ -368,6 +368,12 @@ const DEN_PHANH = new THREE.MeshBasicMaterial({ color: "#FF1A1A" });
 const DEN_LUI = new THREE.MeshBasicMaterial({ color: "#FFFFFF" });
 /** Cỡ mô hình xe tải dùng chung (game/vision/specs.ts – xe-tai) để co về kích thước xe trong vocab. */
 const XE_TAI = { L: 8.6, W: 2.4, H: 3.45 };
+/** Xe lớn trong dữ liệu → mô hình dùng chung (BigVehicles) + cỡ gốc của mô hình (specs.ts) để co về kích thước trong vocab. */
+const XE_LON: Record<string, { id: RigidVehicleId; L: number; W: number; H: number }> = {
+  xe_tai_nho: { id: "xe-tai", ...XE_TAI },
+  xe_tai: { id: "xe-tai", ...XE_TAI },
+  xe_buyt: { id: "xe-buyt", L: 7.5, W: 2.3, H: 3.1 },
+};
 const VONG_DO = new THREE.MeshBasicMaterial({ color: "#E11D48", transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide });
 
 /** Vùng khuất của người quan sát, dựng theo toạ độ thân xe (x trước, y trái) nên đặt làm con của nhóm xe – luôn đi theo xe. */
@@ -520,6 +526,7 @@ function XeView({
   const vong = useRef<THREE.Mesh>(null);
   const zMat = useRef<THREE.MeshBasicMaterial[]>([]);
   const ride = XE_HAI_BANH[actor.type];
+  const lon = XE_LON[actor.type];
   const laOTo = actor.type === "o_to_con" || actor.type === "o_to_suv" || actor.type === "taxi";
   const laNguoi = LA_NGUOI(actor.type, vocab);
   const nghieng = useRef<THREE.Group>(null);
@@ -560,7 +567,7 @@ function XeView({
       xi[0].color.copy(huong === 1 && nhay ? XI_SANG : XI_TAT);
       xi[1].color.copy(huong === -1 && nhay ? XI_SANG : XI_TAT);
       const sig: Signal = huong === 1 ? "left" : huong === -1 ? "right" : "none";
-      if (actor.type === "xe_tai_nho" && sig !== xiTaiRef.current) {
+      if (lon && sig !== xiTaiRef.current) {
         xiTaiRef.current = sig;
         setXiTai(sig);
       }
@@ -594,11 +601,11 @@ function XeView({
           <Sedan color={mau} />
           <GuongXiNhan k={DEN_SEDAN} mau={mau} trai={xi[0]} phai={xi[1]} />
         </group>
-      ) : actor.type === "xe_tai_nho" ? (
-        // mô hình xe tải thùng dùng chung: gốc ở cản trước, đầu xe hướng −Z → quay −90°, dời nửa thân về sau
+      ) : lon ? (
+        // mô hình xe lớn dùng chung (xe tải thùng, xe buýt): gốc ở cản trước, đầu xe hướng −Z → quay −90°, dời nửa thân về sau
         <group position={[L / 2, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
-          <group scale={[W / XE_TAI.W, H / XE_TAI.H, L / XE_TAI.L]}>
-            <RigidVehicleBody id="xe-tai" spin={false} signal={xiTai} />
+          <group scale={[W / lon.W, H / lon.H, L / lon.L]}>
+            <RigidVehicleBody id={lon.id} spin={false} signal={xiTai} />
           </group>
         </group>
       ) : actor.type === "xe_van" ? (
@@ -784,11 +791,20 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
   const huongToanCanh = useMemo(() => {
     const D = scene.variants[variant].duration;
     const tam = [0, 0.5, 1].map((k) => {
-      const f = khungHinh((tc ?? D) * k);
-      return { x: f.mx, y: f.my, dat: datToanCanh(f.sp), diem: f.diem };
+      const t = (tc ?? D) * k;
+      const f = khungHinh(t);
+      // xe lớn (cao ≥ 3 m: xe tải, xe buýt) cũng che – không đặt máy sau đuôi xe khi người/xe cần thấy ở trước đầu xe
+      const vatChe: VatChe[] = [];
+      for (const a of scene.actors) {
+        const d = vocab.vehicles[a.type];
+        if (!d || d.H < 3 || !hienXe(scene, variant, a, t)) continue;
+        const q = poseOf(scene, variant, a, t);
+        vatChe.push({ x: q.x, y: q.y, l: d.L, w: d.W, h: d.H, rot: q.h });
+      }
+      return { x: f.mx, y: f.my, dat: datToanCanh(f.sp), diem: f.diem, vatChe };
     });
     return chonHuongMay(scene, tam, poseOf(scene, variant, player, 0).h);
-  }, [scene, variant, player, tc, khungHinh]);
+  }, [scene, vocab, variant, player, tc, khungHinh]);
 
   useFrame((_, dt) => {
     const t = layT();

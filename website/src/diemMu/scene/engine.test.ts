@@ -336,3 +336,104 @@ describe("xi nhan ô tô theo hướng đánh lái", () => {
     expect(bat.has(1)).toBe(false);
   });
 });
+
+describe("nhóm 3 – phía trước đầu xe (dựng lại theo lời kể ngân hàng)", () => {
+  const doc = (id: string) => JSON.parse(readFileSync(resolve(D, `${id}.json`), "utf8")) as Scene;
+  const v4 = vocab as Vocab;
+  /** Hình chữ nhật thân (xe) hoặc vòng tròn (người) – trả về các điểm biên để thử chồng lấn. */
+  const goc = (sc: Scene, variant: "wrong" | "right", id: string, t: number) => {
+    const a = sc.actors.find((x) => x.id === id)!;
+    const p = poseOf(sc, variant, a, t);
+    const d = v4.vehicles[a.type];
+    return { p, L: d.L, W: d.W };
+  };
+  const trong = (sc: Scene, variant: "wrong" | "right", a: string, b: string, t: number, bien = 0) => {
+    const A = goc(sc, variant, a, t);
+    const B = goc(sc, variant, b, t);
+    const diem: [number, number][] = [];
+    for (let i = -4; i <= 4; i++)
+      for (let j = -2; j <= 2; j++) {
+        const u = (i / 4) * (A.L / 2);
+        const w = (j / 2) * (A.W / 2);
+        diem.push([A.p.x + u * Math.cos(A.p.h) - w * Math.sin(A.p.h), A.p.y + u * Math.sin(A.p.h) + w * Math.cos(A.p.h)]);
+      }
+    return diem.some(([x, y]) => {
+      const dx = x - B.p.x;
+      const dy = y - B.p.y;
+      const u = dx * Math.cos(B.p.h) + dy * Math.sin(B.p.h);
+      const w = -dx * Math.sin(B.p.h) + dy * Math.cos(B.p.h);
+      return Math.abs(u) < B.L / 2 + bien && Math.abs(w) < B.W / 2 + bien;
+    });
+  };
+  const dsT = (het: number) => Array.from({ length: Math.floor(het / 0.05) + 1 }, (_, i) => i * 0.05);
+  const vaCham = (sc: Scene, v: "wrong" | "right") => sc.variants[v].events.find((e) => e.type === "collision");
+  const hien = (sc: Scene, v: "wrong" | "right", id: string, t: number) =>
+    hienXe(
+      sc,
+      v,
+      sc.actors.find((x) => x.id === id)!,
+      t,
+    );
+
+  it("BM011: xe máy len vào trước đầu xe tải (không xuyên thân), nằm trong vùng mù trước đầu xe; Nên làm đứng ngang cabin, tài xế thấy", () => {
+    const sc = doc("BM011");
+    const tVa = vaCham(sc, "wrong")!.t;
+    for (const t of dsT(tVa - 0.05)) expect(trong(sc, "wrong", "p", "h", t), `t=${t}`).toBe(false);
+    expect(trongVungKhuat(sc, v4, "wrong", 9).some((x) => x.actor.id === "p")).toBe(true);
+    expect((vaCham(sc, "wrong") as { kmh: number }).kmh).toBeLessThan(10);
+    // xe máy không vượt vạch dừng (x = −9,5) khi đèn đỏ
+    expect(goc(sc, "wrong", "p", 9).p.x + 0.95).toBeLessThanOrEqual(-9.45);
+    expect(vaCham(sc, "right")).toBeUndefined();
+    for (const t of dsT(sc.variants.right.duration)) expect(trong(sc, "right", "p", "h", t, 0.3), `t=${t}`).toBe(false);
+    for (const t of [6.5, 8, 9.5, 10.5]) expect(trongVungKhuat(sc, v4, "right", t), `t=${t}`).toEqual([]);
+  });
+
+  it("BM012: học sinh xuống khi xe buýt đã dừng, không xuyên thân xe buýt; Đừng làm va ô tô làn trái; Nên làm sang hẳn bên kia an toàn", () => {
+    const sc = doc("BM012");
+    const tDung = sc.variants.wrong.events.find((e) => e.type === "wait" && e.by === "bus")!.t;
+    for (const v of ["wrong", "right"] as const) {
+      expect(hien(sc, v, "p", tDung - 0.1)).toBe(false);
+      const het = vaCham(sc, v)?.t ?? sc.variants[v].duration;
+      for (const t of dsT(het - 0.05)) {
+        if (!hien(sc, v, "p", t)) continue;
+        expect(trong(sc, v, "p", "bus", t), `${v} t=${t}`).toBe(false);
+        expect(trong(sc, v, "p", "h", t), `${v} t=${t}`).toBe(false);
+      }
+    }
+    const va = vaCham(sc, "wrong") as { t: number; kmh: number };
+    expect(trong(sc, "wrong", "p", "h", va.t + 0.05)).toBe(true);
+    expect(goc(sc, "wrong", "p", va.t).p.x).toBeGreaterThan(goc(sc, "wrong", "bus", va.t).p.x + 5.5); // trước đầu xe buýt
+    expect(vaCham(sc, "right")).toBeUndefined();
+    expect(goc(sc, "right", "p", sc.variants.right.duration).p.y).toBeGreaterThan(3.3); // tới vỉa hè bên kia
+  });
+
+  it("BM013 Nên làm: tài xế đi vòng quanh xe, dắt trẻ vào nhà rồi mới lên xe; xe chỉ chạy khi trẻ đã vào nhà, dừng trước vỉa hè", () => {
+    const sc = doc("BM013");
+    const het = sc.variants.right.duration;
+    const tDi = sc.variants.right.events.find((e) => e.type === "go")!.t;
+    for (const t of dsT(het)) {
+      if (hien(sc, "right", "tx", t)) expect(trong(sc, "right", "tx", "p", t), `tx t=${t}`).toBe(false);
+      if (hien(sc, "right", "c", t)) expect(trong(sc, "right", "c", "p", t), `c t=${t}`).toBe(false);
+    }
+    expect(hien(sc, "right", "c", tDi)).toBe(false);
+    expect(hien(sc, "right", "tx", tDi)).toBe(false);
+    expect(goc(sc, "right", "p", tDi - 0.25).p.y).toBe(10);
+    expect(goc(sc, "right", "p", het).p.y - 2.4).toBeGreaterThan(-1.5);
+    // tài xế ở ngoài xe → chỉ ghi nhãn tài xế, ẩn nhãn xe; lên xe rồi thì nhãn xe hiện lại
+    const xe = sc.actors.find((a) => a.id === "p")!;
+    expect(diCungTaiXe(sc, "right", xe, 10)).toBe(true);
+    expect(diCungTaiXe(sc, "right", xe, tDi)).toBe(false);
+    expect(diCungTaiXe(sc, "wrong", xe, 1)).toBe(false);
+    expect(sc.variants.right.events.some((e) => e.type === "seen" && e.by === "tx" && e.target === "c")).toBe(true);
+  });
+
+  it("BM015: người cúi nhặt đồ trong vùng mù trước đầu xe tải đang đứng yên; Nên làm chờ xe đi hẳn rồi mới nhặt", () => {
+    const sc = doc("BM015");
+    const va = vaCham(sc, "wrong") as { t: number; kmh: number };
+    expect(goc(sc, "wrong", "h", 2.9).p.x).toBe(goc(sc, "wrong", "h", 0).p.x); // xe đứng yên tới lúc xuất phát
+    for (const t of dsT(va.t - 0.05)) expect(trong(sc, "wrong", "p", "h", t), `t=${t}`).toBe(false);
+    expect(trongVungKhuat(sc, v4, "wrong", 2.5).some((x) => x.actor.id === "p")).toBe(true);
+    expect(vaCham(sc, "right")).toBeUndefined();
+    for (const t of dsT(sc.variants.right.duration)) expect(trong(sc, "right", "p", "h", t, 0.5), `t=${t}`).toBe(false);
+  });
+});
