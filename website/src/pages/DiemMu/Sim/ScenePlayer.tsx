@@ -288,19 +288,50 @@ function PlayerCore({
       </button>
     </>
   );
+  // Đừng làm / Nên làm + 3D / 2D nằm chung thanh điều khiển dưới khung (như YouTube): đầu khung thẳng hàng cột bên phải
+  const chonCach = (
+    <div className="inline-flex shrink-0 rounded-full border-2 border-line bg-white p-0.5" role="group" aria-label="Cách làm">
+      {(["wrong", "right"] as const).map((v) => (
+        <button
+          key={v}
+          type="button"
+          aria-pressed={variant === v}
+          onClick={() => onVariant(v)}
+          className={`inline-flex min-h-10 items-center gap-1 rounded-full px-3 text-[15px] font-bold ${variant === v ? (v === "wrong" ? "bg-danger text-white" : "bg-safe text-white") : "hover:bg-cream"}`}
+        >
+          {v === "wrong" ? <CircleX className="size-4" aria-hidden /> : <CircleCheck className="size-4" aria-hidden />} {TEN_CACH[v]}
+        </button>
+      ))}
+    </div>
+  );
+  const chon3d = (
+    <div className="inline-flex shrink-0 rounded-full border-2 border-line bg-white p-0.5" role="group" aria-label="Kiểu hình">
+      {[true, false].map((b) => (
+        <button
+          key={String(b)}
+          type="button"
+          aria-pressed={che3d === b}
+          onClick={() => setChe3d(b)}
+          className={`min-h-10 rounded-full px-3 font-bold ${che3d === b ? "bg-ink text-white" : "hover:bg-cream"}`}
+        >
+          {b ? "3D" : "2D"}
+        </button>
+      ))}
+    </div>
+  );
   const thanhThoiGian = (
-    <div className={phu ? "flex items-center gap-2" : "mt-3 flex items-center gap-3"}>
+    <div className={phu ? "flex items-center gap-2" : "mt-2 flex flex-wrap items-center gap-2"}>
       {(!gon || full) && (
         <>
           <button type="button" onClick={batTat} className={phu ? nutPhu : nut(false)} aria-label={chay ? "Tạm dừng" : "Chạy"}>
-            {chay ? <Pause className="size-5" aria-hidden /> : <Play className="size-5" aria-hidden />} {!phu && (chay ? "Dừng" : "Chạy")}
+            {chay ? <Pause className="size-5" aria-hidden /> : <Play className="size-5" aria-hidden />} {!phu && <span className="hidden xl:inline">{chay ? "Dừng" : "Chạy"}</span>}
           </button>
           <button type="button" onClick={() => tua(0)} className={phu ? nutPhu : nut(false)} aria-label="Xem lại từ đầu">
             <RotateCcw className="size-5" aria-hidden />
           </button>
         </>
       )}
-      <div className="relative min-w-0 flex-1">
+      <div className={`relative min-w-0 flex-1 ${phu ? "" : "min-w-[140px]"}`}>
         <input
           type="range"
           min={0}
@@ -326,51 +357,16 @@ function PlayerCore({
       <span className={`shrink-0 tabular-nums ${phu ? "text-xs font-bold text-white" : "text-sm font-bold text-muted"}`}>
         {so(t)}/{so(T)} s
       </span>
+      {!phu && chonCach}
+      {!phu && chon3d}
       {nutKieu}
     </div>
   );
 
   return (
     <div>
-      {!gon && (
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          {(["wrong", "right"] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={variant === v}
-              onClick={() => onVariant(v)}
-              className={
-                "inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 px-4 font-bold " +
-                (variant === v
-                  ? v === "wrong"
-                    ? "border-danger bg-danger text-white"
-                    : "border-safe bg-safe text-white"
-                  : "border-line bg-white hover:border-primary")
-              }
-            >
-              {v === "wrong" ? <CircleX className="size-5" aria-hidden /> : <CircleCheck className="size-5" aria-hidden />} {TEN_CACH[v]}
-            </button>
-          ))}
-          <span className="mx-1 hidden h-7 w-px bg-line sm:block" />
-          <div className="inline-flex rounded-full border-2 border-line bg-white p-0.5" role="group" aria-label="Kiểu hình">
-            {[true, false].map((b) => (
-              <button
-                key={String(b)}
-                type="button"
-                aria-pressed={che3d === b}
-                onClick={() => setChe3d(b)}
-                className={`min-h-10 rounded-full px-3.5 font-bold ${che3d === b ? "bg-ink text-white" : ""}`}
-              >
-                {b ? "3D" : "2D"}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-      {!gon && <p className="mb-3 text-[15px] leading-snug">{V.text}</p>}
-      {khongVachDiBo(scene, vocab) && (
-        <p className={`${gon ? "mb-1 text-[13px]" : "mb-3 text-sm"} rounded-xl border-2 border-dashed border-line bg-cream px-3 py-1.5 font-bold`}>
+      {gon && khongVachDiBo(scene, vocab) && (
+        <p className="mb-1 rounded-xl border-2 border-dashed border-line bg-cream px-3 py-1.5 text-[13px] font-bold">
           Lưu ý: đoạn đường trong tình huống này KHÔNG có vạch kẻ đường cho người đi bộ.
         </p>
       )}
@@ -506,6 +502,12 @@ function PlayerCore({
       </div>
 
       {!phu && thanhThoiGian}
+      {!gon && <p className="mt-2 text-[15px] leading-snug">{V.text}</p>}
+      {!gon && khongVachDiBo(scene, vocab) && (
+        <p className="mt-2 rounded-xl border-2 border-dashed border-line bg-cream px-3 py-1.5 text-sm font-bold">
+          Lưu ý: đoạn đường trong tình huống này KHÔNG có vạch kẻ đường cho người đi bộ.
+        </p>
+      )}
       {!gon && (
         <ol className="mt-2 flex flex-wrap gap-1.5" aria-label="Các mốc sự kiện">
           {moc.map((m) => (

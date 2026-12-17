@@ -197,8 +197,8 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
                 hep
                   ? "h-[40svh]"
                   : rap
-                    ? "aspect-video max-h-[calc(100svh-240px)] min-h-[340px] w-full"
-                    : "aspect-video max-h-[calc(100svh-240px)] min-h-[340px] w-full"
+                    ? "aspect-video max-h-[calc(100svh-150px)] min-h-[300px] w-full"
+                    : "aspect-video max-h-[calc(100svh-350px)] min-h-[300px] w-full"
               }
               rap={rap}
               onRap={setRap}
