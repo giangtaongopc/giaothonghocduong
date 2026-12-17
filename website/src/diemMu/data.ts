@@ -45,3 +45,16 @@ export function canCuCua(id: string): { trich: CanCuTrich[]; ghi_chu?: string } 
   if (!c) return { trich: [] };
   return { trich: c.refs.map((r) => CAN_CU.trich[r]).filter(Boolean), ghi_chu: c.ghi_chu };
 }
+
+// 7 mục bối cảnh từ ngân hàng của chủ dự án (boi-canh.gen.json, sinh bằng npm run diem-mu:boi-canh). Trang dùng chữ trong
+// database (/admin/thoat-diem-mu) trước, mục nào trống mới lấy bản này.
+import boiCanhRaw from "@/data/diem-mu/boi-canh.gen.json";
+import type { BoiCanh } from "./types";
+
+const boiCanhTheoId = (boiCanhRaw as { tinh_huong: Record<string, Partial<BoiCanh>> }).tinh_huong;
+export function boiCanhGoc(id: string): Partial<BoiCanh> {
+  const b = boiCanhTheoId[id.toUpperCase()];
+  if (!b) return {};
+  const t = getTinhHuong(id);
+  return t && !laBoiCanhTruong(t) ? doiMoiChuoi(b, (x) => doiHocSinh(x)) : b;
+}
