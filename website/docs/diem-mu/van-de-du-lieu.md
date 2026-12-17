@@ -10,3 +10,18 @@ Ghi lại chỗ dữ liệu ngân hàng tình huống có vấn đề. Code **kh
 3. Kiểm tra V4.1 (101 tình huống): id, core_id không trùng; mọi mã thao tác có trong từ điển; không mã nào vừa đúng vừa sai;
    mọi tình huống có ít nhất một mã sai. Không phát hiện lỗi cấu trúc. Mã BM nhảy số (1…128) do đã gộp trùng – không phải lỗi.
 4. Vai chơi lệch: XE_MAY 63, O_TO 16, DI_BO 10, QUAN_SAT 9, XE_DAP 2, XE_LON 1 (chủ dự án chốt 14/12: chưa bổ sung XE_LON).
+
+## 17/12/2026 – mô phỏng nhóm 2 (BM006–BM010, Phương tiện lùi xe)
+
+Dữ liệu cảnh chép từ `nganhangthoatdiemmu/Sinh Tinh Huong Auto/scenes.json` bằng `npm run diem-mu:scenes`
+(`website/scripts/gen_diem_mu_scenes.ts`). Các bản vá ghi trong script, tệp ngân hàng giữ nguyên:
+
+1. **BM006 "Đừng làm" – ô tô chạy tiến thay vì lùi** (mô tả: "ô tô đang lùi vào chỗ đỗ"). Chủ dự án đồng ý 17/12 sửa
+   trên web: dùng lại quỹ đạo lùi của bản "Nên làm", dời sớm 6,0 s để đuôi xe chạm xe máy đúng thời điểm va chạm 7,75 s
+   của ngân hàng. Nên sửa luôn trong bộ sinh cảnh để lần sinh sau không mất.
+2. **Biển dừng, đỗ xe** (chủ dự án yêu cầu 17/12): I.408 "Nơi đỗ xe" ở BM001, BM002, BM004, BM006, BM009; P.130
+   "Cấm dừng xe và đỗ xe" ở BM003 (Luật 36/2024 Điều 18 khoản 4 điểm h) và BM005 (điểm b). BM007, BM008, BM010 (sân
+   nhà, hẻm, cổng nhà) không đặt biển đường bộ. I.408 thêm vào `signs/qcvn41.ts` từ chữ OCR trang 132 – chờ thầy cô đối chiếu ảnh trang.
+3. BM008: điểm va chạm trong dữ liệu nằm ở **hông phải** xe tải (lúc đuôi xe quét vào hẻm), không hẳn "phía sau thùng xe"
+   như mô tả; người đi bộ đi dọc vỉa hè về phía miệng hẻm. Web giữ nguyên – chủ dự án xem có cần chỉnh lời mô tả.
+4. Mã biển W.207, W.203 (BM003, BM005) thiếu chữ cái phụ (a/b/c…) theo QCVN 41:2024 → web vẽ hình đơn giản, chưa vẽ đúng mặt biển.

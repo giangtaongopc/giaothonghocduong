@@ -50,6 +50,7 @@ export const SHAPE_OF: Record<SignCode, SignShape> = {
   "I.402": "diamond",
   "I.406": "square",
   "I.407a": "square",
+  "I.408": "square",
   "P.110a": "circle",
   "P.112": "circle",
   "P.103a": "circle",
@@ -1440,6 +1441,14 @@ export function drawSign(ctx: CanvasRenderingContext2D, code: SignCode, n: numbe
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText("BẾN XE BUÝT", c, 0.75 * n);
+        return;
+      case "I.408":
+        // chữ P trắng trên nền xanh (Hình E.8)
+        ctx.fillStyle = WHITE;
+        ctx.font = `bold ${Math.round(n * 0.62)}px Arial, Helvetica, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("P", c, 0.54 * n);
         return;
       case "I.407a":
         arrow(

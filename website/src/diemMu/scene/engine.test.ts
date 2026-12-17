@@ -1,7 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { chuSuKien, gonDinh, hienXe, mocSuKien, observerZones, poseOf, quyDaoConLai, sampleTrack, thoiDiemVaCham, toWorld, trongVungKhuat } from "./engine";
+import {
+  chuSuKien,
+  dangLui,
+  ghiNhan,
+  khongVachDiBo,
+  gonDinh,
+  hienXe,
+  mocSuKien,
+  observerZones,
+  poseOf,
+  quyDaoConLai,
+  sampleTrack,
+  thoiDiemVaCham,
+  toWorld,
+  trongVungKhuat,
+} from "./engine";
 import type { Scene, Vocab } from "./types";
 
 const D = resolve(__dirname, "../../data/diem-mu/scenes");
@@ -116,5 +131,61 @@ describe("mũi tên quỹ đạo mất cùng xe (nhóm 1)", () => {
     const m = mocSuKien(load("BM002"), "wrong");
     expect(m.some((x) => x.loai === "collision")).toBe(true);
     expect(m.every((x) => x.chu.every((c) => c.length > 3))).toBe(true);
+  });
+});
+
+describe("xe lùi (nhóm 2)", () => {
+  const doc = (id: string) => JSON.parse(readFileSync(resolve(D, `${id}.json`), "utf8")) as Scene;
+
+  it("BM006 Đừng làm: ô tô LÙI (không chạy tiến) và đuôi xe chạm xe máy lúc va chạm", () => {
+    const sc = doc("BM006");
+    const h = sc.actors.find((a) => a.id === "h")!;
+    const p = sc.actors.find((a) => a.id === "p")!;
+    const vc = sc.variants.wrong.events.find((e) => e.type === "collision")!;
+    expect(dangLui(sc, "wrong", h, vc.t - 0.5)).toBe(true);
+    const c = poseOf(sc, "wrong", h, vc.t);
+    const m = poseOf(sc, "wrong", p, vc.t);
+    const duoi = [c.x - 2.25 * Math.cos(c.h), c.y - 2.25 * Math.sin(c.h)];
+    expect(Math.hypot(duoi[0] - (m.x + 0.95), duoi[1] - m.y)).toBeLessThan(0.6);
+  });
+
+  it("xe đứng yên / chạy tới không bật đèn lùi; 4 cảnh lùi còn lại có lúc lùi", () => {
+    const sc = doc("BM006");
+    const p = sc.actors.find((a) => a.id === "p")!;
+    const doXe = sc.actors.find((a) => a.role === "obstacle")!;
+    for (let t = 0; t < 10; t += 0.5) {
+      expect(dangLui(sc, "wrong", p, t)).toBe(false);
+      expect(dangLui(sc, "wrong", doXe, t)).toBe(false);
+    }
+    for (const [id, ai] of [
+      ["BM007", "p"],
+      ["BM008", "h"],
+      ["BM009", "p"],
+      ["BM010", "p"],
+    ] as const) {
+      const s = doc(id);
+      const a = s.actors.find((x) => x.id === ai)!;
+      const v = s.variants.wrong;
+      const coLui = Array.from({ length: Math.ceil(v.duration * 4) }, (_, i) => dangLui(s, "wrong", a, i / 4)).some(Boolean);
+      expect(coLui, id).toBe(true);
+    }
+  });
+});
+
+describe("lưu ý không có vạch kẻ cho người đi bộ", () => {
+  const doc = (id: string) => JSON.parse(readFileSync(resolve(D, `${id}.json`), "utf8")) as Scene;
+  it("chỉ hiện khi có người đi bộ di chuyển (trẻ ngồi yên trong sân BM007 → không)", () => {
+    expect(khongVachDiBo(doc("BM007"), vocab)).toBe(false);
+    expect(khongVachDiBo(doc("BM008"), vocab)).toBe(true);
+    expect(khongVachDiBo(doc("BM002"), vocab)).toBe(true);
+    expect(khongVachDiBo(doc("BM006"), vocab)).toBe(false);
+  });
+});
+
+describe("nhãn xe đỗ", () => {
+  it("nhiều xe đỗ cùng nhãn chỉ ghi một nhãn; người chơi / xe nguy hiểm luôn có nhãn", () => {
+    const sc = JSON.parse(readFileSync(resolve(D, "BM006.json"), "utf8")) as Scene;
+    expect(sc.actors.filter((a) => a.role === "obstacle" && ghiNhan(sc, a))).toHaveLength(1);
+    expect(sc.actors.filter((a) => a.role !== "obstacle" && a.role !== "traffic").every((a) => ghiNhan(sc, a))).toBe(true);
   });
 });

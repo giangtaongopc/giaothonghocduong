@@ -1,7 +1,24 @@
 // Hình 2D nhìn từ trên xuống của một tình huống phát lại (SVG). Toạ độ thế giới (x đông, y bắc) → SVG (x, −y).
 import { useMemo } from "react";
-import { dangPhanh, gonDinh, hienXe, observerZones, poseOf, quyDaoConLai, thoiDiemVaCham, trongVungKhuat } from "@/diemMu/scene/engine";
+import { dangLui, ghiNhan, dangPhanh, gonDinh, hienXe, observerZones, poseOf, quyDaoConLai, thoiDiemVaCham, trongVungKhuat } from "@/diemMu/scene/engine";
 import type { Pt, Scene, SceneActor, VariantId, Vocab } from "@/diemMu/scene/types";
+import { drawSign } from "@/signs/draw";
+import { QCVN41, type SignCode } from "@/signs/qcvn41";
+
+/** Mặt biển QCVN 41 (vẽ bằng draw.ts như trang biển báo) → ảnh nhỏ cho bản 2D; nhớ sẵn theo mã. */
+const anhBienDaVe = new Map<string, string>();
+function anhBien(code: SignCode): string {
+  let u = anhBienDaVe.get(code);
+  if (u === undefined) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const ctx = c.getContext("2d");
+    if (ctx) drawSign(ctx, code, 128);
+    u = ctx ? c.toDataURL() : "";
+    anhBienDaVe.set(code, u);
+  }
+  return u;
+}
 
 const MAU_QD: Record<SceneActor["role"], string> = { player: "#2563EB", hazard: "#F08C00", traffic: "#6B7280", obstacle: "#6B7280" };
 
@@ -72,7 +89,11 @@ export function Scene2D({ scene, vocab, variant, t }: { scene: Scene; vocab: Voc
       })}
       {scene.signs.map((s, i) => (
         <g key={i}>
-          <circle cx={s.x} cy={-s.y} r={0.6} fill="#fff" stroke="#E5383B" strokeWidth={0.2} />
+          {s.code in QCVN41 && anhBien(s.code as SignCode) ? (
+            <image href={anhBien(s.code as SignCode)} x={s.x - 0.8} y={-s.y - 0.8} width={1.6} height={1.6} />
+          ) : (
+            <circle cx={s.x} cy={-s.y} r={0.6} fill="#fff" stroke="#E5383B" strokeWidth={0.2} />
+          )}
           <text x={s.x} y={-s.y - 0.9} fontSize={1} textAnchor="middle" fill="#111" stroke="#fff" strokeWidth={0.25} paintOrder="stroke">
             {s.code}
           </text>
@@ -127,6 +148,7 @@ function Xe2D({ scene, vocab, variant, actor, t }: { scene: Scene; vocab: Vocab;
   const W = d?.W ?? 1;
   const mau = actor.color ?? d?.color ?? "#868e96";
   const phanh = dangPhanh(scene, variant, actor, t);
+  const lui = dangLui(scene, variant, actor, t);
   const nguoi = (d?.kind ?? "") === "person" || ["nguoi_di_bo", "hoc_sinh", "tre_em", "cong_nhan"].includes(actor.type);
   return (
     <g transform={`translate(${p.x} ${-p.y})`}>
@@ -137,6 +159,12 @@ function Xe2D({ scene, vocab, variant, actor, t }: { scene: Scene; vocab: Vocab;
           <>
             <rect x={-L / 2} y={-W / 2} width={L} height={W} rx={Math.min(W, L) * 0.22} fill={mau} stroke="#1F2937" strokeWidth={0.1} />
             {L > 3 && <rect x={L * 0.05} y={-W * 0.36} width={L * 0.2} height={W * 0.72} rx={0.12} fill="#DDE7F0" opacity={0.85} />}
+            {lui && (
+              <>
+                <rect x={-L / 2 - 0.12} y={-W * 0.22} width={0.25} height={W * 0.16} fill="#FFFFFF" stroke="#1F2937" strokeWidth={0.05} />
+                <rect x={-L / 2 - 0.12} y={W * 0.06} width={0.25} height={W * 0.16} fill="#FFFFFF" stroke="#1F2937" strokeWidth={0.05} />
+              </>
+            )}
             {phanh && (
               <>
                 <rect x={-L / 2 - 0.1} y={-W / 2 + 0.1} width={0.25} height={Math.min(0.5, W / 3)} fill="#FF1A1A" />
@@ -146,7 +174,7 @@ function Xe2D({ scene, vocab, variant, actor, t }: { scene: Scene; vocab: Vocab;
           </>
         )}
       </g>
-      {actor.role !== "traffic" && (
+      {ghiNhan(scene, actor) && (
         <text
           y={-(Math.abs(Math.sin(p.h)) * L + Math.abs(Math.cos(p.h)) * W) / 2 - 0.8}
           fontSize={1.1}

@@ -46,6 +46,36 @@ export function dangPhanh(scene: Scene, variant: VariantId, actor: SceneActor, t
   return sampleTrack(tr, t).v < sampleTrack(tr, t - 0.25).v - 0.15;
 }
 
+/**
+ * Đang lùi: trong 0,6 s quanh thời điểm t, xe dịch chuyển ngược hướng đầu xe (dữ liệu chỉ ghi tốc độ dương, không ghi số lùi).
+ * Dùng để bật đèn lùi; xe đứng yên hoặc chạy tới → false.
+ */
+export function dangLui(scene: Scene, variant: VariantId, actor: SceneActor, t: number): boolean {
+  const tr = scene.variants[variant].tracks[actor.id];
+  if (!tr || tr.length < 2) return false;
+  const a = sampleTrack(tr, t - 0.3);
+  const b = sampleTrack(tr, t + 0.3);
+  const h = sampleTrack(tr, t).h;
+  return (b.x - a.x) * Math.cos(h) + (b.y - a.y) * Math.sin(h) < -0.08;
+}
+
+/**
+ * Có ghi nhãn chữ cho xe/người này không: xe chạy nền (traffic) không ghi; nhiều xe đỗ CÙNG nhãn (bãi xe, dãy xe ven
+ * đường) chỉ ghi ở chiếc đầu tiên – tránh 7 nhãn "Ô tô đang đỗ" chồng lên nhau.
+ */
+const nhanDaGhi = new WeakMap<Scene, Set<string>>();
+export function ghiNhan(scene: Scene, actor: SceneActor): boolean {
+  if (actor.role === "traffic") return false;
+  if (actor.role !== "obstacle") return true;
+  let ds = nhanDaGhi.get(scene);
+  if (!ds) {
+    const thay = new Set<string>();
+    ds = new Set(scene.actors.filter((x) => x.role === "obstacle" && !thay.has(x.label) && thay.add(x.label)).map((x) => x.id));
+    nhanDaGhi.set(scene, ds);
+  }
+  return ds.has(actor.id);
+}
+
 export const toWorld = (p: Pose, q: Pt): Pt => {
   const c = Math.cos(p.h);
   const s = Math.sin(p.h);
@@ -202,7 +232,13 @@ export const laNguoiDiBo = (type: string, vocab: Vocab) =>
 
 /** Có người đi bộ tham gia (không phải vật cản đứng yên) mà cảnh KHÔNG có vạch kẻ đường cho người đi bộ → cần ghi chú rõ. */
 export function khongVachDiBo(scene: Scene, vocab: Vocab): boolean {
-  const coNguoi = scene.actors.some((a) => a.role !== "obstacle" && laNguoiDiBo(a.type, vocab));
+  // chỉ người đi bộ có DI CHUYỂN (≥ 2 m) – trẻ ngồi chơi yên một chỗ trong sân nhà (BM007) không phải người qua đường
+  const diChuyen = (a: SceneActor) =>
+    Object.values(scene.variants).some((v) => {
+      const tr = v.tracks[a.id];
+      return !!tr && tr.length > 1 && tr.some((q) => Math.hypot(q[1] - tr[0][1], q[2] - tr[0][2]) >= 2);
+    });
+  const coNguoi = scene.actors.some((a) => a.role !== "obstacle" && laNguoiDiBo(a.type, vocab) && diChuyen(a));
   const coVach = scene.markings.some((m) => m.style === "zebra") || scene.objects.some((o) => /crosswalk|zebra/.test(o.kind));
   return coNguoi && !coVach;
 }
