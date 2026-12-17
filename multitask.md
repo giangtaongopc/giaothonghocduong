@@ -54,6 +54,7 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 - Trang tình huống: khối Căn cứ pháp luật dời lên trên Đừng làm / Nên làm cho mọi tình huống (f553b23). tsc -b sạch, build (D:) đạt, chụp kiểm tra BM007.
 - BM008 dựng lại quỹ đạo xe tải (00f251c) theo chủ dự án ("lùi góc hẹp, leo lề"): quỹ đạo ngân hàng cắt góc vỉa hè 34 thời điểm → lùi trong làn phải, cung bán kính 6 m (giả định) vào giữa hẻm, thân xe cách mép vỉa hè ≥ 0,5 m, ≈ 4 km/h; Đừng làm va chạm ở miệng hẻm; Nên làm người đi bộ chờ xe vào hẳn rồi đi tiếp. vitest 49/49, tsc -b sạch, build (D:) đạt, chụp 3D/2D.
 - Nhãn chữ mô phỏng 3D đổi sang Be Vietnam Pro (SIL OFL 1.1, cùng font trang; trước dùng font hệ thống) (9124604). tsc -b sạch, build (D:) đạt, chụp BM009.
+- Ô tô có gương chiếu hậu + 4 đèn xi nhan hổ phách nhỏ gắn trên thân (góc cản trước/sau + trên vỏ gương), nháy theo hướng đánh lái 2 s tới (`xiNhan`, lùi thì đảo chiều); xe tải BM008 dùng đèn xi nhan sẵn có của mô hình (ceb7498). Test diemMu 35/35, tsc -b sạch, build (D:) đạt, chụp BM009/BM010.
 - Web: `feat/thoat-diem-mu` + `main` sau khi gộp; trang vẫn noindex, chưa vào menu. Chờ chủ dự án duyệt nhóm 2.
 
 ### 17/12/2026 – MT-044 Thoát Điểm Mù: sửa theo phản hồi (Claude, 713b3aa + ac2c134)
