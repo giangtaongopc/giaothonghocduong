@@ -107,19 +107,6 @@ export function Scene2D({ scene, vocab, variant, t }: { scene: Scene; vocab: Voc
       {vaCham && vaCham.x !== undefined && vaCham.y !== undefined && (
         <g>
           <circle cx={vaCham.x} cy={-vaCham.y} r={1.8} fill="#E5383B" opacity={0.55} />
-          <text
-            x={vaCham.x}
-            y={-vaCham.y - 2.4}
-            fontSize={1.5}
-            fontWeight={700}
-            textAnchor="middle"
-            fill="#B91C1C"
-            stroke="#fff"
-            strokeWidth={0.35}
-            paintOrder="stroke"
-          >
-            Va chạm
-          </text>
         </g>
       )}
       {trong.map((x) => {

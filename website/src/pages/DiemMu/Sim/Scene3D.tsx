@@ -29,7 +29,6 @@ export interface Canh3DProps {
   /** Thời điểm hiện tại (giây), đọc mỗi khung hình */
   layT: () => number;
   onPerf?: (fps: number, calls: number) => void;
-  onLowPerformance?: () => void;
 }
 
 const MAU_VACH: Record<string, string> = { yellow: "#F2C200", white: "#FFFFFF", red: "#E5383B" };
@@ -722,7 +721,6 @@ export function Canh3D(props: Canh3DProps) {
       className="h-full w-full"
       label={`Cảnh 3D: ${props.scene.title}`}
       allowShadows={false}
-      onLowPerformance={props.onLowPerformance}
       fallback={<p className="p-4 text-muted">Máy này không vẽ được hình 3D, hãy chọn hình 2D.</p>}
     >
       <Canh {...props} />

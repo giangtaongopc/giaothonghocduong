@@ -14,6 +14,9 @@ import { Scene2D } from "./Scene2D";
 // tải gói 3D càng sớm càng tốt (song song với dữ liệu tình huống), dùng chung một lời hứa
 let goi3D: Promise<typeof import("./Scene3D")> | null = null;
 const taiGoi3D = () => (goi3D ??= import("./Scene3D"));
+/** Lựa chọn 3D/2D người xem đã bấm trong phiên (giữ khi sang tình huống khác); null = chưa chọn. */
+let cheDoDaChon: boolean | null = null;
+
 const Canh3D = lazy(() => taiGoi3D().then((m) => ({ default: memo(m.Canh3D) })));
 
 export const GOC_MAY: { id: GocMay; ten: string }[] = [
@@ -104,8 +107,13 @@ function PlayerCore({
   const T = V.duration;
   const tc = thoiDiemVaCham(V);
   const moc = useMemo(() => mocSuKien(scene, variant), [scene, variant]);
-  const [che3d, setChe3d] = useState(() => guessQuality() !== "low");
-  const [chamMay, setChamMay] = useState(false);
+  // 3D hay 2D CHỈ đổi khi người xem bấm nút – không bao giờ tự chuyển (kể cả khi máy chậm hoặc đang tải).
+  // Lần đầu: máy yếu mặc định 2D; sau đó giữ đúng lựa chọn khi sang tình huống khác.
+  const [che3d, datChe3dState] = useState(() => cheDoDaChon ?? guessQuality() !== "low");
+  const setChe3d = useCallback((b: boolean) => {
+    cheDoDaChon = b;
+    datChe3dState(b);
+  }, []);
   const [goc, setGoc] = useState<GocMay>("toan-canh");
   const [t, setT] = useState(0);
   const [chay, setChay] = useState(false);
@@ -135,10 +143,6 @@ function PlayerCore({
     [onChay],
   );
   const onPerf = useCallback((fps: number, calls: number) => setPerf({ fps, calls }), []);
-  const onCham = useCallback(() => {
-    setChe3d(false);
-    setChamMay(true);
-  }, []);
 
   // đổi cách làm → về đầu, dừng
   useEffect(() => {
@@ -275,15 +279,14 @@ function PlayerCore({
       <div className={`relative overflow-hidden rounded-[var(--radius-card)] border-2 border-ink bg-[#A8C98A] ${khung}`}>
         {che3d ? (
           <Suspense
-            // trong lúc tải cảnh 3D: hiện ngay hình 2D cùng thời điểm (không để khung trống)
+            // đang tải cảnh 3D: giữ khung 3D chờ (KHÔNG thay bằng hình 2D – đã chọn 3D thì chỉ hiện 3D)
             fallback={
-              <div className="relative h-full w-full">
-                <Scene2D scene={scene} vocab={vocab} variant={variant} t={t} />
-                <span className="absolute bottom-2 right-2 rounded-md bg-ink/70 px-2 py-0.5 text-xs font-bold text-white">Đang tải hình 3D…</span>
+              <div className="flex h-full w-full animate-pulse items-center justify-center bg-line/60" aria-label="Đang tải hình 3D">
+                <span className="rounded-md bg-ink/70 px-3 py-1 text-sm font-bold text-white">Đang tải hình 3D…</span>
               </div>
             }
           >
-            <Canh3D scene={scene} vocab={vocab} variant={variant} goc={goc} layT={layT} onPerf={onPerf} onLowPerformance={onCham} />
+            <Canh3D scene={scene} vocab={vocab} variant={variant} goc={goc} layT={layT} onPerf={onPerf} />
           </Suspense>
         ) : (
           <Scene2D scene={scene} vocab={vocab} variant={variant} t={t} />
@@ -401,7 +404,6 @@ function PlayerCore({
         {gon && <div className="absolute inset-x-0 bottom-0 bg-ink/60 px-2">{thanhThoiGian}</div>}
       </div>
 
-      {chamMay && <p className="mt-2 text-sm font-bold text-muted">Máy hơi chậm khi vẽ 3D nên đã chuyển sang hình 2D. Bạn vẫn có thể bật lại 3D.</p>}
       {!gon && thanhThoiGian}
       {!gon && (
         <ol className="mt-2 flex flex-wrap gap-1.5" aria-label="Các mốc sự kiện">
