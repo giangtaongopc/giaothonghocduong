@@ -134,19 +134,74 @@ describe("mũi tên quỹ đạo mất cùng xe (nhóm 1)", () => {
   });
 });
 
+/** Hai hình chữ nhật (4 góc) chồng nhau – định lý trục phân tách. */
+function chongNhau(A: number[][], B: number[][]): boolean {
+  for (const P of [A, B])
+    for (let i = 0; i < 4; i++) {
+      const [x1, y1] = P[i];
+      const [x2, y2] = P[(i + 1) % 4];
+      const nx = y2 - y1;
+      const ny = x1 - x2;
+      const a = A.map(([x, y]) => x * nx + y * ny);
+      const b = B.map(([x, y]) => x * nx + y * ny);
+      if (Math.max(...a) < Math.min(...b) || Math.max(...b) < Math.min(...a)) return false;
+    }
+  return true;
+}
+
 describe("xe lùi (nhóm 2)", () => {
   const doc = (id: string) => JSON.parse(readFileSync(resolve(D, `${id}.json`), "utf8")) as Scene;
 
-  it("BM006 Đừng làm: ô tô LÙI (không chạy tiến) và đuôi xe chạm xe máy lúc va chạm", () => {
+  it("BM006 Đừng làm: ô tô LÙI vào ô, đuôi xe chạm xe máy đúng lúc va chạm (không chạm sớm hơn)", () => {
     const sc = doc("BM006");
     const h = sc.actors.find((a) => a.id === "h")!;
     const p = sc.actors.find((a) => a.id === "p")!;
     const vc = sc.variants.wrong.events.find((e) => e.type === "collision")!;
-    expect(dangLui(sc, "wrong", h, vc.t - 0.5)).toBe(true);
+    expect(dangLui(sc, "wrong", h, vc.t - 0.25)).toBe(true);
+    const khung = (a: typeof h, t: number, L: number, W: number) => {
+      const q = poseOf(sc, "wrong", a, t);
+      const c = Math.cos(q.h);
+      const s2 = Math.sin(q.h);
+      return [
+        [L / 2, W / 2],
+        [L / 2, -W / 2],
+        [-L / 2, -W / 2],
+        [-L / 2, W / 2],
+      ].map(([x, y]) => [q.x + x * c - y * s2, q.y + x * s2 + y * c]);
+    };
+    const cham = (t: number) => chongNhau(khung(h, t, 4.5, 1.8), khung(p, t, 1.9, 0.7));
+    expect(cham(vc.t)).toBe(true);
+    for (let t = 0; t < vc.t - 0.2; t += 0.25) expect(cham(t), `t=${t}`).toBe(false);
+    // xe máy chạm vào nửa SAU của ô tô
     const c = poseOf(sc, "wrong", h, vc.t);
     const m = poseOf(sc, "wrong", p, vc.t);
-    const duoi = [c.x - 2.25 * Math.cos(c.h), c.y - 2.25 * Math.sin(c.h)];
-    expect(Math.hypot(duoi[0] - (m.x + 0.95), duoi[1] - m.y)).toBeLessThan(0.6);
+    expect((m.x - c.x) * Math.cos(c.h) + (m.y - c.y) * Math.sin(c.h)).toBeLessThan(0);
+  });
+
+  it("BM006: không xe nào đỗ trên lòng đường hay vỉa hè; Nên làm không va chạm", () => {
+    const sc = doc("BM006");
+    const trong = (x: number, y: number, kind: string) =>
+      sc.ground.some(
+        (g) =>
+          g.kind === kind &&
+          x > Math.min(...g.poly.map((q) => q[0])) &&
+          x < Math.max(...g.poly.map((q) => q[0])) &&
+          y > Math.min(...g.poly.map((q) => q[1])) &&
+          y < Math.max(...g.poly.map((q) => q[1])),
+      );
+    const doXe = sc.actors.filter((a) => a.static);
+    expect(doXe.length).toBeGreaterThan(10);
+    for (const a of doXe) {
+      expect(trong(a.static![0], a.static![1], "asphalt"), a.id).toBe(false);
+      expect(trong(a.static![0], a.static![1], "sidewalk"), a.id).toBe(false);
+      expect(trong(a.static![0], a.static![1], "concrete"), a.id).toBe(true);
+    }
+    const v = sc.variants.right;
+    expect(v.events.some((e) => e.type === "collision")).toBe(false);
+    const cho = v.events.find((e) => e.type === "go")!;
+    const h = sc.actors.find((a) => a.id === "h")!;
+    expect(dangLui(sc, "right", h, cho.t)).toBe(false); // ô tô đã vào ô xong mới đi tiếp
+    expect(sc.signs.map((s) => s.code)).toEqual(["I.408"]);
   });
 
   it("xe đứng yên / chạy tới không bật đèn lùi; 4 cảnh lùi còn lại có lúc lùi", () => {

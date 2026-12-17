@@ -8,15 +8,15 @@
 //       tầm nhìn bị che khuất): P.130 "Cấm dừng xe và đỗ xe" – để học sinh thấy chiếc xe đó đỗ sai.
 //     – sân nhà, hẻm, cổng nhà (BM007, BM008, BM010): không đặt biển đường bộ (ngân hàng ghi không bắt buộc).
 //     `facing` = hướng đi của dòng xe mà biển phục vụ (như các biển sẵn có trong ngân hàng).
-//  2. BM006 "Đừng làm": ngân hàng cho ô tô CHẠY TIẾN dọc đường, trái với mô tả "ô tô đang lùi vào chỗ đỗ". Dùng lại đúng
-//     quỹ đạo lùi của bản "Nên làm" (chạy qua ô trống rồi lùi vào), dời sớm 6,0 s để đuôi xe quét qua chỗ xe máy luồn
-//     đúng lúc va chạm (7,75 s – giữ nguyên thời điểm của ngân hàng); điểm va chạm đặt giữa đuôi ô tô và đầu xe máy.
+//  2. BM006 DỰNG LẠI toàn bộ hiện trường + quỹ đạo (chủ dự án yêu cầu 17/12/2026): ngân hàng đặt ô đỗ vuông góc dính
+//     liền lòng đường (trái Điều 18 khoản 6) và cho ô tô chạy tiến. Bản mới: đường → vỉa hè → bãi đỗ công cộng sau hàng
+//     rào (biển I.408), ô tô lùi vào ô trong bãi – xem scripts/diem-mu-canh/BM006.ts. Lời mô tả, lời khuyên giữ nguyên.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { dungBM006 } from "./diem-mu-canh/BM006.ts";
 
-type Track = number[][];
 interface Sign {
   code: string;
   x: number;
@@ -27,7 +27,6 @@ interface Sign {
 interface SceneJson {
   id: string;
   signs: Sign[];
-  variants: Record<string, { tracks: Record<string, Track>; events: { t: number; type: string; x?: number; y?: number }[] }>;
 }
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -44,41 +43,10 @@ const BIEN_THEM: Record<string, Sign[]> = {
   BM003: [CAM_DUNG_DO(-12, -6.1)], // ô tô dừng sát góc giao lộ – Điều 18 khoản 4 điểm h
   BM004: [DO_XE(-4, -7)], // xe giao hàng dừng ven phố
   BM005: [CAM_DUNG_DO(-6, -3.6)], // ô tô đỗ ở đoạn đường cong hẹp – Điều 18 khoản 4 điểm b
-  BM006: [DO_XE(-17, -3.9)], // bãi đỗ ven đường (đầu bãi, nhãn không đè nhãn xe)
   BM009: [DO_XE(-14, -8.4)], // bãi đỗ xe
 };
 
 const doc = (p: string) => JSON.parse(readFileSync(p, "utf8").replace(/^﻿/, ""));
-const lay = (tr: Track, t: number): number[] => {
-  if (t <= tr[0][0]) return tr[0];
-  for (let i = 1; i < tr.length; i++)
-    if (tr[i][0] >= t) {
-      const a = tr[i - 1];
-      const b = tr[i];
-      const k = (t - a[0]) / (b[0] - a[0]);
-      return a.map((v, j) => v + (b[j] - v) * k);
-    }
-  return tr[tr.length - 1];
-};
-const tron = (n: number) => Math.round(n * 1000) / 1000;
-
-function vaBM006(sc: SceneJson) {
-  const DOI = 6.0;
-  const lui = sc.variants.right.tracks.h;
-  const sai = sc.variants.wrong;
-  const tr: Track = [];
-  for (const p of lui) if (p[0] >= DOI - 1e-9) tr.push([tron(p[0] - DOI), ...p.slice(1)]);
-  sai.tracks.h = tr;
-  const vc = sai.events.find((e) => e.type === "collision");
-  if (vc) {
-    const c = lay(tr, vc.t);
-    const m = lay(sai.tracks.p, vc.t);
-    const duoi = [c[1] - 2.25 * Math.cos(c[3]), c[2] - 2.25 * Math.sin(c[3])];
-    const dau = [m[1] + 0.95 * Math.cos(m[3]), m[2] + 0.95 * Math.sin(m[3])];
-    vc.x = tron((duoi[0] + dau[0]) / 2);
-    vc.y = tron((duoi[1] + dau[1]) / 2);
-  }
-}
 
 const tep = resolve(nguon, "scenes.json");
 if (!existsSync(tep)) {
@@ -93,8 +61,8 @@ for (const id of DA_LAM) {
   if (!sc) throw new Error(`Ngân hàng không có cảnh ${id}`);
   const ban: SceneJson = structuredClone(sc);
   ban.signs = [...(ban.signs ?? []), ...(BIEN_THEM[id] ?? [])];
-  if (id === "BM006") vaBM006(ban);
-  writeFileSync(resolve(ra, `${id}.json`), JSON.stringify(ban) + "\n");
+  const xong = id === "BM006" ? dungBM006(ban) : ban;
+  writeFileSync(resolve(ra, `${id}.json`), JSON.stringify(xong) + "\n");
 }
 writeFileSync(resolve(ra, "vocab.json"), readFileSync(resolve(nguon, "vocab.json"))); // chép nguyên tệp
 console.log(`Đã ghi ${DA_LAM.length} cảnh + vocab.json → ${ra}`);

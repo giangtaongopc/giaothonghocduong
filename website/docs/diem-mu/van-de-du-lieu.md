@@ -16,10 +16,13 @@ Ghi lại chỗ dữ liệu ngân hàng tình huống có vấn đề. Code **kh
 Dữ liệu cảnh chép từ `nganhangthoatdiemmu/Sinh Tinh Huong Auto/scenes.json` bằng `npm run diem-mu:scenes`
 (`website/scripts/gen_diem_mu_scenes.ts`). Các bản vá ghi trong script, tệp ngân hàng giữ nguyên:
 
-1. **BM006 "Đừng làm" – ô tô chạy tiến thay vì lùi** (mô tả: "ô tô đang lùi vào chỗ đỗ"). Chủ dự án đồng ý 17/12 sửa
-   trên web: dùng lại quỹ đạo lùi của bản "Nên làm", dời sớm 6,0 s để đuôi xe chạm xe máy đúng thời điểm va chạm 7,75 s
-   của ngân hàng. Nên sửa luôn trong bộ sinh cảnh để lần sinh sau không mất.
-2. **Biển dừng, đỗ xe** (chủ dự án yêu cầu 17/12): I.408 "Nơi đỗ xe" ở BM001, BM002, BM004, BM006, BM009; P.130
+1. **BM006 – DỰNG LẠI toàn bộ hiện trường** (chủ dự án yêu cầu 17/12, chọn "cách A", bãi công cộng có biển I.408).
+   Ngân hàng: lòng đường → ô đỗ vuông góc dính liền lòng đường → vỉa hè (xe đỗ chiếm dải đường – trái Luật 36/2024
+   Điều 18 khoản 6) và bản "Đừng làm" cho ô tô chạy tiến. Bản web: đường 2 làn → bó vỉa → vỉa hè (hạ dốc ở lối vào) →
+   hàng rào → bãi đỗ nền bê tông (2 dãy ô, lối đi giữa); ô tô lùi vào ô trống trong bãi, xe máy từ đường rẽ vào bãi.
+   Thời điểm va chạm tính bằng hình học (≈ 11,75 s, 13 km/h như ngân hàng). Số đo là GIẢ ĐỊNH. Code dựng:
+   `website/scripts/diem-mu-canh/BM006.ts`. Nên sửa bộ sinh cảnh của ngân hàng theo bố cục này.
+2. **Biển dừng, đỗ xe** (chủ dự án yêu cầu 17/12): I.408 "Nơi đỗ xe" ở BM001, BM002, BM004, BM006 (cạnh lối vào bãi), BM009; P.130
    "Cấm dừng xe và đỗ xe" ở BM003 (Luật 36/2024 Điều 18 khoản 4 điểm h) và BM005 (điểm b). BM007, BM008, BM010 (sân
    nhà, hẻm, cổng nhà) không đặt biển đường bộ. I.408 thêm vào `signs/qcvn41.ts` từ chữ OCR trang 132 – chờ thầy cô đối chiếu ảnh trang.
 3. BM008: điểm va chạm trong dữ liệu nằm ở **hông phải** xe tải (lúc đuôi xe quét vào hẻm), không hẳn "phía sau thùng xe"
