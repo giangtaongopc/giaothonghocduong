@@ -8,6 +8,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lamSachBoiCanh } from "../src/diemMu/boiCanhGoc.ts";
+import { DA_BO } from "../src/diemMu/daBo.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const src = resolve(process.argv[2] ?? resolve(root, "../nganhangthoatdiemmu/Sinh Tinh Huong Auto/Ngan_hang_diem_mu_V4_3.json"));
@@ -22,6 +23,6 @@ const bank = JSON.parse(readFileSync(src, "utf8").replace(/^\uFEFF/, "")) as {
   tinh_huong: { id: string; boi_canh?: Record<string, string> }[];
 };
 const theoId: Record<string, ReturnType<typeof lamSachBoiCanh>> = {};
-for (const t of bank.tinh_huong) if (t.boi_canh) theoId[t.id] = lamSachBoiCanh(t.boi_canh);
+for (const t of bank.tinh_huong) if (t.boi_canh && !(t.id in DA_BO)) theoId[t.id] = lamSachBoiCanh(t.boi_canh);
 writeFileSync(out, JSON.stringify({ nguon: basename(src), phien_ban: bank.phien_ban ?? null, tinh_huong: theoId }, null, 1) + "\n");
 console.log(`Đã ghi ${Object.keys(theoId).length} tình huống → ${out}`);

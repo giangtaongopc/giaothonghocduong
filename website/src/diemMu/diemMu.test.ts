@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildNganHang, xeLonLienQuan } from "./build";
+import { DA_BO } from "./daBo";
 
 const DATA = resolve(__dirname, "../data/diem-mu");
 const readJson = (p: string) => JSON.parse(readFileSync(p, "utf8").replace(/^﻿/, ""));
@@ -139,7 +140,7 @@ describe("dữ liệu thật trong kho", () => {
   it.runIf(existsSync(src))("bản công khai khớp ngân hàng gốc (chạy npm run diem-mu:gen nếu lệch)", () => {
     const r = buildNganHang(readJson(src));
     expect(r.errors).toEqual([]);
-    expect(r.data).toEqual(gen);
+    expect({ ...r.data!, tinh_huong: r.data!.tinh_huong.filter((t) => !(t.id in DA_BO)) }).toEqual(gen); // trừ tình huống đã bỏ
     expect(r.data!.nhom).toHaveLength(26);
   });
 });
