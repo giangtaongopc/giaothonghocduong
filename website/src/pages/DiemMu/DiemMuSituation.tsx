@@ -90,10 +90,18 @@ function useManHep() {
   const q = "(max-width: 767px)";
   const [hep, setHep] = useState(() => typeof window !== "undefined" && window.matchMedia?.(q).matches);
   useEffect(() => {
+    // đo lại cả khi đổi cỡ cửa sổ / thu phóng / thoát toàn màn hình – không để kẹt kiểu điện thoại trên màn rộng
     const m = window.matchMedia(q);
-    const f = () => setHep(m.matches);
+    const f = () => setHep(window.matchMedia(q).matches);
+    f();
     m.addEventListener("change", f);
-    return () => m.removeEventListener("change", f);
+    window.addEventListener("resize", f);
+    document.addEventListener("fullscreenchange", f);
+    return () => {
+      m.removeEventListener("change", f);
+      window.removeEventListener("resize", f);
+      document.removeEventListener("fullscreenchange", f);
+    };
   }, []);
   return hep;
 }
@@ -116,10 +124,19 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
   const [chay, setChay] = useState(false);
   const [ds, setDs] = useState(false);
   const [rapState, setRapState] = useState(rapDaChon);
-  const setRap = useCallback((b: boolean) => {
-    rapDaChon = b;
-    setRapState(b);
-  }, []);
+  const secRef = useRef<HTMLElement>(null);
+  const setRap = useCallback(
+    (b: boolean) => {
+      rapDaChon = b;
+      setRapState(b);
+      // như YouTube: đổi chế độ xong cuộn cho khung mô phỏng nằm ngay dưới thanh đầu trang, thấy trọn khung + thanh điều khiển
+      requestAnimationFrame(() => {
+        const el = secRef.current;
+        if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - caoDau - 8, behavior: "smooth" });
+      });
+    },
+    [caoDau],
+  );
   const rap = rapState && !hep;
   const dieuKhien = useRef<DieuKhienPlayer | null>(null);
   const coSim = coMoPhong(t.id);
@@ -162,6 +179,7 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
           Điện thoại: cột flex (KHÔNG dùng lưới – ô lưới giới hạn vùng ghim) theo đúng thứ tự này, mô phỏng ghim đầu màn suốt trang. */}
       <div className="mt-4 flex flex-col gap-4 md:grid md:grid-cols-12 md:items-start md:gap-5 xl:gap-6">
         <section
+          ref={secRef}
           aria-label="Mô phỏng tình huống"
           style={coSim && hep ? { top: caoDau } : undefined}
           className={`min-w-0 has-[.dm-gia]:z-[100] ${rap ? "md:col-span-12" : "md:col-span-7 lg:col-span-8"} ${coSim ? "sticky z-30 -mx-4 bg-cream px-4 py-2 shadow-[0_6px_8px_-6px_rgb(31_42_68/0.25)] md:static md:mx-0 md:bg-transparent md:p-0 md:shadow-none" : ""}`}
@@ -174,7 +192,14 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
               dieuKhien={dieuKhien}
               onChay={onChay}
               gon={hep}
-              khung={hep ? "h-[40svh]" : rap ? "h-[min(78vh,860px)]" : "h-[min(64vh,640px)]"}
+              // máy tính: khung 16:9 như YouTube (mặc định theo bề rộng cột; rạp trải hết bề ngang), không cao quá màn hình
+              khung={
+                hep
+                  ? "h-[40svh]"
+                  : rap
+                    ? "aspect-video max-h-[calc(100svh-240px)] min-h-[340px] w-full"
+                    : "aspect-video max-h-[calc(100svh-240px)] min-h-[340px] w-full"
+              }
               rap={rap}
               onRap={setRap}
             />
