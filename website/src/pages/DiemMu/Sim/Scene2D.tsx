@@ -7,7 +7,7 @@ import {
   dangPhanh,
   gonDinh,
   hienXe,
-  mauDen,
+  phaDen,
   observerZones,
   poseOf,
   quyDaoConLai,
@@ -114,13 +114,30 @@ export function Scene2D({ scene, vocab, variant, t }: { scene: Scene; vocab: Voc
       ))}
       {scene.den?.map((d, i) => {
         // đèn tín hiệu: hộp đèn 3 ô (đỏ – vàng – xanh), ô đang sáng tô màu, các ô khác tối
-        const m = mauDen(d, variant, t);
+        const { mau: m, con } = phaDen(d, variant, t);
         return (
           <g key={"den" + i} transform={`translate(${d.x} ${-d.y})`}>
             <rect x={-0.5} y={-1.45} width={1} height={2.9} rx={0.3} fill="#1F2933" />
             <circle cy={-0.9} r={0.36} fill={m === "do" ? "#FF3B30" : "#4A1D1D"} />
-            <circle cy={0} r={0.36} fill="#4A3A12" />
+            <circle cy={0} r={0.36} fill={m === "vang" ? "#FFC107" : "#4A3A12"} />
             <circle cy={0.9} r={0.36} fill={m === "xanh" ? "#22C55E" : "#14361F"} />
+            {con > 0 && (
+              // bảng đếm giây cạnh hộp đèn
+              <g transform="translate(1.45 0)">
+                <rect x={-0.8} y={-0.6} width={1.6} height={1.2} rx={0.2} fill="#0B0F14" />
+                <text
+                  y={0.05}
+                  fontSize={0.95}
+                  fontWeight={800}
+                  fontFamily="ui-monospace, Consolas, monospace"
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fill={m === "do" ? "#FF3B30" : m === "vang" ? "#FFC107" : "#22C55E"}
+                >
+                  {String(Math.min(con, 99)).padStart(2, "0")}
+                </text>
+              </g>
+            )}
           </g>
         );
       })}

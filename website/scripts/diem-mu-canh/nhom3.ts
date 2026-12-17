@@ -84,6 +84,8 @@ export function vaBM011(sc: SceneJson) {
     { t: tVa, type: "collision", a: "p", b: "h", x: r2(dungLai.x), y: r2(dungLai.y), kmh: vVa },
   ];
   sai.outcome = { collision: true, impactKmh: vVa, with_: "h" };
+  // xi nhan trái từ lúc định sang làn trong / rẽ trái, bật suốt lúc đứng chờ (dữ liệu ngân hàng không ghi xi nhan)
+  sai.xiNhan = { p: [[4, sai.duration, 1]] };
 
   // Nên làm
   const XM = -10.6;
@@ -111,6 +113,7 @@ export function vaBM011(sc: SceneJson) {
   dung.tracks.p = quyDao(moDung, dung.duration, 0);
   dung.tracks.h = vetThang(XT, YT, 0, xeTai(), dung.duration);
   dung.tracks.n = nguoc(dung.duration);
+  dung.xiNhan = { p: [[4, r2(tRa), 1]] }; // xi nhan trái khi tới gần vạch, đứng chờ và suốt lúc rẽ
   dung.events = [
     { t: 0, type: "seen", by: "p", target: "h" },
     { t: 6.3, type: "wait", by: "p" },

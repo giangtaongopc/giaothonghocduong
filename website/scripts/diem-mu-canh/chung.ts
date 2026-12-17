@@ -16,7 +16,16 @@ export interface SceneJson {
   objects?: { kind: string }[];
   den?: { x: number; y: number; huong: number; xanh: Record<string, number> }[];
   actors: { id: string; type: string; role: string; label: string; static?: number[]; hien?: Record<string, number[]>; taiXeCua?: string; color?: string }[];
-  variants: Record<string, { duration: number; tracks: Record<string, Track>; events: Record<string, unknown>[]; outcome?: unknown }>;
+  variants: Record<
+    string,
+    {
+      duration: number;
+      tracks: Record<string, Track>;
+      events: Record<string, unknown>[];
+      xiNhan?: Record<string, [number, number, 1 | -1][]>;
+      outcome?: unknown;
+    }
+  >;
   conflict?: { x: number; y: number; note: string };
 }
 
