@@ -14,6 +14,13 @@
 //     ("Tài xế đi một vòng quanh xe, thấy trẻ, đưa trẻ vào trong rồi mới lùi chậm") và Điều 16 Luật 36/2024 (lùi xe phải
 //     quan sát, bảo đảm an toàn): tài xế xuống xe, đi ra sau đuôi, thấy trẻ, dắt trẻ vòng bên hông xe vào nhà, lên xe,
 //     rồi mới lùi chậm (≈ 4 km/h). Phương án "Đừng làm" giữ nguyên.
+//  4. BM008 xe tải lùi vào hẻm (17/12/2026, chủ dự án: "lùi góc hẹp dị, leo lề"): quỹ đạo ngân hàng quay gắt (bán kính
+//     ≈ 4,7 m) nên đuôi/hông thùng cắt qua góc vỉa hè ở 34 thời điểm. Dựng lại theo mô hình xe thật: trục sau đi trong làn
+//     phải (y = −1,0 – cả thân xe trong làn), lùi thẳng qua miệng hẻm rồi vòng cung bán kính 6 m (≈ bán kính quay nhỏ nhất
+//     xe tải nhỏ) vào giữa hẻm; thân xe luôn cách mép vỉa hè ≥ 0,5 m. Lùi ≈ 4 km/h (1,1 m/s), tăng/giảm tốc 1 s.
+//     Đừng làm: người đi bộ đi dọc vỉa hè băng qua miệng hẻm đúng lúc đuôi xe vào → va chạm (tính từ hình học, không
+//     chép số ngân hàng). Nên làm: người đi bộ dừng cách xa, chờ xe vào hẳn trong hẻm (thân xe qua khỏi lối đi) rồi đi tiếp
+//     – đúng lời kể ngân hàng (dữ liệu gốc cho người đứng mãi không đi).
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -133,7 +140,120 @@ function vaBM007(sc: SceneJson) {
   c.hien = { wrong: [0, 1e9], right: [0, 15.6] };
   sc.actors.push({ id: "tx", type: "nguoi_di_bo", role: "traffic", label: "Bạn (xuống xe kiểm tra)", taiXeCua: "p", hien: { right: [1.0, 16.6] } });
 }
-const VA_CANH: Record<string, (sc: SceneJson) => void> = { BM007: vaBM007 };
+/** Bản vá 4: BM008 – xe tải lùi vào hẻm theo cung bán kính 6 m, không leo vỉa hè. */
+const BM008_XE = { R: 6, YL: -1, XS: 10, YE: -16, V: 1.1, T0: 4.5, SAU: -1.6, TRUOC: 4.0, NUA_RONG: 1.0 } as const;
+function vaBM008(sc: SceneJson) {
+  const { R, YL, XS, YE, V, T0, SAU, TRUOC, NUA_RONG } = BM008_XE;
+  // xe tải đầu hướng đông, đã chạy qua hẻm, dừng; lùi về tây rồi đuôi vòng xuống hẻm phía nam (hẻm x ∈ [−3; 3])
+  const L1 = XS - R;
+  const L2 = (R * Math.PI) / 2;
+  const tong = L1 + L2 + (YL - R - YE);
+  const trucSau = (q: number): [number, number, number] => {
+    q = Math.max(0, Math.min(tong, q));
+    if (q <= L1) return [XS - q, YL, 0];
+    if (q <= L1 + L2) {
+      const a = Math.PI / 2 + (q - L1) / R;
+      return [R + R * Math.cos(a), YL - R + R * Math.sin(a), a - Math.PI / 2];
+    }
+    return [0, YL - R - (q - L1 - L2), Math.PI / 2];
+  };
+  const deu = (tong - V) / V; // thời gian lùi đều (tăng tốc 1 s + giảm tốc 1 s, mỗi đoạn V/2 m)
+  const quang = (t: number, tDung = Infinity) => {
+    const u = t - T0;
+    if (u <= 0) return 0;
+    if (t > tDung) return quang(tDung); // va chạm: dừng ngay
+    if (u < 1) return (V * u * u) / 2;
+    if (u < 1 + deu) return V / 2 + V * (u - 1);
+    const w = Math.min(1, u - 1 - deu);
+    return V / 2 + V * deu + V * (w - (w * w) / 2);
+  };
+  const giua = (SAU + TRUOC) / 2; // tâm thân xe tính từ trục sau
+  const xeLuc = (t: number, tDung?: number) => {
+    const [x, y, h] = trucSau(quang(t, tDung));
+    return { x: x + giua * Math.cos(h), y: y + giua * Math.sin(h), h, ax: x, ay: y };
+  };
+  const trongThan = (t: number, px: number, py: number, r: number, tDung?: number) => {
+    const { ax, ay, h } = xeLuc(t, tDung);
+    const a = (px - ax) * Math.cos(h) + (py - ay) * Math.sin(h);
+    const b = -(px - ax) * Math.sin(h) + (py - ay) * Math.cos(h);
+    return a > SAU - r && a < TRUOC + r && Math.abs(b) < NUA_RONG + r;
+  };
+  const vetXe = (het: number, tDung?: number): Track => {
+    const out: Track = [];
+    for (let i = 0; i * 0.25 <= het + 1e-9; i++) {
+      const t = i * 0.25;
+      const c = xeLuc(t, tDung);
+      const v = Math.abs(quang(t + 0.125, tDung) - quang(t - 0.125, tDung)) / 0.25;
+      out.push([t, r2(c.x), r2(c.y), r2(c.h), r2(v)]);
+    }
+    return out;
+  };
+  const Y_HE = -4.6; // người đi bộ đi giữa vỉa hè nam, từ đông sang tây, 1,4 m/s
+  const nguoi = (moc: [number, number, number][], het: number) => quyDao(moc, het, Math.PI);
+
+  // Đừng làm: người cứ đi, băng qua miệng hẻm đúng lúc đuôi xe lùi vào
+  let tVa = -1;
+  for (let t = 0; t < 30; t += 0.05)
+    if (trongThan(t, 22 - 1.4 * t, Y_HE, 0.25)) {
+      tVa = Math.round(t * 20) / 20;
+      break;
+    }
+  if (tVa < 0) throw new Error("BM008: không tìm được lúc va chạm");
+  const xVa = 22 - 1.4 * tVa;
+  const sai = sc.variants.wrong;
+  sai.duration = Math.ceil((tVa + 2.5) * 4) / 4;
+  sai.tracks.h = vetXe(sai.duration, tVa + 0.25);
+  sai.tracks.p = nguoi(
+    [
+      [0, 22, Y_HE],
+      [tVa, xVa, Y_HE],
+    ],
+    sai.duration,
+  );
+  const vSai = Math.round((sai.tracks.h.find((q) => q[0] >= tVa - 0.25)?.[4] ?? V) * 3.6);
+  sai.events = [
+    { t: 0, type: "seen", by: "p", target: "h" },
+    { t: 0, type: "seen", by: "h", target: "p" },
+    { t: tVa, type: "collision", a: "p", b: "h", x: r2(xVa), y: Y_HE, kmh: vSai },
+  ];
+  (sai as { outcome?: unknown }).outcome = { collision: true, impactKmh: vSai, with_: "h" };
+
+  // Nên làm: dừng ở x = 8 (cách miệng hẻm 5 m) lúc 10 s, chờ cả thân xe qua khỏi lối đi vỉa hè rồi mới đi tiếp
+  const dung = sc.variants.right;
+  let tDi = -1;
+  for (let t = 10; t < 40; t += 0.25) {
+    const { ax, ay, h } = xeLuc(t);
+    const dinh = Math.max(...[SAU, TRUOC].flatMap((a) => [-NUA_RONG, NUA_RONG].map((b) => ay + a * Math.sin(h) + b * Math.cos(h))));
+    if (dinh < Y_HE - 1.5) {
+      tDi = t + 0.5;
+      break;
+    }
+  }
+  if (tDi < 0) throw new Error("BM008: xe chưa vào hẳn hẻm");
+  dung.duration = Math.ceil((tDi + 9) * 4) / 4;
+  dung.tracks.h = vetXe(dung.duration);
+  dung.tracks.p = nguoi(
+    [
+      [0, 22, Y_HE],
+      [10, 8, Y_HE],
+      [tDi, 8, Y_HE],
+      [tDi + 8, 8 - 1.4 * 8, Y_HE],
+    ],
+    dung.duration,
+  );
+  dung.events = [
+    { t: 0, type: "seen", by: "p", target: "h" },
+    { t: 0, type: "seen", by: "h", target: "p" },
+    { t: 10, type: "wait", by: "p" },
+    { t: tDi, type: "go", by: "p" },
+  ];
+  (sc as { conflict?: { x: number; y: number; note: string } }).conflict = {
+    x: r2(xVa),
+    y: Y_HE,
+    note: "Người đi bộ băng ngang miệng hẻm đúng lúc đuôi thùng xe tải đang lùi vào.",
+  };
+}
+const VA_CANH: Record<string, (sc: SceneJson) => void> = { BM007: vaBM007, BM008: vaBM008 };
 
 const doc = (p: string) => JSON.parse(readFileSync(p, "utf8").replace(/^﻿/, ""));
 
