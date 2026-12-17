@@ -19,7 +19,7 @@ Dữ liệu cảnh chép từ `nganhangthoatdiemmu/Sinh Tinh Huong Auto/scenes.j
 1. **BM006 – DỰNG LẠI toàn bộ hiện trường** (chủ dự án yêu cầu 17/12, chọn "cách A", bãi công cộng có biển I.408).
    Ngân hàng: lòng đường → ô đỗ vuông góc dính liền lòng đường → vỉa hè (xe đỗ chiếm dải đường – trái Luật 36/2024
    Điều 18 khoản 6) và bản "Đừng làm" cho ô tô chạy tiến. Bản web: đường 2 làn → bó vỉa → vỉa hè (hạ dốc ở lối vào) →
-   hàng rào → bãi đỗ nền bê tông (2 dãy ô, lối đi giữa); ô tô lùi vào ô trống trong bãi, xe máy từ đường rẽ vào bãi.
+   hàng rào → bãi đỗ nền bê tông (2 dãy ô, lối đi giữa); xe đi bên phải: ô tô đi lệch phải lối đi, lùi vào ô trống ở dãy bên phải; xe máy từ đường rẽ vào bãi, đi bên phải, luồn sau đuôi ô tô.
    Thời điểm va chạm tính bằng hình học (≈ 11,75 s, 13 km/h như ngân hàng). Số đo là GIẢ ĐỊNH. Code dựng:
    `website/scripts/diem-mu-canh/BM006.ts`. Nên sửa bộ sinh cảnh của ngân hàng theo bố cục này.
 2. **Biển dừng, đỗ xe** (chủ dự án yêu cầu 17/12): I.408 "Nơi đỗ xe" ở BM001, BM002, BM004, BM006 (cạnh lối vào bãi), BM009; P.130

@@ -48,6 +48,7 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 - Kiểm tra: tsc -b 0 lỗi; vitest src/diemMu 31/31 + src/signs 72/72 (--pool=vmThreads); npm run build từ D:\\ đạt; chụp headless BM006 (3D Toàn cảnh, Trên cao, Mắt bạn – thấy đèn lùi; 2D; Nên làm), BM007, BM008 (3D + 2D), BM009 (máy tính + điện thoại 390), BM010, biển BM001/BM003.
 - Chưa xác minh: điện thoại thật, FPS máy thật. Vấn đề dữ liệu ghi ở website/docs/diem-mu/van-de-du-lieu.md (BM008 va chạm ở hông phải xe tải; W.207/W.203 thiếu chữ cái phụ).
 - BM006 dựng lại (a11b7e8) theo chủ dự án: bố cục cũ của ngân hàng đặt ô đỗ vuông góc dính liền lòng đường (trái Điều 18 khoản 6). Bản mới: đường 2 làn → vỉa hè (hạ dốc ở lối vào) → hàng rào → bãi đỗ công cộng nền bê tông có biển I.408; ô tô lùi vào ô trong bãi, xe máy rẽ từ đường vào bãi; va chạm tính bằng hình học (≈ 11,75 s, 13 km/h). Code dựng `website/scripts/diem-mu-canh/BM006.ts`; số đo giả định. Kiểm tra: vitest src/diemMu 32/32, tsc -b, build từ D:\\ đạt; chụp 3D Toàn cảnh / Trên cao, 2D, Nên làm, điện thoại 390.
+- BM006 sửa chiều (chủ dự án bắt lỗi): xe đi bên phải – ô tô lùi vào ô dãy bên phải, xe máy đi bên phải luồn sau đuôi xe (trước làm ngược bên trái). vitest 32/32, build đạt, chụp 3D / 2D / Mắt bạn / Nên làm.
 - Web: `feat/thoat-diem-mu` + `main` sau khi gộp; trang vẫn noindex, chưa vào menu. Chờ chủ dự án duyệt nhóm 2.
 
 ### 17/12/2026 – MT-044 Thoát Điểm Mù: sửa theo phản hồi (Claude, 713b3aa + ac2c134)
