@@ -1,6 +1,6 @@
 // Động cơ phát lại tình huống: chỉ đọc dữ liệu đã mô phỏng sẵn, nội suy tuyến tính giữa các mốc, KHÔNG tự mô phỏng thêm.
 // TypeScript thuần, không ngẫu nhiên.
-import type { Pt, Scene, SceneActor, SceneEvent, TrackPt, Variant, VariantId, Vocab, Zone } from "./types";
+import type { DenTinHieu, Pt, Scene, SceneActor, SceneEvent, TrackPt, Variant, VariantId, Vocab, Zone } from "./types";
 
 export interface Pose {
   x: number;
@@ -178,9 +178,17 @@ export function chuSuKien(s: Scene, e: SceneEvent, variant?: VariantId): string 
       if (variant && a && dangLui(s, variant, a, e.t + 0.6)) return `${nhan(s, e.by)} bắt đầu lùi xe (chậm)`;
       return `${nhan(s, e.by)} đi tiếp`;
     }
+    case "den_xanh":
+      return "Đèn tín hiệu chuyển xanh";
     case "collision":
       return `Va chạm: ${nhan(s, e.a)} và ${nhan(s, e.b)}${e.kmh ? `, ${Math.round(e.kmh)} km/h` : ""}`;
   }
+}
+
+/** Màu đèn tín hiệu lúc t: đỏ tới mốc xanh của phương án, sau đó xanh (đèn Việt Nam đổi đỏ → xanh, không qua vàng). */
+export function mauDen(d: DenTinHieu, variant: VariantId, t: number): "do" | "xanh" {
+  const x = d.xanh[variant];
+  return x !== undefined && t >= x ? "xanh" : "do";
 }
 
 export const thoiDiemVaCham = (v: Variant): number | null => v.events.find((e) => e.type === "collision")?.t ?? null;

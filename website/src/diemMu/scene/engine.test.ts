@@ -6,6 +6,7 @@ import {
   dangLui,
   ghiNhan,
   khongVachDiBo,
+  mauDen,
   diCungTaiXe,
   gonDinh,
   hienXe,
@@ -375,17 +376,43 @@ describe("nhóm 3 – phía trước đầu xe (dựng lại theo lời kể ng�
       t,
     );
 
-  it("BM011: xe máy len vào trước đầu xe tải (không xuyên thân), nằm trong vùng mù trước đầu xe; Nên làm đứng ngang cabin, tài xế thấy", () => {
+  it("BM011: xe tải làn trái, xe máy làn phải; đèn đỏ → xanh; xe máy len trước đầu xe tải để rẽ trái thì bị va; Nên làm chờ xe tải đi rồi mới rẽ", () => {
     const sc = doc("BM011");
+    const den = sc.den![0];
+    const G = den.xanh.wrong!;
+    expect(mauDen(den, "wrong", G - 0.1)).toBe("do");
+    expect(mauDen(den, "wrong", G)).toBe("xanh");
+    expect(sc.objects.some((o) => o.kind === "traffic_light")).toBe(false);
+    const xeTai = sc.actors.find((a) => a.id === "h")!;
+    for (const v of ["wrong", "right"] as const) {
+      // xe tải: làn trái, đứng yên khi đèn đỏ, đầu xe cách vạch dừng (x = −9,5) ≥ 1,5 m
+      for (const t of dsT(sc.variants[v].duration)) expect(poseOf(sc, v, xeTai, t).y).toBe(-1.6);
+      expect(goc(sc, v, "h", G - 0.05).p.x).toBe(goc(sc, v, "h", 0).p.x);
+      expect(goc(sc, v, "h", 0).p.x + 3.75).toBeLessThanOrEqual(-11);
+    }
+    // Đừng làm: xe máy đi làn phải tới rồi mới len, không xuyên thân xe tải; đứng trong vùng mù trước đầu xe khi đèn đỏ
     const tVa = vaCham(sc, "wrong")!.t;
+    expect(tVa).toBeGreaterThan(G);
+    expect(goc(sc, "wrong", "p", 3).p.y).toBeLessThan(-3.2);
     for (const t of dsT(tVa - 0.05)) expect(trong(sc, "wrong", "p", "h", t), `t=${t}`).toBe(false);
-    expect(trongVungKhuat(sc, v4, "wrong", 9).some((x) => x.actor.id === "p")).toBe(true);
+    expect(trongVungKhuat(sc, v4, "wrong", G - 0.5).some((x) => x.actor.id === "p")).toBe(true);
     expect((vaCham(sc, "wrong") as { kmh: number }).kmh).toBeLessThan(10);
-    // xe máy không vượt vạch dừng (x = −9,5) khi đèn đỏ
-    expect(goc(sc, "wrong", "p", 9).p.x + 0.95).toBeLessThanOrEqual(-9.45);
+    // Nên làm: xe máy ở làn phải tới khi đi, ngoài vùng khuất; không chạm xe tải hay ô tô ngược chiều; rẽ trái vào đường ngang
     expect(vaCham(sc, "right")).toBeUndefined();
-    for (const t of dsT(sc.variants.right.duration)) expect(trong(sc, "right", "p", "h", t, 0.3), `t=${t}`).toBe(false);
-    for (const t of [6.5, 8, 9.5, 10.5]) expect(trongVungKhuat(sc, v4, "right", t), `t=${t}`).toEqual([]);
+    const tDi = sc.variants.right.events.find((e) => e.type === "go" && e.by === "p")!.t;
+    for (const t of dsT(tDi)) expect(goc(sc, "right", "p", t).p.y, `t=${t}`).toBeLessThan(-3.2);
+    for (const t of dsT(sc.variants.right.duration)) {
+      expect(trong(sc, "right", "p", "h", t, 0.3), `t=${t}`).toBe(false);
+      expect(trong(sc, "right", "p", "n", t, 0.3), `t=${t}`).toBe(false);
+    }
+    for (const t of [6.5, 8, G, G + 1])
+      expect(
+        trongVungKhuat(sc, v4, "right", t).filter((x) => x.actor.id === "p"),
+        `t=${t}`,
+      ).toEqual([]);
+    const cuoi = goc(sc, "right", "p", sc.variants.right.duration).p;
+    expect(cuoi.x).toBeGreaterThan(0);
+    expect(cuoi.y).toBeGreaterThan(9);
   });
 
   it("BM012: học sinh xuống khi xe buýt đã dừng, không xuyên thân xe buýt; Đừng làm va ô tô làn trái; Nên làm sang hẳn bên kia an toàn", () => {

@@ -75,7 +75,18 @@ export interface SceneActor {
   /** (bản vá web) người này là tài xế của xe có id này, đang xuống xe đi bộ kiểm tra quanh xe. */
   taiXeCua?: string;
 }
-export type EventType = "seen" | "detect" | "brake" | "wait" | "go" | "collision";
+export type EventType = "seen" | "detect" | "brake" | "wait" | "go" | "collision" | "den_xanh";
+
+/**
+ * Đèn tín hiệu giao thông (bản vá web): đỏ cho tới lúc `xanh` của từng phương án, rồi xanh. `huong`: hướng mặt đèn nhìn
+ * về phía dòng xe nó điều khiển (rad, như hướng xe). Phương án không ghi `xanh` → đỏ suốt.
+ */
+export interface DenTinHieu {
+  x: number;
+  y: number;
+  huong: number;
+  xanh: Partial<Record<VariantId, number>>;
+}
 export interface SceneEvent {
   t: number;
   type: EventType;
@@ -112,6 +123,8 @@ export interface Scene {
   objects: SceneObject[];
   signs: { code: string; x: number; y: number; facing?: number; h?: number; label: string }[];
   labels: { x: number; y: number; text: string }[];
+  /** Đèn tín hiệu đổi màu theo thời gian (bản vá web) */
+  den?: DenTinHieu[];
   actors: SceneActor[];
   observer: { actor: string; targetH: number };
   zonesOff: Record<VariantId, string[]>;

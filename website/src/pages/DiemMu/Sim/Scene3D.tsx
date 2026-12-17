@@ -24,6 +24,7 @@ import {
   gonDinh,
   laNguoiDiBo,
   hienXe,
+  mauDen,
   trongKhung,
   observerZones,
   poseOf,
@@ -32,7 +33,7 @@ import {
   trongVungKhuat,
   xiNhan,
 } from "@/diemMu/scene/engine";
-import type { Pt, Scene, SceneActor, SceneObject, VariantId, Vocab } from "@/diemMu/scene/types";
+import type { DenTinHieu as DenTinHieuData, Pt, Scene, SceneActor, SceneObject, VariantId, Vocab } from "@/diemMu/scene/types";
 import { GopKhoi } from "../GopKhoi";
 import { RigidVehicleBody, type RigidVehicleId } from "@/game/components/BigVehicles";
 import type { Signal } from "@/game/components/Truck";
@@ -738,6 +739,47 @@ function QuyDao({ scene, variant, actor, layT, L }: { scene: Scene; variant: Var
   );
 }
 
+/** Cột đèn tín hiệu: cột + hộp đèn 3 ô dọc (đỏ trên, vàng giữa, xanh dưới) quay mặt về dòng xe; đổi màu theo đồng hồ chung. */
+function DenTinHieu3D({ d, variant, layT }: { d: DenTinHieuData; variant: VariantId; layT: () => number }) {
+  const den = useMemo(
+    () => ({
+      do: new THREE.MeshBasicMaterial({ color: "#4A1D1D" }),
+      vang: new THREE.MeshBasicMaterial({ color: "#4A3A12" }),
+      xanh: new THREE.MeshBasicMaterial({ color: "#14361F" }),
+    }),
+    [],
+  );
+  useEffect(() => () => Object.values(den).forEach((m) => m.dispose()), [den]);
+  useFrame(() => {
+    const m = mauDen(d, variant, layT());
+    den.do.color.set(m === "do" ? "#FF3B30" : "#4A1D1D");
+    den.xanh.color.set(m === "xanh" ? "#22C55E" : "#14361F");
+  });
+  return (
+    <group position={[d.x, 0, -d.y]} rotation={[0, d.huong, 0]}>
+      <mesh position={[0, 1.6, 0]}>
+        <cylinderGeometry args={[0.07, 0.09, 3.2, 10]} />
+        <meshLambertMaterial color="#3D4451" />
+      </mesh>
+      <mesh position={[0, 3.55, 0]}>
+        <boxGeometry args={[0.32, 1.05, 0.42]} />
+        <meshLambertMaterial color="#1F2933" />
+      </mesh>
+      {(
+        [
+          ["do", 3.88],
+          ["vang", 3.55],
+          ["xanh", 3.22],
+        ] as const
+      ).map(([k, y]) => (
+        <mesh key={k} position={[0.165, y, 0]} rotation={[0, 0, -Math.PI / 2]} material={den[k]}>
+          <cylinderGeometry args={[0.13, 0.13, 0.02, 16]} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 // ───────────────────────── Máy quay + cảnh ─────────────────────────
 /** Toàn cảnh: lùi + nâng theo khoảng cách hai xe (nhìn chéo xuống ~50°). */
 const datToanCanh = (sp: number): DatMay => ({ lui: 11 + sp * 0.35, cao: 12 + sp * 0.5 });
@@ -892,6 +934,9 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
       <ToonSky fog={suongMu} tint={tint} />
       <ToonLights intensity={dem} />
       <NenTinh scene={scene} vocab={vocab} />
+      {scene.den?.map((d, i) => (
+        <DenTinHieu3D key={i + variant} d={d} variant={variant} layT={layT} />
+      ))}
       {scene.actors.map((a) => (
         <XeView
           key={a.id + variant}

@@ -13,6 +13,8 @@ export interface SceneJson {
   id: string;
   signs: Sign[];
   labels?: { x: number; y: number; text: string }[];
+  objects?: { kind: string }[];
+  den?: { x: number; y: number; huong: number; xanh: Record<string, number> }[];
   actors: { id: string; type: string; role: string; label: string; static?: number[]; hien?: Record<string, number[]>; taiXeCua?: string; color?: string }[];
   variants: Record<string, { duration: number; tracks: Record<string, Track>; events: Record<string, unknown>[]; outcome?: unknown }>;
   conflict?: { x: number; y: number; note: string };
@@ -82,6 +84,24 @@ export function quangDuong(v0: number, doan: [number, number][], vMax: number, t
     return { s, v };
   };
   return tinh;
+}
+
+/** Vị trí trên quỹ đạo lúc t (nội suy tuyến tính giữa hai mốc 0,25 s). */
+export function taiLuc(tr: Track, t: number): { x: number; y: number; h: number } {
+  if (t <= tr[0][0]) return { x: tr[0][1], y: tr[0][2], h: tr[0][3] };
+  for (let i = 0; i < tr.length - 1; i++) {
+    const a = tr[i];
+    const b = tr[i + 1];
+    if (t <= b[0]) {
+      const k = (t - a[0]) / (b[0] - a[0] || 1);
+      let dh = b[3] - a[3];
+      if (dh > Math.PI) dh -= 2 * Math.PI;
+      if (dh < -Math.PI) dh += 2 * Math.PI;
+      return { x: a[1] + (b[1] - a[1]) * k, y: a[2] + (b[2] - a[2]) * k, h: a[3] + dh * k };
+    }
+  }
+  const c = tr[tr.length - 1];
+  return { x: c[1], y: c[2], h: c[3] };
 }
 
 /** Quỹ đạo xe chạy thẳng theo hướng h từ (x0, y0), quãng đường theo hàm `qd`. */

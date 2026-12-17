@@ -7,6 +7,7 @@ import {
   dangPhanh,
   gonDinh,
   hienXe,
+  mauDen,
   observerZones,
   poseOf,
   quyDaoConLai,
@@ -111,6 +112,18 @@ export function Scene2D({ scene, vocab, variant, t }: { scene: Scene; vocab: Voc
           </text>
         </g>
       ))}
+      {scene.den?.map((d, i) => {
+        // đèn tín hiệu: hộp đèn 3 ô (đỏ – vàng – xanh), ô đang sáng tô màu, các ô khác tối
+        const m = mauDen(d, variant, t);
+        return (
+          <g key={"den" + i} transform={`translate(${d.x} ${-d.y})`}>
+            <rect x={-0.5} y={-1.45} width={1} height={2.9} rx={0.3} fill="#1F2933" />
+            <circle cy={-0.9} r={0.36} fill={m === "do" ? "#FF3B30" : "#4A1D1D"} />
+            <circle cy={0} r={0.36} fill="#4A3A12" />
+            <circle cy={0.9} r={0.36} fill={m === "xanh" ? "#22C55E" : "#14361F"} />
+          </g>
+        );
+      })}
       {oz?.zones.map((z) => (
         <polygon key={z.name} points={pts(z.poly)} fill="#E11D48" opacity={z.hmax >= scene.observer.targetH ? 0.32 : 0.14} />
       ))}
