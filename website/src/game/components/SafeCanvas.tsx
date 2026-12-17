@@ -47,6 +47,8 @@ interface Props {
    * > 1 phóng vào khi vật quá nhỏ). Mặc định 1.
    */
   quayZoom?: number;
+  /** false: giữ nguyên độ nét suốt (không tự hạ dpr khi máy chậm lúc mới tải – hạ rồi không nâng lại làm hình mờ/nát). Mặc định true. */
+  adaptive?: boolean;
 }
 
 /** Cảnh 3D đang giữ khung quay (trang có nhiều cảnh: chỉ một cảnh được vẽ). */
@@ -90,6 +92,7 @@ export function SafeCanvas({
   maxDpr = 1.5,
   allowShadows = true,
   quayZoom = 1,
+  adaptive = true,
 }: Props) {
   const [hint] = useState(deviceHint);
   const [quay] = useState(() => isQuay());
@@ -161,10 +164,10 @@ export function SafeCanvas({
           dpr={dpr}
           camera={{ fov, near: 0.5, far: 400, position: [0, 30, 30] }}
           gl={{ antialias: true, powerPreference: "high-performance" }}
-          performance={{ min: 0.5 }}
+          performance={adaptive ? { min: 0.5 } : undefined}
           frameloop={frameloop}
         >
-          {frameloop === "always" && (
+          {frameloop === "always" && adaptive && (
             <PerformanceMonitor
               onDecline={() => {
                 setDpr(1);
@@ -174,7 +177,7 @@ export function SafeCanvas({
               flipflops={3}
             />
           )}
-          {frameloop === "always" && <AdaptiveDpr pixelated={false} />}
+          {frameloop === "always" && adaptive && <AdaptiveDpr pixelated={false} />}
           {children}
         </Canvas>
       </div>

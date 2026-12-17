@@ -2,7 +2,7 @@
 // Xe máy dùng mô hình Sa hình, ô tô dùng Sedan của vehicles3d, người = trụ + cầu; loại chưa có mô hình thì dựng hộp L×W×H theo vocab.
 // Không vẽ lại theo React mỗi khung: mọi thứ chuyển động tự đọc đồng hồ chung (layT) trong useFrame và đặt vị trí bằng mệnh lệnh.
 // Khối tĩnh (nền, vạch, nhà, cây, biển) gộp theo màu bằng GopKhoi. Không dùng đèn điểm bật/tắt (tránh biên dịch lại shader).
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { OrbitControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -15,7 +15,8 @@ import { CityBike } from "@/vehicles3d/bicycles";
 import { EBikeScooter } from "@/vehicles3d/ebikeScooter";
 import { Moped } from "@/vehicles3d/moped";
 import { Sedan, Van } from "@/vehicles3d/models";
-import { dangPhanh, gonDinh, hienXe, observerZones, poseOf, quyDaoConLai, thoiDiemVaCham, trongVungKhuat } from "@/diemMu/scene/engine";
+import { chonHuongMay, type DatMay } from "@/diemMu/scene/camera";
+import { dangPhanh, gonDinh, laNguoiDiBo, hienXe, observerZones, poseOf, quyDaoConLai, thoiDiemVaCham, trongVungKhuat } from "@/diemMu/scene/engine";
 import type { Pt, Scene, SceneActor, SceneObject, VariantId, Vocab } from "@/diemMu/scene/types";
 import { GopKhoi } from "../GopKhoi";
 
@@ -32,8 +33,7 @@ export interface Canh3DProps {
 }
 
 const MAU_VACH: Record<string, string> = { yellow: "#F2C200", white: "#FFFFFF", red: "#E5383B" };
-export const LA_NGUOI = (type: string, vocab: Vocab) =>
-  vocab.vehicles[type]?.kind === "person" || ["nguoi_di_bo", "hoc_sinh", "tre_em", "cong_nhan"].includes(type);
+export const LA_NGUOI = laNguoiDiBo;
 /** Màu vệt quỹ đạo: bạn = xanh dương, xe/người nguy hiểm = cam, xe khác = xám */
 export const MAU_QUY_DAO: Record<SceneActor["role"], string> = { player: "#2563EB", hazard: "#F08C00", traffic: "#6B7280", obstacle: "#6B7280" };
 /** Mặt tiền nhà: màu theo thứ tự (không ngẫu nhiên) cho phố đỡ đơn điệu */
@@ -572,6 +572,9 @@ function QuyDao({ scene, variant, actor, layT, L }: { scene: Scene; variant: Var
 }
 
 // ───────────────────────── Máy quay + cảnh ─────────────────────────
+/** Toàn cảnh: lùi + nâng theo khoảng cách hai xe (nhìn chéo xuống ~50°). */
+const datToanCanh = (sp: number): DatMay => ({ lui: 9 + sp * 0.4, cao: 11 + sp * 0.6 });
+
 function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const gl = useThree((s) => s.gl);
@@ -580,28 +583,45 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
   const vaCham = useRef<THREE.Group>(null);
   const tc = thoiDiemVaCham(scene.variants[variant]);
   const ev = scene.variants[variant].events.find((e) => e.type === "collision");
-  const perf = useRef({ n: 0, t: 0 });
+  const perf = useRef({ n: 0, t: 0, dau: true });
   // chỉ chuyển mượt khi đổi góc máy; các lúc khác máy quay bám chính xác (không trễ, không rung)
   useEffect(() => {
     cam.current.chuyen = true;
   }, [goc]);
 
+  // Khung hình Toàn cảnh / Trên cao: bạn + xe nguy hiểm (kẹp vào trong khung cảnh – xe chưa vào cảnh thì lấy mép cảnh,
+  // máy quay không bám theo chỗ trống và không nhảy cóc khi xe vừa hiện) + điểm xung đột.
+  const khungHinh = useCallback(
+    (t: number) => {
+      const pp = poseOf(scene, variant, player, t);
+      const [bx0, by0, bx1, by1] = scene.bounds;
+      const kep = (q: { x: number; y: number }): [number, number] => [THREE.MathUtils.clamp(q.x, bx0, bx1), THREE.MathUtils.clamp(q.y, by0, by1)];
+      const nguyHiem = scene.actors.find((a) => a.id !== player.id && a.role === "hazard");
+      const diem: [number, number][] = [kep(pp)];
+      if (nguyHiem) diem.push(kep(poseOf(scene, variant, nguyHiem, t)));
+      if (scene.conflict) diem.push([scene.conflict.x, scene.conflict.y]);
+      const xs = diem.map((d) => d[0]);
+      const ys = diem.map((d) => d[1]);
+      const mx = (Math.min(...xs) + Math.max(...xs)) / 2;
+      const my = (Math.min(...ys) + Math.max(...ys)) / 2;
+      const sp = Math.min(60, Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)));
+      return { pp, mx, my, sp };
+    },
+    [scene, variant, player],
+  );
+  // hướng máy Toàn cảnh chọn MỘT lần cho mỗi cách xem: ưu tiên sau lưng người chơi, nhưng tránh hướng bị dãy nhà tiền cảnh che
+  const huongToanCanh = useMemo(() => {
+    const D = scene.variants[variant].duration;
+    const tam = [0, 0.5, 1].map((k) => {
+      const f = khungHinh((tc ?? D) * k);
+      return { x: f.mx, y: f.my, dat: datToanCanh(f.sp) };
+    });
+    return chonHuongMay(scene, tam, poseOf(scene, variant, player, 0).h);
+  }, [scene, variant, player, tc, khungHinh]);
+
   useFrame((_, dt) => {
     const t = layT();
-    const pp = poseOf(scene, variant, player, t);
-    // Khung hình Toàn cảnh / Trên cao: bạn + xe nguy hiểm (kẹp vào trong khung cảnh – xe chưa vào cảnh thì lấy mép cảnh,
-    // máy quay không bám theo chỗ trống và không nhảy cóc khi xe vừa hiện) + điểm xung đột.
-    const [bx0, by0, bx1, by1] = scene.bounds;
-    const kep = (q: { x: number; y: number }): [number, number] => [THREE.MathUtils.clamp(q.x, bx0, bx1), THREE.MathUtils.clamp(q.y, by0, by1)];
-    const nguyHiem = scene.actors.find((a) => a.id !== player.id && a.role === "hazard");
-    const diem: [number, number][] = [kep(pp)];
-    if (nguyHiem) diem.push(kep(poseOf(scene, variant, nguyHiem, t)));
-    if (scene.conflict) diem.push([scene.conflict.x, scene.conflict.y]);
-    const xs = diem.map((d) => d[0]);
-    const ys = diem.map((d) => d[1]);
-    const mx = (Math.min(...xs) + Math.max(...xs)) / 2;
-    const my = (Math.min(...ys) + Math.max(...ys)) / 2;
-    const sp = Math.min(60, Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)));
+    const { pp, mx, my, sp } = khungHinh(t);
     const c = Math.cos(pp.h);
     const s = Math.sin(pp.h);
     const rel = (fx: number, fy: number): [number, number] => [pp.x + fx * c - fy * s, pp.y + fx * s + fy * c];
@@ -612,10 +632,9 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
       const look = k.l;
       let fov = 45;
       if (goc === "toan-canh") {
-        // sau lưng người chơi (theo hướng đi), lệch trái về phía tim đường, lùi + nâng theo khoảng cách hai xe
-        // nhìn chéo xuống dốc (~50°) để thấy lòng đường giữa các dãy nhà, không bị khối nhà tiền cảnh che
-        const lui = 9 + sp * 0.4;
-        pos.set(mx - c * lui - s * 2, 11 + sp * 0.6, -(my - s * lui + c * 2));
+        // hướng đã chọn sẵn (sau lưng người chơi nếu không bị nhà che), lùi + nâng theo khoảng cách hai xe, nhìn chéo xuống ~50°
+        const { lui, cao } = datToanCanh(sp);
+        pos.set(mx - Math.cos(huongToanCanh) * lui, cao, -(my - Math.sin(huongToanCanh) * lui));
         look.set(mx, 0.5, -my);
       } else if (goc === "tren-cao") {
         pos.set(mx, 26 + sp * 1.1, -my + 4);
@@ -665,7 +684,9 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
     pf.n++;
     pf.t += dt;
     if (pf.t >= 1) {
-      onPerf?.(Math.round(pf.n / pf.t), gl.info.render.calls);
+      // giây đầu là lúc dựng hình + dịch shader (vài khung hình) – bỏ, không báo số FPS thấp giả
+      if (!pf.dau) onPerf?.(Math.round(pf.n / pf.t), gl.info.render.calls);
+      pf.dau = false;
       pf.n = 0;
       pf.t = 0;
     }
@@ -721,6 +742,7 @@ export function Canh3D(props: Canh3DProps) {
       className="h-full w-full"
       label={`Cảnh 3D: ${props.scene.title}`}
       allowShadows={false}
+      adaptive={false}
       fallback={<p className="p-4 text-muted">Máy này không vẽ được hình 3D, hãy chọn hình 2D.</p>}
     >
       <Canh {...props} />

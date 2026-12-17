@@ -23,7 +23,9 @@ export function Scene2D({ scene, vocab, variant, t }: { scene: Scene; vocab: Voc
   const ground = useMemo(() => scene.ground.map((g) => ({ ...g, poly: gonDinh(g.poly) })), [scene]);
   const view = diemNhin(scene, variant, t);
   const hh = view.w * 0.62;
-  const oz = observerZones(scene, vocab, variant, t);
+  // vùng khuất đi cùng xe: xe của người quan sát chưa vào cảnh / đã ra khỏi cảnh thì không vẽ vùng (tránh vùng đỏ trơ trọi)
+  const oz0 = observerZones(scene, vocab, variant, t);
+  const oz = oz0 && hienXe(scene, variant, oz0.actor, t) ? oz0 : null;
   const trong = trongVungKhuat(scene, vocab, variant, t);
   const tc = thoiDiemVaCham(scene.variants[variant]);
   const vaCham = tc !== null && t >= tc ? scene.variants[variant].events.find((e) => e.type === "collision") : undefined;
