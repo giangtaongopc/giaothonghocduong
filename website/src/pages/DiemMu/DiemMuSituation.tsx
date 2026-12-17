@@ -31,6 +31,7 @@ import { cacBuoc, CAN_CU_NOTE, CAN_CU_VAN_BAN, canCuCua, getNhom, getTinhHuong, 
 import { coMoPhong } from "@/diemMu/scene/load";
 import type { VariantId } from "@/diemMu/scene/types";
 import type { TinhHuong, XeLonId } from "@/diemMu/types";
+import { ChiaSe } from "./ChiaSe";
 import { Gallery } from "./Gallery";
 import { Crumbs, ThamDinhNote, useDiemMuMeta, VaiBadge } from "./shared";
 import { ScenePlayer, type DieuKhienPlayer } from "./Sim/ScenePlayer";
@@ -137,7 +138,10 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
           { label: t.id },
         ]}
       />
-      <h1 className="text-2xl md:text-3xl">{t.ten}</h1>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h1 className="text-2xl md:text-3xl">{t.ten}</h1>
+        <ChiaSe ten={t.ten} ma={t.id} />
+      </div>
       <div className="mt-2 flex flex-wrap gap-2">
         <VaiBadge vai={t.vai_choi} />
         {t.do_kho && <Chip>Độ khó: {t.do_kho}</Chip>}
@@ -233,7 +237,7 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
                 const v = dm.context?.[m.key]?.trim();
                 return (
                   <div key={m.key} className="rounded-2xl bg-cream/60 p-3">
-                    <dt className="text-sm font-bold text-muted">{m.hoi}</dt>
+                    <dt className="text-base font-extrabold text-ink">{m.hoi}</dt>
                     <dd className={v ? "mt-0.5 leading-snug" : "mt-0.5 text-muted italic"}>{v || "Đang cập nhật"}</dd>
                   </div>
                 );
