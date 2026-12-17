@@ -53,6 +53,7 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 - BM007 "Nên làm" dựng lại (481c380) theo chủ dự án ("đứng yên chờ chết hả? tài xế không xuống kiểm tra?"): theo đúng lời kể ngân hàng + Điều 16 Luật 36/2024 – tài xế xuống xe, ra sau đuôi thấy trẻ, dắt trẻ vòng hông xe vào nhà, lên xe rồi mới lùi chậm ≈ 4 km/h (đèn lùi), không va chạm; "Đừng làm" giữ nguyên. Trường cảnh mới `hien`/`taiXeCua`, ẩn nhãn trẻ khi đi cùng tài xế, mốc "bắt đầu lùi xe". Kiểm tra: vitest src/diemMu + thoatDiemMu 46/46, tsc -b sạch, npm run build (D:) đạt, chụp 3D/2D/điện thoại. Chờ chủ dự án duyệt nhóm 2.
 - Trang tình huống: khối Căn cứ pháp luật dời lên trên Đừng làm / Nên làm cho mọi tình huống (f553b23). tsc -b sạch, build (D:) đạt, chụp kiểm tra BM007.
 - BM008 dựng lại quỹ đạo xe tải (00f251c) theo chủ dự án ("lùi góc hẹp, leo lề"): quỹ đạo ngân hàng cắt góc vỉa hè 34 thời điểm → lùi trong làn phải, cung bán kính 6 m (giả định) vào giữa hẻm, thân xe cách mép vỉa hè ≥ 0,5 m, ≈ 4 km/h; Đừng làm va chạm ở miệng hẻm; Nên làm người đi bộ chờ xe vào hẳn rồi đi tiếp. vitest 49/49, tsc -b sạch, build (D:) đạt, chụp 3D/2D.
+- Nhãn chữ mô phỏng 3D đổi sang Be Vietnam Pro (SIL OFL 1.1, cùng font trang; trước dùng font hệ thống) (9124604). tsc -b sạch, build (D:) đạt, chụp BM009.
 - Web: `feat/thoat-diem-mu` + `main` sau khi gộp; trang vẫn noindex, chưa vào menu. Chờ chủ dự án duyệt nhóm 2.
 
 ### 17/12/2026 – MT-044 Thoát Điểm Mù: sửa theo phản hồi (Claude, 713b3aa + ac2c134)
