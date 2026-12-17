@@ -14,7 +14,7 @@ import { headingToRotY } from "../../components/three-utils";
 import { BICYCLE_COCKPIT, MOTORBIKE_COCKPIT, type CockpitConfig } from "../../drive/cockpit";
 import { LAYER_CAB_INSIDE } from "../../drive/DriverSeat";
 import { flipHorizontally, makeMirrorCamera, mirrorAspect, mirrorFrame, type MirrorSpec, type V3 } from "../../drive/mirrorRig";
-import { CockpitParts, useMotorbikeCockpit } from "../../drive/MotorbikeRig";
+import { CockpitParts, updateCockpitDash, useMotorbikeCockpit } from "../../drive/MotorbikeRig";
 import { renderMirrors, type MirrorView } from "../../drive/rigShared";
 import type { RiderStyle } from "../../drive/riders";
 import { HEAVY, type HeavyId } from "../../logic/heavy";
@@ -55,6 +55,15 @@ interface Props {
   perFrame?: number;
   /** Màu sơn buồng lái xe hai bánh (mặc định vàng của chế độ Lái xe). */
   paint?: string;
+  /** Đồng hồ xe hai bánh (tốc độ + xi nhan, người gọi cập nhật mỗi khung hình); bỏ trống thì đồng hồ đứng yên. */
+  dashRef?: { current: DongHo };
+}
+
+/** Trạng thái đồng hồ buồng lái: km/h, xi nhan đang bật, nhịp nháy đang sáng. */
+export interface DongHo {
+  kmh: number;
+  signal: "left" | "right" | "off";
+  on: boolean;
 }
 
 export function SeatRig(props: Props) {
@@ -76,7 +85,7 @@ const RIDER: Record<"xe-may" | "xe-dap-dien" | "xe-dap", { cockpit: CockpitConfi
 /** Bề ngang tối thiểu nhìn thấy khi ngồi xe hai bánh (độ): đủ rộng cho cả gương trên tay lái, kể cả màn hình dọc. */
 const RIDER_MIN_HFOV = 80;
 
-function RiderSeat({ kind, poseRef, layout, mirrorRes, perFrame, paint }: Props) {
+function RiderSeat({ kind, poseRef, layout, mirrorRes, perFrame, paint, dashRef }: Props) {
   const r = RIDER[kind as keyof typeof RIDER];
   const { gl, scene, camera, size } = useThree();
   const ck = useMotorbikeCockpit(r.cockpit, mirrorRes, { style: r.style, dash: r.dash, paint });
@@ -112,6 +121,7 @@ function RiderSeat({ kind, poseRef, layout, mirrorRes, perFrame, paint }: Props)
     a.matrixWorld.decompose(camera.position, camera.quaternion, tmpScale);
     camera.updateMatrixWorld(true);
     next.current = renderMirrors(gl, scene, g, ck.views, perFrame ?? ck.views.length, next.current);
+    if (dashRef) updateCockpitDash(ck, dashRef.current.kmh, dashRef.current.signal, dashRef.current.on);
   });
   return (
     <group ref={group}>
