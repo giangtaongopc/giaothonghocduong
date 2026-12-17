@@ -195,3 +195,14 @@ export function mocSuKien(scene: Scene, variant: VariantId): { t: number; loai: 
   }
   return out;
 }
+
+/** Người đi bộ (kể cả học sinh, trẻ em, công nhân) – không vẽ như xe. */
+export const laNguoiDiBo = (type: string, vocab: Vocab) =>
+  vocab.vehicles[type]?.kind === "person" || ["nguoi_di_bo", "hoc_sinh", "tre_em", "cong_nhan"].includes(type);
+
+/** Có người đi bộ tham gia (không phải vật cản đứng yên) mà cảnh KHÔNG có vạch kẻ đường cho người đi bộ → cần ghi chú rõ. */
+export function khongVachDiBo(scene: Scene, vocab: Vocab): boolean {
+  const coNguoi = scene.actors.some((a) => a.role !== "obstacle" && laNguoiDiBo(a.type, vocab));
+  const coVach = scene.markings.some((m) => m.style === "zebra") || scene.objects.some((o) => /crosswalk|zebra/.test(o.kind));
+  return coNguoi && !coVach;
+}

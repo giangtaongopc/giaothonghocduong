@@ -4,7 +4,7 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { CircleCheck, CircleX, Pause, Play, RotateCcw } from "lucide-react";
 import { guessQuality } from "@/game/drive/quality";
-import { mocSuKien, thoiDiemVaCham } from "@/diemMu/scene/engine";
+import { khongVachDiBo, mocSuKien, thoiDiemVaCham } from "@/diemMu/scene/engine";
 import { loadScene, loadVocab } from "@/diemMu/scene/load";
 import type { Scene, VariantId, Vocab } from "@/diemMu/scene/types";
 import type { GocMay } from "./Scene3D";
@@ -275,6 +275,11 @@ function PlayerCore({
         </div>
       )}
       {!gon && <p className="mb-3 text-[15px] leading-snug">{V.text}</p>}
+      {khongVachDiBo(scene, vocab) && (
+        <p className={`${gon ? "mb-1 text-[13px]" : "mb-3 text-sm"} rounded-xl border-2 border-dashed border-line bg-cream px-3 py-1.5 font-bold`}>
+          Lưu ý: đoạn đường trong tình huống này KHÔNG có vạch kẻ đường cho người đi bộ.
+        </p>
+      )}
 
       <div className={`relative overflow-hidden rounded-[var(--radius-card)] border-2 border-ink bg-[#A8C98A] ${khung}`}>
         {che3d ? (
@@ -293,9 +298,9 @@ function PlayerCore({
         )}
 
         {/* góc trên: góc máy (3D) + FPS; điện thoại thêm nút 3D/2D */}
-        <div className="absolute top-2 right-2 left-2 flex flex-wrap items-start justify-end gap-1.5">
+        <div className="absolute top-3 right-3 left-3 flex flex-wrap items-start justify-end gap-1.5">
           {che3d && perf && (
-            <span className="mr-auto rounded-md bg-ink/70 px-1.5 py-0.5 text-[11px] font-bold text-white tabular-nums">
+            <span className="mt-1 ml-1 mr-auto rounded-md bg-ink/70 px-1.5 py-0.5 text-[11px] font-bold text-white tabular-nums">
               {perf.fps} FPS · {perf.calls} lệnh vẽ
             </span>
           )}

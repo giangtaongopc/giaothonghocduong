@@ -44,7 +44,7 @@ function Profile({ pts, w, bevel = 0.05, z = 0, children }: { pts: V2[]; w: numb
   return <mesh geometry={geo}>{children}</mesh>;
 }
 
-/** Bánh ô tô: lốp, mâm, ốc. Trục theo Z. */
+/** Bánh ô tô: lốp, mâm, ốc. Trục theo Z. Mâm/ốc lệch hẳn khỏi mặt lốp (không sát 2 mm) để nhìn xa không nhấp nháy (z-fighting) như bánh đang quay. */
 function CarWheel({ x, r, z, w = 0.24 }: { x: number; r: number; z: number; w?: number }) {
   return (
     <group position={[x, r, z]} rotation={[Math.PI / 2, 0, 0]}>
@@ -52,11 +52,11 @@ function CarWheel({ x, r, z, w = 0.24 }: { x: number; r: number; z: number; w?: 
         <cylinderGeometry args={[r, r, w, 32]} />
         <Rubber />
       </mesh>
-      <mesh position={[0, z > 0 ? w / 2 + 0.002 : -w / 2 - 0.002, 0]}>
+      <mesh position={[0, z > 0 ? w / 2 + 0.012 : -w / 2 - 0.012, 0]}>
         <cylinderGeometry args={[r * 0.62, r * 0.62, 0.01, 24]} />
         <Chrome />
       </mesh>
-      <mesh position={[0, z > 0 ? w / 2 + 0.008 : -w / 2 - 0.008, 0]}>
+      <mesh position={[0, z > 0 ? w / 2 + 0.03 : -w / 2 - 0.03, 0]}>
         <cylinderGeometry args={[r * 0.18, r * 0.18, 0.02, 12]} />
         <meshStandardMaterial color="#8E949C" metalness={0.9} roughness={0.3} />
       </mesh>
