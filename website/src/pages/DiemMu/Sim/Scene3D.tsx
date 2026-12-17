@@ -33,7 +33,7 @@ import {
 } from "@/diemMu/scene/engine";
 import type { DenTinHieu as DenTinHieuData, Pt, Scene, SceneActor, SceneObject, VariantId, Vocab } from "@/diemMu/scene/types";
 import { GopKhoi } from "../GopKhoi";
-import { SeatRig, type SeatPose } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
+import { SeatRig, type DongHo, type SeatPose } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
 import { ChiLop, KhungNho, LOP_KHUNG_NHO, loaiGhe } from "./MatBan";
 import { RigidVehicleBody, type RigidVehicleId } from "@/game/components/BigVehicles";
 import type { Signal } from "@/game/components/Truck";
@@ -490,6 +490,16 @@ const angDiff = (a: number, b: number) => {
   return d;
 };
 
+/** Xi nhan xe hai bánh: dữ liệu ghi sẵn (vd. đứng chờ rẽ trái) thì theo dữ liệu, không thì đoán theo quỹ đạo 1,5 s tới. */
+function xiNhanHaiBanh(scene: Scene, variant: VariantId, actor: SceneActor, t: number): -1 | 0 | 1 {
+  const ghi = xiNhanGhi(scene, variant, actor, t);
+  if (ghi !== null) return ghi;
+  const p = poseOf(scene, variant, actor, t);
+  if (p.v <= 0.3) return 0;
+  const toi = angDiff(p.h, poseOf(scene, variant, actor, t + 1.5).h);
+  return toi > 0.12 ? 1 : toi < -0.12 ? -1 : 0;
+}
+
 function XeView({
   scene,
   vocab,
@@ -551,10 +561,7 @@ function XeView({
       // nghiêng theo tốc độ quay hướng; xi nhan khi sắp đổi hướng (theo quỹ đạo 1,5 s tới)
       const quay = angDiff(p.h, poseOf(scene, variant, actor, t + 0.25).h) / 0.25;
       if (nghieng.current) nghieng.current.rotation.x = -THREE.MathUtils.clamp(quay * p.v * 0.06, -0.3, 0.3);
-      // dữ liệu ghi sẵn xi nhan (vd. đứng chờ rẽ trái) thì theo dữ liệu, không thì đoán theo quỹ đạo
-      const ghi = xiNhanGhi(scene, variant, actor, t);
-      const toi = angDiff(p.h, poseOf(scene, variant, actor, t + 1.5).h);
-      const huong = ghi ?? (p.v > 0.3 ? (toi > 0.12 ? 1 : toi < -0.12 ? -1 : 0) : 0);
+      const huong = xiNhanHaiBanh(scene, variant, actor, t);
       const nhay = t % 0.66 < 0.33;
       blink.current.left = ride !== "xe-dap" && huong === 1 && nhay;
       blink.current.right = ride !== "xe-dap" && huong === -1 && nhay;
@@ -851,11 +858,16 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
     khungNho.current.dau = true;
   }, [goc, variant]);
   const nuaDai = (vocab.vehicles[player.type]?.L ?? 2) / 2;
+  // đồng hồ buồng lái xe hai bánh: kim theo tốc độ, mũi tên xi nhan nháy cùng đèn xi nhan của xe
+  const dongHo = useRef<DongHo>({ kmh: 0, signal: "off", on: false });
   // tư thế cản trước của xe bạn – cập nhật TRƯỚC SeatRig đặt máy (ưu tiên −2)
   useFrame(() => {
     if (goc !== "nguoi-lai" || !ghe) return;
     const p = poseOf(scene, variant, player, layT());
     tuTheGhe.current = { x: p.x + Math.cos(p.h) * nuaDai, y: p.y + Math.sin(p.h) * nuaDai, theta: p.h };
+    const t = layT();
+    const h = xiNhanHaiBanh(scene, variant, player, t);
+    dongHo.current = { kmh: p.v * 3.6, signal: h === 1 ? "left" : h === -1 ? "right" : "off", on: t % 0.66 < 0.33 };
   }, -2);
   // chỉ chuyển mượt khi đổi góc máy; các lúc khác máy quay bám chính xác (không trễ, không rung)
   useEffect(() => {
@@ -920,11 +932,15 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
     const rel = (fx: number, fy: number): [number, number] => [pp.x + fx * c - fy * s, pp.y + fx * s + fy * c];
     if (vaCham.current) vaCham.current.visible = tc !== null && t >= tc;
     if (goc === "nguoi-lai") {
-      // khung Toàn cảnh thu nhỏ: cùng cách đặt máy như góc Toàn cảnh, trượt êm
-      const { lui, cao } = datToanCanh(sp);
+      // khung Toàn cảnh thu nhỏ: cùng hướng máy góc Toàn cảnh nhưng gần xe bạn hơn (tâm khung kéo về phía xe bạn,
+      // khoảng cách ~60 %) – vẫn thấy xe nguy hiểm / điểm xung đột xung quanh; trượt êm
+      const lui = 6.5 + sp * 0.22;
+      const cao = 7 + sp * 0.3;
+      const tx = mx + (pp.x - mx) * 0.55;
+      const ty = my + (pp.y - my) * 0.55;
       const kn = khungNho.current;
-      kn.p.set(mx - Math.cos(huongToanCanh) * lui, cao, -(my - Math.sin(huongToanCanh) * lui));
-      kn.l.set(mx, 0.5, -my);
+      kn.p.set(tx - Math.cos(huongToanCanh) * lui, cao, -(ty - Math.sin(huongToanCanh) * lui));
+      kn.l.set(tx, 0.5, -ty);
       if (kn.dau) {
         kn.pos.copy(kn.p);
         kn.look.copy(kn.l);
@@ -1056,6 +1072,7 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
           mirrorRes={GUONG_PX}
           perFrame={GUONG_MOI_KHUNG}
           paint={player.color ?? vocab.vehicles[player.type]?.color}
+          dashRef={dongHo}
         />
       )}
       {goc === "nguoi-lai" && <KhungNho may={mayNho} />}
