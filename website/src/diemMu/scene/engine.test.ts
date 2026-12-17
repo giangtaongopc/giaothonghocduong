@@ -6,6 +6,7 @@ import {
   dangLui,
   ghiNhan,
   khongVachDiBo,
+  diCungTaiXe,
   gonDinh,
   hienXe,
   mocSuKien,
@@ -160,9 +161,69 @@ describe("xe lùi (nhóm 2)", () => {
   });
 });
 
+describe("BM007 Nên làm: xuống xe kiểm tra, dắt trẻ đi rồi mới lùi", () => {
+  const sc = JSON.parse(readFileSync(resolve(D, "BM007.json"), "utf8")) as Scene;
+  const xe = sc.actors.find((a) => a.id === "p")!;
+  const tre = sc.actors.find((a) => a.id === "c")!;
+  const taiXe = sc.actors.find((a) => a.taiXeCua === "p")!;
+  const v = sc.variants.right;
+  const moc = Array.from({ length: Math.ceil(v.duration * 4) + 1 }, (_, i) => i / 4);
+  const tDi = v.events.find((e) => e.type === "go")!.t;
+
+  it("có tài xế xuống xe; chỉ hiện ở Nên làm, lúc xe đứng yên", () => {
+    expect(taiXe.type).toBe("nguoi_di_bo");
+    expect(moc.some((t) => hienXe(sc, "right", taiXe, t))).toBe(true);
+    expect(moc.some((t) => hienXe(sc, "wrong", taiXe, t))).toBe(false);
+    for (const t of moc) if (hienXe(sc, "right", taiXe, t)) expect(poseOf(sc, "right", xe, t).v, String(t)).toBeLessThan(0.05);
+    // tài xế đã lên xe trước khi xe lùi
+    expect(moc.filter((t) => hienXe(sc, "right", taiXe, t)).every((t) => t < tDi)).toBe(true);
+  });
+
+  it("tài xế ra tới sau đuôi xe và thấy trẻ trước khi dắt trẻ đi", () => {
+    const thay = v.events.find((e) => e.type === "seen" && e.by === taiXe.id && e.target === "c");
+    expect(thay).toBeDefined();
+    const p = poseOf(sc, "right", taiXe, thay!.t);
+    expect(p.y).toBeLessThan(poseOf(sc, "right", xe, thay!.t).y - 2.3); // sau đuôi xe (dài 4,8 m)
+    expect(poseOf(sc, "right", tre, thay!.t - 0.25).v).toBe(0); // trẻ còn ngồi yên
+  });
+
+  it("xe chỉ lùi sau khi trẻ đã vào nhà, lùi chậm, không va chạm", () => {
+    expect(v.outcome.collision).toBe(false);
+    expect(thoiDiemVaCham(v)).toBeNull();
+    const luc = moc.filter((t) => dangLui(sc, "right", xe, t));
+    expect(luc.length).toBeGreaterThan(8);
+    expect(Math.min(...luc)).toBeGreaterThanOrEqual(tDi - 0.3);
+    expect(hienXe(sc, "right", tre, tDi)).toBe(false); // trẻ đã vào nhà
+    for (const t of luc) expect(poseOf(sc, "right", xe, t).v * 3.6, String(t)).toBeLessThan(5);
+    // mọi lúc xe lùi, không ai trong hành lang lùi (rộng xe + 0,5 m mỗi bên, từ đuôi tới cổng)
+    for (const t of luc) {
+      const px = poseOf(sc, "right", xe, t);
+      for (const a of [tre, taiXe]) {
+        if (!hienXe(sc, "right", a, t)) continue;
+        const q = poseOf(sc, "right", a, t);
+        expect(Math.abs(q.x - px.x) > 1.45 || q.y > px.y, a.id + "@" + t).toBe(true);
+      }
+    }
+    // Đừng làm giữ nguyên dữ liệu ngân hàng: vẫn va chạm
+    expect(sc.variants.wrong.outcome.collision).toBe(true);
+  });
+
+  it("lúc tài xế ở ngoài xe không khoanh đỏ ai (ghế lái trống); tài xế có nhãn", () => {
+    for (const t of moc) if (hienXe(sc, "right", taiXe, t)) expect(trongVungKhuat(sc, vocab, "right", t), String(t)).toEqual([]);
+    expect(ghiNhan(sc, taiXe)).toBe(true);
+  });
+
+  it("lúc dắt trẻ chỉ ghi nhãn tài xế; mốc lùi xe ghi đúng là lùi", () => {
+    expect(diCungTaiXe(sc, "right", tre, 10)).toBe(true);
+    expect(diCungTaiXe(sc, "right", tre, 2)).toBe(false);
+    expect(diCungTaiXe(sc, "wrong", tre, 1)).toBe(false);
+    expect(mocSuKien(sc, "right").some((m) => m.chu.some((c) => c.includes("lùi xe")))).toBe(true);
+  });
+});
+
 describe("lưu ý không có vạch kẻ cho người đi bộ", () => {
   const doc = (id: string) => JSON.parse(readFileSync(resolve(D, `${id}.json`), "utf8")) as Scene;
-  it("chỉ hiện khi có người đi bộ di chuyển (trẻ ngồi yên trong sân BM007 → không)", () => {
+  it("chỉ hiện khi có người đi bộ bước xuống lòng đường (trẻ / tài xế đi trong sân nhà BM007 → không)", () => {
     expect(khongVachDiBo(doc("BM007"), vocab)).toBe(false);
     expect(khongVachDiBo(doc("BM008"), vocab)).toBe(true);
     expect(khongVachDiBo(doc("BM002"), vocab)).toBe(true);

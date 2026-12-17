@@ -70,6 +70,10 @@ export interface SceneActor {
   color?: string;
   static?: [number, number, number];
   extraZones?: Zone[];
+  /** (bản vá web) chỉ hiện trong khoảng [t0, t1] (giây) ở phương án có ghi; phương án không ghi → không hiện. Không có → luôn hiện. */
+  hien?: Partial<Record<VariantId, [number, number]>>;
+  /** (bản vá web) người này là tài xế của xe có id này, đang xuống xe đi bộ kiểm tra quanh xe. */
+  taiXeCua?: string;
 }
 export type EventType = "seen" | "detect" | "brake" | "wait" | "go" | "collision";
 export interface SceneEvent {

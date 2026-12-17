@@ -19,6 +19,7 @@ import { chonHuongMay, type DatMay } from "@/diemMu/scene/camera";
 import {
   dangLui,
   ghiNhan,
+  diCungTaiXe,
   dangPhanh,
   gonDinh,
   laNguoiDiBo,
@@ -438,6 +439,7 @@ function XeView({
   const g = useRef<THREE.Group>(null);
   const phanh = useRef<THREE.Group>(null);
   const lui = useRef<THREE.Group>(null);
+  const nhan = useRef<THREE.Group>(null);
   const vong = useRef<THREE.Mesh>(null);
   const zMat = useRef<THREE.MeshBasicMaterial[]>([]);
   const ride = XE_HAI_BANH[actor.type];
@@ -457,6 +459,7 @@ function XeView({
       g.current.rotation.y = p.h;
     }
     if (!hien) return;
+    if (nhan.current) nhan.current.visible = !diCungTaiXe(scene, variant, actor, t);
     const ph = dangPhanh(scene, variant, actor, t);
     if (phanh.current) phanh.current.visible = ph;
     if (lui.current) lui.current.visible = dangLui(scene, variant, actor, t);
@@ -542,7 +545,7 @@ function XeView({
       </mesh>
       {laQuanSat && <VungKhuatXe vocab={vocab} actor={actor} matRef={zMat} />}
       {ghiNhan(scene, actor) && (
-        <group position={[0, actor.role === "obstacle" ? H + 0.5 : H + 1.2, 0]}>
+        <group ref={nhan} position={[0, actor.role === "obstacle" ? H + 0.5 : H + 1.2, 0]}>
           {actor.role === "obstacle" ? (
             <NhanChu chu={actor.label} nen="#FFFFFF" chuMau="#1F2A44" co={0.028} thuTu={10} />
           ) : (
