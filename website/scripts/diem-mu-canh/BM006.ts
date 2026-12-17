@@ -4,7 +4,9 @@
 //   đường 2 làn (vạch vàng đứt giữa) → bó vỉa → vỉa hè (hạ dốc ở lối vào) → hàng rào có lối vào → BÃI ĐỖ XE nền bê tông,
 //   2 dãy ô đỗ + lối đi giữa. Không xe nào đỗ trên lòng đường / vỉa hè.
 // Tình huống diễn ra trong bãi: ô tô chạy dọc lối đi, qua ô trống, dừng, lùi vào ô (đèn lùi). Xe máy từ đường rẽ vào bãi,
-//   "Đừng làm": luồn bên trái ô tô, đi đúng vào chỗ đuôi xe quét tới → va chạm (thời điểm tính bằng hình học, không đặt tay).
+// Xe đi bên phải (17/12, chủ dự án sửa): ô tô đi lệch phải lối đi, lùi vào ô trống ở DÃY BÊN PHẢI; xe máy cũng đi bên phải.
+//   "Đừng làm": xe máy theo sau, luồn qua phía sau bên phải ô tô đang lùi – đúng chỗ đuôi xe quét tới → va chạm
+//   (thời điểm tính bằng hình học, không đặt tay).
 //   "Nên làm": dừng ở chỗ hai bên nhìn thấy nhau, ngoài vùng quét, chờ ô tô vào ô xong mới đi tiếp.
 // Lời mô tả, lời khuyên, căn cứ giữ nguyên của ngân hàng. Số đo (làn 3,5 m, vỉa hè 3 m, ô đỗ 2,6 × 5 m, lối đi 6 m, tốc độ)
 // là GIẢ ĐỊNH để dựng hình – chưa đối chiếu quy chuẩn.
@@ -36,16 +38,17 @@ const BAI: [number, number, number, number] = [-30, -26.8, 18, RAO_Y]; // x0, y0
 const O_RONG = 2.6;
 const DAY_BAC = { y0: -12, y1: -7.2, tam: -9.5 }; // dãy ô phía rào (mũi xe quay về rào)
 const DAY_NAM = { y0: -23, y1: -18, tam: -20.5 }; // dãy ô phía trong
-const LOI_DI_Y = -15; // giữa lối đi (y −18 … −12)
 const O_X = (k: number) => -13 + O_RONG * k; // tâm ô thứ k (k = 0 … 9)
-const O_TRONG = 6; // ô trống ở dãy phía rào – ô tô lùi vào đây
+const O_TRONG = 6; // ô trống ở dãy bên phải (phía trong bãi, theo hướng ô tô chạy) – ô tô lùi vào đây
+const Y_OTO = -15.4; // ô tô đi lệch phải lối đi
+const Y_XM = -17.3; // xe máy đi sát bên phải lối đi
 const DAI_OTO = 4.5;
 const RONG_OTO = 1.8;
 const DAI_XM = 1.9;
 const RONG_XM = 0.7;
 
-// ── ô tô (h): chạy tới, dừng, lùi thẳng 1,5 m rồi lùi vòng vào ô ──
-const R = 5.4;
+// ── ô tô (h): chạy tới (lệch phải lối đi), dừng, lùi thẳng 1,5 m rồi lùi vòng sang phải vào ô ──
+const R = Y_OTO - DAY_NAM.tam; // bán kính vòng lùi (≈ 5,1 m) – kết thúc đúng tâm ô
 const SX = O_X(O_TRONG);
 const X_DUNG = SX + R + 1.5;
 const X_DAU = -8;
@@ -60,18 +63,18 @@ export const T_XONG = T_LUI + TG_LUI;
 function oTo(t: number): Pose {
   if (t <= T_TOI) {
     const tc = T_TOI - 1.5;
-    if (t <= tc) return { x: X_DAU + V_OTO * t, y: LOI_DI_Y, h: 0 };
+    if (t <= tc) return { x: X_DAU + V_OTO * t, y: Y_OTO, h: 0 };
     const u = t - tc;
-    return { x: X_DAU + V_OTO * tc + V_OTO * u - u * u, y: LOI_DI_Y, h: 0 };
+    return { x: X_DAU + V_OTO * tc + V_OTO * u - u * u, y: Y_OTO, h: 0 };
   }
-  if (t <= T_LUI) return { x: X_DUNG, y: LOI_DI_Y, h: 0 };
+  if (t <= T_LUI) return { x: X_DUNG, y: Y_OTO, h: 0 };
   const s = DAI_LUI * smooth((t - T_LUI) / TG_LUI); // quãng đã lùi
-  if (s <= 1.5) return { x: X_DUNG - s, y: LOI_DI_Y, h: 0 };
-  const th = -(s - 1.5) / R; // 0 → −π/2: mũi xe quay về lối đi, đuôi xe vào ô
-  return { x: SX + R + R * Math.sin(th), y: DAY_BAC.tam - R * Math.cos(th) + (LOI_DI_Y - (DAY_BAC.tam - R)), h: th };
+  if (s <= 1.5) return { x: X_DUNG - s, y: Y_OTO, h: 0 };
+  const th = (s - 1.5) / R; // 0 → π/2: đuôi xe quét sang phải vào ô, mũi xe quay về lối đi
+  return { x: SX + R - R * Math.sin(th), y: DAY_NAM.tam + R * Math.cos(th), h: th };
 }
 
-// ── xe máy (p): đường làn phải → rẽ phải vào lối bãi → rẽ trái vào lối đi, đi sát bên trái ô tô (y = −13) ──
+// ── xe máy (p): đường làn phải → rẽ phải vào lối bãi → rẽ trái vào lối đi, đi sát bên phải lối đi (y = −17,3) ──
 interface Doan {
   dai: number;
   at: (s: number) => Pose;
@@ -80,7 +83,7 @@ function duongXeMay(xDau: number): Doan[] {
   const yLan = -DUONG / 2;
   const r = 3.5;
   const xCong = (CONG[0] + CONG[1]) / 2;
-  const yLoi = -13;
+  const yLoi = Y_XM;
   const x1 = xCong - r;
   const yXuong = yLoi + r;
   return [
@@ -316,7 +319,7 @@ export function dungBM006(goc0: any): any {
   const MAU = ["#adb5bd", "#495057", "#e9ecef", "#868e96", "#ced4da", "#343a40"];
   const doXe: unknown[] = [];
   for (let k = 0; k <= 9; k++) {
-    if (k !== O_TRONG)
+    if (k !== 8)
       doXe.push({
         id: `pb-${k}`,
         type: k % 3 === 0 ? "o_to_suv" : "o_to_con",
@@ -325,7 +328,7 @@ export function dungBM006(goc0: any): any {
         color: MAU[k % MAU.length],
         static: [O_X(k), DAY_BAC.tam, Math.PI / 2],
       });
-    if (k !== 3 && k !== 8)
+    if (k !== O_TRONG && k !== 2)
       doXe.push({
         id: `pn-${k}`,
         type: k % 3 === 1 ? "o_to_suv" : "o_to_con",
@@ -352,7 +355,7 @@ export function dungBM006(goc0: any): any {
       // chỉ nhận va chạm khi ô tô đang lùi vòng và xe máy chạm vào nửa SAU của ô tô
       const ot = oTo(t);
       const tx = (pm.x - ot.x) * Math.cos(ot.h) + (pm.y - ot.y) * Math.sin(ot.h);
-      if (t > T_LUI + 1 && ot.h < -0.15 && tx < 0) tot = { xDau, tc: t };
+      if (t > T_LUI + 1 && ot.h > 0.15 && tx < 0) tot = { xDau, tc: t };
       break;
     }
   }
