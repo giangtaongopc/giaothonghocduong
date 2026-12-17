@@ -1,4 +1,6 @@
 // Tải dữ liệu mô phỏng theo từng tình huống (mỗi tình huống một tệp JSON, tải lười để không kéo hết vào trang).
+import { getTinhHuong, laBoiCanhTruong } from "../data";
+import { coBoiCanhTruong, doiHocSinh, doiMoiChuoi } from "../vaiNguoi";
 import type { Scene, Vocab } from "./types";
 
 const scenes = import.meta.glob<{ default: Scene }>("../../data/diem-mu/scenes/BM*.json");
@@ -7,19 +9,21 @@ const keyOf = (id: string) => `../../data/diem-mu/scenes/${id.toUpperCase()}.jso
 export const coMoPhong = (id: string) => keyOf(id) in scenes;
 
 /**
- * Chữ hiển thị trong mô phỏng: người đi bộ băng qua đường gọi chung là "người qua đường" (không gắn "học sinh" – tình huống
- * áp dụng cho mọi người đi bộ; chủ dự án yêu cầu 17/12). Dữ liệu sinh giữ nguyên, chỉ đổi lúc tải.
+ * Mô phỏng ngoài bối cảnh trường học (theo chữ của ngân hàng – xem vaiNguoi.ts): nhân vật đi bộ là người lớn – loại
+ * `hoc_sinh` → `nguoi_di_bo` (mô hình người lớn, không ba lô), chữ "học sinh đi bộ" → "người qua đường".
+ * Bối cảnh trường học giữ nguyên "học sinh". Dữ liệu sinh không đổi, chỉ đổi lúc tải.
  */
-export function chuanHoaChu(scene: Scene): Scene {
-  const thay = (x: string) =>
-    x
-      .replace(/học sinh đi bộ/g, "người qua đường")
-      .replace(/Học sinh đi bộ/g, "Người qua đường")
-      .replace(/Học sinh/g, "Người qua đường")
-      // "em" (chỉ người đi bộ) → "người đó"; giữ nguyên "trẻ em"
-      .replace(/(^|[\s(])(?<![Tt]rẻ\s)em(?=[\s,.;)]|$)/g, "$1người đó");
-  return JSON.parse(JSON.stringify(scene), (_k, v) => (typeof v === "string" ? thay(v) : v)) as Scene;
+export function chuanHoaCanh(scene: Scene, truong: boolean): Scene {
+  if (truong) return scene;
+  const s = doiMoiChuoi(scene, (x) => doiHocSinh(x, true));
+  for (const a of s.actors) if (a.type === "hoc_sinh") a.type = "nguoi_di_bo";
+  return s;
 }
+
+const laTruong = (id: string, s: Scene) => {
+  const t = getTinhHuong(id);
+  return t ? laBoiCanhTruong(t) : coBoiCanhTruong(s.title, s.description);
+};
 
 const cache = new Map<string, Promise<Scene>>();
 export function loadScene(id: string): Promise<Scene> {
@@ -28,7 +32,7 @@ export function loadScene(id: string): Promise<Scene> {
   if (!f) return Promise.reject(new Error("Chưa có mô phỏng cho " + id));
   let p = cache.get(k);
   if (!p) {
-    p = f().then((m) => chuanHoaChu(m.default));
+    p = f().then((m) => chuanHoaCanh(m.default, laTruong(id, m.default)));
     cache.set(k, p);
   }
   return p;
