@@ -43,6 +43,12 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 17/12/2026 – MT-044 Thoát Điểm Mù nhóm 2 (BM006–BM010, Phương tiện lùi xe) (Claude, ea8e722) – nhóm 1 ĐÃ DUYỆT
+- Đã làm: chép cảnh BM006–BM010 bằng `npm run diem-mu:scenes` (script mới, chép nguyên văn + vá ghi rõ). BM006 "Đừng làm" cho ô tô lùi thật (quỹ đạo lùi của bản "Nên làm", dời sớm 6 s; chủ dự án đồng ý). Đèn lùi trắng 3D + 2D (`dangLui`). Xe tải nhỏ dùng mô hình xe tải chung (BigVehicles). Biển dừng, đỗ theo Luật 36 Điều 18 + QCVN 41: I.408 "Nơi đỗ xe" (thêm vào signs/qcvn41.ts, trang 132, chờ thầy cô đối chiếu) ở BM001/002/004/006/009, P.130 ở BM003/BM005; biển QCVN vẽ đúng mặt biển (Signs3D) trong 3D và 2D. Dòng "không có vạch kẻ" chỉ hiện khi người đi bộ có di chuyển (BM007 trẻ ngồi yên trong sân → không). Dãy xe đỗ cùng nhãn chỉ ghi một nhãn.
+- Kiểm tra: tsc -b 0 lỗi; vitest src/diemMu 31/31 + src/signs 72/72 (--pool=vmThreads); npm run build từ D:\\ đạt; chụp headless BM006 (3D Toàn cảnh, Trên cao, Mắt bạn – thấy đèn lùi; 2D; Nên làm), BM007, BM008 (3D + 2D), BM009 (máy tính + điện thoại 390), BM010, biển BM001/BM003.
+- Chưa xác minh: điện thoại thật, FPS máy thật. Vấn đề dữ liệu ghi ở website/docs/diem-mu/van-de-du-lieu.md (BM008 va chạm ở hông phải xe tải; W.207/W.203 thiếu chữ cái phụ).
+- Web: `feat/thoat-diem-mu` + `main` sau khi gộp; trang vẫn noindex, chưa vào menu. Chờ chủ dự án duyệt nhóm 2.
+
 ### 17/12/2026 – MT-044 Thoát Điểm Mù: sửa theo phản hồi (Claude, 713b3aa + ac2c134)
 
 - Thêm nút Chia sẻ có mã QR (sao chép đường dẫn, tải ảnh QR, gửi qua ứng dụng khác); đề mục Bối cảnh tô đậm (ac2c134).
