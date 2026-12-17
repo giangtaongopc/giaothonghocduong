@@ -47,15 +47,6 @@
    "bien_bao": "Báo hiệu có thể phù hợp: W.201a/b nếu có đoạn cua nguy hiểm; W.203 nếu đường thực sự thu hẹp; không bắt buộc biển riêng.",
    "dac_biet": "Cần đợi tầm nhìn đủ xa về phía đối diện trước khi tránh; không đánh đồng với BM001 vì nguy cơ chính ở đây là xe ngược chiều. Phương án an toàn đề xuất: Dừng hoặc giảm tốc sau xe đỗ, quan sát hết đoạn cần tránh và nhường xe ngược chiều khi có chướng ngại phía mình."
   },
-  "BM006": {
-   "nguyen_nhan": "Ô tô đang lùi vào chỗ đỗ; xe máy cố luồn qua đuôi xe, đi vào vùng quan sát hạn chế và quỹ đạo lùi. Cơ chế nguy hiểm là điểm mù khi lùi xe: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: luồn qua phía đuôi ô tô đang lùi. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
-   "loai_xe_thuong_gap": "Xe máy, xe đạp điện và người đi bộ có thể lọt vào quỹ đạo ô tô đang lùi.",
-   "loai_duong": "Lối đỗ xe ven đường hoặc sân bãi có xe ô tô lùi từ vị trí đỗ ra.",
-   "xe_co_mat": "Ô tô có đèn lùi; xe máy người chơi đi sau đuôi xe; có thể thêm người hướng dẫn đỗ.",
-   "mat_do": "Giả định: Tốc độ lưu thông thấp, nhưng va chạm do vị trí rất gần và thao tác bất ngờ. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
-   "bien_bao": "Báo hiệu có thể phù hợp: Biển nội quy bãi đỗ hoặc biển P.130/P.131a chỉ khi phù hợp; trọng tâm là đèn lùi và tín hiệu xe.",
-   "dac_biet": "Đèn lùi là tín hiệu nguy cơ; dừng ngoài vùng quét của đuôi xe, không thử luồn qua vì tưởng ô tô đang lùi chậm. Phương án an toàn đề xuất: Giữ ngoài vùng quét của xe, dừng ở vị trí nhìn thấy nhau; chờ xe lùi hoàn tất và lối đi thông thoáng."
-  },
   "BM007": {
    "nguyen_nhan": "Trẻ nhỏ ngồi hoặc chơi sát đuôi xe SUV chuẩn bị lùi; tài xế có thể không nhìn thấy trẻ qua gương và kính sau. Cơ chế nguy hiểm là điểm mù khi lùi xe: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: cho xe lùi khi chưa kiểm tra khu vực sát đuôi có trẻ em. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
    "loai_xe_thuong_gap": "Người đi bộ là trẻ nhỏ; phương tiện gây nguy cơ chính là SUV hoặc bán tải đang lùi.",

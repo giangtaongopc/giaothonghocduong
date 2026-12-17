@@ -1,5 +1,5 @@
 // /admin/thoat-diem-mu – THOÁT ĐIỂM MÙ (migration 082; quyền "diem_mu" + đăng nhập 2 lớp).
-//   * Danh sách 101 tình huống theo nhóm: số ảnh đã đăng / tổng, số nguồn, đã có bối cảnh chưa; lọc theo nhóm, tìm chữ.
+//   * Danh sách tình huống theo nhóm (100 – đã bỏ BM006, xem diemMu/daBo.ts): số ảnh đã đăng / tổng, số nguồn, đã có bối cảnh chưa; lọc theo nhóm, tìm chữ.
 //   * /admin/thoat-diem-mu/:id – sửa một tình huống:
 //       - Ảnh: tải nhiều ảnh (nén WebP ≤ 150 KB, bỏ EXIF trên trình duyệt), điền tác giả / giấy phép / nguồn / chú thích,
 //         đặt ảnh bìa, đổi thứ tự, Nháp ↔ Đã đăng ↔ Ẩn. Máy chủ từ chối "Đã đăng" khi thiếu tác giả / giấy phép / nguồn.

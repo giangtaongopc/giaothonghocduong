@@ -15,7 +15,7 @@ describe("bối cảnh từ ngân hàng V4.3", () => {
     expect(x.xe_co_mat).toBe("Xe tải đỗ.");
   });
 
-  it("đủ 7 mục cho cả 101 tình huống, không còn chữ dành cho người dựng game", () => {
+  it("đủ 7 mục cho mọi tình huống trên web, không còn chữ dành cho người dựng game", () => {
     for (const t of NGAN_HANG.tinh_huong) {
       const b = boiCanhGoc(t.id);
       for (const m of BOI_CANH_MUC) {

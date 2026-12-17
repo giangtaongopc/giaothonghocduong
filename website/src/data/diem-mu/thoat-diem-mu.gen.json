@@ -530,41 +530,6 @@
    "xe_lon": []
   },
   {
-   "id": "BM006",
-   "core_id": "CORE-006",
-   "ten": "Xe máy chen sau ô tô đang lùi",
-   "nhom": 2,
-   "mo_ta": "Ô tô đang lùi vào chỗ đỗ; xe máy cố luồn qua đuôi xe, đi vào vùng quan sát hạn chế và quỹ đạo lùi.",
-   "loai_diem_mu": "Điểm mù khi lùi xe",
-   "vai_choi": "XE_MAY",
-   "vai_tro_goc": "Học sinh quan sát / người điều khiển phù hợp độ tuổi",
-   "do_kho": "Cơ bản–Trung bình",
-   "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
-   "giai_thich_replay": "Ô tô đang lùi, và khoảng sau đuôi xe là chỗ tài xế nhìn rất kém qua gương và kính. Xe máy luồn qua đuôi xe là đi thẳng vào đường lùi mà tài xế không thấy. Dừng ở chỗ hai bên nhìn thấy nhau và chờ xe lùi xong thì không còn ai trong đường lùi.",
-   "hanh_dong_sai": [
-    "Luồn qua phía đuôi ô tô đang lùi."
-   ],
-   "dap_an": [
-    "Giữ ngoài vùng quét của xe, dừng ở vị trí nhìn thấy nhau; chờ xe lùi hoàn tất và lối đi thông thoáng."
-   ],
-   "thao_tac": {
-    "bat_buoc": [
-     "DUNG_HAN",
-     "CHO",
-     "DI_TIEP"
-    ],
-    "chap_nhan_them": [
-     "GIU_KHOANG_CACH",
-     "BAM_COI"
-    ],
-    "sai": [
-     "CHEN_VAO_VUNG_MU"
-    ]
-   },
-   "trang_thai_tham_dinh": "CHỜ THẨM ĐỊNH luật từng khoản & chuyên gia",
-   "xe_lon": []
-  },
-  {
    "id": "BM007",
    "core_id": "CORE-007",
    "ten": "Trẻ nhỏ chơi phía sau ô tô",
