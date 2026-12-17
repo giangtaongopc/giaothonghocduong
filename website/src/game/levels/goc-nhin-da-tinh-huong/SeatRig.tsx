@@ -53,6 +53,8 @@ interface Props {
   mirrorRes: number;
   /** Số gương vẽ lại mỗi khung hình (máy yếu: 1 – các gương thay phiên). */
   perFrame?: number;
+  /** Màu sơn buồng lái xe hai bánh (mặc định vàng của chế độ Lái xe). */
+  paint?: string;
 }
 
 export function SeatRig(props: Props) {
@@ -74,10 +76,10 @@ const RIDER: Record<"xe-may" | "xe-dap-dien" | "xe-dap", { cockpit: CockpitConfi
 /** Bề ngang tối thiểu nhìn thấy khi ngồi xe hai bánh (độ): đủ rộng cho cả gương trên tay lái, kể cả màn hình dọc. */
 const RIDER_MIN_HFOV = 80;
 
-function RiderSeat({ kind, poseRef, layout, mirrorRes, perFrame }: Props) {
+function RiderSeat({ kind, poseRef, layout, mirrorRes, perFrame, paint }: Props) {
   const r = RIDER[kind as keyof typeof RIDER];
   const { gl, scene, camera, size } = useThree();
-  const ck = useMotorbikeCockpit(r.cockpit, mirrorRes, { style: r.style, dash: r.dash });
+  const ck = useMotorbikeCockpit(r.cockpit, mirrorRes, { style: r.style, dash: r.dash, paint });
   const group = useRef<THREE.Group>(null);
   const anchor = useRef<THREE.Object3D>(null);
   const next = useRef(0);

@@ -324,7 +324,8 @@ function PlayerCore({
       {(!gon || full) && (
         <>
           <button type="button" onClick={batTat} className={phu ? nutPhu : nut(false)} aria-label={chay ? "Tạm dừng" : "Chạy"}>
-            {chay ? <Pause className="size-5" aria-hidden /> : <Play className="size-5" aria-hidden />} {!phu && <span className="hidden xl:inline">{chay ? "Dừng" : "Chạy"}</span>}
+            {chay ? <Pause className="size-5" aria-hidden /> : <Play className="size-5" aria-hidden />}{" "}
+            {!phu && <span className="hidden xl:inline">{chay ? "Dừng" : "Chạy"}</span>}
           </button>
           <button type="button" onClick={() => tua(0)} className={phu ? nutPhu : nut(false)} aria-label="Xem lại từ đầu">
             <RotateCcw className="size-5" aria-hidden />
@@ -388,10 +389,10 @@ function PlayerCore({
             <Scene2D scene={scene} vocab={vocab} variant={variant} t={t} />
           )}
 
-          {/* góc trên: góc máy (3D) + FPS; điện thoại thêm nút 3D/2D */}
+          {/* góc trên bên phải: FPS đứng ngay trước các nút góc máy (góc trên bên trái để khung Toàn cảnh thu nhỏ của Mắt bạn); điện thoại thêm nút 3D/2D */}
           <div className="absolute top-3 right-3 left-3 flex flex-wrap items-start justify-end gap-1.5">
             {che3d && perf && (
-              <span className="mt-1 ml-1 mr-auto rounded-md bg-ink/70 px-1.5 py-0.5 text-[11px] font-bold text-white tabular-nums">
+              <span className="self-center rounded-md bg-ink/70 px-1.5 py-0.5 text-[11px] font-bold text-white tabular-nums">
                 {perf.fps} FPS · {perf.calls} lệnh vẽ
               </span>
             )}
