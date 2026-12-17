@@ -1,0 +1,915 @@
+{
+ "nguon": "Ngan_hang_diem_mu_V4_3.json",
+ "phien_ban": "V4.3",
+ "tinh_huong": {
+  "BM001": {
+   "nguyen_nhan": "Ô tô đỗ sát lề chiếm một phần làn đường; người đi xe máy từ phía sau bất ngờ đánh lái trái để tránh, trong khi ô tô khác đang đi lên từ phía sau. Nguy cơ va chạm khi đổi hướng. Cơ chế nguy hiểm là khuất tầm nhìn do xe đỗ: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: giật lái tránh xe đỗ khi chưa nhìn phía sau. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy, xe đạp và xe đạp điện cần đổi quỹ đạo tránh vật cản; ô tô cũng có nguy cơ tương tự.",
+   "loai_duong": "Đường đô thị hai chiều có ô tô đỗ sát lề, làn bên trái vẫn có xe cùng chiều đi lên.",
+   "xe_co_mat": "Xe máy người chơi; ô tô đỗ sát mép phải; ô tô từ phía sau đang đi lên bên trái.",
+   "mat_do": "Giả định: Giờ đi làm hoặc tan học, lưu lượng trung bình; chỉ cần một xe phía sau là đủ tạo xung đột. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Không cần biển bắt buộc; P.130 hoặc P.131a chỉ đưa vào nếu tuyến đường thực sự cấm dừng/đỗ.",
+   "dac_biet": "Đây là xung đột đổi hướng với xe phía sau, không phải xe đỗ trực tiếp che ô tô; phải kiểm tra gương và ngoảnh nhìn vùng khuất bên trái trước khi đánh lái. Phương án an toàn đề xuất: Giảm tốc; quan sát trước–sau, kiểm tra gương và vùng khuất; phát tín hiệu khi cần đổi làn; chỉ tránh xe khi đủ khoảng trống."
+  },
+  "BM002": {
+   "nguyen_nhan": "Học sinh đi bộ len giữa hai ô tô đỗ ven đường rồi bước xuống lòng đường; cả em và người lái xe đang tới đều bị xe đỗ che khuất. Cơ chế nguy hiểm là khuất tầm nhìn do xe đỗ: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: bước ngay từ khe xe đỗ xuống phần đường có xe chạy. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Người đi bộ, đặc biệt học sinh nhỏ tuổi; phương tiện có thể va chạm gồm xe máy, xe đạp điện và ô tô.",
+   "loai_duong": "Đường trước cổng trường hoặc đường dân cư có hai ô tô đỗ nối tiếp cùng một lề.",
+   "xe_co_mat": "Hai ô tô đứng yên; học sinh lọt giữa hai xe; xe máy đang tới ngoài làn lưu thông.",
+   "mat_do": "Giả định: Tan học hoặc giờ phụ huynh đưa đón thường đông; cũng nguy hiểm khi đường ít xe. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.225 gần trường; W.224 hoặc I.423a/b và vạch qua đường tại vị trí có bố trí lối sang đường.",
+   "dac_biet": "Hai bên không thấy nhau cho đến khi trẻ vượt mép đầu hoặc đuôi xe; không được chọn khe giữa hai xe làm lối sang đường. Phương án an toàn đề xuất: Không băng qua giữa xe đỗ; đến vị trí quan sát thông thoáng, dừng, nhìn hai hướng và qua đường tại nơi được phép khi an toàn."
+  },
+  "BM003": {
+   "nguyen_nhan": "Ô tô dừng sát góc ngã tư che tầm nhìn của xe máy từ đường nhánh, khiến hai xe chỉ nhìn thấy nhau khi đã tiến gần khu vực xung đột. Cơ chế nguy hiểm là khuất tầm nhìn do xe đỗ: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: lao khỏi đường nhánh vì nghĩ đường chính đang vắng. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy, xe đạp điện từ đường nhánh và ô tô/xe máy chạy trên trục chính.",
+   "loai_duong": "Ngã ba, ngã tư khu dân cư hoặc hẻm thông ra đường chính, xe đỗ ngay gần góc.",
+   "xe_co_mat": "Ô tô đỗ che góc quan sát; xe máy từ đường nhánh; ô tô chạy trên đường chính.",
+   "mat_do": "Giả định: Trung bình, nhiều chuyến xe nối nhau trên trục chính; đường vắng vẫn không đồng nghĩa an toàn. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.208 hoặc R.122 ở nhánh không ưu tiên nếu có; W.207 trên đường ưu tiên; chọn đúng hướng biển, không ghép tùy tiện.",
+   "dac_biet": "Thiết kế góc nhìn từ đầu hẻm; vị trí quan sát an toàn không được lấn sâu vào quỹ đạo xe trên đường chính. Phương án an toàn đề xuất: Giảm tốc tới vị trí nhìn rõ hai phía, dừng nếu cần; nhường phương tiện trên đường ưu tiên rồi mới nhập giao lộ."
+  },
+  "BM004": {
+   "nguyen_nhan": "Xe tải hoặc xe van giao hàng dừng ven đường; người đi bộ xuất hiện từ phía trước đầu xe và bị người lái xe ở làn kế bên phát hiện muộn. Cơ chế nguy hiểm là khuất tầm nhìn do xe đỗ: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: vượt sát xe van mà không dự phòng người đi bộ bất ngờ. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy, xe đạp, xe đạp điện và ô tô đi ngang xe tải giao hàng; người đi bộ là đối tượng bị khuất.",
+   "loai_duong": "Đường phố có cửa hàng hoặc chợ, xe van giao hàng dừng ven đường sát luồng xe chạy.",
+   "xe_co_mat": "Xe van hoặc xe tải giao hàng đỗ; người đi bộ xuất hiện từ trước mũi xe; xe máy đi sát bên xe giao hàng.",
+   "mat_do": "Giả định: Cao trong khung giờ giao nhận hàng hoặc giờ chợ; có thể chỉ một xe máy đang tới. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.224 ở đoạn có người đi bộ cắt ngang; P.130/P.131a nếu vị trí có lệnh cấm; không tự thêm biển.",
+   "dac_biet": "Người đi bộ ló ra từ đầu xe giao hàng chứ không đi giữa hai xe đỗ. Giữ khoảng cách ngang với xe van để còn thời gian xử lý. Phương án an toàn đề xuất: Giảm tốc, tăng khoảng cách ngang, sẵn sàng dừng khi có người xuất hiện từ đầu xe giao hàng; không vượt khi tầm nhìn không đủ."
+  },
+  "BM005": {
+   "nguyen_nhan": "Xe máy lấn sang phần đường ngược chiều để tránh ô tô đỗ, nhưng xe đỗ và đường cong hạn chế tầm nhìn phương tiện đối diện. Cơ chế nguy hiểm là khuất tầm nhìn do xe đỗ: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: lấn trái qua xe đỗ khi chưa nhìn rõ phía ngược chiều. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy, xe đạp điện và ô tô phải tránh xe đang đỗ trên phần đường hẹp.",
+   "loai_duong": "Đường hai chiều nhỏ, hơi cong; ô tô đỗ chiếm một phần làn khiến xe hai bánh phải tránh sang trái.",
+   "xe_co_mat": "Một ô tô đứng yên; xe máy tìm cách vượt qua; xe ngược chiều ở sau khúc cong.",
+   "mat_do": "Giả định: Lưu lượng thấp đến trung bình nhưng không thể thấy hết xe đối diện từ xa. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.201a/b nếu có đoạn cua nguy hiểm; W.203 nếu đường thực sự thu hẹp; không bắt buộc biển riêng.",
+   "dac_biet": "Cần đợi tầm nhìn đủ xa về phía đối diện trước khi tránh; không đánh đồng với BM001 vì nguy cơ chính ở đây là xe ngược chiều. Phương án an toàn đề xuất: Dừng hoặc giảm tốc sau xe đỗ, quan sát hết đoạn cần tránh và nhường xe ngược chiều khi có chướng ngại phía mình."
+  },
+  "BM006": {
+   "nguyen_nhan": "Ô tô đang lùi vào chỗ đỗ; xe máy cố luồn qua đuôi xe, đi vào vùng quan sát hạn chế và quỹ đạo lùi. Cơ chế nguy hiểm là điểm mù khi lùi xe: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: luồn qua phía đuôi ô tô đang lùi. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy, xe đạp điện và người đi bộ có thể lọt vào quỹ đạo ô tô đang lùi.",
+   "loai_duong": "Lối đỗ xe ven đường hoặc sân bãi có xe ô tô lùi từ vị trí đỗ ra.",
+   "xe_co_mat": "Ô tô có đèn lùi; xe máy người chơi đi sau đuôi xe; có thể thêm người hướng dẫn đỗ.",
+   "mat_do": "Giả định: Tốc độ lưu thông thấp, nhưng va chạm do vị trí rất gần và thao tác bất ngờ. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển nội quy bãi đỗ hoặc biển P.130/P.131a chỉ khi phù hợp; trọng tâm là đèn lùi và tín hiệu xe.",
+   "dac_biet": "Đèn lùi là tín hiệu nguy cơ; dừng ngoài vùng quét của đuôi xe, không thử luồn qua vì tưởng ô tô đang lùi chậm. Phương án an toàn đề xuất: Giữ ngoài vùng quét của xe, dừng ở vị trí nhìn thấy nhau; chờ xe lùi hoàn tất và lối đi thông thoáng."
+  },
+  "BM007": {
+   "nguyen_nhan": "Trẻ nhỏ ngồi hoặc chơi sát đuôi xe SUV chuẩn bị lùi; tài xế có thể không nhìn thấy trẻ qua gương và kính sau. Cơ chế nguy hiểm là điểm mù khi lùi xe: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: cho xe lùi khi chưa kiểm tra khu vực sát đuôi có trẻ em. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Người đi bộ là trẻ nhỏ; phương tiện gây nguy cơ chính là SUV hoặc bán tải đang lùi.",
+   "loai_duong": "Sân nhà, sân trường hoặc bãi đỗ có trẻ chơi gần mũi và đuôi xe.",
+   "xe_co_mat": "Trẻ nhỏ thấp hơn mép kính; SUV chuẩn bị lùi; người lái và người trông trẻ.",
+   "mat_do": "Giả định: Giao thông rất thưa; nguy cơ vẫn nghiêm trọng ngay trong sân kín. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Không có biển báo đường bộ bắt buộc; biển cảnh báo trẻ em nội bộ nếu cơ sở có sử dụng.",
+   "dac_biet": "Thấp hơn đường nhìn qua kính và gương; trước khi lùi phải kiểm tra trực tiếp quanh xe, không xem camera lùi là bảo đảm tuyệt đối. Phương án an toàn đề xuất: Dừng xe; quan sát trực tiếp, gương/camera và nhờ người hỗ trợ nếu cần; bảo đảm trẻ rời xa vùng lùi mới di chuyển."
+  },
+  "BM008": {
+   "nguyen_nhan": "Xe tải lùi chậm vào hẻm nhỏ; người đi bộ cố băng ngang phía sau thùng xe trong khi tầm nhìn của tài xế bị hạn chế. Cơ chế nguy hiểm là điểm mù khi lùi xe: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: người đi bộ băng sau xe tải đang lùi hoặc tài xế lùi khi điểm mù chưa được kiểm soát. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Người đi bộ, xe máy và xe đạp điện gần xe tải lùi.",
+   "loai_duong": "Đường hẻm nhỏ nhận hàng, phía sau xe tải ít diện tích quan sát.",
+   "xe_co_mat": "Xe tải thùng lùi vào hẻm; người đi bộ cố băng ngang phía sau; người cảnh giới nếu có.",
+   "mat_do": "Giả định: Lưu thông ít nhưng người và xe cùng dùng một không gian rất hẹp. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Có thể bố trí biển hạn chế xe tải hoặc biển công trường tùy nơi; không bắt buộc.",
+   "dac_biet": "Thùng xe tải che người phía sau; tài xế phải lùi khi điều kiện bảo đảm, có người hướng dẫn khi cần, người đi bộ chờ xe hoàn tất. Phương án an toàn đề xuất: Cách ly đường lùi, chờ xe dừng; người lái phải kiểm tra vùng sau xe, phát tín hiệu, dùng người hướng dẫn khi cần."
+  },
+  "BM009": {
+   "nguyen_nhan": "Hai ô tô đỗ đối diện đồng thời lùi ra lối đi chung; xe và cột đỗ che khuất tầm nhìn ngang của mỗi tài xế. Cơ chế nguy hiểm là điểm mù khi lùi xe: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: hai xe cùng lùi mà không nhường và không nhìn chéo hai bên. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Ô tô trong bãi xe; người đi bộ và xe máy đi ngang lối chung cũng bị ảnh hưởng.",
+   "loai_duong": "Bãi xe có hai ô đỗ đối diện và lối chạy chung ở giữa, có thể có cột bê tông.",
+   "xe_co_mat": "Hai ô tô cùng bắt đầu lùi; cột và xe đỗ ở bên cạnh; người điều khiển từng xe.",
+   "mat_do": "Giả định: Tốc độ bãi xe rất chậm, lưu lượng tăng vào lúc trả xe hoặc tan ca. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển chỉ dẫn một chiều và tốc độ nội bộ bãi xe nếu có; không cần biển đường bộ cố định.",
+   "dac_biet": "Hai xe lùi có thể cùng vào một điểm giao; phải quan sát chéo, nhường nhau theo tổ chức bãi xe và dừng nếu mất tầm nhìn. Phương án an toàn đề xuất: Dừng ngay khi phát hiện xe đối diện cũng lùi; trao đổi/nhường lượt; kiểm tra hai bên rồi mới tiếp tục."
+  },
+  "BM010": {
+   "nguyen_nhan": "Ô tô lùi từ sân nhà hoặc cổng kín ra đường; tường rào che khuất xe đạp và xe máy đang đi ngang. Cơ chế nguy hiểm là điểm mù khi lùi xe: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: lùi nhanh từ cổng kín ra đường và tin rằng không có xe tới. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Ô tô lùi từ nhà; xe đạp, xe máy và người đi bộ chạy dọc phố.",
+   "loai_duong": "Cổng nhà kín, tường rào cao sát ranh đường, xe phải lùi ngang lối đi bộ.",
+   "xe_co_mat": "Ô tô từ sân nhà; xe đạp hoặc xe máy đi ngang ngoài cổng; tường chắn hai bên.",
+   "mat_do": "Giả định: Sáng đi học và chiều tan tầm có nhiều xe hai bánh; nguy hiểm cả khi ít người. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển khu dân cư hoặc giới hạn tốc độ có thể có; không đặt biển bắt buộc riêng tại từng cổng.",
+   "dac_biet": "Tường cổng che cả hai phía; ưu tiên bố trí người quan sát ngoài cổng hoặc dừng kiểm tra, không lùi mù qua vỉa hè. Phương án an toàn đề xuất: Kiểm tra phía sau–hai bên, nhờ người cảnh giới nếu cần; lùi rất chậm và chỉ tiến hành khi đường phía sau an toàn."
+  },
+  "BM011": {
+   "nguyen_nhan": "Xe máy dừng ngay trước đầu xe tải cao; người lái xe tải có thể khó nhận biết phương tiện thấp sát cản trước. Cơ chế nguy hiểm là điểm mù phía trước phương tiện: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: đặt xe máy sát cản trước xe tải đang chờ đèn. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy, xe đạp điện ở sát mũi xe tải hoặc xe buýt cao.",
+   "loai_duong": "Ngã tư có đèn tín hiệu, các phương tiện xếp hàng chờ cùng chiều.",
+   "xe_co_mat": "Xe tải thùng cao; một xe máy dừng ngay trước cản xe tải; các xe xếp hàng đèn đỏ.",
+   "mat_do": "Giả định: Mật độ đông vào giờ cao điểm, khoảng cách xếp hàng ngắn. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Đèn tín hiệu và vạch dừng xe; biển P.127 nếu có, không tự đặt biển về điểm mù.",
+   "dac_biet": "Điểm mù ngay trước mũi xe lớn khác điểm mù bên hông; xe máy không được dừng trong khoảng sát cản trước của xe tải. Phương án an toàn đề xuất: Không dừng ở khoảng sát đầu xe tải; ở vị trí tài xế có thể quan sát, giữ khoảng cách và chờ đúng tín hiệu."
+  },
+  "BM012": {
+   "nguyen_nhan": "Học sinh bước qua sát đầu xe buýt đang dừng; tài xế xe buýt hoặc xe khác khó quan sát người đi bộ xuất hiện bất ngờ. Cơ chế nguy hiểm là điểm mù phía trước phương tiện: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: băng qua ngay trước đầu xe buýt sau khi xuống xe. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Học sinh đi bộ; xe buýt đưa đón và xe máy/ô tô đi qua.",
+   "loai_duong": "Trước cổng trường hoặc điểm dừng xe buýt có lối đi bộ và làn xe kế bên.",
+   "xe_co_mat": "Xe buýt dừng đón trả khách; học sinh đi sát phía trước; phương tiện ở làn bên.",
+   "mat_do": "Giả định: Tan trường đông người và xe; lưu lượng thay đổi khi xe buýt vừa trả khách. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.225, W.224 và I.423 nếu có lối qua đường; biển bến xe buýt theo bố trí thật.",
+   "dac_biet": "Trẻ sát mũi xe buýt có thể khuất đối với tài xế và xe ở làn khác; phải tách hành trình qua đường khỏi khu vực sát đầu xe buýt. Phương án an toàn đề xuất: Đứng ở nơi chờ an toàn; không băng sát đầu/đuôi xe buýt, đến điểm qua đường phù hợp, nhìn rõ hai phía và chỉ qua khi an toàn."
+  },
+  "BM013": {
+   "nguyen_nhan": "Trẻ nhỏ đứng hoặc ngồi sát mũi xe SUV; nắp ca-pô cao tạo vùng không nhìn thấy trực tiếp. Cơ chế nguy hiểm là điểm mù phía trước phương tiện: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: để trẻ đứng chơi sát mũi SUV rồi cho xe xuất phát. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Trẻ đi bộ hoặc chơi gần ô tô SUV, bán tải; tài xế xe lớn là chủ thể quan sát.",
+   "loai_duong": "Sân gia đình, bãi xe trường học hoặc khu nhà ở có xe thân cao.",
+   "xe_co_mat": "Một SUV hoặc bán tải chuẩn bị tiến; trẻ đứng sát cản trước; người lái trên ghế cao.",
+   "mat_do": "Giả định: Lưu lượng phương tiện gần bằng không, nhưng nguy cơ do bố trí không gian và chiều cao. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Không yêu cầu biển đường bộ; có thể có cảnh báo nội bộ khu vui chơi hoặc bãi xe.",
+   "dac_biet": "Nắp ca-pô cao che khu vực sát đầu xe; kiểm tra quanh xe trước khi khởi hành, quản lý trẻ ở khu vực tách biệt đường xe. Phương án an toàn đề xuất: Đưa trẻ ra khỏi khu vực xe; tài xế kiểm tra toàn bộ vùng sát đầu xe trước khi khởi hành."
+  },
+  "BM015": {
+   "nguyen_nhan": "Một người cúi xuống nhặt vật rơi trước đầu xe tải chuẩn bị xuất phát, nằm dưới đường nhìn trực tiếp của tài xế. Cơ chế nguy hiểm là điểm mù phía trước phương tiện: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: cúi nhặt đồ sát đầu xe tải đang chuẩn bị chạy. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Người đi bộ cúi người trước xe tải; tài xế xe tải hoặc container.",
+   "loai_duong": "Khu bốc hàng, điểm giao nhận, phố có xe tải đỗ chuẩn bị xuất phát.",
+   "xe_co_mat": "Xe tải đang đứng yên; người cúi nhặt vật sát đầu xe; tài xế lên cabin.",
+   "mat_do": "Giả định: Lưu lượng thưa tại kho nhưng người đi bộ xuất hiện gần đầu xe; khu phố có thể đông. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển nội quy kho hoặc vùng cấm đi bộ nếu có; không suy diễn có biển đường bộ.",
+   "dac_biet": "Khi người cúi thấp, vùng mù trước đầu xe lớn tăng lên; phải bảo đảm trước xe hoàn toàn trống trước khi cho xe chuyển bánh. Phương án an toàn đề xuất: Không tiếp cận đầu xe khi xe sắp di chuyển; báo người lái dừng và lấy đồ sau khi đã bảo đảm xe đứng yên."
+  },
+  "BM016": {
+   "nguyen_nhan": "Xe máy chạy lâu sát hông phải container, lọt vùng mà tài xế khó quan sát và dễ bị kẹp khi xe chuyển hướng. Cơ chế nguy hiểm là điểm mù bên hông xe lớn: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: đi xe máy lâu sát hông phải container. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy, xe đạp điện chạy sát hông container hoặc sơ-mi rơ-moóc.",
+   "loai_duong": "Đường lớn có xe container cùng chiều, đặc biệt gần lối rẽ phải.",
+   "xe_co_mat": "Xe đầu kéo kéo rơ-moóc; xe máy chạy song song sát hông phải; phương tiện phía trước.",
+   "mat_do": "Giả định: Trung bình đến cao trên tuyến logistics; xe lớn tạo chuỗi che khuất kéo dài. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển phân làn R.412 theo thực tế; biển cấm xe máy trên tuyến nếu áp dụng.",
+   "dac_biet": "Vùng mù dọc hông phải cùng quỹ đạo bánh sau khi rẽ; không cố đi kề xe container và không tạt vào góc trong. Phương án an toàn đề xuất: Không lưu thông trong vùng mù hông xe lớn; giảm tốc để lùi về phía sau an toàn hoặc vượt đúng quy tắc khi có đủ điều kiện."
+  },
+  "BM017": {
+   "nguyen_nhan": "Xe máy ở sát góc sau bên trái hoặc phải của ô tô; tài xế kiểm tra gương chưa đủ rồi chuyển làn. Cơ chế nguy hiểm là điểm mù bên hông xe lớn: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: ô tô chuyển làn chỉ nhìn gương một lần, bỏ sót xe máy cạnh sau. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Ô tô đổi làn; xe máy hoặc xe đạp điện chạy ở góc sau hai bên.",
+   "loai_duong": "Đường nhiều làn cùng chiều, không có vật cản tĩnh.",
+   "xe_co_mat": "Ô tô chuyển làn; xe máy đang chạy sát góc sau bên trái hoặc phải; các xe ở làn bên.",
+   "mat_do": "Giả định: Trung bình, tốc độ khác nhau giữa các làn là nguyên nhân xung đột. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Vạch phân làn và R.412 nếu có; P.127 theo tuyến; không cần biển cảnh báo riêng.",
+   "dac_biet": "Gương có thể bỏ sót xe ở góc sau; người lái ô tô phải kiểm tra trực tiếp điểm mù, người đi xe máy tránh lưu lại ở vị trí này. Phương án an toàn đề xuất: Kiểm tra gương và vùng khuất hai bên, phát tín hiệu trước; chuyển từng làn một khi đủ khoảng trống, không ép xe khác."
+  },
+  "BM018": {
+   "nguyen_nhan": "Xe tải chuẩn bị rẽ phải tại ngã tư; xe đạp nằm sát phía trong góc cua và có nguy cơ bị bánh sau cuốn vào. Cơ chế nguy hiểm là điểm mù bên hông xe lớn: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: xe đạp hoặc xe máy chen vào phía trong xe tải đang rẽ phải. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe đạp, xe máy đi sát phía trong xe tải rẽ phải.",
+   "loai_duong": "Ngã tư có góc cua hẹp, xe tải phải đánh lái rộng.",
+   "xe_co_mat": "Xe tải thùng hoặc đầu kéo đang rẽ; xe đạp ở sát góc trong; người đi đường gần giao lộ.",
+   "mat_do": "Giả định: Giờ đông xe hai bánh làm tăng khả năng xe nằm cạnh bánh sau. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Đèn tín hiệu rẽ, vạch dừng và phân làn theo hiện trường; không cần thêm biển giả.",
+   "dac_biet": "Bánh sau cắt góc cua khác đường đi bánh trước; xe đạp phải chờ xe tải rẽ xong, không chen vào khoảng hẹp bên phải. Phương án an toàn đề xuất: Không đi vào góc cua/đường quét bánh sau; dừng ở phía sau xe tải, chỉ di chuyển khi xe hoàn tất chuyển hướng."
+  },
+  "BM019": {
+   "nguyen_nhan": "Xe máy cố vượt bên phải xe buýt gần vỉa hè; xe buýt tấp vào trạm hoặc rẽ phải làm mất khoảng trống an toàn. Cơ chế nguy hiểm là điểm mù bên hông xe lớn: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: vượt sát mép phải xe buýt khi xe đang tấp trạm. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy/xe đạp điện đi bên phải xe buýt ở sát lề.",
+   "loai_duong": "Làn xe buýt hoặc tuyến phố có trạm dừng ven vỉa hè.",
+   "xe_co_mat": "Xe buýt chuẩn bị tấp bến; xe máy đi lọt giữa xe và vỉa hè; hành khách đang chờ.",
+   "mat_do": "Giả định: Mật độ trung bình quanh trạm, có người đi bộ lên xuống liên tục. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển điểm dừng xe buýt, vạch kẻ bến nếu có; không đặt giả biển khác.",
+   "dac_biet": "Khoảng hở bên phải bị thu hẹp khi xe buýt áp lề; giữ sau xe, không chen giữa thân xe lớn và vỉa hè. Phương án an toàn đề xuất: Không chen giữa xe buýt và vỉa hè; giảm tốc, giữ khoảng cách và chờ xe hoàn tất đón trả khách."
+  },
+  "BM020": {
+   "nguyen_nhan": "Xe máy lưu thông trong khe hẹp giữa hai xe tải; cả hai tài xế đều khó theo dõi vị trí của xe máy khi đổi làn. Cơ chế nguy hiểm là điểm mù bên hông xe lớn: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: đi giữa hai xe lớn rồi tăng tốc khi một xe bắt đầu dịch làn. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy ở giữa hai xe tải, xe khách hoặc container.",
+   "loai_duong": "Đường có nhiều làn cùng chiều, phương tiện lớn di chuyển song song.",
+   "xe_co_mat": "Hai xe tải ở hai phía; một xe máy bị kẹp ở khe giữa; lái xe lớn hai bên.",
+   "mat_do": "Giả định: Giờ cao điểm công nghiệp, tốc độ có thể không cao nhưng không gian ngang rất nhỏ. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Vạch chia làn và biển phân làn tại tuyến có bố trí; không có biển điểm mù riêng.",
+   "dac_biet": "Hai vùng mù chồng lên nhau làm xe máy không còn đường thoát; giảm tốc để ra khỏi khe hẹp an toàn, không tăng tốc chen giữa. Phương án an toàn đề xuất: Thoát khỏi khe kẹp bằng cách giảm tốc và tạo khoảng cách an toàn, không chen giữa hai phương tiện lớn."
+  },
+  "BM021": {
+   "nguyen_nhan": "Xe máy đi từ hẻm ra đường lớn; góc nhà kín khiến người lái không thấy xe đang tiến tới trước khi nhô đầu xe. Cơ chế nguy hiểm là khuất tầm nhìn ở giao lộ: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: phóng xe khỏi hẻm hoặc đường nhánh có góc nhìn kín. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy, xe đạp điện và ô tô từ hẻm ra đường chính.",
+   "loai_duong": "Đường hẻm nhỏ có góc nhà xây kín, giao với trục đường lớn.",
+   "xe_co_mat": "Xe máy đi từ hẻm; tường góc nhà; xe chạy trên đường lớn.",
+   "mat_do": "Giả định: Ban ngày trung bình; xe trên trục chính có thể xuất hiện nhanh dù hẻm vắng. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.208 hoặc R.122 nếu thực tế có; không mặc định mọi hẻm đều có biển.",
+   "dac_biet": "Khác xe đỗ che góc BM003, đây là tường nhà cố định; đi rất chậm, dừng trước mép xung đột và quan sát đến khi đủ tầm nhìn. Phương án an toàn đề xuất: Giảm tốc sát mép giao lộ, dừng tại vị trí quan sát thích hợp; nhìn hai hướng và nhường xe đường chính."
+  },
+  "BM022": {
+   "nguyen_nhan": "Ngã tư không đèn tín hiệu có tường cao ở góc; hai xe không thể quan sát nhau từ xa khi tiến vào giao lộ. Cơ chế nguy hiểm là khuất tầm nhìn ở giao lộ: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: hai xe cùng vượt qua góc tường chắn ở ngã tư không đèn. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Ô tô hoặc xe máy qua ngã tư không đèn, tầm nhìn bị tường hai góc che.",
+   "loai_duong": "Ngã tư trong khu dân cư có hàng rào/tường cao và góc vuông.",
+   "xe_co_mat": "Hai xe từ hai nhánh vuông góc; tường hoặc hàng rào che cả hai đường nhìn.",
+   "mat_do": "Giả định: Ít xe nhưng hai phương tiện có thể đồng thời tới giao lộ. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.205 ở nơi đường cùng cấp nếu bố trí; W.208/R.122 khi có phân cấp ưu tiên.",
+   "dac_biet": "Không thể kết luận đường nào ưu tiên chỉ theo độ rộng; cần giải tình huống theo biển báo và quy tắc nhường đường thực tế. Phương án an toàn đề xuất: Giảm tốc từ trước giao lộ, tiếp cận thận trọng, quan sát nhường đường theo biển báo và quy tắc giao nhau."
+  },
+  "BM025": {
+   "nguyen_nhan": "Xe ô tô đang chờ rẽ trái che phương tiện đi thẳng ở làn phía sau; xe máy rẽ trái nhận định sai khoảng trống. Cơ chế nguy hiểm là khuất tầm nhìn ở giao lộ: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: rẽ trái theo xe trước mà không kiểm tra làn xe đi thẳng bị che. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Ô tô và xe máy rẽ trái; phương tiện ngược chiều đi thẳng.",
+   "loai_duong": "Ngã tư hai chiều có nhiều làn, ô tô chờ rẽ trái làm tường chắn di động.",
+   "xe_co_mat": "Xe máy cần rẽ trái; ô tô lớn chờ rẽ; xe ngược chiều khuất phía sau ô tô.",
+   "mat_do": "Giả định: Giờ cao điểm, dòng xe ngược chiều liên tục làm khoảng trống ngắn. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Đèn tín hiệu, vạch hướng đi, biển R.411/R.412 chỉ khi có tổ chức làn phù hợp.",
+   "dac_biet": "Xe đang chờ rẽ trái không bảo đảm làn sau đã trống; quan sát đủ làn đối diện và nhường xe đi thẳng đúng quy tắc. Phương án an toàn đề xuất: Dừng chờ, quan sát vượt qua chướng ngại khi an toàn; nhường xe đi thẳng ngược chiều và người đi bộ rồi mới rẽ."
+  },
+  "BM027": {
+   "nguyen_nhan": "Học sinh xuống xe đưa đón và băng đường từ sau đuôi xe; xe đưa đón che tầm nhìn của xe đang tới. Cơ chế nguy hiểm là che khuất do xe buýt/xe đưa đón: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: đi vòng sau xe đưa đón rồi bước thẳng xuống đường. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Học sinh đi bộ sau xe đưa đón; xe máy/ô tô đi qua đoạn đường.",
+   "loai_duong": "Đường sát trường có xe đưa đón dừng ven lề hoặc điểm đón cố định.",
+   "xe_co_mat": "Xe đưa đón học sinh; trẻ vừa xuống; xe lưu thông từ hướng sau đuôi xe.",
+   "mat_do": "Giả định: Cao ở khung giờ tan trường, có phụ huynh đứng cạnh xe. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.225, W.224, I.423 nếu có vị trí sang đường; biển điểm dừng đón trả theo thực tế.",
+   "dac_biet": "Trẻ bước vòng ra phía đuôi xe, khác BM012 đi trước mũi xe buýt; không sang đường sát sau xe vì xe khác không nhìn thấy. Phương án an toàn đề xuất: Ở lại nơi chờ an toàn; không băng sát phía sau xe; dùng vị trí qua đường có tầm nhìn tốt, quan sát kỹ trước khi qua."
+  },
+  "BM028": {
+   "nguyen_nhan": "Xe máy vượt xe buýt đang đón trả khách; người đi bộ đột ngột xuất hiện từ mép trước hoặc sau xe buýt. Cơ chế nguy hiểm là che khuất do xe buýt/xe đưa đón: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: xe máy vượt xe buýt đang đỗ với tốc độ cao, không phòng khách qua đường. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy/ô tô vượt xe buýt dừng trạm; hành khách đi bộ.",
+   "loai_duong": "Đường phố có trạm xe buýt bên phải và ít nhất một làn còn lưu thông.",
+   "xe_co_mat": "Xe buýt đang mở cửa; người đi bộ từ đầu hoặc đuôi xe; xe máy muốn vượt.",
+   "mat_do": "Giả định: Giờ hành khách lên xuống đông; lưu lượng xe chạy qua trạm trung bình. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển điểm dừng xe buýt, vạch khu vực trạm nếu có; W.224 tại lối qua đường.",
+   "dac_biet": "Dù xe buýt không di chuyển, hành khách có thể xuất hiện bất chợt trước xe; giảm tốc và chỉ vượt khi nhìn rõ khoảng trống. Phương án an toàn đề xuất: Giảm tốc và giữ khoảng cách với xe buýt, quan sát hành khách ở cả hai đầu xe, chỉ đi tiếp khi hành lang an toàn."
+  },
+  "BM029": {
+   "nguyen_nhan": "Xe máy đi vào vùng sát hông trái xe buýt khi xe chuẩn bị nhập làn, khiến tài xế xe lớn khó phát hiện. Cơ chế nguy hiểm là che khuất do xe buýt/xe đưa đón: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: xe buýt rời trạm mà không kiểm tra xe máy chạy sát hông. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy đi kề bên trái xe buýt đang rời trạm.",
+   "loai_duong": "Làn phố có trạm buýt, xe buýt chuyển từ sát lề nhập làn chính.",
+   "xe_co_mat": "Xe buýt chuẩn bị ra trạm; xe máy trong vùng hông trái; các xe trên đường.",
+   "mat_do": "Giả định: Trung bình đến cao ngay khung giờ xe buýt rời bến. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển trạm xe buýt và vạch phân làn nếu có; không cần cảnh báo riêng.",
+   "dac_biet": "Vùng mù hông trái khi xe buýt nhập làn; nhận biết xi nhan xe buýt và không cố vượt ở đúng thời điểm xe lớn đang chuyển làn. Phương án an toàn đề xuất: Tài xế xe buýt quan sát gương/vùng mù, báo hiệu trước khi nhập làn, nhường xe đang đi trong làn; xe máy tránh chạy sát hông."
+  },
+  "BM030": {
+   "nguyen_nhan": "Xe buýt đang dừng sát lề; xe máy cố đi qua khoảng hẹp bên phải đúng lúc hành khách bước xuống. Cơ chế nguy hiểm là che khuất do xe buýt/xe đưa đón: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: chen xe máy bên phải xe buýt đúng lúc cửa mở và khách xuống. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy đi bên phải xe buýt; hành khách vừa bước xuống.",
+   "loai_duong": "Khu vực trạm buýt sát vỉa hè, khoảng hở mép đường rất hẹp.",
+   "xe_co_mat": "Xe buýt đã dừng, cửa xuống mở; người đi bộ bước xuống; xe máy chen phải.",
+   "mat_do": "Giả định: Đông người vào giờ tan học, tan ca; xe đi chậm nhưng xung đột bất ngờ. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển trạm xe buýt; vạch phạm vi trạm theo tổ chức giao thông thực tế.",
+   "dac_biet": "Nguy cơ va chạm trực tiếp với khách vừa xuống xe, không chỉ xung đột đổi làn BM029; cấm tạo đường đi xe máy qua luồng lên xuống. Phương án an toàn đề xuất: Dừng, nhường khách lên xuống xe; không đi vào khoảng trống sát lề giữa xe buýt và vỉa hè."
+  },
+  "BM031": {
+   "nguyen_nhan": "Xe container lấy lái rộng để rẽ phải, tạo khoảng trống giả; xe máy chen vào phía trong và bị rơ-moóc quét qua. Cơ chế nguy hiểm là điểm mù + quỹ đạo xe rẽ: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: thấy container đánh lái rộng thì chen vào khoảng trống bên phải. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Container rẽ phải và xe máy cố luồn vào khoảng trống phía trong.",
+   "loai_duong": "Ngã tư rộng vừa đủ cho đầu kéo lấy lái, cạnh góc cua có lề đường.",
+   "xe_co_mat": "Đầu kéo, rơ-moóc dài; một xe máy chạy sát trong cua phải.",
+   "mat_do": "Giả định: Trung bình trên tuyến xe hàng; xe máy dễ hiểu nhầm khoảng trống được mở ra. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Đèn xi nhan, biển hướng đi và làn rẽ nếu có; không đặt biển giả cảnh báo quét đuôi.",
+   "dac_biet": "Đầu xe container lấy lái sang trái trước khi rẽ phải không phải mời xe máy vượt; phải dự đoán quỹ đạo phần đuôi kéo. Phương án an toàn đề xuất: Nhận diện quỹ đạo rơ-moóc, giữ hẳn phía sau và ngoài phạm vi quét; không chen vào khe trống giả."
+  },
+  "BM032": {
+   "nguyen_nhan": "Xe tải quay đầu chiếm nhiều làn; xe máy cố vượt qua mũi xe tại lúc tài xế tập trung quan sát các hướng khác. Cơ chế nguy hiểm là điểm mù + quỹ đạo xe rẽ: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: cố vượt đầu xe tải đang quay đầu. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe tải quay đầu; xe máy cố vượt qua khu vực đầu xe.",
+   "loai_duong": "Đường hai chiều có chỗ quay đầu hoặc giao lộ cho phép quay đầu.",
+   "xe_co_mat": "Xe tải đang quay đầu chiếm nhiều phần đường; xe máy áp sát đầu xe.",
+   "mat_do": "Giả định: Mật độ trung bình, khoảng chờ quay đầu làm xe máy nôn nóng. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển cho phép/cấm quay đầu và vạch kẻ nếu có; không tự thêm biển.",
+   "dac_biet": "Xe tải cần không gian rất lớn khi quay đầu; không vượt trước mũi hoặc len sát thân xe ngay trong lúc xe đang xoay. Phương án an toàn đề xuất: Giảm tốc, giữ khoảng cách, chờ xe lớn quay đầu xong; không đi vào phạm vi quay và góc khuất mũi xe."
+  },
+  "BM033": {
+   "nguyen_nhan": "Ô tô thực hiện quay đầu trên đường hẹp; xe máy di chuyển vào vùng khuất phía sau hoặc bên hông xe. Cơ chế nguy hiểm là điểm mù + quỹ đạo xe rẽ: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: bám đuôi ô tô đang quay đầu trong đường hẹp. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Ô tô quay đầu cùng xe máy theo quá sát phía sau.",
+   "loai_duong": "Đường phố hẹp, xe ô tô phải đánh lái nhiều nhịp.",
+   "xe_co_mat": "Ô tô quay đầu; xe máy đi vào khuất đuôi và hông; phương tiện ngược chiều.",
+   "mat_do": "Giả định: Trung bình, dòng xe thường chậm vì ô tô quay đầu. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển quay đầu hay cấm quay đầu, vạch phân chia theo thực tế tuyến đường.",
+   "dac_biet": "Lúc quay đầu, phía đuôi có thể quét rộng và xe phải lùi chỉnh lái; giữ khoảng cách, không bám vào quỹ đạo đang thay đổi. Phương án an toàn đề xuất: Dừng ngoài quỹ đạo quay, tạo khoảng trống cho xe hoàn thành thao tác; chỉ đi khi hướng đi đã rõ."
+  },
+  "BM034": {
+   "nguyen_nhan": "Xe đầu kéo rẽ, bánh rơ-moóc đi vào phía trong quỹ đạo bánh trước; xe hai bánh sát góc cua có thể bị cuốn. Cơ chế nguy hiểm là điểm mù + quỹ đạo xe rẽ: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: bám sát phía trong bánh rơ-moóc ở khúc cua. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy, xe đạp đi sát bánh sau rơ-moóc xe đầu kéo đang rẽ.",
+   "loai_duong": "Góc đường hẹp hoặc cửa kho, xe đầu kéo rẽ qua góc vuông.",
+   "xe_co_mat": "Đầu kéo, rơ-moóc dài; xe hai bánh ở góc trong; bánh sau rơ-moóc.",
+   "mat_do": "Giả định: Lưu lượng không nhất thiết đông; xung đột do quỹ đạo bánh sau. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển hạn chế xe lớn/biển hướng rẽ tùy nơi; không cần biển cho tình huống tự thân.",
+   "dac_biet": "Cho thấy đường đi bánh sau cắt vào phía trong so với bánh đầu kéo; người chơi phải đứng ngoài toàn bộ quỹ đạo quét. Phương án an toàn đề xuất: Giữ khoảng cách khỏi rơ-moóc, tránh toàn bộ vùng bánh sau cắt góc; quan sát chuyển hướng xe đầu kéo."
+  },
+  "BM036": {
+   "nguyen_nhan": "Khúc cua gấp trên đường đèo có sườn núi chắn tầm nhìn; xe ngược chiều chỉ xuất hiện khi vào gần đỉnh cua. Cơ chế nguy hiểm là tầm nhìn hạn chế do địa hình: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: ôm cua đèo tốc độ cao hoặc cắt cua sang chiều ngược. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy, ô tô và xe khách đi ngược chiều tại cua đèo khuất.",
+   "loai_duong": "Đường đèo hai chiều, sườn núi sát mép trong cua gấp.",
+   "xe_co_mat": "Hai xe ngược chiều; vách núi chắn đường nhìn; có thể có xe tải đi trong cua.",
+   "mat_do": "Giả định: Lưu lượng thấp đến trung bình nhưng tốc độ không phù hợp vẫn nguy hiểm. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.201a/b hoặc W.202 tại cua nguy hiểm; W.223a/b khi đường sát vách núi thực tế.",
+   "dac_biet": "Không vượt ở cua khuất; bám đúng phần đường, giảm tốc trước cua chứ không chờ tới khi đã gặp xe. Phương án an toàn đề xuất: Giảm tốc trước cua, đi đúng phần đường, quan sát theo tầm nhìn hiện có và sẵn sàng dừng khi gặp xe đối diện."
+  },
+  "BM037": {
+   "nguyen_nhan": "Xe máy vượt xe ngay trước đỉnh cầu; phần dốc che toàn bộ phương tiện đang lên từ phía đối diện. Cơ chế nguy hiểm là tầm nhìn hạn chế do địa hình: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: vượt xe gần đỉnh dốc cầu khi không thấy xe ngược chiều. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy vượt ô tô gần đỉnh cầu, xe ngược chiều bị dốc che.",
+   "loai_duong": "Cầu có độ dốc hai phía và đỉnh lồi giới hạn tầm nhìn xa.",
+   "xe_co_mat": "Xe máy định vượt; ô tô cùng chiều phía trước; ô tô ngược chiều lên từ dốc bên kia.",
+   "mat_do": "Giả định: Ít xe vẫn có nguy cơ vì xe đối diện xuất hiện đột ngột sau đỉnh. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.212 nếu cầu hẹp; biển cảnh báo dốc nếu phù hợp; không mặc định cầu nào cũng có.",
+   "dac_biet": "Đỉnh cầu làm mất tầm nhìn dọc theo chiều đường; không vượt xe khi chưa nhìn hết phần đường đối diện sau đỉnh. Phương án an toàn đề xuất: Không vượt tại đỉnh dốc tầm nhìn hạn chế; giảm tốc, giữ sau xe trước đến đoạn đường đủ điều kiện."
+  },
+  "BM040": {
+   "nguyen_nhan": "Trụ cầu hoặc kết cấu hạ tầng chắn hướng quan sát khi xe máy rẽ hoặc nhập dòng xe dưới gầm cầu. Cơ chế nguy hiểm là tầm nhìn hạn chế do địa hình: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: rẽ ngang phía sau trụ cầu mà chưa kiểm tra phương tiện khác. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy rẽ/nhập dòng dưới cầu, ô tô đi ngang bị trụ cầu che.",
+   "loai_duong": "Đường gom bên dưới cầu vượt có trụ cầu lớn sát khu vực rẽ.",
+   "xe_co_mat": "Xe máy từ nhánh rẽ; ô tô đi trên đường gom; trụ bê tông chắn tầm nhìn.",
+   "mat_do": "Giả định: Trung bình, xe nối nhau qua nút giao nhiều nhánh. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển chỉ hướng làn, W.205/W.208 tùy phân cấp giao lộ; vạch dừng nếu có.",
+   "dac_biet": "Trụ cầu là vật che cố định rất rộng; dừng tại vị trí nhìn được dòng xe nhưng không lấn vào dòng đang chạy. Phương án an toàn đề xuất: Giảm tốc, tăng khả năng quan sát khỏi vùng trụ che, nhường xe đi theo hướng ưu tiên trước khi rẽ."
+  },
+  "BM041": {
+   "nguyen_nhan": "Thân xe tải phía trước che hết tầm nhìn làn đối diện; xe máy vừa lấn làn vượt đã gặp ô tô đi tới. Cơ chế nguy hiểm là che khuất do xe đang chạy: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: vượt xe tải khi không quan sát được xe đối diện. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy vượt xe tải, ô tô ngược chiều đi phía sau thân tải.",
+   "loai_duong": "Đường hai chiều không có dải phân cách cứng, xe tải chạy chậm.",
+   "xe_co_mat": "Xe tải lớn cùng chiều; xe máy phía sau muốn vượt; ô tô ở làn đối diện.",
+   "mat_do": "Giả định: Trung bình; xe tải che dòng ngược chiều ngay khi người lái định vượt. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển cấm vượt P.125 nếu áp dụng; vạch tim liền/đứt theo hiện trường.",
+   "dac_biet": "Thân xe tải che xe ngược chiều; phải bỏ ý định vượt khi không quan sát trọn quãng đường đối diện đủ an toàn. Phương án an toàn đề xuất: Không vượt khi bị thùng xe tải che tầm nhìn; giữ khoảng cách và chỉ vượt ở nơi được phép khi đủ điều kiện an toàn."
+  },
+  "BM042": {
+   "nguyen_nhan": "Ô tô ở một làn dừng nhường người qua vạch; xe máy hoặc ô tô làn kế bên không thấy người đi bộ bị xe dừng che khuất. Cơ chế nguy hiểm là che khuất do xe đang chạy: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: thấy xe làn gần đã nhường nên đi ngay qua làn kế bên. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Ô tô/xe máy đi làn kế bên xe đang nhường; người đi bộ qua vạch.",
+   "loai_duong": "Đường phố nhiều làn cùng chiều có vạch người đi bộ qua đường.",
+   "xe_co_mat": "Ô tô ở một làn dừng nhường; người đi bộ phía trước; xe máy làn kế bên tiếp tục chạy.",
+   "mat_do": "Giả định: Đông người qua đường vào giờ học, xe trên nhiều làn liên tục. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.224, I.423a/b và vạch 7.3 nếu bố trí lối qua đường.",
+   "dac_biet": "Một làn dừng có thể che người đã bước vào vạch; xe làn bên phải giảm tốc/dừng để bảo đảm an toàn, không lách vượt qua vạch. Phương án an toàn đề xuất: Dừng kiểm tra từng làn riêng; chỉ băng qua khi nhìn rõ xe ở toàn bộ các làn liên quan và an toàn."
+  },
+  "BM043": {
+   "nguyen_nhan": "Xe máy theo sát xe tải lớn, bị chắn tầm nhìn trước; xe tải chuyển hướng làm lộ vật cản hoặc xe dừng phía trước quá muộn. Cơ chế nguy hiểm là che khuất do xe đang chạy: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: bám sát xe tải khiến không thấy vật cản/đoàn xe trước mặt. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy bám sát xe tải lớn, không thấy xe dừng/vật cản phía trước.",
+   "loai_duong": "Đường đô thị hoặc quốc lộ, hai xe chạy cùng chiều nối đuôi.",
+   "xe_co_mat": "Xe tải phía trước; xe máy bám sát; vật cản hay xe dừng đột ngột lộ ra.",
+   "mat_do": "Giả định: Trung bình, tốc độ đều rồi thay đổi đột ngột khi tải tránh vật cản. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: P.127 và biển cảnh báo vật cản chỉ khi thực địa có; quy tắc khoảng cách mới là trọng tâm.",
+   "dac_biet": "Khoảng bám quá gần cắt mất đường nhìn và cự ly phanh; tạo đủ khoảng cách để tự nhìn thấy mặt đường phía trước. Phương án an toàn đề xuất: Nới khoảng cách quan sát, giảm tốc; không vượt đột ngột để né chướng ngại vừa lộ ra."
+  },
+  "BM044": {
+   "nguyen_nhan": "Xe máy đi sát sau xe buýt cao, không nhìn thấy đèn tín hiệu giao lộ và phản ứng muộn khi xe buýt đổi tốc độ. Cơ chế nguy hiểm là che khuất do xe đang chạy: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: vượt qua giao lộ vì đèn tín hiệu bị xe buýt che, chưa quan sát tín hiệu. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy ở sau xe lớn chuyển hướng; ô tô đi từ nhánh khuất.",
+   "loai_duong": "Nút giao đường chính và đường nhánh có xe lớn vừa đi qua.",
+   "xe_co_mat": "Xe tải hoặc xe buýt đi trước che khu vực giao lộ; xe máy phía sau; ô tô từ bên cạnh.",
+   "mat_do": "Giả định: Trung bình, phương tiện nối đuôi qua nút giao. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.205, W.208, R.122 hay đèn tín hiệu tùy tổ chức giao thông cụ thể.",
+   "dac_biet": "Đừng lấy việc xe lớn phía trước đã đi qua làm bằng chứng giao lộ trống; nhìn lại cả hai phía trước khi tự đi qua. Phương án an toàn đề xuất: Giảm tốc và quan sát tín hiệu từ vị trí hợp lệ; không vào giao lộ khi chưa xác định quyền đi."
+  },
+  "BM045": {
+   "nguyen_nhan": "Xe máy từ phía sau xe buýt hoặc xe tải đi ra giao lộ; tài xế ô tô đang rẽ không nhìn thấy xe máy cho đến phút cuối. Cơ chế nguy hiểm là che khuất do xe đang chạy: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: cắt trước xe lớn ngay khi vừa lộ ra từ bên hông xe này. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy từ sau xe buýt/xe tải xuất hiện trước ô tô đang rẽ.",
+   "loai_duong": "Ngã tư đông xe, ô tô rẽ còn xe buýt hoặc xe tải lớn đang đi ngang.",
+   "xe_co_mat": "Ô tô chuẩn bị rẽ; xe buýt/xe tải che xe máy cùng chiều phía sau.",
+   "mat_do": "Giả định: Trung bình đến đông, các luồng đan xen tạo che khuất di động. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Đèn tín hiệu, vạch hướng rẽ và biển ưu tiên theo hiện trường.",
+   "dac_biet": "Không rẽ theo khoảng trống giả phía sau xe lớn; chờ quan sát hết luồng xe máy bị che sau thân phương tiện lớn. Phương án an toàn đề xuất: Đợi vị trí nhìn đủ rõ, giảm tốc và nhường xe đang đi trên phần đường có quyền ưu tiên."
+  },
+  "BM046": {
+   "nguyen_nhan": "Khi ô tô đổi hướng, cột A giữa kính trước và kính bên có thể che khuất người đi bộ trong một khoảng thời gian; nếu tài xế không dịch góc nhìn sẽ phát hiện muộn. Cơ chế nguy hiểm là điểm mù cột a: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: chỉ nhìn thẳng khi rẽ, bỏ sót người đi bộ nằm sau cột A. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Ô tô rẽ; người đi bộ hoặc người đạp xe đi vào vùng cột A.",
+   "loai_duong": "Đường phố có giao lộ và vạch qua đường, ô tô đang rẽ trái hoặc phải.",
+   "xe_co_mat": "Ô tô có cột A kính trước; người đi bộ tại lối sang; người điều khiển ô tô.",
+   "mat_do": "Giả định: Trung bình, ngay cả một người đi bộ cũng có thể khuất đúng khoảnh khắc. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.224, I.423 và vạch sang đường ở nơi được bố trí; không phải biển cột A.",
+   "dac_biet": "Cột A di chuyển theo góc quay xe, có thể che liên tục một người cùng vận tốc tương đối; người lái cần dịch góc nhìn kiểm tra. Phương án an toàn đề xuất: Dịch chuyển góc nhìn an toàn để kiểm tra hai phía cột A; giảm tốc và nhường người qua đường."
+  },
+  "BM048": {
+   "nguyen_nhan": "Hành lý chất cao hoặc đồ cồng kềnh che kính hậu, khiến tài xế hạn chế quan sát phía sau khi lùi hoặc chuyển hướng. Cơ chế nguy hiểm là giới hạn quan sát kính sau: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: chất hành lý chắn toàn bộ kính sau rồi vận hành xe như bình thường. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Ô tô chất đầy hành lý phía sau, người/xe nằm sau xe khi lùi.",
+   "loai_duong": "Bãi đỗ, đường nội bộ hoặc trước cổng nhà nơi ô tô chuẩn bị lùi.",
+   "xe_co_mat": "Ô tô có hành lý che kín kính sau; người đi bộ/xe đạp phía sau.",
+   "mat_do": "Giả định: Lưu lượng thấp, nguy hiểm khi lùi tại nơi có người qua lại. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Không cần biển đường bộ; nội quy bãi đỗ nếu có.",
+   "dac_biet": "Không được chất hành lý cản kính hậu; trước thao tác lùi cần dọn tầm nhìn, kiểm tra trực tiếp khu vực sau xe. Phương án an toàn đề xuất: Sắp xếp lại hành lý để giữ trường quan sát; kiểm tra gương, quan sát và hỗ trợ khi lùi nếu cần."
+  },
+  "BM049": {
+   "nguyen_nhan": "Gương hậu xe máy chỉnh chỉ thấy vai người lái hoặc hướng quá xa, tạo vùng thiếu quan sát khi chuyển làn. Cơ chế nguy hiểm là gương chỉnh sai / góc mù: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: để gương xe máy lệch hướng, chỉ nhìn gương rồi chuyển làn. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy có gương hậu chỉnh sai, bỏ sót ô tô đang vượt.",
+   "loai_duong": "Đường nhiều làn cùng chiều, xe máy dự định đổi vị trí làn.",
+   "xe_co_mat": "Xe máy người chơi; ô tô từ phía sau bên trái; gương chiếu hậu lệch góc.",
+   "mat_do": "Giả định: Trung bình, ô tô phía sau đi nhanh hơn xe máy. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Vạch phân làn và P.127 theo tuyến; không có biển cảnh báo gương chỉnh sai.",
+   "dac_biet": "Bài kiểm tra đúng sai về góc gương và ngoảnh kiểm tra; gương chỉ thấy vai người lái không phản ánh đủ vùng đường phía sau. Phương án an toàn đề xuất: Chỉnh gương trước chuyến đi; quan sát trước–sau và vùng khuất, báo hiệu và chuyển hướng khi an toàn."
+  },
+  "BM050": {
+   "nguyen_nhan": "Hàng hóa buộc cao hoặc rộng trên xe máy cản trở gương hậu và góc quan sát của người điều khiển. Cơ chế nguy hiểm là hàng hóa che tầm nhìn: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: chở hàng che mắt người lái hoặc che gương, đèn tín hiệu. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy chở hàng cồng kềnh; xe chạy phía sau khó được quan sát.",
+   "loai_duong": "Đường dân sinh hoặc tuyến giao hàng có xe hai bánh chở kiện hàng rộng.",
+   "xe_co_mat": "Xe máy chở thùng hàng cao/rộng; ô tô hoặc xe máy đi phía sau.",
+   "mat_do": "Giả định: Giờ giao hàng mật độ trung bình, khó nhìn gương ngay khi xe còn đi thẳng. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển hạn chế tải trọng/kích thước nếu có; trọng tâm là xếp hàng an toàn.",
+   "dac_biet": "Hàng buộc cao che gương và cản điều khiển; chỉnh lại cách chở hoặc từ chối hành trình khi không bảo đảm tầm nhìn. Phương án an toàn đề xuất: Sắp xếp, cố định lại hàng để không che tầm nhìn, đèn hay mất cân bằng; không khởi hành nếu chưa bảo đảm an toàn."
+  },
+  "BM052": {
+   "nguyen_nhan": "Người lái xe máy từ lề đường nhập vào dòng xe, nhưng đám đông phụ huynh và xe đang đỗ che hướng quan sát phía sau. Cơ chế nguy hiểm là che khuất tại nơi đông người: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: xe máy rời điểm đón lúc đám đông đang che tầm nhìn. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy phụ huynh từ điểm đón nhập dòng xe; đám đông che tầm nhìn.",
+   "loai_duong": "Lề đường trước trường có phụ huynh chờ, xe đỗ và xe đi qua.",
+   "xe_co_mat": "Xe máy đang đỗ muốn chạy ra; phụ huynh/học sinh; xe cùng chiều phía sau.",
+   "mat_do": "Giả định: Rất đông vào giờ tan học, xe người đi bộ di chuyển hỗn hợp. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.225, P.127 hoặc biển tổ chức khu vực trường nếu thực địa có.",
+   "dac_biet": "Đám đông là màn che di động, khác tường xe cố định; phải chờ hành lang trống, nhìn phía sau trước khi nhập làn. Phương án an toàn đề xuất: Dừng quan sát, nhường người đi bộ và xe đang lưu thông; chỉ nhập dòng xe khi có khoảng trống an toàn."
+  },
+  "BM053": {
+   "nguyen_nhan": "Xe đẩy bán hàng hoặc sạp chợ chắn người đi bộ thấp bé; xe đang tới không kịp thấy trẻ băng đường. Cơ chế nguy hiểm là che khuất tại nơi đông người: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: đẩy xe hàng khuất trẻ nhỏ tại chợ với tốc độ không kiểm soát. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy/xe đạp gần chợ; trẻ em đi bộ xuất hiện sau xe đẩy.",
+   "loai_duong": "Đường ven chợ, sạp hàng lấn sát lòng đường, lối ngang nhỏ.",
+   "xe_co_mat": "Xe đẩy bán hàng cao; trẻ nhỏ từ sau sạp; xe máy đi ngang.",
+   "mat_do": "Giả định: Đông vào buổi sáng họp chợ, người đi bộ đổi hướng liên tục. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.224 nếu có vị trí qua đường; biển khu vực chợ/tốc độ theo thực tế.",
+   "dac_biet": "Hàng trên xe đẩy che cơ thể trẻ; tốc độ người đi bộ bất ngờ, nên giảm tốc từ trước khi tới sạp hàng khuất. Phương án an toàn đề xuất: Giảm tốc rất thấp, quan sát phía trước và hai bên xe hàng; nhường người đi bộ, dừng ngay khi có trẻ xuất hiện."
+  },
+  "BM055": {
+   "nguyen_nhan": "Học sinh đạp xe từ cổng bãi giữ xe qua hàng xe đỗ; tầm nhìn trái phải bị xe khác che nên nguy cơ va chạm khi nhập làn. Cơ chế nguy hiểm là che khuất tại nơi đông người: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: xe đạp từ cổng bãi trường lao ra đường chính bị xe đỗ che. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Học sinh đi xe đạp/xe đạp điện từ bãi xe trường ra đường chính.",
+   "loai_duong": "Cổng trường và lối bãi giữ xe, hai bên có hàng xe đang đỗ.",
+   "xe_co_mat": "Xe đạp học sinh; xe máy/ô tô ngoài đường; hàng xe đỗ che trái phải.",
+   "mat_do": "Giả định: Đông vào giờ tan trường, học sinh xuất phát gần như cùng lúc. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.225 gần trường; biển nhường đường hoặc R.122 nếu có tổ chức tại cổng.",
+   "dac_biet": "Dừng trước mép đường để nhìn cả hai phía, không lao từ bãi xe qua hàng xe đỗ và nhập vào dòng đang chạy. Phương án an toàn đề xuất: Dừng trước khi nhập đường, nhìn hai hướng từ chỗ không bị che khuất; nhường xe trên đường chính."
+  },
+  "BM056": {
+   "nguyen_nhan": "Mưa dày, nước bắn từ bánh xe lớn và kính mũ bảo hiểm ướt làm giảm tầm nhìn của người đi xe hai bánh. Cơ chế nguy hiểm là giảm khả năng quan sát do thời tiết/ánh sáng: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: đi nhanh dưới mưa lớn, bám đuôi xe trước. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy, xe đạp điện lưu thông dưới mưa, ô tô lớn bắn nước.",
+   "loai_duong": "Đường đô thị hoặc quốc lộ dưới mưa nặng hạt, mặt đường có nước.",
+   "xe_co_mat": "Xe máy người chơi; xe tải phía trước bắn nước; phương tiện đi cùng chiều.",
+   "mat_do": "Giả định: Có thể thưa vì mưa nhưng các xe bị giảm khoảng cách phát hiện và khoảng phanh. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: P.127 theo đoạn đường; W.222a nếu nơi có nguy cơ trơn trượt; không cần biển mưa.",
+   "dac_biet": "Nước trên kính mũ và bụi nước sau xe tải cùng gây mất hình ảnh; giảm tốc, tăng khoảng cách, dừng chỗ an toàn nếu không thấy rõ. Phương án an toàn đề xuất: Giảm tốc phù hợp mưa và mặt đường, tăng khoảng cách, bật đèn phù hợp và dừng tại nơi an toàn nếu không còn nhìn rõ."
+  },
+  "BM057": {
+   "nguyen_nhan": "Ánh nắng sớm hoặc chiều đối diện làm tài xế bị chói, khó phát hiện người đi bộ và xe đạp trên đường. Cơ chế nguy hiểm là giảm khả năng quan sát do thời tiết/ánh sáng: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: tiếp tục tăng tốc khi nắng thấp làm chói mắt. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Ô tô hoặc xe máy đi về hướng nắng thấp; xe đạp và người đi bộ phía trước.",
+   "loai_duong": "Đường đông–tây buổi sáng sớm hoặc chiều, hướng mặt trời ngay đường nhìn.",
+   "xe_co_mat": "Ô tô đi theo hướng ánh sáng; người đi bộ hoặc xe đạp phía trước.",
+   "mat_do": "Giả định: Giờ đi học/ tan làm có thể đông; góc nắng thấp làm vật nhỏ mất tương phản. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.224/W.225 tại nơi thích hợp; P.127 tùy tuyến; không có biển nắng chói phổ thông.",
+   "dac_biet": "Chói do nắng thấp khiến người đi bộ tối thành bóng; giảm tốc và làm sạch kính, không chỉ nhìn vào vùng sáng. Phương án an toàn đề xuất: Giảm tốc, sử dụng tấm chắn nắng hợp lý, giữ kính sạch và dừng nơi an toàn khi không nhìn đủ rõ."
+  },
+  "BM058": {
+   "nguyen_nhan": "Xe ngược chiều dùng đèn pha mạnh làm người điều khiển xe hai bánh mất khả năng quan sát trong chốc lát. Cơ chế nguy hiểm là giảm khả năng quan sát do thời tiết/ánh sáng: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: bật đèn chiếu xa vào xe đối diện hoặc nhìn trực diện luồng sáng. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy/xe đạp điện đi ban đêm gặp ô tô bật đèn pha ngược chiều.",
+   "loai_duong": "Đường hai chiều thiếu phân cách, vào tối muộn hoặc sớm tinh mơ.",
+   "xe_co_mat": "Xe hai bánh; ô tô ngược chiều sử dụng đèn quá chói; người đi bộ có thể bên lề.",
+   "mat_do": "Giả định: Lưu lượng vừa/thấp ban đêm, thời gian mất tầm nhìn ngắn nhưng đủ gây va chạm. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Vạch tim đường, đèn đường nếu có; không thêm biển chiếu sáng giả.",
+   "dac_biet": "Không nhìn trực diện nguồn pha; giảm tốc, giữ phần đường và dừng ở vị trí an toàn khi mất khả năng quan sát. Phương án an toàn đề xuất: Chuyển đèn chiếu gần theo quy định, giảm tốc và giữ hướng theo vạch/lề phải phù hợp, dừng nếu mất khả năng quan sát."
+  },
+  "BM059": {
+   "nguyen_nhan": "Sương mù dày trên đường núi hoặc ven sông làm giảm cự ly nhìn thấy xe đang đi hoặc dừng phía trước. Cơ chế nguy hiểm là giảm khả năng quan sát do thời tiết/ánh sáng: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: đi nhanh trong sương mù và vượt khi tầm nhìn rất ngắn. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy và ô tô đi trong sương mù, xe dừng khuất ở phía trước.",
+   "loai_duong": "Đường đèo, tuyến ven sông hoặc đồng bằng sáng sớm nhiều sương.",
+   "xe_co_mat": "Xe máy; ô tô phía trước hoặc xe dừng; lớp sương dày làm mất dấu xe.",
+   "mat_do": "Giả định: Mật độ thấp vì thời tiết xấu, cự ly nhìn hữu dụng rất ngắn. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.201 tại đoạn cua nguy hiểm, P.127 theo tuyến; không có biển bắt buộc riêng do sương.",
+   "dac_biet": "Không tăng tốc theo đèn xe trước; giảm tốc theo tầm nhìn thật, dùng đèn phù hợp và tìm nơi dừng an toàn nếu sương quá dày. Phương án an toàn đề xuất: Giảm tốc, tăng khoảng cách, sử dụng đèn đúng quy định; không vượt khi không đủ tầm nhìn, dừng an toàn nếu cần."
+  },
+  "BM060": {
+   "nguyen_nhan": "Đoạn đường không có đèn, người đi bộ mặc trang phục tối màu khó được người lái xe phát hiện từ xa. Cơ chế nguy hiểm là giảm khả năng quan sát do thời tiết/ánh sáng: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: đi trong bóng tối nhưng không dùng đèn phù hợp, không để ý người đi bộ. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy/ô tô gặp người đi bộ mặc tối màu khi thiếu chiếu sáng.",
+   "loai_duong": "Đường dân sinh ngoại ô không có đèn, hai bên ít nhà dân.",
+   "xe_co_mat": "Người đi bộ sát mép đường; xe máy đang tới; cây hoặc vật phản quang nếu có.",
+   "mat_do": "Giả định: Rất ít xe ban đêm, nhưng người đi bộ khó phân biệt khỏi nền tối. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: P.127 theo tuyến; biển cảnh báo người đi bộ nơi phù hợp; không có biển bắt buộc.",
+   "dac_biet": "Sự tương phản thấp không phải vật che chắn; người đi bộ cần chọn lối an toàn, vật phản quang giúp tăng khả năng được nhận biết. Phương án an toàn đề xuất: Bật đèn chiếu sáng theo quy định, giảm tốc tại nơi có người qua đường và chủ động quan sát vùng tối."
+  },
+  "BM061": {
+   "nguyen_nhan": "Hai xe máy đi ngược chiều tiến lên một cầu nông thôn có mặt cầu chỉ đủ một xe qua. Độ dốc ở hai đầu cầu che khuất xe bên kia; khi lên tới đỉnh mới phát hiện nhau, không đủ khoảng trống tránh. Cơ chế nguy hiểm là tầm nhìn hạn chế trên cầu hẹp: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: hai xe máy cùng tăng tốc lên đỉnh cầu một làn để giành đường. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Hai xe máy ngược chiều trên cầu bê tông nông thôn hẹp.",
+   "loai_duong": "Cầu nhỏ qua kênh có mặt cầu chỉ đủ một xe, độ dốc hai đầu lớn.",
+   "xe_co_mat": "Hai xe máy; lan can cầu; đỉnh cầu che đầu xe phía đối diện.",
+   "mat_do": "Giả định: Lưu lượng thấp, nhịp xe ngẫu nhiên; hai xe tới cùng lúc là nguy cơ chính. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.212 cầu hẹp nếu có; biển nhường đường qua nơi hẹp nếu thực địa sử dụng.",
+   "dac_biet": "Phải dừng/nhường trước khi lên cầu khi không nhìn được bên kia, không tranh lên đỉnh cầu cùng xe đối diện. Phương án an toàn đề xuất: Giảm tốc trước dốc cầu, đi đúng phần đường, nhường lượt qua cầu theo tổ chức giao thông; tránh nhau an toàn."
+  },
+  "BM062": {
+   "nguyen_nhan": "Ô tô đang qua cầu nhỏ, người đi xe máy cố vượt bên cạnh dù lan can và chiều rộng cầu giới hạn; tài xế khó quan sát vị trí xe máy sát hông và không có làn tránh an toàn. Cơ chế nguy hiểm là tầm nhìn hạn chế trên cầu hẹp: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: xe máy chen sát hông ô tô khi cầu chỉ đủ một xe. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy cố vượt song song ô tô trên cầu hẹp.",
+   "loai_duong": "Cầu nông thôn một làn, lan can cứng và không có lề thoát.",
+   "xe_co_mat": "Ô tô con đang qua cầu; xe máy ép sát hông; lan can cầu.",
+   "mat_do": "Giả định: Ít xe nhưng không gian ngang luôn hạn chế bất kể lưu lượng. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.212 cầu hẹp, biển giới hạn chiều rộng nếu có.",
+   "dac_biet": "Lan can loại bỏ đường tránh, ô tô có vùng quan sát hông; xe máy cần đi sau chờ hết cầu, không luồn cạnh xe. Phương án an toàn đề xuất: Không vượt hoặc chen trên cầu hẹp một làn; chờ phương tiện lớn qua cầu và giữ khoảng cách an toàn."
+  },
+  "BM063": {
+   "nguyen_nhan": "Xe máy xuống dốc cầu, mố cầu hoặc lan can cao che khuất xe đạp từ đường nhỏ sát chân cầu nhập ra, tạo tình huống hai phương tiện xuất hiện bất ngờ. Cơ chế nguy hiểm là tầm nhìn hạn chế trên cầu hẹp: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: đổ dốc cầu nhanh rồi nhập đường nhánh không kiểm tra mố cầu. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy xuống dốc cầu; xe đạp từ đường nhỏ chân cầu.",
+   "loai_duong": "Đầu cầu cao với mố cầu và đường dân sinh giao sát dốc xuống.",
+   "xe_co_mat": "Xe máy xuống dốc; xe đạp từ đường nhỏ; mố cầu chắn tầm nhìn.",
+   "mat_do": "Giả định: Thưa trên đường nông thôn, góc nhìn chỉ mở khi xe đến gần chân cầu. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.208/R.122 ở nhánh phụ tùy tổ chức; W.212 nếu cầu hẹp.",
+   "dac_biet": "Xe xuống dốc khó phanh hơn và mố cầu chắn xe đạp; giảm tốc từ trên cầu, không đợi tới sát chân cầu. Phương án an toàn đề xuất: Giảm tốc từ trên cầu; quan sát sau mố cầu, nhường xe đường chính và chỉ chuyển hướng khi an toàn."
+  },
+  "BM064": {
+   "nguyen_nhan": "Phương tiện chở hàng cao đi phía trước che khuất người đi bộ hoặc xe đạp trên cầu hẹp; xe phía sau định vượt mà không nhận diện được người phía trước. Cơ chế nguy hiểm là tầm nhìn hạn chế trên cầu hẹp: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: đi sát xe chở hàng khiến không nhìn thấy người đi bộ trên cầu. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy theo sau xe chở hàng cao trên cầu hẹp, người đi bộ ở phía trước.",
+   "loai_duong": "Cầu nông thôn không có vỉa hè riêng, luồng người và xe chung mặt cầu.",
+   "xe_co_mat": "Xe ba gác/xe tải chở hàng; xe máy phía sau; người đi bộ/xe đạp phía trước.",
+   "mat_do": "Giả định: Trung bình vào lúc chở nông sản, không gian hẹp làm vượt xe khó. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.212 khi cầu hẹp; biển cấm vượt nếu có; không thêm biển không phù hợp.",
+   "dac_biet": "Hàng hóa che người đi bộ ở phía đầu cầu, phải giữ sau xe chở hàng và không vượt khi chưa xác định luồng đối diện. Phương án an toàn đề xuất: Giữ khoảng cách quan sát, giảm tốc trên cầu hẹp; không vượt khi chưa thấy rõ người và phần đường phía trước."
+  },
+  "BM065": {
+   "nguyen_nhan": "Một xe máy gặp sự cố dừng ngay sau đỉnh cầu dốc. Người đi từ đầu cầu đối diện không nhìn thấy vật cản cho tới khi lên gần đỉnh, có nguy cơ phanh gấp. Cơ chế nguy hiểm là tầm nhìn hạn chế trên cầu hẹp: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: lao qua đỉnh cầu vì không thấy xe hỏng giữa cầu. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy gặp xe hỏng ngay sau đỉnh cầu.",
+   "loai_duong": "Cầu bê tông dốc hai bên, xe hỏng đứng ở nửa bên kia gần đỉnh.",
+   "xe_co_mat": "Xe máy đang lên cầu; xe máy hỏng dừng; người dẫn xe nếu có.",
+   "mat_do": "Giả định: Thưa, tình huống do một xe dừng sai vị trí khuất tầm nhìn. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.212 nếu cầu hẹp; cảnh báo sự cố tạm thời nếu cơ quan quản lý bố trí.",
+   "dac_biet": "Đỉnh cầu che xe hỏng đang đứng yên; giữ tốc độ cho phép dừng trong tầm nhìn, không vượt đỉnh cầu bằng tốc độ cao. Phương án an toàn đề xuất: Giảm tốc trước đỉnh cầu, đi đủ chậm để dừng khi xuất hiện xe hỏng; nhường và xử lý theo báo hiệu tại chỗ."
+  },
+  "BM067": {
+   "nguyen_nhan": "Xe tải chở hàng xuống dốc cầu dẫn của bến phà, thân xe che người đi bộ di chuyển sát bên; tài xế hoặc xe phía sau có thể không nhìn thấy người. Cơ chế nguy hiểm là điểm mù + xung đột bến phà: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: đi bộ sát đuôi xe tải đang lên/xuống phà. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe tải xuống phà, người đi bộ đi sát cạnh bị thân xe che.",
+   "loai_duong": "Dốc cầu dẫn bến phà, mặt đường hẹp, khu vực xếp hàng và hành khách.",
+   "xe_co_mat": "Xe tải đang xuống dốc; hành khách đi bộ; nhân viên bến phà.",
+   "mat_do": "Giả định: Dồn đông theo chuyến phà, hành khách đi bộ xen lẫn xe hàng. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.217 bến phà trên đường tiếp cận; biển nội quy và hiệu lệnh nhân viên.",
+   "dac_biet": "Giữ hành lang người đi bộ tách khỏi xe tải trên dốc, tuân theo điều phối tại bến, không đi sát bên thân xe lớn. Phương án an toàn đề xuất: Tuân thủ hướng dẫn nhân viên phà; chờ xe cơ giới hoàn tất việc lên/xuống theo thứ tự, đứng ngoài vùng di chuyển của xe."
+  },
+  "BM068": {
+   "nguyen_nhan": "Xe máy đi từ đường dẫn bến phà ra tỉnh lộ; hàng xe đang chờ phà hoặc quầy bán hàng che tầm nhìn dòng xe trên đường chính. Cơ chế nguy hiểm là điểm mù + xung đột bến phà: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: xe máy từ bến phà chạy thẳng lên đường chính mà không quan sát. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy từ bến phà nhập tỉnh lộ, xe đường chính bị hàng chờ phà che.",
+   "loai_duong": "Nút giao đường dẫn phà và tỉnh lộ, có hàng ô tô chờ sát lề.",
+   "xe_co_mat": "Xe máy rời phà; ô tô chờ phà; xe máy/ô tô trên tỉnh lộ.",
+   "mat_do": "Giả định: Đông từng đợt khi phà cập bến, ngoài thời điểm có thể rất thưa. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.217 bến phà; W.208 hoặc R.122 ở đường phụ nếu có.",
+   "dac_biet": "Hàng xe chờ tạo màn che tĩnh, không thể dùng khoảng trống giữa hàng chờ để suy luận đường chính an toàn. Phương án an toàn đề xuất: Dừng ở mép nhập đường, nhìn hai phía, nhường xe đường chính và lên đường khi an toàn."
+  },
+  "BM069": {
+   "nguyen_nhan": "Người đi bộ di chuyển giữa các hàng xe và dừng sát đầu ô tô cao đang chuẩn bị lên hoặc xuống phà; tài xế có thể không nhìn thấy người ở cự ly gần. Cơ chế nguy hiểm là điểm mù + xung đột bến phà: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: đứng sát trước đầu ô tô khi ô tô sắp di chuyển trên phà. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Người đi bộ đứng sát đầu ô tô trên phà.",
+   "loai_duong": "Sàn phà hoặc đường dẫn với hàng ô tô đỗ sát nhau, diện tích di chuyển hẹp.",
+   "xe_co_mat": "Ô tô SUV chuẩn bị tiến; hành khách đang đứng sát mũi; nhân viên điều phối.",
+   "mat_do": "Giả định: Mật độ người và xe đông vào lúc rời phà nhưng vận tốc xe rất thấp. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển nội quy trên phà và hướng dẫn nhân viên, không áp dụng tùy tiện biển đường bộ.",
+   "dac_biet": "Trên phà có chuyển động mặt sàn và khoảng trống nhỏ; chỉ đứng ở vùng hành khách quy định, không len giữa hàng xe. Phương án an toàn đề xuất: Ở đúng vị trí hành khách theo hướng dẫn thuyền viên, tránh vùng đầu/đuôi xe đang vận hành."
+  },
+  "BM070": {
+   "nguyen_nhan": "Ghe hoặc xuồng nhỏ định đi qua đoạn giao nhau của luồng sông nhưng thân tàu hàng lớn che khuất phương tiện thủy khác đang tới từ phía sau hoặc bên kia tàu. Cơ chế nguy hiểm là che khuất tầm nhìn trên đường thủy: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: ghe nhỏ cắt ngay trước mũi tàu lớn mà không kiểm tra tầm nhìn. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Ghe nhỏ bị tàu hàng che tàu khác khi cắt luồng sông.",
+   "loai_duong": "Ngã ba sông hoặc tuyến vận tải thủy có tàu hàng lớn đi qua.",
+   "xe_co_mat": "Ghe hoặc xuồng nhỏ; tàu hàng phía trước; phương tiện thủy khác bị che.",
+   "mat_do": "Giả định: Luồng ít đến trung bình, nhưng ghe nhỏ khó nhận rõ qua tàu lớn. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Hệ thống báo hiệu đường thủy nội địa tương ứng, KHÔNG gán biển đường bộ QCVN 41.",
+   "dac_biet": "Khác 100 tình huống đường bộ: phải tách quy tắc an toàn giao thông thủy nội địa, không đi vào phía khuất thân tàu lớn khi chưa quan sát được luồng. Phương án an toàn đề xuất: Giữ khoảng cách luồng chạy của tàu lớn, quan sát toàn bộ hướng tàu đến; chờ khoảng trống an toàn theo quy tắc đường thủy."
+  },
+  "BM071": {
+   "nguyen_nhan": "Đường bê tông ven kênh có khúc cua gấp; cây cỏ và nhà ven bờ che tầm nhìn xe ngược chiều, trong khi mặt đường hẹp và sát mép nước. Cơ chế nguy hiểm là tầm nhìn hạn chế đường ven sông: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: hai xe cắt cua ven kênh bị hàng cây che. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy và ô tô đi ngược chiều trên đường ven kênh có cây che cua.",
+   "loai_duong": "Đường bê tông ven kênh rộng một làn, khúc cua sát cây dừa/bụi cây.",
+   "xe_co_mat": "Hai xe ngược chiều; hàng cây ven nước; mép đường không có lề thoát.",
+   "mat_do": "Giả định: Ít xe vùng quê, nhưng mỗi lần tránh ở cua hẹp đều cần phối hợp. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.201a/b nếu cua gấp nguy hiểm; W.215b/c nếu có nguy cơ vực/mép nước phù hợp.",
+   "dac_biet": "Cây cỏ che điểm gặp, mép kênh giảm đường tránh; giảm tốc và nhường trên đoạn rộng trước khi vào cua. Phương án an toàn đề xuất: Giảm tốc trước cua, đi về phần đường mình, không lấn sang đối diện; sẵn sàng dừng."
+  },
+  "BM072": {
+   "nguyen_nhan": "Xe máy phải vòng qua xe tải nhỏ đang đỗ trên đường ven kênh. Thân xe đỗ che hướng ngược chiều, bên còn lại gần mép nước không có chỗ né an toàn. Cơ chế nguy hiểm là tầm nhìn hạn chế đường ven sông: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: xe máy lách xe đỗ ven sông sát mép nước. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy tránh xe tải đỗ cạnh bờ kênh, xe ngược chiều bị che.",
+   "loai_duong": "Đường ven sông hẹp, một mép sát nước không có rào chắn đáng kể.",
+   "xe_co_mat": "Xe tải nhỏ đỗ; xe máy cần đi qua; xe ngược chiều; mép kênh.",
+   "mat_do": "Giả định: Thưa trên tuyến quê, nhưng không gian tránh rất ít. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.215b/c tại đoạn sát vực/nước nguy hiểm nếu phù hợp; W.203 nếu thật sự bị thu hẹp.",
+   "dac_biet": "Không ép xe về phía mép nước để vượt; chờ đoạn trống nhìn rõ xe ngược chiều và giữ khoảng cách khỏi mép kênh. Phương án an toàn đề xuất: Giảm tốc hoặc dừng, chọn đoạn có đủ bề rộng để tránh; nhường xe đối diện, không sát mép bờ yếu."
+  },
+  "BM074": {
+   "nguyen_nhan": "Một đoạn mép đường ven sông bị sụt lún; ô tô phía trước chắn góc nhìn, xe máy bám quá sát chỉ phát hiện phần đường hỏng khi xe trước tránh sang bên. Cơ chế nguy hiểm là tầm nhìn hạn chế đường ven sông: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: bám xe trước trên đường ven sông bị sạt lở. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy bám ô tô phía trước, mặt đường ven sông sụt sau xe bị che.",
+   "loai_duong": "Đường ven sông có đoạn sạt mép, lối xe đi chỉ còn một phần mặt đường.",
+   "xe_co_mat": "Ô tô phía trước; xe máy bám sát; hố sụt ven mép nước.",
+   "mat_do": "Giả định: Thưa, vật cản có thể xuất hiện đột ngột sau mưa, triều cường. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.228d nền đường yếu hoặc W.233 nếu được cắm cảnh báo phù hợp.",
+   "dac_biet": "Xe trước đổi hướng bất ngờ mới làm lộ đoạn sạt; tạo khoảng quan sát, không né gấp về phía nước. Phương án an toàn đề xuất: Tăng khoảng cách nhìn mặt đường, giảm tốc và dừng trước đoạn nghi sạt; không đánh lái đột ngột sát mép sông."
+  },
+  "BM076": {
+   "nguyen_nhan": "Hai xe đi ngược chiều vào cua tay áo có vách núi sát mép trong; cả hai khó quan sát nhau trước điểm gặp, đặc biệt khi xe lớn cần không gian ôm cua. Cơ chế nguy hiểm là tầm nhìn hạn chế trên đèo: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: ôm cua tay áo lấn sang làn ngược vì không thấy xe. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy và ô tô gặp nhau ở cua tay áo trên đèo.",
+   "loai_duong": "Đường đèo hai chiều có vách đá sát mép trong, góc cua rất gắt.",
+   "xe_co_mat": "Hai phương tiện ngược chiều; vách đá che góc; xe lớn có thể chiếm nhiều mặt đường.",
+   "mat_do": "Giả định: Lưu lượng trung bình mùa du lịch; xe xuất hiện theo từng cụm. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.201a/b, W.202 và W.223a/b tại vị trí phù hợp.",
+   "dac_biet": "Cua tay áo cần vào chậm trước khi nhìn thấy xe kia; giữ đúng phần đường, chủ động nhường phương tiện lớn nếu điều kiện đường yêu cầu. Phương án an toàn đề xuất: Giảm tốc từ trước cua, đi đúng phần đường, nhường xe ngược chiều theo quy tắc đường hẹp và dốc."
+  },
+  "BM077": {
+   "nguyen_nhan": "Người đi xe máy vượt xe tải tại đường đèo hai chiều; thân xe tải và đường cong che khuất ô tô ngược chiều cho đến khi đã lấn qua tim đường. Cơ chế nguy hiểm là tầm nhìn hạn chế trên đèo: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: vượt tải ở cua đèo khuất khi không thấy xe ngược. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy vượt xe tải trên đèo, ô tô ngược chiều khuất qua đường cong.",
+   "loai_duong": "Đèo hai chiều có dốc và cua liên tục, tầm nhìn bị vách núi và thân tải.",
+   "xe_co_mat": "Xe máy định vượt; xe tải phía trước; ô tô đối diện đi sau khúc cua.",
+   "mat_do": "Giả định: Lưu lượng ít đến trung bình, việc vượt xe chậm tạo quyết định nguy hiểm. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: P.125 cấm vượt ở nơi có đặt; W.201 cảnh báo cua gấp; vạch tim đường.",
+   "dac_biet": "Cả xe tải và đường cong che làn đối diện; tuyệt đối không vượt khi không nhìn hết quãng đường đủ an toàn. Phương án an toàn đề xuất: Chờ đoạn cho phép vượt có tầm nhìn đủ dài; nếu không rõ thì tiếp tục đi sau xe tải ở khoảng cách an toàn."
+  },
+  "BM078": {
+   "nguyen_nhan": "Xe khách dài đi qua cua gấp phải mở rộng góc cua, phần thân hoặc đuôi xe quét sang phía xe máy ngược chiều vốn bị sườn núi che khuất. Cơ chế nguy hiểm là tầm nhìn hạn chế trên đèo: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: xe máy cố chui qua đầu xe khách đang chiếm diện tích ở cua gấp. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe khách dài ôm cua khuất, xe máy đi chiều ngược lại.",
+   "loai_duong": "Đường đèo cua gấp hẹp khiến xe khách cần không gian quay đầu xe lớn.",
+   "xe_co_mat": "Xe khách đường dài; xe máy đối diện; vách núi bên trong cua.",
+   "mat_do": "Giả định: Đông theo đợt xe khách liên tỉnh, tốc độ phải hạ ở góc cua. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.201a/b, W.223a/b nếu vách núi nguy hiểm, W.203 nếu đường thu hẹp.",
+   "dac_biet": "Mô phỏng phần thân/đuôi xe khách quét ra phần đường đối diện; người đi xe máy đi chậm, không áp sát tim đường ở cua khuất. Phương án an toàn đề xuất: Giảm tốc hoặc dừng ở vị trí an toàn, nhường không gian cho xe khách qua cua; không luồn vào quỹ đạo xe lớn."
+  },
+  "BM080": {
+   "nguyen_nhan": "Xe từ đường dân sinh trên sườn núi nhập vào đường đèo; tường chắn, vách đá hoặc cây cối che khuất xe chính tuyến ở góc tiếp cận. Cơ chế nguy hiểm là tầm nhìn hạn chế trên đèo: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: từ nhánh sườn núi lao vào đường đèo vì không thấy xe ở cua. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy từ đường nhánh sườn núi nhập đường đèo.",
+   "loai_duong": "Đường dân sinh nối vào đèo ngay sau vách đá hoặc tường chắn cao.",
+   "xe_co_mat": "Xe máy đường nhánh; ô tô/xe tải đường đèo; sườn núi che tầm nhìn.",
+   "mat_do": "Giả định: Rất ít xe nhánh, nhưng trên đường đèo xe chính tuyến đi thành đoàn. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.208 hoặc R.122 ở nhánh không ưu tiên nếu có; W.201 ở cua nguy hiểm.",
+   "dac_biet": "Đường nhánh thường dốc, khó dừng nếu vào nhanh; đến vị trí an toàn trước mép giao, quan sát cả hai hướng và nhường đúng quy tắc. Phương án an toàn đề xuất: Tiếp cận chậm, dừng quan sát ở vị trí an toàn; nhường phương tiện trên đường chính rồi mới nhập."
+  },
+  "BM081": {
+   "nguyen_nhan": "Sau mưa, đá lớn lăn xuống phần làn xe phía sau một khúc cua đèo; người lái chỉ phát hiện khi thoát cua và có ít khoảng cách phanh. Cơ chế nguy hiểm là vật cản sau cua khuất: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: vào cua nhanh, không dự phòng đá rơi chắn làn. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy gặp đá rơi ngay sau cua khuất trên đèo.",
+   "loai_duong": "Đường đèo sau mưa có đá tảng rơi xuống phần đường vừa qua cua.",
+   "xe_co_mat": "Xe máy; tảng đá; ô tô hoặc xe máy phía sau.",
+   "mat_do": "Giả định: Rất thưa sau mưa, nguy cơ vì đá không phát hiện từ trước cua. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.228a/b đá lở nếu đoạn có nguy cơ; W.201 nếu cua nguy hiểm.",
+   "dac_biet": "Giảm tốc trước đoạn cua đã cảnh báo sạt lở; nếu thấy đá, dừng trong khoảng trống sẵn có, không đánh lái sang chiều ngược lại tùy tiện. Phương án an toàn đề xuất: Giảm tốc ở cua khuất, nhận diện biển cảnh báo sạt lở và giữ tốc độ đủ dừng trước vật cản."
+  },
+  "BM082": {
+   "nguyen_nhan": "Đất đá lấn một phần mặt đường đèo, xe tải chạy trước che khuất chướng ngại; xe máy bám theo sát bất ngờ phải chuyển hướng khi xe tải tránh vật cản. Cơ chế nguy hiểm là vật cản bị địa hình/xe khác che: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: bám xe lớn rồi đánh lái tránh đất đá vừa lộ ra. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy bị xe tải phía trước che đất đá sạt lở.",
+   "loai_duong": "Đường đèo một làn mỗi chiều sau mưa, đất đá lấn một phần mặt đường.",
+   "xe_co_mat": "Xe tải đi trước; xe máy bám sau; đống bùn đất sau cua.",
+   "mat_do": "Giả định: Lưu lượng thấp do thời tiết, phương tiện nối đuôi để vượt chướng ngại. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.228a/b đá lở, W.227 công trường nếu có thi công khắc phục.",
+   "dac_biet": "Không bám tải để 'dò đường'; giữ khoảng cách để nhìn thấy đường và chuẩn bị dừng khi tải đột ngột tránh vật cản. Phương án an toàn đề xuất: Nới khoảng cách, giảm tốc khi có cảnh báo sạt lở; dừng trước vật cản, không lấn đường ngược khi không rõ phía trước."
+  },
+  "BM084": {
+   "nguyen_nhan": "Một phần mặt đường đèo hoặc dốc cầu bị sụt, nằm ngay sau đỉnh dốc; tầm nhìn bị cao độ đường che làm xe tới phát hiện muộn. Cơ chế nguy hiểm là sự cố nền đường sau đỉnh dốc: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: vượt đỉnh dốc nhanh, gặp đoạn mặt đường sụt. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Ô tô/xe máy gặp sụt nền đường ngay sau đỉnh dốc.",
+   "loai_duong": "Đèo hoặc dốc cầu có đỉnh lồi, hố sụt nằm khuất sau phần dốc.",
+   "xe_co_mat": "Xe máy đang lên dốc; phần nền đường hỏng; xe khác phía sau.",
+   "mat_do": "Giả định: Ít xe nhưng phát hiện sự cố rất muộn nếu đi nhanh qua đỉnh. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.228d nền đường yếu hoặc W.233 nguy hiểm khác nếu được cảnh báo; W.219/220 tùy dốc.",
+   "dac_biet": "Đỉnh dốc che bề mặt hư hỏng, không phải xe khác che; giảm tốc trước đỉnh và tránh phanh/đánh lái đột ngột khi xuống dốc. Phương án an toàn đề xuất: Giảm tốc trên đoạn có cảnh báo hư hỏng, giữ khoảng cách và dừng trước chỗ sụt; không đi qua mép nền yếu."
+  },
+  "BM085": {
+   "nguyen_nhan": "Máy xúc và xe tải đang thu dọn đất đá chắn góc nhìn công nhân hướng dẫn giao thông và phương tiện ngược chiều tại khu vực thi công hẹp. Cơ chế nguy hiểm là vật cản bị địa hình/xe khác che: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: lách sát xe máy công trình đang dọn sạt lở, không thấy công nhân. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Máy xúc/xe tải thu dọn sạt lở che công nhân và xe đối diện.",
+   "loai_duong": "Đường đèo đang khắc phục sạt lở, lối đi tạm chỉ còn một phần.",
+   "xe_co_mat": "Máy xúc, xe tải chở đất, công nhân điều tiết và phương tiện ngược chiều.",
+   "mat_do": "Giả định: Lưu lượng bị dồn ứ quanh đoạn thi công, đi theo lượt. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.227 công trường, W.245 đi chậm hoặc biển điều tiết tạm theo tổ chức có thật.",
+   "dac_biet": "Xe máy không được vượt máy xúc hoặc phớt lờ nhân viên điều tiết; cần kiểm soát xung đột với người làm đường bị máy móc che. Phương án an toàn đề xuất: Giảm tốc và tuân thủ rào chắn, hướng dẫn phân luồng; không vào vùng hoạt động máy móc và công nhân."
+  },
+  "BM086": {
+   "nguyen_nhan": "Ô tô gặp sự cố dừng gần mép đường ngay sau khúc cua khuất, người lái từ phía sau không nhìn thấy xe cho đến khi đến gần. Cơ chế nguy hiểm là sự cố bị che khuất: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: vào cua nhanh đâm xe hỏng nằm khuất sau cua. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy/ô tô gặp ô tô bị hỏng dừng ngay sau khúc cua.",
+   "loai_duong": "Đường đèo hoặc đường phố cong khuất, xe hỏng nằm phần làn lưu thông.",
+   "xe_co_mat": "Ô tô hỏng bật cảnh báo nếu còn hoạt động; xe máy đang tiến tới.",
+   "mat_do": "Giả định: Mật độ thấp đến trung bình; xe phía sau đến không thấy chướng ngại từ xa. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.201 cảnh báo cua nếu có; biển/cọc cảnh báo sự cố tạm thời khi được bố trí.",
+   "dac_biet": "Xe dừng bất thường sau cua khuất là vật cản tĩnh; giữ tốc độ cho phép dừng trong phạm vi thấy rõ, không lách sang làn đối diện thiếu quan sát. Phương án an toàn đề xuất: Giảm tốc trước cua, sẵn sàng dừng trong phạm vi quan sát; bảo đảm khoảng cách khi tránh hiện trường."
+  },
+  "BM088": {
+   "nguyen_nhan": "Người đang thay lốp hoặc sửa xe đứng sát hông phía ngoài của ô tô gặp nạn; các xe đang tới khó nhìn thấy người vì xe hỏng che khuất. Cơ chế nguy hiểm là sự cố bị che khuất: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: tiếp cận sát xe đang sửa và không thấy người thợ ở bên kia. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Ô tô hỏng che người đứng thay lốp phía sát làn xe chạy.",
+   "loai_duong": "Lề quốc lộ hoặc đường đô thị có xe sự cố dừng sát mép.",
+   "xe_co_mat": "Ô tô hỏng; người sửa bánh; xe máy/ô tô đi ngang.",
+   "mat_do": "Giả định: Trung bình, dòng xe liên tục còn người sửa tập trung thao tác. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Cảnh báo sự cố/thiết bị đặt cảnh giới phù hợp; không gán biển cố định.",
+   "dac_biet": "Cơ thể người sửa xe thấp hơn thân xe hỏng và bất ngờ xuất hiện ở mép làn; đi qua với tốc độ và khoảng cách ngang bảo đảm. Phương án an toàn đề xuất: Giảm tốc, quan sát hai bên xe hỏng, giữ khoảng cách với người cứu hộ; không đi sát thân xe."
+  },
+  "BM089": {
+   "nguyen_nhan": "Xe cứu hộ đỗ trên đường hẹp để kéo ô tô hỏng; người đi xe máy cố vượt ở phía bị khuất, không nhìn rõ dây kéo, công nhân hoặc xe ngược chiều. Cơ chế nguy hiểm là sự cố bị che khuất: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: xe máy vượt xe cứu hộ đang kéo xe mà không nhìn rõ rơ-moóc/xe kéo. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy muốn vượt xe cứu hộ có công nhân, dây cáp kéo khuất.",
+   "loai_duong": "Đường hẹp có xe cứu hộ đang kéo ô tô bị hỏng ở lề.",
+   "xe_co_mat": "Xe cứu hộ, ô tô sự cố, dây kéo, công nhân, xe máy đi qua.",
+   "mat_do": "Giả định: Mật độ trung bình, xe phải đi luân phiên qua khu vực cứu hộ. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.227 nếu tổ chức công trường tạm; biển/cọc cảnh báo khu vực cứu hộ nếu có.",
+   "dac_biet": "Dây kéo gần sát mặt đường rất khó nhìn; không đi xuyên giữa hai xe cứu hộ hoặc vượt khi chưa có tín hiệu an toàn. Phương án an toàn đề xuất: Giữ sau đoàn xe cứu hộ, quan sát kích thước toàn bộ xe kéo và chỉ vượt ở nơi được phép, an toàn."
+  },
+  "BM090": {
+   "nguyen_nhan": "Xe đỗ và nhóm người tụ tập quanh hiện trường tai nạn che tầm nhìn người đi bộ từ giữa đám đông bước sang đường. Cơ chế nguy hiểm là sự cố bị che khuất: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: đi nhanh qua đám đông xem tai nạn, không thấy người bước xuống đường. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy/ô tô đi ngang nơi tai nạn có đám đông che người đi bộ.",
+   "loai_duong": "Đường dân cư hoặc tỉnh lộ tại vị trí đang tập trung người xem tai nạn.",
+   "xe_co_mat": "Ô tô/xe máy đỗ tại hiện trường; đám đông; một người đi ra lòng đường.",
+   "mat_do": "Giả định: Lưu lượng bị ùn cục bộ; người đi bộ đi lại khó dự đoán. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển/cọc cảnh báo sự cố tạm nếu được đặt; không tạo biển đường bộ không có.",
+   "dac_biet": "Đám đông là màn che di động; giảm tốc, tránh dừng xem gây cản trở và không lách qua người đang đứng tại hiện trường. Phương án an toàn đề xuất: Giảm tốc, giữ khoảng cách với đám đông, nhường người đi bộ và tuân thủ phân luồng tại hiện trường."
+  },
+  "BM091": {
+   "nguyen_nhan": "Máy gặt đập liên hợp từ lối ruộng đi lên đường bê tông, thân máy và tường cây ven đường làm hai phía khó quan sát xe máy đang đi tới. Cơ chế nguy hiểm là khuất tầm nhìn đường nông thôn: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: máy gặt từ ruộng lên đường mà không nhìn hai phía. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Máy gặt từ ruộng đi lên đường, xe máy bị cây hàng rào che.",
+   "loai_duong": "Đường bê tông nông thôn nối lối nội đồng, hàng cây cao ở góc.",
+   "xe_co_mat": "Máy gặt đập liên hợp; xe máy trên đường chính; hàng cây, mương ruộng.",
+   "mat_do": "Giả định: Thưa, tăng vào mùa thu hoạch khi máy nông nghiệp ra vào thường xuyên. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.205/W.208 nếu là giao lộ được quản lý, biển cảnh báo máy nông nghiệp tùy nơi.",
+   "dac_biet": "Máy gặt có bề ngang lớn và tốc độ ra đường thấp; nhìn kỹ lối ruộng, sẵn sàng nhường để tránh xung đột. Phương án an toàn đề xuất: Dừng tại lối ra ruộng, kiểm tra hai hướng đường, có người cảnh giới khi cần; chỉ nhập đường khi an toàn."
+  },
+  "BM093": {
+   "nguyen_nhan": "Đàn gia súc di chuyển từ bãi chăn thả qua đường, bị hàng cây hoặc mô đất che khuất nên xe máy đi tới không phát hiện từ xa. Cơ chế nguy hiểm là khuất tầm nhìn đường nông thôn: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: tăng tốc hoặc bấm còi liên tục khi gia súc xuất hiện. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy gặp đàn trâu bò từ phía sau bụi cây ven đường.",
+   "loai_duong": "Đường quê ven đồng cỏ hoặc sát bãi chăn thả, cây bụi che lối đàn vật.",
+   "xe_co_mat": "Xe máy; bò/trâu và người chăn nếu có; bụi cây, mô đất.",
+   "mat_do": "Giả định: Thưa, gia súc có thể bước ra bất ngờ theo từng đàn. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.230 gia súc nếu đoạn thường có gia súc cắt đường.",
+   "dac_biet": "Gia súc không phản ứng như xe có đèn xi nhan; giảm tốc, giữ khoảng trống và không bấm còi liên tục làm vật hoảng sợ. Phương án an toàn đề xuất: Giảm tốc, giữ khoảng cách với gia súc và người chăn, sẵn sàng dừng; không lách sát đàn vật nuôi."
+  },
+  "BM094": {
+   "nguyen_nhan": "Máy kéo và rơ-moóc nông nghiệp quay đầu rộng tại ngã ba nông thôn; xe máy chen vào vùng khuất cạnh bánh lớn và quỹ đạo quay. Cơ chế nguy hiểm là khuất tầm nhìn đường nông thôn: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: xe máy lách sát bánh máy kéo đang quay đầu. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy sát hông máy kéo hoặc rơ-moóc nông nghiệp đang quay đầu.",
+   "loai_duong": "Ngã ba đường nông thôn hẹp, máy kéo phải quay đầu rộng.",
+   "xe_co_mat": "Máy kéo, rơ-moóc kéo nông sản; xe máy đi sát góc trong.",
+   "mat_do": "Giả định: Vừa/thấp, xung đột chủ yếu vào mùa vận chuyển nông sản. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.205 tại giao lộ không ưu tiên nếu phù hợp; biển hạn chế máy kéo nếu có.",
+   "dac_biet": "Bánh lớn và đuôi rơ-moóc quét góc rộng; không luồn bên trong quỹ đạo quay đầu dù máy kéo chạy rất chậm. Phương án an toàn đề xuất: Dừng ngoài bán kính quay đầu của máy kéo, chờ máy hoàn tất thao tác rồi đi tiếp."
+  },
+  "BM095": {
+   "nguyen_nhan": "Trẻ chạy từ lối đi giữa ruộng hoặc vườn cây ra đường, bị hàng rào cây xanh che khuất đối với người đi xe đang tới. Cơ chế nguy hiểm là khuất tầm nhìn đường nông thôn: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: trẻ lao từ lối nhỏ ra đường mà không dừng quan sát. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Trẻ nhỏ đi bộ chạy từ vườn ra, xe máy di chuyển trên đường quê.",
+   "loai_duong": "Đường bê tông cạnh vườn cây, lối nhỏ bị hàng rào cây xanh che kín.",
+   "xe_co_mat": "Trẻ chạy ra từ lối vườn; xe máy trên đường; cây bụi ở góc.",
+   "mat_do": "Giả định: Ít xe vào buổi trưa/chiều, trẻ có thể xuất hiện không dự báo. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.225 nếu gần trường/nơi thường có trẻ qua; không tự cắm biển cho mọi lối vườn.",
+   "dac_biet": "Vật che là cây xanh và trẻ thấp, không phải ô tô; xe máy cần chú ý khe mở trong hàng rào dọc đường. Phương án an toàn đề xuất: Dừng ở mép lối nhỏ, nhìn hai phía từ nơi quan sát rõ; qua đường theo hướng dẫn phù hợp với lứa tuổi."
+  },
+  "BM096": {
+   "nguyen_nhan": "Nhà xây sát đường ngang che hướng nhìn dọc đường sắt; người đi xe máy chỉ thấy đoàn tàu khi đã tiến rất gần đường ray. Cơ chế nguy hiểm là khuất tầm nhìn đường ngang: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: qua đường ngang không rào chắn dù nhà che hướng tàu. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy/xe đạp điện qua đường ngang, tàu hỏa bị nhà cửa che.",
+   "loai_duong": "Đường dân sinh giao cắt đường sắt một mức, nhà xây sát phạm vi quan sát.",
+   "xe_co_mat": "Xe máy tới đường ngang; đoàn tàu đang tới; nhà che dọc ray.",
+   "mat_do": "Giả định: Ít phương tiện đường bộ nhưng tàu chạy có lịch riêng, không thể dựa vào đường vắng. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.210 hoặc W.211a tùy có chắn; W.242/W.243 và biển báo đường ngang phù hợp.",
+   "dac_biet": "Phải dừng/quan sát/tuyệt đối tuân thủ tín hiệu và chắn, không lao qua ray chỉ vì không nhìn thấy tàu. Phương án an toàn đề xuất: Dừng trước đường ngang, quan sát cả hai hướng, chỉ đi qua khi chắc chắn không có tàu tới và tuân thủ tín hiệu."
+  },
+  "BM097": {
+   "nguyen_nhan": "Xe tải dừng chờ tàu ở phía trước khiến xe máy phía sau khó nhìn thấy đèn báo hoặc chắn đường ngang, có nguy cơ tiến lên sai vị trí. Cơ chế nguy hiểm là khuất tầm nhìn đường ngang: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: đi theo xe tải qua đường ngang mà không thấy đèn cảnh báo. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy phía sau xe tải chờ đường ngang, đèn/chắn bị thân tải che.",
+   "loai_duong": "Đường ngang có tín hiệu, hàng xe chờ nhiều phương tiện.",
+   "xe_co_mat": "Xe tải đỗ trước vạch; xe máy phía sau; đèn báo, cần chắn và tàu.",
+   "mat_do": "Giả định: Hàng chờ đông đúng giờ tàu tới; xe máy dễ tìm khe vượt lên. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.210/W.211 tùy dạng đường ngang, tín hiệu đèn và chắn thực tế.",
+   "dac_biet": "Không vượt qua hàng xe chờ hoặc đi qua khi không nhìn thấy tín hiệu; đứng đúng vị trí chờ đến khi có hiệu lệnh cho phép. Phương án an toàn đề xuất: Giữ khoảng cách để thấy tín hiệu và vạch dừng, không đi theo xe trước khi chưa xác nhận đường ngang an toàn."
+  },
+  "BM098": {
+   "nguyen_nhan": "Ô tô hoặc xe buýt đỗ gần đường ngang che người đi bộ đang bước qua vạch ray đối với các phương tiện tiếp cận từ đường bên. Cơ chế nguy hiểm là khuất tầm nhìn đường ngang: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: đi sát xe lớn che người đi bộ tại khu vực ray tàu. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy/ô tô đi gần ray, người đi bộ bị ô tô đỗ che.",
+   "loai_duong": "Đường dân sinh sát đường ngang có xe lớn dừng gần lối qua.",
+   "xe_co_mat": "Ô tô/xe buýt đứng gần đường ray; người đi bộ; xe máy đi ngang.",
+   "mat_do": "Giả định: Trung bình tại khu dân cư có đường ray cắt qua. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển đường ngang đúng chủng loại; W.224/I.423 nếu lối đi bộ chính thức có bố trí.",
+   "dac_biet": "Cả người đi bộ và xe đường bộ cần quan sát từ vị trí trống, không đi sát đầu hoặc đuôi xe lớn ở lối qua ray. Phương án an toàn đề xuất: Giảm tốc, không vượt, dừng đúng vạch và nhường người đi bộ hợp lệ; quan sát tín hiệu đường ngang."
+  },
+  "BM100": {
+   "nguyen_nhan": "Tại đường ngang có nhiều đường ray, một đoàn tàu đi qua vừa hết che khuất tàu khác đi từ hướng ngược lại; người qua đường có thể tưởng đã an toàn. Cơ chế nguy hiểm là khuất tầm nhìn đường ngang: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: vừa thấy tàu thứ nhất đi qua liền băng qua ray thứ hai. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Người đi bộ/xe máy qua đường ngang nhiều đường ray gặp tàu thứ hai.",
+   "loai_duong": "Đường ngang có từ hai tuyến ray hoạt động, tầm nhìn bị đoàn tàu vừa đi qua.",
+   "xe_co_mat": "Đoàn tàu thứ nhất vừa qua; tàu thứ hai từ hướng khác; người muốn qua.",
+   "mat_do": "Giả định: Không phụ thuộc mật độ đường bộ; tàu thứ hai có thể xuất hiện ngay sau tàu trước. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Đèn, chuông, cần chắn và biển đường ngang nhiều đường ray theo hiện trường.",
+   "dac_biet": "Thấy tàu thứ nhất đã khuất không có nghĩa được qua; chỉ qua khi tín hiệu cho phép và bảo đảm tất cả đường ray đều an toàn. Phương án an toàn đề xuất: Tiếp tục dừng và quan sát cả các đường ray; chỉ đi khi toàn bộ đường ngang đã an toàn và tín hiệu cho phép."
+  },
+  "BM101": {
+   "nguyen_nhan": "Ô tô từ đường dẫn tăng tốc nhập làn cao tốc, xe tải chạy song song chắn góc nhìn phương tiện ở làn bên trái; tài xế nhập làn thiếu kiểm tra góc mù. Cơ chế nguy hiểm là điểm mù/che khuất trên cao tốc: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: nhập làn cao tốc không báo hiệu và không nhường xe trên chính tuyến. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Ô tô nhập cao tốc, xe tải che ô tô khác đang đi chính tuyến.",
+   "loai_duong": "Đường dẫn tăng tốc nhập làn cao tốc với vạch phân làn rõ.",
+   "xe_co_mat": "Ô tô chuẩn bị nhập làn; xe tải bên trái; ô tô ở làn chính bị che.",
+   "mat_do": "Giả định: Dòng xe nhanh, mật độ trung bình/cao; chênh lệch vận tốc lớn. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển chỉ dẫn nhập cao tốc, chỉ hướng làn và vạch dẫn hướng theo tổ chức.",
+   "dac_biet": "Người chơi là tài xế ô tô đủ điều kiện, không dùng xe máy phổ thông trên cao tốc; quan sát gương, vùng mù, điều chỉnh tốc độ nhập làn an toàn. Phương án an toàn đề xuất: Đi trên làn tăng tốc nếu có, báo hiệu trước, quan sát phía sau và nhập làn khi đủ khoảng cách; nhường xe đang chạy trên cao tốc."
+  },
+  "BM103": {
+   "nguyen_nhan": "Một xe gặp sự cố và người đứng sát dải dừng khẩn cấp bị xe tải đang chạy ở làn sát bên che khuất đối với các phương tiện theo sau. Cơ chế nguy hiểm là điểm mù/che khuất trên cao tốc: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: đỗ xe trong làn khẩn cấp thiếu cảnh báo hoặc đi bộ sát làn xe chạy. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Ô tô trên cao tốc bị xe tải che xe sự cố ở dải dừng khẩn cấp.",
+   "loai_duong": "Đoạn cao tốc có làn dừng khẩn cấp sát làn đang lưu thông.",
+   "xe_co_mat": "Xe sự cố và người đứng bên lề; xe tải vừa vượt; ô tô phía sau.",
+   "mat_do": "Giả định: Xe chạy tốc độ cao, nguy cơ khi xe tải chuyển làn làm lộ xe dừng. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển chỉ dẫn cao tốc, làn dừng khẩn cấp và cảnh báo sự cố tạm khi có.",
+   "dac_biet": "Không chuyển sang làn dừng khẩn cấp để tránh theo phản xạ; duy trì khoảng cách và chú ý dấu hiệu xe trước đổi hướng. Phương án an toàn đề xuất: Bật đèn khẩn cấp, thực hiện cảnh báo và liên hệ cơ quan quản lý theo quy định; người trên xe di chuyển đến vị trí an toàn."
+  },
+  "BM105": {
+   "nguyen_nhan": "Ô tô đổi từ làn giữa sang nhánh ra cao tốc vào sát điểm tách, không phát hiện phương tiện ở phía phải trong vùng mù khi cắt qua đường đi của xe khác. Cơ chế nguy hiểm là điểm mù/che khuất trên cao tốc: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: cắt nhiều làn đột ngột để kịp lối ra cao tốc. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Ô tô chuyển từ làn giữa sang lối ra cao tốc cắt ngang xe phía phải.",
+   "loai_duong": "Nút tách cao tốc có nhánh ra, vạch phân làn và mũi tên dẫn đường.",
+   "xe_co_mat": "Ô tô người chơi; ô tô/xe tải song song làn phải; nhánh ra.",
+   "mat_do": "Giả định: Mật độ trung bình đến đông, xe thường đổi làn sát điểm rẽ. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển báo lối ra cao tốc và chỉ dẫn hướng tuyến; vạch liền/đứt theo thực tế.",
+   "dac_biet": "Nếu lỡ lối ra thì đi tiếp đến lối sau, tuyệt đối không cắt nhiều làn gấp hay lùi trên cao tốc. Phương án an toàn đề xuất: Quan sát biển chỉ dẫn sớm, báo hiệu và chuyển dần về làn phải; sử dụng làn giảm tốc nếu có, bỏ lỡ lối ra thì đi tiếp đến lối phù hợp."
+  },
+  "BM106": {
+   "nguyen_nhan": "Ô tô đi từ ngoài trời nắng gắt vào hầm thiếu sáng; người lái tạm thời giảm khả năng nhận diện xe đang đi chậm hoặc vật cản ở đoạn đầu hầm. Cơ chế nguy hiểm là khả năng thích nghi ánh sáng: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: vào hầm tốc độ cao, không bật đèn chiếu gần. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Ô tô đi từ ngoài nắng vào hầm, vật cản và xe đi chậm khó thấy.",
+   "loai_duong": "Cửa hầm đường bộ có vùng chuyển tiếp sáng tối rõ rệt.",
+   "xe_co_mat": "Ô tô vào hầm; xe phía trước đi chậm; tường và đèn hầm.",
+   "mat_do": "Giả định: Trung bình, xe có xu hướng dồn khi vào cửa hầm. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.240 đường hầm khi có bố trí, biển giới hạn tốc độ và khoảng cách.",
+   "dac_biet": "Mắt mất thời gian thích nghi vùng tối; bật đèn phù hợp, giảm tốc trước cửa hầm, giữ khoảng cách an toàn. Phương án an toàn đề xuất: Giảm tốc phù hợp, bật đèn chiếu gần, tăng khoảng cách và thích nghi thay đổi ánh sáng khi vào hầm."
+  },
+  "BM107": {
+   "nguyen_nhan": "Khi ra khỏi hầm, ánh sáng ngoài trời mạnh làm tài xế bị chói và khó phát hiện người hoặc phương tiện ngay khu vực cửa hầm. Cơ chế nguy hiểm là lóa sáng cửa hầm: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: rời hầm với tốc độ cao khi mắt bị chói. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Ô tô ra khỏi hầm bị chói mạnh, xe phía trước có thể bị chìm trong vùng sáng.",
+   "loai_duong": "Cửa ra hầm hướng về phía mặt trời hoặc trời nắng gắt.",
+   "xe_co_mat": "Ô tô ra hầm; xe máy/ô tô phía trước nếu loại hầm cho phép; vách hầm.",
+   "mat_do": "Giả định: Trung bình, thường xe chạy liên tục nên không có thời gian điều chỉnh mắt. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển tốc độ, biển đường hầm W.240 theo tuyến; không cần biển nắng riêng.",
+   "dac_biet": "Từ tối ra sáng gây lóa tạm thời, khác BM106 vào tối; giữ tốc độ kiểm soát trước khi ra và tránh phanh/đánh lái bất ngờ. Phương án an toàn đề xuất: Giảm tốc trước cửa ra, giữ đúng làn và khoảng cách, quan sát theo điều kiện ánh sáng trước khi tăng tốc."
+  },
+  "BM108": {
+   "nguyen_nhan": "Xe máy hoặc ô tô bị hỏng dừng trong hầm, một xe lớn chạy ở phía trước che khuất phương tiện dừng đối với người đi sau, khiến khoảng cách phát hiện bị rút ngắn. Cơ chế nguy hiểm là giảm quan sát trong hầm đường bộ: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: xe sau tiếp tục chạy nhanh dù xe lớn chắn xe hỏng trong hầm. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Ô tô gặp phương tiện hỏng trong hầm bị xe tải đi trước chắn.",
+   "loai_duong": "Đoạn hầm đường bộ có một hoặc nhiều làn cùng chiều, không gian né hạn chế.",
+   "xe_co_mat": "Xe tải đi phía trước; ô tô người chơi; ô tô bị hỏng dừng phía trước.",
+   "mat_do": "Giả định: Trung bình, tốc độ trong hầm tạo quãng phanh cần thiết. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.240 và biển tốc độ trong hầm; tín hiệu làn và cảnh báo sự cố nếu có.",
+   "dac_biet": "Xe tải che xe dừng, môi trường hầm hạn chế đường thoát; phải duy trì khoảng cách nhìn đủ mặt đường, tuân thủ điều khiển hầm. Phương án an toàn đề xuất: Giảm tốc giữ khoảng cách và sẵn sàng dừng; nếu là xe gặp sự cố, bật cảnh báo, thông báo quản lý hầm theo quy định."
+  },
+  "BM109": {
+   "nguyen_nhan": "Hầm có đoạn cong liên tiếp khiến vách hầm che góc quan sát. Xe đang tới chỉ phát hiện phương tiện đi chậm hay dừng ở phía trước sau khi qua đoạn cong. Cơ chế nguy hiểm là giảm quan sát trong hầm đường bộ: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: ôm cua trong hầm nhanh rồi phanh gấp trước xe dừng. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Ô tô đi qua đoạn hầm cong không thấy xe dừng sau góc.",
+   "loai_duong": "Hầm có đường cong, vách bê tông che đường nhìn dọc làn.",
+   "xe_co_mat": "Ô tô người chơi; xe phía trước dừng/đi chậm; vách hầm chắn.",
+   "mat_do": "Giả định: Thấp đến trung bình; nguy cơ không phụ thuộc đông vì tầm nhìn hình học cố định. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.240, biển tốc độ và biển/cảnh báo điện tử nếu hệ thống có.",
+   "dac_biet": "Vách hầm che tầm nhìn tự nhiên, không phải xe lớn; tốc độ phải phù hợp với khoảng cách nhìn thấy được trong đường cong. Phương án an toàn đề xuất: Đi chậm theo tầm nhìn và biển tốc độ, giữ khoảng cách đủ dừng, không vượt xe trong hầm."
+  },
+  "BM111": {
+   "nguyen_nhan": "Người điều khiển xe máy chuẩn bị nhập vòng xuyến nhìn thấy xe tải lớn nhưng không thấy ô tô nhỏ đang chạy phía sau bị thân xe tải che kín. Cơ chế nguy hiểm là điểm mù ở vòng xuyến: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: thấy xe tải lớn che vòng xuyến nên nhập ngay. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy chuẩn bị vào vòng xuyến không thấy ô tô nhỏ sau xe tải.",
+   "loai_duong": "Vòng xuyến đô thị có xe lớn di chuyển theo vòng, các nhánh nhập riêng.",
+   "xe_co_mat": "Xe máy ở lối vào; xe tải trong vòng xuyến; ô tô nhỏ bị xe tải che.",
+   "mat_do": "Giả định: Giờ đông các xe đi theo cụm; thấy khoảng trống sau xe tải dễ đánh giá sai. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.206 giao nhau chạy theo vòng xuyến; R.303 nơi có chỉ dẫn bắt buộc, vạch hướng dòng.",
+   "dac_biet": "Phải nhìn hết dòng phương tiện đang lưu thông trong vòng xuyến, không vào ngay sau đuôi xe tải khi chưa thấy xe khuất. Phương án an toàn đề xuất: Giảm tốc, quan sát dòng xe trong vòng xuyến từ vị trí nhìn rõ; nhường xe theo báo hiệu vòng xuyến."
+  },
+  "BM113": {
+   "nguyen_nhan": "Cây hoặc mô hình trang trí giữa vòng xuyến che đường nhìn xuyên qua đảo trung tâm, làm người lái đánh giá sai phương tiện từ nhánh đối diện. Cơ chế nguy hiểm là điểm mù ở vòng xuyến: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: dựa vào cảm giác vòng xuyến trống dù cây xanh che ngã rẽ. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Ô tô/xe máy tại vòng xuyến bị tiểu cảnh cây xanh trên đảo che xe ở nhánh xa.",
+   "loai_duong": "Vòng xuyến có đảo trồng cây cao che góc nhìn xuyên ngang.",
+   "xe_co_mat": "Xe máy từ nhánh tiếp cận; xe từ nhánh đối diện; đảo cây cao.",
+   "mat_do": "Giả định: Trung bình, các xe liên tục đổi hướng đi vòng. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.206 và biển chỉ hướng vòng xuyến theo thực tế; biển nhường đường nếu có.",
+   "dac_biet": "Không dựa vào việc nhìn xuyên qua đảo cây để kết luận vòng xuyến trống; quan sát làn gần mình và tuân thủ nhường đường. Phương án an toàn đề xuất: Giảm tốc, quan sát lại tại vị trí thông thoáng; theo làn và nhường xe đã có quyền đi."
+  },
+  "BM114": {
+   "nguyen_nhan": "Ô tô từ làn trong chuyển ra lối thoát, không phát hiện xe máy đang chạy song song ở làn ngoài tại điểm cắt quỹ đạo. Cơ chế nguy hiểm là điểm mù ở vòng xuyến: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: ô tô từ làn trong cắt thẳng ra lối ra, ép xe máy làn ngoài. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Ô tô rời vòng xuyến, xe máy chạy song song làn ngoài.",
+   "loai_duong": "Vòng xuyến có từ hai làn, một lối thoát nằm bên phải ô tô.",
+   "xe_co_mat": "Ô tô làn trong; xe máy làn ngoài; dòng xe xung quanh.",
+   "mat_do": "Giả định: Mật độ cao khi các làn nhập/tách liên tục. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.206, R.303 và vạch hướng làn tùy tổ chức thực tế.",
+   "dac_biet": "Ô tô không được cắt ngang xe máy làn ngoài chỉ để kịp lối ra; kiểm tra điểm mù và chỉ chuyển hướng khi có khoảng trống. Phương án an toàn đề xuất: Báo hiệu, kiểm tra bên ngoài, chuyển làn đúng nơi cho phép, nhường phương tiện đang đi trong làn trước khi rời vòng xuyến."
+  },
+  "BM117": {
+   "nguyen_nhan": "Xe máy đi lên và ô tô đi xuống cùng dốc tầng hầm có đoạn cong; trần, vách và độ dốc hạn chế góc nhìn vào phần đường còn lại. Cơ chế nguy hiểm là khuất tầm nhìn tầng hầm/bãi xe: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: tăng tốc lên dốc tầng hầm vào cua không thấy xe ngược. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy lên dốc và ô tô xuống dốc tầng hầm gặp nhau ở đoạn cong.",
+   "loai_duong": "Dốc lên xuống bãi xe ngầm có cua gấp, tường cao và trần thấp.",
+   "xe_co_mat": "Xe máy đang lên; ô tô đang xuống; vách ngăn hoặc cột hầm.",
+   "mat_do": "Giả định: Mật độ tăng vào giờ cao điểm ra vào bãi; xe chậm nhưng góc nhìn ngắn. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển giới hạn tốc độ, chiều đi, gương cầu và tín hiệu nội bộ nếu có.",
+   "dac_biet": "Hai xe có thể bị khuất sau đoạn cong; bám đúng làn, nhường theo tổ chức bãi xe, không cắt cua. Phương án an toàn đề xuất: Giảm tốc trước góc gấp/dốc, đi đúng làn, chú ý gương cầu và biển báo, nhường lượt khi lối hẹp."
+  },
+  "BM120": {
+   "nguyen_nhan": "Xe máy ra khỏi dãy đỗ đông phương tiện; các xe hai bên hoặc cột hầm che khuất ô tô đang chạy dọc lối đi. Cơ chế nguy hiểm là khuất tầm nhìn tầng hầm/bãi xe: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: xe máy lao khỏi hàng đỗ vào lối đi chung. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy rời dãy đỗ bị xe hai bên/cột hầm che ô tô trên lối chung.",
+   "loai_duong": "Bãi xe tầng hầm có nhiều hàng đỗ và đường chạy ngang.",
+   "xe_co_mat": "Xe máy từ ô đỗ; hai ô tô đỗ kế bên; ô tô đi trên lối chung.",
+   "mat_do": "Giả định: Thấp tới trung bình, xe có thể xuất hiện bất chợt sau cột. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển dừng/nhường nội bộ bãi xe và mũi tên một chiều nếu có.",
+   "dac_biet": "Đầu xe máy chỉ nhô ra khi quan sát đủ, không lao khỏi vị trí đỗ; chú ý các xe khác cũng lùi hoặc rẽ. Phương án an toàn đề xuất: Quan sát hai phía lối đi trước khi nhập, báo hiệu hướng di chuyển và nhường xe đã đi trong lối chung."
+  },
+  "BM121": {
+   "nguyen_nhan": "Các khối container xếp cao che cả hai hướng nhìn tại ngã ba đường trong cảng; xe đầu kéo và xe phục vụ bãi chỉ thấy nhau khi tiếp cận sát điểm giao. Cơ chế nguy hiểm là điểm mù trong bãi container: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: đi qua ngã ba nội bộ bãi container bị khối hàng che tầm nhìn. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Đầu kéo và xe nội bộ bị các khối container che tại ngã ba cảng.",
+   "loai_duong": "Ngã ba trong bãi container, hàng container xếp cao sát góc giao.",
+   "xe_co_mat": "Đầu kéo container; xe phục vụ bãi; container xếp chồng.",
+   "mat_do": "Giả định: Lưu lượng thiết bị liên tục theo ca xếp dỡ, tốc độ hạn chế. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển tốc độ và ưu tiên nội bộ cảng, gương cầu nếu có; không tự gán biển công cộng.",
+   "dac_biet": "Chỉ huấn luyện trong bối cảnh khu vực hạn chế, học sinh quan sát mô phỏng chứ không tự vào cảng; giảm tốc, tuân theo điều phối. Phương án an toàn đề xuất: Giảm tốc rất thấp, tuân thủ đường nội bộ và biển cảnh báo, kiểm tra giao cắt trước khi đi qua."
+  },
+  "BM122": {
+   "nguyen_nhan": "Xe nâng hoặc reach stacker di chuyển giữa các container; kiện hàng, cột cabin và thân máy lớn che khuất người đi bộ hoặc xe chuyên dụng nhỏ sát bên. Cơ chế nguy hiểm là điểm mù xe nâng chuyên dụng: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: đi bộ vào vùng mù thân xe nâng container đang làm việc. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Người đi bộ hoặc xe chuyên dụng nhỏ sát xe nâng container.",
+   "loai_duong": "Bãi xếp container có reach stacker nâng kiện hàng cao.",
+   "xe_co_mat": "Xe nâng container lớn; người đi bộ hoặc xe kỹ thuật bên cạnh; chồng container.",
+   "mat_do": "Giả định: Lưu lượng hoạt động máy cao trong ca bốc xếp, người đi bộ phải bị hạn chế. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển an toàn lao động, lối đi bộ cấm vào vùng máy hoạt động; không áp dụng biển đường phố.",
+   "dac_biet": "Cột cabin, khối container và tầm với nâng tạo nhiều vùng mù; phải giữ vùng cách ly an toàn quanh máy nâng. Phương án an toàn đề xuất: Không đi vào vùng hoạt động xe nâng; tuân thủ lối đi dành riêng, cảnh báo và liên lạc với người điều khiển khi cần."
+  },
+  "BM123": {
+   "nguyen_nhan": "Đầu kéo lùi rơ-moóc vào vị trí bãi chứa, người hoặc phương tiện nhỏ đi vào vùng phía sau thùng dài không được tài xế nhìn thấy trực tiếp. Cơ chế nguy hiểm là điểm mù trong bãi container: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: đi bộ phía sau rơ-moóc đang lùi trong bãi cảng. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Đầu kéo lùi rơ-moóc, người hoặc xe nhỏ ở sau đuôi bị khuất.",
+   "loai_duong": "Bãi chờ cảng có ô container và đường thao tác lùi.",
+   "xe_co_mat": "Đầu kéo đang lùi; rơ-moóc dài; nhân viên bãi/xe kỹ thuật nhỏ phía sau.",
+   "mat_do": "Giả định: Thiết bị di chuyển theo từng chuyến, có nhiều người hướng dẫn đỗ. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển giới hạn tốc độ nội bộ, vạch ô đỗ; tín hiệu người hướng dẫn nếu có.",
+   "dac_biet": "Đuôi rơ-moóc quét rộng khi lùi; cấm đi vào phần sau đầu kéo, ưu tiên người cảnh giới và vùng cấm. Phương án an toàn đề xuất: Đứng ngoài hành lang lùi, tuân thủ người cảnh giới và biển báo; tài xế chỉ lùi khi kiểm soát được người/vật phía sau."
+  },
+  "BM125": {
+   "nguyen_nhan": "Hàng container xếp dài trên đường dẫn vào cảng che người đi bộ hoặc xe máy từ cổng phụ; xe đi ở làn ngoài khó phát hiện khi người đột ngột bước ra. Cơ chế nguy hiểm là điểm mù trong bãi container: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: băng từ khe hàng xe container chờ cổng cảng ra đường. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy hoặc người đi bộ từ cổng phụ bị dãy container chờ cảng che.",
+   "loai_duong": "Đường dẫn cảng có nhiều xe container nối đuôi sát lề và đường nhỏ cắt ngang.",
+   "xe_co_mat": "Dãy container đứng chờ; xe máy từ cổng phụ; ô tô ở làn ngoài.",
+   "mat_do": "Giả định: Đông theo giờ mở cổng cảng, xe xếp hàng tạo hành lang nhìn hẹp. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.208/R.122 tại đường nhánh nếu thực tế có; biển cấm dừng, đỗ theo tuyến.",
+   "dac_biet": "Dãy xe đỗ như bức tường dài, khác một xe đỗ đơn lẻ; không băng ngang hàng xe chờ rồi lao sang làn ngoài. Phương án an toàn đề xuất: Chờ tại điểm sang đường rõ tầm nhìn, quan sát giữa các xe lớn, không lao ra từ khe xe đang xếp hàng."
+  },
+  "BM126": {
+   "nguyen_nhan": "Xe tải ra khỏi cổng nhà máy có tường rào cao, đầu xe phải nhô ra mới nhìn rõ dòng xe máy đang chạy trên đường chính, tạo điểm xung đột tại cửa ra. Cơ chế nguy hiểm là điểm mù khu công nghiệp: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: xe tải ra cổng nhà máy không kiểm tra xe đi trên đường chính. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe tải từ nhà máy ra cổng, xe máy ngoài đường bị tường che.",
+   "loai_duong": "Cổng khu công nghiệp xây tường kín, tiếp giáp đường có xe hai bánh.",
+   "xe_co_mat": "Xe tải ra cổng; xe máy đường chính; tường rào cổng.",
+   "mat_do": "Giả định: Cao vào giờ giao nhận hàng; xe tải cần nhô mũi để quan sát. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.208 hoặc R.122 ở cổng phụ nếu được bố trí; biển tốc độ nội bộ nhà máy.",
+   "dac_biet": "Xe tải dài cần lùi/tiến nhiều nhịp; không nhô đầu xe vào đường đang chạy trước khi xác định khoảng trống an toàn. Phương án an toàn đề xuất: Giảm tốc trước cổng, quan sát hai phía qua tường rào, dùng người cảnh giới khi cần và nhường xe đường chính."
+  },
+  "BM127": {
+   "nguyen_nhan": "Xe nâng chở kiện hàng cao chắn toàn bộ góc nhìn phía trước; người đi bộ trên lối giao cắt không được tài xế phát hiện trực tiếp. Cơ chế nguy hiểm là hàng hóa chắn tầm nhìn xe nâng: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: xe nâng chở kiện hàng lớn di chuyển tiến khi không thấy phía trước. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe nâng chở hàng cao che người ở lối đi bộ trong xưởng.",
+   "loai_duong": "Đường nội bộ kho xưởng có giao cắt giữa lối xe nâng và người đi bộ.",
+   "xe_co_mat": "Xe nâng forklift; pallet hàng chất cao; công nhân đi bộ.",
+   "mat_do": "Giả định: Nhộn nhịp theo ca sản xuất, tốc độ xe nâng thấp nhưng tầm nhìn phía trước bị che kín. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: Biển an toàn kho xưởng, vạch lối đi bộ và điểm dừng nội bộ.",
+   "dac_biet": "Khi kiện hàng che tầm nhìn trước, xe nâng phải áp dụng quy trình vận hành an toàn chuyên biệt; học sinh chỉ quan sát mô phỏng. Phương án an toàn đề xuất: Không đi vào lối xe nâng; người điều khiển điều chỉnh cách di chuyển/nhờ hướng dẫn khi tải che tầm nhìn, bảo đảm hành lang an toàn."
+  },
+  "BM128": {
+   "nguyen_nhan": "Dòng xe máy dày đặc sau giờ tan ca, xe buýt công nhân và ô tô đang đỗ che phương tiện từ cổng phụ nhập ra đường lớn. Cơ chế nguy hiểm là điểm mù khu công nghiệp: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: xe máy giờ tan ca bám đám đông nhập từ cổng phụ mà không nhìn hai phía. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
+   "loai_xe_thuong_gap": "Xe máy và xe buýt công nhân chen dòng tại cổng phụ khi tan ca.",
+   "loai_duong": "Đường trước khu công nghiệp, hàng rào và xe buýt đỗ che cổng phụ.",
+   "xe_co_mat": "Xe máy tan ca; xe buýt công nhân; ô tô đỗ; xe từ cổng phụ.",
+   "mat_do": "Giả định: Rất đông trong 15–30 phút sau tan ca, xung đột do các luồng nhập đồng thời. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
+   "bien_bao": "Báo hiệu có thể phù hợp: W.208/R.122 ở nhánh nếu có; P.127 và biển tổ chức cổng nhà máy.",
+   "dac_biet": "Xe buýt cùng đám đông tạo vùng che liên tục; không đi theo xe trước không quan sát, giảm tốc trước cổng phụ và nhường xe theo quy tắc. Phương án an toàn đề xuất: Giảm tốc, quan sát giữa dòng phương tiện, giữ khoảng cách, tuân thủ làn/điều tiết ở cổng nhà máy."
+  }
+ }
+}

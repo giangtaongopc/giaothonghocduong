@@ -13,7 +13,7 @@ export function doiHocSinh(x: string, nhanSim = false): string {
     x
       .replace(/học sinh đi bộ/g, nhanSim ? "người qua đường" : "người đi bộ")
       .replace(/Học sinh đi bộ/g, nhanSim ? "Người qua đường" : "Người đi bộ")
-      .replace(/học sinh/g, "người đi bộ")
+      .replace(/(?<!đưa đón |trường )học sinh/g, "người đi bộ")
       .replace(/Học sinh/g, "Người đi bộ")
       // "em" (chỉ người đi bộ) → "người đó"; giữ nguyên "trẻ em"
       .replace(/(^|[\s(])(?<![Tt]rẻ\s)em(?=[\s,.;)]|$)/g, "$1người đó")

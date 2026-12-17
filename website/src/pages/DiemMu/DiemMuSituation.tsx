@@ -27,7 +27,19 @@ import {
   X,
 } from "lucide-react";
 import { BOI_CANH_MUC } from "@/diemMu/build";
-import { cacBuoc, CAN_CU_NOTE, CAN_CU_VAN_BAN, canCuCua, getNhom, getTinhHuong, NGAN_HANG, soNhom, tinhHuongTrongNhom } from "@/diemMu/data";
+import {
+  boiCanhGoc,
+  cacBuoc,
+  CAN_CU_NOTE,
+  CAN_CU_VAN_BAN,
+  canCuCua,
+  getNhom,
+  getTinhHuong,
+  laBoiCanhTruong,
+  NGAN_HANG,
+  soNhom,
+  tinhHuongTrongNhom,
+} from "@/diemMu/data";
 import { coMoPhong } from "@/diemMu/scene/load";
 import type { VariantId } from "@/diemMu/scene/types";
 import type { TinhHuong, XeLonId } from "@/diemMu/types";
@@ -35,6 +47,7 @@ import { ChiaSe } from "./ChiaSe";
 import { Gallery } from "./Gallery";
 import { Crumbs, ThamDinhNote, useDiemMuMeta, VaiBadge } from "./shared";
 import { ScenePlayer, type DieuKhienPlayer } from "./Sim/ScenePlayer";
+import { doiHocSinh } from "@/diemMu/vaiNguoi";
 import { useDmSituation } from "./useDm";
 
 /** Tên các trang điểm mù xe lớn có sẵn (/chuyen-de/diem-mu/:xe). */
@@ -117,6 +130,8 @@ export default function DiemMuSituation() {
 
 function TinhHuongView({ t }: { t: TinhHuong }) {
   const dm = useDmSituation(t.id);
+  const boiCanh = boiCanhGoc(t.id);
+  const truong = laBoiCanhTruong(t);
   const hep = useManHep();
   const caoDau = useCaoDauTrang();
   const location = useLocation();
@@ -267,21 +282,18 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
 
         {/* Bối cảnh 7 mục – đủ chữ, chia cột ngang */}
         <The icon={<ListTree className="size-5" aria-hidden />} title="Bối cảnh tình huống" className="md:col-span-12">
-          {!dm ? (
-            <p className="text-muted">Đang tải…</p>
-          ) : (
-            <dl className="grid gap-x-6 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
-              {BOI_CANH_MUC.map((m) => {
-                const v = dm.context?.[m.key]?.trim();
-                return (
-                  <div key={m.key} className="rounded-2xl bg-cream/60 p-3">
-                    <dt className="text-base font-extrabold text-ink">{m.hoi}</dt>
-                    <dd className={v ? "mt-0.5 leading-snug" : "mt-0.5 text-muted italic"}>{v || "Đang cập nhật"}</dd>
-                  </div>
-                );
-              })}
-            </dl>
-          )}
+          <dl className="grid gap-x-6 gap-y-4 md:grid-cols-2 xl:grid-cols-3">
+            {BOI_CANH_MUC.map((m) => {
+              const db = dm?.context?.[m.key]?.trim();
+              const v = (db && (truong ? db : doiHocSinh(db))) || boiCanh[m.key];
+              return (
+                <div key={m.key} className="rounded-2xl bg-cream/60 p-3">
+                  <dt className="text-base font-extrabold text-ink">{m.hoi}</dt>
+                  <dd className={v ? "mt-0.5 leading-snug" : "mt-0.5 text-muted italic"}>{v || "Đang cập nhật"}</dd>
+                </div>
+              );
+            })}
+          </dl>
         </The>
 
         {(cc.trich.length > 0 || cc.ghi_chu) && (
