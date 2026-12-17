@@ -390,6 +390,15 @@ describe("nhóm 3 – phía trước đầu xe (dựng lại theo lời kể ng�
     expect(phaDen(den, "wrong", G)).toEqual({ mau: "xanh", con: 20 });
     expect(phaDen(den, "wrong", G + 20.5)).toEqual({ mau: "vang", con: 3 });
     expect(phaDen(den, "wrong", G + 24)).toEqual({ mau: "do", con: 0 });
+    // đủ 4 hướng; đèn đường ngang ngược pha: xanh → vàng 3 s → đỏ đúng lúc đường chính xanh (không lúc nào hai hướng cùng xanh)
+    expect(sc.den!.length).toBe(4);
+    const ngang = sc.den!.filter((d) => d.doLuc);
+    expect(ngang.length).toBe(2);
+    for (const t of dsT(sc.variants.wrong.duration))
+      for (const n of ngang) expect(phaDen(n, "wrong", t).mau === "xanh" && phaDen(den, "wrong", t).mau === "xanh").toBe(false);
+    expect(phaDen(ngang[0], "wrong", G - 3.5).mau).toBe("xanh");
+    expect(phaDen(ngang[0], "wrong", G - 1)).toEqual({ mau: "vang", con: 1 });
+    expect(phaDen(ngang[0], "wrong", G)).toEqual({ mau: "do", con: 23 });
     // xe máy bật xi nhan trái lúc đứng chờ rẽ (cả hai phương án), xe tải đi thẳng không xi nhan
     const xeMay = sc.actors.find((a) => a.id === "p")!;
     for (const v of ["wrong", "right"] as const) {

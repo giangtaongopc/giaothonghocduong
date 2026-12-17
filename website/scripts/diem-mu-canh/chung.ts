@@ -14,7 +14,7 @@ export interface SceneJson {
   signs: Sign[];
   labels?: { x: number; y: number; text: string }[];
   objects?: { kind: string }[];
-  den?: { x: number; y: number; huong: number; xanh: Record<string, number> }[];
+  den?: { x: number; y: number; huong: number; xanh: Record<string, number>; doLuc?: Record<string, number> }[];
   actors: { id: string; type: string; role: string; label: string; static?: number[]; hien?: Record<string, number[]>; taiXeCua?: string; color?: string }[];
   variants: Record<
     string,
