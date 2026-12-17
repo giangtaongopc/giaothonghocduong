@@ -154,6 +154,14 @@ export const QCVN41 = {
   "I.402": S({ code: "I.402", name: "Hết đoạn đường ưu tiên", group: "chi-dan", page: 130 }),
   "I.406": S({ code: "I.406", name: "Được ưu tiên qua đường hẹp", group: "chi-dan", page: 131 }),
   "I.407a": S({ code: "I.407a", name: "Đường một chiều", group: "chi-dan", page: 131 }),
+  // Thêm cho Thoát Điểm Mù (17/12/2026) – chép từ chữ OCR trang 132 (mục E.8), CHỜ thầy cô đối chiếu ảnh trang
+  "I.408": S({
+    code: "I.408",
+    name: "Nơi đỗ xe",
+    group: "chi-dan",
+    page: 132,
+    meaning: ['Để chỉ dẫn những nơi được phép đỗ xe; những bãi đỗ xe; bến xe; v.v., đặt biển số I.408 "Nơi đỗ xe".'],
+  }),
 
   // ── Thêm cho chế độ "Con đường đến trường" – Claude chép từ ảnh trang 02/11/2026, CHỜ thầy cô đối chiếu ─────────
   "P.110a": S({

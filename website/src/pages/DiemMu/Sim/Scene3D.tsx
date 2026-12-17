@@ -17,6 +17,8 @@ import { Moped } from "@/vehicles3d/moped";
 import { Sedan, Van } from "@/vehicles3d/models";
 import { chonHuongMay, type DatMay } from "@/diemMu/scene/camera";
 import {
+  dangLui,
+  ghiNhan,
   dangPhanh,
   gonDinh,
   laNguoiDiBo,
@@ -30,6 +32,10 @@ import {
 } from "@/diemMu/scene/engine";
 import type { Pt, Scene, SceneActor, SceneObject, VariantId, Vocab } from "@/diemMu/scene/types";
 import { GopKhoi } from "../GopKhoi";
+import { RigidVehicleBody } from "@/game/components/BigVehicles";
+import { Signs3D } from "@/signs/Signs3D";
+import { QCVN41, type SignCode } from "@/signs/qcvn41";
+import type { SignSpot } from "@/signs/place";
 
 export type GocMay = "toan-canh" | "tren-cao" | "theo-sau" | "nguoi-lai" | "tu-do";
 
@@ -236,6 +242,11 @@ function BienBao({ s }: { s: Scene["signs"][number] }) {
 }
 
 const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: Vocab }) {
+  // `facing` trong dữ liệu = hướng đi của dòng xe mà biển phục vụ → mặt biển nhìn ngược lại; cỡ biển đường đô thị (hệ số 1)
+  const bienQcvn = useMemo<SignSpot[]>(
+    () => scene.signs.filter((s) => s.code in QCVN41).map((s) => ({ codes: [s.code as SignCode], x: s.x, y: s.y, face: (s.facing ?? 0) + Math.PI, factor: 1 })),
+    [scene],
+  );
   const ground = useMemo(() => scene.ground.map((g) => ({ ...g, poly: gonDinh(g.poly) })), [scene]);
   const [x0, y0, x1, y1] = scene.bounds;
   const vachY = Math.min(ground.length, 6) * 0.004 + 0.012;
@@ -267,10 +278,13 @@ const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: V
         {scene.objects.map((o, i) => (
           <Vat key={i} o={o} vocab={vocab} i={i} />
         ))}
-        {scene.signs.map((s, i) => (
-          <BienBao key={i} s={s} />
-        ))}
+        {scene.signs
+          .filter((s) => !(s.code in QCVN41))
+          .map((s, i) => (
+            <BienBao key={i} s={s} />
+          ))}
       </GopKhoi>
+      <Signs3D spots={bienQcvn} />
       {scene.signs.map((s, i) => (
         <group key={i} position={[s.x, 3.3, -s.y]}>
           <NhanChu chu={`${s.code} ${s.label}`} nen="#FFFFFF" chuMau="#1F2A44" co={0.032} />
@@ -326,6 +340,9 @@ function NhanChu({ chu, nen, chuMau, co = 0.038, thuTu = 10 }: { chu: string; ne
 
 // ───────────────────────── Xe và người ─────────────────────────
 const DEN_PHANH = new THREE.MeshBasicMaterial({ color: "#FF1A1A" });
+const DEN_LUI = new THREE.MeshBasicMaterial({ color: "#FFFFFF" });
+/** Cỡ mô hình xe tải dùng chung (game/vision/specs.ts – xe-tai) để co về kích thước xe trong vocab. */
+const XE_TAI = { L: 8.6, W: 2.4, H: 3.45 };
 const VONG_DO = new THREE.MeshBasicMaterial({ color: "#E11D48", transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide });
 
 /** Vùng khuất của người quan sát, dựng theo toạ độ thân xe (x trước, y trái) nên đặt làm con của nhóm xe – luôn đi theo xe. */
@@ -420,6 +437,7 @@ function XeView({
   const mau = actor.color ?? d?.color ?? "#868e96";
   const g = useRef<THREE.Group>(null);
   const phanh = useRef<THREE.Group>(null);
+  const lui = useRef<THREE.Group>(null);
   const vong = useRef<THREE.Mesh>(null);
   const zMat = useRef<THREE.MeshBasicMaterial[]>([]);
   const ride = XE_HAI_BANH[actor.type];
@@ -441,6 +459,7 @@ function XeView({
     if (!hien) return;
     const ph = dangPhanh(scene, variant, actor, t);
     if (phanh.current) phanh.current.visible = ph;
+    if (lui.current) lui.current.visible = dangLui(scene, variant, actor, t);
     if (vong.current) vong.current.visible = trongVungKhuat(scene, vocab, variant, t).some((x) => x.actor.id === actor.id);
     if (ride) {
       // nghiêng theo tốc độ quay hướng; xi nhan khi sắp đổi hướng (theo quỹ đạo 1,5 s tới)
@@ -479,6 +498,13 @@ function XeView({
         <group scale={[L / 4.6, actor.type === "o_to_suv" ? 1.15 : 1, W / 1.8]}>
           <Sedan color={mau} />
         </group>
+      ) : actor.type === "xe_tai_nho" ? (
+        // mô hình xe tải thùng dùng chung: gốc ở cản trước, đầu xe hướng −Z → quay −90°, dời nửa thân về sau
+        <group position={[L / 2, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
+          <group scale={[W / XE_TAI.W, H / XE_TAI.H, L / XE_TAI.L]}>
+            <RigidVehicleBody id="xe-tai" spin={false} />
+          </group>
+        </group>
       ) : actor.type === "xe_van" ? (
         <group scale={[L / 5.2, H / 2.3, W / 1.95]}>
           <Van color={mau} />
@@ -501,11 +527,21 @@ function XeView({
           ))}
         </group>
       )}
+      {!laNguoi && !ride && (
+        // đèn lùi trắng – sáng khi xe đang chạy lùi
+        <group ref={lui} visible={false}>
+          {[W * 0.16, -W * 0.16].map((z) => (
+            <mesh key={z} position={[-L / 2 - 0.04, Math.min(H * 0.5, 0.8), z]} material={DEN_LUI}>
+              <boxGeometry args={[0.05, 0.16, 0.22]} />
+            </mesh>
+          ))}
+        </group>
+      )}
       <mesh ref={vong} visible={false} material={VONG_DO} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.25, 0]} renderOrder={4}>
         <ringGeometry args={[Math.max(L, W) / 2 + 0.5, Math.max(L, W) / 2 + 0.8, 32]} />
       </mesh>
       {laQuanSat && <VungKhuatXe vocab={vocab} actor={actor} matRef={zMat} />}
-      {actor.role !== "traffic" && (
+      {ghiNhan(scene, actor) && (
         <group position={[0, actor.role === "obstacle" ? H + 0.5 : H + 1.2, 0]}>
           {actor.role === "obstacle" ? (
             <NhanChu chu={actor.label} nen="#FFFFFF" chuMau="#1F2A44" co={0.028} thuTu={10} />
