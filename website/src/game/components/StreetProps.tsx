@@ -16,9 +16,13 @@ function useStd(colors: Record<string, string>) {
   }, [JSON.stringify(colors)]);
 }
 
-/** Bạn học sinh đi bộ: áo trắng, quần xanh, ba lô. */
-export function Pedestrian({ position = [0, 0, 0], rotationY = 0 }: { position?: V3; rotationY?: number }) {
-  const m = useStd({ shirt: "#FFFFFF", pants: "#24407A", skin: "#F2C49B", hair: "#2B2B2B", bag: "#3A86FF", shoe: "#1F2A44" });
+/** Bạn học sinh đi bộ: áo trắng, quần xanh, ba lô. `nguoiLon`: người lớn đi đường – áo màu, quần sẫm, không ba lô. */
+export function Pedestrian({ position = [0, 0, 0], rotationY = 0, nguoiLon = false }: { position?: V3; rotationY?: number; nguoiLon?: boolean }) {
+  const m = useStd(
+    nguoiLon
+      ? { shirt: "#5B7DB1", pants: "#3B3F47", skin: "#E8B98F", hair: "#2B2B2B", bag: "#3A86FF", shoe: "#2A2A2A" }
+      : { shirt: "#FFFFFF", pants: "#24407A", skin: "#F2C49B", hair: "#2B2B2B", bag: "#3A86FF", shoe: "#1F2A44" },
+  );
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
       {[-0.09, 0.09].map((x) => (
@@ -34,9 +38,11 @@ export function Pedestrian({ position = [0, 0, 0], rotationY = 0 }: { position?:
       <mesh position={[0, 1.05, 0]} material={m.shirt} castShadow>
         <capsuleGeometry args={[0.18, 0.32, 4, 8]} />
       </mesh>
-      <mesh position={[0, 1.08, 0.19]} material={m.bag}>
-        <boxGeometry args={[0.32, 0.38, 0.15]} />
-      </mesh>
+      {!nguoiLon && (
+        <mesh position={[0, 1.08, 0.19]} material={m.bag}>
+          <boxGeometry args={[0.32, 0.38, 0.15]} />
+        </mesh>
+      )}
       {[-0.24, 0.24].map((x) => (
         <mesh key={x} position={[x, 0.98, 0]} material={m.shirt}>
           <capsuleGeometry args={[0.05, 0.42, 3, 6]} />

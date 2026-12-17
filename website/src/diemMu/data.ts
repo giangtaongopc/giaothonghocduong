@@ -2,8 +2,17 @@
 // npm run diem-mu:gen); KHÔNG nhập ngan-hang-v4_2.json ở đây vì tệp gốc có trường đối chiếu luật dùng nội bộ.
 import raw from "@/data/diem-mu/thoat-diem-mu.gen.json";
 import type { NganHang, Nhom, TinhHuong, Vai } from "./types";
+import { coBoiCanhTruong, doiHocSinh, doiMoiChuoi } from "./vaiNguoi";
 
-export const NGAN_HANG = raw as unknown as NganHang;
+/** Tình huống có bối cảnh trường học (theo chữ của ngân hàng) – xem vaiNguoi.ts. */
+export const laBoiCanhTruong = (t: TinhHuong) => coBoiCanhTruong(t.ten, t.mo_ta, t.giai_thich_replay, ...t.hanh_dong_sai, ...t.dap_an);
+
+const goc = raw as unknown as NganHang;
+/** Ngoài bối cảnh trường học, người đi bộ là người lớn: chữ "học sinh" đổi thành "người đi bộ" lúc hiển thị (tệp gốc giữ nguyên). */
+export const NGAN_HANG: NganHang = {
+  ...goc,
+  tinh_huong: goc.tinh_huong.map((t) => (laBoiCanhTruong(t) ? t : doiMoiChuoi(t, (x) => doiHocSinh(x)))),
+};
 
 export const THAM_DINH_NOTE = "Nội dung mang tính giáo dục, đang chờ thẩm định chuyên môn.";
 

@@ -473,9 +473,10 @@ function XeView({
           <Van color={mau} />
         </group>
       ) : laNguoi ? (
-        // học sinh / người đi bộ đã vẽ (áo trắng, ba lô) – mặt hướng −Z → quay −90°, co theo chiều cao trong dữ liệu
+        // người đi bộ đã vẽ: học sinh / trẻ em (áo trắng, ba lô) hoặc người lớn (không ba lô) – mặt hướng −Z → quay −90°,
+        // co theo chiều cao trong dữ liệu
         <group scale={H / 1.6}>
-          <Pedestrian rotationY={-Math.PI / 2} />
+          <Pedestrian rotationY={-Math.PI / 2} nguoiLon={actor.type !== "hoc_sinh" && actor.type !== "tre_em"} />
         </group>
       ) : (
         <XeHop L={L} W={W} H={H} mau={mau} />
