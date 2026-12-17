@@ -12,6 +12,7 @@ import {
   mocSuKien,
   observerZones,
   poseOf,
+  pointInPoly,
   quyDaoConLai,
   sampleTrack,
   thoiDiemVaCham,
@@ -218,6 +219,62 @@ describe("BM007 Nên làm: xuống xe kiểm tra, dắt trẻ đi rồi mới l�
     expect(diCungTaiXe(sc, "right", tre, 2)).toBe(false);
     expect(diCungTaiXe(sc, "wrong", tre, 1)).toBe(false);
     expect(mocSuKien(sc, "right").some((m) => m.chu.some((c) => c.includes("lùi xe")))).toBe(true);
+  });
+});
+
+describe("BM008 xe tải lùi vào hẻm không leo vỉa hè", () => {
+  const sc = JSON.parse(readFileSync(resolve(D, "BM008.json"), "utf8")) as Scene;
+  const xe = sc.actors.find((a) => a.id === "h")!;
+  const nguoi = sc.actors.find((a) => a.id === "p")!;
+  const { L, W } = vocab.vehicles[xe.type];
+  const vienThan = (t: number, v: "wrong" | "right") => {
+    const p = poseOf(sc, v, xe, t);
+    const out: [number, number][] = [];
+    for (let a = -L / 2; a <= L / 2 + 1e-9; a += L / 14)
+      for (let b = -W / 2; b <= W / 2 + 1e-9; b += W / 4) out.push([p.x + a * Math.cos(p.h) - b * Math.sin(p.h), p.y + a * Math.sin(p.h) + b * Math.cos(p.h)]);
+    return out;
+  };
+  const heDuong = sc.ground.filter((g) => g.kind === "sidewalk");
+  const nha = sc.objects.filter((o) => o.kind === "building");
+
+  it("mọi lúc, thân xe không đè lên vỉa hè hay nhà (chỉ đi trên lòng đường và lối vào hẻm)", () => {
+    for (const v of ["wrong", "right"] as const)
+      for (let t = 0; t <= sc.variants[v].duration; t += 0.25)
+        for (const q of vienThan(t, v)) {
+          expect(
+            heDuong.some((g) => pointInPoly(q, g.poly)),
+            `${v} ${t} vỉa hè ${q}`,
+          ).toBe(false);
+          expect(
+            nha.some((o) => Math.abs(q[0] - o.x) < o.l / 2 && Math.abs(q[1] - o.y) < o.w / 2),
+            `${v} ${t} nhà`,
+          ).toBe(false);
+        }
+  });
+
+  it("xe tải lùi thật, chậm (< 5 km/h); cuối cùng nằm trong hẻm", () => {
+    const v = sc.variants.right;
+    const moc = Array.from({ length: v.duration * 4 + 1 }, (_, i) => i / 4);
+    expect(moc.filter((t) => dangLui(sc, "right", xe, t)).length).toBeGreaterThan(20);
+    for (const t of moc) expect(poseOf(sc, "right", xe, t).v * 3.6).toBeLessThan(5);
+    const cuoi = poseOf(sc, "right", xe, v.duration);
+    expect(Math.abs(cuoi.x)).toBeLessThan(0.5);
+    expect(cuoi.y + L / 2).toBeLessThan(-6); // đầu xe đã qua khỏi vỉa hè
+  });
+
+  it("Đừng làm va chạm ở miệng hẻm; Nên làm người đi bộ không bao giờ chạm thân xe và có đi tiếp", () => {
+    const tc = thoiDiemVaCham(sc.variants.wrong)!;
+    expect(tc).not.toBeNull();
+    expect(Math.abs(poseOf(sc, "wrong", nguoi, tc).x)).toBeLessThan(3);
+    const v = sc.variants.right;
+    for (let t = 0; t <= v.duration; t += 0.25) {
+      const p = poseOf(sc, "right", nguoi, t);
+      const x = poseOf(sc, "right", xe, t);
+      const a = (p.x - x.x) * Math.cos(x.h) + (p.y - x.y) * Math.sin(x.h);
+      const b = -(p.x - x.x) * Math.sin(x.h) + (p.y - x.y) * Math.cos(x.h);
+      expect(Math.abs(a) < L / 2 + 0.5 && Math.abs(b) < W / 2 + 0.5, String(t)).toBe(false);
+    }
+    expect(poseOf(sc, "right", nguoi, v.duration).x).toBeLessThan(-3); // đã qua hẳn miệng hẻm
   });
 });
 

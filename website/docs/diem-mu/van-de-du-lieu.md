@@ -20,8 +20,12 @@ Dữ liệu cảnh chép từ `nganhangthoatdiemmu/Sinh Tinh Huong Auto/scenes.j
 2. **Biển dừng, đỗ xe** (chủ dự án yêu cầu 17/12): I.408 "Nơi đỗ xe" ở BM001, BM002, BM004, BM009; P.130
    "Cấm dừng xe và đỗ xe" ở BM003 (Luật 36/2024 Điều 18 khoản 4 điểm h) và BM005 (điểm b). BM007, BM008, BM010 (sân
    nhà, hẻm, cổng nhà) không đặt biển đường bộ. I.408 thêm vào `signs/qcvn41.ts` từ chữ OCR trang 132 – chờ thầy cô đối chiếu ảnh trang.
-3. BM008: điểm va chạm trong dữ liệu nằm ở **hông phải** xe tải (lúc đuôi xe quét vào hẻm), không hẳn "phía sau thùng xe"
-   như mô tả; người đi bộ đi dọc vỉa hè về phía miệng hẻm. Web giữ nguyên – chủ dự án xem có cần chỉnh lời mô tả.
+3. **BM008 – dựng lại quỹ đạo xe tải** (chủ dự án 17/12: "lùi góc hẹp, leo lề – bị phạt"): quỹ đạo ngân hàng quay gắt
+   (bán kính ≈ 4,7 m), đuôi/hông thùng cắt qua góc vỉa hè ở 34 thời điểm; người đi bộ ở "Nên làm" đứng mãi không đi.
+   Web dựng lại: xe tải lùi trong làn phải, vòng cung bán kính 6 m vào giữa hẻm, thân xe luôn cách mép vỉa hè ≥ 0,5 m,
+   lùi ≈ 4 km/h; Đừng làm va chạm ở miệng hẻm (tính từ hình học); Nên làm người đi bộ chờ xe vào hẳn hẻm rồi đi tiếp.
+   Bán kính 6 m là số giả định gần bán kính quay nhỏ nhất của xe tải nhỏ, chưa đối chiếu catalogue. Ngân hàng nên cập nhật
+   `scenes.json` BM008 cho khớp.
 4. Mã biển W.207, W.203 (BM003, BM005) thiếu chữ cái phụ (a/b/c…) theo QCVN 41:2024 → web vẽ hình đơn giản, chưa vẽ đúng mặt biển.
 5. **BM007 "Nên làm" – dựng lại** (chủ dự án 17/12: "đứng yên chờ chết hả? tài xế không xuống kiểm tra?"): dữ liệu ngân hàng
    chỉ cho xe đứng yên 16 s, trẻ vẫn ngồi trong vùng khuất – trái với chính lời kể của ngân hàng ("Tài xế đi một vòng quanh
