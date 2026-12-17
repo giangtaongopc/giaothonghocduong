@@ -18,6 +18,7 @@ import {
   thoiDiemVaCham,
   toWorld,
   trongVungKhuat,
+  xiNhan,
 } from "./engine";
 import type { Scene, Vocab } from "./types";
 
@@ -293,5 +294,45 @@ describe("nhãn xe đỗ", () => {
     const sc = JSON.parse(readFileSync(resolve(D, "BM009.json"), "utf8")) as Scene;
     expect(sc.actors.filter((a) => a.role === "obstacle" && ghiNhan(sc, a))).toHaveLength(1);
     expect(sc.actors.filter((a) => a.role !== "obstacle" && a.role !== "traffic").every((a) => ghiNhan(sc, a))).toBe(true);
+  });
+});
+
+describe("xi nhan ô tô theo hướng đánh lái", () => {
+  const mk = (tr: [number, number, number, number, number][]) => ({ variants: { wrong: { tracks: { a: tr } } } }) as unknown as Scene;
+  const a = { id: "a" } as Scene["actors"][number];
+  it("chạy tới rẽ trái → trái; rẽ phải → phải; đi thẳng hoặc đứng yên → tắt", () => {
+    const trai = mk([
+      [0, 0, 0, 0, 3],
+      [2, 6, 1, 0.8, 3],
+    ]);
+    const phai = mk([
+      [0, 0, 0, 0, 3],
+      [2, 6, -1, -0.8, 3],
+    ]);
+    const thang = mk([
+      [0, 0, 0, 0, 3],
+      [2, 6, 0, 0, 3],
+    ]);
+    const dung = mk([
+      [0, 0, 0, 0, 0],
+      [2, 0.1, 0, 0.8, 0],
+    ]);
+    expect(xiNhan(trai, "wrong", a, 0)).toBe(1);
+    expect(xiNhan(phai, "wrong", a, 0)).toBe(-1);
+    expect(xiNhan(thang, "wrong", a, 0)).toBe(0);
+    expect(xiNhan(dung, "wrong", a, 0)).toBe(0);
+  });
+  it("lùi mà đầu xe quay trái (đuôi xe sang phải) → xi nhan phải; BM008 xe tải lùi vào hẻm bên phải → phải", () => {
+    const lui = mk([
+      [0, 0, 0, 0, 1],
+      [2, -2, -0.5, 0.6, 1],
+    ]);
+    expect(xiNhan(lui, "wrong", a, 0)).toBe(-1);
+    const s8 = JSON.parse(readFileSync(resolve(D, "BM008.json"), "utf8")) as Scene;
+    const tai = s8.actors.find((x) => x.type === "xe_tai_nho")!;
+    const bat = new Set<number>();
+    for (let t = 0; t < 20; t += 0.25) bat.add(xiNhan(s8, "right", tai, t));
+    expect(bat.has(-1)).toBe(true);
+    expect(bat.has(1)).toBe(false);
   });
 });

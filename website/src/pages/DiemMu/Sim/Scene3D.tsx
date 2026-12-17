@@ -30,10 +30,12 @@ import {
   quyDaoConLai,
   thoiDiemVaCham,
   trongVungKhuat,
+  xiNhan,
 } from "@/diemMu/scene/engine";
 import type { Pt, Scene, SceneActor, SceneObject, VariantId, Vocab } from "@/diemMu/scene/types";
 import { GopKhoi } from "../GopKhoi";
 import { RigidVehicleBody } from "@/game/components/BigVehicles";
+import type { Signal } from "@/game/components/Truck";
 import { Signs3D } from "@/signs/Signs3D";
 import { QCVN41, type SignCode } from "@/signs/qcvn41";
 import type { SignSpot } from "@/signs/place";
@@ -414,6 +416,59 @@ function XeHop({ L, W, H, mau }: { L: number; W: number; H: number; mau: string 
   );
 }
 
+/**
+ * Gương chiếu hậu + 4 đèn xi nhan hổ phách gắn trên thân ô tô (mô hình Sedan/Van dùng chung chưa có): toạ độ của mô hình
+ * (x trước, y cao, −z bên TRÁI xe). Đèn nhỏ sát góc cản trước/sau + đèn báo rẽ nhỏ trên vỏ gương – không phải chấm lớn.
+ * Kích thước gương minh hoạ, không theo kiểu xe thật nào.
+ */
+type KhungDen = { truoc: number; sau: number; ngang: number; y: number; guong: [number, number, number]; coGuong: [number, number, number] };
+const DEN_SEDAN: KhungDen = { truoc: 2.34, sau: -2.37, ngang: 0.84, y: 0.72, guong: [0.86, 1.04, 0.88], coGuong: [0.1, 0.13, 0.17] };
+const DEN_VAN: KhungDen = { truoc: 2.6, sau: -2.69, ngang: 0.86, y: 0.82, guong: [1.6, 1.3, 0.96], coGuong: [0.11, 0.24, 0.17] };
+const XI_SANG = new THREE.Color("#FFB627");
+const XI_TAT = new THREE.Color("#5C3B16");
+const TAY_GUONG = new THREE.MeshLambertMaterial({ color: "#2B3140" });
+const MAT_GUONG = new THREE.MeshBasicMaterial({ color: "#8FA3B8" });
+
+function GuongXiNhan({ k, mau, trai, phai }: { k: KhungDen; mau: string; trai: THREE.Material; phai: THREE.Material }) {
+  const [gx, gy, gz] = k.guong;
+  const [cx, cy, cz] = k.coGuong;
+  return (
+    <group>
+      {[-1, 1].map((s) => {
+        const m = s < 0 ? trai : phai;
+        const zc = s * (0.08 + cz / 2);
+        return (
+          <group key={s}>
+            <mesh position={[k.truoc, k.y, s * k.ngang]} material={m}>
+              <boxGeometry args={[0.05, 0.1, 0.13]} />
+            </mesh>
+            <mesh position={[k.sau, k.y, s * k.ngang]} material={m}>
+              <boxGeometry args={[0.05, 0.1, 0.13]} />
+            </mesh>
+            <group position={[gx, gy, s * gz]}>
+              <mesh position={[0, 0.02, s * 0.05]} material={TAY_GUONG}>
+                <boxGeometry args={[0.06, 0.04, 0.1]} />
+              </mesh>
+              <mesh position={[0, cy / 2, zc]}>
+                <boxGeometry args={[cx, cy, cz]} />
+                <meshLambertMaterial color={mau} />
+              </mesh>
+              {/* mặt gương nhìn về sau */}
+              <mesh position={[-cx / 2 - 0.004, cy / 2, zc]} material={MAT_GUONG}>
+                <boxGeometry args={[0.008, cy * 0.8, cz * 0.84]} />
+              </mesh>
+              {/* đèn báo rẽ trên vỏ gương, mép ngoài phía trước */}
+              <mesh position={[cx / 2 + 0.003, cy * 0.3, s * (0.08 + cz * 0.72)]} material={m}>
+                <boxGeometry args={[0.008, 0.03, cz * 0.5]} />
+              </mesh>
+            </group>
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
 /** Xe hai bánh → mô hình chi tiết đã vẽ (vehicles3d: xe gắn máy, xe đạp, xe đạp điện) kèm người lái + mũ bảo hiểm. */
 export const XE_HAI_BANH: Record<string, Ride> = { xe_may: "xe-may", xe_ga: "xe-may", xe_dap: "xe-dap", xe_dap_dien: "xe-dap-dien" };
 /** Mắt người lái xe hai bánh trong khung xe (x trước, y cao): sau tay nắm ~0,45 m (RIDE_FIT), cao ~1,45 m khi ngồi. */
@@ -470,6 +525,11 @@ function XeView({
   const nghieng = useRef<THREE.Group>(null);
   const blink = useRef<Blink>({ left: false, right: false });
   const zones = useMemo(() => [...(d?.zones ?? []), ...(actor.extraZones ?? [])], [d, actor]);
+  // xi nhan riêng từng xe (nháy độc lập); xe tải dùng đèn có sẵn của mô hình qua prop signal
+  const xi = useMemo(() => [new THREE.MeshBasicMaterial({ color: XI_TAT }), new THREE.MeshBasicMaterial({ color: XI_TAT })] as const, []);
+  useEffect(() => () => xi.forEach((m) => m.dispose()), [xi]);
+  const [xiTai, setXiTai] = useState<Signal>("none");
+  const xiTaiRef = useRef<Signal>("none");
 
   useFrame(() => {
     const t = layT();
@@ -494,6 +554,16 @@ function XeView({
       const nhay = t % 0.66 < 0.33;
       blink.current.left = ride !== "xe-dap" && toi > 0.12 && p.v > 0.3 && nhay;
       blink.current.right = ride !== "xe-dap" && toi < -0.12 && p.v > 0.3 && nhay;
+    } else if (!laNguoi) {
+      const huong = xiNhan(scene, variant, actor, t);
+      const nhay = t % 0.66 < 0.33;
+      xi[0].color.copy(huong === 1 && nhay ? XI_SANG : XI_TAT);
+      xi[1].color.copy(huong === -1 && nhay ? XI_SANG : XI_TAT);
+      const sig: Signal = huong === 1 ? "left" : huong === -1 ? "right" : "none";
+      if (actor.type === "xe_tai_nho" && sig !== xiTaiRef.current) {
+        xiTaiRef.current = sig;
+        setXiTai(sig);
+      }
     }
     if (laQuanSat && zMat.current.length) {
       const oz = observerZones(scene, vocab, variant, t);
@@ -522,17 +592,19 @@ function XeView({
       ) : laOTo ? (
         <group scale={[L / 4.6, actor.type === "o_to_suv" ? 1.15 : 1, W / 1.8]}>
           <Sedan color={mau} />
+          <GuongXiNhan k={DEN_SEDAN} mau={mau} trai={xi[0]} phai={xi[1]} />
         </group>
       ) : actor.type === "xe_tai_nho" ? (
         // mô hình xe tải thùng dùng chung: gốc ở cản trước, đầu xe hướng −Z → quay −90°, dời nửa thân về sau
         <group position={[L / 2, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
           <group scale={[W / XE_TAI.W, H / XE_TAI.H, L / XE_TAI.L]}>
-            <RigidVehicleBody id="xe-tai" spin={false} />
+            <RigidVehicleBody id="xe-tai" spin={false} signal={xiTai} />
           </group>
         </group>
       ) : actor.type === "xe_van" ? (
         <group scale={[L / 5.2, H / 2.3, W / 1.95]}>
           <Van color={mau} />
+          <GuongXiNhan k={DEN_VAN} mau={mau} trai={xi[0]} phai={xi[1]} />
         </group>
       ) : laNguoi ? (
         // người đi bộ đã vẽ: học sinh / trẻ em (áo trắng, ba lô) hoặc người lớn (không ba lô) – mặt hướng −Z → quay −90°,
@@ -541,7 +613,22 @@ function XeView({
           <Pedestrian rotationY={-Math.PI / 2} nguoiLon={actor.type !== "hoc_sinh" && actor.type !== "tre_em"} />
         </group>
       ) : (
-        <XeHop L={L} W={W} H={H} mau={mau} />
+        <>
+          <XeHop L={L} W={W} H={H} mau={mau} />
+          <GuongXiNhan
+            k={{
+              truoc: L / 2 + 0.03,
+              sau: -L / 2 - 0.03,
+              ngang: W / 2 - 0.12,
+              y: Math.min(H * 0.45, 0.8),
+              guong: [L / 2 - 0.2, Math.min(H * 0.6, 1.3), W / 2],
+              coGuong: [0.1, 0.16, 0.17],
+            }}
+            mau={mau}
+            trai={xi[0]}
+            phai={xi[1]}
+          />
+        </>
       )}
       {!laNguoi && !ride && (
         <group ref={phanh} visible={false}>

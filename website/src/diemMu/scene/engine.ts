@@ -60,6 +60,25 @@ export function dangLui(scene: Scene, variant: VariantId, actor: SceneActor, t: 
 }
 
 /**
+ * Xi nhan ô tô/xe tải theo HƯỚNG ĐÁNH LÁI trong 2 s tới (dữ liệu không ghi xi nhan): 1 = trái, −1 = phải, 0 = tắt.
+ * Chạy tới mà đầu xe quay trái → đánh lái trái; chạy lùi thì ngược lại (đầu quay phải = đuôi xe đánh sang trái).
+ * Xe dời < 0,3 m hoặc đầu xe quay < 0,12 rad (≈7°) trong 2 s → tắt. Bật trước khi bắt đầu quay đầu xe tới 2 s.
+ */
+export function xiNhan(scene: Scene, variant: VariantId, actor: SceneActor, t: number): -1 | 0 | 1 {
+  const tr = scene.variants[variant].tracks[actor.id];
+  if (!tr || tr.length < 2) return 0;
+  const a = sampleTrack(tr, t);
+  const b = sampleTrack(tr, t + 2);
+  const dh = angDiff(a.h, b.h);
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  if (Math.abs(dh) < 0.12 || Math.hypot(dx, dy) < 0.3) return 0;
+  const m = sampleTrack(tr, t + 1).h;
+  const toi = dx * Math.cos(m) + dy * Math.sin(m) >= 0;
+  return dh > 0 === toi ? 1 : -1;
+}
+
+/**
  * Có ghi nhãn chữ cho xe/người này không: xe chạy nền (traffic) không ghi; nhiều xe đỗ CÙNG nhãn (bãi xe, dãy xe ven
  * đường) chỉ ghi ở chiếc đầu tiên – tránh 7 nhãn "Ô tô đang đỗ" chồng lên nhau.
  */
