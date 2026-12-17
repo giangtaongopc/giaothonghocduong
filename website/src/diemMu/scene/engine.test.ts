@@ -414,6 +414,14 @@ describe("nhóm 3 – phía trước đầu xe (dựng lại theo lời kể ng�
       ).toBe(0);
     }
     expect(sc.objects.some((o) => o.kind === "traffic_light")).toBe(false);
+    // đèn: mỗi hướng đi đúng một cột, bên PHẢI hướng đi, trước ngã tư (mặt đèn quay về dòng xe đang tới)
+    const huongDi = sc.den!.map((d) => d.huong + Math.PI);
+    expect(new Set(huongDi.map((h) => Math.round(Math.cos(h)) + "," + Math.round(Math.sin(h)))).size).toBe(sc.den!.length);
+    sc.den!.forEach((d, i) => {
+      const h = huongDi[i];
+      expect(d.x * Math.sin(h) - d.y * Math.cos(h)).toBeGreaterThan(0); // bên phải
+      expect(d.x * Math.cos(h) + d.y * Math.sin(h)).toBeLessThan(0); // trước ngã tư
+    });
     const xeTai = sc.actors.find((a) => a.id === "h")!;
     for (const v of ["wrong", "right"] as const) {
       // xe tải: làn trái, đứng yên khi đèn đỏ, đầu xe cách vạch dừng (x = −9,5) ≥ 1,5 m
