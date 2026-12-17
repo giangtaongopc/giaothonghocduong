@@ -43,6 +43,13 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 17/12/2026 – MT-044 Thoát Điểm Mù: sửa theo phản hồi (Claude, 713b3aa + ac2c134)
+
+- Thêm nút Chia sẻ có mã QR (sao chép đường dẫn, tải ảnh QR, gửi qua ứng dụng khác); đề mục Bối cảnh tô đậm (ac2c134).
+- Góc Toàn cảnh tự chọn hướng không bị dãy nhà che (`diemMu/scene/camera.ts`, có test); 3D giữ độ nét (không tự hạ dpr lúc mới tải); bánh ô tô hết nhấp nháy; ô FPS lùi vào trong, bỏ số FPS giây đầu; 2D không vẽ vùng khuất khi xe chưa vào cảnh; mô phỏng gọi "người qua đường" thay "học sinh đi bộ"; ghi chú cảnh không có vạch kẻ đường cho người đi bộ (713b3aa).
+- Kiểm tra: tsc -b, vitest src/diemMu 23/23 (--pool=vmThreads), npm run build từ D:\\ đạt; chụp headless BM002 (Toàn cảnh, Theo sau) + BM004 2D. Chưa thử máy thật/điện thoại.
+- Chữ trên trang (tên, Hiện trường) vẫn ghi "Học sinh… em" vì lấy từ ngân hàng chủ dự án soạn – chưa sửa.
+
 ### 17/12/2026 – MT-044 Thoát Điểm Mù nhóm 1 (BM001–BM005): trình phát mô phỏng chung + trang tình huống bố cục mới (Claude, 8ca5b20)
 - Đã làm: chép BM001–BM005 + vocab từ `nganhangthoatdiemmu/Sinh Tinh Huong Auto/scenes.json` (mỗi tình huống một tệp, tải lười); engine thêm `hienXe`, `quyDaoConLai` (vệt mũi tên mất cùng xe), `mocSuKien`; trình phát chung `ScenePlayer` (đồng hồ chung, dừng ở va chạm + chữ giải thích, thanh thời gian có mốc sự kiện, 5 góc máy, 3D/2D, ô FPS, máy yếu mặc định 2D); `Scene3D` (nhà mặt tiền, cây, biển báo, vỉa hè nổi, xe máy Sa hình, Sedan, người trụ+cầu, xe giao hàng = hộp); trang `/thoat-diem-mu/:id` chia 8–4, 7 mục bối cảnh đủ, ảnh thật + lightbox, Trước/Sau sang nhóm kế, điện thoại ghim mô phỏng + thanh nút đáy + thẻ gập + Danh sách; gỡ cảnh BM001 viết tay cũ.
 - Kiểm tra: tsc -b 0 lỗi; vitest src/diemMu + thoatDiemMu 31/31; npm run build đạt; headless 1366×900 + 390×844 (BM001–BM005): vệt mũi tên giữa cảnh 2, cuối cảnh 0.
