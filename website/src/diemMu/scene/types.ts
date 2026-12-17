@@ -86,6 +86,8 @@ export interface DenTinHieu {
   y: number;
   huong: number;
   xanh: Partial<Record<VariantId, number>>;
+  /** Số giây đèn xanh (mặc định 20), sau đó vàng 3 s rồi đỏ – bảng đếm giây cạnh đèn đếm ngược pha đang sáng */
+  giayXanh?: number;
 }
 export interface SceneEvent {
   t: number;
@@ -105,6 +107,11 @@ export interface Variant {
   duration: number;
   tracks: Record<string, TrackPt[]>;
   events: SceneEvent[];
+  /**
+   * Xi nhan GHI SẴN (bản vá web) theo xe: các khoảng [từ, đến, hướng] (1 = trái, −1 = phải). Xe có ghi thì chỉ theo đây
+   * (bật cả lúc đứng chờ rẽ), xe không ghi thì đoán theo hướng đánh lái.
+   */
+  xiNhan?: Record<string, [number, number, 1 | -1][]>;
   outcome: { collision: boolean; impactKmh: number; with_: string | null };
 }
 export type VariantId = "wrong" | "right";

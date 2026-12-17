@@ -24,7 +24,7 @@ import {
   gonDinh,
   laNguoiDiBo,
   hienXe,
-  mauDen,
+  phaDen,
   trongKhung,
   observerZones,
   poseOf,
@@ -32,6 +32,7 @@ import {
   thoiDiemVaCham,
   trongVungKhuat,
   xiNhan,
+  xiNhanGhi,
 } from "@/diemMu/scene/engine";
 import type { DenTinHieu as DenTinHieuData, Pt, Scene, SceneActor, SceneObject, VariantId, Vocab } from "@/diemMu/scene/types";
 import { GopKhoi } from "../GopKhoi";
@@ -558,10 +559,13 @@ function XeView({
       // nghiêng theo tốc độ quay hướng; xi nhan khi sắp đổi hướng (theo quỹ đạo 1,5 s tới)
       const quay = angDiff(p.h, poseOf(scene, variant, actor, t + 0.25).h) / 0.25;
       if (nghieng.current) nghieng.current.rotation.x = -THREE.MathUtils.clamp(quay * p.v * 0.06, -0.3, 0.3);
+      // dữ liệu ghi sẵn xi nhan (vd. đứng chờ rẽ trái) thì theo dữ liệu, không thì đoán theo quỹ đạo
+      const ghi = xiNhanGhi(scene, variant, actor, t);
       const toi = angDiff(p.h, poseOf(scene, variant, actor, t + 1.5).h);
+      const huong = ghi ?? (p.v > 0.3 ? (toi > 0.12 ? 1 : toi < -0.12 ? -1 : 0) : 0);
       const nhay = t % 0.66 < 0.33;
-      blink.current.left = ride !== "xe-dap" && toi > 0.12 && p.v > 0.3 && nhay;
-      blink.current.right = ride !== "xe-dap" && toi < -0.12 && p.v > 0.3 && nhay;
+      blink.current.left = ride !== "xe-dap" && huong === 1 && nhay;
+      blink.current.right = ride !== "xe-dap" && huong === -1 && nhay;
     } else if (!laNguoi) {
       const huong = xiNhan(scene, variant, actor, t);
       const nhay = t % 0.66 < 0.33;
@@ -739,6 +743,8 @@ function QuyDao({ scene, variant, actor, layT, L }: { scene: Scene; variant: Var
   );
 }
 
+const MAU_DEM = { do: "#FF3B30", vang: "#FFC107", xanh: "#22C55E" } as const;
+
 /** Cột đèn tín hiệu: cột + hộp đèn 3 ô dọc (đỏ trên, vàng giữa, xanh dưới) quay mặt về dòng xe; đổi màu theo đồng hồ chung. */
 function DenTinHieu3D({ d, variant, layT }: { d: DenTinHieuData; variant: VariantId; layT: () => number }) {
   const den = useMemo(
@@ -750,10 +756,42 @@ function DenTinHieu3D({ d, variant, layT }: { d: DenTinHieuData; variant: Varian
     [],
   );
   useEffect(() => () => Object.values(den).forEach((m) => m.dispose()), [den]);
+  // bảng đếm giây dưới hộp đèn: số đếm lùi cùng màu pha đang sáng, vẽ lại canvas chỉ khi số/màu đổi
+  const dem = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = 128;
+    c.height = 80;
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return { c, tex, mat: new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }), truoc: "" };
+  }, []);
+  useEffect(
+    () => () => {
+      dem.tex.dispose();
+      dem.mat.dispose();
+    },
+    [dem],
+  );
   useFrame(() => {
-    const m = mauDen(d, variant, layT());
-    den.do.color.set(m === "do" ? "#FF3B30" : "#4A1D1D");
-    den.xanh.color.set(m === "xanh" ? "#22C55E" : "#14361F");
+    const { mau, con } = phaDen(d, variant, layT());
+    den.do.color.set(mau === "do" ? "#FF3B30" : "#4A1D1D");
+    den.vang.color.set(mau === "vang" ? "#FFC107" : "#4A3A12");
+    den.xanh.color.set(mau === "xanh" ? "#22C55E" : "#14361F");
+    const khoa = mau + con;
+    if (khoa === dem.truoc) return;
+    dem.truoc = khoa;
+    const ctx = dem.c.getContext("2d");
+    if (!ctx) return;
+    ctx.fillStyle = "#0B0F14";
+    ctx.fillRect(0, 0, 128, 80);
+    if (con > 0) {
+      ctx.fillStyle = MAU_DEM[mau];
+      ctx.font = "bold 64px ui-monospace, Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(Math.min(con, 99)).padStart(2, "0"), 64, 44);
+    }
+    dem.tex.needsUpdate = true;
   });
   return (
     <group position={[d.x, 0, -d.y]} rotation={[0, d.huong, 0]}>
@@ -776,6 +814,13 @@ function DenTinHieu3D({ d, variant, layT }: { d: DenTinHieuData; variant: Varian
           <cylinderGeometry args={[0.13, 0.13, 0.02, 16]} />
         </mesh>
       ))}
+      <mesh position={[0, 2.72, 0]}>
+        <boxGeometry args={[0.3, 0.5, 0.74]} />
+        <meshLambertMaterial color="#1F2933" />
+      </mesh>
+      <mesh position={[0.152, 2.72, 0]} rotation={[0, Math.PI / 2, 0]} material={dem.mat}>
+        <planeGeometry args={[0.64, 0.4]} />
+      </mesh>
     </group>
   );
 }

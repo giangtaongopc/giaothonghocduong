@@ -7,6 +7,7 @@ import {
   ghiNhan,
   khongVachDiBo,
   mauDen,
+  phaDen,
   diCungTaiXe,
   gonDinh,
   hienXe,
@@ -20,6 +21,7 @@ import {
   toWorld,
   trongVungKhuat,
   xiNhan,
+  xiNhanGhi,
 } from "./engine";
 import type { Scene, Vocab } from "./types";
 
@@ -382,6 +384,35 @@ describe("nhóm 3 – phía trước đầu xe (dựng lại theo lời kể ng�
     const G = den.xanh.wrong!;
     expect(mauDen(den, "wrong", G - 0.1)).toBe("do");
     expect(mauDen(den, "wrong", G)).toBe("xanh");
+    // bảng đếm giây: đỏ đếm lùi tới lúc xanh, xanh 20 s, vàng 3 s
+    expect(phaDen(den, "wrong", 0)).toEqual({ mau: "do", con: Math.ceil(G) });
+    expect(phaDen(den, "wrong", G - 0.5)).toEqual({ mau: "do", con: 1 });
+    expect(phaDen(den, "wrong", G)).toEqual({ mau: "xanh", con: 20 });
+    expect(phaDen(den, "wrong", G + 20.5)).toEqual({ mau: "vang", con: 3 });
+    expect(phaDen(den, "wrong", G + 24)).toEqual({ mau: "do", con: 0 });
+    // xe máy bật xi nhan trái lúc đứng chờ rẽ (cả hai phương án), xe tải đi thẳng không xi nhan
+    const xeMay = sc.actors.find((a) => a.id === "p")!;
+    for (const v of ["wrong", "right"] as const) {
+      expect(xiNhanGhi(sc, v, xeMay, 8)).toBe(1);
+      expect(xiNhan(sc, v, xeMay, G - 1)).toBe(1);
+      expect(xiNhanGhi(sc, v, xeMay, 1)).toBe(0);
+      expect(
+        xiNhanGhi(
+          sc,
+          v,
+          sc.actors.find((a) => a.id === "h")!,
+          8,
+        ),
+      ).toBeNull();
+      expect(
+        xiNhan(
+          sc,
+          v,
+          sc.actors.find((a) => a.id === "h")!,
+          G,
+        ),
+      ).toBe(0);
+    }
     expect(sc.objects.some((o) => o.kind === "traffic_light")).toBe(false);
     const xeTai = sc.actors.find((a) => a.id === "h")!;
     for (const v of ["wrong", "right"] as const) {

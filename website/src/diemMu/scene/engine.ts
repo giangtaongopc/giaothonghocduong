@@ -65,6 +65,8 @@ export function dangLui(scene: Scene, variant: VariantId, actor: SceneActor, t: 
  * Xe dời < 0,3 m hoặc đầu xe quay < 0,12 rad (≈7°) trong 2 s → tắt. Bật trước khi bắt đầu quay đầu xe tới 2 s.
  */
 export function xiNhan(scene: Scene, variant: VariantId, actor: SceneActor, t: number): -1 | 0 | 1 {
+  const ghi = xiNhanGhi(scene, variant, actor, t);
+  if (ghi !== null) return ghi;
   const tr = scene.variants[variant].tracks[actor.id];
   if (!tr || tr.length < 2) return 0;
   const a = sampleTrack(tr, t);
@@ -76,6 +78,14 @@ export function xiNhan(scene: Scene, variant: VariantId, actor: SceneActor, t: n
   const m = sampleTrack(tr, t + 1).h;
   const toi = dx * Math.cos(m) + dy * Math.sin(m) >= 0;
   return dh > 0 === toi ? 1 : -1;
+}
+
+/** Xi nhan ghi sẵn trong dữ liệu (`variant.xiNhan`): null = xe này không ghi, để đoán theo quỹ đạo. */
+export function xiNhanGhi(scene: Scene, variant: VariantId, actor: SceneActor, t: number): -1 | 0 | 1 | null {
+  const ds = scene.variants[variant].xiNhan?.[actor.id];
+  if (!ds) return null;
+  for (const [a, b, h] of ds) if (t >= a && t < b) return h;
+  return 0;
 }
 
 /**
@@ -185,10 +195,24 @@ export function chuSuKien(s: Scene, e: SceneEvent, variant?: VariantId): string 
   }
 }
 
-/** Màu đèn tín hiệu lúc t: đỏ tới mốc xanh của phương án, sau đó xanh (đèn Việt Nam đổi đỏ → xanh, không qua vàng). */
-export function mauDen(d: DenTinHieu, variant: VariantId, t: number): "do" | "xanh" {
+/** Màu đèn tín hiệu lúc t: đỏ tới mốc xanh của phương án, xanh, vàng rồi lại đỏ (đỏ → xanh không qua vàng). */
+export function mauDen(d: DenTinHieu, variant: VariantId, t: number): "do" | "xanh" | "vang" {
+  return phaDen(d, variant, t).mau;
+}
+
+const GIAY_VANG = 3;
+/**
+ * Pha đèn + số giây còn lại của pha (bảng đếm lùi cạnh đèn, làm tròn lên): đỏ đếm tới lúc xanh; xanh `giayXanh` (mặc
+ * định 20) s; vàng 3 s; rồi đỏ (sau đó không đếm, con = 0). Phương án không ghi `xanh` → đỏ suốt, không đếm.
+ */
+export function phaDen(d: DenTinHieu, variant: VariantId, t: number): { mau: "do" | "xanh" | "vang"; con: number } {
   const x = d.xanh[variant];
-  return x !== undefined && t >= x ? "xanh" : "do";
+  if (x === undefined) return { mau: "do", con: 0 };
+  if (t < x) return { mau: "do", con: Math.ceil(x - t - 1e-9) };
+  const hetXanh = x + (d.giayXanh ?? 20);
+  if (t < hetXanh) return { mau: "xanh", con: Math.ceil(hetXanh - t - 1e-9) };
+  if (t < hetXanh + GIAY_VANG) return { mau: "vang", con: Math.ceil(hetXanh + GIAY_VANG - t - 1e-9) };
+  return { mau: "do", con: 0 };
 }
 
 export const thoiDiemVaCham = (v: Variant): number | null => v.events.find((e) => e.type === "collision")?.t ?? null;
