@@ -1,5 +1,5 @@
 // /thoat-diem-mu/:id (ví dụ BM002) – một tình huống, bố cục chốt 16/12/2026 (website/docs/diem-mu/bo-cuc-trang-tinh-huong.md):
-//  - Máy tính: mô phỏng lên đầu, chia 8–4. Trái: mô phỏng + thanh thời gian, Căn cứ pháp luật, Nguồn tham khảo.
+//  - Máy tính: mô phỏng lên đầu, chia 8–4. Trái: mô phỏng + thanh thời gian. Dưới: Căn cứ pháp luật → Đừng làm / Nên làm → …, Nguồn tham khảo.
 //    Phải: ảnh thật (dải ảnh nhỏ + lightbox), Hiện trường, Loại điểm mù, Cái gì che ai, Đừng làm / Nên làm, Các bước, 7 mục bối cảnh (đủ).
 //    Máy tính bảng 6–4. Khung tự giãn theo chữ, không thanh cuộn con; chỉ khung mô phỏng cao cố định.
 //  - Điện thoại: mô phỏng ghim đầu màn (~40%), thanh nút dính đáy [Trước][Chạy][Cách sai|Cách đúng][Sau][Danh sách], nội dung chia thẻ gập.
@@ -244,6 +244,30 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
           </The>
         </div>
 
+        {/* Căn cứ pháp luật – đặt trên Đừng làm / Nên làm (chủ dự án 17/12) */}
+        {(cc.trich.length > 0 || cc.ghi_chu) && (
+          <The icon={<Scale className="size-5" aria-hidden />} title="Căn cứ pháp luật" className="md:col-span-12">
+            <p className="text-[15px] text-muted">{CAN_CU_NOTE}</p>
+            {cc.ghi_chu && <p className="mt-2 rounded-2xl border-2 border-line bg-cream p-3">{cc.ghi_chu}</p>}
+            <ul className="mt-3 grid items-start gap-3 lg:grid-cols-2">
+              {cc.trich.map((x) => (
+                <li key={x.ma} className="rounded-2xl border-2 border-line bg-white p-4">
+                  <p className="font-bold">
+                    {x.dieu}
+                    {x.vi_tri ? `, ${x.vi_tri}` : ""} – {CAN_CU_VAN_BAN}
+                  </p>
+                  <p className="text-[15px] text-muted">{x.ten_dieu}</p>
+                  {x.lines.map((l, i) => (
+                    <p key={i} className="mt-1.5 leading-snug">
+                      {l}
+                    </p>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          </The>
+        )}
+
         {/* Đừng làm | Nên làm – hai ô ngang nhau */}
         <div className="grid min-w-0 gap-4 md:col-span-12 md:grid-cols-2 md:gap-5">
           <The icon={<CircleX className="size-5" aria-hidden />} title="Đừng làm" tone="danger">
@@ -295,29 +319,6 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
             })}
           </dl>
         </The>
-
-        {(cc.trich.length > 0 || cc.ghi_chu) && (
-          <The icon={<Scale className="size-5" aria-hidden />} title="Căn cứ pháp luật" className="md:col-span-12">
-            <p className="text-[15px] text-muted">{CAN_CU_NOTE}</p>
-            {cc.ghi_chu && <p className="mt-2 rounded-2xl border-2 border-line bg-cream p-3">{cc.ghi_chu}</p>}
-            <ul className="mt-3 grid items-start gap-3 lg:grid-cols-2">
-              {cc.trich.map((x) => (
-                <li key={x.ma} className="rounded-2xl border-2 border-line bg-white p-4">
-                  <p className="font-bold">
-                    {x.dieu}
-                    {x.vi_tri ? `, ${x.vi_tri}` : ""} – {CAN_CU_VAN_BAN}
-                  </p>
-                  <p className="text-[15px] text-muted">{x.ten_dieu}</p>
-                  {x.lines.map((l, i) => (
-                    <p key={i} className="mt-1.5 leading-snug">
-                      {l}
-                    </p>
-                  ))}
-                </li>
-              ))}
-            </ul>
-          </The>
-        )}
 
         {!!dm?.sources.length && (
           <The icon={<BookMarked className="size-5" aria-hidden />} title="Nguồn tham khảo" className="md:col-span-12">
