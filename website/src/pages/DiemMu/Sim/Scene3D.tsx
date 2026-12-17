@@ -11,9 +11,6 @@ import { ToonLights, ToonSky } from "@/game/components/Toon";
 import { Scooter, type Blink } from "@/game/components/Scooter";
 import { Pedestrian } from "@/game/components/StreetProps";
 import { RIDE_FIT, type Ride } from "@/game/drive/riderPose";
-import { CityBike } from "@/vehicles3d/bicycles";
-import { EBikeScooter } from "@/vehicles3d/ebikeScooter";
-import { Moped } from "@/vehicles3d/moped";
 import { Sedan, Van } from "@/vehicles3d/models";
 import { chonHuongMay, type DatMay, type VatChe } from "@/diemMu/scene/camera";
 import {
@@ -36,6 +33,8 @@ import {
 } from "@/diemMu/scene/engine";
 import type { DenTinHieu as DenTinHieuData, Pt, Scene, SceneActor, SceneObject, VariantId, Vocab } from "@/diemMu/scene/types";
 import { GopKhoi } from "../GopKhoi";
+import { SeatRig, type SeatPose } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
+import { ChiLop, KhungNho, LOP_KHUNG_NHO, loaiGhe } from "./MatBan";
 import { RigidVehicleBody, type RigidVehicleId } from "@/game/components/BigVehicles";
 import type { Signal } from "@/game/components/Truck";
 import { Signs3D } from "@/signs/Signs3D";
@@ -484,13 +483,6 @@ export function matNguoiLai(ride: Ride): [number, number] {
   return [RIDE_FIT[ride].grip[0] - 0.45, 1.45];
 }
 
-/** Riêng chiếc xe (không người lái) – dùng ở góc "Mắt bạn": máy quay ngồi đúng chỗ người lái. */
-function XeKhongNguoi({ ride, mau }: { ride: Ride; mau: string }) {
-  if (ride === "xe-may") return <Moped color={mau} />;
-  if (ride === "xe-dap") return <CityBike accent={mau} />;
-  return <EBikeScooter color={mau} />;
-}
-
 const angDiff = (a: number, b: number) => {
   let d = (b - a) % (2 * Math.PI);
   if (d > Math.PI) d -= 2 * Math.PI;
@@ -596,16 +588,22 @@ function XeView({
         // mô hình chi tiết hướng về −Z → quay −90° cho mũi xe về +X của khung xe
         <group ref={nghieng}>
           {anNguoi ? (
-            <XeKhongNguoi ride={ride} mau={mau} />
+            // máy chính ngồi ở mắt người lái (buồng lái có gương thay chỗ) – chỉ khung Toàn cảnh thu nhỏ thấy xe + người
+            <ChiLop lop={LOP_KHUNG_NHO}>
+              <Scooter ride={ride} bodyColor={mau} helmetColor="#FFC20E" rotationY={-Math.PI / 2} blink={blink} />
+            </ChiLop>
           ) : (
             <Scooter ride={ride} bodyColor={mau} helmetColor={actor.role === "player" ? "#FFC20E" : "#F8F9FA"} rotationY={-Math.PI / 2} blink={blink} />
           )}
         </group>
       ) : laOTo ? (
-        <group scale={[L / 4.6, actor.type === "o_to_suv" ? 1.15 : 1, W / 1.8]}>
-          <Sedan color={mau} />
-          <GuongXiNhan k={DEN_SEDAN} mau={mau} trai={xi[0]} phai={xi[1]} />
-        </group>
+        // ngồi ở ghế lái (Mắt bạn): thân xe của chính bạn chỉ khung Toàn cảnh thu nhỏ thấy, máy chính nhìn ra ngoài
+        <ChiLop lop={anNguoi ? LOP_KHUNG_NHO : 0}>
+          <group scale={[L / 4.6, actor.type === "o_to_suv" ? 1.15 : 1, W / 1.8]}>
+            <Sedan color={mau} />
+            <GuongXiNhan k={DEN_SEDAN} mau={mau} trai={xi[0]} phai={xi[1]} />
+          </group>
+        </ChiLop>
       ) : lon ? (
         // mô hình xe lớn dùng chung (xe tải thùng, xe buýt): gốc ở cản trước, đầu xe hướng −Z → quay −90°, dời nửa thân về sau
         <group position={[L / 2, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
@@ -827,6 +825,12 @@ function DenTinHieu3D({ d, variant, layT }: { d: DenTinHieuData; variant: Varian
 
 // ───────────────────────── Máy quay + cảnh ─────────────────────────
 /** Toàn cảnh: lùi + nâng theo khoảng cách hai xe (nhìn chéo xuống ~50°). */
+/** Mắt bạn: khung hình không có bảng che; gương nhỏ hơn trên máy cảm ứng cho nhẹ. */
+// visibleY 0,86: chừa dải trên cùng cho hàng nút góc máy – khung "Gương giữa" của ô tô không bị nút che
+const BO_CUC_DAY = { wide: true, visibleX: 1, visibleY: 0.86, offset: { x: 0, y: 0 } };
+const CAM_UNG = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
+const GUONG_PX = CAM_UNG ? 256 : 512;
+const GUONG_MOI_KHUNG = CAM_UNG ? 1 : undefined;
 const datToanCanh = (sp: number): DatMay => ({ lui: 11 + sp * 0.35, cao: 12 + sp * 0.5 });
 
 function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
@@ -838,6 +842,21 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
   const tc = thoiDiemVaCham(scene.variants[variant]);
   const ev = scene.variants[variant].events.find((e) => e.type === "collision");
   const perf = useRef({ n: 0, t: 0, dau: true });
+  // Mắt bạn: buồng lái có gương thật (xe hai bánh / ô tô) + khung Toàn cảnh thu nhỏ
+  const ghe = loaiGhe(player.type);
+  const tuTheGhe = useRef<SeatPose>({ x: 0, y: 0, theta: 0 });
+  const mayNho = useMemo(() => new THREE.PerspectiveCamera(45, 1.6, 0.5, 400), []);
+  const khungNho = useRef({ p: new THREE.Vector3(), l: new THREE.Vector3(), pos: new THREE.Vector3(), look: new THREE.Vector3(), dau: true });
+  useEffect(() => {
+    khungNho.current.dau = true;
+  }, [goc, variant]);
+  const nuaDai = (vocab.vehicles[player.type]?.L ?? 2) / 2;
+  // tư thế cản trước của xe bạn – cập nhật TRƯỚC SeatRig đặt máy (ưu tiên −2)
+  useFrame(() => {
+    if (goc !== "nguoi-lai" || !ghe) return;
+    const p = poseOf(scene, variant, player, layT());
+    tuTheGhe.current = { x: p.x + Math.cos(p.h) * nuaDai, y: p.y + Math.sin(p.h) * nuaDai, theta: p.h };
+  }, -2);
   // chỉ chuyển mượt khi đổi góc máy; các lúc khác máy quay bám chính xác (không trễ, không rung)
   useEffect(() => {
     cam.current.chuyen = true;
@@ -900,7 +919,30 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
     const s = Math.sin(pp.h);
     const rel = (fx: number, fy: number): [number, number] => [pp.x + fx * c - fy * s, pp.y + fx * s + fy * c];
     if (vaCham.current) vaCham.current.visible = tc !== null && t >= tc;
-    if (goc !== "tu-do") {
+    if (goc === "nguoi-lai") {
+      // khung Toàn cảnh thu nhỏ: cùng cách đặt máy như góc Toàn cảnh, trượt êm
+      const { lui, cao } = datToanCanh(sp);
+      const kn = khungNho.current;
+      kn.p.set(mx - Math.cos(huongToanCanh) * lui, cao, -(my - Math.sin(huongToanCanh) * lui));
+      kn.l.set(mx, 0.5, -my);
+      if (kn.dau) {
+        kn.pos.copy(kn.p);
+        kn.look.copy(kn.l);
+        kn.dau = false;
+      } else {
+        const a = 1 - Math.exp(-dt * 2.5);
+        kn.pos.lerp(kn.p, a);
+        kn.look.lerp(kn.l, a);
+      }
+      mayNho.position.copy(kn.pos);
+      mayNho.lookAt(kn.look);
+    }
+    if (goc === "nguoi-lai" && ghe) {
+      if (camera.near !== 0.05) {
+        camera.near = 0.05;
+        camera.updateProjectionMatrix();
+      }
+    } else if (goc !== "tu-do") {
       const k = cam.current;
       const pos = k.p;
       const look = k.l;
@@ -1005,6 +1047,18 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
           <meshBasicMaterial color="#E5383B" transparent opacity={0.8} depthWrite={false} />
         </mesh>
       </group>
+      {goc === "nguoi-lai" && ghe && (
+        <SeatRig
+          key={ghe + variant}
+          kind={ghe}
+          poseRef={tuTheGhe}
+          layout={BO_CUC_DAY}
+          mirrorRes={GUONG_PX}
+          perFrame={GUONG_MOI_KHUNG}
+          paint={player.color ?? vocab.vehicles[player.type]?.color}
+        />
+      )}
+      {goc === "nguoi-lai" && <KhungNho may={mayNho} />}
       {goc === "tu-do" && (
         <OrbitControls
           target={[scene.conflict?.x ?? player.static?.[0] ?? 0, 0.5, -(scene.conflict?.y ?? 0)]}
