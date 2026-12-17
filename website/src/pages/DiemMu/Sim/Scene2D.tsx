@@ -1,6 +1,18 @@
 // Hình 2D nhìn từ trên xuống của một tình huống phát lại (SVG). Toạ độ thế giới (x đông, y bắc) → SVG (x, −y).
 import { useMemo } from "react";
-import { dangLui, ghiNhan, dangPhanh, gonDinh, hienXe, observerZones, poseOf, quyDaoConLai, thoiDiemVaCham, trongVungKhuat } from "@/diemMu/scene/engine";
+import {
+  dangLui,
+  diCungTaiXe,
+  ghiNhan,
+  dangPhanh,
+  gonDinh,
+  hienXe,
+  observerZones,
+  poseOf,
+  quyDaoConLai,
+  thoiDiemVaCham,
+  trongVungKhuat,
+} from "@/diemMu/scene/engine";
 import type { Pt, Scene, SceneActor, VariantId, Vocab } from "@/diemMu/scene/types";
 import { drawSign } from "@/signs/draw";
 import { QCVN41, type SignCode } from "@/signs/qcvn41";
@@ -174,7 +186,7 @@ function Xe2D({ scene, vocab, variant, actor, t }: { scene: Scene; vocab: Vocab;
           </>
         )}
       </g>
-      {ghiNhan(scene, actor) && (
+      {ghiNhan(scene, actor) && !diCungTaiXe(scene, variant, actor, t) && (
         <text
           y={-(Math.abs(Math.sin(p.h)) * L + Math.abs(Math.cos(p.h)) * W) / 2 - 0.8}
           fontSize={1.1}

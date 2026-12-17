@@ -23,3 +23,9 @@ Dữ liệu cảnh chép từ `nganhangthoatdiemmu/Sinh Tinh Huong Auto/scenes.j
 3. BM008: điểm va chạm trong dữ liệu nằm ở **hông phải** xe tải (lúc đuôi xe quét vào hẻm), không hẳn "phía sau thùng xe"
    như mô tả; người đi bộ đi dọc vỉa hè về phía miệng hẻm. Web giữ nguyên – chủ dự án xem có cần chỉnh lời mô tả.
 4. Mã biển W.207, W.203 (BM003, BM005) thiếu chữ cái phụ (a/b/c…) theo QCVN 41:2024 → web vẽ hình đơn giản, chưa vẽ đúng mặt biển.
+5. **BM007 "Nên làm" – dựng lại** (chủ dự án 17/12: "đứng yên chờ chết hả? tài xế không xuống kiểm tra?"): dữ liệu ngân hàng
+   chỉ cho xe đứng yên 16 s, trẻ vẫn ngồi trong vùng khuất – trái với chính lời kể của ngân hàng ("Tài xế đi một vòng quanh
+   xe, thấy trẻ, đưa trẻ vào trong rồi mới lùi chậm"). Web dựng lại theo lời kể: tài xế xuống xe (1,0 s), đi dọc hông trái
+   ra sau đuôi, thấy trẻ (3,6 s), dắt trẻ vòng hông xe vào nhà (trẻ vào nhà 15,6 s), lên xe (16,6 s), lùi chậm ≈ 4 km/h
+   từ 17,0 s, không va chạm. Ngân hàng nên cập nhật `scenes.json` BM007 phương án right cho khớp (thêm người tài xế).
+   Trường mới của dữ liệu cảnh (bản vá web): `hien` (khoảng thời gian một người xuất hiện), `taiXeCua` (tài xế đã xuống xe).

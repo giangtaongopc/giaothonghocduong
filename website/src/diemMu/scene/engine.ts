@@ -65,6 +65,7 @@ export function dangLui(scene: Scene, variant: VariantId, actor: SceneActor, t: 
  */
 const nhanDaGhi = new WeakMap<Scene, Set<string>>();
 export function ghiNhan(scene: Scene, actor: SceneActor): boolean {
+  if (actor.taiXeCua) return true; // tài xế xuống xe kiểm tra – nhân vật chính của phương án
   if (actor.role === "traffic") return false;
   if (actor.role !== "obstacle") return true;
   let ds = nhanDaGhi.get(scene);
@@ -113,9 +114,11 @@ export function observerZones(scene: Scene, vocab: Vocab, variant: VariantId, t:
 export function trongVungKhuat(scene: Scene, vocab: Vocab, variant: VariantId, t: number): { actor: SceneActor; zone: string }[] {
   const o = observerZones(scene, vocab, variant, t);
   if (!o) return [];
+  // tài xế đã xuống xe đi kiểm tra: ghế lái trống, không ai "không nhìn thấy" từ trong xe → không khoanh đỏ
+  if (scene.actors.some((a) => a.taiXeCua === o.actor.id && hienXe(scene, variant, a, t))) return [];
   const out: { actor: SceneActor; zone: string }[] = [];
   for (const a of scene.actors) {
-    if (a.id === o.actor.id || a.role === "obstacle") continue;
+    if (a.id === o.actor.id || a.role === "obstacle" || !hienXe(scene, variant, a, t)) continue;
     const p = poseOf(scene, variant, a, t);
     const z = o.zones.find((zz) => zz.hmax >= scene.observer.targetH && pointInPoly([p.x, p.y], zz.poly));
     if (z) out.push({ actor: a, zone: z.label });
@@ -125,8 +128,21 @@ export function trongVungKhuat(scene: Scene, vocab: Vocab, variant: VariantId, t
 
 const nhan = (s: Scene, id?: string) => s.actors.find((a) => a.id === id)?.label ?? id ?? "";
 
-/** Câu tiếng Việt cho một sự kiện. */
-export function chuSuKien(s: Scene, e: SceneEvent): string {
+/**
+ * Đang đi sát tài xế đã xuống xe (được dắt tay, BM007): chỉ ghi nhãn tài xế – tránh hai nhãn chồng lên nhau.
+ */
+export function diCungTaiXe(scene: Scene, variant: VariantId, actor: SceneActor, t: number): boolean {
+  if (actor.taiXeCua || actor.role === "obstacle") return false;
+  const p = poseOf(scene, variant, actor, t);
+  return scene.actors.some((a) => {
+    if (!a.taiXeCua || a.taiXeCua === actor.id || !hienXe(scene, variant, a, t)) return false;
+    const q = poseOf(scene, variant, a, t);
+    return Math.hypot(p.x - q.x, p.y - q.y) < 1.5;
+  });
+}
+
+/** Câu tiếng Việt cho một sự kiện (có phương án thì phân biệt "đi tiếp" với "lùi xe"). */
+export function chuSuKien(s: Scene, e: SceneEvent, variant?: VariantId): string {
   switch (e.type) {
     case "seen":
       return `${nhan(s, e.by)} nhìn thấy ${nhan(s, e.target)}`;
@@ -136,8 +152,11 @@ export function chuSuKien(s: Scene, e: SceneEvent): string {
       return `${nhan(s, e.by)} phanh${e.kmh ? ` (${Math.round(e.kmh)} km/h)` : ""}`;
     case "wait":
       return `${nhan(s, e.by)} dừng chờ`;
-    case "go":
+    case "go": {
+      const a = s.actors.find((x) => x.id === e.by);
+      if (variant && a && dangLui(s, variant, a, e.t + 0.6)) return `${nhan(s, e.by)} bắt đầu lùi xe (chậm)`;
       return `${nhan(s, e.by)} đi tiếp`;
+    }
     case "collision":
       return `Va chạm: ${nhan(s, e.a)} và ${nhan(s, e.b)}${e.kmh ? `, ${Math.round(e.kmh)} km/h` : ""}`;
   }
@@ -177,8 +196,15 @@ export function trongKhung(scene: Scene, p: { x: number; y: number }, le = 1): b
   return p.x >= x0 - le && p.x <= x1 + le && p.y >= y0 - le && p.y <= y1 + le;
 }
 
-/** Xe/người có hiện trong cảnh lúc t không: vật đứng yên luôn hiện; xe chạy ra khỏi khung cảnh thì ẩn. */
+/**
+ * Xe/người có hiện trong cảnh lúc t không: vật đứng yên luôn hiện; xe chạy ra khỏi khung cảnh thì ẩn; người có khoảng `hien`
+ * (tài xế xuống xe, trẻ được dắt vào nhà) chỉ hiện trong khoảng đó.
+ */
 export function hienXe(scene: Scene, variant: VariantId, actor: SceneActor, t: number): boolean {
+  if (actor.hien) {
+    const k = actor.hien[variant];
+    if (!k || t < k[0] || t > k[1]) return false;
+  }
   const tr = scene.variants[variant].tracks[actor.id];
   if (!tr || tr.length < 2) return true;
   return trongKhung(scene, poseOf(scene, variant, actor, t));
@@ -192,7 +218,8 @@ export function hienXe(scene: Scene, variant: VariantId, actor: SceneActor, t: n
 export function quyDaoConLai(scene: Scene, variant: VariantId, actor: SceneActor, t: number): Pt[] {
   const v = scene.variants[variant];
   const tr = v.tracks[actor.id];
-  if (!tr || tr.length < 2 || actor.role === "obstacle") return [];
+  if (!tr || tr.length < 2 || actor.role === "obstacle" || !hienXe(scene, variant, actor, t)) return [];
+  const het = actor.hien?.[variant]?.[1] ?? Infinity; // người vào nhà / lên xe: vệt dừng ở đó
   const tc = thoiDiemVaCham(v);
   if (tc !== null && t >= tc) return [];
   const p = sampleTrack(tr, t);
@@ -202,6 +229,7 @@ export function quyDaoConLai(scene: Scene, variant: VariantId, actor: SceneActor
   for (const q of tr) {
     if (q[0] <= t) continue;
     if (tc !== null && q[0] > tc) break;
+    if (q[0] > het) break;
     if (!trongKhung(scene, { x: q[1], y: q[2] })) break;
     const a = out[out.length - 1];
     const d = Math.hypot(q[1] - a[0], q[2] - a[1]);
@@ -216,7 +244,7 @@ export function quyDaoConLai(scene: Scene, variant: VariantId, actor: SceneActor
 export function mocSuKien(scene: Scene, variant: VariantId): { t: number; loai: SceneEvent["type"]; chu: string[] }[] {
   const out: { t: number; loai: SceneEvent["type"]; chu: string[] }[] = [];
   for (const e of [...scene.variants[variant].events].sort((a, b) => a.t - b.t)) {
-    const c = chuSuKien(scene, e);
+    const c = chuSuKien(scene, e, variant);
     const m = out[out.length - 1];
     if (m && e.t - m.t < 0.3) {
       if (!m.chu.includes(c)) m.chu.push(c);
@@ -230,15 +258,22 @@ export function mocSuKien(scene: Scene, variant: VariantId): { t: number; loai: 
 export const laNguoiDiBo = (type: string, vocab: Vocab) =>
   vocab.vehicles[type]?.kind === "person" || ["nguoi_di_bo", "hoc_sinh", "tre_em", "cong_nhan"].includes(type);
 
-/** Có người đi bộ tham gia (không phải vật cản đứng yên) mà cảnh KHÔNG có vạch kẻ đường cho người đi bộ → cần ghi chú rõ. */
+/** Có người đi bộ đi trên đường công cộng (lòng đường, vỉa hè) mà cảnh KHÔNG có vạch kẻ đường cho người đi bộ → cần ghi chú rõ. */
 export function khongVachDiBo(scene: Scene, vocab: Vocab): boolean {
-  // chỉ người đi bộ có DI CHUYỂN (≥ 2 m) – trẻ ngồi chơi yên một chỗ trong sân nhà (BM007) không phải người qua đường
-  const diChuyen = (a: SceneActor) =>
+  // chỉ người đi bộ có DI CHUYỂN (≥ 2 m) và có lúc ở trên lòng đường / vỉa hè – trẻ ngồi chơi rồi được dắt vào nhà trong
+  // sân (BM007), tài xế xuống xe đi quanh xe không phải người đi đường
+  const duong = scene.ground.filter((g) => g.kind === "asphalt" || g.kind === "sidewalk");
+  const quaDuong = (a: SceneActor) =>
     Object.values(scene.variants).some((v) => {
       const tr = v.tracks[a.id];
-      return !!tr && tr.length > 1 && tr.some((q) => Math.hypot(q[1] - tr[0][1], q[2] - tr[0][2]) >= 2);
+      return (
+        !!tr &&
+        tr.length > 1 &&
+        tr.some((q) => Math.hypot(q[1] - tr[0][1], q[2] - tr[0][2]) >= 2) &&
+        tr.some((q) => duong.some((g) => pointInPoly([q[1], q[2]], g.poly)))
+      );
     });
-  const coNguoi = scene.actors.some((a) => a.role !== "obstacle" && laNguoiDiBo(a.type, vocab) && diChuyen(a));
+  const coNguoi = scene.actors.some((a) => a.role !== "obstacle" && !a.taiXeCua && laNguoiDiBo(a.type, vocab) && quaDuong(a));
   const coVach = scene.markings.some((m) => m.style === "zebra") || scene.objects.some((o) => /crosswalk|zebra/.test(o.kind));
   return coNguoi && !coVach;
 }
