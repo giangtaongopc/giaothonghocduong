@@ -2,7 +2,7 @@
 // Xe máy dùng mô hình Sa hình, ô tô dùng Sedan của vehicles3d, người = trụ + cầu; loại chưa có mô hình thì dựng hộp L×W×H theo vocab.
 // Không vẽ lại theo React mỗi khung: mọi thứ chuyển động tự đọc đồng hồ chung (layT) trong useFrame và đặt vị trí bằng mệnh lệnh.
 // Khối tĩnh (nền, vạch, nhà, cây, biển) gộp theo màu bằng GopKhoi. Không dùng đèn điểm bật/tắt (tránh biên dịch lại shader).
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { OrbitControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -299,12 +299,34 @@ const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: V
  * Nhãn chữ luôn quay về máy quay, cỡ cố định trên màn hình: vẽ chữ lên canvas làm sprite (không dùng Html của drei – mỗi nhãn
  * một React root riêng, dưới StrictMode bị gỡ rồi không vẽ lại). Ẩn/hiện theo nhóm cha (xe rời cảnh thì nhãn mất theo).
  */
+// Nhãn 3D dùng cùng font với trang (Be Vietnam Pro – SIL OFL 1.1, web tự chứa qua @fontsource, đã tải nét 700).
+// Canvas không tự tải font: chờ font sẵn sàng (cả nét chữ Việt) rồi mới vẽ; chưa tải xong thì tạm dùng font hệ thống.
+const FONT_NHAN = '"Be Vietnam Pro", system-ui, "Segoe UI", sans-serif';
+let fontNhanSan = typeof document === "undefined" || !document.fonts;
+const choFontNhan: Promise<void> = fontNhanSan
+  ? Promise.resolve()
+  : document.fonts
+      .load('700 40px "Be Vietnam Pro"', "Ôtôđangđỗ Bạn ")
+      .then(() => {
+        fontNhanSan = true;
+      })
+      .catch(() => {});
+
 function NhanChu({ chu, nen, chuMau, co = 0.038, thuTu = 10 }: { chu: string; nen: string; chuMau: string; co?: number; thuTu?: number }) {
+  const [fontSan, setFontSan] = useState(fontNhanSan);
+  useEffect(() => {
+    if (fontSan) return;
+    let con = true;
+    choFontNhan.then(() => con && setFontSan(true));
+    return () => {
+      con = false;
+    };
+  }, [fontSan]);
   const { tex, ty } = useMemo(() => {
     const px = 40;
     const cv = document.createElement("canvas");
     const g = cv.getContext("2d")!;
-    const font = `700 ${px}px system-ui, "Segoe UI", sans-serif`;
+    const font = `700 ${px}px ${fontSan ? FONT_NHAN : 'system-ui, "Segoe UI", sans-serif'}`;
     g.font = font;
     const w = Math.ceil(g.measureText(chu).width) + px * 1.2;
     const h = Math.round(px * 1.6);
@@ -327,7 +349,7 @@ function NhanChu({ chu, nen, chuMau, co = 0.038, thuTu = 10 }: { chu: string; ne
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 2;
     return { tex: t, ty: w / h };
-  }, [chu, nen, chuMau]);
+  }, [chu, nen, chuMau, fontSan]);
   const mat = useMemo(() => new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, sizeAttenuation: false }), [tex]);
   useEffect(
     () => () => {
