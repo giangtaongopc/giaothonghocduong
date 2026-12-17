@@ -33,3 +33,30 @@ Dữ liệu cảnh chép từ `nganhangthoatdiemmu/Sinh Tinh Huong Auto/scenes.j
    ra sau đuôi, thấy trẻ (3,6 s), dắt trẻ vòng hông xe vào nhà (trẻ vào nhà 15,6 s), lên xe (16,6 s), lùi chậm ≈ 4 km/h
    từ 17,0 s, không va chạm. Ngân hàng nên cập nhật `scenes.json` BM007 phương án right cho khớp (thêm người tài xế).
    Trường mới của dữ liệu cảnh (bản vá web): `hien` (khoảng thời gian một người xuất hiện), `taiXeCua` (tài xế đã xuống xe).
+
+## 17/12/2026 – mô phỏng nhóm 3 (BM011, BM012, BM013, BM015, Phía trước đầu xe)
+
+Ngân hàng không có BM014 trong nhóm này (CORE-014 mang mã BM015). Quỹ đạo `scenes.json` của nhóm sai hình học nên web
+dựng lại theo lời kể (story) của chính ngân hàng – `website/scripts/diem-mu-canh/nhom3.ts`, chạy `npm run diem-mu:scenes`.
+Tốc độ, gia tốc (xe tải 1 m/s², ô tô phanh 7 m/s²), thời gian phản xạ 0,75 s là **số giả định** để dựng hình, chưa đối
+chiếu tài liệu. Ngân hàng nên cập nhật `scenes.json` 4 tình huống này cho khớp.
+
+1. **BM011** – ngân hàng cho xe máy đi từ phía sau và dừng ở x = −16,15, nằm **bên trong** thân xe tải (thân xe −17,65…−10,15):
+   thực chất là đâm vào đuôi xe, không phải "chen sát đầu xe". Phương án đúng cho xe máy dừng cạnh thùng hàng (vùng mù hông),
+   không phải "ngang cửa cabin" như lời kể. Web: xe tải đã dừng chờ đèn (đầu xe cách vạch dừng 2,5 m); xe máy đi làn trái
+   vượt lên, len vào trước cản (khe 0,6 m, không vượt vạch dừng); đèn xanh 9,5 s, xe tải lăn bánh → va chạm 4 km/h. Nên
+   làm: xe máy dừng làn trái ngang cửa cabin (phía người lái), chờ xe tải đi trước. Nhãn "Đèn đỏ đến giây 9,5" đổi theo.
+2. **BM012** – ngân hàng cho học sinh đi xuyên thân xe buýt (x = 6,8 nằm giữa xe buýt) và xuất hiện trước khi xe buýt dừng.
+   Web: xe buýt vào bến, dừng hẳn 5,5 s; học sinh xuống ở cửa trước 6,3 s; Đừng làm: vòng ra trước đầu xe buýt (cách cản
+   ≈ 1 m) sang đường, ô tô làn trái (≈ 32 km/h) thấy em khi em ló khỏi hông xe buýt, phanh nhưng va chạm 21 km/h. Nên làm:
+   em đứng lùi trên hè, chờ xe buýt chạy đi và ô tô qua hẳn, sang hẳn vỉa hè bên kia. Mô hình xe buýt dùng chung (dài
+   7,5 m) được kéo dài theo số của ngân hàng (11 m).
+3. **BM013 "Nên làm"** – ngân hàng cho xe đứng yên 16 s, trẻ vẫn ngồi sát mũi xe (giống lỗi BM007). Web: tài xế từ cửa nhà
+   đi dọc hông xe phía cửa lái, thấy trẻ (6,0 s), dắt trẻ vào nhà (16,7 s), lên xe (17,6 s), xe chạy chậm ≈ 5 km/h ra
+   cổng, dừng trước vỉa hè. Đừng làm giữ nguyên.
+4. **BM015** – ngân hàng cho va chạm (1,95 s) khi xe tải còn đang chạy tới chỗ dừng, rồi ghi "xuất phát" (4,2 s) mà xe không
+   chạy. Web: xe tải đứng yên sát lề; người cúi nhặt đồ ở cách cản 1,4 m (trong vùng mù trước đầu xe); tài xế xuất phát 3,0 s
+   → va chạm 6 km/h. Nên làm: người đứng trên hè, chờ xe tải đi hẳn rồi mới nhặt đồ. Xe tải chỉ "dừng" sát lề nên không
+   đặt biển đỗ xe.
+5. Máy quay "Toàn cảnh": xe cao từ 3 m (xe tải, xe buýt) giờ tính là vật che như nhà – không đặt máy sau đuôi xe tải khi
+   người cần thấy đang ở trước đầu xe. Nhóm 1–2 không có xe nào cao từ 3 m nên góc máy không đổi.

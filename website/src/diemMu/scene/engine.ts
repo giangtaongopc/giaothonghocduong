@@ -148,9 +148,11 @@ export function trongVungKhuat(scene: Scene, vocab: Vocab, variant: VariantId, t
 const nhan = (s: Scene, id?: string) => s.actors.find((a) => a.id === id)?.label ?? id ?? "";
 
 /**
- * Đang đi sát tài xế đã xuống xe (được dắt tay, BM007): chỉ ghi nhãn tài xế – tránh hai nhãn chồng lên nhau.
+ * Ẩn nhãn vì đã có nhãn tài xế đang ở ngoài xe (BM007, BM013): người đang đi sát tài xế (được dắt tay), hoặc chính
+ * chiếc xe khi tài xế của nó đang đi bộ bên cạnh – tránh hai nhãn chồng lên nhau.
  */
 export function diCungTaiXe(scene: Scene, variant: VariantId, actor: SceneActor, t: number): boolean {
+  if (scene.actors.some((a) => a.taiXeCua === actor.id && hienXe(scene, variant, a, t))) return true;
   if (actor.taiXeCua || actor.role === "obstacle") return false;
   const p = poseOf(scene, variant, actor, t);
   return scene.actors.some((a) => {
