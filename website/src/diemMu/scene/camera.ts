@@ -14,22 +14,24 @@ export interface DatMay {
  * Tỉ lệ 0..1 khung hình bị nhà che: bắn tia từ máy tới lưới 5×5 điểm mặt đất quanh tâm (bán kính `r` – phần lòng đường
  * cần thấy), đếm tia đi xuyên khối nhà (tia lọt vào khối khi còn thấp hơn mái).
  */
-export function doChe(scene: Scene, tx: number, ty: number, yaw: number, { lui, cao }: DatMay, r = 8): number {
+export function doChe(scene: Scene, tx: number, ty: number, yaw: number, { lui, cao }: DatMay, r = 8, diem: [number, number][] = []): number {
   const cx = tx - Math.cos(yaw) * lui;
   const cy = ty - Math.sin(yaw) * lui;
   // chỉ xét nhà nằm gần vùng giữa máy và tâm (lọc thô theo vòng tròn bao)
-  const R = lui / 2 + r * 1.5;
+  const R = lui / 2 + r * 1.5 + diem.reduce((m, [x, y]) => Math.max(m, Math.hypot(x - tx, y - ty)), 0);
   const ox = (cx + tx) / 2;
   const oy = (cy + ty) / 2;
   const gan = khoiNha(scene).filter((b) => Math.hypot(b.x - ox, b.y - oy) <= R + b.rb);
   if (!gan.length) return 0;
+  // đích: lưới 5×5 quanh tâm + các điểm chính (xe / người / điểm xung đột) – điểm chính nặng gấp 4
+  const dich: [number, number, number][] = [];
+  for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) dich.push([tx + (a / 2) * r, ty + (b / 2) * r, 1]);
+  for (const [x, y] of diem) dich.push([x, y, 4]);
   let bi = 0;
   let tong = 0;
-  for (let a = -2; a <= 2; a++)
-    for (let b = -2; b <= 2; b++) {
-      const gx = tx + (a / 2) * r;
-      const gy = ty + (b / 2) * r;
-      tong++;
+  for (const [gx, gy, w] of dich) {
+    {
+      tong += w;
       // bỏ đoạn cuối sát điểm đích (điểm nằm sát chân tường vẫn tính là thấy)
       let che = false;
       for (let k = 0; k < 0.9 && !che; k += 1 / 24) {
@@ -46,8 +48,9 @@ export function doChe(scene: Scene, tx: number, ty: number, yaw: number, { lui, 
           }
         }
       }
-      if (che) bi++;
+      if (che) bi += w;
     }
+  }
   return bi / tong;
 }
 
@@ -79,12 +82,12 @@ const lechGoc = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), M
  * Hướng máy quay (rad, theo hệ cảnh: 0 = nhìn về phía đông) cho các tâm khung hình đã cho.
  * `uuTien`: hướng mong muốn (thường là hướng đi của người chơi – máy đứng sau lưng).
  */
-export function chonHuongMay(scene: Scene, tam: { x: number; y: number; dat: DatMay }[], uuTien: number): number {
+export function chonHuongMay(scene: Scene, tam: { x: number; y: number; dat: DatMay; diem?: [number, number][] }[], uuTien: number): number {
   let tot = uuTien;
   let diemTot = Infinity;
   for (let k = 0; k < 24; k++) {
     const yaw = uuTien + (k * Math.PI) / 12;
-    const che = tam.reduce((s, t) => s + doChe(scene, t.x, t.y, yaw, t.dat), 0) / Math.max(1, tam.length);
+    const che = tam.reduce((s, t) => s + doChe(scene, t.x, t.y, yaw, t.dat, 8, t.diem), 0) / Math.max(1, tam.length);
     // làm tròn để hai hướng che gần như nhau thì ưu tiên hướng gần sau lưng
     const d = Math.round(che * 20) / 20 + lechGoc(yaw, uuTien) * 0.01;
     if (d < diemTot) {

@@ -16,7 +16,18 @@ import { EBikeScooter } from "@/vehicles3d/ebikeScooter";
 import { Moped } from "@/vehicles3d/moped";
 import { Sedan, Van } from "@/vehicles3d/models";
 import { chonHuongMay, type DatMay } from "@/diemMu/scene/camera";
-import { dangPhanh, gonDinh, laNguoiDiBo, hienXe, observerZones, poseOf, quyDaoConLai, thoiDiemVaCham, trongVungKhuat } from "@/diemMu/scene/engine";
+import {
+  dangPhanh,
+  gonDinh,
+  laNguoiDiBo,
+  hienXe,
+  trongKhung,
+  observerZones,
+  poseOf,
+  quyDaoConLai,
+  thoiDiemVaCham,
+  trongVungKhuat,
+} from "@/diemMu/scene/engine";
 import type { Pt, Scene, SceneActor, SceneObject, VariantId, Vocab } from "@/diemMu/scene/types";
 import { GopKhoi } from "../GopKhoi";
 
@@ -574,7 +585,7 @@ function QuyDao({ scene, variant, actor, layT, L }: { scene: Scene; variant: Var
 
 // ───────────────────────── Máy quay + cảnh ─────────────────────────
 /** Toàn cảnh: lùi + nâng theo khoảng cách hai xe (nhìn chéo xuống ~50°). */
-const datToanCanh = (sp: number): DatMay => ({ lui: 9 + sp * 0.4, cao: 11 + sp * 0.6 });
+const datToanCanh = (sp: number): DatMay => ({ lui: 11 + sp * 0.35, cao: 12 + sp * 0.5 });
 
 function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
@@ -595,18 +606,29 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
   const khungHinh = useCallback(
     (t: number) => {
       const pp = poseOf(scene, variant, player, t);
-      const [bx0, by0, bx1, by1] = scene.bounds;
-      const kep = (q: { x: number; y: number }): [number, number] => [THREE.MathUtils.clamp(q.x, bx0, bx1), THREE.MathUtils.clamp(q.y, by0, by1)];
-      const nguyHiem = scene.actors.find((a) => a.id !== player.id && a.role === "hazard");
-      const diem: [number, number][] = [kep(pp)];
-      if (nguyHiem) diem.push(kep(poseOf(scene, variant, nguyHiem, t)));
-      if (scene.conflict) diem.push([scene.conflict.x, scene.conflict.y]);
+      // chỉ khung những gì ĐANG thấy trong cảnh: bạn + xe nguy hiểm (khi đã vào cảnh), xe đỗ / vật cản, điểm xung đột.
+      // Xe còn ngoài cảnh không kéo khung ra mép (trước đây kẹp vào mép làm khung quá rộng, cảnh chính nhỏ tít phía xa).
+      const diem: [number, number][] = [];
+      for (const a of scene.actors) {
+        if (a.role === "traffic") continue;
+        if (a.role !== "player" && a.role !== "hazard" && a.role !== "obstacle") continue;
+        if (!hienXe(scene, variant, a, t) || !trongKhung(scene, poseOf(scene, variant, a, t), 0)) continue;
+        const q = a.id === player.id ? pp : poseOf(scene, variant, a, t);
+        diem.push([q.x, q.y]);
+      }
+      if (scene.conflict) {
+        // xe còn xa điểm xung đột (> 30 m) chưa đưa vào khung – khi tới gần khung mới mở rộng (trượt êm), cảnh chính không bị thu nhỏ tít
+        const { x: cx, y: cy } = scene.conflict;
+        for (let i = diem.length - 1; i >= 0; i--) if (Math.hypot(diem[i][0] - cx, diem[i][1] - cy) > 30) diem.splice(i, 1);
+        diem.push([cx, cy]);
+      }
+      if (!diem.length) diem.push([(scene.bounds[0] + scene.bounds[2]) / 2, (scene.bounds[1] + scene.bounds[3]) / 2]);
       const xs = diem.map((d) => d[0]);
       const ys = diem.map((d) => d[1]);
       const mx = (Math.min(...xs) + Math.max(...xs)) / 2;
       const my = (Math.min(...ys) + Math.max(...ys)) / 2;
-      const sp = Math.min(60, Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)));
-      return { pp, mx, my, sp };
+      const sp = Math.min(45, Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)));
+      return { pp, mx, my, sp, diem };
     },
     [scene, variant, player],
   );
@@ -615,7 +637,7 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
     const D = scene.variants[variant].duration;
     const tam = [0, 0.5, 1].map((k) => {
       const f = khungHinh((tc ?? D) * k);
-      return { x: f.mx, y: f.my, dat: datToanCanh(f.sp) };
+      return { x: f.mx, y: f.my, dat: datToanCanh(f.sp), diem: f.diem };
     });
     return chonHuongMay(scene, tam, poseOf(scene, variant, player, 0).h);
   }, [scene, variant, player, tc, khungHinh]);
@@ -668,6 +690,11 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
         k.pos.lerp(pos, a);
         k.look.lerp(look, a);
         if (k.pos.distanceTo(pos) < 0.05 && k.look.distanceTo(look) < 0.05) k.chuyen = false;
+      } else if (goc === "toan-canh" || goc === "tren-cao") {
+        // khung tổng thể co giãn theo xe vào / ra cảnh: trượt êm về khung mới (không giật khi xe vừa hiện)
+        const a = 1 - Math.exp(-dt * 2.5);
+        k.pos.lerp(pos, a);
+        k.look.lerp(look, a);
       } else {
         k.pos.copy(pos);
         k.look.copy(look);

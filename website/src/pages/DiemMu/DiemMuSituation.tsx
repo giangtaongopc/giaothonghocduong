@@ -83,6 +83,9 @@ function useCaoDauTrang() {
   return cao;
 }
 
+/** Chế độ rạp giữ nguyên khi sang tình huống khác (như YouTube). */
+let rapDaChon = false;
+
 function useManHep() {
   const q = "(max-width: 767px)";
   const [hep, setHep] = useState(() => typeof window !== "undefined" && window.matchMedia?.(q).matches);
@@ -112,6 +115,12 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
   const [variant, setVariant] = useState<VariantId>("wrong");
   const [chay, setChay] = useState(false);
   const [ds, setDs] = useState(false);
+  const [rapState, setRapState] = useState(rapDaChon);
+  const setRap = useCallback((b: boolean) => {
+    rapDaChon = b;
+    setRapState(b);
+  }, []);
+  const rap = rapState && !hep;
   const dieuKhien = useRef<DieuKhienPlayer | null>(null);
   const coSim = coMoPhong(t.id);
   const nhom = getNhom(t.nhom);
@@ -155,7 +164,7 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
         <section
           aria-label="Mô phỏng tình huống"
           style={coSim && hep ? { top: caoDau } : undefined}
-          className={`min-w-0 md:col-span-7 lg:col-span-8 ${coSim ? "sticky z-30 -mx-4 bg-cream px-4 py-2 shadow-[0_6px_8px_-6px_rgb(31_42_68/0.25)] md:static md:mx-0 md:bg-transparent md:p-0 md:shadow-none" : ""}`}
+          className={`min-w-0 has-[.dm-gia]:z-[100] ${rap ? "md:col-span-12" : "md:col-span-7 lg:col-span-8"} ${coSim ? "sticky z-30 -mx-4 bg-cream px-4 py-2 shadow-[0_6px_8px_-6px_rgb(31_42_68/0.25)] md:static md:mx-0 md:bg-transparent md:p-0 md:shadow-none" : ""}`}
         >
           {coSim ? (
             <ScenePlayer
@@ -165,7 +174,9 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
               dieuKhien={dieuKhien}
               onChay={onChay}
               gon={hep}
-              khung={hep ? "h-[40svh]" : "h-[min(64vh,640px)]"}
+              khung={hep ? "h-[40svh]" : rap ? "h-[min(78vh,860px)]" : "h-[min(64vh,640px)]"}
+              rap={rap}
+              onRap={setRap}
             />
           ) : (
             <div className="rounded-[var(--radius-card)] border-2 border-dashed border-line bg-cream p-5">
@@ -176,7 +187,9 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
         </section>
 
         {/* thông tin nhanh bên phải mô phỏng */}
-        <div className="flex min-w-0 flex-col gap-4 md:col-span-5 lg:col-span-4">
+        <div
+          className={`flex min-w-0 flex-col gap-4 ${rap ? "md:col-span-12 md:grid md:grid-cols-2 md:items-start md:gap-5 xl:grid-cols-4" : "md:col-span-5 lg:col-span-4"}`}
+        >
           <The icon={<Images className="size-5" aria-hidden />} title="Ảnh thật" macDinhMo>
             <Gallery images={dm?.images ?? []} loading={!dm} />
           </The>
