@@ -38,6 +38,9 @@ export function vaBM011(sc: SceneJson) {
   sc.den = [
     { x: -10.5, y: -7.6, huong: Math.PI, xanh: { wrong: G, right: G } },
     { x: 10.5, y: 7.6, huong: 0, xanh: { wrong: G, right: G } },
+    // đèn phía bên kia ngã tư cho từng chiều: người lái dừng ở vạch nhìn thẳng thấy (đèn gần đứng ngay bên phải, ngoài tầm mắt)
+    { x: 10.5, y: -7.6, huong: Math.PI, xanh: { wrong: G, right: G } },
+    { x: -10.5, y: 7.6, huong: 0, xanh: { wrong: G, right: G } },
   ];
   // ô tô đi thẳng ngược chiều (làn trái của chiều ngược lại), 9 m/s, qua giữa giao lộ lúc G + 2,6 s
   const T_GIUA = G + 2.6;
