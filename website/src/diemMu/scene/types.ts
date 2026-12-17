@@ -88,6 +88,12 @@ export interface DenTinHieu {
   xanh: Partial<Record<VariantId, number>>;
   /** Số giây đèn xanh (mặc định 20), sau đó vàng 3 s rồi đỏ – bảng đếm giây cạnh đèn đếm ngược pha đang sáng */
   giayXanh?: number;
+  /**
+   * Đèn NGƯỢC PHA (hướng cắt ngang): đang xanh, vàng 3 s trước mốc này, từ mốc này đỏ (đếm lùi `giayDo` s, mặc định
+   * 23 = xanh 20 + vàng 3 của hướng kia). Có trường này thì bỏ qua `xanh`.
+   */
+  doLuc?: Partial<Record<VariantId, number>>;
+  giayDo?: number;
 }
 export interface SceneEvent {
   t: number;

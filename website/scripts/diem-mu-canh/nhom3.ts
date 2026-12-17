@@ -39,6 +39,9 @@ export function vaBM011(sc: SceneJson) {
   sc.den = [
     { x: -10.5, y: -7.6, huong: Math.PI, xanh: { wrong: G, right: G } },
     { x: 10.5, y: 7.6, huong: 0, xanh: { wrong: G, right: G } },
+    // đường ngang (lòng đường x ∈ [−3,5; 3,5], vỉa hè rộng 2,5 m): ngược pha – xanh, vàng 3 s, đỏ đúng lúc đường chính xanh
+    { x: -4.75, y: 10.5, huong: Math.PI / 2, xanh: {}, doLuc: { wrong: G, right: G } },
+    { x: 4.75, y: -10.5, huong: -Math.PI / 2, xanh: {}, doLuc: { wrong: G, right: G } },
   ];
   // ô tô đi thẳng ngược chiều (làn trái của chiều ngược lại), 9 m/s, qua giữa giao lộ lúc G + 2,6 s
   const T_GIUA = G + 2.6;

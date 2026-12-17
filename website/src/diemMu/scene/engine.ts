@@ -206,6 +206,14 @@ const GIAY_VANG = 3;
  * định 20) s; vàng 3 s; rồi đỏ (sau đó không đếm, con = 0). Phương án không ghi `xanh` → đỏ suốt, không đếm.
  */
 export function phaDen(d: DenTinHieu, variant: VariantId, t: number): { mau: "do" | "xanh" | "vang"; con: number } {
+  const dl = d.doLuc?.[variant];
+  if (dl !== undefined) {
+    // ngược pha: xanh → vàng 3 s → đỏ tại dl, đỏ đếm lùi tới lượt xanh kế tiếp
+    if (t < dl - GIAY_VANG) return { mau: "xanh", con: Math.ceil(dl - GIAY_VANG - t - 1e-9) };
+    if (t < dl) return { mau: "vang", con: Math.ceil(dl - t - 1e-9) };
+    const hetDo = dl + (d.giayDo ?? 23);
+    return { mau: "do", con: t < hetDo ? Math.ceil(hetDo - t - 1e-9) : 0 };
+  }
   const x = d.xanh[variant];
   if (x === undefined) return { mau: "do", con: 0 };
   if (t < x) return { mau: "do", con: Math.ceil(x - t - 1e-9) };
