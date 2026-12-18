@@ -662,14 +662,19 @@ describe("nhóm 4 – hai bên hông phương tiện (dựng theo động học 
       expect(y0(b17, v, "b")).toBeGreaterThan(-3.5);
       expect(y0(b17, v, "h")).toBeLessThan(-3.5);
       const b20 = doc("BM020");
-      expect(y0(b20, v, "h")).toBeGreaterThan(-3.5); // làn 1
-      expect(y0(b20, v, "b")).toBeLessThan(-3.5); // làn 2 (ô tô)
-      expect(y0(b20, v, "b")).toBeGreaterThan(-7);
+      expect(y0(b20, v, "b")).toBeGreaterThan(-3.5); // xe tải B làn 1
+      expect(y0(b20, v, "h")).toBeLessThan(-3.5); // xe tải H làn 2 (ô tô)
+      expect(y0(b20, v, "h")).toBeGreaterThan(-7);
       expect(y0(b20, v, "p")).toBeLessThan(-7); // xe máy làn 3 (phải)
     }
-    // Nên làm BM020: xe máy ở nguyên làn xe máy
+    // Nên làm BM020 (xe máy muốn rẽ trái ở ngã tư): chỉ rời làn xe máy SAU khi xe tải H đã nhập xong làn 1, kết thúc ở làn 1
     const b20 = doc("BM020");
-    for (const q of b20.variants.right.tracks.p) expect(q[2]).toBeLessThan(-7);
+    const tr = b20.variants.right.tracks;
+    const roi = tr.p.find((q) => q[2] > -8.6)!;
+    const hLuc = tr.h.find((q) => q[0] >= roi[0])!;
+    expect(hLuc[2]).toBeGreaterThan(-1.8);
+    expect(tr.p[tr.p.length - 1][2]).toBeGreaterThan(-2);
+    expect(b20.variants.right.xiNhan?.p?.[0][0]).toBeLessThanOrEqual(roi[0] - 1);
   });
 
   it("BM016 container: rơ-moóc gập theo khớp nối khi rẽ, rẽ xong đi về nam ở làn trái đường nhánh", () => {
