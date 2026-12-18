@@ -895,28 +895,44 @@ export function vaBM019(sc: SceneJson) {
 
 // ───────────────────────── BM020 ─────────────────────────
 /**
- * BM020 – đường 3 làn chiều đông (làn 1 trái y ∈ [−3,5; 0] và làn 2 giữa [−7; −3,5] cho ô tô/xe lớn, làn 3 phải
+ * BM020 – đường đôi có dải phân cách cứng, mỗi chiều 3 làn; chiều đông: (làn 1 trái y ∈ [−3,5; 0] và làn 2 giữa [−7; −3,5] cho ô tô/xe lớn, làn 3 phải
  * [−10,5; −7] cho xe máy). Xe tải A làn 1, xe tải B làn 2 đi sau A 14 m, cùng 8 m/s. Đừng làm: xe máy rời làn 3, len vào
  * khe giữa hai xe tải (đi trên vạch phân làn y = −3,5, khe chỉ ≈ 1,1 m), tăng tốc vượt lên ngang hông phải xe A; xe A bật
  * xi nhan phải chuyển sang làn 2 (khoảng trống trước xe B) → khe khép, xe máy bị ép. Nên làm: ở làn xe máy, giảm tốc tụt
  * ra sau, để cả hai tài xế thấy qua gương; xe A chuyển làn bình thường.
  */
 export function vaBM020(sc: SceneJson) {
-  const ground: Vung[] = [nhua(chuNhat(-110, -10.5, 110, 3.5)), he(chuNhat(-110, -12.5, 110, -10.5)), he(chuNhat(-110, 3.5, 110, 5.5))];
+  // đường đôi: dải phân cách cứng y ∈ [0; 2] ở giữa, MỖI CHIỀU 3 làn (2 làn ô tô 3,5 m + làn xe máy 3,5 m) đối xứng – chủ dự án
+  // 18/12: bản trước có vạch vàng tim đường với 1 làn ngược chiều / 3 làn cùng chiều là sai (không có đường nào như vậy)
+  const PC = 2; // bề rộng dải phân cách
+  const ground: Vung[] = [
+    nhua(chuNhat(-110, -10.5, 110, 0)),
+    nhua(chuNhat(-110, PC, 110, PC + 10.5)),
+    he(chuNhat(-110, 0, 110, PC)),
+    he(chuNhat(-110, -12.5, 110, -10.5)),
+    he(chuNhat(-110, PC + 10.5, 110, PC + 12.5)),
+  ];
   const markings: Vach[] = [
-    ...doanX(0, [[-110, 110]], "dashed", "yellow"),
+    // chiều đông (phía nam dải phân cách): vạch mép sát dải phân cách, 2 vạch phân làn, vạch mép sát vỉa hè
+    ...doanX(-0.25, [[-110, 110]], "solid", "white", 0.12),
     ...doanX(-3.5, [[-110, 110]], "dashed", "white"),
     ...doanX(-7, [[-110, 110]], "dashed", "white"),
     ...doanX(-10.25, [[-110, 110]], "solid", "white", 0.12),
-    ...doanX(3.25, [[-110, 110]], "solid", "white", 0.12),
+    // chiều tây (phía bắc): đối xứng
+    ...doanX(PC + 0.25, [[-110, 110]], "solid", "white", 0.12),
+    ...doanX(PC + 3.5, [[-110, 110]], "dashed", "white"),
+    ...doanX(PC + 7, [[-110, 110]], "dashed", "white"),
+    ...doanX(PC + 10.25, [[-110, 110]], "solid", "white", 0.12),
   ];
+  const bui: Nha[] = [];
+  for (let x = -106; x <= 106; x += 6) bui.push({ kind: "bush", shape: "box", x, y: PC / 2, l: 1.4, w: 1.2, h: 1, rot: 0 });
   Object.assign(sc, {
     ground,
     markings,
-    objects: [...dayNha(-110, 110, 5.5, 1), ...dayNha(-110, 110, -12.5, -1)],
+    objects: [...bui, ...dayNha(-110, 110, PC + 12.5, 1), ...dayNha(-110, 110, -12.5, -1)],
     signs: [],
     labels: [],
-    bounds: [-55, -15, 55, 9],
+    bounds: [-55, -15, 55, 16],
   });
   const TAI: XeCung = { sau: -1.9, truoc: 5.6, nua: 1.2 };
   const giua = (TAI.sau + TAI.truoc) / 2;
