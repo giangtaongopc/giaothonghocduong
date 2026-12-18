@@ -1014,22 +1014,25 @@ describe("nhóm 6 – che khuất do xe buýt / xe đưa đón", () => {
     }
   });
 
-  it("BM027: đường hẹp trước cổng trường, biển W.225; em ra sau đuôi xe đưa đón mới xuống đường; ô tô tới từ phía đầu xe; Nên làm chờ xe đi và ô tô qua", () => {
+  it("BM027: đường phố đủ làn trước cổng trường, biển W.225; em ra khe giữa đuôi xe đưa đón và ô tô phụ huynh; xe máy tới từ phía sau; Nên làm chờ xe đi và xe máy qua", () => {
     const sc = doc("BM027");
     expect(sc.signs.map((s) => s.code)).toEqual(["W.225", "W.225"]);
     expect(sc.objects.some((o) => o.label === "Trường học")).toBe(true);
+    const nhua = sc.ground.find((g) => g.kind !== "sidewalk")!.poly as Q[];
+    expect(Math.max(...nhua.map((p) => p[1])) - Math.min(...nhua.map((p) => p[1]))).toBeGreaterThanOrEqual(12); // mỗi chiều ≥ 6 m
     const w = sc.variants.wrong.tracks;
-    const bus0 = w.bus[0];
-    const duoi = bus0[1] - 4;
-    const xuong = w.p.find((q) => q[0] > 1 && q[2] > -3.5)!; // bước xuống lòng đường
+    const duoi = w.bus[0][1] - 4;
+    const dauC = w.c[0][1] + 2.4; // tâm thân + nửa chiều dài SUV
+    const xuong = w.p.find((q) => q[2] > -6)!; // bước xuống lòng đường
     expect(xuong[1]).toBeLessThan(duoi);
-    expect(w.h[0][3]).toBeCloseTo(Math.PI, 1); // ô tô đi về tây – tới từ phía đầu xe đưa đón
-    expect(w.h[0][1]).toBeGreaterThan(bus0[1] + 4);
+    expect(xuong[1]).toBeGreaterThan(dauC); // giữa hai xe
+    expect(w.h[0][3]).toBeCloseTo(0, 1); // xe máy đi về đông – tới từ phía sau đuôi xe
+    expect(w.h[0][1]).toBeLessThan(w.c[0][1] - 20);
     const r = sc.variants.right.tracks;
     const di = sc.variants.right.events.find((e) => e.type === "go" && e.by === "p")!.t;
     expect(luc(r.bus, di)[1] - 4).toBeGreaterThan(luc(r.p, di)[1] + 3); // xe đưa đón đã đi khỏi
-    expect(luc(r.h, di)[1] + 2.25).toBeLessThan(luc(r.p, di)[1]); // ô tô đã qua
-    for (const q of r.p) if (q[0] < di) expect(q[2]).toBeLessThan(-3.5); // chờ trên vỉa hè
+    expect(luc(r.h, di)[1] - 0.35).toBeGreaterThan(luc(r.p, di)[1]); // xe máy đã qua
+    for (const q of r.p) if (q[0] < di) expect(q[2]).toBeLessThan(-6); // chờ trên vỉa hè
   });
 
   it("BM028: xe buýt đứng ở bến (I.434a); vượt bên trái; Nên làm tới đuôi xe buýt chỉ còn ≤ 4,6 m/s, cách hông xe ≥ 0,9 m", () => {
