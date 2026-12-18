@@ -578,8 +578,8 @@ export function vaBM022(sc: SceneJson) {
 /**
  * BM025 – ngã tư không đèn: đường chính 2 làn mỗi chiều (3,5 m), đường ngang 1 làn mỗi chiều; bó vỉa bo 5 m, vỉa hè 2,5 m.
  * Bạn đi xe máy làn phải về đông, muốn rẽ trái lên bắc: bật xi nhan, chuyển dần sang làn trái (Điều 15 khoản 2), giảm tốc.
- * Phía đối diện, ô tô gầm cao ở làn trái đứng chờ rẽ trái (đầu xe ở mép giao lộ) – nó chờ vì phải nhường xe ngược chiều
- * (chính bạn). Sau ô tô, dòng xe máy đi thẳng ở làn phải – bị thân ô tô che. Đừng làm: thấy ô tô đứng chờ, tưởng trống,
+ * Phía đối diện, ô tô gầm cao chạy tới ở làn trái, bật xi nhan trái, giảm tốc và dừng ở mép giao lộ (đầu xe x = 3,8) – nó
+ * dừng vì thấy bạn đang tới ngược chiều, phải nhường (Điều 15 khoản 3); không đứng sẵn giữa đường từ đầu. Sau ô tô, dòng xe máy đi thẳng ở làn phải – bị thân ô tô che. Đừng làm: thấy ô tô đứng chờ, tưởng trống,
  * rẽ luôn → cắt ngang làn phải đúng lúc xe máy đi thẳng tới. Nên làm (Điều 15 khoản 3): dừng giữa giao lộ trước vạch giữa,
  * nhích chậm nhìn qua đầu ô tô, chờ hết xe đi thẳng rồi mới rẽ; ô tô chờ bạn rẽ xong mới rẽ trái.
  */
@@ -627,11 +627,17 @@ export function vaBM025(sc: SceneJson) {
     [qCung - (VM * VM - VRE * VRE) / (2 * 1.5), VM],
     [qCung, VRE],
   ]);
-  // ô tô gầm cao chờ rẽ trái: mũi xe ở mép giao lộ x = 3,8 (trục sau x = 7,6), làn trái chiều đi về tây (y = 1,75)
+  // ô tô gầm cao rẽ trái: chạy tới ở làn trái chiều đi về tây (y = 1,75) 8 m/s từ cách 36 m, phanh 2 m/s² dừng khi mũi xe
+  // ở mép giao lộ x = 3,8 (trục sau x = 7,6) – dừng vì bạn đang tới ngược chiều (≈ 6,5 s); tDi = lúc nó bắt đầu rẽ
   const XO = 3.8 + SUV.truoc;
-  const dgO = duongTrucSau(XO, LAN / 2, TAY, [{ thang: XO - (-LAN / 2 + 6) }, { cung: 6, goc: BAC }, { thang: 80 }]);
-  const dungYen: CD = { q: () => 0, v: () => 0 };
-  const Oy = xe(dgO, dungYen, SUV);
+  const L0 = 36;
+  const VO = 8;
+  const dgO = duongTrucSau(XO + L0, LAN / 2, TAY, [{ thang: L0 + XO - (-LAN / 2 + 6) }, { cung: 6, goc: BAC }, { thang: 80 }]);
+  const cdOTheo = (tDi: number) =>
+    tichPhan((t, q, v, dt) => (t < tDi ? huongToi(v, Math.min(VO, kipDung(q, L0, 2)), 1.5, 3, dt) : huongToi(v, 5, 1.5, 3, dt)), VO, 60);
+  const cdOy = cdOTheo(Infinity);
+  const Oy = xe(dgO, cdOy, SUV);
+  const tODung = timLuc(0, 30, (t) => cdOy.v(t) === 0);
   // dòng xe máy đi thẳng về tây ở làn phải (y = 5,25), 10 m/s; xe thứ hai cách 26 m
   const VH = 10;
   const dgH = (x0: number) => duongTrucSau(x0, 1.5 * LAN, TAY, [{ thang: 400 }]);
@@ -717,6 +723,7 @@ export function vaBM025(sc: SceneJson) {
       { t: r2(tThayH), type: "seen", by: "h", target: "p" },
       { t: r2(tThayM + PHAN_XA), type: "brake", by: "p" },
       { t: r2(tThayH + PHAN_XA), type: "brake", by: "h" },
+      { t: r2(tODung), type: "wait", by: "o" },
       { t: tVa, type: "collision", a: "p", b: "h", x: r2(cham[0]), y: r2(cham[1]), kmh: vVa },
     ],
     tVa,
@@ -789,8 +796,7 @@ export function vaBM025(sc: SceneJson) {
   // ô tô rẽ trái sau khi xe bạn đã ra khỏi đường chính (đuôi xe qua mép bắc) 0,5 s
   const tRaKhoi = timLuc(moc.di, 60, (t) => diemXe(Md, t, XM.sau)[1] > YM + 0.5);
   const tDiO = tRaKhoi + 0.5;
-  const cdO = tichPhan((t, _q, v, dt) => (t < tDiO ? 0 : huongToi(v, 5, 1.5, 3, dt)), 0, 60);
-  const Od = xe(dgO, cdO, SUV);
+  const Od = xe(dgO, cdOTheo(tDiO), SUV);
   const tOXong = timLuc(tDiO, 60, (t) => Od.truc(t).h <= NAM + 0.01 || Od.truc(t).h >= TAY + BAC - 0.01);
   const dung = sc.variants.right;
   dung.duration = tron4(
@@ -807,6 +813,7 @@ export function vaBM025(sc: SceneJson) {
   dung.events = evSapXep([
     { t: r2(Math.max(0, tXN)), type: "xi_nhan", by: "p", huong: 1 },
     { t: r2(moc.dung1), type: "wait", by: "p" },
+    { t: r2(tODung), type: "wait", by: "o" },
     { t: r2(tThayMd), type: "seen", by: "p", target: "h" },
     { t: r2(moc.di), type: "go", by: "p" },
     { t: r2(tDiO), type: "go", by: "o" },
@@ -820,9 +827,9 @@ export function vaBM025(sc: SceneJson) {
     { id: "h2", type: "xe_may", role: "traffic", label: "Xe máy đi thẳng phía sau", color: "#f08c00" },
   ];
   sai.story =
-    "Bạn đã chuyển sang làn trái, bật xi nhan rẽ trái; thấy ô tô đối diện đứng chờ, tưởng trống nên rẽ luôn – xe máy đi thẳng ở làn phải bị thân ô tô che, lao tới đúng lúc bạn cắt ngang.";
+    "Bạn đã chuyển sang làn trái, bật xi nhan rẽ trái; thấy ô tô đối diện chạy tới rồi dừng ở mép giao lộ chờ rẽ, tưởng trống nên rẽ luôn – xe máy đi thẳng ở làn phải bị thân ô tô che, lao tới đúng lúc bạn cắt ngang.";
   dung.story =
     "Bạn dừng giữa giao lộ trước vạch giữa, nhích chậm nhìn qua đầu ô tô, nhường hết xe đi thẳng ngược chiều rồi mới rẽ; ô tô chờ bạn rẽ xong mới rẽ trái.";
   sc.conflict = { x: r2(cham[0]), y: r2(cham[1]), note: "Xe máy rẽ trái cắt ngang làn phải đúng lúc xe đi thẳng bị ô tô chờ rẽ che khuất tới." };
-  return { tVa, moc, tThayM, tThayH, x0, tDiO, tOXong };
+  return { tVa, moc, tThayM, tThayH, x0, tODung, tDiO, tOXong };
 }
