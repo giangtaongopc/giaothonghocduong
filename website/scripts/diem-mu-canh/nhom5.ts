@@ -30,22 +30,22 @@ import {
   type XeCung,
 } from "./nhom4.ts";
 
-const BAC = Math.PI / 2;
-const NAM = -Math.PI / 2;
-const TAY = Math.PI;
+export const BAC = Math.PI / 2;
+export const NAM = -Math.PI / 2;
+export const TAY = Math.PI;
 /** Thân xe tính từ trục sau (số giả định theo kích thước vocab ngân hàng). */
-const XM: XeCung = { sau: -0.35, truoc: 1.55, nua: 0.35 }; // xe máy dài 1,9 m, rộng 0,7 m
-const OTO: XeCung = { sau: -0.9, truoc: 3.6, nua: 0.9 }; // ô tô con 4,5 × 1,8 m
-const SUV: XeCung = { sau: -1.0, truoc: 3.8, nua: 0.95 }; // ô tô gầm cao 4,8 × 1,9 m
-const PHAN_XA = 0.75; // s, từ lúc thấy tới lúc bắt đầu phanh
+export const XM: XeCung = { sau: -0.35, truoc: 1.55, nua: 0.35 }; // xe máy dài 1,9 m, rộng 0,7 m
+export const OTO: XeCung = { sau: -0.9, truoc: 3.6, nua: 0.9 }; // ô tô con 4,5 × 1,8 m
+export const SUV: XeCung = { sau: -1.0, truoc: 3.8, nua: 0.95 }; // ô tô gầm cao 4,8 × 1,9 m
+export const PHAN_XA = 0.75; // s, từ lúc thấy tới lúc bắt đầu phanh
 
-type Duong = ReturnType<typeof duongTrucSau>;
-type CD = { q: (t: number) => number; v: (t: number) => number };
-type Xe = ReturnType<typeof xeTheoDuong>;
+export type Duong = ReturnType<typeof duongTrucSau>;
+export type CD = { q: (t: number) => number; v: (t: number) => number };
+export type Xe = ReturnType<typeof xeTheoDuong>;
 
 // ───────────────────────── chuyển động ─────────────────────────
 /** Tích phân 0,01 s: hàm điều tốc f(t, q, v, dt) trả tốc độ mới; từ tDung đứng yên (va chạm). */
-function tichPhan(f: (t: number, q: number, v: number, dt: number) => number, v0: number, het: number, tDung = Infinity): CD {
+export function tichPhan(f: (t: number, q: number, v: number, dt: number) => number, v0: number, het: number, tDung = Infinity): CD {
   const dt = 0.01;
   const qs = [0];
   const vs = [v0];
@@ -63,25 +63,25 @@ function tichPhan(f: (t: number, q: number, v: number, dt: number) => number, v0
   return { q: (t) => qs[k(t)], v: (t) => vs[k(t)] };
 }
 /** Tiến tốc độ v về mức `muc` (tăng aTang, giảm aGiam m/s²). */
-const huongToi = (v: number, muc: number, aTang: number, aGiam: number, dt: number) =>
+export const huongToi = (v: number, muc: number, aTang: number, aGiam: number, dt: number) =>
   v < muc ? Math.min(muc, v + aTang * dt) : Math.max(muc, v - aGiam * dt);
 /** Tốc độ lớn nhất còn dừng kịp ở qDung với gia tốc phanh a. */
-const kipDung = (q: number, qDung: number, a: number) => (qDung - q < 0.01 ? 0 : Math.sqrt(2 * a * (qDung - q)));
+export const kipDung = (q: number, qDung: number, a: number) => (qDung - q < 0.01 ? 0 : Math.sqrt(2 * a * (qDung - q)));
 /** Chạy theo hồ sơ tốc độ vq(q); từ tPhanh phanh đều a m/s² tới dừng. */
-const phanhLuc = (vq: (q: number) => number, tPhanh: number, a: number) => (t: number, q: number, v: number, dt: number) =>
+export const phanhLuc = (vq: (q: number) => number, tPhanh: number, a: number) => (t: number, q: number, v: number, dt: number) =>
   t < tPhanh ? vq(q) : Math.max(0, v - a * dt);
 
-const xe = (dg: Duong, cd: CD, k: XeCung) => xeTheoDuong(dg, cd, k);
+export const xe = (dg: Duong, cd: CD, k: XeCung) => xeTheoDuong(dg, cd, k);
 /** Điểm trên xe theo hệ xe (dọc a từ trục sau, ngang b sang trái). */
-const diemXe = (x: Xe, t: number, a: number, b = 0): P => {
+export const diemXe = (x: Xe, t: number, a: number, b = 0): P => {
   const p = x.truc(t);
   return [p.x + a * Math.cos(p.h) - b * Math.sin(p.h), p.y + a * Math.sin(p.h) + b * Math.cos(p.h)];
 };
 /** Mắt người lái: xe máy ngồi giữa xe, ô tô ghế lái bên trái. */
-const matXeMay = (x: Xe, t: number) => diemXe(x, t, 0.55);
-const matOTo = (x: Xe, t: number) => diemXe(x, t, 1.3, 0.4);
+export const matXeMay = (x: Xe, t: number) => diemXe(x, t, 0.55);
+export const matOTo = (x: Xe, t: number) => diemXe(x, t, 1.3, 0.4);
 /** Mũi xe (giữa đầu xe). */
-const muiXe = (x: Xe, t: number, k: XeCung) => diemXe(x, t, k.truoc);
+export const muiXe = (x: Xe, t: number, k: XeCung) => diemXe(x, t, k.truoc);
 
 // ───────────────────────── tầm nhìn ─────────────────────────
 const huongBa = (a: P, b: P, c: P) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
@@ -94,14 +94,14 @@ function catDoan(a: P, b: P, c: P, d: P) {
 }
 const catDaGiac = (a: P, b: P, poly: P[]) => poly.some((c, i) => catDoan(a, b, c, poly[(i + 1) % poly.length]));
 /** Từ mắt nhìn thấy ít nhất một góc / tâm thân xe kia mà không bị vật nào chắn. */
-function nhinThay(mat: P, than: P[], vatCan: P[][]): boolean {
+export function nhinThay(mat: P, than: P[], vatCan: P[][]): boolean {
   const tam: P = [than.reduce((s, p) => s + p[0], 0) / than.length, than.reduce((s, p) => s + p[1], 0) / than.length];
   // góc thu vào 5 cm để đường ngắm không trượt dọc cạnh thân xe đích
   const diem = [tam, ...than.map(([x, y]) => [x + (tam[0] - x) * 0.03, y + (tam[1] - y) * 0.03] as P)];
   return diem.some((d) => !vatCan.some((poly) => catDaGiac(mat, d, poly)));
 }
 /** Đa giác khối nhà / tường (hộp dài l theo hướng rot, rộng w). */
-const khoi = (o: Nha): P[] => thanXe(o.x, o.y, o.rot, -o.l / 2, o.l / 2, o.w / 2);
+export const khoi = (o: Nha): P[] => thanXe(o.x, o.y, o.rot, -o.l / 2, o.l / 2, o.w / 2);
 const hop = (xa: number, xb: number, ya: number, yb: number, h: number, kind = "building"): Nha => ({
   kind,
   shape: "box",
@@ -117,9 +117,9 @@ const RONG = [5, 4, 6, 4.5, 5.5];
 const CAO = [6.5, 8, 7, 9.5, 6];
 
 /** Quỹ đạo tâm thân xe từ xe theo đường trục sau. */
-const vet = (x: Xe, het: number): Track => x.vet(het);
+export const vet = (x: Xe, het: number): Track => x.vet(het);
 /** Lấy tổng quãng đường trục sau khi mũi xe chạm vạch (hàm đơn điệu) – tìm nhị phân. */
-function qKhi(dg: Duong, k: XeCung, dk: (p: P) => boolean, qMax = 400) {
+export function qKhi(dg: Duong, k: XeCung, dk: (p: P) => boolean, qMax = 400) {
   let lo = 0;
   let hi = qMax;
   for (let i = 0; i < 60; i++) {
@@ -131,10 +131,10 @@ function qKhi(dg: Duong, k: XeCung, dk: (p: P) => boolean, qMax = 400) {
   }
   return hi;
 }
-const evSapXep = (ds: Su[]) => ds.sort((a, b) => (a.t as number) - (b.t as number));
+export const evSapXep = (ds: Su[]) => ds.sort((a, b) => (a.t as number) - (b.t as number));
 /** Sự kiện Đừng làm: bỏ mọi việc sau lúc va chạm (phản xạ chưa kịp thì không có phanh). */
-const evSai = (ds: Su[], tVa: number) => evSapXep(ds.filter((e) => e.type === "collision" || (e.t as number) < tVa));
-const docNhan = (sc: SceneJson, nhan: Record<string, string>) => {
+export const evSai = (ds: Su[], tVa: number) => evSapXep(ds.filter((e) => e.type === "collision" || (e.t as number) < tVa));
+export const docNhan = (sc: SceneJson, nhan: Record<string, string>) => {
   for (const a of sc.actors) if (nhan[a.id]) a.label = nhan[a.id];
 };
 

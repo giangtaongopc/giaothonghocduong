@@ -138,3 +138,35 @@ hay xuyên nhà/tường, va chạm đúng lúc ghi, hai bên chỉ thấy nhau 
    phía xe bạn – trước đây xe bạn có thể lọt ra sau lưng máy quay (gặp ở BM025; các cảnh đã duyệt BM001, BM002, BM003, BM004,
    BM005, BM017 đổi góc nhẹ ở đúng những lúc đó). BM004, BM005 (nhóm 1) xe bạn xuất phát ngoài khung cảnh nên ≈ 2 s đầu chưa
    hiện xe – lỗi có từ trước, chờ chủ dự án đồng ý áp `khungChuaXuatPhat` như nhóm 4.
+
+## 19/12/2026 – mô phỏng nhóm 6 (BM027–BM030, Che khuất do xe buýt / xe đưa đón)
+
+Dựng lại ở `website/scripts/diem-mu-canh/nhom6.ts` (dùng lại hàm tầm nhìn bằng đường ngắm của `nhom5.ts`; người đi bộ có
+thân tròn bán kính 0,22–0,25 m, chỉ "được thấy" khi đã bước xuống lòng đường). Luật đối chiếu nguyên văn Luật 36/2024/QH15:
+Điều 12 khoản 3 điểm e (khu vực có trường học), điểm h (tín hiệu xin đường của xe cùng chiều phía trước), điểm i (điểm dừng xe
+có khách lên, xuống); Điều 13 khoản 2 (chuyển làn có tín hiệu, quan sát); Điều 14 khoản 2 (vượt bên trái); Điều 30 khoản 1
+điểm b (người đi bộ qua đường nơi không có vạch: quan sát, chỉ qua khi an toàn). Biển I.434a (bến xe buýt), W.225 (trẻ em) lấy
+từ thư viện QCVN 41 sẵn có.
+**Số giả định**: đường phố 4 làn (mỗi chiều làn ô tô 3,5 m + làn xe máy 2,5 m, vỉa hè 3 m), kích thước xe buýt 11 × 2,5 m, xe
+đưa đón 8 × 2,3 m, vị trí mắt tài xế, tốc độ đi bộ 1,1–1,4 m/s, tốc độ xe, phản xạ 0,75 s, phanh.
+
+1. **BM027** (bạn là học sinh xuống xe đưa đón) – phố trước trường hẹp, mỗi chiều 1 làn 3,5 m, tường rào trường có cổng,
+   biển W.225 hai đầu. Xe đưa đón đỗ sát lề trước cổng; Đừng làm: học sinh xuống cửa trước, men hông xe ra sau đuôi rồi băng
+   qua → ô tô **ngược chiều** (30 km/h) chỉ thấy em ≈ 1,4 s trước → va ≈ 14 km/h. **Lệch ngân hàng**: ngân hàng viết xe tới
+   "từ hướng sau đuôi xe", nhưng xe cùng chiều đi sau xe đưa đón thì nhìn thấy em dọc hông xe, không bị che – hình học không
+   dựng được; chính cảnh sinh tự động của ngân hàng cũng dùng xe ngược chiều. Nên làm: đứng chờ trên vỉa hè cách mép 1,5 m,
+   xe đưa đón xi nhan rồi đi, ô tô qua hẳn, nhìn hai phía rồi mới qua đường.
+2. **BM028** – xe buýt đỗ sát lề ở bến (vạch vàng, mái chờ, biển I.434a). Hành khách xuống cửa trước, đi dọc mép vỉa hè rồi băng
+   qua ngay trước đầu xe buýt. Đừng làm: xe máy 40 km/h vượt sát hông trái xe buýt (cách 0,4 m) → va ≈ 33 km/h. Nên làm (Điều 12
+   khoản 3 điểm i): giữ cách hông xe buýt 1 m, giảm dần còn ≈ 16 km/h khi tới đuôi xe, thấy khách thì phanh, chờ khách qua làn
+   rồi đi tiếp (≈ 13 km/h, không phải dừng hẳn).
+3. **BM029** (bạn là tài xế xe buýt rời bến) – Đừng làm: xi nhan 1 s rồi cho xe chạy; xe máy đang vượt sát hông trái (cách
+   0,3 m, chuyển sang làn ô tô 12 m trước đuôi xe) nằm trong vùng khuất gương trái → va ≈ 11 km/h. Nên làm: xi nhan, chờ ít nhất
+   3 s và chờ xe máy qua hẳn đầu xe; xe máy cũng giảm tốc khi thấy xi nhan (Điều 12 khoản 3 điểm h) và giữ cách 1 m.
+4. **BM030** – xe buýt dừng cách lề 1,3 m (khoảng hở bên phải). Dòng ô tô cùng chiều lách sang trái để vượt xe buýt – đó là lý do
+   người đi xe máy muốn len bên phải. Đừng làm: len vào khe phải → hành khách bước xuống cửa giữa ra vỉa hè → va ≈ 17 km/h. Nên
+   làm: dừng sau đuôi xe buýt 6 m, chờ khách lên vỉa hè và dòng ô tô qua, xi nhan trái, vượt bên trái (Điều 14 khoản 2), xi nhan
+   phải rồi trở về làn.
+
+Test (`engine.test.ts`, "nhóm 6"): không xe nào leo vỉa hè hay xuyên nhà/tường, va chạm ≥ 10 km/h đúng lúc ghi, BM027, BM028,
+BM030 thấy nhau < 1,5 s trước va chạm, Nên làm không chạm.
