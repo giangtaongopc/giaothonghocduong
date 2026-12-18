@@ -125,15 +125,15 @@ hay xuyên nhà/tường, va chạm đúng lúc ghi, hai bên chỉ thấy nhau 
    Đừng làm: cả hai giữ ≈ 30 km/h → thấy nhau ≈ 1 s trước → va chạm ≈ 23 km/h. Nên làm: xe máy giảm tốc từ xa, dừng ở mép giao
    lộ (mắt đã qua góc rào), nhường ô tô qua hẳn rồi đi; ô tô cũng giảm còn ≈ 14 km/h khi tới gần (đầu Điều 22: tới gần nơi
    giao nhau phải quan sát, giảm tốc độ).
-3. **BM025** – ngã tư không đèn: đường chính 2 làn mỗi chiều 3,5 m, đường ngang 1 làn mỗi chiều. Xe máy của bạn đi làn phải,
-   xi nhan trái, chuyển dần sang làn trái (Điều 15 khoản 2). Ô tô gầm cao chờ rẽ trái ở làn trái phía đối diện, **đầu xe ở mép
-   giao lộ** (ngân hàng đặt đầu xe giữa giao lộ, chắn đường rẽ của bạn); nó chạy tới 8 m/s, bật xi nhan trái, phanh 2 m/s² dừng
-   lúc ≈ 6,5 s khi bạn còn cách giao lộ ≈ 25 m – dừng vì phải nhường xe ngược chiều (chính bạn). Bản đầu để ô tô đứng sẵn từ
-   giây 0 nên trông như đỗ giữa đường không lý do (chủ dự án góp ý 18/12).
-   Dòng xe máy đi thẳng ở làn phải bị thân ô tô che (ô tô cao 1,75 m > mắt người đi xe máy 1,4 m); thêm xe máy thứ hai phía
-   sau (ngân hàng: "dòng xe ngược chiều liên tục"). Đừng làm: thấy ô tô đứng chờ, rẽ luôn → va chạm ≈ 35 km/h. Nên làm (Điều 15
-   khoản 3): dừng trước vạch giữa, nhích chậm nhìn qua đầu ô tô, nhường hết xe đi thẳng rồi mới rẽ; ô tô chờ bạn rẽ xong mới
-   rẽ trái (ngân hàng để ô tô đứng yên mãi).
+3. **BM025** – ngã tư không đèn: đường chính 2 làn mỗi chiều 3,5 m, đường ngang 1 làn mỗi chiều. Ngân hàng ghi sai lầm là
+   "rẽ trái **theo xe trước** mà không kiểm tra làn xe đi thẳng bị che", giờ cao điểm dòng xe ngược chiều liên tục. Nên ô tô
+   gầm cao chờ rẽ là xe **phía trước bạn, cùng chiều**, làn trái, đầu xe ở mép giao lộ; nó chờ vì dòng xe ngược chiều đi thẳng
+   (ô tô làn trái, xe máy làn phải) chạy liên tục (Điều 15 khoản 3). Bạn đi làn phải, xi nhan, chuyển dần sang làn trái (Điều 15
+   khoản 2), dừng sau ô tô 2 m – thân ô tô (cao 1,75 m > mắt người đi xe máy 1,4 m) che làn ngược chiều phía trước. Xe cuối của
+   dòng qua, ô tô rẽ. Đừng làm: bám theo sau 0,6 s; giả định bạn chỉ nhìn sang làn đối diện khi mũi xe đã qua vạch giữa 0,5 m,
+   xe đi thẳng cũng chỉ phản ứng khi bạn lấn sang phần đường của nó → va xe máy đi thẳng ≈ 28 km/h. Nên làm: không bám theo, lên
+   mép giao lộ dừng nhìn lại, nhường hết xe đi thẳng rồi mới rẽ. Bản trước (đặt ô tô chờ rẽ ở phía ngược chiều) hiểu sai ngân
+   hàng – chủ dự án góp ý 18/12.
 4. Máy quay Toàn cảnh / Trên cao (`khungHinh`, áp cho mọi cảnh): khung rộng hơn trần 45 m (vật cản ở xa) thì tâm khung kéo về
    phía xe bạn – trước đây xe bạn có thể lọt ra sau lưng máy quay (gặp ở BM025; các cảnh đã duyệt BM001, BM002, BM003, BM004,
    BM005, BM017 đổi góc nhẹ ở đúng những lúc đó). BM004, BM005 (nhóm 1) xe bạn xuất phát ngoài khung cảnh nên ≈ 2 s đầu chưa

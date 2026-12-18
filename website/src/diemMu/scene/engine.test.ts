@@ -869,32 +869,44 @@ describe("nhóm 5 – giao lộ và đường hẻm (tầm nhìn bị nhà / tư
     expect(h[1] + 2.25).toBeLessThan(tr.p[0][1]); // ô tô đã qua khỏi làn xe máy
   });
 
-  it("BM025: xe máy đi làn phải rồi xi nhan chuyển sang làn trái để rẽ trái; ô tô chờ rẽ đứng yên ở Đừng làm, chỉ rẽ sau khi bạn rẽ xong", () => {
+  it("BM025: ô tô phía trước cùng chiều chờ rẽ trái vì dòng xe ngược chiều; Đừng làm bám theo ô tô rẽ luôn, Nên làm lên mép giao lộ nhìn lại, nhường xe đi thẳng", () => {
     const sc = doc("BM025");
+    const luc = (tr: number[][], t: number) => tr.find((q) => q[0] >= t)!;
     for (const v of ["wrong", "right"] as const) {
-      const tr = sc.variants[v].tracks;
-      expect(tr.p[0][2]).toBeLessThan(-3.5);
-      const truocRe = tr.p.find((q) => q[1] > -6)!;
-      expect(truocRe[2]).toBeGreaterThan(-3.5);
+      const V = sc.variants[v];
+      const tr = V.tracks;
+      expect(tr.p[0][2]).toBeLessThan(-3.5); // bạn bắt đầu ở làn phải
+      const truocRe = tr.p.find((q) => q[1] > -14)!;
+      expect(truocRe[2]).toBeGreaterThan(-3.5); // đã chuyển sang làn trái trước khi rẽ
       expect(truocRe[2]).toBeLessThan(0);
-      expect(sc.variants[v].xiNhan!.p[0][0]).toBeLessThan(tr.p.find((q) => q[2] > -5)![0]);
-      expect(tr.h[0][2]).toBeGreaterThan(3.5); // xe đi thẳng ở làn phải
+      expect(V.xiNhan!.p[0][0]).toBeLessThan(tr.p.find((q) => q[2] > -5)![0]);
+      // ô tô cùng chiều với bạn (về đông), làn trái, phía trước bạn, đứng chờ ở mép giao lộ
+      expect(tr.o[0][2]).toBeCloseTo(-1.75, 1);
+      expect(Math.abs(tr.o[0][3])).toBeLessThan(0.05);
+      expect(tr.o[0][1] + 2.4).toBeLessThan(-3.5); // mũi xe chưa lấn vào giao lộ
+      expect(tr.o[0][1]).toBeGreaterThan(tr.p[0][1]);
+      expect(tr.o[tr.o.length - 1][3]).toBeCloseTo(Math.PI / 2, 1); // ô tô rẽ trái về bắc
+      for (const id of ["h", "h2", "c2"]) expect(tr[id][0][2]).toBeCloseTo(5.25, 1); // xe máy ngược chiều làn phải
+      for (const id of ["c1", "c3"]) expect(tr[id][0][2]).toBeCloseTo(1.75, 1); // ô tô ngược chiều làn trái
+      // ô tô chỉ lăn bánh sau khi bạn đã dừng phía sau nó và xe cuối của dòng ngược chiều (c3) đã qua
+      const oDi = tr.o.find((q) => q[4] > 0.1)!;
+      const go = V.events.filter((e) => e.type === "go" && e.by === "o");
+      expect(go.length).toBe(1);
+      const pDung = V.events.find((e) => e.type === "wait" && e.by === "p")!;
+      expect(oDi[0] - (pDung.t as number)).toBeGreaterThan(1.5);
+      expect(luc(tr.c3, oDi[0])[1]).toBeLessThan(-6);
     }
-    // ô tô chạy tới (không đứng sẵn giữa đường), dừng ở mép giao lộ trước khi bạn tới giao lộ, rồi đứng yên tới hết Đừng làm
-    const o = sc.variants.wrong.tracks.o;
-    expect(o[0][4]).toBeGreaterThan(5);
-    expect(o[0][1]).toBeGreaterThan(30);
-    const iDung = o.findIndex((q) => q[4] === 0);
-    expect(iDung).toBeGreaterThan(0);
-    const pLucDung = sc.variants.wrong.tracks.p.find((q) => q[0] >= o[iDung][0])!;
-    expect(pLucDung[1]).toBeLessThan(-10); // bạn còn cách giao lộ khi ô tô dừng nhường
-    expect(o[iDung][1] - 2.4).toBeGreaterThan(3.5); // mũi xe (tâm thân + 2,4) không lấn vào giao lộ
-    expect(new Set(o.slice(iDung).map((q) => `${q[1]},${q[2]}`)).size).toBe(1);
-    const tr = sc.variants.right.tracks;
-    const iDungD = tr.o.findIndex((q) => q[4] === 0);
-    const oDi = tr.o.slice(iDungD).find((q) => q[4] > 0.1)!;
-    const p = tr.p.find((q) => q[0] >= oDi[0])!;
-    expect(p[2]).toBeGreaterThan(7); // bạn đã ra khỏi đường chính
-    expect(tr.o[tr.o.length - 1][3]).toBeCloseTo((3 * Math.PI) / 2, 1); // ô tô rẽ trái về nam
+    // Đừng làm: bám theo ô tô (đi chưa tới 1 s sau ô tô) → va xe máy đi thẳng
+    const sai = sc.variants.wrong;
+    const goP = sai.events.find((e) => e.type === "go" && e.by === "p")!.t as number;
+    const goO = sai.events.find((e) => e.type === "go" && e.by === "o")!.t as number;
+    expect(goP - goO).toBeLessThan(1);
+    expect(sai.outcome.with_).toBe("h");
+    // Nên làm: dừng lần hai ở mép giao lộ; chỉ rẽ khi h và h2 đã qua mũi xe bạn
+    const dung = sc.variants.right;
+    const tDi = dung.events.find((e) => e.type === "go" && e.by === "p")!.t as number;
+    expect(dung.events.filter((e) => e.type === "wait" && e.by === "p").length).toBe(2);
+    const pDi = luc(dung.tracks.p, tDi);
+    for (const id of ["h", "h2"]) expect(luc(dung.tracks[id], tDi)[1]).toBeLessThan(pDi[1]);
   });
 });
