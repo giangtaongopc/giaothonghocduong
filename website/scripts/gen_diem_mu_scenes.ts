@@ -27,6 +27,9 @@
 //  6. Nhóm 4 "Hai bên hông phương tiện" BM016–BM020 (18/12/2026): container chỉ có đầu kéo, xe lớn rẽ/tấp lề không tính
 //     đường quét thân xe (va chạm trên vỉa hè), xe máy làn trái – xe tải làn phải → dựng lại theo động học xe thật ở
 //     scripts/diem-mu-canh/nhom4.ts (đường đi trục sau, rơ-moóc gập theo khớp nối, góc phố bo tròn, bến xe buýt QCVN 41).
+//  7. Nhóm 5 "Giao lộ và đường hẻm" BM021, BM022, BM025 (18/12/2026): tường rào ngắn để hở tầm nhìn, ô tô BM022 đến từ bên
+//     trái mà xe máy nhường (ngược Điều 22 khoản 2 Luật 36), biển W.205 đặt bên trái chiều đi, ô tô chờ rẽ BM025 đứng chắn
+//     đường rẽ → dựng lại ở scripts/diem-mu-canh/nhom5.ts (tầm nhìn tính bằng đường ngắm qua nhà/tường/thân xe).
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -35,6 +38,7 @@ import { DA_BO } from "../src/diemMu/daBo.ts";
 import { quyDao, r2, type SceneJson, type Sign } from "./diem-mu-canh/chung.ts";
 import { vaBM011, vaBM012, vaBM013, vaBM015 } from "./diem-mu-canh/nhom3.ts";
 import { khungChuaXuatPhat, vaBM016, vaBM017, vaBM018, vaBM019, vaBM020 } from "./diem-mu-canh/nhom4.ts";
+import { vaBM021, vaBM022, vaBM025 } from "./diem-mu-canh/nhom5.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const nguon = resolve(root, "../nganhangthoatdiemmu/Sinh Tinh Huong Auto");
@@ -59,6 +63,9 @@ const DA_LAM = [
   "BM018",
   "BM019",
   "BM020",
+  "BM021",
+  "BM022",
+  "BM025",
 ];
 
 const DO_XE = (x: number, y: number, facing = 0): Sign => ({ code: "I.408", x, y, facing, label: "Nơi đỗ xe" });
@@ -246,6 +253,9 @@ const VA_CANH: Record<string, (sc: SceneJson) => void> = {
   BM018: (sc) => (vaBM018(sc), khungChuaXuatPhat(sc)),
   BM019: (sc) => (vaBM019(sc), khungChuaXuatPhat(sc)),
   BM020: (sc) => (vaBM020(sc), khungChuaXuatPhat(sc)),
+  BM021: (sc) => (vaBM021(sc), khungChuaXuatPhat(sc)),
+  BM022: (sc) => (vaBM022(sc), khungChuaXuatPhat(sc)),
+  BM025: (sc) => (vaBM025(sc), khungChuaXuatPhat(sc)),
 };
 
 const doc = (p: string) => JSON.parse(readFileSync(p, "utf8").replace(/^﻿/, ""));

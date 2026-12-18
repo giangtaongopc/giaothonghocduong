@@ -734,3 +734,158 @@ describe("nhóm 4 – hai bên hông phương tiện (dựng theo động học 
     expect(dung[1] + 5.5).toBeLessThan(Math.max(...xs));
   });
 });
+
+describe("nhóm 5 – giao lộ và đường hẻm (tầm nhìn bị nhà / tường / thân xe che)", () => {
+  type Q = [number, number];
+  const doc = (id: string) => JSON.parse(readFileSync(resolve(D, `${id}.json`), "utf8")) as Scene;
+  const v5 = vocab as Vocab;
+  const hop = (x: number, y: number, h: number, a0: number, a1: number, b: number): Q[] =>
+    (
+      [
+        [a1, b],
+        [a1, -b],
+        [a0, -b],
+        [a0, b],
+      ] as Q[]
+    ).map((q) => toWorld({ x, y, h, v: 0 }, q));
+  const than = (sc: Scene, variant: "wrong" | "right", id: string, t: number): Q[] => {
+    const a = sc.actors.find((x) => x.id === id)!;
+    const p = poseOf(sc, variant, a, t);
+    const d = v5.vehicles[a.type];
+    return hop(p.x, p.y, p.h, -d.L / 2, d.L / 2, d.W / 2);
+  };
+  const chong = (A: Q[], B: Q[]) => {
+    for (const P of [A, B])
+      for (let i = 0; i < P.length; i++) {
+        const [x1, y1] = P[i];
+        const [x2, y2] = P[(i + 1) % P.length];
+        const nx = y1 - y2;
+        const ny = x2 - x1;
+        const a = A.map(([x, y]) => x * nx + y * ny);
+        const b = B.map(([x, y]) => x * nx + y * ny);
+        if (Math.max(...a) < Math.min(...b) || Math.max(...b) < Math.min(...a)) return false;
+      }
+    return true;
+  };
+  const deLen = (poly: Q[], vung: Q[]) => {
+    for (let i = 0; i < poly.length; i++) {
+      const [x1, y1] = poly[i];
+      const [x2, y2] = poly[(i + 1) % poly.length];
+      for (let k = 0; k <= 20; k++) if (pointInPoly([x1 + ((x2 - x1) * k) / 20, y1 + ((y2 - y1) * k) / 20], vung)) return true;
+    }
+    return false;
+  };
+  const dsT = (het: number) => Array.from({ length: Math.floor(het / 0.1) + 1 }, (_, i) => i * 0.1);
+  const IDS = ["BM021", "BM022", "BM025"];
+
+  it("không xe nào leo vỉa hè hay xuyên nhà / tường rào ở mọi thời điểm", { timeout: 30000 }, () => {
+    for (const id of IDS) {
+      const sc = doc(id);
+      const he = sc.ground.filter((g) => g.kind === "sidewalk").map((g) => g.poly as Q[]);
+      const nha = sc.objects
+        .filter((o) => o.kind === "building" || o.kind === "wall")
+        .map((o) => ({ x: o.x, y: o.y, r: Math.hypot(o.l, o.w) / 2, P: hop(o.x, o.y, o.rot, -o.l / 2, o.l / 2, o.w / 2) }));
+      const loi: string[] = [];
+      for (const v of ["wrong", "right"] as const)
+        for (const a of sc.actors)
+          for (const t of dsT(sc.variants[v].duration)) {
+            const P = than(sc, v, a.id, t);
+            const [cx, cy] = P[0];
+            if (he.some((g) => deLen(P, g))) loi.push(`${id} ${v} ${a.id} vỉa hè t=${t.toFixed(1)}`);
+            if (nha.some((n) => Math.hypot(n.x - cx, n.y - cy) < n.r + 6 && chong(P, n.P))) loi.push(`${id} ${v} ${a.id} xuyên nhà t=${t.toFixed(1)}`);
+          }
+      expect(loi).toEqual([]);
+    }
+  });
+
+  it("Đừng làm va chạm đúng lúc thân xe chạm nhau, không còn sự kiện nào sau va chạm; Nên làm không xe nào chạm nhau", () => {
+    for (const id of IDS) {
+      const sc = doc(id);
+      const w = sc.variants.wrong;
+      const va = w.events.find((e) => e.type === "collision")!;
+      expect(va, id).toBeDefined();
+      expect(
+        w.events.every((e) => e.t <= va.t),
+        `${id} sự kiện sau va chạm`,
+      ).toBe(true);
+      expect(
+        [0, 0.1, 0.2, 0.3].some((d) => chong(than(sc, "wrong", va.a!, va.t + d), than(sc, "wrong", va.b!, va.t + d))),
+        `${id} chạm`,
+      ).toBe(true);
+      expect(chong(than(sc, "wrong", va.a!, va.t - 0.3), than(sc, "wrong", va.b!, va.t - 0.3)), `${id} chạm sớm`).toBe(false);
+      const ids = sc.actors.map((a) => a.id);
+      for (const t of dsT(sc.variants.right.duration))
+        for (let i = 0; i < ids.length; i++)
+          for (let j = i + 1; j < ids.length; j++)
+            expect(chong(than(sc, "right", ids[i], t), than(sc, "right", ids[j], t)), `${id} Nên làm ${ids[i]}–${ids[j]} t=${t.toFixed(1)}`).toBe(false);
+    }
+  });
+
+  it("hai bên chỉ thấy nhau khi đã rất gần (dưới 1,5 s trước va chạm) – góc khuất là nguyên nhân", () => {
+    for (const id of IDS) {
+      const w = doc(id).variants.wrong;
+      const va = w.events.find((e) => e.type === "collision")!;
+      const thay = w.events.filter((e) => e.type === "seen" && (e.by === "p" || e.target === "p"));
+      expect(thay.length, id).toBeGreaterThanOrEqual(2);
+      for (const e of thay) expect(va.t - e.t, `${id} thấy lúc ${e.t}`).toBeLessThan(1.5);
+    }
+  });
+
+  it("BM021: hẻm không đặt biển; Nên làm dừng hẳn ở miệng hẻm, chưa vào lòng đường khi còn ô tô tới gần", () => {
+    const sc = doc("BM021");
+    expect(sc.signs).toEqual([]);
+    const tr = sc.variants.right.tracks;
+    const dung = tr.p.filter((q) => q[4] === 0);
+    expect(dung.length).toBeGreaterThan(8);
+    const vaoDuong = tr.p.find((q) => q[2] + 0.95 > -3.75)!; // mũi xe qua mép đường
+    for (const id of ["h", "x2"]) {
+      const o = tr[id].find((q) => q[0] >= vaoDuong[0])!;
+      const quaHem = o[1] - 2.25 > 2; // đuôi ô tô đã qua hẳn miệng hẻm
+      const conXa = o[1] + 2.25 < -40;
+      expect(quaHem || conXa, `${id} lúc xe máy vào đường t=${vaoDuong[0]}`).toBe(true);
+    }
+    expect(tr.p[tr.p.length - 1][3]).toBeCloseTo(Math.PI, 1); // rẽ trái, đi về tây
+  });
+
+  it("BM022: ô tô đến từ BÊN PHẢI xe máy (Điều 22 khoản 2); biển W.205a đặt bên phải chiều đi; Nên làm xe máy nhường", () => {
+    const sc = doc("BM022");
+    for (const v of ["wrong", "right"] as const) {
+      const p0 = sc.variants[v].tracks.p[0];
+      const h0 = sc.variants[v].tracks.h[0];
+      // bên phải của hướng đi p: tích có hướng âm
+      expect(Math.cos(p0[3]) * (h0[2] - p0[2]) - Math.sin(p0[3]) * (h0[1] - p0[1])).toBeLessThan(0);
+    }
+    for (const s of sc.signs) {
+      expect(s.code).toBe("W.205a");
+      // bên phải chiều đi `facing`
+      expect(Math.cos(s.facing ?? 0) * s.y - Math.sin(s.facing ?? 0) * s.x).toBeLessThan(-3);
+    }
+    const tr = sc.variants.right.tracks;
+    const dung = tr.p.filter((q) => q[4] === 0);
+    expect(dung.length).toBeGreaterThan(4);
+    for (const q of dung) expect(q[2] + 0.95).toBeLessThan(-3); // dừng trước mép đường ngang
+    const di = tr.p.find((q) => q[0] > dung[0][0] && q[4] > 0.3)!;
+    const h = tr.h.find((q) => q[0] >= di[0])!;
+    expect(h[1] + 2.25).toBeLessThan(tr.p[0][1]); // ô tô đã qua khỏi làn xe máy
+  });
+
+  it("BM025: xe máy đi làn phải rồi xi nhan chuyển sang làn trái để rẽ trái; ô tô chờ rẽ đứng yên ở Đừng làm, chỉ rẽ sau khi bạn rẽ xong", () => {
+    const sc = doc("BM025");
+    for (const v of ["wrong", "right"] as const) {
+      const tr = sc.variants[v].tracks;
+      expect(tr.p[0][2]).toBeLessThan(-3.5);
+      const truocRe = tr.p.find((q) => q[1] > -6)!;
+      expect(truocRe[2]).toBeGreaterThan(-3.5);
+      expect(truocRe[2]).toBeLessThan(0);
+      expect(sc.variants[v].xiNhan!.p[0][0]).toBeLessThan(tr.p.find((q) => q[2] > -5)![0]);
+      expect(tr.h[0][2]).toBeGreaterThan(3.5); // xe đi thẳng ở làn phải
+    }
+    const o = sc.variants.wrong.tracks.o;
+    expect(new Set(o.map((q) => `${q[1]},${q[2]}`)).size).toBe(1);
+    const tr = sc.variants.right.tracks;
+    const oDi = tr.o.find((q) => q[4] > 0.1)!;
+    const p = tr.p.find((q) => q[0] >= oDi[0])!;
+    expect(p[2]).toBeGreaterThan(7); // bạn đã ra khỏi đường chính
+    expect(tr.o[tr.o.length - 1][3]).toBeCloseTo((3 * Math.PI) / 2, 1); // ô tô rẽ trái về nam
+  });
+});

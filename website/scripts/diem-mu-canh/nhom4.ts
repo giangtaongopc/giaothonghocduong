@@ -6,26 +6,26 @@
 // quay, tốc độ, gia tốc, thời gian phản xạ là SỐ GIẢ ĐỊNH để dựng hình (ghi ở docs/diem-mu/van-de-du-lieu.md).
 import { chongLan, cungTron, deLen, doiLan, duongTrucSau, huongRoMooc, r2, thanXe, tron4, type Doan, type SceneJson, type Track } from "./chung.ts";
 
-type P = [number, number];
-type Vung = { kind: string; z: number; poly: P[] };
-type Vach = { style: string; color: string; w: number; pts: P[] };
-type Nha = { kind: string; shape: string; x: number; y: number; l: number; w: number; h: number; rot: number; label?: string };
-type Su = Record<string, unknown>;
-const kmh = (v: number) => Math.round(v * 3.6);
+export type P = [number, number];
+export type Vung = { kind: string; z: number; poly: P[] };
+export type Vach = { style: string; color: string; w: number; pts: P[] };
+export type Nha = { kind: string; shape: string; x: number; y: number; l: number; w: number; h: number; rot: number; label?: string };
+export type Su = Record<string, unknown>;
+export const kmh = (v: number) => Math.round(v * 3.6);
 const BUOC = 0.25;
 
 // ───────────────────────── dựng nền đường ─────────────────────────
-const chuNhat = (x0: number, y0: number, x1: number, y1: number): P[] => [
+export const chuNhat = (x0: number, y0: number, x1: number, y1: number): P[] => [
   [x0, y0],
   [x1, y0],
   [x1, y1],
   [x0, y1],
 ];
-const nhua = (poly: P[]): Vung => ({ kind: "asphalt", z: 0, poly });
-const he = (poly: P[]): Vung => ({ kind: "sidewalk", z: 0, poly });
-const vach = (style: "dashed" | "solid", color: "white" | "yellow", pts: P[], w = 0.15): Vach => ({ style, color, w, pts });
+export const nhua = (poly: P[]): Vung => ({ kind: "asphalt", z: 0, poly });
+export const he = (poly: P[]): Vung => ({ kind: "sidewalk", z: 0, poly });
+export const vach = (style: "dashed" | "solid", color: "white" | "yellow", pts: P[], w = 0.15): Vach => ({ style, color, w, pts });
 /** Đoạn kẻ dọc trục x (y cố định) chia theo các khoảng [x0, x1]. */
-const doanX = (y: number, khoang: [number, number][], style: "dashed" | "solid", color: "white" | "yellow", w = 0.15) =>
+export const doanX = (y: number, khoang: [number, number][], style: "dashed" | "solid", color: "white" | "yellow", w = 0.15) =>
   khoang.map(([a, b]) =>
     vach(
       style,
@@ -37,7 +37,7 @@ const doanX = (y: number, khoang: [number, number][], style: "dashed" | "solid",
       w,
     ),
   );
-const doanY = (x: number, khoang: [number, number][], style: "dashed" | "solid", color: "white" | "yellow", w = 0.15) =>
+export const doanY = (x: number, khoang: [number, number][], style: "dashed" | "solid", color: "white" | "yellow", w = 0.15) =>
   khoang.map(([a, b]) =>
     vach(
       style,
@@ -54,7 +54,7 @@ const doanY = (x: number, khoang: [number, number][], style: "dashed" | "solid",
  * Góc vỉa hè bo tròn ở giao lộ (góc phố đường ngang/đường nhánh). Góc phía (sx, sy) = dấu x, y của khối nhà; mép đường
  * chính y = sy·yM, mép đường nhánh x = sx·xN, bán kính bó vỉa rc, vỉa hè rộng b, kéo dài tới xa ±dai.
  */
-function heGoc(sx: 1 | -1, sy: 1 | -1, xN: number, yM: number, rc: number, b: number, dai = 80): P[] {
+export function heGoc(sx: 1 | -1, sy: 1 | -1, xN: number, yM: number, rc: number, b: number, dai = 80): P[] {
   const cx = sx * (xN + rc);
   const cy = sy * (yM + rc);
   // cung từ phía đường chính (điểm (sx·(xN+rc), sy·yM)) sang phía đường nhánh (điểm (sx·xN, sy·(yM+rc)))
@@ -66,7 +66,7 @@ function heGoc(sx: 1 | -1, sy: 1 | -1, xN: number, yM: number, rc: number, b: nu
 }
 
 /** Dãy nhà phố mặt tiền ở y = yMat (phia = +1: nhà ở phía bắc), từ x0 tới x1, chừa các khoảng trống (đường nhánh). */
-function dayNha(x0: number, x1: number, yMat: number, phia: 1 | -1, chua: [number, number][] = []): Nha[] {
+export function dayNha(x0: number, x1: number, yMat: number, phia: 1 | -1, chua: [number, number][] = []): Nha[] {
   const dai = [8.4, 10.4, 12.4];
   const cao = [6, 8.5, 11, 13.5];
   const out: Nha[] = [];
@@ -86,7 +86,7 @@ function dayNha(x0: number, x1: number, yMat: number, phia: 1 | -1, chua: [numbe
 
 // ───────────────────────── chuyển động ─────────────────────────
 /** Tích phân tốc độ theo quãng đường: v(q) → q(t), v(t), lấy mẫu 0,01 s; dừng hẳn từ tDung (va chạm). */
-function chay(vq: (q: number) => number, het: number, tDung = Infinity) {
+export function chay(vq: (q: number) => number, het: number, tDung = Infinity) {
   const dt = 0.01;
   const qs: number[] = [0];
   const vs: number[] = [vq(0)];
@@ -102,7 +102,7 @@ function chay(vq: (q: number) => number, het: number, tDung = Infinity) {
 }
 
 /** Hồ sơ tốc độ theo quãng đường: các mốc [q, v] nối bằng gia tốc đều (v² tuyến tính theo q). */
-function hoSo(moc: [number, number][]) {
+export function hoSo(moc: [number, number][]) {
   return (q: number) => {
     if (q <= moc[0][0]) return moc[0][1];
     for (let i = 0; i < moc.length - 1; i++) {
@@ -114,14 +114,14 @@ function hoSo(moc: [number, number][]) {
   };
 }
 
-interface XeCung {
+export interface XeCung {
   /** từ trục sau tới đuôi (âm), tới mũi xe (dương), nửa bề rộng */
   sau: number;
   truoc: number;
   nua: number;
 }
 /** Xe thân cứng chạy theo đường trục sau `dg` với chuyển động `cd`: tư thế trục sau, tâm thân xe, thân xe lúc t. */
-function xeTheoDuong(dg: ReturnType<typeof duongTrucSau>, cd: ReturnType<typeof chay>, x: XeCung) {
+export function xeTheoDuong(dg: ReturnType<typeof duongTrucSau>, cd: ReturnType<typeof chay>, x: XeCung) {
   const giua = (x.sau + x.truoc) / 2;
   const truc = (t: number) => dg.tai(cd.q(t));
   return {
@@ -145,7 +145,7 @@ function xeTheoDuong(dg: ReturnType<typeof duongTrucSau>, cd: ReturnType<typeof 
 }
 
 /** Xe hai bánh / ô tô chạy thẳng theo trục x ở làn y (tâm xe), quãng đường theo `cd`. */
-function thang(x0: number, y: number, cd: ReturnType<typeof chay>, L: number, W: number) {
+export function thang(x0: number, y: number, cd: ReturnType<typeof chay>, L: number, W: number) {
   return {
     tam: (t: number) => ({ x: x0 + cd.q(t), y }),
     than: (t: number) => thanXe(x0 + cd.q(t), y, 0, -L / 2, L / 2, W / 2),
@@ -160,7 +160,7 @@ function thang(x0: number, y: number, cd: ReturnType<typeof chay>, L: number, W:
   };
 }
 
-function timLuc(tu: number, den: number, dk: (t: number) => boolean, buoc = 0.01) {
+export function timLuc(tu: number, den: number, dk: (t: number) => boolean, buoc = 0.01) {
   for (let t = tu; t <= den; t += buoc) if (dk(t)) return Math.round(t * 100) / 100;
   return -1;
 }
@@ -334,7 +334,7 @@ export function vaBM016(sc: SceneJson) {
 export type { Doan };
 
 /** Xe chạy theo đường trục sau, quãng đường theo hồ sơ tốc độ – trả về đối tượng xe + hàm tạo bản dừng tại tDung. */
-function xeCung(dg: ReturnType<typeof duongTrucSau>, vq: (q: number) => number, x: XeCung, het = 60) {
+export function xeCung(dg: ReturnType<typeof duongTrucSau>, vq: (q: number) => number, x: XeCung, het = 60) {
   const tao = (tDung?: number) => {
     const cd = chay(vq, het, tDung);
     return { ...xeTheoDuong(dg, cd, x), cd };
@@ -343,7 +343,7 @@ function xeCung(dg: ReturnType<typeof duongTrucSau>, vq: (q: number) => number, 
 }
 
 /** Xe chạy theo quỹ đạo [t, x, y] đều tuyến tính có tốc độ do hồ sơ theo thời gian – dùng cho xe hai bánh đổi làn nhẹ. */
-function vetTuHam(f: (t: number) => { x: number; y: number; h: number; v: number }, het: number): Track {
+export function vetTuHam(f: (t: number) => { x: number; y: number; h: number; v: number }, het: number): Track {
   const out: Track = [];
   for (let i = 0; i * BUOC <= het + 1e-9; i++) {
     const t = i * BUOC;
@@ -354,7 +354,7 @@ function vetTuHam(f: (t: number) => { x: number; y: number; h: number; v: number
 }
 
 /** Tốc độ theo thời gian (các mốc [t, v], tuyến tính) → quãng đường (tích phân 0,01 s), dừng từ tDung. */
-function theoGio(moc: [number, number][], het: number, tDung = Infinity) {
+export function theoGio(moc: [number, number][], het: number, tDung = Infinity) {
   const vt = (t: number) => {
     if (t <= moc[0][0]) return moc[0][1];
     for (let i = 0; i < moc.length - 1; i++)
