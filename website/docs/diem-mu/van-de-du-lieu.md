@@ -87,6 +87,8 @@ Góc phố bo tròn bán kính 5–8 m (giả định).
    máy (số giả định); xe buýt đi làn trái, tấp ngang qua làn xe máy vào bến, dừng cách bó vỉa 35 cm (vạch 9.2, biển I.434a,
    nhà chờ như BM012). Đừng làm: xe máy chạy sát lề lách hông phải →
    va chạm. Nên làm: giữ khoảng cách 8 m sau đuôi xe buýt, chờ xe buýt bật xi nhan trái ra khỏi bến.
-5. **BM020** – đường 3 làn một chiều, xe tải làn trái chuyển sang làn giữa. Đừng làm: xe máy chen vào giữa hai xe tải và tăng
+5. **BM020** – đường đôi có dải phân cách cứng, mỗi chiều 3 làn (2 làn ô tô + làn xe máy) – ngân hàng ghi "đường có nhiều
+   làn cùng chiều" (bản 18/12 đầu có vạch vàng tim đường với 1 làn ngược chiều / 3 làn cùng chiều là sai, đã sửa); xe tải
+   làn trái chuyển sang làn giữa. Đừng làm: xe máy chen vào giữa hai xe tải và tăng
    tốc → va chạm. Nên làm: ở làn phải, giảm tốc.
 6. Sự kiện mới `xi_nhan` (chữ "… bật xi nhan trái/phải") thay sự kiện "phát hiện" không có đối tượng của ngân hàng.
