@@ -71,6 +71,7 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 - 18/12 `d5abef3`: BM020 sửa đường thành đường đôi có dải phân cách, mỗi chiều 3 làn (trước vẽ sai 1 làn ngược / 3 làn cùng chiều). Kiểm: vitest src/diemMu 50/50, tsc -b, build (D:), chụp 3D.
 - 18/12 `a1d1148`: BM020 dựng lại logic (xe máy muốn rẽ trái ở ngã tư → chen giữa hai xe tải là sai; Nên làm chờ xe tải nhập làn rồi xi nhan sang làn 1). Kiểm: vitest src/diemMu 50/50, tsc -b, build (D:), chụp 3D.
 - 18/12 `d46708c`: BM020 thêm ngã tư có đèn (4 cột, vạch dừng, chu kỳ xanh→vàng→đỏ→xanh lại – trường `xanhLai`), xe làn giữa là ô tô con, Nên làm dừng đèn đỏ rồi rẽ trái. Kiểm: vitest src/diemMu 51/51, tsc -b, build (D:), chụp 3D.
+- 18/12 `87f0478`: BM020 ngã tư dời gần (x = 30), máy quay kéo cột đèn của hướng xe bạn vào khung – thấy đèn ngay trong Đừng làm. Kiểm: vitest src/diemMu 51/51, tsc -b, build (D:), chụp 3D Đừng làm 1 / 4,5 / 7,2 s + Nên làm + BM011.
 - Web: `feat/thoat-diem-mu` + `main` sau khi gộp; trang vẫn noindex, chưa vào menu. Chờ chủ dự án duyệt nhóm 2.
 
 ### 17/12/2026 – MT-044 Thoát Điểm Mù: sửa theo phản hồi (Claude, 713b3aa + ac2c134)
