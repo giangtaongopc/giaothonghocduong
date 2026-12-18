@@ -67,6 +67,7 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 - 18/12 nhóm 4 BM016–BM020 (hai bên hông) `6e0def6`: dựng lại theo động học xe thật (container rơ-moóc gập + vùng khuất rơ-moóc, góc phố bo tròn, bến xe buýt QCVN 41, xe lớn làn trái/xe máy làn phải, sự kiện xi_nhan). Kiểm: vitest src/diemMu 50/50, tsc -b, npm run build (D:). Nhóm 3 đã duyệt 18/12; nhóm 4 chờ duyệt.
 - 18/12 `bbe05a1`: màn chờ tải mô phỏng = đèn giao thông đổi màu; máy quay Toàn cảnh bám xe bạn + xe nguy hiểm từ giây đầu; nhóm 4 nới khung cảnh chứa chỗ xuất phát. Kiểm: vitest src/diemMu 50/50, tsc -b, build (D:), chụp 3D BM016/017/019/020.
 - 18/12 `417108e`: BM018 đổi sang đường nông thôn (làn 3,75 m + lề gia cố 1,25 m, cỏ + hàng cây), xe tải sát tim đường, xe đạp cách mép; va chạm cabin quét khi rẽ 5 km/h. Kiểm: vitest src/diemMu 50/50, tsc -b, build (D:), chụp 3D.
+- 18/12 `1f89b44`: BM019 mở rộng đường (mỗi chiều làn ô tô 3,5 m + làn xe máy 2,5 m), xe buýt tấp ngang qua làn xe máy vào bến. Kiểm: vitest src/diemMu 50/50, tsc -b, build (D:), chụp 3D.
 - Web: `feat/thoat-diem-mu` + `main` sau khi gộp; trang vẫn noindex, chưa vào menu. Chờ chủ dự án duyệt nhóm 2.
 
 ### 17/12/2026 – MT-044 Thoát Điểm Mù: sửa theo phản hồi (Claude, 713b3aa + ac2c134)
