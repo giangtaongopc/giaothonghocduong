@@ -410,7 +410,42 @@ export function vaBM030(sc: SceneJson) {
     y: r2(cham[1]),
     note: "Khe giữa xe buýt và bó vỉa là lối khách bước xuống – xe máy chen vào đúng lối đó, thân xe buýt che khách.",
   };
-  return { tX, tVa, tThay, tDungD, tDiD };
+
+  // Mở đầu (góp ý chủ dự án: xe buýt phải xi nhan khi vào bến): xe buýt chạy tới ở làn ô tô 9 m/s, xi nhan phải, tấp vào bến
+  // (R 80 m – lệch 1,7 m, góc trước không quét lên vỉa hè), phanh êm 2 m/s² dừng đúng chỗ cũ; dừng hẳn ≥ 1,5 s khách mới
+  // xuống. Cả diễn biến cũ (xe máy, ô tô, khách) lùi về sau D giây; trước đó mọi xe chạy thẳng đều như lúc bắt đầu.
+  const R_V = 80;
+  const dLanV = 2 * R_V * Math.sin(Math.acos(1 - Math.abs(YB - LAN_OTO) / (2 * R_V)));
+  const xTrucB = XB - (BUYT.sau + BUYT.truoc) / 2;
+  const dgV = duongTrucSau(xTrucB - 6 - dLanV - 3, LAN_OTO, 0, [{ thang: 3 }, ...doiLan(YB - LAN_OTO, R_V), { thang: 300 }]);
+  const qDungV = qKhi(dgV, BUYT, (m) => m[0] >= XB + 5.5);
+  const cdV = tichPhan((_t, q, v, dt) => (q >= qDungV - 0.02 ? 0 : Math.min(huongToi(v, 9, 1, 2, dt), kipDung(q, qDungV, 2))), 9, 60);
+  const BV = xe(dgV, cdV, BUYT);
+  const tDungV = r2(timLuc(0.5, 30, (t) => cdV.v(t) === 0));
+  const D = Math.ceil(Math.max(2.5, tDungV + 1.5 - tX) * 4) / 4; // ≥ 2,5 s: ô tô đi sau cách đuôi xe buýt ≥ 15 m lúc mở đầu
+  const lui = (tr: Track): Track => {
+    const [, x0, y0, h0, v0] = tr[0];
+    const dau: Track = [];
+    for (let t = 0; t < D - 1e-9; t += 0.25) dau.push([t, r2(x0 - v0 * Math.cos(h0) * (D - t)), r2(y0 - v0 * Math.sin(h0) * (D - t)), h0, v0]);
+    return [...dau, ...tr.map(([t, ...r]) => [r2(t + D), ...r] as Track[number])];
+  };
+  for (const V of [sai, dung]) {
+    V.duration = tron4(V.duration + D);
+    for (const k of Object.keys(V.tracks)) V.tracks[k] = k === "bus" ? vet(BV, V.duration) : lui(V.tracks[k]);
+    V.xiNhan = Object.fromEntries(Object.entries(V.xiNhan ?? {}).map(([k, ds]) => [k, ds.map(([a, b, h]) => [r2(a + D), r2(b + D), h])]));
+    V.xiNhan.bus = [[0.5, tDungV, -1]];
+    V.events = evSapXep([
+      { t: 0.5, type: "xi_nhan", by: "bus", huong: -1 },
+      { t: tDungV, type: "wait", by: "bus" },
+      ...(V.events as Su[]).filter((e) => !(e.type === "wait" && e.by === "bus")).map((e) => ({ ...e, t: r2((e.t as number) + D) })),
+    ] as Su[]);
+  }
+  const ah = sc.actors.find((a) => a.id === "h")!;
+  ah.hien = { wrong: [r2(tX + D), 1e9], right: [r2(tX + D), 1e9] };
+  sc.actors[0].label = "Xe buýt vào bến";
+  sai.story = "Xe buýt xi nhan phải vào bến " + sai.story.slice("Xe buýt dừng ở bến ".length);
+  dung.story = "Xe buýt xi nhan phải vào bến, dừng cách lề hơn 1 m. " + dung.story;
+  return { tX, tVa, tThay, tDungD, tDiD, D, tDungV };
 }
 
 // ───────────────────────── BM029 ─────────────────────────

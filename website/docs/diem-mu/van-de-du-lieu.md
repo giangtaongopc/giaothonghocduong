@@ -178,6 +178,8 @@ từ thư viện QCVN 41 sẵn có.
    người đi xe máy muốn len bên phải. Đừng làm: len vào khe phải → hành khách bước xuống cửa giữa ra vỉa hè → va ≈ 17 km/h. Nên
    làm: dừng sau đuôi xe buýt 6 m, chờ khách lên vỉa hè và dòng ô tô qua, xi nhan trái, vượt bên trái (Điều 14 khoản 2), xi nhan
    phải rồi trở về làn.
+   Sửa 19/12 theo góp ý ("không có xi nhan cho xe buýt"): mở đầu xe buýt chạy tới ở làn ô tô, xi nhan phải tấp vào bến tới khi dừng
+   hẳn; khách xuống sau khi xe dừng ≥ 1,5 s. Diễn biến cũ lùi về sau 2,5 s (ô tô đi sau cách đuôi xe buýt ≥ 15 m lúc mở đầu).
 
 Test (`engine.test.ts`, "nhóm 6"): không xe nào leo vỉa hè hay xuyên nhà/tường, va chạm ≥ 10 km/h đúng lúc ghi, BM027, BM028,
 BM030 thấy nhau < 1,5 s trước va chạm, Nên làm không chạm.
