@@ -1209,6 +1209,20 @@ describe("nhóm 7 – chuyển hướng, quay đầu (động học xe thật)",
     expect(loi).toEqual([]);
   });
 
+  it("mọi xe luôn ở trên đoạn đường đã dựng (không xuất phát ngoài mép bản đồ – Toàn cảnh thấy toàn cỏ)", () => {
+    for (const id of IDS) {
+      const sc = doc(id);
+      const nen = sc.ground.filter((g) => g.kind === "asphalt" || g.kind === "concrete").map((g) => g.poly as Q[]);
+      for (const v of ["wrong", "right"] as const)
+        for (const [ai, tr] of Object.entries(sc.variants[v].tracks))
+          for (const q of tr)
+            expect(
+              nen.some((g) => pointInPoly([q[1], q[2]], g)),
+              `${id} ${v} ${ai} t=${q[0]} (${q[1]}, ${q[2]})`,
+            ).toBe(true);
+    }
+  });
+
   it("Đừng làm va chạm đúng lúc thân chạm nhau, không có sự kiện sau va chạm; Nên làm không ai chạm nhau", () => {
     for (const id of IDS) {
       const sc = doc(id);
