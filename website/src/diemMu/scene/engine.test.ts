@@ -1094,7 +1094,17 @@ describe("nhóm 6 – che khuất do xe buýt / xe đưa đón", () => {
 
   it("BM030: Đừng làm chen vào khe giữa xe buýt và bó vỉa; Nên làm chờ sau đuôi xe buýt rồi xi nhan trái vượt bên trái", () => {
     const sc = doc("BM030");
-    const b = sc.variants.wrong.tracks.bus[0];
+    for (const V of [sc.variants.wrong, sc.variants.right]) {
+      // mở đầu: xe buýt chạy tới ở làn ô tô, xi nhan phải tấp vào bến, dừng hẳn ≥ 1,5 s trước khi khách xuống
+      expect(V.tracks.bus[0][4]).toBeGreaterThan(5);
+      expect(V.tracks.bus[0][2]).toBeCloseTo(-1.75, 1);
+      const [a, b, huong] = V.xiNhan!.bus[0];
+      expect(huong).toBe(-1);
+      expect(a).toBeLessThan(1);
+      expect(luc(V.tracks.bus, b)[4]).toBe(0);
+      expect(sc.actors.find((x) => x.id === "h")!.hien!.wrong![0] - b).toBeGreaterThanOrEqual(1.5);
+    }
+    const b = sc.variants.wrong.tracks.bus[sc.variants.wrong.tracks.bus.length - 1];
     const w = sc.variants.wrong.tracks.p.filter((q) => q[1] > b[1] - 5.5 && q[1] < b[1] + 5.5);
     expect(w.length).toBeGreaterThan(0);
     for (const q of w) expect(q[2]).toBeLessThan(b[2] - 1.25); // bên phải xe buýt
