@@ -133,6 +133,37 @@ function Khoi({ p, s, mau, r = 0 }: { p: [number, number, number]; s: [number, n
   );
 }
 
+/**
+ * Nhà xưởng / kho khu công nghiệp: vách tôn sóng (gân dọc), dải cửa lấy sáng sát mái, cửa cuốn lớn ở hai mặt dài, mái tôn
+ * dốc nhẹ hai phía. Hình khối minh hoạ, không theo nhà máy thật nào.
+ */
+function NhaXuong({ o }: { o: SceneObject }) {
+  const h = Math.max(o.h, 4);
+  const nodes: ReactNode[] = [];
+  for (const sg of [1, -1] as const) {
+    const z = sg * (o.w / 2 + 0.05);
+    for (let x = -o.l / 2 + 0.75; x < o.l / 2 - 0.5; x += 1.5)
+      nodes.push(<Khoi key={`g${sg}${x}`} p={[x, h * 0.42, z]} s={[0.12, h * 0.84, 0.08]} mau="#9AA8B5" />);
+    nodes.push(<Khoi key={`s${sg}`} p={[0, h - 0.7, sg * (o.w / 2 + 0.07)]} s={[o.l * 0.9, 0.7, 0.06]} mau="#9CC3D5" />);
+    nodes.push(<Khoi key={`c${sg}`} p={[o.l * 0.18, 2.4, sg * (o.w / 2 + 0.09)]} s={[5, 4.8, 0.08]} mau="#6B7785" />);
+    nodes.push(<Khoi key={`v${sg}`} p={[o.l * 0.18, 4.95, sg * (o.w / 2 + 0.15)]} s={[5.4, 0.3, 0.3]} mau="#4A5563" />);
+  }
+  const doc = Math.atan2(1.2, o.w / 2);
+  return (
+    <group position={[o.x, 0, -o.y]} rotation={[0, o.rot, 0]}>
+      <Khoi p={[0, h / 2, 0]} s={[o.l, h, o.w]} mau="#C9D3DC" />
+      <Khoi p={[0, 0.4, 0]} s={[o.l + 0.06, 0.8, o.w + 0.06]} mau="#8D99AE" />
+      {[1, -1].map((sg) => (
+        <mesh key={sg} position={[0, h + 0.6, (sg * o.w) / 4]} rotation={[sg * doc, 0, 0]}>
+          <boxGeometry args={[o.l + 0.6, 0.15, Math.hypot(o.w / 2, 1.2) + 0.4]} />
+          <meshLambertMaterial color="#5D7287" />
+        </mesh>
+      ))}
+      {nodes}
+    </group>
+  );
+}
+
 /** Nhà phố: thân + dải cửa kính mỗi tầng ở cả 4 mặt, tầng trệt có cửa hàng + mái hiên, gờ mái. */
 function Nha({ o, i }: { o: SceneObject; i: number }) {
   const h = Math.max(o.h, 3);
@@ -233,7 +264,7 @@ function Vat({ o, vocab, i }: { o: SceneObject; vocab: Vocab; i: number }) {
         <meshLambertMaterial color={mau} />
       </mesh>
     );
-  if (o.kind === "building" && o.shape === "box") return <Nha o={o} i={i} />;
+  if (o.kind === "building" && o.shape === "box") return o.kieu === "xuong" ? <NhaXuong o={o} /> : <Nha o={o} i={i} />;
   if (o.kind === "bus_shelter") return <NhaChoXeBuyt o={o} />;
   if (o.kind === "tree" || o.kind === "bush") return <Cay o={{ ...o, h: cao }} />;
   if (o.shape === "cyl") {
@@ -461,11 +492,44 @@ function XeHop({ L, W, H, mau }: { L: number; W: number; H: number; mau: string 
   );
 }
 
+/** Đèn báo rẽ [trái, phải] + quầng sáng [trái, phải] (quầng chỉ hiện khi đèn sáng – nhìn rõ từ xa). */
+type DenXi = readonly [THREE.Material, THREE.Material, THREE.Material, THREE.Material];
+/** Một đèn báo rẽ: khối đèn + tấm quầng sáng cộng màu đặt ngay trước mặt đèn, quay ra hướng `huong` (khung xe). */
+function DenRe({
+  p,
+  s,
+  mat,
+  hao,
+  huong,
+}: {
+  p: [number, number, number];
+  s: [number, number, number];
+  mat: THREE.Material;
+  hao: THREE.Material;
+  huong: "x+" | "x-" | "z+" | "z-";
+}) {
+  const truc = huong[0] === "x";
+  const dau = huong[1] === "+" ? 1 : -1;
+  const ra: [number, number, number] = truc ? [p[0] + dau * 0.05, p[1], p[2]] : [p[0], p[1], p[2] + dau * 0.05];
+  const quay: [number, number, number] = truc ? [0, (dau * Math.PI) / 2, 0] : [0, dau > 0 ? 0 : Math.PI, 0];
+  const rong = truc ? s[2] : s[0];
+  return (
+    <>
+      <mesh position={p} material={mat}>
+        <boxGeometry args={s} />
+      </mesh>
+      <mesh position={ra} rotation={quay} material={hao}>
+        <planeGeometry args={[rong + 0.45, s[1] + 0.35]} />
+      </mesh>
+    </>
+  );
+}
+
 /**
  * Đầu kéo container (khung xe: gốc tại tâm, mũi +X): sát-xi, cabin cao ở đầu, kính lái, mâm kéo, 3 cụm bánh.
  * Hình khối minh hoạ, kích thước theo vocab (L × W × H), không theo kiểu xe thật nào.
  */
-function DauKeo({ L, W, H, mau }: { L: number; W: number; H: number; mau: string }) {
+function DauKeo({ L, W, H, mau, den }: { L: number; W: number; H: number; mau: string; den: DenXi }) {
   const r = 0.5;
   const cabL = Math.min(2.3, L * 0.38);
   return (
@@ -475,6 +539,21 @@ function DauKeo({ L, W, H, mau }: { L: number; W: number; H: number; mau: string
       <Khoi p={[L / 2 + 0.01, H * 0.66, 0]} s={[0.04, H * 0.3, W * 0.86]} mau="#22304A" />
       <Khoi p={[L / 2 - cabL / 2, H + 0.02, 0]} s={[cabL * 0.9, 0.06, W * 0.92]} mau="#E9EEF2" />
       <Khoi p={[-L / 2 + 1.6, 1.1, 0]} s={[1.4, 0.16, 1.6]} mau="#5B6478" />
+      {/* cản trước + cụm đèn pha: đèn pha trắng phía trong, đèn báo rẽ hổ phách ở góc ngoài; đèn báo rẽ bên hông cabin */}
+      <Khoi p={[L / 2 - 0.05, 0.75, 0]} s={[0.2, 0.4, W]} mau="#3A4150" />
+      {[-1, 1].map((sg) => (
+        <group key={sg}>
+          <Khoi p={[L / 2 + 0.06, 0.98, sg * (W / 2 - 0.58)]} s={[0.04, 0.2, 0.46]} mau="#F1F3F5" />
+          <DenRe p={[L / 2 + 0.06, 0.98, sg * (W / 2 - 0.2)]} s={[0.04, 0.2, 0.3]} mat={sg < 0 ? den[0] : den[1]} hao={sg < 0 ? den[2] : den[3]} huong="x+" />
+          <DenRe
+            p={[L / 2 - 0.55, 1.25, sg * (W / 2 + 0.02)]}
+            s={[0.32, 0.1, 0.04]}
+            mat={sg < 0 ? den[0] : den[1]}
+            hao={sg < 0 ? den[2] : den[3]}
+            huong={sg < 0 ? "z-" : "z+"}
+          />
+        </group>
+      ))}
       {[L / 2 - 1.2, -L / 2 + 1.0, -L / 2 + 2.3].flatMap((x) =>
         [W / 2 - 0.25, -W / 2 + 0.25].map((z) => (
           <mesh key={`${x}${z}`} position={[x, r, z]} rotation={[Math.PI / 2, 0, 0]}>
@@ -488,7 +567,7 @@ function DauKeo({ L, W, H, mau }: { L: number; W: number; H: number; mau: string
 }
 
 /** Rơ-moóc chở container (khung rơ-moóc: gốc tại chốt kéo, thân từ x = 0 lùi về x = −L): thùng có gân, sát-xi, cụm 3 trục. */
-function RoMooc({ tl }: { tl: TrailerDef }) {
+function RoMooc({ tl, den }: { tl: TrailerDef; den: DenXi }) {
   const { L, W, H } = tl;
   const day = 1.35;
   const xTruc = -L / 2 + tl.axle;
@@ -500,6 +579,15 @@ function RoMooc({ tl }: { tl: TrailerDef }) {
         <Khoi key={k} p={[-0.6 - k * ((L - 1.2) / 10), day + (H - day) / 2, 0]} s={[0.08, H - day - 0.1, W + 0.04]} mau="#8D99AE" />
       ))}
       <Khoi p={[-L - 0.01, day + (H - day) / 2, 0]} s={[0.04, H - day - 0.1, W * 0.9]} mau="#7B8794" />
+      {/* cản chống luồn + giá đèn hậu: mỗi bên đèn đỏ (phía trong) + đèn báo rẽ hổ phách lớn (phía ngoài) */}
+      <Khoi p={[-L + 0.1, 0.62, 0]} s={[0.12, 0.14, W * 0.92]} mau="#1B1D22" />
+      <Khoi p={[-L + 0.05, 1.02, 0]} s={[0.14, 0.32, W * 0.96]} mau="#2B3140" />
+      {[-1, 1].map((sg) => (
+        <group key={sg}>
+          <Khoi p={[-L - 0.04, 1.02, sg * (W / 2 - 0.62)]} s={[0.05, 0.22, 0.36]} mau="#9B1C1C" />
+          <DenRe p={[-L - 0.04, 1.02, sg * (W / 2 - 0.24)]} s={[0.05, 0.24, 0.34]} mat={sg < 0 ? den[0] : den[1]} hao={sg < 0 ? den[2] : den[3]} huong="x-" />
+        </group>
+      ))}
       {[xTruc - 1.3, xTruc, xTruc + 1.3].flatMap((x) =>
         [W / 2 - 0.25, -W / 2 + 0.25].map((z) => (
           <mesh key={`${x}${z}`} position={[x, 0.5, z]} rotation={[Math.PI / 2, 0, 0]}>
@@ -630,7 +718,10 @@ function XeView({
   const roMooc = useRef<THREE.Group>(null);
   const zMatRm = useRef<THREE.MeshBasicMaterial[]>([]);
   // xi nhan riêng từng xe (nháy độc lập); xe tải dùng đèn có sẵn của mô hình qua prop signal
-  const xi = useMemo(() => [new THREE.MeshBasicMaterial({ color: XI_TAT }), new THREE.MeshBasicMaterial({ color: XI_TAT })] as const, []);
+  const xi = useMemo(() => {
+    const hao = () => new THREE.MeshBasicMaterial({ color: XI_SANG, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+    return [new THREE.MeshBasicMaterial({ color: XI_TAT }), new THREE.MeshBasicMaterial({ color: XI_TAT }), hao(), hao()] as const;
+  }, []);
   useEffect(() => () => xi.forEach((m) => m.dispose()), [xi]);
   const [xiTai, setXiTai] = useState<Signal>("none");
   const xiTaiRef = useRef<Signal>("none");
@@ -664,6 +755,8 @@ function XeView({
       const nhay = t % 0.66 < 0.33;
       xi[0].color.copy(huong === 1 && nhay ? XI_SANG : XI_TAT);
       xi[1].color.copy(huong === -1 && nhay ? XI_SANG : XI_TAT);
+      xi[2].opacity = huong === 1 && nhay ? 0.75 : 0;
+      xi[3].opacity = huong === -1 && nhay ? 0.75 : 0;
       const sig: Signal = huong === 1 ? "left" : huong === -1 ? "right" : "none";
       if (lon && sig !== xiTaiRef.current) {
         xiTaiRef.current = sig;
@@ -708,7 +801,7 @@ function XeView({
         </ChiLop>
       ) : tl ? (
         <>
-          <DauKeo L={L} W={W} H={H} mau={mau} />
+          <DauKeo L={L} W={W} H={H} mau={mau} den={xi} />
           <GuongXiNhan
             k={{ truoc: L / 2 + 0.03, sau: -L / 2 - 0.03, ngang: W / 2 - 0.12, y: 1.1, guong: [L / 2 - 0.3, H * 0.7, W / 2], coGuong: [0.12, 0.4, 0.2] }}
             mau={mau}
@@ -716,7 +809,7 @@ function XeView({
             phai={xi[1]}
           />
           <group ref={roMooc} position={[tl.hitch, 0, 0]}>
-            <RoMooc tl={tl} />
+            <RoMooc tl={tl} den={xi} />
             {laQuanSat && <VungKhuatXe vocab={vocab} actor={actor} matRef={zMatRm} rieng={tl.zones} />}
           </group>
         </>

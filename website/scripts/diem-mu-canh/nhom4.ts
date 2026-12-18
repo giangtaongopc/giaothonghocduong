@@ -9,7 +9,7 @@ import { chongLan, cungTron, deLen, doiLan, duongTrucSau, huongRoMooc, r2, thanX
 export type P = [number, number];
 export type Vung = { kind: string; z: number; poly: P[] };
 export type Vach = { style: string; color: string; w: number; pts: P[] };
-export type Nha = { kind: string; shape: string; x: number; y: number; l: number; w: number; h: number; rot: number; label?: string };
+export type Nha = { kind: string; shape: string; x: number; y: number; l: number; w: number; h: number; rot: number; label?: string; kieu?: "xuong" };
 export type Su = Record<string, unknown>;
 export const kmh = (v: number) => Math.round(v * 3.6);
 const BUOC = 0.25;

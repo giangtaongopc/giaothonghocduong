@@ -217,6 +217,14 @@ giao nhau); Điều 15 khoản 2, 3 (xe chuyển hướng phải xi nhan liên t
    đầu kéo xi nhan phải, rẽ bán kính 11 m vào bãi. Đừng làm: vượt lên bên phải rơ-moóc rồi dừng ở góc cổng chờ đầu kéo qua →
    bánh rơ-moóc lẹm vào trong cua, va ≈ 11 km/h. Nên làm: dừng sau đuôi rơ-moóc, chờ cả đoàn xe vào hẳn bãi.
 
+Sửa 19/12 theo góp ý chủ dự án:
+- "Có xi nhan nhưng khó thấy" (ảnh tham khảo đầu kéo thật): xi nhan container trước đây chỉ là ô nhỏ trên đầu kéo, đuôi rơ-moóc
+  không có đèn. Nay theo bố trí đầu kéo thật: đèn báo rẽ hổ phách ở góc ngoài cụm đèn pha, đèn báo rẽ bên hông cabin, giá đèn hậu
+  đuôi rơ-moóc (mỗi bên đèn đỏ + đèn báo rẽ hổ phách lớn); đèn sáng có quầng để nhìn rõ từ xa. Kích thước, vị trí đèn minh hoạ.
+  Áp dụng cho mọi cảnh có container (cả BM016 nhóm 4).
+- "Khu nhiều nhà, container không chạy vào khu dân cư": BM031, BM034 bỏ dãy nhà phố, đổi thành khu công nghiệp – tường rào sát
+  vỉa hè, cây xanh, nhà xưởng lùi vào 8 m (nhà kiểu `kieu: "xuong"`). BM032 (xe tải), BM033 (ô tô) giữ phố.
+
 Test (`engine.test.ts`, "nhóm 7"): không xe nào (kể cả rơ-moóc) lên vỉa hè, cỏ, dải phân cách hay xuyên nhà, tường rào; va chạm
 đúng lúc thân chạm nhau, không còn sự kiện sau va chạm; Nên làm không chạm, xe máy dừng chờ rồi đi; xe lớn xi nhan trước va chạm
 ≥ 5 s; rơ-moóc gập 0,5–1,6 rad và va chạm là với rơ-moóc; BM031 lấn trái > 1,2 m; BM032 qua chỗ mở dải phân cách sang chiều

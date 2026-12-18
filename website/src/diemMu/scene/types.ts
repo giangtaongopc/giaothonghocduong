@@ -75,6 +75,8 @@ export interface SceneObject {
   rot: number;
   poly?: Pt[];
   label?: string;
+  /** Nhà (building): "xuong" = nhà xưởng / kho khu công nghiệp (vách tôn, cửa cuốn lớn) thay cho nhà phố mặc định. */
+  kieu?: "xuong";
 }
 export interface SceneActor {
   id: string;
