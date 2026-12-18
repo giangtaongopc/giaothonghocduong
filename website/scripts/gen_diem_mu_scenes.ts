@@ -34,7 +34,7 @@ import { fileURLToPath } from "node:url";
 import { DA_BO } from "../src/diemMu/daBo.ts";
 import { quyDao, r2, type SceneJson, type Sign } from "./diem-mu-canh/chung.ts";
 import { vaBM011, vaBM012, vaBM013, vaBM015 } from "./diem-mu-canh/nhom3.ts";
-import { vaBM016, vaBM017, vaBM018, vaBM019, vaBM020 } from "./diem-mu-canh/nhom4.ts";
+import { khungChuaXuatPhat, vaBM016, vaBM017, vaBM018, vaBM019, vaBM020 } from "./diem-mu-canh/nhom4.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const nguon = resolve(root, "../nganhangthoatdiemmu/Sinh Tinh Huong Auto");
@@ -241,11 +241,11 @@ const VA_CANH: Record<string, (sc: SceneJson) => void> = {
   BM012: vaBM012,
   BM013: vaBM013,
   BM015: vaBM015,
-  BM016: vaBM016,
-  BM017: vaBM017,
-  BM018: vaBM018,
-  BM019: vaBM019,
-  BM020: vaBM020,
+  BM016: (sc) => (vaBM016(sc), khungChuaXuatPhat(sc)),
+  BM017: (sc) => (vaBM017(sc), khungChuaXuatPhat(sc)),
+  BM018: (sc) => (vaBM018(sc), khungChuaXuatPhat(sc)),
+  BM019: (sc) => (vaBM019(sc), khungChuaXuatPhat(sc)),
+  BM020: (sc) => (vaBM020(sc), khungChuaXuatPhat(sc)),
 };
 
 const doc = (p: string) => JSON.parse(readFileSync(p, "utf8").replace(/^﻿/, ""));

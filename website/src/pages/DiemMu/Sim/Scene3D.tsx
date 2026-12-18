@@ -983,27 +983,23 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
     cam.current.chuyen = true;
   }, [goc]);
 
-  // Khung hình Toàn cảnh / Trên cao: bạn + xe nguy hiểm (kẹp vào trong khung cảnh – xe chưa vào cảnh thì lấy mép cảnh,
-  // máy quay không bám theo chỗ trống và không nhảy cóc khi xe vừa hiện) + điểm xung đột.
+  // Khung hình Toàn cảnh / Trên cao: bám theo bạn + xe nguy hiểm ở gần + điểm xung đột (khung co giãn trượt êm,
+  // không quay chỗ trống lúc xe bắt đầu ngoài mép cảnh).
   const khungHinh = useCallback(
     (t: number) => {
       const pp = poseOf(scene, variant, player, t);
-      // chỉ khung những gì ĐANG thấy trong cảnh: bạn + xe nguy hiểm (khi đã vào cảnh), xe đỗ / vật cản, điểm xung đột.
-      // Xe còn ngoài cảnh không kéo khung ra mép (trước đây kẹp vào mép làm khung quá rộng, cảnh chính nhỏ tít phía xa).
-      const diem: [number, number][] = [];
+      // khung = bạn (luôn có, kể cả khi xe bắt đầu ngoài mép cảnh – máy quay bám theo xe từ đầu, không quay chỗ trống)
+      // + xe nguy hiểm trong vòng 40 m quanh bạn + xe đỗ / vật cản trong cảnh + điểm xung đột khi bạn đã tới gần (≤ 30 m).
+      // Xe ở xa chưa kéo khung ra (khung quá rộng thì cảnh chính nhỏ tít); tới gần thì khung mở rộng trượt êm.
+      const diem: [number, number][] = [[pp.x, pp.y]];
       for (const a of scene.actors) {
-        if (a.role === "traffic") continue;
-        if (a.role !== "player" && a.role !== "hazard" && a.role !== "obstacle") continue;
-        if (!hienXe(scene, variant, a, t) || !trongKhung(scene, poseOf(scene, variant, a, t), 0)) continue;
-        const q = a.id === player.id ? pp : poseOf(scene, variant, a, t);
+        if (a.id === player.id || (a.role !== "hazard" && a.role !== "obstacle")) continue;
+        if (!hienXe(scene, variant, a, t)) continue;
+        const q = poseOf(scene, variant, a, t);
+        if (a.role === "obstacle" ? !trongKhung(scene, q, 0) : Math.hypot(q.x - pp.x, q.y - pp.y) > 40) continue;
         diem.push([q.x, q.y]);
       }
-      if (scene.conflict) {
-        // xe còn xa điểm xung đột (> 30 m) chưa đưa vào khung – khi tới gần khung mới mở rộng (trượt êm), cảnh chính không bị thu nhỏ tít
-        const { x: cx, y: cy } = scene.conflict;
-        for (let i = diem.length - 1; i >= 0; i--) if (Math.hypot(diem[i][0] - cx, diem[i][1] - cy) > 30) diem.splice(i, 1);
-        diem.push([cx, cy]);
-      }
+      if (scene.conflict && Math.hypot(scene.conflict.x - pp.x, scene.conflict.y - pp.y) <= 30) diem.push([scene.conflict.x, scene.conflict.y]);
       if (!diem.length) diem.push([(scene.bounds[0] + scene.bounds[2]) / 2, (scene.bounds[1] + scene.bounds[3]) / 2]);
       const xs = diem.map((d) => d[0]);
       const ys = diem.map((d) => d[1]);

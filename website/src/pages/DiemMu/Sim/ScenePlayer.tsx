@@ -3,6 +3,7 @@
 // cập nhật theo requestAnimationFrame. Tự dừng ở lúc va chạm và hiện chữ giải thích; máy yếu mặc định hình 2D.
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { CircleCheck, CircleX, Maximize, Minimize, Pause, Play, RectangleHorizontal, RotateCcw, Square } from "lucide-react";
+import { TrafficLight } from "@/components/fx/TrafficLight";
 import { guessQuality } from "@/game/drive/quality";
 import { khongVachDiBo, mocSuKien, thoiDiemVaCham } from "@/diemMu/scene/engine";
 import { loadScene, loadVocab } from "@/diemMu/scene/load";
@@ -26,6 +27,18 @@ export const GOC_MAY: { id: GocMay; ten: string }[] = [
   { id: "nguoi-lai", ten: "Mắt bạn" },
   { id: "tu-do", ten: "Xoay tự do" },
 ];
+
+/** Màn chờ tải mô phỏng: đèn giao thông tự đổi màu (không để khung trống/đứng yên lúc chờ). */
+function ChoTai({ chu, className = "" }: { chu: string; className?: string }) {
+  return (
+    <div className={`flex flex-col items-center justify-center gap-3 bg-[#A8C98A] text-ink ${className}`} role="status" aria-label={chu}>
+      <span className="rounded-2xl bg-ink px-3 py-2 shadow-lg">
+        <TrafficLight lit="cycle" horizontal className="h-8 w-auto" />
+      </span>
+      <span className="rounded-md bg-ink/75 px-3 py-1 text-sm font-bold text-white">{chu}</span>
+    </div>
+  );
+}
 
 export const TEN_CACH: Record<VariantId, string> = { wrong: "Đừng làm", right: "Nên làm" };
 
@@ -80,7 +93,7 @@ export function ScenePlayer({ id, variant, onVariant, dieuKhien, onChay, gon = f
         Không tải được mô phỏng. Vui lòng tải lại trang.
       </div>
     );
-  if (!data || data.id !== id) return <div className={`${khung} animate-pulse rounded-[var(--radius-card)] bg-line/60`} aria-label="Đang tải mô phỏng" />;
+  if (!data || data.id !== id) return <ChoTai chu="Đang tải mô phỏng…" className={`${khung} rounded-[var(--radius-card)] border-2 border-ink`} />;
   return (
     <PlayerCore
       key={id}
@@ -377,11 +390,7 @@ function PlayerCore({
           {che3d ? (
             <Suspense
               // đang tải cảnh 3D: giữ khung 3D chờ (KHÔNG thay bằng hình 2D – đã chọn 3D thì chỉ hiện 3D)
-              fallback={
-                <div className="flex h-full w-full animate-pulse items-center justify-center bg-line/60" aria-label="Đang tải hình 3D">
-                  <span className="rounded-md bg-ink/70 px-3 py-1 text-sm font-bold text-white">Đang tải hình 3D…</span>
-                </div>
-              }
+              fallback={<ChoTai chu="Đang tải hình 3D…" className="h-full w-full" />}
             >
               <Canh3D scene={scene} vocab={vocab} variant={variant} goc={goc} layT={layT} onPerf={onPerf} />
             </Suspense>
