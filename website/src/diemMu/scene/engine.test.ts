@@ -1014,10 +1014,10 @@ describe("nhóm 6 – che khuất do xe buýt / xe đưa đón", () => {
     }
   });
 
-  it("BM027: đường phố đủ làn, biển W.225, vạch người đi bộ + I.423a trước cổng; Đừng làm em ra sau đuôi xe, ô tô ngược chiều tới từ phía đầu xe; Nên làm qua trên vạch sau khi xe đi và ô tô qua", () => {
+  it("BM027: trường ở bên kia đường, đường phố đủ làn, biển W.225, vạch người đi bộ + I.423a trước cổng; Đừng làm em ra sau đuôi xe, ô tô ngược chiều tới từ phía đầu xe; Nên làm qua trên vạch sau khi xe đi và ô tô qua", () => {
     const sc = doc("BM027");
     expect(sc.signs.map((s) => s.code)).toEqual(["W.225", "W.225", "I.423a", "I.423a"]);
-    expect(sc.objects.some((o) => o.label === "Trường học")).toBe(true);
+    expect(sc.objects.find((o) => o.label === "Trường học")!.y).toBeGreaterThan(6); // trường ở bên kia đường so với xe đưa đón
     expect(sc.actors.map((a) => a.id).sort()).toEqual(["bus", "h", "p"]); // không thêm xe nào khác
     const nhua = sc.ground.find((g) => g.kind !== "sidewalk")!.poly as Q[];
     expect(Math.max(...nhua.map((p) => p[1])) - Math.min(...nhua.map((p) => p[1]))).toBeGreaterThanOrEqual(12);
@@ -1036,7 +1036,8 @@ describe("nhóm 6 – che khuất do xe buýt / xe đưa đón", () => {
     expect(luc(r.bus, di)[1] - 4).toBeGreaterThan(xz + 2); // xe đưa đón đã đi khỏi vạch
     expect(luc(r.h, di)[1] + 2.25).toBeLessThan(xz - 2); // ô tô đã qua vạch
     for (const q of r.p) if (q[0] < di) expect(q[2]).toBeLessThan(-6); // chờ trên vỉa hè
-    for (const q of r.p) if (q[2] > -6) expect(Math.abs(q[1] - xz)).toBeLessThan(2); // qua đường trên vạch
+    for (const q of r.p) if (q[2] > -6 && q[2] < 6) expect(Math.abs(q[1] - xz)).toBeLessThan(2); // qua đường trên vạch
+    expect(r.p[r.p.length - 1][2]).toBeGreaterThan(9.3); // vào qua cổng trường
   });
 
   it("BM028: xe buýt đứng ở bến (I.434a); vượt bên trái; Nên làm tới đuôi xe buýt chỉ còn ≤ 4,6 m/s, cách hông xe ≥ 0,9 m", () => {

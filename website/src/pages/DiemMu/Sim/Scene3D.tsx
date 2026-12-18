@@ -1002,6 +1002,8 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
         diem.push([q.x, q.y]);
       }
       if (scene.conflict && Math.hypot(scene.conflict.x - pp.x, scene.conflict.y - pp.y) <= 30) diem.push([scene.conflict.x, scene.conflict.y]);
+      // điểm lời kể nhắc tới (vd. cổng trường) – trong vòng 40 m quanh bạn
+      for (const d of scene.camera?.diem ?? []) if (Math.hypot(d[0] - pp.x, d[1] - pp.y) <= 40) diem.push(d);
       // cột đèn CỦA HƯỚNG xe bạn (mặt đèn quay về phía xe, ở phía trước, trong 70 m): đưa vào khung để thấy điểm đến
       // (ngã tư có đèn) ngay từ đầu; không lấy cột của hướng khác (khung quá rộng, xe lọt ra ngoài)
       let coDen = false;
