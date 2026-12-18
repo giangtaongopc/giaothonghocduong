@@ -88,23 +88,23 @@ const vetNguoi = (moc: Moc, het: number, h0: number): Track => {
 
 // ───────────────────────── nền đường phố ─────────────────────────
 /** Đường phố hai chiều, nhà hai bên; `tram` = vị trí tâm xe buýt dừng (kẻ vạch 9.2 chữ M + biển I.434a + nhà chờ). */
-function duongPho(sc: SceneJson, tram: number | null, nhaNam?: Nha[]) {
-  const ground: Vung[] = [nhua(chuNhat(-90, -MEP, 90, MEP)), he(chuNhat(-90, -MEP - 3, 90, -MEP)), he(chuNhat(-90, MEP, 90, MEP + 3))];
+function duongPho(sc: SceneJson, tram: number | null, nhaNam?: Nha[], tay = -90) {
+  const ground: Vung[] = [nhua(chuNhat(tay, -MEP, 90, MEP)), he(chuNhat(tay, -MEP - 3, 90, -MEP)), he(chuNhat(tay, MEP, 90, MEP + 3))];
   const vienNam: [number, number][] =
     tram === null
-      ? [[-90, 90]]
+      ? [[tay, 90]]
       : [
-          [-90, tram - 7.5],
+          [tay, tram - 7.5],
           [tram + 8.5, 90],
         ];
   const markings: Vach[] = [
-    ...doanX(0, [[-90, 90]], "dashed", "yellow"),
-    ...doanX(-3.5, [[-90, 90]], "dashed", "white", 0.12),
-    ...doanX(3.5, [[-90, 90]], "dashed", "white", 0.12),
+    ...doanX(0, [[tay, 90]], "dashed", "yellow"),
+    ...doanX(-3.5, [[tay, 90]], "dashed", "white", 0.12),
+    ...doanX(3.5, [[tay, 90]], "dashed", "white", 0.12),
     ...doanX(-MEP + 0.25, vienNam, "solid", "white", 0.12),
-    ...doanX(MEP - 0.25, [[-90, 90]], "solid", "white", 0.12),
+    ...doanX(MEP - 0.25, [[tay, 90]], "solid", "white", 0.12),
   ];
-  const objects: Nha[] = [...dayNha(-90, 90, MEP + 3, 1), ...(nhaNam ?? dayNha(-90, 90, -MEP - 3, -1))];
+  const objects: Nha[] = [...dayNha(tay, 90, MEP + 3, 1), ...(nhaNam ?? dayNha(tay, 90, -MEP - 3, -1))];
   const signs: SceneJson["signs"] = [];
   if (tram !== null) {
     // vạch 9.2 (QCVN 41:2024 Phụ lục G, Hình G.72): vạch vàng liền chữ M sát mép đường đoạn xe buýt dừng
@@ -122,6 +122,43 @@ function duongPho(sc: SceneJson, tram: number | null, nhaNam?: Nha[]) {
 /** Xe đứng yên: trục sau ở (x, y), hướng đông. */
 const dungYen = (x: number, y: number, k: XeCung) => xe(duongTrucSau(x, y, 0, [{ thang: 200 }]), DUNG_YEN, k);
 
+// ───────────────────── xe buýt vào bến (BM028, BM030) ─────────────────────
+/**
+ * Mở đầu dùng chung khi cảnh đã dựng với xe buýt đứng yên ở bến (góp ý chủ dự án 19/12: xe buýt phải xi nhan khi vào bến):
+ * xe buýt chạy tới ở làn ô tô 9 m/s, xi nhan phải, tấp vào bến theo cung bán kính `R` (góc trước không quét lên vỉa hè), phanh
+ * êm 2 m/s² dừng đúng chỗ cũ (đầu xe ở XB + 5,5). Cả diễn biến cũ (xe khác, khách – khách hiện từ `tX`) lùi về sau D giây sao
+ * cho xe dừng hẳn ≥ 1,5 s khách mới xuống và D ≥ `dMin`; trước đó mọi xe chạy thẳng đều như lúc bắt đầu. Xe buýt có id "bus".
+ */
+function xeBuytVaoBen(sc: SceneJson, XB: number, YB: number, tX: number, R: number, dMin: number) {
+  const dLanV = 2 * R * Math.sin(Math.acos(1 - Math.abs(YB - LAN_OTO) / (2 * R)));
+  const xTrucB = XB - (BUYT.sau + BUYT.truoc) / 2;
+  const dgV = duongTrucSau(xTrucB - 6 - dLanV - 3, LAN_OTO, 0, [{ thang: 3 }, ...doiLan(YB - LAN_OTO, R), { thang: 300 }]);
+  const qDungV = qKhi(dgV, BUYT, (m) => m[0] >= XB + 5.5);
+  const cdV = tichPhan((_t, q, v, dt) => (q >= qDungV - 0.02 ? 0 : Math.min(huongToi(v, 9, 1, 2, dt), kipDung(q, qDungV, 2))), 9, 60);
+  const BV = xe(dgV, cdV, BUYT);
+  const tDungV = r2(timLuc(0.5, 30, (t) => cdV.v(t) === 0));
+  const D = Math.ceil(Math.max(dMin, tDungV + 1.5 - tX) * 4) / 4;
+  const lui = (tr: Track): Track => {
+    const [, x0, y0, h0, v0] = tr[0];
+    const dau: Track = [];
+    for (let t = 0; t < D - 1e-9; t += 0.25) dau.push([t, r2(x0 - v0 * Math.cos(h0) * (D - t)), r2(y0 - v0 * Math.sin(h0) * (D - t)), h0, v0]);
+    return [...dau, ...tr.map(([t, ...r]) => [r2(t + D), ...r] as Track[number])];
+  };
+  for (const V of [sc.variants.wrong, sc.variants.right]) {
+    V.duration = tron4(V.duration + D);
+    for (const k of Object.keys(V.tracks)) V.tracks[k] = k === "bus" ? vet(BV, V.duration) : lui(V.tracks[k]);
+    V.xiNhan = Object.fromEntries(Object.entries(V.xiNhan ?? {}).map(([k, ds]) => [k, ds.map(([a, b, h]) => [r2(a + D), r2(b + D), h])]));
+    V.xiNhan.bus = [[0.5, tDungV, -1]];
+    V.events = evSapXep([
+      { t: 0.5, type: "xi_nhan", by: "bus", huong: -1 },
+      { t: tDungV, type: "wait", by: "bus" },
+      ...(V.events as Su[]).filter((e) => !(e.type === "wait" && e.by === "bus")).map((e) => ({ ...e, t: r2((e.t as number) + D) })),
+    ] as Su[]);
+  }
+  for (const a of sc.actors) if (a.hien) a.hien = Object.fromEntries(Object.entries(a.hien).map(([k, [x, y]]) => [k, [r2(x + D), y]]));
+  return { D, tDungV };
+}
+
 // ───────────────────────── BM028 ─────────────────────────
 /**
  * BM028 – xe buýt dừng ở bến (sát lề, chiếm làn xe máy), cửa mở trả khách. Bạn đi xe máy làn xe máy về đông; muốn đi tiếp
@@ -134,7 +171,7 @@ const dungYen = (x: number, y: number, k: XeCung) => xe(duongTrucSau(x, y, 0, [{
 export function vaBM028(sc: SceneJson) {
   const XB = 10; // tâm xe buýt
   const YB = -MEP + 0.35 + BUYT.nua; // mép phải xe buýt cách bó vỉa 35 cm
-  duongPho(sc, XB);
+  duongPho(sc, XB, undefined, -170); // xe máy của bạn bắt đầu xa ≈ 140 m (xe buýt vào bến trước) → đường kéo dài về tây
   const B = dungYen(XB - (BUYT.sau + BUYT.truoc) / 2, YB, BUYT);
   const chan = (t: number) => [B.than(t)];
   const dauBuyt = XB + 5.5;
@@ -262,7 +299,13 @@ export function vaBM028(sc: SceneJson) {
   dung.story =
     "Thấy xe buýt dừng có khách lên xuống, bạn giảm còn ≈ 16 km/h, vượt cách hông xe buýt ≈ 1 m và nhìn cả hai đầu xe; hành khách bước ra trước đầu xe, bạn còn đủ xa để phanh chậm lại, nhường khách qua hết nửa đường rồi mới đi tiếp.";
   sc.conflict = { x: r2(cham[0]), y: r2(cham[1]), note: "Hành khách ló ra từ trước đầu xe buýt đúng làn xe vượt – thân xe buýt che cả hai phía." };
-  return { tX, tVa, tThay, tThayD, tDungD, tDiD };
+  // mở đầu: xe buýt chạy tới, xi nhan phải tấp vào bến (lệch 2,65 m → R 150 m như BM027), dừng hẳn rồi khách mới xuống cửa trước
+  const { D, tDungV } = xeBuytVaoBen(sc, XB, YB, tX, 150, 0);
+  sc.actors[0].label = "Xe buýt vào bến trả khách";
+  // xe máy của bạn còn xa (≈ 100 m sau xe buýt) → Toàn cảnh mở đầu đi theo xe buýt vào bến, dừng hẳn rồi mới về bạn
+  sc.camera = { ...(sc.camera ?? {}), theo: { id: "bus", den: tDungV } };
+  sai.story = "Xe buýt xi nhan phải vào bến, dừng trả khách. " + sai.story.slice("Xe buýt dừng ở bến trả khách. ".length);
+  return { tX, tVa, tThay, tThayD, tDungD, tDiD, D, tDungV };
 }
 
 // ───────────────────────── BM030 ─────────────────────────
@@ -411,37 +454,8 @@ export function vaBM030(sc: SceneJson) {
     note: "Khe giữa xe buýt và bó vỉa là lối khách bước xuống – xe máy chen vào đúng lối đó, thân xe buýt che khách.",
   };
 
-  // Mở đầu (góp ý chủ dự án: xe buýt phải xi nhan khi vào bến): xe buýt chạy tới ở làn ô tô 9 m/s, xi nhan phải, tấp vào bến
-  // (R 80 m – lệch 1,7 m, góc trước không quét lên vỉa hè), phanh êm 2 m/s² dừng đúng chỗ cũ; dừng hẳn ≥ 1,5 s khách mới
-  // xuống. Cả diễn biến cũ (xe máy, ô tô, khách) lùi về sau D giây; trước đó mọi xe chạy thẳng đều như lúc bắt đầu.
-  const R_V = 80;
-  const dLanV = 2 * R_V * Math.sin(Math.acos(1 - Math.abs(YB - LAN_OTO) / (2 * R_V)));
-  const xTrucB = XB - (BUYT.sau + BUYT.truoc) / 2;
-  const dgV = duongTrucSau(xTrucB - 6 - dLanV - 3, LAN_OTO, 0, [{ thang: 3 }, ...doiLan(YB - LAN_OTO, R_V), { thang: 300 }]);
-  const qDungV = qKhi(dgV, BUYT, (m) => m[0] >= XB + 5.5);
-  const cdV = tichPhan((_t, q, v, dt) => (q >= qDungV - 0.02 ? 0 : Math.min(huongToi(v, 9, 1, 2, dt), kipDung(q, qDungV, 2))), 9, 60);
-  const BV = xe(dgV, cdV, BUYT);
-  const tDungV = r2(timLuc(0.5, 30, (t) => cdV.v(t) === 0));
-  const D = Math.ceil(Math.max(2.5, tDungV + 1.5 - tX) * 4) / 4; // ≥ 2,5 s: ô tô đi sau cách đuôi xe buýt ≥ 15 m lúc mở đầu
-  const lui = (tr: Track): Track => {
-    const [, x0, y0, h0, v0] = tr[0];
-    const dau: Track = [];
-    for (let t = 0; t < D - 1e-9; t += 0.25) dau.push([t, r2(x0 - v0 * Math.cos(h0) * (D - t)), r2(y0 - v0 * Math.sin(h0) * (D - t)), h0, v0]);
-    return [...dau, ...tr.map(([t, ...r]) => [r2(t + D), ...r] as Track[number])];
-  };
-  for (const V of [sai, dung]) {
-    V.duration = tron4(V.duration + D);
-    for (const k of Object.keys(V.tracks)) V.tracks[k] = k === "bus" ? vet(BV, V.duration) : lui(V.tracks[k]);
-    V.xiNhan = Object.fromEntries(Object.entries(V.xiNhan ?? {}).map(([k, ds]) => [k, ds.map(([a, b, h]) => [r2(a + D), r2(b + D), h])]));
-    V.xiNhan.bus = [[0.5, tDungV, -1]];
-    V.events = evSapXep([
-      { t: 0.5, type: "xi_nhan", by: "bus", huong: -1 },
-      { t: tDungV, type: "wait", by: "bus" },
-      ...(V.events as Su[]).filter((e) => !(e.type === "wait" && e.by === "bus")).map((e) => ({ ...e, t: r2((e.t as number) + D) })),
-    ] as Su[]);
-  }
-  const ah = sc.actors.find((a) => a.id === "h")!;
-  ah.hien = { wrong: [r2(tX + D), 1e9], right: [r2(tX + D), 1e9] };
+  // Mở đầu (góp ý chủ dự án: xe buýt phải xi nhan khi vào bến): xe buýt chạy tới, xi nhan phải tấp vào bến (R 80 m – lệch 1,7 m)
+  const { D, tDungV } = xeBuytVaoBen(sc, XB, YB, tX, 80, 2.5); // ≥ 2,5 s: ô tô đi sau cách đuôi xe buýt ≥ 15 m lúc mở đầu
   sc.actors[0].label = "Xe buýt vào bến";
   sai.story = "Xe buýt xi nhan phải vào bến " + sai.story.slice("Xe buýt dừng ở bến ".length);
   dung.story = "Xe buýt xi nhan phải vào bến, dừng cách lề hơn 1 m. " + dung.story;
