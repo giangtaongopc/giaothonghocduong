@@ -3,8 +3,8 @@
 // Trong three.js: position = (x, độ cao, −y), rotation.y = h.
 
 export type Pt = [number, number];
-/** [t, x, y, h, v] – bước 0,25 s, nội suy tuyến tính */
-export type TrackPt = [number, number, number, number, number];
+/** [t, x, y, h, v] – bước 0,25 s, nội suy tuyến tính; xe có rơ-moóc thêm phần tử thứ 6 = hướng rơ-moóc */
+export type TrackPt = [number, number, number, number, number] | [number, number, number, number, number, number];
 
 export interface Zone {
   name: string;
@@ -15,6 +15,20 @@ export interface Zone {
   hmax: number;
 }
 
+/**
+ * Rơ-moóc (xe container): khung toạ độ gốc tại chốt kéo, đặt cách tâm đầu kéo `hitch` m theo hướng đầu kéo (âm = phía
+ * sau), x tiến về trước, thân rơ-moóc từ x = 0 lùi về x = −L; `axle` = cụm trục sau tính từ tâm rơ-moóc.
+ */
+export interface TrailerDef {
+  L: number;
+  W: number;
+  H: number;
+  hitch: number;
+  axle: number;
+  color: string;
+  zones: Zone[];
+}
+
 export interface VehicleDef {
   name: string;
   L: number;
@@ -23,7 +37,7 @@ export interface VehicleDef {
   eye: number;
   color: string;
   zones: Zone[];
-  trailer: unknown;
+  trailer: TrailerDef | null;
   kind: string;
   speed: number;
 }
@@ -75,7 +89,7 @@ export interface SceneActor {
   /** (bản vá web) người này là tài xế của xe có id này, đang xuống xe đi bộ kiểm tra quanh xe. */
   taiXeCua?: string;
 }
-export type EventType = "seen" | "detect" | "brake" | "wait" | "go" | "collision" | "den_xanh";
+export type EventType = "seen" | "detect" | "brake" | "wait" | "go" | "collision" | "den_xanh" | "xi_nhan";
 
 /**
  * Đèn tín hiệu giao thông (bản vá web): đỏ cho tới lúc `xanh` của từng phương án, rồi xanh. `huong`: hướng mặt đèn nhìn
@@ -105,6 +119,8 @@ export interface SceneEvent {
   x?: number;
   y?: number;
   kmh?: number;
+  /** sự kiện xi_nhan: 1 = trái, −1 = phải */
+  huong?: 1 | -1;
 }
 export interface Variant {
   label: string;

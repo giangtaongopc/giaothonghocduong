@@ -64,3 +64,25 @@ chiếu tài liệu. Ngân hàng nên cập nhật `scenes.json` 4 tình huống
    đặt biển đỗ xe.
 5. Máy quay "Toàn cảnh": xe cao từ 3 m (xe tải, xe buýt) giờ tính là vật che như nhà – không đặt máy sau đuôi xe tải khi
    người cần thấy đang ở trước đầu xe. Nhóm 1–2 không có xe nào cao từ 3 m nên góc máy không đổi.
+
+## 18/12/2026 – mô phỏng nhóm 4 (BM016–BM020, Hai bên hông phương tiện)
+
+Quỹ đạo `scenes.json` của nhóm dựng lại theo lời kể của ngân hàng bằng động học xe thật – `website/scripts/diem-mu-canh/nhom4.ts`
+(trục sau đi theo đoạn thẳng + cung tròn, thân xe tiếp tuyến; rơ-moóc gập theo công thức dθ₂/ds = sin(θ₁ − θ₂)/d). Test kiểm
+xe lớn không leo vỉa hè, "Đừng làm" va chạm đúng lúc ghi, "Nên làm" không chạm, đúng làn (xe lớn làn trái, xe máy làn phải).
+**Số giả định** (chưa đối chiếu tài liệu): vị trí trục xe trong thân (đầu kéo: trục sau = chốt kéo; rơ-moóc dài 12,2 m, chốt →
+trục rơ-moóc 10,7 m), bán kính rẽ (container 10 m, xe tải 8 m, ô tô 7 m), tốc độ, gia tốc, phản xạ 0,75 s, phanh xe máy 6 m/s².
+Góc phố bo tròn bán kính 5–8 m (giả định).
+
+1. **BM016** – container rẽ phải ôm cua; web thêm rơ-moóc gập theo đầu kéo (vùng khuất hông phải rơ-moóc). Đừng làm: xe đạp
+   đi làn phải song song, đầu kéo cắt vào làn → va chạm ≈ 23 km/h. Nên làm: xe đạp giảm tốc, dừng sau đuôi rơ-moóc, chờ xe
+   rẽ hẳn.
+2. **BM017** – ô tô (người chơi) ở làn trái sắp rẽ phải, xe máy ở góc sau phải. Đừng làm: chuyển làn ngay → va chạm. Nên làm:
+   giảm tốc, chờ xe máy vượt lên rồi mới chuyển làn và rẽ.
+3. **BM018** – xe tải dừng chờ ở giao lộ rồi rẽ phải; Đừng làm: xe đạp dừng cạnh cabin → bị cuốn khi xe rẽ. Nên làm: dừng sau
+   đuôi xe 3 m, chờ thân xe rời đường chính.
+4. **BM019** – xe buýt tấp vào bến (vạch 9.2, biển I.434a, nhà chờ như BM012). Đừng làm: xe máy chạy sát lề lách hông phải →
+   va chạm. Nên làm: giữ khoảng cách 8 m sau đuôi xe buýt, chờ xe buýt bật xi nhan trái ra khỏi bến.
+5. **BM020** – đường 3 làn một chiều, xe tải làn trái chuyển sang làn giữa. Đừng làm: xe máy chen vào giữa hai xe tải và tăng
+   tốc → va chạm. Nên làm: ở làn phải, giảm tốc.
+6. Sự kiện mới `xi_nhan` (chữ "… bật xi nhan trái/phải") thay sự kiện "phát hiện" không có đối tượng của ngân hàng.

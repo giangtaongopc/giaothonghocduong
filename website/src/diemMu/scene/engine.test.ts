@@ -11,6 +11,7 @@ import {
   diCungTaiXe,
   gonDinh,
   hienXe,
+  khungRoMooc,
   mocSuKien,
   observerZones,
   poseOf,
@@ -539,5 +540,164 @@ describe("BM012 bến xe buýt theo QCVN 41:2024", () => {
     expect(cho).toBeDefined();
     expect(Math.abs(cho!.x + cho!.l / 2 - (xDung + 5.5))).toBeLessThan(1.5); // đầu nhà chờ ở cửa trước xe buýt
     expect(cho!.y - cho!.w / 2).toBeGreaterThan(-9.5); // trên vỉa hè
+  });
+});
+
+describe("nhóm 4 – hai bên hông phương tiện (dựng theo động học xe thật)", () => {
+  const doc = (id: string) => JSON.parse(readFileSync(resolve(D, `${id}.json`), "utf8")) as Scene;
+  const v4 = vocab as Vocab;
+  type Q = [number, number];
+  /** Thân xe lúc t: đầu xe (+ rơ-moóc nếu có) – các đa giác chữ nhật. */
+  const than = (sc: Scene, variant: "wrong" | "right", id: string, t: number): Q[][] => {
+    const a = sc.actors.find((x) => x.id === id)!;
+    const p = poseOf(sc, variant, a, t);
+    const d = v4.vehicles[a.type];
+    const L = d?.L ?? 0.6;
+    const W = d?.W ?? 0.6;
+    const ra: Q[][] = [
+      [
+        [L / 2, W / 2],
+        [L / 2, -W / 2],
+        [-L / 2, -W / 2],
+        [-L / 2, W / 2],
+      ].map((q) => toWorld(p, q as Q)),
+    ];
+    const kr = khungRoMooc(d?.trailer, p);
+    if (d?.trailer && kr)
+      ra.push(
+        [
+          [0, d.trailer.W / 2],
+          [0, -d.trailer.W / 2],
+          [-d.trailer.L, -d.trailer.W / 2],
+          [-d.trailer.L, d.trailer.W / 2],
+        ].map((q) => toWorld(kr, q as Q)),
+      );
+    return ra;
+  };
+  const chong = (A: Q[], B: Q[]) => {
+    for (const P of [A, B])
+      for (let i = 0; i < P.length; i++) {
+        const [x1, y1] = P[i];
+        const [x2, y2] = P[(i + 1) % P.length];
+        const nx = y1 - y2;
+        const ny = x2 - x1;
+        const a = A.map(([x, y]) => x * nx + y * ny);
+        const b = B.map(([x, y]) => x * nx + y * ny);
+        if (Math.max(...a) < Math.min(...b) || Math.max(...b) < Math.min(...a)) return false;
+      }
+    return true;
+  };
+  const deHe = (sc: Scene, poly: Q[]) =>
+    sc.ground
+      .filter((g) => g.kind === "sidewalk")
+      .some((g) => {
+        for (let i = 0; i < poly.length; i++) {
+          const [x1, y1] = poly[i];
+          const [x2, y2] = poly[(i + 1) % poly.length];
+          for (let k = 0; k <= 20; k++) if (pointInPoly([x1 + ((x2 - x1) * k) / 20, y1 + ((y2 - y1) * k) / 20], g.poly)) return true;
+        }
+        return false;
+      });
+  const dsT = (het: number) => Array.from({ length: Math.floor(het / 0.1) + 1 }, (_, i) => i * 0.1);
+  const LON = ["xe_container", "xe_tai", "xe_buyt", "o_to_con"];
+  const IDS = ["BM016", "BM017", "BM018", "BM019", "BM020"];
+
+  it("xe lớn / ô tô không leo vỉa hè ở mọi thời điểm (cả lúc rẽ, tấp lề)", () => {
+    for (const id of IDS) {
+      const sc = doc(id);
+      for (const v of ["wrong", "right"] as const)
+        for (const a of sc.actors.filter((x) => LON.includes(x.type)))
+          for (const t of dsT(sc.variants[v].duration))
+            for (const P of than(sc, v, a.id, t)) expect(deHe(sc, P), `${id} ${v} ${a.id} t=${t.toFixed(1)}`).toBe(false);
+    }
+  });
+
+  it("Đừng làm có va chạm đúng lúc thân xe chạm nhau; Nên làm không xe nào chồng lên nhau", () => {
+    for (const id of IDS) {
+      const sc = doc(id);
+      const va = sc.variants.wrong.events.find((e) => e.type === "collision")!;
+      expect(va, id).toBeDefined();
+      // dữ liệu lấy mẫu 0,25 s, nội suy tuyến tính → chấp nhận chạm trong 0,3 s sau mốc va chạm
+      const cham = [0, 0.1, 0.2, 0.3].some((d) => {
+        const A = than(sc, "wrong", va.a!, va.t + d);
+        const B = than(sc, "wrong", va.b!, va.t + d);
+        return A.some((P) => B.some((Q2) => chong(P, Q2)));
+      });
+      expect(cham, `${id} chạm lúc ${va.t}`).toBe(true);
+      // trước va chạm 0,3 s chưa chạm
+      const A0 = than(sc, "wrong", va.a!, va.t - 0.3);
+      const B0 = than(sc, "wrong", va.b!, va.t - 0.3);
+      expect(
+        A0.some((P) => B0.some((Q2) => chong(P, Q2))),
+        `${id} chạm sớm`,
+      ).toBe(false);
+      const ds = sc.actors.map((a) => a.id);
+      for (const t of dsT(sc.variants.right.duration))
+        for (let i = 0; i < ds.length; i++)
+          for (let j = i + 1; j < ds.length; j++) {
+            const P = than(sc, "right", ds[i], t);
+            const R = than(sc, "right", ds[j], t);
+            expect(
+              P.some((x) => R.some((y) => chong(x, y))),
+              `${id} Nên làm ${ds[i]}–${ds[j]} t=${t.toFixed(1)}`,
+            ).toBe(false);
+          }
+    }
+  });
+
+  it("làn đường lúc đầu: xe lớn/ô tô làn trái, xe máy – xe đạp làn phải (đường nhiều làn cùng chiều)", () => {
+    const y0 = (sc: Scene, v: "wrong" | "right", id: string) =>
+      poseOf(
+        sc,
+        v,
+        sc.actors.find((a) => a.id === id)!,
+        0,
+      ).y;
+    for (const v of ["wrong", "right"] as const) {
+      const b16 = doc("BM016");
+      expect(y0(b16, v, "h")).toBeGreaterThan(-3.5);
+      expect(y0(b16, v, "p")).toBeLessThan(-3.5);
+      const b17 = doc("BM017");
+      expect(y0(b17, v, "p")).toBeGreaterThan(-3.5);
+      expect(y0(b17, v, "b")).toBeGreaterThan(-3.5);
+      expect(y0(b17, v, "h")).toBeLessThan(-3.5);
+      const b20 = doc("BM020");
+      expect(y0(b20, v, "h")).toBeGreaterThan(-3.5); // làn 1
+      expect(y0(b20, v, "b")).toBeLessThan(-3.5); // làn 2 (ô tô)
+      expect(y0(b20, v, "b")).toBeGreaterThan(-7);
+      expect(y0(b20, v, "p")).toBeLessThan(-7); // xe máy làn 3 (phải)
+    }
+    // Nên làm BM020: xe máy ở nguyên làn xe máy
+    const b20 = doc("BM020");
+    for (const q of b20.variants.right.tracks.p) expect(q[2]).toBeLessThan(-7);
+  });
+
+  it("BM016 container: rơ-moóc gập theo khớp nối khi rẽ, rẽ xong đi về nam ở làn trái đường nhánh", () => {
+    const sc = doc("BM016");
+    const h = sc.actors.find((a) => a.id === "h")!;
+    expect(v4.vehicles[h.type].trailer).toBeTruthy();
+    const tr = sc.variants.right.tracks.h;
+    expect(tr.every((q) => q.length === 6)).toBe(true);
+    const gap = Math.max(...tr.map((q) => Math.abs(q[3] - (q[5] as number))));
+    expect(gap).toBeGreaterThan(0.6); // gập rõ khi rẽ
+    expect(gap).toBeLessThan(1.6);
+    const cuoi = poseOf(sc, "right", h, sc.variants.right.duration);
+    expect(cuoi.h).toBeCloseTo(-Math.PI / 2, 1);
+    expect(cuoi.x).toBeGreaterThan(-3.5);
+    expect(cuoi.x).toBeLessThan(0);
+    // vùng mù rơ-moóc có trong vùng khuất của tài xế container
+    expect(observerZones(sc, v4, "wrong", 2)!.zones.some((z) => z.name === "hong_phai_romooc")).toBe(true);
+  });
+
+  it("BM019 bến xe buýt: vạch 9.2 + biển I.434a + nhà chờ; xe buýt dừng nằm trong đoạn vạch", () => {
+    const sc = doc("BM019");
+    const v92 = sc.markings.find((m) => m.color === "yellow" && m.style === "solid")!;
+    const xs = v92.pts.map((q) => q[0]);
+    expect(sc.signs.map((s) => s.code)).toEqual(["I.434a"]);
+    expect(sc.objects.some((o) => o.kind === "bus_shelter")).toBe(true);
+    const tr = sc.variants.right.tracks.h;
+    const dung = tr.find((q) => q[4] === 0)!;
+    expect(dung[1] - 5.5).toBeGreaterThan(Math.min(...xs));
+    expect(dung[1] + 5.5).toBeLessThan(Math.max(...xs));
   });
 });
