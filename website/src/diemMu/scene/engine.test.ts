@@ -1047,19 +1047,43 @@ describe("nhóm 6 – che khuất do xe buýt / xe đưa đón", () => {
     expect(r.p[r.p.length - 1][2]).toBeGreaterThan(9.3); // vào qua cổng trường
   });
 
-  it("BM028: xe buýt đứng ở bến (I.434a); vượt bên trái; Nên làm tới đuôi xe buýt chỉ còn ≤ 4,6 m/s, cách hông xe ≥ 0,9 m", () => {
+  it("BM028, BM030: xe buýt chạy tới, xi nhan phải vào bến, dừng hẳn ≥ 1,5 s khách mới xuống; xe buýt không chạm xe nào", () => {
+    for (const id of ["BM028", "BM030"]) {
+      const sc = doc(id);
+      const khach = sc.actors.find((x) => x.id === "h")!.hien!;
+      for (const v of ["wrong", "right"] as const) {
+        const V = sc.variants[v];
+        expect(V.tracks.bus[0][4], id).toBeGreaterThan(5);
+        expect(V.tracks.bus[0][2], id).toBeCloseTo(-1.75, 1);
+        const [a, b, huong] = V.xiNhan!.bus[0];
+        expect(huong).toBe(-1);
+        expect(a).toBeLessThan(1);
+        expect(luc(V.tracks.bus, b)[4]).toBe(0);
+        expect(V.tracks.bus.filter((q) => q[0] >= a && q[0] < b - 1).every((q) => q[4] > 0)).toBe(true);
+        expect(khach[v]![0] - b, id).toBeGreaterThanOrEqual(1.5);
+        const va = V.events.find((e) => e.type === "collision")?.t ?? V.duration;
+        for (const k of Object.keys(V.tracks))
+          if (k !== "bus" && k !== "h")
+            for (const t of dsT(va)) expect(chong(than(sc, v, "bus", t), than(sc, v, k, t)), `${id} ${v} bus–${k} t=${t.toFixed(1)}`).toBe(false);
+      }
+    }
+  });
+
+  it("BM028: xe buýt vào bến (I.434a); vượt bên trái; Nên làm tới đuôi xe buýt chỉ còn ≤ 4,6 m/s, cách hông xe ≥ 0,9 m", () => {
     const sc = doc("BM028");
     expect(sc.signs.map((s) => s.code)).toEqual(["I.434a"]);
+    expect(sc.camera?.theo?.id).toBe("bus"); // mở đầu Toàn cảnh đi theo xe buýt vào bến
     for (const v of ["wrong", "right"] as const) {
       const tr = sc.variants[v].tracks;
-      expect(new Set(tr.bus.map((q) => `${q[1]},${q[2]}`)).size).toBe(1);
-      const ngang = tr.p.filter((q) => q[1] > tr.bus[0][1] - 5.5 && q[1] < tr.bus[0][1] + 5.5);
-      for (const q of ngang) expect(q[2] - 0.35).toBeGreaterThan(tr.bus[0][2] + 1.25); // bên trái xe buýt
+      const bus = tr.bus[tr.bus.length - 1];
+      const ngang = tr.p.filter((q) => q[1] > bus[1] - 5.5 && q[1] < bus[1] + 5.5);
+      for (const q of ngang) expect(q[2] - 0.35).toBeGreaterThan(bus[2] + 1.25); // bên trái xe buýt
     }
     const r = sc.variants.right.tracks;
-    const duoi = r.p.find((q) => q[1] + 0.95 >= r.bus[0][1] - 5.5)!;
+    const bus = r.bus[r.bus.length - 1];
+    const duoi = r.p.find((q) => q[1] + 0.95 >= bus[1] - 5.5)!;
     expect(duoi[4]).toBeLessThanOrEqual(4.6);
-    expect(duoi[2] - 0.35 - (r.bus[0][2] + 1.25)).toBeGreaterThanOrEqual(0.89);
+    expect(duoi[2] - 0.35 - (bus[2] + 1.25)).toBeGreaterThanOrEqual(0.89);
   });
 
   it("BM029: bạn ở ghế tài xế xe buýt; Đừng làm lăn bánh chỉ 1 s sau xi nhan; Nên làm chờ xe máy qua đầu xe mới rời bến", () => {

@@ -167,6 +167,9 @@ từ thư viện QCVN 41 sẵn có.
    qua ngay trước đầu xe buýt. Đừng làm: xe máy 40 km/h vượt sát hông trái xe buýt (cách 0,4 m) → va ≈ 33 km/h. Nên làm (Điều 12
    khoản 3 điểm i): giữ cách hông xe buýt 1 m, giảm dần còn ≈ 16 km/h khi tới đuôi xe, thấy khách thì phanh, chờ khách qua làn
    rồi đi tiếp (≈ 13 km/h, không phải dừng hẳn).
+   Sửa 19/12 cho đồng bộ nhóm 6 (cùng góp ý "xe buýt không xi nhan" ở BM029, BM030): mở đầu xe buýt chạy tới, xi nhan phải tấp vào
+   bến tới khi dừng hẳn, khách xuống sau khi xe dừng ≥ 1,5 s; diễn biến cũ lùi 8,25 s, xe máy của bạn bắt đầu xa ≈ 140 m nên đường
+   kéo dài về tây (x = −170) và Toàn cảnh mở đầu đi theo xe buýt (`camera.theo`). Hàm dùng chung `xeBuytVaoBen` (nhom6.ts).
 3. **BM029** (bạn là tài xế xe buýt rời bến) – Đừng làm: xi nhan 1 s rồi cho xe chạy; xe máy đang vượt sát hông trái (cách
    0,3 m, chuyển sang làn ô tô 12 m trước đuôi xe) nằm trong vùng khuất gương trái → va ≈ 11 km/h. Nên làm: xi nhan, chờ ít nhất
    3 s và chờ xe máy qua hẳn đầu xe; xe máy cũng giảm tốc khi thấy xi nhan (Điều 12 khoản 3 điểm h) và giữ cách 1 m.
