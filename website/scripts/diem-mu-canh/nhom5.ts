@@ -577,11 +577,12 @@ export function vaBM022(sc: SceneJson) {
 // ───────────────────────── BM025 ─────────────────────────
 /**
  * BM025 – ngã tư không đèn: đường chính 2 làn mỗi chiều (3,5 m), đường ngang 1 làn mỗi chiều; bó vỉa bo 5 m, vỉa hè 2,5 m.
- * Bạn đi xe máy làn phải về đông, muốn rẽ trái lên bắc: bật xi nhan, chuyển dần sang làn trái (Điều 15 khoản 2), giảm tốc.
- * Phía đối diện, ô tô gầm cao chạy tới ở làn trái, bật xi nhan trái, giảm tốc và dừng ở mép giao lộ (đầu xe x = 3,8) – nó
- * dừng vì thấy bạn đang tới ngược chiều, phải nhường (Điều 15 khoản 3); không đứng sẵn giữa đường từ đầu. Sau ô tô, dòng xe máy đi thẳng ở làn phải – bị thân ô tô che. Đừng làm: thấy ô tô đứng chờ, tưởng trống,
- * rẽ luôn → cắt ngang làn phải đúng lúc xe máy đi thẳng tới. Nên làm (Điều 15 khoản 3): dừng giữa giao lộ trước vạch giữa,
- * nhích chậm nhìn qua đầu ô tô, chờ hết xe đi thẳng rồi mới rẽ; ô tô chờ bạn rẽ xong mới rẽ trái.
+ * Ngân hàng: sai lầm là "rẽ trái THEO XE TRƯỚC mà không kiểm tra làn xe đi thẳng bị che"; giờ cao điểm, dòng xe ngược chiều
+ * liên tục, khoảng trống ngắn. Dựng: ô tô gầm cao PHÍA TRƯỚC bạn (cùng chiều về đông, làn trái) đứng ở mép giao lộ chờ rẽ trái
+ * vì xe ngược chiều chạy liên tục. Bạn đi làn phải, xi nhan trái, chuyển dần sang làn trái (Điều 15 khoản 2), dừng sau ô tô –
+ * thân ô tô che làn ngược chiều phía trước. Có khoảng trống vừa đủ cho ô tô, nó rẽ. Đừng làm: bám theo ô tô rẽ luôn → xe máy
+ * đi thẳng ngược chiều (bị che tới lúc đó) lao tới. Nên làm (Điều 15 khoản 3): không bám theo, lên mép giao lộ, dừng nhìn lại,
+ * nhường hết xe đi thẳng rồi mới rẽ.
  */
 export function vaBM025(sc: SceneJson) {
   const LAN = 3.5;
@@ -611,56 +612,73 @@ export function vaBM025(sc: SceneJson) {
   const objects: Nha[] = [...dayNha(-110, 110, YM + B, 1, chua), ...dayNha(-110, 110, -YM - B, -1, chua)];
   Object.assign(sc, { ground, markings, objects, signs: [], labels: [] });
 
-  // xe máy của bạn: làn phải (y = −5,25) 9 m/s → chuyển sang làn trái (y = −1,75) → giảm còn 4 m/s → rẽ trái cung 5 m
-  // vào làn đi về bắc của đường ngang (x = 1,75)
+  // ── ô tô gầm cao PHÍA TRƯỚC bạn, cùng chiều về đông, làn trái, bật xi nhan trái chờ rẽ: mũi xe ở mép giao lộ x = −3,8.
+  // Nó đứng chờ vì dòng xe ngược chiều đi thẳng liên tục (Điều 15 khoản 3 – rẽ phải nhường xe đi ngược chiều).
+  const XO = -3.8 - SUV.truoc;
+  const RO = 6;
+  const dgO = duongTrucSau(XO, -LAN / 2, 0, [{ thang: LAN / 2 - RO - XO }, { cung: RO, goc: BAC }, { thang: 100 }]);
+  const qOCungXong = LAN / 2 - RO - XO + (RO * Math.PI) / 2;
+  const cdOTheo = (tDi: number) => tichPhan((t, q, v, dt) => (t < tDi ? 0 : huongToi(v, q < qOCungXong ? 5.5 : 8, 2.5, 3, dt)), 0, 60);
+
+  // ── dòng xe ngược chiều về tây (đi thẳng): ô tô làn trái y = 1,75, xe máy làn phải y = 5,25, 10 m/s.
+  // Đuôi xe qua x = −6 (ra khỏi đường rẽ của ô tô) lúc T → trục sau ban đầu x0 = 10·T − 6 − |sau|.
+  const VT = 10;
+  const dgT = (x0: number, y: number) => duongTrucSau(x0, y, TAY, [{ thang: 400 }]);
+  const deu = (v: number) => tichPhan(() => v, v, 60);
+  const x0Qua = (T: number, k: XeCung) => VT * T - 6 + k.sau;
+  const C1 = xe(dgT(x0Qua(3.5, OTO), LAN / 2), deu(VT), OTO);
+  const C2 = xe(dgT(x0Qua(5.5, XM), 1.5 * LAN), deu(VT), XM);
+  const C3 = xe(dgT(x0Qua(8, OTO), LAN / 2), deu(VT), OTO);
+  // ô tô rẽ khi đuôi xe cuối của dòng (C3) đã qua + 0,75 s phản xạ
+  const tDiO = 8 + PHAN_XA;
+  const O = xe(dgO, cdOTheo(tDiO), SUV);
+  const tOXong = timLuc(tDiO, 60, (t) => O.truc(t).h >= BAC - 0.01);
+
+  // ── xe máy của bạn: làn phải (y = −5,25) 9 m/s → xi nhan trái, chuyển sang làn trái (y = −1,75) → dừng sau ô tô 2 m
+  // → rẽ trái cung 5 m vào làn đi về bắc của đường ngang (x = 1,75)
   const R = 5;
-  const doi = doiLan(LAN, 40);
-  const dxDoi = 2 * 40 * Math.sin((doi[0] as { goc: number }).goc);
-  const X0 = -80;
+  const doi = doiLan(LAN, 30);
+  const dxDoi = 2 * 30 * Math.sin((doi[0] as { goc: number }).goc);
+  const X0 = -56;
   const xCung = LAN / 2 - R;
-  const dgM = duongTrucSau(X0, -1.5 * LAN, 0, [{ thang: 20 }, ...doi, { thang: xCung - (X0 + 20 + dxDoi) }, { cung: R, goc: BAC }, { thang: 100 }]);
-  const qCung = 20 + 2 * 40 * (doi[0] as { goc: number }).goc + xCung - (X0 + 20 + dxDoi);
+  const dgM = duongTrucSau(X0, -1.5 * LAN, 0, [{ thang: 4 }, ...doi, { thang: xCung - (X0 + 4 + dxDoi) }, { cung: R, goc: BAC }, { thang: 100 }]);
+  const qCung = 4 + 2 * 30 * (doi[0] as { goc: number }).goc + xCung - (X0 + 4 + dxDoi);
   const VM = 9;
-  const VRE = 4;
-  const vqSai = hoSo([
-    [0, VM],
-    [qCung - (VM * VM - VRE * VRE) / (2 * 1.5), VM],
-    [qCung, VRE],
-  ]);
-  // ô tô gầm cao rẽ trái: chạy tới ở làn trái chiều đi về tây (y = 1,75) 8 m/s từ cách 36 m, phanh 2 m/s² dừng khi mũi xe
-  // ở mép giao lộ x = 3,8 (trục sau x = 7,6) – dừng vì bạn đang tới ngược chiều (≈ 6,5 s); tDi = lúc nó bắt đầu rẽ
-  const XO = 3.8 + SUV.truoc;
-  const L0 = 36;
-  const VO = 8;
-  const dgO = duongTrucSau(XO + L0, LAN / 2, TAY, [{ thang: L0 + XO - (-LAN / 2 + 6) }, { cung: 6, goc: BAC }, { thang: 80 }]);
-  const cdOTheo = (tDi: number) =>
-    tichPhan((t, q, v, dt) => (t < tDi ? huongToi(v, Math.min(VO, kipDung(q, L0, 2)), 1.5, 3, dt) : huongToi(v, 5, 1.5, 3, dt)), VO, 60);
-  const cdOy = cdOTheo(Infinity);
-  const Oy = xe(dgO, cdOy, SUV);
-  const tODung = timLuc(0, 30, (t) => cdOy.v(t) === 0);
-  // dòng xe máy đi thẳng về tây ở làn phải (y = 5,25), 10 m/s; xe thứ hai cách 26 m
+  const VRE = 4.5;
+  const qSauO = qKhi(dgM, XM, (m) => m[0] >= XO + SUV.sau - 2); // mũi xe bạn cách đuôi ô tô 2 m
+  const den = (q: number, v: number, dt: number) => huongToi(v, Math.min(VM, kipDung(q, qSauO, 2.5)), 1.5, 3, dt);
+  const re = (q: number, v: number, dt: number) => huongToi(v, q < qCung + (R * BAC) / 2 + 2 ? VRE : 7, 2, 3, dt);
+  const cdDen = tichPhan((_t, q, v, dt) => den(q, v, dt), VM, 40);
+  const tDungSau = timLuc(0, 40, (t) => cdDen.v(t) === 0);
+  // Đừng làm: thấy ô tô phía trước lăn bánh là bám theo sau 0,6 s, không nhìn lại làn đối diện
+  const tDiP = tDiO + 0.6;
+  const cdSai = (tPhanh: number, tDung = Infinity) =>
+    tichPhan((t, q, v, dt) => (t >= tPhanh ? Math.max(0, v - 5 * dt) : t < tDiP ? den(q, v, dt) : re(q, v, dt)), VM, 40, tDung);
+
   const VH = 10;
-  const dgH = (x0: number) => duongTrucSau(x0, 1.5 * LAN, TAY, [{ thang: 400 }]);
   const KC2 = 26;
   const nha = objects.map(khoi);
-  const chan = (t: number) => [...nha, Oy.than(t)]; // SUV cao 1,75 m > mắt người đi xe máy 1,4 m
-
-  // "thấy" = trong vòng 40 m và đường ngắm không bị chắn (xe ở xa hơn trên đường thẳng thì luôn thấy, không phải điểm mấu chốt)
+  const chan = (t: number) => [...nha, O.than(t)]; // SUV cao 1,75 m > mắt người đi xe máy 1,4 m
+  // "thấy" = trong vòng 40 m và đường ngắm không bị nhà / thân ô tô chắn
   const gan = (a: Xe, b: Xe, t: number) => Math.hypot(a.truc(t).x - b.truc(t).x, a.truc(t).y - b.truc(t).y) < 40;
-  const cdM0 = tichPhan((_t, q) => vqSai(q), VM, 40);
-  const M0 = xe(dgM, cdM0, XM);
+  const M0 = xe(dgM, cdSai(Infinity), XM);
+  const hDeu = (x0: number) => xe(dgH(x0), deu(VH), XM);
+  const dgH = (x0: number) => dgT(x0, 1.5 * LAN);
+  // ô tô rẽ an toàn với nó: đuôi ô tô ra khỏi làn phải ngược chiều (y > 7,5) trước khi mũi xe đi thẳng tới đường rẽ (x = 3)
+  const tORaKhoi = timLuc(tDiO, 60, (t) => diemXe(O, t, SUV.sau)[1] > 2 * LAN + 0.5);
   type KQ = { x0: number; tVa: number; tThayM: number; tThayH: number; lech: number };
   let tot: KQ | null = null;
-  for (let x0 = 60; x0 <= 200; x0 += 0.25) {
-    const H0 = xe(
-      dgH(x0),
-      tichPhan(() => VH, VH, 40),
-      XM,
-    );
-    const tThayM = timLuc(0, 30, (t) => gan(M0, H0, t) && nhinThay(matXeMay(M0, t), H0.than(t), chan(t)), 0.05);
-    const tThayH = timLuc(0, 30, (t) => gan(M0, H0, t) && nhinThay(matXeMay(H0, t), M0.than(t), chan(t)), 0.05);
+  for (let x0 = 40; x0 <= 200; x0 += 0.25) {
+    const H0 = hDeu(x0);
+    if (muiXe(H0, tORaKhoi, XM)[0] < 3 + VH * 0.5) continue; // khoảng trống đủ cho ô tô phía trước (dư ≥ 0,5 s)
+    if (x0 < x0Qua(5.5, XM) + 12) continue; // sau xe máy C2 cùng làn
+    // Đừng làm: bạn mải bám theo ô tô, chỉ nhìn sang làn đối diện khi mũi xe đã qua vạch giữa 0,5 m; xe đi thẳng cũng chỉ coi bạn là
+    // nguy hiểm khi bạn lấn sang phần đường của nó (trước đó bạn vẫn ở phần đường mình). Cả hai còn phải không bị che.
+    const quaVach = (t: number) => muiXe(M0, t, XM)[1] > 0.5;
+    const tThayM = timLuc(tDiP, 30, (t) => quaVach(t) && gan(M0, H0, t) && nhinThay(matXeMay(M0, t), H0.than(t), chan(t)), 0.05);
+    const tThayH = timLuc(tDiP, 30, (t) => quaVach(t) && gan(M0, H0, t) && nhinThay(matXeMay(H0, t), M0.than(t), chan(t)), 0.05);
     if (tThayM < 0 || tThayH < 0) continue;
-    const M = xe(dgM, tichPhan(phanhLuc(vqSai, tThayM + PHAN_XA, 5), VM, 40), XM);
+    const M = xe(dgM, cdSai(tThayM + PHAN_XA), XM);
     const H = xe(
       dgH(x0),
       tichPhan(
@@ -670,8 +688,9 @@ export function vaBM025(sc: SceneJson) {
       ),
       XM,
     );
-    const tVa = timLuc(0, 30, (t) => chongLan(M.than(t), H.than(t)));
+    const tVa = timLuc(tDiP, 30, (t) => chongLan(M.than(t), H.than(t)));
     if (tVa < 0) continue;
+    if (timLuc(0, tVa, (t) => chongLan(O.than(t), H.than(t)) || chongLan(O.than(t), M.than(t))) >= 0) continue;
     const pm = diemXe(M, tVa, 0.6);
     if (pm[1] < LAN + 0.3) continue; // va ở làn phải chiều về tây
     const lech = Math.abs(muiXe(H, tVa, XM)[0] - (pm[0] + 0.35)); // đầu xe đi thẳng chạm hông phải xe bạn
@@ -681,17 +700,14 @@ export function vaBM025(sc: SceneJson) {
   const { x0, tVa, tThayM, tThayH } = tot;
   const sai = sc.variants.wrong;
   sai.duration = tron4(tVa + 2.5);
-  const Ms = xe(dgM, tichPhan(phanhLuc(vqSai, tThayM + PHAN_XA, 5), VM, 40, tVa), XM);
-  const Hs = xe(
-    dgH(x0),
-    tichPhan(
-      phanhLuc(() => VH, tThayH + PHAN_XA, 6),
-      VH,
-      40,
-      tVa + 0.2,
-    ),
-    XM,
+  const Ms = xe(dgM, cdSai(tThayM + PHAN_XA, tVa), XM);
+  const cdHs = tichPhan(
+    phanhLuc(() => VH, tThayH + PHAN_XA, 6),
+    VH,
+    40,
+    tVa + 0.2,
   );
+  const Hs = xe(dgH(x0), cdHs, XM);
   // xe thứ hai thấy va chạm → 1 s phản xạ, phanh 6 m/s²
   const H2s = xe(
     dgH(x0 + KC2),
@@ -702,11 +718,12 @@ export function vaBM025(sc: SceneJson) {
     ),
     XM,
   );
-  sai.tracks = { p: vet(Ms, sai.duration), h: vet(Hs, sai.duration), h2: vet(H2s, sai.duration), o: vet(Oy, sai.duration) };
-  const tXN = timLuc(0, 30, (t) => cdM0.q(t) >= 20) - 3;
-  sai.xiNhan = { p: [[r2(Math.max(0, tXN)), r2(tVa + 0.3), 1]], o: [[0, sai.duration + 1, 1]] };
+  const chung = (d: number) => ({ o: vet(O, d), c1: vet(C1, d), c2: vet(C2, d), c3: vet(C3, d) });
+  sai.tracks = { p: vet(Ms, sai.duration), h: vet(Hs, sai.duration), h2: vet(H2s, sai.duration), ...chung(sai.duration) };
+  const tXN = timLuc(0, 30, (t) => cdDen.q(t) >= 4) - 1;
+  sai.xiNhan = { p: [[r2(Math.max(0, tXN)), r2(tVa + 0.3), 1]], o: [[0, r2(tOXong), 1]] };
   const vVa = Math.max(
-    kmh(tichPhan(phanhLuc(vqSai, tThayM + PHAN_XA, 5), VM, 40).v(tVa)),
+    kmh(cdSai(tThayM + PHAN_XA).v(tVa)),
     kmh(
       tichPhan(
         phanhLuc(() => VH, tThayH + PHAN_XA, 6),
@@ -718,62 +735,51 @@ export function vaBM025(sc: SceneJson) {
   const cham = diemXe(Ms, tVa, 0.6);
   sai.events = evSai(
     [
+      { t: 0, type: "wait", by: "o" },
       { t: r2(Math.max(0, tXN)), type: "xi_nhan", by: "p", huong: 1 },
+      { t: r2(tDungSau), type: "wait", by: "p" },
+      { t: r2(tDiO), type: "go", by: "o" },
+      { t: r2(tDiP), type: "go", by: "p" },
       { t: r2(tThayM), type: "seen", by: "p", target: "h" },
       { t: r2(tThayH), type: "seen", by: "h", target: "p" },
       { t: r2(tThayM + PHAN_XA), type: "brake", by: "p" },
       { t: r2(tThayH + PHAN_XA), type: "brake", by: "h" },
-      { t: r2(tODung), type: "wait", by: "o" },
       { t: tVa, type: "collision", a: "p", b: "h", x: r2(cham[0]), y: r2(cham[1]), kmh: vVa },
     ],
     tVa,
   );
   sai.outcome = { collision: true, impactKmh: vVa, with_: "h" };
 
-  // Nên làm: dừng trên cung rẽ khi mũi xe còn cách vạch giữa 0,4 m; chờ 1 s; nhích 0,8 m/s cho mũi xe qua vạch giữa 0,6 m
-  // (nhìn qua đầu ô tô); xe đi thẳng nào cách dưới 35 m thì chờ qua hẳn; rồi rẽ
-  const H = xe(
-    dgH(x0),
-    tichPhan(() => VH, VH, 60),
-    XM,
-  );
-  const H2 = xe(
-    dgH(x0 + KC2),
-    tichPhan(() => VH, VH, 60),
-    XM,
-  );
-  const qD1 = qKhi(dgM, XM, (m) => m[1] >= -0.4);
-  const qD2 = qKhi(dgM, XM, (m) => m[1] >= 0.6);
+  // Nên làm: dừng sau ô tô; ô tô rẽ thì KHÔNG bám theo – chờ 1,5 s cho ô tô đi xa rồi chạy chậm lên mép giao lộ (mũi xe x = −3,8,
+  // chỗ ô tô vừa đứng), dừng, nhìn cả hai làn ngược chiều; xe đi thẳng nào cách dưới 35 m thì chờ qua hẳn; rồi rẽ
+  const H = hDeu(x0);
+  const H2 = hDeu(x0 + KC2);
+  const qMep = qKhi(dgM, XM, (m) => m[0] >= -3.8);
   let pha = 0;
   let tMoc = 0;
   const moc: Record<string, number> = {};
   const cdD = tichPhan(
     (t, q, v, dt) => {
       const px = muiXe(xe(dgM, { q: () => q, v: () => v }, XM), 0, XM)[0];
-      const trong = (h: Xe) => {
-        const duoi = diemXe(h, t, XM.sau)[0];
-        const mui = muiXe(h, t, XM)[0];
-        return duoi < px - 2 || mui > px + 35;
-      };
+      const trong = (h: Xe) => diemXe(h, t, XM.sau)[0] < px - 2 || muiXe(h, t, XM)[0] > px + 35;
       if (pha === 0) {
-        const nv = huongToi(v, Math.min(vqSai(q), kipDung(q, qD1, 2)), 1.5, 8, dt);
-        if (nv === 0 && q > qD1 - 0.05) {
+        const nv = den(q, v, dt);
+        if (nv === 0 && q > qSauO - 0.05) {
           pha = 1;
-          tMoc = t;
           moc.dung1 = t;
         }
         return nv;
       }
       if (pha === 1) {
-        if (t >= tMoc + 1) {
+        if (t >= tDiO + 1.5) {
           pha = 2;
           moc.nhich = t;
         }
         return 0;
       }
       if (pha === 2) {
-        const nv = huongToi(v, Math.min(0.8, kipDung(q, qD2, 1)), 1, 4, dt);
-        if (nv === 0 && q > qD2 - 0.05) {
+        const nv = huongToi(v, Math.min(3, kipDung(q, qMep, 1.5)), 1.5, 3, dt);
+        if (nv === 0 && q > qMep - 0.05) {
           pha = 3;
           tMoc = t;
           moc.dung2 = t;
@@ -781,55 +787,52 @@ export function vaBM025(sc: SceneJson) {
         return nv;
       }
       if (pha === 3) {
-        if (t >= tMoc + 0.75 && trong(H) && trong(H2)) {
+        if (t >= tMoc + 1 && trong(H) && trong(H2)) {
           pha = 4;
           moc.di = t;
         }
         return 0;
       }
-      return huongToi(v, q < qCung + (R * BAC) / 2 + 2 ? VRE : 7, 1.2, 3, dt);
+      return re(q, v, dt);
     },
     VM,
     60,
   );
   const Md = xe(dgM, cdD, XM);
-  // ô tô rẽ trái sau khi xe bạn đã ra khỏi đường chính (đuôi xe qua mép bắc) 0,5 s
-  const tRaKhoi = timLuc(moc.di, 60, (t) => diemXe(Md, t, XM.sau)[1] > YM + 0.5);
-  const tDiO = tRaKhoi + 0.5;
-  const Od = xe(dgO, cdOTheo(tDiO), SUV);
-  const tOXong = timLuc(tDiO, 60, (t) => Od.truc(t).h <= NAM + 0.01 || Od.truc(t).h >= TAY + BAC - 0.01);
   const dung = sc.variants.right;
-  dung.duration = tron4(
-    Math.max(
-      tOXong + 1,
-      timLuc(moc.di, 60, (t) => Md.truc(t).y > 18),
-    ),
-  );
-  dung.tracks = { p: vet(Md, dung.duration), h: vet(H, dung.duration), h2: vet(H2, dung.duration), o: vet(Od, dung.duration) };
+  dung.duration = tron4(timLuc(moc.di, 60, (t) => Md.truc(t).y > 14) + 0.5);
+  dung.tracks = { p: vet(Md, dung.duration), h: vet(H, dung.duration), h2: vet(H2, dung.duration), ...chung(dung.duration) };
   const tReXong = timLuc(moc.di, 60, (t) => Md.truc(t).h >= BAC - 0.01);
   dung.xiNhan = { p: [[r2(Math.max(0, tXN)), r2(tReXong), 1]], o: [[0, r2(tOXong), 1]] };
-  const chanD = (t: number) => [...nha, Od.than(t)];
-  const tThayMd = timLuc(0, 40, (t) => gan(Md, H, t) && nhinThay(matXeMay(Md, t), H.than(t), chanD(t)), 0.05);
+  const tThayMd = timLuc(moc.nhich, 40, (t) => gan(Md, H, t) && nhinThay(matXeMay(Md, t), H.than(t), chan(t)), 0.05);
   dung.events = evSapXep([
+    { t: 0, type: "wait", by: "o" },
     { t: r2(Math.max(0, tXN)), type: "xi_nhan", by: "p", huong: 1 },
     { t: r2(moc.dung1), type: "wait", by: "p" },
-    { t: r2(tODung), type: "wait", by: "o" },
-    { t: r2(tThayMd), type: "seen", by: "p", target: "h" },
-    { t: r2(moc.di), type: "go", by: "p" },
     { t: r2(tDiO), type: "go", by: "o" },
+    { t: r2(tThayMd), type: "seen", by: "p", target: "h" },
+    { t: r2(moc.dung2), type: "wait", by: "p" },
+    { t: r2(moc.di), type: "go", by: "p" },
   ]);
   dung.outcome = { collision: false, impactKmh: 0, with_: null };
 
   sc.actors = [
-    { id: "o", type: "o_to_suv", role: "obstacle", label: "Ô tô ngược chiều chờ rẽ trái", color: "#495057" },
+    { id: "o", type: "o_to_suv", role: "obstacle", label: "Ô tô phía trước chờ rẽ trái", color: "#495057" },
     { id: "p", type: "xe_may", role: "player", label: "Bạn (xe máy rẽ trái)" },
     { id: "h", type: "xe_may", role: "hazard", label: "Xe máy ngược chiều đi thẳng", color: "#e8590c" },
     { id: "h2", type: "xe_may", role: "traffic", label: "Xe máy đi thẳng phía sau", color: "#f08c00" },
+    { id: "c1", type: "o_to_con", role: "traffic", label: "Ô tô ngược chiều", color: "#868e96" },
+    { id: "c2", type: "xe_may", role: "traffic", label: "Xe máy ngược chiều", color: "#868e96" },
+    { id: "c3", type: "o_to_con", role: "traffic", label: "Ô tô ngược chiều", color: "#868e96" },
   ];
   sai.story =
-    "Bạn đã chuyển sang làn trái, bật xi nhan rẽ trái; thấy ô tô đối diện chạy tới rồi dừng ở mép giao lộ chờ rẽ, tưởng trống nên rẽ luôn – xe máy đi thẳng ở làn phải bị thân ô tô che, lao tới đúng lúc bạn cắt ngang.";
+    "Ô tô phía trước bạn chờ rẽ trái vì xe ngược chiều chạy liên tục. Vừa có khoảng trống, ô tô rẽ; bạn bám theo rẽ luôn mà không nhìn lại làn đối diện – xe máy đi thẳng nãy giờ bị thân ô tô che, lao tới đúng lúc bạn cắt ngang.";
   dung.story =
-    "Bạn dừng giữa giao lộ trước vạch giữa, nhích chậm nhìn qua đầu ô tô, nhường hết xe đi thẳng ngược chiều rồi mới rẽ; ô tô chờ bạn rẽ xong mới rẽ trái.";
-  sc.conflict = { x: r2(cham[0]), y: r2(cham[1]), note: "Xe máy rẽ trái cắt ngang làn phải đúng lúc xe đi thẳng bị ô tô chờ rẽ che khuất tới." };
-  return { tVa, moc, tThayM, tThayH, x0, tODung, tDiO, tOXong };
+    "Ô tô rẽ rồi, bạn không bám theo: chạy chậm lên mép giao lộ, dừng, nhìn lại cả hai làn ngược chiều, thấy xe máy đi thẳng đang tới nên nhường hết rồi mới rẽ.";
+  sc.conflict = {
+    x: r2(cham[0]),
+    y: r2(cham[1]),
+    note: "Khoảng trống chỉ vừa đủ cho ô tô phía trước; xe đi thẳng ngược chiều bị thân ô tô che tới khi ô tô rẽ đi.",
+  };
+  return { tVa, moc, tThayM, tThayH, x0, tDungSau, tDiO, tDiP, tOXong };
 }
