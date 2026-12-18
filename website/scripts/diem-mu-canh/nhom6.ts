@@ -523,16 +523,17 @@ export function vaBM029(sc: SceneJson) {
 
 // ───────────────────────── BM027 ─────────────────────────
 /**
- * BM027 – đường phố trước cổng trường (mặt cắt như BM028: mỗi chiều làn ô tô 3,5 m + làn xe máy 2,5 m), biển W.225 "Trẻ em"
- * hai đầu đoạn; trước cổng có vạch người đi bộ qua đường + biển I.423a (ngân hàng: "I.423 nếu có vị trí sang đường"). Xe đưa
- * đón (8 m, cao 2,9 m) dừng sát lề ngay trước vạch, bạn (học sinh) xuống cửa trước bên phải, muốn sang bên kia đường.
- * Đừng làm (ngân hàng: "đi vòng sau xe đưa đón rồi bước thẳng xuống đường"): không ra vạch mà đi dọc hông xe ra sau đuôi, chạy
- * vội qua đường. Thân xe che hai chiều: em không thấy ô tô ngược chiều đang tới từ phía đầu xe, ô tô cũng không thấy em – chỉ
- * thấy nhau khi em ló ra ngoài hông xe. (Xe cùng chiều tới từ phía sau đuôi thì em đứng giữa nó và xe đưa đón – không bị che;
- * chỉ xe tới từ phía đầu xe mới bị thân xe che, như cảnh tự sinh của ngân hàng.)
- * Nên làm (Điều 30 khoản 1 điểm b; ngân hàng: "không băng sát phía sau xe; dùng vị trí qua đường có tầm nhìn tốt"): đi dọc
- * vỉa hè ra vạch người đi bộ, đứng chờ – xe đưa đón còn đỗ thì che tầm nhìn về phía sau; xe đi khỏi, ô tô qua, nhìn hai phía
- * rồi mới giơ tay qua đường trên vạch.
+ * BM027 – buổi sáng, đường phố trước trường (mặt cắt như BM028: mỗi chiều làn ô tô 3,5 m + làn xe máy 2,5 m). Trường ở BÊN KIA
+ * đường (phía bắc), cổng đối diện vạch người đi bộ qua đường + biển I.423a (ngân hàng: "I.423 nếu có vị trí sang đường"); biển
+ * W.225 "Trẻ em" bên phải mỗi chiều trước đoạn trường. Xe đưa đón chạy về đông nên dừng ở lề phía nam (bên nhà dân), đầu xe cách
+ * vạch 4 m; bạn (học sinh) xuống cửa trước bên phải, phải sang đường để vào cổng trường.
+ * Đừng làm (ngân hàng: "đi vòng sau xe đưa đón rồi bước thẳng xuống đường"): sắp vào lớp, không ra vạch mà đi dọc hông xe ra sau
+ * đuôi, chạy vội sang cổng. Thân xe che hai chiều: em không thấy ô tô ngược chiều đang tới từ phía đầu xe, ô tô cũng không thấy
+ * em – chỉ thấy nhau khi em ló ra ngoài hông xe. (Xe cùng chiều tới từ phía sau đuôi thì em đứng giữa nó và xe đưa đón – không
+ * bị che; chỉ xe tới từ phía đầu xe mới bị thân xe che, như cảnh tự sinh của ngân hàng.)
+ * Nên làm (Điều 30 khoản 1 điểm b; ngân hàng: "không băng sát phía sau xe; dùng vị trí qua đường có tầm nhìn tốt"): đi dọc vỉa
+ * hè tới vạch, đứng chờ – xe đưa đón còn đỗ thì che tầm nhìn về phía sau; xe đi khỏi, ô tô qua, nhìn hai phía rồi giơ tay qua
+ * đường trên vạch, vào cổng trường.
  */
 const VQ27 = 3; // m/s – học sinh chạy vội qua đường (đi bộ thường 1,4 m/s thì ô tô kịp thấy và dừng: từ hông xe tới làn ngược chiều > 4 m)
 const VO27 = 11; // m/s ≈ 40 km/h
@@ -541,17 +542,24 @@ export function vaBM027(sc: SceneJson) {
   const YV = -MEP + 0.3 + DUADON.nua;
   const duoiV = XV - 4;
   const XZ = XV + 4 + 4 + 2; // tâm vạch người đi bộ (rộng 4 m), cách đầu xe đưa đón 4 m
+  // trường ở BÊN KIA đường (phía bắc), cổng đối diện vạch người đi bộ; phía nam (bên xe đưa đón dừng) là nhà dân
   const tuong = (xa: number, xb: number, label: string): Nha =>
-    ({ kind: "wall", shape: "box", x: (xa + xb) / 2, y: -MEP - 3.15, l: xb - xa, w: 0.3, h: 2.2, rot: 0, label }) as Nha;
-  const nhaNam: Nha[] = [
-    ...dayNha(-90, -28, -MEP - 3, -1),
-    ...dayNha(42, 90, -MEP - 3, -1),
-    tuong(-26, XV + 1, "Tường rào trường học"),
-    tuong(XZ + 3, 40, "Tường rào trường học"),
-    { kind: "building", shape: "box", x: 7, y: -MEP - 14, l: 40, w: 12, h: 11, rot: 0, label: "Trường học" } as Nha,
-  ];
-  duongPho(sc, null, nhaNam);
-  sc.bounds = [-35, -22, 40, 12];
+    ({ kind: "wall", shape: "box", x: (xa + xb) / 2, y: MEP + 3.15, l: xb - xa, w: 0.3, h: 2.2, rot: 0, label }) as Nha;
+  duongPho(sc, null);
+  sc.objects = sc.objects.filter((o) => !(o.y > 0 && o.x + o.l / 2 > -24 && o.x - o.l / 2 < 44));
+  sc.objects.push(tuong(-22, XZ - 3, "Tường rào trường học"), tuong(XZ + 3, 42, "Tường rào trường học"), {
+    kind: "building",
+    shape: "box",
+    x: XZ,
+    y: MEP + 14,
+    l: 40,
+    w: 12,
+    h: 11,
+    rot: 0,
+    label: "Trường học",
+  } as Nha);
+  sc.bounds = [-35, -12, 40, 22];
+  sc.camera = { diem: [[XZ, MEP + 8]] }; // cổng + mặt trước trường luôn trong khung Toàn cảnh
   sc.markings.push({
     style: "zebra",
     color: "white",
@@ -562,8 +570,8 @@ export function vaBM027(sc: SceneJson) {
     ],
   });
   sc.signs = [
-    { code: "W.225", x: -32, y: -MEP - 0.4, facing: 0, label: "Trẻ em" },
-    { code: "W.225", x: 46, y: MEP + 0.4, facing: Math.PI, label: "Trẻ em" },
+    { code: "W.225", x: -28, y: -MEP - 0.4, facing: 0, label: "Trẻ em" }, // trước đoạn trường, bên phải chiều về đông
+    { code: "W.225", x: 47, y: MEP + 0.4, facing: Math.PI, label: "Trẻ em" }, // bên phải chiều về tây
     { code: "I.423a", x: XZ - 2.6, y: -MEP - 0.4, facing: 0, label: "Vị trí người đi bộ sang ngang" },
     { code: "I.423a", x: XZ + 2.6, y: MEP + 0.4, facing: Math.PI, label: "Vị trí người đi bộ sang ngang" },
   ];
@@ -608,7 +616,7 @@ export function vaBM027(sc: SceneJson) {
   const sai = sc.variants.wrong;
   sai.duration = tron4(tVa + 2.5);
   const Os = xe(dgO(x0), cdOSai(tThay + PHAN_XA, tVa), OTO);
-  sai.tracks = { bus: vet(V0, sai.duration), p: vetNguoi(catMoc(mkSai, tVa), sai.duration, Math.PI), h: vet(Os, sai.duration) };
+  sai.tracks = { bus: vet(V0, sai.duration), p: vetNguoi(catMoc(mkSai, tVa), sai.duration, Math.PI / 2), h: vet(Os, sai.duration) };
   sai.xiNhan = {};
   const vVa = kmh(cdOSai(tThay + PHAN_XA).v(tVa));
   const cham = viTri(mkSai, tVa);
@@ -645,10 +653,11 @@ export function vaBM027(sc: SceneJson) {
     [tViTri, XZ, yCho],
     [tQua, XZ, yCho],
     [tQua + (MEP + 1 - yCho) / 1.4, XZ, MEP + 1],
+    [tQua + (MEP + 4.5 - yCho) / 1.4, XZ, MEP + 4.5], // vào cổng trường
   ];
   const dung = sc.variants.right;
-  dung.duration = tron4(tQua + (MEP + 1 - yCho) / 1.4 + 0.5);
-  const trP = vetNguoi(mkDung, dung.duration, 0);
+  dung.duration = tron4(tQua + (MEP + 4.5 - yCho) / 1.4 + 0.5);
+  const trP = vetNguoi(mkDung, dung.duration, Math.PI / 2);
   for (const q of trP) if (q[0] > tViTri && q[0] < tQua) q[3] = r2(Math.PI / 2); // đứng chờ quay mặt ra đường
   dung.tracks = { bus: vet(Vd, dung.duration), p: trP, h: vet(Od, dung.duration) };
   dung.xiNhan = { bus: [[T_XN_V, r2(timLuc(T_DI_V, 60, (t) => Vd.truc(t).y > LAN_OTO - 0.05)), 1]] };
@@ -663,13 +672,13 @@ export function vaBM027(sc: SceneJson) {
 
   sc.actors = [
     { id: "bus", type: "xe_dua_don", role: "obstacle", label: "Xe đưa đón học sinh" },
-    { id: "p", type: "hoc_sinh", role: "player", label: "Bạn (học sinh vừa xuống xe)", hien: { wrong: [T_XUONG, 1e9], right: [T_XUONG, 1e9] } },
+    { id: "p", type: "hoc_sinh", role: "player", label: "Bạn (học sinh xuống xe, sang cổng trường)", hien: { wrong: [T_XUONG, 1e9], right: [T_XUONG, 1e9] } },
     { id: "h", type: "o_to_con", role: "hazard", label: "Ô tô ngược chiều" },
   ];
   sai.story =
-    "Xuống xe đưa đón trước cổng trường, bạn không ra vạch người đi bộ mà đi dọc hông xe ra sau đuôi rồi chạy vội qua đường – thân xe đưa đón che: bạn không thấy ô tô ngược chiều đang tới, ô tô cũng không thấy bạn; hai bên chỉ thấy nhau khi bạn đã ló ra giữa đường.";
+    "Buổi sáng, xe đưa đón dừng ở lề bên này, cổng trường ở bên kia đường. Sắp tới giờ vào lớp, bạn không ra vạch người đi bộ mà đi dọc hông xe ra sau đuôi rồi chạy vội sang cổng – thân xe đưa đón che: bạn không thấy ô tô ngược chiều đang tới, ô tô cũng không thấy bạn; hai bên chỉ thấy nhau khi bạn đã ló ra giữa đường.";
   dung.story =
-    "Bạn đi dọc vỉa hè ra vạch người đi bộ trước cổng trường và đứng chờ – xe đưa đón còn đỗ thì che tầm nhìn về phía sau. Xe đi khỏi, bạn nhìn hai phía, chờ ô tô ngược chiều qua hẳn rồi giơ tay qua đường trên vạch.";
+    "Xuống xe, bạn đi dọc vỉa hè tới vạch người đi bộ đối diện cổng trường và đứng chờ – xe đưa đón còn đỗ thì che tầm nhìn về phía sau. Xe đi khỏi, bạn nhìn hai phía, chờ ô tô ngược chiều qua hẳn rồi giơ tay qua đường trên vạch, vào cổng trường.";
   sc.conflict = {
     x: r2(cham[0]),
     y: r2(cham[1]),

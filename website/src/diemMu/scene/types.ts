@@ -158,9 +158,10 @@ export interface Scene {
   den?: DenTinHieu[];
   /**
    * Gợi ý máy quay (bản vá web). `toanCanhDoc`: góc Toàn cảnh nhìn dốc gần thẳng đứng – cảnh hẻm hẹp kẹp giữa dãy nhà
-   * (nhìn xiên thì mái nhà che kín lòng hẻm, không thấy xe).
+   * (nhìn xiên thì mái nhà che kín lòng hẻm, không thấy xe). `diem`: điểm luôn đưa vào khung Toàn cảnh / Trên cao (nơi lời kể
+   * nhắc tới mà không phải xe, vd. cổng trường người chơi muốn sang – BM027).
    */
-  camera?: { toanCanhDoc?: boolean } | null;
+  camera?: { toanCanhDoc?: boolean; diem?: [number, number][] } | null;
   actors: SceneActor[];
   observer: { actor: string; targetH: number };
   zonesOff: Record<VariantId, string[]>;
