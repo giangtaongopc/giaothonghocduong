@@ -150,7 +150,7 @@ từ thư viện QCVN 41 sẵn có.
 **Số giả định**: đường phố 4 làn (mỗi chiều làn ô tô 3,5 m + làn xe máy 2,5 m, vỉa hè 3 m), kích thước xe buýt 11 × 2,5 m, xe
 đưa đón 8 × 2,3 m, vị trí mắt tài xế, tốc độ đi bộ 1,1–1,4 m/s, tốc độ xe, phản xạ 0,75 s, phanh.
 
-1. **BM027** (bạn là học sinh xuống xe đưa đón) – buổi sáng, đường phố trước trường (mặt cắt như BM028: mỗi chiều làn ô tô
+1. **BM027** (bạn là học sinh xuống xe buýt đưa đón) – xe dùng mẫu xe buýt có sẵn (`xe_buyt`, như BM028–BM030; loại `xe_dua_don` chưa có mô hình, chỉ vẽ hộp), dừng ở trạm (vạch 9.2 chữ M, biển I.434a, nhà chờ – như BM028); buổi sáng, đường phố trước trường (mặt cắt như BM028: mỗi chiều làn ô tô
    3,5 m + làn xe máy 2,5 m). **Trường ở bên kia đường** so với chỗ xe đưa đón dừng (xe chạy theo chiều đó nên dừng ở lề đối
    diện) – em phải sang đường để vào trường; cổng trường đối diện **vạch người đi bộ qua đường + biển I.423a** (ngân hàng: "I.423
    nếu có vị trí sang đường"); W.225 bên phải mỗi chiều trước đoạn trường. Xe đưa đón đỗ sát lề, đầu xe cách vạch 4 m. Đừng làm:
@@ -162,7 +162,7 @@ từ thư viện QCVN 41 sẵn có.
    dọc vỉa hè tới vạch đứng chờ (xe đưa đón còn đỗ thì che tầm nhìn về phía sau), xe đi khỏi, ô tô qua, nhìn hai phía rồi qua
    trên vạch, vào cổng. Máy quay: trường mới `camera.diem` (điểm luôn đưa vào khung Toàn cảnh / Trên cao) đặt ở cổng trường.
    Chủ dự án góp ý 19/12 (3 lần): đường quá hẹp; ô tô phụ huynh làm vật che vô nghĩa (đã bỏ); trường và xe đưa đón cùng một bên
-   thì em không có lý do qua đường (đã dời trường sang bên kia).
+   thì em không có lý do qua đường (đã dời trường sang bên kia); xe đưa đón vẽ bằng hộp, không có trạm (đã dùng mẫu xe buýt + trạm).
 2. **BM028** – xe buýt đỗ sát lề ở bến (vạch vàng, mái chờ, biển I.434a). Hành khách xuống cửa trước, đi dọc mép vỉa hè rồi băng
    qua ngay trước đầu xe buýt. Đừng làm: xe máy 40 km/h vượt sát hông trái xe buýt (cách 0,4 m) → va ≈ 33 km/h. Nên làm (Điều 12
    khoản 3 điểm i): giữ cách hông xe buýt 1 m, giảm dần còn ≈ 16 km/h khi tới đuôi xe, thấy khách thì phanh, chờ khách qua làn
