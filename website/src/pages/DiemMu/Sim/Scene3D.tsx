@@ -989,7 +989,11 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
   // không quay chỗ trống lúc xe bắt đầu ngoài mép cảnh).
   const khungHinh = useCallback(
     (t: number) => {
-      const pp = poseOf(scene, variant, player, t);
+      const ppNguoi = poseOf(scene, variant, player, t);
+      // mở đầu cảnh (`camera.theo`): khung bám theo một xe khác (vd. xe buýt chạy tới trạm) tới lúc `den`, rồi mới về bạn
+      const theo = scene.camera?.theo;
+      const aTheo = theo && t < theo.den ? scene.actors.find((a) => a.id === theo.id) : undefined;
+      const pp = aTheo ? poseOf(scene, variant, aTheo, t) : ppNguoi;
       // khung = bạn (luôn có, kể cả khi xe bắt đầu ngoài mép cảnh – máy quay bám theo xe từ đầu, không quay chỗ trống)
       // + xe nguy hiểm trong vòng 40 m quanh bạn + xe đỗ / vật cản trong cảnh + điểm xung đột khi bạn đã tới gần (≤ 30 m).
       // Xe ở xa chưa kéo khung ra (khung quá rộng thì cảnh chính nhỏ tít); tới gần thì khung mở rộng trượt êm.
@@ -1030,9 +1034,9 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
       // sau lưng máy quay)
       if (rong > tran) {
         const k = tran / rong;
-        return { pp, mx: pp.x + (mx - pp.x) * k, my: pp.y + (my - pp.y) * k, sp, diem };
+        return { pp: ppNguoi, mx: pp.x + (mx - pp.x) * k, my: pp.y + (my - pp.y) * k, sp, diem };
       }
-      return { pp, mx, my, sp, diem };
+      return { pp: ppNguoi, mx, my, sp, diem };
     },
     [scene, variant, player],
   );
