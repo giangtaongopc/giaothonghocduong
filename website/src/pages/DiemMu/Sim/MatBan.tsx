@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { SeatKind } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
+import type { HeavyId } from "@/game/logic/heavy";
 
 /** Lớp three.js chỉ khung thu nhỏ thấy: chính chiếc xe hai bánh của bạn (máy chính đã có buồng lái thay). */
 export const LOP_KHUNG_NHO = 5;
@@ -15,7 +16,15 @@ export function loaiGhe(type: string): SeatKind | null {
   if (type === "xe_dap_dien") return "xe-dap-dien";
   if (type === "xe_dap") return "xe-dap";
   if (type === "o_to_con" || type === "o_to_suv" || type === "taxi") return "o-to";
+  if (xeLonCua(type)) return "xe-lon";
   return null;
+}
+
+/** Vai người chơi là xe lớn → buồng lái xe lớn dùng chung (mắt tài xế + gương theo game/logic/heavy.ts). */
+export function xeLonCua(type: string): HeavyId | undefined {
+  if (type === "xe_buyt") return "xe-buyt";
+  if (type === "xe_tai" || type === "xe_tai_nho") return "xe-tai";
+  return undefined;
 }
 
 /** Mọi vật bên trong chỉ nằm ở lớp `lop` (máy chính không thấy). Kiểm tra lại định kỳ vì mô hình nướng sẵn có thể gắn sau. */

@@ -34,7 +34,7 @@ import {
 import type { DenTinHieu as DenTinHieuData, Pt, Scene, SceneActor, SceneObject, TrailerDef, VariantId, Vocab, Zone } from "@/diemMu/scene/types";
 import { GopKhoi } from "../GopKhoi";
 import { SeatRig, type DongHo, type SeatPose } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
-import { ChiLop, KhungNho, LOP_KHUNG_NHO, loaiGhe } from "./MatBan";
+import { ChiLop, KhungNho, LOP_KHUNG_NHO, loaiGhe, xeLonCua } from "./MatBan";
 import { RigidVehicleBody, type RigidVehicleId } from "@/game/components/BigVehicles";
 import type { Signal } from "@/game/components/Truck";
 import { Signs3D } from "@/signs/Signs3D";
@@ -722,11 +722,14 @@ function XeView({
         </>
       ) : lon ? (
         // mô hình xe lớn dùng chung (xe tải thùng, xe buýt): gốc ở cản trước, đầu xe hướng −Z → quay −90°, dời nửa thân về sau
-        <group position={[L / 2, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
-          <group scale={[W / lon.W, H / lon.H, L / lon.L]}>
-            <RigidVehicleBody id={lon.id} spin={false} signal={xiTai} />
+        // ngồi ở ghế lái (Mắt bạn): thân xe của chính bạn chỉ khung Toàn cảnh thu nhỏ thấy, máy chính nhìn ra ngoài
+        <ChiLop lop={anNguoi ? LOP_KHUNG_NHO : 0}>
+          <group position={[L / 2, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
+            <group scale={[W / lon.W, H / lon.H, L / lon.L]}>
+              <RigidVehicleBody id={lon.id} spin={false} signal={xiTai} />
+            </group>
           </group>
-        </group>
+        </ChiLop>
       ) : actor.type === "xe_van" ? (
         <group scale={[L / 5.2, H / 2.3, W / 1.95]}>
           <Van color={mau} />
@@ -1203,6 +1206,7 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
         <SeatRig
           key={ghe + variant}
           kind={ghe}
+          heavy={xeLonCua(player.type)}
           poseRef={tuTheGhe}
           layout={BO_CUC_DAY}
           mirrorRes={GUONG_PX}
