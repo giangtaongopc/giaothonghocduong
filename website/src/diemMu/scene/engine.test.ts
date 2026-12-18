@@ -1141,3 +1141,152 @@ describe("nhóm 6 – che khuất do xe buýt / xe đưa đón", () => {
     expect(r.xiNhan!.p[0][0]).toBeLessThan(di);
   });
 });
+
+describe("nhóm 7 – chuyển hướng, quay đầu (động học xe thật)", () => {
+  type Q = [number, number];
+  const doc = (id: string) => JSON.parse(readFileSync(resolve(D, `${id}.json`), "utf8")) as Scene;
+  const v7 = vocab as Vocab;
+  const hop = (p: { x: number; y: number; h: number }, a0: number, a1: number, b: number): Q[] =>
+    (
+      [
+        [a1, b],
+        [a1, -b],
+        [a0, -b],
+        [a0, b],
+      ] as Q[]
+    ).map((q) => toWorld({ ...p, v: 0 }, q));
+  /** Thân xe lúc t: đầu xe (+ rơ-moóc nếu có). */
+  const than = (sc: Scene, variant: "wrong" | "right", id: string, t: number): Q[][] => {
+    const a = sc.actors.find((x) => x.id === id)!;
+    const p = poseOf(sc, variant, a, t);
+    const d = v7.vehicles[a.type];
+    const ra = [hop(p, -d.L / 2, d.L / 2, d.W / 2)];
+    const kr = khungRoMooc(d.trailer, p);
+    if (d.trailer && kr) ra.push(hop(kr, -d.trailer.L, 0, d.trailer.W / 2));
+    return ra;
+  };
+  const chong = (A: Q[], B: Q[]) => {
+    for (const P of [A, B])
+      for (let i = 0; i < P.length; i++) {
+        const [x1, y1] = P[i];
+        const [x2, y2] = P[(i + 1) % P.length];
+        const nx = y1 - y2;
+        const ny = x2 - x1;
+        const a = A.map(([x, y]) => x * nx + y * ny);
+        const b = B.map(([x, y]) => x * nx + y * ny);
+        if (Math.max(...a) < Math.min(...b) || Math.max(...b) < Math.min(...a)) return false;
+      }
+    return true;
+  };
+  const deLen = (poly: Q[], vung: Q[]) => {
+    for (let i = 0; i < poly.length; i++) {
+      const [x1, y1] = poly[i];
+      const [x2, y2] = poly[(i + 1) % poly.length];
+      for (let k = 0; k <= 20; k++) if (pointInPoly([x1 + ((x2 - x1) * k) / 20, y1 + ((y2 - y1) * k) / 20], vung)) return true;
+    }
+    return false;
+  };
+  const dsT = (het: number) => Array.from({ length: Math.floor(het / 0.1) + 1 }, (_, i) => i * 0.1);
+  const IDS = ["BM031", "BM032", "BM033", "BM034"];
+
+  it("không xe nào leo vỉa hè, cỏ, dải phân cách; không xuyên nhà, tường rào (kể cả rơ-moóc lúc rẽ)", { timeout: 60000 }, () => {
+    const loi: string[] = [];
+    for (const id of IDS) {
+      const sc = doc(id);
+      const cam = sc.ground.filter((g) => g.kind === "sidewalk" || g.kind === "grass" || g.kind === "island").map((g) => g.poly as Q[]);
+      const nha = sc.objects
+        .filter((o) => o.kind === "building" || o.kind === "wall")
+        .map((o) => ({ x: o.x, y: o.y, r: Math.hypot(o.l, o.w) / 2, P: hop({ x: o.x, y: o.y, h: o.rot }, -o.l / 2, o.l / 2, o.w / 2) }));
+      for (const v of ["wrong", "right"] as const)
+        for (const a of sc.actors)
+          for (const t of dsT(sc.variants[v].duration))
+            for (const P of than(sc, v, a.id, t)) {
+              if (cam.some((g) => deLen(P, g))) loi.push(`${id} ${v} ${a.id} lên lề/dải phân cách t=${t.toFixed(1)}`);
+              const [cx, cy] = P[0];
+              if (nha.some((n) => Math.hypot(n.x - cx, n.y - cy) < n.r + 20 && chong(P, n.P))) loi.push(`${id} ${v} ${a.id} xuyên nhà t=${t.toFixed(1)}`);
+            }
+    }
+    expect(loi).toEqual([]);
+  });
+
+  it("Đừng làm va chạm đúng lúc thân chạm nhau, không có sự kiện sau va chạm; Nên làm không ai chạm nhau", () => {
+    for (const id of IDS) {
+      const sc = doc(id);
+      const ev = sc.variants.wrong.events;
+      const va = ev.find((e) => e.type === "collision")!;
+      expect(va, id).toBeDefined();
+      expect(
+        ev.every((e) => e.t <= va.t + 1e-9),
+        `${id} sự kiện sau va chạm`,
+      ).toBe(true);
+      const cham = (t: number) => {
+        const A = than(sc, "wrong", va.a!, t);
+        const B = than(sc, "wrong", va.b!, t);
+        return A.some((P) => B.some((R) => chong(P, R)));
+      };
+      expect(
+        [0, 0.1, 0.2, 0.3].some((d) => cham(va.t + d)),
+        `${id} chạm lúc ${va.t}`,
+      ).toBe(true);
+      expect(cham(va.t - 0.3), `${id} chạm sớm`).toBe(false);
+      for (const t of dsT(sc.variants.right.duration)) {
+        const A = than(sc, "right", "p", t);
+        const B = than(sc, "right", "h", t);
+        expect(
+          A.some((P) => B.some((R) => chong(P, R))),
+          `${id} Nên làm t=${t.toFixed(1)}`,
+        ).toBe(false);
+      }
+      // Nên làm: xe máy dừng chờ rồi mới đi; xe lớn bật xi nhan trước khi chuyển hướng
+      const rv = sc.variants.right.events;
+      expect(rv.some((e) => e.type === "wait" && e.by === "p")).toBe(true);
+      expect(rv.some((e) => e.type === "go" && e.by === "p")).toBe(true);
+      expect(sc.variants.right.xiNhan?.h?.[0][0], `${id} xi nhan muộn`).toBeLessThan(va.t - 5);
+    }
+  });
+
+  it("BM031, BM034 container: rơ-moóc gập theo khớp nối, đuôi rơ-moóc cắt vào trong cua; xi nhan phải", () => {
+    for (const id of ["BM031", "BM034"]) {
+      const sc = doc(id);
+      const tr = sc.variants.right.tracks.h;
+      expect(tr.every((q) => q.length === 6)).toBe(true);
+      const gap = Math.max(...tr.map((q) => Math.abs(q[3] - (q[5] as number))));
+      expect(gap, id).toBeGreaterThan(0.5);
+      expect(gap, id).toBeLessThan(1.6);
+      expect(sc.variants.right.xiNhan?.h?.[0][2]).toBe(-1);
+      // va chạm với rơ-moóc, không phải đầu kéo
+      const va = sc.variants.wrong.events.find((e) => e.type === "collision")!;
+      const h = sc.actors.find((a) => a.id === "h")!;
+      const p = poseOf(sc, "wrong", h, va.t + 0.3);
+      const d = v7.vehicles[h.type];
+      const dau = hop(p, -d.L / 2, d.L / 2, d.W / 2);
+      const xm = than(sc, "wrong", "p", va.t + 0.3)[0];
+      expect(chong(dau, xm), `${id} đâm vào đầu kéo`).toBe(false);
+    }
+    // BM031: đầu kéo mở cua sang trái trước khi rẽ phải (lấn sang trái so với làn ban đầu)
+    const b31 = doc("BM031").variants.right.tracks.h;
+    expect(Math.max(...b31.map((q) => q[2])) - b31[0][2]).toBeGreaterThan(1.2);
+  });
+
+  it("BM032 dải phân cách có chỗ mở; xe tải quay đầu từ làn trong cùng qua chỗ mở, sang chiều ngược lại", () => {
+    const sc = doc("BM032");
+    expect(sc.ground.some((g) => g.kind === "island")).toBe(true);
+    const tr = sc.variants.right.tracks.h;
+    expect(tr[0][2]).toBeLessThan(0);
+    expect(tr[0][2]).toBeGreaterThan(-3.6);
+    const cuoi = tr[tr.length - 1];
+    expect(cuoi[2]).toBeGreaterThan(0);
+    expect(Math.cos(cuoi[3])).toBeLessThan(-0.95);
+    expect(sc.variants.right.xiNhan?.h?.[0][2]).toBe(1);
+  });
+
+  it("BM033 ô tô quay đầu nhiều nhịp trên phố hẹp: có lùi, xong đi chiều ngược lại", () => {
+    const sc = doc("BM033");
+    const h = sc.actors.find((a) => a.id === "h")!;
+    const tr = sc.variants.right.tracks.h;
+    expect(tr.some((q) => dangLui(sc, "right", h, q[0]))).toBe(true);
+    const cuoi = tr[tr.length - 1];
+    expect(Math.cos(cuoi[3])).toBeLessThan(-0.95);
+    expect(cuoi[2]).toBeGreaterThan(0);
+  });
+});

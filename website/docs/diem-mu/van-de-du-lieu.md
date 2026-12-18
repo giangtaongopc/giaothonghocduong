@@ -186,3 +186,38 @@ từ thư viện QCVN 41 sẵn có.
 
 Test (`engine.test.ts`, "nhóm 6"): không xe nào leo vỉa hè hay xuyên nhà/tường, va chạm ≥ 10 km/h đúng lúc ghi, BM027, BM028,
 BM030 thấy nhau < 1,5 s trước va chạm, Nên làm không chạm.
+
+## 19/12/2026 – mô phỏng nhóm 7 (BM031–BM034, Chuyển hướng, quay đầu)
+
+Dựng lại ở `website/scripts/diem-mu-canh/nhom7.ts`: quỹ đạo tính theo trục bánh sau (ô tô, xe tải) và khớp nối (rơ-moóc gập
+theo đầu kéo – `huongRoMooc`), ô tô quay đầu nhiều nhịp tiến – lùi bằng `quayNhieuNhip`; nút giao dựng bằng `ngaTu`. Xe máy của
+bạn ở cả 4 cảnh. Luật đối chiếu nguyên văn Luật 36/2024/QH15 (`Doc/Văn Bản luật/_text/36_2024_QH15_tu-docx.txt`): Điều 14
+khoản 2 (vượt bên trái; chỉ được vượt phải khi xe trước có tín hiệu rẽ **trái** hoặc đang rẽ trái), khoản 3 (chỉ vượt khi xe
+trước đã có tín hiệu rẽ phải và tránh về bên phải), khoản 6 điểm a, đ (không vượt khi không đủ điều kiện khoản 3; nơi đường
+giao nhau); Điều 15 khoản 2, 3 (xe chuyển hướng phải xi nhan liên tục, nhường xe đi ngược chiều).
+**Số giả định**: bề rộng làn, bán kính bo góc, bán kính quay, tốc độ xe, phản xạ 0,75 s, phanh xe máy 3–6 m/s².
+
+1. **BM031** – đường phố mỗi chiều một làn hỗn hợp 5,5 m, đường nhánh phía nam (vào khu công nghiệp) mỗi chiều 7 m, góc bo 10 m.
+   Container (đầu kéo 6,2 m + rơ-moóc 12,2 m) xi nhan phải, chậm lại, lấn sang trái tới sát tim đường (vượt tim 0,2 m) rồi rẽ
+   phải bán kính 12 m – bên phải mở khoảng trống ≈ 3 m. Đừng làm: lách vào khoảng trống để vượt phải → rơ-moóc gập vào phía trong
+   cua, va ≈ 11 km/h (với rơ-moóc, không phải đầu kéo). Nên làm: dừng sau đuôi rơ-moóc, chờ rẽ xong mới đi thẳng.
+2. **BM032** – đường đôi, dải phân cách 2 m có chỗ mở 20 m cho quay đầu; mỗi chiều 2 làn ô tô 3,5 m + làn xe máy 2,5 m. Xe tải
+   7,5 m ở làn trong cùng xi nhan trái, quay đầu bán kính 4,5 m qua chỗ mở, mũi xe lấn vào làn xe máy chiều về tây rồi mới vào
+   làn ô tô. Đừng làm: tăng ga lách qua khe giữa mũi xe và bó vỉa → va ≈ 36 km/h. Nên làm: dừng cách ≈ 8 m ngoài phạm vi quay,
+   chờ xe tải quay xong. **Giả định**: bán kính 4,5 m (theo trục bánh sau) là quay gắt nhất; xe tải thật có thể phải lùi một
+   nhịp – khi đó còn chiếm đường lâu hơn.
+3. **BM033** – phố hai chiều mỗi chiều một làn 4 m (bó vỉa cách nhau 8 m; 7 m thì ô tô 4,5 m phải quay 5 nhịp). Ô tô xi nhan
+   trái, dừng, quay đầu 3 nhịp (tiến hết lái trái → lùi lái phải → tiến). Đừng làm: bám sát rồi lấn trái vượt đúng lúc ô tô đánh
+   hết lái → va ≈ 22 km/h. Nên làm: dừng cách ≈ 6 m ngoài vùng tiến – lùi, chờ ô tô vào làn bên kia.
+   **Cần thầy cô đối chiếu**: Điều 15 khoản 4 cấm quay đầu ở "đường hẹp" – ngân hàng ghi "đường phố hẹp", ô tô trong cảnh có
+   thể đang vi phạm; cảnh giữ hành vi đó vì bài học là của người đi xe máy phía sau (không bám, không vượt).
+4. **BM034** – ngân hàng ghi "góc đường hẹp hoặc cửa kho" – chọn **cửa kho**: đường phố mỗi chiều một làn 5,5 m, phía nam là cổng
+   bãi kho, vỉa hè hạ thành sân bê tông phẳng rộng 24 m trước cổng, hai bên tường rào. Lý do: với góc phố có bó vỉa bình thường,
+   mọi bán kính rẽ thử đều làm rơ-moóc leo lên góc vỉa hè; cổng kho có sân phẳng nên bánh rơ-moóc cắt góc mà không leo lề. Xe
+   đầu kéo xi nhan phải, rẽ bán kính 11 m vào bãi. Đừng làm: vượt lên bên phải rơ-moóc rồi dừng ở góc cổng chờ đầu kéo qua →
+   bánh rơ-moóc lẹm vào trong cua, va ≈ 11 km/h. Nên làm: dừng sau đuôi rơ-moóc, chờ cả đoàn xe vào hẳn bãi.
+
+Test (`engine.test.ts`, "nhóm 7"): không xe nào (kể cả rơ-moóc) lên vỉa hè, cỏ, dải phân cách hay xuyên nhà, tường rào; va chạm
+đúng lúc thân chạm nhau, không còn sự kiện sau va chạm; Nên làm không chạm, xe máy dừng chờ rồi đi; xe lớn xi nhan trước va chạm
+≥ 5 s; rơ-moóc gập 0,5–1,6 rad và va chạm là với rơ-moóc; BM031 lấn trái > 1,2 m; BM032 qua chỗ mở dải phân cách sang chiều
+ngược lại; BM033 có lùi và kết thúc chiều ngược lại.
