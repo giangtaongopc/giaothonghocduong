@@ -880,10 +880,19 @@ describe("nhóm 5 – giao lộ và đường hẻm (tầm nhìn bị nhà / tư
       expect(sc.variants[v].xiNhan!.p[0][0]).toBeLessThan(tr.p.find((q) => q[2] > -5)![0]);
       expect(tr.h[0][2]).toBeGreaterThan(3.5); // xe đi thẳng ở làn phải
     }
+    // ô tô chạy tới (không đứng sẵn giữa đường), dừng ở mép giao lộ trước khi bạn tới giao lộ, rồi đứng yên tới hết Đừng làm
     const o = sc.variants.wrong.tracks.o;
-    expect(new Set(o.map((q) => `${q[1]},${q[2]}`)).size).toBe(1);
+    expect(o[0][4]).toBeGreaterThan(5);
+    expect(o[0][1]).toBeGreaterThan(30);
+    const iDung = o.findIndex((q) => q[4] === 0);
+    expect(iDung).toBeGreaterThan(0);
+    const pLucDung = sc.variants.wrong.tracks.p.find((q) => q[0] >= o[iDung][0])!;
+    expect(pLucDung[1]).toBeLessThan(-10); // bạn còn cách giao lộ khi ô tô dừng nhường
+    expect(o[iDung][1] - 2.4).toBeGreaterThan(3.5); // mũi xe (tâm thân + 2,4) không lấn vào giao lộ
+    expect(new Set(o.slice(iDung).map((q) => `${q[1]},${q[2]}`)).size).toBe(1);
     const tr = sc.variants.right.tracks;
-    const oDi = tr.o.find((q) => q[4] > 0.1)!;
+    const iDungD = tr.o.findIndex((q) => q[4] === 0);
+    const oDi = tr.o.slice(iDungD).find((q) => q[4] > 0.1)!;
     const p = tr.p.find((q) => q[0] >= oDi[0])!;
     expect(p[2]).toBeGreaterThan(7); // bạn đã ra khỏi đường chính
     expect(tr.o[tr.o.length - 1][3]).toBeCloseTo((3 * Math.PI) / 2, 1); // ô tô rẽ trái về nam

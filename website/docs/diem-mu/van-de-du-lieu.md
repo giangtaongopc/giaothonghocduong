@@ -127,7 +127,9 @@ hay xuyên nhà/tường, va chạm đúng lúc ghi, hai bên chỉ thấy nhau 
    giao nhau phải quan sát, giảm tốc độ).
 3. **BM025** – ngã tư không đèn: đường chính 2 làn mỗi chiều 3,5 m, đường ngang 1 làn mỗi chiều. Xe máy của bạn đi làn phải,
    xi nhan trái, chuyển dần sang làn trái (Điều 15 khoản 2). Ô tô gầm cao chờ rẽ trái ở làn trái phía đối diện, **đầu xe ở mép
-   giao lộ** (ngân hàng đặt đầu xe giữa giao lộ, chắn đường rẽ của bạn); nó chờ vì phải nhường xe ngược chiều (chính bạn).
+   giao lộ** (ngân hàng đặt đầu xe giữa giao lộ, chắn đường rẽ của bạn); nó chạy tới 8 m/s, bật xi nhan trái, phanh 2 m/s² dừng
+   lúc ≈ 6,5 s khi bạn còn cách giao lộ ≈ 25 m – dừng vì phải nhường xe ngược chiều (chính bạn). Bản đầu để ô tô đứng sẵn từ
+   giây 0 nên trông như đỗ giữa đường không lý do (chủ dự án góp ý 18/12).
    Dòng xe máy đi thẳng ở làn phải bị thân ô tô che (ô tô cao 1,75 m > mắt người đi xe máy 1,4 m); thêm xe máy thứ hai phía
    sau (ngân hàng: "dòng xe ngược chiều liên tục"). Đừng làm: thấy ô tô đứng chờ, rẽ luôn → va chạm ≈ 35 km/h. Nên làm (Điều 15
    khoản 3): dừng trước vạch giữa, nhích chậm nhìn qua đầu ô tô, nhường hết xe đi thẳng rồi mới rẽ; ô tô chờ bạn rẽ xong mới
