@@ -223,6 +223,7 @@ const GIAY_VANG = 3;
 /**
  * Pha đèn + số giây còn lại của pha (bảng đếm lùi cạnh đèn, làm tròn lên): đỏ đếm tới lúc xanh; xanh `giayXanh` (mặc
  * định 20) s; vàng 3 s; rồi đỏ (sau đó không đếm, con = 0). Phương án không ghi `xanh` → đỏ suốt, không đếm.
+ * Đèn `doLuc` + `xanhLai`: xanh → vàng → đỏ `giayDo` s → xanh lại `giayXanh` s → vàng → đỏ.
  */
 export function phaDen(d: DenTinHieu, variant: VariantId, t: number): { mau: "do" | "xanh" | "vang"; con: number } {
   const dl = d.doLuc?.[variant];
@@ -231,7 +232,12 @@ export function phaDen(d: DenTinHieu, variant: VariantId, t: number): { mau: "do
     if (t < dl - GIAY_VANG) return { mau: "xanh", con: Math.ceil(dl - GIAY_VANG - t - 1e-9) };
     if (t < dl) return { mau: "vang", con: Math.ceil(dl - t - 1e-9) };
     const hetDo = dl + (d.giayDo ?? 23);
-    return { mau: "do", con: t < hetDo ? Math.ceil(hetDo - t - 1e-9) : 0 };
+    if (t < hetDo || !d.xanhLai) return { mau: "do", con: t < hetDo ? Math.ceil(hetDo - t - 1e-9) : 0 };
+    // xanh lại: xanh giayXanh s → vàng 3 s → đỏ (không đếm)
+    const hetXanh2 = hetDo + (d.giayXanh ?? 20);
+    if (t < hetXanh2) return { mau: "xanh", con: Math.ceil(hetXanh2 - t - 1e-9) };
+    if (t < hetXanh2 + GIAY_VANG) return { mau: "vang", con: Math.ceil(hetXanh2 + GIAY_VANG - t - 1e-9) };
+    return { mau: "do", con: 0 };
   }
   const x = d.xanh[variant];
   if (x === undefined) return { mau: "do", con: 0 };

@@ -694,6 +694,34 @@ describe("nhóm 4 – hai bên hông phương tiện (dựng theo động học 
     expect(observerZones(sc, v4, "wrong", 2)!.zones.some((z) => z.name === "hong_phai_romooc")).toBe(true);
   });
 
+  it("BM020 ngã tư có đèn: mỗi hướng 1 cột; hướng bạn xanh khi xe tải qua vạch, đỏ khi ô tô dừng, xanh lại rồi ô tô + xe máy rẽ trái", () => {
+    const sc = doc("BM020");
+    const den = sc.den!;
+    expect(den).toHaveLength(4);
+    const dong = den.find((d) => Math.abs(d.huong - Math.PI) < 1e-6)!; // đèn cho xe đi về phía đông (mặt đèn quay về tây)
+    const vachDung = sc.markings.find((m) => m.w >= 0.4 && m.pts[0][0] === m.pts[1][0] && m.pts[0][1] < 0)!.pts[0][0];
+    expect(dong.x).toBeLessThan(vachDung); // cột đèn trước vạch dừng, bên phải (vỉa hè nam)
+    expect(dong.y).toBeLessThan(-10.5);
+    const v = sc.variants.right;
+    const tr = v.tracks;
+    // xe tải qua vạch dừng lúc đèn xanh
+    const L_TAI = (vocab as Vocab).vehicles.xe_tai.L;
+    const qua = tr.b.find((q) => q[1] + L_TAI / 2 >= vachDung)!;
+    expect(mauDen(dong, "right", qua[0])).toBe("xanh");
+    // ô tô dừng trước vạch lúc đỏ; chạy lại khi xanh
+    const dungH = tr.h.filter((q) => q[4] === 0);
+    expect(dungH.length).toBeGreaterThan(0);
+    for (const q of dungH) expect(q[1] + 2.25).toBeLessThan(vachDung);
+    expect(mauDen(dong, "right", dungH[Math.floor(dungH.length / 2)][0])).toBe("do");
+    const chayLai = tr.h.find((q) => q[0] > dungH[0][0] && q[4] > 0.5)!;
+    expect(mauDen(dong, "right", chayLai[0])).toBe("xanh");
+    expect(phaDen(dong, "right", chayLai[0]).con).toBeGreaterThan(0);
+    // cả ô tô và xe máy kết thúc đi về phía bắc trên đường ngang (rẽ trái)
+    expect(tr.h[tr.h.length - 1][3]).toBeCloseTo(Math.PI / 2, 1);
+    expect(tr.p[tr.p.length - 1][3]).toBeCloseTo(Math.PI / 2, 1);
+    expect(sc.actors.find((a) => a.id === "h")!.type).toBe("o_to_con");
+  });
+
   it("BM019 bến xe buýt: vạch 9.2 + biển I.434a + nhà chờ; xe buýt dừng nằm trong đoạn vạch", () => {
     const sc = doc("BM019");
     const v92 = sc.markings.find((m) => m.color === "yellow" && m.style === "solid")!;
