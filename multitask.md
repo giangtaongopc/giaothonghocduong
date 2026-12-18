@@ -66,6 +66,7 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 - BM012 bến xe buýt (1f872f0) theo chủ dự án ("vạch kẻ sai, xe buýt phải dừng ngay trạm, nhà chờ hình hộp sai"): vạch 9.2 vàng gãy khúc chữ M sát mép đường đoạn xe buýt dừng (QCVN 41:2024 Hình G.72 tr.195 – đã đối chiếu ảnh trang), ngắt vạch mép trắng; biển I.434a "Bến xe buýt" (Hình E.36 tr.143); nhà chờ mái xanh + ghế + vách sau đặt ngay cửa trước xe buýt; vạch tim đường vàng (1.1) + vạch phân làn trắng giữ nguyên vì đúng quy chuẩn. Kiểm tra: vitest src/diemMu 45/45, tsc -b, npm run build (D:), ảnh 3D 4 góc.
 - 18/12 nhóm 4 BM016–BM020 (hai bên hông) `6e0def6`: dựng lại theo động học xe thật (container rơ-moóc gập + vùng khuất rơ-moóc, góc phố bo tròn, bến xe buýt QCVN 41, xe lớn làn trái/xe máy làn phải, sự kiện xi_nhan). Kiểm: vitest src/diemMu 50/50, tsc -b, npm run build (D:). Nhóm 3 đã duyệt 18/12; nhóm 4 chờ duyệt.
 - 18/12 `bbe05a1`: màn chờ tải mô phỏng = đèn giao thông đổi màu; máy quay Toàn cảnh bám xe bạn + xe nguy hiểm từ giây đầu; nhóm 4 nới khung cảnh chứa chỗ xuất phát. Kiểm: vitest src/diemMu 50/50, tsc -b, build (D:), chụp 3D BM016/017/019/020.
+- 18/12 `417108e`: BM018 đổi sang đường nông thôn (làn 3,75 m + lề gia cố 1,25 m, cỏ + hàng cây), xe tải sát tim đường, xe đạp cách mép; va chạm cabin quét khi rẽ 5 km/h. Kiểm: vitest src/diemMu 50/50, tsc -b, build (D:), chụp 3D.
 - Web: `feat/thoat-diem-mu` + `main` sau khi gộp; trang vẫn noindex, chưa vào menu. Chờ chủ dự án duyệt nhóm 2.
 
 ### 17/12/2026 – MT-044 Thoát Điểm Mù: sửa theo phản hồi (Claude, 713b3aa + ac2c134)
