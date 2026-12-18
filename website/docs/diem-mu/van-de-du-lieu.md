@@ -224,6 +224,9 @@ Sửa 19/12 theo góp ý chủ dự án:
   Áp dụng cho mọi cảnh có container (cả BM016 nhóm 4).
 - "Khu nhiều nhà, container không chạy vào khu dân cư": BM031, BM034 bỏ dãy nhà phố, đổi thành khu công nghiệp – tường rào sát
   vỉa hè, cây xanh, nhà xưởng lùi vào 8 m (nhà kiểu `kieu: "xuong"`). BM032 (xe tải), BM033 (ô tô) giữ phố.
+- "Có khúc bị cắt": BM032 (xe máy xuất phát ≈ 103 m phía đông) và BM031 (≈ −92 m) – xe của bạn bắt đầu ngoài đoạn đường đã
+  dựng (dài ±90 m) nên giây đầu Toàn cảnh chỉ thấy cỏ. Đường hai cảnh kéo dài ±130 m; test mới: mọi xe nhóm 7 luôn ở trên mặt
+  đường / sân bê tông. Rà cả 29 cảnh: xe người chơi các nhóm khác không bị (xe khác ngoài mép thì động cơ đã ẩn).
 
 Test (`engine.test.ts`, "nhóm 7"): không xe nào (kể cả rơ-moóc) lên vỉa hè, cỏ, dải phân cách hay xuyên nhà, tường rào; va chạm
 đúng lúc thân chạm nhau, không còn sự kiện sau va chạm; Nên làm không chạm, xe máy dừng chờ rồi đi; xe lớn xi nhan trước va chạm

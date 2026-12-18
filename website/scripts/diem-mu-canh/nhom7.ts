@@ -149,7 +149,7 @@ export function vaBM031(sc: SceneJson) {
   const HM = 5.5;
   const HN = 7;
   const RC = 10;
-  ngaTu(sc, { hm: HM, hn: HN, rc: RC, nam: true, bac: false, lanNgang: [3.5], kcn: true });
+  ngaTu(sc, { hm: HM, hn: HN, rc: RC, nam: true, bac: false, lanNgang: [3.5], kcn: true, dai: 130 });
   // container: chốt kéo giữa làn y = −2,75 → lấy lái sang trái tới y = −1,05 (thân xe lấn tim đường 0,2 m) → rẽ phải R 12 m
   // vào làn trái đường ngang (x = −1,75, chiều về nam)
   const YL = -2.75;
@@ -715,7 +715,7 @@ export function vaBM033(sc: SceneJson) {
 export function vaBM032(sc: SceneJson) {
   const PC = 1; // nửa dải phân cách
   const W = PC + 3.5 + 3.5 + 2.5; // bó vỉa y = ±10,5
-  const L = 90;
+  const L = 130; // xe máy xuất phát ≈ 103 m phía đông – đường phải dài hơn
   const YT = -PC - 1.75; // làn trong cùng chiều về đông
   const R = 4.5; // bán kính trục sau khi quay đầu (bánh trước ngoài ≈ 8 m)
   const XQ = 0; // trục sau lúc bắt đầu cung quay
