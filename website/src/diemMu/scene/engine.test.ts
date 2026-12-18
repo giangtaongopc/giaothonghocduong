@@ -1027,10 +1027,14 @@ describe("nhóm 6 – che khuất do xe buýt / xe đưa đón", () => {
     expect(zebra).toBeDefined();
     const xz = zebra.pts[0][0];
     const w = sc.variants.wrong.tracks;
-    const bus0 = w.bus[0];
+    const bus0 = w.bus[w.bus.length - 1]; // xe buýt đã dừng ở trạm (Đừng làm: đứng đó tới hết)
+    expect(w.bus[0][1]).toBeLessThan(bus0[1] - 30); // mở đầu: xe buýt chạy tới trạm
+    expect(sc.camera?.theo?.id).toBe("bus");
     expect(bus0[1] + 5.5).toBeLessThan(xz - 2); // xe buýt không đỗ trên vạch
-    expect(Math.abs(w.p.find((q) => q[0] >= 1)![1] - (bus0[1] + 4))).toBeLessThan(0.1); // bước xuống ở cửa trước xe buýt
-    const xuong = w.p.find((q) => q[0] > 2 && q[2] > -6)!;
+    const tXuong = sc.actors.find((a) => a.id === "p")!.hien!.wrong![0];
+    expect(luc(w.bus, tXuong - 1)[4]).toBe(0); // xe đã dừng hẳn trước khi em xuống
+    expect(Math.abs(luc(w.p, tXuong)[1] - (bus0[1] - 0.5))).toBeLessThan(0.1); // bước xuống ở cửa giữa xe buýt
+    const xuong = w.p.find((q) => q[0] > tXuong + 0.5 && q[2] > -6)!;
     expect(xuong[1]).toBeLessThan(bus0[1] - 5.5); // xuống đường sau đuôi xe
     expect(w.h[0][3]).toBeCloseTo(Math.PI, 1); // ô tô về tây – tới từ phía đầu xe đưa đón
     expect(w.h[0][1]).toBeGreaterThan(bus0[1] + 5.5);
@@ -1038,8 +1042,8 @@ describe("nhóm 6 – che khuất do xe buýt / xe đưa đón", () => {
     const di = sc.variants.right.events.find((e) => e.type === "go" && e.by === "p")!.t;
     expect(luc(r.bus, di)[1] - 5.5).toBeGreaterThan(xz + 2); // xe buýt đã đi khỏi vạch
     expect(luc(r.h, di)[1] + 2.25).toBeLessThan(xz - 2); // ô tô đã qua vạch
-    for (const q of r.p) if (q[0] > 2 && q[0] < di) expect(q[2]).toBeLessThan(-6); // chờ trên vỉa hè
-    for (const q of r.p) if (q[0] > 2 && q[2] > -6 && q[2] < 6) expect(Math.abs(q[1] - xz)).toBeLessThan(2); // qua đường trên vạch
+    for (const q of r.p) if (q[0] > tXuong + 0.5 && q[0] < di) expect(q[2]).toBeLessThan(-6); // chờ trên vỉa hè
+    for (const q of r.p) if (q[0] > tXuong + 0.5 && q[2] > -6 && q[2] < 6) expect(Math.abs(q[1] - xz)).toBeLessThan(2); // qua đường trên vạch
     expect(r.p[r.p.length - 1][2]).toBeGreaterThan(9.3); // vào qua cổng trường
   });
 

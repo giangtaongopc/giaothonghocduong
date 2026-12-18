@@ -559,7 +559,7 @@ export function vaBM027(sc: SceneJson) {
     label: "Trường học",
   } as Nha);
   sc.bounds = [-35, -12, 40, 22];
-  sc.camera = { diem: [[XZ, MEP + 8]] }; // cổng + mặt trước trường luôn trong khung Toàn cảnh
+  sc.camera = { diem: [[XZ, MEP + 8]] }; // cổng + mặt trước trường luôn trong khung Toàn cảnh (theo xe buýt: gán sau khi biết lúc xuống xe)
   sc.markings.push({
     style: "zebra",
     color: "white",
@@ -576,17 +576,27 @@ export function vaBM027(sc: SceneJson) {
     { code: "I.423a", x: XZ - 2.6, y: -MEP - 0.4, facing: 0, label: "Vị trí người đi bộ sang ngang" },
     { code: "I.423a", x: XZ + 2.6, y: MEP + 0.4, facing: Math.PI, label: "Vị trí người đi bộ sang ngang" },
   ];
-  const dgV = duongTrucSau(XV - (BUYT.sau + BUYT.truoc) / 2, YV, 0, [{ thang: 0.5 }, ...doiLan(LAN_OTO - YV, 30), { thang: 300 }]);
-  const cdV = (tDi: number) => tichPhan((t, _q, v, dt) => (t < tDi ? 0 : huongToi(v, 7, 1, 3, dt)), 0, 60);
+  // xe buýt chạy tới ở làn ô tô (xe lớn đi làn trái) 9 m/s, xi nhan phải, tấp vào trạm, phanh êm 2 m/s² dừng đầu xe ở cuối
+  // vạch trạm; rời trạm (Nên làm) xi nhan trái nhập lại làn ô tô
+  const xTruc = XV - (BUYT.sau + BUYT.truoc) / 2; // trục sau lúc dừng
+  const R_LAN = 150; // tấp vào êm: góc trước xe (trước trục sau 8,2 m) không quét lên vỉa hè
+  const dLan = 2 * R_LAN * Math.sin(Math.acos(1 - Math.abs(YV - LAN_OTO) / (2 * R_LAN))); // quãng dọc đường khi tấp vào
+  const X_B0 = xTruc - 6 - dLan - 12;
+  const dgV = duongTrucSau(X_B0, LAN_OTO, 0, [{ thang: 12 }, ...doiLan(YV - LAN_OTO, R_LAN), { thang: 6.5 }, ...doiLan(LAN_OTO - YV, 30), { thang: 300 }]);
+  const qDung = qKhi(dgV, BUYT, (m) => m[0] >= XV + 5.5);
+  const cdV = (tDi: number) =>
+    tichPhan((t, q, v, dt) => (t >= tDi ? huongToi(v, 7, 1, 3, dt) : q >= qDung - 0.02 ? 0 : Math.min(huongToi(v, 9, 1, 2, dt), kipDung(q, qDung, 2))), 9, 70);
   const V0 = xe(dgV, cdV(Infinity), BUYT);
+  const tDungXe = r2(timLuc(0.5, 30, (t) => cdV(Infinity).v(t) === 0));
+  const tXNVao = 0.5;
   const chan = (t: number) => [V0.than(t)];
   const R_HS = 0.22;
   const thanHS = (moc: Moc, t: number) => thanNguoi(moc, t, R_HS);
 
-  // học sinh: bước xuống cửa trước bên phải xe buýt lúc 1 s (ngay sát hông xe) lên vỉa hè, đi dọc vỉa hè ra sau đuôi, chạy vội
-  // thẳng qua đường
-  const T_XUONG = 1;
-  const xCua = XV + 4; // cửa trước (như BM028)
+  // học sinh: xe dừng hẳn 1,5 s thì bước xuống cửa giữa bên phải xe buýt (ngay sát hông xe) lên vỉa hè, đi dọc vỉa hè ra sau
+  // đuôi, chạy vội thẳng qua đường
+  const T_XUONG = r2(tDungXe + 1.5);
+  const xCua = XV - 0.5; // cửa giữa (như BM030)
   const yCua = YV - BUYT.nua - R_HS - 0.03;
   const yHe = -MEP - 0.8;
   const tLen = T_XUONG + 0.8;
@@ -604,7 +614,7 @@ export function vaBM027(sc: SceneJson) {
   const cdOSai = (tPhanh: number, tDung = Infinity) => tichPhan((t, _q, v, dt) => (t < tPhanh ? VO27 : Math.max(0, v - 7 * dt)), VO27, 40, tDung);
   type KQ = { x0: number; tVa: number; tThay: number; v: number };
   let tot: KQ | null = null;
-  for (let x0 = 20; x0 <= 200; x0 += 0.25) {
+  for (let x0 = 20; x0 <= 320; x0 += 0.25) {
     const O0 = xe(dgO(x0), cdOSai(Infinity), OTO);
     const tThay = timLuc(tSau, 30, (t) => duoiDuong(mkSai, t) && nhinThay(matOTo(O0, t), thanHS(mkSai, t), chan(t)), 0.05);
     if (tThay < 0) continue;
@@ -622,12 +632,13 @@ export function vaBM027(sc: SceneJson) {
   sai.duration = tron4(tVa + 2.5);
   const Os = xe(dgO(x0), cdOSai(tThay + PHAN_XA, tVa), OTO);
   sai.tracks = { bus: vet(V0, sai.duration), p: vetNguoi(catMoc(mkSai, tVa), sai.duration, Math.PI / 2), h: vet(Os, sai.duration) };
-  sai.xiNhan = {};
+  sai.xiNhan = { bus: [[tXNVao, tDungXe, -1]] };
   const vVa = kmh(cdOSai(tThay + PHAN_XA).v(tVa));
   const cham = viTri(mkSai, tVa);
   sai.events = evSai(
     [
-      { t: 0, type: "wait", by: "bus" },
+      { t: tXNVao, type: "xi_nhan", by: "bus", huong: -1 },
+      { t: tDungXe, type: "wait", by: "bus" },
       { t: r2(tSau), type: "go", by: "p" },
       { t: r2(tThay), type: "seen", by: "h", target: "p" },
       { t: r2(tThay), type: "seen", by: "p", target: "h" },
@@ -642,8 +653,8 @@ export function vaBM027(sc: SceneJson) {
   // đưa đón qua khỏi vạch 3 m và ô tô ngược chiều qua khỏi vạch, nhìn hai phía thêm 1 s rồi qua đường trên vạch 1,4 m/s
   const yCho = -MEP - 1;
   const tViTri = tLen + Math.hypot(XZ - xCua, yCho - yHe) / 1.4;
-  const T_XN_V = 3;
-  const T_DI_V = 4.5;
+  const T_XN_V = r2(T_XUONG + 2);
+  const T_DI_V = r2(T_XUONG + 3.5);
   const Vd = xe(dgV, cdV(T_DI_V), BUYT);
   const Od = xe(
     dgO(x0),
@@ -666,9 +677,15 @@ export function vaBM027(sc: SceneJson) {
   const trP = vetNguoi(mkDung, dung.duration, Math.PI / 2);
   for (const q of trP) if (q[0] > tViTri && q[0] < tQua) q[3] = r2(Math.PI / 2); // đứng chờ quay mặt ra đường
   dung.tracks = { bus: vet(Vd, dung.duration), p: trP, h: vet(Od, dung.duration) };
-  dung.xiNhan = { bus: [[T_XN_V, r2(timLuc(T_DI_V, 60, (t) => Vd.truc(t).y > LAN_OTO - 0.05)), 1]] };
+  dung.xiNhan = {
+    bus: [
+      [tXNVao, tDungXe, -1],
+      [T_XN_V, r2(timLuc(T_DI_V, 60, (t) => Vd.truc(t).y > LAN_OTO - 0.05)), 1],
+    ],
+  };
   dung.events = evSapXep([
-    { t: 0, type: "wait", by: "bus" },
+    { t: tXNVao, type: "xi_nhan", by: "bus", huong: -1 },
+    { t: tDungXe, type: "wait", by: "bus" },
     { t: r2(tViTri), type: "wait", by: "p" },
     { t: T_XN_V, type: "xi_nhan", by: "bus", huong: 1 },
     { t: T_DI_V, type: "go", by: "bus" },
@@ -679,8 +696,16 @@ export function vaBM027(sc: SceneJson) {
   sc.actors = [
     { id: "bus", type: "xe_buyt", role: "obstacle", label: "Xe buýt đưa đón học sinh" },
     { id: "p", type: "hoc_sinh", role: "player", label: "Bạn (học sinh xuống xe, sang cổng trường)", hien: { wrong: [T_XUONG, 1e9], right: [T_XUONG, 1e9] } },
-    { id: "h", type: "o_to_con", role: "hazard", label: "Ô tô ngược chiều" },
+    {
+      id: "h",
+      type: "o_to_con",
+      role: "hazard",
+      label: "Ô tô ngược chiều",
+      // ô tô bắt đầu ngoài mép bản đồ: chỉ hiện khi đã vào đoạn đường
+      hien: { wrong: [r2(timLuc(0, 60, (t) => Os.truc(t).x < 88)), 1e9], right: [r2(timLuc(0, 60, (t) => Od.truc(t).x < 88)), 1e9] },
+    },
   ];
+  sc.camera.theo = { id: "bus", den: T_XUONG }; // mở đầu: máy quay đi theo xe buýt tới trạm, em xuống xe rồi mới về bối cảnh
   sai.story =
     "Buổi sáng, xe buýt đưa đón dừng ở trạm bên này đường, cổng trường ở bên kia. Sắp tới giờ vào lớp, bạn xuống xe không ra vạch người đi bộ mà đi dọc hông xe ra sau đuôi rồi chạy vội sang cổng – thân xe buýt che: bạn không thấy ô tô ngược chiều đang tới, ô tô cũng không thấy bạn; hai bên chỉ thấy nhau khi bạn đã ló ra giữa đường.";
   dung.story =

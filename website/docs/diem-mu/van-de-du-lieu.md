@@ -150,7 +150,7 @@ từ thư viện QCVN 41 sẵn có.
 **Số giả định**: đường phố 4 làn (mỗi chiều làn ô tô 3,5 m + làn xe máy 2,5 m, vỉa hè 3 m), kích thước xe buýt 11 × 2,5 m, xe
 đưa đón 8 × 2,3 m, vị trí mắt tài xế, tốc độ đi bộ 1,1–1,4 m/s, tốc độ xe, phản xạ 0,75 s, phanh.
 
-1. **BM027** (bạn là học sinh xuống xe buýt đưa đón) – xe dùng mẫu xe buýt có sẵn (`xe_buyt`, như BM028–BM030; loại `xe_dua_don` chưa có mô hình, chỉ vẽ hộp), dừng ở trạm (vạch 9.2 chữ M, biển I.434a, nhà chờ – như BM028); buổi sáng, đường phố trước trường (mặt cắt như BM028: mỗi chiều làn ô tô
+1. **BM027** (bạn là học sinh xuống xe buýt đưa đón) – xe dùng mẫu xe buýt có sẵn (`xe_buyt`, như BM028–BM030; loại `xe_dua_don` chưa có mô hình, chỉ vẽ hộp), dừng ở trạm (vạch 9.2 chữ M, biển I.434a, nhà chờ – như BM028); **mở đầu xe buýt chạy tới** ở làn ô tô, xi nhan phải, tấp vào trạm (cung bán kính 150 m – góc trước xe không quét lên vỉa hè), dừng hẳn 1,5 s em mới bước xuống cửa giữa; máy quay Toàn cảnh đi theo xe buýt tới lúc em xuống (trường mới `camera.theo`) rồi mới về bối cảnh; ô tô ngược chiều bắt đầu ngoài mép bản đồ, chỉ hiện khi vào đoạn đường; buổi sáng, đường phố trước trường (mặt cắt như BM028: mỗi chiều làn ô tô
    3,5 m + làn xe máy 2,5 m). **Trường ở bên kia đường** so với chỗ xe đưa đón dừng (xe chạy theo chiều đó nên dừng ở lề đối
    diện) – em phải sang đường để vào trường; cổng trường đối diện **vạch người đi bộ qua đường + biển I.423a** (ngân hàng: "I.423
    nếu có vị trí sang đường"); W.225 bên phải mỗi chiều trước đoạn trường. Xe đưa đón đỗ sát lề, đầu xe cách vạch 4 m. Đừng làm:
