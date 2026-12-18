@@ -79,8 +79,10 @@ Góc phố bo tròn bán kính 5–8 m (giả định).
    rẽ hẳn.
 2. **BM017** – ô tô (người chơi) ở làn trái sắp rẽ phải, xe máy ở góc sau phải. Đừng làm: chuyển làn ngay → va chạm. Nên làm:
    giảm tốc, chờ xe máy vượt lên rồi mới chuyển làn và rẽ.
-3. **BM018** – xe tải dừng chờ ở giao lộ rồi rẽ phải; Đừng làm: xe đạp dừng cạnh cabin → bị cuốn khi xe rẽ. Nên làm: dừng sau
-   đuôi xe 3 m, chờ thân xe rời đường chính.
+3. **BM018** – đường nông thôn theo chủ dự án (18/12, ảnh mẫu): mỗi chiều một làn 3,75 m + lề gia cố 1,25 m, cỏ + hàng
+   cây hai bên, không vỉa hè; xe tải chạy sát tim đường, xe đạp trong làn cách hông xe tải ≈ 0,3 m và cách mép nhựa ≈ 1,6 m.
+   Xe tải dừng ở miệng ngã tư (đầu xe nhú vào giao lộ) rồi rẽ phải bán kính 8,5 m; Đừng làm: xe đạp dừng ngang cabin → cabin
+   quét vào khi xe rẽ (≈ 5 km/h). Nên làm: dừng sau đuôi xe 3 m, chờ thân xe rời đường chính. Số đo làn/lề là giả định.
 4. **BM019** – xe buýt tấp vào bến (vạch 9.2, biển I.434a, nhà chờ như BM012). Đừng làm: xe máy chạy sát lề lách hông phải →
    va chạm. Nên làm: giữ khoảng cách 8 m sau đuôi xe buýt, chờ xe buýt bật xi nhan trái ra khỏi bến.
 5. **BM020** – đường 3 làn một chiều, xe tải làn trái chuyển sang làn giữa. Đừng làm: xe máy chen vào giữa hai xe tải và tăng
