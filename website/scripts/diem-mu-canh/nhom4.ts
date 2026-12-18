@@ -896,10 +896,10 @@ export function vaBM019(sc: SceneJson) {
 // ───────────────────────── BM020 ─────────────────────────
 /**
  * BM020 – đường đôi có dải phân cách cứng, mỗi chiều 3 làn (làn 1 trái y ∈ [−3,5; 0] và làn 2 [−7; −3,5] cho ô tô / xe
- * lớn, làn 3 phải [−10,5; −7] cho xe máy); ngã tư có đèn tín hiệu phía trước (tâm x = 40, mỗi hướng một cột đèn bên phải
- * trước vạch dừng). Dựng lại 18/12 theo chủ dự án: xe máy phải có LÝ DO để chen – bạn muốn rẽ trái ở ngã tư nên cần sang
+ * lớn, làn 3 phải [−10,5; −7] cho xe máy); ngã tư có đèn tín hiệu phía trước (tâm x = 30, mỗi hướng một cột đèn bên phải
+ * trước vạch dừng; tâm x = 30). Dựng lại 18/12 theo chủ dự án: xe máy phải có LÝ DO để chen – bạn muốn rẽ trái ở ngã tư nên cần sang
  * làn 1; xe ở làn 2 là ô tô con 4 chỗ (H), xe tải B ở làn 1 đi thẳng qua ngã tư lúc đèn xanh. H bật xi nhan trái nhập vào
- * làn 1 phía sau B để rẽ trái. Đèn hướng mình: xanh → vàng (11 s) → đỏ 9 s → xanh lại.
+ * làn 1 phía sau B để rẽ trái. Đèn hướng mình: xanh → vàng (9,5 s) → đỏ 9 s → xanh lại.
  * Đừng làm: xe máy tăng tốc chạy trên vạch giữa làn 1 – làn 2 để vượt lên cho kịp, lọt vào khe giữa đuôi xe tải B và hông
  * trái ô tô H (điểm mù gương trái của H); H nhập làn → khe khép → va. Nên làm: ở làn 3 giảm tốc, để H nhập làn xong rồi
  * mới xi nhan trái chuyển dần sang làn 1 phía sau H; H dừng ở vạch khi đèn đỏ, xe máy dừng sau H; đèn xanh, H rẽ trái,
@@ -907,7 +907,7 @@ export function vaBM019(sc: SceneJson) {
  */
 export function vaBM020(sc: SceneJson) {
   const PC = 2; // dải phân cách y ∈ [0; PC]
-  const XG = 40; // tâm ngã tư
+  const XG = 30; // tâm ngã tư (gần chỗ va chạm để thấy đèn ngay trong Đừng làm)
   const NG = 7; // nửa bề rộng đường ngang (mỗi chiều 2 làn 3,5 m)
   const RC = 6; // bán kính bo góc
   const X0G = -120;
@@ -994,7 +994,7 @@ export function vaBM020(sc: SceneJson) {
   for (let x = X0G + 4; x <= X1G - 4; x += 6)
     if (x < XG - NG - 4 || x > XG + NG + 4) objects.push({ kind: "bush", shape: "box", x, y: PC / 2, l: 1.4, w: 1.2, h: 1, rot: 0 });
   // đèn: hướng đông/tây xanh → vàng 3 s → đỏ tại T_DO, đỏ DO s rồi xanh lại; đường ngang ngược pha
-  const T_DO = 14;
+  const T_DO = 12.5;
   const DO = 9;
   const T_XANH = T_DO + DO;
   const hai = (t: number) => ({ wrong: t, right: t });

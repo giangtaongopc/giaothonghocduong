@@ -1000,12 +1000,26 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
         diem.push([q.x, q.y]);
       }
       if (scene.conflict && Math.hypot(scene.conflict.x - pp.x, scene.conflict.y - pp.y) <= 30) diem.push([scene.conflict.x, scene.conflict.y]);
+      // cột đèn CỦA HƯỚNG xe bạn (mặt đèn quay về phía xe, ở phía trước, trong 70 m): đưa vào khung để thấy điểm đến
+      // (ngã tư có đèn) ngay từ đầu; không lấy cột của hướng khác (khung quá rộng, xe lọt ra ngoài)
+      let coDen = false;
+      for (const d of scene.den ?? []) {
+        const dx = d.x - pp.x;
+        const dy = d.y - pp.y;
+        const doiDien = Math.cos(d.huong - pp.h) < -0.7;
+        if (doiDien && dx * Math.cos(pp.h) + dy * Math.sin(pp.h) > 0 && Math.hypot(dx, dy) <= 70) {
+          diem.push([d.x, d.y]);
+          coDen = true;
+        }
+      }
       if (!diem.length) diem.push([(scene.bounds[0] + scene.bounds[2]) / 2, (scene.bounds[1] + scene.bounds[3]) / 2]);
       const xs = diem.map((d) => d[0]);
       const ys = diem.map((d) => d[1]);
-      const mx = (Math.min(...xs) + Math.max(...xs)) / 2;
-      const my = (Math.min(...ys) + Math.max(...ys)) / 2;
-      const sp = Math.min(45, Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)));
+      // có cột đèn ở xa trong khung: tâm khung lệch về phía xe bạn (xe ở gần máy, đèn ở xa – không đẩy xe ra mép khung)
+      const kLech = coDen ? 0.35 : 0;
+      const mx = ((Math.min(...xs) + Math.max(...xs)) / 2) * (1 - kLech) + pp.x * kLech;
+      const my = ((Math.min(...ys) + Math.max(...ys)) / 2) * (1 - kLech) + pp.y * kLech;
+      const sp = Math.min(coDen ? 70 : 45, Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)));
       return { pp, mx, my, sp, diem };
     },
     [scene, variant, player],

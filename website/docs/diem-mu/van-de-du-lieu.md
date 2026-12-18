@@ -89,9 +89,10 @@ Góc phố bo tròn bán kính 5–8 m (giả định).
    va chạm. Nên làm: giữ khoảng cách 8 m sau đuôi xe buýt, chờ xe buýt bật xi nhan trái ra khỏi bến.
 5. **BM020** – dựng lại 18/12 theo chủ dự án (bản trước sai logic: đường có làn xe máy riêng mà xe máy đi thẳng thì không có
    lý do chen giữa hai xe). Đường đôi có dải phân cách, mỗi chiều 3 làn (2 làn ô tô + làn xe máy); ngã tư có đèn tín hiệu
-   (tâm x = 40, mỗi hướng một cột bên phải trước vạch dừng, có vạch dừng 4 hướng). Bạn (xe máy) muốn RẼ TRÁI ở ngã tư nên
+   (tâm x = 30 – gần chỗ va chạm, mỗi hướng một cột bên phải trước vạch dừng, có vạch dừng 4 hướng; máy quay Toàn cảnh
+   kéo cột đèn của hướng xe bạn vào khung khi cách ≤ 70 m). Bạn (xe máy) muốn RẼ TRÁI ở ngã tư nên
    cần sang làn 1. Xe tải làn 1 đi thẳng qua vạch lúc đèn xanh; xe ở làn 2 là ô tô con 4 chỗ (chủ dự án yêu cầu) xi nhan
-   trái nhập vào làn 1 để rẽ trái. Đèn hướng mình: xanh → vàng (11 s) → đỏ 9 s → xanh lại (trường mới `xanhLai`); đường
+   trái nhập vào làn 1 để rẽ trái. Đèn hướng mình: xanh → vàng (9,5 s) → đỏ 9 s → xanh lại (trường mới `xanhLai`); đường
    ngang ngược pha. Đừng làm: tăng tốc chạy trên vạch giữa làn 1 – làn 2 để vượt lên, lọt vào khe giữa đuôi xe tải và hông
    trái ô tô (điểm mù gương trái), ô tô nhập làn → va chạm 40 km/h. Nên làm: giảm tốc ở làn xe máy, chờ ô tô nhập làn xong,
    xi nhan trái chuyển dần sang làn 1 phía sau; ô tô dừng đèn đỏ, xe máy dừng sau 2 m; đèn xanh ô tô rẽ trái, xe máy rẽ trái
