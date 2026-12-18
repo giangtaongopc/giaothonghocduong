@@ -1066,13 +1066,30 @@ describe("nhóm 6 – che khuất do xe buýt / xe đưa đón", () => {
     const sc = doc("BM029");
     expect(sc.actors.find((a) => a.id === "p")!.type).toBe("xe_buyt");
     const w = sc.variants.wrong;
-    const goW = w.events.find((e) => e.type === "go" && e.by === "p")!.t;
-    expect(goW - w.xiNhan!.p[0][0]).toBeLessThanOrEqual(1);
     const r = sc.variants.right;
+    for (const V of [w, r]) {
+      // mở đầu: xe buýt chạy tới ở làn ô tô, xi nhan phải từ lúc tấp vào tới khi dừng hẳn ở trạm
+      expect(V.tracks.p[0][4]).toBeGreaterThan(5);
+      expect(V.tracks.p[0][2]).toBeCloseTo(-1.75, 1);
+      const [a, b, huong] = V.xiNhan!.p[0];
+      expect(huong).toBe(-1);
+      expect(a).toBeLessThan(1);
+      expect(luc(V.tracks.p, b)[4]).toBe(0);
+      expect(V.tracks.p.filter((q) => q[0] >= a && q[0] < b - 1).every((q) => q[4] > 0)).toBe(true);
+    }
+    const xnTraiW = w.xiNhan!.p[1];
+    const goW = w.events.find((e) => e.type === "go" && e.by === "p")!.t;
+    expect(goW - xnTraiW[0]).toBeLessThanOrEqual(1);
+    const xnTrai = r.xiNhan!.p[1];
+    expect(xnTrai[2]).toBe(1);
     const goR = r.events.find((e) => e.type === "go" && e.by === "p")!.t;
-    expect(goR - r.xiNhan!.p[0][0]).toBeGreaterThanOrEqual(3);
+    expect(goR - xnTrai[0]).toBeGreaterThanOrEqual(3);
+    const dau = luc(r.tracks.p, goR)[1] + 5.5;
     const h = luc(r.tracks.h, goR);
-    expect(h[1] - 0.95).toBeGreaterThan(r.tracks.p[0][1] + 5.5); // đuôi xe máy đã qua đầu xe buýt
+    expect(h[1] - 0.95).toBeGreaterThan(dau); // đuôi xe máy đã qua đầu xe buýt
+    // xi nhan trái giữ tới khi xe buýt đã nhập hẳn làn ô tô, cảnh còn chạy tiếp sau khi tắt đèn
+    expect(luc(r.tracks.p, xnTrai[1])[2]).toBeGreaterThan(-1.75 - 0.06);
+    expect(r.duration - xnTrai[1]).toBeGreaterThanOrEqual(1.5);
   });
 
   it("BM030: Đừng làm chen vào khe giữa xe buýt và bó vỉa; Nên làm chờ sau đuôi xe buýt rồi xi nhan trái vượt bên trái", () => {

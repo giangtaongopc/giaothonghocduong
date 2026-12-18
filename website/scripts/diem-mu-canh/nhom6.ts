@@ -427,9 +427,23 @@ export function vaBM029(sc: SceneJson) {
   const XB = 10;
   const YB = -MEP + 0.35 + BUYT.nua;
   duongPho(sc, XB);
-  const xTruc = XB - (BUYT.sau + BUYT.truoc) / 2;
-  const dgB = duongTrucSau(xTruc, YB, 0, [{ thang: 0.5 }, ...doiLan(LAN_OTO - YB, 40), { thang: 300 }]);
-  const cdBuyt = (tDi: number, tDung = Infinity) => tichPhan((t, _q, v, dt) => (t < tDi ? 0 : huongToi(v, 8, 1, 3, dt)), 0, 40, tDung);
+  const xTruc = XB - (BUYT.sau + BUYT.truoc) / 2; // trục sau lúc dừng ở trạm
+  // mở đầu: xe buýt chạy tới ở làn ô tô 9 m/s, xi nhan phải, tấp vào trạm (R 150 m: góc trước không quét lên vỉa hè), phanh êm
+  // 2 m/s² dừng đầu xe ở cuối vạch trạm; trả khách xong xi nhan trái, rời bến nhập lại làn ô tô (như BM027)
+  const R_LAN = 150;
+  const dLan = 2 * R_LAN * Math.sin(Math.acos(1 - Math.abs(YB - LAN_OTO) / (2 * R_LAN)));
+  const X_B0 = xTruc - 6 - dLan - 12;
+  const dgB = duongTrucSau(X_B0, LAN_OTO, 0, [{ thang: 12 }, ...doiLan(YB - LAN_OTO, R_LAN), { thang: 6.5 }, ...doiLan(LAN_OTO - YB, 40), { thang: 300 }]);
+  const qDung = qKhi(dgB, BUYT, (m) => m[0] >= XB + 5.5);
+  const cdBuyt = (tDi: number, tDung = Infinity) =>
+    tichPhan(
+      (t, q, v, dt) => (t >= tDi ? huongToi(v, 8, 1, 3, dt) : q >= qDung - 0.02 ? 0 : Math.min(huongToi(v, 9, 1, 2, dt), kipDung(q, qDung, 2))),
+      9,
+      70,
+      tDung,
+    );
+  const tDungXe = r2(timLuc(0.5, 30, (t) => cdBuyt(Infinity).v(t) === 0));
+  const XN_VAO: [number, number, number] = [0.5, tDungXe, -1]; // xi nhan phải từ lúc bắt đầu tấp vào tới khi dừng hẳn
   const hongTrai = YB + BUYT.nua;
   const dauBuyt = XB + 5.5;
 
@@ -438,7 +452,7 @@ export function vaBM029(sc: SceneJson) {
   const dgXM = (x0: number, y: number) =>
     duongTrucSau(x0, LAN_XM, 0, [{ thang: Math.max(0.5, XB - 5.5 - 12 - 20 - x0) }, ...doiLan(y - LAN_XM, 20), { thang: 300 }]);
   const YSAT = hongTrai + 0.3 + XM.nua;
-  const T_XN = 4;
+  const T_XN = r2(tDungXe + 3); // dừng ≈ 3 s trả khách rồi mới xi nhan trái
   const T_DI_SAI = T_XN + 1;
   const B0 = xe(dgB, cdBuyt(T_DI_SAI), BUYT);
   const cdXMSai = (tPhanh: number, tDung = Infinity) => tichPhan((t, _q, v, dt) => (t < tPhanh ? V0 : Math.max(0, v - 5 * dt)), V0, 40, tDung);
@@ -446,7 +460,7 @@ export function vaBM029(sc: SceneJson) {
   const tPhanhXM = T_DI_SAI + PHAN_XA;
   type KQ = { x0: number; tVa: number; lech: number };
   let tot: KQ | null = null;
-  for (let x0 = -110; x0 <= -40; x0 += 0.25) {
+  for (let x0 = -260; x0 <= -60; x0 += 0.25) {
     const H = xe(dgXM(x0, YSAT), cdXMSai(tPhanhXM), XM);
     const tVa = timLuc(T_DI_SAI, 20, (t) => chongLan(H.than(t), B0.than(t)));
     if (tVa < 0) continue;
@@ -463,13 +477,14 @@ export function vaBM029(sc: SceneJson) {
   const Bs = xe(dgB, cdBuyt(T_DI_SAI, tVa + 0.25), BUYT); // tài xế không thấy nên xe còn lăn thêm 0,25 s sau khi chạm
   const Hs = xe(dgXM(x0, YSAT), cdXMSai(tPhanhXM, tVa), XM);
   sai.tracks = { p: vet(Bs, sai.duration), h: vet(Hs, sai.duration) };
-  sai.xiNhan = { p: [[T_XN, r2(tVa + 0.3), 1]] };
+  sai.xiNhan = { p: [XN_VAO, [T_XN, r2(tVa + 0.3), 1]] };
   const vVa = kmh(cdXMSai(tPhanhXM).v(tVa));
   const cham = diemXe(Bs, tVa, BUYT.truoc, BUYT.nua);
   const tLach = timLuc(0, 30, (t) => Hs.truc(t).y > LAN_XM + 0.05);
   sai.events = evSai(
     [
-      { t: 0, type: "wait", by: "p" },
+      { t: XN_VAO[0], type: "xi_nhan", by: "p", huong: -1 },
+      { t: tDungXe, type: "wait", by: "p" },
       { t: r2(tLach), type: "xi_nhan", by: "h", huong: 1 },
       { t: T_XN, type: "xi_nhan", by: "p", huong: 1 },
       { t: T_DI_SAI, type: "go", by: "p" },
@@ -495,12 +510,14 @@ export function vaBM029(sc: SceneJson) {
   const tDiD = r2(Math.max(T_XN + 3, tQua + 0.5));
   const Bd = xe(dgB, cdBuyt(tDiD), BUYT);
   const dung = sc.variants.right;
-  dung.duration = tron4(tDiD + 7);
-  dung.tracks = { p: vet(Bd, dung.duration), h: vet(Hd, dung.duration) };
+  // xi nhan trái giữ tới khi cả thân xe đã nhập hẳn làn ô tô (trục sau giữa làn), cảnh chạy thêm 2 s cho thấy đèn đã tắt
   const tNhap = timLuc(tDiD, 60, (t) => Bd.truc(t).y > LAN_OTO - 0.05);
-  dung.xiNhan = { p: [[T_XN, r2(tNhap), 1]] };
+  dung.duration = tron4(Math.max(tDiD + 7, tNhap + 2));
+  dung.tracks = { p: vet(Bd, dung.duration), h: vet(Hd, dung.duration) };
+  dung.xiNhan = { p: [XN_VAO, [T_XN, r2(tNhap), 1]] };
   dung.events = evSapXep([
-    { t: 0, type: "wait", by: "p" },
+    { t: XN_VAO[0], type: "xi_nhan", by: "p", huong: -1 },
+    { t: tDungXe, type: "wait", by: "p" },
     { t: r2(timLuc(0, 30, (t) => Hd.truc(t).y > LAN_XM + 0.05)), type: "xi_nhan", by: "h", huong: 1 },
     { t: T_XN, type: "xi_nhan", by: "p", huong: 1 },
     { t: r2(T_XN + PHAN_XA), type: "brake", by: "h" },
@@ -514,11 +531,11 @@ export function vaBM029(sc: SceneJson) {
     { id: "h", type: "xe_may", role: "hazard", label: "Xe máy vượt sát hông trái", color: "#e8590c" },
   ];
   sai.story =
-    "Trả khách xong, xe buýt bật xi nhan trái rồi một giây sau đã lăn bánh nhập làn, không nhìn gương và vùng hông trái – xe máy đang vượt sát hông bị đầu xe buýt xoay ra kẹp vào.";
+    "Xe buýt xi nhan phải tấp vào trạm, dừng trả khách. Xong, tài xế bật xi nhan trái rồi một giây sau đã lăn bánh nhập làn, không nhìn gương và vùng hông trái – xe máy đang vượt sát hông bị đầu xe buýt xoay ra kẹp vào.";
   dung.story =
-    "Tài xế xi nhan sớm, nhìn gương trái thấy xe máy đang tới nên chờ; xe máy thấy xi nhan thì giảm tốc, đi cách hông xe buýt ≈ 1 m. Xe máy qua hẳn đầu xe, xe buýt mới rời bến.";
+    "Xe buýt xi nhan phải tấp vào trạm, dừng trả khách. Rời bến: tài xế xi nhan trái sớm, nhìn gương trái thấy xe máy đang tới nên chờ; xe máy thấy xi nhan thì giảm tốc, đi cách hông xe buýt ≈ 1 m. Xe máy qua hẳn đầu xe, xe buýt mới rời bến, giữ xi nhan trái tới khi nhập hẳn làn ô tô.";
   sc.conflict = { x: r2(cham[0]), y: r2(cham[1]), note: "Góc trước trái xe buýt xoay ra khi rời bến, đúng chỗ xe máy chạy sát hông." };
-  return { x0, tVa, tDiD, tThayGuong };
+  return { x0, tVa, tDiD, tThayGuong, tDungXe, tNhap };
 }
 
 // ───────────────────────── BM027 ─────────────────────────

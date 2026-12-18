@@ -135,7 +135,7 @@ function RiderSeat({ kind, poseRef, layout, mirrorRes, perFrame, paint, dashRef 
 // Ô tô, xe lớn: mắt người lái + khung ảnh gương ở mép dưới màn hình
 // ---------------------------------------------------------------------------------------------------------------
 
-function CabinSeat({ kind, heavy, poseRef, layout, mirrorRes, perFrame }: Props) {
+function CabinSeat({ kind, heavy, poseRef, layout, mirrorRes, perFrame, dashRef }: Props) {
   const tx = useTx("gocNhin");
   const { gl, scene, camera } = useThree();
   const cfg = useMemo(() => {
@@ -183,6 +183,36 @@ function CabinSeat({ kind, heavy, poseRef, layout, mirrorRes, perFrame }: Props)
       })),
     [mirrors, cfg.mid, tx],
   );
+  // Đèn báo xi nhan trên táp-lô (chỉ khi người gọi cấp dashRef): hai mũi tên xanh hai bên phía trên màn hình, nháy theo nhịp
+  const muiTen = useMemo(
+    () =>
+      dashRef
+        ? ([1, -1] as const).map(
+            (huong) =>
+              new THREE.Mesh(
+                new THREE.PlaneGeometry(1, 1),
+                new THREE.MeshBasicMaterial({ map: arrowTexture(huong), transparent: true, depthTest: false, toneMapped: false }),
+              ),
+          )
+        : [],
+    [dashRef],
+  );
+  useEffect(() => {
+    for (const m of muiTen) {
+      m.layers.set(LAYER_CAB_INSIDE);
+      m.renderOrder = 999;
+      m.frustumCulled = false;
+      scene.add(m);
+    }
+    return () => {
+      for (const m of muiTen) {
+        scene.remove(m);
+        m.geometry.dispose();
+        (m.material as THREE.MeshBasicMaterial).map?.dispose?.();
+        (m.material as THREE.Material).dispose();
+      }
+    };
+  }, [muiTen, scene]);
   useEffect(() => {
     for (const p of panels) {
       for (const [mesh, order] of [
@@ -283,12 +313,63 @@ function CabinSeat({ kind, heavy, poseRef, layout, mirrorRes, perFrame }: Props)
       pn.label.scale.set(lw, lh, 1);
       pn.label.updateMatrixWorld(true);
     }
+    // mũi tên xi nhan hai bên gương giữa (góc trên trái có khung toàn cảnh thu nhỏ); tắt = mờ, bật = sáng nháy
+    if (dashRef && muiTen.length) {
+      const d = dashRef.current;
+      const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
+      for (const [i, m] of muiTen.entries()) {
+        const laTrai = i === 0;
+        const nx = (x0 + x1) / 2 + (laTrai ? -1 : 1) * w * 0.2;
+        const ny = yTop - h * 0.2;
+        tmp.a.set(nx, ny, 0.2).unproject(cam);
+        tmp.b.set(nx + w * 0.07, ny, 0.2).unproject(cam);
+        const sz = Math.abs(tmp.b.clone().sub(tmp.a).dot(right));
+        m.position.copy(tmp.a);
+        m.quaternion.copy(cam.quaternion);
+        m.scale.set(sz, sz, 1);
+        m.updateMatrixWorld(true);
+        const bat = d.signal === (laTrai ? "left" : "right");
+        (m.material as THREE.MeshBasicMaterial).opacity = bat && d.on ? 1 : 0.22;
+      }
+    }
   });
   return (
     <group ref={group}>
       <object3D ref={anchor} />
     </group>
   );
+}
+
+/** Mũi tên đèn báo xi nhan (huong 1 = trái, −1 = phải): mũi tên xanh lá trên nền tròn tối. */
+function arrowTexture(huong: 1 | -1): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "rgba(20,26,40,0.85)";
+    ctx.beginPath();
+    ctx.arc(64, 64, 60, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.save();
+    ctx.translate(64, 64);
+    if (huong === -1) ctx.scale(-1, 1);
+    ctx.fillStyle = "#2FE36B";
+    ctx.beginPath();
+    ctx.moveTo(-40, 0);
+    ctx.lineTo(-6, -32);
+    ctx.lineTo(-6, -14);
+    ctx.lineTo(38, -14);
+    ctx.lineTo(38, 14);
+    ctx.lineTo(-6, 14);
+    ctx.lineTo(-6, 32);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 
 /** Nhãn chữ trắng trên nền xanh than (tên gương). */
