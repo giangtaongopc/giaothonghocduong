@@ -228,6 +228,35 @@ export function vaBM012(sc: SceneJson) {
     { t: tDi, type: "go", by: "p" },
   ];
   sc.conflict = { x: XD, y: r2(yLuc(tVa)), note: "Học sinh bước ra từ trước đầu xe buýt vào làn ô tô đang vượt – thân xe buýt che cả hai phía." };
+  dungTramBM012(sc);
+}
+
+/**
+ * Bến xe buýt BM012 vẽ theo QCVN 41:2024 (chủ dự án góp ý 18/12/2026, đã đối chiếu ảnh trang gốc):
+ * - Vạch 9.2 (Phụ lục G, Hình G.72, tr.195): vạch đơn liền màu vàng, nét 10 cm, gãy khúc hình chữ M, mỗi nét xiên trải
+ *   2,0 m dọc đường, chiều cao chữ M 2,0 m. Kẻ sát mép đường đoạn xe buýt dừng (x ∈ [−2; 14] – xe buýt đứng ở [0,45; 11,45]);
+ *   vạch mép đường trắng ngắt đoạn này.
+ * - Biển I.434a "Bến xe buýt" (Phụ lục E, Hình E.36, tr.143) cắm ở mép hè đầu nhà chờ.
+ * - Nhà chờ (mái che, ghế, vách sau) đặt ngay chỗ cửa trước xe buýt – nơi học sinh xuống (x = 10).
+ */
+function dungTramBM012(sc: SceneJson) {
+  const Y_MEP = -6.3; // chân chữ M sát bó vỉa (mép đường y = −6,5)
+  const X0 = -2;
+  const X1 = 14;
+  const vien = sc.markings.findIndex((m) => m.color === "white" && m.style === "solid" && m.pts.every((q) => q[1] === -6.25));
+  if (vien < 0) throw new Error("BM012: không thấy vạch mép đường phía bến");
+  const pts = sc.markings[vien].pts;
+  sc.markings.splice(vien, 1, { ...sc.markings[vien], pts: pts.filter((q) => q[0] <= X0) }, { ...sc.markings[vien], pts: pts.filter((q) => q[0] >= X1) });
+  const m: [number, number][] = [[X0, Y_MEP]];
+  for (let x = X0, k = 0; x <= X1; x += 2, k++) m.push([x, k % 2 === 0 ? Y_MEP + 2 : Y_MEP]);
+  m.push([X1, Y_MEP]);
+  sc.markings.push({ style: "solid", color: "yellow", w: 0.1, pts: m });
+
+  const objs = sc.objects as { kind: string; x: number; y: number; l: number; w: number; h: number; label?: string }[];
+  const cho = objs.find((o) => o.kind === "booth");
+  if (!cho) throw new Error("BM012: không thấy nhà chờ");
+  Object.assign(cho, { kind: "bus_shelter", x: 8.6, y: -8.75, l: 4.4, w: 1.3, h: 2.6 });
+  sc.signs = [{ code: "I.434a", x: 6.1, y: -6.85, facing: 0, label: "Bến xe buýt" }];
 }
 
 /**

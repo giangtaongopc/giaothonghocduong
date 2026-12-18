@@ -83,7 +83,7 @@ export function Scene2D({ scene, vocab, variant, t }: { scene: Scene; vocab: Voc
       ))}
       {scene.objects.map((o, i) => {
         const d = vocab.objects[o.kind];
-        const mau = d?.color ?? "#adb5bd";
+        const mau = o.kind === "bus_shelter" ? "#5B9BD5" : (d?.color ?? "#adb5bd");
         if (o.shape === "poly" && o.poly) return <polygon key={i} points={pts(o.poly)} fill={mau} stroke="#0003" strokeWidth={0.1} />;
         if (o.shape === "cyl") return <circle key={i} cx={o.x} cy={-o.y} r={Math.max(o.l, o.w) / 2} fill={mau} stroke="#0003" strokeWidth={0.1} />;
         return (

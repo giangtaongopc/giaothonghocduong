@@ -512,3 +512,32 @@ describe("nhóm 3 – phía trước đầu xe (dựng lại theo lời kể ng�
     for (const t of dsT(sc.variants.right.duration)) expect(trong(sc, "right", "p", "h", t, 0.5), `t=${t}`).toBe(false);
   });
 });
+
+describe("BM012 bến xe buýt theo QCVN 41:2024", () => {
+  const doc = (id: string) => JSON.parse(readFileSync(resolve(D, `${id}.json`), "utf8")) as Scene;
+  it("vạch 9.2 vàng gãy khúc sát mép đường đoạn xe buýt dừng, biển I.434a, nhà chờ ngay cửa trước xe buýt", () => {
+    const sc = doc("BM012");
+    const v92 = sc.markings.filter((m) => m.color === "yellow" && m.style === "solid");
+    expect(v92).toHaveLength(1);
+    const m = v92[0];
+    expect(m.w).toBe(0.1);
+    const xs = m.pts.map((q) => q[0]);
+    const ys = m.pts.map((q) => q[1]);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(2, 5); // chiều cao chữ M 2,0 m
+    for (let i = 2; i + 1 < m.pts.length - 1; i++) expect(Math.abs(xs[i] - xs[i - 1])).toBeCloseTo(2, 5); // mỗi nét xiên trải 2,0 m
+    expect(Math.min(...ys)).toBeGreaterThan(-6.5); // trên mặt đường, sát bó vỉa
+    // xe buýt dừng nằm trọn trong đoạn kẻ vạch
+    const bus = sc.variants.wrong.tracks.bus;
+    const xDung = bus[bus.length - 1][1];
+    expect(Math.min(...xs)).toBeLessThan(xDung - 5.5);
+    expect(Math.max(...xs)).toBeGreaterThan(xDung + 5.5);
+    // vạch mép đường trắng ngắt đúng đoạn vạch 9.2
+    for (const w of sc.markings.filter((k) => k.color === "white" && k.pts.every((q) => q[1] === -6.25)))
+      for (const q of w.pts) expect(q[0] <= Math.min(...xs) || q[0] >= Math.max(...xs)).toBe(true);
+    expect(sc.signs.map((s) => s.code)).toEqual(["I.434a"]);
+    const cho = sc.objects.find((o) => o.kind === "bus_shelter");
+    expect(cho).toBeDefined();
+    expect(Math.abs(cho!.x + cho!.l / 2 - (xDung + 5.5))).toBeLessThan(1.5); // đầu nhà chờ ở cửa trước xe buýt
+    expect(cho!.y - cho!.w / 2).toBeGreaterThan(-9.5); // trên vỉa hè
+  });
+});

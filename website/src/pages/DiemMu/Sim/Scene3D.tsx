@@ -184,6 +184,43 @@ function Cay({ o }: { o: SceneObject }) {
   );
 }
 
+/** Nhà chờ xe buýt kiểu phổ biến ở đô thị Việt Nam: khung ống xanh, mái che, vách sau, ghế dài; mặt hở quay ra đường (+y). */
+function NhaChoXeBuyt({ o }: { o: SceneObject }) {
+  const { l, w } = o;
+  const h = Math.max(o.h, 2.4);
+  const khung = "#5B9BD5";
+  const cot: [number, number][] = [
+    [-l / 2 + 0.1, w / 2 - 0.1],
+    [l / 2 - 0.1, w / 2 - 0.1],
+    [-l / 2 + 0.1, -w / 2 + 0.25],
+    [l / 2 - 0.1, -w / 2 + 0.25],
+  ];
+  return (
+    <group position={[o.x, 0, -o.y]} rotation={[0, o.rot, 0]}>
+      {cot.map(([x, z], k) => (
+        <mesh key={k} position={[x, h / 2, z]}>
+          <cylinderGeometry args={[0.05, 0.05, h, 8]} />
+          <meshLambertMaterial color={khung} />
+        </mesh>
+      ))}
+      {/* mái che nghiêng nhẹ ra phía đường, vành xanh đậm */}
+      <group position={[0, h + 0.05, -0.1]} rotation={[-0.12, 0, 0]}>
+        <Khoi p={[0, 0, 0]} s={[l + 0.3, 0.08, w + 0.5]} mau="#3A7BC8" />
+        <Khoi p={[0, -0.09, -(w + 0.5) / 2 + 0.04]} s={[l + 0.3, 0.18, 0.08]} mau="#2F64A8" />
+      </group>
+      {/* vách sau: khung xanh + tấm bảng sáng màu */}
+      <Khoi p={[0, h * 0.5 + 0.15, w / 2 - 0.08]} s={[l - 0.3, h * 0.62, 0.05]} mau="#E9EEF2" />
+      <Khoi p={[0, h * 0.5 + 0.15 + h * 0.31, w / 2 - 0.08]} s={[l - 0.2, 0.08, 0.08]} mau={khung} />
+      <Khoi p={[0, 0.5, w / 2 - 0.08]} s={[l - 0.2, 0.08, 0.08]} mau={khung} />
+      {/* bảng sơ đồ tuyến ở đầu nhà chờ */}
+      <Khoi p={[-l / 2 + 0.75, 1.3, w / 2 - 0.14]} s={[1.0, 1.1, 0.04]} mau="#8FD3C8" />
+      {/* ghế dài */}
+      <Khoi p={[0.6, 0.45, w / 2 - 0.4]} s={[l * 0.6, 0.06, 0.4]} mau={khung} />
+      <Khoi p={[0.6, 0.22, w / 2 - 0.4]} s={[l * 0.6, 0.44, 0.06]} mau="#4A86C2" />
+    </group>
+  );
+}
+
 function Vat({ o, vocab, i }: { o: SceneObject; vocab: Vocab; i: number }) {
   const d = vocab.objects[o.kind];
   const mau = d?.color ?? "#adb5bd";
@@ -197,6 +234,7 @@ function Vat({ o, vocab, i }: { o: SceneObject; vocab: Vocab; i: number }) {
       </mesh>
     );
   if (o.kind === "building" && o.shape === "box") return <Nha o={o} i={i} />;
+  if (o.kind === "bus_shelter") return <NhaChoXeBuyt o={o} />;
   if (o.kind === "tree" || o.kind === "bush") return <Cay o={{ ...o, h: cao }} />;
   if (o.shape === "cyl") {
     const r = Math.max(o.l, o.w) / 2;
