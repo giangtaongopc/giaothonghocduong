@@ -711,24 +711,26 @@ export function vaBM018(sc: SceneJson) {
 
 // ───────────────────────── BM019 ─────────────────────────
 /**
- * BM019 – đường hai chiều mỗi chiều một làn (3,75 m), bến xe buýt bên phải (vạch 9.2, biển I.434a, nhà chờ – như BM012).
- * Xe buýt 11 m (trục sau cách đuôi 2,8 m, cơ sở 5,9 m) bật xi nhan phải, vừa phanh vừa tấp sát lề (lệch 0,8 m, hai cung 200 m ≈ 25 m),
+ * BM019 – đường phố hai chiều, mỗi chiều hai làn: làn trái 3,5 m cho ô tô / xe buýt, làn phải 2,5 m cho xe máy (chủ dự án
+ * 18/12: đường rộng hơn); bến xe buýt bên phải (vạch 9.2, biển I.434a, nhà chờ – như BM012). Xe buýt 11 m (trục sau cách
+ * đuôi 2,8 m, cơ sở 5,9 m) đi làn trái, bật xi nhan phải, vừa phanh vừa tấp ngang qua làn xe máy vào sát lề (hai cung 160 m),
  * dừng ở bến (thân xe trong đoạn vạch 9.2). Đừng làm: xe máy 9,5 m/s vượt bên phải trong khe giữa xe buýt và lề – khe
  * khép lại → va. Nên làm: giảm tốc, đi sau xe buýt cách ≥ 8 m, dừng chờ xe đón trả khách (8 s), xe buýt xi nhan trái nhập
  * lại làn rồi chạy, xe máy đi theo sau giữ khoảng cách.
  */
 export function vaBM019(sc: SceneJson) {
   const BUYT: XeCung = { sau: -2.8, truoc: 8.2, nua: 1.25 };
-  const YB = -1.75;
-  const LECH = -0.8; // tâm xe buýt về y = −2,55 → mép phải −3,8 (cách bó vỉa 20 cm)
+  const YB = -1.75; // giữa làn trái
+  const MEP = -6; // bó vỉa phía nam
+  const LECH = MEP + 0.35 + 1.25 - YB; // dừng: mép phải xe buýt cách bó vỉa 35 cm
   const XDUNG = 12; // tâm xe buýt lúc dừng
   const giua = (BUYT.sau + BUYT.truoc) / 2;
-  const lenh = doiLan(LECH, 200); // tấp lề êm (≈ 25 m) – cung gắt hơn thì mũi xe buýt 8,2 m trước trục sau quét lên vỉa hè
+  const lenh = doiLan(LECH, 160); // tấp lề êm – cung gắt hơn thì mũi xe buýt 8,2 m trước trục sau quét lên vỉa hè
   const daiDoi = lenh.reduce((s, d) => s + ("cung" in d ? d.cung * d.goc : 0), 0);
   const xTrucDung = XDUNG - giua;
   const X0 = -60;
   const qThang = xTrucDung - 3 - daiDoi - X0; // xong tấp lề còn 3 m nữa thì dừng
-  const lenhRa = doiLan(-LECH, 200);
+  const lenhRa = doiLan(-LECH, 160);
   const dg = duongTrucSau(X0, YB, 0, [{ thang: qThang }, ...lenh, { thang: 3 + 3 }, ...lenhRa, { thang: 80 }]);
   const qDung = qThang + daiDoi + 3;
   const T_DON = 8;
@@ -759,39 +761,41 @@ export function vaBM019(sc: SceneJson) {
     return { ...xeTheoDuong(dg, cd, BUYT), cd, tD };
   };
   const buyt = mkBuyt();
-  // nền: đường hai làn y ∈ [−4; 4], vỉa hè 3 m; bến xe buýt
-  const ground: Vung[] = [nhua(chuNhat(-80, -4, 80, 4)), he(chuNhat(-80, -7, 80, -4)), he(chuNhat(-80, 4, 80, 7))];
+  // nền: đường y ∈ [−6; 6] (mỗi chiều làn 3,5 m + làn xe máy 2,5 m), vỉa hè 3 m; bến xe buýt
+  const ground: Vung[] = [nhua(chuNhat(-80, MEP, 80, -MEP)), he(chuNhat(-80, MEP - 3, 80, MEP)), he(chuNhat(-80, -MEP, 80, -MEP + 3))];
   const X1 = XDUNG + 5.5 + 2.5;
   const X0V = X1 - 16;
   const doanVien: [number, number][] = [
     [-80, X0V],
     [X1, 80],
   ];
-  const zz: P[] = [[X0V, -3.8]];
-  for (let x = X0V, k = 0; x <= X1 + 1e-9; x += 2, k++) zz.push([x, k % 2 === 0 ? -1.8 : -3.8]);
-  zz.push([X1, -3.8]);
+  const zz: P[] = [[X0V, MEP + 0.2]];
+  for (let x = X0V, k = 0; x <= X1 + 1e-9; x += 2, k++) zz.push([x, k % 2 === 0 ? MEP + 2.2 : MEP + 0.2]);
+  zz.push([X1, MEP + 0.2]);
   const markings: Vach[] = [
     ...doanX(0, [[-80, 80]], "dashed", "yellow"),
-    ...doanX(-3.75, doanVien, "solid", "white", 0.12),
-    ...doanX(3.75, [[-80, 80]], "solid", "white", 0.12),
+    ...doanX(-3.5, [[-80, 80]], "dashed", "white", 0.12),
+    ...doanX(3.5, [[-80, 80]], "dashed", "white", 0.12),
+    ...doanX(MEP + 0.25, doanVien, "solid", "white", 0.12),
+    ...doanX(-MEP - 0.25, [[-80, 80]], "solid", "white", 0.12),
     { style: "solid", color: "yellow", w: 0.1, pts: zz },
   ];
   const objects: Nha[] = [
-    ...dayNha(-80, 80, 7, 1),
-    ...dayNha(-80, 80, -7, -1),
-    { kind: "bus_shelter", shape: "box", x: XDUNG + 3.2, y: -6.1, l: 4.4, w: 1.3, h: 2.6, rot: 0, label: "Nhà chờ xe buýt" },
+    ...dayNha(-80, 80, -MEP + 3, 1),
+    ...dayNha(-80, 80, MEP - 3, -1),
+    { kind: "bus_shelter", shape: "box", x: XDUNG + 3.2, y: MEP - 2.1, l: 4.4, w: 1.3, h: 2.6, rot: 0, label: "Nhà chờ xe buýt" },
   ];
   Object.assign(sc, {
     ground,
     markings,
     objects,
-    signs: [{ code: "I.434a", x: XDUNG + 0.4, y: -4.35, facing: 0, label: "Bến xe buýt" }],
+    signs: [{ code: "I.434a", x: XDUNG + 0.4, y: MEP - 0.35, facing: 0, label: "Bến xe buýt" }],
     labels: [],
     bounds: [-45, -16, 45, 12],
   });
 
-  // Đừng làm: xe máy 9,5 m/s sát lề (y = −3,35), không giảm tốc, thấy khe khép thì phanh 6 m/s² (phản xạ 0,75 s)
-  const YM = -3.45;
+  // Đừng làm: xe máy 9,5 m/s giữa làn xe máy, không giảm tốc, thấy khe khép thì phanh 6 m/s² (phản xạ 0,75 s)
+  const YM = -4.75;
   const LM = 1.9;
   const WM = 0.7;
   const XM0 = X0 - 2; // xe máy đang ngang đuôi xe buýt (mũi xe máy trước đuôi xe buýt ≈ 1,75 m)
@@ -799,7 +803,7 @@ export function vaBM019(sc: SceneJson) {
   const tKhep = timLuc(
     0,
     40,
-    (t) => Math.min(...buyt.than(t).map(([, y]) => y)) < -3.02 && Math.min(...buyt.than(t).map(([x]) => x)) < mayDeu.tam(t).x + LM / 2,
+    (t) => Math.min(...buyt.than(t).map(([, y]) => y)) < YM + WM / 2 + 0.08 && Math.min(...buyt.than(t).map(([x]) => x)) < mayDeu.tam(t).x + LM / 2,
   );
   const tPhanh = tKhep + 0.75;
   const mayPhanh = (tDung?: number) =>
