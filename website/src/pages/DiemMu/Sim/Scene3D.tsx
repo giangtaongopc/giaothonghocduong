@@ -31,7 +31,7 @@ import {
   xiNhan,
   xiNhanGhi,
 } from "@/diemMu/scene/engine";
-import type { DenTinHieu as DenTinHieuData, Pt, Scene, SceneActor, SceneObject, VariantId, Vocab } from "@/diemMu/scene/types";
+import type { DenTinHieu as DenTinHieuData, Pt, Scene, SceneActor, SceneObject, TrailerDef, VariantId, Vocab, Zone } from "@/diemMu/scene/types";
 import { GopKhoi } from "../GopKhoi";
 import { SeatRig, type DongHo, type SeatPose } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
 import { ChiLop, KhungNho, LOP_KHUNG_NHO, loaiGhe } from "./MatBan";
@@ -416,8 +416,8 @@ const XE_LON: Record<string, { id: RigidVehicleId; L: number; W: number; H: numb
 const VONG_DO = new THREE.MeshBasicMaterial({ color: "#E11D48", transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide });
 
 /** Vùng khuất của người quan sát, dựng theo toạ độ thân xe (x trước, y trái) nên đặt làm con của nhóm xe – luôn đi theo xe. */
-function VungKhuatXe({ vocab, actor, matRef }: { vocab: Vocab; actor: SceneActor; matRef: RefObject<THREE.MeshBasicMaterial[]> }) {
-  const zones = useMemo(() => [...(vocab.vehicles[actor.type]?.zones ?? []), ...(actor.extraZones ?? [])], [vocab, actor]);
+function VungKhuatXe({ vocab, actor, matRef, rieng }: { vocab: Vocab; actor: SceneActor; matRef: RefObject<THREE.MeshBasicMaterial[]>; rieng?: Zone[] }) {
+  const zones = useMemo(() => rieng ?? [...(vocab.vehicles[actor.type]?.zones ?? []), ...(actor.extraZones ?? [])], [vocab, actor, rieng]);
   const geos = useMemo(() => zones.map((z) => new THREE.ShapeGeometry(shapeOf(z.poly))), [zones]);
   const mats = useMemo(
     () => zones.map(() => new THREE.MeshBasicMaterial({ color: "#E11D48", transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide })),
@@ -454,6 +454,57 @@ function XeHop({ L, W, H, mau }: { L: number; W: number; H: number; mau: string 
           <mesh key={`${x}${z}`} position={[x, r, z]} rotation={[Math.PI / 2, 0, 0]}>
             <cylinderGeometry args={[r, r, 0.24, 12]} />
             <meshLambertMaterial color="#1F2933" />
+          </mesh>
+        )),
+      )}
+    </group>
+  );
+}
+
+/**
+ * Đầu kéo container (khung xe: gốc tại tâm, mũi +X): sát-xi, cabin cao ở đầu, kính lái, mâm kéo, 3 cụm bánh.
+ * Hình khối minh hoạ, kích thước theo vocab (L × W × H), không theo kiểu xe thật nào.
+ */
+function DauKeo({ L, W, H, mau }: { L: number; W: number; H: number; mau: string }) {
+  const r = 0.5;
+  const cabL = Math.min(2.3, L * 0.38);
+  return (
+    <group>
+      <Khoi p={[0, 0.85, 0]} s={[L, 0.35, W * 0.86]} mau="#2B3140" />
+      <Khoi p={[L / 2 - cabL / 2, (H + 0.8) / 2, 0]} s={[cabL, H - 0.8, W]} mau={mau} />
+      <Khoi p={[L / 2 + 0.01, H * 0.66, 0]} s={[0.04, H * 0.3, W * 0.86]} mau="#22304A" />
+      <Khoi p={[L / 2 - cabL / 2, H + 0.02, 0]} s={[cabL * 0.9, 0.06, W * 0.92]} mau="#E9EEF2" />
+      <Khoi p={[-L / 2 + 1.6, 1.1, 0]} s={[1.4, 0.16, 1.6]} mau="#5B6478" />
+      {[L / 2 - 1.2, -L / 2 + 1.0, -L / 2 + 2.3].flatMap((x) =>
+        [W / 2 - 0.25, -W / 2 + 0.25].map((z) => (
+          <mesh key={`${x}${z}`} position={[x, r, z]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[r, r, 0.4, 14]} />
+            <meshLambertMaterial color="#1B1D22" />
+          </mesh>
+        )),
+      )}
+    </group>
+  );
+}
+
+/** Rơ-moóc chở container (khung rơ-moóc: gốc tại chốt kéo, thân từ x = 0 lùi về x = −L): thùng có gân, sát-xi, cụm 3 trục. */
+function RoMooc({ tl }: { tl: TrailerDef }) {
+  const { L, W, H } = tl;
+  const day = 1.35;
+  const xTruc = -L / 2 + tl.axle;
+  return (
+    <group>
+      <Khoi p={[-L / 2, day - 0.2, 0]} s={[L, 0.3, W * 0.8]} mau="#2B3140" />
+      <Khoi p={[-L / 2, day + (H - day) / 2, 0]} s={[L, H - day, W]} mau={tl.color} />
+      {Array.from({ length: 11 }, (_, k) => (
+        <Khoi key={k} p={[-0.6 - k * ((L - 1.2) / 10), day + (H - day) / 2, 0]} s={[0.08, H - day - 0.1, W + 0.04]} mau="#8D99AE" />
+      ))}
+      <Khoi p={[-L - 0.01, day + (H - day) / 2, 0]} s={[0.04, H - day - 0.1, W * 0.9]} mau="#7B8794" />
+      {[xTruc - 1.3, xTruc, xTruc + 1.3].flatMap((x) =>
+        [W / 2 - 0.25, -W / 2 + 0.25].map((z) => (
+          <mesh key={`${x}${z}`} position={[x, 0.5, z]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.5, 0.5, 0.4, 14]} />
+            <meshLambertMaterial color="#1B1D22" />
           </mesh>
         )),
       )}
@@ -574,6 +625,10 @@ function XeView({
   const nghieng = useRef<THREE.Group>(null);
   const blink = useRef<Blink>({ left: false, right: false });
   const zones = useMemo(() => [...(d?.zones ?? []), ...(actor.extraZones ?? [])], [d, actor]);
+  // xe container: rơ-moóc gập theo góc khớp nối (hướng rơ-moóc ghi ở quỹ đạo), vùng mù rơ-moóc đi theo rơ-moóc
+  const tl = d?.trailer ?? null;
+  const roMooc = useRef<THREE.Group>(null);
+  const zMatRm = useRef<THREE.MeshBasicMaterial[]>([]);
   // xi nhan riêng từng xe (nháy độc lập); xe tải dùng đèn có sẵn của mô hình qua prop signal
   const xi = useMemo(() => [new THREE.MeshBasicMaterial({ color: XI_TAT }), new THREE.MeshBasicMaterial({ color: XI_TAT })] as const, []);
   useEffect(() => () => xi.forEach((m) => m.dispose()), [xi]);
@@ -589,6 +644,7 @@ function XeView({
       g.current.position.set(p.x, 0, -p.y);
       g.current.rotation.y = p.h;
     }
+    if (roMooc.current) roMooc.current.rotation.y = angDiff(p.h, p.h2 ?? p.h);
     if (!hien) return;
     if (nhan.current) nhan.current.visible = !diCungTaiXe(scene, variant, actor, t);
     const ph = dangPhanh(scene, variant, actor, t);
@@ -618,12 +674,13 @@ function XeView({
       const oz = observerZones(scene, vocab, variant, t);
       const bi = new Set(trongVungKhuat(scene, vocab, variant, t).map((x) => x.zone));
       const off = new Set(scene.zonesOff?.[variant] ?? []);
-      zones.forEach((z, i) => {
-        const m = zMat.current[i];
+      const to = (z: Zone, m?: THREE.MeshBasicMaterial) => {
         if (!m) return;
         m.visible = !off.has(z.name) && !!oz;
         m.opacity = bi.has(z.label) ? 0.55 : z.hmax >= scene.observer.targetH ? 0.3 : 0.12;
-      });
+      };
+      zones.forEach((z, i) => to(z, zMat.current[i]));
+      tl?.zones.forEach((z, i) => to(z, zMatRm.current[i]));
     }
   });
 
@@ -649,6 +706,20 @@ function XeView({
             <GuongXiNhan k={DEN_SEDAN} mau={mau} trai={xi[0]} phai={xi[1]} />
           </group>
         </ChiLop>
+      ) : tl ? (
+        <>
+          <DauKeo L={L} W={W} H={H} mau={mau} />
+          <GuongXiNhan
+            k={{ truoc: L / 2 + 0.03, sau: -L / 2 - 0.03, ngang: W / 2 - 0.12, y: 1.1, guong: [L / 2 - 0.3, H * 0.7, W / 2], coGuong: [0.12, 0.4, 0.2] }}
+            mau={mau}
+            trai={xi[0]}
+            phai={xi[1]}
+          />
+          <group ref={roMooc} position={[tl.hitch, 0, 0]}>
+            <RoMooc tl={tl} />
+            {laQuanSat && <VungKhuatXe vocab={vocab} actor={actor} matRef={zMatRm} rieng={tl.zones} />}
+          </group>
+        </>
       ) : lon ? (
         // mô hình xe lớn dùng chung (xe tải thùng, xe buýt): gốc ở cản trước, đầu xe hướng −Z → quay −90°, dời nửa thân về sau
         <group position={[L / 2, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
@@ -685,7 +756,7 @@ function XeView({
           />
         </>
       )}
-      {!laNguoi && !ride && (
+      {!laNguoi && !ride && !tl && (
         <group ref={phanh} visible={false}>
           {[W * 0.33, -W * 0.33].map((z) => (
             <mesh key={z} position={[-L / 2 - 0.03, Math.min(H * 0.5, 0.8), z]} material={DEN_PHANH}>
@@ -694,7 +765,7 @@ function XeView({
           ))}
         </group>
       )}
-      {!laNguoi && !ride && (
+      {!laNguoi && !ride && !tl && (
         // đèn lùi trắng – sáng khi xe đang chạy lùi
         <group ref={lui} visible={false}>
           {[W * 0.16, -W * 0.16].map((z) => (

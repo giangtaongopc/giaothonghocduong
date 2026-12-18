@@ -192,8 +192,15 @@ function Xe2D({ scene, vocab, variant, actor, t }: { scene: Scene; vocab: Vocab;
   const phanh = dangPhanh(scene, variant, actor, t);
   const lui = dangLui(scene, variant, actor, t);
   const nguoi = (d?.kind ?? "") === "person" || ["nguoi_di_bo", "hoc_sinh", "tre_em", "cong_nhan"].includes(actor.type);
+  const tl = d?.trailer;
   return (
     <g transform={`translate(${p.x} ${-p.y})`}>
+      {tl && (
+        // rơ-moóc container: gốc tại chốt kéo, gập theo hướng rơ-moóc
+        <g transform={`translate(${tl.hitch * Math.cos(p.h)} ${-tl.hitch * Math.sin(p.h)}) rotate(${(-(p.h2 ?? p.h) * 180) / Math.PI})`}>
+          <rect x={-tl.L} y={-tl.W / 2} width={tl.L} height={tl.W} rx={0.2} fill={tl.color} stroke="#1F2937" strokeWidth={0.1} />
+        </g>
+      )}
       <g transform={`rotate(${(-p.h * 180) / Math.PI})`}>
         {nguoi ? (
           <circle r={Math.max(W, 0.5) / 2 + 0.1} fill={mau} stroke="#1F2937" strokeWidth={0.1} />

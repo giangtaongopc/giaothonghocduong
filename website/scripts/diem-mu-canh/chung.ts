@@ -123,3 +123,138 @@ export function vetThang(x0: number, y0: number, h: number, qd: (t: number) => {
   }
   return out;
 }
+
+// ───────────── Hình học xe thật (nhóm 4): đường đi trục sau + thân xe + rơ-moóc ─────────────
+export type Doan = { thang: number } | { cung: number; goc: number; phai?: boolean };
+
+/**
+ * Đường đi của TRỤC SAU xe (xe thân cứng: thân xe luôn tiếp tuyến với đường của trục sau – đúng động học bánh không
+ * trượt). Ghép các đoạn thẳng / cung tròn bán kính `cung`, quay `goc` rad (phai = rẽ phải). Trả về hàm quãng đường → tư thế.
+ */
+export function duongTrucSau(x0: number, y0: number, h0: number, doan: Doan[]) {
+  const moc: { x: number; y: number; h: number; s: number; d: Doan }[] = [];
+  let x = x0;
+  let y = y0;
+  let h = h0;
+  let s = 0;
+  for (const d of doan) {
+    moc.push({ x, y, h, s, d });
+    if ("thang" in d) {
+      x += d.thang * Math.cos(h);
+      y += d.thang * Math.sin(h);
+      s += d.thang;
+    } else {
+      const sg = d.phai ? -1 : 1;
+      const cx = x - sg * d.cung * Math.sin(h);
+      const cy = y + sg * d.cung * Math.cos(h);
+      h += sg * d.goc;
+      x = cx + sg * d.cung * Math.sin(h);
+      y = cy - sg * d.cung * Math.cos(h);
+      s += d.cung * d.goc;
+    }
+  }
+  const tong = s;
+  const tai = (q: number): { x: number; y: number; h: number } => {
+    let m = moc[0];
+    for (const k of moc) if (q >= k.s) m = k;
+    const u = q - m.s;
+    if ("thang" in m.d || q > tong) {
+      const hh = q > tong ? h : m.h;
+      const [bx, by, bs] = q > tong ? [x, y, tong] : [m.x, m.y, m.s];
+      return { x: bx + (q - bs) * Math.cos(hh), y: by + (q - bs) * Math.sin(hh), h: hh };
+    }
+    const sg = m.d.phai ? -1 : 1;
+    const R = m.d.cung;
+    const cx = m.x - sg * R * Math.sin(m.h);
+    const cy = m.y + sg * R * Math.cos(m.h);
+    const hh = m.h + (sg * Math.min(u, R * m.d.goc)) / R;
+    return { x: cx + sg * R * Math.sin(hh), y: cy - sg * R * Math.cos(hh), h: hh };
+  };
+  return { tai, tong };
+}
+
+/** Chuyển làn mượt: hai cung ngược chiều bán kính R, dời ngang `lech` (dương = sang trái) – trả về các đoạn. */
+export function doiLan(lech: number, R: number): Doan[] {
+  const goc = Math.acos(1 - Math.abs(lech) / (2 * R));
+  const phai = lech < 0;
+  return [
+    { cung: R, goc, phai },
+    { cung: R, goc, phai: !phai },
+  ];
+}
+
+/** 4 góc thân xe (hình chữ nhật) – gốc tham chiếu (x, y), hướng h, thân từ `sau` tới `truoc` dọc xe, rộng 2·nua. */
+export function thanXe(x: number, y: number, h: number, sau: number, truoc: number, nua: number): [number, number][] {
+  const c = Math.cos(h);
+  const s = Math.sin(h);
+  return [
+    [truoc, nua],
+    [truoc, -nua],
+    [sau, -nua],
+    [sau, nua],
+  ].map(([a, b]) => [x + a * c - b * s, y + a * s + b * c] as [number, number]);
+}
+
+/** Hai đa giác lồi chồng lấn (định lý trục tách). */
+export function chongLan(A: [number, number][], B: [number, number][]): boolean {
+  for (const P of [A, B])
+    for (let i = 0; i < P.length; i++) {
+      const [x1, y1] = P[i];
+      const [x2, y2] = P[(i + 1) % P.length];
+      const nx = y1 - y2;
+      const ny = x2 - x1;
+      const chieu = (Q: [number, number][]) => Q.map(([x, y]) => x * nx + y * ny);
+      const a = chieu(A);
+      const b = chieu(B);
+      if (Math.max(...a) < Math.min(...b) || Math.max(...b) < Math.min(...a)) return false;
+    }
+  return true;
+}
+
+export function trongDaGiac([px, py]: [number, number], poly: [number, number][]): boolean {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+
+/** Thân xe (lồi) đè lên một vùng (đa giác bất kỳ, vd vỉa hè): lấy mẫu dày các cạnh thân xe + đỉnh vùng nằm trong thân. */
+export function deLen(than: [number, number][], vung: [number, number][]): boolean {
+  for (let i = 0; i < than.length; i++) {
+    const [x1, y1] = than[i];
+    const [x2, y2] = than[(i + 1) % than.length];
+    const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 0.2);
+    for (let k = 0; k <= n; k++) if (trongDaGiac([x1 + ((x2 - x1) * k) / n, y1 + ((y2 - y1) * k) / n], vung)) return true;
+  }
+  return vung.some((q) => trongDaGiac(q, than));
+}
+
+/**
+ * Hướng rơ-moóc theo động học khớp nối: chốt kéo đi theo quỹ đạo `chot(t)` (hướng đầu kéo h1), cụm trục rơ-moóc cách
+ * chốt `d` m – dθ₂/ds = sin(θ₁ − θ₂)/d (bánh rơ-moóc không trượt ngang). Tích phân bước nhỏ, trả về hàm t → θ₂.
+ */
+export function huongRoMooc(chot: (t: number) => { x: number; y: number; h: number }, d: number, het: number, h20: number) {
+  const buoc = 0.01;
+  const bang: number[] = [h20];
+  let th = h20;
+  let a = chot(0);
+  for (let t = buoc; t <= het + 1e-9; t += buoc) {
+    const b = chot(t);
+    const ds = Math.hypot(b.x - a.x, b.y - a.y);
+    th += (ds / d) * Math.sin(a.h - th);
+    bang.push(th);
+    a = b;
+  }
+  return (t: number) => bang[Math.max(0, Math.min(bang.length - 1, Math.round(t / buoc)))];
+}
+
+/** Cung tròn (đa giác) – bo góc vỉa hè: tâm (cx, cy), bán kính R, từ góc a tới góc b (rad), n đoạn. */
+export function cungTron(cx: number, cy: number, R: number, a: number, b: number, n = 16): [number, number][] {
+  return Array.from({ length: n + 1 }, (_, k) => {
+    const g = a + ((b - a) * k) / n;
+    return [r2(cx + R * Math.cos(g)), r2(cy + R * Math.sin(g))] as [number, number];
+  });
+}

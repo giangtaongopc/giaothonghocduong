@@ -1,12 +1,14 @@
 // Động cơ phát lại tình huống: chỉ đọc dữ liệu đã mô phỏng sẵn, nội suy tuyến tính giữa các mốc, KHÔNG tự mô phỏng thêm.
 // TypeScript thuần, không ngẫu nhiên.
-import type { DenTinHieu, Pt, Scene, SceneActor, SceneEvent, TrackPt, Variant, VariantId, Vocab, Zone } from "./types";
+import type { DenTinHieu, Pt, Scene, SceneActor, SceneEvent, TrackPt, TrailerDef, Variant, VariantId, Vocab, Zone } from "./types";
 
 export interface Pose {
   x: number;
   y: number;
   h: number;
   v: number;
+  /** hướng rơ-moóc (chỉ xe có rơ-moóc) */
+  h2?: number;
 }
 
 const angDiff = (a: number, b: number) => {
@@ -19,9 +21,10 @@ const angDiff = (a: number, b: number) => {
 /** Vị trí tại thời điểm t; ngoài khoảng thì giữ mốc đầu/cuối. */
 export function sampleTrack(tr: TrackPt[], t: number): Pose {
   if (!tr.length) return { x: 0, y: 0, h: 0, v: 0 };
-  if (t <= tr[0][0] || tr.length === 1) return { x: tr[0][1], y: tr[0][2], h: tr[0][3], v: tr[0][4] };
+  const mot = (q: TrackPt): Pose => (q.length > 5 ? { x: q[1], y: q[2], h: q[3], v: q[4], h2: q[5] } : { x: q[1], y: q[2], h: q[3], v: q[4] });
+  if (t <= tr[0][0] || tr.length === 1) return mot(tr[0]);
   const last = tr[tr.length - 1];
-  if (t >= last[0]) return { x: last[1], y: last[2], h: last[3], v: last[4] };
+  if (t >= last[0]) return mot(last);
   // bước đều 0,25 s nên tìm gần đúng rồi chỉnh
   let i = Math.min(tr.length - 2, Math.max(0, Math.floor((t - tr[0][0]) / 0.25)));
   while (i > 0 && tr[i][0] > t) i--;
@@ -29,7 +32,15 @@ export function sampleTrack(tr: TrackPt[], t: number): Pose {
   const a = tr[i];
   const b = tr[i + 1];
   const k = (t - a[0]) / (b[0] - a[0] || 1);
-  return { x: a[1] + (b[1] - a[1]) * k, y: a[2] + (b[2] - a[2]) * k, h: a[3] + angDiff(a[3], b[3]) * k, v: a[4] + (b[4] - a[4]) * k };
+  const p: Pose = { x: a[1] + (b[1] - a[1]) * k, y: a[2] + (b[2] - a[2]) * k, h: a[3] + angDiff(a[3], b[3]) * k, v: a[4] + (b[4] - a[4]) * k };
+  if (a.length > 5 && b.length > 5) p.h2 = (a[5] as number) + angDiff(a[5] as number, b[5] as number) * k;
+  return p;
+}
+
+/** Khung rơ-moóc (gốc tại chốt kéo, hướng rơ-moóc) từ tư thế đầu kéo; xe không có rơ-moóc → null. */
+export function khungRoMooc(tl: TrailerDef | null | undefined, p: Pose): Pose | null {
+  if (!tl) return null;
+  return { x: p.x + tl.hitch * Math.cos(p.h), y: p.y + tl.hitch * Math.sin(p.h), h: p.h2 ?? p.h, v: p.v };
 }
 
 export function poseOf(scene: Scene, variant: VariantId, actor: SceneActor, t: number): Pose {
@@ -136,7 +147,13 @@ export function observerZones(scene: Scene, vocab: Vocab, variant: VariantId, t:
   const pose = poseOf(scene, variant, actor, t);
   const off = new Set(scene.zonesOff?.[variant] ?? []);
   const all: Zone[] = [...(vocab.vehicles[actor.type]?.zones ?? []), ...(actor.extraZones ?? [])].filter((z) => !off.has(z.name));
-  return { actor, pose, zones: all.map((z) => ({ name: z.name, label: z.label, hmax: z.hmax, poly: z.poly.map((q) => toWorld(pose, q)) })) };
+  const zones = all.map((z) => ({ name: z.name, label: z.label, hmax: z.hmax, poly: z.poly.map((q) => toWorld(pose, q)) }));
+  // xe container: vùng mù của rơ-moóc đặt theo khung rơ-moóc (gập theo góc khớp nối khi rẽ)
+  const tl = vocab.vehicles[actor.type]?.trailer;
+  const kr = khungRoMooc(tl, pose);
+  if (tl && kr)
+    for (const z of tl.zones) if (!off.has(z.name)) zones.push({ name: z.name, label: z.label, hmax: z.hmax, poly: z.poly.map((q) => toWorld(kr, q)) });
+  return { actor, pose, zones };
 }
 
 /** Các xe/người khác đang nằm trong vùng khuất của người quan sát (tính theo tâm và chiều cao mục tiêu). */
@@ -190,6 +207,8 @@ export function chuSuKien(s: Scene, e: SceneEvent, variant?: VariantId): string 
     }
     case "den_xanh":
       return "Đèn tín hiệu chuyển xanh";
+    case "xi_nhan":
+      return `${nhan(s, e.by)} bật xi nhan ${e.huong === 1 ? "trái" : "phải"}`;
     case "collision":
       return `Va chạm: ${nhan(s, e.a)} và ${nhan(s, e.b)}${e.kmh ? `, ${Math.round(e.kmh)} km/h` : ""}`;
   }

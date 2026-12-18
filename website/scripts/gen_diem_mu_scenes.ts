@@ -24,6 +24,9 @@
 //  5. Nhóm 3 "Phía trước đầu xe" BM011, BM012, BM013, BM015 (17/12/2026): quỹ đạo ngân hàng sai hình học (xe máy dừng
 //     trong thân xe tải, học sinh đi xuyên xe buýt, xe tải chưa dừng đã va chạm, "Nên làm" BM013 chỉ đứng yên) → dựng lại
 //     theo lời kể ngân hàng ở scripts/diem-mu-canh/nhom3.ts (hàm dùng chung: diem-mu-canh/chung.ts).
+//  6. Nhóm 4 "Hai bên hông phương tiện" BM016–BM020 (18/12/2026): container chỉ có đầu kéo, xe lớn rẽ/tấp lề không tính
+//     đường quét thân xe (va chạm trên vỉa hè), xe máy làn trái – xe tải làn phải → dựng lại theo động học xe thật ở
+//     scripts/diem-mu-canh/nhom4.ts (đường đi trục sau, rơ-moóc gập theo khớp nối, góc phố bo tròn, bến xe buýt QCVN 41).
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -31,12 +34,32 @@ import { fileURLToPath } from "node:url";
 import { DA_BO } from "../src/diemMu/daBo.ts";
 import { quyDao, r2, type SceneJson, type Sign } from "./diem-mu-canh/chung.ts";
 import { vaBM011, vaBM012, vaBM013, vaBM015 } from "./diem-mu-canh/nhom3.ts";
+import { vaBM016, vaBM017, vaBM018, vaBM019, vaBM020 } from "./diem-mu-canh/nhom4.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const nguon = resolve(root, "../nganhangthoatdiemmu/Sinh Tinh Huong Auto");
 const ra = resolve(root, "src/data/diem-mu/scenes");
 /** Các tình huống đã làm xong trên web (thêm nhóm mới thì thêm mã vào đây). */
-const DA_LAM = ["BM001", "BM002", "BM003", "BM004", "BM005", "BM007", "BM008", "BM009", "BM010", "BM011", "BM012", "BM013", "BM015"];
+const DA_LAM = [
+  "BM001",
+  "BM002",
+  "BM003",
+  "BM004",
+  "BM005",
+  "BM007",
+  "BM008",
+  "BM009",
+  "BM010",
+  "BM011",
+  "BM012",
+  "BM013",
+  "BM015",
+  "BM016",
+  "BM017",
+  "BM018",
+  "BM019",
+  "BM020",
+];
 
 const DO_XE = (x: number, y: number, facing = 0): Sign => ({ code: "I.408", x, y, facing, label: "Nơi đỗ xe" });
 const CAM_DUNG_DO = (x: number, y: number, facing = 0): Sign => ({ code: "P.130", x, y, facing, label: "Cấm dừng xe và đỗ xe" });
@@ -211,7 +234,19 @@ function vaBM008(sc: SceneJson) {
     note: "Người đi bộ băng ngang miệng hẻm đúng lúc đuôi thùng xe tải đang lùi vào.",
   };
 }
-const VA_CANH: Record<string, (sc: SceneJson) => void> = { BM007: vaBM007, BM008: vaBM008, BM011: vaBM011, BM012: vaBM012, BM013: vaBM013, BM015: vaBM015 };
+const VA_CANH: Record<string, (sc: SceneJson) => void> = {
+  BM007: vaBM007,
+  BM008: vaBM008,
+  BM011: vaBM011,
+  BM012: vaBM012,
+  BM013: vaBM013,
+  BM015: vaBM015,
+  BM016: vaBM016,
+  BM017: vaBM017,
+  BM018: vaBM018,
+  BM019: vaBM019,
+  BM020: vaBM020,
+};
 
 const doc = (p: string) => JSON.parse(readFileSync(p, "utf8").replace(/^﻿/, ""));
 
