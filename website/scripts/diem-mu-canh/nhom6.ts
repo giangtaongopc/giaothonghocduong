@@ -538,14 +538,14 @@ export function vaBM029(sc: SceneJson) {
 const VQ27 = 3; // m/s – học sinh chạy vội qua đường (đi bộ thường 1,4 m/s thì ô tô kịp thấy và dừng: từ hông xe tới làn ngược chiều > 4 m)
 const VO27 = 11; // m/s ≈ 40 km/h
 export function vaBM027(sc: SceneJson) {
-  const XV = 8; // tâm xe đưa đón
-  const YV = -MEP + 0.3 + DUADON.nua;
-  const duoiV = XV - 4;
-  const XZ = XV + 4 + 4 + 2; // tâm vạch người đi bộ (rộng 4 m), cách đầu xe đưa đón 4 m
+  const XV = 10; // tâm xe buýt đưa đón = tâm trạm (vạch 9.2 + biển I.434a + nhà chờ như BM028)
+  const YV = -MEP + 0.35 + BUYT.nua; // mép phải xe cách bó vỉa 35 cm
+  const duoiV = XV - 5.5;
+  const XZ = XV + 8.5 + 1 + 2; // tâm vạch người đi bộ (rộng 4 m), ngay sau cuối vạch trạm 1 m
   // trường ở BÊN KIA đường (phía bắc), cổng đối diện vạch người đi bộ; phía nam (bên xe đưa đón dừng) là nhà dân
   const tuong = (xa: number, xb: number, label: string): Nha =>
     ({ kind: "wall", shape: "box", x: (xa + xb) / 2, y: MEP + 3.15, l: xb - xa, w: 0.3, h: 2.2, rot: 0, label }) as Nha;
-  duongPho(sc, null);
+  duongPho(sc, XV);
   sc.objects = sc.objects.filter((o) => !(o.y > 0 && o.x + o.l / 2 > -24 && o.x - o.l / 2 < 44));
   sc.objects.push(tuong(-22, XZ - 3, "Tường rào trường học"), tuong(XZ + 3, 42, "Tường rào trường học"), {
     kind: "building",
@@ -570,26 +570,31 @@ export function vaBM027(sc: SceneJson) {
     ],
   });
   sc.signs = [
+    ...sc.signs,
     { code: "W.225", x: -28, y: -MEP - 0.4, facing: 0, label: "Trẻ em" }, // trước đoạn trường, bên phải chiều về đông
     { code: "W.225", x: 47, y: MEP + 0.4, facing: Math.PI, label: "Trẻ em" }, // bên phải chiều về tây
     { code: "I.423a", x: XZ - 2.6, y: -MEP - 0.4, facing: 0, label: "Vị trí người đi bộ sang ngang" },
     { code: "I.423a", x: XZ + 2.6, y: MEP + 0.4, facing: Math.PI, label: "Vị trí người đi bộ sang ngang" },
   ];
-  const dgV = duongTrucSau(XV - (DUADON.sau + DUADON.truoc) / 2, YV, 0, [{ thang: 0.5 }, ...doiLan(LAN_OTO - YV, 30), { thang: 300 }]);
+  const dgV = duongTrucSau(XV - (BUYT.sau + BUYT.truoc) / 2, YV, 0, [{ thang: 0.5 }, ...doiLan(LAN_OTO - YV, 30), { thang: 300 }]);
   const cdV = (tDi: number) => tichPhan((t, _q, v, dt) => (t < tDi ? 0 : huongToi(v, 7, 1, 3, dt)), 0, 60);
-  const V0 = xe(dgV, cdV(Infinity), DUADON);
+  const V0 = xe(dgV, cdV(Infinity), BUYT);
   const chan = (t: number) => [V0.than(t)];
   const R_HS = 0.22;
   const thanHS = (moc: Moc, t: number) => thanNguoi(moc, t, R_HS);
 
-  // học sinh: xuống cửa trước bên phải lúc 1 s, đi dọc mép vỉa hè ra sau đuôi, chạy vội thẳng qua đường
+  // học sinh: bước xuống cửa trước bên phải xe buýt lúc 1 s (ngay sát hông xe) lên vỉa hè, đi dọc vỉa hè ra sau đuôi, chạy vội
+  // thẳng qua đường
   const T_XUONG = 1;
-  const xCua = XV + 2.5;
-  const yHe = -MEP - 0.35;
+  const xCua = XV + 4; // cửa trước (như BM028)
+  const yCua = YV - BUYT.nua - R_HS - 0.03;
+  const yHe = -MEP - 0.8;
+  const tLen = T_XUONG + 0.8;
   const xSau = duoiV - 0.6;
-  const tSau = T_XUONG + (xCua - xSau) / 1.4;
+  const tSau = tLen + (xCua - xSau) / 1.4;
   const mkSai: Moc = [
-    [T_XUONG, xCua, yHe],
+    [T_XUONG, xCua, yCua],
+    [tLen, xCua, yHe],
     [tSau, xSau, yHe],
     [tSau + (MEP + 1 - yHe) / VQ27, xSau, MEP + 1],
   ];
@@ -636,20 +641,21 @@ export function vaBM027(sc: SceneJson) {
   // Nên làm: đi dọc vỉa hè (cách mép 1 m) ra đầu vạch người đi bộ, đứng chờ; xe đưa đón xi nhan trái rồi rời đi; khi đuôi xe
   // đưa đón qua khỏi vạch 3 m và ô tô ngược chiều qua khỏi vạch, nhìn hai phía thêm 1 s rồi qua đường trên vạch 1,4 m/s
   const yCho = -MEP - 1;
-  const tViTri = T_XUONG + Math.hypot(XZ - xCua, yCho - yHe) / 1.4;
+  const tViTri = tLen + Math.hypot(XZ - xCua, yCho - yHe) / 1.4;
   const T_XN_V = 3;
   const T_DI_V = 4.5;
-  const Vd = xe(dgV, cdV(T_DI_V), DUADON);
+  const Vd = xe(dgV, cdV(T_DI_V), BUYT);
   const Od = xe(
     dgO(x0),
     tichPhan(() => VO27, VO27, 60),
     OTO,
   );
-  const tVDi = timLuc(T_DI_V, 60, (t) => diemXe(Vd, t, DUADON.sau)[0] > XZ + 2 + 3);
+  const tVDi = timLuc(T_DI_V, 60, (t) => diemXe(Vd, t, BUYT.sau)[0] > XZ + 2 + 3);
   const tOQua = timLuc(0, 60, (t) => diemXe(Od, t, OTO.sau)[0] < XZ - 2 - 3);
   const tQua = r2(Math.max(tVDi, tOQua) + 1);
   const mkDung: Moc = [
-    [T_XUONG, xCua, yHe],
+    [T_XUONG, xCua, yCua],
+    [tLen, xCua, yHe],
     [tViTri, XZ, yCho],
     [tQua, XZ, yCho],
     [tQua + (MEP + 1 - yCho) / 1.4, XZ, MEP + 1],
@@ -671,18 +677,18 @@ export function vaBM027(sc: SceneJson) {
   dung.outcome = { collision: false, impactKmh: 0, with_: null };
 
   sc.actors = [
-    { id: "bus", type: "xe_dua_don", role: "obstacle", label: "Xe đưa đón học sinh" },
+    { id: "bus", type: "xe_buyt", role: "obstacle", label: "Xe buýt đưa đón học sinh" },
     { id: "p", type: "hoc_sinh", role: "player", label: "Bạn (học sinh xuống xe, sang cổng trường)", hien: { wrong: [T_XUONG, 1e9], right: [T_XUONG, 1e9] } },
     { id: "h", type: "o_to_con", role: "hazard", label: "Ô tô ngược chiều" },
   ];
   sai.story =
-    "Buổi sáng, xe đưa đón dừng ở lề bên này, cổng trường ở bên kia đường. Sắp tới giờ vào lớp, bạn không ra vạch người đi bộ mà đi dọc hông xe ra sau đuôi rồi chạy vội sang cổng – thân xe đưa đón che: bạn không thấy ô tô ngược chiều đang tới, ô tô cũng không thấy bạn; hai bên chỉ thấy nhau khi bạn đã ló ra giữa đường.";
+    "Buổi sáng, xe buýt đưa đón dừng ở trạm bên này đường, cổng trường ở bên kia. Sắp tới giờ vào lớp, bạn xuống xe không ra vạch người đi bộ mà đi dọc hông xe ra sau đuôi rồi chạy vội sang cổng – thân xe buýt che: bạn không thấy ô tô ngược chiều đang tới, ô tô cũng không thấy bạn; hai bên chỉ thấy nhau khi bạn đã ló ra giữa đường.";
   dung.story =
-    "Xuống xe, bạn đi dọc vỉa hè tới vạch người đi bộ đối diện cổng trường và đứng chờ – xe đưa đón còn đỗ thì che tầm nhìn về phía sau. Xe đi khỏi, bạn nhìn hai phía, chờ ô tô ngược chiều qua hẳn rồi giơ tay qua đường trên vạch, vào cổng trường.";
+    "Xuống xe buýt, bạn đi dọc vỉa hè tới vạch người đi bộ đối diện cổng trường và đứng chờ – xe buýt còn đỗ ở trạm thì che tầm nhìn về phía sau. Xe đi khỏi, bạn nhìn hai phía, chờ ô tô ngược chiều qua hẳn rồi giơ tay qua đường trên vạch, vào cổng trường.";
   sc.conflict = {
     x: r2(cham[0]),
     y: r2(cham[1]),
-    note: "Học sinh băng ra từ sau đuôi xe đưa đón – thân xe che em với xe tới từ phía đầu xe, và che xe đó với em.",
+    note: "Học sinh băng ra từ sau đuôi xe buýt đưa đón – thân xe che em với xe tới từ phía đầu xe, và che xe đó với em.",
   };
   return { x0, tVa, tThay, tQua };
 }
