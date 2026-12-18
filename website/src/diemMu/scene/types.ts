@@ -108,6 +108,8 @@ export interface DenTinHieu {
    */
   doLuc?: Partial<Record<VariantId, number>>;
   giayDo?: number;
+  /** Dùng với `doLuc`: hết `giayDo` s đỏ thì XANH LẠI `giayXanh` s (mặc định 20), vàng 3 s, rồi đỏ (một chu kỳ đủ). */
+  xanhLai?: boolean;
 }
 export interface SceneEvent {
   t: number;
