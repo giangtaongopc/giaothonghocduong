@@ -1019,3 +1019,33 @@ export function vaBM020(sc: SceneJson) {
   sc.conflict = { x: r2(vaO.x), y: r2(vaO.y), note: "Xe máy len vào khe giữa hai xe tải; xe tải làn trái chuyển sang làn giữa, khe khép lại." };
   return { ground, A, B, mS, mayDung, tVa };
 }
+
+/**
+ * Nới khung cảnh (bounds) cho chứa chỗ xuất phát của mọi xe (+ 4 m lề), không vượt quá mặt đất đã vẽ: xe ngoài khung bị ẩn
+ * (hienXe), nên nếu khung hẹp hơn chỗ xuất phát thì mấy giây đầu cảnh trống, máy quay không có xe để bám (chủ dự án 18/12).
+ */
+export function khungChuaXuatPhat(sc: SceneJson) {
+  const s = sc as unknown as {
+    bounds: number[];
+    ground: { poly: [number, number][] }[];
+    variants: Record<string, { tracks: Record<string, number[][]> }>;
+  };
+  let [gx0, gy0, gx1, gy1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const g of s.ground)
+    for (const [x, y] of g.poly) {
+      gx0 = Math.min(gx0, x);
+      gy0 = Math.min(gy0, y);
+      gx1 = Math.max(gx1, x);
+      gy1 = Math.max(gy1, y);
+    }
+  const b = [...s.bounds];
+  for (const v of Object.values(s.variants))
+    for (const tr of Object.values(v.tracks)) {
+      const [, x, y] = tr[0];
+      b[0] = Math.min(b[0], Math.max(gx0, x - 4));
+      b[1] = Math.min(b[1], Math.max(gy0, y - 4));
+      b[2] = Math.max(b[2], Math.min(gx1, x + 4));
+      b[3] = Math.max(b[3], Math.min(gy1, y + 4));
+    }
+  s.bounds = b.map((k) => Math.round(k));
+}
