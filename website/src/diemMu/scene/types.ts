@@ -156,6 +156,11 @@ export interface Scene {
   labels: { x: number; y: number; text: string }[];
   /** Đèn tín hiệu đổi màu theo thời gian (bản vá web) */
   den?: DenTinHieu[];
+  /**
+   * Gợi ý máy quay (bản vá web). `toanCanhDoc`: góc Toàn cảnh nhìn dốc gần thẳng đứng – cảnh hẻm hẹp kẹp giữa dãy nhà
+   * (nhìn xiên thì mái nhà che kín lòng hẻm, không thấy xe).
+   */
+  camera?: { toanCanhDoc?: boolean } | null;
   actors: SceneActor[];
   observer: { actor: string; targetH: number };
   zonesOff: Record<VariantId, string[]>;

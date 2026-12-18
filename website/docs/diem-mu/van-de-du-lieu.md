@@ -99,3 +99,40 @@ Góc phố bo tròn bán kính 5–8 m (giả định).
    theo sau. Tên tình huống ngân hàng vẫn là "kẹp giữa hai xe lớn" – nay là xe tải + ô tô con, cần chủ dự án/ngân hàng đối
    chiếu lại tên. Chu kỳ đèn là số giả định.
 6. Sự kiện mới `xi_nhan` (chữ "… bật xi nhan trái/phải") thay sự kiện "phát hiện" không có đối tượng của ngân hàng.
+
+## 18/12/2026 – mô phỏng nhóm 5 (BM021, BM022, BM025, Giao lộ và đường hẻm)
+
+Ngân hàng V4.3 nhóm 5 chỉ có 3 tình huống (không có BM023, BM024). Dựng lại ở `website/scripts/diem-mu-canh/nhom5.ts`: xe đi
+theo đường trục sau; **tầm nhìn tính bằng đường ngắm** từ mắt người lái tới thân xe kia, bị nhà / tường rào / thân xe cao hơn
+tầm mắt chắn thì chưa thấy; thấy → phản xạ 0,75 s → phanh; va chạm tìm bằng chồng lấn thân xe. Luật đối chiếu nguyên văn
+`Doc/Văn Bản luật/_text/36_2024_QH15_tu-docx.txt` (Điều 15 khoản 2, 3; Điều 22 khoản 1, 2). Test: không xe nào leo vỉa hè
+hay xuyên nhà/tường, va chạm đúng lúc ghi, hai bên chỉ thấy nhau < 1,5 s trước va chạm, Nên làm không chạm.
+**Số giả định**: bề rộng làn/hẻm/vỉa hè, chiều cao nhà (6–9,5 m) và tường rào (2,8 m), tốc độ, gia tốc, phản xạ 0,75 s, phanh
+(xe máy 5–6 m/s², ô tô 7 m/s²), vị trí mắt người lái trong xe, ngưỡng "thấy" 40 m ở BM025.
+
+1. **BM021** – hẻm bê tông 4 m ra đường phố hai làn 3,75 m (vỉa hè 3 m), nhà ống 2–3 tầng xây sát mép vỉa hè và sát mép hẻm.
+   Ngân hàng đặt biển W.207 ở miệng hẻm; chính ngân hàng ghi "không mặc định mọi hẻm đều có biển" nên web **không đặt biển**.
+   Xe máy đi nửa phải hẻm (x = 0,6 m, ngoài mái hiên nhà hai bên), rẽ trái sang làn phía bắc. Đừng làm: 20 km/h ra luôn → thấy
+   ô tô (40 km/h, đến từ bên trái) khi chỉ còn ≈ 1,3 s → va chạm ≈ 22 km/h. Nên làm (Điều 22 khoản 1 – hẻm là đường nhánh):
+   giảm tốc, dừng hẳn khi đầu xe tới mặt tiền nhà (ô tô thứ nhất vụt qua ngay trước mặt), nhích 1,2 m/s tới sát mép đường, nhìn
+   hai phía, thấy ô tô thứ hai (thêm vào – "xe trên trục chính có thể xuất hiện nhanh" theo ngân hàng) thì chờ nó qua rồi mới
+   rẽ. Máy quay Toàn cảnh của cảnh này nhìn gần thẳng đứng (trường mới `camera.toanCanhDoc`): hẻm 4 m kẹp giữa nhà, nhìn xiên
+   thì mái nhà che kín lòng hẻm. Truyện ngân hàng có "bấm còi" – web chưa có sự kiện còi nên không ghi.
+2. **BM022** – ngã tư khu dân cư, hai đường cùng cấp (2 làn × 3 m, vỉa hè 1,5 m), tường rào 2,8 m chạy suốt dọc đường (ngân
+   hàng chỉ dựng 25 m nên từ xa hai xe vẫn thấy nhau qua khoảng trống ngoài đầu tường). **Sửa logic luật**: ngân hàng cho ô
+   tô đến từ BÊN TRÁI mà xe máy lại nhường – ngược Điều 22 khoản 2 ("nhường đường cho xe đi đến từ bên phải"); web cho ô tô
+   đến từ bên phải. Biển W.205 ngân hàng cắm bên TRÁI chiều xe máy → web dùng W.205a đặt bên phải chiều đi của cả hai xe.
+   Đừng làm: cả hai giữ ≈ 30 km/h → thấy nhau ≈ 1 s trước → va chạm ≈ 23 km/h. Nên làm: xe máy giảm tốc từ xa, dừng ở mép giao
+   lộ (mắt đã qua góc rào), nhường ô tô qua hẳn rồi đi; ô tô cũng giảm còn ≈ 14 km/h khi tới gần (đầu Điều 22: tới gần nơi
+   giao nhau phải quan sát, giảm tốc độ).
+3. **BM025** – ngã tư không đèn: đường chính 2 làn mỗi chiều 3,5 m, đường ngang 1 làn mỗi chiều. Xe máy của bạn đi làn phải,
+   xi nhan trái, chuyển dần sang làn trái (Điều 15 khoản 2). Ô tô gầm cao chờ rẽ trái ở làn trái phía đối diện, **đầu xe ở mép
+   giao lộ** (ngân hàng đặt đầu xe giữa giao lộ, chắn đường rẽ của bạn); nó chờ vì phải nhường xe ngược chiều (chính bạn).
+   Dòng xe máy đi thẳng ở làn phải bị thân ô tô che (ô tô cao 1,75 m > mắt người đi xe máy 1,4 m); thêm xe máy thứ hai phía
+   sau (ngân hàng: "dòng xe ngược chiều liên tục"). Đừng làm: thấy ô tô đứng chờ, rẽ luôn → va chạm ≈ 35 km/h. Nên làm (Điều 15
+   khoản 3): dừng trước vạch giữa, nhích chậm nhìn qua đầu ô tô, nhường hết xe đi thẳng rồi mới rẽ; ô tô chờ bạn rẽ xong mới
+   rẽ trái (ngân hàng để ô tô đứng yên mãi).
+4. Máy quay Toàn cảnh / Trên cao (`khungHinh`, áp cho mọi cảnh): khung rộng hơn trần 45 m (vật cản ở xa) thì tâm khung kéo về
+   phía xe bạn – trước đây xe bạn có thể lọt ra sau lưng máy quay (gặp ở BM025; các cảnh đã duyệt BM001, BM002, BM003, BM004,
+   BM005, BM017 đổi góc nhẹ ở đúng những lúc đó). BM004, BM005 (nhóm 1) xe bạn xuất phát ngoài khung cảnh nên ≈ 2 s đầu chưa
+   hiện xe – lỗi có từ trước, chờ chủ dự án đồng ý áp `khungChuaXuatPhat` như nhóm 4.

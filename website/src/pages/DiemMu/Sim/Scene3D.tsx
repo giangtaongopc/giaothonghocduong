@@ -947,7 +947,9 @@ const BO_CUC_DAY = { wide: true, visibleX: 1, visibleY: 0.86, offset: { x: 0, y:
 const CAM_UNG = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
 const GUONG_PX = CAM_UNG ? 256 : 512;
 const GUONG_MOI_KHUNG = CAM_UNG ? 1 : undefined;
-const datToanCanh = (sp: number): DatMay => ({ lui: 11 + sp * 0.35, cao: 12 + sp * 0.5 });
+// `doc` (scene.camera.toanCanhDoc – hẻm hẹp kẹp giữa dãy nhà): máy gần như trên đỉnh đầu (lùi 5 m, cao như góc Trên cao)
+// → thấy lòng hẻm và cả khung (nhìn xiên thì mái nhà che kín hẻm; lùi ít mà thấp thì xe phía sau lọt khỏi khung)
+const datToanCanh = (sp: number, doc = false): DatMay => (doc ? { lui: 5, cao: 24 + sp } : { lui: 11 + sp * 0.35, cao: 12 + sp * 0.5 });
 
 function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
@@ -1019,7 +1021,15 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
       const kLech = coDen ? 0.35 : 0;
       const mx = ((Math.min(...xs) + Math.max(...xs)) / 2) * (1 - kLech) + pp.x * kLech;
       const my = ((Math.min(...ys) + Math.max(...ys)) / 2) * (1 - kLech) + pp.y * kLech;
-      const sp = Math.min(coDen ? 70 : 45, Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)));
+      const tran = coDen ? 70 : 45;
+      const rong = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+      const sp = Math.min(tran, rong);
+      // khung rộng hơn trần (xe đỗ / vật cản ở xa): tâm kéo về phía xe bạn để xe bạn vẫn nằm trong khung (không lọt ra
+      // sau lưng máy quay)
+      if (rong > tran) {
+        const k = tran / rong;
+        return { pp, mx: pp.x + (mx - pp.x) * k, my: pp.y + (my - pp.y) * k, sp, diem };
+      }
       return { pp, mx, my, sp, diem };
     },
     [scene, variant, player],
@@ -1038,7 +1048,7 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
         const q = poseOf(scene, variant, a, t);
         vatChe.push({ x: q.x, y: q.y, l: d.L, w: d.W, h: d.H, rot: q.h });
       }
-      return { x: f.mx, y: f.my, dat: datToanCanh(f.sp), diem: f.diem, vatChe };
+      return { x: f.mx, y: f.my, dat: datToanCanh(f.sp, !!scene.camera?.toanCanhDoc), diem: f.diem, vatChe };
     });
     return chonHuongMay(scene, tam, poseOf(scene, variant, player, 0).h);
   }, [scene, vocab, variant, player, tc, khungHinh]);
@@ -1053,8 +1063,9 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
     if (goc === "nguoi-lai") {
       // khung Toàn cảnh thu nhỏ: cùng hướng máy góc Toàn cảnh nhưng gần xe bạn hơn (tâm khung kéo về phía xe bạn,
       // khoảng cách ~60 %) – vẫn thấy xe nguy hiểm / điểm xung đột xung quanh; trượt êm
-      const lui = 6.5 + sp * 0.22;
-      const cao = 7 + sp * 0.3;
+      const doc = !!scene.camera?.toanCanhDoc;
+      const lui = doc ? 3 : 6.5 + sp * 0.22;
+      const cao = doc ? 14 + sp * 0.6 : 7 + sp * 0.3;
       const tx = mx + (pp.x - mx) * 0.55;
       const ty = my + (pp.y - my) * 0.55;
       const kn = khungNho.current;
@@ -1084,7 +1095,7 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
       let fov = 45;
       if (goc === "toan-canh") {
         // hướng đã chọn sẵn (sau lưng người chơi nếu không bị nhà che), lùi + nâng theo khoảng cách hai xe, nhìn chéo xuống ~50°
-        const { lui, cao } = datToanCanh(sp);
+        const { lui, cao } = datToanCanh(sp, !!scene.camera?.toanCanhDoc);
         pos.set(mx - Math.cos(huongToanCanh) * lui, cao, -(my - Math.sin(huongToanCanh) * lui));
         look.set(mx, 0.5, -my);
       } else if (goc === "tren-cao") {
