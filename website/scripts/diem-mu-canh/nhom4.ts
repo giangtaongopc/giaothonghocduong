@@ -895,81 +895,105 @@ export function vaBM019(sc: SceneJson) {
 
 // ───────────────────────── BM020 ─────────────────────────
 /**
- * BM020 – đường đôi có dải phân cách cứng, mỗi chiều 3 làn; chiều đông: (làn 1 trái y ∈ [−3,5; 0] và làn 2 giữa [−7; −3,5] cho ô tô/xe lớn, làn 3 phải
- * [−10,5; −7] cho xe máy). Xe tải A làn 1, xe tải B làn 2 đi sau A 14 m, cùng 8 m/s. Đừng làm: xe máy rời làn 3, len vào
- * khe giữa hai xe tải (đi trên vạch phân làn y = −3,5, khe chỉ ≈ 1,1 m), tăng tốc vượt lên ngang hông phải xe A; xe A bật
- * xi nhan phải chuyển sang làn 2 (khoảng trống trước xe B) → khe khép, xe máy bị ép. Nên làm: ở làn xe máy, giảm tốc tụt
- * ra sau, để cả hai tài xế thấy qua gương; xe A chuyển làn bình thường.
+ * BM020 – đường đôi có dải phân cách cứng, mỗi chiều 3 làn (làn 1 trái y ∈ [−3,5; 0] và làn 2 [−7; −3,5] cho ô tô / xe
+ * lớn, làn 3 phải [−10,5; −7] cho xe máy); ngã tư phía trước (x = 100, có chỗ mở dải phân cách). Dựng lại 18/12 theo chủ
+ * dự án: xe máy phải có LÝ DO để chen – bạn muốn rẽ trái ở ngã tư nên cần sang làn 1. Xe tải B đi thẳng ở làn 1; xe tải H ở
+ * làn 2 (sau B 18 m) bật xi nhan trái nhập vào làn 1 phía sau B (cũng sắp rẽ trái).
+ * Đừng làm: xe máy tăng tốc chạy trên vạch giữa làn 1 – làn 2 để vượt lên trước, lọt vào khe giữa đuôi B và hông trái H
+ * (vùng tài xế H không thấy); H nhập làn → khe khép → va. Nên làm: ở làn 3 giảm tốc, để H nhập làn xong, rồi mới xi nhan
+ * trái, chuyển dần sang làn 1 phía sau H, giữ khoảng cách tới ngã tư.
  */
 export function vaBM020(sc: SceneJson) {
-  // đường đôi: dải phân cách cứng y ∈ [0; 2] ở giữa, MỖI CHIỀU 3 làn (2 làn ô tô 3,5 m + làn xe máy 3,5 m) đối xứng – chủ dự án
-  // 18/12: bản trước có vạch vàng tim đường với 1 làn ngược chiều / 3 làn cùng chiều là sai (không có đường nào như vậy)
-  const PC = 2; // bề rộng dải phân cách
+  const PC = 2; // dải phân cách y ∈ [0; PC]
+  const XG = 100; // tâm ngã tư
+  const NG = 7; // nửa bề rộng đường ngang (mỗi chiều 2 làn 3,5 m)
+  const RC = 6; // bán kính bo góc
+  const X0G = -120;
+  const X1G = 170;
+  const doi = (poly: P[], dy = 0) => poly.map(([x, y]) => [r2(x + XG), r2(y + dy)] as P);
   const ground: Vung[] = [
-    nhua(chuNhat(-110, -10.5, 110, 0)),
-    nhua(chuNhat(-110, PC, 110, PC + 10.5)),
-    he(chuNhat(-110, 0, 110, PC)),
-    he(chuNhat(-110, -12.5, 110, -10.5)),
-    he(chuNhat(-110, PC + 10.5, 110, PC + 12.5)),
+    nhua(chuNhat(X0G, -10.5, X1G, 0)),
+    nhua(chuNhat(X0G, PC, X1G, PC + 10.5)),
+    nhua(chuNhat(XG - NG - 2, 0, XG + NG + 2, PC)), // chỗ mở dải phân cách ở ngã tư
+    nhua(chuNhat(XG - NG, -120, XG + NG, 140)),
+    nhua(chuNhat(XG - NG - RC, -10.5 - RC, XG + NG + RC, PC + 10.5 + RC)),
+    he(chuNhat(X0G, 0, XG - NG - 2, PC)),
+    he(chuNhat(XG + NG + 2, 0, X1G, PC)),
+    he(doi(heGoc(-1, -1, NG, 10.5, RC, 2, 230))),
+    he(doi(heGoc(1, -1, NG, 10.5, RC, 2, 230))),
+    he(doi(heGoc(-1, 1, NG, 10.5, RC, 2, 230), PC)),
+    he(doi(heGoc(1, 1, NG, 10.5, RC, 2, 230), PC)),
+  ];
+  const ng: [number, number][] = [
+    [X0G, XG - NG - RC],
+    [XG + NG + RC, X1G],
+  ];
+  const ngY: [number, number][] = [
+    [-120, -10.5 - RC],
+    [PC + 10.5 + RC, 140],
   ];
   const markings: Vach[] = [
-    // chiều đông (phía nam dải phân cách): vạch mép sát dải phân cách, 2 vạch phân làn, vạch mép sát vỉa hè
-    ...doanX(-0.25, [[-110, 110]], "solid", "white", 0.12),
-    ...doanX(-3.5, [[-110, 110]], "dashed", "white"),
-    ...doanX(-7, [[-110, 110]], "dashed", "white"),
-    ...doanX(-10.25, [[-110, 110]], "solid", "white", 0.12),
-    // chiều tây (phía bắc): đối xứng
-    ...doanX(PC + 0.25, [[-110, 110]], "solid", "white", 0.12),
-    ...doanX(PC + 3.5, [[-110, 110]], "dashed", "white"),
-    ...doanX(PC + 7, [[-110, 110]], "dashed", "white"),
-    ...doanX(PC + 10.25, [[-110, 110]], "solid", "white", 0.12),
+    // chiều đông (nam dải phân cách): vạch mép sát dải phân cách, 2 vạch phân làn, vạch mép sát vỉa hè
+    ...doanX(-0.25, ng, "solid", "white", 0.12),
+    ...doanX(-3.5, ng, "dashed", "white"),
+    ...doanX(-7, ng, "dashed", "white"),
+    ...doanX(-10.25, ng, "solid", "white", 0.12),
+    // chiều tây (bắc): đối xứng
+    ...doanX(PC + 0.25, ng, "solid", "white", 0.12),
+    ...doanX(PC + 3.5, ng, "dashed", "white"),
+    ...doanX(PC + 7, ng, "dashed", "white"),
+    ...doanX(PC + 10.25, ng, "solid", "white", 0.12),
+    // đường ngang hai chiều
+    ...doanY(XG, ngY, "dashed", "yellow"),
+    ...doanY(XG - NG + 0.25, ngY, "solid", "white", 0.12),
+    ...doanY(XG + NG - 0.25, ngY, "solid", "white", 0.12),
   ];
-  const bui: Nha[] = [];
-  for (let x = -106; x <= 106; x += 6) bui.push({ kind: "bush", shape: "box", x, y: PC / 2, l: 1.4, w: 1.2, h: 1, rot: 0 });
-  Object.assign(sc, {
-    ground,
-    markings,
-    objects: [...bui, ...dayNha(-110, 110, PC + 12.5, 1), ...dayNha(-110, 110, -12.5, -1)],
-    signs: [],
-    labels: [],
-    bounds: [-55, -15, 55, 16],
-  });
+  const chua: [number, number][] = [[XG - NG - RC - 3, XG + NG + RC + 3]];
+  const objects: Nha[] = [...dayNha(X0G, X1G, PC + 12.5, 1, chua), ...dayNha(X0G, X1G, -12.5, -1, chua)];
+  for (let x = X0G + 4; x <= X1G - 4; x += 6)
+    if (x < XG - NG - 4 || x > XG + NG + 4) objects.push({ kind: "bush", shape: "box", x, y: PC / 2, l: 1.4, w: 1.2, h: 1, rot: 0 });
+  Object.assign(sc, { ground, markings, objects, signs: [], labels: [], bounds: [-60, -16, 115, 16] });
+
   const TAI: XeCung = { sau: -1.9, truoc: 5.6, nua: 1.2 };
   const giua = (TAI.sau + TAI.truoc) / 2;
-  const XA0 = -64 - giua; // trục sau xe A (tâm A ở −64)
-  const XB0 = -78 - giua; // xe B đi sau A 14 m (khoảng trống giữa đuôi A và mũi B ≈ 6,5 m)
-  const lenhA = doiLan(-3.5, 45);
-  const XM0 = -85;
-  // xe máy: làn 3 → khe giữa (y = −3,5) trong 1 → 3 s (sau đuôi xe B), tăng tốc 8,2 → 11 m/s
-  const qMay = theoGio(
-    [
-      [0, 8.2],
-      [3, 8.2],
-      [5, 11],
-    ],
-    60,
+  const V = 8;
+  // B: làn 1 đi thẳng; H: làn 2, sau B 18 m (khe đuôi B – mũi H ≈ 10,5 m)
+  const XB = -60;
+  const XH = -78;
+  const dgB = duongTrucSau(XB - giua, -1.75, 0, [{ thang: 300 }]);
+  const B = xeTheoDuong(
+    dgB,
+    chay(() => V, 60),
+    TAI,
   );
-  // A bắt đầu chuyển làn khi xe máy đã lên ngang nửa sau hông phải A (vùng mù hông phải)
-  const tDoi0 = timLuc(3, 40, (t) => XM0 + qMay.q(t) >= -64 + 8 * t - 2.5);
-  const QDOI = r2(8 * tDoi0);
-  const dgA = duongTrucSau(XA0, -1.75, 0, [{ thang: QDOI }, ...lenhA, { thang: 120 }]);
-  const mkA = (tDung?: number) => {
-    const cd = chay(() => 8, 60, tDung);
-    return { ...xeTheoDuong(dgA, cd, TAI), cd };
-  };
-  const A = mkA();
-  const dgB = duongTrucSau(XB0, -5.25, 0, [{ thang: 200 }]);
-  const B = {
-    ...xeTheoDuong(
-      dgB,
-      chay(() => 8, 60),
-      TAI,
-    ),
-  };
-  const tDoi = timLuc(0, 40, (t) => A.cd.q(t) >= QDOI);
   const LM = 1.9;
   const WM = 0.7;
-  const yMay = (t: number) => (t < 1 ? -8.75 : t < 3 ? -8.75 + (5.25 * (1 - Math.cos((Math.PI * (t - 1)) / 2))) / 2 : -3.5);
+  const XM0 = -88;
+  /** xe máy chạy theo hàm y(t), tốc độ cd – hướng xe theo tiếp tuyến */
+  const mayTheo = (cd: ReturnType<typeof chay>, yf: (t: number) => number) => {
+    const tam = (t: number) => ({ x: XM0 + cd.q(t), y: yf(t) });
+    const huong = (t: number) => {
+      const a = tam(t);
+      const b = tam(t + 0.05);
+      return Math.abs(b.x - a.x) > 1e-6 ? Math.atan2(b.y - a.y, b.x - a.x) : 0;
+    };
+    return {
+      tam,
+      than: (t: number) => {
+        const a = tam(t);
+        return thanXe(a.x, a.y, huong(t), -LM / 2, LM / 2, WM / 2);
+      },
+      vet: (het: number) =>
+        vetTuHam((t) => {
+          const a = tam(t);
+          return { x: a.x, y: a.y, h: huong(t), v: cd.v(t) };
+        }, het),
+    };
+  };
+  const chuyen = (t: number, t0: number, t1: number, y0: number, y1: number) =>
+    t <= t0 ? y0 : t >= t1 ? y1 : y0 + ((y1 - y0) * (1 - Math.cos((Math.PI * (t - t0)) / (t1 - t0)))) / 2;
+
+  // Đừng làm: từ làn 3 lên vạch làn 1 | làn 2 (y = −3,5) sau đuôi H trong 1 → 3 s, rồi tăng tốc 8,2 → 11 m/s vượt lên
   const vSai = (tDung?: number) =>
     theoGio(
       [
@@ -980,46 +1004,43 @@ export function vaBM020(sc: SceneJson) {
       60,
       tDung,
     );
-  const maySai = (tDung?: number) => {
-    const cd = vSai(tDung);
-    const tam = (t: number) => ({ x: XM0 + cd.q(t), y: yMay(t) });
-    return {
-      tam,
-      than: (t: number) => {
-        const a = tam(t);
-        const b = tam(t + 0.05);
-        return thanXe(a.x, a.y, Math.atan2(b.y - a.y, b.x - a.x || 1e-6), -LM / 2, LM / 2, WM / 2);
-      },
-      vet: (het: number) =>
-        vetTuHam((t) => {
-          const a = tam(t);
-          const b = tam(t + 0.05);
-          return { x: a.x, y: a.y, h: Math.abs(b.x - a.x) > 1e-6 ? Math.atan2(b.y - a.y, b.x - a.x) : 0, v: cd.v(t) };
-        }, het),
-    };
+  const yS = (t: number) => chuyen(t, 1, 3, -8.75, -3.5);
+  const mS = mayTheo(vSai(), yS);
+  // H nhập làn khi xe máy đã ngang nửa trước hông trái H (vùng tài xế H không thấy)
+  const tDoi = timLuc(3, 40, (t) => mS.tam(t).x >= XH + V * t - 1);
+  if (tDoi < 0) throw new Error("BM020: xe máy không đuổi kịp xe H");
+  const QDOI = V * tDoi;
+  const dgH = duongTrucSau(XH - giua, -5.25, 0, [{ thang: QDOI }, ...doiLan(3.5, 45), { thang: 300 }]);
+  const mkH = (tDung?: number) => {
+    const cd = chay(() => V, 60, tDung);
+    return { ...xeTheoDuong(dgH, cd, TAI), cd };
   };
-  const mS = maySai();
-  // kiểm: xe máy không chạm xe B khi len qua
-  const tVa = timLuc(tDoi, 40, (t) => chongLan(mS.than(t), A.than(t)));
+  const H = mkH();
+  const tVa = timLuc(tDoi, 40, (t) => chongLan(mS.than(t), H.than(t)));
   if (tVa < 0) throw new Error("BM020: không có va chạm");
+  for (let t = 0; t <= tVa; t += 0.05) {
+    if (chongLan(mS.than(t), B.than(t))) throw new Error(`BM020: xe máy chạm B lúc ${t.toFixed(2)}`);
+    if (t < tDoi && chongLan(mS.than(t), H.than(t))) throw new Error(`BM020: xe máy chạm H trước khi H nhập làn (${t.toFixed(2)})`);
+  }
   const sai = sc.variants.wrong;
   sai.duration = tron4(tVa + 2.5);
-  const aS = mkA(tVa + 0.4);
-  sai.tracks.h = aS.vet(sai.duration);
+  sai.tracks.h = mkH(tVa + 0.4).vet(sai.duration);
   sai.tracks.b = B.vet(sai.duration);
-  sai.tracks.p = maySai(tVa).vet(sai.duration);
-  sai.xiNhan = { h: [[r2(tDoi - 2), r2(tVa + 0.4), -1]] };
+  sai.tracks.p = mayTheo(vSai(tVa), yS).vet(sai.duration);
+  sai.xiNhan = { h: [[r2(tDoi - 2), r2(tVa + 0.4), 1]] };
   const vaO = mS.tam(tVa);
   const vVa = kmh(vSai().v(tVa));
   sai.events = [
     { t: 0, type: "seen", by: "p", target: "h" },
-    { t: r2(tDoi - 2), type: "xi_nhan", by: "h", huong: -1 },
+    { t: r2(tDoi - 2), type: "xi_nhan", by: "h", huong: 1 },
     { t: tVa, type: "collision", a: "p", b: "h", x: r2(vaO.x), y: r2(vaO.y), kmh: vVa },
   ] as Su[];
   sai.outcome = { collision: true, impactKmh: vVa, with_: "h" };
 
-  // Nên làm: ở làn 3, giảm tốc 8,2 → 5 m/s, tụt ra sau cả hai xe tải
-  const cdD = theoGio(
+  // Nên làm: ở làn 3 giảm tốc 8,2 → 5 m/s; H nhập làn xong và xe máy cách đuôi H ≥ 12 m → xi nhan trái 1,5 s rồi chuyển
+  // dần sang làn 1 (4 s), tăng tốc lại 7 m/s, đi sau H giữ khoảng cách tới ngã tư
+  const tHXong = timLuc(tDoi, 40, (t) => Math.abs(H.truc(t).y + 1.75) < 0.02 && Math.abs(H.truc(t).h) < 0.01);
+  const cdCham = theoGio(
     [
       [0, 8.2],
       [1.5, 8.2],
@@ -1027,24 +1048,42 @@ export function vaBM020(sc: SceneJson) {
     ],
     60,
   );
-  const mayDung = thang(XM0, -8.75, cdD, LM, WM);
+  const duoiH = (t: number) => H.truc(t).x + TAI.sau;
+  const tXN = timLuc(Math.max(tHXong, 4), 40, (t) => duoiH(t) - (XM0 + cdCham.q(t) + LM / 2) >= 12);
+  const tC0 = tXN + 1.5;
+  const tC1 = tC0 + 4;
+  const cdD = theoGio(
+    [
+      [0, 8.2],
+      [1.5, 8.2],
+      [4, 5],
+      [tC0, 5],
+      [tC1, 7],
+    ],
+    60,
+  );
+  const mD = mayTheo(cdD, (t) => chuyen(t, tC0, tC1, -8.75, -1.75));
   const dung = sc.variants.right;
-  dung.duration = tron4(Math.max(tDoi + 8, 16));
-  dung.tracks.h = A.vet(dung.duration);
+  dung.duration = tron4(tC1 + 3);
+  dung.tracks.h = H.vet(dung.duration);
   dung.tracks.b = B.vet(dung.duration);
-  dung.tracks.p = mayDung.vet(dung.duration);
-  dung.xiNhan = { h: [[r2(tDoi - 2), r2(tDoi + 3.6), -1]] };
+  dung.tracks.p = mD.vet(dung.duration);
+  dung.xiNhan = { h: [[r2(tDoi - 2), r2(tHXong), 1]], p: [[r2(tXN), r2(tC1), 1]] };
   dung.events = [
     { t: 0, type: "seen", by: "p", target: "h" },
-    { t: r2(tDoi - 2), type: "xi_nhan", by: "h", huong: -1 },
+    { t: 1.5, type: "brake", by: "p" },
+    { t: r2(tDoi - 2), type: "xi_nhan", by: "h", huong: 1 },
+    { t: r2(tXN), type: "xi_nhan", by: "p", huong: 1 },
   ] as Su[];
   dung.outcome = { collision: false, impactKmh: 0, with_: null };
-  const h = sc.actors.find((a) => a.id === "h");
-  if (h) h.label = "Xe tải làn trái chuyển sang làn giữa";
-  const b = sc.actors.find((a) => a.id === "b");
-  if (b) b.label = "Xe tải làn giữa";
-  sc.conflict = { x: r2(vaO.x), y: r2(vaO.y), note: "Xe máy len vào khe giữa hai xe tải; xe tải làn trái chuyển sang làn giữa, khe khép lại." };
-  return { ground, A, B, mS, mayDung, tVa };
+  const nhan: Record<string, string> = { p: "Bạn (xe máy, sắp rẽ trái ở ngã tư)", h: "Xe tải làn giữa sang làn trái", b: "Xe tải làn trái" };
+  for (const a of sc.actors) if (nhan[a.id]) a.label = nhan[a.id];
+  sc.conflict = {
+    x: r2(vaO.x),
+    y: r2(vaO.y),
+    note: "Xe máy muốn rẽ trái, chen trên vạch giữa đuôi xe tải làn trái và hông trái xe tải làn giữa; xe tải làn giữa nhập làn, khe khép lại.",
+  };
+  return { ground, B, H, mS, mD, tVa };
 }
 
 /**
