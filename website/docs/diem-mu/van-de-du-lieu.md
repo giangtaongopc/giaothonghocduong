@@ -170,6 +170,10 @@ từ thư viện QCVN 41 sẵn có.
 3. **BM029** (bạn là tài xế xe buýt rời bến) – Đừng làm: xi nhan 1 s rồi cho xe chạy; xe máy đang vượt sát hông trái (cách
    0,3 m, chuyển sang làn ô tô 12 m trước đuôi xe) nằm trong vùng khuất gương trái → va ≈ 11 km/h. Nên làm: xi nhan, chờ ít nhất
    3 s và chờ xe máy qua hẳn đầu xe; xe máy cũng giảm tốc khi thấy xi nhan (Điều 12 khoản 3 điểm h) và giữ cách 1 m.
+   Sửa 19/12 theo góp ý ("khi dừng lại không xi nhan, đi ra không xi nhan"): cảnh mở đầu bằng xe buýt chạy tới ở làn ô tô, xi
+   nhan phải từ lúc tấp vào tới khi dừng hẳn ở trạm, dừng ≈ 3 s trả khách rồi mới xi nhan trái; Nên làm giữ xi nhan trái tới khi
+   xe đã nhập hẳn làn ô tô (cảnh chạy thêm 2 s sau khi tắt). Góc Mắt bạn của ô tô / xe lớn trước đây không có đèn báo xi nhan
+   (thân xe của bạn bị ẩn nên không thấy đèn) – nay có hai mũi tên xanh hai bên gương giữa, nháy theo xi nhan của xe bạn.
 4. **BM030** – xe buýt dừng cách lề 1,3 m (khoảng hở bên phải). Dòng ô tô cùng chiều lách sang trái để vượt xe buýt – đó là lý do
    người đi xe máy muốn len bên phải. Đừng làm: len vào khe phải → hành khách bước xuống cửa giữa ra vỉa hè → va ≈ 17 km/h. Nên
    làm: dừng sau đuôi xe buýt 6 m, chờ khách lên vỉa hè và dòng ô tô qua, xi nhan trái, vượt bên trái (Điều 14 khoản 2), xi nhan
