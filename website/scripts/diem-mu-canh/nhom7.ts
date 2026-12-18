@@ -50,10 +50,52 @@ type Cont = ReturnType<typeof container>;
 const chamCont = (c: Cont, t: number, than: P[]) => chongLan(than, c.than(t)) || chongLan(than, c.roMooc(t));
 
 /**
+ * Dãy khu công nghiệp dọc một bên đường (thay nhà phố – xe container không chạy vào khu dân cư đông nhà): tường rào sát mép
+ * sau vỉa hè (mỗi lô 48 m chừa cổng 8 m), cây xanh trong rào, nhà xưởng lùi vào 8 m. `chua`: đoạn x để trống (đường nhánh).
+ */
+function khuCongNghiep(x0: number, x1: number, yMat: number, phia: 1 | -1, chua: [number, number][] = []): Nha[] {
+  const ngoai = (a: number, b: number) => !chua.some(([c, d]) => b > c && a < d);
+  const out: Nha[] = [];
+  const LO = 48;
+  let a: number | null = null;
+  const dongTuong = (b: number) => {
+    if (a !== null && b - a > 1) out.push({ kind: "wall", shape: "box", x: r2((a + b) / 2), y: r2(yMat + phia * 0.15), l: r2(b - a), w: 0.3, h: 2.2, rot: 0 });
+    a = null;
+  };
+  for (let x = x0; x < x1; x += 0.5) {
+    const cong = (((x - x0) % LO) + LO) % LO >= LO - 8;
+    if (!cong && ngoai(x, x + 0.5)) a ??= x;
+    else dongTuong(x);
+  }
+  dongTuong(x1);
+  for (let x = x0 + 4; x < x1 - 2; x += 9)
+    if (ngoai(x - 3, x + 3)) out.push({ kind: "tree", shape: "box", x: r2(x), y: r2(yMat + phia * 2.6), l: 4, w: 4, h: 6, rot: 0 });
+  for (let k = 0, xa = x0; xa < x1; xa += LO, k++) {
+    const b = Math.min(x1, xa + LO - 10);
+    if (b - xa > 20 && ngoai(xa - 2, b + 2))
+      out.push({
+        kind: "building",
+        kieu: "xuong",
+        shape: "box",
+        x: r2((xa + b) / 2),
+        y: r2(yMat + phia * 18),
+        l: r2(b - xa),
+        w: 20,
+        h: k % 2 ? 10 : 8,
+        rot: 0,
+      });
+  }
+  return out;
+}
+
+/**
  * Ngã tư: đường chính đông – tây nửa bề rộng `hm` (bó vỉa ở y = ±hm), đường ngang bắc – nam nửa bề rộng `hn`, bó vỉa góc bo
  * tròn bán kính `rc`. `nam` / `bac`: có nhánh phía nam / bắc. Trả về các vỉa hè (đa giác) để kiểm leo lề.
  */
-function ngaTu(sc: SceneJson, o: { hm: number; hn: number; rc: number; nam: boolean; bac: boolean; lanNgang?: number[]; lanChinh?: number[]; dai?: number }) {
+function ngaTu(
+  sc: SceneJson,
+  o: { hm: number; hn: number; rc: number; nam: boolean; bac: boolean; lanNgang?: number[]; lanChinh?: number[]; dai?: number; kcn?: boolean },
+) {
   const { hm, hn, rc } = o;
   const L = o.dai ?? 90;
   const ground: Vung[] = [nhua(chuNhat(-L, -hm, L, hm))];
@@ -84,14 +126,15 @@ function ngaTu(sc: SceneJson, o: { hm: number; hn: number; rc: number; nam: bool
   markings.push(...doanX(0, ngoai, "dashed", "yellow"));
   for (const y of o.lanChinh ?? []) markings.push(...doanX(y, ngoai, "dashed", "white", 0.12), ...doanX(-y, ngoai, "dashed", "white", 0.12));
   const chua: [number, number][] = [[-hn - rc - 3, hn + rc + 3]];
-  const objects: Nha[] = [...dayNha(-L, L, hm + B_HE, 1, o.bac ? chua : []), ...dayNha(-L, L, -hm - B_HE, -1, o.nam ? chua : [])];
+  const day = o.kcn ? khuCongNghiep : dayNha;
+  const objects: Nha[] = [...day(-L, L, hm + B_HE, 1, o.bac ? chua : []), ...day(-L, L, -hm - B_HE, -1, o.nam ? chua : [])];
   Object.assign(sc, { ground, markings, objects, signs: [], labels: [], bounds: [-45, -30, 35, 20] });
   return ground.filter((g) => g.kind === "sidewalk").map((g) => g.poly);
 }
 
 // ───────────────────────── BM031 ─────────────────────────
 /**
- * BM031 – đường phố hai chiều, mỗi chiều MỘT làn hỗn hợp 5,5 m (không tách làn xe máy) – ngân hàng: "ngã tư rộng vừa đủ cho
+ * BM031 – đường trong khu công nghiệp (nhà xưởng, tường rào – không phải khu dân cư), hai chiều, mỗi chiều MỘT làn hỗn hợp 5,5 m (không tách làn xe máy) – ngân hàng: "ngã tư rộng vừa đủ cho
  * đầu kéo lấy lái, cạnh góc cua có lề đường". Đường ngang phía nam là đường vào khu công nghiệp, mỗi chiều 2 làn (7 m), góc
  * bo 10 m. Container chạy giữa làn về đông, xe máy của bạn đi sau đuôi rơ-moóc. Tới gần ngã tư container bật xi nhan phải,
  * chậm lại và lấy lái rộng SANG TRÁI (sát tim đường) để đủ chỗ cho rơ-moóc khi rẽ phải → bên phải mở ra khoảng trống ≈ 3 m
@@ -106,7 +149,7 @@ export function vaBM031(sc: SceneJson) {
   const HM = 5.5;
   const HN = 7;
   const RC = 10;
-  ngaTu(sc, { hm: HM, hn: HN, rc: RC, nam: true, bac: false, lanNgang: [3.5] });
+  ngaTu(sc, { hm: HM, hn: HN, rc: RC, nam: true, bac: false, lanNgang: [3.5], kcn: true });
   // container: chốt kéo giữa làn y = −2,75 → lấy lái sang trái tới y = −1,05 (thân xe lấn tim đường 0,2 m) → rẽ phải R 12 m
   // vào làn trái đường ngang (x = −1,75, chiều về nam)
   const YL = -2.75;
@@ -228,7 +271,7 @@ export function vaBM031(sc: SceneJson) {
 
 // ───────────────────────── BM034 ─────────────────────────
 /**
- * BM034 – cửa kho (ngân hàng: "góc đường hẹp hoặc cửa kho, xe đầu kéo rẽ qua góc vuông"): đường phố hai chiều mỗi chiều một làn
+ * BM034 – cửa kho (ngân hàng: "góc đường hẹp hoặc cửa kho, xe đầu kéo rẽ qua góc vuông"): đường khu công nghiệp hai chiều mỗi chiều một làn
  * hỗn hợp 5,5 m; phía nam là cổng bãi kho hàng – vỉa hè hạ thành sân bê tông phẳng rộng 24 m trước cổng (xe lớn ra vào), hai bên
  * là tường rào. Xe đầu kéo về đông chậm lại, xi nhan phải, rẽ vào bãi; đầu kéo cắt ngang phần đường bên phải trước cổng nên xe
  * đi thẳng phía sau phải chờ. Bánh rơ-moóc đi lẹm vào phía trong cua hơn bánh đầu kéo, cắt qua góc sân bê tông.
@@ -278,9 +321,9 @@ export function vaBM034(sc: SceneJson) {
     label: "Tường rào kho",
   });
   const objects: Nha[] = [
-    ...dayNha(-L, L, HM + B_HE, 1),
-    ...dayNha(-L, -50, YR, -1),
-    ...dayNha(50, L, YR, -1),
+    ...khuCongNghiep(-L, L, HM + B_HE, 1),
+    ...khuCongNghiep(-L, -47, YR, -1),
+    ...khuCongNghiep(47, L, YR, -1),
     tuong(-45, GA, YR - 0.15),
     tuong(GB, 45, YR - 0.15),
     { kind: "building", shape: "box", x: 24, y: -40, l: 30, w: 18, h: 9, rot: 0, label: "Kho hàng" },
