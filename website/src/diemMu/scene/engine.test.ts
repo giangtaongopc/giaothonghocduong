@@ -1014,25 +1014,29 @@ describe("nhóm 6 – che khuất do xe buýt / xe đưa đón", () => {
     }
   });
 
-  it("BM027: đường phố đủ làn trước cổng trường, biển W.225; em ra khe giữa đuôi xe đưa đón và ô tô phụ huynh; xe máy tới từ phía sau; Nên làm chờ xe đi và xe máy qua", () => {
+  it("BM027: đường phố đủ làn, biển W.225, vạch người đi bộ + I.423a trước cổng; Đừng làm em ra sau đuôi xe, ô tô ngược chiều tới từ phía đầu xe; Nên làm qua trên vạch sau khi xe đi và ô tô qua", () => {
     const sc = doc("BM027");
-    expect(sc.signs.map((s) => s.code)).toEqual(["W.225", "W.225"]);
+    expect(sc.signs.map((s) => s.code)).toEqual(["W.225", "W.225", "I.423a", "I.423a"]);
     expect(sc.objects.some((o) => o.label === "Trường học")).toBe(true);
+    expect(sc.actors.map((a) => a.id).sort()).toEqual(["bus", "h", "p"]); // không thêm xe nào khác
     const nhua = sc.ground.find((g) => g.kind !== "sidewalk")!.poly as Q[];
-    expect(Math.max(...nhua.map((p) => p[1])) - Math.min(...nhua.map((p) => p[1]))).toBeGreaterThanOrEqual(12); // mỗi chiều ≥ 6 m
+    expect(Math.max(...nhua.map((p) => p[1])) - Math.min(...nhua.map((p) => p[1]))).toBeGreaterThanOrEqual(12);
+    const zebra = sc.markings.find((m) => m.style === "zebra")!;
+    expect(zebra).toBeDefined();
+    const xz = zebra.pts[0][0];
     const w = sc.variants.wrong.tracks;
-    const duoi = w.bus[0][1] - 4;
-    const dauC = w.c[0][1] + 2.4; // tâm thân + nửa chiều dài SUV
-    const xuong = w.p.find((q) => q[2] > -6)!; // bước xuống lòng đường
-    expect(xuong[1]).toBeLessThan(duoi);
-    expect(xuong[1]).toBeGreaterThan(dauC); // giữa hai xe
-    expect(w.h[0][3]).toBeCloseTo(0, 1); // xe máy đi về đông – tới từ phía sau đuôi xe
-    expect(w.h[0][1]).toBeLessThan(w.c[0][1] - 20);
+    const bus0 = w.bus[0];
+    expect(bus0[1] + 4).toBeLessThan(xz - 2); // xe đưa đón không đỗ trên vạch
+    const xuong = w.p.find((q) => q[2] > -6)!;
+    expect(xuong[1]).toBeLessThan(bus0[1] - 4); // xuống đường sau đuôi xe
+    expect(w.h[0][3]).toBeCloseTo(Math.PI, 1); // ô tô về tây – tới từ phía đầu xe đưa đón
+    expect(w.h[0][1]).toBeGreaterThan(bus0[1] + 4);
     const r = sc.variants.right.tracks;
     const di = sc.variants.right.events.find((e) => e.type === "go" && e.by === "p")!.t;
-    expect(luc(r.bus, di)[1] - 4).toBeGreaterThan(luc(r.p, di)[1] + 3); // xe đưa đón đã đi khỏi
-    expect(luc(r.h, di)[1] - 0.35).toBeGreaterThan(luc(r.p, di)[1]); // xe máy đã qua
+    expect(luc(r.bus, di)[1] - 4).toBeGreaterThan(xz + 2); // xe đưa đón đã đi khỏi vạch
+    expect(luc(r.h, di)[1] + 2.25).toBeLessThan(xz - 2); // ô tô đã qua vạch
     for (const q of r.p) if (q[0] < di) expect(q[2]).toBeLessThan(-6); // chờ trên vỉa hè
+    for (const q of r.p) if (q[2] > -6) expect(Math.abs(q[1] - xz)).toBeLessThan(2); // qua đường trên vạch
   });
 
   it("BM028: xe buýt đứng ở bến (I.434a); vượt bên trái; Nên làm tới đuôi xe buýt chỉ còn ≤ 4,6 m/s, cách hông xe ≥ 0,9 m", () => {
