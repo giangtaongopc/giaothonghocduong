@@ -150,14 +150,16 @@ từ thư viện QCVN 41 sẵn có.
 **Số giả định**: đường phố 4 làn (mỗi chiều làn ô tô 3,5 m + làn xe máy 2,5 m, vỉa hè 3 m), kích thước xe buýt 11 × 2,5 m, xe
 đưa đón 8 × 2,3 m, vị trí mắt tài xế, tốc độ đi bộ 1,1–1,4 m/s, tốc độ xe, phản xạ 0,75 s, phanh.
 
-1. **BM027** (bạn là học sinh xuống xe đưa đón) – đường phố trước cổng trường giờ tan trường, mặt cắt như BM028 (mỗi chiều
-   làn ô tô 3,5 m + làn xe máy 2,5 m), tường rào trường có cổng, biển W.225 hai đầu. Xe đưa đón đỗ sát lề trước cổng, ngay sau
-   đuôi là ô tô gầm cao của phụ huynh đỗ đón con (ngân hàng: "cao ở khung giờ tan trường, có phụ huynh đứng cạnh xe" – **thêm
-   vật cản**, không thêm xung đột). Hai xe chiếm làn xe máy nên xe máy tới từ phía sau xi nhan lách ra ngoài hông. Đừng làm: em
-   đi dọc hông xe ra sau đuôi rồi bước thẳng xuống đường qua khe giữa hai xe → xe máy "từ hướng sau đuôi xe" (≈ 29 km/h) bị hai
-   thân xe che, chỉ thấy em ≈ 1 s trước → va ≈ 24 km/h. Nên làm: đứng chờ trên vỉa hè cạnh cổng (cách mép 1,5 m), xe đưa đón
-   đi khỏi, xe máy qua, nhìn hai phía rồi mới qua. Bản đầu (18/12) dùng đường hẹp 1 làn mỗi chiều và ô tô ngược chiều – chủ dự
-   án góp ý 19/12 đường quá hẹp; bản mới theo đúng hướng xe của ngân hàng.
+1. **BM027** (bạn là học sinh xuống xe đưa đón) – đường phố trước cổng trường, mặt cắt như BM028 (mỗi chiều làn ô tô 3,5 m
+   + làn xe máy 2,5 m), tường rào trường có cổng, biển W.225 hai đầu; trước cổng có **vạch người đi bộ qua đường + biển I.423a**
+   (ngân hàng: "I.423 nếu có vị trí sang đường"). Xe đưa đón đỗ sát lề ngay trước vạch (đầu xe cách vạch 4 m). Đừng làm: em
+   không ra vạch mà đi dọc hông xe ra sau đuôi rồi chạy vội qua đường → thân xe che hai chiều: em không thấy ô tô ngược chiều
+   (≈ 40 km/h) tới từ phía đầu xe, ô tô không thấy em; thấy nhau ≈ 1,5 s trước → va ≈ 21 km/h. **Giả định**: em chạy 3 m/s –
+   nếu đi bộ 1,4 m/s thì từ hông xe đưa đón tới làn ngược chiều còn > 4 m, ô tô kịp thấy và dừng. **Lệch ngân hàng**: ngân hàng
+   ghi xe tới "từ hướng sau đuôi xe", nhưng xe cùng chiều tới từ phía sau thì em đứng giữa nó và xe đưa đón – không bị che; chỉ
+   xe tới từ phía đầu xe mới bị thân xe che (cảnh tự sinh của ngân hàng cũng dùng xe ngược chiều). Nên làm: đi dọc vỉa hè ra
+   vạch người đi bộ đứng chờ (xe đưa đón còn đỗ thì che tầm nhìn về phía sau), xe đi khỏi, ô tô qua, nhìn hai phía rồi qua
+   trên vạch. Chủ dự án góp ý 19/12: bản đầu đường quá hẹp; bản thứ hai thêm ô tô phụ huynh làm vật che – vô nghĩa, đã bỏ.
 2. **BM028** – xe buýt đỗ sát lề ở bến (vạch vàng, mái chờ, biển I.434a). Hành khách xuống cửa trước, đi dọc mép vỉa hè rồi băng
    qua ngay trước đầu xe buýt. Đừng làm: xe máy 40 km/h vượt sát hông trái xe buýt (cách 0,4 m) → va ≈ 33 km/h. Nên làm (Điều 12
    khoản 3 điểm i): giữ cách hông xe buýt 1 m, giảm dần còn ≈ 16 km/h khi tới đuôi xe, thấy khách thì phanh, chờ khách qua làn
