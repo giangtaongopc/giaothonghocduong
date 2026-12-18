@@ -589,7 +589,7 @@ describe("nhóm 4 – hai bên hông phương tiện (dựng theo động học 
   };
   const deHe = (sc: Scene, poly: Q[]) =>
     sc.ground
-      .filter((g) => g.kind === "sidewalk")
+      .filter((g) => g.kind === "sidewalk" || g.kind === "grass")
       .some((g) => {
         for (let i = 0; i < poly.length; i++) {
           const [x1, y1] = poly[i];

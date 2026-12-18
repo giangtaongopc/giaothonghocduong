@@ -541,25 +541,30 @@ export function vaBM017(sc: SceneJson) {
 
 // ───────────────────────── BM018 ─────────────────────────
 /**
- * BM018 – ngã tư hai đường một làn mỗi chiều (làn 3,75 m / 3,5 m), bó vỉa bo tròn 6 m. Xe tải thùng 7,5 m (trục sau cách
+ * BM018 – ngã tư đường nông thôn mỗi chiều một làn (làn 3,75 m + lề gia cố 1,25 m / 3,5 m + 0,75 m), góc bo tròn 6 m. Xe tải thùng 7,5 m (trục sau cách
  * đuôi 1,9 m, chiều dài cơ sở 4,3 m) bật xi nhan phải, giảm tốc, dừng ở miệng ngã tư rồi rẽ phải: trục sau đi cung bán
  * kính 8 m vào làn phải đường ngang – thân xe phía trong quét sát góc (không leo vỉa hè, kiểm bằng hình học).
  * Đừng làm: xe đạp đi sát lề, vượt lên bên phải xe tải đang chờ rẽ, dừng ở góc cua ngang cabin – nằm trong đường
  * quét phía trong của thân xe; xe tải lăn bánh rẽ → va. Nên làm: dừng phía sau đuôi xe tải, chờ xe rẽ xong hẳn rồi mới đi.
  */
 export function vaBM018(sc: SceneJson) {
+  // đường nông thôn (chủ dự án 18/12, ảnh mẫu đường cao su): mỗi chiều một làn 3,75 m + lề gia cố 1,25 m (vạch mép trắng
+  // liền giữa làn và lề), hai bên là cỏ + hàng cây – không vỉa hè, không nhà phố. Góc giao lộ bo tròn bằng cỏ.
   const RC = 6;
-  const B = 2.5;
-  const YM = 3.75; // nửa bề rộng đường chính
-  const XN = 3.5; // nửa bề rộng đường ngang
+  const LAN = 3.75; // làn đường chính
+  const LANN = 3.5; // làn đường ngang
+  const YM = LAN + 1.25; // nửa bề rộng mặt nhựa đường chính
+  const XN = LANN + 0.75; // nửa bề rộng mặt nhựa đường ngang
+  // mảng cỏ góc: mép bo tròn (lấy từ heGoc) rồi khép kín về góc xa (±80, ±80)
+  const co = (sx: 1 | -1, sy: 1 | -1): Vung => ({ kind: "grass", z: 0, poly: [...heGoc(sx, sy, XN, YM, RC, 1).slice(0, -3), [sx * 80, sy * 80]] });
   const ground: Vung[] = [
     nhua(chuNhat(-80, -YM, 80, YM)),
     nhua(chuNhat(-XN, -80, XN, 80)),
     nhua(chuNhat(-XN - RC, -YM - RC, XN + RC, YM + RC)),
-    he(heGoc(-1, -1, XN, YM, RC, B)),
-    he(heGoc(1, -1, XN, YM, RC, B)),
-    he(heGoc(-1, 1, XN, YM, RC, B)),
-    he(heGoc(1, 1, XN, YM, RC, B)),
+    co(-1, -1),
+    co(1, -1),
+    co(-1, 1),
+    co(1, 1),
   ];
   const ngX: [number, number][] = [
     [-80, -XN - RC],
@@ -571,26 +576,27 @@ export function vaBM018(sc: SceneJson) {
   ];
   const markings: Vach[] = [
     ...doanX(0, ngX, "dashed", "yellow"),
-    ...doanX(-YM + 0.25, ngX, "solid", "white", 0.12),
-    ...doanX(YM - 0.25, ngX, "solid", "white", 0.12),
+    ...doanX(-LAN, ngX, "solid", "white", 0.15),
+    ...doanX(LAN, ngX, "solid", "white", 0.15),
     ...doanY(0, ngY, "dashed", "yellow"),
-    ...doanY(-XN + 0.25, ngY, "solid", "white", 0.12),
-    ...doanY(XN - 0.25, ngY, "solid", "white", 0.12),
+    ...doanY(-LANN, ngY, "solid", "white", 0.15),
+    ...doanY(LANN, ngY, "solid", "white", 0.15),
   ];
+  // hàng cây hai bên đường, cách mép nhựa 3 m, mỗi cây 7 m; chừa giao lộ
   const objects: Nha[] = [];
-  for (const sx of [-1, 1] as const)
-    for (const sy of [-1, 1] as const)
-      objects.push({ kind: "building", shape: "box", x: sx * (XN + B + 1 + 15), y: sy * (YM + B + 1 + 15), l: 30, w: 30, h: 8, rot: 0 });
+  const cay = (x: number, y: number) => objects.push({ kind: "tree", shape: "box", x: r2(x), y: r2(y), l: 3, w: 3, h: 6, rot: 0 });
+  for (let x = -78; x <= 78; x += 7) if (Math.abs(x) > XN + RC + 2) for (const sy of [-1, 1]) cay(x, sy * (YM + 3));
+  for (let y = -78; y <= 78; y += 7) if (Math.abs(y) > YM + RC + 2) for (const sx of [-1, 1]) cay(sx * (XN + 3), y);
   Object.assign(sc, { ground, markings, objects, signs: [], labels: [], bounds: [-45, -38, 28, 14] });
 
   const TAI: XeCung = { sau: -1.9, truoc: 5.6, nua: 1.2 };
-  const R = 8;
+  const R = 8.5; // tâm cung rẽ gần tâm cung bo góc → thân xe phía trong không lấn lên cỏ
   const YT = -1.6;
   const XE = -1.75; // làn phải đường ngang (đi về nam)
   const xa = XE - R; // trục sau bắt đầu vào cung
   const X0 = -62;
-  // xe tải dừng chờ ở miệng ngã tư (mũi xe ở x = −XN − RC + 1) rồi rẽ
-  const qDung = -XN - RC + 1 - TAI.truoc - X0;
+  // xe tải dừng chờ ở miệng ngã tư, đầu xe nhú vào giao lộ (trục sau 0,5 m trước điểm vào cung) rồi rẽ luôn
+  const qDung = xa - 0.5 - X0;
   const dg = duongTrucSau(X0, YT, 0, [{ thang: xa - X0 }, { cung: R, goc: Math.PI / 2, phai: true }, { thang: 80 }]);
   const T_CHO = 3; // đứng chờ quan sát
   const mkTai = (tDung?: number) => {
@@ -624,12 +630,13 @@ export function vaBM018(sc: SceneJson) {
   const tDungTai = timLuc(0, 60, (t) => tai.cd.v(t) === 0 && t > 1);
   const tLan = tDungTai + T_CHO;
 
-  // Đừng làm: xe đạp 4,5 m/s sát lề (y = −3,1), vượt hông phải xe tải, dừng ở góc cua cạnh hông thùng (mũi ở x = −7)
-  const YD = -3.18;
+  // Đừng làm: xe đạp 4,5 m/s trong làn, cách hông xe tải ≈ 0,3 m và cách mép nhựa ≈ 1,6 m (không sát lề), vượt hông phải
+  // xe tải, dừng ở góc cua cạnh cabin
+  const YD = -3.4;
   const LD = 1.75;
   const WD = 0.6;
   const XD0 = X0 + 2;
-  const xDungSai = -8.5; // mũi xe đạp ngang mũi xe tải, sát góc cua – thân thùng quét vào khi xe rẽ
+  const xDungSai = xa - 0.5 + TAI.truoc - 0.3; // mũi xe đạp ngang mũi xe tải: cabin quét vào khi xe rẽ
   const qDungD = xDungSai - LD / 2 - XD0;
   const dap = (qD: number, tDi: number, tDung?: number) =>
     thang(
