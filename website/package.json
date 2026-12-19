@@ -27,6 +27,7 @@
     "diem-mu:scenes": "node --experimental-strip-types scripts/gen_diem_mu_scenes.ts",
     "diem-mu:can-cu": "node --experimental-strip-types scripts/gen_diem_mu_can_cu.ts",
     "diem-mu:vung-mu": "npx --yes vite-node scripts/gen_diem_mu_vung_mu.ts",
+    "diem-mu:qa-vung": "npx --yes vite-node scripts/qa_diem_mu_vung.ts",
     "check:goc-nhin": "npx --yes vite-node scripts/check_goc_nhin.ts",
     "legal:snapshot": "node --experimental-strip-types scripts/legal_snapshot.ts",
     "algo:golden": "node --experimental-strip-types --no-warnings scripts/algo_golden.ts",

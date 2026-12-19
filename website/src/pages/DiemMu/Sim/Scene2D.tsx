@@ -1,7 +1,7 @@
 // Hình 2D nhìn từ trên xuống của một tình huống phát lại (SVG). Toạ độ thế giới (x đông, y bắc) → SVG (x, −y).
 import { useMemo } from "react";
 import { dangLui, diCungTaiXe, ghiNhan, dangPhanh, gonDinh, hienXe, phaDen, poseOf, quyDaoConLai, thoiDiemVaCham } from "@/diemMu/scene/engine";
-import { MAU_CHE, MAU_MU, MAU_QUET, hinhThang, tamNhinVe, type Khoang } from "@/diemMu/scene/tamNhin";
+import { MAU_CHE, LOP_HIEN_DU, MAU_MU, MAU_QUET, hinhThang, tamNhinVe, type LopHien, type Khoang } from "@/diemMu/scene/tamNhin";
 import type { Pt, Scene, SceneActor, VariantId, Vocab } from "@/diemMu/scene/types";
 import { drawSign } from "@/signs/draw";
 import { QCVN41, type SignCode } from "@/signs/qcvn41";
@@ -37,7 +37,20 @@ export function diemNhin(scene: Scene, variant: VariantId, t: number): { cx: num
   return { cx: (p.x + near.x) / 2, cy: (p.y + near.y) / 2, w: Math.min(110, Math.max(40, sp * 1.5 + 26)) };
 }
 
-export function Scene2D({ scene, vocab, variant, t }: { scene: Scene; vocab: Vocab; variant: VariantId; t: number }) {
+export function Scene2D({
+  scene,
+  vocab,
+  variant,
+  t,
+  hien = LOP_HIEN_DU,
+}: {
+  scene: Scene;
+  vocab: Vocab;
+  variant: VariantId;
+  t: number;
+  /** lớp vùng đang hiện (nút trong chú giải) */
+  hien?: LopHien;
+}) {
   const ground = useMemo(() => scene.ground.map((g) => ({ ...g, poly: gonDinh(g.poly) })), [scene]);
   const view = diemNhin(scene, variant, t);
   const hh = view.w * 0.62;
@@ -135,15 +148,17 @@ export function Scene2D({ scene, vocab, variant, t }: { scene: Scene; vocab: Voc
       })}
       {kq.lop.map((l) => (
         <g key={"tn" + l.id}>
-          <path d={duong(l.che)} fill={MAU_CHE} opacity={0.3} />
-          <path d={duong(l.muThap)} fill={MAU_MU} opacity={0.12} />
-          <path d={duong(l.mu)} fill={MAU_MU} opacity={0.32} />
-          <path d={duong(l.muNoi)} fill={MAU_MU} opacity={0.4} />
+          {hien.che && <path d={duong(l.che)} fill={MAU_CHE} opacity={0.3} />}
+          {hien.mu && (
+            <>
+              <path d={duong(l.muThap)} fill={MAU_MU} opacity={0.12} />
+              <path d={duong(l.mu)} fill={MAU_MU} opacity={0.32} />
+              <path d={duong(l.muNoi)} fill={MAU_MU} opacity={0.4} />
+            </>
+          )}
         </g>
       ))}
-      {quet.map((q) => (
-        <path key={"q" + q.id} d={duong(q.dai)} fill={MAU_QUET} opacity={0.5} />
-      ))}
+      {hien.quet && quet.map((q) => <path key={"q" + q.id} d={duong(q.dai)} fill={MAU_QUET} opacity={0.5} />)}
       {scene.actors.map((a) => {
         // vệt quỹ đạo CÒN LẠI: rỗng khi xe ra khỏi cảnh / hết đường / đã va chạm → mũi tên mất cùng xe
         const q = quyDaoConLai(scene, variant, a, t);
@@ -174,11 +189,13 @@ export function Scene2D({ scene, vocab, variant, t }: { scene: Scene; vocab: Voc
           <circle cx={vaCham.x} cy={-vaCham.y} r={1.8} fill="#E5383B" opacity={0.55} />
         </g>
       )}
-      {tt.ds.map((x) => {
-        const p = poseOf(scene, variant, x.actor, t);
-        return <circle key={x.actor.id} cx={p.x} cy={-p.y} r={2.6} fill="none" stroke={x.lyDo === "vung_mu" ? MAU_MU : MAU_CHE} strokeWidth={0.25} />;
-      })}
-      {trongQuet.map((x) => {
+      {tt.ds
+        .filter((x) => (x.lyDo === "vung_mu" ? hien.mu : hien.che))
+        .map((x) => {
+          const p = poseOf(scene, variant, x.actor, t);
+          return <circle key={x.actor.id} cx={p.x} cy={-p.y} r={2.6} fill="none" stroke={x.lyDo === "vung_mu" ? MAU_MU : MAU_CHE} strokeWidth={0.25} />;
+        })}
+      {(hien.quet ? trongQuet : []).map((x) => {
         const p = poseOf(scene, variant, x.actor, t);
         return <circle key={"q" + x.actor.id} cx={p.x} cy={-p.y} r={3.1} fill="none" stroke={MAU_QUET} strokeWidth={0.25} />;
       })}

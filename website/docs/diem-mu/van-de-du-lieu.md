@@ -320,3 +320,8 @@ BM003, BM004, BM005, BM021, BM022, BM025, BM028, BM030 chưa đổi, chờ chủ
 - Xe bật xi nhan: vùng mù bên rẽ đỏ đậm hơn (nhiều cảnh có xe tải / container xi nhan sẵn từ đầu – BM018, BM019, BM031… – nên đậm suốt cảnh: đúng dữ liệu).
 - Vùng cam = chỗ thân sau / rơ-moóc xe dài sắp quét qua khi rẽ. BM016 Nên làm: rơ-moóc cắt qua góc vỉa hè trong cua – vùng cam phủ cả góc vỉa hè (người đứng chờ ở góc đường cũng nguy hiểm).
 - Cảnh có vùng quét: BM008, BM016, BM018, BM027 (xe buýt), BM029, BM031, BM032, BM034.
+
+## 20/12/2026 – vùng mù thống nhất GĐ4: máy yếu, nút bật / tắt, Visual QA (MT-045)
+
+- Báo cáo tự sinh `docs/diem-mu/qa-vung-mu.md` (`npm run diem-mu:qa-vung`): 0 cảnh có vùng ngoài mặt đi được. Vùng đỏ ~59% trên mặt nhựa, phần còn lại trên vỉa hè / lề cỏ (đúng – người đi bộ có thể đứng đó). BM018 (xe tải, xe đạp) chỉ 29% đỏ trên đường vì cánh mù hông xe tải phủ ra lề cỏ rộng.
+- Đã soát bằng mắt bảng ảnh 64 cảnh × cách (góc Trên cao, giữa cảnh): không thấy vùng tràn lên nhà / sông. BM040: bóng tím dưới gầm cầu rộng (hàng trụ + bồn cây che) – đúng ý cảnh.

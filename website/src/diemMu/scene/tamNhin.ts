@@ -16,6 +16,14 @@ export const MAU_CHE = "#7C3AED";
 /** Màu vùng thân sau / rơ-moóc quét vào trong cua khi xe lớn rẽ (GĐ3). */
 export const MAU_QUET = "#F59E0B";
 
+/** Lớp nào đang hiện (nút bật / tắt trong chú giải): vùng mù đỏ, bóng che tím, vùng quét cam. */
+export interface LopHien {
+  mu: boolean;
+  che: boolean;
+  quet: boolean;
+}
+export const LOP_HIEN_DU: LopHien = { mu: true, che: true, quet: true };
+
 /** Bề cao một dải (m). */
 export const DY = 0.2;
 /** Bóng che chỉ tính trong bán kính này quanh mắt người lái (m). */
@@ -569,8 +577,11 @@ export function tamNhinVe(
   scene: Scene,
   vocab: Vocab,
   variant: VariantId,
-  t: number,
+  t0: number,
+  /** máy yếu: tính cả vùng mù theo t làm tròn 1/12 s (≤ 12 lần / giây) */
+  nhe = false,
 ): { kq: KetQuaTamNhin; tt: TrangThaiKhuat; quet: VungQuet[]; trongQuet: { actor: SceneActor; xe: string }[] } {
+  const t = nhe ? Math.round(t0 * 12) / 12 : t0;
   if (_ve && _ve.scene === scene && _ve.vocab === vocab && _ve.variant === variant && _ve.t === t) return _ve;
   const tq = Math.round(t * 10) / 10;
   if (!_che || _che.scene !== scene || _che.vocab !== vocab || _che.variant !== variant || _che.tq !== tq)
@@ -601,16 +612,24 @@ export function tamNhinVe(
  * cặp chồng nhau) → mép xiên trơn, không răng cưa. Chỗ đổi số khoảng (vùng tách / nhập quanh nhà): vẽ ô chữ nhật cao nửa dải mỗi bên.
  * cb(a0, b0, ya, a1, b1, yb): đáy dưới [a0, b0] ở ya, đáy trên [a1, b1] ở yb.
  */
-export function hinhThang(y0: number, m: Map<number, Khoang>, cb: (a0: number, b0: number, ya: number, a1: number, b1: number, yb: number) => void) {
+export function hinhThang(
+  y0: number,
+  m: Map<number, Khoang>,
+  cb: (a0: number, b0: number, ya: number, a1: number, b1: number, yb: number) => void,
+  /** nối đường i với đường i + buoc (máy yếu: 2 → một nửa số hình) */
+  buoc = 1,
+) {
+  const h = DY * buoc;
   for (const [i, k] of m) {
+    if (i % buoc) continue;
     const ya = y0 + i * DY;
-    const tren = m.get(i + 1);
+    const tren = m.get(i + buoc);
     if (tren && tren.length === k.length && k.every(([a, b], j) => a < tren[j][1] && tren[j][0] < b)) {
-      k.forEach(([a, b], j) => cb(a, b, ya, tren[j][0], tren[j][1], ya + DY));
+      k.forEach(([a, b], j) => cb(a, b, ya, tren[j][0], tren[j][1], ya + h));
       continue;
     }
-    // không nối được: nửa dải phía trên của đường i, và nửa dải phía dưới của đường i + 1
-    for (const [a, b] of k) cb(a, b, ya, a, b, ya + DY / 2);
-    if (tren) for (const [a, b] of tren) cb(a, b, ya + DY / 2, a, b, ya + DY);
+    // không nối được: nửa dải phía trên của đường i, và nửa dải phía dưới của đường i + buoc
+    for (const [a, b] of k) cb(a, b, ya, a, b, ya + h / 2);
+    if (tren) for (const [a, b] of tren) cb(a, b, ya + h / 2, a, b, ya + h);
   }
 }
