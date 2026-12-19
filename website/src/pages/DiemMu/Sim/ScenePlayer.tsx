@@ -25,7 +25,7 @@ export const GOC_MAY: { id: GocMay; ten: string }[] = [
   { id: "tren-cao", ten: "Trên cao" },
   { id: "theo-sau", ten: "Theo sau" },
   { id: "nguoi-lai", ten: "Mắt bạn" },
-  { id: "tu-do", ten: "Xoay tự do" },
+  { id: "tu-do", ten: "Nhìn tự do" },
 ];
 
 /** Màn chờ tải mô phỏng: đèn giao thông tự đổi màu (không để khung trống/đứng yên lúc chờ). */
@@ -446,11 +446,27 @@ function PlayerCore({
             )}
           </div>
 
+          {/* Nhìn tự do: cách điều khiển (chuột / bàn phím trên máy tính, ngón tay trên điện thoại) */}
+          {che3d && goc === "tu-do" && (
+            <p
+              className={`pointer-events-none absolute rounded-xl bg-ink/75 px-2.5 py-1.5 text-xs font-semibold text-white ${gon ? "top-14 left-2 max-w-[70%]" : `right-2 max-w-[50%] text-right ${phu ? "bottom-14" : "bottom-2"}`}`}
+            >
+              {gon ? (
+                <>1 ngón kéo: xoay · 2 ngón: chụm phóng to, kéo để dời</>
+              ) : (
+                <>
+                  Kéo chuột trái: xoay · Lăn chuột: gần / xa · Kéo chuột phải (Shift + kéo): dời khung
+                  <br />W A S D / mũi tên: đi tới, lui, sang ngang · Q / E: hạ, nâng · giữ Shift: nhanh hơn
+                </>
+              )}
+            </p>
+          )}
+
           {/* sự kiện vừa xảy ra */}
           {dangXay && !tb && (chay || t > 0) && (
             <p
               aria-live="polite"
-              className={`absolute left-2 max-w-[80%] rounded-xl px-2.5 py-1 text-sm font-bold text-white shadow ${phu ? "bottom-14" : "bottom-2"} ${dangXay.loai === "collision" ? "bg-danger" : "bg-ink/80"}`}
+              className={`absolute left-2 rounded-xl px-2.5 py-1 text-sm font-bold text-white shadow ${goc === "tu-do" && che3d && !gon ? "max-w-[46%]" : "max-w-[80%]"} ${phu ? "bottom-14" : "bottom-2"} ${dangXay.loai === "collision" ? "bg-danger" : "bg-ink/80"}`}
             >
               {dangXay.chu.join(" · ")}
             </p>

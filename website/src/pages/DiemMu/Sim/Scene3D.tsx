@@ -1309,16 +1309,93 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
         />
       )}
       {goc === "nguoi-lai" && <KhungNho may={mayNho} />}
-      {goc === "tu-do" && (
-        <OrbitControls
-          target={[scene.conflict?.x ?? player.static?.[0] ?? 0, 0.5, -(scene.conflict?.y ?? 0)]}
-          enablePan
-          maxPolarAngle={Math.PI / 2 - 0.05}
-          minDistance={4}
-          maxDistance={110}
-        />
-      )}
+      {goc === "tu-do" && <NhinTuDo x={scene.conflict?.x ?? player.static?.[0] ?? 0} y={scene.conflict?.y ?? 0} />}
     </>
+  );
+}
+
+/**
+ * Góc "Nhìn tự do": kéo chuột trái xoay, lăn chuột phóng to/thu nhỏ, kéo chuột phải (hoặc Shift + kéo) dời khung nhìn theo
+ * mặt màn hình (sang ngang, lên xuống); điện thoại: 1 ngón xoay, 2 ngón phóng to + dời. Bàn phím: W A S D / mũi tên đi
+ * tới – lui – sang ngang theo hướng đang nhìn, Q / E hạ – nâng, Shift chạy nhanh. Tâm nhìn chỉ đặt một lần lúc vào góc này
+ * (không bị kéo về khi trang vẽ lại).
+ */
+type DieuKhienQuay = { target: THREE.Vector3; object: THREE.Camera; update: () => void };
+function NhinTuDo({ x, y }: { x: number; y: number }) {
+  const ref = useRef<DieuKhienQuay | null>(null);
+  const [tam] = useState<[number, number, number]>(() => [x, 0.5, -y]);
+  const phim = useRef(new Set<string>());
+  const nhanh = useRef(false);
+  useEffect(() => {
+    const laO = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
+    };
+    const CO = ["KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
+    const xuong = (e: KeyboardEvent) => {
+      nhanh.current = e.shiftKey;
+      if (laO(e) || e.ctrlKey || e.metaKey || e.altKey || !CO.includes(e.code)) return;
+      phim.current.add(e.code);
+      e.preventDefault();
+    };
+    const len = (e: KeyboardEvent) => {
+      nhanh.current = e.shiftKey;
+      phim.current.delete(e.code);
+    };
+    const mat = () => phim.current.clear();
+    window.addEventListener("keydown", xuong);
+    window.addEventListener("keyup", len);
+    window.addEventListener("blur", mat);
+    return () => {
+      window.removeEventListener("keydown", xuong);
+      window.removeEventListener("keyup", len);
+      window.removeEventListener("blur", mat);
+    };
+  }, []);
+  const truoc = useMemo(() => new THREE.Vector3(), []);
+  const ben = useMemo(() => new THREE.Vector3(), []);
+  const di = useMemo(() => new THREE.Vector3(), []);
+  useFrame((st, dt) => {
+    const c = ref.current;
+    const p = phim.current;
+    if (!c || p.size === 0) return;
+    const co = (...k: string[]) => k.some((x) => p.has(x));
+    c.object.getWorldDirection(truoc);
+    truoc.y = 0;
+    if (truoc.lengthSq() < 1e-6) truoc.set(0, 0, -1);
+    truoc.normalize();
+    ben.crossVectors(truoc, THREE.Object3D.DEFAULT_UP).normalize();
+    di.set(0, 0, 0);
+    if (co("KeyW", "ArrowUp")) di.add(truoc);
+    if (co("KeyS", "ArrowDown")) di.sub(truoc);
+    if (co("KeyD", "ArrowRight")) di.add(ben);
+    if (co("KeyA", "ArrowLeft")) di.sub(ben);
+    if (co("KeyE")) di.y += 1;
+    if (co("KeyQ")) di.y -= 1;
+    if (di.lengthSq() === 0) return;
+    // nhanh hơn khi đứng xa (nhìn cả cảnh), chậm khi sát gần
+    const xa = c.object.position.distanceTo(c.target);
+    di.normalize().multiplyScalar(Math.min(0.1, dt) * THREE.MathUtils.clamp(xa * 0.5, 3, 20) * (nhanh.current ? 3 : 1));
+    // không cho tâm nhìn chui xuống mặt đường
+    if (c.target.y + di.y < 0.2) di.y = 0.2 - c.target.y;
+    c.target.add(di);
+    c.object.position.add(di);
+    if (c.object.position.y < 0.4) c.object.position.y = 0.4;
+    c.update();
+    st.invalidate();
+  });
+  return (
+    <OrbitControls
+      ref={ref as never}
+      makeDefault
+      target={tam}
+      enablePan
+      screenSpacePanning
+      zoomToCursor
+      maxPolarAngle={Math.PI / 2 - 0.02}
+      minDistance={1}
+      maxDistance={250}
+    />
   );
 }
 
