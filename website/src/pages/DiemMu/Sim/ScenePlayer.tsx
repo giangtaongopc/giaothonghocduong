@@ -6,6 +6,7 @@ import { CircleCheck, CircleX, Maximize, Minimize, Pause, Play, RectangleHorizon
 import { TrafficLight } from "@/components/fx/TrafficLight";
 import { guessQuality } from "@/game/drive/quality";
 import { khongVachDiBo, mocSuKien, quanSat, thoiDiemVaCham } from "@/diemMu/scene/engine";
+import { DAI_XE_QUET } from "@/diemMu/scene/tamNhin";
 import { loadScene, loadVocab } from "@/diemMu/scene/load";
 import type { Scene, VariantId, Vocab } from "@/diemMu/scene/types";
 import type { GocMay } from "./Scene3D";
@@ -177,6 +178,15 @@ function PlayerCore({
       });
   }, [scene, vocab, variant]);
   const coVungDo = nguoiCoVung.length > 0;
+  // có xe dài / container (có thể có vùng quét khi rẽ) → thêm chú giải vùng cam
+  const coXeDai = useMemo(
+    () =>
+      scene.actors.some((a) => {
+        const d = vocab.vehicles[a.type];
+        return d?.kind === "vehicle" && (d.L >= DAI_XE_QUET || !!d.trailer) && (V.tracks[a.id]?.length ?? 0) > 1;
+      }),
+    [scene, vocab, V],
+  );
   const tc = thoiDiemVaCham(V);
   const moc = useMemo(() => mocSuKien(scene, variant), [scene, variant]);
   // 3D hay 2D CHỈ đổi khi người xem bấm nút – không bao giờ tự chuyển (kể cả khi máy chậm hoặc đang tải).
@@ -567,10 +577,17 @@ function PlayerCore({
             <>
               Vùng đỏ: vùng người lái {nguoiCoVung.map((a) => a.label.toLowerCase()).join(" và ")} không nhìn thấy (hai vùng chồng nhau thì đỏ đậm hơn); vùng
               tím: chỗ bị nhà, xe khác hoặc đỉnh dốc che khuất tầm nhìn; vòng đỏ / tím: người, xe đang khuất vì lý do đó. Vùng chỉ vẽ trên lòng đường, lề, vỉa
-              hè – nơi người và xe có thể có mặt.
+              hè – nơi người và xe có thể có mặt. Xe bật xi nhan: vùng mù bên rẽ đỏ đậm hơn.
             </>
           ) : (
             "Ở cảnh này tầm nhìn bị che bởi địa hình, công trình (núi, đỉnh dốc, trụ cầu…), không phải vùng mù của xe nên không vẽ vùng đỏ; vùng tím là chỗ bị che khuất tầm nhìn."
+          )}
+          {coXeDai && (
+            <>
+              {" "}
+              Vùng cam: chỗ thân sau, rơ-moóc xe dài sắp quét qua khi rẽ – bánh sau đi vào phía trong cua, chỗ đầu xe không đi qua; vòng cam: người, xe đang
+              đứng trong vùng đó.
+            </>
           )}
         </p>
       )}

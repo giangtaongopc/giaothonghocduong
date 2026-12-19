@@ -31,8 +31,8 @@ Web có hai nguồn vùng mù lệch nhau:
 | GĐ | Nội dung | Trạng thái |
 |---|---|---|
 | 1 | **Một nguồn vùng mù**: bảng database + trang quản trị thêm / sửa / xoá; dữ liệu khởi tạo sinh từ `specs.ts` cho 6 xe lớn + số giả định cho xe còn thiếu; Thoát Điểm Mù đọc vùng từ nguồn này thay `vocab.json`; container tách vùng đầu kéo / rơ-moóc theo chốt kéo; hiển thị phía sau tối đa 15 m | **Đã duyệt** 20/12; SQL 083 chủ dự án đã chạy (kiểm 17 dòng) |
-| 2 | **Thuật toán thấy nhau**: A thấy B = B ngoài vùng mù của A **và** đường ngắm không bị nhà / núi / xe khác / đỉnh dốc che; tính hai chiều; vùng chồng nhau (không ai thấy ai) vẽ đậm; cắt theo **chỗ người / xe có thể có mặt** (mặt đường, lề, vỉa hè – bỏ mặt sông, sau lan can, trong nhà; KHÔNG cắt theo vạch làn), bám mặt đường / cầu; bóng che vẽ màu thứ hai | Xong – chờ duyệt |
-| 3 | **Khi rẽ**: vùng mù quay theo cabin / rơ-moóc; vùng bánh sau quét vào trong cua (chênh lệch bánh xe) tính từ quỹ đạo; xi nhan bật → tô nổi vùng bên rẽ + vùng quét | Chờ làm |
+| 2 | **Thuật toán thấy nhau**: A thấy B = B ngoài vùng mù của A **và** đường ngắm không bị nhà / núi / xe khác / đỉnh dốc che; tính hai chiều; vùng chồng nhau (không ai thấy ai) vẽ đậm; cắt theo **chỗ người / xe có thể có mặt** (mặt đường, lề, vỉa hè – bỏ mặt sông, sau lan can, trong nhà; KHÔNG cắt theo vạch làn), bám mặt đường / cầu; bóng che vẽ màu thứ hai | **Đã duyệt** 20/12 |
+| 3 | **Khi rẽ**: vùng mù quay theo cabin / rơ-moóc; vùng bánh sau quét vào trong cua (chênh lệch bánh xe) tính từ quỹ đạo; xi nhan bật → tô nổi vùng bên rẽ + vùng quét | Xong – chờ duyệt |
 | 4 | **Hiển thị giáo dục + điện thoại yếu + Visual QA**: tính vùng 10–15 lần/giây trên máy yếu, giới hạn tam giác; chụp tự động mọi cảnh, đếm điểm ảnh đỏ ngoài mặt đường; cầu vượt / hầm nhiều tầng khi có cảnh cần | Chờ làm |
 
 ## Nhật ký
@@ -64,3 +64,16 @@ Web có hai nguồn vùng mù lệch nhau:
     cao độ trên cầu / dốc; thay `VungKhuatXe` + `VungKhuatDoc`) và `Sim/Scene2D.tsx`. Vùng mù tính đúng từng khung (~1 ms), bóng che
     ~10 lần / giây (2–10 ms). Vùng mù "thấp" (chỉ che người thấp hơn) vẽ nhạt. Vòng quanh người / xe: đỏ = trong vùng mù, tím = bị che.
   - Chú giải trong ScenePlayer cập nhật. Test `src/diemMu/scene/tamNhin.test.ts`.
+- 20/12/2026: chủ dự án duyệt GĐ2.
+- 20/12/2026 – GĐ3 xong (chờ duyệt), cùng `src/diemMu/scene/tamNhin.ts`:
+  - Vùng mù quay theo cabin / rơ-moóc: đã có từ trước (`observerZones` đặt vùng rơ-moóc theo khung rơ-moóc gập ở khớp nối).
+  - **Xi nhan bật** (`xiNhan` của engine – ghi sẵn hoặc đoán theo quỹ đạo): vùng mù nằm hẳn về bên rẽ (tâm vùng lệch ngang > 0,5 m
+    so với trục xe / rơ-moóc) thành lớp `muNoi`, tô chồng lên cho đỏ đậm hơn.
+  - **Vùng quét vào trong cua** (`vungQuet`, cam): xe dài ≥ 5 m hoặc có rơ-moóc, đang / sắp đổi hướng ≥ 0,2 rad trong 3 s tới. Vùng
+    = thân xe + rơ-moóc sẽ đè lên trong 3 s tới, TRỪ hành lang đầu xe (đoạn mũi 1 m, từ lúc mũi đi qua chỗ đuôi đang đứng tới hết 3 s;
+    xe lùi thì đầu dẫn là đuôi), trừ thân hiện tại, cắt theo mặt đi được → đúng phần bánh sau / rơ-moóc cắt vào trong cua (và đuôi văng
+    ra ngoài). Đi thẳng: rỗng. Vòng cam ngoài quanh người / xe đang đứng trong vùng đó. Cập nhật ~10 lần / giây cùng bóng che.
+  - Phụ thuộc quỹ đạo của cảnh: cảnh dựng theo trục sau (`duongTrucSau`, nhóm 3–7) cho vùng quét đúng; cảnh chép nguyên từ ngân hàng
+    mà quỹ đạo theo tâm xe thì vùng quét chỉ gần đúng.
+  - Test: BM011 xe tải đi thẳng không có vùng quét; BM016 container rẽ phải → vùng quét > 15 m², phần lớn bên phải; vùng quét chỉ
+    trên mặt đi được; xi nhan → `muNoi` nằm trong vùng mù.

@@ -314,3 +314,9 @@ BM003, BM004, BM005, BM021, BM022, BM025, BM028, BM030 chưa đổi, chờ chủ
 - Vòng quanh người / xe đang khuất đổi màu theo lý do: đỏ (vùng mù), tím (bị che). Trước đây chỉ có vòng đỏ khi trong vùng mù.
 - BM002: mốc "thấy nhau" của cảnh tính trên mặt phẳng; theo chiều cao (mắt em 1,4 m, SUV 1,75 m) em vẫn bị che sau mốc vài phần mười giây – chưa sửa cảnh, ghi lại để xét.
 - Vùng mù thấp (vd. trước / sau ô tô chỉ che người dưới 1 m) vẽ nhạt hơn như trước.
+
+## 20/12/2026 – vùng mù thống nhất GĐ3: khi rẽ (MT-045)
+
+- Xe bật xi nhan: vùng mù bên rẽ đỏ đậm hơn (nhiều cảnh có xe tải / container xi nhan sẵn từ đầu – BM018, BM019, BM031… – nên đậm suốt cảnh: đúng dữ liệu).
+- Vùng cam = chỗ thân sau / rơ-moóc xe dài sắp quét qua khi rẽ. BM016 Nên làm: rơ-moóc cắt qua góc vỉa hè trong cua – vùng cam phủ cả góc vỉa hè (người đứng chờ ở góc đường cũng nguy hiểm).
+- Cảnh có vùng quét: BM008, BM016, BM018, BM027 (xe buýt), BM029, BM031, BM032, BM034.
