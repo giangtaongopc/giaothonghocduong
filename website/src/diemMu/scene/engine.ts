@@ -162,6 +162,23 @@ export interface ZoneWorld {
   hmax: number;
 }
 
+/**
+ * DẢI CHIỀU CAO (vùng mù thống nhất MT-045, diemMu/vungMu.ts): vùng cùng tên có nhiều mức hmax là các bộ vùng tính cho người
+ * cao khác nhau (người càng thấp vùng càng rộng) → chỉ giữ bộ có hmax NHỎ NHẤT mà vẫn ≥ chiều cao mục tiêu; không bộ nào đủ
+ * cao thì bỏ. Vùng tên chỉ có một mức hmax (vùng vẽ tay của ngân hàng) giữ nguyên như cũ.
+ */
+export function chonDai(zones: Zone[], targetH: number): Zone[] {
+  const muc = new Map<string, Set<number>>();
+  for (const z of zones) (muc.get(z.name) ?? muc.set(z.name, new Set()).get(z.name)!).add(z.hmax);
+  const chon = new Map<string, number | null>();
+  for (const [ten, s] of muc) {
+    if (s.size < 2) continue;
+    const du = [...s].filter((h) => h >= targetH - 1e-9);
+    chon.set(ten, du.length ? Math.min(...du) : null);
+  }
+  return zones.filter((z) => !chon.has(z.name) || chon.get(z.name) === z.hmax);
+}
+
 /** Các xe được vẽ vùng khuất: người quan sát chính + `observer.them` (bản vá web – vd. xe tải và ô tô cùng hiện vùng mù). */
 export const quanSat = (scene: Scene): string[] => [scene.observer.actor, ...(scene.observer.them ?? [])];
 
@@ -177,13 +194,16 @@ export function observerZones(
   if (!actor) return null;
   const pose = poseOf(scene, variant, actor, t);
   const off = new Set(scene.zonesOff?.[variant] ?? []);
-  const all: Zone[] = [...(vocab.vehicles[actor.type]?.zones ?? []), ...(actor.extraZones ?? [])].filter((z) => !off.has(z.name));
+  const all: Zone[] = chonDai([...(vocab.vehicles[actor.type]?.zones ?? []), ...(actor.extraZones ?? [])], scene.observer.targetH).filter(
+    (z) => !off.has(z.name),
+  );
   const zones = all.map((z) => ({ name: z.name, label: z.label, hmax: z.hmax, poly: z.poly.map((q) => toWorld(pose, q)) }));
   // xe container: vùng mù của rơ-moóc đặt theo khung rơ-moóc (gập theo góc khớp nối khi rẽ)
   const tl = vocab.vehicles[actor.type]?.trailer;
   const kr = khungRoMooc(tl, pose);
   if (tl && kr)
-    for (const z of tl.zones) if (!off.has(z.name)) zones.push({ name: z.name, label: z.label, hmax: z.hmax, poly: z.poly.map((q) => toWorld(kr, q)) });
+    for (const z of chonDai(tl.zones, scene.observer.targetH))
+      if (!off.has(z.name)) zones.push({ name: z.name, label: z.label, hmax: z.hmax, poly: z.poly.map((q) => toWorld(kr, q)) });
   return { actor, pose, zones };
 }
 

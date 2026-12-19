@@ -94,6 +94,7 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 - 19/12/2026 Claude – commit `d0eff82`: BM037 vùng đỏ đổi thành vùng mù xe tải (trước vẽ nhầm vùng khuất sau của xe máy do ngân hàng đặt người quan sát là xe máy); BM036, BM040 che bởi núi / trụ cầu → tắt vùng đỏ, chú thích dưới mô phỏng nói rõ. Kiểm tra: vitest src/diemMu 78/78, tsc -b, build (từ D:), chụp 3D BM037 Theo sau + BM040 Trên cao. Chờ kiểm.
 - 19/12/2026 Claude – commit `a00d242`: cảnh có địa hình (BM037) vẽ vùng khuất bằng VungKhuatDoc – cắt theo dải mặt đường + lề, phủ theo cao độ cầu, hết chĩa ra ngoài lan can. Kiểm tra: tsc -b, build (từ D:), chụp 3D BM037 Toàn cảnh + Theo sau. Chờ kiểm.
 - 20/12/2026 Claude – commit `9beceba`: vùng khuất trên cầu cắt theo lòng đường + đệm 0,5 m; `observer.them` vẽ vùng mù nhiều xe (BM037 xe tải + ô tô, BM036/BM040 ô tô); BM037 Đừng làm bám sát đuôi xe tải lọt vùng mù sau. Kiểm tra: vitest src/diemMu 79/79, tsc -b, build (từ D:), chụp 3D BM036/BM037/BM040. Chờ kiểm.
+- 20/12/2026 – MT-045 GĐ1 vùng mù thống nhất (Claude, e84ee1b): xe tải / xe cứu hộ / xe buýt / xe đưa đón / xe khách / container trong Thoát Điểm Mù tính bằng thuật toán dò tia của trang chủ (specs.ts) theo chiều dài xe trong cảnh, 5 dải chiều cao người; bảng `dm_vung_mu` (SQL 083 CHỈ VIẾT TỆP – chờ chủ dự án chạy) + `/admin/vung-mu-xe` thêm/sửa/xoá; chiều cao người bị khuất = chiều cao của "Bạn"; BM011 xe máy chen sát hơn 0,2 m. Kiểm tra: typecheck, test src/diemMu 86/86, vungMuXe (PGlite) 5/5, build; ảnh BM011/015/016/037. Chưa xác minh: trang quản trị trên trình duyệt (cần đăng nhập), SQL 083 trên DB thật. Nhóm 08 tạm chờ.
 - Web: `feat/thoat-diem-mu` + `main` sau khi gộp; trang vẫn noindex, chưa vào menu. Chờ chủ dự án duyệt nhóm 6.
 
 ### 17/12/2026 – MT-044 Thoát Điểm Mù: sửa theo phản hồi (Claude, 713b3aa + ac2c134)
@@ -782,6 +783,7 @@ Dòng bảng việc:
 | MT-042 | GĐ5 Đoạn đường có tình huống: trường học (W.225), công trường (W.227), đám cháy (xe chữa cháy) – xe chạy theo luật | Claude | Chờ kiểm | 3f6a031 | Cần chạy lại SQL 064 (thêm D14_K3, D22_DAN) |
 | MT-043 | Đổi tên Tự dựng ngã tư → Mô phỏng tình huống giao thông, link /mo-phong-tinh-huong-giao-thong (link cũ tự chuyển) | Claude | Chờ kiểm | 910d5f6 | |
 | MT-044 | Thoát Điểm Mù – trang kiến thức B1–B3 + quản lý ảnh/nguồn/bối cảnh trong database (SQL 082, `/admin/thoat-diem-mu`) | Claude | Chờ kiểm | | 17/12: NHÓM 1 (BM001–BM005) xong – trình phát mô phỏng chung + trang bố cục 8–4/điện thoại (8ca5b20), chờ chủ dự án duyệt; nhóm 2–26 chưa làm. Nhánh `feat/thoat-diem-mu` (chủ dự án duyệt từng phần mới gộp `main`). Cần chạy SQL 082 + cấp quyền `diem_mu`; chưa vào menu, noindex Bố cục trang mới + hướng làm tiếp đã chốt 16/12, chưa code: xem `website/docs/diem-mu/bo-cuc-trang-tinh-huong.md`. |
+| MT-045 | Vùng mù thống nhất một nguồn cho toàn web (4 GĐ): database quản trị thêm/sửa/xoá + thuật toán thấy nhau + khi rẽ + hiển thị/Visual QA | Claude | Đang làm | | 20/12: mở việc, kế hoạch + trạng thái ở `website/docs/diem-mu/vung-mu-thong-nhat.md`. Nhóm 08 Thoát Điểm Mù (MT-044) tạm chờ tới khi xong 4 GĐ. Đang làm GĐ1. |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):

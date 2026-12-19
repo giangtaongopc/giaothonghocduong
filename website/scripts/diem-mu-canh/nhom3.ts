@@ -16,8 +16,8 @@ const timLuc = (tu: number, den: number, dk: (t: number) => boolean) => {
  * BM011 – xe máy chen sát đầu xe tải ở đèn đỏ (dựng lại lần 2 theo chủ dự án 17/12/2026). Đường hai làn mỗi chiều:
  * xe lớn đi làn TRÁI (y ∈ [−3,2; 0]), xe máy đi làn PHẢI (y ∈ [−6,5; −3,2]); vạch dừng x = −9,5; đèn tín hiệu đỏ tới
  * giây 9,5 rồi xanh (vẽ thật, không chỉ ghi chữ). Xe tải đi thẳng, đã dừng chờ đèn, đầu xe cách vạch dừng 2 m.
- * Đừng làm: xe máy muốn rẽ trái, đi làn phải lên rồi len sang đứng ngay trước cản xe tải (cách 0,5 m – trong vùng mù
- * trước đầu xe 2,2 m của vocab). Đèn xanh: xe máy nhích lên, ngoặt trái rồi dừng nhường ô tô đi thẳng ngược chiều – vẫn
+ * Đừng làm: xe máy muốn rẽ trái, đi làn phải lên rồi len sang đứng ngay trước cản xe tải (đuôi xe máy cách 0,35 m – trong vùng
+ * mù trước đầu xe tính bằng dò tia cho người lái cao 1,6 m ≈ 1,55 m, vùng mù thống nhất MT-045). Đèn xanh: xe máy nhích lên, ngoặt trái rồi dừng nhường ô tô đi thẳng ngược chiều – vẫn
  * nằm trước đầu xe tải; xe tải không thấy, lăn bánh đi thẳng (1 m/s²) → va chạm.
  * Nên làm: xe máy dừng ở làn phải sau vạch, chếch phía trước bên phải đầu xe (tài xế nhìn thấy qua kính – ngoài vùng
  * khuất), chờ xe tải đi thẳng qua hết giao lộ và ô tô ngược chiều đi qua rồi mới rẽ trái vào đường ngang.
@@ -59,9 +59,9 @@ export function vaBM011(sc: SceneJson) {
     [5, -15, YP],
     [6.2, -11.2, -4.6],
     [7.5, -10.25, -1.9],
-    [7.75, -10.15, YT],
-    [8.0, -10.0, YT],
-    [G + 0.4, -10.0, YT],
+    [7.75, -10.35, YT],
+    [8.0, -10.2, YT],
+    [G + 0.4, -10.2, YT],
     [G + 2.2, -8.6, -0.95],
   ];
   const trSai = quyDao(moSai, 40, 0);

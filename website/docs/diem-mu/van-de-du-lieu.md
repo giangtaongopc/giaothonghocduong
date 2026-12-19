@@ -296,3 +296,14 @@ BM003, BM004, BM005, BM021, BM022, BM025, BM028, BM030 chưa đổi, chờ chủ
   vùng mù xe tải **và** ô tô; BM036, BM040 vẽ vùng mù ô tô (thay vì tắt hết). Vòng đỏ khoanh người / xe nằm trong vùng khuất của
   bất kỳ xe nào trong danh sách; chú thích dưới mô phỏng ghi đủ tên các xe. BM037 Đừng làm: xe máy bám sát đuôi xe tải (còn 5 m –
   lọt vùng mù sau 9 m) trước khi lấn trái vượt; Nên làm giữ cách 12 m, ngoài vùng mù.
+
+## 20/12/2026 – vùng mù thống nhất GĐ1 (MT-045; nhóm 8 tạm chờ)
+
+- Vùng mù vẽ tay của ngân hàng (`vocab.json`) cho xe lớn KHÁC hẳn trang chủ (`src/game/vision/specs.ts`, dò tia, gương QCVN 09:2024). Nay xe tải, xe cứu hộ, xe buýt, xe đưa đón, xe khách, container tính bằng cùng thuật toán trang chủ theo chiều dài xe trong cảnh; cabin / mắt / gương giữ của xe gốc (`xe_tai`, `xe_cuu_ho` ← xe tải thùng; `xe_buyt`, `xe_dua_don` ← xe buýt 7,5 m; `xe_khach` ← xe giường nằm; `xe_container` ← container, chốt kéo 5,3 m sau mũi theo cảnh). Bề rộng giữ của xe gốc (lệch ≤ 0,2 m so với cảnh).
+- Sát thân xe tải hai bên nay KHÔNG còn là vùng mù (gương chính thấy được); hai cánh mù bắt đầu cách thân ~2 m và loe ra; vùng hai bên tính tới ±9,25 m ngang (mép lưới), phía sau vẽ tới 15 m sau đuôi (chủ dự án chọn).
+- Người càng thấp vùng càng rộng: mỗi xe 5 bộ vùng (0,8 / 1,0 / 1,1 / 1,3 / 1,7 m). Ngân hàng để mặc định `targetH` 1,1 m cho mọi cảnh → cảnh mà "Bạn" không phải người quan sát nay lấy chiều cao của "Bạn" (xe máy 1,6 m, xe đạp 1,7 m, học sinh đi bộ 1,3 m, người lớn 1,65 m); BM007, BM013 (1,0 m), BM015 (0,8 m – cúi nhặt đồ) giữ nguyên.
+- BM011 Đừng làm: xe máy chen sát hơn 0,2 m (đuôi xe máy cách cản 0,35 m) để nằm trong vùng mù trước đầu xe tính được (~1,55 m cho người cao 1,6 m).
+- Ô tô con, SUV, xe van, xe tải nhỏ, xe máy, xe đạp, máy công trình: vẫn vùng giả định của ngân hàng – chờ catalogue.
+- Chưa làm (GĐ2): vùng vẫn tràn lên vỉa hè / nhà / sông ở cảnh phẳng; chưa tính che khuất bởi vật khác.
+- Phát hiện kèm (chưa sửa): `zonesOff` của 2 cảnh ghi dạng `["p","goc_trai_sau"]` (cặp xe – vùng) nhưng engine so theo tên vùng → không có tác dụng.
+

@@ -65,6 +65,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { to: "/admin/hoat-dong", label: "Hoạt động", icon: Newspaper, any: ["activity"] },
   { to: "/admin/giao-dien-xe", label: "Giao diện xe", icon: Palette, any: ["skins"] },
   { to: "/admin/thoat-diem-mu", label: "Thoát Điểm Mù", icon: EyeOff, any: ["diem_mu"] },
+  { to: "/admin/vung-mu-xe", label: "Vùng mù theo loại xe", icon: EyeOff, any: ["diem_mu"] },
   { to: "/admin/am-thanh-hieu-ung", label: "Âm thanh & hiệu ứng", icon: Volume2, any: ["sound"] },
   { to: "/admin/kho-de", label: "Kho đề thi đấu", icon: Library, any: ["contest_bank", "contest_review"] },
   { to: "/admin/kho-can-cu", label: "Kho căn cứ pháp lý", icon: Scale, any: ["legal", "contest_bank", "contest_review"] },

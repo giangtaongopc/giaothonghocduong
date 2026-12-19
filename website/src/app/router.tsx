@@ -106,6 +106,7 @@ const AdminBadges = lazy(() => import("@/pages/Admin/Badges"));
 const AdminVehicleSkins = lazy(() => import("@/pages/Admin/VehicleSkins"));
 const AdminFxSound = lazy(() => import("@/pages/Admin/FxSound"));
 const AdminDiemMu = lazy(() => import("@/pages/Admin/DiemMuAdmin"));
+const AdminVungMu = lazy(() => import("@/pages/Admin/VungMuAdmin"));
 const AdminLegalBank = lazy(() => import("@/pages/Admin/LegalBank"));
 const AdminScenarioTemplates = lazy(() => import("@/pages/Admin/ScenarioTemplates"));
 // cổng đăng nhập 2 lớp – chỉ tải khi vào trang quản trị (không nằm trong gói code chung)
@@ -233,6 +234,22 @@ export const router = createBrowserRouter(
               element: (
                 <Aal2Gate title="Thoát Điểm Mù">
                   <AdminDiemMu />
+                </Aal2Gate>
+              ),
+            },
+            {
+              path: "vung-mu-xe",
+              element: (
+                <Aal2Gate title="Vùng mù theo loại xe">
+                  <AdminVungMu />
+                </Aal2Gate>
+              ),
+            },
+            {
+              path: "vung-mu-xe/:loai",
+              element: (
+                <Aal2Gate title="Vùng mù theo loại xe">
+                  <AdminVungMu />
                 </Aal2Gate>
               ),
             },

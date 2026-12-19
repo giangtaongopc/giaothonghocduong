@@ -290,6 +290,23 @@ const VA_CANH: Record<string, (sc: SceneJson) => void> = {
   BM040: (sc) => (vaBM040(sc), khungChuaXuatPhat(sc)),
 };
 
+/**
+ * CHIỀU CAO NGƯỜI BỊ KHUẤT (vùng mù thống nhất MT-045 GĐ1): ngân hàng đặt mặc định observer.targetH = 1,1 m cho mọi cảnh. Vùng mù
+ * xe lớn nay tính bằng dò tia theo chiều cao người (src/diemMu/vungMu.ts) – người càng thấp vùng càng rộng – nên mục tiêu phải
+ * đúng người đang gặp nguy: khi "Bạn" KHÔNG phải người quan sát và cảnh còn để mặc định 1,1 m, lấy chiều cao của "Bạn" theo
+ * cùng số của trang chủ (specs.ts: xe máy 1,6 m, xe đạp 1,7 m, học sinh đi bộ 1,3 m; người lớn / trẻ nhỏ theo vocab).
+ * Cảnh ngân hàng đã cố ý chọn thấp (0,8 m cúi nhặt đồ, 1,0 m) giữ nguyên.
+ */
+const CAO_MUC_TIEU: Record<string, number> = { xe_may: 1.6, xe_dap: 1.7, hoc_sinh: 1.3, nguoi_di_bo: 1.65, cong_nhan: 1.65, tre_em: 1.05 };
+function chieuCaoMucTieu(sc: SceneJson) {
+  const s = sc as unknown as { observer: { actor: string; targetH: number }; actors: { id: string; role: string; type: string }[] };
+  if (s.observer.targetH !== 1.1) return;
+  const ban = s.actors.find((a) => a.role === "player");
+  if (!ban || ban.id === s.observer.actor) return;
+  const h = CAO_MUC_TIEU[ban.type];
+  if (h) s.observer.targetH = h;
+}
+
 const doc = (p: string) => JSON.parse(readFileSync(p, "utf8").replace(/^﻿/, ""));
 
 const tep = resolve(nguon, "scenes.json");
@@ -307,6 +324,7 @@ for (const id of DA_LAM) {
   const ban: SceneJson = structuredClone(sc);
   ban.signs = [...(ban.signs ?? []), ...(BIEN_THEM[id] ?? [])];
   VA_CANH[id]?.(ban);
+  chieuCaoMucTieu(ban);
   writeFileSync(resolve(ra, `${id}.json`), JSON.stringify(ban) + "\n");
 }
 writeFileSync(resolve(ra, "vocab.json"), readFileSync(resolve(nguon, "vocab.json"))); // chép nguyên tệp

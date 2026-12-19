@@ -46,6 +46,8 @@ export interface TraceOptions extends SceneOptions {
   mirrorSamples?: number;
   /** số tia camera theo chiều ngang (dọc tỉ lệ theo góc nhìn) */
   cameraSamples?: number;
+  /** điểm đặc trưng tự chọn (độ cao, đỉnh đầu ĐỨNG ĐẦU) thay điểm của loại người – Thoát Điểm Mù tính theo nhiều chiều cao người */
+  heights?: number[];
 }
 
 /** Lưới quanh xe theo specs.grid (đặc tả 3.1). */
@@ -92,7 +94,7 @@ export function traceVision(spec: VehicleSpec, person: PersonId, opt: TraceOptio
   const sc = buildScene(spec, opt);
   const cell = opt.cell ?? Math.max(0.1, spec.grid.cell);
   const g = gridOf(spec, cell);
-  const heights = personHeights(person);
+  const heights = opt.heights ?? personHeights(person);
   const nCells = g.nu * g.nv;
   const masks = Object.fromEntries(CHANNELS.map((c) => [c, new Uint8Array(nCells)])) as Record<Channel, Uint8Array>;
   const body = new Uint8Array(nCells);
