@@ -338,3 +338,4 @@ BM003, BM004, BM005, BM021, BM022, BM025, BM028, BM030 chưa đổi, chờ chủ
 - BM037: mặt cầu trên sông bị loại khỏi "mặt đi được" nên vùng mù của ô tô / xe tải biến mất khi lên cầu → đã sửa. Vùng mù ô tô con
   vẫn là **số giả định** (gương chiếu hậu hai góc sau + thấp trước / sau) – chờ catalogue thật của chủ dự án.
 - BM040: thêm sự kiện "quay đầu nhìn" (`nhin`) + chống chân khi dừng. Mốc nhìn theo mốc dừng đã có của cảnh (không phải số đo).
+- 20/12/2026 – BM037 Nên làm: xe Bạn chạy ra khỏi khung cảnh (x > 125 m) giữa lúc vượt nên bị ẩn 5 s cuối. Khung BM037 nay chứa trọn đường vượt (x tới 203 m); test mới: xe Bạn đã vào khung thì không được biến mất trước 1 s cuối (mọi cảnh).

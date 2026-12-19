@@ -434,6 +434,9 @@ export function vaBM037(sc: SceneJson) {
   for (let t = 0; t <= dung.duration; t += 0.05)
     if (chongLan(Md.than(t), Od.than(t)) || chongLan(Md.than(t), T.than(t))) throw new Error("BM037: Nên làm chạm nhau");
   dung.tracks = { p: vet(Md, dung.duration), h: vet(Od, dung.duration), s: vet(T, dung.duration) };
+  // khung cảnh chứa trọn đường vượt của Bạn (về làn ở x ≈ 170) – xe ngoài khung bị ẩn, trước đây Bạn biến mất giữa lúc vượt
+  const b = (sc as unknown as { bounds: number[] }).bounds;
+  for (const [, x] of dung.tracks.p) b[2] = Math.max(b[2], Math.ceil(x + 6));
   dung.xiNhan = {
     p: [
       [r2(tOK - 2), r2(tOK + 3), 1],

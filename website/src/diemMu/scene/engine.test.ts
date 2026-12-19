@@ -1504,3 +1504,24 @@ describe("tư thế người lái xe hai bánh (nhóm 08)", () => {
     for (let t = 8.5; t < 13; t += 0.25) expect(tuTheNguoiLai(sc, "wrong", p, t).quayDau).toBeGreaterThanOrEqual(0);
   });
 });
+
+describe("xe Bạn không biến mất giữa chừng", () => {
+  it("đã vào khung cảnh thì còn hiện tới hết cảnh (hoặc lúc va chạm), trừ 1 s cuối", async () => {
+    const { readdirSync } = await import("node:fs");
+    for (const f of readdirSync(D).filter((x) => /^BM\d+\.json$/.test(x))) {
+      const sc = JSON.parse(readFileSync(resolve(D, f), "utf8")) as Scene;
+      const p = sc.actors.find((a) => a.role === "player");
+      if (!p) continue;
+      for (const v of ["wrong", "right"] as const) {
+        const V = sc.variants[v];
+        const het = (V.events.find((e) => e.type === "collision")?.t ?? V.duration) - 1;
+        let vao = false;
+        for (let t = 0; t < het - 1e-6; t += 0.25) {
+          const h = hienXe(sc, v, p, t);
+          if (h) vao = true;
+          else if (vao) expect(h, `${sc.id} ${v} Bạn biến mất lúc ${t}`).toBe(true);
+        }
+      }
+    }
+  });
+});
