@@ -57,6 +57,8 @@ export interface GroundPoly {
   kind: string;
   z: number;
   poly: Pt[];
+  /** Mặt nền theo cao độ dốc (`Scene.terrain`) – đa giác phải là hình chữ nhật thẳng trục (bản vá web). */
+  doc?: boolean;
 }
 export interface Marking {
   style: string;
@@ -75,6 +77,10 @@ export interface SceneObject {
   rot: number;
   poly?: Pt[];
   label?: string;
+  /** Cao độ chân vật (m) – vd. lan can trên cầu, mặt cầu vượt (bản vá web). */
+  z0?: number;
+  /** Góc dốc dọc theo hướng `rot` (rad) – lan can theo dốc cầu (bản vá web). */
+  doc?: number;
   /** Nhà (building): "xuong" = nhà xưởng / kho khu công nghiệp (vách tôn, cửa cuốn lớn) thay cho nhà phố mặc định. */
   kieu?: "xuong";
 }
@@ -91,7 +97,7 @@ export interface SceneActor {
   /** (bản vá web) người này là tài xế của xe có id này, đang xuống xe đi bộ kiểm tra quanh xe. */
   taiXeCua?: string;
 }
-export type EventType = "seen" | "detect" | "brake" | "wait" | "go" | "collision" | "den_xanh" | "xi_nhan";
+export type EventType = "seen" | "detect" | "brake" | "wait" | "go" | "collision" | "den_xanh" | "xi_nhan" | "coi";
 
 /**
  * Đèn tín hiệu giao thông (bản vá web): đỏ cho tới lúc `xanh` của từng phương án, rồi xanh. `huong`: hướng mặt đèn nhìn
@@ -164,6 +170,11 @@ export interface Scene {
    * nhắc tới mà không phải xe, vd. cổng trường người chơi muốn sang – BM027).
    * `theo`: mở đầu cảnh khung Toàn cảnh / Trên cao bám theo xe `id` (vd. xe buýt chạy tới trạm) tới giây `den`, sau đó mới về bạn.
    */
+  /**
+   * Dốc cầu (bản vá web): dải y0 ≤ y ≤ y1 có cao độ theo x (nội suy tuyến tính `profile` [x, z]); ngoài dải cao độ 0.
+   * `gam`: khoảng x mặt cầu nằm trên khoảng trống (sông) – vẽ dầm mỏng thay vì taluy đắp kín.
+   */
+  terrain?: { y0: number; y1: number; profile: [number, number][]; gam?: [number, number] } | null;
   camera?: { toanCanhDoc?: boolean; diem?: [number, number][]; theo?: { id: string; den: number } } | null;
   actors: SceneActor[];
   observer: { actor: string; targetH: number };

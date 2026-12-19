@@ -43,6 +43,28 @@ export function khungRoMooc(tl: TrailerDef | null | undefined, p: Pose): Pose | 
   return { x: p.x + tl.hitch * Math.cos(p.h), y: p.y + tl.hitch * Math.sin(p.h), h: p.h2 ?? p.h, v: p.v };
 }
 
+/** Cao độ mặt đường (m) tại (x, y): trong dải dốc cầu `terrain` nội suy theo x; ngoài dải = 0. */
+export function caoDo(scene: Scene, x: number, y: number): number {
+  const tr = scene.terrain;
+  if (!tr || y < tr.y0 || y > tr.y1) return 0;
+  const p = tr.profile;
+  if (x <= p[0][0]) return p[0][1];
+  for (let i = 0; i + 1 < p.length; i++)
+    if (x <= p[i + 1][0]) {
+      const [xa, za] = p[i];
+      const [xb, zb] = p[i + 1];
+      return za + ((zb - za) * (x - xa)) / (xb - xa || 1);
+    }
+  return p[p.length - 1][1];
+}
+/** Góc dốc (rad, dương = lên) dọc hướng h tại (x, y) – để nghiêng xe theo mặt cầu. */
+export function gocDoc(scene: Scene, x: number, y: number, h: number): number {
+  if (!scene.terrain) return 0;
+  const c = Math.cos(h);
+  const s = Math.sin(h);
+  return Math.atan2(caoDo(scene, x + c * 0.8, y + s * 0.8) - caoDo(scene, x - c * 0.8, y - s * 0.8), 1.6);
+}
+
 export function poseOf(scene: Scene, variant: VariantId, actor: SceneActor, t: number): Pose {
   const tr = scene.variants[variant].tracks[actor.id];
   if (tr?.length) return sampleTrack(tr, t);
@@ -209,6 +231,8 @@ export function chuSuKien(s: Scene, e: SceneEvent, variant?: VariantId): string 
       return "Đèn tín hiệu chuyển xanh";
     case "xi_nhan":
       return `${nhan(s, e.by)} bật xi nhan ${e.huong === 1 ? "trái" : "phải"}`;
+    case "coi":
+      return `${nhan(s, e.by)} bấm còi`;
     case "collision":
       return `Va chạm: ${nhan(s, e.a)} và ${nhan(s, e.b)}${e.kmh ? `, ${Math.round(e.kmh)} km/h` : ""}`;
   }
