@@ -177,7 +177,8 @@ export interface Scene {
   terrain?: { y0: number; y1: number; profile: [number, number][]; gam?: [number, number] } | null;
   camera?: { toanCanhDoc?: boolean; diem?: [number, number][]; theo?: { id: string; den: number } } | null;
   actors: SceneActor[];
-  observer: { actor: string; targetH: number };
+  /** them (bản vá web): các xe khác cũng vẽ vùng khuất (vd. BM037 xe tải + ô tô). */
+  observer: { actor: string; targetH: number; them?: string[] };
   zonesOff: Record<VariantId, string[]>;
   conflict: { x: number; y: number; note: string } | null;
   variants: Record<VariantId, Variant>;

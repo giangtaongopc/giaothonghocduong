@@ -23,6 +23,7 @@ import {
   trongVungKhuat,
   xiNhan,
   xiNhanGhi,
+  quanSat,
   caoDo,
 } from "./engine";
 import type { Scene, Vocab } from "./types";
@@ -1440,6 +1441,18 @@ describe("nhóm 8 – địa hình và công trình (đèo, đỉnh dốc cầu,
     // va chạm gần đỉnh cầu
     const va = sc.variants.wrong.events.find((e) => e.type === "collision")!;
     expect(Math.abs(va.x!)).toBeLessThan(20);
+  });
+
+  it("vùng đỏ là vùng mù của xe lớn / ô tô, không phải xe máy của bạn; BM037 có cả xe tải và ô tô, xe máy bám đuôi nằm trong vùng mù xe tải", () => {
+    for (const id of IDS) {
+      const sc = doc(id);
+      for (const q of quanSat(sc)) expect(sc.actors.find((a) => a.id === q)!.type, `${id} ${q}`).not.toBe("xe_may");
+    }
+    const sc = doc("BM037");
+    expect(quanSat(sc)).toEqual(["s", "h"]);
+    expect(observerZones(sc, v8, "right", 2, "h")!.zones.length).toBeGreaterThan(0);
+    const tVa = sc.variants.wrong.events.find((e) => e.type === "collision")!.t;
+    expect(dsT(tVa).some((t) => trongVungKhuat(sc, v8, "wrong", t).some((x) => x.actor.id === "p"))).toBe(true);
   });
 
   it("BM040 dưới cầu vượt: rẽ trái qua khe (không quay đầu), Nên làm dừng hẳn ở mép khe chờ ô tô qua", () => {

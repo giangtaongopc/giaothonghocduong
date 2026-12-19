@@ -26,6 +26,7 @@ import {
   phaDen,
   trongKhung,
   observerZones,
+  quanSat,
   poseOf,
   quyDaoConLai,
   thoiDiemVaCham,
@@ -595,16 +596,22 @@ function catNua(poly: [number, number][], k: 0 | 1, v: number, dau: 1 | -1): [nu
 const TAM_TOI_DA = 1200;
 
 /**
- * Vùng khuất của người quan sát trên cảnh có địa hình (cầu, dốc – `scene.terrain`): vẽ theo toạ độ thế giới mỗi khung, CẮT theo
- * dải mặt đường + lề của địa hình (y0…y1 – không chĩa ra ngoài lan can, lơ lửng trên sông) và PHỦ theo cao độ: chia dải 1 m theo
- * x, mỗi đỉnh lấy caoDo + 0,25 m. (Tấm phẳng gắn vào xe như cảnh đất bằng sẽ nghiêng theo xe và xuyên / nổi khỏi mặt dốc.)
+ * Vùng khuất của (các) người quan sát trên cảnh có địa hình (cầu, dốc – `scene.terrain`): vẽ theo toạ độ thế giới mỗi khung, CẮT theo
+ * lòng đường nhựa của dải địa hình + đệm 0,5 m (không tràn lên lề, ra ngoài lan can, lơ lửng trên sông) và PHỦ theo cao độ: chia dải
+ * 1 m theo x, mỗi đỉnh lấy caoDo + 0,25 m. (Tấm phẳng gắn vào xe như cảnh đất bằng sẽ nghiêng theo xe và xuyên / nổi khỏi mặt dốc.)
  */
 function VungKhuatDoc({ scene, vocab, variant, layT }: { scene: Scene; vocab: Vocab; variant: VariantId; layT: () => number }) {
   const tr = scene.terrain!;
-  const n = useMemo(() => observerZones(scene, vocab, variant, 0)?.zones.length ?? 0, [scene, vocab, variant]);
+  // dải cắt: lòng đường nhựa nằm trên địa hình (nền doc) + đệm 0,5 m; không có thì cả dải địa hình
+  const [ya, yb] = useMemo(() => {
+    const ys = scene.ground.filter((g) => g.doc && g.kind === "asphalt").flatMap((g) => g.poly.map((q) => q[1]));
+    return ys.length ? [Math.max(tr.y0, Math.min(...ys) - 0.5), Math.min(tr.y1, Math.max(...ys) + 0.5)] : [tr.y0, tr.y1];
+  }, [scene, tr]);
+  const ids = useMemo(() => quanSat(scene), [scene]);
+  const n = useMemo(() => ids.map((id) => observerZones(scene, vocab, variant, 0, id)?.zones.length ?? 0), [ids, scene, vocab, variant]);
   const bo = useMemo(
     () =>
-      Array.from({ length: n }, () => {
+      Array.from({ length: n.reduce((a, b) => a + b, 0) }, () => {
         const geo = new THREE.BufferGeometry();
         geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(TAM_TOI_DA * 9), 3).setUsage(THREE.DynamicDrawUsage));
         geo.setDrawRange(0, 0);
@@ -616,15 +623,15 @@ function VungKhuatDoc({ scene, vocab, variant, layT }: { scene: Scene; vocab: Vo
   useEffect(() => () => bo.forEach((b) => (b.geo.dispose(), b.mat.dispose())), [bo]);
   useFrame(() => {
     const t = layT();
-    const oz = observerZones(scene, vocab, variant, t);
+    const oz = ids.flatMap((id) => observerZones(scene, vocab, variant, t, id)?.zones ?? []);
     const bi = new Set(trongVungKhuat(scene, vocab, variant, t).map((x) => x.zone));
     const off = new Set(scene.zonesOff?.[variant] ?? []);
     bo.forEach(({ geo, mat }, i) => {
-      const z = oz?.zones[i];
+      const z = oz[i];
       mat.visible = !!z && !off.has(z.name);
       if (!z || !mat.visible) return;
       mat.opacity = bi.has(z.label) ? 0.55 : z.hmax >= scene.observer.targetH ? 0.3 : 0.12;
-      const P = catNua(catNua(z.poly as [number, number][], 1, tr.y0, 1), 1, tr.y1, -1);
+      const P = catNua(catNua(z.poly as [number, number][], 1, ya, 1), 1, yb, -1);
       const arr = geo.getAttribute("position") as THREE.BufferAttribute;
       let dinh = 0; // số đỉnh đã ghi (3 đỉnh / tam giác)
       if (P.length >= 3) {
@@ -1462,7 +1469,7 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
           variant={variant}
           actor={a}
           layT={layT}
-          laQuanSat={a.id === scene.observer.actor}
+          laQuanSat={quanSat(scene).includes(a.id)}
           anNguoi={goc === "nguoi-lai" && a.id === player.id}
         />
       ))}
