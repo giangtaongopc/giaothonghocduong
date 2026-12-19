@@ -156,6 +156,14 @@ function nenTaiDai(scene: Scene, y: number) {
   return { trongCau, gam };
 }
 
+/**
+ * Vật nằm DƯỚI mặt đường dốc / mặt cầu (vd. trụ cầu dưới gầm): chân vật đặt ở cao độ tuyệt đối `z0` (mặc định 0 – như hình 3D vẽ),
+ * đỉnh thấp hơn mặt đường tại tâm vật → không chắn ai trên mặt đường, không che tầm nhìn trên cầu.
+ */
+function duoiMatDuong(scene: Scene, o: SceneObject): boolean {
+  return !!scene.terrain && (o.z0 ?? 0) + o.h < caoDo(scene, o.x, o.y) - 0.05;
+}
+
 const _cacheMat = new WeakMap<Scene, MatDiDuoc>();
 export function matDiDuoc(scene: Scene): MatDiDuoc {
   const c = _cacheMat.get(scene);
@@ -165,7 +173,7 @@ export function matDiDuoc(scene: Scene): MatDiDuoc {
   const n = Math.ceil((by1 - y0) / DY) + 1;
   const nen = scene.ground.filter((g) => NEN_DI_DUOC.has(g.kind));
   const nuoc = scene.ground.filter((g) => g.kind === "water");
-  const dac = scene.objects.filter((o) => VAT_DAC.has(o.kind) && !(o.z0 && o.z0 > 2)).map(dayVat);
+  const dac = scene.objects.filter((o) => VAT_DAC.has(o.kind) && !(o.z0 && o.z0 > 2) && !duoiMatDuong(scene, o)).map(dayVat);
   const dai: Khoang[] = [];
   for (let i = 0; i < n; i++) {
     const y = y0 + i * DY;
@@ -222,13 +230,9 @@ function vatCheTinh(scene: Scene, vocab: Vocab): VatChe[] {
   const c = _cacheTinh.get(scene);
   if (c) return c;
   const out = scene.objects
-    .filter((o) => VAT_CHE.has(o.kind) && !(o.z0 && o.z0 > 2))
-    .map((o) => {
-      const day = dayVat(o);
-      const cx = day.reduce((s, p) => s + p[0], 0) / day.length;
-      const cy = day.reduce((s, p) => s + p[1], 0) / day.length;
-      return { day, dinh: caoDo(scene, cx, cy) + (o.z0 ?? 0) + Math.max(o.h || vocab.objects[o.kind]?.h || 1, 0.05) };
-    });
+    .filter((o) => VAT_CHE.has(o.kind) && !(o.z0 && o.z0 > 2) && !duoiMatDuong(scene, o))
+    // chân vật ở cao độ tuyệt đối z0 (mặc định 0, như hình 3D vẽ)
+    .map((o) => ({ day: dayVat(o), dinh: (o.z0 ?? 0) + Math.max(o.h || vocab.objects[o.kind]?.h || 1, 0.05) }));
   _cacheTinh.set(scene, out);
   return out;
 }

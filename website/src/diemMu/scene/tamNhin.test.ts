@@ -200,9 +200,9 @@ describe("tầm nhìn trên cảnh thật", () => {
 
 // Đối chiếu với mốc "seen" do bộ sinh cảnh nhóm 5–7 tính bằng hình học riêng (nhom5.ts nhinThay – mặt phẳng, nhà che):
 // 0,4 s trước mốc người nhìn còn bị che, 0,4 s sau mốc đã thấy. (BM002 – trẻ đứng giữa hai ô tô cao hơn tầm mắt em: theo chiều cao
-// thì em vẫn bị che; BM037 – địa hình nhóm 08 đang chờ duyệt: không đưa vào.)
+// thì em vẫn bị che – không đưa vào.)
 describe("nhìn nhau khớp mốc thấy nhau của cảnh", () => {
-  for (const id of ["BM004", "BM005", "BM010", "BM021", "BM022", "BM028", "BM036", "BM040"])
+  for (const id of ["BM004", "BM005", "BM010", "BM021", "BM022", "BM028", "BM036", "BM037", "BM040"])
     it(id, () => {
       const s = canh(id);
       for (const v of ["wrong", "right"] as const)

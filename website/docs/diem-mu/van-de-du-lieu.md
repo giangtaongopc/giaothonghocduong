@@ -325,3 +325,9 @@ BM003, BM004, BM005, BM021, BM022, BM025, BM028, BM030 chưa đổi, chờ chủ
 
 - Báo cáo tự sinh `docs/diem-mu/qa-vung-mu.md` (`npm run diem-mu:qa-vung`): 0 cảnh có vùng ngoài mặt đi được. Vùng đỏ ~59% trên mặt nhựa, phần còn lại trên vỉa hè / lề cỏ (đúng – người đi bộ có thể đứng đó). BM018 (xe tải, xe đạp) chỉ 29% đỏ trên đường vì cánh mù hông xe tải phủ ra lề cỏ rộng.
 - Đã soát bằng mắt bảng ảnh 64 cảnh × cách (góc Trên cao, giữa cảnh): không thấy vùng tràn lên nhà / sông. BM040: bóng tím dưới gầm cầu rộng (hàng trụ + bồn cây che) – đúng ý cảnh.
+
+## 20/12/2026 – nhóm 8 soát lại sau vùng mù thống nhất (MT-045 xong)
+
+- BM037: hai trụ cầu dưới gầm từng bị tính như tường chắn trên mặt cầu → đã sửa (vật dưới mặt đường không che). Bóng tím BM037 nay chỉ còn chỗ đỉnh dốc che thật (~3 m² trung bình mỗi khung).
+- BM036 (mỏm núi che khúc cua), BM037 (đỉnh dốc cầu), BM040 (hàng trụ cầu + bồn cây che): mốc "thấy nhau" của cảnh khớp thuật toán thấy nhau hai chiều.
+- Còn ghi lại (không thuộc nhóm 8): BM002 mốc thấy nhau tính trên mặt phẳng, theo chiều cao (em 1,4 m, SUV 1,75 m) có lúc vẫn bị che.
