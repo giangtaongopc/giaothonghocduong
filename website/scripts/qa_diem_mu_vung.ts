@@ -77,7 +77,6 @@ for (const f of readdirSync(D)
         for (const [ten, m] of [
           ["mu", l.mu],
           ["mu", l.muThap],
-          ["che", l.che],
         ] as const) {
           const r = doLop(s, kq.y0, m, dt[ten], md);
           tam += r.tam;
@@ -85,6 +84,12 @@ for (const f of readdirSync(D)
         }
         tam += doLop(s, kq.y0, l.muNoi, {}, md).tam;
         if (l.muNoi.size) coXiNhan++;
+      }
+      if (kq.ban) {
+        // tím: chỗ Bạn không thấy
+        const r = doLop(s, kq.y0, kq.ban.che, dt.che, md);
+        tam += r.tam;
+        ngoai += r.ngoai;
       }
       for (const x of q) {
         const r = doLop(s, kq.y0, x.dai, dt.quet, md);

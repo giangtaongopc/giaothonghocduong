@@ -577,7 +577,7 @@ function PlayerCore({
           {(
             [
               ["mu", MAU_MU, "Vùng mù", coVungDo],
-              ["che", MAU_CHE, "Bị che khuất", true],
+              ["che", MAU_CHE, "Bạn không thấy (bị che)", true],
               ["quet", MAU_QUET, "Vùng quét khi rẽ", coXeDai],
             ] as const
           )
@@ -602,11 +602,12 @@ function PlayerCore({
           {coVungDo ? (
             <>
               Vùng đỏ: vùng người lái {nguoiCoVung.map((a) => a.label.toLowerCase()).join(" và ")} không nhìn thấy (hai vùng chồng nhau thì đỏ đậm hơn); vùng
-              tím: chỗ bị nhà, xe khác hoặc đỉnh dốc che khuất tầm nhìn; vòng đỏ / tím: người, xe đang khuất vì lý do đó. Vùng chỉ vẽ trên lòng đường, lề, vỉa
-              hè – nơi người và xe có thể có mặt. Xe bật xi nhan: vùng mù bên rẽ đỏ đậm hơn.
+              tím: chỗ BẠN không nhìn thấy vì bị nhà, trụ, bồn cây, xe khác hoặc đỉnh dốc che (tính trong 40 m quanh Bạn); vòng đỏ: người, xe đang trong vùng
+              mù; vòng tím: người, xe đang bị che khuất với Bạn. Vùng chỉ vẽ trên lòng đường, lề, vỉa hè – nơi người và xe có thể có mặt. Xe bật xi nhan: vùng
+              mù bên rẽ đỏ đậm hơn.
             </>
           ) : (
-            "Ở cảnh này tầm nhìn bị che bởi địa hình, công trình (núi, đỉnh dốc, trụ cầu…), không phải vùng mù của xe nên không vẽ vùng đỏ; vùng tím là chỗ bị che khuất tầm nhìn."
+            "Ở cảnh này tầm nhìn bị che bởi địa hình, công trình (núi, đỉnh dốc, trụ cầu…), không phải vùng mù của xe nên không vẽ vùng đỏ; vùng tím là chỗ BẠN không nhìn thấy vì bị che (trong 40 m quanh Bạn)."
           )}
           {coXeDai && (
             <>

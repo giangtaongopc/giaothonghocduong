@@ -25,6 +25,7 @@ import {
   xiNhanGhi,
   quanSat,
   caoDo,
+  tuTheNguoiLai,
 } from "./engine";
 import type { Scene, Vocab } from "./types";
 import { apVungMu, type VungMuBo } from "../vungMu";
@@ -1481,5 +1482,25 @@ describe("nhóm 8 – địa hình và công trình (đèo, đỉnh dốc cầu,
     expect(Math.abs(xp.y)).toBeLessThan(2.5);
     // lúc bạn đã dừng ở khe, ô tô vẫn chưa qua
     expect(poseOf(sc, "right", h, tCho).x).toBeLessThan(xp.x);
+  });
+});
+
+describe("tư thế người lái xe hai bánh (nhóm 08)", () => {
+  const sc = JSON.parse(readFileSync(resolve(__dirname, "../../data/diem-mu/scenes/BM040.json"), "utf8")) as Scene;
+  const p = sc.actors.find((a) => a.id === "p")!;
+  it("BM040 Nên làm: dừng ở vạch nhìn trái, dừng ở khe chống chân nhìn phải; đang chạy thì không", () => {
+    const vach = tuTheNguoiLai(sc, "right", p, 7.6);
+    expect(vach.chongChan).toBe(true);
+    expect(vach.quayDau).toBeGreaterThan(1);
+    const khe = tuTheNguoiLai(sc, "right", p, 13.6);
+    expect(khe.chongChan).toBe(true);
+    expect(khe.quayDau).toBeLessThan(-1);
+    const chay = tuTheNguoiLai(sc, "right", p, 10.5);
+    expect(chay.chongChan).toBe(false);
+    expect(chay.quayDau).toBe(0);
+    expect(mocSuKien(sc, "right").some((m) => m.chu.some((c) => c.includes("nhìn sang bên phải")))).toBe(true);
+  });
+  it("BM040 Đừng làm: không dừng ở khe, không nhìn phải", () => {
+    for (let t = 8.5; t < 13; t += 0.25) expect(tuTheNguoiLai(sc, "wrong", p, t).quayDau).toBeGreaterThanOrEqual(0);
   });
 });

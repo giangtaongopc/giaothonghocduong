@@ -96,3 +96,16 @@ Web có hai nguồn vùng mù lệch nhau:
   chắn ngang mặt cầu, xe máy "không thấy" ô tô cả khi đã qua đỉnh. Sửa `tamNhin.ts`: chân vật ở cao độ tuyệt đối `z0` (như hình 3D vẽ);
   vật có đỉnh thấp hơn mặt đường tại chỗ nó (`duoiMatDuong`) không trừ khỏi mặt đi được, không che. Nay BM036, BM037, BM040 khớp
   mốc thấy nhau của cảnh cả hai chiều (BM037 vào test đối chiếu). QA chạy lại: 0 lỗi.
+- 20/12/2026 – góp ý nhóm 08 của chủ dự án (3 ý):
+  - **Vùng tím đổi nghĩa**: trước tính bóng che từ mắt NGƯỜI QUAN SÁT (tài xế ô tô / xe tải) trong 25 m – nhìn như chỗ "của Bạn" mà
+    lại không phải. Nay tím = **chỗ BẠN không nhìn thấy** vì nhà, trụ, bồn cây, xe khác hoặc đỉnh dốc che, tính từ mắt "Bạn" (vai
+    `player`) trong 40 m (`tamNhinBan`, `KetQuaTamNhin.ban`; vật thấp hơn 1,4 m – `CAO_CAN_THAY` – không che). Vòng tím = người /
+    xe đang bị che với Bạn. Vùng đỏ vẫn theo từng người quan sát; tím không còn trừ phần đỏ (hai nghĩa khác nhau). Nút "Bạn không
+    thấy (bị che)" + chú thích đổi theo.
+  - **Mặt cầu BM037 bị coi là rỗng**: trong dải cầu, mặt sông dưới khoảng `gam` bị trừ luôn khỏi mặt cầu → trên cầu (x −22…22)
+    không vẽ được vùng mù nào (ô tô "không có vùng mù" lúc va chạm). Sửa `matDiDuoc`: nước trong khoảng gam nằm dưới mặt cầu, không
+    trừ. Test cầu trước đây không kiểm gì – nay kiểm mặt cầu đi được + ô tô có vùng mù lúc va chạm.
+  - **Người đi xe hai bánh quan sát**: dừng (v < 0,15 m/s) thì chống chân trái xuống đường; sự kiện mới `nhin` (`huong` 1 trái /
+    −1 phải, `den` lúc quay lại) quay đầu + mũ ~65° (`tuTheNguoiLai` trong engine; `Scooter` prop `tuThe`, đầu + chân trái nướng
+    riêng – `DauNguoiLai`, `ChanTraiNguoiLai` trong RiderModel). BM040: dừng ở vạch nhìn trái; Nên làm dừng ở mép khe nhìn phải
+    qua khe trụ cầu. Góc "Mắt bạn" chưa quay theo đầu.

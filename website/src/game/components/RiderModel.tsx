@@ -8,7 +8,7 @@ import { EBikeScooter } from "@/vehicles3d/ebikeScooter";
 import { CityBike } from "@/vehicles3d/bicycles";
 import { Moped } from "@/vehicles3d/moped";
 import { HelmetModel } from "@/helmet/HelmetScene";
-import { BODY_DIM, riderPose, type Ride, type Vec3 } from "../drive/riderPose";
+import { BODY_DIM, riderPose, twoBone, type Ride, type Vec3 } from "../drive/riderPose";
 
 const SKIN = "#F2C49B";
 const SHIRT = "#FFFFFF";
@@ -53,6 +53,8 @@ export function RiderBody({
   bag: withBag = true,
   simpleHelmet = false,
   shirt = SHIRT,
+  boDau = false,
+  boChanTrai = false,
 }: {
   ride: Ride;
   helmetColor: string;
@@ -60,9 +62,12 @@ export function RiderBody({
   simpleHelmet?: boolean;
   /** Màu áo (mặc định áo trắng học sinh; người lớn lái mô tô: áo khác, không cặp). */
   shirt?: string;
+  /** Không vẽ đầu + mũ (vẽ riêng bằng `DauNguoiLai` để quay đầu nhìn sang bên). */
+  boDau?: boolean;
+  /** Không vẽ chân trái (vẽ riêng bằng `ChanTraiNguoiLai` để chống chân khi dừng). */
+  boChanTrai?: boolean;
 }) {
   const p = riderPose(ride);
-  const D = BODY_DIM;
   const back: Vec3 = [-Math.cos(p.lean), Math.sin(p.lean), 0];
   const mid: Vec3 = [(p.hipC[0] + p.shoulderC[0]) / 2, (p.hipC[1] + p.shoulderC[1]) / 2, 0];
   const bag: Vec3 = [mid[0] + back[0] * 0.2, mid[1] + back[1] * 0.2 + 0.04, 0];
@@ -90,12 +95,7 @@ export function RiderBody({
           <Limb a={s.shoulder} b={s.elbow} r={0.052} color={shirt} />
           <Limb a={s.elbow} b={s.hand} r={0.04} color={SKIN} />
           <Ball at={s.hand} r={0.045} color={SKIN} />
-          <Limb a={s.hip} b={s.knee} r={0.068} color={PANTS} />
-          <Limb a={s.knee} b={s.ankle} r={0.055} color={PANTS} />
-          <mesh position={[s.foot[0] + 0.03, s.foot[1] + 0.035, s.foot[2]]}>
-            <boxGeometry args={[0.24, 0.07, 0.1]} />
-            <meshLambertMaterial color={SHOE} />
-          </mesh>
+          {!(boChanTrai && i === 1) && <Chan hip={s.hip} knee={s.knee} ankle={s.ankle} foot={s.foot} />}
           {/* quai cặp vắt qua vai */}
           {withBag && (
             <Limb
@@ -107,6 +107,30 @@ export function RiderBody({
           )}
         </group>
       ))}
+      {!boDau && <DauVaMu ride={ride} helmetColor={helmetColor} simpleHelmet={simpleHelmet} />}
+    </group>
+  );
+}
+
+function Chan({ hip, knee, ankle, foot }: { hip: Vec3; knee: Vec3; ankle: Vec3; foot: Vec3 }) {
+  return (
+    <>
+      <Limb a={hip} b={knee} r={0.068} color={PANTS} />
+      <Limb a={knee} b={ankle} r={0.055} color={PANTS} />
+      <mesh position={[foot[0] + 0.03, foot[1] + 0.035, foot[2]]}>
+        <boxGeometry args={[0.24, 0.07, 0.1]} />
+        <meshLambertMaterial color={SHOE} />
+      </mesh>
+    </>
+  );
+}
+
+/** Đầu, tóc gáy, tai, mắt + mũ bảo hiểm (toạ độ khung mô hình). */
+function DauVaMu({ ride, helmetColor, simpleHelmet }: { ride: Ride; helmetColor: string; simpleHelmet: boolean }) {
+  const D = BODY_DIM;
+  const h = riderPose(ride).head;
+  return (
+    <group>
       {/* đầu, tóc gáy, tai, mắt */}
       <Ball at={h} r={D.headR} color={SKIN} />
       <Ball at={[h[0] - 0.035, h[1] - 0.01, 0]} r={D.headR * 0.97} color={HAIR} scale={[1, 0.95, 1]} />
@@ -140,14 +164,39 @@ export function RiderBody({
   );
 }
 
+/** Gốc quay đầu (chân cổ) trong khung mô hình. */
+export function coNguoiLai(ride: Ride): Vec3 {
+  const h = riderPose(ride).head;
+  return [h[0], h[1] - 0.08, 0];
+}
+
+/** Đầu + mũ dời về gốc ở chân cổ: đặt trong nhóm tại `coNguoiLai(ride)` rồi quay quanh trục đứng (dương = nhìn sang trái). */
+export function DauNguoiLai({ ride, helmetColor }: { ride: Ride; helmetColor: string }) {
+  const c = coNguoiLai(ride);
+  return (
+    <group position={[-c[0], -c[1], -c[2]]}>
+      <DauVaMu ride={ride} helmetColor={helmetColor} simpleHelmet={false} />
+    </group>
+  );
+}
+
+/** Chân trái: đặt trên sàn / bàn đạp (`chong` = false) hoặc chống xuống mặt đường cạnh xe (`chong` = true). */
+export function ChanTraiNguoiLai({ ride, chong }: { ride: Ride; chong: boolean }) {
+  const s = riderPose(ride).sides[1];
+  if (!chong) return <Chan hip={s.hip} knee={s.knee} ankle={s.ankle} foot={s.foot} />;
+  const D = BODY_DIM;
+  const leg = twoBone(s.hip, [s.hip[0] + 0.12, D.ankle, -0.34], D.thigh, D.shin, [0.8, 0.5, -0.25]);
+  return <Chan hip={s.hip} knee={leg.mid} ankle={leg.end} foot={[leg.end[0] + 0.03, leg.end[1] - D.ankle, leg.end[2]]} />;
+}
+
 /** Xe chi tiết + người lái, chưa nướng (khung X về trước). */
-export function RiderAssembly({ ride, color, helmetColor }: { ride: Ride; color: string; helmetColor: string }) {
+export function RiderAssembly({ ride, color, helmetColor, tach = false }: { ride: Ride; color: string; helmetColor: string; tach?: boolean }) {
   return (
     <group>
       {ride === "xe-dap-dien" && <EBikeScooter color={color} />}
       {ride === "xe-dap" && <CityBike accent={color} />}
       {ride === "xe-may" && <Moped color={color} />}
-      <RiderBody ride={ride} helmetColor={helmetColor} bag={ride !== "xe-may"} />
+      <RiderBody ride={ride} helmetColor={helmetColor} bag={ride !== "xe-may"} boDau={tach} boChanTrai={tach} />
     </group>
   );
 }

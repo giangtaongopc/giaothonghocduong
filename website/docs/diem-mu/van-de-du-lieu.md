@@ -331,3 +331,10 @@ BM003, BM004, BM005, BM021, BM022, BM025, BM028, BM030 chưa đổi, chờ chủ
 - BM037: hai trụ cầu dưới gầm từng bị tính như tường chắn trên mặt cầu → đã sửa (vật dưới mặt đường không che). Bóng tím BM037 nay chỉ còn chỗ đỉnh dốc che thật (~3 m² trung bình mỗi khung).
 - BM036 (mỏm núi che khúc cua), BM037 (đỉnh dốc cầu), BM040 (hàng trụ cầu + bồn cây che): mốc "thấy nhau" của cảnh khớp thuật toán thấy nhau hai chiều.
 - Còn ghi lại (không thuộc nhóm 8): BM002 mốc thấy nhau tính trên mặt phẳng, theo chiều cao (em 1,4 m, SUV 1,75 m) có lúc vẫn bị che.
+
+## 20/12/2026 – nhóm 8: góp ý vùng tím, ô tô BM037, quan sát BM040
+
+- Vùng tím nay là chỗ **Bạn** không nhìn thấy (tính từ mắt Bạn, 40 m) – trước tính từ mắt tài xế ô tô nên dễ hiểu nhầm.
+- BM037: mặt cầu trên sông bị loại khỏi "mặt đi được" nên vùng mù của ô tô / xe tải biến mất khi lên cầu → đã sửa. Vùng mù ô tô con
+  vẫn là **số giả định** (gương chiếu hậu hai góc sau + thấp trước / sau) – chờ catalogue thật của chủ dự án.
+- BM040: thêm sự kiện "quay đầu nhìn" (`nhin`) + chống chân khi dừng. Mốc nhìn theo mốc dừng đã có của cảnh (không phải số đo).

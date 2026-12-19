@@ -27,7 +27,9 @@ export const LOP_HIEN_DU: LopHien = { mu: true, che: true, quet: true };
 /** Bề cao một dải (m). */
 export const DY = 0.2;
 /** Bóng che chỉ tính trong bán kính này quanh mắt người lái (m). */
-export const BAN_KINH_CHE = 25;
+export const BAN_KINH_CHE = 40;
+/** Chiều cao người / xe cần thấy khi tính chỗ BẠN không nhìn thấy (≈ mui ô tô con, đầu người nhỏ): vật thấp hơn thì không che. */
+export const CAO_CAN_THAY = 1.4;
 
 // ---------------------------------------------------------------------------------------------------- khoảng một chiều
 /** Danh sách khoảng rời nhau, tăng dần. */
@@ -181,7 +183,9 @@ export function matDiDuoc(scene: Scene): MatDiDuoc {
     const cat = (ds: typeof nen) => hopKhoang(...ds.map((g) => khoangDaGiac(g.poly, y)));
     // dải cầu có khoảng trên sông (gam): ở khoảng đó chỉ tính mặt cầu (nền doc), bờ / nước dưới gầm cầu bỏ
     let k = gam ? hopKhoang(cat(nen.filter((g) => g.doc)), truKhoang(cat(nen.filter((g) => !g.doc)), [[gam[0], gam[1]]])) : cat(nen);
-    k = truKhoang(k, cat(nuoc.filter((g) => !trongCau || !g.doc)));
+    // nước: trừ đi, trừ phần nằm dưới mặt cầu (khoảng gam của dải cầu) – trước đây trừ cả phần này nên mặt cầu thành rỗng
+    const nk = cat(nuoc.filter((g) => !trongCau || !g.doc));
+    k = truKhoang(k, gam ? truKhoang(nk, [[gam[0], gam[1]]]) : nk);
     k = truKhoang(k, hopKhoang(...dac.map((p) => khoangDaGiac(p, y))));
     dai.push(k);
   }
@@ -308,7 +312,10 @@ export interface LopQuanSat {
 }
 export interface KetQuaTamNhin {
   y0: number;
+  /** vùng mù của từng người quan sát (`che` rỗng – bóng che tính từ mắt Bạn ở `ban`) */
   lop: LopQuanSat[];
+  /** chỗ BẠN không nhìn thấy: `che` + `bong` (null khi Bạn chưa vào cảnh / không tính) */
+  ban: LopQuanSat | null;
 }
 
 /** Vùng nằm bên trái (1) / phải (−1) của xe – theo độ lệch ngang của tâm vùng so với trục xe; ở giữa (trước / sau): 0. */
@@ -325,12 +332,9 @@ function dangQuanSat(scene: Scene, variant: VariantId, a: SceneActor, t: number)
 }
 
 export function tinhTamNhin(scene: Scene, vocab: Vocab, variant: VariantId, t: number, opt: { R?: number; che?: boolean } = {}): KetQuaTamNhin {
-  const R = opt.R ?? BAN_KINH_CHE;
   const md = matDiDuoc(scene);
   const cao = scene.observer.targetH;
   const off = new Set(scene.zonesOff?.[variant] ?? []);
-  const tinh = vatCheTinh(scene, vocab);
-  const xe = vatCheXe(scene, vocab, variant, t);
   const lop: LopQuanSat[] = [];
   for (const id of quanSat(scene)) {
     const a = scene.actors.find((x) => x.id === id);
@@ -343,65 +347,86 @@ export function tinhTamNhin(scene: Scene, vocab: Vocab, variant: VariantId, t: n
     const xi = xiNhan(scene, variant, a, t);
     const noi = xi && o ? zones.filter((z) => benVung(z.poly, o.pose) === xi) : [];
     const mat = matCua(scene, vocab, variant, a, t);
-    const bong =
-      opt.che === false
-        ? []
-        : [...tinh, ...xe.filter((v) => v.id !== id)]
-            .map((v) => ({ id: v.id, poly: bongChe(mat, v, cao, R) }))
-            .filter((b): b is { id: string | undefined; poly: Pt[] } => !!b.poly);
     const ys = zs.flatMap((z) => z.poly.map((p) => p[1]));
-    const ya = Math.min(mat.y - R, ...ys);
-    const yb = Math.max(mat.y + R, ...ys);
-    const i0 = Math.max(0, Math.floor((ya - md.y0) / DY));
-    const i1 = Math.min(md.dai.length - 1, Math.ceil((yb - md.y0) / DY));
     const mu = new Map<number, Khoang>();
     const muThap = new Map<number, Khoang>();
     const muNoi = new Map<number, Khoang>();
-    const che = new Map<number, Khoang>();
-    for (let i = i0; i <= i1; i++) {
-      const di = md.dai[i];
-      if (!di.length) continue;
-      const y = md.y0 + i * DY;
-      const m = giaoKhoang(hopKhoang(...zones.map((z) => khoangDaGiac(z.poly, y))), di);
-      if (m.length) mu.set(i, m);
-      if (noi.length && m.length) {
-        const mn = giaoKhoang(hopKhoang(...noi.map((z) => khoangDaGiac(z.poly, y))), m);
-        if (mn.length) muNoi.set(i, mn);
+    if (ys.length) {
+      const i0 = Math.max(0, Math.floor((Math.min(...ys) - md.y0) / DY));
+      const i1 = Math.min(md.dai.length - 1, Math.ceil((Math.max(...ys) - md.y0) / DY));
+      for (let i = i0; i <= i1; i++) {
+        const di = md.dai[i];
+        if (!di.length) continue;
+        const y = md.y0 + i * DY;
+        const m = giaoKhoang(hopKhoang(...zones.map((z) => khoangDaGiac(z.poly, y))), di);
+        if (m.length) mu.set(i, m);
+        if (noi.length && m.length) {
+          const mn = giaoKhoang(hopKhoang(...noi.map((z) => khoangDaGiac(z.poly, y))), m);
+          if (mn.length) muNoi.set(i, mn);
+        }
+        if (thap.length) {
+          const mt = truKhoang(giaoKhoang(hopKhoang(...thap.map((z) => khoangDaGiac(z.poly, y))), di), m);
+          if (mt.length) muThap.set(i, mt);
+        }
       }
-      if (thap.length) {
-        const mt = truKhoang(giaoKhoang(hopKhoang(...thap.map((z) => khoangDaGiac(z.poly, y))), di), m);
-        if (mt.length) muThap.set(i, mt);
-      }
-      const dy = y - mat.y;
-      if (Math.abs(dy) >= R) continue;
-      const nua = Math.sqrt(R * R - dy * dy);
-      const tron: Khoang = [[mat.x - nua, mat.x + nua]];
-      let c = giaoKhoang(hopKhoang(...bong.map((b) => khoangDaGiac(b.poly, y))), giaoKhoang(di, tron));
-      // đỉnh dốc: lấy mẫu 1 m trên phần đi được trong dải địa hình
-      if (scene.terrain && y >= scene.terrain.y0 && y <= scene.terrain.y1 && opt.che !== false) {
-        const doc: Khoang = [];
-        for (const [a0, b0] of giaoKhoang(di, tron))
-          for (let x = a0 + 0.5; x < b0; x += 1)
-            if (docChe(scene, mat, x, y, cao)) {
-              const l = doc[doc.length - 1];
-              if (l && x - 0.5 <= l[1] + 1e-6) l[1] = Math.min(b0, x + 0.5);
-              else doc.push([Math.max(a0, x - 0.5), Math.min(b0, x + 0.5)]);
-            }
-        c = hopKhoang(c, doc);
-      }
-      c = truKhoang(c, m);
-      if (c.length) che.set(i, c);
     }
-    lop.push({ id, mat, mu, muThap, muNoi, xiNhan: xi, che, bong });
+    lop.push({ id, mat, mu, muThap, muNoi, xiNhan: xi, che: new Map(), bong: [] });
   }
-  return { y0: md.y0, lop };
+  return { y0: md.y0, lop, ban: opt.che === false ? null : tamNhinBan(scene, vocab, variant, t, opt.R ?? BAN_KINH_CHE) };
+}
+
+/** "Bạn" của cảnh (người chơi). */
+export function banCua(scene: Scene): SceneActor | undefined {
+  return scene.actors.find((a) => a.role === "player");
+}
+
+/**
+ * CHỖ BẠN KHÔNG NHÌN THẤY (tím): bóng che nhìn từ mắt "Bạn" – nhà, tường, trụ, bồn cây, xe khác, đỉnh dốc – trong bán kính R, chỉ
+ * trên mặt đi được. Người / xe cao `CAO_CAN_THAY` đứng trong đó thì Bạn không thấy.
+ */
+export function tamNhinBan(scene: Scene, vocab: Vocab, variant: VariantId, t: number, R = BAN_KINH_CHE): LopQuanSat | null {
+  const ban = banCua(scene);
+  if (!ban || !hienXe(scene, variant, ban, t)) return null;
+  const md = matDiDuoc(scene);
+  const cao = CAO_CAN_THAY;
+  const mat = matCua(scene, vocab, variant, ban, t);
+  const bong = [...vatCheTinh(scene, vocab), ...vatCheXe(scene, vocab, variant, t).filter((v) => v.id !== ban.id)]
+    .map((v) => ({ id: v.id, poly: bongChe(mat, v, cao, R) }))
+    .filter((b): b is { id: string | undefined; poly: Pt[] } => !!b.poly);
+  const che = new Map<number, Khoang>();
+  const i0 = Math.max(0, Math.floor((mat.y - R - md.y0) / DY));
+  const i1 = Math.min(md.dai.length - 1, Math.ceil((mat.y + R - md.y0) / DY));
+  for (let i = i0; i <= i1; i++) {
+    const di = md.dai[i];
+    if (!di.length) continue;
+    const y = md.y0 + i * DY;
+    const dy = y - mat.y;
+    if (Math.abs(dy) >= R) continue;
+    const nua = Math.sqrt(R * R - dy * dy);
+    const vung = giaoKhoang(di, [[mat.x - nua, mat.x + nua]]);
+    let c = giaoKhoang(hopKhoang(...bong.map((b) => khoangDaGiac(b.poly, y))), vung);
+    // đỉnh dốc: lấy mẫu 1 m trên phần đi được trong dải địa hình
+    if (scene.terrain && y >= scene.terrain.y0 && y <= scene.terrain.y1) {
+      const doc: Khoang = [];
+      for (const [a0, b0] of vung)
+        for (let x = a0 + 0.5; x < b0; x += 1)
+          if (docChe(scene, mat, x, y, cao)) {
+            const l = doc[doc.length - 1];
+            if (l && x - 0.5 <= l[1] + 1e-6) l[1] = Math.min(b0, x + 0.5);
+            else doc.push([Math.max(a0, x - 0.5), Math.min(b0, x + 0.5)]);
+          }
+      c = hopKhoang(c, doc);
+    }
+    if (c.length) che.set(i, c);
+  }
+  return { id: ban.id, mat, mu: new Map(), muThap: new Map(), muNoi: new Map(), xiNhan: 0, che, bong };
 }
 
 // ---------------------------------------------------------------------------------------------------- tra điểm / nhìn nhau
 /** Điểm (x, y) có bị che với mắt không (bóng của vật khác `boQua`, hoặc đỉnh dốc). */
-export function biCheTai(scene: Scene, l: LopQuanSat, x: number, y: number, boQua?: string): boolean {
+export function biCheTai(scene: Scene, l: LopQuanSat, x: number, y: number, boQua?: string, cao = scene.observer.targetH): boolean {
   if (l.bong.some((b) => b.id !== boQua && pointInPoly([x, y], b.poly))) return true;
-  return docChe(scene, l.mat, x, y, scene.observer.targetH);
+  return docChe(scene, l.mat, x, y, cao);
 }
 
 export type LyDo = "vung_mu" | "bi_che";
@@ -410,7 +435,10 @@ export interface TrangThaiKhuat {
   ds: { actor: SceneActor; nguoiQuanSat: string; lyDo: LyDo }[];
 }
 
-/** Người / xe nào đang bị khuất với (các) người quan sát lúc t: trong vùng mù (ưu tiên) hoặc bị vật / xe khác / đỉnh dốc che. */
+/**
+ * Người / xe nào đang bị khuất lúc t: trong vùng mù của người quan sát (ưu tiên, đỏ) hoặc bị vật / xe khác / đỉnh dốc che khỏi mắt
+ * BẠN (tím).
+ */
 export function trangThaiKhuat(scene: Scene, vocab: Vocab, variant: VariantId, t: number, kq = tinhTamNhin(scene, vocab, variant, t)): TrangThaiKhuat {
   const ds: TrangThaiKhuat["ds"] = [];
   const cao = scene.observer.targetH;
@@ -422,9 +450,16 @@ export function trangThaiKhuat(scene: Scene, vocab: Vocab, variant: VariantId, t
       if (a.id === l.id || a.role === "obstacle" || !hienXe(scene, variant, a, t) || ds.some((d) => d.actor.id === a.id)) continue;
       const p = poseOf(scene, variant, a, t);
       if (zones.some((z) => pointInPoly([p.x, p.y], z.poly))) ds.push({ actor: a, nguoiQuanSat: l.id, lyDo: "vung_mu" });
-      else if (biCheTai(scene, l, p.x, p.y, a.id)) ds.push({ actor: a, nguoiQuanSat: l.id, lyDo: "bi_che" });
     }
   }
+  const b = kq.ban;
+  if (b)
+    for (const a of scene.actors) {
+      if (a.id === b.id || a.role === "obstacle" || !hienXe(scene, variant, a, t) || ds.some((d) => d.actor.id === a.id)) continue;
+      const p = poseOf(scene, variant, a, t);
+      if (Math.hypot(p.x - b.mat.x, p.y - b.mat.y) < BAN_KINH_CHE && biCheTai(scene, b, p.x, p.y, a.id, CAO_CAN_THAY))
+        ds.push({ actor: a, nguoiQuanSat: b.id, lyDo: "bi_che" });
+    }
   return { ds };
 }
 
@@ -591,21 +626,8 @@ export function tamNhinVe(
   if (!_che || _che.scene !== scene || _che.vocab !== vocab || _che.variant !== variant || _che.tq !== tq)
     _che = { scene, vocab, variant, tq, kq: tinhTamNhin(scene, vocab, variant, tq), quet: vungQuet(scene, vocab, variant, tq) };
   const mu = tinhTamNhin(scene, vocab, variant, t, { che: false });
-  const ch = _che.kq;
-  const kq: KetQuaTamNhin = {
-    y0: mu.y0,
-    lop: mu.lop.map((l) => {
-      const c = ch.lop.find((x) => x.id === l.id);
-      if (!c) return l;
-      // bóng che (lúc tq) trừ phần vùng mù lúc t để hai lớp không chồng
-      const che = new Map<number, Khoang>();
-      for (const [i, k] of c.che) {
-        const r = truKhoang(k, l.mu.get(i) ?? []);
-        if (r.length) che.set(i, r);
-      }
-      return { ...l, che, bong: c.bong };
-    }),
-  };
+  // chỗ Bạn không thấy (lúc tq, thay đổi chậm) + vùng mù đúng lúc t
+  const kq: KetQuaTamNhin = { y0: mu.y0, lop: mu.lop, ban: _che.kq.ban };
   const quet = _che.quet;
   _ve = { scene, vocab, variant, t, kq, tt: trangThaiKhuat(scene, vocab, variant, t, kq), quet, trongQuet: trongVungQuet(scene, variant, t, quet, kq.y0) };
   return _ve;
