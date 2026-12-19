@@ -33,7 +33,7 @@ import {
   xiNhanGhi,
 } from "@/diemMu/scene/engine";
 import type { DenTinHieu as DenTinHieuData, Pt, Scene, SceneActor, SceneObject, TrailerDef, VariantId, Vocab } from "@/diemMu/scene/types";
-import { DAI_XE_QUET, MAU_CHE, MAU_MU, MAU_QUET, hinhThang, tamNhinVe, type Khoang } from "@/diemMu/scene/tamNhin";
+import { DAI_XE_QUET, LOP_HIEN_DU, MAU_CHE, MAU_MU, MAU_QUET, hinhThang, tamNhinVe, type LopHien, type Khoang } from "@/diemMu/scene/tamNhin";
 import { GopKhoi } from "../GopKhoi";
 import { SeatRig, type DongHo, type SeatPose } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
 import { ChiLop, KhungNho, LOP_KHUNG_NHO, loaiGhe, xeLonCua } from "./MatBan";
@@ -53,6 +53,8 @@ export interface Canh3DProps {
   /** Thời điểm hiện tại (giây), đọc mỗi khung hình */
   layT: () => number;
   onPerf?: (fps: number, calls: number) => void;
+  /** lớp vùng đang hiện (nút trong chú giải) */
+  hien?: LopHien;
 }
 
 const MAU_VACH: Record<string, string> = { yellow: "#F2C200", white: "#FFFFFF", red: "#E5383B" };
@@ -564,25 +566,30 @@ const LOP_VE = [
 type LopVe = (typeof LOP_VE)[number][0] | "quet";
 
 /** Ghi các hình thang của một lớp khoảng vào mảng tam giác (x, cao, −y), phủ theo cao độ: cảnh có địa hình chia 1 m theo x. */
-function triKhoang(scene: Scene, y0: number, m: Map<number, Khoang>): number[] {
+function triKhoang(scene: Scene, y0: number, m: Map<number, Khoang>, buoc = 1): number[] {
   const out: number[] = [];
   const doc = !!scene.terrain;
   const z = (x: number, y: number) => (doc ? caoDo(scene, x, y) : 0) + 0.2;
-  hinhThang(y0, m, (a0, b0, ya, a1, b1, yb) => {
-    const n = doc ? Math.max(1, Math.ceil(Math.max(b0 - a0, b1 - a1))) : 1;
-    for (let k = 0; k < n; k++) {
-      const [p, q] = [k / n, (k + 1) / n];
-      const xa0 = a0 + (b0 - a0) * p;
-      const xa1 = a0 + (b0 - a0) * q;
-      const xb0 = a1 + (b1 - a1) * p;
-      const xb1 = a1 + (b1 - a1) * q;
-      const A = [xa0, z(xa0, ya), -ya];
-      const B = [xa1, z(xa1, ya), -ya];
-      const C = [xb1, z(xb1, yb), -yb];
-      const E = [xb0, z(xb0, yb), -yb];
-      out.push(...A, ...B, ...C, ...A, ...C, ...E);
-    }
-  });
+  hinhThang(
+    y0,
+    m,
+    (a0, b0, ya, a1, b1, yb) => {
+      const n = doc ? Math.max(1, Math.ceil(Math.max(b0 - a0, b1 - a1))) : 1;
+      for (let k = 0; k < n; k++) {
+        const [p, q] = [k / n, (k + 1) / n];
+        const xa0 = a0 + (b0 - a0) * p;
+        const xa1 = a0 + (b0 - a0) * q;
+        const xb0 = a1 + (b1 - a1) * p;
+        const xb1 = a1 + (b1 - a1) * q;
+        const A = [xa0, z(xa0, ya), -ya];
+        const B = [xa1, z(xa1, ya), -ya];
+        const C = [xb1, z(xb1, yb), -yb];
+        const E = [xb0, z(xb0, yb), -yb];
+        out.push(...A, ...B, ...C, ...A, ...C, ...E);
+      }
+    },
+    buoc,
+  );
   return out;
 }
 
@@ -591,7 +598,12 @@ function triKhoang(scene: Scene, y0: number, m: Map<number, Khoang>): number[] {
  * lan can) + bóng che tím (sau nhà, xe khác, đỉnh dốc) + GĐ3: vùng bên đang xi nhan đậm hơn, vùng thân sau / rơ-moóc quét vào trong cua
  * (cam). Dựng lại mỗi khung từ tamNhinVe (vùng mù đúng t, bóng che + vùng quét ~10 lần / giây).
  */
-function LopKhuat3D({ scene, vocab, variant, layT }: { scene: Scene; vocab: Vocab; variant: VariantId; layT: () => number }) {
+/** Máy yếu (màn cảm ứng hoặc ≤ 4 nhân): tính vùng ≤ 12 lần / giây, nối dải cách một (một nửa số tam giác). */
+const MAY_NHE = typeof window !== "undefined" && (!!window.matchMedia?.("(pointer: coarse)").matches || (navigator.hardwareConcurrency ?? 8) <= 4);
+/** Lớp vẽ → nút bật / tắt nào điều khiển. */
+const NUT_LOP: Record<LopVe, keyof LopHien> = { che: "che", muThap: "mu", mu: "mu", muNoi: "mu", quet: "quet" };
+
+function LopKhuat3D({ scene, vocab, variant, layT, hien }: { scene: Scene; vocab: Vocab; variant: VariantId; layT: () => number; hien: LopHien }) {
   const bo = useMemo(() => {
     const tao = (id: string, k: LopVe, mau: string, op: number) => {
       const geo = new THREE.BufferGeometry();
@@ -608,11 +620,20 @@ function LopKhuat3D({ scene, vocab, variant, layT }: { scene: Scene; vocab: Voca
     return [...quanSat(scene).flatMap((id) => LOP_VE.map(([k, mau, op]) => tao(id, k, mau, op))), ...dai.map((a) => tao(a.id, "quet", MAU_QUET, 0.45))];
   }, [scene, vocab]);
   useEffect(() => () => bo.forEach((b) => (b.geo.dispose(), b.mat.dispose())), [bo]);
+  // cùng kết quả với khung trước (đang dừng, hoặc máy yếu giữa hai lần tính) → không dựng lại hình
+  const truoc = useRef<{ kq: unknown; hien: LopHien } | null>(null);
   useFrame(() => {
-    const { kq, quet } = tamNhinVe(scene, vocab, variant, layT());
+    const tn = tamNhinVe(scene, vocab, variant, layT(), MAY_NHE);
+    const { kq, quet } = tn;
+    if (truoc.current && truoc.current.kq === tn && truoc.current.hien === hien) return;
+    truoc.current = { kq: tn, hien };
     for (const b of bo) {
+      if (!hien[NUT_LOP[b.k]]) {
+        b.mat.visible = false;
+        continue;
+      }
       const m = b.k === "quet" ? quet.find((q) => q.id === b.id)?.dai : kq.lop.find((x) => x.id === b.id)?.[b.k];
-      const v = m ? triKhoang(scene, kq.y0, m) : [];
+      const v = m ? triKhoang(scene, kq.y0, m, MAY_NHE ? 2 : 1) : [];
       let arr = b.geo.getAttribute("position") as THREE.BufferAttribute;
       if (v.length > arr.array.length) {
         arr = new THREE.BufferAttribute(new Float32Array(Math.ceil((v.length * 1.5) / 18) * 18), 3).setUsage(THREE.DynamicDrawUsage);
@@ -844,6 +865,7 @@ function XeView({
   actor,
   layT,
   anNguoi = false,
+  hien: lopHien,
 }: {
   scene: Scene;
   vocab: Vocab;
@@ -852,6 +874,7 @@ function XeView({
   layT: () => number;
   /** Máy quay đang ở mắt người lái xe này → chỉ vẽ xe, không vẽ người */
   anNguoi?: boolean;
+  hien: LopHien;
 }) {
   const d = vocab.vehicles[actor.type];
   const L = d?.L ?? 2;
@@ -899,12 +922,12 @@ function XeView({
     if (lui.current) lui.current.visible = dangLui(scene, variant, actor, t);
     if (vong.current) {
       // vòng quanh người / xe đang khuất: đỏ = trong vùng mù, tím = bị nhà / xe khác / đỉnh dốc che
-      const tn = tamNhinVe(scene, vocab, variant, t);
-      const k = tn.tt.ds.find((x) => x.actor.id === actor.id);
+      const tn = tamNhinVe(scene, vocab, variant, t, MAY_NHE);
+      const k = tn.tt.ds.find((x) => x.actor.id === actor.id && (x.lyDo === "vung_mu" ? lopHien.mu : lopHien.che));
       vong.current.visible = !!k;
       if (k) vong.current.material = k.lyDo === "vung_mu" ? VONG_DO : VONG_CHE;
       // vòng cam ngoài: đang đứng trong vùng thân sau xe dài sắp quét qua
-      if (vongQuet.current) vongQuet.current.visible = tn.trongQuet.some((x) => x.actor.id === actor.id);
+      if (vongQuet.current) vongQuet.current.visible = lopHien.quet && tn.trongQuet.some((x) => x.actor.id === actor.id);
     }
     if (ride) {
       // nghiêng theo tốc độ quay hướng; xi nhan khi sắp đổi hướng (theo quỹ đạo 1,5 s tới)
@@ -1202,7 +1225,7 @@ const GUONG_MOI_KHUNG = CAM_UNG ? 1 : undefined;
 // → thấy lòng hẻm và cả khung (nhìn xiên thì mái nhà che kín hẻm; lùi ít mà thấp thì xe phía sau lọt khỏi khung)
 const datToanCanh = (sp: number, doc = false): DatMay => (doc ? { lui: 5, cao: 24 + sp } : { lui: 11 + sp * 0.35, cao: 12 + sp * 0.5 });
 
-function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
+function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU }: Canh3DProps) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const gl = useThree((s) => s.gl);
   const player = scene.actors.find((a) => a.role === "player") ?? scene.actors[0];
@@ -1433,9 +1456,18 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
         <DenTinHieu3D key={i + variant} d={d} variant={variant} layT={layT} />
       ))}
       {scene.actors.map((a) => (
-        <XeView key={a.id + variant} scene={scene} vocab={vocab} variant={variant} actor={a} layT={layT} anNguoi={goc === "nguoi-lai" && a.id === player.id} />
+        <XeView
+          key={a.id + variant}
+          scene={scene}
+          vocab={vocab}
+          variant={variant}
+          actor={a}
+          layT={layT}
+          anNguoi={goc === "nguoi-lai" && a.id === player.id}
+          hien={hien}
+        />
       ))}
-      <LopKhuat3D scene={scene} vocab={vocab} variant={variant} layT={layT} />
+      <LopKhuat3D scene={scene} vocab={vocab} variant={variant} layT={layT} hien={hien} />
       {scene.actors
         .filter((a) => a.role !== "obstacle" && scene.variants[variant].tracks[a.id]?.length > 1)
         .map((a) => (

@@ -6,7 +6,7 @@ import { CircleCheck, CircleX, Maximize, Minimize, Pause, Play, RectangleHorizon
 import { TrafficLight } from "@/components/fx/TrafficLight";
 import { guessQuality } from "@/game/drive/quality";
 import { khongVachDiBo, mocSuKien, quanSat, thoiDiemVaCham } from "@/diemMu/scene/engine";
-import { DAI_XE_QUET } from "@/diemMu/scene/tamNhin";
+import { DAI_XE_QUET, LOP_HIEN_DU, MAU_CHE, MAU_MU, MAU_QUET, type LopHien } from "@/diemMu/scene/tamNhin";
 import { loadScene, loadVocab } from "@/diemMu/scene/load";
 import type { Scene, VariantId, Vocab } from "@/diemMu/scene/types";
 import type { GocMay } from "./Scene3D";
@@ -178,6 +178,8 @@ function PlayerCore({
       });
   }, [scene, vocab, variant]);
   const coVungDo = nguoiCoVung.length > 0;
+  // nút bật / tắt từng lớp vùng (giáo viên có thể cho xem riêng từng loại)
+  const [hien, setHien] = useState<LopHien>(LOP_HIEN_DU);
   // có xe dài / container (có thể có vùng quét khi rẽ) → thêm chú giải vùng cam
   const coXeDai = useMemo(
     () =>
@@ -413,10 +415,10 @@ function PlayerCore({
               // đang tải cảnh 3D: giữ khung 3D chờ (KHÔNG thay bằng hình 2D – đã chọn 3D thì chỉ hiện 3D)
               fallback={<ChoTai chu="Đang tải hình 3D…" className="h-full w-full" />}
             >
-              <Canh3D scene={scene} vocab={vocab} variant={variant} goc={goc} layT={layT} onPerf={onPerf} />
+              <Canh3D scene={scene} vocab={vocab} variant={variant} goc={goc} layT={layT} onPerf={onPerf} hien={hien} />
             </Suspense>
           ) : (
-            <Scene2D scene={scene} vocab={vocab} variant={variant} t={t} />
+            <Scene2D scene={scene} vocab={vocab} variant={variant} t={t} hien={hien} />
           )}
 
           {/* góc trên bên phải: FPS đứng ngay trước các nút góc máy (góc trên bên trái để khung Toàn cảnh thu nhỏ của Mắt bạn); điện thoại thêm nút 3D/2D */}
@@ -569,6 +571,30 @@ function PlayerCore({
             </li>
           ))}
         </ol>
+      )}
+      {!gon && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Bật / tắt các vùng trên hình">
+          {(
+            [
+              ["mu", MAU_MU, "Vùng mù", coVungDo],
+              ["che", MAU_CHE, "Bị che khuất", true],
+              ["quet", MAU_QUET, "Vùng quét khi rẽ", coXeDai],
+            ] as const
+          )
+            .filter(([, , , co]) => co)
+            .map(([k, mau, chu]) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={hien[k]}
+                onClick={() => setHien((h) => ({ ...h, [k]: !h[k] }))}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border-2 px-2.5 text-sm font-bold ${hien[k] ? "border-ink bg-white" : "border-line bg-cream text-muted line-through"}`}
+              >
+                <span aria-hidden className="inline-block h-3.5 w-3.5 rounded-sm" style={{ background: mau, opacity: hien[k] ? 0.75 : 0.3 }} />
+                {chu}
+              </button>
+            ))}
+        </div>
       )}
       {!gon && (
         <p className="mt-2 text-sm text-muted">

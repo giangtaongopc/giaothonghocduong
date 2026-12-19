@@ -32,8 +32,8 @@ Web có hai nguồn vùng mù lệch nhau:
 |---|---|---|
 | 1 | **Một nguồn vùng mù**: bảng database + trang quản trị thêm / sửa / xoá; dữ liệu khởi tạo sinh từ `specs.ts` cho 6 xe lớn + số giả định cho xe còn thiếu; Thoát Điểm Mù đọc vùng từ nguồn này thay `vocab.json`; container tách vùng đầu kéo / rơ-moóc theo chốt kéo; hiển thị phía sau tối đa 15 m | **Đã duyệt** 20/12; SQL 083 chủ dự án đã chạy (kiểm 17 dòng) |
 | 2 | **Thuật toán thấy nhau**: A thấy B = B ngoài vùng mù của A **và** đường ngắm không bị nhà / núi / xe khác / đỉnh dốc che; tính hai chiều; vùng chồng nhau (không ai thấy ai) vẽ đậm; cắt theo **chỗ người / xe có thể có mặt** (mặt đường, lề, vỉa hè – bỏ mặt sông, sau lan can, trong nhà; KHÔNG cắt theo vạch làn), bám mặt đường / cầu; bóng che vẽ màu thứ hai | **Đã duyệt** 20/12 |
-| 3 | **Khi rẽ**: vùng mù quay theo cabin / rơ-moóc; vùng bánh sau quét vào trong cua (chênh lệch bánh xe) tính từ quỹ đạo; xi nhan bật → tô nổi vùng bên rẽ + vùng quét | Xong – chờ duyệt |
-| 4 | **Hiển thị giáo dục + điện thoại yếu + Visual QA**: tính vùng 10–15 lần/giây trên máy yếu, giới hạn tam giác; chụp tự động mọi cảnh, đếm điểm ảnh đỏ ngoài mặt đường; cầu vượt / hầm nhiều tầng khi có cảnh cần | Chờ làm |
+| 3 | **Khi rẽ**: vùng mù quay theo cabin / rơ-moóc; vùng bánh sau quét vào trong cua (chênh lệch bánh xe) tính từ quỹ đạo; xi nhan bật → tô nổi vùng bên rẽ + vùng quét | **Đã duyệt** 20/12 |
+| 4 | **Hiển thị giáo dục + điện thoại yếu + Visual QA**: tính vùng 10–15 lần/giây trên máy yếu, giới hạn tam giác; chụp tự động mọi cảnh, đếm điểm ảnh đỏ ngoài mặt đường; cầu vượt / hầm nhiều tầng khi có cảnh cần | Xong – chờ duyệt |
 
 ## Nhật ký
 
@@ -77,3 +77,17 @@ Web có hai nguồn vùng mù lệch nhau:
     mà quỹ đạo theo tâm xe thì vùng quét chỉ gần đúng.
   - Test: BM011 xe tải đi thẳng không có vùng quét; BM016 container rẽ phải → vùng quét > 15 m², phần lớn bên phải; vùng quét chỉ
     trên mặt đi được; xi nhan → `muNoi` nằm trong vùng mù.
+- 20/12/2026: chủ dự án duyệt GĐ3.
+- 20/12/2026 – GĐ4 xong (chờ duyệt):
+  - **Máy yếu** (màn cảm ứng hoặc ≤ 4 nhân): `tamNhinVe(..., nhe)` tính cả vùng mù theo t làm tròn 1/12 s (≤ 12 lần / giây), `hinhThang`
+    nối dải cách một (một nửa số tam giác). Mọi máy: khung nào cùng kết quả với khung trước (đang dừng, hoặc giữa hai lần tính) thì
+    không dựng lại hình.
+  - **Hiển thị giáo dục**: dưới khung mô phỏng có nút màu bật / tắt từng lớp – "Vùng mù" (đỏ), "Bị che khuất" (tím), "Vùng quét khi
+    rẽ" (cam, chỉ cảnh có xe dài); tắt lớp thì vòng cùng màu cũng tắt (`LopHien`, 3D + 2D).
+  - **Visual QA tự động**: `npm run diem-mu:qa-vung` (`scripts/qa_diem_mu_vung.ts`, ~4 phút) quét mọi cảnh × 2 cách × mỗi 0,25 s →
+    `docs/diem-mu/qa-vung-mu.md`: diện tích đỏ / tím / cam theo loại nền, phần nằm ngoài mặt đi được (phải 0 – thoát mã 1 nếu khác),
+    tam giác lớn nhất, thời gian tính. Lần chạy 20/12: 0 lỗi; trung vị 1,8 ms, 95% ≤ 8,3 ms; tam giác ≤ 1 630 / khung.
+    Chụp ảnh mọi cảnh: `node scripts/qa_diem_mu_anh.mjs <thư mục> [3d|2d] [phần thời gian]` (cần preview cổng 5199 + Chrome gỡ lỗi
+    cổng 9344) → mỗi cảnh × cách một ảnh + bảng tổng `tong.jpg`.
+  - **Cầu vượt / hầm nhiều tầng**: chỉ BM040 có cầu vượt, mọi người / xe ở mặt đất dưới gầm → chưa cần; khi có cảnh xe chạy TRÊN cầu
+    vượt thì mặt đi được phải tách theo tầng (chưa làm).
