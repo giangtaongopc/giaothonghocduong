@@ -5,7 +5,7 @@ import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState
 import { CircleCheck, CircleX, Maximize, Minimize, Pause, Play, RectangleHorizontal, RotateCcw, Square } from "lucide-react";
 import { TrafficLight } from "@/components/fx/TrafficLight";
 import { guessQuality } from "@/game/drive/quality";
-import { khongVachDiBo, mocSuKien, thoiDiemVaCham } from "@/diemMu/scene/engine";
+import { khongVachDiBo, mocSuKien, quanSat, thoiDiemVaCham } from "@/diemMu/scene/engine";
 import { loadScene, loadVocab } from "@/diemMu/scene/load";
 import type { Scene, VariantId, Vocab } from "@/diemMu/scene/types";
 import type { GocMay } from "./Scene3D";
@@ -167,12 +167,16 @@ function PlayerCore({
   const V = scene.variants[variant];
   const T = V.duration;
   // có vùng đỏ để vẽ không (cảnh che bởi địa hình / công trình thì tắt hết vùng khuất của xe – zonesOff)
-  const coVungDo = useMemo(() => {
-    const a = scene.actors.find((x) => x.id === scene.observer.actor);
-    const d = a ? vocab.vehicles[a.type] : undefined;
+  const nguoiCoVung = useMemo(() => {
     const off = new Set(scene.zonesOff?.[variant] ?? []);
-    return [...(d?.zones ?? []), ...(d?.trailer?.zones ?? []), ...(a?.extraZones ?? [])].some((z) => !off.has(z.name));
+    return quanSat(scene)
+      .map((id) => scene.actors.find((x) => x.id === id))
+      .filter((a): a is NonNullable<typeof a> => {
+        const d = a ? vocab.vehicles[a.type] : undefined;
+        return !!a && [...(d?.zones ?? []), ...(d?.trailer?.zones ?? []), ...(a.extraZones ?? [])].some((z) => !off.has(z.name));
+      });
   }, [scene, vocab, variant]);
+  const coVungDo = nguoiCoVung.length > 0;
   const tc = thoiDiemVaCham(V);
   const moc = useMemo(() => mocSuKien(scene, variant), [scene, variant]);
   // 3D hay 2D CHỈ đổi khi người xem bấm nút – không bao giờ tự chuyển (kể cả khi máy chậm hoặc đang tải).
@@ -560,10 +564,7 @@ function PlayerCore({
         <p className="mt-2 text-sm text-muted">
           Hình mô phỏng tự sinh từ dữ liệu ({scene.status.toLowerCase()}); kích thước, tốc độ, vùng khuất là số giả định để dựng hình.{" "}
           {coVungDo ? (
-            <>
-              Vùng đỏ: vùng người lái {scene.actors.find((a) => a.id === scene.observer.actor)?.label.toLowerCase()} không nhìn thấy; vòng đỏ: người/xe đang nằm
-              trong vùng đó.
-            </>
+            <>Vùng đỏ: vùng người lái {nguoiCoVung.map((a) => a.label.toLowerCase()).join(" và ")} không nhìn thấy; vòng đỏ: người/xe đang nằm trong vùng đó.</>
           ) : (
             "Ở cảnh này tầm nhìn bị che bởi địa hình, công trình (núi, đỉnh dốc, trụ cầu…), không phải vùng mù của xe nên không vẽ vùng đỏ."
           )}

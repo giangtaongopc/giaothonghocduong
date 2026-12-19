@@ -162,9 +162,18 @@ export interface ZoneWorld {
   hmax: number;
 }
 
-/** Vùng khuất của người quan sát tại t: vùng theo loại xe + vùng riêng của tình huống, trừ vùng đã tắt trong kịch bản, đặt theo vị trí xe. */
-export function observerZones(scene: Scene, vocab: Vocab, variant: VariantId, t: number): { actor: SceneActor; pose: Pose; zones: ZoneWorld[] } | null {
-  const actor = scene.actors.find((a) => a.id === scene.observer.actor);
+/** Các xe được vẽ vùng khuất: người quan sát chính + `observer.them` (bản vá web – vd. xe tải và ô tô cùng hiện vùng mù). */
+export const quanSat = (scene: Scene): string[] => [scene.observer.actor, ...(scene.observer.them ?? [])];
+
+/** Vùng khuất của người quan sát (mặc định người quan sát chính) tại t: vùng theo loại xe + vùng riêng của tình huống, trừ vùng đã tắt trong kịch bản, đặt theo vị trí xe. */
+export function observerZones(
+  scene: Scene,
+  vocab: Vocab,
+  variant: VariantId,
+  t: number,
+  id: string = scene.observer.actor,
+): { actor: SceneActor; pose: Pose; zones: ZoneWorld[] } | null {
+  const actor = scene.actors.find((a) => a.id === id);
   if (!actor) return null;
   const pose = poseOf(scene, variant, actor, t);
   const off = new Set(scene.zonesOff?.[variant] ?? []);
@@ -178,18 +187,20 @@ export function observerZones(scene: Scene, vocab: Vocab, variant: VariantId, t:
   return { actor, pose, zones };
 }
 
-/** Các xe/người khác đang nằm trong vùng khuất của người quan sát (tính theo tâm và chiều cao mục tiêu). */
+/** Các xe/người khác đang nằm trong vùng khuất của (các) người quan sát (tính theo tâm và chiều cao mục tiêu). */
 export function trongVungKhuat(scene: Scene, vocab: Vocab, variant: VariantId, t: number): { actor: SceneActor; zone: string }[] {
-  const o = observerZones(scene, vocab, variant, t);
-  if (!o) return [];
-  // tài xế đã xuống xe đi kiểm tra: ghế lái trống, không ai "không nhìn thấy" từ trong xe → không khoanh đỏ
-  if (scene.actors.some((a) => a.taiXeCua === o.actor.id && hienXe(scene, variant, a, t))) return [];
   const out: { actor: SceneActor; zone: string }[] = [];
-  for (const a of scene.actors) {
-    if (a.id === o.actor.id || a.role === "obstacle" || !hienXe(scene, variant, a, t)) continue;
-    const p = poseOf(scene, variant, a, t);
-    const z = o.zones.find((zz) => zz.hmax >= scene.observer.targetH && pointInPoly([p.x, p.y], zz.poly));
-    if (z) out.push({ actor: a, zone: z.label });
+  for (const id of quanSat(scene)) {
+    const o = observerZones(scene, vocab, variant, t, id);
+    if (!o) continue;
+    // tài xế đã xuống xe đi kiểm tra: ghế lái trống, không ai "không nhìn thấy" từ trong xe → không khoanh đỏ
+    if (scene.actors.some((a) => a.taiXeCua === o.actor.id && hienXe(scene, variant, a, t))) continue;
+    for (const a of scene.actors) {
+      if (a.id === o.actor.id || a.role === "obstacle" || !hienXe(scene, variant, a, t)) continue;
+      const p = poseOf(scene, variant, a, t);
+      const z = o.zones.find((zz) => zz.hmax >= scene.observer.targetH && pointInPoly([p.x, p.y], zz.poly));
+      if (z && !out.some((x) => x.actor.id === a.id)) out.push({ actor: a, zone: z.label });
+    }
   }
   return out;
 }

@@ -291,3 +291,8 @@ BM003, BM004, BM005, BM021, BM022, BM025, BM028, BM030 chưa đổi, chờ chủ
   tấm phẳng gắn vào xe là đủ; trên cảnh có địa hình tấm đó nghiêng theo xe và nhô khỏi cầu. Cảnh có `terrain` nay vẽ vùng khuất
   bằng `VungKhuatDoc` (Scene3D): mỗi khung lấy vùng theo toạ độ thế giới, cắt theo dải mặt đường + lề của địa hình (y0…y1), chia
   dải 1 m và đặt từng đỉnh theo cao độ mặt cầu. Phần tính "ai nằm trong vùng khuất" (vòng đỏ) giữ nguyên.
+- Sửa tiếp 20/12 ("vẫn bị" + "ô tô không có vùng mù"): vùng khuất trên cảnh địa hình nay cắt theo **lòng đường nhựa + đệm 0,5 m**
+  (không tràn lên lề bộ hành tới lan can). Thêm `observer.them` (bản vá web): một cảnh vẽ được vùng khuất của nhiều xe – BM037 vẽ
+  vùng mù xe tải **và** ô tô; BM036, BM040 vẽ vùng mù ô tô (thay vì tắt hết). Vòng đỏ khoanh người / xe nằm trong vùng khuất của
+  bất kỳ xe nào trong danh sách; chú thích dưới mô phỏng ghi đủ tên các xe. BM037 Đừng làm: xe máy bám sát đuôi xe tải (còn 5 m –
+  lọt vùng mù sau 9 m) trước khi lấn trái vượt; Nên làm giữ cách 12 m, ngoài vùng mù.

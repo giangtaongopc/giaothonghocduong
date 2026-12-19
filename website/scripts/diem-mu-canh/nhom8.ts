@@ -218,8 +218,9 @@ export function vaBM036(sc: SceneJson) {
   ] as Su[]);
   dung.outcome = { collision: false, impactKmh: 0, with_: null };
 
-  // che khuất ở đây là địa hình / công trình, không phải vùng mù của xe: không vẽ vùng khuất sau của xe máy (dễ nhầm)
-  sc.zonesOff = { wrong: ["goc_trai_sau", "goc_phai_sau"], right: ["goc_trai_sau", "goc_phai_sau"] };
+  // che khuất chính là mỏm núi; vùng đỏ vẽ vùng mù của Ô TÔ (không vẽ vùng khuất sau của xe máy – không liên quan, dễ nhầm)
+  sc.observer = { actor: "h", targetH: 1.1 };
+  sc.zonesOff = { wrong: [], right: [] };
   sc.actors = [
     { id: "p", type: "xe_may", role: "player", label: "Bạn (xe máy)" },
     { id: "h", type: "o_to_con", role: "hazard", label: "Ô tô ngược chiều sau mỏm núi", color: "#1c7ed6" },
@@ -331,7 +332,8 @@ export function vaBM037(sc: SceneJson) {
   const VT = 6.9; // xe tải 25 km/h
   const VO = 13.9; // ô tô 50 km/h
   const XP0 = -80;
-  const XT0 = XP0 + 1.55 + 12 + 1.9; // đầu xe máy cách đuôi xe tải 12 m
+  const XT0 = XP0 + 1.55 + 12 + 1.9; // Nên làm: đầu xe máy cách đuôi xe tải 12 m (ngoài vùng mù sau xe tải 9 m)
+  const XS0 = XP0 + 7; // Đừng làm: bám sát đuôi – còn 5 m, nằm trong vùng mù sau xe tải
   const dgT = duongTrucSau(XT0, -1.75, 0, [{ thang: 600 }]);
   const T = xe(
     dgT,
@@ -344,8 +346,8 @@ export function vaBM037(sc: SceneJson) {
 
   // Đừng làm: theo sau xe tải lên lưng dốc (x = −35) thì xi nhan trái, lấn sang làn ngược chiều, tăng ga lên 45 km/h
   const XVUOT = -35;
-  const dgS = duongTrucSau(XP0, -1.75, 0, [{ thang: XVUOT - XP0 }, ...doiLan(3.45, 30), { thang: 400 }]);
-  const fS = (_t: number, q: number, v: number, dt: number) => (q < XVUOT - XP0 ? VT : huongToi(v, 12.5, 3, 3, dt));
+  const dgS = duongTrucSau(XS0, -1.75, 0, [{ thang: XVUOT - XS0 }, ...doiLan(3.45, 30), { thang: 400 }]);
+  const fS = (_t: number, q: number, v: number, dt: number) => (q < XVUOT - XS0 ? VT : huongToi(v, 12.5, 3, 3, dt));
   type KQ = { x0: number; tVa: number; tP: number; tO: number; v: number; vO: number; xVa: number };
   let tot: KQ | null = null;
   for (let x0 = 60; x0 <= 320; x0 += 0.5) {
@@ -448,8 +450,8 @@ export function vaBM037(sc: SceneJson) {
   ] as Su[]);
   dung.outcome = { collision: false, impactKmh: 0, with_: null };
 
-  // vùng đỏ là vùng mù của XE TẢI: xe máy bám sát đuôi / lấn trái vượt nằm trong vùng tài xế xe tải không thấy
-  sc.observer = { actor: "s", targetH: 1.1 };
+  // vùng đỏ: vùng mù XE TẢI (xe máy bám sát đuôi / lấn trái vượt nằm trong vùng tài xế không thấy) + vùng mù Ô TÔ
+  sc.observer = { actor: "s", targetH: 1.1, them: ["h"] };
   sc.zonesOff = { wrong: [], right: [] };
   sc.actors = [
     { id: "p", type: "xe_may", role: "player", label: "Bạn (xe máy)" },
@@ -457,7 +459,7 @@ export function vaBM037(sc: SceneJson) {
     { id: "h", type: "o_to_con", role: "hazard", label: "Ô tô đang lên dốc phía bên kia", color: "#1c7ed6" },
   ];
   sai.story =
-    "Bạn đi sau xe tải chở nặng leo dốc cầu chỉ 25 km/h. Sốt ruột, bạn xi nhan trái rồi lấn qua vạch liền để vượt ngay khi lên dốc. Đỉnh cầu che ô tô đang lên từ phía bên kia – khi hai bên thấy nhau thì đã quá gần, không kịp dừng.";
+    "Bạn bám sát đuôi xe tải chở nặng leo dốc cầu chỉ 25 km/h – lọt vào vùng mù phía sau, tài xế xe tải không thấy bạn. Sốt ruột, bạn xi nhan trái rồi lấn qua vạch liền để vượt ngay khi lên dốc. Đỉnh cầu che ô tô đang lên từ phía bên kia – khi hai bên thấy nhau thì đã quá gần, không kịp dừng.";
   dung.story =
     "Đỉnh dốc cầu che phía bên kia, vạch tim liền: bạn giữ khoảng cách sau xe tải qua hết cầu (ô tô bên kia đi qua đúng lúc đó). Tới đoạn đường thẳng vạch đứt, nhìn rõ không có xe ngược chiều, bạn bấm còi, xi nhan trái, vượt rồi xi nhan phải trở về làn.";
   sc.conflict = {
@@ -652,8 +654,9 @@ export function vaBM040(sc: SceneJson) {
   ] as Su[]);
   dung.outcome = { collision: false, impactKmh: 0, with_: null };
 
-  // che khuất ở đây là địa hình / công trình, không phải vùng mù của xe: không vẽ vùng khuất sau của xe máy (dễ nhầm)
-  sc.zonesOff = { wrong: ["goc_trai_sau", "goc_phai_sau"], right: ["goc_trai_sau", "goc_phai_sau"] };
+  // che khuất chính là trụ cầu + bồn cây; vùng đỏ vẽ vùng mù của Ô TÔ (không vẽ vùng khuất sau của xe máy – không liên quan)
+  sc.observer = { actor: "h", targetH: 1.1 };
+  sc.zonesOff = { wrong: [], right: [] };
   sc.actors = [
     { id: "p", type: "xe_may", role: "player", label: "Bạn (xe máy)" },
     { id: "h", type: "o_to_con", role: "hazard", label: "Ô tô sau hàng trụ cầu", color: "#e8590c" },
