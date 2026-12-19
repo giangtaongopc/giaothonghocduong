@@ -109,9 +109,14 @@ function List({ data }: { data: DmAdminData }) {
         title="Thoát Điểm Mù"
         intro={`Ảnh, nguồn tham khảo và 7 mục bối cảnh của ${total} tình huống. Chữ của tình huống lấy từ ngân hàng ${NGAN_HANG.phien_ban} (không sửa ở đây). Đã có ảnh đăng: ${coAnh}/${total} · đã có bối cảnh: ${coCtx}/${total}.`}
         actions={
-          <Link to="/thoat-diem-mu" target="_blank" className={smallBtn}>
-            <ExternalLink className="size-4" aria-hidden /> Xem trang công khai
-          </Link>
+          <>
+            <Link to="/admin/vung-mu-xe" className={smallBtn}>
+              Vùng mù theo loại xe
+            </Link>
+            <Link to="/thoat-diem-mu" target="_blank" className={smallBtn}>
+              <ExternalLink className="size-4" aria-hidden /> Xem trang công khai
+            </Link>
+          </>
         }
       />
       <div className="mb-4 grid gap-3 md:grid-cols-[2fr_1fr_1fr]">

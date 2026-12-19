@@ -377,10 +377,11 @@ function clipToZone(poly: Pt[], zone: ZoneId, L: number): Pt[] {
  * ranh giới 4 vùng – các vùng khít nhau, không hở ở chỗ nối. Lệch viền dưới nửa ô; bảng tra chi tiết (VisionTable) giữ
  * nguyên từng ô.
  */
-export function zonesForFile(t: VisionTable, person: PersonId, setup: MirrorSetup, tol: number, round = 2) {
+export function zonesForFile(t: VisionTable, person: PersonId, setup: MirrorSetup, tol: number, round = 2, length?: number) {
   const g = t.grid;
   const st = t.states(person, setup);
-  const L = VISION_VEHICLES[t.id].dims.length.v;
+  // length: xe dựng lại theo chiều dài khác thông số gốc (Thoát Điểm Mù – scripts/gen_diem_mu_vung_mu.ts)
+  const L = length ?? VISION_VEHICLES[t.id].dims.length.v;
   // bóng cột kính chỉ có ở phía trước mũi xe → chỉ lọc ở đó (v > 0); hai bên thân giữ nguyên dải mù hẹp sát cửa cabin
   const mask = cleanZoneMask(
     g,

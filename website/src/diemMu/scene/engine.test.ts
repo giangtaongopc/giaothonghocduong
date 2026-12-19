@@ -27,10 +27,15 @@ import {
   caoDo,
 } from "./engine";
 import type { Scene, Vocab } from "./types";
+import { apVungMu, type VungMuBo } from "../vungMu";
 
 const D = resolve(__dirname, "../../data/diem-mu/scenes");
 const scene = JSON.parse(readFileSync(resolve(D, "BM001.json"), "utf8")) as Scene;
-const vocab = JSON.parse(readFileSync(resolve(D, "vocab.json"), "utf8")) as Vocab;
+// vùng mù thống nhất (MT-045): như loadVocab() khi database trống – vùng tính từ specs.ts thay vùng vẽ tay của ngân hàng
+const vocab = apVungMu(
+  JSON.parse(readFileSync(resolve(D, "vocab.json"), "utf8")) as Vocab,
+  JSON.parse(readFileSync(resolve(D, "../vung-mu.json"), "utf8")) as VungMuBo,
+);
 
 describe("động cơ phát lại", () => {
   it("nội suy tuyến tính, giữ mốc ở hai đầu", () => {
