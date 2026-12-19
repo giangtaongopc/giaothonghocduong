@@ -33,7 +33,7 @@ Web có hai nguồn vùng mù lệch nhau:
 | 1 | **Một nguồn vùng mù**: bảng database + trang quản trị thêm / sửa / xoá; dữ liệu khởi tạo sinh từ `specs.ts` cho 6 xe lớn + số giả định cho xe còn thiếu; Thoát Điểm Mù đọc vùng từ nguồn này thay `vocab.json`; container tách vùng đầu kéo / rơ-moóc theo chốt kéo; hiển thị phía sau tối đa 15 m | **Đã duyệt** 20/12; SQL 083 chủ dự án đã chạy (kiểm 17 dòng) |
 | 2 | **Thuật toán thấy nhau**: A thấy B = B ngoài vùng mù của A **và** đường ngắm không bị nhà / núi / xe khác / đỉnh dốc che; tính hai chiều; vùng chồng nhau (không ai thấy ai) vẽ đậm; cắt theo **chỗ người / xe có thể có mặt** (mặt đường, lề, vỉa hè – bỏ mặt sông, sau lan can, trong nhà; KHÔNG cắt theo vạch làn), bám mặt đường / cầu; bóng che vẽ màu thứ hai | **Đã duyệt** 20/12 |
 | 3 | **Khi rẽ**: vùng mù quay theo cabin / rơ-moóc; vùng bánh sau quét vào trong cua (chênh lệch bánh xe) tính từ quỹ đạo; xi nhan bật → tô nổi vùng bên rẽ + vùng quét | **Đã duyệt** 20/12 |
-| 4 | **Hiển thị giáo dục + điện thoại yếu + Visual QA**: tính vùng 10–15 lần/giây trên máy yếu, giới hạn tam giác; chụp tự động mọi cảnh, đếm điểm ảnh đỏ ngoài mặt đường; cầu vượt / hầm nhiều tầng khi có cảnh cần | Xong – chờ duyệt |
+| 4 | **Hiển thị giáo dục + điện thoại yếu + Visual QA**: tính vùng 10–15 lần/giây trên máy yếu, giới hạn tam giác; chụp tự động mọi cảnh, đếm điểm ảnh đỏ ngoài mặt đường; cầu vượt / hầm nhiều tầng khi có cảnh cần | **Đã duyệt** 20/12 |
 
 ## Nhật ký
 
@@ -91,3 +91,8 @@ Web có hai nguồn vùng mù lệch nhau:
     cổng 9344) → mỗi cảnh × cách một ảnh + bảng tổng `tong.jpg`.
   - **Cầu vượt / hầm nhiều tầng**: chỉ BM040 có cầu vượt, mọi người / xe ở mặt đất dưới gầm → chưa cần; khi có cảnh xe chạy TRÊN cầu
     vượt thì mặt đi được phải tách theo tầng (chưa làm).
+- 20/12/2026: chủ dự án duyệt GĐ4 → **MT-045 xong cả 4 GĐ**; quay lại duyệt nhóm 08.
+- 20/12/2026 – soát lại nhóm 08 với hệ mới: BM037 trụ cầu (dưới gầm, `z0` 0, cao 2,74 m) bị đặt chân lên mặt dốc → thành tường
+  chắn ngang mặt cầu, xe máy "không thấy" ô tô cả khi đã qua đỉnh. Sửa `tamNhin.ts`: chân vật ở cao độ tuyệt đối `z0` (như hình 3D vẽ);
+  vật có đỉnh thấp hơn mặt đường tại chỗ nó (`duoiMatDuong`) không trừ khỏi mặt đi được, không che. Nay BM036, BM037, BM040 khớp
+  mốc thấy nhau của cảnh cả hai chiều (BM037 vào test đối chiếu). QA chạy lại: 0 lỗi.
