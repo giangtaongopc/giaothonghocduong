@@ -218,6 +218,8 @@ export function vaBM036(sc: SceneJson) {
   ] as Su[]);
   dung.outcome = { collision: false, impactKmh: 0, with_: null };
 
+  // che khuất ở đây là địa hình / công trình, không phải vùng mù của xe: không vẽ vùng khuất sau của xe máy (dễ nhầm)
+  sc.zonesOff = { wrong: ["goc_trai_sau", "goc_phai_sau"], right: ["goc_trai_sau", "goc_phai_sau"] };
   sc.actors = [
     { id: "p", type: "xe_may", role: "player", label: "Bạn (xe máy)" },
     { id: "h", type: "o_to_con", role: "hazard", label: "Ô tô ngược chiều sau mỏm núi", color: "#1c7ed6" },
@@ -446,6 +448,9 @@ export function vaBM037(sc: SceneJson) {
   ] as Su[]);
   dung.outcome = { collision: false, impactKmh: 0, with_: null };
 
+  // vùng đỏ là vùng mù của XE TẢI: xe máy bám sát đuôi / lấn trái vượt nằm trong vùng tài xế xe tải không thấy
+  sc.observer = { actor: "s", targetH: 1.1 };
+  sc.zonesOff = { wrong: [], right: [] };
   sc.actors = [
     { id: "p", type: "xe_may", role: "player", label: "Bạn (xe máy)" },
     { id: "s", type: "xe_tai", role: "traffic", label: "Xe tải chở nặng leo dốc chậm", color: "#2b8a3e" },
@@ -647,6 +652,8 @@ export function vaBM040(sc: SceneJson) {
   ] as Su[]);
   dung.outcome = { collision: false, impactKmh: 0, with_: null };
 
+  // che khuất ở đây là địa hình / công trình, không phải vùng mù của xe: không vẽ vùng khuất sau của xe máy (dễ nhầm)
+  sc.zonesOff = { wrong: ["goc_trai_sau", "goc_phai_sau"], right: ["goc_trai_sau", "goc_phai_sau"] };
   sc.actors = [
     { id: "p", type: "xe_may", role: "player", label: "Bạn (xe máy)" },
     { id: "h", type: "o_to_con", role: "hazard", label: "Ô tô sau hàng trụ cầu", color: "#e8590c" },

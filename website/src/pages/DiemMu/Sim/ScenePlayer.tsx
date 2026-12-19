@@ -166,6 +166,13 @@ function PlayerCore({
   const { vo, full, gia, mo: moToanMan, dong: dongToanMan } = useToanManHinh();
   const V = scene.variants[variant];
   const T = V.duration;
+  // có vùng đỏ để vẽ không (cảnh che bởi địa hình / công trình thì tắt hết vùng khuất của xe – zonesOff)
+  const coVungDo = useMemo(() => {
+    const a = scene.actors.find((x) => x.id === scene.observer.actor);
+    const d = a ? vocab.vehicles[a.type] : undefined;
+    const off = new Set(scene.zonesOff?.[variant] ?? []);
+    return [...(d?.zones ?? []), ...(d?.trailer?.zones ?? []), ...(a?.extraZones ?? [])].some((z) => !off.has(z.name));
+  }, [scene, vocab, variant]);
   const tc = thoiDiemVaCham(V);
   const moc = useMemo(() => mocSuKien(scene, variant), [scene, variant]);
   // 3D hay 2D CHỈ đổi khi người xem bấm nút – không bao giờ tự chuyển (kể cả khi máy chậm hoặc đang tải).
@@ -551,8 +558,15 @@ function PlayerCore({
       )}
       {!gon && (
         <p className="mt-2 text-sm text-muted">
-          Hình mô phỏng tự sinh từ dữ liệu ({scene.status.toLowerCase()}); kích thước, tốc độ, vùng khuất là số giả định để dựng hình. Vùng đỏ: vùng người lái{" "}
-          {scene.actors.find((a) => a.id === scene.observer.actor)?.label.toLowerCase()} không nhìn thấy; vòng đỏ: người/xe đang nằm trong vùng đó.
+          Hình mô phỏng tự sinh từ dữ liệu ({scene.status.toLowerCase()}); kích thước, tốc độ, vùng khuất là số giả định để dựng hình.{" "}
+          {coVungDo ? (
+            <>
+              Vùng đỏ: vùng người lái {scene.actors.find((a) => a.id === scene.observer.actor)?.label.toLowerCase()} không nhìn thấy; vòng đỏ: người/xe đang nằm
+              trong vùng đó.
+            </>
+          ) : (
+            "Ở cảnh này tầm nhìn bị che bởi địa hình, công trình (núi, đỉnh dốc, trụ cầu…), không phải vùng mù của xe nên không vẽ vùng đỏ."
+          )}
         </p>
       )}
     </div>

@@ -280,3 +280,10 @@ Vạch 1.2 – "xe không được lấn làn; không được đè lên vạch"
 khoản 2 điểm d + Vạch 1.2 + Điều 14 khoản 5 (xin vượt bằng còi / đèn, có xi nhan); BM036 (Đừng làm cũng cắt qua vạch liền) thêm
 Điều 11 khoản 2 điểm d + Vạch 1.2 + Điều 21 khoản 1 điểm a (bấm còi). BM040 không có vạch liền, giữ nguyên. **Cần thầy cô đối
 chiếu** đoạn chép Vạch 1.2 với bản giấy QCVN 41:2024 (bản trong máy là bản quét).
+
+Sửa 19/12 ("vẽ lộn điểm mù của xe tải lên xe máy"): ngân hàng đặt người quan sát (`observer`) của BM036, BM037, BM040 là xe máy
+của bạn, nên vùng đỏ là vùng khuất sau của chính xe máy – không liên quan tình huống. BM037 đổi người quan sát thành **xe tải**
+(vùng đỏ = vùng mù xe tải: bạn bám sát đuôi / lấn trái vượt nằm trong vùng tài xế xe tải không thấy). BM036, BM040 che khuất do
+núi / trụ cầu, không phải vùng mù xe → tắt vùng đỏ (`zonesOff`), dòng chú thích dưới mô phỏng đổi thành "tầm nhìn bị che bởi địa
+hình, công trình… nên không vẽ vùng đỏ". Các cảnh nhóm cũ có người quan sát là xe máy: BM001 (đúng ý – không quan sát sau), còn
+BM003, BM004, BM005, BM021, BM022, BM025, BM028, BM030 chưa đổi, chờ chủ dự án quyết.
