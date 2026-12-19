@@ -14,7 +14,29 @@ export interface CanCuTrich {
   vi_tri: string;
   /** Các đoạn nguyên văn: đoạn dẫn của khoản (đã bỏ số thứ tự) rồi đến điểm; khoản không có điểm thì cả khoản. */
   lines: string[];
+  /** Văn bản khác Luật 36 (vd. QCVN 41:2024/BGTVT) – không có thì là Luật 36/2024/QH15. */
+  van_ban?: string;
 }
+
+/**
+ * Trích văn bản ngoài Luật 36 (mã bắt đầu bằng "QCVN41:"). QCVN 41:2024/BGTVT trong Doc/Văn Bản luật là bản quét (PDF ảnh):
+ * chữ dưới đây chép từ bản OCR (_text/QCVN41_2024_BGTVT_921296.txt) chỉ sửa lỗi nhận dạng dấu / ký tự, trang 158–159 đã đối chiếu
+ * ảnh (GHI-CHU/QCVN41_2024_bao-hieu.md). Không tự diễn đạt lại.
+ */
+export const TRICH_KHAC: Record<string, CanCuTrich> = {
+  "QCVN41:G.1.2": {
+    ma: "QCVN41:G.1.2",
+    dieu: "Phụ lục G, mục G1.1, điểm b",
+    ten_dieu: "Ý nghĩa – sử dụng vạch kẻ đường: Vạch 1.2 (trang 158–159)",
+    vi_tri: "",
+    lines: [
+      "Vạch 1.2: Vạch phân chia hai chiều xe chạy (vạch tim đường) dạng vạch đơn, nét liền",
+      "Ý nghĩa sử dụng: dùng để phân chia hai chiều xe chạy ngược chiều; xe không được lấn làn; không được đè lên vạch.",
+      "Vạch 1.2 là vạch đơn; liền nét, màu vàng; bề rộng vạch 15 cm. Vạch này thường sử dụng ở đoạn đường không đảm bảo tầm nhìn vượt xe; nguy cơ tai nạn giao thông đối đầu lớn trên các đường có 2 hoặc 3 làn xe cơ giới và không có dải phân cách giữa.",
+    ],
+    van_ban: "Quy chuẩn kỹ thuật quốc gia về báo hiệu đường bộ QCVN 41:2024/BGTVT",
+  },
+};
 
 export interface CanCuTinhHuong {
   refs: string[];

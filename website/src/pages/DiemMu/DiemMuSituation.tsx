@@ -31,6 +31,7 @@ import {
   boiCanhGoc,
   cacBuoc,
   CAN_CU_NOTE,
+  CAN_CU_NOTE_QCVN,
   CAN_CU_VAN_BAN,
   canCuCua,
   getNhom,
@@ -247,14 +248,17 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
         {/* Căn cứ pháp luật – đặt trên Đừng làm / Nên làm (chủ dự án 17/12) */}
         {(cc.trich.length > 0 || cc.ghi_chu) && (
           <The icon={<Scale className="size-5" aria-hidden />} title="Căn cứ pháp luật" className="md:col-span-12">
-            <p className="text-[15px] text-muted">{CAN_CU_NOTE}</p>
+            <p className="text-[15px] text-muted">
+              {CAN_CU_NOTE}
+              {cc.trich.some((x) => x.van_ban) && ` ${CAN_CU_NOTE_QCVN}`}
+            </p>
             {cc.ghi_chu && <p className="mt-2 rounded-2xl border-2 border-line bg-cream p-3">{cc.ghi_chu}</p>}
             <ul className="mt-3 grid items-start gap-3 lg:grid-cols-2">
               {cc.trich.map((x) => (
                 <li key={x.ma} className="rounded-2xl border-2 border-line bg-white p-4">
                   <p className="font-bold">
                     {x.dieu}
-                    {x.vi_tri ? `, ${x.vi_tri}` : ""} – {CAN_CU_VAN_BAN}
+                    {x.vi_tri ? `, ${x.vi_tri}` : ""} – {x.van_ban ?? CAN_CU_VAN_BAN}
                   </p>
                   <p className="text-[15px] text-muted">{x.ten_dieu}</p>
                   {x.lines.map((l, i) => (

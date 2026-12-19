@@ -272,3 +272,11 @@ không đâm vách núi, hộ lan, trụ, bồn cây, nhà; mọi xe luôn trên
 Nên làm không ai chạm; BM036 Đừng làm vào làn trong, Nên làm giữ làn ngoài ≤ 27 km/h + bấm còi; BM037 có cao độ (đỉnh > 3,5 m),
 Đừng làm vượt trong đoạn vạch liền, Nên làm vượt ở vạch đứt có xi nhan trái rồi phải, va gần đỉnh cầu; BM040 có mặt cầu vượt,
 xe máy rẽ trái (không quay đầu), Nên làm dừng ở mép khe trước khi ô tô qua.
+
+Sửa 19/12 theo góp ý chủ dự án ("BM037 thiếu luật nét liền màu vàng không được vượt"): Luật 36 không tự ghi nghĩa từng loại vạch,
+chỉ buộc chấp hành vạch kẻ đường (Điều 11 khoản 2 điểm d); nghĩa vạch tim đường liền màu vàng nằm ở QCVN 41:2024/BGTVT Phụ lục G,
+Vạch 1.2 – "xe không được lấn làn; không được đè lên vạch" (trang 158–159). Khung Căn cứ pháp luật nay trích được QCVN 41 (mã
+`QCVN41:G.1.2` trong `canCu.ts`, chép từ bản OCR chỉ sửa lỗi nhận dạng, trang đã đối chiếu ảnh theo GHI-CHU). BM037 thêm Điều 11
+khoản 2 điểm d + Vạch 1.2 + Điều 14 khoản 5 (xin vượt bằng còi / đèn, có xi nhan); BM036 (Đừng làm cũng cắt qua vạch liền) thêm
+Điều 11 khoản 2 điểm d + Vạch 1.2 + Điều 21 khoản 1 điểm a (bấm còi). BM040 không có vạch liền, giữ nguyên. **Cần thầy cô đối
+chiếu** đoạn chép Vạch 1.2 với bản giấy QCVN 41:2024 (bản trong máy là bản quét).
