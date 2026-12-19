@@ -264,6 +264,8 @@ export function chuSuKien(s: Scene, e: SceneEvent, variant?: VariantId): string 
       return `${nhan(s, e.by)} bật xi nhan ${e.huong === 1 ? "trái" : "phải"}`;
     case "coi":
       return `${nhan(s, e.by)} bấm còi`;
+    case "nhin":
+      return `${nhan(s, e.by)} quay đầu nhìn sang bên ${e.huong === 1 ? "trái" : "phải"}`;
     case "collision":
       return `Va chạm: ${nhan(s, e.a)} và ${nhan(s, e.b)}${e.kmh ? `, ${Math.round(e.kmh)} km/h` : ""}`;
   }
@@ -349,6 +351,25 @@ export function hienXe(scene: Scene, variant: VariantId, actor: SceneActor, t: n
   const tr = scene.variants[variant].tracks[actor.id];
   if (!tr || tr.length < 2) return true;
   return trongKhung(scene, poseOf(scene, variant, actor, t));
+}
+
+/** Góc quay đầu tối đa khi người đi xe hai bánh nhìn sang bên (rad, ~65°) và thời gian quay đầu / quay lại (s). */
+export const GOC_QUAY_DAU = 1.15;
+const T_QUAY_DAU = 0.35;
+
+/**
+ * Tư thế người lái xe hai bánh lúc t: `chongChan` – xe đứng yên thì chống chân trái xuống đường; `quayDau` – đang trong sự kiện
+ * `nhin` thì quay đầu sang bên (rad, dương = trái, âm = phải), vào / ra mượt trong 0,35 s.
+ */
+export function tuTheNguoiLai(scene: Scene, variant: VariantId, actor: SceneActor, t: number): { chongChan: boolean; quayDau: number } {
+  const chongChan = poseOf(scene, variant, actor, t).v < 0.15;
+  let quayDau = 0;
+  for (const e of scene.variants[variant].events) {
+    if (e.type !== "nhin" || e.by !== actor.id || e.den === undefined || t < e.t || t > e.den) continue;
+    const k = Math.min(1, (t - e.t) / T_QUAY_DAU, (e.den - t) / T_QUAY_DAU);
+    quayDau = (e.huong ?? 1) * GOC_QUAY_DAU * (k * k * (3 - 2 * k));
+  }
+  return { chongChan, quayDau };
 }
 
 /**

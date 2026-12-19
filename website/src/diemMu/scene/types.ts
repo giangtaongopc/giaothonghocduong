@@ -97,7 +97,7 @@ export interface SceneActor {
   /** (bản vá web) người này là tài xế của xe có id này, đang xuống xe đi bộ kiểm tra quanh xe. */
   taiXeCua?: string;
 }
-export type EventType = "seen" | "detect" | "brake" | "wait" | "go" | "collision" | "den_xanh" | "xi_nhan" | "coi";
+export type EventType = "seen" | "detect" | "brake" | "wait" | "go" | "collision" | "den_xanh" | "xi_nhan" | "coi" | "nhin";
 
 /**
  * Đèn tín hiệu giao thông (bản vá web): đỏ cho tới lúc `xanh` của từng phương án, rồi xanh. `huong`: hướng mặt đèn nhìn
@@ -129,8 +129,10 @@ export interface SceneEvent {
   x?: number;
   y?: number;
   kmh?: number;
-  /** sự kiện xi_nhan: 1 = trái, −1 = phải */
+  /** sự kiện xi_nhan / nhin: 1 = trái, −1 = phải */
   huong?: 1 | -1;
+  /** sự kiện nhin (người đi xe hai bánh quay đầu quan sát): hết lúc này thì quay đầu về phía trước */
+  den?: number;
 }
 export interface Variant {
   label: string;

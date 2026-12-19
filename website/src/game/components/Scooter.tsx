@@ -7,7 +7,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { Ride } from "../drive/riderPose";
 import { Baked } from "./Baked";
-import { RiderAssembly } from "./RiderModel";
+import { ChanTraiNguoiLai, coNguoiLai, DauNguoiLai, RiderAssembly } from "./RiderModel";
 
 type V3 = [number, number, number];
 
@@ -28,6 +28,60 @@ interface Props {
   groupRef?: Ref<THREE.Group>;
   /** Xi nhan đang nháy (người gọi cập nhật mỗi khung hình, đã tính nhịp tắt/sáng): bóng trước + sau đúng bên sáng lên. */
   blink?: { current: Blink };
+  /**
+   * Tư thế người lái (người gọi cập nhật mỗi khung hình): có thì đầu + chân trái vẽ riêng – quay đầu nhìn sang bên (rad, dương =
+   * trái), chống chân trái xuống đường khi dừng.
+   */
+  tuThe?: { current: TuThe };
+}
+
+export interface TuThe {
+  quayDau: number;
+  chongChan: boolean;
+}
+
+/** Đầu quay được + chân trái hai tư thế (đạp / chống), mỗi phần nướng riêng. */
+function PhanDong({
+  ride,
+  helmetColor,
+  tuThe,
+  override,
+  layer,
+}: {
+  ride: Ride;
+  helmetColor: string;
+  tuThe: { current: TuThe };
+  override?: THREE.Material;
+  layer?: number;
+}) {
+  const dau = useRef<THREE.Group>(null);
+  const dap = useRef<THREE.Group>(null);
+  const chong = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (dau.current) dau.current.rotation.y = tuThe.current.quayDau;
+    if (dap.current) dap.current.visible = !tuThe.current.chongChan;
+    if (chong.current) chong.current.visible = tuThe.current.chongChan;
+  });
+  const ro = override ? 20 : undefined;
+  return (
+    <>
+      <group ref={dau} position={coNguoiLai(ride)}>
+        <Baked id={`dau|${ride}|${helmetColor}`} override={override} layer={layer} renderOrder={ro}>
+          <DauNguoiLai ride={ride} helmetColor={helmetColor} />
+        </Baked>
+      </group>
+      <group ref={dap}>
+        <Baked id={`chan-dap|${ride}`} override={override} layer={layer} renderOrder={ro}>
+          <ChanTraiNguoiLai ride={ride} chong={false} />
+        </Baked>
+      </group>
+      <group ref={chong} visible={false}>
+        <Baked id={`chan-chong|${ride}`} override={override} layer={layer} renderOrder={ro}>
+          <ChanTraiNguoiLai ride={ride} chong />
+        </Baked>
+      </group>
+    </>
+  );
 }
 
 export interface Blink {
@@ -92,14 +146,21 @@ export function Scooter({
   layer,
   groupRef,
   blink,
+  tuThe,
 }: Props) {
   return (
     <group position={position} rotation={[0, rotationY, 0]} ref={groupRef}>
       {/* mô hình chi tiết: X về trước → quay +90° quanh trục đứng cho xe hướng về −Z */}
       <group rotation={[0, Math.PI / 2, 0]}>
-        <Baked id={`${ride}|${bodyColor}|${helmetColor}`} override={ghost ? GHOST : undefined} layer={layer} renderOrder={ghost ? 20 : undefined}>
-          <RiderAssembly ride={ride} color={bodyColor} helmetColor={helmetColor} />
+        <Baked
+          id={`${ride}|${bodyColor}|${helmetColor}${tuThe ? "|tach" : ""}`}
+          override={ghost ? GHOST : undefined}
+          layer={layer}
+          renderOrder={ghost ? 20 : undefined}
+        >
+          <RiderAssembly ride={ride} color={bodyColor} helmetColor={helmetColor} tach={!!tuThe} />
         </Baked>
+        {tuThe && <PhanDong ride={ride} helmetColor={helmetColor} tuThe={tuThe} override={ghost ? GHOST : undefined} layer={layer} />}
       </group>
       {blink && !ghost && <Blinkers ride={ride} blink={blink} />}
     </group>

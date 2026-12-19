@@ -8,7 +8,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { ToonLights, ToonSky } from "@/game/components/Toon";
-import { Scooter, type Blink } from "@/game/components/Scooter";
+import { Scooter, type Blink, type TuThe } from "@/game/components/Scooter";
 import { Pedestrian } from "@/game/components/StreetProps";
 import { RIDE_FIT, type Ride } from "@/game/drive/riderPose";
 import { Sedan, Van } from "@/vehicles3d/models";
@@ -29,6 +29,7 @@ import {
   poseOf,
   quyDaoConLai,
   thoiDiemVaCham,
+  tuTheNguoiLai,
   xiNhan,
   xiNhanGhi,
 } from "@/diemMu/scene/engine";
@@ -554,16 +555,15 @@ const VONG_CHE = new THREE.MeshBasicMaterial({ color: MAU_CHE, transparent: true
 const VONG_QUET = new THREE.MeshBasicMaterial({ color: MAU_QUET, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide });
 
 /**
- * Các lớp vẽ của mỗi người quan sát: [lớp, màu, độ đục]. Mỗi người một lớp riêng → vùng của hai xe chồng nhau thì đậm hơn. `muNoi`
+ * Các lớp vẽ vùng mù của mỗi người quan sát: [lớp, màu, độ đục]. Bóng che tím (`che`) chỉ một lớp, tính từ mắt Bạn. Mỗi người một lớp riêng → vùng của hai xe chồng nhau thì đậm hơn. `muNoi`
  * (vùng bên đang xi nhan) chồng thêm lên `mu` cho đậm. Vùng quét khi rẽ (`quet`, cam) theo từng xe dài.
  */
 const LOP_VE = [
-  ["che", MAU_CHE, 0.28],
   ["muThap", MAU_MU, 0.1],
   ["mu", MAU_MU, 0.3],
   ["muNoi", MAU_MU, 0.4],
 ] as const;
-type LopVe = (typeof LOP_VE)[number][0] | "quet";
+type LopVe = (typeof LOP_VE)[number][0] | "quet" | "che";
 
 /** Ghi các hình thang của một lớp khoảng vào mảng tam giác (x, cao, −y), phủ theo cao độ: cảnh có địa hình chia 1 m theo x. */
 function triKhoang(scene: Scene, y0: number, m: Map<number, Khoang>, buoc = 1): number[] {
@@ -595,7 +595,7 @@ function triKhoang(scene: Scene, y0: number, m: Map<number, Khoang>, buoc = 1): 
 
 /**
  * TẦM NHÌN THẬT (MT-045 GĐ2) theo toạ độ thế giới: vùng mù đỏ (vùng loại xe cắt theo mặt đi được – không tràn lên nhà, ra sông, ngoài
- * lan can) + bóng che tím (sau nhà, xe khác, đỉnh dốc) + GĐ3: vùng bên đang xi nhan đậm hơn, vùng thân sau / rơ-moóc quét vào trong cua
+ * lan can) + bóng che tím: chỗ BẠN không nhìn thấy (sau nhà, trụ, xe khác, đỉnh dốc; xa 40 m) + GĐ3: vùng bên đang xi nhan đậm hơn, vùng thân sau / rơ-moóc quét vào trong cua
  * (cam). Dựng lại mỗi khung từ tamNhinVe (vùng mù đúng t, bóng che + vùng quét ~10 lần / giây).
  */
 /** Máy yếu (màn cảm ứng hoặc ≤ 4 nhân): tính vùng ≤ 12 lần / giây, nối dải cách một (một nửa số tam giác). */
@@ -617,7 +617,11 @@ function LopKhuat3D({ scene, vocab, variant, layT, hien }: { scene: Scene; vocab
       const d = vocab.vehicles[a.type];
       return d?.kind === "vehicle" && (d.L >= DAI_XE_QUET || !!d.trailer);
     });
-    return [...quanSat(scene).flatMap((id) => LOP_VE.map(([k, mau, op]) => tao(id, k, mau, op))), ...dai.map((a) => tao(a.id, "quet", MAU_QUET, 0.45))];
+    return [
+      tao("ban", "che", MAU_CHE, 0.28),
+      ...quanSat(scene).flatMap((id) => LOP_VE.map(([k, mau, op]) => tao(id, k, mau, op))),
+      ...dai.map((a) => tao(a.id, "quet", MAU_QUET, 0.45)),
+    ];
   }, [scene, vocab]);
   useEffect(() => () => bo.forEach((b) => (b.geo.dispose(), b.mat.dispose())), [bo]);
   // cùng kết quả với khung trước (đang dừng, hoặc máy yếu giữa hai lần tính) → không dựng lại hình
@@ -632,7 +636,7 @@ function LopKhuat3D({ scene, vocab, variant, layT, hien }: { scene: Scene; vocab
         b.mat.visible = false;
         continue;
       }
-      const m = b.k === "quet" ? quet.find((q) => q.id === b.id)?.dai : kq.lop.find((x) => x.id === b.id)?.[b.k];
+      const m = b.k === "quet" ? quet.find((q) => q.id === b.id)?.dai : b.k === "che" ? kq.ban?.che : kq.lop.find((x) => x.id === b.id)?.[b.k];
       const v = m ? triKhoang(scene, kq.y0, m, MAY_NHE ? 2 : 1) : [];
       let arr = b.geo.getAttribute("position") as THREE.BufferAttribute;
       if (v.length > arr.array.length) {
@@ -893,6 +897,7 @@ function XeView({
   const laNguoi = LA_NGUOI(actor.type, vocab);
   const nghieng = useRef<THREE.Group>(null);
   const blink = useRef<Blink>({ left: false, right: false });
+  const tuThe = useRef<TuThe>({ quayDau: 0, chongChan: false });
   // xe container: rơ-moóc gập theo góc khớp nối (hướng rơ-moóc ghi ở quỹ đạo), vùng mù rơ-moóc đi theo rơ-moóc
   const tl = d?.trailer ?? null;
   const roMooc = useRef<THREE.Group>(null);
@@ -937,6 +942,8 @@ function XeView({
       const nhay = t % 0.66 < 0.33;
       blink.current.left = ride !== "xe-dap" && huong === 1 && nhay;
       blink.current.right = ride !== "xe-dap" && huong === -1 && nhay;
+      // dừng thì chống chân, sự kiện "nhìn" thì quay đầu quan sát
+      tuThe.current = tuTheNguoiLai(scene, variant, actor, t);
     } else if (!laNguoi) {
       const huong = xiNhan(scene, variant, actor, t);
       const nhay = t % 0.66 < 0.33;
@@ -960,10 +967,17 @@ function XeView({
           {anNguoi ? (
             // máy chính ngồi ở mắt người lái (buồng lái có gương thay chỗ) – chỉ khung Toàn cảnh thu nhỏ thấy xe + người
             <ChiLop lop={LOP_KHUNG_NHO}>
-              <Scooter ride={ride} bodyColor={mau} helmetColor="#FFC20E" rotationY={-Math.PI / 2} blink={blink} />
+              <Scooter ride={ride} bodyColor={mau} helmetColor="#FFC20E" rotationY={-Math.PI / 2} blink={blink} tuThe={tuThe} />
             </ChiLop>
           ) : (
-            <Scooter ride={ride} bodyColor={mau} helmetColor={actor.role === "player" ? "#FFC20E" : "#F8F9FA"} rotationY={-Math.PI / 2} blink={blink} />
+            <Scooter
+              ride={ride}
+              bodyColor={mau}
+              helmetColor={actor.role === "player" ? "#FFC20E" : "#F8F9FA"}
+              rotationY={-Math.PI / 2}
+              blink={blink}
+              tuThe={tuThe}
+            />
           )}
         </group>
       ) : laOTo ? (

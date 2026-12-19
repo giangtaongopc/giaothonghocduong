@@ -130,7 +130,12 @@ describe("mặt đi được", () => {
         }
       });
     const cau = s.find((x) => x.terrain?.gam && x.ground.some((g) => g.kind === "water"));
+    expect(cau?.id).toBe("BM037");
     if (!cau) return;
+    // mặt cầu trên sông đi được (cả hai làn), mặt nước ngoài dải cầu thì không
+    const g = cau.terrain!.gam!;
+    for (const y of [-1.75, 1.75]) expect(diDuoc(cau, (g[0] + g[1]) / 2, y)).toBe(true);
+    expect(diDuoc(cau, (g[0] + g[1]) / 2, cau.terrain!.y1 + 10)).toBe(false);
     const nuoc = cau.ground.find((g) => g.kind === "water" && !g.doc)!;
     const ngoai = nuoc.poly.find(([, y]) => y < cau.terrain!.y0 - 1 || y > cau.terrain!.y1 + 1);
     if (ngoai) {
@@ -175,8 +180,11 @@ describe("tầm nhìn trên cảnh thật", () => {
       const s = canh(id);
       const md = matDiDuoc(s);
       const kq = tinhTamNhin(s, vocab, "wrong", 3);
-      for (const l of kq.lop) for (const [i, k] of [...l.mu, ...l.che, ...l.muThap]) expect(giaoKhoang(k, md.dai[i])).toEqual(k.filter(([a, b]) => b > a));
-      for (const l of kq.lop) for (const [i, k] of l.che) expect(giaoKhoang(k, l.mu.get(i) ?? [])).toEqual([]);
+      for (const l of [...kq.lop, ...(kq.ban ? [kq.ban] : [])])
+        for (const [i, k] of [...l.mu, ...l.che, ...l.muThap]) expect(giaoKhoang(k, md.dai[i])).toEqual(k.filter(([a, b]) => b > a));
+      // tím chỉ tính từ mắt Bạn, trong 40 m
+      for (const l of kq.lop) expect(l.che.size).toBe(0);
+      if (kq.ban) for (const [i] of kq.ban.che) expect(Math.abs(kq.y0 + i * DY - kq.ban.mat.y)).toBeLessThan(40);
     }
   });
   it("BM016 xe container: có vùng mù đỏ quanh xe", () => {
@@ -190,6 +198,12 @@ describe("tầm nhìn trên cảnh thật", () => {
     const a = tamNhinVe(s, vocab, "wrong", 4.03);
     expect(tamNhinVe(s, vocab, "wrong", 4.03)).toBe(a);
     for (const l of a.kq.lop) expect(trongLop(a.kq.y0, l.mu, l.mat.x + 1000, l.mat.y)).toBe(false);
+  });
+  it("BM037: trên đỉnh cầu (lúc va chạm) ô tô vẫn có vùng mù góc sau", () => {
+    const s = canh("BM037");
+    const va = s.variants.wrong.events.find((e) => e.type === "collision")!;
+    const h = tinhTamNhin(s, vocab, "wrong", va.t).lop.find((l) => l.id === "h")!;
+    expect(h.mu.size).toBeGreaterThan(20);
   });
   it("BM037: xe máy trong vùng mù xe tải → khuất vì vùng mù", () => {
     const s = canh("BM037");
@@ -259,5 +273,17 @@ describe("GĐ3 – khi rẽ", () => {
     for (const [i, k] of l.muNoi) expect(giaoKhoang(k, l.mu.get(i) ?? [])).toEqual(k);
     const s2 = canh("BM011");
     for (const x of tinhTamNhin(s2, vocab, "wrong", 2, { che: false }).lop) if (x.xiNhan === 0) expect(x.muNoi.size).toBe(0);
+  });
+});
+
+describe("vùng tím = chỗ Bạn không thấy (nhóm 08)", () => {
+  it("BM040: tím tính từ mắt Bạn, ô tô sau hàng trụ có vòng tím trước lúc Bạn thấy", () => {
+    const s = canh("BM040");
+    const kq = tinhTamNhin(s, vocab, "wrong", 10);
+    expect(kq.ban?.id).toBe("p");
+    expect(kq.ban!.che.size).toBeGreaterThan(10);
+    const seen = s.variants.wrong.events.find((e) => e.type === "seen" && e.by === "p")!;
+    const tt = trangThaiKhuat(s, vocab, "wrong", seen.t - 0.5, tinhTamNhin(s, vocab, "wrong", seen.t - 0.5));
+    expect(tt.ds.find((d) => d.actor.id === "h")?.lyDo).toBe("bi_che");
   });
 });

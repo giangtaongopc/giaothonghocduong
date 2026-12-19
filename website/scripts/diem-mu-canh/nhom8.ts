@@ -614,6 +614,8 @@ export function vaBM040(sc: SceneJson) {
     [
       { t: tXn, type: "xi_nhan", by: "p", huong: 1 },
       { t: r2(tDung1), type: "wait", by: "p" },
+      // dừng ở vạch, chống chân, quay đầu nhìn bên trái (chiều xe nửa đường bên này) – rồi đi luôn, không dừng ở khe
+      { t: r2(tDung1 + 0.15), type: "nhin", by: "p", huong: 1, den: r2(tDi1 - 0.1) },
       { t: tDi1, type: "go", by: "p" },
       { t: r2(tP), type: "seen", by: "p", target: "h" },
       { t: r2(tO), type: "seen", by: "h", target: "p" },
@@ -647,8 +649,11 @@ export function vaBM040(sc: SceneJson) {
   dung.events = evSapXep([
     { t: tXn, type: "xi_nhan", by: "p", huong: 1 },
     { t: r2(tDung1), type: "wait", by: "p" },
+    { t: r2(tDung1 + 0.15), type: "nhin", by: "p", huong: 1, den: r2(tDi1 - 0.1) },
     { t: tDi1, type: "go", by: "p" },
     { t: r2(tDung2), type: "wait", by: "p" },
+    // dừng hẳn ở mép khe, chống chân, quay đầu nhìn sang PHẢI qua khe trụ cầu (chiều xe bên kia tới từ phía tây)
+    { t: r2(tDung2 + 0.15), type: "nhin", by: "p", huong: -1, den: r2(tDi2 - 0.15) },
     ...(tPd >= 0 ? [{ t: r2(tPd), type: "seen", by: "p", target: "h" }] : []),
     { t: tDi2, type: "go", by: "p" },
   ] as Su[]);

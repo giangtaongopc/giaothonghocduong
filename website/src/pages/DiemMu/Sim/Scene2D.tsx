@@ -146,9 +146,9 @@ export function Scene2D({
           </g>
         );
       })}
+      {hien.che && kq.ban && <path d={duong(kq.ban.che)} fill={MAU_CHE} opacity={0.3} />}
       {kq.lop.map((l) => (
         <g key={"tn" + l.id}>
-          {hien.che && <path d={duong(l.che)} fill={MAU_CHE} opacity={0.3} />}
           {hien.mu && (
             <>
               <path d={duong(l.muThap)} fill={MAU_MU} opacity={0.12} />
