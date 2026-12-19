@@ -38,6 +38,8 @@ const CAN_CU = canCuRaw as unknown as CanCuFile;
 export const CAN_CU_VAN_BAN = CAN_CU.van_ban;
 export const CAN_CU_NOTE =
   "Trích nguyên văn từ bản gốc Luật 36/2024/QH15 (chưa kèm văn bản sửa đổi). Điều khoản gắn với từng tình huống là đề xuất, đang chờ thẩm định chuyên môn.";
+/** Thêm vào ghi chú khi tình huống có trích QCVN 41 (bản quét, chép lại theo ảnh trang). */
+export const CAN_CU_NOTE_QCVN = "Ý nghĩa vạch kẻ đường trích từ QCVN 41:2024/BGTVT (chép lại từ bản quét, có ghi số trang).";
 
 /** Căn cứ pháp luật của một tình huống: các đoạn trích nguyên văn + ghi chú phạm vi (nếu có). */
 export function canCuCua(id: string): { trich: CanCuTrich[]; ghi_chu?: string } {

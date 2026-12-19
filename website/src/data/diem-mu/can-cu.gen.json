@@ -1,6 +1,16 @@
 {
  "van_ban": "Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15",
  "trich": {
+  "11.2.d": {
+   "ma": "11.2.d",
+   "dieu": "Điều 11",
+   "ten_dieu": "Chấp hành báo hiệu đường bộ",
+   "vi_tri": "khoản 2, điểm d",
+   "lines": [
+    "Người tham gia giao thông đường bộ phải chấp hành báo hiệu đường bộ theo thứ tự ưu tiên từ trên xuống dưới như sau:",
+    "d) Vạch kẻ đường và các dấu hiệu khác trên mặt đường;"
+   ]
+  },
   "12.1": {
    "ma": "12.1",
    "dieu": "Điều 12",
@@ -125,6 +135,15 @@
    "vi_tri": "khoản 3",
    "lines": [
     "Xe xin vượt chỉ được vượt khi không có chướng ngại vật phía trước, không có xe chạy ngược chiều trong đoạn đường định vượt, xe chạy trước không có tín hiệu vượt xe khác, đã có tín hiệu rẽ phải và tránh về bên phải."
+   ]
+  },
+  "14.5": {
+   "ma": "14.5",
+   "dieu": "Điều 14",
+   "ten_dieu": "Vượt xe và nhường đường cho xe xin vượt",
+   "vi_tri": "khoản 5",
+   "lines": [
+    "Xe xin vượt phải có báo hiệu nhấp nháy bằng đèn chiếu sáng phía trước hoặc còi, trừ loại xe thô sơ không có đèn chiếu sáng và còi, khi vượt xe phải có tín hiệu báo hướng chuyển, tín hiệu báo hướng chuyển được sử dụng, bảo đảm khoảng cách an toàn với xe phía trước và phía sau trong suốt quá trình vượt xe; trong đô thị và khu đông dân cư trong thời gian từ 22 giờ ngày hôm trước đến 05 giờ ngày hôm sau chỉ được báo hiệu xin vượt bằng đèn."
    ]
   },
   "14.6.a": {
@@ -291,6 +310,16 @@
     "c) Khi gặp xe đi ngược chiều, trừ trường hợp dải phân cách có khả năng chống chói;"
    ]
   },
+  "21.1.a": {
+   "ma": "21.1.a",
+   "dieu": "Điều 21",
+   "ten_dieu": "Sử dụng tín hiệu còi",
+   "vi_tri": "khoản 1, điểm a",
+   "lines": [
+    "Chỉ được sử dụng tín hiệu còi của phương tiện tham gia giao thông đường bộ trong các trường hợp sau đây:",
+    "a) Báo hiệu cho người tham gia giao thông đường bộ khi xuất hiện tình huống có thể mất an toàn giao thông;"
+   ]
+  },
   "22.1": {
    "ma": "22.1",
    "dieu": "Điều 22",
@@ -441,6 +470,18 @@
     "Người lái xe mô tô hai bánh, xe mô tô ba bánh, xe gắn máy không được thực hiện các hành vi sau đây:",
     "đ) Sử dụng xe để kéo, đẩy xe khác, vật khác, dẫn dắt vật nuôi, mang, vác và chở vật cồng kềnh; chở người đứng trên xe, giá đèo hàng hoặc ngồi trên tay lái; xếp hàng hóa trên xe quá giới hạn quy định;"
    ]
+  },
+  "QCVN41:G.1.2": {
+   "ma": "QCVN41:G.1.2",
+   "dieu": "Phụ lục G, mục G1.1, điểm b",
+   "ten_dieu": "Ý nghĩa – sử dụng vạch kẻ đường: Vạch 1.2 (trang 158–159)",
+   "vi_tri": "",
+   "lines": [
+    "Vạch 1.2: Vạch phân chia hai chiều xe chạy (vạch tim đường) dạng vạch đơn, nét liền",
+    "Ý nghĩa sử dụng: dùng để phân chia hai chiều xe chạy ngược chiều; xe không được lấn làn; không được đè lên vạch.",
+    "Vạch 1.2 là vạch đơn; liền nét, màu vàng; bề rộng vạch 15 cm. Vạch này thường sử dụng ở đoạn đường không đảm bảo tầm nhìn vượt xe; nguy cơ tai nạn giao thông đối đầu lớn trên các đường có 2 hoặc 3 làn xe cơ giới và không có dải phân cách giữa."
+   ],
+   "van_ban": "Quy chuẩn kỹ thuật quốc gia về báo hiệu đường bộ QCVN 41:2024/BGTVT"
   }
  },
  "theo_tinh_huong": {
@@ -617,12 +658,18 @@
   "BM036": {
    "refs": [
     "12.3.d",
-    "17.1"
+    "17.1",
+    "11.2.d",
+    "QCVN41:G.1.2",
+    "21.1.a"
    ]
   },
   "BM037": {
    "refs": [
-    "14.6.d"
+    "14.6.d",
+    "11.2.d",
+    "QCVN41:G.1.2",
+    "14.5"
    ]
   },
   "BM040": {

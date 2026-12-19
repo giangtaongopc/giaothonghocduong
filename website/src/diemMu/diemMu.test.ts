@@ -159,7 +159,17 @@ describe("căn cứ pháp luật", () => {
   const luat = resolve(__dirname, "../../../Doc/Văn Bản luật/_text/36_2024_QH15_tu-docx.txt");
   it.skipIf(!existsSync(luat))("mọi đoạn trích có nguyên văn trong tệp luật", () => {
     const flat = readFileSync(luat, "utf8").replace(/\s+/g, " ");
-    for (const t of Object.values(cc.trich) as { ma: string; lines: string[] }[])
-      for (const l of t.lines) expect(flat.includes(l.replace(/\s+/g, " ")), `${t.ma}: ${l.slice(0, 40)}`).toBe(true);
+    for (const t of Object.values(cc.trich) as { ma: string; lines: string[]; van_ban?: string }[])
+      if (!t.van_ban) for (const l of t.lines) expect(flat.includes(l.replace(/\s+/g, " ")), `${t.ma}: ${l.slice(0, 40)}`).toBe(true);
+  });
+  it("vạch tim đường liền màu vàng (BM036, BM037): có Luật 36 Điều 11 khoản 2 điểm d + QCVN 41 Vạch 1.2 không được lấn làn, đè vạch", () => {
+    for (const id of ["BM036", "BM037"]) {
+      expect(cc.theo_tinh_huong[id].refs).toEqual(expect.arrayContaining(["11.2.d", "QCVN41:G.1.2"]));
+    }
+    const v = cc.trich["QCVN41:G.1.2"];
+    expect(v.van_ban).toContain("QCVN 41:2024/BGTVT");
+    expect(v.lines.join(" ")).toContain("xe không được lấn làn; không được đè lên vạch");
+    // chỉ mã QCVN41 mới được lấy ngoài Luật 36
+    for (const [ma, t] of Object.entries(cc.trich) as [string, { van_ban?: string }][]) expect(!!t.van_ban, ma).toBe(ma.startsWith("QCVN41:"));
   });
 });
