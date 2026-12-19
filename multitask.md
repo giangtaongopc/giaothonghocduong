@@ -782,6 +782,7 @@ Dòng bảng việc:
 | MT-042 | GĐ5 Đoạn đường có tình huống: trường học (W.225), công trường (W.227), đám cháy (xe chữa cháy) – xe chạy theo luật | Claude | Chờ kiểm | 3f6a031 | Cần chạy lại SQL 064 (thêm D14_K3, D22_DAN) |
 | MT-043 | Đổi tên Tự dựng ngã tư → Mô phỏng tình huống giao thông, link /mo-phong-tinh-huong-giao-thong (link cũ tự chuyển) | Claude | Chờ kiểm | 910d5f6 | |
 | MT-044 | Thoát Điểm Mù – trang kiến thức B1–B3 + quản lý ảnh/nguồn/bối cảnh trong database (SQL 082, `/admin/thoat-diem-mu`) | Claude | Chờ kiểm | | 17/12: NHÓM 1 (BM001–BM005) xong – trình phát mô phỏng chung + trang bố cục 8–4/điện thoại (8ca5b20), chờ chủ dự án duyệt; nhóm 2–26 chưa làm. Nhánh `feat/thoat-diem-mu` (chủ dự án duyệt từng phần mới gộp `main`). Cần chạy SQL 082 + cấp quyền `diem_mu`; chưa vào menu, noindex Bố cục trang mới + hướng làm tiếp đã chốt 16/12, chưa code: xem `website/docs/diem-mu/bo-cuc-trang-tinh-huong.md`. |
+| MT-045 | Vùng mù thống nhất một nguồn cho toàn web (4 GĐ): database quản trị thêm/sửa/xoá + thuật toán thấy nhau + khi rẽ + hiển thị/Visual QA | Claude | Đang làm | | 20/12: mở việc, kế hoạch + trạng thái ở `website/docs/diem-mu/vung-mu-thong-nhat.md`. Nhóm 08 Thoát Điểm Mù (MT-044) tạm chờ tới khi xong 4 GĐ. Đang làm GĐ1. |
 ```
 
 Mục nhật ký (đặt trên cùng phần Nhật ký phiên bản):
