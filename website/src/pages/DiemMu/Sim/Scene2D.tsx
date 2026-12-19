@@ -1,20 +1,7 @@
 // Hình 2D nhìn từ trên xuống của một tình huống phát lại (SVG). Toạ độ thế giới (x đông, y bắc) → SVG (x, −y).
 import { useMemo } from "react";
-import {
-  dangLui,
-  diCungTaiXe,
-  ghiNhan,
-  dangPhanh,
-  gonDinh,
-  hienXe,
-  phaDen,
-  observerZones,
-  quanSat,
-  poseOf,
-  quyDaoConLai,
-  thoiDiemVaCham,
-  trongVungKhuat,
-} from "@/diemMu/scene/engine";
+import { dangLui, diCungTaiXe, ghiNhan, dangPhanh, gonDinh, hienXe, phaDen, poseOf, quyDaoConLai, thoiDiemVaCham } from "@/diemMu/scene/engine";
+import { MAU_CHE, MAU_MU, hinhThang, tamNhinVe, type Khoang } from "@/diemMu/scene/tamNhin";
 import type { Pt, Scene, SceneActor, VariantId, Vocab } from "@/diemMu/scene/types";
 import { drawSign } from "@/signs/draw";
 import { QCVN41, type SignCode } from "@/signs/qcvn41";
@@ -54,13 +41,14 @@ export function Scene2D({ scene, vocab, variant, t }: { scene: Scene; vocab: Voc
   const ground = useMemo(() => scene.ground.map((g) => ({ ...g, poly: gonDinh(g.poly) })), [scene]);
   const view = diemNhin(scene, variant, t);
   const hh = view.w * 0.62;
-  // vùng khuất đi cùng xe: xe của người quan sát chưa vào cảnh / đã ra khỏi cảnh thì không vẽ vùng (tránh vùng đỏ trơ trọi)
-  // vùng khuất của người quan sát chính + các xe ở observer.them
-  const vungs = quanSat(scene).flatMap((id) => {
-    const o = observerZones(scene, vocab, variant, t, id);
-    return o && hienXe(scene, variant, o.actor, t) ? o.zones.map((z) => ({ ...z, key: id + z.name })) : [];
-  });
-  const trong = trongVungKhuat(scene, vocab, variant, t);
+  // tầm nhìn thật (MT-045 GĐ2): vùng mù của từng người quan sát (đỏ – chồng nhau thì đậm hơn) + bóng che (tím) chỉ trên mặt đi được
+  const { kq, tt } = tamNhinVe(scene, vocab, variant, t);
+  const duong = (m: Map<number, Khoang>) => {
+    let d = "";
+    const f = (v: number) => v.toFixed(2);
+    hinhThang(kq.y0, m, (a0, b0, ya, a1, b1, yb) => (d += `M${f(a0)} ${f(-ya)}L${f(b0)} ${f(-ya)}L${f(b1)} ${f(-yb)}L${f(a1)} ${f(-yb)}Z`));
+    return d;
+  };
   const tc = thoiDiemVaCham(scene.variants[variant]);
   const vaCham = tc !== null && t >= tc ? scene.variants[variant].events.find((e) => e.type === "collision") : undefined;
 
@@ -145,8 +133,12 @@ export function Scene2D({ scene, vocab, variant, t }: { scene: Scene; vocab: Voc
           </g>
         );
       })}
-      {vungs.map((z) => (
-        <polygon key={z.key} points={pts(z.poly)} fill="#E11D48" opacity={z.hmax >= scene.observer.targetH ? 0.32 : 0.14} />
+      {kq.lop.map((l) => (
+        <g key={"tn" + l.id}>
+          <path d={duong(l.che)} fill={MAU_CHE} opacity={0.3} />
+          <path d={duong(l.muThap)} fill={MAU_MU} opacity={0.12} />
+          <path d={duong(l.mu)} fill={MAU_MU} opacity={0.32} />
+        </g>
       ))}
       {scene.actors.map((a) => {
         // vệt quỹ đạo CÒN LẠI: rỗng khi xe ra khỏi cảnh / hết đường / đã va chạm → mũi tên mất cùng xe
@@ -178,9 +170,9 @@ export function Scene2D({ scene, vocab, variant, t }: { scene: Scene; vocab: Voc
           <circle cx={vaCham.x} cy={-vaCham.y} r={1.8} fill="#E5383B" opacity={0.55} />
         </g>
       )}
-      {trong.map((x) => {
+      {tt.ds.map((x) => {
         const p = poseOf(scene, variant, x.actor, t);
-        return <circle key={x.actor.id} cx={p.x} cy={-p.y} r={2.6} fill="none" stroke="#E11D48" strokeWidth={0.25} />;
+        return <circle key={x.actor.id} cx={p.x} cy={-p.y} r={2.6} fill="none" stroke={x.lyDo === "vung_mu" ? MAU_MU : MAU_CHE} strokeWidth={0.25} />;
       })}
     </svg>
   );

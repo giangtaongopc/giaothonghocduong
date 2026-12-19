@@ -30,8 +30,8 @@ Web có hai nguồn vùng mù lệch nhau:
 
 | GĐ | Nội dung | Trạng thái |
 |---|---|---|
-| 1 | **Một nguồn vùng mù**: bảng database + trang quản trị thêm / sửa / xoá; dữ liệu khởi tạo sinh từ `specs.ts` cho 6 xe lớn + số giả định cho xe còn thiếu; Thoát Điểm Mù đọc vùng từ nguồn này thay `vocab.json`; container tách vùng đầu kéo / rơ-moóc theo chốt kéo; hiển thị phía sau tối đa 15 m | Xong – chờ duyệt; **chờ chạy SQL 083** |
-| 2 | **Thuật toán thấy nhau**: A thấy B = B ngoài vùng mù của A **và** đường ngắm không bị nhà / núi / xe khác / đỉnh dốc che; tính hai chiều; vùng chồng nhau (không ai thấy ai) vẽ đậm; cắt theo **chỗ người / xe có thể có mặt** (mặt đường, lề, vỉa hè – bỏ mặt sông, sau lan can, trong nhà; KHÔNG cắt theo vạch làn), bám mặt đường / cầu; bóng che vẽ màu thứ hai | Chờ làm |
+| 1 | **Một nguồn vùng mù**: bảng database + trang quản trị thêm / sửa / xoá; dữ liệu khởi tạo sinh từ `specs.ts` cho 6 xe lớn + số giả định cho xe còn thiếu; Thoát Điểm Mù đọc vùng từ nguồn này thay `vocab.json`; container tách vùng đầu kéo / rơ-moóc theo chốt kéo; hiển thị phía sau tối đa 15 m | **Đã duyệt** 20/12; SQL 083 chủ dự án đã chạy (kiểm 17 dòng) |
+| 2 | **Thuật toán thấy nhau**: A thấy B = B ngoài vùng mù của A **và** đường ngắm không bị nhà / núi / xe khác / đỉnh dốc che; tính hai chiều; vùng chồng nhau (không ai thấy ai) vẽ đậm; cắt theo **chỗ người / xe có thể có mặt** (mặt đường, lề, vỉa hè – bỏ mặt sông, sau lan can, trong nhà; KHÔNG cắt theo vạch làn), bám mặt đường / cầu; bóng che vẽ màu thứ hai | Xong – chờ duyệt |
 | 3 | **Khi rẽ**: vùng mù quay theo cabin / rơ-moóc; vùng bánh sau quét vào trong cua (chênh lệch bánh xe) tính từ quỹ đạo; xi nhan bật → tô nổi vùng bên rẽ + vùng quét | Chờ làm |
 | 4 | **Hiển thị giáo dục + điện thoại yếu + Visual QA**: tính vùng 10–15 lần/giây trên máy yếu, giới hạn tam giác; chụp tự động mọi cảnh, đếm điểm ảnh đỏ ngoài mặt đường; cầu vượt / hầm nhiều tầng khi có cảnh cần | Chờ làm |
 
@@ -47,3 +47,20 @@ Web có hai nguồn vùng mù lệch nhau:
     Lưu / Xoá dòng (quay về dữ liệu đóng gói) / Nạp dữ liệu đóng gói. Chưa chạy SQL thì web tự dùng dữ liệu đóng gói.
   - Động cơ: `chonDai` chọn bộ vùng theo chiều cao người bị khuất của cảnh; script sinh cảnh đặt chiều cao = "Bạn" (xe máy 1,6 m…).
   - Chi tiết thay đổi trên các cảnh: `docs/diem-mu/van-de-du-lieu.md` mục 20/12/2026.
+- 20/12/2026: chủ dự án đã chạy SQL 083 và duyệt GĐ1 (kiểm chỉ đọc trên database thật: 17 dòng `dm_vung_mu`).
+- 20/12/2026 – GĐ2 xong (chờ duyệt): `src/diemMu/scene/tamNhin.ts` (TypeScript thuần, không thư viện):
+  - Tính theo đường ngang cách nhau 0,2 m, mỗi đường một danh sách khoảng [x0, x1] → hợp / giao / trừ một chiều; vẽ hình thang nối hai
+    đường liền nhau nên mép xiên trơn.
+  - **Mặt đi được** (tĩnh, nhớ theo cảnh): nền nhựa, vỉa hè, cỏ, bê tông, bãi đỗ, đảo, sỏi, đất – trừ nhà, tường, vách, ụ đất, trụ,
+    mặt nước; dải cầu: khoảng trên sông chỉ tính mặt cầu. Vùng mù đỏ = vùng của loại xe ∩ mặt đi được (không cắt theo vạch làn).
+  - **Bóng che** (tím): nhà, tường, hàng rào cây, bụi, nhà chờ, ki-ốt… và thân xe khác (kể cả rơ-moóc), trong 25 m quanh mắt; có
+    chiều cao: vật cao hơn mắt che hết phía sau, vật thấp hơn mắt chỉ che đoạn ngắn, vật thấp hơn đầu người không che. Đỉnh dốc:
+    lấy mẫu đường ngắm theo cao độ. Cây (tán cao, thân nhỏ) và lan can thấp không tính.
+  - **Thấy nhau hai chiều**: `thay(A, B)` = B ngoài vùng mù của A (bộ vùng theo chiều cao B; xe hai bánh tính tới đầu người lái) và
+    thấy được tâm hoặc một góc thân B; `nhinNhau` trả cả hai chiều. Đối chiếu mốc "thấy nhau" của nhóm 5–8 tính bằng hình học riêng:
+    khớp BM004, BM005, BM010, BM021, BM022, BM028, BM036, BM040 (test). Lệch: BM002 (trẻ đứng giữa hai ô tô cao hơn tầm mắt em –
+    tính theo chiều cao thì em vẫn bị che sau mốc), BM037 (địa hình nhóm 08, xét khi quay lại nhóm 08).
+  - Vẽ: `LopKhuat3D` trong `Sim/Scene3D.tsx` (toạ độ thế giới, mỗi người quan sát một lớp → hai vùng chồng nhau đỏ đậm hơn; phủ theo
+    cao độ trên cầu / dốc; thay `VungKhuatXe` + `VungKhuatDoc`) và `Sim/Scene2D.tsx`. Vùng mù tính đúng từng khung (~1 ms), bóng che
+    ~10 lần / giây (2–10 ms). Vùng mù "thấp" (chỉ che người thấp hơn) vẽ nhạt. Vòng quanh người / xe: đỏ = trong vùng mù, tím = bị che.
+  - Chú giải trong ScenePlayer cập nhật. Test `src/diemMu/scene/tamNhin.test.ts`.
