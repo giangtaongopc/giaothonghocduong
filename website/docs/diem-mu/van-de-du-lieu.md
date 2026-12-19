@@ -307,3 +307,10 @@ BM003, BM004, BM005, BM021, BM022, BM025, BM028, BM030 chưa đổi, chờ chủ
 - Chưa làm (GĐ2): vùng vẫn tràn lên vỉa hè / nhà / sông ở cảnh phẳng; chưa tính che khuất bởi vật khác.
 - Phát hiện kèm (chưa sửa): `zonesOff` của 2 cảnh ghi dạng `["p","goc_trai_sau"]` (cặp xe – vùng) nhưng engine so theo tên vùng → không có tác dụng.
 
+## 20/12/2026 – vùng mù thống nhất GĐ2: tầm nhìn thật (MT-045)
+
+- Vùng đỏ không còn tràn lên nhà, ra sông, ngoài lan can: chỉ vẽ trên mặt đi được (lòng đường, lề, vỉa hè, cỏ…); vẫn phủ cả vỉa hè vì người đi bộ có thể đứng đó.
+- Thêm bóng che tím: chỗ người lái không nhìn tới vì nhà, xe khác, đỉnh dốc – nhiều cảnh nhóm 5–7 (hẻm ra đường lớn, xe buýt che) nay thấy rõ hai dải tím hai bên miệng hẻm.
+- Vòng quanh người / xe đang khuất đổi màu theo lý do: đỏ (vùng mù), tím (bị che). Trước đây chỉ có vòng đỏ khi trong vùng mù.
+- BM002: mốc "thấy nhau" của cảnh tính trên mặt phẳng; theo chiều cao (mắt em 1,4 m, SUV 1,75 m) em vẫn bị che sau mốc vài phần mười giây – chưa sửa cảnh, ghi lại để xét.
+- Vùng mù thấp (vd. trước / sau ô tô chỉ che người dưới 1 m) vẽ nhạt hơn như trước.

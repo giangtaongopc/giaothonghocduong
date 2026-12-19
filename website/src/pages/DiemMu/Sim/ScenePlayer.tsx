@@ -564,9 +564,13 @@ function PlayerCore({
         <p className="mt-2 text-sm text-muted">
           Hình mô phỏng tự sinh từ dữ liệu ({scene.status.toLowerCase()}); kích thước, tốc độ, vùng khuất là số giả định để dựng hình.{" "}
           {coVungDo ? (
-            <>Vùng đỏ: vùng người lái {nguoiCoVung.map((a) => a.label.toLowerCase()).join(" và ")} không nhìn thấy; vòng đỏ: người/xe đang nằm trong vùng đó.</>
+            <>
+              Vùng đỏ: vùng người lái {nguoiCoVung.map((a) => a.label.toLowerCase()).join(" và ")} không nhìn thấy (hai vùng chồng nhau thì đỏ đậm hơn); vùng
+              tím: chỗ bị nhà, xe khác hoặc đỉnh dốc che khuất tầm nhìn; vòng đỏ / tím: người, xe đang khuất vì lý do đó. Vùng chỉ vẽ trên lòng đường, lề, vỉa
+              hè – nơi người và xe có thể có mặt.
+            </>
           ) : (
-            "Ở cảnh này tầm nhìn bị che bởi địa hình, công trình (núi, đỉnh dốc, trụ cầu…), không phải vùng mù của xe nên không vẽ vùng đỏ."
+            "Ở cảnh này tầm nhìn bị che bởi địa hình, công trình (núi, đỉnh dốc, trụ cầu…), không phải vùng mù của xe nên không vẽ vùng đỏ; vùng tím là chỗ bị che khuất tầm nhìn."
           )}
         </p>
       )}
