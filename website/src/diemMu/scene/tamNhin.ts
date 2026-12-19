@@ -7,12 +7,14 @@
 //   * NHÌN NHAU hai chiều: A thấy B khi B không ở vùng mù của A và không bị che với A (và ngược lại).
 // Tính theo DẢI NGANG cao `DY` m (mỗi dải một danh sách khoảng [x0, x1]) – phép hợp / giao / trừ chỉ còn trên một chiều: nhanh,
 // chính xác theo x, bậc thang theo y ≤ DY. Không dùng thư viện ngoài.
-import { caoDo, chonDai, hienXe, khungRoMooc, observerZones, pointInPoly, poseOf, quanSat, type Pose } from "./engine";
+import { angDiff, caoDo, chonDai, dangLui, hienXe, khungRoMooc, observerZones, pointInPoly, poseOf, quanSat, xiNhan, type Pose } from "./engine";
 import type { Pt, Scene, SceneActor, SceneObject, VariantId, Vocab } from "./types";
 
 /** Màu vùng mù (đỏ) và bóng che (tím) – dùng chung 2D / 3D / chú giải. */
 export const MAU_MU = "#E11D48";
 export const MAU_CHE = "#7C3AED";
+/** Màu vùng thân sau / rơ-moóc quét vào trong cua khi xe lớn rẽ (GĐ3). */
+export const MAU_QUET = "#F59E0B";
 
 /** Bề cao một dải (m). */
 export const DY = 0.2;
@@ -283,6 +285,10 @@ export interface LopQuanSat {
   mu: Map<number, Khoang>;
   /** vùng mù THẤP: chỉ che người thấp hơn mục tiêu (vẽ nhạt), đã trừ `mu` */
   muThap: Map<number, Khoang>;
+  /** phần vùng mù ở BÊN ĐANG XI NHAN (tô đậm thêm, nằm trong `mu`); rỗng khi không xi nhan */
+  muNoi: Map<number, Khoang>;
+  /** hướng xi nhan của người quan sát lúc t: 1 trái, −1 phải, 0 không */
+  xiNhan: -1 | 0 | 1;
   /** khoảng BÓNG CHE theo dải (đã trừ vùng mù) */
   che: Map<number, Khoang>;
   /** các đa giác bóng che (để tra điểm) */
@@ -291,6 +297,14 @@ export interface LopQuanSat {
 export interface KetQuaTamNhin {
   y0: number;
   lop: LopQuanSat[];
+}
+
+/** Vùng nằm bên trái (1) / phải (−1) của xe – theo độ lệch ngang của tâm vùng so với trục xe; ở giữa (trước / sau): 0. */
+function benVung(poly: Pt[], p: Pose): -1 | 0 | 1 {
+  const cx = poly.reduce((s, q) => s + q[0], 0) / poly.length - p.x;
+  const cy = poly.reduce((s, q) => s + q[1], 0) / poly.length - p.y;
+  const ngang = -cx * Math.sin(p.h) + cy * Math.cos(p.h);
+  return ngang > 0.5 ? 1 : ngang < -0.5 ? -1 : 0;
 }
 
 /** Người quan sát có đang vẽ vùng không (xe đã vào cảnh, tài xế không xuống xe). */
@@ -313,6 +327,9 @@ export function tinhTamNhin(scene: Scene, vocab: Vocab, variant: VariantId, t: n
     const zs = (o?.zones ?? []).filter((z) => !off.has(z.name));
     const zones = zs.filter((z) => z.hmax >= cao);
     const thap = zs.filter((z) => z.hmax < cao);
+    // xi nhan bật → vùng nằm hẳn về bên rẽ (tâm vùng lệch ngang > 0,5 m về phía đó, tính theo khung xe / rơ-moóc) tô đậm thêm
+    const xi = xiNhan(scene, variant, a, t);
+    const noi = xi && o ? zones.filter((z) => benVung(z.poly, o.pose) === xi) : [];
     const mat = matCua(scene, vocab, variant, a, t);
     const bong =
       opt.che === false
@@ -327,6 +344,7 @@ export function tinhTamNhin(scene: Scene, vocab: Vocab, variant: VariantId, t: n
     const i1 = Math.min(md.dai.length - 1, Math.ceil((yb - md.y0) / DY));
     const mu = new Map<number, Khoang>();
     const muThap = new Map<number, Khoang>();
+    const muNoi = new Map<number, Khoang>();
     const che = new Map<number, Khoang>();
     for (let i = i0; i <= i1; i++) {
       const di = md.dai[i];
@@ -334,6 +352,10 @@ export function tinhTamNhin(scene: Scene, vocab: Vocab, variant: VariantId, t: n
       const y = md.y0 + i * DY;
       const m = giaoKhoang(hopKhoang(...zones.map((z) => khoangDaGiac(z.poly, y))), di);
       if (m.length) mu.set(i, m);
+      if (noi.length && m.length) {
+        const mn = giaoKhoang(hopKhoang(...noi.map((z) => khoangDaGiac(z.poly, y))), m);
+        if (mn.length) muNoi.set(i, mn);
+      }
       if (thap.length) {
         const mt = truKhoang(giaoKhoang(hopKhoang(...thap.map((z) => khoangDaGiac(z.poly, y))), di), m);
         if (mt.length) muThap.set(i, mt);
@@ -358,7 +380,7 @@ export function tinhTamNhin(scene: Scene, vocab: Vocab, variant: VariantId, t: n
       c = truKhoang(c, m);
       if (c.length) che.set(i, c);
     }
-    lop.push({ id, mat, mu, muThap, che, bong });
+    lop.push({ id, mat, mu, muThap, muNoi, xiNhan: xi, che, bong });
   }
   return { y0: md.y0, lop };
 }
@@ -436,19 +458,123 @@ export function nhinNhau(scene: Scene, vocab: Vocab, variant: VariantId, t: numb
 
 export { trongKhoang };
 
+// ---------------------------------------------------------------------------------------------------- vùng quét khi rẽ (GĐ3)
+/** Xe từ dài này trở lên (hoặc có rơ-moóc) mới tính vùng quét. */
+export const DAI_XE_QUET = 5;
+/** Nhìn trước bao nhiêu giây. */
+export const GIAY_QUET = 3;
+
+export interface VungQuet {
+  id: string;
+  /** khoảng theo đường ngang (cùng lưới với mặt đi được): chỗ thân sau / rơ-moóc sắp đè lên mà đầu xe KHÔNG đi qua */
+  dai: Map<number, Khoang>;
+}
+
+/**
+ * VÙNG QUÉT VÀO TRONG CUA (chênh lệch vết bánh): khi xe dài rẽ, bánh sau và rơ-moóc không đi theo vết bánh trước mà cắt vào phía
+ * trong cua; đuôi xe cũng văng ra phía ngoài một chút. Tính từ quỹ đạo: vùng thân xe (kể cả rơ-moóc) sẽ đè lên trong GIAY_QUET giây
+ * tới, TRỪ hành lang đầu xe đã / sẽ đi qua (đoạn đầu 1 m, từ lúc đầu xe đi qua chỗ đuôi đang đứng tới hết GIAY_QUET) → phần còn lại
+ * là chỗ người đứng "ngoài đường xe đi" vẫn bị thân sau quét trúng. Đi thẳng: rỗng. Chỉ trên mặt đi được.
+ */
+export function vungQuet(scene: Scene, vocab: Vocab, variant: VariantId, t: number): VungQuet[] {
+  const md = matDiDuoc(scene);
+  const out: VungQuet[] = [];
+  const tr = scene.variants[variant].tracks;
+  for (const a of scene.actors) {
+    const d = vocab.vehicles[a.type];
+    if (!d || d.kind !== "vehicle" || (d.L < DAI_XE_QUET && !d.trailer) || !hienXe(scene, variant, a, t) || (tr[a.id]?.length ?? 0) < 2) continue;
+    const p0 = poseOf(scene, variant, a, t);
+    const p1 = poseOf(scene, variant, a, t + GIAY_QUET);
+    const daiTong = d.L + (d.trailer ? d.trailer.L : 0);
+    // chỉ xe đang / sắp đổi hướng và có di chuyển
+    const quay = Math.max(Math.abs(angDiff(p0.h, p1.h)), Math.abs(angDiff(p0.h2 ?? p0.h, p1.h2 ?? p1.h)));
+    if (quay < 0.2 || Math.hypot(p1.x - p0.x, p1.y - p0.y) < 1) continue;
+    const lui = dangLui(scene, variant, a, t);
+    const than = (p: Pose): Pt[][] => {
+      const ds = [dayThan(p, -d.L / 2, d.L / 2, d.W / 2)];
+      const kr = khungRoMooc(d.trailer, p);
+      if (d.trailer && kr) ds.push(dayThan(kr, -d.trailer.L, 0, d.trailer.W / 2));
+      return ds;
+    };
+    // đầu dẫn đường: mũi xe (đi lùi: đuôi xe / đuôi rơ-moóc)
+    const dau = (p: Pose): Pt[] => {
+      if (!lui) return dayThan(p, d.L / 2 - 1, d.L / 2, d.W / 2);
+      const kr = khungRoMooc(d.trailer, p);
+      return d.trailer && kr ? dayThan(kr, -d.trailer.L, -d.trailer.L + 1, d.trailer.W / 2) : dayThan(p, -d.L / 2, -d.L / 2 + 1, d.W / 2);
+    };
+    const B = 0.1;
+    const thanTo: Pt[][] = [];
+    for (let k = 0; k <= GIAY_QUET + 1e-9; k += B) thanTo.push(...than(poseOf(scene, variant, a, t + k)));
+    // hành lang đầu xe: bao lồi hai vị trí liền nhau (không hở giữa hai mẫu); lùi về trước đủ để đầu xe đi qua chỗ đuôi đang đứng
+    const v = Math.max(0.5, Math.hypot(p1.x - p0.x, p1.y - p0.y) / GIAY_QUET);
+    const tLui = Math.min(15, (daiTong + 2) / v);
+    const hanhLang: Pt[][] = [];
+    let truoc = dau(poseOf(scene, variant, a, t - tLui));
+    for (let k = -tLui + 2 * B; k <= GIAY_QUET + 1e-9; k += 2 * B) {
+      const moi = dau(poseOf(scene, variant, a, t + k));
+      hanhLang.push(baoLoi([...truoc, ...moi]));
+      truoc = moi;
+    }
+    const hienTai = than(p0);
+    const ys = thanTo.flatMap((q) => q.map((x) => x[1]));
+    const i0 = Math.max(0, Math.floor((Math.min(...ys) - md.y0) / DY));
+    const i1 = Math.min(md.dai.length - 1, Math.ceil((Math.max(...ys) - md.y0) / DY));
+    const dai = new Map<number, Khoang>();
+    for (let i = i0; i <= i1; i++) {
+      const y = md.y0 + i * DY;
+      const cat = (ds: Pt[][]) => hopKhoang(...ds.map((q) => khoangDaGiac(q, y)));
+      let k = truKhoang(cat(thanTo), cat(hanhLang));
+      k = truKhoang(k, cat(hienTai));
+      k = giaoKhoang(k, md.dai[i]).filter(([x0, x1]) => x1 - x0 > 0.15);
+      if (k.length) dai.set(i, k);
+    }
+    // bỏ mảnh vụn (cả vùng dưới ~0,5 m²)
+    let dt = 0;
+    for (const k of dai.values()) for (const [x0, x1] of k) dt += (x1 - x0) * DY;
+    if (dt > 0.5) out.push({ id: a.id, dai });
+  }
+  return out;
+}
+
+/** Người / xe đang đứng trong vùng quét của xe khác lúc t. */
+export function trongVungQuet(scene: Scene, variant: VariantId, t: number, vq: VungQuet[], y0: number): { actor: SceneActor; xe: string }[] {
+  const out: { actor: SceneActor; xe: string }[] = [];
+  for (const q of vq)
+    for (const a of scene.actors) {
+      if (a.id === q.id || a.role === "obstacle" || !hienXe(scene, variant, a, t) || out.some((o) => o.actor.id === a.id)) continue;
+      const p = poseOf(scene, variant, a, t);
+      if (trongKhoang(q.dai.get(Math.round((p.y - y0) / DY)) ?? [], p.x)) out.push({ actor: a, xe: q.id });
+    }
+  return out;
+}
+
 // ---------------------------------------------------------------------------------------------------- dùng cho hình vẽ (mỗi khung)
 /**
- * Tầm nhìn để VẼ lúc t: vùng mù tính đúng t (bám theo xe, ~1 ms), bóng che tính theo t làm tròn 0,1 s (đắt hơn – ~10 lần / giây khi
+ * Tầm nhìn để VẼ lúc t: vùng mù tính đúng t (bám theo xe, ~1 ms), bóng che + vùng quét khi rẽ tính theo t làm tròn 0,1 s (đắt hơn – ~10 lần / giây khi
  * phát) rồi nhớ lại. Trạng thái khuất (vòng đỏ / vòng xám quanh người, xe) nhớ theo đúng t để mỗi xe trong một khung dùng chung.
  */
-let _che: { scene: Scene; vocab: Vocab; variant: VariantId; tq: number; kq: KetQuaTamNhin } | null = null;
-let _ve: { scene: Scene; vocab: Vocab; variant: VariantId; t: number; kq: KetQuaTamNhin; tt: TrangThaiKhuat } | null = null;
+let _che: { scene: Scene; vocab: Vocab; variant: VariantId; tq: number; kq: KetQuaTamNhin; quet: VungQuet[] } | null = null;
+let _ve: {
+  scene: Scene;
+  vocab: Vocab;
+  variant: VariantId;
+  t: number;
+  kq: KetQuaTamNhin;
+  tt: TrangThaiKhuat;
+  quet: VungQuet[];
+  trongQuet: { actor: SceneActor; xe: string }[];
+} | null = null;
 
-export function tamNhinVe(scene: Scene, vocab: Vocab, variant: VariantId, t: number): { kq: KetQuaTamNhin; tt: TrangThaiKhuat } {
+export function tamNhinVe(
+  scene: Scene,
+  vocab: Vocab,
+  variant: VariantId,
+  t: number,
+): { kq: KetQuaTamNhin; tt: TrangThaiKhuat; quet: VungQuet[]; trongQuet: { actor: SceneActor; xe: string }[] } {
   if (_ve && _ve.scene === scene && _ve.vocab === vocab && _ve.variant === variant && _ve.t === t) return _ve;
   const tq = Math.round(t * 10) / 10;
   if (!_che || _che.scene !== scene || _che.vocab !== vocab || _che.variant !== variant || _che.tq !== tq)
-    _che = { scene, vocab, variant, tq, kq: tinhTamNhin(scene, vocab, variant, tq) };
+    _che = { scene, vocab, variant, tq, kq: tinhTamNhin(scene, vocab, variant, tq), quet: vungQuet(scene, vocab, variant, tq) };
   const mu = tinhTamNhin(scene, vocab, variant, t, { che: false });
   const ch = _che.kq;
   const kq: KetQuaTamNhin = {
@@ -465,7 +591,8 @@ export function tamNhinVe(scene: Scene, vocab: Vocab, variant: VariantId, t: num
       return { ...l, che, bong: c.bong };
     }),
   };
-  _ve = { scene, vocab, variant, t, kq, tt: trangThaiKhuat(scene, vocab, variant, t, kq) };
+  const quet = _che.quet;
+  _ve = { scene, vocab, variant, t, kq, tt: trangThaiKhuat(scene, vocab, variant, t, kq), quet, trongQuet: trongVungQuet(scene, variant, t, quet, kq.y0) };
   return _ve;
 }
 

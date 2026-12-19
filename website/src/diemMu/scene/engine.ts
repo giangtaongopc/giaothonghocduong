@@ -11,7 +11,7 @@ export interface Pose {
   h2?: number;
 }
 
-const angDiff = (a: number, b: number) => {
+export const angDiff = (a: number, b: number) => {
   let d = (b - a) % (2 * Math.PI);
   if (d > Math.PI) d -= 2 * Math.PI;
   if (d < -Math.PI) d += 2 * Math.PI;

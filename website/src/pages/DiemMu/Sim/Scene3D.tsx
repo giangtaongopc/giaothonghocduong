@@ -33,7 +33,7 @@ import {
   xiNhanGhi,
 } from "@/diemMu/scene/engine";
 import type { DenTinHieu as DenTinHieuData, Pt, Scene, SceneActor, SceneObject, TrailerDef, VariantId, Vocab } from "@/diemMu/scene/types";
-import { MAU_CHE, MAU_MU, hinhThang, tamNhinVe, type Khoang } from "@/diemMu/scene/tamNhin";
+import { DAI_XE_QUET, MAU_CHE, MAU_MU, MAU_QUET, hinhThang, tamNhinVe, type Khoang } from "@/diemMu/scene/tamNhin";
 import { GopKhoi } from "../GopKhoi";
 import { SeatRig, type DongHo, type SeatPose } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
 import { ChiLop, KhungNho, LOP_KHUNG_NHO, loaiGhe, xeLonCua } from "./MatBan";
@@ -549,13 +549,19 @@ const XE_LON: Record<string, { id: RigidVehicleId; L: number; W: number; H: numb
 const VONG_DO = new THREE.MeshBasicMaterial({ color: MAU_MU, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide });
 
 const VONG_CHE = new THREE.MeshBasicMaterial({ color: MAU_CHE, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide });
+const VONG_QUET = new THREE.MeshBasicMaterial({ color: MAU_QUET, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide });
 
-/** Các lớp vẽ của mỗi người quan sát: [lớp, màu, độ đục]. Mỗi người một lớp riêng → vùng của hai xe chồng nhau thì đậm hơn. */
+/**
+ * Các lớp vẽ của mỗi người quan sát: [lớp, màu, độ đục]. Mỗi người một lớp riêng → vùng của hai xe chồng nhau thì đậm hơn. `muNoi`
+ * (vùng bên đang xi nhan) chồng thêm lên `mu` cho đậm. Vùng quét khi rẽ (`quet`, cam) theo từng xe dài.
+ */
 const LOP_VE = [
   ["che", MAU_CHE, 0.28],
   ["muThap", MAU_MU, 0.1],
   ["mu", MAU_MU, 0.3],
+  ["muNoi", MAU_MU, 0.4],
 ] as const;
+type LopVe = (typeof LOP_VE)[number][0] | "quet";
 
 /** Ghi các hình thang của một lớp khoảng vào mảng tam giác (x, cao, −y), phủ theo cao độ: cảnh có địa hình chia 1 m theo x. */
 function triKhoang(scene: Scene, y0: number, m: Map<number, Khoang>): number[] {
@@ -582,29 +588,31 @@ function triKhoang(scene: Scene, y0: number, m: Map<number, Khoang>): number[] {
 
 /**
  * TẦM NHÌN THẬT (MT-045 GĐ2) theo toạ độ thế giới: vùng mù đỏ (vùng loại xe cắt theo mặt đi được – không tràn lên nhà, ra sông, ngoài
- * lan can) + bóng che tím (sau nhà, xe khác, đỉnh dốc). Dựng lại mỗi khung từ tamNhinVe (vùng mù đúng t, bóng che ~10 lần / giây).
+ * lan can) + bóng che tím (sau nhà, xe khác, đỉnh dốc) + GĐ3: vùng bên đang xi nhan đậm hơn, vùng thân sau / rơ-moóc quét vào trong cua
+ * (cam). Dựng lại mỗi khung từ tamNhinVe (vùng mù đúng t, bóng che + vùng quét ~10 lần / giây).
  */
 function LopKhuat3D({ scene, vocab, variant, layT }: { scene: Scene; vocab: Vocab; variant: VariantId; layT: () => number }) {
-  const ids = useMemo(() => quanSat(scene), [scene]);
-  const bo = useMemo(
-    () =>
-      ids.flatMap((id) =>
-        LOP_VE.map(([k, mau, op]) => {
-          const geo = new THREE.BufferGeometry();
-          geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * 6 * 256), 3).setUsage(THREE.DynamicDrawUsage));
-          geo.setDrawRange(0, 0);
-          const mat = new THREE.MeshBasicMaterial({ color: mau, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
-          return { id, k, geo, mat };
-        }),
-      ),
-    [ids],
-  );
+  const bo = useMemo(() => {
+    const tao = (id: string, k: LopVe, mau: string, op: number) => {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * 6 * 256), 3).setUsage(THREE.DynamicDrawUsage));
+      geo.setDrawRange(0, 0);
+      const mat = new THREE.MeshBasicMaterial({ color: mau, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
+      return { id, k, geo, mat };
+    };
+    // xe có thể có vùng quét khi rẽ: xe dài / có rơ-moóc
+    const dai = scene.actors.filter((a) => {
+      const d = vocab.vehicles[a.type];
+      return d?.kind === "vehicle" && (d.L >= DAI_XE_QUET || !!d.trailer);
+    });
+    return [...quanSat(scene).flatMap((id) => LOP_VE.map(([k, mau, op]) => tao(id, k, mau, op))), ...dai.map((a) => tao(a.id, "quet", MAU_QUET, 0.45))];
+  }, [scene, vocab]);
   useEffect(() => () => bo.forEach((b) => (b.geo.dispose(), b.mat.dispose())), [bo]);
   useFrame(() => {
-    const { kq } = tamNhinVe(scene, vocab, variant, layT());
+    const { kq, quet } = tamNhinVe(scene, vocab, variant, layT());
     for (const b of bo) {
-      const l = kq.lop.find((x) => x.id === b.id);
-      const v = l ? triKhoang(scene, kq.y0, l[b.k]) : [];
+      const m = b.k === "quet" ? quet.find((q) => q.id === b.id)?.dai : kq.lop.find((x) => x.id === b.id)?.[b.k];
+      const v = m ? triKhoang(scene, kq.y0, m) : [];
       let arr = b.geo.getAttribute("position") as THREE.BufferAttribute;
       if (v.length > arr.array.length) {
         arr = new THREE.BufferAttribute(new Float32Array(Math.ceil((v.length * 1.5) / 18) * 18), 3).setUsage(THREE.DynamicDrawUsage);
@@ -855,6 +863,7 @@ function XeView({
   const lui = useRef<THREE.Group>(null);
   const nhan = useRef<THREE.Group>(null);
   const vong = useRef<THREE.Mesh>(null);
+  const vongQuet = useRef<THREE.Mesh>(null);
   const ride = XE_HAI_BANH[actor.type];
   const lon = XE_LON[actor.type];
   const laOTo = actor.type === "o_to_con" || actor.type === "o_to_suv" || actor.type === "taxi";
@@ -890,9 +899,12 @@ function XeView({
     if (lui.current) lui.current.visible = dangLui(scene, variant, actor, t);
     if (vong.current) {
       // vòng quanh người / xe đang khuất: đỏ = trong vùng mù, tím = bị nhà / xe khác / đỉnh dốc che
-      const k = tamNhinVe(scene, vocab, variant, t).tt.ds.find((x) => x.actor.id === actor.id);
+      const tn = tamNhinVe(scene, vocab, variant, t);
+      const k = tn.tt.ds.find((x) => x.actor.id === actor.id);
       vong.current.visible = !!k;
       if (k) vong.current.material = k.lyDo === "vung_mu" ? VONG_DO : VONG_CHE;
+      // vòng cam ngoài: đang đứng trong vùng thân sau xe dài sắp quét qua
+      if (vongQuet.current) vongQuet.current.visible = tn.trongQuet.some((x) => x.actor.id === actor.id);
     }
     if (ride) {
       // nghiêng theo tốc độ quay hướng; xi nhan khi sắp đổi hướng (theo quỹ đạo 1,5 s tới)
@@ -1012,6 +1024,9 @@ function XeView({
       )}
       <mesh ref={vong} visible={false} material={VONG_DO} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.25, 0]} renderOrder={4}>
         <ringGeometry args={[Math.max(L, W) / 2 + 0.5, Math.max(L, W) / 2 + 0.8, 32]} />
+      </mesh>
+      <mesh ref={vongQuet} visible={false} material={VONG_QUET} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.26, 0]} renderOrder={4}>
+        <ringGeometry args={[Math.max(L, W) / 2 + 0.95, Math.max(L, W) / 2 + 1.25, 32]} />
       </mesh>
       {ghiNhan(scene, actor) && (
         <group ref={nhan} position={[0, actor.role === "obstacle" ? H + 0.5 : H + 1.2, 0]}>

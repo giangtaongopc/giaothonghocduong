@@ -16,8 +16,10 @@ import {
   tinhTamNhin,
   trangThaiKhuat,
   truKhoang,
+  vungQuet,
   type Khoang,
 } from "./tamNhin";
+import { poseOf } from "./engine";
 
 const D = resolve(__dirname, "../../data/diem-mu/scenes");
 const vocab = apVungMu(
@@ -211,4 +213,51 @@ describe("nhìn nhau khớp mốc thấy nhau của cảnh", () => {
           expect(thay(s, vocab, v, e.t - 0.4, a, b).lyDo, `${id} ${v} ${e.by}→${e.target} trước ${e.t}`).toBe("bi_che");
         }
     });
+});
+
+describe("GĐ3 – khi rẽ", () => {
+  const dienTich = (m: Map<number, Khoang>) => [...m.values()].flat().reduce((s, [a, b]) => s + (b - a) * DY, 0);
+  it("xe đi thẳng (BM011 xe tải) không có vùng quét", () => {
+    const s = canh("BM011");
+    for (const v of ["wrong", "right"] as const)
+      for (let t = 0; t < s.variants[v].duration; t += 0.5) expect(vungQuet(s, vocab, v, t).filter((q) => q.id === "h")).toEqual([]);
+  });
+  it("BM016 container rẽ phải: vùng quét nằm phía trong cua (bên phải xe)", () => {
+    const s = canh("BM016");
+    const t = 8;
+    const q = vungQuet(s, vocab, "right", t).find((x) => x.id === "h")!;
+    expect(dienTich(q.dai)).toBeGreaterThan(15);
+    // so với trục xe giữa lúc t và lúc kết thúc nhìn trước: phần lớn diện tích ở bên phải (ngang < 0)
+    const p = poseOf(
+      s,
+      "right",
+      s.actors.find((a) => a.id === "h")!,
+      t,
+    );
+    let phai = 0;
+    let trai = 0;
+    for (const [i, k] of q.dai)
+      for (const [a, b] of k) {
+        const y = matDiDuoc(s).y0 + i * DY;
+        const x = (a + b) / 2;
+        const ngang = -(x - p.x) * Math.sin(p.h) + (y - p.y) * Math.cos(p.h);
+        if (ngang < 0) phai += (b - a) * DY;
+        else trai += (b - a) * DY;
+      }
+    expect(phai).toBeGreaterThan(trai * 2);
+  });
+  it("vùng quét chỉ nằm trên mặt đi được", () => {
+    const s = canh("BM034");
+    const md = matDiDuoc(s);
+    for (const q of vungQuet(s, vocab, "right", 12)) for (const [i, k] of q.dai) expect(giaoKhoang(k, md.dai[i])).toEqual(k);
+  });
+  it("xi nhan bật → vùng bên rẽ (nằm trong vùng mù) được tô thêm; không xi nhan thì rỗng", () => {
+    const s = canh("BM016");
+    const l = tinhTamNhin(s, vocab, "wrong", 5, { che: false }).lop.find((x) => x.id === "h")!;
+    expect(l.xiNhan).toBe(-1);
+    expect(l.muNoi.size).toBeGreaterThan(10);
+    for (const [i, k] of l.muNoi) expect(giaoKhoang(k, l.mu.get(i) ?? [])).toEqual(k);
+    const s2 = canh("BM011");
+    for (const x of tinhTamNhin(s2, vocab, "wrong", 2, { che: false }).lop) if (x.xiNhan === 0) expect(x.muNoi.size).toBe(0);
+  });
 });

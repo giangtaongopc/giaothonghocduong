@@ -1,7 +1,7 @@
 // Hình 2D nhìn từ trên xuống của một tình huống phát lại (SVG). Toạ độ thế giới (x đông, y bắc) → SVG (x, −y).
 import { useMemo } from "react";
 import { dangLui, diCungTaiXe, ghiNhan, dangPhanh, gonDinh, hienXe, phaDen, poseOf, quyDaoConLai, thoiDiemVaCham } from "@/diemMu/scene/engine";
-import { MAU_CHE, MAU_MU, hinhThang, tamNhinVe, type Khoang } from "@/diemMu/scene/tamNhin";
+import { MAU_CHE, MAU_MU, MAU_QUET, hinhThang, tamNhinVe, type Khoang } from "@/diemMu/scene/tamNhin";
 import type { Pt, Scene, SceneActor, VariantId, Vocab } from "@/diemMu/scene/types";
 import { drawSign } from "@/signs/draw";
 import { QCVN41, type SignCode } from "@/signs/qcvn41";
@@ -42,7 +42,7 @@ export function Scene2D({ scene, vocab, variant, t }: { scene: Scene; vocab: Voc
   const view = diemNhin(scene, variant, t);
   const hh = view.w * 0.62;
   // tầm nhìn thật (MT-045 GĐ2): vùng mù của từng người quan sát (đỏ – chồng nhau thì đậm hơn) + bóng che (tím) chỉ trên mặt đi được
-  const { kq, tt } = tamNhinVe(scene, vocab, variant, t);
+  const { kq, tt, quet, trongQuet } = tamNhinVe(scene, vocab, variant, t);
   const duong = (m: Map<number, Khoang>) => {
     let d = "";
     const f = (v: number) => v.toFixed(2);
@@ -138,7 +138,11 @@ export function Scene2D({ scene, vocab, variant, t }: { scene: Scene; vocab: Voc
           <path d={duong(l.che)} fill={MAU_CHE} opacity={0.3} />
           <path d={duong(l.muThap)} fill={MAU_MU} opacity={0.12} />
           <path d={duong(l.mu)} fill={MAU_MU} opacity={0.32} />
+          <path d={duong(l.muNoi)} fill={MAU_MU} opacity={0.4} />
         </g>
+      ))}
+      {quet.map((q) => (
+        <path key={"q" + q.id} d={duong(q.dai)} fill={MAU_QUET} opacity={0.5} />
       ))}
       {scene.actors.map((a) => {
         // vệt quỹ đạo CÒN LẠI: rỗng khi xe ra khỏi cảnh / hết đường / đã va chạm → mũi tên mất cùng xe
@@ -173,6 +177,10 @@ export function Scene2D({ scene, vocab, variant, t }: { scene: Scene; vocab: Voc
       {tt.ds.map((x) => {
         const p = poseOf(scene, variant, x.actor, t);
         return <circle key={x.actor.id} cx={p.x} cy={-p.y} r={2.6} fill="none" stroke={x.lyDo === "vung_mu" ? MAU_MU : MAU_CHE} strokeWidth={0.25} />;
+      })}
+      {trongQuet.map((x) => {
+        const p = poseOf(scene, variant, x.actor, t);
+        return <circle key={"q" + x.actor.id} cx={p.x} cy={-p.y} r={3.1} fill="none" stroke={MAU_QUET} strokeWidth={0.25} />;
       })}
     </svg>
   );
