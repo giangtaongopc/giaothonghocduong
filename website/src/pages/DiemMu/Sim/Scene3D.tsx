@@ -575,6 +575,79 @@ function VungKhuatXe({ vocab, actor, matRef, rieng }: { vocab: Vocab; actor: Sce
   );
 }
 
+/** Cắt đa giác lồi theo nửa mặt phẳng trục: giữ phần có toạ độ `k` (0 = x, 1 = y) ≥ v (dau = 1) hoặc ≤ v (dau = −1). */
+function catNua(poly: [number, number][], k: 0 | 1, v: number, dau: 1 | -1): [number, number][] {
+  const out: [number, number][] = [];
+  const trong = (p: [number, number]) => dau * (p[k] - v) >= 0;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    const ia = trong(a);
+    const ib = trong(b);
+    if (ia) out.push(a);
+    if (ia !== ib) {
+      const u = (v - a[k]) / (b[k] - a[k]);
+      out.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]);
+    }
+  }
+  return out;
+}
+const TAM_TOI_DA = 1200;
+
+/**
+ * Vùng khuất của người quan sát trên cảnh có địa hình (cầu, dốc – `scene.terrain`): vẽ theo toạ độ thế giới mỗi khung, CẮT theo
+ * dải mặt đường + lề của địa hình (y0…y1 – không chĩa ra ngoài lan can, lơ lửng trên sông) và PHỦ theo cao độ: chia dải 1 m theo
+ * x, mỗi đỉnh lấy caoDo + 0,25 m. (Tấm phẳng gắn vào xe như cảnh đất bằng sẽ nghiêng theo xe và xuyên / nổi khỏi mặt dốc.)
+ */
+function VungKhuatDoc({ scene, vocab, variant, layT }: { scene: Scene; vocab: Vocab; variant: VariantId; layT: () => number }) {
+  const tr = scene.terrain!;
+  const n = useMemo(() => observerZones(scene, vocab, variant, 0)?.zones.length ?? 0, [scene, vocab, variant]);
+  const bo = useMemo(
+    () =>
+      Array.from({ length: n }, () => {
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(TAM_TOI_DA * 9), 3).setUsage(THREE.DynamicDrawUsage));
+        geo.setDrawRange(0, 0);
+        const mat = new THREE.MeshBasicMaterial({ color: "#E11D48", transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
+        return { geo, mat };
+      }),
+    [n],
+  );
+  useEffect(() => () => bo.forEach((b) => (b.geo.dispose(), b.mat.dispose())), [bo]);
+  useFrame(() => {
+    const t = layT();
+    const oz = observerZones(scene, vocab, variant, t);
+    const bi = new Set(trongVungKhuat(scene, vocab, variant, t).map((x) => x.zone));
+    const off = new Set(scene.zonesOff?.[variant] ?? []);
+    bo.forEach(({ geo, mat }, i) => {
+      const z = oz?.zones[i];
+      mat.visible = !!z && !off.has(z.name);
+      if (!z || !mat.visible) return;
+      mat.opacity = bi.has(z.label) ? 0.55 : z.hmax >= scene.observer.targetH ? 0.3 : 0.12;
+      const P = catNua(catNua(z.poly as [number, number][], 1, tr.y0, 1), 1, tr.y1, -1);
+      const arr = geo.getAttribute("position") as THREE.BufferAttribute;
+      let dinh = 0; // số đỉnh đã ghi (3 đỉnh / tam giác)
+      if (P.length >= 3) {
+        const xs = P.map((p) => p[0]);
+        for (let x = Math.floor(Math.min(...xs)); x < Math.max(...xs); x++) {
+          const S = catNua(catNua(P, 0, x, 1), 0, x + 1, -1);
+          for (let k = 1; k + 1 < S.length && dinh + 3 <= TAM_TOI_DA * 3; k++)
+            for (const [px, py] of [S[0], S[k], S[k + 1]]) arr.setXYZ(dinh++, px, caoDo(scene, px, py) + 0.25, -py);
+        }
+      }
+      geo.setDrawRange(0, dinh);
+      arr.needsUpdate = true;
+    });
+  });
+  return (
+    <>
+      {bo.map((b, i) => (
+        <mesh key={i} geometry={b.geo} material={b.mat} renderOrder={3} frustumCulled={false} />
+      ))}
+    </>
+  );
+}
+
 /** Loại xe chưa có mô hình: hộp theo kích thước thật trong vocab + kính trước + bánh. */
 function XeHop({ L, W, H, mau }: { L: number; W: number; H: number; mau: string }) {
   const r = Math.min(0.42, H * 0.2);
@@ -976,7 +1049,7 @@ function XeView({
       <mesh ref={vong} visible={false} material={VONG_DO} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.25, 0]} renderOrder={4}>
         <ringGeometry args={[Math.max(L, W) / 2 + 0.5, Math.max(L, W) / 2 + 0.8, 32]} />
       </mesh>
-      {laQuanSat && <VungKhuatXe vocab={vocab} actor={actor} matRef={zMat} />}
+      {laQuanSat && !scene.terrain && <VungKhuatXe vocab={vocab} actor={actor} matRef={zMat} />}
       {ghiNhan(scene, actor) && (
         <group ref={nhan} position={[0, actor.role === "obstacle" ? H + 0.5 : H + 1.2, 0]}>
           {actor.role === "obstacle" ? (
@@ -1393,6 +1466,7 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
           anNguoi={goc === "nguoi-lai" && a.id === player.id}
         />
       ))}
+      {scene.terrain && <VungKhuatDoc scene={scene} vocab={vocab} variant={variant} layT={layT} />}
       {scene.actors
         .filter((a) => a.role !== "obstacle" && scene.variants[variant].tracks[a.id]?.length > 1)
         .map((a) => (

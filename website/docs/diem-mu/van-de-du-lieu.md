@@ -287,3 +287,7 @@ của bạn, nên vùng đỏ là vùng khuất sau của chính xe máy – kh�
 núi / trụ cầu, không phải vùng mù xe → tắt vùng đỏ (`zonesOff`), dòng chú thích dưới mô phỏng đổi thành "tầm nhìn bị che bởi địa
 hình, công trình… nên không vẽ vùng đỏ". Các cảnh nhóm cũ có người quan sát là xe máy: BM001 (đúng ý – không quan sát sau), còn
 BM003, BM004, BM005, BM021, BM022, BM025, BM028, BM030 chưa đổi, chờ chủ dự án quyết.
+- Sửa tiếp 19/12 ("vùng mù dư ra" – vùng hông xe tải chĩa ra ngoài lan can, lơ lửng trên sông): trên đất bằng vùng khuất vẽ thành
+  tấm phẳng gắn vào xe là đủ; trên cảnh có địa hình tấm đó nghiêng theo xe và nhô khỏi cầu. Cảnh có `terrain` nay vẽ vùng khuất
+  bằng `VungKhuatDoc` (Scene3D): mỗi khung lấy vùng theo toạ độ thế giới, cắt theo dải mặt đường + lề của địa hình (y0…y1), chia
+  dải 1 m và đặt từng đỉnh theo cao độ mặt cầu. Phần tính "ai nằm trong vùng khuất" (vòng đỏ) giữ nguyên.
