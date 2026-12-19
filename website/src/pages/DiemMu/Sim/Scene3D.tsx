@@ -14,6 +14,8 @@ import { RIDE_FIT, type Ride } from "@/game/drive/riderPose";
 import { Sedan, Van } from "@/vehicles3d/models";
 import { chonHuongMay, type DatMay, type VatChe } from "@/diemMu/scene/camera";
 import {
+  caoDo,
+  gocDoc,
   dangLui,
   ghiNhan,
   diCungTaiXe,
@@ -74,7 +76,7 @@ function useDispose<T extends { dispose(): void }>(o: T): T {
 }
 
 /** Vạch kẻ đường: dải phẳng dọc đường gấp khúc; vạch đứt 3 m vạch – 6 m trống (vạch ngựa vằn: 0,5 m – 0,5 m). */
-function Vach({ m, y }: { m: Scene["markings"][number]; y: number }) {
+function Vach({ m, y, z }: { m: Scene["markings"][number]; y: number; z?: (x: number, y: number) => number }) {
   const geo = useDispose(
     useMemo(() => {
       const pts = gonDinh(m.pts);
@@ -82,8 +84,8 @@ function Vach({ m, y }: { m: Scene["markings"][number]; y: number }) {
       const [on, off] = m.style === "dashed" ? [3, 6] : m.style === "zebra" ? [0.5, 0.5] : [Infinity, 0];
       const w = m.style === "stop" ? Math.max(m.w, 0.4) : m.w;
       let acc = 0;
-      const P = (x: number, yy: number) => [x, 0, -yy];
-      const quad = (a: Pt, b: Pt) => {
+      const P = (x: number, yy: number) => [x, z ? z(x, yy) : 0, -yy];
+      const quad0 = (a: Pt, b: Pt) => {
         const dx = b[0] - a[0];
         const dy = b[1] - a[1];
         const l = Math.hypot(dx, dy) || 1;
@@ -91,6 +93,12 @@ function Vach({ m, y }: { m: Scene["markings"][number]; y: number }) {
         const ny = (dx / l) * (w / 2);
         pos.push(...P(a[0] + nx, a[1] + ny), ...P(a[0] - nx, a[1] - ny), ...P(b[0] + nx, b[1] + ny));
         pos.push(...P(a[0] - nx, a[1] - ny), ...P(b[0] - nx, b[1] - ny), ...P(b[0] + nx, b[1] + ny));
+      };
+      // có dốc cầu: chia đoạn ≤ 1 m để vạch bám mặt dốc
+      const quad = (a: Pt, b: Pt) => {
+        const n = z ? Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]))) : 1;
+        for (let k = 0; k < n; k++)
+          quad0([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n], [a[0] + ((b[0] - a[0]) * (k + 1)) / n, a[1] + ((b[1] - a[1]) * (k + 1)) / n]);
       };
       for (let i = 0; i + 1 < pts.length; i++) {
         const a = pts[i];
@@ -115,7 +123,7 @@ function Vach({ m, y }: { m: Scene["markings"][number]; y: number }) {
       g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
       g.computeVertexNormals();
       return g;
-    }, [m]),
+    }, [m, z]),
   );
   return (
     <mesh geometry={geo} position={[0, y, 0]}>
@@ -264,6 +272,7 @@ function Vat({ o, vocab, i }: { o: SceneObject; vocab: Vocab; i: number }) {
         <meshLambertMaterial color={mau} />
       </mesh>
     );
+  if (o.kind === "guardrail" && o.shape === "box") return <LanCan o={o} mau={mau} />;
   if (o.kind === "building" && o.shape === "box") return o.kieu === "xuong" ? <NhaXuong o={o} /> : <Nha o={o} i={i} />;
   if (o.kind === "bus_shelter") return <NhaChoXeBuyt o={o} />;
   if (o.kind === "tree" || o.kind === "bush") return <Cay o={{ ...o, h: cao }} />;
@@ -283,7 +292,7 @@ function Vat({ o, vocab, i }: { o: SceneObject; vocab: Vocab; i: number }) {
         <Khoi p={[0, cao + 0.06, 0]} s={[o.l + 0.1, 0.12, o.w + 0.12]} mau="#8D99AE" />
       </group>
     );
-  return <Khoi p={[o.x, cao / 2, -o.y]} s={[o.l, cao, o.w]} mau={mau} r={o.rot} />;
+  return <Khoi p={[o.x, (o.z0 ?? 0) + cao / 2, -o.y]} s={[o.l, cao, o.w]} mau={mau} r={o.rot} />;
 }
 
 /** Biển báo: cột + mặt biển (W = tam giác vàng viền đỏ, R.122 = bát giác đỏ, R = tròn xanh, P = tròn trắng viền đỏ). */
@@ -314,6 +323,70 @@ function BienBao({ s }: { s: Scene["signs"][number] }) {
   );
 }
 
+/**
+ * Mặt nền theo dốc cầu (hình chữ nhật thẳng trục): lưới chia 1 m theo x, cao độ `caoDo`; vỉa hè nổi thêm 15 cm. Thành bên:
+ * taluy đắp kín xuống đất, riêng đoạn `terrain.gam` (trên sông) chỉ là dầm cầu dày 0,8 m để nhìn được gầm cầu.
+ */
+function MatDoc({ g, scene, mau }: { g: Scene["ground"][number]; scene: Scene; mau: string }) {
+  const geo = useDispose(
+    useMemo(() => {
+      const xs = g.poly.map((p) => p[0]);
+      const ys = g.poly.map((p) => p[1]);
+      const [xa, xb, ya, yb] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      const nang = g.kind === "sidewalk" ? 0.15 : 0;
+      const gam = scene.terrain?.gam;
+      const n = Math.max(1, Math.ceil(xb - xa));
+      const pos: number[] = [];
+      const z = (x: number) => caoDo(scene, x, (ya + yb) / 2) + nang + g.z;
+      const day = (x: number) => (gam && x > gam[0] && x < gam[1] ? Math.max(0, z(x) - 0.8 - nang) : 0);
+      for (let k = 0; k < n; k++) {
+        const x0 = xa + ((xb - xa) * k) / n;
+        const x1 = xa + ((xb - xa) * (k + 1)) / n;
+        const [a0, a1] = [z(x0), z(x1)];
+        // mặt trên
+        pos.push(x0, a0, -ya, x1, a1, -ya, x1, a1, -yb, x0, a0, -ya, x1, a1, -yb, x0, a0, -yb);
+        // hai thành bên (nhìn từ ngoài)
+        for (const [yy, ngoai] of [
+          [ya, -1],
+          [yb, 1],
+        ] as const) {
+          const [d0, d1] = [day(x0), day(x1)];
+          if (ngoai < 0) pos.push(x0, d0, -yy, x1, d1, -yy, x1, a1, -yy, x0, d0, -yy, x1, a1, -yy, x0, a0, -yy);
+          else pos.push(x0, d0, -yy, x1, a1, -yy, x1, d1, -yy, x0, d0, -yy, x0, a0, -yy, x1, a1, -yy);
+        }
+        // đáy dầm trên sông
+        if (gam && x0 >= gam[0] && x1 <= gam[1])
+          pos.push(x0, day(x0), -ya, x0, day(x0), -yb, x1, day(x1), -yb, x0, day(x0), -ya, x1, day(x1), -yb, x1, day(x1), -ya);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      geo.computeVertexNormals();
+      return geo;
+    }, [g, scene]),
+  );
+  return (
+    <mesh geometry={geo}>
+      <meshLambertMaterial color={mau} side={THREE.DoubleSide} />
+    </mesh>
+  );
+}
+
+/** Lan can / hộ lan (hộp dài l theo hướng rot): cột 2 m một cột + thanh ngang; theo cao độ `z0` và dốc `doc`. */
+function LanCan({ o, mau }: { o: SceneObject; mau: string }) {
+  const h = Math.max(o.h, 0.6);
+  const cot = Math.max(2, Math.round(o.l / 2) + 1);
+  return (
+    <group position={[o.x, o.z0 ?? 0, -o.y]} rotation={[0, o.rot, 0]}>
+      <group rotation={[0, 0, o.doc ?? 0]}>
+        <Khoi p={[0, h - 0.18, 0]} s={[o.l, 0.3, Math.min(o.w, 0.12)]} mau={mau} />
+        {Array.from({ length: cot }, (_, k) => (
+          <Khoi key={k} p={[-o.l / 2 + (o.l * k) / (cot - 1), (h - 0.1) / 2, 0]} s={[0.12, h - 0.1, 0.12]} mau="#868E96" />
+        ))}
+      </group>
+    </group>
+  );
+}
+
 const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: Vocab }) {
   // `facing` trong dữ liệu = hướng đi của dòng xe mà biển phục vụ → mặt biển nhìn ngược lại; cỡ biển đường đô thị (hệ số 1)
   const bienQcvn = useMemo<SignSpot[]>(
@@ -323,6 +396,7 @@ const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: V
   const ground = useMemo(() => scene.ground.map((g) => ({ ...g, poly: gonDinh(g.poly) })), [scene]);
   const [x0, y0, x1, y1] = scene.bounds;
   const vachY = Math.min(ground.length, 6) * 0.004 + 0.012;
+  const zVach = useMemo(() => (scene.terrain ? (x: number, y: number) => caoDo(scene, x, y) : undefined), [scene]);
   return (
     <>
       {/* nền cỏ ngoài phố, rộng hơn khung cảnh */}
@@ -332,7 +406,9 @@ const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: V
       </mesh>
       <GopKhoi>
         {ground.map((g, i) =>
-          g.kind === "sidewalk" ? (
+          g.doc && scene.terrain ? (
+            <MatDoc key={i} g={g} scene={scene} mau={vocab.ground[g.kind] ?? "#999"} />
+          ) : g.kind === "sidewalk" ? (
             // vỉa hè nổi 15 cm có bó vỉa
             <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[0, g.z, 0]}>
               <extrudeGeometry args={[shapeOf(g.poly), { depth: 0.15, bevelEnabled: false }]} />
@@ -346,17 +422,43 @@ const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: V
           ),
         )}
         {scene.markings.map((m, i) => (
-          <Vach key={i} m={m} y={vachY} />
+          <Vach key={i} m={m} y={vachY} z={zVach} />
         ))}
-        {scene.objects.map((o, i) => (
-          <Vat key={i} o={o} vocab={vocab} i={i} />
-        ))}
+        {scene.objects.map((o, i) => (o.kind === "cau_vuot" ? null : <Vat key={i} o={o} vocab={vocab} i={i} />))}
         {scene.signs
           .filter((s) => !(s.code in QCVN41))
           .map((s, i) => (
             <BienBao key={i} s={s} />
           ))}
       </GopKhoi>
+      {/* mặt cầu vượt phía trên: trong mờ để máy Toàn cảnh / Trên cao vẫn thấy nút giao dưới gầm cầu */}
+      {scene.objects
+        .filter((o) => o.kind === "cau_vuot")
+        .map((o, i) => {
+          const z0 = o.z0 ?? 0;
+          // xà mũ: thanh ngang trên đỉnh mỗi trụ nằm dưới mặt cầu (đỡ dầm)
+          const tru = scene.objects.filter((p) => p.kind === "pillar" && Math.abs(p.y - o.y) < o.w / 2 && Math.abs(p.x - o.x) < o.l / 2);
+          return (
+            <group key={i}>
+              <mesh position={[o.x, z0 + o.h / 2, -o.y]} rotation={[0, o.rot, 0]} renderOrder={3}>
+                <boxGeometry args={[o.l, o.h, o.w]} />
+                <meshLambertMaterial color="#8C99A8" transparent opacity={0.4} depthWrite={false} />
+              </mesh>
+              {[-1, 1].map((s) => (
+                <mesh key={s} position={[o.x, z0 + o.h + 0.5, -(o.y + (s * (o.w - 0.4)) / 2)]} rotation={[0, o.rot, 0]}>
+                  <boxGeometry args={[o.l, 1, 0.4]} />
+                  <meshLambertMaterial color="#7B8794" />
+                </mesh>
+              ))}
+              {tru.map((p, k) => (
+                <mesh key={`x${k}`} position={[p.x, z0 - 0.5, -o.y]} renderOrder={3}>
+                  <boxGeometry args={[1.4, 1, o.w - 1]} />
+                  <meshLambertMaterial color="#8C99A8" transparent opacity={0.6} depthWrite={false} />
+                </mesh>
+              ))}
+            </group>
+          );
+        })}
       <Signs3D spots={bienQcvn} />
       {scene.signs.map((s, i) => (
         <group key={i} position={[s.x, 3.3, -s.y]}>
@@ -732,8 +834,8 @@ function XeView({
     const hien = hienXe(scene, variant, actor, t);
     if (g.current) {
       g.current.visible = hien;
-      g.current.position.set(p.x, 0, -p.y);
-      g.current.rotation.y = p.h;
+      g.current.position.set(p.x, caoDo(scene, p.x, p.y), -p.y);
+      g.current.rotation.set(0, p.h, gocDoc(scene, p.x, p.y, p.h));
     }
     if (roMooc.current) roMooc.current.rotation.y = angDiff(p.h, p.h2 ?? p.h);
     if (!hien) return;
@@ -927,7 +1029,9 @@ function QuyDao({ scene, variant, actor, layT, L }: { scene: Scene; variant: Var
         const len = Math.hypot(bx - ax, by - ay);
         while (next <= acc + len && n < MAX_GACH) {
           const k = (next - acc) / len;
-          tmp.position.set(ax + (bx - ax) * k, 0.06, -(ay + (by - ay) * k));
+          const qx = ax + (bx - ax) * k;
+          const qy = ay + (by - ay) * k;
+          tmp.position.set(qx, caoDo(scene, qx, qy) + 0.06, -qy);
           tmp.rotation.set(0, Math.atan2(by - ay, bx - ax), 0);
           tmp.updateMatrix();
           im.setMatrixAt(n++, tmp.matrix);
@@ -937,7 +1041,7 @@ function QuyDao({ scene, variant, actor, layT, L }: { scene: Scene; variant: Var
       }
       const [ax, ay] = pts[pts.length - 2];
       const [bx, by] = pts[pts.length - 1];
-      hd.position.set(bx, 0.07, -by);
+      hd.position.set(bx, caoDo(scene, bx, by) + 0.07, -by);
       hd.rotation.set(0, Math.atan2(by - ay, bx - ax), 0);
     }
     im.count = n;
@@ -1071,7 +1175,9 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
   useFrame(() => {
     if (goc !== "nguoi-lai" || !ghe) return;
     const p = poseOf(scene, variant, player, layT());
-    tuTheGhe.current = { x: p.x + Math.cos(p.h) * nuaDai, y: p.y + Math.sin(p.h) * nuaDai, theta: p.h };
+    const gx = p.x + Math.cos(p.h) * nuaDai;
+    const gy = p.y + Math.sin(p.h) * nuaDai;
+    tuTheGhe.current = { x: gx, y: gy, theta: p.h, z: caoDo(scene, p.x, p.y) };
     const t = layT();
     const h = xiNhanHaiBanh(scene, variant, player, t);
     dongHo.current = { kmh: p.v * 3.6, signal: h === 1 ? "left" : h === -1 ? "right" : "off", on: t % 0.66 < 0.33 };
@@ -1171,8 +1277,9 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
       const tx = mx + (pp.x - mx) * 0.55;
       const ty = my + (pp.y - my) * 0.55;
       const kn = khungNho.current;
-      kn.p.set(tx - Math.cos(huongToanCanh) * lui, cao, -(ty - Math.sin(huongToanCanh) * lui));
-      kn.l.set(tx, 0.5, -ty);
+      const zk = caoDo(scene, tx, ty);
+      kn.p.set(tx - Math.cos(huongToanCanh) * lui, cao + zk, -(ty - Math.sin(huongToanCanh) * lui));
+      kn.l.set(tx, 0.5 + zk, -ty);
       if (kn.dau) {
         kn.pos.copy(kn.p);
         kn.look.copy(kn.l);
@@ -1198,17 +1305,19 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
       if (goc === "toan-canh") {
         // hướng đã chọn sẵn (sau lưng người chơi nếu không bị nhà che), lùi + nâng theo khoảng cách hai xe, nhìn chéo xuống ~50°
         const { lui, cao } = datToanCanh(sp, !!scene.camera?.toanCanhDoc);
-        pos.set(mx - Math.cos(huongToanCanh) * lui, cao, -(my - Math.sin(huongToanCanh) * lui));
-        look.set(mx, 0.5, -my);
+        const zm = caoDo(scene, mx, my);
+        pos.set(mx - Math.cos(huongToanCanh) * lui, cao + zm, -(my - Math.sin(huongToanCanh) * lui));
+        look.set(mx, 0.5 + zm, -my);
       } else if (goc === "tren-cao") {
-        pos.set(mx, 26 + sp * 1.1, -my + 4);
-        look.set(mx, 0, -my);
+        const zm = caoDo(scene, mx, my);
+        pos.set(mx, 26 + sp * 1.1 + zm, -my + 4);
+        look.set(mx, zm, -my);
         fov = 40;
       } else if (goc === "theo-sau") {
         const [bx, by] = rel(-8, 0);
         const [fx, fy] = rel(10, 0);
-        pos.set(bx, 3.4, -by);
-        look.set(fx, 1, -fy);
+        pos.set(bx, 3.4 + caoDo(scene, pp.x, pp.y), -by);
+        look.set(fx, 1 + caoDo(scene, fx, fy), -fy);
       } else {
         const e = vocab.vehicles[player.type]?.eye ?? 1.3;
         // xe hai bánh: mắt ở chỗ người lái ngồi (người lái không vẽ ở góc này)
@@ -1217,8 +1326,8 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
         const [bx, by] = rel(mx0, 0);
         // xe hai bánh: cúi nhìn mặt đường ~5 m trước để thấy tay lái + gương; ô tô / đi bộ nhìn thẳng
         const [fx, fy] = rel(rb ? 5 : 24, 0);
-        pos.set(bx, my0, -by);
-        look.set(fx, rb ? 0 : e - 0.2, -fy);
+        pos.set(bx, my0 + caoDo(scene, pp.x, pp.y), -by);
+        look.set(fx, (rb ? 0 : e - 0.2) + caoDo(scene, fx, fy), -fy);
         fov = 70;
       }
       if (k.dau) {
@@ -1289,7 +1398,7 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf }: Canh3DProps) {
         .map((a) => (
           <QuyDao key={a.id + variant} scene={scene} variant={variant} actor={a} layT={layT} L={vocab.vehicles[a.type]?.L ?? 2} />
         ))}
-      <group ref={vaCham} visible={false} position={[ev?.x ?? 0, 0.3, -(ev?.y ?? 0)]}>
+      <group ref={vaCham} visible={false} position={[ev?.x ?? 0, caoDo(scene, ev?.x ?? 0, ev?.y ?? 0) + 0.3, -(ev?.y ?? 0)]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[1.2, 1.8, 28]} />
           <meshBasicMaterial color="#E5383B" transparent opacity={0.8} depthWrite={false} />

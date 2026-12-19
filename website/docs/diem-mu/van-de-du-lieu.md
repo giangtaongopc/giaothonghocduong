@@ -232,3 +232,43 @@ Test (`engine.test.ts`, "nhóm 7"): không xe nào (kể cả rơ-moóc) lên v�
 đúng lúc thân chạm nhau, không còn sự kiện sau va chạm; Nên làm không chạm, xe máy dừng chờ rồi đi; xe lớn xi nhan trước va chạm
 ≥ 5 s; rơ-moóc gập 0,5–1,6 rad và va chạm là với rơ-moóc; BM031 lấn trái > 1,2 m; BM032 qua chỗ mở dải phân cách sang chiều
 ngược lại; BM033 có lùi và kết thúc chiều ngược lại.
+
+## 19/12/2026 – mô phỏng nhóm 8 (BM036, BM037, BM040, Địa hình và công trình)
+
+Dựng ở `website/scripts/diem-mu-canh/nhom8.ts`. Ngân hàng chỉ có 3 cảnh của nhóm (BM038, BM039 chưa có dữ liệu mô phỏng → vẫn
+"Đang cập nhật"). Xe máy của bạn ở cả 3 cảnh. Tầm nhìn: đường ngắm mặt bằng qua sườn núi / trụ cầu / bồn cây (BM036, BM040), đường
+ngắm theo cao độ qua đỉnh cầu (BM037, mắt người lái xe máy 1,45 m, ô tô 1,2 m, nóc ô tô 1,3 m); phản xạ 0,75 s rồi mới phanh.
+Web thêm địa hình: trường `terrain` của cảnh (mặt cắt cao độ theo x trong dải y), xe, vạch, mũi tên, máy quay đi theo cao độ, xe
+ngóc lên / chúi xuống theo dốc; mặt cầu vượt vẽ trong mờ để nhìn thấy nút giao bên dưới.
+Luật đối chiếu nguyên văn Luật 36/2024/QH15: Điều 12 khoản 3 điểm c, d (giảm tốc độ khi tầm nhìn bị hạn chế, đường vòng, đường
+đèo, dốc); Điều 14 khoản 5 (xin vượt bằng đèn hoặc còi, có tín hiệu báo hướng chuyển), khoản 6 điểm c, d (không vượt ở đường cong
+có tầm nhìn bị hạn chế; "Trên đường hai chiều tại khu vực đỉnh dốc có tầm nhìn bị hạn chế"); Điều 15 khoản 4 (không quay đầu ở
+"gầm cầu vượt", "đoạn đường cong tầm nhìn bị che khuất"); Điều 21 khoản 1 điểm a, b (còi báo tình huống có thể mất an toàn, báo
+chuẩn bị vượt xe).
+**Số giả định**: bán kính cua, độ cao và độ dốc cầu, bề rộng làn, tốc độ xe, gia tốc phanh 6–7 m/s².
+
+1. **BM036** – đường đèo hai làn 3,5 m, vạch tim liền vàng, khúc cua tay áo 180° ôm mỏm núi (tim đường bán kính 27 m), vách núi
+   sát mép trong, hộ lan mép ngoài; biển W.201a / W.201b. Bạn đi làn ngoài (mỏm núi bên trái), ô tô 30 km/h đi ngược lại ở làn
+   sát vách. Đừng làm: vào cua 40 km/h, ôm cua cắt góc lấn sang làn ngược chiều → thấy nhau khi đã giữa cua, va ≈ 28 km/h. Nên
+   làm: giảm còn ≈ 25 km/h trước cua, bấm còi (sự kiện mới `coi`), giữ phần đường bên phải → qua nhau an toàn.
+2. **BM037** – đường hai làn 3,5 m qua cầu vồng nông thôn bắc qua sông: đỉnh cầu cao 4 m, đường dẫn mỗi bên 50 m (dốc lớn nhất
+   ≈ 12,5 %), lề bộ hành có lan can, vạch tim liền ±60 m quanh đỉnh cầu, ngoài đó vạch đứt. **Đổi so với ngân hàng**: xe chậm phía
+   trước là xe tải chở nặng leo dốc 25 km/h (ngân hàng: xe máy chạy chậm) – xe tải cao che kín phía trước, đúng lý do người đi sau
+   sốt ruột muốn vượt. Ô tô 50 km/h lên từ bên kia. Đừng làm: xi nhan trái, lấn vạch liền vượt khi đang lên dốc → đỉnh cầu che
+   nhau, thấy khi đã quá gần, va gần đỉnh cầu (xe máy ≈ 27 km/h, ô tô ≈ 31 km/h). Nên làm: theo sau xe tải qua hết cầu, tới đoạn
+   vạch đứt nhìn rõ phía trước mới bấm còi + xi nhan trái, vượt, xi nhan phải trở về làn. **Cần thầy cô xem**: dốc 12,5 % là
+   cầu vồng khá dốc (để tầm nhìn qua đỉnh ≈ 35 m); cầu thoải hơn thì tầm nhìn dài hơn, cảnh vẫn đúng ý nhưng va chạm phải ở tốc
+   độ cao hơn.
+3. **BM040** – nút giao dưới cầu vượt: đường dưới cầu mỗi chiều 2 làn 3,5 m, dải phân cách 3 m có hàng trụ cầu (2,2 × 1,6 m, cách
+   16 m) và bồn cây cao 1,8 m giữa các trụ, khe dải phân cách 10 m; đường nhánh phía bắc có biển W.208 + vạch dừng; mặt cầu vượt
+   cao 7,6 m. **Đổi so với ngân hàng**: ngân hàng cho xe máy "quay đầu dưới gầm cầu" – Luật 36 Điều 15 khoản 4 cấm quay đầu ở
+   gầm cầu vượt, nên dựng thành **rẽ trái** từ đường nhánh qua khe dải phân cách (đúng tên tình huống "tại lối rẽ"). Đừng làm:
+   dừng ở vạch, qua nửa đường bên này rồi rẽ luôn → ô tô 40 km/h ở làn trong chiều bên kia bị trụ + bồn cây che, va ≈ 26 km/h.
+   Nên làm: dừng hẳn ở mép khe (đầu xe chưa ra làn), nhìn qua khe giữa các trụ, ô tô còn đang tới thì chờ ô tô qua hẳn rồi mới
+   rẽ vào làn ngoài.
+
+Test (`engine.test.ts`, "nhóm 8"): không xe nào lên lề, dải phân cách, xuống sông (trên mặt cầu thì không tính sông bên dưới),
+không đâm vách núi, hộ lan, trụ, bồn cây, nhà; mọi xe luôn trên mặt đường; va chạm đúng lúc thân chạm, không sự kiện sau va chạm;
+Nên làm không ai chạm; BM036 Đừng làm vào làn trong, Nên làm giữ làn ngoài ≤ 27 km/h + bấm còi; BM037 có cao độ (đỉnh > 3,5 m),
+Đừng làm vượt trong đoạn vạch liền, Nên làm vượt ở vạch đứt có xi nhan trái rồi phải, va gần đỉnh cầu; BM040 có mặt cầu vượt,
+xe máy rẽ trái (không quay đầu), Nên làm dừng ở mép khe trước khi ô tô qua.

@@ -34,6 +34,9 @@
 //     không có bến/vạch, BM030 không có lý do chen phải, BM029 không có chỗ hông trái → dựng lại ở scripts/diem-mu-canh/nhom6.ts.
 //  9. Nhóm 7 "Chuyển hướng, quay đầu" BM031–BM034 (19/12/2026): quỹ đạo ngân hàng không theo động học xe thật (rơ-moóc không
 //     gập, xe quay đầu tại chỗ) → dựng lại ở scripts/diem-mu-canh/nhom7.ts (rơ-moóc theo khớp nối, ô tô quay đầu 3 nhịp).
+// 10. Nhóm 8 "Địa hình và công trình" BM036, BM037, BM040 (19/12/2026): dựng ở scripts/diem-mu-canh/nhom8.ts – khúc cua tay
+//     áo quanh mỏm núi, cầu vồng có cao độ (trường `terrain`), nút giao dưới cầu vượt. BM040 đổi "quay đầu dưới gầm cầu"
+//     (Luật 36 Điều 15 khoản 4 cấm) thành rẽ trái qua khe dải phân cách.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -45,6 +48,7 @@ import { khungChuaXuatPhat, vaBM016, vaBM017, vaBM018, vaBM019, vaBM020 } from "
 import { vaBM021, vaBM022, vaBM025 } from "./diem-mu-canh/nhom5.ts";
 import { vaBM027, vaBM028, vaBM029, vaBM030 } from "./diem-mu-canh/nhom6.ts";
 import { vaBM031, vaBM032, vaBM033, vaBM034 } from "./diem-mu-canh/nhom7.ts";
+import { vaBM036, vaBM037, vaBM040 } from "./diem-mu-canh/nhom8.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const nguon = resolve(root, "../nganhangthoatdiemmu/Sinh Tinh Huong Auto");
@@ -80,6 +84,9 @@ const DA_LAM = [
   "BM032",
   "BM033",
   "BM034",
+  "BM036",
+  "BM037",
+  "BM040",
 ];
 
 const DO_XE = (x: number, y: number, facing = 0): Sign => ({ code: "I.408", x, y, facing, label: "Nơi đỗ xe" });
@@ -278,6 +285,9 @@ const VA_CANH: Record<string, (sc: SceneJson) => void> = {
   BM032: (sc) => (vaBM032(sc), khungChuaXuatPhat(sc)),
   BM033: (sc) => (vaBM033(sc), khungChuaXuatPhat(sc)),
   BM034: (sc) => (vaBM034(sc), khungChuaXuatPhat(sc)),
+  BM036: (sc) => (vaBM036(sc), khungChuaXuatPhat(sc)),
+  BM037: (sc) => (vaBM037(sc), khungChuaXuatPhat(sc)),
+  BM040: (sc) => (vaBM040(sc), khungChuaXuatPhat(sc)),
 };
 
 const doc = (p: string) => JSON.parse(readFileSync(p, "utf8").replace(/^﻿/, ""));

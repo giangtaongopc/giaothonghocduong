@@ -26,6 +26,8 @@ export interface SeatPose {
   x: number;
   y: number;
   theta: number;
+  /** Cao độ mặt đường dưới xe (m) – cảnh có dốc cầu; mặc định 0. */
+  z?: number;
 }
 
 export type SeatKind = "xe-may" | "xe-dap-dien" | "xe-dap" | "o-to" | "xe-lon";
@@ -113,7 +115,7 @@ function RiderSeat({ kind, poseRef, layout, mirrorRes, perFrame, paint, dashRef 
     const a = anchor.current;
     if (!g || !a) return;
     const p = poseRef.current;
-    g.position.set(p.x, 0, -p.y);
+    g.position.set(p.x, p.z ?? 0, -p.y);
     g.rotation.set(0, headingToRotY(p.theta), 0);
     a.position.set(...r.cockpit.eye);
     a.rotation.set(THREE.MathUtils.degToRad(r.cockpit.pitch), 0, 0, "YXZ");
@@ -255,7 +257,7 @@ function CabinSeat({ kind, heavy, poseRef, layout, mirrorRes, perFrame, dashRef 
     const an = anchor.current;
     if (!g || !an) return;
     const p = poseRef.current;
-    g.position.set(p.x, 0, -p.y);
+    g.position.set(p.x, p.z ?? 0, -p.y);
     g.rotation.set(0, headingToRotY(p.theta), 0);
     an.position.set(...cfg.eye);
     an.rotation.set(THREE.MathUtils.degToRad(cfg.pitch), 0, 0, "YXZ");
