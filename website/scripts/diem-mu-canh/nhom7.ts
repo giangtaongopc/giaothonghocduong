@@ -92,7 +92,7 @@ function khuCongNghiep(x0: number, x1: number, yMat: number, phia: 1 | -1, chua:
  * Ngã tư: đường chính đông – tây nửa bề rộng `hm` (bó vỉa ở y = ±hm), đường ngang bắc – nam nửa bề rộng `hn`, bó vỉa góc bo
  * tròn bán kính `rc`. `nam` / `bac`: có nhánh phía nam / bắc. Trả về các vỉa hè (đa giác) để kiểm leo lề.
  */
-function ngaTu(
+export function ngaTu(
   sc: SceneJson,
   o: { hm: number; hn: number; rc: number; nam: boolean; bac: boolean; lanNgang?: number[]; lanChinh?: number[]; dai?: number; kcn?: boolean },
 ) {

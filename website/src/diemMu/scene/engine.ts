@@ -260,6 +260,10 @@ export function chuSuKien(s: Scene, e: SceneEvent, variant?: VariantId): string 
     }
     case "den_xanh":
       return "Đèn tín hiệu chuyển xanh";
+    case "den_vang":
+      return "Đèn tín hiệu chuyển vàng";
+    case "den_do":
+      return "Đèn tín hiệu chuyển đỏ";
     case "xi_nhan":
       return `${nhan(s, e.by)} bật xi nhan ${e.huong === 1 ? "trái" : "phải"}`;
     case "coi":
