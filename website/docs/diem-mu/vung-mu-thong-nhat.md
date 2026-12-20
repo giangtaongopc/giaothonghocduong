@@ -110,3 +110,4 @@ Web có hai nguồn vùng mù lệch nhau:
     riêng – `DauNguoiLai`, `ChanTraiNguoiLai` trong RiderModel). BM040: dừng ở vạch nhìn trái; Nên làm dừng ở mép khe nhìn phải
     qua khe trụ cầu. Góc "Mắt bạn" chưa quay theo đầu.
 - **20/12/2026 – nhóm 09 (BM041–BM045)** dựng theo vùng mù thống nhất, không đổi `tamNhin.ts`: QA vùng mù 74 dòng, 0 lỗi ngoài mặt đi được (`qa-vung-mu.md`).
+- 20/12/2026 – góp ý BM041: vùng mù tràn ra ruộng → cỏ (`grass`) không còn là mặt đi được, vùng chỉ vẽ trên mặt đường, lề, vỉa hè; lớp tím (chỗ Bạn không thấy) trông giật vì tính 10 lần / giây → máy mạnh 30 lần / giây, máy yếu giữ 10.
