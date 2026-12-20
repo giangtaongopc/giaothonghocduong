@@ -408,7 +408,7 @@ export function vaBM042(sc: SceneJson) {
  * hết đoạn đường trước mặt. Xe tải chỉ đánh lái tránh khi còn cách xe hỏng 10 m.
  * Đừng làm (ngân hàng: "Bám sát xe tải khiến không thấy vật cản"): bám sát (khoảng cách tìm cho va chạm, gần 8 m) → xe tải tránh
  * sang thì xe hỏng hiện ra quá gần, phanh không kịp.
- * Nên làm (Điều 12 khoản 1, khoản 3 điểm b): giữ khoảng cách 3 giây (≈ 42 m) → thấy xe hỏng sớm, giảm còn 15 km/h, xi nhan trái,
+ * Nên làm (Điều 12 khoản 1, khoản 3 điểm b): giữ khoảng cách 2 giây (≈ 28 m) → thấy xe hỏng sớm, giảm còn 15 km/h, xi nhan trái,
  * quay đầu nhìn, lách sang nửa trái làn của mình đi qua rồi xi nhan phải trở về.
  */
 export function vaBM043(sc: SceneJson) {
@@ -479,8 +479,8 @@ export function vaBM043(sc: SceneJson) {
   );
   sai.outcome = { collision: true, impactKmh: vVa, with_: "o" };
 
-  // Nên làm: cách đuôi xe tải 3 giây
-  const x0D = x0Theo(3 * V);
+  // Nên làm: cách đuôi xe tải 2 giây (≈ 28 m ở 50 km/h – TT 38/2024 Điều 11: 35 m ở 60 km/h, dưới 60 km/h tự giữ phù hợp)
+  const x0D = x0Theo(2 * V);
   const M1 = xe(dgM(x0D), cdM(Infinity), XM);
   const tPd = timLuc(0, 30, (t) => nhinThay(matXeMay(M1, t), thanHong, [T.than(t)]), 0.05);
   if (tPd < 0) throw new Error("BM043: Nên làm không thấy xe hỏng");
@@ -497,6 +497,9 @@ export function vaBM043(sc: SceneJson) {
   const tLachD = timLuc(0, 60, (t) => cdD.q(t) >= xLach - x0D);
   const tVeD = timLuc(0, 60, (t) => cdD.q(t) >= qQua);
   const tXongD = timLuc(0, 60, (t) => cdD.q(t) >= qQua + lenM);
+  // xi nhan + quay đầu nhìn sau khi đã thấy xe hỏng và bắt đầu giảm tốc
+  const tXiD = r2(Math.max(tLachD - 2, tPd + PHAN_XA + 0.2));
+  const tNhinD = r2(Math.max(tLachD - 1.3, tXiD + 0.3));
   const dung = sc.variants.right;
   dung.duration = tron4(tXongD + 2);
   for (let t = 0; t <= dung.duration; t += 0.05)
@@ -505,7 +508,7 @@ export function vaBM043(sc: SceneJson) {
   dung.xiNhan = {
     t: xiT,
     p: [
-      [r2(tLachD - 2), r2(tLachD + lenM / VC), 1],
+      [tXiD, r2(tLachD + lenM / VC), 1],
       [r2(tVeD - 1), r2(tXongD), -1],
     ],
   };
@@ -513,8 +516,8 @@ export function vaBM043(sc: SceneJson) {
     { t: r2(tLech - 3), type: "xi_nhan", by: "t", huong: 1 },
     { t: r2(tPd), type: "seen", by: "p", target: "o" },
     { t: r2(tPd + PHAN_XA), type: "brake", by: "p" },
-    { t: r2(tLachD - 2), type: "xi_nhan", by: "p", huong: 1 },
-    { t: r2(tLachD - 1.3), type: "nhin", by: "p", huong: 1, den: r2(tLachD - 0.3) },
+    { t: tXiD, type: "xi_nhan", by: "p", huong: 1 },
+    { t: tNhinD, type: "nhin", by: "p", huong: 1, den: r2(tNhinD + 1) },
     { t: r2(tVeD - 1), type: "xi_nhan", by: "p", huong: -1 },
   ] as Su[]);
   dung.outcome = { collision: false, impactKmh: 0, with_: null };
@@ -529,7 +532,7 @@ export function vaBM043(sc: SceneJson) {
   sai.story =
     "Bạn bám sát đuôi xe tải, khoảng cách chưa tới 1 giây – thùng xe tải che hết đoạn đường phía trước. Xe tải bất ngờ đánh lái lấn trái tránh một ô tô chết máy; xe tải vừa dịch sang thì chiếc ô tô hỏng hiện ra ngay trước mặt bạn, phanh không kịp.";
   dung.story =
-    "Bạn giữ khoảng cách khoảng 3 giây (hơn 40 m) sau xe tải. Xe tải tránh sang là bạn thấy ngay ô tô chết máy còn ở xa: giảm tốc còn 15 km/h, xi nhan trái, quay đầu quan sát rồi lách sang nửa trái làn của mình đi qua, sau đó xi nhan phải trở về.";
+    "Bạn giữ khoảng cách khoảng 2 giây (gần 30 m) sau xe tải. Xe tải tránh sang là bạn thấy ngay ô tô chết máy còn ở xa: giảm tốc còn 15 km/h, xi nhan trái, quay đầu quan sát rồi lách sang nửa trái làn của mình đi qua, sau đó xi nhan phải trở về.";
   sc.conflict = { x: r2(cham[0]), y: r2(cham[1]), note: "Thùng xe tải che đoạn đường phía trước: xe máy bám sát chỉ thấy xe hỏng khi xe tải đã tránh sang." };
   khungTheoBan(sc);
   return { g, tVa, tP, vVa, tPd, dur: [sai.duration, dung.duration] };
