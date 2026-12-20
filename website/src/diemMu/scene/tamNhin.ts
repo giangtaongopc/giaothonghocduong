@@ -138,7 +138,8 @@ export function baoLoi(pts: Pt[]): Pt[] {
 }
 
 // ---------------------------------------------------------------------------------------------------- mặt đi được (tĩnh)
-const NEN_DI_DUOC = new Set(["asphalt", "sidewalk", "grass", "concrete", "parking", "island", "gravel", "dirt"]);
+// cỏ (ruộng, bãi cỏ ven đường) không tính: vùng mù chỉ vẽ trên mặt đường, lề, vỉa hè – không tràn ra ruộng (BM041, 20/12/2026)
+const NEN_DI_DUOC = new Set(["asphalt", "sidewalk", "concrete", "parking", "island", "gravel", "dirt"]);
 /** Vật đặc – không ai đứng trong đó. */
 const VAT_DAC = new Set(["building", "wall", "cliff", "mound", "pillar", "tunnel_wall", "ramp_wall", "container_stack"]);
 /** Vật che tầm nhìn (đặc hoặc rậm). Cây: tán cao hơn tầm mắt, thân nhỏ → không tính. Lan can thấp (≤ 1 m) → không tính. */
@@ -597,8 +598,8 @@ export function trongVungQuet(scene: Scene, variant: VariantId, t: number, vq: V
 
 // ---------------------------------------------------------------------------------------------------- dùng cho hình vẽ (mỗi khung)
 /**
- * Tầm nhìn để VẼ lúc t: vùng mù tính đúng t (bám theo xe, ~1 ms), bóng che + vùng quét khi rẽ tính theo t làm tròn 0,1 s (đắt hơn – ~10 lần / giây khi
- * phát) rồi nhớ lại. Trạng thái khuất (vòng đỏ / vòng xám quanh người, xe) nhớ theo đúng t để mỗi xe trong một khung dùng chung.
+ * Tầm nhìn để VẼ lúc t: vùng mù tính đúng t (bám theo xe, ~1 ms), bóng che + vùng quét khi rẽ tính theo t làm tròn 1/30 s, máy yếu 0,1 s (đắt hơn)
+ * rồi nhớ lại. Trạng thái khuất (vòng đỏ / vòng xám quanh người, xe) nhớ theo đúng t để mỗi xe trong một khung dùng chung.
  */
 let _che: { scene: Scene; vocab: Vocab; variant: VariantId; tq: number; kq: KetQuaTamNhin; quet: VungQuet[] } | null = null;
 let _ve: {
@@ -622,7 +623,8 @@ export function tamNhinVe(
 ): { kq: KetQuaTamNhin; tt: TrangThaiKhuat; quet: VungQuet[]; trongQuet: { actor: SceneActor; xe: string }[] } {
   const t = nhe ? Math.round(t0 * 12) / 12 : t0;
   if (_ve && _ve.scene === scene && _ve.vocab === vocab && _ve.variant === variant && _ve.t === t) return _ve;
-  const tq = Math.round(t * 10) / 10;
+  // bóng che tím: máy yếu 10 lần / giây; máy mạnh 30 lần / giây (10 lần thì xe 45 km/h nhảy 1,25 m mỗi lần – trông giật)
+  const tq = nhe ? Math.round(t * 10) / 10 : Math.round(t * 30) / 30;
   if (!_che || _che.scene !== scene || _che.vocab !== vocab || _che.variant !== variant || _che.tq !== tq)
     _che = { scene, vocab, variant, tq, kq: tinhTamNhin(scene, vocab, variant, tq), quet: vungQuet(scene, vocab, variant, tq) };
   const mu = tinhTamNhin(scene, vocab, variant, t, { che: false });
