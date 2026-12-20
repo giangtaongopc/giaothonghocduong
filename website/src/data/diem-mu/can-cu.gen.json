@@ -11,6 +11,26 @@
     "d) Vạch kẻ đường và các dấu hiệu khác trên mặt đường;"
    ]
   },
+  "11.4.b": {
+   "ma": "11.4.b",
+   "dieu": "Điều 11",
+   "ten_dieu": "Chấp hành báo hiệu đường bộ",
+   "vi_tri": "khoản 4, điểm b",
+   "lines": [
+    "Tín hiệu đèn giao thông có 03 màu, gồm: màu xanh, màu vàng, màu đỏ; có hiển thị thời gian hoặc không hiển thị thời gian. Người tham gia giao thông đường bộ phải chấp hành như sau:",
+    "b) Tín hiệu đèn màu vàng phải dừng lại trước vạch dừng; trường hợp đang đi trên vạch dừng hoặc đã đi qua vạch dừng mà tín hiệu đèn màu vàng thì được đi tiếp; trường hợp tín hiệu đèn màu vàng nhấp nháy, người điều khiển phương tiện tham gia giao thông đường bộ được đi nhưng phải quan sát, giảm tốc độ hoặc dừng lại nhường đường cho người đi bộ, xe lăn của người khuyết tật qua đường hoặc các phương tiện khác;"
+   ]
+  },
+  "11.4.c": {
+   "ma": "11.4.c",
+   "dieu": "Điều 11",
+   "ten_dieu": "Chấp hành báo hiệu đường bộ",
+   "vi_tri": "khoản 4, điểm c",
+   "lines": [
+    "Tín hiệu đèn giao thông có 03 màu, gồm: màu xanh, màu vàng, màu đỏ; có hiển thị thời gian hoặc không hiển thị thời gian. Người tham gia giao thông đường bộ phải chấp hành như sau:",
+    "c) Tín hiệu đèn màu đỏ là cấm đi."
+   ]
+  },
   "12.1": {
    "ma": "12.1",
    "dieu": "Điều 12",
@@ -698,14 +718,17 @@
   },
   "BM044": {
    "refs": [
-    "12.3.c",
-    "12.2"
+    "11.4.b",
+    "11.4.c",
+    "12.1",
+    "12.3.c"
    ]
   },
   "BM045": {
    "refs": [
     "12.3.c",
-    "13.2"
+    "12.3.d",
+    "15.3"
    ]
   },
   "BM046": {

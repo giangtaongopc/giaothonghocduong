@@ -339,3 +339,37 @@ BM003, BM004, BM005, BM021, BM022, BM025, BM028, BM030 chưa đổi, chờ chủ
   vẫn là **số giả định** (gương chiếu hậu hai góc sau + thấp trước / sau) – chờ catalogue thật của chủ dự án.
 - BM040: thêm sự kiện "quay đầu nhìn" (`nhin`) + chống chân khi dừng. Mốc nhìn theo mốc dừng đã có của cảnh (không phải số đo).
 - 20/12/2026 – BM037 Nên làm: xe Bạn chạy ra khỏi khung cảnh (x > 125 m) giữa lúc vượt nên bị ẩn 5 s cuối. Khung BM037 nay chứa trọn đường vượt (x tới 203 m); test mới: xe Bạn đã vào khung thì không được biến mất trước 1 s cuối (mọi cảnh).
+
+## 20/12/2026 – mô phỏng nhóm 9 (BM041–BM045, Phương tiện đang lưu thông)
+
+Dựng ở `website/scripts/diem-mu-canh/nhom9.ts` (dùng lại mặt cắt phố `duongPho` của nhóm 6 và `ngaTu` của nhóm 7 – nay xuất ra).
+Cả 5 cảnh có dữ liệu mô phỏng trong ngân hàng. Tầm nhìn: đường ngắm mặt bằng qua thân xe lớn (cao hơn tầm mắt) và nhà; phản xạ
+0,75 s rồi mới phanh; va chạm tìm bằng chồng lấn thân xe. Khung cảnh luôn chứa trọn đường đi của Bạn ở cả hai cách (`khungTheoBan`).
+Luật đối chiếu nguyên văn Luật 36/2024/QH15: Điều 11 khoản 4 điểm b, c (đèn vàng phải dừng trước vạch – trừ khi đã quá vạch;
+đèn đỏ cấm đi); Điều 12 khoản 1 (khoảng cách an toàn với xe trước cùng làn), khoản 3 điểm a, b, c, d (quan sát, giảm tốc độ: nơi
+người đi bộ qua đường, có chướng ngại vật, tầm nhìn bị hạn chế, nơi đường giao nhau); Điều 14 khoản 3, 4, 5, 6 điểm a, đ, i (vượt
+xe); Điều 15 khoản 3 (xe chuyển hướng nhường xe đi ngược chiều).
+**Số giả định**: bề rộng làn, tốc độ, gia tốc, khoảng cách, thời gian phản xạ, độ cao hộp đèn (đường ngắm mặt bằng).
+
+1. **BM041** – quốc lộ hai làn, vạch tim vàng đứt, đồng ruộng hai bên. Đừng làm: bám đuôi xe tải 5 m, xi nhan trái rồi lấn ngay
+   sang làn ngược chiều → ô tô 50 km/h hiện ra khi đã ra giữa đường, va ≈ 44 km/h. Nên làm: lùi 20 m, đi lệch trái trong làn để
+   nhìn dọc hông xe tải, chờ ô tô qua hẳn; bấm còi + xi nhan trái, quay đầu nhìn rồi vượt; xe tải giảm tốc, xi nhan phải cho vượt.
+2. **BM042** – phố hai chiều có vạch người đi bộ + biển I.423a; **Bạn là người đi bộ**. Ô tô gầm cao dừng nhường ở làn ô tô; xe máy
+   ở làn xe máy bên phải ô tô vẫn chạy 30 km/h. Đừng làm: đi thẳng qua đầu ô tô sang làn xe máy → va ≈ 15 km/h. Nên làm: dừng ở mép
+   đầu ô tô nhìn sang làn kế bên, xe máy giảm tốc qua rồi mới đi.
+3. **BM043** – quốc lộ như BM041, ô tô chết máy nửa trên lề (có biển tam giác phía sau). Xe tải 50 km/h đi trước chỉ đánh lái tránh
+   khi còn cách 10 m. Đừng làm: bám sát ≈ 8 m → xe hỏng hiện ra quá gần, va ≈ 27 km/h. Nên làm: cách 3 giây (≈ 42 m), thấy sớm,
+   giảm tốc, xi nhan, quay đầu nhìn rồi lách qua.
+4. **BM044** – ngã tư có đèn (mỗi đường một làn mỗi chiều, cột đèn bên phải trước vạch). Xe buýt 25 km/h đi sát lề; đèn chuyển
+   vàng khi đầu xe buýt còn cách vạch ≈ 10 m (quá gần để dừng) nên xe buýt đi tiếp. Đừng làm: bám đuôi xe buýt vài mét – thân xe
+   buýt che cột đèn cho tới khi chỉ còn ≈ 10 m tới vạch (không dừng kịp ở 25 km/h: phản xạ 0,75 s + phanh 5 m/s²), vào ngã tư lúc
+   đèn đã đỏ, va ô tô từ bên trái vừa được đèn xanh ≈ 28 km/h. Nên làm: cách 3 giây, đi lệch phải trong làn nên thấy đèn vàng sớm,
+   dừng trước vạch, đèn xanh thì quay đầu nhìn hai phía rồi đi. Sự kiện mới `den_vang`, `den_do` ("Đèn tín hiệu chuyển vàng / đỏ").
+   **Cần thầy cô xem**: chỉ xét đường ngắm mặt bằng – hộp đèn thật treo cao 3–5 m có thể lộ trên nóc xe buýt khi còn xa.
+5. **BM045** – ngã tư không đèn, đường chính mỗi chiều làn ô tô 3,5 m + làn xe máy 2,5 m. Xe buýt ở làn ô tô dừng ở đầu ngã tư
+   nhường ô tô ngược chiều đang xi nhan rẽ trái (**đổi so với ngân hàng**: ngân hàng chỉ ghi "xe buýt đi chậm"; ở đây xe buýt dừng
+   nhường để có lý do ô tô rẽ cắt qua trước đầu xe buýt). Bạn ở làn xe máy bên phải xe buýt. Đừng làm: giữ 30 km/h vượt dọc hông
+   xe buýt đang dừng → ló ra khỏi đầu xe buýt thì ô tô đã cắt ngang, va ≈ 49 km/h (tổng hai xe). Nên làm: xe lớn dừng ở ngã tư mà
+   phía trước trống là dấu hiệu có xe cắt ngang – giảm tốc, dừng ngang đuôi xe buýt, ô tô rẽ xong, xe buýt đi, quay đầu nhìn hai
+   bên rồi mới đi. Ô tô rẽ trái phải nhường xe ngược chiều (Điều 15 khoản 3) – vẫn ghi để học sinh hiểu lỗi của người khác không
+   làm mình bớt nguy hiểm.

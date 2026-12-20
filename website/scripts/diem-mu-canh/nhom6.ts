@@ -34,19 +34,19 @@ import {
   type Xe,
 } from "./nhom5.ts";
 
-const BUYT: XeCung = { sau: -2.8, truoc: 8.2, nua: 1.25 }; // xe buýt 11 × 2,5 m (như BM019)
+export const BUYT: XeCung = { sau: -2.8, truoc: 8.2, nua: 1.25 }; // xe buýt 11 × 2,5 m (như BM019)
 const DUADON: XeCung = { sau: -1.5, truoc: 6.5, nua: 1.15 }; // xe đưa đón 8 × 2,3 m (vocab)
-const MAT_BUYT = (x: Xe, t: number) => diemXe(x, t, BUYT.truoc - 0.9, 0.7); // ghế lái bên trái, sát kính trước
+export const MAT_BUYT = (x: Xe, t: number) => diemXe(x, t, BUYT.truoc - 0.9, 0.7); // ghế lái bên trái, sát kính trước
 /** Mặt cắt đường: mỗi chiều làn ô tô 3,5 m (sát tim) + làn xe máy 2,5 m (sát lề); bó vỉa y = ±6, vỉa hè 3 m. */
-const MEP = 6;
-const LAN_OTO = -1.75; // giữa làn ô tô chiều về đông
-const LAN_XM = -4.75; // giữa làn xe máy chiều về đông
+export const MEP = 6;
+export const LAN_OTO = -1.75; // giữa làn ô tô chiều về đông
+export const LAN_XM = -4.75; // giữa làn xe máy chiều về đông
 const DUNG_YEN: CD = { q: () => 0, v: () => 0 };
 const BAN_KINH_NGUOI = 0.25;
 
 // ───────────────────────── người đi bộ ─────────────────────────
-type Moc = [number, number, number][]; // [t, x, y]
-const viTri = (moc: Moc, t: number): P => {
+export type Moc = [number, number, number][]; // [t, x, y]
+export const viTri = (moc: Moc, t: number): P => {
   if (t <= moc[0][0]) return [moc[0][1], moc[0][2]];
   for (let i = 0; i < moc.length - 1; i++) {
     const [ta, xa, ya] = moc[i];
@@ -59,20 +59,20 @@ const viTri = (moc: Moc, t: number): P => {
   const c = moc[moc.length - 1];
   return [c[1], c[2]];
 };
-const thanNguoi = (moc: Moc, t: number, r = BAN_KINH_NGUOI): P[] => {
+export const thanNguoi = (moc: Moc, t: number, r = BAN_KINH_NGUOI): P[] => {
   const [x, y] = viTri(moc, t);
   return thanXe(x, y, 0, -r, r, r);
 };
 /** Người đã bước xuống lòng đường (người trên vỉa hè chưa phải mối nguy với xe đang chạy). */
-const duoiDuong = (moc: Moc, t: number, mep = MEP) => Math.abs(viTri(moc, t)[1]) < mep - 0.05;
+export const duoiDuong = (moc: Moc, t: number, mep = MEP) => Math.abs(viTri(moc, t)[1]) < mep - 0.05;
 /** Cắt quỹ đạo người ở lúc t (va chạm): sau đó đứng yên. */
-const catMoc = (moc: Moc, t: number): Moc => {
+export const catMoc = (moc: Moc, t: number): Moc => {
   const truoc = moc.filter((m) => m[0] < t);
   const [x, y] = viTri(moc, t);
   return [...truoc, [t, x, y]];
 };
 /** Quỹ đạo 0,25 s của người theo mốc; h0 hướng lúc đứng yên ban đầu. */
-const vetNguoi = (moc: Moc, het: number, h0: number): Track => {
+export const vetNguoi = (moc: Moc, het: number, h0: number): Track => {
   const out: Track = [];
   let h = h0;
   for (let i = 0; i * 0.25 <= het + 1e-9; i++) {
@@ -88,7 +88,7 @@ const vetNguoi = (moc: Moc, het: number, h0: number): Track => {
 
 // ───────────────────────── nền đường phố ─────────────────────────
 /** Đường phố hai chiều, nhà hai bên; `tram` = vị trí tâm xe buýt dừng (kẻ vạch 9.2 chữ M + biển I.434a + nhà chờ). */
-function duongPho(sc: SceneJson, tram: number | null, nhaNam?: Nha[], tay = -90) {
+export function duongPho(sc: SceneJson, tram: number | null, nhaNam?: Nha[], tay = -90) {
   const ground: Vung[] = [nhua(chuNhat(tay, -MEP, 90, MEP)), he(chuNhat(tay, -MEP - 3, 90, -MEP)), he(chuNhat(tay, MEP, 90, MEP + 3))];
   const vienNam: [number, number][] =
     tram === null
@@ -120,7 +120,7 @@ function duongPho(sc: SceneJson, tram: number | null, nhaNam?: Nha[], tay = -90)
 }
 
 /** Xe đứng yên: trục sau ở (x, y), hướng đông. */
-const dungYen = (x: number, y: number, k: XeCung) => xe(duongTrucSau(x, y, 0, [{ thang: 200 }]), DUNG_YEN, k);
+export const dungYen = (x: number, y: number, k: XeCung) => xe(duongTrucSau(x, y, 0, [{ thang: 200 }]), DUNG_YEN, k);
 
 // ───────────────────── xe buýt vào bến (BM028, BM030) ─────────────────────
 /**

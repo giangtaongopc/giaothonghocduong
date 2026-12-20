@@ -37,6 +37,8 @@
 // 10. Nhóm 8 "Địa hình và công trình" BM036, BM037, BM040 (19/12/2026): dựng ở scripts/diem-mu-canh/nhom8.ts – khúc cua tay
 //     áo quanh mỏm núi, cầu vồng có cao độ (trường `terrain`), nút giao dưới cầu vượt. BM040 đổi "quay đầu dưới gầm cầu"
 //     (Luật 36 Điều 15 khoản 4 cấm) thành rẽ trái qua khe dải phân cách.
+// 11. Nhóm 9 "Phương tiện đang lưu thông" BM041–BM045 (20/12/2026): dựng ở scripts/diem-mu-canh/nhom9.ts – vượt xe tải che làn
+//     ngược chiều, xe dừng nhường che người đi bộ, bám đuôi xe tải, xe buýt che đèn, xe máy lộ ra sau xe buýt ở nút giao.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -49,6 +51,7 @@ import { vaBM021, vaBM022, vaBM025 } from "./diem-mu-canh/nhom5.ts";
 import { vaBM027, vaBM028, vaBM029, vaBM030 } from "./diem-mu-canh/nhom6.ts";
 import { vaBM031, vaBM032, vaBM033, vaBM034 } from "./diem-mu-canh/nhom7.ts";
 import { vaBM036, vaBM037, vaBM040 } from "./diem-mu-canh/nhom8.ts";
+import { vaBM041, vaBM042, vaBM043, vaBM044, vaBM045 } from "./diem-mu-canh/nhom9.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const nguon = resolve(root, "../nganhangthoatdiemmu/Sinh Tinh Huong Auto");
@@ -87,6 +90,11 @@ const DA_LAM = [
   "BM036",
   "BM037",
   "BM040",
+  "BM041",
+  "BM042",
+  "BM043",
+  "BM044",
+  "BM045",
 ];
 
 const DO_XE = (x: number, y: number, facing = 0): Sign => ({ code: "I.408", x, y, facing, label: "Nơi đỗ xe" });
@@ -288,6 +296,11 @@ const VA_CANH: Record<string, (sc: SceneJson) => void> = {
   BM036: (sc) => (vaBM036(sc), khungChuaXuatPhat(sc)),
   BM037: (sc) => (vaBM037(sc), khungChuaXuatPhat(sc)),
   BM040: (sc) => (vaBM040(sc), khungChuaXuatPhat(sc)),
+  BM041: (sc) => (vaBM041(sc), khungChuaXuatPhat(sc)),
+  BM042: (sc) => (vaBM042(sc), khungChuaXuatPhat(sc)),
+  BM043: (sc) => (vaBM043(sc), khungChuaXuatPhat(sc)),
+  BM044: (sc) => (vaBM044(sc), khungChuaXuatPhat(sc)),
+  BM045: (sc) => (vaBM045(sc), khungChuaXuatPhat(sc)),
 };
 
 /**
