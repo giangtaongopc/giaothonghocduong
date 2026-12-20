@@ -1237,7 +1237,13 @@ const GUONG_PX = CAM_UNG ? 256 : 512;
 const GUONG_MOI_KHUNG = CAM_UNG ? 1 : undefined;
 // `doc` (scene.camera.toanCanhDoc – hẻm hẹp kẹp giữa dãy nhà): máy gần như trên đỉnh đầu (lùi 5 m, cao như góc Trên cao)
 // → thấy lòng hẻm và cả khung (nhìn xiên thì mái nhà che kín hẻm; lùi ít mà thấp thì xe phía sau lọt khỏi khung)
-const datToanCanh = (sp: number, doc = false): DatMay => (doc ? { lui: 5, cao: 24 + sp } : { lui: 11 + sp * 0.35, cao: 12 + sp * 0.5 });
+// khung dài (> 20 m, vd. xe phía trước cách 20–40 m trên quốc lộ): máy lùi xa hơn, thấp hơn chút – trước đây máy đứng gần như trên đầu xe
+// bạn, xe lọt khỏi mép dưới khung (BM041, BM043). Khung ≤ 20 m giữ như cũ.
+const datToanCanh = (sp: number, doc = false): DatMay => {
+  if (doc) return { lui: 5, cao: 24 + sp };
+  const them = Math.max(0, sp - 20);
+  return { lui: 11 + sp * 0.35 + them * 0.9, cao: 12 + sp * 0.5 - them * 0.1 };
+};
 
 function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU }: Canh3DProps) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
@@ -1289,10 +1295,13 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU }: 
       // Xe ở xa chưa kéo khung ra (khung quá rộng thì cảnh chính nhỏ tít); tới gần thì khung mở rộng trượt êm.
       const diem: [number, number][] = [[pp.x, pp.y]];
       for (const a of scene.actors) {
-        if (a.id === player.id || (a.role !== "hazard" && a.role !== "obstacle")) continue;
+        // + xe đang được vẽ vùng mù (observer) – vd. xe tải phía trước bạn (BM043)
+        const quanSatXe = a.id === scene.observer.actor;
+        if (a.id === player.id || (a.role !== "hazard" && a.role !== "obstacle" && !quanSatXe)) continue;
         if (!hienXe(scene, variant, a, t)) continue;
         const q = poseOf(scene, variant, a, t);
-        if (a.role === "obstacle" ? !trongKhung(scene, q, 0) : Math.hypot(q.x - pp.x, q.y - pp.y) > 40) continue;
+        // vật cản: trong cảnh và cách bạn ≤ 60 m (xe hỏng ở xa 100 m kéo khung rộng quá, mọi thứ nhỏ tí – BM043)
+        if (a.role === "obstacle" ? !trongKhung(scene, q, 0) || Math.hypot(q.x - pp.x, q.y - pp.y) > 60 : Math.hypot(q.x - pp.x, q.y - pp.y) > 40) continue;
         diem.push([q.x, q.y]);
       }
       if (scene.conflict && Math.hypot(scene.conflict.x - pp.x, scene.conflict.y - pp.y) <= 30) diem.push([scene.conflict.x, scene.conflict.y]);
@@ -1320,10 +1329,12 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU }: 
       const tran = coDen ? 70 : 45;
       const rong = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
       const sp = Math.min(tran, rong);
-      // khung rộng hơn trần (xe đỗ / vật cản ở xa): tâm kéo về phía xe bạn để xe bạn vẫn nằm trong khung (không lọt ra
-      // sau lưng máy quay)
+      // khung rộng hơn trần (xe đỗ / vật cản ở xa): tâm khung cách xe bạn tối đa 0,25 × trần về phía các điểm kia – máy đặt lùi sau
+      // tâm ≥ 11 m nên xe bạn luôn nằm trong khung (trước đây tâm cách tới 0,4 × khoảng rộng → máy đứng ngay trên xe bạn, xe lọt khỏi
+      // khung – BM043)
       if (rong > tran) {
-        const k = tran / rong;
+        const d = Math.hypot(mx - pp.x, my - pp.y);
+        const k = d > 1e-6 ? Math.min(1, (tran * 0.25) / d) : 0;
         return { pp: ppNguoi, mx: pp.x + (mx - pp.x) * k, my: pp.y + (my - pp.y) * k, sp, diem };
       }
       return { pp: ppNguoi, mx, my, sp, diem };

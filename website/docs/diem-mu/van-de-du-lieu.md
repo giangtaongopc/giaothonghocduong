@@ -358,7 +358,7 @@ xe); Điều 15 khoản 3 (xe chuyển hướng nhường xe đi ngược chiề
    ở làn xe máy bên phải ô tô vẫn chạy 30 km/h. Đừng làm: đi thẳng qua đầu ô tô sang làn xe máy → va ≈ 15 km/h. Nên làm: dừng ở mép
    đầu ô tô nhìn sang làn kế bên, xe máy giảm tốc qua rồi mới đi.
 3. **BM043** – quốc lộ như BM041, ô tô chết máy nửa trên lề (có biển tam giác phía sau). Xe tải 50 km/h đi trước chỉ đánh lái tránh
-   khi còn cách 10 m. Đừng làm: bám sát ≈ 8 m → xe hỏng hiện ra quá gần, va ≈ 27 km/h. Nên làm: cách 3 giây (≈ 42 m), thấy sớm,
+   khi còn cách 10 m. Đừng làm: bám sát ≈ 8 m → xe hỏng hiện ra quá gần, va ≈ 27 km/h. Nên làm: cách 2 giây (≈ 28 m; 20/12 rút từ 3 giây theo góp ý "xa quá" – TT 38/2024 Điều 11: 35 m ở 60 km/h, dưới 60 km/h tự giữ phù hợp), thấy sớm,
    giảm tốc, xi nhan, quay đầu nhìn rồi lách qua.
 4. **BM044** – ngã tư có đèn (mỗi đường một làn mỗi chiều, cột đèn bên phải trước vạch). Xe buýt 25 km/h đi sát lề; đèn chuyển
    vàng khi đầu xe buýt còn cách vạch ≈ 10 m (quá gần để dừng) nên xe buýt đi tiếp. Đừng làm: bám đuôi xe buýt vài mét – thân xe
