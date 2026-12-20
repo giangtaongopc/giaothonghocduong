@@ -138,8 +138,9 @@ export function baoLoi(pts: Pt[]): Pt[] {
 }
 
 // ---------------------------------------------------------------------------------------------------- mặt đi được (tĩnh)
-// cỏ (ruộng, bãi cỏ ven đường) không tính: vùng mù chỉ vẽ trên mặt đường, lề, vỉa hè – không tràn ra ruộng (BM041, 20/12/2026)
-const NEN_DI_DUOC = new Set(["asphalt", "sidewalk", "concrete", "parking", "island", "gravel", "dirt"]);
+// chỉ làn đường (nhựa, bê tông, bãi đỗ) + vỉa hè, đảo giao thông: cỏ, ruộng, lề sỏi, đất không vẽ vùng (chủ dự án 20/12/2026, BM041:
+// "ngoài làn đường là phải ẩn")
+const NEN_DI_DUOC = new Set(["asphalt", "sidewalk", "concrete", "parking", "island"]);
 /** Vật đặc – không ai đứng trong đó. */
 const VAT_DAC = new Set(["building", "wall", "cliff", "mound", "pillar", "tunnel_wall", "ramp_wall", "container_stack"]);
 /** Vật che tầm nhìn (đặc hoặc rậm). Cây: tán cao hơn tầm mắt, thân nhỏ → không tính. Lan can thấp (≤ 1 m) → không tính. */
@@ -613,15 +614,43 @@ let _ve: {
   trongQuet: { actor: SceneActor; xe: string }[];
 } | null = null;
 
+/**
+ * Bóng che tím tính ở mốc tq (thưa) – giữa hai mốc DỜI theo mắt Bạn (lúc t so với lúc tq) để lớp tím đi liền với xe, không nhảy
+ * từng bậc; cắt lại theo mặt đi được.
+ */
+function dichBan(scene: Scene, vocab: Vocab, variant: VariantId, t: number, b: LopQuanSat | null): LopQuanSat | null {
+  const ban = banCua(scene);
+  if (!b || !ban || !hienXe(scene, variant, ban, t)) return b;
+  const m = matCua(scene, vocab, variant, ban, t);
+  const dx = m.x - b.mat.x;
+  const di = Math.round((m.y - b.mat.y) / DY);
+  if (Math.abs(dx) < 1e-3 && di === 0) return b;
+  const md = matDiDuoc(scene);
+  const che = new Map<number, Khoang>();
+  for (const [i, k] of b.che) {
+    const j = i + di;
+    const nen = md.dai[j];
+    if (!nen?.length) continue;
+    const c = giaoKhoang(
+      k.map(([a, c2]) => [a + dx, c2 + dx] as [number, number]),
+      nen,
+    );
+    if (c.length) che.set(j, c);
+  }
+  const dy = m.y - b.mat.y;
+  const bong = b.bong.map((x) => ({ ...x, poly: x.poly.map(([px, py]) => [px + dx, py + dy] as Pt) }));
+  return { ...b, mat: m, che, bong };
+}
+
 export function tamNhinVe(
   scene: Scene,
   vocab: Vocab,
   variant: VariantId,
   t0: number,
-  /** máy yếu: tính cả vùng mù theo t làm tròn 1/12 s (≤ 12 lần / giây) */
+  /** máy yếu: bóng che tím + vùng quét tính 10 lần / giây (vùng mù đỏ luôn tính đúng t) */
   nhe = false,
 ): { kq: KetQuaTamNhin; tt: TrangThaiKhuat; quet: VungQuet[]; trongQuet: { actor: SceneActor; xe: string }[] } {
-  const t = nhe ? Math.round(t0 * 12) / 12 : t0;
+  const t = t0;
   if (_ve && _ve.scene === scene && _ve.vocab === vocab && _ve.variant === variant && _ve.t === t) return _ve;
   // bóng che tím: máy yếu 10 lần / giây; máy mạnh 30 lần / giây (10 lần thì xe 45 km/h nhảy 1,25 m mỗi lần – trông giật)
   const tq = nhe ? Math.round(t * 10) / 10 : Math.round(t * 30) / 30;
@@ -629,7 +658,7 @@ export function tamNhinVe(
     _che = { scene, vocab, variant, tq, kq: tinhTamNhin(scene, vocab, variant, tq), quet: vungQuet(scene, vocab, variant, tq) };
   const mu = tinhTamNhin(scene, vocab, variant, t, { che: false });
   // chỗ Bạn không thấy (lúc tq, thay đổi chậm) + vùng mù đúng lúc t
-  const kq: KetQuaTamNhin = { y0: mu.y0, lop: mu.lop, ban: _che.kq.ban };
+  const kq: KetQuaTamNhin = { y0: mu.y0, lop: mu.lop, ban: dichBan(scene, vocab, variant, t, _che.kq.ban) };
   const quet = _che.quet;
   _ve = { scene, vocab, variant, t, kq, tt: trangThaiKhuat(scene, vocab, variant, t, kq), quet, trongQuet: trongVungQuet(scene, variant, t, quet, kq.y0) };
   return _ve;
