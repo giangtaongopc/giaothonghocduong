@@ -111,3 +111,4 @@ Web có hai nguồn vùng mù lệch nhau:
     qua khe trụ cầu. Góc "Mắt bạn" chưa quay theo đầu.
 - **20/12/2026 – nhóm 09 (BM041–BM045)** dựng theo vùng mù thống nhất, không đổi `tamNhin.ts`: QA vùng mù 74 dòng, 0 lỗi ngoài mặt đi được (`qa-vung-mu.md`).
 - 20/12/2026 – góp ý BM041: vùng mù tràn ra ruộng → cỏ (`grass`) không còn là mặt đi được, vùng chỉ vẽ trên mặt đường, lề, vỉa hè; lớp tím (chỗ Bạn không thấy) trông giật vì tính 10 lần / giây → máy mạnh 30 lần / giây, máy yếu giữ 10.
+- 20/12/2026 – góp ý BM041 lần 2: chỉ làn đường (nhựa, bê tông, bãi đỗ) + vỉa hè, đảo giao thông là mặt đi được (bỏ cả lề sỏi, đất); GIẬT do máy ≤ 4 nhân bị coi là máy yếu → cả vùng đỏ vẽ 12 lần / giây. Nay vùng đỏ luôn tính đúng từng khung; bóng che tím tính 30 (máy yếu 10) lần / giây và giữa hai lần dời theo mắt Bạn (`dichBan`).

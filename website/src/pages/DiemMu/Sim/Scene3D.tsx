@@ -598,7 +598,7 @@ function triKhoang(scene: Scene, y0: number, m: Map<number, Khoang>, buoc = 1): 
  * lan can) + bóng che tím: chỗ BẠN không nhìn thấy (sau nhà, trụ, xe khác, đỉnh dốc; xa 40 m) + GĐ3: vùng bên đang xi nhan đậm hơn, vùng thân sau / rơ-moóc quét vào trong cua
  * (cam). Dựng lại mỗi khung từ tamNhinVe (vùng mù đúng t, bóng che + vùng quét 30 lần / giây, máy yếu 10).
  */
-/** Máy yếu (màn cảm ứng hoặc ≤ 4 nhân): tính vùng ≤ 12 lần / giây, nối dải cách một (một nửa số tam giác). */
+/** Máy yếu (màn cảm ứng hoặc ≤ 4 nhân): bóng che tím + vùng quét tính 10 lần / giây (vùng mù đỏ vẫn tính mỗi khung), nối dải cách một (một nửa số tam giác). */
 const MAY_NHE = typeof window !== "undefined" && (!!window.matchMedia?.("(pointer: coarse)").matches || (navigator.hardwareConcurrency ?? 8) <= 4);
 /** Lớp vẽ → nút bật / tắt nào điều khiển. */
 const NUT_LOP: Record<LopVe, keyof LopHien> = { che: "che", muThap: "mu", mu: "mu", muNoi: "mu", quet: "quet" };
