@@ -120,6 +120,8 @@ export interface DenTinHieu {
   giayDo?: number;
   /** Dùng với `doLuc`: hết `giayDo` s đỏ thì XANH LẠI `giayXanh` s (mặc định 20), vàng 3 s, rồi đỏ (một chu kỳ đủ). */
   xanhLai?: boolean;
+  /** Hạ hộp đèn thấp hơn mặc định (m) – BM044: đèn cột thấp ven phố, thân xe buýt che kín từ tầm mắt người lái */
+  ha?: number;
 }
 export interface SceneEvent {
   t: number;
@@ -173,13 +175,14 @@ export interface Scene {
    * (nhìn xiên thì mái nhà che kín lòng hẻm, không thấy xe). `diem`: điểm luôn đưa vào khung Toàn cảnh / Trên cao (nơi lời kể
    * nhắc tới mà không phải xe, vd. cổng trường người chơi muốn sang – BM027).
    * `theo`: mở đầu cảnh khung Toàn cảnh / Trên cao bám theo xe `id` (vd. xe buýt chạy tới trạm) tới giây `den`, sau đó mới về bạn.
+   * `huong`: hướng nhìn Toàn cảnh cố định (rad, 0 = nhìn về đông), không tự chọn (BM044: nhìn từ sau lưng để thấy mặt đèn).
    */
   /**
    * Dốc cầu (bản vá web): dải y0 ≤ y ≤ y1 có cao độ theo x (nội suy tuyến tính `profile` [x, z]); ngoài dải cao độ 0.
    * `gam`: khoảng x mặt cầu nằm trên khoảng trống (sông) – vẽ dầm mỏng thay vì taluy đắp kín.
    */
   terrain?: { y0: number; y1: number; profile: [number, number][]; gam?: [number, number] } | null;
-  camera?: { toanCanhDoc?: boolean; diem?: [number, number][]; theo?: { id: string; den: number } } | null;
+  camera?: { toanCanhDoc?: boolean; huong?: number; diem?: [number, number][]; theo?: { id: string; den: number } } | null;
   actors: SceneActor[];
   /** them (bản vá web): các xe khác cũng vẽ vùng khuất (vd. BM037 xe tải + ô tô). */
   observer: { actor: string; targetH: number; them?: string[] };

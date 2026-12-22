@@ -542,11 +542,11 @@ export function vaBM043(sc: SceneJson) {
 /**
  * BM044 – ngã tư phố có đèn tín hiệu: đường chính đông – tây và đường ngang bắc – nam đều hai làn (mỗi làn 3,75 m), vỉa hè 3 m,
  * nhà phố sát góc (che đường ngang). Mỗi hướng một cột đèn ở bên phải, trước vạch dừng. Đèn hướng bạn (về đông): xanh → vàng
- * 3 s → đỏ 9 s → xanh lại; đường ngang ngược pha. Xe buýt 11 m chạy 25 km/h phía trước bạn, qua vạch dừng đúng lúc đèn chuyển
- * vàng (đang đi trên vạch dừng thì được đi tiếp – Điều 11 khoản 4 điểm b). Ô tô trên đường ngang đi về bắc, tới vạch dừng của
- * mình đúng lúc được đèn xanh.
- * Đừng làm (ngân hàng: "Vượt qua giao lộ vì đèn tín hiệu bị xe buýt che"): bám sát đuôi xe buýt (chưa tới 1 giây – khoảng
- * cách lớn nhất mà thân xe buýt còn che cột đèn tới khi hết đường dừng, tính bằng đường ngắm) – thân xe buýt che cột đèn, bạn đi theo xe buýt qua vạch dừng khi đèn đã vàng (lẽ ra phải dừng) và vào giữa ngã tư lúc đèn đỏ.
+ * 3 s → đỏ 9 s → xanh lại; đường ngang ngược pha. Xe buýt 11 m giảm tốc khi tới ngã tư và qua vạch dừng lúc đèn CÒN XANH, rồi
+ * tăng tốc rời ngã tư. Ô tô trên đường ngang đi về nam, qua vạch dừng của mình khi đã được đèn xanh.
+ * Đừng làm (ngân hàng: "Vượt qua giao lộ vì đèn tín hiệu bị xe buýt che"): từ xa bạn đã không thấy cột đèn (xe buýt che), thấy xe buýt vẫn đi thì tưởng còn đèn xanh, cứ chạy đều nên áp sát đuôi
+ * xe buýt đang chậm lại – thân xe buýt che cột đèn suốt lúc bạn còn dừng kịp (tính bằng đường ngắm). Đèn đã vàng rồi đỏ mà bạn
+ * không biết: bạn qua vạch dừng khi đèn ĐÃ ĐỎ.
  * Nên làm (Điều 12 khoản 1, khoản 3 điểm c; Điều 11 khoản 4): giữ khoảng cách 3 giây, đi lệch phải trong làn để nhìn thấy cột đèn;
  * thấy đèn vàng thì giảm tốc dừng trước vạch, chờ hết đỏ, quay đầu nhìn hai phía rồi mới đi.
  */
@@ -598,72 +598,80 @@ export function vaBM044(sc: SceneJson) {
       0.4,
     ),
   );
-  const LAN = -HM / 2; // giữa làn về đông
+  const LAN = -HM / 2; // giữa làn về đông (Nên làm)
+  const LANS = -1.1; // Đừng làm: bạn đi lệch trái trong làn, sau đuôi xe buýt
+  const CD = 0.4; // tim cột đèn cách mép đường 0,4 m
   const LANN = -HN / 2; // giữa làn về nam (phía tây đường ngang – làn gần, ô tô tới từ bên trái bạn)
-  const VB = 6.9; // 25 km/h
-  const XB0 = -70; // trục sau xe buýt lúc đầu
-  const T_VANG = r2((XS - (XB0 + BUYT.truoc)) / VB - 1.5); // đèn vàng khi mũi xe buýt còn cách vạch ~10 m: quá gần để dừng, xe buýt đi tiếp
+  const VB = 6.9; // xe buýt 25 km/h, giảm còn 2,5 m/s (9 km/h) khi tới vạch dừng, qua vạch 1 s thì tăng tốc lại
+  const VQ = 2.5;
+  const XB0 = -60; // trục sau xe buýt lúc đầu
+  const qVachB = XS - BUYT.truoc - XB0;
+  const cdB = (tTang: number) =>
+    tichPhan((t, q, v, dt) => (t >= tTang ? huongToi(v, VB, 1.6, 2, dt) : Math.min(VB, Math.sqrt(VQ * VQ + 2 * Math.max(0, qVachB - q)))), VB, 80);
+  const cdB0 = cdB(Infinity);
+  const T_QUA = timLuc(0, 40, (t) => cdB0.q(t) >= qVachB); // mũi xe buýt qua vạch dừng – đèn còn xanh
+  const T_VANG = r2(T_QUA + 0.3);
   const T_DO = r2(T_VANG + 3);
   const DO = 9;
   const hai = (t: number) => ({ wrong: t, right: t });
   sc.den = [
-    { x: XS - 1, y: -HM - 1, huong: Math.PI, xanh: {}, doLuc: hai(T_DO), giayDo: DO, xanhLai: true },
-    { x: XW + 1, y: HM + 1, huong: 0, xanh: {}, doLuc: hai(T_DO), giayDo: DO, xanhLai: true },
-    { x: HN + 1, y: YN - 1, huong: -Math.PI / 2, xanh: hai(T_DO), giayXanh: DO - 3 },
-    { x: -HN - 1, y: YB + 1, huong: Math.PI / 2, xanh: hai(T_DO), giayXanh: DO - 3 },
-  ] as SceneJson["den"];
+    { x: XS - 1, y: -HM - CD, huong: Math.PI, xanh: {}, doLuc: hai(T_DO), giayDo: DO, xanhLai: true },
+    { x: XW + 1, y: HM + CD, huong: 0, xanh: {}, doLuc: hai(T_DO), giayDo: DO, xanhLai: true },
+    { x: HN + CD, y: YN - 1, huong: -Math.PI / 2, xanh: hai(T_DO), giayXanh: DO - 3 },
+    { x: -HN - CD, y: YB + 1, huong: Math.PI / 2, xanh: hai(T_DO), giayXanh: DO - 3 },
+  ].map((d) => ({ ...d, ha: 0.85 })) as SceneJson["den"]; // đèn cột thấp (đỉnh hộp ≈ 3,2 m): từ mắt người lái, xe buýt cao 3,2 m che kín
+  sc.camera = { huong: 0 }; // Toàn cảnh nhìn từ sau lưng bạn: thấy mặt đèn hướng bạn
   // xe buýt đi sát lề phải (mép phải cách bó vỉa 0,2 m) như khi chạy tuyến có trạm
   const YBUS = -HM + 0.2 + BUYT.nua;
-  const B = xe(
-    duongTrucSau(XB0, YBUS, 0, [{ thang: 400 }]),
-    tichPhan(() => VB, VB, 80),
-    BUYT,
-  );
-  // ô tô từ phía bắc đi về nam 30 km/h, tới vạch dừng của mình ngay khi đèn xanh (đang chạy, không phải dừng)
-  const VO = 8.3;
+  const B = xe(duongTrucSau(XB0, YBUS, 0, [{ thang: 400 }]), cdB(T_QUA + 1), BUYT);
+  // ô tô từ phía bắc đi về nam 35 km/h, tới vạch dừng của mình ngay khi đèn xanh (đang chạy, không phải dừng)
+  const VO = 9.7; // 35 km/h
   const dgO = (y0: number) => duongTrucSau(LANN, y0, -Math.PI / 2, [{ thang: 400 }]);
   let y0O = 0; // mũi ô tô tới vạch dừng lúc T_DO + tre (chọn khi tìm va chạm)
   const y0Tre = (tre: number) => YB + OTO.truoc + VO * (T_DO + tre);
   const cdO = (tPhanh: number, tDung = Infinity) => tichPhan((t, _q, v, dt) => (t >= tPhanh ? Math.max(0, v - 7 * dt) : VO), VO, 60, tDung);
-  const VM = 6.9;
-  const dgM = (x0: number) => duongTrucSau(x0, LAN, 0, [{ thang: 400 }]);
-  const x0Theo = (g: number) => XB0 + BUYT.sau - g - XM.truoc;
+  const VM = 7.6; // 27 km/h
+  const dgM = (x0: number) => duongTrucSau(x0, LANS, 0, [{ thang: 400 }]);
+  const x0Den = (sau: number) => XS - XM.truoc - VM * (T_DO + sau); // mũi xe máy tới vạch dừng `sau` giây sau khi đèn đỏ
   const cdM = (tPhanh: number, tDung = Infinity) => tichPhan((t, _q, v, dt) => (t >= tPhanh ? Math.max(0, v - 6 * dt) : VM), VM, 60, tDung);
   // cột đèn hướng bạn (hộp đèn 0,4 m) – đường ngắm từ mắt người lái qua thân xe buýt
-  const denBan = thanXe(XS - 1, -HM - 1, 0, -0.2, 0.2, 0.2);
+  const denBan = thanXe(XS - 1, -HM - CD, 0, -0.2, 0.2, 0.2);
   const thayDen = (M: { truc: (t: number) => { x: number; y: number; h: number } }, t: number) => nhinThay(matXeMay(M, t), denBan, [B.than(t)]);
   const QUANG_DUNG = PHAN_XA * VM + (VM * VM) / (2 * 5); // còn dừng kịp trước vạch (phanh 5 m/s²)
-  type KQ = { g: number; tre: number; tVa: number; tP: number; tO: number; v: number; vO: number };
+  type KQ = { sau: number; tre: number; tVa: number; tP: number; tO: number; v: number; vO: number };
   let tot: KQ | null = null;
-  for (let g = 3; g <= 12; g += 0.1)
-    for (let tre = 0; tre <= 2.5; tre += 0.1) {
+  // xe máy tới vạch dừng khi đèn đã đỏ 0,1–0,6 s; ô tô qua vạch dừng của mình khi đã được đèn xanh
+  for (let sau = 0.1; sau <= 0.6; sau += 0.05) {
+    const M0 = xe(dgM(x0Den(sau)), cdM(Infinity), XM);
+    // Đừng làm: suốt lúc còn dừng kịp (từ khi đèn vàng), xe buýt che đèn
+    const tHetDung = timLuc(0, 30, (t) => diemXe(M0, t, XM.truoc)[0] >= XS - QUANG_DUNG);
+    if (timLuc(T_VANG, tHetDung, (t) => thayDen(M0, t), 0.05) >= 0) continue;
+    for (let tre = 0.1; tre <= 1.2; tre += 0.1) {
       y0O = y0Tre(tre);
-      const M0 = xe(dgM(x0Theo(g)), cdM(Infinity), XM);
-      // Đừng làm: suốt lúc còn dừng kịp (từ khi đèn vàng), xe buýt che đèn
-      const tHetDung = timLuc(0, 30, (t) => diemXe(M0, t, XM.truoc)[0] >= XS - QUANG_DUNG);
-      if (timLuc(T_VANG, tHetDung, (t) => thayDen(M0, t), 0.05) >= 0) continue;
       const O0 = xe(dgO(y0O), cdO(Infinity), OTO);
+      if (timLuc(0, 20, (t) => chongLan(B.than(t), O0.than(t)), 0.05) >= 0) continue;
       const che = (t: number) => [...nha, B.than(t)];
       // ở ngã tư có đèn: người lái chỉ nhận ra nguy hiểm khi xe kia đã qua vạch dừng của nó (trước đó tưởng xe kia sẽ dừng)
       const tP = timLuc(0, 30, (t) => diemXe(O0, t, OTO.truoc)[1] <= YB && nhinThay(matXeMay(M0, t), O0.than(t), che(t)), 0.05);
       const tO = timLuc(0, 30, (t) => diemXe(M0, t, XM.truoc)[0] >= XS && nhinThay(matOTo(O0, t), M0.than(t), che(t)), 0.05);
       if (tP < 0 || tO < 0) continue;
-      const M = xe(dgM(x0Theo(g)), cdM(tP + PHAN_XA), XM);
+      const M = xe(dgM(x0Den(sau)), cdM(tP + PHAN_XA), XM);
       const O = xe(dgO(y0O), cdO(tO + PHAN_XA), OTO);
       const tVa = timLuc(Math.min(tP, tO), 30, (t) => chongLan(M.than(t), O.than(t)));
       if (tVa < 0) continue;
       const v = cdM(tP + PHAN_XA).v(tVa);
       const vO = cdO(tO + PHAN_XA).v(tVa);
-      if (v + vO < 6) continue;
-      if (!tot || g > tot.g + 1e-9) tot = { g, tre, tVa, tP, tO, v, vO };
+      if (v + vO < 8) continue;
+      if (!tot || sau + tre > tot.sau + tot.tre + 1e-9) tot = { sau, tre, tVa, tP, tO, v, vO };
     }
+  }
   if (!tot) throw new Error("BM044: không tìm được va chạm");
-  const { g, tVa, tP, tO } = tot;
+  const { sau, tVa, tP, tO } = tot;
   y0O = y0Tre(tot.tre);
   for (let t = 0; t < 30; t += 0.05) if (chongLan(B.than(t), xe(dgO(y0O), cdO(Infinity), OTO).than(t))) throw new Error("BM044: xe buýt chạm ô tô");
   const sai = sc.variants.wrong;
   sai.duration = tron4(tVa + 2.5);
-  const Ms = xe(dgM(x0Theo(g)), cdM(tP + PHAN_XA, tVa), XM);
+  const Ms = xe(dgM(x0Den(sau)), cdM(tP + PHAN_XA, tVa), XM);
   const Os = xe(dgO(y0O), cdO(tO + PHAN_XA, tVa), OTO);
   sai.tracks = { p: vet(Ms, sai.duration), b: vet(B, sai.duration), h: vet(Os, sai.duration) };
   const tThayDen = timLuc(T_VANG, 30, (t) => thayDen(Ms, t), 0.05); // lúc xe buýt đi qua, cột đèn mới lộ ra
@@ -683,8 +691,8 @@ export function vaBM044(sc: SceneJson) {
   );
   sai.outcome = { collision: true, impactKmh: vVa, with_: "h" };
 
-  // Nên làm: cách đuôi xe buýt 3 giây, đi lệch phải trong làn (y = −2,8): thấy đèn vàng → phản xạ → phanh 3 m/s² dừng trước vạch
-  const x0D = x0Theo(3 * VM);
+  // Nên làm: xa hơn 10 m (cách đuôi xe buýt khoảng 3 giây), đi lệch phải trong làn (y = −2,8): thấy đèn vàng → phản xạ → phanh 3 m/s² dừng trước vạch
+  const x0D = x0Den(sau) - 10;
   const YP = -2.8;
   const qVach = XS - 0.3 - XM.truoc - x0D; // trục sau khi mũi xe cách vạch 0,3 m (đường gần như thẳng)
   const T_XANH = T_DO + DO;
@@ -724,14 +732,17 @@ export function vaBM044(sc: SceneJson) {
     { id: "b", type: "xe_buyt", role: "traffic", label: "Xe buýt phía trước", color: "#1971c2" },
     { id: "h", type: "o_to_con", role: "hazard", label: "Ô tô bên trái", color: "#e8590c" },
   ];
+  const tHetS = timLuc(0, 30, (t) => diemXe(Ms, t, XM.truoc)[0] >= XS - QUANG_DUNG);
   const conLai = r2(XS - diemXe(Ms, tThayDen, XM.truoc)[0]);
   if (conLai > QUANG_DUNG) throw new Error("BM044: Đừng làm thấy đèn khi còn dừng kịp");
-  sai.story = `Bạn bám sát đuôi xe buýt (chỉ cách vài mét) – thân xe buýt cao che kín cột đèn ở góc ngã tư. Đèn chuyển vàng khi xe buýt đã quá gần vạch nên xe buýt đi tiếp; bạn không thấy đèn nên cứ đi theo. Xe buýt qua khỏi, bạn mới thấy đèn thì chỉ còn khoảng ${Math.round(conLai)} m tới vạch – không dừng kịp – và vào giữa ngã tư lúc đèn đã đỏ, đúng lúc ô tô bên trái được đèn xanh chạy tới.`;
+  const cachDau = Math.round(diemXe(B, 0, BUYT.sau)[0] - diemXe(Ms, 0, XM.truoc)[0]);
+  const cachVang = Math.round(diemXe(B, tHetS, BUYT.sau)[0] - diemXe(Ms, tHetS, XM.truoc)[0]);
+  sai.story = `Xe buýt giảm tốc khi tới ngã tư và qua vạch lúc đèn xanh. Bạn chạy phía sau, không thấy cột đèn nhưng thấy xe buýt vẫn đi nên tưởng còn đèn xanh, cứ chạy đều áp sát đuôi xe: từ khoảng ${cachDau} m chỉ còn khoảng ${cachVang} m. Thân xe buýt cao che kín cột đèn: đèn đã chuyển vàng mà bạn không biết. Khi cột đèn lộ ra thì đèn vàng sắp hết, bạn chỉ còn cách vạch khoảng ${Math.round(conLai)} m – không dừng kịp – và qua vạch khi đèn đã đỏ, đúng lúc ô tô bên trái được đèn xanh chạy tới.`;
   dung.story =
-    "Bạn giữ khoảng cách khoảng 3 giây sau xe buýt và đi lệch về bên phải trong làn nên nhìn thấy cột đèn. Đèn chuyển vàng khi bạn còn xa vạch: bạn giảm tốc, dừng trước vạch dừng, chờ hết đèn đỏ. Đèn xanh, bạn quay đầu nhìn hai phía rồi mới đi.";
+    "Bạn giữ khoảng cách khoảng 3 giây sau xe buýt và đi lệch về bên phải trong làn nên nhìn thấy cột đèn. Xe buýt qua vạch lúc đèn xanh; đèn chuyển vàng khi bạn còn xa vạch: bạn giảm tốc, dừng trước vạch dừng, chờ hết đèn đỏ. Đèn xanh, bạn quay đầu nhìn hai phía rồi mới đi.";
   sc.conflict = { x: r2(cham[0]), y: r2(cham[1]), note: "Xe buýt cao che cột đèn tín hiệu: xe máy bám sát không biết đèn đã vàng, đỏ." };
   khungTheoBan(sc);
-  return { g, tre: tot.tre, tVa, tP, tO, vVa, T_VANG, T_DO, dur: [sai.duration, dung.duration] };
+  return { sau, tre: tot.tre, tVa, tP, tO, vVa, T_VANG, T_DO, dur: [sai.duration, dung.duration] };
 }
 
 // ───────────────────────── BM045 ─────────────────────────

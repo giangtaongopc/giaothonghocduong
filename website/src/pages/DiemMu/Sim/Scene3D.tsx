@@ -1229,6 +1229,7 @@ const MAU_DEM = { do: "#FF3B30", vang: "#FFC107", xanh: "#22C55E" } as const;
 
 /** Cột đèn tín hiệu: cột + hộp đèn 3 ô dọc (đỏ trên, vàng giữa, xanh dưới) quay mặt về dòng xe; đổi màu theo đồng hồ chung. */
 function DenTinHieu3D({ d, variant, layT }: { d: DenTinHieuData; variant: VariantId; layT: () => number }) {
+  const ha = d.ha ?? 0;
   const den = useMemo(
     () => ({
       do: new THREE.MeshBasicMaterial({ color: "#4A1D1D" }),
@@ -1277,32 +1278,34 @@ function DenTinHieu3D({ d, variant, layT }: { d: DenTinHieuData; variant: Varian
   });
   return (
     <group position={[d.x, 0, -d.y]} rotation={[0, d.huong, 0]}>
-      <mesh position={[0, 1.6, 0]}>
-        <cylinderGeometry args={[0.07, 0.09, 3.2, 10]} />
+      <mesh position={[0, 1.6 - ha / 2, 0]}>
+        <cylinderGeometry args={[0.07, 0.09, 3.2 - ha, 10]} />
         <meshLambertMaterial color="#3D4451" />
       </mesh>
-      <mesh position={[0, 3.55, 0]}>
-        <boxGeometry args={[0.32, 1.05, 0.42]} />
-        <meshLambertMaterial color="#1F2933" />
-      </mesh>
-      {(
-        [
-          ["do", 3.88],
-          ["vang", 3.55],
-          ["xanh", 3.22],
-        ] as const
-      ).map(([k, y]) => (
-        <mesh key={k} position={[0.165, y, 0]} rotation={[0, 0, -Math.PI / 2]} material={den[k]}>
-          <cylinderGeometry args={[0.13, 0.13, 0.02, 16]} />
+      <group position={[0, -ha, 0]}>
+        <mesh position={[0, 3.55, 0]}>
+          <boxGeometry args={[0.32, 1.05, 0.42]} />
+          <meshLambertMaterial color="#1F2933" />
         </mesh>
-      ))}
-      <mesh position={[0, 2.72, 0]}>
-        <boxGeometry args={[0.3, 0.5, 0.74]} />
-        <meshLambertMaterial color="#1F2933" />
-      </mesh>
-      <mesh position={[0.152, 2.72, 0]} rotation={[0, Math.PI / 2, 0]} material={dem.mat}>
-        <planeGeometry args={[0.64, 0.4]} />
-      </mesh>
+        {(
+          [
+            ["do", 3.88],
+            ["vang", 3.55],
+            ["xanh", 3.22],
+          ] as const
+        ).map(([k, y]) => (
+          <mesh key={k} position={[0.165, y, 0]} rotation={[0, 0, -Math.PI / 2]} material={den[k]}>
+            <cylinderGeometry args={[0.13, 0.13, 0.02, 16]} />
+          </mesh>
+        ))}
+        <mesh position={[0, 2.72, 0]}>
+          <boxGeometry args={[0.3, 0.5, 0.74]} />
+          <meshLambertMaterial color="#1F2933" />
+        </mesh>
+        <mesh position={[0.152, 2.72, 0]} rotation={[0, Math.PI / 2, 0]} material={dem.mat}>
+          <planeGeometry args={[0.64, 0.4]} />
+        </mesh>
+      </group>
     </group>
   );
 }
@@ -1423,6 +1426,7 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU }: 
   );
   // hướng máy Toàn cảnh chọn MỘT lần cho mỗi cách xem: ưu tiên sau lưng người chơi, nhưng tránh hướng bị dãy nhà tiền cảnh che
   const huongToanCanh = useMemo(() => {
+    if (scene.camera?.huong !== undefined) return scene.camera.huong;
     const D = scene.variants[variant].duration;
     const tam = [0, 0.5, 1].map((k) => {
       const t = (tc ?? D) * k;

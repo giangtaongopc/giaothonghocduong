@@ -360,12 +360,13 @@ xe); Điều 15 khoản 3 (xe chuyển hướng nhường xe đi ngược chiề
 3. **BM043** – quốc lộ như BM041, ô tô chết máy nửa trên lề (có biển tam giác phía sau). Xe tải 50 km/h đi trước chỉ đánh lái tránh
    khi còn cách 10 m. Đừng làm: bám sát ≈ 8 m → xe hỏng hiện ra quá gần, va ≈ 27 km/h. Nên làm: cách 2 giây (≈ 28 m; 20/12 rút từ 3 giây theo góp ý "xa quá" – TT 38/2024 Điều 11: 35 m ở 60 km/h, dưới 60 km/h tự giữ phù hợp), thấy sớm,
    giảm tốc, xi nhan, quay đầu nhìn rồi lách qua.
-4. **BM044** – ngã tư có đèn (mỗi đường một làn mỗi chiều, cột đèn bên phải trước vạch). Xe buýt 25 km/h đi sát lề; đèn chuyển
-   vàng khi đầu xe buýt còn cách vạch ≈ 10 m (quá gần để dừng) nên xe buýt đi tiếp. Đừng làm: bám đuôi xe buýt vài mét – thân xe
-   buýt che cột đèn cho tới khi chỉ còn ≈ 10 m tới vạch (không dừng kịp ở 25 km/h: phản xạ 0,75 s + phanh 5 m/s²), vào ngã tư lúc
-   đèn đã đỏ, va ô tô từ bên trái vừa được đèn xanh ≈ 28 km/h. Nên làm: cách 3 giây, đi lệch phải trong làn nên thấy đèn vàng sớm,
+4. **BM044** – ngã tư có đèn (mỗi đường một làn mỗi chiều, cột đèn bên phải trước vạch). Làm lại 22/12 theo góp ý: xe buýt 25 km/h giảm
+   còn 9 km/h ở ngã tư, qua vạch lúc đèn **còn xanh**; đèn vàng 3 giây rồi đỏ. Đừng làm: bạn chạy đều 27 km/h từ cách xe buýt ≈ 33 m,
+   áp sát còn ≈ 8 m – thân xe buýt che cột đèn cho tới khi chỉ còn ≈ 11 m tới vạch (không dừng kịp: phản xạ 0,75 s + phanh 5 m/s²),
+   qua vạch khi đèn **đã đỏ 0,5 s**, va ≈ 36 km/h với ô tô từ bên trái (35 km/h) qua vạch khi **đã được đèn xanh 0,7 s**. Tốc độ là số
+   giả định. Nên làm: chạy sau thêm 10 m, đi lệch phải trong làn nên thấy đèn vàng sớm,
    dừng trước vạch, đèn xanh thì quay đầu nhìn hai phía rồi đi. Sự kiện mới `den_vang`, `den_do` ("Đèn tín hiệu chuyển vàng / đỏ").
-   **Cần thầy cô xem**: chỉ xét đường ngắm mặt bằng – hộp đèn thật treo cao 3–5 m có thể lộ trên nóc xe buýt khi còn xa.
+   **Cần thầy cô xem**: chỉ xét đường ngắm mặt bằng – hộp đèn trong cảnh này đặt thấp (đỉnh ≈ 3,2 m) để xe buýt cao 3,2 m che kín; đèn thật treo cao hơn có thể lộ trên nóc xe buýt.
 5. **BM045** – ngã tư không đèn, đường chính mỗi chiều làn ô tô 3,5 m + làn xe máy 2,5 m. Xe buýt ở làn ô tô dừng ở đầu ngã tư
    nhường ô tô ngược chiều đang xi nhan rẽ trái (**đổi so với ngân hàng**: ngân hàng chỉ ghi "xe buýt đi chậm"; ở đây xe buýt dừng
    nhường để có lý do ô tô rẽ cắt qua trước đầu xe buýt). Bạn ở làn xe máy bên phải xe buýt. Đừng làm: giữ 30 km/h vượt dọc hông
