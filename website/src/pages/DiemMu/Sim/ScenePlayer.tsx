@@ -62,6 +62,8 @@ interface Props {
   /** Chế độ rạp (như YouTube): khung trải hết bề ngang trang – trang tự đổi bố cục theo onRap */
   rap?: boolean;
   onRap?: (b: boolean) => void;
+  /** Phát thử trên trang chủ: người xem đã bấm "Xem mô phỏng" nên hình vẽ xong là tự chạy một lần; chú thích cuối rút gọn */
+  trangChu?: boolean;
 }
 
 const so = (x: number) => x.toFixed(1).replace(".", ",");
@@ -71,7 +73,7 @@ const nut = (on: boolean) =>
 
 type ThongBao = "va-cham" | "het" | null;
 
-export function ScenePlayer({ id, variant, onVariant, dieuKhien, onChay, gon = false, khung = "h-[min(62vh,560px)]", rap, onRap }: Props) {
+export function ScenePlayer({ id, variant, onVariant, dieuKhien, onChay, gon = false, khung = "h-[min(62vh,560px)]", rap, onRap, trangChu }: Props) {
   const [data, setData] = useState<{ id: string; scene: Scene; vocab: Vocab } | null>(null);
   const [loi, setLoi] = useState(false);
   useEffect(() => {
@@ -108,6 +110,7 @@ export function ScenePlayer({ id, variant, onVariant, dieuKhien, onChay, gon = f
       khung={khung}
       rap={rap}
       onRap={onRap}
+      trangChu={trangChu}
     />
   );
 }
@@ -163,6 +166,7 @@ function PlayerCore({
   khung,
   rap,
   onRap,
+  trangChu = false,
 }: Omit<Props, "id"> & { scene: Scene; vocab: Vocab; gon: boolean; khung: string }) {
   const { vo, full, gia, mo: moToanMan, dong: dongToanMan } = useToanManHinh();
   const V = scene.variants[variant];
@@ -263,6 +267,14 @@ function PlayerCore({
     if (chay) datT(layT(), false);
     else datT(layT() >= T - 0.01 ? 0 : layT(), true);
   }, [chay, datT, layT, T]);
+  // trang chủ: tự chạy một lần khi cảnh 3D đã vẽ (có số đo khung hình) hoặc đang ở hình 2D
+  const daTuChay = useRef(false);
+  const sanSang = !che3d || perf !== null;
+  useEffect(() => {
+    if (!trangChu || daTuChay.current || !sanSang) return;
+    daTuChay.current = true;
+    if (!dongHo.current.chay && dongHo.current.moc === 0) batTat();
+  }, [trangChu, sanSang, batTat]);
   useEffect(() => {
     if (!dieuKhien) return;
     dieuKhien.current = { batTat };
@@ -596,7 +608,8 @@ function PlayerCore({
             ))}
         </div>
       )}
-      {!gon && (
+      {trangChu && <p className="mt-2 text-sm text-muted">Hình mô phỏng; kích thước, tốc độ, vùng khuất là số giả định để dựng hình.</p>}
+      {!gon && !trangChu && (
         <p className="mt-2 text-sm text-muted">
           Hình mô phỏng tự sinh từ dữ liệu ({scene.status.toLowerCase()}); kích thước, tốc độ, vùng khuất là số giả định để dựng hình.{" "}
           {coVungDo ? (

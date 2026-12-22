@@ -37,7 +37,7 @@ describe("gói dịch", () => {
 
 describe("tiếng Việt mặc định", () => {
   it("tNow trả câu tiếng Việt và điền giá trị", () => {
-    expect(tNow("home.journey.part", { n: 2 })).toBe("Phần 2");
+    expect(tNow("home.esc.count", { n: 2 })).toBe("2 tình huống có mô phỏng 3D");
   });
   it("thông báo đăng nhập giữ nguyên câu cũ", () => {
     expect(authMessage({ code: "invalid_credentials" }, "email")).toBe(GENERIC_LOGIN.email);

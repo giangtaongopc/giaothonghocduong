@@ -1,5 +1,26 @@
+import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight, Award, Bike, BookOpen, EyeOff, Gamepad2, Trophy, Truck, Zap } from "lucide-react";
+import {
+  ArrowRight,
+  Award,
+  BatteryCharging,
+  Bike,
+  BookOpen,
+  CarFront,
+  FileText,
+  HardHat,
+  LockKeyhole,
+  Play,
+  Scale,
+  ScanEye,
+  School,
+  Swords,
+  Trophy,
+  Truck,
+  Wrench,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 import { Mascot, SpeechBubble } from "@/components/Mascot";
 import { Container, HazardBar, LinkButton, SectionHeading } from "@/components/ui";
 import { BlindSpotExplorer } from "@/components/BlindSpotExplorer";
@@ -8,6 +29,13 @@ import { BannerSlot } from "@/activity/ui/BannerCarousel";
 import { Music } from "@/components/fx/Music";
 import { useT } from "@/i18n";
 import { Rich } from "@/i18n/Rich";
+import type { VariantId } from "@/diemMu/scene/types";
+
+// Trình phát 3D chỉ tải khi người xem bấm "Xem mô phỏng 3D" – trang chủ không kéo Three.js
+const ScenePlayer = lazy(() => import("@/pages/DiemMu/Sim/ScenePlayer").then((m) => ({ default: m.ScenePlayer })));
+/** Số tình huống ĐÃ có mô phỏng: đếm tệp cảnh lúc build (glob lười, không tải nội dung) → thêm nhóm mới thì số tự đổi. */
+const SO_MO_PHONG = Object.keys(import.meta.glob("../data/diem-mu/scenes/BM*.json")).length;
+const anh = (ten: string) => `/images/trang-chu/${ten}.webp`;
 
 // Câu chữ ở src/i18n/vi.ts (mục "home.") – dịch theo ngôn ngữ đang chọn
 const WHY = [
@@ -16,17 +44,41 @@ const WHY = [
   { icon: Truck, key: "home.why3" },
 ] as const;
 
-const STEPS = [
-  { icon: BookOpen, key: "home.step1" },
-  { icon: Gamepad2, key: "home.step2" },
-  { icon: Award, key: "home.step3" },
+/** Tình huống phát thử ngay trên trang chủ + 3 tình huống nên xem (đều đã có mô phỏng). */
+const TINH_HUONG_MO_DAU = "BM043";
+const NEN_XEM = [
+  { id: "BM012", key: "home.esc.c1" },
+  { id: "BM018", key: "home.esc.c2" },
+  { id: "BM011", key: "home.esc.c3" },
 ] as const;
 
-const JOURNEY = [
-  { n: 1, to: "/", key: "home.journey1" },
-  { n: 2, to: "/kien-thuc", key: "home.journey2" },
-  { n: 3, to: "/chuyen-de/diem-mu", key: "home.journey3" },
-  { n: 4, to: "/xep-hang", key: "home.journey4" },
+const TRAI_NGHIEM = [
+  { to: "/mo-phong-tinh-huong-giao-thong", img: "mo-phong", title: "nav.builder", text: "home.try.builder" },
+  { to: "/choi", img: "goc-nhin-tai-xe", title: "nav.driverView", text: "home.try.driver" },
+  { to: "/goc-nhin-da-tinh-huong", img: "da-tinh-huong", title: "nav.multiView", text: "home.try.multi" },
+  { to: "/sa-hinh-a1", img: "sa-hinh", title: "nav.sahinh", text: "home.try.sahinh" },
+] as const;
+
+const KIEN_THUC = [
+  { to: "/kien-thuc", icon: BookOpen, title: "nav.basics", text: "home.know.basics" },
+  { to: "/chuyen-de/nhan-biet-xe", icon: CarFront, title: "nav.vehicles", text: "home.know.vehicles" },
+  { to: "/chuyen-de/cau-tao-xe", icon: Bike, title: "nav.anatomy", text: "home.know.anatomy" },
+  { to: "/chuyen-de/kiem-tra-xe", icon: Wrench, title: "nav.check", text: "home.know.check" },
+  { to: "/chuyen-de/sac-pin-an-toan", icon: BatteryCharging, title: "nav.charging", text: "home.know.charging" },
+  { to: "/chuyen-de/mu-bao-hiem", icon: HardHat, title: "nav.helmet", text: "home.know.helmet" },
+] as const;
+
+const CHOI = [
+  { to: "/choi-nhanh", icon: Zap, title: "nav.quick", text: "home.play.quick" },
+  { to: "/duong-den-truong", icon: School, title: "nav.road", text: "home.play.road" },
+  { to: "/thi", icon: Swords, title: "nav.contest", text: "home.play.contest" },
+  { to: "/huy-hieu", icon: Award, title: "nav.badges", text: "home.play.badges" },
+] as const;
+
+const TIN_CAY = [
+  { to: "/hoi-dap", icon: Scale, title: "home.trust.law", text: "home.trust.lawText" },
+  { to: "/minh-bach", icon: FileText, title: "home.trust.source", text: "home.trust.sourceText" },
+  { to: "/quyen-rieng-tu", icon: LockKeyhole, title: "home.trust.data", text: "home.trust.dataText" },
 ] as const;
 
 export default function Home() {
@@ -55,14 +107,14 @@ export default function Home() {
               <Rich text={t("home.lead", { name: SITE.name })} tags={{ b: (c) => <strong className="text-ink">{c}</strong> }} />
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <LinkButton to="/choi-nhanh" size="lg">
+              <LinkButton to="/thoat-diem-mu" size="lg">
+                <ScanEye className="size-5" aria-hidden /> {t("home.ctaEscape")}
+              </LinkButton>
+              <LinkButton to="/choi-nhanh" size="lg" variant="secondary">
                 <Zap className="size-5" aria-hidden /> {t("home.ctaQuick")}
               </LinkButton>
               <LinkButton to="/kien-thuc" size="lg" variant="secondary">
                 {t("home.ctaKnowledge")} <ArrowRight className="size-5" aria-hidden />
-              </LinkButton>
-              <LinkButton to="/chuyen-de/diem-mu" size="lg" variant="secondary">
-                <EyeOff className="size-5" aria-hidden /> {t("home.ctaBlind")}
               </LinkButton>
             </div>
           </div>
@@ -87,21 +139,39 @@ export default function Home() {
         )}
       />
 
-      {/* Vì sao */}
-      <section className="py-14 md:py-20">
+      {/* Vì sao – dải ngắn */}
+      <section className="py-10 md:py-12">
         <Container>
-          <SectionHeading eyebrow={t("home.why.eyebrow")} title={t("home.why.title")} intro={t("home.why.intro")} />
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <h2 className="mb-6 text-2xl md:text-3xl">{t("home.why.title")}</h2>
+          <ul className="grid gap-5 lg:grid-cols-3">
             {WHY.map((w) => (
-              <article key={w.key} className="card hazard-top overflow-hidden p-6">
-                <span className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl bg-primary md:mx-0">
+              <li key={w.key} className="flex gap-3">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary">
                   <w.icon className="size-6" aria-hidden />
                 </span>
-                <h3 className="text-xl">{t(`${w.key}.title`)}</h3>
-                <p className="mt-2 text-muted">{t(`${w.key}.text`)}</p>
-              </article>
+                <div>
+                  <h3 className="text-lg">{t(`${w.key}.title`)}</h3>
+                  <p className="mt-1 text-muted">{t(`${w.key}.text`)}</p>
+                </div>
+              </li>
             ))}
-          </div>
+          </ul>
+        </Container>
+      </section>
+
+      <ThoatDiemMu />
+
+      {/* Tự trải nghiệm */}
+      <section className="py-14 md:py-20">
+        <Container>
+          <SectionHeading eyebrow={t("home.try.eyebrow")} title={t("home.try.title")} />
+          <ul className="grid gap-5 md:grid-cols-2">
+            {TRAI_NGHIEM.map((x) => (
+              <li key={x.to}>
+                <TheAnh to={x.to} img={x.img} title={t(x.title)} text={t(x.text)} />
+              </li>
+            ))}
+          </ul>
         </Container>
       </section>
 
@@ -123,44 +193,45 @@ export default function Home() {
         </Container>
       </section>
 
-      {/* Website giúp gì */}
+      {/* Kiến thức */}
       <section className="py-14 md:py-20">
         <Container>
-          <SectionHeading eyebrow={t("home.help.eyebrow")} title={t("home.help.title")} center />
-          <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {STEPS.map((s, i) => (
-              <li key={s.key} className="card-soft relative p-6 pt-8">
-                <span className="absolute -top-4 left-6 inline-flex size-9 items-center justify-center rounded-full bg-ink font-extrabold text-white">
-                  {i + 1}
-                </span>
-                <s.icon className="mx-auto mb-3 block size-8 md:mx-0" aria-hidden />
-                <h3 className="text-xl">{t(`${s.key}.title`)}</h3>
-                <p className="mt-2 text-muted">{t(`${s.key}.text`)}</p>
+          <SectionHeading eyebrow={t("home.know.eyebrow")} title={t("home.know.title")} />
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {KIEN_THUC.map((x) => (
+              <li key={x.to}>
+                <TheNho {...x} title={t(x.title)} text={t(x.text)} />
               </li>
             ))}
-          </ol>
+          </ul>
         </Container>
       </section>
 
-      {/* Hành trình */}
+      {/* Chơi và thi đấu */}
       <section className="bg-cream py-14 md:py-20">
         <Container>
-          <SectionHeading eyebrow={t("home.journey.eyebrow")} title={t("home.journey.title")} intro={t("home.journey.intro")} />
-          <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {JOURNEY.map((j) => (
-              <li key={j.n}>
-                <Link
-                  to={j.to}
-                  className="group flex h-full flex-col rounded-[var(--radius-card)] border-2 border-transparent bg-white p-5 shadow-[var(--shadow-card)] transition-colors hover:border-primary"
-                >
-                  <span className="text-sm font-bold text-muted">{t("home.journey.part", { n: j.n })}</span>
-                  <span className="mt-1 text-lg font-extrabold">{t(`${j.key}.title`)}</span>
-                  <span className="mt-2 flex-1 text-muted">{t(`${j.key}.text`)}</span>
-                  <ArrowRight className="mt-3 size-5 transition-transform group-hover:translate-x-1" aria-hidden />
-                </Link>
+          <SectionHeading eyebrow={t("home.play.eyebrow")} title={t("home.play.title")} />
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {CHOI.map((x) => (
+              <li key={x.to}>
+                <TheNho {...x} title={t(x.title)} text={t(x.text)} doc />
               </li>
             ))}
-          </ol>
+          </ul>
+        </Container>
+      </section>
+
+      {/* Vì sao tin được */}
+      <section className="pt-14 md:pt-20">
+        <Container>
+          <SectionHeading eyebrow={t("home.trust.eyebrow")} title={t("home.trust.title")} />
+          <ul className="grid gap-4 lg:grid-cols-3">
+            {TIN_CAY.map((x) => (
+              <li key={x.to}>
+                <TheNho {...x} title={t(x.title)} text={t(x.text)} />
+              </li>
+            ))}
+          </ul>
         </Container>
       </section>
 
@@ -185,6 +256,98 @@ export default function Home() {
         </Container>
       </section>
     </>
+  );
+}
+
+/** Khối chính: phát thử một tình huống Thoát Điểm Mù ngay trên trang chủ + 3 tình huống nên xem. */
+function ThoatDiemMu() {
+  const { t } = useT();
+  const [mo, setMo] = useState(false);
+  const [variant, setVariant] = useState<VariantId>("wrong");
+  const khung = "h-[min(62vh,540px)]";
+  return (
+    <section className="bg-cream py-14 md:py-20" aria-labelledby="thoat-diem-mu">
+      <Container>
+        <div className="mb-8 max-w-3xl">
+          <p className="mb-3 inline-block rounded-full bg-primary px-3 py-1 text-sm font-bold uppercase tracking-wide">{t("home.esc.badge")}</p>
+          <h2 id="thoat-diem-mu" className="text-3xl md:text-4xl">
+            {t("home.esc.title")}
+          </h2>
+          <p className="mt-4 text-lg text-muted">
+            <Rich text={t("home.esc.text")} tags={{ b: (c) => <strong className="text-ink">{c}</strong> }} />
+          </p>
+          <p className="mt-3 text-lg font-extrabold">{t("home.esc.count", { n: SO_MO_PHONG })}</p>
+        </div>
+        {mo ? (
+          <Suspense fallback={<div className={`${khung} animate-pulse rounded-[var(--radius-card)] bg-line`} role="status" aria-label={t("common.loading")} />}>
+            <ScenePlayer id={TINH_HUONG_MO_DAU} variant={variant} onVariant={setVariant} khung={khung} trangChu />
+          </Suspense>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setMo(true)}
+            className={`group relative block w-full overflow-hidden rounded-[var(--radius-card)] border-2 border-ink text-left ${khung}`}
+          >
+            <img src={anh("bm043")} alt="" width={1200} height={675} loading="lazy" decoding="async" className="size-full object-cover" />
+            <span className="absolute inset-0 flex items-center justify-center bg-ink/20 transition-colors group-hover:bg-ink/30">
+              <span className="inline-flex min-h-14 items-center gap-2 rounded-full bg-primary px-6 text-lg font-extrabold shadow-lg">
+                <Play className="size-6" aria-hidden /> {t("home.esc.play")}
+              </span>
+            </span>
+            <span className="absolute inset-x-0 bottom-0 bg-ink/85 px-4 py-3 font-bold text-white md:text-lg">{t("home.esc.demo")}</span>
+          </button>
+        )}
+        <div className="mt-4 flex flex-wrap gap-3">
+          <LinkButton to="/thoat-diem-mu">
+            <ScanEye className="size-5" aria-hidden /> {t("home.esc.all")}
+          </LinkButton>
+          <LinkButton to={`/thoat-diem-mu/${TINH_HUONG_MO_DAU}`} variant="secondary">
+            {t("home.esc.open")} <ArrowRight className="size-5" aria-hidden />
+          </LinkButton>
+        </div>
+        <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {NEN_XEM.map((x) => (
+            <li key={x.id}>
+              <TheAnh to={`/thoat-diem-mu/${x.id}`} img={x.id.toLowerCase()} title={t(x.key)} />
+            </li>
+          ))}
+        </ul>
+      </Container>
+    </section>
+  );
+}
+
+const THE =
+  "group h-full rounded-[var(--radius-card)] border-2 border-line bg-white shadow-[var(--shadow-card)] transition-colors hover:border-primary focus-visible:border-primary";
+
+/** Thẻ lớn có ảnh chụp thật từ chính phần đó trên web. */
+function TheAnh({ to, img, title, text }: { to: string; img: string; title: string; text?: string }) {
+  return (
+    <Link to={to} className={`${THE} flex flex-col overflow-hidden`}>
+      <img src={anh(img)} alt="" width={800} height={450} loading="lazy" decoding="async" className="aspect-video w-full object-cover" />
+      <span className="flex flex-1 items-start justify-between gap-3 p-4">
+        <span>
+          <span className={`block font-extrabold leading-snug ${text ? "text-xl" : "text-lg"}`}>{title}</span>
+          {text && <span className="mt-1.5 block text-muted">{text}</span>}
+        </span>
+        <ArrowRight className="mt-1 size-5 shrink-0 transition-transform group-hover:translate-x-1" aria-hidden />
+      </span>
+    </Link>
+  );
+}
+
+/** Thẻ nhỏ: biểu tượng + tên + một câu. `doc`: biểu tượng nằm trên. */
+function TheNho({ to, icon: Icon, title, text, doc = false }: { to: string; icon: LucideIcon; title: string; text: string; doc?: boolean }) {
+  return (
+    <Link to={to} className={`${THE} flex gap-3 p-4 ${doc ? "lg:flex-col lg:p-5" : ""}`}>
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary">
+        <Icon className="size-6" aria-hidden />
+      </span>
+      <span>
+        <span className="block text-lg font-extrabold leading-snug">{title}</span>
+        <span className="mt-1 block text-muted">{text}</span>
+      </span>
+    </Link>
   );
 }
 
