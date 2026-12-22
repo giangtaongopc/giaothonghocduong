@@ -124,3 +124,42 @@ export function chonHuongMay(scene: Scene, tam: { x: number; y: number; dat: Dat
   }
   return tot;
 }
+
+type Diem3 = readonly [number, number, number];
+
+/**
+ * Hệ số lùi máy (1 = giữ nguyên, tối đa `toiDa`) để mọi `diem` nằm trong phần khung KHÔNG bị nút / thanh thời gian che. Máy lùi thẳng ra xa
+ * điểm nhìn, giữ nguyên hướng nhìn. Toạ độ three.js (y lên trên). `le` = mép bị che theo tỉ lệ 0..1 của khung.
+ */
+export function heSoLui(
+  may: Diem3,
+  nhin: Diem3,
+  fov: number,
+  tiLe: number,
+  diem: readonly Diem3[],
+  le: { tren: number; duoi: number; ngang: number },
+  toiDa = 1.8,
+): number {
+  const f: Diem3 = [nhin[0] - may[0], nhin[1] - may[1], nhin[2] - may[2]];
+  const xa = Math.hypot(...f);
+  const ngang = Math.hypot(f[0], f[2]);
+  if (xa < 1e-6 || ngang < 1e-6) return 1;
+  const n: Diem3 = [f[0] / xa, f[1] / xa, f[2] / xa];
+  // phải = n × (0,1,0); lên = phải × n
+  const p: Diem3 = [-f[2] / ngang, 0, f[0] / ngang];
+  const u: Diem3 = [p[1] * n[2] - p[2] * n[1], p[2] * n[0] - p[0] * n[2], p[0] * n[1] - p[1] * n[0]];
+  const tan = Math.tan((fov * Math.PI) / 360);
+  const cham = (a: Diem3, b: Diem3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  let k = 1;
+  for (const d of diem) {
+    const v: Diem3 = [d[0] - nhin[0], d[1] - nhin[1], d[2] - nhin[2]];
+    const x = Math.abs(cham(v, p));
+    const y = cham(v, u);
+    const z = cham(v, n);
+    // cần: x ≤ gx·(kx·xa + z), và y nằm giữa mép dưới / mép trên ở cùng độ sâu đó
+    const gx = tan * tiLe * (1 - 2 * le.ngang);
+    const gy = tan * (y >= 0 ? 1 - 2 * le.tren : 1 - 2 * le.duoi);
+    k = Math.max(k, (x / gx - z) / xa, (Math.abs(y) / gy - z) / xa);
+  }
+  return Math.min(toiDa, k);
+}

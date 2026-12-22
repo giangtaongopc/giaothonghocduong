@@ -1,7 +1,8 @@
 // Hình 2D nhìn từ trên xuống của một tình huống phát lại (SVG). Toạ độ thế giới (x đông, y bắc) → SVG (x, −y).
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { dangLui, denKhanCap, diCungTaiXe, ghiNhan, dangPhanh, gonDinh, hienXe, phaDen, poseOf, quyDaoConLai, thoiDiemVaCham } from "@/diemMu/scene/engine";
 import { MAU_CHE, LOP_HIEN_DU, MAU_MU, MAU_QUET, hinhThang, tamNhinVe, type LopHien, type Khoang } from "@/diemMu/scene/tamNhin";
+import { khung2D } from "@/diemMu/scene/khung2d";
 import type { Pt, Scene, SceneActor, VariantId, Vocab } from "@/diemMu/scene/types";
 import { drawSign } from "@/signs/draw";
 import { QCVN41, type SignCode } from "@/signs/qcvn41";
@@ -26,23 +27,13 @@ const MAU_QD: Record<SceneActor["role"], string> = { player: "#2563EB", hazard: 
 const MAU_VACH: Record<string, string> = { yellow: "#F2C200", white: "#FFFFFF", red: "#E5383B" };
 const pts = (p: Pt[]) => p.map(([x, y]) => `${x},${-y}`).join(" ");
 
-/** Điểm nhìn: trung điểm giữa xe người chơi và vật cản/xe nguy hiểm gần nhất, độ rộng đủ chứa cả hai. */
-export function diemNhin(scene: Scene, variant: VariantId, t: number): { cx: number; cy: number; w: number } {
-  const player = scene.actors.find((a) => a.role === "player") ?? scene.actors[0];
-  const p = poseOf(scene, variant, player, t);
-  const others = scene.actors.filter((a) => a.id !== player.id && a.role === "hazard" && hienXe(scene, variant, a, t)).map((a) => poseOf(scene, variant, a, t));
-  const near = others.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
-  if (!near) return { cx: p.x, cy: p.y, w: 40 };
-  const sp = Math.hypot(near.x - p.x, near.y - p.y);
-  return { cx: (p.x + near.x) / 2, cy: (p.y + near.y) / 2, w: Math.min(110, Math.max(40, sp * 1.5 + 26)) };
-}
-
 export function Scene2D({
   scene,
   vocab,
   variant,
   t,
   hien = LOP_HIEN_DU,
+  phu = false,
 }: {
   scene: Scene;
   vocab: Vocab;
@@ -50,10 +41,29 @@ export function Scene2D({
   t: number;
   /** lớp vùng đang hiện (nút trong chú giải) */
   hien?: LopHien;
+  /** thanh thời gian + nút nằm đè lên hình (điện thoại, toàn màn hình) → chừa mép để xe không bị che */
+  phu?: boolean;
 }) {
+  const goc = useRef<SVGSVGElement>(null);
+  const [co, setCo] = useState({ w: 800, h: 450 });
+  useLayoutEffect(() => {
+    const el = goc.current;
+    if (!el) return;
+    const do_ = () => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) setCo((c) => (c.w === r.width && c.h === r.height ? c : { w: r.width, h: r.height }));
+    };
+    do_();
+    const ro = new ResizeObserver(do_);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const ground = useMemo(() => scene.ground.map((g) => ({ ...g, poly: gonDinh(g.poly) })), [scene]);
-  const view = diemNhin(scene, variant, t);
-  const hh = view.w * 0.62;
+  const view = khung2D(scene, vocab, variant, t, co.w / co.h, phu ? { tren: 0.06, duoi: Math.min(0.35, 92 / co.h) } : { tren: 0, duoi: 0 });
+  // 1 điểm ảnh = bao nhiêu mét: chữ, biển, đèn phóng lên khi khung nhỏ (điện thoại) để vẫn đọc được
+  const px = view.w / co.w;
+  const chu = Math.max(1.1, 12 * px);
+  const phong = Math.max(1, 9 * px);
   // tầm nhìn thật (MT-045 GĐ2): vùng mù của từng người quan sát (đỏ – chồng nhau thì đậm hơn) + bóng che (tím) chỉ trên mặt đi được
   const { kq, tt, quet, trongQuet } = tamNhinVe(scene, vocab, variant, t);
   const duong = (m: Map<number, Khoang>) => {
@@ -67,7 +77,8 @@ export function Scene2D({
 
   return (
     <svg
-      viewBox={`${view.cx - view.w / 2} ${-view.cy - hh / 2} ${view.w} ${hh}`}
+      ref={goc}
+      viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
       preserveAspectRatio="xMidYMid slice"
       role="img"
       aria-label={`Hình nhìn từ trên: ${scene.title}`}
@@ -118,7 +129,7 @@ export function Scene2D({
         );
       })}
       {scene.signs.map((s, i) => (
-        <g key={i}>
+        <g key={i} transform={`translate(${s.x} ${-s.y}) scale(${phong}) translate(${-s.x} ${s.y})`}>
           {s.code in QCVN41 && anhBien(s.code as SignCode) ? (
             <image href={anhBien(s.code as SignCode)} x={s.x - 0.8} y={-s.y - 0.8} width={1.6} height={1.6} />
           ) : (
@@ -133,7 +144,7 @@ export function Scene2D({
         // đèn tín hiệu: hộp đèn 3 ô (đỏ – vàng – xanh), ô đang sáng tô màu, các ô khác tối
         const { mau: m, con } = phaDen(d, variant, t);
         return (
-          <g key={"den" + i} transform={`translate(${d.x} ${-d.y})`}>
+          <g key={"den" + i} transform={`translate(${d.x} ${-d.y}) scale(${phong})`}>
             <rect x={-0.5} y={-1.45} width={1} height={2.9} rx={0.3} fill="#1F2933" />
             <circle cy={-0.9} r={0.36} fill={m === "do" ? "#FF3B30" : "#4A1D1D"} />
             <circle cy={0} r={0.36} fill={m === "vang" ? "#FFC107" : "#4A3A12"} />
@@ -186,10 +197,10 @@ export function Scene2D({
         );
       })}
       {scene.actors.map((a) => (
-        <Xe2D key={a.id} scene={scene} vocab={vocab} variant={variant} actor={a} t={t} />
+        <Xe2D key={a.id} scene={scene} vocab={vocab} variant={variant} actor={a} t={t} chu={chu} />
       ))}
       {scene.labels.map((l, i) => (
-        <text key={i} x={l.x} y={-l.y} fontSize={1.2} textAnchor="middle" fill="#111" stroke="#fff" strokeWidth={0.3} paintOrder="stroke">
+        <text key={i} x={l.x} y={-l.y} fontSize={Math.max(1.2, 11 * px)} textAnchor="middle" fill="#111" stroke="#fff" strokeWidth={0.3} paintOrder="stroke">
           {l.text}
         </text>
       ))}
@@ -215,7 +226,7 @@ export function Scene2D({
   );
 }
 
-function Xe2D({ scene, vocab, variant, actor, t }: { scene: Scene; vocab: Vocab; variant: VariantId; actor: SceneActor; t: number }) {
+function Xe2D({ scene, vocab, variant, actor, t, chu }: { scene: Scene; vocab: Vocab; variant: VariantId; actor: SceneActor; t: number; chu: number }) {
   const d = vocab.vehicles[actor.type];
   const p = poseOf(scene, variant, actor, t);
   if (!hienXe(scene, variant, actor, t)) return null;
@@ -266,12 +277,12 @@ function Xe2D({ scene, vocab, variant, actor, t }: { scene: Scene; vocab: Vocab;
       {ghiNhan(scene, actor) && !diCungTaiXe(scene, variant, actor, t) && (
         <text
           y={-(Math.abs(Math.sin(p.h)) * L + Math.abs(Math.cos(p.h)) * W) / 2 - 0.8}
-          fontSize={1.1}
+          fontSize={chu}
           fontWeight={700}
           textAnchor="middle"
           fill={actor.role === "obstacle" ? "#1F2937" : MAU_QD[actor.role]}
           stroke="#fff"
-          strokeWidth={0.3}
+          strokeWidth={chu * 0.27}
           paintOrder="stroke"
         >
           {actor.label}

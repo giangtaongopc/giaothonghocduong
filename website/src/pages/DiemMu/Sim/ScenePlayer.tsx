@@ -5,7 +5,7 @@ import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState
 import { CircleCheck, CircleX, Maximize, Minimize, Pause, Play, RectangleHorizontal, RotateCcw, Square } from "lucide-react";
 import { TrafficLight } from "@/components/fx/TrafficLight";
 import { guessQuality } from "@/game/drive/quality";
-import { khongVachDiBo, mocSuKien, quanSat, thoiDiemVaCham } from "@/diemMu/scene/engine";
+import { chuGon, khongVachDiBo, mocSuKien, quanSat, thoiDiemVaCham } from "@/diemMu/scene/engine";
 import { DAI_XE_QUET, LOP_HIEN_DU, MAU_CHE, MAU_MU, MAU_QUET, type LopHien } from "@/diemMu/scene/tamNhin";
 import { loadScene, loadVocab } from "@/diemMu/scene/load";
 import type { Scene, VariantId, Vocab } from "@/diemMu/scene/types";
@@ -412,6 +412,50 @@ function PlayerCore({
     </div>
   );
 
+  // điện thoại: bảng kết quả nằm DƯỚI khung (đè lên khung thì che kín lúc va chạm, truyện dài còn đẩy mất nút – BM044)
+  const duoiKhung = gon && !full;
+  const bangKetQua = tb && (
+    <div
+      className={duoiKhung ? "mt-1.5" : `absolute flex justify-center ${gon ? "inset-x-2 top-14 landscape:right-auto landscape:w-[44%]" : "inset-x-2 top-12"}`}
+      role="status"
+    >
+      <div
+        className={`rounded-2xl border-2 ${duoiKhung ? "" : "max-w-xl shadow-lg"} ${gon ? "px-2.5 py-1.5 text-sm" : "p-3 md:p-4"} ${tb === "va-cham" ? "border-danger bg-white" : V.outcome.collision ? "border-danger bg-white" : "border-safe bg-white"}`}
+      >
+        {V.outcome.collision ? (
+          <p className="flex items-center gap-2 font-extrabold text-danger-ink">
+            <CircleX className="size-5 shrink-0" aria-hidden /> Va chạm{voi ? ` với ${voi.toLowerCase()}` : ""} ở khoảng {Math.round(V.outcome.impactKmh)} km/h
+          </p>
+        ) : (
+          <p className="flex items-center gap-2 font-extrabold text-safe-ink">
+            <CircleCheck className="size-5 shrink-0" aria-hidden /> An toàn – không va chạm
+          </p>
+        )}
+        <p className={gon ? "mt-0.5 max-h-[4.6rem] overflow-y-auto overscroll-contain text-[13px] leading-snug" : "mt-1 text-[15px] leading-snug"}>{V.story}</p>
+        <div className={`flex flex-wrap ${gon ? "mt-1 gap-1 [&>button]:px-2.5 [&>button]:text-sm [&_svg]:hidden" : "mt-2 gap-2"}`}>
+          {tb === "va-cham" && t < T && (
+            <button type="button" onClick={batTat} className={nut(false)}>
+              <Play className="size-4" aria-hidden /> Xem tiếp
+            </button>
+          )}
+          <button type="button" onClick={() => tua(0)} className={nut(false)}>
+            <RotateCcw className="size-4" aria-hidden /> Xem lại
+          </button>
+          {variant === "wrong" && (
+            <button type="button" onClick={() => onVariant("right")} className={nut(true)}>
+              <CircleCheck className="size-4" aria-hidden /> Xem {TEN_CACH.right.toLowerCase()}
+            </button>
+          )}
+          {(!gon || t >= T) && (
+            <button type="button" onClick={() => setTb(null)} className="min-h-11 px-2 font-bold text-muted underline">
+              Đóng
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div>
       {gon && khongVachDiBo(scene, vocab) && (
@@ -427,10 +471,10 @@ function PlayerCore({
               // đang tải cảnh 3D: giữ khung 3D chờ (KHÔNG thay bằng hình 2D – đã chọn 3D thì chỉ hiện 3D)
               fallback={<ChoTai chu="Đang tải hình 3D…" className="h-full w-full" />}
             >
-              <Canh3D scene={scene} vocab={vocab} variant={variant} goc={goc} layT={layT} onPerf={onPerf} hien={hien} />
+              <Canh3D scene={scene} vocab={vocab} variant={variant} goc={goc} layT={layT} onPerf={onPerf} hien={hien} phu={phu} />
             </Suspense>
           ) : (
-            <Scene2D scene={scene} vocab={vocab} variant={variant} t={t} hien={hien} />
+            <Scene2D scene={scene} vocab={vocab} variant={variant} t={t} hien={hien} phu={phu} />
           )}
 
           {/* góc trên bên phải: FPS đứng ngay trước các nút góc máy (góc trên bên trái để khung Toàn cảnh thu nhỏ của Mắt bạn); điện thoại thêm nút 3D/2D */}
@@ -501,9 +545,9 @@ function PlayerCore({
           {dangXay && !tb && (chay || t > 0) && (
             <p
               aria-live="polite"
-              className={`absolute left-2 rounded-xl px-2.5 py-1 text-sm font-bold text-white shadow ${goc === "tu-do" && che3d && !gon ? "max-w-[46%]" : "max-w-[80%]"} ${phu ? "bottom-14" : "bottom-2"} ${dangXay.loai === "collision" ? "bg-danger" : "bg-ink/80"}`}
+              className={`absolute left-2 rounded-xl font-bold text-white shadow ${gon && !full ? "right-2 w-fit px-2 py-0.5 text-xs leading-snug" : "px-2.5 py-1 text-sm"} ${goc === "tu-do" && che3d && !gon ? "max-w-[46%]" : gon && !full ? "" : "max-w-[80%]"} ${phu ? "bottom-14" : "bottom-2"} ${dangXay.loai === "collision" ? "bg-danger" : "bg-ink/80"}`}
             >
-              {dangXay.chu.join(" · ")}
+              {gon && !full ? chuGon(dangXay.chu.join(" · ")) : dangXay.chu.join(" · ")}
             </p>
           )}
 
@@ -518,50 +562,13 @@ function PlayerCore({
             </button>
           )}
 
-          {tb && (
-            <div className={`absolute flex justify-center ${gon ? "inset-x-1 top-1" : "inset-x-2 top-12"}`} role="status">
-              <div
-                className={`max-w-xl rounded-2xl border-2 shadow-lg ${gon ? "p-2 text-sm" : "p-3 md:p-4"} ${tb === "va-cham" ? "border-danger bg-white" : V.outcome.collision ? "border-danger bg-white" : "border-safe bg-white"}`}
-              >
-                {V.outcome.collision ? (
-                  <p className="flex items-center gap-2 font-extrabold text-danger-ink">
-                    <CircleX className="size-5 shrink-0" aria-hidden /> Va chạm{voi ? ` với ${voi.toLowerCase()}` : ""} ở khoảng{" "}
-                    {Math.round(V.outcome.impactKmh)} km/h
-                  </p>
-                ) : (
-                  <p className="flex items-center gap-2 font-extrabold text-safe-ink">
-                    <CircleCheck className="size-5 shrink-0" aria-hidden /> An toàn – không va chạm
-                  </p>
-                )}
-                <p className={gon ? "mt-0.5 text-[13px] leading-snug" : "mt-1 text-[15px] leading-snug"}>{V.story}</p>
-                <div className={`flex flex-wrap ${gon ? "mt-1 gap-1 [&>button]:px-2.5 [&>button]:text-sm" : "mt-2 gap-2"}`}>
-                  {tb === "va-cham" && t < T && (
-                    <button type="button" onClick={batTat} className={nut(false)}>
-                      <Play className="size-4" aria-hidden /> Xem tiếp
-                    </button>
-                  )}
-                  <button type="button" onClick={() => tua(0)} className={nut(false)}>
-                    <RotateCcw className="size-4" aria-hidden /> Xem lại
-                  </button>
-                  {variant === "wrong" && (
-                    <button type="button" onClick={() => onVariant("right")} className={nut(true)}>
-                      <CircleCheck className="size-4" aria-hidden /> Xem {TEN_CACH.right.toLowerCase()}
-                    </button>
-                  )}
-                  {!gon && (
-                    <button type="button" onClick={() => setTb(null)} className="min-h-11 px-2 font-bold text-muted underline">
-                      Đóng
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
+          {tb && !duoiKhung && bangKetQua}
 
           {phu && <div className="absolute inset-x-0 bottom-0 bg-ink/60 px-2">{thanhThoiGian}</div>}
         </div>
       </div>
 
+      {duoiKhung && bangKetQua}
       {!phu && thanhThoiGian}
       {!gon && <p className="mt-2 text-[15px] leading-snug">{V.text}</p>}
       {!gon && khongVachDiBo(scene, vocab) && (
