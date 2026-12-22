@@ -113,6 +113,11 @@ export function xiNhan(scene: Scene, variant: VariantId, actor: SceneActor, t: n
   return dh > 0 === toi ? 1 : -1;
 }
 
+/** Nhịp nháy chung của xi nhan và đèn khẩn cấp (s): sáng nửa chu kỳ. */
+export const nhayDen = (t: number) => t % 0.66 < 0.33;
+/** Đèn khẩn cấp (cả hai bên cùng nháy) của xe gặp sự cố đang sáng lúc t? */
+export const denKhanCap = (actor: SceneActor, t: number) => !!actor.suCo && nhayDen(t);
+
 /** Xi nhan ghi sẵn trong dữ liệu (`variant.xiNhan`): null = xe này không ghi, để đoán theo quỹ đạo. */
 export function xiNhanGhi(scene: Scene, variant: VariantId, actor: SceneActor, t: number): -1 | 0 | 1 | null {
   const ds = scene.variants[variant].xiNhan?.[actor.id];

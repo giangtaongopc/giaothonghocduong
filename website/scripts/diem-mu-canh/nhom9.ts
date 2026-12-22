@@ -403,7 +403,7 @@ export function vaBM042(sc: SceneJson) {
 // ───────────────────────── BM043 ─────────────────────────
 /**
  * BM043 – quốc lộ hai làn (như BM041). Một ô tô chết máy nằm lệch một nửa trên lề phải, chiếm nửa phải làn (tài xế đặt
- * biển tam giác cảnh báo ở mép đường phía sau). Xe tải 50 km/h đi trước bạn xi nhan trái, lấn qua vạch tim đứt (chiều ngược lại
+ * biển tam giác cảnh báo ở mép đường phía sau, bật đèn khẩn cấp, mở nắp ca-pô – Điều 18 khoản 7). Xe tải 50 km/h đi trước bạn xi nhan trái, lấn qua vạch tim đứt (chiều ngược lại
  * đang trống) tránh rồi trở về làn. Bạn đi xe máy 50 km/h sau xe tải – thùng xe tải che
  * hết đoạn đường trước mặt. Xe tải chỉ đánh lái tránh khi còn cách xe hỏng 10 m.
  * Đừng làm (ngân hàng: "Bám sát xe tải khiến không thấy vật cản"): bám sát (khoảng cách tìm cho va chạm, gần 8 m) → xe tải tránh
@@ -419,7 +419,7 @@ export function vaBM043(sc: SceneJson) {
   const hong = xe(duongTrucSau(XC - (OTO.sau + OTO.truoc) / 2, YC, 0, [{ thang: 10 }]), { q: () => 0, v: () => 0 }, OTO);
   const thanHong = hong.than(0);
   const duoiHong = XC - 2.25;
-  (sc.objects as Obj[]).push({ kind: "triangle", shape: "box", x: duoiHong - 20, y: -3.2, l: 0.45, w: 0.1, h: 0.45, rot: Math.PI / 2, label: "Biển cảnh báo" });
+  (sc.objects as Obj[]).push({ kind: "triangle", shape: "box", x: duoiHong - 20, y: -3.3, l: 0.64, w: 0.1, h: 0.6, rot: Math.PI / 2, label: "Biển cảnh báo" });
   // xe tải: mũi xe cách đuôi xe hỏng 10 m mới đánh lái lấn trái (dời 1,85 m → y = 0,1 – "bất ngờ tránh"), qua hết xe hỏng 8 m
   // mới trở về; xi nhan trái 3 s trước khi lấn, xi nhan phải khi trở về
   const R = 22;
@@ -527,12 +527,12 @@ export function vaBM043(sc: SceneJson) {
   sc.actors = [
     { id: "p", type: "xe_may", role: "player", label: "Bạn (xe máy)" },
     { id: "t", type: "xe_tai", role: "traffic", label: "Xe tải phía trước", color: "#2b8a3e" },
-    { id: "o", type: "o_to_con", role: "obstacle", label: "Ô tô chết máy", color: "#adb5bd" },
+    { id: "o", type: "o_to_con", role: "obstacle", label: "Ô tô chết máy", color: "#adb5bd", suCo: true },
   ];
   sai.story =
-    "Bạn bám sát đuôi xe tải, khoảng cách chưa tới 1 giây – thùng xe tải che hết đoạn đường phía trước. Xe tải bất ngờ đánh lái lấn trái tránh một ô tô chết máy; xe tải vừa dịch sang thì chiếc ô tô hỏng hiện ra ngay trước mặt bạn, phanh không kịp.";
+    "Bạn bám sát đuôi xe tải, khoảng cách chưa tới 1 giây – thùng xe tải che hết đoạn đường phía trước. Xe tải bất ngờ đánh lái lấn trái tránh một ô tô chết máy. Ô tô hỏng đã nháy đèn khẩn cấp và đặt biển cảnh báo phía sau, nhưng bạn bị xe tải che nên không thấy kịp; xe tải vừa dịch sang thì chiếc ô tô hiện ra ngay trước mặt bạn, phanh không kịp.";
   dung.story =
-    "Bạn giữ khoảng cách khoảng 2 giây (gần 30 m) sau xe tải. Xe tải tránh sang là bạn thấy ngay ô tô chết máy còn ở xa: giảm tốc còn 15 km/h, xi nhan trái, quay đầu quan sát rồi lách sang nửa trái làn của mình đi qua, sau đó xi nhan phải trở về.";
+    "Bạn giữ khoảng cách khoảng 2 giây (gần 30 m) sau xe tải. Xe tải tránh sang là bạn thấy ngay ô tô chết máy còn ở xa, đang nháy đèn khẩn cấp, phía sau có biển cảnh báo: giảm tốc còn 15 km/h, xi nhan trái, quay đầu quan sát rồi lách sang nửa trái làn của mình đi qua, sau đó xi nhan phải trở về.";
   sc.conflict = { x: r2(cham[0]), y: r2(cham[1]), note: "Thùng xe tải che đoạn đường phía trước: xe máy bám sát chỉ thấy xe hỏng khi xe tải đã tránh sang." };
   khungTheoBan(sc);
   return { g, tVa, tP, vVa, tPd, dur: [sai.duration, dung.duration] };

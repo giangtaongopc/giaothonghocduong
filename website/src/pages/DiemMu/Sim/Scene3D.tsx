@@ -30,6 +30,8 @@ import {
   quyDaoConLai,
   thoiDiemVaCham,
   tuTheNguoiLai,
+  denKhanCap,
+  nhayDen,
   xiNhan,
   xiNhanGhi,
 } from "@/diemMu/scene/engine";
@@ -263,6 +265,27 @@ function NhaChoXeBuyt({ o }: { o: SceneObject }) {
   );
 }
 
+/** Biển tam giác cảnh báo đặt sau xe hỏng: khung tam giác đỏ rỗng dựng đứng trên chân đế, mặt quay về phía xe chạy tới + nhãn. */
+const TAM_GIAC = (() => {
+  const s = new THREE.Shape([new THREE.Vector2(-0.32, 0), new THREE.Vector2(0.32, 0), new THREE.Vector2(0, 0.56)]);
+  s.holes.push(new THREE.Path([new THREE.Vector2(-0.17, 0.085), new THREE.Vector2(0, 0.385), new THREE.Vector2(0.17, 0.085)]));
+  return new THREE.ShapeGeometry(s);
+})();
+const MAT_TAM_GIAC = new THREE.MeshBasicMaterial({ color: "#F02D2D", side: THREE.DoubleSide });
+function TamGiac({ o }: { o: SceneObject }) {
+  return (
+    <group position={[o.x, o.z0 ?? 0, -o.y]} rotation={[0, o.rot, 0]}>
+      <Khoi p={[0, 0.03, 0]} s={[0.5, 0.06, 0.24]} mau="#2B3140" />
+      <mesh geometry={TAM_GIAC} material={MAT_TAM_GIAC} position={[0, 0.06, 0]} />
+      {o.label && (
+        <group position={[-1.8, 0.6, 0]}>
+          <NhanChu chu={o.label} nen="#FFFFFF" chuMau="#1F2A44" co={0.022} thuTu={9} />
+        </group>
+      )}
+    </group>
+  );
+}
+
 function Vat({ o, vocab, i }: { o: SceneObject; vocab: Vocab; i: number }) {
   const d = vocab.objects[o.kind];
   const mau = d?.color ?? "#adb5bd";
@@ -427,13 +450,15 @@ const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: V
         {scene.markings.map((m, i) => (
           <Vach key={i} m={m} y={vachY} z={zVach} />
         ))}
-        {scene.objects.map((o, i) => (o.kind === "cau_vuot" ? null : <Vat key={i} o={o} vocab={vocab} i={i} />))}
+        {scene.objects.map((o, i) => (o.kind === "cau_vuot" || o.kind === "triangle" ? null : <Vat key={i} o={o} vocab={vocab} i={i} />))}
         {scene.signs
           .filter((s) => !(s.code in QCVN41))
           .map((s, i) => (
             <BienBao key={i} s={s} />
           ))}
       </GopKhoi>
+      {/* biển tam giác có nhãn chữ (sprite) nên vẽ riêng, không gộp khối */}
+      {scene.objects.map((o, i) => (o.kind === "triangle" ? <TamGiac key={"tg" + i} o={o} /> : null))}
       {/* mặt cầu vượt phía trên: trong mờ để máy Toàn cảnh / Trên cao vẫn thấy nút giao dưới gầm cầu */}
       {scene.objects
         .filter((o) => o.kind === "cau_vuot")
@@ -838,6 +863,57 @@ function GuongXiNhan({ k, mau, trai, phai }: { k: KhungDen; mau: string; trai: T
   );
 }
 
+/** Quầng sáng tròn màu hổ phách của đèn khẩn cấp (dựng một lần, dùng chung). */
+let quangKhanCap: THREE.CanvasTexture | null = null;
+function anhQuang() {
+  if (quangKhanCap) return quangKhanCap;
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = 64;
+  const c = cv.getContext("2d")!;
+  const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, "rgba(255,236,170,1)");
+  gr.addColorStop(0.25, "rgba(255,170,20,0.95)");
+  gr.addColorStop(1, "rgba(255,130,0,0)");
+  c.fillStyle = gr;
+  c.fillRect(0, 0, 64, 64);
+  quangKhanCap = new THREE.CanvasTexture(cv);
+  quangKhanCap.colorSpace = THREE.SRGBColorSpace;
+  return quangKhanCap;
+}
+
+/**
+ * Xe con gặp sự cố (khung Sedan 4,6 × 1,8 m): quầng đèn khẩn cấp ở bốn góc nháy cùng lúc (thấy rõ từ mọi góc máy) và nắp
+ * ca-pô mở, khoang máy lộ ra – nhìn là biết xe hỏng chứ không phải xe đang đỗ.
+ */
+function XeSuCo({ actor, mau, layT }: { actor: SceneActor; mau: string; layT: () => number }) {
+  const quang = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (quang.current) quang.current.visible = denKhanCap(actor, layT());
+  });
+  return (
+    <>
+      <group ref={quang}>
+        {[DEN_SEDAN.truoc + 0.08, DEN_SEDAN.sau - 0.08].flatMap((x) =>
+          [-1, 1].map((s) => (
+            <sprite key={`${x}${s}`} position={[x, DEN_SEDAN.y + 0.05, s * (DEN_SEDAN.ngang + 0.05)]} scale={[1.3, 1.3, 1]} renderOrder={6}>
+              <spriteMaterial map={anhQuang()} transparent depthWrite={false} />
+            </sprite>
+          )),
+        )}
+      </group>
+      {/* khoang máy */}
+      <mesh position={[1.58, 1.01, 0]} rotation={[0, 0, -0.113]}>
+        <boxGeometry args={[1.05, 0.05, 1.4]} />
+        <meshLambertMaterial color="#1B2027" />
+      </mesh>
+      {/* nắp ca-pô: bản lề sát kính lái, mở lên khoảng 55° */}
+      <group position={[0.98, 1.07, 0]} rotation={[0, 0, 0.95]}>
+        <Khoi p={[0.6, 0, 0]} s={[1.2, 0.05, 1.6]} mau={mau} />
+      </group>
+    </>
+  );
+}
+
 /** Xe hai bánh → mô hình chi tiết đã vẽ (vehicles3d: xe gắn máy, xe đạp, xe đạp điện) kèm người lái + mũ bảo hiểm. */
 export const XE_HAI_BANH: Record<string, Ride> = { xe_may: "xe-may", xe_ga: "xe-may", xe_dap: "xe-dap", xe_dap_dien: "xe-dap-dien" };
 /** Mắt người lái xe hai bánh trong khung xe (x trước, y cao): sau tay nắm ~0,45 m (RIDE_FIT), cao ~1,45 m khi ngồi. */
@@ -946,11 +1022,14 @@ function XeView({
       tuThe.current = tuTheNguoiLai(scene, variant, actor, t);
     } else if (!laNguoi) {
       const huong = xiNhan(scene, variant, actor, t);
-      const nhay = t % 0.66 < 0.33;
-      xi[0].color.copy(huong === 1 && nhay ? XI_SANG : XI_TAT);
-      xi[1].color.copy(huong === -1 && nhay ? XI_SANG : XI_TAT);
-      xi[2].opacity = huong === 1 && nhay ? 0.75 : 0;
-      xi[3].opacity = huong === -1 && nhay ? 0.75 : 0;
+      const nhay = nhayDen(t);
+      const khanCap = denKhanCap(actor, t);
+      const trai = khanCap || (huong === 1 && nhay);
+      const phai = khanCap || (huong === -1 && nhay);
+      xi[0].color.copy(trai ? XI_SANG : XI_TAT);
+      xi[1].color.copy(phai ? XI_SANG : XI_TAT);
+      xi[2].opacity = trai ? 0.75 : 0;
+      xi[3].opacity = phai ? 0.75 : 0;
       const sig: Signal = huong === 1 ? "left" : huong === -1 ? "right" : "none";
       if (lon && sig !== xiTaiRef.current) {
         xiTaiRef.current = sig;
@@ -986,6 +1065,7 @@ function XeView({
           <group scale={[L / 4.6, actor.type === "o_to_suv" ? 1.15 : 1, W / 1.8]}>
             <Sedan color={mau} />
             <GuongXiNhan k={DEN_SEDAN} mau={mau} trai={xi[0]} phai={xi[1]} />
+            {actor.suCo && <XeSuCo actor={actor} mau={mau} layT={layT} />}
           </group>
         </ChiLop>
       ) : tl ? (

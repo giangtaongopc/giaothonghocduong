@@ -1,6 +1,6 @@
 // Hình 2D nhìn từ trên xuống của một tình huống phát lại (SVG). Toạ độ thế giới (x đông, y bắc) → SVG (x, −y).
 import { useMemo } from "react";
-import { dangLui, diCungTaiXe, ghiNhan, dangPhanh, gonDinh, hienXe, phaDen, poseOf, quyDaoConLai, thoiDiemVaCham } from "@/diemMu/scene/engine";
+import { dangLui, denKhanCap, diCungTaiXe, ghiNhan, dangPhanh, gonDinh, hienXe, phaDen, poseOf, quyDaoConLai, thoiDiemVaCham } from "@/diemMu/scene/engine";
 import { MAU_CHE, LOP_HIEN_DU, MAU_MU, MAU_QUET, hinhThang, tamNhinVe, type LopHien, type Khoang } from "@/diemMu/scene/tamNhin";
 import type { Pt, Scene, SceneActor, VariantId, Vocab } from "@/diemMu/scene/types";
 import { drawSign } from "@/signs/draw";
@@ -89,6 +89,18 @@ export function Scene2D({
       {scene.objects.map((o, i) => {
         const d = vocab.objects[o.kind];
         const mau = o.kind === "bus_shelter" ? "#5B9BD5" : (d?.color ?? "#adb5bd");
+        if (o.kind === "triangle")
+          // biển tam giác cảnh báo sau xe hỏng: ký hiệu phóng to cho dễ thấy
+          return (
+            <g key={i} transform={`translate(${o.x} ${-o.y})`}>
+              <polygon points="0,-0.75 0.75,0.55 -0.75,0.55" fill="#fff" stroke="#E5383B" strokeWidth={0.3} strokeLinejoin="round" />
+              {o.label && (
+                <text y={1.75} fontSize={1} fontWeight={700} textAnchor="middle" fill="#1F2937" stroke="#fff" strokeWidth={0.28} paintOrder="stroke">
+                  {o.label}
+                </text>
+              )}
+            </g>
+          );
         if (o.shape === "poly" && o.poly) return <polygon key={i} points={pts(o.poly)} fill={mau} stroke="#0003" strokeWidth={0.1} />;
         if (o.shape === "cyl") return <circle key={i} cx={o.x} cy={-o.y} r={Math.max(o.l, o.w) / 2} fill={mau} stroke="#0003" strokeWidth={0.1} />;
         return (
@@ -229,6 +241,13 @@ function Xe2D({ scene, vocab, variant, actor, t }: { scene: Scene; vocab: Vocab;
           <>
             <rect x={-L / 2} y={-W / 2} width={L} height={W} rx={Math.min(W, L) * 0.22} fill={mau} stroke="#1F2937" strokeWidth={0.1} />
             {L > 3 && <rect x={L * 0.05} y={-W * 0.36} width={L * 0.2} height={W * 0.72} rx={0.12} fill="#DDE7F0" opacity={0.85} />}
+            {denKhanCap(actor, t) &&
+              // đèn khẩn cấp: bốn góc xe cùng nháy
+              [-1, 1].flatMap((sx) =>
+                [-1, 1].map((sy) => (
+                  <circle key={`${sx}${sy}`} cx={(sx * L) / 2} cy={sy * (W / 2 - 0.15)} r={0.42} fill="#FFA414" stroke="#FFE9B0" strokeWidth={0.1} />
+                )),
+              )}
             {lui && (
               <>
                 <rect x={-L / 2 - 0.12} y={-W * 0.22} width={0.25} height={W * 0.16} fill="#FFFFFF" stroke="#1F2937" strokeWidth={0.05} />

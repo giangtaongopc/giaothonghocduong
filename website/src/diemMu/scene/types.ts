@@ -96,6 +96,8 @@ export interface SceneActor {
   hien?: Partial<Record<VariantId, [number, number]>>;
   /** (bản vá web) người này là tài xế của xe có id này, đang xuống xe đi bộ kiểm tra quanh xe. */
   taiXeCua?: string;
+  /** (bản vá web) xe gặp sự cố đứng trên đường: nháy đèn khẩn cấp (cả hai bên) suốt cảnh, mở nắp ca-pô – Luật 36 Điều 18 khoản 7. */
+  suCo?: boolean;
 }
 export type EventType = "seen" | "detect" | "brake" | "wait" | "go" | "collision" | "den_xanh" | "den_vang" | "den_do" | "xi_nhan" | "coi" | "nhin";
 

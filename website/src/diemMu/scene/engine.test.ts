@@ -14,6 +14,7 @@ import {
   khungRoMooc,
   mocSuKien,
   observerZones,
+  denKhanCap,
   poseOf,
   pointInPoly,
   quyDaoConLai,
@@ -1502,6 +1503,24 @@ describe("tư thế người lái xe hai bánh (nhóm 08)", () => {
   });
   it("BM040 Đừng làm: không dừng ở khe, không nhìn phải", () => {
     for (let t = 8.5; t < 13; t += 0.25) expect(tuTheNguoiLai(sc, "wrong", p, t).quayDau).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("xe gặp sự cố báo hiệu đúng Điều 18 khoản 7 (BM043)", () => {
+  const sc = JSON.parse(readFileSync(resolve(D, "BM043.json"), "utf8")) as Scene;
+  const o = sc.actors.find((a) => a.id === "o")!;
+  it("đèn khẩn cấp nháy, có biển tam giác phía sau xe, xe tải không cán biển", () => {
+    expect(denKhanCap(o, 0.1)).toBe(true);
+    expect(denKhanCap(o, 0.4)).toBe(false);
+    expect(
+      denKhanCap(
+        sc.actors.find((a) => a.id === "t")!,
+        0.1,
+      ),
+    ).toBe(false);
+    const b = sc.objects.find((x) => x.kind === "triangle")!;
+    expect(b.x).toBeLessThan(poseOf(sc, "wrong", o, 0).x - 10);
+    expect(b.y + b.l / 2).toBeLessThan(-1.75 - 1.2); // mép phải xe tải khi chạy giữa làn
   });
 });
 
