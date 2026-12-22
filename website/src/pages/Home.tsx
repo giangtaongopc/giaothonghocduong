@@ -60,25 +60,25 @@ const TRAI_NGHIEM = [
 ] as const;
 
 const KIEN_THUC = [
-  { to: "/kien-thuc", icon: BookOpen, title: "nav.basics", text: "home.know.basics" },
-  { to: "/chuyen-de/nhan-biet-xe", icon: CarFront, title: "nav.vehicles", text: "home.know.vehicles" },
-  { to: "/chuyen-de/cau-tao-xe", icon: Bike, title: "nav.anatomy", text: "home.know.anatomy" },
-  { to: "/chuyen-de/kiem-tra-xe", icon: Wrench, title: "nav.check", text: "home.know.check" },
-  { to: "/chuyen-de/sac-pin-an-toan", icon: BatteryCharging, title: "nav.charging", text: "home.know.charging" },
-  { to: "/chuyen-de/mu-bao-hiem", icon: HardHat, title: "nav.helmet", text: "home.know.helmet" },
+  { to: "/kien-thuc", icon: BookOpen, img: "bai-hoc.webp", title: "nav.basics", text: "home.know.basics" },
+  { to: "/chuyen-de/nhan-biet-xe", icon: CarFront, img: "nhan-biet-xe.webp", title: "nav.vehicles", text: "home.know.vehicles" },
+  { to: "/chuyen-de/cau-tao-xe", icon: Bike, img: "cau-tao-xe.webp", title: "nav.anatomy", text: "home.know.anatomy" },
+  { to: "/chuyen-de/kiem-tra-xe", icon: Wrench, img: "kiem-tra-xe.webp", title: "nav.check", text: "home.know.check" },
+  { to: "/chuyen-de/sac-pin-an-toan", icon: BatteryCharging, img: "sac-pin.webp", title: "nav.charging", text: "home.know.charging" },
+  { to: "/chuyen-de/mu-bao-hiem", icon: HardHat, img: "mu-bao-hiem.webp", title: "nav.helmet", text: "home.know.helmet" },
 ] as const;
 
 const CHOI = [
-  { to: "/choi-nhanh", icon: Zap, title: "nav.quick", text: "home.play.quick" },
-  { to: "/duong-den-truong", icon: School, title: "nav.road", text: "home.play.road" },
-  { to: "/thi", icon: Swords, title: "nav.contest", text: "home.play.contest" },
-  { to: "/huy-hieu", icon: Award, title: "nav.badges", text: "home.play.badges" },
+  { to: "/choi-nhanh", icon: Zap, img: "choi-nhanh.svg", title: "nav.quick", text: "home.play.quick" },
+  { to: "/duong-den-truong", icon: School, img: "con-duong.webp", title: "nav.road", text: "home.play.road" },
+  { to: "/thi", icon: Swords, img: "thi-dau.svg", title: "nav.contest", text: "home.play.contest" },
+  { to: "/huy-hieu", icon: Award, img: "huy-hieu.svg", title: "nav.badges", text: "home.play.badges" },
 ] as const;
 
 const TIN_CAY = [
-  { to: "/hoi-dap", icon: Scale, title: "home.trust.law", text: "home.trust.lawText" },
-  { to: "/minh-bach", icon: FileText, title: "home.trust.source", text: "home.trust.sourceText" },
-  { to: "/quyen-rieng-tu", icon: LockKeyhole, title: "home.trust.data", text: "home.trust.dataText" },
+  { to: "/hoi-dap", icon: Scale, img: "dua-tren-luat.svg", title: "home.trust.law", text: "home.trust.lawText" },
+  { to: "/minh-bach", icon: FileText, img: "nguon-cong-khai.svg", title: "home.trust.source", text: "home.trust.sourceText" },
+  { to: "/quyen-rieng-tu", icon: LockKeyhole, img: "bao-ve-du-lieu.svg", title: "home.trust.data", text: "home.trust.dataText" },
 ] as const;
 
 export default function Home() {
@@ -336,16 +336,30 @@ function TheAnh({ to, img, title, text }: { to: string; img: string; title: stri
   );
 }
 
-/** Thẻ nhỏ: biểu tượng + tên + một câu. `doc`: biểu tượng nằm trên. */
-function TheNho({ to, icon: Icon, title, text, doc = false }: { to: string; icon: LucideIcon; title: string; text: string; doc?: boolean }) {
+/**
+ * Thẻ nhỏ: hình + biểu tượng + tên + một câu. Hình chụp từ chính phần đó, mục toàn chữ thì dùng hình vẽ (.svg). Điện thoại:
+ * hình nằm bên trái, ẩn biểu tượng cho gọn; từ máy tính bảng: hình nằm trên. `doc`: biểu tượng nằm trên tên.
+ */
+function TheNho({ to, icon: Icon, img, title, text, doc = false }: { to: string; icon: LucideIcon; img: string; title: string; text: string; doc?: boolean }) {
   return (
-    <Link to={to} className={`${THE} flex gap-3 p-4 ${doc ? "lg:flex-col lg:p-5" : ""}`}>
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary">
-        <Icon className="size-6" aria-hidden />
-      </span>
-      <span>
-        <span className="block text-lg font-extrabold leading-snug">{title}</span>
-        <span className="mt-1 block text-muted">{text}</span>
+    <Link to={to} className={`${THE} flex overflow-hidden sm:flex-col`}>
+      <img
+        src={`/images/trang-chu/${img}`}
+        alt=""
+        width={640}
+        height={360}
+        loading="lazy"
+        decoding="async"
+        className="w-32 shrink-0 self-stretch object-cover sm:aspect-video sm:w-full"
+      />
+      <span className={`flex flex-1 gap-3 p-4 ${doc ? "lg:flex-col lg:p-5" : ""}`}>
+        <span className="hidden size-11 shrink-0 items-center justify-center rounded-2xl bg-primary sm:flex">
+          <Icon className="size-6" aria-hidden />
+        </span>
+        <span>
+          <span className="block text-lg font-extrabold leading-snug">{title}</span>
+          <span className="mt-1 block text-muted">{text}</span>
+        </span>
       </span>
     </Link>
   );
