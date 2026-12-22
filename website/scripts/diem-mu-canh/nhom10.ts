@@ -40,7 +40,7 @@ const nemCotA = (k: number): P[] => vungCotA(k).map(([x, y]) => [r2(x), r2(y)]);
  */
 export function vaBM046(sc: SceneJson) {
   ngaTu(sc, { hm: MEP, hn: MEP, rc: 6, nam: true, bac: true, lanNgang: [3.5], lanChinh: [3.5], dai: 140 });
-  const YZ = 14; // tâm vạch người đi bộ (rộng 3 m)
+  const YZ = 16; // tâm vạch người đi bộ (rộng 3 m)
   // vạch dọc của nhánh bắc bắt đầu sau vạch người đi bộ
   sc.markings = (sc.markings as Vach[])
     .map((m) => (m.pts.every((p) => p[1] > 5 && Math.abs(p[0]) < 7) ? { ...m, pts: m.pts.map(([x, y]) => [x, Math.max(y, YZ + 2.2)] as P) } : m))
@@ -58,10 +58,10 @@ export function vaBM046(sc: SceneJson) {
     { code: "I.423a", x: MEP + 0.5, y: YZ - 2, facing: BAC, label: "Vị trí người đi bộ sang ngang" },
     { code: "I.423a", x: -MEP - 0.5, y: YZ + 2, facing: NAM, label: "Vị trí người đi bộ sang ngang" },
   ];
-  const X0 = -38;
+  const X0 = -30;
   const R = 7;
-  const VR = 3; // rẽ 11 km/h
-  const VN = 1.5;
+  const VR = 2.5; // rẽ 9 km/h
+  const VN = 1.25;
   const XRA = 1.75;
   const xa = XRA - R;
   const qCung = xa - X0;
@@ -95,11 +95,18 @@ export function vaBM046(sc: SceneJson) {
     for (let t = tVa - 0.3; t > t0 && sauCot(gocNhin(C0, mk, t)); t -= 0.02) che += 0.02;
     if (!tot || che > tot.che) tot = { t0, tVa, che };
   }
-  if (!tot || tot.che < 1.5) throw new Error("BM046: cột A không che đủ lâu " + JSON.stringify(tot));
+  if (!tot || tot.che < 2.4) throw new Error("BM046: cột A không che đủ lâu " + JSON.stringify(tot));
   const { tVa } = tot;
   const t0 = r2(tot.t0);
   const mk = mocDi(t0);
-  const tXn = r2(timLuc(0, 40, (t) => C0.truc(t).x >= xa - 24));
+  const tXn = r2(
+    Math.max(
+      0.3,
+      timLuc(0, 40, (t) => C0.truc(t).x >= xa - 24),
+    ),
+  );
+  // lúc cả thân người đã nằm sau cột A (đang rẽ)
+  const tKhuat = r2(timLuc(t0, 40, (t) => C0.truc(t).h > 45 * RAD && gocNhin(C0, mk, t) <= gocThang[1] / RAD));
   const sai = sc.variants.wrong;
   sai.duration = tron4(tVa + 2.5);
   const Cs = xe(dg, cdS(tVa), OTO);
@@ -111,6 +118,7 @@ export function vaBM046(sc: SceneJson) {
     [
       { t: tXn, type: "xi_nhan", by: "p", huong: 1 },
       { t: t0, type: "go", by: "h" },
+      { t: tKhuat, type: "khuat_cot", by: "h" },
       { t: tVa, type: "collision", a: "p", b: "h", x: r2(cham[0]), y: r2(cham[1]), kmh: vVa },
     ],
     tVa,
@@ -118,8 +126,8 @@ export function vaBM046(sc: SceneJson) {
   sai.outcome = { collision: true, impactKmh: vVa, with_: "h" };
 
   // Nên làm: vừa rẽ vừa nghiêng người nhìn quanh cột A, thấy người → dừng trước vạch 1,2 m; người qua khỏi bên phải đầu xe 1 m mới đi
-  // nghiêng người đúng lúc người đi bộ sắp trượt vào sau cột A (đang rẽ)
-  const tNhin = r2(timLuc(t0, 40, (t) => C0.truc(t).h > 45 * RAD && gocNhin(C0, mk, t) <= gocThang[1] / RAD + 1) - 0.1);
+  // người lọt vào sau cột A 0,7 s thì bạn nghiêng người nhìn quanh cột
+  const tNhin = r2(tKhuat + 0.7);
   const qDung = qCung + R * BAC + (YZ - 1.5 - 1.2 - OTO.truoc - (LAN_OTO + R));
   const tQua = timLuc(t0, 60, (t) => viTri(mk, t)[0] > XRA + OTO.nua + 1.2);
   const tDi = r2(tQua + 0.5);
@@ -152,6 +160,7 @@ export function vaBM046(sc: SceneJson) {
   dung.events = evSapXep([
     { t: tXn, type: "xi_nhan", by: "p", huong: 1 },
     { t: t0, type: "go", by: "h" },
+    { t: tKhuat, type: "khuat_cot", by: "h" },
     { t: tNhin, type: "nhin", by: "p", huong: 1, den: tDi },
     { t: r2(tNhin + NGHIENG.ra), type: "seen", by: "p", target: "h" },
     { t: tDungD, type: "wait", by: "p" },
@@ -201,7 +210,7 @@ export function vaBM046(sc: SceneJson) {
   sc.conflict = { x: r2(cham[0]), y: r2(cham[1]), note: "Cột A trái che người đi bộ trên vạch suốt lúc ô tô rẽ." };
   sc.camera = null;
   khungTheoBan(sc);
-  return { tVa, che: tot.che, t0, tNhin, tDungD, tDi, vVa, dur: [sai.duration, dung.duration] };
+  return { tVa, tKhuat, che: tot.che, t0, tNhin, tDungD, tDi, vVa, dur: [sai.duration, dung.duration] };
 }
 
 // ───────────────────────── BM048 ─────────────────────────

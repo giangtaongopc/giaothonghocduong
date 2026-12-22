@@ -112,7 +112,21 @@ export interface SceneActor {
   trangBi?: TrangBi;
 }
 export type EventType =
-  "seen" | "detect" | "brake" | "wait" | "go" | "collision" | "den_xanh" | "den_vang" | "den_do" | "xi_nhan" | "coi" | "nhin" | "xep_hang" | "chinh_guong";
+  | "seen"
+  | "detect"
+  | "brake"
+  | "wait"
+  | "go"
+  | "collision"
+  | "den_xanh"
+  | "den_vang"
+  | "den_do"
+  | "xi_nhan"
+  | "coi"
+  | "nhin"
+  | "xep_hang"
+  | "chinh_guong"
+  | "khuat_cot";
 
 /**
  * Đèn tín hiệu giao thông (bản vá web): đỏ cho tới lúc `xanh` của từng phương án, rồi xanh. `huong`: hướng mặt đèn nhìn
