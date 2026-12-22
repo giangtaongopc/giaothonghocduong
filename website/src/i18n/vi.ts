@@ -43,6 +43,7 @@ const UI = {
   "nav.homeAria": "{name} – Trang chủ",
   "nav.home": "Trang chủ",
   "nav.knowledge": "Kiến thức",
+  "nav.escapeBlind": "Thoát Điểm Mù",
   "nav.basics": "Bài học cơ bản",
   "nav.blindSpot": "Điểm mù xe lớn",
   "nav.driverView": "Góc nhìn tài xế",

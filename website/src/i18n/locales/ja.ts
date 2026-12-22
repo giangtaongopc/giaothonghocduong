@@ -39,6 +39,7 @@ const pack: Pack = {
     "nav.homeAria": "{name} – ホーム",
     "nav.home": "ホーム",
     "nav.knowledge": "学ぶ",
+    "nav.escapeBlind": "死角から抜け出そう",
     "nav.basics": "基本レッスン",
     "nav.blindSpot": "大型車の死角",
     "nav.driverView": "運転手の視点",

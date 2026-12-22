@@ -19,6 +19,7 @@ import {
   Newspaper,
   Puzzle,
   Menu,
+  ScanEye,
   School,
   ShieldCheck,
   LockKeyhole,
@@ -66,6 +67,7 @@ function useNav(): NavEntry[] {
       label: t("nav.knowledge"),
       icon: BookOpen,
       children: [
+        { to: "/thoat-diem-mu", label: t("nav.escapeBlind"), icon: ScanEye },
         { to: "/kien-thuc", label: t("nav.basics"), icon: BookOpen },
         { to: "/chuyen-de/diem-mu", label: t("nav.blindSpot"), icon: EyeOff },
         { to: "/choi", label: t("nav.driverView"), icon: Truck },
