@@ -1593,7 +1593,21 @@ describe("nhóm 10 – cấu tạo phương tiện và trang bị", () => {
         trongVungKhuat(sc, v10, "wrong", t).some((x) => x.actor.id === "h"),
         `t=${t}`,
       ).toBe(true);
+    // chỉ vẽ vùng cột A (không kèm vùng gương), vùng bắt đầu sát mắt người lái chứ không từ mũi xe
+    const z = (v: "wrong" | "right", t: number) => observerZones(sc, v10, v, t, "p")!.zones;
+    expect(z("wrong", va - 1).map((x) => x.name)).toEqual(["cot_a_trai"]);
     const ev = sc.variants.right.events;
+    // nghiêng người: cột vẫn che nhưng vùng khuất dịch chỗ, người đi bộ lọt ra ngoài suốt tới lúc xe đi tiếp
+    const thay = ev.find((e) => e.type === "seen")!.t;
+    const di = ev.filter((e) => e.type === "go" && e.by === "p").at(-1)!.t;
+    for (let t = thay + 0.05; t < di; t += 0.1) {
+      expect(z("right", t).length, `t=${t}`).toBe(1);
+      expect(
+        trongVungKhuat(sc, v10, "right", t).some((x) => x.actor.id === "h"),
+        `t=${t}`,
+      ).toBe(false);
+    }
+    for (let t = 0; t < sc.variants.right.duration; t += 0.05) expect(z("right", t).length, `t=${t}`).toBe(1);
     const cho = ev.find((e) => e.type === "wait" && e.by === "p")!.t;
     expect(ev.some((e) => e.type === "go" && e.by === "p" && e.t > cho)).toBe(true);
     expect(ev.some((e) => e.type === "nhin" && e.by === "p" && e.t < cho)).toBe(true);

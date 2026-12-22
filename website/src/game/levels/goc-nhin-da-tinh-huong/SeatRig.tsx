@@ -63,6 +63,8 @@ interface Props {
   paint?: string;
   /** Đồng hồ xe hai bánh (tốc độ + xi nhan, người gọi cập nhật mỗi khung hình); bỏ trống thì đồng hồ đứng yên. */
   dashRef?: { current: DongHo };
+  /** Ô tô: không hiện khung gương giữa (cảnh cột A – khung gương che mất người đi bộ phía trước). */
+  anGuongGiua?: boolean;
 }
 
 /** Trạng thái đồng hồ buồng lái: km/h, xi nhan đang bật, nhịp nháy đang sáng. */
@@ -152,7 +154,7 @@ function RiderSeat({ kind, poseRef, layout, mirrorRes, perFrame, paint, dashRef 
 // Ô tô, xe lớn: mắt người lái + khung ảnh gương ở mép dưới màn hình
 // ---------------------------------------------------------------------------------------------------------------
 
-function CabinSeat({ kind, heavy, poseRef, layout, mirrorRes, perFrame, dashRef }: Props) {
+function CabinSeat({ kind, heavy, poseRef, layout, mirrorRes, perFrame, dashRef, anGuongGiua }: Props) {
   const tx = useTx("gocNhin");
   const { gl, scene, camera } = useThree();
   const cfg = useMemo(() => {
@@ -232,6 +234,7 @@ function CabinSeat({ kind, heavy, poseRef, layout, mirrorRes, perFrame, dashRef 
   }, [muiTen, scene]);
   useEffect(() => {
     for (const p of panels) {
+      if (anGuongGiua && p.id === "convex") continue;
       for (const [mesh, order] of [
         [p.frame, 998],
         [p.img, 999],

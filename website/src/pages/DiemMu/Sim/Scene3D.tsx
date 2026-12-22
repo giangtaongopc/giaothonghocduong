@@ -39,7 +39,7 @@ import type { DenTinHieu as DenTinHieuData, Pt, Scene, SceneActor, SceneObject, 
 import { DAI_XE_QUET, LOP_HIEN_DU, MAU_CHE, MAU_MU, MAU_QUET, hinhThang, tamNhinVe, type LopHien, type Khoang } from "@/diemMu/scene/tamNhin";
 import { GopKhoi } from "../GopKhoi";
 import { SeatRig, type DongHo, type SeatPose } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
-import { CotA3D, DoDac3D, tuTheMat, useVangNguoi } from "./TrangBi3D";
+import { CotA3D, DoDac3D, TiaCotA3D, tuTheMat, useVangNguoi } from "./TrangBi3D";
 import { ChiLop, KhungNho, LOP_KHUNG_NHO, loaiGhe, xeLonCua } from "./MatBan";
 import { RigidVehicleBody, type RigidVehicleId } from "@/game/components/BigVehicles";
 import type { Signal } from "@/game/components/Truck";
@@ -1138,6 +1138,13 @@ function XeView({
       )}
       {laOTo && actor.trangBi && <DoDac3D actor={actor} variant={variant} layT={layT} trongXe={anNguoi} />}
       {laOTo && anNguoi && actor.trangBi?.loai === "cot_a" && <CotA3D />}
+      {laOTo && actor.trangBi?.loai === "cot_a" && (
+        <ChiLop lop={anNguoi ? LOP_KHUNG_NHO : 0}>
+          <TiaCotA3D scene={scene} variant={variant} actor={actor} layT={layT}>
+            <NhanChu chu="Bị cột A che" nen="#C2183F" chuMau="#FFFFFF" co={0.028} thuTu={9} />
+          </TiaCotA3D>
+        </ChiLop>
+      )}
       {!laNguoi && !ride && !tl && (
         <group ref={phanh} visible={false}>
           {[W * 0.33, -W * 0.33].map((z) => (
@@ -1636,6 +1643,7 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU, ph
           perFrame={GUONG_MOI_KHUNG}
           paint={player.color ?? vocab.vehicles[player.type]?.color}
           dashRef={dongHo}
+          anGuongGiua={player.trangBi?.loai === "cot_a"}
         />
       )}
       {goc === "nguoi-lai" && <KhungNho may={mayNho} />}

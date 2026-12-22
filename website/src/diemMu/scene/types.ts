@@ -15,6 +15,8 @@ export interface Zone {
   hmax: number;
   /** (bản vá web) vùng chỉ còn tới lúc này (giây) ở phương án có ghi – vd. hành lý đã xếp gọn, gương đã chỉnh đúng (nhóm 10). */
   den?: Partial<Record<VariantId, number>>;
+  /** (bản vá web) vùng chỉ có từ lúc này (giây) – vd. vùng khuất sau cột A dịch chỗ khi người lái nghiêng người (BM046). */
+  tu?: Partial<Record<VariantId, number>>;
 }
 
 /** Trang bị của xe làm hạn chế tầm nhìn (nhóm 10): vẽ đồ vật tương ứng; `xong` = lúc đã khắc phục (xếp gọn, chỉnh đúng) theo phương án. */

@@ -10,6 +10,7 @@
 //  – Điều 33 khoản 3 điểm đ, khoản 5: xe mô tô, xe gắn máy không chở vật cồng kềnh; hàng không vượt quá giá đèo hàng mỗi bên 0,3 m, phía
 //    sau 0,5 m, cao không quá 2 m tính từ mặt đường.
 // Vị trí / bề rộng cột A, kích thước hành lý, kiện hàng, góc gương lệch, tốc độ, gia tốc là SỐ GIẢ ĐỊNH (docs/diem-mu/van-de-du-lieu.md).
+import { MAT_LAI, muot, NGHIENG, tiaCotA, vungCotA } from "../../src/diemMu/scene/cotA.ts";
 import { chongLan, doiLan, duongTrucSau, r2, tron4, type SceneJson, type Track } from "./chung.ts";
 import { chuNhat, dayNha, doanX, he, kmh, nhua, timLuc, vach, type Nha, type P, type Su, type Vach, type Vung, type XeCung } from "./nhom4.ts";
 import { BAC, diemXe, evSai, evSapXep, huongToi, khoi, kipDung, NAM, nhinThay, OTO, PHAN_XA, SUV, tichPhan, vet, xe, XM, type Xe } from "./nhom5.ts";
@@ -22,28 +23,17 @@ const RAD = Math.PI / 180;
 const XD: XeCung = { sau: -0.35, truoc: 1.4, nua: 0.3 };
 /** Xe máy chở kiện hàng rộng 1,4 m. */
 const XM_HANG: XeCung = { ...XM, nua: 0.7 };
-type VungKhuat = { name: string; label: string; hmax: number; poly: P[]; den?: Record<string, number> };
+type VungKhuat = { name: string; label: string; hmax: number; poly: P[]; den?: Record<string, number>; tu?: Record<string, number> };
 type ActorDu = SceneJson["actors"][number] & { extraZones?: VungKhuat[]; trangBi?: { loai: string; xong?: Record<string, number> } };
 const chamNhau = (a: Xe, b: Xe, het: number) => timLuc(0, het, (t) => chongLan(a.than(t), b.than(t)), 0.05) >= 0;
 
 // ───────────────────────── BM046 ─────────────────────────
-/** Mắt người lái ô tô con trong khung thân xe (gốc tâm xe, x trước, y trái) – khớp ghế lái góc "Mắt bạn" (SeatRig CAR_EYE). */
-const MAT_LAI: P = [0.2, 0.38];
-/** Hai cột A nhìn từ mắt người lái: góc giữa cột và nửa bề rộng cột (độ, + = trái) – số giả định theo hình dáng mô hình xe. */
-export const COT_A = { trai: 27, phai: -57, nuaTrai: 5, nuaPhai: 3.5 } as const;
-const nemCotA = (goc: number, nua: number, R = 26): P[] =>
-  (
-    [
-      [0.95, goc - nua],
-      [R, goc - nua],
-      [R, goc + nua],
-      [0.95, goc + nua],
-    ] as [number, number][]
-  ).map(([r, g]) => [r2(MAT_LAI[0] + r * Math.cos(g * RAD)), r2(MAT_LAI[1] + r * Math.sin(g * RAD))]);
+/** Vùng khuất sau cột A khi nghiêng phần k, làm tròn cm. */
+const nemCotA = (k: number): P[] => vungCotA(k).map(([x, y]) => [r2(x), r2(y)]);
 
 /**
  * BM046 – ngã tư không đèn, mỗi chiều làn ô tô 3,5 m + làn xe máy 2,5 m; nhánh bắc có vạch người đi bộ + biển I.423a. Bạn lái ô tô
- * con rẽ trái vào nhánh bắc (chờ một ô tô ngược chiều đi qua rồi rẽ ≈ 11 km/h). Người đi bộ từ vỉa hè tây sang đông: tốc độ người
+ * con rẽ trái vào nhánh bắc (≈ 11 km/h), đường không có xe khác – cảnh chỉ nói về cột A. Người đi bộ từ vỉa hè tây sang đông: tốc độ người
  * và xe khớp nhau (tan góc = tốc độ người / tốc độ xe) nên người đứng yên sau cột A trái cho tới lúc chạm – đúng lời kể ngân hàng.
  * Nên làm (Điều 15 khoản 3, Điều 12 khoản 3 điểm a): vừa rẽ vừa nghiêng người nhìn hai phía cột A, thấy người thì dừng trước vạch, người
  * qua hẳn mới đi.
@@ -68,7 +58,7 @@ export function vaBM046(sc: SceneJson) {
     { code: "I.423a", x: MEP + 0.5, y: YZ - 2, facing: BAC, label: "Vị trí người đi bộ sang ngang" },
     { code: "I.423a", x: -MEP - 0.5, y: YZ + 2, facing: NAM, label: "Vị trí người đi bộ sang ngang" },
   ];
-  const X0 = -48;
+  const X0 = -38;
   const R = 7;
   const VR = 3; // rẽ 11 km/h
   const VN = 1.5;
@@ -86,7 +76,8 @@ export function vaBM046(sc: SceneJson) {
     const [px, py] = viTri(m, t);
     return (Math.atan2(py - ey, px - ex) - x.truc(t).h) / RAD;
   };
-  const sauCot = (g: number) => Math.abs(g - COT_A.trai) <= COT_A.nuaTrai;
+  const gocThang = tiaCotA(0).goc;
+  const sauCot = (g: number) => g >= gocThang[0] / RAD && g <= gocThang[1] / RAD;
   // người bước xuống lòng đường sao cho chạm góc trái đầu xe; chọn lúc bị cột A che lâu nhất
   const mocDi = (t0: number): Moc => [
     [t0, -MEP - 0.6, YZ],
@@ -108,22 +99,13 @@ export function vaBM046(sc: SceneJson) {
   const { tVa } = tot;
   const t0 = r2(tot.t0);
   const mk = mocDi(t0);
-  // ô tô ngược chiều qua giao lộ 1 s trước khi bạn bắt đầu rẽ
-  const tRe = timLuc(0, 40, (t) => C0.truc(t).x >= xa - 0.01);
-  const VO = 9;
-  const O = xe(
-    duongTrucSau(xa - 2 + VO * (tRe - 0.6), 1.75, Math.PI, [{ thang: 300 }]),
-    tichPhan(() => VO, VO, 40),
-    OTO,
-  );
   const tXn = r2(timLuc(0, 40, (t) => C0.truc(t).x >= xa - 24));
   const sai = sc.variants.wrong;
   sai.duration = tron4(tVa + 2.5);
   const Cs = xe(dg, cdS(tVa), OTO);
-  if (chamNhau(Cs, O, sai.duration)) throw new Error("BM046: ô tô ngược chiều chạm xe bạn");
   const cham = viTri(mk, tVa);
   const vVa = kmh(cdS().v(tVa));
-  sai.tracks = { p: vet(Cs, sai.duration), o: vet(O, sai.duration), h: vetNguoi(catMoc(mk, tVa), sai.duration, 0) };
+  sai.tracks = { p: vet(Cs, sai.duration), h: vetNguoi(catMoc(mk, tVa), sai.duration, 0) };
   sai.xiNhan = { p: [[tXn, tVa, 1]] };
   sai.events = evSai(
     [
@@ -136,7 +118,8 @@ export function vaBM046(sc: SceneJson) {
   sai.outcome = { collision: true, impactKmh: vVa, with_: "h" };
 
   // Nên làm: vừa rẽ vừa nghiêng người nhìn quanh cột A, thấy người → dừng trước vạch 1,2 m; người qua khỏi bên phải đầu xe 1 m mới đi
-  const tNhin = r2(timLuc(0, 40, (t) => C0.truc(t).h >= 25 * RAD));
+  // nghiêng người đúng lúc người đi bộ sắp trượt vào sau cột A (đang rẽ)
+  const tNhin = r2(timLuc(t0, 40, (t) => C0.truc(t).h > 45 * RAD && gocNhin(C0, mk, t) <= gocThang[1] / RAD + 1) - 0.1);
   const qDung = qCung + R * BAC + (YZ - 1.5 - 1.2 - OTO.truoc - (LAN_OTO + R));
   const tQua = timLuc(t0, 60, (t) => viTri(mk, t)[0] > XRA + OTO.nua + 1.2);
   const tDi = r2(tQua + 0.5);
@@ -151,22 +134,55 @@ export function vaBM046(sc: SceneJson) {
   const Cd = xe(dg, cdD, OTO);
   const dung = sc.variants.right;
   dung.duration = tron4(tDi + 5);
-  for (let t = 0; t <= dung.duration; t += 0.05)
-    if (chongLan(Cd.than(t), thanNguoi(mk, t)) || chongLan(Cd.than(t), O.than(t))) throw new Error("BM046: Nên làm chạm nhau");
-  dung.tracks = { p: vet(Cd, dung.duration), o: vet(O, dung.duration), h: vetNguoi(mk, dung.duration, 0) };
+  for (let t = 0; t <= dung.duration; t += 0.05) if (chongLan(Cd.than(t), thanNguoi(mk, t))) throw new Error("BM046: Nên làm chạm nhau");
+  // nghiêng xong (0,5 s) thì người đi bộ phải lọt ra khỏi vùng khuất mới của cột A cho tới lúc xe đi tiếp
+  const {
+    mat: e,
+    goc: [a, b],
+  } = tiaCotA(1);
+  for (let t = tNhin + NGHIENG.ra; t <= tDi; t += 0.05) {
+    const [ex, ey] = diemXe(Cd, t, giua + e[0], e[1]);
+    const [px, py] = viTri(mk, t);
+    const g = Math.atan2(py - ey, px - ex) - Cd.truc(t).h;
+    if (g > a - 2 * RAD && g < b + 2 * RAD) throw new Error("BM046: nghiêng người rồi vẫn không thấy người đi bộ lúc " + r2(t));
+  }
+  dung.tracks = { p: vet(Cd, dung.duration), h: vetNguoi(mk, dung.duration, 0) };
   dung.xiNhan = { p: [[tXn, r2(tDi + 1), 1]] };
   const tDungD = r2(timLuc(tNhin, 40, (t) => cdD.v(t) < 0.01));
   dung.events = evSapXep([
     { t: tXn, type: "xi_nhan", by: "p", huong: 1 },
     { t: t0, type: "go", by: "h" },
     { t: tNhin, type: "nhin", by: "p", huong: 1, den: tDi },
-    { t: r2(tNhin + 0.6), type: "seen", by: "p", target: "h" },
+    { t: r2(tNhin + NGHIENG.ra), type: "seen", by: "p", target: "h" },
     { t: tDungD, type: "wait", by: "p" },
     { t: tDi, type: "go", by: "p" },
   ] as Su[]);
   dung.outcome = { collision: false, impactKmh: 0, with_: null };
   sc.observer = { actor: "p", targetH: 1.5 };
-  sc.zonesOff = { wrong: [], right: [] };
+  // cảnh này chỉ nói về cột A: không vẽ vùng gương / trước mũi / sau đuôi xe
+  const TAT = ["sau_thap", "truoc_thap", "goc_trai_sau", "goc_phai_sau"];
+  sc.zonesOff = { wrong: TAT, right: TAT };
+  // Nên làm: vùng khuất dịch theo mắt – nghiêng ra trong 0,5 s, ngồi lại trong 0,8 s sau khi đi tiếp (khớp tuTheMat)
+  const N = 6;
+  const KHONG = 999;
+  const cot = { name: "cot_a_trai", label: "Bị cột A che", hmax: 9 };
+  const vung: VungKhuat[] = [{ ...cot, poly: nemCotA(0), den: { right: tNhin } }];
+  for (let i = 0; i < N; i++)
+    vung.push({
+      ...cot,
+      poly: nemCotA(muot((i + 0.5) / N)),
+      tu: { wrong: KHONG, right: r2(tNhin + (NGHIENG.ra * i) / N) },
+      den: { right: r2(tNhin + (NGHIENG.ra * (i + 1)) / N) },
+    });
+  vung.push({ ...cot, poly: nemCotA(1), tu: { wrong: KHONG, right: r2(tNhin + NGHIENG.ra) }, den: { right: tDi } });
+  for (let i = 0; i < N; i++)
+    vung.push({
+      ...cot,
+      poly: nemCotA(1 - muot((i + 0.5) / N)),
+      tu: { wrong: KHONG, right: r2(tDi + (NGHIENG.ve * i) / N) },
+      den: { right: r2(tDi + (NGHIENG.ve * (i + 1)) / N) },
+    });
+  vung.push({ ...cot, poly: nemCotA(0), tu: { wrong: KHONG, right: r2(tDi + NGHIENG.ve) } });
   sc.actors = [
     {
       id: "p",
@@ -174,16 +190,12 @@ export function vaBM046(sc: SceneJson) {
       role: "player",
       label: "Bạn (ô tô rẽ trái)",
       trangBi: { loai: "cot_a" },
-      extraZones: [
-        { name: "cot_a_trai", label: "Vùng khuất sau cột A trái", hmax: 9, poly: nemCotA(COT_A.trai, COT_A.nuaTrai), den: { right: r2(tNhin + 0.6) } },
-        { name: "cot_a_phai", label: "Vùng khuất sau cột A phải", hmax: 9, poly: nemCotA(COT_A.phai, COT_A.nuaPhai), den: { right: r2(tNhin + 0.6) } },
-      ],
+      extraZones: vung,
     },
-    { id: "o", type: "o_to_con", role: "traffic", label: "Ô tô ngược chiều", color: "#868e96" },
     { id: "h", type: "nguoi_di_bo", role: "hazard", label: "Người đi bộ" },
   ] as ActorDu[];
   sai.story =
-    "Ô tô ngược chiều vừa qua, bạn rẽ trái, mắt chỉ nhìn thẳng theo hướng đầu xe. Cột A – thanh đứng giữa kính trước và kính cửa – che đúng người đang đi trên vạch. Xe và người tiến cùng nhịp nên người nằm mãi sau cột A, bạn không hề thấy cho tới lúc chạm.";
+    "Bạn rẽ trái, mắt chỉ nhìn thẳng theo hướng đầu xe. Cột A – thanh đứng giữa kính trước và kính cửa – che đúng người đang đi trên vạch. Xe và người tiến cùng nhịp nên người nằm mãi sau cột A, bạn không hề thấy cho tới lúc chạm.";
   dung.story =
     "Vừa rẽ chậm, bạn vừa nghiêng người nhìn cả hai phía cột A nên thấy người đang sang đường. Bạn dừng trước vạch, chờ người đi qua hẳn đầu xe rồi mới đi tiếp.";
   sc.conflict = { x: r2(cham[0]), y: r2(cham[1]), note: "Cột A trái che người đi bộ trên vạch suốt lúc ô tô rẽ." };
