@@ -13,7 +13,7 @@ export const COT_A = { trai: 27, nuaTrai: 5, xa: 0.8 } as const;
 export const NGHIENG = { truoc: 0.18, phai: 0.16, ra: 0.5, ve: 0.8 } as const;
 /** Vùng khuất vẽ trên mặt đường từ R_DAU tới R_KHUAT (m, tính từ mắt); đoạn mắt → R_DAU là tia vẽ đè lên xe. */
 export const R_DAU = 2.4;
-export const R_KHUAT = 15;
+export const R_KHUAT = 32;
 
 const MEP: P[] = [-1, 1].map((s) => {
   const g = (COT_A.trai + s * COT_A.nuaTrai) * RAD;
