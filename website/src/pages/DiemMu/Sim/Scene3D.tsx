@@ -39,6 +39,7 @@ import type { DenTinHieu as DenTinHieuData, Pt, Scene, SceneActor, SceneObject, 
 import { DAI_XE_QUET, LOP_HIEN_DU, MAU_CHE, MAU_MU, MAU_QUET, hinhThang, tamNhinVe, type LopHien, type Khoang } from "@/diemMu/scene/tamNhin";
 import { GopKhoi } from "../GopKhoi";
 import { SeatRig, type DongHo, type SeatPose } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
+import { CotA3D, DoDac3D, tuTheMat, useVangNguoi } from "./TrangBi3D";
 import { ChiLop, KhungNho, LOP_KHUNG_NHO, loaiGhe, xeLonCua } from "./MatBan";
 import { RigidVehicleBody, type RigidVehicleId } from "@/game/components/BigVehicles";
 import type { Signal } from "@/game/components/Truck";
@@ -974,6 +975,11 @@ function XeView({
   const laOTo = actor.type === "o_to_con" || actor.type === "o_to_suv" || actor.type === "taxi";
   const laNguoi = LA_NGUOI(actor.type, vocab);
   const nghieng = useRef<THREE.Group>(null);
+  // người lái xe hai bánh xuống xe (BM050 xếp lại hàng): lúc đó chỉ vẽ xe không người
+  const nguoiNgoai = ride ? scene.actors.find((a) => a.taiXeCua === actor.id && a.hien?.[variant]) : undefined;
+  const coNguoi = useRef<THREE.Group>(null);
+  const khongNguoi = useRef<THREE.Group>(null);
+  useVangNguoi(!!nguoiNgoai, () => !!nguoiNgoai && hienXe(scene, variant, nguoiNgoai, layT()), coNguoi, khongNguoi);
   const blink = useRef<Blink>({ left: false, right: false });
   const tuThe = useRef<TuThe>({ quayDau: 0, chongChan: false });
   // xe container: rơ-moóc gập theo góc khớp nối (hướng rơ-moóc ghi ở quỹ đạo), vùng mù rơ-moóc đi theo rơ-moóc
@@ -1051,15 +1057,23 @@ function XeView({
               <Scooter ride={ride} bodyColor={mau} helmetColor="#FFC20E" rotationY={-Math.PI / 2} blink={blink} tuThe={tuThe} />
             </ChiLop>
           ) : (
-            <Scooter
-              ride={ride}
-              bodyColor={mau}
-              helmetColor={actor.role === "player" ? "#FFC20E" : "#F8F9FA"}
-              rotationY={-Math.PI / 2}
-              blink={blink}
-              tuThe={tuThe}
-            />
+            <group ref={coNguoi}>
+              <Scooter
+                ride={ride}
+                bodyColor={mau}
+                helmetColor={actor.role === "player" ? "#FFC20E" : "#F8F9FA"}
+                rotationY={-Math.PI / 2}
+                blink={blink}
+                tuThe={tuThe}
+              />
+            </group>
           )}
+          {nguoiNgoai && !anNguoi && (
+            <group ref={khongNguoi} visible={false}>
+              <Scooter ride={ride} bodyColor={mau} rotationY={-Math.PI / 2} blink={blink} chiXe />
+            </group>
+          )}
+          {actor.trangBi && <DoDac3D actor={actor} variant={variant} layT={layT} trongXe={anNguoi} />}
         </group>
       ) : laOTo ? (
         // ngồi ở ghế lái (Mắt bạn): thân xe của chính bạn chỉ khung Toàn cảnh thu nhỏ thấy, máy chính nhìn ra ngoài
@@ -1122,6 +1136,8 @@ function XeView({
           />
         </>
       )}
+      {laOTo && actor.trangBi && <DoDac3D actor={actor} variant={variant} layT={layT} trongXe={anNguoi} />}
+      {laOTo && anNguoi && actor.trangBi?.loai === "cot_a" && <CotA3D />}
       {!laNguoi && !ride && !tl && (
         <group ref={phanh} visible={false}>
           {[W * 0.33, -W * 0.33].map((z) => (
@@ -1357,7 +1373,7 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU, ph
     const p = poseOf(scene, variant, player, layT());
     const gx = p.x + Math.cos(p.h) * nuaDai;
     const gy = p.y + Math.sin(p.h) * nuaDai;
-    tuTheGhe.current = { x: gx, y: gy, theta: p.h, z: caoDo(scene, p.x, p.y) };
+    tuTheGhe.current = { x: gx, y: gy, theta: p.h, z: caoDo(scene, p.x, p.y), ...tuTheMat(scene, variant, player, layT()) };
     const t = layT();
     const h = xiNhanHaiBanh(scene, variant, player, t);
     dongHo.current = { kmh: p.v * 3.6, signal: h === 1 ? "left" : h === -1 ? "right" : "off", on: t % 0.66 < 0.33 };
@@ -1380,6 +1396,7 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU, ph
       // + xe nguy hiểm trong vòng 40 m quanh bạn + xe đỗ / vật cản trong cảnh + điểm xung đột khi bạn đã tới gần (≤ 30 m).
       // Xe ở xa chưa kéo khung ra (khung quá rộng thì cảnh chính nhỏ tít); tới gần thì khung mở rộng trượt êm.
       const diem: [number, number][] = [[pp.x, pp.y]];
+      if (t < (scene.camera?.canCanh?.[variant] ?? 0)) return { pp: ppNguoi, mx: pp.x, my: pp.y, sp: 6, diem };
       for (const a of scene.actors) {
         // + xe đang được vẽ vùng mù (observer) – vd. xe tải phía trước bạn (BM043)
         const quanSatXe = a.id === scene.observer.actor;

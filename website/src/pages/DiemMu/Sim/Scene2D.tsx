@@ -1,6 +1,19 @@
 // Hình 2D nhìn từ trên xuống của một tình huống phát lại (SVG). Toạ độ thế giới (x đông, y bắc) → SVG (x, −y).
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { dangLui, denKhanCap, diCungTaiXe, ghiNhan, dangPhanh, gonDinh, hienXe, phaDen, poseOf, quyDaoConLai, thoiDiemVaCham } from "@/diemMu/scene/engine";
+import {
+  dangLui,
+  denKhanCap,
+  diCungTaiXe,
+  ghiNhan,
+  dangPhanh,
+  gonDinh,
+  hienXe,
+  phaDen,
+  poseOf,
+  quyDaoConLai,
+  thoiDiemVaCham,
+  trangBiConLoi,
+} from "@/diemMu/scene/engine";
 import { MAU_CHE, LOP_HIEN_DU, MAU_MU, MAU_QUET, hinhThang, tamNhinVe, type LopHien, type Khoang } from "@/diemMu/scene/tamNhin";
 import { khung2D } from "@/diemMu/scene/khung2d";
 import type { Pt, Scene, SceneActor, VariantId, Vocab } from "@/diemMu/scene/types";
@@ -94,7 +107,7 @@ export function Scene2D({
           fill="none"
           stroke={MAU_VACH[m.color] ?? "#fff"}
           strokeWidth={m.style === "stop" || m.style === "zebra" ? Math.max(m.w, 0.5) : m.w}
-          strokeDasharray={m.style === "dashed" ? "3 6" : undefined}
+          strokeDasharray={m.style === "dashed" ? "3 6" : m.style === "zebra" && m.w > 1 ? "0.5 0.5" : undefined}
         />
       ))}
       {scene.objects.map((o, i) => {
@@ -252,6 +265,28 @@ function Xe2D({ scene, vocab, variant, actor, t, chu }: { scene: Scene; vocab: V
           <>
             <rect x={-L / 2} y={-W / 2} width={L} height={W} rx={Math.min(W, L) * 0.22} fill={mau} stroke="#1F2937" strokeWidth={0.1} />
             {L > 3 && <rect x={L * 0.05} y={-W * 0.36} width={L * 0.2} height={W * 0.72} rx={0.12} fill="#DDE7F0" opacity={0.85} />}
+            {actor.trangBi?.loai === "hanh_ly" &&
+              // hành lý: chất kín kính sau / đã xếp gọn (thấp, nhạt)
+              [-1, 0, 1].map((k) => (
+                <rect
+                  key={k}
+                  x={-L * 0.36}
+                  y={k * W * 0.27 - W * 0.12}
+                  width={L * 0.15}
+                  height={W * 0.24}
+                  rx={0.06}
+                  fill={["#1D4ED8", "#C2410C", "#B45309"][(k + 3) % 3]}
+                  stroke="#1F2937"
+                  strokeWidth={0.05}
+                  opacity={trangBiConLoi(actor, variant, t) ? 1 : 0.25}
+                />
+              ))}
+            {actor.trangBi?.loai === "hang_cong_kenh" &&
+              (trangBiConLoi(actor, variant, t) ? (
+                <rect x={-1.1} y={-0.7} width={0.65} height={1.4} rx={0.06} fill="#C89B62" stroke="#1F2937" strokeWidth={0.08} />
+              ) : (
+                <rect x={-1.0} y={-0.29} width={0.46} height={0.58} rx={0.06} fill="#C89B62" stroke="#1F2937" strokeWidth={0.06} />
+              ))}
             {denKhanCap(actor, t) &&
               // đèn khẩn cấp: bốn góc xe cùng nháy
               [-1, 1].flatMap((sx) =>

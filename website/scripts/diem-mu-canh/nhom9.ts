@@ -21,7 +21,7 @@ const TAI: XeCung = { sau: -1.9, truoc: 5.6, nua: 1.2 };
 type Obj = Record<string, unknown> & { kind: string };
 
 /** Khung cảnh chứa trọn đường đi của Bạn ở cả hai cách (+ 6 m): xe ngoài khung bị ẩn – không để Bạn biến mất giữa chừng (BM037). */
-function khungTheoBan(sc: SceneJson) {
+export function khungTheoBan(sc: SceneJson) {
   const b = (sc as unknown as { bounds: number[] }).bounds;
   const ban = sc.actors.find((a) => a.role === "player");
   if (!ban) return;

@@ -200,7 +200,7 @@ export function observerZones(
   const pose = poseOf(scene, variant, actor, t);
   const off = new Set(scene.zonesOff?.[variant] ?? []);
   const all: Zone[] = chonDai([...(vocab.vehicles[actor.type]?.zones ?? []), ...(actor.extraZones ?? [])], scene.observer.targetH).filter(
-    (z) => !off.has(z.name),
+    (z) => !off.has(z.name) && t < (z.den?.[variant] ?? Infinity),
   );
   const zones = all.map((z) => ({ name: z.name, label: z.label, hmax: z.hmax, poly: z.poly.map((q) => toWorld(pose, q)) }));
   // xe container: vùng mù của rơ-moóc đặt theo khung rơ-moóc (gập theo góc khớp nối khi rẽ)
@@ -273,7 +273,13 @@ export function chuSuKien(s: Scene, e: SceneEvent, variant?: VariantId): string 
       return `${nhan(s, e.by)} bật xi nhan ${e.huong === 1 ? "trái" : "phải"}`;
     case "coi":
       return `${nhan(s, e.by)} bấm còi`;
+    case "xep_hang":
+      return "Bạn xếp lại đồ cho gọn, buộc chắc";
+    case "chinh_guong":
+      return `${nhan(s, e.by)} chỉnh gương cho thấy làn đường phía sau`;
     case "nhin":
+      if (s.actors.find((x) => x.id === e.by)?.trangBi?.loai === "cot_a")
+        return `${nhan(s, e.by)} nghiêng người nhìn hai phía cột A bên ${e.huong === 1 ? "trái" : "phải"}`;
       return `${nhan(s, e.by)} quay đầu nhìn sang bên ${e.huong === 1 ? "trái" : "phải"}`;
     case "collision":
       return `Va chạm: ${nhan(s, e.a)} và ${nhan(s, e.b)}${e.kmh ? `, ${Math.round(e.kmh)} km/h` : ""}`;
@@ -362,6 +368,9 @@ export function hienXe(scene: Scene, variant: VariantId, actor: SceneActor, t: n
   if (!tr || tr.length < 2 || actor.role === "player") return true;
   return trongKhung(scene, poseOf(scene, variant, actor, t));
 }
+
+/** Trang bị còn đang che / lệch lúc t không (hành lý chưa xếp gọn, gương chưa chỉnh, hàng còn cồng kềnh). */
+export const trangBiConLoi = (actor: SceneActor, variant: VariantId, t: number): boolean => !!actor.trangBi && t < (actor.trangBi.xong?.[variant] ?? Infinity);
 
 /** Góc quay đầu tối đa khi người đi xe hai bánh nhìn sang bên (rad, ~65°) và thời gian quay đầu / quay lại (s). */
 export const GOC_QUAY_DAU = 1.15;

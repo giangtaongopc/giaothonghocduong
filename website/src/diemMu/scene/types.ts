@@ -13,6 +13,14 @@ export interface Zone {
   poly: Pt[];
   /** chỉ che được vật cao tối đa bằng ngần này (m) */
   hmax: number;
+  /** (bản vá web) vùng chỉ còn tới lúc này (giây) ở phương án có ghi – vd. hành lý đã xếp gọn, gương đã chỉnh đúng (nhóm 10). */
+  den?: Partial<Record<VariantId, number>>;
+}
+
+/** Trang bị của xe làm hạn chế tầm nhìn (nhóm 10): vẽ đồ vật tương ứng; `xong` = lúc đã khắc phục (xếp gọn, chỉnh đúng) theo phương án. */
+export interface TrangBi {
+  loai: "cot_a" | "hanh_ly" | "guong_lech" | "hang_cong_kenh";
+  xong?: Partial<Record<VariantId, number>>;
 }
 
 /**
@@ -98,8 +106,11 @@ export interface SceneActor {
   taiXeCua?: string;
   /** (bản vá web) xe gặp sự cố đứng trên đường: nháy đèn khẩn cấp (cả hai bên) suốt cảnh, mở nắp ca-pô – Luật 36 Điều 18 khoản 7. */
   suCo?: boolean;
+  /** (bản vá web) trang bị làm hạn chế tầm nhìn: cột A, hành lý che kính sau, gương lệch, hàng cồng kềnh (nhóm 10). */
+  trangBi?: TrangBi;
 }
-export type EventType = "seen" | "detect" | "brake" | "wait" | "go" | "collision" | "den_xanh" | "den_vang" | "den_do" | "xi_nhan" | "coi" | "nhin";
+export type EventType =
+  "seen" | "detect" | "brake" | "wait" | "go" | "collision" | "den_xanh" | "den_vang" | "den_do" | "xi_nhan" | "coi" | "nhin" | "xep_hang" | "chinh_guong";
 
 /**
  * Đèn tín hiệu giao thông (bản vá web): đỏ cho tới lúc `xanh` của từng phương án, rồi xanh. `huong`: hướng mặt đèn nhìn
@@ -175,6 +186,7 @@ export interface Scene {
    * (nhìn xiên thì mái nhà che kín lòng hẻm, không thấy xe). `diem`: điểm luôn đưa vào khung Toàn cảnh / Trên cao (nơi lời kể
    * nhắc tới mà không phải xe, vd. cổng trường người chơi muốn sang – BM027).
    * `theo`: mở đầu cảnh khung Toàn cảnh / Trên cao bám theo xe `id` (vd. xe buýt chạy tới trạm) tới giây `den`, sau đó mới về bạn.
+   * `canCanh`: tới giây này khung 3D chỉ ôm xe bạn (việc làm ngay tại xe: xếp hành lý, chỉnh gương), chưa kéo rộng theo xe ở xa.
    * `huong`: hướng nhìn Toàn cảnh cố định (rad, 0 = nhìn về đông), không tự chọn (BM044: nhìn từ sau lưng để thấy mặt đèn).
    */
   /**
@@ -182,7 +194,13 @@ export interface Scene {
    * `gam`: khoảng x mặt cầu nằm trên khoảng trống (sông) – vẽ dầm mỏng thay vì taluy đắp kín.
    */
   terrain?: { y0: number; y1: number; profile: [number, number][]; gam?: [number, number] } | null;
-  camera?: { toanCanhDoc?: boolean; huong?: number; diem?: [number, number][]; theo?: { id: string; den: number } } | null;
+  camera?: {
+    toanCanhDoc?: boolean;
+    huong?: number;
+    diem?: [number, number][];
+    theo?: { id: string; den: number };
+    canCanh?: Partial<Record<VariantId, number>>;
+  } | null;
   actors: SceneActor[];
   /** them (bản vá web): các xe khác cũng vẽ vùng khuất (vd. BM037 xe tải + ô tô). */
   observer: { actor: string; targetH: number; them?: string[] };
