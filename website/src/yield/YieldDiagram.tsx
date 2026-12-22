@@ -8,6 +8,8 @@ import { useTx } from "@/i18n/tx";
 import { VehicleDrawing } from "@/vehicles3d/VehicleSvg";
 import type { RoadVehicleId } from "@/content/roadVehicles";
 import { colorOfKind, TOON } from "@/game/theme";
+import { alongPath, mapProgress } from "./sim/arrow";
+import type { SimResult } from "./sim/simulate";
 
 const ROAD = 7; // bề rộng mặt đường (2 làn)
 const LEN = 30;
@@ -95,49 +97,64 @@ function standPose(scene: Scene, v: Vehicle) {
   return { x: d * cosD(a) + side * cosD(a + 90), y: d * sinD(a) + side * sinD(a + 90), heading: a + 180 };
 }
 
-function ringPath(scene: Scene, v: Vehicle): string {
+function ringPath(scene: Scene, v: Vehicle): { x: number; y: number }[] {
   const from = scene.arms.find((x) => x.id === v.arm)!.angle;
   const to = exitOf(scene, v).angle;
   const span = (((to - from) % 360) + 360) % 360 || 360;
   const r = 10;
-  const pts: string[] = [];
+  const pts: { x: number; y: number }[] = [];
   const steps = Math.max(6, Math.round(span / 8));
-  pts.push(`M ${sx(16 * cosD(from) + GEOM.lane * cosD(from + 90))} ${sy(16 * sinD(from) + GEOM.lane * sinD(from + 90))}`);
+  pts.push({ x: 16 * cosD(from) + GEOM.lane * cosD(from + 90), y: 16 * sinD(from) + GEOM.lane * sinD(from + 90) });
   for (let i = 0; i <= steps; i++) {
     const a = from + 12 + ((span - 24) * i) / steps;
-    pts.push(`L ${sx(r * cosD(a))} ${sy(r * sinD(a))}`);
+    pts.push({ x: r * cosD(a), y: r * sinD(a) });
   }
-  pts.push(`L ${sx(16 * cosD(to) + GEOM.lane * cosD(to - 90))} ${sy(16 * sinD(to) + GEOM.lane * sinD(to - 90))}`);
-  return pts.join(" ");
+  pts.push({ x: 16 * cosD(to) + GEOM.lane * cosD(to - 90), y: 16 * sinD(to) + GEOM.lane * sinD(to - 90) });
+  return pts;
 }
 
 /**
  * `meView`: bản đồ nhỏ trong cảnh 3D – hình quạt vàng từ xe của BẠN theo hướng đang nhìn (`look`: độ, + trái, − phải) và
  * chữ "Bạn" dưới xe, để học sinh bấm Nhìn trái / phải vẫn biết mình đứng đâu, xe nào ở phía nào.
+ * `run`: đang cho xe chạy – xe trên bản đồ đi theo xe trong cảnh, mũi tên mất dần theo xe.
  */
 export function YieldDiagram({
   scene,
   highlight,
   className,
   meView,
+  run,
 }: {
   scene: Scene;
   highlight?: string | null;
   className?: string;
   meView?: { id: string; look: number } | null;
+  run?: { result: SimResult; t: number } | null;
 }) {
   const meV = meView ? scene.vehicles.find((v) => v.id === meView.id) : undefined;
-  const mePose = meV ? standPose(scene, meV) : null;
   const tx = useTx("nhuongDuong");
   const paths = useMemo(
     () =>
       scene.vehicles.map((v) => {
-        if (scene.kind === "vong-xuyen") return { id: v.id, d: ringPath(scene, v) };
-        const t = trajectory(scene, v);
-        return { id: v.id, d: t.map((p, i) => `${i ? "L" : "M"} ${sx(p.x)} ${sy(p.y)}`).join(" ") };
+        return { id: v.id, pts: scene.kind === "vong-xuyen" ? ringPath(scene, v) : trajectory(scene, v) };
       }),
     [scene],
   );
+  const lineOf = (pts: { x: number; y: number }[]) => pts.map((p, i) => `${i ? "L" : "M"} ${sx(p.x)} ${sy(p.y)}`).join(" ");
+  const progressOf = (id: string) => {
+    const tr = run && run.result.status !== "khong-chay" ? run.result.tracks.find((x) => x.id === id) : undefined;
+    return tr && run ? mapProgress(tr, run.result.dt, run.t) : null;
+  };
+  /** Chỗ của xe trên bản đồ: đứng chờ, hoặc đang chạy thì đi từ chỗ chờ vào mũi tên rồi đi thẳng ra khỏi hình. */
+  const poseOf = (v: Vehicle) => {
+    const stand = standPose(scene, v);
+    const g = progressOf(v.id);
+    if (!g) return stand;
+    const at = alongPath(paths.find((p) => p.id === v.id)!.pts, g.along);
+    if (g.along <= 0) return { ...stand, x: stand.x + (at.p.x - stand.x) * g.approach, y: stand.y + (at.p.y - stand.y) * g.approach };
+    return { x: at.p.x + g.beyond * cosD(at.heading), y: at.p.y + g.beyond * sinD(at.heading), heading: at.heading };
+  };
+  const mePose = meV ? poseOf(meV) : null;
   return (
     <svg viewBox={`${-VIEW} ${-VIEW} ${2 * VIEW} ${2 * VIEW}`} className={className} role="img" aria-label={tx("Sơ đồ nút giao nhìn từ trên xuống")}>
       <defs>
@@ -215,20 +232,24 @@ export function YieldDiagram({
         />
       )}
       {/* mũi tên hướng đi */}
-      {paths.map((p) => (
-        <path
-          key={p.id}
-          d={p.d}
-          fill="none"
-          stroke="#D7262B"
-          strokeWidth={highlight === p.id ? 0.9 : 0.55}
-          opacity={highlight && highlight !== p.id ? 0.35 : 0.95}
-          markerEnd="url(#yd-arrow)"
-        />
-      ))}
+      {paths.map((p) => {
+        const along = progressOf(p.id)?.along ?? 0;
+        if (along >= 1) return null;
+        return (
+          <path
+            key={p.id}
+            d={lineOf(along > 0 ? alongPath(p.pts, along).rest : p.pts)}
+            fill="none"
+            stroke="#D7262B"
+            strokeWidth={highlight === p.id ? 0.9 : 0.55}
+            opacity={highlight && highlight !== p.id ? 0.35 : 0.95}
+            markerEnd="url(#yd-arrow)"
+          />
+        );
+      })}
       {/* xe: hình xe vẽ tay (nhìn ngang, đầu xe quay theo chiều đi trên màn hình) + nhãn bong bóng phía trên */}
       {scene.vehicles.map((v) => {
-        const p = standPose(scene, v);
+        const p = poseOf(v);
         const letter = v.label.match(/\(([A-Z])\)/)?.[1] ?? v.label.slice(0, 1);
         const w = iconW(v.kind);
         const h = w * 0.6;

@@ -3,7 +3,8 @@ import { sampleYieldScene } from "../../../supabase/functions/_shared/algo/yield
 import { CHUONG6 } from "../../../supabase/functions/_shared/algo/yield/chuong6.ts";
 import type { Scene } from "../../../supabase/functions/_shared/algo/yield/scene.ts";
 import { buildScene, generateSituation, lightKeysAt, type Level } from "../builderModel";
-import { geoOf, pathOf } from "./geo";
+import { alongPath, arrowIndex, arrowPassed, arrowVertexCount, mapProgress, writeArrow } from "./arrow";
+import { geoOf, pathOf, type Pt } from "./geo";
 import { bodyAt, simulate, type SimResult, type Track } from "./simulate";
 
 type Rect = { x: number; y: number; h: number; l: number; w: number };
@@ -82,6 +83,55 @@ describe("Động cơ chạy – luật chạy được", { timeout: 120_000 }, 
         expect(tr.route.pts.slice(tr.arrowFrom, tr.arrowTo + 1)).toEqual(arrow);
       }
     }
+  });
+
+  it("mũi tên mất dần theo xe ở MỌI cảnh: chưa đi thì còn đủ, đi hết thì hết, tua lại thì hiện lại", () => {
+    const area = (pts: Pt[], passed: number) => {
+      const out = new Float32Array(arrowVertexCount(pts) * 3);
+      writeArrow(pts, passed, out);
+      const ix = arrowIndex(pts);
+      let sum = 0;
+      for (let i = 0; i < ix.length; i += 3) {
+        const [a, b, c] = [ix[i] * 3, ix[i + 1] * 3, ix[i + 2] * 3];
+        sum += Math.abs((out[b] - out[a]) * (out[c + 2] - out[a + 2]) - (out[c] - out[a]) * (out[b + 2] - out[a + 2])) / 2;
+      }
+      return sum;
+    };
+    const bad: string[] = [];
+    let gone = 0;
+    for (const x of ran)
+      for (const tr of x.r.tracks) {
+        const pts = tr.route.pts.slice(tr.arrowFrom, tr.arrowTo + 1);
+        const full = area(pts, 0);
+        const at = (t: number) => area(pts, arrowPassed(tr, x.r.dt, t));
+        if (Math.abs(at(0) - full) > 1e-3) bad.push(`${x.name} ${tr.id}: lúc đầu thiếu mũi tên`);
+        let prev = full;
+        for (let k = 1; k <= 20; k++) {
+          const now = at((x.r.duration * k) / 20);
+          if (now > prev + 1e-3) bad.push(`${x.name} ${tr.id}: mũi tên dài ra lại`);
+          prev = now;
+        }
+        if (x.r.exitAt[tr.id] !== null) {
+          gone++;
+          if (prev > 1e-3) bad.push(`${x.name} ${tr.id}: đi hết mà mũi tên còn`);
+          if (mapProgress(tr, x.r.dt, x.r.duration).along < 1) bad.push(`${x.name} ${tr.id}: bản đồ nhỏ còn mũi tên`);
+        } else if (x.r.enterAt[tr.id] === null && Math.abs(prev - full) > 1e-3) bad.push(`${x.name} ${tr.id}: đứng chờ mà mất mũi tên`);
+      }
+    expect(bad.slice(0, 10)).toEqual([]);
+    expect(gone).toBeGreaterThan(500);
+    const mid = alongPath(
+      [
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+        { x: 10, y: 10 },
+      ],
+      0.75,
+    );
+    expect(mid.p).toEqual({ x: 10, y: 5 });
+    expect(mid.rest).toEqual([
+      { x: 10, y: 5 },
+      { x: 10, y: 10 },
+    ]);
   });
 
   it("không có hai xe chạm nhau ở bất kỳ khung nào", () => {

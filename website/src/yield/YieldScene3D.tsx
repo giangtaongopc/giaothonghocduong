@@ -24,41 +24,33 @@ import { BlobShadow, isQuay, ToonLights, ToonSky } from "@/game/components/Toon"
 import { SceneVehicle } from "./SceneVehicle";
 import { BIG_KINDS, geoOf, pathOf, placeOf, pt, SMALL_KINDS, widthOf, type Geo } from "./sim/geo";
 import { bodyAt, sAt, type SimResult, type Track } from "./sim/simulate";
+import { arrowIndex, arrowPassed, arrowVertexCount, writeArrow } from "./sim/arrow";
 import { colorOfKind } from "@/game/theme";
 import { QUAY_H, QUAY_W } from "@/lib/quay";
 
-/** Mũi tên đỏ phẳng trên mặt đường (dải + đầu tam giác). */
-function Arrow({ pts, dim }: { pts: { x: number; y: number }[]; dim: boolean }) {
+/** Mũi tên đỏ phẳng trên mặt đường (dải + đầu tam giác). Có `run`: xe chạy tới đâu phần mũi tên phía sau đầu xe mất tới đó. */
+function Arrow({ pts, dim, run }: { pts: { x: number; y: number }[]; dim: boolean; run?: { track: Track; dt: number; clock: { current: number } } }) {
   const geo = useMemo(() => {
-    const w = 0.35;
-    const pos: number[] = [];
-    const idx: number[] = [];
-    const body = pts.slice(0, -1);
-    for (let i = 0; i < body.length - 1; i++) {
-      const a = body[i];
-      const b = body[i + 1];
-      const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-      const nx = (-(b.y - a.y) / l) * w;
-      const ny = ((b.x - a.x) / l) * w;
-      const k = pos.length / 3;
-      pos.push(a.x + nx, 0.07, -(a.y + ny), a.x - nx, 0.07, -(a.y - ny), b.x + nx, 0.07, -(b.y + ny), b.x - nx, 0.07, -(b.y - ny));
-      idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
-    }
-    // đầu mũi tên
-    const a = pts[pts.length - 2];
-    const b = pts[pts.length - 1];
-    const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-    const ux = (b.x - a.x) / l;
-    const uy = (b.y - a.y) / l;
-    const base = { x: b.x - ux * 2.2, y: b.y - uy * 2.2 };
-    const k = pos.length / 3;
-    pos.push(b.x, 0.07, -b.y, base.x - uy * 1.1, 0.07, -(base.y + ux * 1.1), base.x + uy * 1.1, 0.07, -(base.y - ux * 1.1));
-    idx.push(k, k + 1, k + 2);
     const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    g.setIndex(idx);
+    const pos = new Float32Array(arrowVertexCount(pts) * 3);
+    writeArrow(pts, 0, pos);
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setIndex(arrowIndex(pts));
+    g.computeBoundingSphere(); // khung bao của mũi tên đủ – phần còn lại luôn nằm trong đó
     return g;
   }, [pts]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  const drawn = useRef({ geo, passed: 0 });
+  const update = () => {
+    const passed = run ? arrowPassed(run.track, run.dt, run.clock.current) : 0;
+    if (drawn.current.geo === geo && drawn.current.passed === passed) return;
+    drawn.current = { geo, passed };
+    const at = geo.getAttribute("position") as THREE.BufferAttribute;
+    writeArrow(pts, passed, at.array as Float32Array);
+    at.needsUpdate = true;
+  };
+  useLayoutEffect(update);
+  useFrame(update);
   return (
     <mesh geometry={geo}>
       <meshBasicMaterial color="#E5383B" transparent opacity={dim ? 0.35 : 0.9} side={THREE.DoubleSide} depthWrite={false} />
@@ -462,9 +454,17 @@ export function YieldScene3D({
         {scene.kind === "vong-xuyen" && <RoundaboutWorld showSigns={!!scene.ringSigned} busStop={{ x: 200, y: 200 }} />}
         <Signs3D spots={signs} />
         <SignBillboards spots={signs} />
-        {paths.map((p) => (
-          <Arrow key={p.id} pts={p.pts} dim={!!highlight && highlight !== p.id} />
-        ))}
+        {paths.map((p) => {
+          const tr = trackOf(p.id);
+          return (
+            <Arrow
+              key={p.id}
+              pts={p.pts}
+              dim={!!highlight && highlight !== p.id}
+              run={moving && tr ? { track: tr, dt: moving.result.dt, clock: moving.clock } : undefined}
+            />
+          );
+        })}
         {moving && follow && meV && meTrack && (
           <FollowCam track={meTrack} dt={moving.result.dt} clock={moving.clock} kind={meV.kind} view={follow} look={look} />
         )}
