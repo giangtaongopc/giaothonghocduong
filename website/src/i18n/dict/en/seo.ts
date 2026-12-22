@@ -142,6 +142,9 @@ const dict: Record<string, string> = {
   "{x} – tình huống trên đường đến trường": "{x} – a situation on the way to school",
   "Mô phỏng tình huống giao thông": "Traffic situation simulator",
   "Mô phỏng tình huống giao thông – cho xe chạy theo luật, xem vì sao": "Traffic situation simulator – vehicles move by the law, see why",
-  "Dựng ngã tư có đèn, biển, xe ưu tiên; xem đoạn đường gần trường học, công trường, xe chữa cháy; cho xe chạy theo Luật 36/2024 kèm lời giải và căn cứ.": "Build intersections with lights, signs and priority vehicles; watch road sections near a school, at roadworks and with a fire engine; vehicles move by Law 36/2024 with explanations and legal basis.",
+  "Dựng ngã tư có đèn, biển, xe ưu tiên; xem đoạn đường gần trường học, công trường, xe chữa cháy; cho xe chạy theo Luật 36/2024 kèm lời giải và căn cứ.":
+    "Build intersections with lights, signs and priority vehicles; watch road sections near a school, at roadworks and with a fire engine; vehicles move by Law 36/2024 with explanations and legal basis.",
+  "Thoát Điểm Mù": "Escape the Blind Spot",
+  "Tất cả các nhóm Thoát Điểm Mù": "Escape the Blind Spot – All groups",
 };
 export default dict;

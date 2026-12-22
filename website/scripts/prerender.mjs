@@ -73,6 +73,7 @@ rmSync(SSR, { recursive: true, force: true });
 
 /** Đường dẫn thật của một trang theo thứ tiếng: ("/kien-thuc", "en") → "/en/kien-thuc"; ("/", "en") → "/en". */
 const urlPath = (path, lang) => (lang === "vi" ? path : `/${lang}${path === "/" ? "" : path}`);
+const langsOf = (pg) => (pg.chiTiengViet ? ["vi"] : LANGS);
 const fileOf = (p) => (p === "/" ? "/index.html" : `${p}/index.html`);
 const all = LANGS.flatMap((l) => byLang[l].map((pg) => ({ ...pg, url: urlPath(pg.path, l) })));
 const vercelPath = join(ROOT, "vercel.json");
@@ -152,8 +153,9 @@ function localizeSite(html, lang) {
 }
 
 // Bản tiếng Việt và 4 bản dịch của cùng trang trỏ qua lại nhau (máy tìm kiếm hiện đúng bản cho người đọc từng thứ tiếng)
-const alternates = (path) =>
-  LANGS.map((l) => `<link rel="alternate" hreflang="${HTML_LANG[l]}" href="${SITE}${urlPath(path, l)}" />`).join("") +
+// Trang chỉ có tiếng Việt (chiTiengViet): không có bản dịch để trỏ tới
+const alternates = (path, langs) =>
+  langs.map((l) => `<link rel="alternate" hreflang="${HTML_LANG[l]}" href="${SITE}${urlPath(path, l)}" />`).join("") +
   `<link rel="alternate" hreflang="x-default" href="${SITE}${path}" />`;
 
 for (const pg of all) {
@@ -172,10 +174,11 @@ for (const pg of all) {
   const ld = pg.jsonLd ? `<script type="application/ld+json">${JSON.stringify(pg.jsonLd).replace(/</g, "\\u003c")}</script>` : "";
   const locale =
     `<meta property="og:locale" content="${OG_LOCALE[pg.lang]}" />` +
-    LANGS.filter((l) => l !== pg.lang)
+    langsOf(pg)
+      .filter((l) => l !== pg.lang)
       .map((l) => `<meta property="og:locale:alternate" content="${OG_LOCALE[l]}" />`)
       .join("");
-  html = html.replace("</head>", `<link rel="canonical" href="${url}" />${alternates(pg.path)}${locale}${ld}${STYLE}</head>`);
+  html = html.replace("</head>", `<link rel="canonical" href="${url}" />${alternates(pg.path, langsOf(pg))}${locale}${ld}${STYLE}</head>`);
   html = html.replace('<div id="root"></div>', `<div id="root">${pg.body}</div>`);
   const out = join(DIST, fileOf(pg.url));
   mkdirSync(dirname(out), { recursive: true });
@@ -190,7 +193,9 @@ writeFileSync(
       .map(
         (p) =>
           `  <url><loc>${SITE}${p.url}</loc><lastmod>${today}</lastmod>` +
-          LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${HTML_LANG[l]}" href="${SITE}${urlPath(p.path, l)}"/>`).join("") +
+          langsOf(p)
+            .map((l) => `<xhtml:link rel="alternate" hreflang="${HTML_LANG[l]}" href="${SITE}${urlPath(p.path, l)}"/>`)
+            .join("") +
           `<xhtml:link rel="alternate" hreflang="x-default" href="${SITE}${p.path}"/></url>`,
       )
       .join("\n") +
@@ -198,4 +203,6 @@ writeFileSync(
 );
 writeFileSync(join(DIST, "llms.txt"), mod.llmsTxt(pages));
 if (!existsSync(join(DIST, "app.html"))) throw new Error("prerender: thiếu dist/app.html");
-console.log(`prerender: ${pages.length} trang × ${LANGS.length} thứ tiếng (${all.length} tệp), sitemap.xml, llms.txt, app.html`);
+console.log(
+  `prerender: ${pages.length} trang tiếng Việt, ${byLang.en.length} trang có bản dịch 4 thứ tiếng (${all.length} tệp), sitemap.xml, llms.txt, app.html`,
+);

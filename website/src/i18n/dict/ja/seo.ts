@@ -57,7 +57,8 @@ const dict: Record<string, string> = {
   "Danh sách văn bản, tài liệu, phông chữ, thư viện và tài nguyên dùng trong Giao Thông Học Đường.":
     "Giao Thông Học Đường で使っている文書、資料、フォント、ライブラリ、素材の一覧。",
   "Chính sách dữ liệu": "データポリシー",
-  "Giao Thông Học Đường thu những dữ liệu gì của học sinh, dùng để làm gì và cách xoá.": "Giao Thông Học Đường が生徒のどんなデータを集め、何に使い、どう削除するか。",
+  "Giao Thông Học Đường thu những dữ liệu gì của học sinh, dùng để làm gì và cách xoá.":
+    "Giao Thông Học Đường が生徒のどんなデータを集め、何に使い、どう削除するか。",
   "Điều khoản sử dụng": "利用規約",
   "Điều khoản sử dụng website Giao Thông Học Đường (giaothonghocduong.com).": "Giao Thông Học Đường ウェブサイト（giaothonghocduong.com）の利用規約。",
   "Trang chủ": "ホーム",
@@ -139,6 +140,9 @@ const dict: Record<string, string> = {
   "{x} – tình huống trên đường đến trường": "{x} – 通学路の場面",
   "Mô phỏng tình huống giao thông": "交通シーン・シミュレーション",
   "Mô phỏng tình huống giao thông – cho xe chạy theo luật, xem vì sao": "交通シーン・シミュレーション――法律どおりに車を走らせ、理由を見る",
-  "Dựng ngã tư có đèn, biển, xe ưu tiên; xem đoạn đường gần trường học, công trường, xe chữa cháy; cho xe chạy theo Luật 36/2024 kèm lời giải và căn cứ.": "信号・標識・優先車両のある交差点をつくり、学校の近く・工事区間・消防車が通る道路を見て、法律36/2024号どおりに車を走らせます。解説と根拠つき。",
+  "Dựng ngã tư có đèn, biển, xe ưu tiên; xem đoạn đường gần trường học, công trường, xe chữa cháy; cho xe chạy theo Luật 36/2024 kèm lời giải và căn cứ.":
+    "信号・標識・優先車両のある交差点をつくり、学校の近く・工事区間・消防車が通る道路を見て、法律36/2024号どおりに車を走らせます。解説と根拠つき。",
+  "Thoát Điểm Mù": "死角から抜け出そう",
+  "Tất cả các nhóm Thoát Điểm Mù": "死角から抜け出そう – すべてのグループ",
 };
 export default dict;

@@ -6,6 +6,7 @@ import { Notice } from "@/components/ui";
 import { THAM_DINH_NOTE, tenVai } from "@/diemMu/data";
 import type { Vai } from "@/diemMu/types";
 import { dmImageUrl, type DmImage } from "@/lib/diemMuApi";
+import { useLang } from "@/i18n";
 import { setDocumentMeta } from "@/seo/meta";
 
 /** Dòng bắt buộc trên mọi trang Thoát Điểm Mù. */
@@ -18,20 +19,23 @@ export function ThamDinhNote({ className = "" }: { className?: string }) {
 }
 
 /**
- * Tiêu đề trang + chặn lập chỉ mục: nội dung đang chờ thẩm định nên chưa cho máy tìm kiếm đọc
- * (bỏ noindex khi chủ dự án duyệt và đưa vào sitemap / prerender).
+ * Tiêu đề trang + chặn lập chỉ mục (noindex) khi `mo` = false: trang chưa có mô phỏng / chưa duyệt (danh sách ở
+ * src/diemMu/timKiem.ts, khớp với sitemap). Bản /en, /zh… cũng chặn vì nội dung chưa dịch.
  */
-export function useDiemMuMeta(title: string, description: string) {
+export function useDiemMuMeta(title: string, description: string, mo: boolean) {
+  const lang = useLang();
+  const chan = !mo || lang !== "vi";
   useEffect(() => {
     setDocumentMeta({ title: `${title} | Giao Thông Học Đường`, description });
   }, [title, description]);
   useEffect(() => {
+    if (!chan) return;
     const m = document.createElement("meta");
     m.name = "robots";
     m.content = "noindex";
     document.head.appendChild(m);
     return () => m.remove();
-  }, []);
+  }, [chan]);
 }
 
 /** Ảnh thu nhỏ (thẻ nhóm / danh sách): ảnh bìa đã đăng, chưa có thì khung "Đang cập nhật ảnh". */

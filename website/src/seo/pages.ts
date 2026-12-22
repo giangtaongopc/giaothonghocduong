@@ -17,6 +17,8 @@ import { SCENARIOS_IT_XE } from "@/game/levels/goc-nhin-da-tinh-huong/scenarios"
 import { HEAVY } from "@/game/logic/heavy";
 import { langPath, LANGS, type Lang } from "@/i18n";
 import { lawRef, type Tx } from "@/i18n/tx";
+import { cacBuoc, soNhom, tenVai, THAM_DINH_NOTE } from "@/diemMu/data";
+import { metaNhom, metaTinhHuong, metaTrangChinh, nhomMo, tinhHuongMo } from "@/diemMu/timKiem";
 import { DEFAULT_META, lessonMeta, situationMeta, SITE_URL, STATIC_META, trMeta, vehicleMeta, type PageMeta } from "./meta";
 import { seoPack, seoTx } from "./seoTx";
 
@@ -30,6 +32,8 @@ export interface SeoPage {
   body: string;
   /** Dữ liệu cấu trúc schema.org riêng của trang */
   jsonLd?: object;
+  /** Trang chỉ có tiếng Việt (nội dung chưa dịch): không ghép hreflang với bản /en, /zh… */
+  chiTiengViet?: boolean;
 }
 
 const FACEBOOK = "https://www.facebook.com/giaothonghocduongofficial/";
@@ -63,6 +67,7 @@ const nav = () =>
     a("/", tx("Trang chủ")),
     a("/kien-thuc", tx("Kiến thức")),
     a("/chuyen-de/diem-mu", tx("Điểm mù xe lớn 3D")),
+    ...(L === "vi" ? [a("/thoat-diem-mu", "Thoát Điểm Mù")] : []),
     a("/tinh-huong", tx("Tình huống trên đường đến trường")),
     a("/nhuong-duong", tx("Xe nào đi trước?")),
     a("/sa-hinh-a1", tx("Sa hình A1")),
@@ -75,12 +80,12 @@ const otherLangs = (path: string) =>
     .map((l) => `<a href="${esc(langPath(path, l.code))}" hreflang="${l.html}" lang="${l.html}">${esc(l.label)}</a>`)
     .join(" · ")}</p>`;
 
-function page(path: string, meta: PageMeta, main: string, jsonLd?: object): SeoPage {
+function page(path: string, meta: PageMeta, main: string, jsonLd?: object, chiTiengViet = false): SeoPage {
   const body =
-    `<div class="seo-static"><header><p>${a("/", "").replace("></a>", "><strong>Giao Thông Học Đường</strong></a>")} – giaothonghocduong.com</p><nav aria-label="${esc(tx("Mục chính"))}">${nav()}</nav>${otherLangs(path)}</header>` +
+    `<div class="seo-static"><header><p>${a("/", "").replace("></a>", "><strong>Giao Thông Học Đường</strong></a>")} – giaothonghocduong.com</p><nav aria-label="${esc(tx("Mục chính"))}">${nav()}</nav>${chiTiengViet ? "" : otherLangs(path)}</header>` +
     `<main>${main}</main>` +
     `<footer><p>${esc(tx("Giao Thông Học Đường là dự án của học sinh, không phải trang thông tin của cơ quan nhà nước."))} ${a(FACEBOOK, tx("Facebook Giao thông học đường"))} · ${a("/minh-bach", tx("Nguồn và độ chính xác"))}</p></footer></div>`;
-  return { path, lang: L, meta, body, jsonLd };
+  return { path, lang: L, meta, body, jsonLd, chiTiengViet };
 }
 
 const breadcrumb = (items: readonly [string, string][]) => ({
@@ -351,6 +356,77 @@ function gocNhinPage(): SeoPage {
   );
 }
 
+/** Thoát Điểm Mù: trang chính, nhóm và tình huống đã duyệt (src/diemMu/timKiem.ts). Nội dung chưa dịch → chỉ bản tiếng Việt. */
+function thoatDiemMuPages(): SeoPage[] {
+  if (L !== "vi") return [];
+  const goc = "/thoat-diem-mu";
+  const duoi = (m: PageMeta): PageMeta => ({ ...m, title: `${m.title} | Giao Thông Học Đường` });
+  const linkTinhHuong = (so: number) => ul(tinhHuongMo(so).map((t) => `${a(`${goc}/${t.id}`, t.ten)}: ${esc(t.mo_ta)}`));
+  const nhom = nhomMo();
+  const chinh = metaTrangChinh();
+  return [
+    page(
+      goc,
+      duoi(chinh),
+      `<h1>Thoát Điểm Mù</h1>` +
+        p(chinh.description) +
+        p(THAM_DINH_NOTE) +
+        nhom.map((n) => `<section><h2>${a(`${goc}/nhom/${n.so}`, `Nhóm ${soNhom(n.so)}: ${n.ten}`)}</h2>${linkTinhHuong(n.so)}</section>`).join(""),
+      breadcrumb([
+        ["Trang chủ", "/"],
+        ["Thoát Điểm Mù", goc],
+      ]),
+      true,
+    ),
+    ...nhom.flatMap((n) => {
+      const pathNhom = `${goc}/nhom/${n.so}`;
+      const tenNhom = `Nhóm ${soNhom(n.so)}: ${n.ten}`;
+      const m = metaNhom(n);
+      return [
+        page(
+          pathNhom,
+          duoi(m),
+          `<h1>${esc(tenNhom)}</h1>` + p(m.description) + p(THAM_DINH_NOTE) + linkTinhHuong(n.so) + `<p>${a(goc, "Tất cả các nhóm Thoát Điểm Mù")}</p>`,
+          breadcrumb([
+            ["Trang chủ", "/"],
+            ["Thoát Điểm Mù", goc],
+            [tenNhom, pathNhom],
+          ]),
+          true,
+        ),
+        ...tinhHuongMo(n.so).map((t) => {
+          const path = `${goc}/${t.id}`;
+          return page(
+            path,
+            duoi(metaTinhHuong(t)),
+            `<article><h1>${esc(t.ten)}</h1>` +
+              p(t.mo_ta) +
+              p(`Vai của bạn: ${tenVai(t.vai_choi)}. Loại điểm mù: ${t.loai_diem_mu}.`) +
+              p(THAM_DINH_NOTE) +
+              `<h2>Cái gì che ai?</h2>` +
+              p(t.giai_thich_replay) +
+              `<h2>Đừng làm</h2>` +
+              ul(t.hanh_dong_sai.map(esc)) +
+              `<h2>Nên làm</h2>` +
+              ul(t.dap_an.map(esc)) +
+              `<h2>Các bước xử lý</h2><ol>${cacBuoc(t)
+                .map((b) => `<li>${esc(b.mo_ta)}</li>`)
+                .join("")}</ol>` +
+              `<p>${a(pathNhom, tenNhom)} · ${a("/chuyen-de/diem-mu", "Điểm mù xe lớn 3D")}</p></article>`,
+            breadcrumb([
+              ["Trang chủ", "/"],
+              ["Thoát Điểm Mù", goc],
+              [tenNhom, pathNhom],
+              [t.ten, path],
+            ]),
+            true,
+          );
+        }),
+      ];
+    }),
+  ];
+}
+
 function privacyPage(): SeoPage {
   const path = "/quyen-rieng-tu";
   const m = trMeta(STATIC_META[path], tx);
@@ -370,6 +446,7 @@ export function seoPages(lang: Lang = "vi"): SeoPage[] {
     knowledgeList(),
     ...lessonPages(),
     ...vehiclePages(),
+    ...thoatDiemMuPages(),
     situationList(),
     ...situationPages(),
     faqPage(),
@@ -395,6 +472,9 @@ ${group((pg) => pg.path.startsWith("/kien-thuc"))}
 
 ## Điểm mù xe lớn
 ${group((pg) => pg.path.startsWith("/chuyen-de/diem-mu"))}
+
+## Thoát Điểm Mù – tình huống bị che khuất
+${group((pg) => pg.path.startsWith("/thoat-diem-mu"))}
 
 ## Tình huống trên đường đến trường
 ${group((pg) => pg.path.startsWith("/tinh-huong/") || pg.path === "/tinh-huong")}
