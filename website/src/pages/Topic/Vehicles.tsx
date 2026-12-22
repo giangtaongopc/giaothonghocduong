@@ -168,12 +168,14 @@ export default function Vehicles() {
         title={tx("Cấu tạo xe đạp, xe đạp điện, xe máy")}
         intro={tx("Bấm “Bóc tách” để các bộ phận tách ra, bấm vào từng bộ phận để biết nó dùng để làm gì và luật, quy chuẩn yêu cầu gì.")}
       >
-        <Link to="/chuyen-de/mu-bao-hiem" className="mt-3 inline-flex items-center gap-1 font-bold text-info">
-          <HardHat className="size-4" aria-hidden /> {tx("Bóc tách mũ bảo hiểm")}
-        </Link>
-        <Link to="/chuyen-de/kiem-tra-xe" className="mt-3 ml-4 inline-flex items-center gap-1 font-bold text-info">
-          <Wrench className="size-4" aria-hidden /> {tx("Trò chơi: Kiểm tra xe trước khi đi")}
-        </Link>
+        <div className="mt-2 flex flex-wrap gap-x-4">
+          <Link to="/chuyen-de/mu-bao-hiem" className="min-h-11 inline-flex items-center gap-1 font-bold text-info">
+            <HardHat className="size-4" aria-hidden /> {tx("Bóc tách mũ bảo hiểm")}
+          </Link>
+          <Link to="/chuyen-de/kiem-tra-xe" className="min-h-11 inline-flex items-center gap-1 font-bold text-info">
+            <Wrench className="size-4" aria-hidden /> {tx("Trò chơi: Kiểm tra xe trước khi đi")}
+          </Link>
+        </div>
       </PageHeader>
       <Container className="grid gap-6 py-6">
         <VehicleExplorer />

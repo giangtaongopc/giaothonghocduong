@@ -315,7 +315,7 @@ export default function VehicleTypes() {
           n: vehicles.length,
         })}
       >
-        <a href="#ghep" className="mt-3 inline-flex items-center gap-1 font-bold text-info">
+        <a href="#ghep" className="mt-2 inline-flex min-h-11 items-center gap-1 font-bold text-info">
           {tx("Chơi “Ghép biển – ghép xe”")} <ArrowRight className="size-4" aria-hidden />
         </a>
       </PageHeader>

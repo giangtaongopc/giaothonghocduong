@@ -38,16 +38,16 @@ export default function EvalTake() {
         <PageHeader eyebrow={tx("Khảo sát")} title={tx("Bài kiểm tra nhanh 10 câu")} intro={tx("Nhập mã 6 số thầy cô đưa cho lớp.")} />
         <Container className="grid max-w-md gap-4 py-8">
           <form
-            className="card grid gap-4 p-6"
+            className="card grid min-w-0 grid-cols-1 gap-4 p-5 sm:p-6"
             onSubmit={(e) => {
               e.preventDefault();
               if (/^\d{6}$/.test(code)) navigate(`/khao-sat/${code}`);
             }}
           >
-            <label className="grid gap-1 font-bold">
+            <label className="grid min-w-0 gap-1 font-bold">
               {tx("Mã khảo sát")}
               <input
-                className="min-h-12 rounded-xl border-2 border-line px-4 text-center text-2xl tracking-[0.3em]"
+                className="min-h-12 w-full min-w-0 rounded-xl border-2 border-line px-4 text-center text-2xl tracking-[0.3em]"
                 inputMode="numeric"
                 autoComplete="off"
                 maxLength={6}

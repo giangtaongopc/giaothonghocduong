@@ -15,10 +15,10 @@ export function ChiaSe({ ten, ma }: { ten: string; ma: string }) {
       <button
         type="button"
         onClick={() => setMo(true)}
-        className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-white px-4 font-bold whitespace-nowrap text-ink hover:bg-primary"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 shrink-0 border-ink bg-white px-4 font-bold whitespace-nowrap max-sm:px-2.5 text-ink hover:bg-primary"
         aria-haspopup="dialog"
       >
-        <QrCode className="size-5" aria-hidden /> Chia sẻ
+        <QrCode className="size-5" aria-hidden /> <span className="max-sm:sr-only">Chia sẻ</span>
       </button>
       {mo && <HopChiaSe ten={ten} ma={ma} dong={dong} />}
     </>

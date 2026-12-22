@@ -7,7 +7,7 @@ Chủ dự án đã chốt các điểm dưới đây qua trao đổi. Đây là
 - **Chia 8 – 4:**
   - Cột trái (8): khung mô phỏng 3D/2D, thanh thời gian, rồi **Căn cứ pháp luật** (và Nguồn tham khảo) bên dưới.
   - Cột phải (4): ảnh thật, Hiện trường, Loại điểm mù, Cái gì che ai, Đừng làm / Nên làm, Các bước xử lý, **bối cảnh 7 mục hiện đầy đủ, không rút ngắn**.
-- Máy tính bảng: 6 – 4 hoặc xếp dọc. Responsive đủ máy tính, bảng, điện thoại.
+- Máy tính bảng: cầm ngang (≥ 1024 px) 8 – 4; cầm dọc: mô phỏng trải hết bề ngang, thông tin nhanh hai cột bên dưới (22/12). Responsive đủ máy tính, bảng, điện thoại.
 - **Không cắt ý:** các khung Đừng làm/Nên làm, Các bước, Luật giãn theo nội dung, **không thanh cuộn con**, chỉ một thanh cuộn của trang. Chỉ khung mô phỏng có chiều cao cố định (vì là hình). Điều luật dài thì để trang dài ra, không "xem thêm".
 
 **Sửa 17/12 (chủ dự án):** trang trải HẾT bề ngang (lưới 12 cột). Hàng trên: mô phỏng 8 + (ảnh thật, Hiện trường, Loại điểm mù, Cái gì che ai) 4. Các phần còn lại trải ngang toàn trang bên dưới: Đừng làm | Nên làm (2 ô ngang), Các bước (thẻ đánh số xếp ngang), Bối cảnh 7 mục (chia cột), Căn cứ pháp luật, Nguồn. Không dồn thành một cột hẹp dài.

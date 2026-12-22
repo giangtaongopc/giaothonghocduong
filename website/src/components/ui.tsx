@@ -61,11 +61,7 @@ export function HazardBar({ className = "" }: { className?: string }) {
 export function SectionHeading({ eyebrow, title, intro, center }: { eyebrow?: string; title: string; intro?: ReactNode; center?: boolean }) {
   return (
     <div className={`mb-8 max-w-2xl ${center ? "mx-auto text-center" : ""}`}>
-      {eyebrow && (
-        <p className="mb-2 inline-block rounded-full bg-primary-soft px-3 py-1 text-sm font-bold uppercase tracking-wide text-ink">
-          {eyebrow}
-        </p>
-      )}
+      {eyebrow && <p className="mb-2 inline-block rounded-full bg-primary-soft px-3 py-1 text-sm font-bold uppercase tracking-wide text-ink">{eyebrow}</p>}
       <h2 className="text-3xl md:text-4xl">{title}</h2>
       {intro && <div className="mt-3 text-lg text-muted">{intro}</div>}
     </div>
@@ -76,10 +72,10 @@ export function PageHeader({ eyebrow, title, intro, children }: { eyebrow?: stri
   return (
     <header className="bg-cream">
       <HazardBar />
-      <Container className="py-8 md:py-12">
+      <Container className="py-6 md:py-12">
         {eyebrow && <p className="mb-2 text-sm font-bold uppercase tracking-wide text-muted">{eyebrow}</p>}
         <h1 className="text-3xl md:text-5xl">{title}</h1>
-        {intro && <div className="mt-3 max-w-2xl text-lg text-muted">{intro}</div>}
+        {intro && <div className="mt-3 max-w-2xl text-base text-muted sm:text-lg">{intro}</div>}
         {children}
       </Container>
     </header>

@@ -50,7 +50,7 @@ export default function YieldBuilderPage() {
       />
       {/* giãn hết bề ngang màn hình: cảnh 3D lớn + cột bảng chọn bên phải */}
       <div className="mx-auto w-full max-w-[1920px] px-4 py-6 lg:px-6">
-        <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label={tx("Chế độ")}>
+        <div className="hang-truot mb-4" role="tablist" aria-label={tx("Chế độ")}>
           {(
             [
               ["tu-dung", "Tự dựng tình huống", Wrench],

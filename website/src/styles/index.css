@@ -114,6 +114,36 @@
 }
 
 @layer components {
+  /* Hàng nút lọc / thẻ chuyển: điện thoại một dòng vuốt ngang (sát hai mép màn, nút cuối ló ra để biết còn nữa), từ 640 px xuống dòng */
+  .hang-truot {
+    display: flex;
+    gap: 0.5rem;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    padding-block: 2px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .hang-truot::-webkit-scrollbar {
+    display: none;
+  }
+  .hang-truot > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  @media (min-width: 40rem) {
+    .hang-truot {
+      flex-wrap: wrap;
+      margin-inline: 0;
+      padding-inline: 0;
+      overflow: visible;
+    }
+    .hang-truot > * {
+      flex-shrink: 1;
+      white-space: normal;
+    }
+  }
   /* Họa tiết rào chắn – dùng cho VIỀN khối, không làm nền chữ */
   .hazard-stripe {
     background: repeating-linear-gradient(-45deg, var(--color-primary) 0 14px, var(--color-ink) 14px 28px);
@@ -590,4 +620,11 @@
 .fx-nudge { animation: fx-nudge 0.4s ease-out 1; }
 @media (prefers-reduced-motion: reduce) {
   .fx-alert-pulse, .fx-pop, .fx-shake, .fx-confetti, .fx-nudge { animation: none; }
+}
+
+/* iPhone / iPad tự phóng to trang khi chạm ô nhập có chữ dưới 16 px – màn cảm ứng thì ô nhập luôn ≥ 16 px */
+@media (pointer: coarse) {
+  :is(input, select, textarea):is(.text-xs, .text-sm, [class*="text-[13px]"], [class*="text-[14px]"], [class*="text-[15px]"]) {
+    font-size: 16px;
+  }
 }

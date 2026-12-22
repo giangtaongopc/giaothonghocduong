@@ -26,12 +26,12 @@ export default function RouteHome() {
         title={tx("Con đường đến trường")}
         intro={tx("Mỗi trạm là một đoạn đường em hay đi qua: nhận ra đó là loại đường gì, biết cách đi an toàn, rồi ghép đúng biển báo vào cảnh.")}
       />
-      <Container className="grid gap-8 py-6">
+      <Container className="grid grid-cols-1 gap-8 py-6">
         <section aria-labelledby="chon-tuyen">
           <h2 id="chon-tuyen" className="mb-3 text-2xl">
             {tx("Chọn tuyến giống đường em đi học")}
           </h2>
-          <div className="flex flex-wrap gap-2" role="tablist">
+          <div className="hang-truot" role="tablist">
             {ROUTES.map((r) => (
               <button
                 key={r.id}
