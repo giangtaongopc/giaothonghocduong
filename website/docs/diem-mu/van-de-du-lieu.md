@@ -374,3 +374,22 @@ xe); Điều 15 khoản 3 (xe chuyển hướng nhường xe đi ngược chiề
    phía trước trống là dấu hiệu có xe cắt ngang – giảm tốc, dừng ngang đuôi xe buýt, ô tô rẽ xong, xe buýt đi, quay đầu nhìn hai
    bên rồi mới đi. Ô tô rẽ trái phải nhường xe ngược chiều (Điều 15 khoản 3) – vẫn ghi để học sinh hiểu lỗi của người khác không
    làm mình bớt nguy hiểm.
+
+## 23/12/2026 – mô phỏng nhóm 10 (BM046, BM048, BM049, BM050 – Cấu tạo phương tiện và trang bị)
+
+Dựng ở `website/scripts/diem-mu-canh/nhom10.ts` (dùng lại `duongPho` nhóm 6, `ngaTu` nhóm 7). Ngân hàng không có BM047. Trang bị che tầm
+nhìn ghi ở `actor.trangBi` (cột A, hành lý, gương lệch, hàng cồng kềnh), vùng khuất do nó gây ra có mốc hết `den`.
+Luật đối chiếu nguyên văn Luật 36/2024/QH15: Điều 13 khoản 2 (chuyển làn: báo trước, quan sát trước / sau / hai bên), Điều 15 khoản 2, 3
+(chuyển hướng; nhường người đi bộ), Điều 16 khoản 1 (lùi xe), Điều 33 khoản 3 điểm đ và khoản 5 (hàng trên xe máy: mỗi bên ≤ 0,3 m so với
+giá đèo, phía sau ≤ 0,5 m, cao ≤ 2 m tính từ mặt đường). Căn cứ BM049 bỏ Điều 15 khoản 2 (đó là rẽ / quay đầu), giữ Điều 13 khoản 2; BM050 thêm Điều 33 khoản 5.
+**Số giả định**: tốc độ, gia tốc, phản xạ 0,75 s, bề rộng góc che của cột A (trái ± 5°, phải ± 3,5°), độ lệch gương, kích thước vali / kiện hàng.
+
+1. **BM046** – ô tô rẽ trái ở ngã tư, người đi bộ sang đường ở nhánh rẽ. Người và cột A bên trái dịch cùng nhịp nên bị che ≈ 1,7 s trước va chạm
+   (≈ 11 km/h). Nên làm: nghiêng người nhìn hai phía cột A, dừng trước vạch nhường người đi bộ.
+2. **BM048** – bãi đỗ xe, lùi ra khỏi ô. Đừng làm: vali kín kính sau, gương giữa chỉ thấy đồ → va xe đạp ≈ 13 km/h (tổng hai xe). Nên làm: xuống
+   xe xếp lại thấp hơn mép kính, lùi chậm, dừng nhường xe đạp.
+3. **BM049** – xe máy gương trái lệch chỉ thấy nhà ven đường, sang làn vượt xe đạp → ô tô phía sau chạm ≈ 12 km/h. Nên làm: chỉnh gương lúc
+   xe còn đứng yên, chờ ô tô qua, quay đầu nhìn rồi mới sang làn.
+4. **BM050** – xe máy chở kiện hàng rộng 1,4 m, cao 2,1 m (quá giới hạn Điều 33 khoản 5) che hai gương và đèn sau, rẽ phải vào hẻm → chạm xe máy đi thẳng
+   ≈ 21 km/h. Nên làm: xếp gọn, buộc chắc trước khi đi; gần hẻm nhìn phải, nhường xe máy rồi mới rẽ.
+- Hình 2D: vạch người đi bộ (BM027, BM042, BM046) trước vẽ thành khối trắng đặc – nay vẽ từng vạch.

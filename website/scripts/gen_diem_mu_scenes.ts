@@ -39,6 +39,8 @@
 //     (Luật 36 Điều 15 khoản 4 cấm) thành rẽ trái qua khe dải phân cách.
 // 11. Nhóm 9 "Phương tiện đang lưu thông" BM041–BM045 (20/12/2026): dựng ở scripts/diem-mu-canh/nhom9.ts – vượt xe tải che làn
 //     ngược chiều, xe dừng nhường che người đi bộ, bám đuôi xe tải, xe buýt che đèn, xe máy lộ ra sau xe buýt ở nút giao.
+// 12. Nhóm 10 "Cấu tạo phương tiện và trang bị" BM046, BM048, BM049, BM050 (23/12/2026): dựng ở scripts/diem-mu-canh/nhom10.ts – cột A,
+//     hành lý che kính sau, gương xe máy lệch, hàng cồng kềnh (trường `trangBi` của xe Bạn + vùng khuất riêng có hạn `den`).
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -52,6 +54,7 @@ import { vaBM027, vaBM028, vaBM029, vaBM030 } from "./diem-mu-canh/nhom6.ts";
 import { vaBM031, vaBM032, vaBM033, vaBM034 } from "./diem-mu-canh/nhom7.ts";
 import { vaBM036, vaBM037, vaBM040 } from "./diem-mu-canh/nhom8.ts";
 import { vaBM041, vaBM042, vaBM043, vaBM044, vaBM045 } from "./diem-mu-canh/nhom9.ts";
+import { vaBM046, vaBM048, vaBM049, vaBM050 } from "./diem-mu-canh/nhom10.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const nguon = resolve(root, "../nganhangthoatdiemmu/Sinh Tinh Huong Auto");
@@ -95,6 +98,10 @@ const DA_LAM = [
   "BM043",
   "BM044",
   "BM045",
+  "BM046",
+  "BM048",
+  "BM049",
+  "BM050",
 ];
 
 const DO_XE = (x: number, y: number, facing = 0): Sign => ({ code: "I.408", x, y, facing, label: "Nơi đỗ xe" });
@@ -301,6 +308,10 @@ const VA_CANH: Record<string, (sc: SceneJson) => void> = {
   BM043: (sc) => (vaBM043(sc), khungChuaXuatPhat(sc)),
   BM044: (sc) => (vaBM044(sc), khungChuaXuatPhat(sc)),
   BM045: (sc) => (vaBM045(sc), khungChuaXuatPhat(sc)),
+  BM046: (sc) => (vaBM046(sc), khungChuaXuatPhat(sc)),
+  BM048: (sc) => (vaBM048(sc), khungChuaXuatPhat(sc)),
+  BM049: (sc) => (vaBM049(sc), khungChuaXuatPhat(sc)),
+  BM050: (sc) => (vaBM050(sc), khungChuaXuatPhat(sc)),
 };
 
 /**

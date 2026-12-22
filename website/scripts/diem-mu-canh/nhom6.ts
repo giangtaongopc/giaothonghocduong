@@ -88,23 +88,23 @@ export const vetNguoi = (moc: Moc, het: number, h0: number): Track => {
 
 // ───────────────────────── nền đường phố ─────────────────────────
 /** Đường phố hai chiều, nhà hai bên; `tram` = vị trí tâm xe buýt dừng (kẻ vạch 9.2 chữ M + biển I.434a + nhà chờ). */
-export function duongPho(sc: SceneJson, tram: number | null, nhaNam?: Nha[], tay = -90) {
-  const ground: Vung[] = [nhua(chuNhat(tay, -MEP, 90, MEP)), he(chuNhat(tay, -MEP - 3, 90, -MEP)), he(chuNhat(tay, MEP, 90, MEP + 3))];
+export function duongPho(sc: SceneJson, tram: number | null, nhaNam?: Nha[], tay = -90, dong = 90) {
+  const ground: Vung[] = [nhua(chuNhat(tay, -MEP, dong, MEP)), he(chuNhat(tay, -MEP - 3, dong, -MEP)), he(chuNhat(tay, MEP, dong, MEP + 3))];
   const vienNam: [number, number][] =
     tram === null
-      ? [[tay, 90]]
+      ? [[tay, dong]]
       : [
           [tay, tram - 7.5],
-          [tram + 8.5, 90],
+          [tram + 8.5, dong],
         ];
   const markings: Vach[] = [
-    ...doanX(0, [[tay, 90]], "dashed", "yellow"),
-    ...doanX(-3.5, [[tay, 90]], "dashed", "white", 0.12),
-    ...doanX(3.5, [[tay, 90]], "dashed", "white", 0.12),
+    ...doanX(0, [[tay, dong]], "dashed", "yellow"),
+    ...doanX(-3.5, [[tay, dong]], "dashed", "white", 0.12),
+    ...doanX(3.5, [[tay, dong]], "dashed", "white", 0.12),
     ...doanX(-MEP + 0.25, vienNam, "solid", "white", 0.12),
-    ...doanX(MEP - 0.25, [[tay, 90]], "solid", "white", 0.12),
+    ...doanX(MEP - 0.25, [[tay, dong]], "solid", "white", 0.12),
   ];
-  const objects: Nha[] = [...dayNha(tay, 90, MEP + 3, 1), ...(nhaNam ?? dayNha(tay, 90, -MEP - 3, -1))];
+  const objects: Nha[] = [...dayNha(tay, dong, MEP + 3, 1), ...(nhaNam ?? dayNha(tay, dong, -MEP - 3, -1))];
   const signs: SceneJson["signs"] = [];
   if (tram !== null) {
     // vạch 9.2 (QCVN 41:2024 Phụ lục G, Hình G.72): vạch vàng liền chữ M sát mép đường đoạn xe buýt dừng

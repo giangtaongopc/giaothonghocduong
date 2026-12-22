@@ -190,13 +190,26 @@ export function ChanTraiNguoiLai({ ride, chong }: { ride: Ride; chong: boolean }
 }
 
 /** Xe chi tiết + người lái, chưa nướng (khung X về trước). */
-export function RiderAssembly({ ride, color, helmetColor, tach = false }: { ride: Ride; color: string; helmetColor: string; tach?: boolean }) {
+export function RiderAssembly({
+  ride,
+  color,
+  helmetColor,
+  tach = false,
+  chiXe = false,
+}: {
+  ride: Ride;
+  color: string;
+  helmetColor: string;
+  tach?: boolean;
+  /** chỉ xe, không người */
+  chiXe?: boolean;
+}) {
   return (
     <group>
       {ride === "xe-dap-dien" && <EBikeScooter color={color} />}
       {ride === "xe-dap" && <CityBike accent={color} />}
       {ride === "xe-may" && <Moped color={color} />}
-      <RiderBody ride={ride} helmetColor={helmetColor} bag={ride !== "xe-may"} boDau={tach} boChanTrai={tach} />
+      {!chiXe && <RiderBody ride={ride} helmetColor={helmetColor} bag={ride !== "xe-may"} boDau={tach} boChanTrai={tach} />}
     </group>
   );
 }

@@ -33,6 +33,8 @@ interface Props {
    * trái), chống chân trái xuống đường khi dừng.
    */
   tuThe?: { current: TuThe };
+  /** Chỉ vẽ xe, không người lái (người lái đã xuống xe). */
+  chiXe?: boolean;
 }
 
 export interface TuThe {
@@ -147,7 +149,19 @@ export function Scooter({
   groupRef,
   blink,
   tuThe,
+  chiXe = false,
 }: Props) {
+  if (chiXe)
+    return (
+      <group position={position} rotation={[0, rotationY, 0]} ref={groupRef}>
+        <group rotation={[0, Math.PI / 2, 0]}>
+          <Baked id={`${ride}|${bodyColor}|chi-xe`} layer={layer}>
+            <RiderAssembly ride={ride} color={bodyColor} helmetColor={helmetColor} chiXe />
+          </Baked>
+        </group>
+        {blink && <Blinkers ride={ride} blink={blink} />}
+      </group>
+    );
   return (
     <group position={position} rotation={[0, rotationY, 0]} ref={groupRef}>
       {/* mô hình chi tiết: X về trước → quay +90° quanh trục đứng cho xe hướng về −Z */}

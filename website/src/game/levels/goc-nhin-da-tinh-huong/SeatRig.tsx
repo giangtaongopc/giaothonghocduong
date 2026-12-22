@@ -28,6 +28,10 @@ export interface SeatPose {
   theta: number;
   /** Cao độ mặt đường dưới xe (m) – cảnh có dốc cầu; mặc định 0. */
   z?: number;
+  /** Người lái nghiêng người / quay đầu (ô tô): dời mắt sang phải dx, ra sau dz (m), quay trái yaw (rad). */
+  mat?: { dx: number; dz: number; yaw: number };
+  /** Gương trái xe hai bánh chỉnh lệch ra ngoài, lên cao: 0 = đúng, 1 = lệch hẳn. */
+  lechGuong?: number;
 }
 
 export type SeatKind = "xe-may" | "xe-dap-dien" | "xe-dap" | "o-to" | "xe-lon";
@@ -84,6 +88,9 @@ const RIDER: Record<"xe-may" | "xe-dap-dien" | "xe-dap", { cockpit: CockpitConfi
   "xe-dap": { cockpit: { ...BICYCLE_COCKPIT, mirrors: [MOTORBIKE_COCKPIT.mirrors[0]] }, style: "bicycle", dash: "none" },
 };
 
+const TRUC_Y = new THREE.Vector3(0, 1, 0);
+const TRUC_X = new THREE.Vector3(1, 0, 0);
+
 /** Bề ngang tối thiểu nhìn thấy khi ngồi xe hai bánh (độ): đủ rộng cho cả gương trên tay lái, kể cả màn hình dọc. */
 const RIDER_MIN_HFOV = 80;
 
@@ -95,6 +102,8 @@ function RiderSeat({ kind, poseRef, layout, mirrorRes, perFrame, paint, dashRef 
   const anchor = useRef<THREE.Object3D>(null);
   const next = useRef(0);
   const tmpScale = useMemo(() => new THREE.Vector3(), []);
+  const guongDung = useMemo(() => ck.views.map((v) => v.camQuat.clone()), [ck.views]);
+  const tmpQ = useMemo(() => ({ y: new THREE.Quaternion(), x: new THREE.Quaternion() }), []);
   useLayoutEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
     const prev = cam.fov;
@@ -122,6 +131,12 @@ function RiderSeat({ kind, poseRef, layout, mirrorRes, perFrame, paint, dashRef 
     g.updateMatrixWorld(true);
     a.matrixWorld.decompose(camera.position, camera.quaternion, tmpScale);
     camera.updateMatrixWorld(true);
+    if (p.lechGuong !== undefined && ck.views[0]) {
+      // gương trái lệch: quay hướng nhìn ra ngoài (sang trái) và lên cao – chỉ thấy nhà bên đường, không thấy làn phía sau
+      tmpQ.y.setFromAxisAngle(TRUC_Y, -0.75 * p.lechGuong);
+      tmpQ.x.setFromAxisAngle(TRUC_X, 0.22 * p.lechGuong);
+      ck.views[0].camQuat.copy(tmpQ.y).multiply(guongDung[0]).multiply(tmpQ.x);
+    }
     next.current = renderMirrors(gl, scene, g, ck.views, perFrame ?? ck.views.length, next.current);
     if (dashRef) updateCockpitDash(ck, dashRef.current.kmh, dashRef.current.signal, dashRef.current.on);
   });
@@ -259,8 +274,8 @@ function CabinSeat({ kind, heavy, poseRef, layout, mirrorRes, perFrame, dashRef 
     const p = poseRef.current;
     g.position.set(p.x, p.z ?? 0, -p.y);
     g.rotation.set(0, headingToRotY(p.theta), 0);
-    an.position.set(...cfg.eye);
-    an.rotation.set(THREE.MathUtils.degToRad(cfg.pitch), 0, 0, "YXZ");
+    an.position.set(cfg.eye[0] + (p.mat?.dx ?? 0), cfg.eye[1], cfg.eye[2] + (p.mat?.dz ?? 0));
+    an.rotation.set(THREE.MathUtils.degToRad(cfg.pitch), p.mat?.yaw ?? 0, 0, "YXZ");
     g.updateMatrixWorld(true);
     an.matrixWorld.decompose(camera.position, camera.quaternion, tmp.s);
     camera.updateMatrixWorld(true);

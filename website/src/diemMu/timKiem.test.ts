@@ -8,7 +8,7 @@ describe("Thoát Điểm Mù – trang cho máy tìm kiếm đọc", () => {
   it("chỉ mở tình huống có mô phỏng và đã duyệt", () => {
     for (const t of NGAN_HANG.tinh_huong) if (moTimKiem(t.id)) expect(coMoPhong(t.id), t.id).toBe(true);
     expect(moTimKiem("BM043")).toBe(true);
-    for (const id of ["BM041", "BM053", undefined]) expect(moTimKiem(id)).toBe(false);
+    for (const id of ["BM046", "BM053", undefined]) expect(moTimKiem(id)).toBe(false);
   });
 
   it("HTML xuất sẵn khớp danh sách mở, chỉ có bản tiếng Việt, nói rõ đang chờ thẩm định", () => {

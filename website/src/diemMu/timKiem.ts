@@ -6,9 +6,9 @@ import { getTinhHuong, NGAN_HANG, soNhom, tinhHuongTrongNhom } from "./data";
 import type { Nhom, TinhHuong } from "./types";
 
 /** Nhóm đã duyệt trọn. */
-const NHOM_DUYET: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8];
-/** Tình huống duyệt lẻ trong nhóm chưa duyệt trọn (nhóm 09: mới duyệt BM043). */
-const DUYET_LE: readonly string[] = ["BM043"];
+const NHOM_DUYET: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+/** Tình huống duyệt lẻ trong nhóm chưa duyệt trọn (chưa có). */
+const DUYET_LE: readonly string[] = [];
 
 export const moTimKiem = (id: string | undefined): boolean => {
   const t = getTinhHuong(id);
