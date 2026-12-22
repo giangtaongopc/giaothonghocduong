@@ -39,6 +39,7 @@ const pack: Pack = {
     "nav.homeAria": "{name} – 홈",
     "nav.home": "홈",
     "nav.knowledge": "배우기",
+    "nav.escapeBlind": "사각지대 탈출",
     "nav.basics": "기본 수업",
     "nav.blindSpot": "대형 차량의 사각지대",
     "nav.driverView": "운전자 시점",

@@ -39,6 +39,7 @@ const pack: Pack = {
     "nav.homeAria": "{name} – 首页",
     "nav.home": "首页",
     "nav.knowledge": "知识",
+    "nav.escapeBlind": "走出盲区",
     "nav.basics": "基础课程",
     "nav.blindSpot": "大型车辆盲区",
     "nav.driverView": "司机视角",

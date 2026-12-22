@@ -38,6 +38,7 @@ const pack: Pack = {
     "nav.homeAria": "{name} – Home",
     "nav.home": "Home",
     "nav.knowledge": "Learn",
+    "nav.escapeBlind": "Escape the Blind Spot",
     "nav.basics": "Basic lessons",
     "nav.blindSpot": "Blind spots of large vehicles",
     "nav.driverView": "Driver's view",
