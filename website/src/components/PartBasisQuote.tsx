@@ -1,5 +1,6 @@
 import { Scale } from "lucide-react";
 import { LAW36 } from "@/content/law36";
+import { XemCaDieu } from "./LawQuote";
 import { VEHICLE_STD, vehicleStdLabel, type PartBasis } from "@/content/vehicleParts";
 import { lawRef, useTx } from "@/i18n/tx";
 import { QuoteLines } from "@/i18n/RefQuote";
@@ -25,6 +26,7 @@ export function PartBasisQuote({ b }: { b: PartBasis }) {
         {label}
       </p>
       <QuoteLines area={area} lines={lines} className="mt-1 grid gap-0.5 border-l-4 border-primary pl-2 italic text-muted" />
+      {"law36" in b && <XemCaDieu article={LAW36[b.law36].article} clause={LAW36[b.law36].clause} />}
     </div>
   );
 }

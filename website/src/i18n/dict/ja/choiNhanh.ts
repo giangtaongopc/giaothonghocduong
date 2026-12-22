@@ -243,6 +243,10 @@ const dict: Record<string, string> = {
     "消防・救助警察および消火任務に動員されたその他の部隊の消防車、緊急任務中の軍用車両、救急任務中の救急車",
   "Đèn nhấp nháy màu đỏ": "赤色の点滅灯",
   "Xe của lực lượng công an, kiểm sát đi làm nhiệm vụ khẩn cấp, xe Cảnh sát giao thông dẫn đường": "緊急任務中の警察・検察の車両、先導する交通警察車両",
+  "Xe chữa cháy của Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ và xe chữa cháy của các lực lượng khác được huy động đi làm nhiệm vụ chữa cháy, xe cứu thương đang làm nhiệm vụ cấp cứu":
+    "消防・救助警察および消火任務に動員されたその他の部隊の消防車、救急任務中の救急車",
+  "Xe của lực lượng công an, quân sự, kiểm sát đi làm nhiệm vụ khẩn cấp, xe Cảnh sát giao thông dẫn đường":
+    "緊急任務中の警察・軍・検察の車両、先導する交通警察車両",
   "Đèn nhấp nháy màu xanh và đỏ": "青と赤の点滅灯",
   "Xe hộ đê đi làm nhiệm vụ; xe đi làm nhiệm vụ cứu nạn, cứu hộ, khắc phục sự cố thiên tai, dịch bệnh hoặc xe đi làm nhiệm vụ trong tình trạng khẩn cấp theo quy định của pháp luật":
     "任務中の堤防防護車両；救助・救援、自然災害や感染症への対応の任務中の車両、または法令に基づく緊急事態で任務中の車両",

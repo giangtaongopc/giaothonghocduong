@@ -64,6 +64,8 @@ const QuickHost = lazy(() => import("@/pages/Quick/QuickHost"));
 const ParentConsent = lazy(() => import("@/pages/ParentConsent"));
 const Credits = lazy(() => import("@/pages/Credits"));
 const Transparency = lazy(() => import("@/pages/Transparency"));
+const VanBanDanhSach = lazy(() => import("@/pages/VanBanLuat/DanhSach"));
+const VanBanChiTiet = lazy(() => import("@/pages/VanBanLuat/ChiTiet"));
 const Faq = lazy(() => import("@/pages/Faq"));
 const SituationsHome = lazy(() => import("@/pages/Situations/SituationsHome"));
 const SituationPage = lazy(() => import("@/pages/Situations/SituationPage"));
@@ -390,6 +392,9 @@ export const router = createBrowserRouter(
             { path: "phu-huynh", element: <ParentConsent /> },
             { path: "nguon", element: <Credits /> },
             { path: "minh-bach", element: <Transparency /> },
+            // Văn bản luật đọc ngay trên web (dữ liệu tách từ tệp Word: src/vanBanLuat)
+            { path: "van-ban-luat", element: <VanBanDanhSach /> },
+            { path: "van-ban-luat/:slug", element: <VanBanChiTiet /> },
             { path: "hoi-dap", element: <Faq /> },
             // Tình huống trên đường đến trường (cuộc thi "Học đường – Học từ đường"): danh mục, in thẻ QR, từng tình huống
             { path: "tinh-huong", element: <SituationsHome /> },

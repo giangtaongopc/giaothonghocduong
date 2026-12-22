@@ -57,7 +57,8 @@ const dict: Record<string, string> = {
   "Xe màu trắng, chữ CẤP CỨU; đi cấp cứu có còi và đèn nhấp nháy màu đỏ.":
     "White vehicle marked CẤP CỨU (emergency); on an emergency call it uses a siren and flashing red lights.",
   "Xe quân sự": "Military vehicle",
-  "Xe màu xanh quân đội; đi làm nhiệm vụ khẩn cấp có đèn nhấp nháy màu đỏ.": "Army-green vehicle; on emergency duty it has flashing red lights.",
+  "Xe màu xanh quân đội; đi làm nhiệm vụ khẩn cấp có đèn nhấp nháy màu xanh và đỏ.":
+    "Army-green vehicle; on emergency duty it has flashing blue and red lights.",
   "Xe công an": "Police vehicle",
   "Xe chữ CÔNG AN; đi làm nhiệm vụ khẩn cấp có đèn nhấp nháy màu xanh và đỏ.":
     "Vehicle marked CÔNG AN (police); on emergency duty it has flashing blue and red lights.",

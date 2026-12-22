@@ -1,15 +1,14 @@
-// Điều 27 "Xe ưu tiên" dùng cho Phần 3 chế độ thi đấu phải khớp NGUYÊN VĂN tệp Luật 36/2024/QH15
-// (Doc/36_2024_QH15_444251.docx). Thiếu tệp (chỉ có thư mục website) thì bỏ phần so khớp.
+// Điều 27 "Xe ưu tiên" dùng cho Phần 3 chế độ thi đấu phải khớp NGUYÊN VĂN Luật 36/2024/QH15 bản đang áp dụng
+// (src/vanBanLuat/data/luat-36-2024.json – đã sửa theo Luật 118/2025/QH15; tệp này được so với tệp Word ở vanBanLuat.test.ts).
 
-import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { LAW36_DOCX, articleParagraphs, cleanLawText, lawParagraphs } from "../../scripts/law_docx.ts";
+import { articleParagraphs, cleanLawText, law36Paragraphs } from "../../scripts/law_docx.ts";
 import { dieu27Basis, dieu27Lines } from "@/contest/lawBasis";
 import { contestBasisProblems } from "@/lib/contestBasis";
 import { DIEU27_CLAUSES, DIEU27_TITLE, PRIORITY_LEVELS, PRIORITY_SIGNALS } from "./dieu27";
 
-describe.skipIf(!existsSync(LAW36_DOCX))("Điều 27 khớp nguyên văn tệp luật", () => {
-  const paras = existsSync(LAW36_DOCX) ? articleParagraphs(lawParagraphs(), 27) : [];
+describe("Điều 27 khớp nguyên văn tệp luật", () => {
+  const paras = articleParagraphs(law36Paragraphs(), 27);
 
   it("đúng Điều 27 – Xe ưu tiên, đủ mọi đoạn theo đúng thứ tự", () => {
     expect(paras[0]).toBe(`Điều 27. ${DIEU27_TITLE}`);

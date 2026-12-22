@@ -53,7 +53,7 @@ const dict: Record<string, string> = {
   "Xe màu trắng, chữ CẤP CỨU; đi cấp cứu có còi và đèn nhấp nháy màu đỏ.":
     '흰색 차량에 "CẤP CỨU"(응급) 글자가 있다. 응급 출동 중에는 사이렌과 빨간색 점멸등을 켠다.',
   "Xe quân sự": "군용 차량",
-  "Xe màu xanh quân đội; đi làm nhiệm vụ khẩn cấp có đèn nhấp nháy màu đỏ.": "군용 녹색 차량이다. 긴급 임무 중에는 빨간색 점멸등을 켠다.",
+  "Xe màu xanh quân đội; đi làm nhiệm vụ khẩn cấp có đèn nhấp nháy màu xanh và đỏ.": "군용 녹색 차량이다. 긴급 임무 중에는 파란색과 빨간색 점멸등을 켠다.",
   "Xe công an": "공안(경찰) 차량",
   "Xe chữ CÔNG AN; đi làm nhiệm vụ khẩn cấp có đèn nhấp nháy màu xanh và đỏ.":
     '"CÔNG AN"(공안) 글자가 있는 차량이다. 긴급 임무 중에는 파란색과 빨간색 점멸등을 켠다.',

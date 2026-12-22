@@ -1,11 +1,12 @@
-// Sinh src/content/dieu27.ts: trích NGUYÊN VĂN Điều 27 "Xe ưu tiên" của Luật 36/2024/QH15 từ tệp docx.
+// Sinh src/content/dieu27.ts: trích NGUYÊN VĂN Điều 27 "Xe ưu tiên" của Luật 36/2024/QH15 bản đang áp dụng (đã sửa theo Luật
+// 118/2025/QH15, hiệu lực 01/7/2026) từ src/vanBanLuat/data/luat-36-2024.json.
 // Chạy: node --experimental-strip-types scripts/gen_dieu27.ts
 // Không viết tay nội dung luật: mọi chuỗi trong tệp sinh ra là đoạn (hoặc phần cắt theo dấu ";") của văn bản gốc.
-// Test src/content/dieu27.test.ts so khớp lại từng chữ với tệp docx.
+// Test src/content/dieu27.test.ts so khớp lại từng chữ với kho văn bản luật.
 
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { articleParagraphs, lawParagraphs } from "./law_docx.ts";
+import { articleParagraphs, law36Paragraphs } from "./law_docx.ts";
 
 const OUT = fileURLToPath(new URL("../src/content/dieu27.ts", import.meta.url));
 
@@ -39,7 +40,7 @@ function groups(text: string): string[] {
 }
 
 function main(): void {
-  const paras = articleParagraphs(lawParagraphs(), 27);
+  const paras = articleParagraphs(law36Paragraphs(), 27);
   if (paras.length === 0) throw new Error("Không tìm thấy Điều 27 trong tệp luật.");
   const { title, clauses } = parse(paras);
   const k2 = clauses.find((c) => c.no === 2);
@@ -54,9 +55,9 @@ function main(): void {
   });
 
   const json = (x: unknown) => JSON.stringify(x, null, 2);
-  const out = `// TỰ SINH bởi scripts/gen_dieu27.ts từ Doc/36_2024_QH15_444251.docx – KHÔNG sửa tay.
+  const out = `// TỰ SINH bởi scripts/gen_dieu27.ts từ src/vanBanLuat/data/luat-36-2024.json (đã sửa theo Luật 118/2025/QH15) – KHÔNG sửa tay.
 // Điều 27 "Xe ưu tiên", Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15 – trích nguyên văn từng đoạn.
-// Test dieu27.test.ts so khớp từng chữ với tệp gốc. Dùng cho Phần 3 chế độ thi đấu (thứ tự & chức năng xe ưu tiên).
+// Test dieu27.test.ts so khớp từng chữ với kho văn bản luật. Dùng cho Phần 3 chế độ thi đấu (thứ tự & chức năng xe ưu tiên).
 
 export const DIEU27_DOCUMENT = "Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15";
 export const DIEU27_ARTICLE = "Điều 27";

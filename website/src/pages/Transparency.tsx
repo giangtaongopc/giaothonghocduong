@@ -19,6 +19,7 @@ import { FEEDBACK } from "@/content/feedback";
 import { DIEU27_ARTICLE, DIEU27_DOCUMENT, DIEU27_TITLE } from "@/content/dieu27";
 import sahinhFaults from "@/content/sahinhFaults.json";
 import type { Source } from "@/content/types";
+import { duongDanLuat, LUAT36 } from "@/vanBanLuat/neo";
 
 const CONTACT = "lienhe@giaothonghocduong.com";
 
@@ -91,7 +92,7 @@ export default function Transparency() {
   const sahinhCount = (sahinhFaults as { items: unknown[] }).items.length;
   const articles = [...new Set(laws.map((l) => artNo(LAW36[l.key].article)))].sort((a, b) => a - b);
   // ghi chú Luật 36 lấy theo các điều đang trích thật (nguồn gốc ở trang Điểm mù chỉ kể các điều của trang đó)
-  const law36Note = `Hiệu lực từ 01/01/2025. Đang trích ${laws.length} đoạn thuộc các Điều ${articles.join(", ")} – lấy nguyên văn từ tệp luật nhóm dự án cung cấp; máy tự so từng chữ, đúng điều, khoản, điểm.`;
+  const law36Note = `Hiệu lực từ 01/01/2025. Đang trích ${laws.length} đoạn thuộc các Điều ${articles.join(", ")} – lấy nguyên văn từ bản đang áp dụng (đã gồm Luật 118/2025/QH15); máy tự so từng chữ, đúng điều, khoản, điểm.`;
   const allSources = dedupe([...TOPIC_SOURCES, ...LESSONS.flatMap((l) => l.sources), RULES_SOURCE, SAHINH_SOURCE, ...LEGAL_SOURCES]).map((s) =>
     s.name.includes("36/2024/QH15") ? { ...s, note: law36Note } : s,
   );
@@ -149,9 +150,9 @@ export default function Transparency() {
               const text = l.lines[l.lines.length - 1];
               return (
                 <li key={key} className="rounded-xl border border-line p-3">
-                  <p className="font-bold">
+                  <Link to={duongDanLuat(LUAT36, l.article, l.clause)} className="font-bold underline underline-offset-4">
                     {l.article}, {l.clause}
-                  </p>
+                  </Link>
                   <p className="text-sm italic text-muted">“{text.length > 180 ? `${text.slice(0, 180)}…` : text}”</p>
                   <Where where={where} />
                 </li>
@@ -196,9 +197,15 @@ export default function Transparency() {
                   const text = l.lines[l.lines.length - 1];
                   return (
                     <li key={key} className="rounded-xl border border-line p-3">
-                      <p className="font-bold">
-                        {l.article}, {l.clause}
-                      </p>
+                      {l.doc === "LUAT_THUY" ? (
+                        <Link to={duongDanLuat("luat-duong-thuy-noi-dia", l.article, l.clause)} className="font-bold underline underline-offset-4">
+                          {l.article}, {l.clause}
+                        </Link>
+                      ) : (
+                        <p className="font-bold">
+                          {l.article}, {l.clause}
+                        </p>
+                      )}
                       <p className="text-sm italic text-muted">“{text.length > 180 ? `${text.slice(0, 180)}…` : text}”</p>
                       <Where where={where} />
                     </li>

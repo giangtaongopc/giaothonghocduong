@@ -1,6 +1,6 @@
-// TỰ SINH bởi scripts/gen_dieu27.ts từ Doc/36_2024_QH15_444251.docx – KHÔNG sửa tay.
+// TỰ SINH bởi scripts/gen_dieu27.ts từ src/vanBanLuat/data/luat-36-2024.json (đã sửa theo Luật 118/2025/QH15) – KHÔNG sửa tay.
 // Điều 27 "Xe ưu tiên", Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15 – trích nguyên văn từng đoạn.
-// Test dieu27.test.ts so khớp từng chữ với tệp gốc. Dùng cho Phần 3 chế độ thi đấu (thứ tự & chức năng xe ưu tiên).
+// Test dieu27.test.ts so khớp từng chữ với kho văn bản luật. Dùng cho Phần 3 chế độ thi đấu (thứ tự & chức năng xe ưu tiên).
 
 export const DIEU27_DOCUMENT = "Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15";
 export const DIEU27_ARTICLE = "Điều 27";
@@ -53,11 +53,11 @@ export const DIEU27_CLAUSES: readonly Dieu27Clause[] = [
     "points": [
       {
         "letter": "a",
-        "text": "Xe chữa cháy của Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ và xe chữa cháy của các lực lượng khác được huy động đi làm nhiệm vụ chữa cháy, xe của lực lượng quân sự đi làm nhiệm vụ khẩn cấp, xe cứu thương đang làm nhiệm vụ cấp cứu có đèn nhấp nháy màu đỏ;"
+        "text": "Xe chữa cháy của Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ và xe chữa cháy của các lực lượng khác được huy động đi làm nhiệm vụ chữa cháy, xe cứu thương đang làm nhiệm vụ cấp cứu có đèn nhấp nháy màu đỏ;"
       },
       {
         "letter": "b",
-        "text": "Xe của lực lượng công an, kiểm sát đi làm nhiệm vụ khẩn cấp, xe Cảnh sát giao thông dẫn đường có đèn nhấp nháy màu xanh và đỏ;"
+        "text": "Xe của lực lượng công an, quân sự, kiểm sát đi làm nhiệm vụ khẩn cấp, xe Cảnh sát giao thông dẫn đường có đèn nhấp nháy màu xanh và đỏ;"
       },
       {
         "letter": "c",

@@ -250,6 +250,10 @@ const dict: Record<string, string> = {
   "Đèn nhấp nháy màu đỏ": "Flashing red light",
   "Xe của lực lượng công an, kiểm sát đi làm nhiệm vụ khẩn cấp, xe Cảnh sát giao thông dẫn đường":
     "Police and procuracy vehicles on emergency missions, traffic police escort vehicles",
+  "Xe chữa cháy của Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ và xe chữa cháy của các lực lượng khác được huy động đi làm nhiệm vụ chữa cháy, xe cứu thương đang làm nhiệm vụ cấp cứu":
+    "Fire engines of the Fire Prevention, Fighting, Rescue and Relief Police and of other forces mobilised for firefighting, ambulances on emergency calls",
+  "Xe của lực lượng công an, quân sự, kiểm sát đi làm nhiệm vụ khẩn cấp, xe Cảnh sát giao thông dẫn đường":
+    "Police, military and procuracy vehicles on emergency missions, traffic police escort vehicles",
   "Đèn nhấp nháy màu xanh và đỏ": "Flashing blue and red lights",
   "Xe hộ đê đi làm nhiệm vụ; xe đi làm nhiệm vụ cứu nạn, cứu hộ, khắc phục sự cố thiên tai, dịch bệnh hoặc xe đi làm nhiệm vụ trong tình trạng khẩn cấp theo quy định của pháp luật":
     "Dyke-protection vehicles on duty; vehicles on rescue, relief, natural-disaster or epidemic response missions, or on duty in a state of emergency as prescribed by law",

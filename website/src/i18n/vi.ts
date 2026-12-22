@@ -68,6 +68,7 @@ const UI = {
   "nav.contest": "Thi đấu",
   "nav.activity": "Hoạt động",
   "nav.transparency": "Minh bạch",
+  "nav.laws": "Văn bản luật",
   "nav.sources": "Nguồn & độ chính xác",
   "nav.privacy": "Chính sách dữ liệu",
   "nav.terms": "Điều khoản sử dụng",

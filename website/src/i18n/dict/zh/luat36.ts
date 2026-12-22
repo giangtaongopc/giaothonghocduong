@@ -1,6 +1,7 @@
 // Từ điển Luật 36/2024/QH15 (zh) – MT-015 GĐ2. Khoá = nguyên câu tiếng Việt; sửa câu tiếng Việt thì sửa khoá ở đây.
 // Trích luật / quy chuẩn: bản dịch tham khảo, bản tiếng Việt là bản chính thức.
 const dict: Record<string, string> = {
+  "Đọc cả {ref} trong văn bản luật": "在法律条文中阅读{ref}全文",
   "Xe thô sơ bao gồm:": "非机动车包括：",
   "a) Xe đạp là xe có ít nhất hai bánh và vận hành do sức người thông qua bàn đạp hoặc tay quay;":
     "a) 自行车是至少有两个车轮、通过脚踏或手摇由人力驱动的车辆；",
@@ -26,12 +27,12 @@ const dict: Record<string, string> = {
     "优先车辆包括：消防救援警察的消防车及被调动执行灭火任务的其他力量的消防车；执行紧急任务的军队、公安和检察机关车辆；由交通警察车辆引导的车队；执行急救任务的救护车；执行任务的护堤车；依法执行救援、救助、应对自然灾害、疫情任务或在紧急状态下执行任务的车辆；送葬车队。",
   "Xe ưu tiên quy định tại các điểm a, b, c và d khoản 2 Điều này phải có tín hiệu ưu tiên theo quy định của pháp luật. Màu của tín hiệu đèn ưu tiên được quy định như sau:":
     "本条第2款a、b、c、d点规定的优先车辆必须依法配备优先信号。优先信号灯的颜色规定如下：",
-  "a) Xe chữa cháy của Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ và xe chữa cháy của các lực lượng khác được huy động đi làm nhiệm vụ chữa cháy, xe của lực lượng quân sự đi làm nhiệm vụ khẩn cấp, xe cứu thương đang làm nhiệm vụ cấp cứu có đèn nhấp nháy màu đỏ;":
-    "a) 消防救援警察的消防车及被调动执行灭火任务的其他力量的消防车、执行紧急任务的军队车辆、正在执行急救任务的救护车使用红色闪烁灯；",
+  "a) Xe chữa cháy của Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ và xe chữa cháy của các lực lượng khác được huy động đi làm nhiệm vụ chữa cháy, xe cứu thương đang làm nhiệm vụ cấp cứu có đèn nhấp nháy màu đỏ;":
+    "a) 消防救援警察的消防车及被调动执行灭火任务的其他力量的消防车、正在执行急救任务的救护车使用红色闪烁灯；",
   "Khi có tín hiệu của xe ưu tiên, người và phương tiện tham gia giao thông đường bộ phải giảm tốc độ, đi sát lề đường bên phải hoặc dừng lại để nhường đường, trạm thu phí phải ưu tiên cho xe ưu tiên qua trạm trong mọi tình huống, không được gây cản trở.":
     "优先车辆发出信号时，道路交通参与者和车辆必须减速，靠道路右侧边缘行驶或停车让行；收费站在任何情况下都必须优先让优先车辆通过，不得阻碍。",
-  "b) Xe của lực lượng công an, kiểm sát đi làm nhiệm vụ khẩn cấp, xe Cảnh sát giao thông dẫn đường có đèn nhấp nháy màu xanh và đỏ;":
-    "b) 执行紧急任务的公安、检察机关车辆和引导的交通警察车辆使用蓝红色闪烁灯；",
+  "b) Xe của lực lượng công an, quân sự, kiểm sát đi làm nhiệm vụ khẩn cấp, xe Cảnh sát giao thông dẫn đường có đèn nhấp nháy màu xanh và đỏ;":
+    "b) 执行紧急任务的公安、军队、检察机关车辆和引导的交通警察车辆使用蓝红色闪烁灯；",
   "Người lái xe mô tô hai bánh, xe gắn máy chỉ được chở một người, trừ những trường hợp sau thì được chở tối đa hai người:":
     "两轮摩托车、轻便摩托车驾驶人只准搭载一人，但下列情形最多可搭载两人：",
   "c) Trẻ em dưới 12 tuổi;": "c) 12岁以下儿童；",

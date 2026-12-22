@@ -1,4 +1,4 @@
-// "SẮP XẾP XE" TỰ SINH – migration 045:
+// "SẮP XẾP XE" TỰ SINH – migration 045 (dữ liệu Điều 27 thay ở 084):
 // 1) dữ liệu Điều 27 trong migration khớp bản trích nguyên văn (quên npm run quick:priority → test đỏ);
 // 2) thẻ "Sắp xếp xe" mở dù kho đề chỉ có vài câu; câu xếp thứ tự / chọn xe đi trước / ghép đèn đúng theo khoản 2, 3;
 // 3) chấm đúng: xếp đúng thứ tự được điểm, xếp sai 0 điểm; ghép đèn đúng hết mới đúng.
@@ -26,11 +26,34 @@ beforeAll(async () => {
 
 describe("045 – Sắp xếp xe tự sinh", () => {
   it("dữ liệu Điều 27 trong migration khớp bản trích nguyên văn (sửa → npm run quick:priority)", () => {
-    const sql = readFileSync(`${MIGRATIONS_DIR}045_quick_priority.sql`, "utf8").replace(/\r\n/g, "\n");
+    const sql = readFileSync(`${MIGRATIONS_DIR}084_dieu27_den_uu_tien.sql`, "utf8").replace(/\r\n/g, "\n");
     const a = sql.indexOf("-- P27:BEGIN\n") + "-- P27:BEGIN\n".length;
     expect(sql.slice(a, sql.indexOf("-- P27:END"))).toBe(priorityDataSql());
     expect(data.levels).toHaveLength(7);
     expect(data.lights.map((l) => l.color)).toEqual(["Đèn nhấp nháy màu đỏ", "Đèn nhấp nháy màu xanh và đỏ", "Đèn nhấp nháy màu xanh"]);
+  });
+
+  it("084: mục Xe quân sự chưa ai sửa thì đổi sang đèn xanh và đỏ; quản trị đã sửa thì giữ chữ, chỉ đổi bản gốc", async () => {
+    const sql = readFileSync(`${MIGRATIONS_DIR}084_dieu27_den_uu_tien.sql`, "utf8").replace(/\r\n/g, "\n");
+    const capNhat = sql.slice(sql.indexOf("with moi as"), sql.indexOf("commit;"));
+    const cu = { light: "do", law: ["D27_K1", "D27_K3_A"], recognize: ["đèn nhấp nháy màu đỏ"] };
+    const doc = async () =>
+      (await db.su<{ data: Json; seed: Json }>("select data, seed from public.learn_items where kind = 'vehicle' and id = 'xe-quan-su'"))[0];
+    const moi = (await doc()).seed;
+    expect(moi).toMatchObject({ light: "xanh-do", law: ["D27_K1", "D27_K3_B"] });
+    const dat = (them: Json) =>
+      db.su("update public.learn_items set seed = seed || $1::jsonb, data = seed || $1::jsonb || $2::jsonb where kind = 'vehicle' and id = 'xe-quan-su'", [
+        JSON.stringify(cu),
+        JSON.stringify(them),
+      ]);
+    await dat({});
+    await db.su(capNhat);
+    expect(await doc()).toEqual({ data: moi, seed: moi });
+    await dat({ name: "Tên thầy cô sửa" });
+    await db.su(capNhat);
+    const sau = await doc();
+    expect([sau.data.name, sau.seed]).toEqual(["Tên thầy cô sửa", moi]);
+    await db.su("update public.learn_items set data = seed where kind = 'vehicle' and id = 'xe-quan-su'");
   });
 
   it("thẻ mở dù kho đề không có câu phần 3; là chế độ máy tự sinh", async () => {
