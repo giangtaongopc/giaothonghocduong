@@ -452,7 +452,7 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
                     style={{ width: "min(14rem, 26cqw, 48cqh)" }}
                     className="pointer-events-none absolute right-2 top-2 overflow-hidden rounded-xl border-2 border-white bg-[#8CC36A] shadow-lg"
                   >
-                    <YieldDiagram scene={scene} meView={{ id: "x1", look }} className="aspect-square w-full scale-[1.7]" />
+                    <YieldDiagram scene={scene} meView={{ id: "x1", look }} run={simOn ? sim.run : null} className="aspect-square w-full scale-[1.7]" />
                   </div>
                 )}
                 {full && <div className="absolute left-2 top-16 max-w-[calc(100%-min(14rem,26cqw,48cqh)-1.5rem)] sm:top-20">{viewButtons}</div>}
