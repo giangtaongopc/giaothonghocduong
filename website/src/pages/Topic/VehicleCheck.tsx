@@ -58,12 +58,14 @@ export default function VehicleCheck() {
           "Trước khi dắt xe ra đường, kiểm nhanh phanh, còi, đèn, gương, lốp… Mỗi lượt xe có thể có vài chỗ hỏng (cũng có lượt xe tốt hoàn toàn) – đọc điều em thấy khi kiểm, chọn Đạt hay Cần sửa, rồi kết luận xe có đi được không.",
         )}
       >
-        <Link to="/chuyen-de/cau-tao-xe" className="mt-3 inline-flex items-center gap-1 font-bold text-info">
-          <Boxes className="size-4" aria-hidden /> {tx("Xem cấu tạo xe (bóc tách 3D)")}
-        </Link>
-        <Link to="/chuyen-de/sac-pin-an-toan" className="mt-3 ml-4 inline-flex items-center gap-1 font-bold text-info">
-          <BatteryCharging className="size-4" aria-hidden /> {tx("Sạc pin xe điện an toàn")}
-        </Link>
+        <div className="mt-2 flex flex-wrap gap-x-4">
+          <Link to="/chuyen-de/cau-tao-xe" className="min-h-11 inline-flex items-center gap-1 font-bold text-info">
+            <Boxes className="size-4" aria-hidden /> {tx("Xem cấu tạo xe (bóc tách 3D)")}
+          </Link>
+          <Link to="/chuyen-de/sac-pin-an-toan" className="min-h-11 inline-flex items-center gap-1 font-bold text-info">
+            <BatteryCharging className="size-4" aria-hidden /> {tx("Sạc pin xe điện an toàn")}
+          </Link>
+        </div>
       </PageHeader>
       <Container className="grid gap-6 py-6">
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={tx("Chọn xe cần kiểm tra")}>
@@ -262,7 +264,7 @@ function ResultPanel({
               )}
               {s.item.basis ? (
                 <details className="text-sm">
-                  <summary className="cursor-pointer py-2 font-semibold text-info">{tx("Căn cứ")}</summary>
+                  <summary className="cursor-pointer py-2.5 font-semibold text-info">{tx("Căn cứ")}</summary>
                   <div className="mt-1 grid gap-2">
                     {s.item.basis.map((b) => (
                       <PartBasisQuote key={JSON.stringify(b)} b={b} />

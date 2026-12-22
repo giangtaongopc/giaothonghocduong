@@ -1,7 +1,7 @@
 // /thoat-diem-mu/:id (ví dụ BM002) – một tình huống, bố cục chốt 16/12/2026 (website/docs/diem-mu/bo-cuc-trang-tinh-huong.md):
 //  - Máy tính: mô phỏng lên đầu, chia 8–4. Trái: mô phỏng + thanh thời gian. Dưới: Căn cứ pháp luật → Đừng làm / Nên làm → …, Nguồn tham khảo.
 //    Phải: ảnh thật (dải ảnh nhỏ + lightbox), Hiện trường, Loại điểm mù, Cái gì che ai, Đừng làm / Nên làm, Các bước, 7 mục bối cảnh (đủ).
-//    Máy tính bảng 6–4. Khung tự giãn theo chữ, không thanh cuộn con; chỉ khung mô phỏng cao cố định.
+//    Máy tính bảng cầm ngang 8–4; cầm dọc: mô phỏng trải hết bề ngang, thông tin nhanh hai cột bên dưới. Khung tự giãn theo chữ, không thanh cuộn con; chỉ khung mô phỏng cao cố định.
 //  - Điện thoại: mô phỏng ghim đầu màn (~40%), thanh nút dính đáy [Trước][Chạy][Cách sai|Cách đúng][Sau][Danh sách], nội dung chia thẻ gập.
 //  - Trước / Sau đi trong nhóm, hết nhóm thì sang nhóm kế (không quay vòng), báo ngắn khi sang nhóm khác.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -182,16 +182,16 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
           { label: t.id },
         ]}
       />
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-3">
         <h1 className="text-2xl md:text-3xl">{t.ten}</h1>
         <ChiaSe ten={t.ten} ma={t.id} />
       </div>
-      <div className="mt-2 flex flex-wrap gap-2">
+      <div className="hang-truot mt-2">
         <VaiBadge vai={t.vai_choi} />
         {t.do_kho && <Chip>Độ khó: {t.do_kho}</Chip>}
         {t.do_tuoi && <Chip>Độ tuổi: {t.do_tuoi}</Chip>}
       </div>
-      <ThamDinhNote className="mt-3" />
+      <ThamDinhNote className="mt-2 max-sm:p-2.5 sm:mt-3" />
 
       {/* Lưới 12 cột trải hết bề ngang. Hàng trên: mô phỏng (8) + thông tin nhanh (4); các hàng dưới trải ngang toàn trang.
           Điện thoại: cột flex (KHÔNG dùng lưới – ô lưới giới hạn vùng ghim) theo đúng thứ tự này, mô phỏng ghim đầu màn suốt trang. */}
@@ -200,7 +200,7 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
           ref={secRef}
           aria-label="Mô phỏng tình huống"
           style={coSim && hep ? { top: caoDau } : undefined}
-          className={`min-w-0 has-[.dm-gia]:z-[100] ${rap ? "md:col-span-12" : "md:col-span-7 lg:col-span-8"} ${coSim ? "sticky z-30 -mx-4 bg-cream px-4 py-2 shadow-[0_6px_8px_-6px_rgb(31_42_68/0.25)] md:static md:mx-0 md:bg-transparent md:p-0 md:shadow-none" : ""}`}
+          className={`min-w-0 has-[.dm-gia]:z-[100] ${rap ? "md:col-span-12" : "md:col-span-12 lg:col-span-8"} ${coSim ? "sticky z-30 -mx-4 bg-cream px-4 py-2 shadow-[0_6px_8px_-6px_rgb(31_42_68/0.25)] md:static md:mx-0 md:bg-transparent md:p-0 md:shadow-none" : ""}`}
         >
           {coSim ? (
             <ScenePlayer
@@ -213,7 +213,7 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
               // máy tính: khung 16:9 như YouTube (mặc định theo bề rộng cột; rạp trải hết bề ngang), không cao quá màn hình
               khung={
                 hep
-                  ? "h-[40svh]"
+                  ? "h-[40svh] landscape:h-[54svh]"
                   : rap
                     ? "aspect-video max-h-[calc(100svh-150px)] min-h-[300px] w-full"
                     : "aspect-video max-h-[calc(100svh-350px)] min-h-[300px] w-full"
@@ -231,7 +231,7 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
 
         {/* thông tin nhanh bên phải mô phỏng */}
         <div
-          className={`flex min-w-0 flex-col gap-4 ${rap ? "md:col-span-12 md:grid md:grid-cols-2 md:items-start md:gap-5 xl:grid-cols-4" : "md:col-span-5 lg:col-span-4"}`}
+          className={`flex min-w-0 flex-col gap-4 ${rap ? "md:col-span-12 md:grid md:grid-cols-2 md:items-start md:gap-5 xl:grid-cols-4" : "md:col-span-12 md:grid md:grid-cols-2 md:items-start md:gap-5 lg:col-span-4 lg:flex lg:items-stretch lg:gap-4"}`}
         >
           <The icon={<Images className="size-5" aria-hidden />} title="Ảnh thật" macDinhMo>
             <Gallery images={dm?.images ?? []} loading={!dm} />
@@ -549,7 +549,12 @@ function The({
   return (
     <section className={`min-w-0 rounded-[var(--radius-card)] border-2 p-4 md:p-5 ${c.box} ${className}`}>
       <h2 className={`text-lg ${c.h}`}>
-        <button type="button" onClick={() => setMo(!mo)} aria-expanded={mo} className="flex w-full items-center gap-2 text-left md:pointer-events-none">
+        <button
+          type="button"
+          onClick={() => setMo(!mo)}
+          aria-expanded={mo}
+          className="-my-2 flex min-h-11 w-full items-center gap-2 text-left md:pointer-events-none"
+        >
           {icon} <span className="flex-1">{title}</span>
           <ChevronDown className={`size-5 shrink-0 transition-transform md:hidden ${mo ? "rotate-180" : ""}`} aria-hidden />
         </button>

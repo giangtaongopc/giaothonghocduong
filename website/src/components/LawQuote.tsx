@@ -13,7 +13,7 @@ export function LawExcerptQuote({ l, open = false, note }: { l: LawExcerpt; open
   const tx = useTx("luat36");
   return (
     <details className="text-sm" open={open}>
-      <summary className="cursor-pointer py-2 font-semibold text-info">
+      <summary className="cursor-pointer py-2.5 font-semibold text-info">
         <Scale className="mr-1 inline size-4" aria-hidden />
         {tx("Luật Trật tự, an toàn giao thông đường bộ 36/2024/QH15 – {ref}", { ref: `${lawRef(l.article, tx)}, ${lawRef(l.clause, tx)}` })}
       </summary>

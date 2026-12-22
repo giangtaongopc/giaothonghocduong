@@ -67,7 +67,7 @@ export default function Login() {
         ) : (
           <>
             {/* Đăng nhập mạng xã hội qua Supabase Auth. */}
-            <section className="card mb-6 grid gap-3 p-6" aria-labelledby="social-head">
+            <section className="card mb-6 grid gap-3 p-4 sm:p-6" aria-labelledby="social-head">
               <h2 id="social-head" className="text-xl">
                 {t("login.quick")}
               </h2>

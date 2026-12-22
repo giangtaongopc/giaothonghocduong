@@ -317,7 +317,7 @@ function PlayerCore({
         <button
           type="button"
           onClick={() => onRap(!rap)}
-          className={`${nut(!!rap)} hidden md:inline-flex`}
+          className={`${nut(!!rap)} max-lg:hidden`}
           aria-pressed={!!rap}
           title={rap ? "Khung mặc định (phím T)" : "Chế độ rạp – trải hết bề ngang (phím T)"}
           aria-label={rap ? "Khung mặc định" : "Chế độ rạp"}
@@ -380,7 +380,7 @@ function PlayerCore({
           </button>
         </>
       )}
-      <div className={`relative min-w-0 flex-1 ${phu ? "" : "min-w-[140px]"}`}>
+      <div className={`relative min-w-0 flex-1 ${phu ? "" : "min-w-[100px]"}`}>
         <input
           type="range"
           min={0}

@@ -35,7 +35,7 @@ export function stdLabelTx(k: HelmetStdKey, tx: Tx): string {
 function Quote({ label, lines }: { label: string; lines: readonly string[] }) {
   return (
     <details className="text-sm">
-      <summary className="cursor-pointer py-2 font-semibold text-info">
+      <summary className="cursor-pointer py-2.5 font-semibold text-info">
         <Scale className="mr-1 inline size-4" aria-hidden />
         {label}
       </summary>

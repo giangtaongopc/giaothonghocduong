@@ -35,7 +35,7 @@ export default function DiemMuIndex() {
           <ChuaCoDuLieu />
         ) : (
           <>
-            <div role="group" aria-label="Lọc theo vai" className="mb-6 flex flex-wrap gap-2">
+            <div role="group" aria-label="Lọc theo vai" className="hang-truot mb-6">
               <FilterChip active={!vai} onClick={() => setVai(null)} label={`Tất cả (${all.length})`} />
               {VAI_IDS.map((v) => {
                 const n = all.filter((t) => t.vai_choi === v).length;

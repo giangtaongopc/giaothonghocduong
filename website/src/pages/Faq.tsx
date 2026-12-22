@@ -25,7 +25,7 @@ export default function Faq() {
           <ol className="grid list-decimal gap-1 pl-5">
             {faq.map((f) => (
               <li key={f.id}>
-                <a className="inline-block py-1 underline-offset-4 hover:underline" href={`#${f.id}`}>
+                <a className="block py-2 underline-offset-4 hover:underline" href={`#${f.id}`}>
                   {f.q}
                 </a>
               </li>

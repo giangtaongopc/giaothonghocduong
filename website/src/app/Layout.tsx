@@ -203,7 +203,7 @@ function AccountButton() {
       <Link
         to="/dang-nhap"
         aria-label={t("acc.login")}
-        className="inline-flex size-11 items-center justify-center gap-2 rounded-full bg-ink px-0 font-bold text-white hover:bg-[#121a2e] sm:size-auto sm:px-4"
+        className="inline-flex size-11 items-center justify-center gap-2 rounded-full bg-ink px-0 font-bold text-white hover:bg-[#121a2e] sm:h-11 sm:w-auto sm:px-4"
       >
         <LogIn className="size-5" aria-hidden /> <span className="sr-only sm:not-sr-only">{t("acc.login")}</span>
       </Link>

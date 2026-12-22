@@ -335,11 +335,11 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
   return (
     // chia cột theo cỡ màn: < 1024 (điện thoại, máy tính bảng dọc) xếp dọc; 1024–1535 (máy tính bảng ngang, laptop 15,6")
     // 6:4; ≥ 1536 cảnh ~8 phần, cột chọn xe ~2 phần. Hai cột đứng yên khi cuộn, cột trái cao đúng một màn hình.
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start 2xl:grid-cols-[minmax(0,1fr)_minmax(380px,22%)]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start 2xl:grid-cols-[minmax(0,1fr)_minmax(380px,22%)]">
       {/* từ 1024: cột trái cao đúng một màn hình – khung tự sinh + nút ở trên, cảnh 3D lấp phần còn lại (không phải kéo) */}
-      <div ref={leftCol} className="grid min-w-0 content-start gap-4 lg:sticky lg:top-20 lg:flex lg:h-[calc(100svh-6rem)] lg:flex-col lg:gap-3">
+      <div ref={leftCol} className="grid min-w-0 grid-cols-1 content-start gap-4 lg:sticky lg:top-20 lg:flex lg:h-[calc(100svh-6rem)] lg:flex-col lg:gap-3">
         <section
-          className="grid shrink-0 gap-3 rounded-2xl border-2 border-primary bg-primary/10 p-4 sm:p-5 lg:gap-2 lg:px-4 lg:py-3"
+          className="grid shrink-0 gap-3 rounded-2xl border-2 border-primary bg-primary/10 p-4 max-sm:order-2 sm:p-5 lg:gap-2 lg:px-4 lg:py-3"
           aria-label={tx("Tự sinh tình huống")}
         >
           <div className="flex flex-wrap items-center gap-3">
@@ -380,9 +380,9 @@ export function YieldBuilder({ onSave }: { onSave?: (title: string, scene: Scene
             )}
           </p>
         </section>
-        <div className="grid min-w-0 content-start gap-2 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
-          <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
-            <div className="flex flex-wrap gap-2" role="tablist" aria-label={tx("Cách xem")}>
+        <div className="grid min-w-0 grid-cols-1 content-start gap-2 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+          <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="hang-truot max-sm:w-[calc(100%+2rem)]" role="tablist" aria-label={tx("Cách xem")}>
               {(
                 [
                   ["3d", "3D", Box],

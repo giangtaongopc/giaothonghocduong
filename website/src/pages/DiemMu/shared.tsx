@@ -42,7 +42,15 @@ export function useDiemMuMeta(title: string, description: string, mo: boolean) {
 export function AnhNho({ img, className = "" }: { img: DmImage | null | undefined; className?: string }) {
   const url = img ? dmImageUrl(img.path) : null;
   if (!img || !url) return <KhungChuaAnh className={className} />;
-  return <img src={url} alt={img.alt} loading="lazy" decoding="async" className={`aspect-[16/10] w-full bg-line object-cover ${className}`} />;
+  return (
+    <img
+      src={url}
+      alt={img.alt}
+      loading="lazy"
+      decoding="async"
+      className={`aspect-[16/10] bg-line object-cover ${/(^|\s)w-/.test(className) ? "" : "w-full"} ${className}`}
+    />
+  );
 }
 
 export function KhungChuaAnh({ className = "" }: { className?: string }) {
@@ -60,12 +68,12 @@ export function VaiBadge({ vai }: { vai: Vai }) {
 
 export function Crumbs({ items }: { items: { to?: string; label: string }[] }) {
   return (
-    <nav aria-label="Vị trí trang" className="mb-3 flex flex-wrap items-center gap-1 text-sm font-bold text-muted">
+    <nav aria-label="Vị trí trang" className="mb-1 flex items-center gap-x-1 text-sm sm:mb-3 sm:flex-wrap font-bold text-muted">
       {items.map((it, i) => (
-        <span key={i} className="inline-flex items-center gap-1">
-          {i > 0 && <ChevronRight className="size-4" aria-hidden />}
+        <span key={i} className={`inline-flex items-center gap-1 ${i > 0 && i < items.length - 1 ? "min-w-0" : "shrink-0"}`}>
+          {i > 0 && <ChevronRight className="size-4 shrink-0" aria-hidden />}
           {it.to ? (
-            <Link to={it.to} className="underline-offset-2 hover:text-ink hover:underline">
+            <Link to={it.to} className="truncate py-1.5 underline-offset-2 hover:text-ink hover:underline">
               {it.label}
             </Link>
           ) : (

@@ -246,7 +246,7 @@ export default function ChargingSafety() {
         title={tx("Sạc pin xe điện an toàn")}
         intro={tx("Nhiều vụ cháy xe điện bắt đầu từ lúc sạc pin. Tìm những điều nguy hiểm trong góc sạc này – mỗi lượt có 2 đến 4 chỗ cần sửa.")}
       >
-        <Link to="/chuyen-de/kiem-tra-xe" className="mt-3 inline-flex items-center gap-1 font-bold text-info">
+        <Link to="/chuyen-de/kiem-tra-xe" className="mt-2 inline-flex min-h-11 items-center gap-1 font-bold text-info">
           <Wrench className="size-4" aria-hidden /> {tx("Trò chơi: Kiểm tra xe trước khi đi")}
         </Link>
       </PageHeader>
@@ -313,7 +313,7 @@ export default function ChargingSafety() {
                         </p>
                         <p className="text-sm">{tx(h.why)}</p>
                         <details className="text-sm">
-                          <summary className="cursor-pointer py-2 font-semibold text-info">{tx("Khuyến cáo của Cục Cảnh sát PCCC và CNCH")}</summary>
+                          <summary className="cursor-pointer py-2.5 font-semibold text-info">{tx("Khuyến cáo của Cục Cảnh sát PCCC và CNCH")}</summary>
                           <QuoteLines area="sacPin" lines={[h.quote]} className="mt-1 border-l-4 border-primary pl-2 italic text-muted" />
                         </details>
                       </>

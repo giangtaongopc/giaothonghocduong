@@ -46,7 +46,7 @@ function DefaultBanner() {
         className="absolute inset-0 size-full object-cover"
       />
       <div className="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/70 to-ink/10" />
-      <div className="relative grid min-h-72 content-end gap-2 p-6 pb-12 sm:min-h-80 md:max-w-2xl md:p-10 md:pb-12">
+      <div className="relative grid min-h-72 content-end gap-2 p-6 pb-16 sm:min-h-80 md:max-w-2xl md:p-10 md:pb-12">
         <KindChip kind="banner" className="w-fit" />
         <p className="text-3xl font-extrabold leading-tight md:text-5xl">{tx("Hoạt động an toàn giao thông học đường")}</p>
         <p className="text-white/90 md:text-lg">{tx("Tin các buổi trải nghiệm, câu chuyện học sinh và chia sẻ của thầy cô về an toàn giao thông.")}</p>
