@@ -64,6 +64,7 @@ const pack: Pack = {
     "nav.contest": "大会",
     "nav.activity": "活動",
     "nav.transparency": "透明性",
+    "nav.laws": "法令の全文",
     "nav.sources": "出典と正確さ",
     "nav.privacy": "データポリシー",
     "nav.terms": "利用規約",

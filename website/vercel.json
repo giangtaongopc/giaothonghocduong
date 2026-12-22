@@ -272,6 +272,42 @@
       "destination": "/thoat-diem-mu/BM043/index.html"
     },
     {
+      "source": "/van-ban-luat",
+      "destination": "/van-ban-luat/index.html"
+    },
+    {
+      "source": "/van-ban-luat/luat-36-2024",
+      "destination": "/van-ban-luat/luat-36-2024/index.html"
+    },
+    {
+      "source": "/van-ban-luat/luat-duong-thuy-noi-dia",
+      "destination": "/van-ban-luat/luat-duong-thuy-noi-dia/index.html"
+    },
+    {
+      "source": "/van-ban-luat/qcvn-41-2024",
+      "destination": "/van-ban-luat/qcvn-41-2024/index.html"
+    },
+    {
+      "source": "/van-ban-luat/luat-duong-bo-35-2024",
+      "destination": "/van-ban-luat/luat-duong-bo-35-2024/index.html"
+    },
+    {
+      "source": "/van-ban-luat/luat-duong-sat-95-2025",
+      "destination": "/van-ban-luat/luat-duong-sat-95-2025/index.html"
+    },
+    {
+      "source": "/van-ban-luat/nghi-dinh-168-2024",
+      "destination": "/van-ban-luat/nghi-dinh-168-2024/index.html"
+    },
+    {
+      "source": "/van-ban-luat/nghi-dinh-151-2024",
+      "destination": "/van-ban-luat/nghi-dinh-151-2024/index.html"
+    },
+    {
+      "source": "/van-ban-luat/thong-tu-38-2024",
+      "destination": "/van-ban-luat/thong-tu-38-2024/index.html"
+    },
+    {
       "source": "/tinh-huong",
       "destination": "/tinh-huong/index.html"
     },

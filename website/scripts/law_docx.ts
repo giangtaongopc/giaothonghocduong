@@ -28,6 +28,15 @@ export function lawParagraphs(path: string = LAW36_DOCX): string[] {
     .filter(Boolean);
 }
 
+/** Luật 36/2024/QH15 bản ĐANG ÁP DỤNG (đã ghép Điều 7 Luật 118/2025/QH15) – sinh bởi scripts/gen_van_ban_luat.ts. */
+const LUAT36_JSON = new URL("../src/vanBanLuat/data/luat-36-2024.json", import.meta.url);
+
+/** Các đoạn của Luật 36 bản đang áp dụng, cùng dạng với lawParagraphs ("Điều 27. Xe ưu tiên", "1. …", "a) …"). */
+export function law36Paragraphs(): string[] {
+  const vb = JSON.parse(readFileSync(LUAT36_JSON, "utf8")) as { chuong: { dieu: { so: string; ten: string; doan: { t: string }[] }[] }[] };
+  return vb.chuong.flatMap((c) => c.dieu).flatMap((d) => [`Điều ${d.so}. ${d.ten}`, ...d.doan.map((x) => x.t)].map(cleanLawText));
+}
+
 /** Các đoạn của một Điều: từ tiêu đề "Điều N. …" tới trước Điều / Chương / Mục kế tiếp. */
 export function articleParagraphs(paras: readonly string[], n: number): string[] {
   const start = paras.findIndex((p) => p.startsWith(`Điều ${n}. `));

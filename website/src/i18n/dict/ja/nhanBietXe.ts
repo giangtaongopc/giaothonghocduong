@@ -51,7 +51,7 @@ const dict: Record<string, string> = {
   "Xe cứu thương": "救急車",
   "Xe màu trắng, chữ CẤP CỨU; đi cấp cứu có còi và đèn nhấp nháy màu đỏ.": "白い車体に「CẤP CỨU」（救急）の文字。救急出動中はサイレンと赤色の点滅灯を使う。",
   "Xe quân sự": "軍用車両",
-  "Xe màu xanh quân đội; đi làm nhiệm vụ khẩn cấp có đèn nhấp nháy màu đỏ.": "軍用の緑色の車両。緊急任務中は赤色の点滅灯をつける。",
+  "Xe màu xanh quân đội; đi làm nhiệm vụ khẩn cấp có đèn nhấp nháy màu xanh và đỏ.": "軍用の緑色の車両。緊急任務中は青と赤の点滅灯をつける。",
   "Xe công an": "警察車両",
   "Xe chữ CÔNG AN; đi làm nhiệm vụ khẩn cấp có đèn nhấp nháy màu xanh và đỏ.": "「CÔNG AN」（警察）の文字がある車両。緊急任務中は青と赤の点滅灯をつける。",
   "Xe Cảnh sát giao thông dẫn đường": "交通警察の先導車",

@@ -302,7 +302,7 @@ function Drawing({ id, tint }: { id: RoadVehicleId; tint?: string }) {
       return (
         <CabTruck cab="#4B5D3A">
           <path d={`M10 ${G - 24} L10 ${G - 64} Q76 ${G - 108} 142 ${G - 64} L142 ${G - 24} Z`} fill="#56663F" stroke={INK} strokeWidth={1.8} />
-          <LightBar x={154} y={G - 93} w={24} kind="do" />
+          <LightBar x={154} y={G - 93} w={24} kind="xanh-do" />
         </CabTruck>
       );
   }

@@ -428,7 +428,7 @@ export function MilitaryTruck() {
         <meshStandardMaterial color="#56663F" roughness={0.95} side={THREE.DoubleSide} />
       </mesh>
       <Wheels xs={[2.5, -1.4, -2.4]} r={0.52} track={1.95} w={0.36} />
-      <LightBar at={[2.3, 2.48, 0]} w={1.2} kind="do" />
+      <LightBar at={[2.3, 2.48, 0]} w={1.2} kind="xanh-do" />
     </group>
   );
 }

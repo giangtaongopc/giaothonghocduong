@@ -208,10 +208,10 @@ export const ROAD_VEHICLES: readonly RoadVehicle[] = [
     model: "xe-quan-su",
     name: "Xe quân sự",
     group: "uu-tien",
-    recognize: ["Xe màu xanh quân đội; đi làm nhiệm vụ khẩn cấp có đèn nhấp nháy màu đỏ."],
-    law: ["D27_K1", "D27_K3_A"],
+    recognize: ["Xe màu xanh quân đội; đi làm nhiệm vụ khẩn cấp có đèn nhấp nháy màu xanh và đỏ."],
+    law: ["D27_K1", "D27_K3_B"],
     todo: [YIELD],
-    light: "do",
+    light: "xanh-do",
   },
   {
     id: "xe-cong-an",

@@ -1,6 +1,7 @@
 // Từ điển Luật 36/2024/QH15 (en) – MT-015 GĐ2. Khoá = nguyên câu tiếng Việt; sửa câu tiếng Việt thì sửa khoá ở đây.
 // Trích luật / quy chuẩn: bản dịch tham khảo, bản tiếng Việt là bản chính thức.
 const dict: Record<string, string> = {
+  "Đọc cả {ref} trong văn bản luật": "Read the whole {ref} in the law text",
   "Xe thô sơ bao gồm:": "Non-motorised vehicles include:",
   "a) Xe đạp là xe có ít nhất hai bánh và vận hành do sức người thông qua bàn đạp hoặc tay quay;":
     "a) A bicycle is a vehicle with at least two wheels operated by human power through pedals or a hand crank;",
@@ -26,12 +27,12 @@ const dict: Record<string, string> = {
     "Priority vehicles include fire engines of the Fire Prevention, Firefighting and Rescue Police and fire engines of other forces mobilised for firefighting; vehicles of the military, police and procuracy on emergency duty; convoys led by a traffic police vehicle; ambulances on emergency duty; dyke-protection vehicles on duty; vehicles on rescue duty, responding to natural disasters or epidemics, or on duty in a state of emergency as prescribed by law; funeral processions.",
   "Xe ưu tiên quy định tại các điểm a, b, c và d khoản 2 Điều này phải có tín hiệu ưu tiên theo quy định của pháp luật. Màu của tín hiệu đèn ưu tiên được quy định như sau:":
     "The priority vehicles specified in points a, b, c and d of clause 2 of this Article must have priority signals as prescribed by law. The colours of priority light signals are prescribed as follows:",
-  "a) Xe chữa cháy của Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ và xe chữa cháy của các lực lượng khác được huy động đi làm nhiệm vụ chữa cháy, xe của lực lượng quân sự đi làm nhiệm vụ khẩn cấp, xe cứu thương đang làm nhiệm vụ cấp cứu có đèn nhấp nháy màu đỏ;":
-    "a) Fire engines of the Fire Prevention, Firefighting and Rescue Police and fire engines of other forces mobilised for firefighting, military vehicles on emergency duty, and ambulances on emergency duty have flashing red lights;",
+  "a) Xe chữa cháy của Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ và xe chữa cháy của các lực lượng khác được huy động đi làm nhiệm vụ chữa cháy, xe cứu thương đang làm nhiệm vụ cấp cứu có đèn nhấp nháy màu đỏ;":
+    "a) Fire engines of the Fire Prevention, Firefighting and Rescue Police and fire engines of other forces mobilised for firefighting, and ambulances on emergency duty have flashing red lights;",
   "Khi có tín hiệu của xe ưu tiên, người và phương tiện tham gia giao thông đường bộ phải giảm tốc độ, đi sát lề đường bên phải hoặc dừng lại để nhường đường, trạm thu phí phải ưu tiên cho xe ưu tiên qua trạm trong mọi tình huống, không được gây cản trở.":
     "When a priority vehicle gives its signal, road users and vehicles must slow down, keep close to the right-hand edge of the road or stop to give way; toll stations must let priority vehicles through in all situations and must not obstruct them.",
-  "b) Xe của lực lượng công an, kiểm sát đi làm nhiệm vụ khẩn cấp, xe Cảnh sát giao thông dẫn đường có đèn nhấp nháy màu xanh và đỏ;":
-    "b) Police and procuracy vehicles on emergency duty and traffic police escort vehicles have flashing blue and red lights;",
+  "b) Xe của lực lượng công an, quân sự, kiểm sát đi làm nhiệm vụ khẩn cấp, xe Cảnh sát giao thông dẫn đường có đèn nhấp nháy màu xanh và đỏ;":
+    "b) Police, military and procuracy vehicles on emergency duty and traffic police escort vehicles have flashing blue and red lights;",
   "Người lái xe mô tô hai bánh, xe gắn máy chỉ được chở một người, trừ những trường hợp sau thì được chở tối đa hai người:":
     "A rider of a two-wheeled motorcycle or moped may carry only one person, except in the following cases, where at most two persons may be carried:",
   "c) Trẻ em dưới 12 tuổi;": "c) Children under 12 years old;",

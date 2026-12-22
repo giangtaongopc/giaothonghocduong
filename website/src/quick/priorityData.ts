@@ -1,7 +1,7 @@
-// Dữ liệu cho câu "Sắp xếp xe" TỰ SINH của Chơi nhanh (migration 045) – lấy từ bản trích NGUYÊN VĂN Luật 36 Điều 27
+// Dữ liệu cho câu "Sắp xếp xe" TỰ SINH của Chơi nhanh (hàm quick_dieu27 – migration 045, thay ở 084) – lấy từ bản trích NGUYÊN VĂN Luật 36 Điều 27
 // (src/content/dieu27.ts, sinh từ tệp .docx + test so từng chữ). Không viết tay nội dung luật: mọi chuỗi ở đây là đoạn
 // nguyên văn hoặc phần cắt bỏ đuôi "có đèn nhấp nháy …" của chính đoạn đó.
-// scripts/gen_quick_priority.ts ghi JSON này vào migration 045; test supabase/tests/quickPriority.test.ts so khớp.
+// scripts/gen_quick_priority.ts ghi JSON này vào migration 084; test supabase/tests/quickPriority.test.ts so khớp.
 import { DIEU27_ARTICLE, DIEU27_CLAUSES, DIEU27_DOCUMENT, PRIORITY_LEVELS, PRIORITY_SIGNALS } from "@/content/dieu27";
 
 const clause = (no: number) => {

@@ -1,15 +1,14 @@
-// Trích đoạn luật trên web phải khớp NGUYÊN VĂN tệp Luật 36/2024/QH15 do nhóm dự án cung cấp
-// (Doc/36_2024_QH15_444251.docx, nằm cùng repo). Thiếu tệp (ví dụ khi chỉ có thư mục website) thì bỏ qua.
+// Trích đoạn luật trên web phải khớp NGUYÊN VĂN Luật 36/2024/QH15 bản đang áp dụng (đã sửa theo Luật 118/2025/QH15) trong kho
+// văn bản luật src/vanBanLuat/data/luat-36-2024.json; kho này được so với tệp Word ở vanBanLuat.test.ts.
 
-import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { LAW36_DOCX as DOCX, cleanLawText as clean, lawParagraphs } from "../../scripts/law_docx.ts";
+import { cleanLawText as clean, law36Paragraphs } from "../../scripts/law_docx.ts";
 import { FEEDBACK } from "./feedback";
 import { LAW36, type LawKey } from "./law36";
 import { GENERAL_LAWS, VEHICLE_CONTENT } from "./vehicleBlindSpots";
 
-describe.skipIf(!existsSync(DOCX))("trích đoạn Luật 36/2024/QH15", () => {
-  const paras = existsSync(DOCX) ? lawParagraphs() : [];
+describe("trích đoạn Luật 36/2024/QH15", () => {
+  const paras = law36Paragraphs();
   const found = (line: string) => paras.some((p) => p.includes(clean(line)));
 
   it("đọc được tệp luật", () => {

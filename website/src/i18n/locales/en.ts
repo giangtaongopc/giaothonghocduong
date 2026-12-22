@@ -63,6 +63,7 @@ const pack: Pack = {
     "nav.contest": "Competition",
     "nav.activity": "Activities",
     "nav.transparency": "Transparency",
+    "nav.laws": "Law texts",
     "nav.sources": "Sources & accuracy",
     "nav.privacy": "Data policy",
     "nav.terms": "Terms of use",

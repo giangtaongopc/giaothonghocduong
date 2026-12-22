@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { Link, type LinkProps } from "react-router";
 import { CircleCheck, Info, LoaderCircle, Star, TriangleAlert, CircleX } from "lucide-react";
+import { ChuCoLuat } from "./ChuCoLuat";
 import { TrafficLight } from "./fx/TrafficLight";
 import { useT } from "@/i18n";
 
@@ -75,7 +76,7 @@ export function PageHeader({ eyebrow, title, intro, children }: { eyebrow?: stri
       <Container className="py-6 md:py-12">
         {eyebrow && <p className="mb-2 text-sm font-bold uppercase tracking-wide text-muted">{eyebrow}</p>}
         <h1 className="text-3xl md:text-5xl">{title}</h1>
-        {intro && <div className="mt-3 max-w-2xl text-base text-muted sm:text-lg">{intro}</div>}
+        {intro && <div className="mt-3 max-w-2xl text-base text-muted sm:text-lg">{typeof intro === "string" ? <ChuCoLuat text={intro} /> : intro}</div>}
         {children}
       </Container>
     </header>

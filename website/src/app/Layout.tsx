@@ -21,6 +21,7 @@ import {
   Menu,
   ScanEye,
   School,
+  Scale,
   ShieldCheck,
   LockKeyhole,
   FileText,
@@ -116,6 +117,7 @@ function useNav(): NavEntry[] {
       label: t("nav.transparency"),
       icon: ShieldCheck,
       children: [
+        { to: "/van-ban-luat", label: t("nav.laws"), icon: Scale },
         { to: "/minh-bach", label: t("nav.sources"), icon: ShieldCheck },
         { to: "/quyen-rieng-tu", label: t("nav.privacy"), icon: LockKeyhole },
         { to: "/dieu-khoan", label: t("nav.terms"), icon: FileText },
@@ -524,6 +526,11 @@ function Footer() {
             <li>
               <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/hoi-dap">
                 {t("footer.faq")}
+              </Link>
+            </li>
+            <li>
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:underline" to="/van-ban-luat">
+                {t("nav.laws")}
               </Link>
             </li>
             <li>

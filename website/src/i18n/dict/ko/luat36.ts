@@ -1,6 +1,7 @@
 // Từ điển Luật 36/2024/QH15 (ko) – MT-015 GĐ2. Khoá = nguyên câu tiếng Việt; sửa câu tiếng Việt thì sửa khoá ở đây.
 // Trích luật / quy chuẩn: bản dịch tham khảo, bản tiếng Việt là bản chính thức.
 const dict: Record<string, string> = {
+  "Đọc cả {ref} trong văn bản luật": "법령 원문에서 {ref} 전체 읽기",
   "Xe thô sơ bao gồm:": "비동력 차량은 다음을 포함한다:",
   "a) Xe đạp là xe có ít nhất hai bánh và vận hành do sức người thông qua bàn đạp hoặc tay quay;":
     "a) 자전거는 최소 두 개의 바퀴가 있고 페달 또는 손 크랭크를 통해 사람의 힘으로 운행되는 차량이다;",
@@ -26,12 +27,12 @@ const dict: Record<string, string> = {
     "우선 차량은 다음을 포함한다: 소방·구조 경찰의 소방차 및 화재 진압에 동원된 다른 세력의 소방차; 긴급 임무 중인 군대·공안·검찰 차량; 교통경찰 차량이 선도하는 차량 행렬; 응급 임무 중인 구급차; 임무 중인 제방 보호 차량; 법에 따라 구조·구난, 자연재해·전염병 대응 또는 비상사태에서 임무 중인 차량; 장례 행렬.",
   "Xe ưu tiên quy định tại các điểm a, b, c và d khoản 2 Điều này phải có tín hiệu ưu tiên theo quy định của pháp luật. Màu của tín hiệu đèn ưu tiên được quy định như sau:":
     "이 조 제2항 a, b, c, d목에 규정된 우선 차량은 법에 따라 우선 신호를 갖추어야 한다. 우선 신호등의 색은 다음과 같이 정한다:",
-  "a) Xe chữa cháy của Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ và xe chữa cháy của các lực lượng khác được huy động đi làm nhiệm vụ chữa cháy, xe của lực lượng quân sự đi làm nhiệm vụ khẩn cấp, xe cứu thương đang làm nhiệm vụ cấp cứu có đèn nhấp nháy màu đỏ;":
-    "a) 소방·구조 경찰의 소방차 및 화재 진압에 동원된 다른 세력의 소방차, 긴급 임무 중인 군대 차량, 응급 임무 중인 구급차는 빨간색 점멸등을 켠다;",
+  "a) Xe chữa cháy của Cảnh sát phòng cháy, chữa cháy và cứu nạn, cứu hộ và xe chữa cháy của các lực lượng khác được huy động đi làm nhiệm vụ chữa cháy, xe cứu thương đang làm nhiệm vụ cấp cứu có đèn nhấp nháy màu đỏ;":
+    "a) 소방·구조 경찰의 소방차 및 화재 진압에 동원된 다른 세력의 소방차, 응급 임무 중인 구급차는 빨간색 점멸등을 켠다;",
   "Khi có tín hiệu của xe ưu tiên, người và phương tiện tham gia giao thông đường bộ phải giảm tốc độ, đi sát lề đường bên phải hoặc dừng lại để nhường đường, trạm thu phí phải ưu tiên cho xe ưu tiên qua trạm trong mọi tình huống, không được gây cản trở.":
     "우선 차량의 신호가 있으면 도로 교통 참가자와 차량은 속도를 줄이고 도로 오른쪽 가장자리로 붙거나 멈춰서 길을 양보해야 하며, 요금소는 어떤 상황에서도 우선 차량을 먼저 통과시켜야 하고 방해해서는 안 된다.",
-  "b) Xe của lực lượng công an, kiểm sát đi làm nhiệm vụ khẩn cấp, xe Cảnh sát giao thông dẫn đường có đèn nhấp nháy màu xanh và đỏ;":
-    "b) 긴급 임무 중인 공안·검찰 차량과 선도하는 교통경찰 차량은 파란색과 빨간색 점멸등을 켠다;",
+  "b) Xe của lực lượng công an, quân sự, kiểm sát đi làm nhiệm vụ khẩn cấp, xe Cảnh sát giao thông dẫn đường có đèn nhấp nháy màu xanh và đỏ;":
+    "b) 긴급 임무 중인 공안·군대·검찰 차량과 선도하는 교통경찰 차량은 파란색과 빨간색 점멸등을 켠다;",
   "Người lái xe mô tô hai bánh, xe gắn máy chỉ được chở một người, trừ những trường hợp sau thì được chở tối đa hai người:":
     "이륜 오토바이·모페드 운전자는 한 사람만 태울 수 있다. 다만 다음의 경우에는 최대 두 사람까지 태울 수 있다:",
   "c) Trẻ em dưới 12 tuổi;": "c) 12세 미만 어린이;",

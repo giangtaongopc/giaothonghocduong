@@ -19,6 +19,11 @@ import { langPath, LANGS, type Lang } from "@/i18n";
 import { lawRef, type Tx } from "@/i18n/tx";
 import { cacBuoc, soNhom, tenVai, THAM_DINH_NOTE } from "@/diemMu/data";
 import { metaNhom, metaTinhHuong, metaTrangChinh, nhomMo, tinhHuongMo } from "@/diemMu/timKiem";
+import { TEN_TRANG, metaDanhMuc, metaVanBan, VAN_BAN } from "@/vanBanLuat/danhMuc";
+import { doanDangTrich } from "@/vanBanLuat/dangTrich";
+import luat36Json from "@/vanBanLuat/data/luat-36-2024.json";
+import duongThuyJson from "@/vanBanLuat/data/luat-duong-thuy-noi-dia.json";
+import type { VanBan } from "@/vanBanLuat/types";
 import { DEFAULT_META, lessonMeta, situationMeta, SITE_URL, STATIC_META, trMeta, vehicleMeta, type PageMeta } from "./meta";
 import { seoPack, seoTx } from "./seoTx";
 
@@ -67,7 +72,7 @@ const nav = () =>
     a("/", tx("Trang chủ")),
     a("/kien-thuc", tx("Kiến thức")),
     a("/chuyen-de/diem-mu", tx("Điểm mù xe lớn 3D")),
-    ...(L === "vi" ? [a("/thoat-diem-mu", "Thoát Điểm Mù")] : []),
+    ...(L === "vi" ? [a("/thoat-diem-mu", "Thoát Điểm Mù"), a("/van-ban-luat", TEN_TRANG)] : []),
     a("/tinh-huong", tx("Tình huống trên đường đến trường")),
     a("/nhuong-duong", tx("Xe nào đi trước?")),
     a("/sa-hinh-a1", tx("Sa hình A1")),
@@ -356,6 +361,61 @@ function gocNhinPage(): SeoPage {
   );
 }
 
+/** Văn bản luật: danh sách + toàn văn (văn bản chưa đủ toàn văn thì các đoạn đang trích). Chỉ bản tiếng Việt. */
+function vanBanLuatPages(): SeoPage[] {
+  if (L !== "vi") return [];
+  const goc = "/van-ban-luat";
+  const duoi = (m: PageMeta): PageMeta => ({ ...m, title: `${m.title} | Giao Thông Học Đường` });
+  const toanVan: Record<string, VanBan> = { "luat-36-2024": luat36Json as VanBan, "luat-duong-thuy-noi-dia": duongThuyJson as VanBan };
+  const chu = (s: string) => p(s.replace(/\[\d+\]/g, ""));
+  const ds = metaDanhMuc();
+  return [
+    page(
+      goc,
+      duoi(ds),
+      `<h1>${TEN_TRANG}</h1>` + p(ds.description) + ul(VAN_BAN.map((v) => `${a(`${goc}/${v.slug}`, `${v.ten} (${v.soHieu})`)}: ${esc(v.gioiThieu)}`)),
+      breadcrumb([
+        ["Trang chủ", "/"],
+        [TEN_TRANG, goc],
+      ]),
+      true,
+    ),
+    ...VAN_BAN.map((v) => {
+      const vb = toanVan[v.slug];
+      const than = vb
+        ? vb.chuong
+            .map(
+              (c) =>
+                `<section><h2>${esc(`${c.so}: ${c.ten}`.replace(/\[\d+\]/g, ""))}</h2>` +
+                c.dieu
+                  .map((d) => `<h3 id="${d.id}">${esc(`Điều ${d.so}. ${d.ten}`.replace(/\[\d+\]/g, ""))}</h3>` + d.doan.map((x) => chu(x.t)).join(""))
+                  .join("") +
+                "</section>",
+            )
+            .join("")
+        : doanDangTrich(v.slug)
+            .map((x) => `<h2>${esc(x.nhan)}</h2>` + x.lines.map(p).join(""))
+            .join("");
+      return page(
+        `${goc}/${v.slug}`,
+        duoi(metaVanBan(v)),
+        `<article><h1>${esc(`${v.ten} – ${v.soHieu}`)}</h1>` +
+          p(v.gioiThieu) +
+          p(`${v.coQuan} ban hành. Ngày ban hành: ${v.banHanh}. Có hiệu lực từ ${v.hieuLuc}.`) +
+          p(v.tinhTrang) +
+          than +
+          "</article>",
+        breadcrumb([
+          ["Trang chủ", "/"],
+          [TEN_TRANG, goc],
+          [v.ten, `${goc}/${v.slug}`],
+        ]),
+        true,
+      );
+    }),
+  ];
+}
+
 /** Thoát Điểm Mù: trang chính, nhóm và tình huống đã duyệt (src/diemMu/timKiem.ts). Nội dung chưa dịch → chỉ bản tiếng Việt. */
 function thoatDiemMuPages(): SeoPage[] {
   if (L !== "vi") return [];
@@ -447,6 +507,7 @@ export function seoPages(lang: Lang = "vi"): SeoPage[] {
     ...lessonPages(),
     ...vehiclePages(),
     ...thoatDiemMuPages(),
+    ...vanBanLuatPages(),
     situationList(),
     ...situationPages(),
     faqPage(),
@@ -475,6 +536,9 @@ ${group((pg) => pg.path.startsWith("/chuyen-de/diem-mu"))}
 
 ## Thoát Điểm Mù – tình huống bị che khuất
 ${group((pg) => pg.path.startsWith("/thoat-diem-mu"))}
+
+## Văn bản luật
+${group((pg) => pg.path.startsWith("/van-ban-luat"))}
 
 ## Tình huống trên đường đến trường
 ${group((pg) => pg.path.startsWith("/tinh-huong/") || pg.path === "/tinh-huong")}
