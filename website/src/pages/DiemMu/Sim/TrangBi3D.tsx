@@ -8,6 +8,8 @@ import { RoundedBox } from "@react-three/drei";
 import { LAYER_CAB_INSIDE } from "@/game/drive/DriverSeat";
 import type { SeatPose } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
 import { poseOf, trangBiConLoi } from "@/diemMu/scene/engine";
+import { MAT_LAI, mucNghieng, NGHIENG, R_DAU, tiaCotA } from "@/diemMu/scene/cotA";
+import { MAU_MU } from "@/diemMu/scene/tamNhin";
 import type { Scene, SceneActor, VariantId } from "@/diemMu/scene/types";
 
 type V3 = [number, number, number];
@@ -104,8 +106,57 @@ export function DoDac3D({ actor, variant, layT, trongXe }: { actor: SceneActor; 
   return null;
 }
 
+/** Tia nhìn từ mắt người lái qua cột A, dốc xuống mặt đường – nối liền với vùng khuất vẽ trên đường; vẽ đè lên thân xe cho thấy rõ gốc tia. */
+export function TiaCotA3D({
+  scene,
+  variant,
+  actor,
+  layT,
+  children,
+}: {
+  scene: Scene;
+  variant: VariantId;
+  actor: SceneActor;
+  layT: () => number;
+  children?: ReactNode;
+}) {
+  const mat = useRef<THREE.Mesh>(null);
+  const nhan = useRef<THREE.Group>(null);
+  const geo = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(9), 3).setUsage(THREE.DynamicDrawUsage));
+    return g;
+  }, []);
+  useLayoutEffect(() => () => geo.dispose(), [geo]);
+  useFrame(() => {
+    const {
+      mat: [ex, ey],
+      goc,
+    } = tiaCotA(mucNghieng(scene, variant, actor, layT()));
+    const p = geo.getAttribute("position") as THREE.BufferAttribute;
+    p.setXYZ(0, ex, 1.25, -ey);
+    goc.forEach((g, i) => p.setXYZ(i + 1, ex + R_DAU * Math.cos(g), 0.06, -(ey + R_DAU * Math.sin(g))));
+    p.needsUpdate = true;
+    mat.current?.position.set(ex, 1.25, -ey);
+    const g = (goc[0] + goc[1]) / 2;
+    nhan.current?.position.set(ex + 8 * Math.cos(g), 0.3, -(ey + 8 * Math.sin(g)));
+  });
+  return (
+    <>
+      <mesh geometry={geo} renderOrder={7} frustumCulled={false}>
+        <meshBasicMaterial color={MAU_MU} transparent opacity={0.6} depthTest={false} depthWrite={false} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh ref={mat} renderOrder={8}>
+        <sphereGeometry args={[0.16, 14, 10]} />
+        <meshBasicMaterial color="#FFC20E" transparent depthTest={false} />
+      </mesh>
+      <group ref={nhan}>{children}</group>
+    </>
+  );
+}
+
 /** Vị trí hai cột A theo mắt người lái: khớp vùng khuất trong dữ liệu (scripts/diem-mu-canh/nhom10.ts COT_A: 27° trái, 57° phải). */
-const MAT = { x: 0.2, z: -0.38 };
+const MAT = { x: MAT_LAI[0], z: -MAT_LAI[1] };
 const COT = [
   { goc: 27, xa: 0.8, rong: 0.14 },
   { goc: -57, xa: 1.3, rong: 0.16 },
@@ -155,8 +206,8 @@ export function tuTheMat(scene: Scene, variant: VariantId, actor: SceneActor, t:
   const e = scene.variants[variant].events.find((x) => x.type === "nhin" && x.by === actor.id);
   const re = em(Math.abs(poseOf(scene, variant, actor, t).h) / 0.35);
   const het = e?.den === undefined ? 1 : 1 - em((t - e.den) / 0.8);
-  const nghieng = e ? em((t - e.t) / 0.5) * het : 0;
-  return { mat: { dx: 0.16 * nghieng, dz: -0.18 * nghieng, yaw: 0.28 * re * het } };
+  const nghieng = mucNghieng(scene, variant, actor, t);
+  return { mat: { dx: NGHIENG.phai * nghieng, dz: -NGHIENG.truoc * nghieng, yaw: 0.28 * re * het } };
 }
 
 /** Người lái đang ở ngoài xe (xuống xếp hàng): ẩn phần người trên xe hai bánh. */

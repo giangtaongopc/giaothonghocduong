@@ -200,7 +200,7 @@ export function observerZones(
   const pose = poseOf(scene, variant, actor, t);
   const off = new Set(scene.zonesOff?.[variant] ?? []);
   const all: Zone[] = chonDai([...(vocab.vehicles[actor.type]?.zones ?? []), ...(actor.extraZones ?? [])], scene.observer.targetH).filter(
-    (z) => !off.has(z.name) && t < (z.den?.[variant] ?? Infinity),
+    (z) => !off.has(z.name) && t < (z.den?.[variant] ?? Infinity) && t >= (z.tu?.[variant] ?? -Infinity),
   );
   const zones = all.map((z) => ({ name: z.name, label: z.label, hmax: z.hmax, poly: z.poly.map((q) => toWorld(pose, q)) }));
   // xe container: vùng mù của rơ-moóc đặt theo khung rơ-moóc (gập theo góc khớp nối khi rẽ)

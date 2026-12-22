@@ -382,7 +382,7 @@ nhìn ghi ở `actor.trangBi` (cột A, hành lý, gương lệch, hàng cồng 
 Luật đối chiếu nguyên văn Luật 36/2024/QH15: Điều 13 khoản 2 (chuyển làn: báo trước, quan sát trước / sau / hai bên), Điều 15 khoản 2, 3
 (chuyển hướng; nhường người đi bộ), Điều 16 khoản 1 (lùi xe), Điều 33 khoản 3 điểm đ và khoản 5 (hàng trên xe máy: mỗi bên ≤ 0,3 m so với
 giá đèo, phía sau ≤ 0,5 m, cao ≤ 2 m tính từ mặt đường). Căn cứ BM049 bỏ Điều 15 khoản 2 (đó là rẽ / quay đầu), giữ Điều 13 khoản 2; BM050 thêm Điều 33 khoản 5.
-**Số giả định**: tốc độ, gia tốc, phản xạ 0,75 s, bề rộng góc che của cột A (trái ± 5°, phải ± 3,5°), độ lệch gương, kích thước vali / kiện hàng.
+**Số giả định**: tốc độ, gia tốc, phản xạ 0,75 s, bề rộng góc che của cột A (trái ± 5°), độ lệch gương, kích thước vali / kiện hàng.
 
 1. **BM046** – ô tô rẽ trái ở ngã tư, người đi bộ sang đường ở nhánh rẽ. Người và cột A bên trái dịch cùng nhịp nên bị che ≈ 1,7 s trước va chạm
    (≈ 11 km/h). Nên làm: nghiêng người nhìn hai phía cột A, dừng trước vạch nhường người đi bộ.
@@ -393,3 +393,6 @@ giá đèo, phía sau ≤ 0,5 m, cao ≤ 2 m tính từ mặt đường). Căn c
 4. **BM050** – xe máy chở kiện hàng rộng 1,4 m, cao 2,1 m (quá giới hạn Điều 33 khoản 5) che hai gương và đèn sau, rẽ phải vào hẻm → chạm xe máy đi thẳng
    ≈ 21 km/h. Nên làm: xếp gọn, buộc chắc trước khi đi; gần hẻm nhìn phải, nhường xe máy rồi mới rẽ.
 - Hình 2D: vạch người đi bộ (BM027, BM042, BM046) trước vẽ thành khối trắng đặc – nay vẽ từng vạch.
+- 23/12 BM046 sửa theo góp ý "vẽ điểm mù sai": hình học một nguồn `website/src/diemMu/scene/cotA.ts` – vùng khuất nằm giữa hai tia từ MẮT người lái qua hai mép cột (trước vẽ
+  thành vệt 26 m trồi ra từ mũi xe); bỏ cột A phải, các vùng gương và ô tô ngược chiều (gây mảng tím, lẫn bài khác); nghiêng người thì vùng khuất
+  DỊCH chỗ theo mắt chứ không biến mất, script + test kiểm người đi bộ lọt hẳn ra ngoài vùng đó. Mức nghiêng 0,18 m ra trước, 0,16 m sang phải là số giả định.
