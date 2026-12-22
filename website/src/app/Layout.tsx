@@ -178,7 +178,11 @@ function Logo() {
   return (
     <Link to="/" className="flex shrink-0 items-center gap-2 rounded-lg font-extrabold" aria-label={t("nav.homeAria", { name: SITE.name })}>
       <img src="/logo-96.png" alt="" width={36} height={36} className="size-9" />
-      <span className="max-w-[4rem] text-sm leading-tight sm:max-w-none sm:whitespace-nowrap sm:text-lg sm:leading-none">{SITE.name}</span>
+      {/* điện thoại: đúng 2 dòng "Giao Thông / Học Đường"; máy rất hẹp (< 340px) chỉ còn hình logo */}
+      <span className="whitespace-nowrap text-sm leading-tight max-[339px]:hidden sm:text-lg sm:leading-none">
+        {SITE.name.split(" ").slice(0, 2).join(" ")} <br className="sm:hidden" />
+        {SITE.name.split(" ").slice(2).join(" ")}
+      </span>
     </Link>
   );
 }

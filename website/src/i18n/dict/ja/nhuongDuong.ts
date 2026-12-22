@@ -276,8 +276,8 @@ const dict: Record<string, string> = {
   "Chọn câu": "問題を選ぶ",
   "Câu {so}": "第{so}問",
   "Câu sau": "次の問題",
-  "Cảnh 3D do máy dựng lại từ hình trong đề (mô tả: {ai}, chưa được thầy cô soát) – so với hình gốc bên cạnh. Đáp án theo bộ 600 câu hỏi sát hạch (Công văn 2262/CSGT-P5, Cục CSGT).":
-    "3D場面は試験の図をもとにコンピューターが再現したものです（記述：{ai}、先生による確認前）――横の元の図と比べてください。答えは600問の運転試験問題集（公文2262/CSGT-P5、交通警察局）に基づきます。",
+  "Cảnh 3D dựng lại từ hình trong đề, đang chờ thầy cô đối chiếu – bạn hãy so với hình gốc của câu hỏi. Đáp án theo bộ 600 câu hỏi sát hạch (Công văn 2262/CSGT-P5, Cục CSGT).":
+    "3D場面は試験の図をもとに再現したもので、先生による確認を待っています――問題の元の図と比べてください。答えは600問の運転試験問題集（公文2262/CSGT-P5、交通警察局）に基づきます。",
   "Bộ 600 câu hỏi sát hạch": "600問の運転試験問題集",
   "Hình câu {so} trong bộ 600 câu hỏi sát hạch": "600問の運転試験問題集の第{so}問の図",
   "Phương án": "選択肢",
@@ -504,6 +504,7 @@ const dict: Record<string, string> = {
   "Xe chữa cháy {a}": "消防車{a}",
   "Mô phỏng tình huống giao thông": "交通シーン・シミュレーション",
   "Mô phỏng theo Luật 36/2024": "法律36/2024号に基づくシミュレーション",
-  "Dựng tình huống trên đường – ngã tư, gần trường học, công trường, xe ưu tiên – rồi cho xe chạy theo luật: xem xe nào đi trước, xe nào phải nhường và vì sao, kèm căn cứ Luật 36/2024 và QCVN 41:2024.": "交差点、学校の近く、工事区間、優先車両など道路の場面をつくり、法律どおりに車を走らせます。どの車が先に進み、どの車が譲るのか、その理由を法律36/2024号とQCVN 41:2024の根拠とともに確かめましょう。",
+  "Dựng tình huống trên đường – ngã tư, gần trường học, công trường, xe ưu tiên – rồi cho xe chạy theo luật: xem xe nào đi trước, xe nào phải nhường và vì sao, kèm căn cứ Luật 36/2024 và QCVN 41:2024.":
+    "交差点、学校の近く、工事区間、優先車両など道路の場面をつくり、法律どおりに車を走らせます。どの車が先に進み、どの車が譲るのか、その理由を法律36/2024号とQCVN 41:2024の根拠とともに確かめましょう。",
 };
 export default dict;

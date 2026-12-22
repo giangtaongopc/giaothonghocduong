@@ -155,8 +155,7 @@ export function YieldOfficial() {
         )}
         <p className="shrink-0 text-xs text-muted">
           {tx(
-            "Cảnh 3D do máy dựng lại từ hình trong đề (mô tả: {ai}, chưa được thầy cô soát) – so với hình gốc bên cạnh. Đáp án theo bộ 600 câu hỏi sát hạch (Công văn 2262/CSGT-P5, Cục CSGT).",
-            { ai: c.describedBy },
+            "Cảnh 3D dựng lại từ hình trong đề, đang chờ thầy cô đối chiếu – bạn hãy so với hình gốc của câu hỏi. Đáp án theo bộ 600 câu hỏi sát hạch (Công văn 2262/CSGT-P5, Cục CSGT).",
           )}
         </p>
       </div>

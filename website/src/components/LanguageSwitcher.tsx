@@ -44,7 +44,7 @@ export function LanguageSwitcher() {
         className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-full bg-white px-2 text-sm font-extrabold text-ink hover:bg-cream focus-visible:outline-3 focus-visible:outline-info sm:gap-1.5 sm:px-3"
       >
         <Flag code={current.country} className="h-4 w-6 shrink-0" />
-        <span>{current.country}</span>
+        <span className="max-[379px]:hidden">{current.country}</span>
         <ChevronDown className={`hidden size-4 shrink-0 transition-transform min-[400px]:block ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
       {open && (
