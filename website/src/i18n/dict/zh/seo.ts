@@ -43,16 +43,19 @@ const dict: Record<string, string> = {
   "Gửi bài điểm nguy hiểm quanh trường": "投稿学校周边危险地点",
   "Học sinh gửi ảnh và mô tả một chỗ nguy hiểm trên đường đến trường.": "学生发送上学路上某个危险地点的照片和描述。",
   "Yêu cầu gỡ ảnh": "申请撤下照片",
-  "Cách yêu cầu gỡ ảnh có em hoặc con em mình trên trang Hoạt động của Giao Thông Học Đường.": "如何申请撤下 Giao Thông Học Đường 活动页面上有你或你孩子的照片。",
+  "Cách yêu cầu gỡ ảnh có em hoặc con em mình trên trang Hoạt động của Giao Thông Học Đường.":
+    "如何申请撤下 Giao Thông Học Đường 活动页面上有你或你孩子的照片。",
   "Bảng xếp hạng": "排行榜",
-  "Bảng xếp hạng theo ngày, tuần, tháng, theo trường và lớp của người chơi Giao Thông Học Đường.": "Giao Thông Học Đường 玩家排行榜：按日、周、月，按学校和班级。",
+  "Bảng xếp hạng theo ngày, tuần, tháng, theo trường và lớp của người chơi Giao Thông Học Đường.":
+    "Giao Thông Học Đường 玩家排行榜：按日、周、月，按学校和班级。",
   "Tra cứu chứng nhận": "证书查询",
   "Tra cứu chứng nhận hoàn thành do Giao Thông Học Đường cấp bằng mã chứng nhận.": "用证书编号查询 Giao Thông Học Đường 颁发的结业证书。",
   "Tính minh bạch – nguồn và độ chính xác": "透明度——来源与准确性",
   "Nội dung luật trên Giao Thông Học Đường lấy từ đâu, đối chiếu thế nào, phần nào là lời khuyên an toàn chứ không phải câu chữ của luật.":
     "Giao Thông Học Đường 上的法律内容来自哪里、如何核对，哪些部分是安全建议而非法律原文。",
   "Nguồn tài liệu và tài nguyên": "参考资料与资源",
-  "Danh sách văn bản, tài liệu, phông chữ, thư viện và tài nguyên dùng trong Giao Thông Học Đường.": "Giao Thông Học Đường 使用的文件、资料、字体、程序库和资源列表。",
+  "Danh sách văn bản, tài liệu, phông chữ, thư viện và tài nguyên dùng trong Giao Thông Học Đường.":
+    "Giao Thông Học Đường 使用的文件、资料、字体、程序库和资源列表。",
   "Chính sách dữ liệu": "数据政策",
   "Giao Thông Học Đường thu những dữ liệu gì của học sinh, dùng để làm gì và cách xoá.": "Giao Thông Học Đường 收集学生哪些数据、用于什么以及如何删除。",
   "Điều khoản sử dụng": "使用条款",
@@ -135,6 +138,9 @@ const dict: Record<string, string> = {
   "{x} – tình huống trên đường đến trường": "{x}——上学路上的情境",
   "Mô phỏng tình huống giao thông": "交通情境模拟",
   "Mô phỏng tình huống giao thông – cho xe chạy theo luật, xem vì sao": "交通情境模拟——车辆按法律行驶，看清原因",
-  "Dựng ngã tư có đèn, biển, xe ưu tiên; xem đoạn đường gần trường học, công trường, xe chữa cháy; cho xe chạy theo Luật 36/2024 kèm lời giải và căn cứ.": "搭建有信号灯、标志、优先车辆的路口；观看学校附近、施工路段、消防车经过的路段；车辆按第36/2024号法律行驶，附讲解和依据。",
+  "Dựng ngã tư có đèn, biển, xe ưu tiên; xem đoạn đường gần trường học, công trường, xe chữa cháy; cho xe chạy theo Luật 36/2024 kèm lời giải và căn cứ.":
+    "搭建有信号灯、标志、优先车辆的路口；观看学校附近、施工路段、消防车经过的路段；车辆按第36/2024号法律行驶，附讲解和依据。",
+  "Thoát Điểm Mù": "走出盲区",
+  "Tất cả các nhóm Thoát Điểm Mù": "走出盲区 – 全部分组",
 };
 export default dict;

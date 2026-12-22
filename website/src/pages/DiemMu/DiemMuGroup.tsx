@@ -3,6 +3,7 @@ import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Container, PageHeader } from "@/components/ui";
 import { getNhom, NGAN_HANG, soNhom, tinhHuongTrongNhom } from "@/diemMu/data";
+import { metaNhom, tinhHuongMo } from "@/diemMu/timKiem";
 import { AnhNho, Crumbs, ThamDinhNote, useDiemMuMeta, VaiBadge } from "./shared";
 import { useDmCovers } from "./useDm";
 
@@ -13,7 +14,8 @@ export default function DiemMuGroup() {
   const vai = q.get("vai");
   const n = Number(so);
   const nhom = getNhom(n);
-  useDiemMuMeta(nhom ? `Nhóm ${soNhom(n)}: ${nhom.ten} – Thoát Điểm Mù` : "Thoát Điểm Mù", nhom ? `Các tình huống điểm mù nhóm ${nhom.ten}.` : "");
+  const meta = nhom ? metaNhom(nhom) : { title: "Thoát Điểm Mù", description: "" };
+  useDiemMuMeta(meta.title, meta.description, tinhHuongMo(n).length > 0);
   if (!nhom) return <Navigate to="/thoat-diem-mu" replace />;
 
   const all = tinhHuongTrongNhom(n);

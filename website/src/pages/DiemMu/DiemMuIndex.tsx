@@ -4,11 +4,13 @@ import { ArrowRight } from "lucide-react";
 import { Container, PageHeader } from "@/components/ui";
 import { NGAN_HANG, soNhom, tenVai, tinhHuongTrongNhom } from "@/diemMu/data";
 import { VAI_IDS, type Vai } from "@/diemMu/types";
+import { metaTrangChinh } from "@/diemMu/timKiem";
 import { AnhNho, ChuaCoDuLieu, ThamDinhNote, useDiemMuMeta } from "./shared";
 import { useDmCovers } from "./useDm";
 
 export default function DiemMuIndex() {
-  useDiemMuMeta("Thoát Điểm Mù – 26 nhóm tình huống bị che khuất", "Nhận ra cái gì đang che ai trên đường và cách xử lý an toàn trước khi người bị che lộ ra.");
+  const meta = metaTrangChinh();
+  useDiemMuMeta(meta.title, meta.description, true);
   const covers = useDmCovers();
   const [q, setQ] = useSearchParams();
   const vaiQ = q.get("vai");

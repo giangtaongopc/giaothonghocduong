@@ -56,7 +56,8 @@ const dict: Record<string, string> = {
   "Danh sách văn bản, tài liệu, phông chữ, thư viện và tài nguyên dùng trong Giao Thông Học Đường.":
     "Giao Thông Học Đường에서 쓰는 문서, 자료, 글꼴, 라이브러리, 리소스 목록.",
   "Chính sách dữ liệu": "데이터 정책",
-  "Giao Thông Học Đường thu những dữ liệu gì của học sinh, dùng để làm gì và cách xoá.": "Giao Thông Học Đường가 학생의 어떤 데이터를 모으고, 어디에 쓰며, 어떻게 지우는지.",
+  "Giao Thông Học Đường thu những dữ liệu gì của học sinh, dùng để làm gì và cách xoá.":
+    "Giao Thông Học Đường가 학생의 어떤 데이터를 모으고, 어디에 쓰며, 어떻게 지우는지.",
   "Điều khoản sử dụng": "이용 약관",
   "Điều khoản sử dụng website Giao Thông Học Đường (giaothonghocduong.com).": "Giao Thông Học Đường 웹사이트(giaothonghocduong.com) 이용 약관.",
   "Trang chủ": "홈",
@@ -138,6 +139,9 @@ const dict: Record<string, string> = {
   "{x} – tình huống trên đường đến trường": "{x} – 등굣길 상황",
   "Mô phỏng tình huống giao thông": "교통 상황 시뮬레이션",
   "Mô phỏng tình huống giao thông – cho xe chạy theo luật, xem vì sao": "교통 상황 시뮬레이션 – 법대로 차를 움직이고 이유를 확인",
-  "Dựng ngã tư có đèn, biển, xe ưu tiên; xem đoạn đường gần trường học, công trường, xe chữa cháy; cho xe chạy theo Luật 36/2024 kèm lời giải và căn cứ.": "신호등·표지·우선 차량이 있는 교차로를 만들고, 학교 근처·공사 구간·소방차가 지나는 도로를 보며, 법률 36/2024호대로 차를 움직입니다. 설명과 근거 포함.",
+  "Dựng ngã tư có đèn, biển, xe ưu tiên; xem đoạn đường gần trường học, công trường, xe chữa cháy; cho xe chạy theo Luật 36/2024 kèm lời giải và căn cứ.":
+    "신호등·표지·우선 차량이 있는 교차로를 만들고, 학교 근처·공사 구간·소방차가 지나는 도로를 보며, 법률 36/2024호대로 차를 움직입니다. 설명과 근거 포함.",
+  "Thoát Điểm Mù": "사각지대 탈출",
+  "Tất cả các nhóm Thoát Điểm Mù": "사각지대 탈출 – 모든 그룹",
 };
 export default dict;

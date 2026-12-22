@@ -44,6 +44,7 @@ import {
 import { coMoPhong } from "@/diemMu/scene/load";
 import type { VariantId } from "@/diemMu/scene/types";
 import type { TinhHuong, XeLonId } from "@/diemMu/types";
+import { metaTinhHuong, moTimKiem } from "@/diemMu/timKiem";
 import { ChiaSe } from "./ChiaSe";
 import { Gallery } from "./Gallery";
 import { Crumbs, ThamDinhNote, useDiemMuMeta, VaiBadge } from "./shared";
@@ -123,7 +124,8 @@ function useManHep() {
 export default function DiemMuSituation() {
   const { id } = useParams();
   const t = getTinhHuong(id);
-  useDiemMuMeta(t ? `${t.ten} – Thoát Điểm Mù` : "Thoát Điểm Mù", t ? t.mo_ta : "");
+  const meta = t ? metaTinhHuong(t) : { title: "Thoát Điểm Mù", description: "" };
+  useDiemMuMeta(meta.title, meta.description, moTimKiem(t?.id));
   if (!t) return <Navigate to="/thoat-diem-mu" replace />;
   if (id !== t.id) return <Navigate to={`/thoat-diem-mu/${t.id}`} replace />;
   return <TinhHuongView key={t.id} t={t} />;
