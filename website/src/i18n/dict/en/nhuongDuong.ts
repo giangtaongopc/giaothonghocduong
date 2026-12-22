@@ -283,8 +283,8 @@ const dict: Record<string, string> = {
   "Chọn câu": "Choose a question",
   "Câu {so}": "Question {so}",
   "Câu sau": "Next question",
-  "Cảnh 3D do máy dựng lại từ hình trong đề (mô tả: {ai}, chưa được thầy cô soát) – so với hình gốc bên cạnh. Đáp án theo bộ 600 câu hỏi sát hạch (Công văn 2262/CSGT-P5, Cục CSGT).":
-    "3D scene rebuilt by the computer from the exam picture (described by: {ai}, not yet checked by teachers) – compare it with the original picture. Answers follow the official 600-question driving test bank (Official Letter 2262/CSGT-P5, Traffic Police Department).",
+  "Cảnh 3D dựng lại từ hình trong đề, đang chờ thầy cô đối chiếu – bạn hãy so với hình gốc của câu hỏi. Đáp án theo bộ 600 câu hỏi sát hạch (Công văn 2262/CSGT-P5, Cục CSGT).":
+    "3D scene rebuilt from the exam picture, awaiting a check by teachers – compare it with the question's original picture. Answers follow the official 600-question driving test bank (Official Letter 2262/CSGT-P5, Traffic Police Department).",
   "Bộ 600 câu hỏi sát hạch": "600-question driving test bank",
   "Hình câu {so} trong bộ 600 câu hỏi sát hạch": "Picture of question {so} in the 600-question driving test bank",
   "Phương án": "Options",
@@ -513,6 +513,7 @@ const dict: Record<string, string> = {
   "Xe chữa cháy {a}": "Fire engine {a}",
   "Mô phỏng tình huống giao thông": "Traffic situation simulator",
   "Mô phỏng theo Luật 36/2024": "Simulated by Law 36/2024",
-  "Dựng tình huống trên đường – ngã tư, gần trường học, công trường, xe ưu tiên – rồi cho xe chạy theo luật: xem xe nào đi trước, xe nào phải nhường và vì sao, kèm căn cứ Luật 36/2024 và QCVN 41:2024.": "Build a road situation – an intersection, a school zone, roadworks, a priority vehicle – then let the vehicles move by the law: see who goes first, who must give way and why, with the basis in Law 36/2024 and QCVN 41:2024.",
+  "Dựng tình huống trên đường – ngã tư, gần trường học, công trường, xe ưu tiên – rồi cho xe chạy theo luật: xem xe nào đi trước, xe nào phải nhường và vì sao, kèm căn cứ Luật 36/2024 và QCVN 41:2024.":
+    "Build a road situation – an intersection, a school zone, roadworks, a priority vehicle – then let the vehicles move by the law: see who goes first, who must give way and why, with the basis in Law 36/2024 and QCVN 41:2024.",
 };
 export default dict;

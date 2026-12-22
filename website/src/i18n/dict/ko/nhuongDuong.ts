@@ -278,8 +278,8 @@ const dict: Record<string, string> = {
   "Chọn câu": "문제 선택",
   "Câu {so}": "{so}번 문제",
   "Câu sau": "다음 문제",
-  "Cảnh 3D do máy dựng lại từ hình trong đề (mô tả: {ai}, chưa được thầy cô soát) – so với hình gốc bên cạnh. Đáp án theo bộ 600 câu hỏi sát hạch (Công văn 2262/CSGT-P5, Cục CSGT).":
-    "3D 장면은 시험 그림을 바탕으로 컴퓨터가 다시 만든 것입니다(설명: {ai}, 선생님 검토 전) – 옆의 원본 그림과 비교해 보세요. 정답은 600문항 운전면허 시험 문제집(공문 2262/CSGT-P5, 교통경찰국)을 따릅니다.",
+  "Cảnh 3D dựng lại từ hình trong đề, đang chờ thầy cô đối chiếu – bạn hãy so với hình gốc của câu hỏi. Đáp án theo bộ 600 câu hỏi sát hạch (Công văn 2262/CSGT-P5, Cục CSGT).":
+    "3D 장면은 시험 그림을 바탕으로 다시 만든 것이며 선생님의 검토를 기다리고 있습니다 – 문제의 원본 그림과 비교해 보세요. 정답은 600문항 운전면허 시험 문제집(공문 2262/CSGT-P5, 교통경찰국)을 따릅니다.",
   "Bộ 600 câu hỏi sát hạch": "600문항 운전면허 시험 문제집",
   "Hình câu {so} trong bộ 600 câu hỏi sát hạch": "600문항 운전면허 시험 문제집 {so}번 문제 그림",
   "Phương án": "보기",
@@ -505,6 +505,7 @@ const dict: Record<string, string> = {
   "Xe chữa cháy {a}": "소방차 {a}",
   "Mô phỏng tình huống giao thông": "교통 상황 시뮬레이션",
   "Mô phỏng theo Luật 36/2024": "법률 36/2024호에 따른 시뮬레이션",
-  "Dựng tình huống trên đường – ngã tư, gần trường học, công trường, xe ưu tiên – rồi cho xe chạy theo luật: xem xe nào đi trước, xe nào phải nhường và vì sao, kèm căn cứ Luật 36/2024 và QCVN 41:2024.": "교차로, 학교 근처, 공사 구간, 우선 차량 등 도로 상황을 만들고 법에 따라 차를 움직여 보세요. 어느 차가 먼저 가고 어느 차가 양보해야 하는지, 그 이유를 법률 36/2024호와 QCVN 41:2024 근거와 함께 볼 수 있습니다.",
+  "Dựng tình huống trên đường – ngã tư, gần trường học, công trường, xe ưu tiên – rồi cho xe chạy theo luật: xem xe nào đi trước, xe nào phải nhường và vì sao, kèm căn cứ Luật 36/2024 và QCVN 41:2024.":
+    "교차로, 학교 근처, 공사 구간, 우선 차량 등 도로 상황을 만들고 법에 따라 차를 움직여 보세요. 어느 차가 먼저 가고 어느 차가 양보해야 하는지, 그 이유를 법률 36/2024호와 QCVN 41:2024 근거와 함께 볼 수 있습니다.",
 };
 export default dict;

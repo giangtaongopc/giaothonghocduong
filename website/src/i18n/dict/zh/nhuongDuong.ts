@@ -275,8 +275,8 @@ const dict: Record<string, string> = {
   "Chọn câu": "选择题目",
   "Câu {so}": "第{so}题",
   "Câu sau": "下一题",
-  "Cảnh 3D do máy dựng lại từ hình trong đề (mô tả: {ai}, chưa được thầy cô soát) – so với hình gốc bên cạnh. Đáp án theo bộ 600 câu hỏi sát hạch (Công văn 2262/CSGT-P5, Cục CSGT).":
-    "3D场景由电脑根据试题图片重建（描述：{ai}，尚未经老师审核）——请与旁边的原图对照。答案以600题驾驶考试题库为准（第2262/CSGT-P5号公文，交警局）。",
+  "Cảnh 3D dựng lại từ hình trong đề, đang chờ thầy cô đối chiếu – bạn hãy so với hình gốc của câu hỏi. Đáp án theo bộ 600 câu hỏi sát hạch (Công văn 2262/CSGT-P5, Cục CSGT).":
+    "3D场景根据试题图片重建，正在等待老师核对——请与题目的原图对照。答案以600题驾驶考试题库为准（第2262/CSGT-P5号公文，交警局）。",
   "Bộ 600 câu hỏi sát hạch": "600题驾驶考试题库",
   "Hình câu {so} trong bộ 600 câu hỏi sát hạch": "600题驾驶考试题库中第{so}题的图片",
   "Phương án": "选项",
@@ -490,6 +490,7 @@ const dict: Record<string, string> = {
   "Xe chữa cháy {a}": "消防车{a}",
   "Mô phỏng tình huống giao thông": "交通情境模拟",
   "Mô phỏng theo Luật 36/2024": "依据第36/2024号法律模拟",
-  "Dựng tình huống trên đường – ngã tư, gần trường học, công trường, xe ưu tiên – rồi cho xe chạy theo luật: xem xe nào đi trước, xe nào phải nhường và vì sao, kèm căn cứ Luật 36/2024 và QCVN 41:2024.": "搭建道路情境——路口、学校附近、施工路段、优先车辆——然后让车辆按法律行驶：看看谁先走、谁必须让行以及原因，并附第36/2024号法律和QCVN 41:2024的依据。",
+  "Dựng tình huống trên đường – ngã tư, gần trường học, công trường, xe ưu tiên – rồi cho xe chạy theo luật: xem xe nào đi trước, xe nào phải nhường và vì sao, kèm căn cứ Luật 36/2024 và QCVN 41:2024.":
+    "搭建道路情境——路口、学校附近、施工路段、优先车辆——然后让车辆按法律行驶：看看谁先走、谁必须让行以及原因，并附第36/2024号法律和QCVN 41:2024的依据。",
 };
 export default dict;
