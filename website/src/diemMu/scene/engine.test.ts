@@ -1607,7 +1607,9 @@ describe("nhóm 10 – cấu tạo phương tiện và trang bị", () => {
         `t=${t}`,
       ).toBe(false);
     }
-    for (let t = 0; t < sc.variants.right.duration; t += 0.05) expect(z("right", t).length, `t=${t}`).toBe(1);
+    const re = sc.actors[0].extraZones![0].tu!.right!;
+    expect(z("right", re - 0.1)).toEqual([]);
+    for (let t = re; t < sc.variants.right.duration; t += 0.05) expect(z("right", t).length, `t=${t}`).toBe(1);
     const cho = ev.find((e) => e.type === "wait" && e.by === "p")!.t;
     expect(ev.some((e) => e.type === "go" && e.by === "p" && e.t > cho)).toBe(true);
     expect(ev.some((e) => e.type === "nhin" && e.by === "p" && e.t < cho)).toBe(true);
