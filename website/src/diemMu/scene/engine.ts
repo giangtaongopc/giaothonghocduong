@@ -349,7 +349,8 @@ export function trongKhung(scene: Scene, p: { x: number; y: number }, le = 1): b
 }
 
 /**
- * Xe/người có hiện trong cảnh lúc t không: vật đứng yên luôn hiện; xe chạy ra khỏi khung cảnh thì ẩn; người có khoảng `hien`
+ * Xe/người có hiện trong cảnh lúc t không: vật đứng yên và xe của Bạn luôn hiện (khung hình bám theo Bạn, ẩn thì chỉ thấy đường
+ * trống – BM003, 004, 005); xe khác chạy ra khỏi khung cảnh thì ẩn; người có khoảng `hien`
  * (tài xế xuống xe, trẻ được dắt vào nhà) chỉ hiện trong khoảng đó.
  */
 export function hienXe(scene: Scene, variant: VariantId, actor: SceneActor, t: number): boolean {
@@ -358,7 +359,7 @@ export function hienXe(scene: Scene, variant: VariantId, actor: SceneActor, t: n
     if (!k || t < k[0] || t > k[1]) return false;
   }
   const tr = scene.variants[variant].tracks[actor.id];
-  if (!tr || tr.length < 2) return true;
+  if (!tr || tr.length < 2 || actor.role === "player") return true;
   return trongKhung(scene, poseOf(scene, variant, actor, t));
 }
 
@@ -424,6 +425,9 @@ export function mocSuKien(scene: Scene, variant: VariantId): { t: number; loai: 
   }
   return out;
 }
+
+/** Chữ sự kiện cho khung nhỏ (điện thoại): bỏ phần chú trong ngoặc sau chữ Bạn, vd. "Bạn (xe máy từ đường nhánh)" → "Bạn". */
+export const chuGon = (chu: string) => chu.replace(/Bạn \([^()]*\)/g, "Bạn");
 
 /** Người đi bộ (kể cả học sinh, trẻ em, công nhân) – không vẽ như xe. */
 export const laNguoiDiBo = (type: string, vocab: Vocab) =>

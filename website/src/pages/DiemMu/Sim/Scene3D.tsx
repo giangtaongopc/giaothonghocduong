@@ -12,7 +12,7 @@ import { Scooter, type Blink, type TuThe } from "@/game/components/Scooter";
 import { Pedestrian } from "@/game/components/StreetProps";
 import { RIDE_FIT, type Ride } from "@/game/drive/riderPose";
 import { Sedan, Van } from "@/vehicles3d/models";
-import { chonHuongMay, type DatMay, type VatChe } from "@/diemMu/scene/camera";
+import { chonHuongMay, heSoLui, type DatMay, type VatChe } from "@/diemMu/scene/camera";
 import {
   caoDo,
   gocDoc,
@@ -58,6 +58,8 @@ export interface Canh3DProps {
   onPerf?: (fps: number, calls: number) => void;
   /** lớp vùng đang hiện (nút trong chú giải) */
   hien?: LopHien;
+  /** thanh thời gian + nút nằm đè lên khung (điện thoại, toàn màn hình): máy lùi vừa đủ để xe không khuất sau chúng */
+  phu?: boolean;
 }
 
 const MAU_VACH: Record<string, string> = { yellow: "#F2C200", white: "#FFFFFF", red: "#E5383B" };
@@ -1328,7 +1330,8 @@ const datToanCanh = (sp: number, doc = false): DatMay => {
   return { lui: 11 + sp * 0.35 + them * 0.9, cao: 12 + sp * 0.5 - them * 0.1 };
 };
 
-function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU }: Canh3DProps) {
+function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU, phu = false }: Canh3DProps) {
+  const size = useThree((s) => s.size);
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const gl = useThree((s) => s.gl);
   const player = scene.actors.find((a) => a.role === "player") ?? scene.actors[0];
@@ -1512,6 +1515,23 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU }: 
         pos.set(bx, my0 + caoDo(scene, pp.x, pp.y), -by);
         look.set(fx, (rb ? 0 : e - 0.2) + caoDo(scene, fx, fy), -fy);
         fov = 70;
+      }
+      if (phu && (goc === "toan-canh" || goc === "tren-cao")) {
+        // xe bạn + xe nguy hiểm trong 25 m không được khuất sau thanh thời gian (≈ 58 px), chữ sự kiện, hàng nút trên (≈ 50 px)
+        const thay: [number, number, number][] = [];
+        for (const a of scene.actors) {
+          if (a.id !== player.id && a.role !== "hazard") continue;
+          if (!hienXe(scene, variant, a, t)) continue;
+          const q = poseOf(scene, variant, a, t);
+          if (Math.hypot(q.x - pp.x, q.y - pp.y) <= 25) thay.push([q.x, 0.6 + caoDo(scene, q.x, q.y), -q.y]);
+        }
+        // đang mở đầu bám xe khác (camera.theo) mà bạn còn ở xa: không kéo khung về bạn
+        const theo = scene.camera?.theo;
+        if (thay.length && !(theo && t < theo.den)) {
+          const le = { tren: Math.min(0.3, 56 / size.height), duoi: Math.min(0.32, 92 / size.height), ngang: 0.08 };
+          const he = heSoLui([pos.x, pos.y, pos.z], [look.x, look.y, look.z], fov, size.width / size.height, thay, le);
+          pos.sub(look).multiplyScalar(he).add(look);
+        }
       }
       if (k.dau) {
         k.pos.copy(pos);
