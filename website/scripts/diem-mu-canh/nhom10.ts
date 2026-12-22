@@ -40,7 +40,7 @@ const nemCotA = (k: number): P[] => vungCotA(k).map(([x, y]) => [r2(x), r2(y)]);
  */
 export function vaBM046(sc: SceneJson) {
   ngaTu(sc, { hm: MEP, hn: MEP, rc: 6, nam: true, bac: true, lanNgang: [3.5], lanChinh: [3.5], dai: 140 });
-  const YZ = 16; // tâm vạch người đi bộ (rộng 3 m)
+  const YZ = 18; // tâm vạch người đi bộ (rộng 3 m)
   // vạch dọc của nhánh bắc bắt đầu sau vạch người đi bộ
   sc.markings = (sc.markings as Vach[])
     .map((m) => (m.pts.every((p) => p[1] > 5 && Math.abs(p[0]) < 7) ? { ...m, pts: m.pts.map(([x, y]) => [x, Math.max(y, YZ + 2.2)] as P) } : m))
@@ -60,8 +60,8 @@ export function vaBM046(sc: SceneJson) {
   ];
   const X0 = -30;
   const R = 7;
-  const VR = 2.5; // rẽ 9 km/h
-  const VN = 1.25;
+  const VR = 3; // rẽ 11 km/h
+  const VN = 1.5;
   const XRA = 1.75;
   const xa = XRA - R;
   const qCung = xa - X0;
@@ -106,7 +106,20 @@ export function vaBM046(sc: SceneJson) {
     ),
   );
   // lúc cả thân người đã nằm sau cột A (đang rẽ)
+  const tRe0 = timLuc(0, 40, (t) => C0.truc(t).h > 3 * RAD);
   const tKhuat = r2(timLuc(t0, 40, (t) => C0.truc(t).h > 45 * RAD && gocNhin(C0, mk, t) <= gocThang[1] / RAD));
+  // cột chỉ che 6°: tới gần thì thân người (0,45 m) rộng hơn phần bị che, ló ra – nhưng còn quá gần, chưa kịp phản xạ
+  const tLo = r2(
+    timLuc(tKhuat + 0.5, 40, (t) => {
+      const [ex, ey] = mat(C0, t);
+      const [px, py] = viTri(mk, t);
+      const nua = Math.atan2(0.225, Math.hypot(px - ex, py - ey)) / RAD;
+      const g = gocNhin(C0, mk, t);
+      return g + nua > gocThang[1] / RAD + nua * 0.6 || g - nua < gocThang[0] / RAD - nua * 0.6;
+    }),
+  );
+  if (tVa - tLo > PHAN_XA || tLo - tKhuat < 1.5) throw new Error("BM046: khuất " + tKhuat + " → " + tLo + ", va " + tVa);
+  const tBatRe = r2(tRe0);
   const sai = sc.variants.wrong;
   sai.duration = tron4(tVa + 2.5);
   const Cs = xe(dg, cdS(tVa), OTO);
@@ -119,6 +132,7 @@ export function vaBM046(sc: SceneJson) {
       { t: tXn, type: "xi_nhan", by: "p", huong: 1 },
       { t: t0, type: "go", by: "h" },
       { t: tKhuat, type: "khuat_cot", by: "h" },
+      { t: tLo, type: "seen", by: "p", target: "h" },
       { t: tVa, type: "collision", a: "p", b: "h", x: r2(cham[0]), y: r2(cham[1]), kmh: vVa },
     ],
     tVa,
@@ -175,7 +189,7 @@ export function vaBM046(sc: SceneJson) {
   const N = 6;
   const KHONG = 999;
   const cot = { name: "cot_a_trai", label: "Bị cột A che", hmax: 9 };
-  const vung: VungKhuat[] = [{ ...cot, poly: nemCotA(0), den: { right: tNhin } }];
+  const vung: VungKhuat[] = [{ ...cot, poly: nemCotA(0), tu: { wrong: tBatRe, right: tBatRe }, den: { right: tNhin } }];
   for (let i = 0; i < N; i++)
     vung.push({
       ...cot,
@@ -204,13 +218,13 @@ export function vaBM046(sc: SceneJson) {
     { id: "h", type: "nguoi_di_bo", role: "hazard", label: "Người đi bộ" },
   ] as ActorDu[];
   sai.story =
-    "Bạn rẽ trái, mắt chỉ nhìn thẳng theo hướng đầu xe. Cột A – thanh đứng giữa kính trước và kính cửa – che đúng người đang đi trên vạch. Xe và người tiến cùng nhịp nên người nằm mãi sau cột A, bạn không hề thấy cho tới lúc chạm.";
+    "Bạn rẽ trái, mắt chỉ nhìn thẳng theo hướng đầu xe. Cột A – thanh đứng giữa kính trước và kính cửa – che đúng người đang đi trên vạch. Xe và người tiến cùng nhịp nên người nằm mãi sau cột A, bạn không hề thấy. Tới sát người mới ló ra khỏi cột thì đã không còn kịp phanh.";
   dung.story =
     "Vừa rẽ chậm, bạn vừa nghiêng người nhìn cả hai phía cột A nên thấy người đang sang đường. Bạn dừng trước vạch, chờ người đi qua hẳn đầu xe rồi mới đi tiếp.";
   sc.conflict = { x: r2(cham[0]), y: r2(cham[1]), note: "Cột A trái che người đi bộ trên vạch suốt lúc ô tô rẽ." };
   sc.camera = null;
   khungTheoBan(sc);
-  return { tVa, tKhuat, che: tot.che, t0, tNhin, tDungD, tDi, vVa, dur: [sai.duration, dung.duration] };
+  return { tVa, tKhuat, tLo, che: tot.che, t0, tNhin, tDungD, tDi, vVa, dur: [sai.duration, dung.duration] };
 }
 
 // ───────────────────────── BM048 ─────────────────────────

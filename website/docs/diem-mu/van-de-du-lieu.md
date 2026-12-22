@@ -382,10 +382,10 @@ nhìn ghi ở `actor.trangBi` (cột A, hành lý, gương lệch, hàng cồng 
 Luật đối chiếu nguyên văn Luật 36/2024/QH15: Điều 13 khoản 2 (chuyển làn: báo trước, quan sát trước / sau / hai bên), Điều 15 khoản 2, 3
 (chuyển hướng; nhường người đi bộ), Điều 16 khoản 1 (lùi xe), Điều 33 khoản 3 điểm đ và khoản 5 (hàng trên xe máy: mỗi bên ≤ 0,3 m so với
 giá đèo, phía sau ≤ 0,5 m, cao ≤ 2 m tính từ mặt đường). Căn cứ BM049 bỏ Điều 15 khoản 2 (đó là rẽ / quay đầu), giữ Điều 13 khoản 2; BM050 thêm Điều 33 khoản 5.
-**Số giả định**: tốc độ, gia tốc, phản xạ 0,75 s, bề rộng góc che của cột A (trái ± 5°), độ lệch gương, kích thước vali / kiện hàng.
+**Số giả định**: tốc độ, gia tốc, phản xạ 0,75 s, bề rộng góc che của cột A (trái ± 3°), độ lệch gương, kích thước vali / kiện hàng.
 
-1. **BM046** – ô tô rẽ trái ở ngã tư, người đi bộ sang đường ở nhánh rẽ. Người và cột A bên trái dịch cùng nhịp nên bị che ≈ 3 s trước va chạm
-   (≈ 9 km/h). Nên làm: nghiêng người nhìn hai phía cột A, dừng trước vạch nhường người đi bộ.
+1. **BM046** – ô tô rẽ trái ở ngã tư, người đi bộ sang đường ở nhánh rẽ. Người và cột A bên trái dịch cùng nhịp nên bị che ≈ 2,5 s, tới sát mới ló ra
+   (≈ 11 km/h). Nên làm: nghiêng người nhìn hai phía cột A, dừng trước vạch nhường người đi bộ.
 2. **BM048** – bãi đỗ xe, lùi ra khỏi ô. Đừng làm: vali kín kính sau, gương giữa chỉ thấy đồ → va xe đạp ≈ 13 km/h (tổng hai xe). Nên làm: xuống
    xe xếp lại thấp hơn mép kính, lùi chậm, dừng nhường xe đạp.
 3. **BM049** – xe máy gương trái lệch chỉ thấy nhà ven đường, sang làn vượt xe đạp → ô tô phía sau chạm ≈ 12 km/h. Nên làm: chỉnh gương lúc
@@ -398,3 +398,7 @@ giá đèo, phía sau ≤ 0,5 m, cao ≤ 2 m tính từ mặt đường). Căn c
   DỊCH chỗ theo mắt chứ không biến mất, script + test kiểm người đi bộ lọt hẳn ra ngoài vùng đó. Mức nghiêng 0,18 m ra trước, 0,16 m sang phải là số giả định.
 - 23/12 BM046 góp ý lần 2 "ra tới giữa đường điểm mù ở đâu": vùng khuất kéo tới 32 m (trước cắt cụt ở 15 m giữa đường); vạch người đi bộ cách tâm ngã tư 16 m, xe rẽ
   9 km/h, người đi 1,25 m/s (số giả định) để người nằm sau cột A lâu hơn; thêm sự kiện `khuat_cot` báo lúc người lọt vào sau cột.
+- 23/12 BM046 góp ý lần 3 "ngoài đời không có điểm mù đó": tra nguồn – Quy định UN số 125 mục 5.1.2: mỗi cột A che không quá **6°** (đo theo hai điểm mắt); trước vẽ 10° là quá rộng.
+  Nay vẽ 6° (mức tối đa cho phép, không phải số đo một xe cụ thể), chỉ vẽ từ lúc bắt đầu rẽ; vạch cách tâm ngã tư 18 m, xe 11 km/h, người 1,5 m/s (giả định). Cột 6° không che nổi cả người ở
+  rất gần: người ló ra ≈ 0,7 s trước va chạm (coi là nhận ra khi lộ ≈ 20% bề ngang thân – giả định), ngắn hơn thời gian phản xạ 0,75 s nên không kịp phanh.
+  Nguồn: https://eur-lex.europa.eu/eli/reg/2010/125(2)/oj/eng ; thử nghiệm che khuất khi rẽ: Matsui & Oikawa 2024, SAE 2024-22-0002 (chỉ đọc được tóm tắt).

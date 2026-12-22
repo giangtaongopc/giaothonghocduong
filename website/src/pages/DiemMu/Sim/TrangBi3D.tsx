@@ -8,7 +8,7 @@ import { RoundedBox } from "@react-three/drei";
 import { LAYER_CAB_INSIDE } from "@/game/drive/DriverSeat";
 import type { SeatPose } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
 import { poseOf, trangBiConLoi } from "@/diemMu/scene/engine";
-import { MAT_LAI, mucNghieng, NGHIENG, R_DAU, tiaCotA } from "@/diemMu/scene/cotA";
+import { hienCotA, MAT_LAI, mucNghieng, NGHIENG, R_DAU, tiaCotA } from "@/diemMu/scene/cotA";
 import { MAU_MU } from "@/diemMu/scene/tamNhin";
 import type { Scene, SceneActor, VariantId } from "@/diemMu/scene/types";
 
@@ -122,6 +122,7 @@ export function TiaCotA3D({
 }) {
   const mat = useRef<THREE.Mesh>(null);
   const nhan = useRef<THREE.Group>(null);
+  const ca = useRef<THREE.Group>(null);
   const geo = useMemo(() => {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(9), 3).setUsage(THREE.DynamicDrawUsage));
@@ -129,6 +130,7 @@ export function TiaCotA3D({
   }, []);
   useLayoutEffect(() => () => geo.dispose(), [geo]);
   useFrame(() => {
+    if (ca.current) ca.current.visible = hienCotA(actor, variant, layT());
     const {
       mat: [ex, ey],
       goc,
@@ -142,7 +144,7 @@ export function TiaCotA3D({
     nhan.current?.position.set(ex + 8 * Math.cos(g), 0.3, -(ey + 8 * Math.sin(g)));
   });
   return (
-    <>
+    <group ref={ca}>
       <mesh geometry={geo} renderOrder={7} frustumCulled={false}>
         <meshBasicMaterial color={MAU_MU} transparent opacity={0.6} depthTest={false} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
@@ -151,15 +153,15 @@ export function TiaCotA3D({
         <meshBasicMaterial color="#FFC20E" transparent depthTest={false} />
       </mesh>
       <group ref={nhan}>{children}</group>
-    </>
+    </group>
   );
 }
 
 /** Vị trí hai cột A theo mắt người lái: khớp vùng khuất trong dữ liệu (scripts/diem-mu-canh/nhom10.ts COT_A: 27° trái, 57° phải). */
 const MAT = { x: MAT_LAI[0], z: -MAT_LAI[1] };
 const COT = [
-  { goc: 27, xa: 0.8, rong: 0.14 },
-  { goc: -57, xa: 1.3, rong: 0.16 },
+  { goc: 27, xa: 0.8, rong: 0.084 },
+  { goc: -57, xa: 1.3, rong: 0.136 },
 ];
 /** Cột A + mép trên kính trước + mép táp-lô – chỉ máy quay ở ghế lái thấy (lớp LAYER_CAB_INSIDE). */
 export function CotA3D() {

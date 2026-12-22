@@ -15,7 +15,7 @@ import {
   trangBiConLoi,
 } from "@/diemMu/scene/engine";
 import { MAU_CHE, LOP_HIEN_DU, MAU_MU, MAU_QUET, hinhThang, tamNhinVe, type LopHien, type Khoang } from "@/diemMu/scene/tamNhin";
-import { mucNghieng, R_DAU, tiaCotA } from "@/diemMu/scene/cotA";
+import { hienCotA, mucNghieng, R_DAU, tiaCotA } from "@/diemMu/scene/cotA";
 import { khung2D } from "@/diemMu/scene/khung2d";
 import type { Pt, Scene, SceneActor, VariantId, Vocab } from "@/diemMu/scene/types";
 import { drawSign } from "@/signs/draw";
@@ -267,6 +267,7 @@ function Xe2D({ scene, vocab, variant, actor, t, chu }: { scene: Scene; vocab: V
             <rect x={-L / 2} y={-W / 2} width={L} height={W} rx={Math.min(W, L) * 0.22} fill={mau} stroke="#1F2937" strokeWidth={0.1} />
             {L > 3 && <rect x={L * 0.05} y={-W * 0.36} width={L * 0.2} height={W * 0.72} rx={0.12} fill="#DDE7F0" opacity={0.85} />}
             {actor.trangBi?.loai === "cot_a" &&
+              hienCotA(actor, variant, t) &&
               // tia từ mắt người lái qua cột A, nối với vùng khuất trên đường
               (() => {
                 const {
