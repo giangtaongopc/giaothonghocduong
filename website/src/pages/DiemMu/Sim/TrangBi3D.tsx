@@ -70,18 +70,34 @@ export function DoDac3D({ actor, variant, layT, trongXe }: { actor: SceneActor; 
   const loai = actor.trangBi?.loai;
   if (loai === "hanh_ly")
     return (
-      <HaiTrangThai
-        actor={actor}
-        variant={variant}
-        layT={layT}
-        vuong={
-          trongXe
-            ? VALI.map(([z, m], i) => <Kien key={z} p={[-0.25, 1.17 + 0.02 * i, z * 1.13]} s={[0.4, 0.8, 0.55]} mau={m} />)
-            : // vali ép sát mặt trong kính sau (kính nghiêng ~47°) – nhìn từ ngoài thấy kín cả ô kính
-              VALI.map(([z, m]) => <Kien key={z} p={[-1.42, 1.44, z]} s={[0.66, 0.16, 0.46]} mau={m} rz={0.82} />)
-        }
-        gon={trongXe ? VALI.map(([z, m]) => <Kien key={z} p={[-0.6, 0.72, z * 1.1]} s={[0.4, 0.36, 0.5]} mau={m} />) : null}
-      />
+      <>
+        {/* ngồi ghế lái thì mô hình xe ẩn: dựng lại hai hông + cột sau để gương ngoài soi thấy hông xe che bớt phía sau như thật */}
+        {trongXe &&
+          [-1, 1].map((s) => (
+            <group key={s}>
+              <mesh position={[-1.15, 0.68, s * 0.93]}>
+                <boxGeometry args={[2.5, 0.72, 0.04]} />
+                <meshLambertMaterial color={actor.color ?? "#64748b"} />
+              </mesh>
+              <mesh position={[-1.2, 1.34, s * 0.92]}>
+                <boxGeometry args={[2.4, 0.64, 0.04]} />
+                <meshLambertMaterial color={actor.color ?? "#64748b"} />
+              </mesh>
+            </group>
+          ))}
+        <HaiTrangThai
+          actor={actor}
+          variant={variant}
+          layT={layT}
+          vuong={
+            trongXe
+              ? VALI.map(([z, m], i) => <Kien key={z} p={[-0.25, 1.17 + 0.02 * i, z * 1.13]} s={[0.4, 0.8, 0.55]} mau={m} />)
+              : // vali ép sát mặt trong kính sau (kính nghiêng ~47°) – nhìn từ ngoài thấy kín cả ô kính
+                VALI.map(([z, m]) => <Kien key={z} p={[-1.42, 1.44, z]} s={[0.66, 0.16, 0.46]} mau={m} rz={0.82} />)
+          }
+          gon={trongXe ? VALI.map(([z, m]) => <Kien key={z} p={[-0.6, 0.72, z * 1.1]} s={[0.4, 0.36, 0.5]} mau={m} />) : null}
+        />
+      </>
     );
   if (loai === "hang_cong_kenh")
     return (

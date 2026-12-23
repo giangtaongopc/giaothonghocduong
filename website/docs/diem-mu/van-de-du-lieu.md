@@ -386,8 +386,11 @@ giá đèo, phía sau ≤ 0,5 m, cao ≤ 2 m tính từ mặt đường). Căn c
 
 1. **BM046** – ô tô rẽ trái ở ngã tư, người đi bộ sang đường ở nhánh rẽ. Người và cột A bên trái dịch cùng nhịp nên bị che ≈ 2,5 s, tới sát mới ló ra
    (≈ 11 km/h). Nên làm: nghiêng người nhìn hai phía cột A, dừng trước vạch nhường người đi bộ.
-2. **BM048** – bãi đỗ xe, lùi ra khỏi ô. Đừng làm: vali kín kính sau, gương giữa chỉ thấy đồ → va xe đạp ≈ 13 km/h (tổng hai xe). Nên làm: xuống
-   xe xếp lại thấp hơn mép kính, lùi chậm, dừng nhường xe đạp.
+2. **BM048** (dựng lại 23/12 theo góp ý "đường này là đường gì… người ta sẽ lùi xe vô chứ") – bãi đỗ xe trạm dừng nghỉ có cổng, bảng tên, nhà hàng. Bạn chở vali đi
+   chơi xa, chạy quá ô trống rồi lùi vào ô; người đi bộ từ nhà hàng ra, vòng sau đuôi xe để tới xe mình. Đừng làm: vali kín kính sau → người bị che trọn ≈ 2,4 s, chạm ở
+   ≈ 5 km/h. Nên làm: vali xếp thấp hơn mép kính từ trước chuyến đi, nhìn đủ gương + kính sau, lùi chậm, dừng nhường rồi lùi tiếp vào ô.
+   Vùng khuất là dải ngay sau đuôi xe, thu hẹp dần: phía ngoài đường nối gương ngoài – góc đuôi xe thì gương ngoài thấy, phía trong chỉ thấy qua kính sau (suy từ hình học
+   xe mẫu; dài 10 m, gương nhô ≈ 0,1 m, tốc độ, bán kính lùi 5 m là số giả định; chưa đọc được Quy định UN số 46 về gương). Tắt mảng tím (`khongTim`).
 3. **BM049** – xe máy gương trái lệch chỉ thấy nhà ven đường, sang làn vượt xe đạp → ô tô phía sau chạm ≈ 12 km/h. Nên làm: chỉnh gương lúc
    xe còn đứng yên, chờ ô tô qua, quay đầu nhìn rồi mới sang làn.
 4. **BM050** – xe máy chở kiện hàng rộng 1,4 m, cao 2,1 m (quá giới hạn Điều 33 khoản 5) che hai gương và đèn sau, rẽ phải vào hẻm → chạm xe máy đi thẳng

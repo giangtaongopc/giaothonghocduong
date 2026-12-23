@@ -11,7 +11,7 @@
 //    sau 0,5 m, cao không quá 2 m tính từ mặt đường.
 // Vị trí / bề rộng cột A, kích thước hành lý, kiện hàng, góc gương lệch, tốc độ, gia tốc là SỐ GIẢ ĐỊNH (docs/diem-mu/van-de-du-lieu.md).
 import { MAT_LAI, muot, NGHIENG, tiaCotA, vungCotA } from "../../src/diemMu/scene/cotA.ts";
-import { chongLan, doiLan, duongTrucSau, r2, tron4, type SceneJson, type Track } from "./chung.ts";
+import { chongLan, doiLan, duongTrucSau, r2, thanXe, tron4, type SceneJson, type Track } from "./chung.ts";
 import { chuNhat, dayNha, doanX, he, kmh, nhua, timLuc, vach, type Nha, type P, type Su, type Vach, type Vung, type XeCung } from "./nhom4.ts";
 import { BAC, diemXe, evSai, evSapXep, huongToi, khoi, kipDung, NAM, nhinThay, OTO, PHAN_XA, SUV, tichPhan, vet, xe, XM, type Xe } from "./nhom5.ts";
 import { catMoc, duongPho, LAN_OTO, LAN_XM, MEP, thanNguoi, vetNguoi, viTri, type Moc } from "./nhom6.ts";
@@ -229,177 +229,229 @@ export function vaBM046(sc: SceneJson) {
 
 // ───────────────────────── BM048 ─────────────────────────
 /**
- * BM048 – bãi đỗ xe: lối đi chung hai chiều rộng 7 m, hai dãy ô đỗ vuông góc 2,6 × 5,2 m. Ô tô gầm cao của bạn đỗ quay đầu vào trong, hành
- * lý chất kín kính sau; hai ô hai bên trống. Xe đạp đi dọc lối đi, bên phải chiều đi, ngang sau đuôi xe.
- * Đừng làm: lùi luôn (5 km/h) → gương giữa chỉ thấy hành lý, đuôi xe ra lối đi đúng lúc xe đạp tới.
- * Nên làm (Điều 16 khoản 1): xuống xe xếp lại hành lý thấp hơn mép kính, lùi thật chậm cho đuôi vừa ló ra, thấy xe đạp thì dừng nhường,
- * trống hẳn mới lùi tiếp rồi chạy ra.
+ * BM048 – bãi đỗ xe của trạm dừng nghỉ (góp ý chủ dự án 23/12): nhà hàng phía bắc, lối đi chung 7 m, một dãy ô đỗ vuông góc 2,6 × 5,2 m phía
+ * nam, cổng vào từ quốc lộ ở phía tây. Bạn lái ô tô gầm cao chở vali đi chơi xa, vừa vào bãi: chạy quá ô trống, dừng rồi LÙI VÀO ô. Người đi
+ * bộ từ nhà hàng ra, vòng sau đuôi xe bạn để tới xe mình ở ô bên cạnh.
+ * Đừng làm: vali chất kín kính sau, chỉ liếc gương giữa rồi lùi. Nên làm (Điều 16 khoản 1): vali đã xếp thấp hơn mép kính từ trước chuyến
+ * đi, nhìn đủ các gương và kính sau, lùi chậm, thấy người thì dừng nhường rồi mới lùi tiếp vào ô.
+ * Vùng khuất: dải ngay sau đuôi xe. Hai gương ngoài (nhô ≈ 0,1 m khỏi thân xe) nhìn dọc hông xe nên chỉ thấy phía ngoài đường nối gương – góc
+ * đuôi xe; phần giữa hai đường đó chỉ thấy được qua kính sau, vali che kính thì mất.
  */
 export function vaBM048(sc: SceneJson) {
   const LOI = 3.5;
   const O = 8.7; // hết ô đỗ
   const RONG = 2.6;
+  const TAY = -24; // mép tây của bãi
+  const DONG = 24;
   const ground: Vung[] = [
-    nhua(chuNhat(-90, -LOI, 90, LOI)),
-    { kind: "parking", z: 0, poly: chuNhat(-90, -O, 90, -LOI) },
-    { kind: "parking", z: 0, poly: chuNhat(-90, LOI, 90, O) },
-    he(chuNhat(-90, -O - 2.5, 90, -O)),
-    he(chuNhat(-90, O, 90, O + 2.5)),
-    { kind: "grass", z: 0, poly: chuNhat(-90, -O - 14, 90, -O - 2.5) },
-    { kind: "grass", z: 0, poly: chuNhat(-90, O + 2.5, 90, O + 14) },
+    // cỏ bao quanh bãi (chừa quốc lộ + bãi, không chồng lên mặt đường)
+    { kind: "grass", z: 0, poly: chuNhat(-70, -45, -38, 45) },
+    { kind: "grass", z: 0, poly: chuNhat(-28, LOI, TAY, 45) },
+    { kind: "grass", z: 0, poly: chuNhat(-28, -45, TAY, -LOI) },
+    { kind: "grass", z: 0, poly: chuNhat(TAY, 16, DONG, 45) },
+    { kind: "grass", z: 0, poly: chuNhat(TAY, -45, DONG, -O - 1.5) },
+    { kind: "grass", z: 0, poly: chuNhat(DONG, -45, 60, 45) },
+    { kind: "parking", z: 0, poly: chuNhat(TAY, -O, -6.5 * RONG, -LOI) },
+    { kind: "parking", z: 0, poly: chuNhat(6.5 * RONG, -O, DONG, -LOI) },
+    nhua(chuNhat(-38, -45, -28, 45)), // quốc lộ ngoài cổng
+    nhua(chuNhat(-28, -LOI, DONG, LOI)),
+    { kind: "parking", z: 0, poly: chuNhat(-6.5 * RONG, -O, 6.5 * RONG, -LOI) },
+    he(chuNhat(TAY, -O - 1.5, DONG, -O)),
+    he(chuNhat(TAY, LOI, DONG, 16)),
   ];
-  const markings: Vach[] = [...doanX(0, [[-90, 90]], "dashed", "white", 0.12)];
-  for (let k = -9; k <= 10; k++)
-    for (const s of [-1, 1])
-      markings.push(
-        vach(
-          "solid",
-          "white",
-          [
-            [r2((k - 0.5) * RONG), s * (LOI + 0.1)],
-            [r2((k - 0.5) * RONG), s * O],
-          ],
-          0.12,
-        ),
-      );
-  // bãi đỗ ngoài trời: hàng cây sau vỉa hè hai bên (không nhà – máy quay nhìn rõ đuôi xe)
-  const objects: Record<string, unknown>[] = [];
-  for (const s of [-1, 1])
-    for (let x = -84; x < 90; x += 9) objects.push({ kind: "tree", shape: "box", x: x + s * 2, y: s * (O + 5.5), l: 4, w: 4, h: 5.5, rot: 0 });
-  Object.assign(sc, { ground, markings, objects, labels: [], bounds: [-26, -11, 26, 11], terrain: null });
-  sc.signs = [
-    { code: "I.408", x: -14, y: -O - 0.5, facing: 0, label: "Nơi đỗ xe" },
-    { code: "I.408", x: 14, y: O + 0.5, facing: Math.PI, label: "Nơi đỗ xe" },
+  const doc = (x: number, y0: number, y1: number, style: "solid" | "dashed", color: "white" | "yellow", w: number) =>
+    vach(
+      style,
+      color,
+      [
+        [r2(x), y0],
+        [r2(x), y1],
+      ],
+      w,
+    );
+  // trong bãi chỉ có vạch chia ô đỗ, lối đi không kẻ tim
+  const markings: Vach[] = [doc(-33, -45, 45, "dashed", "yellow", 0.15)];
+  for (let k = -6; k <= 7; k++) markings.push(doc((k - 0.5) * RONG, -O, -LOI - 0.1, "solid", "white", 0.12));
+  const hopVat = (kind: string, x: number, y: number, l: number, w: number, h: number, them = {}) => ({ kind, shape: "box", x, y, l, w, h, rot: 0, ...them });
+  const objects: Record<string, unknown>[] = [
+    hopVat("building", 1, 12, 26, 8, 4.4, { kieu: "nha_hang", label: "TRẠM DỪNG NGHỈ" }),
+    hopVat("pole", TAY, 4.4, 0.5, 0.5, 5.2, { kieu: "cong", label: "TRẠM DỪNG NGHỈ" }),
+    hopVat("pole", TAY, -4.4, 0.5, 0.5, 5.2),
+    hopVat("hedge", 0, -O - 1, 44, 0.8, 0.8),
   ];
+  for (const x of [-20, 19, 23]) objects.push(hopVat("tree", x, 11, 4, 4, 5.5));
+  Object.assign(sc, { ground, markings, objects, bounds: [-17, -11, 13, 13], terrain: null });
+  sc.labels = [
+    { x: 1, y: 11.6, text: "Nhà hàng – Trạm dừng nghỉ" },
+    { x: -33, y: 14, text: "Quốc lộ" },
+  ];
+  sc.signs = [{ code: "I.408", x: -18.3, y: -O + 0.4, facing: Math.PI, label: "Nơi đỗ xe" }];
   const YD = 6.1;
   const MAU = ["#adb5bd", "#495057", "#e9ecef", "#868e96"];
-  const dau: ActorDu[] = [];
-  for (const k of [-4, -3, -2, 2, 3])
-    dau.push({ id: `s${k}`, type: k % 3 ? "o_to_con" : "o_to_suv", role: "obstacle", label: "Ô tô đang đỗ", static: [r2(k * RONG), -YD, -1.571] });
-  for (const k of [-3, -2, 0, 2, 3])
-    dau.push({ id: `n${k}`, type: k % 2 ? "o_to_con" : "o_to_suv", role: "obstacle", label: "Ô tô đang đỗ", static: [r2(k * RONG), YD, 1.571] });
-  dau.forEach((a, i) => (a.color = MAU[i % 4]));
+  const dau: ActorDu[] = [-6, -5, -3, -2, -1, 1, 2, 4, 5].map((k, i) => ({
+    id: `s${k}`,
+    type: k % 3 ? "o_to_con" : "o_to_suv",
+    role: "obstacle",
+    label: k === -1 ? "Xe của người đi bộ" : "Ô tô đang đỗ",
+    color: MAU[i % 4],
+    static: [r2(k * RONG), -YD, k % 2 ? -1.571 : 1.571],
+  }));
   const thanDo = dau.map((a) =>
     khoi({ kind: "x", shape: "box", x: a.static![0], y: a.static![1], l: a.type === "o_to_suv" ? 4.8 : 4.5, w: 1.9, h: 1.6, rot: a.static![2] }),
   );
 
-  // lùi: trục sau thẳng ra 1,2 m rồi vòng cung 5 m quay 70° (đuôi sang tây), sau đó tiến chéo xuống nửa phải lối đi rồi thẳng về đông
-  const Y0 = -YD + (SUV.sau + SUV.truoc) / 2;
-  const S1 = 1.2;
+  // Chạy tới: vào bãi bên phải lối đi (y = −1,75), quá ô trống thì lách ra giữa lối lấy đà, dừng khi trục sau ở (R, 0)
   const R = 5;
-  const GOC = 70 * RAD;
-  const qLui = S1 + R * GOC;
+  const X0 = -11;
+  const lach = doiLan(1.75, 10);
+  const dxLach = 2 * 10 * Math.sin(Math.acos(1 - 1.75 / 20));
+  const qLach = 2 * 10 * Math.acos(1 - 1.75 / 20);
+  const thang1 = R - 1 - dxLach - X0;
+  const dgToi = duongTrucSau(X0, -1.75, 0, [{ thang: thang1 }, ...lach, { thang: 10 }]);
+  const qToi = thang1 + qLach + 1;
+  const cdT = tichPhan((_t, q, v, dt) => (q >= qToi - 0.02 ? 0 : Math.min(huongToi(v, 3, 1, 2, dt), kipDung(q, qToi, 1.2))), 3, 40);
+  const T_DUNG = timLuc(0, 30, (t) => cdT.v(t) < 0.01);
+  const Toi = xe(dgToi, cdT, SUV);
+  const goc = dgToi.tai(qToi);
+  // Lùi: đánh hết lái sang phải, trục sau theo cung 5 m vào ô rồi thẳng tới khi nằm gọn trong ô
+  const qCung = R * BAC;
+  const qLui = qCung + (YD + (SUV.sau + SUV.truoc) / 2 - R);
   const dgLui = {
     tong: qLui,
     tai: (q: number) => {
-      const g = Math.max(0, q - S1) / R;
-      return { x: -R * (1 - Math.cos(g)), y: Y0 + Math.min(q, S1) + R * Math.sin(g), h: NAM + g };
+      const g = Math.min(q, qCung) / R;
+      return { x: goc.x - R * Math.sin(g), y: goc.y - R + R * Math.cos(g) - Math.max(0, q - qCung), h: g };
     },
   };
-  const VB = 4.2; // xe đạp 15 km/h
-  const YB = -1.7;
-  const dgB = (x0: number) => duongTrucSau(x0, YB, 0, [{ thang: 300 }]);
-  const T_LUI = 1.2;
-  const cdL = (tDung = Infinity) => tichPhan((t, _q, v, dt) => (t < T_LUI ? 0 : huongToi(v, 1.4, 0.8, 2, dt)), 0, 30, tDung);
+  const ghep = (L: Xe, tL: number) => ({ than: (t: number) => (t < tL ? Toi : L).than(t), xe: (t: number) => (t < tL ? Toi : L) });
+  const vetGhep = (L: Xe, tL: number, het: number): Track => {
+    const b = vet(L, het);
+    return vet(Toi, het).map((q, i) => (q[0] < tL ? q : b[i]));
+  };
+  /** Vùng khuất do vali, hệ tâm xe: từ đuôi xe (±0,95 m) thu dần theo đường nhìn của hai gương ngoài. */
+  const SAU = -2.4;
+  const DAI = 10;
+  const vungVali: P[] = [
+    [SAU, -0.95],
+    [SAU - DAI, -0.5],
+    [SAU - DAI, 0.5],
+    [SAU, 0.95],
+  ];
+  const giua = (SUV.sau + SUV.truoc) / 2;
+  /** Cả người (nửa thân 0,25 m) nằm lọt trong vùng khuất: không lộ ra ở gương ngoài. */
+  const trongVali = (x: Xe, t: number, [px, py]: P) => {
+    const p = x.truc(t);
+    const dx = px - p.x;
+    const dy = py - p.y;
+    const a = dx * Math.cos(p.h) + dy * Math.sin(p.h) - giua;
+    const b = -dx * Math.sin(p.h) + dy * Math.cos(p.h);
+    return a < SAU && a > SAU - DAI && Math.abs(b) + 0.25 < 0.95 - (0.45 * (SAU - a)) / DAI;
+  };
+
+  // Người đi bộ 1,1 m/s: từ cửa nhà hàng xuống lối đi, vòng sau đuôi xe bạn tới cốp xe mình ở ô bên cạnh
+  const VN = 1.1;
+  const DUONG: P[] = [
+    [8, 6.6],
+    [6.2, 3.8],
+    [3, 1.7],
+    [1.3, -0.9],
+    [-2.6, -3.15],
+  ];
+  const huongCuoi = Math.atan2(DUONG[4][1] - DUONG[3][1], DUONG[4][0] - DUONG[3][0]);
+  const mocNguoi = (t0: number): Moc => {
+    let t = t0;
+    return DUONG.map(([x, y], i) => {
+      if (i) t += Math.hypot(x - DUONG[i - 1][0], y - DUONG[i - 1][1]) / VN;
+      return [r2(t), x, y];
+    });
+  };
+  const TL = r2(T_DUNG + 1); // sang số lùi
+  const cdL = (tDung = Infinity) =>
+    tichPhan((t, q, v, dt) => (t < TL || q >= qLui - 0.01 ? 0 : Math.min(huongToi(v, 1.4, 0.8, 2, dt), kipDung(q, qLui, 0.8))), 0, 40, tDung);
   const L0 = xe(dgLui, cdL(), SUV);
-  const tHien = timLuc(0, 20, (t) => cdL().q(t) > 0.4); // người đi xe đạp nhận ra xe đang lùi khi đuôi đã nhích 0,4 m
-  const cdB = (tDung = Infinity) => tichPhan((t, _q, v, dt) => (t >= tHien + PHAN_XA ? Math.max(0, v - 3 * dt) : VB), VB, 30, tDung);
-  let tot: { x0: number; tVa: number; v: number } | null = null;
-  for (let x0 = -30; x0 <= -4; x0 += 0.1) {
-    const B = xe(dgB(x0), cdB(), XD);
-    const tVa = timLuc(0, 12, (t) => chongLan(L0.than(t), B.than(t)));
-    if (tVa < 0) continue;
-    const [bx] = diemXe(B, tVa, XD.truoc);
-    const v = Math.hypot(cdB().v(tVa), cdL().v(tVa));
-    if (bx < -1.2 || bx > 0.6) continue;
-    if (!tot || v > tot.v) tot = { x0, tVa, v };
+  // chọn lúc người ra: chạm mặt sau xe, ở trong vùng vali che lâu nhất trước đó
+  let tot: { t0: number; tVa: number; tKhuat: number } | null = null;
+  for (let t0 = -4; t0 <= TL + 4; t0 += 0.05) {
+    const mk = mocNguoi(t0);
+    const G = ghep(L0, TL);
+    // thân người 0,5 m xoay theo hướng đi (khớp hình vẽ), chạm sâu thêm 0,05 s cho chắc tiếp xúc
+    const cham0 = timLuc(TL, TL + 8, (t) => chongLan(L0.than(t), thanXe(...viTri(mk, t), huongCuoi, -0.25, 0.25, 0.25)));
+    if (cham0 < 0) continue;
+    const tVa = r2(cham0 + 0.05);
+    const p = L0.truc(tVa);
+    const [px, py] = viTri(mk, tVa);
+    const b = -(px - p.x) * Math.sin(p.h) + (py - p.y) * Math.cos(p.h);
+    const a = (px - p.x) * Math.cos(p.h) + (py - p.y) * Math.sin(p.h);
+    if (a > SUV.sau || Math.abs(b) > 0.8) continue;
+    let tKhuat = tVa;
+    while (tKhuat > 0 && trongVali(G.xe(tKhuat - 0.05), tKhuat - 0.05, viTri(mk, tKhuat - 0.05))) tKhuat -= 0.05;
+    if (!tot || tVa - tKhuat > tot.tVa - tot.tKhuat) tot = { t0, tVa, tKhuat: r2(tKhuat) };
   }
   if (!tot) throw new Error("BM048: không tìm được va chạm");
-  const { x0, tVa } = tot;
+  const { t0, tVa, tKhuat } = tot;
+  const mk = mocNguoi(t0);
+  const T_XN = r2(Math.max(0.5, T_DUNG - 2.5));
+  const dungYen: Record<string, Track> = Object.fromEntries(dau.map((a) => [a.id, [[0, a.static![0], a.static![1], a.static![2], 0]] as Track]));
   const sai = sc.variants.wrong;
   sai.duration = tron4(tVa + 2.5);
-  const Bs = xe(dgB(x0), cdB(tVa), XD);
-  const Ls = xe(dgLui, cdL(tVa), SUV);
-  const vVa = kmh(tot.v);
-  const cham = diemXe(Bs, tVa, XD.truoc);
-  const dungYen: Record<string, Track> = Object.fromEntries(dau.map((a) => [a.id, [[0, a.static![0], a.static![1], a.static![2], 0]] as Track]));
-  sai.tracks = { ...dungYen, p: vet(Ls, sai.duration), h: vet(Bs, sai.duration) };
-  sai.xiNhan = {};
+  const vVa = kmh(cdL().v(tVa));
+  const cham = viTri(mk, tVa);
+  sai.tracks = { ...dungYen, p: vetGhep(xe(dgLui, cdL(tVa), SUV), TL, sai.duration), h: vetNguoi(catMoc(mk, tVa), sai.duration, NAM) };
+  sai.xiNhan = { p: [[T_XN, tVa, -1]] };
   sai.events = evSai(
     [
-      { t: T_LUI, type: "go", by: "p" },
-      { t: r2(tHien), type: "seen", by: "h", target: "p" },
-      { t: r2(tHien + PHAN_XA), type: "brake", by: "h" },
+      { t: T_XN, type: "xi_nhan", by: "p", huong: -1 },
+      { t: TL, type: "go", by: "p" },
+      { t: tKhuat, type: "khuat_vali", by: "h" },
       { t: tVa, type: "collision", a: "p", b: "h", x: r2(cham[0]), y: r2(cham[1]), kmh: vVa },
     ],
     tVa,
   );
   sai.outcome = { collision: true, impactKmh: vVa, with_: "h" };
 
-  // Nên làm
-  const T_XEP = 7;
-  const mocTx: Moc = [
-    [1, 1.5, -6.4],
-    [3, 1.5, -3.4],
-    [3.6, 0.6, -2.9],
-    [9, 0.6, -2.9],
-    [9.6, 1.5, -3.4],
-    [11.6, 1.5, -6.4],
-  ];
-  const T2 = 13;
-  const Q_NHU = 0.7; // đuôi vừa ló ra khỏi ô đỗ
-  const X0D = -VB * 16.6; // xe đạp ngang đuôi xe lúc ≈ 16,6 s
-  const Bd = xe(
-    dgB(X0D),
-    tichPhan(() => VB, VB, 60),
-    XD,
-  );
-  const tBQua = timLuc(T2, 60, (t) => diemXe(Bd, t, XD.sau)[0] > 4);
-  const tTiep = r2(tBQua + 0.6);
-  const cdL2 = tichPhan(
+  // Nên làm: cùng lúc đó, nhìn đủ gương + kính sau rồi lùi chậm; thấy người thì dừng, người tới xe mình rồi mới lùi tiếp
+  const tThay = r2(TL + 0.9);
+  const tPhanh = r2(tThay + PHAN_XA);
+  const tToi = mk[mk.length - 1][0];
+  const tTiep = r2(tToi + 0.8);
+  const cdD = tichPhan(
     (t, q, v, dt) => {
-      if (t < T2) return 0;
-      if (t < tTiep) return q >= Q_NHU - 0.01 ? 0 : Math.min(huongToi(v, 0.5, 0.5, 2, dt), kipDung(q, Q_NHU, 0.8));
-      return q >= qLui - 0.01 ? 0 : Math.min(huongToi(v, 1.2, 0.6, 2, dt), kipDung(q, qLui, 0.8));
+      if (t < TL) return 0;
+      if (t < tPhanh) return huongToi(v, 0.6, 0.5, 2, dt);
+      if (t < tTiep) return Math.max(0, v - 1.5 * dt);
+      return q >= qLui - 0.01 ? 0 : Math.min(huongToi(v, 1, 0.6, 2, dt), kipDung(q, qLui, 0.8));
     },
     0,
     60,
   );
-  const Ld = xe(dgLui, cdL2, SUV);
-  const tHetLui = timLuc(tTiep, 60, (t) => cdL2.q(t) >= qLui - 0.03);
-  const TT = r2(tHetLui + 0.9);
-  const cuoi = dgLui.tai(qLui);
-  const RT = 8;
-  const g2 = -cuoi.h; // còn phải quay trái ngần này để thẳng về đông
-  const thang = (cuoi.y - YB - RT * (1 - Math.cos(g2))) / Math.sin(g2);
-  const Td = xe(
-    duongTrucSau(cuoi.x, cuoi.y, cuoi.h, [{ thang }, { cung: RT, goc: g2 }, { thang: 60 }]),
-    tichPhan((t, _q, v, dt) => (t < TT ? 0 : huongToi(v, 4, 1.2, 2, dt)), 0, 60),
-    SUV,
-  );
-  const than = (t: number) => (t < TT ? Ld : Td).than(t);
+  const Ld = xe(dgLui, cdD, SUV);
+  const Gd = ghep(Ld, TL);
+  const tXong = timLuc(tTiep, 60, (t) => cdD.q(t) >= qLui - 0.03);
   const dung = sc.variants.right;
-  dung.duration = tron4(TT + 5.5);
+  dung.duration = tron4(tXong + 2);
+  const cum = [thanDo, [khoi({ kind: "x", shape: "box", x: 1, y: 12, l: 26, w: 8, h: 4, rot: 0 })]].flat();
   for (let t = 0; t <= dung.duration; t += 0.05) {
-    if (chongLan(than(t), Bd.than(t)) || thanDo.some((o) => chongLan(than(t), o))) throw new Error("BM048: Nên làm chạm nhau lúc " + t);
+    if (chongLan(Gd.than(t), thanNguoi(mk, t))) throw new Error("BM048: Nên làm chạm người lúc " + r2(t));
+    if (cum.some((o) => chongLan(Gd.than(t), o))) throw new Error("BM048: Nên làm chạm xe đỗ lúc " + r2(t));
   }
-  const vL = vet(Ld, dung.duration);
-  const vT = vet(Td, dung.duration);
-  dung.tracks = { ...dungYen, p: vL.map((q, i) => (q[0] < TT ? q : vT[i])), h: vet(Bd, dung.duration), tx: vetNguoi(mocTx, dung.duration, BAC) };
-  dung.xiNhan = {};
-  const matLai = (t: number) => diemXe(Ld, t, 1.75, 0.4);
-  const tThay = r2(timLuc(T2, 40, (t) => Bd.truc(t).x > -20 && nhinThay(matLai(t), Bd.than(t), thanDo), 0.05));
+  const matLai = diemXe(Gd.xe(tThay), tThay, giua + 0.8, 0.475);
+  if (!nhinThay(matLai, thanNguoi(mk, tThay), thanDo)) throw new Error("BM048: chưa thấy người mà đã ghi sự kiện");
+  dung.tracks = { ...dungYen, p: vetGhep(Ld, TL, dung.duration), h: vetNguoi(mk, dung.duration, NAM) };
+  dung.xiNhan = { p: [[T_XN, r2(tXong), -1]] };
   dung.events = evSapXep([
-    { t: 3.6, type: "xep_hang", by: "tx" },
-    { t: T2, type: "go", by: "p" },
+    { t: T_XN, type: "xi_nhan", by: "p", huong: -1 },
+    { t: r2(T_DUNG + 0.1), type: "nhin_lui", by: "p" },
+    { t: TL, type: "go", by: "p" },
     { t: tThay, type: "seen", by: "p", target: "h" },
-    { t: r2(timLuc(T2 + 0.5, 40, (t) => cdL2.v(t) === 0)), type: "wait", by: "p" },
+    { t: r2(timLuc(tPhanh, 40, (t) => cdD.v(t) === 0)), type: "wait", by: "p" },
     { t: tTiep, type: "go", by: "p" },
-    { t: r2(TT + 0.1), type: "go", by: "p" },
   ] as Su[]);
   dung.outcome = { collision: false, impactKmh: 0, with_: null };
   sc.observer = { actor: "p", targetH: 1.1 };
-  sc.zonesOff = { wrong: [], right: [] };
+  // cảnh này chỉ nói về vali che kính sau: không vẽ các vùng gương / sát mũi / sát đuôi, không tô tím bóng xe đỗ
+  const TAT = ["sau_thap", "truoc_thap", "goc_trai_sau", "goc_phai_sau"];
+  sc.zonesOff = { wrong: TAT, right: TAT };
+  Object.assign(sc, { khongTim: true });
   sc.actors = [
     ...dau,
     {
@@ -408,33 +460,19 @@ export function vaBM048(sc: SceneJson) {
       role: "player",
       label: "Bạn (ô tô chở hành lý)",
       color: "#1c7ed6",
-      trangBi: { loai: "hanh_ly", xong: { right: T_XEP } },
-      extraZones: [
-        {
-          name: "kinh_sau_bi_che",
-          label: "Hành lý che kín kính sau",
-          hmax: 9,
-          poly: [
-            [-2.4, -0.85],
-            [-13, -6],
-            [-13, 6],
-            [-2.4, 0.85],
-          ],
-          den: { right: T_XEP },
-        },
-      ],
+      trangBi: { loai: "hanh_ly", xong: { right: 0 } },
+      extraZones: [{ name: "kinh_sau_bi_che", label: "Vali che kính sau", hmax: 9, poly: vungVali, den: { right: 0 } }],
     },
-    { id: "h", type: "xe_dap", role: "hazard", label: "Xe đạp đi ngang phía sau" },
-    { id: "tx", type: "nguoi_di_bo", role: "traffic", label: "Bạn (xuống xe xếp lại hành lý)", taiXeCua: "p", hien: { right: [1, 11.6] } },
+    { id: "h", type: "nguoi_di_bo", role: "hazard", label: "Người đi bộ" },
   ] as ActorDu[];
   sai.story =
-    "Hành lý chất cao kín kính sau, gương giữa chỉ còn thấy đồ đạc nhưng bạn vẫn lùi ra khỏi ô đỗ. Xe đạp đang đi trên lối chung ngay phía sau; đuôi xe ra tới nơi thì không ai kịp tránh.";
+    "Nhà bạn đi chơi xa, ghé trạm dừng nghỉ. Vali chất kín kính sau nên gương giữa chỉ thấy vali, vậy mà bạn không nhìn kỹ hai gương ngoài, cứ lùi ngay vào ô đỗ. Một người từ nhà hàng đi ra, vòng sau đuôi xe để tới xe của mình. Bạn không hề thấy, đuôi xe chạm vào người đó.";
   dung.story =
-    "Bạn xuống xe, xếp lại hành lý thấp hơn mép kính để nhìn được phía sau. Lùi thật chậm cho đuôi xe vừa ló ra, bạn thấy xe đạp đang tới nên dừng nhường; lối đi trống hẳn mới lùi tiếp rồi chạy ra.";
-  sc.conflict = { x: r2(cham[0]), y: r2(cham[1]), note: "Đuôi xe lùi ra lối đi đúng lúc xe đạp đi tới, kính sau bị hành lý che kín." };
-  sc.camera = { huong: -1.25, canCanh: { right: T2 } }; // nhìn từ phía đuôi xe: thấy kính sau + lối đi
+    "Trước chuyến đi, vali đã được xếp thấp hơn mép kính nên bạn nhìn được phía sau. Bạn nhìn đủ các gương và kính sau rồi mới lùi thật chậm. Thấy người đang vòng sau đuôi xe, bạn dừng lại nhường; người đó tới xe của mình rồi, bạn mới lùi tiếp vào ô.";
+  sc.conflict = { x: r2(cham[0]), y: r2(cham[1]), note: "Vali che kính sau, người đi bộ ở ngay sau đuôi xe đang lùi." };
+  sc.camera = { huong: 0.95, boXeDo: true }; // nhìn từ phía dãy ô đỗ sang nhà hàng: thấy đuôi xe, kính sau và người đi bộ
   khungTheoBan(sc);
-  return { x0, tVa, vVa, tThay, tTiep, TT, thang, dur: [sai.duration, dung.duration] };
+  return { T_DUNG, TL, t0, tKhuat, tVa, vVa, tThay, tTiep, tXong, dur: [sai.duration, dung.duration] };
 }
 
 // ───────────────────────── BM049 ─────────────────────────
