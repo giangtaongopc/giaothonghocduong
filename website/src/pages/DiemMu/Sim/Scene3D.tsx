@@ -180,6 +180,99 @@ function NhaXuong({ o }: { o: SceneObject }) {
   );
 }
 
+/** Bảng tên phẳng gắn trên vật (nhà hàng, cổng chào): chữ vẽ lên canvas, nhìn được hai mặt không ngược chữ. */
+function BangTen({ chu, rong, cao, nen }: { chu: string; rong: number; cao: number; nen: string }) {
+  const mat = useMemo(() => {
+    const cv = document.createElement("canvas");
+    cv.width = 1024;
+    cv.height = Math.round((1024 * cao) / rong);
+    const g = cv.getContext("2d")!;
+    g.fillStyle = nen;
+    g.fillRect(0, 0, cv.width, cv.height);
+    g.fillStyle = "#FFFFFF";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    let px = cv.height * 0.68;
+    g.font = `800 ${px}px system-ui, "Segoe UI", sans-serif`;
+    px *= Math.min(1, (cv.width * 0.9) / g.measureText(chu).width);
+    g.font = `800 ${px}px system-ui, "Segoe UI", sans-serif`;
+    g.fillText(chu, cv.width / 2, cv.height * 0.54);
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return new THREE.MeshBasicMaterial({ map: t });
+  }, [chu, rong, cao, nen]);
+  useEffect(
+    () => () => {
+      mat.map?.dispose();
+      mat.dispose();
+    },
+    [mat],
+  );
+  return (
+    <>
+      <Khoi p={[0, 0, 0]} s={[rong + 0.2, cao + 0.2, 0.14]} mau="#F1F5F9" />
+      {[0, Math.PI].map((r) => (
+        <mesh key={r} position={[0, 0, r ? -0.09 : 0.09]} rotation={[0, r, 0]} material={mat}>
+          <planeGeometry args={[rong, cao]} />
+        </mesh>
+      ))}
+    </>
+  );
+}
+
+/** Bảng tên của nhà hàng / cổng chào – vẽ ngoài GopKhoi (gộp khối theo màu làm mất chữ). */
+function BangTenVat({ o }: { o: SceneObject }) {
+  if (!o.label) return null;
+  if (o.kieu === "nha_hang")
+    return (
+      <group position={[o.x, 0, -o.y]} rotation={[0, o.rot, 0]}>
+        <group position={[0, Math.max(o.h, 3.6) + 1.05, o.w / 2 - 0.2]}>
+          <BangTen chu={o.label} rong={9.5} cao={1.3} nen="#1D6F42" />
+        </group>
+      </group>
+    );
+  return (
+    <group position={[o.x, o.h - 0.75, 0]} rotation={[0, -Math.PI / 2, 0]}>
+      <BangTen chu={o.label} rong={6.6} cao={0.95} nen="#1D6F42" />
+    </group>
+  );
+}
+
+/** Nhà hàng trạm dừng nghỉ: một tầng, mặt kính + cửa ra vào quay về phía −y, mái hiên có cột, bảng tên trên mái. Hình minh hoạ. */
+function NhaHang({ o }: { o: SceneObject }) {
+  const h = Math.max(o.h, 3.6);
+  const z = o.w / 2;
+  const cot: number[] = [];
+  for (let x = -o.l / 2 + 0.4; x <= o.l / 2; x += (o.l - 0.8) / 5) cot.push(x);
+  return (
+    <group position={[o.x, 0, -o.y]} rotation={[0, o.rot, 0]}>
+      <Khoi p={[0, h / 2, 0]} s={[o.l, h, o.w]} mau="#F3E3C3" />
+      <Khoi p={[0, h + 0.15, 0]} s={[o.l + 0.5, 0.3, o.w + 0.5]} mau="#B5533C" />
+      <Khoi p={[0, 1.55, z + 0.04]} s={[o.l * 0.92, 2.2, 0.08]} mau="#9CC3D5" />
+      {cot.slice(1, -1).map((x) => (
+        <Khoi key={"k" + x} p={[x, 1.55, z + 0.08]} s={[0.12, 2.2, 0.08]} mau="#FFFFFF" />
+      ))}
+      {/* cửa ra vào mở sẵn, chỗ người đi bộ bước ra */}
+      <Khoi p={[o.l * 0.27, 1.25, z + 0.1]} s={[2.2, 2.5, 0.08]} mau="#3B4252" />
+      <Khoi p={[0, 3.05, z + 0.6]} s={[o.l, 0.16, 1.3]} mau="#B5533C" />
+      {cot.map((x) => (
+        <Khoi key={"c" + x} p={[x, 1.5, z + 1.1]} s={[0.16, 3, 0.16]} mau="#FFFFFF" />
+      ))}
+    </group>
+  );
+}
+
+/** Cổng chào vào bãi: trụ tại (x, y) và trụ đối xứng qua y = 0 (vật riêng trong cảnh), xà ngang + bảng tên bắc giữa hai trụ. */
+function CongChao({ o }: { o: SceneObject }) {
+  return (
+    <group position={[o.x, 0, 0]}>
+      <Khoi p={[0, o.h / 2, -o.y]} s={[o.l, o.h, o.w]} mau="#B5533C" />
+      <Khoi p={[0, o.h, 0]} s={[o.l, 0.3, 2 * Math.abs(o.y) + o.w]} mau="#B5533C" />
+    </group>
+  );
+}
+
 /** Nhà phố: thân + dải cửa kính mỗi tầng ở cả 4 mặt, tầng trệt có cửa hàng + mái hiên, gờ mái. */
 function Nha({ o, i }: { o: SceneObject; i: number }) {
   const h = Math.max(o.h, 3);
@@ -302,6 +395,8 @@ function Vat({ o, vocab, i }: { o: SceneObject; vocab: Vocab; i: number }) {
       </mesh>
     );
   if (o.kind === "guardrail" && o.shape === "box") return <LanCan o={o} mau={mau} />;
+  if (o.kieu === "nha_hang") return <NhaHang o={o} />;
+  if (o.kieu === "cong") return <CongChao o={o} />;
   if (o.kind === "building" && o.shape === "box") return o.kieu === "xuong" ? <NhaXuong o={o} /> : <Nha o={o} i={i} />;
   if (o.kind === "bus_shelter") return <NhaChoXeBuyt o={o} />;
   if (o.kind === "tree" || o.kind === "bush") return <Cay o={{ ...o, h: cao }} />;
@@ -461,6 +556,7 @@ const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: V
           ))}
       </GopKhoi>
       {/* biển tam giác có nhãn chữ (sprite) nên vẽ riêng, không gộp khối */}
+      {scene.objects.map((o, i) => (o.kieu === "nha_hang" || o.kieu === "cong" ? <BangTenVat key={"bt" + i} o={o} /> : null))}
       {scene.objects.map((o, i) => (o.kind === "triangle" ? <TamGiac key={"tg" + i} o={o} /> : null))}
       {/* mặt cầu vượt phía trên: trong mờ để máy Toàn cảnh / Trên cao vẫn thấy nút giao dưới gầm cầu */}
       {scene.objects
@@ -1409,6 +1505,7 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU, ph
         const quanSatXe = a.id === scene.observer.actor;
         if (a.id === player.id || (a.role !== "hazard" && a.role !== "obstacle" && !quanSatXe)) continue;
         if (!hienXe(scene, variant, a, t)) continue;
+        if (a.role === "obstacle" && scene.camera?.boXeDo) continue;
         const q = poseOf(scene, variant, a, t);
         // vật cản: trong cảnh và cách bạn ≤ 60 m (xe hỏng ở xa 100 m kéo khung rộng quá, mọi thứ nhỏ tí – BM043)
         if (a.role === "obstacle" ? !trongKhung(scene, q, 0) || Math.hypot(q.x - pp.x, q.y - pp.y) > 60 : Math.hypot(q.x - pp.x, q.y - pp.y) > 40) continue;

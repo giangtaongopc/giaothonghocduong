@@ -392,6 +392,7 @@ export function tamNhinBan(scene: Scene, vocab: Vocab, variant: VariantId, t: nu
   const md = matDiDuoc(scene);
   const cao = CAO_CAN_THAY;
   const mat = matCua(scene, vocab, variant, ban, t);
+  if (scene.khongTim) return { id: ban.id, mat, mu: new Map(), muThap: new Map(), muNoi: new Map(), xiNhan: 0, che: new Map(), bong: [] };
   const bong = [...vatCheTinh(scene, vocab), ...vatCheXe(scene, vocab, variant, t).filter((v) => v.id !== ban.id)]
     .map((v) => ({ id: v.id, poly: bongChe(mat, v, cao, R) }))
     .filter((b): b is { id: string | undefined; poly: Pt[] } => !!b.poly);

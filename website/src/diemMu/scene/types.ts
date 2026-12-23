@@ -91,8 +91,8 @@ export interface SceneObject {
   z0?: number;
   /** Góc dốc dọc theo hướng `rot` (rad) – lan can theo dốc cầu (bản vá web). */
   doc?: number;
-  /** Nhà (building): "xuong" = nhà xưởng / kho khu công nghiệp (vách tôn, cửa cuốn lớn) thay cho nhà phố mặc định. */
-  kieu?: "xuong";
+  /** Nhà (building): "xuong" = nhà xưởng / kho khu công nghiệp (vách tôn, cửa cuốn lớn), "nha_hang" = nhà hàng một tầng có bảng tên (`label`), thay cho nhà phố mặc định. Trụ (pole): "cong" = cổng chào, xà + bảng tên bắc sang trụ đối xứng qua y = 0. */
+  kieu?: "xuong" | "nha_hang" | "cong";
 }
 export interface SceneActor {
   id: string;
@@ -126,7 +126,9 @@ export type EventType =
   | "nhin"
   | "xep_hang"
   | "chinh_guong"
-  | "khuat_cot";
+  | "khuat_cot"
+  | "khuat_vali"
+  | "nhin_lui";
 
 /**
  * Đèn tín hiệu giao thông (bản vá web): đỏ cho tới lúc `xanh` của từng phương án, rồi xanh. `huong`: hướng mặt đèn nhìn
@@ -216,11 +218,15 @@ export interface Scene {
     diem?: [number, number][];
     theo?: { id: string; den: number };
     canCanh?: Partial<Record<VariantId, number>>;
+    /** khung không ôm các xe đang đỗ (bãi đỗ xe dài – ôm hết thì xe bạn và người nhỏ tí, BM048) */
+    boXeDo?: boolean;
   } | null;
   actors: SceneActor[];
   /** them (bản vá web): các xe khác cũng vẽ vùng khuất (vd. BM037 xe tải + ô tô). */
   observer: { actor: string; targetH: number; them?: string[] };
   zonesOff: Record<VariantId, string[]>;
+  /** (bản vá web) không tô tím "chỗ Bạn không thấy" do vật / xe khác che – cảnh chỉ nói về một thứ che ngay trên xe Bạn (BM048). */
+  khongTim?: boolean;
   conflict: { x: number; y: number; note: string } | null;
   variants: Record<VariantId, Variant>;
   status: string;

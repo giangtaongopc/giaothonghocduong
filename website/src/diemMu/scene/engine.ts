@@ -279,6 +279,10 @@ export function chuSuKien(s: Scene, e: SceneEvent, variant?: VariantId): string 
       return `${nhan(s, e.by)} chỉnh gương cho thấy làn đường phía sau`;
     case "khuat_cot":
       return `${nhan(s, e.by)} lọt vào sau cột A: Bạn không nhìn thấy`;
+    case "khuat_vali":
+      return `${nhan(s, e.by)} ở ngay sau đuôi xe, vali che kín: Bạn không nhìn thấy`;
+    case "nhin_lui":
+      return `${nhan(s, e.by)} nhìn đủ các gương và kính sau trước khi lùi`;
     case "nhin":
       if (s.actors.find((x) => x.id === e.by)?.trangBi?.loai === "cot_a")
         return `${nhan(s, e.by)} nghiêng người nhìn hai phía cột A bên ${e.huong === 1 ? "trái" : "phải"}`;

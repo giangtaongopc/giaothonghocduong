@@ -1558,8 +1558,34 @@ describe("nhóm 10 – cấu tạo phương tiện và trang bị", () => {
   const ban = (sc: Scene) => sc.actors.find((a) => a.id === "p")!;
   const tVa = (sc: Scene) => sc.variants.wrong.events.find((e) => e.type === "collision")!.t;
 
-  it("BM048, BM049, BM050 Nên làm: sửa trang bị TRƯỚC khi cho xe chạy; Đừng làm thì còn nguyên lỗi lúc va chạm", () => {
-    for (const id of ["BM048", "BM049", "BM050"]) {
+  it("BM048: vali che kính sau, người đi bộ nằm trong vùng khuất trước lúc chạm; Nên làm xếp thấp sẵn từ đầu, dừng nhường rồi mới lùi tiếp", () => {
+    const sc = doc("BM048");
+    const va = tVa(sc);
+    const z = (v: "wrong" | "right", t: number) => observerZones(sc, v10, v, t, "p")!.zones.map((x) => x.name);
+    const khuat = (v: "wrong" | "right", t: number) => trongVungKhuat(sc, v10, v, t).some((x) => x.actor.id === "h");
+    for (const t of [va - 1.2, va - 0.6, va - 0.1]) {
+      expect(z("wrong", t), `t=${t}`).toEqual(["kinh_sau_bi_che"]);
+      expect(khuat("wrong", t), `t=${t}`).toBe(true);
+    }
+    const dl = sc.variants.right;
+    for (let t = 0; t <= dl.duration; t += 0.25) {
+      expect(trangBiConLoi(ban(sc), "right", t)).toBe(false);
+      expect(z("right", t)).toEqual([]);
+      expect(khuat("right", t)).toBe(false);
+    }
+    const luc = (type: string) => dl.events.filter((e) => e.type === type && e.by === "p").map((e) => e.t);
+    const [cho] = luc("wait");
+    expect(luc("seen")[0]).toBeLessThan(cho);
+    expect(luc("go")[1]).toBeGreaterThan(cho);
+    // xe thật sự lùi vào ô: cuối cảnh nằm trong ô, đầu quay ra lối đi
+    const cuoi = dl.tracks.p.at(-1)!;
+    expect(Math.abs(cuoi[1])).toBeLessThan(0.3);
+    expect(cuoi[2]).toBeLessThan(-5.8);
+    expect(cuoi[3]).toBeCloseTo(Math.PI / 2, 1);
+  });
+
+  it("BM049, BM050 Nên làm: sửa trang bị TRƯỚC khi cho xe chạy; Đừng làm thì còn nguyên lỗi lúc va chạm", () => {
+    for (const id of ["BM049", "BM050"]) {
       const sc = doc(id);
       const xong = ban(sc).trangBi!.xong!.right!;
       expect(trangBiConLoi(ban(sc), "wrong", tVa(sc)), id).toBe(true);
@@ -1571,11 +1597,8 @@ describe("nhóm 10 – cấu tạo phương tiện và trang bị", () => {
     }
   });
 
-  it("vùng khuất do đồ đạc / kiện hàng mất sau khi xếp gọn", () => {
-    for (const [id, ten] of [
-      ["BM048", "kinh_sau_bi_che"],
-      ["BM050", "hang_che_guong"],
-    ]) {
+  it("vùng khuất do kiện hàng mất sau khi xếp gọn", () => {
+    for (const [id, ten] of [["BM050", "hang_che_guong"]]) {
       const sc = doc(id);
       const xong = ban(sc).trangBi!.xong!.right!;
       const co = (v: "wrong" | "right", t: number) => observerZones(sc, v10, v, t, "p")!.zones.some((z) => z.name === ten);
