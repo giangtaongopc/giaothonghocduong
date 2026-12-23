@@ -261,6 +261,8 @@ export function chuSuKien(s: Scene, e: SceneEvent, variant?: VariantId): string 
     case "go": {
       const a = s.actors.find((x) => x.id === e.by);
       if (variant && a && dangLui(s, variant, a, e.t + 0.6)) return `${nhan(s, e.by)} bắt đầu lùi xe (chậm)`;
+      // đứng yên từ đầu cảnh tới lúc này → "bắt đầu đi"
+      if (a && variant && s.variants[variant].tracks[a.id]?.every((q) => q[0] >= e.t || Math.abs(q[4]) < 0.05)) return `${nhan(s, e.by)} bắt đầu đi`;
       return `${nhan(s, e.by)} đi tiếp`;
     }
     case "den_xanh":

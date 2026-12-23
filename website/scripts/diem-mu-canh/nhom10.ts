@@ -6,6 +6,7 @@
 //  – Điều 12 khoản 3 điểm a, c: quan sát, giảm tốc độ hoặc dừng lại nơi có vạch người đi bộ; khi chuyển hướng hoặc tầm nhìn bị hạn chế;
 //  – Điều 13 khoản 2: chuyển làn phải có tín hiệu báo trước, quan sát bảo đảm khoảng cách an toàn;
 //  – Điều 15 khoản 3: khi chuyển hướng phải nhường đường cho người đi bộ, xe thô sơ, xe đi ngược chiều …;
+//  – Điều 18 khoản 3 điểm a, b: có tín hiệu báo khi ra, vào vị trí dừng xe, đỗ xe; không làm ảnh hưởng phương tiện khác;
 //  – Điều 16 khoản 1: lùi xe phải quan sát hai bên và phía sau xe, có tín hiệu lùi và chỉ lùi khi bảo đảm an toàn;
 //  – Điều 33 khoản 3 điểm đ, khoản 5: xe mô tô, xe gắn máy không chở vật cồng kềnh; hàng không vượt quá giá đèo hàng mỗi bên 0,3 m, phía
 //    sau 0,5 m, cao không quá 2 m tính từ mặt đường.
@@ -662,88 +663,62 @@ export function vaBM049(sc: SceneJson) {
 
 // ───────────────────────── BM050 ─────────────────────────
 /**
- * BM050 – đường phố như BM049, bên phải có hẻm rộng 4,4 m (nhà bạn ở trong hẻm). Bạn đi xe máy chở kiện hàng rộng 1,4 m, cao 2,1 m: che cả hai
- * gương và đèn xi nhan phía sau; bạn đi nửa trái làn xe máy, rẽ phải vào hẻm. Một xe máy khác đi thẳng sát lề phía sau bên phải.
- * Đừng làm: chở như vậy và rẽ → không thấy xe sau, người đi sau cũng không thấy xi nhan.
- * Nên làm (Điều 33 khoản 3 điểm đ, khoản 5; Điều 15): xuống xe xếp lại hàng gọn, thấp hơn vai; tới gần hẻm xi nhan sớm, nhìn gương, quay đầu
- * nhìn bên phải, nhường xe máy đi thẳng qua rồi mới rẽ.
+ * BM050 – dựng lại theo góp ý chủ dự án 23/12 ("không ai vượt bên phải"). Đường phố như BM049. Bạn vừa buộc kiện hàng rộng 1,4 m, cao 2,1 m lên xe
+ * máy đang đỗ sát lề trước cửa hàng; hàng che cả hai gương và đèn phía sau. Một xe máy khác chạy thẳng, đều 30 km/h trong làn xe máy từ phía sau
+ * tới – không xe nào vượt xe nào.
+ * Đừng làm (ngân hàng: khởi hành khi còn bị che): cho xe ra khỏi lề luôn → bạn không thấy xe sau, người đi sau không thấy xi nhan.
+ * Nên làm (Điều 33 khoản 3 điểm đ, khoản 5; Điều 18 khoản 3): xếp lại hàng gọn, thấp hơn vai; xi nhan trái, nhìn gương, quay đầu nhìn phía sau,
+ * nhường xe máy đi qua rồi mới ra làn.
  */
 export function vaBM050(sc: SceneJson) {
-  const XH = 2.2;
-  duongPho(sc, null, dayNha(-170, 90, -MEP - 3, -1, [[-XH, XH]]), -170);
-  sc.ground = (sc.ground as Vung[]).flatMap((g) =>
-    g.kind === "sidewalk" && g.poly.every((p) => p[1] < 0)
-      ? [he(chuNhat(-170, -MEP - 3, -XH, -MEP)), he(chuNhat(XH, -MEP - 3, 90, -MEP)), { kind: "concrete", z: 0, poly: chuNhat(-XH, -70, XH, -MEP) }]
-      : [g],
-  );
-  // không kẻ vạch mép qua miệng hẻm
-  sc.markings = (sc.markings as Vach[]).filter((m) => !m.pts.every((p) => p[1] < -MEP + 0.4));
-  (sc.markings as Vach[]).push(
-    ...doanX(
-      -MEP + 0.25,
-      [
-        [-170, -XH - 0.5],
-        [XH + 0.5, 90],
-      ],
-      "solid",
-      "white",
-      0.12,
-    ),
-  );
-  sc.signs = [];
-  const XS = -48;
-  const YS = -5.2;
-  const YM = -4.0;
-  const YH = -5.35;
-  const R = 4;
-  const XHEM = -0.5; // đi nửa phải hẻm
-  const dLan = 2 * 25 * Math.sin(Math.acos(1 - Math.abs(YM - YS) / 50));
-  const qRe = XHEM - R - XS; // quãng đường tới đầu cung rẽ (đổi làn nhỏ: bù chênh dài cung)
-  const doi = doiLan(YM - YS, 25);
-  const daiDoi = doi.reduce((s, d) => s + ("cung" in d ? d.cung * d.goc : 0), 0);
-  const dg = duongTrucSau(XS, YS, 0, [{ thang: 2 }, ...doi, { thang: qRe - 2 - dLan }, { cung: R, goc: BAC, phai: true }, { thang: 60 }]);
-  const Q = qRe - dLan + daiDoi;
-  const V = 7;
-  const VR = 3.2;
-  const vNen = (q: number) => (q > Q ? VR : Math.min(V, Math.sqrt(VR * VR + 2 * 1.6 * (Q - q))));
-  const T1 = 1;
-  const cdS = (tDung = Infinity) => tichPhan((t, q, v, dt) => (t < T1 ? 0 : huongToi(v, vNen(q), 1.8, 3, dt)), 0, 60, tDung);
-  const M0 = xe(dg, cdS(), XM_HANG);
-  const VH = 8.5;
+  duongPho(sc, null, undefined, -170, 170);
+  // hàng còn chờ chở để trên vỉa hè trước cửa hàng, cạnh xe bạn
+  const XS = -20;
+  for (const [x, y, l, h] of [
+    [XS + 3.2, -7.3, 0.9, 0.7],
+    [XS + 4.3, -7.5, 0.8, 0.5],
+  ])
+    (sc.objects as unknown as Record<string, unknown>[]).push({ kind: "luggage", shape: "box", x, y, l, w: 0.7, h, rot: 0, label: "Hàng chờ chở" });
+  const YS = -5.2; // xe đỗ sát lề
+  const YR = -4.3; // ra tới giữa làn xe máy
+  const YH = -3.95; // xe máy đi thẳng ở nửa trái làn xe máy, cách kiện hàng ≈ 0,2 m khi xe bạn còn đỗ
+  const dg = duongTrucSau(XS, YS, 0, [{ thang: 0.3 }, ...doiLan(YR - YS, 9), { thang: 200 }]);
+  const VH = 8.3; // 30 km/h
   const dgH = (x: number) => duongTrucSau(x, YH, 0, [{ thang: 400 }]);
-  // người đi sau chỉ biết bạn rẽ khi thân xe đã lệch rõ (xi nhan bị hàng che)
-  const tBiet = timLuc(0, 60, (t) => M0.truc(t).h < -15 * RAD);
-  const cdH = (tDung = Infinity) => tichPhan((t, _q, v, dt) => (t >= tBiet + PHAN_XA ? Math.max(0, v - 6 * dt) : VH), VH, 60, tDung);
+
+  // Đừng làm
+  const T1 = 4;
+  const TXN = 2.8;
+  const cdS = (tDung = Infinity) => tichPhan((t, _q, v, dt) => (t < T1 ? 0 : huongToi(v, 5, 1.3, 3, dt)), 0, 40, tDung);
+  const M0 = xe(dg, cdS(), XM_HANG);
+  // xi nhan bị hàng che: người đi sau chỉ biết khi xe đã lệch ra ngoài 0,25 m
+  const tBiet = timLuc(T1, 30, (t) => M0.truc(t).y > YS + 0.25);
+  const cdH = (tDung = Infinity) => tichPhan((t, _q, v, dt) => (t >= tBiet + PHAN_XA ? Math.max(0, v - 6 * dt) : VH), VH, 40, tDung);
   let tot: { x: number; tVa: number; v: number } | null = null;
-  for (let x = -150; x <= -30; x += 0.25) {
-    const H0 = xe(dgH(x), cdH(), XM);
-    const tVa = timLuc(0, 30, (t) => chongLan(M0.than(t), H0.than(t)), 0.02);
-    if (tVa < tBiet + 0.3) continue;
-    const a = M0.truc(tVa).h;
-    const vh = cdH().v(tVa);
-    const vm = cdS().v(tVa);
-    const v = Math.hypot(vh - vm * Math.cos(a), vm * Math.sin(a));
-    // lúc bắt đầu rẽ xe kia còn ở phía sau
-    const cach = diemXe(M0, tBiet - 0.4, XM.sau)[0] - diemXe(H0, tBiet - 0.4, XM.truoc)[0];
-    if (cach < 0.5 || v < 2.5) continue;
-    if (!tot || Math.abs(v - 5) < Math.abs(tot.v - 5)) tot = { x, tVa, v };
+  for (let x = -110; x <= XS - 10; x += 0.1) {
+    const H = xe(dgH(x), cdH(), XM);
+    const tVa = timLuc(T1, 20, (t) => chongLan(M0.than(t), H.than(t)), 0.02);
+    if (tVa < tBiet) continue;
+    // chạm từ phía sau: đầu xe kia ở sau mép trước kiện hàng
+    if (diemXe(H, tVa, XM.truoc)[0] > M0.truc(tVa).x + 0.6) continue;
+    const v = cdH().v(tVa) - cdS().v(tVa);
+    if (v < 2.5) continue;
+    if (!tot || Math.abs(v - 4) < Math.abs(tot.v - 4)) tot = { x, tVa, v };
   }
   if (!tot) throw new Error("BM050: không tìm được va chạm");
-  const H0 = xe(dgH(tot.x), cdH(), XM);
-  const tVa = timLuc(0, 30, (t) => chongLan(M0.than(t), H0.than(t)));
+  const xH = tot.x;
+  const tVa = r2(tot.tVa + 0.04);
   const sai = sc.variants.wrong;
   sai.duration = tron4(tVa + 2.5);
-  const Ms = xe(dg, cdS(tVa), XM_HANG);
-  const Hs = xe(dgH(tot.x), cdH(tVa), XM);
-  sai.tracks = { p: vet(Ms, sai.duration), h: vet(Hs, sai.duration) };
-  const tXn = r2(timLuc(0, 60, (t) => cdS().q(t) >= Q - 14));
-  sai.xiNhan = { p: [[tXn, tVa, -1]] };
+  const Hs = xe(dgH(xH), cdH(tVa), XM);
+  sai.tracks = { p: vet(xe(dg, cdS(tVa), XM_HANG), sai.duration), h: vet(Hs, sai.duration) };
+  sai.xiNhan = { p: [[TXN, tVa, 1]] };
   const cham = diemXe(Hs, tVa, XM.truoc);
   const vVa = kmh(tot.v);
   sai.events = evSai(
     [
+      { t: TXN, type: "xi_nhan", by: "p", huong: 1 },
       { t: T1, type: "go", by: "p" },
-      { t: tXn, type: "xi_nhan", by: "p", huong: -1 },
       { t: r2(tBiet), type: "detect", by: "h", target: "p" },
       { t: r2(tBiet + PHAN_XA), type: "brake", by: "h" },
       { t: tVa, type: "collision", a: "p", b: "h", x: r2(cham[0]), y: r2(cham[1]), kmh: vVa },
@@ -752,7 +727,7 @@ export function vaBM050(sc: SceneJson) {
   );
   sai.outcome = { collision: true, impactKmh: vVa, with_: "h" };
 
-  // Nên làm
+  // Nên làm: xếp lại hàng, lên xe, xi nhan + quay đầu nhìn, xe máy kia qua hẳn mới ra
   const XC = XS + (XM.sau + XM.truoc) / 2;
   const T_XEP = 6;
   const mocTx: Moc = [
@@ -761,51 +736,35 @@ export function vaBM050(sc: SceneJson) {
     [7.4, XC - 1.1, -MEP - 0.2],
     [8.4, XC - 0.2, -MEP - 0.2],
   ];
-  const T2 = 9.4;
-  const cdT = tichPhan((t, q, v, dt) => (t < T2 ? 0 : huongToi(v, vNen(q), 1.8, 3, dt)), 0, 60);
-  const tGan = timLuc(T2, 60, (t) => cdT.q(t) >= Q - 5); // còn 5 m tới chỗ rẽ
-  const xHd = XS + qRe - 3 - VH * (tGan + 0.8); // xe máy kia đi ngang bạn lúc bạn đang chậm lại
+  const T_NHIN = 9.8;
+  const T_QUA = 12; // xe máy đi thẳng ngang qua xe bạn
   const Hd = xe(
-    dgH(xHd),
+    dgH(XS - VH * T_QUA),
     tichPhan(() => VH, VH, 60),
     XM,
   );
-  const qCho = Q - 1.5;
-  const tHQua = timLuc(T2, 60, (t) => diemXe(Hd, t, XM.sau)[0] > XHEM - R + XM.truoc + 1.5);
-  const tRe = r2(tHQua + 0.3);
-  const cdD = tichPhan(
-    (t, q, v, dt) =>
-      t < T2 ? 0 : t < tRe ? (q >= qCho - 0.02 ? 0 : Math.min(huongToi(v, vNen(q), 1.8, 3, dt), kipDung(q, qCho, 2))) : huongToi(v, VR, 1.5, 2, dt),
-    0,
-    60,
-  );
+  const tDi = r2(timLuc(T_QUA, 40, (t) => diemXe(Hd, t, XM.sau)[0] > XS + XM.truoc + 6) + 0.4);
+  const cdD = tichPhan((t, _q, v, dt) => (t < tDi ? 0 : huongToi(v, 6, 1.3, 2, dt)), 0, 60);
   const Md = xe(dg, cdD, XM);
   const dung = sc.variants.right;
-  dung.duration = tron4(timLuc(tRe, 60, (t) => Md.truc(t).y < -16) + 0.5);
+  dung.duration = tron4(tDi + 6);
   if (chamNhau(Md, Hd, dung.duration)) throw new Error("BM050: Nên làm chạm nhau");
   dung.tracks = { p: vet(Md, dung.duration), h: vet(Hd, dung.duration), tx: vetNguoi(mocTx, dung.duration, BAC) };
-  const tXnD = r2(timLuc(0, 60, (t) => cdD.q(t) >= Q - 22));
-  dung.xiNhan = {
-    p: [
-      [T2 - 1, T2 + 1.5, 1],
-      [tXnD, r2(timLuc(tRe, 60, (t) => Md.truc(t).h < -80 * RAD)), -1],
-    ],
-  };
-  const tNhin = r2(timLuc(0, 60, (t) => cdD.q(t) >= Q - 10));
-  const tDung = timLuc(tNhin, 60, (t) => cdD.v(t) < 0.05);
+  dung.xiNhan = { p: [[9, r2(tDi + 3), 1]] };
   dung.events = evSapXep([
     { t: 1.8, type: "xep_hang", by: "tx" },
-    { t: T2 - 1, type: "nhin", by: "p", huong: 1, den: T2 - 0.1 },
-    { t: T2, type: "go", by: "p" },
-    { t: tXnD, type: "xi_nhan", by: "p", huong: -1 },
-    { t: tNhin, type: "nhin", by: "p", huong: -1, den: r2(tNhin + 1.3) },
-    { t: r2(tNhin + 0.4), type: "seen", by: "p", target: "h" },
-    ...(tDung > 0 && tDung < tRe ? [{ t: r2(tDung), type: "wait", by: "p" }] : []),
-    { t: tRe, type: "go", by: "p" },
+    { t: 9, type: "xi_nhan", by: "p", huong: 1 },
+    { t: T_NHIN, type: "nhin", by: "p", huong: 1, den: r2(T_NHIN + 1.5) },
+    { t: r2(T_NHIN + 0.4), type: "seen", by: "p", target: "h" },
+    { t: r2(T_NHIN + 1.2), type: "wait", by: "p" },
+    { t: tDi, type: "go", by: "p" },
   ] as Su[]);
   dung.outcome = { collision: false, impactKmh: 0, with_: null };
   sc.observer = { actor: "p", targetH: 1.1 };
-  sc.zonesOff = { wrong: [], right: [] };
+  // cảnh chỉ nói về hàng che gương: không vẽ góc khuất thường của gương, không tô tím
+  const TAT = ["goc_trai_sau", "goc_phai_sau"];
+  sc.zonesOff = { wrong: TAT, right: TAT };
+  Object.assign(sc, { khongTim: true });
   sc.actors = [
     {
       id: "p",
@@ -815,28 +774,33 @@ export function vaBM050(sc: SceneJson) {
       trangBi: { loai: "hang_cong_kenh", xong: { right: T_XEP } },
       extraZones: [
         {
+          // hai mép vùng = đường nhìn từ gương (x ≈ 0,5; y ≈ ± 0,4) sượt qua mép trước kiện hàng (x ≈ −0,47; y = ± 0,7)
           name: "hang_che_guong",
           label: "Hàng che gương – không thấy phía sau",
           hmax: 9,
           poly: [
-            [-1.1, -0.7],
-            [-24, -6],
-            [-24, 6],
-            [-1.1, 0.7],
+            [-1.1, -0.9],
+            [-24, -8],
+            [-24, 8],
+            [-1.1, 0.9],
           ],
           den: { right: T_XEP },
         },
       ],
     },
-    { id: "h", type: "xe_may", role: "hazard", label: "Xe máy đi thẳng sát lề", color: "#e8590c" },
+    { id: "h", type: "xe_may", role: "hazard", label: "Xe máy đi thẳng", color: "#e8590c" },
     { id: "tx", type: "nguoi_di_bo", role: "traffic", label: "Bạn (xếp lại hàng)", taiXeCua: "p", hien: { right: [0.8, 8.4] } },
   ] as ActorDu[];
   sai.story =
-    "Kiện hàng buộc cao quá đầu, rộng ra hai bên, che kín cả hai gương và đèn xi nhan phía sau. Bạn bật xi nhan rẽ phải vào hẻm nhưng người đi sau không thấy đèn, còn bạn không biết có xe máy đang đi sát lề bên phải – hai xe chạm nhau ở miệng hẻm.";
+    "Kiện hàng buộc cao quá đầu, rộng ra hai bên, che kín cả hai gương và đèn phía sau. Bạn bật xi nhan rồi cho xe rời lề đường luôn. Bạn không thấy xe máy đang chạy tới phía sau, người đi xe đó cũng không thấy xi nhan của bạn nên phanh không kịp.";
   dung.story =
-    "Trước khi đi, bạn xuống xe xếp lại hàng cho gọn và buộc chắc: hai gương thoáng, đèn sau không bị che. Gần tới hẻm, bạn xi nhan sớm, giảm tốc, quay đầu nhìn bên phải, thấy xe máy đang tới nên nhường cho qua rồi mới rẽ.";
-  sc.conflict = { x: r2(cham[0]), y: r2(cham[1]), note: "Xe máy chở hàng rẽ phải vào hẻm, cắt ngang xe máy đi thẳng sát lề mà gương bị hàng che." };
-  sc.camera = { huong: -0.5, canCanh: { right: T2 } }; // nhìn từ phía đuôi xe: thấy kiện hàng, xe máy phía sau và miệng hẻm
+    "Trước khi đi, bạn xếp lại hàng cho gọn và buộc chắc: hai gương thoáng, đèn sau không bị che. Lên xe, bạn bật xi nhan, nhìn gương rồi quay đầu nhìn phía sau, thấy xe máy đang tới nên chờ xe đó qua hẳn mới từ từ ra làn.";
+  sc.conflict = {
+    x: r2(cham[0]),
+    y: r2(cham[1]),
+    note: "Xe máy chở hàng cồng kềnh rời lề đường, gương và đèn sau bị hàng che, xe máy phía sau đang chạy tới.",
+  };
+  sc.camera = { huong: -0.5, canCanh: { wrong: 3.5, right: 9 } }; // nhìn từ phía lòng đường sau đuôi xe: thấy kiện hàng, xe máy phía sau và lề đường
   khungTheoBan(sc);
-  return { tVa, vVa, tBiet, tGan, tRe, dur: [sai.duration, dung.duration] };
+  return { xH, tVa, vVa, tBiet, tDi, dur: [sai.duration, dung.duration] };
 }

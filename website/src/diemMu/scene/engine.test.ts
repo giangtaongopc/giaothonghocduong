@@ -1638,6 +1638,21 @@ describe("nhóm 10 – cấu tạo phương tiện và trang bị", () => {
     expect(ev.some((e) => e.type === "nhin" && e.by === "p" && e.t < cho)).toBe(true);
   });
 
+  it("BM050: không ai vượt bên phải – xe máy phía sau đi thẳng, luôn ở bên TRÁI xe bạn; Nên làm chờ xe đó qua rồi mới rời lề", () => {
+    const sc = doc("BM050");
+    for (const v of ["wrong", "right"] as const) {
+      const { p, h } = sc.variants[v].tracks;
+      h.forEach((q, i) => {
+        expect(q[2]).toBe(h[0][2]);
+        expect(q[2], `${v} t=${q[0]}`).toBeGreaterThan(p[i][2]);
+      });
+    }
+    const R = sc.variants.right;
+    const di = R.events.find((e) => e.type === "go" && e.by === "p")!.t;
+    const i = R.tracks.p.findIndex((q) => q[0] >= di);
+    expect(R.tracks.h[i][1]).toBeGreaterThan(R.tracks.p[i][1] + 5);
+  });
+
   it("BM049, BM050 có xi nhan trước khi đổi hướng ở cả hai cách", () => {
     for (const id of ["BM049", "BM050"])
       for (const v of ["wrong", "right"] as const) expect(doc(id).variants[v].xiNhan?.p?.length, `${id} ${v}`).toBeGreaterThan(0);

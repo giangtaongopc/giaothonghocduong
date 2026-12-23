@@ -381,7 +381,7 @@ Dựng ở `website/scripts/diem-mu-canh/nhom10.ts` (dùng lại `duongPho` nhó
 nhìn ghi ở `actor.trangBi` (cột A, hành lý, gương lệch, hàng cồng kềnh), vùng khuất do nó gây ra có mốc hết `den`.
 Luật đối chiếu nguyên văn Luật 36/2024/QH15: Điều 13 khoản 2 (chuyển làn: báo trước, quan sát trước / sau / hai bên), Điều 15 khoản 2, 3
 (chuyển hướng; nhường người đi bộ), Điều 16 khoản 1 (lùi xe), Điều 33 khoản 3 điểm đ và khoản 5 (hàng trên xe máy: mỗi bên ≤ 0,3 m so với
-giá đèo, phía sau ≤ 0,5 m, cao ≤ 2 m tính từ mặt đường). Căn cứ BM049 bỏ Điều 15 khoản 2 (đó là rẽ / quay đầu), giữ Điều 13 khoản 2; BM050 thêm Điều 33 khoản 5.
+giá đèo, phía sau ≤ 0,5 m, cao ≤ 2 m tính từ mặt đường). Căn cứ BM049 bỏ Điều 15 khoản 2 (đó là rẽ / quay đầu), giữ Điều 13 khoản 2; BM050 thêm Điều 33 khoản 5, Điều 18 khoản 3 điểm a.
 **Số giả định**: tốc độ, gia tốc, phản xạ 0,75 s, bề rộng góc che của cột A (trái ± 3°), độ lệch gương, kích thước vali / kiện hàng.
 
 1. **BM046** – ô tô rẽ trái ở ngã tư, người đi bộ sang đường ở nhánh rẽ. Người và cột A bên trái dịch cùng nhịp nên bị che ≈ 2,5 s, tới sát mới ló ra
@@ -393,8 +393,9 @@ giá đèo, phía sau ≤ 0,5 m, cao ≤ 2 m tính từ mặt đường). Căn c
    xe mẫu; dài 10 m, gương nhô ≈ 0,1 m, tốc độ, bán kính lùi 5 m là số giả định; chưa đọc được Quy định UN số 46 về gương). Tắt mảng tím (`khongTim`).
 3. **BM049** – xe máy gương trái lệch chỉ thấy nhà ven đường, sang làn vượt xe đạp → ô tô phía sau chạm ≈ 12 km/h. Nên làm: chỉnh gương lúc
    xe còn đứng yên, chờ ô tô qua, quay đầu nhìn rồi mới sang làn.
-4. **BM050** – xe máy chở kiện hàng rộng 1,4 m, cao 2,1 m (quá giới hạn Điều 33 khoản 5) che hai gương và đèn sau, rẽ phải vào hẻm → chạm xe máy đi thẳng
-   ≈ 21 km/h. Nên làm: xếp gọn, buộc chắc trước khi đi; gần hẻm nhìn phải, nhường xe máy rồi mới rẽ.
+4. **BM050** (dựng lại 23/12: bản cũ cho xe máy sau vượt bên phải sát lề, trái Điều 14 khoản 2) – xe máy chở kiện hàng rộng 1,4 m, cao 2,1 m (quá giới hạn Điều 33
+   khoản 5) che hai gương và đèn sau, đang đỗ sát lề. Đừng làm: rời lề luôn → xe máy đi thẳng phía sau (30 km/h) phanh không kịp. Nên làm: xếp gọn, xi nhan, nhìn gương + quay đầu, chờ
+   xe kia qua rồi mới ra. Căn cứ đổi Điều 15 khoản 2 (rẽ) → Điều 18 khoản 3 điểm a (tín hiệu khi ra khỏi vị trí dừng, đỗ).
 - Hình 2D: vạch người đi bộ (BM027, BM042, BM046) trước vẽ thành khối trắng đặc – nay vẽ từng vạch.
 - 23/12 BM046 sửa theo góp ý "vẽ điểm mù sai": hình học một nguồn `website/src/diemMu/scene/cotA.ts` – vùng khuất nằm giữa hai tia từ MẮT người lái qua hai mép cột (trước vẽ
   thành vệt 26 m trồi ra từ mũi xe); bỏ cột A phải, các vùng gương và ô tô ngược chiều (gây mảng tím, lẫn bài khác); nghiêng người thì vùng khuất

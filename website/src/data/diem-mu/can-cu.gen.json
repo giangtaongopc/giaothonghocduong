@@ -282,6 +282,16 @@
     "c) Xe có chướng ngại vật phía trước phải nhường đường cho xe không có chướng ngại vật phía trước."
    ]
   },
+  "18.3.a": {
+   "ma": "18.3.a",
+   "dieu": "Điều 18",
+   "ten_dieu": "Dừng xe, đỗ xe",
+   "vi_tri": "khoản 3, điểm a",
+   "lines": [
+    "Người điều khiển phương tiện tham gia giao thông đường bộ khi dừng xe, đỗ xe trên đường phải thực hiện các quy định sau đây:",
+    "a) Có tín hiệu báo cho người điều khiển phương tiện tham gia giao thông đường bộ khác biết khi ra, vào vị trí dừng xe, đỗ xe;"
+   ]
+  },
   "18.4.g": {
    "ma": "18.4.g",
    "dieu": "Điều 18",
@@ -762,7 +772,7 @@
    "refs": [
     "33.5",
     "33.3.đ",
-    "15.2"
+    "18.3.a"
    ]
   },
   "BM052": {
