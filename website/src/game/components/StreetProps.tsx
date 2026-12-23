@@ -16,11 +16,21 @@ function useStd(colors: Record<string, string>) {
   }, [JSON.stringify(colors)]);
 }
 
-/** Bạn học sinh đi bộ: áo trắng, quần xanh, ba lô. `nguoiLon`: người lớn đi đường – áo màu, quần sẫm, không ba lô. */
-export function Pedestrian({ position = [0, 0, 0], rotationY = 0, nguoiLon = false }: { position?: V3; rotationY?: number; nguoiLon?: boolean }) {
+/** Bạn học sinh đi bộ: áo trắng, quần xanh, ba lô. `nguoiLon`: người lớn đi đường – áo màu (đổi bằng `ao`), quần sẫm, không ba lô. */
+export function Pedestrian({
+  position = [0, 0, 0],
+  rotationY = 0,
+  nguoiLon = false,
+  ao = "#5B7DB1",
+}: {
+  position?: V3;
+  rotationY?: number;
+  nguoiLon?: boolean;
+  ao?: string;
+}) {
   const m = useStd(
     nguoiLon
-      ? { shirt: "#5B7DB1", pants: "#3B3F47", skin: "#E8B98F", hair: "#2B2B2B", bag: "#3A86FF", shoe: "#2A2A2A" }
+      ? { shirt: ao, pants: "#3B3F47", skin: "#E8B98F", hair: "#2B2B2B", bag: "#3A86FF", shoe: "#2A2A2A" }
       : { shirt: "#FFFFFF", pants: "#24407A", skin: "#F2C49B", hair: "#2B2B2B", bag: "#3A86FF", shoe: "#1F2A44" },
   );
   return (

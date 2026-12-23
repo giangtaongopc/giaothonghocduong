@@ -28,7 +28,7 @@ export interface SeatPose {
   theta: number;
   /** Cao độ mặt đường dưới xe (m) – cảnh có dốc cầu; mặc định 0. */
   z?: number;
-  /** Người lái nghiêng người / quay đầu (ô tô): dời mắt sang phải dx, ra sau dz (m), quay trái yaw (rad). */
+  /** Người lái nghiêng người (ô tô) / quay đầu (ô tô, xe hai bánh – chỉ dùng yaw): dời mắt sang phải dx, ra sau dz (m), quay trái yaw (rad). */
   mat?: { dx: number; dz: number; yaw: number };
   /** Gương trái xe hai bánh chỉnh lệch ra ngoài, lên cao: 0 = đúng, 1 = lệch hẳn. */
   lechGuong?: number;
@@ -129,7 +129,7 @@ function RiderSeat({ kind, poseRef, layout, mirrorRes, perFrame, paint, dashRef 
     g.position.set(p.x, p.z ?? 0, -p.y);
     g.rotation.set(0, headingToRotY(p.theta), 0);
     a.position.set(...r.cockpit.eye);
-    a.rotation.set(THREE.MathUtils.degToRad(r.cockpit.pitch), 0, 0, "YXZ");
+    a.rotation.set(THREE.MathUtils.degToRad(r.cockpit.pitch), p.mat?.yaw ?? 0, 0, "YXZ");
     g.updateMatrixWorld(true);
     a.matrixWorld.decompose(camera.position, camera.quaternion, tmpScale);
     camera.updateMatrixWorld(true);

@@ -9,6 +9,8 @@ import * as THREE from "three";
 import { SafeCanvas } from "@/game/components/SafeCanvas";
 import { ToonLights, ToonSky } from "@/game/components/Toon";
 import { Scooter, type Blink, type TuThe } from "@/game/components/Scooter";
+import { BakedNhieu } from "@/game/components/Baked";
+import { RiderAssembly } from "@/game/components/RiderModel";
 import { Pedestrian } from "@/game/components/StreetProps";
 import { RIDE_FIT, type Ride } from "@/game/drive/riderPose";
 import { Sedan, Van } from "@/vehicles3d/models";
@@ -232,6 +234,12 @@ function BangTenVat({ o }: { o: SceneObject }) {
         </group>
       </group>
     );
+  if (o.kieu === "cong_truong")
+    return (
+      <group position={[o.x + ((o.rong ?? 5) + o.l) / 2, o.h + 0.85, -o.y]}>
+        <BangTen chu={o.label} rong={Math.min(6, (o.rong ?? 5) + 0.6)} cao={0.95} nen="#1D4E89" />
+      </group>
+    );
   return (
     <group position={[o.x, o.h - 0.75, 0]} rotation={[0, -Math.PI / 2, 0]}>
       <BangTen chu={o.label} rong={6.6} cao={0.95} nen="#1D6F42" />
@@ -270,6 +278,146 @@ function CongChao({ o }: { o: SceneObject }) {
       <Khoi p={[0, o.h / 2, -o.y]} s={[o.l, o.h, o.w]} mau="#B5533C" />
       <Khoi p={[0, o.h, 0]} s={[o.l, 0.3, 2 * Math.abs(o.y) + o.w]} mau="#B5533C" />
     </group>
+  );
+}
+
+/** Cổng trường: xà + bảng tên bắc từ trụ này sang trụ kia (cách nhau `rong` theo +x), hai trụ là hai vật riêng trong cảnh. */
+function CongTruong({ o }: { o: SceneObject }) {
+  const giua = o.x + ((o.rong ?? 5) + o.l) / 2;
+  return (
+    <>
+      <Khoi p={[o.x, o.h / 2, -o.y]} s={[o.l, o.h, o.w]} mau="#E2B04A" />
+      <Khoi p={[giua, o.h + 0.1, -o.y]} s={[(o.rong ?? 5) + 2 * o.l + 0.4, 0.3, o.w + 0.2]} mau="#B5533C" />
+    </>
+  );
+}
+
+/** Dãy phòng học: tường vàng, hành lang mỗi tầng có lan can, cửa sổ xanh, mái ngói đỏ. Hình minh hoạ, không theo trường thật nào. Mặt trước quay ra +y (phía đường). */
+function TruongHoc({ o }: { o: SceneObject }) {
+  const tang = Math.max(1, Math.round(o.h / 3.4));
+  const nodes: ReactNode[] = [];
+  for (let f = 0; f < tang; f++) {
+    const y = f * 3.4;
+    nodes.push(<Khoi key={`hl${f}`} p={[0, y + 3.3, o.w / 2 + 0.7]} s={[o.l, 0.2, 1.6]} mau="#FFF6DC" />);
+    if (f) nodes.push(<Khoi key={`lc${f}`} p={[0, y + 0.5, o.w / 2 + 1.4]} s={[o.l, 0.9, 0.12]} mau="#E2B04A" />);
+    for (let x = -o.l / 2 + 2; x < o.l / 2; x += 4) {
+      nodes.push(<Khoi key={`s${f}${x}`} p={[x, y + 1.7, o.w / 2 + 0.05]} s={[2, 1.3, 0.1]} mau="#4C8FA8" />);
+      nodes.push(<Khoi key={`c${f}${x}`} p={[x + 2, y + 1.65, o.w / 2 + 1.4]} s={[0.22, 3.3, 0.22]} mau="#FFF6DC" />);
+    }
+  }
+  return (
+    <group position={[o.x, 0, -o.y]} rotation={[0, o.rot + Math.PI, 0]}>
+      <Khoi p={[0, (tang * 3.4) / 2, 0]} s={[o.l, tang * 3.4, o.w]} mau="#F2D27A" />
+      <Khoi p={[0, tang * 3.4 + 0.25, 0.4]} s={[o.l + 0.8, 0.5, o.w + 2.6]} mau="#B5533C" />
+      {nodes}
+    </group>
+  );
+}
+
+/** Sạp chợ / xe đẩy hàng: bàn hàng có thùng rau quả, bốn cọc, mái bạt màu; xe đẩy thêm bánh xe + tay đẩy (phía −x). */
+const MAU_HANG = ["#E5533D", "#F2B134", "#5BA84A", "#8E4B9E", "#F08C4A", "#3F8F5F"];
+function Sap({ o, i }: { o: SceneObject; i: number }) {
+  const day = o.kieu === "xe_day";
+  const mai = o.mau ?? "#F08C00";
+  const ban = day ? 0.95 : 0.8;
+  const n = Math.max(2, Math.floor(o.l / 0.6));
+  const b = o.l / n;
+  // xe đẩy chất hàng cao gần tới mái (che kín em nhỏ); sạp thì một lớp thùng thấp
+  const cao = day ? 0.6 : 0.28;
+  const maiY = day ? 1.95 : 2.35;
+  return (
+    <group position={[o.x, 0, -o.y]} rotation={[0, o.rot, 0]}>
+      <Khoi p={[0, (day ? 0.25 : 0) + (ban - (day ? 0.25 : 0)) / 2, 0]} s={[o.l, ban - (day ? 0.25 : 0), o.w]} mau={day ? "#DDE3E8" : "#A47148"} />
+      {Array.from({ length: n }, (_, k) =>
+        [-1, 1].map((s) => (
+          <Khoi
+            key={`${k}${s}`}
+            p={[-o.l / 2 + b * (k + 0.5), ban + cao / 2, (s * o.w) / 4]}
+            s={[b * 0.88, cao, o.w * 0.44]}
+            mau={MAU_HANG[(k * 2 + (s > 0 ? 1 : 0) + i) % MAU_HANG.length]}
+          />
+        )),
+      )}
+      {[-1, 1].flatMap((sx) =>
+        [-1, 1].map((sz) => <Khoi key={`t${sx}${sz}`} p={[sx * (o.l / 2 - 0.05), maiY / 2, sz * (o.w / 2 - 0.05)]} s={[0.06, maiY, 0.06]} mau="#6B7785" />),
+      )}
+      <Khoi p={[0, maiY + 0.06, 0]} s={[o.l + 0.4, 0.12, o.w + 0.5]} mau={mai} />
+      <Khoi p={[0, maiY + 0.16, 0]} s={[o.l * 0.7, 0.1, o.w * 0.6]} mau="#FFFFFF" />
+      {day && (
+        <>
+          {[-0.55, 0.55].flatMap((x) =>
+            [-1, 1].map((s) => (
+              <mesh key={`b${x}${s}`} position={[x, 0.25, s * (o.w / 2 + 0.03)]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.25, 0.25, 0.08, 14]} />
+                <meshLambertMaterial color="#22262C" />
+              </mesh>
+            )),
+          )}
+          <Khoi p={[-o.l / 2 - 0.3, 0.95, 0]} s={[0.06, 0.06, o.w * 0.9]} mau="#22262C" />
+          {[-1, 1].map((s) => (
+            <Khoi key={"tay" + s} p={[-o.l / 2 - 0.15, 0.95, s * o.w * 0.4]} s={[0.32, 0.05, 0.05]} mau="#22262C" />
+          ))}
+        </>
+      )}
+    </group>
+  );
+}
+
+/** Đám đông: từng người đứng trong khung l × w (vị trí cố định theo số thứ tự, không ngẫu nhiên), nửa người lớn nửa học sinh. */
+const MAU_AO = ["#5B7DB1", "#C8553D", "#E9C46A", "#6A994E", "#B388B0"];
+function DamDong({ o, i }: { o: SceneObject; i: number }) {
+  const hang = Math.max(1, Math.round(o.w / 0.8));
+  const cot = Math.max(1, Math.round(o.l / 0.75));
+  const ds: ReactNode[] = [];
+  for (let a = 0; a < cot; a++)
+    for (let b = 0; b < hang; b++) {
+      const k = a * 7 + b * 3 + i;
+      const lon = k % 3 !== 0;
+      ds.push(
+        <group
+          key={`${a}-${b}`}
+          position={[-o.l / 2 + (o.l * (a + 0.5)) / cot + 0.1 * Math.sin(k * 2.3), 0, -o.w / 2 + (o.w * (b + 0.5)) / hang + 0.08 * Math.cos(k * 1.7)]}
+          scale={lon ? 1.03 : 0.86}
+        >
+          <Pedestrian rotationY={k * 1.9} nguoiLon={lon} ao={MAU_AO[(a * 3 + b) % MAU_AO.length]} />
+        </group>,
+      );
+    }
+  return (
+    <group position={[o.x, 0, -o.y]} rotation={[0, o.rot, 0]}>
+      {ds}
+    </group>
+  );
+}
+
+/** Các hàng xe máy / xe đạp dựng sát nhau, đầu quay ra +y – mô hình xe có sẵn (không người lái); cả cảnh mỗi loại xe hai màu, vẽ gộp. */
+const MAU_XE_DO = ["#C0392B", "#2E86AB"];
+function HangXeDo({ scene }: { scene: Scene }) {
+  const nhom = useMemo(() => {
+    const out = new Map<string, { ride: Ride; mau: string; choDat: THREE.Matrix4[] }>();
+    for (const o of scene.objects) {
+      if (o.kind !== "moto_row") continue;
+      const ride: Ride = o.kieu === "xe_dap" ? "xe-dap" : XE_HAI_BANH.xe_may;
+      const n = Math.max(1, Math.floor(o.l / (ride === "xe-dap" ? 0.7 : 0.9)));
+      const goc = new THREE.Matrix4().makeRotationY(o.rot).setPosition(o.x, 0, -o.y);
+      for (let k = 0; k < n; k++) {
+        const mau = MAU_XE_DO[(k * k) % 3 ? 0 : 1];
+        const e = out.get(ride + mau) ?? { ride, mau, choDat: [] };
+        // mô hình gốc quay đầu về +x → +90° để đầu xe hướng ra +y, thêm chút nghiêng vì dựng chân chống
+        e.choDat.push(goc.clone().multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2 + 0.12).setPosition(-o.l / 2 + (o.l * (k + 0.5)) / n, 0, 0)));
+        out.set(ride + mau, e);
+      }
+    }
+    return [...out.values()];
+  }, [scene]);
+  return (
+    <>
+      {nhom.map((g) => (
+        <BakedNhieu key={g.ride + g.mau} id={`${g.ride}|${g.mau}|chi-xe`} choDat={g.choDat}>
+          <RiderAssembly ride={g.ride} color={g.mau} helmetColor="#FFC20E" chiXe />
+        </BakedNhieu>
+      ))}
+    </>
   );
 }
 
@@ -397,6 +545,10 @@ function Vat({ o, vocab, i }: { o: SceneObject; vocab: Vocab; i: number }) {
   if (o.kind === "guardrail" && o.shape === "box") return <LanCan o={o} mau={mau} />;
   if (o.kieu === "nha_hang") return <NhaHang o={o} />;
   if (o.kieu === "cong") return <CongChao o={o} />;
+  if (o.kieu === "cong_truong") return <CongTruong o={o} />;
+  if (o.kieu === "truong") return <TruongHoc o={o} />;
+  if (o.kind === "stall") return <Sap o={{ ...o, h: cao }} i={i} />;
+  if (o.kind === "crowd") return <DamDong o={o} i={i} />;
   if (o.kind === "building" && o.shape === "box") return o.kieu === "xuong" ? <NhaXuong o={o} /> : <Nha o={o} i={i} />;
   if (o.kind === "bus_shelter") return <NhaChoXeBuyt o={o} />;
   if (o.kind === "tree" || o.kind === "bush") return <Cay o={{ ...o, h: cao }} />;
@@ -548,7 +700,9 @@ const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: V
         {scene.markings.map((m, i) => (
           <Vach key={i} m={m} y={vachY} z={zVach} />
         ))}
-        {scene.objects.map((o, i) => (o.kind === "cau_vuot" || o.kind === "triangle" ? null : <Vat key={i} o={o} vocab={vocab} i={i} />))}
+        {scene.objects.map((o, i) =>
+          o.kind === "cau_vuot" || o.kind === "triangle" || o.kind === "moto_row" ? null : <Vat key={i} o={o} vocab={vocab} i={i} />,
+        )}
         {scene.signs
           .filter((s) => !(s.code in QCVN41))
           .map((s, i) => (
@@ -556,7 +710,8 @@ const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: V
           ))}
       </GopKhoi>
       {/* biển tam giác có nhãn chữ (sprite) nên vẽ riêng, không gộp khối */}
-      {scene.objects.map((o, i) => (o.kieu === "nha_hang" || o.kieu === "cong" ? <BangTenVat key={"bt" + i} o={o} /> : null))}
+      {scene.objects.map((o, i) => (o.kieu === "nha_hang" || o.kieu === "cong" || o.kieu === "cong_truong" ? <BangTenVat key={"bt" + i} o={o} /> : null))}
+      <HangXeDo scene={scene} />
       {scene.objects.map((o, i) => (o.kind === "triangle" ? <TamGiac key={"tg" + i} o={o} /> : null))}
       {/* mặt cầu vượt phía trên: trong mờ để máy Toàn cảnh / Trên cao vẫn thấy nút giao dưới gầm cầu */}
       {scene.objects

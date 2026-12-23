@@ -29,6 +29,7 @@ import {
   trangBiConLoi,
   tuTheNguoiLai,
 } from "./engine";
+import { tamNhinVe } from "./tamNhin";
 import type { Scene, Vocab } from "./types";
 import { apVungMu, type VungMuBo } from "../vungMu";
 
@@ -1360,8 +1361,9 @@ describe("nhóm 8 – địa hình và công trình (đèo, đỉnh dốc cầu,
   const IDS = ["BM036", "BM037", "BM040"];
   // nhóm 10 (cấu tạo phương tiện và trang bị) dùng chung các kiểm tra hình học
   const IDS10 = ["BM046", "BM048", "BM049", "BM050"];
-  const TAT_CA = [...IDS, ...IDS10];
-  const laNguoi = (type: string) => type.startsWith("nguoi") || type.startsWith("hoc_sinh");
+  const IDS11 = ["BM052", "BM053", "BM055"];
+  const TAT_CA = [...IDS, ...IDS10, ...IDS11];
+  const laNguoi = (type: string) => type.startsWith("nguoi") || type.startsWith("hoc_sinh") || type === "tre_em";
   /** Vật cứng: vách núi, đồi, trụ cầu, bồn cây, hộ lan, nhà – hộp hoặc đa giác (trụ nằm dưới mặt cầu thì xe đi bên trên, bỏ qua). */
   const vatCung = (sc: Scene): Q[][] =>
     sc.objects
@@ -1656,5 +1658,39 @@ describe("nhóm 10 – cấu tạo phương tiện và trang bị", () => {
   it("BM049, BM050 có xi nhan trước khi đổi hướng ở cả hai cách", () => {
     for (const id of ["BM049", "BM050"])
       for (const v of ["wrong", "right"] as const) expect(doc(id).variants[v].xiNhan?.p?.length, `${id} ${v}`).toBeGreaterThan(0);
+  });
+});
+
+describe("nhóm 11 – khu vực trường học và chợ", () => {
+  const v11 = vocab as Vocab;
+  const doc = (id: string) => JSON.parse(readFileSync(resolve(D, `${id}.json`), "utf8")) as Scene;
+  const biChe = (sc: Scene, v: "wrong" | "right", t: number) => tamNhinVe(sc, v11, v, t).tt.ds.some((x) => x.actor.id === "h" && x.lyDo === "bi_che");
+
+  it("Đừng làm: người / xe nguy hiểm bị che khỏi mắt Bạn ngay trước khi ló ra; Nên làm: thấy rồi mới dừng, chờ qua mới đi", () => {
+    for (const [id, truoc] of [
+      ["BM052", 2],
+      ["BM053", 1.2],
+      ["BM055", 2],
+    ] as const) {
+      const sc = doc(id);
+      const va = sc.variants.wrong.events.find((e) => e.type === "collision")!.t;
+      expect(biChe(sc, "wrong", va - truoc), id).toBe(true);
+      const R = sc.variants.right;
+      const thay = R.events.find((e) => e.type === "seen" && e.by === "p")!.t;
+      const di = R.events.filter((e) => e.type === "go" && e.by === "p").at(-1)!.t;
+      expect(thay, id).toBeLessThan(di);
+      expect(biChe(sc, "right", thay + 0.3), id).toBe(false);
+      expect(R.outcome.collision).toBe(false);
+    }
+  });
+
+  it("xe máy phía sau qua bên TRÁI xe Bạn và có xi nhan khi lách qua xe đỗ", () => {
+    for (const id of ["BM052", "BM055"]) {
+      const R = doc(id).variants.right;
+      expect(R.xiNhan!.h.map((x) => x[2])).toEqual([1, -1]);
+      R.tracks.h.forEach((q, i) => {
+        if (Math.abs(q[1] - R.tracks.p[i][1]) < 2) expect(q[2], id).toBeGreaterThan(R.tracks.p[i][2]);
+      });
+    }
   });
 });

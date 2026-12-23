@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { RoundedBox } from "@react-three/drei";
 import { LAYER_CAB_INSIDE } from "@/game/drive/DriverSeat";
 import type { SeatPose } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
-import { poseOf, trangBiConLoi } from "@/diemMu/scene/engine";
+import { poseOf, trangBiConLoi, tuTheNguoiLai } from "@/diemMu/scene/engine";
 import { hienCotA, MAT_LAI, mucNghieng, NGHIENG, R_DAU, tiaCotA } from "@/diemMu/scene/cotA";
 import { MAU_MU } from "@/diemMu/scene/tamNhin";
 import type { Scene, SceneActor, VariantId } from "@/diemMu/scene/types";
@@ -213,14 +213,17 @@ export function CotA3D() {
   );
 }
 
+const HAI_BANH = new Set(["xe_may", "xe_ga", "xe_dap", "xe_dap_dien"]);
 /**
  * Tư thế mắt / gương của Bạn lúc t. Cột A: khi rẽ thì nhìn theo hướng rẽ (quay 16°); trong sự kiện "nhin" nghiêng người sang phải + nhích
  * ra trước để nhìn quanh cột. Gương lệch: 1 = lệch hẳn, về 0 trong 2 s chỉnh gương.
  */
 export function tuTheMat(scene: Scene, variant: VariantId, actor: SceneActor, t: number): Pick<SeatPose, "mat" | "lechGuong"> {
   const tb = actor.trangBi;
-  if (tb?.loai === "guong_lech") return { lechGuong: 1 - em((t - ((tb.xong?.[variant] ?? Infinity) - 2)) / 2) };
-  if (tb?.loai !== "cot_a") return {};
+  // xe hai bánh: sự kiện nhin / nhin_hai_ben → mắt quay theo đầu người lái
+  const mat = { dx: 0, dz: 0, yaw: HAI_BANH.has(actor.type) ? tuTheNguoiLai(scene, variant, actor, t).quayDau : 0 };
+  if (tb?.loai === "guong_lech") return { mat, lechGuong: 1 - em((t - ((tb.xong?.[variant] ?? Infinity) - 2)) / 2) };
+  if (tb?.loai !== "cot_a") return { mat };
   const e = scene.variants[variant].events.find((x) => x.type === "nhin" && x.by === actor.id);
   const re = em(Math.abs(poseOf(scene, variant, actor, t).h) / 0.35);
   const het = e?.den === undefined ? 1 : 1 - em((t - e.den) / 0.8);

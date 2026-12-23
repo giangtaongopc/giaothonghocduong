@@ -113,7 +113,7 @@ export function Scene2D({
       ))}
       {scene.objects.map((o, i) => {
         const d = vocab.objects[o.kind];
-        const mau = o.kind === "bus_shelter" ? "#5B9BD5" : (d?.color ?? "#adb5bd");
+        const mau = o.kind === "bus_shelter" ? "#5B9BD5" : (o.mau ?? d?.color ?? "#adb5bd");
         if (o.kind === "triangle")
           // biển tam giác cảnh báo sau xe hỏng: ký hiệu phóng to cho dễ thấy
           return (
@@ -126,6 +126,35 @@ export function Scene2D({
               )}
             </g>
           );
+        if (o.kind === "crowd" || o.kind === "moto_row") {
+          // đám đông: từng người nhìn từ trên; hàng xe đỗ: từng chiếc xe
+          const nguoi = o.kind === "crowd";
+          const cot = Math.max(1, Math.round(o.l / (nguoi ? 0.75 : 1)));
+          const hang = nguoi ? Math.max(1, Math.round(o.w / 0.8)) : 1;
+          return (
+            <g key={i} transform={`translate(${o.x} ${-o.y}) rotate(${(-o.rot * 180) / Math.PI})`}>
+              {Array.from({ length: cot * hang }, (_, k) => {
+                const x = -o.l / 2 + (o.l * (Math.floor(k / hang) + 0.5)) / cot;
+                const y = -o.w / 2 + (o.w * ((k % hang) + 0.5)) / hang;
+                return nguoi ? (
+                  <circle key={k} cx={x} cy={y} r={0.28} fill={k % 3 ? "#5B7DB1" : "#FFFFFF"} stroke="#1F2937" strokeWidth={0.07} />
+                ) : (
+                  <rect
+                    key={k}
+                    x={x - 0.28}
+                    y={-0.9}
+                    width={0.56}
+                    height={1.8}
+                    rx={0.2}
+                    fill={["#C0392B", "#2B3140", "#2E86AB", "#E9ECEF"][k % 4]}
+                    stroke="#1F2937"
+                    strokeWidth={0.06}
+                  />
+                );
+              })}
+            </g>
+          );
+        }
         if (o.shape === "poly" && o.poly) return <polygon key={i} points={pts(o.poly)} fill={mau} stroke="#0003" strokeWidth={0.1} />;
         if (o.shape === "cyl") return <circle key={i} cx={o.x} cy={-o.y} r={Math.max(o.l, o.w) / 2} fill={mau} stroke="#0003" strokeWidth={0.1} />;
         return (

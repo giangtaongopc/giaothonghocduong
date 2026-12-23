@@ -144,7 +144,7 @@ const NEN_DI_DUOC = new Set(["asphalt", "sidewalk", "concrete", "parking", "isla
 /** Vật đặc – không ai đứng trong đó. */
 const VAT_DAC = new Set(["building", "wall", "cliff", "mound", "pillar", "tunnel_wall", "ramp_wall", "container_stack"]);
 /** Vật che tầm nhìn (đặc hoặc rậm). Cây: tán cao hơn tầm mắt, thân nhỏ → không tính. Lan can thấp (≤ 1 m) → không tính. */
-const VAT_CHE = new Set([...VAT_DAC, "hedge", "bush", "bus_shelter", "booth", "stall", "planter"]);
+const VAT_CHE = new Set([...VAT_DAC, "hedge", "bush", "bus_shelter", "booth", "stall", "planter", "crowd"]);
 
 export interface MatDiDuoc {
   y0: number;

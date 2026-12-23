@@ -97,6 +97,40 @@ function bake(root: THREE.Object3D): Part[] {
   return parts;
 }
 
+/** Nhiều bản sao đứng yên của một mô hình đã nướng (hàng xe đỗ): mỗi vật liệu một lệnh vẽ dù bao nhiêu xe. `choDat`: vị trí từng chiếc. */
+export function BakedNhieu({ id, children, choDat }: { id: string; children: ReactNode; choDat: THREE.Matrix4[] }) {
+  const [parts, setParts] = useState(() => CACHE.get(id) ?? null);
+  const src = useRef<THREE.Group>(null);
+  const out = useRef<THREE.Group>(null);
+  useLayoutEffect(() => {
+    if (parts || !src.current) return;
+    const p = CACHE.get(id) ?? bake(src.current);
+    CACHE.set(id, p);
+    setParts(p);
+  }, [id, parts]);
+  useLayoutEffect(() => {
+    out.current?.children.forEach((o) => {
+      const m = o as THREE.InstancedMesh;
+      choDat.forEach((d, i) => m.setMatrixAt(i, d));
+      m.instanceMatrix.needsUpdate = true;
+      m.computeBoundingSphere();
+    });
+  }, [parts, choDat]);
+  if (!parts)
+    return (
+      <group ref={src} visible={false}>
+        {children}
+      </group>
+    );
+  return (
+    <group ref={out}>
+      {parts.map((p, i) => (
+        <instancedMesh key={`${i}|${choDat.length}`} args={[p.geometry, p.material, choDat.length]} />
+      ))}
+    </group>
+  );
+}
+
 interface Props {
   /** Khoá lưu (phải đổi khi hình đổi – vd. gồm màu sơn). */
   id: string;
