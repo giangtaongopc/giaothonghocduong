@@ -91,8 +91,13 @@ export interface SceneObject {
   z0?: number;
   /** Góc dốc dọc theo hướng `rot` (rad) – lan can theo dốc cầu (bản vá web). */
   doc?: number;
-  /** Nhà (building): "xuong" = nhà xưởng / kho khu công nghiệp (vách tôn, cửa cuốn lớn), "nha_hang" = nhà hàng một tầng có bảng tên (`label`), thay cho nhà phố mặc định. Trụ (pole): "cong" = cổng chào, xà + bảng tên bắc sang trụ đối xứng qua y = 0. */
-  kieu?: "xuong" | "nha_hang" | "cong";
+  /** Nhà (building): "xuong" = nhà xưởng / kho khu công nghiệp (vách tôn, cửa cuốn lớn), "nha_hang" = nhà hàng một tầng có bảng tên (`label`), thay cho nhà phố mặc định. Trụ (pole): "cong" = cổng chào, xà + bảng tên bắc sang trụ đối xứng qua y = 0, "cong_truong" = cổng trường. "truong" = dãy phòng học. Sạp (stall): "xe_day" = xe đẩy hàng. Hàng xe đỗ
+   * (moto_row): "xe_dap" = hàng xe đạp thay cho xe máy. */
+  kieu?: "xuong" | "nha_hang" | "cong" | "cong_truong" | "truong" | "xe_day" | "xe_dap";
+  /** Cổng trường ("cong_truong"): bề rộng lối đi giữa hai trụ (m), xà + bảng tên bắc về phía +x. */
+  rong?: number;
+  /** Màu riêng của sạp / xe đẩy (mái che). */
+  mau?: string;
 }
 export interface SceneActor {
   id: string;
@@ -128,7 +133,9 @@ export type EventType =
   | "chinh_guong"
   | "khuat_cot"
   | "khuat_vali"
-  | "nhin_lui";
+  | "nhin_lui"
+  | "nhich"
+  | "nhin_hai_ben";
 
 /**
  * Đèn tín hiệu giao thông (bản vá web): đỏ cho tới lúc `xanh` của từng phương án, rồi xanh. `huong`: hướng mặt đèn nhìn

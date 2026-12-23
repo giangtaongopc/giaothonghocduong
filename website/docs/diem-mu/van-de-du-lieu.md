@@ -406,3 +406,15 @@ giá đèo, phía sau ≤ 0,5 m, cao ≤ 2 m tính từ mặt đường). Căn c
   Nay vẽ 6° (mức tối đa cho phép, không phải số đo một xe cụ thể), chỉ vẽ từ lúc bắt đầu rẽ; vạch cách tâm ngã tư 18 m, xe 11 km/h, người 1,5 m/s (giả định). Cột 6° không che nổi cả người ở
   rất gần: người ló ra ≈ 0,7 s trước va chạm (coi là nhận ra khi lộ ≈ 20% bề ngang thân – giả định), ngắn hơn thời gian phản xạ 0,75 s nên không kịp phanh.
   Nguồn: https://eur-lex.europa.eu/eli/reg/2010/125(2)/oj/eng ; thử nghiệm che khuất khi rẽ: Matsui & Oikawa 2024, SAE 2024-22-0002 (chỉ đọc được tóm tắt).
+
+## Nhóm 11 – khu vực trường học và chợ (23/12/2026)
+
+Dựng ở `website/scripts/diem-mu-canh/nhom11.ts`. Ngân hàng không có BM054. Mảng tím là chỗ Bạn không thấy do vật che bên ngoài.
+Luật đối chiếu nguyên văn Luật 36/2024/QH15: Điều 12 khoản 3 điểm e (trường học, chợ, nơi đông người), Điều 18 khoản 3 điểm a (tín hiệu khi ra khỏi vị trí
+dừng, đỗ), Điều 22 khoản 1 (từ đường nhánh ra đường chính). Căn cứ BM052 đổi Điều 22 khoản 1 → Điều 18 khoản 3 điểm a vì xe rời chỗ dừng ở lề, không phải ra từ đường nhánh.
+**Số giả định**: tốc độ, gia tốc, phản xạ 0,75 s, kích thước xe đẩy và sạp, vị trí xe đỗ, chỗ đứng của đám đông. Trường, chợ là hình minh hoạ, không theo nơi thật nào.
+
+1. **BM052** – xe máy vừa đón con rời lề, phụ huynh và ô tô gầm cao dừng phía sau che xe máy đang tới (≈ 12 km/h lúc chạm). Nên làm: xi nhan, nhích ra rồi dừng, quay đầu nhìn, chờ xe kia qua.
+2. **BM053** – em nhỏ khuất trước xe đẩy hàng chạy sang với mẹ (≈ 30 km/h lúc chạm, không kịp phanh). Nên làm: giảm còn ≈ 8 km/h, đi cách xa xe đẩy, dừng chờ em sang hẳn.
+3. **BM055** – xe đạp từ bãi giữ xe ra đường, xe van và ô tô gầm cao đỗ sát lề che bên trái (≈ 18 km/h lúc chạm). Nên làm: dừng ở mép vỉa hè, nhích tới chỗ nhìn rõ, nhìn hai bên, nhường rồi rẽ phải.
+   Ô tô con cao 1,45 m thấp hơn mắt người đi xe nên không dùng làm vật che.

@@ -262,7 +262,8 @@ export function chuSuKien(s: Scene, e: SceneEvent, variant?: VariantId): string 
       const a = s.actors.find((x) => x.id === e.by);
       if (variant && a && dangLui(s, variant, a, e.t + 0.6)) return `${nhan(s, e.by)} bắt đầu lùi xe (chậm)`;
       // đứng yên từ đầu cảnh tới lúc này → "bắt đầu đi"
-      if (a && variant && s.variants[variant].tracks[a.id]?.every((q) => q[0] >= e.t || Math.abs(q[4]) < 0.05)) return `${nhan(s, e.by)} bắt đầu đi`;
+      if (a && variant && s.variants[variant].tracks[a.id]?.every((q) => q[0] >= e.t || Math.abs(q[4]) < 0.05 || (a.type === "tre_em" && q[0] > e.t - 0.3)))
+        return `${nhan(s, e.by)} ${a.type === "tre_em" ? "chạy sang đường" : "bắt đầu đi"}`;
       return `${nhan(s, e.by)} đi tiếp`;
     }
     case "den_xanh":
@@ -283,6 +284,10 @@ export function chuSuKien(s: Scene, e: SceneEvent, variant?: VariantId): string 
       return `${nhan(s, e.by)} lọt vào sau cột A: Bạn không nhìn thấy`;
     case "khuat_vali":
       return `${nhan(s, e.by)} ở ngay sau đuôi xe, vali che kín: Bạn không nhìn thấy`;
+    case "nhich":
+      return `${nhan(s, e.by)} nhích ra thật chậm tới chỗ nhìn rõ`;
+    case "nhin_hai_ben":
+      return `${nhan(s, e.by)} quan sát kỹ cả hai bên`;
     case "nhin_lui":
       return `${nhan(s, e.by)} nhìn đủ các gương và kính sau trước khi lùi`;
     case "nhin":
@@ -386,13 +391,19 @@ const T_QUAY_DAU = 0.35;
 
 /**
  * Tư thế người lái xe hai bánh lúc t: `chongChan` – xe đứng yên thì chống chân trái xuống đường; `quayDau` – đang trong sự kiện
- * `nhin` thì quay đầu sang bên (rad, dương = trái, âm = phải), vào / ra mượt trong 0,35 s.
+ * `nhin` thì quay đầu sang bên (rad, dương = trái, âm = phải), vào / ra mượt trong 0,35 s; `nhin_hai_ben` thì nhìn trái rồi nhìn phải.
  */
 export function tuTheNguoiLai(scene: Scene, variant: VariantId, actor: SceneActor, t: number): { chongChan: boolean; quayDau: number } {
   const chongChan = poseOf(scene, variant, actor, t).v < 0.15;
   let quayDau = 0;
   for (const e of scene.variants[variant].events) {
-    if (e.type !== "nhin" || e.by !== actor.id || e.den === undefined || t < e.t || t > e.den) continue;
+    if (e.by !== actor.id || e.den === undefined || t < e.t || t > e.den) continue;
+    if (e.type === "nhin_hai_ben") {
+      // trái rồi phải: một chu kỳ sin trọn trong khoảng nhìn
+      quayDau = GOC_QUAY_DAU * Math.sin((2 * Math.PI * (t - e.t)) / (e.den - e.t));
+      continue;
+    }
+    if (e.type !== "nhin") continue;
     const k = Math.min(1, (t - e.t) / T_QUAY_DAU, (e.den - t) / T_QUAY_DAU);
     quayDau = (e.huong ?? 1) * GOC_QUAY_DAU * (k * k * (3 - 2 * k));
   }
