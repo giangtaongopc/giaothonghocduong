@@ -69,6 +69,7 @@ with r as (select * from jsonb_to_recordset($seed$[
 {"kind":"sign","key":"W.226","label":"Đường người đi xe đạp cắt ngang"},
 {"kind":"sign","key":"W.227","label":"Công trường"},
 {"kind":"sign","key":"W.228a","label":"Đá lở"},
+{"kind":"sign","key":"W.228d","label":"Nền đường yếu"},
 {"kind":"sign","key":"W.230","label":"Gia súc"},
 {"kind":"sign","key":"R.302a","label":"Hướng phải đi vòng chướng ngại vật"},
 {"kind":"sign","key":"R.303","label":"Nơi giao nhau chạy theo vòng xuyến"},

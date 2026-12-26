@@ -373,6 +373,15 @@ export const QCVN41 = {
       "Gặp biển này, người tham gia giao thông phải chú ý; đặc biệt khi thời tiết xấu, hạn chế tầm nhìn, không dừng hay đỗ xe trong khu vực đá lở sau những trận mưa lớn.",
     ],
   }),
+  "W.228d": S({
+    code: "W.228d",
+    name: "Nền đường yếu",
+    group: "nguy-hiem",
+    page: 108,
+    meaning: [
+      'Để cảnh báo những đoạn nền đường yếu, đoạn đường đang theo dõi lún mà việc vận hành xe ở tốc độ cao có thể gây nguy hiểm, đặt biển số W.228d "Nền đường yếu". Lái xe cần chú ý giảm tốc độ hợp lý.',
+    ],
+  }),
   "W.230": S({
     code: "W.230",
     name: "Gia súc",

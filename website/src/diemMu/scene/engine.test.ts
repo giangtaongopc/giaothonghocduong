@@ -1953,7 +1953,7 @@ describe("nhóm 15 – đường ven sông, kênh rạch", () => {
       }
       const cach = moc(sc, "wrong", "collision") - moc(sc, "wrong", "seen");
       expect(cach, id).toBeGreaterThan(0.5);
-      expect(cach, id).toBeLessThan(2.3);
+      expect(cach, id).toBeLessThan(2.5); // BM074: chạm rào trước, sụp hố sau
       expect(sc.variants.right.outcome.collision, id).toBe(false);
     }
   });
@@ -2007,5 +2007,24 @@ describe("nhóm 15 – đường ven sông, kênh rạch", () => {
     const i = R.p.findIndex((q) => q[0] >= di);
     expect(R.p[i][1]).toBeLessThan(-8);
     expect(R.c[i][1]).toBeLessThan(R.p[i][1]);
+    // rào tạm bao kín chỗ sụt, biển W.228d báo trước ở cả hai chiều; chỉ Bạn ở Đừng làm tông đứt dây, ngay trước lúc sụp hố
+    const rao = sc.objects.find((o) => o.kieu === "rao_day")!;
+    expect(ho.filter((q) => q[1] > -4.1).every((q) => pointInPoly(q, rao.poly!))).toBe(true);
+    expect(sc.signs.filter((s) => s.code === "W.228d").map((s) => Math.sign(s.x))).toEqual([-1, 1]);
+    expect(rao.nga!.cach).toBe("wrong");
+    const va = moc(sc, "wrong", "collision");
+    expect(rao.nga!.t).toBeLessThan(va);
+    expect(rao.nga!.t).toBeGreaterThan(va - 1);
+    for (const [id, tr] of Object.entries(R)) {
+      const { L, W } = v15.vehicles[sc.actors.find((a) => a.id === id)!.type]!;
+      const quet = tr.some(([, x, y, h]) =>
+        [1, -1].some((a) =>
+          [1, -1].some((b) =>
+            pointInPoly([x + (a * L * Math.cos(h)) / 2 - (b * W * Math.sin(h)) / 2, y + (a * L * Math.sin(h)) / 2 + (b * W * Math.cos(h)) / 2], rao.poly!),
+          ),
+        ),
+      );
+      expect(quet, id).toBe(false);
+    }
   });
 });
