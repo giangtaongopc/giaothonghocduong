@@ -118,7 +118,7 @@ export function Scene2D({
         // trụ cầu nằm dưới mặt cầu: nhìn từ trên xuống không thấy
         if (o.kind === "pillar" && scene.terrain && scene.ground.some((g) => g.doc && pointInPoly([o.x, o.y], g.poly))) return null;
         const d = vocab.objects[o.kind];
-        const mau = o.kind === "bus_shelter" ? "#5B9BD5" : (o.mau ?? d?.color ?? "#adb5bd");
+        const mau = o.kind === "bus_shelter" ? "#5B9BD5" : o.kieu === "mo_cau" ? "#E03131" : (o.mau ?? d?.color ?? "#adb5bd");
         if (o.kind === "triangle")
           // biển tam giác cảnh báo sau xe hỏng: ký hiệu phóng to cho dễ thấy
           return (
@@ -162,6 +162,7 @@ export function Scene2D({
         }
         if (o.shape === "poly" && o.poly) return <polygon key={i} points={pts(o.poly)} fill={mau} stroke="#0003" strokeWidth={0.1} />;
         if (o.shape === "cyl") return <circle key={i} cx={o.x} cy={-o.y} r={Math.max(o.l, o.w) / 2} fill={mau} stroke="#0003" strokeWidth={0.1} />;
+        if (o.kieu === "bui_ram") return <ellipse key={i} cx={o.x} cy={-o.y} rx={o.l * 0.56} ry={o.w * 0.56} fill="#3E8E41" stroke="#0003" strokeWidth={0.1} />;
         return (
           <rect
             key={i}
