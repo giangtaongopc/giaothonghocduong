@@ -414,7 +414,7 @@ Luật đối chiếu nguyên văn Luật 36/2024/QH15: Điều 12 khoản 3 đi
 dừng, đỗ), Điều 22 khoản 1 (từ đường nhánh ra đường chính). Căn cứ BM052 đổi Điều 22 khoản 1 → Điều 18 khoản 3 điểm a vì xe rời chỗ dừng ở lề, không phải ra từ đường nhánh.
 **Số giả định**: tốc độ, gia tốc, phản xạ 0,75 s, kích thước xe đẩy và sạp, vị trí xe đỗ, chỗ đứng của đám đông. Trường, chợ là hình minh hoạ, không theo nơi thật nào.
 
-1. **BM052** – xe máy vừa đón con rời lề, phụ huynh và ô tô gầm cao dừng phía sau che xe máy đang tới (≈ 12 km/h lúc chạm). Nên làm: xi nhan, nhích ra rồi dừng, quay đầu nhìn, chờ xe kia qua.
+1. **BM052** – xe máy vừa đón con rời chỗ đỗ trên vỉa hè, phụ huynh đứng chờ phía sau che xe máy đang tới (≈ 9 km/h lúc chạm). Sửa 26/12 theo góp ý chủ dự án: không xe nào đỗ dưới lòng đường (bỏ ô tô dừng đón con, hàng xe máy đưa lên hè); vỉa hè trước trường rộng 5,5 m, hạ thấp gần ngang mặt đường, có biển I.408 – các số này là giả định. Nên làm: xi nhan, nhích ra rồi dừng, quay đầu nhìn, chờ xe kia qua.
 2. **BM053** – em nhỏ khuất trước xe đẩy hàng chạy sang với mẹ (≈ 30 km/h lúc chạm, không kịp phanh). Nên làm: giảm còn ≈ 8 km/h, đi cách xa xe đẩy, dừng chờ em sang hẳn.
 3. **BM055** – xe đạp từ bãi giữ xe ra đường, xe van và ô tô gầm cao đỗ sát lề che bên trái (≈ 18 km/h lúc chạm). Nên làm: dừng ở mép vỉa hè, nhích tới chỗ nhìn rõ, nhìn hai bên, nhường rồi rẽ phải.
    Ô tô con cao 1,45 m thấp hơn mắt người đi xe nên không dùng làm vật che.

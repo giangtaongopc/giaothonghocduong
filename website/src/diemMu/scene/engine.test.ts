@@ -1363,6 +1363,8 @@ describe("nhóm 8 – địa hình và công trình (đèo, đỉnh dốc cầu,
   const IDS10 = ["BM046", "BM048", "BM049", "BM050"];
   const IDS11 = ["BM052", "BM053", "BM055"];
   const TAT_CA = [...IDS, ...IDS10, ...IDS11];
+  /** Vỉa hè hạ thấp (z < 0) trước cổng trường: xe máy được lên xuống chỗ đỗ. */
+  const heHaThap = (g: Scene["ground"][number]) => g.kind === "sidewalk" && g.z < 0;
   const laNguoi = (type: string) => type.startsWith("nguoi") || type.startsWith("hoc_sinh") || type === "tre_em";
   /** Vật cứng: vách núi, đồi, trụ cầu, bồn cây, hộ lan, nhà – hộp hoặc đa giác (trụ nằm dưới mặt cầu thì xe đi bên trên, bỏ qua). */
   const vatCung = (sc: Scene): Q[][] =>
@@ -1375,7 +1377,9 @@ describe("nhóm 8 – địa hình và công trình (đèo, đỉnh dốc cầu,
     const loi: string[] = [];
     for (const id of TAT_CA) {
       const sc = doc(id);
-      const cam = sc.ground.filter((g) => ["sidewalk", "grass", "island", "water", "dirt"].includes(g.kind) && !g.doc).map((g) => g.poly as Q[]);
+      const cam = sc.ground
+        .filter((g) => ["sidewalk", "grass", "island", "water", "dirt"].includes(g.kind) && !g.doc && !heHaThap(g))
+        .map((g) => g.poly as Q[]);
       const ran = vatCung(sc);
       for (const v of ["wrong", "right"] as const)
         for (const a of sc.actors.filter((x) => !laNguoi(x.type)))
@@ -1393,7 +1397,7 @@ describe("nhóm 8 – địa hình và công trình (đèo, đỉnh dốc cầu,
   it("mọi xe luôn ở trên mặt đường đã dựng", () => {
     for (const id of TAT_CA) {
       const sc = doc(id);
-      const nen = sc.ground.filter((g) => ["asphalt", "concrete", "parking"].includes(g.kind)).map((g) => g.poly as Q[]);
+      const nen = sc.ground.filter((g) => ["asphalt", "concrete", "parking"].includes(g.kind) || heHaThap(g)).map((g) => g.poly as Q[]);
       for (const v of ["wrong", "right"] as const)
         for (const [ai, tr] of Object.entries(sc.variants[v].tracks).filter(([k]) => !laNguoi(sc.actors.find((a) => a.id === k)!.type)))
           for (const q of tr)
@@ -1684,10 +1688,21 @@ describe("nhóm 11 – khu vực trường học và chợ", () => {
     }
   });
 
+  it("BM052: không có xe nào đỗ dưới lòng đường – xe đỗ và đám đông đều nằm trọn trên vỉa hè", () => {
+    const sc = doc("BM052");
+    const dat = [
+      ...sc.objects.filter((o) => o.kind === "moto_row" || o.kind === "crowd").map((o) => o.y + o.w / 2),
+      ...sc.actors.filter((a) => a.static).map((a) => a.static![1] + v11.vehicles[a.type].W! / 2),
+      ...(["wrong", "right"] as const).map((v) => sc.variants[v].tracks.p[0][2] + v11.vehicles.xe_may.W! / 2),
+    ];
+    expect(dat.length).toBeGreaterThan(5);
+    for (const mep of dat) expect(mep).toBeLessThanOrEqual(-6);
+  });
+
   it("xe máy phía sau qua bên TRÁI xe Bạn và có xi nhan khi lách qua xe đỗ", () => {
     for (const id of ["BM052", "BM055"]) {
       const R = doc(id).variants.right;
-      expect(R.xiNhan!.h.map((x) => x[2])).toEqual([1, -1]);
+      if (id === "BM055") expect(R.xiNhan!.h.map((x) => x[2])).toEqual([1, -1]); // BM052: đường thoáng, xe kia chạy thẳng
       R.tracks.h.forEach((q, i) => {
         if (Math.abs(q[1] - R.tracks.p[i][1]) < 2) expect(q[2], id).toBeGreaterThan(R.tracks.p[i][2]);
       });
