@@ -40,9 +40,12 @@ const vat = (kind: string, x: number, y: number, l: number, w: number, h: number
 const hop = (v: VatThem): P[] => khoi(v as unknown as Nha);
 const them = (sc: SceneJson, ds: VatThem[]) => (sc.objects as unknown as VatThem[]).push(...ds);
 
-/** Trường học phía nam đường phố: tường rào sát trong vỉa hè, cổng có bảng tên rộng `rong` tại `xc`, dãy phòng học phía sau. */
-function truong(sc: SceneJson, xc: number, rong: number) {
-  const YT = -MEP - 3.15;
+/**
+ * Trường học phía nam đường phố: tường rào sát trong vỉa hè, cổng có bảng tên rộng `rong` tại `xc`, dãy phòng học phía sau.
+ * `rongHe` > 3: vỉa hè trước trường rộng thêm và hạ thấp gần ngang mặt đường (z = -0,13) để xe máy lên xuống chỗ đỗ trên hè.
+ */
+function truong(sc: SceneJson, xc: number, rong: number, rongHe = 3) {
+  const YT = -MEP - rongHe - 0.15;
   const T = -34;
   const D = 34;
   sc.objects = (sc.objects as unknown as Nha[]).filter((o) => !(o.y < 0 && o.x + o.l / 2 > T && o.x - o.l / 2 < D)) as unknown as SceneJson["objects"];
@@ -55,7 +58,19 @@ function truong(sc: SceneJson, xc: number, rong: number) {
     vat("building", 0, -30, 60, 9, 10, { kieu: "truong" }),
   ]);
   // sân trường: nền riêng (không phải mặt đường) để mảng tím không trải kín sân sau tường rào
-  (sc.ground as Vung[]).push({ kind: "dirt", z: 0, poly: chuNhat(T, -36, D, -MEP - 3) });
+  (sc.ground as Vung[]).push({ kind: "dirt", z: 0, poly: chuNhat(T, -36, D, -MEP - rongHe) });
+  if (rongHe > 3) {
+    const nen = sc.ground as Vung[];
+    const k = nen.findIndex((g) => g.kind === "sidewalk" && g.poly.every((p) => p[1] <= -MEP));
+    const xs = nen[k].poly.map((p) => p[0]);
+    nen.splice(
+      k,
+      1,
+      he(chuNhat(Math.min(...xs), -MEP - 3, T, -MEP)),
+      { ...he(chuNhat(T, -MEP - rongHe, D, -MEP)), z: -0.13 },
+      he(chuNhat(D, -MEP - 3, Math.max(...xs), -MEP)),
+    );
+  }
   sc.signs = [
     { code: "W.225", x: -40, y: -MEP - 0.4, facing: 0, label: "Trẻ em" },
     { code: "W.225", x: 40, y: MEP + 0.4, facing: Math.PI, label: "Trẻ em" },
@@ -65,15 +80,15 @@ function truong(sc: SceneJson, xc: number, rong: number) {
 
 // ───────────────────────── BM052 ─────────────────────────
 /**
- * BM052 – giờ tan học, phụ huynh đứng chờ sát lề trước trường. Bạn (xe máy, vừa đón con) ở đầu nhóm; ngay sau xe bạn là mấy phụ huynh và một ô
- * tô dừng đón con. Xe máy khác từ phía sau xi nhan trái lách qua ô tô, đi ngang chỗ bạn ở làn trong.
- * Đừng làm: xi nhan rồi ra luôn, không nhìn sau → đám đông và ô tô che, hai bên chỉ thấy nhau khi còn vài mét.
+ * BM052 – giờ tan học, vỉa hè trước trường rộng 5,5 m: xe máy đỗ và phụ huynh đứng chờ đều ở TRÊN vỉa hè, lòng đường không có xe đỗ (góp ý
+ * chủ dự án 26/12). Bạn (xe máy, vừa đón con) ở mép ngoài vỉa hè, ngay sau xe bạn là nhóm phụ huynh. Xe máy khác chạy thẳng ở làn xe máy.
+ * Đừng làm: xi nhan rồi xuống đường luôn, không nhìn sau → đám đông che, hai bên chỉ thấy nhau khi còn vài mét.
  * Nên làm: nhường hai mẹ con đang bước ngang trước đầu xe, xi nhan, nhích ra chậm tới chỗ nhìn được phía sau thì dừng, quay đầu nhìn, chờ xe
  * kia qua rồi mới nhập dòng.
  */
 export function vaBM052(sc: SceneJson) {
   duongPho(sc, null, undefined, -110, 110);
-  truong(sc, 14, 6);
+  truong(sc, 14, 6, 5.5);
   (sc.markings as Vach[]).push({
     style: "zebra",
     color: "white",
@@ -87,44 +102,24 @@ export function vaBM052(sc: SceneJson) {
     { code: "I.423a", x: 11.9, y: -MEP - 0.4, facing: 0, label: "Vị trí người đi bộ sang ngang" },
     { code: "I.423a", x: 16.1, y: MEP + 0.4, facing: Math.PI, label: "Vị trí người đi bộ sang ngang" },
   );
-  const XOTO = -13;
-  const dam = [vat("crowd", -8.2, -4.85, 3.2, 1.9, 1.7, { label: "Phụ huynh đứng chờ" })]; // sau đuôi xe bạn, dưới lòng đường
+  sc.signs.push({ code: "I.408", x: -31, y: -MEP - 0.4, facing: 0, label: "Nơi đỗ xe" });
+  const dam = [vat("crowd", -8.9, -7.2, 5.6, 1.9, 1.7, { label: "Phụ huynh đứng chờ" })]; // sau đuôi xe bạn, sát mép ngoài vỉa hè
   them(sc, [
     ...dam,
-    vat("crowd", -11, -7.9, 9, 1.4, 1.7),
-    vat("crowd", 5.5, -8, 5, 1.2, 1.7),
-    vat("moto_row", -25, -5.0, 9, 1.8, 1.2, { label: "Xe máy chờ đón con" }),
+    vat("crowd", -5, -10.4, 9, 1.4, 1.7),
+    vat("crowd", 6.5, -10.5, 5, 1.2, 1.7),
+    vat("moto_row", -21, -7.5, 13, 1.8, 1.2, { label: "Xe máy đỗ trên vỉa hè" }),
+    vat("moto_row", 25, -7.5, 9, 1.8, 1.2),
   ]);
-  const oto = vat("x", XOTO, -5.0, 4.8, 1.9, 1.75); // ô tô gầm cao: cao hơn mắt người đi xe máy (xe con 1,45 m thì nhìn qua nóc được)
-  const che = [...dam.map(hop), hop(oto)];
+  const che = dam.map(hop);
 
   const XP = -4.6; // trục sau xe bạn lúc chờ
-  const YP = -5.3;
-  const YRA = -3.1; // ra tới mép làn trong để tránh xe đỗ phía trước, rồi về làn xe máy
-  const dg = duongTrucSau(XP, YP, 0, [...doiLan(YRA - YP, 5), { thang: 5 }, ...doiLan(LAN_XM - YRA, 25), { thang: 200 }]);
+  const YP = -6.75; // trên vỉa hè, sát mép
+  const dg = duongTrucSau(XP, YP, 0, [...doiLan(LAN_XM - YP, 5), { thang: 200 }]);
   const VH = 8.3; // 30 km/h
-  const YL = -2.6;
-  const lach = 2 * 30 * Math.sin(Math.acos(1 - (YL - LAN_XM) / 60));
-  const X_LACH = -34; // bắt đầu sang trái để qua hàng xe đỗ
-  const daiLach = 2 * 30 * Math.acos(1 - (YL - LAN_XM) / 60);
-  // xe máy kia: làn xe máy → xi nhan trái qua chỗ xe đỗ → xi nhan phải về làn sau khi qua hẳn cụm xe
-  const X_VE = 12;
-  const dgH = (x: number) =>
-    duongTrucSau(x, LAN_XM, 0, [
-      { thang: X_LACH - x },
-      ...doiLan(YL - LAN_XM, 30),
-      { thang: X_VE - X_LACH - lach },
-      ...doiLan(LAN_XM - YL, 30),
-      { thang: 300 },
-    ]);
-  const xnH = (x: number): [number, number, 1 | -1][] => {
-    const q1 = X_LACH - x;
-    const q2 = q1 + daiLach + (X_VE - X_LACH - lach);
-    return [
-      [r2(Math.max(0, (q1 - 15) / VH)), r2((q1 + daiLach) / VH), 1],
-      [r2((q2 - 12) / VH), r2((q2 + daiLach) / VH), -1],
-    ];
-  };
+  const YL = -4.4; // xe máy kia chạy thẳng trong làn xe máy
+  const X_DAU = -39; // lúc đầu xe kia còn xa hơn chỗ này
+  const dgH = (x: number) => duongTrucSau(x, YL, 0, [{ thang: 300 }]);
 
   // Đừng làm
   const T1 = 4;
@@ -133,7 +128,7 @@ export function vaBM052(sc: SceneJson) {
   const P0 = xe(dg, cdS(), XM);
   const cdH = (tPhanh: number, tDung = Infinity) => tichPhan((t, _q, v, dt) => (t >= tPhanh ? Math.max(0, v - 6 * dt) : VH), VH, 40, tDung);
   let tot: { x: number; tVa: number; tThay: number; v: number } | null = null;
-  for (let x = -75; x <= X_LACH - 5; x += 0.25) {
+  for (let x = -75; x <= X_DAU; x += 0.25) {
     const H0 = xe(dgH(x), cdH(Infinity), XM);
     // người đi sau nhận ra khi thấy được người lái (giữa xe, không chỉ mũi xe) VÀ xe đã rời chỗ 0,3 m
     const tThay = timLuc(T1, 15, (t) => cdS().q(t) > 0.3 && nhinThay(matXeMay(H0, t), nguoiLai(P0, t), che), 0.05);
@@ -152,14 +147,14 @@ export function vaBM052(sc: SceneJson) {
   const cham = diemXe(Hs, tVa, XM.truoc);
   const vVa = kmh(tot.v);
   const VB = 1.2;
-  // hai mẹ con đi từ cổng trường dọc vỉa hè, xuống lòng đường ngang trước đầu xe bạn để tới xe mình đỗ phía trước
+  // hai mẹ con đi từ cổng trường trên vỉa hè, bước ngang trước đầu xe bạn để tới bên trái (bên lên xe) của xe mình đỗ phía trước
   const DUONG: P[] = [
-    [14, -9.6],
-    [12, -7.2],
-    [-1, -6.8],
-    [-1, -5.0],
-    [0.2, -4.75],
-    [4.6, -4.75],
+    [14, -12.1],
+    [12, -9.2],
+    [1, -8.4],
+    [1, -6.8],
+    [1.6, -6.4],
+    [4.6, -6.35],
   ];
   const mocMe = (t0: number): Moc => {
     let t = t0;
@@ -178,12 +173,7 @@ export function vaBM052(sc: SceneJson) {
     me: vetNguoi(meS, sai.duration, BAC),
     con: vetNguoi(doi(meS, 0.5, -0.1), sai.duration, BAC),
   };
-  sai.xiNhan = {
-    p: [[TXN, tVa, 1]],
-    h: xnH(xH)
-      .filter(([a]) => a < tVa)
-      .map(([a, b, h]) => [a, Math.min(b, tVa), h]),
-  };
+  sai.xiNhan = { p: [[TXN, tVa, 1]] };
   const khuat = timLuc(0, tVa, (t) => t > 1 && !nhinThay(matXeMay(P0, t), Hs.than(t), che) && Hs.truc(t).x > -40, 0.05);
   sai.events = evSai(
     [
@@ -197,13 +187,13 @@ export function vaBM052(sc: SceneJson) {
   );
   sai.outcome = { collision: true, impactKmh: vVa, with_: "h" };
 
-  // Nên làm: nhường hai mẹ con, xi nhan, nhích ra 1,9 m rồi dừng nhìn, xe kia qua mới đi
+  // Nên làm: nhường hai mẹ con, xi nhan, nhích ra khỏi mép đám đông rồi dừng nhìn, xe kia qua mới đi
   const meD = mocMe(-10);
-  const tMeQua = timLuc(0, 40, (t) => viTri(meD, t)[0] > 2.2 && viTri(meD, t)[1] > -5.2);
+  const tMeQua = timLuc(0, 40, (t) => viTri(meD, t)[0] > 2.2 && viTri(meD, t)[1] > -6.6);
   const tNhich = r2(tMeQua + 0.4);
-  const Q_NHICH = 2.1;
+  const Q_NHICH = 2.4;
   const T_QUA = tNhich + 4.6; // xe kia ngang qua bạn
-  const xHd = r2(-3 - VH * T_QUA - (daiLach - lach));
+  const xHd = r2(-3 - VH * T_QUA);
   const Hd = xe(
     dgH(xHd),
     tichPhan(() => VH, VH, 60),
@@ -229,7 +219,7 @@ export function vaBM052(sc: SceneJson) {
     if ([thanNguoi(meD, t), thanNguoi(conD, t), ...che].some((o) => chongLan(Hd.than(t), o))) throw new Error("BM052: xe kia chạm lúc " + r2(t));
   }
   dung.tracks = { p: vet(Pd, dung.duration), h: vet(Hd, dung.duration), me: vetNguoi(meD, dung.duration, BAC), con: vetNguoi(conD, dung.duration, BAC) };
-  dung.xiNhan = { p: [[r2(tNhich - 1.5), r2(tDi + 2), 1]], h: xnH(xHd) };
+  dung.xiNhan = { p: [[r2(tNhich - 1.5), r2(tDi + 2), 1]] };
   dung.events = evSapXep([
     { t: 0.5, type: "wait", by: "p" },
     { t: r2(tNhich - 1.5), type: "xi_nhan", by: "p", huong: 1 },
@@ -242,19 +232,18 @@ export function vaBM052(sc: SceneJson) {
   sc.observer = { actor: "p", targetH: 1.1 };
   sc.zonesOff = { wrong: TAT, right: TAT };
   sc.actors = [
-    { id: "oto", type: "o_to_suv", role: "obstacle", label: "Ô tô dừng đón con", static: [XOTO, -5.0, 0], color: "#868e96" },
-    { id: "xe2", type: "xe_may", role: "traffic", label: "Xe của hai mẹ con", static: [5.4, -5.35, 0], color: "#2f9e44" },
+    { id: "xe2", type: "xe_may", role: "traffic", label: "Xe của hai mẹ con", static: [5.4, -7.15, 0], color: "#2f9e44" },
     { id: "p", type: "xe_may", role: "player", label: "Bạn (xe máy rời điểm đón)" },
     { id: "h", type: "xe_may", role: "hazard", label: "Xe máy từ phía sau", color: "#e8590c" },
     { id: "me", type: "nguoi_di_bo", role: "traffic", label: "Phụ huynh" },
     { id: "con", type: "hoc_sinh", role: "traffic", label: "Học sinh" },
   ];
   sai.story =
-    "Giờ tan học, phụ huynh đứng chờ tràn xuống lòng đường. Bạn bật xi nhan rồi ra luôn mà không nhìn phía sau. Đám đông và ô tô dừng sau lưng che mất xe máy đang tới, người đi xe đó cũng không thấy bạn. Hai bên thấy nhau thì đã quá gần.";
+    "Giờ tan học, phụ huynh đứng chờ kín vỉa hè trước cổng trường. Bạn bật xi nhan rồi cho xe xuống đường luôn mà không nhìn phía sau. Đám đông sau lưng che mất xe máy đang tới, người đi xe đó cũng không thấy bạn. Hai bên thấy nhau thì đã quá gần.";
   dung.story =
     "Bạn chờ hai mẹ con đi ngang trước đầu xe, bật xi nhan rồi nhích ra thật chậm tới chỗ nhìn được phía sau đám đông thì dừng. Quay đầu nhìn, thấy xe máy đang tới, bạn chờ xe đó qua hẳn mới nhập vào dòng xe.";
-  sc.conflict = { x: r2(cham[0]), y: r2(cham[1]), note: "Đám đông phụ huynh và ô tô dừng đón con che xe máy từ phía sau tới." };
-  sc.bounds = [-40, -14, 30, 12];
+  sc.conflict = { x: r2(cham[0]), y: r2(cham[1]), note: "Đám đông phụ huynh trên vỉa hè che xe máy từ phía sau tới." };
+  sc.bounds = [-40, -16, 30, 12];
   sc.camera = { huong: -0.6, diem: [[12, -9]] };
   khungTheoBan(sc);
   return { xH, tThay, tVa, vVa, khuat, tNhich, tDung, tSeen, tDi, dur: [sai.duration, dung.duration] };
