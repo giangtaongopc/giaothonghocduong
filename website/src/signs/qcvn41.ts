@@ -373,6 +373,15 @@ export const QCVN41 = {
       "Gặp biển này, người tham gia giao thông phải chú ý; đặc biệt khi thời tiết xấu, hạn chế tầm nhìn, không dừng hay đỗ xe trong khu vực đá lở sau những trận mưa lớn.",
     ],
   }),
+  "W.228b": S({
+    code: "W.228b",
+    name: "Đá lở",
+    group: "nguy-hiem",
+    page: 108,
+    meaning: [
+      "Gặp biển này, người tham gia giao thông phải chú ý; đặc biệt khi thời tiết xấu, hạn chế tầm nhìn, không dừng hay đỗ xe trong khu vực đá lở sau những trận mưa lớn.",
+    ],
+  }),
   "W.228d": S({
     code: "W.228d",
     name: "Nền đường yếu",

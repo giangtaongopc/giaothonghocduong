@@ -76,6 +76,7 @@ export const SHAPE_OF: Record<SignCode, SignShape> = {
   "W.226": "triangle",
   "W.227": "triangle",
   "W.228a": "triangle",
+  "W.228b": "triangle",
   "W.228d": "triangle",
   "W.230": "triangle",
   "R.302a": "circle",
@@ -1282,15 +1283,17 @@ export function drawSign(ctx: CanvasRenderingContext2D, code: SignCode, n: numbe
         );
         return;
       case "W.228a":
-        // vách đá bên trái, đá rơi xuống (Hình C.30a)
+      case "W.228b": {
+        // W.228a: vách đá bên trái, đá rơi xuống (Hình C.30a); W.228b: hình lật ngang, vách đá bên phải
+        const gx = (x: number) => (code === "W.228b" ? 1 - x : x);
         fillPoly(
           ctx,
           n,
           [
-            [0.22, 0.8],
-            [0.36, 0.42],
-            [0.42, 0.55],
-            [0.48, 0.8],
+            [gx(0.22), 0.8],
+            [gx(0.36), 0.42],
+            [gx(0.42), 0.55],
+            [gx(0.48), 0.8],
           ],
           BLACK,
         );
@@ -1301,8 +1304,9 @@ export function drawSign(ctx: CanvasRenderingContext2D, code: SignCode, n: numbe
           [0.66, 0.78, 0.03],
           [0.5, 0.5, 0.022],
         ] as const)
-          disc(ctx, n, x, y, r, BLACK);
+          disc(ctx, n, gx(x), y, r, BLACK);
         return;
+      }
       case "W.228d": {
         // dấu chấm than trên hai dải mặt đường gãy khúc (Hình C.30d)
         fillPoly(

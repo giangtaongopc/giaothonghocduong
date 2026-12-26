@@ -42,6 +42,7 @@ import { DAI_XE_QUET, LOP_HIEN_DU, MAU_CHE, MAU_MU, MAU_QUET, hinhThang, tamNhin
 import { GopKhoi } from "../GopKhoi";
 import { RaoDay } from "./RaoDay";
 import { NuiXa, TaLuy, VachNui } from "./NuiDeo";
+import { CongNhan, DaRoi, DongDat, MayXuc } from "./SatLo";
 import { SeatRig, type DongHo, type SeatPose } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
 import { CotA3D, DoDac3D, TiaCotA3D, tuTheMat, useVangNguoi } from "./TrangBi3D";
 import { ChiLop, KhungNho, LOP_KHUNG_NHO, loaiGhe, xeLonCua } from "./MatBan";
@@ -462,7 +463,7 @@ function Cay({ o }: { o: SceneObject }) {
   const h = Math.max(o.h, 2);
   const r = Math.max(1, Math.min(o.l, o.w) / 2);
   return (
-    <group position={[o.x, 0, -o.y]}>
+    <group position={[o.x, o.z0 ?? 0, -o.y]}>
       <mesh position={[0, h * 0.22, 0]}>
         <cylinderGeometry args={[0.18, 0.26, h * 0.44, 7]} />
         <meshLambertMaterial color="#7A5230" />
@@ -548,7 +549,14 @@ function Vat({ o, vocab, i }: { o: SceneObject; vocab: Vocab; i: number }) {
         <meshLambertMaterial color={mau} />
       </mesh>
     );
-  if (o.kieu === "sut_lun") return <SutLun o={o} />;
+  if (o.kieu === "sut_lun")
+    return (
+      <TheoDoc o={o}>
+        <SutLun o={o} />
+      </TheoDoc>
+    );
+  if (o.kieu === "da_roi") return <DaRoi o={o} i={i} />;
+  if (o.kieu === "dong_dat") return <DongDat o={o} />;
   if (o.kieu === "vach_nui") return <VachNui o={o} />;
   if (o.kieu === "ta_luy") return <TaLuy o={o} />;
   if (o.kieu === "nui_xa") return <NuiXa o={o} />;
@@ -615,11 +623,18 @@ function BienBao({ s }: { s: Scene["signs"][number] }) {
 
 /**
  * Mặt nền theo dốc cầu (hình chữ nhật thẳng trục): lưới chia 1 m theo x, cao độ `caoDo`; vỉa hè nổi thêm 15 cm. Thành bên:
- * taluy đắp kín xuống đất, riêng đoạn `terrain.gam` (trên sông) chỉ là dầm cầu dày 0,8 m để nhìn được gầm cầu.
+ * taluy đắp kín xuống đất (đa giác không phải chữ nhật: mảnh đường khoét chỗ sụt trên đoạn dốc đều, chỉ vẽ mặt trên), riêng đoạn `terrain.gam` (trên sông) chỉ là dầm cầu dày 0,8 m để nhìn được gầm cầu.
  */
 function MatDoc({ g, scene, mau }: { g: Scene["ground"][number]; scene: Scene; mau: string }) {
   const geo = useDispose(
     useMemo(() => {
+      if (g.poly.length !== 4) {
+        const f = new THREE.ShapeGeometry(shapeOf(g.poly)).rotateX(-Math.PI / 2);
+        const v = f.getAttribute("position");
+        for (let i = 0; i < v.count; i++) v.setY(i, caoDo(scene, v.getX(i), -v.getZ(i)) + g.z);
+        f.computeVertexNormals();
+        return f;
+      }
       const xs = g.poly.map((p) => p[0]);
       const ys = g.poly.map((p) => p[1]);
       const [xa, xb, ya, yb] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -732,6 +747,16 @@ function BuiRam({ o, i }: { o: SceneObject; i: number }) {
           <meshLambertMaterial color={["#3E8E41", "#4C9F45", "#357A38"][(i + j) % 3]} flatShading />
         </mesh>
       ))}
+    </group>
+  );
+}
+
+/** Đặt hình vẽ theo toạ độ cảnh lên đoạn dốc đều: nâng `z0` và nghiêng `doc` quanh x = o.x (BM084). */
+function TheoDoc({ o, children }: { o: SceneObject; children: ReactNode }) {
+  if (!o.z0 && !o.doc) return <>{children}</>;
+  return (
+    <group position={[o.x, o.z0 ?? 0, 0]} rotation={[0, 0, o.doc ?? 0]}>
+      <group position={[-o.x, 0, 0]}>{children}</group>
     </group>
   );
 }
@@ -1635,7 +1660,13 @@ function XeView({
           <Van color={mau} />
           <GuongXiNhan k={DEN_VAN} mau={mau} trai={xi[0]} phai={xi[1]} />
         </group>
-      ) : d?.kind === "hole" ? null : thuyen ? ( // chỗ sụt: đã vẽ bằng vật "sut_lun" của nền
+      ) : d?.kind === "hole" || d?.kind === "vat" ? null : actor.type === "may_xuc" ? (
+        <MayXuc L={L} W={W} H={H} layT={layT} />
+      ) : actor.type === "cong_nhan" ? (
+        <group scale={H / 1.66}>
+          <CongNhan raHieu={actor.raHieu?.[variant]} layT={layT} />
+        </group>
+      ) : thuyen ? ( // chỗ sụt, đá rơi, đất sạt: đã vẽ bằng vật của nền
         // ngồi trên ghe (Mắt bạn): không vẽ ghe của chính bạn trước mắt máy chính
         <ChiLop lop={anNguoi ? LOP_KHUNG_NHO : 0}>{actor.type === "tau_hang" ? <TauHang L={L} W={W} H={H} mau={mau} /> : <Ghe L={L} W={W} mau={mau} />}</ChiLop>
       ) : laNguoi ? (
@@ -2147,7 +2178,13 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU, ph
       <ToonLights intensity={mt ? TROI[mt.loai].sang : dem} sun={mt ? TROI[mt.loai].nang : undefined} />
       {mt && <MoiTruong3D key={variant} scene={scene} vocab={vocab} variant={variant} player={player} layT={layT} goc={goc} />}
       <NenTinh scene={scene} vocab={vocabNen} />
-      {scene.objects.map((o, i) => (o.kieu === "rao_day" ? <RaoDay key={"rao" + i + variant} o={o} variant={variant} layT={layT} /> : null))}
+      {scene.objects.map((o, i) =>
+        o.kieu === "rao_day" ? (
+          <TheoDoc key={"rao" + i + variant} o={o}>
+            <RaoDay o={o} variant={variant} layT={layT} />
+          </TheoDoc>
+        ) : null,
+      )}
       {scene.den?.map((d, i) => (
         <DenTinHieu3D key={i + variant} d={d} variant={variant} layT={layT} />
       ))}

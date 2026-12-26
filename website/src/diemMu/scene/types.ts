@@ -91,12 +91,14 @@ export interface SceneObject {
   z0?: number;
   /** Góc dốc dọc theo hướng `rot` (rad) – lan can theo dốc cầu (bản vá web). */
   doc?: number;
-  /** Cầu nông thôn (BM063): "cau_son" = lan can gờ đỏ trắng, trụ trắng đầu đỏ, hai thanh ngang; "mo_cau" = bệ gắn bảng tên cuối lan can; "bui_ram" = bụi cây rậm sát đất. "pha" = thân phà sông: mạn, lối hành khách có mái, buồng lái (sàn phà là nền deck). "sut_lun" = mép đường sụt xuống sông (đa giác `poly`, nền đường phải khoét sẵn). "rao_day" = cọc tiêu ở từng đỉnh `poly` (đường hở) + dây rào đỏ trắng căng giữa các cọc. Đường đèo (Sim/NuiDeo.tsx): "vach_nui" = hình vách đá liền khối, "khoi_che" = khối che tầm nhìn của vách đó (không vẽ), "ta_luy" = sườn dốc xuống vực (nửa đầu `poly` mép trên, nửa sau chân dốc), "nui_xa" = núi nền phía xa. Nhà (building): "xuong" = nhà xưởng / kho khu công nghiệp (vách tôn, cửa cuốn lớn), "nha_hang" = nhà hàng một tầng có bảng tên (`label`), thay cho nhà phố mặc định. Trụ (pole): "cong" = cổng chào, xà + bảng tên bắc sang trụ đối xứng qua y = 0, "cong_truong" = cổng trường. "truong" = dãy phòng học. Sạp (stall): "xe_day" = xe đẩy hàng. Hàng xe đỗ
+  /** Cầu nông thôn (BM063): "cau_son" = lan can gờ đỏ trắng, trụ trắng đầu đỏ, hai thanh ngang; "mo_cau" = bệ gắn bảng tên cuối lan can; "bui_ram" = bụi cây rậm sát đất. "pha" = thân phà sông: mạn, lối hành khách có mái, buồng lái (sàn phà là nền deck). "sut_lun" = mép đường sụt xuống sông (đa giác `poly`, nền đường phải khoét sẵn). "da_roi" = tảng đá rơi, "dong_dat" = đống đất sạt (viền `poly`, đỉnh ở x, y) – Sim/SatLo.tsx. "rao_day" = cọc tiêu ở từng đỉnh `poly` (đường hở) + dây rào đỏ trắng căng giữa các cọc. Đường đèo (Sim/NuiDeo.tsx): "vach_nui" = hình vách đá liền khối, "khoi_che" = khối che tầm nhìn của vách đó (không vẽ), "ta_luy" = sườn dốc xuống vực (nửa đầu `poly` mép trên, nửa sau chân dốc), "nui_xa" = núi nền phía xa. Nhà (building): "xuong" = nhà xưởng / kho khu công nghiệp (vách tôn, cửa cuốn lớn), "nha_hang" = nhà hàng một tầng có bảng tên (`label`), thay cho nhà phố mặc định. Trụ (pole): "cong" = cổng chào, xà + bảng tên bắc sang trụ đối xứng qua y = 0, "cong_truong" = cổng trường. "truong" = dãy phòng học. Sạp (stall): "xe_day" = xe đẩy hàng. Hàng xe đỗ
    * (moto_row): "xe_dap" = hàng xe đạp thay cho xe máy. */
   kieu?:
     | "pha"
     | "sut_lun"
     | "rao_day"
+    | "da_roi"
+    | "dong_dat"
     | "vach_nui"
     | "khoi_che"
     | "ta_luy"
@@ -134,6 +136,8 @@ export interface SceneActor {
   khongNguoi?: boolean;
   /** (bản vá web) người lớn mặc áo đúng màu `color` (nhân viên bến phà mặc áo cam). */
   mauAo?: boolean;
+  /** (bản vá web) công nhân cầm cờ gác đường: dang hai tay bắt dừng tới giây này rồi vẫy cho đi (BM085). */
+  raHieu?: Partial<Record<VariantId, number>>;
   /** (bản vá web) xe gặp sự cố đứng trên đường: nháy đèn khẩn cấp (cả hai bên) suốt cảnh, mở nắp ca-pô – Luật 36 Điều 18 khoản 7. */
   suCo?: boolean;
   /** (bản vá web) trang bị làm hạn chế tầm nhìn: cột A, hành lý che kính sau, gương lệch, hàng cồng kềnh (nhóm 10). */

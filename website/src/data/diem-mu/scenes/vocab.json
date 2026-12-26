@@ -1682,6 +1682,8 @@
    "speed": 14
   },
   "ho_sut": {"name":"Chỗ sụt lún","L":6.4,"W":2,"H":0.1,"eye":0.1,"color":"#5c4433","zones":[],"trailer":null,"kind":"hole","speed":0},
+  "da_roi": {"name":"Đá rơi","L":2.2,"W":1.9,"H":0.9,"eye":0.1,"color":"#8a7f73","zones":[],"trailer":null,"kind":"vat","speed":0},
+  "dat_lo": {"name":"Đất đá sạt lở","L":7,"W":2.4,"H":1.2,"eye":0.1,"color":"#8a7f73","zones":[],"trailer":null,"kind":"vat","speed":0},
   "ghe": {
    "name": "Ghe / xuồng máy",
    "L": 6.0,
