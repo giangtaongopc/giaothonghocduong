@@ -535,7 +535,10 @@ function Vat({ o, vocab, i }: { o: SceneObject; vocab: Vocab; i: number }) {
   const d = vocab.objects[o.kind];
   const mau = d?.color ?? "#adb5bd";
   const cao = Math.max(o.h || d?.h || 1, 0.05);
-  const geo = useMemo(() => (o.shape === "poly" && o.poly ? new THREE.ExtrudeGeometry(shapeOf(o.poly), { depth: cao, bevelEnabled: false }) : null), [o, cao]);
+  const geo = useMemo(
+    () => (o.shape === "poly" && o.poly && o.kieu !== "sut_lun" ? new THREE.ExtrudeGeometry(shapeOf(o.poly), { depth: cao, bevelEnabled: false }) : null),
+    [o, cao],
+  );
   useEffect(() => () => geo?.dispose(), [geo]);
   if (geo)
     return (
@@ -543,6 +546,7 @@ function Vat({ o, vocab, i }: { o: SceneObject; vocab: Vocab; i: number }) {
         <meshLambertMaterial color={mau} />
       </mesh>
     );
+  if (o.kieu === "sut_lun") return <SutLun o={o} />;
   if (o.kieu === "pha") return <Pha o={o} />;
   if (o.kieu === "cau_son") return <LanCanSon o={o} />;
   if (o.kieu === "mo_cau") return <MoCau o={o} />;
@@ -724,6 +728,68 @@ function BuiRam({ o, i }: { o: SceneObject; i: number }) {
         </mesh>
       ))}
     </group>
+  );
+}
+
+/** Mép đường sụt: vách đất đứng quanh miệng hố (lớp nhựa sẫm trên cùng), đáy đất dốc ra sông, mảng nhựa vỡ nằm nghiêng, vết nứt quanh miệng. */
+function SutLun({ o }: { o: SceneObject }) {
+  const p = o.poly!;
+  const [nhua, dat, day] = useMemo(() => {
+    const vach = (a: number, b: number) => {
+      const pos: number[] = [];
+      for (let i = 0; i + 1 < p.length; i++) {
+        const [[x0, y0], [x1, y1]] = [p[i], p[i + 1]];
+        pos.push(x0, a, -y0, x1, a, -y1, x1, b, -y1, x0, a, -y0, x1, b, -y1, x0, b, -y0);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      g.computeVertexNormals();
+      return g;
+    };
+    const f = new THREE.ShapeGeometry(shapeOf(p)).rotateX(-Math.PI / 2);
+    const v = f.getAttribute("position");
+    const ys = p.map((q) => q[1]);
+    const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
+    for (let i = 0; i < v.count; i++) v.setY(i, -0.98 + (0.45 * (-v.getZ(i) - y0)) / (y1 - y0));
+    f.computeVertexNormals();
+    return [vach(-0.18, 0.02), vach(-1.1, -0.18), f];
+  }, [p]);
+  useEffect(() => () => [nhua, dat, day].forEach((g) => g.dispose()), [nhua, dat, day]);
+  const xs = p.map((q) => q[0]);
+  const l = Math.max(...xs) - Math.min(...xs);
+  return (
+    <>
+      {(
+        [
+          [nhua, "#2F3338"],
+          [dat, "#7A5637"],
+          [day, "#96703F"],
+        ] as const
+      ).map(([g, m]) => (
+        <mesh key={m} geometry={g}>
+          <meshLambertMaterial color={m} side={THREE.DoubleSide} flatShading />
+        </mesh>
+      ))}
+      {/* mảng nhựa vỡ trượt xuống hố */}
+      {(
+        [
+          [-0.26, -0.55, 0.1, 1.5, 0.5],
+          [0.06, -0.6, 0.55, 1.8, -0.35],
+          [0.3, -0.62, -0.1, 1.2, 0.8],
+        ] as const
+      ).map(([k, y, z, dai, r]) => (
+        <group key={k} position={[o.x + k * l, y, -o.y + z]} rotation={[0.45, r, 0.12]}>
+          <Khoi p={[0, 0, 0]} s={[dai, 0.14, 0.9]} mau="#4A4F55" />
+        </group>
+      ))}
+      {/* vết nứt lan ra quanh miệng hố */}
+      {p.slice(2, -2).map(([x, y], i) => (
+        <group key={i} position={[x, 0.036, -y - 0.42]} rotation={[0, (x / l) * 1.6 + (i % 2 ? 0.5 : -0.4), 0]}>
+          <Khoi p={[0, 0, 0]} s={[0.06, 0.012, 0.8]} mau="#1F2226" />
+          <Khoi p={[0.12, 0, -0.42]} s={[0.36, 0.012, 0.05]} mau="#1F2226" />
+        </group>
+      ))}
+    </>
   );
 }
 
@@ -1328,6 +1394,25 @@ function XeSuCo({ actor, mau, layT }: { actor: SceneActor; mau: string; layT: ()
   );
 }
 
+/** Quầng đèn khẩn cấp bốn góc xe lớn gặp sự cố (BM072 xe tải nhỏ). */
+function DenSuCo({ actor, L, W, layT }: { actor: SceneActor; L: number; W: number; layT: () => number }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (g.current) g.current.visible = denKhanCap(actor, layT());
+  });
+  return (
+    <group ref={g}>
+      {[-1, 1].flatMap((x) =>
+        [-1, 1].map((z) => (
+          <sprite key={`${x}${z}`} position={[x * (L / 2 + 0.1), 0.85, z * (W / 2 - 0.1)]} scale={[1.3, 1.3, 1]} renderOrder={6}>
+            <spriteMaterial map={anhQuang()} transparent depthWrite={false} />
+          </sprite>
+        )),
+      )}
+    </group>
+  );
+}
+
 /** Xe hai bánh → mô hình chi tiết đã vẽ (vehicles3d: xe gắn máy, xe đạp, xe đạp điện) kèm người lái + mũ bảo hiểm. */
 export const XE_HAI_BANH: Record<string, Ride> = { xe_may: "xe-may", xe_ga: "xe-may", xe_dap: "xe-dap", xe_dap_dien: "xe-dap-dien" };
 /** Mắt người lái xe hai bánh trong khung xe (x trước, y cao): sau tay nắm ~0,45 m (RIDE_FIT), cao ~1,45 m khi ngồi. */
@@ -1390,6 +1475,12 @@ function XeView({
   const laNguoi = LA_NGUOI(actor.type, vocab);
   const thuyen = d?.kind === "boat";
   const nghieng = useRef<THREE.Group>(null);
+  // xe Bạn lao xuống chỗ sụt (BM074): từ lúc này xe chúi đầu
+  const sutHo = useMemo(() => {
+    const e = scene.variants[variant].events.find((x) => x.type === "collision");
+    const b = scene.actors.find((a) => a.id === e?.b);
+    return e && actor.role === "player" && b && vocab.vehicles[b.type]?.kind === "hole" ? e.t : null;
+  }, [scene, variant, actor, vocab]);
   // người lái xe hai bánh xuống xe (BM050 xếp lại hàng): lúc đó chỉ vẽ xe không người
   const nguoiNgoai = ride ? scene.actors.find((a) => a.taiXeCua === actor.id && a.hien?.[variant]) : undefined;
   const coNguoi = useRef<THREE.Group>(null);
@@ -1417,6 +1508,12 @@ function XeView({
       g.current.visible = hien;
       g.current.position.set(p.x, caoDo(scene, p.x, p.y), -p.y);
       g.current.rotation.set(0, p.h, gocDoc(scene, p.x, p.y, p.h));
+      if (sutHo !== null && t >= sutHo) {
+        // bánh trước sụp xuống chỗ sụt: xe chúi đầu
+        const k = Math.min(1, (t - sutHo) / 0.35);
+        g.current.rotation.z -= 0.42 * k;
+        g.current.position.y -= 0.12 * k;
+      }
     }
     if (roMooc.current) roMooc.current.rotation.y = angDiff(p.h, p.h2 ?? p.h);
     if (!hien) return;
@@ -1523,13 +1620,14 @@ function XeView({
               <RigidVehicleBody id={lon.id} spin={false} signal={xiTai} />
             </group>
           </group>
+          {actor.suCo && <DenSuCo actor={actor} L={L} W={W} layT={layT} />}
         </ChiLop>
       ) : actor.type === "xe_van" ? (
         <group scale={[L / 5.2, H / 2.3, W / 1.95]}>
           <Van color={mau} />
           <GuongXiNhan k={DEN_VAN} mau={mau} trai={xi[0]} phai={xi[1]} />
         </group>
-      ) : thuyen ? (
+      ) : d?.kind === "hole" ? null : thuyen ? ( // chỗ sụt: đã vẽ bằng vật "sut_lun" của nền
         // ngồi trên ghe (Mắt bạn): không vẽ ghe của chính bạn trước mắt máy chính
         <ChiLop lop={anNguoi ? LOP_KHUNG_NHO : 0}>{actor.type === "tau_hang" ? <TauHang L={L} W={W} H={H} mau={mau} /> : <Ghe L={L} W={W} mau={mau} />}</ChiLop>
       ) : laNguoi ? (

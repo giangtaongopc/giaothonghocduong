@@ -460,3 +460,13 @@ Luật đối chiếu nguyên văn Luật 36/2024/QH15: Điều 12 khoản 3 (đ
 2. **BM068** – từ bến phà ra tỉnh lộ, hàng xe chờ phà và quầy hàng che bên trái, gặp ô tô (≈ 36 km/h lúc chạm). Nên làm: dừng trước vạch, nhích lên quan sát, nhường ô tô rồi rẽ phải.
 3. **BM069** – phà cập bến, đứng sát đầu xe tải chờ lên bờ (≈ 5 km/h lúc chạm). Nên làm: đứng ở lối hành khách, người đi bộ lên bờ trước, xe lên sau.
 4. **BM070** – ghe cắt trước mũi tàu hàng, thân tàu che ghe máy đang vượt phía bên kia (≈ 21 km/h lúc chạm). Nên làm: chờ trong miệng kênh, tàu và ghe đi qua hết rồi mới qua phía sau tàu. Hành trình trên sông không thuộc Luật 36/2024/QH15; kho căn cứ chưa có luật giao thông đường thủy nội địa nên cảnh này **không trích điều luật nào**, cách xử lý là lời khuyên an toàn chưa đối chiếu luật.
+
+## Nhóm 15 – đường ven sông, kênh rạch (26/12/2026)
+
+Dựng ở `website/scripts/diem-mu-canh/nhom15.ts` (ngân hàng không có BM073). Bờ có kè, mặt nước thấp hơn đường 1 m (`terrain.nuoc`).
+Luật đối chiếu nguyên văn Luật 36/2024/QH15: Điều 12 khoản 1, khoản 3 (điểm b, d), Điều 17 khoản 1, khoản 2 (điểm c), Điều 18 khoản 7.
+**Số giả định**: bề rộng đường (4,6 m; 5,6 m; 6,5 m), bán kính cua 13 m, kích thước chỗ sụt, tốc độ, gia tốc phanh (4–6 m/s²), phản xạ 0,75 s, mọi khoảng cách. Hình minh hoạ, không theo nơi thật nào.
+
+1. **BM071** – cua trái ven kênh, bụi cây và nhà che phía trong cua; Bạn cắt cua gặp xe máy ngược chiều (≈ 25 km/h lúc chạm). Nên làm: giảm còn 15 km/h trước cua, bấm còi, giữ bên phải. Ngân hàng ghi hai xe cùng cắt cua; bản dựng chỉ để Bạn cắt cua, xe kia đi đúng phần đường của mình.
+2. **BM072** – xe tải nhỏ đứng sát mép phải che ô tô ngược chiều, bên trái là mép kênh (≈ 28 km/h lúc chạm). Nên làm: dừng sau xe tải, nhường ô tô, xi nhan rồi vòng qua chậm. Ngân hàng ghi "xe đang đỗ"; bản dựng cho xe **chết máy**, có đèn khẩn cấp và biển tam giác (Điều 18 khoản 7) để xe đứng dưới đường có lý do.
+3. **BM074** – bám sát xe van (cách 4,5 m), xe van tránh sang mới thấy mép đường sụt xuống sông (≈ 15 km/h lúc sụp). Nên làm: giữ khoảng cách, dừng trước chỗ sụt, nhường xe ngược chiều, đi chậm phía xa mép sông; đường còn lún thì quay lại. Phần đi qua chỗ sụt là phần dựng thêm (ngân hàng dừng ở bước "dừng trước đoạn nghi sạt").
