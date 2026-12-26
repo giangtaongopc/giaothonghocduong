@@ -442,7 +442,7 @@ Luật đối chiếu nguyên văn Luật 36/2024/QH15: Điều 12 khoản 1, 2,
 QCVN 41:2024/BGTVT Phụ lục C mục C.12 (biển W.212 "Cầu hẹp") và Phụ lục G vạch 1.2.
 **Số giả định**: chiều dài, bề rộng, độ cao và độ dốc cầu, tốc độ, gia tốc phanh (6 m/s² đường thẳng, 5 m/s² khi xuống dốc, 4 m/s² khi đang nghiêng cua), phản xạ 0,75 s, mọi khoảng cách. Cầu là hình minh hoạ, không theo cầu thật nào.
 
-1. **BM061** – cầu một xe, hai xe máy cùng tăng ga lên dốc, tới gần đỉnh mới thấy nhau (≈ 23 km/h lúc chạm). Nên làm: vào chỗ tránh, bấm còi, chờ xe đã lên cầu qua hết. Chỗ tránh xe ở hai đầu cầu là phần dựng thêm.
+1. **BM061** – cầu một làn, mặt cầu 2,4 m (bản đầu 1,5 m bị chê quá hẹp), hai xe máy cùng tăng ga lên dốc, tới gần đỉnh mới thấy nhau (≈ 23 km/h lúc chạm). Nên làm: vào chỗ tránh, bấm còi, chờ xe đã lên cầu qua hết. Chỗ tránh xe ở hai đầu cầu là phần dựng thêm.
 2. **BM062** – chen vào khe bên phải ô tô trên cầu 4 m, nằm trong điểm mù gương phải, bị ép vào lan can. Nên làm: chờ ở đầu cầu. Bỏ xe ngược chiều của ngân hàng vì cầu chỉ đủ một ô tô.
 3. **BM063** – mố cầu và bụi cây rậm che đường nhỏ sát chân cầu (sửa theo ảnh cầu thật chủ dự án gửi 26/12: lan can gờ đỏ trắng, trụ trắng, hai thanh ngang thay tường đặc; lan can thưa nhìn xuyên được nên vật che là mố cầu 1,5 m và bụi cây 2,5–3,7 m, số giả định), Bạn cua rộng gặp xe đạp đi ra (≈ 11 km/h lúc chạm). Nên làm: giảm tốc từ trên cầu, xi nhan, nhìn qua mố cầu, nhường rồi rẽ sát phải.
 4. **BM064** – xe tải nhỏ chở hàng cao che người đi xe đạp ngược chiều, Bạn vượt trên cầu hẹp (≈ 26 km/h lúc chạm). Nên làm: giữ khoảng cách ≈ 14 m, không vượt trên cầu.
