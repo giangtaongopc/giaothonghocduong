@@ -1368,10 +1368,11 @@ describe("nhóm 8 – địa hình và công trình (đèo, đỉnh dốc cầu,
   const IDS14 = ["BM067", "BM068", "BM069"]; // BM070 đi trên sông, có kiểm tra riêng
   const IDS15 = ["BM071", "BM072", "BM074"];
   const IDS16 = ["BM076", "BM077", "BM078", "BM080"];
-  const TAT_CA = [...IDS, ...IDS10, ...IDS11, ...IDS12, ...IDS13, ...IDS14, ...IDS15, ...IDS16];
+  const IDS17 = ["BM081", "BM082", "BM084", "BM085"];
+  const TAT_CA = [...IDS, ...IDS10, ...IDS11, ...IDS12, ...IDS13, ...IDS14, ...IDS15, ...IDS16, ...IDS17];
   /** Vỉa hè hạ thấp (z < 0) trước cổng trường: xe máy được lên xuống chỗ đỗ. */
   const heHaThap = (g: Scene["ground"][number]) => g.kind === "sidewalk" && g.z < 0;
-  const laNguoi = (type: string) => type.startsWith("nguoi") || type.startsWith("hoc_sinh") || type === "tre_em";
+  const laNguoi = (type: string) => type.startsWith("nguoi") || type.startsWith("hoc_sinh") || type === "tre_em" || type === "cong_nhan";
   /** Vật cứng: vách núi, đồi, trụ cầu, bồn cây, hộ lan, nhà – hộp hoặc đa giác (trụ nằm dưới mặt cầu thì xe đi bên trên, bỏ qua). */
   const vatCung = (sc: Scene): Q[][] =>
     sc.objects
@@ -1389,7 +1390,7 @@ describe("nhóm 8 – địa hình và công trình (đèo, đỉnh dốc cầu,
         .map((g) => g.poly as Q[]);
       const ran = vatCung(sc);
       for (const v of ["wrong", "right"] as const)
-        for (const a of sc.actors.filter((x) => !laNguoi(x.type) && x.type !== "ho_sut"))
+        for (const a of sc.actors.filter((x) => !laNguoi(x.type) && !["ho_sut", "da_roi", "dat_lo"].includes(x.type)))
           for (const t of dsT(sc.variants[v].duration)) {
             const P = than(sc, v, a.id, t);
             // trên cầu (nền doc) thì sông bên dưới không tính
@@ -2107,5 +2108,81 @@ describe("nhóm 16 – đường đèo và khúc cua miền núi", () => {
     expect(p[i][4]).toBeLessThan(0.1);
     expect(p[i][2] - 0.95).toBeGreaterThan(3.7);
     expect(h[i][1]).toBeLessThan(-6);
+  });
+});
+
+describe("nhóm 17 – sạt lở và vật cản trên đường", () => {
+  const v17 = vocab as Vocab;
+  const doc = (id: string) => JSON.parse(readFileSync(resolve(D, `${id}.json`), "utf8")) as Scene;
+  const khuat = (sc: Scene, v: "wrong" | "right", t: number) => {
+    const h = sc.actors.find((a) => a.id === "h")!;
+    const [p, q] = [poseOf(sc, v, sc.actors[0], t), poseOf(sc, v, h, t)];
+    return Math.hypot(p.x - q.x, p.y - q.y) > 40 || tamNhinVe(sc, v17, v, t).tt.ds.some((x) => x.actor.id === "h");
+  };
+  const moc = (sc: Scene, v: "wrong" | "right", loai: string, by = "p") =>
+    sc.variants[v].events.find((e) => e.type === loai && (loai === "collision" || e.by === by))!.t;
+  const IDS17 = ["BM081", "BM082", "BM084", "BM085"];
+
+  it("trước mốc 'nhìn thấy' thì còn khuất, sau mốc thì thấy; Đừng làm thấy rồi không kịp dừng, Nên làm không va chạm", () => {
+    for (const id of IDS17) {
+      const sc = doc(id);
+      for (const v of ["wrong", "right"] as const) {
+        const t = moc(sc, v, "seen");
+        expect(khuat(sc, v, t - 0.2), `${id} ${v} trước`).toBe(true);
+        expect(khuat(sc, v, t + 0.25), `${id} ${v} sau`).toBe(false);
+      }
+      const cach = moc(sc, "wrong", "collision") - moc(sc, "wrong", "seen");
+      expect(cach, id).toBeGreaterThan(0.8);
+      expect(cach, id).toBeLessThan(3);
+      expect(sc.variants.right.outcome.collision, id).toBe(false);
+    }
+  });
+
+  it("Nên làm: thấy rồi dừng hẳn, nhường xe máy ngược chiều qua rồi mới đi; không lấn vạch liền", () => {
+    for (const id of IDS17) {
+      const sc = doc(id);
+      const { p, c } = sc.variants.right.tracks;
+      const di = moc(sc, "right", "go");
+      const i = p.findIndex((q) => q[0] >= di) - 1;
+      expect(p[i][4], id).toBeLessThan(0.1);
+      const h = p[i][3];
+      const dc = (c[i][1] - p[i][1]) * Math.cos(h) + (c[i][2] - p[i][2]) * Math.sin(h);
+      expect(dc, `${id} xe ngược chiều đã qua`).toBeLessThan(0);
+      if (id !== "BM085") expect(moc(sc, "right", "wait"), id).toBeGreaterThan(moc(sc, "right", "seen") + 0.75);
+    }
+  });
+
+  it("biển báo trước: đá lở có vách bên phải (W.228b), nền đường yếu, công trường – đều nằm trước chỗ nguy hiểm", () => {
+    for (const [id, ma] of [
+      ["BM081", "W.228b"],
+      ["BM082", "W.228b"],
+      ["BM084", "W.228d"],
+      ["BM085", "W.227"],
+    ]) {
+      const s = doc(id).signs.find((x) => x.code === ma && x.facing === 0)!;
+      expect(s.x, id).toBeLessThan(-40);
+      expect(s.y, id).toBeLessThan(-3.7);
+    }
+  });
+
+  it("BM084: chỗ sụt nằm trên đoạn dốc đều sau đỉnh, rào bao kín; chỉ Bạn ở Đừng làm tông đứt dây", () => {
+    const sc = doc("BM084");
+    const ho = sc.objects.find((o) => o.kieu === "sut_lun")!;
+    const rao = sc.objects.find((o) => o.kieu === "rao_day")!;
+    for (const [x, y] of [...ho.poly!, ...rao.poly!]) expect(caoDo(sc, x, y)).toBeCloseTo(ho.z0! + Math.tan(ho.doc!) * (x - ho.x), 1);
+    expect(caoDo(sc, 0, 0)).toBeGreaterThan(4);
+    expect(ho.poly!.filter((q) => q[1] > -4.7).every((q) => pointInPoly(q, rao.poly!))).toBe(true);
+    expect(rao.nga!.t).toBeLessThan(moc(sc, "wrong", "collision"));
+  });
+
+  it("BM085: người gác dang tay tới khi xe ngược chiều qua hết đoạn hẹp; Đừng làm Bạn đi qua mà không dừng", () => {
+    const sc = doc("BM085");
+    const g = sc.actors.find((a) => a.id === "g")!;
+    const { c } = sc.variants.right.tracks;
+    const ra = g.raHieu!.right!;
+    expect(c.find((q) => q[0] >= ra)![1]).toBeLessThan(g.static![0]);
+    expect(moc(sc, "right", "go")).toBeGreaterThan(ra);
+    const w = sc.variants.wrong.tracks.p.filter((q) => q[1] < g.static![0] + 4);
+    expect(Math.min(...w.map((q) => q[4]))).toBeGreaterThan(6);
   });
 });

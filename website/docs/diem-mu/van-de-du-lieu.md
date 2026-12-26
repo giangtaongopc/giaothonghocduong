@@ -482,6 +482,20 @@ Luật đối chiếu nguyên văn Luật 36/2024/QH15: Điều 12 khoản 3 đi
 3. **BM078** – cua tay áo hẹp, bánh sau xe khách chạy lết vào trong nên thân xe chiếm phần đường phía vách; Bạn cố chui qua khe (≈ 25 km/h lúc chạm). Nên làm: dừng trước cua, chờ xe khách qua hẳn. Đường đi của xe khách tính theo khoảng cách hai trục 6 m.
 4. **BM080** – đường nhánh trên sườn núi, vách đất che hai bên; Bạn không dừng, rẽ phải ra đường chính thì bị ô tô tông (ô tô ≈ 40 km/h lúc chạm). Nên làm: dừng ở miệng nhánh, nhìn hai phía, nhường ô tô.
 
+## Nhóm 17 – sạt lở và vật cản trên đường (27/12/2026)
+
+Dựng ở `website/scripts/diem-mu-canh/nhom17.ts` (ngân hàng không có BM083); hình đá, đất sạt, máy xúc, công nhân ở `Sim/SatLo.tsx`.
+Luật đối chiếu nguyên văn Luật 36/2024/QH15: Điều 2 khoản 10, Điều 11 khoản 2 điểm a và khoản 3 điểm b, Điều 12 khoản 1, khoản 2, khoản 3 (điểm b, c, d, e, m), Điều 17 khoản 2 điểm c.
+Biển theo QCVN 41:2024: thêm **W.228b "Đá lở"** (vách bên phải, hình lật ngang của W.228a, đối chiếu hình trong bản Word), W.228d, W.227, W.203b/c. Khoảng cách đặt biển là số giả định.
+**Số giả định**: bán kính cua 32 m, đỉnh dốc cao 4,3 m (dốc 13 %), bề rộng đường 7,4 m, kích thước đá, đống đất, chỗ sụt, tốc độ, gia tốc phanh (4–5 m/s²), phản xạ 0,75 s. Hình minh hoạ, không theo nơi thật nào.
+
+1. **BM081** – đá rơi ở cuối cua phải, vách núi che; vào cua ≈ 41 km/h, đường ướt (≈ 19 km/h lúc chạm). Nên làm: 18 km/h, dừng cách đá 7 m, nhường xe ngược chiều, đi chậm qua phần đường còn trống, không đè vạch liền. Đá vừa rơi nên chưa có rào.
+2. **BM082** – bám xe tải (cách ≈ 6 m, 43 km/h), xe tải tránh sang mới thấy đống đất (≈ 13 km/h lúc chạm). Nên làm: cách 32 m, dừng trước rào, nhường, rồi đi chậm qua.
+3. **BM084** – mặt đường sụt sau đỉnh dốc; lên dốc 47 km/h (≈ 26 km/h lúc sụp). Nên làm: qua đỉnh ≈ 18 km/h, dừng trước rào, nhường, đi sát tim đường mà không đè vạch liền.
+4. **BM085** – xe tải che công nhân ở khoảng trống trước đầu xe (≈ 10 km/h lúc chạm). Nên làm: dừng theo người cầm cờ, xe ngược chiều qua, được vẫy mới đi. **Khác ngân hàng**: dữ liệu mô phỏng gốc cho va chạm với xe máy ngược chiều; bản dựng đổi thành công nhân theo đúng tên tình huống.
+
+**Cần thầy cô xem**: (a) phần "đi chậm qua" ở BM081, BM082, BM084 là phần dựng thêm, ngân hàng dừng ở bước dừng trước vật cản; (b) BM085 coi công nhân cầm cờ là "người được giao nhiệm vụ hướng dẫn giao thông" (Điều 2 khoản 10).
+
 ## Căn cứ pháp luật tách theo Đừng làm / Nên làm (27/12/2026, góp ý của chủ dự án)
 
 `can-cu.json` nay ghi hai danh sách cho mỗi tình huống: `sai` (điều bị làm trái) và `dung` (điều được làm đúng); khung Căn cứ pháp luật trên trang đổi theo cách làm đang xem. Đã soát lại cả 100 tình huống (nhóm 17 trở đi chưa dựng cảnh nên phải soát lại lúc dựng). Tất cả vẫn là **đề xuất chờ thẩm định**.

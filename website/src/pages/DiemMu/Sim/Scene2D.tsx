@@ -371,7 +371,7 @@ function ThoiTiet2D({
 function Xe2D({ scene, vocab, variant, actor, t, chu }: { scene: Scene; vocab: Vocab; variant: VariantId; actor: SceneActor; t: number; chu: number }) {
   const d = vocab.vehicles[actor.type];
   const p = poseOf(scene, variant, actor, t);
-  if (!hienXe(scene, variant, actor, t) || d?.kind === "hole") return null; // chỗ sụt: đã vẽ bằng vật "sut_lun"
+  if (!hienXe(scene, variant, actor, t) || d?.kind === "hole" || d?.kind === "vat") return null; // chỗ sụt, đá rơi, đất sạt: đã vẽ bằng vật của nền
   const L = d?.L ?? 2;
   const W = d?.W ?? 1;
   const mau = actor.color ?? d?.color ?? "#868e96";
@@ -402,6 +402,7 @@ function Xe2D({ scene, vocab, variant, actor, t, chu }: { scene: Scene; vocab: V
         ) : (
           <>
             <rect x={-L / 2} y={-W / 2} width={L} height={W} rx={Math.min(W, L) * 0.22} fill={mau} stroke="#1F2937" strokeWidth={0.1} />
+            {actor.type === "may_xuc" && <rect x={0} y={-0.5} width={L * 0.8} height={0.5} fill="#E0A800" stroke="#1F2937" strokeWidth={0.08} />}
             {L > 3 && <rect x={L * 0.05} y={-W * 0.36} width={L * 0.2} height={W * 0.72} rx={0.12} fill="#DDE7F0" opacity={0.85} />}
             {actor.trangBi?.loai === "cot_a" &&
               hienCotA(actor, variant, t) &&

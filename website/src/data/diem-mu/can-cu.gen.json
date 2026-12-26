@@ -10,6 +10,16 @@
     "Người tham gia giao thông đường bộ phải đi bên phải theo chiều đi của mình, đi đúng làn đường, phần đường quy định, chấp hành báo hiệu đường bộ và các quy tắc giao thông đường bộ khác."
    ]
   },
+  "11.2.a": {
+   "ma": "11.2.a",
+   "dieu": "Điều 11",
+   "ten_dieu": "Chấp hành báo hiệu đường bộ",
+   "vi_tri": "khoản 2, điểm a",
+   "lines": [
+    "Người tham gia giao thông đường bộ phải chấp hành báo hiệu đường bộ theo thứ tự ưu tiên từ trên xuống dưới như sau:",
+    "a) Hiệu lệnh của người điều khiển giao thông;"
+   ]
+  },
   "11.2.c": {
    "ma": "11.2.c",
    "dieu": "Điều 11",
@@ -30,14 +40,14 @@
     "d) Vạch kẻ đường và các dấu hiệu khác trên mặt đường;"
    ]
   },
-  "11.2.đ": {
-   "ma": "11.2.đ",
+  "11.3.b": {
+   "ma": "11.3.b",
    "dieu": "Điều 11",
    "ten_dieu": "Chấp hành báo hiệu đường bộ",
-   "vi_tri": "khoản 2, điểm đ",
+   "vi_tri": "khoản 3, điểm b",
    "lines": [
-    "Người tham gia giao thông đường bộ phải chấp hành báo hiệu đường bộ theo thứ tự ưu tiên từ trên xuống dưới như sau:",
-    "đ) Cọc tiêu, tường bảo vệ, rào chắn, đinh phản quang, tiêu phản quang, cột Km, cọc H;"
+    "Hiệu lệnh của người điều khiển giao thông được quy định như sau:",
+    "b) Hai tay hoặc một tay dang ngang để báo hiệu cho người tham gia giao thông đường bộ ở phía trước và ở phía sau người điều khiển giao thông phải dừng lại; người tham gia giao thông đường bộ ở phía bên phải và bên trái người điều khiển giao thông được đi;"
    ]
   },
   "11.4.b": {
@@ -1291,44 +1301,65 @@
   },
   "BM081": {
    "sai": [
+    "12.2",
     "12.3.b",
-    "12.3.d"
+    "12.3.c",
+    "12.3.d",
+    "12.3.m"
    ],
    "dung": [
+    "12.2",
     "12.3.b",
-    "12.3.d"
+    "12.3.c",
+    "12.3.d",
+    "12.3.m",
+    "17.2.c"
    ]
   },
   "BM082": {
    "sai": [
     "12.1",
     "12.3.b",
-    "10.1"
+    "12.3.c",
+    "12.3.m"
    ],
    "dung": [
     "12.1",
-    "12.3.b"
+    "12.3.b",
+    "12.3.c",
+    "12.3.m",
+    "17.2.c"
    ]
   },
   "BM084": {
    "sai": [
+    "12.2",
     "12.3.b",
+    "12.3.c",
     "12.3.d"
    ],
    "dung": [
+    "12.2",
     "12.3.b",
-    "12.3.d"
+    "12.3.c",
+    "12.3.d",
+    "17.2.c"
    ],
    "ghi_chu": "Quy định quản lý, ứng cứu sự cố hạ tầng đường bộ cần được đối chiếu thêm."
   },
   "BM085": {
    "sai": [
+    "11.2.a",
+    "11.3.b",
     "12.3.e"
    ],
    "dung": [
+    "11.2.a",
+    "11.3.b",
     "12.3.e",
-    "11.2.đ"
-   ]
+    "17.2.c"
+   ],
+   "ghi_chu": "Điều 2 khoản 10: người điều khiển giao thông gồm cả người được giao nhiệm vụ hướng dẫn giao thông trên đường bộ. Ở đây coi công nhân cầm cờ là người được giao nhiệm vụ đó."
   },
   "BM086": {
    "sai": [

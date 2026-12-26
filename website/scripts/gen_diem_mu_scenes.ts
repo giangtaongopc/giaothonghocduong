@@ -46,6 +46,8 @@
 // 14. Nhóm 12 "Điều kiện môi trường" BM056–BM060 (26/12/2026): dựng ở scripts/diem-mu-canh/nhom12.ts – quãng nhìn ngắn lại vì mưa, nắng, đèn pha, sương, tối.
 // 17. Nhóm 15 "Đường ven sông, kênh rạch" BM071, BM072, BM074 (26/12/2026): dựng ở scripts/diem-mu-canh/nhom15.ts – cua ven kênh, xe hỏng sát
 //     mép kênh, mép đường sụt xuống sông (loại "ho_sut" thêm vào vocab.json).
+// 19. Nhóm 17 "Sạt lở và vật cản trên đường" BM081, BM082, BM084, BM085 (27/12/2026): dựng ở scripts/diem-mu-canh/nhom17.ts – đá rơi sau cua, đất
+//     sạt bị xe tải che, mặt đường sụt sau đỉnh dốc, máy xúc và xe tải che công nhân (thêm loại "da_roi", "dat_lo" vào vocab.json).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -65,6 +67,7 @@ import { vaBM061, vaBM062, vaBM063, vaBM064, vaBM065 } from "./diem-mu-canh/nhom
 import { vaBM067, vaBM068, vaBM069, vaBM070 } from "./diem-mu-canh/nhom14.ts";
 import { vaBM071, vaBM072, vaBM074 } from "./diem-mu-canh/nhom15.ts";
 import { vaBM076, vaBM077, vaBM078, vaBM080 } from "./diem-mu-canh/nhom16.ts";
+import { vaBM081, vaBM082, vaBM084, vaBM085 } from "./diem-mu-canh/nhom17.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const nguon = resolve(root, "../nganhangthoatdiemmu/Sinh Tinh Huong Auto");
@@ -136,6 +139,10 @@ const DA_LAM = [
   "BM077",
   "BM078",
   "BM080",
+  "BM081",
+  "BM082",
+  "BM084",
+  "BM085",
 ];
 
 const DO_XE = (x: number, y: number, facing = 0): Sign => ({ code: "I.408", x, y, facing, label: "Nơi đỗ xe" });
@@ -374,6 +381,10 @@ const VA_CANH: Record<string, (sc: SceneJson) => void> = {
   BM077: (sc) => (vaBM077(sc), khungChuaXuatPhat(sc)),
   BM078: (sc) => (vaBM078(sc), khungChuaXuatPhat(sc)),
   BM080: (sc) => (vaBM080(sc), khungChuaXuatPhat(sc)),
+  BM081: (sc) => (vaBM081(sc), khungChuaXuatPhat(sc)),
+  BM082: (sc) => (vaBM082(sc), khungChuaXuatPhat(sc)),
+  BM084: (sc) => (vaBM084(sc), khungChuaXuatPhat(sc)),
+  BM085: (sc) => (vaBM085(sc), khungChuaXuatPhat(sc)),
 };
 
 /**
@@ -422,7 +433,19 @@ const tauMoi = tuVung.replace(/("tau_hang": \{\s*"name": "[^"]*",\s*"L": )40\.0(
 if (tauMoi === tuVung) throw new Error("vocab.json: không tìm thấy kích thước tau_hang để đổi");
 // thêm "chỗ sụt lún" (BM074) làm đối tượng va chạm: không phải xe, không có vùng mù; hình vẽ ở vật "sut_lun" của cảnh
 const HO_SUT = { name: "Chỗ sụt lún", L: 6.4, W: 2, H: 0.1, eye: 0.1, color: "#5c4433", zones: [], trailer: null, kind: "hole", speed: 0 };
-const themHo = tauMoi.replace('  "ghe": {', `  "ho_sut": ${JSON.stringify(HO_SUT)},\n  "ghe": {`);
+// đá rơi (BM081), đất sạt (BM082): cũng chỉ là đối tượng va chạm, hình vẽ ở vật "da_roi" / "dong_dat" của cảnh
+const VAT = { eye: 0.1, color: "#8a7f73", zones: [], trailer: null, kind: "vat", speed: 0 };
+const THEM = {
+  ho_sut: HO_SUT,
+  da_roi: { name: "Đá rơi", L: 2.2, W: 1.9, H: 0.9, ...VAT },
+  dat_lo: { name: "Đất đá sạt lở", L: 7, W: 2.4, H: 1.2, ...VAT },
+};
+const themHo = tauMoi.replace(
+  '  "ghe": {',
+  Object.entries(THEM)
+    .map(([k, v]) => `  "${k}": ${JSON.stringify(v)},\n`)
+    .join("") + '  "ghe": {',
+);
 if (themHo === tauMoi) throw new Error("vocab.json: không tìm thấy chỗ chèn ho_sut");
 writeFileSync(resolve(ra, "vocab.json"), themHo);
 console.log(`Đã ghi ${dsSinh.length} cảnh + vocab.json → ${ra}`);

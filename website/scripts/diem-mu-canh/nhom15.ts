@@ -381,7 +381,7 @@ export function vaBM072(sc: SceneJson) {
 
 // ───────────────────────── BM074 ─────────────────────────
 /** Mép chỗ sụt: từ bờ sông vòng vào lòng đường rồi trở ra bờ sông. */
-const MEP_SUT: P[] = [
+export const MEP_SUT: P[] = [
   [-4.1, -4.45],
   [-3.55, -3.25],
   [-3.25, -2.05],

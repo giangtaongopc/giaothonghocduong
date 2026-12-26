@@ -12,15 +12,15 @@ import { BAC, diemXe, huongToi, kipDung, NAM, OTO, PHAN_XA, TAY, tichPhan, vet, 
 import { duongMau, lanCanDoc, tron } from "./nhom8.ts";
 import { banQuanSat, dungHan, ketDung, ketSai, khongCham, phanh, tam, vatChe } from "./nhom13.ts";
 
-type Obj = Record<string, unknown> & { kind: string };
-type Che = { day: P[]; dinh: number };
+export type Obj = Record<string, unknown> & { kind: string };
+export type Che = { day: P[]; dinh: number };
 type XN = [number, number, 1 | -1][];
-const VUC = -8; // đáy vực thấp hơn mặt đường 8 m (số giả định)
-const XA = 200;
-const TAI: XeCung = { sau: -1.9, truoc: 5.6, nua: 1.2 }; // xe tải 7,5 × 2,4 m
+export const VUC = -8; // đáy vực thấp hơn mặt đường 8 m (số giả định)
+export const XA = 200;
+export const TAI: XeCung = { sau: -1.9, truoc: 5.6, nua: 1.2 }; // xe tải 7,5 × 2,4 m
 const KHACH: XeCung = { sau: -3.3, truoc: 8.7, nua: 1.25 }; // xe khách 12 × 2,5 m, hai trục cách nhau 6 m
 const TRUC = 6;
-const DIA_HINH = {
+export const DIA_HINH = {
   y0: -XA,
   y1: XA,
   profile: [
@@ -32,11 +32,11 @@ const DIA_HINH = {
 const phang = () => 0;
 const khuat = (m: P, d: P, che: Che[]) => Math.hypot(d[0] - m[0], d[1] - m[1]) > 40 || che.some((c) => vatChe(phang, m, d, c.day, c.dinh));
 /** Từ lúc này trở đi nhìn thấy liên tục (không phải thoáng thấy rồi lại khuất). */
-const lucThay = (P0: (t: number) => P, Q0: (t: number) => P, che: (t: number) => Che[], den = 40) =>
+export const lucThay = (P0: (t: number) => P, Q0: (t: number) => P, che: (t: number) => Che[], den = 40) =>
   timLuc(0, den, (t) => [0, 0.15, 0.3, 0.45].every((u) => !khuat(P0(t + u), Q0(t + u), che(t + u))), 0.02);
 /** Hình vách đá liền một khối. Phần che tầm nhìn là các khối ngắn `khoiNui` (web chỉ đổ bóng 40 m sau vật nên khối dài cả trăm mét sẽ bị "nhìn xuyên"). */
-const vachNui = (poly: P[], h: number): Obj => ({ kind: "vach_nui", kieu: "vach_nui", shape: "poly", x: 0, y: 0, l: 1, w: 1, h, rot: 0, poly });
-const khoiNui = (poly: P[], h: number): Obj => ({
+export const vachNui = (poly: P[], h: number): Obj => ({ kind: "vach_nui", kieu: "vach_nui", shape: "poly", x: 0, y: 0, l: 1, w: 1, h, rot: 0, poly });
+export const khoiNui = (poly: P[], h: number): Obj => ({
   kind: "cliff",
   kieu: "khoi_che",
   shape: "poly",
@@ -49,7 +49,7 @@ const khoiNui = (poly: P[], h: number): Obj => ({
   poly: poly.map(([x, y]): P => [r2(x), r2(y)]),
 });
 /** Sườn dốc từ mép đường (`tren`) xuống đáy vực (`duoi`, cùng số điểm). */
-const taLuy = (tren: P[], duoi: P[]): Obj => ({
+export const taLuy = (tren: P[], duoi: P[]): Obj => ({
   kind: "slope",
   kieu: "ta_luy",
   shape: "poly",
@@ -62,7 +62,7 @@ const taLuy = (tren: P[], duoi: P[]): Obj => ({
   mau: "#7F9A5B",
   poly: [...tren, ...[...duoi].reverse()],
 });
-const nuiXa = (x: number, y: number, l: number, h: number): Obj => ({ kind: "nui_xa", kieu: "nui_xa", shape: "cyl", x, y, l, w: l, h, rot: 0, z0: VUC });
+export const nuiXa = (x: number, y: number, l: number, h: number): Obj => ({ kind: "nui_xa", kieu: "nui_xa", shape: "cyl", x, y, l, w: l, h, rot: 0, z0: VUC });
 const khongSau = (t: number) => (t < 0 ? Infinity : t);
 
 // ───────────────────────── cua tay áo (BM076, BM078) ─────────────────────────
