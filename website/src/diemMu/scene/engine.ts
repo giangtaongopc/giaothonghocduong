@@ -288,6 +288,20 @@ export function chuSuKien(s: Scene, e: SceneEvent, variant?: VariantId): string 
       return `${nhan(s, e.by)} nhích ra thật chậm tới chỗ nhìn rõ`;
     case "nhin_hai_ben":
       return `${nhan(s, e.by)} quan sát kỹ cả hai bên`;
+    case "bat_den":
+      return `${nhan(s, e.by)} bật đèn chiếu gần`;
+    case "den_xa":
+      return `${nhan(s, e.by)} bật đèn chiếu xa`;
+    case "den_gan":
+      return `${nhan(s, e.by)} chuyển sang đèn chiếu gần`;
+    case "loa":
+      return `${nhan(s, e.by)} bị lóa mắt, gần như không thấy phía trước`;
+    case "che_nang":
+      return `${nhan(s, e.by)} hạ tấm chắn nắng`;
+    case "giam_toc":
+      return `${nhan(s, e.by)} giảm tốc độ`;
+    case "giu_khoang_cach":
+      return `${nhan(s, e.by)} giữ khoảng cách, không vượt`;
     case "nhin_lui":
       return `${nhan(s, e.by)} nhìn đủ các gương và kính sau trước khi lùi`;
     case "nhin":

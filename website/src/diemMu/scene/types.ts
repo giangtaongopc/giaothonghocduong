@@ -135,7 +135,30 @@ export type EventType =
   | "khuat_vali"
   | "nhin_lui"
   | "nhich"
-  | "nhin_hai_ben";
+  | "nhin_hai_ben"
+  | "bat_den"
+  | "den_xa"
+  | "den_gan"
+  | "loa"
+  | "che_nang"
+  | "giam_toc"
+  | "giu_khoang_cach";
+
+/**
+ * Điều kiện môi trường làm ngắn tầm nhìn của Bạn (bản vá web, nhóm 12) – tính ở scene/moiTruong.ts.
+ * `nhin`: quãng nhìn (m) theo mốc [giây, mét], nội suy. `non`: đường tối, chỉ thấy trong nón đèn phía trước (nửa góc `nua`), quanh xe chỉ
+ * thấy `gan` m. `choi`: chỉ mất tầm nhìn trong quạt chói quanh hướng mặt trời. `loa`: mức lóa 0..1 theo mốc (màn trắng ở góc Mắt bạn).
+ * `den`: đèn chiếu sáng của từng xe [từ giây, chế độ]; không ghi = chiếu gần. `buiNuoc`: xe làm bắn bụi nước phía sau.
+ */
+export interface MoiTruong {
+  loai: "mua" | "nang" | "loa" | "suong" | "toi";
+  nhin: Record<VariantId, [number, number][]>;
+  non?: { nua: number; gan: number };
+  choi?: { huong: number; nua: number };
+  loa?: Partial<Record<VariantId, [number, number][]>>;
+  den?: Partial<Record<VariantId, Record<string, [number, "tat" | "gan" | "xa"][]>>>;
+  buiNuoc?: string;
+}
 
 /**
  * Đèn tín hiệu giao thông (bản vá web): đỏ cho tới lúc `xanh` của từng phương án, rồi xanh. `huong`: hướng mặt đèn nhìn
@@ -199,6 +222,8 @@ export interface Scene {
   playerRole: string;
   bounds: [number, number, number, number];
   env: { time: "day" | "dusk" | "night"; weather: "clear" | "rain" | "fog"; range?: number };
+  /** (bản vá web) thời tiết / ánh sáng làm ngắn tầm nhìn của Bạn */
+  moiTruong?: MoiTruong;
   ground: GroundPoly[];
   markings: Marking[];
   objects: SceneObject[];

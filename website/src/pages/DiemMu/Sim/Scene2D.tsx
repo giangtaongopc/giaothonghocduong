@@ -8,6 +8,7 @@ import {
   dangPhanh,
   gonDinh,
   hienXe,
+  laNguoiDiBo,
   phaDen,
   poseOf,
   quyDaoConLai,
@@ -17,6 +18,7 @@ import {
 import { MAU_CHE, LOP_HIEN_DU, MAU_MU, MAU_QUET, hinhThang, tamNhinVe, type LopHien, type Khoang } from "@/diemMu/scene/tamNhin";
 import { hienCotA, mucNghieng, R_DAU, tiaCotA } from "@/diemMu/scene/cotA";
 import { khung2D } from "@/diemMu/scene/khung2d";
+import { denXe } from "@/diemMu/scene/moiTruong";
 import type { Pt, Scene, SceneActor, VariantId, Vocab } from "@/diemMu/scene/types";
 import { drawSign } from "@/signs/draw";
 import { QCVN41, type SignCode } from "@/signs/qcvn41";
@@ -171,6 +173,7 @@ export function Scene2D({
           />
         );
       })}
+      {scene.moiTruong && <ThoiTiet2D scene={scene} vocab={vocab} variant={variant} t={t} view={view} />}
       {scene.signs.map((s, i) => (
         <g key={i} transform={`translate(${s.x} ${-s.y}) scale(${phong}) translate(${-s.x} ${s.y})`}>
           {s.code in QCVN41 && anhBien(s.code as SignCode) ? (
@@ -266,6 +269,66 @@ export function Scene2D({
         return <circle key={"q" + x.actor.id} cx={p.x} cy={-p.y} r={3.1} fill="none" stroke={MAU_QUET} strokeWidth={0.25} />;
       })}
     </svg>
+  );
+}
+
+const PHU_TROI = { mua: ["#5B6B7E", 0.38], suong: ["#EEF2F5", 0.5], nang: ["#FFD48A", 0.22], loa: ["#0B1226", 0.6], toi: ["#0B1226", 0.6] } as const;
+
+/** Thời tiết / ánh sáng trên hình 2D: phủ màu trời, vệt mưa, tia nắng thấp, vùng đèn chiếu của từng xe. */
+function ThoiTiet2D({
+  scene,
+  vocab,
+  variant,
+  t,
+  view,
+}: {
+  scene: Scene;
+  vocab: Vocab;
+  variant: VariantId;
+  t: number;
+  view: { x: number; y: number; w: number; h: number };
+}) {
+  const mt = scene.moiTruong!;
+  const [mau, dam] = PHU_TROI[mt.loai];
+  const { x, y, w, h } = view;
+  return (
+    <g pointerEvents="none">
+      <rect x={x - w} y={y - h} width={3 * w} height={3 * h} fill={mau} opacity={dam} />
+      {mt.loai === "mua" &&
+        Array.from({ length: 70 }, (_, i) => {
+          const a = x + ((i * 0.618034) % 1) * w;
+          const b = y + ((i * 0.381966 * 1.7) % 1) * h;
+          return <line key={i} x1={a} y1={b} x2={a - w * 0.004} y2={b + w * 0.018} stroke="#EAF2FA" strokeWidth={w * 0.0014} opacity={0.75} />;
+        })}
+      {mt.choi && (
+        // mặt trời thấp ở mép hình, tia nắng rọi ngược về phía Bạn
+        <g>
+          {[-0.3, -0.15, 0, 0.15, 0.3].map((k) => (
+            <line key={k} x1={x + w} y1={y + h / 2} x2={x + w * 0.62} y2={y + h * (0.5 + k)} stroke="#FFB400" strokeWidth={w * 0.004} opacity={0.6} />
+          ))}
+          <circle cx={x + w} cy={y + h / 2} r={w * 0.05} fill="#FFC20E" stroke="#fff" strokeWidth={w * 0.004} />
+        </g>
+      )}
+      {mt.loai !== "nang" &&
+        scene.actors.map((a) => {
+          const den = denXe(scene, variant, a.id, t);
+          if (laNguoiDiBo(a.type, vocab) || den === "tat" || !hienXe(scene, variant, a, t)) return null;
+          const p = poseOf(scene, variant, a, t);
+          const L = (vocab.vehicles[a.type]?.L ?? 2) / 2;
+          const [dai, rong] = den === "xa" ? [45, 7] : [22, 4.5];
+          return (
+            <g key={a.id} transform={`translate(${p.x} ${-p.y}) rotate(${(-p.h * 180) / Math.PI})`}>
+              <defs>
+                <linearGradient id={`den-${a.id}`} gradientUnits="userSpaceOnUse" x1={L} y1={0} x2={L + dai} y2={0}>
+                  <stop offset="0" stopColor="#FFF4CF" stopOpacity={mt.loai === "loa" || mt.loai === "toi" ? 0.75 : 0.45} />
+                  <stop offset="1" stopColor="#FFE9A8" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <polygon points={`${L},-0.4 ${L + dai},${-rong} ${L + dai},${rong} ${L},0.4`} fill={`url(#den-${a.id})`} />
+            </g>
+          );
+        })}
+    </g>
   );
 }
 

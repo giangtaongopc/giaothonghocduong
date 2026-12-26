@@ -43,6 +43,7 @@ import { GopKhoi } from "../GopKhoi";
 import { SeatRig, type DongHo, type SeatPose } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
 import { CotA3D, DoDac3D, TiaCotA3D, tuTheMat, useVangNguoi } from "./TrangBi3D";
 import { ChiLop, KhungNho, LOP_KHUNG_NHO, loaiGhe, xeLonCua } from "./MatBan";
+import { MoiTruong3D, TROI, useLopPhu } from "./MoiTruong3D";
 import { RigidVehicleBody, type RigidVehicleId } from "@/game/components/BigVehicles";
 import type { Signal } from "@/game/components/Truck";
 import { Signs3D } from "@/signs/Signs3D";
@@ -1199,6 +1200,7 @@ function XeView({
   actor,
   layT,
   anNguoi = false,
+  matBan = false,
   hien: lopHien,
 }: {
   scene: Scene;
@@ -1208,6 +1210,8 @@ function XeView({
   layT: () => number;
   /** Máy quay đang ở mắt người lái xe này → chỉ vẽ xe, không vẽ người */
   anNguoi?: boolean;
+  /** Đang xem góc Mắt bạn: cảnh thời tiết không ghi nhãn cho người / xe Bạn chưa nhìn thấy */
+  matBan?: boolean;
   hien: LopHien;
 }) {
   const d = vocab.vehicles[actor.type];
@@ -1265,6 +1269,7 @@ function XeView({
       const tn = tamNhinVe(scene, vocab, variant, t, MAY_NHE);
       const k = tn.tt.ds.find((x) => x.actor.id === actor.id && (x.lyDo === "vung_mu" ? lopHien.mu : lopHien.che));
       vong.current.visible = !!k;
+      if (matBan && scene.moiTruong && nhan.current && tn.tt.ds.some((x) => x.actor.id === actor.id)) nhan.current.visible = false;
       if (k) vong.current.material = k.lyDo === "vung_mu" ? VONG_DO : VONG_CHE;
       // vòng cam ngoài: đang đứng trong vùng thân sau xe dài sắp quét qua
       if (vongQuet.current) vongQuet.current.visible = lopHien.quet && tn.trongQuet.some((x) => x.actor.id === actor.id);
@@ -1367,7 +1372,7 @@ function XeView({
         // người đi bộ đã vẽ: học sinh / trẻ em (áo trắng, ba lô) hoặc người lớn (không ba lô) – mặt hướng −Z → quay −90°,
         // co theo chiều cao trong dữ liệu
         <group scale={H / 1.6}>
-          <Pedestrian rotationY={-Math.PI / 2} nguoiLon={actor.type !== "hoc_sinh" && actor.type !== "tre_em"} />
+          <Pedestrian rotationY={-Math.PI / 2} nguoiLon={actor.type !== "hoc_sinh" && actor.type !== "tre_em"} ao={scene.moiTruong ? actor.color : undefined} />
         </group>
       ) : (
         <>
@@ -1654,6 +1659,8 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU, ph
       // + xe nguy hiểm trong vòng 40 m quanh bạn + xe đỗ / vật cản trong cảnh + điểm xung đột khi bạn đã tới gần (≤ 30 m).
       // Xe ở xa chưa kéo khung ra (khung quá rộng thì cảnh chính nhỏ tít); tới gần thì khung mở rộng trượt êm.
       const diem: [number, number][] = [[pp.x, pp.y]];
+      // cảnh thời tiết / ban đêm: người, xe nguy hiểm vào khung từ sớm (Bạn chưa thấy nhưng người xem phải thấy)
+      const xaNhat = scene.moiTruong ? 68 : 40;
       if (t < (scene.camera?.canCanh?.[variant] ?? 0)) return { pp: ppNguoi, mx: pp.x, my: pp.y, sp: 6, diem };
       for (const a of scene.actors) {
         // + xe đang được vẽ vùng mù (observer) – vd. xe tải phía trước bạn (BM043)
@@ -1663,7 +1670,7 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU, ph
         if (a.role === "obstacle" && scene.camera?.boXeDo) continue;
         const q = poseOf(scene, variant, a, t);
         // vật cản: trong cảnh và cách bạn ≤ 60 m (xe hỏng ở xa 100 m kéo khung rộng quá, mọi thứ nhỏ tí – BM043)
-        if (a.role === "obstacle" ? !trongKhung(scene, q, 0) || Math.hypot(q.x - pp.x, q.y - pp.y) > 60 : Math.hypot(q.x - pp.x, q.y - pp.y) > 40) continue;
+        if (a.role === "obstacle" ? !trongKhung(scene, q, 0) || Math.hypot(q.x - pp.x, q.y - pp.y) > 60 : Math.hypot(q.x - pp.x, q.y - pp.y) > xaNhat) continue;
         diem.push([q.x, q.y]);
       }
       if (scene.conflict && Math.hypot(scene.conflict.x - pp.x, scene.conflict.y - pp.y) <= 30) diem.push([scene.conflict.x, scene.conflict.y]);
@@ -1688,7 +1695,7 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU, ph
       const kLech = coDen ? 0.35 : 0;
       const mx = ((Math.min(...xs) + Math.max(...xs)) / 2) * (1 - kLech) + pp.x * kLech;
       const my = ((Math.min(...ys) + Math.max(...ys)) / 2) * (1 - kLech) + pp.y * kLech;
-      const tran = coDen ? 70 : 45;
+      const tran = coDen || scene.moiTruong ? 70 : 45;
       const rong = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
       const sp = Math.min(tran, rong);
       // khung rộng hơn trần (xe đỗ / vật cản ở xa): tâm khung cách xe bạn tối đa 0,25 × trần về phía các điểm kia – máy đặt lùi sau
@@ -1849,14 +1856,23 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU, ph
     }
   });
 
+  const mt = scene.moiTruong;
+  const lopPhu = useLopPhu(scene, variant, layT);
+  // trời mưa: mặt đường, vỉa hè ướt sẫm lại
+  const vocabNen = useMemo(() => {
+    if (mt?.loai !== "mua") return vocab;
+    const sam = (c: string) => "#" + new THREE.Color(c).multiplyScalar(0.68).getHexString();
+    return { ...vocab, ground: Object.fromEntries(Object.entries(vocab.ground).map(([k, c]) => [k, sam(c)])) };
+  }, [vocab, mt]);
   const dem = scene.env.time === "night" ? 0.3 : scene.env.time === "dusk" ? 0.65 : 1;
   const suongMu = scene.env.weather === "fog" ? ([12, 70] as [number, number]) : ([120, 260] as [number, number]);
   const tint = scene.env.time === "night" ? "#0B1226" : scene.env.time === "dusk" ? "#F2B68C" : undefined;
   return (
     <>
-      <ToonSky fog={suongMu} tint={tint} />
-      <ToonLights intensity={dem} />
-      <NenTinh scene={scene} vocab={vocab} />
+      <ToonSky fog={suongMu} tint={mt ? TROI[mt.loai].mau : tint} />
+      <ToonLights intensity={mt ? TROI[mt.loai].sang : dem} sun={mt ? TROI[mt.loai].nang : undefined} />
+      {mt && <MoiTruong3D key={variant} scene={scene} vocab={vocab} variant={variant} player={player} layT={layT} goc={goc} />}
+      <NenTinh scene={scene} vocab={vocabNen} />
       {scene.den?.map((d, i) => (
         <DenTinHieu3D key={i + variant} d={d} variant={variant} layT={layT} />
       ))}
@@ -1869,6 +1885,7 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU, ph
           actor={a}
           layT={layT}
           anNguoi={goc === "nguoi-lai" && a.id === player.id}
+          matBan={goc === "nguoi-lai"}
           hien={hien}
         />
       ))}
@@ -1895,10 +1912,10 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU, ph
           perFrame={GUONG_MOI_KHUNG}
           paint={player.color ?? vocab.vehicles[player.type]?.color}
           dashRef={dongHo}
-          anGuongGiua={player.trangBi?.loai === "cot_a"}
+          anGuongGiua={player.trangBi?.loai === "cot_a" || mt?.loai === "nang"}
         />
       )}
-      {goc === "nguoi-lai" && <KhungNho may={mayNho} />}
+      {goc === "nguoi-lai" && <KhungNho may={mayNho} phu={lopPhu} />}
       {goc === "tu-do" && <NhinTuDo x={scene.conflict?.x ?? player.static?.[0] ?? 0} y={scene.conflict?.y ?? 0} />}
     </>
   );

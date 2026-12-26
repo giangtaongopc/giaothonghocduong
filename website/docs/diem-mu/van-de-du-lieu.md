@@ -418,3 +418,19 @@ dừng, đỗ), Điều 22 khoản 1 (từ đường nhánh ra đường chính)
 2. **BM053** – em nhỏ khuất trước xe đẩy hàng chạy sang với mẹ (≈ 30 km/h lúc chạm, không kịp phanh). Nên làm: giảm còn ≈ 8 km/h, đi cách xa xe đẩy, dừng chờ em sang hẳn.
 3. **BM055** – xe đạp từ bãi giữ xe ra đường, xe van và ô tô gầm cao đỗ sát lề che bên trái (≈ 18 km/h lúc chạm). Nên làm: dừng ở mép vỉa hè, nhích tới chỗ nhìn rõ, nhìn hai bên, nhường rồi rẽ phải.
    Ô tô con cao 1,45 m thấp hơn mắt người đi xe nên không dùng làm vật che.
+
+## Nhóm 12 – điều kiện môi trường (26/12/2026)
+
+Dựng ở `website/scripts/diem-mu-canh/nhom12.ts`. Thứ che tầm nhìn không phải vật thể mà là mưa, nắng thấp, đèn pha, sương, bóng tối: mỗi cảnh ghi trường `moiTruong`
+(quãng nhìn theo thời gian, chế độ đèn, mức lóa). `src/diemMu/scene/moiTruong.ts` là nguồn chung cho mảng tím, vòng tím, hình 3D, hình 2D và mốc "nhìn thấy" trong lời kể.
+Luật đối chiếu nguyên văn Luật 36/2024/QH15: Điều 12 khoản 1, 2, 3 (điểm a, c, m), Điều 14 khoản 6 điểm e, Điều 20 khoản 1 và khoản 2 (điểm a, c).
+**Số giả định**: mọi quãng nhìn (7 m trong bụi nước, 16 m trong vùng chói, 7–14 m khi lóa, 20 m trong sương, 22 m đèn chiếu gần, 38–45 m đèn chiếu xa), góc vùng chói, tốc độ, gia tốc phanh
+(4,5 m/s² đường ướt, 6–7 m/s² đường khô), phản xạ 0,75 s. Đây là số để dựng hình, không phải số đo.
+
+1. **BM056** – mưa lớn, xe tải hất bụi nước rồi dừng nhường người đi bộ; Bạn bám sát 8 m, không bật đèn. Nên làm: bật đèn chiếu gần, giảm tốc, giãn khoảng cách.
+2. **BM057** – nắng sớm thấp chiếu thẳng vào mắt, người đi bộ đang qua đường trên vạch. Nên làm: giảm tốc, hạ tấm chắn nắng, dừng nhường. Tấm chắn nắng và kính sạch là lời khuyên lái xe, không phải quy định trong luật.
+3. **BM058** – hai xe cùng để đèn chiếu xa, Bạn lóa mắt rồi dạt phải vào người đi bộ. Nên làm: chuyển chiếu gần, giảm tốc, nhìn theo mép đường bên phải.
+4. **BM059** – đèo sương mù, vạch tim liền, Bạn vượt xe tải chậm. Nên làm: bật đèn, giữ khoảng cách, không vượt. Đèo là hình minh hoạ, không theo đèo thật nào.
+5. **BM060** – đường không đèn, người đi bộ áo tối băng qua. Nên làm: đi chậm, chiếu xa khi đường vắng, thấy người thì chuyển chiếu gần rồi dừng nhường.
+
+Để người xem theo dõi được, góc Toàn cảnh, Trên cao và khung nhỏ vẽ sương / bóng tối nhẹ hơn; góc Mắt bạn và Theo sau vẽ theo quãng nhìn của Bạn.

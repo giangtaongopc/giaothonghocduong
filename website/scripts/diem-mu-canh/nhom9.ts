@@ -46,7 +46,7 @@ export function khungTheoBan(sc: SceneJson) {
  * phải cho vượt (khoản 4); vượt qua đầu xe tải 10 m mới xi nhan phải trở về làn.
  */
 /** Nền quốc lộ hai làn (mỗi làn 3,5 m, tim vàng đứt), lề sỏi 1 m, cỏ + hàng cây hai bên – BM041, BM043. */
-function vaBM041Nen(sc: SceneJson) {
+export function vaBM041Nen(sc: SceneJson) {
   const L0 = -220;
   const L1 = 420;
   const ground: Vung[] = [

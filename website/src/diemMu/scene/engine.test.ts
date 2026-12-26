@@ -30,6 +30,7 @@ import {
   tuTheNguoiLai,
 } from "./engine";
 import { tamNhinVe } from "./tamNhin";
+import { denXe } from "./moiTruong";
 import type { Scene, Vocab } from "./types";
 import { apVungMu, type VungMuBo } from "../vungMu";
 
@@ -1362,7 +1363,8 @@ describe("nhóm 8 – địa hình và công trình (đèo, đỉnh dốc cầu,
   // nhóm 10 (cấu tạo phương tiện và trang bị) dùng chung các kiểm tra hình học
   const IDS10 = ["BM046", "BM048", "BM049", "BM050"];
   const IDS11 = ["BM052", "BM053", "BM055"];
-  const TAT_CA = [...IDS, ...IDS10, ...IDS11];
+  const IDS12 = ["BM056", "BM057", "BM058", "BM059", "BM060"];
+  const TAT_CA = [...IDS, ...IDS10, ...IDS11, ...IDS12];
   /** Vỉa hè hạ thấp (z < 0) trước cổng trường: xe máy được lên xuống chỗ đỗ. */
   const heHaThap = (g: Scene["ground"][number]) => g.kind === "sidewalk" && g.z < 0;
   const laNguoi = (type: string) => type.startsWith("nguoi") || type.startsWith("hoc_sinh") || type === "tre_em";
@@ -1706,6 +1708,66 @@ describe("nhóm 11 – khu vực trường học và chợ", () => {
       R.tracks.h.forEach((q, i) => {
         if (Math.abs(q[1] - R.tracks.p[i][1]) < 2) expect(q[2], id).toBeGreaterThan(R.tracks.p[i][2]);
       });
+    }
+  });
+});
+
+describe("nhóm 12 – điều kiện môi trường (mưa, nắng thấp, đèn pha, sương, đường tối)", () => {
+  const v12 = vocab as Vocab;
+  const doc = (id: string) => JSON.parse(readFileSync(resolve(D, `${id}.json`), "utf8")) as Scene;
+  const khuat = (sc: Scene, v: "wrong" | "right", t: number, id: string) => tamNhinVe(sc, v12, v, t).tt.ds.some((x) => x.actor.id === id);
+  const CAP = { BM056: "o", BM057: "h", BM058: "h", BM059: "h", BM060: "h" } as const;
+
+  it("lời kể khớp hình: trước mốc 'nhìn thấy' thì còn khuất, sau mốc thì thấy – cả hai cách làm", () => {
+    for (const [id, vat] of Object.entries(CAP)) {
+      const sc = doc(id);
+      for (const v of ["wrong", "right"] as const) {
+        const ds = sc.variants[v].events.filter((e) => e.type === "seen" && e.target === vat);
+        expect(ds.length, `${id} ${v}`).toBe(1);
+        expect(khuat(sc, v, ds[0].t - 0.2, vat), `${id} ${v} trước`).toBe(true);
+        expect(khuat(sc, v, ds[0].t + 0.2, vat), `${id} ${v} sau`).toBe(false);
+      }
+    }
+  });
+
+  it("Đừng làm nhìn thấy quá muộn: chưa tới 1,8 giây là va chạm; Nên làm không va chạm", () => {
+    for (const [id, vat] of Object.entries(CAP)) {
+      const { wrong, right } = doc(id).variants;
+      const va = wrong.events.find((e) => e.type === "collision")!.t;
+      const thay = wrong.events.find((e) => e.type === "seen" && e.target === vat)!.t;
+      expect(va - thay, id).toBeLessThan(1.8);
+      expect(va - thay, id).toBeGreaterThan(0.3);
+      expect(right.outcome.collision, id).toBe(false);
+    }
+  });
+
+  it("đèn đúng luật: trời mưa, sương ở Nên làm có bật đèn; gặp xe ngược chiều / người đi bộ qua đường thì chuyển chiếu gần", () => {
+    for (const id of ["BM056", "BM059"]) {
+      expect(denXe(doc(id), "wrong", "p", 5), id).toBe("tat");
+      expect(denXe(doc(id), "right", "p", 5), id).toBe("gan");
+    }
+    expect(denXe(doc("BM058"), "wrong", "p", 5)).toBe("xa");
+    for (const x of ["p", "c"]) expect(denXe(doc("BM058"), "right", x, 5), x).toBe("gan");
+    const t60 = doc("BM060");
+    const gan = t60.variants.right.events.find((e) => e.type === "den_gan")!.t;
+    expect(denXe(t60, "right", "p", gan - 0.2)).toBe("xa");
+    expect(denXe(t60, "right", "p", gan + 0.2)).toBe("gan");
+  });
+
+  it("BM059: Nên làm không sang làn ngược chiều, luôn giữ khoảng cách sau xe tải", () => {
+    const R = doc("BM059").variants.right;
+    R.tracks.p.forEach((q, i) => {
+      expect(q[2]).toBeLessThan(-0.8);
+      expect(R.tracks.o[i][1] - q[1]).toBeGreaterThan(10);
+    });
+  });
+
+  it("người đi bộ qua đường xong Bạn mới đi tiếp (BM057, BM060)", () => {
+    for (const id of ["BM057", "BM060"]) {
+      const R = doc(id).variants.right;
+      const di = R.events.find((e) => e.type === "go" && e.by === "p")!.t;
+      const n = R.tracks.h.find((q) => q[0] >= di)!;
+      expect(Math.abs(n[2]), id).toBeGreaterThan(3.5);
     }
   });
 });
