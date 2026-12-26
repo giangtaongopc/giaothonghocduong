@@ -166,7 +166,7 @@ const dungHan = (cd: CD, tu: number) => r2(timLuc(tu, 80, (t) => cd.v(t) < 0.02)
 
 // ───────────────────────── BM061 ─────────────────────────
 /**
- * BM061 – cầu bê tông nông thôn qua kênh, mặt cầu 1,5 m chỉ đủ một xe, đỉnh cao 2,2 m, dốc lớn nhất ≈ 19 %. Hai đầu cầu có chỗ tránh xe.
+ * BM061 – cầu bê tông nông thôn qua kênh, mặt cầu 2,4 m chỉ đủ một làn, ai cũng chạy giữa cầu, đỉnh cao 2,2 m, dốc lớn nhất ≈ 19 %. Hai đầu cầu có chỗ tránh xe.
  * Đừng làm: hai xe máy cùng tăng tốc lên dốc giành qua trước → tới gần đỉnh mới thấy nhau.
  * Nên làm (Điều 17 khoản 2 điểm a; W.212): giảm tốc trước dốc, vào chỗ tránh sát phải, bấm còi, nhường xe đã lên cầu qua hết rồi mới lên, đi chậm.
  */
@@ -176,8 +176,8 @@ export function vaBM061(sc: SceneJson) {
   const z = dungCau(sc, {
     H: 2.2,
     nua: N,
-    rong: 0.75,
-    mep: 0.75,
+    rong: 1.2,
+    mep: 1.2,
     duong: 2,
     kenh: 8,
     nen: "concrete",
@@ -269,10 +269,10 @@ export function vaBM061(sc: SceneJson) {
   ]);
   banQuanSat(sc);
   sai.story =
-    "Cầu nhỏ chỉ đủ một xe. Bạn tăng ga lên dốc để qua trước, người đi xe máy bên kia cũng làm y như vậy. Dốc cầu che nên hai người không biết có nhau. Lên gần tới đỉnh mới thấy thì chỉ còn chừng một giây, lan can sát hai bên, không có chỗ tránh.";
+    "Cầu nhỏ chỉ đủ một làn nên ai cũng chạy giữa cầu. Bạn tăng ga lên dốc để qua trước, người đi xe máy bên kia cũng làm y như vậy. Dốc cầu che nên hai người không biết có nhau. Lên gần tới đỉnh mới thấy thì chỉ còn chừng một giây, lan can hai bên, không kịp tránh nhau.";
   dung.story =
     "Thấy biển cầu hẹp, bạn giảm tốc từ xa, tấp vào chỗ tránh trước chân cầu, bấm còi và nhìn lên đỉnh cầu. Có xe đã lên cầu trước, bạn chờ xe đó qua hẳn. Mặt cầu trống bạn mới lên, đi chậm qua đỉnh dốc.";
-  sc.conflict = { x: r2(cham[0]), y: 0, note: "Đỉnh cầu che hai xe đang lên dốc từ hai phía, mặt cầu chỉ đủ một xe." };
+  sc.conflict = { x: r2(cham[0]), y: 0, note: "Đỉnh cầu che hai xe đang lên dốc từ hai phía, mặt cầu chỉ đủ một làn, hai xe đều chạy giữa cầu." };
   khungTheoBan(sc);
   return { tThay, tVa, vVa, tDung, tSeen, tQua, tDi, dur: [sai.duration, dung.duration] };
 }
