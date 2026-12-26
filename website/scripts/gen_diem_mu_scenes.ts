@@ -312,6 +312,10 @@ function vaBM008(sc: SceneJson) {
   };
 }
 const VA_CANH: Record<string, (sc: SceneJson) => void> = {
+  // tim đường nét đứt: xe đỗ chắn cả làn, Nên làm phải sang trái để tránh – vạch liền thì thành ra đè vạch (27/12/2026)
+  BM005: (sc) => {
+    for (const m of sc.markings) if (m.color === "yellow") m.style = "dashed";
+  },
   BM007: vaBM007,
   BM008: vaBM008,
   BM011: vaBM011,

@@ -152,8 +152,8 @@ describe("căn cứ pháp luật", () => {
     for (const id of ids) {
       const c = cc.theo_tinh_huong[id];
       expect(c, id).toBeTruthy();
-      if (!c.refs.length) expect(c.ghi_chu, id).toBeTruthy();
-      for (const r of c.refs) expect(cc.trich[r]?.lines.length, `${id} ${r}`).toBeGreaterThan(0);
+      for (const cach of [c.sai, c.dung]) if (!cach.length) expect(c.ghi_chu, id).toBeTruthy();
+      for (const r of [...c.sai, ...c.dung]) expect(cc.trich[r]?.lines.length, `${id} ${r}`).toBeGreaterThan(0);
     }
   });
   const luat = resolve(__dirname, "../../../Doc/Văn Bản luật/_text/36_2024_QH15_tu-docx.txt");
@@ -162,14 +162,42 @@ describe("căn cứ pháp luật", () => {
     for (const t of Object.values(cc.trich) as { ma: string; lines: string[]; van_ban?: string }[])
       if (!t.van_ban) for (const l of t.lines) expect(flat.includes(l.replace(/\s+/g, " ")), `${t.ma}: ${l.slice(0, 40)}`).toBe(true);
   });
-  it("vạch tim đường liền màu vàng (BM036, BM037): có Luật 36 Điều 11 khoản 2 điểm d + QCVN 41 Vạch 1.2 không được lấn làn, đè vạch", () => {
-    for (const id of ["BM036", "BM037"]) {
-      expect(cc.theo_tinh_huong[id].refs).toEqual(expect.arrayContaining(["11.2.d", "QCVN41:G.1.2"]));
+  it("vạch tim đường liền màu vàng (BM036, BM037, BM059, BM077), bên Đừng làm: có Luật 36 Điều 11 khoản 2 điểm d + QCVN 41 Vạch 1.2 không được lấn làn, đè vạch", () => {
+    for (const id of ["BM036", "BM037", "BM059", "BM077"]) {
+      expect(cc.theo_tinh_huong[id].sai).toEqual(expect.arrayContaining(["11.2.d", "QCVN41:G.1.2"]));
     }
     const v = cc.trich["QCVN41:G.1.2"];
     expect(v.van_ban).toContain("QCVN 41:2024/BGTVT");
-    expect(v.lines.join(" ")).toContain("xe không được lấn làn; không được đè lên vạch");
+    expect(v.lines.join(" ")).toContain("xe không được lấn làn, không được đè lên vạch");
     // chỉ mã QCVN41 mới được lấy ngoài Luật 36
     for (const [ma, t] of Object.entries(cc.trich) as [string, { van_ban?: string }][]) expect(!!t.van_ban, ma).toBe(ma.startsWith("QCVN41:"));
+  });
+  it("mọi cảnh: Bạn đè / qua vạch vàng liền ở Đừng làm thì phải trích luật về vạch; Nên làm không được đè vạch liền", () => {
+    type P2 = [number, number];
+    const cat = (a: P2, b: P2, c: P2, d: P2) => {
+      const g = (p: P2, q: P2, r: P2) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+      return g(a, b, c) * g(a, b, d) < 0 && g(c, d, a) * g(c, d, b) < 0;
+    };
+    let co = 0;
+    for (const f of readdirSync(join(DATA, "scenes")).filter((x) => /^BM\d+\.json$/.test(x))) {
+      const sc = readJson(join(DATA, "scenes", f));
+      // vạch tim 15 cm; vạch vàng 10 cm ở bến xe buýt là loại khác
+      const lien = sc.markings.filter((m: { style: string; color: string; w: number }) => m.style === "solid" && m.color === "yellow" && m.w >= 0.15);
+      const nuaRong = (sc.actors.find((a: { id: string }) => a.id === "p")?.w ?? 0.7) / 2;
+      const deVach = (v: "wrong" | "right") => {
+        const t: number[][] = sc.variants[v].tracks.p ?? [];
+        for (const ben of [-1, 0, 1]) {
+          const q = t.map((k): P2 => [k[1] - Math.sin(k[3]) * nuaRong * ben, k[2] + Math.cos(k[3]) * nuaRong * ben]);
+          for (const m of lien)
+            for (let i = 1; i < q.length; i++) for (let j = 1; j < m.pts.length; j++) if (cat(q[i - 1], q[i], m.pts[j - 1], m.pts[j])) return true;
+        }
+        return false;
+      };
+      expect(deVach("right"), `${sc.id}: Nên làm đè vạch liền`).toBe(false);
+      if (!deVach("wrong")) continue;
+      co++;
+      expect(cc.theo_tinh_huong[sc.id].sai, sc.id).toEqual(expect.arrayContaining(["11.2.d", "QCVN41:G.1.2"]));
+    }
+    expect(co).toBeGreaterThanOrEqual(4);
   });
 });

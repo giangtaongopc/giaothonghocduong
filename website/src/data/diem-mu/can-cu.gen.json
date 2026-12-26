@@ -1,6 +1,25 @@
 {
  "van_ban": "Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15",
  "trich": {
+  "10.1": {
+   "ma": "10.1",
+   "dieu": "Điều 10",
+   "ten_dieu": "Quy tắc chung",
+   "vi_tri": "khoản 1",
+   "lines": [
+    "Người tham gia giao thông đường bộ phải đi bên phải theo chiều đi của mình, đi đúng làn đường, phần đường quy định, chấp hành báo hiệu đường bộ và các quy tắc giao thông đường bộ khác."
+   ]
+  },
+  "11.2.c": {
+   "ma": "11.2.c",
+   "dieu": "Điều 11",
+   "ten_dieu": "Chấp hành báo hiệu đường bộ",
+   "vi_tri": "khoản 2, điểm c",
+   "lines": [
+    "Người tham gia giao thông đường bộ phải chấp hành báo hiệu đường bộ theo thứ tự ưu tiên từ trên xuống dưới như sau:",
+    "c) Biển báo hiệu đường bộ;"
+   ]
+  },
   "11.2.d": {
    "ma": "11.2.d",
    "dieu": "Điều 11",
@@ -9,6 +28,16 @@
    "lines": [
     "Người tham gia giao thông đường bộ phải chấp hành báo hiệu đường bộ theo thứ tự ưu tiên từ trên xuống dưới như sau:",
     "d) Vạch kẻ đường và các dấu hiệu khác trên mặt đường;"
+   ]
+  },
+  "11.2.đ": {
+   "ma": "11.2.đ",
+   "dieu": "Điều 11",
+   "ten_dieu": "Chấp hành báo hiệu đường bộ",
+   "vi_tri": "khoản 2, điểm đ",
+   "lines": [
+    "Người tham gia giao thông đường bộ phải chấp hành báo hiệu đường bộ theo thứ tự ưu tiên từ trên xuống dưới như sau:",
+    "đ) Cọc tiêu, tường bảo vệ, rào chắn, đinh phản quang, tiêu phản quang, cột Km, cọc H;"
    ]
   },
   "11.4.b": {
@@ -119,6 +148,16 @@
     "g) Có vật nuôi đi trên đường hoặc chăn thả ở ven đường;"
    ]
   },
+  "12.3.h": {
+   "ma": "12.3.h",
+   "dieu": "Điều 12",
+   "ten_dieu": "Chấp hành quy định về tốc độ và khoảng cách giữa các xe",
+   "vi_tri": "khoản 3, điểm h",
+   "lines": [
+    "Người điều khiển phương tiện tham gia giao thông đường bộ phải quan sát, giảm tốc độ hoặc dừng lại để bảo đảm an toàn trong các trường hợp sau đây:",
+    "h) Tránh xe đi ngược chiều hoặc khi cho xe đi phía sau vượt; khi có tín hiệu xin đường, tín hiệu khẩn cấp của xe đi cùng chiều phía trước;"
+   ]
+  },
   "12.3.i": {
    "ma": "12.3.i",
    "dieu": "Điều 12",
@@ -215,6 +254,16 @@
     "d) Trên đường hai chiều tại khu vực đỉnh dốc có tầm nhìn bị hạn chế;"
    ]
   },
+  "14.6.đ": {
+   "ma": "14.6.đ",
+   "dieu": "Điều 14",
+   "ten_dieu": "Vượt xe và nhường đường cho xe xin vượt",
+   "vi_tri": "khoản 6, điểm đ",
+   "lines": [
+    "Không được vượt xe trong trường hợp sau đây:",
+    "đ) Nơi đường giao nhau, đường bộ giao nhau cùng mức với đường sắt;"
+   ]
+  },
   "14.6.e": {
    "ma": "14.6.e",
    "dieu": "Điều 14",
@@ -223,16 +272,6 @@
    "lines": [
     "Không được vượt xe trong trường hợp sau đây:",
     "e) Khi điều kiện thời tiết hoặc đường không bảo đảm an toàn cho việc vượt;"
-   ]
-  },
-  "14.6.i": {
-   "ma": "14.6.i",
-   "dieu": "Điều 14",
-   "ten_dieu": "Vượt xe và nhường đường cho xe xin vượt",
-   "vi_tri": "khoản 6, điểm i",
-   "lines": [
-    "Không được vượt xe trong trường hợp sau đây:",
-    "i) Khi có người đi bộ, xe lăn của người khuyết tật qua đường;"
    ]
   },
   "14.6.k": {
@@ -311,14 +350,14 @@
     "a) Có tín hiệu báo cho người điều khiển phương tiện tham gia giao thông đường bộ khác biết khi ra, vào vị trí dừng xe, đỗ xe;"
    ]
   },
-  "18.4.g": {
-   "ma": "18.4.g",
+  "18.3.b": {
+   "ma": "18.3.b",
    "dieu": "Điều 18",
    "ten_dieu": "Dừng xe, đỗ xe",
-   "vi_tri": "khoản 4, điểm g",
+   "vi_tri": "khoản 3, điểm b",
    "lines": [
-    "Người điều khiển phương tiện tham gia giao thông đường bộ không được dừng xe, đỗ xe tại các vị trí sau đây:",
-    "g) Trên phần đường dành cho người đi bộ qua đường;"
+    "Người điều khiển phương tiện tham gia giao thông đường bộ khi dừng xe, đỗ xe trên đường phải thực hiện các quy định sau đây:",
+    "b) Không làm ảnh hưởng đến người đi bộ và các phương tiện tham gia giao thông đường bộ."
    ]
   },
   "18.7": {
@@ -369,6 +408,15 @@
     "a) Báo hiệu cho người tham gia giao thông đường bộ khi xuất hiện tình huống có thể mất an toàn giao thông;"
    ]
   },
+  "21.2": {
+   "ma": "21.2",
+   "dieu": "Điều 21",
+   "ten_dieu": "Sử dụng tín hiệu còi",
+   "vi_tri": "khoản 2",
+   "lines": [
+    "Không sử dụng còi liên tục; không sử dụng còi có âm lượng không đúng quy định; không sử dụng còi trong thời gian từ 22 giờ ngày hôm trước đến 05 giờ ngày hôm sau trong khu đông dân cư, khu vực cơ sở khám bệnh, chữa bệnh, trừ xe ưu tiên."
+   ]
+  },
   "22.1": {
    "ma": "22.1",
    "dieu": "Điều 22",
@@ -394,16 +442,6 @@
    "vi_tri": "khoản 3",
    "lines": [
     "Tại nơi đường giao nhau có báo hiệu đi theo vòng xuyến, phải nhường đường cho xe đi đến từ bên trái."
-   ]
-  },
-  "23.3.a": {
-   "ma": "23.3.a",
-   "dieu": "Điều 23",
-   "ten_dieu": "Qua phà, qua cầu phao",
-   "vi_tri": "khoản 3, điểm a",
-   "lines": [
-    "Khi qua phà, phải chấp hành quy định sau đây:",
-    "a) Khi xe xuống phà, đang ở trên phà và khi lên bến, mọi người không được ở trên xe, trừ người lái xe, người điều khiển xe máy chuyên dùng, trẻ em, phụ nữ mang thai, người già yếu, người khuyết tật, người bệnh;"
    ]
   },
   "23.3.b": {
@@ -481,6 +519,16 @@
     "Không dừng xe, đỗ xe trong hầm đường bộ; trường hợp gặp sự cố kỹ thuật hoặc bất khả kháng khác buộc phải dừng xe, đỗ xe, người lái xe, người điều khiển xe máy chuyên dùng phải đưa xe vào vị trí dừng xe, đỗ xe khẩn cấp, nếu không di chuyển được, phải có báo hiệu bằng đèn khẩn cấp và đặt biển hoặc đèn cảnh báo về phía sau xe khoảng cách bảo đảm an toàn, nhanh chóng báo cho cơ quan Cảnh sát giao thông thực hiện nhiệm vụ bảo đảm trật tự, an toàn giao thông trên tuyến hoặc cơ quan quản lý hầm đường bộ;"
    ]
   },
+  "30.1.a": {
+   "ma": "30.1.a",
+   "dieu": "Điều 30",
+   "ten_dieu": "Người đi bộ; trẻ em, phụ nữ mang thai, người già yếu, người khuyết tật, người mất năng lực hành vi dân sự tham gia giao thông đường bộ",
+   "vi_tri": "khoản 1, điểm a",
+   "lines": [
+    "Người đi bộ phải tuân thủ các quy định sau đây:",
+    "a) Phải đi trên vỉa hè, lề đường, đường dành riêng cho người đi bộ; trường hợp đường không có vỉa hè, lề đường, đường dành riêng cho người đi bộ thì người đi bộ phải đi sát mép đường bên phải theo chiều đi của mình;"
+   ]
+  },
   "30.1.b": {
    "ma": "30.1.b",
    "dieu": "Điều 30",
@@ -499,15 +547,6 @@
    "lines": [
     "Trẻ em, phụ nữ mang thai, người già yếu, người khuyết tật, người mất năng lực hành vi dân sự tham gia giao thông đường bộ được quy định như sau:",
     "a) Trẻ em dưới 07 tuổi khi đi qua đường phải có người lớn dẫn dắt;"
-   ]
-  },
-  "32.3": {
-   "ma": "32.3",
-   "dieu": "Điều 32",
-   "ten_dieu": "Người điều khiển, dẫn dắt vật nuôi, điều khiển xe vật nuôi kéo đi trên đường bộ",
-   "vi_tri": "khoản 3",
-   "lines": [
-    "Không được thả vật nuôi trên đường bộ."
    ]
   },
   "33.3.đ": {
@@ -539,624 +578,1039 @@
    ],
    "van_ban": "Quy chuẩn kỹ thuật quốc gia về báo hiệu đường bộ QCVN 41:2024/BGTVT"
   },
+  "QCVN41:G.1.1": {
+   "ma": "QCVN41:G.1.1",
+   "dieu": "Phụ lục G, mục G1.1, điểm a",
+   "ten_dieu": "Ý nghĩa – sử dụng vạch kẻ đường: Vạch 1.1",
+   "vi_tri": "",
+   "lines": [
+    "Vạch 1.1: Vạch phân chia hai chiều xe chạy (vạch tim đường), dạng vạch đơn, đứt nét",
+    "Ý nghĩa sử dụng: dùng để phân chia hai chiều xe chạy ngược chiều nhau. Xe được phép cắt qua để sử dụng làn ngược chiều từ cả hai phía."
+   ],
+   "van_ban": "Quy chuẩn kỹ thuật quốc gia về báo hiệu đường bộ QCVN 41:2024/BGTVT"
+  },
   "QCVN41:G.1.2": {
    "ma": "QCVN41:G.1.2",
    "dieu": "Phụ lục G, mục G1.1, điểm b",
    "ten_dieu": "Ý nghĩa – sử dụng vạch kẻ đường: Vạch 1.2 (trang 158–159)",
    "vi_tri": "",
    "lines": [
-    "Vạch 1.2: Vạch phân chia hai chiều xe chạy (vạch tim đường) dạng vạch đơn, nét liền",
-    "Ý nghĩa sử dụng: dùng để phân chia hai chiều xe chạy ngược chiều; xe không được lấn làn; không được đè lên vạch.",
-    "Vạch 1.2 là vạch đơn; liền nét, màu vàng; bề rộng vạch 15 cm. Vạch này thường sử dụng ở đoạn đường không đảm bảo tầm nhìn vượt xe; nguy cơ tai nạn giao thông đối đầu lớn trên các đường có 2 hoặc 3 làn xe cơ giới và không có dải phân cách giữa."
+    "Vạch 1.2: Vạch phân chia hai chiều xe chạy (vạch tim đường), dạng vạch đơn, nét liền",
+    "Ý nghĩa sử dụng: dùng để phân chia hai chiều xe chạy ngược chiều; xe không được lấn làn, không được đè lên vạch.",
+    "Vạch 1.2 là vạch đơn, liền nét, màu vàng, bề rộng vạch 15 cm. Vạch này thường sử dụng ở đoạn đường không đảm bảo tầm nhìn vượt xe, nguy cơ tai nạn giao thông đối đầu lớn trên các đường có 2 hoặc 3 làn xe cơ giới và không có dải phân cách giữa."
    ],
    "van_ban": "Quy chuẩn kỹ thuật quốc gia về báo hiệu đường bộ QCVN 41:2024/BGTVT"
   }
  },
  "theo_tinh_huong": {
   "BM001": {
-   "refs": [
-    "12.3.b",
-    "12.3.c"
+   "sai": [
+    "13.2",
+    "12.3.b"
+   ],
+   "dung": [
+    "13.2",
+    "12.3.b"
    ]
   },
   "BM002": {
-   "refs": [
-    "12.3.a",
+   "sai": [
+    "30.1.b"
+   ],
+   "dung": [
     "30.1.b"
    ]
   },
   "BM003": {
-   "refs": [
-    "12.3.c",
-    "22.1"
+   "sai": [
+    "22.1",
+    "11.2.c",
+    "12.3.c"
+   ],
+   "dung": [
+    "22.1",
+    "11.2.c",
+    "12.3.c"
    ]
   },
   "BM004": {
-   "refs": [
+   "sai": [
     "12.3.a",
-    "18.4.g"
+    "12.3.b"
+   ],
+   "dung": [
+    "12.3.a",
+    "12.3.b"
    ]
   },
   "BM005": {
-   "refs": [
-    "14.3",
-    "17.2.c"
+   "sai": [
+    "17.2.c",
+    "12.3.c",
+    "12.3.d"
+   ],
+   "dung": [
+    "17.2.c",
+    "12.3.b",
+    "12.3.d",
+    "QCVN41:G.1.1"
    ]
   },
   "BM007": {
-   "refs": [
+   "sai": [
+    "16.1"
+   ],
+   "dung": [
     "16.1"
    ]
   },
   "BM008": {
-   "refs": [
+   "sai": [
+    "30.1.b",
+    "16.1"
+   ],
+   "dung": [
+    "30.1.b",
+    "16.1"
+   ],
+   "ghi_chu_sai": "Khoản về lùi xe là trách nhiệm của tài xế xe tải."
+  },
+  "BM009": {
+   "sai": [
+    "16.1"
+   ],
+   "dung": [
     "16.1"
    ]
   },
-  "BM009": {
-   "refs": [
-    "16.1",
-    "12.2"
-   ]
-  },
   "BM010": {
-   "refs": [
+   "sai": [
+    "16.1",
+    "12.3.c"
+   ],
+   "dung": [
     "16.1",
     "12.3.c"
    ]
   },
   "BM011": {
-   "refs": [
+   "sai": [
     "12.3.c"
-   ]
+   ],
+   "dung": [
+    "11.4.c"
+   ],
+   "ghi_chu_sai": "Khoản này là trách nhiệm của tài xế xe tải khi cho xe chạy. Trong các điều đã đối chiếu của Luật 36 chưa thấy khoản riêng cấm xe máy dừng sát đầu xe tải; đây là lời khuyên an toàn."
   },
   "BM012": {
-   "refs": [
-    "12.3.a",
+   "sai": [
+    "30.1.b"
+   ],
+   "dung": [
     "30.1.b"
    ]
   },
   "BM013": {
-   "refs": [
-    "12.3.c",
-    "12.2"
+   "sai": [
+    "12.3.c"
+   ],
+   "dung": [
+    "12.3.c"
    ]
   },
   "BM015": {
-   "refs": [
-    "12.3.c",
-    "12.2"
-   ]
+   "sai": [
+    "30.1.a",
+    "12.3.c"
+   ],
+   "dung": [
+    "30.1.a"
+   ],
+   "ghi_chu_sai": "Khoản về quan sát là trách nhiệm của tài xế xe tải."
   },
   "BM016": {
-   "refs": [
-    "15.2",
+   "sai": [
+    "12.3.h",
+    "12.3.c"
+   ],
+   "dung": [
+    "12.3.h",
     "12.3.c"
    ]
   },
   "BM017": {
-   "refs": [
+   "sai": [
+    "13.2"
+   ],
+   "dung": [
     "13.2"
    ]
   },
   "BM018": {
-   "refs": [
-    "15.2",
-    "15.3"
+   "sai": [
+    "12.3.h"
+   ],
+   "dung": [
+    "12.3.h"
    ]
   },
   "BM019": {
-   "refs": [
-    "12.3.c",
-    "12.2"
+   "sai": [
+    "12.3.h",
+    "12.3.i"
+   ],
+   "dung": [
+    "12.3.h",
+    "12.3.i",
+    "13.2"
    ]
   },
   "BM020": {
-   "refs": [
-    "12.3.c",
-    "12.1"
+   "sai": [
+    "13.2"
+   ],
+   "dung": [
+    "13.2",
+    "15.2",
+    "11.4.c"
    ]
   },
   "BM021": {
-   "refs": [
+   "sai": [
+    "22.1",
+    "12.3.c"
+   ],
+   "dung": [
+    "22.1",
     "12.3.c",
-    "22.1"
+    "15.2"
    ]
   },
   "BM022": {
-   "refs": [
-    "12.3.c",
-    "22.2"
+   "sai": [
+    "22.2",
+    "12.3.d",
+    "12.3.c"
+   ],
+   "dung": [
+    "22.2",
+    "12.3.d",
+    "12.3.c"
    ]
   },
   "BM025": {
-   "refs": [
-    "15.2",
-    "15.3"
+   "sai": [
+    "15.3",
+    "15.2"
+   ],
+   "dung": [
+    "15.3",
+    "15.2"
    ]
   },
   "BM027": {
-   "refs": [
-    "12.3.i",
+   "sai": [
+    "30.1.b"
+   ],
+   "dung": [
     "30.1.b"
    ]
   },
   "BM028": {
-   "refs": [
+   "sai": [
+    "12.3.i"
+   ],
+   "dung": [
     "12.3.i",
-    "14.3"
+    "12.3.a",
+    "13.2"
    ]
   },
   "BM029": {
-   "refs": [
-    "15.2",
-    "12.3.i"
+   "sai": [
+    "13.2",
+    "18.3.b"
+   ],
+   "dung": [
+    "18.3.a",
+    "18.3.b",
+    "13.2"
    ]
   },
   "BM030": {
-   "refs": [
+   "sai": [
+    "12.3.i"
+   ],
+   "dung": [
     "12.3.i",
-    "12.3.c"
+    "13.2"
    ]
   },
   "BM031": {
-   "refs": [
-    "15.2",
-    "15.3"
+   "sai": [
+    "12.3.h",
+    "12.3.d"
+   ],
+   "dung": [
+    "12.3.h",
+    "12.3.d"
    ]
   },
   "BM032": {
-   "refs": [
-    "15.2",
-    "15.3"
+   "sai": [
+    "12.3.h",
+    "12.2"
+   ],
+   "dung": [
+    "12.3.h",
+    "12.2"
    ]
   },
   "BM033": {
-   "refs": [
-    "15.2",
-    "15.3"
+   "sai": [
+    "14.2",
+    "14.6.a",
+    "14.3",
+    "12.3.h"
+   ],
+   "dung": [
+    "12.3.h"
    ]
   },
   "BM034": {
-   "refs": [
-    "15.2",
-    "15.3"
+   "sai": [
+    "14.2",
+    "14.6.a",
+    "14.3",
+    "12.3.h"
+   ],
+   "dung": [
+    "12.3.h"
    ]
   },
   "BM036": {
-   "refs": [
-    "12.3.d",
-    "17.1",
+   "sai": [
     "11.2.d",
     "QCVN41:G.1.2",
+    "10.1",
+    "12.3.d"
+   ],
+   "dung": [
+    "12.3.d",
+    "12.3.b",
+    "10.1",
     "21.1.a"
    ]
   },
   "BM037": {
-   "refs": [
-    "14.6.d",
+   "sai": [
     "11.2.d",
     "QCVN41:G.1.2",
-    "14.5"
+    "14.6.d",
+    "12.1"
+   ],
+   "dung": [
+    "12.1",
+    "14.3",
+    "14.5",
+    "QCVN41:G.1.1"
    ]
   },
   "BM040": {
-   "refs": [
-    "12.3.c",
-    "17.1"
+   "sai": [
+    "22.1",
+    "15.3",
+    "12.3.c"
+   ],
+   "dung": [
+    "22.1",
+    "15.2",
+    "15.3",
+    "12.3.c"
    ]
   },
   "BM041": {
-   "refs": [
+   "sai": [
+    "14.6.a",
     "14.3",
-    "14.6.a"
+    "12.1"
+   ],
+   "dung": [
+    "12.1",
+    "14.3",
+    "14.5",
+    "14.2"
    ]
   },
   "BM042": {
-   "refs": [
-    "12.3.a",
-    "14.6.i"
-   ]
+   "sai": [
+    "12.3.a"
+   ],
+   "dung": [
+    "12.3.a"
+   ],
+   "ghi_chu_sai": "Bạn đi trên vạch dành cho người đi bộ nên không sai luật. Khoản dưới đây là trách nhiệm của người đi xe máy: phải quan sát, giảm tốc độ hoặc dừng lại. Dù vậy, bạn vẫn nên dừng nhìn từng làn để tự bảo vệ mình.",
+   "ghi_chu_dung": "Khoản này là trách nhiệm của người đi xe máy. Bạn dừng nhìn từng làn là để tự bảo vệ mình."
   },
   "BM043": {
-   "refs": [
+   "sai": [
+    "12.1",
+    "12.3.b"
+   ],
+   "dung": [
     "12.1",
     "12.3.b",
     "18.7"
    ]
   },
   "BM044": {
-   "refs": [
-    "11.4.b",
+   "sai": [
     "11.4.c",
+    "11.4.b",
     "12.1",
     "12.3.c"
+   ],
+   "dung": [
+    "11.4.b",
+    "11.4.c",
+    "12.1"
    ]
   },
   "BM045": {
-   "refs": [
-    "12.3.c",
+   "sai": [
     "12.3.d",
-    "15.3"
+    "12.3.c"
+   ],
+   "dung": [
+    "12.3.d",
+    "12.3.c"
    ]
   },
   "BM046": {
-   "refs": [
+   "sai": [
+    "15.3",
+    "12.3.a"
+   ],
+   "dung": [
+    "15.2",
     "15.3",
     "12.3.a"
    ]
   },
   "BM048": {
-   "refs": [
+   "sai": [
     "16.1",
     "12.3.c"
+   ],
+   "dung": [
+    "16.1"
    ]
   },
   "BM049": {
-   "refs": [
+   "sai": [
+    "13.2"
+   ],
+   "dung": [
     "13.2"
    ]
   },
   "BM050": {
-   "refs": [
-    "33.5",
+   "sai": [
     "33.3.đ",
+    "33.5",
+    "18.3.a"
+   ],
+   "dung": [
+    "33.5",
     "18.3.a"
    ]
   },
   "BM052": {
-   "refs": [
-    "12.3.e",
-    "18.3.a"
+   "sai": [
+    "18.3.b",
+    "12.3.e"
+   ],
+   "dung": [
+    "18.3.a",
+    "18.3.b",
+    "12.3.e"
    ]
   },
   "BM053": {
-   "refs": [
+   "sai": [
+    "12.3.e"
+   ],
+   "dung": [
     "12.3.e"
    ]
   },
   "BM055": {
-   "refs": [
+   "sai": [
+    "22.1",
+    "12.3.e"
+   ],
+   "dung": [
     "22.1",
     "12.3.e"
    ]
   },
   "BM056": {
-   "refs": [
+   "sai": [
+    "12.3.m",
+    "12.1",
+    "20.1"
+   ],
+   "dung": [
     "12.3.m",
     "12.1",
     "20.1"
    ]
   },
   "BM057": {
-   "refs": [
+   "sai": [
+    "12.3.c",
+    "12.3.a",
+    "12.2"
+   ],
+   "dung": [
     "12.3.c",
     "12.3.a",
     "12.2"
    ]
   },
   "BM058": {
-   "refs": [
+   "sai": [
+    "20.2.c",
+    "12.3.c"
+   ],
+   "dung": [
     "20.2.c",
     "12.3.c"
    ]
   },
   "BM059": {
-   "refs": [
+   "sai": [
+    "11.2.d",
+    "QCVN41:G.1.2",
     "14.6.e",
-    "12.3.m",
     "20.1",
-    "QCVN41:G.1.2"
+    "12.3.m"
+   ],
+   "dung": [
+    "20.1",
+    "12.3.m",
+    "12.1"
    ]
   },
   "BM060": {
-   "refs": [
+   "sai": [
+    "12.2",
+    "12.3.a"
+   ],
+   "dung": [
     "20.1",
     "20.2.a",
     "12.3.a"
    ]
   },
   "BM061": {
-   "refs": [
+   "sai": [
     "17.2.a",
     "12.3.đ",
     "QCVN41:C.12"
+   ],
+   "dung": [
+    "17.2.a",
+    "12.3.đ",
+    "QCVN41:C.12",
+    "21.1.a"
    ]
   },
   "BM062": {
-   "refs": [
+   "sai": [
     "14.6.b",
     "14.2",
+    "12.3.đ"
+   ],
+   "dung": [
     "12.3.đ",
     "QCVN41:C.12"
    ]
   },
   "BM063": {
-   "refs": [
-    "12.3.d",
+   "sai": [
+    "10.1",
     "15.2",
     "15.3",
-    "22.1"
+    "12.3.d"
+   ],
+   "dung": [
+    "15.2",
+    "15.3",
+    "12.3.d"
    ]
   },
   "BM064": {
-   "refs": [
+   "sai": [
     "14.6.b",
+    "14.6.a",
     "14.3",
+    "12.1"
+   ],
+   "dung": [
     "12.1",
     "12.3.đ",
     "QCVN41:C.12"
    ]
   },
   "BM065": {
-   "refs": [
+   "sai": [
     "12.3.d",
-    "12.2",
+    "12.2"
+   ],
+   "dung": [
+    "12.3.d",
+    "12.3.b",
     "17.2.c",
     "18.7",
+    "11.2.d",
     "QCVN41:G.1.2"
    ]
   },
   "BM067": {
-   "refs": [
+   "sai": [
+    "23.3.b"
+   ],
+   "dung": [
     "23.3.b"
    ]
   },
   "BM068": {
-   "refs": [
-    "15.2",
+   "sai": [
     "22.1",
+    "12.3.c"
+   ],
+   "dung": [
+    "22.1",
+    "15.2",
     "12.3.c"
    ]
   },
   "BM069": {
-   "refs": [
-    "23.3.b",
-    "23.3.a"
+   "sai": [
+    "23.3.b"
+   ],
+   "dung": [
+    "23.3.b"
    ]
   },
   "BM071": {
-   "refs": [
+   "sai": [
+    "10.1",
+    "17.1",
+    "12.3.d"
+   ],
+   "dung": [
     "12.3.d",
-    "17.1"
+    "17.1",
+    "21.1.a"
    ]
   },
   "BM072": {
-   "refs": [
+   "sai": [
+    "17.2.c",
+    "12.3.b"
+   ],
+   "dung": [
     "17.2.c",
     "12.3.b",
     "18.7"
    ]
   },
   "BM074": {
-   "refs": [
+   "sai": [
     "12.3.b",
     "12.1"
+   ],
+   "dung": [
+    "12.3.b",
+    "12.1",
+    "17.2.c"
    ]
   },
   "BM076": {
-   "refs": [
+   "sai": [
+    "10.1",
     "12.3.d",
-    "17.1"
+    "12.3.b"
+   ],
+   "dung": [
+    "12.3.d",
+    "12.3.b",
+    "10.1",
+    "21.1.a"
    ]
   },
   "BM077": {
-   "refs": [
+   "sai": [
+    "11.2.d",
+    "QCVN41:G.1.2",
     "14.6.c",
+    "14.6.a",
+    "14.3"
+   ],
+   "dung": [
+    "11.2.d",
+    "QCVN41:G.1.2",
+    "12.1",
+    "12.3.d",
     "14.3"
    ]
   },
   "BM078": {
-   "refs": [
+   "sai": [
     "12.3.d",
-    "17.1"
+    "12.3.h"
+   ],
+   "dung": [
+    "12.3.d",
+    "12.3.h",
+    "21.1.a"
    ]
   },
   "BM080": {
-   "refs": [
+   "sai": [
     "22.1",
     "12.3.d"
+   ],
+   "dung": [
+    "22.1",
+    "12.3.d",
+    "15.2"
    ]
   },
   "BM081": {
-   "refs": [
+   "sai": [
+    "12.3.b",
+    "12.3.d"
+   ],
+   "dung": [
     "12.3.b",
     "12.3.d"
    ]
   },
   "BM082": {
-   "refs": [
+   "sai": [
+    "12.1",
     "12.3.b",
-    "12.1"
+    "10.1"
+   ],
+   "dung": [
+    "12.1",
+    "12.3.b"
    ]
   },
   "BM084": {
-   "refs": [
+   "sai": [
+    "12.3.b",
+    "12.3.d"
+   ],
+   "dung": [
     "12.3.b",
     "12.3.d"
    ],
    "ghi_chu": "Quy định quản lý, ứng cứu sự cố hạ tầng đường bộ cần được đối chiếu thêm."
   },
   "BM085": {
-   "refs": [
+   "sai": [
     "12.3.e"
+   ],
+   "dung": [
+    "12.3.e",
+    "11.2.đ"
    ]
   },
   "BM086": {
-   "refs": [
-    "18.7",
+   "sai": [
     "12.3.d"
+   ],
+   "dung": [
+    "12.3.d",
+    "12.3.b",
+    "18.7"
    ]
   },
   "BM088": {
-   "refs": [
-    "18.7",
+   "sai": [
     "12.3.b"
+   ],
+   "dung": [
+    "12.3.b",
+    "18.7"
    ]
   },
   "BM089": {
-   "refs": [
+   "sai": [
     "14.3",
-    "12.3.b"
+    "14.6.a"
+   ],
+   "dung": [
+    "12.1",
+    "14.3"
    ]
   },
   "BM090": {
-   "refs": [
+   "sai": [
+    "12.3.e"
+   ],
+   "dung": [
     "12.3.e"
    ]
   },
   "BM091": {
-   "refs": [
+   "sai": [
+    "22.1",
+    "12.3.c"
+   ],
+   "dung": [
     "22.1",
     "12.3.c"
    ]
   },
   "BM093": {
-   "refs": [
+   "sai": [
     "12.3.g",
-    "32.3"
+    "21.2"
+   ],
+   "dung": [
+    "12.3.g"
    ]
   },
   "BM094": {
-   "refs": [
-    "15.2",
-    "15.3"
+   "sai": [
+    "12.3.h"
+   ],
+   "dung": [
+    "12.3.h"
    ]
   },
   "BM095": {
-   "refs": [
-    "12.3.c",
+   "sai": [
+    "30.1.b",
+    "30.2.a"
+   ],
+   "dung": [
+    "30.1.b",
     "30.2.a"
    ]
   },
   "BM096": {
-   "refs": [
+   "sai": [
+    "24.2"
+   ],
+   "dung": [
     "24.2"
    ]
   },
   "BM097": {
-   "refs": [
+   "sai": [
+    "24.1",
+    "24.2"
+   ],
+   "dung": [
     "24.1",
     "24.2"
    ]
   },
   "BM098": {
-   "refs": [
+   "sai": [
     "12.3.d",
     "24.2"
+   ],
+   "dung": [
+    "12.3.d",
+    "24.2",
+    "14.6.đ"
    ]
   },
   "BM100": {
-   "refs": [
+   "sai": [
+    "24.1",
+    "24.2"
+   ],
+   "dung": [
     "24.1",
     "24.2"
    ]
   },
   "BM101": {
-   "refs": [
+   "sai": [
+    "25.1.a"
+   ],
+   "dung": [
     "25.1.a"
    ]
   },
   "BM103": {
-   "refs": [
+   "sai": [
+    "25.2"
+   ],
+   "dung": [
     "25.2"
    ]
   },
   "BM105": {
-   "refs": [
-    "25.1.b"
+   "sai": [
+    "25.1.b",
+    "13.2"
+   ],
+   "dung": [
+    "25.1.b",
+    "13.2"
    ]
   },
   "BM106": {
-   "refs": [
-    "26.1"
+   "sai": [
+    "26.1",
+    "12.3.đ"
+   ],
+   "dung": [
+    "26.1",
+    "12.3.đ"
    ]
   },
   "BM107": {
-   "refs": [
+   "sai": [
+    "12.3.đ"
+   ],
+   "dung": [
     "12.3.đ",
     "26.1"
    ]
   },
   "BM108": {
-   "refs": [
+   "sai": [
+    "12.3.đ",
+    "12.1"
+   ],
+   "dung": [
+    "12.3.đ",
     "26.2"
    ]
   },
   "BM109": {
-   "refs": [
-    "14.6.k",
-    "26.2"
+   "sai": [
+    "12.3.đ"
+   ],
+   "dung": [
+    "12.3.đ",
+    "14.6.k"
    ]
   },
   "BM111": {
-   "refs": [
+   "sai": [
+    "22.3"
+   ],
+   "dung": [
     "22.3"
    ]
   },
   "BM113": {
-   "refs": [
+   "sai": [
+    "22.3"
+   ],
+   "dung": [
     "22.3"
    ]
   },
   "BM114": {
-   "refs": [
-    "15.2",
-    "22.3"
+   "sai": [
+    "13.2",
+    "15.2"
+   ],
+   "dung": [
+    "13.2",
+    "15.2"
    ]
   },
   "BM117": {
-   "refs": [
+   "sai": [
+    "12.3.c",
+    "12.3.d"
+   ],
+   "dung": [
     "12.3.c",
     "12.3.d"
    ]
   },
   "BM120": {
-   "refs": [
+   "sai": [
+    "12.3.c"
+   ],
+   "dung": [
     "12.3.c"
    ]
   },
   "BM121": {
-   "refs": [
-    "12.3.c",
-    "22.2"
+   "sai": [
+    "22.2",
+    "12.3.c"
+   ],
+   "dung": [
+    "22.2",
+    "12.3.c"
    ],
    "ghi_chu": "Đây là đường nội bộ (cảng, nhà máy): Luật Trật tự, an toàn giao thông đường bộ có áp dụng hay không còn phải kiểm tra phạm vi và nội quy của khu vực."
   },
   "BM123": {
-   "refs": [
+   "sai": [
+    "16.1"
+   ],
+   "dung": [
     "16.1"
    ],
    "ghi_chu": "Đây là đường nội bộ (cảng, nhà máy): Luật Trật tự, an toàn giao thông đường bộ có áp dụng hay không còn phải kiểm tra phạm vi và nội quy của khu vực."
   },
   "BM125": {
-   "refs": [
-    "12.3.c"
+   "sai": [
+    "30.1.b"
+   ],
+   "dung": [
+    "30.1.b"
    ],
    "ghi_chu": "Đây là đường nội bộ (cảng, nhà máy): Luật Trật tự, an toàn giao thông đường bộ có áp dụng hay không còn phải kiểm tra phạm vi và nội quy của khu vực."
   },
   "BM126": {
-   "refs": [
+   "sai": [
+    "12.3.c"
+   ],
+   "dung": [
     "12.3.c"
    ],
    "ghi_chu": "Đây là đường nội bộ (cảng, nhà máy): Luật Trật tự, an toàn giao thông đường bộ có áp dụng hay không còn phải kiểm tra phạm vi và nội quy của khu vực."
   },
   "BM128": {
-   "refs": [
+   "sai": [
+    "12.3.c"
+   ],
+   "dung": [
     "12.3.c"
    ],
    "ghi_chu": "Đây là đường nội bộ (cảng, nhà máy): Luật Trật tự, an toàn giao thông đường bộ có áp dụng hay không còn phải kiểm tra phạm vi và nội quy của khu vực."
   },
   "BM070": {
-   "refs": [],
+   "sai": [],
+   "dung": [],
    "ghi_chu": "Hành trình của ghe, tàu trên sông không thuộc Luật Trật tự, an toàn giao thông đường bộ. Cần đối chiếu pháp luật về giao thông đường thủy nội địa và quy định về luồng chạy; hiện chưa có văn bản này trong kho căn cứ."
   },
   "BM122": {
-   "refs": [],
+   "sai": [],
+   "dung": [],
    "ghi_chu": "Khu vực xe nâng, thiết bị cảng: chưa xác định được điều luật đường bộ phù hợp. Cần đối chiếu quy tắc an toàn của cảng và chuyên gia."
   },
   "BM127": {
-   "refs": [],
+   "sai": [],
+   "dung": [],
    "ghi_chu": "Quy tắc vận hành xe nâng và an toàn nơi làm việc: ngoài Luật Trật tự, an toàn giao thông đường bộ, cần chuyên gia đối chiếu."
   }
  }

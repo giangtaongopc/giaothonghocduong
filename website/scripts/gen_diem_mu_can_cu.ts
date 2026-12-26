@@ -29,7 +29,7 @@ const errors: string[] = [];
 const trich: Record<string, CanCuTrich> = {};
 for (const [id, v] of Object.entries(map)) {
   if (!ids.has(id)) errors.push(`${id}: không có trong ngân hàng tình huống`);
-  for (const ma of v.refs) {
+  for (const ma of [...v.sai, ...v.dung]) {
     if (trich[ma]) continue;
     const t = TRICH_KHAC[ma] ?? trichMa(luat, ma);
     if (!t) errors.push(`${id}: không trích được ${ma}`);
@@ -45,7 +45,7 @@ if (errors.length) {
 const sorted = Object.fromEntries(Object.entries(trich).sort(([a], [b]) => a.localeCompare(b, "vi", { numeric: true })));
 const file: CanCuFile = { van_ban: "Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15", trich: sorted, theo_tinh_huong: map };
 writeFileSync(resolve(dir, "can-cu.gen.json"), JSON.stringify(file, null, 1) + "\n");
-const used = new Set(Object.values(map).flatMap((v) => v.refs));
+const used = new Set(Object.values(map).flatMap((v) => [...v.sai, ...v.dung]));
 console.log(
-  `Đã ghi can-cu.gen.json: ${Object.keys(map).length} tình huống, ${used.size} điều khoản khác nhau, ${Object.values(map).filter((v) => !v.refs.length).length} tình huống ngoài phạm vi`,
+  `Đã ghi can-cu.gen.json: ${Object.keys(map).length} tình huống, ${used.size} điều khoản khác nhau, ${Object.values(map).filter((v) => !v.sai.length && !v.dung.length).length} tình huống ngoài phạm vi`,
 );
