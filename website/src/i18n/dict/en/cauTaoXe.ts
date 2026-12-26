@@ -264,8 +264,8 @@ const dict: Record<string, string> = {
   "d) Điều khiển xe không có hệ thống hãm hoặc có nhưng không có tác dụng, không bảo đảm tiêu chuẩn kỹ thuật;":
     "d) Riding a vehicle without a braking system, or with one that doesn't work or doesn't meet technical standards;",
   "Điều 14 khoản 3 điểm b": "Article 14, clause 3, point b",
-  "b) Điều khiển xe gắn biển số không đúng vị trí, không đúng quy cách theo quy định; gắn biển số không rõ chữ, số hoặc sử dụng chất liệu khác sơn, dán lên chữ, số của biển số xe; gắn biển số bị bẻ cong, che lấp, làm thay đổi chữ, số, màu sắc (của chữ, số, nền biển số xe), hình dạng, kích thước của biển số xe.":
-    "b) Riding a vehicle whose number plate is mounted in the wrong position or not to specification; has unclear letters or numbers, or has other materials painted or stuck over them; or is bent, covered, or has altered letters, numbers, colours (of the letters, numbers or background), shape or size.",
+  "b) Điều khiển xe gắn biển số không đúng vị trí, không đúng quy cách theo quy định; gắn biển số không rõ chữ, số hoặc sơn, dán lên chữ, số của biển số xe; gắn biển số bị bẻ cong, che lấp, làm thay đổi chữ, số, màu sắc (của chữ, số, nền biển số xe), hình dạng, kích thước của biển số xe; sử dụng chất liệu, vật liệu, thiết bị làm thay đổi khả năng nhận diện thông tin biển số xe của phương tiện, thiết bị kỹ thuật nghiệp vụ.":
+    "b) Riding a vehicle whose number plate is mounted in the wrong position or not to specification; has unclear letters or numbers, or is painted or stuck over; is bent, covered, or has altered letters, numbers, colours (of the letters, numbers or background), shape or size; or using substances, materials or devices that change how well enforcement equipment can read the plate.",
   "Máy chưa hiển thị được 3D. Các bộ phận của {xe}: {ds}.": "This device can't show 3D yet. Parts of the {xe}: {ds}.",
   "Chọn xe": "Choose a vehicle",
   "{xe} 3D – đã bóc tách": "{xe} 3D – taken apart",

@@ -257,8 +257,8 @@ const dict: Record<string, string> = {
   "d) Điều khiển xe không có hệ thống hãm hoặc có nhưng không có tác dụng, không bảo đảm tiêu chuẩn kỹ thuật;":
     "d) 제동 장치가 없거나 있어도 작동하지 않거나 기술 기준을 충족하지 않는 차량을 운전하는 행위;",
   "Điều 14 khoản 3 điểm b": "제14조 제3항 b목",
-  "b) Điều khiển xe gắn biển số không đúng vị trí, không đúng quy cách theo quy định; gắn biển số không rõ chữ, số hoặc sử dụng chất liệu khác sơn, dán lên chữ, số của biển số xe; gắn biển số bị bẻ cong, che lấp, làm thay đổi chữ, số, màu sắc (của chữ, số, nền biển số xe), hình dạng, kích thước của biển số xe.":
-    "b) 번호판을 규정된 위치·규격에 맞지 않게 단 차량, 글자·숫자가 불분명한 번호판, 글자·숫자 위에 다른 재료를 칠하거나 붙인 번호판, 구부리거나 가리거나 글자·숫자·색(글자·숫자·바탕)·모양·크기를 바꾼 번호판을 단 차량을 운전하는 행위.",
+  "b) Điều khiển xe gắn biển số không đúng vị trí, không đúng quy cách theo quy định; gắn biển số không rõ chữ, số hoặc sơn, dán lên chữ, số của biển số xe; gắn biển số bị bẻ cong, che lấp, làm thay đổi chữ, số, màu sắc (của chữ, số, nền biển số xe), hình dạng, kích thước của biển số xe; sử dụng chất liệu, vật liệu, thiết bị làm thay đổi khả năng nhận diện thông tin biển số xe của phương tiện, thiết bị kỹ thuật nghiệp vụ.":
+    "b) 번호판을 규정된 위치·규격에 맞지 않게 단 차량, 글자·숫자가 불분명한 번호판, 글자·숫자 위에 칠하거나 붙인 번호판, 구부리거나 가리거나 글자·숫자·색(글자·숫자·바탕)·모양·크기를 바꾼 번호판을 단 차량을 운전하는 행위. 단속 장비가 번호판 정보를 식별하는 능력을 바꾸는 물질·재료·장치를 사용하는 행위.",
   "Máy chưa hiển thị được 3D. Các bộ phận của {xe}: {ds}.": "이 기기에서는 아직 3D를 표시할 수 없어요. {xe}의 부품: {ds}.",
   "Chọn xe": "차 선택",
   "{xe} 3D – đã bóc tách": "{xe} 3D – 분해됨",

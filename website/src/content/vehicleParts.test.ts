@@ -5,12 +5,23 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { cleanLawText as clean, lawParagraphs } from "../../scripts/law_docx.ts";
 import { VEHICLE_STD, type VehicleDoc, type VehicleExcerpt } from "./vehicleParts";
+import nd168 from "@/vanBanLuat/data/nghi-dinh-168-2024.json";
+import type { VanBan } from "@/vanBanLuat/types";
 
 const FILE: Partial<Record<VehicleDoc, string>> = {
   QCVN68: fileURLToPath(new URL("../../../Doc/QCVN68_2013_BGTVT_907882.docx", import.meta.url)),
   SD1_QCVN68: fileURLToPath(new URL("../../../Doc/66_2015_TT-BGTVT_296196.docx", import.meta.url)),
-  ND168: fileURLToPath(new URL("../../../Doc/168_2024_ND-CP_619502.docx", import.meta.url)),
 };
+
+it("Nghị định 168: trích đúng bản đang áp dụng (đã ghép Nghị định 238/2026)", () => {
+  const dieu = (nd168 as VanBan).chuong.flatMap((c) => c.dieu);
+  for (const e of Object.values(VEHICLE_STD) as VehicleExcerpt[]) {
+    if (e.doc !== "ND168") continue;
+    const [so, khoan, diem] = e.ref.match(/Điều (\d+) khoản (\d+) điểm ([a-zđ])/)!.slice(1);
+    const d = dieu.find((x) => x.so === so)!;
+    expect(e.lines).toEqual([`Điều ${so}. ${d.ten}`, d.doan.find((x) => x.id === `${d.id}-khoan-${khoan}-diem-${diem.replace("đ", "dd")}`)!.t]);
+  }
+});
 
 describe.skipIf(!Object.values(FILE).every((f) => existsSync(f!)))("QCVN 68 xe đạp điện – trích nguyên văn", () => {
   const paras = Object.fromEntries(Object.entries(FILE).map(([k, f]) => [k, existsSync(f!) ? lawParagraphs(f!) : []])) as Record<string, string[]>;

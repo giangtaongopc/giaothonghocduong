@@ -22,8 +22,14 @@ import { metaNhom, metaTinhHuong, metaTrangChinh, nhomMo, tinhHuongMo } from "@/
 import { TEN_TRANG, metaDanhMuc, metaVanBan, VAN_BAN } from "@/vanBanLuat/danhMuc";
 import { doanDangTrich } from "@/vanBanLuat/dangTrich";
 import luat36Json from "@/vanBanLuat/data/luat-36-2024.json";
+import duongBoJson from "@/vanBanLuat/data/luat-duong-bo-35-2024.json";
+import duongSatJson from "@/vanBanLuat/data/luat-duong-sat-95-2025.json";
 import duongThuyJson from "@/vanBanLuat/data/luat-duong-thuy-noi-dia.json";
-import type { VanBan } from "@/vanBanLuat/types";
+import nd168Json from "@/vanBanLuat/data/nghi-dinh-168-2024.json";
+import qcvn41Json from "@/vanBanLuat/data/qcvn-41-2024.json";
+import tt38Json from "@/vanBanLuat/data/thong-tu-38-2024.json";
+import { nhanDieu } from "@/vanBanLuat/neo";
+import type { OBang, VanBan } from "@/vanBanLuat/types";
 import { DEFAULT_META, lessonMeta, situationMeta, SITE_URL, STATIC_META, trMeta, vehicleMeta, type PageMeta } from "./meta";
 import { seoPack, seoTx } from "./seoTx";
 
@@ -366,7 +372,18 @@ function vanBanLuatPages(): SeoPage[] {
   if (L !== "vi") return [];
   const goc = "/van-ban-luat";
   const duoi = (m: PageMeta): PageMeta => ({ ...m, title: `${m.title} | Giao Thông Học Đường` });
-  const toanVan: Record<string, VanBan> = { "luat-36-2024": luat36Json as VanBan, "luat-duong-thuy-noi-dia": duongThuyJson as VanBan };
+  const toanVan = Object.fromEntries(
+    ([luat36Json, duongThuyJson, qcvn41Json, duongBoJson, duongSatJson, nd168Json, tt38Json] as VanBan[]).map((v) => [v.slug, v]),
+  );
+  const bang = (b: OBang[][]) =>
+    `<table>${b
+      .map(
+        (h) =>
+          `<tr>${h
+            .map((o) => (typeof o === "string" ? `<td>${esc(o)}</td>` : `<td colspan="${o.cot ?? 1}" rowspan="${o.hang ?? 1}">${esc(o.t)}</td>`))
+            .join("")}</tr>`,
+      )
+      .join("")}</table>`;
   const chu = (s: string) => p(s.replace(/\[\d+\]/g, ""));
   const ds = metaDanhMuc();
   return [
@@ -388,7 +405,11 @@ function vanBanLuatPages(): SeoPage[] {
               (c) =>
                 `<section><h2>${esc(`${c.so}: ${c.ten}`.replace(/\[\d+\]/g, ""))}</h2>` +
                 c.dieu
-                  .map((d) => `<h3 id="${d.id}">${esc(`Điều ${d.so}. ${d.ten}`.replace(/\[\d+\]/g, ""))}</h3>` + d.doan.map((x) => chu(x.t)).join(""))
+                  .map(
+                    (d) =>
+                      `<h3 id="${d.id}">${esc(`${nhanDieu(d)}. ${d.ten}`.replace(/\[\d+\]/g, ""))}</h3>` +
+                      d.doan.map((x) => (x.bang ? bang(x.bang) : chu(x.t))).join(""),
+                  )
                   .join("") +
                 "</section>",
             )

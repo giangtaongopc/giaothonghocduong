@@ -55,8 +55,10 @@ export const VAN_BAN: readonly MucVanBan[] = [
     coQuan: "Bộ Giao thông vận tải",
     banHanh: "15/11/2024",
     hieuLuc: "01/01/2025",
-    tinhTrang: "Đang bổ sung toàn văn. Hiện có các biển báo và quy định mà web đang trích.",
+    tinhTrang:
+      "Có đủ 84 điều và các Phụ lục A đến G: đèn tín hiệu, ý nghĩa từng biển báo, biển phụ, vạch kẻ đường. Trang này chỉ có chữ và bảng; hình vẽ (trừ các biển web có mẫu) và Phụ lục I đến P về cột kilômét, kích thước chữ, bản vẽ chi tiết của biển thì xem ở bản gốc.",
     gioiThieu: "Hình dạng, màu sắc, ý nghĩa của biển báo, vạch kẻ đường, đèn tín hiệu.",
+    nap: () => import("./data/qcvn-41-2024.json"),
   },
   {
     slug: "luat-duong-bo-35-2024",
@@ -66,7 +68,8 @@ export const VAN_BAN: readonly MucVanBan[] = [
     coQuan: "Quốc hội",
     banHanh: "27/6/2024",
     hieuLuc: "01/01/2025",
-    tinhTrang: "Luật đã được sửa đổi nhiều lần, web đang bổ sung bản hợp nhất mới nhất. Hiện có các đoạn web đang trích.",
+    tinhTrang:
+      "Văn bản hợp nhất ngày 23/9/2026, đã gồm Luật số 118/2025/QH15 (hiệu lực 01/7/2026) và Luật số 24/2026/QH16. Phần sửa theo Luật số 24/2026/QH16 đến ngày 01/3/2027 mới có hiệu lực. Bấm số nhỏ để xem chú thích từng chỗ sửa.",
     gioiThieu: "Quy hoạch, xây dựng, quản lý đường bộ và vận tải đường bộ.",
     nguon: [
       {
@@ -74,6 +77,7 @@ export const VAN_BAN: readonly MucVanBan[] = [
         url: "https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-144-2026-vbhn-lq-vpqh-470557.htm",
       },
     ],
+    nap: () => import("./data/luat-duong-bo-35-2024.json"),
   },
   {
     slug: "luat-duong-sat-95-2025",
@@ -83,8 +87,13 @@ export const VAN_BAN: readonly MucVanBan[] = [
     coQuan: "Quốc hội",
     banHanh: "27/6/2025",
     hieuLuc: "01/01/2026",
-    tinhTrang: "Luật đã được sửa đổi, web đang bổ sung bản hợp nhất. Hiện có các đoạn web đang trích.",
+    tinhTrang:
+      "Văn bản hợp nhất ngày 25/3/2026, đã gồm phần sửa đổi theo Luật Quy hoạch, Luật Xây dựng và Luật Đầu tư năm 2025. Bấm số nhỏ để xem chú thích từng chỗ sửa.",
     gioiThieu: "An toàn đường sắt, hành lang an toàn, chỗ đường bộ giao với đường sắt.",
+    nguon: [
+      { ten: "Văn bản hợp nhất 75/VBHN-VPQH – Cổng Thông tin điện tử Chính phủ", url: "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/3/75-vbhn-vpqh.pdf" },
+    ],
+    nap: () => import("./data/luat-duong-sat-95-2025.json"),
   },
   {
     slug: "nghi-dinh-168-2024",
@@ -95,9 +104,10 @@ export const VAN_BAN: readonly MucVanBan[] = [
     banHanh: "26/12/2024",
     hieuLuc: "01/01/2025",
     tinhTrang:
-      "Đã được sửa đổi bởi Nghị định 238/2026/NĐ-CP (hiệu lực 15/8/2026). Web đang bổ sung bản đã sửa, chưa đăng toàn văn để tránh hiện mức phạt cũ. Hiện có các đoạn web đang trích.",
+      "Đã ghép phần sửa đổi, bổ sung theo Nghị định 238/2026/NĐ-CP (hiệu lực từ 15/8/2026). Chỗ nào đã sửa có nhãn riêng và xem lại được nội dung cũ. Phần ghép do web thực hiện, chưa phải văn bản hợp nhất của cơ quan nhà nước. Quy định về thiết bị ghi hình trên một số xe có hiệu lực muộn hơn, xem khoản 3, khoản 4 Điều 53.",
     gioiThieu: "Hành vi vi phạm, mức phạt và điểm trừ giấy phép lái xe.",
     nguon: [{ ten: "Nghị định 238/2026/NĐ-CP – Công báo Chính phủ", url: "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-238-2026-nd-cp-469913/66580.htm" }],
+    nap: () => import("./data/nghi-dinh-168-2024.json"),
   },
   {
     slug: "nghi-dinh-151-2024",
@@ -115,11 +125,18 @@ export const VAN_BAN: readonly MucVanBan[] = [
     soHieu: "38/2024/TT-BGTVT",
     ten: "Thông tư quy định về tốc độ và khoảng cách an toàn của xe cơ giới, xe máy chuyên dùng tham gia giao thông trên đường bộ",
     loai: "Thông tư",
-    coQuan: "Bộ Giao thông vận tải",
+    coQuan: "Bộ Giao thông vận tải (nay là Bộ Xây dựng)",
     banHanh: "15/11/2024",
     hieuLuc: "01/01/2025",
-    tinhTrang: "Đang bổ sung toàn văn.",
+    tinhTrang: "Theo văn bản hợp nhất 74/2026/VBHN-TT-BXD ngày 15/9/2026, đã gồm phần sửa Điều 10 theo Thông tư 09/2025/TT-BXD (hiệu lực từ 01/7/2025).",
     gioiThieu: "Tốc độ tối đa cho phép và khoảng cách an toàn giữa hai xe.",
+    nguon: [
+      {
+        ten: "Văn bản hợp nhất 74/2026/VBHN-TT-BXD – Công báo Chính phủ",
+        url: "https://congbao.chinhphu.vn/van-ban/van-ban-hop-nhat-so-74-2026-vbhn-tt-bxd-470578.htm",
+      },
+    ],
+    nap: () => import("./data/thong-tu-38-2024.json"),
   },
 ];
 
@@ -133,7 +150,7 @@ export const TEN_TRANG = "Văn bản luật";
 export const metaDanhMuc = () => ({
   title: "Văn bản luật giao thông: đọc toàn văn, tra từng điều",
   description:
-    "Đọc toàn văn Luật Trật tự, an toàn giao thông đường bộ 36/2024/QH15 (đã cập nhật Luật 118/2025) ngay trên web: mục lục, tìm không cần gõ dấu, bấm vào từng điều, khoản.",
+    "Đọc toàn văn Luật 36/2024/QH15, Nghị định 168/2024 (đã cập nhật Nghị định 238/2026), QCVN 41:2024, Luật Đường bộ ngay trên web: mục lục, tìm không cần gõ dấu, bấm vào từng điều, khoản.",
 });
 
 export const metaVanBan = (v: MucVanBan) => ({

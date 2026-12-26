@@ -6,12 +6,12 @@ import { Check, ChevronDown, ExternalLink, Link2, ListTree, PlayCircle, Search, 
 import { Container, Notice, PageHeader } from "@/components/ui";
 import { useDiemMuMeta } from "@/pages/DiemMu/shared";
 import { SignIcon } from "@/signs/SignIcon";
-import type { SignCode } from "@/signs/qcvn41";
+import { QCVN41, type SignCode } from "@/signs/qcvn41";
 import { doanDangTrich, trangDungDieu, type NoiDung } from "@/vanBanLuat/dangTrich";
 import { metaVanBan, napVanBan, timVanBan, type MucVanBan } from "@/vanBanLuat/danhMuc";
-import { goc } from "@/vanBanLuat/neo";
+import { bienTrongTenHinh, goc, nhanDieu } from "@/vanBanLuat/neo";
 import { timTrongVanBan } from "@/vanBanLuat/tim";
-import type { Dieu, Doan, VanBan } from "@/vanBanLuat/types";
+import type { Dieu, Doan, OBang, VanBan } from "@/vanBanLuat/types";
 
 const khongSo = (s: string) => s.replace(/\[\d+\]/g, "").trim();
 
@@ -166,7 +166,7 @@ function MucLuc({ vb, neo, onChon }: { vb: VanBan; neo: string; onChon?: () => v
             {c.dieu.map((d) => (
               <li key={d.id}>
                 <Link to={`#${d.id}`} onClick={onChon} className="block rounded-lg px-2 py-2 text-sm hover:bg-cream hover:underline">
-                  <b>Điều {d.so}.</b> {khongSo(d.ten)}
+                  <b>{nhanDieu(d)}.</b> {khongSo(d.ten)}
                 </Link>
               </li>
             ))}
@@ -285,9 +285,9 @@ const MotDieu = memo(function MotDieu({ d, vb, neo, dung }: { d: Dieu; vb: VanBa
     >
       <div className="flex items-start gap-2">
         <h3 className="min-w-0 flex-1 text-lg leading-snug">
-          Điều {d.so}. <ChuCoChuThich t={d.ten} vb={vb} />
+          {nhanDieu(d)}. <ChuCoChuThich t={d.ten} vb={vb} />
         </h3>
-        <SaoChep id={d.id} ten={`Điều ${d.so}`} />
+        <SaoChep id={d.id} ten={nhanDieu(d)} />
       </div>
       <div className="mt-2 grid gap-1.5">
         {d.doan.map((x, i) => (
@@ -312,12 +312,58 @@ const MotDieu = memo(function MotDieu({ d, vb, neo, dung }: { d: Dieu; vb: VanBa
   );
 });
 
+/** Bảng trong văn bản: màn hẹp thì cuộn ngang trong khung. */
+function Bang({ bang }: { bang: OBang[][] }) {
+  return (
+    <div className="my-2 overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng, cuộn ngang để xem hết">
+      <table className="min-w-full border-collapse text-sm">
+        <tbody>
+          {bang.map((hang, i) => (
+            <tr key={i}>
+              {hang.map((o, j) => {
+                const { t, cot, hang: so } = typeof o === "string" ? { t: o, cot: undefined, hang: undefined } : o;
+                const O = i === 0 ? "th" : "td";
+                return (
+                  <O
+                    key={j}
+                    scope={i === 0 ? "col" : undefined}
+                    colSpan={cot}
+                    rowSpan={so}
+                    className={`min-w-24 border border-line p-2 text-left align-top ${i === 0 ? "bg-cream font-bold" : ""}`}
+                  >
+                    {t}
+                  </O>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Tên hình của QCVN 41: vẽ các biển web có sẵn mẫu. */
+function BienCuaHinh({ t }: { t: string }) {
+  const ma = bienTrongTenHinh(t).filter((m): m is SignCode => m in QCVN41);
+  if (!ma.length) return null;
+  return (
+    <span className="mb-1 flex flex-wrap gap-3">
+      {ma.map((m) => (
+        <SignIcon key={m} code={m} size={88} />
+      ))}
+    </span>
+  );
+}
+
 function MotDoan({ x, vb, sang }: { x: Doan; vb: VanBan; sang: boolean }) {
+  if (x.bang) return <Bang bang={x.bang} />;
   return (
     <div
       id={x.id}
       className={`scroll-mt-16 rounded-lg ${x.c === "d" ? "pl-5 sm:pl-8" : ""} ${sang ? "bg-primary-soft py-1 pr-2 shadow-[-4px_0_0_var(--color-primary-dark)]" : ""}`}
     >
+      {x.c === "p" && x.t.startsWith("Hình ") && <BienCuaHinh t={x.t} />}
       <p className="leading-relaxed">
         <ChuCoChuThich t={x.t} vb={vb} />
       </p>

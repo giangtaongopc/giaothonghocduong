@@ -72,7 +72,7 @@ const dict: Record<string, string> = {
   'Để báo trước những vị trí có đường ngầm (đường tràn) phải đặt biển số W.216a "Đường ngầm". Đường ngầm là những đoạn đường vượt qua sông, suối, khe cạn mà nước có thể chảy tràn qua thường xuyên hoặc khi có lũ.':
     '잠수로(월류 도로)가 있는 곳을 미리 알리기 위해 W.216a번 표지 "잠수로"를 설치해야 한다. 잠수로는 강, 시내, 마른 골짜기를 건너는 구간으로 물이 평소에 또는 홍수 때 넘쳐흐를 수 있는 도로다.',
   "Đường bị thu hẹp": "도로 폭 좁아짐",
-  "Ở tất cả những vị trí đường bị hẹp, người tham gia giao thông phải chú ý quan sát giao thông ngược chiều. Xe đi ở chiều đường bị hẹp phải nhường đường cho xe đi ngược chiều.":
+  "Ở tất cả những vị trí đường bị hẹp, người tham gia giao thông phải chú ý quan sát giao thông ngược chiều. Xe đi ở chiều đường bị thu hẹp phải nhường đường cho xe đi ngược chiều.":
     "도로가 좁아지는 모든 곳에서 교통 참여자는 마주 오는 차량을 잘 살펴야 한다. 좁아지는 쪽 차로를 달리는 차는 마주 오는 차에 길을 양보해야 한다.",
   "Cầu hẹp": "좁은 다리",
   'Để báo trước sắp đến cầu hẹp là loại cầu có chiều rộng phần xe chạy nhỏ hơn hoặc bằng 4,50 m, đặt biển số W.212 "Cầu hẹp". Khi qua các cầu này lái xe phải đi chậm, quan sát, nhường nhau và dừng lại chờ ở hai đầu cầu.':

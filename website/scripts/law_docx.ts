@@ -1,7 +1,7 @@
 // Đọc các đoạn văn bản của tệp luật .docx (word/document.xml) – dùng chung cho script trích nguyên văn và test so khớp.
 // Chỉ dùng trong Node (script, test) – không đóng gói ra website.
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { strFromU8, unzipSync } from "three/examples/jsm/libs/fflate.module.js";
 
@@ -15,9 +15,7 @@ export const cleanLawText = (t: string) => t.normalize("NFC").replace(/\s+/g, " 
 
 /** Các đoạn (paragraph) khác rỗng của tệp docx, theo đúng thứ tự. */
 export function lawParagraphs(path: string = LAW36_DOCX): string[] {
-  const zip = unzipSync(new Uint8Array(readFileSync(path)));
-  const xml = strFromU8(zip["word/document.xml"]);
-  return xml
+  return mucWord(path, "word/document.xml")
     .split(/<w:p[ >]/)
     .slice(1)
     .map((p) => {
@@ -26,6 +24,77 @@ export function lawParagraphs(path: string = LAW36_DOCX): string[] {
       return cleanLawText(text.replace(/&(\w+);/g, (_, e: string) => ENTITIES[e] ?? `&${e};`));
     })
     .filter(Boolean);
+}
+
+/** Tệp Word của văn bản: trong Doc/, không có thì ở thư mục văn bản luật tải thêm. */
+export function tepWord(ten: string): string {
+  const o = ["Doc", "Văn bản luật update"].map((t) => fileURLToPath(new URL(`../../${t}/${ten}`, import.meta.url)));
+  return o.find((p) => existsSync(p)) ?? o[0];
+}
+
+/** Một mục trong tệp Word (tệp của Công báo đặt tên mục bằng dấu "\\"). */
+export function mucWord(path: string, muc: string): string {
+  const zip = unzipSync(new Uint8Array(readFileSync(path)));
+  const k = Object.keys(zip).find((x) => x.replaceAll("\\", "/") === muc);
+  if (!k) throw new Error(`${path}: không có ${muc}`);
+  return strFromU8(zip[k]);
+}
+
+export type OBang = string | { t: string; cot?: number; hang?: number };
+/** Một khối của văn bản: đoạn chữ hoặc bảng. */
+export type Khoi = string | OBang[][];
+
+/** Như lawParagraphs nhưng giữ bảng thành hàng – ô và ghi số chú thích cuối trang dạng [n]; bỏ chữ trong khung vẽ (chữ ký số). */
+export function khoiVanBan(path: string): Khoi[] {
+  const xml = mucWord(path, "word/document.xml")
+    .replace(/<mc:AlternateContent>[\s\S]*?<\/mc:AlternateContent>/g, "")
+    .replace(/<w:pict[ >][\s\S]*?<\/w:pict>/g, "");
+  let chuThich = 0;
+  const chu = (x: string) => {
+    let t = "";
+    for (const m of x.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:(?:tab|br|cr)\b[^>]*\/>|<w:footnoteReference\b[^>]*\/>/g))
+      t += m[0].startsWith("<w:footnote") ? `[${++chuThich}]` : (m[1] ?? " ");
+    return cleanLawText(t.replace(/&(\w+);/g, (_, e: string) => ENTITIES[e] ?? `&${e};`));
+  };
+  const doan = (x: string) =>
+    x
+      .split(/<w:p[ >]/)
+      .slice(1)
+      .map(chu)
+      .filter(Boolean);
+  const bang = (x: string): OBang[][] => {
+    const mo = new Map<number, { t: string; cot?: number; hang?: number }>();
+    return x
+      .split(/<w:tr[ >]/)
+      .slice(1)
+      .map((tr) => {
+        let c = 0;
+        const hang: { t: string; cot?: number; hang?: number }[] = [];
+        for (const tc of tr.split("<w:tc>").slice(1)) {
+          const cot = Number(tc.match(/<w:gridSpan w:val="(\d+)"/)?.[1] ?? 1);
+          const noi = tc.match(/<w:vMerge(?: w:val="(\w+)")?\/>/);
+          const tren = mo.get(c);
+          if (noi && noi[1] !== "restart" && tren) tren.hang = (tren.hang ?? 1) + 1;
+          else {
+            const o = { t: doan(tc).join(" "), ...(cot > 1 && { cot }) };
+            hang.push(o);
+            if (noi) mo.set(c, o);
+          }
+          if (!noi) mo.delete(c);
+          c += cot;
+        }
+        return hang;
+      })
+      .map((h) => h.map((o) => (o.cot || o.hang ? o : o.t)));
+  };
+  const out: Khoi[] = [];
+  let cuoi = 0;
+  for (const m of xml.matchAll(/<w:tbl>[\s\S]*?<\/w:tbl>/g)) {
+    out.push(...doan(xml.slice(cuoi, m.index)), bang(m[0]));
+    cuoi = m.index + m[0].length;
+  }
+  out.push(...doan(xml.slice(cuoi)));
+  return out;
 }
 
 /** Luật 36/2024/QH15 bản ĐANG ÁP DỤNG (đã ghép Điều 7 Luật 118/2025/QH15) – sinh bởi scripts/gen_van_ban_luat.ts. */

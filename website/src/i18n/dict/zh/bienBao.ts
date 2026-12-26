@@ -70,7 +70,7 @@ const dict: Record<string, string> = {
   'Để báo trước những vị trí có đường ngầm (đường tràn) phải đặt biển số W.216a "Đường ngầm". Đường ngầm là những đoạn đường vượt qua sông, suối, khe cạn mà nước có thể chảy tràn qua thường xuyên hoặc khi có lũ.':
     "为预告有过水路面（漫水路）的位置，必须设置W.216a号标志“过水路面”。过水路面是指跨越河流、溪流、干沟，水可能经常或在洪水时漫过的路段。",
   "Đường bị thu hẹp": "道路变窄",
-  "Ở tất cả những vị trí đường bị hẹp, người tham gia giao thông phải chú ý quan sát giao thông ngược chiều. Xe đi ở chiều đường bị hẹp phải nhường đường cho xe đi ngược chiều.":
+  "Ở tất cả những vị trí đường bị hẹp, người tham gia giao thông phải chú ý quan sát giao thông ngược chiều. Xe đi ở chiều đường bị thu hẹp phải nhường đường cho xe đi ngược chiều.":
     "在所有道路变窄的位置，交通参与者必须注意观察对向交通。在道路变窄一侧行驶的车辆必须让对向车辆先行。",
   "Cầu hẹp": "窄桥",
   'Để báo trước sắp đến cầu hẹp là loại cầu có chiều rộng phần xe chạy nhỏ hơn hoặc bằng 4,50 m, đặt biển số W.212 "Cầu hẹp". Khi qua các cầu này lái xe phải đi chậm, quan sát, nhường nhau và dừng lại chờ ở hai đầu cầu.':

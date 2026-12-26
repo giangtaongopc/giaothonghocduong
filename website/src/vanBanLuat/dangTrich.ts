@@ -22,8 +22,7 @@ export function trangDungDieu(slug: string): Map<string, NoiDung[]> {
     if (co.length) out.set(id, co);
   };
   if (slug === LUAT36) for (const k of Object.keys(LAW36) as LawKey[]) them(LAW36[k].article, DUNG.law36[k]);
-  if (slug === "luat-duong-thuy-noi-dia")
-    for (const k of Object.keys(OTHER_LAWS) as OtherLawKey[]) if (OTHER_LAWS[k].doc === "LUAT_THUY") them(OTHER_LAWS[k].article, DUNG.other[k]);
+  for (const k of Object.keys(OTHER_LAWS) as OtherLawKey[]) if (LUAT_KHAC[slug]?.includes(OTHER_LAWS[k].doc)) them(OTHER_LAWS[k].article, DUNG.other[k]);
   return out;
 }
 
@@ -34,7 +33,11 @@ export interface DoanTrich {
   bien?: string;
 }
 
-const LUAT_KHAC: Record<string, readonly string[]> = { "luat-duong-bo-35-2024": ["LUAT35", "LUAT118"], "luat-duong-sat-95-2025": ["LUAT95"] };
+const LUAT_KHAC: Record<string, readonly string[]> = {
+  "luat-duong-bo-35-2024": ["LUAT35", "LUAT118"],
+  "luat-duong-sat-95-2025": ["LUAT95"],
+  "luat-duong-thuy-noi-dia": ["LUAT_THUY"],
+};
 const KY_THUAT: Record<string, string> = { "nghi-dinh-151-2024": "ND151", "nghi-dinh-168-2024": "ND168" };
 
 /** Văn bản chưa có toàn văn: các đoạn web đang trích. */
