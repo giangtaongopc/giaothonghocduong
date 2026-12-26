@@ -2,6 +2,7 @@
 // Quét MỌI cảnh Thoát Điểm Mù, cả hai cách làm, mỗi 0,25 s: tính vùng mù đỏ / bóng che tím / vùng quét cam đúng như trang vẽ,
 // đo diện tích theo loại nền (vùng có tràn ra ngoài chỗ người / xe có mặt không), số tam giác phải vẽ và thời gian tính.
 // Ghi báo cáo docs/diem-mu/qa-vung-mu.md. Thoát mã 1 nếu có vùng nằm ngoài mặt đi được (lỗi phải sửa).
+// Chỉ kiểm vài cảnh vừa sửa (in kết quả, không ghi báo cáo): đặt biến môi trường CHI=BM061,BM062
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { apVungMu, type VungMuBo } from "../src/diemMu/vungMu";
@@ -48,12 +49,13 @@ const pct = (a: number[], p: number) => {
 };
 const f1 = (n: number) => n.toFixed(1).replace(".", ",");
 
+const CHI = process.env.CHI?.split(",");
 const dong: string[] = [];
 let loi = 0;
 const tong: { mu: DienTich; che: DienTich; quet: DienTich } = { mu: {}, che: {}, quet: {} };
 const tg: number[] = [];
 for (const f of readdirSync(D)
-  .filter((x) => /^BM\d+\.json$/.test(x))
+  .filter((x) => /^BM\d+\.json$/.test(x) && (!CHI || CHI.includes(x.slice(0, -5))))
   .sort()) {
   const s = JSON.parse(readFileSync(resolve(D, f), "utf8")) as Scene;
   const md = matDiDuoc(s).dai;
@@ -143,6 +145,7 @@ là vỉa hè, lề cỏ, đảo… (người đi bộ / xe có thể có mặt)
 |---|---|---|---|---|---|---|---|---|---|---|
 ${dong.join("\n")}
 `;
-writeFileSync(resolve(import.meta.dirname, "../docs/diem-mu/qa-vung-mu.md"), md);
+if (CHI) console.log(dong.join("\n"));
+else writeFileSync(resolve(import.meta.dirname, "../docs/diem-mu/qa-vung-mu.md"), md);
 console.log(`QA vùng mù: ${dong.length} dòng, lỗi ngoài mặt đi được: ${loi}; ms trung vị ${f1(pct(tg, 0.5))}, 95% ${f1(pct(tg, 0.95))}`);
 if (loi) process.exit(1);
