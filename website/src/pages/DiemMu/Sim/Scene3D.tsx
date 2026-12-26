@@ -41,6 +41,7 @@ import type { DenTinHieu as DenTinHieuData, Pt, Scene, SceneActor, SceneObject, 
 import { DAI_XE_QUET, LOP_HIEN_DU, MAU_CHE, MAU_MU, MAU_QUET, hinhThang, tamNhinVe, type LopHien, type Khoang } from "@/diemMu/scene/tamNhin";
 import { GopKhoi } from "../GopKhoi";
 import { RaoDay } from "./RaoDay";
+import { NuiXa, TaLuy, VachNui } from "./NuiDeo";
 import { SeatRig, type DongHo, type SeatPose } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
 import { CotA3D, DoDac3D, TiaCotA3D, tuTheMat, useVangNguoi } from "./TrangBi3D";
 import { ChiLop, KhungNho, LOP_KHUNG_NHO, loaiGhe, xeLonCua } from "./MatBan";
@@ -537,7 +538,7 @@ function Vat({ o, vocab, i }: { o: SceneObject; vocab: Vocab; i: number }) {
   const mau = d?.color ?? "#adb5bd";
   const cao = Math.max(o.h || d?.h || 1, 0.05);
   const geo = useMemo(
-    () => (o.shape === "poly" && o.poly && o.kieu !== "sut_lun" ? new THREE.ExtrudeGeometry(shapeOf(o.poly), { depth: cao, bevelEnabled: false }) : null),
+    () => (o.shape === "poly" && o.poly && !o.kieu ? new THREE.ExtrudeGeometry(shapeOf(o.poly), { depth: cao, bevelEnabled: false }) : null),
     [o, cao],
   );
   useEffect(() => () => geo?.dispose(), [geo]);
@@ -548,6 +549,9 @@ function Vat({ o, vocab, i }: { o: SceneObject; vocab: Vocab; i: number }) {
       </mesh>
     );
   if (o.kieu === "sut_lun") return <SutLun o={o} />;
+  if (o.kieu === "vach_nui") return <VachNui o={o} />;
+  if (o.kieu === "ta_luy") return <TaLuy o={o} />;
+  if (o.kieu === "nui_xa") return <NuiXa o={o} />;
   if (o.kieu === "pha") return <Pha o={o} />;
   if (o.kieu === "cau_son") return <LanCanSon o={o} />;
   if (o.kieu === "mo_cau") return <MoCau o={o} />;
@@ -928,7 +932,9 @@ const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: V
           <Vach key={i} m={m} y={vachY} z={zVach} />
         ))}
         {scene.objects.map((o, i) =>
-          o.kind === "cau_vuot" || o.kind === "triangle" || o.kind === "moto_row" || o.kieu === "rao_day" ? null : <Vat key={i} o={o} vocab={vocab} i={i} />,
+          o.kind === "cau_vuot" || o.kind === "triangle" || o.kind === "moto_row" || o.kieu === "rao_day" || o.kieu === "khoi_che" ? null : (
+            <Vat key={i} o={o} vocab={vocab} i={i} />
+          ),
         )}
         {scene.signs
           .filter((s) => !(s.code in QCVN41))
@@ -1054,6 +1060,7 @@ const XE_LON: Record<string, { id: RigidVehicleId; L: number; W: number; H: numb
   xe_tai_nho: { id: "xe-tai", ...XE_TAI },
   xe_tai: { id: "xe-tai", ...XE_TAI },
   xe_buyt: { id: "xe-buyt", L: 7.5, W: 2.3, H: 3.1 },
+  xe_khach: { id: "xe-giuong-nam", L: 12.2, W: 2.5, H: 3.9 },
 };
 const VONG_DO = new THREE.MeshBasicMaterial({ color: MAU_MU, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide });
 

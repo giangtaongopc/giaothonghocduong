@@ -117,8 +117,10 @@ export function Scene2D({
       {scene.objects.map((o, i) => {
         // trụ cầu nằm dưới mặt cầu: nhìn từ trên xuống không thấy
         if (o.kind === "pillar" && scene.terrain && scene.ground.some((g) => g.doc && pointInPoly([o.x, o.y], g.poly))) return null;
+        if (o.kieu === "khoi_che" || o.kieu === "nui_xa") return null;
         const d = vocab.objects[o.kind];
-        const mau = o.kind === "bus_shelter" ? "#5B9BD5" : o.kieu === "mo_cau" ? "#E03131" : (o.mau ?? d?.color ?? "#adb5bd");
+        const mau =
+          o.kieu === "vach_nui" ? "#8F7E69" : o.kind === "bus_shelter" ? "#5B9BD5" : o.kieu === "mo_cau" ? "#E03131" : (o.mau ?? d?.color ?? "#adb5bd");
         if (o.kind === "triangle")
           // biển tam giác cảnh báo sau xe hỏng: ký hiệu phóng to cho dễ thấy
           return (
