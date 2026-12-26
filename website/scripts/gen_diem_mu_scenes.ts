@@ -390,7 +390,10 @@ if (!existsSync(tep)) {
 const goc = doc(tep);
 const ds: SceneJson[] = Array.isArray(goc) ? goc : (goc.scenes ?? Object.values(goc));
 mkdirSync(ra, { recursive: true });
-for (const id of DA_LAM) {
+// CHI=BM071,BM072 npm run diem-mu:scenes: chỉ sinh lại vài cảnh đang sửa
+const CHI = process.env.CHI?.split(",");
+const dsSinh = CHI ? DA_LAM.filter((id) => CHI.includes(id)) : DA_LAM;
+for (const id of dsSinh) {
   if (id in DA_BO) throw new Error(`${id} đã bỏ (src/diemMu/daBo.ts) – xoá khỏi DA_LAM`);
   const sc = ds.find((s) => s.id === id);
   if (!sc) throw new Error(`Ngân hàng không có cảnh ${id}`);
@@ -409,4 +412,4 @@ const HO_SUT = { name: "Chỗ sụt lún", L: 6.4, W: 2, H: 0.1, eye: 0.1, color
 const themHo = tauMoi.replace('  "ghe": {', `  "ho_sut": ${JSON.stringify(HO_SUT)},\n  "ghe": {`);
 if (themHo === tauMoi) throw new Error("vocab.json: không tìm thấy chỗ chèn ho_sut");
 writeFileSync(resolve(ra, "vocab.json"), themHo);
-console.log(`Đã ghi ${DA_LAM.length} cảnh + vocab.json → ${ra}`);
+console.log(`Đã ghi ${dsSinh.length} cảnh + vocab.json → ${ra}`);

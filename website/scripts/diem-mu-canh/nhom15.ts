@@ -60,6 +60,9 @@ const deu = (dg: ReturnType<typeof duongTrucSau>, v: number, k: XeCung) =>
  * BM071 – đường bê tông 4,6 m ôm kênh, cua trái gấp, bụi cây rậm và nhà che phía trong cua. Đừng làm: Bạn cắt cua lấn sang phần đường ngược chiều.
  * Nên làm (Điều 12 khoản 3 điểm d, Điều 17 khoản 1): giảm tốc trước cua, bấm còi, đi sát phần đường bên phải.
  */
+/** Mốc không xảy ra (timLuc trả −1) thì coi như vô cùng. */
+const kip = (t: number) => (t < 0 ? Infinity : t);
+
 export function vaBM071(sc: SceneJson) {
   const R = 13;
   const H = 2.3;
@@ -145,11 +148,19 @@ export function vaBM071(sc: SceneJson) {
   const sai = sc.variants.wrong;
   sai.duration = tron4(tVa + 2.5);
   sai.tracks = { p: vet(Ss, sai.duration), h: vet(Os, sai.duration) };
-  sai.xiNhan = { p: [], h: [] };
+  // cua gấp 90°: cả hai xe xi nhan từ trước cua, tắt khi đã ra khỏi cua
+  const xnBan = (X: Xe, den: number): [number, number, 1 | -1][] => [
+    [r2(timLuc(0, 60, (t) => X.truc(t).x > -28)), r2(Math.min(den, kip(timLuc(0, 80, (t) => X.truc(t).y > 2)))), 1],
+  ];
+  const xnKia = (X: Xe, den: number): [number, number, 1 | -1][] => [
+    [r2(timLuc(0, 60, (t) => X.truc(t).y < 28)), r2(Math.min(den, kip(timLuc(0, 80, (t) => X.truc(t).x < -2)))), -1],
+  ];
+  sai.xiNhan = { p: xnBan(Ss, tVa), h: xnKia(Os, tVa) };
   ketSai(
     sc,
     tVa,
     [
+      { t: sai.xiNhan.p[0][0], type: "xi_nhan", by: "p", huong: 1 },
       { t: tThay, type: "seen", by: "p", target: "h" },
       { t: tThay, type: "seen", by: "h", target: "p" },
       { t: r2(tThay + PHAN_XA), type: "brake", by: "p" },
@@ -179,13 +190,14 @@ export function vaBM071(sc: SceneJson) {
   dung.duration = tron4(timLuc(0, 80, (t) => D.truc(t).y > 14));
   khongCham("BM071", dung.duration, D, [Od.than]);
   dung.tracks = { p: vet(D, dung.duration), h: vet(Od, dung.duration) };
-  dung.xiNhan = { p: [], h: [] };
+  dung.xiNhan = { p: xnBan(D, dung.duration), h: xnKia(Od, dung.duration) };
   sc.actors = [
     { id: "p", type: "xe_may", role: "player", label: "Bạn (xe máy)" },
     { id: "h", type: "xe_may", role: "hazard", label: "Xe máy ngược chiều", color: "#e8590c" },
   ];
   ketDung(sc, [
     { t: 0.8, type: "giam_toc", by: "p" },
+    { t: dung.xiNhan.p[0][0], type: "xi_nhan", by: "p", huong: 1 },
     { t: tCoi, type: "coi", by: "p" },
     { t: tSeen, type: "seen", by: "p", target: "h" },
   ]);
@@ -193,7 +205,7 @@ export function vaBM071(sc: SceneJson) {
   sai.story =
     "Đường bê tông ven kênh cua trái gấp, bụi cây rậm và ngôi nhà che kín phía trong cua. Bạn không giảm tốc mà cắt cua, lấn sang phần đường bên kia. Xe máy ngược chiều hiện ra khi hai xe đã ở giữa cua, đường hẹp nên không kịp tránh.";
   dung.story =
-    "Thấy biển chỗ ngoặt nguy hiểm, bạn giảm còn khoảng 15 km/h trước khi vào cua, bấm còi và đi về phần đường bên phải của mình. Xe máy ngược chiều hiện ra sau bụi cây, mỗi xe một bên nên qua nhau an toàn.";
+    "Thấy biển chỗ ngoặt nguy hiểm, bạn giảm còn khoảng 15 km/h và bật xi nhan trái trước khi vào cua, bấm còi và đi về phần đường bên phải của mình. Xe máy ngược chiều hiện ra sau bụi cây, mỗi xe một bên nên qua nhau an toàn.";
   sc.conflict = {
     x: r2(cham[0]),
     y: r2(cham[1]),
