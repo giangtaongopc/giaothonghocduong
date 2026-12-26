@@ -64,6 +64,7 @@ import { vaBM056, vaBM057, vaBM058, vaBM059, vaBM060 } from "./diem-mu-canh/nhom
 import { vaBM061, vaBM062, vaBM063, vaBM064, vaBM065 } from "./diem-mu-canh/nhom13.ts";
 import { vaBM067, vaBM068, vaBM069, vaBM070 } from "./diem-mu-canh/nhom14.ts";
 import { vaBM071, vaBM072, vaBM074 } from "./diem-mu-canh/nhom15.ts";
+import { vaBM076, vaBM077, vaBM078, vaBM080 } from "./diem-mu-canh/nhom16.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const nguon = resolve(root, "../nganhangthoatdiemmu/Sinh Tinh Huong Auto");
@@ -131,6 +132,10 @@ const DA_LAM = [
   "BM071",
   "BM072",
   "BM074",
+  "BM076",
+  "BM077",
+  "BM078",
+  "BM080",
 ];
 
 const DO_XE = (x: number, y: number, facing = 0): Sign => ({ code: "I.408", x, y, facing, label: "Nơi đỗ xe" });
@@ -361,6 +366,10 @@ const VA_CANH: Record<string, (sc: SceneJson) => void> = {
   BM071: (sc) => (vaBM071(sc), khungChuaXuatPhat(sc)),
   BM072: (sc) => (vaBM072(sc), khungChuaXuatPhat(sc)),
   BM074: (sc) => (vaBM074(sc), khungChuaXuatPhat(sc)),
+  BM076: (sc) => (vaBM076(sc), khungChuaXuatPhat(sc)),
+  BM077: (sc) => (vaBM077(sc), khungChuaXuatPhat(sc)),
+  BM078: (sc) => (vaBM078(sc), khungChuaXuatPhat(sc)),
+  BM080: (sc) => (vaBM080(sc), khungChuaXuatPhat(sc)),
 };
 
 /**
