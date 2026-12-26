@@ -26,6 +26,7 @@ import {
   Truck,
   X,
 } from "lucide-react";
+import { taiLaiNeuBanCu } from "@/app/staleChunk";
 import { BOI_CANH_MUC } from "@/diemMu/build";
 import {
   boiCanhGoc,
@@ -158,6 +159,10 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
   const rap = rapState && !hep;
   const dieuKhien = useRef<DieuKhienPlayer | null>(null);
   const coSim = coMoPhong(t.id);
+  // tab mở từ trước khi thêm mô phỏng này: tải lại một lần để lấy bản web mới
+  useEffect(() => {
+    if (!coSim) void taiLaiNeuBanCu();
+  }, [coSim]);
   const nhom = getNhom(t.nhom);
   const { prev, next } = lanCan(t);
   const buoc = cacBuoc(t);
