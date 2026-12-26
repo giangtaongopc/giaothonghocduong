@@ -76,6 +76,7 @@ export const SHAPE_OF: Record<SignCode, SignShape> = {
   "W.226": "triangle",
   "W.227": "triangle",
   "W.228a": "triangle",
+  "W.228d": "triangle",
   "W.230": "triangle",
   "R.302a": "circle",
   "R.303": "circle",
@@ -1302,6 +1303,29 @@ export function drawSign(ctx: CanvasRenderingContext2D, code: SignCode, n: numbe
         ] as const)
           disc(ctx, n, x, y, r, BLACK);
         return;
+      case "W.228d": {
+        // dấu chấm than trên hai dải mặt đường gãy khúc (Hình C.30d)
+        fillPoly(
+          ctx,
+          n,
+          [
+            [0.475, 0.4],
+            [0.525, 0.4],
+            [0.512, 0.55],
+            [0.488, 0.55],
+          ],
+          BLACK,
+        );
+        disc(ctx, n, 0.5, 0.4, 0.025, BLACK);
+        disc(ctx, n, 0.5, 0.59, 0.022, BLACK);
+        const gay = (y: number, day: number) => {
+          const tren = [0.29, 0.37, 0.43, 0.51, 0.57, 0.65, 0.71].map((x, i): Pt => [x, y + (i % 2 ? 0 : 0.025)]);
+          fillPoly(ctx, n, [...tren, ...tren.map(([x, v]): Pt => [x, v + day]).reverse()], BLACK);
+        };
+        gay(0.645, 0.055);
+        gay(0.735, 0.032);
+        return;
+      }
       case "W.230":
         // con bò nhìn ngang (Hình C.32) – hạ thấp xuống phần nền vàng rộng, không chạm viền
         ctx.save();

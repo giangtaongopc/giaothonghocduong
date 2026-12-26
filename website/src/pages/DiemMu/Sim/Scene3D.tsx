@@ -40,6 +40,7 @@ import {
 import type { DenTinHieu as DenTinHieuData, Pt, Scene, SceneActor, SceneObject, TrailerDef, VariantId, Vocab } from "@/diemMu/scene/types";
 import { DAI_XE_QUET, LOP_HIEN_DU, MAU_CHE, MAU_MU, MAU_QUET, hinhThang, tamNhinVe, type LopHien, type Khoang } from "@/diemMu/scene/tamNhin";
 import { GopKhoi } from "../GopKhoi";
+import { RaoDay } from "./RaoDay";
 import { SeatRig, type DongHo, type SeatPose } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
 import { CotA3D, DoDac3D, TiaCotA3D, tuTheMat, useVangNguoi } from "./TrangBi3D";
 import { ChiLop, KhungNho, LOP_KHUNG_NHO, loaiGhe, xeLonCua } from "./MatBan";
@@ -927,7 +928,7 @@ const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: V
           <Vach key={i} m={m} y={vachY} z={zVach} />
         ))}
         {scene.objects.map((o, i) =>
-          o.kind === "cau_vuot" || o.kind === "triangle" || o.kind === "moto_row" ? null : <Vat key={i} o={o} vocab={vocab} i={i} />,
+          o.kind === "cau_vuot" || o.kind === "triangle" || o.kind === "moto_row" || o.kieu === "rao_day" ? null : <Vat key={i} o={o} vocab={vocab} i={i} />,
         )}
         {scene.signs
           .filter((s) => !(s.code in QCVN41))
@@ -2139,6 +2140,7 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU, ph
       <ToonLights intensity={mt ? TROI[mt.loai].sang : dem} sun={mt ? TROI[mt.loai].nang : undefined} />
       {mt && <MoiTruong3D key={variant} scene={scene} vocab={vocab} variant={variant} player={player} layT={layT} goc={goc} />}
       <NenTinh scene={scene} vocab={vocabNen} />
+      {scene.objects.map((o, i) => (o.kieu === "rao_day" ? <RaoDay key={"rao" + i + variant} o={o} variant={variant} layT={layT} /> : null))}
       {scene.den?.map((d, i) => (
         <DenTinHieu3D key={i + variant} d={d} variant={variant} layT={layT} />
       ))}

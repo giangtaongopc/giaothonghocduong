@@ -418,19 +418,40 @@ export function vaBM074(sc: SceneJson) {
   );
   (sc.objects as Obj[]).push({ kind: "sinkhole", kieu: "sut_lun", shape: "poly", x: 0, y: -2.6, l: 1, w: 1, h: 0.05, rot: 0, poly: MEP_SUT });
   (sc as unknown as { markings: Vach[] }).markings.push(...doanX(0, [[-XA, XA]], "dashed", "yellow"));
+  // rào tạm quanh chỗ sụt: cọc tiêu + dây đỏ trắng từ lề này vòng ra lòng đường rồi về lề kia; biển W.228d đặt trước 50 m ở cả hai chiều (số giả định)
+  const RX = 5.2;
+  const RY = -0.85;
+  const RAO: P[] = [
+    [-RX, -4.15],
+    [-RX, -2.5],
+    [-RX, RY],
+    [-RX / 2, RY],
+    [0, RY],
+    [RX / 2, RY],
+    [RX, RY],
+    [RX, -2.5],
+    [RX, -4.15],
+  ];
+  const thanRao = thanXe(0, (RY - 4.15) / 2, 0, -RX - 0.2, RX + 0.2, (RY + 4.15) / 2 + 0.2);
+  const rao: Obj = { kind: "rao_day", kieu: "rao_day", shape: "poly", x: 0, y: -2.5, l: 1, w: 1, h: 0.9, rot: 0, poly: RAO };
+  (sc.objects as Obj[]).push(rao);
+  (sc as unknown as { signs: unknown[] }).signs = [
+    { code: "W.228d", x: -55, y: -(M + 0.75), facing: 0, label: "Nền đường yếu" },
+    { code: "W.228d", x: 55, y: M + 0.75, facing: Math.PI, label: "Nền đường yếu" },
+  ];
   const HO = { x: 0, y: -2.2, L: 6.4, W: 2 }; // khớp ho_sut trong vocab
   const thanHo = thanXe(HO.x, HO.y, 0, -HO.L / 2, HO.L / 2, HO.W / 2);
   const V = 12; // 43 km/h
   const VAN: XeCung = { sau: -1.2, truoc: 4.1, nua: 0.975 };
   const YV = -1.65;
-  const LECH = 2.15;
+  const LECH = 2.35;
   const RV = 32;
   const lenL = 2 * RV * Math.sin(Math.acos(1 - LECH / (2 * RV)));
-  const xLech = -HO.L / 2 - 1.5 - VAN.truoc - lenL; // mũi xe van sang hẳn khi còn cách chỗ sụt 1,5 m
+  const xLech = -RX - 1 - VAN.truoc - lenL; // mũi xe van sang hẳn khi còn cách rào 1 m
   const XV0 = -62;
-  const giu = HO.L / 2 + 5 - VAN.sau - (xLech + lenL);
+  const giu = RX + 1.5 - VAN.sau - (xLech + lenL);
   const T = deu(duongTrucSau(XV0, YV, 0, [{ thang: xLech - XV0 }, ...doiLan(LECH, RV), { thang: giu }, ...doiLan(-LECH, RV), { thang: 400 }]), V, VAN);
-  for (let t = 0; t < 25; t += 0.05) if (chongLan(T.than(t), thanHo)) throw new Error("BM074: xe van sụp chỗ sụt");
+  for (let t = 0; t < 25; t += 0.05) if (chongLan(T.than(t), thanRao)) throw new Error("BM074: xe van quẹt rào");
   const tLech = (xLech - XV0) / V;
   const tVeV = (xLech - XV0 + lenL + giu) / V;
   const xiV: [number, number, 1 | -1][] = [
@@ -442,7 +463,7 @@ export function vaBM074(sc: SceneJson) {
   const YB = -1.75;
   const x0Theo = (g: number) => XV0 + VAN.sau - g - XM.truoc;
   const dgS = (x: number) => duongTrucSau(x, YB, 0, [{ thang: 300 }]);
-  const cdS = (tP = Infinity, tD = Infinity) => phanh(() => V, V, tP, 6, tD);
+  const cdS = (tP = Infinity, tD = Infinity) => phanh(() => V, V, tP, 5, tD);
   let tot: { g: number; tThay: number; tVa: number; v: number } | null = null;
   for (let g = 4; g < 12; g += 0.1) {
     const S0 = xe(dgS(x0Theo(g)), cdS(), XM);
@@ -462,15 +483,17 @@ export function vaBM074(sc: SceneJson) {
   const vVa = kmh(tot.v);
   const Ss = xe(dgS(x0Theo(tot.g)), cdS(tThay + PHAN_XA, tVa), XM);
   const cham = diemXe(Ss, tVa, XM.truoc);
+  // xe Bạn tông đứt dây ở cạnh rào phía trước rồi mới tới mép sụt
+  rao.nga = { cach: "wrong", t: r2(timLuc(0, tVa, (t) => diemXe(Ss, t, XM.truoc)[0] > -RX, 0.02)), coc: 1 };
   // xe ngược chiều: chỉ tới chỗ sụt sau khi xe van đã về làn
   const VC = 7;
   const C = (x: number) => deu(duongTrucSau(x, 1.6, TAY, [{ thang: 500 }]), VC, XM);
 
-  // Nên làm: cách xe van 2,4 giây, thấy chỗ sụt từ xa, dừng trước 7 m
+  // Nên làm: cách xe van 2,4 giây, thấy chỗ sụt từ xa, dừng trước rào 9 m
   const X0D = x0Theo(24);
-  const qD = -HO.L / 2 - 7 - XM.truoc - X0D;
+  const qD = -RX - 9 - XM.truoc - X0D;
   const YQ = 1.45; // phần đường xa mép sông
-  const dgD = duongTrucSau(X0D, YB, 0, [{ thang: qD + 0.3 }, ...doiLan(YQ - YB, 7), { thang: 8 }, ...doiLan(YB - YQ, 9), { thang: 300 }]);
+  const dgD = duongTrucSau(X0D, YB, 0, [{ thang: qD + 0.3 }, ...doiLan(YQ - YB, 7), { thang: 2 * RX + 2 }, ...doiLan(YB - YQ, 9), { thang: 300 }]);
   const D0 = xe(dgD, cdS(), XM);
   const tSeen = r2(timLuc(0, 20, (t) => !khuat(tam(D0, t, XM), giuaHo, cheV(t)) && !khuat(tam(D0, t + 0.3, XM), giuaHo, cheV(t + 0.3)), 0.02));
   const cdD = (tDi: number) =>
@@ -480,16 +503,16 @@ export function vaBM074(sc: SceneJson) {
       90,
     );
   const tDung = dungHan(cdD(Infinity), tSeen + 1);
-  const xC = X0D + qD + VC * (tDung + 2.4);
+  const xC = X0D + qD + VC * (tDung + 3.4);
   const Cx = C(xC);
   for (let t = 0; t < 25; t += 0.05) if (chongLan(T.than(t), Cx.than(t))) throw new Error("BM074: xe van chạm xe ngược chiều");
   const tDi = r2(timLuc(tDung, 60, (t) => diemXe(Cx, t, XM.sau)[0] < X0D + qD - 1) + 1.6);
   const D = xe(dgD, cdD(tDi), XM);
   const dung = sc.variants.right;
-  dung.duration = tron4(timLuc(tDi, 90, (t) => D.truc(t).x > 14));
-  khongCham("BM074", dung.duration, D, [T.than, Cx.than, () => thanHo]);
+  dung.duration = tron4(timLuc(tDi, 90, (t) => D.truc(t).x > 18));
+  khongCham("BM074", dung.duration, D, [T.than, Cx.than, () => thanRao]);
   dung.tracks = { p: vet(D, dung.duration), t: vet(T, dung.duration), c: vet(Cx, dung.duration) };
-  const tVe = r2(timLuc(tDi, 90, (t) => D.truc(t).x > HO.L / 2 - 1.5));
+  const tVe = r2(timLuc(tDi, 90, (t) => D.truc(t).x > RX - 1));
   dung.xiNhan = {
     p: [
       [r2(tDi - 1.4), r2(tDi + 3.4), 1],
@@ -533,9 +556,9 @@ export function vaBM074(sc: SceneJson) {
   ]);
   banQuanSat(sc);
   sai.story =
-    "Bạn bám sát xe van trên đường ven sông nên không thấy mặt đường phía trước. Xe van bất ngờ tránh sang trái, lúc đó bạn mới thấy một đoạn mép đường đã sụt xuống sông. Khoảng cách quá ngắn, bạn phanh không kịp và lao xuống chỗ sụt.";
+    'Bạn đi qua biển "Nền đường yếu" mà không giảm tốc, vẫn bám sát xe van nên không thấy mặt đường phía trước. Xe van tránh sang trái, lúc đó bạn mới thấy cọc tiêu và dây rào quanh đoạn mép đường đã sụt xuống sông. Khoảng cách quá ngắn, bạn phanh không kịp, tông đứt dây rào và lao xuống chỗ sụt.';
   dung.story =
-    "Bạn giữ khoảng cách hơn 2 giây sau xe van nên thấy chỗ sụt từ xa, giảm tốc và dừng hẳn trước đó. Nhường xe máy ngược chiều xong, bạn xi nhan, quay đầu nhìn rồi đi thật chậm ở phía xa mép sông, nơi mặt đường còn chắc. Nếu đường còn nứt hoặc lún thêm thì không đi qua: quay lại và báo cho người lớn.";
+    'Thấy biển "Nền đường yếu", bạn chú ý quan sát và giữ khoảng cách hơn 2 giây sau xe van nên thấy cọc tiêu, dây rào quanh chỗ sụt từ xa, giảm tốc và dừng hẳn trước đó. Nhường xe máy ngược chiều xong, bạn xi nhan, quay đầu nhìn rồi đi thật chậm bên ngoài dây rào, phía xa mép sông, nơi mặt đường còn chắc. Nếu đường còn nứt hoặc lún thêm thì không đi qua: quay lại và báo cho người lớn.';
   sc.conflict = { x: r2(cham[0]), y: r2(cham[1]), note: "Xe van che đoạn mép đường bị sụt: bám sát thì chỉ thấy khi xe van đã tránh sang." };
   Object.assign(sc, { bounds: [-34, -11, 24, 9] });
   return { ...tot, vVa, tSeen, tDung, tDi, dur: [sai.duration, dung.duration] };

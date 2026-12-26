@@ -160,6 +160,26 @@ export function Scene2D({
             </g>
           );
         }
+        if (o.kieu === "rao_day" && o.poly) {
+          // cọc tiêu + dây rào đỏ trắng; đoạn bị tông đứt thì bỏ từ lúc tông
+          const c = o.nga?.cach === variant && t >= o.nga.t ? o.nga.coc : -9;
+          const p = o.poly;
+          return (
+            <g key={i}>
+              {p.slice(1).map((b, k) =>
+                k === c || k === c - 1 ? null : (
+                  <g key={k} strokeWidth={0.22}>
+                    <line x1={p[k][0]} y1={-p[k][1]} x2={b[0]} y2={-b[1]} stroke="#fff" />
+                    <line x1={p[k][0]} y1={-p[k][1]} x2={b[0]} y2={-b[1]} stroke="#D7262B" strokeDasharray="0.45 0.3" />
+                  </g>
+                ),
+              )}
+              {p.map(([x, y], k) => (
+                <circle key={k} cx={k === c ? x + 0.6 : x} cy={-y} r={0.24} fill="#E8501C" stroke="#fff" strokeWidth={0.09} />
+              ))}
+            </g>
+          );
+        }
         if (o.shape === "poly" && o.poly) return <polygon key={i} points={pts(o.poly)} fill={mau} stroke="#0003" strokeWidth={0.1} />;
         if (o.shape === "cyl") return <circle key={i} cx={o.x} cy={-o.y} r={Math.max(o.l, o.w) / 2} fill={mau} stroke="#0003" strokeWidth={0.1} />;
         if (o.kieu === "pha")
