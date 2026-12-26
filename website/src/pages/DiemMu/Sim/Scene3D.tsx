@@ -564,7 +564,7 @@ function Vat({ o, vocab, i }: { o: SceneObject; vocab: Vocab; i: number }) {
   }
   if (o.kind === "wall")
     return (
-      <group position={[o.x, 0, -o.y]} rotation={[0, o.rot, 0]}>
+      <group position={[o.x, o.z0 ?? 0, -o.y]} rotation={[0, o.rot, 0]}>
         <Khoi p={[0, cao / 2, 0]} s={[o.l, cao, o.w]} mau={mau} />
         <Khoi p={[0, cao + 0.06, 0]} s={[o.l + 0.1, 0.12, o.w + 0.12]} mau="#8D99AE" />
       </group>
@@ -1321,6 +1321,7 @@ function XeView({
                 rotationY={-Math.PI / 2}
                 blink={blink}
                 tuThe={tuThe}
+                chiXe={actor.khongNguoi}
               />
             </group>
           )}

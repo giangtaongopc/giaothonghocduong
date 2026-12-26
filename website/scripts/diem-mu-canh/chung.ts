@@ -15,7 +15,7 @@ export interface SceneJson {
   labels?: { x: number; y: number; text: string }[];
   objects?: { kind: string }[];
   den?: { x: number; y: number; huong: number; xanh: Record<string, number>; doLuc?: Record<string, number> }[];
-  actors: { id: string; type: string; role: string; label: string; static?: number[]; hien?: Record<string, number[]>; taiXeCua?: string; color?: string }[];
+  actors: { id: string; type: string; role: string; label: string; static?: number[]; hien?: Record<string, number[]>; taiXeCua?: string; khongNguoi?: boolean; color?: string }[];
   variants: Record<
     string,
     {
@@ -257,4 +257,19 @@ export function cungTron(cx: number, cy: number, R: number, a: number, b: number
     const g = a + ((b - a) * k) / n;
     return [r2(cx + R * Math.cos(g)), r2(cy + R * Math.sin(g))] as [number, number];
   });
+}
+
+/** Bao lồi (như baoLoi của src/diemMu/scene/tamNhin.ts – script chạy bằng node không nạp được tệp đó). */
+export function baoLoi(pts: [number, number][]): [number, number][] {
+  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cheo = (o: number[], a: number[], b: number[]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const nua = (ds: [number, number][]) => {
+    const r: [number, number][] = [];
+    for (const q of ds) {
+      while (r.length >= 2 && cheo(r[r.length - 2], r[r.length - 1], q) <= 0) r.pop();
+      r.push(q);
+    }
+    return r.slice(0, -1);
+  };
+  return [...nua(p), ...nua([...p].reverse())];
 }
