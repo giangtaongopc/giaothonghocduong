@@ -73,26 +73,15 @@ function cuaTayAo(sc: SceneJson, R: number, M: number, H: number) {
   const chan = R - M - 0.9; // chân vách
   const ngoai = R + M + 1.3;
   const giua = (r: number, x: number): P[] => [[x, -r], ...cungTron(0, 0, r, NAM, BAC, 40), [x, r]];
-  const NET = -45; // vạch liền từ chỗ này vào cua
+  // Cua tay áo hẹp, xe dài phải lấn qua tim đường → tim đường NÉT ĐỨT: QCVN 41:2024 mục G1.1 chỉ cho dùng vạch 1.2 (liền)
+  // khi làn đủ rộng cho xe lớn chuyển động.
   const nui = vachNui(u(chan, 24), H);
   const khoi: P[][] = [[...cungTron(0, 0, chan, NAM, BAC, 16)]];
   for (let x = 0; x > -120; x -= 15) khoi.push(chuNhat(x - 15, -chan, x, chan));
-  const dut: Vach[] = [-1, 1].map((s) =>
-    vach(
-      "dashed",
-      "yellow",
-      [
-        [-XA, s * R],
-        [NET, s * R],
-      ],
-      0.15,
-    ),
-  );
   Object.assign(sc, {
     ground: [{ kind: "grass", z: 0, poly: u(chan) }, dai(chan, R - M, "gravel"), dai(R - M, R + M, "asphalt"), dai(R + M, ngoai, "gravel")],
     markings: [
-      vach("solid", "yellow", giua(R, NET), 0.15),
-      ...dut,
+      vach("dashed", "yellow", giua(R, -XA), 0.15),
       vach("solid", "white", giua(R - M + 0.2, -XA), 0.12),
       vach("solid", "white", giua(R + M - 0.2, -XA), 0.12),
     ],

@@ -19,20 +19,30 @@ export interface CanCuTrich {
 }
 
 /**
- * Trích văn bản ngoài Luật 36 (mã bắt đầu bằng "QCVN41:"). QCVN 41:2024/BGTVT trong Doc/Văn Bản luật là bản quét (PDF ảnh):
- * chữ dưới đây chép từ bản OCR (_text/QCVN41_2024_BGTVT_921296.txt) chỉ sửa lỗi nhận dạng dấu / ký tự, trang 158–159 đã đối chiếu
- * ảnh (GHI-CHU/QCVN41_2024_bao-hieu.md). Không tự diễn đạt lại.
+ * Trích văn bản ngoài Luật 36 (mã bắt đầu bằng "QCVN41:"). QCVN 41:2024/BGTVT: chữ dưới đây chép nguyên văn từ bản Word
+ * (Văn bản luật update/QCVN41_2024_BGTVT_921296.docx, đối chiếu 27/12/2026). Không tự diễn đạt lại.
  */
 export const TRICH_KHAC: Record<string, CanCuTrich> = {
+  "QCVN41:G.1.1": {
+    ma: "QCVN41:G.1.1",
+    dieu: "Phụ lục G, mục G1.1, điểm a",
+    ten_dieu: "Ý nghĩa – sử dụng vạch kẻ đường: Vạch 1.1",
+    vi_tri: "",
+    lines: [
+      "Vạch 1.1: Vạch phân chia hai chiều xe chạy (vạch tim đường), dạng vạch đơn, đứt nét",
+      "Ý nghĩa sử dụng: dùng để phân chia hai chiều xe chạy ngược chiều nhau. Xe được phép cắt qua để sử dụng làn ngược chiều từ cả hai phía.",
+    ],
+    van_ban: "Quy chuẩn kỹ thuật quốc gia về báo hiệu đường bộ QCVN 41:2024/BGTVT",
+  },
   "QCVN41:G.1.2": {
     ma: "QCVN41:G.1.2",
     dieu: "Phụ lục G, mục G1.1, điểm b",
     ten_dieu: "Ý nghĩa – sử dụng vạch kẻ đường: Vạch 1.2 (trang 158–159)",
     vi_tri: "",
     lines: [
-      "Vạch 1.2: Vạch phân chia hai chiều xe chạy (vạch tim đường) dạng vạch đơn, nét liền",
-      "Ý nghĩa sử dụng: dùng để phân chia hai chiều xe chạy ngược chiều; xe không được lấn làn; không được đè lên vạch.",
-      "Vạch 1.2 là vạch đơn; liền nét, màu vàng; bề rộng vạch 15 cm. Vạch này thường sử dụng ở đoạn đường không đảm bảo tầm nhìn vượt xe; nguy cơ tai nạn giao thông đối đầu lớn trên các đường có 2 hoặc 3 làn xe cơ giới và không có dải phân cách giữa.",
+      "Vạch 1.2: Vạch phân chia hai chiều xe chạy (vạch tim đường), dạng vạch đơn, nét liền",
+      "Ý nghĩa sử dụng: dùng để phân chia hai chiều xe chạy ngược chiều; xe không được lấn làn, không được đè lên vạch.",
+      "Vạch 1.2 là vạch đơn, liền nét, màu vàng, bề rộng vạch 15 cm. Vạch này thường sử dụng ở đoạn đường không đảm bảo tầm nhìn vượt xe, nguy cơ tai nạn giao thông đối đầu lớn trên các đường có 2 hoặc 3 làn xe cơ giới và không có dải phân cách giữa.",
     ],
     van_ban: "Quy chuẩn kỹ thuật quốc gia về báo hiệu đường bộ QCVN 41:2024/BGTVT",
   },
@@ -42,14 +52,21 @@ export const TRICH_KHAC: Record<string, CanCuTrich> = {
     ten_dieu: "Biển số W.212 “Cầu hẹp”",
     vi_tri: "",
     lines: [
-      "… cầu hẹp là loại cầu có chiều rộng phần xe chạy nhỏ hơn hoặc bằng 4,50 m, đặt biển số W.212 \"Cầu hẹp\". Khi qua các cầu này lái xe phải đi chậm, quan sát, nhường nhau và dừng lại chờ ở hai đầu cầu.",
+      '… cầu hẹp là loại cầu có chiều rộng phần xe chạy nhỏ hơn hoặc bằng 4,50 m, đặt biển số W.212 "Cầu hẹp". Khi qua các cầu này lái xe phải đi chậm, quan sát, nhường nhau và dừng lại chờ ở hai đầu cầu.',
     ],
     van_ban: "Quy chuẩn kỹ thuật quốc gia về báo hiệu đường bộ QCVN 41:2024/BGTVT",
   },
 };
 
+/** Căn cứ tách theo hai cách làm: "Đừng làm" → điều bị làm trái; "Nên làm" → điều được làm đúng (chủ dự án 27/12/2026). */
 export interface CanCuTinhHuong {
-  refs: string[];
+  /** Điều khoản mà cách làm sai (variant wrong) làm trái */
+  sai: string[];
+  /** Điều khoản mà cách làm đúng (variant right) tuân theo */
+  dung: string[];
+  /** Ghi chú riêng từng bên – vd. khoản đó là trách nhiệm của xe kia. Không phải trích luật. */
+  ghi_chu_sai?: string;
+  ghi_chu_dung?: string;
   /** Ghi chú về phạm vi áp dụng (ví dụ đường nội bộ, ngoài phạm vi Luật 36). Không phải trích luật. */
   ghi_chu?: string;
 }

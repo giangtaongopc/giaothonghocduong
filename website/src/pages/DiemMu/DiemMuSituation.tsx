@@ -166,7 +166,7 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
   const nhom = getNhom(t.nhom);
   const { prev, next } = lanCan(t);
   const buoc = cacBuoc(t);
-  const cc = canCuCua(t.id);
+  const cc = canCuCua(t.id, variant);
 
   // thông báo ngắn khi vừa sang nhóm khác bằng nút Trước / Sau
   const tuNhom = (location.state as { tuNhom?: number } | null)?.tuNhom;
@@ -255,14 +255,40 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
         {/* Căn cứ pháp luật – đặt trên Đừng làm / Nên làm (chủ dự án 17/12) */}
         {(cc.trich.length > 0 || cc.ghi_chu) && (
           <The icon={<Scale className="size-5" aria-hidden />} title="Căn cứ pháp luật" className="md:col-span-12">
-            <p className="text-[15px] text-muted">
+            {/* đổi theo cách làm đang xem ở mô phỏng: Đừng làm → điều bị làm trái, Nên làm → điều được làm đúng (chủ dự án 27/12) */}
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Căn cứ của cách làm nào">
+              {(["wrong", "right"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={variant === v}
+                  onClick={() => setVariant(v)}
+                  className={`inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-4 font-bold ${
+                    variant === v ? (v === "wrong" ? "border-danger bg-danger text-white" : "border-safe bg-safe text-white") : "border-line bg-white text-ink"
+                  }`}
+                >
+                  {v === "wrong" ? <CircleX className="size-5" aria-hidden /> : <CircleCheck className="size-5" aria-hidden />}
+                  {v === "wrong" ? "Đừng làm" : "Nên làm"}
+                </button>
+              ))}
+            </div>
+            {cc.trich.length > 0 && (
+              <p aria-live="polite" className={`mt-3 font-bold ${variant === "wrong" ? "text-danger-ink" : "text-safe-ink"}`}>
+                {cc.xeKia
+                  ? "Quy định liên quan đến cách làm này"
+                  : variant === "wrong"
+                    ? "Cách làm sai: trái với các quy định sau"
+                    : "Cách làm đúng: làm theo các quy định sau"}
+              </p>
+            )}
+            <p className="mt-1 text-[15px] text-muted">
               {CAN_CU_NOTE}
               {cc.trich.some((x) => x.van_ban) && ` ${CAN_CU_NOTE_QCVN}`}
             </p>
             {cc.ghi_chu && <p className="mt-2 rounded-2xl border-2 border-line bg-cream p-3">{cc.ghi_chu}</p>}
             <ul className="mt-3 grid items-start gap-3 lg:grid-cols-2">
               {cc.trich.map((x) => (
-                <li key={x.ma} className="rounded-2xl border-2 border-line bg-white p-4">
+                <li key={x.ma} className={`rounded-2xl border-2 bg-white p-4 ${variant === "wrong" ? "border-danger/50" : "border-safe/50"}`}>
                   <p className="font-bold">
                     {x.dieu}
                     {x.vi_tri ? `, ${x.vi_tri}` : ""} – {x.van_ban ?? CAN_CU_VAN_BAN}

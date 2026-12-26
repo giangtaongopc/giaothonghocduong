@@ -33,19 +33,22 @@ export const cacBuoc = (t: TinhHuong) => t.thao_tac.bat_buoc.map((ma) => ({ ma, 
 
 import canCuRaw from "@/data/diem-mu/can-cu.gen.json";
 import type { CanCuFile, CanCuTrich } from "./canCu";
+import type { VariantId } from "./scene/types";
 
 const CAN_CU = canCuRaw as unknown as CanCuFile;
 export const CAN_CU_VAN_BAN = CAN_CU.van_ban;
 export const CAN_CU_NOTE =
   "Trích nguyên văn từ bản gốc Luật 36/2024/QH15 (chưa kèm văn bản sửa đổi). Điều khoản gắn với từng tình huống là đề xuất, đang chờ thẩm định chuyên môn.";
-/** Thêm vào ghi chú khi tình huống có trích QCVN 41 (bản quét, chép lại theo ảnh trang). */
-export const CAN_CU_NOTE_QCVN = "Ý nghĩa vạch kẻ đường trích từ QCVN 41:2024/BGTVT (chép lại từ bản quét, có ghi số trang).";
+/** Thêm vào ghi chú khi tình huống có trích QCVN 41. */
+export const CAN_CU_NOTE_QCVN = "Phần vạch kẻ đường, biển báo trích từ QCVN 41:2024/BGTVT.";
 
-/** Căn cứ pháp luật của một tình huống: các đoạn trích nguyên văn + ghi chú phạm vi (nếu có). */
-export function canCuCua(id: string): { trich: CanCuTrich[]; ghi_chu?: string } {
+/** Căn cứ pháp luật theo cách làm đang xem: "Đừng làm" → điều bị làm trái, "Nên làm" → điều được làm đúng; kèm ghi chú (nếu có).
+ * xeKia: có khoản là trách nhiệm của xe kia – không nói cách làm của Bạn "trái luật" / "làm theo luật". */
+export function canCuCua(id: string, cach: VariantId): { trich: CanCuTrich[]; ghi_chu?: string; xeKia?: boolean } {
   const c = CAN_CU.theo_tinh_huong[id];
   if (!c) return { trich: [] };
-  return { trich: c.refs.map((r) => CAN_CU.trich[r]).filter(Boolean), ghi_chu: c.ghi_chu };
+  const [refs, rieng] = cach === "wrong" ? [c.sai, c.ghi_chu_sai] : [c.dung, c.ghi_chu_dung];
+  return { trich: refs.map((r) => CAN_CU.trich[r]).filter(Boolean), ghi_chu: [rieng, c.ghi_chu].filter(Boolean).join(" ") || undefined, xeKia: !!rieng };
 }
 
 // 7 mục bối cảnh từ ngân hàng của chủ dự án (boi-canh.gen.json, sinh bằng npm run diem-mu:boi-canh). Trang dùng chữ trong

@@ -481,3 +481,12 @@ Luật đối chiếu nguyên văn Luật 36/2024/QH15: Điều 12 khoản 3 đi
 2. **BM077** – vượt xe tải ở đầu đường cong, qua vạch liền; thân xe tải và vách núi che ô tô (≈ 21 km/h lúc chạm). Nên làm: giữ khoảng cách sau xe tải suốt đoạn cong. Bản dựng dừng khi hết cua, chưa diễn cảnh vượt ở đoạn thẳng (lời kể có nhắc).
 3. **BM078** – cua tay áo hẹp, bánh sau xe khách chạy lết vào trong nên thân xe chiếm phần đường phía vách; Bạn cố chui qua khe (≈ 25 km/h lúc chạm). Nên làm: dừng trước cua, chờ xe khách qua hẳn. Đường đi của xe khách tính theo khoảng cách hai trục 6 m.
 4. **BM080** – đường nhánh trên sườn núi, vách đất che hai bên; Bạn không dừng, rẽ phải ra đường chính thì bị ô tô tông (ô tô ≈ 40 km/h lúc chạm). Nên làm: dừng ở miệng nhánh, nhìn hai phía, nhường ô tô.
+
+## Căn cứ pháp luật tách theo Đừng làm / Nên làm (27/12/2026, góp ý của chủ dự án)
+
+`can-cu.json` nay ghi hai danh sách cho mỗi tình huống: `sai` (điều bị làm trái) và `dung` (điều được làm đúng); khung Căn cứ pháp luật trên trang đổi theo cách làm đang xem. Đã soát lại cả 100 tình huống (nhóm 17 trở đi chưa dựng cảnh nên phải soát lại lúc dựng). Tất cả vẫn là **đề xuất chờ thẩm định**.
+
+- Có test quét mọi cảnh: Bạn đè hoặc qua vạch vàng liền ở Đừng làm thì phải trích Điều 11 khoản 2 điểm d + QCVN 41 vạch 1.2; Nên làm không được đè vạch liền.
+- **BM005, BM076, BM078** đổi tim đường từ liền sang đứt. BM005: Nên làm phải sang trái để tránh xe đỗ. BM076, BM078: xe dài buộc phải lấn qua tim đường; QCVN 41:2024 mục G1.1 chỉ cho dùng vạch 1.2 khi làn đủ rộng cho xe lớn.
+- Tình huống mà khoản luật là trách nhiệm của xe kia (BM008, BM011, BM015, BM042) có ghi chú riêng.
+- **Cần thầy cô xem – BM010**: Điều 16 khoản 2 cấm lùi xe ở "nơi tầm nhìn bị che khuất", trong khi Nên làm là lùi thật chậm từ cổng nhà khuất ra đường. Chưa trích khoản này; cần xác định cách hiểu, hoặc đổi Nên làm thành quay đầu xe trong sân rồi tiến ra.
