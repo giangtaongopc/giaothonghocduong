@@ -1,4 +1,5 @@
 // Tìm trong văn bản luật, không cần gõ dấu.
+import { nhanDieu } from "./neo";
 import type { VanBan } from "./types";
 
 /** Bỏ dấu nhưng giữ nguyên độ dài để tô đậm đúng chỗ. */
@@ -24,7 +25,7 @@ export interface KetQua {
 }
 
 const nhanDoan = (id: string | undefined) => {
-  const k = id?.match(/khoan-(\w+)/)?.[1];
+  const k = id?.match(/khoan-([\w-]+?)(?=-diem|$)/)?.[1].replaceAll("-", ".");
   const d = id?.match(/diem-(\w+)/)?.[1];
   const chu = (s: string) => s.replace("dd", "đ");
   return [k && `khoản ${chu(k)}`, d && `điểm ${chu(d)}`].filter(Boolean).join(", ");
@@ -39,7 +40,7 @@ export function timTrongVanBan(vb: VanBan, cau: string, toiDa = 40): { tong: num
   const so = q.match(/^(?:dieu )?(\d+[a-z]?)$/)?.[1];
   for (const d of vb.chuong.flatMap((c) => c.dieu)) {
     if (so) {
-      if (d.so === so) dau.push({ neo: d.id, nhan: `Điều ${d.so}`, tenDieu: d.ten, truoc: "", khop: "", sau: "" });
+      if (d.so === so) dau.push({ neo: d.id, nhan: nhanDieu(d), tenDieu: d.ten, truoc: "", khop: "", sau: "" });
       if (q.startsWith("dieu") || so.length < 3) continue;
     }
     const xet = (goc: string, neo: string, nhan: string) => {
@@ -59,8 +60,8 @@ export function timTrongVanBan(vb: VanBan, cau: string, toiDa = 40): { tong: num
         sau: chu.slice(i + q.length, den) + (den < chu.length ? "…" : ""),
       });
     };
-    xet(d.ten, d.id, `Điều ${d.so}`);
-    for (const x of d.doan) xet(x.t, x.id ?? d.id, [`Điều ${d.so}`, nhanDoan(x.id)].filter(Boolean).join(", "));
+    xet(d.ten, d.id, nhanDieu(d));
+    for (const x of d.doan) xet(x.t, x.id ?? d.id, [nhanDieu(d), nhanDoan(x.id)].filter(Boolean).join(", "));
   }
   return { tong: tong + dau.length, ds: [...dau, ...ds] };
 }

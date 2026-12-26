@@ -1,82 +1,15 @@
 // Tách văn bản luật (.docx) thành dữ liệu cho trang /van-ban-luat: src/vanBanLuat/data/<slug>.json. Không sửa tay các tệp đó.
 //   npm run luat:gen
 // Luật 36/2024/QH15 được ghép phần sửa đổi ở Điều 7 Luật 118/2025/QH15 (giữ cả chữ cũ để người đọc so sánh); kết quả đối chiếu với
-// văn bản hợp nhất 55/VBHN-VPQH ngày 23/3/2026 (Công báo số 193 ngày 09/4/2026).
-import { readFileSync, writeFileSync } from "node:fs";
+// văn bản hợp nhất 55/VBHN-VPQH ngày 23/3/2026 (Công báo số 193 ngày 09/4/2026). Nghị định 168 ghép Nghị định 238/2026 (ghep_nd238.ts).
+// Luật Đường bộ, Luật Đường sắt, Thông tư 38 lấy từ văn bản hợp nhất. QCVN 41: tach_qcvn41.ts.
+import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { strFromU8, unzipSync } from "three/examples/jsm/libs/fflate.module.js";
-import { cleanLawText, LAW36_DOCX, lawParagraphs } from "./law_docx.ts";
-import type { Chuong, Dieu, Doan, VanBan } from "../src/vanBanLuat/types.ts";
-
-const doc = (f: string) => fileURLToPath(new URL(`../../Doc/${f}`, import.meta.url));
-const KHOAN = /^(\d+[a-zđ]?)\. ?/;
-const DIEM = /^([a-zđ])\) ?/;
-const slugChu = (s: string) => s.replace("đ", "dd");
-const boChuThich = (s: string) => s.replace(/\[\d+\]/g, "");
-
-/** Các đoạn của một điều → khoản / điểm có neo. */
-function tachDoan(idDieu: string, dong: readonly string[]): Doan[] {
-  let khoan = "";
-  const co = new Set<string>();
-  return dong.map((t): Doan => {
-    const k = t.match(KHOAN);
-    const d = t.match(DIEM);
-    if (k) khoan = `${idDieu}-khoan-${slugChu(k[1])}`;
-    const id = k ? khoan : d ? `${khoan || idDieu}-diem-${slugChu(d[1])}` : undefined;
-    if (id && co.has(id)) throw new Error(`Trùng neo ${id}: ${t.slice(0, 60)}`);
-    if (id) co.add(id);
-    return { c: k ? "k" : d ? "d" : "p", ...(id && { id }), t };
-  });
-}
-
-function tachVanBan(slug: string, paras: readonly string[]): VanBan {
-  const chuong: Chuong[] = [];
-  let tenChuong = "";
-  let dieu: { so: string; ten: string; dong: string[] } | undefined;
-  let cho: "chuong" | "muc" | undefined; // dòng kế tiếp là tên chương / mục
-  const dong = () => {
-    if (!dieu) return;
-    const id = `dieu-${slugChu(dieu.so)}`;
-    chuong.at(-1)!.dieu.push({ so: dieu.so, id, ten: dieu.ten, doan: tachDoan(id, dieu.dong) });
-    dieu = undefined;
-  };
-  for (const p of paras) {
-    let m: RegExpMatchArray | null;
-    if ((m = p.match(/^(Chương [IVXLC]+[a-z]?)((?:\[\d+\])*)[.:]?\s*(.*)$/))) {
-      dong();
-      tenChuong = m[1];
-      chuong.push({ id: tenChuong.toLowerCase().replace("chương ", "chuong-"), so: tenChuong, ten: m[3] + m[2], dieu: [] });
-      cho = m[3] ? undefined : "chuong";
-    } else if (chuong.length && (m = p.match(/^(Mục \d+[a-z]?)[.:]?\s*(.*)$/i)) && !/^Mục \d+ /.test(p.replace(/^Mục \d+[.:]/i, ""))) {
-      dong();
-      const muc = m[1].replace(/^MỤC/, "Mục");
-      const truoc = chuong.at(-1)!;
-      const id = `${tenChuong.toLowerCase().replace("chương ", "chuong-")}-${muc.toLowerCase().replace("mục ", "muc-")}`;
-      chuong.push({ id, so: `${tenChuong} – ${muc}`, ten: m[2], dieu: [] });
-      if (!truoc.dieu.length && truoc.so === tenChuong) chuong.at(-1)!.ten = m[2];
-      cho = m[2] ? undefined : "muc";
-    } else if (chuong.length && (m = p.match(/^Điều (\d+[a-zđ]?)\.\s*(.*)$/))) {
-      dong();
-      cho = undefined;
-      dieu = { so: m[1], ten: m[2], dong: [] };
-    } else if (cho && !dieu) {
-      const c = chuong.at(-1)!;
-      c.ten = cleanLawText(`${c.ten} ${p}`);
-    } else if (dieu) {
-      // phần ký tên cuối văn bản
-      if (/^(Luật này (đã )?được Quốc hội|XÁC THỰC VĂN BẢN|CHỦ (TỊCH|NHIỆM)|Nơi nhận)/.test(p)) break;
-      dieu.dong.push(p);
-    }
-  }
-  dong();
-  return { slug, chuong };
-}
-
-const timDieu = (vb: VanBan, so: string): Dieu => {
-  const d = vb.chuong.flatMap((c) => c.dieu).find((x) => x.so === so);
-  if (!d) throw new Error(`Không thấy Điều ${so}`);
-  return d;
-};
+import { cleanLawText, khoiVanBan, LAW36_DOCX, lawParagraphs, mucWord, tepWord } from "./law_docx.ts";
+import { ghepNd238 } from "./ghep_nd238.ts";
+import { boChuThich, chuThichCuoi, DIEM, KHOAN, slugChu, tachDoan, tachVanBan, timDieu } from "./luat_tach.ts";
+import { tachQcvn41 } from "./tach_qcvn41.ts";
+import type { Doan, VanBan } from "../src/vanBanLuat/types.ts";
 
 /** "điểm d khoản 1 Điều 49" → đoạn trong văn bản. */
 const timDoan = (vb: VanBan, noi: string): Doan => {
@@ -90,7 +23,7 @@ const timDoan = (vb: VanBan, noi: string): Doan => {
 
 /** Ghép Điều 7 Luật 118/2025/QH15 vào Luật 36. */
 function ghepLuat118(vb: VanBan) {
-  const p = lawParagraphs(doc("118_2025_QH15_682798.docx"));
+  const p = lawParagraphs(tepWord("118_2025_QH15_682798.docx"));
   const tu = p.findIndex((x) => x.startsWith("Điều 7. "));
   const den = p.findIndex((x) => x.startsWith("Điều 8. Sửa đổi"));
   let dieu = "";
@@ -207,15 +140,16 @@ function ghepLuat118(vb: VanBan) {
 
 /** Chú thích cuối trang của văn bản hợp nhất. */
 function docChuThich(path: string): Record<string, string[]> {
-  const xml = strFromU8(unzipSync(new Uint8Array(readFileSync(path)))["word/footnotes.xml"]);
+  const xml = mucWord(path, "word/footnotes.xml");
   const out: Record<string, string[]> = {};
+  let thuTu = 0;
   for (const [, f] of xml.matchAll(/<w:footnote [^>]*>([\s\S]*?)<\/w:footnote>/g)) {
     const dong = f
       .split(/<w:p[ >]/)
       .slice(1)
       .map((x) =>
         cleanLawText(
-          [...x.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:(?:tab|br)\b[^>]*\/>/g)]
+          [...x.replace(/<w:instrText[\s\S]*?<\/w:instrText>/g, "").matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:(?:tab|br)\b[^>]*\/>/g)]
             .map((m) => m[1] ?? " ")
             .join("")
             .replace(/&amp;/g, "&")
@@ -224,6 +158,7 @@ function docChuThich(path: string): Record<string, string[]> {
       )
       .filter(Boolean);
     const n = dong[0]?.match(/^\[(\d+)\]\s*/);
+    if (!n && dong.length) out[++thuTu] = dong; // số chú thích do Word tự đánh
     if (n) out[n[1]] = [dong[0].slice(n[0].length), ...dong.slice(1)].filter(Boolean);
   }
   return out;
@@ -231,11 +166,27 @@ function docChuThich(path: string): Record<string, string[]> {
 
 const luat36 = tachVanBan("luat-36-2024", lawParagraphs(LAW36_DOCX));
 ghepLuat118(luat36);
-const THUY = doc("56_VBHN-VPQH_698684.docx");
+const THUY = tepWord("56_VBHN-VPQH_698684.docx");
 const thuy = tachVanBan("luat-duong-thuy-noi-dia", lawParagraphs(THUY));
 thuy.chuThich = docChuThich(THUY);
 
-for (const vb of [luat36, thuy]) {
+/** Văn bản hợp nhất có chú thích gõ ở cuối văn bản. */
+const hopNhat = (slug: string, tep: string) => {
+  const k = khoiVanBan(tepWord(tep));
+  return { ...tachVanBan(slug, k), chuThich: chuThichCuoi(k) };
+};
+const duongBo = hopNhat("luat-duong-bo-35-2024", "144_2026_VBHN-LQ-VPQH_726677.docx");
+const duongSat = hopNhat("luat-duong-sat-95-2025", "75_VBHN-VPQH_699433.docx");
+
+const TT38 = tepWord("74_2026_VBHN-TT-BXD.docx");
+const tt38: VanBan = { ...tachVanBan("thong-tu-38-2024", khoiVanBan(TT38)), chuThich: docChuThich(TT38) };
+
+const nd168 = tachVanBan("nghi-dinh-168-2024", khoiVanBan(tepWord("168_2024_ND-CP_619502.docx")));
+ghepNd238(nd168, lawParagraphs(tepWord("238_2026_ND-CP_712521.docx")));
+
+const qcvn41 = tachQcvn41("qcvn-41-2024", khoiVanBan(tepWord("QCVN41_2024_BGTVT_921296.docx")));
+
+for (const vb of [luat36, thuy, duongBo, duongSat, tt38, nd168, qcvn41]) {
   vb.chuong = vb.chuong.filter((c) => c.dieu.length);
   const ds = vb.chuong.flatMap((c) => c.dieu);
   writeFileSync(fileURLToPath(new URL(`../src/vanBanLuat/data/${vb.slug}.json`, import.meta.url)), JSON.stringify(vb, null, 1) + "\n");

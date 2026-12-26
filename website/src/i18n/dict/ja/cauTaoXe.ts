@@ -257,8 +257,8 @@ const dict: Record<string, string> = {
   "d) Điều khiển xe không có hệ thống hãm hoặc có nhưng không có tác dụng, không bảo đảm tiêu chuẩn kỹ thuật;":
     "d) 制動装置がない、またはあっても機能しない、技術基準を満たさない車両を運転すること；",
   "Điều 14 khoản 3 điểm b": "第14条第3項b号",
-  "b) Điều khiển xe gắn biển số không đúng vị trí, không đúng quy cách theo quy định; gắn biển số không rõ chữ, số hoặc sử dụng chất liệu khác sơn, dán lên chữ, số của biển số xe; gắn biển số bị bẻ cong, che lấp, làm thay đổi chữ, số, màu sắc (của chữ, số, nền biển số xe), hình dạng, kích thước của biển số xe.":
-    "b) ナンバープレートの取付位置・規格が規定どおりでない車両、文字・数字が不鮮明なもの、文字・数字の上に他の材料を塗る・貼るもの、曲げる・覆う、または文字・数字・色（文字・数字・地色）・形状・寸法を変えたナンバープレートを付けた車両を運転すること。",
+  "b) Điều khiển xe gắn biển số không đúng vị trí, không đúng quy cách theo quy định; gắn biển số không rõ chữ, số hoặc sơn, dán lên chữ, số của biển số xe; gắn biển số bị bẻ cong, che lấp, làm thay đổi chữ, số, màu sắc (của chữ, số, nền biển số xe), hình dạng, kích thước của biển số xe; sử dụng chất liệu, vật liệu, thiết bị làm thay đổi khả năng nhận diện thông tin biển số xe của phương tiện, thiết bị kỹ thuật nghiệp vụ.":
+    "b) ナンバープレートの取付位置・規格が規定どおりでない車両、文字・数字が不鮮明なもの、文字・数字の上に塗る・貼るもの、曲げる・覆う、または文字・数字・色（文字・数字・地色）・形状・寸法を変えたナンバープレートを付けた車両を運転すること。取締り用の機器がナンバーを識別する性能を変える物質・材料・装置を使うこと。",
   "Máy chưa hiển thị được 3D. Các bộ phận của {xe}: {ds}.": "この端末では3Dを表示できません。{xe}の部品：{ds}。",
   "Chọn xe": "車を選ぶ",
   "{xe} 3D – đã bóc tách": "{xe} 3D — 分解済み",

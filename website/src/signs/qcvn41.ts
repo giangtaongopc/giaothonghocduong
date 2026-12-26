@@ -85,7 +85,7 @@ export const QCVN41 = {
     group: "nguy-hiem",
     page: 99,
     meaning: [
-      "Ở tất cả những vị trí đường bị hẹp, người tham gia giao thông phải chú ý quan sát giao thông ngược chiều. Xe đi ở chiều đường bị hẹp phải nhường đường cho xe đi ngược chiều.",
+      "Ở tất cả những vị trí đường bị hẹp, người tham gia giao thông phải chú ý quan sát giao thông ngược chiều. Xe đi ở chiều đường bị thu hẹp phải nhường đường cho xe đi ngược chiều.",
     ],
   }),
   "W.203c": S({
@@ -94,7 +94,7 @@ export const QCVN41 = {
     group: "nguy-hiem",
     page: 99,
     meaning: [
-      "Ở tất cả những vị trí đường bị hẹp, người tham gia giao thông phải chú ý quan sát giao thông ngược chiều. Xe đi ở chiều đường bị hẹp phải nhường đường cho xe đi ngược chiều.",
+      "Ở tất cả những vị trí đường bị hẹp, người tham gia giao thông phải chú ý quan sát giao thông ngược chiều. Xe đi ở chiều đường bị thu hẹp phải nhường đường cho xe đi ngược chiều.",
     ],
   }),
   "W.204": S({ code: "W.204", name: "Đường hai chiều", group: "nguy-hiem", page: 100 }),
