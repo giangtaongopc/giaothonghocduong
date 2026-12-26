@@ -1681,6 +1681,7 @@
    "kind": "vehicle",
    "speed": 14
   },
+  "ho_sut": {"name":"Chỗ sụt lún","L":6.4,"W":2,"H":0.1,"eye":0.1,"color":"#5c4433","zones":[],"trailer":null,"kind":"hole","speed":0},
   "ghe": {
    "name": "Ghe / xuồng máy",
    "L": 6.0,

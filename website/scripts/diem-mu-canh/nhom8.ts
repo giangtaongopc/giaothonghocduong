@@ -11,7 +11,7 @@ const TAI: XeCung = { sau: -1.9, truoc: 5.6, nua: 1.2 };
 type Obj = Record<string, unknown> & { kind: string };
 
 /** Đường đi trục sau dạng điểm mẫu dày (đường cong tuỳ ý, vd. cắt cua bán kính đổi dần): tai(q), tong – như duongTrucSau. */
-function duongMau(pts: P[]): Duong {
+export function duongMau(pts: P[]): Duong {
   const s = [0];
   for (let i = 1; i < pts.length; i++) s.push(s[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   const tong = s[s.length - 1];
@@ -35,7 +35,7 @@ function duongMau(pts: P[]): Duong {
   };
   return { tai, tong } as Duong;
 }
-const tron = (a: number, b: number, x: number) => {
+export const tron = (a: number, b: number, x: number) => {
   const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return u * u * (3 - 2 * u);
 };

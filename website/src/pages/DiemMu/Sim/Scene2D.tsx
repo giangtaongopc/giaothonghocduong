@@ -349,7 +349,7 @@ function ThoiTiet2D({
 function Xe2D({ scene, vocab, variant, actor, t, chu }: { scene: Scene; vocab: Vocab; variant: VariantId; actor: SceneActor; t: number; chu: number }) {
   const d = vocab.vehicles[actor.type];
   const p = poseOf(scene, variant, actor, t);
-  if (!hienXe(scene, variant, actor, t)) return null;
+  if (!hienXe(scene, variant, actor, t) || d?.kind === "hole") return null; // chỗ sụt: đã vẽ bằng vật "sut_lun"
   const L = d?.L ?? 2;
   const W = d?.W ?? 1;
   const mau = actor.color ?? d?.color ?? "#868e96";
