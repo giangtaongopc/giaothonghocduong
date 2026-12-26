@@ -36,6 +36,16 @@ export const TRICH_KHAC: Record<string, CanCuTrich> = {
     ],
     van_ban: "Quy chuẩn kỹ thuật quốc gia về báo hiệu đường bộ QCVN 41:2024/BGTVT",
   },
+  "QCVN41:C.12": {
+    ma: "QCVN41:C.12",
+    dieu: "Phụ lục C, mục C.12",
+    ten_dieu: "Biển số W.212 “Cầu hẹp”",
+    vi_tri: "",
+    lines: [
+      "… cầu hẹp là loại cầu có chiều rộng phần xe chạy nhỏ hơn hoặc bằng 4,50 m, đặt biển số W.212 \"Cầu hẹp\". Khi qua các cầu này lái xe phải đi chậm, quan sát, nhường nhau và dừng lại chờ ở hai đầu cầu.",
+    ],
+    van_ban: "Quy chuẩn kỹ thuật quốc gia về báo hiệu đường bộ QCVN 41:2024/BGTVT",
+  },
 };
 
 export interface CanCuTinhHuong {

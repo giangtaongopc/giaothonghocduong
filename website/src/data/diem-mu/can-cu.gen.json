@@ -148,6 +148,15 @@
     "Trên đường có nhiều làn đường cho xe đi cùng chiều được phân biệt bằng vạch kẻ phân làn đường, người điều khiển phương tiện tham gia giao thông đường bộ phải cho xe đi trong một làn đường và chỉ được chuyển làn đường ở những nơi cho phép; mỗi lần chuyển làn đường chỉ được phép chuyển sang một làn đường liền kề; khi chuyển làn đường phải có tín hiệu báo trước; phải quan sát bảo đảm khoảng cách an toàn với xe phía trước, phía sau và hai bên mới được chuyển làn."
    ]
   },
+  "14.2": {
+   "ma": "14.2",
+   "dieu": "Điều 14",
+   "ten_dieu": "Vượt xe và nhường đường cho xe xin vượt",
+   "vi_tri": "khoản 2",
+   "lines": [
+    "Khi vượt các xe phải vượt bên trái; trường hợp khi xe phía trước có tín hiệu rẽ trái hoặc đang rẽ trái hoặc khi xe chuyên dùng đang làm việc trên đường mà không thể vượt bên trái thì được vượt về bên phải."
+   ]
+  },
   "14.3": {
    "ma": "14.3",
    "dieu": "Điều 14",
@@ -520,6 +529,16 @@
     "Xe mô tô, xe gắn máy không được xếp hàng hóa vượt quá chiều rộng giá đèo hàng về mỗi bên 0,3 mét, vượt quá về phía sau giá đèo hàng 0,5 mét theo thiết kế của nhà sản xuất; chiều cao xếp hàng hóa tính từ mặt đường xe chạy không vượt quá 02 mét. Chương III PHƯƠNG TIỆN THAM GIA GIAO THÔNG ĐƯỜNG BỘ"
    ]
   },
+  "QCVN41:C.12": {
+   "ma": "QCVN41:C.12",
+   "dieu": "Phụ lục C, mục C.12",
+   "ten_dieu": "Biển số W.212 “Cầu hẹp”",
+   "vi_tri": "",
+   "lines": [
+    "… cầu hẹp là loại cầu có chiều rộng phần xe chạy nhỏ hơn hoặc bằng 4,50 m, đặt biển số W.212 \"Cầu hẹp\". Khi qua các cầu này lái xe phải đi chậm, quan sát, nhường nhau và dừng lại chờ ở hai đầu cầu."
+   ],
+   "van_ban": "Quy chuẩn kỹ thuật quốc gia về báo hiệu đường bộ QCVN 41:2024/BGTVT"
+  },
   "QCVN41:G.1.2": {
    "ma": "QCVN41:G.1.2",
    "dieu": "Phụ lục G, mục G1.1, điểm b",
@@ -839,31 +858,43 @@
   },
   "BM061": {
    "refs": [
+    "17.2.a",
     "12.3.đ",
-    "17.2.a"
+    "QCVN41:C.12"
    ]
   },
   "BM062": {
    "refs": [
+    "14.6.b",
+    "14.2",
     "12.3.đ",
-    "14.6.b"
+    "QCVN41:C.12"
    ]
   },
   "BM063": {
    "refs": [
     "12.3.d",
+    "15.2",
+    "15.3",
     "22.1"
    ]
   },
   "BM064": {
    "refs": [
-    "12.3.đ"
+    "14.6.b",
+    "14.3",
+    "12.1",
+    "12.3.đ",
+    "QCVN41:C.12"
    ]
   },
   "BM065": {
    "refs": [
+    "12.3.d",
+    "12.2",
+    "17.2.c",
     "18.7",
-    "12.3.b"
+    "QCVN41:G.1.2"
    ]
   },
   "BM067": {

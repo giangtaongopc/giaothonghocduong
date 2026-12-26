@@ -40,7 +40,7 @@ const tron = (a: number, b: number, x: number) => {
   return u * u * (3 - 2 * u);
 };
 /** Lan can / hộ lan dọc một đường gấp khúc: các đoạn hộp dài ≤ `doan` m. */
-function lanCanDoc(pts: P[], doan = 3, z?: (x: number, y: number) => number): Obj[] {
+export function lanCanDoc(pts: P[], doan = 3, z?: (x: number, y: number) => number): Obj[] {
   const out: Obj[] = [];
   for (let i = 0; i + 1 < pts.length; i++) {
     const [ax, ay] = pts[i];

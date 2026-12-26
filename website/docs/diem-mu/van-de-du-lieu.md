@@ -434,3 +434,16 @@ Luật đối chiếu nguyên văn Luật 36/2024/QH15: Điều 12 khoản 1, 2,
 5. **BM060** – đường không đèn, người đi bộ áo tối băng qua. Nên làm: đi chậm, chiếu xa khi đường vắng, thấy người thì chuyển chiếu gần rồi dừng nhường.
 
 Để người xem theo dõi được, góc Toàn cảnh, Trên cao và khung nhỏ vẽ sương / bóng tối nhẹ hơn; góc Mắt bạn và Theo sau vẽ theo quãng nhìn của Bạn.
+
+## Nhóm 13 – cầu hẹp và cầu nông thôn (26/12/2026)
+
+Dựng ở `website/scripts/diem-mu-canh/nhom13.ts`. Cầu có cao độ thật (`terrain`), nền bê tông hoặc nhựa. Lúc "nhìn thấy" tính bằng đúng công thức của mảng tím (đỉnh dốc, vật che, bán kính 40 m), có test đối chiếu.
+Luật đối chiếu nguyên văn Luật 36/2024/QH15: Điều 12 khoản 1, 2, 3 (điểm d, đ), Điều 14 khoản 2, 3, 6 (điểm b), Điều 15 khoản 2, 3, Điều 17 khoản 2 (điểm a, c), Điều 18 khoản 7, Điều 22 khoản 1;
+QCVN 41:2024/BGTVT Phụ lục C mục C.12 (biển W.212 "Cầu hẹp") và Phụ lục G vạch 1.2.
+**Số giả định**: chiều dài, bề rộng, độ cao và độ dốc cầu, tốc độ, gia tốc phanh (6 m/s² đường thẳng, 5 m/s² khi xuống dốc, 4 m/s² khi đang nghiêng cua), phản xạ 0,75 s, mọi khoảng cách. Cầu là hình minh hoạ, không theo cầu thật nào.
+
+1. **BM061** – cầu một xe, hai xe máy cùng tăng ga lên dốc, tới gần đỉnh mới thấy nhau (≈ 23 km/h lúc chạm). Nên làm: vào chỗ tránh, bấm còi, chờ xe đã lên cầu qua hết. Chỗ tránh xe ở hai đầu cầu là phần dựng thêm.
+2. **BM062** – chen vào khe bên phải ô tô trên cầu 4 m, nằm trong điểm mù gương phải, bị ép vào lan can. Nên làm: chờ ở đầu cầu. Bỏ xe ngược chiều của ngân hàng vì cầu chỉ đủ một ô tô.
+3. **BM063** – tường đầu cầu che đường nhỏ sát chân cầu, Bạn cua rộng gặp xe đạp đi ra (≈ 11 km/h lúc chạm). Nên làm: giảm tốc từ trên cầu, xi nhan, nhìn qua mép tường, nhường rồi rẽ sát phải.
+4. **BM064** – xe tải nhỏ chở hàng cao che người đi xe đạp ngược chiều, Bạn vượt trên cầu hẹp (≈ 26 km/h lúc chạm). Nên làm: giữ khoảng cách ≈ 14 m, không vượt trên cầu.
+5. **BM065** – xe máy hỏng đứng ngay sau đỉnh cầu, chưa có cảnh báo (≈ 28 km/h lúc chạm). Nên làm: qua đỉnh chậm, dừng, nhường xe ngược chiều, đi vòng không đè vạch liền.

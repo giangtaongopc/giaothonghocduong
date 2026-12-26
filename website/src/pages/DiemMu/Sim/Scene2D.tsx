@@ -10,6 +10,7 @@ import {
   hienXe,
   laNguoiDiBo,
   phaDen,
+  pointInPoly,
   poseOf,
   quyDaoConLai,
   thoiDiemVaCham,
@@ -114,6 +115,8 @@ export function Scene2D({
         />
       ))}
       {scene.objects.map((o, i) => {
+        // trụ cầu nằm dưới mặt cầu: nhìn từ trên xuống không thấy
+        if (o.kind === "pillar" && scene.terrain && scene.ground.some((g) => g.doc && pointInPoly([o.x, o.y], g.poly))) return null;
         const d = vocab.objects[o.kind];
         const mau = o.kind === "bus_shelter" ? "#5B9BD5" : (o.mau ?? d?.color ?? "#adb5bd");
         if (o.kind === "triangle")

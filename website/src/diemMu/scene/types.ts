@@ -111,6 +111,8 @@ export interface SceneActor {
   hien?: Partial<Record<VariantId, [number, number]>>;
   /** (bản vá web) người này là tài xế của xe có id này, đang xuống xe đi bộ kiểm tra quanh xe. */
   taiXeCua?: string;
+  /** (bản vá web) xe hai bánh dựng chân chống, không có người ngồi (xe hỏng – BM065). */
+  khongNguoi?: boolean;
   /** (bản vá web) xe gặp sự cố đứng trên đường: nháy đèn khẩn cấp (cả hai bên) suốt cảnh, mở nắp ca-pô – Luật 36 Điều 18 khoản 7. */
   suCo?: boolean;
   /** (bản vá web) trang bị làm hạn chế tầm nhìn: cột A, hành lý che kính sau, gương lệch, hàng cồng kềnh (nhóm 10). */
