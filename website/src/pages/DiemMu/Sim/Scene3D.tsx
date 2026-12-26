@@ -543,6 +543,9 @@ function Vat({ o, vocab, i }: { o: SceneObject; vocab: Vocab; i: number }) {
         <meshLambertMaterial color={mau} />
       </mesh>
     );
+  if (o.kieu === "cau_son") return <LanCanSon o={o} />;
+  if (o.kieu === "mo_cau") return <MoCau o={o} />;
+  if (o.kieu === "bui_ram") return <BuiRam o={o} i={i} />;
   if (o.kind === "guardrail" && o.shape === "box") return <LanCan o={o} mau={mau} />;
   if (o.kieu === "nha_hang") return <NhaHang o={o} />;
   if (o.kieu === "cong") return <CongChao o={o} />;
@@ -660,6 +663,64 @@ function LanCan({ o, mau }: { o: SceneObject; mau: string }) {
           <Khoi key={k} p={[-o.l / 2 + (o.l * k) / (cot - 1), (h - 0.1) / 2, 0]} s={[0.12, h - 0.1, 0.12]} mau="#868E96" />
         ))}
       </group>
+    </group>
+  );
+}
+
+/** Lan can cầu nông thôn: gờ thấp sơn đỏ trắng xen kẽ, trụ trắng đầu đỏ, hai thanh ngang mảnh – nhìn xuyên qua được. */
+function LanCanSon({ o }: { o: SceneObject }) {
+  const n = Math.max(2, Math.round(o.l / 0.5));
+  const L = o.l / Math.cos(o.doc ?? 0); // theo dốc thì đoạn dài hơn một chút, nối khít nhau
+  return (
+    <group position={[o.x, o.z0 ?? 0, -o.y]} rotation={[0, o.rot, 0]}>
+      <group rotation={[0, 0, o.doc ?? 0]}>
+        {Array.from({ length: n }, (_, k) => (
+          <Khoi key={k} p={[-L / 2 + (L * (k + 0.5)) / n, 0.12, 0]} s={[L / n, 0.3, o.w]} mau={k % 2 ? "#F8F9FA" : "#E03131"} />
+        ))}
+        {[0.56, 0.84].map((y) => (
+          <Khoi key={y} p={[0, y, 0]} s={[L, 0.06, 0.06]} mau="#CED4DA" />
+        ))}
+      </group>
+      {/* trụ dựng đứng ở đầu mỗi đoạn */}
+      <group position={[-o.l / 2, -Math.tan(o.doc ?? 0) * (o.l / 2), 0]}>
+        <Khoi p={[0, o.h / 2 - 0.05, 0]} s={[0.17, o.h - 0.1, 0.17]} mau="#F8F9FA" />
+        <Khoi p={[0, o.h - 0.04, 0]} s={[0.21, 0.1, 0.21]} mau="#E03131" />
+      </group>
+    </group>
+  );
+}
+
+/** Mố cầu: bệ trắng thấp cuối lan can, bảng tên viền đỏ (minh hoạ, không theo cầu thật nào). */
+function MoCau({ o }: { o: SceneObject }) {
+  return (
+    <group position={[o.x, 0, -o.y]} rotation={[0, o.rot, 0]}>
+      <Khoi p={[0, 0.25, 0]} s={[o.l, 0.5, o.w]} mau="#F8F9FA" />
+      <Khoi p={[0, (o.h + 0.5) / 2, 0]} s={[o.l, o.h - 0.5, o.w * 0.9]} mau="#E03131" />
+      <Khoi p={[0, (o.h + 0.5) / 2, 0]} s={[o.l - 0.3, o.h - 0.8, o.w]} mau="#5C2E1A" />
+      {[-0.13, 0.13].map((y) => (
+        <Khoi key={y} p={[0, (o.h + 0.5) / 2 + y, 0]} s={[o.l * (y > 0 ? 0.6 : 0.4), 0.09, o.w + 0.02]} mau="#E8C15A" />
+      ))}
+    </group>
+  );
+}
+
+/** Bụi cây rậm sát đất: vài khối lá chồng nhau lấp kín hộp l × w × h. */
+function BuiRam({ o, i }: { o: SceneObject; i: number }) {
+  const la: [number, number, number, number][] = [
+    [0, 0.5, 0, 1],
+    [-0.27, 0.36, 0.2, 0.72],
+    [0.27, 0.38, -0.2, 0.76],
+    [0.22, 0.3, 0.24, 0.6],
+    [-0.24, 0.3, -0.24, 0.6],
+  ];
+  return (
+    <group position={[o.x, 0, -o.y]} rotation={[0, o.rot, 0]}>
+      {la.map(([x, y, z, k], j) => (
+        <mesh key={j} position={[x * o.l, y * o.h, z * o.w]} rotation={[0, i + j, 0]} scale={[(o.l / 2) * k, (o.h / 2) * k, (o.w / 2) * k]}>
+          <icosahedronGeometry args={[1, 1]} />
+          <meshLambertMaterial color={["#3E8E41", "#4C9F45", "#357A38"][(i + j) % 3]} flatShading />
+        </mesh>
+      ))}
     </group>
   );
 }

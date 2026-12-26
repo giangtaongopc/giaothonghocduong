@@ -1,5 +1,5 @@
 // Bản vá nhóm 13 "Cầu hẹp và cầu nông thôn" (26/12/2026): dựng lại BM061–BM065 theo lời kể ngân hàng. Cầu bê tông qua kênh có cao độ thật (`terrain`),
-// thứ che tầm nhìn là đỉnh dốc cầu (BM061, BM065), tường đầu cầu (BM063), xe chở hàng phía trước (BM064); BM062 là vùng mù bên phải ô tô.
+// thứ che tầm nhìn là đỉnh dốc cầu (BM061, BM065), mố cầu và bụi cây (BM063), xe chở hàng phía trước (BM064); BM062 là vùng mù bên phải ô tô.
 // Lúc "nhìn thấy" tính bằng đúng phép tính mảng tím của web (scene/tamNhin.ts: docChe, bongChe – người cao 1,4 m) nên lời kể, mảng tím và va chạm khớp
 // nhau (có test). Phản xạ 0,75 s rồi mới phanh, va chạm = chồng lấn thân xe.
 // Luật đối chiếu nguyên văn Luật 36/2024/QH15 (Doc/Văn Bản luật/_text/36_2024_QH15_tu-docx.txt) và QCVN 41:2024 Phụ lục C mục C.12:
@@ -39,8 +39,8 @@ interface Cau {
   them?: Vung[];
   /** không trồng cây trong khoảng x này (phía nam) */
   trong?: [number, number];
-  /** tường đầu cầu phía nam thay lan can từ x này */
-  tuong?: number;
+  /** lan can kiểu cầu nông thôn thật: gờ đỏ trắng thấp, trụ trắng đầu đỏ, hai thanh ngang */
+  son?: boolean;
 }
 const caoCau = (c: Cau) => (x: number) => (Math.abs(x) < c.nua ? (c.H / 2) * (1 + Math.cos((Math.PI * x) / c.nua)) : 0);
 
@@ -89,8 +89,8 @@ function dungCau(sc: SceneJson, c: Cau) {
       ],
       2,
       (x) => zx(x),
-    );
-  objects.push(...day(-c.nua, c.nua, yl), ...day(-c.nua, c.tuong ?? c.nua, -yl));
+    ).map((o) => (c.son ? { ...o, kieu: "cau_son", w: 0.2, h: 1.05 } : o));
+  objects.push(...day(-c.nua, c.nua, yl), ...day(-c.nua, c.nua, -yl));
   for (const xt of [-c.kenh / 2, c.kenh / 2])
     objects.push({ kind: "pillar", shape: "box", x: xt, y: 0, l: 0.7, w: r2(c.mep * 1.7), h: r2(Math.max(0.3, zx(xt) - 0.8)), rot: 0 });
   for (const sy of [-1, 1])
@@ -364,9 +364,9 @@ export function vaBM062(sc: SceneJson) {
 
 // ───────────────────────── BM063 ─────────────────────────
 /**
- * BM063 – cầu hai làn; tường đầu cầu phía nam cao hơn tầm mắt che đường nhỏ rộng 4 m nằm sát chân cầu. Xe đạp từ đường nhỏ đi ra.
+ * BM063 – cầu hai làn; mố cầu và bụi cây sát taluy che đường nhỏ rộng 4 m nằm ngay chân cầu. Xe đạp từ đường nhỏ đi ra.
  * Đừng làm: đổ dốc nhanh, ôm cua rộng rẽ phải vào đường nhỏ → lấn sang phần đường của xe đạp.
- * Nên làm (Điều 12 khoản 3 điểm d; Điều 15 khoản 2, 3): giảm tốc từ trên cầu, xi nhan phải, nhìn qua đầu tường, nhường xe đạp ra rồi mới rẽ chậm.
+ * Nên làm (Điều 12 khoản 3 điểm d; Điều 15 khoản 2, 3): giảm tốc từ trên cầu, xi nhan phải, nhìn qua mố cầu, nhường xe đạp ra rồi mới rẽ chậm.
  */
 export function vaBM063(sc: SceneJson) {
   const N = 26;
@@ -392,7 +392,7 @@ export function vaBM063(sc: SceneJson) {
     kenh: 10,
     nen: "asphalt",
     trong: [XN - RN - rc - 0.5, XN + RN + rc + 0.5],
-    tuong: 0,
+    son: true,
     them: [
       { kind: "gravel", z: 0, poly: chuNhat(XN - RN - rc - 0.5, -60, XN + RN + rc + 0.5, -YM) },
       { kind: "concrete", z: 0.01, poly: mieng },
@@ -412,32 +412,32 @@ export function vaBM063(sc: SceneJson) {
       "yellow",
     ),
   );
-  // tường đầu cầu: từng đoạn 2 m theo dốc, cao 1,9 m so với mặt đường; đoạn trên kênh chỉ ôm mép dầm
-  const zx = caoCau(cfg);
-  const tuong: { day: P[]; dinh: number }[] = [];
+  // vật che: mố cầu (bệ gắn bảng tên cuối lan can, cao 1,5 m, dày 0,22 m) và bụi cây rậm mọc sát taluy – lan can thưa thì nhìn xuyên qua được
+  const che: { day: P[]; dinh: number }[] = [];
+  const vatChan = (o: Obj & { x: number; y: number; l: number; w: number; h: number }) => {
+    s.objects.push({ shape: "box", rot: 0, ...o });
+    che.push({ day: thanXe(o.x, o.y, 0, -o.l / 2, o.l / 2, o.w / 2), dinh: o.h });
+  };
   const XT = XN - RN - rc;
-  for (let x = 0; x < XT - 1e-9; x += 2) {
-    const zt = zx(x + 1);
-    const z0 = x < cfg.kenh ? r2(Math.max(0, zt - 0.8)) : 0;
-    s.objects.push({
-      kind: "wall",
-      shape: "box",
-      x: x + 1,
-      y: -4.05,
-      l: 2,
-      w: 0.25,
-      h: r2(zt + 1.9 - z0),
-      rot: 0,
-      ...(z0 ? { z0 } : {}),
-      ...(x === XT - 4 ? { label: "Tường đầu cầu" } : {}),
-    });
-    tuong.push({ day: thanXe(x + 1, -4.05, 0, -1, 1, 0.125), dinh: zt + 1.9 });
-  }
+  vatChan({ kind: "wall", kieu: "mo_cau", x: XT - 1, y: -4.05, l: 2, w: 0.22, h: 1.5, label: "Mố cầu" });
+  for (const [x, y, h] of [
+    [14.8, -6.8, 3.4],
+    [17.8, -6.8, 3.3],
+    [20.7, -6.8, 3.1],
+    [23.5, -6.8, 2.9],
+    [26, -6.8, 2.5],
+    // hàng cây bụi ven bờ kênh
+    [15.2, -9.8, 3.6],
+    [15, -12.8, 3.7],
+    [15.3, -15.8, 3.5],
+    [15, -18.8, 3.6],
+  ])
+    vatChan({ kind: "bush", kieu: "bui_ram", x, y, l: 3.1, w: 3.1, h });
   sc.signs.push(
     { code: "W.207b", x: -36, y: -4.6, facing: 0, label: "Giao nhau với đường nhánh" },
     { code: "W.208", x: XN + RN + 0.9, y: -9.5, facing: BAC, label: "Giao nhau với đường ưu tiên" },
   );
-  const khuat = (m: P, d: P) => docChe(z, m, d) || tuong.some((w) => vatChe(z, m, d, w.day, w.dinh));
+  const khuat = (m: P, d: P) => docChe(z, m, d) || che.some((w) => vatChe(z, m, d, w.day, w.dinh));
 
   const X0 = -48;
   const YP = -1.75;
@@ -497,7 +497,7 @@ export function vaBM063(sc: SceneJson) {
     vVa,
   );
 
-  // Nên làm: giảm từ đỉnh cầu, rà tới đầu tường, dừng nhường xe đạp ra, rồi rẽ hẹp sát phải
+  // Nên làm: giảm từ đỉnh cầu, rà tới mố cầu, dừng nhường xe đạp ra, rồi rẽ hẹp sát phải
   const RD = 4.2;
   const xd = XN - 1 - RD;
   const dgD = duongTrucSau(X0, YP, 0, [{ thang: xd - X0 }, { cung: RD, goc: BAC, phai: true }, { thang: 60 }]);
@@ -507,7 +507,7 @@ export function vaBM063(sc: SceneJson) {
   const N0 = xe(dgD, tichPhan(chayD(Infinity), VS, 80), XM);
   const cdN = tichPhan(chayD(Infinity), VS, 80);
   const tDung = dungHan(cdN, 3);
-  // xe đạp ra tới miệng đường nhỏ khi Bạn vừa tới đầu tường
+  // xe đạp ra tới miệng đường nhỏ khi Bạn vừa tới mố cầu
   let y0D = NaN;
   for (let y = -60; y < -8; y += 0.1) {
     const B = xe(dgB(y), cdB(), XD);
@@ -517,12 +517,12 @@ export function vaBM063(sc: SceneJson) {
     }
   }
   const Bd = xe(dgB(y0D), cdB(), XD);
-  // mốc nhìn thấy: lần cuối xe đạp ra khỏi vùng tường / dốc che, trong bán kính 40 m
+  // mốc nhìn thấy: lần cuối xe đạp ra khỏi vùng mố cầu / bụi cây / dốc che, trong bán kính 40 m
   const anD = (t: number) => Math.hypot(tam(N0, t, XM)[0] - tam(Bd, t, XD)[0], tam(N0, t, XM)[1] - tam(Bd, t, XD)[1]) > 40 || khuat(tam(N0, t, XM), tam(Bd, t, XD));
   let tSeen = tDung + 3;
   while (tSeen > 0 && !anD(tSeen)) tSeen -= 0.02;
   tSeen = r2(tSeen + 0.02);
-  let som = 0; // số giây thấy sớm qua đầu tường lúc còn trên đỉnh cầu
+  let som = 0; // số giây thấy sớm lúc còn trên đỉnh cầu
   for (let t = 0; t < tSeen; t += 0.1) if (!anD(t)) som += 0.1;
   const tDi = r2(timLuc(tDung, 60, (t) => diemXe(Bd, t, XD.sau)[0] > XN + 6) + 0.3);
   const D = xe(dgD, tichPhan(chayD(tDi), VS, 80), XM);
@@ -546,10 +546,10 @@ export function vaBM063(sc: SceneJson) {
   ]);
   banQuanSat(sc);
   sai.story =
-    "Bạn thả dốc cầu nhanh, tới sát chân cầu mới xi nhan rồi ôm cua vào đường nhỏ. Tường đầu cầu cao che kín đường nhỏ nên bạn không biết có xe đạp đang đi ra. Cua rộng làm bạn lấn sang phần đường của xe đạp, thấy nhau thì đã ở ngay trước mặt.";
+    "Bạn thả dốc cầu nhanh, tới sát chân cầu mới xi nhan rồi ôm cua vào đường nhỏ. Mố cầu và bụi cây rậm che đường nhỏ nên bạn không biết có xe đạp đang đi ra. Cua rộng làm bạn lấn sang phần đường của xe đạp, thấy nhau thì đã ở ngay trước mặt.";
   dung.story =
-    "Từ trên cầu bạn đã giảm tốc và bật xi nhan phải. Tới đầu tường, bạn đi thật chậm, nhìn qua mép tường thì thấy xe đạp, dừng nhường cho xe đạp ra hẳn. Đường trống, bạn rẽ chậm, đi sát bên phải.";
-  sc.conflict = { x: r2(cham[0]), y: r2(cham[1]), note: "Tường đầu cầu che miệng đường nhỏ sát chân cầu." };
+    "Từ trên cầu bạn đã giảm tốc và bật xi nhan phải. Tới chân cầu, bạn đi thật chậm, nhìn qua mố cầu thì thấy xe đạp, dừng nhường cho xe đạp ra hẳn. Đường trống, bạn rẽ chậm, đi sát bên phải.";
+  sc.conflict = { x: r2(cham[0]), y: r2(cham[1]), note: "Mố cầu và bụi cây che miệng đường nhỏ sát chân cầu." };
   khungTheoBan(sc);
   const b = (sc as unknown as { bounds: number[] }).bounds;
   b[1] = Math.min(b[1], Math.floor(Math.min(tot.y0, y0D) - 3));

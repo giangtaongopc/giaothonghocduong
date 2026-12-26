@@ -444,6 +444,6 @@ QCVN 41:2024/BGTVT Phụ lục C mục C.12 (biển W.212 "Cầu hẹp") và Ph�
 
 1. **BM061** – cầu một xe, hai xe máy cùng tăng ga lên dốc, tới gần đỉnh mới thấy nhau (≈ 23 km/h lúc chạm). Nên làm: vào chỗ tránh, bấm còi, chờ xe đã lên cầu qua hết. Chỗ tránh xe ở hai đầu cầu là phần dựng thêm.
 2. **BM062** – chen vào khe bên phải ô tô trên cầu 4 m, nằm trong điểm mù gương phải, bị ép vào lan can. Nên làm: chờ ở đầu cầu. Bỏ xe ngược chiều của ngân hàng vì cầu chỉ đủ một ô tô.
-3. **BM063** – tường đầu cầu che đường nhỏ sát chân cầu, Bạn cua rộng gặp xe đạp đi ra (≈ 11 km/h lúc chạm). Nên làm: giảm tốc từ trên cầu, xi nhan, nhìn qua mép tường, nhường rồi rẽ sát phải.
+3. **BM063** – mố cầu và bụi cây rậm che đường nhỏ sát chân cầu (sửa theo ảnh cầu thật chủ dự án gửi 26/12: lan can gờ đỏ trắng, trụ trắng, hai thanh ngang thay tường đặc; lan can thưa nhìn xuyên được nên vật che là mố cầu 1,5 m và bụi cây 2,5–3,7 m, số giả định), Bạn cua rộng gặp xe đạp đi ra (≈ 11 km/h lúc chạm). Nên làm: giảm tốc từ trên cầu, xi nhan, nhìn qua mố cầu, nhường rồi rẽ sát phải.
 4. **BM064** – xe tải nhỏ chở hàng cao che người đi xe đạp ngược chiều, Bạn vượt trên cầu hẹp (≈ 26 km/h lúc chạm). Nên làm: giữ khoảng cách ≈ 14 m, không vượt trên cầu.
 5. **BM065** – xe máy hỏng đứng ngay sau đỉnh cầu, chưa có cảnh báo (≈ 28 km/h lúc chạm). Nên làm: qua đỉnh chậm, dừng, nhường xe ngược chiều, đi vòng không đè vạch liền.
