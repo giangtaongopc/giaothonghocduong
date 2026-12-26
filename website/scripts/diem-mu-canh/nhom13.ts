@@ -16,7 +16,7 @@ import { lanCanDoc } from "./nhom8.ts";
 import { khungTheoBan } from "./nhom9.ts";
 
 type Obj = Record<string, unknown> & { kind: string };
-const TAI_NHO: XeCung = { sau: -1.4, truoc: 4.2, nua: 1 }; // xe tải nhỏ 5,6 × 2 m
+export const TAI_NHO: XeCung = { sau: -1.4, truoc: 4.2, nua: 1 }; // xe tải nhỏ 5,6 × 2 m
 const XD: XeCung = { sau: -0.3, truoc: 1.45, nua: 0.3 }; // xe đạp 1,75 × 0,6 m
 const MAT = 1.4; // mắt người đi xe máy (vocab xe_may.eye)
 const CAO = 1.4; // người cần thấy (CAO_CAN_THAY của tamNhin.ts)
@@ -51,7 +51,13 @@ function dungCau(sc: SceneJson, c: Cau) {
   const ground: (Vung & { doc?: boolean })[] = [{ kind: "water", z: 0, poly: chuNhat(-c.kenh, -90, c.kenh, 90) }];
   const mat = (poly: P[], doc = false): Vung & { doc?: boolean } => ({ kind: c.nen, z: 0, poly, ...(doc ? { doc } : {}) });
   // web chỉ xếp lớp 6 nền đầu, nên các mảnh nền không được chồng nhau (chỗ phải chồng thì nâng z 1 cm)
-  const gom = (a: number, b: number): [number, number][] => (a < c.nua ? [[a, c.nua], [c.nua, b]] : [[a, b]]);
+  const gom = (a: number, b: number): [number, number][] =>
+    a < c.nua
+      ? [
+          [a, c.nua],
+          [c.nua, b],
+        ]
+      : [[a, b]];
   for (const s of [-1, 1]) {
     const x = (a: number, b: number): [number, number] => (s < 0 ? [-b, -a] : [a, b]);
     const hop = (a: number, b: number, y0: number, y1: number) => chuNhat(x(a, b)[0], y0, x(a, b)[1], y1);
@@ -112,13 +118,10 @@ function dungCau(sc: SceneJson, c: Cau) {
 }
 type CaoDo = (x: number, y: number) => number;
 const bienCauHep = (sc: SceneJson, x: number, y: number) =>
-  sc.signs.push(
-    { code: "W.212", x: -x, y: -y, facing: 0, label: "Cầu hẹp" },
-    { code: "W.212", x, y, facing: Math.PI, label: "Cầu hẹp" },
-  );
+  sc.signs.push({ code: "W.212", x: -x, y: -y, facing: 0, label: "Cầu hẹp" }, { code: "W.212", x, y, facing: Math.PI, label: "Cầu hẹp" });
 
 // ───────────────────────── tầm nhìn (đúng phép tính mảng tím của web) ─────────────────────────
-const tam = (x: Xe, t: number, k: XeCung) => diemXe(x, t, (k.sau + k.truoc) / 2);
+export const tam = (x: Xe, t: number, k: XeCung) => diemXe(x, t, (k.sau + k.truoc) / 2);
 /** Đỉnh dốc che đường ngắm (docChe – tamNhin.ts). */
 function docChe(z: CaoDo, m: P, d: P) {
   const zm = z(...m) + MAT;
@@ -131,7 +134,7 @@ function docChe(z: CaoDo, m: P, d: P) {
   return false;
 }
 /** Vật che (tường, thân xe tải) cao hơn đầu người: bóng dài 40 m sau vật (bongChe – tamNhin.ts). */
-function vatChe(z: CaoDo, m: P, d: P, day: P[], dinh: number) {
+export function vatChe(z: CaoDo, m: P, d: P, day: P[], dinh: number) {
   if (dinh < z(...m) + CAO) return false;
   const R = 40;
   const xa = day.map(([x, y]): P => {
@@ -143,26 +146,26 @@ function vatChe(z: CaoDo, m: P, d: P, day: P[], dinh: number) {
 }
 
 // ───────────────────────── tiện ích chung ─────────────────────────
-const phanh = (cd: (t: number, q: number, v: number, dt: number) => number, v0: number, tP: number, a: number, tDung = Infinity): CD =>
+export const phanh = (cd: (t: number, q: number, v: number, dt: number) => number, v0: number, tP: number, a: number, tDung = Infinity): CD =>
   tichPhan((t, q, v, dt) => (t >= tP ? Math.max(0, v - a * dt) : cd(t, q, v, dt)), v0, 80, tDung);
-const khongCham = (id: string, het: number, ban: Xe, ds: ((t: number) => P[])[]) => {
+export const khongCham = (id: string, het: number, ban: Xe, ds: ((t: number) => P[])[]) => {
   for (let t = 0; t <= het; t += 0.05) if (ds.some((f) => chongLan(ban.than(t), f(t)))) throw new Error(`${id}: Nên làm chạm lúc ${r2(t)}`);
 };
-const ketSai = (sc: SceneJson, tVa: number, ev: Su[], cham: P, vVa: number) => {
+export const ketSai = (sc: SceneJson, tVa: number, ev: Su[], cham: P, vVa: number) => {
   const sai = sc.variants.wrong;
   sai.events = evSai([...ev, { t: tVa, type: "collision", a: "p", b: "h", x: r2(cham[0]), y: r2(cham[1]), kmh: vVa }], tVa);
   sai.outcome = { collision: true, impactKmh: vVa, with_: "h" };
 };
-const ketDung = (sc: SceneJson, ev: Su[]) => {
+export const ketDung = (sc: SceneJson, ev: Su[]) => {
   sc.variants.right.events = evSapXep(ev);
   sc.variants.right.outcome = { collision: false, impactKmh: 0, with_: null };
 };
 /** Người quan sát là Bạn; bài nói về đỉnh dốc / vật che phía trước nên không vẽ góc khuất thường của gương. */
-const banQuanSat = (sc: SceneJson) => {
+export const banQuanSat = (sc: SceneJson) => {
   const TAT = ["goc_trai_sau", "goc_phai_sau"];
   Object.assign(sc, { observer: { actor: "p", targetH: CAO }, zonesOff: { wrong: TAT, right: TAT } });
 };
-const dungHan = (cd: CD, tu: number) => r2(timLuc(tu, 80, (t) => cd.v(t) < 0.02));
+export const dungHan = (cd: CD, tu: number) => r2(timLuc(tu, 80, (t) => cd.v(t) < 0.02));
 
 // ───────────────────────── BM061 ─────────────────────────
 /**
@@ -238,7 +241,11 @@ export function vaBM061(sc: SceneJson) {
   const tQua = timLuc(0, 60, (t) => diemXe(Hd, t, XM.sau)[0] < XD0 - 2);
   const tDi = r2(tQua + 0.6);
   const T_GIAM = 2;
-  const cdD = tichPhan((t, q, v, dt) => (t < T_GIAM ? V : t < tDi ? Math.min(huongToi(v, 5, 1, 1.2, dt), kipDung(q, qD, 1.3)) : huongToi(v, 5, 1.2, 2, dt)), V, 80);
+  const cdD = tichPhan(
+    (t, q, v, dt) => (t < T_GIAM ? V : t < tDi ? Math.min(huongToi(v, 5, 1, 1.2, dt), kipDung(q, qD, 1.3)) : huongToi(v, 5, 1.2, 2, dt)),
+    V,
+    80,
+  );
   const D = xe(dgD, cdD, XM);
   const tDung = dungHan(cdD, T_GIAM);
   if (tDung > tQua) throw new Error("BM061: Nên làm chưa dừng đã gặp xe kia");
@@ -292,7 +299,15 @@ export function vaBM062(sc: SceneJson) {
   const XRA = 6; // ô tô bắt đầu về bên phải
   const vaoO = doiLan(1.3, 40);
   const dVao = 2 * 40 * Math.sin((vaoO[0] as { goc: number }).goc);
-  const dgO = duongTrucSau(XO, -1.3, 0, [{ thang: 5 }, ...vaoO, { thang: XRA - XO - 5 - dVao }, ...doiLan(-0.8, 60), { thang: 6 }, ...doiLan(-0.5, 40), { thang: 400 }]);
+  const dgO = duongTrucSau(XO, -1.3, 0, [
+    { thang: 5 },
+    ...vaoO,
+    { thang: XRA - XO - 5 - dVao },
+    ...doiLan(-0.8, 60),
+    { thang: 6 },
+    ...doiLan(-0.5, 40),
+    { thang: 400 },
+  ]);
   const cdO = tichPhan(() => VO, VO, 80);
   const O = xe(dgO, cdO, OTO);
   const VM = 7.2;
@@ -330,7 +345,11 @@ export function vaBM062(sc: SceneJson) {
   const tDi = r2(tQua + 0.5);
   const VQ = 5.5;
   const dgD = duongTrucSau(X0, Y, 0, [{ thang: qD + 1 }, ...doiLan(0.7, 20), { thang: 400 }]);
-  const cdD = tichPhan((t, q, v, dt) => (t < 1.5 ? VM : t < tDi ? Math.min(huongToi(v, 5, 1, 1, dt), kipDung(q, qD, 1.5)) : huongToi(v, VQ, 1.2, 2, dt)), VM, 80);
+  const cdD = tichPhan(
+    (t, q, v, dt) => (t < 1.5 ? VM : t < tDi ? Math.min(huongToi(v, 5, 1, 1, dt), kipDung(q, qD, 1.5)) : huongToi(v, VQ, 1.2, 2, dt)),
+    VM,
+    80,
+  );
   const D = xe(dgD, cdD, XM);
   const tDung = dungHan(cdD, 1.5);
   const dung = sc.variants.right;
@@ -445,7 +464,8 @@ export function vaBM063(sc: SceneJson) {
   const VS = 10.5;
   const VR = 5.6;
   const A_CUA = 4; // đang nghiêng xe trong cua nên phanh được ít hơn đường thẳng
-  const chayS = (_t: number, q: number, v: number, dt: number) => (q < xs - X0 ? Math.min(v, Math.sqrt(VR * VR + 2 * 4 * Math.max(0, xs - X0 - q))) : huongToi(v, VR, 1, 4, dt));
+  const chayS = (_t: number, q: number, v: number, dt: number) =>
+    q < xs - X0 ? Math.min(v, Math.sqrt(VR * VR + 2 * 4 * Math.max(0, xs - X0 - q))) : huongToi(v, VR, 1, 4, dt);
   const VB = 3.3;
   const XB = XN + 0.95;
   const R_B = 3.2;
@@ -455,7 +475,12 @@ export function vaBM063(sc: SceneJson) {
   let tot: { y0: number; tThay: number; tVa: number; v: number; diem: number } | null = null;
   for (let y0 = -45; y0 < -8; y0 += 0.1) {
     const B0 = xe(dgB(y0), cdB(), XD);
-    const tThay = timLuc(0, 20, (t) => Math.hypot(tam(S0, t, XM)[0] - tam(B0, t, XD)[0], tam(S0, t, XM)[1] - tam(B0, t, XD)[1]) < 40 && !khuat(tam(S0, t, XM), tam(B0, t, XD)), 0.02);
+    const tThay = timLuc(
+      0,
+      20,
+      (t) => Math.hypot(tam(S0, t, XM)[0] - tam(B0, t, XD)[0], tam(S0, t, XM)[1] - tam(B0, t, XD)[1]) < 40 && !khuat(tam(S0, t, XM), tam(B0, t, XD)),
+      0.02,
+    );
     // chỉ thấy một lần (không lấp ló rồi khuất lại), lúc đã ở chân cầu
     if (tThay < 0 || S0.truc(tThay).x < 12) continue;
     let lo = false;
@@ -515,7 +540,8 @@ export function vaBM063(sc: SceneJson) {
   }
   const Bd = xe(dgB(y0D), cdB(), XD);
   // mốc nhìn thấy: lần cuối xe đạp ra khỏi vùng mố cầu / bụi cây / dốc che, trong bán kính 40 m
-  const anD = (t: number) => Math.hypot(tam(N0, t, XM)[0] - tam(Bd, t, XD)[0], tam(N0, t, XM)[1] - tam(Bd, t, XD)[1]) > 40 || khuat(tam(N0, t, XM), tam(Bd, t, XD));
+  const anD = (t: number) =>
+    Math.hypot(tam(N0, t, XM)[0] - tam(Bd, t, XD)[0], tam(N0, t, XM)[1] - tam(Bd, t, XD)[1]) > 40 || khuat(tam(N0, t, XM), tam(Bd, t, XD));
   let tSeen = tDung + 3;
   while (tSeen > 0 && !anD(tSeen)) tSeen -= 0.02;
   tSeen = r2(tSeen + 0.02);
@@ -634,7 +660,14 @@ export function vaBM064(sc: SceneJson) {
   );
   const D = xe(duongTrucSau(X0, YL, 0, [{ thang: 400 }]), cdD, XM);
   const Bd = xe(dgB(tot.x), cdB(), XD);
-  const tSeen = r2(timLuc(0, 60, (t) => Math.hypot(tam(D, t, XM)[0] - tam(Bd, t, XD)[0], tam(D, t, XM)[1] - tam(Bd, t, XD)[1]) < 40 && !khuat(tam(D, t, XM), tam(Bd, t, XD), t), 0.02));
+  const tSeen = r2(
+    timLuc(
+      0,
+      60,
+      (t) => Math.hypot(tam(D, t, XM)[0] - tam(Bd, t, XD)[0], tam(D, t, XM)[1] - tam(Bd, t, XD)[1]) < 40 && !khuat(tam(D, t, XM), tam(Bd, t, XD), t),
+      0.02,
+    ),
+  );
   const dung = sc.variants.right;
   dung.duration = tron4(timLuc(0, 60, (t) => D.truc(t).x > 18));
   khongCham("BM064", dung.duration, D, [Bd.than, T.than]);

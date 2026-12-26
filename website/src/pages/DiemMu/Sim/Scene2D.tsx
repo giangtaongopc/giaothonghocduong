@@ -162,6 +162,16 @@ export function Scene2D({
         }
         if (o.shape === "poly" && o.poly) return <polygon key={i} points={pts(o.poly)} fill={mau} stroke="#0003" strokeWidth={0.1} />;
         if (o.shape === "cyl") return <circle key={i} cx={o.x} cy={-o.y} r={Math.max(o.l, o.w) / 2} fill={mau} stroke="#0003" strokeWidth={0.1} />;
+        if (o.kieu === "pha")
+          // phà: viền mạn, hai lối hành khách màu xanh, chừa trống khoang xe để thấy xe và người
+          return (
+            <g key={i} transform={`translate(${o.x} ${-o.y}) rotate(${(-o.rot * 180) / Math.PI})`}>
+              <rect x={-o.l / 2} y={-o.w / 2} width={o.l} height={o.w} fill="none" stroke="#2F5D8A" strokeWidth={0.3} />
+              {[-1, 1].map((b) => (
+                <rect key={b} x={-o.l / 2 + 0.5} y={b < 0 ? -o.w / 2 : o.w / 2 - 1.3} width={o.l - 1} height={1.3} fill="#4C8C5B" opacity={0.45} />
+              ))}
+            </g>
+          );
         if (o.kieu === "bui_ram") return <ellipse key={i} cx={o.x} cy={-o.y} rx={o.l * 0.56} ry={o.w * 0.56} fill="#3E8E41" stroke="#0003" strokeWidth={0.1} />;
         return (
           <rect
@@ -356,7 +366,16 @@ function Xe2D({ scene, vocab, variant, actor, t, chu }: { scene: Scene; vocab: V
         </g>
       )}
       <g transform={`rotate(${(-p.h * 180) / Math.PI})`}>
-        {nguoi ? (
+        {d?.kind === "boat" ? (
+          // ghe, tàu: đuôi vuông, mũi nhọn
+          <polygon
+            points={`${-L / 2},${-W * 0.4} ${L * 0.22},${-W / 2} ${L / 2},0 ${L * 0.22},${W / 2} ${-L / 2},${W * 0.4}`}
+            fill={mau}
+            stroke="#1F2937"
+            strokeWidth={0.12}
+            strokeLinejoin="round"
+          />
+        ) : nguoi ? (
           <circle r={Math.max(W, 0.5) / 2 + 0.1} fill={mau} stroke="#1F2937" strokeWidth={0.1} />
         ) : (
           <>

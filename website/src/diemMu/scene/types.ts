@@ -91,9 +91,9 @@ export interface SceneObject {
   z0?: number;
   /** Góc dốc dọc theo hướng `rot` (rad) – lan can theo dốc cầu (bản vá web). */
   doc?: number;
-  /** Cầu nông thôn (BM063): "cau_son" = lan can gờ đỏ trắng, trụ trắng đầu đỏ, hai thanh ngang; "mo_cau" = bệ gắn bảng tên cuối lan can; "bui_ram" = bụi cây rậm sát đất. Nhà (building): "xuong" = nhà xưởng / kho khu công nghiệp (vách tôn, cửa cuốn lớn), "nha_hang" = nhà hàng một tầng có bảng tên (`label`), thay cho nhà phố mặc định. Trụ (pole): "cong" = cổng chào, xà + bảng tên bắc sang trụ đối xứng qua y = 0, "cong_truong" = cổng trường. "truong" = dãy phòng học. Sạp (stall): "xe_day" = xe đẩy hàng. Hàng xe đỗ
+  /** Cầu nông thôn (BM063): "cau_son" = lan can gờ đỏ trắng, trụ trắng đầu đỏ, hai thanh ngang; "mo_cau" = bệ gắn bảng tên cuối lan can; "bui_ram" = bụi cây rậm sát đất. "pha" = thân phà sông: mạn, lối hành khách có mái, buồng lái (sàn phà là nền deck). Nhà (building): "xuong" = nhà xưởng / kho khu công nghiệp (vách tôn, cửa cuốn lớn), "nha_hang" = nhà hàng một tầng có bảng tên (`label`), thay cho nhà phố mặc định. Trụ (pole): "cong" = cổng chào, xà + bảng tên bắc sang trụ đối xứng qua y = 0, "cong_truong" = cổng trường. "truong" = dãy phòng học. Sạp (stall): "xe_day" = xe đẩy hàng. Hàng xe đỗ
    * (moto_row): "xe_dap" = hàng xe đạp thay cho xe máy. */
-  kieu?: "cau_son" | "mo_cau" | "bui_ram" | "xuong" | "nha_hang" | "cong" | "cong_truong" | "truong" | "xe_day" | "xe_dap";
+  kieu?: "pha" | "cau_son" | "mo_cau" | "bui_ram" | "xuong" | "nha_hang" | "cong" | "cong_truong" | "truong" | "xe_day" | "xe_dap";
   /** Cổng trường ("cong_truong"): bề rộng lối đi giữa hai trụ (m), xà + bảng tên bắc về phía +x. */
   rong?: number;
   /** Màu riêng của sạp / xe đẩy (mái che). */
@@ -113,6 +113,8 @@ export interface SceneActor {
   taiXeCua?: string;
   /** (bản vá web) xe hai bánh dựng chân chống, không có người ngồi (xe hỏng – BM065). */
   khongNguoi?: boolean;
+  /** (bản vá web) người lớn mặc áo đúng màu `color` (nhân viên bến phà mặc áo cam). */
+  mauAo?: boolean;
   /** (bản vá web) xe gặp sự cố đứng trên đường: nháy đèn khẩn cấp (cả hai bên) suốt cảnh, mở nắp ca-pô – Luật 36 Điều 18 khoản 7. */
   suCo?: boolean;
   /** (bản vá web) trang bị làm hạn chế tầm nhìn: cột A, hành lý che kính sau, gương lệch, hàng cồng kềnh (nhóm 10). */
@@ -245,7 +247,7 @@ export interface Scene {
    * Dốc cầu (bản vá web): dải y0 ≤ y ≤ y1 có cao độ theo x (nội suy tuyến tính `profile` [x, z]); ngoài dải cao độ 0.
    * `gam`: khoảng x mặt cầu nằm trên khoảng trống (sông) – vẽ dầm mỏng thay vì taluy đắp kín.
    */
-  terrain?: { y0: number; y1: number; profile: [number, number][]; gam?: [number, number] } | null;
+  terrain?: { y0: number; y1: number; profile: [number, number][]; gam?: [number, number]; nuoc?: number } | null;
   camera?: {
     toanCanhDoc?: boolean;
     huong?: number;

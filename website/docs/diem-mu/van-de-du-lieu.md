@@ -447,3 +447,16 @@ QCVN 41:2024/BGTVT Phụ lục C mục C.12 (biển W.212 "Cầu hẹp") và Ph�
 3. **BM063** – mố cầu và bụi cây rậm che đường nhỏ sát chân cầu (sửa theo ảnh cầu thật chủ dự án gửi 26/12: lan can gờ đỏ trắng, trụ trắng, hai thanh ngang thay tường đặc; lan can thưa nhìn xuyên được nên vật che là mố cầu 1,5 m và bụi cây 2,5–3,7 m, số giả định), Bạn cua rộng gặp xe đạp đi ra (≈ 11 km/h lúc chạm). Nên làm: giảm tốc từ trên cầu, xi nhan, nhìn qua mố cầu, nhường rồi rẽ sát phải.
 4. **BM064** – xe tải nhỏ chở hàng cao che người đi xe đạp ngược chiều, Bạn vượt trên cầu hẹp (≈ 26 km/h lúc chạm). Nên làm: giữ khoảng cách ≈ 14 m, không vượt trên cầu.
 5. **BM065** – xe máy hỏng đứng ngay sau đỉnh cầu, chưa có cảnh báo (≈ 28 km/h lúc chạm). Nên làm: qua đỉnh chậm, dừng, nhường xe ngược chiều, đi vòng không đè vạch liền.
+
+## Nhóm 14 – bến phà, đò và đường thủy (26/12/2026)
+
+Dựng ở `website/scripts/diem-mu-canh/nhom14.ts` (ngân hàng không có BM066). Bến phà dùng chung cho BM067 và BM069: bãi chờ trên bờ, cầu dẫn dốc, phà có lối hành khách hai bên; mặt nước thấp hơn bờ (`terrain.nuoc`).
+Luật đối chiếu nguyên văn Luật 36/2024/QH15: Điều 12 khoản 3 (điểm c), Điều 15 khoản 2, Điều 22 khoản 1, Điều 23 khoản 3 (điểm a, b).
+**Số giả định**: kích thước bến, cầu dẫn, phà, ghe, tàu hàng (28 × 6 × 4,5 m, ngân hàng ghi 40 × 7 × 6 m nhưng quá dài so với khung nhìn), tốc độ, gia tốc hãm, phản xạ 0,75 s, mọi khoảng cách. Bến và sông là hình minh hoạ, không theo nơi thật nào.
+
+**Khác ngân hàng, cần thầy cô xem**: ngân hàng để người đi bộ chờ xe lên bến trước. Điều 23 khoản 3 điểm b quy định khi xuống phà thì xe cơ giới xuống trước, người đi bộ xuống sau; khi lên bến thì người đi bộ lên trước, xe lên sau, theo hướng dẫn của người điều khiển giao thông. Vì vậy BM067 dựng lúc xuống phà, BM069 dựng lúc lên bến.
+
+1. **BM067** – xuống phà cùng lúc với xe tải, sát hông phải; xe đánh lái vào hàng đỗ và ép trúng (≈ 9 km/h lúc chạm). Nên làm: chờ trên bờ, xe xuống và dừng hẳn, nhân viên ra hiệu rồi mới xuống.
+2. **BM068** – từ bến phà ra tỉnh lộ, hàng xe chờ phà và quầy hàng che bên trái, gặp ô tô (≈ 36 km/h lúc chạm). Nên làm: dừng trước vạch, nhích lên quan sát, nhường ô tô rồi rẽ phải.
+3. **BM069** – phà cập bến, đứng sát đầu xe tải chờ lên bờ (≈ 5 km/h lúc chạm). Nên làm: đứng ở lối hành khách, người đi bộ lên bờ trước, xe lên sau.
+4. **BM070** – ghe cắt trước mũi tàu hàng, thân tàu che ghe máy đang vượt phía bên kia (≈ 21 km/h lúc chạm). Nên làm: chờ trong miệng kênh, tàu và ghe đi qua hết rồi mới qua phía sau tàu. Hành trình trên sông không thuộc Luật 36/2024/QH15; kho căn cứ chưa có luật giao thông đường thủy nội địa nên cảnh này **không trích điều luật nào**, cách xử lý là lời khuyên an toàn chưa đối chiếu luật.
