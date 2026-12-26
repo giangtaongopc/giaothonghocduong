@@ -39,8 +39,6 @@ interface Cau {
   them?: Vung[];
   /** không trồng cây trong khoảng x này (phía nam) */
   trong?: [number, number];
-  /** lan can kiểu cầu nông thôn thật: gờ đỏ trắng thấp, trụ trắng đầu đỏ, hai thanh ngang */
-  son?: boolean;
 }
 const caoCau = (c: Cau) => (x: number) => (Math.abs(x) < c.nua ? (c.H / 2) * (1 + Math.cos((Math.PI * x) / c.nua)) : 0);
 
@@ -89,7 +87,7 @@ function dungCau(sc: SceneJson, c: Cau) {
       ],
       2,
       (x) => zx(x),
-    ).map((o) => (c.son ? { ...o, kieu: "cau_son", w: 0.2, h: 1.05 } : o));
+    ).map((o) => ({ ...o, kieu: "cau_son", w: 0.2, h: 1.05 })); // kiểu cầu nông thôn thật: gờ đỏ trắng thấp, trụ trắng đầu đỏ, hai thanh ngang
   objects.push(...day(-c.nua, c.nua, yl), ...day(-c.nua, c.nua, -yl));
   for (const xt of [-c.kenh / 2, c.kenh / 2])
     objects.push({ kind: "pillar", shape: "box", x: xt, y: 0, l: 0.7, w: r2(c.mep * 1.7), h: r2(Math.max(0.3, zx(xt) - 0.8)), rot: 0 });
@@ -392,7 +390,6 @@ export function vaBM063(sc: SceneJson) {
     kenh: 10,
     nen: "asphalt",
     trong: [XN - RN - rc - 0.5, XN + RN + rc + 0.5],
-    son: true,
     them: [
       { kind: "gravel", z: 0, poly: chuNhat(XN - RN - rc - 0.5, -60, XN + RN + rc + 0.5, -YM) },
       { kind: "concrete", z: 0.01, poly: mieng },
