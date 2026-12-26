@@ -9,6 +9,7 @@
 // chính xác theo x, bậc thang theo y ≤ DY. Không dùng thư viện ngoài.
 import { angDiff, caoDo, chonDai, dangLui, hienXe, khungRoMooc, observerZones, pointInPoly, poseOf, quanSat, xiNhan, type Pose } from "./engine";
 import type { Pt, Scene, SceneActor, SceneObject, VariantId, Vocab } from "./types";
+import { thayDiemMoi, vungNhinMoi } from "./moiTruong";
 
 /** Màu vùng mù (đỏ) và bóng che (tím) – dùng chung 2D / 3D / chú giải. */
 export const MAU_MU = "#E11D48";
@@ -396,6 +397,7 @@ export function tamNhinBan(scene: Scene, vocab: Vocab, variant: VariantId, t: nu
   const bong = [...vatCheTinh(scene, vocab), ...vatCheXe(scene, vocab, variant, t).filter((v) => v.id !== ban.id)]
     .map((v) => ({ id: v.id, poly: bongChe(mat, v, cao, R) }))
     .filter((b): b is { id: string | undefined; poly: Pt[] } => !!b.poly);
+  const moi = scene.moiTruong && vungNhinMoi(scene.moiTruong, variant, t, mat, poseOf(scene, variant, ban, t).h);
   const che = new Map<number, Khoang>();
   const i0 = Math.max(0, Math.floor((mat.y - R - md.y0) / DY));
   const i1 = Math.min(md.dai.length - 1, Math.ceil((mat.y + R - md.y0) / DY));
@@ -420,6 +422,11 @@ export function tamNhinBan(scene: Scene, vocab: Vocab, variant: VariantId, t: nu
           }
       c = hopKhoang(c, doc);
     }
+    // mưa, sương, chói, đường tối: ngoài quãng nhìn cũng là chỗ Bạn không thấy
+    if (moi) {
+      const k = khoangDaGiac(moi.poly, y);
+      c = hopKhoang(c, moi.trong ? truKhoang(vung, k) : giaoKhoang(k, vung));
+    }
     if (c.length) che.set(i, c);
   }
   return { id: ban.id, mat, mu: new Map(), muThap: new Map(), muNoi: new Map(), xiNhan: 0, che, bong };
@@ -430,6 +437,19 @@ export function tamNhinBan(scene: Scene, vocab: Vocab, variant: VariantId, t: nu
 export function biCheTai(scene: Scene, l: LopQuanSat, x: number, y: number, boQua?: string, cao = scene.observer.targetH): boolean {
   if (l.bong.some((b) => b.id !== boQua && pointInPoly([x, y], b.poly))) return true;
   return docChe(scene, l.mat, x, y, cao);
+}
+
+/** Cả thân người / xe `b` nằm ngoài quãng nhìn của Bạn vì mưa, sương, chói, đường tối (cảnh không có điều kiện đó: luôn false). */
+export function ngoaiQuangNhin(scene: Scene, vocab: Vocab, variant: VariantId, t: number, b: SceneActor): boolean {
+  const mt = scene.moiTruong;
+  const ban = banCua(scene);
+  if (!mt || !ban || ban.id === b.id) return false;
+  const p = poseOf(scene, variant, b, t);
+  const d = vocab.vehicles[b.type];
+  const mat = matCua(scene, vocab, variant, ban, t);
+  const h = poseOf(scene, variant, ban, t).h;
+  const diem: Pt[] = [[p.x, p.y], ...(d ? dayThan(p, -d.L / 2, d.L / 2, d.W / 2) : [])];
+  return !diem.some((q) => thayDiemMoi(mt, variant, t, mat, h, q));
 }
 
 export type LyDo = "vung_mu" | "bi_che";
@@ -460,7 +480,10 @@ export function trangThaiKhuat(scene: Scene, vocab: Vocab, variant: VariantId, t
     for (const a of scene.actors) {
       if (a.id === b.id || a.role === "obstacle" || !hienXe(scene, variant, a, t) || ds.some((d) => d.actor.id === a.id)) continue;
       const p = poseOf(scene, variant, a, t);
-      if (Math.hypot(p.x - b.mat.x, p.y - b.mat.y) < BAN_KINH_CHE && biCheTai(scene, b, p.x, p.y, a.id, CAO_CAN_THAY))
+      if (
+        Math.hypot(p.x - b.mat.x, p.y - b.mat.y) < BAN_KINH_CHE &&
+        (biCheTai(scene, b, p.x, p.y, a.id, CAO_CAN_THAY) || ngoaiQuangNhin(scene, vocab, variant, t, a))
+      )
         ds.push({ actor: a, nguoiQuanSat: b.id, lyDo: "bi_che" });
     }
   return { ds };
@@ -483,6 +506,7 @@ export function thay(scene: Scene, vocab: Vocab, variant: VariantId, t: number, 
     for (const z of chonDai(d.trailer.zones, h))
       zones.push(z.poly.map((q) => [kr.x + q[0] * Math.cos(kr.h) - q[1] * Math.sin(kr.h), kr.y + q[0] * Math.sin(kr.h) + q[1] * Math.cos(kr.h)] as Pt));
   if (zones.some((z) => pointInPoly([p.x, p.y], z))) return { thay: false, lyDo: "vung_mu" };
+  if (a.id === banCua(scene)?.id && ngoaiQuangNhin(scene, vocab, variant, t, b)) return { thay: false, lyDo: "bi_che" };
   // đường ngắm: thấy được MỘT phần thân B (tâm hoặc một góc thân) là thấy
   const mat = matCua(scene, vocab, variant, a, t);
   const che = [...vatCheTinh(scene, vocab), ...vatCheXe(scene, vocab, variant, t).filter((v) => v.id !== a.id && v.id !== b.id)];

@@ -10,6 +10,14 @@ import type { HeavyId } from "@/game/logic/heavy";
 /** Lớp three.js chỉ khung thu nhỏ thấy: chính chiếc xe hai bánh của bạn (máy chính đã có buồng lái thay). */
 export const LOP_KHUNG_NHO = 5;
 
+/** Lớp phủ trước mắt người lái (giọt nước, lóa…) vẽ sau khung chính, trước khung Toàn cảnh nhỏ. */
+export interface LopPhu {
+  scene: THREE.Scene;
+  may: THREE.Camera;
+  capNhat: () => void;
+  bo: () => void;
+}
+
 /** Vai người chơi → buồng lái có gương; null = đi bộ (không gương). */
 export function loaiGhe(type: string): SeatKind | null {
   if (type === "xe_may" || type === "xe_ga") return "xe-may";
@@ -46,7 +54,7 @@ const tmpMau = new THREE.Color();
  * Vẽ khung hình chính rồi vẽ thêm khung Toàn cảnh thu nhỏ ở góc TRÊN BÊN TRÁI (viền trắng; chữ FPS đã dời sang cạnh nút góc máy) – không che tầm nhìn phía trước và gương. Dùng useFrame ưu tiên 1 nên
  * R3F không tự vẽ – thành phần này chỉ gắn khi đang ở góc "Mắt bạn".
  */
-export function KhungNho({ may }: { may: THREE.PerspectiveCamera }) {
+export function KhungNho({ may, phu }: { may: THREE.PerspectiveCamera; phu?: LopPhu }) {
   const { gl, scene, camera, size } = useThree();
   useLayoutEffect(() => {
     may.layers.enable(0);
@@ -58,6 +66,12 @@ export function KhungNho({ may }: { may: THREE.PerspectiveCamera }) {
     gl.setScissorTest(false);
     gl.setViewport(0, 0, W, H);
     gl.render(scene, camera);
+    if (phu) {
+      phu.capNhat();
+      gl.autoClear = false;
+      gl.render(phu.scene, phu.may);
+      gl.autoClear = true;
+    }
     const w = Math.round(Math.min(W * 0.42, Math.max(140, W * 0.26)));
     const h = Math.round(w * 0.62);
     const le = 12;
@@ -78,7 +92,13 @@ export function KhungNho({ may }: { may: THREE.PerspectiveCamera }) {
       may.aspect = w / h;
       may.updateProjectionMatrix();
     }
+    // cảnh có thời tiết: khung nhỏ dùng sương nhẹ hơn mắt Bạn để người xem vẫn thấy các xe
+    const f = scene.fog as THREE.Fog | null;
+    const nho = scene.userData.suongNho as [number, number] | undefined;
+    const cu = f && nho ? ([f.near, f.far] as const) : null;
+    if (f && nho) [f.near, f.far] = nho;
     gl.render(scene, may);
+    if (f && cu) [f.near, f.far] = cu;
     gl.setScissorTest(false);
     gl.setViewport(0, 0, W, H);
   }, 1);
