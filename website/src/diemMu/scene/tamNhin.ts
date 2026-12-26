@@ -141,7 +141,10 @@ export function baoLoi(pts: Pt[]): Pt[] {
 // ---------------------------------------------------------------------------------------------------- mặt đi được (tĩnh)
 // chỉ làn đường (nhựa, bê tông, bãi đỗ) + vỉa hè, đảo giao thông: cỏ, ruộng, lề sỏi, đất không vẽ vùng (chủ dự án 20/12/2026, BM041:
 // "ngoài làn đường là phải ẩn")
-const NEN_DI_DUOC = new Set(["asphalt", "sidewalk", "concrete", "parking", "island"]);
+const NEN_DI_DUOC = new Set(["asphalt", "sidewalk", "concrete", "parking", "island", "deck"]);
+/** Bạn đi ghe (BM070): "mặt đi được" là mặt nước, không phải bờ. */
+const THUYEN = new Set(["ghe", "tau_hang"]);
+const diThuyen = (scene: Scene) => scene.actors.some((a) => a.role === "player" && THUYEN.has(a.type));
 /** Vật đặc – không ai đứng trong đó. */
 const VAT_DAC = new Set(["building", "wall", "cliff", "mound", "pillar", "tunnel_wall", "ramp_wall", "container_stack"]);
 /** Vật che tầm nhìn (đặc hoặc rậm). Cây: tán cao hơn tầm mắt, thân nhỏ → không tính. Lan can thấp (≤ 1 m) → không tính. */
@@ -176,8 +179,9 @@ export function matDiDuoc(scene: Scene): MatDiDuoc {
   const [, by0, , by1] = scene.bounds;
   const y0 = Math.floor(by0 / DY) * DY;
   const n = Math.ceil((by1 - y0) / DY) + 1;
-  const nen = scene.ground.filter((g) => NEN_DI_DUOC.has(g.kind));
-  const nuoc = scene.ground.filter((g) => g.kind === "water");
+  const thuyen = diThuyen(scene);
+  const nen = scene.ground.filter((g) => (thuyen ? g.kind === "water" : NEN_DI_DUOC.has(g.kind)));
+  const nuoc = thuyen ? [] : scene.ground.filter((g) => g.kind === "water");
   const dac = scene.objects.filter((o) => VAT_DAC.has(o.kind) && !(o.z0 && o.z0 > 2) && !duoiMatDuong(scene, o)).map(dayVat);
   const dai: Khoang[] = [];
   for (let i = 0; i < n; i++) {
@@ -249,7 +253,7 @@ function vatCheXe(scene: Scene, vocab: Vocab, variant: VariantId, t: number): Va
   const out: VatChe[] = [];
   for (const a of scene.actors) {
     const d = vocab.vehicles[a.type];
-    if (!d || d.kind !== "vehicle" || !hienXe(scene, variant, a, t)) continue;
+    if (!d || (d.kind !== "vehicle" && d.kind !== "boat") || !hienXe(scene, variant, a, t)) continue;
     const p = poseOf(scene, variant, a, t);
     const z = caoDo(scene, p.x, p.y);
     out.push({ id: a.id, day: dayThan(p, -d.L / 2, d.L / 2, d.W / 2), dinh: z + d.H });

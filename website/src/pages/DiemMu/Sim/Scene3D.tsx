@@ -543,6 +543,7 @@ function Vat({ o, vocab, i }: { o: SceneObject; vocab: Vocab; i: number }) {
         <meshLambertMaterial color={mau} />
       </mesh>
     );
+  if (o.kieu === "pha") return <Pha o={o} />;
   if (o.kieu === "cau_son") return <LanCanSon o={o} />;
   if (o.kieu === "mo_cau") return <MoCau o={o} />;
   if (o.kieu === "bui_ram") return <BuiRam o={o} i={i} />;
@@ -615,10 +616,11 @@ function MatDoc({ g, scene, mau }: { g: Scene["ground"][number]; scene: Scene; m
       const [xa, xb, ya, yb] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
       const nang = g.kind === "sidewalk" ? 0.15 : 0;
       const gam = scene.terrain?.gam;
+      const chan = scene.terrain?.nuoc ?? 0; // chân nền dốc: mặt đất, hoặc mặt nước thấp hơn bờ (bến phà)
       const n = Math.max(1, Math.ceil(xb - xa));
       const pos: number[] = [];
       const z = (x: number) => caoDo(scene, x, (ya + yb) / 2) + nang + g.z;
-      const day = (x: number) => (gam && x > gam[0] && x < gam[1] ? Math.max(0, z(x) - 0.8 - nang) : 0);
+      const day = (x: number) => (gam && x > gam[0] && x < gam[1] ? Math.max(chan, z(x) - 0.8 - nang) : chan);
       for (let k = 0; k < n; k++) {
         const x0 = xa + ((xb - xa) * k) / n;
         const x1 = xa + ((xb - xa) * (k + 1)) / n;
@@ -725,6 +727,102 @@ function BuiRam({ o, i }: { o: SceneObject; i: number }) {
   );
 }
 
+/** Phà sông: hai mạn có lan can, lối hành khách hai bên có mái + ghế, buồng lái trên cao, cửa phà hai đầu. Hình minh hoạ, không theo phà thật nào. */
+function Pha({ o }: { o: SceneObject }) {
+  const { l, w } = o;
+  const LOI = 1.3; // bề rộng lối hành khách
+  const cot = Math.max(3, Math.round(l / 8));
+  const buong = l / 2 - 6; // buồng lái gần đuôi, xa cầu dẫn
+  return (
+    <group position={[o.x, o.z0 ?? 0, -o.y]} rotation={[0, o.rot, 0]}>
+      {/* thân phà dưới sàn, vệt sơn đỏ sát nước */}
+      <Khoi p={[0, -0.22, 0]} s={[l, 0.4, w + 0.3]} mau="#2F5D8A" />
+      <Khoi p={[0, -0.36, 0]} s={[l + 0.02, 0.12, w + 0.32]} mau="#C0392B" />
+      {[-1, 1].map((ben) => (
+        <group key={ben} position={[0, 0, ben * (w / 2)]}>
+          <Khoi p={[0, 0.5, 0]} s={[l, 1, 0.1]} mau="#F1F3F5" />
+          <Khoi p={[0, 1.04, 0]} s={[l, 0.09, 0.14]} mau="#2F5D8A" />
+          {/* mái che nửa phía đuôi (nửa trước để trống cho dễ thấy người) + cột + ghế dài, vạch vàng ngăn với chỗ xe */}
+          <Khoi p={[l * 0.25 - 0.6, 2.45, -ben * (LOI / 2)]} s={[l * 0.5 - 2, 0.08, LOI + 0.1]} mau="#4C8C5B" />
+          {Array.from({ length: cot }, (_, k) => (
+            <Khoi key={k} p={[0.6 + ((l / 2 - 2.4) * k) / (cot - 1), 1.7, 0]} s={[0.09, 1.5, 0.09]} mau="#E9ECEF" />
+          ))}
+          <Khoi p={[1.5, 0.42, -ben * 0.22]} s={[l - 10, 0.07, 0.3]} mau="#B08968" />
+          <Khoi p={[0, 0.03, -ben * LOI]} s={[l - 1, 0.02, 0.12]} mau="#F2C230" />
+        </group>
+      ))}
+      {/* buồng lái đặt trên cao phía một mạn, chừa trống khoang xe */}
+      <group position={[buong, 0, w / 2 - LOI / 2]}>
+        <Khoi p={[0, 1.7, 0]} s={[2.4, 1.6, LOI - 0.1]} mau="#F8F9FA" />
+        <Khoi p={[0, 3.5, 0]} s={[3, 2, LOI + 0.7]} mau="#F8F9FA" />
+        <Khoi p={[0, 3.75, 0]} s={[3.06, 0.75, LOI + 0.76]} mau="#3B5B76" />
+        <Khoi p={[0, 4.58, 0]} s={[3.5, 0.14, LOI + 1.1]} mau="#C0392B" />
+      </group>
+    </group>
+  );
+}
+
+/** Thân thuyền nhìn từ trên: đuôi vuông, mũi nhọn; đùn theo chiều cao rồi đặt nằm. */
+function ThanThuyen({ L, W, cao, y, mau }: { L: number; W: number; cao: number; y: number; mau: string }) {
+  const geo = useDispose(
+    useMemo(() => {
+      const s = new THREE.Shape();
+      s.moveTo(-L / 2, -W * 0.4);
+      s.lineTo(L * 0.22, -W / 2);
+      s.quadraticCurveTo(L * 0.42, -W * 0.36, L / 2, 0);
+      s.quadraticCurveTo(L * 0.42, W * 0.36, L * 0.22, W / 2);
+      s.lineTo(-L / 2, W * 0.4);
+      s.closePath();
+      return new THREE.ExtrudeGeometry(s, { depth: cao, bevelEnabled: false }).rotateX(-Math.PI / 2);
+    }, [L, W, cao]),
+  );
+  return (
+    <mesh geometry={geo} position={[0, y, 0]}>
+      <meshLambertMaterial color={mau} />
+    </mesh>
+  );
+}
+
+/** Ghe gỗ gắn máy: thân gỗ mũi nhọn, lòng ghe sẫm, người lái đứng phía đuôi, máy đuôi tôm. */
+function Ghe({ L, W, mau }: { L: number; W: number; mau: string }) {
+  return (
+    <group>
+      <ThanThuyen L={L} W={W} cao={0.6} y={-0.12} mau={mau} />
+      <ThanThuyen L={L * 0.88} W={W * 0.78} cao={0.03} y={0.48} mau="#5B3A21" />
+      {[-0.05, 0.2].map((k) => (
+        <Khoi key={k} p={[L * k, 0.54, 0]} s={[0.25, 0.06, W * 0.86]} mau="#C99A5B" />
+      ))}
+      <Khoi p={[-L / 2 + 0.25, 0.75, 0]} s={[0.5, 0.35, 0.35]} mau="#343A40" />
+      <group position={[-L / 2 - 0.6, 0.35, 0]} rotation={[0, 0, 0.42]}>
+        <Khoi p={[0, 0, 0]} s={[1.7, 0.06, 0.06]} mau="#868E96" />
+      </group>
+      <group position={[-L * 0.27, 0.5, 0]}>
+        <Pedestrian rotationY={-Math.PI / 2} nguoiLon ao="#F76707" />
+      </group>
+    </group>
+  );
+}
+
+/** Tàu hàng sông: thân thép mũi nhọn, vệt đỏ mớn nước, nắp hầm hàng, buồng lái ở đuôi. H = đỉnh thân + hàng. */
+function TauHang({ L, W, H, mau }: { L: number; W: number; H: number; mau: string }) {
+  const mep = H * 0.5;
+  return (
+    <group>
+      <ThanThuyen L={L} W={W + 0.04} cao={0.5} y={-0.1} mau="#A5302A" />
+      <ThanThuyen L={L} W={W} cao={mep - 0.4} y={0.4} mau={mau} />
+      <ThanThuyen L={L * 0.95} W={W * 0.9} cao={0.04} y={mep} mau="#ADB5BD" />
+      {/* hầm hàng chở đầy, phủ bạt */}
+      <Khoi p={[L * 0.05, (mep + H) / 2, 0]} s={[L * 0.56, H - mep, W * 0.76]} mau="#7A8B6F" />
+      {[-0.18, -0.04, 0.1, 0.24].map((k) => (
+        <Khoi key={k} p={[L * k + L * 0.02, (mep + H) / 2 + 0.03, 0]} s={[0.18, H - mep + 0.04, W * 0.78]} mau="#5F6F57" />
+      ))}
+      <Khoi p={[-L * 0.37, mep + 1.5, 0]} s={[L * 0.15, 3, W * 0.72]} mau="#F8F9FA" />
+      <Khoi p={[-L * 0.37, mep + 2.3, 0]} s={[L * 0.152, 0.7, W * 0.73]} mau="#33506B" />
+      <Khoi p={[-L * 0.37, mep + 3.08, 0]} s={[L * 0.17, 0.16, W * 0.8]} mau="#C0392B" />
+    </group>
+  );
+}
+
 const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: Vocab }) {
   // `facing` trong dữ liệu = hướng đi của dòng xe mà biển phục vụ → mặt biển nhìn ngược lại; cỡ biển đường đô thị (hệ số 1)
   const bienQcvn = useMemo<SignSpot[]>(
@@ -738,7 +836,7 @@ const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: V
   return (
     <>
       {/* nền cỏ ngoài phố, rộng hơn khung cảnh */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[(x0 + x1) / 2, -0.05, -(y0 + y1) / 2]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[(x0 + x1) / 2, (scene.terrain?.nuoc ?? 0) - 0.05, -(y0 + y1) / 2]}>
         <planeGeometry args={[x1 - x0 + 300, y1 - y0 + 300]} />
         <meshLambertMaterial color="#9CC977" />
       </mesh>
@@ -1290,6 +1388,7 @@ function XeView({
   const lon = XE_LON[actor.type];
   const laOTo = actor.type === "o_to_con" || actor.type === "o_to_suv" || actor.type === "taxi";
   const laNguoi = LA_NGUOI(actor.type, vocab);
+  const thuyen = d?.kind === "boat";
   const nghieng = useRef<THREE.Group>(null);
   // người lái xe hai bánh xuống xe (BM050 xếp lại hàng): lúc đó chỉ vẽ xe không người
   const nguoiNgoai = ride ? scene.actors.find((a) => a.taiXeCua === actor.id && a.hien?.[variant]) : undefined;
@@ -1430,11 +1529,18 @@ function XeView({
           <Van color={mau} />
           <GuongXiNhan k={DEN_VAN} mau={mau} trai={xi[0]} phai={xi[1]} />
         </group>
+      ) : thuyen ? (
+        // ngồi trên ghe (Mắt bạn): không vẽ ghe của chính bạn trước mắt máy chính
+        <ChiLop lop={anNguoi ? LOP_KHUNG_NHO : 0}>{actor.type === "tau_hang" ? <TauHang L={L} W={W} H={H} mau={mau} /> : <Ghe L={L} W={W} mau={mau} />}</ChiLop>
       ) : laNguoi ? (
         // người đi bộ đã vẽ: học sinh / trẻ em (áo trắng, ba lô) hoặc người lớn (không ba lô) – mặt hướng −Z → quay −90°,
         // co theo chiều cao trong dữ liệu
         <group scale={H / 1.6}>
-          <Pedestrian rotationY={-Math.PI / 2} nguoiLon={actor.type !== "hoc_sinh" && actor.type !== "tre_em"} ao={scene.moiTruong ? actor.color : undefined} />
+          <Pedestrian
+            rotationY={-Math.PI / 2}
+            nguoiLon={actor.type !== "hoc_sinh" && actor.type !== "tre_em"}
+            ao={scene.moiTruong || actor.mauAo ? actor.color : undefined}
+          />
         </group>
       ) : (
         <>
@@ -1463,7 +1569,7 @@ function XeView({
           </TiaCotA3D>
         </ChiLop>
       )}
-      {!laNguoi && !ride && !tl && (
+      {!laNguoi && !ride && !tl && !thuyen && (
         <group ref={phanh} visible={false}>
           {[W * 0.33, -W * 0.33].map((z) => (
             <mesh key={z} position={[-L / 2 - 0.03, Math.min(H * 0.5, 0.8), z]} material={DEN_PHANH}>
@@ -1472,7 +1578,7 @@ function XeView({
           ))}
         </group>
       )}
-      {!laNguoi && !ride && !tl && (
+      {!laNguoi && !ride && !tl && !thuyen && (
         // đèn lùi trắng – sáng khi xe đang chạy lùi
         <group ref={lui} visible={false}>
           {[W * 0.16, -W * 0.16].map((z) => (

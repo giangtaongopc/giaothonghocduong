@@ -60,6 +60,7 @@ import { vaBM046, vaBM048, vaBM049, vaBM050 } from "./diem-mu-canh/nhom10.ts";
 import { vaBM052, vaBM053, vaBM055 } from "./diem-mu-canh/nhom11.ts";
 import { vaBM056, vaBM057, vaBM058, vaBM059, vaBM060 } from "./diem-mu-canh/nhom12.ts";
 import { vaBM061, vaBM062, vaBM063, vaBM064, vaBM065 } from "./diem-mu-canh/nhom13.ts";
+import { vaBM067, vaBM068, vaBM069, vaBM070 } from "./diem-mu-canh/nhom14.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const nguon = resolve(root, "../nganhangthoatdiemmu/Sinh Tinh Huong Auto");
@@ -120,6 +121,10 @@ const DA_LAM = [
   "BM063",
   "BM064",
   "BM065",
+  "BM067",
+  "BM068",
+  "BM069",
+  "BM070",
 ];
 
 const DO_XE = (x: number, y: number, facing = 0): Sign => ({ code: "I.408", x, y, facing, label: "Nơi đỗ xe" });
@@ -343,6 +348,10 @@ const VA_CANH: Record<string, (sc: SceneJson) => void> = {
   BM063: (sc) => (vaBM063(sc), khungChuaXuatPhat(sc)),
   BM064: (sc) => (vaBM064(sc), khungChuaXuatPhat(sc)),
   BM065: (sc) => (vaBM065(sc), khungChuaXuatPhat(sc)),
+  BM067: (sc) => (vaBM067(sc), khungChuaXuatPhat(sc)),
+  BM068: (sc) => (vaBM068(sc), khungChuaXuatPhat(sc)),
+  BM069: (sc) => (vaBM069(sc), khungChuaXuatPhat(sc)),
+  BM070: (sc) => (vaBM070(sc), khungChuaXuatPhat(sc)),
 };
 
 /**
@@ -382,5 +391,9 @@ for (const id of DA_LAM) {
   chieuCaoMucTieu(ban);
   writeFileSync(resolve(ra, `${id}.json`), JSON.stringify(ban) + "\n");
 }
-writeFileSync(resolve(ra, "vocab.json"), readFileSync(resolve(nguon, "vocab.json"))); // chép nguyên tệp
+// chép nguyên tệp, chỉ đổi tàu hàng 40 × 7 × 6 m thành cỡ tàu hàng sông 28 × 6 × 4,5 m (số giả định – BM070)
+const tuVung = readFileSync(resolve(nguon, "vocab.json"), "utf8");
+const tauMoi = tuVung.replace(/("tau_hang": \{\s*"name": "[^"]*",\s*"L": )40\.0(,\s*"W": )7\.0(,\s*"H": )6\.0/, "$128.0$26.0$34.5");
+if (tauMoi === tuVung) throw new Error("vocab.json: không tìm thấy kích thước tau_hang để đổi");
+writeFileSync(resolve(ra, "vocab.json"), tauMoi);
 console.log(`Đã ghi ${DA_LAM.length} cảnh + vocab.json → ${ra}`);
