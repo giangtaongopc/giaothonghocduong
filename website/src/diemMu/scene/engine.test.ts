@@ -2063,6 +2063,11 @@ describe("nhóm 16 – đường đèo và khúc cua miền núi", () => {
       for (const v of ["wrong", "right"] as const) {
         expect(sc.variants[v].xiNhan!.p[0][2], `${id} ${v}`).toBe(huong);
         expect(sc.variants[v].xiNhan!.h[0][2], `${id} ${v}`).toBe(-huong);
+        // Bạn bật xi nhan từ xa (trước cua hơn 20 m) và giữ tới khi vào cua, kể cả lúc dừng chờ
+        const { p } = sc.variants[v].tracks;
+        const [bat, tat] = sc.variants[v].xiNhan!.p[0];
+        expect(p.find((q) => q[0] >= bat)![1], `${id} ${v} xi nhan muộn`).toBeLessThan(-20);
+        expect(tat, `${id} ${v} tắt sớm`).toBeGreaterThan(p.find((q) => q[1] >= 0)![0]);
       }
       for (const [, x, y, , vt] of sc.variants.right.tracks.p) {
         const r = x > 0 ? Math.hypot(x, y) : Math.abs(y);

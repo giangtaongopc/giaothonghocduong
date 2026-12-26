@@ -109,10 +109,10 @@ function cuaTayAo(sc: SceneJson, R: number, M: number, H: number) {
   const che: Che[] = khoi.map((day) => ({ day, dinh: H }));
   return { u, che, chan };
 }
-/** Xi nhan qua cua tay áo: bật khi mũi xe còn cách đầu cua 14 m, tắt khi đã ra khỏi cua. */
+/** Xi nhan qua cua tay áo: bật khi xe còn cách đầu cua 27 m, tắt khi đã ra khỏi cua. */
 const xnCua = (X: Xe, den: number, trai: boolean): XN => {
   const y = (t: number) => X.truc(t).y;
-  const vao = timLuc(0, 60, (t) => X.truc(t).x > -14, 0.05);
+  const vao = timLuc(0, 60, (t) => X.truc(t).x > -27, 0.05);
   const ra = timLuc(Math.max(0, vao), 90, (t) => (trai ? y(t) > 5 : y(t) < -5) && X.truc(t).x < 1, 0.05);
   return [[r2(Math.max(0, vao)), r2(Math.min(den, khongSau(ra))), trai ? 1 : -1]];
 };
@@ -396,24 +396,24 @@ export function vaBM078(sc: SceneJson) {
   dung.duration = tron4(timLuc(tDi, 90, (t) => gocQuanh(D.truc(t)) < -0.9 && D.truc(t).x > 0, 0.05));
   khongCham("BM078", dung.duration, D, [O.than]);
   dung.tracks = { p: vet(D, dung.duration), h: vet(O, dung.duration) };
-  dung.xiNhan = { p: [[r2(tDi - 1), dung.duration, -1]], h: xnCua(O, dung.duration, true) };
+  dung.xiNhan = { p: xnCua(D, dung.duration, false), h: xnCua(O, dung.duration, true) };
   sc.actors = [
     { id: "p", type: "xe_may", role: "player", label: "Bạn (xe máy)" },
     { id: "h", type: "xe_khach", role: "hazard", label: "Xe khách ngược chiều", color: "#1971c2" },
   ];
   ketDung(sc, [
     { t: 1, type: "giam_toc", by: "p" },
+    { t: dung.xiNhan.p[0][0], type: "xi_nhan", by: "p", huong: -1 },
     { t: r2(timLuc(0, 40, (t) => D.truc(t).x > -24)), type: "coi", by: "p" },
     { t: tSeen, type: "seen", by: "p", target: "h" },
     { t: tDung, type: "wait", by: "p" },
-    { t: r2(tDi - 1), type: "xi_nhan", by: "p", huong: -1 },
     { t: tDi, type: "go", by: "p" },
   ]);
   banQuanSat(sc);
   sai.story =
     "Bạn vào cua tay áo hẹp mà không giảm tốc. Vách núi che nên tới gần mới thấy xe khách dài đang ôm cua. Bạn tưởng còn đủ chỗ, cố chui qua khe giữa xe khách và vách núi; bánh sau xe khách chạy lết vào phía trong, thân xe quét sang đúng phần đường của bạn.";
   dung.story =
-    "Bạn giảm tốc từ xa và bấm còi. Vừa thấy xe khách ôm cua, bạn dừng lại trước cua, sát bên phải, nhường hết khoảng trống cho xe khách. Khi đuôi xe khách đã ra khỏi cua và đi qua hẳn, bạn mới bật xi nhan rồi đi tiếp.";
+    "Bạn giảm tốc từ xa, bật xi nhan phải và bấm còi. Vừa thấy xe khách ôm cua, bạn dừng lại trước cua, sát bên phải, nhường hết khoảng trống cho xe khách. Khi đuôi xe khách đã ra khỏi cua và đi qua hẳn, bạn mới đi tiếp.";
   sc.conflict = {
     x: r2(cham[0]),
     y: r2(cham[1]),
