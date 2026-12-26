@@ -1964,6 +1964,15 @@ describe("nhóm 15 – đường ven sông, kênh rạch", () => {
     expect(Math.min(...sc.variants.wrong.tracks.p.map(lech))).toBeLessThan(12.7);
     expect(Math.min(...sc.variants.right.tracks.p.map(lech))).toBeGreaterThan(13.6);
     expect(Math.max(...sc.variants.right.tracks.p.filter((q) => q[1] > -5).map((q) => q[4]))).toBeLessThan(5);
+    // cả hai xe xi nhan từ trước cua: Bạn rẽ trái, xe kia rẽ phải
+    for (const v of ["wrong", "right"] as const) {
+      const { xiNhan: xn, tracks } = sc.variants[v];
+      const vaoCua = tracks.p.find((q) => q[1] >= 0)![0];
+      expect(xn!.p[0][2]).toBe(1);
+      expect(xn!.h[0][2]).toBe(-1);
+      expect(xn!.p[0][0], v).toBeLessThan(vaoCua - 2);
+      expect(xn!.p[0][1], v).toBeGreaterThan(vaoCua);
+    }
   });
 
   it("BM072: xe hỏng có đèn khẩn cấp + biển tam giác phía sau; Nên làm nhường ô tô qua hẳn rồi mới vòng qua", () => {
