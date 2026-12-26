@@ -20,3 +20,22 @@ export function reloadOnce(): boolean {
   window.location.reload();
   return true;
 }
+
+/** Tệp code chính (/assets/index-xxxx.js) ghi trong một trang HTML; mỗi lần cập nhật web tên này đổi. */
+export const tepChinh = (html: string): string | null => /\/assets\/index-[\w-]+\.js/.exec(html)?.[0] ?? null;
+
+/**
+ * Tab mở từ trước lần cập nhật vẫn chạy code cũ khi bấm qua lại trong web, nên không biết nội dung mới thêm. Gọi khi trang
+ * định báo "chưa có nội dung": hỏi máy chủ xem đã có bản mới chưa, có thì tải lại một lần. Mất mạng → giữ nguyên trang.
+ */
+export async function taiLaiNeuBanCu(): Promise<boolean> {
+  const dangChay = [...document.scripts].map((s) => tepChinh(s.src)).find(Boolean);
+  if (!dangChay) return false; // chạy trên máy lập trình
+  try {
+    const r = await fetch("/", { cache: "no-store" });
+    const moi = r.ok ? tepChinh(await r.text()) : null;
+    return !!moi && moi !== dangChay && reloadOnce();
+  } catch {
+    return false;
+  }
+}
