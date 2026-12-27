@@ -2055,6 +2055,15 @@ describe("nhóm 16 – đường đèo và khúc cua miền núi", () => {
     }
   });
 
+  it("BM081: xe ngược chiều ôm cua cũng xi nhan suốt cua; Bạn bật lại xi nhan phải khi qua đá", () => {
+    const { xiNhan: xn, tracks } = doc("BM081").variants.right;
+    const [bat, tat, huong] = xn!.c[0];
+    expect(huong).toBe(1);
+    for (const [t, x, y] of tracks.c) if (x > 1 && y > -25 && t > bat) expect(t, "xe ngược chiều tắt xi nhan giữa cua").toBeLessThan(tat + 0.3);
+    expect(xn!.p.map((q) => q[2])).toEqual([-1, 1, -1]);
+    expect(xn!.p[2][0]).toBeGreaterThan(xn!.p[1][1]);
+  });
+
   it("cua tay áo: cả hai xe xi nhan; Bạn ở Nên làm vào cua chậm và luôn ở phần đường của mình", () => {
     for (const [id, R, huong] of [
       ["BM076", 14, 1],
