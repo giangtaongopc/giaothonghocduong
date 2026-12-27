@@ -48,6 +48,8 @@
 //     mép kênh, mép đường sụt xuống sông (loại "ho_sut" thêm vào vocab.json).
 // 19. Nhóm 17 "Sạt lở và vật cản trên đường" BM081, BM082, BM084, BM085 (27/12/2026): dựng ở scripts/diem-mu-canh/nhom17.ts – đá rơi sau cua, đất
 //     sạt bị xe tải che, mặt đường sụt sau đỉnh dốc, máy xúc và xe tải che công nhân (thêm loại "da_roi", "dat_lo" vào vocab.json).
+// 20. Nhóm 18 "Tai nạn và sự cố phương tiện" BM086, BM088, BM089, BM090 (27/12/2026): dựng ở scripts/diem-mu-canh/nhom18.ts – ô tô hỏng sau cua,
+//     người thay lốp bị thân xe che, xe cứu hộ kéo xe trên phố hẹp, đám đông xem tai nạn.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -68,6 +70,7 @@ import { vaBM067, vaBM068, vaBM069, vaBM070 } from "./diem-mu-canh/nhom14.ts";
 import { vaBM071, vaBM072, vaBM074 } from "./diem-mu-canh/nhom15.ts";
 import { vaBM076, vaBM077, vaBM078, vaBM080 } from "./diem-mu-canh/nhom16.ts";
 import { vaBM081, vaBM082, vaBM084, vaBM085 } from "./diem-mu-canh/nhom17.ts";
+import { vaBM086, vaBM088, vaBM089, vaBM090 } from "./diem-mu-canh/nhom18.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const nguon = resolve(root, "../nganhangthoatdiemmu/Sinh Tinh Huong Auto");
@@ -143,6 +146,10 @@ const DA_LAM = [
   "BM082",
   "BM084",
   "BM085",
+  "BM086",
+  "BM088",
+  "BM089",
+  "BM090",
 ];
 
 const DO_XE = (x: number, y: number, facing = 0): Sign => ({ code: "I.408", x, y, facing, label: "Nơi đỗ xe" });
@@ -385,6 +392,10 @@ const VA_CANH: Record<string, (sc: SceneJson) => void> = {
   BM082: (sc) => (vaBM082(sc), khungChuaXuatPhat(sc)),
   BM084: (sc) => (vaBM084(sc), khungChuaXuatPhat(sc)),
   BM085: (sc) => (vaBM085(sc), khungChuaXuatPhat(sc)),
+  BM086: (sc) => (vaBM086(sc), khungChuaXuatPhat(sc)),
+  BM088: (sc) => (vaBM088(sc), khungChuaXuatPhat(sc)),
+  BM089: (sc) => (vaBM089(sc), khungChuaXuatPhat(sc)),
+  BM090: (sc) => (vaBM090(sc), khungChuaXuatPhat(sc)),
 };
 
 /**

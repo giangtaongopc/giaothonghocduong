@@ -1363,39 +1363,59 @@
   },
   "BM086": {
    "sai": [
+    "12.2",
+    "12.3.b",
+    "12.3.c",
     "12.3.d"
    ],
    "dung": [
-    "12.3.d",
+    "12.2",
     "12.3.b",
+    "12.3.c",
+    "12.3.d",
     "18.7"
-   ]
+   ],
+   "ghi_chu_dung": "Điều 18 khoản 7 là việc người lái ô tô hỏng phải làm: bật đèn khẩn cấp hoặc đặt biển cảnh báo phía sau xe để người khác biết."
   },
   "BM088": {
    "sai": [
-    "12.3.b"
+    "12.3.b",
+    "12.3.c"
    ],
    "dung": [
     "12.3.b",
+    "12.3.c",
+    "17.2.c",
     "18.7"
-   ]
+   ],
+   "ghi_chu_dung": "Điều 18 khoản 7 là việc người lái ô tô hỏng phải làm: bật đèn khẩn cấp hoặc đặt biển cảnh báo phía sau xe để người khác biết."
   },
   "BM089": {
    "sai": [
     "14.3",
-    "14.6.a"
+    "14.6.a",
+    "12.3.b",
+    "17.2.c"
    ],
    "dung": [
-    "12.1",
-    "14.3"
-   ]
+    "14.3",
+    "12.3.b",
+    "17.2.c",
+    "18.7"
+   ],
+   "ghi_chu": "Xe cứu hộ đang đỗ nên đây vừa là vượt xe (Điều 14) vừa là tránh chướng ngại vật (Điều 17 khoản 2 điểm c); cần chuyên gia luật xem nên dẫn điều nào trước."
   },
   "BM090": {
    "sai": [
-    "12.3.e"
+    "12.3.e",
+    "12.3.a",
+    "12.3.c"
    ],
    "dung": [
-    "12.3.e"
+    "12.3.e",
+    "12.3.a",
+    "12.3.c",
+    "11.2.a"
    ]
   },
   "BM091": {

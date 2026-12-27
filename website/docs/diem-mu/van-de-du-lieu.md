@@ -496,9 +496,22 @@ Biển theo QCVN 41:2024: thêm **W.228b "Đá lở"** (vách bên phải, hình
 
 **Cần thầy cô xem**: (a) phần "đi chậm qua" ở BM081, BM082, BM084 là phần dựng thêm, ngân hàng dừng ở bước dừng trước vật cản; (b) BM085 coi công nhân cầm cờ là "người được giao nhiệm vụ hướng dẫn giao thông" (Điều 2 khoản 10).
 
+## Nhóm 18 – tai nạn và sự cố phương tiện (27/12/2026)
+
+Dựng ở `website/scripts/diem-mu-canh/nhom18.ts` (ngân hàng không có BM087); xe cứu hộ ở `Sim/SuCo.tsx`, người ôm lốp và cảnh sát giao thông ở `Sim/SatLo.tsx` (`CongNhan`).
+Luật đối chiếu nguyên văn Luật 36/2024/QH15: Điều 11 khoản 2 điểm a, Điều 12 khoản 2 và khoản 3 (điểm a, b, c, d, e), Điều 14 khoản 3 và khoản 6 điểm a, Điều 17 khoản 2 điểm c, Điều 18 khoản 7.
+**Số giả định**: bán kính cua 28 m, bề rộng đường 6,8–8 m, tốc độ, gia tốc phanh 5 m/s², phản xạ 0,75 s, khoảng cách đặt biển tam giác (luật không ghi số mét). Hình minh hoạ, không theo nơi thật nào.
+
+1. **BM086** – cua phải, tường rào và nhà che ô tô chết máy; vào cua ≈ 40 km/h (≈ 10 km/h lúc chạm). Nên làm: 18 km/h, tránh cách khoảng 1 m, không đè vạch liền, không phải dừng. **Khác ngân hàng**: dữ liệu gốc là cua trái quanh vách núi; đổi sang cua phải trong khu dân cư vì cua trái thì người đi bên phải nhìn được xa hơn, khó thành "khuất".
+2. **BM088** – ô tô nổ lốp che người ôm lốp ở trước đầu xe (≈ 12 km/h lúc chạm). Nên làm: dừng, nhường ô tô ngược chiều, vòng rộng.
+3. **BM089** – phố hẹp 6,8 m, xe cứu hộ đỗ kéo ô tô hỏng, che xe máy ngược chiều (≈ 31 km/h lúc chạm). Nên làm: dừng sau rào, nhường, thấy rõ cả cụm xe mới đi qua.
+4. **BM090** – ô tô dừng xem và đám đông che người đi bộ (≈ 14 km/h lúc chạm). Nên làm: ≈ 10 km/h, dừng nhường. Thêm cảnh sát giao thông phân luồng theo thao tác "theo hướng dẫn" của ngân hàng.
+
+**Cần thầy cô xem**: (a) BM089 xe cứu hộ đang đỗ: dẫn Điều 14 (vượt xe) hay Điều 17 khoản 2 điểm c (tránh chướng ngại vật) trước; (b) BM089 bản dựng cho đi qua sau khi đã nhường và nhìn rõ, còn ngân hàng nhấn mạnh "giữ sau đoàn xe cứu hộ"; (c) câu nhắc gọi 115 ở BM090 là phần viết thêm.
+
 ## Căn cứ pháp luật tách theo Đừng làm / Nên làm (27/12/2026, góp ý của chủ dự án)
 
-`can-cu.json` nay ghi hai danh sách cho mỗi tình huống: `sai` (điều bị làm trái) và `dung` (điều được làm đúng); khung Căn cứ pháp luật trên trang đổi theo cách làm đang xem. Đã soát lại cả 100 tình huống (nhóm 17 trở đi chưa dựng cảnh nên phải soát lại lúc dựng). Tất cả vẫn là **đề xuất chờ thẩm định**.
+`can-cu.json` nay ghi hai danh sách cho mỗi tình huống: `sai` (điều bị làm trái) và `dung` (điều được làm đúng); khung Căn cứ pháp luật trên trang đổi theo cách làm đang xem. Đã soát lại cả 100 tình huống (nhóm 19 trở đi chưa dựng cảnh nên phải soát lại lúc dựng). Tất cả vẫn là **đề xuất chờ thẩm định**.
 
 - Có test quét mọi cảnh: Bạn đè hoặc qua vạch vàng liền ở Đừng làm thì phải trích Điều 11 khoản 2 điểm d + QCVN 41 vạch 1.2; Nên làm không được đè vạch liền.
 - **BM005, BM076, BM078** đổi tim đường từ liền sang đứt. BM005: Nên làm phải sang trái để tránh xe đỗ. BM076, BM078: xe dài buộc phải lấn qua tim đường; QCVN 41:2024 mục G1.1 chỉ cho dùng vạch 1.2 khi làn đủ rộng cho xe lớn.
