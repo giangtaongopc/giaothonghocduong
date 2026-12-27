@@ -509,9 +509,20 @@ Luật đối chiếu nguyên văn Luật 36/2024/QH15: Điều 11 khoản 2 đi
 
 **Cần thầy cô xem**: (a) BM089 xe cứu hộ đang đỗ: dẫn Điều 14 (vượt xe) hay Điều 17 khoản 2 điểm c (tránh chướng ngại vật) trước; (b) BM089 bản dựng cho đi qua sau khi đã nhường và nhìn rõ, còn ngân hàng nhấn mạnh "giữ sau đoàn xe cứu hộ"; (c) câu nhắc gọi 115 ở BM090 là phần viết thêm.
 
+## Nhóm 19 – Đường nông thôn và hoạt động sản xuất (27/12/2026)
+
+Dựng lại ở `scripts/diem-mu-canh/nhom19.ts`; ngân hàng không có BM092. Bề rộng đường, chiều cao hàng cây, bán kính quay, tốc độ, gia tốc, phản xạ 0,75 s là **số giả định**.
+
+1. **BM091** – hàng cây cao hơn 3,8 m (ngân hàng ghi 2,4 m, thấp hơn máy gặt 3,4 m nên không che được) che máy gặt từ ruộng lên (≈ 30 km/h lúc chạm). Nên làm: máy gặt dừng trong lối ra, có người cảnh giới; Bạn giảm tốc đi qua rồi máy mới lên đường.
+2. **BM093** – bụi cây che đàn bò; Đừng làm: bấm còi liên tục và tăng tốc, bò giật mình chạy vọt (≈ 47 km/h lúc chạm). Thêm biển W.230 và người chăn. Nên làm: dừng cách khoảng 8 m, chờ cả đàn qua hết.
+3. **BM094** – máy kéo + rơ-moóc quay đầu trái qua khoảng sân bê tông ở ngã ba (dữ liệu gốc chỉ là rẽ phải vào nhánh nam, không khớp lời kể "quay đầu"); Bạn chen sát bánh trái (≈ 14 km/h lúc chạm). Nên làm: dừng ngoài vòng quay, chờ máy đi qua hẳn.
+4. **BM095** – trẻ nhỏ chạy từ lối vườn giữa hai hàng rào cây (≈ 25 km/h lúc chạm). Nên làm có thêm **người lớn dắt** vì Điều 30 khoản 2 điểm a: trẻ dưới 07 tuổi qua đường phải có người lớn dẫn dắt.
+
+**Cần thầy cô xem**: (a) BM091 lối từ ruộng lên đường có được coi là "đường nhánh" theo Điều 22 khoản 1 không; (b) BM094 Điều 15 khoản 4 cấm quay đầu ở "đường hẹp" – bản dựng cho máy kéo vòng qua khoảng sân rộng ở ngã ba, chưa trích khoản này; (c) BM093 bò giật mình vì còi là phần minh hoạ thêm.
+
 ## Căn cứ pháp luật tách theo Đừng làm / Nên làm (27/12/2026, góp ý của chủ dự án)
 
-`can-cu.json` nay ghi hai danh sách cho mỗi tình huống: `sai` (điều bị làm trái) và `dung` (điều được làm đúng); khung Căn cứ pháp luật trên trang đổi theo cách làm đang xem. Đã soát lại cả 100 tình huống (nhóm 19 trở đi chưa dựng cảnh nên phải soát lại lúc dựng). Tất cả vẫn là **đề xuất chờ thẩm định**.
+`can-cu.json` nay ghi hai danh sách cho mỗi tình huống: `sai` (điều bị làm trái) và `dung` (điều được làm đúng); khung Căn cứ pháp luật trên trang đổi theo cách làm đang xem. Đã soát lại cả 100 tình huống (nhóm 20 trở đi chưa dựng cảnh nên phải soát lại lúc dựng). Tất cả vẫn là **đề xuất chờ thẩm định**.
 
 - Có test quét mọi cảnh: Bạn đè hoặc qua vạch vàng liền ở Đừng làm thì phải trích Điều 11 khoản 2 điểm d + QCVN 41 vạch 1.2; Nên làm không được đè vạch liền.
 - **BM005, BM076, BM078** đổi tim đường từ liền sang đứt. BM005: Nên làm phải sang trái để tránh xe đỗ. BM076, BM078: xe dài buộc phải lấn qua tim đường; QCVN 41:2024 mục G1.1 chỉ cho dùng vạch 1.2 khi làn đủ rộng cho xe lớn.

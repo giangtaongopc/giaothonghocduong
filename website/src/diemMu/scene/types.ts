@@ -96,6 +96,8 @@ export interface SceneObject {
   kieu?:
     | "pha"
     | "sut_lun"
+    | "dong_rom"
+    | "hang_cay"
     | "rao_day"
     | "da_roi"
     | "dong_dat"
@@ -146,6 +148,12 @@ export interface SceneActor {
   omLop?: boolean;
   /** (bản vá web) "cong_nhan" vẽ thành cảnh sát giao thông: quân phục vàng, mũ trắng, cầm gậy chỉ huy (BM090). */
   csgt?: boolean;
+  /** (bản vá web) người chăn bò: đội nón lá, cầm roi (BM093). */
+  chanBo?: boolean;
+  /** (bản vá web) người lớn giơ tay báo hiệu khi qua đường trong khoảng [t0, t1] (BM095). */
+  gioTay?: Partial<Record<VariantId, [number, number]>>;
+  /** (bản vá web) xe dài đi ngang ra từ sau vật che: tính khuất theo mũi xe, không theo tâm xe (BM091). */
+  khuatMui?: boolean;
   /** (bản vá web) trang bị làm hạn chế tầm nhìn: cột A, hành lý che kính sau, gương lệch, hàng cồng kềnh (nhóm 10). */
   trangBi?: TrangBi;
 }

@@ -483,7 +483,12 @@ export function trangThaiKhuat(scene: Scene, vocab: Vocab, variant: VariantId, t
   if (b)
     for (const a of scene.actors) {
       if (a.id === b.id || a.role === "obstacle" || !hienXe(scene, variant, a, t) || ds.some((d) => d.actor.id === a.id)) continue;
-      const p = poseOf(scene, variant, a, t);
+      const p = { ...poseOf(scene, variant, a, t) };
+      if (a.khuatMui) {
+        const nua = (vocab.vehicles[a.type]?.L ?? 0) / 2;
+        p.x += nua * Math.cos(p.h);
+        p.y += nua * Math.sin(p.h);
+      }
       if (
         Math.hypot(p.x - b.mat.x, p.y - b.mat.y) < BAN_KINH_CHE &&
         (biCheTai(scene, b, p.x, p.y, a.id, CAO_CAN_THAY) || ngoaiQuangNhin(scene, vocab, variant, t, a))
