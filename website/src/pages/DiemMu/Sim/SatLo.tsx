@@ -170,9 +170,11 @@ export function MayXuc({ L, W, H, layT }: { L: number; W: number; H: number; lay
 
 /**
  * Công nhân: áo cam phản quang, mũ bảo hộ, mặt hướng +X. Có `raHieu` (giây) là người cầm cờ gác đường: dang hai tay bắt dừng tới lúc đó, rồi hạ
- * một tay, tay kia vẫy cho đi.
+ * một tay, tay kia vẫy cho đi. `omLop`: hai tay ôm chiếc lốp trước ngực (nhóm 18). `csgt`: cảnh sát giao thông, cầm gậy chỉ huy thay cờ.
  */
-export function CongNhan({ raHieu, layT }: { raHieu?: number; layT: () => number }) {
+export function CongNhan({ raHieu, layT, omLop, csgt }: { raHieu?: number; layT: () => number; omLop?: boolean; csgt?: boolean }) {
+  const ao = csgt ? "#D9AE55" : "#F76707";
+  const mu = csgt ? "#F8F9FA" : "#FFD43B";
   const trai = useRef<THREE.Group>(null);
   const phai = useRef<THREE.Group>(null);
   const gac = raHieu !== undefined;
@@ -184,7 +186,13 @@ export function CongNhan({ raHieu, layT }: { raHieu?: number; layT: () => number
     if (trai.current) trai.current.rotation.x = (Math.PI / 2) * (1 - k) + 0.12 * k;
     if (phai.current) phai.current.rotation.x = -Math.PI / 2 - k * (0.35 + 0.4 * Math.sin(t * 5));
   });
-  const co = (
+  const co = csgt ? (
+    <group position={[0, -0.6, 0]}>
+      {[0, 1, 2, 3].map((k) => (
+        <Hop key={k} p={[0.05 + k * 0.13, 0, 0]} s={[0.13, 0.045, 0.045]} mau={k % 2 ? "#E03131" : "#F8F9FA"} />
+      ))}
+    </group>
+  ) : (
     <group position={[0, -0.6, 0]}>
       <Hop p={[0.18, 0, 0]} s={[0.62, 0.03, 0.03]} mau="#F1F3F5" />
       <Hop p={[0.36, -0.17, 0]} s={[0.36, 0.32, 0.02]} mau="#E03131" />
@@ -194,18 +202,18 @@ export function CongNhan({ raHieu, layT }: { raHieu?: number; layT: () => number
     <group>
       {[-0.1, 0.1].map((z) => (
         <group key={z}>
-          <Hop p={[0, 0.42, z]} s={[0.16, 0.76, 0.14]} mau="#33415C" />
+          <Hop p={[0, 0.42, z]} s={[0.16, 0.76, 0.14]} mau={csgt ? ao : "#33415C"} />
           <Hop p={[0.04, 0.05, z]} s={[0.27, 0.1, 0.14]} mau="#212529" />
         </group>
       ))}
       <mesh position={[0, 1.07, 0]}>
         <capsuleGeometry args={[0.19, 0.32, 4, 10]} />
-        <meshLambertMaterial color="#F76707" />
+        <meshLambertMaterial color={ao} />
       </mesh>
-      {[0.96, 1.16].map((y) => (
+      {(csgt ? [0.86] : [0.96, 1.16]).map((y) => (
         <mesh key={y} position={[0, y, 0]}>
           <cylinderGeometry args={[0.197, 0.197, 0.055, 14]} />
-          <meshLambertMaterial color="#F8F9A0" />
+          <meshLambertMaterial color={csgt ? "#5C3D1E" : "#F8F9A0"} />
         </mesh>
       ))}
       <mesh position={[0, 1.46, 0]}>
@@ -214,25 +222,37 @@ export function CongNhan({ raHieu, layT }: { raHieu?: number; layT: () => number
       </mesh>
       <mesh position={[0, 1.5, 0]}>
         <sphereGeometry args={[0.158, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <meshLambertMaterial color="#FFD43B" />
+        <meshLambertMaterial color={mu} />
       </mesh>
       <mesh position={[0.04, 1.505, 0]}>
         <cylinderGeometry args={[0.185, 0.185, 0.02, 14]} />
-        <meshLambertMaterial color="#FFD43B" />
+        <meshLambertMaterial color={mu} />
       </mesh>
       {([-1, 1] as const).map((b) => (
-        <group key={b} ref={b < 0 ? trai : phai} position={[0, 1.27, b * 0.22]} rotation={[gac ? (-b * Math.PI) / 2 : -b * 0.12, 0, 0]}>
+        <group key={b} ref={b < 0 ? trai : phai} position={[0, 1.27, b * 0.22]} rotation={[gac ? (-b * Math.PI) / 2 : -b * 0.12, 0, omLop ? 1.05 : 0]}>
           <mesh position={[0, -0.27, 0]}>
             <capsuleGeometry args={[0.055, 0.42, 3, 8]} />
-            <meshLambertMaterial color="#F76707" />
+            <meshLambertMaterial color={ao} />
           </mesh>
           <mesh position={[0, -0.56, 0]}>
             <sphereGeometry args={[0.055, 8, 6]} />
             <meshLambertMaterial color="#E8B98F" />
           </mesh>
-          {gac && co}
+          {gac && (!csgt || b > 0) && co}
         </group>
       ))}
+      {omLop && (
+        <group position={[0.42, 0.98, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <mesh>
+            <cylinderGeometry args={[0.33, 0.33, 0.22, 20]} />
+            <meshLambertMaterial color="#1B1E24" />
+          </mesh>
+          <mesh>
+            <cylinderGeometry args={[0.19, 0.19, 0.24, 16]} />
+            <meshLambertMaterial color="#CED4DA" />
+          </mesh>
+        </group>
+      )}
     </group>
   );
 }

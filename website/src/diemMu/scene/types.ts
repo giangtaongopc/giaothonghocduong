@@ -140,6 +140,12 @@ export interface SceneActor {
   raHieu?: Partial<Record<VariantId, number>>;
   /** (bản vá web) xe gặp sự cố đứng trên đường: nháy đèn khẩn cấp (cả hai bên) suốt cảnh, mở nắp ca-pô – Luật 36 Điều 18 khoản 7. */
   suCo?: boolean;
+  /** (bản vá web) xe con gặp sự cố mà không mở nắp ca-pô (nổ lốp – BM088). */
+  dongCapo?: boolean;
+  /** (bản vá web) "cong_nhan" ôm một chiếc lốp trước ngực (người thay lốp – BM088). */
+  omLop?: boolean;
+  /** (bản vá web) "cong_nhan" vẽ thành cảnh sát giao thông: quân phục vàng, mũ trắng, cầm gậy chỉ huy (BM090). */
+  csgt?: boolean;
   /** (bản vá web) trang bị làm hạn chế tầm nhìn: cột A, hành lý che kính sau, gương lệch, hàng cồng kềnh (nhóm 10). */
   trangBi?: TrangBi;
 }

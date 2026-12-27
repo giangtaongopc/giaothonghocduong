@@ -43,6 +43,7 @@ import { GopKhoi } from "../GopKhoi";
 import { RaoDay } from "./RaoDay";
 import { NuiXa, TaLuy, VachNui } from "./NuiDeo";
 import { CongNhan, DaRoi, DongDat, MayXuc } from "./SatLo";
+import { XeCuuHo } from "./SuCo";
 import { SeatRig, type DongHo, type SeatPose } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
 import { CotA3D, DoDac3D, TiaCotA3D, tuTheMat, useVangNguoi } from "./TrangBi3D";
 import { ChiLop, KhungNho, LOP_KHUNG_NHO, loaiGhe, xeLonCua } from "./MatBan";
@@ -1414,15 +1415,19 @@ function XeSuCo({ actor, mau, layT }: { actor: SceneActor; mau: string; layT: ()
           )),
         )}
       </group>
-      {/* khoang máy */}
-      <mesh position={[1.58, 1.01, 0]} rotation={[0, 0, -0.113]}>
-        <boxGeometry args={[1.05, 0.05, 1.4]} />
-        <meshLambertMaterial color="#1B2027" />
-      </mesh>
-      {/* nắp ca-pô: bản lề sát kính lái, mở lên khoảng 55° */}
-      <group position={[0.98, 1.07, 0]} rotation={[0, 0, 0.95]}>
-        <Khoi p={[0.6, 0, 0]} s={[1.2, 0.05, 1.6]} mau={mau} />
-      </group>
+      {!actor.dongCapo && (
+        <>
+          {/* khoang máy */}
+          <mesh position={[1.58, 1.01, 0]} rotation={[0, 0, -0.113]}>
+            <boxGeometry args={[1.05, 0.05, 1.4]} />
+            <meshLambertMaterial color="#1B2027" />
+          </mesh>
+          {/* nắp ca-pô: bản lề sát kính lái, mở lên khoảng 55° */}
+          <group position={[0.98, 1.07, 0]} rotation={[0, 0, 0.95]}>
+            <Khoi p={[0.6, 0, 0]} s={[1.2, 0.05, 1.6]} mau={mau} />
+          </group>
+        </>
+      )}
     </>
   );
 }
@@ -1662,9 +1667,14 @@ function XeView({
         </group>
       ) : d?.kind === "hole" || d?.kind === "vat" ? null : actor.type === "may_xuc" ? (
         <MayXuc L={L} W={W} H={H} layT={layT} />
+      ) : actor.type === "xe_cuu_ho" ? (
+        <>
+          <XeCuuHo L={L} W={W} H={H} mau={mau} layT={layT} />
+          {actor.suCo && <DenSuCo actor={actor} L={L} W={W} layT={layT} />}
+        </>
       ) : actor.type === "cong_nhan" ? (
         <group scale={H / 1.66}>
-          <CongNhan raHieu={actor.raHieu?.[variant]} layT={layT} />
+          <CongNhan raHieu={actor.raHieu?.[variant]} layT={layT} omLop={actor.omLop} csgt={actor.csgt} />
         </group>
       ) : thuyen ? ( // chỗ sụt, đá rơi, đất sạt: đã vẽ bằng vật của nền
         // ngồi trên ghe (Mắt bạn): không vẽ ghe của chính bạn trước mắt máy chính
