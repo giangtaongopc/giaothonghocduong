@@ -196,12 +196,27 @@ export function vaBM081(sc: SceneJson) {
   khongCham("BM081", dung.duration, D, [() => than, C.than]);
   dung.tracks = { p: vet(D, dung.duration), c: vet(C, dung.duration) };
   const tXN = (S: typeof D) => r2(timLuc(0, 40, (t) => S.truc(t).x > -27));
+  // qua đá xong vẫn còn trong cua phải: bật lại xi nhan phải tới khi ra khỏi cua
+  const tVe = r2(
+    Math.max(
+      tDi + 3.3,
+      timLuc(tDi, 90, (t) => cdD(tDi).q(t) > qDung + 11),
+    ),
+  );
+  const tRaCua = r2(
+    Math.max(
+      tVe + 3,
+      timLuc(tDi, 90, (t) => cdD(tDi).q(t) > quangTheoU(dgD, GOC * R, diem)),
+    ),
+  );
   dung.xiNhan = {
     p: [
       [tXN(D), r2(tDung + 0.5), -1],
       [r2(tDi - 1.5), r2(tDi + 3), 1],
+      [tVe, tRaCua, -1],
     ],
-    c: [],
+    // với xe ngược chiều đây là cua trái: bật từ trước cua, giữ tới khi ra hẳn đoạn thẳng
+    c: [[Math.max(0, tC), r2(timLuc(Math.max(0, tC), 90, (t) => C.truc(t).x < 0)), 1]],
   };
   const sai = sc.variants.wrong;
   sai.duration = tron4(tVa + 2.5);
@@ -232,6 +247,7 @@ export function vaBM081(sc: SceneJson) {
     { t: r2(tDi - 1.5), type: "xi_nhan", by: "p", huong: 1 },
     { t: r2(tDi - 0.9), type: "nhin", by: "p", huong: 1, den: tDi },
     { t: tDi, type: "go", by: "p" },
+    { t: tVe, type: "xi_nhan", by: "p", huong: -1 },
   ]);
   banQuanSat(sc);
   sai.story =
