@@ -25,6 +25,7 @@ import {
   gonDinh,
   laNguoiDiBo,
   hienXe,
+  laTau,
   phaDen,
   trongKhung,
   quanSat,
@@ -44,6 +45,7 @@ import { RaoDay } from "./RaoDay";
 import { NuiXa, TaLuy, VachNui } from "./NuiDeo";
 import { CongNhan, DaRoi, DongDat, MayXuc } from "./SatLo";
 import { XeCuuHo } from "./SuCo";
+import { BienCheo, CanChan, ChoiGac, DauMay, DenNgang, DuongRay, ToaTau } from "./DuongSat";
 import { Bo, DoNguoiChan, DongRom, HangCay, MayGat, MayKeo, RoMoocLua, TayGio } from "./NongThon";
 import { SeatRig, type DongHo, type SeatPose } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
 import { CotA3D, DoDac3D, TiaCotA3D, tuTheMat, useVangNguoi } from "./TrangBi3D";
@@ -566,6 +568,9 @@ function Vat({ o, vocab, i }: { o: SceneObject; vocab: Vocab; i: number }) {
   if (o.kieu === "cau_son") return <LanCanSon o={o} />;
   if (o.kieu === "mo_cau") return <MoCau o={o} />;
   if (o.kieu === "bui_ram") return <BuiRam o={o} i={i} />;
+  if (o.kieu === "duong_ray") return <DuongRay o={o} />;
+  if (o.kieu === "choi_gac") return <ChoiGac o={o} />;
+  if (o.kieu === "bien_cheo") return <BienCheo o={o} />;
   if (o.kieu === "dong_rom") return <DongRom o={o} />;
   if (o.kieu === "hang_cay") return <HangCay o={o} i={i} />;
   if (o.kind === "guardrail" && o.shape === "box") return <LanCan o={o} mau={mau} />;
@@ -961,7 +966,13 @@ const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: V
           <Vach key={i} m={m} y={vachY} z={zVach} />
         ))}
         {scene.objects.map((o, i) =>
-          o.kind === "cau_vuot" || o.kind === "triangle" || o.kind === "moto_row" || o.kieu === "rao_day" || o.kieu === "khoi_che" ? null : (
+          o.kind === "cau_vuot" ||
+          o.kind === "triangle" ||
+          o.kind === "moto_row" ||
+          o.kieu === "rao_day" ||
+          o.kieu === "khoi_che" ||
+          o.kieu === "den_ngang" ||
+          o.kieu === "can_chan" ? null : (
             <Vat key={i} o={o} vocab={vocab} i={i} />
           ),
         )}
@@ -1560,7 +1571,7 @@ function XeView({
     if (!hien) return;
     if (nhan.current) nhan.current.visible = !diCungTaiXe(scene, variant, actor, t);
     const ph = dangPhanh(scene, variant, actor, t);
-    if (phanh.current) phanh.current.visible = ph;
+    if (phanh.current) phanh.current.visible = ph && !laTau(actor.type);
     if (lui.current) lui.current.visible = dangLui(scene, variant, actor, t);
     if (vong.current) {
       // vòng quanh người / xe đang khuất: đỏ = trong vùng mù, tím = bị nhà / xe khác / đỉnh dốc che
@@ -1646,6 +1657,10 @@ function XeView({
             <RoMoocLua L={tl.L} W={tl.W} H={tl.H} />
           </group>
         </>
+      ) : actor.type === "tau_hoa" ? (
+        <DauMay L={L} W={W} H={H} mau={mau} />
+      ) : actor.type === "toa_tau" ? (
+        <ToaTau L={L} W={W} H={H} mau={mau} />
       ) : actor.type === "may_gat" ? (
         <MayGat L={L} W={W} H={H} mau={mau} den={xi} layT={layT} />
       ) : d?.kind === "animal" ? (
@@ -2218,6 +2233,10 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU, ph
           <TheoDoc key={"rao" + i + variant} o={o}>
             <RaoDay o={o} variant={variant} layT={layT} />
           </TheoDoc>
+        ) : o.kieu === "den_ngang" ? (
+          <DenNgang key={"dn" + i + variant} o={o} variant={variant} layT={layT} />
+        ) : o.kieu === "can_chan" ? (
+          <CanChan key={"cc" + i + variant} o={o} variant={variant} layT={layT} />
         ) : null,
       )}
       {scene.den?.map((d, i) => (

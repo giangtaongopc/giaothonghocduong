@@ -8,6 +8,7 @@ import {
   dangPhanh,
   gonDinh,
   hienXe,
+  chanNgang,
   laNguoiDiBo,
   phaDen,
   pointInPoly,
@@ -194,6 +195,17 @@ export function Scene2D({
               ))}
             </g>
           );
+        if (o.kieu === "duong_ray")
+          return (
+            <g key={i}>
+              <line x1={o.x - o.l / 2} x2={o.x + o.l / 2} y1={-o.y} y2={-o.y} stroke="#A79F95" strokeWidth={1.9} strokeDasharray="0.24 0.56" />
+              <rect x={o.x - (o.rong ?? 6) / 2} y={-o.y - 1.28} width={o.rong ?? 6} height={2.56} fill="#6B7078" />
+              {[-0.5, 0.5].map((k) => (
+                <line key={k} x1={o.x - o.l / 2} x2={o.x + o.l / 2} y1={-o.y + k} y2={-o.y + k} stroke="#3B2F27" strokeWidth={0.14} />
+              ))}
+            </g>
+          );
+        if (o.kieu === "den_ngang" || o.kieu === "can_chan" || o.kieu === "bien_cheo") return null; // vẽ sau xe, xem bên dưới
         if (o.kieu === "dong_rom") return <circle key={i} cx={o.x} cy={-o.y} r={o.l / 2} fill="#E3C06A" stroke="#0003" strokeWidth={0.1} />;
         if (o.kieu === "hang_cay")
           return (
@@ -286,6 +298,37 @@ export function Scene2D({
       {scene.actors.map((a) => (
         <Xe2D key={a.id} scene={scene} vocab={vocab} variant={variant} actor={a} t={t} chu={chu} />
       ))}
+      {scene.objects.map((o, i) => {
+        // đường ngang: cần chắn (mở thì thu ngắn lại), đèn báo hai bóng đỏ nháy, biển chéo
+        const { den, nang } = chanNgang(o, variant, t);
+        const xoay = `translate(${o.x} ${-o.y}) rotate(${(-o.rot * 180) / Math.PI})`;
+        if (o.kieu === "can_chan") {
+          const dai = o.l * Math.max(0.12, Math.cos(nang * 1.4));
+          return (
+            <g key={"dn" + i} transform={xoay}>
+              <line x1={0} x2={dai} y1={0} y2={0} stroke="#fff" strokeWidth={0.34} />
+              <line x1={0} x2={dai} y1={0} y2={0} stroke="#D7262B" strokeWidth={0.34} strokeDasharray={`${dai / 14} ${dai / 14}`} />
+              <rect x={-0.35} y={-0.35} width={0.6} height={0.7} fill="#FFC20E" stroke="#1F2937" strokeWidth={0.08} />
+            </g>
+          );
+        }
+        if (o.kieu === "den_ngang")
+          return (
+            <g key={"dn" + i} transform={`translate(${o.x} ${-o.y}) scale(${phong})`}>
+              <rect x={-0.95} y={-0.5} width={1.9} height={1} rx={0.25} fill="#16191F" />
+              <circle cx={-0.45} r={0.34} fill={den === 1 ? "#FF3B30" : "#4A1D1D"} />
+              <circle cx={0.45} r={0.34} fill={den === 2 ? "#FF3B30" : "#4A1D1D"} />
+            </g>
+          );
+        if (o.kieu === "bien_cheo")
+          return (
+            <g key={"dn" + i} transform={`translate(${o.x} ${-o.y}) scale(${phong})`} strokeLinecap="square">
+              <path d="M-0.6,-0.4 L0.6,0.4 M-0.6,0.4 L0.6,-0.4" stroke="#D62828" strokeWidth={0.34} />
+              <path d="M-0.6,-0.4 L0.6,0.4 M-0.6,0.4 L0.6,-0.4" stroke="#fff" strokeWidth={0.16} />
+            </g>
+          );
+        return null;
+      })}
       {scene.labels.map((l, i) => (
         <text key={i} x={l.x} y={-l.y} fontSize={Math.max(1.2, 11 * px)} textAnchor="middle" fill="#111" stroke="#fff" strokeWidth={0.3} paintOrder="stroke">
           {l.text}
@@ -426,7 +469,7 @@ function Xe2D({ scene, vocab, variant, actor, t, chu }: { scene: Scene; vocab: V
             <rect x={-L / 2} y={-W / 2} width={L} height={W} rx={Math.min(W, L) * 0.22} fill={mau} stroke="#1F2937" strokeWidth={0.1} />
             {actor.type === "may_gat" && <rect x={L / 2 - 0.75} y={-W / 2} width={0.75} height={W} fill="#FFC20E" stroke="#1F2937" strokeWidth={0.08} />}
             {actor.type === "may_xuc" && <rect x={0} y={-0.5} width={L * 0.8} height={0.5} fill="#E0A800" stroke="#1F2937" strokeWidth={0.08} />}
-            {L > 3 && <rect x={L * 0.05} y={-W * 0.36} width={L * 0.2} height={W * 0.72} rx={0.12} fill="#DDE7F0" opacity={0.85} />}
+            {L > 3 && actor.type !== "toa_tau" && <rect x={L * 0.05} y={-W * 0.36} width={L * 0.2} height={W * 0.72} rx={0.12} fill="#DDE7F0" opacity={0.85} />}
             {actor.trangBi?.loai === "cot_a" &&
               hienCotA(actor, variant, t) &&
               // tia từ mắt người lái qua cột A, nối với vùng khuất trên đường

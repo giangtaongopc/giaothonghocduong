@@ -1247,8 +1247,11 @@ export function khungChuaXuatPhat(sc: SceneJson) {
       gy1 = Math.max(gy1, y);
     }
   const b = [...s.bounds];
+  // tàu hoả tới từ rất xa: không kéo khung ra theo đoàn tàu (nhóm 20)
+  const tau = new Set(sc.actors.filter((a) => a.type === "tau_hoa" || a.type === "toa_tau").map((a) => a.id));
   for (const v of Object.values(s.variants))
-    for (const tr of Object.values(v.tracks)) {
+    for (const [id, tr] of Object.entries(v.tracks)) {
+      if (tau.has(id)) continue;
       const [, x, y] = tr[0];
       b[0] = Math.min(b[0], Math.max(gx0, x - 4));
       b[1] = Math.min(b[1], Math.max(gy0, y - 4));

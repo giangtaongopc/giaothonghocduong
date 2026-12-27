@@ -140,8 +140,8 @@ export function baoLoi(pts: Pt[]): Pt[] {
 
 // ---------------------------------------------------------------------------------------------------- mặt đi được (tĩnh)
 // chỉ làn đường (nhựa, bê tông, bãi đỗ) + vỉa hè, đảo giao thông: cỏ, ruộng, lề sỏi, đất không vẽ vùng (chủ dự án 20/12/2026, BM041:
-// "ngoài làn đường là phải ẩn")
-const NEN_DI_DUOC = new Set(["asphalt", "sidewalk", "concrete", "parking", "island", "deck"]);
+// "ngoài làn đường là phải ẩn"); nền đường ray có tính: đó là chỗ tàu tới (nhóm 20)
+const NEN_DI_DUOC = new Set(["asphalt", "sidewalk", "concrete", "parking", "island", "deck", "rail_bed"]);
 /** Bạn đi ghe (BM070): "mặt đi được" là mặt nước, không phải bờ. */
 const THUYEN = new Set(["ghe", "tau_hang"]);
 const diThuyen = (scene: Scene) => scene.actors.some((a) => a.role === "player" && THUYEN.has(a.type));
@@ -482,7 +482,7 @@ export function trangThaiKhuat(scene: Scene, vocab: Vocab, variant: VariantId, t
   const b = kq.ban;
   if (b)
     for (const a of scene.actors) {
-      if (a.id === b.id || a.role === "obstacle" || !hienXe(scene, variant, a, t) || ds.some((d) => d.actor.id === a.id)) continue;
+      if (a.id === b.id || a.role === "obstacle" || a.type === "toa_tau" || !hienXe(scene, variant, a, t) || ds.some((d) => d.actor.id === a.id)) continue;
       const p = { ...poseOf(scene, variant, a, t) };
       if (a.khuatMui) {
         const nua = (vocab.vehicles[a.type]?.L ?? 0) / 2;

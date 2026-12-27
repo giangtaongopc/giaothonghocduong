@@ -1,6 +1,6 @@
 // Động cơ phát lại tình huống: chỉ đọc dữ liệu đã mô phỏng sẵn, nội suy tuyến tính giữa các mốc, KHÔNG tự mô phỏng thêm.
 // TypeScript thuần, không ngẫu nhiên.
-import type { DenTinHieu, Pt, Scene, SceneActor, SceneEvent, TrackPt, TrailerDef, Variant, VariantId, Vocab, Zone } from "./types";
+import type { DenTinHieu, Pt, Scene, SceneActor, SceneEvent, SceneObject, TrackPt, TrailerDef, Variant, VariantId, Vocab, Zone } from "./types";
 
 export interface Pose {
   x: number;
@@ -133,6 +133,7 @@ export function xiNhanGhi(scene: Scene, variant: VariantId, actor: SceneActor, t
 const nhanDaGhi = new WeakMap<Scene, Set<string>>();
 export function ghiNhan(scene: Scene, actor: SceneActor): boolean {
   if (actor.taiXeCua) return true; // tài xế xuống xe kiểm tra – nhân vật chính của phương án
+  if (actor.type === "tau_hoa") return true; // đầu máy: ghi "Tàu thứ nhất", "Tàu thứ hai"
   if (actor.role === "traffic") return false;
   if (actor.role !== "obstacle") return true;
   let ds = nhanDaGhi.get(scene);
@@ -302,6 +303,12 @@ export function chuSuKien(s: Scene, e: SceneEvent, variant?: VariantId): string 
       return `${nhan(s, e.by)} giảm tốc độ`;
     case "giu_khoang_cach":
       return `${nhan(s, e.by)} giữ khoảng cách, không vượt`;
+    case "nhin_den":
+      return `${nhan(s, e.by)} nhìn đèn báo đường ngang`;
+    case "tau_qua":
+      return `${nhan(s, e.by)} đã qua hết`;
+    case "mo_chan":
+      return "Đèn đỏ tắt, cần chắn mở";
     case "nhin_lui":
       return `${nhan(s, e.by)} nhìn đủ các gương và kính sau trước khi lùi`;
     case "nhin":
@@ -393,7 +400,16 @@ export function hienXe(scene: Scene, variant: VariantId, actor: SceneActor, t: n
   }
   const tr = scene.variants[variant].tracks[actor.id];
   if (!tr || tr.length < 2 || actor.role === "player") return true;
+  // tàu hoả hiện suốt đoạn đường ray đã dựng, không mất ở mép khung cảnh
+  if (laTau(actor.type)) return Math.abs(poseOf(scene, variant, actor, t).x) < 111;
   return trongKhung(scene, poseOf(scene, variant, actor, t));
+}
+/** Đầu máy (`tau_hoa`) và từng toa (`toa_tau`) là các đối tượng riêng nối đuôi nhau. */
+export const laTau = (type: string) => type === "tau_hoa" || type === "toa_tau";
+/** Đèn báo + cần chắn đường ngang lúc t: bóng đang sáng (1 / 2 thay nhau, 0 = tắt) và mức nâng cần 0..1 (nâng trong 3 s, nâng xong thì đèn tắt). */
+export function chanNgang(o: SceneObject, variant: VariantId, t: number): { den: 0 | 1 | 2; nang: number } {
+  const nang = Math.min(1, Math.max(0, (t - (o.mo?.[variant] ?? Infinity)) / 3));
+  return { nang, den: nang >= 1 ? 0 : t % 1 < 0.5 ? 1 : 2 };
 }
 
 /** Trang bị còn đang che / lệch lúc t không (hành lý chưa xếp gọn, gương chưa chỉnh, hàng còn cồng kềnh). */
@@ -432,7 +448,7 @@ export function tuTheNguoiLai(scene: Scene, variant: VariantId, actor: SceneActo
 export function quyDaoConLai(scene: Scene, variant: VariantId, actor: SceneActor, t: number): Pt[] {
   const v = scene.variants[variant];
   const tr = v.tracks[actor.id];
-  if (!tr || tr.length < 2 || actor.role === "obstacle" || !hienXe(scene, variant, actor, t)) return [];
+  if (!tr || tr.length < 2 || actor.role === "obstacle" || actor.type === "toa_tau" || !hienXe(scene, variant, actor, t)) return [];
   const het = actor.hien?.[variant]?.[1] ?? Infinity; // người vào nhà / lên xe: vệt dừng ở đó
   const tc = thoiDiemVaCham(v);
   if (tc !== null && t >= tc) return [];
