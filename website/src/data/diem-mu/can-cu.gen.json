@@ -559,6 +559,25 @@
     "a) Trẻ em dưới 07 tuổi khi đi qua đường phải có người lớn dẫn dắt;"
    ]
   },
+  "30.2.đ": {
+   "ma": "30.2.đ",
+   "dieu": "Điều 30",
+   "ten_dieu": "Người đi bộ; trẻ em, phụ nữ mang thai, người già yếu, người khuyết tật, người mất năng lực hành vi dân sự tham gia giao thông đường bộ",
+   "vi_tri": "khoản 2, điểm đ",
+   "lines": [
+    "Trẻ em, phụ nữ mang thai, người già yếu, người khuyết tật, người mất năng lực hành vi dân sự tham gia giao thông đường bộ được quy định như sau:",
+    "đ) Mọi người có trách nhiệm giúp đỡ trẻ em dưới 07 tuổi, phụ nữ mang thai, người già yếu, người khuyết tật, người mất năng lực hành vi dân sự khi đi qua đường."
+   ]
+  },
+  "32.1": {
+   "ma": "32.1",
+   "dieu": "Điều 32",
+   "ten_dieu": "Người điều khiển, dẫn dắt vật nuôi, điều khiển xe vật nuôi kéo đi trên đường bộ",
+   "vi_tri": "khoản 1",
+   "lines": [
+    "Người điều khiển, dẫn dắt vật nuôi, điều khiển xe vật nuôi kéo đi trên đường bộ phải cho vật nuôi đi sát mép đường bên phải; trường hợp cần cho vật nuôi đi ngang qua đường thì phải quan sát và chỉ được đi qua đường khi có đủ điều kiện an toàn; không được gây cản trở cho người và phương tiện tham gia giao thông đường bộ khác."
+   ]
+  },
   "33.3.đ": {
    "ma": "33.3.đ",
    "dieu": "Điều 33",
@@ -1421,12 +1440,18 @@
   "BM091": {
    "sai": [
     "22.1",
+    "15.3",
     "12.3.c"
    ],
    "dung": [
     "22.1",
-    "12.3.c"
-   ]
+    "15.2",
+    "15.3",
+    "12.3.c",
+    "12.3.d"
+   ],
+   "ghi_chu_sai": "Máy gặt đi từ lối ruộng ra phải nhường xe trên đường. Bạn chạy nhanh qua chỗ hàng cây che khuất cũng không đúng.",
+   "ghi_chu_dung": "Người lái máy gặt nhường đường và báo hướng rẽ; bạn giảm tốc ở nơi tầm nhìn bị hạn chế."
   },
   "BM093": {
    "sai": [
@@ -1434,16 +1459,24 @@
     "21.2"
    ],
    "dung": [
-    "12.3.g"
-   ]
+    "12.3.g",
+    "32.1"
+   ],
+   "ghi_chu_dung": "Điều 32 khoản 1 là việc người chăn phải làm: quan sát và chỉ cho vật nuôi đi ngang qua đường khi đủ điều kiện an toàn."
   },
   "BM094": {
    "sai": [
-    "12.3.h"
+    "14.6.a",
+    "14.6.đ",
+    "12.3.d"
    ],
    "dung": [
-    "12.3.h"
-   ]
+    "14.3",
+    "14.6.đ",
+    "15.2",
+    "15.3"
+   ],
+   "ghi_chu_dung": "Điều 15 khoản 2, 3 là việc người lái máy kéo phải làm khi quay đầu: báo hướng rẽ, quan sát, chỉ quay khi không gây nguy hiểm."
   },
   "BM095": {
    "sai": [
@@ -1452,7 +1485,8 @@
    ],
    "dung": [
     "30.1.b",
-    "30.2.a"
+    "30.2.a",
+    "30.2.đ"
    ]
   },
   "BM096": {

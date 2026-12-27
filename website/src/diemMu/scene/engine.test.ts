@@ -1370,10 +1370,13 @@ describe("nhóm 8 – địa hình và công trình (đèo, đỉnh dốc cầu,
   const IDS16 = ["BM076", "BM077", "BM078", "BM080"];
   const IDS18 = ["BM086", "BM088", "BM089", "BM090"];
   const IDS17 = ["BM081", "BM082", "BM084", "BM085"];
-  const TAT_CA = [...IDS, ...IDS10, ...IDS11, ...IDS12, ...IDS13, ...IDS14, ...IDS15, ...IDS16, ...IDS17, ...IDS18];
+  const IDS19 = ["BM091", "BM093", "BM094", "BM095"];
+  const TAT_CA = [...IDS, ...IDS10, ...IDS11, ...IDS12, ...IDS13, ...IDS14, ...IDS15, ...IDS16, ...IDS17, ...IDS18, ...IDS19];
   /** Vỉa hè hạ thấp (z < 0) trước cổng trường: xe máy được lên xuống chỗ đỗ. */
   const heHaThap = (g: Scene["ground"][number]) => g.kind === "sidewalk" && g.z < 0;
-  const laNguoi = (type: string) => type.startsWith("nguoi") || type.startsWith("hoc_sinh") || type === "tre_em" || type === "cong_nhan";
+  const laNguoi = (type: string) => type.startsWith("nguoi") || type.startsWith("hoc_sinh") || type === "tre_em" || type === "cong_nhan" || type === "trau_bo";
+  /** Máy gặt, máy kéo được đi trên lối đất ra ruộng (BM091). */
+  const mayRuong = (type: string) => type === "may_gat" || type === "may_keo";
   /** Vật cứng: vách núi, đồi, trụ cầu, bồn cây, hộ lan, nhà – hộp hoặc đa giác (trụ nằm dưới mặt cầu thì xe đi bên trên, bỏ qua). */
   const vatCung = (sc: Scene): Q[][] =>
     sc.objects
@@ -1386,9 +1389,7 @@ describe("nhóm 8 – địa hình và công trình (đèo, đỉnh dốc cầu,
     const loi: string[] = [];
     for (const id of TAT_CA) {
       const sc = doc(id);
-      const cam = sc.ground
-        .filter((g) => ["sidewalk", "grass", "island", "water", "dirt"].includes(g.kind) && !g.doc && !heHaThap(g))
-        .map((g) => g.poly as Q[]);
+      const vungCam = sc.ground.filter((g) => ["sidewalk", "grass", "island", "water", "dirt"].includes(g.kind) && !g.doc && !heHaThap(g));
       const ran = vatCung(sc);
       for (const v of ["wrong", "right"] as const)
         for (const a of sc.actors.filter((x) => !laNguoi(x.type) && !["ho_sut", "da_roi", "dat_lo"].includes(x.type)))
@@ -1399,7 +1400,8 @@ describe("nhóm 8 – địa hình và công trình (đèo, đỉnh dốc cầu,
             const nenDoc = (g: Scene["ground"][number]) => !!g.doc && ["asphalt", "concrete", "deck"].includes(g.kind);
             // xe dài có thể nằm vắt từ bờ qua cầu dẫn sang phà (BM067, BM069)
             const trenCau = P.some((q) => tren(q, nenDoc)) && P.every((q) => tren(q, (g) => nenDoc(g) || ["asphalt", "concrete", "parking"].includes(g.kind)));
-            if (!trenCau && cam.some((g) => deLen(P, g))) loi.push(`${id} ${v} ${a.id} ra khỏi mặt đường t=${t.toFixed(1)}`);
+            const cam = vungCam.filter((g) => !(g.kind === "dirt" && mayRuong(a.type)));
+            if (!trenCau && cam.some((g) => deLen(P, g.poly as Q[]))) loi.push(`${id} ${v} ${a.id} ra khỏi mặt đường t=${t.toFixed(1)}`);
             if (ran.some((R) => chong(P, R) && (R.length === 4 || deLen(P, R)))) loi.push(`${id} ${v} ${a.id} đâm vật t=${t.toFixed(1)}`);
           }
     }
@@ -1409,9 +1411,15 @@ describe("nhóm 8 – địa hình và công trình (đèo, đỉnh dốc cầu,
   it("mọi xe luôn ở trên mặt đường đã dựng", () => {
     for (const id of TAT_CA) {
       const sc = doc(id);
-      const nen = sc.ground.filter((g) => ["asphalt", "concrete", "parking", "deck"].includes(g.kind) || heHaThap(g)).map((g) => g.poly as Q[]);
+      const nenXe = (type: string) =>
+        sc.ground
+          .filter((g) => ["asphalt", "concrete", "parking", "deck"].includes(g.kind) || heHaThap(g) || (g.kind === "dirt" && mayRuong(type)))
+          .map((g) => g.poly as Q[]);
       for (const v of ["wrong", "right"] as const)
-        for (const [ai, tr] of Object.entries(sc.variants[v].tracks).filter(([k]) => !laNguoi(sc.actors.find((a) => a.id === k)!.type)))
+        for (const [ai, tr, nen] of Object.entries(sc.variants[v].tracks)
+          .map(([k, tr]) => [k, tr, sc.actors.find((a) => a.id === k)!.type] as const)
+          .filter(([, , type]) => !laNguoi(type))
+          .map(([k, tr, type]) => [k, tr, nenXe(type)] as const))
           for (const q of tr)
             expect(
               nen.some((g) => pointInPoly([q[1], q[2]], g)),
@@ -2283,5 +2291,87 @@ describe("nhóm 18 – tai nạn và sự cố phương tiện", () => {
     expect(luc(p, di)[4]).toBeLessThan(0.1);
     expect(luc(h, di)[2]).toBeGreaterThan(1.5);
     expect(sc.actors.some((a) => a.csgt)).toBe(true);
+  });
+});
+
+describe("nhóm 19 – đường nông thôn và hoạt động sản xuất", () => {
+  const v19 = vocab as Vocab;
+  const doc = (id: string) => JSON.parse(readFileSync(resolve(D, `${id}.json`), "utf8")) as Scene;
+  const khuat = (sc: Scene, v: "wrong" | "right", t: number) => {
+    const [p, q] = ["p", "h"].map((id) =>
+      poseOf(
+        sc,
+        v,
+        sc.actors.find((a) => a.id === id)!,
+        t,
+      ),
+    );
+    return Math.hypot(p.x - q.x, p.y - q.y) > 40 || tamNhinVe(sc, v19, v, t).tt.ds.some((x) => x.actor.id === "h");
+  };
+  const moc = (sc: Scene, v: "wrong" | "right", loai: string, by = "p") =>
+    sc.variants[v].events.find((e) => e.type === loai && (loai === "collision" || e.by === by))!.t;
+  const luc = (tr: Scene["variants"]["right"]["tracks"][string], t: number) => tr[Math.max(0, tr.findIndex((q) => q[0] >= t) - 1)];
+
+  it("BM091, BM093, BM095: còn khuất tới đúng mốc 'nhìn thấy'; Đừng làm thấy rồi không kịp, Nên làm không va chạm", () => {
+    for (const id of ["BM091", "BM093", "BM095"]) {
+      const sc = doc(id);
+      for (const v of ["wrong", "right"] as const) {
+        const t = moc(sc, v, "seen");
+        for (const k of [0.3, 0.8, 1.5]) expect(khuat(sc, v, t - k), `${id} ${v} trước ${k}`).toBe(true);
+        expect(khuat(sc, v, t + 0.3), `${id} ${v} sau`).toBe(false);
+      }
+      const cach = moc(sc, "wrong", "collision") - moc(sc, "wrong", "seen");
+      expect(cach, id).toBeGreaterThan(0.8);
+      expect(cach, id).toBeLessThan(3);
+      expect(sc.variants.right.outcome.collision, id).toBe(false);
+    }
+  });
+
+  it("BM091: máy gặt dừng ngoài mặt đường, Bạn qua hẳn mới lên; có người cảnh giới và xi nhan trái", () => {
+    const sc = doc("BM091");
+    const { p, h } = sc.variants.right.tracks;
+    const di = moc(sc, "right", "go", "h");
+    expect(luc(h, di)[2] + 3).toBeLessThan(-3.5);
+    expect(luc(p, di)[1]).toBeGreaterThan(5);
+    expect(p.find((q) => q[1] >= -5)![4]).toBeLessThan(5.2);
+    expect(sc.actors.some((a) => a.raHieu?.right)).toBe(true);
+    expect(sc.variants.right.xiNhan!.h[0][2]).toBe(1);
+  });
+
+  it("BM093: có biển W.230; Nên làm dừng chờ cả đàn và người chăn qua hết, không bấm còi; Đừng làm bấm còi", () => {
+    const sc = doc("BM093");
+    expect(sc.signs.some((s) => s.code === "W.230")).toBe(true);
+    const tr = sc.variants.right.tracks;
+    const di = moc(sc, "right", "go");
+    expect(luc(tr.p, di)[4]).toBeLessThan(0.1);
+    for (const a of ["h", "h2", "h3", "w"]) expect(luc(tr[a], di)[2], a).toBeGreaterThan(3.55);
+    expect(sc.variants.right.events.some((e) => e.type === "coi")).toBe(false);
+    expect(sc.variants.wrong.events.some((e) => e.type === "coi")).toBe(true);
+  });
+
+  it("BM094: Đừng làm Bạn nằm trong vùng người lái máy kéo không thấy; Nên làm dừng cách rơ-moóc, chờ máy kéo quay xong và đi qua", () => {
+    const sc = doc("BM094");
+    const va = moc(sc, "wrong", "collision");
+    expect([0.3, 0.6, 1, 1.5, 2].some((k) => tamNhinVe(sc, v19, "wrong", va - k).tt.ds.some((x) => x.actor.id === "p" && x.lyDo === "vung_mu"))).toBe(true);
+    const { p, h } = sc.variants.right.tracks;
+    const di = moc(sc, "right", "go");
+    expect(luc(p, di)[4]).toBeLessThan(0.1);
+    expect(luc(h, di)[1]).toBeLessThan(luc(p, di)[1] - 4);
+    const dung = moc(sc, "right", "wait");
+    expect(Math.min(...h.filter((q) => q[0] >= dung).map((q) => Math.hypot(q[1] - luc(p, di)[1], q[2] - luc(p, di)[2])))).toBeGreaterThan(3);
+    expect(sc.variants.right.xiNhan!.h[0][2]).toBe(1);
+  });
+
+  it("BM095: trẻ nhỏ qua đường có người lớn đi sát bên và giơ tay; dừng ngoài lòng đường, xe máy qua rồi mới đi", () => {
+    const sc = doc("BM095");
+    const { p, n, h } = sc.variants.right.tracks;
+    p.forEach((q, i) => expect(Math.hypot(q[1] - n[i][1], q[2] - n[i][2])).toBeLessThan(0.7));
+    const di = moc(sc, "right", "go");
+    expect(luc(p, di)[2]).toBeLessThan(-3.5);
+    expect(luc(h, di)[1]).toBeGreaterThan(5);
+    const [a, b] = sc.actors.find((x) => x.id === "n")!.gioTay!.right!;
+    expect(a).toBeLessThan(di);
+    expect(b).toBeGreaterThan(p.find((q) => q[2] > 3.3)![0]);
+    expect(Math.max(...p.map((q) => q[4]))).toBeLessThan(1.2);
   });
 });

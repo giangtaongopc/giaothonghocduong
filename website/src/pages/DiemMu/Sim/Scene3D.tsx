@@ -44,6 +44,7 @@ import { RaoDay } from "./RaoDay";
 import { NuiXa, TaLuy, VachNui } from "./NuiDeo";
 import { CongNhan, DaRoi, DongDat, MayXuc } from "./SatLo";
 import { XeCuuHo } from "./SuCo";
+import { Bo, DoNguoiChan, DongRom, HangCay, MayGat, MayKeo, RoMoocLua, TayGio } from "./NongThon";
 import { SeatRig, type DongHo, type SeatPose } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
 import { CotA3D, DoDac3D, TiaCotA3D, tuTheMat, useVangNguoi } from "./TrangBi3D";
 import { ChiLop, KhungNho, LOP_KHUNG_NHO, loaiGhe, xeLonCua } from "./MatBan";
@@ -565,6 +566,8 @@ function Vat({ o, vocab, i }: { o: SceneObject; vocab: Vocab; i: number }) {
   if (o.kieu === "cau_son") return <LanCanSon o={o} />;
   if (o.kieu === "mo_cau") return <MoCau o={o} />;
   if (o.kieu === "bui_ram") return <BuiRam o={o} i={i} />;
+  if (o.kieu === "dong_rom") return <DongRom o={o} />;
+  if (o.kieu === "hang_cay") return <HangCay o={o} i={i} />;
   if (o.kind === "guardrail" && o.shape === "box") return <LanCan o={o} mau={mau} />;
   if (o.kieu === "nha_hang") return <NhaHang o={o} />;
   if (o.kieu === "cong") return <CongChao o={o} />;
@@ -1636,6 +1639,26 @@ function XeView({
             {actor.suCo && <XeSuCo actor={actor} mau={mau} layT={layT} />}
           </group>
         </ChiLop>
+      ) : tl && actor.type === "may_keo" ? (
+        <>
+          <MayKeo L={L} W={W} H={H} mau={mau} den={xi} anNguoi={anNguoi} />
+          <group ref={roMooc} position={[tl.hitch, 0, 0]}>
+            <RoMoocLua L={tl.L} W={tl.W} H={tl.H} />
+          </group>
+        </>
+      ) : actor.type === "may_gat" ? (
+        <MayGat L={L} W={W} H={H} mau={mau} den={xi} layT={layT} />
+      ) : d?.kind === "animal" ? (
+        <Bo
+          L={L}
+          W={W}
+          H={H}
+          mau={mau}
+          buoc={() => {
+            const v = poseOf(scene, variant, actor, layT()).v;
+            return [layT() * (v > 1.6 ? 11 : 5), Math.min(1, v)];
+          }}
+        />
       ) : tl ? (
         <>
           <DauKeo L={L} W={W} H={H} mau={mau} den={xi} />
@@ -1686,8 +1709,10 @@ function XeView({
           <Pedestrian
             rotationY={-Math.PI / 2}
             nguoiLon={actor.type !== "hoc_sinh" && actor.type !== "tre_em"}
-            ao={scene.moiTruong || actor.mauAo ? actor.color : undefined}
+            ao={scene.moiTruong || actor.mauAo || actor.chanBo ? actor.color : undefined}
           />
+          {actor.chanBo && <DoNguoiChan />}
+          {actor.gioTay?.[variant] && <TayGio luc={actor.gioTay[variant]!} layT={layT} mau={actor.color ?? "#5B7DB1"} />}
         </group>
       ) : (
         <>
@@ -1716,7 +1741,7 @@ function XeView({
           </TiaCotA3D>
         </ChiLop>
       )}
-      {!laNguoi && !ride && !tl && !thuyen && (
+      {!laNguoi && !ride && !tl && !thuyen && d?.kind !== "animal" && (
         <group ref={phanh} visible={false}>
           {[W * 0.33, -W * 0.33].map((z) => (
             <mesh key={z} position={[-L / 2 - 0.03, Math.min(H * 0.5, 0.8), z]} material={DEN_PHANH}>
@@ -1725,7 +1750,7 @@ function XeView({
           ))}
         </group>
       )}
-      {!laNguoi && !ride && !tl && !thuyen && (
+      {!laNguoi && !ride && !tl && !thuyen && d?.kind !== "animal" && (
         // đèn lùi trắng – sáng khi xe đang chạy lùi
         <group ref={lui} visible={false}>
           {[W * 0.16, -W * 0.16].map((z) => (

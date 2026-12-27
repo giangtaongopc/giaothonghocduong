@@ -194,6 +194,11 @@ export function Scene2D({
               ))}
             </g>
           );
+        if (o.kieu === "dong_rom") return <circle key={i} cx={o.x} cy={-o.y} r={o.l / 2} fill="#E3C06A" stroke="#0003" strokeWidth={0.1} />;
+        if (o.kieu === "hang_cay")
+          return (
+            <rect key={i} x={o.x - o.l / 2} y={-o.y - o.w / 2} width={o.l} height={o.w} rx={o.w * 0.35} fill="#3E8E41" stroke="#2B6E33" strokeWidth={0.12} />
+          );
         if (o.kieu === "bui_ram") return <ellipse key={i} cx={o.x} cy={-o.y} rx={o.l * 0.56} ry={o.w * 0.56} fill="#3E8E41" stroke="#0003" strokeWidth={0.1} />;
         return (
           <rect
@@ -384,7 +389,17 @@ function Xe2D({ scene, vocab, variant, actor, t, chu }: { scene: Scene; vocab: V
       {tl && (
         // rơ-moóc container: gốc tại chốt kéo, gập theo hướng rơ-moóc
         <g transform={`translate(${tl.hitch * Math.cos(p.h)} ${-tl.hitch * Math.sin(p.h)}) rotate(${(-(p.h2 ?? p.h) * 180) / Math.PI})`}>
-          <rect x={-tl.L} y={-tl.W / 2} width={tl.L} height={tl.W} rx={0.2} fill={tl.color} stroke="#1F2937" strokeWidth={0.1} />
+          {actor.type === "may_keo" && <line x1={0} y1={0} x2={-0.8} y2={0} stroke="#1F2937" strokeWidth={0.2} />}
+          <rect
+            x={-tl.L}
+            y={-tl.W / 2}
+            width={actor.type === "may_keo" ? tl.L - 0.8 : tl.L}
+            height={tl.W}
+            rx={0.2}
+            fill={tl.color}
+            stroke="#1F2937"
+            strokeWidth={0.1}
+          />
         </g>
       )}
       <g transform={`rotate(${(-p.h * 180) / Math.PI})`}>
@@ -397,11 +412,19 @@ function Xe2D({ scene, vocab, variant, actor, t, chu }: { scene: Scene; vocab: V
             strokeWidth={0.12}
             strokeLinejoin="round"
           />
+        ) : d?.kind === "animal" ? (
+          // trâu, bò nhìn từ trên: thân, đầu, hai sừng
+          <g fill={mau} stroke="#1F2937" strokeWidth={0.08}>
+            <path d={`M${L * 0.3},-0.1 l0.25,-0.32 M${L * 0.3},0.1 l0.25,0.32`} strokeWidth={0.1} />
+            <ellipse cx={-L * 0.12} rx={L * 0.36} ry={W / 2} />
+            <ellipse cx={L * 0.36} rx={L * 0.15} ry={W * 0.26} />
+          </g>
         ) : nguoi ? (
           <circle r={Math.max(W, 0.5) / 2 + 0.1} fill={mau} stroke="#1F2937" strokeWidth={0.1} />
         ) : (
           <>
             <rect x={-L / 2} y={-W / 2} width={L} height={W} rx={Math.min(W, L) * 0.22} fill={mau} stroke="#1F2937" strokeWidth={0.1} />
+            {actor.type === "may_gat" && <rect x={L / 2 - 0.75} y={-W / 2} width={0.75} height={W} fill="#FFC20E" stroke="#1F2937" strokeWidth={0.08} />}
             {actor.type === "may_xuc" && <rect x={0} y={-0.5} width={L * 0.8} height={0.5} fill="#E0A800" stroke="#1F2937" strokeWidth={0.08} />}
             {L > 3 && <rect x={L * 0.05} y={-W * 0.36} width={L * 0.2} height={W * 0.72} rx={0.12} fill="#DDE7F0" opacity={0.85} />}
             {actor.trangBi?.loai === "cot_a" &&
