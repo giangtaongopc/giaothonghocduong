@@ -2226,7 +2226,7 @@ describe("nhóm 18 – tai nạn và sự cố phương tiện", () => {
     }
   });
 
-  it("xe hỏng, xe cứu hộ đều nháy đèn khẩn cấp và có biển tam giác đặt phía sau", () => {
+  it("xe hỏng, xe cứu hộ đều nháy đèn khẩn cấp, có biển tam giác và cọc tiêu + dây rào phía sau", () => {
     for (const id of ["BM086", "BM088", "BM089"]) {
       const sc = doc(id);
       expect(
@@ -2235,6 +2235,10 @@ describe("nhóm 18 – tai nạn và sự cố phương tiện", () => {
       ).toBe(true);
       expect(
         sc.objects.some((o) => o.kind === "triangle"),
+        id,
+      ).toBe(true);
+      expect(
+        sc.objects.some((o) => o.kieu === "rao_day"),
         id,
       ).toBe(true);
     }
