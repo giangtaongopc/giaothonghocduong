@@ -30,6 +30,8 @@ const hop = (kind: string, x: number, y: number, l: number, w: number, h: number
 const cay = (x: number, y: number, h = 5.5): Obj => ({ kind: "tree", shape: "cyl", x: r2(x), y: r2(y), l: 3, w: 3, h, rot: 0 });
 /** Biển tam giác cảnh báo đặt phía sau xe hỏng, mặt quay về phía xe đang tới (`h` = hướng đường). */
 const tamGiac = (x: number, y: number, h = 0): Obj => hop("triangle", x, y, 0.64, 0.1, 0.6, { rot: r2(h + BAC), label: "Biển cảnh báo" });
+/** Cọc tiêu + dây rào chặn ngang sau đuôi xe hỏng (chủ dự án 27/12, BM088: tới gần xe vẫn phải có thứ chặn, báo – không chỉ một biển tam giác ở xa). */
+const raoSau = (poly: P[]): Obj => ({ ...hop("rao_day", 0, 0, 1, 1, 0.9), kieu: "rao_day", shape: "poly", poly: poly.map(([x, y]): P => [r2(x), r2(y)]) });
 /** Xe ngược chiều chỉ có ở Nên làm: đứng khuất ở đầu cảnh tới `t0` rồi mới chạy. */
 const tuLuc = (v: number, t0: number, qHet = 170) => tichPhan((t, q) => (t < t0 || q > qHet ? 0 : v), 0, 90);
 /** Chạy tới gần thì giảm còn `vCham`, dừng ở quãng `qD`, từ `tDi` đi tiếp với tốc độ `vQua`. */
@@ -93,6 +95,8 @@ export function vaBM086(sc: SceneJson) {
   const uH = cuoi + 6.5; // tâm ô tô hỏng
   const [hx, hy] = diem(uH, -3.15);
   const than = hopXe(hx, hy, -GOC, 4.5, 1.8);
+  const uR = uH - 2.25 - 1.6; // rào ngay sau đuôi xe
+  const rao = raoSau([diem(uR, -4.4), diem(uR, -2)]);
   Object.assign(sc, phang, {
     ground: [
       { kind: "grass", z: 0, poly: song(-M - LE) },
@@ -112,7 +116,8 @@ export function vaBM086(sc: SceneJson) {
       ...tuong,
       ...nha,
       ...[-62, -48, -34, -20, -6, 9, 22, 35, cuoi + 8, cuoi + 22, cuoi + 36].map((u, i) => cay(...diem(u, M + LE + 2.6 + (i % 2) * 1.6), 5 + (i % 3) * 0.7)),
-      { ...tamGiac(...diem(uH - 2.25 - 2.2, -2.9), -GOC), label: undefined },
+      { ...tamGiac(...diem(uH - 2.25 - 3.4, -3.55), -GOC), label: undefined },
+      rao,
     ],
     signs: [{ code: "W.201b", x: -36, y: -(M + 0.6), facing: 0, label: "Chỗ ngoặt nguy hiểm vòng bên phải" }],
     bounds: [-30, -52, 40, 12],
@@ -153,6 +158,14 @@ export function vaBM086(sc: SceneJson) {
   const Ss = xe(dgSai, cd(tThay + PHAN_XA, tVa), XM);
   const cham = diemXe(Ss, tVa, XM.truoc);
 
+  const moc2 = diem(uR, -2.65);
+  rao.nga = {
+    cach: "wrong",
+    t: r2(timLuc(tThay, tVa, (t) => Math.hypot(diemXe(Ss, t, XM.truoc)[0] - moc2[0], diemXe(Ss, t, XM.truoc)[1] - moc2[1]) < 0.35, 0.02)),
+    coc: 1,
+  };
+  if ((rao.nga as { t: number }).t < 0) throw new Error("BM086: không thấy lúc tông dây rào");
+
   // Nên làm
   const VD = 5; // 18 km/h
   const YB = -1.9;
@@ -168,7 +181,7 @@ export function vaBM086(sc: SceneJson) {
   const D = xe(dgD, cdD, XM);
   const dung = sc.variants.right;
   dung.duration = tron4(quangU(D, uH + 17));
-  khongCham("BM086", dung.duration, D, [() => hopXe(hx, hy, -GOC, 4.5, 1.8 + 1.8)]); // chừa ít nhất 0,9 m bên hông
+  khongCham("BM086", dung.duration, D, [() => hopXe(hx, hy, -GOC, 4.5, 1.8 + 1.8), () => hopXe(...diem(uR, -3.2), -GOC, 0.6, 2.9)]); // chừa ít nhất 0,9 m bên hông
   dung.tracks = { p: vet(D, dung.duration) };
   const tXN = (S: Xe1) => r2(timLuc(0, 40, (t) => S.truc(t).x > -27));
   const tTranh = r2(Math.max(tSeen + 0.4, quangU(D, uH - 17)));
@@ -208,7 +221,7 @@ export function vaBM086(sc: SceneJson) {
   ]);
   banQuanSat(sc);
   sai.story =
-    "Bạn đi qua biển chỗ ngoặt nguy hiểm mà vẫn vào cua khoảng 40 km/h, ôm sát mép trong. Tường rào và nhà che kín phía sau cua. Ra gần hết cua bạn mới thấy ô tô chết máy nép bên phải, biển cảnh báo lại đặt quá sát xe. Bạn phanh nhưng không đủ quãng để dừng.";
+    "Bạn đi qua biển chỗ ngoặt nguy hiểm mà vẫn vào cua khoảng 40 km/h, ôm sát mép trong. Tường rào và nhà che kín phía sau cua. Ra gần hết cua bạn mới thấy ô tô chết máy nép bên phải, biển cảnh báo và dây rào lại đặt quá sát xe. Bạn phanh nhưng không đủ quãng để dừng, xe tông đứt dây rào rồi đâm vào ô tô.";
   dung.story =
     "Thấy biển chỗ ngoặt nguy hiểm, bạn giảm còn khoảng 18 km/h và bật xi nhan phải trước khi vào cua, đi đúng phần đường của mình. Ô tô hỏng hiện ra khi bạn còn đủ quãng để xử lý. Bạn giảm thêm tốc độ, xi nhan trái rồi tránh ra, cách xe hỏng khoảng 1 mét mà không đè vạch liền. Nếu có xe ngược chiều lấn sang hoặc không đủ chỗ thì dừng lại chờ.";
   sc.conflict = {
@@ -231,6 +244,13 @@ export function vaBM088(sc: SceneJson) {
   const YH = -3.05; // ô tô hỏng: y ∈ [−4; −2,1]
   const than = hopXe(0, YH, 0, 4.8, 1.9);
   const che: Che[] = [{ day: than, dinh: 1.75 }];
+  const RAO: P[] = [
+    [-3.2, -4.3],
+    [-6.4, -4.3],
+    [-6.4, -1.9],
+    [-3.2, -1.9],
+  ];
+  const thanRao = chuNhat(-6.6, -4.5, -3, -1.7);
   const nen = (kind: string, y0: number, y1: number): Vung => ({ kind, z: 0, poly: chuNhat(-120, y0, 120, y1) });
   Object.assign(sc, phang, {
     ground: [nen("grass", -60, -M - LE), nen("grass", M + LE, 60), nen("gravel", -M - LE, -M), nhua(chuNhat(-120, -M, 120, M)), nen("gravel", M, M + LE)],
@@ -241,6 +261,7 @@ export function vaBM088(sc: SceneJson) {
     ] as Vach[],
     objects: [
       tamGiac(-24, -3.2),
+      raoSau(RAO),
       ...[-62, -47, -33, -18, 14, 28, 43, 58].map((x, i) => cay(x, -(M + LE + 2.6 + (i % 2)), 5 + (i % 3) * 0.6)),
       ...[-55, -40, -25, -9, 6, 21, 36, 51].map((x, i) => cay(x, M + LE + 2.8 + (i % 2), 5 + (i % 3) * 0.6)),
       hop("building", -38, -16, 11, 8, 4.2),
@@ -290,12 +311,13 @@ export function vaBM088(sc: SceneJson) {
   const tVa = r2(tot.tVa + 0.02);
   const vVa = kmh(tot.v);
   const Ss = xe(dgSai, cd(tThay + PHAN_XA, tVa), XM);
+  if (timLuc(0, tVa, (t) => chongLan(Ss.than(t), thanRao), 0.05) >= 0) throw new Error("BM088: Đừng làm quẹt rào");
   const cham = diemXe(Ss, tVa, XM.truoc);
 
-  // Nên làm: dừng sau đuôi xe hỏng 7 m
+  // Nên làm: dừng cách đuôi xe hỏng 9 m, trước dây rào
   const YQ = 0.55; // hông xe máy cách thân ô tô 2,3 m
-  const qD = -2.4 - 7 - XM.truoc - X0;
-  const dgD = duongTrucSau(X0, YB, 0, [{ thang: qD + 0.3 }, ...doiLan(YQ - YB, 7), { thang: 7.5 }, ...doiLan(YB - YQ, 11), { thang: 200 }]);
+  const qD = -2.4 - 9 - XM.truoc - X0;
+  const dgD = duongTrucSau(X0, YB, 0, [{ thang: qD + 0.3 }, ...doiLan(YQ - YB, 7), { thang: 9.5 }, ...doiLan(YB - YQ, 11), { thang: 200 }]);
   const tDung = dungHan(dungRoiDi(V, 5, qD, Infinity, 3), 3);
   const VC = 10; // ô tô ngược chiều 36 km/h
   const xC0 = 92;
@@ -322,7 +344,7 @@ export function vaBM088(sc: SceneJson) {
   );
   const dung = sc.variants.right;
   dung.duration = tron4(timLuc(tDi, 90, (t) => D.truc(t).x > 16));
-  khongCham("BM088", dung.duration, D, [Cx.than, () => hopXe(0, YH, 0, 5, 1.9 + 2.8), (t) => thanNguoi(mD, t, 1.2)]);
+  khongCham("BM088", dung.duration, D, [Cx.than, () => thanRao, () => hopXe(0, YH, 0, 5, 1.9 + 2.8), (t) => thanNguoi(mD, t, 1.2)]);
   dung.tracks = { p: vet(D, dung.duration), h: vetNguoi(mD, dung.duration, 0), c: vet(Cx, dung.duration) };
   const tVe = r2(timLuc(tDi, 90, (t) => D.truc(t).x > 3));
   dung.xiNhan = {
@@ -365,9 +387,9 @@ export function vaBM088(sc: SceneJson) {
   ]);
   banQuanSat(sc);
   sai.story =
-    "Ô tô nổ lốp nép bên phải, có đèn khẩn cấp và biển cảnh báo. Bạn không giảm tốc mà đi sát thân xe. Người thay lốp ở phía trước đầu xe đang ôm lốp bước ra, thân xe che kín nên bạn chỉ thấy khi đã quá gần, phanh không kịp.";
+    "Ô tô nổ lốp nép bên phải, có đèn khẩn cấp, biển cảnh báo và cọc tiêu căng dây rào phía sau. Bạn không giảm tốc mà lách qua dây rào rồi đi sát thân xe. Người thay lốp ở phía trước đầu xe đang ôm lốp bước ra, thân xe che kín nên bạn chỉ thấy khi đã quá gần, phanh không kịp.";
   dung.story =
-    "Thấy biển cảnh báo và đèn khẩn cấp, bạn giảm tốc rồi dừng phía sau xe hỏng, nhường ô tô ngược chiều. Trong lúc chờ, bạn thấy người thay lốp ôm lốp ra bánh trước. Đường trống, bạn xi nhan trái, quay đầu nhìn rồi vòng rộng, cách xa thân xe và người thay lốp, đi thật chậm.";
+    "Thấy biển cảnh báo và đèn khẩn cấp, bạn giảm tốc rồi dừng trước dây rào, nhường ô tô ngược chiều. Trong lúc chờ, bạn thấy người thay lốp ôm lốp ra bánh trước. Đường trống, bạn xi nhan trái, quay đầu nhìn rồi vòng rộng, cách xa thân xe và người thay lốp, đi thật chậm.";
   sc.conflict = {
     x: r2(cham[0]),
     y: r2(cham[1]),
