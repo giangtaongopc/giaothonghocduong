@@ -98,6 +98,11 @@ export interface SceneObject {
     | "sut_lun"
     | "dong_rom"
     | "hang_cay"
+    | "duong_ray"
+    | "den_ngang"
+    | "can_chan"
+    | "choi_gac"
+    | "bien_cheo"
     | "rao_day"
     | "da_roi"
     | "dong_dat"
@@ -117,6 +122,9 @@ export interface SceneObject {
     | "xe_dap";
   /** Cổng trường ("cong_truong"): bề rộng lối đi giữa hai trụ (m), xà + bảng tên bắc về phía +x. */
   rong?: number;
+  /** Đường ngang (Sim/DuongSat.tsx): đèn báo ("den_ngang") đỏ nháy, cần chắn ("can_chan") đóng cho tới giây này rồi mở; không ghi = đóng suốt cảnh.
+   * "duong_ray": `rong` = bề rộng đường bộ cắt qua. */
+  mo?: Partial<Record<VariantId, number>>;
   /** Rào dây bị xe tông: ở cách làm `cach`, từ giây `t` cọc thứ `coc` ngã và hai đoạn dây buộc vào nó đứt (BM074). */
   nga?: { cach: VariantId; t: number; coc: number };
   /** Màu riêng của sạp / xe đẩy (mái che). */
@@ -183,7 +191,10 @@ export type EventType =
   | "loa"
   | "che_nang"
   | "giam_toc"
-  | "giu_khoang_cach";
+  | "giu_khoang_cach"
+  | "nhin_den"
+  | "tau_qua"
+  | "mo_chan";
 
 /**
  * Điều kiện môi trường làm ngắn tầm nhìn của Bạn (bản vá web, nhóm 12) – tính ở scene/moiTruong.ts.

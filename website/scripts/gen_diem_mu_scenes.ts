@@ -52,6 +52,8 @@
 //     người thay lốp bị thân xe che, xe cứu hộ kéo xe trên phố hẹp, đám đông xem tai nạn.
 // 21. Nhóm 19 "Đường nông thôn và hoạt động sản xuất" BM091, BM093, BM094, BM095 (27/12/2026): dựng ở scripts/diem-mu-canh/nhom19.ts – máy gặt lên
 //     đường sau hàng cây, đàn bò sau bụi cây, máy kéo + rơ-moóc quay đầu, trẻ nhỏ chạy ra từ lối vườn.
+// 22. Nhóm 20 "Đường sắt và đường ngang" BM096, BM097, BM098, BM100 (27/12/2026): dựng ở scripts/diem-mu-canh/nhom20.ts – nhà che tàu, xe tải che đèn
+//     báo, xe buýt che người đi bộ sát đường ray, tàu thứ nhất che tàu thứ hai (đầu máy + từng toa là đối tượng riêng, thêm "toa_tau").
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -74,6 +76,7 @@ import { vaBM076, vaBM077, vaBM078, vaBM080 } from "./diem-mu-canh/nhom16.ts";
 import { vaBM081, vaBM082, vaBM084, vaBM085 } from "./diem-mu-canh/nhom17.ts";
 import { vaBM086, vaBM088, vaBM089, vaBM090 } from "./diem-mu-canh/nhom18.ts";
 import { vaBM091, vaBM093, vaBM094, vaBM095 } from "./diem-mu-canh/nhom19.ts";
+import { vaBM096, vaBM097, vaBM098, vaBM100 } from "./diem-mu-canh/nhom20.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const nguon = resolve(root, "../nganhangthoatdiemmu/Sinh Tinh Huong Auto");
@@ -157,6 +160,10 @@ const DA_LAM = [
   "BM093",
   "BM094",
   "BM095",
+  "BM096",
+  "BM097",
+  "BM098",
+  "BM100",
 ];
 
 const DO_XE = (x: number, y: number, facing = 0): Sign => ({ code: "I.408", x, y, facing, label: "Nơi đỗ xe" });
@@ -407,6 +414,10 @@ const VA_CANH: Record<string, (sc: SceneJson) => void> = {
   BM093: (sc) => (vaBM093(sc), khungChuaXuatPhat(sc)),
   BM094: (sc) => (vaBM094(sc), khungChuaXuatPhat(sc)),
   BM095: (sc) => (vaBM095(sc), khungChuaXuatPhat(sc)),
+  BM096: (sc) => (vaBM096(sc), khungChuaXuatPhat(sc)),
+  BM097: (sc) => (vaBM097(sc), khungChuaXuatPhat(sc)),
+  BM098: (sc) => (vaBM098(sc), khungChuaXuatPhat(sc)),
+  BM100: (sc) => (vaBM100(sc), khungChuaXuatPhat(sc)),
 };
 
 /**
@@ -460,14 +471,18 @@ const VAT = { eye: 0.1, color: "#8a7f73", zones: [], trailer: null, kind: "vat",
 const THEM = {
   ho_sut: HO_SUT,
   da_roi: { name: "Đá rơi", L: 2.2, W: 1.9, H: 0.9, ...VAT },
+  toa_tau: { name: "Toa tàu", L: 19, W: 2.9, H: 3.8, eye: 2.5, color: "#1c5fa8", zones: [], trailer: null, kind: "vehicle", speed: 14 },
   dat_lo: { name: "Đất đá sạt lở", L: 7, W: 2.4, H: 1.2, ...VAT },
 };
-const themHo = tauMoi.replace(
+// tàu hoả khối liền 60 × 3,2 m của ngân hàng → đầu máy 16 m + từng toa 19 m là đối tượng riêng (số giả định – nhóm 20)
+const tauHoa = tauMoi.replace(/("tau_hoa": \{\s*"name": )"[^"]*"(,\s*"L": )60\.0(,\s*"W": )3\.2(,\s*"H": )4\.2/, '$1"Tàu hoả"$216.0$32.9$43.9');
+if (tauHoa === tauMoi) throw new Error("vocab.json: không tìm thấy kích thước tau_hoa để đổi");
+const themHo = tauHoa.replace(
   '  "ghe": {',
   Object.entries(THEM)
     .map(([k, v]) => `  "${k}": ${JSON.stringify(v)},\n`)
     .join("") + '  "ghe": {',
 );
-if (themHo === tauMoi) throw new Error("vocab.json: không tìm thấy chỗ chèn ho_sut");
+if (themHo === tauHoa) throw new Error("vocab.json: không tìm thấy chỗ chèn ho_sut");
 writeFileSync(resolve(ra, "vocab.json"), themHo);
 console.log(`Đã ghi ${dsSinh.length} cảnh + vocab.json → ${ra}`);

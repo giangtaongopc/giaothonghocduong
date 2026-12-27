@@ -520,9 +520,20 @@ Dựng lại ở `scripts/diem-mu-canh/nhom19.ts`; ngân hàng không có BM092.
 
 **Cần thầy cô xem**: (a) BM091 lối từ ruộng lên đường có được coi là "đường nhánh" theo Điều 22 khoản 1 không; (b) BM094 Điều 15 khoản 4 cấm quay đầu ở "đường hẹp" – bản dựng cho máy kéo vòng qua khoảng sân rộng ở ngã ba, chưa trích khoản này; (c) BM093 bò giật mình vì còi là phần minh hoạ thêm.
 
+## Nhóm 20 – Đường sắt và đường ngang (27/12/2026)
+
+Ngân hàng không có BM099. Tàu dựng thành đầu máy 16 m + từng toa 19 m nối đuôi (loại `tau_hoa` đổi từ khối liền 60 m, thêm `toa_tau`). **Số giả định**: kích thước và tốc độ tàu (54 km/h; BM100 là 18 và 50 km/h), bề rộng đường 5 m và 7,2 m, vị trí nhà cách tim ray 7,4 m, vị trí vạch dừng, đèn báo, cần chắn, thời gian mở chắn 3 s, tốc độ và gia tốc phanh. Số km/h ở mốc va chạm với tàu là tốc độ của **tàu**.
+
+1. **BM096** – đường ngang dân sinh không người gác, chắn, chuông, đèn; nhà hai bên che kín. Nên làm dừng trước vạch, tàu qua hết rồi nhìn lại lần nữa mới đi.
+2. **BM097** – ngân hàng gộp Điều 24 khoản 1 và 2; bản dựng có đèn đỏ nháy và cần chắn đóng nên chỉ trích **khoản 1**. Thêm Điều 14 khoản 6 điểm đ (vượt ở nơi giao cắt đường sắt) và vạch tim liền vì Bạn vòng lên bên trái xe tải.
+3. **BM098** – ngân hàng cho xe buýt đỗ sát đường ray (Điều 18 khoản 4 điểm m không cho dừng, đỗ ở đó). Bản dựng đổi thành xe buýt **dừng trước vạch để nhường người đi bộ** trên vạch kẻ đường, nên xe buýt làm đúng; đường ngang này không có đèn báo nên Bạn dừng, nhìn hai phía theo khoản 2.
+4. **BM100** – hai đường ray; tàu thứ nhất chạy chậm che tàu thứ hai ngược chiều. Bản dựng chỉ trích khoản 1 (đèn đỏ, chắn đóng) và Điều 30 khoản 1 điểm b, bỏ khoản 2.
+
+**Cần thầy cô xem**: (a) W.242 (biển chéo trước đường ray) vẽ thành vật của cảnh, chưa có trong bộ biển của web; (b) hình dạng đèn báo, cần chắn chỉ là minh hoạ; (c) BM097 lúc va chạm Bạn đi bên phần đường ngược chiều.
+
 ## Căn cứ pháp luật tách theo Đừng làm / Nên làm (27/12/2026, góp ý của chủ dự án)
 
-`can-cu.json` nay ghi hai danh sách cho mỗi tình huống: `sai` (điều bị làm trái) và `dung` (điều được làm đúng); khung Căn cứ pháp luật trên trang đổi theo cách làm đang xem. Đã soát lại cả 100 tình huống (nhóm 20 trở đi chưa dựng cảnh nên phải soát lại lúc dựng). Tất cả vẫn là **đề xuất chờ thẩm định**.
+`can-cu.json` nay ghi hai danh sách cho mỗi tình huống: `sai` (điều bị làm trái) và `dung` (điều được làm đúng); khung Căn cứ pháp luật trên trang đổi theo cách làm đang xem. Đã soát lại cả 100 tình huống (nhóm 21 trở đi chưa dựng cảnh nên phải soát lại lúc dựng). Tất cả vẫn là **đề xuất chờ thẩm định**.
 
 - Có test quét mọi cảnh: Bạn đè hoặc qua vạch vàng liền ở Đừng làm thì phải trích Điều 11 khoản 2 điểm d + QCVN 41 vạch 1.2; Nên làm không được đè vạch liền.
 - **BM005, BM076, BM078** đổi tim đường từ liền sang đứt. BM005: Nên làm phải sang trái để tránh xe đỗ. BM076, BM078: xe dài buộc phải lấn qua tim đường; QCVN 41:2024 mục G1.1 chỉ cho dùng vạch 1.2 khi làn đủ rộng cho xe lớn.
