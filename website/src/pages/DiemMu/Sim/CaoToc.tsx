@@ -7,7 +7,9 @@ import { hienVat } from "@/diemMu/scene/engine";
 import type { Scene, SceneObject, VariantId } from "@/diemMu/scene/types";
 
 /** Bề rộng × bề cao mặt biển (m) – số giả định. */
-const CO: Record<string, [number, number]> = { "IE.467a": [2.4, 3.4], "IE.474": [2.6, 3] };
+const CO: Record<string, [number, number]> = { "IE.467a": [2.4, 3.4], "IE.474": [2.6, 3], "W.240": [1.3, 1.15], "P.127": [1, 1] };
+/** Biển một cột, nền trong suốt (nhóm 22): W.240 "Đường hầm" theo Hình C.42 QCVN 41:2024, P.127 "Tốc độ tối đa cho phép" (số 50 – BM109). */
+const laMotCot = (code: string) => code === "W.240" || code === "P.127";
 export const laBienCaoToc = (code: string) => code in CO;
 export const coBienCaoToc = (code: string): [number, number] => CO[code] ?? [2, 2];
 
@@ -32,6 +34,49 @@ function muiTen(g: CanvasRenderingContext2D, x: number, y: number, dai: number, 
   g.restore();
 }
 
+/** W.240: tam giác vàng viền đỏ, cửa hầm đen có đường chạy vào và lối ra sáng. */
+function veDuongHam(g: CanvasRenderingContext2D, w: number, h: number) {
+  const tamGiac = (le: number, mau: string) => {
+    g.fillStyle = mau;
+    g.strokeStyle = mau;
+    g.lineJoin = "round";
+    g.lineWidth = 16;
+    g.beginPath();
+    g.moveTo(w / 2, le * 1.15 + 9);
+    g.lineTo(w - le - 9, h - le * 0.62 - 9);
+    g.lineTo(le + 9, h - le * 0.62 - 9);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  };
+  tamGiac(0, "#E3170D");
+  tamGiac(w * 0.12, "#FFE600");
+  const vomHam = (cx: number, day: number, r: number, cao: number, mau: string) => {
+    g.fillStyle = mau;
+    g.beginPath();
+    g.moveTo(cx - r, day);
+    g.lineTo(cx - r, day - cao + r);
+    g.arc(cx, day - cao + r, r, Math.PI, 0);
+    g.lineTo(cx + r, day);
+    g.fill();
+  };
+  const day = h * 0.84;
+  vomHam(w / 2, day, w * 0.145, h * 0.42, "#111111");
+  vomHam(w / 2, day - h * 0.13, w * 0.035, h * 0.13, "#FFE600");
+  g.strokeStyle = "#FFE600";
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(w * 0.4, day);
+  g.lineTo(w * 0.465, day - h * 0.13);
+  g.moveTo(w * 0.6, day);
+  g.lineTo(w * 0.535, day - h * 0.13);
+  g.moveTo(w * 0.385, day);
+  g.lineTo(w * 0.385, day - h * 0.24);
+  g.arc(w / 2, day - h * 0.24, w * 0.115, Math.PI, 0);
+  g.lineTo(w * 0.615, day);
+  g.stroke();
+}
+
 function veBien(code: string): HTMLCanvasElement {
   const [w, h] = coBienCaoToc(code).map((k) => Math.round(k * PX));
   const c = document.createElement("canvas");
@@ -39,6 +84,28 @@ function veBien(code: string): HTMLCanvasElement {
   c.height = h;
   const g = c.getContext("2d");
   if (!g) return c;
+  if (code === "W.240") {
+    veDuongHam(g, w, h);
+    return c;
+  }
+  if (code === "P.127") {
+    const r = w / 2;
+    for (const [k, m] of [
+      [0.98, "#D62828"],
+      [0.78, "#FFFFFF"],
+    ] as const) {
+      g.fillStyle = m;
+      g.beginPath();
+      g.arc(r, r, r * k, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.fillStyle = "#111111";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.font = `800 ${w * 0.5}px system-ui, "Segoe UI", sans-serif`;
+    g.fillText("50", r, r * 1.04);
+    return c;
+  }
   g.fillStyle = XANH;
   g.fillRect(0, 0, w, h);
   g.strokeStyle = "#FFFFFF";
@@ -102,7 +169,7 @@ export function BienCaoToc({ s }: { s: Scene["signs"][number] }) {
     const t = new THREE.CanvasTexture(veBien(s.code));
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
-    return new THREE.MeshBasicMaterial({ map: t });
+    return new THREE.MeshBasicMaterial({ map: t, ...(laMotCot(s.code) ? { alphaTest: 0.5 } : {}) });
   }, [s.code]);
   useEffect(
     () => () => {
@@ -112,6 +179,18 @@ export function BienCaoToc({ s }: { s: Scene["signs"][number] }) {
     [mat],
   );
   const CHAN = 1.9;
+  if (laMotCot(s.code))
+    return (
+      <group position={[s.x, 0, -s.y]} rotation={[0, (s.facing ?? 0) - Math.PI / 2, 0]}>
+        <mesh position={[0, (CHAN + h * 0.6) / 2, -0.05]}>
+          <cylinderGeometry args={[0.045, 0.045, CHAN + h * 0.6, 8]} />
+          <meshLambertMaterial color="#9AA5B1" />
+        </mesh>
+        <mesh position={[0, CHAN + h / 2, 0.005]} material={mat}>
+          <planeGeometry args={[w, h]} />
+        </mesh>
+      </group>
+    );
   return (
     <group position={[s.x, 0, -s.y]} rotation={[0, (s.facing ?? 0) - Math.PI / 2, 0]}>
       {[-1, 1].map((k) => (

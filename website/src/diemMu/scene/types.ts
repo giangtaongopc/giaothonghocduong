@@ -94,6 +94,7 @@ export interface SceneObject {
   /** Cầu nông thôn (BM063): "cau_son" = lan can gờ đỏ trắng, trụ trắng đầu đỏ, hai thanh ngang; "mo_cau" = bệ gắn bảng tên cuối lan can; "bui_ram" = bụi cây rậm sát đất. "pha" = thân phà sông: mạn, lối hành khách có mái, buồng lái (sàn phà là nền deck). "sut_lun" = mép đường sụt xuống sông (đa giác `poly`, nền đường phải khoét sẵn). "da_roi" = tảng đá rơi, "dong_dat" = đống đất sạt (viền `poly`, đỉnh ở x, y) – Sim/SatLo.tsx. "rao_day" = cọc tiêu ở từng đỉnh `poly` (đường hở) + dây rào đỏ trắng căng giữa các cọc. Đường đèo (Sim/NuiDeo.tsx): "vach_nui" = hình vách đá liền khối, "khoi_che" = khối che tầm nhìn của vách đó (không vẽ), "ta_luy" = sườn dốc xuống vực (nửa đầu `poly` mép trên, nửa sau chân dốc), "nui_xa" = núi nền phía xa. Nhà (building): "xuong" = nhà xưởng / kho khu công nghiệp (vách tôn, cửa cuốn lớn), "nha_hang" = nhà hàng một tầng có bảng tên (`label`), thay cho nhà phố mặc định. Trụ (pole): "cong" = cổng chào, xà + bảng tên bắc sang trụ đối xứng qua y = 0, "cong_truong" = cổng trường. "truong" = dãy phòng học. Sạp (stall): "xe_day" = xe đẩy hàng. Hàng xe đỗ
    * (moto_row): "xe_dap" = hàng xe đạp thay cho xe máy. */
   kieu?:
+    | "ham"
     | "pha"
     | "sut_lun"
     | "dong_rom"
@@ -131,6 +132,8 @@ export interface SceneObject {
   nga?: { cach: VariantId; t: number; coc: number };
   /** Vật được đặt xuống giữa cảnh: chỉ hiện trong khoảng [t0, t1] ở cách làm có ghi (BM103 – cọc + dây rào, biển tam giác). Chỉ dùng cho "rao_day" và "triangle". */
   hien?: Partial<Record<VariantId, [number, number]>>;
+  /** Ống hầm ("ham"): `poly` = tim ống, `w` = bề rộng lòng hầm, `h` = chiều cao đỉnh vòm; đầu nào có cửa hầm (Sim/Ham.tsx). */
+  cua?: ("dau" | "cuoi")[];
   /** Màu riêng của sạp / xe đẩy (mái che). */
   mau?: string;
 }
@@ -217,7 +220,9 @@ export type EventType =
   | "dat_canh_bao"
   | "roi_xa"
   | "goi_bao"
-  | "suyt";
+  | "suyt"
+  | "vao_ham"
+  | "choi_cua_ham";
 
 /**
  * Điều kiện môi trường làm ngắn tầm nhìn của Bạn (bản vá web, nhóm 12) – tính ở scene/moiTruong.ts.
@@ -226,7 +231,9 @@ export type EventType =
  * `den`: đèn chiếu sáng của từng xe [từ giây, chế độ]; không ghi = chiếu gần. `buiNuoc`: xe làm bắn bụi nước phía sau.
  */
 export interface MoiTruong {
-  loai: "mua" | "nang" | "loa" | "suong" | "toi";
+  loai: "mua" | "nang" | "loa" | "suong" | "toi" | "ham";
+  /** Hầm đường bộ (nhóm 22): cửa hầm ở `x`; "vao" = ngoài nắng nhìn vào tối, "ra" = trong tối nhìn ra chói. Không ghi = cả cảnh ở trong hầm, chỉ có đèn hầm. */
+  cua?: { x: number; kieu: "vao" | "ra" };
   nhin: Record<VariantId, [number, number][]>;
   non?: { nua: number; gan: number };
   choi?: { huong: number; nua: number };

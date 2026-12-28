@@ -337,6 +337,10 @@ export function chuSuKien(s: Scene, e: SceneEvent, variant?: VariantId): string 
       return `${nhan(s, e.by)} ra ngoài hộ lan, xa làn xe chạy`;
     case "goi_bao":
       return `${nhan(s, e.by)} gọi báo Cảnh sát giao thông hoặc đơn vị quản lý đường`;
+    case "vao_ham":
+      return `${nhan(s, e.by)} vào hầm, mắt chưa quen với bóng tối`;
+    case "choi_cua_ham":
+      return `${nhan(s, e.by)} bị chói ở cửa ra của hầm`;
     case "suyt":
       return `${nhan(s, e.by)} lao qua ngay trước mặt ${nhan(s, e.target)}`;
     case "nhin_lui":

@@ -541,9 +541,20 @@ Dựng lại ở `scripts/diem-mu-canh/nhom21.ts`; ngân hàng không có BM102,
 
 **Cần thầy cô xem**: (a) BM103 Điều 25 khoản 2 chỉ ghi khoảng cách đặt cảnh báo (150 m) cho trường hợp không đưa được xe vào làn dừng khẩn cấp; xe trong làn khẩn cấp thì bản dựng đặt gần, không nêu số mét; (b) người đứng đặt biển ngay trên cao tốc: thứ tự việc làm (đèn → cọc → biển → ra ngoài hộ lan) là phần sắp xếp minh hoạ; (c) hình hai biển IE vẽ lại theo quy chuẩn, cần đối chiếu bản in.
 
+## Nhóm 22 – Hầm đường bộ (28/12/2026)
+
+Dựng lại ở `scripts/diem-mu-canh/nhom22.ts`, hình hầm ở `Sim/Ham.tsx`, phép nhìn trong hầm ở `src/diemMu/scene/ham.ts`. Biển W.240 "Đường hầm" vẽ theo Hình C.42 QCVN 41:2024/BGTVT; P.127 số 50 và W.201b dùng lại hình có sẵn. **Số giả định**: kích thước hầm, bán kính cong 62 m (gắt hơn hầm thật để thấy rõ vách che), quãng nhìn rõ khi mắt chưa quen sáng – tối (14–18 m ở Đừng làm, 22–36 m ở Nên làm), tốc độ, gia tốc phanh, đèn đỏ cách cửa hầm 42 m, khoảng cách đặt biển tam giác. Hình minh hoạ, không theo hầm thật nào.
+
+1. **BM106** – từ nắng vào hầm tối, xe tải chở nặng chạy chậm phía trước. Đừng làm: 60 km/h, không bật đèn (≈ 41 km/h lúc chạm). Nên làm: thấy biển thì giảm tốc, bật đèn chiếu gần, theo sau ≈ 26 m.
+2. **BM107** – ra khỏi hầm bị chói, hàng xe chờ đèn đỏ kéo về gần cửa hầm. Đừng làm: 54 km/h (≈ 44 km/h lúc chạm). Nên làm: giảm tốc từ trong hầm, hạ tấm chắn nắng, dừng sau hàng xe.
+3. **BM108** – bám xe tải ≈ 10 m, xe tải lách ra mới lộ ô tô hỏng. Đừng làm: ≈ 28 km/h lúc chạm. Nên làm: giãn khoảng cách, dừng trước biển cảnh báo, chờ làn trái trống, nhìn gương, xi nhan rồi vòng chậm.
+4. **BM109** – hầm cong, vách che dòng xe đang dừng cả hai làn. Đừng làm: 65 km/h (≈ 25 km/h lúc chạm). Nên làm: ≈ 36 km/h, giữ làn, dừng nhẹ.
+
+**Cần thầy cô xem**: (a) BM108 xe tải và Bạn vòng qua xe hỏng trong hầm có bị coi là "vượt" theo Điều 14 khoản 6 điểm k hay không; (b) luật chỉ ghi khoảng cách đặt cảnh báo xe hỏng "bảo đảm an toàn", bản dựng không nêu số mét; (c) hình biển W.240, P.127 vẽ lại, cần đối chiếu bản in.
+
 ## Căn cứ pháp luật tách theo Đừng làm / Nên làm (27/12/2026, góp ý của chủ dự án)
 
-`can-cu.json` nay ghi hai danh sách cho mỗi tình huống: `sai` (điều bị làm trái) và `dung` (điều được làm đúng); khung Căn cứ pháp luật trên trang đổi theo cách làm đang xem. Đã soát lại cả 100 tình huống (nhóm 22 trở đi chưa dựng cảnh nên phải soát lại lúc dựng). Tất cả vẫn là **đề xuất chờ thẩm định**.
+`can-cu.json` nay ghi hai danh sách cho mỗi tình huống: `sai` (điều bị làm trái) và `dung` (điều được làm đúng); khung Căn cứ pháp luật trên trang đổi theo cách làm đang xem. Đã soát lại cả 100 tình huống (nhóm 23 trở đi chưa dựng cảnh nên phải soát lại lúc dựng). Tất cả vẫn là **đề xuất chờ thẩm định**.
 
 - Có test quét mọi cảnh: Bạn đè hoặc qua vạch vàng liền ở Đừng làm thì phải trích Điều 11 khoản 2 điểm d + QCVN 41 vạch 1.2; Nên làm không được đè vạch liền.
 - **BM005, BM076, BM078** đổi tim đường từ liền sang đứt. BM005: Nên làm phải sang trái để tránh xe đỗ. BM076, BM078: xe dài buộc phải lấn qua tim đường; QCVN 41:2024 mục G1.1 chỉ cho dùng vạch 1.2 khi làn đủ rộng cho xe lớn.

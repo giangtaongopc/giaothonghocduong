@@ -56,6 +56,8 @@
 //     báo, xe buýt che người đi bộ sát đường ray, tàu thứ nhất che tàu thứ hai (đầu máy + từng toa là đối tượng riêng, thêm "toa_tau").
 // 23. Nhóm 21 "Đường cao tốc" BM101, BM103, BM105 (28/12/2026): dựng ở scripts/diem-mu-canh/nhom21.ts – nhập làn bị xe tải che, xe hỏng ở làn dừng
 //     khẩn cấp, cắt nhiều làn để kịp lối ra; biển I.443, I.449 của ngân hàng sai mã, đổi sang IE.467a, IE.474.
+// 24. Nhóm 22 "Hầm đường bộ" BM106–BM109 (28/12/2026): dựng ở scripts/diem-mu-canh/nhom22.ts – mắt chưa quen tối khi vào hầm, chói ở cửa ra, xe tải che
+//     xe hỏng, vách hầm cong che dòng xe ùn; hình hầm ở Sim/Ham.tsx.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -81,6 +83,7 @@ import { vaBM086, vaBM088, vaBM089, vaBM090 } from "./diem-mu-canh/nhom18.ts";
 import { vaBM091, vaBM093, vaBM094, vaBM095 } from "./diem-mu-canh/nhom19.ts";
 import { vaBM096, vaBM097, vaBM098, vaBM100 } from "./diem-mu-canh/nhom20.ts";
 import { vaBM101, vaBM103, vaBM105 } from "./diem-mu-canh/nhom21.ts";
+import { vaBM106, vaBM107, vaBM108, vaBM109 } from "./diem-mu-canh/nhom22.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const nguon = resolve(root, "../nganhangthoatdiemmu/Sinh Tinh Huong Auto");
@@ -171,6 +174,10 @@ const DA_LAM = [
   "BM101",
   "BM103",
   "BM105",
+  "BM106",
+  "BM107",
+  "BM108",
+  "BM109",
 ];
 
 const DO_XE = (x: number, y: number, facing = 0): Sign => ({ code: "I.408", x, y, facing, label: "Nơi đỗ xe" });
@@ -428,6 +435,10 @@ const VA_CANH: Record<string, (sc: SceneJson) => void> = {
   BM101: (sc) => (vaBM101(sc), khungChuaXuatPhat(sc)),
   BM103: (sc) => (vaBM103(sc), khungChuaXuatPhat(sc)),
   BM105: (sc) => (vaBM105(sc), khungChuaXuatPhat(sc)),
+  BM106: (sc) => (vaBM106(sc), khungChuaXuatPhat(sc)),
+  BM107: (sc) => (vaBM107(sc), khungChuaXuatPhat(sc)),
+  BM108: (sc) => (vaBM108(sc), khungChuaXuatPhat(sc)),
+  BM109: (sc) => (vaBM109(sc), khungChuaXuatPhat(sc)),
 };
 
 /**

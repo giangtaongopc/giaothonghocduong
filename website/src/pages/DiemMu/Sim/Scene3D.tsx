@@ -39,7 +39,7 @@ import {
   xiNhanGhi,
 } from "@/diemMu/scene/engine";
 import type { DenTinHieu as DenTinHieuData, Pt, Scene, SceneActor, SceneObject, TrailerDef, VariantId, Vocab } from "@/diemMu/scene/types";
-import { DAI_XE_QUET, LOP_HIEN_DU, MAU_CHE, MAU_MU, MAU_QUET, hinhThang, tamNhinVe, type LopHien, type Khoang } from "@/diemMu/scene/tamNhin";
+import { DAI_XE_QUET, LOP_HIEN_DU, MAU_CHE, MAU_MU, MAU_QUET, hinhThang, ngoaiQuangNhin, tamNhinVe, type LopHien, type Khoang } from "@/diemMu/scene/tamNhin";
 import { GopKhoi } from "../GopKhoi";
 import { BienCaoToc, laBienCaoToc, VatTheoLuc } from "./CaoToc";
 import { RaoDay } from "./RaoDay";
@@ -51,7 +51,8 @@ import { Bo, DoNguoiChan, DongRom, HangCay, MayGat, MayKeo, RoMoocLua, TayGio } 
 import { SeatRig, type DongHo, type SeatPose } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
 import { CotA3D, DoDac3D, TiaCotA3D, tuTheMat, useVangNguoi } from "./TrangBi3D";
 import { ChiLop, KhungNho, LOP_KHUNG_NHO, loaiGhe, xeLonCua } from "./MatBan";
-import { MoiTruong3D, TROI, useLopPhu } from "./MoiTruong3D";
+import { HamCuaCanh, useLopNui } from "./Ham";
+import { MoiTruong3D, troiCua, useLopPhu } from "./MoiTruong3D";
 import { RigidVehicleBody, type RigidVehicleId } from "@/game/components/BigVehicles";
 import type { Signal } from "@/game/components/Truck";
 import { Signs3D } from "@/signs/Signs3D";
@@ -972,6 +973,7 @@ const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: V
           o.kind === "moto_row" ||
           o.kieu === "rao_day" ||
           o.kieu === "khoi_che" ||
+          o.kieu === "ham" ||
           o.kieu === "den_ngang" ||
           o.kieu === "can_chan" ? null : (
             <Vat key={i} o={o} vocab={vocab} i={i} />
@@ -986,6 +988,7 @@ const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: V
       {/* biển tam giác có nhãn chữ (sprite) nên vẽ riêng, không gộp khối */}
       {scene.objects.map((o, i) => (o.kieu === "nha_hang" || o.kieu === "cong" || o.kieu === "cong_truong" ? <BangTenVat key={"bt" + i} o={o} /> : null))}
       <HangXeDo scene={scene} />
+      <HamCuaCanh scene={scene} />
       {scene.objects.map((o, i) => (o.kind === "triangle" && !o.hien ? <TamGiac key={"tg" + i} o={o} /> : null))}
       {scene.signs.map((s, i) => (laBienCaoToc(s.code) ? <BienCaoToc key={"ct" + i} s={s} /> : null))}
       {/* mặt cầu vượt phía trên: trong mờ để máy Toàn cảnh / Trên cao vẫn thấy nút giao dưới gầm cầu */}
@@ -1580,7 +1583,16 @@ function XeView({
       const tn = tamNhinVe(scene, vocab, variant, t, MAY_NHE);
       const k = tn.tt.ds.find((x) => x.actor.id === actor.id && (x.lyDo === "vung_mu" ? lopHien.mu : lopHien.che));
       vong.current.visible = !!k;
-      if (matBan && scene.moiTruong && nhan.current && tn.tt.ds.some((x) => x.actor.id === actor.id)) nhan.current.visible = false;
+      if (
+        matBan &&
+        scene.moiTruong &&
+        nhan.current &&
+        // hầm: xe ở xa hơn 40 m chìm trong miệng hầm tối, quầng chói hoặc ở sau khúc cong cũng không ghi nhãn
+        (tn.tt.ds.some((x) => x.actor.id === actor.id) ||
+          (scene.moiTruong.loai === "ham" &&
+            (ngoaiQuangNhin(scene, vocab, variant, t, actor) || (tn.kq.ban && Math.hypot(p.x - tn.kq.ban.mat.x, p.y - tn.kq.ban.mat.y) > 40))))
+      )
+        nhan.current.visible = false;
       if (k) vong.current.material = k.lyDo === "vung_mu" ? VONG_DO : VONG_CHE;
       // vòng cam ngoài: đang đứng trong vùng thân sau xe dài sắp quét qua
       if (vongQuet.current) vongQuet.current.visible = lopHien.quet && tn.trongQuet.some((x) => x.actor.id === actor.id);
@@ -2231,7 +2243,9 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU, ph
   });
 
   const mt = scene.moiTruong;
+  const troi = troiCua(mt);
   const lopPhu = useLopPhu(scene, variant, layT);
+  useLopNui(goc === "nguoi-lai" || goc === "theo-sau");
   // trời mưa: mặt đường, vỉa hè ướt sẫm lại
   const vocabNen = useMemo(() => {
     if (mt?.loai !== "mua") return vocab;
@@ -2243,8 +2257,8 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU, ph
   const tint = scene.env.time === "night" ? "#0B1226" : scene.env.time === "dusk" ? "#F2B68C" : undefined;
   return (
     <>
-      <ToonSky fog={suongMu} tint={mt ? TROI[mt.loai].mau : tint} />
-      <ToonLights intensity={mt ? TROI[mt.loai].sang : dem} sun={mt ? TROI[mt.loai].nang : undefined} />
+      <ToonSky fog={suongMu} tint={troi ? troi.mau : tint} />
+      <ToonLights intensity={troi ? troi.sang : dem} sun={troi?.nang} />
       {mt && <MoiTruong3D key={variant} scene={scene} vocab={vocab} variant={variant} player={player} layT={layT} goc={goc} />}
       <NenTinh scene={scene} vocab={vocabNen} />
       {scene.objects.map((o, i) =>
@@ -2307,7 +2321,7 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU, ph
           perFrame={GUONG_MOI_KHUNG}
           paint={player.color ?? vocab.vehicles[player.type]?.color}
           dashRef={dongHo}
-          anGuongGiua={player.trangBi?.loai === "cot_a" || mt?.loai === "nang"}
+          anGuongGiua={player.trangBi?.loai === "cot_a" || mt?.loai === "nang" || mt?.cua?.kieu === "ra"}
         />
       )}
       {goc === "nguoi-lai" && <KhungNho may={mayNho} phu={lopPhu} />}
