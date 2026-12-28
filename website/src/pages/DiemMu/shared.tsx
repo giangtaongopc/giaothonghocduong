@@ -4,7 +4,8 @@ import { Link } from "react-router";
 import { ChevronRight, ImageOff } from "lucide-react";
 import { Notice } from "@/components/ui";
 import { THAM_DINH_NOTE, tenVai } from "@/diemMu/data";
-import type { Vai } from "@/diemMu/types";
+import { toDam } from "@/diemMu/timTinhHuong";
+import type { TinhHuong, Vai } from "@/diemMu/types";
 import { dmImageUrl, type DmImage } from "@/lib/diemMuApi";
 import { useLang } from "@/i18n";
 import { setDocumentMeta } from "@/seo/meta";
@@ -93,5 +94,41 @@ export function ChuaCoDuLieu() {
     <Notice tone="info" title="Chưa nạp dữ liệu">
       Ngân hàng tình huống đang được cập nhật. Vui lòng quay lại sau.
     </Notice>
+  );
+}
+
+/** Thẻ một tình huống (ảnh + tên + vai) ở trang nhóm và kết quả tìm kiếm. `tim`: chữ đang tìm, tô đậm trong tên. */
+export function TheTinhHuong({ t, img, tim = "", nhom }: { t: TinhHuong; img: DmImage | null | undefined; tim?: string; nhom?: string }) {
+  return (
+    <Link
+      to={`/thoat-diem-mu/${t.id}`}
+      className="group flex h-full gap-4 overflow-hidden rounded-[var(--radius-card)] border-2 border-line bg-white p-3 shadow-[var(--shadow-card)] transition-colors hover:border-primary focus-visible:border-primary"
+    >
+      <AnhNho img={img} className="w-28 shrink-0 self-start overflow-hidden rounded-xl sm:w-36 [&>span]:hidden" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <span className="text-sm font-bold text-muted">
+          {t.id}
+          {nhom && ` · ${nhom}`}
+        </span>
+        <span className="text-lg font-extrabold leading-snug">
+          {tim
+            ? toDam(t.ten, tim).map(([chu, khop], i) =>
+                khop ? (
+                  <mark key={i} className="rounded bg-primary text-ink">
+                    {chu}
+                  </mark>
+                ) : (
+                  chu
+                ),
+              )
+            : t.ten}
+        </span>
+        <span className="flex flex-wrap gap-1.5">
+          <VaiBadge vai={t.vai_choi} />
+          {t.do_kho && <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-sm font-bold">{t.do_kho}</span>}
+        </span>
+        <span className="text-[15px] text-muted">{t.loai_diem_mu}</span>
+      </div>
+    </Link>
   );
 }

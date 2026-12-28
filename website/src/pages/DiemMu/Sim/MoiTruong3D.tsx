@@ -8,7 +8,10 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { denXe, mucLoa, quangNhin } from "@/diemMu/scene/moiTruong";
 import { caoDo, hienXe, laNguoiDiBo, poseOf } from "@/diemMu/scene/engine";
+import { matCua } from "@/diemMu/scene/tamNhin";
 import type { MoiTruong, Scene, SceneActor, VariantId, Vocab } from "@/diemMu/scene/types";
+import { chiTrongHam } from "@/diemMu/scene/ham";
+import { ManToi } from "./Ham";
 import { LOP_KHUNG_NHO, type LopPhu } from "./MatBan";
 
 /** Lớp three.js chỉ máy "Mắt bạn" thấy (quầng chói của mặt trời). */
@@ -21,7 +24,11 @@ export const TROI: Record<MoiTruong["loai"], { mau: string; sang: number; nang?:
   nang: { mau: "#FBDDAF", sang: 0.95, nang: [90, 22, 8] },
   loa: { mau: "#101A33", sang: 0.2 },
   toi: { mau: "#101A33", sang: 0.2 },
+  ham: { mau: "#2A3238", sang: 0.85 },
 };
+/** Trời + độ sáng của cảnh; cảnh có cửa hầm thì bên ngoài vẫn là trời nắng bình thường. */
+export const troiCua = (mt?: MoiTruong): { mau?: string; sang: number; nang?: [number, number, number] } | undefined =>
+  mt && (mt.loai === "ham" && mt.cua ? { sang: 1 } : TROI[mt.loai]);
 
 const anh = new Map<string, THREE.CanvasTexture>();
 function veAnh(ten: string, w: number, h: number, ve: (c: CanvasRenderingContext2D) => void) {
@@ -255,7 +262,7 @@ function DenXe({
       const dai = Math.min(DAI[k] || 1, matBan && actor.role === "player" ? quangNhin(scene.moiTruong!, variant, t) : 99);
       non.current.scale.set(dai, k === "xa" ? 11 : 8, 1);
       non.current.position.x = L / 2 + dai / 2;
-      (non.current.material as THREE.MeshBasicMaterial).opacity = dem ? (k === "xa" ? 0.75 : 0.6) : 0.22;
+      (non.current.material as THREE.MeshBasicMaterial).opacity = dem ? (k === "xa" ? 0.75 : 0.6) : scene.moiTruong!.loai === "ham" ? 0.4 : 0.22;
     }
   });
   const ben = hai ? [-ngang, ngang] : [0];
@@ -327,9 +334,11 @@ function NangThap({ scene, variant, player, layT, matBan }: { scene: Scene; vari
     const cx = Math.cos(choi.huong);
     const cy = Math.sin(choi.huong);
     troi.current?.position.set(p.x + 190 * cx, 24, -(p.y + 190 * cy));
+    if (troi.current) troi.current.visible = !mt.cua;
     if (q.current) {
-      const R = quangNhin(mt, variant, t);
-      const c = 2 * R * Math.tan(choi.nua) * 1.45;
+      // cửa ra của hầm: quầng sáng đứng ở miệng hầm khi còn ở trong, ra ngoài thì đi trước mắt đúng quãng nhìn
+      const R = mt.cua ? Math.max(mt.cua.x + 1 - p.x, quangNhin(mt, variant, t)) : quangNhin(mt, variant, t);
+      const c = 2 * (mt.cua ? Math.min(R, 34) : R) * Math.tan(choi.nua) * 1.45;
       q.current.position.set(p.x + R * cx, 1.2 + R * 0.05, -(p.y + R * cy));
       q.current.scale.set(c, c, 1);
       q.current.material.opacity = Math.min(1, mucLoa(mt, variant, t) * 1.1);
@@ -382,7 +391,7 @@ export function MoiTruong3D({
     if (!f) return;
     const t = layT();
     const R = quangNhin(mt, variant, t);
-    if (mt.loai === "nang") {
+    if (mt.loai === "nang" || mt.loai === "ham") {
       f.near = 90;
       f.far = 260;
     } else if (matBan || goc === "theo-sau") {
@@ -405,13 +414,24 @@ export function MoiTruong3D({
     },
     [the],
   );
+  // màn tối của hầm đặt theo mắt Bạn
+  useEffect(() => {
+    if (!matBan || mt.cua?.kieu !== "vao") return;
+    camera.layers.enable(LOP_MAT_BAN);
+    return () => camera.layers.disable(LOP_MAT_BAN);
+  }, [camera, matBan, mt]);
+  const viTriMat = (): [number, number] => {
+    const m = matCua(scene, vocab, variant, player, layT());
+    return [m.x, m.y];
+  };
   const bui = scene.actors.find((a) => a.id === mt.buiNuoc);
   return (
     <>
       {mt.loai === "mua" && <Mua scene={scene} variant={variant} player={player} layT={layT} />}
       {mt.loai === "mua" && <VungNuoc scene={scene} />}
       {bui && <BuiNuoc scene={scene} vocab={vocab} variant={variant} actor={bui} layT={layT} />}
-      {mt.choi && <NangThap scene={scene} variant={variant} player={player} layT={layT} matBan={matBan} />}
+      {mt.cua?.kieu === "vao" && <ManToi scene={scene} lop={LOP_MAT_BAN} mat={viTriMat} quang={() => quangNhin(mt, variant, layT())} />}
+      {mt.choi && mt.cua?.kieu !== "vao" && <NangThap scene={scene} variant={variant} player={player} layT={layT} matBan={matBan} />}
       {dem && <DenSoi scene={scene} variant={variant} player={player} layT={layT} />}
       {mt.loai !== "nang" &&
         scene.actors
@@ -425,7 +445,9 @@ export function MoiTruong3D({
 export function useLopPhu(scene: Scene, variant: VariantId, layT: () => number): LopPhu | undefined {
   const phu = useMemo(() => {
     const mt = scene.moiTruong;
-    if (!mt || mt.loai === "suong" || mt.loai === "toi") return undefined;
+    if (!mt || mt.loai === "suong" || mt.loai === "toi" || chiTrongHam(mt)) return undefined;
+    const choiNang = mt.loai === "nang" || mt.cua?.kieu === "ra";
+    const toi = mt.cua?.kieu === "vao";
     const s = new THREE.Scene();
     const may = new THREE.OrthographicCamera(-0.5, 0.5, 0.5, -0.5, 0, 1);
     const tam = (m: THREE.MeshBasicMaterialParameters) => {
@@ -433,8 +455,8 @@ export function useLopPhu(scene: Scene, variant: VariantId, layT: () => number):
       s.add(x);
       return x;
     };
-    const mang = mt.loai === "mua" ? tam({ map: anhGiot() }) : tam({ color: mt.loai === "nang" ? "#FFF0C8" : "#FFFFFF" });
-    const chan = mt.loai === "nang" ? tam({ color: "#3A4250" }) : undefined;
+    const mang = mt.loai === "mua" ? tam({ map: anhGiot() }) : tam({ color: toi ? "#05080B" : choiNang ? "#FFF0C8" : "#FFFFFF" });
+    const chan = choiNang ? tam({ color: "#3A4250" }) : undefined;
     if (chan) {
       chan.scale.y = 0.2;
       chan.position.y = 0.4;
@@ -449,7 +471,7 @@ export function useLopPhu(scene: Scene, variant: VariantId, layT: () => number):
         mang.material.opacity =
           mt.loai === "mua"
             ? THREE.MathUtils.clamp(1 - (quangNhin(mt, variant, t) - 7) / 28, 0.3, 1)
-            : mucLoa(mt, variant, t) * (mt.loai === "nang" ? 0.22 : 0.45);
+            : mucLoa(mt, variant, t) * (toi ? 1 : choiNang ? 0.22 : 0.45);
         if (chan) chan.visible = t >= che;
       },
       bo: () =>

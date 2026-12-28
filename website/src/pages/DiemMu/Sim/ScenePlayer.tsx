@@ -8,6 +8,7 @@ import { guessQuality } from "@/game/drive/quality";
 import { chuGon, khongVachDiBo, mocSuKien, quanSat, thoiDiemVaCham } from "@/diemMu/scene/engine";
 import { DAI_XE_QUET, LOP_HIEN_DU, MAU_CHE, MAU_MU, MAU_QUET, type LopHien } from "@/diemMu/scene/tamNhin";
 import { loadScene, loadVocab } from "@/diemMu/scene/load";
+import { chiTrongHam } from "@/diemMu/scene/ham";
 import { quangNhin } from "@/diemMu/scene/moiTruong";
 import type { MoiTruong, Scene, VariantId, Vocab } from "@/diemMu/scene/types";
 import type { GocMay } from "./Scene3D";
@@ -49,7 +50,9 @@ const VI_SAO: Record<MoiTruong["loai"], string> = {
   loa: "đêm tối, lóa đèn pha",
   suong: "sương mù",
   toi: "đường tối",
+  ham: "mắt chưa quen với bóng tối trong hầm",
 };
+const viSao = (mt: MoiTruong) => (mt.cua?.kieu === "ra" ? "chói sáng ở cửa hầm" : VI_SAO[mt.loai]);
 
 export const TEN_CACH: Record<VariantId, string> = { wrong: "Đừng làm", right: "Nên làm" };
 
@@ -565,11 +568,12 @@ function PlayerCore({
             </p>
           )}
 
-          {scene.moiTruong && !tb && (
+          {scene.moiTruong && !chiTrongHam(scene.moiTruong) && !tb && (
             <p
               className={`pointer-events-none absolute right-3 rounded-lg bg-white/90 px-2 py-0.5 font-bold text-ink shadow ${gon ? "top-14 text-xs" : "top-14 text-sm"}`}
             >
-              {scene.moiTruong.loai === "nang" ? "Trong vùng chói" : "Phía trước"} nhìn được ≈ {Math.round(quangNhin(scene.moiTruong, variant, t))} m
+              {scene.moiTruong.loai === "nang" || scene.moiTruong.cua?.kieu === "ra" ? "Trong vùng chói" : "Phía trước"} nhìn được ≈{" "}
+              {Math.round(quangNhin(scene.moiTruong, variant, t))} m
             </p>
           )}
 
@@ -618,7 +622,12 @@ function PlayerCore({
           {(
             [
               ["mu", MAU_MU, "Vùng mù", coVungDo],
-              ["che", MAU_CHE, scene.moiTruong ? "Bạn không thấy (" + VI_SAO[scene.moiTruong.loai] + ")" : "Bạn không thấy (bị che)", true],
+              [
+                "che",
+                MAU_CHE,
+                scene.moiTruong && !chiTrongHam(scene.moiTruong) ? "Bạn không thấy (" + viSao(scene.moiTruong) + ")" : "Bạn không thấy (bị che)",
+                true,
+              ],
               ["quet", MAU_QUET, "Vùng quét khi rẽ", coXeDai],
             ] as const
           )
@@ -641,8 +650,8 @@ function PlayerCore({
       {!gon && !trangChu && (
         <p className="mt-2 text-sm text-muted">
           Hình mô phỏng tự sinh từ dữ liệu ({scene.status.toLowerCase()}); kích thước, tốc độ, vùng khuất là số giả định để dựng hình.{" "}
-          {scene.moiTruong ? (
-            `Ở cảnh này Bạn khó nhìn không phải do vật che mà vì ${VI_SAO[scene.moiTruong.loai]}: vùng tím là chỗ BẠN không nhìn rõ (tính trong 40 m quanh Bạn), vòng tím: người, xe Bạn chưa nhìn thấy. Quãng nhìn là số giả định.`
+          {scene.moiTruong && !chiTrongHam(scene.moiTruong) ? (
+            `Ở cảnh này Bạn khó nhìn không phải do vật che mà vì ${viSao(scene.moiTruong)}: vùng tím là chỗ BẠN không nhìn rõ (tính trong 40 m quanh Bạn), vòng tím: người, xe Bạn chưa nhìn thấy. Quãng nhìn là số giả định.`
           ) : coVungDo ? (
             <>
               Vùng đỏ: vùng người lái {nguoiCoVung.map((a) => a.label.toLowerCase()).join(" và ")} không nhìn thấy (hai vùng chồng nhau thì đỏ đậm hơn); vùng
@@ -651,7 +660,7 @@ function PlayerCore({
               mù bên rẽ đỏ đậm hơn.
             </>
           ) : (
-            "Ở cảnh này tầm nhìn bị che bởi địa hình, công trình (núi, đỉnh dốc, trụ cầu…), không phải vùng mù của xe nên không vẽ vùng đỏ; vùng tím là chỗ BẠN không nhìn thấy vì bị che (trong 40 m quanh Bạn)."
+            "Ở cảnh này tầm nhìn bị che bởi địa hình, công trình (núi, đỉnh dốc, trụ cầu, vách hầm…), không phải vùng mù của xe nên không vẽ vùng đỏ; vùng tím là chỗ BẠN không nhìn thấy vì bị che (trong 40 m quanh Bạn)."
           )}
           {coXeDai && (
             <>
