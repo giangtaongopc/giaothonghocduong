@@ -7,6 +7,7 @@ import {
   ghiNhan,
   dangPhanh,
   gonDinh,
+  hienVat,
   hienXe,
   chanNgang,
   laNguoiDiBo,
@@ -24,6 +25,7 @@ import { denXe } from "@/diemMu/scene/moiTruong";
 import type { Pt, Scene, SceneActor, VariantId, Vocab } from "@/diemMu/scene/types";
 import { drawSign } from "@/signs/draw";
 import { QCVN41, type SignCode } from "@/signs/qcvn41";
+import { anhBienCaoToc, laBienCaoToc } from "./CaoToc";
 
 /** Mặt biển QCVN 41 (vẽ bằng draw.ts như trang biển báo) → ảnh nhỏ cho bản 2D; nhớ sẵn theo mã. */
 const anhBienDaVe = new Map<string, string>();
@@ -118,7 +120,7 @@ export function Scene2D({
       {scene.objects.map((o, i) => {
         // trụ cầu nằm dưới mặt cầu: nhìn từ trên xuống không thấy
         if (o.kind === "pillar" && scene.terrain && scene.ground.some((g) => g.doc && pointInPoly([o.x, o.y], g.poly))) return null;
-        if (o.kieu === "khoi_che" || o.kieu === "nui_xa") return null;
+        if (o.kieu === "khoi_che" || o.kieu === "nui_xa" || !hienVat(o, variant, t)) return null;
         const d = vocab.objects[o.kind];
         const mau =
           o.kieu === "vach_nui" ? "#8F7E69" : o.kind === "bus_shelter" ? "#5B9BD5" : o.kieu === "mo_cau" ? "#E03131" : (o.mau ?? d?.color ?? "#adb5bd");
@@ -231,6 +233,8 @@ export function Scene2D({
         <g key={i} transform={`translate(${s.x} ${-s.y}) scale(${phong}) translate(${-s.x} ${s.y})`}>
           {s.code in QCVN41 && anhBien(s.code as SignCode) ? (
             <image href={anhBien(s.code as SignCode)} x={s.x - 0.8} y={-s.y - 0.8} width={1.6} height={1.6} />
+          ) : laBienCaoToc(s.code) ? (
+            <image href={anhBienCaoToc(s.code)} x={s.x - 1.1} y={-s.y - 0.7} width={2.2} height={3} />
           ) : (
             <circle cx={s.x} cy={-s.y} r={0.6} fill="#fff" stroke="#E5383B" strokeWidth={0.2} />
           )}

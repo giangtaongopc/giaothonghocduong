@@ -1531,10 +1531,13 @@
   },
   "BM101": {
    "sai": [
-    "25.1.a"
+    "25.1.a",
+    "13.2"
    ],
    "dung": [
-    "25.1.a"
+    "25.1.a",
+    "13.2",
+    "12.1"
    ]
   },
   "BM103": {
@@ -1543,7 +1546,8 @@
    ],
    "dung": [
     "25.2"
-   ]
+   ],
+   "ghi_chu_dung": "Khi xe đã vào hẳn làn dừng khẩn cấp, luật bắt buộc bật đèn khẩn cấp. Nếu xe không vào được làn dừng khẩn cấp thì phải đặt thêm biển hoặc đèn cảnh báo cách phía sau xe tối thiểu 150 mét và báo ngay cho Cảnh sát giao thông hoặc cơ quan quản lý đường cao tốc."
   },
   "BM105": {
    "sai": [

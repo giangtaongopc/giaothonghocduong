@@ -41,6 +41,7 @@ import {
 import type { DenTinHieu as DenTinHieuData, Pt, Scene, SceneActor, SceneObject, TrailerDef, VariantId, Vocab } from "@/diemMu/scene/types";
 import { DAI_XE_QUET, LOP_HIEN_DU, MAU_CHE, MAU_MU, MAU_QUET, hinhThang, tamNhinVe, type LopHien, type Khoang } from "@/diemMu/scene/tamNhin";
 import { GopKhoi } from "../GopKhoi";
+import { BienCaoToc, laBienCaoToc, VatTheoLuc } from "./CaoToc";
 import { RaoDay } from "./RaoDay";
 import { NuiXa, TaLuy, VachNui } from "./NuiDeo";
 import { CongNhan, DaRoi, DongDat, MayXuc } from "./SatLo";
@@ -977,7 +978,7 @@ const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: V
           ),
         )}
         {scene.signs
-          .filter((s) => !(s.code in QCVN41))
+          .filter((s) => !(s.code in QCVN41) && !laBienCaoToc(s.code))
           .map((s, i) => (
             <BienBao key={i} s={s} />
           ))}
@@ -985,7 +986,8 @@ const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: V
       {/* biển tam giác có nhãn chữ (sprite) nên vẽ riêng, không gộp khối */}
       {scene.objects.map((o, i) => (o.kieu === "nha_hang" || o.kieu === "cong" || o.kieu === "cong_truong" ? <BangTenVat key={"bt" + i} o={o} /> : null))}
       <HangXeDo scene={scene} />
-      {scene.objects.map((o, i) => (o.kind === "triangle" ? <TamGiac key={"tg" + i} o={o} /> : null))}
+      {scene.objects.map((o, i) => (o.kind === "triangle" && !o.hien ? <TamGiac key={"tg" + i} o={o} /> : null))}
+      {scene.signs.map((s, i) => (laBienCaoToc(s.code) ? <BienCaoToc key={"ct" + i} s={s} /> : null))}
       {/* mặt cầu vượt phía trên: trong mờ để máy Toàn cảnh / Trên cao vẫn thấy nút giao dưới gầm cầu */}
       {scene.objects
         .filter((o) => o.kind === "cau_vuot")
@@ -1016,7 +1018,7 @@ const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: V
         })}
       <Signs3D spots={bienQcvn} />
       {scene.signs.map((s, i) => (
-        <group key={i} position={[s.x, 3.3, -s.y]}>
+        <group key={i} position={[s.x, laBienCaoToc(s.code) ? 6 : 3.3, -s.y]}>
           <NhanChu chu={`${s.code} ${s.label}`} nen="#FFFFFF" chuMau="#1F2A44" co={0.032} />
         </group>
       ))}
@@ -1969,7 +1971,16 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU, ph
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const gl = useThree((s) => s.gl);
   const player = scene.actors.find((a) => a.role === "player") ?? scene.actors[0];
-  const cam = useRef({ pos: new THREE.Vector3(), look: new THREE.Vector3(), chuyen: false, dau: true, p: new THREE.Vector3(), l: new THREE.Vector3() });
+  const cam = useRef({
+    pos: new THREE.Vector3(),
+    look: new THREE.Vector3(),
+    chuyen: false,
+    dau: true,
+    p: new THREE.Vector3(),
+    l: new THREE.Vector3(),
+    d: new THREE.Vector3(),
+    xe: new THREE.Vector2(),
+  });
   const vaCham = useRef<THREE.Group>(null);
   const tc = thoiDiemVaCham(scene.variants[variant]);
   const ev = scene.variants[variant].events.find((e) => e.type === "collision");
@@ -2015,12 +2026,14 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU, ph
       // Xe ở xa chưa kéo khung ra (khung quá rộng thì cảnh chính nhỏ tít); tới gần thì khung mở rộng trượt êm.
       const diem: [number, number][] = [[pp.x, pp.y]];
       // cảnh thời tiết / ban đêm: người, xe nguy hiểm vào khung từ sớm (Bạn chưa thấy nhưng người xem phải thấy)
-      const xaNhat = scene.moiTruong ? 68 : 40;
+      // đường cao tốc có xe tải che: xe chạy nhanh, cách nhau xa – khung ôm cả xe tải và xe bị che từ sớm
+      const om = scene.camera?.om;
+      const xaNhat = scene.moiTruong ? 68 : om ? 52 : 40;
       if (t < (scene.camera?.canCanh?.[variant] ?? 0)) return { pp: ppNguoi, mx: pp.x, my: pp.y, sp: 6, diem };
       for (const a of scene.actors) {
         // + xe đang được vẽ vùng mù (observer) – vd. xe tải phía trước bạn (BM043)
         const quanSatXe = a.id === scene.observer.actor;
-        if (a.id === player.id || (a.role !== "hazard" && a.role !== "obstacle" && !quanSatXe)) continue;
+        if (a.id === player.id || (a.role !== "hazard" && a.role !== "obstacle" && !quanSatXe && !om?.includes(a.id))) continue;
         if (!hienXe(scene, variant, a, t)) continue;
         if (a.role === "obstacle" && scene.camera?.boXeDo) continue;
         const q = poseOf(scene, variant, a, t);
@@ -2050,7 +2063,7 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU, ph
       const kLech = coDen ? 0.35 : 0;
       const mx = ((Math.min(...xs) + Math.max(...xs)) / 2) * (1 - kLech) + pp.x * kLech;
       const my = ((Math.min(...ys) + Math.max(...ys)) / 2) * (1 - kLech) + pp.y * kLech;
-      const tran = coDen || scene.moiTruong ? 70 : 45;
+      const tran = coDen || scene.moiTruong ? 70 : om ? 52 : 45;
       const rong = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
       const sp = Math.min(tran, rong);
       // khung rộng hơn trần (xe đỗ / vật cản ở xa): tâm khung cách xe bạn tối đa 0,25 × trần về phía các điểm kia – máy đặt lùi sau
@@ -2184,12 +2197,18 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU, ph
       } else if (goc === "toan-canh" || goc === "tren-cao") {
         // khung tổng thể co giãn theo xe vào / ra cảnh: trượt êm về khung mới (không giật khi xe vừa hiện)
         const a = 1 - Math.exp(-dt * 2.5);
+        // cao tốc: máy đi cùng xe bạn, chỉ phần co giãn khung mới trượt êm (nếu không, ở 90 km/h máy trễ ≈ 10 m)
+        if (scene.caoToc) {
+          k.pos.add(k.d.set(pp.x - k.xe.x, 0, k.xe.y - pp.y));
+          k.look.add(k.d);
+        }
         k.pos.lerp(pos, a);
         k.look.lerp(look, a);
       } else {
         k.pos.copy(pos);
         k.look.copy(look);
       }
+      k.xe.set(pp.x, pp.y);
       camera.position.copy(k.pos);
       camera.lookAt(k.look);
       const near = goc === "nguoi-lai" ? 0.08 : 0.5;
@@ -2231,8 +2250,18 @@ function Canh({ scene, vocab, variant, goc, layT, onPerf, hien = LOP_HIEN_DU, ph
       {scene.objects.map((o, i) =>
         o.kieu === "rao_day" ? (
           <TheoDoc key={"rao" + i + variant} o={o}>
-            <RaoDay o={o} variant={variant} layT={layT} />
+            {o.hien ? (
+              <VatTheoLuc o={o} variant={variant} layT={layT}>
+                <RaoDay o={o} variant={variant} layT={layT} />
+              </VatTheoLuc>
+            ) : (
+              <RaoDay o={o} variant={variant} layT={layT} />
+            )}
           </TheoDoc>
+        ) : o.kind === "triangle" && o.hien ? (
+          <VatTheoLuc key={"tg" + i + variant} o={o} variant={variant} layT={layT}>
+            <TamGiac o={o} />
+          </VatTheoLuc>
         ) : o.kieu === "den_ngang" ? (
           <DenNgang key={"dn" + i + variant} o={o} variant={variant} layT={layT} />
         ) : o.kieu === "can_chan" ? (

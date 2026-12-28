@@ -129,6 +129,8 @@ export interface SceneObject {
   dong?: Partial<Record<VariantId, [number, number]>>;
   /** Rào dây bị xe tông: ở cách làm `cach`, từ giây `t` cọc thứ `coc` ngã và hai đoạn dây buộc vào nó đứt (BM074). */
   nga?: { cach: VariantId; t: number; coc: number };
+  /** Vật được đặt xuống giữa cảnh: chỉ hiện trong khoảng [t0, t1] ở cách làm có ghi (BM103 – cọc + dây rào, biển tam giác). Chỉ dùng cho "rao_day" và "triangle". */
+  hien?: Partial<Record<VariantId, [number, number]>>;
   /** Màu riêng của sạp / xe đẩy (mái che). */
   mau?: string;
 }
@@ -156,6 +158,8 @@ export interface SceneActor {
   gacChan?: boolean;
   /** (bản vá web) xe con gặp sự cố mà không mở nắp ca-pô (nổ lốp – BM088). */
   dongCapo?: boolean;
+  /** không ghi nhãn chữ (nhãn của người đứng cạnh đã nói rõ – BM103 "Bạn (tài xế xe hỏng)" đứng sát xe của mình) */
+  khongNhan?: boolean;
   /** (bản vá web) "cong_nhan" ôm một chiếc lốp trước ngực (người thay lốp – BM088). */
   omLop?: boolean;
   /** (bản vá web) "cong_nhan" vẽ thành cảnh sát giao thông: quân phục vàng, mũ trắng, cầm gậy chỉ huy (BM090). */
@@ -203,6 +207,16 @@ export type EventType =
   | "ha_chan"
   | "lach_chan"
   | "gac_chan"
+  | "nhap_lan"
+  | "cat_lan"
+  | "chuyen_lan"
+  | "vao_giam_toc"
+  | "ra_cao_toc"
+  | "den_khan_cap"
+  | "dat_rao"
+  | "dat_canh_bao"
+  | "roi_xa"
+  | "goi_bao"
   | "suyt";
 
 /**
@@ -314,9 +328,13 @@ export interface Scene {
     canCanh?: Partial<Record<VariantId, number>>;
     /** khung không ôm các xe đang đỗ (bãi đỗ xe dài – ôm hết thì xe bạn và người nhỏ tí, BM048) */
     boXeDo?: boolean;
+    /** xe che (vai "traffic") phải vào khung Toàn cảnh cùng Bạn; có trường này thì khung ôm rộng tới 52 m (cao tốc, xe cách nhau xa) */
+    om?: string[];
   } | null;
   actors: SceneActor[];
   /** them (bản vá web): các xe khác cũng vẽ vùng khuất (vd. BM037 xe tải + ô tô). */
+  /** (bản vá web) đường cao tốc – không nhắc "chưa có vạch cho người đi bộ" (Điều 25 khoản 3: người đi bộ không được đi trên cao tốc). */
+  caoToc?: boolean;
   observer: { actor: string; targetH: number; them?: string[] };
   zonesOff: Record<VariantId, string[]>;
   /** (bản vá web) không tô tím "chỗ Bạn không thấy" do vật / xe khác che – cảnh chỉ nói về một thứ che ngay trên xe Bạn (BM048). */
