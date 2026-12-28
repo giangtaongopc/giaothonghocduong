@@ -522,14 +522,14 @@ Dựng lại ở `scripts/diem-mu-canh/nhom19.ts`; ngân hàng không có BM092.
 
 ## Nhóm 20 – Đường sắt và đường ngang (27/12/2026)
 
-Ngân hàng không có BM099. Tàu dựng thành đầu máy 16 m + từng toa 19 m nối đuôi (loại `tau_hoa` đổi từ khối liền 60 m, thêm `toa_tau`). **Số giả định**: kích thước và tốc độ tàu (54 km/h; BM100 là 18 và 50 km/h), bề rộng đường 5 m và 7,2 m, vị trí nhà cách tim ray 7,4 m, vị trí vạch dừng, đèn báo, cần chắn, thời gian mở chắn 3 s, tốc độ và gia tốc phanh. Số km/h ở mốc va chạm với tàu là tốc độ của **tàu**.
+Ngân hàng không có BM099. Tàu dựng thành đầu máy 16 m + từng toa 19 m nối đuôi (loại `tau_hoa` đổi từ khối liền 60 m, thêm `toa_tau`). **Số giả định**: kích thước và tốc độ tàu (54 km/h; BM100 là 18 và 50 km/h), bề rộng đường 5 m và 7,2 m, vị trí nhà cách tim ray 9,4 m (BM096), vị trí vạch dừng, đèn báo, cần chắn, thời gian mở chắn 3 s, tốc độ và gia tốc phanh. Số km/h ở mốc va chạm với tàu là tốc độ của **tàu**.
 
-1. **BM096** – đường ngang dân sinh không người gác, chắn, chuông, đèn; nhà hai bên che kín. Nên làm dừng trước vạch, tàu qua hết rồi nhìn lại lần nữa mới đi.
+1. **BM096** – *dựng lại 28/12/2026 theo góp ý của chủ dự án* (bản cũ là đường ngang không rào chắn, không báo hiệu – sai thực tế). Nay có người gác, đèn đỏ nháy, chuông, cần chắn; nhà hai bên vẫn che kín đường ray. **Đừng làm**: đèn đã nháy, cần đang hạ, Bạn tăng tốc lách qua; người gác chạy ra dang tay chặn, Bạn phanh gấp dừng giữa cần chắn và đường ray, tàu lướt qua ngay trước mặt. Cảnh này **không va chạm** nên khung kết quả ghi "Suýt bị tàu hoả tông" (trường `outcome.suyt`). **Nên làm**: dừng trước vạch khi đèn vừa nháy, tàu qua hết, chắn mở hẳn, nhìn hai phía rồi mới đi. Căn cứ đổi từ Điều 24 khoản 2 sang **khoản 1**. Lời ngân hàng (tên, mô tả, Đừng làm, Nên làm, bối cảnh) ghi đè ở `src/diemMu/chinhLoi.ts`, tệp ngân hàng giữ nguyên. Số giả định: cần hạ 4 s, đèn nháy trước khi hạ khoảng 3 s, tàu tới khoảng 6 s sau khi đèn nháy (ngoài thực tế báo trước lâu hơn nhiều, rút ngắn cho vừa cảnh), phanh gấp 5,5 m/s², tàu 54 km/h.
 2. **BM097** – ngân hàng gộp Điều 24 khoản 1 và 2; bản dựng có đèn đỏ nháy và cần chắn đóng nên chỉ trích **khoản 1**. Thêm Điều 14 khoản 6 điểm đ (vượt ở nơi giao cắt đường sắt) và vạch tim liền vì Bạn vòng lên bên trái xe tải.
-3. **BM098** – ngân hàng cho xe buýt đỗ sát đường ray (Điều 18 khoản 4 điểm m không cho dừng, đỗ ở đó). Bản dựng đổi thành xe buýt **dừng trước vạch để nhường người đi bộ** trên vạch kẻ đường, nên xe buýt làm đúng; đường ngang này không có đèn báo nên Bạn dừng, nhìn hai phía theo khoản 2.
+3. **BM098** – ngân hàng cho xe buýt đỗ sát đường ray (Điều 18 khoản 4 điểm m không cho dừng, đỗ ở đó). Bản dựng đổi thành xe buýt **dừng trước vạch để nhường người đi bộ** trên vạch kẻ đường, nên xe buýt làm đúng; từ 28/12/2026 đường ngang có đèn và cần chắn **đang mở** (không có tàu), Bạn vẫn dừng nhìn hai phía để an toàn; bỏ khoản 2 Điều 24 vì khoản đó dành cho đường ngang không có người gác, chắn, chuông, đèn.
 4. **BM100** – hai đường ray; tàu thứ nhất chạy chậm che tàu thứ hai ngược chiều. Bản dựng chỉ trích khoản 1 (đèn đỏ, chắn đóng) và Điều 30 khoản 1 điểm b, bỏ khoản 2.
 
-**Cần thầy cô xem**: (a) W.242 (biển chéo trước đường ray) vẽ thành vật của cảnh, chưa có trong bộ biển của web; (b) hình dạng đèn báo, cần chắn chỉ là minh hoạ; (c) BM097 lúc va chạm Bạn đi bên phần đường ngược chiều.
+**Cần thầy cô xem**: (a) đồng phục người gác chắn (áo xanh, đai phản quang, cờ đỏ) chỉ là minh hoạ; (b) hình dạng đèn báo, cần chắn chỉ là minh hoạ; (c) BM097 lúc va chạm Bạn đi bên phần đường ngược chiều.
 
 ## Căn cứ pháp luật tách theo Đừng làm / Nên làm (27/12/2026, góp ý của chủ dự án)
 

@@ -3159,20 +3159,20 @@
   {
    "id": "BM096",
    "core_id": "CORE-079",
-   "ten": "Nhà cửa che tàu tại đường ngang dân sinh",
+   "ten": "Lách qua rào chắn sắp đóng khi nhà che khuất tàu",
    "nhom": 20,
-   "mo_ta": "Nhà xây sát đường ngang che hướng nhìn dọc đường sắt; người đi xe máy chỉ thấy đoàn tàu khi đã tiến rất gần đường ray.",
+   "mo_ta": "Đèn đỏ nhấp nháy, chuông kêu, cần chắn đang hạ. Nhà xây sát đường ngang che hướng nhìn dọc đường sắt nên người đi xe máy không thấy tàu đang tới.",
    "loai_diem_mu": "Khuất tầm nhìn đường ngang",
    "vai_choi": "XE_MAY",
    "vai_tro_goc": "Học sinh đi bộ / người lái đủ điều kiện",
    "do_kho": "Nâng cao",
    "do_tuoi": "THCS–THPT; tiểu học có hỗ trợ",
-   "giai_thich_replay": "Nhà xây sát đường ngang che hướng nhìn dọc đường sắt. Người đi xe máy chỉ thấy tàu khi đã gần ray, mà tàu không thể dừng nhanh như xe. Dừng trước đường ngang, nhìn kỹ cả hai hướng và chỉ qua khi chắc chắn không có tàu.",
+   "giai_thich_replay": "Nhà xây sát đường ngang che hướng nhìn dọc đường sắt nên không thấy tàu không có nghĩa là không có tàu. Đèn đỏ nhấp nháy, chuông kêu, cần chắn bắt đầu hạ là báo tàu sắp tới, mà tàu không thể dừng nhanh như xe. Dừng trước vạch, chờ tàu qua, đèn tắt và cần chắn mở hẳn mới đi.",
    "hanh_dong_sai": [
-    "Qua đường ngang không rào chắn dù nhà che hướng tàu."
+    "Thấy đèn đỏ nhấp nháy, cần chắn đang hạ mà vẫn cố lách qua."
    ],
    "dap_an": [
-    "Dừng trước đường ngang, quan sát cả hai hướng, chỉ đi qua khi chắc chắn không có tàu tới và tuân thủ tín hiệu."
+    "Dừng trước vạch ngay khi đèn đỏ nhấp nháy, chuông kêu; theo hiệu lệnh của người gác chắn; tàu qua hết, cần chắn mở hẳn, nhìn hai phía rồi mới đi."
    ],
    "thao_tac": {
     "bat_buoc": [

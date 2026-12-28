@@ -57,6 +57,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { CHINH_LOI } from "../src/diemMu/chinhLoi.ts";
 import { DA_BO } from "../src/diemMu/daBo.ts";
 import { quyDao, r2, type SceneJson, type Sign } from "./diem-mu-canh/chung.ts";
 import { vaBM011, vaBM012, vaBM013, vaBM015 } from "./diem-mu-canh/nhom3.ts";
@@ -457,6 +458,13 @@ for (const id of dsSinh) {
   const ban: SceneJson = structuredClone(sc);
   ban.signs = [...(ban.signs ?? []), ...(BIEN_THEM[id] ?? [])];
   VA_CANH[id]?.(ban);
+  const loi = CHINH_LOI[id]?.tinhHuong;
+  if (loi) {
+    if (loi.ten) ban.title = loi.ten;
+    if (loi.mo_ta) ban.description = loi.mo_ta;
+    if (loi.hanh_dong_sai) ban.variants.wrong.text = loi.hanh_dong_sai.join(" ");
+    if (loi.dap_an) ban.variants.right.text = loi.dap_an.join(" ");
+  }
   chieuCaoMucTieu(ban);
   writeFileSync(resolve(ra, `${id}.json`), JSON.stringify(ban) + "\n");
 }

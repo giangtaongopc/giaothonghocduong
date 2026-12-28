@@ -430,11 +430,15 @@ function PlayerCore({
       role="status"
     >
       <div
-        className={`rounded-2xl border-2 ${duoiKhung ? "" : "max-w-xl shadow-lg"} ${gon ? "px-2.5 py-1.5 text-sm" : "p-3 md:p-4"} ${tb === "va-cham" ? "border-danger bg-white" : V.outcome.collision ? "border-danger bg-white" : "border-safe bg-white"}`}
+        className={`rounded-2xl border-2 ${duoiKhung ? "" : "max-w-xl shadow-lg"} ${gon ? "px-2.5 py-1.5 text-sm" : "p-3 md:p-4"} ${tb === "va-cham" ? "border-danger bg-white" : V.outcome.collision || V.outcome.suyt ? "border-danger bg-white" : "border-safe bg-white"}`}
       >
         {V.outcome.collision ? (
           <p className="flex items-center gap-2 font-extrabold text-danger-ink">
             <CircleX className="size-5 shrink-0" aria-hidden /> Va chạm{voi ? ` với ${voi.toLowerCase()}` : ""} ở khoảng {Math.round(V.outcome.impactKmh)} km/h
+          </p>
+        ) : V.outcome.suyt ? (
+          <p className="flex items-center gap-2 font-extrabold text-danger-ink">
+            <CircleX className="size-5 shrink-0" aria-hidden /> {V.outcome.suyt}
           </p>
         ) : (
           <p className="flex items-center gap-2 font-extrabold text-safe-ink">

@@ -309,6 +309,16 @@ export function chuSuKien(s: Scene, e: SceneEvent, variant?: VariantId): string 
       return `${nhan(s, e.by)} đã qua hết`;
     case "mo_chan":
       return "Đèn đỏ tắt, cần chắn mở";
+    case "bao_tau":
+      return "Đèn đỏ nhấp nháy, chuông kêu: tàu sắp tới";
+    case "ha_chan":
+      return "Cần chắn bắt đầu hạ xuống";
+    case "lach_chan":
+      return `${nhan(s, e.by)} lách qua dưới cần chắn đang hạ`;
+    case "gac_chan":
+      return `${nhan(s, e.by)} chạy ra chặn ${nhan(s, e.target)} lại`;
+    case "suyt":
+      return `${nhan(s, e.by)} lao qua ngay trước mặt ${nhan(s, e.target)}`;
     case "nhin_lui":
       return `${nhan(s, e.by)} nhìn đủ các gương và kính sau trước khi lùi`;
     case "nhin":
@@ -406,10 +416,17 @@ export function hienXe(scene: Scene, variant: VariantId, actor: SceneActor, t: n
 }
 /** Đầu máy (`tau_hoa`) và từng toa (`toa_tau`) là các đối tượng riêng nối đuôi nhau. */
 export const laTau = (type: string) => type === "tau_hoa" || type === "toa_tau";
-/** Đèn báo + cần chắn đường ngang lúc t: bóng đang sáng (1 / 2 thay nhau, 0 = tắt) và mức nâng cần 0..1 (nâng trong 3 s, nâng xong thì đèn tắt). */
+/** Thời gian cần chắn đường ngang hạ hết (s, số giả định). */
+export const GIAY_HA_CHAN = 4;
+/**
+ * Đèn báo + cần chắn đường ngang lúc t: bóng đang sáng (1 / 2 thay nhau, 0 = tắt) và mức nâng cần 0..1 (nâng trong 3 s, nâng xong thì đèn tắt).
+ * Có `dong` thì lúc đầu chắn mở, đèn tắt; đèn nháy trước rồi cần mới hạ.
+ */
 export function chanNgang(o: SceneObject, variant: VariantId, t: number): { den: 0 | 1 | 2; nang: number } {
-  const nang = Math.min(1, Math.max(0, (t - (o.mo?.[variant] ?? Infinity)) / 3));
-  return { nang, den: nang >= 1 ? 0 : t % 1 < 0.5 ? 1 : 2 };
+  const mo = Math.min(1, Math.max(0, (t - (o.mo?.[variant] ?? Infinity)) / 3));
+  const d = o.dong?.[variant];
+  const nang = Math.max(mo, d ? 1 - Math.min(1, Math.max(0, (t - d[1]) / GIAY_HA_CHAN)) : 0);
+  return { nang, den: mo >= 1 || (d && t < d[0]) ? 0 : t % 1 < 0.5 ? 1 : 2 };
 }
 
 /** Trang bị còn đang che / lệch lúc t không (hành lý chưa xếp gọn, gương chưa chỉnh, hàng còn cồng kềnh). */
