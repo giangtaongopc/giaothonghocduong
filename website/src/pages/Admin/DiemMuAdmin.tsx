@@ -1,5 +1,6 @@
 // /admin/thoat-diem-mu – THOÁT ĐIỂM MÙ (migration 082; quyền "diem_mu" + đăng nhập 2 lớp).
 //   * Danh sách tình huống theo nhóm (100 – đã bỏ BM006, xem diemMu/daBo.ts): số ảnh đã đăng / tổng, số nguồn, đã có bối cảnh chưa; lọc theo nhóm, tìm chữ.
+//     + khung "Tải cả bộ ảnh minh hoạ" (DiemMuNhapAnh.tsx).
 //   * /admin/thoat-diem-mu/:id – sửa một tình huống:
 //       - Ảnh: tải nhiều ảnh (nén WebP ≤ 150 KB, bỏ EXIF trên trình duyệt), điền tác giả / giấy phép / nguồn / chú thích,
 //         đặt ảnh bìa, đổi thứ tự, Nháp ↔ Đã đăng ↔ Ẩn. Máy chủ từ chối "Đã đăng" khi thiếu tác giả / giấy phép / nguồn.
@@ -30,6 +31,7 @@ import {
 } from "@/lib/diemMuApi";
 import { errText, field, smallBtn } from "./contest/shared";
 import { AdminHeader } from "./AdminLayout";
+import { NhapCaBo } from "./DiemMuNhapAnh";
 
 const input = "min-h-11 w-full rounded-xl border-2 border-line bg-white px-3 text-[15px]";
 const label = "block text-sm font-bold text-muted";
@@ -58,13 +60,13 @@ export default function DiemMuAdmin() {
     );
   if (!data) return <Spinner label="Đang tải…" />;
   if (!NGAN_HANG.tinh_huong.length) return <Notice tone="info">Chưa nạp ngân hàng tình huống (chạy npm run diem-mu:gen).</Notice>;
-  return id ? <Editor key={id} id={id} data={data} reload={reload} /> : <List data={data} />;
+  return id ? <Editor key={id} id={id} data={data} reload={reload} /> : <List data={data} reload={reload} />;
 }
 
 // ---------------------------------------------------------------------------
 // Danh sách
 // ---------------------------------------------------------------------------
-function List({ data }: { data: DmAdminData }) {
+function List({ data, reload }: { data: DmAdminData; reload: () => Promise<void> }) {
   const [nhom, setNhom] = useState(0);
   const [q, setQ] = useState("");
   const [loc, setLoc] = useState<"" | "chua-anh" | "co-nhap" | "chua-boi-canh">("");
@@ -119,6 +121,7 @@ function List({ data }: { data: DmAdminData }) {
           </>
         }
       />
+      <NhapCaBo images={data.images} reload={reload} />
       <div className="mb-4 grid gap-3 md:grid-cols-[2fr_1fr_1fr]">
         <input className={field} placeholder="Tìm theo mã hoặc tên tình huống" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Tìm" />
         <select className={field} value={nhom} onChange={(e) => setNhom(Number(e.target.value))} aria-label="Lọc theo nhóm">
