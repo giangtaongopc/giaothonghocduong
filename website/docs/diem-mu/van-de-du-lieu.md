@@ -531,9 +531,19 @@ Ngân hàng không có BM099. Tàu dựng thành đầu máy 16 m + từng toa 1
 
 **Cần thầy cô xem**: (a) đồng phục người gác chắn (áo xanh, đai phản quang, cờ đỏ) chỉ là minh hoạ; (b) hình dạng đèn báo, cần chắn chỉ là minh hoạ; (c) BM097 lúc va chạm Bạn đi bên phần đường ngược chiều.
 
+## Nhóm 21 – Đường cao tốc (28/12/2026)
+
+Dựng lại ở `scripts/diem-mu-canh/nhom21.ts`; ngân hàng không có BM102, BM104. **Biển đổi mã**: ngân hàng ghi I.443, I.449 nhưng theo QCVN 41:2024/BGTVT đó là "Xe kéo rơ-moóc" và "Biển tên đường"; bản dựng dùng IE.467a (nhập làn) và IE.474 (lối ra), vẽ theo Hình 26a và hình biển IE.474. **Số giả định**: chiều dài làn tăng tốc 270 m và làn giảm tốc 170 m, bề rộng làn, tốc độ, gia tốc phanh, khoảng cách đặt biển tam giác, vị trí khe hở hộ lan. Hình minh hoạ, không theo tuyến thật nào.
+
+1. **BM101** – xe tải che ô tô đang vượt nó rồi về làn phải. Đừng làm: Bạn không xi nhan, cắt vào trước đầu xe tải (≈ 28 km/h lúc chạm). Nên làm: xi nhan sớm, nhìn gương, ngoảnh nhìn, giảm tốc trên làn tăng tốc rồi nhập vào sau xe tải khoảng 41 m.
+2. **BM103** – Bạn là tài xế xe hỏng. Đừng làm: xe lấn vạch, không bật đèn, đứng phía làn xe chạy; xe tải lách ra, ô tô bám sát sau xe tải mới thấy (≈ 63 km/h lúc chạm). Ô tô bám quá gần cũng là lỗi của xe đó. Nên làm: xe nằm trọn làn dừng khẩn cấp, đèn khẩn cấp, cọc và dây rào, biển tam giác, ra ngoài hộ lan rồi gọi báo.
+3. **BM105** – Đừng làm: cắt sang phải khi ô tô ở làn phải còn trong vùng mù (xe chạy ≈ 80 km/h). Nên làm: xi nhan, nhìn, chuyển từng làn, vào làn giảm tốc rồi mới ra nhánh.
+
+**Cần thầy cô xem**: (a) BM103 Điều 25 khoản 2 chỉ ghi khoảng cách đặt cảnh báo (150 m) cho trường hợp không đưa được xe vào làn dừng khẩn cấp; xe trong làn khẩn cấp thì bản dựng đặt gần, không nêu số mét; (b) người đứng đặt biển ngay trên cao tốc: thứ tự việc làm (đèn → cọc → biển → ra ngoài hộ lan) là phần sắp xếp minh hoạ; (c) hình hai biển IE vẽ lại theo quy chuẩn, cần đối chiếu bản in.
+
 ## Căn cứ pháp luật tách theo Đừng làm / Nên làm (27/12/2026, góp ý của chủ dự án)
 
-`can-cu.json` nay ghi hai danh sách cho mỗi tình huống: `sai` (điều bị làm trái) và `dung` (điều được làm đúng); khung Căn cứ pháp luật trên trang đổi theo cách làm đang xem. Đã soát lại cả 100 tình huống (nhóm 21 trở đi chưa dựng cảnh nên phải soát lại lúc dựng). Tất cả vẫn là **đề xuất chờ thẩm định**.
+`can-cu.json` nay ghi hai danh sách cho mỗi tình huống: `sai` (điều bị làm trái) và `dung` (điều được làm đúng); khung Căn cứ pháp luật trên trang đổi theo cách làm đang xem. Đã soát lại cả 100 tình huống (nhóm 22 trở đi chưa dựng cảnh nên phải soát lại lúc dựng). Tất cả vẫn là **đề xuất chờ thẩm định**.
 
 - Có test quét mọi cảnh: Bạn đè hoặc qua vạch vàng liền ở Đừng làm thì phải trích Điều 11 khoản 2 điểm d + QCVN 41 vạch 1.2; Nên làm không được đè vạch liền.
 - **BM005, BM076, BM078** đổi tim đường từ liền sang đứt. BM005: Nên làm phải sang trái để tránh xe đỗ. BM076, BM078: xe dài buộc phải lấn qua tim đường; QCVN 41:2024 mục G1.1 chỉ cho dùng vạch 1.2 khi làn đủ rộng cho xe lớn.

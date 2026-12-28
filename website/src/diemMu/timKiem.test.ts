@@ -8,9 +8,9 @@ describe("Thoát Điểm Mù – trang cho máy tìm kiếm đọc", () => {
   it("chỉ mở tình huống có mô phỏng và đã duyệt", () => {
     for (const t of NGAN_HANG.tinh_huong) if (moTimKiem(t.id)) expect(coMoPhong(t.id), t.id).toBe(true);
     expect(moTimKiem("BM043")).toBe(true);
-    expect(moTimKiem("BM095")).toBe(true);
-    // BM096: nhóm 20 có mô phỏng nhưng chưa duyệt; BM101: chưa dựng cảnh
-    for (const id of ["BM096", "BM101", undefined]) expect(moTimKiem(id)).toBe(false);
+    expect(moTimKiem("BM100")).toBe(true);
+    // BM101: nhóm 21 có mô phỏng nhưng chưa duyệt; BM106: chưa dựng cảnh
+    for (const id of ["BM101", "BM106", undefined]) expect(moTimKiem(id)).toBe(false);
   });
 
   it("HTML xuất sẵn khớp danh sách mở, chỉ có bản tiếng Việt, nói rõ đang chờ thẩm định", () => {

@@ -55,7 +55,7 @@ function hopCanThay(scene: Scene, vocab: Vocab, variant: VariantId, t: number): 
     x1 = Math.max(x1, cx + rk);
     y1 = Math.max(y1, cy + rk);
   };
-  const nhin = new Set(quanSat(scene));
+  const nhin = new Set([...quanSat(scene), ...(scene.camera?.om ?? [])]);
   for (const a of scene.actors) {
     if (a.id === ban.id || (a.role === "traffic" && !nhin.has(a.id)) || !hienXe(scene, variant, a, t)) continue;
     const q = poseOf(scene, variant, a, t);

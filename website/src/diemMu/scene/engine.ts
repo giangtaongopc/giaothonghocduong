@@ -134,7 +134,7 @@ const nhanDaGhi = new WeakMap<Scene, Set<string>>();
 export function ghiNhan(scene: Scene, actor: SceneActor): boolean {
   if (actor.taiXeCua) return true; // tài xế xuống xe kiểm tra – nhân vật chính của phương án
   if (actor.type === "tau_hoa") return true; // đầu máy: ghi "Tàu thứ nhất", "Tàu thứ hai"
-  if (actor.role === "traffic") return false;
+  if (actor.role === "traffic" || actor.khongNhan) return false;
   if (actor.role !== "obstacle") return true;
   let ds = nhanDaGhi.get(scene);
   if (!ds) {
@@ -317,6 +317,26 @@ export function chuSuKien(s: Scene, e: SceneEvent, variant?: VariantId): string 
       return `${nhan(s, e.by)} lách qua dưới cần chắn đang hạ`;
     case "gac_chan":
       return `${nhan(s, e.by)} chạy ra chặn ${nhan(s, e.target)} lại`;
+    case "nhap_lan":
+      return `${nhan(s, e.by)} nhập vào làn cao tốc`;
+    case "cat_lan":
+      return `${nhan(s, e.by)} cắt ngang nhiều làn để kịp lối ra`;
+    case "chuyen_lan":
+      return `${nhan(s, e.by)} chuyển sang làn ${e.huong === 1 ? "bên trái" : "bên phải"}`;
+    case "vao_giam_toc":
+      return `${nhan(s, e.by)} chuyển vào làn giảm tốc`;
+    case "ra_cao_toc":
+      return `${nhan(s, e.by)} theo nhánh ra khỏi cao tốc`;
+    case "den_khan_cap":
+      return `${nhan(s, e.by)} bật đèn khẩn cấp`;
+    case "dat_rao":
+      return `${nhan(s, e.by)} đặt cọc và dây rào sau xe`;
+    case "dat_canh_bao":
+      return `${nhan(s, e.by)} đặt biển cảnh báo phía sau xe`;
+    case "roi_xa":
+      return `${nhan(s, e.by)} ra ngoài hộ lan, xa làn xe chạy`;
+    case "goi_bao":
+      return `${nhan(s, e.by)} gọi báo Cảnh sát giao thông hoặc đơn vị quản lý đường`;
     case "suyt":
       return `${nhan(s, e.by)} lao qua ngay trước mặt ${nhan(s, e.target)}`;
     case "nhin_lui":
@@ -414,6 +434,12 @@ export function hienXe(scene: Scene, variant: VariantId, actor: SceneActor, t: n
   if (laTau(actor.type)) return Math.abs(poseOf(scene, variant, actor, t).x) < 111;
   return trongKhung(scene, poseOf(scene, variant, actor, t));
 }
+/** Vật có đang ở trong cảnh lúc t không (`SceneObject.hien`; không ghi = luôn có). */
+export function hienVat(o: SceneObject, variant: VariantId, t: number): boolean {
+  if (!o.hien) return true;
+  const k = o.hien[variant];
+  return !!k && t >= k[0] && t <= k[1];
+}
 /** Đầu máy (`tau_hoa`) và từng toa (`toa_tau`) là các đối tượng riêng nối đuôi nhau. */
 export const laTau = (type: string) => type === "tau_hoa" || type === "toa_tau";
 /** Thời gian cần chắn đường ngang hạ hết (s, số giả định). */
@@ -510,6 +536,7 @@ export const laNguoiDiBo = (type: string, vocab: Vocab) =>
 
 /** Có người đi bộ đi trên đường công cộng (lòng đường, vỉa hè) mà cảnh KHÔNG có vạch kẻ đường cho người đi bộ → cần ghi chú rõ. */
 export function khongVachDiBo(scene: Scene, vocab: Vocab): boolean {
+  if (scene.caoToc) return false;
   // chỉ người đi bộ có DI CHUYỂN (≥ 2 m) và có lúc ở trên lòng đường / vỉa hè – trẻ ngồi chơi rồi được dắt vào nhà trong
   // sân (BM007), tài xế xuống xe đi quanh xe không phải người đi đường
   const duong = scene.ground.filter((g) => g.kind === "asphalt" || g.kind === "sidewalk");
