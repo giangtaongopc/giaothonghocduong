@@ -21,6 +21,13 @@ export const DM_IMAGE_KINDS = {
 } as const;
 export type DmImageKind = keyof typeof DM_IMAGE_KINDS;
 
+/** Tiêu đề khung ảnh theo loại ảnh đang có: ảnh chụp từ mô phỏng / sơ đồ KHÔNG được gọi là "ảnh thật". */
+export function tieuDeAnh(kinds: DmImageKind[]): string {
+  if (!kinds.length) return "Hình ảnh";
+  const ve = kinds.filter((k) => k === "minh_hoa" || k === "so_do").length;
+  return ve === kinds.length ? "Ảnh minh hoạ" : ve ? "Ảnh thật và minh hoạ" : "Ảnh thật";
+}
+
 export const DM_STATUS = { nhap: "Nháp", da_dang: "Đã đăng", an: "Ẩn" } as const;
 export type DmStatus = keyof typeof DM_STATUS;
 

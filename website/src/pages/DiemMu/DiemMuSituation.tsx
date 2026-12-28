@@ -1,6 +1,6 @@
 // /thoat-diem-mu/:id (ví dụ BM002) – một tình huống, bố cục chốt 16/12/2026 (website/docs/diem-mu/bo-cuc-trang-tinh-huong.md):
 //  - Máy tính: mô phỏng lên đầu, chia 8–4. Trái: mô phỏng + thanh thời gian. Dưới: Căn cứ pháp luật → Đừng làm / Nên làm → …, Nguồn tham khảo.
-//    Phải: ảnh thật (dải ảnh nhỏ + lightbox), Hiện trường, Loại điểm mù, Cái gì che ai, Đừng làm / Nên làm, Các bước, 7 mục bối cảnh (đủ).
+//    Phải: ảnh thật / minh hoạ (dải ảnh nhỏ + lightbox), Hiện trường, Loại điểm mù, Cái gì che ai, Đừng làm / Nên làm, Các bước, 7 mục bối cảnh (đủ).
 //    Máy tính bảng cầm ngang 8–4; cầm dọc: mô phỏng trải hết bề ngang, thông tin nhanh hai cột bên dưới. Khung tự giãn theo chữ, không thanh cuộn con; chỉ khung mô phỏng cao cố định.
 //  - Điện thoại: mô phỏng ghim đầu màn (~40%), thanh nút dính đáy [Trước][Chạy][Cách sai|Cách đúng][Sau][Danh sách], nội dung chia thẻ gập.
 //  - Trước / Sau đi trong nhóm, hết nhóm thì sang nhóm kế (không quay vòng), báo ngắn khi sang nhóm khác.
@@ -42,6 +42,7 @@ import {
   soNhom,
   tinhHuongTrongNhom,
 } from "@/diemMu/data";
+import { tieuDeAnh } from "@/diemMu/constants";
 import { coMoPhong } from "@/diemMu/scene/load";
 import type { VariantId } from "@/diemMu/scene/types";
 import type { TinhHuong, XeLonId } from "@/diemMu/types";
@@ -238,7 +239,7 @@ function TinhHuongView({ t }: { t: TinhHuong }) {
         <div
           className={`flex min-w-0 flex-col gap-4 ${rap ? "md:col-span-12 md:grid md:grid-cols-2 md:items-start md:gap-5 xl:grid-cols-4" : "md:col-span-12 md:grid md:grid-cols-2 md:items-start md:gap-5 lg:col-span-4 lg:flex lg:items-stretch lg:gap-4"}`}
         >
-          <The icon={<Images className="size-5" aria-hidden />} title="Ảnh thật" macDinhMo>
+          <The icon={<Images className="size-5" aria-hidden />} title={tieuDeAnh((dm?.images ?? []).map((im) => im.kind))} macDinhMo>
             <Gallery images={dm?.images ?? []} loading={!dm} />
           </The>
           <The icon={<MapPin className="size-5" aria-hidden />} title="Hiện trường" macDinhMo>

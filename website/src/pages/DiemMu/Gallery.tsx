@@ -1,9 +1,9 @@
-// Ảnh thật của một tình huống Thoát Điểm Mù: dải ảnh nhỏ có mũi tên < >; bấm ảnh mở lightbox toàn màn hình
+// Ảnh (thật / minh hoạ) của một tình huống Thoát Điểm Mù: dải ảnh nhỏ có mũi tên < >; bấm ảnh mở lightbox toàn màn hình
 // (mũi tên, vuốt ngang, Esc, bấm ra ngoài để đóng) – trong lightbox ghi tác giả, giấy phép, nguồn và chữ mô tả (alt).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
-import { DM_IMAGE_KINDS } from "@/diemMu/constants";
+import { DM_IMAGE_KINDS, tieuDeAnh } from "@/diemMu/constants";
 import { dmImageUrl, type DmImage } from "@/lib/diemMuApi";
 import { KhungChuaAnh } from "./shared";
 
@@ -18,7 +18,11 @@ export function Gallery({ images, loading }: { images: DmImage[]; loading: boole
 
   return (
     <div className="relative">
-      <ul ref={dai} className="flex snap-x gap-2 overflow-x-auto scroll-smooth px-9 pb-1 [scrollbar-width:none]" aria-label="Ảnh thật – bấm để xem lớn">
+      <ul
+        ref={dai}
+        className="flex snap-x gap-2 overflow-x-auto scroll-smooth px-9 pb-1 [scrollbar-width:none]"
+        aria-label={`${tieuDeAnh(list.map((im) => im.kind))} – bấm để xem lớn`}
+      >
         {list.map((im, k) => {
           const u = dmImageUrl(im.path);
           return (
@@ -27,12 +31,15 @@ export function Gallery({ images, loading }: { images: DmImage[]; loading: boole
                 type="button"
                 onClick={() => setMo(k)}
                 aria-label={`Xem lớn ảnh ${k + 1}/${list.length}: ${im.alt}`}
-                className="block w-28 overflow-hidden rounded-xl border-2 border-line hover:border-primary focus-visible:border-ink"
+                className="relative block w-28 overflow-hidden rounded-xl border-2 border-line hover:border-primary focus-visible:border-ink"
               >
                 {u ? (
                   <img src={u} alt="" loading="lazy" decoding="async" className="aspect-[4/3] w-full bg-line object-cover" />
                 ) : (
                   <span className="block aspect-[4/3] bg-line" />
+                )}
+                {(im.kind === "minh_hoa" || im.kind === "so_do") && (
+                  <span className="absolute inset-x-0 bottom-0 bg-ink/75 py-0.5 text-center text-xs font-bold text-white">{DM_IMAGE_KINDS[im.kind]}</span>
                 )}
               </button>
             </li>
