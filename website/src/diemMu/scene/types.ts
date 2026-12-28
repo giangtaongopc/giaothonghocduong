@@ -125,6 +125,8 @@ export interface SceneObject {
   /** Đường ngang (Sim/DuongSat.tsx): đèn báo ("den_ngang") đỏ nháy, cần chắn ("can_chan") đóng cho tới giây này rồi mở; không ghi = đóng suốt cảnh.
    * "duong_ray": `rong` = bề rộng đường bộ cắt qua. */
   mo?: Partial<Record<VariantId, number>>;
+  /** Đường ngang lúc đầu mở: [giây đèn bắt đầu nháy, giây cần bắt đầu hạ] (BM096). */
+  dong?: Partial<Record<VariantId, [number, number]>>;
   /** Rào dây bị xe tông: ở cách làm `cach`, từ giây `t` cọc thứ `coc` ngã và hai đoạn dây buộc vào nó đứt (BM074). */
   nga?: { cach: VariantId; t: number; coc: number };
   /** Màu riêng của sạp / xe đẩy (mái che). */
@@ -150,6 +152,8 @@ export interface SceneActor {
   raHieu?: Partial<Record<VariantId, number>>;
   /** (bản vá web) xe gặp sự cố đứng trên đường: nháy đèn khẩn cấp (cả hai bên) suốt cảnh, mở nắp ca-pô – Luật 36 Điều 18 khoản 7. */
   suCo?: boolean;
+  /** (bản vá web) "cong_nhan" vẽ thành người gác chắn đường sắt: áo xanh, đai phản quang, mũ kê-pi, cầm cờ đỏ (BM096). */
+  gacChan?: boolean;
   /** (bản vá web) xe con gặp sự cố mà không mở nắp ca-pô (nổ lốp – BM088). */
   dongCapo?: boolean;
   /** (bản vá web) "cong_nhan" ôm một chiếc lốp trước ngực (người thay lốp – BM088). */
@@ -194,7 +198,12 @@ export type EventType =
   | "giu_khoang_cach"
   | "nhin_den"
   | "tau_qua"
-  | "mo_chan";
+  | "mo_chan"
+  | "bao_tau"
+  | "ha_chan"
+  | "lach_chan"
+  | "gac_chan"
+  | "suyt";
 
 /**
  * Điều kiện môi trường làm ngắn tầm nhìn của Bạn (bản vá web, nhóm 12) – tính ở scene/moiTruong.ts.
@@ -261,7 +270,8 @@ export interface Variant {
    * (bật cả lúc đứng chờ rẽ), xe không ghi thì đoán theo hướng đánh lái.
    */
   xiNhan?: Record<string, [number, number, 1 | -1][]>;
-  outcome: { collision: boolean; impactKmh: number; with_: string | null };
+  /** `suyt`: không va chạm nhưng suýt xảy ra – câu báo kết quả thay cho "An toàn – không va chạm". */
+  outcome: { collision: boolean; impactKmh: number; with_: string | null; suyt?: string };
 }
 export type VariantId = "wrong" | "right";
 

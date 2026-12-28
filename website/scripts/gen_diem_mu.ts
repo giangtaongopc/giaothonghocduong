@@ -8,6 +8,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildNganHang } from "../src/diemMu/build.ts";
+import { chinhLoi } from "../src/diemMu/chinhLoi.ts";
 import { DA_BO } from "../src/diemMu/daBo.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -26,7 +27,7 @@ if (res.errors.length || !res.data) {
   console.error(`\n${res.errors.length} lỗi – chưa ghi ${out}`);
   process.exit(1);
 }
-const d = { ...res.data, tinh_huong: res.data.tinh_huong.filter((t) => !(t.id in DA_BO)) };
+const d = { ...res.data, tinh_huong: res.data.tinh_huong.filter((t) => !(t.id in DA_BO)).map(chinhLoi) };
 writeFileSync(out, JSON.stringify(d, null, 1) + "\n");
 console.log(
   `Đã ghi ${out}\n  ${d.phien_ban} · ${d.tinh_huong.length} tình huống (bỏ ${Object.keys(DA_BO).join(", ")}) · ${d.nhom.length} nhóm · ${res.warnings.length} nhắc`,

@@ -1712,7 +1712,7 @@ function XeView({
         </>
       ) : actor.type === "cong_nhan" ? (
         <group scale={H / 1.66}>
-          <CongNhan raHieu={actor.raHieu?.[variant]} layT={layT} omLop={actor.omLop} csgt={actor.csgt} />
+          <CongNhan raHieu={actor.raHieu?.[variant]} layT={layT} omLop={actor.omLop} csgt={actor.csgt} gacChan={actor.gacChan} />
         </group>
       ) : thuyen ? ( // chỗ sụt, đá rơi, đất sạt: đã vẽ bằng vật của nền
         // ngồi trên ghe (Mắt bạn): không vẽ ghe của chính bạn trước mắt máy chính
