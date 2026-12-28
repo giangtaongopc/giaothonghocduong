@@ -43,6 +43,13 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 28/12/2026 – MT-044 Thoát Điểm Mù nhóm 22 "Hầm đường bộ" (BM106–BM109) + ô tìm tình huống (Claude, 2ffe007 + 33604ca) – nhóm 21 ĐÃ DUYỆT
+- Đã làm: dựng 4 cảnh ở `website/scripts/diem-mu-canh/nhom22.ts`: vào hầm tối, ra hầm bị chói, xe tải che xe hỏng, hầm cong che dòng xe ùn. Hình hầm ở `Sim/Ham.tsx`, phép nhìn ở `src/diemMu/scene/ham.ts`. Ảnh đại diện 4 tình huống đã lên kho + database.
+- Ô tìm tình huống ở `/thoat-diem-mu`: gõ có dấu hay không dấu đều ra kết quả kèm ảnh (`src/diemMu/timTinhHuong.ts`).
+- Mở nhóm 21 cho máy tìm kiếm; nhóm 22 chờ duyệt nên vẫn noindex.
+- Kiểm tra (máy): vitest src/diemMu + src/signs + src/i18n 619/619, npm run build đạt, check:content đạt, QA vùng mù 4 cảnh 0 lỗi, chụp 3D và 2D.
+- Chưa xác minh: điện thoại thật. Kích thước hầm, quãng nhìn, tốc độ là số giả định; điểm cần thầy cô xem ở `website/docs/diem-mu/van-de-du-lieu.md`. Trạng thái: Chờ kiểm.
+
 ### 28/12/2026 – MT-044 Thoát Điểm Mù nhóm 21 "Đường cao tốc" (BM101, BM103, BM105) (Claude, eabbdbe) – nhóm 20 ĐÃ DUYỆT
 - Đã làm: dựng 3 cảnh ở `scripts/diem-mu-canh/nhom21.ts` (ngân hàng không có BM102, BM104): nhập làn bị xe tải che, xe hỏng ở làn dừng khẩn cấp, rời cao tốc cắt ngang xe trong vùng mù. Biển IE.467a, IE.474 thay mã I.443, I.449 ngân hàng ghi sai. Góc Toàn cảnh trên cao tốc: khung có cả xe tải che, máy bám sát xe. Ảnh đại diện 3 tình huống Claude chụp và đưa lên kho + database.
 - Mở nhóm 20 cho máy tìm kiếm (thêm 5 trang).
