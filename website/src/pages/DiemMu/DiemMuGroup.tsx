@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Container, PageHeader } from "@/components/ui";
 import { getNhom, NGAN_HANG, soNhom, tinhHuongTrongNhom } from "@/diemMu/data";
 import { metaNhom, tinhHuongMo } from "@/diemMu/timKiem";
-import { AnhNho, Crumbs, ThamDinhNote, useDiemMuMeta, VaiBadge } from "./shared";
+import { Crumbs, ThamDinhNote, TheTinhHuong, useDiemMuMeta } from "./shared";
 import { useDmCovers } from "./useDm";
 
 export default function DiemMuGroup() {
@@ -42,21 +42,7 @@ export default function DiemMuGroup() {
         <ol className="grid gap-4 md:grid-cols-2">
           {list.map((t) => (
             <li key={t.id}>
-              <Link
-                to={`/thoat-diem-mu/${t.id}`}
-                className="group flex h-full gap-4 overflow-hidden rounded-[var(--radius-card)] border-2 border-line bg-white p-3 shadow-[var(--shadow-card)] transition-colors hover:border-primary focus-visible:border-primary"
-              >
-                <AnhNho img={covers[t.id]} className="w-28 shrink-0 self-start overflow-hidden rounded-xl sm:w-36 [&>span]:hidden" />
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <span className="text-sm font-bold text-muted">{t.id}</span>
-                  <span className="text-lg font-extrabold leading-snug">{t.ten}</span>
-                  <span className="flex flex-wrap gap-1.5">
-                    <VaiBadge vai={t.vai_choi} />
-                    {t.do_kho && <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-sm font-bold">{t.do_kho}</span>}
-                  </span>
-                  <span className="text-[15px] text-muted">{t.loai_diem_mu}</span>
-                </div>
-              </Link>
+              <TheTinhHuong t={t} img={covers[t.id]} />
             </li>
           ))}
         </ol>

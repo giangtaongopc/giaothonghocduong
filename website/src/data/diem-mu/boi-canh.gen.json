@@ -698,11 +698,11 @@
   "BM096": {
    "nguyen_nhan": "Nhà xây sát đường ngang che hướng nhìn dọc đường sắt; người đi xe máy chỉ thấy đoàn tàu khi đã tiến rất gần đường ray. Cơ chế nguy hiểm là khuất tầm nhìn đường ngang: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: qua đường ngang không rào chắn dù nhà che hướng tàu. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
    "loai_xe_thuong_gap": "Xe máy/xe đạp điện qua đường ngang, tàu hỏa bị nhà cửa che.",
-   "loai_duong": "Đường dân sinh giao cắt đường sắt một mức, nhà xây sát phạm vi quan sát.",
-   "xe_co_mat": "Xe máy tới đường ngang; đoàn tàu đang tới; nhà che dọc ray.",
+   "loai_duong": "Đường khu dân cư cắt ngang đường sắt, có người gác, đèn, chuông và cần chắn; nhà xây sát hai bên.",
+   "xe_co_mat": "Xe máy tới đường ngang; đoàn tàu đang tới; người gác chắn; nhà che dọc đường ray.",
    "mat_do": "Giả định: Ít phương tiện đường bộ nhưng tàu chạy có lịch riêng, không thể dựa vào đường vắng. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
-   "bien_bao": "Báo hiệu có thể phù hợp: W.210 hoặc W.211a tùy có chắn; W.242/W.243 và biển báo đường ngang phù hợp.",
-   "dac_biet": "Phải dừng/quan sát/tuyệt đối tuân thủ tín hiệu và chắn, không lao qua ray chỉ vì không nhìn thấy tàu. Phương án an toàn đề xuất: Dừng trước đường ngang, quan sát cả hai hướng, chỉ đi qua khi chắc chắn không có tàu tới và tuân thủ tín hiệu."
+   "bien_bao": "Biển W.210 “Giao nhau với đường sắt có rào chắn”, đèn đỏ nhấp nháy, chuông báo, cần chắn, vạch dừng xe.",
+   "dac_biet": "Đường ngang có nơi do người gác đóng chắn, có nơi chắn tự động hạ. Nơi nào cũng vậy: đèn nháy, chuông kêu hoặc chắn đang hạ là phải dừng trước vạch, không cố lách qua."
   },
   "BM097": {
    "nguyen_nhan": "Xe tải dừng chờ tàu ở phía trước khiến xe máy phía sau khó nhìn thấy đèn báo hoặc chắn đường ngang, có nguy cơ tiến lên sai vị trí. Cơ chế nguy hiểm là khuất tầm nhìn đường ngang: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: đi theo xe tải qua đường ngang mà không thấy đèn cảnh báo. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
@@ -716,10 +716,10 @@
   "BM098": {
    "nguyen_nhan": "Ô tô hoặc xe buýt đỗ gần đường ngang che người đi bộ đang bước qua vạch ray đối với các phương tiện tiếp cận từ đường bên. Cơ chế nguy hiểm là khuất tầm nhìn đường ngang: người tham gia giao thông không nhận biết đầy đủ đối tượng hoặc khoảng trống phía trước khi đến điểm xung đột. Sai lầm cần ngăn ngừa: đi sát xe lớn che người đi bộ tại khu vực ray tàu. Khả năng phát hiện muộn khiến thời gian quan sát, nhường đường hoặc dừng xe bị rút ngắn.",
    "loai_xe_thuong_gap": "Xe máy/ô tô đi gần ray, người đi bộ bị ô tô đỗ che.",
-   "loai_duong": "Đường dân sinh sát đường ngang có xe lớn dừng gần lối qua.",
+   "loai_duong": "Đường khu dân cư cắt ngang đường sắt có rào chắn, có xe lớn dừng gần lối qua.",
    "xe_co_mat": "Ô tô/xe buýt đứng gần đường ray; người đi bộ; xe máy đi ngang.",
    "mat_do": "Giả định: Trung bình tại khu dân cư có đường ray cắt qua. Đây là kịch bản sư phạm đề xuất, không phải số liệu thống kê tai nạn.",
-   "bien_bao": "Báo hiệu có thể phù hợp: Biển đường ngang đúng chủng loại; W.224/I.423 nếu lối đi bộ chính thức có bố trí.",
+   "bien_bao": "Biển W.210 “Giao nhau với đường sắt có rào chắn”, đèn đỏ nhấp nháy, chuông báo, cần chắn, vạch dừng xe.",
    "dac_biet": "Cả người đi bộ và xe đường bộ cần quan sát từ vị trí trống, không đi sát đầu hoặc đuôi xe lớn ở lối qua ray. Phương án an toàn đề xuất: Giảm tốc, không vượt, dừng đúng vạch và nhường người đi bộ hợp lệ; quan sát tín hiệu đường ngang."
   },
   "BM100": {

@@ -27,14 +27,14 @@
 | Phần | Hiện trạng | Nằm ở |
 | --- | --- | --- |
 | Công nghệ | Vite + React (SPA), HTML xuất sẵn lúc build, Vercel. Không phải Next.js | `website/scripts/prerender.mjs` |
-| Trang xuất sẵn | 376 trang: 120 tiếng Việt, 64 trang cho mỗi thứ tiếng Anh, Trung, Nhật, Hàn | `website/src/seo/pages.ts` |
+| Trang xuất sẵn | 426 trang: 170 tiếng Việt, 64 trang cho mỗi thứ tiếng Anh, Trung, Nhật, Hàn | `website/src/seo/pages.ts` |
 | Đường dẫn ngôn ngữ | Tiếng Việt không tiền tố; `/en`, `/zh`, `/ja`, `/ko` giữ nguyên slug tiếng Việt | `website/src/i18n/index.ts` |
-| Hreflang, x-default, canonical, `<html lang>`, og:locale | Đủ trên cả 376 trang; hai chiều; canonical riêng từng thứ tiếng; 0 lỗi | `prerender.mjs`, `src/app/Layout.tsx` |
-| Tiêu đề, mô tả | Không trùng nhau trên 376 trang; mỗi trang đúng một `h1` | `src/seo/meta.ts` |
+| Hreflang, x-default, canonical, `<html lang>`, og:locale | Đủ trên cả 426 trang; hai chiều; canonical riêng từng thứ tiếng; 0 lỗi | `prerender.mjs`, `src/app/Layout.tsx` |
+| Tiêu đề, mô tả | Không trùng nhau trên 426 trang; mỗi trang đúng một `h1` | `src/seo/meta.ts` |
 | Sitemap | `/sitemap.xml` sinh lúc build; `/sitemap-hoat-dong.xml` sinh từ database | `prerender.mjs`, `api/hoat-dong.js` |
 | Trang Hoạt động | Hàm Vercel dựng HTML; có JSON-LD Article, VideoObject, ImageGallery | `website/api/`, `src/activity/` |
 | `llms.txt` | Sinh lúc build | `llmsTxt()` trong `src/seo/pages.ts` |
-| JSON-LD | Organization, WebSite (mọi trang), BreadcrumbList (105 trang tiếng Việt), FAQPage (`/hoi-dap`) | `index.html`, `src/seo/pages.ts` |
+| JSON-LD | Organization, WebSite (mọi trang), BreadcrumbList (155 trang tiếng Việt), FAQPage (`/hoi-dap`) | `index.html`, `src/seo/pages.ts` |
 | Chuyển hướng | `www` và `*.vercel.app` về tên miền chính; `/tu-dung-nga-tu` về trang mới | `website/vercel.json` |
 | Biến thể `?bt=`, `?de=`, `?quay=1`… | Canonical đã bỏ phần sau dấu `?`, sitemap không chứa tham số | `Layout.tsx` |
 | Trang nguồn, minh bạch | `/nguon`, `/minh-bach`, `/van-ban-luat` (8 văn bản) | |
@@ -77,7 +77,7 @@ Tách phần gắn `noindex` thành một hook dùng chung, thay vì chép lại
 
 ### Đợt 2: tăng lượt bấm và nội dung đọc được (P1–P2)
 
-**V4. Tiêu đề và mô tả.** 100/120 tiêu đề tiếng Việt dài hơn 65 ký tự, 40/120 mô tả dài hơn 160 ký tự. Con số này chỉ là dấu hiệu, Google không quy định độ dài cứng; điều cần là ý chính nằm ở đầu và không bị cắt mất.
+**V4. Tiêu đề và mô tả.** 148/170 tiêu đề tiếng Việt dài hơn 65 ký tự, 42/170 mô tả dài hơn 160 ký tự. Con số này chỉ là dấu hiệu, Google không quy định độ dài cứng; điều cần là ý chính nằm ở đầu và không bị cắt mất.
 
 - Ưu tiên `/en` (56 lượt hiển thị, 0 lượt bấm) và `/kien-thuc/bien-bao-quanh-truong` (37 lượt hiển thị, 0 lượt bấm). Tiêu đề `/en` đang là "Giao Thông Học Đường – Travel to school safely": người đọc tiếng Anh không biết đây là web về luật và điểm mù giao thông Việt Nam. Xem cả `/zh`, `/ja`, `/ko`.
 - Số liệu còn quá ít để kết luận. Xin chủ dự án xuất cụm từ tìm kiếm và vị trí trung bình (mục 7); chưa có thì vẫn sửa theo ý định tìm kiếm, ghi rõ là phỏng đoán.
@@ -133,7 +133,7 @@ Tách phần gắn `noindex` thành một hook dùng chung, thay vì chép lại
 ## 6. Chỉ đề xuất, chờ chủ dự án hoặc Claude quyết
 
 - **Trả mã 404 thật** cho địa chỉ không tồn tại. Cần thay luật "mọi đường dẫn khác → `app.html`" trong `vercel.json`, đụng tới mọi trang ứng dụng. Viết phương án và rủi ro.
-- **Mở thêm nhóm Thoát Điểm Mù cho Google.** Có 81 tình huống đã dựng cảnh nhưng `src/diemMu/timKiem.ts` mới mở nhóm 1–9 (37 tình huống). Nhật ký ghi nhóm 10–19 đã duyệt. Chờ chủ dự án xác nhận, không tự mở.
+- **Mở thêm nhóm Thoát Điểm Mù cho Google.** Nhóm 1–20 (81 tình huống) đã mở ngày 28/12/2026 theo chủ dự án. Nhóm 21 chưa duyệt, nhóm 22–26 chưa dựng cảnh: không tự mở.
 - Trang ổn định riêng cho từng câu trong đề thi (hiện là `?de=`), nếu nghiên cứu từ khoá cho thấy có người tìm.
 - Đổi chính sách bot, đổi cấu hình bảo mật Vercel, thêm công cụ đo lường.
 - Người biết tiếng Trung, Nhật, Hàn đọc lại bản dịch: hiện chưa có ai đọc.
@@ -169,7 +169,7 @@ npm run build
 npm run seo:check
 ```
 
-- [ ] Mọi trang ở V1 có tiêu đề riêng, nội dung và nằm trong sitemap; số trang không ít hơn 376.
+- [ ] Mọi trang ở V1 có tiêu đề riêng, nội dung và nằm trong sitemap; số trang không ít hơn 426.
 - [ ] `seo:check` thoát mã 0; cố tình bỏ một trang khỏi `pages.ts` thì nó báo lỗi (ghi lại kết quả thử này).
 - [ ] Hreflang, canonical, tiêu đề trùng: vẫn 0 lỗi như mốc ban đầu.
 - [ ] Mở trình duyệt với bản build: 5 thứ tiếng, nút chọn ngôn ngữ, một trang ở V1, trang 404, `/tinh-huong/vx-nhuong-ben-trai?bt=1094392930`, `/mo-phong-tinh-huong-giao-thong?de=487`, `/sa-hinh-a1/thu?tb=ban-phim` (máy tính và điện thoại 390 px). Không có lỗi mới trong console, giao diện không đổi.

@@ -7,6 +7,7 @@ import {
   ghiNhan,
   dangPhanh,
   gonDinh,
+  hienVat,
   hienXe,
   chanNgang,
   laNguoiDiBo,
@@ -20,10 +21,12 @@ import {
 import { MAU_CHE, LOP_HIEN_DU, MAU_MU, MAU_QUET, hinhThang, tamNhinVe, type LopHien, type Khoang } from "@/diemMu/scene/tamNhin";
 import { hienCotA, mucNghieng, R_DAU, tiaCotA } from "@/diemMu/scene/cotA";
 import { khung2D } from "@/diemMu/scene/khung2d";
+import { laHam, lechTim } from "@/diemMu/scene/ham";
 import { denXe } from "@/diemMu/scene/moiTruong";
 import type { Pt, Scene, SceneActor, VariantId, Vocab } from "@/diemMu/scene/types";
 import { drawSign } from "@/signs/draw";
 import { QCVN41, type SignCode } from "@/signs/qcvn41";
+import { anhBienCaoToc, laBienCaoToc } from "./CaoToc";
 
 /** Mặt biển QCVN 41 (vẽ bằng draw.ts như trang biển báo) → ảnh nhỏ cho bản 2D; nhớ sẵn theo mã. */
 const anhBienDaVe = new Map<string, string>();
@@ -118,10 +121,32 @@ export function Scene2D({
       {scene.objects.map((o, i) => {
         // trụ cầu nằm dưới mặt cầu: nhìn từ trên xuống không thấy
         if (o.kind === "pillar" && scene.terrain && scene.ground.some((g) => g.doc && pointInPoly([o.x, o.y], g.poly))) return null;
-        if (o.kieu === "khoi_che" || o.kieu === "nui_xa") return null;
+        if (o.kieu === "khoi_che" || o.kieu === "nui_xa" || !hienVat(o, variant, t)) return null;
         const d = vocab.objects[o.kind];
         const mau =
           o.kieu === "vach_nui" ? "#8F7E69" : o.kind === "bus_shelter" ? "#5B9BD5" : o.kieu === "mo_cau" ? "#E03131" : (o.mau ?? d?.color ?? "#adb5bd");
+        if (laHam(o)) {
+          // hầm: lòng đường tối, hai vách, dãy đèn trần, viền cửa hầm
+          const tim = o.poly!;
+          const [a, b] = [lechTim(tim, o.w / 2), lechTim(tim, -o.w / 2)];
+          return (
+            <g key={i} fill="none">
+              <polygon points={pts([...a, ...[...b].reverse()])} fill="#0B1118" opacity={0.36} />
+              {[1, -1].map((k) => (
+                <polyline key={k} points={pts(lechTim(tim, k * (o.w / 2 + 0.4)))} stroke="#59626B" strokeWidth={0.8} />
+              ))}
+              {[1.75, -1.75].map((k) => (
+                <polyline key={k} points={pts(lechTim(tim, k))} stroke="#FFF1B8" strokeWidth={0.3} strokeDasharray="2.4 3.6" opacity={0.5} />
+              ))}
+              {o.cua?.map((c) => {
+                const j = c === "dau" ? 0 : tim.length - 1;
+                return (
+                  <line key={c} x1={a[j][0]} y1={-a[j][1] - 0.8} x2={b[j][0]} y2={-b[j][1] + 0.8} stroke="#F8F9FA" strokeWidth={0.7} strokeDasharray="1 0.6" />
+                );
+              })}
+            </g>
+          );
+        }
         if (o.kind === "triangle")
           // biển tam giác cảnh báo sau xe hỏng: ký hiệu phóng to cho dễ thấy
           return (
@@ -231,6 +256,8 @@ export function Scene2D({
         <g key={i} transform={`translate(${s.x} ${-s.y}) scale(${phong}) translate(${-s.x} ${s.y})`}>
           {s.code in QCVN41 && anhBien(s.code as SignCode) ? (
             <image href={anhBien(s.code as SignCode)} x={s.x - 0.8} y={-s.y - 0.8} width={1.6} height={1.6} />
+          ) : laBienCaoToc(s.code) ? (
+            <image href={anhBienCaoToc(s.code)} x={s.x - 1.1} y={-s.y - 0.7} width={2.2} height={3} />
           ) : (
             <circle cx={s.x} cy={-s.y} r={0.6} fill="#fff" stroke="#E5383B" strokeWidth={0.2} />
           )}
@@ -356,7 +383,14 @@ export function Scene2D({
   );
 }
 
-const PHU_TROI = { mua: ["#5B6B7E", 0.38], suong: ["#EEF2F5", 0.5], nang: ["#FFD48A", 0.22], loa: ["#0B1226", 0.6], toi: ["#0B1226", 0.6] } as const;
+const PHU_TROI = {
+  mua: ["#5B6B7E", 0.38],
+  suong: ["#EEF2F5", 0.5],
+  nang: ["#FFD48A", 0.22],
+  loa: ["#0B1226", 0.6],
+  toi: ["#0B1226", 0.6],
+  ham: ["#0B1226", 0],
+} as const;
 
 /** Thời tiết / ánh sáng trên hình 2D: phủ màu trời, vệt mưa, tia nắng thấp, vùng đèn chiếu của từng xe. */
 function ThoiTiet2D({
@@ -384,7 +418,7 @@ function ThoiTiet2D({
           const b = y + ((i * 0.381966 * 1.7) % 1) * h;
           return <line key={i} x1={a} y1={b} x2={a - w * 0.004} y2={b + w * 0.018} stroke="#EAF2FA" strokeWidth={w * 0.0014} opacity={0.75} />;
         })}
-      {mt.choi && (
+      {mt.choi && mt.cua?.kieu !== "vao" && (
         // mặt trời thấp ở mép hình, tia nắng rọi ngược về phía Bạn
         <g>
           {[-0.3, -0.15, 0, 0.15, 0.3].map((k) => (
@@ -404,7 +438,7 @@ function ThoiTiet2D({
             <g key={a.id} transform={`translate(${p.x} ${-p.y}) rotate(${(-p.h * 180) / Math.PI})`}>
               <defs>
                 <linearGradient id={`den-${a.id}`} gradientUnits="userSpaceOnUse" x1={L} y1={0} x2={L + dai} y2={0}>
-                  <stop offset="0" stopColor="#FFF4CF" stopOpacity={mt.loai === "loa" || mt.loai === "toi" ? 0.75 : 0.45} />
+                  <stop offset="0" stopColor="#FFF4CF" stopOpacity={mt.loai === "loa" || mt.loai === "toi" || mt.loai === "ham" ? 0.75 : 0.45} />
                   <stop offset="1" stopColor="#FFE9A8" stopOpacity={0} />
                 </linearGradient>
               </defs>

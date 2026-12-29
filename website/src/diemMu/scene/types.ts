@@ -94,6 +94,7 @@ export interface SceneObject {
   /** Cầu nông thôn (BM063): "cau_son" = lan can gờ đỏ trắng, trụ trắng đầu đỏ, hai thanh ngang; "mo_cau" = bệ gắn bảng tên cuối lan can; "bui_ram" = bụi cây rậm sát đất. "pha" = thân phà sông: mạn, lối hành khách có mái, buồng lái (sàn phà là nền deck). "sut_lun" = mép đường sụt xuống sông (đa giác `poly`, nền đường phải khoét sẵn). "da_roi" = tảng đá rơi, "dong_dat" = đống đất sạt (viền `poly`, đỉnh ở x, y) – Sim/SatLo.tsx. "rao_day" = cọc tiêu ở từng đỉnh `poly` (đường hở) + dây rào đỏ trắng căng giữa các cọc. Đường đèo (Sim/NuiDeo.tsx): "vach_nui" = hình vách đá liền khối, "khoi_che" = khối che tầm nhìn của vách đó (không vẽ), "ta_luy" = sườn dốc xuống vực (nửa đầu `poly` mép trên, nửa sau chân dốc), "nui_xa" = núi nền phía xa. Nhà (building): "xuong" = nhà xưởng / kho khu công nghiệp (vách tôn, cửa cuốn lớn), "nha_hang" = nhà hàng một tầng có bảng tên (`label`), thay cho nhà phố mặc định. Trụ (pole): "cong" = cổng chào, xà + bảng tên bắc sang trụ đối xứng qua y = 0, "cong_truong" = cổng trường. "truong" = dãy phòng học. Sạp (stall): "xe_day" = xe đẩy hàng. Hàng xe đỗ
    * (moto_row): "xe_dap" = hàng xe đạp thay cho xe máy. */
   kieu?:
+    | "ham"
     | "pha"
     | "sut_lun"
     | "dong_rom"
@@ -125,8 +126,14 @@ export interface SceneObject {
   /** Đường ngang (Sim/DuongSat.tsx): đèn báo ("den_ngang") đỏ nháy, cần chắn ("can_chan") đóng cho tới giây này rồi mở; không ghi = đóng suốt cảnh.
    * "duong_ray": `rong` = bề rộng đường bộ cắt qua. */
   mo?: Partial<Record<VariantId, number>>;
+  /** Đường ngang lúc đầu mở: [giây đèn bắt đầu nháy, giây cần bắt đầu hạ] (BM096). */
+  dong?: Partial<Record<VariantId, [number, number]>>;
   /** Rào dây bị xe tông: ở cách làm `cach`, từ giây `t` cọc thứ `coc` ngã và hai đoạn dây buộc vào nó đứt (BM074). */
   nga?: { cach: VariantId; t: number; coc: number };
+  /** Vật được đặt xuống giữa cảnh: chỉ hiện trong khoảng [t0, t1] ở cách làm có ghi (BM103 – cọc + dây rào, biển tam giác). Chỉ dùng cho "rao_day" và "triangle". */
+  hien?: Partial<Record<VariantId, [number, number]>>;
+  /** Ống hầm ("ham"): `poly` = tim ống, `w` = bề rộng lòng hầm, `h` = chiều cao đỉnh vòm; đầu nào có cửa hầm (Sim/Ham.tsx). */
+  cua?: ("dau" | "cuoi")[];
   /** Màu riêng của sạp / xe đẩy (mái che). */
   mau?: string;
 }
@@ -150,8 +157,12 @@ export interface SceneActor {
   raHieu?: Partial<Record<VariantId, number>>;
   /** (bản vá web) xe gặp sự cố đứng trên đường: nháy đèn khẩn cấp (cả hai bên) suốt cảnh, mở nắp ca-pô – Luật 36 Điều 18 khoản 7. */
   suCo?: boolean;
+  /** (bản vá web) "cong_nhan" vẽ thành người gác chắn đường sắt: áo xanh, đai phản quang, mũ kê-pi, cầm cờ đỏ (BM096). */
+  gacChan?: boolean;
   /** (bản vá web) xe con gặp sự cố mà không mở nắp ca-pô (nổ lốp – BM088). */
   dongCapo?: boolean;
+  /** không ghi nhãn chữ (nhãn của người đứng cạnh đã nói rõ – BM103 "Bạn (tài xế xe hỏng)" đứng sát xe của mình) */
+  khongNhan?: boolean;
   /** (bản vá web) "cong_nhan" ôm một chiếc lốp trước ngực (người thay lốp – BM088). */
   omLop?: boolean;
   /** (bản vá web) "cong_nhan" vẽ thành cảnh sát giao thông: quân phục vàng, mũ trắng, cầm gậy chỉ huy (BM090). */
@@ -194,7 +205,24 @@ export type EventType =
   | "giu_khoang_cach"
   | "nhin_den"
   | "tau_qua"
-  | "mo_chan";
+  | "mo_chan"
+  | "bao_tau"
+  | "ha_chan"
+  | "lach_chan"
+  | "gac_chan"
+  | "nhap_lan"
+  | "cat_lan"
+  | "chuyen_lan"
+  | "vao_giam_toc"
+  | "ra_cao_toc"
+  | "den_khan_cap"
+  | "dat_rao"
+  | "dat_canh_bao"
+  | "roi_xa"
+  | "goi_bao"
+  | "suyt"
+  | "vao_ham"
+  | "choi_cua_ham";
 
 /**
  * Điều kiện môi trường làm ngắn tầm nhìn của Bạn (bản vá web, nhóm 12) – tính ở scene/moiTruong.ts.
@@ -203,7 +231,9 @@ export type EventType =
  * `den`: đèn chiếu sáng của từng xe [từ giây, chế độ]; không ghi = chiếu gần. `buiNuoc`: xe làm bắn bụi nước phía sau.
  */
 export interface MoiTruong {
-  loai: "mua" | "nang" | "loa" | "suong" | "toi";
+  loai: "mua" | "nang" | "loa" | "suong" | "toi" | "ham";
+  /** Hầm đường bộ (nhóm 22): cửa hầm ở `x`; "vao" = ngoài nắng nhìn vào tối, "ra" = trong tối nhìn ra chói. Không ghi = cả cảnh ở trong hầm, chỉ có đèn hầm. */
+  cua?: { x: number; kieu: "vao" | "ra" };
   nhin: Record<VariantId, [number, number][]>;
   non?: { nua: number; gan: number };
   choi?: { huong: number; nua: number };
@@ -261,7 +291,8 @@ export interface Variant {
    * (bật cả lúc đứng chờ rẽ), xe không ghi thì đoán theo hướng đánh lái.
    */
   xiNhan?: Record<string, [number, number, 1 | -1][]>;
-  outcome: { collision: boolean; impactKmh: number; with_: string | null };
+  /** `suyt`: không va chạm nhưng suýt xảy ra – câu báo kết quả thay cho "An toàn – không va chạm". */
+  outcome: { collision: boolean; impactKmh: number; with_: string | null; suyt?: string };
 }
 export type VariantId = "wrong" | "right";
 
@@ -304,9 +335,13 @@ export interface Scene {
     canCanh?: Partial<Record<VariantId, number>>;
     /** khung không ôm các xe đang đỗ (bãi đỗ xe dài – ôm hết thì xe bạn và người nhỏ tí, BM048) */
     boXeDo?: boolean;
+    /** xe che (vai "traffic") phải vào khung Toàn cảnh cùng Bạn; có trường này thì khung ôm rộng tới 52 m (cao tốc, xe cách nhau xa) */
+    om?: string[];
   } | null;
   actors: SceneActor[];
   /** them (bản vá web): các xe khác cũng vẽ vùng khuất (vd. BM037 xe tải + ô tô). */
+  /** (bản vá web) đường cao tốc – không nhắc "chưa có vạch cho người đi bộ" (Điều 25 khoản 3: người đi bộ không được đi trên cao tốc). */
+  caoToc?: boolean;
   observer: { actor: string; targetH: number; them?: string[] };
   zonesOff: Record<VariantId, string[]>;
   /** (bản vá web) không tô tím "chỗ Bạn không thấy" do vật / xe khác che – cảnh chỉ nói về một thứ che ngay trên xe Bạn (BM048). */

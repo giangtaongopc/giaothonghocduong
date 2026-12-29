@@ -134,7 +134,7 @@ const nhanDaGhi = new WeakMap<Scene, Set<string>>();
 export function ghiNhan(scene: Scene, actor: SceneActor): boolean {
   if (actor.taiXeCua) return true; // tài xế xuống xe kiểm tra – nhân vật chính của phương án
   if (actor.type === "tau_hoa") return true; // đầu máy: ghi "Tàu thứ nhất", "Tàu thứ hai"
-  if (actor.role === "traffic") return false;
+  if (actor.role === "traffic" || actor.khongNhan) return false;
   if (actor.role !== "obstacle") return true;
   let ds = nhanDaGhi.get(scene);
   if (!ds) {
@@ -309,6 +309,40 @@ export function chuSuKien(s: Scene, e: SceneEvent, variant?: VariantId): string 
       return `${nhan(s, e.by)} đã qua hết`;
     case "mo_chan":
       return "Đèn đỏ tắt, cần chắn mở";
+    case "bao_tau":
+      return "Đèn đỏ nhấp nháy, chuông kêu: tàu sắp tới";
+    case "ha_chan":
+      return "Cần chắn bắt đầu hạ xuống";
+    case "lach_chan":
+      return `${nhan(s, e.by)} lách qua dưới cần chắn đang hạ`;
+    case "gac_chan":
+      return `${nhan(s, e.by)} chạy ra chặn ${nhan(s, e.target)} lại`;
+    case "nhap_lan":
+      return `${nhan(s, e.by)} nhập vào làn cao tốc`;
+    case "cat_lan":
+      return `${nhan(s, e.by)} cắt ngang nhiều làn để kịp lối ra`;
+    case "chuyen_lan":
+      return `${nhan(s, e.by)} chuyển sang làn ${e.huong === 1 ? "bên trái" : "bên phải"}`;
+    case "vao_giam_toc":
+      return `${nhan(s, e.by)} chuyển vào làn giảm tốc`;
+    case "ra_cao_toc":
+      return `${nhan(s, e.by)} theo nhánh ra khỏi cao tốc`;
+    case "den_khan_cap":
+      return `${nhan(s, e.by)} bật đèn khẩn cấp`;
+    case "dat_rao":
+      return `${nhan(s, e.by)} đặt cọc và dây rào sau xe`;
+    case "dat_canh_bao":
+      return `${nhan(s, e.by)} đặt biển cảnh báo phía sau xe`;
+    case "roi_xa":
+      return `${nhan(s, e.by)} ra ngoài hộ lan, xa làn xe chạy`;
+    case "goi_bao":
+      return `${nhan(s, e.by)} gọi báo Cảnh sát giao thông hoặc đơn vị quản lý đường`;
+    case "vao_ham":
+      return `${nhan(s, e.by)} vào hầm, mắt chưa quen với bóng tối`;
+    case "choi_cua_ham":
+      return `${nhan(s, e.by)} bị chói ở cửa ra của hầm`;
+    case "suyt":
+      return `${nhan(s, e.by)} lao qua ngay trước mặt ${nhan(s, e.target)}`;
     case "nhin_lui":
       return `${nhan(s, e.by)} nhìn đủ các gương và kính sau trước khi lùi`;
     case "nhin":
@@ -404,12 +438,25 @@ export function hienXe(scene: Scene, variant: VariantId, actor: SceneActor, t: n
   if (laTau(actor.type)) return Math.abs(poseOf(scene, variant, actor, t).x) < 111;
   return trongKhung(scene, poseOf(scene, variant, actor, t));
 }
+/** Vật có đang ở trong cảnh lúc t không (`SceneObject.hien`; không ghi = luôn có). */
+export function hienVat(o: SceneObject, variant: VariantId, t: number): boolean {
+  if (!o.hien) return true;
+  const k = o.hien[variant];
+  return !!k && t >= k[0] && t <= k[1];
+}
 /** Đầu máy (`tau_hoa`) và từng toa (`toa_tau`) là các đối tượng riêng nối đuôi nhau. */
 export const laTau = (type: string) => type === "tau_hoa" || type === "toa_tau";
-/** Đèn báo + cần chắn đường ngang lúc t: bóng đang sáng (1 / 2 thay nhau, 0 = tắt) và mức nâng cần 0..1 (nâng trong 3 s, nâng xong thì đèn tắt). */
+/** Thời gian cần chắn đường ngang hạ hết (s, số giả định). */
+export const GIAY_HA_CHAN = 4;
+/**
+ * Đèn báo + cần chắn đường ngang lúc t: bóng đang sáng (1 / 2 thay nhau, 0 = tắt) và mức nâng cần 0..1 (nâng trong 3 s, nâng xong thì đèn tắt).
+ * Có `dong` thì lúc đầu chắn mở, đèn tắt; đèn nháy trước rồi cần mới hạ.
+ */
 export function chanNgang(o: SceneObject, variant: VariantId, t: number): { den: 0 | 1 | 2; nang: number } {
-  const nang = Math.min(1, Math.max(0, (t - (o.mo?.[variant] ?? Infinity)) / 3));
-  return { nang, den: nang >= 1 ? 0 : t % 1 < 0.5 ? 1 : 2 };
+  const mo = Math.min(1, Math.max(0, (t - (o.mo?.[variant] ?? Infinity)) / 3));
+  const d = o.dong?.[variant];
+  const nang = Math.max(mo, d ? 1 - Math.min(1, Math.max(0, (t - d[1]) / GIAY_HA_CHAN)) : 0);
+  return { nang, den: mo >= 1 || (d && t < d[0]) ? 0 : t % 1 < 0.5 ? 1 : 2 };
 }
 
 /** Trang bị còn đang che / lệch lúc t không (hành lý chưa xếp gọn, gương chưa chỉnh, hàng còn cồng kềnh). */
@@ -493,6 +540,7 @@ export const laNguoiDiBo = (type: string, vocab: Vocab) =>
 
 /** Có người đi bộ đi trên đường công cộng (lòng đường, vỉa hè) mà cảnh KHÔNG có vạch kẻ đường cho người đi bộ → cần ghi chú rõ. */
 export function khongVachDiBo(scene: Scene, vocab: Vocab): boolean {
+  if (scene.caoToc) return false;
   // chỉ người đi bộ có DI CHUYỂN (≥ 2 m) và có lúc ở trên lòng đường / vỉa hè – trẻ ngồi chơi rồi được dắt vào nhà trong
   // sân (BM007), tài xế xuống xe đi quanh xe không phải người đi đường
   const duong = scene.ground.filter((g) => g.kind === "asphalt" || g.kind === "sidewalk");

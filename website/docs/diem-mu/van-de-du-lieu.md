@@ -522,18 +522,39 @@ Dựng lại ở `scripts/diem-mu-canh/nhom19.ts`; ngân hàng không có BM092.
 
 ## Nhóm 20 – Đường sắt và đường ngang (27/12/2026)
 
-Ngân hàng không có BM099. Tàu dựng thành đầu máy 16 m + từng toa 19 m nối đuôi (loại `tau_hoa` đổi từ khối liền 60 m, thêm `toa_tau`). **Số giả định**: kích thước và tốc độ tàu (54 km/h; BM100 là 18 và 50 km/h), bề rộng đường 5 m và 7,2 m, vị trí nhà cách tim ray 7,4 m, vị trí vạch dừng, đèn báo, cần chắn, thời gian mở chắn 3 s, tốc độ và gia tốc phanh. Số km/h ở mốc va chạm với tàu là tốc độ của **tàu**.
+Ngân hàng không có BM099. Tàu dựng thành đầu máy 16 m + từng toa 19 m nối đuôi (loại `tau_hoa` đổi từ khối liền 60 m, thêm `toa_tau`). **Số giả định**: kích thước và tốc độ tàu (54 km/h; BM100 là 18 và 50 km/h), bề rộng đường 5 m và 7,2 m, vị trí nhà cách tim ray 9,4 m (BM096), vị trí vạch dừng, đèn báo, cần chắn, thời gian mở chắn 3 s, tốc độ và gia tốc phanh. Số km/h ở mốc va chạm với tàu là tốc độ của **tàu**.
 
-1. **BM096** – đường ngang dân sinh không người gác, chắn, chuông, đèn; nhà hai bên che kín. Nên làm dừng trước vạch, tàu qua hết rồi nhìn lại lần nữa mới đi.
+1. **BM096** – *dựng lại 28/12/2026 theo góp ý của chủ dự án* (bản cũ là đường ngang không rào chắn, không báo hiệu – sai thực tế). Nay có người gác, đèn đỏ nháy, chuông, cần chắn; nhà hai bên vẫn che kín đường ray. **Đừng làm**: đèn đã nháy, cần đang hạ, Bạn tăng tốc lách qua; người gác chạy ra dang tay chặn, Bạn phanh gấp dừng giữa cần chắn và đường ray, tàu lướt qua ngay trước mặt. Cảnh này **không va chạm** nên khung kết quả ghi "Suýt bị tàu hoả tông" (trường `outcome.suyt`). **Nên làm**: dừng trước vạch khi đèn vừa nháy, tàu qua hết, chắn mở hẳn, nhìn hai phía rồi mới đi. Căn cứ đổi từ Điều 24 khoản 2 sang **khoản 1**. Lời ngân hàng (tên, mô tả, Đừng làm, Nên làm, bối cảnh) ghi đè ở `src/diemMu/chinhLoi.ts`, tệp ngân hàng giữ nguyên. Số giả định: cần hạ 4 s, đèn nháy trước khi hạ khoảng 3 s, tàu tới khoảng 6 s sau khi đèn nháy (ngoài thực tế báo trước lâu hơn nhiều, rút ngắn cho vừa cảnh), phanh gấp 5,5 m/s², tàu 54 km/h.
 2. **BM097** – ngân hàng gộp Điều 24 khoản 1 và 2; bản dựng có đèn đỏ nháy và cần chắn đóng nên chỉ trích **khoản 1**. Thêm Điều 14 khoản 6 điểm đ (vượt ở nơi giao cắt đường sắt) và vạch tim liền vì Bạn vòng lên bên trái xe tải.
-3. **BM098** – ngân hàng cho xe buýt đỗ sát đường ray (Điều 18 khoản 4 điểm m không cho dừng, đỗ ở đó). Bản dựng đổi thành xe buýt **dừng trước vạch để nhường người đi bộ** trên vạch kẻ đường, nên xe buýt làm đúng; đường ngang này không có đèn báo nên Bạn dừng, nhìn hai phía theo khoản 2.
+3. **BM098** – ngân hàng cho xe buýt đỗ sát đường ray (Điều 18 khoản 4 điểm m không cho dừng, đỗ ở đó). Bản dựng đổi thành xe buýt **dừng trước vạch để nhường người đi bộ** trên vạch kẻ đường, nên xe buýt làm đúng; từ 28/12/2026 đường ngang có đèn và cần chắn **đang mở** (không có tàu), Bạn vẫn dừng nhìn hai phía để an toàn; bỏ khoản 2 Điều 24 vì khoản đó dành cho đường ngang không có người gác, chắn, chuông, đèn.
 4. **BM100** – hai đường ray; tàu thứ nhất chạy chậm che tàu thứ hai ngược chiều. Bản dựng chỉ trích khoản 1 (đèn đỏ, chắn đóng) và Điều 30 khoản 1 điểm b, bỏ khoản 2.
 
-**Cần thầy cô xem**: (a) W.242 (biển chéo trước đường ray) vẽ thành vật của cảnh, chưa có trong bộ biển của web; (b) hình dạng đèn báo, cần chắn chỉ là minh hoạ; (c) BM097 lúc va chạm Bạn đi bên phần đường ngược chiều.
+**Cần thầy cô xem**: (a) đồng phục người gác chắn (áo xanh, đai phản quang, cờ đỏ) chỉ là minh hoạ; (b) hình dạng đèn báo, cần chắn chỉ là minh hoạ; (c) BM097 lúc va chạm Bạn đi bên phần đường ngược chiều.
+
+## Nhóm 21 – Đường cao tốc (28/12/2026)
+
+Dựng lại ở `scripts/diem-mu-canh/nhom21.ts`; ngân hàng không có BM102, BM104. **Biển đổi mã**: ngân hàng ghi I.443, I.449 nhưng theo QCVN 41:2024/BGTVT đó là "Xe kéo rơ-moóc" và "Biển tên đường"; bản dựng dùng IE.467a (nhập làn) và IE.474 (lối ra), vẽ theo Hình 26a và hình biển IE.474. **Số giả định**: chiều dài làn tăng tốc 270 m và làn giảm tốc 170 m, bề rộng làn, tốc độ, gia tốc phanh, khoảng cách đặt biển tam giác, vị trí khe hở hộ lan. Hình minh hoạ, không theo tuyến thật nào.
+
+1. **BM101** – xe tải che ô tô đang vượt nó rồi về làn phải. Đừng làm: Bạn không xi nhan, cắt vào trước đầu xe tải (≈ 28 km/h lúc chạm). Nên làm: xi nhan sớm, nhìn gương, ngoảnh nhìn, giảm tốc trên làn tăng tốc rồi nhập vào sau xe tải khoảng 41 m.
+2. **BM103** – Bạn là tài xế xe hỏng. Đừng làm: xe lấn vạch, không bật đèn, đứng phía làn xe chạy; xe tải lách ra, ô tô bám sát sau xe tải mới thấy (≈ 63 km/h lúc chạm). Ô tô bám quá gần cũng là lỗi của xe đó. Nên làm: xe nằm trọn làn dừng khẩn cấp, đèn khẩn cấp, cọc và dây rào, biển tam giác, ra ngoài hộ lan rồi gọi báo.
+3. **BM105** – Đừng làm: cắt sang phải khi ô tô ở làn phải còn trong vùng mù (xe chạy ≈ 80 km/h). Nên làm: xi nhan, nhìn, chuyển từng làn, vào làn giảm tốc rồi mới ra nhánh.
+
+**Cần thầy cô xem**: (a) BM103 Điều 25 khoản 2 chỉ ghi khoảng cách đặt cảnh báo (150 m) cho trường hợp không đưa được xe vào làn dừng khẩn cấp; xe trong làn khẩn cấp thì bản dựng đặt gần, không nêu số mét; (b) người đứng đặt biển ngay trên cao tốc: thứ tự việc làm (đèn → cọc → biển → ra ngoài hộ lan) là phần sắp xếp minh hoạ; (c) hình hai biển IE vẽ lại theo quy chuẩn, cần đối chiếu bản in.
+
+## Nhóm 22 – Hầm đường bộ (28/12/2026)
+
+Dựng lại ở `scripts/diem-mu-canh/nhom22.ts`, hình hầm ở `Sim/Ham.tsx`, phép nhìn trong hầm ở `src/diemMu/scene/ham.ts`. Biển W.240 "Đường hầm" vẽ theo Hình C.42 QCVN 41:2024/BGTVT; P.127 số 50 và W.201b dùng lại hình có sẵn. **Số giả định**: kích thước hầm, bán kính cong 62 m (gắt hơn hầm thật để thấy rõ vách che), quãng nhìn rõ khi mắt chưa quen sáng – tối (14–18 m ở Đừng làm, 22–36 m ở Nên làm), tốc độ, gia tốc phanh, đèn đỏ cách cửa hầm 42 m, khoảng cách đặt biển tam giác. Hình minh hoạ, không theo hầm thật nào.
+
+1. **BM106** – từ nắng vào hầm tối, xe tải chở nặng chạy chậm phía trước. Đừng làm: 60 km/h, không bật đèn (≈ 41 km/h lúc chạm). Nên làm: thấy biển thì giảm tốc, bật đèn chiếu gần, theo sau ≈ 26 m.
+2. **BM107** – ra khỏi hầm bị chói, hàng xe chờ đèn đỏ kéo về gần cửa hầm. Đừng làm: 54 km/h (≈ 44 km/h lúc chạm). Nên làm: giảm tốc từ trong hầm, hạ tấm chắn nắng, dừng sau hàng xe.
+3. **BM108** – bám xe tải ≈ 10 m, xe tải lách ra mới lộ ô tô hỏng. Đừng làm: ≈ 28 km/h lúc chạm. Nên làm: giãn khoảng cách, dừng trước biển cảnh báo, chờ làn trái trống, nhìn gương, xi nhan rồi vòng chậm.
+4. **BM109** – hầm cong, vách che dòng xe đang dừng cả hai làn. Đừng làm: 65 km/h (≈ 25 km/h lúc chạm). Nên làm: ≈ 36 km/h, giữ làn, dừng nhẹ.
+
+**Cần thầy cô xem**: (a) BM108 xe tải và Bạn vòng qua xe hỏng trong hầm có bị coi là "vượt" theo Điều 14 khoản 6 điểm k hay không; (b) luật chỉ ghi khoảng cách đặt cảnh báo xe hỏng "bảo đảm an toàn", bản dựng không nêu số mét; (c) hình biển W.240, P.127 vẽ lại, cần đối chiếu bản in.
 
 ## Căn cứ pháp luật tách theo Đừng làm / Nên làm (27/12/2026, góp ý của chủ dự án)
 
-`can-cu.json` nay ghi hai danh sách cho mỗi tình huống: `sai` (điều bị làm trái) và `dung` (điều được làm đúng); khung Căn cứ pháp luật trên trang đổi theo cách làm đang xem. Đã soát lại cả 100 tình huống (nhóm 21 trở đi chưa dựng cảnh nên phải soát lại lúc dựng). Tất cả vẫn là **đề xuất chờ thẩm định**.
+`can-cu.json` nay ghi hai danh sách cho mỗi tình huống: `sai` (điều bị làm trái) và `dung` (điều được làm đúng); khung Căn cứ pháp luật trên trang đổi theo cách làm đang xem. Đã soát lại cả 100 tình huống (nhóm 23 trở đi chưa dựng cảnh nên phải soát lại lúc dựng). Tất cả vẫn là **đề xuất chờ thẩm định**.
 
 - Có test quét mọi cảnh: Bạn đè hoặc qua vạch vàng liền ở Đừng làm thì phải trích Điều 11 khoản 2 điểm d + QCVN 41 vạch 1.2; Nên làm không được đè vạch liền.
 - **BM005, BM076, BM078** đổi tim đường từ liền sang đứt. BM005: Nên làm phải sang trái để tránh xe đỗ. BM076, BM078: xe dài buộc phải lấn qua tim đường; QCVN 41:2024 mục G1.1 chỉ cho dùng vạch 1.2 khi làn đủ rộng cho xe lớn.

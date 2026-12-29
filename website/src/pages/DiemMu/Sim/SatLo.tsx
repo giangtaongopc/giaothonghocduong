@@ -171,10 +171,11 @@ export function MayXuc({ L, W, H, layT }: { L: number; W: number; H: number; lay
 /**
  * Công nhân: áo cam phản quang, mũ bảo hộ, mặt hướng +X. Có `raHieu` (giây) là người cầm cờ gác đường: dang hai tay bắt dừng tới lúc đó, rồi hạ
  * một tay, tay kia vẫy cho đi. `omLop`: hai tay ôm chiếc lốp trước ngực (nhóm 18). `csgt`: cảnh sát giao thông, cầm gậy chỉ huy thay cờ.
+ * `gacChan`: người gác chắn đường sắt, áo xanh, đai phản quang, mũ xanh.
  */
-export function CongNhan({ raHieu, layT, omLop, csgt }: { raHieu?: number; layT: () => number; omLop?: boolean; csgt?: boolean }) {
-  const ao = csgt ? "#D9AE55" : "#F76707";
-  const mu = csgt ? "#F8F9FA" : "#FFD43B";
+export function CongNhan({ raHieu, layT, omLop, csgt, gacChan }: { raHieu?: number; layT: () => number; omLop?: boolean; csgt?: boolean; gacChan?: boolean }) {
+  const ao = csgt ? "#D9AE55" : gacChan ? "#2563B0" : "#F76707";
+  const mu = csgt ? "#F8F9FA" : gacChan ? "#1B3F7A" : "#FFD43B";
   const trai = useRef<THREE.Group>(null);
   const phai = useRef<THREE.Group>(null);
   const gac = raHieu !== undefined;

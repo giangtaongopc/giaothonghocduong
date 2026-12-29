@@ -473,15 +473,6 @@
     "Khi có hiệu lệnh của nhân viên gác chắn, đèn đỏ sáng nhấp nháy, chuông kêu, chắn đường bộ đang dịch chuyển hoặc đã đóng, người tham gia giao thông đường bộ phải dừng lại về bên phải đường của mình, trước vạch dừng xe."
    ]
   },
-  "24.2": {
-   "ma": "24.2",
-   "dieu": "Điều 24",
-   "ten_dieu": "Giao thông tại đường ngang, cầu chung đường sắt",
-   "vi_tri": "khoản 2",
-   "lines": [
-    "Khi tới đường ngang không có người gác, chắn đường bộ, chuông, đèn tín hiệu, người tham gia giao thông đường bộ phải dừng lại về bên phải đường của mình, trước vạch dừng xe và quan sát hai phía, khi không có phương tiện giao thông đường sắt tới mới được đi qua."
-   ]
-  },
   "25.1.a": {
    "ma": "25.1.a",
    "dieu": "Điều 25",
@@ -1491,12 +1482,12 @@
   },
   "BM096": {
    "sai": [
-    "24.2",
+    "24.1",
     "12.3.d",
     "12.3.c"
    ],
    "dung": [
-    "24.2",
+    "24.1",
     "12.3.d",
     "12.3.c"
    ]
@@ -1519,15 +1510,13 @@
    "sai": [
     "14.6.đ",
     "12.3.a",
-    "24.2",
     "11.2.d",
     "QCVN41:G.1.2"
    ],
    "dung": [
     "14.6.đ",
     "12.3.a",
-    "12.3.d",
-    "24.2"
+    "12.3.d"
    ]
   },
   "BM100": {
@@ -1542,10 +1531,13 @@
   },
   "BM101": {
    "sai": [
-    "25.1.a"
+    "25.1.a",
+    "13.2"
    ],
    "dung": [
-    "25.1.a"
+    "25.1.a",
+    "13.2",
+    "12.1"
    ]
   },
   "BM103": {
@@ -1554,7 +1546,8 @@
    ],
    "dung": [
     "25.2"
-   ]
+   ],
+   "ghi_chu_dung": "Khi xe đã vào hẳn làn dừng khẩn cấp, luật bắt buộc bật đèn khẩn cấp. Nếu xe không vào được làn dừng khẩn cấp thì phải đặt thêm biển hoặc đèn cảnh báo cách phía sau xe tối thiểu 150 mét và báo ngay cho Cảnh sát giao thông hoặc cơ quan quản lý đường cao tốc."
   },
   "BM105": {
    "sai": [
@@ -1573,34 +1566,44 @@
    ],
    "dung": [
     "26.1",
-    "12.3.đ"
+    "12.3.đ",
+    "12.1"
    ]
   },
   "BM107": {
    "sai": [
-    "12.3.đ"
+    "12.3.đ",
+    "12.2"
    ],
    "dung": [
     "12.3.đ",
-    "26.1"
+    "12.2",
+    "13.2"
    ]
   },
   "BM108": {
    "sai": [
-    "12.3.đ",
-    "12.1"
-   ],
-   "dung": [
-    "12.3.đ",
-    "26.2"
-   ]
-  },
-  "BM109": {
-   "sai": [
+    "12.1",
     "12.3.đ"
    ],
    "dung": [
+    "12.1",
     "12.3.đ",
+    "12.3.b",
+    "26.2"
+   ],
+   "ghi_chu_dung": "Điều 26 khoản 2 là việc người lái xe hỏng phải làm: đưa xe vào vị trí dừng khẩn cấp; nếu không di chuyển được thì bật đèn khẩn cấp, đặt biển hoặc đèn cảnh báo phía sau xe và báo ngay cho Cảnh sát giao thông hoặc cơ quan quản lý hầm."
+  },
+  "BM109": {
+   "sai": [
+    "12.1",
+    "12.3.đ",
+    "12.3.d"
+   ],
+   "dung": [
+    "12.1",
+    "12.3.đ",
+    "12.3.d",
     "14.6.k"
    ]
   },
