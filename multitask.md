@@ -40,9 +40,14 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 | MT-016 | Video mũ bảo hiểm: khởi động Remotion Studio để xem trước | Codex | Chờ kiểm | 8554b14 | Studio đang chạy cục bộ; chờ xem trước khi dựng video. |
 | MT-026 | Bài học thứ 7 „Đi bộ và qua đường an toàn" (`/kien-thuc/di-bo-qua-duong`, Điều 30 Luật 36) + SQL 079 đáp án bài học | Claude | Chờ kiểm | e574d13 | Cần chạy SQL 079 trên Supabase thì máy chủ mới ghi „đã học xong" bài mới; chờ thầy cô đối chiếu |
 | MT-027 | Giao diện hoạt hình cảnh 3D (màu chung, viền, bóng tròn, nhãn bong bóng, sơ đồ 2D hình xe, `?quay=1` 1080×1920) + đổi tên „Thoát Điểm Mù" → „Giao Thông Học Đường" | Claude | Chờ kiểm | 357b739, f53d579 | Mở `/nhuong-duong?quay=1`, `/tu-dung-nga-tu?quay=1`, `/tinh-huong/<mã>?quay=1` trên điện thoại |
-| MT-047 | SEO, GEO và SEO đa ngôn ngữ | Codex | Chờ kiểm | cục bộ trên `codex/seo-geo` | Vòng cuối đã đồng bộ nhánh nguồn, 535 URL, 0 lỗi SEO. Báo cáo `website/docs/seo-geo/BAO-CAO.md`. |
+| MT-047 | SEO, GEO và SEO đa ngôn ngữ | Codex | Chờ kiểm | 4d00a9f, 6d7180e | Claude đã kiểm và gộp vào main 29/12, 540 URL, 0 lỗi SEO. Báo cáo `website/docs/seo-geo/BAO-CAO.md`. |
 
 ## Nhật ký phiên bản
+
+### 29/12/2026 – MT-047 Claude kiểm bản SEO/GEO của Codex và gộp (4d00a9f → 6d7180e)
+- Đã làm: đọc toàn bộ diff, gộp nhóm 23, sinh lại rewrites, định dạng lại 6 tệp `src/seo` và từ điển seo, thêm `src/seo/indexing.test.ts` (trang trong sitemap không bị gắn noindex lúc chạy).
+- Kiểm tra (máy): vitest i18n + seo + diemMu + activity 578 đạt, 1 bỏ qua; build, check:content, seo:check đạt; 540 URL (535 + 5 trang nhóm 22), 0 lỗi. Chrome 390 px: tiêu đề, canonical, noindex, đổi ngôn ngữ đúng, 0 lỗi console.
+- Chưa xác minh: Lighthouse, điện thoại thật; bản dịch Trung, Nhật, Hàn chưa có người đọc bản ngữ soát.
 
 ### 29/12/2026 · MT-047 · Codex · vòng cuối trên `codex/seo-geo`
 - **Đồng bộ:** Gộp nhánh nguồn trong worktree riêng ở `5d8f167`. Giữ ô tìm tình huống và danh sách lập chỉ mục nhóm 1–21. Sinh lại rewrites.
