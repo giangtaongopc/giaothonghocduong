@@ -77,13 +77,6 @@ export default function VehiclePreview() {
   const [q] = useSearchParams();
   const goc = q.get("goc");
   const mau = q.get("mau") as keyof typeof EBIKE_COLORS | null;
-  useEffect(() => {
-    const m = document.createElement("meta");
-    m.name = "robots";
-    m.content = "noindex";
-    document.head.appendChild(m);
-    return () => m.remove();
-  }, []);
   if (q.get("xe") === "dong-xe-may") return <FleetDev goc={goc} />;
   const boc = q.get("boc");
   if (boc !== null)

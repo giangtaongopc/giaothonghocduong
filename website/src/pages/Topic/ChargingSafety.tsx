@@ -1,6 +1,8 @@
 // Chuyên đề "Sạc pin xe điện an toàn" (/chuyen-de/sac-pin-an-toan): trò "Góc sạc an toàn" – căn phòng có xe đạp điện đang
 // sạc (SVG, không cần 3D), 8 điểm cần để ý; mỗi lượt 2–4 điểm nguy hiểm. Học sinh chạm chỗ mình cho là nguy hiểm → Kiểm tra →
 // xem giải thích + trích nguyên văn khuyến cáo của Cục Cảnh sát PCCC và CNCH (Bộ Công an, 25/07/2023). Dữ liệu: src/charging/.
+import { learningMeta } from "@/seo/contentMeta";
+import { useContentMeta } from "@/seo/useContentMeta";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { CircleCheck, CircleX, Flame, RotateCcw, ShieldCheck, Wrench } from "lucide-react";
@@ -222,6 +224,7 @@ function Remember({ icon, children }: { icon: ReactNode; children: ReactNode }) 
 
 export default function ChargingSafety() {
   const tx = useTx("sacPin");
+  useContentMeta((seo) => learningMeta("/chuyen-de/sac-pin-an-toan", seo));
   const [seed, setSeed] = useState(newSeed);
   const scene = useMemo(() => makeScene(seed), [seed]);
   const [marked, setMarked] = useState<Set<HazardId>>(new Set());

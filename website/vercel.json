@@ -48,6 +48,86 @@
       "destination": "/kien-thuc/index.html"
     },
     {
+      "source": "/chuyen-de/mu-bao-hiem",
+      "destination": "/chuyen-de/mu-bao-hiem/index.html"
+    },
+    {
+      "source": "/chuyen-de/nhan-biet-xe",
+      "destination": "/chuyen-de/nhan-biet-xe/index.html"
+    },
+    {
+      "source": "/chuyen-de/cau-tao-xe",
+      "destination": "/chuyen-de/cau-tao-xe/index.html"
+    },
+    {
+      "source": "/chuyen-de/kiem-tra-xe",
+      "destination": "/chuyen-de/kiem-tra-xe/index.html"
+    },
+    {
+      "source": "/chuyen-de/sac-pin-an-toan",
+      "destination": "/chuyen-de/sac-pin-an-toan/index.html"
+    },
+    {
+      "source": "/duong-den-truong",
+      "destination": "/duong-den-truong/index.html"
+    },
+    {
+      "source": "/duong-den-truong/ngo-hem",
+      "destination": "/duong-den-truong/ngo-hem/index.html"
+    },
+    {
+      "source": "/duong-den-truong/duong-lang",
+      "destination": "/duong-den-truong/duong-lang/index.html"
+    },
+    {
+      "source": "/duong-den-truong/cau-duong-ngam",
+      "destination": "/duong-den-truong/cau-duong-ngam/index.html"
+    },
+    {
+      "source": "/duong-den-truong/duong-sat",
+      "destination": "/duong-den-truong/duong-sat/index.html"
+    },
+    {
+      "source": "/duong-den-truong/duong-pho",
+      "destination": "/duong-den-truong/duong-pho/index.html"
+    },
+    {
+      "source": "/duong-den-truong/nga-tu",
+      "destination": "/duong-den-truong/nga-tu/index.html"
+    },
+    {
+      "source": "/duong-den-truong/vong-xuyen",
+      "destination": "/duong-den-truong/vong-xuyen/index.html"
+    },
+    {
+      "source": "/duong-den-truong/thi-cong",
+      "destination": "/duong-den-truong/thi-cong/index.html"
+    },
+    {
+      "source": "/duong-den-truong/ben-xe-buyt",
+      "destination": "/duong-den-truong/ben-xe-buyt/index.html"
+    },
+    {
+      "source": "/duong-den-truong/qua-duong",
+      "destination": "/duong-den-truong/qua-duong/index.html"
+    },
+    {
+      "source": "/duong-den-truong/cong-truong-hoc",
+      "destination": "/duong-den-truong/cong-truong-hoc/index.html"
+    },
+    {
+      "source": "/duong-den-truong/deo-nui",
+      "destination": "/duong-den-truong/deo-nui/index.html"
+    },
+    {
+      "source": "/duong-den-truong/ben-pha",
+      "destination": "/duong-den-truong/ben-pha/index.html"
+    },
+    {
+      "source": "/diem-nguy-hiem",
+      "destination": "/diem-nguy-hiem/index.html"
+    },
+    {
       "source": "/kien-thuc/bien-bao-quanh-truong",
       "destination": "/kien-thuc/bien-bao-quanh-truong/index.html"
     },
@@ -784,6 +864,86 @@
       "destination": "/en/kien-thuc/index.html"
     },
     {
+      "source": "/en/chuyen-de/mu-bao-hiem",
+      "destination": "/en/chuyen-de/mu-bao-hiem/index.html"
+    },
+    {
+      "source": "/en/chuyen-de/nhan-biet-xe",
+      "destination": "/en/chuyen-de/nhan-biet-xe/index.html"
+    },
+    {
+      "source": "/en/chuyen-de/cau-tao-xe",
+      "destination": "/en/chuyen-de/cau-tao-xe/index.html"
+    },
+    {
+      "source": "/en/chuyen-de/kiem-tra-xe",
+      "destination": "/en/chuyen-de/kiem-tra-xe/index.html"
+    },
+    {
+      "source": "/en/chuyen-de/sac-pin-an-toan",
+      "destination": "/en/chuyen-de/sac-pin-an-toan/index.html"
+    },
+    {
+      "source": "/en/duong-den-truong",
+      "destination": "/en/duong-den-truong/index.html"
+    },
+    {
+      "source": "/en/duong-den-truong/ngo-hem",
+      "destination": "/en/duong-den-truong/ngo-hem/index.html"
+    },
+    {
+      "source": "/en/duong-den-truong/duong-lang",
+      "destination": "/en/duong-den-truong/duong-lang/index.html"
+    },
+    {
+      "source": "/en/duong-den-truong/cau-duong-ngam",
+      "destination": "/en/duong-den-truong/cau-duong-ngam/index.html"
+    },
+    {
+      "source": "/en/duong-den-truong/duong-sat",
+      "destination": "/en/duong-den-truong/duong-sat/index.html"
+    },
+    {
+      "source": "/en/duong-den-truong/duong-pho",
+      "destination": "/en/duong-den-truong/duong-pho/index.html"
+    },
+    {
+      "source": "/en/duong-den-truong/nga-tu",
+      "destination": "/en/duong-den-truong/nga-tu/index.html"
+    },
+    {
+      "source": "/en/duong-den-truong/vong-xuyen",
+      "destination": "/en/duong-den-truong/vong-xuyen/index.html"
+    },
+    {
+      "source": "/en/duong-den-truong/thi-cong",
+      "destination": "/en/duong-den-truong/thi-cong/index.html"
+    },
+    {
+      "source": "/en/duong-den-truong/ben-xe-buyt",
+      "destination": "/en/duong-den-truong/ben-xe-buyt/index.html"
+    },
+    {
+      "source": "/en/duong-den-truong/qua-duong",
+      "destination": "/en/duong-den-truong/qua-duong/index.html"
+    },
+    {
+      "source": "/en/duong-den-truong/cong-truong-hoc",
+      "destination": "/en/duong-den-truong/cong-truong-hoc/index.html"
+    },
+    {
+      "source": "/en/duong-den-truong/deo-nui",
+      "destination": "/en/duong-den-truong/deo-nui/index.html"
+    },
+    {
+      "source": "/en/duong-den-truong/ben-pha",
+      "destination": "/en/duong-den-truong/ben-pha/index.html"
+    },
+    {
+      "source": "/en/diem-nguy-hiem",
+      "destination": "/en/diem-nguy-hiem/index.html"
+    },
+    {
       "source": "/en/kien-thuc/bien-bao-quanh-truong",
       "destination": "/en/kien-thuc/bien-bao-quanh-truong/index.html"
     },
@@ -1038,6 +1198,86 @@
     {
       "source": "/zh/kien-thuc",
       "destination": "/zh/kien-thuc/index.html"
+    },
+    {
+      "source": "/zh/chuyen-de/mu-bao-hiem",
+      "destination": "/zh/chuyen-de/mu-bao-hiem/index.html"
+    },
+    {
+      "source": "/zh/chuyen-de/nhan-biet-xe",
+      "destination": "/zh/chuyen-de/nhan-biet-xe/index.html"
+    },
+    {
+      "source": "/zh/chuyen-de/cau-tao-xe",
+      "destination": "/zh/chuyen-de/cau-tao-xe/index.html"
+    },
+    {
+      "source": "/zh/chuyen-de/kiem-tra-xe",
+      "destination": "/zh/chuyen-de/kiem-tra-xe/index.html"
+    },
+    {
+      "source": "/zh/chuyen-de/sac-pin-an-toan",
+      "destination": "/zh/chuyen-de/sac-pin-an-toan/index.html"
+    },
+    {
+      "source": "/zh/duong-den-truong",
+      "destination": "/zh/duong-den-truong/index.html"
+    },
+    {
+      "source": "/zh/duong-den-truong/ngo-hem",
+      "destination": "/zh/duong-den-truong/ngo-hem/index.html"
+    },
+    {
+      "source": "/zh/duong-den-truong/duong-lang",
+      "destination": "/zh/duong-den-truong/duong-lang/index.html"
+    },
+    {
+      "source": "/zh/duong-den-truong/cau-duong-ngam",
+      "destination": "/zh/duong-den-truong/cau-duong-ngam/index.html"
+    },
+    {
+      "source": "/zh/duong-den-truong/duong-sat",
+      "destination": "/zh/duong-den-truong/duong-sat/index.html"
+    },
+    {
+      "source": "/zh/duong-den-truong/duong-pho",
+      "destination": "/zh/duong-den-truong/duong-pho/index.html"
+    },
+    {
+      "source": "/zh/duong-den-truong/nga-tu",
+      "destination": "/zh/duong-den-truong/nga-tu/index.html"
+    },
+    {
+      "source": "/zh/duong-den-truong/vong-xuyen",
+      "destination": "/zh/duong-den-truong/vong-xuyen/index.html"
+    },
+    {
+      "source": "/zh/duong-den-truong/thi-cong",
+      "destination": "/zh/duong-den-truong/thi-cong/index.html"
+    },
+    {
+      "source": "/zh/duong-den-truong/ben-xe-buyt",
+      "destination": "/zh/duong-den-truong/ben-xe-buyt/index.html"
+    },
+    {
+      "source": "/zh/duong-den-truong/qua-duong",
+      "destination": "/zh/duong-den-truong/qua-duong/index.html"
+    },
+    {
+      "source": "/zh/duong-den-truong/cong-truong-hoc",
+      "destination": "/zh/duong-den-truong/cong-truong-hoc/index.html"
+    },
+    {
+      "source": "/zh/duong-den-truong/deo-nui",
+      "destination": "/zh/duong-den-truong/deo-nui/index.html"
+    },
+    {
+      "source": "/zh/duong-den-truong/ben-pha",
+      "destination": "/zh/duong-den-truong/ben-pha/index.html"
+    },
+    {
+      "source": "/zh/diem-nguy-hiem",
+      "destination": "/zh/diem-nguy-hiem/index.html"
     },
     {
       "source": "/zh/kien-thuc/bien-bao-quanh-truong",
@@ -1296,6 +1536,86 @@
       "destination": "/ja/kien-thuc/index.html"
     },
     {
+      "source": "/ja/chuyen-de/mu-bao-hiem",
+      "destination": "/ja/chuyen-de/mu-bao-hiem/index.html"
+    },
+    {
+      "source": "/ja/chuyen-de/nhan-biet-xe",
+      "destination": "/ja/chuyen-de/nhan-biet-xe/index.html"
+    },
+    {
+      "source": "/ja/chuyen-de/cau-tao-xe",
+      "destination": "/ja/chuyen-de/cau-tao-xe/index.html"
+    },
+    {
+      "source": "/ja/chuyen-de/kiem-tra-xe",
+      "destination": "/ja/chuyen-de/kiem-tra-xe/index.html"
+    },
+    {
+      "source": "/ja/chuyen-de/sac-pin-an-toan",
+      "destination": "/ja/chuyen-de/sac-pin-an-toan/index.html"
+    },
+    {
+      "source": "/ja/duong-den-truong",
+      "destination": "/ja/duong-den-truong/index.html"
+    },
+    {
+      "source": "/ja/duong-den-truong/ngo-hem",
+      "destination": "/ja/duong-den-truong/ngo-hem/index.html"
+    },
+    {
+      "source": "/ja/duong-den-truong/duong-lang",
+      "destination": "/ja/duong-den-truong/duong-lang/index.html"
+    },
+    {
+      "source": "/ja/duong-den-truong/cau-duong-ngam",
+      "destination": "/ja/duong-den-truong/cau-duong-ngam/index.html"
+    },
+    {
+      "source": "/ja/duong-den-truong/duong-sat",
+      "destination": "/ja/duong-den-truong/duong-sat/index.html"
+    },
+    {
+      "source": "/ja/duong-den-truong/duong-pho",
+      "destination": "/ja/duong-den-truong/duong-pho/index.html"
+    },
+    {
+      "source": "/ja/duong-den-truong/nga-tu",
+      "destination": "/ja/duong-den-truong/nga-tu/index.html"
+    },
+    {
+      "source": "/ja/duong-den-truong/vong-xuyen",
+      "destination": "/ja/duong-den-truong/vong-xuyen/index.html"
+    },
+    {
+      "source": "/ja/duong-den-truong/thi-cong",
+      "destination": "/ja/duong-den-truong/thi-cong/index.html"
+    },
+    {
+      "source": "/ja/duong-den-truong/ben-xe-buyt",
+      "destination": "/ja/duong-den-truong/ben-xe-buyt/index.html"
+    },
+    {
+      "source": "/ja/duong-den-truong/qua-duong",
+      "destination": "/ja/duong-den-truong/qua-duong/index.html"
+    },
+    {
+      "source": "/ja/duong-den-truong/cong-truong-hoc",
+      "destination": "/ja/duong-den-truong/cong-truong-hoc/index.html"
+    },
+    {
+      "source": "/ja/duong-den-truong/deo-nui",
+      "destination": "/ja/duong-den-truong/deo-nui/index.html"
+    },
+    {
+      "source": "/ja/duong-den-truong/ben-pha",
+      "destination": "/ja/duong-den-truong/ben-pha/index.html"
+    },
+    {
+      "source": "/ja/diem-nguy-hiem",
+      "destination": "/ja/diem-nguy-hiem/index.html"
+    },
+    {
       "source": "/ja/kien-thuc/bien-bao-quanh-truong",
       "destination": "/ja/kien-thuc/bien-bao-quanh-truong/index.html"
     },
@@ -1550,6 +1870,86 @@
     {
       "source": "/ko/kien-thuc",
       "destination": "/ko/kien-thuc/index.html"
+    },
+    {
+      "source": "/ko/chuyen-de/mu-bao-hiem",
+      "destination": "/ko/chuyen-de/mu-bao-hiem/index.html"
+    },
+    {
+      "source": "/ko/chuyen-de/nhan-biet-xe",
+      "destination": "/ko/chuyen-de/nhan-biet-xe/index.html"
+    },
+    {
+      "source": "/ko/chuyen-de/cau-tao-xe",
+      "destination": "/ko/chuyen-de/cau-tao-xe/index.html"
+    },
+    {
+      "source": "/ko/chuyen-de/kiem-tra-xe",
+      "destination": "/ko/chuyen-de/kiem-tra-xe/index.html"
+    },
+    {
+      "source": "/ko/chuyen-de/sac-pin-an-toan",
+      "destination": "/ko/chuyen-de/sac-pin-an-toan/index.html"
+    },
+    {
+      "source": "/ko/duong-den-truong",
+      "destination": "/ko/duong-den-truong/index.html"
+    },
+    {
+      "source": "/ko/duong-den-truong/ngo-hem",
+      "destination": "/ko/duong-den-truong/ngo-hem/index.html"
+    },
+    {
+      "source": "/ko/duong-den-truong/duong-lang",
+      "destination": "/ko/duong-den-truong/duong-lang/index.html"
+    },
+    {
+      "source": "/ko/duong-den-truong/cau-duong-ngam",
+      "destination": "/ko/duong-den-truong/cau-duong-ngam/index.html"
+    },
+    {
+      "source": "/ko/duong-den-truong/duong-sat",
+      "destination": "/ko/duong-den-truong/duong-sat/index.html"
+    },
+    {
+      "source": "/ko/duong-den-truong/duong-pho",
+      "destination": "/ko/duong-den-truong/duong-pho/index.html"
+    },
+    {
+      "source": "/ko/duong-den-truong/nga-tu",
+      "destination": "/ko/duong-den-truong/nga-tu/index.html"
+    },
+    {
+      "source": "/ko/duong-den-truong/vong-xuyen",
+      "destination": "/ko/duong-den-truong/vong-xuyen/index.html"
+    },
+    {
+      "source": "/ko/duong-den-truong/thi-cong",
+      "destination": "/ko/duong-den-truong/thi-cong/index.html"
+    },
+    {
+      "source": "/ko/duong-den-truong/ben-xe-buyt",
+      "destination": "/ko/duong-den-truong/ben-xe-buyt/index.html"
+    },
+    {
+      "source": "/ko/duong-den-truong/qua-duong",
+      "destination": "/ko/duong-den-truong/qua-duong/index.html"
+    },
+    {
+      "source": "/ko/duong-den-truong/cong-truong-hoc",
+      "destination": "/ko/duong-den-truong/cong-truong-hoc/index.html"
+    },
+    {
+      "source": "/ko/duong-den-truong/deo-nui",
+      "destination": "/ko/duong-den-truong/deo-nui/index.html"
+    },
+    {
+      "source": "/ko/duong-den-truong/ben-pha",
+      "destination": "/ko/duong-den-truong/ben-pha/index.html"
+    },
+    {
+      "source": "/ko/diem-nguy-hiem",
+      "destination": "/ko/diem-nguy-hiem/index.html"
     },
     {
       "source": "/ko/kien-thuc/bien-bao-quanh-truong",

@@ -185,14 +185,13 @@ for (const pg of all) {
   writeFileSync(out, html);
 }
 
-const today = new Date().toISOString().slice(0, 10);
 writeFileSync(
   join(DIST, "sitemap.xml"),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n` +
     all
       .map(
         (p) =>
-          `  <url><loc>${SITE}${p.url}</loc><lastmod>${today}</lastmod>` +
+          `  <url><loc>${SITE}${p.url}</loc>` +
           langsOf(p)
             .map((l) => `<xhtml:link rel="alternate" hreflang="${HTML_LANG[l]}" href="${SITE}${urlPath(p.path, l)}"/>`)
             .join("") +

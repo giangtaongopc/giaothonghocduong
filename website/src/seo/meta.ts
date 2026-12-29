@@ -2,7 +2,7 @@
 // HTML cho máy tìm kiếm / công cụ AI (scripts/prerender.mjs). Tên "Giao Thông Học Đường" đứng đầu để AI không nhầm với trang
 // khác có tên miền gần giống.
 
-import { fill } from "@/i18n";
+import { fill, langPath, type Lang } from "@/i18n";
 import type { Tx } from "@/i18n/tx";
 
 export const SITE_URL = "https://giaothonghocduong.com";
@@ -14,11 +14,12 @@ export interface PageMeta {
 }
 
 export const DEFAULT_META: PageMeta = {
-  title: `${BRAND} – Đi học an toàn`,
-  description: `${BRAND} (giaothonghocduong.com) – website miễn phí giúp học sinh hiểu luật giao thông và điểm mù của xe lớn qua bài học ngắn, tình huống 3D và trò chơi.`,
+  title: `${BRAND} – Luật giao thông Việt Nam và điểm mù`,
+  description: `${BRAND} (giaothonghocduong.com) giúp học sinh học luật giao thông Việt Nam, luyện nhường đường và khám phá điểm mù xe lớn bằng mô phỏng 3D.`,
 };
 
 const t = (s: string) => `${s} | ${BRAND}`;
+export const pageMeta = (title: string, description: string): PageMeta => ({ title: t(title), description });
 
 /** Trang có đường dẫn cố định. */
 export const STATIC_META: Readonly<Record<string, PageMeta>> = {
@@ -72,8 +73,8 @@ export const STATIC_META: Readonly<Record<string, PageMeta>> = {
     description: "Album ảnh, bài viết và video các buổi trải nghiệm an toàn giao thông, thi đấu, gian hàng của Giao Thông Học Đường cùng bài học sinh gửi.",
   },
   "/diem-nguy-hiem": {
-    title: t("Điểm nguy hiểm quanh trường – học sinh gửi"),
-    description: "Học sinh chụp và kể lại những chỗ nguy hiểm trên đường đến trường; thầy cô duyệt trước khi đăng, khuôn mặt và biển số đã được làm mờ.",
+    title: t("Điểm nguy hiểm trên đường đến trường qua ảnh học sinh"),
+    description: "Xem học sinh ghi nhận những điểm nguy hiểm trên đường đến trường. Thầy cô duyệt bài trước khi đăng, khuôn mặt và biển số được làm mờ.",
   },
   "/diem-nguy-hiem/gui-bai": {
     title: t("Gửi bài điểm nguy hiểm quanh trường"),
@@ -110,8 +111,8 @@ export function trMeta(m: PageMeta, tx: Tx): PageMeta {
 
 /** Trang bài học (nội dung tiếng Việt gốc; tx dịch cả mẫu câu lẫn nội dung). */
 export const lessonMeta = (l: { title: string; summary: string }, tx: Tx = keep): PageMeta => ({
-  title: t(tx("{x} – bài học an toàn giao thông", { x: tx(l.title) })),
-  description: `${tx(l.summary)} ${tx("Bài học ngắn khoảng 3 phút cho học sinh, có thẻ ghi nhớ và câu hỏi ôn tập.")}`,
+  title: t(tx(l.title === "Biển báo quanh trường" ? "Biển báo quanh trường: 4 nhóm biển thường gặp" : l.title)),
+  description: tx(l.summary),
 });
 
 /** Trang điểm mù của một loại xe lớn. */
@@ -122,8 +123,8 @@ export const vehicleMeta = (v: { name: string; summary: string }, tx: Tx = keep)
 
 /** Trang một tình huống trên đường đến trường. */
 export const situationMeta = (s: { title: string; brief: string; lesson: string }, tx: Tx = keep): PageMeta => ({
-  title: t(tx("{x} – tình huống trên đường đến trường", { x: tx(s.title) })),
-  description: `${tx(s.brief)} ${tx(s.lesson)}`,
+  title: t(tx(s.title)),
+  description: tx(s.brief),
 });
 
 /** Ghép hai hàm dịch: câu có trong `a` (từ điển seo) dùng `a`, không thì `b` (từ điển của trang). */
@@ -136,6 +137,9 @@ export const orTx =
 
 /** Đường dẫn chuẩn (bỏ dấu / cuối). */
 export const normPath = (p: string) => (p === "/" ? "/" : p.replace(/\/+$/, ""));
+
+/** Chỉ lấy pathname để tham số dùng mở lại cảnh không tạo một địa chỉ lập chỉ mục khác. */
+export const canonicalUrl = (address: string, lang: Lang) => SITE_URL + langPath(normPath(new URL(address, SITE_URL).pathname), lang);
 
 /** Đặt tiêu đề + mô tả cho trang đang xem (trình duyệt). */
 export function setDocumentMeta(m: PageMeta) {

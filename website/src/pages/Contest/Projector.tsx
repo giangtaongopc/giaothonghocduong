@@ -4,6 +4,7 @@
 // SECURITY: mã xem nằm sau dấu # (không gửi lên máy chủ web, không vào nhật ký truy cập); không thông tin cá nhân; máy chủ
 // chỉ gửi lựa chọn sau khi hiện đáp án và chỉ gửi đáp án đúng khi câu đã đóng (contest_viewer_state).
 
+import { useNoIndex } from "@/seo/useNoIndex";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CircleCheck, Pause } from "lucide-react";
 import { viewerState, type Standing, type ViewerRound, type ViewerState } from "@/lib/contestRoomsApi";
@@ -253,6 +254,7 @@ function Podium({ rows }: { rows: Standing[] }) {
 }
 
 export default function Projector() {
+  useNoIndex();
   const tx = useTx("thiDauGv");
   const [token] = useState(tokenFromHash);
   const [v, setV] = useState<ViewerState | null>(null);

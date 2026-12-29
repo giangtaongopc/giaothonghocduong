@@ -1,5 +1,7 @@
 // Trang "Con đường đến trường": chọn tuyến (thành phố / đồng bằng, sông nước / miền núi), đi lần lượt qua các trạm – mỗi trạm
 // là một loại đường: nhận diện, cách đi an toàn, ghép biển báo vào cảnh 2D.
+import { learningMeta } from "@/seo/contentMeta";
+import { useContentMeta } from "@/seo/useContentMeta";
 import { Link, useSearchParams } from "react-router";
 import { CheckCircle2 } from "lucide-react";
 import { Container, Notice, PageHeader } from "@/components/ui";
@@ -11,6 +13,7 @@ import { useTx } from "@/i18n/tx";
 export default function RouteHome() {
   // tuyến lấy từ đường dẫn (?tuyen=…) để menu trỏ thẳng tới từng tuyến
   const tx = useTx("duongDen");
+  useContentMeta((seo) => learningMeta("/duong-den-truong", seo));
   const [params, setParams] = useSearchParams();
   const { stations: STATIONS, routes: ROUTES } = useLearn();
   const route = ROUTES.find((r) => r.id === params.get("tuyen"))?.id ?? ROUTES[0]?.id;

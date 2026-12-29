@@ -37,14 +37,16 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { SITE } from "@/lib/site";
-import { DEFAULT_META, normPath, setDocumentMeta, STATIC_META, trMeta } from "@/seo/meta";
+import { canonicalUrl, DEFAULT_META, normPath, setDocumentMeta, STATIC_META, trMeta } from "@/seo/meta";
+import { needsNoIndex } from "@/seo/indexing";
+import { useNoIndex } from "@/seo/useNoIndex";
 import { isDemoMode } from "@/lib/supabaseConfig";
 import { useAuth } from "@/lib/auth";
 import { isStaffRole } from "@/lib/roles";
 import { Container, HazardBar, Spinner } from "@/components/ui";
 import { SoundToggle } from "@/components/fx/SoundToggle";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { langPath, useLang, useT } from "@/i18n";
+import { useLang, useT } from "@/i18n";
 import { useTx } from "@/i18n/tx";
 import { Rich } from "@/i18n/Rich";
 import { isQuay, isQuayInner, QuayHost, QuayInner } from "@/lib/quay";
@@ -247,6 +249,7 @@ export function Layout() {
   const nav = useNav();
   const { t } = useT();
   const lang = useLang();
+  useNoIndex(needsNoIndex(pathname, lang));
   const seo = useTx("seo");
   const seoRef = useRef(seo);
   seoRef.current = seo;
@@ -280,8 +283,7 @@ export function Layout() {
       document.head.appendChild(link);
     }
     // địa chỉ chuẩn kèm tiền tố thứ tiếng (/en/…): mỗi bản dịch là một trang riêng với máy tìm kiếm
-    const path = langPath(normPath(pathname), lang);
-    link.href = `https://giaothonghocduong.com${path === "/" ? "/" : path}`;
+    link.href = canonicalUrl(pathname, lang);
   }, [pathname, lang]);
 
   // Học sinh mới được cấp tài khoản: phải đổi mật khẩu + đặt biệt danh trước khi dùng web

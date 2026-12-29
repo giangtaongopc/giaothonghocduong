@@ -2,6 +2,8 @@
 // → mũ đạt chuẩn nhận biết qua nhãn và dấu CR (QCVN 2:2021/BKHCN) → chọn cỡ → người ngồi sau. Mọi câu luật / quy chuẩn hiển
 // thị NGUYÊN VĂN kèm nguồn; phần còn lại là lời giản dị.
 // Đa ngôn ngữ (MT-015 GĐ2): câu chữ tra từ điển "muBaoHiem"; trích dẫn ở thứ tiếng khác hiện bản dịch tham khảo + nguyên văn tiếng Việt.
+import { learningMeta } from "@/seo/contentMeta";
+import { useContentMeta } from "@/seo/useContentMeta";
 import { useState } from "react";
 import { Boxes, Eye, Link2, Scale, ScanSearch, Scissors, UserRound } from "lucide-react";
 import { Container, Notice, PageHeader } from "@/components/ui";
@@ -206,6 +208,7 @@ export function HelmetExplorer() {
 
 export default function Helmet() {
   const tx = useTx("muBaoHiem");
+  useContentMeta((seo) => learningMeta("/chuyen-de/mu-bao-hiem", seo));
   return (
     <>
       <PageHeader

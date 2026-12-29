@@ -1,6 +1,8 @@
 // Trò "Kiểm tra xe trước khi đi" (/chuyen-de/kiem-tra-xe): chọn xe đạp / xe đạp điện / xe máy điện / xe gắn máy, kiểm từng
 // bộ phận trên mô hình 3D (dùng lại mô hình bóc tách của trang Cấu tạo xe), đánh giá Đạt / Cần sửa theo điều em thấy, rồi kết
 // luận xe đi được hay phải sửa trước. Dữ liệu, chấm điểm: src/checkup/checkup.ts (có căn cứ Nghị định 151, 168, QCVN 68).
+import { learningMeta } from "@/seo/contentMeta";
+import { useContentMeta } from "@/seo/useContentMeta";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { BatteryCharging, Bike, Boxes, CircleCheck, CircleX, RotateCcw, Wrench } from "lucide-react";
@@ -18,6 +20,7 @@ const newSeed = () => Date.now() % 1_000_000_007;
 
 export default function VehicleCheck() {
   const tx = useTx("kiemTraXe");
+  useContentMeta((seo) => learningMeta("/chuyen-de/kiem-tra-xe", seo));
   const px = useTx("cauTaoXe");
   const [vid, setVid] = useState<CheckVehicle>("xe-dap-dien");
   const [seed, setSeed] = useState(newSeed);
