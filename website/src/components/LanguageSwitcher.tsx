@@ -55,39 +55,39 @@ export function LanguageSwitcher() {
         <ChevronDown className={`hidden size-4 shrink-0 transition-transform min-[400px]:block ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
       <div
-          hidden={!open}
-          id={listId}
-          className="fixed inset-x-4 top-[4.5rem] z-50 rounded-2xl border border-line bg-white p-2 shadow-[var(--shadow-pop)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-60"
-        >
-          <ul className="grid gap-1">
-            {LANGS.map((l) => (
-              <li key={l.code}>
-                <a
-                  href={l.code !== "vi" && l.code !== lang && vietnameseOnly(pathname) ? langPath("/", l.code) : langPath(pathname, l.code) + search + hash}
-                  lang={l.html}
-                  hrefLang={l.html}
-                  aria-current={l.code === lang ? "true" : undefined}
-                  onClick={(event) => {
-                    if (l.code === lang && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-                      event.preventDefault();
-                      setOpen(false);
-                      trigger.current?.focus();
-                    } else if (l.code === "vi") {
-                      void setLang("vi");
-                    }
-                  }}
-                  className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left font-bold ${l.code === lang ? "bg-primary text-ink" : "hover:bg-primary-soft"}`}
-                >
-                  <Flag code={l.country} className="h-4 w-6 shrink-0" />
-                  <span className="w-7 text-sm text-muted">{l.country}</span>
-                  <span className="flex-1">{l.label}</span>
-                  {l.code === lang && <Check className="size-5" aria-hidden />}
-                </a>
-              </li>
-            ))}
-          </ul>
-          {lang !== "vi" && <p className="mt-2 border-t border-line px-2 pt-2 text-xs text-muted">{t("lang.note")}</p>}
-        </div>
+        hidden={!open}
+        id={listId}
+        className="fixed inset-x-4 top-[4.5rem] z-50 rounded-2xl border border-line bg-white p-2 shadow-[var(--shadow-pop)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-60"
+      >
+        <ul className="grid gap-1">
+          {LANGS.map((l) => (
+            <li key={l.code}>
+              <a
+                href={l.code !== "vi" && l.code !== lang && vietnameseOnly(pathname) ? langPath("/", l.code) : langPath(pathname, l.code) + search + hash}
+                lang={l.html}
+                hrefLang={l.html}
+                aria-current={l.code === lang ? "true" : undefined}
+                onClick={(event) => {
+                  if (l.code === lang && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                    event.preventDefault();
+                    setOpen(false);
+                    trigger.current?.focus();
+                  } else if (l.code === "vi") {
+                    void setLang("vi");
+                  }
+                }}
+                className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left font-bold ${l.code === lang ? "bg-primary text-ink" : "hover:bg-primary-soft"}`}
+              >
+                <Flag code={l.country} className="h-4 w-6 shrink-0" />
+                <span className="w-7 text-sm text-muted">{l.country}</span>
+                <span className="flex-1">{l.label}</span>
+                {l.code === lang && <Check className="size-5" aria-hidden />}
+              </a>
+            </li>
+          ))}
+        </ul>
+        {lang !== "vi" && <p className="mt-2 border-t border-line px-2 pt-2 text-xs text-muted">{t("lang.note")}</p>}
+      </div>
     </div>
   );
 }

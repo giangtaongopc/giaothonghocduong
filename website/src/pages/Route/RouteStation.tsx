@@ -1,6 +1,8 @@
 // Một trạm của "Con đường đến trường": 1. Nhận diện loại đường → 2. Đi an toàn (căn cứ nguyên văn) → 3. Ghép biển vào cảnh 2D.
 // Ghép biển: mức Dễ (biển nhiễu cùng hình dạng) / Khó (xen kẽ hình dạng, hình vẽ gần giống). Chọn xong, biển em chọn hiện
 // lên cột trong cảnh, kèm ý nghĩa nguyên văn QCVN 41 của biển đúng và của biển em chọn.
+import { stationMeta } from "@/seo/contentMeta";
+import { useContentMeta } from "@/seo/useContentMeta";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ArrowLeft, ArrowRight, CheckCircle2, Lightbulb, RotateCcw, XCircle } from "lucide-react";
@@ -226,15 +228,12 @@ function Quiz({ questions, onFinish }: { questions: readonly SignQuestion[]; onF
   );
 }
 
-import { stationMeta } from "@/seo/contentMeta";
-import { useContentMeta } from "@/seo/useContentMeta";
-
 export default function RouteStation() {
   const { id = "" } = useParams();
   const tx = useTx("duongDen");
   const { stations } = useLearn();
   const station = stations.find((s) => s.id === id);
-  useContentMeta(station ? stationMeta(station, tx) : undefined);
+  useContentMeta((seo) => (station ? stationMeta(station, seo, tx) : undefined));
   const [step, setStep] = useState<Step>("nhan-dien");
   if (!station) return <NotFound />;
   const nextStation = stations[stations.indexOf(station) + 1] as (typeof stations)[number] | undefined;

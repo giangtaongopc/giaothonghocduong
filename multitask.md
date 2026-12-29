@@ -40,15 +40,22 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 | MT-016 | Video mũ bảo hiểm: khởi động Remotion Studio để xem trước | Codex | Chờ kiểm | 8554b14 | Studio đang chạy cục bộ; chờ xem trước khi dựng video. |
 | MT-026 | Bài học thứ 7 „Đi bộ và qua đường an toàn" (`/kien-thuc/di-bo-qua-duong`, Điều 30 Luật 36) + SQL 079 đáp án bài học | Claude | Chờ kiểm | e574d13 | Cần chạy SQL 079 trên Supabase thì máy chủ mới ghi „đã học xong" bài mới; chờ thầy cô đối chiếu |
 | MT-027 | Giao diện hoạt hình cảnh 3D (màu chung, viền, bóng tròn, nhãn bong bóng, sơ đồ 2D hình xe, `?quay=1` 1080×1920) + đổi tên „Thoát Điểm Mù" → „Giao Thông Học Đường" | Claude | Chờ kiểm | 357b739, f53d579 | Mở `/nhuong-duong?quay=1`, `/tu-dung-nga-tu?quay=1`, `/tinh-huong/<mã>?quay=1` trên điện thoại |
-| MT-047 | SEO, GEO và SEO đa ngôn ngữ | Codex | Chờ kiểm | chưa commit | Worktree codex/seo-geo, báo cáo ở website/docs/seo-geo/BAO-CAO.md |
+| MT-047 | SEO, GEO và SEO đa ngôn ngữ | Codex | Chờ kiểm | cục bộ trên `codex/seo-geo` | Vòng cuối đã đồng bộ nhánh nguồn, 535 URL, 0 lỗi SEO. Báo cáo `website/docs/seo-geo/BAO-CAO.md`. |
 
 ## Nhật ký phiên bản
 
-### 28/12/2026 · MT-047 · Codex · chưa commit
+### 29/12/2026 · MT-047 · Codex · vòng cuối trên `codex/seo-geo`
+- **Đồng bộ:** Gộp nhánh nguồn trong worktree riêng ở `5d8f167`. Giữ ô tìm tình huống và danh sách lập chỉ mục nhóm 1–21. Sinh lại rewrites.
+- **Sửa:** Metadata của 20 trang bằng 5 thứ tiếng, giữ nguyên h1. Sửa mục Ghép biển trong HTML trạm và đưa import lên đầu tệp.
+- **Kiểm tra:** Typecheck, test (562 đạt, 1 bỏ qua), check:content, build và seo:check đều mã 0. Sitemap 535 URL, 0 lỗi SEO. Chrome 1366 px và 390 px tìm đủ BM106–BM109 khi gõ `ham`, đúng noindex của BM106/BM101, đổi ngôn ngữ và mở hai trang mũ cùng trạm thi công.
+- **Chưa xác minh:** Vercel, điện thoại thật và Lighthouse. Báo cáo ở `website/docs/seo-geo/BAO-CAO.md`.
+- **Web:** Chưa push, gộp vào main hay triển khai.
+
+### 28/12/2026 · MT-047 · Codex · vòng đầu, lưu cục bộ ở `87a8e70`
 - **Sửa:** Bổ sung 20 trang tiếng Việt và bản dịch Anh, Trung, Nhật, Hàn vào HTML tĩnh. Cập nhật noindex, robots theo tiền tố ngôn ngữ, meta, liên kết đổi ngôn ngữ, hướng dẫn mô phỏng và LearningResource.
 - **Thêm:** npm run seo:check và bốn tệp bàn giao trong `website/docs/seo-geo/`.
 - **Kiểm tra:** Typecheck, 522 test đạt và 1 bỏ qua, check:content, build và seo:check mã 0. 476 URL, 0 lỗi SEO. Kiểm Chrome cục bộ ở 1366 px và 390 px.
-- **Chưa xác minh:** Vercel thật, thiết bị thật và chỉ số Lighthouse. Ngày 29/12, nhánh gốc có thêm 9 commit, gồm thay đổi SEO Thoát Điểm Mù. Claude cần sinh lại rewrites và chạy nghiệm thu sau khi tích hợp.
+- **Chưa xác minh:** Vercel thật, thiết bị thật và chỉ số Lighthouse. Kết quả của vòng đầu, trước khi gộp các cập nhật mới của nhánh nguồn.
 - **Web:** Chưa triển khai. Chờ Claude kiểm diff.
 
 ### 28/12/2026 – MT-044 Thoát Điểm Mù nhóm 22 "Hầm đường bộ" (BM106–BM109) + ô tìm tình huống (Claude, 2ffe007 + 33604ca) – nhóm 21 ĐÃ DUYỆT

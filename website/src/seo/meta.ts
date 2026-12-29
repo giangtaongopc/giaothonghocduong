@@ -73,8 +73,8 @@ export const STATIC_META: Readonly<Record<string, PageMeta>> = {
     description: "Album ảnh, bài viết và video các buổi trải nghiệm an toàn giao thông, thi đấu, gian hàng của Giao Thông Học Đường cùng bài học sinh gửi.",
   },
   "/diem-nguy-hiem": {
-    title: t("Điểm nguy hiểm quanh trường – học sinh gửi"),
-    description: "Học sinh chụp và kể lại những chỗ nguy hiểm trên đường đến trường; thầy cô duyệt trước khi đăng, khuôn mặt và biển số đã được làm mờ.",
+    title: t("Điểm nguy hiểm trên đường đến trường qua ảnh học sinh"),
+    description: "Xem học sinh ghi nhận những điểm nguy hiểm trên đường đến trường. Thầy cô duyệt bài trước khi đăng, khuôn mặt và biển số được làm mờ.",
   },
   "/diem-nguy-hiem/gui-bai": {
     title: t("Gửi bài điểm nguy hiểm quanh trường"),

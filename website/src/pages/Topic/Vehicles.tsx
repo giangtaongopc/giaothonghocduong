@@ -1,5 +1,7 @@
 // Chuyên đề "Cấu tạo xe": xe đạp, xe đạp điện, xe máy dựng 3D kiểu hoạt hình – bấm một nút là bóc tách từng bộ phận, bấm vào
 // bộ phận để xem nó làm gì và căn cứ (nguyên văn Luật 36, Nghị định 151, QCVN 68). Bộ phận chưa có văn bản quy định thì ghi rõ.
+import { learningMeta } from "@/seo/contentMeta";
+import { useContentMeta } from "@/seo/useContentMeta";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { ArrowLeft, ArrowRight, Boxes, HardHat, Lightbulb, Moon, Scale, Wrench } from "lucide-react";
@@ -159,12 +161,9 @@ export function VehicleExplorer({ initial = "xe-dap" }: { initial?: VehicleId })
   );
 }
 
-import { learningMeta } from "@/seo/contentMeta";
-import { useContentMeta } from "@/seo/useContentMeta";
-
 export default function Vehicles() {
   const tx = useTx("cauTaoXe");
-  useContentMeta(learningMeta("/chuyen-de/cau-tao-xe", tx));
+  useContentMeta((seo) => learningMeta("/chuyen-de/cau-tao-xe", seo));
   return (
     <>
       <PageHeader

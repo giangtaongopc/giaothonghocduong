@@ -199,9 +199,9 @@ function topicPages(): SeoPage[] {
       `<h2>${esc(tx("Ghi nhớ khi sạc xe điện"))}</h2>` + ul(HAZARDS.map((h) => esc(tx(h.why)))),
   };
   return topicPaths.map((path) => {
-    const heading = LEARNING_INTRO[path][0];
-    const meta = learningMeta(path, tx, ROAD_VEHICLES.length);
-    return page(path, meta, `<h1>${esc(tx(heading))}</h1>` + p(meta.description) + sections[path] +
+    const [heading, intro] = LEARNING_INTRO[path];
+    const meta = learningMeta(path, tx);
+    return page(path, meta, `<h1>${esc(tx(heading))}</h1>` + p(tx(intro, { n: ROAD_VEHICLES.length })) + sections[path] +
       `<p>${a("/kien-thuc", tx("Kiến thức"))}</p>`,
     breadcrumb([["Trang chủ", "/"], ["Kiến thức", "/kien-thuc"], [heading, path]]));
   });
@@ -209,12 +209,12 @@ function topicPages(): SeoPage[] {
 
 function schoolRoadPages(): SeoPage[] {
   const root = "/duong-den-truong";
-  const heading = LEARNING_INTRO[root][0];
+  const [heading, intro] = LEARNING_INTRO[root];
   const meta = learningMeta(root, tx);
   const hazard = "/diem-nguy-hiem";
   const [hazardName, hazardIntro] = LEARNING_INTRO[hazard];
   return [
-    page(root, meta, `<h1>${esc(tx(heading))}</h1>` + p(meta.description) +
+    page(root, meta, `<h1>${esc(tx(heading))}</h1>` + p(tx(intro)) +
       ul(STATIONS.map((s) => `${a(`${root}/${s.id}`, tx(s.name))} · ${esc(tx(s.short))}`)) +
       relatedLearning([hazard]), breadcrumb([["Trang chủ", "/"], [heading, root]])),
     ...STATIONS.map((s, i) => {
@@ -224,8 +224,7 @@ function schoolRoadPages(): SeoPage[] {
         `<h2>${esc(tx("Đây là đường gì?"))}</h2>` + ul(s.recognize.map((tip) => esc(tx(tip.text)))) +
         `<h2>${esc(tx("Đi qua đoạn đường này thế nào cho an toàn?"))}</h2>` + ul(s.safe.map((tip) => esc(tx(tip.text)))) +
         (s.pending ? p(tx(s.pending)) : "") +
-        `<h2>${esc(tx("3. Ghép biển"))}</h2>` +
-        (s.questions.length ? ul(s.questions.map((q) => esc(tx(q.prompt)))) : "") +
+        (s.questions.length ? `<h2>${esc(tx("Ghép biển"))}</h2>` + ul(s.questions.map((q) => esc(tx(q.prompt)))) : "") +
         ul([a(root, tx("Bản đồ các trạm")), ...(next ? [a(`${root}/${next.id}`, tx(next.name))] : [])]),
       breadcrumb([["Trang chủ", "/"], [heading, root], [s.name, path]]));
     }),

@@ -294,7 +294,7 @@ export default function VehicleTypes() {
   const sx = useTx("bienBao");
   const [mode, setMode] = useMode();
   const { vehicles: rawVehicles } = useLearn();
-  useContentMeta(learningMeta("/chuyen-de/nhan-biet-xe", tx, rawVehicles.length));
+  useContentMeta((seo) => learningMeta("/chuyen-de/nhan-biet-xe", seo));
   const vehicles = useMemo(() => localize(rawVehicles, tx), [rawVehicles, tx]);
   const groups = useMemo(() => localize(GROUPS, tx), [tx]);
   const [id, setId] = useState("xe-buyt");
