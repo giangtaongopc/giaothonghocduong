@@ -139,8 +139,7 @@ export const orTx =
 export const normPath = (p: string) => (p === "/" ? "/" : p.replace(/\/+$/, ""));
 
 /** Chỉ lấy pathname để tham số dùng mở lại cảnh không tạo một địa chỉ lập chỉ mục khác. */
-export const canonicalUrl = (address: string, lang: Lang) =>
-  SITE_URL + langPath(normPath(new URL(address, SITE_URL).pathname), lang);
+export const canonicalUrl = (address: string, lang: Lang) => SITE_URL + langPath(normPath(new URL(address, SITE_URL).pathname), lang);
 
 /** Đặt tiêu đề + mô tả cho trang đang xem (trình duyệt). */
 export function setDocumentMeta(m: PageMeta) {

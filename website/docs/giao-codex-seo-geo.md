@@ -133,7 +133,7 @@ Tách phần gắn `noindex` thành một hook dùng chung, thay vì chép lại
 ## 6. Chỉ đề xuất, chờ chủ dự án hoặc Claude quyết
 
 - **Trả mã 404 thật** cho địa chỉ không tồn tại. Cần thay luật "mọi đường dẫn khác → `app.html`" trong `vercel.json`, đụng tới mọi trang ứng dụng. Viết phương án và rủi ro.
-- **Mở thêm nhóm Thoát Điểm Mù cho Google.** Nhóm 1–20 (81 tình huống) đã mở ngày 28/12/2026 theo chủ dự án. Nhóm 21 chưa duyệt, nhóm 22–26 chưa dựng cảnh: không tự mở.
+- **Mở thêm nhóm Thoát Điểm Mù cho Google.** Nhóm 1–20 (81 tình huống) đã mở ngày 28/12/2026 theo chủ dự án. Nhóm 21 mở ngày 28/12, nhóm 22 mở ngày 29/12 (88 tình huống). Nhóm 23 chờ duyệt, nhóm 24–26 chưa dựng cảnh: không tự mở.
 - Trang ổn định riêng cho từng câu trong đề thi (hiện là `?de=`), nếu nghiên cứu từ khoá cho thấy có người tìm.
 - Đổi chính sách bot, đổi cấu hình bảo mật Vercel, thêm công cụ đo lường.
 - Người biết tiếng Trung, Nhật, Hàn đọc lại bản dịch: hiện chưa có ai đọc.

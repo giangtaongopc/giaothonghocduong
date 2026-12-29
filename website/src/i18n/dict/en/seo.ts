@@ -2,47 +2,68 @@
 // Trích luật / quy chuẩn: bản dịch tham khảo, bản tiếng Việt là bản chính thức.
 const dict: Record<string, string> = {
   "Mũ bảo hiểm đạt chuẩn: cấu tạo, nhãn và dấu CR": "Motorcycle Helmets in Vietnam: Parts, Labels and CR Mark",
-  "Xem các loại mũ bảo hiểm và từng bộ phận. Học cách đọc nhãn, nhận ra dấu hợp quy CR và chọn mũ vừa đầu.": "Explore helmet types and parts, read product labels, identify Vietnam’s CR conformity mark and choose a helmet that fits.",
+  "Xem các loại mũ bảo hiểm và từng bộ phận. Học cách đọc nhãn, nhận ra dấu hợp quy CR và chọn mũ vừa đầu.":
+    "Explore helmet types and parts, read product labels, identify Vietnam’s CR conformity mark and choose a helmet that fits.",
   "Nhận biết xe trên đường: xe đạp điện, xe máy và ô tô": "Vehicle Types in Vietnam: E-Bikes, Motorcycles and Cars",
-  "Phân biệt các loại xe qua đặc điểm nhận biết, xem xe nào thuộc nhóm ưu tiên và thực hành ghép biển báo với xe.": "Identify vehicles by their features, recognise priority vehicles and practise matching road signs to vehicles.",
+  "Phân biệt các loại xe qua đặc điểm nhận biết, xem xe nào thuộc nhóm ưu tiên và thực hành ghép biển báo với xe.":
+    "Identify vehicles by their features, recognise priority vehicles and practise matching road signs to vehicles.",
   "Cấu tạo xe đạp, xe điện và xe máy qua mô hình 3D": "Bicycle, E-Bike and Motorbike Parts in 3D",
-  "Bóc tách mô hình 3D để xem từng bộ phận của xe. Chọn phanh, đèn hoặc bộ phận khác để đọc công dụng và căn cứ liên quan.": "Take apart 3D models to explore brakes, lights and other parts, and read about their functions and relevant standards in Vietnam.",
+  "Bóc tách mô hình 3D để xem từng bộ phận của xe. Chọn phanh, đèn hoặc bộ phận khác để đọc công dụng và căn cứ liên quan.":
+    "Take apart 3D models to explore brakes, lights and other parts, and read about their functions and relevant standards in Vietnam.",
   "Kiểm tra xe trước khi đi: phanh, đèn, còi và lốp": "Pre-Ride Checks: Brakes, Lights, Horn and Tyres",
-  "Thử kiểm tra xe đạp, xe điện hoặc xe gắn máy. Quan sát từng bộ phận, chọn Đạt hoặc Cần sửa rồi quyết định xe có nên đi tiếp.": "Inspect a bicycle, electric two-wheeler or moped in this Vietnam road safety exercise. Decide which parts pass and which need repair.",
+  "Thử kiểm tra xe đạp, xe điện hoặc xe gắn máy. Quan sát từng bộ phận, chọn Đạt hoặc Cần sửa rồi quyết định xe có nên đi tiếp.":
+    "Inspect a bicycle, electric two-wheeler or moped in this Vietnam road safety exercise. Decide which parts pass and which need repair.",
   "Sạc pin xe điện an toàn: nhận ra nguy cơ cháy": "Charging E-Bikes Safely: Spot Fire Hazards",
-  "Tìm nguy cơ trong góc sạc mô phỏng, từ sạc qua đêm đến đồ dễ cháy gần xe, rồi đọc cách sửa từng lỗi.": "Spot hazards in a simulated charging area, including overnight charging and nearby flammable items, in this Vietnam road safety activity.",
+  "Tìm nguy cơ trong góc sạc mô phỏng, từ sạc qua đêm đến đồ dễ cháy gần xe, rồi đọc cách sửa từng lỗi.":
+    "Spot hazards in a simulated charging area, including overnight charging and nearby flammable items, in this Vietnam road safety activity.",
   "Con đường đến trường: cách đi an toàn và ghép biển báo": "Routes to School in Vietnam: Safe Travel and Road Signs",
-  "Qua 13 trạm, nhận biết các đoạn đường thường gặp như ngã tư, vòng xuyến và cổng trường, rồi luyện chọn biển báo phù hợp.": "Explore 13 stops, from crossroads and roundabouts to the school gate. Learn how to travel safely and match signs to each scene.",
+  "Qua 13 trạm, nhận biết các đoạn đường thường gặp như ngã tư, vòng xuyến và cổng trường, rồi luyện chọn biển báo phù hợp.":
+    "Explore 13 stops, from crossroads and roundabouts to the school gate. Learn how to travel safely and match signs to each scene.",
   "Điểm nguy hiểm trên đường đến trường qua ảnh học sinh": "School-Route Hazards in Vietnam: Student Photo Reports",
-  "Xem học sinh ghi nhận những điểm nguy hiểm trên đường đến trường. Thầy cô duyệt bài trước khi đăng, khuôn mặt và biển số được làm mờ.": "See how students document hazards on the way to school. Teachers review submissions before publication, with faces and licence plates blurred.",
+  "Xem học sinh ghi nhận những điểm nguy hiểm trên đường đến trường. Thầy cô duyệt bài trước khi đăng, khuôn mặt và biển số được làm mờ.":
+    "See how students document hazards on the way to school. Teachers review submissions before publication, with faces and licence plates blurred.",
   "Đi trong ngõ, hẻm an toàn: mép đường và lối ra khuất": "Narrow Alleys in Vietnam: Walking and Blind Exits",
-  "Nhận biết ngõ hẹp, học cách đi bộ khi không có vỉa hè và quan sát khi xe đạp ra đầu ngõ bị che tầm nhìn.": "Learn where to walk when there is no pavement and what to watch for when cycling out of an alley with a blocked view.",
+  "Nhận biết ngõ hẹp, học cách đi bộ khi không có vỉa hè và quan sát khi xe đạp ra đầu ngõ bị che tầm nhìn.":
+    "Learn where to walk when there is no pavement and what to watch for when cycling out of an alley with a blocked view.",
   "Đi đường làng an toàn: gia súc, ổ gà và biển cảnh báo": "Vietnam’s Village Roads: Livestock, Potholes and Signs",
-  "Tập nhận biết biển cảnh báo gia súc và đường gồ ghề. Học cách quan sát, giảm tốc và chờ khi có vật nuôi qua đường.": "Recognise signs for livestock and uneven roads, and learn to slow down, look around and wait for animals to cross.",
+  "Tập nhận biết biển cảnh báo gia súc và đường gồ ghề. Học cách quan sát, giảm tốc và chờ khi có vật nuôi qua đường.":
+    "Recognise signs for livestock and uneven roads, and learn to slow down, look around and wait for animals to cross.",
   "Qua cầu hẹp và đường ngầm: nhường xe, tránh nước tràn": "Narrow Bridges and Flooded Crossings in Vietnam",
-  "Học khi nào nên chờ ở đầu cầu hẹp và vì sao phải tránh đường ngầm có nước tràn. Luyện nhận biết biển báo phù hợp.": "Learn when to wait for traffic at a narrow bridge, why to avoid flowing water over a low crossing, and how to recognise the warning signs.",
+  "Học khi nào nên chờ ở đầu cầu hẹp và vì sao phải tránh đường ngầm có nước tràn. Luyện nhận biết biển báo phù hợp.":
+    "Learn when to wait for traffic at a narrow bridge, why to avoid flowing water over a low crossing, and how to recognise the warning signs.",
   "Qua đường ngang đường sắt: đèn đỏ, rào chắn và vạch dừng": "Railway Crossings in Vietnam: Lights, Barriers and Stop Lines",
-  "Nhận biết tín hiệu đường ngang, nơi dừng trước vạch và cách quan sát hai phía tại chỗ không có người gác hoặc rào chắn.": "Recognise crossing signals, learn where to stop and how to look both ways at a crossing without a guard or barrier.",
+  "Nhận biết tín hiệu đường ngang, nơi dừng trước vạch và cách quan sát hai phía tại chỗ không có người gác hoặc rào chắn.":
+    "Recognise crossing signals, learn where to stop and how to look both ways at a crossing without a guard or barrier.",
   "Đi đường phố lớn: làn xe đạp và điểm mù xe tải, xe buýt": "Busy Streets in Vietnam: Cycle Lanes and Vehicle Blind Spots",
-  "Nhận biết phần đường dành cho xe thô sơ và những vị trí tài xế xe tải, xe buýt khó nhìn thấy khi đi trên đường nhiều làn.": "Recognise lanes for bicycles and learn where truck and bus drivers may not see you on a multi-lane street.",
+  "Nhận biết phần đường dành cho xe thô sơ và những vị trí tài xế xe tải, xe buýt khó nhìn thấy khi đi trên đường nhiều làn.":
+    "Recognise lanes for bicycles and learn where truck and bus drivers may not see you on a multi-lane street.",
   "Qua ngã tư an toàn: đèn giao thông, vạch dừng và xe rẽ": "Crossroads in Vietnam: Traffic Lights, Stop Lines and Turns",
-  "Học cách đọc tín hiệu đèn, nhận biết vạch dừng và quan sát xe rẽ khi đi bộ qua đường ở ngã tư.": "Read traffic lights, identify the stop line and watch for turning vehicles when crossing at an intersection.",
+  "Học cách đọc tín hiệu đèn, nhận biết vạch dừng và quan sát xe rẽ khi đi bộ qua đường ở ngã tư.":
+    "Read traffic lights, identify the stop line and watch for turning vehicles when crossing at an intersection.",
   "Qua vòng xuyến: nhận biết biển và nhường đường đúng bên": "Roundabouts in Vietnam: Signs and Who Has Priority",
-  "So sánh nút giao có và không có báo hiệu vòng xuyến để biết phải nhường xe từ phía nào. Luyện nhận biết biển báo.": "Compare junctions with and without roundabout signs to learn which direction to give way to, then practise recognising the signs.",
+  "So sánh nút giao có và không có báo hiệu vòng xuyến để biết phải nhường xe từ phía nào. Luyện nhận biết biển báo.":
+    "Compare junctions with and without roundabout signs to learn which direction to give way to, then practise recognising the signs.",
   "Đi qua đoạn đường thi công an toàn: cách đi và biển báo": "Roadworks in Vietnam: Warning Signs and Safe Routes",
-  "Nhận biết biển công trường, rào chắn và lối đi được hướng dẫn. Tập quan sát và giảm tốc khi đường thu hẹp.": "Recognise roadwork signs, barriers and the route you are directed to take. Practise looking ahead and slowing down where the road narrows.",
+  "Nhận biết biển công trường, rào chắn và lối đi được hướng dẫn. Tập quan sát và giảm tốc khi đường thu hẹp.":
+    "Recognise roadwork signs, barriers and the route you are directed to take. Practise looking ahead and slowing down where the road narrows.",
   "Đi xe buýt đến trường: chờ xe, lên xuống và qua đường": "Bus Stops in Vietnam: Boarding, Getting Off and Crossing",
-  "Học cách chờ và lên xuống ở điểm dừng xe buýt, nhận biết biển điểm dừng và chọn lúc, chỗ an toàn để qua đường sau khi xuống.": "Learn where to wait, recognise the bus-stop sign and choose when and where to cross after getting off.",
+  "Học cách chờ và lên xuống ở điểm dừng xe buýt, nhận biết biển điểm dừng và chọn lúc, chỗ an toàn để qua đường sau khi xuống.":
+    "Learn where to wait, recognise the bus-stop sign and choose when and where to cross after getting off.",
   "Đi bộ qua đường an toàn: vạch kẻ, đèn và cầu vượt": "Crossing Roads in Vietnam: Signals, Crosswalks and Footbridges",
-  "Nhận biết nơi sang đường dành cho người đi bộ. Học cách quan sát và ra hiệu khi không có đèn, vạch kẻ, cầu vượt hay hầm chui.": "Find designated crossing places and learn to check traffic and signal when no crossing facility is available.",
+  "Nhận biết nơi sang đường dành cho người đi bộ. Học cách quan sát và ra hiệu khi không có đèn, vạch kẻ, cầu vượt hay hầm chui.":
+    "Find designated crossing places and learn to check traffic and signal when no crossing facility is available.",
   "An toàn trước cổng trường: đi trên vỉa hè và qua đường": "School Gates in Vietnam: Walking and Crossing Safely",
-  "Nhận biết biển cảnh báo trẻ em. Học cách đi trên vỉa hè và qua đường tại vạch khi cổng trường đông lúc tan học.": "Recognise the children warning sign and learn to use the pavement and designated crossing at busy school dismissal times.",
+  "Nhận biết biển cảnh báo trẻ em. Học cách đi trên vỉa hè và qua đường tại vạch khi cổng trường đông lúc tan học.":
+    "Recognise the children warning sign and learn to use the pavement and designated crossing at busy school dismissal times.",
   "Đi đường đèo an toàn: cua gấp, dốc và đá lở": "Mountain Roads in Vietnam: Sharp Bends, Slopes and Rockfalls",
-  "Nhận biết biển cua nguy hiểm, dốc và đá lở. Học cách quan sát, giảm tốc khi đường hẹp, trơn hoặc có sương.": "Recognise warning signs for bends, slopes and rockfalls, and learn when to slow down on narrow, slippery or foggy roads.",
+  "Nhận biết biển cua nguy hiểm, dốc và đá lở. Học cách quan sát, giảm tốc khi đường hẹp, trơn hoặc có sương.":
+    "Recognise warning signs for bends, slopes and rockfalls, and learn when to slow down on narrow, slippery or foggy roads.",
   "Qua bến phà, bến đò an toàn: lên xuống và mặc áo phao": "Ferries in Vietnam: Boarding, Disembarking and Life Jackets",
-  "Học cách xếp hàng, lên xuống theo hướng dẫn và mặc áo phao khi đi đò. Nhận biết biển báo ở bến và trên đường thủy.": "Learn to queue, follow boarding instructions and wear a life jacket on a passenger boat. Recognise signs at ferry landings and on waterways.",
+  "Học cách xếp hàng, lên xuống theo hướng dẫn và mặc áo phao khi đi đò. Nhận biết biển báo ở bến và trên đường thủy.":
+    "Learn to queue, follow boarding instructions and wear a life jacket on a passenger boat. Recognise signs at ferry landings and on waterways.",
   "Giao Thông Học Đường – Luật giao thông Việt Nam và điểm mù": "Vietnam Traffic Rules & 3D Blind Spots | Giao Thông Học Đường",
-  "Giao Thông Học Đường (giaothonghocduong.com) giúp học sinh học luật giao thông Việt Nam, luyện nhường đường và khám phá điểm mù xe lớn bằng mô phỏng 3D.": "Learn Vietnam’s traffic rules, practise right of way and explore truck blind spots in 3D with Giao Thông Học Đường (giaothonghocduong.com).",
+  "Giao Thông Học Đường (giaothonghocduong.com) giúp học sinh học luật giao thông Việt Nam, luyện nhường đường và khám phá điểm mù xe lớn bằng mô phỏng 3D.":
+    "Learn Vietnam’s traffic rules, practise right of way and explore truck blind spots in 3D with Giao Thông Học Đường (giaothonghocduong.com).",
   "Biển báo quanh trường: 4 nhóm biển thường gặp": "Vietnam Road Signs Around Schools: 4 Common Groups",
   "Giao Thông Học Đường – Đi học an toàn": "Giao Thông Học Đường – Travel to school safely",
   "Giao Thông Học Đường (giaothonghocduong.com) – website miễn phí giúp học sinh hiểu luật giao thông và điểm mù của xe lớn qua bài học ngắn, tình huống 3D và trò chơi.":

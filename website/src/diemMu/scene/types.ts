@@ -220,6 +220,10 @@ export type EventType =
   | "dat_canh_bao"
   | "roi_xa"
   | "goi_bao"
+  | "tuong_trong"
+  | "vao_vong"
+  | "cat_ra"
+  | "ra_vong"
   | "suyt"
   | "vao_ham"
   | "choi_cua_ham";

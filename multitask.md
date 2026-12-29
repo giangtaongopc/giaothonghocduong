@@ -58,6 +58,12 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 - **Chưa xác minh:** Vercel thật, thiết bị thật và chỉ số Lighthouse. Kết quả của vòng đầu, trước khi gộp các cập nhật mới của nhánh nguồn.
 - **Web:** Chưa triển khai. Chờ Claude kiểm diff.
 
+### 29/12/2026 – MT-044 Thoát Điểm Mù nhóm 23 "Vòng xuyến" (BM111, BM113, BM114) (Claude, 0566065) – nhóm 22 ĐÃ DUYỆT
+- Đã làm: dựng 3 cảnh ở `scripts/diem-mu-canh/nhom23.ts` (ngân hàng không có BM110, BM112): xe tải che ô tô chạy sau, cây trên đảo che nhánh đối diện, ô tô làn trong cắt ra ép xe máy. Bốn lối vào có biển R.303. Ảnh đại diện 3 tình huống đã lên kho + database.
+- Mở nhóm 22 cho máy tìm kiếm; nhóm 23 chờ duyệt nên vẫn noindex.
+- Kiểm tra (máy): vitest engine.test 134/134, các test còn lại của diemMu + seo + lib 403/403, tsc -b sạch, npm run build đạt, QA vùng mù 3 cảnh 0 lỗi, chụp 3D và 2D.
+- Chưa xác minh: điện thoại thật. Kích thước vòng xuyến, tốc độ, khoảng cách là số giả định; điểm cần thầy cô xem ở `website/docs/diem-mu/van-de-du-lieu.md`.
+
 ### 28/12/2026 – MT-044 Thoát Điểm Mù nhóm 22 "Hầm đường bộ" (BM106–BM109) + ô tìm tình huống (Claude, 2ffe007 + 33604ca) – nhóm 21 ĐÃ DUYỆT
 - Đã làm: dựng 4 cảnh ở `website/scripts/diem-mu-canh/nhom22.ts`: vào hầm tối, ra hầm bị chói, xe tải che xe hỏng, hầm cong che dòng xe ùn. Hình hầm ở `Sim/Ham.tsx`, phép nhìn ở `src/diemMu/scene/ham.ts`. Ảnh đại diện 4 tình huống đã lên kho + database.
 - Ô tìm tình huống ở `/thoat-diem-mu`: gõ có dấu hay không dấu đều ra kết quả kèm ảnh (`src/diemMu/timTinhHuong.ts`).
