@@ -705,9 +705,9 @@ export const AREAS: Record<Area, AreaSpec> = {
       // câu báo lỗi / thông báo lưu trong biến rồi dịch lúc hiển thị (setError("…"), text: "…", câu dự phòng), việc còn thiếu
       // để lưu điểm (saveBlockers), lỗi máy chủ (accountApi, api), lỗi kiểm tra ô nhập (schemas), tên ảnh đại diện
       const page = readFileSync("src/pages/Profile.tsx", "utf8");
-      const acc = readFileSync("src/lib/accountApi.ts", "utf8");
+      const acc = readFileSync("src/lib/accountApi.ts", "utf8").replace(/\r\n/g, "\n");
       const api = readFileSync("src/lib/api.ts", "utf8");
-      const schemas = readFileSync("src/lib/schemas.ts", "utf8");
+      const schemas = readFileSync("src/lib/schemas.ts", "utf8").replace(/\r\n/g, "\n");
       const vi = /[à-ỹđĐÀ-Ỹ]/;
       const quoted = (src: string) => [...src.matchAll(/"([^"\n]+)"/g)].map((m) => m[1]).filter((q) => vi.test(q));
       const blockers = acc.slice(acc.indexOf("export function saveBlockers"));
@@ -889,11 +889,11 @@ export const AREAS: Record<Area, AreaSpec> = {
   },
   seo: {
     dicts: { en: seoEn, zh: seoZh, ja: seoJa, ko: seoKo },
-    files: ["src/seo/pages.ts", "src/seo/meta.ts"],
+    files: ["src/seo/pages.ts", "src/seo/meta.ts", "src/seo/contentMeta.ts"],
     content: () => [
       // tiêu đề (bỏ đuôi " | Giao Thông Học Đường") + mô tả các trang cố định; câu trong ngoặc kép (đường dẫn mục, kết quả tình huống)
       ...Object.values(STATIC_META).flatMap((m) => [m.title.replace(/ \| Giao Thông Học Đường$/, ""), m.description]),
-      ...["src/seo/pages.ts", "src/seo/meta.ts"].flatMap((f) => quoted(code(f))),
+      ...["src/seo/pages.ts", "src/seo/meta.ts", "src/seo/contentMeta.ts"].flatMap((f) => quoted(code(f))),
     ],
   },
   trangPhu: {

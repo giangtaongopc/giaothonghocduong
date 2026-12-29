@@ -20,6 +20,8 @@ import { RoadProgress } from "@/components/fx/RoadProgress";
 import { playSound } from "@/fx/sound";
 import { localize, useTx, type Tx } from "@/i18n/tx";
 import { QuoteLines } from "@/i18n/RefQuote";
+import { learningMeta } from "@/seo/contentMeta";
+import { useContentMeta } from "@/seo/useContentMeta";
 
 type Mode = "3d" | "2d";
 
@@ -292,6 +294,7 @@ export default function VehicleTypes() {
   const sx = useTx("bienBao");
   const [mode, setMode] = useMode();
   const { vehicles: rawVehicles } = useLearn();
+  useContentMeta(learningMeta("/chuyen-de/nhan-biet-xe", tx, rawVehicles.length));
   const vehicles = useMemo(() => localize(rawVehicles, tx), [rawVehicles, tx]);
   const groups = useMemo(() => localize(GROUPS, tx), [tx]);
   const [id, setId] = useState("xe-buyt");

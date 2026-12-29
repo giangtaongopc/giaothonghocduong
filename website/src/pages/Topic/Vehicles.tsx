@@ -159,8 +159,12 @@ export function VehicleExplorer({ initial = "xe-dap" }: { initial?: VehicleId })
   );
 }
 
+import { learningMeta } from "@/seo/contentMeta";
+import { useContentMeta } from "@/seo/useContentMeta";
+
 export default function Vehicles() {
   const tx = useTx("cauTaoXe");
+  useContentMeta(learningMeta("/chuyen-de/cau-tao-xe", tx));
   return (
     <>
       <PageHeader

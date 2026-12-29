@@ -40,8 +40,16 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 | MT-016 | Video mũ bảo hiểm: khởi động Remotion Studio để xem trước | Codex | Chờ kiểm | 8554b14 | Studio đang chạy cục bộ; chờ xem trước khi dựng video. |
 | MT-026 | Bài học thứ 7 „Đi bộ và qua đường an toàn" (`/kien-thuc/di-bo-qua-duong`, Điều 30 Luật 36) + SQL 079 đáp án bài học | Claude | Chờ kiểm | e574d13 | Cần chạy SQL 079 trên Supabase thì máy chủ mới ghi „đã học xong" bài mới; chờ thầy cô đối chiếu |
 | MT-027 | Giao diện hoạt hình cảnh 3D (màu chung, viền, bóng tròn, nhãn bong bóng, sơ đồ 2D hình xe, `?quay=1` 1080×1920) + đổi tên „Thoát Điểm Mù" → „Giao Thông Học Đường" | Claude | Chờ kiểm | 357b739, f53d579 | Mở `/nhuong-duong?quay=1`, `/tu-dung-nga-tu?quay=1`, `/tinh-huong/<mã>?quay=1` trên điện thoại |
+| MT-047 | SEO, GEO và SEO đa ngôn ngữ | Codex | Chờ kiểm | chưa commit | Worktree codex/seo-geo, báo cáo ở website/docs/seo-geo/BAO-CAO.md |
 
 ## Nhật ký phiên bản
+
+### 28/12/2026 · MT-047 · Codex · chưa commit
+- **Sửa:** Bổ sung 20 trang tiếng Việt và bản dịch Anh, Trung, Nhật, Hàn vào HTML tĩnh. Cập nhật noindex, robots theo tiền tố ngôn ngữ, meta, liên kết đổi ngôn ngữ, hướng dẫn mô phỏng và LearningResource.
+- **Thêm:** npm run seo:check và bốn tệp bàn giao trong `website/docs/seo-geo/`.
+- **Kiểm tra:** Typecheck, 522 test đạt và 1 bỏ qua, check:content, build và seo:check mã 0. 476 URL, 0 lỗi SEO. Kiểm Chrome cục bộ ở 1366 px và 390 px.
+- **Chưa xác minh:** Vercel thật, thiết bị thật và chỉ số Lighthouse. Ngày 29/12, nhánh gốc có thêm 9 commit, gồm thay đổi SEO Thoát Điểm Mù. Claude cần sinh lại rewrites và chạy nghiệm thu sau khi tích hợp.
+- **Web:** Chưa triển khai. Chờ Claude kiểm diff.
 
 ### 17/12/2026 – MT-044 Thoát Điểm Mù nhóm 2 (BM006–BM010, Phương tiện lùi xe) (Claude, ea8e722) – nhóm 1 ĐÃ DUYỆT
 - Đã làm: chép cảnh BM006–BM010 bằng `npm run diem-mu:scenes` (script mới, chép nguyên văn + vá ghi rõ). BM006 "Đừng làm" cho ô tô lùi thật (quỹ đạo lùi của bản "Nên làm", dời sớm 6 s; chủ dự án đồng ý). Đèn lùi trắng 3D + 2D (`dangLui`). Xe tải nhỏ dùng mô hình xe tải chung (BigVehicles). Biển dừng, đỗ theo Luật 36 Điều 18 + QCVN 41: I.408 "Nơi đỗ xe" (thêm vào signs/qcvn41.ts, trang 132, chờ thầy cô đối chiếu) ở BM001/002/004/006/009, P.130 ở BM003/BM005; biển QCVN vẽ đúng mặt biển (Signs3D) trong 3D và 2D. Dòng "không có vạch kẻ" chỉ hiện khi người đi bộ có di chuyển (BM007 trẻ ngồi yên trong sân → không). Dãy xe đỗ cùng nhãn chỉ ghi một nhãn.

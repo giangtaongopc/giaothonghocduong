@@ -8,9 +8,13 @@ import { readDone } from "@/route/progress";
 import { stationArt, useLearn } from "@/learn/store";
 import { useTx } from "@/i18n/tx";
 
+import { learningMeta } from "@/seo/contentMeta";
+import { useContentMeta } from "@/seo/useContentMeta";
+
 export default function RouteHome() {
   // tuyến lấy từ đường dẫn (?tuyen=…) để menu trỏ thẳng tới từng tuyến
   const tx = useTx("duongDen");
+  useContentMeta(learningMeta("/duong-den-truong", tx));
   const [params, setParams] = useSearchParams();
   const { stations: STATIONS, routes: ROUTES } = useLearn();
   const route = ROUTES.find((r) => r.id === params.get("tuyen"))?.id ?? ROUTES[0]?.id;

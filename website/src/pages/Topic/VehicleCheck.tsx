@@ -16,8 +16,12 @@ import { CHECK_VEHICLES, gradeRound, makeRound, type CheckResult, type CheckVehi
 
 const newSeed = () => Date.now() % 1_000_000_007;
 
+import { learningMeta } from "@/seo/contentMeta";
+import { useContentMeta } from "@/seo/useContentMeta";
+
 export default function VehicleCheck() {
   const tx = useTx("kiemTraXe");
+  useContentMeta(learningMeta("/chuyen-de/kiem-tra-xe", tx));
   const px = useTx("cauTaoXe");
   const [vid, setVid] = useState<CheckVehicle>("xe-dap-dien");
   const [seed, setSeed] = useState(newSeed);

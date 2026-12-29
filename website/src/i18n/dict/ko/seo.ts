@@ -1,6 +1,9 @@
 // Từ điển SEO (tiêu đề, mô tả trang, HTML xuất sẵn) (ko) – MT-015 GĐ2. Khoá = nguyên câu tiếng Việt; sửa câu tiếng Việt thì sửa khoá ở đây.
 // Trích luật / quy chuẩn: bản dịch tham khảo, bản tiếng Việt là bản chính thức.
 const dict: Record<string, string> = {
+  "Giao Thông Học Đường – Luật giao thông Việt Nam và điểm mù": "베트남 교통법규와 차량 사각지대 3D | Giao Thông Học Đường",
+  "Giao Thông Học Đường (giaothonghocduong.com) giúp học sinh học luật giao thông Việt Nam, luyện nhường đường và khám phá điểm mù xe lớn bằng mô phỏng 3D.": "Giao Thông Học Đường(giaothonghocduong.com)에서 베트남 교통법규와 교차로 통행 우선순위를 배우고 대형 차량 사각지대를 3D로 체험하세요.",
+  "Biển báo quanh trường: 4 nhóm biển thường gặp": "베트남 학교 주변 교통표지: 흔히 보는 네 가지 유형",
   "Giao Thông Học Đường – Đi học an toàn": "Giao Thông Học Đường – 안전하게 등교하기",
   "Giao Thông Học Đường (giaothonghocduong.com) – website miễn phí giúp học sinh hiểu luật giao thông và điểm mù của xe lớn qua bài học ngắn, tình huống 3D và trò chơi.":
     "Giao Thông Học Đường(giaothonghocduong.com) – 짧은 수업, 3D 상황, 게임으로 교통 법규와 대형차 사각지대를 배우는 무료 웹사이트.",

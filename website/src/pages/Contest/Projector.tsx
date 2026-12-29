@@ -252,7 +252,10 @@ function Podium({ rows }: { rows: Standing[] }) {
   );
 }
 
+import { useNoIndex } from "@/seo/useNoIndex";
+
 export default function Projector() {
+  useNoIndex();
   const tx = useTx("thiDauGv");
   const [token] = useState(tokenFromHash);
   const [v, setV] = useState<ViewerState | null>(null);

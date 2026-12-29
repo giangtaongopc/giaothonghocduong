@@ -32,6 +32,15 @@ import { nhanDieu } from "@/vanBanLuat/neo";
 import type { OBang, VanBan } from "@/vanBanLuat/types";
 import { DEFAULT_META, lessonMeta, situationMeta, SITE_URL, STATIC_META, trMeta, vehicleMeta, type PageMeta } from "./meta";
 import { seoPack, seoTx } from "./seoTx";
+import { LEARNING_INTRO, learningMeta, stationMeta, type LearningPath } from "./contentMeta";
+import { STATIONS } from "@/route/stations";
+import { LEVELS } from "@/game/levels";
+import { SA_DISCLAIMER } from "@/pages/SaHinh/saHinhText";
+import { HELMET_TYPES, HELMET_STD } from "@/content/helmet";
+import { CHECK_ITEMS, CHECK_VEHICLES } from "@/checkup/checkup";
+import { HAZARDS } from "@/charging/charging";
+import { GROUPS, ROAD_VEHICLES } from "@/content/roadVehicles";
+import { BICYCLE_PARTS_FOR_SEED, EXPLODE_VEHICLES } from "@/explode/seedParts";
 
 export interface SeoPage {
   /** Đường dẫn tiếng Việt (không tiền tố thứ tiếng) – dùng ghép hreflang giữa các bản */
@@ -83,6 +92,12 @@ const nav = () =>
     a("/nhuong-duong", tx("Xe nào đi trước?")),
     a("/sa-hinh-a1", tx("Sa hình A1")),
     a("/hoi-dap", tx("Hỏi – đáp")),
+    a("/duong-den-truong", tx("Con đường đến trường")),
+    a("/choi", tx("Góc nhìn tài xế")),
+    a("/xep-hang", tx("Bảng xếp hạng")),
+    a("/quyen-rieng-tu", tx("Chính sách dữ liệu")),
+    a("/tra-cuu", tx("Tra cứu chứng nhận")),
+    a("/nguon", tx("Nguồn tài liệu và tài nguyên")),
   ]);
 
 /** Liên kết sang các bản thứ tiếng khác của cùng trang (người đọc và bot đều thấy). */
@@ -96,7 +111,21 @@ function page(path: string, meta: PageMeta, main: string, jsonLd?: object, chiTi
     `<div class="seo-static"><header><p>${a("/", "").replace("></a>", "><strong>Giao Thông Học Đường</strong></a>")} – giaothonghocduong.com</p><nav aria-label="${esc(tx("Mục chính"))}">${nav()}</nav>${chiTiengViet ? "" : otherLangs(path)}</header>` +
     `<main>${main}</main>` +
     `<footer><p>${esc(tx("Giao Thông Học Đường là dự án của học sinh, không phải trang thông tin của cơ quan nhà nước."))} ${a(FACEBOOK, tx("Facebook Giao thông học đường"))} · ${a("/minh-bach", tx("Nguồn và độ chính xác"))}</p></footer></div>`;
-  return { path, lang: L, meta, body, jsonLd, chiTiengViet };
+  const resourceType = path.startsWith("/kien-thuc/") ? "Bài học"
+    : path.startsWith("/chuyen-de/") ? "Chuyên đề"
+    : path.startsWith("/tinh-huong/") || /^\/thoat-diem-mu\/BM\d+$/.test(path) ? "Tình huống"
+    : path.startsWith("/duong-den-truong/") || practiceTitle(path) ? "Luyện tập"
+    : undefined;
+  const resource = resourceType && {
+    "@context": "https://schema.org",
+    "@type": "LearningResource",
+    name: meta.title.replace(/ \| Giao Thông Học Đường$/, ""),
+    description: meta.description,
+    learningResourceType: tx(resourceType),
+    inLanguage: LANGS.find((l) => l.code === L)!.html,
+    url: SITE_URL + langPath(path, L),
+  };
+  return { path, lang: L, meta, body, jsonLd: resource ? (jsonLd ? [jsonLd, resource] : resource) : jsonLd, chiTiengViet };
 }
 
 const breadcrumb = (items: readonly [string, string][]) => ({
@@ -119,6 +148,7 @@ function home(): SeoPage {
       ) +
       `<h2>${esc(tx("Học"))}</h2>` +
       ul(LESSONS.map((l) => `${a(`/kien-thuc/${l.slug}`, tx(l.title))}: ${esc(tx(l.summary))}`)) +
+      relatedLearning(topicPaths) +
       `<h2>${esc(tx("Điểm mù 6 loại xe lớn (3D)"))}</h2>` +
       ul(vehicles.map((v) => `${a(storyPath(v.id), tx(v.name))}: ${esc(tx(v.highlight))}`)) +
       `<h2>${esc(tx("Luyện tập"))}</h2>` +
@@ -128,10 +158,80 @@ function home(): SeoPage {
         `${a("/mo-phong-tinh-huong-giao-thong", tx("Mô phỏng tình huống giao thông"))}: ${desc("/mo-phong-tinh-huong-giao-thong")}`,
         `${a("/sa-hinh-a1", tx("Sa hình A1"))}: ${desc("/sa-hinh-a1")}`,
         `${a("/choi-nhanh", tx("Chơi nhanh cả lớp"))}: ${desc("/choi-nhanh")}`,
+        `${a("/tinh-huong-bien-doi", tx("Tình huống biến đổi – mỗi lần chơi một cảnh mới"))}: ${desc("/tinh-huong-bien-doi")}`,
+        `${a("/goc-nhin-da-tinh-huong", tx("Góc nhìn đa tình huống"))}: ${desc("/goc-nhin-da-tinh-huong")}`,
       ]) +
       `<h2>${esc(tx("Câu hỏi thường gặp"))}</h2>` +
       ul(FAQ.map((f) => a(`/hoi-dap#${f.id}`, tx(f.q)))),
   );
+}
+
+const topicPaths = [
+  "/chuyen-de/mu-bao-hiem",
+  "/chuyen-de/nhan-biet-xe",
+  "/chuyen-de/cau-tao-xe",
+  "/chuyen-de/kiem-tra-xe",
+  "/chuyen-de/sac-pin-an-toan",
+] as const;
+
+const relatedLearning = (paths: readonly LearningPath[]) => ul(paths.map((path) => a(path, tx(LEARNING_INTRO[path][0]))));
+
+function topicPages(): SeoPage[] {
+  const parts = BICYCLE_PARTS_FOR_SEED();
+  const sections: Record<(typeof topicPaths)[number], string> = {
+    "/chuyen-de/mu-bao-hiem":
+      `<h2>${esc(tx("Ai phải đội mũ bảo hiểm?"))}</h2>` + lawQuote("D33_K2") +
+      `<h2>${esc(tx("Mũ có mấy loại, gồm những bộ phận gì?"))}</h2>` + ul(HELMET_TYPES.map((h) => esc(tx(h.name)))) +
+      `<h2>${esc(tx("Mũ thật hay “mũ thời trang”? Soi nhãn và dấu CR"))}</h2>` +
+      ul(HELMET_STD.QCVN2_2_3_1.lines.map((line) => esc(tx(line)))),
+    "/chuyen-de/nhan-biet-xe": GROUPS.map((group) =>
+      `<h2>${esc(tx(group.name))}</h2>` + ul(ROAD_VEHICLES.filter((v) => v.group === group.id).map((v) =>
+        `<strong>${esc(tx(v.name))}</strong> · ${esc(v.recognize.map((line) => tx(line)).join(" "))}`)),
+    ).join(""),
+    "/chuyen-de/cau-tao-xe": Object.entries(EXPLODE_VEHICLES).map(([id, name]) =>
+      `<h2>${esc(tx(name))}</h2>` + ul(parts.filter((part) => part.vehicle === id).map((part) =>
+        `<strong>${esc(tx(part.name))}</strong> · ${esc(tx(part.note))}`)),
+    ).join("") + relatedLearning(["/chuyen-de/mu-bao-hiem", "/chuyen-de/kiem-tra-xe"]),
+    "/chuyen-de/kiem-tra-xe": CHECK_VEHICLES.map((v) =>
+      `<h2>${esc(tx(v.name))}</h2>` + ul(CHECK_ITEMS[v.id].map((item) => esc(tx(item.how)))),
+    ).join(""),
+    "/chuyen-de/sac-pin-an-toan":
+      `<h2>${esc(tx("Ghi nhớ khi sạc xe điện"))}</h2>` + ul(HAZARDS.map((h) => esc(tx(h.why)))),
+  };
+  return topicPaths.map((path) => {
+    const heading = LEARNING_INTRO[path][0];
+    const meta = learningMeta(path, tx, ROAD_VEHICLES.length);
+    return page(path, meta, `<h1>${esc(tx(heading))}</h1>` + p(meta.description) + sections[path] +
+      `<p>${a("/kien-thuc", tx("Kiến thức"))}</p>`,
+    breadcrumb([["Trang chủ", "/"], ["Kiến thức", "/kien-thuc"], [heading, path]]));
+  });
+}
+
+function schoolRoadPages(): SeoPage[] {
+  const root = "/duong-den-truong";
+  const heading = LEARNING_INTRO[root][0];
+  const meta = learningMeta(root, tx);
+  const hazard = "/diem-nguy-hiem";
+  const [hazardName, hazardIntro] = LEARNING_INTRO[hazard];
+  return [
+    page(root, meta, `<h1>${esc(tx(heading))}</h1>` + p(meta.description) +
+      ul(STATIONS.map((s) => `${a(`${root}/${s.id}`, tx(s.name))} · ${esc(tx(s.short))}`)) +
+      relatedLearning([hazard]), breadcrumb([["Trang chủ", "/"], [heading, root]])),
+    ...STATIONS.map((s, i) => {
+      const next = STATIONS[i + 1];
+      const path = `${root}/${s.id}`;
+      return page(path, stationMeta(s, tx), `<h1>${esc(s.emoji + " " + tx(s.name))}</h1>` + p(tx(s.short)) +
+        `<h2>${esc(tx("Đây là đường gì?"))}</h2>` + ul(s.recognize.map((tip) => esc(tx(tip.text)))) +
+        `<h2>${esc(tx("Đi qua đoạn đường này thế nào cho an toàn?"))}</h2>` + ul(s.safe.map((tip) => esc(tx(tip.text)))) +
+        (s.pending ? p(tx(s.pending)) : "") +
+        `<h2>${esc(tx("3. Ghép biển"))}</h2>` +
+        (s.questions.length ? ul(s.questions.map((q) => esc(tx(q.prompt)))) : "") +
+        ul([a(root, tx("Bản đồ các trạm")), ...(next ? [a(`${root}/${next.id}`, tx(next.name))] : [])]),
+      breadcrumb([["Trang chủ", "/"], [heading, root], [s.name, path]]));
+    }),
+    page(hazard, learningMeta(hazard, tx), `<h1>${esc(tx(hazardName))}</h1>` + p(tx(hazardIntro)) +
+      relatedLearning([root]), breadcrumb([["Trang chủ", "/"], [hazardName, hazard]])),
+  ];
 }
 
 function knowledgeList(): SeoPage {
@@ -141,7 +241,7 @@ function knowledgeList(): SeoPage {
     meta,
     `<h1>${esc(tx("Khám phá kiến thức giao thông"))}</h1>` +
       p(meta.description) +
-      ul(LESSONS.map((l) => `${a(`/kien-thuc/${l.slug}`, tx("Bài {n}: {x}", { n: l.order, x: tx(l.title) }))} – ${esc(tx(l.summary))}`)),
+      ul(LESSONS.map((l) => `${a(`/kien-thuc/${l.slug}`, tx("Bài {n}: {x}", { n: l.order, x: tx(l.title) }))} – ${esc(tx(l.summary))}`)) + relatedLearning(topicPaths),
     breadcrumb([
       ["Trang chủ", "/"],
       ["Kiến thức", "/kien-thuc"],
@@ -292,7 +392,48 @@ function faqPage(): SeoPage {
   return page("/hoi-dap", meta, main, jsonLd);
 }
 
-/** Trang ứng dụng (trò chơi, công cụ): chỉ tiêu đề + mô tả + liên kết. */
+const PRACTICE_TITLES: Partial<Record<string, string>> = {
+  "/sa-hinh-a1": "Chạy thử sân sa hình xe máy",
+  "/mo-phong-tinh-huong-giao-thong": "Mô phỏng tình huống giao thông",
+  "/nhuong-duong": "Xe nào đi trước?",
+  "/choi": "Góc nhìn tài xế",
+};
+const practiceTitle = (path: string) => PRACTICE_TITLES[path];
+
+function practiceContent(path: string): string {
+  if (path === "/sa-hinh-a1") {
+    const devices = [
+      ["dien-thoai", "Chơi bằng điện thoại", "Cầm ngang. Tay trái bấm ◀ ▶ để lái, tay phải bấm GA / PHANH; nút xi nhan và còi ở trên nút lái. Có thể bật lái bằng nghiêng máy."],
+      ["ban-phim", "Chơi bằng bàn phím", "Phím mũi tên (hoặc W A S D) để ga, phanh, lái; Q / E xi nhan; phím cách là còi."],
+      ["tay-cam", "Chơi bằng tay cầm", "Cần trái lái, cò phải ga, vai phải phanh trước, cò trái phanh sau, mũi tên = xi nhan, vai trái = còi, cần phải = ngoái đầu."],
+    ];
+    return p(tx("Lái xe máy qua 4 bài theo đúng thứ tự: hình số 8 → đường thẳng → đường có vạch cản → đường gồ ghề. Điều khiển như game đua xe, nhìn từ sau lưng xe (3D) hoặc nhìn toàn sân. Chấm 100 điểm như bài thi (đạt từ 80) – đây là thi mô phỏng, không phải sát hạch thật. Đăng nhập để lưu kết quả.")) +
+      p(tx(SA_DISCLAIMER)) +
+      `<h2>${esc(tx("Chọn thiết bị"))}</h2>` +
+      ul(devices.map(([device, title, help]) => `${a(`/sa-hinh-a1/thu?tb=${device}`, tx(title))} · ${esc(tx(help))}`)) +
+      p(tx("Hình sân mô phỏng gần đúng (chờ đối chiếu Quy chuẩn trung tâm sát hạch); lộ trình trong hình số 8 là tạm."));
+  }
+  if (path === "/mo-phong-tinh-huong-giao-thong") {
+    return p(tx("Dựng tình huống trên đường – ngã tư, gần trường học, công trường, xe ưu tiên – rồi cho xe chạy theo luật: xem xe nào đi trước, xe nào phải nhường và vì sao, kèm căn cứ Luật 36/2024 và QCVN 41:2024.")) +
+      ul(["Tự dựng tình huống", "Câu trong đề thi (bộ 600 câu)", "Ví dụ của luật", "Tình huống của bạn", "Đoạn đường"].map((label) => esc(tx(label)))) +
+      `<p>${a("/nhuong-duong", tx("Xe nào đi trước?"))}</p>`;
+  }
+  if (path === "/nhuong-duong") {
+    return p(tx("Mỗi lần là một nút giao mới do máy sinh. Máy giải theo Luật Trật tự, an toàn giao thông đường bộ 2024 và QCVN 41:2024 – chỉ đưa ra những cảnh luật xác định được đáp án.")) +
+      ul(["Luyện tập", "Xếp hạng"].map((label) => esc(tx(label)))) +
+      ul([a("/mo-phong-tinh-huong-giao-thong", tx("Mô phỏng tình huống giao thông")), a("/minh-bach", tx("Nguồn và độ chính xác"))]);
+  }
+  if (path === "/choi") {
+    return p(tx("Ngồi vào ghế tài xế xe lớn để tự thấy vùng tài xế không nhìn thấy, rồi tìm chỗ đứng, cách đi an toàn trên đường đến trường. Mỗi trạm là một bài học có tính điểm – hoàn thành các trạm với từ 80% điểm trở lên trong tuần để nhận chứng nhận.")) +
+      LEVELS.map((level) =>
+        `<h2>${esc(tx(level.title))}</h2>` + p(tx(level.tagline)) + p(tx(level.lesson)) + ul(level.howTo.map((line) => esc(tx(line)))) +
+        `<p>${a(`/kien-thuc/${level.lessonSlug}`, tx("Bài học"))}</p>`,
+      ).join("") + `<p>${a("/sa-hinh-a1", tx("Sa hình A1"))}</p>`;
+  }
+  return "";
+}
+
+/** Trang ứng dụng công khai. Các công cụ học có thêm hướng dẫn đọc được khi chưa chạy JavaScript. */
 const APP_PAGES = [
   "/nhuong-duong",
   "/mo-phong-tinh-huong-giao-thong",
@@ -310,11 +451,12 @@ const APP_PAGES = [
 function appPages(): SeoPage[] {
   return APP_PAGES.map((path) => {
     const m = trMeta(STATIC_META[path], tx);
+    const heading = practiceTitle(path);
     return page(
       path,
       m,
-      `<h1>${esc(m.title.replace(/ \| Giao Thông Học Đường$/, ""))}</h1>` +
-        p(m.description) +
+      `<h1>${esc(heading ? tx(heading) : m.title.replace(/ \| Giao Thông Học Đường$/, ""))}</h1>` +
+        p(m.description) + practiceContent(path) +
         p(tx("Trang này là ứng dụng chạy trên trình duyệt – hãy mở bằng trình duyệt có bật JavaScript để sử dụng.")),
     );
   });
@@ -525,6 +667,8 @@ export function seoPages(lang: Lang = "vi"): SeoPage[] {
   return [
     home(),
     knowledgeList(),
+    ...topicPages(),
+    ...schoolRoadPages(),
     ...lessonPages(),
     ...vehiclePages(),
     ...thoatDiemMuPages(),

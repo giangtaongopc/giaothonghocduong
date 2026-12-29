@@ -220,8 +220,12 @@ function Remember({ icon, children }: { icon: ReactNode; children: ReactNode }) 
   );
 }
 
+import { learningMeta } from "@/seo/contentMeta";
+import { useContentMeta } from "@/seo/useContentMeta";
+
 export default function ChargingSafety() {
   const tx = useTx("sacPin");
+  useContentMeta(learningMeta("/chuyen-de/sac-pin-an-toan", tx));
   const [seed, setSeed] = useState(newSeed);
   const scene = useMemo(() => makeScene(seed), [seed]);
   const [marked, setMarked] = useState<Set<HazardId>>(new Set());

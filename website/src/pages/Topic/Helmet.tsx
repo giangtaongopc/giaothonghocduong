@@ -204,8 +204,12 @@ export function HelmetExplorer() {
   );
 }
 
+import { learningMeta } from "@/seo/contentMeta";
+import { useContentMeta } from "@/seo/useContentMeta";
+
 export default function Helmet() {
   const tx = useTx("muBaoHiem");
+  useContentMeta(learningMeta("/chuyen-de/mu-bao-hiem", tx));
   return (
     <>
       <PageHeader

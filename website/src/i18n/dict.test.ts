@@ -21,7 +21,9 @@ for (const [area, spec] of Object.entries(AREAS) as [Area, AreaSpec][]) {
     });
 
     it('phủ hết nội dung và câu tx("…") trong các tệp giao diện', () => {
-      const missing = requiredKeys(area).filter((s) => !(s in spec.dicts.en));
+      // HTML xuất sẵn dùng seoTx, tra tất cả khu vực trước khi giữ nguyên câu tiếng Việt.
+      const dicts = area === "seo" ? Object.values(AREAS).map((item) => item.dicts.en) : [spec.dicts.en];
+      const missing = requiredKeys(area).filter((s) => !dicts.some((dict) => s in dict));
       expect(missing).toEqual([]);
     });
   });

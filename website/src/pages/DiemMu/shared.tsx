@@ -8,6 +8,7 @@ import type { Vai } from "@/diemMu/types";
 import { dmImageUrl, type DmImage } from "@/lib/diemMuApi";
 import { useLang } from "@/i18n";
 import { setDocumentMeta } from "@/seo/meta";
+import { useNoIndex } from "@/seo/useNoIndex";
 
 /** Dòng bắt buộc trên mọi trang Thoát Điểm Mù. */
 export function ThamDinhNote({ className = "" }: { className?: string }) {
@@ -28,14 +29,7 @@ export function useDiemMuMeta(title: string, description: string, mo: boolean) {
   useEffect(() => {
     setDocumentMeta({ title: `${title} | Giao Thông Học Đường`, description });
   }, [title, description]);
-  useEffect(() => {
-    if (!chan) return;
-    const m = document.createElement("meta");
-    m.name = "robots";
-    m.content = "noindex";
-    document.head.appendChild(m);
-    return () => m.remove();
-  }, [chan]);
+  useNoIndex(chan);
 }
 
 /** Ảnh thu nhỏ (thẻ nhóm / danh sách): ảnh bìa đã đăng, chưa có thì khung "Đang cập nhật ảnh". */

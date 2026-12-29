@@ -226,11 +226,15 @@ function Quiz({ questions, onFinish }: { questions: readonly SignQuestion[]; onF
   );
 }
 
+import { stationMeta } from "@/seo/contentMeta";
+import { useContentMeta } from "@/seo/useContentMeta";
+
 export default function RouteStation() {
   const { id = "" } = useParams();
   const tx = useTx("duongDen");
   const { stations } = useLearn();
   const station = stations.find((s) => s.id === id);
+  useContentMeta(station ? stationMeta(station, tx) : undefined);
   const [step, setStep] = useState<Step>("nhan-dien");
   if (!station) return <NotFound />;
   const nextStation = stations[stations.indexOf(station) + 1] as (typeof stations)[number] | undefined;
