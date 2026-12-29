@@ -1377,7 +1377,24 @@ describe("nhóm 8 – địa hình và công trình (đèo, đỉnh dốc cầu,
   const IDS20 = ["BM096", "BM097", "BM098", "BM100"];
   const IDS21 = ["BM101", "BM103", "BM105"];
   const IDS22 = ["BM106", "BM107", "BM108", "BM109"];
-  const TAT_CA = [...IDS, ...IDS10, ...IDS11, ...IDS12, ...IDS13, ...IDS14, ...IDS15, ...IDS16, ...IDS17, ...IDS18, ...IDS19, ...IDS20, ...IDS21, ...IDS22];
+  const IDS23 = ["BM111", "BM113", "BM114"];
+  const TAT_CA = [
+    ...IDS,
+    ...IDS10,
+    ...IDS11,
+    ...IDS12,
+    ...IDS13,
+    ...IDS14,
+    ...IDS15,
+    ...IDS16,
+    ...IDS17,
+    ...IDS18,
+    ...IDS19,
+    ...IDS20,
+    ...IDS21,
+    ...IDS22,
+    ...IDS23,
+  ];
   /** Vỉa hè hạ thấp (z < 0) trước cổng trường: xe máy được lên xuống chỗ đỗ. */
   const heHaThap = (g: Scene["ground"][number]) => g.kind === "sidewalk" && g.z < 0;
   const laNguoi = (type: string) => type.startsWith("nguoi") || type.startsWith("hoc_sinh") || type === "tre_em" || type === "cong_nhan" || type === "trau_bo";
@@ -2688,5 +2705,97 @@ describe("nhóm 22 – hầm đường bộ", () => {
     expect(vaoCua("wrong")).toBeGreaterThan(60);
     expect(vaoCua("right")).toBeLessThan(40);
     for (const v of ["wrong", "right"] as const) expect(moc(sc, v, "xi_nhan")).toEqual([]);
+  });
+});
+
+describe("nhóm 23 – vòng xuyến", () => {
+  const v23 = vocab as Vocab;
+  const IDS = ["BM111", "BM113", "BM114"];
+  const doc = (id: string) => JSON.parse(readFileSync(resolve(D, `${id}.json`), "utf8")) as Scene;
+  const moc = (sc: Scene, v: "wrong" | "right", loai: string, by = "p") =>
+    (sc.variants[v].events as { t: number; type: string; by?: string }[]).filter((e) => e.type === loai && (e.by ?? by) === by).map((e) => e.t);
+  const tuThe = (sc: Scene, v: "wrong" | "right", id: string, t: number) =>
+    poseOf(
+      sc,
+      v,
+      sc.actors.find((a) => a.id === id)!,
+      t,
+    );
+  const khuat = (sc: Scene, v: "wrong" | "right", t: number) => tamNhinVe(sc, v23, v, t).tt.ds.some((x) => x.actor.id === "h");
+
+  it("mọi xe trong vòng chạy ngược chiều kim đồng hồ quanh đảo; bốn lối vào đều có biển R.303", () => {
+    for (const id of IDS) {
+      const sc = doc(id);
+      expect(sc.signs.map((s) => s.code)).toEqual(["R.303", "R.303", "R.303", "R.303"]);
+      for (const v of ["wrong", "right"] as const)
+        for (const a of sc.actors)
+          for (let t = 0; t < sc.variants[v].duration; t += 0.25) {
+            const p = tuThe(sc, v, a.id, t);
+            const r = Math.hypot(p.x, p.y);
+            if (r > 21 || p.v < 0.5) continue;
+            // hướng chạy hợp với hướng tiếp tuyến ngược chiều kim đồng hồ
+            expect(Math.cos(p.h - Math.atan2(p.y, p.x) - Math.PI / 2), `${id} ${v} ${a.id} ${t}`).toBeGreaterThan(0.3);
+          }
+    }
+  });
+
+  it("BM111: ô tô sau xe tải bị thân xe che tới lúc Bạn đã vào; Nên làm dừng ở mép, chờ cả ô tô qua, nhìn trái rồi mới vào", () => {
+    const sc = doc("BM111");
+    const [vao] = moc(sc, "wrong", "vao_vong");
+    const [thay] = moc(sc, "wrong", "seen");
+    expect(thay).toBeGreaterThan(vao);
+    expect(khuat(sc, "wrong", vao - 0.4)).toBe(true);
+    expect(khuat(sc, "wrong", thay + 0.2)).toBe(false);
+    expect(moc(sc, "wrong", "collision")[0] - thay).toBeGreaterThan(0.7);
+    const [dung] = moc(sc, "right", "wait");
+    const [di] = moc(sc, "right", "vao_vong");
+    const [nhin] = moc(sc, "right", "nhin");
+    const p = tuThe(sc, "right", "p", dung + 0.5);
+    expect(p.v).toBeLessThan(0.1);
+    expect(Math.hypot(p.x, p.y)).toBeGreaterThan(23.5);
+    expect(nhin).toBeLessThan(di);
+    for (const id of ["h", "t"]) expect(tuThe(sc, "right", id, nhin).x).toBeGreaterThan(p.x);
+  });
+
+  it("BM113: lúc nhìn thoáng qua ô tô đang khuất sau cây; Nên làm thấy sớm hơn và dừng nhường trước khi ô tô tới", () => {
+    const sc = doc("BM113");
+    const thongThoang = (v: "wrong" | "right", t: number) => {
+      const [a, b] = [tuThe(sc, v, "p", t), tuThe(sc, v, "h", t)];
+      const cay = sc.objects.find((o) => o.kind === "planter")!;
+      // đoạn nối hai xe có cắt vòng tròn tiểu cảnh giữa đảo không
+      const [dx, dy] = [b.x - a.x, b.y - a.y];
+      const k = Math.min(1, Math.max(0, -(a.x * dx + a.y * dy) / (dx * dx + dy * dy)));
+      return Math.hypot(a.x + k * dx, a.y + k * dy) > cay.l! / 2;
+    };
+    const [lieu] = moc(sc, "wrong", "tuong_trong");
+    expect(thongThoang("wrong", lieu)).toBe(false);
+    const [thayMuon] = moc(sc, "wrong", "seen");
+    const [thaySom] = moc(sc, "right", "seen");
+    expect(thaySom).toBeLessThan(thayMuon - 1.5);
+    expect(thongThoang("right", thaySom + 0.2)).toBe(true);
+    const [dung] = moc(sc, "right", "wait");
+    const [di] = moc(sc, "right", "vao_vong");
+    expect(tuThe(sc, "right", "p", dung + 0.5).v).toBeLessThan(0.1);
+    expect(tuThe(sc, "right", "h", di).x).toBeGreaterThan(tuThe(sc, "right", "p", di).x + 5);
+  });
+
+  it("BM114: Đừng làm cắt từ làn trong không xi nhan; Nên làm xi nhan, nhìn, cho xe máy qua, sang làn ngoài rồi mới ra", () => {
+    const sc = doc("BM114");
+    expect(sc.variants.wrong.xiNhan!.p).toEqual([]);
+    const [cat] = moc(sc, "wrong", "cat_ra");
+    const p = tuThe(sc, "wrong", "p", cat);
+    expect(Math.hypot(p.x, p.y)).toBeLessThan(17.5);
+    const [xn] = moc(sc, "right", "xi_nhan");
+    const [nhin] = moc(sc, "right", "nhin");
+    const [doi] = moc(sc, "right", "chuyen_lan");
+    const [ra] = moc(sc, "right", "ra_vong");
+    expect(xn).toBeLessThan(nhin);
+    expect(nhin).toBeLessThan(doi);
+    expect(doi).toBeLessThan(ra);
+    const [a, b] = [tuThe(sc, "right", "p", doi), tuThe(sc, "right", "h", doi)];
+    // lúc đổi làn xe máy đã ở hẳn phía trước đầu ô tô
+    expect((b.x - a.x) * Math.cos(a.h) + (b.y - a.y) * Math.sin(a.h)).toBeGreaterThan(3.5);
+    const q = tuThe(sc, "right", "p", ra);
+    expect(Math.hypot(q.x, q.y)).toBeGreaterThan(19.5);
   });
 });

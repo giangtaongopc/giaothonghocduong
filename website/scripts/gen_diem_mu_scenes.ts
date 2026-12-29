@@ -58,6 +58,8 @@
 //     khẩn cấp, cắt nhiều làn để kịp lối ra; biển I.443, I.449 của ngân hàng sai mã, đổi sang IE.467a, IE.474.
 // 24. Nhóm 22 "Hầm đường bộ" BM106–BM109 (28/12/2026): dựng ở scripts/diem-mu-canh/nhom22.ts – mắt chưa quen tối khi vào hầm, chói ở cửa ra, xe tải che
 //     xe hỏng, vách hầm cong che dòng xe ùn; hình hầm ở Sim/Ham.tsx.
+// 25. Nhóm 23 "Vòng xuyến" BM111, BM113, BM114 (29/12/2026): dựng ở scripts/diem-mu-canh/nhom23.ts – xe tải trong vòng che ô tô chạy sau, cây trên đảo
+//     che nhánh đối diện, ô tô làn trong cắt ra lối thoát ép xe máy làn ngoài.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -84,6 +86,7 @@ import { vaBM091, vaBM093, vaBM094, vaBM095 } from "./diem-mu-canh/nhom19.ts";
 import { vaBM096, vaBM097, vaBM098, vaBM100 } from "./diem-mu-canh/nhom20.ts";
 import { vaBM101, vaBM103, vaBM105 } from "./diem-mu-canh/nhom21.ts";
 import { vaBM106, vaBM107, vaBM108, vaBM109 } from "./diem-mu-canh/nhom22.ts";
+import { vaBM111, vaBM113, vaBM114 } from "./diem-mu-canh/nhom23.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const nguon = resolve(root, "../nganhangthoatdiemmu/Sinh Tinh Huong Auto");
@@ -178,6 +181,9 @@ const DA_LAM = [
   "BM107",
   "BM108",
   "BM109",
+  "BM111",
+  "BM113",
+  "BM114",
 ];
 
 const DO_XE = (x: number, y: number, facing = 0): Sign => ({ code: "I.408", x, y, facing, label: "Nơi đỗ xe" });
@@ -439,6 +445,9 @@ const VA_CANH: Record<string, (sc: SceneJson) => void> = {
   BM107: (sc) => (vaBM107(sc), khungChuaXuatPhat(sc)),
   BM108: (sc) => (vaBM108(sc), khungChuaXuatPhat(sc)),
   BM109: (sc) => (vaBM109(sc), khungChuaXuatPhat(sc)),
+  BM111: (sc) => (vaBM111(sc), khungChuaXuatPhat(sc)),
+  BM113: (sc) => (vaBM113(sc), khungChuaXuatPhat(sc)),
+  BM114: (sc) => (vaBM114(sc), khungChuaXuatPhat(sc)),
 };
 
 /**
