@@ -552,9 +552,20 @@ Dựng lại ở `scripts/diem-mu-canh/nhom22.ts`, hình hầm ở `Sim/Ham.tsx`
 
 **Cần thầy cô xem**: (a) BM108 xe tải và Bạn vòng qua xe hỏng trong hầm có bị coi là "vượt" theo Điều 14 khoản 6 điểm k hay không; (b) luật chỉ ghi khoảng cách đặt cảnh báo xe hỏng "bảo đảm an toàn", bản dựng không nêu số mét; (c) hình biển W.240, P.127 vẽ lại, cần đối chiếu bản in.
 
+## Nhóm 23 – Vòng xuyến (29/12/2026)
+
+Dựng ở `scripts/diem-mu-canh/nhom23.ts`. Ngân hàng không có BM110, BM112.
+
+- **Hình vòng xuyến là giả định:** đảo bán kính 14 m (BM113: 12 m), vành xe chạy 9 m chia hai làn, bốn nhánh vuông góc có dải phân cách, mỗi chiều một làn 3,5 m và một làn 3 m. Tốc độ 17–27 km/h, gia tốc, thời gian phản xạ 0,75 s, khoảng cách ô tô sau xe tải, chiều cao cây (2,6–3,2 m) cũng là số giả định.
+- **Biển R.303** đặt ở cả bốn lối vào. Không vẽ vạch nhường đường 7.2 vì vạch này đi cùng biển W.208.
+- **BM111:** ô tô khuất sau thân xe tải tới sau lúc Bạn bắt đầu vào vòng. Nên làm dừng ở mép vòng, đợi cả ô tô qua, nhìn trái rồi mới vào.
+- **BM113:** ô tô chỉ khuất sau cây lúc Bạn còn ở xa; khi tới gần thì đã nhìn thấy được. Vì vậy cái sai được dựng là chỉ nhìn thoáng qua một lần rồi không nhìn trái lại, đúng lời ngân hàng "tưởng trống".
+- **BM114:** Nên làm xi nhan phải ngay khi vào hẳn trong vòng để kịp nhường và đổi làn. Cần thầy cô xem: thời điểm bật xi nhan ra khỏi vòng xuyến (luật chỉ yêu cầu có tín hiệu trước khi chuyển làn, chuyển hướng).
+- Căn cứ: BM111, BM113 Điều 22 khoản 3; BM114 Điều 13 khoản 2 và Điều 15 khoản 2 Luật 36/2024/QH15. Vẫn là đề xuất chờ thẩm định.
+
 ## Căn cứ pháp luật tách theo Đừng làm / Nên làm (27/12/2026, góp ý của chủ dự án)
 
-`can-cu.json` nay ghi hai danh sách cho mỗi tình huống: `sai` (điều bị làm trái) và `dung` (điều được làm đúng); khung Căn cứ pháp luật trên trang đổi theo cách làm đang xem. Đã soát lại cả 100 tình huống (nhóm 23 trở đi chưa dựng cảnh nên phải soát lại lúc dựng). Tất cả vẫn là **đề xuất chờ thẩm định**.
+`can-cu.json` nay ghi hai danh sách cho mỗi tình huống: `sai` (điều bị làm trái) và `dung` (điều được làm đúng); khung Căn cứ pháp luật trên trang đổi theo cách làm đang xem. Đã soát lại cả 100 tình huống (nhóm 24 trở đi chưa dựng cảnh nên phải soát lại lúc dựng). Tất cả vẫn là **đề xuất chờ thẩm định**.
 
 - Có test quét mọi cảnh: Bạn đè hoặc qua vạch vàng liền ở Đừng làm thì phải trích Điều 11 khoản 2 điểm d + QCVN 41 vạch 1.2; Nên làm không được đè vạch liền.
 - **BM005, BM076, BM078** đổi tim đường từ liền sang đứt. BM005: Nên làm phải sang trái để tránh xe đỗ. BM076, BM078: xe dài buộc phải lấn qua tim đường; QCVN 41:2024 mục G1.1 chỉ cho dùng vạch 1.2 khi làn đủ rộng cho xe lớn.
