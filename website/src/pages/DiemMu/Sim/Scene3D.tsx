@@ -51,7 +51,9 @@ import { Bo, DoNguoiChan, DongRom, HangCay, MayGat, MayKeo, RoMoocLua, TayGio } 
 import { SeatRig, type DongHo, type SeatPose } from "@/game/levels/goc-nhin-da-tinh-huong/SeatRig";
 import { CotA3D, DoDac3D, TiaCotA3D, tuTheMat, useVangNguoi } from "./TrangBi3D";
 import { ChiLop, KhungNho, LOP_KHUNG_NHO, loaiGhe, xeLonCua } from "./MatBan";
+import { laTangHam } from "@/diemMu/scene/ham";
 import { HamCuaCanh, useLopNui } from "./Ham";
+import { CotHam, HINH_PHU, TangHamCuaCanh } from "./TangHam";
 import { MoiTruong3D, troiCua, useLopPhu } from "./MoiTruong3D";
 import { RigidVehicleBody, type RigidVehicleId } from "@/game/components/BigVehicles";
 import type { Signal } from "@/game/components/Truck";
@@ -567,6 +569,7 @@ function Vat({ o, vocab, i }: { o: SceneObject; vocab: Vocab; i: number }) {
   if (o.kieu === "ta_luy") return <TaLuy o={o} />;
   if (o.kieu === "nui_xa") return <NuiXa o={o} />;
   if (o.kieu === "pha") return <Pha o={o} />;
+  if (o.kieu === "cot_ham") return <CotHam o={o} />;
   if (o.kieu === "cau_son") return <LanCanSon o={o} />;
   if (o.kieu === "mo_cau") return <MoCau o={o} />;
   if (o.kieu === "bui_ram") return <BuiRam o={o} i={i} />;
@@ -974,6 +977,7 @@ const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: V
           o.kieu === "rao_day" ||
           o.kieu === "khoi_che" ||
           o.kieu === "ham" ||
+          laTangHam(o) ||
           o.kieu === "den_ngang" ||
           o.kieu === "can_chan" ? null : (
             <Vat key={i} o={o} vocab={vocab} i={i} />
@@ -989,6 +993,7 @@ const NenTinh = memo(function NenTinh({ scene, vocab }: { scene: Scene; vocab: V
       {scene.objects.map((o, i) => (o.kieu === "nha_hang" || o.kieu === "cong" || o.kieu === "cong_truong" ? <BangTenVat key={"bt" + i} o={o} /> : null))}
       <HangXeDo scene={scene} />
       <HamCuaCanh scene={scene} />
+      <TangHamCuaCanh scene={scene} />
       {scene.objects.map((o, i) => (o.kind === "triangle" && !o.hien ? <TamGiac key={"tg" + i} o={o} /> : null))}
       {scene.signs.map((s, i) => (laBienCaoToc(s.code) ? <BienCaoToc key={"ct" + i} s={s} /> : null))}
       {/* mặt cầu vượt phía trên: trong mờ để máy Toàn cảnh / Trên cao vẫn thấy nút giao dưới gầm cầu */}
@@ -1210,7 +1215,7 @@ function LopKhuat3D({ scene, vocab, variant, layT, hien }: { scene: Scene; vocab
   return (
     <>
       {bo.map((b) => (
-        <mesh key={b.id + b.k} geometry={b.geo} material={b.mat} renderOrder={3} frustumCulled={false} />
+        <mesh key={b.id + b.k} userData={HINH_PHU} geometry={b.geo} material={b.mat} renderOrder={3} frustumCulled={false} />
       ))}
     </>
   );
@@ -1789,10 +1794,10 @@ function XeView({
           ))}
         </group>
       )}
-      <mesh ref={vong} visible={false} material={VONG_DO} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.25, 0]} renderOrder={4}>
+      <mesh ref={vong} userData={HINH_PHU} visible={false} material={VONG_DO} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.25, 0]} renderOrder={4}>
         <ringGeometry args={[Math.max(L, W) / 2 + 0.5, Math.max(L, W) / 2 + 0.8, 32]} />
       </mesh>
-      <mesh ref={vongQuet} visible={false} material={VONG_QUET} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.26, 0]} renderOrder={4}>
+      <mesh ref={vongQuet} userData={HINH_PHU} visible={false} material={VONG_QUET} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.26, 0]} renderOrder={4}>
         <ringGeometry args={[Math.max(L, W) / 2 + 0.95, Math.max(L, W) / 2 + 1.25, 32]} />
       </mesh>
       {ghiNhan(scene, actor) && (
@@ -1869,8 +1874,8 @@ function QuyDao({ scene, variant, actor, layT, L }: { scene: Scene; variant: Var
   });
   return (
     <>
-      <instancedMesh ref={inst} args={[gachGeo, mat, MAX_GACH]} frustumCulled={false} renderOrder={2} />
-      <mesh ref={dau} geometry={dauGeo} material={mat} visible={false} renderOrder={2} />
+      <instancedMesh ref={inst} userData={HINH_PHU} args={[gachGeo, mat, MAX_GACH]} frustumCulled={false} renderOrder={2} />
+      <mesh ref={dau} userData={HINH_PHU} geometry={dauGeo} material={mat} visible={false} renderOrder={2} />
     </>
   );
 }

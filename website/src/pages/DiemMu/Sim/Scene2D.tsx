@@ -121,7 +121,7 @@ export function Scene2D({
       {scene.objects.map((o, i) => {
         // trụ cầu nằm dưới mặt cầu: nhìn từ trên xuống không thấy
         if (o.kind === "pillar" && scene.terrain && scene.ground.some((g) => g.doc && pointInPoly([o.x, o.y], g.poly))) return null;
-        if (o.kieu === "khoi_che" || o.kieu === "nui_xa" || !hienVat(o, variant, t)) return null;
+        if (o.kieu === "khoi_che" || o.kieu === "tran_tang_ham" || o.kieu === "nui_xa" || !hienVat(o, variant, t)) return null;
         const d = vocab.objects[o.kind];
         const mau =
           o.kieu === "vach_nui" ? "#8F7E69" : o.kind === "bus_shelter" ? "#5B9BD5" : o.kieu === "mo_cau" ? "#E03131" : (o.mau ?? d?.color ?? "#adb5bd");
@@ -147,6 +147,15 @@ export function Scene2D({
             </g>
           );
         }
+        if (o.kieu === "vach_tang_ham")
+          return <polyline key={i} points={pts(lechTim(o.poly!, -0.2))} fill="none" stroke="#59626B" strokeWidth={0.4} strokeLinejoin="round" />;
+        if (o.kieu === "guong_cau")
+          // gương cầu lồi: vành cam, mặt gương quay vào khúc cong
+          return (
+            <g key={i} transform={`translate(${o.x} ${-o.y}) rotate(${(-o.rot * 180) / Math.PI}) scale(${Math.max(1, phong * 0.8)})`}>
+              <path d="M0,-0.7 A0.9,0.9 0 0 1 0,0.7 Z" fill="#DDEBF3" stroke="#F76707" strokeWidth={0.2} />
+            </g>
+          );
         if (o.kind === "triangle")
           // biển tam giác cảnh báo sau xe hỏng: ký hiệu phóng to cho dễ thấy
           return (
