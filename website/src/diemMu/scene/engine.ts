@@ -363,6 +363,20 @@ export function chuSuKien(s: Scene, e: SceneEvent, variant?: VariantId): string 
       return `${nhan(s, e.by)} dừng ngoài vùng lùi theo hiệu của người cảnh giới`;
     case "xe_vao_cho":
       return `${nhan(s, e.by)} đã vào chỗ và dừng hẳn`;
+    case "ra_cong":
+      return `${nhan(s, e.by)} ra cổng mà không giảm tốc, không quan sát`;
+    case "chay_tien_khuat":
+      return `${nhan(s, e.by)} vẫn chạy tiến khi hàng che kín phía trước`;
+    case "vao_loi":
+      return `${nhan(s, e.by)} bước vào lối xe nâng, tưởng người lái đã thấy mình`;
+    case "chay_lui":
+      return `${nhan(s, e.by)} chạy lùi thật chậm vì hàng che phía trước`;
+    case "dung_xa":
+      return `${nhan(s, e.by)} đứng chờ ngoài lối xe nâng`;
+    case "bam_theo":
+      return `${nhan(s, e.by)} bám theo xe phía trước, không nhìn hai bên`;
+    case "theo_bao_ve":
+      return `${nhan(s, e.by)} dừng theo hiệu của bảo vệ cổng`;
     case "vao_ham":
       return `${nhan(s, e.by)} vào hầm, mắt chưa quen với bóng tối`;
     case "choi_cua_ham":

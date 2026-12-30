@@ -1692,21 +1692,29 @@
   },
   "BM126": {
    "sai": [
-    "12.3.c"
+    "12.3.c",
+    "15.2",
+    "15.3"
    ],
    "dung": [
-    "12.3.c"
+    "12.3.c",
+    "15.2",
+    "15.3"
    ],
-   "ghi_chu": "Đây là đường nội bộ (cảng, nhà máy): Luật Trật tự, an toàn giao thông đường bộ có áp dụng hay không còn phải kiểm tra phạm vi và nội quy của khu vực."
+   "ghi_chu": "Lối ra cổng nhà máy có được coi là đường nhánh để áp dụng quy tắc nhường đường tại nơi giao nhau hay không còn chờ thầy cô, chuyên gia xác nhận."
   },
   "BM128": {
    "sai": [
-    "12.3.c"
+    "12.3.c",
+    "15.2",
+    "15.3"
    ],
    "dung": [
-    "12.3.c"
+    "12.3.c",
+    "15.2",
+    "15.3"
    ],
-   "ghi_chu": "Đây là đường nội bộ (cảng, nhà máy): Luật Trật tự, an toàn giao thông đường bộ có áp dụng hay không còn phải kiểm tra phạm vi và nội quy của khu vực."
+   "ghi_chu": "Lối ra cổng nhà máy có được coi là đường nhánh để áp dụng quy tắc nhường đường tại nơi giao nhau hay không còn chờ thầy cô, chuyên gia xác nhận."
   },
   "BM070": {
    "sai": [],
