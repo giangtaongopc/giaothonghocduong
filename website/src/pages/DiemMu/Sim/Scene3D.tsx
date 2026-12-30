@@ -55,6 +55,7 @@ import { laTangHam } from "@/diemMu/scene/ham";
 import { HamCuaCanh, useLopNui } from "./Ham";
 import { CotHam, HINH_PHU, TangHamCuaCanh } from "./TangHam";
 import { CauBo, ContainerChong, XeNangCont } from "./CangBien";
+import { CongNhaMay, KienHang, XeNang } from "./NhaMay";
 import { MoiTruong3D, troiCua, useLopPhu } from "./MoiTruong3D";
 import { RigidVehicleBody, type RigidVehicleId } from "@/game/components/BigVehicles";
 import type { Signal } from "@/game/components/Truck";
@@ -572,6 +573,8 @@ function Vat({ o, vocab, i }: { o: SceneObject; vocab: Vocab; i: number }) {
   if (o.kieu === "pha") return <Pha o={o} />;
   if (o.kieu === "cot_ham") return <CotHam o={o} />;
   if (o.kieu === "cau_bo") return <CauBo o={o} />;
+  if (o.kieu === "kien_hang") return <KienHang o={o} />;
+  if (o.kieu === "cong_nha_may") return <CongNhaMay o={o} />;
   if (o.kind === "container_stack") return <ContainerChong o={o} />;
   if (o.kieu === "cau_son") return <LanCanSon o={o} />;
   if (o.kieu === "mo_cau") return <MoCau o={o} />;
@@ -1743,6 +1746,8 @@ function XeView({
           <XeCuuHo L={L} W={W} H={H} mau={mau} layT={layT} />
           {actor.suCo && <DenSuCo actor={actor} L={L} W={W} layT={layT} />}
         </>
+      ) : actor.type === "xe_nang" ? (
+        <XeNang L={L} W={W} H={H} mau={mau} lui={dangLui(scene, variant, actor, 1)} />
       ) : actor.type === "xe_nang_cont" ? (
         <XeNangCont L={L} W={W} H={H} mau={mau} />
       ) : actor.type === "cong_nhan" ? (

@@ -95,8 +95,8 @@
  "BM121": {"sai":["22.2","12.3.c"],"dung":["22.2","12.3.c"],"ghi_chu":"Đây là đường nội bộ (cảng, nhà máy): Luật Trật tự, an toàn giao thông đường bộ có áp dụng hay không còn phải kiểm tra phạm vi và nội quy của khu vực."},
  "BM123": {"sai":["16.1"],"dung":["16.1"],"ghi_chu":"Khoản luật trích là trách nhiệm của người lái khi lùi xe. Bãi container là đường nội bộ: Luật Trật tự, an toàn giao thông đường bộ có áp dụng hay không còn phải kiểm tra phạm vi và nội quy của cảng."},
  "BM125": {"sai":["30.1.b"],"dung":["30.1.b"],"ghi_chu":"Mô phỏng dựng trên đường dẫn vào cảng. Nếu đoạn đường do cảng quản lý thì còn phải kiểm tra phạm vi áp dụng của luật và nội quy của khu vực."},
- "BM126": {"sai":["12.3.c"],"dung":["12.3.c"],"ghi_chu":"Đây là đường nội bộ (cảng, nhà máy): Luật Trật tự, an toàn giao thông đường bộ có áp dụng hay không còn phải kiểm tra phạm vi và nội quy của khu vực."},
- "BM128": {"sai":["12.3.c"],"dung":["12.3.c"],"ghi_chu":"Đây là đường nội bộ (cảng, nhà máy): Luật Trật tự, an toàn giao thông đường bộ có áp dụng hay không còn phải kiểm tra phạm vi và nội quy của khu vực."},
+ "BM126": {"sai":["12.3.c","15.2","15.3"],"dung":["12.3.c","15.2","15.3"],"ghi_chu":"Lối ra cổng nhà máy có được coi là đường nhánh để áp dụng quy tắc nhường đường tại nơi giao nhau hay không còn chờ thầy cô, chuyên gia xác nhận."},
+ "BM128": {"sai":["12.3.c","15.2","15.3"],"dung":["12.3.c","15.2","15.3"],"ghi_chu":"Lối ra cổng nhà máy có được coi là đường nhánh để áp dụng quy tắc nhường đường tại nơi giao nhau hay không còn chờ thầy cô, chuyên gia xác nhận."},
  "BM070": {"sai":[],"dung":[],"ghi_chu":"Hành trình của ghe, tàu trên sông không thuộc Luật Trật tự, an toàn giao thông đường bộ. Cần đối chiếu pháp luật về giao thông đường thủy nội địa và quy định về luồng chạy; hiện chưa có văn bản này trong kho căn cứ."},
  "BM122": {"sai":[],"dung":[],"ghi_chu":"Khu vực xe nâng, thiết bị cảng: chưa xác định được điều luật đường bộ phù hợp. Cần đối chiếu quy tắc an toàn của cảng và chuyên gia."},
  "BM127": {"sai":[],"dung":[],"ghi_chu":"Quy tắc vận hành xe nâng và an toàn nơi làm việc: ngoài Luật Trật tự, an toàn giao thông đường bộ, cần chuyên gia đối chiếu."}
