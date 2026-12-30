@@ -53,14 +53,19 @@ export function useDiemMuMeta(title: string, description: string, mo: boolean) {
   useNoIndex(chan);
 }
 
-/** Ảnh thu nhỏ (thẻ nhóm / danh sách): ảnh bìa đã đăng, chưa có thì khung "Đang cập nhật ảnh". */
-export function AnhNho({ img, className = "" }: { img: DmImage | null | undefined; className?: string }) {
+/**
+ * Ảnh thu nhỏ (thẻ nhóm / danh sách): ảnh bìa đã đăng, chưa có thì khung "Đang cập nhật ảnh". `dich`: hàm dịch của nhóm chứa ảnh.
+ * Bản tiếng nước ngoài chưa có câu dịch thì để trống alt (tên nhóm / tình huống nằm ngay cạnh ảnh), không đọc ra tiếng Việt.
+ */
+export function AnhNho({ img, dich, className = "" }: { img: DmImage | null | undefined; dich?: Tx; className?: string }) {
+  const lang = useLang();
   const url = img ? dmImageUrl(img.path) : null;
   if (!img || !url) return <KhungChuaAnh className={className} />;
+  const alt = dich?.(img.alt) ?? img.alt;
   return (
     <img
       src={url}
-      alt={img.alt}
+      alt={lang !== "vi" && alt === img.alt ? "" : alt}
       loading="lazy"
       decoding="async"
       className={`aspect-[16/10] bg-line object-cover ${/(^|\s)w-/.test(className) ? "" : "w-full"} ${className}`}
@@ -115,15 +120,15 @@ export function ChuaCoDuLieu() {
   );
 }
 
-/** Thẻ một tình huống (ảnh + tên + vai) ở trang nhóm và kết quả tìm kiếm. `tim`: chữ đang tìm, tô đậm trong tên. */
-export function TheTinhHuong({ t, img, tim = "", nhom }: { t: TinhHuong; img: DmImage | null | undefined; tim?: string; nhom?: string }) {
+/** Thẻ một tình huống (ảnh + tên + vai) ở trang nhóm và kết quả tìm kiếm. `tim`: chữ đang tìm, tô đậm trong tên. `dich`: hàm dịch của nhóm. */
+export function TheTinhHuong({ t, img, dich, tim = "", nhom }: { t: TinhHuong; img: DmImage | null | undefined; dich?: Tx; tim?: string; nhom?: string }) {
   const { tx } = useDich();
   return (
     <Link
       to={`/thoat-diem-mu/${t.id}`}
       className="group flex h-full gap-4 overflow-hidden rounded-[var(--radius-card)] border-2 border-line bg-white p-3 shadow-[var(--shadow-card)] transition-colors hover:border-primary focus-visible:border-primary"
     >
-      <AnhNho img={img} className="w-28 shrink-0 self-start overflow-hidden rounded-xl sm:w-36 [&>span]:hidden" />
+      <AnhNho img={img} dich={dich} className="w-28 shrink-0 self-start overflow-hidden rounded-xl sm:w-36 [&>span]:hidden" />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <span className="text-sm font-bold text-muted">
           {t.id}

@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Container, PageHeader } from "@/components/ui";
 import { getNhom, NGAN_HANG, soNhom, tinhHuongTrongNhom } from "@/diemMu/data";
 import { metaNhom, tinhHuongMo } from "@/diemMu/timKiem";
+import { useTxs } from "@/i18n/tx";
 import { ChoDich, Crumbs, ThamDinhNote, TheTinhHuong, useDich, useDiemMuMeta } from "./shared";
 import { useDmCovers } from "./useDm";
 
@@ -15,6 +16,8 @@ export default function DiemMuGroup() {
   const n = Number(so);
   const nhom = getNhom(n);
   const { tx, san } = useDich();
+  // Từ điển riêng của nhóm: chỉ để dịch mô tả ảnh bìa, trang không phải chờ.
+  const { tx: txNhom } = useTxs([`tdm${n}`]);
   const meta = nhom ? metaNhom(nhom, tx) : { title: tx("Thoát Điểm Mù"), description: "" };
   useDiemMuMeta(meta.title, meta.description, tinhHuongMo(n).length > 0);
   if (!nhom) return <Navigate to="/thoat-diem-mu" replace />;
@@ -48,7 +51,7 @@ export default function DiemMuGroup() {
         <ol className="grid gap-4 md:grid-cols-2">
           {list.map((t) => (
             <li key={t.id}>
-              <TheTinhHuong t={t} img={covers[t.id]} />
+              <TheTinhHuong t={t} img={covers[t.id]} dich={txNhom} />
             </li>
           ))}
         </ol>
