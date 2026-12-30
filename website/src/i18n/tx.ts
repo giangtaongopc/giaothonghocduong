@@ -41,7 +41,10 @@ export type Area =
   | "seo"
   | "khaoSat"
   | "giaoVien"
-  | "thiDauGv";
+  | "thiDauGv"
+  | "thoatDiemMu"
+  /** Thoát Điểm Mù: nội dung tình huống theo nhóm 1–26, mỗi trang chỉ tải nhóm đang xem. */
+  | `tdm${number}`;
 
 export function useTx(area: Area): Tx {
   const lang = useLang();
@@ -64,6 +67,45 @@ export function useTx(area: Area): Tx {
   }, [k, lang]);
   const dict = lang === "vi" ? undefined : cache.get(k);
   return useCallback<Tx>((s, vars) => fill(dict?.[s] ?? s, vars), [dict]);
+}
+
+/**
+ * Tra nhiều khu vực cùng lúc (khu vực đứng trước được ưu tiên). `san` = đã tải xong từ điển (hoặc tiếng Việt / tải lỗi) – dùng khi
+ * chữ được vẽ vào cảnh 3D một lần, cần chờ bản dịch rồi mới dựng.
+ */
+export function useTxs(areas: readonly Area[]): { tx: Tx; san: boolean } {
+  const lang = useLang();
+  const ds = areas.join(",");
+  const [xong, setXong] = useState("");
+  const k = `${lang}|${ds}`;
+  const du = lang === "vi" || ds.split(",").every((a) => cache.has(`${lang}/${a}`));
+  useEffect(() => {
+    if (du) return;
+    let alive = true;
+    void Promise.allSettled(
+      ds.split(",").map(async (a) => {
+        const khoa = `${lang}/${a}`;
+        const load = FILES[`./dict/${khoa}.ts`];
+        if (load && !cache.has(khoa)) cache.set(khoa, (await load()).default);
+      }),
+    ).then(() => alive && setXong(k));
+    return () => {
+      alive = false;
+    };
+  }, [k, du, ds, lang]);
+  const san = du || xong === k;
+  const tx = useCallback<Tx>(
+    (s, vars) => {
+      if (lang !== "vi" && san)
+        for (const a of ds.split(",")) {
+          const v = cache.get(`${lang}/${a}`)?.[s];
+          if (v !== undefined) return fill(v, vars);
+        }
+      return fill(s, vars);
+    },
+    [ds, lang, san],
+  );
+  return { tx, san };
 }
 
 /** Khoá không dịch (mã, vùng, màu, nguồn trích – nguồn giữ nguyên tên văn bản gốc). */

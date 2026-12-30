@@ -103,6 +103,11 @@ export function parseLuat(text: string): Map<number, Dieu> {
   for (const raw of text.split(/\r?\n/)) {
     const line = norm(raw);
     if (!line) continue;
+    // tiêu đề chương nằm ngay sau khoản cuối của điều: hết điều, không dính vào lời trích
+    if (/^Chương [IVXLC]+(\s|$)/.test(line)) {
+      dieu = khoan = last = null;
+      continue;
+    }
     let m = line.match(/^Điều (\d+)\.\s*(.*)$/);
     if (m) {
       dieu = { so: Number(m[1]), ten: m[2], mo_dau: [], khoan: [] };

@@ -1,6 +1,8 @@
 // Động cơ phát lại tình huống: chỉ đọc dữ liệu đã mô phỏng sẵn, nội suy tuyến tính giữa các mốc, KHÔNG tự mô phỏng thêm.
 // TypeScript thuần, không ngẫu nhiên.
 import type { DenTinHieu, Pt, Scene, SceneActor, SceneEvent, SceneObject, TrackPt, TrailerDef, Variant, VariantId, Vocab, Zone } from "./types";
+import type { Tx } from "@/i18n/tx";
+import { dien } from "../dien";
 
 export interface Pose {
   x: number;
@@ -249,148 +251,152 @@ export function diCungTaiXe(scene: Scene, variant: VariantId, actor: SceneActor,
 }
 
 /** Câu tiếng Việt cho một sự kiện (có phương án thì phân biệt "đi tiếp" với "lùi xe"). */
-export function chuSuKien(s: Scene, e: SceneEvent, variant?: VariantId): string {
+export function chuSuKien(s: Scene, e: SceneEvent, variant?: VariantId, tx: Tx = dien): string {
   switch (e.type) {
     case "seen":
-      return `${nhan(s, e.by)} nhìn thấy ${nhan(s, e.target)}`;
+      return tx("{a} nhìn thấy {b}", { a: nhan(s, e.by), b: nhan(s, e.target) });
     case "detect":
-      return `${nhan(s, e.by)} phát hiện ${nhan(s, e.target)}`;
+      return tx("{a} phát hiện {b}", { a: nhan(s, e.by), b: nhan(s, e.target) });
     case "brake":
-      return `${nhan(s, e.by)} phanh${e.kmh ? ` (${Math.round(e.kmh)} km/h)` : ""}`;
+      return e.kmh ? tx("{a} phanh ({v} km/h)", { a: nhan(s, e.by), v: Math.round(e.kmh) }) : tx("{a} phanh", { a: nhan(s, e.by) });
     case "wait":
-      return `${nhan(s, e.by)} dừng chờ`;
+      return tx("{a} dừng chờ", { a: nhan(s, e.by) });
     case "go": {
       const a = s.actors.find((x) => x.id === e.by);
-      if (variant && a && dangLui(s, variant, a, e.t + 0.6)) return `${nhan(s, e.by)} bắt đầu lùi xe (chậm)`;
+      if (variant && a && dangLui(s, variant, a, e.t + 0.6)) return tx("{a} bắt đầu lùi xe (chậm)", { a: nhan(s, e.by) });
       // đứng yên từ đầu cảnh tới lúc này → "bắt đầu đi"
       if (a && variant && s.variants[variant].tracks[a.id]?.every((q) => q[0] >= e.t || Math.abs(q[4]) < 0.05 || (a.type === "tre_em" && q[0] > e.t - 0.3)))
-        return `${nhan(s, e.by)} ${a.type === "tre_em" ? "chạy sang đường" : "bắt đầu đi"}`;
-      return `${nhan(s, e.by)} đi tiếp`;
+        return a.type === "tre_em" ? tx("{a} chạy sang đường", { a: nhan(s, e.by) }) : tx("{a} bắt đầu đi", { a: nhan(s, e.by) });
+      return tx("{a} đi tiếp", { a: nhan(s, e.by) });
     }
     case "den_xanh":
-      return "Đèn tín hiệu chuyển xanh";
+      return tx("Đèn tín hiệu chuyển xanh");
     case "den_vang":
-      return "Đèn tín hiệu chuyển vàng";
+      return tx("Đèn tín hiệu chuyển vàng");
     case "den_do":
-      return "Đèn tín hiệu chuyển đỏ";
+      return tx("Đèn tín hiệu chuyển đỏ");
     case "xi_nhan":
-      return `${nhan(s, e.by)} bật xi nhan ${e.huong === 1 ? "trái" : "phải"}`;
+      return e.huong === 1 ? tx("{a} bật xi nhan trái", { a: nhan(s, e.by) }) : tx("{a} bật xi nhan phải", { a: nhan(s, e.by) });
     case "coi":
-      return `${nhan(s, e.by)} bấm còi`;
+      return tx("{a} bấm còi", { a: nhan(s, e.by) });
     case "xep_hang":
-      return "Bạn xếp lại đồ cho gọn, buộc chắc";
+      return tx("Bạn xếp lại đồ cho gọn, buộc chắc");
     case "chinh_guong":
-      return `${nhan(s, e.by)} chỉnh gương cho thấy làn đường phía sau`;
+      return tx("{a} chỉnh gương cho thấy làn đường phía sau", { a: nhan(s, e.by) });
     case "khuat_cot":
-      return `${nhan(s, e.by)} lọt vào sau cột A: Bạn không nhìn thấy`;
+      return tx("{a} lọt vào sau cột A: Bạn không nhìn thấy", { a: nhan(s, e.by) });
     case "khuat_vali":
-      return `${nhan(s, e.by)} ở ngay sau đuôi xe, vali che kín: Bạn không nhìn thấy`;
+      return tx("{a} ở ngay sau đuôi xe, vali che kín: Bạn không nhìn thấy", { a: nhan(s, e.by) });
     case "nhich":
-      return `${nhan(s, e.by)} nhích ra thật chậm tới chỗ nhìn rõ`;
+      return tx("{a} nhích ra thật chậm tới chỗ nhìn rõ", { a: nhan(s, e.by) });
     case "nhin_hai_ben":
-      return `${nhan(s, e.by)} quan sát kỹ cả hai bên`;
+      return tx("{a} quan sát kỹ cả hai bên", { a: nhan(s, e.by) });
     case "bat_den":
-      return `${nhan(s, e.by)} bật đèn chiếu gần`;
+      return tx("{a} bật đèn chiếu gần", { a: nhan(s, e.by) });
     case "den_xa":
-      return `${nhan(s, e.by)} bật đèn chiếu xa`;
+      return tx("{a} bật đèn chiếu xa", { a: nhan(s, e.by) });
     case "den_gan":
-      return `${nhan(s, e.by)} chuyển sang đèn chiếu gần`;
+      return tx("{a} chuyển sang đèn chiếu gần", { a: nhan(s, e.by) });
     case "loa":
-      return `${nhan(s, e.by)} bị lóa mắt, gần như không thấy phía trước`;
+      return tx("{a} bị lóa mắt, gần như không thấy phía trước", { a: nhan(s, e.by) });
     case "che_nang":
-      return `${nhan(s, e.by)} hạ tấm chắn nắng`;
+      return tx("{a} hạ tấm chắn nắng", { a: nhan(s, e.by) });
     case "giam_toc":
-      return `${nhan(s, e.by)} giảm tốc độ`;
+      return tx("{a} giảm tốc độ", { a: nhan(s, e.by) });
     case "giu_khoang_cach":
-      return `${nhan(s, e.by)} giữ khoảng cách, không vượt`;
+      return tx("{a} giữ khoảng cách, không vượt", { a: nhan(s, e.by) });
     case "nhin_den":
-      return `${nhan(s, e.by)} nhìn đèn báo đường ngang`;
+      return tx("{a} nhìn đèn báo đường ngang", { a: nhan(s, e.by) });
     case "tau_qua":
-      return `${nhan(s, e.by)} đã qua hết`;
+      return tx("{a} đã qua hết", { a: nhan(s, e.by) });
     case "mo_chan":
-      return "Đèn đỏ tắt, cần chắn mở";
+      return tx("Đèn đỏ tắt, cần chắn mở");
     case "bao_tau":
-      return "Đèn đỏ nhấp nháy, chuông kêu: tàu sắp tới";
+      return tx("Đèn đỏ nhấp nháy, chuông kêu: tàu sắp tới");
     case "ha_chan":
-      return "Cần chắn bắt đầu hạ xuống";
+      return tx("Cần chắn bắt đầu hạ xuống");
     case "lach_chan":
-      return `${nhan(s, e.by)} lách qua dưới cần chắn đang hạ`;
+      return tx("{a} lách qua dưới cần chắn đang hạ", { a: nhan(s, e.by) });
     case "gac_chan":
-      return `${nhan(s, e.by)} chạy ra chặn ${nhan(s, e.target)} lại`;
+      return tx("{a} chạy ra chặn {b} lại", { a: nhan(s, e.by), b: nhan(s, e.target) });
     case "nhap_lan":
-      return `${nhan(s, e.by)} nhập vào làn cao tốc`;
+      return tx("{a} nhập vào làn cao tốc", { a: nhan(s, e.by) });
     case "cat_lan":
-      return `${nhan(s, e.by)} cắt ngang nhiều làn để kịp lối ra`;
+      return tx("{a} cắt ngang nhiều làn để kịp lối ra", { a: nhan(s, e.by) });
     case "chuyen_lan":
-      return `${nhan(s, e.by)} chuyển sang làn ${e.huong === 1 ? "bên trái" : "bên phải"}`;
+      return e.huong === 1 ? tx("{a} chuyển sang làn bên trái", { a: nhan(s, e.by) }) : tx("{a} chuyển sang làn bên phải", { a: nhan(s, e.by) });
     case "vao_giam_toc":
-      return `${nhan(s, e.by)} chuyển vào làn giảm tốc`;
+      return tx("{a} chuyển vào làn giảm tốc", { a: nhan(s, e.by) });
     case "ra_cao_toc":
-      return `${nhan(s, e.by)} theo nhánh ra khỏi cao tốc`;
+      return tx("{a} theo nhánh ra khỏi cao tốc", { a: nhan(s, e.by) });
     case "den_khan_cap":
-      return `${nhan(s, e.by)} bật đèn khẩn cấp`;
+      return tx("{a} bật đèn khẩn cấp", { a: nhan(s, e.by) });
     case "dat_rao":
-      return `${nhan(s, e.by)} đặt cọc và dây rào sau xe`;
+      return tx("{a} đặt cọc và dây rào sau xe", { a: nhan(s, e.by) });
     case "dat_canh_bao":
-      return `${nhan(s, e.by)} đặt biển cảnh báo phía sau xe`;
+      return tx("{a} đặt biển cảnh báo phía sau xe", { a: nhan(s, e.by) });
     case "roi_xa":
-      return `${nhan(s, e.by)} ra ngoài hộ lan, xa làn xe chạy`;
+      return tx("{a} ra ngoài hộ lan, xa làn xe chạy", { a: nhan(s, e.by) });
     case "goi_bao":
-      return `${nhan(s, e.by)} gọi báo Cảnh sát giao thông hoặc đơn vị quản lý đường`;
+      return tx("{a} gọi báo Cảnh sát giao thông hoặc đơn vị quản lý đường", { a: nhan(s, e.by) });
     case "tuong_trong":
-      return `${nhan(s, e.by)} nhìn thoáng qua, tưởng vòng xuyến đang trống`;
+      return tx("{a} nhìn thoáng qua, tưởng vòng xuyến đang trống", { a: nhan(s, e.by) });
     case "vao_vong":
-      return `${nhan(s, e.by)} đi vào vòng xuyến`;
+      return tx("{a} đi vào vòng xuyến", { a: nhan(s, e.by) });
     case "cat_ra":
-      return `${nhan(s, e.by)} từ làn trong cắt thẳng ra lối thoát, không xi nhan`;
+      return tx("{a} từ làn trong cắt thẳng ra lối thoát, không xi nhan", { a: nhan(s, e.by) });
     case "ra_vong":
-      return `${nhan(s, e.by)} ra khỏi vòng xuyến từ làn ngoài`;
+      return tx("{a} ra khỏi vòng xuyến từ làn ngoài", { a: nhan(s, e.by) });
     case "tang_toc":
-      return `${nhan(s, e.by)} tăng tốc ngay trước khúc cong`;
+      return tx("{a} tăng tốc ngay trước khúc cong", { a: nhan(s, e.by) });
     case "lan_tim":
-      return `${nhan(s, e.by)} cua rộng, lấn qua vạch liền sang làn ngược chiều`;
+      return tx("{a} cua rộng, lấn qua vạch liền sang làn ngược chiều", { a: nhan(s, e.by) });
     case "thay_guong":
-      return `${nhan(s, e.by)} nhìn gương cầu lồi, thấy ${nhan(s, e.target)}`;
+      return tx("{a} nhìn gương cầu lồi, thấy {b}", { a: nhan(s, e.by), b: nhan(s, e.target) });
     case "lao_ra":
-      return `${nhan(s, e.by)} lao ra khỏi hàng đỗ, không dừng quan sát`;
+      return tx("{a} lao ra khỏi hàng đỗ, không dừng quan sát", { a: nhan(s, e.by) });
     case "di_tat":
-      return `${nhan(s, e.by)} rời lối đi bộ, đi tắt vào chỗ xe đang làm việc`;
+      return tx("{a} rời lối đi bộ, đi tắt vào chỗ xe đang làm việc", { a: nhan(s, e.by) });
     case "len_khe":
-      return `${nhan(s, e.by)} len vào khe giữa hai xe container`;
+      return tx("{a} len vào khe giữa hai xe container", { a: nhan(s, e.by) });
     case "bao_nguoi_lai":
-      return `${nhan(s, e.by)} gọi bộ đàm báo người lái mình đang chờ ở vạch`;
+      return tx("{a} gọi bộ đàm báo người lái mình đang chờ ở vạch", { a: nhan(s, e.by) });
     case "nghe_canh_gioi":
-      return `${nhan(s, e.by)} dừng ngoài vùng lùi theo hiệu của người cảnh giới`;
+      return tx("{a} dừng ngoài vùng lùi theo hiệu của người cảnh giới", { a: nhan(s, e.by) });
     case "xe_vao_cho":
-      return `${nhan(s, e.by)} đã vào chỗ và dừng hẳn`;
+      return tx("{a} đã vào chỗ và dừng hẳn", { a: nhan(s, e.by) });
     case "ra_cong":
-      return `${nhan(s, e.by)} ra cổng mà không giảm tốc, không quan sát`;
+      return tx("{a} ra cổng mà không giảm tốc, không quan sát", { a: nhan(s, e.by) });
     case "chay_tien_khuat":
-      return `${nhan(s, e.by)} vẫn chạy tiến khi hàng che kín phía trước`;
+      return tx("{a} vẫn chạy tiến khi hàng che kín phía trước", { a: nhan(s, e.by) });
     case "vao_loi":
-      return `${nhan(s, e.by)} bước vào lối xe nâng, tưởng người lái đã thấy mình`;
+      return tx("{a} bước vào lối xe nâng, tưởng người lái đã thấy mình", { a: nhan(s, e.by) });
     case "chay_lui":
-      return `${nhan(s, e.by)} chạy lùi thật chậm vì hàng che phía trước`;
+      return tx("{a} chạy lùi thật chậm vì hàng che phía trước", { a: nhan(s, e.by) });
     case "dung_xa":
-      return `${nhan(s, e.by)} đứng chờ ngoài lối xe nâng`;
+      return tx("{a} đứng chờ ngoài lối xe nâng", { a: nhan(s, e.by) });
     case "bam_theo":
-      return `${nhan(s, e.by)} bám theo xe phía trước, không nhìn hai bên`;
+      return tx("{a} bám theo xe phía trước, không nhìn hai bên", { a: nhan(s, e.by) });
     case "theo_bao_ve":
-      return `${nhan(s, e.by)} dừng theo hiệu của bảo vệ cổng`;
+      return tx("{a} dừng theo hiệu của bảo vệ cổng", { a: nhan(s, e.by) });
     case "vao_ham":
-      return `${nhan(s, e.by)} vào hầm, mắt chưa quen với bóng tối`;
+      return tx("{a} vào hầm, mắt chưa quen với bóng tối", { a: nhan(s, e.by) });
     case "choi_cua_ham":
-      return `${nhan(s, e.by)} bị chói ở cửa ra của hầm`;
+      return tx("{a} bị chói ở cửa ra của hầm", { a: nhan(s, e.by) });
     case "suyt":
-      return `${nhan(s, e.by)} lao qua ngay trước mặt ${nhan(s, e.target)}`;
+      return tx("{a} lao qua ngay trước mặt {b}", { a: nhan(s, e.by), b: nhan(s, e.target) });
     case "nhin_lui":
-      return `${nhan(s, e.by)} nhìn đủ các gương và kính sau trước khi lùi`;
+      return tx("{a} nhìn đủ các gương và kính sau trước khi lùi", { a: nhan(s, e.by) });
     case "nhin":
       if (s.actors.find((x) => x.id === e.by)?.trangBi?.loai === "cot_a")
-        return `${nhan(s, e.by)} nghiêng người nhìn hai phía cột A bên ${e.huong === 1 ? "trái" : "phải"}`;
-      return `${nhan(s, e.by)} quay đầu nhìn sang bên ${e.huong === 1 ? "trái" : "phải"}`;
+        return e.huong === 1
+          ? tx("{a} nghiêng người nhìn hai phía cột A bên trái", { a: nhan(s, e.by) })
+          : tx("{a} nghiêng người nhìn hai phía cột A bên phải", { a: nhan(s, e.by) });
+      return e.huong === 1 ? tx("{a} quay đầu nhìn sang bên trái", { a: nhan(s, e.by) }) : tx("{a} quay đầu nhìn sang bên phải", { a: nhan(s, e.by) });
     case "collision":
-      return `Va chạm: ${nhan(s, e.a)} và ${nhan(s, e.b)}${e.kmh ? `, ${Math.round(e.kmh)} km/h` : ""}`;
+      return e.kmh
+        ? tx("Va chạm: {a} và {b}, {v} km/h", { a: nhan(s, e.a), b: nhan(s, e.b), v: Math.round(e.kmh) })
+        : tx("Va chạm: {a} và {b}", { a: nhan(s, e.a), b: nhan(s, e.b) });
   }
 }
 
@@ -558,10 +564,10 @@ export function quyDaoConLai(scene: Scene, variant: VariantId, actor: SceneActor
 }
 
 /** Mốc sự kiện cho thanh thời gian: gộp các sự kiện cùng lúc (cách nhau < 0,3 s) thành một mốc, giữ câu tiếng Việt. */
-export function mocSuKien(scene: Scene, variant: VariantId): { t: number; loai: SceneEvent["type"]; chu: string[] }[] {
+export function mocSuKien(scene: Scene, variant: VariantId, tx: Tx = dien): { t: number; loai: SceneEvent["type"]; chu: string[] }[] {
   const out: { t: number; loai: SceneEvent["type"]; chu: string[] }[] = [];
   for (const e of [...scene.variants[variant].events].sort((a, b) => a.t - b.t)) {
-    const c = chuSuKien(scene, e, variant);
+    const c = chuSuKien(scene, e, variant, tx);
     const m = out[out.length - 1];
     if (m && e.t - m.t < 0.3) {
       if (!m.chu.includes(c)) m.chu.push(c);
@@ -572,7 +578,7 @@ export function mocSuKien(scene: Scene, variant: VariantId): { t: number; loai: 
 }
 
 /** Chữ sự kiện cho khung nhỏ (điện thoại): bỏ phần chú trong ngoặc sau chữ Bạn, vd. "Bạn (xe máy từ đường nhánh)" → "Bạn". */
-export const chuGon = (chu: string) => chu.replace(/Bạn \([^()]*\)/g, "Bạn");
+export const chuGon = (chu: string, ban = "Bạn") => chu.replace(new RegExp(`${ban} ?[(（][^()（）]*[)）]`, "g"), ban);
 
 /** Người đi bộ (kể cả học sinh, trẻ em, công nhân) – không vẽ như xe. */
 export const laNguoiDiBo = (type: string, vocab: Vocab) =>

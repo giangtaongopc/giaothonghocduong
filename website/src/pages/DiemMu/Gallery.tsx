@@ -5,15 +5,16 @@ import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
 import { DM_IMAGE_KINDS, tieuDeAnh } from "@/diemMu/constants";
 import { dmImageUrl, type DmImage } from "@/lib/diemMuApi";
+import type { Tx } from "@/i18n/tx";
 import { KhungChuaAnh } from "./shared";
 
-export function Gallery({ images, loading }: { images: DmImage[]; loading: boolean }) {
+export function Gallery({ images, loading, tx }: { images: DmImage[]; loading: boolean; tx: Tx }) {
   const list = [...images].sort((a, b) => Number(b.is_cover) - Number(a.is_cover) || a.sort_order - b.sort_order);
   const [mo, setMo] = useState<number | null>(null);
   const dai = useRef<HTMLUListElement>(null);
   const cuon = (huong: 1 | -1) => dai.current?.scrollBy({ left: huong * dai.current.clientWidth * 0.8, behavior: "smooth" });
 
-  if (loading) return <div className="h-24 w-full animate-pulse rounded-2xl bg-line/60" aria-label="Đang tải ảnh" />;
+  if (loading) return <div className="h-24 w-full animate-pulse rounded-2xl bg-line/60" aria-label={tx("Đang tải ảnh")} />;
   if (!list.length) return <KhungChuaAnh className="!aspect-[16/6] rounded-2xl" />;
 
   return (
@@ -21,7 +22,7 @@ export function Gallery({ images, loading }: { images: DmImage[]; loading: boole
       <ul
         ref={dai}
         className="flex snap-x gap-2 overflow-x-auto scroll-smooth px-9 pb-1 [scrollbar-width:none]"
-        aria-label={`${tieuDeAnh(list.map((im) => im.kind))} – bấm để xem lớn`}
+        aria-label={tx("{ten} – bấm để xem lớn", { ten: tx(tieuDeAnh(list.map((im) => im.kind))) })}
       >
         {list.map((im, k) => {
           const u = dmImageUrl(im.path);
@@ -30,7 +31,7 @@ export function Gallery({ images, loading }: { images: DmImage[]; loading: boole
               <button
                 type="button"
                 onClick={() => setMo(k)}
-                aria-label={`Xem lớn ảnh ${k + 1}/${list.length}: ${im.alt}`}
+                aria-label={tx("Xem lớn ảnh {k}/{n}: {ten}", { k: k + 1, n: list.length, ten: tx(im.alt) })}
                 className="relative block w-28 overflow-hidden rounded-xl border-2 border-line hover:border-primary focus-visible:border-ink"
               >
                 {u ? (
@@ -39,7 +40,7 @@ export function Gallery({ images, loading }: { images: DmImage[]; loading: boole
                   <span className="block aspect-[4/3] bg-line" />
                 )}
                 {(im.kind === "minh_hoa" || im.kind === "so_do") && (
-                  <span className="absolute inset-x-0 bottom-0 bg-ink/75 py-0.5 text-center text-xs font-bold text-white">{DM_IMAGE_KINDS[im.kind]}</span>
+                  <span className="absolute inset-x-0 bottom-0 bg-ink/75 py-0.5 text-center text-xs font-bold text-white">{tx(DM_IMAGE_KINDS[im.kind])}</span>
                 )}
               </button>
             </li>
@@ -51,7 +52,7 @@ export function Gallery({ images, loading }: { images: DmImage[]; loading: boole
           <button
             type="button"
             onClick={() => cuon(-1)}
-            aria-label="Ảnh trước"
+            aria-label={tx("Ảnh trước")}
             className="absolute top-1/2 left-0 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-full border-2 border-ink bg-white shadow"
           >
             <ChevronLeft className="size-5" aria-hidden />
@@ -59,20 +60,20 @@ export function Gallery({ images, loading }: { images: DmImage[]; loading: boole
           <button
             type="button"
             onClick={() => cuon(1)}
-            aria-label="Ảnh sau"
+            aria-label={tx("Ảnh sau")}
             className="absolute top-1/2 right-0 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-full border-2 border-ink bg-white shadow"
           >
             <ChevronRight className="size-5" aria-hidden />
           </button>
         </>
       )}
-      <p className="mt-1 text-sm text-muted">{list.length} ảnh · bấm ảnh để xem lớn, kèm tác giả và giấy phép.</p>
-      {mo !== null && <Lightbox list={list} i={mo} setI={setMo} />}
+      <p className="mt-1 text-sm text-muted">{tx("{n} ảnh · bấm ảnh để xem lớn, kèm tác giả và giấy phép.", { n: list.length })}</p>
+      {mo !== null && <Lightbox list={list} i={mo} setI={setMo} tx={tx} />}
     </div>
   );
 }
 
-function Lightbox({ list, i, setI }: { list: DmImage[]; i: number; setI: (i: number | null) => void }) {
+function Lightbox({ list, i, setI, tx }: { list: DmImage[]; i: number; setI: (i: number | null) => void; tx: Tx }) {
   const n = list.length;
   const di = useCallback((d: number) => setI((((i + d) % n) + n) % n), [i, n, setI]);
   const dong = useCallback(() => setI(null), [setI]);
@@ -105,7 +106,7 @@ function Lightbox({ list, i, setI }: { list: DmImage[]; i: number; setI: (i: num
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Ảnh ${i + 1}/${n}`}
+      aria-label={tx("Ảnh {k}/{n}", { k: i + 1, n })}
       className="fixed inset-0 z-[60] flex flex-col bg-ink/92"
       onClick={(e) => e.target === e.currentTarget && dong()}
       onPointerDown={(e) => (vuot.current = e.clientX)}
@@ -124,7 +125,7 @@ function Lightbox({ list, i, setI }: { list: DmImage[]; i: number; setI: (i: num
           ref={nutDong}
           type="button"
           onClick={dong}
-          aria-label="Đóng (Esc)"
+          aria-label={tx("Đóng (Esc)")}
           className="inline-flex size-11 items-center justify-center rounded-full bg-white/15 hover:bg-white/25"
         >
           <X className="size-6" aria-hidden />
@@ -132,7 +133,7 @@ function Lightbox({ list, i, setI }: { list: DmImage[]; i: number; setI: (i: num
       </div>
       <div className="relative flex min-h-0 flex-1 items-center justify-center px-2" onClick={(e) => e.target === e.currentTarget && dong()}>
         {url ? (
-          <img src={url} alt={cur.alt} className="max-h-full max-w-full rounded-lg object-contain select-none" draggable={false} />
+          <img src={url} alt={tx(cur.alt)} className="max-h-full max-w-full rounded-lg object-contain select-none" draggable={false} />
         ) : (
           <KhungChuaAnh className="w-full max-w-xl rounded-lg" />
         )}
@@ -141,7 +142,7 @@ function Lightbox({ list, i, setI }: { list: DmImage[]; i: number; setI: (i: num
             <button
               type="button"
               onClick={() => di(-1)}
-              aria-label="Ảnh trước"
+              aria-label={tx("Ảnh trước")}
               className="absolute top-1/2 left-2 inline-flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-ink shadow"
             >
               <ChevronLeft className="size-7" aria-hidden />
@@ -149,7 +150,7 @@ function Lightbox({ list, i, setI }: { list: DmImage[]; i: number; setI: (i: num
             <button
               type="button"
               onClick={() => di(1)}
-              aria-label="Ảnh sau"
+              aria-label={tx("Ảnh sau")}
               className="absolute top-1/2 right-2 inline-flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-ink shadow"
             >
               <ChevronRight className="size-7" aria-hidden />
@@ -158,10 +159,10 @@ function Lightbox({ list, i, setI }: { list: DmImage[]; i: number; setI: (i: num
         )}
       </div>
       <div className="mx-auto w-full max-w-3xl space-y-1 p-3 text-[15px] text-white">
-        {cur.caption && <p>{cur.caption}</p>}
-        <p className="text-white/80">Mô tả: {cur.alt}</p>
+        {cur.caption && <p>{tx(cur.caption)}</p>}
+        <p className="text-white/80">{tx("Mô tả: {ten}", { ten: tx(cur.alt) })}</p>
         <p className="text-sm text-white/80">
-          {DM_IMAGE_KINDS[cur.kind]} · Ảnh: {cur.author} · Giấy phép: {cur.license}
+          {tx(DM_IMAGE_KINDS[cur.kind])} · {tx("Ảnh: {ten}", { ten: cur.author ?? "" })} · {tx("Giấy phép: {ten}", { ten: tx(cur.license ?? "") })}
           {cur.source_url && (
             <>
               {" · "}
@@ -171,7 +172,7 @@ function Lightbox({ list, i, setI }: { list: DmImage[]; i: number; setI: (i: num
                 rel="noopener noreferrer nofollow"
                 className="inline-flex items-center gap-1 font-bold text-white underline"
               >
-                {cur.source_title || "Nguồn"} <ExternalLink className="size-3.5" aria-hidden />
+                {cur.source_title || tx("Nguồn")} <ExternalLink className="size-3.5" aria-hidden />
               </a>
             </>
           )}

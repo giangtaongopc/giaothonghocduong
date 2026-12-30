@@ -11,6 +11,10 @@ import { loadScene, loadVocab } from "@/diemMu/scene/load";
 import { chiTrongHam } from "@/diemMu/scene/ham";
 import { quangNhin } from "@/diemMu/scene/moiTruong";
 import type { MoiTruong, Scene, VariantId, Vocab } from "@/diemMu/scene/types";
+import { getTinhHuong } from "@/diemMu/data";
+import { useLang } from "@/i18n";
+import { localize, type Tx } from "@/i18n/tx";
+import { useDich } from "../shared";
 import type { GocMay } from "./Scene3D";
 import { Scene2D } from "./Scene2D";
 
@@ -52,7 +56,7 @@ const VI_SAO: Record<MoiTruong["loai"], string> = {
   toi: "đường tối",
   ham: "mắt chưa quen với bóng tối trong hầm",
 };
-const viSao = (mt: MoiTruong) => (mt.cua?.kieu === "ra" ? "chói sáng ở cửa hầm" : VI_SAO[mt.loai]);
+const viSao = (mt: MoiTruong, tx: Tx) => (mt.cua?.kieu === "ra" ? tx("chói sáng ở cửa hầm") : tx(VI_SAO[mt.loai]));
 
 export const TEN_CACH: Record<VariantId, string> = { wrong: "Đừng làm", right: "Nên làm" };
 
@@ -79,7 +83,6 @@ interface Props {
   trangChu?: boolean;
 }
 
-const so = (x: number) => x.toFixed(1).replace(".", ",");
 const nut = (on: boolean) =>
   "inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 px-3.5 text-[15px] font-bold transition-colors " +
   (on ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-primary");
@@ -89,6 +92,9 @@ type ThongBao = "va-cham" | "het" | null;
 export function ScenePlayer({ id, variant, onVariant, dieuKhien, onChay, gon = false, khung = "h-[min(62vh,560px)]", rap, onRap, trangChu }: Props) {
   const [data, setData] = useState<{ id: string; scene: Scene; vocab: Vocab } | null>(null);
   const [loi, setLoi] = useState(false);
+  // chữ trong cảnh (nhãn xe, biển, lời kể) đổi sang thứ tiếng đang chọn TRƯỚC khi dựng cảnh, vì nhãn 3D vẽ thành ảnh một lần
+  const { tx, san } = useDich(getTinhHuong(id)?.nhom);
+  const scene = useMemo(() => (data ? localize(data.scene, tx) : null), [data, tx]);
   useEffect(() => {
     if (guessQuality() !== "low") void taiGoi3D().catch(() => {});
   }, []);
@@ -106,14 +112,16 @@ export function ScenePlayer({ id, variant, onVariant, dieuKhien, onChay, gon = f
   if (loi)
     return (
       <div className={`${khung} flex items-center justify-center rounded-[var(--radius-card)] border-2 border-line bg-cream p-4 text-muted`}>
-        Không tải được mô phỏng. Vui lòng tải lại trang.
+        {tx("Không tải được mô phỏng. Vui lòng tải lại trang.")}
       </div>
     );
-  if (!data || data.id !== id) return <ChoTai chu="Đang tải mô phỏng…" className={`${khung} rounded-[var(--radius-card)] border-2 border-ink`} />;
+  if (!data || !scene || !san || data.id !== id)
+    return <ChoTai chu={tx("Đang tải mô phỏng…")} className={`${khung} rounded-[var(--radius-card)] border-2 border-ink`} />;
   return (
     <PlayerCore
       key={id}
-      scene={data.scene}
+      scene={scene}
+      tx={tx}
       vocab={data.vocab}
       variant={variant}
       onVariant={onVariant}
@@ -180,8 +188,12 @@ function PlayerCore({
   rap,
   onRap,
   trangChu = false,
-}: Omit<Props, "id"> & { scene: Scene; vocab: Vocab; gon: boolean; khung: string }) {
+  tx,
+}: Omit<Props, "id"> & { tx: Tx; scene: Scene; vocab: Vocab; gon: boolean; khung: string }) {
   const { vo, full, gia, mo: moToanMan, dong: dongToanMan } = useToanManHinh();
+  const lang = useLang();
+  /** Số một chữ số thập phân: tiếng Việt dùng dấu phẩy. */
+  const so = (x: number) => (lang === "vi" ? x.toFixed(1).replace(".", ",") : x.toFixed(1));
   const V = scene.variants[variant];
   const T = V.duration;
   // có vùng đỏ để vẽ không (cảnh che bởi địa hình / công trình thì tắt hết vùng khuất của xe – zonesOff)
@@ -207,7 +219,7 @@ function PlayerCore({
     [scene, vocab, V],
   );
   const tc = thoiDiemVaCham(V);
-  const moc = useMemo(() => mocSuKien(scene, variant), [scene, variant]);
+  const moc = useMemo(() => mocSuKien(scene, variant, tx), [scene, variant, tx]);
   // 3D hay 2D CHỈ đổi khi người xem bấm nút – không bao giờ tự chuyển (kể cả khi máy chậm hoặc đang tải).
   // Lần đầu: máy yếu mặc định 2D; sau đó giữ đúng lựa chọn khi sang tình huống khác.
   const [che3d, datChe3dState] = useState(() => cheDoDaChon ?? guessQuality() !== "low");
@@ -332,8 +344,8 @@ function PlayerCore({
           onClick={() => onRap(!rap)}
           className={`${nut(!!rap)} max-lg:hidden`}
           aria-pressed={!!rap}
-          title={rap ? "Khung mặc định (phím T)" : "Chế độ rạp – trải hết bề ngang (phím T)"}
-          aria-label={rap ? "Khung mặc định" : "Chế độ rạp"}
+          title={rap ? tx("Khung mặc định (phím T)") : tx("Chế độ rạp – trải hết bề ngang (phím T)")}
+          aria-label={rap ? tx("Khung mặc định") : tx("Chế độ rạp")}
         >
           {rap ? <Square className="size-5" aria-hidden /> : <RectangleHorizontal className="size-5" aria-hidden />}
         </button>
@@ -342,8 +354,8 @@ function PlayerCore({
         type="button"
         onClick={full ? dongToanMan : moToanMan}
         className={phu ? nutPhu : nut(false)}
-        title={full ? "Thoát toàn màn hình (phím F)" : "Toàn màn hình (phím F)"}
-        aria-label={full ? "Thoát toàn màn hình" : "Toàn màn hình"}
+        title={full ? tx("Thoát toàn màn hình (phím F)") : tx("Toàn màn hình (phím F)")}
+        aria-label={full ? tx("Thoát toàn màn hình") : tx("Toàn màn hình")}
       >
         {full ? <Minimize className="size-5" aria-hidden /> : <Maximize className="size-5" aria-hidden />}
       </button>
@@ -351,7 +363,7 @@ function PlayerCore({
   );
   // Đừng làm / Nên làm + 3D / 2D nằm chung thanh điều khiển dưới khung (như YouTube): đầu khung thẳng hàng cột bên phải
   const chonCach = (
-    <div className="inline-flex shrink-0 rounded-full border-2 border-line bg-white p-0.5" role="group" aria-label="Cách làm">
+    <div className="inline-flex shrink-0 rounded-full border-2 border-line bg-white p-0.5" role="group" aria-label={tx("Cách làm")}>
       {(["wrong", "right"] as const).map((v) => (
         <button
           key={v}
@@ -360,13 +372,13 @@ function PlayerCore({
           onClick={() => onVariant(v)}
           className={`inline-flex min-h-10 items-center gap-1 rounded-full px-3 text-[15px] font-bold ${variant === v ? (v === "wrong" ? "bg-danger text-white" : "bg-safe text-white") : "hover:bg-cream"}`}
         >
-          {v === "wrong" ? <CircleX className="size-4" aria-hidden /> : <CircleCheck className="size-4" aria-hidden />} {TEN_CACH[v]}
+          {v === "wrong" ? <CircleX className="size-4" aria-hidden /> : <CircleCheck className="size-4" aria-hidden />} {tx(TEN_CACH[v])}
         </button>
       ))}
     </div>
   );
   const chon3d = (
-    <div className="inline-flex shrink-0 rounded-full border-2 border-line bg-white p-0.5" role="group" aria-label="Kiểu hình">
+    <div className="inline-flex shrink-0 rounded-full border-2 border-line bg-white p-0.5" role="group" aria-label={tx("Kiểu hình")}>
       {[true, false].map((b) => (
         <button
           key={String(b)}
@@ -384,11 +396,11 @@ function PlayerCore({
     <div className={phu ? "flex items-center gap-2" : "mt-2 flex flex-wrap items-center gap-2"}>
       {(!gon || full) && (
         <>
-          <button type="button" onClick={batTat} className={phu ? nutPhu : nut(false)} aria-label={chay ? "Tạm dừng" : "Chạy"}>
+          <button type="button" onClick={batTat} className={phu ? nutPhu : nut(false)} aria-label={chay ? tx("Tạm dừng") : tx("Chạy")}>
             {chay ? <Pause className="size-5" aria-hidden /> : <Play className="size-5" aria-hidden />}{" "}
-            {!phu && <span className="hidden xl:inline">{chay ? "Dừng" : "Chạy"}</span>}
+            {!phu && <span className="hidden xl:inline">{chay ? tx("Dừng") : tx("Chạy")}</span>}
           </button>
-          <button type="button" onClick={() => tua(0)} className={phu ? nutPhu : nut(false)} aria-label="Xem lại từ đầu">
+          <button type="button" onClick={() => tua(0)} className={phu ? nutPhu : nut(false)} aria-label={tx("Xem lại từ đầu")}>
             <RotateCcw className="size-5" aria-hidden />
           </button>
         </>
@@ -401,8 +413,8 @@ function PlayerCore({
           step={0.05}
           value={t}
           onChange={(e) => tua(Number(e.target.value))}
-          aria-label="Thanh thời gian"
-          aria-valuetext={`${so(t)} giây`}
+          aria-label={tx("Thanh thời gian")}
+          aria-valuetext={tx("{n} giây", { n: so(t) })}
           className="h-11 w-full cursor-pointer accent-[var(--color-ink,#1F2A44)]"
         />
         <div className="pointer-events-none absolute inset-x-[8px] top-0.5 h-2">
@@ -437,7 +449,10 @@ function PlayerCore({
       >
         {V.outcome.collision ? (
           <p className="flex items-center gap-2 font-extrabold text-danger-ink">
-            <CircleX className="size-5 shrink-0" aria-hidden /> Va chạm{voi ? ` với ${voi.toLowerCase()}` : ""} ở khoảng {Math.round(V.outcome.impactKmh)} km/h
+            <CircleX className="size-5 shrink-0" aria-hidden />{" "}
+            {voi
+              ? tx("Va chạm với {ten} ở khoảng {v} km/h", { ten: lang === "vi" ? voi.toLowerCase() : voi, v: Math.round(V.outcome.impactKmh) })
+              : tx("Va chạm ở khoảng {v} km/h", { v: Math.round(V.outcome.impactKmh) })}
           </p>
         ) : V.outcome.suyt ? (
           <p className="flex items-center gap-2 font-extrabold text-danger-ink">
@@ -445,27 +460,27 @@ function PlayerCore({
           </p>
         ) : (
           <p className="flex items-center gap-2 font-extrabold text-safe-ink">
-            <CircleCheck className="size-5 shrink-0" aria-hidden /> An toàn – không va chạm
+            <CircleCheck className="size-5 shrink-0" aria-hidden /> {tx("An toàn – không va chạm")}
           </p>
         )}
         <p className={gon ? "mt-0.5 max-h-[4.6rem] overflow-y-auto overscroll-contain text-[13px] leading-snug" : "mt-1 text-[15px] leading-snug"}>{V.story}</p>
         <div className={`flex flex-wrap ${gon ? "mt-1 gap-1 [&>button]:px-2.5 [&>button]:text-sm [&_svg]:hidden" : "mt-2 gap-2"}`}>
           {tb === "va-cham" && t < T && (
             <button type="button" onClick={batTat} className={nut(false)}>
-              <Play className="size-4" aria-hidden /> Xem tiếp
+              <Play className="size-4" aria-hidden /> {tx("Xem tiếp")}
             </button>
           )}
           <button type="button" onClick={() => tua(0)} className={nut(false)}>
-            <RotateCcw className="size-4" aria-hidden /> Xem lại
+            <RotateCcw className="size-4" aria-hidden /> {tx("Xem lại")}
           </button>
           {variant === "wrong" && (
             <button type="button" onClick={() => onVariant("right")} className={nut(true)}>
-              <CircleCheck className="size-4" aria-hidden /> Xem {TEN_CACH.right.toLowerCase()}
+              <CircleCheck className="size-4" aria-hidden /> {tx("Xem nên làm")}
             </button>
           )}
           {(!gon || t >= T) && (
             <button type="button" onClick={() => setTb(null)} className="min-h-11 px-2 font-bold text-muted underline">
-              Đóng
+              {tx("Đóng")}
             </button>
           )}
         </div>
@@ -477,7 +492,7 @@ function PlayerCore({
     <div>
       {gon && khongVachDiBo(scene, vocab) && (
         <p className="mb-1 rounded-xl border-2 border-dashed border-line bg-cream px-3 py-1.5 text-[13px] font-bold">
-          Lưu ý: đoạn đường trong tình huống này KHÔNG có vạch kẻ đường cho người đi bộ.
+          {tx("Lưu ý: đoạn đường trong tình huống này KHÔNG có vạch kẻ đường cho người đi bộ.")}
         </p>
       )}
 
@@ -486,19 +501,19 @@ function PlayerCore({
           {che3d ? (
             <Suspense
               // đang tải cảnh 3D: giữ khung 3D chờ (KHÔNG thay bằng hình 2D – đã chọn 3D thì chỉ hiện 3D)
-              fallback={<ChoTai chu="Đang tải hình 3D…" className="h-full w-full" />}
+              fallback={<ChoTai chu={tx("Đang tải hình 3D…")} className="h-full w-full" />}
             >
-              <Canh3D scene={scene} vocab={vocab} variant={variant} goc={goc} layT={layT} onPerf={onPerf} hien={hien} phu={phu} />
+              <Canh3D scene={scene} vocab={vocab} variant={variant} goc={goc} layT={layT} onPerf={onPerf} hien={hien} phu={phu} tx={tx} />
             </Suspense>
           ) : (
-            <Scene2D scene={scene} vocab={vocab} variant={variant} t={t} hien={hien} phu={phu} />
+            <Scene2D scene={scene} vocab={vocab} variant={variant} t={t} hien={hien} phu={phu} tx={tx} />
           )}
 
           {/* góc trên bên phải: FPS đứng ngay trước các nút góc máy (góc trên bên trái để khung Toàn cảnh thu nhỏ của Mắt bạn); điện thoại thêm nút 3D/2D */}
           <div className="absolute top-3 right-3 left-3 flex flex-wrap items-start justify-end gap-1.5">
             {che3d && perf && (
               <span className="self-center rounded-md bg-ink/70 px-1.5 py-0.5 text-[11px] font-bold text-white tabular-nums">
-                {perf.fps} FPS · {perf.calls} lệnh vẽ
+                {perf.fps} FPS · {tx("{n} lệnh vẽ", { n: perf.calls })}
               </span>
             )}
             {che3d &&
@@ -506,17 +521,17 @@ function PlayerCore({
                 <select
                   value={goc}
                   onChange={(e) => setGoc(e.target.value as GocMay)}
-                  aria-label="Góc máy"
+                  aria-label={tx("Góc máy")}
                   className="min-h-9 rounded-full border-2 border-ink bg-white/95 px-2 text-sm font-bold"
                 >
                   {GOC_MAY.map((g) => (
                     <option key={g.id} value={g.id}>
-                      {g.ten}
+                      {tx(g.ten)}
                     </option>
                   ))}
                 </select>
               ) : (
-                <div className="flex flex-wrap justify-end gap-1" role="group" aria-label="Góc máy">
+                <div className="flex flex-wrap justify-end gap-1" role="group" aria-label={tx("Góc máy")}>
                   {GOC_MAY.map((g) => (
                     <button
                       key={g.id}
@@ -525,7 +540,7 @@ function PlayerCore({
                       onClick={() => setGoc(g.id)}
                       className={`min-h-9 rounded-full border-2 px-2.5 text-sm font-bold ${goc === g.id ? "border-ink bg-ink text-white" : "border-white/80 bg-white/90 text-ink hover:border-primary"}`}
                     >
-                      {g.ten}
+                      {tx(g.ten)}
                     </button>
                   ))}
                 </div>
@@ -535,7 +550,7 @@ function PlayerCore({
                 type="button"
                 onClick={() => setChe3d(!che3d)}
                 className="min-h-9 rounded-full border-2 border-ink bg-white/95 px-3 text-sm font-bold"
-                aria-label={che3d ? "Chuyển sang hình 2D" : "Chuyển sang hình 3D"}
+                aria-label={che3d ? tx("Chuyển sang hình 2D") : tx("Chuyển sang hình 3D")}
               >
                 {che3d ? "2D" : "3D"}
               </button>
@@ -548,11 +563,12 @@ function PlayerCore({
               className={`pointer-events-none absolute rounded-xl bg-ink/75 px-2.5 py-1.5 text-xs font-semibold text-white ${gon ? "top-14 left-2 max-w-[70%]" : `right-2 max-w-[50%] text-right ${phu ? "bottom-14" : "bottom-2"}`}`}
             >
               {gon ? (
-                <>1 ngón kéo: xoay · 2 ngón: chụm phóng to, kéo để dời</>
+                tx("1 ngón kéo: xoay · 2 ngón: chụm phóng to, kéo để dời")
               ) : (
                 <>
-                  Kéo chuột trái: xoay · Lăn chuột: gần / xa · Kéo chuột phải (Shift + kéo): dời khung
-                  <br />W A S D / mũi tên: đi tới, lui, sang ngang · Q / E: hạ, nâng · giữ Shift: nhanh hơn
+                  {tx("Kéo chuột trái: xoay · Lăn chuột: gần / xa · Kéo chuột phải (Shift + kéo): dời khung")}
+                  <br />
+                  {tx("W A S D / mũi tên: đi tới, lui, sang ngang · Q / E: hạ, nâng · giữ Shift: nhanh hơn")}
                 </>
               )}
             </p>
@@ -564,7 +580,7 @@ function PlayerCore({
               aria-live="polite"
               className={`absolute left-2 rounded-xl font-bold text-white shadow ${gon && !full ? "right-2 w-fit px-2 py-0.5 text-xs leading-snug" : "px-2.5 py-1 text-sm"} ${goc === "tu-do" && che3d && !gon ? "max-w-[46%]" : gon && !full ? "" : "max-w-[80%]"} ${phu ? "bottom-14" : "bottom-2"} ${dangXay.loai === "collision" ? "bg-danger" : "bg-ink/80"}`}
             >
-              {gon && !full ? chuGon(dangXay.chu.join(" · ")) : dangXay.chu.join(" · ")}
+              {gon && !full ? chuGon(dangXay.chu.join(" · "), tx("Bạn")) : dangXay.chu.join(" · ")}
             </p>
           )}
 
@@ -572,8 +588,9 @@ function PlayerCore({
             <p
               className={`pointer-events-none absolute right-3 rounded-lg bg-white/90 px-2 py-0.5 font-bold text-ink shadow ${gon ? "top-14 text-xs" : "top-14 text-sm"}`}
             >
-              {scene.moiTruong.loai === "nang" || scene.moiTruong.cua?.kieu === "ra" ? "Trong vùng chói" : "Phía trước"} nhìn được ≈{" "}
-              {Math.round(quangNhin(scene.moiTruong, variant, t))} m
+              {scene.moiTruong.loai === "nang" || scene.moiTruong.cua?.kieu === "ra"
+                ? tx("Trong vùng chói nhìn được ≈ {n} m", { n: Math.round(quangNhin(scene.moiTruong, variant, t)) })
+                : tx("Phía trước nhìn được ≈ {n} m", { n: Math.round(quangNhin(scene.moiTruong, variant, t)) })}
             </p>
           )}
 
@@ -584,7 +601,7 @@ function PlayerCore({
               onClick={batTat}
               className={`absolute top-1/2 left-1/2 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full border-2 border-ink bg-primary font-extrabold whitespace-nowrap text-ink shadow-lg ${gon ? "min-h-12 px-4" : "min-h-14 px-6 text-lg"}`}
             >
-              <Play className="size-6" aria-hidden /> Xem {TEN_CACH[variant].toLowerCase()}
+              <Play className="size-6" aria-hidden /> {variant === "wrong" ? tx("Xem đừng làm") : tx("Xem nên làm")}
             </button>
           )}
 
@@ -599,11 +616,11 @@ function PlayerCore({
       {!gon && <p className="mt-2 text-[15px] leading-snug">{V.text}</p>}
       {!gon && khongVachDiBo(scene, vocab) && (
         <p className="mt-2 rounded-xl border-2 border-dashed border-line bg-cream px-3 py-1.5 text-sm font-bold">
-          Lưu ý: đoạn đường trong tình huống này KHÔNG có vạch kẻ đường cho người đi bộ.
+          {tx("Lưu ý: đoạn đường trong tình huống này KHÔNG có vạch kẻ đường cho người đi bộ.")}
         </p>
       )}
       {!gon && (
-        <ol className="mt-2 flex flex-wrap gap-1.5" aria-label="Các mốc sự kiện">
+        <ol className="mt-2 flex flex-wrap gap-1.5" aria-label={tx("Các mốc sự kiện")}>
           {moc.map((m) => (
             <li key={m.t}>
               <button
@@ -618,17 +635,19 @@ function PlayerCore({
         </ol>
       )}
       {!gon && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Bật / tắt các vùng trên hình">
+        <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label={tx("Bật / tắt các vùng trên hình")}>
           {(
             [
-              ["mu", MAU_MU, "Vùng mù", coVungDo],
+              ["mu", MAU_MU, tx("Vùng mù"), coVungDo],
               [
                 "che",
                 MAU_CHE,
-                scene.moiTruong && !chiTrongHam(scene.moiTruong) ? "Bạn không thấy (" + viSao(scene.moiTruong) + ")" : "Bạn không thấy (bị che)",
+                scene.moiTruong && !chiTrongHam(scene.moiTruong)
+                  ? tx("Bạn không thấy ({ten})", { ten: viSao(scene.moiTruong, tx) })
+                  : tx("Bạn không thấy (bị che)"),
                 true,
               ],
-              ["quet", MAU_QUET, "Vùng quét khi rẽ", coXeDai],
+              ["quet", MAU_QUET, tx("Vùng quét khi rẽ"), coXeDai],
             ] as const
           )
             .filter(([, , , co]) => co)
@@ -646,27 +665,33 @@ function PlayerCore({
             ))}
         </div>
       )}
-      {trangChu && <p className="mt-2 text-sm text-muted">Hình mô phỏng; kích thước, tốc độ, vùng khuất là số giả định để dựng hình.</p>}
+      {trangChu && <p className="mt-2 text-sm text-muted">{tx("Hình mô phỏng; kích thước, tốc độ, vùng khuất là số giả định để dựng hình.")}</p>}
       {!gon && !trangChu && (
         <p className="mt-2 text-sm text-muted">
-          Hình mô phỏng tự sinh từ dữ liệu ({scene.status.toLowerCase()}); kích thước, tốc độ, vùng khuất là số giả định để dựng hình.{" "}
-          {scene.moiTruong && !chiTrongHam(scene.moiTruong) ? (
-            `Ở cảnh này Bạn khó nhìn không phải do vật che mà vì ${viSao(scene.moiTruong)}: vùng tím là chỗ BẠN không nhìn rõ (tính trong 40 m quanh Bạn), vòng tím: người, xe Bạn chưa nhìn thấy. Quãng nhìn là số giả định.`
-          ) : coVungDo ? (
-            <>
-              Vùng đỏ: vùng người lái {nguoiCoVung.map((a) => a.label.toLowerCase()).join(" và ")} không nhìn thấy (hai vùng chồng nhau thì đỏ đậm hơn); vùng
-              tím: chỗ BẠN không nhìn thấy vì bị nhà, trụ, bồn cây, xe khác hoặc đỉnh dốc che (tính trong 40 m quanh Bạn); vòng đỏ: người, xe đang trong vùng
-              mù; vòng tím: người, xe đang bị che khuất với Bạn. Vùng chỉ vẽ trên lòng đường, lề, vỉa hè – nơi người và xe có thể có mặt. Xe bật xi nhan: vùng
-              mù bên rẽ đỏ đậm hơn.
-            </>
-          ) : (
-            "Ở cảnh này tầm nhìn bị che bởi địa hình, công trình (núi, đỉnh dốc, trụ cầu, vách hầm…), không phải vùng mù của xe nên không vẽ vùng đỏ; vùng tím là chỗ BẠN không nhìn thấy vì bị che (trong 40 m quanh Bạn)."
-          )}
+          {tx("Hình mô phỏng tự sinh từ dữ liệu ({ten}); kích thước, tốc độ, vùng khuất là số giả định để dựng hình.", {
+            ten: scene.status.toLowerCase(),
+          })}{" "}
+          {scene.moiTruong && !chiTrongHam(scene.moiTruong)
+            ? tx(
+                "Ở cảnh này Bạn khó nhìn không phải do vật che mà vì {ten}: vùng tím là chỗ BẠN không nhìn rõ (tính trong 40 m quanh Bạn), vòng tím: người, xe Bạn chưa nhìn thấy. Quãng nhìn là số giả định.",
+                {
+                  ten: viSao(scene.moiTruong, tx),
+                },
+              )
+            : coVungDo
+              ? tx(
+                  "Vùng đỏ: vùng người lái {ten} không nhìn thấy (hai vùng chồng nhau thì đỏ đậm hơn); vùng tím: chỗ BẠN không nhìn thấy vì bị nhà, trụ, bồn cây, xe khác hoặc đỉnh dốc che (tính trong 40 m quanh Bạn); vòng đỏ: người, xe đang trong vùng mù; vòng tím: người, xe đang bị che khuất với Bạn. Vùng chỉ vẽ trên lòng đường, lề, vỉa hè – nơi người và xe có thể có mặt. Xe bật xi nhan: vùng mù bên rẽ đỏ đậm hơn.",
+                  { ten: nguoiCoVung.map((a) => (lang === "vi" ? a.label.toLowerCase() : a.label)).join(tx(" và ")) },
+                )
+              : tx(
+                  "Ở cảnh này tầm nhìn bị che bởi địa hình, công trình (núi, đỉnh dốc, trụ cầu, vách hầm…), không phải vùng mù của xe nên không vẽ vùng đỏ; vùng tím là chỗ BẠN không nhìn thấy vì bị che (trong 40 m quanh Bạn).",
+                )}
           {coXeDai && (
             <>
               {" "}
-              Vùng cam: chỗ thân sau, rơ-moóc xe dài sắp quét qua khi rẽ – bánh sau đi vào phía trong cua, chỗ đầu xe không đi qua; vòng cam: người, xe đang
-              đứng trong vùng đó.
+              {tx(
+                "Vùng cam: chỗ thân sau, rơ-moóc xe dài sắp quét qua khi rẽ – bánh sau đi vào phía trong cua, chỗ đầu xe không đi qua; vòng cam: người, xe đang đứng trong vùng đó.",
+              )}
             </>
           )}
         </p>
