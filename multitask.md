@@ -44,6 +44,14 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 30/12/2026 – MT-044 Thoát Điểm Mù nhóm 26 "Khu công nghiệp và nhà máy" (BM126, BM127, BM128) (e25166c)
+- Đã làm: dựng 3 cảnh ở `website/scripts/diem-mu-canh/nhom26.ts`; xe nâng, kiện hàng, cổng nhà máy ở `Sim/NhaMay.tsx`. Đây là nhóm cuối trong ngân hàng tình huống.
+- Nhóm 25 đã duyệt 30/12: mở BM121, BM122, BM123, BM125 cho máy tìm kiếm. Nhóm 26 chờ duyệt nên vẫn noindex.
+- Kiểm tra (máy): vitest diemMu + pages 537 đạt, seo + i18n + activity 96 đạt; npm run build, check:content, seo:check đạt; QA vùng mù 3 cảnh 0 lỗi; đã xem ảnh 3D và 2D.
+- Web: đã mở 3 trang trên giaothonghocduong.com, 0 lỗi; sitemap thật đã có nhóm 25; ảnh đại diện 4 tình huống nhóm 25 hiện đúng.
+- Chưa xác minh: điện thoại thật. Ảnh đại diện 3 tình huống nhóm 26 đã chuẩn bị, chưa đưa lên kho. Điểm cần thầy cô xem ở `website/docs/diem-mu/van-de-du-lieu.md`.
+- Trạng thái: Chờ kiểm.
+
 ### 30/12/2026 – MT-044 Thoát Điểm Mù nhóm 25 "Cảng biển và logistics" (BM121, BM122, BM123, BM125) (Claude, 276485f)
 - Đã làm: dựng 4 cảnh ở `website/scripts/diem-mu-canh/nhom25.ts` (ngân hàng không có BM124); hình container xếp chồng, xe nâng container, cẩu bờ ở `Sim/CangBien.tsx`; rơ-moóc có đèn lùi; góc Mắt bạn cho người lái xe đầu kéo.
 - Nhóm 24 đã duyệt 30/12: mở BM117, BM120 cho máy tìm kiếm. Nhóm 25 chờ duyệt nên vẫn noindex.
