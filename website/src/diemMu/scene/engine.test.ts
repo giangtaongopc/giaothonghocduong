@@ -1378,6 +1378,7 @@ describe("nhóm 8 – địa hình và công trình (đèo, đỉnh dốc cầu,
   const IDS21 = ["BM101", "BM103", "BM105"];
   const IDS22 = ["BM106", "BM107", "BM108", "BM109"];
   const IDS23 = ["BM111", "BM113", "BM114"];
+  const IDS24 = ["BM117", "BM120"];
   const TAT_CA = [
     ...IDS,
     ...IDS10,
@@ -1394,6 +1395,7 @@ describe("nhóm 8 – địa hình và công trình (đèo, đỉnh dốc cầu,
     ...IDS21,
     ...IDS22,
     ...IDS23,
+    ...IDS24,
   ];
   /** Vỉa hè hạ thấp (z < 0) trước cổng trường: xe máy được lên xuống chỗ đỗ. */
   const heHaThap = (g: Scene["ground"][number]) => g.kind === "sidewalk" && g.z < 0;
@@ -2797,5 +2799,77 @@ describe("nhóm 23 – vòng xuyến", () => {
     expect((b.x - a.x) * Math.cos(a.h) + (b.y - a.y) * Math.sin(a.h)).toBeGreaterThan(3.5);
     const q = tuThe(sc, "right", "p", ra);
     expect(Math.hypot(q.x, q.y)).toBeGreaterThan(19.5);
+  });
+});
+
+describe("nhóm 24 – bãi giữ xe và tầng hầm", () => {
+  const v24 = vocab as Vocab;
+  const doc = (id: string) => JSON.parse(readFileSync(resolve(D, `${id}.json`), "utf8")) as Scene;
+  const moc = (sc: Scene, v: "wrong" | "right", loai: string) =>
+    (sc.variants[v].events as { t: number; type: string; by?: string }[]).filter((e) => e.type === loai && e.by === "p").map((e) => e.t);
+  const tuThe = (sc: Scene, v: "wrong" | "right", id: string, t: number) =>
+    poseOf(
+      sc,
+      v,
+      sc.actors.find((a) => a.id === id)!,
+      t,
+    );
+  const khuat = (sc: Scene, v: "wrong" | "right", t: number) => tamNhinVe(sc, v24, v, t).tt.ds.some((x) => x.actor.id === "h");
+
+  it("Đừng làm: ô tô khuất trước lúc nhìn thấy, sau đó thì hết khuất", () => {
+    for (const id of ["BM117", "BM120"]) {
+      const sc = doc(id);
+      const [thay] = moc(sc, "wrong", "seen");
+      expect(khuat(sc, "wrong", thay - 0.5), id).toBe(true);
+      expect(khuat(sc, "wrong", thay + 0.3), id).toBe(false);
+    }
+  });
+
+  it("BM117: Đừng làm lấn qua vạch tim liền; Nên làm thấy ô tô trong gương cầu trước khi thấy trực tiếp, dừng trong làn của mình, chờ ô tô qua", () => {
+    const sc = doc("BM117");
+    // lệch khỏi vạch tim: dương = sang làn ngược chiều
+    const lech = (p: { x: number; y: number }) => (p.x < 6 ? Math.hypot(p.x - 6, Math.max(0, p.y)) : p.y) - 6;
+    const va = sc.variants.wrong.events.find((e) => e.type === "collision")!;
+    expect(lech({ x: va.x!, y: va.y! })).toBeGreaterThan(0.3);
+    const [guong] = moc(sc, "right", "thay_guong");
+    const [thay] = moc(sc, "right", "seen");
+    const [dung] = moc(sc, "right", "wait");
+    const [di] = moc(sc, "right", "go");
+    expect(guong).toBeLessThan(thay - 1);
+    expect(khuat(sc, "right", guong)).toBe(true);
+    expect(tuThe(sc, "right", "p", dung + 0.5).v).toBeLessThan(0.1);
+    expect(tuThe(sc, "right", "h", di).y).toBeLessThan(tuThe(sc, "right", "p", di).y);
+    for (let t = 0; t < sc.variants.right.duration; t += 0.25) expect(lech(tuThe(sc, "right", "p", t))).toBeLessThan(-0.7);
+    // gương treo ở vách ngoài khúc cong, từ gương nhìn thẳng được cả hai phía
+    expect(sc.objects.filter((o) => o.kieu === "guong_cau")).toHaveLength(1);
+  });
+
+  it("BM117: dốc cao 2,85 m, ô tô đi từ mặt đất xuống, Bạn từ hầm đi lên", () => {
+    const sc = doc("BM117");
+    const z = (id: string, t: number) => {
+      const p = tuThe(sc, "right", id, t);
+      return caoDo(sc, p.x, p.y);
+    };
+    const het = sc.variants.right.duration;
+    expect(z("h", 0)).toBeGreaterThan(2);
+    expect(z("h", het)).toBe(0);
+    expect(z("p", 0)).toBe(0);
+    expect(z("p", het)).toBeGreaterThan(1.5);
+  });
+
+  it("BM120: Đừng làm lao ra không xi nhan; Nên làm xi nhan, dừng khi đầu xe còn trong ô đỗ, ô tô qua rồi mới nhập", () => {
+    const sc = doc("BM120");
+    expect(sc.variants.wrong.xiNhan!.p).toEqual([]);
+    const [xn] = moc(sc, "right", "xi_nhan");
+    const [dung] = moc(sc, "right", "wait");
+    const [nhin] = moc(sc, "right", "nhin_hai_ben");
+    const [di] = moc(sc, "right", "go");
+    expect(xn).toBeLessThan(dung);
+    expect(dung).toBeLessThan(nhin);
+    expect(nhin).toBeLessThan(di);
+    const p = tuThe(sc, "right", "p", dung + 0.5);
+    expect(p.v).toBeLessThan(0.1);
+    expect(p.y + 0.95).toBeLessThan(-3.45);
+    expect(tuThe(sc, "right", "h", nhin).x).toBeGreaterThan(p.x + 4);
   });
 });

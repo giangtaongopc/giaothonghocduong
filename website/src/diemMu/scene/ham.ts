@@ -13,3 +13,5 @@ export function lechTim(tim: Pt[], s: number): Pt[] {
 export const laHam = (o: SceneObject) => o.kieu === "ham" && !!o.poly;
 /** Cảnh nằm trọn trong hầm, chỉ có đèn hầm: ánh sáng không phải thứ che tầm nhìn. */
 export const chiTrongHam = (mt?: MoiTruong) => mt?.loai === "ham" && !mt.cua;
+/** Phần tầng hầm giữ xe (nhóm 24) vẽ riêng ở Sim/TangHam.tsx. */
+export const laTangHam = (o: SceneObject) => ["vach_tang_ham", "tran_tang_ham", "khoi_dat", "guong_cau"].includes(o.kieu ?? "");

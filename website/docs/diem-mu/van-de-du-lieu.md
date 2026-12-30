@@ -563,9 +563,20 @@ Dựng ở `scripts/diem-mu-canh/nhom23.ts`. Ngân hàng không có BM110, BM112
 - **BM114:** Nên làm xi nhan phải ngay khi vào hẳn trong vòng để kịp nhường và đổi làn. Cần thầy cô xem: thời điểm bật xi nhan ra khỏi vòng xuyến (luật chỉ yêu cầu có tín hiệu trước khi chuyển làn, chuyển hướng).
 - Căn cứ: BM111, BM113 Điều 22 khoản 3; BM114 Điều 13 khoản 2 và Điều 15 khoản 2 Luật 36/2024/QH15. Vẫn là đề xuất chờ thẩm định.
 
+## Nhóm 24 – Bãi giữ xe và tầng hầm (30/12/2026)
+
+Dựng ở `scripts/diem-mu-canh/nhom24.ts`, hình tầng hầm ở `src/pages/DiemMu/Sim/TangHam.tsx`. Ngân hàng không có BM116, BM118, BM119.
+
+- **Kích thước tầng hầm là giả định:** lối đi rộng 7 m, dốc 15 % cao 2,85 m, cột cách nhau 8,4 m. Tốc độ, gia tốc, thời gian phản xạ, vị trí và độ cong của gương cầu lồi cũng là số giả định.
+- **Tường, trần chỉ vẽ mặt trong** để góc Toàn cảnh nhìn vào được; góc Mắt bạn vẫn thấy hầm kín.
+- **BM117:** Đừng làm tăng tốc trước khúc cong, lấn vạch vàng liền rồi va với ô tô xuống dốc. Nên làm thấy ô tô trong gương trước, thấy trực tiếp sau, dừng cho ô tô qua rồi mới lên dốc.
+- **BM120:** xe van đỗ và cột che ô tô trên lối đi chung. Nên làm bật xi nhan, dừng ở mép hàng đỗ, nhìn hai bên rồi mới ra.
+- **Cần thầy cô xem – phạm vi luật:** tầng hầm, bãi giữ xe riêng là đường nội bộ. Luật 36/2024/QH15 và QCVN 41:2024 áp dụng tới đâu ở đây chưa được xác định; căn cứ đang ghi là đề xuất, có ghi chú trên trang.
+- **Cần thầy cô xem – BM117:** Điều 17 khoản 2 điểm b buộc xe xuống dốc nhường đường cho xe lên dốc, trong khi Nên làm là Bạn (sắp lên dốc) dừng cho ô tô qua. Cảnh dựng theo hướng phòng tránh vì hai bên chưa thấy nhau; cần xác nhận cách dạy này.
+
 ## Căn cứ pháp luật tách theo Đừng làm / Nên làm (27/12/2026, góp ý của chủ dự án)
 
-`can-cu.json` nay ghi hai danh sách cho mỗi tình huống: `sai` (điều bị làm trái) và `dung` (điều được làm đúng); khung Căn cứ pháp luật trên trang đổi theo cách làm đang xem. Đã soát lại cả 100 tình huống (nhóm 24 trở đi chưa dựng cảnh nên phải soát lại lúc dựng). Tất cả vẫn là **đề xuất chờ thẩm định**.
+`can-cu.json` nay ghi hai danh sách cho mỗi tình huống: `sai` (điều bị làm trái) và `dung` (điều được làm đúng); khung Căn cứ pháp luật trên trang đổi theo cách làm đang xem. Đã soát lại cả 100 tình huống (nhóm 25 trở đi chưa dựng cảnh nên phải soát lại lúc dựng). Tất cả vẫn là **đề xuất chờ thẩm định**.
 
 - Có test quét mọi cảnh: Bạn đè hoặc qua vạch vàng liền ở Đừng làm thì phải trích Điều 11 khoản 2 điểm d + QCVN 41 vạch 1.2; Nên làm không được đè vạch liền.
 - **BM005, BM076, BM078** đổi tim đường từ liền sang đứt. BM005: Nên làm phải sang trái để tránh xe đỗ. BM076, BM078: xe dài buộc phải lấn qua tim đường; QCVN 41:2024 mục G1.1 chỉ cho dùng vạch 1.2 khi làn đủ rộng cho xe lớn.

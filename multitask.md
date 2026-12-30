@@ -44,6 +44,13 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 30/12/2026 – MT-044 Thoát Điểm Mù nhóm 24 "Bãi giữ xe và tầng hầm" (BM117, BM120) (Claude, c9bde38)
+- Đã làm: dựng 2 cảnh ở `website/scripts/diem-mu-canh/nhom24.ts` (ngân hàng không có BM116, BM118, BM119): khúc cong xuống hầm có gương cầu lồi, ra khỏi hàng đỗ bị xe van và cột che. Hình tầng hầm và gương soi thật ở `Sim/TangHam.tsx`.
+- Mở nhóm 23 cho máy tìm kiếm (chủ dự án bảo làm tiếp nhóm 24, Claude hiểu là đã duyệt nhóm 23); nhóm 24 chờ duyệt nên vẫn noindex.
+- Kiểm tra (máy): vitest diemMu + pages 507 đạt, seo + i18n + activity 96 đạt; npm run build, check:content, seo:check (544 URL, 0 lỗi) đạt; QA vùng mù 2 cảnh 0 lỗi; đã xem ảnh 3D và 2D.
+- Chưa xác minh: điện thoại thật. Ảnh đại diện 2 tình huống đã chụp, CHƯA đưa lên kho + database. Điểm cần thầy cô xem ở `website/docs/diem-mu/van-de-du-lieu.md`.
+- Trạng thái: Chờ kiểm.
+
 ### 29/12/2026 – MT-047 Claude kiểm bản SEO/GEO của Codex và gộp (4d00a9f → 6d7180e)
 - Đã làm: đọc toàn bộ diff, gộp nhóm 23, sinh lại rewrites, định dạng lại 6 tệp `src/seo` và từ điển seo, thêm `src/seo/indexing.test.ts` (trang trong sitemap không bị gắn noindex lúc chạy).
 - Kiểm tra (máy): vitest i18n + seo + diemMu + activity 578 đạt, 1 bỏ qua; build, check:content, seo:check đạt; 540 URL (535 + 5 trang nhóm 22), 0 lỗi. Chrome 390 px: tiêu đề, canonical, noindex, đổi ngôn ngữ đúng, 0 lỗi console.

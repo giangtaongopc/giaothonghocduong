@@ -1635,21 +1635,31 @@
   },
   "BM117": {
    "sai": [
+    "10.1",
     "12.3.c",
-    "12.3.d"
+    "12.3.d",
+    "11.2.d",
+    "QCVN41:G.1.2"
    ],
    "dung": [
+    "10.1",
     "12.3.c",
-    "12.3.d"
-   ]
+    "12.3.d",
+    "11.2.d",
+    "QCVN41:G.1.2"
+   ],
+   "ghi_chu": "Bãi giữ xe tầng hầm là lối đi nội bộ của toà nhà: Luật Trật tự, an toàn giao thông đường bộ có áp dụng hay không còn phải kiểm tra phạm vi; nội quy bãi xe cũng phải tuân theo."
   },
   "BM120": {
    "sai": [
-    "12.3.c"
+    "12.3.c",
+    "18.3.a"
    ],
    "dung": [
-    "12.3.c"
-   ]
+    "12.3.c",
+    "18.3.a"
+   ],
+   "ghi_chu": "Bãi giữ xe tầng hầm là lối đi nội bộ của toà nhà: Luật Trật tự, an toàn giao thông đường bộ có áp dụng hay không còn phải kiểm tra phạm vi; nội quy bãi xe cũng phải tuân theo."
   },
   "BM121": {
    "sai": [

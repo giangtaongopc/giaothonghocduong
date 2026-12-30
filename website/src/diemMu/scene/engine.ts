@@ -345,6 +345,14 @@ export function chuSuKien(s: Scene, e: SceneEvent, variant?: VariantId): string 
       return `${nhan(s, e.by)} từ làn trong cắt thẳng ra lối thoát, không xi nhan`;
     case "ra_vong":
       return `${nhan(s, e.by)} ra khỏi vòng xuyến từ làn ngoài`;
+    case "tang_toc":
+      return `${nhan(s, e.by)} tăng tốc ngay trước khúc cong`;
+    case "lan_tim":
+      return `${nhan(s, e.by)} cua rộng, lấn qua vạch liền sang làn ngược chiều`;
+    case "thay_guong":
+      return `${nhan(s, e.by)} nhìn gương cầu lồi, thấy ${nhan(s, e.target)}`;
+    case "lao_ra":
+      return `${nhan(s, e.by)} lao ra khỏi hàng đỗ, không dừng quan sát`;
     case "vao_ham":
       return `${nhan(s, e.by)} vào hầm, mắt chưa quen với bóng tối`;
     case "choi_cua_ham":

@@ -95,6 +95,11 @@ export interface SceneObject {
    * (moto_row): "xe_dap" = hàng xe đạp thay cho xe máy. */
   kieu?:
     | "ham"
+    | "vach_tang_ham"
+    | "tran_tang_ham"
+    | "khoi_dat"
+    | "guong_cau"
+    | "cot_ham"
     | "pha"
     | "sut_lun"
     | "dong_rom"
@@ -134,7 +139,14 @@ export interface SceneObject {
   hien?: Partial<Record<VariantId, [number, number]>>;
   /** Ống hầm ("ham"): `poly` = tim ống, `w` = bề rộng lòng hầm, `h` = chiều cao đỉnh vòm; đầu nào có cửa hầm (Sim/Ham.tsx). */
   cua?: ("dau" | "cuoi")[];
-  /** Màu riêng của sạp / xe đẩy (mái che). */
+  /** Tầng hầm (nhóm 24, Sim/TangHam.tsx): "vach_tang_ham" = vách, `poly` là đường gấp khúc hở có lòng hầm bên trái, `h` cao độ đỉnh; "tran_tang_ham" = trần ở
+   * `z0`, `den` = các đường treo đèn tuýp; "khoi_dat" = đất và sân hai bên dốc; "guong_cau" = gương cầu lồi, `rot` hướng mặt gương; "cot_ham" = cột sơn vàng đen. */
+  den?: Pt[][];
+  /** Vách phía máy quay: viền vách vẽ sát chân (không vắt ngang trước xe ở góc Toàn cảnh). */
+  matCat?: boolean;
+  /** Gương cầu: hướng ảnh hiện giữa gương (rad) = tia phản xạ của người lái đang tới gần. */
+  soi?: number;
+  /** Màu riêng của sạp / xe đẩy (mái che), vách hầm, mặt khối đất. */
   mau?: string;
 }
 export interface SceneActor {
@@ -224,6 +236,10 @@ export type EventType =
   | "vao_vong"
   | "cat_ra"
   | "ra_vong"
+  | "tang_toc"
+  | "lan_tim"
+  | "thay_guong"
+  | "lao_ra"
   | "suyt"
   | "vao_ham"
   | "choi_cua_ham";
