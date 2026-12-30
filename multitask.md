@@ -48,7 +48,7 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 - Đã làm: dựng 2 cảnh ở `website/scripts/diem-mu-canh/nhom24.ts` (ngân hàng không có BM116, BM118, BM119): khúc cong xuống hầm có gương cầu lồi, ra khỏi hàng đỗ bị xe van và cột che. Hình tầng hầm và gương soi thật ở `Sim/TangHam.tsx`.
 - Mở nhóm 23 cho máy tìm kiếm (chủ dự án bảo làm tiếp nhóm 24, Claude hiểu là đã duyệt nhóm 23); nhóm 24 chờ duyệt nên vẫn noindex.
 - Kiểm tra (máy): vitest diemMu + pages 507 đạt, seo + i18n + activity 96 đạt; npm run build, check:content, seo:check (544 URL, 0 lỗi) đạt; QA vùng mù 2 cảnh 0 lỗi; đã xem ảnh 3D và 2D.
-- Chưa xác minh: điện thoại thật. Ảnh đại diện 2 tình huống đã chụp, CHƯA đưa lên kho + database. Điểm cần thầy cô xem ở `website/docs/diem-mu/van-de-du-lieu.md`.
+- Chưa xác minh: điện thoại thật. Ảnh đại diện 2 tình huống đã lên kho + database 30/12 (chủ dự án đồng ý). Điểm cần thầy cô xem ở `website/docs/diem-mu/van-de-du-lieu.md`.
 - Trạng thái: Chờ kiểm.
 
 ### 29/12/2026 – MT-047 Claude kiểm bản SEO/GEO của Codex và gộp (4d00a9f → 6d7180e)

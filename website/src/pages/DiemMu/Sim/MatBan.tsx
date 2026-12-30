@@ -32,6 +32,7 @@ export function loaiGhe(type: string): SeatKind | null {
 export function xeLonCua(type: string): HeavyId | undefined {
   if (type === "xe_buyt") return "xe-buyt";
   if (type === "xe_tai" || type === "xe_tai_nho") return "xe-tai";
+  if (type === "xe_container") return "container";
   return undefined;
 }
 

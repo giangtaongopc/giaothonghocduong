@@ -574,9 +574,22 @@ Dựng ở `scripts/diem-mu-canh/nhom24.ts`, hình tầng hầm ở `src/pages/D
 - **Cần thầy cô xem – phạm vi luật:** tầng hầm, bãi giữ xe riêng là đường nội bộ. Luật 36/2024/QH15 và QCVN 41:2024 áp dụng tới đâu ở đây chưa được xác định; căn cứ đang ghi là đề xuất, có ghi chú trên trang.
 - **Cần thầy cô xem – BM117:** Điều 17 khoản 2 điểm b buộc xe xuống dốc nhường đường cho xe lên dốc, trong khi Nên làm là Bạn (sắp lên dốc) dừng cho ô tô qua. Cảnh dựng theo hướng phòng tránh vì hai bên chưa thấy nhau; cần xác nhận cách dạy này.
 
+## Nhóm 25 – Cảng biển và logistics (30/12/2026)
+
+Dựng ở `scripts/diem-mu-canh/nhom25.ts`, hình container, xe nâng, cẩu bờ ở `src/pages/DiemMu/Sim/CangBien.tsx`. Ngân hàng không có BM124.
+
+- **Kích thước bãi là giả định:** ô xếp container 20 feet (6,1 m) hoặc 40 feet (12,2 m), rộng khoảng 2,5 m, mỗi tầng 2,6 m; bề rộng đường, lối đi bộ, vị trí người cảnh giới, tốc độ, gia tốc phanh, thời gian phản xạ cũng là số giả định. Cảng vẽ minh hoạ, không theo cảng thật nào.
+- **BM121:** đường nhánh đặt bên phải Bạn nên Bạn phải nhường (Điều 22 khoản 2). Biển W.205b đặt trước ngã ba.
+- **BM122:** vùng đỏ trước mũi xe nâng tính từ mắt người lái qua hai mép thùng 20 feet đang nâng (đáy thùng cách đất 0,9 m).
+- **BM123:** cái va vào Bạn là rơ-moóc, không phải đầu kéo. Người cảnh giới chỉ có ở Nên làm.
+- **BM125:** hàng xe container chỉ xếp ở làn sát lề, xe máy đi làn trong. Vạch qua đường ở phía sau đuôi hàng xe.
+- **Cần thầy cô xem – BM122:** chưa có điều luật đường bộ phù hợp, trang đang ghi rõ là chưa xác định. Nên đối chiếu quy tắc an toàn của cảng.
+- **Cần thầy cô xem – BM123:** Điều 16 khoản 1 là trách nhiệm của người lái khi lùi xe, không phải của người đi bộ. Điều 16 khoản 2 cấm lùi ở nơi tầm nhìn bị che khuất; chưa trích vì đây là bãi nội bộ có người cảnh giới.
+- **Cần thầy cô xem – phạm vi luật:** BM121, BM123 diễn ra trên đường nội bộ của cảng; Luật 36/2024/QH15 áp dụng tới đâu chưa được xác định.
+
 ## Căn cứ pháp luật tách theo Đừng làm / Nên làm (27/12/2026, góp ý của chủ dự án)
 
-`can-cu.json` nay ghi hai danh sách cho mỗi tình huống: `sai` (điều bị làm trái) và `dung` (điều được làm đúng); khung Căn cứ pháp luật trên trang đổi theo cách làm đang xem. Đã soát lại cả 100 tình huống (nhóm 25 trở đi chưa dựng cảnh nên phải soát lại lúc dựng). Tất cả vẫn là **đề xuất chờ thẩm định**.
+`can-cu.json` nay ghi hai danh sách cho mỗi tình huống: `sai` (điều bị làm trái) và `dung` (điều được làm đúng); khung Căn cứ pháp luật trên trang đổi theo cách làm đang xem. Đã soát lại cả 100 tình huống (nhóm 26 chưa dựng cảnh nên phải soát lại lúc dựng). Tất cả vẫn là **đề xuất chờ thẩm định**.
 
 - Có test quét mọi cảnh: Bạn đè hoặc qua vạch vàng liền ở Đừng làm thì phải trích Điều 11 khoản 2 điểm d + QCVN 41 vạch 1.2; Nên làm không được đè vạch liền.
 - **BM005, BM076, BM078** đổi tim đường từ liền sang đứt. BM005: Nên làm phải sang trái để tránh xe đỗ. BM076, BM078: xe dài buộc phải lấn qua tim đường; QCVN 41:2024 mục G1.1 chỉ cho dùng vạch 1.2 khi làn đủ rộng cho xe lớn.

@@ -37,7 +37,7 @@ const OTO: XeCung = { sau: -0.9, truoc: 3.6, nua: 0.9 };
 const B_HE = 3; // vỉa hè
 
 /** Container: đầu kéo theo đường chốt kéo `dg`, chuyển động `cd`; rơ-moóc gập theo khớp nối. */
-function container(dg: Duong, cd: CD, het = 60) {
+export function container(dg: Duong, cd: CD, het = 60) {
   const x = xe(dg, cd, DAU_KEO);
   const h2 = huongRoMooc(x.truc, D_ROMOOC, het, dg.tai(0).h);
   const roMooc = (t: number) => {

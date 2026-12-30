@@ -1679,7 +1679,7 @@
    "dung": [
     "16.1"
    ],
-   "ghi_chu": "Đây là đường nội bộ (cảng, nhà máy): Luật Trật tự, an toàn giao thông đường bộ có áp dụng hay không còn phải kiểm tra phạm vi và nội quy của khu vực."
+   "ghi_chu": "Khoản luật trích là trách nhiệm của người lái khi lùi xe. Bãi container là đường nội bộ: Luật Trật tự, an toàn giao thông đường bộ có áp dụng hay không còn phải kiểm tra phạm vi và nội quy của cảng."
   },
   "BM125": {
    "sai": [
@@ -1688,7 +1688,7 @@
    "dung": [
     "30.1.b"
    ],
-   "ghi_chu": "Đây là đường nội bộ (cảng, nhà máy): Luật Trật tự, an toàn giao thông đường bộ có áp dụng hay không còn phải kiểm tra phạm vi và nội quy của khu vực."
+   "ghi_chu": "Mô phỏng dựng trên đường dẫn vào cảng. Nếu đoạn đường do cảng quản lý thì còn phải kiểm tra phạm vi áp dụng của luật và nội quy của khu vực."
   },
   "BM126": {
    "sai": [

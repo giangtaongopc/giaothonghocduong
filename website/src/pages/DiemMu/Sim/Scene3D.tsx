@@ -2,7 +2,7 @@
 // Xe máy dùng mô hình Sa hình, ô tô dùng Sedan của vehicles3d, người = trụ + cầu; loại chưa có mô hình thì dựng hộp L×W×H theo vocab.
 // Không vẽ lại theo React mỗi khung: mọi thứ chuyển động tự đọc đồng hồ chung (layT) trong useFrame và đặt vị trí bằng mệnh lệnh.
 // Khối tĩnh (nền, vạch, nhà, cây, biển) gộp theo màu bằng GopKhoi. Không dùng đèn điểm bật/tắt (tránh biên dịch lại shader).
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { OrbitControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -54,6 +54,7 @@ import { ChiLop, KhungNho, LOP_KHUNG_NHO, loaiGhe, xeLonCua } from "./MatBan";
 import { laTangHam } from "@/diemMu/scene/ham";
 import { HamCuaCanh, useLopNui } from "./Ham";
 import { CotHam, HINH_PHU, TangHamCuaCanh } from "./TangHam";
+import { CauBo, ContainerChong, XeNangCont } from "./CangBien";
 import { MoiTruong3D, troiCua, useLopPhu } from "./MoiTruong3D";
 import { RigidVehicleBody, type RigidVehicleId } from "@/game/components/BigVehicles";
 import type { Signal } from "@/game/components/Truck";
@@ -570,6 +571,8 @@ function Vat({ o, vocab, i }: { o: SceneObject; vocab: Vocab; i: number }) {
   if (o.kieu === "nui_xa") return <NuiXa o={o} />;
   if (o.kieu === "pha") return <Pha o={o} />;
   if (o.kieu === "cot_ham") return <CotHam o={o} />;
+  if (o.kieu === "cau_bo") return <CauBo o={o} />;
+  if (o.kind === "container_stack") return <ContainerChong o={o} />;
   if (o.kieu === "cau_son") return <LanCanSon o={o} />;
   if (o.kieu === "mo_cau") return <MoCau o={o} />;
   if (o.kieu === "bui_ram") return <BuiRam o={o} i={i} />;
@@ -1315,7 +1318,7 @@ function DauKeo({ L, W, H, mau, den }: { L: number; W: number; H: number; mau: s
 }
 
 /** Rơ-moóc chở container (khung rơ-moóc: gốc tại chốt kéo, thân từ x = 0 lùi về x = −L): thùng có gân, sát-xi, cụm 3 trục. */
-function RoMooc({ tl, den }: { tl: TrailerDef; den: DenXi }) {
+function RoMooc({ tl, den, lui }: { tl: TrailerDef; den: DenXi; lui: RefObject<THREE.Group | null> }) {
   const { L, W, H } = tl;
   const day = 1.35;
   const xTruc = -L / 2 + tl.axle;
@@ -1327,6 +1330,14 @@ function RoMooc({ tl, den }: { tl: TrailerDef; den: DenXi }) {
         <Khoi key={k} p={[-0.6 - k * ((L - 1.2) / 10), day + (H - day) / 2, 0]} s={[0.08, H - day - 0.1, W + 0.04]} mau="#8D99AE" />
       ))}
       <Khoi p={[-L - 0.01, day + (H - day) / 2, 0]} s={[0.04, H - day - 0.1, W * 0.9]} mau="#7B8794" />
+      {/* đèn lùi trắng – sáng khi đang lùi */}
+      <group ref={lui} visible={false}>
+        {[-0.28, 0.28].map((z) => (
+          <mesh key={z} position={[-L - 0.05, 1.02, z]} material={DEN_LUI}>
+            <boxGeometry args={[0.05, 0.2, 0.3]} />
+          </mesh>
+        ))}
+      </group>
       {/* cản chống luồn + giá đèn hậu: mỗi bên đèn đỏ (phía trong) + đèn báo rẽ hổ phách lớn (phía ngoài) */}
       <Khoi p={[-L + 0.1, 0.62, 0]} s={[0.12, 0.14, W * 0.92]} mau="#1B1D22" />
       <Khoi p={[-L + 0.05, 1.02, 0]} s={[0.14, 0.32, W * 0.96]} mau="#2B3140" />
@@ -1695,15 +1706,18 @@ function XeView({
         />
       ) : tl ? (
         <>
-          <DauKeo L={L} W={W} H={H} mau={mau} den={xi} />
-          <GuongXiNhan
-            k={{ truoc: L / 2 + 0.03, sau: -L / 2 - 0.03, ngang: W / 2 - 0.12, y: 1.1, guong: [L / 2 - 0.3, H * 0.7, W / 2], coGuong: [0.12, 0.4, 0.2] }}
-            mau={mau}
-            trai={xi[0]}
-            phai={xi[1]}
-          />
+          {/* Bạn lái đầu kéo (BM121): ở góc Mắt bạn chỉ khung thu nhỏ thấy ca-bin; rơ-moóc vẫn vẽ để thấy trong gương */}
+          <ChiLop lop={anNguoi ? LOP_KHUNG_NHO : 0}>
+            <DauKeo L={L} W={W} H={H} mau={mau} den={xi} />
+            <GuongXiNhan
+              k={{ truoc: L / 2 + 0.03, sau: -L / 2 - 0.03, ngang: W / 2 - 0.12, y: 1.1, guong: [L / 2 - 0.3, H * 0.7, W / 2], coGuong: [0.12, 0.4, 0.2] }}
+              mau={mau}
+              trai={xi[0]}
+              phai={xi[1]}
+            />
+          </ChiLop>
           <group ref={roMooc} position={[tl.hitch, 0, 0]}>
-            <RoMooc tl={tl} den={xi} />
+            <RoMooc tl={tl} den={xi} lui={lui} />
           </group>
         </>
       ) : lon ? (
@@ -1729,10 +1743,14 @@ function XeView({
           <XeCuuHo L={L} W={W} H={H} mau={mau} layT={layT} />
           {actor.suCo && <DenSuCo actor={actor} L={L} W={W} layT={layT} />}
         </>
+      ) : actor.type === "xe_nang_cont" ? (
+        <XeNangCont L={L} W={W} H={H} mau={mau} />
       ) : actor.type === "cong_nhan" ? (
-        <group scale={H / 1.66}>
-          <CongNhan raHieu={actor.raHieu?.[variant]} layT={layT} omLop={actor.omLop} csgt={actor.csgt} gacChan={actor.gacChan} />
-        </group>
+        <ChiLop lop={anNguoi ? LOP_KHUNG_NHO : 0}>
+          <group scale={H / 1.66}>
+            <CongNhan raHieu={actor.raHieu?.[variant]} layT={layT} omLop={actor.omLop} csgt={actor.csgt} gacChan={actor.gacChan} />
+          </group>
+        </ChiLop>
       ) : thuyen ? ( // chỗ sụt, đá rơi, đất sạt: đã vẽ bằng vật của nền
         // ngồi trên ghe (Mắt bạn): không vẽ ghe của chính bạn trước mắt máy chính
         <ChiLop lop={anNguoi ? LOP_KHUNG_NHO : 0}>{actor.type === "tau_hang" ? <TauHang L={L} W={W} H={H} mau={mau} /> : <Ghe L={L} W={W} mau={mau} />}</ChiLop>
