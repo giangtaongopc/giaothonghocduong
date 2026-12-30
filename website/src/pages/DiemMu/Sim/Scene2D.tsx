@@ -147,6 +147,8 @@ export function Scene2D({
             </g>
           );
         }
+        if (o.kieu === "cau_bo")
+          return <rect key={i} x={o.x - o.l / 2} y={-o.y - o.w / 2} width={o.l} height={o.w} fill="none" stroke="#D9480F" strokeWidth={0.7} />;
         if (o.kieu === "vach_tang_ham")
           return <polyline key={i} points={pts(lechTim(o.poly!, -0.2))} fill="none" stroke="#59626B" strokeWidth={0.4} strokeLinejoin="round" />;
         if (o.kieu === "guong_cau")
@@ -511,6 +513,10 @@ function Xe2D({ scene, vocab, variant, actor, t, chu }: { scene: Scene; vocab: V
           <>
             <rect x={-L / 2} y={-W / 2} width={L} height={W} rx={Math.min(W, L) * 0.22} fill={mau} stroke="#1F2937" strokeWidth={0.1} />
             {actor.type === "may_gat" && <rect x={L / 2 - 0.75} y={-W / 2} width={0.75} height={W} fill="#FFC20E" stroke="#1F2937" strokeWidth={0.08} />}
+            {actor.type === "xe_nang_cont" && (
+              // thùng 20 feet nằm ngang trước mũi xe nâng (kích thước như THUNG_NANG – CangBien.tsx)
+              <rect x={3.05} y={-3.03} width={2.44} height={6.06} fill="#2F6FA8" stroke="#1F2937" strokeWidth={0.1} />
+            )}
             {actor.type === "may_xuc" && <rect x={0} y={-0.5} width={L * 0.8} height={0.5} fill="#E0A800" stroke="#1F2937" strokeWidth={0.08} />}
             {L > 3 && actor.type !== "toa_tau" && <rect x={L * 0.05} y={-W * 0.36} width={L * 0.2} height={W * 0.72} rx={0.12} fill="#DDE7F0" opacity={0.85} />}
             {actor.trangBi?.loai === "cot_a" &&

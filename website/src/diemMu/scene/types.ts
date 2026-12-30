@@ -100,6 +100,7 @@ export interface SceneObject {
     | "khoi_dat"
     | "guong_cau"
     | "cot_ham"
+    | "cau_bo"
     | "pha"
     | "sut_lun"
     | "dong_rom"
@@ -142,6 +143,7 @@ export interface SceneObject {
   /** Tầng hầm (nhóm 24, Sim/TangHam.tsx): "vach_tang_ham" = vách, `poly` là đường gấp khúc hở có lòng hầm bên trái, `h` cao độ đỉnh; "tran_tang_ham" = trần ở
    * `z0`, `den` = các đường treo đèn tuýp; "khoi_dat" = đất và sân hai bên dốc; "guong_cau" = gương cầu lồi, `rot` hướng mặt gương; "cot_ham" = cột sơn vàng đen. */
   den?: Pt[][];
+  /** "cau_bo" = cẩu bờ xếp dỡ container ở mép cầu cảng (Sim/CangBien.tsx), không tính là vật che. */
   /** Vách phía máy quay: viền vách vẽ sát chân (không vắt ngang trước xe ở góc Toàn cảnh). */
   matCat?: boolean;
   /** Gương cầu: hướng ảnh hiện giữa gương (rad) = tia phản xạ của người lái đang tới gần. */
@@ -240,6 +242,11 @@ export type EventType =
   | "lan_tim"
   | "thay_guong"
   | "lao_ra"
+  | "di_tat"
+  | "len_khe"
+  | "bao_nguoi_lai"
+  | "nghe_canh_gioi"
+  | "xe_vao_cho"
   | "suyt"
   | "vao_ham"
   | "choi_cua_ham";

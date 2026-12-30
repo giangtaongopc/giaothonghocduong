@@ -640,6 +640,18 @@
       "destination": "/thoat-diem-mu/BM114/index.html"
     },
     {
+      "source": "/thoat-diem-mu/nhom/24",
+      "destination": "/thoat-diem-mu/nhom/24/index.html"
+    },
+    {
+      "source": "/thoat-diem-mu/BM117",
+      "destination": "/thoat-diem-mu/BM117/index.html"
+    },
+    {
+      "source": "/thoat-diem-mu/BM120",
+      "destination": "/thoat-diem-mu/BM120/index.html"
+    },
+    {
       "source": "/van-ban-luat",
       "destination": "/van-ban-luat/index.html"
     },

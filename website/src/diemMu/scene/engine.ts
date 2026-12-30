@@ -353,6 +353,16 @@ export function chuSuKien(s: Scene, e: SceneEvent, variant?: VariantId): string 
       return `${nhan(s, e.by)} nhìn gương cầu lồi, thấy ${nhan(s, e.target)}`;
     case "lao_ra":
       return `${nhan(s, e.by)} lao ra khỏi hàng đỗ, không dừng quan sát`;
+    case "di_tat":
+      return `${nhan(s, e.by)} rời lối đi bộ, đi tắt vào chỗ xe đang làm việc`;
+    case "len_khe":
+      return `${nhan(s, e.by)} len vào khe giữa hai xe container`;
+    case "bao_nguoi_lai":
+      return `${nhan(s, e.by)} gọi bộ đàm báo người lái mình đang chờ ở vạch`;
+    case "nghe_canh_gioi":
+      return `${nhan(s, e.by)} dừng ngoài vùng lùi theo hiệu của người cảnh giới`;
+    case "xe_vao_cho":
+      return `${nhan(s, e.by)} đã vào chỗ và dừng hẳn`;
     case "vao_ham":
       return `${nhan(s, e.by)} vào hầm, mắt chưa quen với bóng tối`;
     case "choi_cua_ham":
