@@ -177,5 +177,94 @@ const dict: Record<string, string> = {
   "đ) Hành vi khác gây mất trật tự, an toàn giao thông đường bộ.": "đ) 其他扰乱道路交通秩序和安全的行为。",
   "Xe xin vượt chỉ được vượt khi không có chướng ngại vật phía trước, không có xe chạy ngược chiều trong đoạn đường định vượt, xe chạy trước không có tín hiệu vượt xe khác, đã có tín hiệu rẽ phải và tránh về bên phải.":
     "请求超车的车辆只有在前方没有障碍物、在拟超车路段没有对向来车、前车没有发出超越其他车辆的信号、前车已发出右转信号并向右避让时，才可以超车。",
+  // Thoát Điểm Mù: căn cứ pháp luật
+  "Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15": "《道路交通秩序与安全法》第36/2024/QH15号",
+  "Quy tắc chung": "一般规则",
+  "Chấp hành báo hiệu đường bộ": "遵守道路信号",
+  "Người tham gia giao thông đường bộ phải chấp hành báo hiệu đường bộ theo thứ tự ưu tiên từ trên xuống dưới như sau:":
+    "道路交通参与者必须按照以下从上到下的优先顺序遵守道路信号：",
+  "a) Hiệu lệnh của người điều khiển giao thông;": "a) 交通指挥人员的指令；",
+  "c) Biển báo hiệu đường bộ;": "c) 道路标志；",
+  "d) Vạch kẻ đường và các dấu hiệu khác trên mặt đường;": "d) 道路标线和路面上的其他标记；",
+  "Chấp hành quy định về tốc độ và khoảng cách giữa các xe": "遵守车速和车辆间距规定",
+  "Người lái xe, người điều khiển xe máy chuyên dùng phải chấp hành quy định về tốc độ, khoảng cách an toàn tối thiểu với xe phía trước cùng làn đường hoặc phần đường.":
+    "机动车驾驶人、专用机械操作人必须遵守车速规定，以及与同一车道或同一部分道路前车之间的最小安全距离规定。",
+  "Sử dụng làn đường": "使用车道",
+  "Vượt xe và nhường đường cho xe xin vượt": "超车和给请求超车的车辆让路",
+  "Xe xin vượt phải có báo hiệu nhấp nháy bằng đèn chiếu sáng phía trước hoặc còi, trừ loại xe thô sơ không có đèn chiếu sáng và còi, khi vượt xe phải có tín hiệu báo hướng chuyển, tín hiệu báo hướng chuyển được sử dụng, bảo đảm khoảng cách an toàn với xe phía trước và phía sau trong suốt quá trình vượt xe; trong đô thị và khu đông dân cư trong thời gian từ 22 giờ ngày hôm trước đến 05 giờ ngày hôm sau chỉ được báo hiệu xin vượt bằng đèn.":
+    "请求超车的车辆必须用前照灯闪烁或鸣喇叭示意，没有前照灯和喇叭的非机动车除外；超车时必须使用转向信号，并在整个超车过程中与前后车辆保持安全距离；在城市和居民密集区，前一天22时至次日05时只能用灯光请求超车。",
+  "a) Khi không bảo đảm các điều kiện quy định tại khoản 3 Điều này;": "a) 不符合本条第3款规定的条件时；",
+  "b) Trên cầu hẹp có một làn đường;": "b) 在只有一条车道的窄桥上；",
+  "d) Trên đường hai chiều tại khu vực đỉnh dốc có tầm nhìn bị hạn chế;": "d) 在坡顶区域视线受限的双向道路上；",
+  "đ) Nơi đường giao nhau, đường bộ giao nhau cùng mức với đường sắt;": "đ) 在道路交叉口、道路与铁路平面交叉处；",
+  "e) Khi điều kiện thời tiết hoặc đường không bảo đảm an toàn cho việc vượt;": "e) 天气或道路条件不能保证超车安全时；",
+  "k) Trong hầm đường bộ.": "k) 在道路隧道内。",
+  "Chuyển hướng xe": "车辆转向",
+  "Lùi xe": "倒车",
+  "Tránh xe đi ngược chiều": "避让对向车辆",
+  "a) Nơi đường hẹp chỉ đủ cho một xe chạy và có chỗ tránh xe thì xe nào ở gần chỗ tránh hơn phải vào vị trí tránh, nhường đường cho xe đi ngược chiều;":
+    "a) 在只够一辆车通行且有避让处的狭窄道路上，离避让处较近的车辆必须进入避让位置，让对向车辆先行；",
+  "Dừng xe, đỗ xe": "停车、停放车辆",
+  "Người điều khiển phương tiện tham gia giao thông đường bộ khi dừng xe, đỗ xe trên đường phải thực hiện các quy định sau đây:":
+    "道路车辆驾驶人在道路上停车、停放车辆时必须遵守以下规定：",
+  "a) Có tín hiệu báo cho người điều khiển phương tiện tham gia giao thông đường bộ khác biết khi ra, vào vị trí dừng xe, đỗ xe;":
+    "a) 驶入、驶出停车或停放位置时，向其他道路车辆驾驶人发出信号；",
+  "b) Không làm ảnh hưởng đến người đi bộ và các phương tiện tham gia giao thông đường bộ.": "b) 不影响行人和道路交通车辆。",
+  "Trong trường hợp gặp sự cố kỹ thuật hoặc bất khả kháng khác buộc phải đỗ xe, khi đỗ xe chiếm một phần đường xe chạy hoặc tại nơi không được phép đỗ, phải có báo hiệu bằng đèn khẩn cấp hoặc đặt biển cảnh báo về phía sau xe để người điều khiển phương tiện tham gia giao thông đường bộ khác biết.":
+    "遇到技术故障或其他不可抗力而必须停放车辆时，如果占用部分行车道，或停放在不允许停车的地方，必须打开危险报警灯，或在车后放置警告牌，使其他道路车辆驾驶人知道。",
+  "Sử dụng đèn": "使用车灯",
+  "c) Khi gặp xe đi ngược chiều, trừ trường hợp dải phân cách có khả năng chống chói;": "c) 遇到对向车辆时，但有能够防眩目的隔离带的情况除外；",
+  "Sử dụng tín hiệu còi": "使用喇叭信号",
+  "Chỉ được sử dụng tín hiệu còi của phương tiện tham gia giao thông đường bộ trong các trường hợp sau đây:": "只有在下列情况下，才可使用道路车辆的喇叭信号：",
+  "a) Báo hiệu cho người tham gia giao thông đường bộ khi xuất hiện tình huống có thể mất an toàn giao thông;":
+    "a) 出现可能危及交通安全的情况时，提醒道路交通参与者；",
+  "Không sử dụng còi liên tục; không sử dụng còi có âm lượng không đúng quy định; không sử dụng còi trong thời gian từ 22 giờ ngày hôm trước đến 05 giờ ngày hôm sau trong khu đông dân cư, khu vực cơ sở khám bệnh, chữa bệnh, trừ xe ưu tiên.":
+    "不得连续鸣喇叭；不得使用音量不符合规定的喇叭；前一天22时至次日05时，不得在居民密集区、医疗机构区域鸣喇叭，但优先车辆除外。",
+  "Nhường đường tại nơi đường giao nhau": "在道路交叉口让行",
+  "Qua phà, qua cầu phao": "通过渡口、浮桥",
+  "Giao thông tại đường ngang, cầu chung đường sắt": "铁路道口、公铁两用桥的交通",
+  "Giao thông trên đường cao tốc": "高速公路交通",
+  "Người lái xe, người điều khiển xe máy chuyên dùng trên đường cao tốc phải tuân thủ quy tắc giao thông đường bộ sau đây:":
+    "高速公路上的机动车驾驶人、专用机械操作人必须遵守以下道路交通规则：",
+  "a) Trước khi nhập vào làn đường của đường cao tốc phải có tín hiệu xin vào và phải nhường đường cho xe đang chạy trên đường, quan sát xe phía sau bảo đảm khoảng cách an toàn mới cho xe nhập vào làn đường sát bên phải, nếu có làn đường tăng tốc thì phải cho xe chạy trên làn đường đó trước khi nhập vào làn đường của đường cao tốc;":
+    "a) 进入高速公路车道前，必须发出请求进入的信号，让道路上行驶的车辆先行，观察后方车辆，确认有安全距离后才能进入最右侧车道；如有加速车道，必须先在加速车道行驶，再进入高速公路车道；",
+  "b) Khi chuẩn bị ra khỏi đường cao tốc phải quan sát biển báo hiệu chỉ dẫn, thực hiện chuyển dần sang làn đường sát bên phải, nếu có làn đường giảm tốc thì phải cho xe di chuyển trên làn đường đó trước khi ra khỏi đường cao tốc;":
+    "b) 准备离开高速公路时，必须观察指路标志，逐步转到最右侧车道；如有减速车道，必须先在该车道行驶，再离开高速公路；",
+  "Chỉ được dừng xe, đỗ xe ở nơi quy định; trường hợp gặp sự cố kỹ thuật hoặc bất khả kháng khác buộc phải dừng xe, đỗ xe thì được dừng xe, đỗ xe ở làn dừng khẩn cấp cùng chiều xe chạy và phải có báo hiệu bằng đèn khẩn cấp; trường hợp xe không thể di chuyển được vào làn dừng khẩn cấp, phải có báo hiệu bằng đèn khẩn cấp và đặt biển hoặc đèn cảnh báo về phía sau xe khoảng cách tối thiểu 150 mét, nhanh chóng báo cho cơ quan Cảnh sát giao thông thực hiện nhiệm vụ bảo đảm trật tự, an toàn giao thông trên tuyến hoặc cơ quan quản lý đường cao tốc.":
+    "只准在规定地点停车、停放车辆；遇到技术故障或其他不可抗力而必须停车、停放时，可停在行驶方向的应急车道，并必须打开危险报警灯；车辆无法移到应急车道时，必须打开危险报警灯，在车后至少150米处放置警告牌或警告灯，并迅速通知负责该路线交通秩序和安全的交通警察机关或高速公路管理机关。",
+  "Giao thông trong hầm đường bộ": "道路隧道内的交通",
+  "Xe cơ giới, xe máy chuyên dùng phải bật đèn chiếu gần; xe thô sơ phải bật đèn hoặc có vật phát sáng báo hiệu;":
+    "机动车、专用机械必须打开近光灯；非机动车必须打开车灯或有发光物作为信号；",
+  "Không dừng xe, đỗ xe trong hầm đường bộ; trường hợp gặp sự cố kỹ thuật hoặc bất khả kháng khác buộc phải dừng xe, đỗ xe, người lái xe, người điều khiển xe máy chuyên dùng phải đưa xe vào vị trí dừng xe, đỗ xe khẩn cấp, nếu không di chuyển được, phải có báo hiệu bằng đèn khẩn cấp và đặt biển hoặc đèn cảnh báo về phía sau xe khoảng cách bảo đảm an toàn, nhanh chóng báo cho cơ quan Cảnh sát giao thông thực hiện nhiệm vụ bảo đảm trật tự, an toàn giao thông trên tuyến hoặc cơ quan quản lý hầm đường bộ;":
+    "不得在道路隧道内停车、停放车辆；遇到技术故障或其他不可抗力而必须停车、停放时，机动车驾驶人、专用机械操作人必须把车辆移到紧急停车、停放位置；无法移动时，必须打开危险报警灯，在车后保证安全的距离处放置警告牌或警告灯，并迅速通知负责该路线交通秩序和安全的交通警察机关或道路隧道管理机关；",
+  "Người đi bộ; trẻ em, phụ nữ mang thai, người già yếu, người khuyết tật, người mất năng lực hành vi dân sự tham gia giao thông đường bộ":
+    "行人；参与道路交通的儿童、孕妇、年老体弱者、残疾人、无民事行为能力人",
+  "đ) Mọi người có trách nhiệm giúp đỡ trẻ em dưới 07 tuổi, phụ nữ mang thai, người già yếu, người khuyết tật, người mất năng lực hành vi dân sự khi đi qua đường.":
+    "đ) 所有人都有责任帮助07岁以下儿童、孕妇、年老体弱者、残疾人、无民事行为能力人过马路。",
+  "Người điều khiển, dẫn dắt vật nuôi, điều khiển xe vật nuôi kéo đi trên đường bộ": "在道路上驾驭、牵引牲畜，驾驶畜力车的人",
+  "Người điều khiển, dẫn dắt vật nuôi, điều khiển xe vật nuôi kéo đi trên đường bộ phải cho vật nuôi đi sát mép đường bên phải; trường hợp cần cho vật nuôi đi ngang qua đường thì phải quan sát và chỉ được đi qua đường khi có đủ điều kiện an toàn; không được gây cản trở cho người và phương tiện tham gia giao thông đường bộ khác.":
+    "在道路上驾驭、牵引牲畜，驾驶畜力车的人必须让牲畜靠道路右侧边缘行走；需要让牲畜横穿道路时，必须观察，只有具备安全条件时才可通过；不得妨碍其他道路交通参与者和车辆。",
+  "Người lái xe, người được chở, hàng hóa xếp trên xe mô tô, xe gắn máy": "摩托车、轻便摩托车的驾驶人、乘坐人和装载货物",
+  "đ) Sử dụng xe để kéo, đẩy xe khác, vật khác, dẫn dắt vật nuôi, mang, vác và chở vật cồng kềnh; chở người đứng trên xe, giá đèo hàng hoặc ngồi trên tay lái; xếp hàng hóa trên xe quá giới hạn quy định;":
+    "đ) 使用车辆牵引、推动其他车辆或物体，牵引牲畜，携带、扛运和装载笨重大件；让人站在车上、货架上或坐在车把上；装载货物超过规定限度；",
+  "Xe mô tô, xe gắn máy không được xếp hàng hóa vượt quá chiều rộng giá đèo hàng về mỗi bên 0,3 mét, vượt quá về phía sau giá đèo hàng 0,5 mét theo thiết kế của nhà sản xuất; chiều cao xếp hàng hóa tính từ mặt đường xe chạy không vượt quá 02 mét.":
+    "摩托车、轻便摩托车装载货物，按制造商设计，每侧不得超出货架宽度0.3米，后方不得超出货架0.5米；货物高度从行车路面算起不得超过02米。",
+  "Phụ lục C, mục C.12": "附录 C，C.12 节",
+  "Biển số W.212 “Cầu hẹp”": "W.212 号标志“窄桥”",
+  "Quy chuẩn kỹ thuật quốc gia về báo hiệu đường bộ QCVN 41:2024/BGTVT": "国家道路信号技术规范 QCVN 41:2024/BGTVT",
+  '… cầu hẹp là loại cầu có chiều rộng phần xe chạy nhỏ hơn hoặc bằng 4,50 m, đặt biển số W.212 "Cầu hẹp". Khi qua các cầu này lái xe phải đi chậm, quan sát, nhường nhau và dừng lại chờ ở hai đầu cầu.':
+    "……窄桥是行车部分宽度小于或等于 4.50 m 的桥，设置 W.212 号标志“窄桥”。通过这些桥时，驾驶人必须慢行、观察、互相让行，并在桥两端停下等待。",
+  "Phụ lục G, mục G1.1, điểm a": "附录 G，G1.1 节，a 点",
+  "Ý nghĩa – sử dụng vạch kẻ đường: Vạch 1.1": "道路标线的意义和使用：标线 1.1",
+  "Vạch 1.1: Vạch phân chia hai chiều xe chạy (vạch tim đường), dạng vạch đơn, đứt nét": "标线 1.1：两个行车方向的分隔线（道路中线），单条虚线",
+  "Ý nghĩa sử dụng: dùng để phân chia hai chiều xe chạy ngược chiều nhau. Xe được phép cắt qua để sử dụng làn ngược chiều từ cả hai phía.":
+    "使用意义：用于分隔两个相反的行车方向。车辆可从两侧越过标线，使用对向车道。",
+  "Phụ lục G, mục G1.1, điểm b": "附录 G，G1.1 节，b 点",
+  "Ý nghĩa – sử dụng vạch kẻ đường: Vạch 1.2 (trang 158–159)": "道路标线的意义和使用：标线 1.2（第158–159页）",
+  "Vạch 1.2: Vạch phân chia hai chiều xe chạy (vạch tim đường), dạng vạch đơn, nét liền": "标线 1.2：两个行车方向的分隔线（道路中线），单条实线",
+  "Ý nghĩa sử dụng: dùng để phân chia hai chiều xe chạy ngược chiều; xe không được lấn làn, không được đè lên vạch.":
+    "使用意义：用于分隔两个相反的行车方向；车辆不得侵入对向车道，不得压线。",
+  "Vạch 1.2 là vạch đơn, liền nét, màu vàng, bề rộng vạch 15 cm. Vạch này thường sử dụng ở đoạn đường không đảm bảo tầm nhìn vượt xe, nguy cơ tai nạn giao thông đối đầu lớn trên các đường có 2 hoặc 3 làn xe cơ giới và không có dải phân cách giữa.":
+    "标线 1.2 是一条黄色单实线，宽 15 cm。通常用于超车视线不足、迎面碰撞事故风险大，且有 2 条或 3 条机动车道、没有中央隔离带的路段。",
 };
 export default dict;

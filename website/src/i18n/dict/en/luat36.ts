@@ -185,5 +185,98 @@ const dict: Record<string, string> = {
   "đ) Hành vi khác gây mất trật tự, an toàn giao thông đường bộ.": "đ) Other acts that disturb road traffic order and safety.",
   "Xe xin vượt chỉ được vượt khi không có chướng ngại vật phía trước, không có xe chạy ngược chiều trong đoạn đường định vượt, xe chạy trước không có tín hiệu vượt xe khác, đã có tín hiệu rẽ phải và tránh về bên phải.":
     "An overtaking vehicle may overtake only when there is no obstacle ahead, no vehicle coming from the opposite direction on the stretch of road where it intends to overtake, the vehicle in front is not signalling to overtake another vehicle, and the vehicle in front has signalled a right turn and moved over to the right.",
+  // Thoát Điểm Mù: căn cứ pháp luật
+  "Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15": "Law on Road Traffic Order and Safety No. 36/2024/QH15",
+  "Quy tắc chung": "General rules",
+  "Chấp hành báo hiệu đường bộ": "Obeying road signals",
+  "Người tham gia giao thông đường bộ phải chấp hành báo hiệu đường bộ theo thứ tự ưu tiên từ trên xuống dưới như sau:":
+    "Road users must obey road signals in the following order of priority, from top to bottom:",
+  "a) Hiệu lệnh của người điều khiển giao thông;": "a) Signals given by traffic controllers;",
+  "c) Biển báo hiệu đường bộ;": "c) Road signs;",
+  "d) Vạch kẻ đường và các dấu hiệu khác trên mặt đường;": "d) Road markings and other marks on the road surface;",
+  "Chấp hành quy định về tốc độ và khoảng cách giữa các xe": "Obeying the rules on speed and distance between vehicles",
+  "Người lái xe, người điều khiển xe máy chuyên dùng phải chấp hành quy định về tốc độ, khoảng cách an toàn tối thiểu với xe phía trước cùng làn đường hoặc phần đường.":
+    "Drivers of vehicles and operators of special-purpose machines must obey the rules on speed and on the minimum safe distance from the vehicle ahead in the same lane or part of the road.",
+  "Sử dụng làn đường": "Using lanes",
+  "Vượt xe và nhường đường cho xe xin vượt": "Overtaking and giving way to vehicles asking to overtake",
+  "Xe xin vượt phải có báo hiệu nhấp nháy bằng đèn chiếu sáng phía trước hoặc còi, trừ loại xe thô sơ không có đèn chiếu sáng và còi, khi vượt xe phải có tín hiệu báo hướng chuyển, tín hiệu báo hướng chuyển được sử dụng, bảo đảm khoảng cách an toàn với xe phía trước và phía sau trong suốt quá trình vượt xe; trong đô thị và khu đông dân cư trong thời gian từ 22 giờ ngày hôm trước đến 05 giờ ngày hôm sau chỉ được báo hiệu xin vượt bằng đèn.":
+    "A vehicle asking to overtake must signal by flashing its headlights or sounding its horn, except non-motorised vehicles without lights and a horn; when overtaking it must signal the change of direction and keep a safe distance from vehicles ahead and behind throughout the manoeuvre; in urban and densely populated areas from 22:00 to 05:00 the next day, the request to overtake may only be signalled with lights.",
+  "a) Khi không bảo đảm các điều kiện quy định tại khoản 3 Điều này;": "a) When the conditions in clause 3 of this Article are not met;",
+  "b) Trên cầu hẹp có một làn đường;": "b) On a narrow bridge with one lane;",
+  "d) Trên đường hai chiều tại khu vực đỉnh dốc có tầm nhìn bị hạn chế;": "d) On a two-way road near the top of a slope where visibility is limited;",
+  "đ) Nơi đường giao nhau, đường bộ giao nhau cùng mức với đường sắt;": "đ) At junctions and at level crossings where a road meets a railway;",
+  "e) Khi điều kiện thời tiết hoặc đường không bảo đảm an toàn cho việc vượt;": "e) When the weather or road conditions are not safe for overtaking;",
+  "k) Trong hầm đường bộ.": "k) In road tunnels.",
+  "Chuyển hướng xe": "Changing direction",
+  "Lùi xe": "Reversing",
+  "Tránh xe đi ngược chiều": "Passing oncoming vehicles",
+  "a) Nơi đường hẹp chỉ đủ cho một xe chạy và có chỗ tránh xe thì xe nào ở gần chỗ tránh hơn phải vào vị trí tránh, nhường đường cho xe đi ngược chiều;":
+    "a) Where the road is narrow, with room for only one vehicle, and has a passing place, the vehicle nearer the passing place must pull into it and give way to the oncoming vehicle;",
+  "Dừng xe, đỗ xe": "Stopping and parking",
+  "Người điều khiển phương tiện tham gia giao thông đường bộ khi dừng xe, đỗ xe trên đường phải thực hiện các quy định sau đây:":
+    "When stopping or parking on the road, drivers and riders must follow these rules:",
+  "a) Có tín hiệu báo cho người điều khiển phương tiện tham gia giao thông đường bộ khác biết khi ra, vào vị trí dừng xe, đỗ xe;":
+    "a) Signal to other drivers and riders when moving into or out of a stopping or parking position;",
+  "b) Không làm ảnh hưởng đến người đi bộ và các phương tiện tham gia giao thông đường bộ.": "b) Do not affect pedestrians or vehicles using the road.",
+  "Trong trường hợp gặp sự cố kỹ thuật hoặc bất khả kháng khác buộc phải đỗ xe, khi đỗ xe chiếm một phần đường xe chạy hoặc tại nơi không được phép đỗ, phải có báo hiệu bằng đèn khẩn cấp hoặc đặt biển cảnh báo về phía sau xe để người điều khiển phương tiện tham gia giao thông đường bộ khác biết.":
+    "If a technical fault or other force majeure makes it necessary to park, then when parking takes up part of the carriageway or is in a place where parking is not allowed, the driver must turn on the hazard lights or place a warning sign behind the vehicle to inform other drivers and riders.",
+  "Sử dụng đèn": "Using lights",
+  "c) Khi gặp xe đi ngược chiều, trừ trường hợp dải phân cách có khả năng chống chói;":
+    "c) When meeting oncoming vehicles, unless the central divider can prevent glare;",
+  "Sử dụng tín hiệu còi": "Using the horn",
+  "Chỉ được sử dụng tín hiệu còi của phương tiện tham gia giao thông đường bộ trong các trường hợp sau đây:":
+    "The horn of a vehicle on the road may only be used in the following cases:",
+  "a) Báo hiệu cho người tham gia giao thông đường bộ khi xuất hiện tình huống có thể mất an toàn giao thông;":
+    "a) To warn road users when a situation arises that may endanger traffic safety;",
+  "Không sử dụng còi liên tục; không sử dụng còi có âm lượng không đúng quy định; không sử dụng còi trong thời gian từ 22 giờ ngày hôm trước đến 05 giờ ngày hôm sau trong khu đông dân cư, khu vực cơ sở khám bệnh, chữa bệnh, trừ xe ưu tiên.":
+    "Do not sound the horn continuously; do not use a horn whose loudness does not comply with the rules; do not use the horn from 22:00 to 05:00 the next day in densely populated areas or around medical facilities, except priority vehicles.",
+  "Nhường đường tại nơi đường giao nhau": "Giving way at junctions",
+  "Qua phà, qua cầu phao": "Using ferries and pontoon bridges",
+  "Giao thông tại đường ngang, cầu chung đường sắt": "Traffic at level crossings and shared road-rail bridges",
+  "Giao thông trên đường cao tốc": "Traffic on expressways",
+  "Người lái xe, người điều khiển xe máy chuyên dùng trên đường cao tốc phải tuân thủ quy tắc giao thông đường bộ sau đây:":
+    "Drivers of vehicles and operators of special-purpose machines on expressways must follow these road traffic rules:",
+  "a) Trước khi nhập vào làn đường của đường cao tốc phải có tín hiệu xin vào và phải nhường đường cho xe đang chạy trên đường, quan sát xe phía sau bảo đảm khoảng cách an toàn mới cho xe nhập vào làn đường sát bên phải, nếu có làn đường tăng tốc thì phải cho xe chạy trên làn đường đó trước khi nhập vào làn đường của đường cao tốc;":
+    "a) Before entering an expressway lane, signal the request to enter, give way to vehicles already on the road, watch vehicles behind and enter the rightmost lane only at a safe distance; if there is an acceleration lane, drive in it before entering the expressway lane;",
+  "b) Khi chuẩn bị ra khỏi đường cao tốc phải quan sát biển báo hiệu chỉ dẫn, thực hiện chuyển dần sang làn đường sát bên phải, nếu có làn đường giảm tốc thì phải cho xe di chuyển trên làn đường đó trước khi ra khỏi đường cao tốc;":
+    "b) When preparing to leave the expressway, watch the direction signs and move gradually to the rightmost lane; if there is a deceleration lane, drive in it before leaving the expressway;",
+  "Chỉ được dừng xe, đỗ xe ở nơi quy định; trường hợp gặp sự cố kỹ thuật hoặc bất khả kháng khác buộc phải dừng xe, đỗ xe thì được dừng xe, đỗ xe ở làn dừng khẩn cấp cùng chiều xe chạy và phải có báo hiệu bằng đèn khẩn cấp; trường hợp xe không thể di chuyển được vào làn dừng khẩn cấp, phải có báo hiệu bằng đèn khẩn cấp và đặt biển hoặc đèn cảnh báo về phía sau xe khoảng cách tối thiểu 150 mét, nhanh chóng báo cho cơ quan Cảnh sát giao thông thực hiện nhiệm vụ bảo đảm trật tự, an toàn giao thông trên tuyến hoặc cơ quan quản lý đường cao tốc.":
+    "Stopping and parking are allowed only at designated places; if a technical fault or other force majeure makes it necessary to stop or park, the vehicle may stop or park in the emergency lane in its direction of travel and must turn on its hazard lights; if it cannot be moved into the emergency lane, it must turn on its hazard lights and have a warning sign or light placed at least 150 metres behind it, and the Traffic Police responsible for traffic order and safety on the route or the expressway authority must be informed quickly.",
+  "Giao thông trong hầm đường bộ": "Traffic in road tunnels",
+  "Xe cơ giới, xe máy chuyên dùng phải bật đèn chiếu gần; xe thô sơ phải bật đèn hoặc có vật phát sáng báo hiệu;":
+    "Motor vehicles and special-purpose machines must turn on low beam; non-motorised vehicles must turn on lights or have a luminous object as a signal;",
+  "Không dừng xe, đỗ xe trong hầm đường bộ; trường hợp gặp sự cố kỹ thuật hoặc bất khả kháng khác buộc phải dừng xe, đỗ xe, người lái xe, người điều khiển xe máy chuyên dùng phải đưa xe vào vị trí dừng xe, đỗ xe khẩn cấp, nếu không di chuyển được, phải có báo hiệu bằng đèn khẩn cấp và đặt biển hoặc đèn cảnh báo về phía sau xe khoảng cách bảo đảm an toàn, nhanh chóng báo cho cơ quan Cảnh sát giao thông thực hiện nhiệm vụ bảo đảm trật tự, an toàn giao thông trên tuyến hoặc cơ quan quản lý hầm đường bộ;":
+    "Do not stop or park in a road tunnel; if a technical fault or other force majeure makes it necessary, the driver or operator must move the vehicle to an emergency stopping or parking place; if it cannot be moved, it must turn on its hazard lights and have a warning sign or light placed at a safe distance behind it, and the Traffic Police responsible for traffic order and safety on the route or the tunnel authority must be informed quickly;",
+  "Người đi bộ; trẻ em, phụ nữ mang thai, người già yếu, người khuyết tật, người mất năng lực hành vi dân sự tham gia giao thông đường bộ":
+    "Pedestrians; children, pregnant women, frail elderly people, people with disabilities and people without legal capacity in road traffic",
+  "đ) Mọi người có trách nhiệm giúp đỡ trẻ em dưới 07 tuổi, phụ nữ mang thai, người già yếu, người khuyết tật, người mất năng lực hành vi dân sự khi đi qua đường.":
+    "đ) Everyone has a responsibility to help children under 07, pregnant women, frail elderly people, people with disabilities and people without legal capacity when they cross the road.",
+  "Người điều khiển, dẫn dắt vật nuôi, điều khiển xe vật nuôi kéo đi trên đường bộ": "People leading animals or driving animal-drawn vehicles on the road",
+  "Người điều khiển, dẫn dắt vật nuôi, điều khiển xe vật nuôi kéo đi trên đường bộ phải cho vật nuôi đi sát mép đường bên phải; trường hợp cần cho vật nuôi đi ngang qua đường thì phải quan sát và chỉ được đi qua đường khi có đủ điều kiện an toàn; không được gây cản trở cho người và phương tiện tham gia giao thông đường bộ khác.":
+    "People leading animals or driving animal-drawn vehicles on the road must keep the animals close to the right-hand edge; when animals need to cross the road, they must look around and cross only when it is safe; they must not obstruct other road users or vehicles.",
+  "Người lái xe, người được chở, hàng hóa xếp trên xe mô tô, xe gắn máy": "Riders, passengers and goods carried on motorcycles and mopeds",
+  "đ) Sử dụng xe để kéo, đẩy xe khác, vật khác, dẫn dắt vật nuôi, mang, vác và chở vật cồng kềnh; chở người đứng trên xe, giá đèo hàng hoặc ngồi trên tay lái; xếp hàng hóa trên xe quá giới hạn quy định;":
+    "đ) Using the vehicle to pull or push another vehicle or object, to lead animals, or to carry bulky objects; carrying people standing on the vehicle or on the luggage rack or sitting on the handlebars; loading goods beyond the prescribed limits;",
+  "Xe mô tô, xe gắn máy không được xếp hàng hóa vượt quá chiều rộng giá đèo hàng về mỗi bên 0,3 mét, vượt quá về phía sau giá đèo hàng 0,5 mét theo thiết kế của nhà sản xuất; chiều cao xếp hàng hóa tính từ mặt đường xe chạy không vượt quá 02 mét.":
+    "Goods on motorcycles and mopeds must not extend more than 0.3 metres beyond each side of the luggage rack or more than 0.5 metres behind it, as designed by the manufacturer; their height measured from the road surface must not exceed 02 metres.",
+  "Phụ lục C, mục C.12": "Annex C, section C.12",
+  "Biển số W.212 “Cầu hẹp”": 'Sign W.212 "Narrow bridge"',
+  "Quy chuẩn kỹ thuật quốc gia về báo hiệu đường bộ QCVN 41:2024/BGTVT": "National technical regulation on road signs and signals QCVN 41:2024/BGTVT",
+  '… cầu hẹp là loại cầu có chiều rộng phần xe chạy nhỏ hơn hoặc bằng 4,50 m, đặt biển số W.212 "Cầu hẹp". Khi qua các cầu này lái xe phải đi chậm, quan sát, nhường nhau và dừng lại chờ ở hai đầu cầu.':
+    '… a narrow bridge is one whose carriageway is 4.50 m wide or less; sign W.212 "Narrow bridge" is placed there. When crossing such bridges drivers must go slowly, look carefully, give way to one another and stop to wait at the two ends of the bridge.',
+  "Phụ lục G, mục G1.1, điểm a": "Annex G, section G1.1, point a",
+  "Ý nghĩa – sử dụng vạch kẻ đường: Vạch 1.1": "Meaning and use of road markings: Marking 1.1",
+  "Vạch 1.1: Vạch phân chia hai chiều xe chạy (vạch tim đường), dạng vạch đơn, đứt nét":
+    "Marking 1.1: line dividing the two directions of traffic (centre line), a single broken line",
+  "Ý nghĩa sử dụng: dùng để phân chia hai chiều xe chạy ngược chiều nhau. Xe được phép cắt qua để sử dụng làn ngược chiều từ cả hai phía.":
+    "Meaning: used to divide two opposite directions of traffic. Vehicles may cross it from either side to use the opposite lane.",
+  "Phụ lục G, mục G1.1, điểm b": "Annex G, section G1.1, point b",
+  "Ý nghĩa – sử dụng vạch kẻ đường: Vạch 1.2 (trang 158–159)": "Meaning and use of road markings: Marking 1.2 (pages 158–159)",
+  "Vạch 1.2: Vạch phân chia hai chiều xe chạy (vạch tim đường), dạng vạch đơn, nét liền":
+    "Marking 1.2: line dividing the two directions of traffic (centre line), a single solid line",
+  "Ý nghĩa sử dụng: dùng để phân chia hai chiều xe chạy ngược chiều; xe không được lấn làn, không được đè lên vạch.":
+    "Meaning: used to divide two opposite directions of traffic; vehicles must not enter the other lane or touch the line.",
+  "Vạch 1.2 là vạch đơn, liền nét, màu vàng, bề rộng vạch 15 cm. Vạch này thường sử dụng ở đoạn đường không đảm bảo tầm nhìn vượt xe, nguy cơ tai nạn giao thông đối đầu lớn trên các đường có 2 hoặc 3 làn xe cơ giới và không có dải phân cách giữa.":
+    "Marking 1.2 is a single solid yellow line 15 cm wide. It is usually used on stretches without enough visibility for overtaking and with a high risk of head-on collisions, on roads with 2 or 3 motor-vehicle lanes and no central divider.",
 };
 export default dict;

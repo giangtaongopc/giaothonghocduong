@@ -54,6 +54,8 @@ import trangPhuZh from "./dict/zh/trangPhu";
 import trangPhuJa from "./dict/ja/trangPhu";
 import trangPhuKo from "./dict/ko/trangPhu";
 import { localize, type Area, type Dict } from "./tx";
+import { NGAN_HANG } from "@/diemMu/data";
+import { chuCanCu, chuChung, chuNhom } from "@/diemMu/chuCanDich";
 import diemMuEn from "./dict/en/diemMu";
 import diemMuZh from "./dict/zh/diemMu";
 import diemMuJa from "./dict/ja/diemMu";
@@ -433,7 +435,41 @@ const PHU_FILES = [
   "src/pages/Account/FirstLogin.tsx",
 ];
 
+/** Thoát Điểm Mù: khu vực chung + 26 khu vực theo nhóm (dict/<tiếng>/tdm<n>.ts) – đọc bằng glob, không liệt kê 108 dòng import. */
+const TDM_FILES = import.meta.glob<{ default: Dict }>("./dict/*/{tdm*,thoatDiemMu}.ts", { eager: true });
+const tdmDicts = (area: string): AreaSpec["dicts"] => {
+  const lay = (l: string) => TDM_FILES[`./dict/${l}/${area}.ts`]?.default ?? {};
+  return { en: lay("en"), zh: lay("zh"), ja: lay("ja"), ko: lay("ko") };
+};
+const TDM_UI = [
+  ...["shared", "DiemMuIndex", "DiemMuGroup", "DiemMuSituation", "ChiaSe", "Gallery", "Sim/ScenePlayer", "Sim/Scene2D", "Sim/Scene3D"].map(
+    (f) => `src/pages/DiemMu/${f}.tsx`,
+  ),
+  "src/diemMu/timKiem.ts",
+  "src/diemMu/scene/engine.ts",
+];
+const TDM_NHOM = Object.fromEntries(
+  NGAN_HANG.nhom.map((n) => [`tdm${n.so}`, { dicts: tdmDicts(`tdm${n.so}`), files: [], content: () => chuNhom(n.so) }]),
+) as Record<`tdm${number}`, AreaSpec>;
+
 export const AREAS: Record<Area, AreaSpec> = {
+  thoatDiemMu: {
+    dicts: tdmDicts("thoatDiemMu"),
+    files: TDM_UI,
+    content: () => [
+      ...chuChung(),
+      "Xe tải",
+      "Xe buýt",
+      "Xe khách giường nằm",
+      "Xe bồn xăng dầu",
+      "Xe container",
+      "Xe trộn bê tông",
+      "Theo sau",
+      // bảng chữ lưu trong hằng: góc máy, lý do khó nhìn, gợi ý tìm kiếm
+      ...["DiemMuIndex", "Sim/ScenePlayer"].flatMap((f) => quoted(code(`src/pages/DiemMu/${f}.tsx`))),
+    ],
+  },
+  ...TDM_NHOM,
   diemMu: {
     dicts: { en: diemMuEn, zh: diemMuZh, ja: diemMuJa, ko: diemMuKo },
     files: [
@@ -485,7 +521,7 @@ export const AREAS: Record<Area, AreaSpec> = {
     dicts: { en: luat36En, zh: luat36Zh, ja: luat36Ja, ko: luat36Ko },
     files: ["src/components/LawQuote.tsx"],
     // Các điều luật đang hiện qua LawQuote trên các trang đã dịch; thêm trang mới thì thêm khoá vào đây.
-    content: () => [...lawLines(LAW_ON_PAGES), ...LAW_REF_KEYS],
+    content: () => [...lawLines(LAW_ON_PAGES), ...LAW_REF_KEYS, ...chuCanCu()],
   },
   bienBao: {
     dicts: { en: bienBaoEn, zh: bienBaoZh, ja: bienBaoJa, ko: bienBaoKo },

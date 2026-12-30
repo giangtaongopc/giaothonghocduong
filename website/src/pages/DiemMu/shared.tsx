@@ -2,27 +2,47 @@
 import { useEffect } from "react";
 import { Link } from "react-router";
 import { ChevronRight, ImageOff } from "lucide-react";
-import { Notice } from "@/components/ui";
+import { Notice, Spinner } from "@/components/ui";
 import { THAM_DINH_NOTE, tenVai } from "@/diemMu/data";
 import { toDam } from "@/diemMu/timTinhHuong";
 import type { TinhHuong, Vai } from "@/diemMu/types";
 import { dmImageUrl, type DmImage } from "@/lib/diemMuApi";
 import { useLang } from "@/i18n";
+import { useTxs, type Area, type Tx } from "@/i18n/tx";
 import { setDocumentMeta } from "@/seo/meta";
 import { useNoIndex } from "@/seo/useNoIndex";
 
+/**
+ * Dịch chữ của Thoát Điểm Mù: khu vực chung `thoatDiemMu` (giao diện, tên tình huống, tên nhóm, nhãn trong cảnh) + khi có `nhom`:
+ * nội dung nhóm đó và phần trích luật. Từ điển tải riêng từng nhóm nên trang không kéo cả 26 nhóm.
+ */
+export function useDich(nhom?: number): { tx: Tx; san: boolean } {
+  const ds: Area[] = nhom ? ["thoatDiemMu", `tdm${nhom}`, "luat36"] : ["thoatDiemMu"];
+  return useTxs(ds);
+}
+
+/** Khung chờ trong lúc tải từ điển của thứ tiếng đang chọn: không cho chữ Việt chớp ra trước bản dịch (tiếng Việt không bao giờ chờ). */
+export function ChoDich() {
+  return (
+    <div className="grid min-h-[70vh] place-items-center">
+      <Spinner />
+    </div>
+  );
+}
+
 /** Dòng bắt buộc trên mọi trang Thoát Điểm Mù. */
 export function ThamDinhNote({ className = "" }: { className?: string }) {
+  const { tx } = useDich();
   return (
     <Notice tone="warn" className={className}>
-      {THAM_DINH_NOTE}
+      {tx(THAM_DINH_NOTE)}
     </Notice>
   );
 }
 
 /**
  * Tiêu đề trang + chặn lập chỉ mục (noindex) khi `mo` = false: trang chưa có mô phỏng / chưa duyệt (danh sách ở
- * src/diemMu/timKiem.ts, khớp với sitemap). Bản /en, /zh… cũng chặn vì nội dung chưa dịch.
+ * src/diemMu/timKiem.ts, khớp với sitemap). Bản /en, /zh… đã dịch nhưng chưa xuất sẵn HTML và chưa có trong sitemap nên vẫn chặn.
  */
 export function useDiemMuMeta(title: string, description: string, mo: boolean) {
   const lang = useLang();
@@ -49,21 +69,24 @@ export function AnhNho({ img, className = "" }: { img: DmImage | null | undefine
 }
 
 export function KhungChuaAnh({ className = "" }: { className?: string }) {
+  const { tx } = useDich();
   return (
     <div className={`flex aspect-[16/10] flex-col items-center justify-center gap-2 bg-line/60 text-muted ${className}`}>
       <ImageOff className="size-8" aria-hidden />
-      <span className="text-sm font-bold">Đang cập nhật ảnh</span>
+      <span className="text-sm font-bold">{tx("Đang cập nhật ảnh")}</span>
     </div>
   );
 }
 
 export function VaiBadge({ vai }: { vai: Vai }) {
-  return <span className="inline-flex rounded-full bg-info-soft px-2.5 py-0.5 text-sm font-bold text-info">{tenVai(vai)}</span>;
+  const { tx } = useDich();
+  return <span className="inline-flex rounded-full bg-info-soft px-2.5 py-0.5 text-sm font-bold text-info">{tx(tenVai(vai))}</span>;
 }
 
 export function Crumbs({ items }: { items: { to?: string; label: string }[] }) {
+  const { tx } = useDich();
   return (
-    <nav aria-label="Vị trí trang" className="mb-1 flex items-center gap-x-1 text-sm sm:mb-3 sm:flex-wrap font-bold text-muted">
+    <nav aria-label={tx("Vị trí trang")} className="mb-1 flex items-center gap-x-1 text-sm sm:mb-3 sm:flex-wrap font-bold text-muted">
       {items.map((it, i) => (
         <span key={i} className={`inline-flex items-center gap-1 ${i > 0 && i < items.length - 1 ? "min-w-0" : "shrink-0"}`}>
           {i > 0 && <ChevronRight className="size-4 shrink-0" aria-hidden />}
@@ -84,15 +107,17 @@ export function Crumbs({ items }: { items: { to?: string; label: string }[] }) {
 
 /** Ngân hàng chưa được nạp (chưa chạy npm run diem-mu:gen với tệp V4.2). */
 export function ChuaCoDuLieu() {
+  const { tx } = useDich();
   return (
-    <Notice tone="info" title="Chưa nạp dữ liệu">
-      Ngân hàng tình huống đang được cập nhật. Vui lòng quay lại sau.
+    <Notice tone="info" title={tx("Chưa nạp dữ liệu")}>
+      {tx("Ngân hàng tình huống đang được cập nhật. Vui lòng quay lại sau.")}
     </Notice>
   );
 }
 
 /** Thẻ một tình huống (ảnh + tên + vai) ở trang nhóm và kết quả tìm kiếm. `tim`: chữ đang tìm, tô đậm trong tên. */
 export function TheTinhHuong({ t, img, tim = "", nhom }: { t: TinhHuong; img: DmImage | null | undefined; tim?: string; nhom?: string }) {
+  const { tx } = useDich();
   return (
     <Link
       to={`/thoat-diem-mu/${t.id}`}
@@ -106,7 +131,7 @@ export function TheTinhHuong({ t, img, tim = "", nhom }: { t: TinhHuong; img: Dm
         </span>
         <span className="text-lg font-extrabold leading-snug">
           {tim
-            ? toDam(t.ten, tim).map(([chu, khop], i) =>
+            ? toDam(tx(t.ten), tim).map(([chu, khop], i) =>
                 khop ? (
                   <mark key={i} className="rounded bg-primary text-ink">
                     {chu}
@@ -115,13 +140,13 @@ export function TheTinhHuong({ t, img, tim = "", nhom }: { t: TinhHuong; img: Dm
                   chu
                 ),
               )
-            : t.ten}
+            : tx(t.ten)}
         </span>
         <span className="flex flex-wrap gap-1.5">
           <VaiBadge vai={t.vai_choi} />
-          {t.do_kho && <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-sm font-bold">{t.do_kho}</span>}
+          {t.do_kho && <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-sm font-bold">{tx(t.do_kho)}</span>}
         </span>
-        <span className="text-[15px] text-muted">{t.loai_diem_mu}</span>
+        <span className="text-[15px] text-muted">{tx(t.loai_diem_mu)}</span>
       </div>
     </Link>
   );

@@ -44,11 +44,12 @@ export const CAN_CU_NOTE_QCVN = "Phần vạch kẻ đường, biển báo tríc
 
 /** Căn cứ pháp luật theo cách làm đang xem: "Đừng làm" → điều bị làm trái, "Nên làm" → điều được làm đúng; kèm ghi chú (nếu có).
  * xeKia: có khoản là trách nhiệm của xe kia – không nói cách làm của Bạn "trái luật" / "làm theo luật". */
-export function canCuCua(id: string, cach: VariantId): { trich: CanCuTrich[]; ghi_chu?: string; xeKia?: boolean } {
+export function canCuCua(id: string, cach: VariantId): { trich: CanCuTrich[]; ghi_chu?: string[]; xeKia?: boolean } {
   const c = CAN_CU.theo_tinh_huong[id];
   if (!c) return { trich: [] };
   const [refs, rieng] = cach === "wrong" ? [c.sai, c.ghi_chu_sai] : [c.dung, c.ghi_chu_dung];
-  return { trich: refs.map((r) => CAN_CU.trich[r]).filter(Boolean), ghi_chu: [rieng, c.ghi_chu].filter(Boolean).join(" ") || undefined, xeKia: !!rieng };
+  const ghiChu = [rieng, c.ghi_chu].filter((x): x is string => !!x);
+  return { trich: refs.map((r) => CAN_CU.trich[r]).filter(Boolean), ghi_chu: ghiChu.length ? ghiChu : undefined, xeKia: !!rieng };
 }
 
 // 7 mục bối cảnh từ ngân hàng của chủ dự án (boi-canh.gen.json, sinh bằng npm run diem-mu:boi-canh). Trang dùng chữ trong

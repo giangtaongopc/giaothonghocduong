@@ -182,5 +182,96 @@ const dict: Record<string, string> = {
   "đ) Hành vi khác gây mất trật tự, an toàn giao thông đường bộ.": "đ) 그 밖에 도로 교통의 질서와 안전을 해치는 행위.",
   "Xe xin vượt chỉ được vượt khi không có chướng ngại vật phía trước, không có xe chạy ngược chiều trong đoạn đường định vượt, xe chạy trước không có tín hiệu vượt xe khác, đã có tín hiệu rẽ phải và tránh về bên phải.":
     "추월을 요청하는 차는 앞에 장애물이 없고, 추월하려는 구간에 마주 오는 차가 없으며, 앞차가 다른 차를 추월하는 신호를 내지 않고, 앞차가 우회전 신호를 내고 오른쪽으로 비켜 준 경우에만 추월할 수 있다.",
+  // Thoát Điểm Mù: căn cứ pháp luật
+  "Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15": "도로교통 질서·안전법 제36/2024/QH15호",
+  "Quy tắc chung": "일반 규칙",
+  "Chấp hành báo hiệu đường bộ": "도로 신호·표지 준수",
+  "Người tham gia giao thông đường bộ phải chấp hành báo hiệu đường bộ theo thứ tự ưu tiên từ trên xuống dưới như sau:":
+    "도로 교통 참여자는 다음과 같이 위에서 아래로의 우선순위에 따라 도로 신호·표지를 지켜야 한다:",
+  "a) Hiệu lệnh của người điều khiển giao thông;": "a) 교통을 지휘하는 사람의 지시;",
+  "c) Biển báo hiệu đường bộ;": "c) 도로 표지;",
+  "d) Vạch kẻ đường và các dấu hiệu khác trên mặt đường;": "d) 노면표시와 노면의 다른 표시;",
+  "Chấp hành quy định về tốc độ và khoảng cách giữa các xe": "속도와 차간거리 규정 준수",
+  "Người lái xe, người điều khiển xe máy chuyên dùng phải chấp hành quy định về tốc độ, khoảng cách an toàn tối thiểu với xe phía trước cùng làn đường hoặc phần đường.":
+    "차량 운전자, 특수 작업 기계 조종자는 속도 규정과, 같은 차로나 도로의 같은 부분에 있는 앞차와의 최소 안전거리 규정을 지켜야 한다.",
+  "Sử dụng làn đường": "차로 사용",
+  "Vượt xe và nhường đường cho xe xin vượt": "앞지르기와 앞지르려는 차에 길 양보",
+  "Xe xin vượt phải có báo hiệu nhấp nháy bằng đèn chiếu sáng phía trước hoặc còi, trừ loại xe thô sơ không có đèn chiếu sáng và còi, khi vượt xe phải có tín hiệu báo hướng chuyển, tín hiệu báo hướng chuyển được sử dụng, bảo đảm khoảng cách an toàn với xe phía trước và phía sau trong suốt quá trình vượt xe; trong đô thị và khu đông dân cư trong thời gian từ 22 giờ ngày hôm trước đến 05 giờ ngày hôm sau chỉ được báo hiệu xin vượt bằng đèn.":
+    "앞지르려는 차는 앞쪽 전조등을 깜빡이거나 경적으로 알려야 한다. 다만 전조등과 경적이 없는 비동력 차량은 제외한다. 앞지를 때는 방향 전환 신호를 켜고, 앞지르는 동안 앞뒤 차와 안전거리를 지켜야 한다. 도시와 주거 밀집 지역에서 전날 22시부터 다음 날 05시까지는 등으로만 앞지르기를 알릴 수 있다.",
+  "a) Khi không bảo đảm các điều kiện quy định tại khoản 3 Điều này;": "a) 이 조 제3항에 정한 조건을 갖추지 못할 때;",
+  "b) Trên cầu hẹp có một làn đường;": "b) 차로가 하나인 좁은 다리 위에서;",
+  "d) Trên đường hai chiều tại khu vực đỉnh dốc có tầm nhìn bị hạn chế;": "d) 언덕마루 근처에서 시야가 제한된 양방향 도로에서;",
+  "đ) Nơi đường giao nhau, đường bộ giao nhau cùng mức với đường sắt;": "đ) 도로 교차로, 도로와 철도가 평면으로 만나는 곳에서;",
+  "e) Khi điều kiện thời tiết hoặc đường không bảo đảm an toàn cho việc vượt;": "e) 날씨나 도로 상태가 앞지르기에 안전하지 않을 때;",
+  "k) Trong hầm đường bộ.": "k) 도로 터널 안에서.",
+  "Chuyển hướng xe": "차량 방향 전환",
+  "Lùi xe": "후진",
+  "Tránh xe đi ngược chiều": "마주 오는 차 비켜 가기",
+  "a) Nơi đường hẹp chỉ đủ cho một xe chạy và có chỗ tránh xe thì xe nào ở gần chỗ tránh hơn phải vào vị trí tránh, nhường đường cho xe đi ngược chiều;":
+    "a) 차 한 대만 지날 수 있는 좁은 길에 비켜서는 곳이 있으면, 그곳에 더 가까운 차가 들어가 마주 오는 차에 길을 양보해야 한다;",
+  "Dừng xe, đỗ xe": "정차, 주차",
+  "Người điều khiển phương tiện tham gia giao thông đường bộ khi dừng xe, đỗ xe trên đường phải thực hiện các quy định sau đây:":
+    "도로 교통 차량의 운전자는 도로에 정차, 주차할 때 다음 규정을 지켜야 한다:",
+  "a) Có tín hiệu báo cho người điều khiển phương tiện tham gia giao thông đường bộ khác biết khi ra, vào vị trí dừng xe, đỗ xe;":
+    "a) 정차, 주차 위치로 들어가거나 나올 때 다른 도로 차량 운전자에게 신호한다;",
+  "b) Không làm ảnh hưởng đến người đi bộ và các phương tiện tham gia giao thông đường bộ.": "b) 보행자와 도로 교통 차량에 영향을 주지 않는다.",
+  "Trong trường hợp gặp sự cố kỹ thuật hoặc bất khả kháng khác buộc phải đỗ xe, khi đỗ xe chiếm một phần đường xe chạy hoặc tại nơi không được phép đỗ, phải có báo hiệu bằng đèn khẩn cấp hoặc đặt biển cảnh báo về phía sau xe để người điều khiển phương tiện tham gia giao thông đường bộ khác biết.":
+    "기술적 고장이나 그 밖의 불가항력으로 주차해야 할 때, 차도 일부를 차지하거나 주차가 허용되지 않는 곳에 주차한다면, 다른 도로 차량 운전자가 알 수 있도록 비상등을 켜거나 차 뒤에 경고판을 놓아야 한다.",
+  "Sử dụng đèn": "등화 사용",
+  "c) Khi gặp xe đi ngược chiều, trừ trường hợp dải phân cách có khả năng chống chói;":
+    "c) 마주 오는 차를 만날 때. 다만 중앙분리대에 눈부심 방지 기능이 있는 경우는 제외한다;",
+  "Sử dụng tín hiệu còi": "경적 신호 사용",
+  "Chỉ được sử dụng tín hiệu còi của phương tiện tham gia giao thông đường bộ trong các trường hợp sau đây:":
+    "도로 교통 차량의 경적 신호는 다음 경우에만 쓸 수 있다:",
+  "a) Báo hiệu cho người tham gia giao thông đường bộ khi xuất hiện tình huống có thể mất an toàn giao thông;":
+    "a) 교통안전을 해칠 수 있는 상황이 생겼을 때 도로 교통 참여자에게 알린다;",
+  "Không sử dụng còi liên tục; không sử dụng còi có âm lượng không đúng quy định; không sử dụng còi trong thời gian từ 22 giờ ngày hôm trước đến 05 giờ ngày hôm sau trong khu đông dân cư, khu vực cơ sở khám bệnh, chữa bệnh, trừ xe ưu tiên.":
+    "경적을 계속 울리지 않는다. 규정에 맞지 않는 음량의 경적을 쓰지 않는다. 전날 22시부터 다음 날 05시까지 주거 밀집 지역, 의료 시설 구역에서 경적을 쓰지 않는다. 다만 우선 차량은 제외한다.",
+  "Nhường đường tại nơi đường giao nhau": "도로 교차로에서 길 양보",
+  "Qua phà, qua cầu phao": "배와 부교 건너기",
+  "Giao thông tại đường ngang, cầu chung đường sắt": "건널목과 도로·철도 겸용 다리의 교통",
+  "Giao thông trên đường cao tốc": "고속도로 교통",
+  "Người lái xe, người điều khiển xe máy chuyên dùng trên đường cao tốc phải tuân thủ quy tắc giao thông đường bộ sau đây:":
+    "고속도로의 차량 운전자, 특수 작업 기계 조종자는 다음 도로 교통 규칙을 지켜야 한다:",
+  "a) Trước khi nhập vào làn đường của đường cao tốc phải có tín hiệu xin vào và phải nhường đường cho xe đang chạy trên đường, quan sát xe phía sau bảo đảm khoảng cách an toàn mới cho xe nhập vào làn đường sát bên phải, nếu có làn đường tăng tốc thì phải cho xe chạy trên làn đường đó trước khi nhập vào làn đường của đường cao tốc;":
+    "a) 고속도로 차로로 들어가기 전에 진입 신호를 하고, 달리는 차에 길을 양보하고, 뒤차를 살펴 안전거리를 확보한 뒤에만 맨 오른쪽 차로로 들어가야 한다. 가속차로가 있으면 고속도로 차로로 들어가기 전에 그 차로로 가야 한다;",
+  "b) Khi chuẩn bị ra khỏi đường cao tốc phải quan sát biển báo hiệu chỉ dẫn, thực hiện chuyển dần sang làn đường sát bên phải, nếu có làn đường giảm tốc thì phải cho xe di chuyển trên làn đường đó trước khi ra khỏi đường cao tốc;":
+    "b) 고속도로를 나가려고 할 때 안내표지를 살피고 맨 오른쪽 차로로 차츰 옮겨야 한다. 감속차로가 있으면 고속도로를 나가기 전에 그 차로로 가야 한다;",
+  "Chỉ được dừng xe, đỗ xe ở nơi quy định; trường hợp gặp sự cố kỹ thuật hoặc bất khả kháng khác buộc phải dừng xe, đỗ xe thì được dừng xe, đỗ xe ở làn dừng khẩn cấp cùng chiều xe chạy và phải có báo hiệu bằng đèn khẩn cấp; trường hợp xe không thể di chuyển được vào làn dừng khẩn cấp, phải có báo hiệu bằng đèn khẩn cấp và đặt biển hoặc đèn cảnh báo về phía sau xe khoảng cách tối thiểu 150 mét, nhanh chóng báo cho cơ quan Cảnh sát giao thông thực hiện nhiệm vụ bảo đảm trật tự, an toàn giao thông trên tuyến hoặc cơ quan quản lý đường cao tốc.":
+    "정해진 곳에서만 정차, 주차할 수 있다. 기술적 고장이나 그 밖의 불가항력으로 정차, 주차해야 하면, 가는 방향의 비상차로에 정차, 주차할 수 있고 비상등을 켜야 한다. 차를 비상차로로 옮길 수 없으면 비상등을 켜고, 차 뒤 최소 150미터에 경고판이나 경고등을 놓고, 그 노선의 교통 질서와 안전을 맡은 교통경찰 기관이나 고속도로 관리 기관에 빨리 알려야 한다.",
+  "Giao thông trong hầm đường bộ": "도로 터널 안 교통",
+  "Xe cơ giới, xe máy chuyên dùng phải bật đèn chiếu gần; xe thô sơ phải bật đèn hoặc có vật phát sáng báo hiệu;":
+    "자동차, 특수 작업 기계는 하향등을 켜야 한다. 비동력 차량은 등을 켜거나 빛나는 물체로 알려야 한다;",
+  "Không dừng xe, đỗ xe trong hầm đường bộ; trường hợp gặp sự cố kỹ thuật hoặc bất khả kháng khác buộc phải dừng xe, đỗ xe, người lái xe, người điều khiển xe máy chuyên dùng phải đưa xe vào vị trí dừng xe, đỗ xe khẩn cấp, nếu không di chuyển được, phải có báo hiệu bằng đèn khẩn cấp và đặt biển hoặc đèn cảnh báo về phía sau xe khoảng cách bảo đảm an toàn, nhanh chóng báo cho cơ quan Cảnh sát giao thông thực hiện nhiệm vụ bảo đảm trật tự, an toàn giao thông trên tuyến hoặc cơ quan quản lý hầm đường bộ;":
+    "도로 터널 안에 정차, 주차하지 않는다. 기술적 고장이나 그 밖의 불가항력으로 정차, 주차해야 하면, 차량 운전자, 특수 작업 기계 조종자는 차를 비상 정차, 주차 위치로 옮겨야 한다. 옮길 수 없으면 비상등을 켜고, 차 뒤 안전한 거리에 경고판이나 경고등을 놓고, 그 노선의 교통 질서와 안전을 맡은 교통경찰 기관이나 도로 터널 관리 기관에 빨리 알려야 한다;",
+  "Người đi bộ; trẻ em, phụ nữ mang thai, người già yếu, người khuyết tật, người mất năng lực hành vi dân sự tham gia giao thông đường bộ":
+    "보행자; 도로 교통에 참여하는 어린이, 임신부, 쇠약한 노인, 장애인, 민사 행위 능력을 잃은 사람",
+  "đ) Mọi người có trách nhiệm giúp đỡ trẻ em dưới 07 tuổi, phụ nữ mang thai, người già yếu, người khuyết tật, người mất năng lực hành vi dân sự khi đi qua đường.":
+    "đ) 모든 사람은 07세 미만 어린이, 임신부, 쇠약한 노인, 장애인, 민사 행위 능력을 잃은 사람이 길을 건널 때 도울 책임이 있다.",
+  "Người điều khiển, dẫn dắt vật nuôi, điều khiển xe vật nuôi kéo đi trên đường bộ": "도로에서 가축을 부리거나 이끄는 사람, 가축이 끄는 차를 모는 사람",
+  "Người điều khiển, dẫn dắt vật nuôi, điều khiển xe vật nuôi kéo đi trên đường bộ phải cho vật nuôi đi sát mép đường bên phải; trường hợp cần cho vật nuôi đi ngang qua đường thì phải quan sát và chỉ được đi qua đường khi có đủ điều kiện an toàn; không được gây cản trở cho người và phương tiện tham gia giao thông đường bộ khác.":
+    "도로에서 가축을 부리거나 이끄는 사람, 가축이 끄는 차를 모는 사람은 가축을 도로 오른쪽 가장자리로 붙여 가게 해야 한다. 가축이 도로를 건너게 해야 할 때는 살피고, 안전한 조건을 갖췄을 때만 건널 수 있다. 다른 도로 교통 참여자와 차량을 방해해서는 안 된다.",
+  "Người lái xe, người được chở, hàng hóa xếp trên xe mô tô, xe gắn máy": "이륜·삼륜 오토바이, 모페드의 운전자, 탑승자, 싣는 짐",
+  "đ) Sử dụng xe để kéo, đẩy xe khác, vật khác, dẫn dắt vật nuôi, mang, vác và chở vật cồng kềnh; chở người đứng trên xe, giá đèo hàng hoặc ngồi trên tay lái; xếp hàng hóa trên xe quá giới hạn quy định;":
+    "đ) 차로 다른 차나 물건을 끌거나 밀기, 가축 이끌기, 부피가 큰 물건을 들거나 메거나 싣기; 사람을 차 위나 짐받이에 서게 하거나 핸들에 앉혀 태우기; 정해진 한도를 넘겨 짐 싣기;",
+  "Xe mô tô, xe gắn máy không được xếp hàng hóa vượt quá chiều rộng giá đèo hàng về mỗi bên 0,3 mét, vượt quá về phía sau giá đèo hàng 0,5 mét theo thiết kế của nhà sản xuất; chiều cao xếp hàng hóa tính từ mặt đường xe chạy không vượt quá 02 mét.":
+    "오토바이, 모페드에는 제조사가 설계한 짐받이 너비를 양쪽으로 각각 0.3미터, 짐받이 뒤로 0.5미터 넘게 짐을 실을 수 없다. 짐의 높이는 차도 노면에서 02미터를 넘을 수 없다.",
+  "Phụ lục C, mục C.12": "부록 C, C.12항",
+  "Biển số W.212 “Cầu hẹp”": "W.212 ‘좁은 다리’ 표지",
+  "Quy chuẩn kỹ thuật quốc gia về báo hiệu đường bộ QCVN 41:2024/BGTVT": "도로 신호·표지에 관한 국가기술기준 QCVN 41:2024/BGTVT",
+  '… cầu hẹp là loại cầu có chiều rộng phần xe chạy nhỏ hơn hoặc bằng 4,50 m, đặt biển số W.212 "Cầu hẹp". Khi qua các cầu này lái xe phải đi chậm, quan sát, nhường nhau và dừng lại chờ ở hai đầu cầu.':
+    "… 좁은 다리는 차도 폭이 4.50 m 이하인 다리로, W.212 ‘좁은 다리’ 표지를 설치한다. 이런 다리를 지날 때 운전자는 천천히 가고, 살피고, 서로 양보하고, 다리 양 끝에서 멈춰 기다려야 한다.",
+  "Phụ lục G, mục G1.1, điểm a": "부록 G, G1.1항, a목",
+  "Ý nghĩa – sử dụng vạch kẻ đường: Vạch 1.1": "노면표시의 뜻과 사용: 표시 1.1",
+  "Vạch 1.1: Vạch phân chia hai chiều xe chạy (vạch tim đường), dạng vạch đơn, đứt nét": "표시 1.1: 두 방향의 차 흐름을 나누는 선(중앙선), 한 줄의 점선",
+  "Ý nghĩa sử dụng: dùng để phân chia hai chiều xe chạy ngược chiều nhau. Xe được phép cắt qua để sử dụng làn ngược chiều từ cả hai phía.":
+    "사용 의미: 서로 반대인 두 방향의 차 흐름을 나누는 데 쓴다. 차는 어느 쪽에서든 맞은편 차로를 쓰려고 넘을 수 있다.",
+  "Phụ lục G, mục G1.1, điểm b": "부록 G, G1.1항, b목",
+  "Ý nghĩa – sử dụng vạch kẻ đường: Vạch 1.2 (trang 158–159)": "노면표시의 뜻과 사용: 표시 1.2(158–159쪽)",
+  "Vạch 1.2: Vạch phân chia hai chiều xe chạy (vạch tim đường), dạng vạch đơn, nét liền": "표시 1.2: 두 방향의 차 흐름을 나누는 선(중앙선), 한 줄의 실선",
+  "Ý nghĩa sử dụng: dùng để phân chia hai chiều xe chạy ngược chiều; xe không được lấn làn, không được đè lên vạch.":
+    "사용 의미: 서로 반대인 두 방향의 차 흐름을 나누는 데 쓴다. 차는 차로를 침범해서는 안 되고 선을 밟아서도 안 된다.",
+  "Vạch 1.2 là vạch đơn, liền nét, màu vàng, bề rộng vạch 15 cm. Vạch này thường sử dụng ở đoạn đường không đảm bảo tầm nhìn vượt xe, nguy cơ tai nạn giao thông đối đầu lớn trên các đường có 2 hoặc 3 làn xe cơ giới và không có dải phân cách giữa.":
+    "표시 1.2는 노란색 한 줄 실선이고 너비는 15 cm이다. 앞지르기 시야가 확보되지 않고 정면충돌 사고 위험이 크며, 자동차 차로가 2개나 3개이고 중앙분리대가 없는 도로 구간에 흔히 쓴다.",
 };
 export default dict;

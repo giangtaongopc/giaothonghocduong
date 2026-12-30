@@ -5,7 +5,9 @@
 //  – Xếp hạng: mã, tên tình huống, nhóm, loại điểm mù, rồi mới tới mô tả.
 import { NGAN_HANG, tenVai } from "./data";
 import type { TinhHuong, Vai } from "./types";
+import type { Tx } from "@/i18n/tx";
 import { boDau } from "@/vanBanLuat/tim";
+import { dien } from "./dien";
 
 const thuong = (s: string) => Array.from(s.normalize("NFC"), (c) => (c.toLowerCase().length === c.length ? c.toLowerCase() : c)).join("");
 
@@ -19,12 +21,15 @@ const GOI_KHAC: [RegExp, string][] = [
 ];
 
 const LA_CHU = /[\p{L}\p{N}]/u;
+/** Chữ Hán, Nhật, Hàn viết liền hoặc dính trợ từ nên không đòi đứng đầu từ. */
+const CHU_A_DONG = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 /** Các chỗ `tu` xuất hiện từ ĐẦU một từ trong `chu`; `tronTu`: phải hết từ luôn. */
 function choKhop(chu: string, tu: string, tronTu: boolean): number[] {
   const ra: number[] = [];
+  const lien = CHU_A_DONG.test(tu);
   for (let i = chu.indexOf(tu); i >= 0; i = chu.indexOf(tu, i + 1)) {
-    if (i > 0 && LA_CHU.test(chu[i - 1])) continue;
-    if (tronTu && LA_CHU.test(chu[i + tu.length] ?? " ")) continue;
+    if (!lien && i > 0 && LA_CHU.test(chu[i - 1])) continue;
+    if (!lien && tronTu && LA_CHU.test(chu[i + tu.length] ?? " ")) continue;
     ra.push(i);
   }
   return ra;
@@ -38,7 +43,8 @@ interface Muc {
   o: [string, string, number][];
 }
 const NHOM = new Map(NGAN_HANG.nhom.map((n) => [n.so, n.ten]));
-const muc = (t: TinhHuong): Muc => ({
+/** Thứ tiếng khác: tìm cả trong tên, nhóm, loại điểm mù, vai đã dịch – và vẫn tìm được bằng tiếng Việt. */
+const muc = (t: TinhHuong, tx: Tx): Muc => ({
   t,
   o: (
     [
@@ -48,10 +54,18 @@ const muc = (t: TinhHuong): Muc => ({
       [tenVai(t.vai_choi), 3],
       [t.mo_ta, 2],
       [[...t.hanh_dong_sai, ...t.dap_an].join(" "), 1],
+      ...(tx === dien
+        ? []
+        : ([
+            [tx(t.ten), 10],
+            [tx(NHOM.get(t.nhom) ?? ""), 6],
+            [tx(t.loai_diem_mu), 5],
+            [tx(tenVai(t.vai_choi)), 3],
+          ] as const)),
     ] as const
   ).map(([s, d]) => [thuong(s), boDau(s), d]),
 });
-let chiMuc: Muc[] | null = null;
+let chiMuc: { tx: Tx; ds: Muc[] } | null = null;
 
 function cham(m: Muc, tu: string[], coDau: boolean): number {
   let tong = 0;
@@ -65,16 +79,16 @@ function cham(m: Muc, tu: string[], coDau: boolean): number {
   }
   // cả cụm nằm liền nhau trong tên → lên đầu
   const cum = tu.join(" ");
-  if (choKhop(m.o[0][coDau ? 0 : 1], coDau ? cum : boDau(cum), false).length) tong += 15;
+  if (m.o.some((v) => v[2] === 10 && choKhop(v[coDau ? 0 : 1], coDau ? cum : boDau(cum), false).length)) tong += 15;
   return tong;
 }
 
 /** Tìm tình huống; ô trống → rỗng (trang hiện danh sách nhóm như thường). */
-export function timTinhHuong(cau: string, vai: Vai | null = null): TinhHuong[] {
+export function timTinhHuong(cau: string, vai: Vai | null = null, tx: Tx = dien): TinhHuong[] {
   const tu = tach(thuong(cau));
   if (!tu.length) return [];
-  chiMuc ??= NGAN_HANG.tinh_huong.map(muc);
-  const ds = vai ? chiMuc.filter((m) => m.t.vai_choi === vai) : chiMuc;
+  if (chiMuc?.tx !== tx) chiMuc = { tx, ds: NGAN_HANG.tinh_huong.map((t) => muc(t, tx)) };
+  const ds = vai ? chiMuc.ds.filter((m) => m.t.vai_choi === vai) : chiMuc.ds;
   // mã: "BM012", "bm 12", "12"
   const ma = /^(?:bm)?\s*0*(\d{1,3})$/i.exec(cau.trim());
   if (ma) return ds.filter((m) => Number(m.t.id.slice(2)) === Number(ma[1])).map((m) => m.t);
@@ -85,7 +99,7 @@ export function timTinhHuong(cau: string, vai: Vai | null = null): TinhHuong[] {
       .sort((a, b) => b.d - a.d || a.i - b.i)
       .map((x) => x.m.t);
   const ra = thu(tu, true);
-  if (ra.length) return ra;
+  if (ra.length || CHU_A_DONG.test(cau)) return ra;
   const khac = GOI_KHAC.reduce((s, [r, moi]) => s.replace(r, moi), boDau(tu.join(" ")));
   return thu(tach(khac), false);
 }
@@ -99,7 +113,7 @@ export function toDam(chu: string, cau: string): [string, boolean][] {
   tu.forEach((x, i) => {
     const tronTu = i < tu.length - 1;
     const dung = boDau(x) !== x ? choKhop(co, x, tronTu) : [];
-    for (const a of dung.length ? dung : choKhop(khong, boDau(x), tronTu)) dau.fill(true, a, a + x.length);
+    for (const a of dung.length || CHU_A_DONG.test(x) ? dung : choKhop(khong, boDau(x), tronTu)) dau.fill(true, a, a + x.length);
   });
   const ra: [string, boolean][] = [];
   for (let i = 0; i < goc.length; i++) {

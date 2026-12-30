@@ -9,13 +9,14 @@ import { NGAN_HANG, soNhom, tenVai, tinhHuongTrongNhom } from "@/diemMu/data";
 import { VAI_IDS, type Vai } from "@/diemMu/types";
 import { timTinhHuong } from "@/diemMu/timTinhHuong";
 import { metaTrangChinh } from "@/diemMu/timKiem";
-import { AnhNho, ChuaCoDuLieu, ThamDinhNote, TheTinhHuong, useDiemMuMeta } from "./shared";
+import { AnhNho, ChoDich, ChuaCoDuLieu, ThamDinhNote, TheTinhHuong, useDich, useDiemMuMeta } from "./shared";
 import { useDmCovers } from "./useDm";
 
 const GOI_Y = ["xe buýt", "xe tải lùi", "trẻ em", "ngã tư", "trời mưa", "hầm"];
 
 export default function DiemMuIndex() {
-  const meta = metaTrangChinh();
+  const { tx, san } = useDich();
+  const meta = metaTrangChinh(tx);
   useDiemMuMeta(meta.title, meta.description, true);
   const covers = useDmCovers();
   const [q, setQ] = useSearchParams();
@@ -50,7 +51,7 @@ export default function DiemMuIndex() {
     return () => clearTimeout(h);
   }, [chu, setQ]);
   const tim = useDeferredValue(chu.trim());
-  const khop = useMemo(() => (tim ? timTinhHuong(tim) : all), [tim, all]);
+  const khop = useMemo(() => (tim ? timTinhHuong(tim, null, tx) : all), [tim, all, tx]);
   const ketQua = vai ? khop.filter((t) => t.vai_choi === vai) : khop;
   const list = vai ? all.filter((t) => t.vai_choi === vai) : all;
   const groups = NGAN_HANG.nhom.map((n) => ({ ...n, count: list.filter((t) => t.nhom === n.so).length })).filter((n) => !vai || n.count > 0);
@@ -65,12 +66,13 @@ export default function DiemMuIndex() {
       { replace: true, preventScrollReset: true },
     );
 
+  if (!san) return <ChoDich />;
   return (
     <>
       <PageHeader
-        eyebrow="Thoát Điểm Mù"
-        title="Thấy được cái bị che"
-        intro={`Mỗi tình huống có một vật che (xe đỗ, xe buýt, tường, cột xe…) và một người hoặc xe bị che. ${all.length ? `${all.length} tình huống chia thành ${NGAN_HANG.nhom.length} nhóm.` : ""}`}
+        eyebrow={tx("Thoát Điểm Mù")}
+        title={tx("Thấy được cái bị che")}
+        intro={`${tx("Mỗi tình huống có một vật che (xe đỗ, xe buýt, tường, cột xe…) và một người hoặc xe bị che.")} ${all.length ? tx("{n} tình huống chia thành {m} nhóm.", { n: all.length, m: NGAN_HANG.nhom.length }) : ""}`}
       >
         <ThamDinhNote className="mt-6 max-w-2xl" />
       </PageHeader>
@@ -82,16 +84,17 @@ export default function DiemMuIndex() {
           <>
             <OTim chu={chu} setChu={setChu} />
 
-            <div role="group" aria-label="Lọc theo vai" className="hang-truot mb-6">
-              <FilterChip active={!vai} onClick={() => setVai(null)} label={`Tất cả (${khop.length})`} />
+            <div role="group" aria-label={tx("Lọc theo vai")} className="hang-truot mb-6">
+              <FilterChip active={!vai} onClick={() => setVai(null)} label={tx("Tất cả ({n})", { n: khop.length })} />
               {VAI_IDS.map((v) => {
                 const n = khop.filter((t) => t.vai_choi === v).length;
-                return n || vai === v ? <FilterChip key={v} active={vai === v} onClick={() => setVai(v)} label={`${tenVai(v)} (${n})`} /> : null;
+                return n || vai === v ? <FilterChip key={v} active={vai === v} onClick={() => setVai(v)} label={`${tx(tenVai(v))} (${n})`} /> : null;
               })}
             </div>
 
             <p role="status" className={tim ? "mb-4 text-[15px] font-bold text-muted" : "sr-only"}>
-              {tim && (ketQua.length ? `${ketQua.length} tình huống khớp với “${tim}”` : `Chưa có tình huống nào khớp với “${tim}”`)}
+              {tim &&
+                (ketQua.length ? tx("{n} tình huống khớp với “{tim}”", { n: ketQua.length, tim }) : tx("Chưa có tình huống nào khớp với “{tim}”", { tim }))}
             </p>
 
             {tim ? (
@@ -99,20 +102,20 @@ export default function DiemMuIndex() {
                 <ol className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {ketQua.map((t) => (
                     <li key={t.id}>
-                      <TheTinhHuong t={t} img={covers[t.id]} tim={tim} nhom={`Nhóm ${soNhom(t.nhom)}`} />
+                      <TheTinhHuong t={t} img={covers[t.id]} tim={tim} nhom={tx("Nhóm {n}", { n: soNhom(t.nhom) })} />
                     </li>
                   ))}
                 </ol>
               ) : (
                 <div>
                   {vai && khop.length > 0 ? (
-                    <FilterChip active={false} onClick={() => setVai(null)} label={`Xem ${khop.length} tình huống ở mọi vai`} />
+                    <FilterChip active={false} onClick={() => setVai(null)} label={tx("Xem {n} tình huống ở mọi vai", { n: khop.length })} />
                   ) : (
                     <>
-                      <p className="mb-3">Bạn thử chữ ngắn hơn, hoặc một trong các gợi ý này:</p>
+                      <p className="mb-3">{tx("Bạn thử chữ ngắn hơn, hoặc một trong các gợi ý này:")}</p>
                       <div className="flex flex-wrap gap-2">
                         {GOI_Y.map((g) => (
-                          <FilterChip key={g} active={false} onClick={() => setChu(g)} label={g} />
+                          <FilterChip key={g} active={false} onClick={() => setChu(tx(g))} label={tx(g)} />
                         ))}
                       </div>
                     </>
@@ -134,10 +137,10 @@ export default function DiemMuIndex() {
                         className="w-28 shrink-0 sm:w-full [&>span]:hidden sm:[&>span]:inline"
                       />
                       <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-4">
-                        <span className="text-sm font-bold text-muted">Nhóm {soNhom(n.so)}</span>
-                        <span className="mt-1 text-lg font-extrabold leading-snug">{n.ten}</span>
+                        <span className="text-sm font-bold text-muted">{tx("Nhóm {n}", { n: soNhom(n.so) })}</span>
+                        <span className="mt-1 text-lg font-extrabold leading-snug">{tx(n.ten)}</span>
                         <span className="mt-auto flex items-center justify-between pt-3 font-bold">
-                          {n.count} tình huống
+                          {tx("{n} tình huống", { n: n.count })}
                           <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" aria-hidden />
                         </span>
                       </div>
@@ -155,6 +158,7 @@ export default function DiemMuIndex() {
 
 /** Ô tìm tình huống: kết quả đổi theo từng chữ gõ. Phím "/" nhảy vào ô, Esc xoá chữ, Enter cất bàn phím điện thoại để thấy kết quả. */
 function OTim({ chu, setChu }: { chu: string; setChu: (s: string) => void }) {
+  const { tx } = useDich();
   const o = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -176,8 +180,8 @@ function OTim({ chu, setChu }: { chu: string; setChu: (s: string) => void }) {
         enterKeyHint="search"
         autoComplete="off"
         spellCheck={false}
-        aria-label="Tìm tình huống"
-        placeholder="Tìm tình huống: xe buýt, trẻ em, BM012…"
+        aria-label={tx("Tìm tình huống")}
+        placeholder={tx("Tìm tình huống: xe buýt, trẻ em, BM012…")}
         value={chu}
         onChange={(e) => setChu(e.target.value)}
         onKeyDown={(e) => {
@@ -190,7 +194,7 @@ function OTim({ chu, setChu }: { chu: string; setChu: (s: string) => void }) {
       {chu && (
         <button
           type="button"
-          aria-label="Xoá chữ đang tìm"
+          aria-label={tx("Xoá chữ đang tìm")}
           onClick={() => {
             setChu("");
             o.current?.focus();

@@ -1,4 +1,5 @@
 // Hình 2D nhìn từ trên xuống của một tình huống phát lại (SVG). Toạ độ thế giới (x đông, y bắc) → SVG (x, −y).
+import type { Tx } from "@/i18n/tx";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   dangLui,
@@ -55,6 +56,7 @@ export function Scene2D({
   t,
   hien = LOP_HIEN_DU,
   phu = false,
+  tx,
 }: {
   scene: Scene;
   vocab: Vocab;
@@ -64,6 +66,7 @@ export function Scene2D({
   hien?: LopHien;
   /** thanh thời gian + nút nằm đè lên hình (điện thoại, toàn màn hình) → chừa mép để xe không bị che */
   phu?: boolean;
+  tx: Tx;
 }) {
   const goc = useRef<SVGSVGElement>(null);
   const [co, setCo] = useState({ w: 800, h: 450 });
@@ -102,7 +105,7 @@ export function Scene2D({
       viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
       preserveAspectRatio="xMidYMid slice"
       role="img"
-      aria-label={`Hình nhìn từ trên: ${scene.title}`}
+      aria-label={tx("Hình nhìn từ trên: {ten}", { ten: scene.title })}
       className="h-full w-full bg-[#A8C98A]"
     >
       {ground.map((g, i) => (

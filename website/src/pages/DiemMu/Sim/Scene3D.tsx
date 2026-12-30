@@ -2,7 +2,9 @@
 // Xe máy dùng mô hình Sa hình, ô tô dùng Sedan của vehicles3d, người = trụ + cầu; loại chưa có mô hình thì dựng hộp L×W×H theo vocab.
 // Không vẽ lại theo React mỗi khung: mọi thứ chuyển động tự đọc đồng hồ chung (layT) trong useFrame và đặt vị trí bằng mệnh lệnh.
 // Khối tĩnh (nền, vạch, nhà, cây, biển) gộp theo màu bằng GopKhoi. Không dùng đèn điểm bật/tắt (tránh biên dịch lại shader).
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { dien } from "@/diemMu/dien";
+import type { Tx } from "@/i18n/tx";
+import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { OrbitControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -77,7 +79,11 @@ export interface Canh3DProps {
   hien?: LopHien;
   /** thanh thời gian + nút nằm đè lên khung (điện thoại, toàn màn hình): máy lùi vừa đủ để xe không khuất sau chúng */
   phu?: boolean;
+  tx: Tx;
 }
+
+/** Bộ dịch cho chữ nằm sâu trong cảnh (nhãn cột A). */
+const DichCtx = createContext<Tx>(dien);
 
 const MAU_VACH: Record<string, string> = { yellow: "#F2C200", white: "#FFFFFF", red: "#E5383B" };
 export const LA_NGUOI = laNguoiDiBo;
@@ -1106,6 +1112,11 @@ function NhanChu({ chu, nen, chuMau, co = 0.038, thuTu = 10 }: { chu: string; ne
   return <sprite material={mat} scale={[co * ty, co, 1]} renderOrder={thuTu} />;
 }
 
+function NhanCotA() {
+  const tx = useContext(DichCtx);
+  return <NhanChu chu={tx("Bị cột A che")} nen="#C2183F" chuMau="#FFFFFF" co={0.028} thuTu={9} />;
+}
+
 // ───────────────────────── Xe và người ─────────────────────────
 const DEN_PHANH = new THREE.MeshBasicMaterial({ color: "#FF1A1A" });
 const DEN_LUI = new THREE.MeshBasicMaterial({ color: "#FFFFFF" });
@@ -1794,7 +1805,7 @@ function XeView({
       {laOTo && actor.trangBi?.loai === "cot_a" && (
         <ChiLop lop={anNguoi ? LOP_KHUNG_NHO : 0}>
           <TiaCotA3D scene={scene} variant={variant} actor={actor} layT={layT}>
-            <NhanChu chu="Bị cột A che" nen="#C2183F" chuMau="#FFFFFF" co={0.028} thuTu={9} />
+            <NhanCotA />
           </TiaCotA3D>
         </ChiLop>
       )}
@@ -2447,12 +2458,14 @@ export function Canh3D(props: Canh3DProps) {
   return (
     <SafeCanvas
       className="h-full w-full"
-      label={`Cảnh 3D: ${props.scene.title}`}
+      label={props.tx("Cảnh 3D: {ten}", { ten: props.scene.title })}
       allowShadows={false}
       adaptive={false}
-      fallback={<p className="p-4 text-muted">Máy này không vẽ được hình 3D, hãy chọn hình 2D.</p>}
+      fallback={<p className="p-4 text-muted">{props.tx("Máy này không vẽ được hình 3D, hãy chọn hình 2D.")}</p>}
     >
-      <Canh {...props} />
+      <DichCtx.Provider value={props.tx}>
+        <Canh {...props} />
+      </DichCtx.Provider>
     </SafeCanvas>
   );
 }

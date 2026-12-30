@@ -183,5 +183,96 @@ const dict: Record<string, string> = {
   "đ) Hành vi khác gây mất trật tự, an toàn giao thông đường bộ.": "đ) その他、道路交通の秩序と安全を乱す行為。",
   "Xe xin vượt chỉ được vượt khi không có chướng ngại vật phía trước, không có xe chạy ngược chiều trong đoạn đường định vượt, xe chạy trước không có tín hiệu vượt xe khác, đã có tín hiệu rẽ phải và tránh về bên phải.":
     "追い越しを求める車両は、前方に障害物がなく、追い越そうとする区間に対向車がなく、前の車両が他の車両を追い越す合図を出しておらず、前の車両が右折の合図を出して右に寄っている場合に限り、追い越すことができる。",
+  // Thoát Điểm Mù: căn cứ pháp luật
+  "Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15": "道路交通秩序・安全法 第36/2024/QH15号",
+  "Quy tắc chung": "一般規則",
+  "Chấp hành báo hiệu đường bộ": "道路の標示・信号を守ること",
+  "Người tham gia giao thông đường bộ phải chấp hành báo hiệu đường bộ theo thứ tự ưu tiên từ trên xuống dưới như sau:":
+    "道路交通に参加する人は、次のとおり上から下への優先順位に従って、道路の標示・信号を守らなければならない：",
+  "a) Hiệu lệnh của người điều khiển giao thông;": "a) 交通を指揮する人の指示；",
+  "c) Biển báo hiệu đường bộ;": "c) 道路標識；",
+  "d) Vạch kẻ đường và các dấu hiệu khác trên mặt đường;": "d) 道路標示と路面のその他の印；",
+  "Chấp hành quy định về tốc độ và khoảng cách giữa các xe": "速度と車間距離の規定を守ること",
+  "Người lái xe, người điều khiển xe máy chuyên dùng phải chấp hành quy định về tốc độ, khoảng cách an toàn tối thiểu với xe phía trước cùng làn đường hoặc phần đường.":
+    "車両の運転者、特殊作業機械の操縦者は、速度の規定と、同じ車線または道路の同じ部分にいる前の車両との最低安全距離の規定を守らなければならない。",
+  "Sử dụng làn đường": "車線の使用",
+  "Vượt xe và nhường đường cho xe xin vượt": "追越しと、追越しを求める車に道を譲ること",
+  "Xe xin vượt phải có báo hiệu nhấp nháy bằng đèn chiếu sáng phía trước hoặc còi, trừ loại xe thô sơ không có đèn chiếu sáng và còi, khi vượt xe phải có tín hiệu báo hướng chuyển, tín hiệu báo hướng chuyển được sử dụng, bảo đảm khoảng cách an toàn với xe phía trước và phía sau trong suốt quá trình vượt xe; trong đô thị và khu đông dân cư trong thời gian từ 22 giờ ngày hôm trước đến 05 giờ ngày hôm sau chỉ được báo hiệu xin vượt bằng đèn.":
+    "追越しを求める車は、前照灯の点滅またはクラクションで合図しなければならない。ただし、灯火とクラクションのない軽車両を除く。追い越すときは進路変更の合図を出し、追越しが終わるまで前後の車両との安全な距離を保たなければならない。都市部と人口密集地では、前日22時から翌日05時まで、追越しの合図は灯火でのみ行うことができる。",
+  "a) Khi không bảo đảm các điều kiện quy định tại khoản 3 Điều này;": "a) 本条第3項に定める条件を満たさないとき；",
+  "b) Trên cầu hẹp có một làn đường;": "b) 車線が一つの狭い橋の上；",
+  "d) Trên đường hai chiều tại khu vực đỉnh dốc có tầm nhìn bị hạn chế;": "d) 坂の頂上付近で見通しが限られた対面通行の道路；",
+  "đ) Nơi đường giao nhau, đường bộ giao nhau cùng mức với đường sắt;": "đ) 道路の交差点、道路と鉄道が平面で交差する場所；",
+  "e) Khi điều kiện thời tiết hoặc đường không bảo đảm an toàn cho việc vượt;": "e) 天候または道路の状態が追越しに安全でないとき；",
+  "k) Trong hầm đường bộ.": "k) 道路トンネルの中。",
+  "Chuyển hướng xe": "進行方向の変更",
+  "Lùi xe": "後退",
+  "Tránh xe đi ngược chiều": "対向車とのすれ違い",
+  "a) Nơi đường hẹp chỉ đủ cho một xe chạy và có chỗ tránh xe thì xe nào ở gần chỗ tránh hơn phải vào vị trí tránh, nhường đường cho xe đi ngược chiều;":
+    "a) 1台しか通れない狭い道で、待避場所があるところでは、待避場所に近い車両がそこに入り、対向車に道を譲らなければならない；",
+  "Dừng xe, đỗ xe": "停車・駐車",
+  "Người điều khiển phương tiện tham gia giao thông đường bộ khi dừng xe, đỗ xe trên đường phải thực hiện các quy định sau đây:":
+    "道路交通の車両を運転する人は、道路で停車・駐車するとき、次の規定を守らなければならない：",
+  "a) Có tín hiệu báo cho người điều khiển phương tiện tham gia giao thông đường bộ khác biết khi ra, vào vị trí dừng xe, đỗ xe;":
+    "a) 停車・駐車の位置に入るとき、またはそこから出るとき、ほかの道路車両の運転者に合図する；",
+  "b) Không làm ảnh hưởng đến người đi bộ và các phương tiện tham gia giao thông đường bộ.": "b) 歩行者と道路交通の車両に影響を与えない。",
+  "Trong trường hợp gặp sự cố kỹ thuật hoặc bất khả kháng khác buộc phải đỗ xe, khi đỗ xe chiếm một phần đường xe chạy hoặc tại nơi không được phép đỗ, phải có báo hiệu bằng đèn khẩn cấp hoặc đặt biển cảnh báo về phía sau xe để người điều khiển phương tiện tham gia giao thông đường bộ khác biết.":
+    "技術的な故障またはその他の不可抗力により駐車しなければならず、車道の一部をふさぐとき、または駐車が許されない場所に駐車するときは、ほかの道路車両の運転者に知らせるため、ハザードランプをつけるか、車の後ろに警告板を置かなければならない。",
+  "Sử dụng đèn": "灯火の使用",
+  "c) Khi gặp xe đi ngược chiều, trừ trường hợp dải phân cách có khả năng chống chói;":
+    "c) 対向車と出会うとき。ただし、中央分離帯にまぶしさを防ぐ能力がある場合を除く；",
+  "Sử dụng tín hiệu còi": "クラクションの使用",
+  "Chỉ được sử dụng tín hiệu còi của phương tiện tham gia giao thông đường bộ trong các trường hợp sau đây:":
+    "道路交通の車両のクラクションは、次の場合にのみ使用できる：",
+  "a) Báo hiệu cho người tham gia giao thông đường bộ khi xuất hiện tình huống có thể mất an toàn giao thông;":
+    "a) 交通の安全が失われるおそれのある状況が現れたとき、道路交通に参加する人に知らせる；",
+  "Không sử dụng còi liên tục; không sử dụng còi có âm lượng không đúng quy định; không sử dụng còi trong thời gian từ 22 giờ ngày hôm trước đến 05 giờ ngày hôm sau trong khu đông dân cư, khu vực cơ sở khám bệnh, chữa bệnh, trừ xe ưu tiên.":
+    "クラクションを続けて鳴らさないこと。規定に合わない音量のクラクションを使わないこと。前日22時から翌日05時まで、人口密集地と医療施設の区域でクラクションを使わないこと。ただし優先車両を除く。",
+  "Nhường đường tại nơi đường giao nhau": "道路の交差点で道を譲ること",
+  "Qua phà, qua cầu phao": "フェリー・浮橋の通行",
+  "Giao thông tại đường ngang, cầu chung đường sắt": "踏切と道路・鉄道併用橋の交通",
+  "Giao thông trên đường cao tốc": "高速道路の交通",
+  "Người lái xe, người điều khiển xe máy chuyên dùng trên đường cao tốc phải tuân thủ quy tắc giao thông đường bộ sau đây:":
+    "高速道路の車両の運転者、特殊作業機械の操縦者は、次の道路交通規則を守らなければならない：",
+  "a) Trước khi nhập vào làn đường của đường cao tốc phải có tín hiệu xin vào và phải nhường đường cho xe đang chạy trên đường, quan sát xe phía sau bảo đảm khoảng cách an toàn mới cho xe nhập vào làn đường sát bên phải, nếu có làn đường tăng tốc thì phải cho xe chạy trên làn đường đó trước khi nhập vào làn đường của đường cao tốc;":
+    "a) 高速道路の車線に入る前に、入る合図を出し、走行中の車に道を譲り、後ろの車両を確認し、安全な距離を確保してからいちばん右の車線に入らなければならない。加速車線がある場合は、高速道路の車線に入る前にそこを走らなければならない；",
+  "b) Khi chuẩn bị ra khỏi đường cao tốc phải quan sát biển báo hiệu chỉ dẫn, thực hiện chuyển dần sang làn đường sát bên phải, nếu có làn đường giảm tốc thì phải cho xe di chuyển trên làn đường đó trước khi ra khỏi đường cao tốc;":
+    "b) 高速道路を出る準備をするときは、案内標識を確認し、いちばん右の車線へ少しずつ移らなければならない。減速車線がある場合は、高速道路を出る前にそこを走らなければならない；",
+  "Chỉ được dừng xe, đỗ xe ở nơi quy định; trường hợp gặp sự cố kỹ thuật hoặc bất khả kháng khác buộc phải dừng xe, đỗ xe thì được dừng xe, đỗ xe ở làn dừng khẩn cấp cùng chiều xe chạy và phải có báo hiệu bằng đèn khẩn cấp; trường hợp xe không thể di chuyển được vào làn dừng khẩn cấp, phải có báo hiệu bằng đèn khẩn cấp và đặt biển hoặc đèn cảnh báo về phía sau xe khoảng cách tối thiểu 150 mét, nhanh chóng báo cho cơ quan Cảnh sát giao thông thực hiện nhiệm vụ bảo đảm trật tự, an toàn giao thông trên tuyến hoặc cơ quan quản lý đường cao tốc.":
+    "停車・駐車は定められた場所でのみ行うことができる。技術的な故障またはその他の不可抗力で停車・駐車しなければならない場合は、進行方向の非常駐車帯に停車・駐車でき、ハザードランプをつけなければならない。車を非常駐車帯へ移せない場合は、ハザードランプをつけ、車の後ろ150メートル以上に警告板か警告灯を置き、その路線の交通の秩序と安全を担当する交通警察機関か高速道路管理機関に速やかに知らせなければならない。",
+  "Giao thông trong hầm đường bộ": "道路トンネル内の交通",
+  "Xe cơ giới, xe máy chuyên dùng phải bật đèn chiếu gần; xe thô sơ phải bật đèn hoặc có vật phát sáng báo hiệu;":
+    "自動車、特殊作業機械はロービームをつけなければならない。軽車両は灯火をつけるか、光る物で知らせなければならない；",
+  "Không dừng xe, đỗ xe trong hầm đường bộ; trường hợp gặp sự cố kỹ thuật hoặc bất khả kháng khác buộc phải dừng xe, đỗ xe, người lái xe, người điều khiển xe máy chuyên dùng phải đưa xe vào vị trí dừng xe, đỗ xe khẩn cấp, nếu không di chuyển được, phải có báo hiệu bằng đèn khẩn cấp và đặt biển hoặc đèn cảnh báo về phía sau xe khoảng cách bảo đảm an toàn, nhanh chóng báo cho cơ quan Cảnh sát giao thông thực hiện nhiệm vụ bảo đảm trật tự, an toàn giao thông trên tuyến hoặc cơ quan quản lý hầm đường bộ;":
+    "道路トンネル内で停車・駐車しないこと。技術的な故障またはその他の不可抗力で停車・駐車しなければならない場合、車両の運転者、特殊作業機械の操縦者は、非常用の停車・駐車位置へ車を移さなければならない。移せない場合は、ハザードランプをつけ、車の後ろの安全な距離に警告板か警告灯を置き、その路線の交通の秩序と安全を担当する交通警察機関か道路トンネル管理機関に速やかに知らせなければならない；",
+  "Người đi bộ; trẻ em, phụ nữ mang thai, người già yếu, người khuyết tật, người mất năng lực hành vi dân sự tham gia giao thông đường bộ":
+    "歩行者、道路交通に参加する子ども・妊婦・体の弱い高齢者・障害のある人・民事行為能力を失った人",
+  "đ) Mọi người có trách nhiệm giúp đỡ trẻ em dưới 07 tuổi, phụ nữ mang thai, người già yếu, người khuyết tật, người mất năng lực hành vi dân sự khi đi qua đường.":
+    "đ) 07歳未満の子ども、妊婦、体の弱い高齢者、障害のある人、民事行為能力を失った人が道を渡るとき、すべての人に助ける責任がある。",
+  "Người điều khiển, dẫn dắt vật nuôi, điều khiển xe vật nuôi kéo đi trên đường bộ": "道路で家畜を扱い、導く人、家畜が引く車を操る人",
+  "Người điều khiển, dẫn dắt vật nuôi, điều khiển xe vật nuôi kéo đi trên đường bộ phải cho vật nuôi đi sát mép đường bên phải; trường hợp cần cho vật nuôi đi ngang qua đường thì phải quan sát và chỉ được đi qua đường khi có đủ điều kiện an toàn; không được gây cản trở cho người và phương tiện tham gia giao thông đường bộ khác.":
+    "道路で家畜を扱い、導く人、家畜が引く車を操る人は、家畜を道路の右端に寄せて歩かせなければならない。家畜に道路を横切らせる必要があるときは、確認し、安全な条件がそろったときにのみ渡ることができる。ほかの道路交通に参加する人と車両を妨げてはならない。",
+  "Người lái xe, người được chở, hàng hóa xếp trên xe mô tô, xe gắn máy": "二輪・三輪オートバイ、原動機付二輪車の運転者、同乗者、積む荷物",
+  "đ) Sử dụng xe để kéo, đẩy xe khác, vật khác, dẫn dắt vật nuôi, mang, vác và chở vật cồng kềnh; chở người đứng trên xe, giá đèo hàng hoặc ngồi trên tay lái; xếp hàng hóa trên xe quá giới hạn quy định;":
+    "đ) 車両を使ってほかの車や物を引く、押す、家畜を導く、かさばる物を持つ、担ぐ、運ぶ；人を車の上や荷台に立たせて、またはハンドルに座らせて運ぶ；規定の限度を超えて荷物を積む；",
+  "Xe mô tô, xe gắn máy không được xếp hàng hóa vượt quá chiều rộng giá đèo hàng về mỗi bên 0,3 mét, vượt quá về phía sau giá đèo hàng 0,5 mét theo thiết kế của nhà sản xuất; chiều cao xếp hàng hóa tính từ mặt đường xe chạy không vượt quá 02 mét.":
+    "オートバイ、原動機付二輪車には、製造者の設計による荷台の幅を左右それぞれ0.3メートル、荷台の後ろを0.5メートル超えて荷物を積んではならない。荷物の高さは車道の路面から02メートルを超えてはならない。",
+  "Phụ lục C, mục C.12": "付録C、C.12項",
+  "Biển số W.212 “Cầu hẹp”": "標識W.212「狭い橋」",
+  "Quy chuẩn kỹ thuật quốc gia về báo hiệu đường bộ QCVN 41:2024/BGTVT": "道路標識・信号に関する国家技術基準 QCVN 41:2024/BGTVT",
+  '… cầu hẹp là loại cầu có chiều rộng phần xe chạy nhỏ hơn hoặc bằng 4,50 m, đặt biển số W.212 "Cầu hẹp". Khi qua các cầu này lái xe phải đi chậm, quan sát, nhường nhau và dừng lại chờ ở hai đầu cầu.':
+    "…狭い橋とは、車道の幅が4.50 m以下の橋で、標識W.212「狭い橋」を設ける。これらの橋を通るとき、運転者はゆっくり走り、確認し、互いに譲り、橋の両端で止まって待たなければならない。",
+  "Phụ lục G, mục G1.1, điểm a": "付録G、G1.1項、a号",
+  "Ý nghĩa – sử dụng vạch kẻ đường: Vạch 1.1": "道路標示の意味と使用：標示1.1",
+  "Vạch 1.1: Vạch phân chia hai chiều xe chạy (vạch tim đường), dạng vạch đơn, đứt nét": "標示1.1：二つの走行方向を分ける線（中央線）、1本の破線",
+  "Ý nghĩa sử dụng: dùng để phân chia hai chiều xe chạy ngược chiều nhau. Xe được phép cắt qua để sử dụng làn ngược chiều từ cả hai phía.":
+    "使用の意味：反対方向の二つの走行方向を分けるために使う。車両はどちら側からも、対向車線を使うために線を越えてよい。",
+  "Phụ lục G, mục G1.1, điểm b": "付録G、G1.1項、b号",
+  "Ý nghĩa – sử dụng vạch kẻ đường: Vạch 1.2 (trang 158–159)": "道路標示の意味と使用：標示1.2（158–159ページ）",
+  "Vạch 1.2: Vạch phân chia hai chiều xe chạy (vạch tim đường), dạng vạch đơn, nét liền": "標示1.2：二つの走行方向を分ける線（中央線）、1本の実線",
+  "Ý nghĩa sử dụng: dùng để phân chia hai chiều xe chạy ngược chiều; xe không được lấn làn, không được đè lên vạch.":
+    "使用の意味：反対方向の二つの走行方向を分けるために使う。車両は車線をはみ出してはならず、線を踏んではならない。",
+  "Vạch 1.2 là vạch đơn, liền nét, màu vàng, bề rộng vạch 15 cm. Vạch này thường sử dụng ở đoạn đường không đảm bảo tầm nhìn vượt xe, nguy cơ tai nạn giao thông đối đầu lớn trên các đường có 2 hoặc 3 làn xe cơ giới và không có dải phân cách giữa.":
+    "標示1.2は黄色の1本の実線で、幅は15 cm。追越しの見通しが確保できず、正面衝突の事故の危険が大きい区間で、自動車の車線が2または3本あり、中央分離帯のない道路によく使われる。",
 };
 export default dict;
