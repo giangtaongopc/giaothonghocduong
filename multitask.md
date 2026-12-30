@@ -44,6 +44,14 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 30/12/2026 – MT-015 / MT-044 Thoát Điểm Mù 5 thứ tiếng, đủ 26 nhóm (Claude, f4af883 + 2844fc6)
+- Đã làm: dịch 26 nhóm (100 tình huống) sang Anh, Trung, Nhật, Hàn: trang chính, trang nhóm, trang tình huống, mô phỏng 3D/2D, nhãn trong cảnh, lời giải thích, căn cứ luật, mô tả ảnh. Từ điển ở `website/src/i18n/dict/<ngôn ngữ>/` (`thoatDiemMu`, `tdm1`…`tdm26`, thêm 64 câu vào `luat36`); danh sách chữ cần dịch ở `src/diemMu/chuCanDich.ts`, thiếu câu nào thì test báo.
+- Đã sửa: chữ Việt chớp ra trước khi bản dịch tải xong; một trích dẫn luật (bản tiếng Việt) bị dính tiêu đề chương kế tiếp ở cuối; mô tả ảnh bìa ở trang tiếng nước ngoài còn tiếng Việt.
+- Kiểm tra (máy): tsc, vitest i18n + seo + diemMu + pages 672 đạt, npm run build, check:content đạt; trình duyệt cỡ điện thoại 212 trang (4 thứ tiếng): 0 chữ Việt sót, 0 tràn, 0 lỗi; mô tả và chú thích của 101 ảnh đang đăng đều có bản dịch.
+- Web: đã mở trang chính, trang nhóm và trang tình huống trên giaothonghocduong.com bằng 4 thứ tiếng, 0 lỗi.
+- Chưa xác minh: người bản ngữ đọc lại tiếng Trung, Nhật, Hàn; điện thoại thật. Bản dịch vẫn noindex, chưa vào sitemap.
+- Trạng thái: Chờ kiểm.
+
 ### 30/12/2026 – MT-044 Thoát Điểm Mù nhóm 26 "Khu công nghiệp và nhà máy" (BM126, BM127, BM128) (e25166c)
 - Đã làm: dựng 3 cảnh ở `website/scripts/diem-mu-canh/nhom26.ts`; xe nâng, kiện hàng, cổng nhà máy ở `Sim/NhaMay.tsx`. Đây là nhóm cuối trong ngân hàng tình huống.
 - Nhóm 25 đã duyệt 30/12: mở BM121, BM122, BM123, BM125 cho máy tìm kiếm. Nhóm 26 chờ duyệt nên vẫn noindex.

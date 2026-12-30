@@ -8,7 +8,7 @@ import type { Tx } from "@/i18n/tx";
 import { dien } from "./dien";
 
 /** Nhóm đã duyệt trọn. */
-const NHOM_DUYET: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25];
+const NHOM_DUYET: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26];
 /** Tình huống duyệt lẻ trong nhóm chưa duyệt trọn (chưa có). */
 const DUYET_LE: readonly string[] = [];
 
