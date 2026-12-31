@@ -44,6 +44,13 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 31/12/2026 – MT-015 / MT-044 Thoát Điểm Mù: mở bản Anh, Trung, Nhật, Hàn cho máy tìm kiếm (Claude, eb99baf, main 26b62d0)
+- Đã làm: gỡ noindex ở trang chính, 26 nhóm và 100 tình huống của 4 thứ tiếng; xuất sẵn HTML, hreflang, sitemap (mỗi thứ tiếng 127 trang; sitemap từ 556 lên 1.064 địa chỉ); `vercel.json` thêm đường dẫn; nút chọn ngôn ngữ giữ nguyên trang đang xem.
+- Kiểm tra (máy): tsc, vitest seo + i18n + timKiem 138 đạt (thêm test soát chữ Việt sót ở 508 trang dịch), npm run build, seo:check 0 lỗi, Chrome 7 trang.
+- Web: đã kiểm trên giaothonghocduong.com 6 trang dịch không còn noindex, sitemap đủ 127 trang mỗi thứ tiếng.
+- Chưa xác minh: người bản ngữ đọc lại tiếng Trung, Nhật, Hàn. Trang Văn bản luật chưa dịch nên bản ngoại ngữ vẫn noindex.
+- Trạng thái: Chờ kiểm.
+
 ### 30/12/2026 – MT-044 Thoát Điểm Mù: nhóm 26 ĐÃ DUYỆT, đủ 26 nhóm (Claude, 9c0bca8)
 - Đã làm: chủ dự án duyệt nhóm 26; mở trang nhóm 26 và BM126, BM127, BM128 cho máy tìm kiếm (`src/diemMu/timKiem.ts`, `vercel.json`). Cả 100 tình huống bản tiếng Việt đã mở; bản Anh, Trung, Nhật, Hàn vẫn noindex.
 - Kiểm tra (máy): tsc, vitest seo + i18n + timKiem 137 đạt, npm run build, seo:check 0 lỗi; sitemap có đủ 4 trang.
