@@ -33,17 +33,27 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 | MT-009 | Gỡ 3 trang game (`/hanh-trinh-den-truong`, `/game-3d`, `/game-3d-lab`) để giảm dung lượng Vercel – chủ dự án dừng phát triển game | Claude | Chờ kiểm | (xem nhật ký) | MT-001…MT-005, MT-007 không còn áp dụng. Codex: bỏ các thay đổi dở trong `src/gamestudioV2/` |
 | MT-010 | Chỉ nhánh `main` tự triển khai lên Vercel (`vercel.json` `git.deploymentEnabled`), cất thay đổi dở của Codex vào `git stash` | Claude | Chờ kiểm | (xem nhật ký) | Codex: làm việc rồi đẩy thẳng lên `main`; nhánh khác không còn tạo bản Preview |
 | MT-011 | Cho người dùng tải ảnh đại diện và đăng nhập bằng Facebook | Codex | Chờ kiểm | 1e22c32 | Migration 076 tạo kho ảnh/RLS; Facebook OAuth còn cần cấu hình Meta + Supabase sau khi triển khai mã nguồn. |
-| MT-012 | Nâng giới hạn ảnh đại diện tự tải lên 5 MB | Codex | Chờ kiểm | e05cea9 | Migration 077 cập nhật Storage bucket; cần chạy 076 rồi 077 trên Supabase thật. |
-| MT-013 | Chính sách dữ liệu cho Facebook Login: thêm Facebook, ảnh tự tải lên, mục „Hướng dẫn xoá dữ liệu“ `/quyen-rieng-tu#xoa-du-lieu`; xoá tài khoản xoá cả ảnh đại diện | Claude | Chờ kiểm | (xem nhật ký) | Cần chạy SQL 078 + deploy lại `delete-account` |
+| MT-012 | Nâng giới hạn ảnh đại diện tự tải lên 5 MB | Codex | Chờ kiểm | e05cea9 | Migration 077 cập nhật Storage bucket; 076 và 077 đã chạy trên Supabase thật (kiểm 31/12). |
+| MT-013 | Chính sách dữ liệu cho Facebook Login: thêm Facebook, ảnh tự tải lên, mục „Hướng dẫn xoá dữ liệu“ `/quyen-rieng-tu#xoa-du-lieu`; xoá tài khoản xoá cả ảnh đại diện | Claude | Chờ kiểm | (xem nhật ký) | SQL 078 đã chạy, `delete-account` đã deploy (kiểm 31/12) |
 | MT-014 | Menu „Minh bạch“ thành menu xổ xuống: Nguồn & độ chính xác, Chính sách dữ liệu, Điều khoản sử dụng, Hướng dẫn xoá dữ liệu | Claude | Chờ kiểm | (xem nhật ký) | |
 | MT-015 | Đa ngôn ngữ GĐ1: khung dịch tự viết + nút chọn ngôn ngữ (Việt, Anh, Trung, Nhật, Hàn); dịch menu, chân trang, trang chủ, đăng nhập, Chính sách dữ liệu, Điều khoản, Minh bạch | Claude | Chờ kiểm | (xem nhật ký) | GĐ1 + nút cờ + GĐ2 đợt 1 (Điểm mù xe lớn) + đợt 2 (Mũ bảo hiểm) + đợt 3 (Nhận biết xe) + đợt 4 (Cấu tạo xe) + đợt 5 (Kiểm tra xe) + đợt 6 (Sạc pin) + đợt 7 (Con đường đến trường) + đợt 8 (Xe nào đi trước?, Tự dựng ngã tư) + đợt 9 (Chơi nhanh) + đợt 10 (Thành tích / bảng xếp hạng) + đợt 11 (Chứng nhận, Tra cứu chứng nhận) + đợt 12 (Huy hiệu) + đợt 13 (Hồ sơ) + đợt 14 (/choi) + đợt 15 (Góc nhìn đa tình huống) + đợt 16 (Tình huống trên đường) + đợt 17 (Sa hình A1) + đợt 18 (Lái xe, phòng thi học sinh) đã lên web – xong phần trò chơi. GĐ3 đợt 1 (bài học /kien-thuc) + đợt 2 (nội dung câu hỏi Chơi nhanh) + GĐ2 đợt 19 (trang phụ: 404, Hỏi – đáp, Nguồn, Bố mẹ xác nhận, mật khẩu) + đợt 20 (Hoạt động, Điểm nguy hiểm) + GĐ4 (đường dẫn /en, /zh, /ja, /ko cho SEO, hreflang, sitemap 5 thứ tiếng) + đợt 21 (khảo sát trước – sau) + đợt 22 (Góc thầy cô, tài khoản học sinh) + đợt 23 (thi đấu phía thầy cô) + đợt 24 (máy chiếu) đã lên web. Các đợt GĐ2 tiếp theo: các chuyên đề còn lại, trang giáo viên. Bản dịch Trung/Nhật/Hàn cần người biết tiếng đọc lại |
 | MT-016 | Video mũ bảo hiểm: khởi động Remotion Studio để xem trước | Codex | Chờ kiểm | 8554b14 | Studio đang chạy cục bộ; chờ xem trước khi dựng video. |
-| MT-026 | Bài học thứ 7 „Đi bộ và qua đường an toàn" (`/kien-thuc/di-bo-qua-duong`, Điều 30 Luật 36) + SQL 079 đáp án bài học | Claude | Chờ kiểm | e574d13 | Cần chạy SQL 079 trên Supabase thì máy chủ mới ghi „đã học xong" bài mới; chờ thầy cô đối chiếu |
+| MT-026 | Bài học thứ 7 „Đi bộ và qua đường an toàn" (`/kien-thuc/di-bo-qua-duong`, Điều 30 Luật 36) + SQL 079 đáp án bài học | Claude | Chờ kiểm | e574d13 | SQL 079 đã chạy (kiểm 31/12); chờ thầy cô đối chiếu |
 | MT-027 | Giao diện hoạt hình cảnh 3D (màu chung, viền, bóng tròn, nhãn bong bóng, sơ đồ 2D hình xe, `?quay=1` 1080×1920) + đổi tên „Thoát Điểm Mù" → „Giao Thông Học Đường" | Claude | Chờ kiểm | 357b739, f53d579 | Mở `/nhuong-duong?quay=1`, `/tu-dung-nga-tu?quay=1`, `/tinh-huong/<mã>?quay=1` trên điện thoại |
 | MT-047 | SEO, GEO và SEO đa ngôn ngữ | Codex | Chờ kiểm | 4d00a9f, 6d7180e | Claude đã kiểm và gộp vào main 29/12, 540 URL, 0 lỗi SEO. Báo cáo `website/docs/seo-geo/BAO-CAO.md`. |
-| MT-048 | Ảnh đại diện không lộ mã người dùng (SQL 085) + dọn test hỏng | Claude | Đang làm | (xem nhật ký) | Còn chạy SQL 085 trên DB thật + deploy lại `delete-account` |
+| MT-048 | Ảnh đại diện không lộ mã người dùng (SQL 085) + dọn test hỏng | Claude | Chờ kiểm | 327a12c (main 6421e5c) | SQL 085 đã chạy, `delete-account` đã deploy 31/12; còn thử tải ảnh bằng tài khoản thật |
+| MT-049 | Tính vùng mù qua gương nhanh hơn (sửa test tốc độ trượt) + kiểm menu tràn ngang | Claude | Chờ kiểm | 45edca2 | Kết quả vùng mù không đổi |
 
 ## Nhật ký phiên bản
+
+### 31/12/2026 – MT-049 Tính vùng mù qua gương nhanh hơn (Claude, 45edca2)
+- Đã sửa: bước dò gương cầu lồi ở `website/src/game/vision/query.ts` tính bằng số rời, không tạo mảng tạm; thuật toán giữ nguyên. Đo trên máy: 0,078 → 0,019 ms mỗi điểm (cảnh container).
+- So bản cũ với bản mới: 180.000 phép thử trên 6 loại xe, không đổi kết quả thấy / không thấy nào; vị trí lệch tối đa 1,3×10⁻¹³ m.
+- Menu tràn ngang ~15 px ở 1280 và 1600 (ghi nhận cũ): không phải lỗi. Đo web thật 8 bề rộng từ 1024 đến 1920, trang không cuộn ngang; 15 px là bề rộng thanh cuộn dọc.
+- Bảng việc: sửa ghi chú cũ của MT-012, MT-013, MT-026 (SQL đã chạy).
+- Kiểm tra (máy): vitest src/game + src/scenarioA + src/yield 580 đạt, 2 bỏ qua (test tốc độ từng trượt nay đạt); npm run build đạt.
+- Chưa xác minh: tốc độ khung hình trên điện thoại thật.
+- Trạng thái: Chờ kiểm.
 
 ### 31/12/2026 – MT-048 Ảnh đại diện không lộ mã người dùng (SQL 085) + dọn test hỏng (Claude)
 - Lỗi: ảnh tự tải lên (MT-011) nằm ở thư mục mang mã người dùng, bảng xếp hạng công khai trả luôn đường dẫn đó. Kho ảnh cũng thiếu quyền SELECT mà Storage cần khi ghi đè. Trên DB thật chưa có ảnh nào nên chưa lộ của ai.
@@ -51,8 +61,10 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 - Test: sửa 4 test cũ hỏng (accounts, authEmails, contestRls, rankBoard), thêm test ảnh đại diện.
 - Kiểm tra (máy): toàn bộ vitest; còn 1 test đo tốc độ `src/game/vision/query.test.ts` trượt sát ngưỡng (0,22–0,23 so với 0,2 ms) trên máy này, chưa sửa. tsc, npm run build, seo:check đạt.
 - Đối chiếu DB thật (chỉ đọc) 31/12: SQL 064 bản mới, 076, 077, 078, 079, 080, 081, 082, 083 đều ĐÃ chạy; các ghi chú "cần chạy" ở bảng việc là cũ.
-- CHƯA làm: chạy SQL 085 trên DB thật rồi deploy lại `delete-account` (đúng thứ tự đó), chờ chủ dự án đồng ý. Trước khi chạy, nút "Tải ảnh từ máy" báo chưa tải được; chọn ảnh có sẵn vẫn dùng bình thường.
-- Trạng thái: Đang làm.
+- Triển khai 31/12 (chủ dự án đồng ý): chạy SQL 085 trên DB thật; kiểm lại 4 quyền kho ảnh, quyền gọi hàm và `profile_save` đều đúng, vẫn 50 hồ sơ. Sau đó deploy `delete-account` phiên bản 14 (ACTIVE, `verify_jwt` bật); gọi không đăng nhập: OPTIONS 200, POST 401.
+- Web: bản mới đã lên giaothonghocduong.com.
+- Chưa xác minh: tải ảnh và xoá tài khoản bằng tài khoản thật.
+- Trạng thái: Chờ kiểm.
 
 ### 31/12/2026 – MT-015 / MT-044 Thoát Điểm Mù: mở bản Anh, Trung, Nhật, Hàn cho máy tìm kiếm (Claude, eb99baf, main 26b62d0)
 - Đã làm: gỡ noindex ở trang chính, 26 nhóm và 100 tình huống của 4 thứ tiếng; xuất sẵn HTML, hreflang, sitemap (mỗi thứ tiếng 127 trang; sitemap từ 556 lên 1.064 địa chỉ); `vercel.json` thêm đường dẫn; nút chọn ngôn ngữ giữ nguyên trang đang xem.
