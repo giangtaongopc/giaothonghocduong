@@ -41,8 +41,18 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 | MT-026 | Bài học thứ 7 „Đi bộ và qua đường an toàn" (`/kien-thuc/di-bo-qua-duong`, Điều 30 Luật 36) + SQL 079 đáp án bài học | Claude | Chờ kiểm | e574d13 | Cần chạy SQL 079 trên Supabase thì máy chủ mới ghi „đã học xong" bài mới; chờ thầy cô đối chiếu |
 | MT-027 | Giao diện hoạt hình cảnh 3D (màu chung, viền, bóng tròn, nhãn bong bóng, sơ đồ 2D hình xe, `?quay=1` 1080×1920) + đổi tên „Thoát Điểm Mù" → „Giao Thông Học Đường" | Claude | Chờ kiểm | 357b739, f53d579 | Mở `/nhuong-duong?quay=1`, `/tu-dung-nga-tu?quay=1`, `/tinh-huong/<mã>?quay=1` trên điện thoại |
 | MT-047 | SEO, GEO và SEO đa ngôn ngữ | Codex | Chờ kiểm | 4d00a9f, 6d7180e | Claude đã kiểm và gộp vào main 29/12, 540 URL, 0 lỗi SEO. Báo cáo `website/docs/seo-geo/BAO-CAO.md`. |
+| MT-048 | Ảnh đại diện không lộ mã người dùng (SQL 085) + dọn test hỏng | Claude | Đang làm | (xem nhật ký) | Còn chạy SQL 085 trên DB thật + deploy lại `delete-account` |
 
 ## Nhật ký phiên bản
+
+### 31/12/2026 – MT-048 Ảnh đại diện không lộ mã người dùng (SQL 085) + dọn test hỏng (Claude)
+- Lỗi: ảnh tự tải lên (MT-011) nằm ở thư mục mang mã người dùng, bảng xếp hạng công khai trả luôn đường dẫn đó. Kho ảnh cũng thiếu quyền SELECT mà Storage cần khi ghi đè. Trên DB thật chưa có ảnh nào nên chưa lộ của ai.
+- Đã sửa: thư mục ảnh là chuỗi băm (SQL 085, hàm `my_avatar_folder`), `Profile.tsx`, Edge Function `delete-account`. Toàn văn QCVN 41, C.28 điểm c: tệp Word gõ sai "hợp ý" → "hợp lý" (đã nhìn ảnh bản PDF ký số trang 108).
+- Test: sửa 4 test cũ hỏng (accounts, authEmails, contestRls, rankBoard), thêm test ảnh đại diện.
+- Kiểm tra (máy): toàn bộ vitest; còn 1 test đo tốc độ `src/game/vision/query.test.ts` trượt sát ngưỡng (0,22–0,23 so với 0,2 ms) trên máy này, chưa sửa. tsc, npm run build, seo:check đạt.
+- Đối chiếu DB thật (chỉ đọc) 31/12: SQL 064 bản mới, 076, 077, 078, 079, 080, 081, 082, 083 đều ĐÃ chạy; các ghi chú "cần chạy" ở bảng việc là cũ.
+- CHƯA làm: chạy SQL 085 trên DB thật rồi deploy lại `delete-account` (đúng thứ tự đó), chờ chủ dự án đồng ý. Trước khi chạy, nút "Tải ảnh từ máy" báo chưa tải được; chọn ảnh có sẵn vẫn dùng bình thường.
+- Trạng thái: Đang làm.
 
 ### 31/12/2026 – MT-015 / MT-044 Thoát Điểm Mù: mở bản Anh, Trung, Nhật, Hàn cho máy tìm kiếm (Claude, eb99baf, main 26b62d0)
 - Đã làm: gỡ noindex ở trang chính, 26 nhóm và 100 tình huống của 4 thứ tiếng; xuất sẵn HTML, hreflang, sitemap (mỗi thứ tiếng 127 trang; sitemap từ 556 lên 1.064 địa chỉ); `vercel.json` thêm đường dẫn; nút chọn ngôn ngữ giữ nguyên trang đang xem.

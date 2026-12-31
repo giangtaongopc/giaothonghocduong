@@ -13,6 +13,7 @@ import {
   requestBirthYearChange,
   requestParentConsent,
   saveBlockers,
+  myAvatarFolder,
   saveProfile,
   setBirthYear,
   type AccountStatus,
@@ -272,16 +273,21 @@ function AvatarChoices({
     if (file.size > 5 * 1024 * 1024) return setError("Ảnh đại diện tối đa 5 MB.");
     setBusy(true);
     // Một tệp duy nhất/tài khoản: thay ảnh không tạo tệp rác; cache ngắn để ảnh mới hiện sớm.
-    const path = `${user.id}/avatar`;
-    const { error: uploadError } = await supabase.storage.from("profile-avatars").upload(path, file, {
-      upsert: true,
-      contentType: file.type,
-      cacheControl: "3600",
-    });
-    setBusy(false);
-    if (uploadError) return setError("Chưa tải được ảnh lên. Thử lại sau nhé.");
-    onAvatar(null);
-    onAvatarPath(path);
+    try {
+      const path = `${await myAvatarFolder()}/avatar`;
+      const { error: uploadError } = await supabase.storage.from("profile-avatars").upload(path, file, {
+        upsert: true,
+        contentType: file.type,
+        cacheControl: "3600",
+      });
+      if (uploadError) throw uploadError;
+      onAvatar(null);
+      onAvatarPath(path);
+    } catch {
+      setError("Chưa tải được ảnh lên. Thử lại sau nhé.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (

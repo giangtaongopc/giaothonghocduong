@@ -494,11 +494,12 @@ describe("nhật ký điều hành & quyền quản trị", () => {
   it("quyền quản trị mới có trong danh sách super admin thấy", async () => {
     const perms = await call<string[]>(me("sa"), "select perms as v from public.get_my_permissions()");
     expect(perms).toEqual(expect.arrayContaining(["contest_bank", "contest_review", "audit_log", "users", "stats"]));
-    expect(perms).toHaveLength(16); // + users, stats (migration 026 – GĐ-E Chơi nhanh), skins (033 – Giao diện xe), legal (037 – Kho căn cứ), activity (055 – Hoạt động), sound (066 – Âm thanh & hiệu ứng)
+    expect(perms).toHaveLength(17); // + users, stats (migration 026 – GĐ-E Chơi nhanh), skins (033 – Giao diện xe), legal (037 – Kho căn cứ), activity (055 – Hoạt động), sound (066 – Âm thanh & hiệu ứng), diem_mu (082 – Thoát Điểm Mù)
     expect(perms).toContain("skins");
     expect(perms).toContain("legal");
     expect(perms).toContain("activity");
     expect(perms).toContain("sound");
+    expect(perms).toContain("diem_mu");
     await expect(db.su("update public.admin_permissions set perms = '{contest_bank,khong_co}' where user_id = $1", [U.adm])).rejects.toThrow(/admin_permissions_perms_check/);
   });
 });

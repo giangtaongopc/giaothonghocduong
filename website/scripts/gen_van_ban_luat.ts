@@ -185,6 +185,10 @@ const nd168 = tachVanBan("nghi-dinh-168-2024", khoiVanBan(tepWord("168_2024_ND-C
 ghepNd238(nd168, lawParagraphs(tepWord("238_2026_ND-CP_712521.docx")));
 
 const qcvn41 = tachQcvn41("qcvn-41-2024", khoiVanBan(tepWord("QCVN41_2024_BGTVT_921296.docx")));
+// Tệp Word gõ sai so với bản PDF ký số (đã nhìn ảnh trang 108, mục C.28 điểm c): "giảm tốc độ hợp ý" → "hợp lý".
+const loiGo = qcvn41.chuong.flatMap((c) => c.dieu.flatMap((d) => d.doan)).filter((x) => x.t.includes("giảm tốc độ hợp ý."));
+if (loiGo.length !== 1) throw new Error('QCVN 41: không còn đúng một chỗ gõ sai "hợp ý" – kiểm lại');
+loiGo[0].t = loiGo[0].t.replace("giảm tốc độ hợp ý.", "giảm tốc độ hợp lý.");
 
 for (const vb of [luat36, thuy, duongBo, duongSat, tt38, nd168, qcvn41]) {
   vb.chuong = vb.chuong.filter((c) => c.dieu.length);

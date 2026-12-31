@@ -185,7 +185,8 @@ describe.skipIf(!Object.values(TEP).every((f) => existsSync(tepWord(f))))("khớ
   });
 
   it("QCVN 41: mọi đoạn, mọi ô bảng có trong tệp Word, không sót đoạn nào của 84 điều và Phụ lục A–G", () => {
-    const goc = doc(TEP.qcvn41);
+    // một chỗ tệp Word gõ sai so với bản PDF ký số (trang 108, C.28 điểm c) – đã sửa ở scripts/gen_van_ban_luat.ts
+    const goc = doc(TEP.qcvn41).map((t) => t.replace("giảm tốc độ hợp ý.", "giảm tốc độ hợp lý."));
     const noi = goc.join(" ");
     for (const t of chuDieu(qcvn41)) if (!t.startsWith("L = V²W")) expect(noi.includes(t), t.slice(0, 80)).toBe(true);
     const ten = new Set(dieuCua(qcvn41).map((d) => gon(d.ten)));
