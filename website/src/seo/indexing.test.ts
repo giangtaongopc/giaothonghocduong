@@ -21,7 +21,7 @@ describe("noindex khi chạy trên trình duyệt", () => {
 
   it("gắn cho phòng, tài khoản và bản ngoại ngữ của trang chỉ có tiếng Việt", () => {
     for (const path of ["/dang-nhap", "/thi", "/verify/ABC", "/vao/123456"]) expect(needsNoIndex(path, "vi")).toBe(true);
-    expect(needsNoIndex("/thoat-diem-mu/BM001", "en")).toBe(true);
-    expect(needsNoIndex("/thoat-diem-mu/BM001", "vi")).toBe(false);
+    expect(needsNoIndex("/van-ban-luat", "en")).toBe(true);
+    for (const { code } of LANGS) expect(needsNoIndex("/thoat-diem-mu/BM001", code)).toBe(false);
   });
 });

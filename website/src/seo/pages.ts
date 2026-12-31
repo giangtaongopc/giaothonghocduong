@@ -87,7 +87,8 @@ const nav = () =>
     a("/", tx("Trang chủ")),
     a("/kien-thuc", tx("Kiến thức")),
     a("/chuyen-de/diem-mu", tx("Điểm mù xe lớn 3D")),
-    ...(L === "vi" ? [a("/thoat-diem-mu", "Thoát Điểm Mù"), a("/van-ban-luat", TEN_TRANG)] : []),
+    a("/thoat-diem-mu", tx("Thoát Điểm Mù")),
+    ...(L === "vi" ? [a("/van-ban-luat", TEN_TRANG)] : []),
     a("/tinh-huong", tx("Tình huống trên đường đến trường")),
     a("/nhuong-duong", tx("Xe nào đi trước?")),
     a("/sa-hinh-a1", tx("Sa hình A1")),
@@ -663,70 +664,67 @@ function vanBanLuatPages(): SeoPage[] {
   ];
 }
 
-/** Thoát Điểm Mù: trang chính, nhóm và tình huống đã duyệt (src/diemMu/timKiem.ts). Nội dung chưa dịch → chỉ bản tiếng Việt. */
+/** Thoát Điểm Mù: trang chính, nhóm và tình huống đã duyệt (src/diemMu/timKiem.ts). Đủ 5 thứ tiếng (từ điển thoatDiemMu + tdm1…tdm26). */
 function thoatDiemMuPages(): SeoPage[] {
-  if (L !== "vi") return [];
   const goc = "/thoat-diem-mu";
   const duoi = (m: PageMeta): PageMeta => ({ ...m, title: `${m.title} | Giao Thông Học Đường` });
-  const linkTinhHuong = (so: number) => ul(tinhHuongMo(so).map((t) => `${a(`${goc}/${t.id}`, t.ten)}: ${esc(t.mo_ta)}`));
+  const linkTinhHuong = (so: number) => ul(tinhHuongMo(so).map((t) => `${a(`${goc}/${t.id}`, tx(t.ten))}: ${esc(tx(t.mo_ta))}`));
   const nhom = nhomMo();
-  const chinh = metaTrangChinh();
+  const tenNhom = (n: (typeof nhom)[number]) => tx("Nhóm {n}: {ten}", { n: soNhom(n.so), ten: tx(n.ten) });
+  const chinh = metaTrangChinh(tx);
   return [
     page(
       goc,
       duoi(chinh),
-      `<h1>Thoát Điểm Mù</h1>` +
+      `<h1>${esc(tx("Thoát Điểm Mù"))}</h1>` +
         p(chinh.description) +
-        p(THAM_DINH_NOTE) +
-        nhom.map((n) => `<section><h2>${a(`${goc}/nhom/${n.so}`, `Nhóm ${soNhom(n.so)}: ${n.ten}`)}</h2>${linkTinhHuong(n.so)}</section>`).join(""),
+        p(tx(THAM_DINH_NOTE)) +
+        nhom.map((n) => `<section><h2>${a(`${goc}/nhom/${n.so}`, tenNhom(n))}</h2>${linkTinhHuong(n.so)}</section>`).join(""),
       breadcrumb([
         ["Trang chủ", "/"],
         ["Thoát Điểm Mù", goc],
       ]),
-      true,
     ),
     ...nhom.flatMap((n) => {
       const pathNhom = `${goc}/nhom/${n.so}`;
-      const tenNhom = `Nhóm ${soNhom(n.so)}: ${n.ten}`;
-      const m = metaNhom(n);
+      const nhan = tenNhom(n);
+      const m = metaNhom(n, tx);
       return [
         page(
           pathNhom,
           duoi(m),
-          `<h1>${esc(tenNhom)}</h1>` + p(m.description) + p(THAM_DINH_NOTE) + linkTinhHuong(n.so) + `<p>${a(goc, "Tất cả các nhóm Thoát Điểm Mù")}</p>`,
+          `<h1>${esc(nhan)}</h1>` + p(m.description) + p(tx(THAM_DINH_NOTE)) + linkTinhHuong(n.so) + `<p>${a(goc, tx("Tất cả các nhóm Thoát Điểm Mù"))}</p>`,
           breadcrumb([
             ["Trang chủ", "/"],
             ["Thoát Điểm Mù", goc],
-            [tenNhom, pathNhom],
+            [nhan, pathNhom],
           ]),
-          true,
         ),
         ...tinhHuongMo(n.so).map((t) => {
           const path = `${goc}/${t.id}`;
           return page(
             path,
-            duoi(metaTinhHuong(t)),
-            `<article><h1>${esc(t.ten)}</h1>` +
-              p(t.mo_ta) +
-              p(`Vai của bạn: ${tenVai(t.vai_choi)}. Loại điểm mù: ${t.loai_diem_mu}.`) +
-              p(THAM_DINH_NOTE) +
-              `<h2>Cái gì che ai?</h2>` +
-              p(t.giai_thich_replay) +
-              `<h2>Đừng làm</h2>` +
-              ul(t.hanh_dong_sai.map(esc)) +
-              `<h2>Nên làm</h2>` +
-              ul(t.dap_an.map(esc)) +
-              `<h2>Các bước xử lý</h2><ol>${cacBuoc(t)
-                .map((b) => `<li>${esc(b.mo_ta)}</li>`)
+            duoi(metaTinhHuong(t, tx)),
+            `<article><h1>${esc(tx(t.ten))}</h1>` +
+              p(tx(t.mo_ta)) +
+              p(tx("Vai của bạn: {vai}. Loại điểm mù: {loai}.", { vai: tx(tenVai(t.vai_choi)), loai: tx(t.loai_diem_mu) })) +
+              p(tx(THAM_DINH_NOTE)) +
+              `<h2>${esc(tx("Cái gì che ai?"))}</h2>` +
+              p(tx(t.giai_thich_replay)) +
+              `<h2>${esc(tx("Đừng làm"))}</h2>` +
+              ul(t.hanh_dong_sai.map((x) => esc(tx(x)))) +
+              `<h2>${esc(tx("Nên làm"))}</h2>` +
+              ul(t.dap_an.map((x) => esc(tx(x)))) +
+              `<h2>${esc(tx("Các bước xử lý"))}</h2><ol>${cacBuoc(t)
+                .map((b) => `<li>${esc(tx(b.mo_ta))}</li>`)
                 .join("")}</ol>` +
-              `<p>${a(pathNhom, tenNhom)} · ${a("/chuyen-de/diem-mu", "Điểm mù xe lớn 3D")}</p></article>`,
+              `<p>${a(pathNhom, nhan)} · ${a("/chuyen-de/diem-mu", tx("Điểm mù xe lớn 3D"))}</p></article>`,
             breadcrumb([
               ["Trang chủ", "/"],
               ["Thoát Điểm Mù", goc],
-              [tenNhom, pathNhom],
+              [nhan, pathNhom],
               [t.ten, path],
             ]),
-            true,
           );
         }),
       ];

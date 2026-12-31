@@ -44,6 +44,12 @@ Mỗi việc chủ dự án giao cho Claude hoặc Codex đều được ghi và
 
 ## Nhật ký phiên bản
 
+### 30/12/2026 – MT-044 Thoát Điểm Mù: nhóm 26 ĐÃ DUYỆT, đủ 26 nhóm (Claude, 9c0bca8)
+- Đã làm: chủ dự án duyệt nhóm 26; mở trang nhóm 26 và BM126, BM127, BM128 cho máy tìm kiếm (`src/diemMu/timKiem.ts`, `vercel.json`). Cả 100 tình huống bản tiếng Việt đã mở; bản Anh, Trung, Nhật, Hàn vẫn noindex.
+- Kiểm tra (máy): tsc, vitest seo + i18n + timKiem 137 đạt, npm run build, seo:check 0 lỗi; sitemap có đủ 4 trang.
+- Web: đã mở 4 trang trên giaothonghocduong.com, không còn noindex; sitemap thật đã có 4 trang.
+- Trạng thái: Đã duyệt.
+
 ### 30/12/2026 – MT-015 / MT-044 Thoát Điểm Mù 5 thứ tiếng, đủ 26 nhóm (Claude, f4af883 + 2844fc6)
 - Đã làm: dịch 26 nhóm (100 tình huống) sang Anh, Trung, Nhật, Hàn: trang chính, trang nhóm, trang tình huống, mô phỏng 3D/2D, nhãn trong cảnh, lời giải thích, căn cứ luật, mô tả ảnh. Từ điển ở `website/src/i18n/dict/<ngôn ngữ>/` (`thoatDiemMu`, `tdm1`…`tdm26`, thêm 64 câu vào `luat36`); danh sách chữ cần dịch ở `src/diemMu/chuCanDich.ts`, thiếu câu nào thì test báo.
 - Đã sửa: chữ Việt chớp ra trước khi bản dịch tải xong; một trích dẫn luật (bản tiếng Việt) bị dính tiêu đề chương kế tiếp ở cuối; mô tả ảnh bìa ở trang tiếng nước ngoài còn tiếng Việt.

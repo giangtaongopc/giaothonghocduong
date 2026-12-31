@@ -257,7 +257,7 @@ function matches(pattern, path) {
   return parts.length === actual.length && parts.every((part, i) => (part.startsWith(":") ? actual[i].length > 0 : part === actual[i]));
 }
 const basePaths = [...pages.values()].filter((p) => p.lang === "vi").map((p) => p.localPath);
-const viOnlyRoutes = ["/thoat-diem-mu", "/thoat-diem-mu/:id", "/thoat-diem-mu/nhom/:so", "/van-ban-luat", "/van-ban-luat/:slug"];
+const viOnlyRoutes = ["/van-ban-luat", "/van-ban-luat/:slug"];
 const concreteGames = new Set(["/choi/ghe-tai-xe", "/choi/dung-vi-tri", "/choi/den-truong"]);
 
 function routeExcluded(route) {

@@ -208,5 +208,6 @@ const dict: Record<string, string> = {
     "信号・標識・優先車両のある交差点をつくり、学校の近く・工事区間・消防車が通る道路を見て、法律36/2024号どおりに車を走らせます。解説と根拠つき。",
   "Thoát Điểm Mù": "死角から抜け出そう",
   "Tất cả các nhóm Thoát Điểm Mù": "死角から抜け出そう – すべてのグループ",
+  "Vai của bạn: {vai}. Loại điểm mù: {loai}.": "あなたの役：{vai}。死角の種類：{loai}。",
 };
 export default dict;
