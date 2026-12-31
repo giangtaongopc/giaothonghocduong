@@ -206,5 +206,6 @@ const dict: Record<string, string> = {
     "搭建有信号灯、标志、优先车辆的路口；观看学校附近、施工路段、消防车经过的路段；车辆按第36/2024号法律行驶，附讲解和依据。",
   "Thoát Điểm Mù": "走出盲区",
   "Tất cả các nhóm Thoát Điểm Mù": "走出盲区 – 全部分组",
+  "Vai của bạn: {vai}. Loại điểm mù: {loai}.": "你的角色：{vai}。盲区类型：{loai}。",
 };
 export default dict;

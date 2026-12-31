@@ -1,5 +1,5 @@
 /** Đường dẫn chỉ có nội dung công khai bằng tiếng Việt. */
-export const vietnameseOnly = (path: string) => /^\/(hoat-dong|thoat-diem-mu|van-ban-luat)(\/|$)/i.test(path);
+export const vietnameseOnly = (path: string) => /^\/(hoat-dong|van-ban-luat)(\/|$)/i.test(path);
 
 /** Phòng riêng, hồ sơ và trang quản trị do robots.txt xử lý ở mọi ngôn ngữ. */
 export function needsNoIndex(path: string, lang: string): boolean {

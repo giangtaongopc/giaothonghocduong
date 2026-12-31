@@ -1060,6 +1060,514 @@
       "destination": "/en/chuyen-de/diem-mu/xe-giuong-nam/index.html"
     },
     {
+      "source": "/en/thoat-diem-mu",
+      "destination": "/en/thoat-diem-mu/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/1",
+      "destination": "/en/thoat-diem-mu/nhom/1/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM001",
+      "destination": "/en/thoat-diem-mu/BM001/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM002",
+      "destination": "/en/thoat-diem-mu/BM002/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM003",
+      "destination": "/en/thoat-diem-mu/BM003/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM004",
+      "destination": "/en/thoat-diem-mu/BM004/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM005",
+      "destination": "/en/thoat-diem-mu/BM005/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/2",
+      "destination": "/en/thoat-diem-mu/nhom/2/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM007",
+      "destination": "/en/thoat-diem-mu/BM007/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM008",
+      "destination": "/en/thoat-diem-mu/BM008/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM009",
+      "destination": "/en/thoat-diem-mu/BM009/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM010",
+      "destination": "/en/thoat-diem-mu/BM010/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/3",
+      "destination": "/en/thoat-diem-mu/nhom/3/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM011",
+      "destination": "/en/thoat-diem-mu/BM011/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM012",
+      "destination": "/en/thoat-diem-mu/BM012/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM013",
+      "destination": "/en/thoat-diem-mu/BM013/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM015",
+      "destination": "/en/thoat-diem-mu/BM015/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/4",
+      "destination": "/en/thoat-diem-mu/nhom/4/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM016",
+      "destination": "/en/thoat-diem-mu/BM016/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM017",
+      "destination": "/en/thoat-diem-mu/BM017/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM018",
+      "destination": "/en/thoat-diem-mu/BM018/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM019",
+      "destination": "/en/thoat-diem-mu/BM019/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM020",
+      "destination": "/en/thoat-diem-mu/BM020/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/5",
+      "destination": "/en/thoat-diem-mu/nhom/5/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM021",
+      "destination": "/en/thoat-diem-mu/BM021/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM022",
+      "destination": "/en/thoat-diem-mu/BM022/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM025",
+      "destination": "/en/thoat-diem-mu/BM025/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/6",
+      "destination": "/en/thoat-diem-mu/nhom/6/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM027",
+      "destination": "/en/thoat-diem-mu/BM027/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM028",
+      "destination": "/en/thoat-diem-mu/BM028/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM029",
+      "destination": "/en/thoat-diem-mu/BM029/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM030",
+      "destination": "/en/thoat-diem-mu/BM030/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/7",
+      "destination": "/en/thoat-diem-mu/nhom/7/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM031",
+      "destination": "/en/thoat-diem-mu/BM031/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM032",
+      "destination": "/en/thoat-diem-mu/BM032/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM033",
+      "destination": "/en/thoat-diem-mu/BM033/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM034",
+      "destination": "/en/thoat-diem-mu/BM034/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/8",
+      "destination": "/en/thoat-diem-mu/nhom/8/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM036",
+      "destination": "/en/thoat-diem-mu/BM036/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM037",
+      "destination": "/en/thoat-diem-mu/BM037/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM040",
+      "destination": "/en/thoat-diem-mu/BM040/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/9",
+      "destination": "/en/thoat-diem-mu/nhom/9/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM041",
+      "destination": "/en/thoat-diem-mu/BM041/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM042",
+      "destination": "/en/thoat-diem-mu/BM042/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM043",
+      "destination": "/en/thoat-diem-mu/BM043/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM044",
+      "destination": "/en/thoat-diem-mu/BM044/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM045",
+      "destination": "/en/thoat-diem-mu/BM045/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/10",
+      "destination": "/en/thoat-diem-mu/nhom/10/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM046",
+      "destination": "/en/thoat-diem-mu/BM046/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM048",
+      "destination": "/en/thoat-diem-mu/BM048/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM049",
+      "destination": "/en/thoat-diem-mu/BM049/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM050",
+      "destination": "/en/thoat-diem-mu/BM050/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/11",
+      "destination": "/en/thoat-diem-mu/nhom/11/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM052",
+      "destination": "/en/thoat-diem-mu/BM052/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM053",
+      "destination": "/en/thoat-diem-mu/BM053/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM055",
+      "destination": "/en/thoat-diem-mu/BM055/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/12",
+      "destination": "/en/thoat-diem-mu/nhom/12/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM056",
+      "destination": "/en/thoat-diem-mu/BM056/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM057",
+      "destination": "/en/thoat-diem-mu/BM057/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM058",
+      "destination": "/en/thoat-diem-mu/BM058/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM059",
+      "destination": "/en/thoat-diem-mu/BM059/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM060",
+      "destination": "/en/thoat-diem-mu/BM060/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/13",
+      "destination": "/en/thoat-diem-mu/nhom/13/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM061",
+      "destination": "/en/thoat-diem-mu/BM061/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM062",
+      "destination": "/en/thoat-diem-mu/BM062/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM063",
+      "destination": "/en/thoat-diem-mu/BM063/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM064",
+      "destination": "/en/thoat-diem-mu/BM064/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM065",
+      "destination": "/en/thoat-diem-mu/BM065/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/14",
+      "destination": "/en/thoat-diem-mu/nhom/14/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM067",
+      "destination": "/en/thoat-diem-mu/BM067/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM068",
+      "destination": "/en/thoat-diem-mu/BM068/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM069",
+      "destination": "/en/thoat-diem-mu/BM069/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM070",
+      "destination": "/en/thoat-diem-mu/BM070/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/15",
+      "destination": "/en/thoat-diem-mu/nhom/15/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM071",
+      "destination": "/en/thoat-diem-mu/BM071/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM072",
+      "destination": "/en/thoat-diem-mu/BM072/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM074",
+      "destination": "/en/thoat-diem-mu/BM074/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/16",
+      "destination": "/en/thoat-diem-mu/nhom/16/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM076",
+      "destination": "/en/thoat-diem-mu/BM076/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM077",
+      "destination": "/en/thoat-diem-mu/BM077/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM078",
+      "destination": "/en/thoat-diem-mu/BM078/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM080",
+      "destination": "/en/thoat-diem-mu/BM080/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/17",
+      "destination": "/en/thoat-diem-mu/nhom/17/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM081",
+      "destination": "/en/thoat-diem-mu/BM081/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM082",
+      "destination": "/en/thoat-diem-mu/BM082/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM084",
+      "destination": "/en/thoat-diem-mu/BM084/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM085",
+      "destination": "/en/thoat-diem-mu/BM085/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/18",
+      "destination": "/en/thoat-diem-mu/nhom/18/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM086",
+      "destination": "/en/thoat-diem-mu/BM086/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM088",
+      "destination": "/en/thoat-diem-mu/BM088/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM089",
+      "destination": "/en/thoat-diem-mu/BM089/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM090",
+      "destination": "/en/thoat-diem-mu/BM090/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/19",
+      "destination": "/en/thoat-diem-mu/nhom/19/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM091",
+      "destination": "/en/thoat-diem-mu/BM091/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM093",
+      "destination": "/en/thoat-diem-mu/BM093/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM094",
+      "destination": "/en/thoat-diem-mu/BM094/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM095",
+      "destination": "/en/thoat-diem-mu/BM095/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/20",
+      "destination": "/en/thoat-diem-mu/nhom/20/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM096",
+      "destination": "/en/thoat-diem-mu/BM096/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM097",
+      "destination": "/en/thoat-diem-mu/BM097/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM098",
+      "destination": "/en/thoat-diem-mu/BM098/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM100",
+      "destination": "/en/thoat-diem-mu/BM100/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/21",
+      "destination": "/en/thoat-diem-mu/nhom/21/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM101",
+      "destination": "/en/thoat-diem-mu/BM101/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM103",
+      "destination": "/en/thoat-diem-mu/BM103/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM105",
+      "destination": "/en/thoat-diem-mu/BM105/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/22",
+      "destination": "/en/thoat-diem-mu/nhom/22/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM106",
+      "destination": "/en/thoat-diem-mu/BM106/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM107",
+      "destination": "/en/thoat-diem-mu/BM107/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM108",
+      "destination": "/en/thoat-diem-mu/BM108/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM109",
+      "destination": "/en/thoat-diem-mu/BM109/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/23",
+      "destination": "/en/thoat-diem-mu/nhom/23/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM111",
+      "destination": "/en/thoat-diem-mu/BM111/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM113",
+      "destination": "/en/thoat-diem-mu/BM113/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM114",
+      "destination": "/en/thoat-diem-mu/BM114/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/24",
+      "destination": "/en/thoat-diem-mu/nhom/24/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM117",
+      "destination": "/en/thoat-diem-mu/BM117/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM120",
+      "destination": "/en/thoat-diem-mu/BM120/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/25",
+      "destination": "/en/thoat-diem-mu/nhom/25/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM121",
+      "destination": "/en/thoat-diem-mu/BM121/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM122",
+      "destination": "/en/thoat-diem-mu/BM122/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM123",
+      "destination": "/en/thoat-diem-mu/BM123/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM125",
+      "destination": "/en/thoat-diem-mu/BM125/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/nhom/26",
+      "destination": "/en/thoat-diem-mu/nhom/26/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM126",
+      "destination": "/en/thoat-diem-mu/BM126/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM127",
+      "destination": "/en/thoat-diem-mu/BM127/index.html"
+    },
+    {
+      "source": "/en/thoat-diem-mu/BM128",
+      "destination": "/en/thoat-diem-mu/BM128/index.html"
+    },
+    {
       "source": "/en/tinh-huong",
       "destination": "/en/tinh-huong/index.html"
     },
@@ -1394,6 +1902,514 @@
     {
       "source": "/zh/chuyen-de/diem-mu/xe-giuong-nam",
       "destination": "/zh/chuyen-de/diem-mu/xe-giuong-nam/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu",
+      "destination": "/zh/thoat-diem-mu/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/1",
+      "destination": "/zh/thoat-diem-mu/nhom/1/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM001",
+      "destination": "/zh/thoat-diem-mu/BM001/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM002",
+      "destination": "/zh/thoat-diem-mu/BM002/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM003",
+      "destination": "/zh/thoat-diem-mu/BM003/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM004",
+      "destination": "/zh/thoat-diem-mu/BM004/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM005",
+      "destination": "/zh/thoat-diem-mu/BM005/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/2",
+      "destination": "/zh/thoat-diem-mu/nhom/2/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM007",
+      "destination": "/zh/thoat-diem-mu/BM007/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM008",
+      "destination": "/zh/thoat-diem-mu/BM008/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM009",
+      "destination": "/zh/thoat-diem-mu/BM009/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM010",
+      "destination": "/zh/thoat-diem-mu/BM010/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/3",
+      "destination": "/zh/thoat-diem-mu/nhom/3/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM011",
+      "destination": "/zh/thoat-diem-mu/BM011/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM012",
+      "destination": "/zh/thoat-diem-mu/BM012/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM013",
+      "destination": "/zh/thoat-diem-mu/BM013/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM015",
+      "destination": "/zh/thoat-diem-mu/BM015/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/4",
+      "destination": "/zh/thoat-diem-mu/nhom/4/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM016",
+      "destination": "/zh/thoat-diem-mu/BM016/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM017",
+      "destination": "/zh/thoat-diem-mu/BM017/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM018",
+      "destination": "/zh/thoat-diem-mu/BM018/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM019",
+      "destination": "/zh/thoat-diem-mu/BM019/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM020",
+      "destination": "/zh/thoat-diem-mu/BM020/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/5",
+      "destination": "/zh/thoat-diem-mu/nhom/5/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM021",
+      "destination": "/zh/thoat-diem-mu/BM021/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM022",
+      "destination": "/zh/thoat-diem-mu/BM022/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM025",
+      "destination": "/zh/thoat-diem-mu/BM025/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/6",
+      "destination": "/zh/thoat-diem-mu/nhom/6/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM027",
+      "destination": "/zh/thoat-diem-mu/BM027/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM028",
+      "destination": "/zh/thoat-diem-mu/BM028/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM029",
+      "destination": "/zh/thoat-diem-mu/BM029/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM030",
+      "destination": "/zh/thoat-diem-mu/BM030/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/7",
+      "destination": "/zh/thoat-diem-mu/nhom/7/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM031",
+      "destination": "/zh/thoat-diem-mu/BM031/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM032",
+      "destination": "/zh/thoat-diem-mu/BM032/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM033",
+      "destination": "/zh/thoat-diem-mu/BM033/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM034",
+      "destination": "/zh/thoat-diem-mu/BM034/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/8",
+      "destination": "/zh/thoat-diem-mu/nhom/8/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM036",
+      "destination": "/zh/thoat-diem-mu/BM036/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM037",
+      "destination": "/zh/thoat-diem-mu/BM037/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM040",
+      "destination": "/zh/thoat-diem-mu/BM040/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/9",
+      "destination": "/zh/thoat-diem-mu/nhom/9/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM041",
+      "destination": "/zh/thoat-diem-mu/BM041/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM042",
+      "destination": "/zh/thoat-diem-mu/BM042/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM043",
+      "destination": "/zh/thoat-diem-mu/BM043/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM044",
+      "destination": "/zh/thoat-diem-mu/BM044/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM045",
+      "destination": "/zh/thoat-diem-mu/BM045/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/10",
+      "destination": "/zh/thoat-diem-mu/nhom/10/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM046",
+      "destination": "/zh/thoat-diem-mu/BM046/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM048",
+      "destination": "/zh/thoat-diem-mu/BM048/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM049",
+      "destination": "/zh/thoat-diem-mu/BM049/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM050",
+      "destination": "/zh/thoat-diem-mu/BM050/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/11",
+      "destination": "/zh/thoat-diem-mu/nhom/11/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM052",
+      "destination": "/zh/thoat-diem-mu/BM052/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM053",
+      "destination": "/zh/thoat-diem-mu/BM053/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM055",
+      "destination": "/zh/thoat-diem-mu/BM055/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/12",
+      "destination": "/zh/thoat-diem-mu/nhom/12/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM056",
+      "destination": "/zh/thoat-diem-mu/BM056/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM057",
+      "destination": "/zh/thoat-diem-mu/BM057/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM058",
+      "destination": "/zh/thoat-diem-mu/BM058/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM059",
+      "destination": "/zh/thoat-diem-mu/BM059/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM060",
+      "destination": "/zh/thoat-diem-mu/BM060/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/13",
+      "destination": "/zh/thoat-diem-mu/nhom/13/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM061",
+      "destination": "/zh/thoat-diem-mu/BM061/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM062",
+      "destination": "/zh/thoat-diem-mu/BM062/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM063",
+      "destination": "/zh/thoat-diem-mu/BM063/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM064",
+      "destination": "/zh/thoat-diem-mu/BM064/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM065",
+      "destination": "/zh/thoat-diem-mu/BM065/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/14",
+      "destination": "/zh/thoat-diem-mu/nhom/14/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM067",
+      "destination": "/zh/thoat-diem-mu/BM067/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM068",
+      "destination": "/zh/thoat-diem-mu/BM068/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM069",
+      "destination": "/zh/thoat-diem-mu/BM069/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM070",
+      "destination": "/zh/thoat-diem-mu/BM070/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/15",
+      "destination": "/zh/thoat-diem-mu/nhom/15/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM071",
+      "destination": "/zh/thoat-diem-mu/BM071/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM072",
+      "destination": "/zh/thoat-diem-mu/BM072/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM074",
+      "destination": "/zh/thoat-diem-mu/BM074/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/16",
+      "destination": "/zh/thoat-diem-mu/nhom/16/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM076",
+      "destination": "/zh/thoat-diem-mu/BM076/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM077",
+      "destination": "/zh/thoat-diem-mu/BM077/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM078",
+      "destination": "/zh/thoat-diem-mu/BM078/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM080",
+      "destination": "/zh/thoat-diem-mu/BM080/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/17",
+      "destination": "/zh/thoat-diem-mu/nhom/17/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM081",
+      "destination": "/zh/thoat-diem-mu/BM081/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM082",
+      "destination": "/zh/thoat-diem-mu/BM082/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM084",
+      "destination": "/zh/thoat-diem-mu/BM084/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM085",
+      "destination": "/zh/thoat-diem-mu/BM085/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/18",
+      "destination": "/zh/thoat-diem-mu/nhom/18/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM086",
+      "destination": "/zh/thoat-diem-mu/BM086/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM088",
+      "destination": "/zh/thoat-diem-mu/BM088/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM089",
+      "destination": "/zh/thoat-diem-mu/BM089/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM090",
+      "destination": "/zh/thoat-diem-mu/BM090/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/19",
+      "destination": "/zh/thoat-diem-mu/nhom/19/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM091",
+      "destination": "/zh/thoat-diem-mu/BM091/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM093",
+      "destination": "/zh/thoat-diem-mu/BM093/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM094",
+      "destination": "/zh/thoat-diem-mu/BM094/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM095",
+      "destination": "/zh/thoat-diem-mu/BM095/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/20",
+      "destination": "/zh/thoat-diem-mu/nhom/20/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM096",
+      "destination": "/zh/thoat-diem-mu/BM096/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM097",
+      "destination": "/zh/thoat-diem-mu/BM097/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM098",
+      "destination": "/zh/thoat-diem-mu/BM098/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM100",
+      "destination": "/zh/thoat-diem-mu/BM100/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/21",
+      "destination": "/zh/thoat-diem-mu/nhom/21/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM101",
+      "destination": "/zh/thoat-diem-mu/BM101/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM103",
+      "destination": "/zh/thoat-diem-mu/BM103/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM105",
+      "destination": "/zh/thoat-diem-mu/BM105/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/22",
+      "destination": "/zh/thoat-diem-mu/nhom/22/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM106",
+      "destination": "/zh/thoat-diem-mu/BM106/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM107",
+      "destination": "/zh/thoat-diem-mu/BM107/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM108",
+      "destination": "/zh/thoat-diem-mu/BM108/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM109",
+      "destination": "/zh/thoat-diem-mu/BM109/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/23",
+      "destination": "/zh/thoat-diem-mu/nhom/23/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM111",
+      "destination": "/zh/thoat-diem-mu/BM111/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM113",
+      "destination": "/zh/thoat-diem-mu/BM113/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM114",
+      "destination": "/zh/thoat-diem-mu/BM114/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/24",
+      "destination": "/zh/thoat-diem-mu/nhom/24/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM117",
+      "destination": "/zh/thoat-diem-mu/BM117/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM120",
+      "destination": "/zh/thoat-diem-mu/BM120/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/25",
+      "destination": "/zh/thoat-diem-mu/nhom/25/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM121",
+      "destination": "/zh/thoat-diem-mu/BM121/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM122",
+      "destination": "/zh/thoat-diem-mu/BM122/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM123",
+      "destination": "/zh/thoat-diem-mu/BM123/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM125",
+      "destination": "/zh/thoat-diem-mu/BM125/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/nhom/26",
+      "destination": "/zh/thoat-diem-mu/nhom/26/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM126",
+      "destination": "/zh/thoat-diem-mu/BM126/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM127",
+      "destination": "/zh/thoat-diem-mu/BM127/index.html"
+    },
+    {
+      "source": "/zh/thoat-diem-mu/BM128",
+      "destination": "/zh/thoat-diem-mu/BM128/index.html"
     },
     {
       "source": "/zh/tinh-huong",
@@ -1732,6 +2748,514 @@
       "destination": "/ja/chuyen-de/diem-mu/xe-giuong-nam/index.html"
     },
     {
+      "source": "/ja/thoat-diem-mu",
+      "destination": "/ja/thoat-diem-mu/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/1",
+      "destination": "/ja/thoat-diem-mu/nhom/1/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM001",
+      "destination": "/ja/thoat-diem-mu/BM001/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM002",
+      "destination": "/ja/thoat-diem-mu/BM002/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM003",
+      "destination": "/ja/thoat-diem-mu/BM003/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM004",
+      "destination": "/ja/thoat-diem-mu/BM004/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM005",
+      "destination": "/ja/thoat-diem-mu/BM005/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/2",
+      "destination": "/ja/thoat-diem-mu/nhom/2/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM007",
+      "destination": "/ja/thoat-diem-mu/BM007/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM008",
+      "destination": "/ja/thoat-diem-mu/BM008/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM009",
+      "destination": "/ja/thoat-diem-mu/BM009/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM010",
+      "destination": "/ja/thoat-diem-mu/BM010/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/3",
+      "destination": "/ja/thoat-diem-mu/nhom/3/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM011",
+      "destination": "/ja/thoat-diem-mu/BM011/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM012",
+      "destination": "/ja/thoat-diem-mu/BM012/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM013",
+      "destination": "/ja/thoat-diem-mu/BM013/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM015",
+      "destination": "/ja/thoat-diem-mu/BM015/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/4",
+      "destination": "/ja/thoat-diem-mu/nhom/4/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM016",
+      "destination": "/ja/thoat-diem-mu/BM016/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM017",
+      "destination": "/ja/thoat-diem-mu/BM017/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM018",
+      "destination": "/ja/thoat-diem-mu/BM018/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM019",
+      "destination": "/ja/thoat-diem-mu/BM019/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM020",
+      "destination": "/ja/thoat-diem-mu/BM020/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/5",
+      "destination": "/ja/thoat-diem-mu/nhom/5/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM021",
+      "destination": "/ja/thoat-diem-mu/BM021/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM022",
+      "destination": "/ja/thoat-diem-mu/BM022/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM025",
+      "destination": "/ja/thoat-diem-mu/BM025/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/6",
+      "destination": "/ja/thoat-diem-mu/nhom/6/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM027",
+      "destination": "/ja/thoat-diem-mu/BM027/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM028",
+      "destination": "/ja/thoat-diem-mu/BM028/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM029",
+      "destination": "/ja/thoat-diem-mu/BM029/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM030",
+      "destination": "/ja/thoat-diem-mu/BM030/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/7",
+      "destination": "/ja/thoat-diem-mu/nhom/7/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM031",
+      "destination": "/ja/thoat-diem-mu/BM031/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM032",
+      "destination": "/ja/thoat-diem-mu/BM032/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM033",
+      "destination": "/ja/thoat-diem-mu/BM033/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM034",
+      "destination": "/ja/thoat-diem-mu/BM034/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/8",
+      "destination": "/ja/thoat-diem-mu/nhom/8/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM036",
+      "destination": "/ja/thoat-diem-mu/BM036/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM037",
+      "destination": "/ja/thoat-diem-mu/BM037/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM040",
+      "destination": "/ja/thoat-diem-mu/BM040/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/9",
+      "destination": "/ja/thoat-diem-mu/nhom/9/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM041",
+      "destination": "/ja/thoat-diem-mu/BM041/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM042",
+      "destination": "/ja/thoat-diem-mu/BM042/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM043",
+      "destination": "/ja/thoat-diem-mu/BM043/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM044",
+      "destination": "/ja/thoat-diem-mu/BM044/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM045",
+      "destination": "/ja/thoat-diem-mu/BM045/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/10",
+      "destination": "/ja/thoat-diem-mu/nhom/10/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM046",
+      "destination": "/ja/thoat-diem-mu/BM046/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM048",
+      "destination": "/ja/thoat-diem-mu/BM048/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM049",
+      "destination": "/ja/thoat-diem-mu/BM049/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM050",
+      "destination": "/ja/thoat-diem-mu/BM050/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/11",
+      "destination": "/ja/thoat-diem-mu/nhom/11/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM052",
+      "destination": "/ja/thoat-diem-mu/BM052/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM053",
+      "destination": "/ja/thoat-diem-mu/BM053/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM055",
+      "destination": "/ja/thoat-diem-mu/BM055/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/12",
+      "destination": "/ja/thoat-diem-mu/nhom/12/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM056",
+      "destination": "/ja/thoat-diem-mu/BM056/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM057",
+      "destination": "/ja/thoat-diem-mu/BM057/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM058",
+      "destination": "/ja/thoat-diem-mu/BM058/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM059",
+      "destination": "/ja/thoat-diem-mu/BM059/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM060",
+      "destination": "/ja/thoat-diem-mu/BM060/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/13",
+      "destination": "/ja/thoat-diem-mu/nhom/13/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM061",
+      "destination": "/ja/thoat-diem-mu/BM061/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM062",
+      "destination": "/ja/thoat-diem-mu/BM062/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM063",
+      "destination": "/ja/thoat-diem-mu/BM063/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM064",
+      "destination": "/ja/thoat-diem-mu/BM064/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM065",
+      "destination": "/ja/thoat-diem-mu/BM065/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/14",
+      "destination": "/ja/thoat-diem-mu/nhom/14/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM067",
+      "destination": "/ja/thoat-diem-mu/BM067/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM068",
+      "destination": "/ja/thoat-diem-mu/BM068/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM069",
+      "destination": "/ja/thoat-diem-mu/BM069/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM070",
+      "destination": "/ja/thoat-diem-mu/BM070/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/15",
+      "destination": "/ja/thoat-diem-mu/nhom/15/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM071",
+      "destination": "/ja/thoat-diem-mu/BM071/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM072",
+      "destination": "/ja/thoat-diem-mu/BM072/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM074",
+      "destination": "/ja/thoat-diem-mu/BM074/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/16",
+      "destination": "/ja/thoat-diem-mu/nhom/16/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM076",
+      "destination": "/ja/thoat-diem-mu/BM076/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM077",
+      "destination": "/ja/thoat-diem-mu/BM077/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM078",
+      "destination": "/ja/thoat-diem-mu/BM078/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM080",
+      "destination": "/ja/thoat-diem-mu/BM080/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/17",
+      "destination": "/ja/thoat-diem-mu/nhom/17/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM081",
+      "destination": "/ja/thoat-diem-mu/BM081/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM082",
+      "destination": "/ja/thoat-diem-mu/BM082/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM084",
+      "destination": "/ja/thoat-diem-mu/BM084/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM085",
+      "destination": "/ja/thoat-diem-mu/BM085/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/18",
+      "destination": "/ja/thoat-diem-mu/nhom/18/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM086",
+      "destination": "/ja/thoat-diem-mu/BM086/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM088",
+      "destination": "/ja/thoat-diem-mu/BM088/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM089",
+      "destination": "/ja/thoat-diem-mu/BM089/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM090",
+      "destination": "/ja/thoat-diem-mu/BM090/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/19",
+      "destination": "/ja/thoat-diem-mu/nhom/19/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM091",
+      "destination": "/ja/thoat-diem-mu/BM091/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM093",
+      "destination": "/ja/thoat-diem-mu/BM093/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM094",
+      "destination": "/ja/thoat-diem-mu/BM094/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM095",
+      "destination": "/ja/thoat-diem-mu/BM095/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/20",
+      "destination": "/ja/thoat-diem-mu/nhom/20/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM096",
+      "destination": "/ja/thoat-diem-mu/BM096/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM097",
+      "destination": "/ja/thoat-diem-mu/BM097/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM098",
+      "destination": "/ja/thoat-diem-mu/BM098/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM100",
+      "destination": "/ja/thoat-diem-mu/BM100/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/21",
+      "destination": "/ja/thoat-diem-mu/nhom/21/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM101",
+      "destination": "/ja/thoat-diem-mu/BM101/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM103",
+      "destination": "/ja/thoat-diem-mu/BM103/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM105",
+      "destination": "/ja/thoat-diem-mu/BM105/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/22",
+      "destination": "/ja/thoat-diem-mu/nhom/22/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM106",
+      "destination": "/ja/thoat-diem-mu/BM106/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM107",
+      "destination": "/ja/thoat-diem-mu/BM107/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM108",
+      "destination": "/ja/thoat-diem-mu/BM108/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM109",
+      "destination": "/ja/thoat-diem-mu/BM109/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/23",
+      "destination": "/ja/thoat-diem-mu/nhom/23/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM111",
+      "destination": "/ja/thoat-diem-mu/BM111/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM113",
+      "destination": "/ja/thoat-diem-mu/BM113/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM114",
+      "destination": "/ja/thoat-diem-mu/BM114/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/24",
+      "destination": "/ja/thoat-diem-mu/nhom/24/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM117",
+      "destination": "/ja/thoat-diem-mu/BM117/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM120",
+      "destination": "/ja/thoat-diem-mu/BM120/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/25",
+      "destination": "/ja/thoat-diem-mu/nhom/25/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM121",
+      "destination": "/ja/thoat-diem-mu/BM121/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM122",
+      "destination": "/ja/thoat-diem-mu/BM122/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM123",
+      "destination": "/ja/thoat-diem-mu/BM123/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM125",
+      "destination": "/ja/thoat-diem-mu/BM125/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/nhom/26",
+      "destination": "/ja/thoat-diem-mu/nhom/26/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM126",
+      "destination": "/ja/thoat-diem-mu/BM126/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM127",
+      "destination": "/ja/thoat-diem-mu/BM127/index.html"
+    },
+    {
+      "source": "/ja/thoat-diem-mu/BM128",
+      "destination": "/ja/thoat-diem-mu/BM128/index.html"
+    },
+    {
       "source": "/ja/tinh-huong",
       "destination": "/ja/tinh-huong/index.html"
     },
@@ -2066,6 +3590,514 @@
     {
       "source": "/ko/chuyen-de/diem-mu/xe-giuong-nam",
       "destination": "/ko/chuyen-de/diem-mu/xe-giuong-nam/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu",
+      "destination": "/ko/thoat-diem-mu/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/1",
+      "destination": "/ko/thoat-diem-mu/nhom/1/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM001",
+      "destination": "/ko/thoat-diem-mu/BM001/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM002",
+      "destination": "/ko/thoat-diem-mu/BM002/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM003",
+      "destination": "/ko/thoat-diem-mu/BM003/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM004",
+      "destination": "/ko/thoat-diem-mu/BM004/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM005",
+      "destination": "/ko/thoat-diem-mu/BM005/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/2",
+      "destination": "/ko/thoat-diem-mu/nhom/2/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM007",
+      "destination": "/ko/thoat-diem-mu/BM007/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM008",
+      "destination": "/ko/thoat-diem-mu/BM008/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM009",
+      "destination": "/ko/thoat-diem-mu/BM009/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM010",
+      "destination": "/ko/thoat-diem-mu/BM010/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/3",
+      "destination": "/ko/thoat-diem-mu/nhom/3/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM011",
+      "destination": "/ko/thoat-diem-mu/BM011/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM012",
+      "destination": "/ko/thoat-diem-mu/BM012/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM013",
+      "destination": "/ko/thoat-diem-mu/BM013/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM015",
+      "destination": "/ko/thoat-diem-mu/BM015/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/4",
+      "destination": "/ko/thoat-diem-mu/nhom/4/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM016",
+      "destination": "/ko/thoat-diem-mu/BM016/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM017",
+      "destination": "/ko/thoat-diem-mu/BM017/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM018",
+      "destination": "/ko/thoat-diem-mu/BM018/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM019",
+      "destination": "/ko/thoat-diem-mu/BM019/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM020",
+      "destination": "/ko/thoat-diem-mu/BM020/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/5",
+      "destination": "/ko/thoat-diem-mu/nhom/5/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM021",
+      "destination": "/ko/thoat-diem-mu/BM021/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM022",
+      "destination": "/ko/thoat-diem-mu/BM022/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM025",
+      "destination": "/ko/thoat-diem-mu/BM025/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/6",
+      "destination": "/ko/thoat-diem-mu/nhom/6/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM027",
+      "destination": "/ko/thoat-diem-mu/BM027/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM028",
+      "destination": "/ko/thoat-diem-mu/BM028/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM029",
+      "destination": "/ko/thoat-diem-mu/BM029/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM030",
+      "destination": "/ko/thoat-diem-mu/BM030/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/7",
+      "destination": "/ko/thoat-diem-mu/nhom/7/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM031",
+      "destination": "/ko/thoat-diem-mu/BM031/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM032",
+      "destination": "/ko/thoat-diem-mu/BM032/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM033",
+      "destination": "/ko/thoat-diem-mu/BM033/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM034",
+      "destination": "/ko/thoat-diem-mu/BM034/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/8",
+      "destination": "/ko/thoat-diem-mu/nhom/8/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM036",
+      "destination": "/ko/thoat-diem-mu/BM036/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM037",
+      "destination": "/ko/thoat-diem-mu/BM037/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM040",
+      "destination": "/ko/thoat-diem-mu/BM040/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/9",
+      "destination": "/ko/thoat-diem-mu/nhom/9/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM041",
+      "destination": "/ko/thoat-diem-mu/BM041/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM042",
+      "destination": "/ko/thoat-diem-mu/BM042/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM043",
+      "destination": "/ko/thoat-diem-mu/BM043/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM044",
+      "destination": "/ko/thoat-diem-mu/BM044/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM045",
+      "destination": "/ko/thoat-diem-mu/BM045/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/10",
+      "destination": "/ko/thoat-diem-mu/nhom/10/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM046",
+      "destination": "/ko/thoat-diem-mu/BM046/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM048",
+      "destination": "/ko/thoat-diem-mu/BM048/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM049",
+      "destination": "/ko/thoat-diem-mu/BM049/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM050",
+      "destination": "/ko/thoat-diem-mu/BM050/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/11",
+      "destination": "/ko/thoat-diem-mu/nhom/11/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM052",
+      "destination": "/ko/thoat-diem-mu/BM052/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM053",
+      "destination": "/ko/thoat-diem-mu/BM053/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM055",
+      "destination": "/ko/thoat-diem-mu/BM055/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/12",
+      "destination": "/ko/thoat-diem-mu/nhom/12/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM056",
+      "destination": "/ko/thoat-diem-mu/BM056/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM057",
+      "destination": "/ko/thoat-diem-mu/BM057/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM058",
+      "destination": "/ko/thoat-diem-mu/BM058/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM059",
+      "destination": "/ko/thoat-diem-mu/BM059/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM060",
+      "destination": "/ko/thoat-diem-mu/BM060/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/13",
+      "destination": "/ko/thoat-diem-mu/nhom/13/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM061",
+      "destination": "/ko/thoat-diem-mu/BM061/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM062",
+      "destination": "/ko/thoat-diem-mu/BM062/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM063",
+      "destination": "/ko/thoat-diem-mu/BM063/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM064",
+      "destination": "/ko/thoat-diem-mu/BM064/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM065",
+      "destination": "/ko/thoat-diem-mu/BM065/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/14",
+      "destination": "/ko/thoat-diem-mu/nhom/14/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM067",
+      "destination": "/ko/thoat-diem-mu/BM067/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM068",
+      "destination": "/ko/thoat-diem-mu/BM068/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM069",
+      "destination": "/ko/thoat-diem-mu/BM069/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM070",
+      "destination": "/ko/thoat-diem-mu/BM070/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/15",
+      "destination": "/ko/thoat-diem-mu/nhom/15/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM071",
+      "destination": "/ko/thoat-diem-mu/BM071/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM072",
+      "destination": "/ko/thoat-diem-mu/BM072/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM074",
+      "destination": "/ko/thoat-diem-mu/BM074/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/16",
+      "destination": "/ko/thoat-diem-mu/nhom/16/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM076",
+      "destination": "/ko/thoat-diem-mu/BM076/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM077",
+      "destination": "/ko/thoat-diem-mu/BM077/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM078",
+      "destination": "/ko/thoat-diem-mu/BM078/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM080",
+      "destination": "/ko/thoat-diem-mu/BM080/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/17",
+      "destination": "/ko/thoat-diem-mu/nhom/17/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM081",
+      "destination": "/ko/thoat-diem-mu/BM081/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM082",
+      "destination": "/ko/thoat-diem-mu/BM082/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM084",
+      "destination": "/ko/thoat-diem-mu/BM084/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM085",
+      "destination": "/ko/thoat-diem-mu/BM085/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/18",
+      "destination": "/ko/thoat-diem-mu/nhom/18/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM086",
+      "destination": "/ko/thoat-diem-mu/BM086/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM088",
+      "destination": "/ko/thoat-diem-mu/BM088/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM089",
+      "destination": "/ko/thoat-diem-mu/BM089/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM090",
+      "destination": "/ko/thoat-diem-mu/BM090/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/19",
+      "destination": "/ko/thoat-diem-mu/nhom/19/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM091",
+      "destination": "/ko/thoat-diem-mu/BM091/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM093",
+      "destination": "/ko/thoat-diem-mu/BM093/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM094",
+      "destination": "/ko/thoat-diem-mu/BM094/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM095",
+      "destination": "/ko/thoat-diem-mu/BM095/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/20",
+      "destination": "/ko/thoat-diem-mu/nhom/20/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM096",
+      "destination": "/ko/thoat-diem-mu/BM096/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM097",
+      "destination": "/ko/thoat-diem-mu/BM097/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM098",
+      "destination": "/ko/thoat-diem-mu/BM098/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM100",
+      "destination": "/ko/thoat-diem-mu/BM100/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/21",
+      "destination": "/ko/thoat-diem-mu/nhom/21/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM101",
+      "destination": "/ko/thoat-diem-mu/BM101/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM103",
+      "destination": "/ko/thoat-diem-mu/BM103/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM105",
+      "destination": "/ko/thoat-diem-mu/BM105/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/22",
+      "destination": "/ko/thoat-diem-mu/nhom/22/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM106",
+      "destination": "/ko/thoat-diem-mu/BM106/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM107",
+      "destination": "/ko/thoat-diem-mu/BM107/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM108",
+      "destination": "/ko/thoat-diem-mu/BM108/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM109",
+      "destination": "/ko/thoat-diem-mu/BM109/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/23",
+      "destination": "/ko/thoat-diem-mu/nhom/23/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM111",
+      "destination": "/ko/thoat-diem-mu/BM111/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM113",
+      "destination": "/ko/thoat-diem-mu/BM113/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM114",
+      "destination": "/ko/thoat-diem-mu/BM114/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/24",
+      "destination": "/ko/thoat-diem-mu/nhom/24/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM117",
+      "destination": "/ko/thoat-diem-mu/BM117/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM120",
+      "destination": "/ko/thoat-diem-mu/BM120/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/25",
+      "destination": "/ko/thoat-diem-mu/nhom/25/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM121",
+      "destination": "/ko/thoat-diem-mu/BM121/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM122",
+      "destination": "/ko/thoat-diem-mu/BM122/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM123",
+      "destination": "/ko/thoat-diem-mu/BM123/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM125",
+      "destination": "/ko/thoat-diem-mu/BM125/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/nhom/26",
+      "destination": "/ko/thoat-diem-mu/nhom/26/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM126",
+      "destination": "/ko/thoat-diem-mu/BM126/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM127",
+      "destination": "/ko/thoat-diem-mu/BM127/index.html"
+    },
+    {
+      "source": "/ko/thoat-diem-mu/BM128",
+      "destination": "/ko/thoat-diem-mu/BM128/index.html"
     },
     {
       "source": "/ko/tinh-huong",

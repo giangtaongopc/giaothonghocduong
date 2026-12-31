@@ -210,5 +210,6 @@ const dict: Record<string, string> = {
     "Build intersections with lights, signs and priority vehicles; watch road sections near a school, at roadworks and with a fire engine; vehicles move by Law 36/2024 with explanations and legal basis.",
   "Thoát Điểm Mù": "Escape the Blind Spot",
   "Tất cả các nhóm Thoát Điểm Mù": "Escape the Blind Spot – All groups",
+  "Vai của bạn: {vai}. Loại điểm mù: {loai}.": "Your role: {vai}. Type of blind spot: {loai}.",
 };
 export default dict;

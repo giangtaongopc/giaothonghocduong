@@ -42,15 +42,14 @@ export function ThamDinhNote({ className = "" }: { className?: string }) {
 
 /**
  * Tiêu đề trang + chặn lập chỉ mục (noindex) khi `mo` = false: trang chưa có mô phỏng / chưa duyệt (danh sách ở
- * src/diemMu/timKiem.ts, khớp với sitemap). Bản /en, /zh… đã dịch nhưng chưa xuất sẵn HTML và chưa có trong sitemap nên vẫn chặn.
+ * src/diemMu/timKiem.ts, khớp với sitemap) – áp dụng cho cả 5 thứ tiếng. Trang chỉ có tiếng Việt (Văn bản luật) mở ở /en, /zh…
+ * do src/seo/indexing.ts chặn.
  */
 export function useDiemMuMeta(title: string, description: string, mo: boolean) {
-  const lang = useLang();
-  const chan = !mo || lang !== "vi";
   useEffect(() => {
     setDocumentMeta({ title: `${title} | Giao Thông Học Đường`, description });
   }, [title, description]);
-  useNoIndex(chan);
+  useNoIndex(!mo);
 }
 
 /**
