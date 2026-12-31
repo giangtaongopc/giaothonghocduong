@@ -55,6 +55,8 @@ async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
 }
 
 export const myAccountStatus = () => rpc<AccountStatus>("my_account_status");
+/** Thư mục ảnh đại diện của chính mình trong kho công khai – chuỗi băm, không phải mã người dùng (SQL 085). */
+export const myAvatarFolder = () => rpc<string>("my_avatar_folder");
 export const saveProfile = (p: {
   display_name: string;
   avatar_id: string | null;

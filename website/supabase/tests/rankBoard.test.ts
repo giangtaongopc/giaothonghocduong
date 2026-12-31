@@ -106,11 +106,34 @@ describe("bảng xếp hạng toàn quốc / tỉnh", () => {
 
   it("chỉ hiện hạng, ảnh, biệt danh, tỉnh, điểm – không email / năm sinh / mã người dùng; có hạng của chính mình", async () => {
     const b = await board("week", null, { id: U.an });
-    expect(Object.keys(b.rows[0]).sort()).toEqual(["avatar_id", "me", "nickname", "points", "province", "rank", "report_key"]);
+    expect(Object.keys(b.rows[0]).sort()).toEqual(["avatar_id", "avatar_path", "me", "nickname", "points", "province", "rank", "report_key"]);
     const text = JSON.stringify(b);
     for (const leak of [U.an, U.binh, U.chi, "@vidu.vn", "1990"]) expect(text).not.toContain(leak);
     expect(b.me).toMatchObject({ rank: 2 });
     expect(b.rows.find((r: Json) => r.me).nickname).toBe("An Vàng");
+  });
+
+  it("ảnh tự tải lên: thư mục băm, chỉ ghi được thư mục của mình, bảng xếp hạng không lộ mã người dùng", async () => {
+    const mine = `${await call({ id: U.an }, "select public.my_avatar_folder()")}/avatar`;
+    const other = `${await call({ id: U.binh }, "select public.my_avatar_folder()")}/avatar`;
+    expect(mine).toMatch(/^[0-9a-f]{32}\/avatar$/);
+    expect(mine).not.toBe(other);
+    const ins = (name: string) => `insert into storage.objects (bucket_id, name) values ('profile-avatars', '${name}')`;
+    for (const bad of [other, `${U.an}/avatar`, mine.replace("/avatar", "/khac")]) expect(await err({ id: U.an }, ins(bad))).toMatch(/row-level security/);
+    expect(await err({ id: U.an }, ins(mine))).toBe("");
+    // ghi đè (upsert) cần cả quyền xem + sửa đúng tệp của mình; người khác không thấy tệp đó
+    const upd = "update storage.objects set name = name where bucket_id = 'profile-avatars' returning name";
+    expect((await db.as({ id: U.an }, upd)).rows).toHaveLength(1);
+    expect((await db.as({ id: U.binh }, upd)).rows).toHaveLength(0);
+    const save = "select public.profile_save('An Vàng', null, $1::smallint, null, null, $2)";
+    expect(await err({ id: U.an }, save, [P1, `${U.an}/avatar`])).toMatch(/avatar_invalid/);
+    expect(await err({ id: U.binh }, save, [P2, mine])).toMatch(/avatar_invalid/);
+    expect(await err({ id: U.an }, save, [P1, mine])).toBe("");
+    const b = await board("week");
+    expect(b.rows.find((r: Json) => r.nickname === "An Vàng").avatar_path).toBe(mine);
+    expect(JSON.stringify(b)).not.toContain(U.an);
+    expect(await err("anon", "select public.my_avatar_folder()")).toMatch(/permission denied/);
+    expect(await err({ id: U.an }, "select public.avatar_folder($1)", [U.binh])).toMatch(/permission denied/);
   });
 
   it("tài khoản không còn được lưu điểm (VD bị khoá) biến mất khỏi bảng", async () => {

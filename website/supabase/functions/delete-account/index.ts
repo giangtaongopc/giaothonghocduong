@@ -52,18 +52,16 @@ Deno.serve(withCors(ALLOWED_ORIGINS, async (req) => {
   }
 
   const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
-  // Ảnh đại diện tự tải lên (kho công khai profile-avatars/<uid>/…, migration 076) – xoá người dùng không tự xoá tệp
-  // trong Storage, nên xoá trước; lỗi thì dừng để học sinh thử lại, không để ảnh công khai sót lại sau khi xoá tài khoản.
-  const bucket = admin.storage.from("profile-avatars");
-  const { data: files, error: listErr } = await bucket.list(user.id, { limit: 100 });
-  if (!listErr && files && files.length > 0) {
-    const { error: rmErr } = await bucket.remove(files.map((f) => `${user.id}/${f.name}`));
-    if (rmErr) {
-      console.error("delete avatar failed", rmErr.message);
-      return json(500, { error: "server_error" });
-    }
-  } else if (listErr && !/not found/i.test(listErr.message)) {
-    console.error("list avatar failed", listErr.message);
+  // Ảnh đại diện tự tải lên (kho công khai profile-avatars, thư mục băm – migration 085; trước đó là <uid>/) – xoá người dùng
+  // không tự xoá tệp trong Storage, nên xoá trước; lỗi thì dừng để học sinh thử lại, không để ảnh công khai sót lại.
+  const { data: folder, error: folderErr } = await admin.rpc("avatar_folder", { p_user: user.id });
+  if (folderErr || !folder) {
+    console.error("avatar folder failed", folderErr?.message);
+    return json(500, { error: "server_error" });
+  }
+  const { error: rmErr } = await admin.storage.from("profile-avatars").remove([`${folder}/avatar`, `${user.id}/avatar`]);
+  if (rmErr) {
+    console.error("delete avatar failed", rmErr.message);
     return json(500, { error: "server_error" });
   }
   const { error } = await admin.auth.admin.deleteUser(user.id);

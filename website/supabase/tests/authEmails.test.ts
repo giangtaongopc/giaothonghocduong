@@ -64,7 +64,7 @@ describe("kiểm tra DNS email", () => {
 describe("chuyển hướng tên miền (vercel.json)", () => {
   it("vercel.app + www → https://giaothonghocduong.com, giữ đường dẫn; CSP giữ nguyên", () => {
     const v = JSON.parse(readFileSync(new URL("../../vercel.json", import.meta.url), "utf8"));
-    const hosts = v.redirects.map((r: { has: { value: string }[]; destination: string; permanent: boolean }) => [r.has[0].value, r.destination, r.permanent]);
+    const hosts = v.redirects.filter((r: { has?: unknown }) => r.has).map((r: { has: { value: string }[]; destination: string; permanent: boolean }) => [r.has[0].value, r.destination, r.permanent]);
     expect(hosts).toEqual([
       ["giaothonghocduong.vercel.app", "https://giaothonghocduong.com/$1", true],
       ["www.giaothonghocduong.com", "https://giaothonghocduong.com/$1", true],
