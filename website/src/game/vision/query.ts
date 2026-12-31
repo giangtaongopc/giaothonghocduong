@@ -7,7 +7,7 @@
 //   - Camera: điểm nằm trong hình chóp góc nhìn và không bị chắn.
 // Đồng nhất 2D–3D (đặc tả 8.7): test so 1.000 điểm ngẫu nhiên giữa bản đồ và hàm này.
 
-import { add, blocked, dot, exitsThroughGlass, mirrorPoint, mul, norm, rayBox, reflect, sub, type ResolvedMirror, type Scene, type V3 } from "./scene";
+import { add, blocked, dot, exitsThroughGlass, mirrorPoint, mul, norm, rayBox, sub, type ResolvedMirror, type Scene, type V3 } from "./scene";
 import { directSees } from "./trace";
 
 export type QueryChannel = "direct" | "camera" | string; // string = mã gương
@@ -48,28 +48,75 @@ export function mirrorReflectPoint(m: ResolvedMirror, e: V3, P: V3): V3 | null {
   // GƯƠNG LỒI: tìm (s, t) trên mặt gương sao cho tia mắt → điểm gương, phản xạ, đi qua P. (Bản cũ lặp "pháp tuyến = phân
   // giác" không hội tụ khi đường nhìn dốc – trả null dù gương thấy P: sửa 11/11/2026.) Dò thô lưới 13×13 rồi tinh chỉnh
   // bằng tìm kiếm mẫu (bước co dần); nhận nghiệm khi tia phản xạ cách P < 1 mm.
+  // Hai vòng lặp dưới chạy hàng trăm lần mỗi điểm → tính bằng số rời, không tạo mảng tạm (cùng công thức với mirrorPoint / reflect).
+  const { c, r } = m.sphere;
+  const [cx, cy, cz] = c;
+  const [ex, ey, ez] = e;
+  const [Px, Py, Pz] = P;
   const miss = (s: number, t: number) => {
-    const { p, n } = mirrorPoint(m, s, t);
-    const d = norm(sub(p, e));
-    const rr = reflect(d, n);
-    const w = sub(P, p);
-    const along = dot(w, rr);
+    const a = s * m.half[0];
+    const b = t * m.half[1];
+    let nx = m.center[0] + m.t1[0] * a + m.t2[0] * b - cx;
+    let ny = m.center[1] + m.t1[1] * a + m.t2[1] * b - cy;
+    let nz = m.center[2] + m.t1[2] * a + m.t2[2] * b - cz;
+    let l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+    nx /= l;
+    ny /= l;
+    nz /= l;
+    const px = cx + nx * r;
+    const py = cy + ny * r;
+    const pz = cz + nz * r;
+    let dx = px - ex;
+    let dy = py - ey;
+    let dz = pz - ez;
+    l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+    dx /= l;
+    dy /= l;
+    dz /= l;
+    const k = 2 * (dx * nx + dy * ny + dz * nz);
+    const rx = dx - nx * k;
+    const ry = dy - ny * k;
+    const rz = dz - nz * k;
+    const wx = Px - px;
+    const wy = Py - py;
+    const wz = Pz - pz;
+    const along = wx * rx + wy * ry + wz * rz;
     if (along <= 0) return Infinity;
-    const perp = sub(w, mul(rr, along));
-    return Math.hypot(perp[0], perp[1], perp[2]);
+    const qx = wx - rx * along;
+    const qy = wy - ry * along;
+    const qz = wz - rz * along;
+    return Math.sqrt(qx * qx + qy * qy + qz * qz);
   };
   // ĐƯỜNG NHANH: lặp "pháp tuyến = phân giác" CÓ GIẢM CHẤN (đi nửa đường mỗi bước) – hội tụ cả khi đường nhìn dốc
   {
-    const { c, r } = m.sphere;
-    let n = m.normal;
+    let [nx, ny, nz] = m.normal;
     for (let i = 0; i < 80; i++) {
-      const pt = add(c, mul(n, r));
-      const bis = norm(add(norm(sub(e, pt)), norm(sub(P, pt))));
-      const nn = norm(add(n, bis));
-      const dn = Math.abs(nn[0] - n[0]) + Math.abs(nn[1] - n[1]) + Math.abs(nn[2] - n[2]);
-      n = nn;
+      const x = cx + nx * r;
+      const y = cy + ny * r;
+      const z = cz + nz * r;
+      const ax = ex - x;
+      const ay = ey - y;
+      const az = ez - z;
+      const la = Math.sqrt(ax * ax + ay * ay + az * az) || 1;
+      const bx = Px - x;
+      const by = Py - y;
+      const bz = Pz - z;
+      const lb = Math.sqrt(bx * bx + by * by + bz * bz) || 1;
+      const hx = ax / la + bx / lb;
+      const hy = ay / la + by / lb;
+      const hz = az / la + bz / lb;
+      const lh = Math.sqrt(hx * hx + hy * hy + hz * hz) || 1;
+      const gx = nx + hx / lh;
+      const gy = ny + hy / lh;
+      const gz = nz + hz / lh;
+      const lg = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1;
+      const dn = Math.abs(gx / lg - nx) + Math.abs(gy / lg - ny) + Math.abs(gz / lg - nz);
+      nx = gx / lg;
+      ny = gy / lg;
+      nz = gz / lg;
       if (dn < 1e-12) break;
     }
+    const n: V3 = [nx, ny, nz];
     const pt = add(c, mul(n, r));
     // ngược của mirrorPoint: chiếu từ tâm cầu lên mặt phẳng tiếp xúc tại tâm gương
     const cos0 = dot(n, m.normal);
